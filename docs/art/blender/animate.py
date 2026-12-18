@@ -2,7 +2,8 @@
 
 python animate.py [CLASS] OUT_DIR GAME_ASSET_DIR
   reads  OUT_DIR/base_body.blend, OUT_DIR/<class>_kit.blend (build_body.py OUT 2, build_gear.py OUT <class>)
-         and OUT_DIR/<class>_alt.blend (build_weapons.py OUT) for the second weapon setups
+         and OUT_DIR/<class>_alt.blend (build_weapons.py OUT) for the second weapon setups;
+         prefers OUT_DIR/<class>[_alt]_textured.blend (game_ready.py then bake_kit.py) when present
   writes GAME_ASSET_DIR/<class>.glb for warrior, ranger, mage, their *_alt setups and the sluagh
 
 Poses are aimed in armature space (world directions), never raw local
@@ -515,7 +516,7 @@ def tint_body(body, base, rough=0.85):
 
 def sluagh_eyes():
     glow = mat("HostileEyes", (0.71, 1.0, 0.23), 0.4, 0.0, ((0.71, 1.0, 0.23), 25))
-    for name in ("LeftEye", "RightEye"):
+    for name in ("Body_EyeLeft", "Body_EyeRight", "LeftEye", "RightEye"):
         if name in bpy.data.objects:
             finish(bpy.data.objects[name], glow)
 
@@ -530,11 +531,21 @@ def export(cls, path):
     print("EXPORTED", cls, path, os.path.getsize(path))
 
 
+def source_blend(cls):
+    """Textured game-ready kit (bake_kit.py) when built, else the procedural one."""
+    if cls == "sluagh":
+        return "base_body.blend"
+    textured = cls + "_textured.blend"
+    if os.path.exists(os.path.join(OUT, textured)):
+        return textured
+    return cls + ".blend" if cls.endswith("_alt") else cls + "_kit.blend"
+
+
 def main():
     os.makedirs(DEST, exist_ok=True)
     only = sys.argv[-3] if len(sys.argv) > 3 and sys.argv[-3] in ACTIONS else None
     for cls in [only] if only else ACTIONS:
-        src = {"sluagh": "base_body.blend"}.get(cls, cls + ".blend" if cls.endswith("_alt") else cls + "_kit.blend")
+        src = source_blend(cls)
         bpy.ops.wm.open_mainfile(filepath=os.path.join(OUT, src))
         bpy.context.scene.render.fps = FPS
         arm = bpy.data.objects["Skeleton"]

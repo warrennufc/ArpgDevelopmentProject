@@ -256,8 +256,9 @@ def skin(body, eyes, arm):
     for e in eyes:
         e.parent = arm
         e.parent_type = "BONE"
-        e.parent_bone = e.name
-        b = arm.data.bones[e.name]
+        bone_name = e.name.replace("Body_Eye", "") + "Eye"  # mesh Body_EyeLeft -> bone LeftEye
+        e.parent_bone = bone_name
+        b = arm.data.bones[bone_name]
         e.matrix_parent_inverse = (arm.matrix_world @ b.matrix_local
                                    @ Matrix.Translation((0, b.length, 0))).inverted()
 

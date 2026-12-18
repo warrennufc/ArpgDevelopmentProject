@@ -44,7 +44,7 @@ func test_replaying_a_clip_crossfades_instead_of_popping() -> void:
 	var hard_cut := _replay_jump(actor, 0.0)
 	assert_true(hard_cut > deg_to_rad(40.0), "a hard cut should pop (probe sanity)")
 	assert_true(
-		blended < deg_to_rad(25.0), "replay jumped %.0f degrees in one frame" % rad_to_deg(blended)
+		blended < deg_to_rad(30.0), "replay jumped %.0f degrees in one frame" % rad_to_deg(blended)
 	)
 	actor.free()
 

@@ -25,13 +25,15 @@ const BLEND := {
 	&"dodge": 0.06,
 	&"idle": 0.25,
 }
-const DEFAULT_BLEND := 0.1
+const DEFAULT_BLEND := 0.08
 ## Time to swing round to a new facing.
 const TURN_SECONDS := 0.12
 
 ## Character model scene. Models face +Z on import, so they are turned to -Z.
 @export var model_scene: PackedScene
 @export var idle_animation: StringName = &"idle"
+## Game look (painterly shader). Off shows the raw imported PBR materials.
+@export var painterly := true
 
 var model: Node3D
 var anim: AnimationPlayer
@@ -55,6 +57,8 @@ func set_model(scene: PackedScene) -> void:
 	model = scene.instantiate() as Node3D
 	model.rotation.y = PI
 	add_child(model)
+	if painterly:
+		Painterly.apply(model)
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	skeleton = model.find_child("Skeleton3D", true, false) as Skeleton3D
 	_meshes.clear()

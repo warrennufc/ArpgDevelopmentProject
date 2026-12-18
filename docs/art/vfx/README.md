@@ -59,15 +59,22 @@ stutter and what fixes it here:
 | Quaternion sign flips make a bone spin the long way in one frame | Keys forced into one hemisphere | `animate.py` `_continuous_quats` |
 | 30 fps samples are interpolated linearly, so speed steps every 33 ms | Sampled at 60 fps (import `animation/fps=60`) | `animate.py`, `*.glb.import` |
 | Head moves rigidly with the chest | Head trails 66 ms, neck 33 ms (overlapping action; no effect on contact frames) | `animate.py` `LAG_FRAMES` |
-| Switching clips pops to the new pose | Crossfades by clip: 0.05-0.06 s into hits, 0.1 s into attacks, 0.25 s back to idle; replays restart with a crossfade | `FxActor.BLEND` |
+| Switching clips pops to the new pose | Crossfades by clip: 0.05-0.06 s into hits, 0.08 s into attacks, 0.25 s back to idle; replays restart with a crossfade | `FxActor.BLEND` |
 | Facing snaps to a target | 0.12 s eased turn | `FxActor.face` |
 | Bodies move on 60 Hz physics ticks but frames render at the monitor rate | Physics interpolation on; the camera follows the interpolated transform | `project.godot`, `IsometricCamera.target_position` |
 | Showcase teleports actors between steps | Eased walk back to marks | `skill_showcase.gd` `_reset_marks` |
 | Leap moves at constant speed, then stops dead | Smoothstep glide under the arc; Dash eases out (cubic) | `SkillFxPlayer._dodge` |
 
 `tests/unit/test_motion_smoothing.gd` guards these: no frame with every bone
-still inside any combat clip, a replay never jumps more than 25 degrees in one
+still inside any combat clip, a replay never jumps more than 30 degrees in one
 frame (a hard cut jumps 80), timed turns, and interpolation on.
+
+Input must match output (M): crossfades never delay an attack. The new clip
+starts on the press and its contact frame keeps its time; the blend only
+smooths the first few frames of the windup. Facing turns run while the clip
+plays. Physics interpolation draws bodies at most one physics tick (16.7 ms)
+behind, the standard cost of tick-free smoothness. Keep gameplay input in
+`_physics_process` or `_unhandled_input` so presses land on the next tick.
 
 Rule for gameplay code: move bodies in `_physics_process` (or physics-mode
 tweens) so interpolation smooths them; move presentation-only nodes (FX, UI

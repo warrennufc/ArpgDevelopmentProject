@@ -49,6 +49,11 @@ static func stream(sound: StringName) -> AudioStream:
 
 ## Plays a sound at a world position. Returns the player so loops can be
 ## stopped; one-shots free themselves.
+## Drops cached streams (tests and scene changes; the next play reloads them).
+static func clear_cache() -> void:
+	_cache.clear()
+
+
 static func play_at(
 	parent: Node, sound: StringName, at: Vector3, volume_db := 0.0
 ) -> AudioStreamPlayer3D:

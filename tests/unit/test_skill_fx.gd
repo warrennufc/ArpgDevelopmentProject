@@ -182,8 +182,14 @@ func test_showcase_plays_a_skill_without_errors() -> void:
 	assert_eq(landed.size(), 1, "the strike should land exactly once")
 	if landed.size() == 1:
 		assert_eq(landed[0]["weight"], HitFeel.Weight.HEAVY)
+	# Stop sounds still ringing so the audio server lets go of their streams
+	# before the runner quits (otherwise they show as leaks at exit).
+	for player in stage.find_children("*", "AudioStreamPlayer3D", true, false):
+		(player as AudioStreamPlayer3D).stop()
 	stage.queue_free()
 	await tree.process_frame
+	await tree.process_frame
+	SfxBank.clear_cache()
 
 
 func _distance(a: Color, b: Color) -> float:
