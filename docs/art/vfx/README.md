@@ -65,3 +65,10 @@ GODOT=/path/to/godot tools/vfx/render_clips.sh build/clips warrior ranger mage s
   replaces them. The hero's efforts and grunts are not in yet.
 - The showcase camera is zoomed in (ortho size 4.6 instead of 18) so the
   animation reads in clips; the game camera is unchanged.
+
+## Stills (from the clips)
+
+![Warrior](warrior_sundering_strike.jpg)
+![Ranger](ranger_blast_shot.jpg)
+![Mage](mage_fireball.jpg)
+![Status effects](status_effects.jpg)

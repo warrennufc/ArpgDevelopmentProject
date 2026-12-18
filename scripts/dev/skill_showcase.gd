@@ -191,7 +191,7 @@ func _run_class(cls: StringName) -> void:
 		enemy.global_position = origin + dir * RANGE[cls]
 		enemy.face(hero.global_position)
 		if skill.delivery == SkillFx.Delivery.DODGE:
-			hero.face(origin - dir)  # dodge away from the enemy
+			hero.face(origin + Vector3(-1, 0, -1))  # dodge sideways, up the screen
 		await fx.perform(skill, hero, enemy, false, kill)
 		await _pause(0.9 if skill.linger_time > 0.0 else 0.45)
 		if skill.delivery == SkillFx.Delivery.DODGE:
