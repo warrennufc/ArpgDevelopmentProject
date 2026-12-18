@@ -32,19 +32,20 @@ This imports the project, runs every test in `tests/unit/` headlessly, then runs
 | `scenes/player/`, `scripts/player/` | Player character and controls | Gameplay |
 | `scripts/camera/` | Isometric camera rig | Gameplay |
 | `scenes/ui/`, `scripts/ui/` | HUD and menus | Gameplay |
-| `scenes/world/`, `scripts/world/` | Zones, instances, waypoints, map and minimap, props | World/survival |
-| `scripts/survival/` | Light and darkness, food buffs, campfires, exploration crafting (coming) | World/survival |
+| `scenes/world/`, `scripts/world/` | Zones, instances, waypoints, map and minimap, props | World & Levels |
+| `scripts/survival/` | Light and darkness, food buffs, campfires, exploration crafting (coming) | World & Levels |
 | `scripts/combat/`, `scripts/items/` | Health, combat, skills, loot, inventory | Gameplay |
 | `data/` | Items, recipes, enemies as `.tres` resources | Design |
 | `story/` | Quests, dialogue, lore (coming) | Story |
-| `assets/` | Models, textures, audio, fonts | Design (art direction) |
-| `tests/` | Test runner and unit tests | QA |
-| `tools/ci/`, `.github/` | CI scripts and workflows | QA |
+| `assets/models/`, `assets/textures/`, `assets/fonts/` | Models, textures, fonts | Art |
+| `assets/audio/`, `scripts/audio/` | Sound effects, music, audio buses | Audio |
+| `tests/` | Test runner and unit tests | QA & Build |
+| `tools/ci/`, `.github/` | CI scripts and workflows | QA & Build |
 | `docs/` | Design notes, department charters, images | Design |
 
 ## How work happens
 
-All changes arrive as pull requests from department agents (Design, Gameplay, World/survival, Story, QA) and are merged only by M. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR. Department charters live in [docs/departments/](docs/departments/).
+All changes arrive as pull requests from eight AI agents (Producer, Design, Story, Gameplay, World & Levels, Art, Audio, QA & Build) and are merged only by M. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR. Department charters live in [docs/departments/](docs/departments/), and the operating model in [docs/production/README.md](docs/production/README.md).
 
 The game design document is kept as a living doc; see [docs/design/README.md](docs/design/README.md).
 
