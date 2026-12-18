@@ -270,8 +270,9 @@ turn Art's 2D concepts into 3D bases. The engine stays Godot 4.8.
   keep their shape, and everything is re-skinned from v2. Then game_ready, bake_kit, cloth_bones
   as before. Godot check: 56/56 humanoid bones + 32 cloth bones on all three. In-engine lineup:
   [kits_on_body_v2_ingame](mockups/character/39_kits_on_body_v2.png).
-- Known polish: dressed kits are 35.7k-40.8k tris (budget 20-30k; body v2 is 26.8k before the
-  mask), so the body gets a game decimation next; mage cowl brow edge shows skin.
+- Budget: game_ready.py now thins the masked body to 9k (face partly protected), so the dressed
+  kits are Warrior 28.8k, Ranger 29.8k, Mage 25.6k triangles (budget 20-30k).
+- Known polish: mage cowl brow edge shows skin; emberfall_weapons.glb still has v1 grips.
 - Import pipeline (front-loaded in the cloud, so a TRELLIS run on M's PC is one step):
   concept sheet -> TRELLIS glb -> clean (holes, floaters, scale, facing) -> decimate to the
   slot budget -> auto-rig onto the 56-bone skeleton -> painterly repaint -> Godot check.

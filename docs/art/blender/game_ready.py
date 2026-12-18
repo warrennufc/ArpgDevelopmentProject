@@ -165,6 +165,39 @@ def mask_body(body, gear=None, reach=0.06, margin=3):
     return before, len(body.data.polygons)
 
 
+BODY_BUDGET = 9000  # visible skin after the mask (body v2 is 26.8k whole)
+DENSE_KEEP = ("Head", "Jaw", "Neck")  # face keeps its detail; boundaries of the mask stay clean
+
+
+def decimate_body(body, budget=BODY_BUDGET):
+    """Thin out the masked body to its budget, sparing the face and the mask edges."""
+    before = tris(body)
+    if before <= budget:
+        return before, before
+    g = body.vertex_groups[protect_hems(body)]
+    names = [vg.name for vg in body.vertex_groups]
+    face = []
+    for v in body.data.vertices:
+        if v.groups:
+            best = max(v.groups, key=lambda x: x.weight if names[x.group] != "lod_keep" else -1)
+            if names[best.group] in DENSE_KEEP:
+                face.append(v.index)
+    g.add(face, 0.4, "REPLACE")  # partly protected: the face thins less than the limbs
+    activate(body)
+    d = body.modifiers.new("lod0", "DECIMATE")
+    d.ratio = budget / before
+    d.use_collapse_triangulate = True
+    d.vertex_group = g.name
+    d.invert_vertex_group = False
+    d.vertex_group_factor = 1.0
+    bpy.ops.object.modifier_move_to_index(modifier="lod0", index=0)
+    bpy.ops.object.modifier_apply(modifier="lod0")
+    body.vertex_groups.remove(body.vertex_groups["lod_keep"])
+    for p in body.data.polygons:
+        p.use_smooth = True
+    return before, tris(body)
+
+
 if WHAT == "body":
     path = os.path.join(OUT, "base_body.blend")
     bpy.ops.wm.open_mainfile(filepath=path)
@@ -185,6 +218,7 @@ else:
         print("MASK layer", name, a, "->", b)
     f0, f1 = mask_body(body)
     print("MASK body faces", f0, "->", f1)
+    print("DECIMATE body", *decimate_body(body))
     total = sum(tris(o) for o in bpy.data.objects if o.type == "MESH")
     print("TOTAL_TRIS", total)
     bpy.ops.wm.save_as_mainfile(filepath=path)
