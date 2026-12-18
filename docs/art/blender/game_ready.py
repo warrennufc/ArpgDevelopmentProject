@@ -1,0 +1,166 @@
+"""Make a character file game-ready for Godot (script-only Blender).
+
+python game_ready.py OUT_DIR body                  fixes OUT_DIR/base_body.blend, re-exports the body glb
+python game_ready.py OUT_DIR warrior|ranger|mage   fixes OUT_DIR/<class>_kit.blend in place (run before bake_kit.py)
+
+What it does (found by importing the glbs into Godot 4.8, see ../character-rig-standard.md):
+1. Eye meshes are named Body_EyeLeft / Body_EyeRight. A mesh called LeftEye clashed with the
+   LeftEye bone, so Godot renamed the bone to LeftEye_2 and broke the humanoid profile.
+2. Worn pieces are decimated to the slot budgets. Shells cloned from the 22k body came out at
+   70k to 115k triangles per dressed character; the budget is 20k to 30k on top of a masked body.
+3. Body faces hidden under the kit are removed (a body mask), so skin cannot poke through in
+   motion and hidden triangles cost nothing.
+"""
+import os
+import sys
+
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+import bmesh  # noqa: E402  (bpy must load first)
+
+OUT, WHAT = sys.argv[1], sys.argv[2]
+EYES = {"LeftEye": "Body_EyeLeft", "RightEye": "Body_EyeRight"}
+
+# Triangle budget per slot, shared by the pieces in that slot in proportion to their size.
+SLOT_BUDGET = {"Head": 2600, "Shoulders": 2400, "Chest": 7000, "Hands": 1600, "Belt": 900,
+               "Legs": 2200, "Feet": 1600, "Back": 2600}
+KEEP = {"Chest_Ember", "Chest_EmberSetting"}  # tiny, hand-built, keep exact
+
+
+def tris(ob):
+    return sum(len(p.vertices) - 2 for p in ob.data.polygons)
+
+
+def rename_eyes():
+    for old, new in EYES.items():
+        ob = bpy.data.objects.get(old)
+        if ob:
+            ob.name = new
+            ob.data.name = new
+
+
+def activate(ob):
+    bpy.ops.object.select_all(action="DESELECT")
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+
+
+def protect_hems(ob, rings=2):
+    """Weight open edges (hems, cuffs) and the rings next to them so decimation keeps them clean."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    edge = {v.index for e in bm.edges if e.is_boundary for v in e.verts}
+    grow = set(edge)
+    bm.verts.ensure_lookup_table()
+    for _ in range(rings):
+        grow |= {n.index for i in list(grow) for e in bm.verts[i].link_edges for n in e.verts}
+    bm.free()
+    g = ob.vertex_groups.get("lod_keep") or ob.vertex_groups.new(name="lod_keep")
+    g.add(range(len(ob.data.vertices)), 1.0, "REPLACE")
+    g.add(list(grow), 0.0, "REPLACE")
+    return g.name
+
+
+def decimate_to_budget():
+    worn = [o for o in bpy.data.objects if o.type == "MESH" and o.parent_type != "BONE"
+            and "_" in o.name and o.name.split("_")[0] in SLOT_BUDGET and o.name not in KEEP]
+    report = []
+    for slot, budget in SLOT_BUDGET.items():
+        pieces = [o for o in worn if o.name.startswith(slot + "_")]
+        total = sum(tris(o) for o in pieces)
+        if total <= budget:
+            continue
+        for o in pieces:
+            before = tris(o)
+            target = max(64, budget * before / total)
+            if before <= target:
+                continue
+            activate(o)
+            arm = [m for m in o.modifiers if m.type == "ARMATURE"]
+            d = o.modifiers.new("lod0", "DECIMATE")
+            d.ratio = target / before
+            d.use_collapse_triangulate = True
+            d.vertex_group = protect_hems(o)
+            d.invert_vertex_group = False  # weight 0 = protected
+            d.vertex_group_factor = 1.0
+            bpy.ops.object.modifier_move_to_index(modifier="lod0", index=0)
+            bpy.ops.object.modifier_apply(modifier="lod0")
+            for p in o.data.polygons:
+                p.use_smooth = True
+            o.vertex_groups.remove(o.vertex_groups["lod_keep"])
+            report.append((o.name, before, tris(o)))
+            assert arm, o.name  # the skeleton binding must survive
+    return report
+
+
+def mask_body(body):
+    """Delete body faces whose vertices are all covered by worn gear (rest pose)."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    gear = [o for o in bpy.data.objects if o.type == "MESH" and o.parent_type != "BONE"
+            and o.name != body.name and not o.name.startswith("Body_")]
+    trees = []
+    for o in gear:
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bm.transform(o.matrix_world)
+        trees.append(BVHTree.FromBMesh(bm))
+        bm.free()
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bm.normal_update()
+    mw = body.matrix_world
+    reach = 0.06
+
+    def hit(origin, d):
+        return any(t.ray_cast(origin, d, reach)[0] is not None for t in trees)
+
+    covered = set()
+    for v in bm.verts:
+        n = (mw.to_3x3() @ v.normal).normalized()
+        p = mw @ v.co + n * 0.001
+        # the normal and four tilted rays must all hit gear, so edges stay closed
+        t1 = n.orthogonal().normalized()
+        t2 = n.cross(t1)
+        dirs = [n] + [(n + t * 0.7).normalized() for t in (t1, -t1, t2, -t2)]
+        if all(hit(p, d) for d in dirs):
+            covered.add(v.index)
+    bm.verts.ensure_lookup_table()
+    for _ in range(3):  # give back a margin of skin under hems and cuffs, so no gap opens in motion
+        edge = {v.index for v in bm.verts if v.index in covered
+                and any(n.index not in covered for e in v.link_edges for n in e.verts)}
+        covered -= edge
+    dead = [f for f in bm.faces if all(v.index in covered for v in f.verts)]
+    before = len(bm.faces)
+    bmesh.ops.delete(bm, geom=dead, context="FACES_ONLY")
+    loose = [v for v in bm.verts if not v.link_faces]
+    bmesh.ops.delete(bm, geom=loose, context="VERTS")
+    bm.to_mesh(body.data)
+    bm.free()
+    body.data.update()
+    del dg
+    return before, len(body.data.polygons)
+
+
+if WHAT == "body":
+    path = os.path.join(OUT, "base_body.blend")
+    bpy.ops.wm.open_mainfile(filepath=path)
+    rename_eyes()
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "emberfall_base_body.glb"), export_format="GLB",
+                              use_selection=False, export_skins=True, export_apply=False)
+    print("BODY_FIXED")
+else:
+    path = os.path.join(OUT, WHAT + "_kit.blend")
+    bpy.ops.wm.open_mainfile(filepath=path)
+    rename_eyes()
+    body = bpy.data.objects["Body"]
+    for name, a, b in decimate_to_budget():
+        print("DECIMATE", name, a, "->", b)
+    f0, f1 = mask_body(body)
+    print("MASK body faces", f0, "->", f1)
+    total = sum(tris(o) for o in bpy.data.objects if o.type == "MESH")
+    print("TOTAL_TRIS", total)
+    bpy.ops.wm.save_as_mainfile(filepath=path)

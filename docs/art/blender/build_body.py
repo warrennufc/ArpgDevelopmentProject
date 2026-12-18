@@ -160,7 +160,7 @@ def build_eyes():
         bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=sb.EYE_R,
                                              location=(ex * s, ey, ez), rotation=(math.pi / 2, 0, 0))
         e = bpy.context.object
-        e.name = side + "Eye"
+        e.name = "Body_Eye" + side  # not "LeftEye": that is a bone name (Godot renames clashes)
         bpy.ops.object.transform_apply(rotation=True)
         e.data.shade_smooth()
         eyes.append(e)

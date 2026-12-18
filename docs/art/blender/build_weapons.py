@@ -139,7 +139,7 @@ for k, obs in W.items():
         o["emberfall_class"] = k
         print("WEAPON", k, o.name, sum(len(p.vertices) - 2 for p in o.data.polygons))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "weapons.blend"))
-body = [o for o in bpy.data.objects if o.name in ("Body", "LeftEye", "RightEye")]
+body = [o for o in bpy.data.objects if o.name in ("Body", "Body_EyeLeft", "Body_EyeRight")]
 for o in body:
     o.select_set(False)
 bpy.ops.object.select_all(action="DESELECT")

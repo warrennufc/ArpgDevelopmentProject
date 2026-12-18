@@ -34,7 +34,13 @@ rigging, and every item made later must rig easily onto it.
 - v1.1 painted skin: 2048 albedo painted from baked AO and surface-position
   masks (cavities, lips, brows, stubble, flushed knuckles, knees, cheeks and
   ears, fine mottling) plus an iris/pupil eye texture. Both ship in the glb.
-- Next: painted textures for the kits, edge-loop retopology, LODs.
+- Kit textures: each kit is baked to one 2048 atlas (base colour with AO
+  grime, metal-roughness, glow), so the glbs show correctly in Godot
+  ([34_textured_kits.png](mockups/character/34_textured_kits.png)).
+- Gear normal maps baked from the procedural bump (mail rings, quilting,
+  grain). LODs: Godot 4 generates mesh LODs on import.
+- Next: edge-loop retopology by hand, sculpted gear detail, more kit variants
+  per rarity tier.
 
 ## v0.3: first Blender model (2026-12-18)
 
@@ -124,7 +130,7 @@ The mock-ups here are built from primitive shapes to show the system and the lig
 | Ember | `#FF8A2A`, `#FFC46A`, `#FFA040`. Player chest glow, player light, fire, beacons, player attack trails. Nothing else may glow orange. |
 | Hostile | `#B6FF3A` (Sluagh eye green) for enemy eyes, enemy rings and hazards such as the toxic tide. Every enemy shows it somewhere. |
 | Telegraph | `#E0352B`, used only for ground warnings of incoming enemy attacks. Never used for decoration. |
-| Rarity | Common white, magic blue, rare yellow, unique orange (M, 2026-12-18; a deeper amber-gold with a tall beam is proposed so it stays distinct from fire). Shown on the drop beam, label and item frame only. |
+| Rarity | Common white, magic blue, rare yellow, unique orange in a deeper amber-gold with a tall light beam on the drop, so it reads as loot, not fire (M, 2026-12-18). Shown on the drop beam, label and item frame only. |
 | Act accents | Each act adds one or two accent hues on top of the dusk base (see below). |
 
 ## Light
@@ -199,6 +205,39 @@ The three peoples must be told apart by silhouette alone (see the silhouette tes
 
 The images in `mockups/` are rendered from simple low-poly shapes with the game's exact camera, using the small three.js rig in [`rig/`](rig/README.md). They are style and mood targets, not final assets. Godot ignores this folder (`.gdignore`).
 
+## v0.5 In Godot (2026-12-18)
+
+The base body and the three kits import into Godot 4.8 with all 56 bones
+matching `SkeletonProfileHumanoid`, skinning working when a bone is posed in
+engine, and one atlas material per kit (`godot_check/`, board
+`mockups/character/35_ingame_godot.png`). The check found two problems, now
+fixed by `blender/game_ready.py` (run between `build_gear.py` and
+`bake_kit.py`): the eye meshes clashed with the eye bone names, and the dressed
+kits were 70k to 115k triangles. Gear is now decimated to slot budgets and the
+hidden body removed: Warrior 28.6k, Ranger 31.9k, Mage 31.6k. Metals read
+darker in the Compatibility renderer without reflection probes; the game scene
+needs a ReflectionProbe or sky.
+
+## v0.6 Performance and shading test (2026-12-18)
+
+Benchmark and detail budget in [performance-budget.md](performance-budget.md).
+Side-by-side of the current shading and a stylised painterly treatment, same
+scene in Godot: [36_shading_pbr_vs_stylised.png](mockups/character/36_shading_pbr_vs_stylised.png).
+
+## v0.7 Painterly shading (DECIDED by M, 2026-12-18)
+
+M chose the stylised painterly treatment over full PBR. The game shader is
+`assets/shaders/painterly.gdshader`: soft two-band cel light with a cool
+shadow tint (shadows go blue-violet, never black), a crisp stylised highlight
+on metal plus a painted cool sheen on up-facing plates, a cold rim on the lit
+edge, saturation lifted 1.3x, and emissive glow feeding bloom. It reads the
+same glTF atlases (base colour, metal-roughness, normal at 0.7 strength,
+emissive), so the Blender pipeline is unchanged. The grim palette stays: navy
+darkness, ember orange reserved for the player, fire and beacons. Fluidity
+comes from animation (blends, wind-ups, quick recoveries) at 60 fps. Lineup:
+[37_painterly_lineup.png](mockups/character/37_painterly_lineup.png)
+(left full PBR, right painterly).
+
 ## Next
 
 1. Turn the lineup into real Godot placeholder models for the three peoples and the wretch (issue #14 can build on this).
@@ -209,4 +248,4 @@ The images in `mockups/` are rendered from simple low-poly shapes with the game'
 
 - Approve "ember against the dusk": orange only for the player, fire and beacons.
 - Approve the reserved signal colours: hostile green, telegraph red.
-- Unique items: M chose orange (2026-12-18); amber-gold shade proposed to keep it apart from fire.
+- Unique items: DECIDED by M (2026-12-18): deeper amber-gold orange with a tall drop beam. Starglass violet is not a rarity colour; Chaos stays dark purple.

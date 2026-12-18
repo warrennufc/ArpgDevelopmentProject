@@ -10,6 +10,8 @@ python -m venv /tmp/bl && /tmp/bl/bin/pip install bpy==5.3.1 pillow numpy scikit
 /tmp/bl/bin/python render.py /tmp/eb/base_body.blend out.png three_q --pose fist_test
 /tmp/bl/bin/python render.py /tmp/eb/base_body.blend x.png three_q --bones          # x-ray skeleton
 /tmp/bl/bin/python render.py /tmp/eb/warrior_heavy.blend game.png game --pose hero --floor dungeon --w 1600 --h 900
+/tmp/bl/bin/python game_ready.py /tmp/eb warrior  # eye names, slot budgets, body mask (~2 s); "body" fixes base_body.blend
+/tmp/bl/bin/python bake_kit.py /tmp/eb warrior    # bake a kit to one textured atlas -> game-ready emberfall_<class>.glb (~3 min)
 /tmp/bl/bin/python build_weapons.py /tmp/eb        # second setups -> emberfall_weapons.glb + <class>_alt.blend previews
 python3 loadouts.py /tmp/eb loadouts.png           # six-loadout board (L_*.png, A_*.png renders)
 python3 board.py /tmp/eb board.png                 # base body board (f_*.png renders)
@@ -36,7 +38,10 @@ python3 lineup.py /tmp/eb lineup.png               # three-class board (L_*.png,
   `emberfall_weapons.glb` (second setups, rigid on hand / forearm bones), kept under `docs/` (ignored by Godot) until the
   Gameplay team pulls them in-engine.
 
-Limits: procedural gear materials do not survive glTF export (base colours
-and the body normal map do). The game mesh is a decimated triangle mesh;
+Gear materials are procedural in Blender; `bake_kit.py` bakes them (base
+colour x AO, metal-roughness, emissive, normal) into one 2048 atlas per kit, which is
+what the exported kit glbs carry, with a tangent normal map for the bump
+detail (mail rings, quilting, grain). Godot generates mesh LODs on import, so
+no hand-made LODs are needed for now. The game mesh is a decimated triangle mesh;
 hand retopology into edge loops, a painted skin texture and LODs come next.
 QuadriFlow refuses to run headless, so it is not used.

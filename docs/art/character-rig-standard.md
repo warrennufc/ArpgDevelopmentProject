@@ -44,16 +44,26 @@ Name every item object `<Slot>_<Name>` so the game can swap by slot:
 Body parts fully covered by an item should be hidden to avoid skin poking
 through in motion. Each worn item lists the body regions it covers (for
 example `Chest_Hauberk`: torso, upper arms); the game hides matching body
-masks. (Masks are the next art task; for now keep clearance generous.)
+masks. For the class kits, `blender/game_ready.py` already removes body faces
+that worn gear covers in the rest pose (a ray test along the normal and four
+tilted directions, then three rings of skin given back under hems and cuffs).
+Per-item masks for mix-and-match gear are the follow-up.
+
+Never name a mesh after a bone (a mesh called `LeftEye` made Godot rename the
+`LeftEye` bone to `LeftEye_2`). Body meshes use the `Body_` prefix.
 
 ## Budgets
 
-Worn piece 500 to 3,000 triangles; dressed character 20,000 to 30,000 with
-the body; weapon 300 to 2,000. Textures 1024 per piece, 2048 for the body.
+Worn piece 500 to 3,000 triangles; dressed character about 30,000 including
+the visible (masked) body; weapon 300 to 2,000. Slot budgets in
+`blender/game_ready.py`: Head 2,600, Shoulders 2,400, Chest 7,000, Hands 1,600,
+Belt 900, Legs 2,200, Feet 1,600, Back 2,600; open edges are protected so hems
+stay clean. Textures 1024 per piece, 2048 for the body.
 
 ## Checks before an item is done
 
 - Pose test with `render.py --pose fist_test` and `--pose hero`: no skin
   through the item at elbows, knees, shoulders, fingers.
+- `godot_check/check.gd` reports `missing=[] extra=[]` (all 56 humanoid bones).
 - Exports to glb with the item skinned to the master skeleton (no new bones).
 - Object names follow the slot prefix.
