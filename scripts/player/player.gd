@@ -32,6 +32,8 @@ const MOVE_ACTIONS: Array[StringName] = [
 @export var camera_yaw_degrees: float = 45.0
 ## Distance at which click-to-move considers the destination reached.
 @export var arrive_distance: float = 0.2
+## Seconds the ground marker stays where the player clicked to move.
+@export var click_marker_time: float = 0.4
 
 ## Movement speed bonuses and slows. Never write move_speed from outside.
 var stats := MovementStats.new()
@@ -54,6 +56,8 @@ func _physics_process(delta: float) -> void:
 	if control_scheme == ControlScheme.CLICK_TO_MOVE:
 		if cursor != null and Input.is_action_pressed("move_to_cursor"):
 			set_move_target(cursor)
+			if Input.is_action_just_pressed("move_to_cursor"):
+				spawn_click_marker(cursor)
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var direction := IsometricCamera.screen_to_world_direction(input, camera_yaw_degrees)
@@ -63,9 +67,25 @@ func _physics_process(delta: float) -> void:
 	var aim := Vector3.ZERO
 	if control_scheme == ControlScheme.WASD_MOUSE_AIM and cursor != null:
 		aim = (cursor as Vector3) - global_position
+	update_facing(aim, delta)
+
+
+## Turns the hero toward aim (WASD + aim) or its movement (click to move).
+## Rotation starts on the same frame, so aim input has no dead frames.
+func update_facing(aim: Vector3, delta: float) -> void:
 	var face := facing_direction(control_scheme, velocity, aim)
 	if face != Vector3.ZERO:
 		rotation.y = lerp_angle(rotation.y, facing_yaw(face), 1.0 - exp(-turn_speed * delta))
+
+
+## Shows a short-lived ground marker where the player clicked to move.
+func spawn_click_marker(point: Vector3) -> ClickMarker:
+	var marker := ClickMarker.new()
+	marker.lifetime = click_marker_time
+	var parent := get_parent() if get_parent() != null else self
+	parent.add_child(marker)
+	marker.global_position = Vector3(point.x, point.y + 0.02, point.z)
+	return marker
 
 
 ## One movement step without move_and_slide, so tests can drive it.

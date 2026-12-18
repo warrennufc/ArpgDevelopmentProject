@@ -124,3 +124,69 @@ func test_focus_loss_releases_movement() -> void:
 	assert_false(Input.is_action_pressed("move_right"))
 	assert_false(player.has_move_target())
 	player.free()
+
+
+func test_first_frame_with_move_input_has_velocity() -> void:
+	var player := _new_player()
+	Input.action_press("move_right")
+	player._physics_process(DELTA)
+	Input.action_release("move_right")
+	var planar := Vector2(player.velocity.x, player.velocity.z).length()
+	assert_true(planar > 0.0, "no velocity on the first input frame")
+	player.free()
+
+
+func test_first_frame_after_aim_change_turns_toward_cursor() -> void:
+	var player := _new_player()
+	player.rotation.y = 0.0
+	var target_yaw := Player.facing_yaw(Vector3.RIGHT)
+	player.update_facing(Vector3(3, 0, 0), DELTA)
+	assert_true(player.rotation.y != 0.0, "facing did not move on the first frame")
+	assert_true(
+		absf(angle_difference(player.rotation.y, target_yaw)) < absf(target_yaw),
+		"facing turned away from the cursor"
+	)
+	player.free()
+
+
+func test_shift_does_not_change_speed() -> void:
+	assert_false(InputMap.has_action("sprint"), "old sprint action still exists")
+	var player := _new_player()
+	_send_shift(true)
+	assert_true(Input.is_key_pressed(KEY_SHIFT), "Shift should be held")
+	Input.action_press("move_right")
+	for i in 30:
+		player._physics_process(DELTA)
+	Input.action_release("move_right")
+	_send_shift(false)
+	assert_almost_eq(player.get_effective_move_speed(), player.move_speed)
+	assert_almost_eq(Vector2(player.velocity.x, player.velocity.z).length(), player.move_speed)
+	player.free()
+
+
+func _send_shift(pressed: bool) -> void:
+	var shift := InputEventKey.new()
+	shift.keycode = KEY_SHIFT
+	shift.physical_keycode = KEY_SHIFT
+	shift.pressed = pressed
+	Input.parse_input_event(shift)
+	Input.flush_buffered_events()
+
+
+func test_click_marker_lasts_click_marker_time() -> void:
+	var player := _new_player()
+	assert_almost_eq(player.click_marker_time, 0.4)
+	var marker := player.spawn_click_marker(Vector3(2, 0, 1))
+	assert_almost_eq(marker.lifetime, 0.4)
+	assert_almost_eq(Vector2(marker.global_position.x, marker.global_position.z), Vector2(2, 1))
+	marker._process(0.2)
+	assert_false(marker.is_queued_for_deletion(), "gone too early")
+	marker._process(0.21)
+	assert_true(marker.is_queued_for_deletion(), "still there after 0.4 s")
+	player.free()
+
+
+func test_click_marker_progress() -> void:
+	assert_almost_eq(ClickMarker.progress(0.2, 0.4), 0.5)
+	assert_almost_eq(ClickMarker.progress(1.0, 0.4), 1.0)
+	assert_almost_eq(ClickMarker.progress(0.1, 0.0), 1.0)
