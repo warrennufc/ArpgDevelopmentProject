@@ -4,6 +4,23 @@ Status: proposal for M's review, 2026-12-18. v0.2 adds M's direction: one univer
 
 ![Art direction board](mockups/art_direction_board.png)
 
+## v0.3: first Blender model (2026-12-18)
+
+![Blender warrior board](mockups/character/30_blender_warrior_board.png)
+
+- The universal body is now a real Blender model (11k tris) on the 17-bone
+  skeleton, built entirely by script in `docs/art/blender/` so agents can
+  rebuild and extend it.
+- First kit: Warrior heavy set in the Gallowglass look (bascinet, aventail,
+  mail hauberk over a quilted aketon, steel spaulders, belt, gloves, boots,
+  long axe). Exported as a skinned `.glb` for Godot.
+- Classes are back (M, 2026-12-18): Warrior, Ranger, Mage, each with two
+  weapon setups and a class dodge (Leap, Dash, Blink). Every class wears its
+  kits on the same body; next kits are Ranger light (Kern mantle, bow) and
+  Mage (Solasi robes, staff).
+- Still a blockout: sculpted face, UVs, chain-mail and hand-painted textures,
+  and LODs come next.
+
 ## v0.2: universal character and rich lighting (M, 2026-12-18)
 
 ![Universal character board](mockups/character/board.png)
