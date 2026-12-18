@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="SkillFx" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/fx/skill_fx.gd" id="1_skillfx"]
+
+[resource]
+script = ExtResource("1_skillfx")
+id = &"blast_shot_daggers"
+display_name = "Blast Shot (thrown skean)"
+character = &"ranger_alt"
+animation = &"blast_shot"
+delivery = 1
+damage_type = 0
+weight = 1
+contact_time = 0.45
+total_time = 0.8
+cast_socket = &"hand_r"
+cast_glow = 0.3
+cast_light_energy = 1.2
+windup_sound = &"swing_light"
+windup_sound_at = 0.3
+projectile_speed = 24.0
+projectile_kind = &"knife"
+projectile_light_energy = 1.0
+splash_radius = 2.0
+impact_light_energy = 3.0
+impact_particles = 22
+impact_sound = &"blast_burst"
+linger_status = &"bleed"
+linger_time = 3.0
+display_damage = 30

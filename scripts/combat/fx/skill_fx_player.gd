@@ -143,6 +143,8 @@ func _fly(skill: SkillFx, caster: FxActor, target: FxActor, color: Color) -> voi
 	add_child(node)
 	node.global_position = from
 	var size := 0.55 if skill.projectile_kind == &"fireball" else 0.22
+	if skill.projectile_kind == &"knife":
+		size = 0.16
 	var core_color := (
 		color.lightened(0.5) if skill.projectile_kind != &"arrow" else Color(1, 0.95, 0.85)
 	)
@@ -187,15 +189,17 @@ func _fly(skill: SkillFx, caster: FxActor, target: FxActor, color: Color) -> voi
 
 
 func _projectile_body(skill: SkillFx, node: Node3D, from: Vector3, to: Vector3) -> void:
-	if skill.projectile_kind != &"arrow" and skill.projectile_kind != &"blast_arrow":
+	var knife := skill.projectile_kind == &"knife"
+	if not knife and skill.projectile_kind != &"arrow" and skill.projectile_kind != &"blast_arrow":
 		return
 	var shaft := MeshInstance3D.new()
 	var mesh := CylinderMesh.new()
-	mesh.top_radius = 0.012
-	mesh.bottom_radius = 0.012
-	mesh.height = 0.75
+	mesh.top_radius = 0.004 if knife else 0.012
+	mesh.bottom_radius = 0.02 if knife else 0.012
+	mesh.height = 0.25 if knife else 0.75
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.35, 0.25, 0.15)
+	mat.albedo_color = Color(0.6, 0.62, 0.65) if knife else Color(0.35, 0.25, 0.15)
+	mat.metallic = 1.0 if knife else 0.0
 	mesh.material = mat
 	shaft.mesh = mesh
 	node.add_child(shaft)

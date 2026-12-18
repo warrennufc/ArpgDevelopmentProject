@@ -7,6 +7,14 @@ extends Node3D
 
 signal animation_done(anim: StringName)
 
+## Socket names -> bones of the base character (Godot humanoid profile).
+const BONE_ALIAS := {
+	&"hand_l": "LeftHand",
+	&"hand_r": "RightHand",
+	&"chest": "UpperChest",
+	&"head": "Head",
+}
+
 ## Character model scene. Models face +Z on import, so they are turned to -Z.
 @export var model_scene: PackedScene
 @export var idle_animation: StringName = &"idle"
@@ -133,21 +141,33 @@ func face(point: Vector3) -> void:
 func socket(socket_name: StringName) -> Vector3:
 	match socket_name:
 		&"weapon_tip":
+			var hand := socket(&"hand_r")
 			if weapon != null:
+				# Held weapons are built with the head along +Z in rest space.
 				var box := weapon.get_aabb()
 				var tip := Vector3(box.get_center().x, box.get_center().y, box.end.z)
-				return weapon.global_transform * tip
-			return socket(&"hand_r")
+				var world := weapon.global_transform * tip
+				if world.distance_to(hand) < 1.0:
+					return world
+			# Short or differently framed weapons: a hand's length past the grip.
+			return hand + _bone_axis(&"RightHand") * 0.25
 		&"feet":
 			return global_position
-	var bone_name := String(socket_name)
+	var bone_name: String = BONE_ALIAS.get(socket_name, String(socket_name))
 	if skeleton != null:
 		var idx := skeleton.find_bone(bone_name)
 		if idx >= 0:
 			var pose := skeleton.get_bone_global_pose(idx)
-			var reach := 0.09 if bone_name.begins_with("hand") else 0.0
+			var reach := 0.09 if bone_name.ends_with("Hand") else 0.0
 			return skeleton.global_transform * (pose.origin + pose.basis.y.normalized() * reach)
 	return global_position + Vector3(0, 1.2, 0)
+
+
+func _bone_axis(bone_name: StringName) -> Vector3:
+	if skeleton == null or skeleton.find_bone(bone_name) < 0:
+		return -global_transform.basis.z
+	var pose := skeleton.get_bone_global_pose(skeleton.find_bone(bone_name))
+	return (skeleton.global_transform.basis * pose.basis.y).normalized()
 
 
 func _on_animation_finished(animation: StringName) -> void:

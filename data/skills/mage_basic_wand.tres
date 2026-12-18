@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillFx" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/fx/skill_fx.gd" id="1_skillfx"]
+
+[resource]
+script = ExtResource("1_skillfx")
+id = &"mage_basic_wand"
+display_name = "Wand spark"
+character = &"mage_alt"
+animation = &"attack_basic"
+delivery = 1
+damage_type = 1
+weight = 0
+contact_time = 0.2
+total_time = 0.45
+cast_socket = &"weapon_tip"
+cast_glow = 0.18
+cast_light_energy = 0.8
+windup_sound = &"wand_chime"
+projectile_speed = 22.0
+projectile_kind = &"bolt"
+projectile_light_energy = 0.9
+impact_sound = &"bolt_hit"
+impact_light_energy = 1.4
+impact_particles = 8
+display_damage = 7

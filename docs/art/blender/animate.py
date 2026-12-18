@@ -1,8 +1,9 @@
 """Keyframe the Alpha combat animations and export one glb per character (script-only Blender).
 
-python animate.py OUT_DIR GAME_ASSET_DIR
-  reads  OUT_DIR/base_body.blend and OUT_DIR/<class>_kit.blend (build_body.py OUT 2, build_gear.py OUT <class>)
-  writes GAME_ASSET_DIR/{warrior,ranger,mage,sluagh}.glb
+python animate.py [CLASS] OUT_DIR GAME_ASSET_DIR
+  reads  OUT_DIR/base_body.blend, OUT_DIR/<class>_kit.blend (build_body.py OUT 2, build_gear.py OUT <class>)
+         and OUT_DIR/<class>_alt.blend (build_weapons.py OUT) for the second weapon setups
+  writes GAME_ASSET_DIR/<class>.glb for warrior, ranger, mage, their *_alt setups and the sluagh
 
 Poses are aimed in armature space (world directions), never raw local
 rotations, so they carry over to the detailed body's skeleton through ALIAS.
@@ -256,6 +257,85 @@ E_FALL = merge({
     "_root": (0, 0.45, -0.82),
 })
 
+# Second setups (build_weapons.py): Warrior 1H bearded axe + targe on the left forearm,
+# Ranger paired skeans, Mage wand + focus on the left palm.
+SHIELD_UP = {"upperarm_l": ((0.35, -0.7, -0.6),), "forearm_l": ((-0.55, -0.75, 0.2),)}
+WS_READY = merge(WIDE, SHIELD_UP, {
+    "spine": ((0, -0.05, 1),), "chest": ((0.05, -0.03, 1),), "head": ((0.1, -0.1, 1),),
+    "upperarm_r": ((-0.7, 0.15, -0.35),), "forearm_r": ((-0.15, -0.35, 1),), "hand_r": ((0.2, -1, 0.1), (0.1, 0.25, 1)),
+})
+WS_WIND = merge(STAND, SHIELD_UP, {
+    "spine": ((0, 0.05, 1), (-0.4, -0.9, 0)), "chest": ((0, 0.1, 1), (-0.6, -0.8, 0)),
+    "upperarm_r": ((-0.6, 0.45, 0.4),), "forearm_r": ((0, 0.5, 1),), "hand_r": ((0.1, 0.6, 0.8), (0, 1, 0.3)),
+    "thigh_l": ((0.15, -0.3, -1),), "thigh_r": ((-0.15, 0.25, -1),), "_root": (0, 0, -0.04),
+})
+WS_CHOP = merge(LUNGE, {
+    "spine": ((0, -0.2, 1), (0.35, -0.9, 0)), "chest": ((0, -0.35, 1), (0.5, -0.85, 0)), "head": ((0, -0.3, 1),),
+    "upperarm_r": ((-0.05, -1, -0.2),), "forearm_r": ((0.1, -0.9, -0.5),), "hand_r": ((0.1, -0.8, -0.6), (0.1, -0.5, -0.8)),
+    "upperarm_l": ((0.5, -0.2, -0.8),), "forearm_l": ((0.1, -1, 0.2),),
+})
+WS_OVER = merge(STAND, SHIELD_UP, {
+    "spine": ((0, 0.15, 1),), "chest": ((0, 0.3, 1),), "head": ((0, -0.1, 1),),
+    "upperarm_r": ((-0.15, 0.1, 1),), "forearm_r": ((0, 0.3, 1),), "hand_r": ((0, 0.5, 0.9), (0, 1, -0.1)),
+    "thigh_l": ((0.12, -0.25, -1),), "thigh_r": ((-0.12, 0.2, -1),),
+})
+WS_SLAM = merge(DEEP, {
+    "spine": ((0, -0.6, 1),), "chest": ((0, -0.85, 1),), "head": ((0, -0.6, 1),),
+    "upperarm_r": ((0, -1, -0.5),), "forearm_r": ((0, -1, -0.8),), "hand_r": ((0, -0.6, -1), (0, -0.3, -1)),
+    "upperarm_l": ((0.9, 0.1, -0.4),), "forearm_l": ((0.6, -0.6, 0.1),),
+})
+WS_CROUCH = merge(CROUCH, SHIELD_UP, {"spine": ((0, -0.4, 1),), "chest": ((0, -0.5, 1),),
+                                      "upperarm_r": ((-0.5, 0.4, -0.8),), "forearm_r": ((0, -0.4, -1),)})
+WS_AIR = merge(TUCK, SHIELD_UP, {"upperarm_r": ((-0.15, 0.1, 1),), "forearm_r": ((0, 0.3, 1),),
+                                 "hand_r": ((0, 0.5, 0.9), (0, 1, -0.1))})
+
+DAGGERS = {"hand_r": ((0.25, -1, -0.1), (0.1, -0.3, 1)), "hand_l": ((-0.25, -1, -0.2), (-0.1, -0.6, 1))}
+RD_READY = merge({
+    "spine": ((0, -0.2, 1),), "chest": ((0, -0.1, 1),), "head": ((0, 0.05, 1),),
+    "upperarm_r": ((-0.4, -0.55, -0.75),), "forearm_r": ((0.05, -1, 0.25),),
+    "upperarm_l": ((0.4, -0.45, -0.8),), "forearm_l": ((0.05, -1, 0.0),),
+    "thigh_l": ((0.2, -0.45, -1),), "shin_l": ((0.05, 0.35, -1),), "foot_l": ((0.3, -1, -0.2),),
+    "thigh_r": ((-0.18, 0.3, -1),), "shin_r": ((-0.05, 0.45, -1),), "foot_r": ((-0.3, -1, -0.2),),
+    "_root": (0, 0, -0.07)}, DAGGERS)
+RD_WIND = merge(RD_READY, {
+    "chest": ((0, -0.1, 1), (-0.5, -0.85, 0)),
+    "upperarm_r": ((-0.8, 0.2, -0.1),), "forearm_r": ((-0.6, -0.5, 0.3),), "hand_r": ((-0.5, -0.8, 0.2), (-0.3, -0.4, 0.9)),
+})
+RD_SLASH = merge(RD_READY, LUNGE, {
+    "spine": ((0, -0.3, 1), (0.3, -0.95, 0)), "chest": ((0, -0.3, 1), (0.55, -0.8, 0)),
+    "upperarm_r": ((0.1, -1, -0.1),), "forearm_r": ((0.6, -0.8, 0),), "hand_r": ((0.7, -0.7, 0), (0.7, -0.3, 0.4)),
+})
+RD_THROW_WIND = merge(RD_READY, {
+    "chest": ((0, 0.05, 1), (-0.7, -0.7, 0)), "spine": ((0, 0, 1), (-0.5, -0.85, 0)),
+    "upperarm_r": ((-0.4, 0.6, 0.6),), "forearm_r": ((0, 0.2, 1),), "hand_r": ((0, -0.2, 1), (0, 0.6, 0.8)),
+    "upperarm_l": ((0.2, -1, 0.1),), "forearm_l": ((0.1, -1, 0.15),),
+})
+RD_THROW = merge(RD_READY, LUNGE, {
+    "spine": ((0, -0.25, 1), (0.4, -0.9, 0)), "chest": ((0, -0.3, 1), (0.6, -0.8, 0)),
+    "upperarm_r": ((-0.05, -1, 0.05),), "forearm_r": ((0, -1, 0),), "hand_r": ((0, -1, -0.1), (0, -0.4, -0.9)),
+    "upperarm_l": ((0.6, 0.4, -0.6),), "forearm_l": ((0.3, -0.3, -0.9),),
+})
+RD_DASH = merge(R_DASH, DAGGERS, {"upperarm_l": ((0.3, 0.6, -0.8),), "forearm_l": ((0.1, -0.2, -1),),
+                                  "hand_l": ((0, -0.3, -1), (0, -0.6, 0.6))})
+
+MW_READY = merge(STAND, {
+    "spine": ((0, 0.02, 1),), "head": ((0.05, -0.12, 1),),
+    "upperarm_r": ((-0.3, -0.85, -0.25),), "forearm_r": ((-0.05, -1, 0.05),), "hand_r": ((0.0, -0.7, -0.7), (0.0, -1, 0.25)),
+    "upperarm_l": ((0.35, -0.3, -1),), "forearm_l": ((0.15, -1, 0.15),), "hand_l": ((0.1, -1, 0.05),),
+})
+MW_WIND = merge(MW_READY, {
+    "chest": ((0, 0.05, 1), (-0.3, -0.95, 0)),
+    "upperarm_r": ((-0.5, -0.2, 0.3),), "forearm_r": ((0, -0.2, 1),), "hand_r": ((0, -0.2, 1), (0, 0.3, 1)),
+})
+MW_FLICK = merge(MW_READY, {
+    "chest": ((0, -0.12, 1), (0.25, -0.95, 0)),
+    "upperarm_r": ((-0.1, -1, 0),), "forearm_r": ((0, -1, 0.05),), "hand_r": ((0, -1, 0), (0, -1, 0.1)),
+})
+MW_GATHER = merge(M_GATHER, {"upperarm_r": ((-0.2, -0.7, -0.4),), "forearm_r": ((0.5, -0.8, 0.2),),
+                             "hand_r": ((0.6, -0.7, 0.2), (0.6, -0.5, 0.6))})
+MW_PUSH = merge(M_PUSH, {"upperarm_r": ((-0.15, -1, 0),), "forearm_r": ((0.05, -1, 0.05),),
+                         "hand_r": ((0, -1, 0), (0, -1, 0.15))})
+
 
 def breathe(base, amount=0.03):
     up = merge(base, {"chest": ((0, base.get("chest", ((0, 0, 1),))[0][1] - amount, 1),) + base.get("chest", ((0, 0, 1),))[1:]})
@@ -282,6 +362,24 @@ ACTIONS = {
         "fireball": [(0, M_READY), (0.15, M_GATHER), (0.45, M_GATHER), (0.52, M_PUSH), (0.75, M_PUSH), (1.0, M_READY)],
         "dodge": [(0, M_READY), (0.08, M_BLINK), (0.22, M_BLINK), (0.40, M_READY)],
     },
+    "warrior_alt": {
+        "idle": [(0, WS_READY), (1.0, breathe(WS_READY)), (2.0, WS_READY)],
+        "attack_basic": [(0, WS_READY), (0.20, WS_WIND), (0.30, WS_CHOP), (0.40, WS_CHOP), (0.60, WS_READY)],
+        "sundering_strike": [(0, WS_READY), (0.15, WS_OVER), (0.45, WS_OVER), (0.55, WS_SLAM), (0.80, WS_SLAM), (1.10, WS_READY)],
+        "dodge": [(0, WS_READY), (0.10, WS_CROUCH), (0.25, WS_AIR), (0.45, WS_SLAM), (0.60, WS_SLAM), (0.80, WS_READY)],
+    },
+    "ranger_alt": {
+        "idle": [(0, RD_READY), (1.0, breathe(RD_READY)), (2.0, RD_READY)],
+        "attack_basic": [(0, RD_READY), (0.10, RD_WIND), (0.18, RD_SLASH), (0.26, RD_SLASH), (0.40, RD_READY)],
+        "blast_shot": [(0, RD_READY), (0.30, RD_THROW_WIND), (0.40, RD_THROW_WIND), (0.45, RD_THROW), (0.60, RD_THROW), (0.80, RD_READY)],
+        "dodge": [(0, RD_READY), (0.06, RD_DASH), (0.30, RD_DASH), (0.45, RD_READY)],
+    },
+    "mage_alt": {
+        "idle": [(0, MW_READY), (1.0, breathe(MW_READY)), (2.0, MW_READY)],
+        "attack_basic": [(0, MW_READY), (0.12, MW_WIND), (0.20, MW_FLICK), (0.28, MW_FLICK), (0.45, MW_READY)],
+        "fireball": [(0, MW_READY), (0.15, MW_GATHER), (0.45, MW_GATHER), (0.52, MW_PUSH), (0.75, MW_PUSH), (1.0, MW_READY)],
+        "dodge": [(0, MW_READY), (0.08, M_BLINK), (0.22, M_BLINK), (0.40, MW_READY)],
+    },
     "sluagh": {
         "idle": [(0, E_IDLE), (0.8, breathe(E_IDLE, -0.06)), (1.6, E_IDLE)],
         "hit_light": [(0, E_IDLE), (0.05, E_FLINCH), (0.35, E_IDLE)],
@@ -289,12 +387,16 @@ ACTIONS = {
         "death": [(0, E_IDLE), (0.08, E_STAGGER), (0.55, E_FALL), (2.0, E_FALL)],
     },
 }
-CONTACT = {"attack_basic": {"warrior": 0.40, "ranger": 0.35, "mage": 0.32},
+CONTACT = {"attack_basic": {"warrior": 0.40, "ranger": 0.35, "mage": 0.32,
+                            "warrior_alt": 0.30, "ranger_alt": 0.18, "mage_alt": 0.20},
+           "blast_shot_daggers": 0.45,
            "sundering_strike": 0.55, "blast_shot": 0.55, "fireball": 0.52}
 
 
 GRIP = {"warrior": {"Right": 1.3, "Left": 1.2}, "ranger": {"Left": 1.3, "Right": 0.7},
-        "mage": {"Right": 1.3, "Left": 0.2}, "sluagh": {"Left": 0.8, "Right": 0.8}}
+        "mage": {"Right": 1.3, "Left": 0.2}, "sluagh": {"Left": 0.8, "Right": 0.8},
+        "warrior_alt": {"Right": 1.3, "Left": 1.2}, "ranger_alt": {"Right": 1.3, "Left": 1.3},
+        "mage_alt": {"Right": 1.3, "Left": 0.15}}
 
 
 def bake(arm, cls):
@@ -371,8 +473,9 @@ def export(cls, path):
 
 def main():
     os.makedirs(DEST, exist_ok=True)
-    for cls in ("warrior", "ranger", "mage", "sluagh"):
-        src = "base_body.blend" if cls == "sluagh" else cls + "_kit.blend"
+    only = sys.argv[-3] if len(sys.argv) > 3 and sys.argv[-3] in ACTIONS else None
+    for cls in [only] if only else ACTIONS:
+        src = {"sluagh": "base_body.blend"}.get(cls, cls + ".blend" if cls.endswith("_alt") else cls + "_kit.blend")
         bpy.ops.wm.open_mainfile(filepath=os.path.join(OUT, src))
         bpy.context.scene.render.fps = FPS
         arm = bpy.data.objects["Skeleton"]

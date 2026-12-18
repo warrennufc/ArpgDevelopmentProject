@@ -5,22 +5,59 @@ extends Node3D
 ## Run in the editor, or record a clip with Movie Maker:
 ##   godot --write-movie out.png --fixed-fps 30 res://scenes/dev/skill_showcase.tscn \
 ##     -- --sequence=warrior --quit
-## Sequences: warrior, ranger, mage, status, all. See tools/vfx/render_clips.sh.
+## Sequences: warrior, ranger, mage, their *_alt second setups, status, all.
 
 const CHARACTERS := {
 	&"warrior": preload("res://assets/characters/warrior.glb"),
 	&"ranger": preload("res://assets/characters/ranger.glb"),
 	&"mage": preload("res://assets/characters/mage.glb"),
+	&"warrior_alt": preload("res://assets/characters/warrior_alt.glb"),
+	&"ranger_alt": preload("res://assets/characters/ranger_alt.glb"),
+	&"mage_alt": preload("res://assets/characters/mage_alt.glb"),
 }
 const ENEMY := preload("res://assets/characters/sluagh.glb")
 const SKILL_DIR := "res://data/skills/"
-const RANGE := {&"warrior": 1.7, &"ranger": 5.5, &"mage": 5.5}
-const ZOOM := {&"warrior": 4.6, &"ranger": 5.4, &"mage": 5.4}
+const TITLES := {
+	&"warrior": "Warrior (two-handed axe)",
+	&"ranger": "Ranger (bow)",
+	&"mage": "Mage (staff)",
+	&"warrior_alt": "Warrior (axe and targe)",
+	&"ranger_alt": "Ranger (skeans)",
+	&"mage_alt": "Mage (wand and focus)",
+}
+const RANGE := {
+	&"warrior": 1.7,
+	&"ranger": 5.5,
+	&"mage": 5.5,
+	&"warrior_alt": 1.4,
+	&"ranger_alt": 1.3,
+	&"mage_alt": 5.0,
+}
+const ZOOM := {
+	&"warrior": 4.6,
+	&"ranger": 5.4,
+	&"mage": 5.4,
+	&"warrior_alt": 4.4,
+	&"ranger_alt": 4.4,
+	&"mage_alt": 5.2,
+}
 const SEQUENCES := {
 	&"warrior":
 	[&"warrior_basic", &"warrior_basic", &"sundering_strike", &"leap", &"sundering_strike!"],
 	&"ranger": [&"ranger_basic", &"ranger_basic", &"blast_shot", &"dash", &"blast_shot!"],
 	&"mage": [&"mage_basic", &"mage_basic", &"fireball", &"blink", &"fireball!"],
+	&"warrior_alt":
+	[&"warrior_basic_1h", &"warrior_basic_1h", &"sundering_strike", &"leap", &"sundering_strike!"],
+	&"ranger_alt":
+	[
+		&"ranger_basic_daggers",
+		&"ranger_basic_daggers",
+		&"ranger_basic_daggers",
+		&"blast_shot_daggers",
+		&"dash",
+		&"blast_shot_daggers!",
+	],
+	&"mage_alt": [&"mage_basic_wand", &"mage_basic_wand", &"fireball", &"blink", &"fireball!"],
 }
 
 @export var sequence: StringName = &"all"
@@ -177,14 +214,13 @@ func _run_class(cls: StringName) -> void:
 	_focus = origin + dir * RANGE[cls] * 0.5
 	_frame(_focus)
 	follow = true
-	caption.text = String(cls).capitalize()
+	caption.text = TITLES[cls]
 	await _pause(0.8)
 	for step: StringName in SEQUENCES[cls]:
 		var kill := String(step).ends_with("!")
 		var skill := _skill(StringName(String(step).trim_suffix("!")))
 		caption.text = (
-			"%s  -  %s%s"
-			% [String(cls).capitalize(), skill.display_name, "  (kill)" if kill else ""]
+			"%s  -  %s%s" % [TITLES[cls], skill.display_name, "  (kill)" if kill else ""]
 		)
 		hero.global_position = origin
 		hero.face(enemy.global_position)

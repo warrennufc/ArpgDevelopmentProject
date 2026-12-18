@@ -11,7 +11,17 @@ const ALPHA_SKILLS := [
 	"mage_basic",
 	"fireball",
 	"blink",
+	"warrior_basic_1h",
+	"ranger_basic_daggers",
+	"blast_shot_daggers",
+	"mage_basic_wand",
 ]
+## Every setup of a class must carry the same skill actions.
+const SETUP_ACTIONS := {
+	"warrior_alt": ["idle", "attack_basic", "sundering_strike", "dodge"],
+	"ranger_alt": ["idle", "attack_basic", "blast_shot", "dodge"],
+	"mage_alt": ["idle", "attack_basic", "fireball", "dodge"],
+}
 const SHOWCASE := "res://scenes/dev/skill_showcase.tscn"
 
 
@@ -65,6 +75,26 @@ func test_every_skill_animation_is_keyed_on_its_character() -> void:
 		if anim != null and anim.has_animation(skill.animation):
 			var length := anim.get_animation(skill.animation).length
 			assert_almost_eq(length, skill.total_time, 0.05, "%s animation length" % skill_id)
+		model.free()
+
+
+func test_second_weapon_setups_have_every_action() -> void:
+	for setup: String in SETUP_ACTIONS:
+		var model: Node = load("res://assets/characters/%s.glb" % setup).instantiate()
+		var anim := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		for action: String in SETUP_ACTIONS[setup]:
+			assert_true(anim.has_animation(action), "%s needs %s" % [setup, action])
+		model.free()
+
+
+func test_fx_sockets_find_their_bones() -> void:
+	for model_name in [
+		"warrior", "ranger", "mage", "warrior_alt", "ranger_alt", "mage_alt", "sluagh"
+	]:
+		var model: Node = load("res://assets/characters/%s.glb" % model_name).instantiate()
+		var skeleton := model.find_child("Skeleton3D", true, false) as Skeleton3D
+		for bone: String in FxActor.BONE_ALIAS.values():
+			assert_true(skeleton.find_bone(bone) >= 0, "%s lacks bone %s" % [model_name, bone])
 		model.free()
 
 

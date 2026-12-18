@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillFx" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/fx/skill_fx.gd" id="1_skillfx"]
+
+[resource]
+script = ExtResource("1_skillfx")
+id = &"warrior_basic_1h"
+display_name = "Axe and targe chop"
+character = &"warrior_alt"
+animation = &"attack_basic"
+delivery = 0
+damage_type = 0
+weight = 1
+contact_time = 0.3
+total_time = 0.6
+cast_socket = &"weapon_tip"
+windup_sound = &"swing_light"
+windup_sound_at = 0.12
+trail_time = 0.12
+impact_sound = &"axe_hit"
+impact_light_energy = 1.2
+impact_particles = 12
+display_damage = 13

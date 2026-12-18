@@ -179,6 +179,15 @@ def bolt_hit(rng):  # staff basic: ember bolt splash
                at(crackle(rng, 0.3, 40) * env(0.3, 0.01, 0.2, 3) * 0.5, 0.02))
 
 
+def dagger_hit(rng):  # quick wet stab
+    return mix(crack(rng, 0.008, 5000) * 0.8, bandpass(noise(0.12, rng), 500, 2500) * env(0.12, 0.001, 0.06, 4),
+               thud(rng, 140, 0.1, 0.6) * 0.5)
+
+
+def wand_chime(rng):  # short chime and crackle
+    return mix(chime(rng, 1760 * rng.uniform(0.97, 1.03), 0.3) * 0.5, crackle(rng, 0.25, 50) * env(0.25, 0.01, 0.15, 3) * 0.6)
+
+
 def bow_draw(rng):  # string and limb creak rising
     dur = 0.4
     x = t(dur)
@@ -301,7 +310,7 @@ def wither(rng):
 
 EVENTS = {
     "axe_hit": axe_hit, "slam": slam, "arrow_hit": arrow_hit, "blast_burst": blast_burst,
-    "fire_impact": fire_impact, "bolt_hit": bolt_hit, "bow_draw": bow_draw, "bow_release": bow_release,
+    "fire_impact": fire_impact, "bolt_hit": bolt_hit, "dagger_hit": dagger_hit, "wand_chime": wand_chime, "bow_draw": bow_draw, "bow_release": bow_release,
     "swing_heavy": swing_heavy, "swing_light": swing_light, "staff_hum": staff_hum, "fire_launch": fire_launch,
     "leap_jump": leap_jump, "leap_land": leap_land, "dash": dash, "blink_out": blink_out, "blink_in": blink_in,
     "stagger": stagger, "bleed": bleed, "ash_death": ash_death, "freeze": freeze, "shatter": shatter,
