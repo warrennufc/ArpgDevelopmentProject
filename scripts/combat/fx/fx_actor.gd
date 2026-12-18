@@ -61,6 +61,9 @@ func set_model(scene: PackedScene) -> void:
 		Painterly.apply(model)
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	skeleton = model.find_child("Skeleton3D", true, false) as Skeleton3D
+	if skeleton != null and skeleton.find_bone("SkirtFront1") >= 0:
+		# Skirts, robes and capes swing on the art pipeline's cloth chains.
+		skeleton.add_child(ClothRig.new())
 	_meshes.clear()
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D

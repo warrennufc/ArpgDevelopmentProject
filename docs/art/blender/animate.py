@@ -3,7 +3,7 @@
 python animate.py [CLASS] OUT_DIR GAME_ASSET_DIR
   reads  OUT_DIR/base_body.blend, OUT_DIR/<class>_kit.blend (build_body.py OUT 2, build_gear.py OUT <class>)
          and OUT_DIR/<class>_alt.blend (build_weapons.py OUT) for the second weapon setups;
-         prefers OUT_DIR/<class>[_alt]_textured.blend (game_ready.py then bake_kit.py) when present
+         prefers OUT_DIR/<class>[_alt]_cloth.blend (cloth_bones.py) or _textured.blend (bake_kit.py)
   writes GAME_ASSET_DIR/<class>.glb for warrior, ranger, mage, their *_alt setups and the sluagh
 
 Poses are aimed in armature space (world directions), never raw local
@@ -409,6 +409,7 @@ GRIP = {"warrior": {"Right": 1.3, "Left": 1.2}, "ranger": {"Left": 1.3, "Right":
 # holds and ends keep clamped handles so nothing wobbles at rest. The head and
 # neck trail the body by 33-66 ms (overlapping action); they drive no
 # other bone, so weapon contact frames are unchanged.
+CLOTH = ("Skirt", "Cape")
 HOLD_DRIFT = 0.22
 OVERSHOOT = 0.08
 LAG_FRAMES = {"Head": 4, "Neck": 2}  # at 60 fps: 66 ms and 33 ms
@@ -468,8 +469,8 @@ def bake(arm, cls):
             _continuous_quats(arm, prev)
             f = 1 + round(t * FPS)
             for pb in arm.pose.bones:
-                if pb.name in ("Root", "LeftEye", "RightEye"):
-                    continue
+                if pb.name in ("Root", "LeftEye", "RightEye") or pb.name.startswith(CLOTH):
+                    continue  # cloth chains are driven by ClothRig in game, never keyed
                 pb.keyframe_insert("rotation_quaternion", frame=f)
                 if pb.name == bone(arm, "pelvis").name:
                     pb.keyframe_insert("location", frame=f)
@@ -532,12 +533,12 @@ def export(cls, path):
 
 
 def source_blend(cls):
-    """Textured game-ready kit (bake_kit.py) when built, else the procedural one."""
+    """Final kit with cloth bones, else the textured kit, else the procedural one."""
     if cls == "sluagh":
         return "base_body.blend"
-    textured = cls + "_textured.blend"
-    if os.path.exists(os.path.join(OUT, textured)):
-        return textured
+    for stage in ("_cloth.blend", "_textured.blend"):  # cloth_bones.py, then bake_kit.py
+        if os.path.exists(os.path.join(OUT, cls + stage)):
+            return cls + stage
     return cls + ".blend" if cls.endswith("_alt") else cls + "_kit.blend"
 
 

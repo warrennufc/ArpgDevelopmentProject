@@ -103,3 +103,11 @@ func test_physics_interpolation_is_on() -> void:
 		ProjectSettings.get_setting("physics/common/physics_interpolation", false),
 		"bodies move on physics ticks; interpolation keeps frames between them smooth"
 	)
+
+
+func test_cloth_swings_on_every_class_kit() -> void:
+	for character: String in ["warrior", "ranger", "mage", "warrior_alt", "ranger_alt", "mage_alt"]:
+		var actor := _actor(character)
+		var rigs := actor.skeleton.find_children("*", "ClothRig", false, false)
+		assert_eq(rigs.size(), 1, "%s should hang its cloth on a ClothRig" % character)
+		actor.free()

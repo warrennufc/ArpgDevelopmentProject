@@ -179,8 +179,8 @@ func test_showcase_plays_a_skill_without_errors() -> void:
 	for player in stage.find_children("*", "AudioStreamPlayer3D", true, false):
 		(player as AudioStreamPlayer3D).stop()
 	stage.queue_free()
-	await tree.process_frame
-	await tree.process_frame
+	# Give the audio server a few mixes to release freed playbacks.
+	await tree.create_timer(0.3).timeout
 	SfxBank.clear_cache()
 
 
