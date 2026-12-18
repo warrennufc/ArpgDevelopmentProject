@@ -1,0 +1,121 @@
+# Emberfall art direction (v0.1)
+
+Status: proposal for M's review, 2026-12-18. Owner: Art & Audio. Place and people names are still settling in the Story and Characters threads, so this doc uses class and act names where it can.
+
+![Art direction board](mockups/art_direction_board.png)
+
+## The look in one line
+
+**A cold, grey-blue world under the Long Dusk, where the only warm colour is fire and the ember in the player's chest.** Warm light means safety; the edge of the light is where danger starts. Everything is low-poly and flat-shaded, seen from the fixed isometric camera.
+
+## Pillars
+
+1. **Ember against the dusk.** The world is desaturated and cold. Orange and gold are reserved for the player, fire, beacons and campfires. If something warm appears in the world, it is either safe or it is the player's doing.
+2. **Readable first.** Combat must read on the plain white test floor and in the darkest act. The player, every enemy, every telegraph and every hit must be clear at gameplay distance. Pretty never wins over readable.
+3. **Chunky low-poly, honest faces.** Flat shading, visible facets, no texture detail. Shapes carry the design; colour comes from a small palette, not from textures.
+4. **Darkness is navy, not black.** Dark areas are deep blue-grey so silhouettes still read. Pure black is only for openings (doors, mine mouths, pits).
+5. **Original, with a Celtic, Irish-coast tone.** M is leaning toward a Celtic setting (2026-12-18), which fits the grim mood: wet black rock, sea cliffs, peat bog, standing stones, ring forts, round towers, drystone walls, beehive huts, carved knotwork and spirals worn smooth. Used as flavour in shapes and props, never copied from another game or from real sacred sites. Direction to confirm once Story settles names.
+
+## Camera and framing
+
+- Fixed orthographic camera, 45 degrees yaw, about 35 degrees pitch, no zoom (matches the GDD and the prototype). All mock-ups in `mockups/` use that exact camera.
+- At this framing the player is about 1/10 of screen height. Detail smaller than a hand will not be seen, so do not model it.
+- Tall props (cliffs, towers, trees) go behind the play space (top of screen) or are cut down, so they never hide the player. Anything that can stand between the camera and the player should fade out when it does (Gameplay to implement).
+
+## Palette
+
+![Palette](mockups/00_palette.png)
+
+| Group | Rule |
+| --- | --- |
+| World (the Long Dusk) | Low saturation. Slate, ash, wet sand, drift timber, bone, moonlight blue. Ground value stays in the dark-middle range so characters stand out. |
+| Ember | `#FF8A2A`, `#FFC46A`, `#FFA040`. Player chest glow, player light, fire, beacons, player attack trails. Nothing else may glow orange. |
+| Hostile | `#B6FF3A` (Gloam eye green) for enemy eyes, enemy rings and hazards such as the toxic tide. Every enemy shows it somewhere. |
+| Telegraph | `#E0352B`, used only for ground warnings of incoming enemy attacks. Never used for decoration. |
+| Rarity | Common bone, magic blue, rare yellow, unique starglass violet. Shown on the drop beam, label and item frame only. |
+| Act accents | Each act adds one or two accent hues on top of the dusk base (see below). |
+
+## Light
+
+- **Ambient** is cold and dim (moonlight blue from above, near-black bounce from below).
+- **The player carries a warm light** about 6 to 7 m across, from the chest ember. This is the "safe circle" and should be visible on the ground as a warm pool.
+- **Campfires, braziers, lanterns and beacons** add more warm pools. Towns ration their light (a few lanterns, not many).
+- **Enemies have no light of their own**, only small glowing eyes, so they appear out of the dark at the edge of the warm circle.
+- **Act brightness** runs from dim (Act 1) through bright snow (Act 2) and coloured glow (Act 3) to near-total dark (Act 4), where the player's light is almost the only light.
+- After a beacon is relit, that act gets a slightly warmer, brighter ambient on revisits (Story's "light returns region by region").
+
+## Acts
+
+| Act | Base | Accent | Celtic flavour (proposed) | Mock-up |
+| --- | --- | --- | --- | --- |
+| 1 Shore and coast town | Black-blue sea, wet black sand, grey timber | Pale foam, sickly green toxic tide, rationed lanterns | Sea cliffs, upturned-currach and hull houses, a dead lighthouse on a headland | [Panel 3](mockups/10_panel03_the_wreck.png), [Panel 4](mockups/11_panel04_coast_town.png) |
+| 2 Mountains and mines | Blue-white snow, slate rock | Cold cyan ice crystals, amber lamp slits | Drystone hill holds, ring forts, cairns, carved gate-stones | [Mood](mockups/12_act2_mountains_mood.png) |
+| 3 Caves into glowing jungle | Black-green moss and canopy | Spore teal and bloom violet, glowing without a sun | Ancient oak and yew grown monstrous, bog pools, marker stones in an original script | [Mood](mockups/13_act3_jungle_mood.png) |
+| 4 Ruined capital | Charred stone, black streets | Tarnished gilt, the player's warm circle | Round towers, high crosses and great halls of an old kingdom, broken | [Panel 11](mockups/14_panel11_ruined_capital.png) |
+
+## Characters
+
+![Class lineup](mockups/01_class_lineup.png)
+![Silhouettes](mockups/02_class_silhouettes.png)
+
+The three peoples must be told apart by silhouette alone (see the silhouette test above):
+
+| Class | People (working name) | Silhouette | Colours | Signature read |
+| --- | --- | --- | --- | --- |
+| Warrior | Holdsworn | Wide and top-heavy: huge pauldrons, fur mantle, short legs, two-handed hammer | Iron, rust, fur brown, grey skin | Mass |
+| Ranger | Lampwardens | Tall and cloaked: long patched sailcloth cloak, pointed hood, bow across the back | Sea-green, sailcloth, leather | Vertical cloak plus bow arc |
+| Wizard | Lightwrights | Narrow and upright: robe skirt, tall wrapped headdress, staff raised above the head | Pale robe, dark wraps, blue-violet glyph-scars | Staff line plus glowing forearms |
+
+- **All three carry the same ember at the chest**: a small orange core that also casts the player's light. It is the player's identity in every scene.
+- **Enemies (the Gloam)** are hunched and horizontal, the opposite of the upright player: long arms, bone spines, green eyes. Revenants in the ruined capital are tall dark armour with green eye slits, spear upright.
+- Proportions: slightly large heads and hands, weapons about 1.3 times real size, so they read from the camera.
+
+## Combat readability
+
+![Combat readability](mockups/03_combat_readability_test_floor.png)
+
+| Element | Rule |
+| --- | --- |
+| Player | Warm ring under the feet (`#E8742A`); ember at the chest. |
+| Enemy | Green ring under the feet only while in combat or targeted; green eyes always. |
+| Player attacks | Warm arcs and trails (flame gold), fast, gone within 0.2 s. |
+| Enemy telegraphs | Red ground decals: an outline that appears at wind-up and a fill that grows to the edge at the moment of impact. |
+| Hits | White and gold spark burst, plus hit-stop and knockback from Gameplay. Crits use a bigger burst and a gold number. |
+| Damage numbers | White normal, gold for crits, with a dark outline so they read on white floor and black ground. |
+| Loot | Short rarity-coloured beam plus a label in the same colour. |
+
+## Environment and props
+
+- Flat-shaded, faceted shapes with slight random jitter so nothing looks machine-perfect.
+- Ground uses per-face colour variation of two close tones instead of textures.
+- Ash or snow flecks drift in every outdoor zone, sparse enough not to look like stars.
+- Telegraph red, player orange and hostile green must never appear in props.
+
+## Technical budgets (Windows target, Forward+)
+
+| Asset | Budget |
+| --- | --- |
+| Player character | 1,500 to 3,000 triangles, one material |
+| Common enemy | 600 to 1,500 triangles |
+| Boss | up to 8,000 triangles |
+| Props | 20 to 500 triangles |
+| Textures | None, or one shared 256 x 256 palette texture; colour by vertex colour or palette UV |
+| Materials | Flat shading, no normal maps; emissive only for ember, eyes, fire and magic |
+| Lights | Player light plus up to about 8 dynamic lights on screen; shadows on the main light and the player light only |
+
+## How the mock-ups were made
+
+The images in `mockups/` are rendered from simple low-poly shapes with the game's exact camera, using the small three.js rig in [`rig/`](rig/README.md). They are style and mood targets, not final assets. Godot ignores this folder (`.gdignore`).
+
+## Next
+
+1. Turn the lineup into real Godot placeholder models for the three peoples and the wretch (issue #14 can build on this).
+2. Hit VFX and telegraph decals in-engine on the test floor.
+3. Re-render the act moods with Celtic props once M confirms the setting, then more storyboard panels: 5 (Act 1 boss), 6 first beacon, 9 jungle village, 1 and 2 intro stills.
+
+## Decisions for M
+
+- Approve "ember against the dusk": orange only for the player, fire and beacons.
+- Approve the reserved signal colours: hostile green, telegraph red.
+- Unique items in starglass violet (proposed) or another colour.
+- Confirm the Celtic, Irish-coast tone for props and architecture.
