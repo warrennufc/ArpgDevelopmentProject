@@ -17,6 +17,7 @@ const CHARACTERS := {
 }
 const ENEMY := preload("res://assets/characters/sluagh.glb")
 const SKILL_DIR := "res://data/skills/"
+const RESET_SECONDS := 0.35
 const TITLES := {
 	&"warrior": "Warrior (two-handed axe)",
 	&"ranger": "Ranger (bow)",
@@ -74,6 +75,8 @@ var _focus := Vector3.ZERO
 
 
 func _ready() -> void:
+	# Everything on this stage is tweened per rendered frame, not physics.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_read_args()
 	_build_stage()
 	if sequence == &"status":
@@ -208,8 +211,8 @@ func _run_class(cls: StringName) -> void:
 	var dir := Vector3(1, 0, -1).normalized()
 	hero = _spawn(CHARACTERS[cls], origin)
 	enemy = _spawn(ENEMY, origin + dir * RANGE[cls])
-	hero.face(enemy.global_position)
-	enemy.face(hero.global_position)
+	hero.face(enemy.global_position, 0.0)
+	enemy.face(hero.global_position, 0.0)
 	camera.size = ZOOM[cls]
 	_focus = origin + dir * RANGE[cls] * 0.5
 	_frame(_focus)
@@ -222,17 +225,32 @@ func _run_class(cls: StringName) -> void:
 		caption.text = (
 			"%s  -  %s%s" % [TITLES[cls], skill.display_name, "  (kill)" if kill else ""]
 		)
-		hero.global_position = origin
-		hero.face(enemy.global_position)
-		enemy.global_position = origin + dir * RANGE[cls]
-		enemy.face(hero.global_position)
+		await _reset_marks(origin, origin + dir * RANGE[cls])
 		if skill.delivery == SkillFx.Delivery.DODGE:
 			hero.face(origin + Vector3(-1, 0, -1))  # dodge sideways, up the screen
+			await _pause(FxActor.TURN_SECONDS + 0.05)
 		await fx.perform(skill, hero, enemy, false, kill)
 		await _pause(0.9 if skill.linger_time > 0.0 else 0.45)
 		if skill.delivery == SkillFx.Delivery.DODGE:
 			await _pause(0.3)
 	await _pause(1.4)
+
+
+## Eases both actors back to their marks (no teleport pops between steps).
+func _reset_marks(hero_at: Vector3, enemy_at: Vector3) -> void:
+	var moved := (
+		hero.global_position.distance_to(hero_at) > 0.02
+		or enemy.global_position.distance_to(enemy_at) > 0.02
+	)
+	if moved:
+		var tween := create_tween().set_parallel()
+		tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tween.tween_property(hero, "global_position", hero_at, RESET_SECONDS)
+		tween.tween_property(enemy, "global_position", enemy_at, RESET_SECONDS)
+		await tween.finished
+	hero.face(enemy_at)
+	enemy.face(hero_at)
+	await _pause(FxActor.TURN_SECONDS)
 
 
 func _status_sheet() -> void:
@@ -252,7 +270,7 @@ func _status_sheet() -> void:
 		var up_screen := Vector3(-1, 0, -1).normalized() * (1 - row) * 3.4
 		var at := across + up_screen
 		var actor := _spawn(ENEMY, at)
-		actor.face(at + Vector3(1, 0, 1))  # toward the camera
+		actor.face(at + Vector3(1, 0, 1), 0.0)  # toward the camera
 		actors.append(actor)
 		var label := Label3D.new()
 		label.text = String(names[i]).capitalize()

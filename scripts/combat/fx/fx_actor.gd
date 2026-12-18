@@ -15,6 +15,20 @@ const BONE_ALIAS := {
 	&"head": "Head",
 }
 
+## Crossfade lengths (seconds) by animation, so nothing pops from one pose to
+## the next: quick into hits so they still read on the contact frame, longer
+## back to idle so recoveries settle instead of snapping.
+const BLEND := {
+	&"hit_light": 0.05,
+	&"hit_heavy": 0.06,
+	&"death": 0.08,
+	&"dodge": 0.06,
+	&"idle": 0.25,
+}
+const DEFAULT_BLEND := 0.1
+## Time to swing round to a new facing.
+const TURN_SECONDS := 0.12
+
 ## Character model scene. Models face +Z on import, so they are turned to -Z.
 @export var model_scene: PackedScene
 @export var idle_animation: StringName = &"idle"
@@ -27,6 +41,7 @@ var _flash_material: StandardMaterial3D
 var _meshes: Array[MeshInstance3D] = []
 var _frozen := 0.0
 var _speed := 1.0
+var _turn: Tween
 
 
 func _ready() -> void:
@@ -66,10 +81,22 @@ func _process(delta: float) -> void:
 			anim.speed_scale = _speed
 
 
-func play(animation: StringName, blend := 0.06) -> void:
-	if anim != null and anim.has_animation(animation):
-		anim.play(animation, blend)
+## Crossfades into animation from whatever pose the actor is in now. A blend
+## below zero uses the BLEND table. Replaying the clip that is already running
+## restarts it; the crossfade still starts from the pose it was in.
+func play(animation: StringName, blend := -1.0) -> void:
+	if anim == null or not anim.has_animation(animation):
+		return
+	if blend < 0.0:
+		blend = blend_time(animation)
+	var replay := anim.is_playing() and anim.current_animation == animation
+	anim.play(animation, blend)
+	if replay:
 		anim.seek(0.0, true)
+
+
+static func blend_time(animation: StringName) -> float:
+	return BLEND.get(animation, DEFAULT_BLEND)
 
 
 func has_animation(animation: StringName) -> bool:
@@ -130,10 +157,21 @@ func knockback(direction: Vector3, meters: float, seconds := 0.18) -> void:
 	)
 
 
-func face(point: Vector3) -> void:
-	var flat := Vector3(point.x, global_position.y, point.z)
-	if flat.distance_to(global_position) > 0.01:
-		look_at(flat, Vector3.UP)
+## Turns to face point over seconds (eased), so the body swings round instead
+## of snapping; 0 turns at once.
+func face(point: Vector3, seconds := TURN_SECONDS) -> void:
+	var offset := Vector3(point.x - global_position.x, 0.0, point.z - global_position.z)
+	if offset.length() <= 0.01:
+		return
+	var yaw := atan2(-offset.x, -offset.z)
+	if _turn != null:
+		_turn.kill()
+	if seconds <= 0.0:
+		rotation.y = yaw
+		return
+	var goal := rotation.y + wrapf(yaw - rotation.y, -PI, PI)
+	_turn = create_tween()
+	_turn.tween_property(self, "rotation:y", goal, seconds).set_trans(Tween.TRANS_SINE)
 
 
 ## World position of a named socket: hand_l, hand_r, weapon_tip, chest,
@@ -173,4 +211,4 @@ func _bone_axis(bone_name: StringName) -> Vector3:
 func _on_animation_finished(animation: StringName) -> void:
 	animation_done.emit(animation)
 	if animation != idle_animation and animation != &"death" and has_animation(idle_animation):
-		anim.play(idle_animation, 0.15)
+		anim.play(idle_animation, blend_time(idle_animation))

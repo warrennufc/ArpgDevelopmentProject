@@ -17,12 +17,13 @@ import os
 import sys
 
 import bpy
+from bpy_extras import anim_utils
 from mathutils import Matrix, Vector
 
 
 OUT, DEST = sys.argv[-2], sys.argv[-1]
 
-FPS = 30
+FPS = 60  # sampled at 60 so the game never interpolates linearly across a 33 ms gap
 FWD = Vector((0, -1, 0))  # rest-forward; also the haft axis of every held weapon
 
 # old 17-bone name -> detailed body (Godot SkeletonProfileHumanoid) name
@@ -352,8 +353,8 @@ ACTIONS = {
     },
     "ranger": {
         "idle": [(0, R_READY), (1.0, breathe(R_READY)), (2.0, R_READY)],
-        "attack_basic": [(0, R_READY), (0.12, R_NOCK), (0.30, R_DRAW), (0.35, R_LOOSE), (0.65, R_READY)],
-        "blast_shot": [(0, R_READY), (0.12, R_NOCK), (0.35, R_DRAW), (0.50, R_DEEP), (0.55, R_LOOSE), (0.75, R_LOOSE), (1.0, R_READY)],
+        "attack_basic": [(0, R_READY), (0.12, R_NOCK), (0.27, R_DRAW), (0.35, R_LOOSE), (0.65, R_READY)],
+        "blast_shot": [(0, R_READY), (0.12, R_NOCK), (0.33, R_DRAW), (0.47, R_DEEP), (0.55, R_LOOSE), (0.75, R_LOOSE), (1.0, R_READY)],
         "dodge": [(0, R_READY), (0.06, R_DASH), (0.30, R_DASH), (0.45, R_READY)],
     },
     "mage": {
@@ -399,14 +400,71 @@ GRIP = {"warrior": {"Right": 1.3, "Left": 1.2}, "ranger": {"Left": 1.3, "Right":
         "mage_alt": {"Right": 1.3, "Left": 0.15}}
 
 
+# Smoothing (M 2026-12-18: "smooth and fluid, no jitter or stutter").
+# A pose held across two keys is a dead stop that reads as a stutter, so the
+# second key of a hold drifts HOLD_DRIFT of the way toward the next pose and
+# the first key overshoots OVERSHOOT past the strike (follow-through).
+# Pass-through keys get unclamped auto handles so speed carries through them;
+# holds and ends keep clamped handles so nothing wobbles at rest. The head and
+# neck trail the body by 33-66 ms (overlapping action); they drive no
+# other bone, so weapon contact frames are unchanged.
+HOLD_DRIFT = 0.22
+OVERSHOOT = 0.08
+LAG_FRAMES = {"Head": 4, "Neck": 2}  # at 60 fps: 66 ms and 33 ms
+
+
+def _continuous_quats(arm, prev):
+    """Flip quaternions that changed hemisphere, so no key spins the long way."""
+    for pb in arm.pose.bones:
+        q = pb.rotation_quaternion
+        last = prev.get(pb.name)
+        if last is not None and q.dot(last) < 0.0:
+            pb.rotation_quaternion = -q
+        prev[pb.name] = pb.rotation_quaternion.copy()
+
+
+def _smooth_action(act, arm, keys):
+    """Moving holds, follow-through and handle types for one baked action."""
+    slot = arm.animation_data.action_slot
+    bag = anim_utils.action_get_channelbag_for_slot(act, slot)
+    n = len(keys)
+    holds = [i for i in range(1, n) if keys[i][1] is keys[i - 1][1]]
+    for fc in bag.fcurves:
+        pts = fc.keyframe_points
+        if len(pts) != n:
+            continue
+        vals = [p.co[1] for p in pts]
+        for i in holds:
+            if i + 1 < n:
+                pts[i].co[1] = vals[i] + HOLD_DRIFT * (vals[i + 1] - vals[i])
+            if i - 2 >= 0:
+                pts[i - 1].co[1] = vals[i - 1] + OVERSHOOT * (vals[i - 1] - vals[i - 2])
+        for i, p in enumerate(pts):
+            p.interpolation = "BEZIER"
+            hold = i in holds or (i + 1) in holds
+            kind = "AUTO_CLAMPED" if i in (0, n - 1) or hold else "AUTO"
+            p.handle_left_type = kind
+            p.handle_right_type = kind
+        bone_name = fc.data_path.split('"')[1] if '"' in fc.data_path else ""
+        lag = LAG_FRAMES.get(bone_name, 0)
+        if lag and n > 2 and pts[n - 2].co[0] + lag < pts[n - 1].co[0]:
+            for p in list(pts)[1:-1]:
+                p.co[0] += lag
+                p.handle_left[0] += lag
+                p.handle_right[0] += lag
+        fc.update()
+
+
 def bake(arm, cls):
     arm.animation_data_create()
     for name, keys in ACTIONS[cls].items():
         act = bpy.data.actions.new(name)
         act.use_fake_user = True
         arm.animation_data.action = act
+        prev = {}
         for t, pose in keys:
             set_pose(arm, merge(pose, {"_grip": GRIP[cls]}))
+            _continuous_quats(arm, prev)
             f = 1 + round(t * FPS)
             for pb in arm.pose.bones:
                 if pb.name in ("Root", "LeftEye", "RightEye"):
@@ -414,6 +472,7 @@ def bake(arm, cls):
                 pb.keyframe_insert("rotation_quaternion", frame=f)
                 if pb.name == bone(arm, "pelvis").name:
                     pb.keyframe_insert("location", frame=f)
+        _smooth_action(act, arm, keys)
         track = arm.animation_data.nla_tracks.new()
         track.name = name
         track.strips.new(name, 1, act)

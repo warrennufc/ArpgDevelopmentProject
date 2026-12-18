@@ -16,6 +16,12 @@ const ICHOR := Color(0.03, 0.035, 0.03)
 @export var camera: Camera3D
 
 
+func _ready() -> void:
+	# Effects spawned under this node are moved by tweens every rendered frame,
+	# so physics interpolation would only make them lag a tick behind.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+
+
 ## Runs the skill. caster faces the target; target may be null for a dodge.
 func perform(
 	skill: SkillFx, caster: FxActor, target: FxActor, crit := false, kill := false
@@ -364,14 +370,19 @@ func _dodge(skill: SkillFx, caster: FxActor, to: Vector3) -> void:
 		SkillFx.Dodge.LEAP:
 			tween.tween_method(
 				func(k: float) -> void:
-					caster.global_position = from.lerp(to, k) + Vector3.UP * sin(k * PI) * 1.2,
+					# Eased take-off and landing; the arc stays a clean parabola.
+					var glide := k * k * (3.0 - 2.0 * k)
+					caster.global_position = from.lerp(to, glide) + Vector3.UP * sin(k * PI) * 1.2,
 				0.0,
 				1.0,
 				skill.dodge_time
 			)
 		SkillFx.Dodge.DASH:
-			tween.tween_property(caster, "global_position", to, skill.dodge_time).set_ease(
-				Tween.EASE_OUT
+			(
+				tween
+				. tween_property(caster, "global_position", to, skill.dodge_time)
+				. set_ease(Tween.EASE_OUT)
+				. set_trans(Tween.TRANS_CUBIC)
 			)
 			_after_images(caster, skill.dodge_time)
 		SkillFx.Dodge.BLINK:

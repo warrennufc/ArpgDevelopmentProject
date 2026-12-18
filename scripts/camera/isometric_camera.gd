@@ -26,6 +26,9 @@ var _target: Node3D
 
 
 func _ready() -> void:
+	# The rig moves every rendered frame in _process, so it must not be
+	# interpolated itself; it follows the target's interpolated transform.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	apply_view_angles()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = ortho_size
@@ -33,14 +36,24 @@ func _ready() -> void:
 	camera.far = distance * 4.0
 	_target = get_node_or_null(target_path) as Node3D
 	if _target:
-		global_position = _target.global_position
+		global_position = target_position()
 
 
 func _process(delta: float) -> void:
 	if _target == null:
 		return
 	var weight := 1.0 - exp(-follow_speed * delta)
-	global_position = global_position.lerp(_target.global_position, weight)
+	global_position = global_position.lerp(target_position(), weight)
+
+
+## Where the target is drawn this frame. The player moves on physics ticks
+## (60 Hz) while frames render at the monitor's rate; following the raw
+## physics position makes the camera step on some frames and not others,
+## which reads as jitter. The interpolated transform moves every frame.
+func target_position() -> Vector3:
+	if _target.is_physics_interpolated_and_enabled():
+		return _target.get_global_transform_interpolated().origin
+	return _target.global_position
 
 
 func apply_view_angles() -> void:

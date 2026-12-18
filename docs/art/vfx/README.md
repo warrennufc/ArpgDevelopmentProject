@@ -47,6 +47,32 @@ Stun, Blind, Wither, Overload) have an apply burst and a lasting look; see
   stage and the clip renderer (Godot Movie Maker, works headless with
   `xvfb-run`).
 
+## Smooth motion (no jitter or stutter)
+
+M asked for player, enemy and combat movement that feels fluid. What causes
+stutter and what fixes it here:
+
+| Cause | Fix | Where |
+|---|---|---|
+| A pose held over two keys is a dead stop, then a sudden start | Moving holds: the second key drifts 22% toward the next pose; the strike overshoots 8% then settles (follow-through) | `animate.py` `_smooth_action` |
+| Clamped Bezier eases to a stop at every key | Unclamped auto handles on pass-through keys; clamped only at holds and ends | `animate.py` |
+| Quaternion sign flips make a bone spin the long way in one frame | Keys forced into one hemisphere | `animate.py` `_continuous_quats` |
+| 30 fps samples are interpolated linearly, so speed steps every 33 ms | Sampled at 60 fps (import `animation/fps=60`) | `animate.py`, `*.glb.import` |
+| Head moves rigidly with the chest | Head trails 66 ms, neck 33 ms (overlapping action; no effect on contact frames) | `animate.py` `LAG_FRAMES` |
+| Switching clips pops to the new pose | Crossfades by clip: 0.05-0.06 s into hits, 0.1 s into attacks, 0.25 s back to idle; replays restart with a crossfade | `FxActor.BLEND` |
+| Facing snaps to a target | 0.12 s eased turn | `FxActor.face` |
+| Bodies move on 60 Hz physics ticks but frames render at the monitor rate | Physics interpolation on; the camera follows the interpolated transform | `project.godot`, `IsometricCamera.target_position` |
+| Showcase teleports actors between steps | Eased walk back to marks | `skill_showcase.gd` `_reset_marks` |
+| Leap moves at constant speed, then stops dead | Smoothstep glide under the arc; Dash eases out (cubic) | `SkillFxPlayer._dodge` |
+
+`tests/unit/test_motion_smoothing.gd` guards these: no frame with every bone
+still inside any combat clip, a replay never jumps more than 25 degrees in one
+frame (a hard cut jumps 80), timed turns, and interpolation on.
+
+Rule for gameplay code: move bodies in `_physics_process` (or physics-mode
+tweens) so interpolation smooths them; move presentation-only nodes (FX, UI
+markers) every frame with interpolation off, like `SkillFxPlayer` does.
+
 ## Rebuild
 
 ```bash
@@ -58,7 +84,7 @@ python docs/art/blender/animate.py /tmp/eb assets/characters
 # sounds
 python3 tools/audio/synth_sfx.py assets/audio/sfx
 # clips
-GODOT=/path/to/godot tools/vfx/render_clips.sh build/clips warrior ranger mage warrior_alt ranger_alt mage_alt status
+FPS=60 GODOT=/path/to/godot tools/vfx/render_clips.sh build/clips warrior ranger mage warrior_alt ranger_alt mage_alt status
 ```
 
 ## Known limits
@@ -69,6 +95,9 @@ GODOT=/path/to/godot tools/vfx/render_clips.sh build/clips warrior ranger mage w
   thrown knife (`blast_shot_daggers`). Shield block and parry are not in yet.
 - Sounds are synthesised placeholders for timing and mix; the Audio team
   replaces them. The hero's efforts and grunts are not in yet.
+- There is no walk or run cycle yet, so moving characters slide in their idle
+  pose. Locomotion (an AnimationTree blend of idle, walk and run driven by
+  speed) is the next animation task.
 - The showcase camera is zoomed in (ortho size 4.6 instead of 18) so the
   animation reads in clips; the game camera is unchanged.
 
