@@ -6,7 +6,7 @@ An isometric, top-down action RPG that grows into an open-world survival game, w
 
 ## Status
 
-Milestone 0, groundwork. The prototype has an isometric camera that follows a player you can move, placeholder props, and a hunger/thirst component with a debug readout. Everything visual is a placeholder.
+Milestone 0, groundwork. The prototype has an isometric camera that follows a player you can move, placeholder props, and a life pool with regeneration shown in a debug readout. Everything visual is a placeholder.
 
 ## Getting started
 
@@ -32,9 +32,9 @@ This imports the project, runs every test in `tests/unit/` headlessly, then runs
 | `scenes/player/`, `scripts/player/` | Player character and controls | Gameplay |
 | `scripts/camera/` | Isometric camera rig | Gameplay |
 | `scenes/ui/`, `scripts/ui/` | HUD and menus | Gameplay |
-| `scenes/world/`, `scripts/world/` | Terrain, props, biomes, weather, day/night | World/survival |
-| `scripts/survival/` | Hunger, thirst, temperature, crafting, building | World/survival |
-| `scripts/combat/`, `scripts/items/` | Combat, skills, loot, inventory (coming) | Gameplay |
+| `scenes/world/`, `scripts/world/` | Zones, instances, waypoints, map and minimap, props | World/survival |
+| `scripts/survival/` | Light and darkness, food buffs, campfires, exploration crafting (coming) | World/survival |
+| `scripts/combat/`, `scripts/items/` | Health, combat, skills, loot, inventory | Gameplay |
 | `data/` | Items, recipes, enemies as `.tres` resources | Design |
 | `story/` | Quests, dialogue, lore (coming) | Story |
 | `assets/` | Models, textures, audio, fonts | Design (art direction) |

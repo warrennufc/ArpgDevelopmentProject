@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Temporary on-screen readout for the prototype: controls and survival needs.
+## Temporary on-screen readout for the prototype: controls and life.
 ## Replace with the real HUD once the Gameplay department builds it.
 
 var _label: Label
@@ -20,6 +20,6 @@ func _process(_delta: float) -> void:
 			"WASD / arrows: move   Shift: sprint   Left click: move to cursor   Wheel: zoom",
 		]
 	)
-	if _player and _player.needs:
-		lines.append("Hunger %d   Thirst %d" % [_player.needs.hunger, _player.needs.thirst])
+	if _player and _player.health:
+		lines.append("Life %d / %d" % [_player.health.life, _player.health.max_life])
 	_label.text = "\n".join(lines)

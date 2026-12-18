@@ -32,9 +32,9 @@ func test_direction_to_target_stops_on_arrival() -> void:
 	assert_eq(Player.direction_to_target(Vector3.ZERO, Vector3(0.1, 0, 0), 0.2), Vector3.ZERO)
 
 
-func test_player_scene_has_survival_needs() -> void:
+func test_player_scene_has_health() -> void:
 	var player: Player = PlayerScene.instantiate()
 	tree.root.add_child(player)
-	assert_not_null(player.needs, "Player should have a SurvivalNeeds child")
+	assert_not_null(player.health, "Player should have a Health child")
 	assert_true(player.is_in_group("player"))
 	player.free()

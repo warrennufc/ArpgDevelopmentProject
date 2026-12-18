@@ -24,7 +24,7 @@ var _move_target: Vector3
 var _has_move_target := false
 var _was_moving := false
 
-@onready var needs: SurvivalNeeds = get_node_or_null("SurvivalNeeds")
+@onready var health: Health = get_node_or_null("Health")
 
 
 func _physics_process(delta: float) -> void:
@@ -58,8 +58,6 @@ func _physics_process(delta: float) -> void:
 	if is_moving != _was_moving:
 		_was_moving = is_moving
 		moving_changed.emit(is_moving)
-	if needs:
-		needs.activity_multiplier = 1.5 if (is_moving and sprinting) else 1.0
 
 
 ## Sends the player walking to a world position (used by click-to-move and,

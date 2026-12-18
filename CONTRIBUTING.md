@@ -8,7 +8,7 @@ This project is built by AI department agents working through pull requests, wit
 | --- | --- | --- |
 | Design | Game design doc, balance, item/recipe/enemy data in `data/`, art direction | [design.md](docs/departments/design.md) |
 | Gameplay | Player, camera, combat, skills, inventory, UI | [gameplay.md](docs/departments/gameplay.md) |
-| World/survival | Terrain, biomes, weather, day/night, needs, crafting, building | [world-survival.md](docs/departments/world-survival.md) |
+| World/survival | Zones and instances, waypoints, map and minimap, light and darkness, campfires, food buffs, act hazards | [world-survival.md](docs/departments/world-survival.md) |
 | Story | Main quest, dialogue, lore, act structure | [story.md](docs/departments/story.md) |
 | QA | Tests, CI, bug triage, playtest reports | [qa.md](docs/departments/qa.md) |
 
@@ -29,7 +29,7 @@ Stay inside your department's folders (see the layout table in the README). If a
 - Format with `gdformat`, lint with `gdlint` (gdtoolkit 4). CI checks both.
 - `snake_case` for files, functions and variables; `PascalCase` for `class_name` and nodes; `UPPER_CASE` for constants.
 - Give reusable scripts a `class_name` and a `##` doc comment explaining what they do.
-- Prefer small components (a node with one job, like `SurvivalNeeds`) over large scripts.
+- Prefer small components (a node with one job, like `Health`) over large scripts.
 - Put game logic in static or plain functions where possible so it can be unit tested without a scene.
 - Tunable numbers are `@export` variables or `data/` resources, never magic numbers buried in code.
 - Signals for "something happened"; direct calls for "do this".
