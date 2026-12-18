@@ -1,6 +1,6 @@
 # How the studio works
 
-Emberfall is built by seven AI agents, directed by M. This page is the operating model; each agent's charter is in [docs/departments/](../departments/).
+Emberfall is built by seven AI agents, directed by M. This page is the operating model; each agent's charter is in [docs/departments/](../departments/), and the roster, sub-agents and current groundwork tasks are in [agents.md](agents.md).
 
 ## Who does what
 

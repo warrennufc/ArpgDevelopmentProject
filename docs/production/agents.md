@@ -1,0 +1,30 @@
+# Agent roster and groundwork tasks
+
+Seven department agents run once a day. Each one can hand focused jobs to its own sub-agents, defined in [`.claude/agents/`](../../.claude/agents/) and named `<department>-<job>`. A department agent uses only its own sub-agents, except that any agent may use `qa-test-writer` for tests.
+
+## Roster
+
+| Agent | Runs (Copenhagen) | Sub-agents | Groundwork tasks for the Alpha |
+| --- | --- | --- | --- |
+| Producer | 07:43 daily | `producer-issue-planner`, `producer-digest-writer` | Keep the Alpha issue list current; turn each merged spec into build issues; post the daily digest; cut scope if the 2027-01-01 date is at risk |
+| Design | 00:41 daily | `design-spec-writer`, `design-balance-analyst`, `design-spec-reviewer` | Specs #3 movement and camera, #4 basic attack and hit feedback, #5 one starter skill per class, #6 test mobs, #7 life, Stamina and regeneration, #8 loot and XP, #16 local save and load; sign off build PRs |
+| Story | 01:13 daily | `story-lore-writer`, `story-continuity-checker` | #15 naming and tone guide for skills and items; then one class history per run (Warrior, Ranger, Wizard) |
+| Gameplay | 01:47 daily | `gameplay-combat-engineer`, `gameplay-ui-engineer`, `gameplay-save-engineer` | #10 movement and isometric camera, #11 basic attack with hit feedback; then starter skills, life and regeneration, HUD, local saves as their specs land |
+| World & Levels | 02:19 daily | `world-level-builder`, `world-encounter-designer`, `world-survival-engineer` | #9 plain white test floor, #12 training dummy and melee chaser |
+| Art & Audio | 02:53 daily | `art-mockup-artist`, `art-vfx-artist`, `art-sound-designer` | #14 class silhouettes, test mob and hit VFX mock-ups; then hit sounds and effects on Gameplay's signals |
+| QA & Build | 03:37 daily | `qa-test-writer`, `qa-pr-reviewer`, `qa-build-engineer`, `qa-playtest-bot` | #13 combat test harness and CI coverage; review every PR; weekly playtest report; Windows build for the Alpha |
+
+## Order of work for the Alpha
+
+1. **Specs first.** Design writes #3, #4, #6 and #7 before the matching build work; #5, #8 and #16 follow.
+2. **Floor and feel.** World & Levels builds the test floor (#9) while Gameplay builds movement (#10) and the basic attack (#11) against their specs.
+3. **Something to hit.** World & Levels adds the dummy and chaser (#12); QA's harness (#13) measures time to kill and damage taken.
+4. **Make it satisfying.** Art & Audio adds hit effects and sounds on Gameplay's signals; Design tunes numbers from QA's playtest reports.
+5. **Round out.** Starter skills, life and regeneration, loot and XP, HUD, then local saves.
+6. **Alpha build.** QA makes a Windows build; M plays it on the test floor.
+
+## Sub-agent rules
+
+- A sub-agent does one job and returns a short summary; the department agent opens the PR and writes the status comment.
+- Sub-agents follow the same rules as their department: stay in its folders, never merge, never weaken tests, keep everything original.
+- Reviews (`design-spec-reviewer`, `qa-pr-reviewer`) only comment; they never approve or merge.
