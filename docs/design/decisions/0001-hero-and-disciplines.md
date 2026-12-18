@@ -37,9 +37,10 @@ hero can learn and mix all three.
   level 100. Respec is free at any time.
 - Weapons are open to everyone. Skills are tagged Melee (needs a melee
   weapon), Ranged (needs a bow) or Spell (works with any weapon).
-- The defensive move on Space comes from the equipped weapon: a two-hander or
-  shield gives Brace, a bow or daggers gives Tumble, and a staff or wand gives
-  Blink.
+- There is one dodge on Space with a 3 s cooldown. Its form comes from the
+  equipped weapon: a two-hander or shield gives Dash (a 4 m shoulder charge), a
+  bow or daggers gives Leap (a 5 m jump with brief invulnerability), and a
+  staff or wand gives Blink (a 6 m teleport).
 - Signature mechanics come from what the player does. Melee hits build
   Momentum, bow shots build Steady Aim, and mixing damage types triggers
   elemental reactions.
