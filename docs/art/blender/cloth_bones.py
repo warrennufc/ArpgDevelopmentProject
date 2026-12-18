@@ -1,0 +1,171 @@
+"""Add the shared cloth bone chains and hang loose gear on them (script-only Blender).
+
+python cloth_bones.py OUT_DIR warrior|ranger|mage
+Reads OUT_DIR/<class>_textured.blend, writes OUT_DIR/<class>_cloth.blend,
+OUT_DIR/emberfall_<class>.glb and OUT_DIR/emberfall_<class>_merged.glb.
+
+Every kit gets the same 32 extra bones, appended after the 56 humanoid bones so
+existing animation keeps working:
+  Skirt<Dir>1..3   8 chains round the hips (Front, FrontLeft, Left, BackLeft,
+                   Back, BackRight, Right, FrontRight), hanging from Hips to the shins
+  Cape<Side>1..4   2 chains down the back from UpperChest (Left, Right)
+Godot drives them with SpringBoneSimulator3D (scripts/art/cloth_rig.gd), so
+skirts, robes, mantles and hoods swing, trail and settle under gravity.
+
+Loose parts below the belt move onto the skirt chains, back panels below the
+shoulder blades onto the cape chains. 30% of the old leg weights stay so cloth
+still follows the legs when the simulation is off.
+"""
+import math
+import os
+import sys
+
+import bpy
+from mathutils import Vector
+
+OUT, KIT = sys.argv[1], sys.argv[2]
+bpy.ops.wm.open_mainfile(filepath=os.path.join(OUT, KIT + "_textured.blend"))
+ARM = bpy.data.objects["Skeleton"]
+
+SKIRT_DIRS = ["Front", "FrontLeft", "Left", "BackLeft", "Back", "BackRight", "Right", "FrontRight"]
+SKIRT_TOP, SKIRT_BOTTOM, SKIRT_SEGS = 0.95, 0.10, 3
+SKIRT_RX, SKIRT_RY = 0.19, 0.16  # ellipse round the hips (front is -Y)
+CAPE_TOP, CAPE_BOTTOM, CAPE_SEGS = 1.45, 0.70, 4
+CAPE_X, CAPE_Y = 0.10, 0.18
+KEEP_OLD = 0.3
+
+# which pieces hang on which chains: name prefix -> (skirt, cape)
+SKIRT_PIECES = ("Chest_HauberkSkirt", "Chest_Aketon", "Chest_LeineSkirt", "Chest_RobeSkirt", "Belt_RopeSash")
+CAPE_PIECES = ("Back_Mantle", "Back_MantleFringe", "Head_Cowl", "Head_Hood")
+
+
+def skirt_angle(i):
+    return math.radians(45 * i)  # 0 = front, +90 = left (+X)
+
+
+def add_bones():
+    bpy.context.view_layer.objects.active = ARM
+    bpy.ops.object.mode_set(mode="EDIT")
+    eb = ARM.data.edit_bones
+    seg = (SKIRT_TOP - SKIRT_BOTTOM) / SKIRT_SEGS
+    for i, d in enumerate(SKIRT_DIRS):
+        a = skirt_angle(i)
+        x, y = math.sin(a) * SKIRT_RX, -math.cos(a) * SKIRT_RY
+        parent = eb["Hips"]
+        for s in range(SKIRT_SEGS):
+            b = eb.new("Skirt%s%d" % (d, s + 1))
+            b.head = (x, y, SKIRT_TOP - seg * s)
+            b.tail = (x, y, SKIRT_TOP - seg * (s + 1))
+            b.parent = parent
+            b.use_connect = s > 0
+            parent = b
+    seg = (CAPE_TOP - CAPE_BOTTOM) / CAPE_SEGS
+    for side, sx in (("Left", 1), ("Right", -1)):
+        parent = eb["UpperChest"]
+        for s in range(CAPE_SEGS):
+            b = eb.new("Cape%s%d" % (side, s + 1))
+            b.head = (sx * CAPE_X, CAPE_Y, CAPE_TOP - seg * s)
+            b.tail = (sx * CAPE_X, CAPE_Y + 0.01 * (s + 1), CAPE_TOP - seg * (s + 1))
+            b.parent = parent
+            b.use_connect = s > 0
+            parent = b
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def smoothstep(e0, e1, x):
+    t = max(0.0, min(1.0, (x - e0) / (e1 - e0)))
+    return t * t * (3 - 2 * t)
+
+
+def chain_weights(prefix, t, segs):
+    """Spread a vertex along a chain: t in bones (0 = top)."""
+    t = max(0.0, min(segs - 1e-3, t))
+    i = int(t)
+    f = t - i
+    w = {"%s%d" % (prefix, i + 1): 1 - f}
+    if i + 1 < segs:
+        w["%s%d" % (prefix, i + 2)] = f
+    else:
+        w["%s%d" % (prefix, i + 1)] = 1.0
+    return w
+
+
+def skirt_weights(co):
+    a = math.atan2(co.x, -co.y) % (2 * math.pi)
+    t = (SKIRT_TOP - co.z) / ((SKIRT_TOP - SKIRT_BOTTOM) / SKIRT_SEGS)
+    out = {}
+    for i, d in enumerate(SKIRT_DIRS):
+        da = abs((a - skirt_angle(i) + math.pi) % (2 * math.pi) - math.pi)
+        k = max(0.0, 1 - da / math.radians(45))
+        if k > 0:
+            for n, w in chain_weights("Skirt" + d, t, SKIRT_SEGS).items():
+                out[n] = out.get(n, 0) + w * k
+    return out
+
+
+def cape_weights(co):
+    wl = max(0.0, min(1.0, 0.5 + co.x / (2 * CAPE_X)))
+    t = (CAPE_TOP - co.z) / ((CAPE_TOP - CAPE_BOTTOM) / CAPE_SEGS)
+    out = {}
+    for side, k in (("Left", wl), ("Right", 1 - wl)):
+        if k > 0:
+            for n, w in chain_weights("Cape" + side, t, CAPE_SEGS).items():
+                out[n] = out.get(n, 0) + w * k
+    return out
+
+
+def reweight(ob, fn, blend):
+    names = {g.index: g.name for g in ob.vertex_groups}
+    new = {}
+    for v in ob.data.vertices:
+        co = ob.matrix_world @ v.co
+        s = blend(co)
+        if s <= 0:
+            continue
+        old = {names[g.group]: g.weight for g in v.groups if g.weight > 0}
+        tot = sum(old.values()) or 1.0
+        mix = {n: w / tot * (1 - s + s * KEEP_OLD) for n, w in old.items()}
+        cloth = fn(co)
+        ct = sum(cloth.values()) or 1.0
+        for n, w in cloth.items():
+            mix[n] = mix.get(n, 0) + w / ct * s * (1 - KEEP_OLD)
+        top = sorted(mix.items(), key=lambda kv: -kv[1])[:4]
+        tt = sum(w for _, w in top)
+        new[v.index] = [(n, w / tt) for n, w in top]
+    for vi, ws in new.items():
+        for g in ob.vertex_groups:
+            g.remove([vi])
+        for n, w in ws:
+            g = ob.vertex_groups.get(n) or ob.vertex_groups.new(name=n)
+            g.add([vi], w, "REPLACE")
+    return len(new)
+
+
+add_bones()
+for ob in [o for o in bpy.data.objects if o.type == "MESH" and o.parent_type != "BONE"]:
+    if ob.name.startswith(SKIRT_PIECES):
+        n = reweight(ob, skirt_weights, lambda c: smoothstep(0.99, 0.86, c.z))
+        print("SKIRT", ob.name, n)
+    elif ob.name.startswith(CAPE_PIECES):
+        n = reweight(ob, cape_weights,
+                     lambda c: smoothstep(CAPE_TOP + 0.02, CAPE_TOP - 0.12, c.z) * smoothstep(-0.02, 0.06, c.y))
+        print("CAPE", ob.name, n)
+
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, KIT + "_cloth.blend"))
+bpy.ops.object.select_all(action="SELECT")
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "emberfall_%s.glb" % KIT), export_format="GLB",
+                          use_selection=False, export_skins=True, export_apply=False)
+# one-mesh version (merge_kit.py logic)
+skinned = [o for o in bpy.data.objects if o.type == "MESH" and o.parent_type != "BONE"]
+for o in skinned:
+    o.data.uv_layers[0].name = "UVMap"
+bpy.ops.object.select_all(action="DESELECT")
+for o in skinned:
+    o.select_set(True)
+bpy.context.view_layer.objects.active = bpy.data.objects["Body"]
+bpy.ops.object.join()
+bpy.data.objects["Body"].name = "Character"
+bpy.ops.object.select_all(action="SELECT")
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "emberfall_%s_merged.glb" % KIT), export_format="GLB",
+                          use_selection=False, export_skins=True, export_apply=False)
+print("BONES", len(ARM.data.bones))

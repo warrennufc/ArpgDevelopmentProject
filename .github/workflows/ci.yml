@@ -20,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          lfs: true
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -37,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          lfs: true  # models and sounds are Git LFS files; Godot needs the real bytes
+          lfs: true
 
       - name: Cache Godot binary
         id: cache-godot
