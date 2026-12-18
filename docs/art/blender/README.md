@@ -38,8 +38,9 @@ python3 lineup.py /tmp/eb lineup.png               # three-class board (L_*.png,
   Gameplay team pulls them in-engine.
 
 Gear materials are procedural in Blender; `bake_kit.py` bakes them (base
-colour x AO, metal-roughness, emissive) into one 2048 atlas per kit, which is
-what the exported kit glbs carry. Fine bump detail (mail rings) is not baked
-yet. The game mesh is a decimated triangle mesh;
+colour x AO, metal-roughness, emissive, normal) into one 2048 atlas per kit, which is
+what the exported kit glbs carry, with a tangent normal map for the bump
+detail (mail rings, quilting, grain). Godot generates mesh LODs on import, so
+no hand-made LODs are needed for now. The game mesh is a decimated triangle mesh;
 hand retopology into edge loops, a painted skin texture and LODs come next.
 QuadriFlow refuses to run headless, so it is not used.

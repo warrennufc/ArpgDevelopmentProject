@@ -2,10 +2,11 @@
 
 python bake_kit.py OUT_DIR warrior|ranger|mage [--alt]
 Reads OUT_DIR/<class>_kit.blend (or <class>_alt.blend), writes OUT_DIR/<class>_textured.blend,
-OUT_DIR/emberfall_<class>.glb and the atlas PNGs (<class>_basecolor/_mr/_emissive.png).
+OUT_DIR/emberfall_<class>.glb and the atlas PNGs (<class>_basecolor/_mr/_emissive/_normal.png).
 
-Every gear object shares one 2048 atlas: base colour (diffuse colour x baked AO for
-a hand-painted look), metallic-roughness (G roughness, B metal) and emissive.
+Every gear object shares one 2048 atlas: base colour (colour x baked AO for a
+hand-painted look), metallic-roughness (G roughness, B metal), emissive and a
+tangent normal map carrying the procedural bump (mail rings, quilting, grain).
 The body keeps its own painted skin material.
 """
 import os
@@ -115,6 +116,8 @@ metal = emit_bake("Metallic", "metal")[..., 0]
 emit = bake("EMIT", new_img("emit", True))
 sc.cycles.samples = 24
 ao = bake("AO", new_img("ao"))[..., 0]
+sc.cycles.samples = 1
+nrm = bake("NORMAL", new_img("nrm"), normal_space="TANGENT")  # bump nodes -> tangent normals
 
 # ---- paint: AO into colour (grime in folds), brighter worn metal edges from AO gradient
 from PIL import Image, ImageFilter  # noqa: E402
@@ -144,6 +147,7 @@ def save(arr, name, color):
 
 
 b_img, mr_img, e_img = save(base, "basecolor", True), save(mr, "mr", False), save(emit, "emissive", True)
+n_img = save(nrm, "normal", False)
 
 # ---- one atlas material for the whole kit
 km = bpy.data.materials.new("Kit_" + KIT)
@@ -163,6 +167,11 @@ te = nt.nodes.new("ShaderNodeTexImage")
 te.image = e_img
 nt.links.new(te.outputs["Color"], p.inputs["Emission Color"])
 p.inputs["Emission Strength"].default_value = 8.0
+tn = nt.nodes.new("ShaderNodeTexImage")
+tn.image = n_img
+nm = nt.nodes.new("ShaderNodeNormalMap")
+nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
+nt.links.new(nm.outputs["Normal"], p.inputs["Normal"])
 for o in gear:
     o.data.materials.clear()
     o.data.materials.append(km)

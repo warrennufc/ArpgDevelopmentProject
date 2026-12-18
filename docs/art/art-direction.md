@@ -37,7 +37,10 @@ rigging, and every item made later must rig easily onto it.
 - Kit textures: each kit is baked to one 2048 atlas (base colour with AO
   grime, metal-roughness, glow), so the glbs show correctly in Godot
   ([34_textured_kits.png](mockups/character/34_textured_kits.png)).
-- Next: normal maps for gear (mail rings, stitching), edge-loop retopology, LODs.
+- Gear normal maps baked from the procedural bump (mail rings, quilting,
+  grain). LODs: Godot 4 generates mesh LODs on import.
+- Next: edge-loop retopology by hand, sculpted gear detail, more kit variants
+  per rarity tier.
 
 ## v0.3: first Blender model (2026-12-18)
 
