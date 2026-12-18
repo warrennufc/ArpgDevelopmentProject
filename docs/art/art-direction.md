@@ -250,6 +250,25 @@ knees, feet and toes (`godot_check/walk_demo.gd`). Clip frames:
 walk is a procedural stand-in; the skill animations thread authors the real
 locomotion clips on the same skeleton.
 
+## v0.9 Realistic base body and the TRELLIS pipeline (2026-12-18)
+
+M said the scripted models do not fit the "more realistic, painterly" look, chose
+no freelance artist, and chose TRELLIS.2 (free, MIT, runs on M's RTX 3080 Ti) to
+turn Art's 2D concepts into 3D bases. The engine stays Godot 4.8.
+
+- Base body v2 (`blender/build_body_mh.py`, export `blender/export/emberfall_base_body_v2.glb`):
+  the CC0 MakeHuman base mesh shaped to an adult male hero (1.84 m), skeleton placed on
+  MakeHuman's joint helpers, MakeHuman's painted game-engine weights, bones renamed to
+  the same 56 Godot humanoid names as v1. 26.8k tris, 2048 painted albedo (cropped hair,
+  stubble, flushed joints, AO cavities), separate eyes. Godot check: 56/56 bones, nothing missing.
+  It replaces the v1 primitive-built body, which read lumpy.
+- Needs `src/mpfb/data` of github.com/makehumancommunity/mpfb2 (assets CC0 1.0) as input.
+- The class kits are still on v1 and get rebuilt on v2 next; build_gear's cut frames move
+  from `sdf_body` to v2's joints.
+- Import pipeline (front-loaded in the cloud, so a TRELLIS run on M's PC is one step):
+  concept sheet -> TRELLIS glb -> clean (holes, floaters, scale, facing) -> decimate to the
+  slot budget -> auto-rig onto the 56-bone skeleton -> painterly repaint -> Godot check.
+
 ## Next
 
 1. Turn the lineup into real Godot placeholder models for the three peoples and the wretch (issue #14 can build on this).
