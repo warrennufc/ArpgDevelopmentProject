@@ -36,6 +36,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
+        with:
+          lfs: true  # models and sounds are Git LFS files; Godot needs the real bytes
 
       - name: Cache Godot binary
         id: cache-godot

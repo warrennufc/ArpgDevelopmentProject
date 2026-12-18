@@ -3,23 +3,25 @@ extends RefCounted
 ## The approved hit-feel numbers in one place: hit-stop, knockback, camera
 ## kick and damage-type colours, by weapon weight.
 ##
-## Values come from the combat doc (hit-stop light 30-40 ms, medium 50-60,
-## heavy 80-100; knockback 0.2 / 0.5 / 1.0 m; shake on heavy hits only; crits
-## +50%; one swing hitting many is capped at 120 ms). Presentation code reads
-## them from here so Design can retune feel in one file until the feedback
-## table moves to data/.
+## Values come from the combat doc (knockback 0.2 / 0.5 / 1.0 m; shake on
+## heavy hits only; crits +50%). Hit-stop is 0 ms on every hit (M, 18 Dec
+## 16:01 UTC): no freeze-frames, so input always matches output; impact is
+## sold by flinch/stagger, flash, knockback, sound, ichor and overkill bursts.
+## The hit-stop API stays so a tuned value can come back without code changes.
+## Presentation code reads these from here so Design can retune feel in one
+## file until the feedback table moves to data/.
 
 enum Weight { LIGHT, MEDIUM, HEAVY }
 enum DamageType { PHYSICAL, FIRE, FROST, LIGHTNING, CHAOS }
 
-const HIT_STOP := {Weight.LIGHT: 0.035, Weight.MEDIUM: 0.055, Weight.HEAVY: 0.09}
+const HIT_STOP := {Weight.LIGHT: 0.0, Weight.MEDIUM: 0.0, Weight.HEAVY: 0.0}
 const KNOCKBACK := {Weight.LIGHT: 0.2, Weight.MEDIUM: 0.5, Weight.HEAVY: 1.0}
 ## Directional camera kick in screen pixels; zero means no shake.
 const KICK_PX := {Weight.LIGHT: 0.0, Weight.MEDIUM: 0.0, Weight.HEAVY: 4.0}
 const CRIT_MULTIPLIER := 1.5
-const CROWD_HIT_STOP_CAP := 0.12
+const CROWD_HIT_STOP_CAP := 0.0
 const FLASH_SECONDS := 0.06
-const KILL_EXTRA_HIT_STOP := 0.03
+const KILL_EXTRA_HIT_STOP := 0.0
 
 ## Damage-type VFX colours. Orange is reserved for fire and the player's
 ## ember; Chaos is dark purple (M, 18 Dec), darker than the unique-item

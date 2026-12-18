@@ -106,22 +106,14 @@ func test_enemy_has_reaction_animations() -> void:
 	model.free()
 
 
-func test_hit_stop_follows_weight_and_crit_rules() -> void:
-	var light := HitFeel.hit_stop_seconds(HitFeel.Weight.LIGHT)
-	var medium := HitFeel.hit_stop_seconds(HitFeel.Weight.MEDIUM)
-	var heavy := HitFeel.hit_stop_seconds(HitFeel.Weight.HEAVY)
-	assert_true(light >= 0.03 and light <= 0.04, "light 30-40 ms, got %s" % light)
-	assert_true(medium >= 0.05 and medium <= 0.06, "medium 50-60 ms, got %s" % medium)
-	assert_true(heavy >= 0.08 and heavy <= 0.1, "heavy 80-100 ms, got %s" % heavy)
-	assert_almost_eq(HitFeel.hit_stop_seconds(HitFeel.Weight.MEDIUM, true), medium * 1.5)
-	assert_almost_eq(
-		HitFeel.hit_stop_seconds(HitFeel.Weight.HEAVY, true, true), HitFeel.CROWD_HIT_STOP_CAP
-	)
-
-
-func test_crowd_hit_stop_uses_largest_and_caps() -> void:
-	assert_almost_eq(HitFeel.crowd_hit_stop([0.03, 0.09, 0.05]), 0.09)
-	assert_almost_eq(HitFeel.crowd_hit_stop([0.2, 0.3]), 0.12)
+func test_no_hit_stop_on_any_hit() -> void:
+	# M, 18 Dec 16:01 UTC: hit-stop is 0 ms on every hit; impact is sold by
+	# flinch/stagger, flash, knockback, sound, ichor and overkill bursts.
+	for weight in [HitFeel.Weight.LIGHT, HitFeel.Weight.MEDIUM, HitFeel.Weight.HEAVY]:
+		for crit in [false, true]:
+			for kill in [false, true]:
+				assert_eq(HitFeel.hit_stop_seconds(weight, crit, kill), 0.0)
+	assert_eq(HitFeel.crowd_hit_stop([0.03, 0.09]), 0.0, "crowds never freeze either")
 
 
 func test_knockback_and_shake_by_weight() -> void:

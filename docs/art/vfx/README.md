@@ -7,7 +7,7 @@ light and sound:
 | --- | --- | --- | --- |
 | **A. Use** | The character's keyed action (windup to the contact frame, then recovery); a glow gathers at the hand, staff head or axe head | Cast light grows on the socket | Swing whoosh, bow creak or fire hum, timed to peak on contact |
 | **B. Motion** | Melee: an ember trail on the weapon head. Ranged: the arrow, bolt or fireball in flight with its own trail | The projectile carries a flickering light across the floor | Bow release or fire launch, then a crackle loop while the fireball flies |
-| **C. Landing** | The six-layer hit: local hit-stop, white flash and squash, flinch or stagger, element burst plus black ichor, camera kick on heavy hits, damage number; then the splash ring and the lingering status on the enemy | Impact flash light, plus the status light (Ignite flicker, Shock strobe) | Three-layer impact (transient, body, tail), status loop, ash death on a kill |
+| **C. Landing** | The hit, with no hit-stop (0 ms, M 18 Dec): white flash and squash, flinch or stagger, element burst plus black ichor, camera kick on heavy hits, damage number; then the splash ring and the lingering status on the enemy | Impact flash light, plus the status light (Ignite flicker, Shock strobe) | Three-layer impact (transient, body, tail), status loop, ash death on a kill |
 
 ## Alpha set
 
@@ -38,7 +38,7 @@ Stun, Blind, Wither, Overload) have an apply burst and a lasting look; see
   armature space so they survive body and gear changes.
 - `data/skills/*.tres`: one `SkillFx` per skill: timings, sockets, sounds,
   splash, linger status. Contact times must match `animate.py`.
-- `scripts/combat/fx/`: `HitFeel` (approved hit-stop, knockback, kick, damage
+- `scripts/combat/fx/`: `HitFeel` (hit-stop 0 ms, knockback, kick, damage
   colours), `SkillFxPlayer` (the A, B, C timeline), `StatusFx`, `FxFactory`,
   `SfxBank`, `FxActor`.
 - `tools/audio/synth_sfx.py`: makes the placeholder sounds in
