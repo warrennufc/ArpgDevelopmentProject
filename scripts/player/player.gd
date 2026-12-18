@@ -1,23 +1,40 @@
 class_name Player
 extends CharacterBody3D
-## Player character: camera-relative WASD movement plus click-to-move.
+## Player character: movement and facing per Spec 0001 (movement and camera).
 ##
-## Movement maths lives in small static functions so it can be unit tested
-## without a running scene.
+## Two control schemes: WASD with the hero facing the mouse cursor (default),
+## or click to move. Movement maths lives in small static functions so it can
+## be unit tested without a running scene.
 
 ## Emitted when the player starts or stops moving.
 signal moving_changed(is_moving: bool)
 
+enum ControlScheme { WASD_MOUSE_AIM, CLICK_TO_MOVE }
+
+const MOVE_ACTIONS: Array[StringName] = [
+	&"move_up", &"move_down", &"move_left", &"move_right", &"move_to_cursor"
+]
+
+@export var control_scheme := ControlScheme.WASD_MOUSE_AIM
+## Base run speed in m/s. Gear, passives and buffs add to it through [member stats].
 @export var move_speed: float = 6.0
-@export var sprint_multiplier: float = 1.6
-## Units per second squared used to reach the target speed.
-@export var acceleration: float = 40.0
-## How quickly the character turns to face its movement direction.
-@export var turn_speed: float = 12.0
+## Cap on summed movement speed bonuses (+0.5 = at most 1.5x base speed).
+@export var max_speed_bonus: float = 0.5
+## Floor for summed slows (-0.7 = at least 0.3x base speed).
+@export var min_speed_bonus: float = -0.7
+## m/s² used to reach full speed at base speed.
+@export var acceleration: float = 60.0
+## m/s² used to stop when there is no input, at base speed.
+@export var deceleration: float = 80.0
+## Exponential turn rate (1/s).
+@export var turn_speed: float = 18.0
 ## Must match the camera rig's yaw so "up" on the keyboard is "up" on screen.
 @export var camera_yaw_degrees: float = 45.0
 ## Distance at which click-to-move considers the destination reached.
 @export var arrive_distance: float = 0.2
+
+## Movement speed bonuses and slows. Never write move_speed from outside.
+var stats := MovementStats.new()
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 var _move_target: Vector3
@@ -27,37 +44,69 @@ var _was_moving := false
 @onready var health: Health = get_node_or_null("Health")
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		release_movement_input()
+
+
 func _physics_process(delta: float) -> void:
-	if Input.is_action_pressed("move_to_cursor"):
-		_update_move_target_from_cursor()
+	var cursor: Variant = _cursor_ground_point()
+	if control_scheme == ControlScheme.CLICK_TO_MOVE:
+		if cursor != null and Input.is_action_pressed("move_to_cursor"):
+			set_move_target(cursor)
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var direction := IsometricCamera.screen_to_world_direction(input, camera_yaw_degrees)
+	_step(direction, delta)
+	move_and_slide()
+
+	var aim := Vector3.ZERO
+	if control_scheme == ControlScheme.WASD_MOUSE_AIM and cursor != null:
+		aim = (cursor as Vector3) - global_position
+	var face := facing_direction(control_scheme, velocity, aim)
+	if face != Vector3.ZERO:
+		rotation.y = lerp_angle(rotation.y, facing_yaw(face), 1.0 - exp(-turn_speed * delta))
+
+
+## One movement step without move_and_slide, so tests can drive it.
+## wasd_direction is the world-space keyboard direction (ZERO for none).
+func _step(wasd_direction: Vector3, delta: float) -> void:
+	var direction := wasd_direction
 	if direction != Vector3.ZERO:
 		_has_move_target = false
 	elif _has_move_target:
 		direction = direction_to_target(global_position, _move_target, arrive_distance)
 		if direction == Vector3.ZERO:
 			_has_move_target = false
+			velocity.x = 0.0
+			velocity.z = 0.0
 
-	var sprinting := Input.is_action_pressed("sprint")
-	var speed := move_speed * (sprint_multiplier if sprinting else 1.0)
-	var planar := compute_planar_velocity(velocity, direction, speed, acceleration, delta)
+	var speed := get_effective_move_speed()
+	var factor := speed / move_speed if move_speed > 0.0 else 1.0
+	if _has_move_target:
+		var remaining := global_position.distance_to(_move_target) - arrive_distance
+		speed = arrival_speed(speed, remaining, deceleration * factor)
+	var planar := compute_planar_velocity(
+		velocity, direction, speed, acceleration * factor, deceleration * factor, delta
+	)
 	velocity.x = planar.x
 	velocity.z = planar.z
-	if is_on_floor():
+	if is_inside_tree() and is_on_floor():
 		velocity.y = 0.0
-	else:
+	elif is_inside_tree():
 		velocity.y -= _gravity * delta
-	move_and_slide()
-
-	if direction != Vector3.ZERO:
-		rotation.y = lerp_angle(rotation.y, facing_yaw(direction), 1.0 - exp(-turn_speed * delta))
 
 	var is_moving := planar.length() > 0.05
 	if is_moving != _was_moving:
 		_was_moving = is_moving
 		moving_changed.emit(is_moving)
+
+
+## Base speed with every gear, passive and buff bonus applied once.
+func get_effective_move_speed() -> float:
+	return MovementStats.effective_speed(
+		move_speed, stats.total_bonus(), min_speed_bonus, max_speed_bonus
+	)
 
 
 ## Sends the player walking to a world position (used by click-to-move and,
@@ -71,28 +120,61 @@ func has_move_target() -> bool:
 	return _has_move_target
 
 
-func _update_move_target_from_cursor() -> void:
+func clear_move_target() -> void:
+	_has_move_target = false
+
+
+## Lets go of every movement action and destination, so the hero stops.
+## Called when the window loses focus.
+func release_movement_input() -> void:
+	for action in MOVE_ACTIONS:
+		if InputMap.has_action(action):
+			Input.action_release(action)
+	_has_move_target = false
+
+
+func _cursor_ground_point() -> Variant:
+	if not is_inside_tree():
+		return null
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
-		return
+		return null
 	var mouse := get_viewport().get_mouse_position()
 	var ground := Plane(Vector3.UP, global_position.y)
-	var origin := cam.project_ray_origin(mouse)
-	var hit: Variant = ground.intersects_ray(origin, cam.project_ray_normal(mouse))
-	if hit != null:
-		set_move_target(hit)
+	return ground.intersects_ray(cam.project_ray_origin(mouse), cam.project_ray_normal(mouse))
 
 
-## Moves the current horizontal velocity toward direction * speed.
+## Moves the current horizontal velocity toward direction * speed, using
+## accel while there is input and decel when there is none.
 static func compute_planar_velocity(
-	current: Vector3, direction: Vector3, speed: float, accel: float, delta: float
+	current: Vector3, direction: Vector3, speed: float, accel: float, decel: float, delta: float
 ) -> Vector3:
 	var flat_direction := Vector3(direction.x, 0.0, direction.z)
 	if flat_direction.length() > 1.0:
 		flat_direction = flat_direction.normalized()
 	var target := flat_direction * speed
 	var planar := Vector3(current.x, 0.0, current.z)
-	return planar.move_toward(target, accel * delta)
+	var rate := accel if flat_direction != Vector3.ZERO else decel
+	return planar.move_toward(target, rate * delta)
+
+
+## Top speed that still lets the hero stop within remaining metres, so
+## click-to-move slows into its destination instead of overshooting it.
+static func arrival_speed(speed: float, remaining: float, decel: float) -> float:
+	return minf(speed, sqrt(maxf(remaining, 0.0) * 2.0 * decel))
+
+
+## Ground direction the hero should face: the cursor in WASD + aim mode
+## (also while moving the other way), otherwise the movement direction.
+## Returns ZERO when there is nothing to face, so the hero keeps its heading.
+static func facing_direction(scheme: ControlScheme, velocity: Vector3, aim: Vector3) -> Vector3:
+	var flat_aim := Vector3(aim.x, 0.0, aim.z)
+	if scheme == ControlScheme.WASD_MOUSE_AIM and flat_aim.length() > 0.01:
+		return flat_aim.normalized()
+	var flat_velocity := Vector3(velocity.x, 0.0, velocity.z)
+	if scheme == ControlScheme.CLICK_TO_MOVE and flat_velocity.length() > 0.05:
+		return flat_velocity.normalized()
+	return Vector3.ZERO
 
 
 ## Y rotation (radians) that makes a node whose front is -Z face direction.
