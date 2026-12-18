@@ -12,7 +12,7 @@ Eight agents run once a day. Each one can hand focused jobs to its own sub-agent
 | Gameplay | 01:47 daily | `gameplay-combat-engineer`, `gameplay-ui-engineer`, `gameplay-save-engineer` | #10 movement and isometric camera, #11 basic attack with hit feedback; then starter skills, life and regeneration, HUD, local saves as their specs land |
 | World & Levels | 02:19 daily | `world-level-builder`, `world-encounter-designer`, `world-survival-engineer` | #9 plain white test floor, #12 training dummy and melee chaser |
 | Art | 02:53 daily | `art-mockup-artist`, `art-vfx-artist` | #14 class silhouettes, test mob and hit VFX mock-ups; then hit effects and gore on Gameplay's signals |
-| Audio | 03:13 daily | `audio-sfx-designer`, `audio-music-composer`, `audio-implementer`, `audio-mixer` | Audio foundation for the test floor (buses, hit sound dispatcher, layered impacts, player grunts); placeholder test-floor music with exploration and combat layers; record the audio direction in `docs/audio/` |
+| Audio | 03:13 daily | `audio-sfx-designer`, `audio-music-composer`, `audio-implementer`, `audio-mixer` | #25 audio foundation for the test floor (buses, hit sound dispatcher, layered impacts, player grunts); #26 placeholder test-floor music; #28 audio direction in `docs/audio/` |
 | QA & Build | 03:37 daily | `qa-test-writer`, `qa-pr-reviewer`, `qa-build-engineer`, `qa-playtest-bot` | #13 combat test harness and CI coverage; review every PR; weekly playtest report; Windows build for the Alpha |
 
 ## Order of work for the Alpha
