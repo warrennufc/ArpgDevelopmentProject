@@ -9,8 +9,9 @@ On a plain white floor, moving the hero feels instant to start, short to stop an
 ## Feel
 
 - **Start:** the hero reaches full speed in about 0.1 s. No visible slide-in.
-- **Stop:** the hero stops in about 0.08 s and under 0.25 m after input ends. Stopping must feel planted, not icy.
-- **Turn:** a 180 degree turn reads as a quick pivot (about 0.12 s), not a snap and not a wide arc.
+- **Stop:** the hero stops in 0.075 s and under 0.25 m after input ends. Stopping must feel planted, not icy.
+- **Turn:** a 180 degree turn reads as a quick pivot (about 0.13 s), not a snap and not a wide arc. Facing starts rotating on the first physics frame after aim input changes; the exponential smoothing never adds dead frames.
+- **Input to action (#35):** movement starts on the physics frame that reads the input, or at the latest the next one (1 frame at 60 Hz). The same budget applies to facing and to stopping.
 - **Weight:** comes from animation (foot plants, a slight lean into acceleration) and footstep sound on each plant, not from slow acceleration. Art and Audio hook into the `moving_changed` signal and footstep events.
 - **Camera:** follows with a light lag so motion reads, catching up within about 0.3 s. No shake from walking; shake is reserved for combat (#24).
 
@@ -49,6 +50,9 @@ On a plain white floor, moving the hero feels instant to start, short to stop an
 
 ## Numbers
 
+QA asserts the table values with a tolerance of one physics frame (1/60 s) for times and the matching distance.
+
+
 All values are `@export` on `Player` or `IsometricCamera`, moving to a `data/` resource when classes get their own values.
 
 | Value | Start | Unit | Notes |
@@ -81,6 +85,12 @@ Pathfinding around obstacles (straight lines on the Alpha floor; a navigation me
 - `screen_to_world_direction` maps W to screen-up for yaw 45 degrees.
 - With aim mode on, the facing yaw points at the cursor's ground position, also while moving the other way.
 - WASD input clears a click destination; reaching `arrive_distance` stops the hero.
-- Mouse-wheel input leaves the camera's `ortho_size` unchanged.
+- Mouse-wheel input leaves the camera's `ortho_size` unchanged. This replaces `tests/unit/test_isometric_camera.gd::test_zoom_is_clamped` in the same PR; do not just delete the old test.
+- Holding Shift (or the old sprint action) does not change speed.
+- Input to action: on the first physics frame with move input, velocity is above zero; on the first physics frame after aim input changes, facing yaw has moved toward the cursor (no dead frames).
+- Window focus loss (`NOTIFICATION_APPLICATION_FOCUS_OUT`) releases movement input and the hero decelerates to a stop.
+- A dodge clears a click destination and leaves speed at zero when it ends.
+- A click outside the floor sets the destination to the nearest reachable point on the floor.
+- No jitter at `arrive_distance`: after arriving, the position stays the same over 30 physics frames.
 
 **Playtest check (QA, 2 minutes on the test floor):** run a figure eight with WASD, then with click to move; tap a direction for one frame (the hero should step, not slide); reverse direction at full speed (pivot, no arc); confirm the hero never leaves the camera's inner third.
