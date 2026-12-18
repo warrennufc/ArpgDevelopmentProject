@@ -11,7 +11,8 @@ This project is built by AI department agents working through pull requests, wit
 | Story | Main quest, dialogue, lore, act structure | [story.md](docs/departments/story.md) |
 | Gameplay | Player, camera, combat, skills, inventory, UI | [gameplay.md](docs/departments/gameplay.md) |
 | World & Levels | Zones and instances, waypoints, map and minimap, mobs, light and darkness, campfires, food buffs, act hazards | [world-survival.md](docs/departments/world-survival.md) |
-| Art & Audio | Mock-ups, models, textures, VFX, audio, art direction | [art-audio.md](docs/departments/art-audio.md) |
+| Art | Mock-ups, models, textures, VFX, art direction | [art.md](docs/departments/art.md) |
+| Audio | Sound effects, player grunts, zone and boss music, adaptive music, mix | [audio.md](docs/departments/audio.md) |
 | QA & Build | Tests, CI, PR test review, Windows builds, playtest reports | [qa.md](docs/departments/qa.md) |
 
 How the departments work together (feature flow, review order, daily rhythm) is in [docs/production/README.md](docs/production/README.md).

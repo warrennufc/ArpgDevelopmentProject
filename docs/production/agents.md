@@ -1,6 +1,6 @@
 # Agent roster and groundwork tasks
 
-Seven department agents run once a day. Each one can hand focused jobs to its own sub-agents, defined in [`.claude/agents/`](../../.claude/agents/) and named `<department>-<job>`. A department agent uses only its own sub-agents, except that any agent may use `qa-test-writer` for tests.
+Eight agents run once a day. Each one can hand focused jobs to its own sub-agents, defined in [`.claude/agents/`](../../.claude/agents/) and named `<department>-<job>`. A department agent uses only its own sub-agents, except that any agent may use `qa-test-writer` for tests.
 
 ## Roster
 
@@ -11,7 +11,8 @@ Seven department agents run once a day. Each one can hand focused jobs to its ow
 | Story | 01:13 daily | `story-lore-writer`, `story-continuity-checker` | #15 naming and tone guide for skills and items; then one class history per run (Warrior, Ranger, Wizard) |
 | Gameplay | 01:47 daily | `gameplay-combat-engineer`, `gameplay-ui-engineer`, `gameplay-save-engineer` | #10 movement and isometric camera, #11 basic attack with hit feedback; then starter skills, life and regeneration, HUD, local saves as their specs land |
 | World & Levels | 02:19 daily | `world-level-builder`, `world-encounter-designer`, `world-survival-engineer` | #9 plain white test floor, #12 training dummy and melee chaser |
-| Art & Audio | 02:53 daily | `art-mockup-artist`, `art-vfx-artist`, `art-sound-designer` | #14 class silhouettes, test mob and hit VFX mock-ups; then hit sounds and effects on Gameplay's signals |
+| Art | 02:53 daily | `art-mockup-artist`, `art-vfx-artist` | #14 class silhouettes, test mob and hit VFX mock-ups; then hit effects and gore on Gameplay's signals |
+| Audio | 03:13 daily | `audio-sfx-designer`, `audio-music-composer`, `audio-implementer`, `audio-mixer` | Audio foundation for the test floor (buses, hit sound dispatcher, layered impacts, player grunts); placeholder test-floor music with exploration and combat layers; record the audio direction in `docs/audio/` |
 | QA & Build | 03:37 daily | `qa-test-writer`, `qa-pr-reviewer`, `qa-build-engineer`, `qa-playtest-bot` | #13 combat test harness and CI coverage; review every PR; weekly playtest report; Windows build for the Alpha |
 
 ## Order of work for the Alpha
@@ -19,7 +20,7 @@ Seven department agents run once a day. Each one can hand focused jobs to its ow
 1. **Specs first.** Design writes #3, #4, #6 and #7 before the matching build work; #5, #8 and #16 follow.
 2. **Floor and feel.** World & Levels builds the test floor (#9) while Gameplay builds movement (#10) and the basic attack (#11) against their specs.
 3. **Something to hit.** World & Levels adds the dummy and chaser (#12); QA's harness (#13) measures time to kill and damage taken.
-4. **Make it satisfying.** Art & Audio adds hit effects and sounds on Gameplay's signals; Design tunes numbers from QA's playtest reports.
+4. **Make it satisfying.** Art adds hit effects and Audio adds layered hit sounds on Gameplay's signals, on the same frame; Design tunes numbers from QA's playtest reports.
 5. **Round out.** Starter skills, life and regeneration, loot and XP, HUD, then local saves.
 6. **Alpha build.** QA makes a Windows build; M plays it on the test floor.
 

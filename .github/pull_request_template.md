@@ -1,6 +1,6 @@
 ## Department
 
-<!-- One of: Producer, Design, Story, Gameplay, World & Levels, Art & Audio, QA & Build -->
+<!-- One of: Producer, Design, Story, Gameplay, World & Levels, Art, Audio, QA & Build -->
 
 ## What this changes
 
