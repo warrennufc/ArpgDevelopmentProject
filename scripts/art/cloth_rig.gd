@@ -13,7 +13,7 @@ const SKIRT_DIRS: Array[String] = [
 const CAPE_SIDES: Array[String] = ["Left", "Right"]
 
 @export var skirt_stiffness := 2.4
-@export var skirt_drag := 0.6
+@export var skirt_drag := 0.7
 @export var cape_stiffness := 1.2
 @export var cape_drag := 0.45
 @export var gravity_strength := 1.0
@@ -46,8 +46,8 @@ func _ready() -> void:
 	_add_capsule(sk, "Spine", 0.14, 0.0)
 	_add_capsule(sk, "Chest", 0.15, 0.0)
 	for side in ["Left", "Right"]:
-		_add_capsule(sk, side + "UpperLeg", 0.085, 0.0)
-		_add_capsule(sk, side + "LowerLeg", 0.06, 0.0)
+		_add_capsule(sk, side + "UpperLeg", 0.1, 0.0)
+		_add_capsule(sk, side + "LowerLeg", 0.08, 0.0)
 
 
 func _add_capsule(sk: Skeleton3D, bone: String, radius: float, extra: float) -> void:

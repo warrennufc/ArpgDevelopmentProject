@@ -13,8 +13,9 @@ Godot drives them with SpringBoneSimulator3D (scripts/art/cloth_rig.gd), so
 skirts, robes, mantles and hoods swing, trail and settle under gravity.
 
 Loose parts below the belt move onto the skirt chains, back panels below the
-shoulder blades onto the cape chains. 30% of the old leg weights stay so cloth
-still follows the legs when the simulation is off.
+shoulder blades onto the cape chains. Up to 30% of the old leg weight stays near the belt (fading to none at the
+shins) so cloth follows the legs when the simulation is off without long hems
+kicking forward with the knees.
 """
 import math
 import os
@@ -124,11 +125,13 @@ def reweight(ob, fn, blend):
             continue
         old = {names[g.group]: g.weight for g in v.groups if g.weight > 0}
         tot = sum(old.values()) or 1.0
-        mix = {n: w / tot * (1 - s + s * KEEP_OLD) for n, w in old.items()}
+        # leg weight fades out down the chain so long hems drape over the shins instead of kicking with them
+        keep = KEEP_OLD * smoothstep(0.35, 0.85, co.z)
+        mix = {n: w / tot * (1 - s + s * keep) for n, w in old.items()}
         cloth = fn(co)
         ct = sum(cloth.values()) or 1.0
         for n, w in cloth.items():
-            mix[n] = mix.get(n, 0) + w / ct * s * (1 - KEEP_OLD)
+            mix[n] = mix.get(n, 0) + w / ct * s * (1 - keep)
         top = sorted(mix.items(), key=lambda kv: -kv[1])[:4]
         tt = sum(w for _, w in top)
         new[v.index] = [(n, w / tt) for n, w in top]

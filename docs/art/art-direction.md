@@ -85,7 +85,7 @@ M's direction: more detail on the character; **one universal character model wit
 | Key light | Warm from fires, braziers and the player's ember; the brightest thing near the player. |
 | Rim light | A cold blue light from behind the camera's view in every zone, so armour edges and silhouettes glow against the dark. |
 | Bloom | On, tuned so only emissive things bloom: fire, the ember, skill effects, magic gems, enemy eyes, loot beams. Godot: Environment glow with HDR threshold about 0.8. |
-| Skill effects | Bright additive arcs, rings and sparks that bloom, coloured by damage type (fire orange, frost pale blue, lightning white-violet, chaos green). Player identity stays orange. |
+| Skill effects | Bright additive arcs, rings and sparks that bloom, coloured by damage type (fire orange, frost pale blue, lightning white-violet, chaos dark purple (M; green stays reserved for enemies), physical white-red sparks). Player identity stays orange. |
 | Metal | Polished metal with strong highlights so the rim light reads; cloth and leather rough. |
 | Ambient | Dim and cold (the Long Dusk). Saturation lives in the lights and effects, not in the ambient. |
 | Godot 4 settings | Forward+, ACES or Filmic tonemap, glow on, SSAO on, soft shadows on the key light and the player light, volumetric fog light in caves and the capital. |
