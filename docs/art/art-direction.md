@@ -205,6 +205,19 @@ The three peoples must be told apart by silhouette alone (see the silhouette tes
 
 The images in `mockups/` are rendered from simple low-poly shapes with the game's exact camera, using the small three.js rig in [`rig/`](rig/README.md). They are style and mood targets, not final assets. Godot ignores this folder (`.gdignore`).
 
+## v0.5 In Godot (2026-12-18)
+
+The base body and the three kits import into Godot 4.8 with all 56 bones
+matching `SkeletonProfileHumanoid`, skinning working when a bone is posed in
+engine, and one atlas material per kit (`godot_check/`, board
+`mockups/character/35_ingame_godot.png`). The check found two problems, now
+fixed by `blender/game_ready.py` (run between `build_gear.py` and
+`bake_kit.py`): the eye meshes clashed with the eye bone names, and the dressed
+kits were 70k to 115k triangles. Gear is now decimated to slot budgets and the
+hidden body removed: Warrior 28.6k, Ranger 31.9k, Mage 31.6k. Metals read
+darker in the Compatibility renderer without reflection probes; the game scene
+needs a ReflectionProbe or sky.
+
 ## Next
 
 1. Turn the lineup into real Godot placeholder models for the three peoples and the wretch (issue #14 can build on this).

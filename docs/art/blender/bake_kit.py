@@ -18,7 +18,7 @@ import numpy as np
 OUT, KIT = sys.argv[1], sys.argv[2]
 ALT = "--alt" in sys.argv
 TEX = 2048
-SKIP = {"Body", "LeftEye", "RightEye"}
+SKIP = {"Body", "Body_EyeLeft", "Body_EyeRight"}
 
 bpy.ops.wm.open_mainfile(filepath=os.path.join(OUT, KIT + ("_alt" if ALT else "_kit") + ".blend"))
 sc = bpy.context.scene
