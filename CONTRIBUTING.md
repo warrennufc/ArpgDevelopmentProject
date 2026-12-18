@@ -1,0 +1,55 @@
+# Contributing
+
+This project is built by AI department agents working through pull requests, with M as the only person who approves and merges. These rules apply to every agent and to any human contributor.
+
+## Departments
+
+| Department | Owns | Charter |
+| --- | --- | --- |
+| Design | Game design doc, balance, item/recipe/enemy data in `data/`, art direction | [design.md](docs/departments/design.md) |
+| Gameplay | Player, camera, combat, skills, inventory, UI | [gameplay.md](docs/departments/gameplay.md) |
+| World/survival | Terrain, biomes, weather, day/night, needs, crafting, building | [world-survival.md](docs/departments/world-survival.md) |
+| Story | Main quest, dialogue, lore, act structure | [story.md](docs/departments/story.md) |
+| QA | Tests, CI, bug triage, playtest reports | [qa.md](docs/departments/qa.md) |
+
+Stay inside your department's folders (see the layout table in the README). If a change must touch another department's files, say so in the PR and keep that part minimal.
+
+## Workflow
+
+1. **One task, one branch, one PR.** Branch names: `<department>/<short-topic>`, for example `gameplay/dodge-roll` or `world/day-night-cycle`.
+2. **Keep PRs small.** Aim for under about 400 changed lines of code (data and generated files excluded). Split bigger work.
+3. **Fill in the PR template**: department, what changes, why, how to test.
+4. **CI must be green** before review. Never disable, skip or delete a test to get green; fix the cause or ask.
+5. **Agents never merge**, including their own PRs. M approves and merges.
+6. **Answer review comments** with a fix or a short reason, then push again.
+
+## Code style
+
+- GDScript only, static typing everywhere (`var speed: float`, `-> void`).
+- Format with `gdformat`, lint with `gdlint` (gdtoolkit 4). CI checks both.
+- `snake_case` for files, functions and variables; `PascalCase` for `class_name` and nodes; `UPPER_CASE` for constants.
+- Give reusable scripts a `class_name` and a `##` doc comment explaining what they do.
+- Prefer small components (a node with one job, like `SurvivalNeeds`) over large scripts.
+- Put game logic in static or plain functions where possible so it can be unit tested without a scene.
+- Tunable numbers are `@export` variables or `data/` resources, never magic numbers buried in code.
+- Signals for "something happened"; direct calls for "do this".
+
+## Tests
+
+- Every new piece of logic gets a test in `tests/unit/test_<topic>.gd`. Test files extend `res://tests/test_case.gd`; methods starting with `test_` run automatically.
+- Tests may `await tree.physics_frame` to run the game for a few frames (see `test_main_scene.gd`).
+- Run `GODOT=/path/to/godot tools/ci/run_tests.sh` before pushing.
+
+## Scenes and assets
+
+- Scenes (`.tscn`) and resources (`.tres`) are text: keep diffs readable and avoid unrelated re-saves.
+- Don't commit the `.godot/` folder or export presets with credentials.
+- Placeholder art is fine. Any asset added must be original or under a licence that allows commercial use, with the source noted in `assets/CREDITS.md`.
+
+## Originality
+
+Mechanics common to the genre are fine. Names, characters, story, art, music, UI layouts and level designs must be original. Never copy or closely imitate a specific existing game.
+
+## Commit messages
+
+Imperative and short: `Add stamina drain to sprint`. Reference the issue if there is one.
