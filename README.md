@@ -14,7 +14,7 @@ Milestone 0, groundwork. The prototype has an isometric camera that follows a pl
 2. Clone this repository and open `project.godot` in Godot.
 3. Press **F5** to run the main scene.
 
-**Controls:** WASD or arrow keys to move, Shift to sprint, hold left click to walk to the cursor, mouse wheel to zoom.
+**Controls:** WASD or arrow keys to move, Shift to sprint, hold left click to walk to the cursor. The isometric view is fixed (no zoom).
 
 ## Running the tests
 
