@@ -11,8 +11,9 @@ version for code agents.
   wreck with a splinter of the fallen star in its chest. The ember explains
   why the hero respawns at the zone entrance, why campfires save the game,
   and why darkness hurts.
-- The hero has **no name**. Character creation is class, one of 2 body types,
-  and a face and hair preset.
+- The hero has **no name** and there is **no customisation**. Character
+  creation is choosing a class. One base model is used for every hero, and all
+  gear is built to rig onto it.
 - NPCs use a **title** that changes with the act and with what the player has
   done. Examples: Stranger, the Drowned One, Lamplighter, Outlander or
   Shieldkin, Shieldfriend, Glowkiller, Wayfinder, Pilgrim, Spark, Challenger
