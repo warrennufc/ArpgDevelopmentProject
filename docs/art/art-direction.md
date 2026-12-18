@@ -34,7 +34,10 @@ rigging, and every item made later must rig easily onto it.
 - v1.1 painted skin: 2048 albedo painted from baked AO and surface-position
   masks (cavities, lips, brows, stubble, flushed knuckles, knees, cheeks and
   ears, fine mottling) plus an iris/pupil eye texture. Both ship in the glb.
-- Next: painted textures for the kits, edge-loop retopology, LODs.
+- Kit textures: each kit is baked to one 2048 atlas (base colour with AO
+  grime, metal-roughness, glow), so the glbs show correctly in Godot
+  ([34_textured_kits.png](mockups/character/34_textured_kits.png)).
+- Next: normal maps for gear (mail rings, stitching), edge-loop retopology, LODs.
 
 ## v0.3: first Blender model (2026-12-18)
 
