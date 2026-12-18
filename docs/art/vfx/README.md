@@ -48,7 +48,7 @@ Stun, Blind, Wither, Overload) have an apply burst and a lasting look; see
 ```bash
 # animations (needs bpy 5.3.1, numpy, scikit-image; see docs/art/blender/README.md)
 python docs/art/blender/build_body.py /tmp/eb 2
-python docs/art/blender/build_gear.py /tmp/eb
+for k in warrior ranger mage; do python docs/art/blender/build_gear.py /tmp/eb $k; done
 python docs/art/blender/animate.py /tmp/eb assets/characters
 # sounds
 python3 tools/audio/synth_sfx.py assets/audio/sfx
@@ -58,8 +58,9 @@ GODOT=/path/to/godot tools/vfx/render_clips.sh build/clips warrior ranger mage s
 
 ## Known limits
 
-- Ranger and Mage are the base body with a bow or staff and a tinted body
-  until the Art team's Ranger and Mage kits land; the actions carry over.
+- Only the first weapon setup of each class is animated (two-handed axe,
+  bow, staff). The second setups (axe and targe, skeans, wand and focus)
+  need their own actions next.
 - Sounds are synthesised placeholders for timing and mix; the Audio team
   replaces them. The hero's efforts and grunts are not in yet.
 - The showcase camera is zoomed in (ortho size 4.6 instead of 18) so the

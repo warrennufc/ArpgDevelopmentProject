@@ -202,7 +202,7 @@ func _run_class(cls: StringName) -> void:
 func _status_sheet() -> void:
 	var names: Array = StatusFx.PRESETS.keys()
 	var cols := 4
-	camera.size = 7.0
+	camera.size = 8.2
 	_frame(Vector3(0, 0, 0))
 	caption.text = "Status effects on the enemy"
 	hero_light.global_position = Vector3(0, 4, 0)

@@ -1,7 +1,7 @@
 """Keyframe the Alpha combat animations and export one glb per character (script-only Blender).
 
 python animate.py OUT_DIR GAME_ASSET_DIR
-  reads  OUT_DIR/base_body.blend and OUT_DIR/warrior_heavy.blend (build_body.py OUT 2, build_gear.py)
+  reads  OUT_DIR/base_body.blend and OUT_DIR/<class>_kit.blend (build_body.py OUT 2, build_gear.py OUT <class>)
   writes GAME_ASSET_DIR/{warrior,ranger,mage,sluagh}.glb
 
 Poses are aimed in armature space (world directions), never raw local
@@ -12,18 +12,14 @@ Every attack is keyed as windup -> contact -> recovery. The contact time of
 each action is the moment Godot fires the hit (see data/skills/*.tres); keep
 CONTACT below in sync with those files.
 """
-import math
 import os
 import sys
 
 import bpy
 from mathutils import Matrix, Vector
 
-import bmesh  # noqa: E402
 
 OUT, DEST = sys.argv[-2], sys.argv[-1]
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import sdf_body as sb  # noqa: E402
 
 FPS = 30
 FWD = Vector((0, -1, 0))  # rest-forward; also the haft axis of every held weapon
@@ -345,100 +341,12 @@ def finish(ob, material):
         p.use_smooth = True
 
 
-def join(parts, name):
-    bpy.ops.object.select_all(action="DESELECT")
-    for p in parts:
-        p.select_set(True)
-    bpy.context.view_layer.objects.active = parts[0]
-    bpy.ops.object.join()
-    ob = bpy.context.object
-    ob.name = name
-    return ob
-
-
-def hold(arm, ob, side, grip):
-    """Put grip height (m along +Z) in the palm with the head along rest-forward, bone-parent it."""
-    bpy.ops.object.select_all(action="DESELECT")
-    ob.select_set(True)
-    bpy.context.view_layer.objects.active = ob
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    _, _, wr, fwd, _, _ = sb.arm_frame(side)
-    wr = Vector(wr)
-    palm = wr + Vector(fwd) * 0.19 * 0.45
-    ob.data.transform(Matrix.Translation(palm) @ Matrix.Rotation(math.pi / 2, 4, "X")
-                      @ Matrix.Translation((0, 0, -grip)))
-    hb = bone(arm, "hand_l" if side > 0 else "hand_r").bone
-    ob.parent = arm
-    ob.parent_type = "BONE"
-    ob.parent_bone = hb.name
-    ob.matrix_parent_inverse = (arm.matrix_world @ hb.matrix_local
-                                @ Matrix.Translation((0, hb.length, 0))).inverted()
-
-
-def bow(arm):
-    """Recurve of yew: a bent stave with horn tips and a string, ~1.5 m. Belly faces -X before holding."""
-    wood = mat("Yew", (0.22, 0.12, 0.05), 0.6)
-    pts = []
-    for i in range(25):
-        t = i / 24 * 2 - 1  # -1..1
-        z = 0.74 * t
-        x = -0.11 * (1 - t * t) + 0.03 * abs(t) ** 6  # bend back, recurve at the tips
-        pts.append((x, 0, z))
-    bm = bmesh.new()
-    vs = [bm.verts.new(p) for p in pts]
-    for a, b in zip(vs, vs[1:]):
-        bm.edges.new((a, b))
-    me = bpy.data.meshes.new("stave")
-    bm.to_mesh(me)
-    bm.free()
-    stave = bpy.data.objects.new("stave", me)
-    bpy.context.collection.objects.link(stave)
-    sk = stave.modifiers.new("skin", "SKIN")
-    for i, sv in enumerate(me.skin_vertices[0].data):
-        t = abs(i / 24 * 2 - 1)
-        sv.radius = (0.016 * (1 - 0.6 * t), 0.011 * (1 - 0.5 * t))
-    stave.modifiers.new("sub", "SUBSURF").levels = 1
-    bpy.context.view_layer.objects.active = stave
-    for m in list(stave.modifiers):
-        bpy.ops.object.modifier_apply(modifier=m.name)
-    finish(stave, wood)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.002, depth=1.44, location=(0.035, 0, 0))
-    string = bpy.context.object
-    finish(string, mat("String", (0.7, 0.65, 0.55), 0.8))
-    bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.02, depth=0.11, location=(-0.11, 0, 0))
-    finish(bpy.context.object, mat("Grip", (0.06, 0.045, 0.035), 0.6))
-    ob = join([stave, string, bpy.context.object], "MainHand_Bow")
-    ob.location.x += 0.11  # grip on the haft axis
-    hold(arm, ob, +1, 0.0)
-    return ob
-
-
-def staff(arm):
-    """Blackthorn staff with a bronze cage holding an ember shard, 1.7 m."""
-    wood = mat("Blackthorn", (0.09, 0.06, 0.045), 0.7)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.02, depth=1.62, location=(0, 0, 0.81))
-    haft = bpy.context.object
-    finish(haft, wood)
-    parts = [haft]
-    for k in range(3):
-        a = k * 2 * math.pi / 3
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.05, minor_radius=0.006, location=(0, 0, 1.66),
-                                         rotation=(math.pi / 2, 0, a))
-        finish(bpy.context.object, mat("Bronze", (0.45, 0.3, 0.14), 0.35, 1.0))
-        parts.append(bpy.context.object)
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.032, location=(0, 0, 1.66))
-    shard = bpy.context.object
-    shard.scale.z = 1.6
-    finish(shard, mat("EmberShard", (1.0, 0.45, 0.12), 0.3, 0.0, ((1.0, 0.42, 0.1), 30)))
-    parts.append(shard)
-    ob = join(parts, "MainHand_Staff")
-    hold(arm, ob, -1, 0.95)
-    return ob
-
-
 def tint_body(body, base, rough=0.85):
     """Recolour the body's own material (keeps its normal map)."""
-    p = body.data.materials[0].node_tree.nodes["Principled BSDF"]
+    nt = body.data.materials[0].node_tree
+    p = nt.nodes["Principled BSDF"]
+    for link in list(p.inputs["Base Color"].links):
+        nt.links.remove(link)  # drop the painted skin albedo
     p.inputs["Base Color"].default_value = (*base, 1)
     p.inputs["Roughness"].default_value = rough
     p.inputs["Subsurface Weight"].default_value = 0.0
@@ -464,19 +372,12 @@ def export(cls, path):
 def main():
     os.makedirs(DEST, exist_ok=True)
     for cls in ("warrior", "ranger", "mage", "sluagh"):
-        src = "warrior_heavy.blend" if cls == "warrior" else "base_body.blend"
+        src = "base_body.blend" if cls == "sluagh" else cls + "_kit.blend"
         bpy.ops.wm.open_mainfile(filepath=os.path.join(OUT, src))
         bpy.context.scene.render.fps = FPS
         arm = bpy.data.objects["Skeleton"]
-        body = bpy.data.objects["Body"]
-        if cls == "ranger":
-            tint_body(body, (0.07, 0.065, 0.05))  # undyed Kern wool until the Ranger kit lands
-            bow(arm)
-        elif cls == "mage":
-            tint_body(body, (0.62, 0.58, 0.5))  # pale Solasi robe tone until the Mage kit lands
-            staff(arm)
-        elif cls == "sluagh":
-            tint_body(body, (0.07, 0.08, 0.1), 0.9)
+        if cls == "sluagh":
+            tint_body(bpy.data.objects["Body"], (0.07, 0.08, 0.1), 0.9)
             sluagh_eyes()
         bake(arm, cls)
         export(cls, os.path.join(DEST, cls + ".glb"))
