@@ -83,11 +83,21 @@ markers) every frame with interpolation off, like `SkillFxPlayer` does.
 ## Rebuild
 
 ```bash
-# animations (needs bpy 5.3.1, numpy, scikit-image; see docs/art/blender/README.md)
-python docs/art/blender/build_body.py /tmp/eb 2
-for k in warrior ranger mage; do python docs/art/blender/build_gear.py /tmp/eb $k; done
-python docs/art/blender/build_weapons.py /tmp/eb
-python docs/art/blender/animate.py /tmp/eb assets/characters
+# animations on body v2 (needs bpy 5.3.1, numpy, scikit-image, mpfb2 src/mpfb/data; see docs/art/blender/README.md)
+# V1 = v1 body + raw kits, V2 = v2 body; scripts in docs/art/blender
+python build_body_mh.py V2 MPFB_DATA
+for k in warrior ranger mage; do
+  python build_gear.py V1 $k; python retarget_kit.py V1 V2 $k; python game_ready.py V2 $k
+done
+python build_weapons.py V1                     # second setups, still built on v1 ...
+for k in warrior ranger mage; do               # ... then moved onto v2 like the kits
+  cp V1/${k}_alt.blend V1/${k}_alt_kit.blend
+  python retarget_kit.py V1 V2 ${k}_alt; python game_ready.py V2 ${k}_alt
+  mv V2/${k}_alt_kit.blend V2/${k}_alt.blend
+done
+for k in warrior ranger mage; do python bake_kit.py V2 $k; python bake_kit.py V2 $k --alt; done
+for k in warrior ranger mage warrior_alt ranger_alt mage_alt; do python cloth_bones.py V2 $k; done
+python docs/art/blender/animate.py V2 assets/characters
 # sounds
 python3 tools/audio/synth_sfx.py assets/audio/sfx
 # clips
@@ -102,6 +112,8 @@ FPS=60 GODOT=/path/to/godot tools/vfx/render_clips.sh build/clips warrior ranger
   thrown knife (`blast_shot_daggers`). Shield block and parry are not in yet.
 - Sounds are synthesised placeholders for timing and mix; the Audio team
   replaces them. The hero's efforts and grunts are not in yet.
+- Second setups on body v2: skeans, wand and focus sit at the wrist, not in
+  the palm, until Art places them from the v2 hand bones (asked 18 Dec).
 - There is no walk or run cycle yet, so moving characters slide in their idle
   pose. Locomotion (an AnimationTree blend of idle, walk and run driven by
   speed) is the next animation task.
