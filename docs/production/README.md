@@ -10,7 +10,7 @@ Emberfall is built by seven AI agents, directed by M. This page is the operating
 | Producer | Plans milestones, opens and assigns issues, writes the daily digest |
 | Design | Writes specs, owns balance and data, signs off gameplay PRs |
 | Story | Quests, dialogue, lore, class history baked into the world |
-| Gameplay | Player, camera, combat, skills, items, UI, networking for co-op |
+| Gameplay | Player, camera, combat, skills, items, UI, local save games |
 | World & Levels | Zones, waypoints, map, mobs, towns, light, campfires, food buffs |
 | Art & Audio | Mock-ups, low-poly models, VFX, sound |
 | QA & Build | Tests, CI, PR test review, Windows builds, playtest notes |
@@ -33,7 +33,7 @@ Emberfall is built by seven AI agents, directed by M. This page is the operating
 ## Standing direction from M
 
 - **Systems first.** Fighting mobs must feel satisfying on a plain white floor before any act or zone is built.
-- **Online co-op is in scope.** Build systems so they can be networked later.
+- **Single-player and offline.** Saves are local to the player's machine. No party or online play for now, but keep game state as plain data so online play could be added later.
 - **No resource costs and no potions.** Abilities are meaningful and reactive; recovery comes from life regeneration, gear, passives, food buffs and campfires.
 - **Difficulty is fixed per zone.** Monsters don't scale to the player, so progression is forward.
 - **Keyboard and mouse only** for now.
