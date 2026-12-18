@@ -10,6 +10,8 @@ python -m venv /tmp/bl && /tmp/bl/bin/pip install bpy==5.3.1 pillow numpy scikit
 /tmp/bl/bin/python render.py /tmp/eb/base_body.blend out.png three_q --pose fist_test
 /tmp/bl/bin/python render.py /tmp/eb/base_body.blend x.png three_q --bones          # x-ray skeleton
 /tmp/bl/bin/python render.py /tmp/eb/warrior_heavy.blend game.png game --pose hero --floor dungeon --w 1600 --h 900
+/tmp/bl/bin/python build_weapons.py /tmp/eb        # second setups -> emberfall_weapons.glb + <class>_alt.blend previews
+python3 loadouts.py /tmp/eb loadouts.png           # six-loadout board (L_*.png, A_*.png renders)
 python3 board.py /tmp/eb board.png                 # base body board (f_*.png renders)
 python3 lineup.py /tmp/eb lineup.png               # three-class board (L_*.png, G_*.png renders)
 ```
@@ -24,11 +26,13 @@ python3 lineup.py /tmp/eb lineup.png               # three-class board (L_*.png,
   weights) or skinned by weight transfer; weapons bone-parented to
   `RightHand`. See `../character-rig-standard.md`.
 - `poses.py`: armature-space pose library (`apose`, `relaxed`, `hero`,
-  `ranger`, `mage`, `fist_test`).
+  `ranger`, `mage`, `warrior_shield`, `ranger_daggers`, `mage_wand`,
+  `fist_test`); hands can be gripped with a haft or palm aimed at a target.
 - `render.py`: Cycles CPU (headless), studio, close-up (`--focus`, `--scale`,
   `--dir=x,y,z`), x-ray (`--bones`) or in-game camera; bloom in post.
 - `export/`: `emberfall_base_body.glb` (rigging master) and the class kits
-  `emberfall_warrior.glb`, `emberfall_ranger.glb`, `emberfall_mage.glb`, kept under `docs/` (ignored by Godot) until the
+  `emberfall_warrior.glb`, `emberfall_ranger.glb`, `emberfall_mage.glb`, and
+  `emberfall_weapons.glb` (second setups, rigid on hand / forearm bones), kept under `docs/` (ignored by Godot) until the
   Gameplay team pulls them in-engine.
 
 Limits: procedural gear materials do not survive glTF export (base colours

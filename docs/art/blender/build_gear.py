@@ -750,14 +750,15 @@ def kit_mage():
 
 
 # ---------------------------------------------------------------- build, save + export
-pieces = {"warrior": kit_warrior, "ranger": kit_ranger, "mage": kit_mage}[KIT]()
-for p in pieces:
-    tris = sum(len(f.vertices) - 2 for f in p.data.polygons)
-    print("PIECE", p.name, tris)
-total = sum(sum(len(f.vertices) - 2 for f in o.data.polygons) for o in bpy.data.objects if o.type == "MESH")
-print("TOTAL_TRIS", total)
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, KIT + "_kit.blend"))
-bpy.ops.object.select_all(action="SELECT")
-bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "emberfall_" + KIT + ".glb"), export_format="GLB",
-                          use_selection=False, export_skins=True, export_apply=False)
-print("EXPORTED")
+if __name__ == "__main__":
+    pieces = {"warrior": kit_warrior, "ranger": kit_ranger, "mage": kit_mage}[KIT]()
+    for p in pieces:
+        tris = sum(len(f.vertices) - 2 for f in p.data.polygons)
+        print("PIECE", p.name, tris)
+    total = sum(sum(len(f.vertices) - 2 for f in o.data.polygons) for o in bpy.data.objects if o.type == "MESH")
+    print("TOTAL_TRIS", total)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, KIT + "_kit.blend"))
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "emberfall_" + KIT + ".glb"), export_format="GLB",
+                              use_selection=False, export_skins=True, export_apply=False)
+    print("EXPORTED")

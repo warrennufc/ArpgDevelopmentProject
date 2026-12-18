@@ -29,8 +29,9 @@ rigging, and every item made later must rig easily onto it.
   axe), Ranger (Kern: hood, fringed mantle, jerkin, longbow, quiver), Mage
   (Solasi: cowl, robe, glyph wraps, staff with a starglass shard). Board:
   [32_three_class_kits.png](mockups/character/32_three_class_kits.png).
-- Next: second weapon setups (1H + shield, paired daggers, wand + focus),
-  painted textures, edge-loop retopology, LODs.
+- Second weapon setups: bearded axe + round targe, paired skeans, wand +
+  caged starglass focus ([33_six_loadouts.png](mockups/character/33_six_loadouts.png)).
+- Next: painted textures, edge-loop retopology, LODs.
 
 ## v0.3: first Blender model (2026-12-18)
 
