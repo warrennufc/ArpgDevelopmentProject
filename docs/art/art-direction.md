@@ -31,7 +31,10 @@ rigging, and every item made later must rig easily onto it.
   [32_three_class_kits.png](mockups/character/32_three_class_kits.png).
 - Second weapon setups: bearded axe + round targe, paired skeans, wand +
   caged starglass focus ([33_six_loadouts.png](mockups/character/33_six_loadouts.png)).
-- Next: painted textures, edge-loop retopology, LODs.
+- v1.1 painted skin: 2048 albedo painted from baked AO and surface-position
+  masks (cavities, lips, brows, stubble, flushed knuckles, knees, cheeks and
+  ears, fine mottling) plus an iris/pupil eye texture. Both ship in the glb.
+- Next: painted textures for the kits, edge-loop retopology, LODs.
 
 ## v0.3: first Blender model (2026-12-18)
 

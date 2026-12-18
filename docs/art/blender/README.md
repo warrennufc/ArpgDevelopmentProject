@@ -20,7 +20,8 @@ python3 lineup.py /tmp/eb lineup.png               # three-class board (L_*.png,
   features) smooth-unioned into a signed distance field, meshed with marching
   cubes. Edit landmarks and forms here; everything else follows.
 - `build_body.py`: sculpt -> even remesh -> 22k-triangle game mesh, UVs,
-  2048 normal bake, 56-bone Godot-humanoid skeleton, visibility-based skin
+  2048 normal bake, painted 2048 skin albedo (AO + position masks), eye
+  texture, 56-bone Godot-humanoid skeleton, visibility-based skin
   weights (bone heat bled between limbs on this mesh), eyes, glb export.
 - `build_gear.py`: worn pieces are cut from the body surface (inheriting its
   weights) or skinned by weight transfer; weapons bone-parented to
