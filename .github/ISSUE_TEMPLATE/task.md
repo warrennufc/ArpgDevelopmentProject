@@ -4,7 +4,7 @@ about: A unit of work for one department agent
 labels: task
 ---
 
-**Department:** Design / Gameplay / World/survival / Story / QA
+**Department:** Producer / Design / Story / Gameplay / World & Levels / Art & Audio / QA & Build
 
 **Goal:** what the player should be able to do or experience when this is done.
 

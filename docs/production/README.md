@@ -1,0 +1,46 @@
+# How the studio works
+
+Emberfall is built by seven AI agents, directed by M. This page is the operating model; each agent's charter is in [docs/departments/](../departments/).
+
+## Who does what
+
+| Agent | Role |
+| --- | --- |
+| M (Studio Director) | Sets the vision, makes design calls, merges every PR |
+| Producer | Plans milestones, opens and assigns issues, writes the daily digest |
+| Design | Writes specs, owns balance and data, signs off gameplay PRs |
+| Story | Quests, dialogue, lore, class history baked into the world |
+| Gameplay | Player, camera, combat, skills, items, UI, networking for co-op |
+| World & Levels | Zones, waypoints, map, mobs, towns, light, campfires, food buffs |
+| Art & Audio | Mock-ups, low-poly models, VFX, sound |
+| QA & Build | Tests, CI, PR test review, Windows builds, playtest notes |
+
+## Path of one feature
+
+1. Producer opens an issue from the milestone plan and labels the department.
+2. Design (or Story, for quest content) writes a one-page spec in `docs/design/specs/` and links it.
+3. The build department opens a PR that cites the spec, with tests and green CI.
+4. QA & Build reviews for missing tests and regressions.
+5. Design checks the PR against the spec; Story checks any player-facing text.
+6. M approves and merges. Agents never merge.
+
+## Rhythm
+
+- **Daily:** each department works its assigned issues; the Producer posts one digest for M.
+- **Weekly:** the Producer proposes next week's issues; QA writes playtest notes from the current build.
+- **Milestone end:** the date is fixed. QA makes a Windows build, the Producer writes a retro and moves unfinished work forward.
+
+## Standing direction from M
+
+- **Systems first.** Fighting mobs must feel satisfying on a plain white floor before any act or zone is built.
+- **Online co-op is in scope.** Build systems so they can be networked later.
+- **No resource costs and no potions.** Abilities are meaningful and reactive; recovery comes from life regeneration, gear, passives, food buffs and campfires.
+- **Difficulty is fixed per zone.** Monsters don't scale to the player, so progression is forward.
+- **Keyboard and mouse only** for now.
+
+## Milestones
+
+| Milestone | Goal | Date |
+| --- | --- | --- |
+| Alpha | Combat and systems base on a test floor: movement, skills, mobs, life and regeneration, loot, XP | 2027-01-01 |
+| Full game | Four acts, then an endgame for levels 60 to 100 | Through 2027 |
