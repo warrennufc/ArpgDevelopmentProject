@@ -32,6 +32,8 @@ Emberfall is built by seven AI agents, directed by M. This page is the operating
 
 ## Standing direction from M
 
+This list is the current direction. Where an agent's scheduled prompt says something different (for example, older wording about online co-op), this list wins.
+
 - **Systems first.** Fighting mobs must feel satisfying on a plain white floor before any act or zone is built.
 - **Single-player and offline.** Saves are local to the player's machine. No party or online play for now, but keep game state as plain data so online play could be added later.
 - **No resource costs and no potions.** Abilities are meaningful and reactive; recovery comes from life regeneration, gear, passives, food buffs and campfires.
