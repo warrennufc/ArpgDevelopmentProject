@@ -22,6 +22,10 @@ light and sound:
 | Mage staff bolt | Staff thrust, release at 0.32 s | Ember bolt with light | Medium fire hit |
 | Fireball | Gather fire in the left palm 0.52 s, standing still | Fireball with light and crackle loop, 14 m/s | 2.5 m fire burst, scorch, Ignite 3 s |
 | Blink | Crouch, vanish | 6 m teleport | Cold flash and rune sparks at both ends |
+| Warrior axe and targe chop | One-hand chop behind the raised targe, contact 0.30 s | Ember trail | Medium hit |
+| Ranger skean slash | Fast cross slash, contact 0.18 s | Short trail | Light hit, Bleed 1.5 s |
+| Blast Shot with skeans | Overhand throw, release at 0.45 s | Thrown skean with light | 2 m burst, Bleed 3 s |
+| Mage wand spark | Wand flick, release at 0.20 s | Small ember spark | Light fire hit |
 
 All 11 status effects (Stagger, Bleed, Ignite, Chill, Freeze, Shatter, Shock,
 Stun, Blind, Wither, Overload) have an apply burst and a lasting look; see
@@ -49,18 +53,20 @@ Stun, Blind, Wither, Overload) have an apply burst and a lasting look; see
 # animations (needs bpy 5.3.1, numpy, scikit-image; see docs/art/blender/README.md)
 python docs/art/blender/build_body.py /tmp/eb 2
 for k in warrior ranger mage; do python docs/art/blender/build_gear.py /tmp/eb $k; done
+python docs/art/blender/build_weapons.py /tmp/eb
 python docs/art/blender/animate.py /tmp/eb assets/characters
 # sounds
 python3 tools/audio/synth_sfx.py assets/audio/sfx
 # clips
-GODOT=/path/to/godot tools/vfx/render_clips.sh build/clips warrior ranger mage status
+GODOT=/path/to/godot tools/vfx/render_clips.sh build/clips warrior ranger mage warrior_alt ranger_alt mage_alt status
 ```
 
 ## Known limits
 
-- Only the first weapon setup of each class is animated (two-handed axe,
-  bow, staff). The second setups (axe and targe, skeans, wand and focus)
-  need their own actions next.
+- Second weapon setups (`*_alt.glb`, from `build_weapons.py`) reuse the same
+  skill timings; only their basic attacks differ (`warrior_basic_1h`,
+  `ranger_basic_daggers`, `mage_basic_wand`) and Blast Shot with skeans is a
+  thrown knife (`blast_shot_daggers`). Shield block and parry are not in yet.
 - Sounds are synthesised placeholders for timing and mix; the Audio team
   replaces them. The hero's efforts and grunts are not in yet.
 - The showcase camera is zoomed in (ortho size 4.6 instead of 18) so the
@@ -71,4 +77,7 @@ GODOT=/path/to/godot tools/vfx/render_clips.sh build/clips warrior ranger mage s
 ![Warrior](warrior_sundering_strike.jpg)
 ![Ranger](ranger_blast_shot.jpg)
 ![Mage](mage_fireball.jpg)
+![Warrior, axe and targe](warrior_axe_targe.jpg)
+![Ranger, skeans](ranger_skeans.jpg)
+![Mage, wand and focus](mage_wand.jpg)
 ![Status effects](status_effects.jpg)
