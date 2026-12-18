@@ -1,0 +1,16 @@
+# Normalize line endings for text files
+* text=auto eol=lf
+
+# Godot text resources
+*.gd text eol=lf
+*.tscn text eol=lf
+*.tres text eol=lf
+*.godot text eol=lf
+
+# Binary assets (consider Git LFS once assets grow)
+*.png binary
+*.jpg binary
+*.ogg binary
+*.wav binary
+*.glb binary
+*.ttf binary
