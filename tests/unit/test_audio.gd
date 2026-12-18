@@ -1,0 +1,95 @@
+extends "res://tests/test_case.gd"
+
+var hit_audio: HitAudio
+
+
+func before_each() -> void:
+	hit_audio = HitAudio.new()
+	tree.root.add_child(hit_audio)
+
+
+func after_each() -> void:
+	hit_audio.free()
+	AudioMix.apply_low_life_muffle(1.0)
+
+
+func _tone() -> AudioStreamWAV:
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = 22050
+	wav.data = PackedByteArray()
+	wav.data.resize(2205 * 2)
+	return wav
+
+
+func test_bus_layout_has_the_house_buses() -> void:
+	for bus_name in [
+		AudioMix.MASTER, AudioMix.MUSIC, AudioMix.SFX, AudioMix.COMBAT, AudioMix.WORLD, AudioMix.UI
+	]:
+		assert_true(AudioServer.get_bus_index(bus_name) >= 0, "missing bus %s" % bus_name)
+	assert_eq(AudioServer.get_bus_send(AudioServer.get_bus_index(AudioMix.COMBAT)), AudioMix.SFX)
+	assert_eq(AudioServer.get_bus_send(AudioServer.get_bus_index(AudioMix.WORLD)), AudioMix.SFX)
+
+
+func test_master_is_limited_and_music_ducks_under_combat() -> void:
+	var master := AudioServer.get_bus_index(AudioMix.MASTER)
+	assert_true(AudioServer.get_bus_effect(master, 0) is AudioEffectHardLimiter)
+	var music := AudioServer.get_bus_index(AudioMix.MUSIC)
+	var duck := AudioServer.get_bus_effect(music, 0) as AudioEffectCompressor
+	assert_not_null(duck)
+	assert_eq(duck.sidechain, AudioMix.COMBAT)
+
+
+func test_muffle_is_open_above_threshold_and_deepens_with_low_life() -> void:
+	assert_eq(AudioMix.muffle_cutoff_hz(1.0), AudioMix.OPEN_CUTOFF_HZ)
+	assert_eq(AudioMix.muffle_cutoff_hz(0.3), AudioMix.OPEN_CUTOFF_HZ)
+	assert_almost_eq(AudioMix.muffle_cutoff_hz(0.0), 900.0)
+	assert_true(AudioMix.muffle_cutoff_hz(0.1) < AudioMix.muffle_cutoff_hz(0.2))
+
+
+func test_low_life_muffle_toggles_the_sfx_filter() -> void:
+	var sfx := AudioServer.get_bus_index(AudioMix.SFX)
+	AudioMix.apply_low_life_muffle(0.1)
+	assert_true(AudioServer.is_bus_effect_enabled(sfx, AudioMix.MUFFLE_EFFECT_INDEX))
+	AudioMix.apply_low_life_muffle(0.9)
+	assert_false(AudioServer.is_bus_effect_enabled(sfx, AudioMix.MUFFLE_EFFECT_INDEX))
+
+
+func test_randomizer_uses_house_variation() -> void:
+	var variants: Array[AudioStream] = [_tone(), _tone(), _tone()]
+	var randomizer := AudioMix.make_randomizer(variants)
+	assert_eq(randomizer.streams_count, 3)
+	assert_almost_eq(randomizer.random_pitch, 1.05)
+	assert_almost_eq(randomizer.random_volume_offset_db, 2.0)
+
+
+func test_hit_layers_add_crit_and_kill() -> void:
+	assert_eq(HitAudio.hit_layers(&"heavy", false, false), [&"hit_heavy"] as Array[StringName])
+	assert_eq(
+		HitAudio.hit_layers(&"light", true, true),
+		[&"hit_light", &"hit_crit", &"hit_kill"] as Array[StringName]
+	)
+
+
+func test_hit_plays_every_layer_that_has_a_sound() -> void:
+	hit_audio.sounds = {&"hit_medium": _tone(), &"hit_kill": _tone()}
+	var started := hit_audio.on_hit_landed({"weight": &"medium", "crit": true, "kill": true})
+	assert_eq(started, 2, "crit has no sound, so only weight and kill play")
+	assert_eq(hit_audio.voice_count(&"hit_medium"), 1)
+
+
+func test_voices_per_sound_are_capped() -> void:
+	hit_audio.max_voices_per_sound = 3
+	hit_audio.sounds = {&"hit_light": _tone()}
+	for i in 20:
+		assert_not_null(hit_audio.play(&"hit_light", Vector3(i, 0, 0)))
+	assert_true(hit_audio.voice_count(&"hit_light") <= 3)
+	assert_eq(hit_audio.get_child_count(), hit_audio.voice_count(&"hit_light"))
+
+
+func test_players_send_to_the_combat_bus() -> void:
+	hit_audio.sounds = {&"hit_heavy": _tone()}
+	var player := hit_audio.play(&"hit_heavy", Vector3(2, 0, 3))
+	assert_eq(player.bus, AudioMix.COMBAT)
+	assert_almost_eq(player.global_position, Vector3(2, 0, 3))
+	assert_eq(hit_audio.play(&"missing", Vector3.ZERO), null)
