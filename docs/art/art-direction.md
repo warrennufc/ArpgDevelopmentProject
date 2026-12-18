@@ -30,7 +30,7 @@ Status: proposal for M's review, 2026-12-18. Owner: Art & Audio. Place and peopl
 | --- | --- |
 | World (the Long Dusk) | Low saturation. Slate, ash, wet sand, drift timber, bone, moonlight blue. Ground value stays in the dark-middle range so characters stand out. |
 | Ember | `#FF8A2A`, `#FFC46A`, `#FFA040`. Player chest glow, player light, fire, beacons, player attack trails. Nothing else may glow orange. |
-| Hostile | `#B6FF3A` (Gloam eye green) for enemy eyes, enemy rings and hazards such as the toxic tide. Every enemy shows it somewhere. |
+| Hostile | `#B6FF3A` (Sluagh eye green) for enemy eyes, enemy rings and hazards such as the toxic tide. Every enemy shows it somewhere. |
 | Telegraph | `#E0352B`, used only for ground warnings of incoming enemy attacks. Never used for decoration. |
 | Rarity | Common bone, magic blue, rare yellow, unique starglass violet. Shown on the drop beam, label and item frame only. |
 | Act accents | Each act adds one or two accent hues on top of the dusk base (see below). |
@@ -62,9 +62,9 @@ The three peoples must be told apart by silhouette alone (see the silhouette tes
 
 | Class | People (working name) | Silhouette | Colours | Signature read |
 | --- | --- | --- | --- | --- |
-| Warrior | Holdsworn | Wide and top-heavy: huge pauldrons, fur mantle, short legs, two-handed hammer | Iron, rust, fur brown, grey skin | Mass |
-| Ranger | Lampwardens | Tall and cloaked: long patched sailcloth cloak, pointed hood, bow across the back | Sea-green, sailcloth, leather | Vertical cloak plus bow arc |
-| Wizard | Lightwrights | Narrow and upright: robe skirt, tall wrapped headdress, staff raised above the head | Pale robe, dark wraps, blue-violet glyph-scars | Staff line plus glowing forearms |
+| Warrior | Gallowglass | Wide and top-heavy: mail shirt over a padded coat, heavy shoulders, long two-handed axe (the mock-up still shows a hammer) | Iron, rust, fur brown, grey skin | Mass |
+| Ranger | Kern | Tall and cloaked: long fringed wool mantle, hood, bow across the back | Sea-green, sailcloth, leather | Vertical cloak plus bow arc |
+| Wizard | Solasi | Narrow and upright: pale robe, dark wraps, staff raised above the head | Pale robe, dark wraps, blue-violet knotwork glyph-scars | Staff line plus glowing forearms |
 
 - **All three carry the same ember at the chest**: a small orange core that also casts the player's light. It is the player's identity in every scene.
 - **Enemies (the Sluagh)** are hunched and horizontal, the opposite of the upright player: long arms, bone spines, green eyes. Revenants in Rathsolas are tall dark armour with green eye slits, spear upright.
