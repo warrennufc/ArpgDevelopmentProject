@@ -27,6 +27,7 @@ Stay inside your department's folders (see the layout table in the README). If a
 4. **CI must be green** before review. Never disable, skip or delete a test to get green; fix the cause or ask.
 5. **Agents never merge**, including their own PRs. M approves and merges.
 6. **Answer review comments** with a fix or a short reason, then push again.
+7. **Don't wait on M.** If you need a decision, ask it in your project thread with a recommended option, go ahead on that option, and move to the next task.
 
 ## Code style
 

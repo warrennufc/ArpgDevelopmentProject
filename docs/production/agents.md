@@ -1,19 +1,19 @@
 # Agent roster and groundwork tasks
 
-Eight agents run once a day. Each one can hand focused jobs to its own sub-agents, defined in [`.claude/agents/`](../../.claude/agents/) and named `<department>-<job>`. A department agent uses only its own sub-agents, except that any agent may use `qa-test-writer` for tests.
+The seven department agents run every 4 hours, staggered, and the Producer runs daily. Each one can hand focused jobs to its own sub-agents, defined in [`.claude/agents/`](../../.claude/agents/) and named `<department>-<job>`. A department agent uses only its own sub-agents, except that any agent may use `qa-test-writer` for tests.
 
 ## Roster
 
 | Agent | Runs (Copenhagen) | Sub-agents | Groundwork tasks for the Alpha |
 | --- | --- | --- | --- |
 | Producer | 07:43 daily | `producer-issue-planner`, `producer-digest-writer` | Keep the Alpha issue list current; turn each merged spec into build issues; post the daily digest; cut scope if the 2027-01-01 date is at risk |
-| Design | 00:41 daily | `design-spec-writer`, `design-balance-analyst`, `design-spec-reviewer` | Specs #3 movement and camera, #4 basic attack and hit feedback, #5 one starter skill per class, #6 test mobs, #7 life, Stamina and regeneration, #8 loot and XP, #16 local save and load; sign off build PRs |
-| Story | 01:13 daily | `story-lore-writer`, `story-continuity-checker` | #15 naming and tone guide for skills and items; then one class history per run (Warrior, Ranger, Wizard) |
-| Gameplay | 01:47 daily | `gameplay-combat-engineer`, `gameplay-ui-engineer`, `gameplay-save-engineer` | #10 movement and isometric camera, #11 basic attack with hit feedback; then starter skills, life and regeneration, HUD, local saves as their specs land |
-| World & Levels | 02:19 daily | `world-level-builder`, `world-encounter-designer`, `world-survival-engineer` | #9 plain white test floor, #12 training dummy and melee chaser |
-| Art | 02:53 daily | `art-mockup-artist`, `art-vfx-artist` | #14 class silhouettes, test mob and hit VFX mock-ups; then hit effects and gore on Gameplay's signals |
-| Audio | 03:13 daily | `audio-sfx-designer`, `audio-music-composer`, `audio-implementer`, `audio-mixer` | #25 audio foundation for the test floor (buses, hit sound dispatcher, layered impacts, player grunts); #26 placeholder test-floor music; #28 audio direction in `docs/audio/` |
-| QA & Build | 03:37 daily | `qa-test-writer`, `qa-pr-reviewer`, `qa-build-engineer`, `qa-playtest-bot` | #13 combat test harness and CI coverage; review every PR; weekly playtest report; Windows build for the Alpha |
+| Design | every 4 h from 00:41 | `design-spec-writer`, `design-balance-analyst`, `design-spec-reviewer` | Specs #3 movement and camera, #4 basic attack and hit feedback, #5 one starter skill per class, #6 test mobs, #7 life, Stamina and regeneration, #8 loot and XP, #16 local save and load; sign off build PRs |
+| Story | every 4 h from 01:13 | `story-lore-writer`, `story-continuity-checker` | #15 naming and tone guide for skills and items; then one class history per run (Warrior, Ranger, Wizard) |
+| Gameplay | every 4 h from 01:47 | `gameplay-combat-engineer`, `gameplay-ui-engineer`, `gameplay-save-engineer` | #10 movement and isometric camera, #11 basic attack with hit feedback; then starter skills, life and regeneration, HUD, local saves as their specs land |
+| World & Levels | every 4 h from 02:19 | `world-level-builder`, `world-encounter-designer`, `world-survival-engineer` | #9 plain white test floor, #12 training dummy and melee chaser |
+| Art | every 4 h from 02:53 | `art-mockup-artist`, `art-vfx-artist` | #14 class silhouettes, test mob and hit VFX mock-ups; then hit effects and gore on Gameplay's signals |
+| Audio | every 4 h from 03:13 | `audio-sfx-designer`, `audio-music-composer`, `audio-implementer`, `audio-mixer` | #25 audio foundation for the test floor (buses, hit sound dispatcher, layered impacts, player grunts); #26 placeholder test-floor music; #28 audio direction in `docs/audio/` |
+| QA & Build | every 4 h from 03:37 | `qa-test-writer`, `qa-pr-reviewer`, `qa-build-engineer`, `qa-playtest-bot` | #13 combat test harness and CI coverage; review every PR; weekly playtest report; Windows build for the Alpha |
 
 ## Order of work for the Alpha
 

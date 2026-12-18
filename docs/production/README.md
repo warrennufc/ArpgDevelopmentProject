@@ -27,7 +27,8 @@ Emberfall is built by eight AI agents, directed by M. This page is the operating
 
 ## Rhythm
 
-- **Daily:** each department works its assigned issues; the Producer posts one digest for M.
+- **Every 4 hours:** each department agent runs, staggered, and works its next issue. Agents keep going as long as there is work and usage allows; the 2-open-PR cap per agent keeps M's review queue small.
+- **Daily:** the Producer tops up the issue list and posts one digest for M.
 - **Weekly:** the Producer proposes next week's issues; QA writes playtest notes from the current build.
 - **Milestone end:** the date is fixed. QA makes a Windows build, the Producer writes a retro and moves unfinished work forward.
 
@@ -40,6 +41,7 @@ This list is the current direction. Where an agent's scheduled prompt says somet
 - **No resource costs and no potions.** Abilities are meaningful and reactive; recovery comes from life regeneration, gear, passives, food buffs and campfires.
 - **Difficulty is fixed per zone.** Monsters don't scale to the player, so progression is forward.
 - **Keyboard and mouse only** for now.
+- **Keep working; don't wait on M.** When you need M's input, ask in your project thread as one question with a recommended option, then carry on with that option and move to the next task. M changes course by replying.
 
 ## Milestones
 
