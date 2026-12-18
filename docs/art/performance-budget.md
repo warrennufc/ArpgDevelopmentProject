@@ -70,5 +70,5 @@ The fluid feel comes mostly from animation, not polygons: 60 fps, smooth
 blends between moves, clear wind-ups, quick recoveries, and readable shapes.
 That costs almost nothing. The look is a separate choice: keep the current
 detailed, darker shading, or move to the stylised painterly treatment (soft
-two-band cel light, cold rim light, lifted saturation; `godot_check/toon.gdshader`).
+two-band cel light, cold rim light, lifted saturation; `assets/shaders/painterly.gdshader`, chosen by M on 2026-12-18).
 Both fit the budget above. Side by side: `mockups/character/36_shading_pbr_vs_stylised.png`.

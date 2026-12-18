@@ -16,3 +16,7 @@ Godot's humanoid profile, so retargeting and BoneAttachment3D work by name.
 Result 2026-12-18: base body 23k tris, Warrior 28.6k, Ranger 31.9k, Mage 31.6k
 (dressed, with the hidden body removed), all skinned, one atlas material per kit.
 `shot.gd` renders the kits under the game camera with one arm posed in-engine.
+
+`bench.gd` is the performance benchmark (see ../performance-budget.md) and
+`lineup.gd` renders the three kits with `style=pbr` or `style=painterly`
+(copy `assets/shaders/painterly.gdshader` and the `_merged` glbs next to it).

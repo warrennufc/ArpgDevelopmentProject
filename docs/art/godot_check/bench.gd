@@ -16,7 +16,7 @@ func _init():
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=")
 		cfg[kv[0]] = kv[1] if kv[0] == "style" else int(kv[1])
-	toon = load("res://toon.gdshader")
+	toon = load("res://painterly.gdshader")  # copy of assets/shaders/painterly.gdshader
 	var root := Node3D.new()
 	get_root().add_child(root)
 	var env := Environment.new()
@@ -127,7 +127,12 @@ func _spawn(root: Node3D, name: String, at: Vector3) -> Node3D:
 				sm.set_shader_parameter("albedo_tex", src.albedo_texture)
 				sm.set_shader_parameter("albedo_color", src.albedo_color)
 				sm.set_shader_parameter("emission_tex", src.emission_texture)
-				sm.set_shader_parameter("emission_on", src.emission_enabled)
+				sm.set_shader_parameter("emission_energy", 3.0 if src.emission_enabled else 0.0)
+				sm.set_shader_parameter("mr_tex", src.metallic_texture if src.metallic_texture else src.roughness_texture)
+				sm.set_shader_parameter("metallic_scale", 1.0 if src.metallic_texture else src.metallic)
+				if src.normal_enabled and src.normal_texture:
+					sm.set_shader_parameter("normal_tex", src.normal_texture)
+					sm.set_shader_parameter("use_normal", true)
 				mi.set_surface_override_material(s, sm)
 	return n
 

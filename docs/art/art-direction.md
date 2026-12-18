@@ -224,6 +224,20 @@ Benchmark and detail budget in [performance-budget.md](performance-budget.md).
 Side-by-side of the current shading and a stylised painterly treatment, same
 scene in Godot: [36_shading_pbr_vs_stylised.png](mockups/character/36_shading_pbr_vs_stylised.png).
 
+## v0.7 Painterly shading (DECIDED by M, 2026-12-18)
+
+M chose the stylised painterly treatment over full PBR. The game shader is
+`assets/shaders/painterly.gdshader`: soft two-band cel light with a cool
+shadow tint (shadows go blue-violet, never black), a crisp stylised highlight
+on metal plus a painted cool sheen on up-facing plates, a cold rim on the lit
+edge, saturation lifted 1.3x, and emissive glow feeding bloom. It reads the
+same glTF atlases (base colour, metal-roughness, normal at 0.7 strength,
+emissive), so the Blender pipeline is unchanged. The grim palette stays: navy
+darkness, ember orange reserved for the player, fire and beacons. Fluidity
+comes from animation (blends, wind-ups, quick recoveries) at 60 fps. Lineup:
+[37_painterly_lineup.png](mockups/character/37_painterly_lineup.png)
+(left full PBR, right painterly).
+
 ## Next
 
 1. Turn the lineup into real Godot placeholder models for the three peoples and the wretch (issue #14 can build on this).
