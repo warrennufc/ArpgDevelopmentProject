@@ -271,7 +271,7 @@ def unwrap(body):
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def materials(body, eyes, normal_img):
+def materials(body, eyes, normal_img, albedo_img=None, eye_img=None):
     m = bpy.data.materials.new("Skin")
     m.use_nodes = True
     nt = m.node_tree
@@ -280,6 +280,10 @@ def materials(body, eyes, normal_img):
     p.inputs["Roughness"].default_value = 0.55
     p.inputs["Subsurface Weight"].default_value = 0.12
     p.inputs["Subsurface Radius"].default_value = (0.03, 0.012, 0.008)
+    if albedo_img is not None:
+        at = nt.nodes.new("ShaderNodeTexImage")
+        at.image = albedo_img
+        nt.links.new(at.outputs["Color"], p.inputs["Base Color"])
     if normal_img is not None:
         tex = nt.nodes.new("ShaderNodeTexImage")
         tex.image = normal_img
@@ -294,6 +298,10 @@ def materials(body, eyes, normal_img):
     ep = em.node_tree.nodes["Principled BSDF"]
     ep.inputs["Base Color"].default_value = (0.75, 0.72, 0.68, 1)
     ep.inputs["Roughness"].default_value = 0.08
+    if eye_img is not None:
+        et = em.node_tree.nodes.new("ShaderNodeTexImage")
+        et.image = eye_img
+        em.node_tree.links.new(et.outputs["Color"], ep.inputs["Base Color"])
     for e in eyes:
         e.data.materials.append(em)
     return m
@@ -336,6 +344,124 @@ def bake_normals(hi, lo):
     return img
 
 
+def _bake(hi, lo, kind, name, float_buf=False, samples=1, hi_mat=None):
+    img = bpy.data.images.new(name, TEX, TEX, alpha=False, float_buffer=float_buf)
+    img.colorspace_settings.name = "Non-Color"
+    m = bpy.data.materials.new("Bake_" + name)
+    m.use_nodes = True
+    node = m.node_tree.nodes.new("ShaderNodeTexImage")
+    node.image = img
+    m.node_tree.nodes.active = node
+    lo.data.materials.clear()
+    lo.data.materials.append(m)
+    if hi_mat is not None:
+        hi.data.materials.clear()
+        hi.data.materials.append(hi_mat)
+    sc = bpy.context.scene
+    sc.cycles.samples = samples
+    activate(hi, lo)
+    bpy.ops.object.bake(type=kind)
+    a = np.empty(TEX * TEX * 4, dtype=np.float32)
+    img.pixels.foreach_get(a)
+    return a.reshape(TEX, TEX, 4)[..., :3]
+
+
+def ell_mask(P, c, r, soft=0.6):
+    """1 inside an ellipsoid, fading to 0 at (1 + soft) radii."""
+    q = (P - np.array(c)) / np.array(r)
+    d = np.linalg.norm(q, axis=-1)
+    return np.clip((1 + soft - d) / soft, 0, 1)
+
+
+def paint_skin(hi, lo):
+    """Hand-painted-style skin albedo from baked AO + surface position masks."""
+    ao = _bake(hi, lo, "AO", "ao", samples=32)[..., 0]
+    pm = bpy.data.materials.new("PosEmit")
+    pm.use_nodes = True
+    nt = pm.node_tree
+    for n in list(nt.nodes):
+        if n.type != "OUTPUT_MATERIAL":
+            nt.nodes.remove(n)
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    em = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(geo.outputs["Position"], em.inputs["Color"])
+    nt.links.new(em.outputs["Emission"], nt.nodes["Material Output"].inputs["Surface"])
+    P = _bake(hi, lo, "EMIT", "pos", float_buf=True, hi_mat=pm)
+    covered = np.linalg.norm(P, axis=-1) > 1e-6
+    srgb = lambda *c: np.array(c, dtype=np.float32) / 255.0  # noqa: E731
+    base = np.broadcast_to(srgb(190, 140, 116), P.shape).copy()
+    x, y, z = P[..., 0], P[..., 1], P[..., 2]
+    # warmer, redder extremities and joints
+    flush = np.zeros_like(z)
+    for s_ in (1, -1):
+        J = sb.hand_joints(s_)
+        for n in ("Index", "Middle", "Ring", "Little"):
+            for p in J[n][:3]:
+                flush = np.maximum(flush, ell_mask(P, p, (0.012, 0.012, 0.012)))
+        _, kn, _, _ = sb.leg_frame(s_)
+        flush = np.maximum(flush, ell_mask(P, kn + np.array([0, -0.045, 0.01]), (0.04, 0.03, 0.045)))
+        _, el, _, _, w, _ = sb.arm_frame(s_)
+        flush = np.maximum(flush, ell_mask(P, el + w * 0.035, (0.025, 0.025, 0.025)))
+        flush = np.maximum(flush, 0.6 * ell_mask(P, (0.05 * s_, -0.07, 1.725), (0.022, 0.02, 0.018)))  # cheeks
+        flush = np.maximum(flush, 0.5 * ell_mask(P, (0.083 * s_, 0.018, 1.752), (0.014, 0.028, 0.036)))  # ears
+    flush = np.maximum(flush, 0.7 * ell_mask(P, (0, -0.118, 1.728), (0.014, 0.014, 0.014)))  # nose tip
+    base = base * (1 - 0.35 * flush[..., None]) + srgb(196, 112, 100) * 0.35 * flush[..., None]
+    lips = ell_mask(P, (0, -0.101, 1.692), (0.024, 0.014, 0.0135), soft=0.35)
+    base = base * (1 - 0.75 * lips[..., None]) + srgb(160, 88, 82) * 0.75 * lips[..., None]
+    # stubble shadow on jaw and upper lip, cropped hair on the scalp
+    jaw = np.clip((z - 1.625) / 0.025, 0, 1) * np.clip((1.712 - z) / 0.02, 0, 1)
+    jaw *= np.clip((-y + 0.0) / 0.04, 0, 1) * (1 - lips)
+    jaw *= 1 - ell_mask(P, (0, -0.12, 1.73), (0.02, 0.03, 0.02))  # not the nose
+    scalp = np.clip((z - 1.775) / 0.02, 0, 1) * np.clip((y + 0.05) / 0.03, 0, 1)
+    scalp *= 1 - np.clip((np.abs(x) - 0.075) / 0.01, 0, 1) * np.clip((1.80 - z) / 0.02, 0, 1)  # above ears
+    hair = srgb(70, 60, 56)
+    base = base * (1 - 0.35 * jaw[..., None]) + hair * 0.35 * jaw[..., None]
+    base = base * (1 - 0.55 * scalp[..., None]) + hair * 0.55 * scalp[..., None]
+    brows = np.zeros_like(z)
+    for s_ in (1, -1):
+        brows = np.maximum(brows, ell_mask(P, (0.032 * s_, -0.088, 1.791), (0.024, 0.014, 0.005), soft=0.6))
+    base = base * (1 - 0.65 * brows[..., None]) + srgb(58, 46, 40) * 0.65 * brows[..., None]
+    # mottling and cavities
+    rng = np.random.default_rng(7)
+    noise = rng.normal(0, 1, (TEX // 6, TEX // 6)).astype(np.float32)
+    from PIL import Image
+
+    noise = np.asarray(Image.fromarray(noise).resize((TEX, TEX), Image.BICUBIC))
+    base *= (1 + 0.018 * noise)[..., None]
+    from PIL import ImageFilter
+
+    ao = np.asarray(Image.fromarray((np.clip(ao, 0, 1) * 255).astype(np.uint8)).filter(
+        ImageFilter.GaussianBlur(2))).astype(np.float32) / 255
+    cav = ao ** 1.3
+    base = base * (0.45 + 0.55 * cav[..., None]) + srgb(90, 40, 35) * 0.12 * (1 - cav[..., None])
+    base[~covered] = srgb(190, 140, 116)
+    out = (np.clip(base, 0, 1) * 255).astype(np.uint8)[::-1]  # Blender pixels start bottom-left
+    path = os.path.join(OUT, "base_body_albedo.png")
+    Image.fromarray(out).save(path)
+    img = bpy.data.images.load(path)
+    img.name = "base_body_albedo"
+    return img
+
+
+def eye_texture():
+    """Iris and pupil around the +V pole of the UV sphere (which faces forward)."""
+    from PIL import Image
+
+    h, w = 256, 512
+    v = (np.arange(h)[::-1] / (h - 1))[:, None] * np.ones((1, w))
+    a = np.zeros((h, w, 3), dtype=np.float32)
+    a[:] = (0.86, 0.83, 0.8)
+    d = 1 - v
+    a[d < 0.2] = (0.32, 0.38, 0.42)  # grey-blue iris
+    a[(d > 0.16) & (d < 0.2)] = (0.16, 0.18, 0.2)  # limbal ring
+    a[d < 0.075] = (0.02, 0.02, 0.02)  # pupil
+    path = os.path.join(OUT, "eye_albedo.png")
+    Image.fromarray((a * 255).astype(np.uint8)).save(path)
+    img = bpy.data.images.load(path)
+    img.name = "eye_albedo"
+    return img
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -343,14 +469,17 @@ def main():
     lo = build_low(hi)
     unwrap(lo)
     img = bake_normals(hi, lo)
+    albedo = paint_skin(hi, lo)
     # keep the sculpt in its own file, then drop it from the master
     hi_path = os.path.join(OUT, "base_body_high.blend")
     lo.hide_render = True
     bpy.ops.wm.save_as_mainfile(filepath=hi_path, copy=True)
     lo.hide_render = False
     eyes = build_eyes()
-    materials(lo, eyes, img)
-    img.pack()
+    materials(lo, eyes, img, albedo, eye_texture())
+    for im in bpy.data.images:
+        if im.name in ("base_body_normal", "base_body_albedo", "eye_albedo"):
+            im.pack()
     arm = build_armature()
     bpy.data.objects.remove(hi, do_unlink=True)
     skin(lo, eyes, arm)

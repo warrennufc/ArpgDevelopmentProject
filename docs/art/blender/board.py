@@ -17,7 +17,7 @@ tiles = [("f_front", "Base body, front"), ("f_back", "Back"), ("f_bones", "56-bo
 W = TW * 4
 board = Image.new("RGB", (W, 110 + TH * 2 + 20), (10, 13, 22))
 dr = ImageDraw.Draw(board)
-dr.text((32, 34), "Emberfall - base character model v1 (rigging master)", font=f_t, fill=(225, 228, 235))
+dr.text((32, 34), "Emberfall - base character model v1.1 (painted skin, rigging master)", font=f_t, fill=(225, 228, 235))
 for i, (n, label) in enumerate(tiles):
     x, y = (i % 4) * TW, 110 + (i // 4) * TH
     board.paste(Image.open(f"{D}/{n}.png").resize((TW, TH)), (x, y))

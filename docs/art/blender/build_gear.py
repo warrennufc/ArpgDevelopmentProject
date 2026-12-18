@@ -1,10 +1,10 @@
 """Fit the Warrior heavy kit (Gallowglass look) onto the universal body (script-only Blender).
 
-python build_gear.py OUT_DIR    (reads OUT_DIR/base_body.blend)
-Writes OUT_DIR/warrior_heavy.blend and OUT_DIR/emberfall_warrior.glb.
+python build_gear.py OUT_DIR [warrior|ranger|mage]    (reads OUT_DIR/base_body.blend)
+Writes OUT_DIR/<class>_kit.blend and OUT_DIR/emberfall_<class>.glb.
 
 Every worn piece is derived from, or skinned to, the base body, so it deforms
-with the same 17-bone skeleton. Weapons are bone-parented (Godot BoneAttachment3D).
+with the same skeleton (see ../character-rig-standard.md). Weapons are bone-parented (Godot BoneAttachment3D).
 """
 import math
 import os
@@ -15,7 +15,8 @@ from mathutils import Matrix, Vector
 
 import bmesh  # noqa: E402  (bpy must load first)
 
-OUT = sys.argv[-1]
+OUT = sys.argv[1]
+KIT = sys.argv[2] if len(sys.argv) > 2 else "warrior"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sdf_body as sb  # noqa: E402
 
@@ -224,12 +225,16 @@ def leg_cut(z, keep_lower=False):
     return [((0, 0, z), n, LEG_L), ((0, 0, z), n, LEG_R)]
 
 
-def lathe(name, rings, seg=40, sy=1.0, center=(0, 0)):
+def lathe(name, rings, seg=40, sy=1.0, center=(0, 0), folds=0.0):
     """Surface of revolution; rings = [(z, r), ...] top to bottom (open tube)."""
     bm = bmesh.new()
     loops = []
+    z0 = rings[0][0]
     for z, r in rings:
-        loop = [bm.verts.new((center[0] + math.cos(a) * r, center[1] + math.sin(a) * r * sy, z))
+        def rad(a, r=r, z=z):  # cloth folds deepen toward the hem
+            return r + folds * min(1.0, (z0 - z) / 0.5) * math.sin(a * 9) * (0.6 + 0.4 * math.sin(a * 4 + 1))
+
+        loop = [bm.verts.new((center[0] + math.cos(a) * rad(a), center[1] + math.sin(a) * rad(a) * sy, z))
                 for a in (2 * math.pi * i / seg for i in range(seg))]
         loops.append(loop)
     for a, b in zip(loops, loops[1:]):
@@ -252,213 +257,508 @@ def thicken(ob, t, sub=1):
     apply_all(ob)
 
 
-# ---------------------------------------------------------------- kit pieces
-TORSO = {"Hips", "Spine", "Chest", "UpperChest", "Neck", "LeftShoulder", "RightShoulder",
-         "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "LeftUpperLeg", "RightUpperLeg"}
-pieces = []
+def kit_warrior():
+    """Warrior heavy kit, Gallowglass look."""
+    # ---------------------------------------------------------------- kit pieces
+    TORSO = {"Hips", "Spine", "Chest", "UpperChest", "Neck", "LeftShoulder", "RightShoulder",
+             "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "LeftUpperLeg", "RightUpperLeg"}
+    pieces = []
 
-trews = shell("Legs_Trews", {"LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "Hips"},
-              leg_cut(0.16),
-              0.006, 0.004, M["wool"])
-pieces.append(trews)
+    trews = shell("Legs_Trews", {"LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "Hips"},
+                  leg_cut(0.16),
+                  0.006, 0.004, M["wool"])
+    pieces.append(trews)
 
-aketon = shell("Chest_Aketon", TORSO, arm_cut(0.72) + [((0, 0, 1.585), (0, 0, 1), ALL),
-               ((0, 0, 0.7), (0, 0, -1), ALL)], 0.016, 0.01, M["quilt"], relax=20)
-pieces.append(aketon)
+    aketon = shell("Chest_Aketon", TORSO, arm_cut(0.72) + [((0, 0, 1.585), (0, 0, 1), ALL),
+                   ((0, 0, 0.7), (0, 0, -1), ALL)], 0.016, 0.01, M["quilt"], relax=20)
+    pieces.append(aketon)
 
-hauberk = shell("Chest_Hauberk", TORSO,
-                arm_cut(0.52) + [((0, 0, 1.56), (0, 0, 1), ALL), ((0, 0, 0.98), (0, 0, -1), ALL)],
-                0.034, 0.006, M["mail"], relax=30)
-pieces.append(hauberk)
+    hauberk = shell("Chest_Hauberk", TORSO,
+                    arm_cut(0.52) + [((0, 0, 1.56), (0, 0, 1), ALL), ((0, 0, 0.98), (0, 0, -1), ALL)],
+                    0.034, 0.006, M["mail"], relax=30)
+    pieces.append(hauberk)
 
-# mail skirt flaring from the waist to the knee, split front and back for stride
-skirt = lathe("Chest_HauberkSkirt", [(1.0, 0.205), (0.9, 0.225), (0.78, 0.25), (0.62, 0.285)],
-              seg=48, sy=0.78)
-bm = bmesh.new()
-bm.from_mesh(skirt.data)
-bmesh.ops.delete(bm, geom=[f for f in bm.faces if abs(f.calc_center_median().x) < 0.02
-                           and f.calc_center_median().z < 0.82], context="FACES")
-bm.to_mesh(skirt.data)
-bm.free()
-thicken(skirt, 0.007)
-finish(skirt, M["mail"])
-rig_by_transfer(skirt)
-pieces.append(skirt)
-
-gloves = shell("Hands_Gloves", {"LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand"} | FINGER_BONES,
-               arm_cut(0.68, keep_outer=True), 0.009, 0.006, M["leather"])
-pieces.append(gloves)
-
-boots = shell("Feet_Boots", {"LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot", "LeftToes", "RightToes"},
-              leg_cut(0.36, keep_lower=True), 0.016, 0.008, M["leather"], relax=25)
-pieces.append(boots)
-
-# bascinet: tall pointed helm with an open face
-helm = lathe("Head_Bascinet", [(1.935, 0.004), (1.91, 0.04), (1.87, 0.085), (1.82, 0.115),
-                               (1.77, 0.128), (1.72, 0.128), (1.68, 0.122)], seg=48, sy=1.1,
-             center=(0, 0.012))
-bm = bmesh.new()
-bm.from_mesh(helm.data)
-bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().y < -0.04
-                           and f.calc_center_median().z < 1.79
-                           and abs(f.calc_center_median().x) < 0.075], context="FACES")
-bm.to_mesh(helm.data)
-bm.free()
-thicken(helm, 0.008)
-finish(helm, M["steel"])
-rig_by_transfer(helm)
-pieces.append(helm)
-
-# aventail: mail cape from the helm rim to the shoulders
-avent = lathe("Head_Aventail", [(1.70, 0.124), (1.64, 0.13), (1.59, 0.16), (1.54, 0.21),
-                                (1.495, 0.24)], seg=48, sy=0.85, center=(0, 0.012))
-thicken(avent, 0.008)
-finish(avent, M["mail"])
-rig_by_transfer(avent)
-pieces.append(avent)
-
-# belt + buckle
-bpy.ops.mesh.primitive_torus_add(major_radius=0.205, minor_radius=0.022, major_segments=48,
-                                 minor_segments=8, location=(0, 0.005, 1.0))
-belt = bpy.context.object
-belt.name = "Belt_Leather"
-belt.scale = (1.06, 0.83, 1.6)
-apply_all(belt)
-bpy.ops.object.transform_apply(scale=True)
-finish(belt, M["leather"])
-rig_by_transfer(belt)
-pieces.append(belt)
-bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -0.185, 1.0))
-buckle = bpy.context.object
-buckle.name = "Belt_Buckle"
-buckle.scale = (0.05, 0.012, 0.055)
-bpy.ops.object.transform_apply(scale=True)
-bev = buckle.modifiers.new("bev", "BEVEL")
-bev.width = 0.006
-apply_all(buckle)
-finish(buckle, M["bronze"], smooth=False)
-rig_by_transfer(buckle)
-pieces.append(buckle)
-
-# spaulders: layered steel lames over the deltoids
-for side, sx in ((1, "_l"), (-1, "_r")):
-    sh = arm_pts(side)[0]
-    for i, (dz, r) in enumerate(((0.05, 0.125), (-0.005, 0.12), (-0.055, 0.112))):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=r,
-                                             location=sh + Vector((0.035 * side + 0.012 * i * side, 0, dz)))
-        sp = bpy.context.object
-        sp.name = "Shoulders_Lame%d%s" % (i, sx)
-        sp.scale = (1.05, 1.0, 0.5)
-        bpy.ops.object.transform_apply(scale=True)
-        bm = bmesh.new()
-        bm.from_mesh(sp.data)
-        c = sp.location.copy()
-        bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.01 or v.co.x * side < -0.07],
-                         context="VERTS")
-        bm.to_mesh(sp.data)
-        bm.free()
-        thicken(sp, 0.007, sub=0)
-        finish(sp, M["steel"])
-        rig_by_transfer(sp)
-        pieces.append(sp)
-        del c
-
-# chest ember brooch (player identity: the only orange on the hero)
-hit, loc, nrm, _ = hauberk.ray_cast(Vector((0, -1.0, 1.39)), Vector((0, 1, 0)))
-loc = loc if hit else Vector((0, -0.2, 1.39))
-bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.022, location=loc + Vector((0, -0.004, 0)))
-ember = bpy.context.object
-ember.name = "Chest_Ember"
-ember.scale = (1, 0.55, 1.3)
-bpy.ops.object.transform_apply(scale=True)
-finish(ember, M["ember"], smooth=False)
-rig_by_transfer(ember)
-pieces.append(ember)
-bpy.ops.mesh.primitive_torus_add(major_radius=0.03, minor_radius=0.006, location=loc + Vector((0, -0.002, 0)),
-                                 rotation=(math.pi / 2, 0, 0))
-ring = bpy.context.object
-ring.name = "Chest_EmberSetting"
-bpy.ops.object.transform_apply(rotation=True)
-finish(ring, M["bronze"])
-rig_by_transfer(ring)
-pieces.append(ring)
-
-
-# ---------------------------------------------------------------- sparth axe
-def sparth():
-    """Gallowglass long axe: 1.75 m oak haft, crescent head. Built at origin, haft on +Z."""
-    parts = []
-    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.017, depth=1.62, location=(0, 0, 0.81))
-    haft = bpy.context.object
-    finish(haft, M["oak"])
-    parts.append(haft)
-    for z in (1.05, 1.13):  # leather grip wraps
-        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.02, depth=0.05, location=(0, 0, z))
-        finish(bpy.context.object, M["leather"])
-        parts.append(bpy.context.object)
-    bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=0.02, radius2=0.004, depth=0.09, location=(0, 0, 1.665))
-    finish(bpy.context.object, M["steel"])
-    parts.append(bpy.context.object)
-    # crescent blade outline in the XZ plane (blade faces -X)
-    outer = [(-0.05 - 0.17 * math.sin(math.pi * t), 1.32 + 0.36 * t) for t in [i / 16 for i in range(17)]]
-    inner = [(-0.03, 1.62), (-0.025, 1.52), (-0.03, 1.40), (-0.035, 1.32)]
-    pts = outer + inner
+    # mail skirt flaring from the waist to the knee, split front and back for stride
+    skirt = lathe("Chest_HauberkSkirt", [(1.0, 0.205), (0.9, 0.225), (0.78, 0.25), (0.62, 0.285)],
+                  seg=48, sy=0.78)
     bm = bmesh.new()
-    vs = [bm.verts.new((x, 0, z)) for x, z in pts]
-    bm.faces.new(vs)
-    me = bpy.data.meshes.new("blade")
-    bm.to_mesh(me)
+    bm.from_mesh(skirt.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if abs(f.calc_center_median().x) < 0.02
+                               and f.calc_center_median().z < 0.82], context="FACES")
+    bm.to_mesh(skirt.data)
     bm.free()
-    blade = bpy.data.objects.new("blade", me)
-    link(blade)
-    s = blade.modifiers.new("t", "SOLIDIFY")
-    s.thickness = 0.012
-    s.offset = 0
-    b = blade.modifiers.new("b", "BEVEL")
-    b.width = 0.003
-    apply_all(blade)
-    finish(blade, M["steel"], smooth=False)
-    parts.append(blade)
-    # socket + langets
-    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.024, depth=0.3, location=(0, 0, 1.47))
-    finish(bpy.context.object, M["steel"])
-    parts.append(bpy.context.object)
-    bpy.ops.object.select_all(action="DESELECT")
-    for p in parts:
-        p.select_set(True)
-    bpy.context.view_layer.objects.active = haft
+    thicken(skirt, 0.007)
+    finish(skirt, M["mail"])
+    rig_by_transfer(skirt)
+    pieces.append(skirt)
+
+    gloves = shell("Hands_Gloves", {"LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand"} | FINGER_BONES,
+                   arm_cut(0.68, keep_outer=True), 0.009, 0.006, M["leather"])
+    pieces.append(gloves)
+
+    boots = shell("Feet_Boots", {"LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot", "LeftToes", "RightToes"},
+                  leg_cut(0.36, keep_lower=True), 0.016, 0.008, M["leather"], relax=25)
+    pieces.append(boots)
+
+    # bascinet: tall pointed helm with an open face
+    helm = lathe("Head_Bascinet", [(1.935, 0.004), (1.91, 0.04), (1.87, 0.085), (1.82, 0.115),
+                                   (1.77, 0.128), (1.72, 0.128), (1.68, 0.122)], seg=48, sy=1.1,
+                 center=(0, 0.012))
+    bm = bmesh.new()
+    bm.from_mesh(helm.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().y < -0.04
+                               and f.calc_center_median().z < 1.79
+                               and abs(f.calc_center_median().x) < 0.075], context="FACES")
+    bm.to_mesh(helm.data)
+    bm.free()
+    thicken(helm, 0.008)
+    finish(helm, M["steel"])
+    rig_by_transfer(helm)
+    pieces.append(helm)
+
+    # aventail: mail cape from the helm rim to the shoulders
+    avent = lathe("Head_Aventail", [(1.70, 0.124), (1.64, 0.13), (1.59, 0.16), (1.54, 0.21),
+                                    (1.495, 0.24)], seg=48, sy=0.85, center=(0, 0.012))
+    thicken(avent, 0.008)
+    finish(avent, M["mail"])
+    rig_by_transfer(avent)
+    pieces.append(avent)
+
+    # belt + buckle
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.205, minor_radius=0.022, major_segments=48,
+                                     minor_segments=8, location=(0, 0.005, 1.0))
+    belt = bpy.context.object
+    belt.name = "Belt_Leather"
+    belt.scale = (1.06, 0.83, 1.6)
+    apply_all(belt)
+    bpy.ops.object.transform_apply(scale=True)
+    finish(belt, M["leather"])
+    rig_by_transfer(belt)
+    pieces.append(belt)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -0.185, 1.0))
+    buckle = bpy.context.object
+    buckle.name = "Belt_Buckle"
+    buckle.scale = (0.05, 0.012, 0.055)
+    bpy.ops.object.transform_apply(scale=True)
+    bev = buckle.modifiers.new("bev", "BEVEL")
+    bev.width = 0.006
+    apply_all(buckle)
+    finish(buckle, M["bronze"], smooth=False)
+    rig_by_transfer(buckle)
+    pieces.append(buckle)
+
+    # spaulders: layered steel lames over the deltoids
+    for side, sx in ((1, "_l"), (-1, "_r")):
+        sh = arm_pts(side)[0]
+        for i, (dz, r) in enumerate(((0.05, 0.125), (-0.005, 0.12), (-0.055, 0.112))):
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=r,
+                                                 location=sh + Vector((0.035 * side + 0.012 * i * side, 0, dz)))
+            sp = bpy.context.object
+            sp.name = "Shoulders_Lame%d%s" % (i, sx)
+            sp.scale = (1.05, 1.0, 0.5)
+            bpy.ops.object.transform_apply(scale=True)
+            bm = bmesh.new()
+            bm.from_mesh(sp.data)
+            c = sp.location.copy()
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.01 or v.co.x * side < -0.07],
+                             context="VERTS")
+            bm.to_mesh(sp.data)
+            bm.free()
+            thicken(sp, 0.007, sub=0)
+            finish(sp, M["steel"])
+            rig_by_transfer(sp)
+            pieces.append(sp)
+            del c
+
+    # chest ember brooch (player identity: the only orange on the hero)
+    hit, loc, nrm, _ = hauberk.ray_cast(Vector((0, -1.0, 1.39)), Vector((0, 1, 0)))
+    loc = loc if hit else Vector((0, -0.2, 1.39))
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.022, location=loc + Vector((0, -0.004, 0)))
+    ember = bpy.context.object
+    ember.name = "Chest_Ember"
+    ember.scale = (1, 0.55, 1.3)
+    bpy.ops.object.transform_apply(scale=True)
+    finish(ember, M["ember"], smooth=False)
+    rig_by_transfer(ember)
+    pieces.append(ember)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.03, minor_radius=0.006, location=loc + Vector((0, -0.002, 0)),
+                                     rotation=(math.pi / 2, 0, 0))
+    ring = bpy.context.object
+    ring.name = "Chest_EmberSetting"
+    bpy.ops.object.transform_apply(rotation=True)
+    finish(ring, M["bronze"])
+    rig_by_transfer(ring)
+    pieces.append(ring)
+
+
+    # ---------------------------------------------------------------- sparth axe
+    def sparth():
+        """Gallowglass long axe: 1.75 m oak haft, crescent head. Built at origin, haft on +Z."""
+        parts = []
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.017, depth=1.62, location=(0, 0, 0.81))
+        haft = bpy.context.object
+        finish(haft, M["oak"])
+        parts.append(haft)
+        for z in (1.05, 1.13):  # leather grip wraps
+            bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.02, depth=0.05, location=(0, 0, z))
+            finish(bpy.context.object, M["leather"])
+            parts.append(bpy.context.object)
+        bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=0.02, radius2=0.004, depth=0.09, location=(0, 0, 1.665))
+        finish(bpy.context.object, M["steel"])
+        parts.append(bpy.context.object)
+        # crescent blade outline in the XZ plane (blade faces -X)
+        outer = [(-0.05 - 0.17 * math.sin(math.pi * t), 1.32 + 0.36 * t) for t in [i / 16 for i in range(17)]]
+        inner = [(-0.03, 1.62), (-0.025, 1.52), (-0.03, 1.40), (-0.035, 1.32)]
+        pts = outer + inner
+        bm = bmesh.new()
+        vs = [bm.verts.new((x, 0, z)) for x, z in pts]
+        bm.faces.new(vs)
+        me = bpy.data.meshes.new("blade")
+        bm.to_mesh(me)
+        bm.free()
+        blade = bpy.data.objects.new("blade", me)
+        link(blade)
+        s = blade.modifiers.new("t", "SOLIDIFY")
+        s.thickness = 0.012
+        s.offset = 0
+        b = blade.modifiers.new("b", "BEVEL")
+        b.width = 0.003
+        apply_all(blade)
+        finish(blade, M["steel"], smooth=False)
+        parts.append(blade)
+        # socket + langets
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.024, depth=0.3, location=(0, 0, 1.47))
+        finish(bpy.context.object, M["steel"])
+        parts.append(bpy.context.object)
+        bpy.ops.object.select_all(action="DESELECT")
+        for p in parts:
+            p.select_set(True)
+        bpy.context.view_layer.objects.active = haft
+        bpy.ops.object.join()
+        axe = bpy.context.object
+        axe.name = "MainHand_Sparth"
+        return axe
+
+
+    axe = sparth()
+    GRIP = 1.09  # haft height held by the right hand
+    # rest pose: the haft runs through the right palm along -Y (see poses.GRIP_REST)
+    _, _, wr, ha = arm_pts(-1)
+    palm = wr + (ha - wr) * 0.45
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    # grip point -> palm, haft +Z -> -Y
+    axe.data.transform(Matrix.Translation(palm) @ Matrix.Rotation(math.pi / 2, 4, "X")
+                       @ Matrix.Translation((0, 0, -GRIP)))
+    # bone parent to RightHand (Blender bone parents sit at the bone tail)
+    hb = ARM.data.bones["RightHand"]
+    axe.parent = ARM
+    axe.parent_type = "BONE"
+    axe.parent_bone = "RightHand"
+    axe.matrix_parent_inverse = (ARM.matrix_world @ hb.matrix_local
+                                 @ Matrix.Translation((0, hb.length, 0))).inverted()
+    pieces.append(axe)
+    return pieces
+
+# ---------------------------------------------------------------- shared kit helpers
+def add_ember(chest_ob, z=1.39):
+    """Chest ember brooch: the player's identity light, the only orange on the hero."""
+    out = []
+    hit, loc, _, _ = chest_ob.ray_cast(Vector((0, -1.0, z)), Vector((0, 1, 0)))
+    loc = loc if hit else Vector((0, -0.2, z))
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.022, location=loc + Vector((0, -0.004, 0)))
+    e = bpy.context.object
+    e.name = "Chest_Ember"
+    e.scale = (1, 0.55, 1.3)
+    bpy.ops.object.transform_apply(scale=True)
+    finish(e, M["ember"], smooth=False)
+    rig_by_transfer(e)
+    out.append(e)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.03, minor_radius=0.006, location=loc + Vector((0, -0.002, 0)),
+                                     rotation=(math.pi / 2, 0, 0))
+    r = bpy.context.object
+    r.name = "Chest_EmberSetting"
+    bpy.ops.object.transform_apply(rotation=True)
+    finish(r, M["bronze"])
+    rig_by_transfer(r)
+    out.append(r)
+    return out
+
+
+def join(name, parts):
+    activate_all(parts)
     bpy.ops.object.join()
-    axe = bpy.context.object
-    axe.name = "MainHand_Sparth"
-    return axe
+    ob = bpy.context.object
+    ob.name = name
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    return ob
 
 
-axe = sparth()
-GRIP = 1.09  # haft height held by the right hand
-# rest pose: the haft runs through the right palm along -Y (see poses.GRIP_REST)
-_, _, wr, ha = arm_pts(-1)
-palm = wr + (ha - wr) * 0.45
-bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-# grip point -> palm, haft +Z -> -Y
-axe.data.transform(Matrix.Translation(palm) @ Matrix.Rotation(math.pi / 2, 4, "X")
-                   @ Matrix.Translation((0, 0, -GRIP)))
-# bone parent to RightHand (Blender bone parents sit at the bone tail)
-hb = ARM.data.bones["RightHand"]
-axe.parent = ARM
-axe.parent_type = "BONE"
-axe.parent_bone = "RightHand"
-axe.matrix_parent_inverse = (ARM.matrix_world @ hb.matrix_local
-                             @ Matrix.Translation((0, hb.length, 0))).inverted()
-pieces.append(axe)
+def activate_all(obs):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in obs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = obs[0]
 
-# ---------------------------------------------------------------- save + export
-for p in pieces:
-    tris = sum(len(f.vertices) - 2 for f in p.data.polygons)
-    print("PIECE", p.name, tris)
-total = sum(sum(len(f.vertices) - 2 for f in o.data.polygons) for o in bpy.data.objects if o.type == "MESH")
-print("TOTAL_TRIS", total)
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "warrior_heavy.blend"))
-bpy.ops.object.select_all(action="SELECT")
-bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "emberfall_warrior.glb"), export_format="GLB",
-                          use_selection=False, export_skins=True, export_apply=False)
-print("EXPORTED")
+
+def held(ob, bone, grip, side):
+    """Bone-parent a weapon built along +Z (grip at height `grip`) so the haft runs
+    through the palm along -Y in the rest pose."""
+    _, _, wr, ha = arm_pts(side)
+    palm = wr + (ha - wr) * 0.45
+    activate_all([ob])
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    ob.data.transform(Matrix.Translation(palm) @ Matrix.Rotation(math.pi / 2, 4, "X")
+                      @ Matrix.Translation((0, 0, -grip)))
+    rigid(ob, bone)
+    return ob
+
+
+def rigid(ob, bone):
+    b = ARM.data.bones[bone]
+    ob.parent = ARM
+    ob.parent_type = "BONE"
+    ob.parent_bone = bone
+    ob.matrix_parent_inverse = (ARM.matrix_world @ b.matrix_local
+                                @ Matrix.Translation((0, b.length, 0))).inverted()
+
+
+def cyl(r, depth, loc, mat_, rot=(0, 0, 0), verts=12, r2=None):
+    if r2 is None:
+        bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=depth, location=loc, rotation=rot)
+    else:
+        bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r, radius2=r2, depth=depth, location=loc,
+                                        rotation=rot)
+    o = bpy.context.object
+    finish(o, mat_)
+    return o
+
+
+def drop_faces(ob, pred):
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if pred(f.calc_center_median())], context="FACES")
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
+LEGS = {"LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "Hips"}
+FEET = {"LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot", "LeftToes", "RightToes"}
+TORSO_ALL = {"Hips", "Spine", "Chest", "UpperChest", "Neck", "LeftShoulder", "RightShoulder",
+             "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "LeftUpperLeg", "RightUpperLeg"}
+
+M.update({
+    "linen": mat("Linen", (0.28, 0.25, 0.19), 0.9, 0.0, ("noise", 160, 0.12)),
+    "kernwool": mat("KernWool", (0.05, 0.075, 0.09), 0.95, 0.0, ("noise", 110, 0.25)),
+    "fringe": mat("Fringe", (0.16, 0.17, 0.16), 0.95),
+    "moss": mat("MossWool", (0.06, 0.08, 0.05), 0.95, 0.0, ("noise", 120, 0.2)),
+    "robe": mat("SolasiRobe", (0.4, 0.39, 0.36), 0.85, 0.0, ("noise", 140, 0.1)),
+    "wrap": mat("DarkWrap", (0.035, 0.035, 0.045), 0.9, 0.0, ("quilt", 70, 0.25)),
+    "glyph": mat("Glyph", (0.5, 0.45, 1.0), 0.3, 0.0, None, ((0.55, 0.5, 1.0), 18)),
+    "crystal": mat("Crystal", (0.75, 0.85, 1.0), 0.05, 0.0, None, ((0.7, 0.82, 1.0), 25)),
+    "feather": mat("Feather", (0.6, 0.58, 0.52), 0.8),
+})
+
+
+# ---------------------------------------------------------------- Ranger
+def kit_ranger():
+    """Ranger kit, Kern look: léine, leather jerkin, fringed wool mantle and hood, bow."""
+    P = []
+    P.append(shell("Legs_Trews", LEGS, leg_cut(0.13), 0.005, 0.004, M["moss"], relax=6))
+    leine = shell("Chest_Leine", TORSO_ALL, arm_cut(0.9) + [((0, 0, 1.58), (0, 0, 1), ALL),
+                  ((0, 0, 0.95), (0, 0, -1), ALL)], 0.012, 0.006, M["linen"], relax=25)
+    P.append(leine)
+    skirt = lathe("Chest_LeineSkirt", [(1.0, 0.2), (0.88, 0.225), (0.76, 0.25), (0.66, 0.27)], seg=48, sy=0.8)
+    drop_faces(skirt, lambda c: abs(c.x) > 0.17 and c.z < 0.85)  # side slits
+    thicken(skirt, 0.005)
+    finish(skirt, M["linen"])
+    rig_by_transfer(skirt)
+    P.append(skirt)
+    jerkin = shell("Chest_Jerkin", TORSO_ALL - {"LeftLowerArm", "RightLowerArm"},
+                   arm_cut(0.1) + [((0, 0, 1.53), (0, 0, 1), ALL), ((0, 0, 0.98), (0, 0, -1), ALL)],
+                   0.026, 0.008, M["leather"], relax=30)
+    P.append(jerkin)
+    # bracers: leather on the outer forearm
+    P.append(shell("Hands_Bracers", {"LeftLowerArm", "RightLowerArm"},
+                   arm_cut(0.62, keep_outer=True) + arm_cut(0.94), 0.012, 0.006, M["leather"], relax=6))
+    P.append(shell("Feet_Brogues", FEET, leg_cut(0.17, keep_lower=True), 0.012, 0.006, M["leather"], relax=12))
+    # mantle (brat): heavy fringed wool cloak hanging from the shoulders
+    mantle = lathe("Back_Mantle", [(1.6, 0.13), (1.555, 0.22), (1.5, 0.3), (1.3, 0.3), (1.1, 0.305),
+                                   (0.9, 0.315), (0.78, 0.32)], seg=72, sy=0.66, center=(0, 0.02), folds=0.018)
+    drop_faces(mantle, lambda c: c.y < -0.02 and c.z < 1.5)  # open at the front below the shoulders
+    thicken(mantle, 0.008)
+    finish(mantle, M["kernwool"])
+    rig_by_transfer(mantle)
+    P.append(mantle)
+    fr = []
+    for i in range(44):  # fringe along the hem
+        a = math.pi * (0.04 + 0.92 * i / 43)
+        x, y = math.cos(a) * 0.315, 0.02 + math.sin(a) * 0.315 * 0.72
+        fr.append(cyl(0.004, 0.07, (x, y, 0.745), M["fringe"], verts=5))
+    fringe = join("Back_MantleFringe", fr)
+    finish(fringe, M["fringe"])
+    rig_by_transfer(fringe)
+    P.append(fringe)
+    # hood: soft cloth, open face, long point (liripipe) down the back
+    hood = lathe("Head_Hood", [(1.93, 0.01), (1.905, 0.06), (1.86, 0.105), (1.8, 0.128), (1.74, 0.135),
+                               (1.68, 0.135), (1.62, 0.15), (1.56, 0.19)], seg=48, sy=1.12, center=(0, 0.018))
+    drop_faces(hood, lambda c: c.y < -0.035 and 1.66 < c.z < 1.83 and abs(c.x) < 0.085)
+    thicken(hood, 0.007)
+    finish(hood, M["kernwool"])
+    rig_by_transfer(hood)
+    P.append(hood)
+    # belt, pouch and skean (long knife)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.2, minor_radius=0.012, major_segments=48, minor_segments=6,
+                                     location=(0, 0.005, 1.0))
+    belt = bpy.context.object
+    belt.name = "Belt_Thin"
+    belt.scale = (1.07, 0.84, 1.4)
+    bpy.ops.object.transform_apply(scale=True)
+    finish(belt, M["leather"])
+    rig_by_transfer(belt)
+    P.append(belt)
+    pouch = cyl(0.045, 0.09, (0.17, -0.08, 0.95), M["leather"], verts=10)
+    pouch.scale = (1, 0.55, 1)
+    pouch.name = "Belt_Pouch"
+    rig_by_transfer(pouch)
+    P.append(pouch)
+    k1 = cyl(0.012, 0.12, (-0.18, -0.05, 0.93), M["leather"], rot=(0, 0.25, 0), verts=8)
+    k2 = cyl(0.016, 0.03, (-0.195, -0.05, 1.0), M["bronze"], rot=(0, 0.25, 0), verts=8)
+    skean = join("Belt_Skean", [k1, k2])
+    rig_by_transfer(skean)
+    P.append(skean)
+    P += add_ember(jerkin)
+    # quiver on the back, rigid on UpperChest
+    q = [cyl(0.045, 0.55, (0, 0, 0.275), M["leather"], verts=14)]
+    for i in range(7):
+        a = i * 0.9
+        x, y = math.cos(a) * 0.022, math.sin(a) * 0.022
+        q.append(cyl(0.004, 0.18, (x, y, 0.62), M["oak"], verts=5))
+        q.append(cyl(0.012, 0.07, (x, y, 0.69), M["feather"], verts=3, r2=0.002))
+    quiver = join("Back_Quiver", q)
+    quiver.data.transform(Matrix.Translation((0.06, 0.17, 1.02)) @ Matrix.Rotation(-0.45, 4, "Y")
+                          @ Matrix.Rotation(0.15, 4, "X"))
+    rigid(quiver, "UpperChest")
+    P.append(quiver)
+    # longbow in the left (bow) hand: 1.6 m yew stave
+    b = []
+    segs = 24
+    pts = []
+    for i in range(segs + 1):
+        t = i / segs * 2 - 1
+        pts.append(Vector((0, 0.09 * (1 - t * t) - 0.02 * t ** 4, 0.8 * t)))
+    for p0, p1, i in zip(pts, pts[1:], range(segs)):
+        mid = (p0 + p1) / 2
+        d = p1 - p0
+        r = 0.016 - 0.008 * abs(i - segs / 2) / (segs / 2)
+        o = cyl(r, d.length * 1.02, mid, M["oak"], verts=8)
+        o.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
+        b.append(o)
+    b.append(cyl(0.0015, 1.6, (0, -0.02 * 1 + 0.0, 0), M["fringe"], verts=4))  # string
+    b.append(cyl(0.02, 0.1, (0, 0.0, 0), M["leather"], verts=10))  # grip wrap
+    bow = join("MainHand_Longbow", b)
+    bow.data.transform(Matrix.Translation((0, 0, 0.8)))  # grip at height 0.8
+    held(bow, "LeftHand", 0.8, 1)
+    P.append(bow)
+    return P
+
+
+# ---------------------------------------------------------------- Mage
+def kit_mage():
+    """Mage kit, Solasi look: long pale robe, deep cowl, dark wraps with glyphs, staff."""
+    P = []
+    robe = shell("Chest_Robe", TORSO_ALL, arm_cut(0.85) + [((0, 0, 1.6), (0, 0, 1), ALL),
+                 ((0, 0, 0.96), (0, 0, -1), ALL)], 0.014, 0.006, M["robe"], relax=30)
+    P.append(robe)
+    skirt = lathe("Chest_RobeSkirt", [(1.0, 0.205), (0.8, 0.25), (0.5, 0.3), (0.25, 0.33), (0.07, 0.35)],
+                  seg=72, sy=0.82, folds=0.014)
+    drop_faces(skirt, lambda c: c.y < -0.2 and abs(c.x) < 0.035 and c.z < 0.5)  # front slit
+    thicken(skirt, 0.006)
+    finish(skirt, M["robe"])
+    rig_by_transfer(skirt)
+    P.append(skirt)
+    # bell sleeves over the forearms
+    for side, sx in ((1, "Left"), (-1, "Right")):
+        sh, el, wr, ha = arm_pts(side)
+        d = (wr - el).normalized()
+        sl = lathe("Chest_Sleeve" + sx, [(0.0, 0.055), (-0.12, 0.07), (-0.2, 0.09)], seg=24)
+        thicken(sl, 0.005)
+        sl.data.transform(Matrix.Translation(el + d * 0.08) @ d.to_track_quat("-Z", "Y").to_matrix().to_4x4())
+        finish(sl, M["robe"])
+        rig_by_transfer(sl)
+        P.append(sl)
+    wraps = shell("Hands_Wraps", {"LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand"},
+                  arm_cut(0.7, keep_outer=True), 0.007, 0.004, M["wrap"], relax=4)
+    P.append(wraps)
+    for side in (1, -1):  # glowing knotwork bands on the wraps (Solasi glyph-scars)
+        sh, el, wr, ha = arm_pts(side)
+        d = (wr - el).normalized()
+        for t in (0.78, 0.86):
+            p = el.lerp(wr, t)
+            bpy.ops.mesh.primitive_torus_add(major_radius=0.036 - 0.006 * (t - 0.78) * 10, minor_radius=0.0028,
+                                             major_segments=32, minor_segments=6, location=p)
+            g = bpy.context.object
+            g.rotation_mode = "QUATERNION"
+            g.rotation_quaternion = d.to_track_quat("Z", "Y")
+            g.name = "Hands_Glyph"
+            bpy.ops.object.transform_apply(rotation=True)
+            finish(g, M["glyph"])
+            rig_by_transfer(g)
+            P.append(g)
+    P.append(shell("Feet_SoftBoots", FEET, leg_cut(0.3, keep_lower=True), 0.01, 0.006, M["wrap"], relax=14))
+    # deep cowl and short shoulder cape
+    cowl = lathe("Head_Cowl", [(1.97, 0.008), (1.94, 0.07), (1.89, 0.12), (1.82, 0.145), (1.74, 0.15),
+                               (1.67, 0.15), (1.6, 0.17), (1.53, 0.24), (1.45, 0.3), (1.36, 0.31)],
+                 seg=56, sy=1.05, center=(0, 0.02))
+    drop_faces(cowl, lambda c: c.y < -0.03 and 1.64 < c.z < 1.86 and abs(c.x) < 0.09)
+    thicken(cowl, 0.008)
+    finish(cowl, M["robe"])
+    rig_by_transfer(cowl)
+    P.append(cowl)
+    # rope sash with hanging tails
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.205, minor_radius=0.014, major_segments=48, minor_segments=8,
+                                     location=(0, 0.005, 1.01))
+    sash = bpy.context.object
+    sash.scale = (1.06, 0.84, 1.0)
+    bpy.ops.object.transform_apply(scale=True)
+    t1 = cyl(0.01, 0.4, (0.06, -0.17, 0.8), M["wrap"], verts=8)
+    t2 = cyl(0.01, 0.34, (0.09, -0.16, 0.83), M["wrap"], verts=8)
+    finish(sash, M["wrap"])
+    sash = join("Belt_RopeSash", [sash, t1, t2])
+    rig_by_transfer(sash)
+    P.append(sash)
+    P += add_ember(robe)
+    # staff: 1.85 m blackthorn, open knotwork ring head with a hovering starglass shard
+    s = [cyl(0.018, 1.7, (0, 0, 0.85), M["oak"], verts=10)]
+    for z, r in ((1.7, 0.026), (1.2, 0.022), (0.02, 0.02)):
+        s.append(cyl(r, 0.04, (0, 0, z), M["bronze"], verts=10))
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.08, minor_radius=0.012, major_segments=32, minor_segments=8,
+                                     location=(0, 0, 1.8), rotation=(math.pi / 2, 0, 0))
+    ring = bpy.context.object
+    finish(ring, M["bronze"])
+    s.append(ring)
+    staff = join("MainHand_Staff", s)
+    held(staff, "RightHand", 1.15, -1)
+    P.append(staff)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.035, location=(0, 0, 1.8))
+    shard = bpy.context.object
+    shard.name = "MainHand_StaffShard"
+    shard.scale = (0.7, 0.7, 1.4)
+    finish(shard, M["crystal"], smooth=False)
+    held(shard, "RightHand", 1.15, -1)
+    P.append(shard)
+    return P
+
+
+# ---------------------------------------------------------------- build, save + export
+if __name__ == "__main__":
+    pieces = {"warrior": kit_warrior, "ranger": kit_ranger, "mage": kit_mage}[KIT]()
+    for p in pieces:
+        tris = sum(len(f.vertices) - 2 for f in p.data.polygons)
+        print("PIECE", p.name, tris)
+    total = sum(sum(len(f.vertices) - 2 for f in o.data.polygons) for o in bpy.data.objects if o.type == "MESH")
+    print("TOTAL_TRIS", total)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, KIT + "_kit.blend"))
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "emberfall_" + KIT + ".glb"), export_format="GLB",
+                              use_selection=False, export_skins=True, export_apply=False)
+    print("EXPORTED")
