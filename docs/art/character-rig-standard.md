@@ -1,4 +1,4 @@
-# Character rig standard (base character v1)
+# Character rig standard (base character v2)
 
 Every item in Emberfall is made for one body: the base character in
 `blender/export/emberfall_base_body.glb`. There is no character
@@ -9,8 +9,8 @@ customisation. These rules keep every item riggable to that body.
 | Thing | Value |
 | --- | --- |
 | Units, axes | Metres. Blender: Z up, character faces -Y. glTF/Godot: Y up, faces +Z after export. |
-| Height | 1.85 m, feet on 0, A-pose with arms 40 degrees below horizontal, palms down, fingers slightly spread |
-| Mesh | `Body` 22k triangles, 1 material (`Skin`), 2048 normal map; `LeftEye`/`RightEye` bone-parented |
+| Height | 1.84 m, feet on 0, MakeHuman A-pose (arms about 45 degrees down), palms down |
+| Mesh | `Body` 26.8k triangles (CC0 MakeHuman base, `blender/build_body_mh.py`), 1 material (`Skin`, 2048 painted albedo); `Body_EyeLeft`/`Body_EyeRight` bone-parented |
 | Skeleton | `Skeleton`, 56 bones, Godot `SkeletonProfileHumanoid` names. `Root` sits at the origin and does not deform |
 | Influences | Max 4 bones per vertex, normalised |
 
@@ -18,6 +18,12 @@ Bones: Root, Hips, Spine, Chest, UpperChest, Neck, Head, Jaw, LeftEye,
 RightEye; per side Shoulder, UpperArm, LowerArm, Hand, ThumbMetacarpal,
 ThumbProximal, ThumbDistal, Index/Middle/Ring/Little Proximal, Intermediate
 and Distal, UpperLeg, LowerLeg, Foot, Toes.
+
+## Generated items and mobs
+
+Raw generated models (TRELLIS.2) go through `pipeline/import.sh`: gear is fitted to its slot
+region and re-skinned from the body, humanoid mobs are auto-rigged onto this skeleton. See
+`pipeline/README.md`.
 
 ## Slots and object names
 

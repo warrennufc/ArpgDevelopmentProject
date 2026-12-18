@@ -95,11 +95,34 @@ def decimate_to_budget():
     return report
 
 
-def mask_body(body):
-    """Delete body faces whose vertices are all covered by worn gear (rest pose)."""
+# Cloth that swings on the cloth bones (see cloth_bones.py) never hides anything:
+# when it lifts, whatever is under it must still be there.
+SWINGS = ("Chest_HauberkSkirt", "Chest_LeineSkirt", "Chest_RobeSkirt", "Belt_", "Back_", "Head_Cowl", "Head_Hood")
+
+
+def worn():
+    return [o for o in bpy.data.objects if o.type == "MESH" and o.parent_type != "BONE"
+            and o.name != "Body" and not o.name.startswith("Body_")]
+
+
+def mask_layers():
+    """Remove faces of inner layers (an aketon under a hauberk) that outer layers hide,
+    so they cannot poke through after decimation."""
+    out = []
+    for o in worn():
+        occ = [g for g in worn() if g is not o and not g.name.startswith(SWINGS)]
+        if occ and o.name not in KEEP:
+            a, b = mask_body(o, occ, reach=0.03, margin=1)
+            if b < a:
+                out.append((o.name, a, b))
+    return out
+
+
+def mask_body(body, gear=None, reach=0.06, margin=3):
+    """Delete faces of `body` whose vertices are all covered by `gear` (rest pose)."""
     dg = bpy.context.evaluated_depsgraph_get()
-    gear = [o for o in bpy.data.objects if o.type == "MESH" and o.parent_type != "BONE"
-            and o.name != body.name and not o.name.startswith("Body_")]
+    if gear is None:
+        gear = [o for o in worn() if not o.name.startswith(SWINGS)]
     trees = []
     for o in gear:
         bm = bmesh.new()
@@ -111,7 +134,6 @@ def mask_body(body):
     bm.from_mesh(body.data)
     bm.normal_update()
     mw = body.matrix_world
-    reach = 0.06
 
     def hit(origin, d):
         return any(t.ray_cast(origin, d, reach)[0] is not None for t in trees)
@@ -127,7 +149,7 @@ def mask_body(body):
         if all(hit(p, d) for d in dirs):
             covered.add(v.index)
     bm.verts.ensure_lookup_table()
-    for _ in range(3):  # give back a margin of skin under hems and cuffs, so no gap opens in motion
+    for _ in range(margin):  # give back a margin of skin under hems and cuffs, so no gap opens in motion
         edge = {v.index for v in bm.verts if v.index in covered
                 and any(n.index not in covered for e in v.link_edges for n in e.verts)}
         covered -= edge
@@ -159,6 +181,8 @@ else:
     body = bpy.data.objects["Body"]
     for name, a, b in decimate_to_budget():
         print("DECIMATE", name, a, "->", b)
+    for name, a, b in mask_layers():
+        print("MASK layer", name, a, "->", b)
     f0, f1 = mask_body(body)
     print("MASK body faces", f0, "->", f1)
     total = sum(tris(o) for o in bpy.data.objects if o.type == "MESH")

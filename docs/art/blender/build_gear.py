@@ -563,7 +563,7 @@ M.update({
 def kit_ranger():
     """Ranger kit, Kern look: léine, leather jerkin, fringed wool mantle and hood, bow."""
     P = []
-    P.append(shell("Legs_Trews", LEGS, leg_cut(0.13), 0.005, 0.004, M["moss"], relax=6))
+    P.append(shell("Legs_Trews", LEGS | {"LeftFoot", "RightFoot"}, leg_cut(0.11), 0.005, 0.004, M["moss"], relax=6))
     leine = shell("Chest_Leine", TORSO_ALL, arm_cut(0.9) + [((0, 0, 1.58), (0, 0, 1), ALL),
                   ((0, 0, 0.95), (0, 0, -1), ALL)], 0.012, 0.006, M["linen"], relax=25)
     P.append(leine)
@@ -580,7 +580,7 @@ def kit_ranger():
     # bracers: leather on the outer forearm
     P.append(shell("Hands_Bracers", {"LeftLowerArm", "RightLowerArm"},
                    arm_cut(0.62, keep_outer=True) + arm_cut(0.94), 0.012, 0.006, M["leather"], relax=6))
-    P.append(shell("Feet_Brogues", FEET, leg_cut(0.17, keep_lower=True), 0.012, 0.006, M["leather"], relax=12))
+    P.append(shell("Feet_Brogues", FEET, leg_cut(0.19, keep_lower=True), 0.012, 0.006, M["leather"], relax=12))
     # mantle (brat): heavy fringed wool cloak hanging from the shoulders
     mantle = lathe("Back_Mantle", [(1.6, 0.13), (1.555, 0.22), (1.5, 0.3), (1.3, 0.3), (1.1, 0.305),
                                    (0.9, 0.315), (0.78, 0.32)], seg=72, sy=0.66, center=(0, 0.02), folds=0.018)
@@ -599,7 +599,7 @@ def kit_ranger():
     rig_by_transfer(fringe)
     P.append(fringe)
     # hood: soft cloth, open face, long point (liripipe) down the back
-    hood = lathe("Head_Hood", [(1.93, 0.01), (1.905, 0.06), (1.86, 0.105), (1.8, 0.128), (1.74, 0.135),
+    hood = lathe("Head_Hood", [(1.93, 0.001), (1.905, 0.06), (1.86, 0.105), (1.8, 0.128), (1.74, 0.135),
                                (1.68, 0.135), (1.62, 0.15), (1.56, 0.19)], seg=48, sy=1.12, center=(0, 0.018))
     drop_faces(hood, lambda c: c.y < -0.035 and 1.66 < c.z < 1.83 and abs(c.x) < 0.085)
     thicken(hood, 0.007)
@@ -706,7 +706,7 @@ def kit_mage():
             P.append(g)
     P.append(shell("Feet_SoftBoots", FEET, leg_cut(0.3, keep_lower=True), 0.01, 0.006, M["wrap"], relax=14))
     # deep cowl and short shoulder cape
-    cowl = lathe("Head_Cowl", [(1.97, 0.008), (1.94, 0.07), (1.89, 0.12), (1.82, 0.145), (1.74, 0.15),
+    cowl = lathe("Head_Cowl", [(1.97, 0.001), (1.94, 0.07), (1.89, 0.12), (1.82, 0.145), (1.74, 0.15),
                                (1.67, 0.15), (1.6, 0.17), (1.53, 0.24), (1.45, 0.3), (1.36, 0.31)],
                  seg=56, sy=1.05, center=(0, 0.02))
     drop_faces(cowl, lambda c: c.y < -0.03 and 1.64 < c.z < 1.86 and abs(c.x) < 0.09)

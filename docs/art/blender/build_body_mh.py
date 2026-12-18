@@ -1,0 +1,394 @@
+"""Emberfall base body v2: realistic CC0 anatomy on our 56-bone skeleton (script-only Blender).
+
+python build_body_mh.py OUT_DIR MPFB_DATA_DIR
+  MPFB_DATA_DIR = src/mpfb/data of github.com/makehumancommunity/mpfb2 (assets are CC0 1.0).
+Writes OUT_DIR/base_body.blend and OUT_DIR/emberfall_base_body.glb.
+
+Why: the v1 body was built from ~170 code primitives and read lumpy (separate muscle
+blobs, bulging knees, boxy shoulders). This takes the MakeHuman base mesh (realistic
+proportions, edge loops laid out for deformation, its own UVs), shapes it to an adult
+male hero with MakeHuman's macro targets, places the skeleton on MakeHuman's joint
+helpers and uses its painted game-engine weights. Bones are renamed to Godot's
+SkeletonProfileHumanoid names, so the rig standard, gear slots, cloth bones and the
+Godot setup all stay the same.
+"""
+import gzip
+import json
+import math
+import os
+import sys
+
+import bpy
+import numpy as np
+
+import bmesh  # noqa: E402  (bpy must load first)
+
+OUT, DATA = sys.argv[1], sys.argv[2]
+HEIGHT = 1.84  # hero height to the top of the head (m)
+# MakeHuman macro targets: adult caucasian male, muscular, average weight
+TARGETS = [("macrodetails/caucasian-male-young", 1.0),
+           ("macrodetails/universal-male-young-averagemuscle-averageweight", 0.35),
+           ("macrodetails/universal-male-young-maxmuscle-averageweight", 0.65)]
+
+# MakeHuman game-engine rig -> Godot humanoid names
+NAMES = {"Root": "Root", "pelvis": "Hips", "spine_01": "Spine", "spine_02": "Chest", "spine_03": "UpperChest",
+         "neck_01": "Neck", "head": "Head"}
+for s, S in (("l", "Left"), ("r", "Right")):
+    NAMES.update({
+        "clavicle_" + s: S + "Shoulder", "upperarm_" + s: S + "UpperArm", "lowerarm_" + s: S + "LowerArm",
+        "hand_" + s: S + "Hand", "thigh_" + s: S + "UpperLeg", "calf_" + s: S + "LowerLeg",
+        "foot_" + s: S + "Foot", "ball_" + s: S + "Toes",
+        "thumb_01_" + s: S + "ThumbMetacarpal", "thumb_02_" + s: S + "ThumbProximal", "thumb_03_" + s: S + "ThumbDistal"})
+    for mh, gd in (("index", "Index"), ("middle", "Middle"), ("ring", "Ring"), ("pinky", "Little")):
+        for i, seg in ((1, "Proximal"), (2, "Intermediate"), (3, "Distal")):
+            NAMES["%s_0%d_%s" % (mh, i, s)] = S + gd + seg
+
+
+def read_obj(path):
+    V, VT, F = [], [], []
+    group = None
+    for line in open(path):
+        if line.startswith("v "):
+            V.append([float(x) for x in line.split()[1:4]])
+        elif line.startswith("vt "):
+            VT.append([float(x) for x in line.split()[1:3]])
+        elif line.startswith("g "):
+            group = line.split()[1]
+        elif line.startswith("f "):
+            idx = [p.split("/") for p in line.split()[1:]]
+            F.append(([int(p[0]) - 1 for p in idx], [int(p[1]) - 1 for p in idx], group))
+    return np.array(V), np.array(VT), F
+
+
+def apply_target(V, name, w):
+    with gzip.open(os.path.join(DATA, "targets", name + ".target.gz"), "rt") as fh:
+        for line in fh:
+            p = line.split()
+            if len(p) == 4 and not line.startswith("#"):
+                V[int(p[0])] += w * np.array([float(p[1]), float(p[2]), float(p[3])])
+
+
+TEX = 2048
+
+
+def _bake_self(ob, kind, name, float_buf=False, samples=1, emit_mat=None):
+    """Bake one pass of OB onto its own UVs; returns (TEX, TEX, 3) floats, row 0 at the bottom."""
+    img = bpy.data.images.new(name, TEX, TEX, alpha=False, float_buffer=float_buf)
+    img.colorspace_settings.name = "Non-Color"
+    m = emit_mat or bpy.data.materials.new("Bake_" + name)
+    m.use_nodes = True
+    node = m.node_tree.nodes.new("ShaderNodeTexImage")
+    node.image = img
+    m.node_tree.nodes.active = node
+    ob.data.materials.clear()
+    ob.data.materials.append(m)
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = samples
+    sc.render.bake.use_selected_to_active = False
+    sc.render.bake.margin = 8
+    bpy.ops.object.select_all(action="DESELECT")
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.bake(type=kind)
+    a = np.empty(TEX * TEX * 4, dtype=np.float32)
+    img.pixels.foreach_get(a)
+    bpy.data.images.remove(img)
+    return a.reshape(TEX, TEX, 4)[..., :3]
+
+
+def ell(P, c, r, soft=0.6):
+    """1 inside an ellipsoid, fading to 0 at (1 + soft) radii."""
+    d = np.linalg.norm((P - np.asarray(c)) / np.asarray(r), axis=-1)
+    return np.clip((1 + soft - d) / soft, 0, 1)
+
+
+def smooth(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def face_landmarks(V, joint):
+    """Surface points on the face, found from the mesh itself (works for any MakeHuman shape)."""
+    L = {}
+    eye = {s: joint["joint-%s-eye" % s] for s in "lr"}
+    ez = (eye["l"][2] + eye["r"][2]) / 2
+    head = V[V[:, 2] > ez - 0.13]
+
+    def front(x, z, r=0.006):
+        near = head[(np.abs(head[:, 0] - x) < r) & (np.abs(head[:, 2] - z) < r)]
+        return near[near[:, 1].argmin()]
+
+    mid = head[np.abs(head[:, 0]) < 0.004]
+    band = mid[(mid[:, 2] < ez - 0.01) & (mid[:, 2] > ez - 0.06)]
+    L["nose"] = band[band[:, 1].argmin()]
+    nz = L["nose"][2]
+
+    def mid_front(z0, z1):
+        b = mid[(mid[:, 2] > nz - z1) & (mid[:, 2] < nz - z0)]
+        return b[b[:, 1].argmin()]
+
+    L["mouth"] = mid_front(0.015, 0.05)  # front of the lips, below the nose
+    L["chin"] = mid_front(0.05, 0.085)
+    for s, sg in (("l", 1), ("r", -1)):
+        e = eye[s]
+        L["brow_" + s] = front(e[0] + 0.004 * sg, e[2] + 0.02)
+        L["cheek_" + s] = front(e[0] + 0.012 * sg, e[2] - 0.04, r=0.01)
+        ring = head[np.abs(head[:, 2] - (ez - 0.012)) < 0.02]
+        side = ring[ring[:, 0] * sg > 0]
+        L["ear_" + s] = side[(side[:, 0] * sg).argmax()]
+    L["eye_z"] = ez
+    L["top"] = V[:, 2].max()
+    L["head_y"] = (head[:, 1].min() + head[:, 1].max()) / 2
+    return L
+
+
+def paint_skin(body, joint):
+    """Hand-painted-style skin albedo: baked AO + masks around joints and face landmarks."""
+    from PIL import Image, ImageFilter
+
+    V = np.array([v.co for v in body.data.vertices])
+    ao = _bake_self(body, "AO", "ao", samples=48)[..., 0]
+    pm = bpy.data.materials.new("PosEmit")
+    pm.use_nodes = True
+    nt = pm.node_tree
+    for n in list(nt.nodes):
+        if n.type != "OUTPUT_MATERIAL":
+            nt.nodes.remove(n)
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    em = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(geo.outputs["Position"], em.inputs["Color"])
+    nt.links.new(em.outputs["Emission"], nt.nodes["Material Output"].inputs["Surface"])
+    P = _bake_self(body, "EMIT", "pos", float_buf=True, emit_mat=pm)
+    covered = np.linalg.norm(P, axis=-1) > 1e-6
+    x, y, z = P[..., 0], P[..., 1], P[..., 2]
+    rgb = lambda *c: np.array(c, dtype=np.float32) / 255.0  # noqa: E731
+
+    def mix(base, col, amt):
+        a = amt[..., None]
+        return base * (1 - a) + col * a
+
+    L = face_landmarks(V, joint)
+    # weathered, sun-and-wind skin: warm mid tone, cooler in the hollows
+    base = np.broadcast_to(rgb(186, 138, 112), P.shape).copy()
+    flush = np.zeros_like(z)
+    for s in "lr":
+        for f in range(1, 6):
+            for k in range(2, 5):
+                flush = np.maximum(flush, 0.8 * ell(P, joint["joint-%s-finger-%d-%d" % (s, f, k)], (0.011,) * 3))
+        flush = np.maximum(flush, ell(P, joint["joint-%s-knee" % s] + np.array([0, -0.05, 0]), (0.045, 0.03, 0.05)))
+        flush = np.maximum(flush, 0.8 * ell(P, joint["joint-%s-elbow" % s] + np.array([0, 0.035, 0]), (0.03,) * 3))
+        flush = np.maximum(flush, 0.6 * ell(P, joint["joint-%s-toe-1-2" % s], (0.03, 0.03, 0.02)))
+        flush = np.maximum(flush, 0.55 * ell(P, L["cheek_" + s], (0.022, 0.02, 0.02)))
+        flush = np.maximum(flush, 0.5 * ell(P, L["ear_" + s], (0.012, 0.025, 0.035)))
+    flush = np.maximum(flush, 0.7 * ell(P, L["nose"], (0.013, 0.014, 0.013)))
+    base = mix(base, rgb(194, 108, 96), 0.38 * flush)
+    lips = ell(P, L["mouth"] + np.array([0, 0.004, 0]), (0.025, 0.012, 0.011), soft=0.4)
+    base = mix(base, rgb(156, 86, 80), 0.7 * lips)
+    # stubble on jaw, chin and upper lip
+    hair = rgb(58, 48, 44)
+    jaw = smooth(L["chin"][2] - 0.035, L["chin"][2] - 0.02, z) * (1 - smooth(L["mouth"][2] + 0.012,
+                                                                             L["mouth"][2] + 0.03, z))
+    jaw *= smooth(L["head_y"] + 0.01, L["head_y"] - 0.03, y) * (1 - lips) * (1 - ell(P, L["nose"], (0.02, 0.03, 0.02)))
+    base = mix(base, hair, 0.45 * jaw)
+    # cropped hair: hairline high at the brow, dropping behind the ears to the nape
+    theta = np.abs(np.arctan2(x, -(y - L["head_y"])))  # 0 = front, pi = back
+    brow_z = L["brow_l"][2]
+    top, nape = brow_z + 0.04, L["mouth"][2] - 0.005
+    line = top - (top - nape) * smooth(0.9, 2.9, theta) + 0.008 * np.exp(-((theta - 0.6) / 0.2) ** 2)  # temples
+    scalp = smooth(line, line + 0.015, z) * (z > L["chin"][2])
+    for s in "lr":
+        scalp *= 1 - ell(P, L["ear_" + s] + np.array([0, 0, 0.01]), (0.03, 0.035, 0.045), soft=0.5)
+    base = mix(base, hair, 0.75 * scalp)
+    brows = np.zeros_like(z)
+    for s in "lr":
+        b, sg = L["brow_" + s], 1 if s == "l" else -1
+        brows = np.maximum(brows, ell(P, b + np.array([-0.008 * sg, 0, -0.004]), (0.011, 0.02, 0.0035), soft=1.0))
+        brows = np.maximum(brows, ell(P, b + np.array([0.01 * sg, 0.004, -0.006]), (0.012, 0.02, 0.003), soft=1.0))
+    base = mix(base, rgb(52, 40, 36), 0.55 * brows)
+    # painterly mottling, then AO cavities pushed warm-red (soft cel shading keeps it readable)
+    rng = np.random.default_rng(7)
+    noise = rng.normal(0, 1, (TEX // 8, TEX // 8)).astype(np.float32)
+    noise = np.asarray(Image.fromarray(noise).resize((TEX, TEX), Image.BICUBIC))
+    base *= (1 + 0.025 * noise)[..., None]
+    ao8 = Image.fromarray((np.clip(ao, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2))
+    cav = (np.asarray(ao8).astype(np.float32) / 255) ** 1.3
+    base = base * (0.5 + 0.5 * cav[..., None]) + rgb(90, 40, 35) * 0.12 * (1 - cav[..., None])
+    base[~covered] = rgb(186, 138, 112)
+    out = (np.clip(base, 0, 1) * 255).astype(np.uint8)[::-1]
+    path = os.path.join(OUT, "base_body_albedo.png")
+    Image.fromarray(out).save(path)
+    img = bpy.data.images.load(path)
+    img.name = "base_body_albedo"
+    img.pack()
+    print("LANDMARKS", {k: np.round(v, 3).tolist() for k, v in L.items()})
+    return img
+
+
+def eye_texture():
+    """Iris and pupil around the forward (+V) pole of the eye sphere."""
+    from PIL import Image
+
+    h, w = 256, 512
+    v = (np.arange(h)[::-1] / (h - 1))[:, None] * np.ones((1, w))
+    a = np.zeros((h, w, 3), dtype=np.float32)
+    a[:] = (0.86, 0.83, 0.8)
+    d = 1 - v
+    a[d < 0.2] = (0.32, 0.38, 0.42)  # grey-blue iris
+    a[(d > 0.16) & (d < 0.2)] = (0.16, 0.18, 0.2)  # limbal ring
+    a[d < 0.075] = (0.02, 0.02, 0.02)  # pupil
+    path = os.path.join(OUT, "eye_albedo.png")
+    Image.fromarray((a * 255).astype(np.uint8)).save(path)
+    img = bpy.data.images.load(path)
+    img.name = "eye_albedo"
+    img.pack()
+    return img
+
+
+def main():
+    V, VT, F = read_obj(os.path.join(DATA, "3dobjs", "base.obj"))
+    for name, w in TARGETS:
+        apply_target(V, name, w)
+    B = np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1) * 0.1  # MakeHuman Y-up decimetres -> Blender Z-up metres
+    body_f = [f for f in F if f[2] == "body"]
+    used = sorted({i for f in body_f for i in f[0]})
+    lo, hi = B[used, 2].min(), B[used, 2].max()
+    B[:, 2] -= lo
+    B *= HEIGHT / (hi - lo)
+    cubes = {}
+    for vi, _, g in F:
+        if g and g.startswith("joint-"):
+            cubes.setdefault(g, set()).update(vi)
+    joint = {g: B[sorted(ix)].mean(0) for g, ix in cubes.items()}
+
+    # ---- mesh (all verts so weight indices match; only body faces)
+    me = bpy.data.meshes.new("Body")
+    me.from_pydata(B.tolist(), [], [f[0] for f in body_f])
+    uv = me.uv_layers.new(name="UVMap")
+    k = 0
+    for f in body_f:
+        for t in f[1]:
+            uv.data[k].uv = VT[t]
+            k += 1
+    body = bpy.data.objects.new("Body", me)
+    bpy.context.scene.collection.objects.link(body)
+
+    # ---- skeleton on the joint helpers
+    rig = json.load(open(os.path.join(DATA, "rigs", "standard", "rig.game_engine.json")))
+    arm_d = bpy.data.armatures.new("Skeleton")
+    arm = bpy.data.objects.new("Skeleton", arm_d)
+    bpy.context.scene.collection.objects.link(arm)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="EDIT")
+    eb = arm_d.edit_bones
+
+    def where(spec):
+        if spec["strategy"] == "CUBE":
+            return joint[spec["cube_name"]]
+        return B[spec["vertex_indices"]].mean(0)
+
+    for mh, spec in rig.items():
+        b = eb.new(NAMES[mh])
+        b.head, b.tail = where(spec["head"]), where(spec["tail"])
+        b.roll = spec.get("roll", 0.0)
+    for mh, spec in rig.items():
+        if spec.get("parent"):
+            eb[NAMES[mh]].parent = eb[NAMES[spec["parent"]]]
+            eb[NAMES[mh]].use_connect = spec.get("use_connect", False)
+    # Root at the floor, Hips under it (as in v1)
+    eb["Root"].head, eb["Root"].tail = (0, 0, 0), (0, 0, 0.2)
+    jaw = eb.new("Jaw")
+    jaw.head, jaw.tail = joint["joint-jaw"], joint["joint-mouth"]
+    jaw.parent = eb["Head"]
+    for s, S in (("l", "Left"), ("r", "Right")):
+        e = eb.new(S + "Eye")
+        c = joint["joint-%s-eye" % s]
+        e.head, e.tail = c, c + np.array([0, -0.03, 0])
+        e.parent = eb["Head"]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for n in ("Root", "Jaw", "LeftEye", "RightEye"):
+        arm_d.bones[n].use_deform = n == "Jaw"
+
+    # ---- painted weights from MakeHuman, renamed
+    W = json.load(open(os.path.join(DATA, "rigs", "standard", "weights.game_engine.json")))["weights"]
+    for mh, pairs in W.items():
+        if not pairs:
+            continue
+        g = body.vertex_groups.get(NAMES[mh]) or body.vertex_groups.new(name=NAMES[mh])
+        for vi, w in pairs:
+            g.add([int(vi)], float(w), "ADD")
+    body.vertex_groups.new(name="Jaw")
+    # drop the helper verts, keep body
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(me)
+    bm.free()
+    bpy.context.view_layer.objects.active = body
+    body.select_set(True)
+    bpy.ops.object.vertex_group_limit_total(limit=4)
+    bpy.ops.object.vertex_group_normalize_all(lock_active=False)
+    for p in me.polygons:
+        p.use_smooth = True
+    am = body.modifiers.new("Skeleton", "ARMATURE")
+    am.object = arm
+    body.parent = arm
+
+    # ---- eyes: spheres in the sockets, parented to the eye bones
+    eyes = []
+    for s, S in (("l", "Left"), ("r", "Right")):
+        hv = sorted({i for f in F if f[2] == "helper-%s-eye" % s for i in f[0]})
+        c, r = B[hv].mean(0), (B[hv].max(0) - B[hv].min(0)).max() / 2
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=r * 0.98, location=c,
+                                             rotation=(math.pi / 2, 0, 0))
+        e = bpy.context.object
+        e.name = "Body_Eye" + S
+        bpy.ops.object.transform_apply(rotation=True)
+        e.data.shade_smooth()
+        e.parent = arm
+        e.parent_type = "BONE"
+        e.parent_bone = S + "Eye"
+        bb = arm_d.bones[S + "Eye"]
+        from mathutils import Matrix
+        e.matrix_parent_inverse = (arm.matrix_world @ bb.matrix_local
+                                   @ Matrix.Translation((0, bb.length, 0))).inverted()
+        eyes.append(e)
+
+    # ---- materials: painted skin albedo and eyes
+    albedo = paint_skin(body, joint)
+    me.materials.clear()
+    m = bpy.data.materials.new("Skin")
+    m.use_nodes = True
+    nt = m.node_tree
+    p = nt.nodes["Principled BSDF"]
+    p.inputs["Roughness"].default_value = 0.55
+    at = nt.nodes.new("ShaderNodeTexImage")
+    at.image = albedo
+    nt.links.new(at.outputs["Color"], p.inputs["Base Color"])
+    me.materials.append(m)
+    em = bpy.data.materials.new("Eye")
+    em.use_nodes = True
+    ep = em.node_tree.nodes["Principled BSDF"]
+    ep.inputs["Roughness"].default_value = 0.08
+    et = em.node_tree.nodes.new("ShaderNodeTexImage")
+    et.image = eye_texture()
+    em.node_tree.links.new(et.outputs["Color"], ep.inputs["Base Color"])
+    for e in eyes:
+        e.data.materials.append(em)
+    for im in list(bpy.data.images):
+        if im.name not in ("base_body_albedo", "eye_albedo"):
+            bpy.data.images.remove(im)
+
+    tris = sum(len(p.vertices) - 2 for p in me.polygons)
+    print("BODY verts", len(me.vertices), "tris", tris, "bones", len(arm_d.bones),
+          "deform groups", len(body.vertex_groups))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "base_body.blend"))
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "emberfall_base_body.glb"), export_format="GLB",
+                              use_selection=False, export_skins=True, export_apply=False)
+
+
+if __name__ == "__main__":
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    main()
