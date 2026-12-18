@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillFx" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/fx/skill_fx.gd" id="1_skillfx"]
+
+[resource]
+script = ExtResource("1_skillfx")
+id = &"mage_basic"
+display_name = "Staff bolt"
+character = &"mage"
+animation = &"attack_basic"
+delivery = 1
+damage_type = 1
+weight = 1
+contact_time = 0.32
+total_time = 0.7
+cast_socket = &"weapon_tip"
+cast_glow = 0.25
+cast_light_energy = 1.0
+release_sound = &"fire_launch"
+projectile_speed = 18.0
+projectile_kind = &"bolt"
+projectile_light_energy = 1.2
+impact_sound = &"bolt_hit"
+impact_light_energy = 2.0
+impact_particles = 12
+display_damage = 11

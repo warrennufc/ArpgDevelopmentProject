@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SkillFx" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/fx/skill_fx.gd" id="1_skillfx"]
+
+[resource]
+script = ExtResource("1_skillfx")
+id = &"ranger_basic"
+display_name = "Bow shot"
+character = &"ranger"
+animation = &"attack_basic"
+delivery = 1
+damage_type = 0
+weight = 1
+contact_time = 0.35
+total_time = 0.65
+cast_socket = &"hand_l"
+windup_sound = &"bow_draw"
+windup_sound_at = 0.0
+release_sound = &"bow_release"
+projectile_speed = 28.0
+projectile_kind = &"arrow"
+impact_sound = &"arrow_hit"
+impact_light_energy = 1.0
+impact_particles = 10
+display_damage = 12
