@@ -14,7 +14,7 @@ Status: proposal for M's review, 2026-12-18. Owner: Art & Audio. Place and peopl
 2. **Readable first.** Combat must read on the plain white test floor and in the darkest act. The player, every enemy, every telegraph and every hit must be clear at gameplay distance. Pretty never wins over readable.
 3. **Chunky low-poly, honest faces.** Flat shading, visible facets, no texture detail. Shapes carry the design; colour comes from a small palette, not from textures.
 4. **Darkness is navy, not black.** Dark areas are deep blue-grey so silhouettes still read. Pure black is only for openings (doors, mine mouths, pits).
-5. **Original, with a Celtic, Irish-coast tone.** M is leaning toward a Celtic setting (2026-12-18), which fits the grim mood: wet black rock, sea cliffs, peat bog, standing stones, ring forts, round towers, drystone walls, beehive huts, carved knotwork and spirals worn smooth. Used as flavour in shapes and props, never copied from another game or from real sacred sites. Direction to confirm once Story settles names.
+5. **Original, with an Irish 1300-1600 tone.** M chose Ireland 1300-1600 (anglicised Irish names) for the land of Dorcha on 2026-12-18. It fits the grim mood: wet black rock, sea cliffs, peat bog, standing stones, ring forts, round towers, drystone walls, beehive huts, carved knotwork worn smooth, ruined abbeys, tower houses, gallowglass axes, holy wells and pilgrim hospices. Used as flavour in shapes and props, never copied from another game or from real sacred sites.
 
 ## Camera and framing
 
@@ -46,12 +46,12 @@ Status: proposal for M's review, 2026-12-18. Owner: Art & Audio. Place and peopl
 
 ## Acts
 
-| Act | Base | Accent | Celtic flavour (proposed) | Mock-up |
+| Act | Base | Accent | Irish flavour | Mock-up |
 | --- | --- | --- | --- | --- |
-| 1 Shore and coast town | Black-blue sea, wet black sand, grey timber | Pale foam, sickly green toxic tide, rationed lanterns | Sea cliffs, upturned-currach and hull houses, a dead lighthouse on a headland | [Panel 3](mockups/10_panel03_the_wreck.png), [Panel 4](mockups/11_panel04_coast_town.png) |
-| 2 Mountains and mines | Blue-white snow, slate rock | Cold cyan ice crystals, amber lamp slits | Drystone hill holds, ring forts, cairns, carved gate-stones | [Mood](mockups/12_act2_mountains_mood.png) |
-| 3 Caves into glowing jungle | Black-green moss and canopy | Spore teal and bloom violet, glowing without a sun | Ancient oak and yew grown monstrous, bog pools, marker stones in an original script | [Mood](mockups/13_act3_jungle_mood.png) |
-| 4 Ruined capital | Charred stone, black streets | Tarnished gilt, the player's warm circle | Round towers, high crosses and great halls of an old kingdom, broken | [Panel 11](mockups/14_panel11_ruined_capital.png) |
+| 1 The shore and Ballywrack | Black-blue sea, wet black sand, grey timber | Pale foam, sickly green toxic tide, rationed lanterns | Sea cliffs, upturned-currach and hull houses, a dead lighthouse on a headland | [Panel 3](mockups/10_panel03_the_wreck.png), [Panel 4](mockups/11_panel04_coast_town.png) |
+| 2 Slieve Morne and Dunkeel | Blue-white snow, slate rock | Cold cyan ice crystals, amber lamp slits | Drystone hill holds, tower houses, ring forts, cairns, gallowglass arms | [Mood](mockups/12_act2_mountains_mood.png) |
+| 3 Caves into Doirewood, Kilfarrow | Black-green moss and canopy | Spore teal and bloom violet, glowing without a sun | Ancient oak and yew grown monstrous, bog pools, holy wells, a ruined abbey (Thorn Abbess) | [Mood](mockups/13_act3_jungle_mood.png) |
+| 4 Rathsolas, the ruined capital | Charred stone, black streets | Tarnished gilt, the player's warm circle | Round towers, high crosses, ruined abbeys and great halls of the Black Queen's court | [Panel 11](mockups/14_panel11_ruined_capital.png) |
 
 ## Characters
 
@@ -67,7 +67,7 @@ The three peoples must be told apart by silhouette alone (see the silhouette tes
 | Wizard | Lightwrights | Narrow and upright: robe skirt, tall wrapped headdress, staff raised above the head | Pale robe, dark wraps, blue-violet glyph-scars | Staff line plus glowing forearms |
 
 - **All three carry the same ember at the chest**: a small orange core that also casts the player's light. It is the player's identity in every scene.
-- **Enemies (the Gloam)** are hunched and horizontal, the opposite of the upright player: long arms, bone spines, green eyes. Revenants in the ruined capital are tall dark armour with green eye slits, spear upright.
+- **Enemies (the Sluagh)** are hunched and horizontal, the opposite of the upright player: long arms, bone spines, green eyes. Revenants in Rathsolas are tall dark armour with green eye slits, spear upright.
 - Proportions: slightly large heads and hands, weapons about 1.3 times real size, so they read from the camera.
 
 ## Combat readability
@@ -111,11 +111,10 @@ The images in `mockups/` are rendered from simple low-poly shapes with the game'
 
 1. Turn the lineup into real Godot placeholder models for the three peoples and the wretch (issue #14 can build on this).
 2. Hit VFX and telegraph decals in-engine on the test floor.
-3. Re-render the act moods with Celtic props once M confirms the setting, then more storyboard panels: 5 (Act 1 boss), 6 first beacon, 9 jungle village, 1 and 2 intro stills.
+3. Re-render the act moods with Irish props (round towers, tower houses, bog, abbeys), then more storyboard panels: 5 (Act 1 boss), 6 first beacon, 9 jungle village, 1 and 2 intro stills.
 
 ## Decisions for M
 
 - Approve "ember against the dusk": orange only for the player, fire and beacons.
 - Approve the reserved signal colours: hostile green, telegraph red.
 - Unique items in starglass violet (proposed) or another colour.
-- Confirm the Celtic, Irish-coast tone for props and architecture.
