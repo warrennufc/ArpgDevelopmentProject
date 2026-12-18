@@ -238,6 +238,18 @@ comes from animation (blends, wind-ups, quick recoveries) at 60 fps. Lineup:
 [37_painterly_lineup.png](mockups/character/37_painterly_lineup.png)
 (left full PBR, right painterly).
 
+## v0.8 Full-body motion and hanging cloth (2026-12-18)
+
+M asked for every limb to move and for gear to fall naturally. All three kits
+now have cloth bone chains (skirts, robe, tunic hems, mantle, hood) driven by
+Godot spring bones with leg and body colliders, so cloth hangs under gravity,
+trails on turns and settles. A full-body walk drives hips (bob, sway, twist),
+spine counter-twist, head, shoulders, arms, elbows, hands, fingers, legs,
+knees, feet and toes (`godot_check/walk_demo.gd`). Clip frames:
+[38_walk_cloth_frames.png](mockups/character/38_walk_cloth_frames.png). The
+walk is a procedural stand-in; the skill animations thread authors the real
+locomotion clips on the same skeleton.
+
 ## Next
 
 1. Turn the lineup into real Godot placeholder models for the three peoples and the wretch (issue #14 can build on this).

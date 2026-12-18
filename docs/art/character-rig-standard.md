@@ -39,6 +39,29 @@ Name every item object `<Slot>_<Name>` so the game can swap by slot:
    (main hand) or `LeftHand` (off hand) with the grip at the palm centre and
    the haft along -Y in the rest pose. Shields go on `LeftLowerArm`.
 
+## Cloth bones (hanging gear)
+
+Every kit carries the same 32 cloth bones after the 56 humanoid bones (88 in
+all; adding them at the end keeps animation tracks valid):
+
+- `Skirt<Dir>1..3`: 8 chains round the hips (Front, FrontLeft, Left,
+  BackLeft, Back, BackRight, Right, FrontRight), from `Hips` at 0.95 m down
+  to 0.10 m. Skirts, tunic hems, robes, hanging sashes.
+- `Cape<Side>1..4`: 2 chains down the back from `UpperChest` (1.45 m to
+  0.70 m). Mantles, cloaks, hood and cowl tails.
+
+`blender/cloth_bones.py` adds them and moves loose parts onto them: below the
+belt onto the skirt chains (blended by angle round the body and height), back
+panels below the shoulder blades onto the cape chains. 30% of the old leg
+weight stays, so cloth still follows the legs if the simulation is off. In
+Godot, `scripts/art/cloth_rig.gd` (`ClothRig`, a `SpringBoneSimulator3D`
+added under the character's `Skeleton3D`) sets up every chain it finds with
+gravity, stiffness and drag, plus capsule colliders on hips, spine, chest and
+legs so cloth falls over the body instead of through it.
+
+New items: weight anything that should swing to these chains; never add new
+bones.
+
 ## Hiding the body under gear
 
 Body parts fully covered by an item should be hidden to avoid skin poking
@@ -64,6 +87,6 @@ stay clean. Textures 1024 per piece, 2048 for the body.
 
 - Pose test with `render.py --pose fist_test` and `--pose hero`: no skin
   through the item at elbows, knees, shoulders, fingers.
-- `godot_check/check.gd` reports `missing=[] extra=[]` (all 56 humanoid bones).
+- `godot_check/check.gd` reports `missing=[]` for the 56 humanoid bones (the 32 cloth bones show as extra).
 - Exports to glb with the item skinned to the master skeleton (no new bones).
 - Object names follow the slot prefix.
