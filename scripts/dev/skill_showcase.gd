@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 	hero_light.global_position = hero.global_position + Vector3(0, 2.2, 0)
 	if follow and is_instance_valid(enemy):
 		var mid := (hero.global_position + enemy.global_position) * 0.5
-		_focus = _focus.lerp(Vector3(mid.x, 0.0, mid.z), 1.0 - exp(-3.0 * delta))
+		_focus = _focus.lerp(Vector3(mid.x, 0.0, mid.z), 1.0 - exp(-8.0 * delta))
 		_frame(_focus)
 
 
