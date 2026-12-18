@@ -31,6 +31,27 @@ POSES = {
         "grip": {"RightHand": (0.35, -1, -0.05)},  # hand direction; the haft is turned to +Z
         "curl": 1.2, "thumb": 0.5, "curl_only": "Right",
     },
+    "ranger": {  # longbow held low in the left hand, right hand near the quiver
+        "aim": {
+            "Spine": (0, 0.03, 1), "Head": (0.12, -0.08, 1),
+            "LeftUpperArm": (0.3, -0.18, -1), "LeftLowerArm": (0.12, -1, -0.45),
+            "RightUpperArm": (-0.3, 0.05, -1), "RightLowerArm": (-0.15, -0.3, -1), "RightHand": (-0.05, -0.1, -1),
+            "LeftUpperLeg": (0.12, -0.08, -1), "LeftLowerLeg": (0.05, 0.06, -1), "LeftFoot": (0.3, -1, -0.3),
+            "RightUpperLeg": (-0.12, 0.1, -1), "RightLowerLeg": (-0.04, 0.1, -1), "RightFoot": (-0.3, -1, -0.3),
+        },
+        "grip": {"LeftHand": (-0.2, -1, -0.15)},
+        "curl": 1.2, "thumb": 0.5, "curl_only": "Left",
+    },
+    "mage": {  # staff planted in the right hand, left hand open with the glyphs lit
+        "aim": {
+            "Spine": (0, 0.02, 1), "Head": (-0.05, -0.1, 1),
+            "RightUpperArm": (-0.22, -0.18, -1), "RightLowerArm": (-0.08, -1, -0.15),
+            "LeftUpperArm": (0.45, -0.25, -1), "LeftLowerArm": (0.35, -1, -0.2), "LeftHand": (0.4, -1, 0.1),
+            "LeftUpperLeg": (0.08, -0.03, -1), "RightUpperLeg": (-0.08, 0.04, -1),
+        },
+        "grip": {"RightHand": (0.35, -1, 0.0)},
+        "curl": 1.2, "thumb": 0.5, "curl_only": "Right",
+    },
     "fist_test": {  # deformation check: bent elbows, fists, knee bend, head turn
         "aim": {
             "LeftUpperArm": (0.45, -0.3, -0.85), "RightUpperArm": (-0.45, -0.6, -0.2),
