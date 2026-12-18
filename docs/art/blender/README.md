@@ -5,7 +5,9 @@ character without opening the Blender UI.
 
 ```
 python -m venv /tmp/bl && /tmp/bl/bin/pip install bpy==5.3.1 pillow numpy scikit-image
-/tmp/bl/bin/python build_body.py /tmp/eb 2        # base character (2 mm sculpt) -> base_body.blend + glb + normal map (~2 min)
+/tmp/bl/bin/python build_body_mh.py /tmp/eb MPFB_DATA   # base body v2 (CC0 MakeHuman, src/mpfb/data of mpfb2) -> base_body.blend + glb (~1 min)
+/tmp/bl/bin/python build_gear.py /tmp/eb1 warrior   # kits are still modelled on the v1 body (build_body.py) ...
+/tmp/bl/bin/python retarget_kit.py /tmp/eb1 /tmp/eb warrior   # ... then moved onto v2 (run game_ready, bake_kit, cloth_bones on /tmp/eb)
 /tmp/bl/bin/python build_gear.py /tmp/eb warrior  # or ranger / mage -> <class>_kit.blend + emberfall_<class>.glb
 /tmp/bl/bin/python render.py /tmp/eb/base_body.blend out.png three_q --pose fist_test
 /tmp/bl/bin/python render.py /tmp/eb/base_body.blend x.png three_q --bones          # x-ray skeleton

@@ -217,7 +217,7 @@ def map_joints(R, T):
     return N
 
 
-def pose_proxy(arm, N, girth=None):
+def pose_proxy(arm, N, girth=None, uniform=(), no_rotate=()):
     """Pose the proxy skeleton so every bone spans its new head->tail.
 
     Bones stretch along their length; across they scale by girth[bone] when given (torso:
@@ -237,8 +237,12 @@ def pose_proxy(arm, N, girth=None):
         u = Vector(pb.bone.tail_local) - Vector(pb.bone.head_local)
         w = Vector(t) - Vector(h)
         s = w.length / max(u.length, 1e-9)
-        rot = u.rotation_difference(w).to_matrix().to_4x4() @ rest.to_3x3().to_4x4()
+        # no_rotate: bones whose direction is a rig convention (spine, head), not anatomy
+        delta = Matrix() if pb.name in no_rotate else u.rotation_difference(w).to_matrix().to_4x4()
+        rot = delta @ rest.to_3x3().to_4x4()
         g = girth.get(pb.name, s)
+        if pb.name in uniform:  # e.g. the head: its bone length says little about its size
+            s = g
         pb.matrix = Matrix.Translation(Vector(h)) @ rot @ Matrix.Diagonal((g, s, g, 1))
         bpy.context.view_layer.update()
     bpy.ops.object.mode_set(mode="OBJECT")
