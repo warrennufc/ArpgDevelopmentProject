@@ -1,0 +1,59 @@
+# Character rig standard (base character v1)
+
+Every item in Emberfall is made for one body: the base character in
+`blender/export/emberfall_base_body.glb`. There is no character
+customisation. These rules keep every item riggable to that body.
+
+## The master
+
+| Thing | Value |
+| --- | --- |
+| Units, axes | Metres. Blender: Z up, character faces -Y. glTF/Godot: Y up, faces +Z after export. |
+| Height | 1.85 m, feet on 0, A-pose with arms 40 degrees below horizontal, palms down, fingers slightly spread |
+| Mesh | `Body` 22k triangles, 1 material (`Skin`), 2048 normal map; `LeftEye`/`RightEye` bone-parented |
+| Skeleton | `Skeleton`, 56 bones, Godot `SkeletonProfileHumanoid` names. `Root` sits at the origin and does not deform |
+| Influences | Max 4 bones per vertex, normalised |
+
+Bones: Root, Hips, Spine, Chest, UpperChest, Neck, Head, Jaw, LeftEye,
+RightEye; per side Shoulder, UpperArm, LowerArm, Hand, ThumbMetacarpal,
+ThumbProximal, ThumbDistal, Index/Middle/Ring/Little Proximal, Intermediate
+and Distal, UpperLeg, LowerLeg, Foot, Toes.
+
+## Slots and object names
+
+Name every item object `<Slot>_<Name>` so the game can swap by slot:
+`Head_`, `Shoulders_`, `Chest_`, `Hands_`, `Belt_`, `Legs_`, `Feet_`, `Back_`,
+`MainHand_`, `OffHand_`.
+
+## Two kinds of item
+
+1. **Worn (deforming): armour, cloth, gloves, boots.** Model in the rest pose
+   over the body. Bind to the same `Skeleton` with an Armature modifier and
+   copy weights from the body (Data Transfer, nearest face interpolated, all
+   vertex groups by name), then limit to 4 and normalise. Easiest route: start
+   from the body surface itself (`shell()` in `blender/build_gear.py` cuts a
+   region, smooths it, pushes it out and thickens it, so the weights already
+   match). Keep at least 5 mm clearance from the skin, more over joints.
+2. **Rigid: weapons, shields, helmets that do not deform, trinkets.** Bone
+   parent to one bone (Godot: `BoneAttachment3D`). Weapons go on `RightHand`
+   (main hand) or `LeftHand` (off hand) with the grip at the palm centre and
+   the haft along -Y in the rest pose. Shields go on `LeftLowerArm`.
+
+## Hiding the body under gear
+
+Body parts fully covered by an item should be hidden to avoid skin poking
+through in motion. Each worn item lists the body regions it covers (for
+example `Chest_Hauberk`: torso, upper arms); the game hides matching body
+masks. (Masks are the next art task; for now keep clearance generous.)
+
+## Budgets
+
+Worn piece 500 to 3,000 triangles; dressed character 20,000 to 30,000 with
+the body; weapon 300 to 2,000. Textures 1024 per piece, 2048 for the body.
+
+## Checks before an item is done
+
+- Pose test with `render.py --pose fist_test` and `--pose hero`: no skin
+  through the item at elbows, knees, shoulders, fingers.
+- Exports to glb with the item skinned to the master skeleton (no new bones).
+- Object names follow the slot prefix.

@@ -17,11 +17,25 @@ import bmesh  # noqa: E402  (bpy must load first)
 
 OUT = sys.argv[-1]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import build_body as bb  # noqa: E402
+import sdf_body as sb  # noqa: E402
 
 bpy.ops.wm.open_mainfile(filepath=os.path.join(OUT, "base_body.blend"))
 BODY = bpy.data.objects["Body"]
 ARM = bpy.data.objects["Skeleton"]
+
+
+def arm_pts(side):
+    sh, el, wr, f, _, _ = sb.arm_frame(side)
+    return Vector(sh), Vector(el), Vector(wr), Vector(wr + f * 0.19)
+
+
+FINGER_BONES = {side + d + seg for side in ("Left", "Right")
+                for d, segs in (("Thumb", ("Metacarpal", "Proximal", "Distal")),
+                                ("Index", ("Proximal", "Intermediate", "Distal")),
+                                ("Middle", ("Proximal", "Intermediate", "Distal")),
+                                ("Ring", ("Proximal", "Intermediate", "Distal")),
+                                ("Little", ("Proximal", "Intermediate", "Distal")))
+                for seg in segs}
 
 
 # ---------------------------------------------------------------- materials
@@ -144,7 +158,7 @@ def apply_all(ob):
         bpy.ops.object.modifier_apply(modifier=m.name)
 
 
-def shell(name, keep_bones, cuts, offset, thick, material, sub=0):
+def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0):
     """Clone the body surface for keep_bones, trim with planes, push out, thicken."""
     me = BODY.data.copy()
     ob = bpy.data.objects.new(name, me)
@@ -166,6 +180,10 @@ def shell(name, keep_bones, cuts, offset, thick, material, sub=0):
     bm.free()
     if sub:
         ob.modifiers.new("sub", "SUBSURF").levels = sub
+    if relax:  # cloth and mail drape over muscles instead of shrink-wrapping them
+        sm = ob.modifiers.new("relax", "SMOOTH")
+        sm.factor = 1.0
+        sm.iterations = relax
     d = ob.modifiers.new("push", "DISPLACE")
     d.mid_level = 0.0
     d.strength = offset
@@ -190,7 +208,7 @@ def arm_cut(t, keep_outer=False):
     """Planes across both arms at fraction t from shoulder (0) to wrist (1)."""
     cuts = []
     for side, region in ((1, ARM_L), (-1, ARM_R)):
-        sh, el, wr, _ = bb.arm_pts(side)
+        sh, el, wr, _ = arm_pts(side)
         path = [sh, el, wr]
         p = sh.lerp(el, t * 2) if t <= 0.5 else el.lerp(wr, (t - 0.5) * 2)
         n = (el - sh).normalized() if t <= 0.5 else (wr - el).normalized()
@@ -235,22 +253,22 @@ def thicken(ob, t, sub=1):
 
 
 # ---------------------------------------------------------------- kit pieces
-TORSO = {"pelvis", "spine", "chest", "upperarm_l", "upperarm_r", "forearm_l", "forearm_r",
-         "thigh_l", "thigh_r", "neck"}
+TORSO = {"Hips", "Spine", "Chest", "UpperChest", "Neck", "LeftShoulder", "RightShoulder",
+         "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "LeftUpperLeg", "RightUpperLeg"}
 pieces = []
 
-trews = shell("Legs_Trews", {"thigh_l", "thigh_r", "shin_l", "shin_r", "pelvis"},
+trews = shell("Legs_Trews", {"LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "Hips"},
               leg_cut(0.16),
               0.006, 0.004, M["wool"])
 pieces.append(trews)
 
 aketon = shell("Chest_Aketon", TORSO, arm_cut(0.72) + [((0, 0, 1.585), (0, 0, 1), ALL),
-               ((0, 0, 0.7), (0, 0, -1), ALL)], 0.014, 0.01, M["quilt"])
+               ((0, 0, 0.7), (0, 0, -1), ALL)], 0.016, 0.01, M["quilt"], relax=20)
 pieces.append(aketon)
 
 hauberk = shell("Chest_Hauberk", TORSO,
                 arm_cut(0.52) + [((0, 0, 1.56), (0, 0, 1), ALL), ((0, 0, 0.98), (0, 0, -1), ALL)],
-                0.03, 0.006, M["mail"])
+                0.034, 0.006, M["mail"], relax=30)
 pieces.append(hauberk)
 
 # mail skirt flaring from the waist to the knee, split front and back for stride
@@ -267,12 +285,12 @@ finish(skirt, M["mail"])
 rig_by_transfer(skirt)
 pieces.append(skirt)
 
-gloves = shell("Hands_Gloves", {"forearm_l", "forearm_r", "hand_l", "hand_r"},
+gloves = shell("Hands_Gloves", {"LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand"} | FINGER_BONES,
                arm_cut(0.68, keep_outer=True), 0.009, 0.006, M["leather"])
 pieces.append(gloves)
 
-boots = shell("Feet_Boots", {"shin_l", "shin_r", "foot_l", "foot_r"},
-              leg_cut(0.36, keep_lower=True), 0.012, 0.008, M["leather"])
+boots = shell("Feet_Boots", {"LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot", "LeftToes", "RightToes"},
+              leg_cut(0.36, keep_lower=True), 0.016, 0.008, M["leather"], relax=25)
 pieces.append(boots)
 
 # bascinet: tall pointed helm with an open face
@@ -324,7 +342,7 @@ pieces.append(buckle)
 
 # spaulders: layered steel lames over the deltoids
 for side, sx in ((1, "_l"), (-1, "_r")):
-    sh = bb.arm_pts(side)[0]
+    sh = arm_pts(side)[0]
     for i, (dz, r) in enumerate(((0.05, 0.125), (-0.005, 0.12), (-0.055, 0.112))):
         bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=r,
                                              location=sh + Vector((0.035 * side + 0.012 * i * side, 0, dz)))
@@ -418,17 +436,17 @@ def sparth():
 axe = sparth()
 GRIP = 1.09  # haft height held by the right hand
 # rest pose: the haft runs through the right palm along -Y (see poses.GRIP_REST)
-_, _, wr, ha = bb.arm_pts(-1)
+_, _, wr, ha = arm_pts(-1)
 palm = wr + (ha - wr) * 0.45
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 # grip point -> palm, haft +Z -> -Y
 axe.data.transform(Matrix.Translation(palm) @ Matrix.Rotation(math.pi / 2, 4, "X")
                    @ Matrix.Translation((0, 0, -GRIP)))
-# bone parent to hand_r (Blender bone parents sit at the bone tail)
-hb = ARM.data.bones["hand_r"]
+# bone parent to RightHand (Blender bone parents sit at the bone tail)
+hb = ARM.data.bones["RightHand"]
 axe.parent = ARM
 axe.parent_type = "BONE"
-axe.parent_bone = "hand_r"
+axe.parent_bone = "RightHand"
 axe.matrix_parent_inverse = (ARM.matrix_world @ hb.matrix_local
                              @ Matrix.Translation((0, hb.length, 0))).inverted()
 pieces.append(axe)

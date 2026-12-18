@@ -4,6 +4,30 @@ Status: proposal for M's review, 2026-12-18. v0.2 adds M's direction: one univer
 
 ![Art direction board](mockups/art_direction_board.png)
 
+## v0.4: base character model v1, the rigging master (2026-12-18)
+
+![Base character board](mockups/character/31_base_character_v1_board.png)
+
+M: get the base model right first; no character customisation; one model for
+rigging, and every item made later must rig easily onto it.
+
+- **Body:** sculpt-level source (1.5M triangles, built from ~170 anatomical
+  forms: muscles, five-finger hands, toes, face with lids, lips and ears),
+  reduced to a 22k-triangle game mesh with a baked 2048 normal map. Separate
+  eyeballs on eye bones.
+- **Skeleton:** 56 bones named to Godot's humanoid profile (Root, Hips, Spine,
+  Chest, UpperChest, Neck, Head, Jaw, eyes, shoulders, arms, full fingers,
+  legs, toes), so animations retarget in Godot without a bone map.
+- **Weights:** custom visibility-based solver (no bleeding between fingers or
+  legs), max 4 influences, tested on fists, elbows and knees.
+- **Items:** the rules for making gear that fits are in
+  [character-rig-standard.md](character-rig-standard.md). The Warrior kit has
+  been refitted to this body as proof.
+- Built by script in `blender/` (`sdf_body.py`, `build_body.py`); exported to
+  `blender/export/emberfall_base_body.glb`.
+- Next: proper edge-loop retopology by hand, skin texture and hand-painted
+  face, LODs.
+
 ## v0.3: first Blender model (2026-12-18)
 
 ![Blender warrior board](mockups/character/30_blender_warrior_board.png)
@@ -56,7 +80,7 @@ M's direction: more detail on the character; **one universal character model wit
 
 | Asset | Budget |
 | --- | --- |
-| Base body | 8,000 to 12,000 triangles, 1 skin material |
+| Base body | ~22,000 triangles plus a 2048 normal map (v0.4), 1 skin material |
 | Gear piece | 500 to 3,000 triangles each; a fully dressed character 20,000 to 30,000 |
 | Common enemy | 4,000 to 10,000 triangles |
 | Boss | up to 40,000 triangles |
@@ -66,7 +90,7 @@ The mock-ups here are built from primitive shapes to show the system and the lig
 
 ## The look in one line
 
-**A cold, grey-blue world under the Long Dusk, where the only warm colour is fire and the ember in the player's chest.** Warm light means safety; the edge of the light is where danger starts. Everything is low-poly and flat-shaded, seen from the fixed isometric camera.
+**A cold, grey-blue world under the Long Dusk, where the only warm colour is fire and the ember in the player's chest.** Warm light means safety; the edge of the light is where danger starts. Characters are detailed and heroic (one shared body, see v0.4); the world is modelled with clean shapes and painted textures, seen from the fixed isometric camera.
 
 ## Pillars
 
@@ -92,7 +116,7 @@ The mock-ups here are built from primitive shapes to show the system and the lig
 | Ember | `#FF8A2A`, `#FFC46A`, `#FFA040`. Player chest glow, player light, fire, beacons, player attack trails. Nothing else may glow orange. |
 | Hostile | `#B6FF3A` (Sluagh eye green) for enemy eyes, enemy rings and hazards such as the toxic tide. Every enemy shows it somewhere. |
 | Telegraph | `#E0352B`, used only for ground warnings of incoming enemy attacks. Never used for decoration. |
-| Rarity | Common bone, magic blue, rare yellow, unique starglass violet. Shown on the drop beam, label and item frame only. |
+| Rarity | Common white, magic blue, rare yellow, unique orange (M, 2026-12-18; a deeper amber-gold with a tall beam is proposed so it stays distinct from fire). Shown on the drop beam, label and item frame only. |
 | Act accents | Each act adds one or two accent hues on top of the dusk base (see below). |
 
 ## Light
@@ -177,4 +201,4 @@ The images in `mockups/` are rendered from simple low-poly shapes with the game'
 
 - Approve "ember against the dusk": orange only for the player, fire and beacons.
 - Approve the reserved signal colours: hostile green, telegraph red.
-- Unique items in starglass violet (proposed) or another colour.
+- Unique items: M chose orange (2026-12-18); amber-gold shade proposed to keep it apart from fire.

@@ -4,28 +4,33 @@ Everything here is plain Python driving Blender, so any agent can rebuild the
 character without opening the Blender UI.
 
 ```
-python -m venv /tmp/bl && /tmp/bl/bin/pip install bpy==5.3.1 pillow numpy
-/tmp/bl/bin/python build_body.py /tmp/eb          # base body + 17-bone skeleton -> base_body.blend
+python -m venv /tmp/bl && /tmp/bl/bin/pip install bpy==5.3.1 pillow numpy scikit-image
+/tmp/bl/bin/python build_body.py /tmp/eb 2        # base character (2 mm sculpt) -> base_body.blend + glb + normal map (~2 min)
 /tmp/bl/bin/python build_gear.py /tmp/eb          # Warrior heavy kit -> warrior_heavy.blend + emberfall_warrior.glb
-/tmp/bl/bin/python render.py /tmp/eb/warrior_heavy.blend out.png three_q --pose hero
+/tmp/bl/bin/python render.py /tmp/eb/base_body.blend out.png three_q --pose fist_test
+/tmp/bl/bin/python render.py /tmp/eb/base_body.blend x.png three_q --bones          # x-ray skeleton
 /tmp/bl/bin/python render.py /tmp/eb/warrior_heavy.blend game.png game --pose hero --floor dungeon --w 1600 --h 900
 python3 board.py /tmp/eb board.png                 # expects the f_*.png renders
 ```
 
-- `build_body.py`: sculpt-free base body (skin-modifier core + muscle volumes,
-  voxel remesh, decimate to 11k tris), auto-weighted to the 17-bone skeleton
-  used in the v0.2 mock-ups.
-- `build_gear.py`: worn pieces are cut from the body surface (so they inherit
-  its skin weights) or skinned by weight transfer from the nearest body face.
-  Weapons are bone-parented to `hand_r` (Godot: `BoneAttachment3D`). Object
-  names start with the slot: `Head_`, `Shoulders_`, `Chest_`, `Hands_`,
-  `Belt_`, `Legs_`, `Feet_`, `MainHand_`.
-- `poses.py`: armature-space pose library (`apose`, `hero`).
-- `render.py`: Cycles CPU (works headless, no GPU), studio or in-game camera;
-  bloom is added in post because the Blender 5 compositor needs a GPU.
-- `export/emberfall_warrior.glb`: skinned glTF, 1 skeleton, 21 meshes. Kept
-  under `docs/` (ignored by Godot) until the Gameplay team wants it in-engine.
+- `sdf_body.py`: the anatomy. ~170 primitives (muscle masses, phalanges, face
+  features) smooth-unioned into a signed distance field, meshed with marching
+  cubes. Edit landmarks and forms here; everything else follows.
+- `build_body.py`: sculpt -> even remesh -> 22k-triangle game mesh, UVs,
+  2048 normal bake, 56-bone Godot-humanoid skeleton, visibility-based skin
+  weights (bone heat bled between limbs on this mesh), eyes, glb export.
+- `build_gear.py`: worn pieces are cut from the body surface (inheriting its
+  weights) or skinned by weight transfer; weapons bone-parented to
+  `RightHand`. See `../character-rig-standard.md`.
+- `poses.py`: armature-space pose library (`apose`, `relaxed`, `hero`,
+  `fist_test`).
+- `render.py`: Cycles CPU (headless), studio, close-up (`--focus`, `--scale`,
+  `--dir=x,y,z`), x-ray (`--bones`) or in-game camera; bloom in post.
+- `export/`: `emberfall_base_body.glb` (rigging master) and
+  `emberfall_warrior.glb`, kept under `docs/` (ignored by Godot) until the
+  Gameplay team pulls them in-engine.
 
-Limits: procedural materials do not survive glTF export (base colours do).
-This is a blockout; production needs a sculpted face, UVs and hand-painted
-maps, and LODs to bring the dressed kit from ~70k to 25-30k tris.
+Limits: procedural gear materials do not survive glTF export (base colours
+and the body normal map do). The game mesh is a decimated triangle mesh;
+hand retopology into edge loops, a painted skin texture and LODs come next.
+QuadriFlow refuses to run headless, so it is not used.

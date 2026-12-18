@@ -21,6 +21,11 @@ ap.add_argument("--samples", type=int, default=48)
 ap.add_argument("--floor", default="studio")  # studio | dungeon
 ap.add_argument("--bloom", type=float, default=0.6)
 ap.add_argument("--hide", default="")
+ap.add_argument("--bones", action="store_true")  # x-ray: ghost body + bone sticks
+ap.add_argument("--nonormal", action="store_true")  # ignore baked normal maps
+ap.add_argument("--focus", default="0,0,1.0")  # studio views: look-at point
+ap.add_argument("--dir", default="")  # studio views: camera direction from the focus, x,y,z
+ap.add_argument("--scale", type=float, default=2.25)  # studio views: ortho height (m)
 args = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
 
 bpy.ops.wm.open_mainfile(filepath=args.blend)
@@ -29,9 +34,52 @@ for n in filter(None, args.hide.split(",")):
     if n in bpy.data.objects:
         bpy.data.objects[n].hide_render = True
 
+if args.nonormal:
+    for m in bpy.data.materials:
+        if m.node_tree:
+            for l in list(m.node_tree.links):
+                if l.to_socket.name == "Normal" and l.from_node.type == "NORMAL_MAP":
+                    m.node_tree.links.remove(l)
+
 if args.pose:
     import poses  # noqa: E402  (same folder)
     poses.apply(bpy.data.objects["Skeleton"], args.pose)
+
+if args.bones:
+    import bmesh
+
+    arm_ob = bpy.data.objects["Skeleton"]
+    bpy.context.view_layer.update()
+    bm = bmesh.new()
+    for pb in arm_ob.pose.bones:
+        if pb.name == "Root":
+            continue
+        h = arm_ob.matrix_world @ pb.head
+        t = arm_ob.matrix_world @ pb.tail
+        d = t - h
+        ln = d.length
+        r = max(0.004, min(0.022, ln * 0.09))
+        side = d.orthogonal().normalized() * r
+        side2 = d.normalized().cross(side)
+        mid = h + d * 0.18
+        vs = [bm.verts.new(p) for p in (h, mid + side, mid + side2, mid - side, mid - side2, t)]
+        for a, b in ((1, 2), (2, 3), (3, 4), (4, 1)):
+            bm.faces.new((vs[0], vs[a], vs[b]))
+            bm.faces.new((vs[5], vs[b], vs[a]))
+    me = bpy.data.meshes.new("BoneViz")
+    bm.to_mesh(me)
+    bv = bpy.data.objects.new("BoneViz", me)
+    sc.collection.objects.link(bv)
+    bmat = bpy.data.materials.new("BoneMat")
+    bmat.use_nodes = True
+    bp = bmat.node_tree.nodes["Principled BSDF"]
+    bp.inputs["Base Color"].default_value = (0.55, 0.8, 1.0, 1)
+    bp.inputs["Emission Color"].default_value = (0.45, 0.75, 1.0, 1)
+    bp.inputs["Emission Strength"].default_value = 2.0
+    me.materials.append(bmat)
+    for m in bpy.data.materials:
+        if m.name in ("Skin", "Eye") and m.node_tree:
+            m.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.18
 
 # ---- render settings
 sc.render.engine = "CYCLES"
@@ -156,13 +204,14 @@ if args.view == "game":
     cam.rotation_euler = (tgt - cam.location).to_track_quat("-Z", "Y").to_euler()
 else:
     cd.type = "ORTHO"
-    cd.ortho_scale = 2.25
-    ang = {"front": 0, "three_q": -35, "side": -90, "back": 180}[args.view]
+    cd.ortho_scale = args.scale
+    ang = {"front": 0, "three_q": -35, "side": -90, "back": 180, "left": 90}[args.view]
     a = math.radians(ang)
-    cam.location = Vector((math.sin(a) * -10, -math.cos(a) * 10, 1.0))
-    cam.rotation_euler = Euler((math.radians(90), 0, a), "XYZ")
-    cam.rotation_euler.z = -a if False else math.atan2(cam.location.x, -cam.location.y)
-    cam.rotation_euler = (Vector((0, 0, 1.0)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+    tgt = Vector(tuple(float(x) for x in args.focus.split(",")))
+    cam.location = tgt + Vector((math.sin(a) * -10, -math.cos(a) * 10, 0.0))
+    if args.dir:
+        cam.location = tgt + Vector(tuple(float(x) for x in args.dir.split(","))).normalized() * 10
+    cam.rotation_euler = (tgt - cam.location).to_track_quat("-Z", "Y").to_euler()
 
 sc.render.filepath = args.out
 bpy.ops.render.render(write_still=True)
