@@ -17,6 +17,7 @@ const params = new URLSearchParams(location.search);
 const SCENE = params.get('s') || 'shore';
 const LIT = params.get('lit') !== '0';
 const SIL = params.get('sil') === '1';
+const CLEAN = params.get('clean') === '1'; // clean low-poly variant: fewer, smoother shapes, no facet jitter
 const BLACK = new THREE.MeshBasicMaterial({ color: 0x111111, side: THREE.DoubleSide });
 const W = innerWidth, H = innerHeight;
 
@@ -54,7 +55,7 @@ const mats = {};
 function mat(hex, opts = {}) {
   if (SIL) return BLACK;
   const k = hex + JSON.stringify(opts);
-  if (!mats[k]) mats[k] = new THREE.MeshStandardMaterial({ color: hex, flatShading: true, roughness: 0.95, metalness: 0, ...opts });
+  if (!mats[k]) mats[k] = new THREE.MeshStandardMaterial({ color: hex, flatShading: !CLEAN, roughness: CLEAN ? 0.75 : 0.95, metalness: 0, ...opts });
   return mats[k];
 }
 function glow(hex, intensity = 2) { if (SIL) return BLACK; return new THREE.MeshStandardMaterial({ color: 0x000000, emissive: hex, emissiveIntensity: Math.min(intensity * 0.45, 1.4), flatShading: true }); }
@@ -62,6 +63,7 @@ function add(mesh, x = 0, y = 0, z = 0, cast = true, recv = true) {
   mesh.position.set(x, y, z); mesh.castShadow = cast; mesh.receiveShadow = recv; scene.add(mesh); return mesh;
 }
 function jitter(geo, amt) {
+  if (CLEAN) { geo.computeVertexNormals(); return geo; }
   geo = geo.toNonIndexed ? geo : geo;
   const p = geo.attributes.position; const map = new Map();
   for (let i = 0; i < p.count; i++) {
@@ -340,6 +342,68 @@ function tower(x, z, h, r, col, broken = true) {
   g.position.set(x, 0, z); scene.add(shadowAll(g)); return g;
 }
 
+
+// ---------- clean low-poly variants (CLEAN=1): rounded primitives, smooth shading, bigger heads ----------
+const SEG = 12;
+function cap(r, len, col, x, y, z, sx = 1, sz = 1) { const mm = m(new THREE.CapsuleGeometry(r, len, 4, SEG), mat(col), x, y, z); mm.scale.set(sx, 1, sz); return mm; }
+function sph(r, col, x, y, z, sx = 1, sy = 1, sz = 1) { const mm = m(new THREE.SphereGeometry(r, SEG + 4, 10), mat(col), x, y, z); mm.scale.set(sx, sy, sz); return mm; }
+function gsph(r, col, x, y, z, I = 3) { const mm = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), glow(col, I)); mm.position.set(x, y, z); return mm; }
+function cAshvarr(x, z, rotY = 0, opts = {}) {
+  const g = new THREE.Group(); const mail = 0x75726d, coat = 0x7a3f24, skin = 0x8a8f8c, dark = 0x2c2622, iron = 0x8e8a84;
+  g.add(cap(0.13, 0.4, dark, -0.18, 0.33, 0)); g.add(cap(0.13, 0.4, dark, 0.18, 0.33, 0));
+  g.add(m(new THREE.CylinderGeometry(0.42, 0.5, 0.42, SEG), mat(coat), 0, 0.72, 0));
+  g.add(cap(0.42, 0.35, mail, 0, 1.18, 0, 1.15, 0.85));
+  for (const sx of [-1, 1]) { g.add(sph(0.27, mail, sx * 0.56, 1.42, 0)); g.add(cap(0.11, 0.42, coat, sx * 0.64, 1.0, 0.05)); g.add(sph(0.11, skin, sx * 0.64, 0.68, 0.08)); }
+  g.add(sph(0.27, skin, 0, 1.82, 0.04)); g.add(sph(0.17, 0x2b2522, 0, 1.68, 0.2, 1.2, 0.8, 0.7));
+  g.add(m(new THREE.ConeGeometry(0.3, 0.32, SEG), mat(iron), 0, 2.07, 0.02));
+  g.add(gsph(0.08, 0xff8a2a, 0, 1.22, 0.4));
+  const haft = m(new THREE.CylinderGeometry(0.035, 0.035, 2.0, 8), mat(0x4a3420), 0.82, 1.05, 0.22); g.add(haft);
+  const blade = m(new THREE.CylinderGeometry(0.32, 0.32, 0.05, SEG, 1, false, 0, Math.PI), mat(0xb8b2a6, { metalness: 0.4 }), 0.82, 1.85, 0.3); blade.rotation.z = Math.PI / 2; blade.rotation.y = Math.PI / 2; g.add(blade);
+  return finish(g, x, z, rotY, opts);
+}
+function cVeyl(x, z, rotY = 0, opts = {}) {
+  const g = new THREE.Group(); const wool = 0x3f6a62, leather = 0x5a3f2a, skin = 0xa07b5c;
+  g.add(cap(0.1, 0.62, 0x23211e, -0.12, 0.42, 0)); g.add(cap(0.1, 0.62, 0x23211e, 0.12, 0.42, 0));
+  g.add(cap(0.22, 0.45, leather, 0, 1.25, 0, 1, 0.8));
+  const cl = m(new THREE.CylinderGeometry(0.3, 0.55, 1.45, SEG + 4, 1, true, Math.PI * 0.2, Math.PI * 1.6), mat(wool, { side: THREE.DoubleSide }), 0, 0.98, 0); cl.rotation.y = Math.PI; g.add(cl);
+  g.add(sph(0.22, skin, 0, 1.82, 0.03));
+  g.add(sph(0.27, wool, 0, 1.88, -0.04, 1, 1, 1.05)); g.add(m(new THREE.ConeGeometry(0.16, 0.3, SEG), mat(wool), 0, 2.12, -0.12));
+  g.add(sph(0.2, skin, 0, 1.8, 0.1, 0.95, 0.95, 0.8));
+  g.add(gsph(0.065, 0xff8a2a, 0, 1.3, 0.22));
+  const bow = m(new THREE.TorusGeometry(0.78, 0.025, 6, 24, Math.PI * 0.9), mat(0x4a3420), 0, 1.35, -0.42); bow.rotation.z = Math.PI / 2 + 0.55; g.add(bow);
+  return finish(g, x, z, rotY, opts);
+}
+function cOssari(x, z, rotY = 0, opts = {}) {
+  const g = new THREE.Group(); const robe = 0xd6d0c2, wrap = 0x2b2838, skin = 0xe0d6ca;
+  g.add(m(new THREE.ConeGeometry(0.42, 1.3, SEG + 4, 1, false), mat(robe), 0, 0.65, 0));
+  g.add(cap(0.19, 0.4, wrap, 0, 1.38, 0));
+  g.add(sph(0.21, skin, 0, 1.86, 0.02));
+  g.add(m(new THREE.CylinderGeometry(0.14, 0.22, 0.3, SEG), mat(wrap), 0, 2.08, -0.01)); g.add(m(new THREE.ConeGeometry(0.14, 0.32, SEG), mat(wrap), 0, 2.38, -0.01));
+  g.add(cap(0.08, 0.4, wrap, -0.27, 1.3, 0)); const ar = cap(0.08, 0.4, wrap, 0.3, 1.66, 0.04); ar.rotation.z = 0.35; g.add(ar);
+  for (const [gx, gy, rz] of [[-0.27, 1.22, 0], [0.36, 1.6, 0.35]]) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.022, 6, 16), glow(0x7a8cff, 3)); t.position.set(gx, gy, 0); t.rotation.x = Math.PI / 2; t.rotation.y = rz; g.add(t); }
+  g.add(gsph(0.07, 0xff8a2a, 0, 1.45, 0.19));
+  g.add(m(new THREE.CylinderGeometry(0.03, 0.035, 2.5, 8), mat(0x3a3048), 0.46, 1.45, 0.08));
+  const f = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 1), glow(0xb09aff, 3)); f.position.set(0.46, 2.8, 0.08); g.add(f);
+  if (LIT && opts.focusLight !== false) { const L = new THREE.PointLight(0x9a7cff, 3, 4, 2); L.position.set(0.5, 2.8, 0.1); g.add(L); }
+  return finish(g, x, z, rotY, opts);
+}
+function cWretch(x, z, rotY = 0, opts = {}) {
+  const skin = opts.skin ?? 0x4a4f44, eye = opts.eye ?? 0xb6ff3a, s = opts.scale ?? 1; const g = new THREE.Group();
+  g.add(sph(0.44, skin, 0, 0.92, -0.05, 1, 0.8, 1.05)); g.add(sph(0.22, skin, 0, 0.98, 0.42));
+  for (const sx of [-1, 1]) { g.add(gsph(0.045, eye, sx * 0.08, 1.03, 0.62, 5)); const a = cap(0.06, 0.8, skin, sx * 0.42, 0.55, 0.25); a.rotation.x = -0.5; g.add(a); g.add(cap(0.07, 0.45, skin, sx * 0.18, 0.32, -0.05)); }
+  for (let i = 0; i < 4; i++) { const sp = m(new THREE.ConeGeometry(0.05, 0.25, 8), mat(0xcfc6b0), 0, 1.28 - i * 0.05, -0.15 - i * 0.12); sp.rotation.x = -0.7; g.add(sp); }
+  g.scale.setScalar(s); g.position.set(x, 0, z); g.rotation.y = rotY; scene.add(shadowAll(g)); return g;
+}
+function cRevenant(x, z, rotY = 0, s = 1) {
+  const g = new THREE.Group(); const a = 0x2d2c2e;
+  g.add(cap(0.11, 0.65, a, -0.14, 0.45, 0)); g.add(cap(0.11, 0.65, a, 0.14, 0.45, 0));
+  g.add(m(new THREE.ConeGeometry(0.42, 1.1, SEG, 1, true), mat(0x1c1a1f, { side: THREE.DoubleSide }), 0, 0.75, 0));
+  g.add(cap(0.3, 0.55, a, 0, 1.4, 0, 1.1, 0.8)); g.add(m(new THREE.CylinderGeometry(0.18, 0.2, 0.42, SEG), mat(a), 0, 2.0, 0)); g.add(m(new THREE.ConeGeometry(0.07, 0.45, 8), mat(a), 0, 2.4, 0));
+  const e = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.02), glow(0xb6ff3a, 5)); e.position.set(0, 2.03, 0.2); g.add(e);
+  g.add(m(new THREE.CylinderGeometry(0.025, 0.025, 2.8, 6), mat(0x24232a), 0.45, 1.4, 0.1)); g.add(m(new THREE.ConeGeometry(0.07, 0.35, 8), mat(0x8a8782), 0.45, 2.95, 0.1));
+  g.scale.setScalar(s); g.position.set(x, 0, z); g.rotation.y = rotY; scene.add(shadowAll(g)); return g;
+}
+if (CLEAN) { ashvarr = cAshvarr; veyl = cVeyl; ossari = cOssari; wretch = cWretch; revenant = cRevenant; }
 // ---------- scenes ----------
 const S = {};
 function dusk(bg, fogNear, fogFar, sky, groundCol, hemiI, moonCol, moonI, moonDir) {
