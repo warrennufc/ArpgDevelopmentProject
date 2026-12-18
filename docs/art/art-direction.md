@@ -130,7 +130,7 @@ The mock-ups here are built from primitive shapes to show the system and the lig
 | Ember | `#FF8A2A`, `#FFC46A`, `#FFA040`. Player chest glow, player light, fire, beacons, player attack trails. Nothing else may glow orange. |
 | Hostile | `#B6FF3A` (Sluagh eye green) for enemy eyes, enemy rings and hazards such as the toxic tide. Every enemy shows it somewhere. |
 | Telegraph | `#E0352B`, used only for ground warnings of incoming enemy attacks. Never used for decoration. |
-| Rarity | Common white, magic blue, rare yellow, unique orange (M, 2026-12-18; a deeper amber-gold with a tall beam is proposed so it stays distinct from fire). Shown on the drop beam, label and item frame only. |
+| Rarity | Common white, magic blue, rare yellow, unique orange in a deeper amber-gold with a tall light beam on the drop, so it reads as loot, not fire (M, 2026-12-18). Shown on the drop beam, label and item frame only. |
 | Act accents | Each act adds one or two accent hues on top of the dusk base (see below). |
 
 ## Light
@@ -218,6 +218,12 @@ hidden body removed: Warrior 28.6k, Ranger 31.9k, Mage 31.6k. Metals read
 darker in the Compatibility renderer without reflection probes; the game scene
 needs a ReflectionProbe or sky.
 
+## v0.6 Performance and shading test (2026-12-18)
+
+Benchmark and detail budget in [performance-budget.md](performance-budget.md).
+Side-by-side of the current shading and a stylised painterly treatment, same
+scene in Godot: [36_shading_pbr_vs_stylised.png](mockups/character/36_shading_pbr_vs_stylised.png).
+
 ## Next
 
 1. Turn the lineup into real Godot placeholder models for the three peoples and the wretch (issue #14 can build on this).
@@ -228,4 +234,4 @@ needs a ReflectionProbe or sky.
 
 - Approve "ember against the dusk": orange only for the player, fire and beacons.
 - Approve the reserved signal colours: hostile green, telegraph red.
-- Unique items: M chose orange (2026-12-18); amber-gold shade proposed to keep it apart from fire.
+- Unique items: DECIDED by M (2026-12-18): deeper amber-gold orange with a tall drop beam. Starglass violet is not a rarity colour; Chaos stays dark purple.
