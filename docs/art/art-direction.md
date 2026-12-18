@@ -1,8 +1,51 @@
-# Emberfall art direction (v0.1)
+# Emberfall art direction (v0.2)
 
-Status: proposal for M's review, 2026-12-18. Owner: Art & Audio. Place and people names are still settling in the Story and Characters threads, so this doc uses class and act names where it can.
+Status: proposal for M's review, 2026-12-18. v0.2 adds M's direction: one universal character model with gear attached, more detailed modelling, and rich glow lighting. Owner: Art & Audio. Place and people names are still settling in the Story and Characters threads, so this doc uses class and act names where it can.
 
 ![Art direction board](mockups/art_direction_board.png)
+
+## v0.2: universal character and rich lighting (M, 2026-12-18)
+
+![Universal character board](mockups/character/board.png)
+
+M's direction: more detail on the character; **one universal character model with armour and gear rigged onto it**; modelling with more polygons in a chunky, heroic ARPG style; and **rich, glowing lighting effects**. This replaces the flat-shaded "chunky low-poly" rule for characters (pillar 3) and the character budgets below. The voxel and clean low-poly options in `mockups/style-options/` were considered and dropped. Inspiration only: nothing is copied from any existing game.
+
+### One body, many kits
+
+| Part | Rule |
+| --- | --- |
+| Base body | One shared, fully skinned body mesh (two body types later if needed) with simple underclothes. Heroic proportions: broad shoulders, big hands and feet, slightly large head, so gear reads from the camera. |
+| Skeleton | One humanoid skeleton for every character: pelvis, spine, chest, neck, head, and per side upper arm, forearm, hand, thigh, shin, foot (17 bones in the mock-up; finger and cloth bones can be added). |
+| Gear slots (10 visible) | Head, Shoulders, Chest, Hands, Belt, Legs, Feet, Back, Main hand, Off hand. Jewellery has no mesh. Matches the 10 gear slots in the combat spec. |
+| Rigid gear | Helms, pauldrons, weapons, shields, quivers: attached to one bone (Godot `BoneAttachment3D`). |
+| Deforming gear | Chest pieces, robes, mantles, trousers, boots: skinned to the same skeleton so they bend with the body. Each piece hides the body parts it covers to avoid clipping. |
+| Animation | One animation set on the shared skeleton drives every gear combination; weapon type picks the attack set (axe, bow, staff). |
+| Kits, not classes | The mock-up shows three gear sets on one body (heavy: mail and axe; light: wool mantle and bow; caster: robe and staff), so the model works whether or not the game keeps classes. |
+| Ember | Every character keeps the small ember glow at the chest; it shows through gaps in armour. |
+
+### Lighting (glow-rich, still grim)
+
+| Element | Rule |
+| --- | --- |
+| Key light | Warm from fires, braziers and the player's ember; the brightest thing near the player. |
+| Rim light | A cold blue light from behind the camera's view in every zone, so armour edges and silhouettes glow against the dark. |
+| Bloom | On, tuned so only emissive things bloom: fire, the ember, skill effects, magic gems, enemy eyes, loot beams. Godot: Environment glow with HDR threshold about 0.8. |
+| Skill effects | Bright additive arcs, rings and sparks that bloom, coloured by damage type (fire orange, frost pale blue, lightning white-violet, chaos green). Player identity stays orange. |
+| Metal | Polished metal with strong highlights so the rim light reads; cloth and leather rough. |
+| Ambient | Dim and cold (the Long Dusk). Saturation lives in the lights and effects, not in the ambient. |
+| Godot 4 settings | Forward+, ACES or Filmic tonemap, glow on, SSAO on, soft shadows on the key light and the player light, volumetric fog light in caves and the capital. |
+
+### Character budgets (replace the v0.1 numbers)
+
+| Asset | Budget |
+| --- | --- |
+| Base body | 8,000 to 12,000 triangles, 1 skin material |
+| Gear piece | 500 to 3,000 triangles each; a fully dressed character 20,000 to 30,000 |
+| Common enemy | 4,000 to 10,000 triangles |
+| Boss | up to 40,000 triangles |
+| Textures | Hand-painted style albedo, 1024 x 1024 per gear piece (2048 for the body and bosses), light normal maps on metal only, emissive masks for glow |
+
+The mock-ups here are built from primitive shapes to show the system and the lighting. Production assets need real modelling and painting (Blender), which is the next art task.
 
 ## The look in one line
 
@@ -12,7 +55,7 @@ Status: proposal for M's review, 2026-12-18. Owner: Art & Audio. Place and peopl
 
 1. **Ember against the dusk.** The world is desaturated and cold. Orange and gold are reserved for the player, fire, beacons and campfires. If something warm appears in the world, it is either safe or it is the player's doing.
 2. **Readable first.** Combat must read on the plain white test floor and in the darkest act. The player, every enemy, every telegraph and every hit must be clear at gameplay distance. Pretty never wins over readable.
-3. **Chunky low-poly, honest faces.** Flat shading, visible facets, no texture detail. Shapes carry the design; colour comes from a small palette, not from textures.
+3. **Chunky, heroic and detailed (v0.2).** Characters are modelled with more polygons and hand-painted textures; big readable shapes first, detail second. (v0.1 said flat-shaded low-poly; superseded for characters.)
 4. **Darkness is navy, not black.** Dark areas are deep blue-grey so silhouettes still read. Pure black is only for openings (doors, mine mouths, pits).
 5. **Original, with an Irish 1300-1600 tone.** M chose Ireland 1300-1600 (anglicised Irish names) for the land of Dorcha on 2026-12-18. It fits the grim mood: wet black rock, sea cliffs, peat bog, standing stones, ring forts, round towers, drystone walls, beehive huts, carved knotwork worn smooth, ruined abbeys, tower houses, gallowglass axes, holy wells and pilgrim hospices. Used as flavour in shapes and props, never copied from another game or from real sacred sites.
 
@@ -91,7 +134,7 @@ The three peoples must be told apart by silhouette alone (see the silhouette tes
 - Ash or snow flecks drift in every outdoor zone, sparse enough not to look like stars.
 - Telegraph red, player orange and hostile green must never appear in props.
 
-## Technical budgets (Windows target, Forward+)
+## Technical budgets (Windows target, Forward+; character rows superseded by v0.2)
 
 | Asset | Budget |
 | --- | --- |

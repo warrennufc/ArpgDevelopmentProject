@@ -14,3 +14,5 @@ python3 board.py     # contact sheet of the mock-ups in out/
 Query parameters for `scene.html`: `s` scene (`wreck`, `saltgrave`, `ironteeth`, `glimmerwild`, `solmere`, `floor`, `lineup`), `view` world units across the screen, `tx`/`ty`/`tz` camera target, `exp` exposure, `lit=0` turns off warm lights, `sil=1` renders silhouettes.
 
 The commands used for the current images are in the PR that added them. Everything here is original and made from primitive shapes.
+
+`character.html` (v0.2): the universal character mock-up. One base body on a bone hierarchy, gear meshes parented to bones, bloom via three.js post-processing. Scenes: `base`, `slots`, `loadouts`, `combat`. `voxel.html` and `scene.html?clean=1` are the dropped style options.
