@@ -45,8 +45,12 @@ and about 75% of drops are usable by the player's class.
   - 1 capstone, 1 rank
 - Tier 2 opens after 5 points spent in that tree, tier 3 after 10, and tier 4
   after 15. The capstone needs 20 points in the tree and character level 30.
-- Tier 1 holds 2 actives, so the player has a skill at level 1 and 3 to 4
-  actives by level 10.
+- Each class also has one core skill learned at level 1, outside the trees
+  (Warrior Sundering Strike, Ranger Blast Shot, Mage Fireball). Tier 1 holds 2
+  actives, so the player has 3 to 4 actives by level 10.
+- The single source for skill names and effects is the Skills tab of the
+  combat doc: https://claude.ai/artifact/E2r21mYWaixLEV9R8bsYbz (16 skills per
+  class).
 - Some passives boost skills in the class's other trees (cross-tree synergy).
 - Each tree leans on one weapon setup. Skills are tagged Melee, Ranged or
   Spell and need a matching weapon.
