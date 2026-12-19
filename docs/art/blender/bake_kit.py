@@ -2,7 +2,7 @@
 
 python bake_kit.py OUT_DIR warrior|ranger|mage [--alt]
 Reads OUT_DIR/<class>_kit.blend (or <class>_alt.blend), writes OUT_DIR/<class>_textured.blend,
-OUT_DIR/emberfall_<class>.glb and the atlas PNGs (<class>[_alt]_basecolor/_mr/_emissive/_normal.png).
+OUT_DIR/emberfall_<class>.glb and the atlas PNGs (<class>_basecolor/_mr/_emissive/_normal.png).
 
 Every gear object shares one 2048 atlas: base colour (colour x baked AO for a
 hand-painted look), metallic-roughness (G roughness, B metal), emissive and a
@@ -138,7 +138,7 @@ def save(arr, name, color):
     a = np.clip(arr, 0, 1)
     if color:  # Blender float pixels are linear; store sRGB
         a = np.where(a <= 0.0031308, a * 12.92, 1.055 * np.power(a, 1 / 2.4) - 0.055)
-    path = os.path.join(OUT, f"{KIT}{'_alt' if ALT else ''}_{name}.png")  # own files per setup: parallel bakes raced
+    path = os.path.join(OUT, f"{KIT}{'_alt' if ALT else ''}_{name}.png")  # alt bakes must not share PNGs
     Image.fromarray((a[::-1] * 255).astype(np.uint8)).save(path)
     img = bpy.data.images.load(path)
     img.colorspace_settings.name = "sRGB" if color else "Non-Color"
