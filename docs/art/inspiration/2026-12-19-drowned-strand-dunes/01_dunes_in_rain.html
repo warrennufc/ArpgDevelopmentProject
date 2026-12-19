@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c" width="1600" height="900"></canvas>
+<script>
+// Drowned Strand: intertwining dunes and sea channels in rain and fog.
+const c = document.getElementById("c"), g = c.getContext("2d");
+const W = 1600, H = 900;
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const rgb = (a, al = 1) => `rgba(${a[0]},${a[1]},${a[2]},${al})`;
+const FOG = [74, 86, 98];
+
+// sky / far fog
+let sky = g.createLinearGradient(0, 0, 0, H);
+sky.addColorStop(0, "#20293a"); sky.addColorStop(0.35, "#3c4858"); sky.addColorStop(1, "#1a222c");
+g.fillStyle = sky; g.fillRect(0, 0, W, H);
+
+// bands far -> near; alternate sea and sand
+const bands = [];
+let y = 150;
+for (let i = 0; i < 12; i++) {
+  const t = i / 11;
+  bands.push({
+    type: i === 0 ? "sea" : (i % 2 ? "sand" : "sea"),
+    base: y, t,
+    a1: 18 + 55 * t, f1: 0.002 + rnd() * 0.003, p1: rnd() * 6.3,
+    a2: 8 + 25 * t, f2: 0.006 + rnd() * 0.006, p2: rnd() * 6.3,
+  });
+  y += 28 + 72 * t * t + rnd() * 20;
+}
+const curve = (b, x) => b.base - 0.11 * (x - 800) + b.a1 * Math.sin(x * b.f1 + b.p1) + b.a2 * Math.sin(x * b.f2 + b.p2);
+const fogAmt = t => Math.pow(1 - t, 1.6) * 0.88;
+
+function edgePath(b) {
+  g.beginPath(); g.moveTo(0, H);
+  for (let x = 0; x <= W; x += 8) g.lineTo(x, curve(b, x));
+  g.lineTo(W, H); g.closePath();
+}
+
+bands.forEach((b, i) => {
+  const f = fogAmt(b.t);
+  if (b.type === "sea") {
+    edgePath(b);
+    const top = mix([30, 46, 50], FOG, f), bot = mix([14, 24, 28], FOG, f);
+    const gr = g.createLinearGradient(0, b.base - 80, 0, b.base + 160);
+    gr.addColorStop(0, rgb(top)); gr.addColorStop(1, rgb(bot));
+    g.fillStyle = gr; g.fill();
+    // swell streaks flowing along the channel
+    g.save(); edgePath(b); g.clip();
+    for (let k = 0; k < 260 * (0.3 + b.t); k++) {
+      const x = rnd() * W, yy = curve(b, x) + 6 + rnd() * (60 + 140 * b.t);
+      const len = 20 + rnd() * 70 * (0.4 + b.t);
+      g.strokeStyle = rgb(mix([150, 172, 178], FOG, f), 0.05 + rnd() * 0.12);
+      g.lineWidth = 1 + b.t * 1.5;
+      g.beginPath(); g.moveTo(x, yy); g.quadraticCurveTo(x + len / 2, yy - 3, x + len, yy - len * 0.11); g.stroke();
+    }
+    // surf line where this channel laps the farther dune
+    g.restore(); g.save();
+    for (let pass = 0; pass < 2; pass++) {
+      g.beginPath();
+      for (let x = 0; x <= W; x += 6) {
+        const yy = curve(b, x) + 2 + pass * (3 + 4 * b.t) + Math.sin(x * 0.04 + pass * 2) * (1 + 2 * b.t);
+        x ? g.lineTo(x, yy) : g.moveTo(x, yy);
+      }
+      g.strokeStyle = rgb(mix([200, 210, 212], FOG, f), pass ? 0.18 : 0.5);
+      g.lineWidth = 1 + 2.2 * b.t; g.stroke();
+    }
+    edgePath(b); g.clip();
+    // rain rings
+    for (let k = 0; k < 160 * b.t; k++) {
+      const x = rnd() * W, yy = curve(b, x) + 8 + rnd() * 200 * b.t, r = 2 + rnd() * 6 * b.t;
+      g.strokeStyle = rgb([170, 188, 196], 0.12); g.lineWidth = 1;
+      g.beginPath(); g.ellipse(x, yy, r * 1.8, r * 0.6, -0.11, 0, 6.3); g.stroke();
+    }
+    g.restore();
+  } else {
+    edgePath(b);
+    const crest = mix([98, 98, 94], FOG, f), shade = mix([36, 40, 46], FOG, f);
+    const gr = g.createLinearGradient(0, b.base - 60, 0, b.base + 120 + 120 * b.t);
+    gr.addColorStop(0, rgb(crest)); gr.addColorStop(0.35, rgb(mix(crest, shade, 0.5))); gr.addColorStop(1, rgb(shade));
+    g.fillStyle = gr; g.fill();
+    // wind ripples
+    g.save(); edgePath(b); g.clip();
+    for (let k = 0; k < 220 * (0.3 + b.t); k++) {
+      const x = rnd() * W, yy = curve(b, x) + 10 + rnd() * (40 + 160 * b.t);
+      g.strokeStyle = rgb(mix([40, 42, 46], FOG, f), 0.12); g.lineWidth = 1;
+      g.beginPath(); g.moveTo(x, yy); g.quadraticCurveTo(x + 12, yy + 3, x + 26 * (0.5 + b.t), yy - 2); g.stroke();
+    }
+    g.restore();
+    // foam where the sea washes against this dune
+    g.lineCap = "round";
+    for (let pass = 0; pass < 3; pass++) {
+      g.beginPath();
+      for (let x = 0; x <= W; x += 6) {
+        const yy = curve(b, x) + pass * (2 + 3 * b.t) + Math.sin(x * 0.05 + pass) * 1.5;
+        x ? g.lineTo(x, yy) : g.moveTo(x, yy);
+      }
+      g.strokeStyle = rgb(mix([196, 206, 208], FOG, f), [0.75, 0.4, 0.2][pass]);
+      g.lineWidth = (1 + 2.5 * b.t) * (pass ? 1.6 : 1);
+      g.stroke();
+    }
+    // tall reeds and marram grass along the crest
+    const count = Math.round(500 + 1400 * b.t);
+    for (let k = 0; k < count; k++) {
+      const x = rnd() * W;
+      const cy = curve(b, x);
+      const ny = bands[i + 1] ? curve(bands[i + 1], x) : H;
+      if (ny - cy < 30) continue; // dune pinched out by the sea here
+      const baseY = cy + 6 + rnd() * Math.min(ny - cy - 10, 30 + 80 * b.t) ;
+      const h = (14 + rnd() * 40) * (0.35 + 1.25 * b.t) * (rnd() < 0.12 ? 1.8 : 1);
+      const lean = 0.35 + rnd() * 0.25;
+      const col = mix(rnd() < 0.5 ? [58, 62, 50] : [86, 84, 66], FOG, f * 0.95);
+      g.strokeStyle = rgb(col, 0.85); g.lineWidth = 0.8 + 1.4 * b.t * rnd();
+      g.beginPath(); g.moveTo(x, baseY);
+      g.quadraticCurveTo(x + h * lean * 0.3, baseY - h * 0.6, x + h * lean, baseY - h);
+      g.stroke();
+      if (h > 50 * b.t && rnd() < 0.05) { // reed head
+        g.fillStyle = rgb(mix([46, 40, 34], FOG, f), 0.9);
+        g.beginPath(); g.ellipse(x + h * lean, baseY - h, 1.5 + 1.5 * b.t, 4 + 5 * b.t, 0.4, 0, 6.3); g.fill();
+      }
+    }
+  }
+  // distance haze between bands
+  g.fillStyle = rgb(FOG, 0.06 * (1 - b.t)); g.fillRect(0, 0, W, H);
+});
+
+// the Stranger on a dune spit near the water, ember glowing
+const sb = bands[9], sx = 900, sy = curve(sb, sx) + 34;
+g.globalCompositeOperation = "lighter";
+let eg = g.createRadialGradient(sx, sy, 2, sx, sy, 230);
+eg.addColorStop(0, "rgba(255,170,80,0.55)"); eg.addColorStop(0.25, "rgba(200,96,40,0.22)"); eg.addColorStop(1, "rgba(120,50,20,0)");
+g.fillStyle = eg; g.beginPath(); g.ellipse(sx, sy, 260, 150, 0, 0, 6.3); g.fill();
+g.globalCompositeOperation = "source-over";
+g.fillStyle = "#151b24";
+g.beginPath(); g.moveTo(sx - 44, sy + 8); g.quadraticCurveTo(sx - 10, sy - 14, sx + 34, sy - 4);
+g.quadraticCurveTo(sx + 50, sy + 4, sx + 30, sy + 12); g.quadraticCurveTo(sx - 10, sy + 18, sx - 44, sy + 8); g.fill();
+g.beginPath(); g.ellipse(sx + 44, sy, 9, 7, 0, 0, 6.3); g.fill();
+g.strokeStyle = "#151b24"; g.lineWidth = 6; g.lineCap = "round";
+g.beginPath(); g.moveTo(sx - 20, sy); g.lineTo(sx - 52, sy - 22); g.stroke();
+g.globalCompositeOperation = "lighter";
+eg = g.createRadialGradient(sx + 4, sy, 0, sx + 4, sy, 26);
+eg.addColorStop(0, "rgba(255,214,150,1)"); eg.addColorStop(0.3, "rgba(255,140,50,0.8)"); eg.addColorStop(1, "rgba(255,100,30,0)");
+g.fillStyle = eg; g.beginPath(); g.arc(sx + 4, sy, 26, 0, 6.3); g.fill();
+g.globalCompositeOperation = "source-over";
+
+// Sluagh eyes watching from the reeds
+[[380, 470, 2.4, 0.9], [420, 486, 2.0, 0.7], [1210, 420, 1.8, 0.55], [250, 560, 2.8, 0.95]].forEach(([x, yy, r, a]) => {
+  g.globalCompositeOperation = "lighter";
+  const gl = g.createRadialGradient(x + r * 2, yy, 0, x + r * 2, yy, r * 7);
+  gl.addColorStop(0, `rgba(182,255,58,${0.35 * a})`); gl.addColorStop(1, "rgba(182,255,58,0)");
+  g.fillStyle = gl; g.beginPath(); g.arc(x + r * 2, yy, r * 7, 0, 6.3); g.fill();
+  g.globalCompositeOperation = "source-over";
+  g.fillStyle = `rgba(182,255,58,${a})`;
+  g.beginPath(); g.arc(x, yy, r, 0, 6.3); g.arc(x + r * 4, yy + 1, r, 0, 6.3); g.fill();
+});
+
+// drifting fog banks, thicker with distance
+for (let k = 0; k < 70; k++) {
+  const x = rnd() * W, yy = 80 + Math.pow(rnd(), 1.7) * 650, r = 120 + rnd() * 320;
+  const a = 0.10 * (1 - yy / 900) + 0.03;
+  const fg = g.createRadialGradient(x, yy, 0, x, yy, r);
+  fg.addColorStop(0, rgb([120, 132, 142], a)); fg.addColorStop(1, rgb([120, 132, 142], 0));
+  g.fillStyle = fg; g.beginPath(); g.ellipse(x, yy, r * 1.8, r * 0.5, -0.1, 0, 6.3); g.fill();
+}
+
+// rain
+g.lineCap = "round";
+for (let k = 0; k < 3200; k++) {
+  const x = rnd() * (W + 200) - 100, yy = rnd() * H, near = rnd();
+  const len = 10 + near * 34;
+  g.strokeStyle = `rgba(190,205,215,${0.05 + near * 0.16})`;
+  g.lineWidth = 0.6 + near * 1.1;
+  g.beginPath(); g.moveTo(x, yy); g.lineTo(x - len * 0.28, yy + len); g.stroke();
+}
+
+// vignette + darkening
+const vg = g.createRadialGradient(W * 0.55, H * 0.62, H * 0.25, W * 0.55, H * 0.62, H * 1.05);
+vg.addColorStop(0, "rgba(8,12,22,0)"); vg.addColorStop(1, "rgba(8,12,22,0.88)");
+g.fillStyle = vg; g.fillRect(0, 0, W, H);
+// grain
+const img = g.getImageData(0, 0, W, H), d = img.data;
+for (let p = 0; p < d.length; p += 4) { const n = (rnd() - 0.5) * 14; d[p] += n; d[p + 1] += n; d[p + 2] += n; }
+g.putImageData(img, 0, 0);
+// caption
+g.fillStyle = "rgba(11,16,24,0.82)"; g.fillRect(0, 848, W, 52);
+g.fillStyle = "#d8d0bf"; g.font = "22px 'DejaVu Serif', serif";
+g.fillText("02  THE DROWNED STRAND  ·  Dunes and sea channels braid together in the rain; the tide moves through them. Eyes in the reeds.", 28, 882);
+</script></body></html>
