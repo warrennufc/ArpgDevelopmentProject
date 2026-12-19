@@ -24,7 +24,9 @@ References: <reference-library terms and source links used>
 Checks: orange only on ember/fire; hostile green only on Sluagh eyes; reads at a glance.
 ```
 
-## Drawing
+## Making the images
+
+- **Blender + Cycles (default, lifelike)**: `pip install bpy`, write a scene script in the pack (see `2026-12-19-irish-beach-rain/02_beach_photoreal.py`: ocean modifier for real waves, displaced terrain, instanced reeds, volumetric mist, overcast world), render 1600x900 at about 40 samples with denoising (about 2-3 minutes on 4 CPU cores), then `python tools/art/inspiration/blender/post.py in.png out.jpg` for rain, grade and grain. Gotcha: a volume box needs a Transparent BSDF on its surface or it renders black; keep fog in a box, not the world, or the sky goes black.
 
 - **SVG** for most frames: shapes with gradients, `feTurbulence` + `feDisplacementMap` for brushy edges, noise layers for fog and grain, radial gradients for the ember's warm light circle. See `2026-12-19-drowned-strand-dunes/` for a working example (HTML canvas).
 - **HTML canvas** when a frame needs many repeated strokes (rain, grass, particle VFX).
