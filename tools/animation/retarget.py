@@ -184,6 +184,35 @@ def bvh_source(job, mapping):
     return s
 
 
+def find_impact(arm, mapping, start, end, hand):
+    """The frame where the weapon hand moves fastest: the moment of the hit."""
+    sc = bpy.context.scene
+    bone = arm.pose.bones[mapping[hand]]
+    pos = []
+    for f in range(int(start), int(end) + 1):
+        sc.frame_set(f)
+        pos.append((f, arm.matrix_world @ bone.head))
+    speeds = [((pos[i + 1][1] - pos[i - 1][1]).length, pos[i][0]) for i in range(1, len(pos) - 1)]
+    return max(speeds)[1] if speeds else start
+
+
+def heft(f, impact, weight):
+    """Playback rate for a heavy weapon or heavy armour at source frame f.
+
+    The wind-up slows by (1 + 0.6 w) and the recovery by (1 + 0.4 w), so the body has
+    to haul the weight up and then is carried past by it; the few frames around the
+    hit stay at full speed, so the impact still lands on the next frame of input.
+    weight 0 = rags and a dagger, 1 = a two-handed maul in mail.
+    """
+    if not weight or impact is None:
+        return 1.0
+    if f < impact - 3:
+        return 1.0 / (1.0 + 0.6 * weight)
+    if f <= impact + 2:
+        return 1.0
+    return 1.0 / (1.0 + 0.4 * weight)
+
+
 def glb_source(job, mapping):
     arm = import_source_glb(job["file"])
     act = bpy.data.actions[job["action"]]
@@ -194,15 +223,17 @@ def glb_source(job, mapping):
     if job.get("trim"):
         start, end = start + job["trim"][0], start + job["trim"][1]
     speed = job.get("speed", 1.0)
+    weight = job.get("weight", 0.0)
+    impact = find_impact(arm, mapping, start, end, job.get("hand", "RightHand")) if weight else None
     frames = []
     f = start
     while f <= end + 1e-6:
         frames.append(f)
-        f += speed
+        f += speed * heft(f, impact, weight)
     s = Source(arm, mapping, frames)
     s.trunk_ref = None
     s.hip_floor = None  # relative to source rest hips
-    print(f"  {job['name']}: {job['action']} {len(frames)} keys")
+    print(f"  {job['name']}: {job['action']} {len(frames)} keys" + (f", weight {weight} (hit at {impact})" if weight else ""))
     return s
 
 

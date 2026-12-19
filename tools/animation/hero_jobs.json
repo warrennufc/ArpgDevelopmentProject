@@ -16,6 +16,38 @@
   "loop": true
  },
  {
+  "name": "run_heavy",
+  "kind": "bvh",
+  "map": "100style",
+  "clip": "$STYLE100/Heavyset/Heavyset_FR.bvh",
+  "idle": "$STYLE100/Neutral/Neutral_ID.bvh",
+  "window": [
+   782,
+   920
+  ],
+  "period": [
+   36,
+   90
+  ],
+  "loop": true
+ },
+ {
+  "name": "walk_heavy",
+  "kind": "bvh",
+  "map": "100style",
+  "clip": "$STYLE100/Heavyset/Heavyset_FW.bvh",
+  "idle": "$STYLE100/Neutral/Neutral_ID.bvh",
+  "window": [
+   746,
+   940
+  ],
+  "period": [
+   50,
+   90
+  ],
+  "loop": true
+ },
+ {
   "name": "idle",
   "kind": "glb",
   "map": "ual1",
@@ -310,5 +342,50 @@
   "file": "$UAL2",
   "action": "Zombie_Scratch",
   "loop": false
+ },
+ {
+  "name": "sword_a_heavy",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Sword_Regular_A",
+  "loop": false,
+  "weight": 1.0
+ },
+ {
+  "name": "sword_b_heavy",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Sword_Regular_B",
+  "loop": false,
+  "weight": 1.0
+ },
+ {
+  "name": "sword_c_heavy",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Sword_Regular_C",
+  "loop": false,
+  "weight": 1.0
+ },
+ {
+  "name": "sword_attack_heavy",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Sword_Attack_RM",
+  "loop": false,
+  "weight": 1.0
+ },
+ {
+  "name": "shield_bash_heavy",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Shield_OneShot",
+  "loop": false,
+  "weight": 1.0
  }
 ]
