@@ -20,7 +20,6 @@ import bmesh  # noqa: E402
 OUT = sys.argv[1]
 sys.argv = [sys.argv[0], OUT, "none"]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import sdf_body as sb  # noqa: E402
 import build_gear as g  # noqa: E402  (opens base_body.blend; shares the gear helpers)
 
 M = g.M
@@ -112,17 +111,17 @@ def focus():
 
 
 def on_palm(ob, side, bone, lift=0.06):
-    sh, el, wr, f, w, u = sb.arm_frame(side)
-    p = Vector(wr + f * 0.06 - u * lift)
+    sh, el, wr, f, w, u = g.arm_frame(side)
+    p = wr + f * 0.06 - u * lift
     ob.data.transform(Matrix.Translation(p))
     g.rigid(ob, bone)
     return ob
 
 
 def on_forearm(ob, side, bone):
-    sh, el, wr, f, w, u = sb.arm_frame(side)
-    centre = Vector(el + (wr - el) * 0.5 + u * 0.06)
-    rot = Vector((0, 0, 1)).rotation_difference(Vector(u)).to_matrix().to_4x4()
+    sh, el, wr, f, w, u = g.arm_frame(side)
+    centre = el + (wr - el) * 0.5 + u * 0.06
+    rot = Vector((0, 0, 1)).rotation_difference(u).to_matrix().to_4x4()
     ob.data.transform(Matrix.Translation(centre) @ rot)
     g.rigid(ob, bone)
     return ob

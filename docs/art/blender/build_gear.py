@@ -19,16 +19,38 @@ import bmesh  # noqa: E402  (bpy must load first)
 OUT = sys.argv[1]
 KIT = sys.argv[2] if len(sys.argv) > 2 else "warrior"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import sdf_body as sb  # noqa: E402
+import body_profile as bp  # noqa: E402
 
 bpy.ops.wm.open_mainfile(filepath=os.path.join(OUT, "base_body.blend"))
 BODY = bpy.data.objects["Body"]
 ARM = bpy.data.objects["Skeleton"]
+# Pieces are modelled straight onto THIS body. Shells copy its surface; the hand-set heights and
+# radii below are design numbers (first-body scale) that FIT lays onto this body's landmarks and
+# cross-sections, keeping each point's ease outside the skin (body_profile.py).
+FIT = bp.Fit(bp.load(bp.V1_PROFILE), bp.measure(BODY, ARM))
+
+
+def arm_frame(side):
+    """Shoulder, elbow, wrist and hand frame (f fingers, w thumb side, u back of hand) from the skeleton."""
+    B = ARM.data.bones
+    n = "Left" if side > 0 else "Right"
+    sh, el, wr = (Vector(B[n + b].head_local) for b in ("UpperArm", "LowerArm", "Hand"))
+    f = (Vector(B[n + "MiddleProximal"].head_local) - wr).normalized()
+    across = Vector(B[n + "IndexProximal"].head_local) - Vector(B[n + "LittleProximal"].head_local)
+    w = (across - f * across.dot(f)).normalized()
+    u = w.cross(f) * side
+    return sh, el, wr, f, w, u
+
+
+def grip_rot(side):
+    """Rest-pose grip: haft +Z runs forward (-Y) through the fist (what poses.GRIP_REST expects)."""
+    return Matrix.Rotation(math.pi / 2, 4, "X")
 
 
 def arm_pts(side):
-    sh, el, wr, f, _, _ = sb.arm_frame(side)
-    return Vector(sh), Vector(el), Vector(wr), Vector(wr + f * 0.19)
+    sh, el, wr, f, _, _ = arm_frame(side)
+    tip = Vector(ARM.data.bones[("Left" if side > 0 else "Right") + "MiddleDistal"].tail_local)
+    return sh, el, wr, wr + f * max(0.19, (tip - wr).length)
 
 
 FINGER_BONES = {side + d + seg for side in ("Left", "Right")
@@ -160,7 +182,7 @@ def apply_all(ob):
         bpy.ops.object.modifier_apply(modifier=m.name)
 
 
-def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0):
+def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0, fill=0.0):
     """Clone the body surface for keep_bones, trim with planes, push out, thicken."""
     me = BODY.data.copy()
     ob = bpy.data.objects.new(name, me)
@@ -171,6 +193,8 @@ def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0):
     bm.verts.ensure_lookup_table()
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if dom[v.index] not in keep_bones], context="VERTS")
     for point, normal, region in cuts:
+        if region is ALL:  # design-space planes: heights and side cuts move onto this body
+            point = (FIT.x(point[0]), point[1], FIT.z(point[2]))
         geom = [f for f in bm.faces if all(region(v.co) for v in f.verts)]
         geom_all = list({e for f in geom for e in f.edges}) + geom + list({v for f in geom for v in f.verts})
         if not geom:
@@ -193,16 +217,77 @@ def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0):
     s.thickness = thick
     s.offset = 1.0
     s.use_rim = True
+    if fill:  # footwear: voxel-fill the gaps between toes, then soften (a boot is one shape)
+        rm = ob.modifiers.new("fill", "REMESH")
+        rm.mode = "VOXEL"
+        rm.voxel_size = fill
+        sm2 = ob.modifiers.new("soft", "SMOOTH")
+        sm2.factor = 0.8
+        sm2.iterations = 6
     apply_all(ob)
     finish(ob, material)
-    bind(ob)
+    if fill:
+        rig_by_transfer(ob)
+    else:
+        bind(ob)
+    ob["onbody"] = 1
     return ob
 
 
-ARM_L = lambda c: c.x > 0.27  # noqa: E731
-ARM_R = lambda c: c.x < -0.27  # noqa: E731
-LEG_L = lambda c: c.z < 0.9 and c.x > 0.0  # noqa: E731
-LEG_R = lambda c: c.z < 0.9 and c.x < 0.0  # noqa: E731
+def deltoid_lame(name, side, t0, t1, offset, thick, material):
+    """A plate over the shoulder cap: the body surface between t0..t1 metres along the upper arm
+    (from the shoulder joint), upper/outer side only, smoothed into a plate and pushed out."""
+    sh, el, _, _ = arm_pts(side)
+    d = (el - sh).normalized()
+    up = (Vector((0, 0, 1)) - d * d.z).normalized()
+    pre = "Left" if side > 0 else "Right"
+    keep = {pre + "Shoulder", pre + "UpperArm", "UpperChest"}
+    me = BODY.data.copy()
+    ob = bpy.data.objects.new(name, me)
+    link(ob)
+    dom = dominant(BODY)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.verts.ensure_lookup_table()
+
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if dom[v.index] not in keep], context="VERTS")
+    # clean plate edges: cut with planes across the arm (t0, t1), above the armpit, and at the neck side
+    for co, no in ((sh + d * t0, -d), (sh + d * t1, d), (sh - up * 0.035, -up),
+                   (Vector((sh.x - 0.035 * side, 0, 0)), Vector((-side, 0, 0)))):
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=co, plane_no=no, clear_outer=True)
+    bm.to_mesh(me)
+    bm.free()
+    # lift the patch out over the mail (at this distance the nearest-point projection is already a
+    # smooth plate), then a light smoothing; heavy smoothing would shrink an open patch to a strip
+    sw = ob.modifiers.new("lift", "SHRINKWRAP")
+    sw.target = BODY
+    sw.wrap_method = "NEAREST_SURFACEPOINT"
+    sw.wrap_mode = "OUTSIDE_SURFACE"
+    sw.offset = offset
+    sm2 = ob.modifiers.new("plate", "SMOOTH")
+    sm2.factor = 0.5
+    sm2.iterations = 3
+    so = ob.modifiers.new("thick", "SOLIDIFY")
+    so.thickness = thick
+    so.offset = 1.0
+    so.use_rim = True
+    bv = ob.modifiers.new("edge", "BEVEL")
+    bv.width = 0.002
+    bv.segments = 2
+    bv.limit_method = "ANGLE"
+    apply_all(ob)
+    finish(ob, material)
+    rig_by_transfer(ob)
+    ob["onbody"] = 1
+    return ob
+
+
+ARM_X, LEG_Z = FIT.x(0.27), FIT.z(0.9)
+ARM_L = lambda c: c.x > ARM_X  # noqa: E731
+ARM_R = lambda c: c.x < -ARM_X  # noqa: E731
+LEG_L = lambda c: c.z < LEG_Z and c.x > 0.0  # noqa: E731
+LEG_R = lambda c: c.z < LEG_Z and c.x < 0.0  # noqa: E731
 ALL = lambda c: True  # noqa: E731
 
 
@@ -223,6 +308,7 @@ def arm_cut(t, keep_outer=False):
 
 def leg_cut(z, keep_lower=False):
     n = (0, 0, 1) if keep_lower else (0, 0, -1)
+    z = FIT.z(z)
     return [((0, 0, z), n, LEG_L), ((0, 0, z), n, LEG_R)]
 
 
@@ -293,7 +379,7 @@ def kit_warrior():
     pieces.append(hauberk)
 
     # mail skirt flaring from the waist to the knee, split front and back for stride
-    skirt = lathe("Chest_HauberkSkirt", [(1.0, 0.205), (0.9, 0.225), (0.78, 0.25), (0.62, 0.285)],
+    skirt = lathe("Chest_HauberkSkirt", [(1.0, 0.19), (0.9, 0.222), (0.78, 0.25), (0.62, 0.285)],
                   seg=48, sy=0.78)
     bm = bmesh.new()
     bm.from_mesh(skirt.data)
@@ -312,7 +398,7 @@ def kit_warrior():
     pieces.append(gloves)
 
     boots = shell("Feet_Boots", {"LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot", "LeftToes", "RightToes"},
-                  leg_cut(0.36, keep_lower=True), 0.016, 0.008, M["leather"], relax=25)
+                  leg_cut(0.36, keep_lower=True), 0.014, 0.012, M["leather"], relax=25, fill=0.009)
     pieces.append(boots)
 
     # bascinet: tall pointed helm with an open face
@@ -359,32 +445,15 @@ def kit_warrior():
     rig_by_transfer(buckle)
     pieces.append(buckle)
 
-    # spaulders: layered steel lames over the deltoids
+    # spaulders: three overlapping steel lames shaped on the deltoid itself (body patches pushed
+    # out over the mail), each lower lame tucked under the one above it
     for side, sx in ((1, "_l"), (-1, "_r")):
-        sh = arm_pts(side)[0]
-        # flatter, closer lames that cap the deltoid instead of ballooning off it
-        for i, (dz, r) in enumerate(((0.04, 0.1), (-0.005, 0.095), (-0.048, 0.09))):
-            bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=r,
-                                                 location=sh + Vector((0.03 * side + 0.01 * i * side, 0, dz)))
-            sp = bpy.context.object
-            sp.name = "Shoulders_Lame%d%s" % (i, sx)
-            sp.scale = (1.0, 0.95, 0.38)
-            bpy.ops.object.transform_apply(scale=True)
-            bm = bmesh.new()
-            bm.from_mesh(sp.data)
-            c = sp.location.copy()
-            bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.01 or v.co.x * side < -0.07],
-                             context="VERTS")
-            bm.to_mesh(sp.data)
-            bm.free()
-            thicken(sp, 0.007, sub=0)
-            finish(sp, M["steel"])
-            rig_by_transfer(sp)
+        for i, (t0, t1, off) in enumerate(((-0.055, 0.035, 0.05), (0.02, 0.085, 0.045), (0.07, 0.13, 0.04))):
+            sp = deltoid_lame("Shoulders_Lame%d%s" % (i, sx), side, t0, t1, off, 0.006, M["steel"])
             pieces.append(sp)
-            del c
 
     # chest ember brooch (player identity: the only orange on the hero)
-    hit, loc, nrm, _ = hauberk.ray_cast(Vector((0, -1.0, 1.39)), Vector((0, 1, 0)))
+    hit, loc, nrm, _ = hauberk.ray_cast(Vector((0, -1.0, FIT.z(1.39))), Vector((0, 1, 0)))
     loc = loc if hit else Vector((0, -0.2, 1.39))
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.022, location=loc + Vector((0, -0.004, 0)))
     ember = bpy.context.object
@@ -393,6 +462,7 @@ def kit_warrior():
     bpy.ops.object.transform_apply(scale=True)
     finish(ember, M["ember"], smooth=False)
     rig_by_transfer(ember)
+    ember["onbody"] = 1
     pieces.append(ember)
     bpy.ops.mesh.primitive_torus_add(major_radius=0.03, minor_radius=0.006, location=loc + Vector((0, -0.002, 0)),
                                      rotation=(math.pi / 2, 0, 0))
@@ -401,6 +471,7 @@ def kit_warrior():
     bpy.ops.object.transform_apply(rotation=True)
     finish(ring, M["bronze"])
     rig_by_transfer(ring)
+    ring["onbody"] = 1
     pieces.append(ring)
 
 
@@ -460,8 +531,7 @@ def kit_warrior():
     palm = wr + (ha - wr) * 0.45
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     # grip point -> palm, haft +Z -> -Y
-    axe.data.transform(Matrix.Translation(palm) @ Matrix.Rotation(math.pi / 2, 4, "X")
-                       @ Matrix.Translation((0, 0, -GRIP)))
+    axe.data.transform(Matrix.Translation(palm) @ grip_rot(-1) @ Matrix.Translation((0, 0, -GRIP)))
     # bone parent to RightHand (Blender bone parents sit at the bone tail)
     hb = ARM.data.bones["RightHand"]
     axe.parent = ARM
@@ -469,6 +539,7 @@ def kit_warrior():
     axe.parent_bone = "RightHand"
     axe.matrix_parent_inverse = (ARM.matrix_world @ hb.matrix_local
                                  @ Matrix.Translation((0, hb.length, 0))).inverted()
+    axe["onbody"] = 1
     pieces.append(axe)
     return pieces
 
@@ -476,7 +547,7 @@ def kit_warrior():
 def add_ember(chest_ob, z=1.39):
     """Chest ember brooch: the player's identity light, the only orange on the hero."""
     out = []
-    hit, loc, _, _ = chest_ob.ray_cast(Vector((0, -1.0, z)), Vector((0, 1, 0)))
+    hit, loc, _, _ = chest_ob.ray_cast(Vector((0, -1.0, FIT.z(z))), Vector((0, 1, 0)))
     loc = loc if hit else Vector((0, -0.2, z))
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.022, location=loc + Vector((0, -0.004, 0)))
     e = bpy.context.object
@@ -494,6 +565,8 @@ def add_ember(chest_ob, z=1.39):
     finish(r, M["bronze"])
     rig_by_transfer(r)
     out.append(r)
+    for o in out:
+        o["onbody"] = 1
     return out
 
 
@@ -520,9 +593,9 @@ def held(ob, bone, grip, side):
     palm = wr + (ha - wr) * 0.45
     activate_all([ob])
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    ob.data.transform(Matrix.Translation(palm) @ Matrix.Rotation(math.pi / 2, 4, "X")
-                      @ Matrix.Translation((0, 0, -grip)))
+    ob.data.transform(Matrix.Translation(palm) @ grip_rot(side) @ Matrix.Translation((0, 0, -grip)))
     rigid(ob, bone)
+    ob["onbody"] = 1
     return ob
 
 
@@ -594,7 +667,7 @@ def kit_ranger():
     # bracers: leather on the outer forearm
     P.append(shell("Hands_Bracers", {"LeftLowerArm", "RightLowerArm"},
                    arm_cut(0.62, keep_outer=True) + arm_cut(0.94), 0.012, 0.006, M["leather"], relax=6))
-    P.append(shell("Feet_Brogues", FEET, leg_cut(0.19, keep_lower=True), 0.012, 0.006, M["leather"], relax=12))
+    P.append(shell("Feet_Brogues", FEET, leg_cut(0.19, keep_lower=True), 0.01, 0.01, M["leather"], relax=12, fill=0.008))
     # mantle (brat): heavy fringed wool cloak hanging from the shoulders
     mantle = lathe("Back_Mantle", [(1.6, 0.13), (1.555, 0.22), (1.5, 0.3), (1.3, 0.3), (1.1, 0.305),
                                    (0.9, 0.315), (0.78, 0.32)], seg=72, sy=0.66, center=(0, 0.02), folds=0.018)
@@ -704,6 +777,7 @@ def kit_mage():
         sl.data.transform(Matrix.Translation(el + d * 0.08) @ d.to_track_quat("-Z", "Y").to_matrix().to_4x4())
         finish(sl, M["robe"])
         rig_by_transfer(sl)
+        sl["onbody"] = 1
         P.append(sl)
     wraps = shell("Hands_Wraps", {"LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand"},
                   arm_cut(0.7, keep_outer=True), 0.007, 0.004, M["wrap"], relax=4)
@@ -722,8 +796,9 @@ def kit_mage():
             bpy.ops.object.transform_apply(rotation=True)
             finish(g, M["glyph"])
             rig_by_transfer(g)
+            g["onbody"] = 1
             P.append(g)
-    P.append(shell("Feet_SoftBoots", FEET, leg_cut(0.3, keep_lower=True), 0.01, 0.006, M["wrap"], relax=14))
+    P.append(shell("Feet_SoftBoots", FEET, leg_cut(0.3, keep_lower=True), 0.01, 0.01, M["wrap"], relax=14, fill=0.008))
     # deep cowl and short shoulder cape
     cowl = lathe("Head_Cowl", [(1.97, 0.001), (1.94, 0.07), (1.89, 0.12), (1.82, 0.145), (1.74, 0.15),
                                (1.67, 0.15), (1.6, 0.17), (1.53, 0.24), (1.45, 0.3), (1.36, 0.31)],
@@ -768,6 +843,22 @@ def kit_mage():
     return P
 
 
+def lay_on_body(pieces):
+    """Lathed and primitive pieces were drawn in design space: move every point onto this body
+    (landmark heights, same ease outside the skin), then take skin weights from this body."""
+    for p in pieces:
+        if p.get("onbody"):
+            continue
+        mw = p.matrix_world.copy()
+        inv = mw.inverted()
+        for v in p.data.vertices:
+            v.co = inv @ Vector(FIT.p(tuple(mw @ v.co)))
+        p.data.update()
+        if p.parent_type != "BONE":
+            rig_by_transfer(p)
+        print("LAID", p.name)
+
+
 # ---------------------------------------------------------------- build, save + export
 # Gear gets heavier as the hero progresses (M, 19 Dec). The full kits above are tier 2; a starter
 # kit ("<class>_starter") is the same build with the heavy pieces left off: worn cloth and leather only.
@@ -781,6 +872,7 @@ STARTER_TAKE_IN = {"warrior": {"Belt_": 0.9}}
 if __name__ == "__main__":
     CLASS, _, TIER = KIT.partition("_")
     pieces = {"warrior": kit_warrior, "ranger": kit_ranger, "mage": kit_mage}[CLASS]()
+    lay_on_body(pieces)
     if TIER == "starter":
         for p in [p for p in pieces if p.name.startswith(STARTER_DROP[CLASS])]:
             pieces.remove(p)

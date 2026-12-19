@@ -1,4 +1,8 @@
-"""Move a class kit built on the v1 body onto base body v2 (script-only Blender).
+"""Fit pass for a class kit (script-only Blender); originally moved v1-body kits onto v2.
+
+Since 19 Dec the kits are modelled on the final body (build_gear.py + body_profile.py), so the
+normal run passes the same body on both sides: the transfer is identity, and this script does the
+fit work (snug layers, reshelled hoods/helm/aventail, belt cinch, push-out, re-skin, held items).
 
 python retarget_kit.py V1_DIR V2_DIR warrior|ranger|mage
   reads  V1_DIR/<kit>_kit.blend   (straight from build_gear.py, before game_ready.py)
@@ -46,8 +50,7 @@ def body_width(ob, arm, bone):
 
 
 # hard pieces keep their shape: mapped box-to-box from their body region on v1 to v2
-HARD = {"Belt_": ("Hips", "Spine"),
-        "Shoulders_": ("Shoulder", "UpperArm")}
+HARD = {"Belt_": ("Hips", "Spine")}  # spaulders are now shaped on the deltoid (build_gear.deltoid_lame)
 
 
 def region_box(body, keys, xz_only_side=None):
@@ -113,7 +116,7 @@ SNUG = {"Legs_Trews": 0.006, "Legs_Hose": 0.005, "Hands_Gloves": 0.006, "Hands_W
         "Chest_Aketon": 0.009, "Chest_Leine": 0.008, "Chest_Robe": 0.012, "Chest_Jerkin": 0.016,
         "Chest_Hauberk": 0.023, "Feet_Boots": 0.010, "Feet_Brogues": 0.008, "Feet_SoftBoots": 0.008}
 # belt centre-line gap to the skin: over a gambeson (starter) or over mail (full kit)
-BELT_GAP = {"starter": 0.026, "full": 0.034}
+BELT_GAP = {"starter": 0.026, "full": 0.04}
 KEEP_FOLDS = 0.35  # share of the small-scale shape (folds, quilting) kept around the new gap
 
 
@@ -248,6 +251,102 @@ def snug(o, bvh, target, radius=0.02, smooth=True):
         if loc is not None:
             after.append((v.co - loc).dot(nrm))
     return float(np.median(Ds)), float(np.median(after))
+
+
+# skirts are gathered in at the waist (under the belt) and hang free below: top-of-skirt gap (m)
+GATHER = {"Chest_HauberkSkirt": 0.026, "Chest_LeineSkirt": 0.016, "Chest_RobeSkirt": 0.02}
+
+
+def gather(o, bvh, target, band=0.12):
+    """Pull the top BAND metres of a hanging skirt in to TARGET from the skin, fading to no
+    change at the bottom of the band. Only ever pulls in; the local mean gap is used so the
+    cloth keeps its thickness."""
+    from scipy.spatial import cKDTree
+
+    P = np.array([v.co for v in o.data.vertices])
+    zt = P[:, 2].max()
+    w = np.clip((P[:, 2] - (zt - band)) / band, 0.0, 1.0) ** 1.5
+    D = np.zeros(len(P))
+    N = np.zeros((len(P), 3))
+    for i, p in enumerate(P):
+        if w[i] <= 0:
+            continue
+        loc, nrm, _, _ = bvh.find_nearest(Vector(p))
+        if loc is not None:
+            D[i] = (Vector(p) - loc).dot(nrm)
+            N[i] = nrm
+    Ds = np.array([D[ix].mean() for ix in cKDTree(P).query_ball_point(P, 0.02)])
+    pull = np.clip(Ds - target, 0.0, None) * w
+    for v, p, n, s in zip(o.data.vertices, P, N, pull):
+        v.co = Vector(p - n * s)
+    o.data.update()
+    top = w > 0.9
+    return float(np.median(Ds[top] - pull[top])) if top.any() else 0.0
+
+
+def belts_over_layers(worn, clear=0.004, reach=0.05):
+    """Belts, sashes and what hangs on them sit on top of every garment: wherever a skirt or
+    tunic still lies outside a belt, the belt is moved out past it (the shift is spread along
+    the belt so it stays one band)."""
+    from scipy.spatial import cKDTree
+
+    # garments a belt is worn over (cloaks and sleeves hang outside it)
+    others = [o for o in worn if o.name.startswith(("Chest_", "Legs_")) and "Sleeve" not in o.name]
+    belts = [o for o in worn if o.name.startswith("Belt_")]
+    if not others or not belts:
+        return
+    dg = bpy.context.evaluated_depsgraph_get()
+    trees = [BVHTree.FromObject(o, dg) for o in others]
+    allP = np.array([v.co for o in belts for v in o.data.vertices])
+    centre = allP.mean(0)
+    shift = np.zeros(len(allP))
+    who = [""] * len(allP)
+    dirs = np.zeros((len(allP), 3))
+    for i, p in enumerate(allP):
+        d = Vector((p[0] - centre[0], p[1] - centre[1], 0.0))
+        if d.length < 1e-6:
+            continue
+        d.normalize()
+        dirs[i] = d
+        far = 0.0
+        for t, og in zip(trees, others):  # last garment surface outward of this belt point, within reach
+            o = Vector(p)
+            travelled = 0.0
+            while travelled < reach:
+                loc, _, _, dist = t.ray_cast(o, d, reach - travelled)
+                if loc is None:
+                    break
+                travelled += dist + 1e-4
+                if travelled > far:
+                    far, who[i] = travelled, og.name
+                o = loc + d * 1e-4
+        if far > 0:
+            shift[i] = far + clear
+    if shift.max() <= 0:
+        return
+    i = int(shift.argmax())
+    print("BELT worst at", np.round(allP[i], 3), who[i], round(float(shift[i]), 3))
+    k = 0
+    worst = 0.0
+    for o in belts:
+        n = len(o.data.vertices)
+        P, S, Dd = allP[k:k + n], shift[k:k + n], dirs[k:k + n]
+        k += n
+        if S.max() <= 0:
+            continue
+        if any(t in o.name for t in ("Pouch", "Skean", "Buckle")):  # hanging items move as one
+            move = Dd.mean(0) * S.max()
+            Q = P + move
+        else:  # bands: spread each local shift along the band, then soften it
+            tree = cKDTree(P)
+            m = np.array([S[ix].max() for ix in tree.query_ball_point(P, 0.025)])
+            m = np.array([m[ix].mean() for ix in tree.query_ball_point(P, 0.05)])
+            Q = P + Dd * m[:, None]
+        for v, q in zip(o.data.vertices, Q):
+            v.co = Vector(q)
+        o.data.update()
+        worst = max(worst, float(S.max()))
+    print("BELTS OVER LAYERS max %.1f cm" % (worst * 100))
 
 
 def smooth_pinned(o):
@@ -431,6 +530,8 @@ def main():
             shift = Vector(dP[ix].mean(0))
             for v in o.data.vertices:
                 v.co += shift
+        if o.name in GATHER:
+            print("GATHER", o.name, "gap %.1f cm" % (gather(o, trunk_bvh(body2), GATHER[o.name]) * 100))
         key = next((k for k in SNUG if o.name.startswith(k)), None)
         if key and o.name not in box1 and "Skirt" not in o.name:  # skirts hang, they don't cling
             before, after = snug(o, bvh, SNUG[key], radius=0.008 if o.name.startswith("Hands_") else 0.02)
@@ -440,6 +541,7 @@ def main():
         o.parent = arm2
         m = o.modifiers.new("Skeleton", "ARMATURE")
         m.object = arm2
+    belts_over_layers(worn)
     for o, bone, mw in rigid:
         f1, f2 = frames1.get(o.name), limb_frame(arm2, bone)
         if f1 and f2:
