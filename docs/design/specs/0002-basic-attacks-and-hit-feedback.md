@@ -1,6 +1,6 @@
 # Spec 0002: Basic attacks and hit feedback
 
-Issue: #4 · Owner: Gameplay (attack logic), Art and Audio (presentation) · Status: proposed by Design, waiting on M's review
+Issue: #4 · Owner: Gameplay (attack logic), Art and Audio (presentation) · Status: proposed by Design, waiting on M's review; input buffer and dodge cancel follow spec 0003 (#48)
 
 ## Goal
 
@@ -22,9 +22,9 @@ Each class's basic attack for its Alpha weapon (Warrior two-handed axe, Ranger b
 
 - Attack is a named InputMap action (`attack_primary`, #21). In WASD + mouse aim it fires toward the cursor's ground point; in click to move, clicking an enemy walks into range first (spec 0001).
 - Holding the action repeats: the next windup starts on the frame recovery ends.
-- One press during windup or recovery is buffered and fires on the first legal frame. It is never dropped and never fires twice. A later press replaces an earlier buffered one.
-- **Dodge** (#17) pressed during recovery cancels the rest of it at once. Pressed during windup it is buffered and fires on the frame after contact.
-- **Movement input** during recovery cancels the rest of it and the hero starts walking (animation blends out in 0.08 s). During windup the hero is rooted and movement input waits.
+- One press during windup or recovery is buffered and fires on the first legal frame. It never fires twice, and a later press replaces an earlier buffered one. Spec 0003 sets the buffer window to 0.3 s (`input_buffer_time`): a press that can't fire inside it is dropped.
+- **Dodge** (#17) cancels the attack at once, in windup or recovery (M, 2026-12-19; spec 0003 cancel matrix). A dodge that cancels a windup throws the attack away: no damage, no `hit_landed`, no cooldown reduction.
+- **Movement input** during recovery cancels the rest of it and the hero starts walking (animation blends out over `recovery_blend_out`, 0.08 s, in the spec 0003 `CombatFeel` resource). During windup the hero is rooted and movement input waits.
 - A skill (#5) pressed during recovery cancels it like a dodge.
 
 **Hits.**
@@ -75,7 +75,7 @@ The second weapon sets (one-hand + shield, daggers, wand + focus), skills (#5), 
 - Damage, `hit_landed`, the impact sound request, VFX spawn and damage number all happen on the same physics frame.
 - The axe hits every target inside 150° and 3 m and none outside, once each.
 - Holding the action gives back-to-back attacks with no idle frames; a press during recovery fires once, on the first legal frame.
-- Dodge and movement cancel recovery; neither cancels windup; dodge during windup fires on the frame after contact.
+- Dodge and movement cancel recovery. Dodge also cancels windup on the press frame and the attack deals no damage, emits no `hit_landed` and takes nothing off cooldowns; movement during windup waits for contact.
 - An arrow stops at the first enemy; a bolt bursts at max range when it hits nothing; the struck enemy is not hit twice by its own burst.
 - One landed attack takes exactly 0.25 s off a skill cooldown, also when it hits five targets; a miss takes nothing.
 - No frame pauses on hit (`Engine.time_scale` stays 1.0, physics frames keep advancing).
