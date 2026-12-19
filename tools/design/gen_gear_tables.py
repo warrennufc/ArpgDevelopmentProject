@@ -43,7 +43,7 @@ def band_ref_level(band: int) -> int:
 #   Leather:   Dodge rating = 2.5 x mob hit  -> ~30% chance to avoid a hit
 #   Runecloth: Mana Shield  = 3.0 x mob hit  -> absorbs ~3 hits, then recharges
 KIT_FACTOR = {"plate": 4.0, "leather": 2.5, "runecloth": 3.0}
-SLOT_SHARE = {"helm": 0.22, "body": 0.40, "gloves": 0.19, "boots": 0.19}
+SLOT_SHARE = {"head": 0.22, "chest": 0.40, "gloves": 0.19, "boots": 0.19}
 HYBRID_SHARE = 0.55  # each half of a hybrid gives 55% of the pure value
 MATERIAL_WORDS = {
     "plate": ["Rusted", "Riveted", "Ring", "Scale", "Gallowglass",
@@ -54,18 +54,18 @@ MATERIAL_WORDS = {
                   "Saffron", "Rime-Woven", "Ember-Woven", "Star-Woven", "Dawn-Woven"],
 }
 PIECES = {
-    "plate": {"helm": "Coif", "body": "Hauberk", "gloves": "Gauntlets", "boots": "Greaves"},
-    "leather": {"helm": "Hood", "body": "Jerkin", "gloves": "Bracers", "boots": "Boots"},
-    "runecloth": {"helm": "Cowl", "body": "Robe", "gloves": "Wraps", "boots": "Brogues"},
+    "plate": {"head": "Coif", "chest": "Hauberk", "gloves": "Gauntlets", "boots": "Greaves"},
+    "leather": {"head": "Hood", "chest": "Jerkin", "gloves": "Bracers", "boots": "Boots"},
+    "runecloth": {"head": "Cowl", "chest": "Robe", "gloves": "Wraps", "boots": "Brogues"},
 }
 HYBRIDS = {
     # name: (material a, material b, band words from band 2, pieces)
     "plate_leather": ("plate", "leather",
-                      {"helm": "Kettle Hat", "body": "Brigandine", "gloves": "Mitts", "boots": "Jackboots"}),
+                      {"head": "Kettle Hat", "chest": "Brigandine", "gloves": "Mitts", "boots": "Jackboots"}),
     "plate_runecloth": ("plate", "runecloth",
-                        {"helm": "Warded Helm", "body": "Warded Mail", "gloves": "Warded Gloves", "boots": "Warded Boots"}),
+                        {"head": "Warded Helm", "chest": "Warded Mail", "gloves": "Warded Gloves", "boots": "Warded Boots"}),
     "leather_runecloth": ("leather", "runecloth",
-                          {"helm": "Hooded Mantle", "body": "Waxed Coat", "gloves": "Waxed Gloves", "boots": "Waxed Shoes"}),
+                          {"head": "Hooded Mantle", "chest": "Waxed Coat", "gloves": "Waxed Gloves", "boots": "Waxed Shoes"}),
 }
 HYBRID_WORDS = ["", "Patched", "Studded", "Quilted", "Lined", "Bound",
                 "Gilded", "Runed", "Ancient", "Hallowed"]
@@ -135,9 +135,9 @@ def weapon_damage(kind: str, band: int) -> tuple[int, int]:
 def weapon_implicit(kind: str, band: int) -> dict:
     imp = WEAPONS[kind]["implicit"]
     if imp == "block_chance":
-        return {"block_chance": 20 + band, "armor": armour_value("plate", "body", band)}
+        return {"block_chance": 20 + band, "armor": armour_value("plate", "chest", band)}
     if imp == "mana_shield":
-        return {"mana_shield": armour_value("runecloth", "body", band), "spell_damage_pct": 5 + 2 * band}
+        return {"mana_shield": armour_value("runecloth", "chest", band), "spell_damage_pct": 5 + 2 * band}
     if imp == "spell_damage":
         return {"spell_damage_pct": 10 + 4 * band}
     if imp == "cast_speed":
@@ -178,7 +178,7 @@ JEWELLERY = [
 TIER_ILVL = [1, 8, 16, 25, 35, 45, 55, 65, 75, 85]
 TIER_WEIGHT_DECAY = 0.8  # each higher tier is 20% rarer than the one below
 
-ARMOUR = ["helm", "body", "gloves", "boots"]
+ARMOUR = ["head", "chest", "gloves", "boots"]
 WEAPON_SLOTS = ["two_hand_axe", "one_hand_axe", "bow", "dagger", "staff", "wand"]
 ALL_ARMOUR = ARMOUR + ["shield", "focus"]
 JEWEL = ["ring", "amulet", "belt"]
@@ -195,10 +195,10 @@ MODS = [
     ("added_chaos", "prefix", "Adds # Chaos damage", ["bow", "dagger", "ring"], (5, 9), (58, 70), 4, 10, "ranger", "Saboteur only; from item level 25."),
     ("weapon_damage_pct", "prefix", "#% increased Damage (this weapon)", WEAPON_SLOTS, (10, 19), (150, 164), 1, 10, None, "Local: multiplies the weapon's own damage."),
     ("spell_damage_pct", "prefix", "#% increased Spell Damage", ["staff", "wand", "focus", "amulet"], (8, 12), (90, 99), 1, 10, "mage", "Staff doubles these values (two hands)."),
-    ("stamina", "prefix", "+# Stamina", ALL_ARMOUR + JEWEL, (2, 4), (24, 27), 1, 10, None, "1 Stamina = 5 life (Health component). Body and shield get +1 tier on top."),
-    ("armor_flat", "prefix", "+# Armor", ["helm", "body", "gloves", "boots", "shield", "belt"], (3, 8), (190, 230), 1, 10, None, "Rolls on Plate and hybrids with Plate only."),
-    ("dodge_flat", "prefix", "+# Dodge rating", ["helm", "body", "gloves", "boots", "belt"], (2, 5), (120, 145), 1, 10, None, "Rolls on Leather and hybrids with Leather only."),
-    ("mana_shield_flat", "prefix", "+# Mana Shield", ["helm", "body", "gloves", "boots", "focus", "belt"], (2, 6), (140, 170), 1, 10, None, "Rolls on Runecloth, focus and hybrids with Runecloth only."),
+    ("stamina", "prefix", "+# Stamina", ALL_ARMOUR + JEWEL, (2, 4), (24, 27), 1, 10, None, "1 Stamina = 5 life (Health component). Chest and shield get +1 tier on top."),
+    ("armor_flat", "prefix", "+# Armor", ["head", "chest", "gloves", "boots", "shield", "belt"], (3, 8), (190, 230), 1, 10, None, "Rolls on Plate and hybrids with Plate only."),
+    ("dodge_flat", "prefix", "+# Dodge rating", ["head", "chest", "gloves", "boots", "belt"], (2, 5), (120, 145), 1, 10, None, "Rolls on Leather and hybrids with Leather only."),
+    ("mana_shield_flat", "prefix", "+# Mana Shield", ["head", "chest", "gloves", "boots", "focus", "belt"], (2, 6), (140, 170), 1, 10, None, "Rolls on Runecloth, focus and hybrids with Runecloth only."),
     ("defence_pct", "prefix", "#% increased Armor / Dodge / Mana Shield (this item)", ALL_ARMOUR, (15, 26), (101, 110), 1, 8, None, "Local: boosts the base's own defence."),
     ("skill_level", "prefix", "+# to Level of all [Tree] Skills", ["two_hand_axe", "one_hand_axe", "shield", "bow", "dagger", "staff", "wand", "focus", "amulet"], (1, 1), (2, 2), 6, 9, None,
      "Tree is one of your class's three trees. +1 from item level 45, +2 from 75. Amulet: rare only."),
@@ -210,20 +210,20 @@ MODS = [
     ("frost_res", "suffix", "+#% Frost Resistance", ALL_ARMOUR + JEWEL, (6, 11), (46, 48), 2, 9, None, "As Fire."),
     ("lightning_res", "suffix", "+#% Lightning Resistance", ALL_ARMOUR + JEWEL, (6, 11), (46, 48), 2, 9, None, "As Fire."),
     ("chaos_res", "suffix", "+#% Chaos Resistance", ALL_ARMOUR + JEWEL, (5, 10), (31, 35), 4, 9, None, "From item level 25 (late-act enemies use Chaos)."),
-    ("crit_chance_pct", "suffix", "#% increased Critical Strike Chance", WEAPON_SLOTS + ["amulet", "helm"], (10, 14), (35, 38), 1, 8, None, "Local on weapons, global on amulet and helm."),
+    ("crit_chance_pct", "suffix", "#% increased Critical Strike Chance", WEAPON_SLOTS + ["amulet", "head"], (10, 14), (35, 38), 1, 8, None, "Local on weapons, global on amulet and head."),
     ("crit_damage", "suffix", "+#% Critical Strike Damage", WEAPON_SLOTS + ["amulet", "gloves"], (8, 12), (35, 38), 2, 8, None, "Adds to the 150% base."),
     ("attack_speed_pct", "suffix", "#% increased Attack Speed", ["two_hand_axe", "one_hand_axe", "bow", "dagger", "gloves", "ring"], (5, 7), (25, 27), 1, 8, None, "Local on weapons. Gloves and rings max tier 5."),
     ("cast_speed_pct", "suffix", "#% increased Cast Speed", ["staff", "wand", "focus", "amulet", "ring"], (5, 8), (26, 28), 1, 8, "mage", "Staff +1 tier."),
     ("move_speed_pct", "suffix", "#% increased Movement Speed", ["boots"], (10, 10), (25, 25), 1, 4, None,
      "Boots only. 10 / 15 / 20 / 25%. Total cap +50% (spec 0001)."),
-    ("life_regen", "suffix", "Regenerate # Life per second", ["helm", "body", "belt", "amulet", "ring"], (1, 2), (30, 36), 1, 10, None, "Main healing source: no potions (M)."),
+    ("life_regen", "suffix", "Regenerate # Life per second", ["head", "chest", "belt", "amulet", "ring"], (1, 2), (30, 36), 1, 10, None, "Main healing source: no potions (M)."),
     ("life_on_hit", "suffix", "Gain # Life per enemy hit", WEAPON_SLOTS + ["gloves", "ring"], (1, 2), (14, 18), 2, 9, None, "Once per hit target; keeps melee in the fight."),
     ("dot_damage_pct", "suffix", "#% increased Damage over Time", WEAPON_SLOTS + ["gloves", "amulet"], (8, 12), (50, 54), 2, 9, None, "Bleed, Ignite, Wither, traps."),
-    ("cooldown_recovery_pct", "suffix", "#% faster Cooldown Recovery", ["helm", "amulet", "focus", "shield"], (4, 6), (16, 18), 3, 8, None,
+    ("cooldown_recovery_pct", "suffix", "#% faster Cooldown Recovery", ["head", "amulet", "focus", "shield"], (4, 6), (16, 18), 3, 8, None,
      "No mana: cooldowns are the limit, so this is kept small. Total cap 40%."),
     ("block_chance", "suffix", "+#% Chance to Block", ["shield"], (2, 3), (9, 10), 2, 8, "warrior", "On top of the targe's base block."),
-    ("mana_shield_recharge_pct", "suffix", "#% faster Mana Shield recharge", ["helm", "body", "focus", "amulet"], (10, 15), (45, 50), 2, 8, None, "Runecloth and focus only."),
-    ("item_rarity_pct", "suffix", "#% increased Item Rarity", ["helm", "boots", "gloves", "ring", "amulet"], (6, 10), (24, 28), 3, 8, None, "Raises the magic/rare/unique share of drops."),
+    ("mana_shield_recharge_pct", "suffix", "#% faster Mana Shield recharge", ["head", "chest", "focus", "amulet"], (10, 15), (45, 50), 2, 8, None, "Runecloth and focus only."),
+    ("item_rarity_pct", "suffix", "#% increased Item Rarity", ["head", "boots", "gloves", "ring", "amulet"], (6, 10), (24, 28), 3, 8, None, "Raises the magic/rare/unique share of drops."),
     # Class signature mods: weapons and off-hands only (class-locked items).
     ("momentum", "suffix", "Momentum lasts #% longer", ["two_hand_axe", "one_hand_axe", "shield"], (10, 15), (45, 50), 3, 9, "warrior", "Warrior signature mechanic."),
     ("steady_aim", "suffix", "Steady Aim builds #% faster", ["bow", "dagger"], (10, 15), (45, 50), 3, 9, "ranger", "Ranger signature mechanic."),
@@ -315,8 +315,8 @@ def md_armour_table(bases):
     for band in BANDS:
         cells = []
         for mat in ["plate", "leather", "runecloth"]:
-            body = by[(mat, "body", band)]
-            vals = " / ".join(str(by[(mat, s, band)]["implicit"][DEF_KEY[mat]]) for s in ["body", "helm", "gloves", "boots"])
+            body = by[(mat, "chest", band)]
+            vals = " / ".join(str(by[(mat, s, band)]["implicit"][DEF_KEY[mat]]) for s in ["chest", "head", "gloves", "boots"])
             cells.append(f"{body['name']}: {vals}")
         lines.append(f"| {band} | {band_drop_level(band)} | " + " | ".join(cells) + f" | {round(mob_hit(band_ref_level(band)))} |")
     return "\n".join(lines)

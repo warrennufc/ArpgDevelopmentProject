@@ -3,8 +3,8 @@
  "generated_by": "tools/design/gen_gear_tables.py",
  "bases": [
   {
-   "id": "plate_helm_b1",
-   "slot": "helm",
+   "id": "plate_head_b1",
+   "slot": "head",
    "material": "plate",
    "band": 1,
    "name": "Rusted Coif",
@@ -16,8 +16,8 @@
    }
   },
   {
-   "id": "plate_body_b1",
-   "slot": "body",
+   "id": "plate_chest_b1",
+   "slot": "chest",
    "material": "plate",
    "band": 1,
    "name": "Rusted Hauberk",
@@ -55,8 +55,8 @@
    }
   },
   {
-   "id": "plate_helm_b2",
-   "slot": "helm",
+   "id": "plate_head_b2",
+   "slot": "head",
    "material": "plate",
    "band": 2,
    "name": "Riveted Coif",
@@ -68,8 +68,8 @@
    }
   },
   {
-   "id": "plate_body_b2",
-   "slot": "body",
+   "id": "plate_chest_b2",
+   "slot": "chest",
    "material": "plate",
    "band": 2,
    "name": "Riveted Hauberk",
@@ -107,8 +107,8 @@
    }
   },
   {
-   "id": "plate_helm_b3",
-   "slot": "helm",
+   "id": "plate_head_b3",
+   "slot": "head",
    "material": "plate",
    "band": 3,
    "name": "Ring Coif",
@@ -120,8 +120,8 @@
    }
   },
   {
-   "id": "plate_body_b3",
-   "slot": "body",
+   "id": "plate_chest_b3",
+   "slot": "chest",
    "material": "plate",
    "band": 3,
    "name": "Ring Hauberk",
@@ -159,8 +159,8 @@
    }
   },
   {
-   "id": "plate_helm_b4",
-   "slot": "helm",
+   "id": "plate_head_b4",
+   "slot": "head",
    "material": "plate",
    "band": 4,
    "name": "Scale Coif",
@@ -172,8 +172,8 @@
    }
   },
   {
-   "id": "plate_body_b4",
-   "slot": "body",
+   "id": "plate_chest_b4",
+   "slot": "chest",
    "material": "plate",
    "band": 4,
    "name": "Scale Hauberk",
@@ -211,8 +211,8 @@
    }
   },
   {
-   "id": "plate_helm_b5",
-   "slot": "helm",
+   "id": "plate_head_b5",
+   "slot": "head",
    "material": "plate",
    "band": 5,
    "name": "Gallowglass Coif",
@@ -224,8 +224,8 @@
    }
   },
   {
-   "id": "plate_body_b5",
-   "slot": "body",
+   "id": "plate_chest_b5",
+   "slot": "chest",
    "material": "plate",
    "band": 5,
    "name": "Gallowglass Hauberk",
@@ -263,8 +263,8 @@
    }
   },
   {
-   "id": "plate_helm_b6",
-   "slot": "helm",
+   "id": "plate_head_b6",
+   "slot": "head",
    "material": "plate",
    "band": 6,
    "name": "Barrow-Iron Coif",
@@ -276,8 +276,8 @@
    }
   },
   {
-   "id": "plate_body_b6",
-   "slot": "body",
+   "id": "plate_chest_b6",
+   "slot": "chest",
    "material": "plate",
    "band": 6,
    "name": "Barrow-Iron Hauberk",
@@ -315,8 +315,8 @@
    }
   },
   {
-   "id": "plate_helm_b7",
-   "slot": "helm",
+   "id": "plate_head_b7",
+   "slot": "head",
    "material": "plate",
    "band": 7,
    "name": "Black Iron Coif",
@@ -328,8 +328,8 @@
    }
   },
   {
-   "id": "plate_body_b7",
-   "slot": "body",
+   "id": "plate_chest_b7",
+   "slot": "chest",
    "material": "plate",
    "band": 7,
    "name": "Black Iron Hauberk",
@@ -367,8 +367,8 @@
    }
   },
   {
-   "id": "plate_helm_b8",
-   "slot": "helm",
+   "id": "plate_head_b8",
+   "slot": "head",
    "material": "plate",
    "band": 8,
    "name": "Oathbound Coif",
@@ -380,8 +380,8 @@
    }
   },
   {
-   "id": "plate_body_b8",
-   "slot": "body",
+   "id": "plate_chest_b8",
+   "slot": "chest",
    "material": "plate",
    "band": 8,
    "name": "Oathbound Hauberk",
@@ -419,8 +419,8 @@
    }
   },
   {
-   "id": "plate_helm_b9",
-   "slot": "helm",
+   "id": "plate_head_b9",
+   "slot": "head",
    "material": "plate",
    "band": 9,
    "name": "Cairnforged Coif",
@@ -432,8 +432,8 @@
    }
   },
   {
-   "id": "plate_body_b9",
-   "slot": "body",
+   "id": "plate_chest_b9",
+   "slot": "chest",
    "material": "plate",
    "band": 9,
    "name": "Cairnforged Hauberk",
@@ -471,8 +471,8 @@
    }
   },
   {
-   "id": "plate_helm_b10",
-   "slot": "helm",
+   "id": "plate_head_b10",
+   "slot": "head",
    "material": "plate",
    "band": 10,
    "name": "Kingshold Coif",
@@ -484,8 +484,8 @@
    }
   },
   {
-   "id": "plate_body_b10",
-   "slot": "body",
+   "id": "plate_chest_b10",
+   "slot": "chest",
    "material": "plate",
    "band": 10,
    "name": "Kingshold Hauberk",
@@ -523,8 +523,8 @@
    }
   },
   {
-   "id": "leather_helm_b1",
-   "slot": "helm",
+   "id": "leather_head_b1",
+   "slot": "head",
    "material": "leather",
    "band": 1,
    "name": "Salt-Stiff Hood",
@@ -536,8 +536,8 @@
    }
   },
   {
-   "id": "leather_body_b1",
-   "slot": "body",
+   "id": "leather_chest_b1",
+   "slot": "chest",
    "material": "leather",
    "band": 1,
    "name": "Salt-Stiff Jerkin",
@@ -575,8 +575,8 @@
    }
   },
   {
-   "id": "leather_helm_b2",
-   "slot": "helm",
+   "id": "leather_head_b2",
+   "slot": "head",
    "material": "leather",
    "band": 2,
    "name": "Sealskin Hood",
@@ -588,8 +588,8 @@
    }
   },
   {
-   "id": "leather_body_b2",
-   "slot": "body",
+   "id": "leather_chest_b2",
+   "slot": "chest",
    "material": "leather",
    "band": 2,
    "name": "Sealskin Jerkin",
@@ -627,8 +627,8 @@
    }
   },
   {
-   "id": "leather_helm_b3",
-   "slot": "helm",
+   "id": "leather_head_b3",
+   "slot": "head",
    "material": "leather",
    "band": 3,
    "name": "Tanned Hood",
@@ -640,8 +640,8 @@
    }
   },
   {
-   "id": "leather_body_b3",
-   "slot": "body",
+   "id": "leather_chest_b3",
+   "slot": "chest",
    "material": "leather",
    "band": 3,
    "name": "Tanned Jerkin",
@@ -679,8 +679,8 @@
    }
   },
   {
-   "id": "leather_helm_b4",
-   "slot": "helm",
+   "id": "leather_head_b4",
+   "slot": "head",
    "material": "leather",
    "band": 4,
    "name": "Boiled Hood",
@@ -692,8 +692,8 @@
    }
   },
   {
-   "id": "leather_body_b4",
-   "slot": "body",
+   "id": "leather_chest_b4",
+   "slot": "chest",
    "material": "leather",
    "band": 4,
    "name": "Boiled Jerkin",
@@ -731,8 +731,8 @@
    }
   },
   {
-   "id": "leather_helm_b5",
-   "slot": "helm",
+   "id": "leather_head_b5",
+   "slot": "head",
    "material": "leather",
    "band": 5,
    "name": "Kern Hood",
@@ -744,8 +744,8 @@
    }
   },
   {
-   "id": "leather_body_b5",
-   "slot": "body",
+   "id": "leather_chest_b5",
+   "slot": "chest",
    "material": "leather",
    "band": 5,
    "name": "Kern Jerkin",
@@ -783,8 +783,8 @@
    }
   },
   {
-   "id": "leather_helm_b6",
-   "slot": "helm",
+   "id": "leather_head_b6",
+   "slot": "head",
    "material": "leather",
    "band": 6,
    "name": "Bog-Cured Hood",
@@ -796,8 +796,8 @@
    }
   },
   {
-   "id": "leather_body_b6",
-   "slot": "body",
+   "id": "leather_chest_b6",
+   "slot": "chest",
    "material": "leather",
    "band": 6,
    "name": "Bog-Cured Jerkin",
@@ -835,8 +835,8 @@
    }
   },
   {
-   "id": "leather_helm_b7",
-   "slot": "helm",
+   "id": "leather_head_b7",
+   "slot": "head",
    "material": "leather",
    "band": 7,
    "name": "Wolfhide Hood",
@@ -848,8 +848,8 @@
    }
   },
   {
-   "id": "leather_body_b7",
-   "slot": "body",
+   "id": "leather_chest_b7",
+   "slot": "chest",
    "material": "leather",
    "band": 7,
    "name": "Wolfhide Jerkin",
@@ -887,8 +887,8 @@
    }
   },
   {
-   "id": "leather_helm_b8",
-   "slot": "helm",
+   "id": "leather_head_b8",
+   "slot": "head",
    "material": "leather",
    "band": 8,
    "name": "Briar-Hide Hood",
@@ -900,8 +900,8 @@
    }
   },
   {
-   "id": "leather_body_b8",
-   "slot": "body",
+   "id": "leather_chest_b8",
+   "slot": "chest",
    "material": "leather",
    "band": 8,
    "name": "Briar-Hide Jerkin",
@@ -939,8 +939,8 @@
    }
   },
   {
-   "id": "leather_helm_b9",
-   "slot": "helm",
+   "id": "leather_head_b9",
+   "slot": "head",
    "material": "leather",
    "band": 9,
    "name": "Elkhide Hood",
@@ -952,8 +952,8 @@
    }
   },
   {
-   "id": "leather_body_b9",
-   "slot": "body",
+   "id": "leather_chest_b9",
+   "slot": "chest",
    "material": "leather",
    "band": 9,
    "name": "Elkhide Jerkin",
@@ -991,8 +991,8 @@
    }
   },
   {
-   "id": "leather_helm_b10",
-   "slot": "helm",
+   "id": "leather_head_b10",
+   "slot": "head",
    "material": "leather",
    "band": 10,
    "name": "Dusk-Hide Hood",
@@ -1004,8 +1004,8 @@
    }
   },
   {
-   "id": "leather_body_b10",
-   "slot": "body",
+   "id": "leather_chest_b10",
+   "slot": "chest",
    "material": "leather",
    "band": 10,
    "name": "Dusk-Hide Jerkin",
@@ -1043,8 +1043,8 @@
    }
   },
   {
-   "id": "runecloth_helm_b1",
-   "slot": "helm",
+   "id": "runecloth_head_b1",
+   "slot": "head",
    "material": "runecloth",
    "band": 1,
    "name": "Sackcloth Cowl",
@@ -1056,8 +1056,8 @@
    }
   },
   {
-   "id": "runecloth_body_b1",
-   "slot": "body",
+   "id": "runecloth_chest_b1",
+   "slot": "chest",
    "material": "runecloth",
    "band": 1,
    "name": "Sackcloth Robe",
@@ -1095,8 +1095,8 @@
    }
   },
   {
-   "id": "runecloth_helm_b2",
-   "slot": "helm",
+   "id": "runecloth_head_b2",
+   "slot": "head",
    "material": "runecloth",
    "band": 2,
    "name": "Wool Cowl",
@@ -1108,8 +1108,8 @@
    }
   },
   {
-   "id": "runecloth_body_b2",
-   "slot": "body",
+   "id": "runecloth_chest_b2",
+   "slot": "chest",
    "material": "runecloth",
    "band": 2,
    "name": "Wool Robe",
@@ -1147,8 +1147,8 @@
    }
   },
   {
-   "id": "runecloth_helm_b3",
-   "slot": "helm",
+   "id": "runecloth_head_b3",
+   "slot": "head",
    "material": "runecloth",
    "band": 3,
    "name": "Linen Cowl",
@@ -1160,8 +1160,8 @@
    }
   },
   {
-   "id": "runecloth_body_b3",
-   "slot": "body",
+   "id": "runecloth_chest_b3",
+   "slot": "chest",
    "material": "runecloth",
    "band": 3,
    "name": "Linen Robe",
@@ -1199,8 +1199,8 @@
    }
   },
   {
-   "id": "runecloth_helm_b4",
-   "slot": "helm",
+   "id": "runecloth_head_b4",
+   "slot": "head",
    "material": "runecloth",
    "band": 4,
    "name": "Ogham-Stitched Cowl",
@@ -1212,8 +1212,8 @@
    }
   },
   {
-   "id": "runecloth_body_b4",
-   "slot": "body",
+   "id": "runecloth_chest_b4",
+   "slot": "chest",
    "material": "runecloth",
    "band": 4,
    "name": "Ogham-Stitched Robe",
@@ -1251,8 +1251,8 @@
    }
   },
   {
-   "id": "runecloth_helm_b5",
-   "slot": "helm",
+   "id": "runecloth_head_b5",
+   "slot": "head",
    "material": "runecloth",
    "band": 5,
    "name": "Solasi Cowl",
@@ -1264,8 +1264,8 @@
    }
   },
   {
-   "id": "runecloth_body_b5",
-   "slot": "body",
+   "id": "runecloth_chest_b5",
+   "slot": "chest",
    "material": "runecloth",
    "band": 5,
    "name": "Solasi Robe",
@@ -1303,8 +1303,8 @@
    }
   },
   {
-   "id": "runecloth_helm_b6",
-   "slot": "helm",
+   "id": "runecloth_head_b6",
+   "slot": "head",
    "material": "runecloth",
    "band": 6,
    "name": "Saffron Cowl",
@@ -1316,8 +1316,8 @@
    }
   },
   {
-   "id": "runecloth_body_b6",
-   "slot": "body",
+   "id": "runecloth_chest_b6",
+   "slot": "chest",
    "material": "runecloth",
    "band": 6,
    "name": "Saffron Robe",
@@ -1355,8 +1355,8 @@
    }
   },
   {
-   "id": "runecloth_helm_b7",
-   "slot": "helm",
+   "id": "runecloth_head_b7",
+   "slot": "head",
    "material": "runecloth",
    "band": 7,
    "name": "Rime-Woven Cowl",
@@ -1368,8 +1368,8 @@
    }
   },
   {
-   "id": "runecloth_body_b7",
-   "slot": "body",
+   "id": "runecloth_chest_b7",
+   "slot": "chest",
    "material": "runecloth",
    "band": 7,
    "name": "Rime-Woven Robe",
@@ -1407,8 +1407,8 @@
    }
   },
   {
-   "id": "runecloth_helm_b8",
-   "slot": "helm",
+   "id": "runecloth_head_b8",
+   "slot": "head",
    "material": "runecloth",
    "band": 8,
    "name": "Ember-Woven Cowl",
@@ -1420,8 +1420,8 @@
    }
   },
   {
-   "id": "runecloth_body_b8",
-   "slot": "body",
+   "id": "runecloth_chest_b8",
+   "slot": "chest",
    "material": "runecloth",
    "band": 8,
    "name": "Ember-Woven Robe",
@@ -1459,8 +1459,8 @@
    }
   },
   {
-   "id": "runecloth_helm_b9",
-   "slot": "helm",
+   "id": "runecloth_head_b9",
+   "slot": "head",
    "material": "runecloth",
    "band": 9,
    "name": "Star-Woven Cowl",
@@ -1472,8 +1472,8 @@
    }
   },
   {
-   "id": "runecloth_body_b9",
-   "slot": "body",
+   "id": "runecloth_chest_b9",
+   "slot": "chest",
    "material": "runecloth",
    "band": 9,
    "name": "Star-Woven Robe",
@@ -1511,8 +1511,8 @@
    }
   },
   {
-   "id": "runecloth_helm_b10",
-   "slot": "helm",
+   "id": "runecloth_head_b10",
+   "slot": "head",
    "material": "runecloth",
    "band": 10,
    "name": "Dawn-Woven Cowl",
@@ -1524,8 +1524,8 @@
    }
   },
   {
-   "id": "runecloth_body_b10",
-   "slot": "body",
+   "id": "runecloth_chest_b10",
+   "slot": "chest",
    "material": "runecloth",
    "band": 10,
    "name": "Dawn-Woven Robe",
@@ -1563,8 +1563,8 @@
    }
   },
   {
-   "id": "plate_leather_helm_b2",
-   "slot": "helm",
+   "id": "plate_leather_head_b2",
+   "slot": "head",
    "material": "plate_leather",
    "band": 2,
    "name": "Patched Kettle Hat",
@@ -1580,8 +1580,8 @@
    }
   },
   {
-   "id": "plate_leather_body_b2",
-   "slot": "body",
+   "id": "plate_leather_chest_b2",
+   "slot": "chest",
    "material": "plate_leather",
    "band": 2,
    "name": "Patched Brigandine",
@@ -1631,8 +1631,8 @@
    }
   },
   {
-   "id": "plate_leather_helm_b3",
-   "slot": "helm",
+   "id": "plate_leather_head_b3",
+   "slot": "head",
    "material": "plate_leather",
    "band": 3,
    "name": "Studded Kettle Hat",
@@ -1648,8 +1648,8 @@
    }
   },
   {
-   "id": "plate_leather_body_b3",
-   "slot": "body",
+   "id": "plate_leather_chest_b3",
+   "slot": "chest",
    "material": "plate_leather",
    "band": 3,
    "name": "Studded Brigandine",
@@ -1699,8 +1699,8 @@
    }
   },
   {
-   "id": "plate_leather_helm_b4",
-   "slot": "helm",
+   "id": "plate_leather_head_b4",
+   "slot": "head",
    "material": "plate_leather",
    "band": 4,
    "name": "Quilted Kettle Hat",
@@ -1716,8 +1716,8 @@
    }
   },
   {
-   "id": "plate_leather_body_b4",
-   "slot": "body",
+   "id": "plate_leather_chest_b4",
+   "slot": "chest",
    "material": "plate_leather",
    "band": 4,
    "name": "Quilted Brigandine",
@@ -1767,8 +1767,8 @@
    }
   },
   {
-   "id": "plate_leather_helm_b5",
-   "slot": "helm",
+   "id": "plate_leather_head_b5",
+   "slot": "head",
    "material": "plate_leather",
    "band": 5,
    "name": "Lined Kettle Hat",
@@ -1784,8 +1784,8 @@
    }
   },
   {
-   "id": "plate_leather_body_b5",
-   "slot": "body",
+   "id": "plate_leather_chest_b5",
+   "slot": "chest",
    "material": "plate_leather",
    "band": 5,
    "name": "Lined Brigandine",
@@ -1835,8 +1835,8 @@
    }
   },
   {
-   "id": "plate_leather_helm_b6",
-   "slot": "helm",
+   "id": "plate_leather_head_b6",
+   "slot": "head",
    "material": "plate_leather",
    "band": 6,
    "name": "Bound Kettle Hat",
@@ -1852,8 +1852,8 @@
    }
   },
   {
-   "id": "plate_leather_body_b6",
-   "slot": "body",
+   "id": "plate_leather_chest_b6",
+   "slot": "chest",
    "material": "plate_leather",
    "band": 6,
    "name": "Bound Brigandine",
@@ -1903,8 +1903,8 @@
    }
   },
   {
-   "id": "plate_leather_helm_b7",
-   "slot": "helm",
+   "id": "plate_leather_head_b7",
+   "slot": "head",
    "material": "plate_leather",
    "band": 7,
    "name": "Gilded Kettle Hat",
@@ -1920,8 +1920,8 @@
    }
   },
   {
-   "id": "plate_leather_body_b7",
-   "slot": "body",
+   "id": "plate_leather_chest_b7",
+   "slot": "chest",
    "material": "plate_leather",
    "band": 7,
    "name": "Gilded Brigandine",
@@ -1971,8 +1971,8 @@
    }
   },
   {
-   "id": "plate_leather_helm_b8",
-   "slot": "helm",
+   "id": "plate_leather_head_b8",
+   "slot": "head",
    "material": "plate_leather",
    "band": 8,
    "name": "Runed Kettle Hat",
@@ -1988,8 +1988,8 @@
    }
   },
   {
-   "id": "plate_leather_body_b8",
-   "slot": "body",
+   "id": "plate_leather_chest_b8",
+   "slot": "chest",
    "material": "plate_leather",
    "band": 8,
    "name": "Runed Brigandine",
@@ -2039,8 +2039,8 @@
    }
   },
   {
-   "id": "plate_leather_helm_b9",
-   "slot": "helm",
+   "id": "plate_leather_head_b9",
+   "slot": "head",
    "material": "plate_leather",
    "band": 9,
    "name": "Ancient Kettle Hat",
@@ -2056,8 +2056,8 @@
    }
   },
   {
-   "id": "plate_leather_body_b9",
-   "slot": "body",
+   "id": "plate_leather_chest_b9",
+   "slot": "chest",
    "material": "plate_leather",
    "band": 9,
    "name": "Ancient Brigandine",
@@ -2107,8 +2107,8 @@
    }
   },
   {
-   "id": "plate_leather_helm_b10",
-   "slot": "helm",
+   "id": "plate_leather_head_b10",
+   "slot": "head",
    "material": "plate_leather",
    "band": 10,
    "name": "Hallowed Kettle Hat",
@@ -2124,8 +2124,8 @@
    }
   },
   {
-   "id": "plate_leather_body_b10",
-   "slot": "body",
+   "id": "plate_leather_chest_b10",
+   "slot": "chest",
    "material": "plate_leather",
    "band": 10,
    "name": "Hallowed Brigandine",
@@ -2175,8 +2175,8 @@
    }
   },
   {
-   "id": "plate_runecloth_helm_b2",
-   "slot": "helm",
+   "id": "plate_runecloth_head_b2",
+   "slot": "head",
    "material": "plate_runecloth",
    "band": 2,
    "name": "Patched Warded Helm",
@@ -2192,8 +2192,8 @@
    }
   },
   {
-   "id": "plate_runecloth_body_b2",
-   "slot": "body",
+   "id": "plate_runecloth_chest_b2",
+   "slot": "chest",
    "material": "plate_runecloth",
    "band": 2,
    "name": "Patched Warded Mail",
@@ -2243,8 +2243,8 @@
    }
   },
   {
-   "id": "plate_runecloth_helm_b3",
-   "slot": "helm",
+   "id": "plate_runecloth_head_b3",
+   "slot": "head",
    "material": "plate_runecloth",
    "band": 3,
    "name": "Studded Warded Helm",
@@ -2260,8 +2260,8 @@
    }
   },
   {
-   "id": "plate_runecloth_body_b3",
-   "slot": "body",
+   "id": "plate_runecloth_chest_b3",
+   "slot": "chest",
    "material": "plate_runecloth",
    "band": 3,
    "name": "Studded Warded Mail",
@@ -2311,8 +2311,8 @@
    }
   },
   {
-   "id": "plate_runecloth_helm_b4",
-   "slot": "helm",
+   "id": "plate_runecloth_head_b4",
+   "slot": "head",
    "material": "plate_runecloth",
    "band": 4,
    "name": "Quilted Warded Helm",
@@ -2328,8 +2328,8 @@
    }
   },
   {
-   "id": "plate_runecloth_body_b4",
-   "slot": "body",
+   "id": "plate_runecloth_chest_b4",
+   "slot": "chest",
    "material": "plate_runecloth",
    "band": 4,
    "name": "Quilted Warded Mail",
@@ -2379,8 +2379,8 @@
    }
   },
   {
-   "id": "plate_runecloth_helm_b5",
-   "slot": "helm",
+   "id": "plate_runecloth_head_b5",
+   "slot": "head",
    "material": "plate_runecloth",
    "band": 5,
    "name": "Lined Warded Helm",
@@ -2396,8 +2396,8 @@
    }
   },
   {
-   "id": "plate_runecloth_body_b5",
-   "slot": "body",
+   "id": "plate_runecloth_chest_b5",
+   "slot": "chest",
    "material": "plate_runecloth",
    "band": 5,
    "name": "Lined Warded Mail",
@@ -2447,8 +2447,8 @@
    }
   },
   {
-   "id": "plate_runecloth_helm_b6",
-   "slot": "helm",
+   "id": "plate_runecloth_head_b6",
+   "slot": "head",
    "material": "plate_runecloth",
    "band": 6,
    "name": "Bound Warded Helm",
@@ -2464,8 +2464,8 @@
    }
   },
   {
-   "id": "plate_runecloth_body_b6",
-   "slot": "body",
+   "id": "plate_runecloth_chest_b6",
+   "slot": "chest",
    "material": "plate_runecloth",
    "band": 6,
    "name": "Bound Warded Mail",
@@ -2515,8 +2515,8 @@
    }
   },
   {
-   "id": "plate_runecloth_helm_b7",
-   "slot": "helm",
+   "id": "plate_runecloth_head_b7",
+   "slot": "head",
    "material": "plate_runecloth",
    "band": 7,
    "name": "Gilded Warded Helm",
@@ -2532,8 +2532,8 @@
    }
   },
   {
-   "id": "plate_runecloth_body_b7",
-   "slot": "body",
+   "id": "plate_runecloth_chest_b7",
+   "slot": "chest",
    "material": "plate_runecloth",
    "band": 7,
    "name": "Gilded Warded Mail",
@@ -2583,8 +2583,8 @@
    }
   },
   {
-   "id": "plate_runecloth_helm_b8",
-   "slot": "helm",
+   "id": "plate_runecloth_head_b8",
+   "slot": "head",
    "material": "plate_runecloth",
    "band": 8,
    "name": "Runed Warded Helm",
@@ -2600,8 +2600,8 @@
    }
   },
   {
-   "id": "plate_runecloth_body_b8",
-   "slot": "body",
+   "id": "plate_runecloth_chest_b8",
+   "slot": "chest",
    "material": "plate_runecloth",
    "band": 8,
    "name": "Runed Warded Mail",
@@ -2651,8 +2651,8 @@
    }
   },
   {
-   "id": "plate_runecloth_helm_b9",
-   "slot": "helm",
+   "id": "plate_runecloth_head_b9",
+   "slot": "head",
    "material": "plate_runecloth",
    "band": 9,
    "name": "Ancient Warded Helm",
@@ -2668,8 +2668,8 @@
    }
   },
   {
-   "id": "plate_runecloth_body_b9",
-   "slot": "body",
+   "id": "plate_runecloth_chest_b9",
+   "slot": "chest",
    "material": "plate_runecloth",
    "band": 9,
    "name": "Ancient Warded Mail",
@@ -2719,8 +2719,8 @@
    }
   },
   {
-   "id": "plate_runecloth_helm_b10",
-   "slot": "helm",
+   "id": "plate_runecloth_head_b10",
+   "slot": "head",
    "material": "plate_runecloth",
    "band": 10,
    "name": "Hallowed Warded Helm",
@@ -2736,8 +2736,8 @@
    }
   },
   {
-   "id": "plate_runecloth_body_b10",
-   "slot": "body",
+   "id": "plate_runecloth_chest_b10",
+   "slot": "chest",
    "material": "plate_runecloth",
    "band": 10,
    "name": "Hallowed Warded Mail",
@@ -2787,8 +2787,8 @@
    }
   },
   {
-   "id": "leather_runecloth_helm_b2",
-   "slot": "helm",
+   "id": "leather_runecloth_head_b2",
+   "slot": "head",
    "material": "leather_runecloth",
    "band": 2,
    "name": "Patched Hooded Mantle",
@@ -2804,8 +2804,8 @@
    }
   },
   {
-   "id": "leather_runecloth_body_b2",
-   "slot": "body",
+   "id": "leather_runecloth_chest_b2",
+   "slot": "chest",
    "material": "leather_runecloth",
    "band": 2,
    "name": "Patched Waxed Coat",
@@ -2855,8 +2855,8 @@
    }
   },
   {
-   "id": "leather_runecloth_helm_b3",
-   "slot": "helm",
+   "id": "leather_runecloth_head_b3",
+   "slot": "head",
    "material": "leather_runecloth",
    "band": 3,
    "name": "Studded Hooded Mantle",
@@ -2872,8 +2872,8 @@
    }
   },
   {
-   "id": "leather_runecloth_body_b3",
-   "slot": "body",
+   "id": "leather_runecloth_chest_b3",
+   "slot": "chest",
    "material": "leather_runecloth",
    "band": 3,
    "name": "Studded Waxed Coat",
@@ -2923,8 +2923,8 @@
    }
   },
   {
-   "id": "leather_runecloth_helm_b4",
-   "slot": "helm",
+   "id": "leather_runecloth_head_b4",
+   "slot": "head",
    "material": "leather_runecloth",
    "band": 4,
    "name": "Quilted Hooded Mantle",
@@ -2940,8 +2940,8 @@
    }
   },
   {
-   "id": "leather_runecloth_body_b4",
-   "slot": "body",
+   "id": "leather_runecloth_chest_b4",
+   "slot": "chest",
    "material": "leather_runecloth",
    "band": 4,
    "name": "Quilted Waxed Coat",
@@ -2991,8 +2991,8 @@
    }
   },
   {
-   "id": "leather_runecloth_helm_b5",
-   "slot": "helm",
+   "id": "leather_runecloth_head_b5",
+   "slot": "head",
    "material": "leather_runecloth",
    "band": 5,
    "name": "Lined Hooded Mantle",
@@ -3008,8 +3008,8 @@
    }
   },
   {
-   "id": "leather_runecloth_body_b5",
-   "slot": "body",
+   "id": "leather_runecloth_chest_b5",
+   "slot": "chest",
    "material": "leather_runecloth",
    "band": 5,
    "name": "Lined Waxed Coat",
@@ -3059,8 +3059,8 @@
    }
   },
   {
-   "id": "leather_runecloth_helm_b6",
-   "slot": "helm",
+   "id": "leather_runecloth_head_b6",
+   "slot": "head",
    "material": "leather_runecloth",
    "band": 6,
    "name": "Bound Hooded Mantle",
@@ -3076,8 +3076,8 @@
    }
   },
   {
-   "id": "leather_runecloth_body_b6",
-   "slot": "body",
+   "id": "leather_runecloth_chest_b6",
+   "slot": "chest",
    "material": "leather_runecloth",
    "band": 6,
    "name": "Bound Waxed Coat",
@@ -3127,8 +3127,8 @@
    }
   },
   {
-   "id": "leather_runecloth_helm_b7",
-   "slot": "helm",
+   "id": "leather_runecloth_head_b7",
+   "slot": "head",
    "material": "leather_runecloth",
    "band": 7,
    "name": "Gilded Hooded Mantle",
@@ -3144,8 +3144,8 @@
    }
   },
   {
-   "id": "leather_runecloth_body_b7",
-   "slot": "body",
+   "id": "leather_runecloth_chest_b7",
+   "slot": "chest",
    "material": "leather_runecloth",
    "band": 7,
    "name": "Gilded Waxed Coat",
@@ -3195,8 +3195,8 @@
    }
   },
   {
-   "id": "leather_runecloth_helm_b8",
-   "slot": "helm",
+   "id": "leather_runecloth_head_b8",
+   "slot": "head",
    "material": "leather_runecloth",
    "band": 8,
    "name": "Runed Hooded Mantle",
@@ -3212,8 +3212,8 @@
    }
   },
   {
-   "id": "leather_runecloth_body_b8",
-   "slot": "body",
+   "id": "leather_runecloth_chest_b8",
+   "slot": "chest",
    "material": "leather_runecloth",
    "band": 8,
    "name": "Runed Waxed Coat",
@@ -3263,8 +3263,8 @@
    }
   },
   {
-   "id": "leather_runecloth_helm_b9",
-   "slot": "helm",
+   "id": "leather_runecloth_head_b9",
+   "slot": "head",
    "material": "leather_runecloth",
    "band": 9,
    "name": "Ancient Hooded Mantle",
@@ -3280,8 +3280,8 @@
    }
   },
   {
-   "id": "leather_runecloth_body_b9",
-   "slot": "body",
+   "id": "leather_runecloth_chest_b9",
+   "slot": "chest",
    "material": "leather_runecloth",
    "band": 9,
    "name": "Ancient Waxed Coat",
@@ -3331,8 +3331,8 @@
    }
   },
   {
-   "id": "leather_runecloth_helm_b10",
-   "slot": "helm",
+   "id": "leather_runecloth_head_b10",
+   "slot": "head",
    "material": "leather_runecloth",
    "band": 10,
    "name": "Hallowed Hooded Mantle",
@@ -3348,8 +3348,8 @@
    }
   },
   {
-   "id": "leather_runecloth_body_b10",
-   "slot": "body",
+   "id": "leather_runecloth_chest_b10",
+   "slot": "chest",
    "material": "leather_runecloth",
    "band": 10,
    "name": "Hallowed Waxed Coat",

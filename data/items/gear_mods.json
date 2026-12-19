@@ -608,8 +608,8 @@
    "type": "prefix",
    "label": "+# Stamina",
    "slots": [
-    "helm",
-    "body",
+    "head",
+    "chest",
     "gloves",
     "boots",
     "shield",
@@ -619,7 +619,7 @@
     "belt"
    ],
    "class": null,
-   "note": "1 Stamina = 5 life (Health component). Body and shield get +1 tier on top.",
+   "note": "1 Stamina = 5 life (Health component). Chest and shield get +1 tier on top.",
    "tiers": [
     {
      "tier": 1,
@@ -698,8 +698,8 @@
    "type": "prefix",
    "label": "+# Armor",
    "slots": [
-    "helm",
-    "body",
+    "head",
+    "chest",
     "gloves",
     "boots",
     "shield",
@@ -785,8 +785,8 @@
    "type": "prefix",
    "label": "+# Dodge rating",
    "slots": [
-    "helm",
-    "body",
+    "head",
+    "chest",
     "gloves",
     "boots",
     "belt"
@@ -871,8 +871,8 @@
    "type": "prefix",
    "label": "+# Mana Shield",
    "slots": [
-    "helm",
-    "body",
+    "head",
+    "chest",
     "gloves",
     "boots",
     "focus",
@@ -958,8 +958,8 @@
    "type": "prefix",
    "label": "#% increased Armor / Dodge / Mana Shield (this item)",
    "slots": [
-    "helm",
-    "body",
+    "head",
+    "chest",
     "gloves",
     "boots",
     "shield",
@@ -1065,8 +1065,8 @@
    "type": "suffix",
    "label": "+# Strength",
    "slots": [
-    "helm",
-    "body",
+    "head",
+    "chest",
     "gloves",
     "boots",
     "shield",
@@ -1161,8 +1161,8 @@
    "type": "suffix",
    "label": "+# Agility",
    "slots": [
-    "helm",
-    "body",
+    "head",
+    "chest",
     "gloves",
     "boots",
     "shield",
@@ -1257,8 +1257,8 @@
    "type": "suffix",
    "label": "+# Intellect",
    "slots": [
-    "helm",
-    "body",
+    "head",
+    "chest",
     "gloves",
     "boots",
     "shield",
@@ -1353,8 +1353,8 @@
    "type": "suffix",
    "label": "+#% Fire Resistance",
    "slots": [
-    "helm",
-    "body",
+    "head",
+    "chest",
     "gloves",
     "boots",
     "shield",
@@ -1429,8 +1429,8 @@
    "type": "suffix",
    "label": "+#% Frost Resistance",
    "slots": [
-    "helm",
-    "body",
+    "head",
+    "chest",
     "gloves",
     "boots",
     "shield",
@@ -1505,8 +1505,8 @@
    "type": "suffix",
    "label": "+#% Lightning Resistance",
    "slots": [
-    "helm",
-    "body",
+    "head",
+    "chest",
     "gloves",
     "boots",
     "shield",
@@ -1581,8 +1581,8 @@
    "type": "suffix",
    "label": "+#% Chaos Resistance",
    "slots": [
-    "helm",
-    "body",
+    "head",
+    "chest",
     "gloves",
     "boots",
     "shield",
@@ -1650,10 +1650,10 @@
     "staff",
     "wand",
     "amulet",
-    "helm"
+    "head"
    ],
    "class": null,
-   "note": "Local on weapons, global on amulet and helm.",
+   "note": "Local on weapons, global on amulet and head.",
    "tiers": [
     {
      "tier": 1,
@@ -1971,8 +1971,8 @@
    "type": "suffix",
    "label": "Regenerate # Life per second",
    "slots": [
-    "helm",
-    "body",
+    "head",
+    "chest",
     "belt",
     "amulet",
     "ring"
@@ -2207,7 +2207,7 @@
    "type": "suffix",
    "label": "#% faster Cooldown Recovery",
    "slots": [
-    "helm",
+    "head",
     "amulet",
     "focus",
     "shield"
@@ -2325,8 +2325,8 @@
    "type": "suffix",
    "label": "#% faster Mana Shield recharge",
    "slots": [
-    "helm",
-    "body",
+    "head",
+    "chest",
     "focus",
     "amulet"
    ],
@@ -2389,7 +2389,7 @@
    "type": "suffix",
    "label": "#% increased Item Rarity",
    "slots": [
-    "helm",
+    "head",
     "boots",
     "gloves",
     "ring",

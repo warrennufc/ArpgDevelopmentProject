@@ -27,7 +27,7 @@ Sources: [PoE item level (poedb)](https://poedb.tw/Item_Level), [PoE 2 mod tiers
 
 ### Gear slots (10)
 
-Main hand, off hand (shield, focus, or a second skean), helm, body, gloves, boots, belt, amulet, two rings. Two-handed weapons (axe, bow, staff) fill both hands.
+Head, Chest, Gloves, Boots; Amulet, Ring 1, Ring 2, Belt; Main hand (or two-handed) and Off hand (targe, lantern focus, or a second skean). The same ten slots as Path of Exile, minus flasks (no potions). The chest piece covers legs and shoulders on our one rigged body, so there are no separate slots for them. Two-handed weapons (axe, bow, staff) fill both hands.
 
 ### Armour materials
 
@@ -42,13 +42,13 @@ Main hand, off hand (shield, focus, or a second skean), helm, body, gloves, boot
 
 All armour can be worn by any class (issue #18); the material decides the defence and which attributes roll. Hybrids give 110% total defence split across two layers, so they reward builds that use both.
 
-**How the base values are set.** Each base's defence is fixed and tuned for the middle of its band against a reference on-level mob hit (10 at level 1, x1.04 per level; the mob spec will own the real curve). A full on-band kit (helm, body, gloves, boots) with no mods gives:
+**How the base values are set.** Each base's defence is fixed and tuned for the middle of its band against a reference on-level mob hit (10 at level 1, x1.04 per level; the mob spec will own the real curve). A full on-band kit (head, chest, gloves, boots) with no mods gives:
 
 - Plate: Armor = 4 x mob hit, so about 40% less physical damage (formula 90% x A / (A + 5 x hit), #22).
 - Leather: Dodge rating = 2.5 x mob hit, so about 30% of hits avoided.
 - Runecloth: Mana Shield = 3 x mob hit, so it soaks about three hits, then recharges.
 
-Body 40% of the kit, helm 22%, gloves and boots 19% each. Mods roughly double these on a good rare.
+Chest 40% of the kit, head 22%, gloves and boots 19% each. Mods roughly double these on a good rare.
 
 ### Weapons (class-locked)
 
@@ -123,7 +123,7 @@ The Alpha (test floor, 2027-01-01) needs only: the loader for both data files, b
 
 ### Armour bases by band
 
-Values are body / helm / gloves / boots. Hybrids (band 2 on) give 55% of each of their two materials' values.
+Values are chest / head / gloves / boots. Hybrids (band 2 on) give 55% of each of their two materials' values.
 
 | Band | Drop level | Plate (Armor) | Leather (Dodge rating) | Runecloth (Mana Shield) | Ref. mob hit |
 | --- | --- | --- | --- | --- | --- |
@@ -192,7 +192,7 @@ Ranges shown for the first tier the mod can roll, tier 4 (ilvl 25, about Act 2),
 | Adds # Chaos damage | prefix | T4 (ilvl 25): 5-9 | 5-9 | 19-25 | T10 (ilvl 85): 58-70 | Saboteur only; from item level 25. |
 | #% increased Damage (this weapon) | prefix | T1 (ilvl 1): 10-19 | 32-39 | 64-80 | T10 (ilvl 85): 150-164 | Local: multiplies the weapon's own damage. |
 | #% increased Spell Damage | prefix | T1 (ilvl 1): 8-12 | 20-24 | 40-49 | T10 (ilvl 85): 90-99 | Staff doubles these values (two hands). |
-| +# Stamina | prefix | T1 (ilvl 1): 2-4 | 7-8 | 13-14 | T10 (ilvl 85): 24-27 | 1 Stamina = 5 life (Health component). Body and shield get +1 tier on top. |
+| +# Stamina | prefix | T1 (ilvl 1): 2-4 | 7-8 | 13-14 | T10 (ilvl 85): 24-27 | 1 Stamina = 5 life (Health component). Chest and shield get +1 tier on top. |
 | +# Armor | prefix | T1 (ilvl 1): 3-8 | 18-25 | 53-75 | T10 (ilvl 85): 190-230 | Rolls on Plate and hybrids with Plate only. |
 | +# Dodge rating | prefix | T1 (ilvl 1): 2-5 | 12-15 | 33-47 | T10 (ilvl 85): 120-145 | Rolls on Leather and hybrids with Leather only. |
 | +# Mana Shield | prefix | T1 (ilvl 1): 2-6 | 14-18 | 39-56 | T10 (ilvl 85): 140-170 | Rolls on Runecloth, focus and hybrids with Runecloth only. |
@@ -205,7 +205,7 @@ Ranges shown for the first tier the mod can roll, tier 4 (ilvl 25, about Act 2),
 | +#% Frost Resistance | suffix | T2 (ilvl 8): 6-11 | 15-17 | 27-32 | T9 (ilvl 75): 46-48 | As Fire. |
 | +#% Lightning Resistance | suffix | T2 (ilvl 8): 6-11 | 15-17 | 27-32 | T9 (ilvl 75): 46-48 | As Fire. |
 | +#% Chaos Resistance | suffix | T4 (ilvl 25): 5-10 | 5-10 | 18-21 | T9 (ilvl 75): 31-35 | From item level 25 (late-act enemies use Chaos). |
-| #% increased Critical Strike Chance | suffix | T1 (ilvl 1): 10-14 | 20-21 | 30-33 | T8 (ilvl 65): 35-38 | Local on weapons, global on amulet and helm. |
+| #% increased Critical Strike Chance | suffix | T1 (ilvl 1): 10-14 | 20-21 | 30-33 | T8 (ilvl 65): 35-38 | Local on weapons, global on amulet and head. |
 | +#% Critical Strike Damage | suffix | T2 (ilvl 8): 8-12 | 16-18 | 27-31 | T8 (ilvl 65): 35-38 | Adds to the 150% base. |
 | #% increased Attack Speed | suffix | T1 (ilvl 1): 5-7 | 11-12 | 20-22 | T8 (ilvl 65): 25-27 | Local on weapons. Gloves and rings max tier 5. |
 | #% increased Cast Speed | suffix | T1 (ilvl 1): 5-8 | 12-14 | 21-23 | T8 (ilvl 65): 26-28 | Staff +1 tier. |
