@@ -1,7 +1,7 @@
 """Fit each hand to the weapon it holds: seat the handle in the palm and close the fingers around it.
 
     python tools/animation/grip.py --blend hero.blend --weapons emberfall_weapons.glb \
-        --fit MainHand_BeardedAxe,OffHand_Skean,... --out hero_grips.blend [--glb weapons_fitted.glb]
+        --fit MainHand_BeardedAxe,OffHand_Skean,... --out hero_grips.blend [--glb hero_with_grips.glb]
 
 For each weapon (rigid on a hand bone, as Art exports them):
 1. Find the handle near the palm: the weapon's vertices within 8 cm of the knuckles,
@@ -242,11 +242,13 @@ def main():
         print(f"{name}: {side} hand, {kind}, {len(grip)} finger bones")
     bpy.ops.wm.save_as_mainfile(filepath=a.out)
     if a.glb:
+        # the whole hero for Godot: body, hair, rags, fitted weapons, every clip and grip
         bpy.ops.object.select_all(action="DESELECT")
         rig.select_set(True)
-        for w in weapons.values():
-            w.select_set(True)
-        bpy.ops.export_scene.gltf(filepath=a.glb, export_format="GLB", use_selection=True, export_animations=False)
+        for o in rig.children_recursive:
+            o.select_set(True)
+        bpy.ops.export_scene.gltf(filepath=a.glb, export_format="GLB", use_selection=True,
+                                  export_animation_mode="ACTIONS", export_force_sampling=True)
 
 
 def strap_fist(rig, side):
