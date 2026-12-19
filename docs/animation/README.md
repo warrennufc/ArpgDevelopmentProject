@@ -50,7 +50,19 @@ Next to the `.glb`, `retarget.py` writes `<name>.clips.json`: frames, fps and, f
 
 The retarget maths (cycle search, loop closing, quaternion continuity, ground speed) lives in `motion_metrics.py` with no Blender dependency, tested by `python -m pytest tools/animation/tests` in CI.
 
-Still missing: a bow draw (no CC0 clip yet; key it on the captured base), two-handed swings, and Blink.
+Still missing: two-handed swings (the sparth uses the one-handed swings with a two-hand hold for now, see below).
+
+## Keyed clips on the captured base
+
+Where no open library has the move, it is keyed in code on top of a captured loop, so breathing and weight shift keep running underneath.
+
+- **Bow shot** (`tools/animation/key_bow.py`, base `idle`): the trunk turns side-on and the head turns back to the target. An analytic two-bone IK places the bow arm straight out at shoulder height, and the draw hand goes from the string to the jaw with the elbow behind. The bow hand closes on a vertical stave, and the draw fingers hook, then open on release. Clips: `bow_draw` (0.55 s), `bow_hold` (loop), `bow_release`, and `bow_shot` (all of them in one).
+- **Blink** (`tools/animation/key_blink.py`, base `spell_idle`): `blink_out` is 0.17 s: a dip and gather with the feet held planted by leg IK, then a small pop. Hide the mesh at its end. `blink_in` is 0.4 s: the hero appears low with the arms flung out, then rises past standing back into the idle. Gameplay moves the hero between the two clips, and VFX covers the gap.
+
+```
+python tools/animation/key_bow.py --blend /tmp/hero_grips.blend --out /tmp/hero_bow.blend
+python tools/animation/key_blink.py --blend /tmp/hero_bow.blend --out /tmp/hero_keyed.blend
+```
 
 ## Hand grips
 
@@ -63,6 +75,17 @@ python tools/animation/grip.py --blend /tmp/hero.blend --weapons emberfall_weapo
 ```
 
 Each weapon gets a `grip_<weapon>` action holding only that hand's finger bones. In Godot, layer it over every clip with a finger-bone filter, so a sword swing and a run both keep the grip. Weapons are moved to their fitted place in the hand; re-export the kit from that file.
+
+## Two-handed hold
+
+`tools/animation/two_hand.py` puts the off hand on a long weapon's shaft (the sparth) after `grip.py` has seated it in the main hand. It finds the shaft and the head, places the off hand 30 cm down the shaft with the same thumb direction, pins it there with a two-bone IK while each clip plays, and bakes the arm into `<clip>_2h`. Both hands' fingers are saved as `grip_<weapon>_2h`.
+
+```
+python tools/animation/two_hand.py --blend /tmp/warrior_grips.blend --weapon MainHand_Sparth \
+    --clips run_heavy,walk_heavy,sword_idle,sword_a_heavy,sword_b_heavy --out /tmp/warrior_2h.blend
+```
+
+Known limit: the locomotion clips carry the polearm wherever the captured right arm swings it, so the run trails the head low. A proper carry (shouldered or held across the body) needs an upper-body override for 2H locomotion.
 
 ## Heavy kit
 

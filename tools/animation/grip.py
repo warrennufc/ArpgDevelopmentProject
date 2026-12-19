@@ -1,7 +1,7 @@
 """Fit each hand to the weapon it holds: seat the handle in the palm and close the fingers around it.
 
     python tools/animation/grip.py --blend hero.blend --weapons emberfall_weapons.glb \
-        --fit MainHand_BeardedAxe,OffHand_Skean,... --out hero_grips.blend [--glb weapons_fitted.glb]
+        --fit MainHand_BeardedAxe,OffHand_Skean,... --out hero_grips.blend [--glb hero_with_grips.glb]
 
 For each weapon (rigid on a hand bone, as Art exports them):
 1. Find the handle near the palm: the weapon's vertices within 8 cm of the knuckles,
@@ -92,54 +92,12 @@ def attach(rig, path, names):
     return out
 
 
-def fit(rig, weapon, side):
+def close_hand(rig, side, shape):
+    """Curl one hand's fingers and thumb onto shape ("cyl" or "sphere", world space)
+    from wherever the hand is now. Returns {finger bone: quaternion}."""
     vl = bpy.context.view_layer
     pb = rig.pose.bones
-    for b in pb:
-        if b.name.startswith(side) and any(f in b.name for f in FINGERS):
-            b.rotation_mode = "QUATERNION"
-            b.rotation_quaternion = Quaternion()
-    vl.update()
     rw = rig.matrix_world
-    knuck = sum((rw @ pb[side + f + "Proximal"].head for f in ("Index", "Middle", "Ring", "Little")), Vector()) / 4
-    hand_dir = (knuck - rw @ pb[side + "Hand"].head).normalized()
-    palm_n = (rw.to_3x3() @ pb[side + "MiddleProximal"].matrix.to_3x3() @ Vector((0, 0, 1))).normalized()
-    across = (rw @ pb[side + "IndexProximal"].head - rw @ pb[side + "LittleProximal"].head).normalized()
-    mw = weapon.matrix_world
-    verts = [mw @ v.co for v in weapon.data.vertices]
-    # the part of the weapon the hand was posed round: the 4 cm nearest the knuckles
-    near = [p for p in verts if (p - knuck).length < 0.04] or sorted(verts, key=lambda p: (p - knuck).length)[:60]
-    c, d, lam1, trace = pca(near)
-    lo = Vector([min(p[i] for p in verts) for i in range(3)])
-    hi = Vector([max(p[i] for p in verts) for i in range(3)])
-    ext = sorted(hi - lo)
-    if ext[2] < 1.6 * ext[0]:  # the whole thing is round (the focus orb): cup it as a ball
-        c = (lo + hi) / 2
-        r = sum(ext) / 6 * 0.9
-        target = knuck - hand_dir * 0.01 + palm_n * (r + PALM)
-        weapon.matrix_world = Matrix.Translation(target - c) @ weapon.matrix_world
-        shape = ("sphere", target, r)
-        kind = f"ball r={r * 100:.1f} cm"
-    elif lam1 < 0.45 * trace:  # no dominant axis near the palm: a knob
-        r = sum((p - c).length for p in near) / len(near)
-        target = knuck - hand_dir * 0.02 + palm_n * (r + PALM)
-        weapon.matrix_world = Matrix.Translation(target - c) @ weapon.matrix_world
-        shape = ("sphere", target, r)
-        kind = "sphere"
-    else:
-        dists = sorted((((p - c) - d * (p - c).dot(d)).length for p in near))
-        r = min(0.02, max(0.006, dists[len(dists) // 2]))
-        # a power grip: the handle runs along the knuckle line, tipped a little toward
-        # the wrist on the little-finger side, and lies in the palm just under the knuckles
-        d_new = (across + hand_dir * 0.25).normalized()
-        if d_new.dot(d) < 0:
-            d_new = -d_new
-        rot = d.rotation_difference(d_new).to_matrix().to_4x4()
-        g = knuck - hand_dir * 0.012 + palm_n * (r + PALM)
-        weapon.matrix_world = Matrix.Translation(g) @ rot @ Matrix.Translation(-c) @ weapon.matrix_world
-        shape = ("cyl", g, d_new, r)
-        kind = f"handle r={r * 100:.1f} cm"
-    vl.update()
 
     def clearance(b):  # closest approach of the segment (5 samples) to the handle surface
         h, t = rw @ b.head, rw @ b.tail
@@ -207,6 +165,58 @@ def fit(rig, weapon, side):
         grip[b.name] = b.rotation_quaternion.copy()
     if DEBUG and best:
         print("   Thumb:", [(a, round(math.degrees(r))) for a, r in best[1]], f"tip gap {best[0] * 100:.1f} cm")
+    return grip
+
+
+def fit(rig, weapon, side):
+    vl = bpy.context.view_layer
+    pb = rig.pose.bones
+    for b in pb:
+        if b.name.startswith(side) and any(f in b.name for f in FINGERS):
+            b.rotation_mode = "QUATERNION"
+            b.rotation_quaternion = Quaternion()
+    vl.update()
+    rw = rig.matrix_world
+    knuck = sum((rw @ pb[side + f + "Proximal"].head for f in ("Index", "Middle", "Ring", "Little")), Vector()) / 4
+    hand_dir = (knuck - rw @ pb[side + "Hand"].head).normalized()
+    palm_n = (rw.to_3x3() @ pb[side + "MiddleProximal"].matrix.to_3x3() @ Vector((0, 0, 1))).normalized()
+    across = (rw @ pb[side + "IndexProximal"].head - rw @ pb[side + "LittleProximal"].head).normalized()
+    mw = weapon.matrix_world
+    verts = [mw @ v.co for v in weapon.data.vertices]
+    # the part of the weapon the hand was posed round: the 4 cm nearest the knuckles
+    near = [p for p in verts if (p - knuck).length < 0.04] or sorted(verts, key=lambda p: (p - knuck).length)[:60]
+    c, d, lam1, trace = pca(near)
+    lo = Vector([min(p[i] for p in verts) for i in range(3)])
+    hi = Vector([max(p[i] for p in verts) for i in range(3)])
+    ext = sorted(hi - lo)
+    if ext[2] < 1.6 * ext[0]:  # the whole thing is round (the focus orb): cup it as a ball
+        c = (lo + hi) / 2
+        r = sum(ext) / 6 * 0.9
+        target = knuck - hand_dir * 0.01 + palm_n * (r + PALM)
+        weapon.matrix_world = Matrix.Translation(target - c) @ weapon.matrix_world
+        shape = ("sphere", target, r)
+        kind = f"ball r={r * 100:.1f} cm"
+    elif lam1 < 0.45 * trace:  # no dominant axis near the palm: a knob
+        r = sum((p - c).length for p in near) / len(near)
+        target = knuck - hand_dir * 0.02 + palm_n * (r + PALM)
+        weapon.matrix_world = Matrix.Translation(target - c) @ weapon.matrix_world
+        shape = ("sphere", target, r)
+        kind = "sphere"
+    else:
+        dists = sorted((((p - c) - d * (p - c).dot(d)).length for p in near))
+        r = min(0.02, max(0.006, dists[len(dists) // 2]))
+        # a power grip: the handle runs along the knuckle line, tipped a little toward
+        # the wrist on the little-finger side, and lies in the palm just under the knuckles
+        d_new = (across + hand_dir * 0.25).normalized()
+        if d_new.dot(d) < 0:
+            d_new = -d_new
+        rot = d.rotation_difference(d_new).to_matrix().to_4x4()
+        g = knuck - hand_dir * 0.012 + palm_n * (r + PALM)
+        weapon.matrix_world = Matrix.Translation(g) @ rot @ Matrix.Translation(-c) @ weapon.matrix_world
+        shape = ("cyl", g, d_new, r)
+        kind = f"handle r={r * 100:.1f} cm"
+    vl.update()
+    grip = close_hand(rig, side, shape)
     if DEBUG:
         print("   palm_n", tuple(round(x, 2) for x in palm_n), "hand_dir", tuple(round(x, 2) for x in hand_dir),
               "across", tuple(round(x, 2) for x in across), "axis", tuple(round(x, 2) for x in (shape[2] if shape[0] == "cyl" else Vector())),
@@ -242,11 +252,13 @@ def main():
         print(f"{name}: {side} hand, {kind}, {len(grip)} finger bones")
     bpy.ops.wm.save_as_mainfile(filepath=a.out)
     if a.glb:
+        # the whole hero for Godot: body, hair, rags, fitted weapons, every clip and grip
         bpy.ops.object.select_all(action="DESELECT")
         rig.select_set(True)
-        for w in weapons.values():
-            w.select_set(True)
-        bpy.ops.export_scene.gltf(filepath=a.glb, export_format="GLB", use_selection=True, export_animations=False)
+        for o in rig.children_recursive:
+            o.select_set(True)
+        bpy.ops.export_scene.gltf(filepath=a.glb, export_format="GLB", use_selection=True,
+                                  export_animation_mode="ACTIONS", export_force_sampling=True)
 
 
 def strap_fist(rig, side):
@@ -261,4 +273,5 @@ def strap_fist(rig, side):
     return out
 
 
-main()
+if __name__ == "__main__":
+    main()
