@@ -971,85 +971,127 @@ def kit_castaway():
 
 
 def castaway_hair():
-    """Unkempt, salt-stiff hair: a shell of the scalp with a ragged hairline, pulled into clumps
-    that run back and down."""
-    M["hair"] = mat("Hair", (0.035, 0.026, 0.02), 0.65, 0.0, ("quilt", 260, 0.5))
+    """Norse-Gaelic castaway (M, 19 Dec): long hair on top swept back and tied at the crown of the
+    neck, short-cropped sides, and a full, rough beard with moustache. Salt-stiff, unkempt locks."""
+    M["hair"] = mat("Hair", (0.06, 0.036, 0.021), 0.65, 0.0, ("quilt", 260, 0.5))
     hb = ARM.data.bones["Head"]
     h0 = Vector(hb.head_local)
     top = max(v.co.z for v in BODY.data.vertices)
+    H = top - h0.z  # skull height above the head joint
     cy = h0.y
-    zf, zb = h0.z + 0.6 * (top - h0.z), h0.z - 0.02
+    zf, zb = h0.z + 0.6 * H, h0.z - 0.02
     yf, yb = cy - 0.1, cy + 0.1
     t = Vector((0, yb - yf, zb - zf)).normalized()
     n = Vector((0, -t.z, t.y))  # normal of the hairline plane, pointing down and forward
     if n.z > 0:
         n = -n
     side = lambda c: True  # noqa: E731  (body-space planes, not design-space)
-    ear = h0.z + 0.33 * (top - h0.z)
+    ear = h0.z + 0.33 * H
     cuts = [(Vector((0, yf, zf)), n, side),
             (Vector((0.0, cy - 0.02, ear)), Vector((0, -0.6, -1)).normalized(), side)]  # clear of the ears
-    base = shell("Head_HairBase", {"Head"}, cuts, 0.003, 0.003, M["hair"], relax=6, rag=(0.008, 0.0, 5))
-    return [base, hair_locks(base, h0, top)]
+    # cropped sides and back: the scalp shell itself, close to the skin
+    base = shell("Head_HairBase", {"Head"}, cuts, 0.004, 0.003, M["hair"], relax=6, rag=(0.006, 0.0, 5))
+    back_y = max(v.co.y for v in BODY.data.vertices if abs(v.co.z - (h0.z + 0.45 * H)) < 0.01)
+    tie = Vector((0, back_y + 0.012, h0.z + 0.42 * H))  # where the top hair is tied at the back
+    halfw = 0.065  # width of the long strip on top (sides stay short)
+    top_roots = [(v.co.copy(), v.normal.copy()) for v in base.data.vertices
+                 if abs(v.co.x) < halfw and v.co.z > h0.z + 0.45 * H and v.co.y < back_y - 0.02]
+
+    def top_flow(p, nrm, d, i, rng):  # sweep back over the skull toward the tie, then hang as a tail
+        to = tie - p
+        if to.length < 0.02 or p.y > tie.y - 0.005:
+            return (Vector((0, 0.25, -1)) + Vector((rng.uniform(-0.3, 0.3), 0, 0))).normalized()
+        return (to.normalized() * 0.8 + d * 0.2).normalized()
+
+    top_hair = locks("Head_Hair", top_roots, top_flow, count=210, length=(0.17, 0.28), width=(0.008, 0.013),
+                     segs=7, lift=0.007, seed=7, taper=0.7)
+    # beard: jaw, chin, cheeks and the throat under the jaw; lips and nose left clear
+    jaw = ARM.data.bones.get("Jaw")
+    mouth_z = (jaw.head_local.z if jaw else h0.z - 0.06) + 0.048
+    front_y = cy - 0.02
+    roots = []
+    for v in BODY.data.vertices:
+        c = v.co
+        if c.y > front_y or c.z < h0.z - 0.1 or c.z > mouth_z + 0.035:
+            continue
+        lip = abs(c.x) < 0.034 and mouth_z - 0.02 < c.z < mouth_z + 0.006 and c.y < cy - 0.09
+        nose = abs(c.x) < 0.02 and c.z > mouth_z + 0.015
+        if lip or nose or (abs(c.x) > 0.075 and c.z < mouth_z - 0.03):  # not down the sides of the neck
+            continue
+        if c.z > mouth_z + 0.012 and abs(c.x) < 0.055:  # upper cheek under the eyes stays bare
+            continue
+        roots.append((c.copy(), v.normal.copy()))
+    chin_z = mouth_z - 0.04
+
+    def beard_flow(p, nrm, d, i, rng):  # hangs down and a little forward; moustache sweeps out
+        if p.z > mouth_z and abs(p.x) < 0.045 and i < 3:  # moustache: out over the corners of the mouth
+            return Vector((math.copysign(0.8, p.x or 1), -0.15, -0.55)).normalized()
+        # hangs down, curling in under the chin toward the throat at the ends
+        return (Vector((rng.uniform(-0.2, 0.2), -0.35 + 0.12 * i, -1)) * 0.6 + d * 0.4).normalized()
+
+    def beard_len(p, rng):
+        return rng.uniform(0.04, 0.07) if p.z < chin_z + 0.01 else rng.uniform(0.018, 0.032)
+
+    beard = locks("Head_Beard", roots, beard_flow, count=370, length=beard_len, width=(0.005, 0.0085), segs=4,
+                  lift=0.003, seed=9, taper=0.75)
+    stubble = shell("Head_BeardBase", {"Head", "Neck", "Jaw"}, [], 0.002, 0.002, M["hair"], relax=3)
+    keep = {i for i, v in enumerate(stubble.data.vertices)}
+    del keep
+    drop_faces(stubble, lambda c: not (c.y < front_y and h0.z - 0.1 < c.z < mouth_z + 0.02
+                                       and not (abs(c.x) < 0.034 and c.z > mouth_z - 0.02)
+                                       and not (abs(c.x) > 0.075 and c.z < mouth_z - 0.03)))
+    return [base, top_hair, beard, stubble]
 
 
-def hair_locks(base, h0, top, count=330, seed=7):
-    """Clumped locks over the scalp: tapered, flattened tubes that start on the scalp shell, run back
-    and down over the skull (kept just off it), with a messy jitter. Rigid on the Head bone."""
+def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, taper=0.85):
+    """Clumped hair locks: tapered, flattened three-sided tubes grown from ROOTS (point, normal), each
+    step steered by FLOW(p, n, d, i, rng) and kept just off the skin. LENGTH is a (min, max) range or
+    a function (p, rng). Rigid on the Head bone."""
     from mathutils.bvhtree import BVHTree
 
     rng = random.Random(seed)
     dg = bpy.context.evaluated_depsgraph_get()
-    skull = BVHTree.FromObject(BODY, dg)
-    roots = [(v.co.copy(), v.normal.copy()) for v in base.data.vertices]
+    skin = BVHTree.FromObject(BODY, dg)
+    roots = list(roots)
     rng.shuffle(roots)
-    crown = Vector((0, h0.y + 0.03, top - 0.02))
     bm = bmesh.new()
     sides = 3
-    made = 0
-    for p, nrm in roots:
-        if made >= count:
-            break
-        if nrm.length < 0.5 or (p - crown).length < 0.006:
+    for p, nrm in roots[:count]:
+        if nrm.length < 0.5:
             continue
-        made += 1
-        front = p.y < h0.y - 0.04 and p.z > h0.z + 0.08  # fringe: short, so the eyes stay clear
-        length = rng.uniform(0.025, 0.045) if front else rng.uniform(0.05, 0.11)
-        segs = 6
-        width = rng.uniform(0.007, 0.012)
-        away = (p - crown)
-        away.z = min(away.z, 0.0) - 0.02  # flow out from the crown and down
-        d = (away - nrm * away.dot(nrm)).normalized()
-        pts, frames = [], []
-        q = p + nrm * 0.004
+        L = length(p, rng) if callable(length) else rng.uniform(*length)
+        w = rng.uniform(*width)
+        d = flow(p, nrm, Vector((0, 0.3, -1)).normalized(), 0, rng)
+        d = (d - nrm * d.dot(nrm) * 0.7).normalized()
+        q = p + nrm * lift
+        pts, ups = [], []
         for i in range(segs + 1):
-            loc, n2, _, _ = skull.find_nearest(q)
-            if loc is not None and (q - loc).dot(n2) < 0.006 + 0.004 * i / segs:
-                q = loc + n2 * (0.006 + 0.004 * i / segs)
-            n2 = n2 if n2 is not None else nrm
+            loc, n2, _, _ = skin.find_nearest(q)
+            if n2 is None:
+                n2 = nrm
+            gap = lift + 0.003 * i / segs
+            if loc is not None and (q - loc).dot(n2) < gap:
+                q = loc + n2 * gap
             pts.append(q.copy())
-            frames.append(n2.copy())
-            jitter = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 0.3))) * 0.35
-            d = (d + jitter * 0.5 + Vector((0, 0.15, -0.35))).normalized()
-            d = (d - n2 * d.dot(n2) * 0.8).normalized()
-            q = q + d * (length / segs)
+            ups.append(n2.copy())
+            jit = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * 0.18
+            d = (flow(q, n2, d, i + 1, rng) * 0.75 + d * 0.25 + jit).normalized()
+            q = q + d * (L / segs)
         rings = []
-        for i, (c, n2) in enumerate(zip(pts, frames)):
-            t = i / segs
-            tang = (pts[min(i + 1, segs)] - pts[max(i - 1, 0)]).normalized()
-            side = tang.cross(n2).normalized()
-            r = width * (1 - 0.85 * t)
-            ring = []
-            for k in range(sides):
-                a = 2 * math.pi * k / sides
-                ring.append(bm.verts.new(c + side * math.cos(a) * r + n2 * math.sin(a) * r * 0.35))
-            rings.append(ring)
+        for i, (c, n2) in enumerate(zip(pts, ups)):
+            tg = (pts[min(i + 1, segs)] - pts[max(i - 1, 0)]).normalized()
+            sd = tg.cross(n2)
+            sd = sd.normalized() if sd.length > 1e-6 else Vector((1, 0, 0))
+            r = w * (1 - taper * i / segs)
+            rings.append([bm.verts.new(c + sd * math.cos(a) * r + n2 * math.sin(a) * r * 0.4)
+                          for a in (2 * math.pi * k / sides for k in range(sides))])
         for a, b in zip(rings, rings[1:]):
             for k in range(sides):
                 bm.faces.new((a[k], a[(k + 1) % sides], b[(k + 1) % sides], b[k]))
-    me = bpy.data.meshes.new("Head_Hair")
+    me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     bm.free()
-    ob = bpy.data.objects.new("Head_Hair", me)
+    ob = bpy.data.objects.new(name, me)
     link(ob)
     finish(ob, M["hair"])
     g = ob.vertex_groups.new(name="Head")
