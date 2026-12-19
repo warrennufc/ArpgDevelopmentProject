@@ -440,15 +440,20 @@ def _legs(spec):
     return {k: v for k, v in spec.items() if k.startswith(("thigh", "shin", "foot"))}
 
 
+# Knee flexion targets from running gait data (M 16:00 "knees and joints don't
+# move that much"): stance knee ~20 deg at contact, ~45 deg loaded at "down",
+# nearly straight at push-off; swing knee ~90 deg at knee drive and ~100+ deg
+# as the heel folds under the hips; ankle dorsiflexes on the loaded stance and
+# points at toe-off.
 RUN_LEGS = [  # left leg phases; the right leg mirrors them half a cycle later
-    ({"thigh_l": ((0.06, -0.4, -1),), "shin_l": ((0.04, -0.1, -1),), "foot_l": ((0.05, -1, -0.1),),       # contact
-      "thigh_r": ((-0.06, 0.25, -1),), "shin_r": ((-0.04, 1.0, -0.35),), "foot_r": ((-0.05, -0.3, -1),)}, -0.02),
-    ({"thigh_l": ((0.06, -0.05, -1),), "shin_l": ((0.04, 0.35, -1),), "foot_l": ((0.05, -1, -0.25),),     # down
-      "thigh_r": ((-0.06, -0.2, -1),), "shin_r": ((-0.04, 0.95, -0.35),), "foot_r": ((-0.05, -0.2, -1),)}, -0.07),
-    ({"thigh_l": ((0.06, 0.4, -1),), "shin_l": ((0.04, 0.55, -1),), "foot_l": ((0.05, -0.3, -1),),        # push-off
-      "thigh_r": ((-0.06, -0.8, -0.6),), "shin_r": ((-0.04, 0.2, -1),), "foot_r": ((-0.05, -1, -0.3),)}, -0.02),
-    ({"thigh_l": ((0.06, 0.35, -1),), "shin_l": ((0.04, 0.9, -0.6),), "foot_l": ((0.05, -0.3, -1),),      # flight
-      "thigh_r": ((-0.06, -0.65, -0.8),), "shin_r": ((-0.04, -0.05, -1),), "foot_r": ((-0.05, -1, -0.2),)}, 0.03),
+    ({"thigh_l": ((0.06, -0.4, -1),), "shin_l": ((0.04, 0.0, -1),), "foot_l": ((0.05, -1, -0.05),),        # contact
+      "thigh_r": ((-0.06, 0.25, -1),), "shin_r": ((-0.04, 1.0, -0.1),), "foot_r": ((-0.05, -0.1, -1),)}, -0.03),
+    ({"thigh_l": ((0.06, -0.25, -1),), "shin_l": ((0.04, 0.55, -1),), "foot_l": ((0.05, -1, -0.45),),      # down
+      "thigh_r": ((-0.06, -0.35, -1),), "shin_r": ((-0.04, 1.0, -0.12),), "foot_r": ((-0.05, 0.1, -1),)}, -0.1),
+    ({"thigh_l": ((0.06, 0.4, -1),), "shin_l": ((0.04, 0.55, -1),), "foot_l": ((0.05, -0.2, -1),),         # push-off
+      "thigh_r": ((-0.06, -0.85, -0.6),), "shin_r": ((-0.04, 0.7, -1),), "foot_r": ((-0.05, -1, -0.45),)}, -0.03),
+    ({"thigh_l": ((0.06, 0.35, -1),), "shin_l": ((0.04, 1.0, -0.15),), "foot_l": ((0.05, -0.1, -1),),      # flight
+      "thigh_r": ((-0.06, -0.8, -0.8),), "shin_r": ((-0.04, 0.1, -1),), "foot_r": ((-0.05, -1, -0.15),)}, 0.02),
 ]
 RUN_ARM_PHASE = (1.0, 0.0, -0.75, -0.95)  # right arm forwardness over the left leg's phases
 
@@ -489,22 +494,40 @@ def walk_cycle(period, carry, lean=0.04):
 
 
 def gait(amp, k, lean):
-    """Walk leg poses: contact (left forward) and passing."""
+    """Walk leg poses: contact (left heel strikes, right toes off) and passing.
+
+    Knees from walking gait data: near straight at heel strike, ~15 deg in
+    mid-stance, ~35 deg as the rear foot pushes off, ~60 deg in mid-swing.
+    """
     contact = {
-        "thigh_l": ((0.07, -0.5 * amp, -1),), "shin_l": ((0.04, -0.12 * amp, -1),), "foot_l": ((0.05, -1, -0.12),),
-        "thigh_r": ((-0.07, 0.4 * amp, -1),), "shin_r": ((-0.04, 0.4 * amp + 0.6 * k, -1 + 0.3 * k),),
-        "foot_r": ((-0.05, -0.6, -0.8),), "_root": (0, 0, -0.03 - 0.02 * k),
+        "thigh_l": ((0.07, -0.32, -1),), "shin_l": ((0.04, -0.26, -1),), "foot_l": ((0.05, -1, 0.2),),
+        "thigh_r": ((-0.07, 0.24, -1),), "shin_r": ((-0.04, 0.9, -1),), "foot_r": ((-0.05, -0.35, -1),),
+        "_root": (0, 0, -0.035),
     }
     passing = {
-        "thigh_l": ((0.06, 0.08 * amp, -1),), "shin_l": ((0.04, 0.15 * amp, -1),), "foot_l": ((0.05, -1, -0.3),),
-        "thigh_r": ((-0.07, -0.35 * amp * (0.6 + 0.4 * k), -1 + 0.2 * k),), "shin_r": ((-0.04, 0.25 + 0.6 * k, -1),),
-        "foot_r": ((-0.05, -1, -0.5),), "_root": (0, 0, 0.0 - 0.07 * k),
+        "thigh_l": ((0.06, -0.1, -1),), "shin_l": ((0.04, 0.16, -1),), "foot_l": ((0.05, -1, -0.3),),
+        "thigh_r": ((-0.07, -0.36, -1),), "shin_r": ((-0.04, 0.84, -1),), "foot_r": ((-0.05, -1, -0.45),),
+        "_root": (0, 0, -0.005),
     }
     return contact, passing
 
 
+def idle_pose(carry, breath=0.0):
+    """Relaxed stance (M 16:00: arms were held forward): arms hang at the sides
+    with soft elbows, the weapon hand just holds its weapon, knees unlocked,
+    weight a little on the right leg; breath lifts the chest."""
+    return merge(
+        {"thigh_l": ((0.08, -0.05, -1),), "shin_l": ((0.04, 0.1, -1),),
+         "thigh_r": ((-0.05, -0.03, -1),), "shin_r": ((-0.03, 0.07, -1),),
+         "pelvis": ((0, 0, 1), (0.05, -1, 0)), "spine": ((0, 0.02, 1),), "chest": ((0, -0.01 + breath, 1), (-0.04, -1, 0)),
+         "head": ((0, -0.05, 1), (0, -1, 0)), "_root": (0.015, 0, -0.015)},
+        arm_swing(WALK_ARM, 0.0, 1.0, "r", carry.get("front_r"),
+                  carry.get("idle_knuckles_r", carry.get("knuckles_r", (0.05, -1, -0.15)))),
+        arm_swing(WALK_ARM, 0.0, 1.0, "l", carry.get("front_l")))
+
+
 CARRY = {  # weapon hand pumps less and keeps its weapon's angle (front = weapon direction)
-    "warrior": {"amp_r": 0.45, "front_r": (0.15, 0.45, 1), "knuckles_r": (0.05, -0.85, 0.35), "amp_l": 1.0},
+    "warrior": {"amp_r": 0.45, "front_r": (0.15, 0.45, 1), "knuckles_r": (0.05, -0.85, 0.35), "idle_knuckles_r": (0.05, -0.6, 0.8), "amp_l": 1.0},
     "warrior_alt": {"amp_r": 0.8, "front_r": (0.1, 0.25, 1), "amp_l": 0.4},
     "ranger": {"amp_l": 0.6, "front_l": (0.35, -0.2, 1), "amp_r": 1.0},
     "ranger_alt": {"amp_r": 0.9, "front_r": (0.1, -0.3, 1), "amp_l": 0.9, "front_l": (-0.1, -0.6, 1)},
@@ -567,6 +590,8 @@ ACTIONS = {
 for _cls, _carry in CARRY.items():
     ACTIONS[_cls]["walk"] = walk_cycle(64 / FPS, _carry)
     ACTIONS[_cls]["run"] = run_cycle(40 / FPS, _carry)
+    _rest, _breath = idle_pose(_carry), idle_pose(_carry, 0.03)
+    ACTIONS[_cls]["idle"] = [(0, _rest), (1.6, _breath), (3.2, _rest)]
 CONTACT = {"attack_basic": {"warrior": 0.40, "ranger": 0.35, "mage": 0.32,
                             "warrior_alt": 0.30, "ranger_alt": 0.18, "mage_alt": 0.20},
            "blast_shot_daggers": 0.45,

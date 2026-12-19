@@ -268,6 +268,9 @@ func _gait_parade() -> void:
 			hero.queue_free()
 		hero = _spawn(CHARACTERS[cls], -dir * 7.0)
 		hero.face(hero.global_position + dir, 0.0)
+		caption.text = "%s  -  stand" % TITLES[cls]
+		_frame(hero.global_position)
+		await _pause(1.6)
 		for gait: Array in [[&"walk", 1.6, 3.0], [&"run", 5.0, 2.2]]:
 			caption.text = "%s  -  %s" % [TITLES[cls], String(gait[0])]
 			hero.play(gait[0])
