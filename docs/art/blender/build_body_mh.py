@@ -209,9 +209,36 @@ def paint_skin(body, joint):
     base = mix(base, rgb(52, 40, 36), 0.55 * brows)
     # painterly mottling, then AO cavities pushed warm-red (soft cel shading keeps it readable)
     rng = np.random.default_rng(7)
-    noise = rng.normal(0, 1, (TEX // 8, TEX // 8)).astype(np.float32)
-    noise = np.asarray(Image.fromarray(noise).resize((TEX, TEX), Image.BICUBIC))
+
+    def field(cells, seed):
+        r = np.random.default_rng(seed).normal(0, 1, (cells, cells)).astype(np.float32)
+        return np.asarray(Image.fromarray(r).resize((TEX, TEX), Image.BICUBIC))
+
+    noise = field(TEX // 8, 7)
     base *= (1 + 0.025 * noise)[..., None]
+    # castaway weathering (M: realistic): wind- and sunburn on the face, neck and forearms, uneven
+    # blotchy tone, freckling, grime ground into hands, feet and shins, dried salt in patches
+    sun = smooth(L["chin"][2] - 0.07, L["chin"][2] - 0.01, z) * (1 - scalp)
+    for s in "lr":
+        el, wr = joint["joint-%s-elbow" % s], joint["joint-%s-hand" % s]
+        d = np.linalg.norm(P - wr, axis=-1) / max(1e-3, np.linalg.norm(el - wr))
+        sun = np.maximum(sun, 0.8 * (1 - smooth(0.7, 1.15, d)))
+    blotch = np.clip(field(TEX // 48, 11) * 0.5 + 0.5, 0, 1)
+    base = mix(base, rgb(168, 96, 74), 0.32 * sun * (0.6 + 0.4 * blotch))
+    freck = np.clip(field(TEX // 3, 12) - 1.6, 0, 1)
+    base = mix(base, rgb(132, 82, 62), 0.45 * freck * (0.3 + 0.7 * sun))
+    base *= (1 + 0.035 * field(TEX // 2, 13))[..., None]  # fine skin grain
+    grime = np.zeros_like(z)
+    for s in "lr":
+        grime = np.maximum(grime, ell(P, joint["joint-%s-hand" % s], (0.07, 0.07, 0.07), soft=0.8))
+        for f in range(1, 6):
+            grime = np.maximum(grime, ell(P, joint["joint-%s-finger-%d-3" % (s, f)], (0.03,) * 3))
+        grime = np.maximum(grime, ell(P, joint["joint-%s-ankle" % s], (0.07, 0.09, 0.12), soft=0.7))
+        grime = np.maximum(grime, 0.7 * ell(P, joint["joint-%s-knee" % s], (0.06, 0.06, 0.08)))
+    dirt = np.clip(field(TEX // 24, 14) * 0.7 + 0.2, 0, 1)
+    base = mix(base, rgb(74, 58, 44), 0.42 * grime * dirt)
+    salt = np.clip(field(TEX // 20, 15) - 0.9, 0, 1) * np.clip(field(TEX // 2, 16) + 0.3, 0, 1)
+    base = mix(base, rgb(196, 190, 178), 0.22 * salt * (1 - scalp))
     ao8 = Image.fromarray((np.clip(ao, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2))
     cav = (np.asarray(ao8).astype(np.float32) / 255) ** 1.3
     base = base * (0.5 + 0.5 * cav[..., None]) + rgb(90, 40, 35) * 0.12 * (1 - cav[..., None])
