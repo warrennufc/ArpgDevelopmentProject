@@ -394,7 +394,7 @@ def kit_warrior():
     pieces.append(skirt)
 
     gloves = shell("Hands_Gloves", {"LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand"} | FINGER_BONES,
-                   arm_cut(0.68, keep_outer=True), 0.009, 0.006, M["leather"])
+                   arm_cut(0.63, keep_outer=True), 0.009, 0.006, M["leather"])
     pieces.append(gloves)
 
     boots = shell("Feet_Boots", {"LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot", "LeftToes", "RightToes"},
