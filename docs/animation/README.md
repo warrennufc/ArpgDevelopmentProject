@@ -28,3 +28,22 @@ Attacks, hit reactions and deaths are keyed on top of every method, because they
 2. Hero locomotion set from 100STYLE and Quaternius: idle, walk, run, starts, stops, turns.
 3. Warrior swing combo from Quaternius, adapted to Emberfall weapons.
 4. Motion sheets for the Act 1 creatures, then procedural legs for the Shellback Crab as the first non-human test.
+
+## Clip set (2026-12-19)
+
+M approved the captured look as the standard for every animation, weapon skills included, on the rags base outfit (`emberfall_castaway.glb`, gear appearance parked). One command rebuilds every clip:
+
+```
+eval "$(tools/animation/fetch_sources.sh /tmp/mocap)"
+python tools/animation/retarget.py --body emberfall_castaway.glb --jobs tools/animation/hero_jobs.json \
+    --blend /tmp/hero.blend --glb /tmp/castaway_mocap.glb
+```
+
+| Class | Kit | Clips (first pick) |
+| --- | --- | --- |
+| All | none | idle, walk, jog, run (sprint), hit_chest, hit_head, hit_knockback, death |
+| Warrior | bearded axe + targe | sword_idle, sword_a/b/c (basic combo), shield_bash, dash_shield or leap_start/leap_land (Leap) |
+| Ranger | twin skeans | idle, throw (Blast Shot skean throw), punch_jab and melee_hook (dagger stabs), slide_start/slide_exit (Dash) |
+| Mage | wand + focus | spell_enter, spell_idle, spell_cast, spell_exit; Blink = crouch, vanish, appear (to key) |
+
+Still missing: a bow draw (no CC0 clip yet; key it on the captured base), two-handed swings, and Blink.

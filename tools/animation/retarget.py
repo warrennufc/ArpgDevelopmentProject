@@ -1,0 +1,353 @@
+"""Retarget open motion-capture clips onto the Emberfall 56-bone humanoid.
+
+One run builds a whole clip set from a jobs file and writes a .blend (for
+review renders) and a .glb with every action (for Godot).
+
+    python tools/animation/retarget.py --body <body.glb> --jobs tools/animation/hero_jobs.json \
+        --blend out.blend --glb out.glb [--only run,walk]
+
+Sources (licences in assets/animation/SOURCES.md):
+- kind "bvh": 100STYLE (CC BY 4.0, Xsens BVH). Finds the cleanest single cycle in
+  a window, faces it to -Y, removes forward travel and constant lean. The trunk
+  is calibrated against the actor's standing idle, because the Xsens rest
+  skeleton has a straight neck the actor doesn't.
+- kind "glb": Quaternius Universal Animation Library 1 and 2 (CC0), rest pose = T-pose.
+
+Rotation transfer: each bone gets the source bone's world-space rotation change
+from rest. Limbs and fingers first match their rest direction to the source's
+(T-pose vs our A-pose); the trunk keeps its own rest. Hips height scales by
+leg length. Bones the source lacks keep the body's rest or a grip pose.
+"""
+import argparse
+import json
+import math
+import os
+import sys
+
+import bpy
+from mathutils import Matrix, Quaternion, Vector
+
+TRUNK = ("Hips", "Spine", "Chest", "UpperChest", "Neck", "Head")
+FINGERS = {"Index": ("Proximal", "Intermediate", "Distal"), "Middle": ("Proximal", "Intermediate", "Distal"),
+           "Ring": ("Proximal", "Intermediate", "Distal"), "Little": ("Proximal", "Intermediate", "Distal"),
+           "Thumb": ("Metacarpal", "Proximal", "Distal")}
+
+
+def map_100style():
+    m = {"Hips": "Hips", "Spine": "Chest", "Chest": "Chest2", "UpperChest": "Chest4", "Neck": "Neck", "Head": "Head"}
+    for s in ("Left", "Right"):
+        m.update({s + "Shoulder": s + "Collar", s + "UpperArm": s + "Shoulder", s + "LowerArm": s + "Elbow",
+                  s + "Hand": s + "Wrist", s + "UpperLeg": s + "Hip", s + "LowerLeg": s + "Knee",
+                  s + "Foot": s + "Ankle", s + "Toes": s + "Toe"})
+    return m
+
+
+def map_ual1():
+    m = {"Hips": "DEF-hips", "Spine": "DEF-spine.001", "Chest": "DEF-spine.002", "UpperChest": "DEF-spine.003",
+         "Neck": "DEF-neck", "Head": "DEF-head"}
+    rig_f = {"Index": "f_index", "Middle": "f_middle", "Ring": "f_ring", "Little": "f_pinky", "Thumb": "thumb"}
+    for s, x in (("Left", "L"), ("Right", "R")):
+        m.update({s + "Shoulder": f"DEF-shoulder.{x}", s + "UpperArm": f"DEF-upper_arm.{x}",
+                  s + "LowerArm": f"DEF-forearm.{x}", s + "Hand": f"DEF-hand.{x}", s + "UpperLeg": f"DEF-thigh.{x}",
+                  s + "LowerLeg": f"DEF-shin.{x}", s + "Foot": f"DEF-foot.{x}", s + "Toes": f"DEF-toe.{x}"})
+        for f, parts in FINGERS.items():
+            for i, p in enumerate(parts):
+                m[f"{s}{f}{p}"] = f"DEF-{rig_f[f]}.0{i + 1}.{x}"
+    return m
+
+
+def map_ual2():
+    m = {"Hips": "pelvis", "Spine": "spine_01", "Chest": "spine_02", "UpperChest": "spine_03", "Neck": "neck_01",
+         "Head": "Head"}
+    ue_f = {"Index": "index", "Middle": "middle", "Ring": "ring", "Little": "pinky", "Thumb": "thumb"}
+    for s, x in (("Left", "l"), ("Right", "r")):
+        m.update({s + "Shoulder": f"clavicle_{x}", s + "UpperArm": f"upperarm_{x}", s + "LowerArm": f"lowerarm_{x}",
+                  s + "Hand": f"hand_{x}", s + "UpperLeg": f"thigh_{x}", s + "LowerLeg": f"calf_{x}",
+                  s + "Foot": f"foot_{x}", s + "Toes": f"ball_{x}"})
+        for f, parts in FINGERS.items():
+            for i, p in enumerate(parts):
+                m[f"{s}{f}{p}"] = f"{ue_f[f]}_0{i + 1}_{x}"
+    return m
+
+
+MAPS = {"100style": map_100style, "ual1": map_ual1, "ual2": map_ual2}
+LOOP_JOINTS = ("LeftAnkle", "RightAnkle", "LeftWrist", "RightWrist", "Head", "LeftKnee", "RightKnee")
+
+
+def qrot(m):
+    return m.to_quaternion().normalized()
+
+
+def face_minus_y(fwd):
+    return Matrix.Rotation(-math.pi / 2 - math.atan2(fwd.y, fwd.x), 4, "Z")
+
+
+def fcurves(act):
+    return [fc for layer in act.layers for strip in layer.strips for bag in strip.channelbags for fc in bag.fcurves]
+
+
+def new_objects(fn):
+    before = set(bpy.data.objects)
+    fn()
+    return [o for o in bpy.data.objects if o not in before]
+
+
+def import_bvh(path):
+    objs = new_objects(lambda: bpy.ops.import_anim.bvh(
+        filepath=path, global_scale=0.01, frame_start=1, use_fps_scale=False, rotate_mode="NATIVE",
+        axis_forward="-Z", axis_up="Y", update_scene_fps=False))
+    return objs[0]
+
+
+_glb_cache = {}
+
+
+def import_source_glb(path):
+    if path not in _glb_cache:
+        objs = new_objects(lambda: bpy.ops.import_scene.gltf(filepath=path))
+        arm = [o for o in objs if o.type == "ARMATURE"][0]
+        for o in objs:
+            o.hide_render = True
+        _glb_cache[path] = arm
+    return _glb_cache[path]
+
+
+class Source:
+    """Per-frame world matrices of source bones plus rest data, already turned to face -Y."""
+
+    def __init__(self, arm, mapping, frames, turn=Matrix.Identity(4)):
+        sc = bpy.context.scene
+        sw = arm.matrix_world.copy()
+        self.mapping = mapping
+        names = set(mapping.values()) | ({n for n in LOOP_JOINTS} & set(arm.pose.bones.keys()))
+        names &= set(arm.pose.bones.keys())
+        self.samples = []
+        for f in frames:
+            sc.frame_set(int(f), subframe=f - int(f))
+            self.samples.append({n: turn @ sw @ arm.pose.bones[n].matrix for n in names})
+        self.rest = {n: turn @ sw @ arm.data.bones[n].matrix_local for n in names}
+        self.dirs = {n: (self.rest[n].to_3x3() @ Vector((0, 1, 0))).normalized() for n in names}
+        b = arm.data.bones
+        hip, ank = mapping["LeftUpperLeg"], mapping["LeftFoot"]
+        self.leg = (sw.to_3x3() @ (b[hip].head_local - b[ank].head_local)).length
+
+
+def bvh_source(job, mapping):
+    sc = bpy.context.scene
+    src = import_bvh(job["clip"])
+    raw = Source(src, mapping, range(job["window"][0], job["window"][1] + 1))
+    hips = [s["Hips"].translation for s in raw.samples]
+
+    def feat(i):
+        return [raw.samples[i][j].translation - hips[i] for j in LOOP_JOINTS]
+
+    pmin, pmax = job.get("period", (30, 56))
+    best = None
+    for a in range(0, min(150, len(hips) - pmax - 1)):
+        fa = feat(a)
+        for period in range(pmin, pmax):
+            err = sum((x - y).length_squared for x, y in zip(fa, feat(a + period)))
+            if best is None or err < best[0]:
+                best = (err, a, period)
+    err, start, period = best
+    first = job["window"][0] + start
+    turn = face_minus_y(hips[start + period] - hips[start])
+    s = Source(src, mapping, range(first, first + period + 1), turn)
+    print(f"  {job['name']}: cycle {period} frames at source frame {first} (error {err:.4f})")
+    # idle calibration for the trunk
+    idle = import_bvh(job["idle"])
+    iw = idle.matrix_world.copy()
+    acc = {}
+    for f in range(*job.get("idle_window", (800, 1400)), 10):
+        sc.frame_set(f)
+        left, right = iw @ idle.pose.bones["LeftHip"].head, iw @ idle.pose.bones["RightHip"].head
+        t = face_minus_y((left - right).cross(Vector((0, 0, 1)))).to_quaternion()
+        for name in TRUNK:
+            q = t @ qrot(iw @ idle.pose.bones[mapping[name]].matrix)
+            acc[name] = q.copy() if name not in acc else acc[name] + (q if acc[name].dot(q) >= 0 else -q)
+    s.trunk_ref = {n: q.normalized() for n, q in acc.items()}
+    # in place: drop the straight-line travel, keep sway and bob; remove constant lean
+    h0, h1 = s.samples[0]["Hips"].translation.copy(), s.samples[-1]["Hips"].translation.copy()
+    n = len(s.samples)
+    lean = sum((x["Head"].translation - x["Hips"].translation for x in s.samples), Vector())
+    roll = Matrix.Rotation(-math.atan2(lean.x, lean.z), 4, "Y")
+    for i, smp in enumerate(s.samples):
+        drift = (h1 - h0) * (i / (n - 1))
+        drift.z = 0
+        for k in smp:
+            m = smp[k].copy()
+            m.translation -= drift + Vector((h0.x, h0.y, 0))
+            smp[k] = roll @ m
+    s.hip_floor = 0.0  # BVH hips heights are absolute above the floor
+    for src_o in (src, idle):
+        bpy.data.objects.remove(src_o)
+    return s
+
+
+def glb_source(job, mapping):
+    arm = import_source_glb(job["file"])
+    act = bpy.data.actions[job["action"]]
+    arm.animation_data.action = act
+    if act.slots and arm.animation_data.action_slot is None:
+        arm.animation_data.action_slot = act.slots[0]
+    start, end = act.frame_range
+    if job.get("trim"):
+        start, end = start + job["trim"][0], start + job["trim"][1]
+    speed = job.get("speed", 1.0)
+    frames = []
+    f = start
+    while f <= end + 1e-6:
+        frames.append(f)
+        f += speed
+    s = Source(arm, mapping, frames)
+    s.trunk_ref = None
+    s.hip_floor = None  # relative to source rest hips
+    print(f"  {job['name']}: {job['action']} {len(frames)} keys")
+    return s
+
+
+def retarget(tgt, s, name, loop, grip=None, inplace=False):
+    tb = tgt.data.bones
+    mapping = {t: v for t, v in s.mapping.items() if t in tb and v in s.rest}
+    align = {}
+    for t, v in mapping.items():
+        if t in TRUNK:
+            align[t] = Quaternion()
+        else:
+            tdir = (tb[t].tail_local - tb[t].head_local).normalized()
+            align[t] = tdir.rotation_difference(s.dirs[v])
+    leg_t = (tb["LeftUpperLeg"].head_local - tb["LeftFoot"].head_local).length
+    ratio = leg_t / s.leg
+    act = bpy.data.actions.new(name)
+    tgt.animation_data.action = act
+    pb = tgt.pose.bones
+    hips_src = mapping["Hips"]
+    rest_hips_src = s.rest[hips_src].translation
+    h0 = s.samples[0][hips_src].translation
+    for i, smp in enumerate(s.samples):
+        posed = {}
+        for bone in tb:
+            bn = bone.name
+            if bone.parent is None:
+                mp, local_rest = Matrix.Identity(4), bone.matrix_local
+            else:
+                mp, local_rest = posed[bone.parent.name], bone.parent.matrix_local.inverted() @ bone.matrix_local
+            if bn in mapping:
+                v = mapping[bn]
+                if s.trunk_ref is not None and bn in TRUNK:
+                    q = qrot(smp[v]) @ s.trunk_ref[bn].inverted() @ qrot(bone.matrix_local)
+                else:
+                    q = qrot(smp[v]) @ qrot(s.rest[v]).inverted() @ align[bn] @ qrot(bone.matrix_local)
+                if bn == "Hips":
+                    p = smp[v].translation
+                    if s.hip_floor is not None:
+                        loc = p * ratio
+                    else:
+                        d = p - rest_hips_src
+                        if inplace:
+                            d = d - Vector((h0.x - rest_hips_src.x, h0.y - rest_hips_src.y, 0)) - \
+                                Vector(((p.x - h0.x), (p.y - h0.y), 0))
+                        loc = bone.head_local + d * ratio
+                else:
+                    loc = (mp @ local_rest).translation
+                world = Matrix.LocRotScale(loc, q, None)
+                basis = (mp @ local_rest).inverted() @ world
+            else:
+                basis = grip[bn] if grip and bn in grip else Matrix.Identity(4)
+                world = mp @ local_rest @ basis
+            posed[bn] = world
+            p_b = pb[bn]
+            p_b.rotation_mode = "QUATERNION"
+            p_b.matrix_basis = basis
+            p_b.keyframe_insert("rotation_quaternion", frame=i, group=bn)
+            if bn == "Hips":
+                p_b.keyframe_insert("location", frame=i, group=bn)
+    fix_quats(act)
+    if loop:
+        close_loop(act)
+    return act
+
+
+def fix_quats(act):
+    groups = {}
+    for fc in fcurves(act):
+        groups.setdefault(fc.data_path, {})[fc.array_index] = fc
+    for path, comps in groups.items():
+        if path.endswith("rotation_quaternion"):
+            kps = [comps[k].keyframe_points for k in range(4)]
+            prev = None
+            for i in range(len(kps[0])):
+                q = Quaternion([kps[k][i].co[1] for k in range(4)])
+                if prev is not None and q.dot(prev) < 0:
+                    q = -q
+                    for k in range(4):
+                        kps[k][i].co[1] = q[k]
+                prev = q
+
+
+def close_loop(act):
+    for fc in fcurves(act):
+        kp = fc.keyframe_points
+        m = len(kp) - 1
+        err = kp[0].co[1] - kp[m].co[1]
+        for i in range(m + 1):
+            kp[i].co[1] += err * i / m
+        fc.modifiers.new("CYCLES")
+        fc.update()
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--body", required=True)
+    p.add_argument("--jobs", required=True)
+    p.add_argument("--blend", required=True)
+    p.add_argument("--glb")
+    p.add_argument("--only", default="")
+    p.add_argument("--keep-old", action="store_true", help="also import the body again as old_rig with its own actions")
+    a = p.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o)
+    for act in list(bpy.data.actions):
+        bpy.data.actions.remove(act)
+    sc = bpy.context.scene
+    sc.render.fps = 60
+    base_dir = os.path.dirname(os.path.abspath(a.jobs))
+    jobs = json.load(open(a.jobs))
+    only = set(filter(None, a.only.split(",")))
+    if a.keep_old:
+        old = [o for o in new_objects(lambda: bpy.ops.import_scene.gltf(filepath=a.body)) if o.type == "ARMATURE"][0]
+        old.name = "old_rig"
+    body_objs = new_objects(lambda: bpy.ops.import_scene.gltf(filepath=a.body))
+    tgt = [o for o in body_objs if o.type == "ARMATURE"][0]
+    tgt.name = "mocap_rig"
+    if tgt.animation_data is None:
+        tgt.animation_data_create()
+    grip = None
+    made = []
+    for job in jobs:
+        if only and job["name"] not in only:
+            continue
+        for k in ("clip", "idle", "file"):
+            if k in job:
+                job[k] = os.path.expandvars(job[k])
+        mapping = MAPS[job["map"]]()
+        s = bvh_source(job, mapping) if job["kind"] == "bvh" else glb_source(job, mapping)
+        act = retarget(tgt, s, job["name"], job.get("loop", False), grip, job.get("inplace", False))
+        act.use_fake_user = True
+        made.append(act)
+    for arm in _glb_cache.values():
+        for c in list(arm.children):
+            bpy.data.objects.remove(c)
+        bpy.data.objects.remove(arm)
+    tgt.animation_data.action = made[0] if made else None
+    bpy.ops.wm.save_as_mainfile(filepath=a.blend)
+    if a.glb:
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in body_objs:
+            o.select_set(True)
+        bpy.ops.export_scene.gltf(filepath=a.glb, export_format="GLB", use_selection=True,
+                                  export_animation_mode="ACTIONS", export_force_sampling=True)
+    print("made:", ", ".join(f"{x.name} ({x.frame_range[1] - x.frame_range[0]:.0f}f)" for x in made))
+
+
+main()
