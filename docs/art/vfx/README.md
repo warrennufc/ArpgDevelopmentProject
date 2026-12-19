@@ -112,8 +112,8 @@ FPS=60 GODOT=/path/to/godot tools/vfx/render_clips.sh build/clips warrior ranger
   thrown knife (`blast_shot_daggers`). Shield block and parry are not in yet.
 - Sounds are synthesised placeholders for timing and mix; the Audio team
   replaces them. The hero's efforts and grunts are not in yet.
-- Second setups on body v2: skeans, wand and focus sit at the wrist, not in
-  the palm, until Art places them from the v2 hand bones (asked 18 Dec).
+- Grip angles are still the v1 aims, so the 2H axe and staff sit low in
+  idle; a grip-angle pass on v2 comes with the walk/run work.
 - There is no walk or run cycle yet, so moving characters slide in their idle
   pose. Locomotion (an AnimationTree blend of idle, walk and run driven by
   speed) is the next animation task.
