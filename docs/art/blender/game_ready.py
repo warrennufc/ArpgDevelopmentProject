@@ -165,6 +165,35 @@ def mask_body(body, gear=None, reach=0.06, margin=3):
     return before, len(body.data.polygons)
 
 
+# Close-fitting legwear seals the skin under it: the thin gap collapses where knees bend, so the body
+# faces under it are removed by bone rather than by rays. piece -> (bones it covers, lowest z it covers)
+SEALS = {"Legs_Hose": ({"LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg"}, 0.30)}
+
+
+def seal_body(body):
+    """Delete body faces whose vertices all lean on bones a sealing piece covers."""
+    before = len(body.data.polygons)
+    for piece, (bones, zmin) in SEALS.items():
+        if not any(o.name.startswith(piece) for o in worn()):
+            continue
+        names = {g.index: g.name for g in body.vertex_groups}
+        inside = set()
+        for v in body.data.vertices:
+            ws = {names[g.group]: g.weight for g in v.groups if g.weight > 0}
+            on = sum(w for n, w in ws.items() if n in bones)
+            if on >= 0.6 * (sum(ws.values()) or 1) and (body.matrix_world @ v.co).z > zmin:
+                inside.add(v.index)
+        bm = bmesh.new()
+        bm.from_mesh(body.data)
+        dead = [f for f in bm.faces if all(v.index in inside for v in f.verts)]
+        bmesh.ops.delete(bm, geom=dead, context="FACES_ONLY")
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+        bm.to_mesh(body.data)
+        bm.free()
+        body.data.update()
+    return before, len(body.data.polygons)
+
+
 BODY_BUDGET = 9000  # visible skin after the mask (body v2 is 26.8k whole)
 DENSE_KEEP = ("Head", "Jaw", "Neck")  # face keeps its detail; boundaries of the mask stay clean
 
@@ -218,6 +247,7 @@ else:
         print("MASK layer", name, a, "->", b)
     f0, f1 = mask_body(body)
     print("MASK body faces", f0, "->", f1)
+    print("SEAL body faces", *seal_body(body))
     print("DECIMATE body", *decimate_body(body))
     total = sum(tris(o) for o in bpy.data.objects if o.type == "MESH")
     print("TOTAL_TRIS", total)

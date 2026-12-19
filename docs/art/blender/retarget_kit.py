@@ -102,10 +102,26 @@ def fit_hard(o, rest, box1, box2, bvh):
 SNUG = {"Legs_Trews": 0.006, "Legs_Hose": 0.005, "Hands_Gloves": 0.006, "Hands_Wraps": 0.005, "Hands_Bracers": 0.012,
         "Chest_Aketon": 0.010, "Chest_Leine": 0.008, "Chest_Robe": 0.012, "Chest_Jerkin": 0.016,
         "Chest_Hauberk": 0.018, "Feet_Boots": 0.010, "Feet_Brogues": 0.008, "Feet_SoftBoots": 0.008}
+# belt centre-line gap to the skin: over a gambeson (starter) or over mail (full kit)
+BELT_GAP = {"starter": 0.026, "full": 0.034}
 KEEP_FOLDS = 0.35  # share of the small-scale shape (folds, quilting) kept around the new gap
 
 
-def snug(o, bvh, target, radius=0.02):
+def trunk_bvh(body, bones=("Hips", "Spine", "Chest", "LeftUpperLeg", "RightUpperLeg")):
+    """BVH of the body faces that belong to the trunk and thighs (no arms or hands)."""
+    names = {g.index: g.name for g in body.vertex_groups}
+    trunk = set()
+    for v in body.data.vertices:
+        ws = {names[g.group]: g.weight for g in v.groups if g.weight > 0}
+        if ws and max(ws, key=ws.get) in bones:
+            trunk.add(v.index)
+    mw = body.matrix_world
+    verts = [mw @ v.co for v in body.data.vertices]
+    polys = [list(p.vertices) for p in body.data.polygons if all(i in trunk for i in p.vertices)]
+    return BVHTree.FromPolygons(verts, polys)
+
+
+def snug(o, bvh, target, radius=0.02, smooth=True):
     """Pull a close layer onto the body: the locally averaged skin gap goes to TARGET, the
     shell's thickness and some of its fold detail stay. Feet keep their sole/toe shape."""
     from scipy.spatial import cKDTree
@@ -132,6 +148,26 @@ def snug(o, bvh, target, radius=0.02):
     # light smoothing takes the faceted, blocky look off (open hems stay put)
     import bmesh
 
+    if smooth:
+        smooth_pinned(o)
+    for v in o.data.vertices:  # nothing may end up under the skin
+        loc, nrm, _, _ = bvh.find_nearest(v.co)
+        if loc is not None and (v.co - loc).dot(nrm) < CLEAR:
+            v.co = loc + nrm * CLEAR
+    after = []
+    for v in o.data.vertices:
+        loc, nrm, _, _ = bvh.find_nearest(v.co)
+        if loc is not None:
+            after.append((v.co - loc).dot(nrm))
+    return float(np.median(Ds)), float(np.median(after))
+
+
+def smooth_pinned(o):
+    """Light Laplacian smoothing (takes the faceted look off) with open hems held still.
+    Not for closed rings such as belts: smoothing shrinks a ring and volume preservation then
+    blows it back up, off the body."""
+    import bmesh
+
     bm = bmesh.new()
     bm.from_mesh(o.data)
     hem = {v.index for e in bm.edges if e.is_boundary for v in e.verts}
@@ -148,11 +184,6 @@ def snug(o, bvh, target, radius=0.02):
     bpy.context.view_layer.objects.active = o
     bpy.ops.object.modifier_apply(modifier=m.name)
     o.vertex_groups.remove(o.vertex_groups["snug_w"])  # g is stale after the apply
-    for v in o.data.vertices:  # nothing may end up under the skin
-        loc, nrm, _, _ = bvh.find_nearest(v.co)
-        if loc is not None and (v.co - loc).dot(nrm) < CLEAR:
-            v.co = loc + nrm * CLEAR
-    return float(np.median(Ds)), target
 
 
 def limb_frame(arm, bone):
@@ -270,6 +301,7 @@ def main():
             m.name = m.name[:-4]
     bvh = BVHTree.FromObject(body2, bpy.context.evaluated_depsgraph_get())
     pushed = 0
+    belt_move = None
     for o in worn:
         if o.name in box1 and len(rest1[o.name]) == len(o.data.vertices):
             fit_hard(o, rest1[o.name], box1[o.name], region_box(body2, hard_keys(o.name)), bvh)
@@ -289,6 +321,22 @@ def main():
             if d < want:  # only ever push out, along the skin normal, so shapes survive
                 v.co = v.co + nrm * (want - d)
                 pushed += 1
+        if o.name == "Belt_Leather":  # the belt cinches over whatever is under it, all the way round
+            P0 = np.array([v.co for v in o.data.vertices])
+            # measured against the trunk only: in the rest pose the hands hang beside the belt
+            before, after = snug(o, trunk_bvh(body2), BELT_GAP["starter" if "starter" in KIT else "full"],
+                                 radius=0.05, smooth=False)
+            belt_move = (P0, np.array([v.co for v in o.data.vertices]) - P0)
+            print("BELT gap %.1f -> %.1f cm" % (before * 100, after * 100))
+        elif o.name.startswith("Belt_Buckle") and belt_move is not None:
+            from scipy.spatial import cKDTree
+
+            P0, dP = belt_move
+            c = np.mean([v.co for v in o.data.vertices], axis=0)
+            _, ix = cKDTree(P0).query(c, k=8)
+            shift = Vector(dP[ix].mean(0))
+            for v in o.data.vertices:
+                v.co += shift
         key = next((k for k in SNUG if o.name.startswith(k)), None)
         if key and o.name not in box1 and "Skirt" not in o.name:  # skirts hang, they don't cling
             before, after = snug(o, bvh, SNUG[key], radius=0.008 if o.name.startswith("Hands_") else 0.02)

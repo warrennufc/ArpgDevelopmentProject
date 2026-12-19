@@ -109,7 +109,51 @@ def emit_bake(socket, name):
     return res
 
 
+def field_bake():
+    """Bake world-space wear fields: R = large stain noise, G = fine grit noise, B = height / 2."""
+    saved = {}
+    for m in mats:
+        nt = m.node_tree
+        out = nt.nodes["Material Output"]
+        saved[m] = [lk.from_socket for lk in out.inputs["Surface"].links]
+        geo = nt.nodes.new("ShaderNodeNewGeometry")
+        big = nt.nodes.new("ShaderNodeTexNoise")
+        big.inputs["Scale"].default_value = 3.5
+        big.inputs["Detail"].default_value = 6
+        fine = nt.nodes.new("ShaderNodeTexNoise")
+        fine.inputs["Scale"].default_value = 38
+        fine.inputs["Detail"].default_value = 10
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        half = nt.nodes.new("ShaderNodeMath")
+        half.operation = "MULTIPLY"
+        half.inputs[1].default_value = 0.5
+        comb = nt.nodes.new("ShaderNodeCombineColor")
+        e = nt.nodes.new("ShaderNodeEmission")
+        tmp = [geo, big, fine, sep, half, comb, e]
+        for n in tmp:
+            n.label = "_field"
+        nt.links.new(geo.outputs["Position"], big.inputs["Vector"])
+        nt.links.new(geo.outputs["Position"], fine.inputs["Vector"])
+        nt.links.new(geo.outputs["Position"], sep.inputs["Vector"])
+        nt.links.new(sep.outputs["Z"], half.inputs[0])
+        nt.links.new(big.outputs["Fac"], comb.inputs[0])
+        nt.links.new(fine.outputs["Fac"], comb.inputs[1])
+        nt.links.new(half.outputs[0], comb.inputs[2])
+        nt.links.new(comb.outputs["Color"], e.inputs["Color"])
+        nt.links.new(e.outputs["Emission"], out.inputs["Surface"])
+    res = bake("EMIT", new_img("field"))
+    for m in mats:
+        nt = m.node_tree
+        out = nt.nodes["Material Output"]
+        for s_ in saved[m]:
+            nt.links.new(s_, out.inputs["Surface"])
+        for n in [n for n in nt.nodes if n.label == "_field"]:
+            nt.nodes.remove(n)
+    return res
+
+
 sc.cycles.samples = 1
+field = field_bake()
 col = emit_bake("Base Color", "col")
 rough = emit_bake("Roughness", "rough")
 metal = emit_bake("Metallic", "metal")[..., 0]
@@ -124,12 +168,36 @@ from PIL import Image, ImageFilter  # noqa: E402
 
 aoi = Image.fromarray((np.clip(ao, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5))
 ao = np.asarray(aoi).astype(np.float32) / 255
-grime = np.array([0.05, 0.04, 0.035], dtype=np.float32)
-base = col * (0.4 + 0.6 * ao[..., None]) + grime * (1 - ao[..., None]) * 0.3
-edge = np.clip((ao - 0.92) / 0.08, 0, 1) * metal  # exposed metal catches light
-base = np.clip(base + edge[..., None] * 0.12, 0, 1)
+# ---- wear: everything is old, dirty and broken in (M, 19 Dec: dark, gritty, rags, worn leather, dull steel)
+stain, grit, height = field[..., 0], field[..., 1], field[..., 2] * 2.0
+
+
+def smooth(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+cloth = 1.0 - metal
+lum = (col * np.array([0.3, 0.59, 0.11], dtype=np.float32)).sum(-1, keepdims=True)
+col = col * 0.7 + lum * 0.3  # faded dyes
+grime = np.array([0.03, 0.025, 0.018], dtype=np.float32)
+base = col * (0.35 + 0.65 * ao[..., None]) + grime * (1 - ao[..., None]) * 0.4  # dirt packed into folds
+base = base * (0.8 + 0.4 * grit[..., None])  # grit and uneven weave
+blot = smooth(0.52, 0.68, stain)  # old stains and sweat marks
+base = base * (1 - 0.35 * blot[..., None])
+mud = np.array([0.04, 0.03, 0.02], dtype=np.float32)
+hem = smooth(0.6, 0.08, height) * (0.55 + 0.45 * stain) * (0.4 + 0.6 * cloth)  # mud splashed up from the ground
+base = base * (1 - hem[..., None] * 0.6) + mud * hem[..., None] * 0.6
+rust_m = smooth(0.56, 0.72, stain) * metal * (0.4 + 0.6 * (1 - ao))  # rust blooms in hollows of the steel
+rust = np.array([0.04, 0.026, 0.018], dtype=np.float32)  # dark, dull brown: the painterly shader lifts saturation
+base = base * (1 - rust_m[..., None] * 0.6) + rust * rust_m[..., None] * 0.6
+edge = np.clip((ao - 0.93) / 0.07, 0, 1)
+base = base + (edge * metal * (1 - rust_m) * 0.04)[..., None]  # only exposed edges keep a dull shine
+base = base + (edge * cloth * grit * 0.025)[..., None]  # scuffed, rubbed-pale leather and wool edges
+base = np.clip(base, 0, 1)
+metal = metal * (1 - rust_m * 0.4)
 mr = np.zeros_like(col)
-mr[..., 1] = np.clip(rough[..., 0] + (1 - ao) * 0.15, 0, 1)
+mr[..., 1] = np.clip(rough[..., 0] + (1 - ao) * 0.15 + rust_m * 0.4 + cloth * 0.05, 0, 1)
 mr[..., 2] = metal
 
 
