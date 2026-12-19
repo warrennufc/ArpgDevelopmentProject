@@ -6,17 +6,17 @@ character without opening the Blender UI.
 ```
 python -m venv /tmp/bl && /tmp/bl/bin/pip install bpy==5.3.1 pillow numpy scikit-image
 /tmp/bl/bin/python build_body_mh.py /tmp/eb MPFB_DATA   # base body v2 (CC0 MakeHuman, src/mpfb/data of mpfb2) -> base_body.blend + glb (~1 min)
-/tmp/bl/bin/python build_gear.py /tmp/eb1 warrior   # kits are still modelled on the v1 body (build_body.py) ...
-/tmp/bl/bin/python retarget_kit.py /tmp/eb1 /tmp/eb warrior   # ... then moved onto v2 (run game_ready, bake_kit, cloth_bones on /tmp/eb)
-/tmp/bl/bin/python build_gear.py /tmp/eb warrior  # or ranger / mage -> <class>_kit.blend + emberfall_<class>.glb
+cp /tmp/eb/base_body.blend /tmp/eb/raw/
+/tmp/bl/bin/python build_gear.py /tmp/eb/raw warrior  # or ranger / mage / <class>_starter: modelled straight on the final body
+/tmp/bl/bin/python retarget_kit.py /tmp/eb/raw /tmp/eb warrior   # same body, so no transfer: snug fit, reshell, seals, re-skin
 /tmp/bl/bin/python render.py /tmp/eb/base_body.blend out.png three_q --pose fist_test
 /tmp/bl/bin/python render.py /tmp/eb/base_body.blend x.png three_q --bones          # x-ray skeleton
 /tmp/bl/bin/python render.py /tmp/eb/warrior_heavy.blend game.png game --pose hero --floor dungeon --w 1600 --h 900
 /tmp/bl/bin/python game_ready.py /tmp/eb warrior  # eye names, slot budgets, body mask (~2 s); "body" fixes base_body.blend
 /tmp/bl/bin/python bake_kit.py /tmp/eb warrior    # bake a kit to one textured atlas -> game-ready emberfall_<class>.glb (~3 min)
 /tmp/bl/bin/python cloth_bones.py /tmp/eb warrior   # add the 32 cloth bones, hang skirts/capes -> final emberfall_<class>.glb + _merged.glb
-/tmp/bl/bin/python build_weapons.py /tmp/eb1       # second setups on v1 -> <class>_alt.blend; copy each to <class>_alt_kit.blend,
-/tmp/bl/bin/python retarget_kit.py /tmp/eb1 /tmp/eb warrior_alt   # move onto v2 (held items re-anchored to the v2 palm/forearm)
+/tmp/bl/bin/python build_weapons.py /tmp/eb/raw   # second setups -> <class>_alt.blend; copy each to <class>_alt_kit.blend,
+/tmp/bl/bin/python retarget_kit.py /tmp/eb/raw /tmp/eb warrior_alt   # then the same chain (bake_kit ... --alt)
 /tmp/bl/bin/python export_weapons.py /tmp/eb       # v2 emberfall_weapons.glb from the three alt kits
 python3 loadouts.py /tmp/eb loadouts.png           # six-loadout board (L_*.png, A_*.png renders)
 python3 board.py /tmp/eb board.png                 # base body board (f_*.png renders)
@@ -30,9 +30,12 @@ python3 lineup.py /tmp/eb lineup.png               # three-class board (L_*.png,
   2048 normal bake, painted 2048 skin albedo (AO + position masks), eye
   texture, 56-bone Godot-humanoid skeleton, visibility-based skin
   weights (bone heat bled between limbs on this mesh), eyes, glb export.
-- `build_gear.py`: worn pieces are cut from the body surface (inheriting its
-  weights) or skinned by weight transfer; weapons bone-parented to
-  `RightHand`. See `../character-rig-standard.md`.
+- `build_gear.py`: gear is modelled on the final body. Worn pieces are cut from
+  the body surface (inheriting its weights), shoulder plates are shaped on the
+  deltoid, footwear is voxel-filled so boots don't show toes, and lathed pieces
+  (skirts, belts, mantle) are written in design numbers that `body_profile.py`
+  lays onto this body's joints and cross-sections (`v1_profile.json` is the
+  design scale). Weapons bone-parented to the hands. See `../character-rig-standard.md`.
 - `poses.py`: armature-space pose library (`apose`, `relaxed`, `hero`,
   `ranger`, `mage`, `warrior_shield`, `ranger_daggers`, `mage_wand`,
   `fist_test`); hands can be gripped with a haft or palm aimed at a target.

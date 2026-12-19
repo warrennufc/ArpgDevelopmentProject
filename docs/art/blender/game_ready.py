@@ -175,6 +175,8 @@ HAND_BONES = {s + n for s in ("Left", "Right") for n in
 TORSO = {"Spine", "Chest", "UpperChest", "LeftShoulder", "RightShoulder"}
 SEALS = {"Legs_Hose": ({"LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg"}, 0.30, 9.0),
          "Hands_Gloves": (HAND_BONES, 0.0, 9.0),
+         # trews cover the hips and thighs: no skin at the groin or thigh in wide, bent-leg poses
+         "Legs_Trews": ({"Hips", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg"}, 0.22, 1.05),
          # body shirts: the chest and back skin can't show through mail or cloth in motion
          "Chest_Hauberk": (TORSO, 1.0, 1.47), "Chest_Aketon": (TORSO, 1.0, 1.47),
          "Chest_Leine": (TORSO, 1.0, 1.47), "Chest_Robe": (TORSO, 1.0, 1.47)}  # stylised hands are big: knuckles pushed through the leather
