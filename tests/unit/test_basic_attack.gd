@@ -26,7 +26,6 @@ func _attack(id: StringName) -> BasicAttack:
 	attack.started.connect(func(_aim: Vector3) -> void: events.append("start@%d" % frame))
 	attack.contact.connect(func(_aim: Vector3) -> void: events.append("contact@%d" % frame))
 	attack.finished.connect(func() -> void: events.append("end@%d" % frame))
-	attack.dodge_released.connect(func() -> void: events.append("dodge@%d" % frame))
 	return attack
 
 
@@ -116,17 +115,50 @@ func test_movement_cancels_recovery_but_not_windup() -> void:
 	assert_eq(attack.phase, BasicAttack.Phase.IDLE)
 
 
-func test_dodge_cancels_recovery_and_waits_out_windup() -> void:
+func test_dodge_cancels_windup_without_contact() -> void:
+	var attack := _attack(&"warrior_axe_basic")
+	var damage := [0]
+	attack.contact.connect(func(_aim: Vector3) -> void: damage[0] += 1)
+	attack.press(Vector3.FORWARD)
+	_run(attack, 2)
+	assert_eq(attack.phase, BasicAttack.Phase.WINDUP)
+	assert_true(attack.request_dodge(), "dodge cancels windup at once")
+	_run(attack, 1)
+	assert_eq(attack.phase, BasicAttack.Phase.IDLE, "idle on the next step")
+	_run(attack, 60)
+	assert_eq(_frame_of("contact"), -1, "a cancelled windup never reaches contact")
+	assert_eq(damage[0], 0, "no damage from a cancelled attack")
+	assert_false(attack.is_busy())
+
+
+func test_dodge_cancels_recovery() -> void:
 	var attack := _attack(&"warrior_axe_basic")
 	attack.press(Vector3.FORWARD)
-	_run(attack, 5)
-	assert_false(attack.request_dodge(), "dodge must not cancel windup")
-	_run(attack, 40)
-	assert_eq(_frame_of("dodge"), _frame_of("contact") + 1, "dodge fires the frame after contact")
-	assert_eq(attack.phase, BasicAttack.Phase.IDLE)
+	_run(attack, 30)
+	assert_eq(attack.phase, BasicAttack.Phase.RECOVERY)
+	assert_true(attack.request_dodge(), "dodge cancels recovery")
+	assert_false(attack.is_busy())
+
+
+func test_dodge_wins_over_attack_on_same_tick() -> void:
+	var attack := _attack(&"ranger_bow_basic")
+	attack.press(Vector3.FORWARD)
+	assert_true(attack.request_dodge(), "dodge fires")
+	assert_false(attack.is_busy(), "the same-tick attack does not start")
+	assert_false(attack.has_buffered_press(), "the same-tick attack is not buffered")
+	_run(attack, 60)
+	assert_eq(_frame_of("contact"), -1)
+	assert_eq(_frame_of("start", 1), -1, "nothing restarts after the dodge")
+
+
+func test_same_tick_rule_also_holds_mid_attack() -> void:
+	var attack := _attack(&"warrior_axe_basic")
 	attack.press(Vector3.FORWARD)
 	_run(attack, 30)
-	assert_true(attack.request_dodge(), "dodge cancels recovery")
+	attack.press(Vector3.BACK)
+	attack.request_dodge()
+	assert_false(attack.has_buffered_press(), "same-tick press dropped in recovery")
+	_run(attack, 1)
 	assert_false(attack.is_busy())
 
 

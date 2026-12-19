@@ -5,16 +5,16 @@ extends RefCounted
 ## drive it one physics frame at a time.
 ##
 ## Each frame: call press() if the attack action was just pressed, then
-## step(delta, held). Movement input calls request_move(); a dodge calls request_dodge().
+## step(delta, held). Movement input calls request_move(); a dodge calls
+## request_dodge(), which cancels any phase at once. Read all input (press,
+## request_dodge, request_move) before step() so same-tick priority works.
 
 ## The windup began; the hero should turn to aim on this frame.
 signal started(aim: Vector3)
 ## The single contact frame: apply damage, spawn projectiles, emit hit_landed.
 signal contact(aim: Vector3)
-## Recovery finished or was cancelled; the hero is free.
+## Recovery finished or the attack was cancelled; the hero is free.
 signal finished
-## A dodge pressed during windup may fire now (the frame after contact).
-signal dodge_released
 
 enum Phase { IDLE, WINDUP, RECOVERY }
 
@@ -31,8 +31,7 @@ var elapsed := 0.0
 var _aim := Vector3.ZERO
 var _has_buffered_press := false
 var _buffered_aim := Vector3.ZERO
-var _dodge_buffered := false
-var _contact_this_frame := false
+var _pressed_this_tick := false
 
 
 func _init(attack: AttackData) -> void:
@@ -55,6 +54,7 @@ func is_busy() -> bool:
 ## Starts at once when idle; otherwise one press is buffered, and a later
 ## press replaces the earlier one.
 func press(aim: Vector3) -> void:
+	_pressed_this_tick = true
 	if phase == Phase.IDLE:
 		_start(aim)
 	else:
@@ -69,13 +69,7 @@ func has_buffered_press() -> bool:
 ## Advances one physics frame. held is whether the attack action is down;
 ## hold_aim is the current aim, used when holding repeats the attack.
 func step(delta: float, held: bool = false, hold_aim: Vector3 = Vector3.ZERO) -> void:
-	if _contact_this_frame:
-		_contact_this_frame = false
-		if _dodge_buffered:
-			_dodge_buffered = false
-			cancel_recovery()
-			dodge_released.emit()
-			return
+	_pressed_this_tick = false
 	if phase == Phase.IDLE:
 		if _has_buffered_press:
 			_has_buffered_press = false
@@ -84,7 +78,6 @@ func step(delta: float, held: bool = false, hold_aim: Vector3 = Vector3.ZERO) ->
 	elapsed += delta
 	if phase == Phase.WINDUP and elapsed + EPSILON >= windup_time():
 		phase = Phase.RECOVERY
-		_contact_this_frame = true
 		contact.emit(_aim)
 	if phase == Phase.RECOVERY and elapsed + EPSILON >= total_time():
 		_end()
@@ -104,13 +97,16 @@ func request_move() -> bool:
 	return true
 
 
-## A dodge was pressed. Returns true if it may fire now (cancelling any
-## recovery); during windup it is buffered until the frame after contact.
+## A dodge was pressed. It always fires now (Spec 0003 cancel matrix, M
+## 2026-12-19): a windup is thrown away with no contact, and recovery ends.
+## An attack pressed on the same tick loses to the dodge and is dropped;
+## a press buffered on an earlier tick is kept.
 func request_dodge() -> bool:
-	if phase == Phase.WINDUP:
-		_dodge_buffered = true
-		return false
-	cancel_recovery()
+	if _pressed_this_tick:
+		_pressed_this_tick = false
+		_has_buffered_press = false
+	if phase != Phase.IDLE:
+		_end()
 	return true
 
 
