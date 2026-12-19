@@ -99,7 +99,7 @@ def fit_hard(o, rest, box1, box2, bvh):
 
 # Snug fit: mid-surface gap to the skin (m) for close-fitting layers, inner to outer.
 # Natural layering: trews/gloves on the skin, padding over it, mail over the padding.
-SNUG = {"Legs_Trews": 0.006, "Hands_Gloves": 0.006, "Hands_Wraps": 0.005, "Hands_Bracers": 0.012,
+SNUG = {"Legs_Trews": 0.006, "Legs_Hose": 0.005, "Hands_Gloves": 0.006, "Hands_Wraps": 0.005, "Hands_Bracers": 0.012,
         "Chest_Aketon": 0.010, "Chest_Leine": 0.008, "Chest_Robe": 0.012, "Chest_Jerkin": 0.016,
         "Chest_Hauberk": 0.018, "Feet_Boots": 0.010, "Feet_Brogues": 0.008, "Feet_SoftBoots": 0.008}
 KEEP_FOLDS = 0.35  # share of the small-scale shape (folds, quilting) kept around the new gap
