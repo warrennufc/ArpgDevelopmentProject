@@ -46,7 +46,19 @@ python tools/animation/retarget.py --body emberfall_castaway.glb --jobs tools/an
 | Ranger | twin skeans | idle, throw (Blast Shot skean throw), punch_jab and melee_hook (dagger stabs), slide_start/slide_exit (Dash) |
 | Mage | wand + focus | spell_enter, spell_idle, spell_cast, spell_exit; Blink = crouch, vanish, appear (to key) |
 
-Still missing: a bow draw (no CC0 clip yet; key it on the captured base), two-handed swings, and Blink.
+Still missing: two-handed swings (the sparth uses the one-handed swings with a two-hand hold for now, see below).
+
+## Keyed clips on the captured base
+
+Where no open library has the move, it is keyed in code on top of a captured loop, so breathing and weight shift keep running underneath.
+
+- **Bow shot** (`tools/animation/key_bow.py`, base `idle`): the trunk turns side-on and the head turns back to the target. An analytic two-bone IK places the bow arm straight out at shoulder height, and the draw hand goes from the string to the jaw with the elbow behind. The bow hand closes on a vertical stave, and the draw fingers hook, then open on release. Clips: `bow_draw` (0.55 s), `bow_hold` (loop), `bow_release`, and `bow_shot` (all of them in one).
+- **Blink** (`tools/animation/key_blink.py`, base `spell_idle`): `blink_out` is 0.17 s: a dip and gather with the feet held planted by leg IK, then a small pop. Hide the mesh at its end. `blink_in` is 0.4 s: the hero appears low with the arms flung out, then rises past standing back into the idle. Gameplay moves the hero between the two clips, and VFX covers the gap.
+
+```
+python tools/animation/key_bow.py --blend /tmp/hero_grips.blend --out /tmp/hero_bow.blend
+python tools/animation/key_blink.py --blend /tmp/hero_bow.blend --out /tmp/hero_keyed.blend
+```
 
 ## Hand grips
 
