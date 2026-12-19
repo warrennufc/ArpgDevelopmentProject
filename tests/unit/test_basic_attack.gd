@@ -1,0 +1,187 @@
+extends "res://tests/test_case.gd"
+## Spec 0002: basic attack phases, buffering and cancels.
+
+const DELTA := 1.0 / 60.0
+const ATTACKS := {
+	&"warrior_axe_basic": [0.40, 0.45, 18.0],
+	&"ranger_bow_basic": [0.35, 0.30, 13.0],
+	&"mage_staff_basic": [0.32, 0.38, 12.0],
+}
+
+var events: Array[String] = []
+var frame := 0
+
+
+func before_each() -> void:
+	events.clear()
+	frame = 0
+
+
+func _load(id: StringName) -> AttackData:
+	return load("res://data/skills/%s.tres" % id) as AttackData
+
+
+func _attack(id: StringName) -> BasicAttack:
+	var attack := BasicAttack.new(_load(id))
+	attack.started.connect(func(_aim: Vector3) -> void: events.append("start@%d" % frame))
+	attack.contact.connect(func(_aim: Vector3) -> void: events.append("contact@%d" % frame))
+	attack.finished.connect(func() -> void: events.append("end@%d" % frame))
+	return attack
+
+
+func _run(attack: BasicAttack, frames: int, held := false) -> void:
+	for i in frames:
+		frame += 1
+		attack.step(DELTA, held)
+
+
+func _frame_of(prefix: String, nth := 0) -> int:
+	var found := 0
+	for event in events:
+		if event.begins_with(prefix + "@"):
+			if found == nth:
+				return int(event.get_slice("@", 1))
+			found += 1
+	return -1
+
+
+func test_data_matches_spec_table() -> void:
+	for id: StringName in ATTACKS:
+		var data := _load(id)
+		assert_not_null(data, "missing %s" % id)
+		assert_eq(data.id, id)
+		assert_almost_eq(data.windup, ATTACKS[id][0], 0.0001, "%s windup" % id)
+		assert_almost_eq(data.recovery, ATTACKS[id][1], 0.0001, "%s recovery" % id)
+		assert_almost_eq(data.damage, ATTACKS[id][2], 0.0001, "%s damage" % id)
+	assert_almost_eq(_load(&"warrior_axe_basic").single_target_dps(), 21.18, 0.01)
+	assert_almost_eq(_load(&"ranger_bow_basic").single_target_dps(), 20.0, 0.01)
+	assert_almost_eq(_load(&"mage_staff_basic").single_target_dps(), 17.14, 0.01)
+
+
+func test_phases_land_on_time_for_each_class() -> void:
+	for id: StringName in ATTACKS:
+		before_each()
+		var attack := _attack(id)
+		attack.press(Vector3.FORWARD)
+		_run(attack, 120)
+		var windup_frames := roundi(ATTACKS[id][0] / DELTA)
+		var total_frames := roundi((ATTACKS[id][0] + ATTACKS[id][1]) / DELTA)
+		assert_eq(_frame_of("start"), 0, "%s starts on the input frame" % id)
+		assert_true(absi(_frame_of("contact") - windup_frames) <= 1, "%s contact %s" % [id, events])
+		assert_true(absi(_frame_of("end") - total_frames) <= 1, "%s end %s" % [id, events])
+		assert_eq(events.size(), 3, "%s fires once: %s" % [id, events])
+
+
+func test_holding_repeats_with_no_idle_frames() -> void:
+	var attack := _attack(&"ranger_bow_basic")
+	attack.press(Vector3.FORWARD)
+	_run(attack, 80, true)
+	assert_eq(_frame_of("start", 1), _frame_of("end", 0), "next windup starts as recovery ends")
+	assert_true(attack.is_busy())
+
+
+func test_press_during_recovery_fires_once_on_first_legal_frame() -> void:
+	var attack := _attack(&"warrior_axe_basic")
+	attack.press(Vector3.FORWARD)
+	_run(attack, 30)
+	assert_eq(attack.phase, BasicAttack.Phase.RECOVERY)
+	attack.press(Vector3.LEFT)
+	attack.press(Vector3.RIGHT)
+	_run(attack, 120)
+	assert_eq(_frame_of("start", 1), _frame_of("end", 0))
+	assert_eq(_frame_of("start", 2), -1, "buffered press fired twice: %s" % [events])
+
+
+func test_later_press_replaces_buffered_aim() -> void:
+	var attack := _attack(&"mage_staff_basic")
+	var aims: Array[Vector3] = []
+	attack.started.connect(func(aim: Vector3) -> void: aims.append(aim))
+	attack.press(Vector3.FORWARD)
+	attack.press(Vector3.LEFT)
+	attack.press(Vector3.RIGHT)
+	_run(attack, 60)
+	assert_eq(aims, [Vector3.FORWARD, Vector3.RIGHT] as Array[Vector3])
+
+
+func test_movement_cancels_recovery_but_not_windup() -> void:
+	var attack := _attack(&"warrior_axe_basic")
+	attack.press(Vector3.FORWARD)
+	_run(attack, 5)
+	assert_false(attack.request_move(), "rooted in windup")
+	assert_eq(attack.phase, BasicAttack.Phase.WINDUP)
+	_run(attack, 25)
+	assert_eq(attack.phase, BasicAttack.Phase.RECOVERY)
+	assert_true(attack.request_move(), "movement cancels recovery")
+	assert_eq(attack.phase, BasicAttack.Phase.IDLE)
+
+
+func test_dodge_cancels_windup_without_contact() -> void:
+	var attack := _attack(&"warrior_axe_basic")
+	var damage := [0]
+	attack.contact.connect(func(_aim: Vector3) -> void: damage[0] += 1)
+	attack.press(Vector3.FORWARD)
+	_run(attack, 2)
+	assert_eq(attack.phase, BasicAttack.Phase.WINDUP)
+	assert_true(attack.request_dodge(), "dodge cancels windup at once")
+	_run(attack, 1)
+	assert_eq(attack.phase, BasicAttack.Phase.IDLE, "idle on the next step")
+	_run(attack, 60)
+	assert_eq(_frame_of("contact"), -1, "a cancelled windup never reaches contact")
+	assert_eq(damage[0], 0, "no damage from a cancelled attack")
+	assert_false(attack.is_busy())
+
+
+func test_dodge_cancels_recovery() -> void:
+	var attack := _attack(&"warrior_axe_basic")
+	attack.press(Vector3.FORWARD)
+	_run(attack, 30)
+	assert_eq(attack.phase, BasicAttack.Phase.RECOVERY)
+	assert_true(attack.request_dodge(), "dodge cancels recovery")
+	assert_false(attack.is_busy())
+
+
+func test_dodge_wins_over_attack_on_same_tick() -> void:
+	var attack := _attack(&"ranger_bow_basic")
+	attack.press(Vector3.FORWARD)
+	assert_true(attack.request_dodge(), "dodge fires")
+	assert_false(attack.is_busy(), "the same-tick attack does not start")
+	assert_false(attack.has_buffered_press(), "the same-tick attack is not buffered")
+	_run(attack, 60)
+	assert_eq(_frame_of("contact"), -1)
+	assert_eq(_frame_of("start", 1), -1, "nothing restarts after the dodge")
+
+
+func test_same_tick_rule_also_holds_mid_attack() -> void:
+	var attack := _attack(&"warrior_axe_basic")
+	attack.press(Vector3.FORWARD)
+	_run(attack, 30)
+	attack.press(Vector3.BACK)
+	attack.request_dodge()
+	assert_false(attack.has_buffered_press(), "same-tick press dropped in recovery")
+	_run(attack, 1)
+	assert_false(attack.is_busy())
+
+
+func test_buffered_press_survives_a_cancel() -> void:
+	var attack := _attack(&"ranger_bow_basic")
+	attack.press(Vector3.FORWARD)
+	_run(attack, 25)
+	attack.press(Vector3.BACK)
+	assert_true(attack.request_move())
+	_run(attack, 1)
+	assert_eq(attack.phase, BasicAttack.Phase.WINDUP, "buffered press fires next frame")
+	assert_false(attack.has_buffered_press())
+
+
+func test_attack_speed_scales_all_phases() -> void:
+	var attack := _attack(&"warrior_axe_basic")
+	attack.attack_speed = 2.0
+	assert_almost_eq(attack.windup_time(), 0.2)
+	assert_almost_eq(attack.total_time(), 0.425)
+
+
+func test_no_time_scale_change() -> void:
+	var attack := _attack(&"warrior_axe_basic")
+	attack.press(Vector3.FORWARD)
+	_run(attack, 60)
+	assert_almost_eq(Engine.time_scale, 1.0)
