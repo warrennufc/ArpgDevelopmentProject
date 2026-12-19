@@ -6,6 +6,7 @@ var focus := 0.95
 var csize := 3.6
 var tag := ""
 var kits: Array = ["warrior", "ranger", "mage"]
+var look := "v1"
 var shader: Shader
 
 
@@ -19,6 +20,8 @@ func _init():
 			csize = float(a.split("=")[1])
 		if a.begins_with("kits="):
 			kits = Array(a.split("=")[1].split(","))
+		if a.begins_with("look="):
+			look = a.split("=")[1]
 		if a.begins_with("tag="):
 			tag = a.split("=")[1]
 	shader = load("res://painterly.gdshader")  # copy of assets/shaders/painterly.gdshader
@@ -45,10 +48,19 @@ func _init():
 	fm.roughness = 1.0
 	fl.material_override = fm
 	root.add_child(fl)
+	if look == "v2":
+		_scene_v2(root, env, fl)
 	var moon := DirectionalLight3D.new()
 	moon.light_color = Color(0.62, 0.74, 1.0)
 	moon.light_energy = 1.3
 	moon.rotation_degrees = Vector3(-45, 200, 0)
+	if look == "v2":  # soft pale-gold key from low in the sky, the cool fill comes from the shader
+		moon.light_color = Color(1.0, 0.9, 0.76)
+		moon.light_energy = 1.6
+		moon.directional_shadow_max_distance = 40.0
+		moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		moon.rotation_degrees = Vector3(-38, 215, 0)
+		moon.shadow_enabled = true
 	moon.shadow_enabled = true
 	root.add_child(moon)
 	var step := 4.5 / kits.size()
@@ -81,6 +93,54 @@ func _init():
 	cam.position = Vector3(0, focus, 0) + cam.basis.z * 12.0
 	root.add_child(cam)
 	cam.current = true
+
+
+func _scene_v2(root: Node3D, env: Environment, fl: MeshInstance3D) -> void:
+	var sky := Sky.new()
+	var sm := ProceduralSkyMaterial.new()
+	sm.sky_top_color = Color(0.32, 0.42, 0.62)
+	sm.sky_horizon_color = Color(0.72, 0.66, 0.6)
+	sm.ground_horizon_color = Color(0.4, 0.38, 0.36)
+	sm.ground_bottom_color = Color(0.16, 0.15, 0.15)
+	sky.sky_material = sm
+	env.sky = sky
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.45, 0.5, 0.62)
+	env.ambient_light_energy = 0.35
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.5, 0.56, 0.68)
+	env.fog_density = 0.012
+	env.fog_aerial_perspective = 0.0
+	env.glow_intensity = 0.7
+	env.glow_bloom = 0.08
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.06
+	var gm := ShaderMaterial.new()
+	gm.shader = load("res://painted_ground.gdshader")
+	fl.material_override = gm
+	var rm := ShaderMaterial.new()
+	rm.shader = shader
+	rm.set_shader_parameter("albedo_color", Color(0.22, 0.22, 0.24))
+	rm.set_shader_parameter("metallic_scale", 0.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 14:
+		var r := MeshInstance3D.new()
+		var sp := SphereMesh.new()
+		sp.radial_segments = 10
+		sp.rings = 6
+		var k := rng.randf_range(0.12, 0.45)
+		sp.radius = k
+		sp.height = k * rng.randf_range(0.7, 1.2)
+		r.mesh = sp
+		r.material_override = rm
+		var ang := rng.randf() * TAU
+		var dist := rng.randf_range(2.6, 5.5)
+		r.position = Vector3(cos(ang) * dist, -k * 0.25, sin(ang) * dist)
+		r.rotation = Vector3(rng.randf(), rng.randf() * TAU, rng.randf() * 0.5)
+		root.add_child(r)
 
 
 func _paint(mi: MeshInstance3D):
