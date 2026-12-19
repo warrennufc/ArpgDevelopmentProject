@@ -250,7 +250,8 @@ def eye_texture():
 # readable hands and sturdier feet, so the figure reads from the isometric camera like a painted
 # adventure hero rather than a realistic body. Scales are blended in smoothly at the neck,
 # wrists and ankles; the joint helpers move with the mesh, so the skeleton follows.
-STYLISE = os.environ.get("EMBER_STYLISE", "1") == "1"
+# realistic proportions again since 19 Dec evening (M: "authentic and realistic"); EMBER_STYLISE=1 = big head/hands/feet
+STYLISE = os.environ.get("EMBER_STYLISE", "0") == "1"
 HEAD_SCALE, HAND_SCALE, FOOT_SCALE = 1.22, 1.3, 1.15
 
 
