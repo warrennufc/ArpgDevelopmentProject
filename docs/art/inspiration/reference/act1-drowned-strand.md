@@ -42,3 +42,8 @@ Real-world anchor: the Atlantic coast of Connacht and Donegal, roughly 1400-1600
 - Everything is soaked, salt-grey and fogged by the Long Dusk; dune slacks have flooded into living sea channels that move with the tide (issue #47).
 - Saffron-dyed léines were real, but saffron reads as orange. Desaturate them to bone and oatmeal; orange stays reserved for the ember, fire and beacons.
 - Wrecked galleys, fish-weir stakes and rag trees are the Strand's signature silhouettes; the round tower and a coastal tower house (Ballywrack's hold) are the landmarks.
+
+## Geology (added from M's brief, 2026-12-19)
+- **Igneous cliffs with intrusions**: dark basalt and dolerite headlands, **columnar jointing** (hexagonal columns), **dykes** (near-vertical sheets of younger rock cutting the face, often paler or darker than the host rock), **sills** (horizontal sheets), sea stacks and arches. Real anchors: the Antrim coast (Causeway basalts and dolerite), Fair Head, north Mayo and Donegal sea cliffs.
+- Search terms: `Fair Head dolerite columns`, `basalt dyke sea cliff Antrim`, `Donegal sea stacks rain`, `columnar jointing cliff Ireland`.
+- Sources: Giant's Causeway geology (National Trust): https://www.nationaltrust.org.uk/visit/northern-ireland/giants-causeway ; Geological Survey Ireland: https://www.gsi.ie
