@@ -1,4 +1,4 @@
-# Spec 0003: Class identity: fantasy, gap-closers, cleave and weapon grips
+# Spec 0004: Class identity: fantasy, gap-closers, cleave and weapon grips
 
 Owner: Design · Builds: Gameplay (hit shapes, lunges, combos), Art (grips, clips, trails), Audio (per-class sound) · Status: approved by M on 2026-12-19
 
