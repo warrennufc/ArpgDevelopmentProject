@@ -48,7 +48,13 @@ python tools/animation/retarget.py --body emberfall_castaway.glb --jobs tools/an
 
 Next to the `.glb`, `retarget.py` writes `<name>.clips.json`: frames, fps and, for every loop, `native_speed` (metres per second on our body; also stored as the action's `native_speed` extra in the glb). In-place loops lose their forward travel, so the AnimationTree plays each loop at `velocity / native_speed` to keep feet planted, and QA's no-slide test checks stride against player speed. For 100STYLE clips the speed is the actor's capture travel scaled by leg length; for Quaternius in-place loops it is read from how fast the planted foot slides back (`tools/animation/motion_metrics.py`).
 
-The retarget maths (cycle search, loop closing, quaternion continuity, ground speed) lives in `motion_metrics.py` with no Blender dependency, tested by `python -m pytest tools/animation/tests` in CI.
+Reading `clips.json`:
+
+- `frames` counts keys, and the last key of a loop repeats the first. A loop lasts `(frames - 1) / fps` seconds; using `frames / fps` makes the cycle one frame too long, so it drifts and shows a seam at the loop point.
+- `native_speed` is `null` for a loop whose feet never touch the ground (a sprint with no planted frames). Never divide a velocity by it; don't use the clip for locomotion.
+- `planted_foot_frames` and `plant_consistent` (in-place loops only). A foot is planted when the toe is within 3 cm of the ground, measured from the body's rest-pose toe height, so a clip that hovers reads as unplanted. `plant_consistent` is `false` when fewer than 25% of foot-frames are planted, or when the frame-to-frame slide speed is more than 35% away from the whole-stance speed (stride over stance time, `contact_slide_speed`). Gameplay and QA's foot-slide test must refuse clips with `plant_consistent: false` instead of trusting their `native_speed`. The same flag is stored as the action's `plant_consistent` extra in the glb.
+
+The retarget maths (cycle search, loop closing, quaternion continuity, ground speed, plant consistency) lives in `motion_metrics.py` with no Blender dependency, tested by `python -m pytest tools/animation/tests` in CI.
 
 Still missing: two-handed swings (the sparth uses the one-handed swings with a two-hand hold for now, see below).
 

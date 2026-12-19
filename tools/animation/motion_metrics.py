@@ -63,24 +63,71 @@ def travel_speed(start, end, frames, fps):
     return d * fps / frames
 
 
-def inplace_speed(left, right, fps, contact_band=0.03):
+def inplace_speed(left, right, fps, contact_band=0.03, floor=0.0):
     """Ground speed (m/s) an in-place loop was captured at, read from its planted feet.
 
     left and right are per-frame toe positions. A foot counts as planted
-    between two frames when it is within `contact_band` metres of the floor
-    (the lowest toe point in the clip) on both. In an in-place clip a planted
-    foot slides back at exactly the speed the body would travel, so playing the
-    loop at velocity / speed keeps it planted in the game.
-    Returns (median slide speed, number of planted foot-frames); (0.0, n) when
-    nothing slides (idle). Few planted frames, or a speed far from what the
-    stride suggests, means the source clip's feet are not plant-consistent.
+    between two frames when it is within `contact_band` metres of `floor` on
+    both. `floor` is the real ground (or the rest-pose toe height), never the
+    lowest point of the clip, so a clip that hovers above the ground reads as
+    unplanted. In an in-place clip a planted foot slides back at exactly the
+    speed the body would travel, so playing the loop at velocity / speed keeps
+    it planted in the game.
+    Returns (median slide speed, number of planted foot-frames). An idle
+    (planted, nothing slides) gives (0.0, n). A clip whose feet never touch the
+    ground gives (None, 0): it has no native speed, and dividing a velocity by
+    it must not happen.
     """
-    floor = min(p[2] for p in list(left) + list(right))
     speeds = []
     for track in (left, right):
         for a, b in zip(track, track[1:]):
             if a[2] - floor <= contact_band and b[2] - floor <= contact_band:
                 speeds.append(math.hypot(b[0] - a[0], b[1] - a[1]) * fps)
     if not speeds:
-        return 0.0, 0
+        return None, 0
     return statistics.median(speeds), len(speeds)
+
+
+def contact_slide_speed(left, right, fps, contact_band=0.03, floor=0.0, min_run=3):
+    """Speed from whole foot contacts: slide distance of each stance over its length.
+
+    For every run of planted frames, the toe's net ground travel over the
+    middle 60% of the stance (the stride the body makes while that foot holds
+    the ground; the ends are dropped because touch-down and lift-off still
+    move forward inside the contact band) is divided by that time (the
+    cadence). Stances with fewer than `min_run` frame pairs left are ignored. Returns the mean
+    over all stances, or None when there is no full stance. Unlike the median of
+    frame-to-frame slides it is not fooled by a foot that jitters in place.
+    """
+    rates = []
+    for track in (left, right):
+        run = []
+        for p in list(track) + [None]:
+            if p is not None and p[2] - floor <= contact_band:
+                run.append(p)
+                continue
+            core = run[len(run) // 5: len(run) - len(run) // 5]
+            if len(core) - 1 >= min_run:
+                d = math.hypot(core[-1][0] - core[0][0], core[-1][1] - core[0][1])
+                rates.append(d * fps / (len(core) - 1))
+            run = []
+    if not rates:
+        return None
+    return statistics.fmean(rates)
+
+
+def plant_consistent(speed, planted, total_foot_frames, stride_speed, min_fraction=0.25, tolerance=0.35):
+    """True when a loop's feet can be trusted to stay planted at velocity / speed.
+
+    Needs at least `min_fraction` of all foot-frame pairs planted, and the
+    frame-to-frame slide speed within `tolerance` (relative) of the
+    whole-stance speed from contact_slide_speed. An idle (speed 0) only needs
+    the planted share.
+    """
+    if speed is None or total_foot_frames <= 0 or planted / total_foot_frames < min_fraction:
+        return False
+    if speed == 0.0:
+        return True
+    if not stride_speed:
+        return False
+    return abs(speed - stride_speed) <= tolerance * stride_speed

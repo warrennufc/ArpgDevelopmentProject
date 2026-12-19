@@ -306,7 +306,13 @@ def retarget(tgt, s, name, loop, grip=None, inplace=False):
     elif s.native_speed is not None:
         speed = s.native_speed * ratio
     else:
-        speed, contacts = mm.inplace_speed(feet["LeftToes"], feet["RightToes"], FPS)
+        # the ground is the rest-pose toe height, so a clip that hovers reads as unplanted
+        floor = min(tgt.data.bones[f].head_local.z for f in feet)
+        lt, rt = feet["LeftToes"], feet["RightToes"]
+        speed, planted = mm.inplace_speed(lt, rt, FPS, floor=floor)
+        stride = mm.contact_slide_speed(lt, rt, FPS, floor=floor)
+        contacts = {"planted_foot_frames": planted,
+                    "plant_consistent": mm.plant_consistent(speed, planted, len(lt) + len(rt) - 2, stride)}
     return act, speed, contacts
 
 
@@ -378,7 +384,8 @@ def main():
                           "loop": job.get("loop", False),
                           "native_speed": None if speed is None else round(speed, 3)}
         if contacts is not None:
-            meta[act.name]["planted_foot_frames"] = contacts
+            meta[act.name].update(contacts)
+            act["plant_consistent"] = contacts["plant_consistent"]
     for arm in _glb_cache.values():
         for c in list(arm.children):
             bpy.data.objects.remove(c)

@@ -87,3 +87,58 @@ def test_inplace_speed_ignores_a_swinging_foot():
     lifted = [(x, y, z + 0.5) for x, y, z in right]  # right foot never touches the floor
     speed, _ = mm.inplace_speed(left, lifted, FPS)
     assert abs(speed - 1.2) < 0.01
+
+
+def test_inplace_speed_of_feet_that_never_land_is_none():
+    left, right = _stride(80, 40, speed=6.0)
+    left = [(x, y, z + 0.4) for x, y, z in left]
+    right = [(x, y, z + 0.4) for x, y, z in right]
+    assert mm.inplace_speed(left, right, FPS) == (None, 0)
+    assert not mm.plant_consistent(None, 0, 160, None)
+
+
+def test_a_hovering_clip_counts_as_unplanted():
+    # two constant tracks 20 cm off the ground used to read as 58 planted frames
+    left = [(0.1, -0.03 * i, 0.2) for i in range(30)]
+    right = [(-0.1, -0.03 * i, 0.2) for i in range(30)]
+    assert mm.inplace_speed(left, right, FPS) == (None, 0)
+
+
+def test_floor_can_be_the_rest_toe_height():
+    left, right = _stride(80, 40, speed=1.9)
+    raised = [[(x, y, z + 0.05) for x, y, z in t] for t in (left, right)]
+    speed, _ = mm.inplace_speed(*raised, FPS, floor=0.05)
+    assert abs(speed - 1.9) < 0.01
+
+
+def test_contact_slide_speed_matches_a_clean_stride():
+    left, right = _stride(80, 40, speed=1.9)
+    assert abs(mm.contact_slide_speed(left, right, FPS) - 1.9) < 0.05
+
+
+def test_a_clean_stride_is_plant_consistent():
+    left, right = _stride(80, 40, speed=1.9)
+    speed, planted = mm.inplace_speed(left, right, FPS)
+    stride = mm.contact_slide_speed(left, right, FPS)
+    assert mm.plant_consistent(speed, planted, 160, stride)
+
+
+def test_jittering_feet_are_not_plant_consistent():
+    # planted the whole time but shaking 10 cm back and forth: big frame slides, no real stride
+    left = [(0.1, 0.05 * (-1) ** i, 0.0) for i in range(81)]
+    right = [(-0.1, -0.05 * (-1) ** i, 0.0) for i in range(81)]
+    speed, planted = mm.inplace_speed(left, right, FPS)
+    stride = mm.contact_slide_speed(left, right, FPS)
+    assert speed > 5.0
+    assert not mm.plant_consistent(speed, planted, 160, stride)
+
+
+def test_too_few_planted_frames_is_not_plant_consistent():
+    assert not mm.plant_consistent(2.0, 20, 160, 2.0)
+
+
+def test_an_idle_is_plant_consistent():
+    still = [(0.1, 0.0, 0.0)] * 30
+    other = [(-0.1, 0.0, 0.0)] * 30
+    speed, planted = mm.inplace_speed(still, other, FPS)
+    assert mm.plant_consistent(speed, planted, 58, mm.contact_slide_speed(still, other, FPS))
