@@ -1,6 +1,6 @@
 # Spec 0003: Class identity: fantasy, gap-closers, cleave and weapon grips
 
-Owner: Design · Builds: Gameplay (hit shapes, lunges, combos), Art (grips, clips, trails), Audio (per-class sound) · Status: proposed by Design, waiting on M's review
+Owner: Design · Builds: Gameplay (hit shapes, lunges, combos), Art (grips, clips, trails), Audio (per-class sound) · Status: approved by M on 2026-12-19
 
 Builds on decision 0001 (three classes, trees, dodges) and the skill list in the combat doc's Skills tab. Amends spec 0002 where marked. Timings stay placeholders until the tempo pass (M, 2026-12-18).
 
