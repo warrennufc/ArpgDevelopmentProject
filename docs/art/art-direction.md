@@ -288,3 +288,16 @@ turn Art's 2D concepts into 3D bases. The engine stays Godot 4.8.
 - Approve "ember against the dusk": orange only for the player, fire and beacons.
 - Approve the reserved signal colours: hostile green, telegraph red.
 - Unique items: DECIDED by M (2026-12-18): deeper amber-gold orange with a tall drop beam. Starglass violet is not a rarity colour; Chaos stays dark purple.
+
+## v1.0 Worn, dark gear and gear tiers (M, 2026-12-19)
+
+- Armour sits on the body: `retarget_kit.py` pulls each cloth layer to a set skin gap (snug pass), keeps
+  some fold detail, pins hems, and cinches the belt round whatever is under it.
+- All gear is dark, gritty and broken in. The palette is darker and duller (steel 0.2, mail 0.11, linen and the
+  Solasi robe now dark). `bake_kit.py` paints wear into every atlas: dirt in folds, grit, old stains, mud up
+  the hems, dark rust in the hollows of steel, scuffed edges. Skirts, the mantle and sleeves have ragged, torn
+  hems (`fray()` in build_gear.py).
+- Less armour at the start; gear gets heavier and more ornate with progress. See gear-tiers.md. Starter kits are
+  `<class>_starter`, and the full kits are tier 2.
+- The Mage wears dark hose under the robe, and the skin under it is removed (`SEALS` in game_ready.py). The robe
+  front keeps 65% leg weight (`FOLLOW_LEGS` in cloth_bones.py), so the pleat parts in wide stances.

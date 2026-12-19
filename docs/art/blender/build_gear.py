@@ -8,6 +8,7 @@ with the same skeleton (see ../character-rig-standard.md). Weapons are bone-pare
 """
 import math
 import os
+import random
 import sys
 
 import bpy
@@ -92,13 +93,13 @@ def mat(name, base, rough=0.6, metal=0.0, bump=None, emit=None):
 
 
 M = {
-    "mail": mat("Mail", (0.2, 0.21, 0.23), 0.62, 1.0, ("mail", 170, 0.22)),
-    "steel": mat("Steel", (0.50, 0.51, 0.53), 0.3, 1.0, ("noise", 60, 0.08)),
-    "quilt": mat("Aketon", (0.20, 0.14, 0.075), 0.9, 0.0, ("quilt", 22, 0.35)),
-    "leather": mat("Leather", (0.06, 0.045, 0.035), 0.6, 0.0, ("noise", 45, 0.25)),
-    "wool": mat("Wool", (0.05, 0.06, 0.055), 0.95, 0.0, ("noise", 120, 0.2)),
-    "oak": mat("Oak", (0.16, 0.10, 0.055), 0.7, 0.0, ("wood", 6, 0.15)),
-    "bronze": mat("Bronze", (0.45, 0.30, 0.14), 0.35, 1.0),
+    "mail": mat("Mail", (0.11, 0.11, 0.115), 0.7, 1.0, ("mail", 170, 0.22)),
+    "steel": mat("Steel", (0.2, 0.2, 0.205), 0.55, 1.0, ("noise", 60, 0.08)),
+    "quilt": mat("Aketon", (0.085, 0.065, 0.045), 0.95, 0.0, ("quilt", 22, 0.35)),
+    "leather": mat("Leather", (0.05, 0.036, 0.026), 0.72, 0.0, ("noise", 45, 0.25)),
+    "wool": mat("Wool", (0.04, 0.045, 0.042), 0.95, 0.0, ("noise", 120, 0.2)),
+    "oak": mat("Oak", (0.09, 0.06, 0.036), 0.7, 0.0, ("wood", 6, 0.15)),
+    "bronze": mat("Bronze", (0.2, 0.14, 0.075), 0.6, 1.0),
     "ember": mat("Ember", (1.0, 0.45, 0.12), 0.3, 0.0, None, ((1.0, 0.42, 0.1), 40)),
 }
 
@@ -248,6 +249,19 @@ def lathe(name, rings, seg=40, sy=1.0, center=(0, 0), folds=0.0):
     return ob
 
 
+def fray(ob, depth, notch=6):
+    """Ragged, worn hem: the lowest ring of an open lathe tube is torn back by uneven amounts."""
+    rng = random.Random(ob.name)
+    zs = [v.co.z for v in ob.data.vertices]
+    zmin = min(zs)
+    for i, v in enumerate(v for v in ob.data.vertices if v.co.z < zmin + 0.001):
+        tear = depth * rng.random() ** 1.6
+        if rng.randrange(notch) == 0:
+            tear = depth * (1.4 + rng.random())  # a deep rip every so often
+        v.co.z += tear
+    ob.data.update()
+
+
 def thicken(ob, t, sub=1):
     if sub:
         ob.modifiers.new("sub", "SUBSURF").levels = sub
@@ -287,6 +301,7 @@ def kit_warrior():
                                and f.calc_center_median().z < 0.82], context="FACES")
     bm.to_mesh(skirt.data)
     bm.free()
+    fray(skirt, 0.02, notch=9)
     thicken(skirt, 0.007)
     finish(skirt, M["mail"])
     rig_by_transfer(skirt)
@@ -325,17 +340,13 @@ def kit_warrior():
     pieces.append(avent)
 
     # belt + buckle
-    bpy.ops.mesh.primitive_torus_add(major_radius=0.205, minor_radius=0.022, major_segments=48,
-                                     minor_segments=8, location=(0, 0.005, 1.0))
-    belt = bpy.context.object
-    belt.name = "Belt_Leather"
-    belt.scale = (1.06, 0.83, 1.6)
-    apply_all(belt)
-    bpy.ops.object.transform_apply(scale=True)
+    # a flat, worn leather strap (retarget_kit.py cinches it round whatever is worn under it)
+    belt = lathe("Belt_Leather", [(1.026, 0.214), (1.0, 0.217), (0.974, 0.214)], seg=56, sy=0.8, center=(0, 0.005))
+    thicken(belt, 0.008, sub=0)
     finish(belt, M["leather"])
     rig_by_transfer(belt)
     pieces.append(belt)
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -0.185, 1.0))
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -0.172, 1.0))
     buckle = bpy.context.object
     buckle.name = "Belt_Buckle"
     buckle.scale = (0.05, 0.012, 0.055)
@@ -547,15 +558,15 @@ TORSO_ALL = {"Hips", "Spine", "Chest", "UpperChest", "Neck", "LeftShoulder", "Ri
              "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "LeftUpperLeg", "RightUpperLeg"}
 
 M.update({
-    "linen": mat("Linen", (0.28, 0.25, 0.19), 0.9, 0.0, ("noise", 160, 0.12)),
-    "kernwool": mat("KernWool", (0.05, 0.075, 0.09), 0.95, 0.0, ("noise", 110, 0.25)),
-    "fringe": mat("Fringe", (0.16, 0.17, 0.16), 0.95),
-    "moss": mat("MossWool", (0.06, 0.08, 0.05), 0.95, 0.0, ("noise", 120, 0.2)),
-    "robe": mat("SolasiRobe", (0.24, 0.235, 0.225), 0.85, 0.0, ("noise", 140, 0.1)),
-    "wrap": mat("DarkWrap", (0.035, 0.035, 0.045), 0.9, 0.0, ("quilt", 70, 0.25)),
+    "linen": mat("Linen", (0.1, 0.088, 0.068), 0.9, 0.0, ("noise", 160, 0.12)),
+    "kernwool": mat("KernWool", (0.035, 0.045, 0.052), 0.95, 0.0, ("noise", 110, 0.25)),
+    "fringe": mat("Fringe", (0.07, 0.068, 0.062), 0.95),
+    "moss": mat("MossWool", (0.04, 0.05, 0.035), 0.95, 0.0, ("noise", 120, 0.2)),
+    "robe": mat("SolasiRobe", (0.075, 0.072, 0.068), 0.95, 0.0, ("noise", 140, 0.1)),
+    "wrap": mat("DarkWrap", (0.03, 0.028, 0.03), 0.9, 0.0, ("quilt", 70, 0.25)),
     "glyph": mat("Glyph", (0.5, 0.45, 1.0), 0.3, 0.0, None, ((0.55, 0.5, 1.0), 18)),
     "crystal": mat("Crystal", (0.75, 0.85, 1.0), 0.05, 0.0, None, ((0.7, 0.82, 1.0), 25)),
-    "feather": mat("Feather", (0.6, 0.58, 0.52), 0.8),
+    "feather": mat("Feather", (0.16, 0.15, 0.13), 0.8),
 })
 
 
@@ -569,6 +580,7 @@ def kit_ranger():
     P.append(leine)
     skirt = lathe("Chest_LeineSkirt", [(1.0, 0.2), (0.88, 0.225), (0.76, 0.25), (0.66, 0.27)], seg=48, sy=0.8)
     drop_faces(skirt, lambda c: abs(c.x) > 0.17 and c.z < 0.85)  # side slits
+    fray(skirt, 0.04)
     thicken(skirt, 0.005)
     finish(skirt, M["linen"])
     rig_by_transfer(skirt)
@@ -585,6 +597,7 @@ def kit_ranger():
     mantle = lathe("Back_Mantle", [(1.6, 0.13), (1.555, 0.22), (1.5, 0.3), (1.3, 0.3), (1.1, 0.305),
                                    (0.9, 0.315), (0.78, 0.32)], seg=72, sy=0.66, center=(0, 0.02), folds=0.018)
     drop_faces(mantle, lambda c: c.y < -0.02 and c.z < 1.5)  # open at the front below the shoulders
+    fray(mantle, 0.05)
     thicken(mantle, 0.008)
     finish(mantle, M["kernwool"])
     rig_by_transfer(mantle)
@@ -674,6 +687,7 @@ def kit_mage():
     skirt = lathe("Chest_RobeSkirt", [(1.0, 0.205), (0.8, 0.25), (0.5, 0.3), (0.25, 0.33), (0.07, 0.35)],
                   seg=72, sy=0.82, folds=0.014)
     drop_faces(skirt, lambda c: c.y < -0.2 and abs(c.x) < 0.02 and c.z < 0.28)  # short kick pleat at the hem
+    fray(skirt, 0.045)
     thicken(skirt, 0.006)
     finish(skirt, M["robe"])
     rig_by_transfer(skirt)
@@ -683,6 +697,7 @@ def kit_mage():
         sh, el, wr, ha = arm_pts(side)
         d = (wr - el).normalized()
         sl = lathe("Chest_Sleeve" + sx, [(0.0, 0.055), (-0.12, 0.07), (-0.2, 0.09)], seg=24)
+        fray(sl, 0.03)
         thicken(sl, 0.005)
         sl.data.transform(Matrix.Translation(el + d * 0.08) @ d.to_track_quat("-Z", "Y").to_matrix().to_4x4())
         finish(sl, M["robe"])
@@ -752,8 +767,32 @@ def kit_mage():
 
 
 # ---------------------------------------------------------------- build, save + export
+# Gear gets heavier as the hero progresses (M, 19 Dec). The full kits above are tier 2; a starter
+# kit ("<class>_starter") is the same build with the heavy pieces left off: worn cloth and leather only.
+STARTER_DROP = {
+    "warrior": ("Chest_Hauberk", "Head_Bascinet", "Head_Aventail", "Shoulders_", "Hands_Gloves"),
+    "ranger": ("Chest_Jerkin", "Hands_Bracers", "Back_Mantle"),
+    "mage": ("Head_Cowl", "Belt_"),
+}
+STARTER_TAKE_IN = {"warrior": {"Belt_": 0.9}}
+
 if __name__ == "__main__":
-    pieces = {"warrior": kit_warrior, "ranger": kit_ranger, "mage": kit_mage}[KIT]()
+    CLASS, _, TIER = KIT.partition("_")
+    pieces = {"warrior": kit_warrior, "ranger": kit_ranger, "mage": kit_mage}[CLASS]()
+    if TIER == "starter":
+        for p in [p for p in pieces if p.name.startswith(STARTER_DROP[CLASS])]:
+            pieces.remove(p)
+            bpy.data.objects.remove(p)
+        # the Warrior's belt was sized over the mail; pull it in to the gambeson
+        for prefix, f in STARTER_TAKE_IN.get(CLASS, {}).items():
+            group = [p for p in pieces if p.name.startswith(prefix)]
+            pts = [p.matrix_world @ v.co for p in group for v in p.data.vertices]
+            c = sum(pts, Vector()) / len(pts)
+            for p in group:
+                m = p.matrix_world.inverted() @ Matrix.Translation(c) @ Matrix.Diagonal((f, f, 1, 1)) \
+                    @ Matrix.Translation(-c) @ p.matrix_world
+                p.data.transform(m)
+                p.data.update()
     for p in pieces:
         tris = sum(len(f.vertices) - 2 for f in p.data.polygons)
         print("PIECE", p.name, tris)

@@ -115,6 +115,18 @@ def cape_weights(co):
     return out
 
 
+# Floor-length robes keep most of their leg weight all the way to the hem: in a wide lunge the front
+# panels must spread with the legs (the kick pleat parts) instead of the legs pushing through them.
+FOLLOW_LEGS = {"Chest_RobeSkirt": 0.65}
+
+
+def keep_old(name, co):
+    for prefix, k in FOLLOW_LEGS.items():
+        if name.startswith(prefix):
+            return k
+    return KEEP_OLD * smoothstep(0.35, 0.85, co.z)
+
+
 def reweight(ob, fn, blend):
     names = {g.index: g.name for g in ob.vertex_groups}
     new = {}
@@ -126,7 +138,7 @@ def reweight(ob, fn, blend):
         old = {names[g.group]: g.weight for g in v.groups if g.weight > 0}
         tot = sum(old.values()) or 1.0
         # leg weight fades out down the chain so long hems drape over the shins instead of kicking with them
-        keep = KEEP_OLD * smoothstep(0.35, 0.85, co.z)
+        keep = keep_old(ob.name, co)
         mix = {n: w / tot * (1 - s + s * keep) for n, w in old.items()}
         cloth = fn(co)
         ct = sum(cloth.values()) or 1.0
