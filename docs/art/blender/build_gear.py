@@ -965,8 +965,98 @@ def kit_castaway():
     boots = shell("Feet_Boots", FEET, leg_cut(0.27, keep_lower=True), 0.013, 0.011, M["oldleather"],
                   relax=20, fill=0.006, rag=(0.025, 0.0, 3), dense=1, wrinkle=(0.008, 0.018))
     P.append(boots)
+    P += castaway_hair()
     P += add_ember(shirt)
     return P
+
+
+def castaway_hair():
+    """Unkempt, salt-stiff hair: a shell of the scalp with a ragged hairline, pulled into clumps
+    that run back and down."""
+    M["hair"] = mat("Hair", (0.035, 0.026, 0.02), 0.65, 0.0, ("quilt", 260, 0.5))
+    hb = ARM.data.bones["Head"]
+    h0 = Vector(hb.head_local)
+    top = max(v.co.z for v in BODY.data.vertices)
+    cy = h0.y
+    zf, zb = h0.z + 0.6 * (top - h0.z), h0.z - 0.02
+    yf, yb = cy - 0.1, cy + 0.1
+    t = Vector((0, yb - yf, zb - zf)).normalized()
+    n = Vector((0, -t.z, t.y))  # normal of the hairline plane, pointing down and forward
+    if n.z > 0:
+        n = -n
+    side = lambda c: True  # noqa: E731  (body-space planes, not design-space)
+    ear = h0.z + 0.33 * (top - h0.z)
+    cuts = [(Vector((0, yf, zf)), n, side),
+            (Vector((0.0, cy - 0.02, ear)), Vector((0, -0.6, -1)).normalized(), side)]  # clear of the ears
+    base = shell("Head_HairBase", {"Head"}, cuts, 0.003, 0.003, M["hair"], relax=6, rag=(0.008, 0.0, 5))
+    return [base, hair_locks(base, h0, top)]
+
+
+def hair_locks(base, h0, top, count=330, seed=7):
+    """Clumped locks over the scalp: tapered, flattened tubes that start on the scalp shell, run back
+    and down over the skull (kept just off it), with a messy jitter. Rigid on the Head bone."""
+    from mathutils.bvhtree import BVHTree
+
+    rng = random.Random(seed)
+    dg = bpy.context.evaluated_depsgraph_get()
+    skull = BVHTree.FromObject(BODY, dg)
+    roots = [(v.co.copy(), v.normal.copy()) for v in base.data.vertices]
+    rng.shuffle(roots)
+    crown = Vector((0, h0.y + 0.03, top - 0.02))
+    bm = bmesh.new()
+    sides = 3
+    made = 0
+    for p, nrm in roots:
+        if made >= count:
+            break
+        if nrm.length < 0.5 or (p - crown).length < 0.006:
+            continue
+        made += 1
+        front = p.y < h0.y - 0.04 and p.z > h0.z + 0.08  # fringe: short, so the eyes stay clear
+        length = rng.uniform(0.025, 0.045) if front else rng.uniform(0.05, 0.11)
+        segs = 6
+        width = rng.uniform(0.007, 0.012)
+        away = (p - crown)
+        away.z = min(away.z, 0.0) - 0.02  # flow out from the crown and down
+        d = (away - nrm * away.dot(nrm)).normalized()
+        pts, frames = [], []
+        q = p + nrm * 0.004
+        for i in range(segs + 1):
+            loc, n2, _, _ = skull.find_nearest(q)
+            if loc is not None and (q - loc).dot(n2) < 0.006 + 0.004 * i / segs:
+                q = loc + n2 * (0.006 + 0.004 * i / segs)
+            n2 = n2 if n2 is not None else nrm
+            pts.append(q.copy())
+            frames.append(n2.copy())
+            jitter = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 0.3))) * 0.35
+            d = (d + jitter * 0.5 + Vector((0, 0.15, -0.35))).normalized()
+            d = (d - n2 * d.dot(n2) * 0.8).normalized()
+            q = q + d * (length / segs)
+        rings = []
+        for i, (c, n2) in enumerate(zip(pts, frames)):
+            t = i / segs
+            tang = (pts[min(i + 1, segs)] - pts[max(i - 1, 0)]).normalized()
+            side = tang.cross(n2).normalized()
+            r = width * (1 - 0.85 * t)
+            ring = []
+            for k in range(sides):
+                a = 2 * math.pi * k / sides
+                ring.append(bm.verts.new(c + side * math.cos(a) * r + n2 * math.sin(a) * r * 0.35))
+            rings.append(ring)
+        for a, b in zip(rings, rings[1:]):
+            for k in range(sides):
+                bm.faces.new((a[k], a[(k + 1) % sides], b[(k + 1) % sides], b[k]))
+    me = bpy.data.meshes.new("Head_Hair")
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("Head_Hair", me)
+    link(ob)
+    finish(ob, M["hair"])
+    g = ob.vertex_groups.new(name="Head")
+    g.add(list(range(len(me.vertices))), 1.0, "REPLACE")
+    bind(ob)
+    ob["onbody"] = 1
+    return ob
 
 
 # ---------------------------------------------------------------- Mage
