@@ -24,7 +24,7 @@ Attacks, hit reactions and deaths are keyed on top of every method, because they
 
 ## First tasks
 
-1. Side-by-side clip: our current code-keyed run vs a retargeted captured run on the same body.
+1. Side-by-side clip: our current code-keyed run vs a retargeted captured run on the same body. **First pass done 2026-12-19:** `tools/animation/retarget_bvh.py` retargets the 100STYLE neutral run onto the Warrior (clip in the project files under `vfx/animation/`). Still to do: a weapon carry layer for 2H weapons, then the clip in Godot through an AnimationTree.
 2. Hero locomotion set from 100STYLE and Quaternius: idle, walk, run, starts, stops, turns.
 3. Warrior swing combo from Quaternius, adapted to Emberfall weapons.
 4. Motion sheets for the Act 1 creatures, then procedural legs for the Shellback Crab as the first non-human test.
