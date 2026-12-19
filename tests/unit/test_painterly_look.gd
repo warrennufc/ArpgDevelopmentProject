@@ -1,0 +1,51 @@
+extends "res://tests/test_case.gd"
+## PainterlyLook swaps imported materials for the painted shaders and keeps
+## their textures; hair cards get the hair shader.
+
+
+func _model() -> Node3D:
+	var root := Node3D.new()
+	var body := MeshInstance3D.new()
+	body.mesh = BoxMesh.new()
+	var skin := StandardMaterial3D.new()
+	skin.resource_name = "Skin"
+	skin.albedo_color = Color(0.8, 0.6, 0.5)
+	body.mesh.surface_set_material(0, skin)
+	root.add_child(body)
+	var hair := MeshInstance3D.new()
+	hair.mesh = QuadMesh.new()
+	var cards := StandardMaterial3D.new()
+	cards.resource_name = "HairCards"
+	cards.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	cards.alpha_scissor_threshold = 0.4
+	hair.mesh.surface_set_material(0, cards)
+	root.add_child(hair)
+	return root
+
+
+func test_every_surface_is_restyled() -> void:
+	var m := _model()
+	assert_eq(PainterlyLook.apply(m), 2)
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		assert_true((mi as MeshInstance3D).get_surface_override_material(0) is ShaderMaterial)
+	m.free()
+
+
+func test_hair_cards_get_the_hair_shader() -> void:
+	var m := _model()
+	PainterlyLook.apply(m)
+	var hair := m.get_child(1) as MeshInstance3D
+	var sm := hair.get_surface_override_material(0) as ShaderMaterial
+	assert_eq(sm.shader, PainterlyLook.HAIR)
+	assert_almost_eq(sm.get_shader_parameter("alpha_cut"), 0.4)
+	m.free()
+
+
+func test_other_materials_get_painterly_and_keep_colour() -> void:
+	var m := _model()
+	PainterlyLook.apply(m)
+	var body := m.get_child(0) as MeshInstance3D
+	var sm := body.get_surface_override_material(0) as ShaderMaterial
+	assert_eq(sm.shader, PainterlyLook.PAINTERLY)
+	assert_eq(sm.get_shader_parameter("albedo_color"), Color(0.8, 0.6, 0.5))
+	m.free()
