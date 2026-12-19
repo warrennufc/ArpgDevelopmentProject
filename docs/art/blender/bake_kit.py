@@ -138,7 +138,7 @@ def save(arr, name, color):
     a = np.clip(arr, 0, 1)
     if color:  # Blender float pixels are linear; store sRGB
         a = np.where(a <= 0.0031308, a * 12.92, 1.055 * np.power(a, 1 / 2.4) - 0.055)
-    path = os.path.join(OUT, f"{KIT}_{name}.png")
+    path = os.path.join(OUT, f"{KIT}{'_alt' if ALT else ''}_{name}.png")  # alt bakes must not share PNGs
     Image.fromarray((a[::-1] * 255).astype(np.uint8)).save(path)
     img = bpy.data.images.load(path)
     img.colorspace_settings.name = "sRGB" if color else "Non-Color"
