@@ -399,52 +399,117 @@ def mirror(spec):
     return out
 
 
-# Gaits (M 19 Dec: lifelike "even running"). In place, for the game to move:
-# pelvis turns with the forward leg and the chest counters it, arms swing
-# opposite the legs, the body drops on each contact and rises through passing.
-# k: 0 = walk, 1 = run (knees and elbows bend, the body leans and bobs more).
-def gait(amp, k, lean):
-    contact = {
-        "thigh_l": ((0.07, -0.5 * amp, -1),), "shin_l": ((0.04, -0.12 * amp, -1),), "foot_l": ((0.05, -1, -0.12),),
-        "thigh_r": ((-0.07, 0.4 * amp, -1),), "shin_r": ((-0.04, 0.4 * amp + 0.6 * k, -1 + 0.3 * k),),
-        "foot_r": ((-0.05, -0.6, -0.8),),
-        "pelvis": ((0, 0, 1), (-0.13 * amp, -1, 0)), "spine": ((0, -lean, 1), (0.05 * amp, -1, 0)),
-        "chest": ((0, -lean * 1.2, 1), (0.15 * amp, -1, 0)), "head": ((0, -0.05, 1), (0, -1, 0)),
-        "upperarm_r": ((-0.12, -0.5 * amp, -0.85),), "forearm_r": ((-0.08, -0.4 - 0.5 * k, -0.9 + 1.25 * k),),
-        "upperarm_l": ((0.12, 0.42 * amp, -0.9),), "forearm_l": ((0.08, -0.15 - 0.45 * k, -1 + 0.15 * k),),
-        "_root": (0, 0, -0.03 - 0.02 * k),
-    }
-    passing = {
-        "thigh_l": ((0.06, 0.08 * amp, -1),), "shin_l": ((0.04, 0.15 * amp, -1),), "foot_l": ((0.05, -1, -0.3),),
-        "thigh_r": ((-0.07, -0.35 * amp * (0.6 + 0.4 * k), -1 + 0.2 * k),), "shin_r": ((-0.04, 0.25 + 0.6 * k, -1),),
-        "foot_r": ((-0.05, -1, -0.5),),
-        "pelvis": ((0, 0, 1), (0, -1, 0)), "spine": ((0, -lean, 1),), "chest": ((0, -lean * 1.2, 1),),
-        "head": ((0, -0.05, 1), (0, -1, 0)),
-        "upperarm_r": ((-0.12, -0.05, -1),), "forearm_r": ((-0.06, -0.3 - 0.6 * k, -0.9 + 0.9 * k),),
-        "upperarm_l": ((0.12, 0.05, -1),), "forearm_l": ((0.06, -0.3 - 0.6 * k, -0.9 + 0.9 * k),),
-        "_root": (0, 0, 0.0 - 0.07 * k),
-    }
-    return contact, passing
+# Gaits (M 19 Dec: lifelike walk and run; 14:51 "they look like they are
+# skiing, arms hanging in front with no motion"). In place, for the game to
+# move. Built from running biomechanics and the classic run key poses
+# (contact, down, push-off, flight, then the other leg):
+# * trunk nearly upright, leaning ~7 degrees from the ankles, head level;
+# * body lowest just after contact (loaded stance knee), highest in flight;
+# * rear heel kicks up behind, the front knee drives forward and up;
+# * arms pump from the shoulder with elbows near 90 degrees, opposite the
+#   legs: hand forward to chest height, back past the hip; shoulders turn
+#   against the hips.
+# The hand holding a weapon still pumps, just less, and keeps the weapon's
+# angle; the free hand pumps fully.
+def _lerp3(a, b, t):
+    return tuple(x + (y - x) * t for x, y in zip(a, b))
 
 
-def cycle(period, carry, amp, k, lean):
-    """Loop keys: contact L, passing, contact R, passing, contact L. carry overlays held-weapon arms."""
-    c, p = gait(amp, k, lean)
-    poses = [merge(c, carry), merge(p, carry), merge(mirror(c), carry), merge(mirror(p), carry)]
+RUN_ARM = {"F": ((-0.06, -0.5, -0.85), (0.2, -0.7, 0.65)),   # upper arm, forearm (right side)
+           "N": ((-0.1, 0.0, -1), (0.0, -0.95, 0.15)),
+           "B": ((-0.1, 0.6, -0.8), (-0.02, -0.55, -0.85))}
+WALK_ARM = {"F": ((-0.08, -0.35, -0.95), (0.05, -0.55, -0.85)),
+            "N": ((-0.1, 0.0, -1), (0.0, -0.25, -1)),
+            "B": ((-0.1, 0.35, -0.95), (-0.03, 0.1, -1))}
+
+
+def arm_swing(table, f, amp, side, front=None, knuckles=(0.05, -1, -0.15)):
+    """Arm pose for forwardness f (-1 back .. 1 forward), scaled by amp."""
+    f *= amp
+    a, b = (table["N"], table["F"]) if f >= 0 else (table["N"], table["B"])
+    up, fore = (_lerp3(a[k], b[k], abs(f)) for k in (0, 1))
+    sx = 1 if side == "r" else -1
+    up, fore = (sx * up[0], up[1], up[2]), (sx * fore[0], fore[1], fore[2])
+    out = {"upperarm_" + side: (up,), "forearm_" + side: (fore,)}
+    if front is not None:  # knuckles lead forward, so the weapon keeps its angle through the pump
+        out["hand_" + side] = ((sx * knuckles[0], knuckles[1], knuckles[2]), front)
+    return out
+
+
+def _legs(spec):
+    return {k: v for k, v in spec.items() if k.startswith(("thigh", "shin", "foot"))}
+
+
+RUN_LEGS = [  # left leg phases; the right leg mirrors them half a cycle later
+    ({"thigh_l": ((0.06, -0.4, -1),), "shin_l": ((0.04, -0.1, -1),), "foot_l": ((0.05, -1, -0.1),),       # contact
+      "thigh_r": ((-0.06, 0.25, -1),), "shin_r": ((-0.04, 1.0, -0.35),), "foot_r": ((-0.05, -0.3, -1),)}, -0.02),
+    ({"thigh_l": ((0.06, -0.05, -1),), "shin_l": ((0.04, 0.35, -1),), "foot_l": ((0.05, -1, -0.25),),     # down
+      "thigh_r": ((-0.06, -0.2, -1),), "shin_r": ((-0.04, 0.95, -0.35),), "foot_r": ((-0.05, -0.2, -1),)}, -0.07),
+    ({"thigh_l": ((0.06, 0.4, -1),), "shin_l": ((0.04, 0.55, -1),), "foot_l": ((0.05, -0.3, -1),),        # push-off
+      "thigh_r": ((-0.06, -0.8, -0.6),), "shin_r": ((-0.04, 0.2, -1),), "foot_r": ((-0.05, -1, -0.3),)}, -0.02),
+    ({"thigh_l": ((0.06, 0.35, -1),), "shin_l": ((0.04, 0.9, -0.6),), "foot_l": ((0.05, -0.3, -1),),      # flight
+      "thigh_r": ((-0.06, -0.65, -0.8),), "shin_r": ((-0.04, -0.05, -1),), "foot_r": ((-0.05, -1, -0.2),)}, 0.03),
+]
+RUN_ARM_PHASE = (1.0, 0.0, -0.75, -0.95)  # right arm forwardness over the left leg's phases
+
+
+def _torso(twist, lean):
+    """Pelvis turns toward the forward leg (twist > 0: left leg forward), chest counters."""
+    return {"pelvis": ((0, 0, 1), (-0.12 * twist, -1, 0)), "spine": ((0, -lean * 0.8, 1), (0.05 * twist, -1, 0)),
+            "chest": ((0, -lean, 1), (0.2 * twist, -1, 0)), "head": ((0, 0.0, 1), (0, -1, 0))}
+
+
+def run_cycle(period, carry, lean=0.12):
+    poses = []
+    twist = (1.0, 0.0, -0.8, -0.95)
+    for half in (0, 1):
+        for (legs, z), f, tw in zip(RUN_LEGS, RUN_ARM_PHASE, twist):
+            legs = mirror(legs) if half else legs
+            f_r = -f if half else f
+            tw = -tw if half else tw
+            pose = merge(legs, _torso(tw, lean), {"_root": (0, 0, z)},
+                         arm_swing(RUN_ARM, f_r, carry.get("amp_r", 1.0), "r", carry.get("front_r"),
+                                     carry.get("knuckles_r", (0.05, -1, -0.15))),
+                         arm_swing(RUN_ARM, -f_r, carry.get("amp_l", 1.0), "l", carry.get("front_l")))
+            poses.append(pose)
+    poses.append(poses[0])
+    return [(period * i / 8, pose) for i, pose in enumerate(poses)]
+
+
+def walk_cycle(period, carry, lean=0.04):
+    c, p = gait(0.6, 0.0, lean)
+    poses = []
+    for legs, f, tw in ((c, 1.0, 1.0), (p, 0.0, 0.0), (mirror(c), -1.0, -1.0), (mirror(p), 0.0, 0.0)):
+        poses.append(merge(_legs(legs), {"_root": legs["_root"]}, _torso(tw * 0.6, lean),
+                           arm_swing(WALK_ARM, f, carry.get("amp_r", 1.0), "r", carry.get("front_r"),
+                                     carry.get("knuckles_r", (0.05, -1, -0.15))),
+                           arm_swing(WALK_ARM, -f, carry.get("amp_l", 1.0), "l", carry.get("front_l"))))
     poses.append(poses[0])
     return [(period * i / 4, pose) for i, pose in enumerate(poses)]
 
 
-def arms(spec, *names):
-    return {n: spec[n] for n in names if n in spec}
+def gait(amp, k, lean):
+    """Walk leg poses: contact (left forward) and passing."""
+    contact = {
+        "thigh_l": ((0.07, -0.5 * amp, -1),), "shin_l": ((0.04, -0.12 * amp, -1),), "foot_l": ((0.05, -1, -0.12),),
+        "thigh_r": ((-0.07, 0.4 * amp, -1),), "shin_r": ((-0.04, 0.4 * amp + 0.6 * k, -1 + 0.3 * k),),
+        "foot_r": ((-0.05, -0.6, -0.8),), "_root": (0, 0, -0.03 - 0.02 * k),
+    }
+    passing = {
+        "thigh_l": ((0.06, 0.08 * amp, -1),), "shin_l": ((0.04, 0.15 * amp, -1),), "foot_l": ((0.05, -1, -0.3),),
+        "thigh_r": ((-0.07, -0.35 * amp * (0.6 + 0.4 * k), -1 + 0.2 * k),), "shin_r": ((-0.04, 0.25 + 0.6 * k, -1),),
+        "foot_r": ((-0.05, -1, -0.5),), "_root": (0, 0, 0.0 - 0.07 * k),
+    }
+    return contact, passing
 
 
-ARMS_R = ("upperarm_r", "forearm_r", "hand_r")
-ARMS_L = ("upperarm_l", "forearm_l", "hand_l")
-CARRY = {  # what each weapon setup keeps still while the other arm swings
-    "warrior": arms(W_READY, *ARMS_R, *ARMS_L), "warrior_alt": arms(WS_READY, *ARMS_L),
-    "ranger": {}, "ranger_alt": arms(DAGGERS, "hand_r", "hand_l"),
-    "mage": arms(M_READY, "hand_r"), "mage_alt": arms(MW_READY, "hand_r"),
+CARRY = {  # weapon hand pumps less and keeps its weapon's angle (front = weapon direction)
+    "warrior": {"amp_r": 0.45, "front_r": (0.15, 0.45, 1), "knuckles_r": (0.05, -0.85, 0.35), "amp_l": 1.0},
+    "warrior_alt": {"amp_r": 0.8, "front_r": (0.1, 0.25, 1), "amp_l": 0.4},
+    "ranger": {"amp_l": 0.6, "front_l": (0.35, -0.2, 1), "amp_r": 1.0},
+    "ranger_alt": {"amp_r": 0.9, "front_r": (0.1, -0.3, 1), "amp_l": 0.9, "front_l": (-0.1, -0.6, 1)},
+    "mage": {"amp_r": 0.5, "front_r": (0.05, 0.7, 1), "knuckles_r": (0.05, -0.7, 0.6), "amp_l": 1.0},
+    "mage_alt": {"amp_r": 0.8, "front_r": (0, -1, 0.25), "amp_l": 1.0},
 }
 LOOPS = ("idle", "walk", "run")
 
@@ -500,9 +565,8 @@ ACTIONS = {
     },
 }
 for _cls, _carry in CARRY.items():
-    _lean = 0.08 if _cls.startswith("warrior") else 0.05
-    ACTIONS[_cls]["walk"] = cycle(64 / FPS, _carry, 0.6, 0.0, _lean * 0.5)
-    ACTIONS[_cls]["run"] = cycle(40 / FPS, _carry, 1.0, 1.0, _lean + 0.1)
+    ACTIONS[_cls]["walk"] = walk_cycle(64 / FPS, _carry)
+    ACTIONS[_cls]["run"] = run_cycle(40 / FPS, _carry)
 CONTACT = {"attack_basic": {"warrior": 0.40, "ranger": 0.35, "mage": 0.32,
                             "warrior_alt": 0.30, "ranger_alt": 0.18, "mage_alt": 0.20},
            "blast_shot_daggers": 0.45,

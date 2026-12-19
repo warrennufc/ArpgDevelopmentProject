@@ -92,7 +92,7 @@ markers) every frame with interpolation off, like `SkillFxPlayer` does.
 | Hands really hold the weapon | Two-handed grip: the left hand is pinned to the haft with arm IK every frame (lets go smoothly in the Leap) |
 | Feet do not slide | Planted feet locked with leg IK; moving feet step on a lifted, eased arc |
 | A real bow draw | The string is rebuilt with a `Draw` shape key keyed every frame from where the draw hand is (limbs flex), released with a short shiver; a nocked arrow sits between the hands from `nock_time` to the loose; the draw hand flicks back past the ear on release |
-| Walk and run | In-place loops on all six kits: pelvis turns with the forward leg, chest counters, arms swing opposite, body drops on contact; the held weapon arm stays carried. Showcase `--sequence=gaits` |
+| Walk and run | In-place loops on all six kits. Run = 8 key poses (contact, down, push-off, flight per leg): trunk ~7 degrees forward from the ankles, lowest on the loaded stance, highest in flight, rear heel kicks up, front knee drives; arms pump from the shoulder with ~90 degree elbows, opposite the legs, shoulders countering the hips. The weapon hand pumps less and keeps the weapon's angle (2H axe carried one-handed at a forward slope, staff like a walking staff). Showcase `--sequence=gaits` |
 
 Review in slow motion with `-- --speed=0.5` on the showcase.
 

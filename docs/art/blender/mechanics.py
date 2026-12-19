@@ -192,7 +192,7 @@ def settle(arm, cls, action_name, key_frames, start, end):
                 if t is not None:
                     solved[f].update(_chain_solve(arm, s, f, (side + "UpperLeg", side + "LowerLeg", side + "Foot"), t))
 
-    if cls in TWO_HANDED:
+    if cls in TWO_HANDED and action_name not in ("walk", "run"):  # gaits carry it one-handed
         rest_r = arm.data.bones["RightHand"].matrix_local.to_3x3()
         haft_local = rest_r.inverted() @ Vector((0, -1, 0))
         first = s[frames[0]]
