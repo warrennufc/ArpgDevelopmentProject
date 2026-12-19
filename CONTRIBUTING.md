@@ -12,6 +12,7 @@ This project is built by AI department agents working through pull requests, wit
 | Gameplay | Player, camera, combat, skills, inventory, UI | [gameplay.md](docs/departments/gameplay.md) |
 | World & Levels | Zones and instances, waypoints, map and minimap, mobs, light and darkness, campfires, food buffs, act hazards | [world-survival.md](docs/departments/world-survival.md) |
 | Art | Mock-ups, models, textures, VFX, art direction | [art.md](docs/departments/art.md) |
+| Animation & Motion | Hero and mob movement, retargeted clips, AnimationTrees, procedural locomotion | [animation.md](docs/departments/animation.md) |
 | Audio | Sound effects, player grunts, zone and boss music, adaptive music, mix | [audio.md](docs/departments/audio.md) |
 | QA & Build | Tests, CI, PR test review, Windows builds, playtest reports | [qa.md](docs/departments/qa.md) |
 
