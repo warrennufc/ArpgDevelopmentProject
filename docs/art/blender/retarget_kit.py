@@ -46,7 +46,7 @@ def body_width(ob, arm, bone):
 
 
 # hard pieces keep their shape: mapped box-to-box from their body region on v1 to v2
-HARD = {"Head_Bascinet": ("Head",), "Head_Aventail": ("Head", "Neck"), "Belt_": ("Hips", "Spine"),
+HARD = {"Head_Bascinet": ("Head",), "Belt_": ("Hips", "Spine"),
         "Shoulders_": ("Shoulder", "UpperArm")}
 
 
@@ -66,6 +66,9 @@ def hard_keys(name):
     return next((v for k, v in HARD.items() if name.startswith(k)), None)
 
 
+EYE_Z = None  # set in main() from the v2 skeleton
+
+
 def fit_hard(o, rest, box1, box2, bvh):
     """Map a hard piece box-to-box (its body region on v1 -> on v2), then grow it a little
     about its centre if it still touches the skin."""
@@ -80,7 +83,7 @@ def fit_hard(o, rest, box1, box2, bvh):
     else:
         P = lo2 + (rest - lo1) * k
     c = P.mean(0)
-    need = 0.012 if o.name.startswith("Head_") else CLEAR  # helmets: room for an arming cap
+    need = 0.006 if o.name.startswith("Head_") else CLEAR  # helmets: a thin arming cap, no bucket
     for k in range(-15, 13):  # shrink to fit if it floats, grow if it cuts in
         s = 1 + 0.01 * k
         Q = c + (P - c) * s
@@ -93,6 +96,13 @@ def fit_hard(o, rest, box1, box2, bvh):
         worst = float(np.percentile(gaps, 5)) if o.name.startswith("Head_") else min(gaps)
         if worst >= need:
             break
+    if o.name.startswith("Head_Bascinet") and EYE_Z is not None:
+        # the brim (lowest point of the shell at the front centre) stays above the eyes
+        front = Q[(np.abs(Q[:, 0] - c[0]) < 0.02) & (Q[:, 1] < c[1])]
+        if len(front):
+            lift = EYE_Z + 0.022 - front[:, 2].min()
+            if lift > 0:
+                Q = Q + np.array([0.0, 0.0, lift])
     for v, q in zip(o.data.vertices, Q):
         v.co = Vector(q)
 
@@ -105,6 +115,71 @@ SNUG = {"Legs_Trews": 0.006, "Legs_Hose": 0.005, "Hands_Gloves": 0.006, "Hands_W
 # belt centre-line gap to the skin: over a gambeson (starter) or over mail (full kit)
 BELT_GAP = {"starter": 0.026, "full": 0.034}
 KEEP_FOLDS = 0.35  # share of the small-scale shape (folds, quilting) kept around the new gap
+
+
+# Pieces that follow the body surface so closely that a v1 -> v2 transfer misplaces them: they are
+# rebuilt as a shell of the v2 body. name -> (bones it covers, lowest z as a share of body height,
+# |x| limit, gap to the skin, thickness)
+HOOD = {"Head", "Jaw", "Neck", "UpperChest", "LeftShoulder", "RightShoulder"}
+RESHELL = {"Head_Aventail": ({"Neck", "UpperChest", "Chest", "LeftShoulder", "RightShoulder"},
+                             0.76, 0.21, 0.03, 0.006, False),
+           "Head_Hood": (HOOD, 0.77, 0.24, 0.05, 0.007, True),
+           "Head_Cowl": (HOOD, 0.75, 0.26, 0.065, 0.008, True)}
+
+
+def reshell(o, body, spec):
+    """Replace o's mesh by a relaxed, pushed-out, thickened shell of `body` over the given bones."""
+    import bmesh
+
+    bones, zmin, xlim, gap, thick, face = spec
+    names = {g.index: g.name for g in body.vertex_groups}
+    height = max((body.matrix_world @ v.co).z for v in body.data.vertices)
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bm.transform(body.matrix_world)
+    dl = bm.verts.layers.deform.active
+    bm.verts.ensure_lookup_table()
+    dom = {}
+    for v in bm.verts:
+        ws = v[dl]
+        dom[v.index] = names[max(ws.keys(), key=lambda k: ws[k])] if ws else None
+    head = [v.co for v in bm.verts if dom[v.index] in ("Head", "Jaw")]
+    y0, y1 = min(c.y for c in head), max(c.y for c in head)
+    chin = min(c.z for c in head if c.y < y0 + 0.3 * (y1 - y0))  # lowest point of the face
+    brow = max(c.z for c in head) - 0.08  # leave the forehead under the hood's brim
+
+    def in_face(c):  # hoods: an open oval over the face (front is -Y)
+        return c.y < y0 + 0.5 * (y1 - y0) and chin - 0.01 < c.z < brow and abs(c.x) < 0.062
+
+    drop = [v for v in bm.verts if dom[v.index] not in bones or v.co.z < zmin * height
+            or abs(v.co.x) > xlim or (face and in_face(v.co))]
+    bmesh.ops.delete(bm, geom=drop, context="VERTS")
+    mats = [m for m in o.data.materials]
+    bm.to_mesh(o.data)
+    bm.free()
+    o.data.materials.clear()
+    for m in mats:
+        o.data.materials.append(m)
+    for p in o.data.polygons:
+        p.material_index = 0
+    o.matrix_world = Matrix.Identity(4)
+    sm = o.modifiers.new("relax", "SMOOTH")
+    sm.factor, sm.iterations = 1.0, 30 if face else 20
+    d = o.modifiers.new("push", "DISPLACE")
+    d.mid_level, d.strength = 0.0, gap
+    so = o.modifiers.new("thick", "SOLIDIFY")
+    so.thickness, so.offset, so.use_rim = thick, 1.0, True
+    bpy.context.view_layer.objects.active = o
+    for m in list(o.modifiers):
+        if m.type in ("SMOOTH", "DISPLACE", "SOLIDIFY"):
+            bpy.ops.object.modifier_apply(modifier=m.name)
+    if face:  # cloth hoods are not skull caps: lift the crown into a soft peak that falls back
+        top = max(v.co.z for v in o.data.vertices)
+        for v in o.data.vertices:
+            k = max(0.0, v.co.z - (brow - 0.02)) / max(top - brow + 0.02, 1e-6)
+            v.co.z += 0.035 * k * k
+            v.co.y += 0.05 * k * k
+    o.data.shade_smooth()
 
 
 def trunk_bvh(body, bones=("Hips", "Spine", "Chest", "LeftUpperLeg", "RightUpperLeg")):
@@ -300,6 +375,9 @@ def main():
                 bpy.data.materials.remove(old)
             m.name = m.name[:-4]
     bvh = BVHTree.FromObject(body2, bpy.context.evaluated_depsgraph_get())
+    global EYE_Z
+    if "LeftEye" in arm2.data.bones:
+        EYE_Z = (arm2.matrix_world @ arm2.data.bones["LeftEye"].head_local).z
     pushed = 0
     belt_move = None
     for o in worn:
@@ -321,6 +399,9 @@ def main():
             if d < want:  # only ever push out, along the skin normal, so shapes survive
                 v.co = v.co + nrm * (want - d)
                 pushed += 1
+        if o.name in RESHELL:
+            reshell(o, body2, RESHELL[o.name])
+            print("RESHELL", o.name, len(o.data.polygons))
         if o.name == "Belt_Leather":  # the belt cinches over whatever is under it, all the way round
             P0 = np.array([v.co for v in o.data.vertices])
             # measured against the trunk only: in the rest pose the hands hang beside the belt

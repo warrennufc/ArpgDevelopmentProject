@@ -301,3 +301,20 @@ turn Art's 2D concepts into 3D bases. The engine stays Godot 4.8.
   `<class>_starter`, and the full kits are tier 2.
 - The Mage wears dark hose under the robe, and the skin under it is removed (`SEALS` in game_ready.py). The robe
   front keeps 65% leg weight (`FOLLOW_LEGS` in cloth_bones.py), so the pleat parts in wide stances.
+
+## v1.1 Painted look and stylised proportions (M, 2026-12-19)
+
+M: the look must read as a painted adventure game, not a dark low-detail MMO (inspiration only;
+everything stays original), while playing like an ARPG.
+- `assets/shaders/painterly.gdshader` v2: a three-step light ramp whose edges are broken by world-space
+  brush strokes, cool violet shadows with a warm saturated terminator band, hemisphere fill (cool sky,
+  warm ground bounce), a painted top light, a broad soft rim and stylised metal. Dark albedo is lifted
+  into a readable mid range (value_lift).
+- `assets/shaders/painted_ground.gdshader`: soft moss, dry grass, peat and stone patches with brush-dab
+  breakup. Test scene: `godot_check/lineup.gd look=v2` (sky fill, light haze, pale-gold key light).
+- Stylised proportions, chosen by M on a card: `build_body_mh.py` scales the head (x1.22), hands (x1.3)
+  and feet (x1.15), blended in at the neck, wrists and ankles. The joint helpers move with the mesh, so
+  the skeleton, weights, gear slots and animations carry over. `EMBER_STYLISE=0` builds the realistic body.
+- Fit: helmets sit on a thin arming cap (5th-percentile gap 6 mm). The aventail, hood and cowl are rebuilt as
+  shells of the final body (`RESHELL` in retarget_kit.py), with a face opening and a soft peak on hoods.
+  The shoulder lames are flatter.
