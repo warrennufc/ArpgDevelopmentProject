@@ -224,3 +224,16 @@ func test_ease_of_one_keeps_a_constant_push() -> void:
 		Vector3(3, 0, 0), Vector3.RIGHT, 6.0, 30.0, 80.0, DELTA, 1.0
 	)
 	assert_almost_eq(a, b)
+
+
+func test_current_speed_follows_bonuses_and_ignores_falling() -> void:
+	var player := _new_player()
+	assert_almost_eq(player.current_speed(), 0.0)
+	player.stats.set_bonus(&"boots", 0.5)
+	for i in 120:
+		player._step(Vector3.RIGHT, DELTA)
+	assert_almost_eq(player.current_speed(), player.get_effective_move_speed(), 0.001)
+	assert_almost_eq(player.current_speed(), 9.0, 0.001)
+	player.velocity.y = -5.0
+	assert_almost_eq(player.current_speed(), 9.0, 0.001, "vertical speed is not ground speed")
+	player.free()

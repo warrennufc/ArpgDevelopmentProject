@@ -132,6 +132,13 @@ func _step(wasd_direction: Vector3, delta: float) -> void:
 		moving_changed.emit(is_moving)
 
 
+## Planar (ground) speed in m/s after this frame's step, with every bonus,
+## slow, ease-in and arrival braking applied. The one source of truth for
+## animation playback rate and QA's foot-slide checks; ignores falling.
+func current_speed() -> float:
+	return Vector2(velocity.x, velocity.z).length()
+
+
 ## Base speed with every gear, passive and buff bonus applied once.
 func get_effective_move_speed() -> float:
 	return MovementStats.effective_speed(
