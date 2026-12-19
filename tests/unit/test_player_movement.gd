@@ -58,16 +58,22 @@ func test_effective_move_speed_sums_and_clamps_bonuses() -> void:
 	player.free()
 
 
-func test_time_to_full_speed_is_the_same_with_bonuses() -> void:
+func _frames_to_full_speed(bonus: float) -> int:
 	var player := _new_player()
-	player.stats.set_bonus(&"boots", 0.3)
+	player.stats.set_bonus(&"boots", bonus)
 	player.velocity = Vector3.ZERO
 	var frames := 0
-	while player.velocity.length() < player.get_effective_move_speed() - 0.0001 and frames < 100:
+	while player.velocity.length() < player.get_effective_move_speed() - 0.0001 and frames < 200:
 		player._step(Vector3.RIGHT, DELTA)
 		frames += 1
-	assert_eq(frames, ceili(6.0 / 60.0 / DELTA))
 	player.free()
+	return frames
+
+
+func test_time_to_full_speed_is_the_same_with_bonuses() -> void:
+	var base := _frames_to_full_speed(0.0)
+	assert_true(base < 200, "never reached full speed")
+	assert_true(absi(_frames_to_full_speed(0.3) - base) <= 1, "boots change the ramp time")
 
 
 func test_w_maps_to_screen_up_at_yaw_45() -> void:
@@ -190,3 +196,31 @@ func test_click_marker_progress() -> void:
 	assert_almost_eq(ClickMarker.progress(0.2, 0.4), 0.5)
 	assert_almost_eq(ClickMarker.progress(1.0, 0.4), 1.0)
 	assert_almost_eq(ClickMarker.progress(0.1, 0.0), 1.0)
+
+
+func test_eased_start_moves_on_first_frame_and_builds_up() -> void:
+	# M (2026-12-19): a short ramp up to top speed, like the slow-down at the end of a click.
+	var v := Player.compute_planar_velocity(
+		Vector3.ZERO, Vector3.RIGHT, 6.0, 30.0, 80.0, DELTA, 0.35
+	)
+	assert_true(v.length() > 0.0, "the hero must move on the first frame of input")
+	var first_step := v.length()
+	var last_step := first_step
+	var frames := 1
+	while v.length() < 6.0 - 0.0001 and frames < 200:
+		var before := v.length()
+		v = Player.compute_planar_velocity(v, Vector3.RIGHT, 6.0, 30.0, 80.0, DELTA, 0.35)
+		last_step = v.length() - before
+		frames += 1
+		assert_true(v.length() <= 6.0 + 0.0001, "overshot to %s" % v.length())
+	assert_true(last_step < first_step * 0.5, "speed gain should taper near top speed")
+	var seconds := frames * DELTA
+	assert_true(seconds > 0.2 and seconds < 0.45, "full speed after %s s" % seconds)
+
+
+func test_ease_of_one_keeps_a_constant_push() -> void:
+	var a := Player.compute_planar_velocity(Vector3(3, 0, 0), Vector3.RIGHT, 6.0, 30.0, 80.0, DELTA)
+	var b := Player.compute_planar_velocity(
+		Vector3(3, 0, 0), Vector3.RIGHT, 6.0, 30.0, 80.0, DELTA, 1.0
+	)
+	assert_almost_eq(a, b)

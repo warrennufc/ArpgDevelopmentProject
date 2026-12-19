@@ -22,8 +22,12 @@ const MOVE_ACTIONS: Array[StringName] = [
 @export var max_speed_bonus: float = 0.5
 ## Floor for summed slows (-0.7 = at least 0.3x base speed).
 @export var min_speed_bonus: float = -0.7
-## m/s² used to reach full speed at base speed.
-@export var acceleration: float = 60.0
+## m/s² when setting off from standing, at base speed. The push eases off as the
+## hero nears top speed (see [member acceleration_ease]): about 0.3 s to full run.
+@export var acceleration: float = 30.0
+## Share of [member acceleration] still pushing at top speed (1.0 = no easing).
+## Lower values give a softer last stretch up to full speed.
+@export var acceleration_ease: float = 0.35
 ## m/s² used to stop when there is no input, at base speed.
 @export var deceleration: float = 80.0
 ## Exponential turn rate (1/s).
@@ -107,7 +111,13 @@ func _step(wasd_direction: Vector3, delta: float) -> void:
 		var remaining := global_position.distance_to(_move_target) - arrive_distance
 		speed = arrival_speed(speed, remaining, deceleration * factor)
 	var planar := compute_planar_velocity(
-		velocity, direction, speed, acceleration * factor, deceleration * factor, delta
+		velocity,
+		direction,
+		speed,
+		acceleration * factor,
+		deceleration * factor,
+		delta,
+		acceleration_ease
 	)
 	velocity.x = planar.x
 	velocity.z = planar.z
@@ -165,16 +175,27 @@ func _cursor_ground_point() -> Variant:
 
 
 ## Moves the current horizontal velocity toward direction * speed, using
-## accel while there is input and decel when there is none.
+## accel while there is input and decel when there is none. With input, the push
+## fades from accel (standing) to accel * ease (at top speed), so the hero builds
+## up to a run instead of snapping to it, but still moves on the first frame.
 static func compute_planar_velocity(
-	current: Vector3, direction: Vector3, speed: float, accel: float, decel: float, delta: float
+	current: Vector3,
+	direction: Vector3,
+	speed: float,
+	accel: float,
+	decel: float,
+	delta: float,
+	ease: float = 1.0
 ) -> Vector3:
 	var flat_direction := Vector3(direction.x, 0.0, direction.z)
 	if flat_direction.length() > 1.0:
 		flat_direction = flat_direction.normalized()
 	var target := flat_direction * speed
 	var planar := Vector3(current.x, 0.0, current.z)
-	var rate := accel if flat_direction != Vector3.ZERO else decel
+	var rate := decel
+	if flat_direction != Vector3.ZERO:
+		var along := clampf(planar.dot(flat_direction.normalized()) / maxf(speed, 0.001), 0.0, 1.0)
+		rate = accel * lerpf(1.0, ease, along)
 	return planar.move_toward(target, rate * delta)
 
 
