@@ -36,9 +36,12 @@ func perform(
 	caster.play(skill.animation)
 	var color := HitFeel.damage_color(skill.damage_type)
 	var cast := _cast(skill, caster, color)
+	var nocked := _nock(skill, caster)
 	await _wait(skill.contact_time, caster)
 	if cast != null:
 		cast.queue_free()
+	if nocked != null:
+		nocked.queue_free()
 	SfxBank.play_at(self, skill.release_sound, caster.socket(&"chest"))
 	var impact_at := target.global_position
 	if skill.delivery == SkillFx.Delivery.PROJECTILE:
@@ -101,6 +104,26 @@ func _cast(skill: SkillFx, caster: FxActor, color: Color) -> Node3D:
 	gather.radial_accel_min = -6.0
 	gather.radial_accel_max = -4.0
 	return holder
+
+
+## The arrow on the string while the Ranger draws: nock at the draw hand,
+## shaft laid along the bow hand, so it travels back with the string.
+func _nock(skill: SkillFx, caster: FxActor) -> Node3D:
+	if skill.nock_time <= 0.0:
+		return null
+	var arrow := _NockedArrow.new()
+	arrow.actor = caster
+	arrow.visible = false
+	add_child(arrow)
+	_projectile_body(skill, arrow, Vector3.ZERO, Vector3(0, 0, -1))
+	for child in arrow.get_children():
+		(child as Node3D).position = Vector3(0, 0, -0.375)  # tail at the node: the nock
+	get_tree().create_timer(skill.nock_time, false).timeout.connect(
+		func() -> void:
+			if is_instance_valid(arrow):
+				arrow.visible = true
+	)
+	return arrow
 
 
 func _play_later(sound: StringName, caster: FxActor, socket_name: StringName, delay: float) -> void:
@@ -481,3 +504,16 @@ class _Follower:
 	func _process(_delta: float) -> void:
 		if is_instance_valid(actor):
 			global_position = actor.socket(socket_name)
+
+
+class _NockedArrow:
+	extends Node3D
+	var actor: FxActor
+
+	func _process(_delta: float) -> void:
+		if not is_instance_valid(actor):
+			return
+		var nock := actor.socket(&"hand_r")
+		var grip := actor.socket(&"hand_l")
+		if nock.distance_to(grip) > 0.05:
+			look_at_from_position(nock, grip, Vector3.UP)

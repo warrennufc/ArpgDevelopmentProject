@@ -19,6 +19,9 @@ import sys
 
 import bpy
 from bpy_extras import anim_utils
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mechanics  # noqa: E402
 from mathutils import Matrix, Vector
 
 
@@ -91,6 +94,12 @@ def set_pose(arm, spec):
             m2.translation = up.matrix.translation
             up.matrix = m2
     vl.update()
+    for bn, fix in spec.get("_fix", ()):  # grip corrections (see _grip_fix)
+        pb = arm.pose.bones[bn]
+        m = (pb.matrix.to_3x3() @ fix).to_4x4()
+        m.translation = pb.matrix.translation
+        pb.matrix = m
+        vl.update()
     _curl(arm, spec.get("_grip", {}))
 
 
@@ -193,9 +202,11 @@ R_DEEP = merge(R_DRAW, LUNGE, {
     "spine": ((0, -0.1, 1), (-0.6, -0.8, 0)), "chest": ((0, -0.05, 1), (-0.95, -0.3, 0)),
     "upperarm_r": ((-0.35, 1, 0.2),), "forearm_r": ((0.8, -0.5, 0.15),),
 })
+# Release: the draw hand only slides back along the jaw past the ear (a real
+# loose), the bow arm stays up and settles forward with the string's kick.
 R_LOOSE = merge(R_DRAW, {
-    "chest": ((0, 0.12, 1), (-0.85, -0.5, 0)), "head": ((0, 0.05, 1), (0, -1, 0)),
-    "upperarm_r": ((-0.6, 0.75, 0.15),), "forearm_r": ((-0.5, 0.85, 0.2),), "hand_r": ((-0.6, 0.6, 0.3),),
+    "chest": ((0, 0.08, 1), (-0.9, -0.45, 0)), "head": ((0, 0.0, 1), (0, -1, 0)),
+    "upperarm_r": ((-0.4, 1, 0.22),), "forearm_r": ((0.95, -0.12, 0.2),), "hand_r": ((0.75, 0.35, 0.1),),
     "upperarm_l": ((0.05, -1, 0.2),), "forearm_l": ((0, -1, 0.25),), "hand_l": ((0, -1, 0.3), (0.1, 0.15, 1)),
 })
 R_DASH = merge(STRIDE, {
@@ -339,6 +350,105 @@ MW_PUSH = merge(M_PUSH, {"upperarm_r": ((-0.15, -1, 0),), "forearm_r": ((0.05, -
                          "hand_r": ((0, -1, 0), (0, -1, 0.15))})
 
 
+# Strain (M 19 Dec: "stress on the body when swinging"). The hips lead: they
+# coil back past the shoulders' wind-up with the weight loaded on the rear leg
+# while the eyes stay on the target, then the swing pulls the whole body
+# through past the contact into a follow-through it has to recover from.
+W_COIL = merge(W_WIND, {
+    "pelvis": ((0, 0, 1), (-0.35, -0.94, 0)),
+    "spine": ((0, 0.16, 1), (-0.68, -0.73, 0)), "chest": ((0.05, 0.3, 1), (-0.96, -0.28, 0)),
+    "head": ((0, -0.05, 1), (-0.1, -1, 0)), "_root": (0, 0.05, -0.1),
+})
+W_THROUGH = merge(W_CHOP, {
+    "pelvis": ((0, 0, 1), (0.32, -0.95, 0)),
+    "spine": ((0, -0.35, 1), (0.55, -0.83, 0)), "chest": ((0.05, -0.55, 1), (0.78, -0.62, 0)),
+    "upperarm_r": ((0.35, -0.85, -0.5),), "forearm_r": ((0.5, -0.75, -0.6),), "hand_r": ((0.5, -0.6, -0.7), (0.6, -0.3, -0.8)),
+    "upperarm_l": ((0.2, -0.85, -0.6),), "forearm_l": ((0.05, -0.85, -0.6),), "_root": (0, -0.12, -0.15),
+})
+W_STRAIN = merge(W_OVERHEAD, {  # top of the slam: arched back, up on the toes, haft behind the head
+    "spine": ((0, 0.3, 1),), "chest": ((0, 0.55, 1),), "head": ((0, -0.1, 1), (0, -1, 0)),
+    "upperarm_r": ((-0.25, 0.25, 1),), "forearm_r": ((0.15, 0.6, 0.8),), "hand_r": ((0.1, 0.85, 0.4), (0.05, 0.9, -0.4)),
+    "upperarm_l": ((0.2, 0.2, 1),), "forearm_l": ((-0.2, 0.6, 0.8),), "hand_l": ((-0.15, 0.85, 0.4),),
+    "_root": (0, 0.05, 0.03),
+})
+WS_COIL = merge(WS_WIND, {
+    "pelvis": ((0, 0, 1), (-0.3, -0.95, 0)),
+    "spine": ((0, 0.1, 1), (-0.55, -0.83, 0)), "chest": ((0, 0.16, 1), (-0.8, -0.6, 0)),
+    "head": ((0, -0.05, 1), (-0.1, -1, 0)), "_root": (0, 0.04, -0.08),
+})
+WS_THROUGH = merge(WS_CHOP, {
+    "pelvis": ((0, 0, 1), (0.3, -0.95, 0)),
+    "chest": ((0, -0.45, 1), (0.72, -0.7, 0)),
+    "upperarm_r": ((0.3, -0.9, -0.4),), "forearm_r": ((0.45, -0.75, -0.6),), "_root": (0, -0.1, -0.14),
+})
+M_GATHER_DEEP = merge(M_GATHER, {  # the spell is pulled in against the body before the push
+    "pelvis": ((0, 0, 1), (-0.15, -1, 0)), "chest": ((0, 0.18, 1), (-0.45, -0.9, 0)),
+    "upperarm_l": ((0.4, -0.3, -0.85),), "forearm_l": ((-0.6, -0.75, 0.25),), "_root": (0, 0.03, -0.05),
+})
+
+
+def mirror(spec):
+    """Left/right mirror of a pose (x negated, _l and _r swapped)."""
+    out = {}
+    for k, v in spec.items():
+        if k == "_root":
+            out[k] = (-v[0], v[1], v[2])
+            continue
+        name = k[:-2] + ("_r" if k.endswith("_l") else "_l") if k[-2:] in ("_l", "_r") else k
+        out[name] = tuple((-d[0], d[1], d[2]) for d in v)
+    return out
+
+
+# Gaits (M 19 Dec: lifelike "even running"). In place, for the game to move:
+# pelvis turns with the forward leg and the chest counters it, arms swing
+# opposite the legs, the body drops on each contact and rises through passing.
+# k: 0 = walk, 1 = run (knees and elbows bend, the body leans and bobs more).
+def gait(amp, k, lean):
+    contact = {
+        "thigh_l": ((0.07, -0.5 * amp, -1),), "shin_l": ((0.04, -0.12 * amp, -1),), "foot_l": ((0.05, -1, -0.12),),
+        "thigh_r": ((-0.07, 0.4 * amp, -1),), "shin_r": ((-0.04, 0.4 * amp + 0.6 * k, -1 + 0.3 * k),),
+        "foot_r": ((-0.05, -0.6, -0.8),),
+        "pelvis": ((0, 0, 1), (-0.13 * amp, -1, 0)), "spine": ((0, -lean, 1), (0.05 * amp, -1, 0)),
+        "chest": ((0, -lean * 1.2, 1), (0.15 * amp, -1, 0)), "head": ((0, -0.05, 1), (0, -1, 0)),
+        "upperarm_r": ((-0.12, -0.5 * amp, -0.85),), "forearm_r": ((-0.08, -0.4 - 0.5 * k, -0.9 + 1.25 * k),),
+        "upperarm_l": ((0.12, 0.42 * amp, -0.9),), "forearm_l": ((0.08, -0.15 - 0.45 * k, -1 + 0.15 * k),),
+        "_root": (0, 0, -0.03 - 0.02 * k),
+    }
+    passing = {
+        "thigh_l": ((0.06, 0.08 * amp, -1),), "shin_l": ((0.04, 0.15 * amp, -1),), "foot_l": ((0.05, -1, -0.3),),
+        "thigh_r": ((-0.07, -0.35 * amp * (0.6 + 0.4 * k), -1 + 0.2 * k),), "shin_r": ((-0.04, 0.25 + 0.6 * k, -1),),
+        "foot_r": ((-0.05, -1, -0.5),),
+        "pelvis": ((0, 0, 1), (0, -1, 0)), "spine": ((0, -lean, 1),), "chest": ((0, -lean * 1.2, 1),),
+        "head": ((0, -0.05, 1), (0, -1, 0)),
+        "upperarm_r": ((-0.12, -0.05, -1),), "forearm_r": ((-0.06, -0.3 - 0.6 * k, -0.9 + 0.9 * k),),
+        "upperarm_l": ((0.12, 0.05, -1),), "forearm_l": ((0.06, -0.3 - 0.6 * k, -0.9 + 0.9 * k),),
+        "_root": (0, 0, 0.0 - 0.07 * k),
+    }
+    return contact, passing
+
+
+def cycle(period, carry, amp, k, lean):
+    """Loop keys: contact L, passing, contact R, passing, contact L. carry overlays held-weapon arms."""
+    c, p = gait(amp, k, lean)
+    poses = [merge(c, carry), merge(p, carry), merge(mirror(c), carry), merge(mirror(p), carry)]
+    poses.append(poses[0])
+    return [(period * i / 4, pose) for i, pose in enumerate(poses)]
+
+
+def arms(spec, *names):
+    return {n: spec[n] for n in names if n in spec}
+
+
+ARMS_R = ("upperarm_r", "forearm_r", "hand_r")
+ARMS_L = ("upperarm_l", "forearm_l", "hand_l")
+CARRY = {  # what each weapon setup keeps still while the other arm swings
+    "warrior": arms(W_READY, *ARMS_R, *ARMS_L), "warrior_alt": arms(WS_READY, *ARMS_L),
+    "ranger": {}, "ranger_alt": arms(DAGGERS, "hand_r", "hand_l"),
+    "mage": arms(M_READY, "hand_r"), "mage_alt": arms(MW_READY, "hand_r"),
+}
+LOOPS = ("idle", "walk", "run")
+
+
 def breathe(base, amount=0.03):
     up = merge(base, {"chest": ((0, base.get("chest", ((0, 0, 1),))[0][1] - amount, 1),) + base.get("chest", ((0, 0, 1),))[1:]})
     return up
@@ -348,8 +458,8 @@ def breathe(base, amount=0.03):
 ACTIONS = {
     "warrior": {
         "idle": [(0, W_READY), (1.0, breathe(W_READY)), (2.0, W_READY)],
-        "attack_basic": [(0, W_READY), (0.30, W_WIND), (0.40, W_CHOP), (0.55, W_CHOP), (0.85, W_READY)],
-        "sundering_strike": [(0, W_READY), (0.15, W_OVERHEAD), (0.45, W_OVERHEAD), (0.55, W_SLAM), (0.80, W_SLAM), (1.10, W_READY)],
+        "attack_basic": [(0, W_READY), (0.18, W_WIND), (0.30, W_COIL), (0.40, W_CHOP), (0.52, W_THROUGH), (0.85, W_READY)],
+        "sundering_strike": [(0, W_READY), (0.15, W_OVERHEAD), (0.45, W_STRAIN), (0.55, W_SLAM), (0.80, W_SLAM), (1.10, W_READY)],
         "dodge": [(0, W_READY), (0.10, W_CROUCH), (0.25, W_AIR), (0.45, W_SLAM), (0.60, W_SLAM), (0.80, W_READY)],
     },
     "ranger": {
@@ -361,12 +471,12 @@ ACTIONS = {
     "mage": {
         "idle": [(0, M_READY), (1.0, breathe(M_READY)), (2.0, M_READY)],
         "attack_basic": [(0, M_READY), (0.22, M_THRUST_WIND), (0.32, M_THRUST), (0.45, M_THRUST), (0.70, M_READY)],
-        "fireball": [(0, M_READY), (0.15, M_GATHER), (0.45, M_GATHER), (0.52, M_PUSH), (0.75, M_PUSH), (1.0, M_READY)],
+        "fireball": [(0, M_READY), (0.15, M_GATHER), (0.45, M_GATHER_DEEP), (0.52, M_PUSH), (0.75, M_PUSH), (1.0, M_READY)],
         "dodge": [(0, M_READY), (0.08, M_BLINK), (0.22, M_BLINK), (0.40, M_READY)],
     },
     "warrior_alt": {
         "idle": [(0, WS_READY), (1.0, breathe(WS_READY)), (2.0, WS_READY)],
-        "attack_basic": [(0, WS_READY), (0.20, WS_WIND), (0.30, WS_CHOP), (0.40, WS_CHOP), (0.60, WS_READY)],
+        "attack_basic": [(0, WS_READY), (0.12, WS_WIND), (0.22, WS_COIL), (0.30, WS_CHOP), (0.40, WS_THROUGH), (0.60, WS_READY)],
         "sundering_strike": [(0, WS_READY), (0.15, WS_OVER), (0.45, WS_OVER), (0.55, WS_SLAM), (0.80, WS_SLAM), (1.10, WS_READY)],
         "dodge": [(0, WS_READY), (0.10, WS_CROUCH), (0.25, WS_AIR), (0.45, WS_SLAM), (0.60, WS_SLAM), (0.80, WS_READY)],
     },
@@ -389,6 +499,10 @@ ACTIONS = {
         "death": [(0, E_IDLE), (0.08, E_STAGGER), (0.55, E_FALL), (2.0, E_FALL)],
     },
 }
+for _cls, _carry in CARRY.items():
+    _lean = 0.08 if _cls.startswith("warrior") else 0.05
+    ACTIONS[_cls]["walk"] = cycle(64 / FPS, _carry, 0.6, 0.0, _lean * 0.5)
+    ACTIONS[_cls]["run"] = cycle(40 / FPS, _carry, 1.0, 1.0, _lean + 0.1)
 CONTACT = {"attack_basic": {"warrior": 0.40, "ranger": 0.35, "mage": 0.32,
                             "warrior_alt": 0.30, "ranger_alt": 0.18, "mage_alt": 0.20},
            "blast_shot_daggers": 0.45,
@@ -412,7 +526,6 @@ GRIP = {"warrior": {"Right": 1.3, "Left": 1.2}, "ranger": {"Left": 1.3, "Right":
 CLOTH = ("Skirt", "Cape")
 HOLD_DRIFT = 0.22
 OVERSHOOT = 0.08
-LAG_FRAMES = {"Head": 4, "Neck": 2}  # at 60 fps: 66 ms and 33 ms
 
 
 def _continuous_quats(arm, prev):
@@ -448,8 +561,9 @@ def _smooth_action(act, arm, keys):
             p.handle_left_type = kind
             p.handle_right_type = kind
         bone_name = fc.data_path.split('"')[1] if '"' in fc.data_path else ""
-        lag = LAG_FRAMES.get(bone_name, 0)
-        if lag and n > 2 and pts[n - 2].co[0] + lag < pts[n - 1].co[0]:
+        lag = mechanics.chain_shift(act.name, bone_name)
+        fits = pts[n - 2].co[0] + lag < pts[n - 1].co[0] and pts[1].co[0] + lag > pts[0].co[0]
+        if lag and n > 2 and fits:
             for p in list(pts)[1:-1]:
                 p.co[0] += lag
                 p.handle_left[0] += lag
@@ -457,15 +571,81 @@ def _smooth_action(act, arm, keys):
         fc.update()
 
 
+
+
+def _make_cyclic(act, arm):
+    """Loops: cycle-aware auto handles, so the last frame flows into the first."""
+    bag = anim_utils.action_get_channelbag_for_slot(act, arm.animation_data.action_slot)
+    for fc in bag.fcurves:
+        if not any(m.type == "CYCLES" for m in fc.modifiers):
+            fc.modifiers.new("CYCLES")
+        for p in fc.keyframe_points:
+            p.handle_left_type = p.handle_right_type = "AUTO"
+        fc.update()
+
+
+def _frame_of(t):
+    return 1 + round(t * FPS)
+
+
+FIX = {}  # class -> [(bone, 3x3 grip correction)], filled by _grip_fix
+
+
+def _grip_fix(arm, cls):
+    """Ranger: turn the bow hand so the stave stands upright across the shot at full draw.
+
+    The bow keeps its modelled offset to the hand from the art pipeline, which leans
+    the stave ~50 degrees forward with these hand aims; one fixed correction in the
+    hand's own space puts it upright in every pose (like adjusting a real grip).
+    """
+    if cls != "ranger" or mechanics.BOW not in bpy.data.objects:
+        return
+    set_pose(arm, merge(R_DRAW, {"_grip": GRIP[cls]}))
+    bpy.context.view_layer.update()
+    bow = bpy.data.objects[mechanics.BOW]
+    pts = [bow.matrix_world @ v.co for v in bow.data.vertices]
+    low, high = min(pts, key=lambda p: p.z), max(pts, key=lambda p: p.z)
+    axis = (high - low).normalized()
+    pb = arm.pose.bones
+    shot = (pb["LeftHand"].head - pb["LeftUpperArm"].head).normalized()
+    up = Vector((0, 0, 1))
+    want = (up - shot * up.dot(shot)).normalized()
+    world = axis.rotation_difference(want).to_matrix()
+    hand = pb["LeftHand"].matrix.to_3x3()
+    FIX[cls] = [("LeftHand", hand.inverted() @ world @ hand)]
+    for p in arm.pose.bones:
+        p.matrix_basis = Matrix.Identity(4)
+
+
+def _setup_bow(arm, cls):
+    """Ranger: bendable string + Draw shape key, anchored at the deepest draw."""
+    if cls != "ranger" or mechanics.BOW not in bpy.data.objects:
+        return None
+    set_pose(arm, merge(R_DEEP, {"_grip": GRIP[cls], "_fix": FIX.get(cls, ())}))
+    bpy.context.view_layer.update()
+    pb = arm.pose.bones
+    palm = pb["RightHand"].head.lerp(pb["RightMiddleProximal"].head, 0.9)
+    rig = mechanics.build_bow(arm, arm.matrix_world @ palm)
+    for p in arm.pose.bones:
+        p.matrix_basis = Matrix.Identity(4)
+    return rig
+
+
 def bake(arm, cls):
     arm.animation_data_create()
+    _grip_fix(arm, cls)
+    bow = _setup_bow(arm, cls)
     for name, keys in ACTIONS[cls].items():
         act = bpy.data.actions.new(name)
         act.use_fake_user = True
         arm.animation_data.action = act
         prev = {}
+        # Warm-up: the first set_pose on a fresh action lands a little off the
+        # same pose set later (the evaluated parent matrices lag one call), which
+        # broke loop seams. Posing once first makes every key repeatable.
+        set_pose(arm, merge(keys[0][1], {"_grip": GRIP[cls], "_fix": FIX.get(cls, ())}))
         for t, pose in keys:
-            set_pose(arm, merge(pose, {"_grip": GRIP[cls]}))
+            set_pose(arm, merge(pose, {"_grip": GRIP[cls], "_fix": FIX.get(cls, ())}))
             _continuous_quats(arm, prev)
             f = 1 + round(t * FPS)
             for pb in arm.pose.bones:
@@ -475,6 +655,28 @@ def bake(arm, cls):
                 if pb.name == bone(arm, "pelvis").name:
                     pb.keyframe_insert("location", frame=f)
         _smooth_action(act, arm, keys)
+        if name in LOOPS:
+            _make_cyclic(act, arm)
+        # lifelike pass: planted feet and two-handed grip, keyed every frame
+        tracks = list(arm.animation_data.nla_tracks)
+        for t_ in tracks:
+            t_.mute = True
+        frames = [_frame_of(t) for t, _ in keys]
+        leg = mechanics.chain_shift(name, "LeftFoot")
+        leg_keys = [frames[0]] + [f + leg for f in frames[1:-1]] + [frames[-1]]
+        mechanics.settle(arm, cls, name, leg_keys, frames[0], frames[-1])
+        if bow is not None:
+            draw_from = next((_frame_of(t) for t, p in keys if p is R_NOCK), None)
+            contact = CONTACT.get(name, {})
+            contact = contact.get(cls) if isinstance(contact, dict) else contact
+            if draw_from is not None and contact:
+                weights = mechanics.bow_weights(arm, *bow, range(frames[0], frames[-1] + 1),
+                                                draw_from, _frame_of(contact))
+            else:
+                weights = {frames[0]: 0.0, frames[-1]: 0.0}
+            mechanics.key_bow(bow[0], name, weights)
+        for t_ in tracks:
+            t_.mute = False
         track = arm.animation_data.nla_tracks.new()
         track.name = name
         track.strips.new(name, 1, act)

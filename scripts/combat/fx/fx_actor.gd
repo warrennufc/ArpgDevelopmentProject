@@ -24,6 +24,8 @@ const BLEND := {
 	&"death": 0.08,
 	&"dodge": 0.06,
 	&"idle": 0.25,
+	&"walk": 0.2,
+	&"run": 0.15,
 }
 const DEFAULT_BLEND := 0.08
 ## Time to swing round to a new facing.
@@ -76,8 +78,10 @@ func set_model(scene: PackedScene) -> void:
 	_flash_material.albedo_color = Color(1, 1, 1, 0)
 	if anim != null:
 		anim.animation_finished.connect(_on_animation_finished)
+		for loop in [idle_animation, &"walk", &"run"]:
+			if anim.has_animation(loop):
+				anim.get_animation(loop).loop_mode = Animation.LOOP_LINEAR
 		if anim.has_animation(idle_animation):
-			anim.get_animation(idle_animation).loop_mode = Animation.LOOP_LINEAR
 			anim.play(idle_animation)
 
 

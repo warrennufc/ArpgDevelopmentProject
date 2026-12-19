@@ -80,6 +80,22 @@ Rule for gameplay code: move bodies in `_physics_process` (or physics-mode
 tweens) so interpolation smooths them; move presentation-only nodes (FX, UI
 markers) every frame with interpolation off, like `SkillFxPlayer` does.
 
+## Lifelike body mechanics (M, 19 Dec)
+
+`docs/art/blender/mechanics.py` layers what makes the key poses in
+`animate.py` move like a person:
+
+| What | How |
+| --- | --- |
+| Hips and core turn the arms | Kinetic chain: legs and hips start each move 6 frames early, spine 4, chest 3, shoulders 1; arms keep their timing so contact frames do not move; neck and head settle 2-4 frames after |
+| Stress on the body when swinging | Warrior swings coil the hips back past the shoulders with the weight on the rear leg (`W_COIL`), arch at the top of the slam (`W_STRAIN`), and follow through past the contact (`W_THROUGH`) |
+| Hands really hold the weapon | Two-handed grip: the left hand is pinned to the haft with arm IK every frame (lets go smoothly in the Leap) |
+| Feet do not slide | Planted feet locked with leg IK; moving feet step on a lifted, eased arc |
+| A real bow draw | The string is rebuilt with a `Draw` shape key keyed every frame from where the draw hand is (limbs flex), released with a short shiver; a nocked arrow sits between the hands from `nock_time` to the loose; the draw hand flicks back past the ear on release |
+| Walk and run | In-place loops on all six kits: pelvis turns with the forward leg, chest counters, arms swing opposite, body drops on contact; the held weapon arm stays carried. Showcase `--sequence=gaits` |
+
+Review in slow motion with `-- --speed=0.5` on the showcase.
+
 ## Rebuild
 
 ```bash
@@ -113,10 +129,10 @@ FPS=60 GODOT=/path/to/godot tools/vfx/render_clips.sh build/clips warrior ranger
 - Sounds are synthesised placeholders for timing and mix; the Audio team
   replaces them. The hero's efforts and grunts are not in yet.
 - Grip angles are still the v1 aims, so the 2H axe and staff sit low in
-  idle; a grip-angle pass on v2 comes with the walk/run work.
-- There is no walk or run cycle yet, so moving characters slide in their idle
-  pose. Locomotion (an AnimationTree blend of idle, walk and run driven by
-  speed) is the next animation task.
+  idle.
+- Walk and run clips exist, but the game's player does not play them yet:
+  locomotion (an AnimationTree blend of idle, walk and run driven by speed)
+  is Gameplay's wiring task. The Sluagh has no walk yet.
 - The showcase camera is zoomed in (ortho size 4.6 instead of 18) so the
   animation reads in clips; the game camera is unchanged.
 

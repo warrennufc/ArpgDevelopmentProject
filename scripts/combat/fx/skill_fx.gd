@@ -38,6 +38,9 @@ enum Dodge { NONE, LEAP, DASH, BLINK }
 ## Seconds after the start when the windup sound plays (swings peak on contact).
 @export var windup_sound_at := 0.0
 @export var release_sound: StringName
+## Bow skills: seconds after the start when an arrow sits nocked on the string
+## (shown between the draw hand and the bow until the release); 0 = none.
+@export var nock_time := 0.0
 
 @export_group("B - Motion")
 ## Seconds of weapon trail around the contact frame (melee).

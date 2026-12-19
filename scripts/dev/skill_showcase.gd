@@ -81,6 +81,8 @@ func _ready() -> void:
 	_build_stage()
 	if sequence == &"status":
 		await _status_sheet()
+	elif sequence == &"gaits":
+		await _gait_parade()
 	elif sequence == &"all":
 		for cls: StringName in SEQUENCES:
 			await _run_class(cls)
@@ -96,6 +98,9 @@ func _read_args() -> void:
 			sequence = StringName(arg.get_slice("=", 1))
 		elif arg == "--quit":
 			quit_when_done = true
+		elif arg.begins_with("--speed="):
+			# Slow motion for reviewing body mechanics (Movie Maker keeps every frame).
+			Engine.time_scale = float(arg.get_slice("=", 1))
 
 
 func _process(delta: float) -> void:
@@ -251,6 +256,30 @@ func _reset_marks(hero_at: Vector3, enemy_at: Vector3) -> void:
 	hero.face(enemy_at)
 	enemy.face(hero_at)
 	await _pause(FxActor.TURN_SECONDS)
+
+
+## Walk then run for each main kit in turn, moving across the ground at game
+## speed so the in-place cycles read as they will in play.
+func _gait_parade() -> void:
+	var dir := Vector3(1, 0, -1).normalized()
+	camera.size = 3.4
+	for cls: StringName in [&"warrior", &"ranger", &"mage"]:
+		if hero != null:
+			hero.queue_free()
+		hero = _spawn(CHARACTERS[cls], -dir * 7.0)
+		hero.face(hero.global_position + dir, 0.0)
+		for gait: Array in [[&"walk", 1.6, 3.0], [&"run", 5.0, 2.2]]:
+			caption.text = "%s  -  %s" % [TITLES[cls], String(gait[0])]
+			hero.play(gait[0])
+			var t := 0.0
+			while t < gait[2]:
+				var step := get_process_delta_time()
+				t += step
+				hero.global_position += dir * float(gait[1]) * step
+				_frame(hero.global_position)
+				await get_tree().process_frame
+		hero.play(hero.idle_animation)
+		await _pause(0.6)
 
 
 func _status_sheet() -> void:

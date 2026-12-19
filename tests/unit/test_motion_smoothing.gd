@@ -111,3 +111,35 @@ func test_cloth_swings_on_every_class_kit() -> void:
 		var rigs := actor.skeleton.find_children("*", "ClothRig", false, false)
 		assert_eq(rigs.size(), 1, "%s should hang its cloth on a ClothRig" % character)
 		actor.free()
+
+
+## Lifelike gaits (M, 19 Dec): every class kit can walk and run, both clips
+## loop, and the step across the loop seam is no bigger than a normal step.
+func test_gaits_loop_without_a_hitch() -> void:
+	for character: String in ["warrior", "ranger", "mage", "warrior_alt", "ranger_alt", "mage_alt"]:
+		var actor := _actor(character)
+		for gait: StringName in [&"walk", &"run"]:
+			assert_true(actor.has_animation(gait), "%s has %s" % [character, gait])
+			if not actor.has_animation(gait):
+				continue
+			var clip := actor.anim.get_animation(gait)
+			assert_eq(clip.loop_mode, Animation.LOOP_LINEAR, "%s %s loops" % [character, gait])
+			actor.play(gait, 0.0)
+			var bone := actor.skeleton.find_bone("LeftUpperLeg")
+			var frames := int(round(clip.length / STEP))
+			var steps: Array[float] = []
+			actor.anim.advance(0.0)
+			var last := actor.skeleton.get_bone_pose_rotation(bone)
+			for i in frames + 3:
+				actor.anim.advance(STEP)
+				var now := actor.skeleton.get_bone_pose_rotation(bone)
+				steps.append(last.angle_to(now))
+				last = now
+			var inside := 0.0
+			for i in range(2, frames - 2):
+				inside = maxf(inside, steps[i])
+			var seam := maxf(steps[frames - 1], maxf(steps[frames], steps[frames + 1]))
+			assert_true(
+				seam <= inside * 1.5, "%s %s seam %.3f vs %.3f" % [character, gait, seam, inside]
+			)
+		actor.free()

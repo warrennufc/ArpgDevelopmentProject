@@ -19,6 +19,7 @@ cast_light_energy = 1.5
 windup_sound = &"bow_draw"
 windup_sound_at = 0.12
 release_sound = &"bow_release"
+nock_time = 0.14
 projectile_speed = 30.0
 projectile_kind = &"blast_arrow"
 projectile_light_energy = 1.2
