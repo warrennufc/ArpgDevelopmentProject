@@ -6,7 +6,11 @@
 
 **Runs:** daily at 13:29 Copenhagen, between Art runs, so Art picks up each pack on its next run.
 
-**How the images are made:** Claude draws them itself, from its own prompt-style brief, in code: layered SVG (gradients, painterly brush and fog filters) or an HTML canvas, rendered to JPEG with the pre-installed Chromium by `tools/art/inspiration/render.cjs`. For 3D subjects it may also pose and render existing models with the Blender scripts in `docs/art/blender/` or the three.js rig in `docs/art/rig/`. No image service, paid or free, is called; everything runs in the cloud session.
+**How the images are made:** Claude draws them itself, from its own prompt-style brief, in code: layered SVG (gradients, painterly brush and fog filters) or an HTML canvas, rendered to JPEG with the pre-installed Chromium by `tools/art/inspiration/render.cjs`. No image service, paid or free, is called; everything runs in the cloud session.
+
+**Separate from the game (M, 2026-12-19):** concept art is standalone illustration, not a game screenshot. Never frame it from the game's isometric camera, never add HUD or game framing, and never render it in Godot or from the game's Blender and three.js pipelines. Choose whatever angle and composition sells the idea best (eye level, low and looming, wide vista, close detail). Art then translates the ideas into the game.
+
+**Grounded in the real place (M, 2026-12-19):** before drawing, read the act's file in [docs/art/inspiration/reference/](../art/inspiration/reference/README.md) (Ireland 1300-1600) and use its phrasing in the briefs. Research anything not covered and add it, with source links, in the same PR.
 
 **Each run produces one pack** for whatever the game needs next, chosen in this order:
 1. An open `dept:art` issue or Art PR that asks for reference (a mob, a piece of gear, a prop, a zone mood).
@@ -19,6 +23,7 @@ A pack is a folder `docs/art/inspiration/YYYY-MM-DD-<subject>/` with `notes.md` 
 - Follow the art direction in `docs/art/` and M's decisions: stylised painterly, grim cold grey-blue dusk, Irish/Celtic 1300-1600 setting (Dorcha), orange only for the player's ember, fire and beacons, hostile green and telegraph red reserved. One universal body with gear rigged on; Warrior, Ranger and Mage kits.
 - Original only. Never copy existing art, characters or another game's look.
 - Inspiration is reference, not final art: storyboards, mood frames, silhouettes and colour keys that Art builds on. Nothing here ships in the game.
+- No game camera, HUD or engine renders in inspiration images.
 - Look at every rendered image before committing it, and redraw anything that reads badly at a glance.
 - Two to four images per pack; JPEG, 1600 px wide at most.
 - Keep one open inspiration PR and add each day's pack to it; open a new one only after M merges it or it is a week old. Never more than two open.

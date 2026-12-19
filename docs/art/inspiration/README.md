@@ -1,14 +1,14 @@
 # Inspiration packs
 
-Concept art and storyboard frames for the Art team, drawn daily by the Inspiration agent (see [docs/departments/inspiration.md](../../departments/inspiration.md)). Claude writes a prompt-style brief, then draws the image itself in code; no image service is used. Packs are reference only and never ship in the game.
+Concept art and storyboard frames for the Art team, drawn daily by the Inspiration agent (see [docs/departments/inspiration.md](../../departments/inspiration.md)). Claude writes a prompt-style brief, then draws the image itself in code; no image service is used. Packs are reference only and never ship in the game. They are standalone illustrations, deliberately kept apart from the game: free camera angles, no isometric game view, no HUD, no Godot or game-pipeline renders. Briefs draw on the [reference library](reference/README.md) of real Ireland 1300-1600.
 
 ## Folder per pack
 
 ```
-docs/art/inspiration/2026-12-19-washed-ashore/
+docs/art/inspiration/2026-12-19-drowned-strand-dunes/
   notes.md                 the brief for each image, what it is for, art-direction checks
-  01_washed_ashore.svg     the drawing (SVG or HTML canvas)
-  01_washed_ashore.jpg     the render, made by render.cjs
+  01_strand_in_rain.svg     the drawing (SVG or HTML canvas)
+  01_strand_in_rain.jpg     the render, made by render.cjs
 ```
 
 ## notes.md
@@ -19,20 +19,20 @@ docs/art/inspiration/2026-12-19-washed-ashore/
 For: <issue, story beat or department it serves>
 
 ## 01 <title>
-Brief: <the image described as a prompt: subject, camera, light, palette, mood>
+Brief: <the image described as a prompt: subject, angle, light, palette, mood, period phrasing from the reference library>
+References: <reference-library terms and source links used>
 Checks: orange only on ember/fire; hostile green only on Sluagh eyes; reads at a glance.
 ```
 
 ## Drawing
 
-- **SVG** for most frames: shapes with gradients, `feTurbulence` + `feDisplacementMap` for brushy edges, noise layers for fog and grain, radial gradients for the ember's warm light circle. See `2026-12-19-washed-ashore/` for a working example.
+- **SVG** for most frames: shapes with gradients, `feTurbulence` + `feDisplacementMap` for brushy edges, noise layers for fog and grain, radial gradients for the ember's warm light circle. See `2026-12-19-drowned-strand-dunes/` for a working example (HTML canvas).
 - **HTML canvas** when a frame needs many repeated strokes (rain, grass, particle VFX).
-- **Blender or the three.js rig** (`docs/art/blender/`, `docs/art/rig/`) to pose and render our existing 3D models in a scene.
 
 ## Rendering
 
 ```
-node tools/art/inspiration/render.cjs docs/art/inspiration/2026-12-19-washed-ashore
+node tools/art/inspiration/render.cjs docs/art/inspiration/2026-12-19-drowned-strand-dunes
 node tools/art/inspiration/render.cjs --all
 ```
 
