@@ -46,6 +46,10 @@ python tools/animation/retarget.py --body emberfall_castaway.glb --jobs tools/an
 | Ranger | twin skeans | idle, throw (Blast Shot skean throw), punch_jab and melee_hook (dagger stabs), slide_start/slide_exit (Dash) |
 | Mage | wand + focus | spell_enter, spell_idle, spell_cast, spell_exit; Blink = crouch, vanish, appear (to key) |
 
+Next to the `.glb`, `retarget.py` writes `<name>.clips.json`: frames, fps and, for every loop, `native_speed` (metres per second on our body; also stored as the action's `native_speed` extra in the glb). In-place loops lose their forward travel, so the AnimationTree plays each loop at `velocity / native_speed` to keep feet planted, and QA's no-slide test checks stride against player speed. For 100STYLE clips the speed is the actor's capture travel scaled by leg length; for Quaternius in-place loops it is read from how fast the planted foot slides back (`tools/animation/motion_metrics.py`).
+
+The retarget maths (cycle search, loop closing, quaternion continuity, ground speed) lives in `motion_metrics.py` with no Blender dependency, tested by `python -m pytest tools/animation/tests` in CI.
+
 Still missing: a bow draw (no CC0 clip yet; key it on the captured base), two-handed swings, and Blink.
 
 ## Hand grips
