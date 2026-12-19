@@ -27,6 +27,12 @@ EYES = {"LeftEye": "Body_EyeLeft", "RightEye": "Body_EyeRight"}
 SLOT_BUDGET = {"Head": 2600, "Shoulders": 2400, "Chest": 7000, "Hands": 1600, "Belt": 900,
                "Legs": 2200, "Feet": 1600, "Back": 2600}
 KEEP = {"Chest_Ember", "Chest_EmberSetting"}  # tiny, hand-built, keep exact
+# the castaway base outfit is what the hero wears most and is seen closest: a denser budget
+# (whole hero ~45k tris; see ../performance-budget.md)
+HERO_BUDGET = {"Chest": 15000, "Legs": 7000, "Feet": 5000}
+HERO_BODY_BUDGET = 14000
+if WHAT.startswith("castaway"):
+    SLOT_BUDGET = dict(SLOT_BUDGET, **HERO_BUDGET)
 
 
 def tris(ob):
@@ -306,7 +312,7 @@ else:
     f0, f1 = mask_body(body)
     print("MASK body faces", f0, "->", f1)
     print("SEAL body faces", *seal_body(body))
-    print("DECIMATE body", *decimate_body(body))
+    print("DECIMATE body", *decimate_body(body, HERO_BODY_BUDGET if WHAT.startswith("castaway") else BODY_BUDGET))
     total = sum(tris(o) for o in bpy.data.objects if o.type == "MESH")
     print("TOTAL_TRIS", total)
     bpy.ops.wm.save_as_mainfile(filepath=path)

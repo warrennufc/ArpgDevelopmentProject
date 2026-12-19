@@ -212,7 +212,7 @@ def tear(bm, depth, holes=0.0, seed=0, band=(-9.0, 9.0), rip=1.0):
                 heapq.heappush(heap, (nd, w.index, w))
 
     def line(co):
-        t = noise.noise(co * 22 + off) * 0.5 + 0.5
+        t = noise.noise(co * 22 + off) * 0.4 + noise.noise(co * 90 + off) * 0.25 + 0.5  # coarse + fine fray
         rip_ = max(0.0, noise.noise(co * 6 + off * 2) - 0.4) * 3.0 * rip  # deep rips every so often
         return depth * (0.25 + 0.75 * t + rip_)
 
@@ -245,7 +245,79 @@ def tear(bm, depth, holes=0.0, seed=0, band=(-9.0, 9.0), rip=1.0):
             bmesh.ops.delete(bm, geom=isl, context="FACES")
 
 
-def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0, fill=0.0, rag=None):
+def wrinkles(ob, strength, scale, name="wrinkle", depth=3, stretch=(1.0, 1.0, 1.0)):
+    """Cloth/leather creases: a soft noise displacement along the normals. STRETCH > 1 on an axis
+    draws the noise out along it, so hanging cloth gets long drape folds instead of blobs."""
+    tex = bpy.data.textures.new(ob.name + "_" + name, "CLOUDS")
+    tex.noise_scale = scale
+    tex.noise_depth = depth
+    tex.noise_basis = "ORIGINAL_PERLIN"
+    d = ob.modifiers.new(name, "DISPLACE")
+    d.texture = tex
+    if stretch == (1.0, 1.0, 1.0):
+        d.texture_coords = "GLOBAL"
+    else:
+        e = bpy.data.objects.new(ob.name + "_" + name + "_axes", None)
+        link(e)
+        e.scale = stretch
+        d.texture_coords = "OBJECT"
+        d.texture_coords_object = e
+    d.mid_level = 0.5
+    d.strength = strength
+    return d
+
+
+def drape(ob, pin, frames=48, stiff=12.0, bend=0.4, slack=0.09):
+    """Real cloth drape: a short cloth simulation on the (still thin) piece, hanging from the
+    vertices PIN(co) picks, colliding with the body, so it folds like cloth under gravity."""
+    sc = bpy.context.scene
+    g = ob.vertex_groups.new(name="pin")
+    pinned = [v.index for v in ob.data.vertices if pin(ob.matrix_world @ v.co)]
+    g.add(pinned, 1.0, "REPLACE")
+    print("PIN", ob.name, len(pinned), len(ob.data.vertices))
+    col = BODY.modifiers.get("collide") or BODY.modifiers.new("collide", "COLLISION")
+    BODY.collision.thickness_outer = 0.004
+    BODY.collision.cloth_friction = 4.0
+    cl = ob.modifiers.new("cloth", "CLOTH")
+    st = cl.settings
+    st.quality = 6
+    st.mass = 0.3
+    st.tension_stiffness = st.compression_stiffness = stiff
+    st.shear_stiffness = stiff * 0.5
+    st.bending_stiffness = bend
+    st.air_damping = 2.0
+    st.shrink_min = -slack  # the cloth grows a little: the spare fabric buckles into real folds
+    st.vertex_group_mass = "pin"
+    cl.collision_settings.distance_min = 0.003
+    cl.collision_settings.use_self_collision = False
+    cl.point_cache.frame_start = 1
+    cl.point_cache.frame_end = frames
+    import numpy as np
+
+    p0 = np.array([v.co[:] for v in ob.data.vertices])
+    for _ in range(2):  # the very first solve in a session can come back empty: run it twice
+        cl.point_cache.frame_end = frames
+        sc.frame_set(0)
+        bpy.context.view_layer.update()
+        for f in range(1, frames + 1):
+            sc.frame_set(f)
+        dg = bpy.context.evaluated_depsgraph_get()
+        moved = (ob.evaluated_get(dg).data.vertices[0].co - ob.data.vertices[0].co).length
+        if moved > 1e-6 or len(ob.data.vertices) < 2:
+            break
+        cl.point_cache.frame_end = frames + 1  # touching the cache settings frees it
+    activate_all([ob])
+    bpy.ops.object.modifier_apply(modifier="cloth")
+    p1 = np.array([v.co[:] for v in ob.data.vertices])
+    print("DRAPE", ob.name, "moved mean %.1f mm, max %.1f mm" % (np.linalg.norm(p1 - p0, axis=1).mean() * 1000,
+                                                              np.linalg.norm(p1 - p0, axis=1).max() * 1000))
+    sc.frame_set(1)
+    BODY.modifiers.remove(col)
+    ob.vertex_groups.remove(ob.vertex_groups["pin"])
+
+
+def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0, fill=0.0, rag=None,
+          dense=0, wrinkle=None, hem=0.0, pin=None):
     """Clone the body surface for keep_bones, trim with planes, push out, thicken."""
     me = BODY.data.copy()
     ob = bpy.data.objects.new(name, me)
@@ -255,6 +327,16 @@ def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0, fill=
     bm.from_mesh(me)
     bm.verts.ensure_lookup_table()
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if dom[v.index] not in keep_bones], context="VERTS")
+    if dense:  # more geometry for close-up cloth: finer tears, folds and hems (a clean subdivision;
+        # bmesh edge splitting leaves faces the cloth solver rejects)
+        bm.to_mesh(me)
+        bm.free()
+        sd = ob.modifiers.new("dense", "SUBSURF")
+        sd.subdivision_type = "SIMPLE"
+        sd.levels = dense
+        apply_all(ob)
+        bm = bmesh.new()
+        bm.from_mesh(me)
     for point, normal, region in cuts:
         if region is ALL:  # design-space planes: heights and side cuts move onto this body
             point = (FIT.x(point[0]), point[1], FIT.z(point[2]))
@@ -267,17 +349,32 @@ def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0, fill=
     if rag:  # (depth, holes, seed)
         tear(bm, *rag)
     # drop tiny islands left by trimming
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=1e-5)
     bm.to_mesh(me)
     bm.free()
+    me.validate(clean_customdata=False)
     if sub:
         ob.modifiers.new("sub", "SUBSURF").levels = sub
     if relax:  # cloth and mail drape over muscles instead of shrink-wrapping them
         sm = ob.modifiers.new("relax", "SMOOTH")
         sm.factor = 1.0
         sm.iterations = relax
+    if wrinkle and not fill:  # (strength m, scale m): broad drape folds plus fine creases
+        wrinkles(ob, wrinkle[0] * 1.6, wrinkle[1] * 1.6, "folds", 2, (1.0, 1.0, 5.0))  # long drape folds
+        wrinkles(ob, wrinkle[0] * 0.35, wrinkle[1] * 0.6, "creases", 3)
     d = ob.modifiers.new("push", "DISPLACE")
     d.mid_level = 0.0
     d.strength = offset
+    if pin:  # hang it for real: apply the shaping so far, then simulate the drape
+        sw = ob.modifiers.new("clear", "SHRINKWRAP")  # start fully outside the skin, or the solver explodes
+        sw.target = BODY
+        sw.wrap_method = "NEAREST_SURFACEPOINT"
+        sw.wrap_mode = "OUTSIDE_SURFACE"
+        sw.offset = 0.009
+        apply_all(ob)
+        drape(ob, pin)
     s = ob.modifiers.new("thick", "SOLIDIFY")
     s.thickness = thick
     s.offset = 1.0
@@ -289,6 +386,14 @@ def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0, fill=
         sm2 = ob.modifiers.new("soft", "SMOOTH")
         sm2.factor = 0.8
         sm2.iterations = 6
+        if wrinkle:
+            wrinkles(ob, *wrinkle)
+    if hem:  # rolled, thick edges instead of a knife-thin cut
+        bv = ob.modifiers.new("hem", "BEVEL")
+        bv.width = hem
+        bv.segments = 2
+        bv.limit_method = "ANGLE"
+        bv.angle_limit = math.radians(50)
     apply_all(ob)
     finish(ob, material)
     if fill:
@@ -827,28 +932,38 @@ def kit_castaway():
     # sleeves torn off at different lengths, untucked hem over the hips, open neck
     sleeves = [c for c in arm_cut(0.38) if c[2] is ARM_L] + [c for c in arm_cut(0.27) if c[2] is ARM_R]
     shirt = shell("Chest_Shirt", shirt_bones, sleeves + [((0, 0, 1.585), (0, 0, 1), ALL),
-                  ((0, 0, 0.97), (0, 0, -1), ALL)], 0.016, 0.004, M["sailcloth"], relax=30,
-                  rag=(0.03, 0.0, 1, (1.1, 9.0)))
+                  ((0, 0, 0.97), (0, 0, -1), ALL)], 0.018, 0.005, M["sailcloth"], relax=90,
+                  rag=(0.03, 0.0, 1, (1.1, 9.0)), dense=1, wrinkle=(0.006, 0.035), hem=0.0018,
+                  pin=lambda c: c.z > FIT.z(1.45) and abs(c.x) < FIT.x(0.2))
     neck = FIT.z(1.5)
     drop_faces(shirt, lambda c: c.y < 0 and c.z > neck - 0.06 * (1 - min(1.0, abs(c.x) / 0.06))
                and abs(c.x) < 0.06)  # torn-open collar
     P.append(shirt)
     # untucked shirt tail hanging loose over the waistband, hem torn (swings on the Skirt chains)
-    tail = lathe("Chest_ShirtTail", [(1.04, 0.19), (0.96, 0.212), (0.88, 0.228), (0.8, 0.238)], seg=56, sy=0.74,
-                 folds=0.008)
+    tail = lathe("Chest_ShirtTail", [(1.04, 0.19), (1.0, 0.2), (0.96, 0.212), (0.92, 0.22), (0.88, 0.228),
+                                     (0.84, 0.233), (0.8, 0.238)], seg=120, sy=0.74, folds=0.011)
     drop_faces(tail, lambda c: abs(c.x) > 0.19 and c.z < 0.9)  # side splits
-    fray(tail, 0.06, notch=4)
-    thicken(tail, 0.004)
+    bm = bmesh.new()
+    bm.from_mesh(tail.data)
+    for _ in range(2):
+        bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1, use_grid_fill=True)
+    tear(bm, 0.035, 0.0, 4, (-9.0, 0.9))  # ragged, uneven hem
+    bm.to_mesh(tail.data)
+    bm.free()
+    wrinkles(tail, 0.02, 0.05, "folds", 2, (1.0, 1.0, 6.0))
+    thicken(tail, 0.005, sub=0)
     finish(tail, M["sailcloth"])
     rig_by_transfer(tail)
     P.append(tail)
     # legs torn off below the knee, one longer than the other; the waistband stays whole
     legs = [((0, 0, 0.36), (0, 0, -1), LEG_L), ((0, 0, 0.44), (0, 0, -1), LEG_R)]
-    breeches = shell("Legs_Breeches", LEGS, [(FIT.p(p), n, r) for p, n, r in legs], 0.008, 0.004, M["breeches"],
-                     relax=8, rag=(0.035, 0.0, 2, (-9.0, 0.8), 0.35))
+    breeches = shell("Legs_Breeches", LEGS, [(FIT.p(p), n, r) for p, n, r in legs], 0.009, 0.005, M["breeches"],
+                     relax=30, rag=(0.035, 0.0, 2, (-9.0, 0.8), 0.35), dense=1, wrinkle=(0.006, 0.03),
+                     pin=lambda c: c.z > FIT.z(0.86),
+                     hem=0.0018)
     P.append(breeches)
     boots = shell("Feet_Boots", FEET, leg_cut(0.27, keep_lower=True), 0.013, 0.011, M["oldleather"],
-                  relax=20, fill=0.009, rag=(0.025, 0.0, 3))
+                  relax=20, fill=0.006, rag=(0.025, 0.0, 3), dense=1, wrinkle=(0.008, 0.018))
     P.append(boots)
     P += add_ember(shirt)
     return P
@@ -991,6 +1106,8 @@ if __name__ == "__main__":
                     @ Matrix.Translation(-c) @ p.matrix_world
                 p.data.transform(m)
                 p.data.update()
+    for e in [o for o in bpy.data.objects if o.type == "EMPTY" and o.name.endswith("_axes")]:
+        bpy.data.objects.remove(e)  # wrinkle texture axes, used only while shaping
     for p in pieces:
         tris = sum(len(f.vertices) - 2 for f in p.data.polygons)
         print("PIECE", p.name, tris)

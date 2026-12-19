@@ -2,7 +2,7 @@ extends SceneTree
 # Loads one glb at runtime (no import step) and checks it against the game's rules.
 # godot --headless -s check_one.gd -- PATH.glb KIND
 # Prints RESULT ok|fail followed by the details.
-const MAX_TRIS := {"mob": 22000, "prop": 8000, "gear": 7000, "character": 31000}
+const MAX_TRIS := {"mob": 22000, "prop": 8000, "gear": 7000, "character": 31000, "hero": 50000}
 
 
 func _init() -> void:
