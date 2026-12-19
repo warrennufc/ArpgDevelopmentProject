@@ -182,7 +182,70 @@ def apply_all(ob):
         bpy.ops.object.modifier_apply(modifier=m.name)
 
 
-def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0, fill=0.0):
+def tear(bm, depth, holes=0.0, seed=0, band=(-9.0, 9.0), rip=1.0):
+    """Rags: eat the open edges back by an uneven amount (with the odd deep rip) and punch a few
+    holes. depth in m; holes = share of the surface lost to holes (0..~0.1); only open edges
+    with a height inside BAND (m, design scale) fray, so a waistband or tucked hem stays whole;
+    RIP scales the deep rips."""
+    import heapq
+
+    from mathutils import noise
+
+    off = Vector((seed * 3.7, seed * 1.3, seed * 2.1))
+    bm.verts.ensure_lookup_table()
+    dist = {}
+    heap = []
+    for v in bm.verts:
+        if FIT.z(band[0]) < v.co.z < FIT.z(band[1]) and any(e.is_boundary for e in v.link_edges):
+            dist[v] = 0.0
+            heapq.heappush(heap, (0.0, v.index, v))
+    lim = depth * 3
+    while heap:
+        d, _, v = heapq.heappop(heap)
+        if d > dist.get(v, 1e9) or d > lim:
+            continue
+        for e in v.link_edges:
+            w = e.other_vert(v)
+            nd = d + e.calc_length()
+            if nd < dist.get(w, 1e9):
+                dist[w] = nd
+                heapq.heappush(heap, (nd, w.index, w))
+
+    def line(co):
+        t = noise.noise(co * 22 + off) * 0.5 + 0.5
+        rip_ = max(0.0, noise.noise(co * 6 + off * 2) - 0.4) * 3.0 * rip  # deep rips every so often
+        return depth * (0.25 + 0.75 * t + rip_)
+
+    dead = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        d = min(dist.get(v, 1e9) for v in f.verts)
+        if d < line(c):
+            dead.append(f)
+        elif holes and noise.noise(c * 9 + off * 3) > 0.62 - holes * 2:
+            dead.append(f)
+    bmesh.ops.delete(bm, geom=dead, context="FACES")
+    # drop crumbs: islands of a few faces left between rips
+    bm.faces.ensure_lookup_table()
+    seen = set()
+    for f in list(bm.faces):
+        if f in seen:
+            continue
+        isl, stack = [], [f]
+        seen.add(f)
+        while stack:
+            g = stack.pop()
+            isl.append(g)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h not in seen:
+                        seen.add(h)
+                        stack.append(h)
+        if len(isl) < 40:
+            bmesh.ops.delete(bm, geom=isl, context="FACES")
+
+
+def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0, fill=0.0, rag=None):
     """Clone the body surface for keep_bones, trim with planes, push out, thicken."""
     me = BODY.data.copy()
     ob = bpy.data.objects.new(name, me)
@@ -201,6 +264,8 @@ def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0, fill=
             continue
         bmesh.ops.bisect_plane(bm, geom=geom_all, plane_co=Vector(point), plane_no=Vector(normal),
                                clear_outer=True)
+    if rag:  # (depth, holes, seed)
+        tear(bm, *rag)
     # drop tiny islands left by trimming
     bm.to_mesh(me)
     bm.free()
@@ -750,6 +815,45 @@ def kit_ranger():
     return P
 
 
+# ---------------------------------------------------------------- Castaway (base outfit)
+def kit_castaway():
+    """What the hero washes ashore in, before any gear: torn shirt, torn breeches, torn boots.
+    Class-free; every class starts in it and gear goes on over it."""
+    P = []
+    M["sailcloth"] = mat("Sailcloth", (0.11, 0.096, 0.074), 0.95, 0.0, ("noise", 130, 0.18))  # unbleached, filthy
+    M["breeches"] = mat("Breeches", (0.045, 0.043, 0.04), 0.95, 0.0, ("noise", 110, 0.2))
+    M["oldleather"] = mat("OldLeather", (0.055, 0.04, 0.03), 0.8, 0.0, ("noise", 50, 0.3))
+    shirt_bones = TORSO_ALL
+    # sleeves torn off at different lengths, untucked hem over the hips, open neck
+    sleeves = [c for c in arm_cut(0.38) if c[2] is ARM_L] + [c for c in arm_cut(0.27) if c[2] is ARM_R]
+    shirt = shell("Chest_Shirt", shirt_bones, sleeves + [((0, 0, 1.585), (0, 0, 1), ALL),
+                  ((0, 0, 0.97), (0, 0, -1), ALL)], 0.016, 0.004, M["sailcloth"], relax=30,
+                  rag=(0.03, 0.0, 1, (1.1, 9.0)))
+    neck = FIT.z(1.5)
+    drop_faces(shirt, lambda c: c.y < 0 and c.z > neck - 0.06 * (1 - min(1.0, abs(c.x) / 0.06))
+               and abs(c.x) < 0.06)  # torn-open collar
+    P.append(shirt)
+    # untucked shirt tail hanging loose over the waistband, hem torn (swings on the Skirt chains)
+    tail = lathe("Chest_ShirtTail", [(1.04, 0.19), (0.96, 0.212), (0.88, 0.228), (0.8, 0.238)], seg=56, sy=0.74,
+                 folds=0.008)
+    drop_faces(tail, lambda c: abs(c.x) > 0.19 and c.z < 0.9)  # side splits
+    fray(tail, 0.06, notch=4)
+    thicken(tail, 0.004)
+    finish(tail, M["sailcloth"])
+    rig_by_transfer(tail)
+    P.append(tail)
+    # legs torn off below the knee, one longer than the other; the waistband stays whole
+    legs = [((0, 0, 0.36), (0, 0, -1), LEG_L), ((0, 0, 0.44), (0, 0, -1), LEG_R)]
+    breeches = shell("Legs_Breeches", LEGS, [(FIT.p(p), n, r) for p, n, r in legs], 0.008, 0.004, M["breeches"],
+                     relax=8, rag=(0.035, 0.0, 2, (-9.0, 0.8), 0.35))
+    P.append(breeches)
+    boots = shell("Feet_Boots", FEET, leg_cut(0.27, keep_lower=True), 0.013, 0.011, M["oldleather"],
+                  relax=20, fill=0.009, rag=(0.025, 0.0, 3))
+    P.append(boots)
+    P += add_ember(shirt)
+    return P
+
+
 # ---------------------------------------------------------------- Mage
 def kit_mage():
     """Mage kit, Solasi look: long pale robe, deep cowl, dark wraps with glyphs, staff."""
@@ -871,7 +975,7 @@ STARTER_TAKE_IN = {"warrior": {"Belt_": 0.9}}
 
 if __name__ == "__main__":
     CLASS, _, TIER = KIT.partition("_")
-    pieces = {"warrior": kit_warrior, "ranger": kit_ranger, "mage": kit_mage}[CLASS]()
+    pieces = {"warrior": kit_warrior, "ranger": kit_ranger, "mage": kit_mage, "castaway": kit_castaway}[CLASS]()
     lay_on_body(pieces)
     if TIER == "starter":
         for p in [p for p in pieces if p.name.startswith(STARTER_DROP[CLASS])]:

@@ -36,7 +36,8 @@ CAPE_X, CAPE_Y = 0.10, 0.18
 KEEP_OLD = 0.3
 
 # which pieces hang on which chains: name prefix -> (skirt, cape)
-SKIRT_PIECES = ("Chest_HauberkSkirt", "Chest_Aketon", "Chest_LeineSkirt", "Chest_RobeSkirt", "Belt_RopeSash")
+SKIRT_PIECES = ("Chest_HauberkSkirt", "Chest_Aketon", "Chest_LeineSkirt", "Chest_RobeSkirt", "Belt_RopeSash",
+                "Chest_ShirtTail")
 CAPE_PIECES = ("Back_Mantle", "Back_MantleFringe", "Head_Cowl", "Head_Hood")
 
 

@@ -179,7 +179,11 @@ SEALS = {"Legs_Hose": ({"LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightL
          "Legs_Trews": ({"Hips", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg"}, 0.22, 1.05),
          # body shirts: the chest and back skin can't show through mail or cloth in motion
          "Chest_Hauberk": (TORSO, 1.0, 1.47), "Chest_Aketon": (TORSO, 1.0, 1.47),
-         "Chest_Leine": (TORSO, 1.0, 1.47), "Chest_Robe": (TORSO, 1.0, 1.47)}
+         "Chest_Leine": (TORSO, 1.0, 1.47), "Chest_Robe": (TORSO, 1.0, 1.47),
+         # castaway rags: torn edges only (no holes), so the skin under them can go; deep bends
+         # in captured motion (knee ~120, shoulder ~160 deg) would push it through
+         "Chest_Shirt": (TORSO | {"Hips"}, 0.95, 1.47),
+         "Legs_Breeches": ({"Hips", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg"}, 0.52, 1.05)}
 # Arms raised overhead stretch the skin out of a sleeve or glove cuff: where a sleeve covers the
 # whole upper arm and a glove or wrap meets that sleeve on the forearm, the arm skin is removed too.
 UPPER_ARMS = {"LeftUpperArm", "RightUpperArm"}
