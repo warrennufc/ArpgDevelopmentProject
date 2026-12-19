@@ -179,7 +179,13 @@ SEALS = {"Legs_Hose": ({"LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightL
          "Legs_Trews": ({"Hips", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg"}, 0.22, 1.05),
          # body shirts: the chest and back skin can't show through mail or cloth in motion
          "Chest_Hauberk": (TORSO, 1.0, 1.47), "Chest_Aketon": (TORSO, 1.0, 1.47),
-         "Chest_Leine": (TORSO, 1.0, 1.47), "Chest_Robe": (TORSO, 1.0, 1.47)}  # stylised hands are big: knuckles pushed through the leather
+         "Chest_Leine": (TORSO, 1.0, 1.47), "Chest_Robe": (TORSO, 1.0, 1.47)}
+# Arms raised overhead stretch the skin out of a sleeve or glove cuff: where a sleeve covers the
+# whole upper arm and a glove or wrap meets that sleeve on the forearm, the arm skin is removed too.
+UPPER_ARMS = {"LeftUpperArm", "RightUpperArm"}
+LOWER_ARMS = {"LeftLowerArm", "RightLowerArm"}
+ARM_SEALS = [("Chest_Aketon", UPPER_ARMS), ("Chest_Leine", UPPER_ARMS), ("Chest_Robe", UPPER_ARMS),
+             (("Chest_Aketon", "Hands_Gloves"), LOWER_ARMS), (("Chest_Robe", "Hands_Wraps"), LOWER_ARMS)]  # stylised hands are big: knuckles pushed through the leather
 
 
 # An inner layer fully hidden by an outer one loses its torso faces by bone: in motion the layers
@@ -217,8 +223,10 @@ def seal_layers():
 def seal_body(body):
     """Delete body faces whose vertices all lean on bones a sealing piece covers."""
     before = len(body.data.polygons)
-    for piece, (bones, zmin, zmax) in SEALS.items():
-        if not any(o.name.startswith(piece) for o in worn()):
+    entries = list(SEALS.items()) + [(need, (bones, 0.0, 9.0)) for need, bones in ARM_SEALS]
+    for piece, (bones, zmin, zmax) in entries:
+        need = (piece,) if isinstance(piece, str) else piece
+        if not all(any(o.name.startswith(p) for o in worn()) for p in need):
             continue
         names = {g.index: g.name for g in body.vertex_groups}
         inside = set()
