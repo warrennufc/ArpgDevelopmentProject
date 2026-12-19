@@ -1003,8 +1003,9 @@ def castaway_hair():
             return (Vector((0, 0.25, -1)) + Vector((rng.uniform(-0.3, 0.3), 0, 0))).normalized()
         return (to.normalized() * 0.8 + d * 0.2).normalized()
 
-    top_hair = locks("Head_Hair", top_roots, top_flow, count=210, length=(0.17, 0.28), width=(0.008, 0.013),
-                     segs=7, lift=0.007, seed=7, taper=0.7)
+    top_hair = locks("Head_Hair", top_roots, top_flow, count=120, length=(0.17, 0.28), width=(0.011, 0.017),
+                     segs=8, lift=0.007, seed=7, taper=0.93, flat=0.55, kink=0.07, tip=1.3,
+                     mass=(0.8, 3000))
     # beard: jaw, chin, cheeks and the throat under the jaw; lips and nose left clear
     jaw = ARM.data.bones.get("Jaw")
     mouth_z = (jaw.head_local.z if jaw else h0.z - 0.06) + 0.048
@@ -1032,8 +1033,8 @@ def castaway_hair():
     def beard_len(p, rng):
         return rng.uniform(0.04, 0.07) if p.z < chin_z + 0.01 else rng.uniform(0.018, 0.032)
 
-    beard = locks("Head_Beard", roots, beard_flow, count=370, length=beard_len, width=(0.005, 0.0085), segs=4,
-                  lift=0.003, seed=9, taper=0.75)
+    beard = locks("Head_Beard", roots, beard_flow, count=230, length=beard_len, width=(0.007, 0.011), segs=4,
+                  lift=0.003, seed=9, taper=0.93, flat=0.6, kink=0.1, tip=1.3, mass=(0.8, 3300))
     stubble = shell("Head_BeardBase", {"Head", "Neck", "Jaw"}, [], 0.002, 0.002, M["hair"], relax=3)
     keep = {i for i, v in enumerate(stubble.data.vertices)}
     del keep
@@ -1043,10 +1044,17 @@ def castaway_hair():
     return [base, top_hair, beard, stubble]
 
 
-def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, taper=0.85):
-    """Clumped hair locks: tapered, flattened three-sided tubes grown from ROOTS (point, normal), each
-    step steered by FLOW(p, n, d, i, rng) and kept just off the skin. LENGTH is a (min, max) range or
-    a function (p, rng). Rigid on the Head bone."""
+def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, taper=0.85, flat=0.4,
+          kink=0.18, tip=1.0, mass=None):
+    """Hair locks: tapered, flattened three-sided tubes grown from ROOTS (point, normal), each step
+    steered by FLOW(p, n, d, i, rng) and kept just off the skin. LENGTH is a (min, max) range or a
+    function (p, rng). Rigid on the Head bone.
+    FLAT squashes the cross-section into a ribbon (1 = round); the ribbon's up axis is carried along
+    the lock (no twisting where it leaves the skin). KINK is the wobble per step, mostly from a smooth
+    field over the head so neighbouring locks bend together. TIP > 1 keeps the lock full for longer.
+    MASS = (scale, tris): a solid hair volume under the locks, grown from the same paths (fat tubes,
+    voxel-merged, decimated to TRIS), so the locks read as the surface of a head of hair rather than
+    separate strings with gaps between them."""
     from mathutils.bvhtree import BVHTree
 
     rng = random.Random(seed)
@@ -1055,7 +1063,28 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
     roots = list(roots)
     rng.shuffle(roots)
     bm = bmesh.new()
+    mb = bmesh.new() if mass else None
     sides = 3
+
+    def field(q, i):  # smooth wobble shared by neighbouring locks (waves through the hair)
+        f = 38.0
+        return Vector((math.sin(q.y * f + q.z * 21 + i * 0.7), math.sin(q.z * f + q.x * 27 + 1.3),
+                       math.sin(q.x * f + q.y * 23 + i * 0.5 + 2.1)))
+
+    def tube(b, pts, ups, w, n_sides, fl, shrink):
+        rings, up = [], ups[0]
+        for i, c in enumerate(pts):
+            tg = (pts[min(i + 1, segs)] - pts[max(i - 1, 0)]).normalized()
+            up = (up - tg * up.dot(tg))  # parallel transport: no flips away from the skin
+            up = up.normalized() if up.length > 1e-6 else ups[i]
+            sd = tg.cross(up).normalized()
+            r = w * (1 - taper * (i / segs) ** tip) * shrink
+            rings.append([b.verts.new(c + sd * math.cos(a) * r + up * math.sin(a) * r * fl)
+                          for a in (2 * math.pi * k / n_sides for k in range(n_sides))])
+        for a, c in zip(rings, rings[1:]):
+            for k in range(n_sides):
+                b.faces.new((a[k], a[(k + 1) % n_sides], c[(k + 1) % n_sides], c[k]))
+
     for p, nrm in roots[:count]:
         if nrm.length < 0.5:
             continue
@@ -1074,26 +1103,38 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
                 q = loc + n2 * gap
             pts.append(q.copy())
             ups.append(n2.copy())
-            jit = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * 0.18
+            jit = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * kink * 0.35
+            jit += field(q, i) * kink * 0.65
             d = (flow(q, n2, d, i + 1, rng) * 0.75 + d * 0.25 + jit).normalized()
             q = q + d * (L / segs)
-        rings = []
-        for i, (c, n2) in enumerate(zip(pts, ups)):
-            tg = (pts[min(i + 1, segs)] - pts[max(i - 1, 0)]).normalized()
-            sd = tg.cross(n2)
-            sd = sd.normalized() if sd.length > 1e-6 else Vector((1, 0, 0))
-            r = w * (1 - taper * i / segs)
-            rings.append([bm.verts.new(c + sd * math.cos(a) * r + n2 * math.sin(a) * r * 0.4)
-                          for a in (2 * math.pi * k / sides for k in range(sides))])
-        for a, b in zip(rings, rings[1:]):
-            for k in range(sides):
-                bm.faces.new((a[k], a[(k + 1) % sides], b[(k + 1) % sides], b[k]))
+        tube(bm, pts, ups, w, sides, flat, 1.0)
+        if mb is not None:  # the volume follows the lock but stops short of its tip
+            sunk = [c - u * w * 0.6 for c, u in zip(pts, ups)]  # sits under the locks, toward the skin
+            tube(mb, [pts[0] - ups[0] * lift] + sunk[1:], ups, w, 6, 0.7, mass[0])
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     bm.free()
     ob = bpy.data.objects.new(name, me)
     link(ob)
     finish(ob, M["hair"])
+    if mb is not None:
+        mm = bpy.data.meshes.new(name + "_mass")
+        mb.to_mesh(mm)
+        mb.free()
+        mo = bpy.data.objects.new(name + "_mass", mm)
+        link(mo)
+        rm = mo.modifiers.new("r", "REMESH")
+        rm.mode = "VOXEL"
+        rm.voxel_size = 0.004
+        sm = mo.modifiers.new("s", "SMOOTH")
+        sm.factor, sm.iterations = 1.0, 16
+        apply_all(mo)
+        dec = mo.modifiers.new("d", "DECIMATE")
+        dec.ratio = min(1.0, mass[1] / max(1, sum(len(f.vertices) - 2 for f in mm.polygons)))
+        apply_all(mo)
+        finish(mo, M["hair"])
+        ob = join(name, [ob, mo])
+        me = ob.data
     g = ob.vertex_groups.new(name="Head")
     g.add(list(range(len(me.vertices))), 1.0, "REPLACE")
     bind(ob)

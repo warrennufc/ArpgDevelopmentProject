@@ -29,7 +29,7 @@ SLOT_BUDGET = {"Head": 2600, "Shoulders": 2400, "Chest": 7000, "Hands": 1600, "B
 KEEP = {"Chest_Ember", "Chest_EmberSetting"}  # tiny, hand-built, keep exact
 # the castaway base outfit is what the hero wears most and is seen closest: a denser budget
 # (whole hero ~45k tris; see ../performance-budget.md)
-HERO_BUDGET = {"Chest": 10500, "Legs": 6000, "Feet": 4000, "Head": 17000}  # Head = hair + beard locks
+HERO_BUDGET = {"Chest": 10500, "Legs": 6000, "Feet": 4000, "Head": 19600}  # Head = hair + beard locks and their volumes
 HERO_BODY_BUDGET = 9000
 if WHAT.startswith("castaway"):
     SLOT_BUDGET = dict(SLOT_BUDGET, **HERO_BUDGET)
