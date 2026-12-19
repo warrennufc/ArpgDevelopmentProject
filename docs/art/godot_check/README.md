@@ -20,3 +20,12 @@ Result 2026-12-18: base body 23k tris, Warrior 28.6k, Ranger 31.9k, Mage 31.6k
 `bench.gd` is the performance benchmark (see ../performance-budget.md) and
 `lineup.gd` renders the three kits with `style=pbr` or `style=painterly`
 (copy `assets/shaders/painterly.gdshader` and the `_merged` glbs next to it).
+
+`rags_check.gd` renders the castaway rags outfit (weapons hidden) through a run
+cycle and the highest overhead swing in the mocap clips, from the game camera,
+front and back, to look for skin poking through the rags. Sheet 2026-12-19:
+project files `art/castaway_rags_run_overhead_check.png`. QA will replace the eye
+check with an automated vertex test.
+
+These scripts are tools: they live outside `scripts/` and `tests/`, so gdlint
+and gdformat do not cover them, and game code must never preload them.
