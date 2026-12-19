@@ -48,7 +48,7 @@ What each input does in each phase of the hero's current action:
 | Idle or walking | Moves | Starts | Starts | Starts |
 | Windup (before contact) | Waits; buffered move starts after contact | Buffered (0.3 s) | Buffered (0.3 s) | **Cancels at once** (M, 2026-12-19) |
 | Contact frame | Waits one frame | Buffered | Buffered | Fires on the next frame |
-| Recovery | Cancels recovery; walking starts, blend out 0.08 s | Buffered, fires when recovery ends | Cancels recovery | Cancels recovery |
+| Recovery | Cancels recovery; walking starts, blend out `recovery_blend_out` | Buffered, fires when recovery ends | Cancels recovery | Cancels recovery |
 | Dodge in progress | Buffered for the dodge's end | Buffered (0.3 s) | Buffered (0.3 s) | Ignored (on cooldown) |
 | Hero flinch (hit by a mob) | Allowed; a flinch never roots | Allowed | Allowed | Allowed |
 
@@ -110,12 +110,13 @@ Inspired by Magicka's element mixing, the ground and weather react to damage typ
 
 ## Numbers
 
-All values go in one `CombatFeel` resource in `data/` (or project settings where noted), so QA can assert them.
+All values go in one `CombatFeel` resource in `data/` (or project settings where noted), so QA can assert them. Every timing in this spec, presentation timings included, is read from its named key here; tests and code never copy the number.
 
 | Value | Target | Where |
 | --- | --- | --- |
 | `physics/common/physics_ticks_per_second` | 120 | Project settings |
 | `physics/common/physics_interpolation` | on | Project settings |
+| `logic_response_ticks` | 1 | `CombatFeel` |
 | Logic response | ≤ 1 physics tick (8.3 ms) | All actions |
 | Press to pixels | ≤ 50 ms at 60 Hz, ≤ 30 ms at 144 Hz | Hand-measured |
 | Worst combat frame | ≤ 2 × median frame time | Stress fight |
@@ -125,11 +126,14 @@ All values go in one `CombatFeel` resource in `data/` (or project settings where
 | `melee_magnet_radius` | 1.0 m | `CombatFeel` |
 | `gap_closer_max_time` | 0.35 s | Class skill specs |
 | `gap_closer_snap_radius` | 2.0 m | Class skill specs |
-| `recovery_blend_out` | 0.08 s | Spec 0002 |
+| `recovery_blend_out` | 0.08 s | `CombatFeel` (used by spec 0002) |
 | Mob tell (> 15% life) | ≥ 0.5 s | Mob specs |
 | Boss tell (> 30% life) | ≥ 0.8 s plus ground marker | Boss specs |
-| `shake_max_px` / `shake_stack_cap_px` / `shake_decay` | 6 px / 8 px / 0.15 s | Spec #24 |
-| Foot slide per step | ≤ 5 cm | Art |
+| `shake_max_px` / `shake_stack_cap_px` / `shake_decay` | 6 px / 8 px / 0.15 s | `CombatFeel` (used by #24) |
+| `foot_slide_max` | 0.05 m per step | `CombatFeel` (Art and Animation tests) |
+| `steam_puff_time` | 2.0 s | `CombatFeel` (section 8) |
+| `brush_fire_spread_speed` / `brush_fire_time` | 1.0 m/s / 4.0 s | `CombatFeel` (section 8) |
+| `ice_slow` | 20% | `CombatFeel` (section 8) |
 
 ## Reference ranges for the later tempo pass (not targets)
 
