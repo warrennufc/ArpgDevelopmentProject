@@ -246,6 +246,35 @@ def eye_texture():
     return img
 
 
+# Stylised hero proportions (M chose this 2026-12-19 for the painted look): a larger head, big
+# readable hands and sturdier feet, so the figure reads from the isometric camera like a painted
+# adventure hero rather than a realistic body. Scales are blended in smoothly at the neck,
+# wrists and ankles; the joint helpers move with the mesh, so the skeleton follows.
+STYLISE = os.environ.get("EMBER_STYLISE", "1") == "1"
+HEAD_SCALE, HAND_SCALE, FOOT_SCALE = 1.22, 1.3, 1.15
+
+
+def _blend_scale(B, pivot, w, k):
+    B[:] = pivot + (B - pivot) * (1.0 + (k - 1.0) * w[:, None])
+
+
+def stylise(B, joint):
+    head = joint["joint-head"]
+    w = smooth(head[2] - 0.05, head[2] + 0.025, B[:, 2])
+    _blend_scale(B, head, w, HEAD_SCALE)
+    for s, sign in (("l", 1.0), ("r", -1.0)):
+        wrist, elbow = joint["joint-%s-hand" % s], joint["joint-%s-elbow" % s]
+        d = (wrist - elbow) / np.linalg.norm(wrist - elbow)
+        t = (B - wrist) @ d
+        side = smooth(0.12, 0.2, B[:, 0] * sign)  # only this arm's side of the body
+        near = smooth(0.26, 0.21, np.linalg.norm(B - wrist, axis=1))  # the hand, not the thigh beside it
+        _blend_scale(B, wrist, smooth(-0.035, 0.015, t) * side * near, HAND_SCALE)
+        ankle = joint["joint-%s-ankle" % s]
+        floor = np.array([ankle[0], ankle[1], 0.0])
+        wf = smooth(ankle[2] + 0.04, ankle[2] - 0.01, B[:, 2]) * smooth(0.0, 0.04, B[:, 0] * sign)
+        _blend_scale(B, floor, wf, FOOT_SCALE)
+
+
 def main():
     V, VT, F = read_obj(os.path.join(DATA, "3dobjs", "base.obj"))
     for name, w in TARGETS:
@@ -261,6 +290,9 @@ def main():
         if g and g.startswith("joint-"):
             cubes.setdefault(g, set()).update(vi)
     joint = {g: B[sorted(ix)].mean(0) for g, ix in cubes.items()}
+    if STYLISE:
+        stylise(B, joint)
+        joint = {g: B[sorted(ix)].mean(0) for g, ix in cubes.items()}
 
     # ---- mesh (all verts so weight indices match; only body faces)
     me = bpy.data.meshes.new("Body")

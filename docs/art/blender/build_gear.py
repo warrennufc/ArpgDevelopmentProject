@@ -332,11 +332,12 @@ def kit_warrior():
     pieces.append(helm)
 
     # aventail: mail cape from the helm rim to the shoulders
-    avent = lathe("Head_Aventail", [(1.70, 0.124), (1.64, 0.13), (1.59, 0.16), (1.54, 0.21),
-                                    (1.495, 0.24)], seg=48, sy=0.85, center=(0, 0.012))
-    thicken(avent, 0.008)
-    finish(avent, M["mail"])
-    rig_by_transfer(avent)
+    # mail aventail: a shell of the neck and shoulder tops, so it drapes like a mail collar
+    # (the whole neck up to the jaw line, rising into the helmet)
+    avent = shell("Head_Aventail", {"Neck", "UpperChest", "Chest", "LeftShoulder", "RightShoulder"},
+                  [((0, 0, 1.43), (0, 0, -1), ALL),
+                   ((0.21, 0, 0), (1, 0, 0), ALL), ((-0.21, 0, 0), (-1, 0, 0), ALL)],
+                  0.046, 0.006, M["mail"], relax=20)
     pieces.append(avent)
 
     # belt + buckle
@@ -361,12 +362,13 @@ def kit_warrior():
     # spaulders: layered steel lames over the deltoids
     for side, sx in ((1, "_l"), (-1, "_r")):
         sh = arm_pts(side)[0]
-        for i, (dz, r) in enumerate(((0.05, 0.125), (-0.005, 0.12), (-0.055, 0.112))):
+        # flatter, closer lames that cap the deltoid instead of ballooning off it
+        for i, (dz, r) in enumerate(((0.04, 0.1), (-0.005, 0.095), (-0.048, 0.09))):
             bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=r,
-                                                 location=sh + Vector((0.035 * side + 0.012 * i * side, 0, dz)))
+                                                 location=sh + Vector((0.03 * side + 0.01 * i * side, 0, dz)))
             sp = bpy.context.object
             sp.name = "Shoulders_Lame%d%s" % (i, sx)
-            sp.scale = (1.05, 1.0, 0.5)
+            sp.scale = (1.0, 0.95, 0.38)
             bpy.ops.object.transform_apply(scale=True)
             bm = bmesh.new()
             bm.from_mesh(sp.data)
