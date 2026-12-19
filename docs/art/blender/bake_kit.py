@@ -121,8 +121,9 @@ def field_bake():
         big.inputs["Scale"].default_value = 3.5
         big.inputs["Detail"].default_value = 6
         fine = nt.nodes.new("ShaderNodeTexNoise")
-        fine.inputs["Scale"].default_value = 38
-        fine.inputs["Detail"].default_value = 10
+        fine.inputs["Scale"].default_value = 16  # broad, distorted dabs read as brush strokes, not grit
+        fine.inputs["Detail"].default_value = 3
+        fine.inputs["Distortion"].default_value = 1.6
         sep = nt.nodes.new("ShaderNodeSeparateXYZ")
         half = nt.nodes.new("ShaderNodeMath")
         half.operation = "MULTIPLY"
@@ -180,9 +181,13 @@ def smooth(e0, e1, x):
 cloth = 1.0 - metal
 lum = (col * np.array([0.3, 0.59, 0.11], dtype=np.float32)).sum(-1, keepdims=True)
 col = col * 0.7 + lum * 0.3  # faded dyes
-grime = np.array([0.03, 0.025, 0.018], dtype=np.float32)
-base = col * (0.35 + 0.65 * ao[..., None]) + grime * (1 - ao[..., None]) * 0.4  # dirt packed into folds
-base = base * (0.8 + 0.4 * grit[..., None])  # grit and uneven weave
+# hand-painted pass: occlusion is painted cool and dark (not neutral grey), colour drifts warm/cool
+# across a piece in broad patches, brush dabs vary the value, and exposed edges catch a warm light
+grime = np.array([0.022, 0.026, 0.045], dtype=np.float32)
+base = col * (0.4 + 0.6 * ao[..., None]) + grime * (1 - ao[..., None]) * 0.5  # cool dirt packed into folds
+drift = (stain - 0.5)[..., None] * np.array([0.16, 0.02, -0.12], dtype=np.float32)  # warm <-> cool patches
+base = base * (1.0 + drift)
+base = base * (0.86 + 0.28 * grit[..., None])  # brush dabs
 blot = smooth(0.52, 0.68, stain)  # old stains and sweat marks
 base = base * (1 - 0.35 * blot[..., None])
 mud = np.array([0.04, 0.03, 0.02], dtype=np.float32)
@@ -193,7 +198,8 @@ rust = np.array([0.04, 0.026, 0.018], dtype=np.float32)  # dark, dull brown: the
 base = base * (1 - rust_m[..., None] * 0.6) + rust * rust_m[..., None] * 0.6
 edge = np.clip((ao - 0.93) / 0.07, 0, 1)
 base = base + (edge * metal * (1 - rust_m) * 0.04)[..., None]  # only exposed edges keep a dull shine
-base = base + (edge * cloth * grit * 0.025)[..., None]  # scuffed, rubbed-pale leather and wool edges
+warm_edge = np.array([0.05, 0.038, 0.026], dtype=np.float32)
+base = base + edge[..., None] * cloth[..., None] * warm_edge * (0.6 + 0.8 * grit[..., None])  # painted edge light
 base = np.clip(base, 0, 1)
 metal = metal * (1 - rust_m * 0.4)
 mr = np.zeros_like(col)
