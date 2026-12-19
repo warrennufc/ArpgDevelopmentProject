@@ -51,12 +51,17 @@ one run on the target PC.
 | Item | Triangles | Textures |
 |---|---|---|
 | Hero, dressed | up to 30k (now 29k to 32k) | 2048 body + 2048 kit atlas |
+| Hero castaway (realistic body, hair cards) | 71.5k now, stop at 80k | + 512x1024 hair strand texture (alpha cut-out) |
 | Common enemy | 8k to 12k | one 1024 atlas |
 | Elite / champion | 15k to 20k | 2048 atlas |
 | Act boss | 40k to 60k | two 2048 atlases |
 | Whole screen incl. world and shadow casters | 1.5M to 2M | VRAM under 2 GB |
 
-- One mesh per character (merge on export), at most 3 materials.
+- One mesh per character (merge on export), at most 3 materials (the hero uses 4: skin, eyes, kit, hair cards).
+- Hair stop line (19 Dec): the hero is the only character this close to the player, so it can carry
+  about 80k. Past that, at the fixed isometric camera the head is roughly 25 px tall at 1080p and more
+  cards add overdraw (alpha cut-out layers) without visible detail. Realism from here comes from
+  shading (hair shader, painterly pass), not triangles. Enemies stay at their budgets above.
 - Lights: one directional with shadows, up to 16 visible omni/spot lights,
   2 to 4 of them shadowed (the hero's ember light and big fires).
 - VFX: up to about 2,000 live particles; glow on. Damage-type colours per the

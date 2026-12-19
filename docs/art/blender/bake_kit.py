@@ -26,7 +26,8 @@ sc.render.engine = "CYCLES"
 sc.cycles.device = "CPU"
 sc.render.bake.margin = 8
 sc.render.bake.use_selected_to_active = False  # the body file keeps this on from its normal-map bake
-gear = [o for o in bpy.data.objects if o.type == "MESH" and o.name not in SKIP]
+gear = [o for o in bpy.data.objects if o.type == "MESH" and o.name not in SKIP
+        and not o.name.endswith("Cards")]  # hair cards keep their own alpha strand texture
 
 
 def activate(obs):

@@ -970,6 +970,70 @@ def kit_castaway():
     return P
 
 
+def strand_texture(path, base, seed=3, size=(512, 1024), cols=4):
+    """Hair-card texture drawn in code: COLS variants side by side, each a bundle of thin strands
+    (roots at the top, ragged tapered tips toward the bottom) with gaps between them in the alpha,
+    per-strand shade jitter, darker roots and a few stray hairs. RGBA PNG at PATH."""
+    import numpy as np
+    from PIL import Image
+
+    rng = np.random.default_rng(seed)
+    W, Hh = size
+    cw = W // cols
+    col = np.zeros((Hh, W, 3), np.float32)
+    alpha = np.zeros((Hh, W), np.float32)
+    v = np.arange(Hh) / (Hh - 1)
+    for c in range(cols):
+        n = 70 + 10 * c
+        for _ in range(n):
+            x0 = c * cw + rng.uniform(0.08, 0.92) * cw
+            end = rng.uniform(0.55, 1.0) if rng.random() > 0.15 else rng.uniform(0.25, 0.55)
+            amp, fr, ph = rng.uniform(0.5, 4.0), rng.uniform(1.0, 3.5), rng.uniform(0, 6.3)
+            drift = rng.uniform(-0.06, 0.06) * cw
+            wid = rng.uniform(0.7, 1.6)
+            shade = rng.uniform(0.5, 1.2)
+            for y in range(int(end * (Hh - 1))):
+                t = v[y]
+                x = x0 + drift * t + amp * np.sin(fr * 6.283 * t + ph)
+                w = wid * (1 - 0.7 * (t / end) ** 3)  # thins toward its own tip
+                lo, hi = int(x - w - 1), int(x + w + 2)
+                for xi in range(max(lo, c * cw), min(hi, (c + 1) * cw)):
+                    a = max(0.0, 1 - abs(xi + 0.5 - x) / (w + 0.5))
+                    if a <= alpha[y, xi]:
+                        continue
+                    alpha[y, xi] = a
+                    root = 0.65 + 0.35 * min(1.0, t * 6)  # roots sit in shadow
+                    col[y, xi] = np.array(base) * shade * root
+    a = np.clip(alpha * 1.3, 0, 1)
+    srgb = np.where(col <= 0.0031308, col * 12.92, 1.055 * np.power(np.clip(col, 1e-6, 1), 1 / 2.4) - 0.055)
+    rgba = np.dstack([np.clip(srgb, 0, 1), a])
+    Image.fromarray((rgba * 255).astype(np.uint8), "RGBA").save(path)
+    return path
+
+
+def card_mat(name, base, path):
+    """Alpha-clipped, two-sided hair-card material (exports as glTF alphaMode MASK)."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    p = nt.nodes["Principled BSDF"]
+    img = bpy.data.images.load(path)
+    img.pack()
+    t = nt.nodes.new("ShaderNodeTexImage")
+    t.image = img
+    nt.links.new(t.outputs["Color"], p.inputs["Base Color"])
+    cut = nt.nodes.new("ShaderNodeMath")
+    cut.operation = "GREATER_THAN"
+    cut.inputs[1].default_value = 0.4
+    nt.links.new(t.outputs["Alpha"], cut.inputs[0])
+    nt.links.new(cut.outputs[0], p.inputs["Alpha"])
+    p.inputs["Roughness"].default_value = 0.55
+    m.use_backface_culling = False
+    if hasattr(m, "surface_render_method"):
+        m.surface_render_method = "DITHERED"
+    return m
+
+
 def castaway_hair():
     """Norse-Gaelic castaway (M, 19 Dec): long hair on top swept back and tied at the crown of the
     neck, short-cropped sides, and a full, rough beard with moustache. Salt-stiff, unkempt locks."""
@@ -1001,11 +1065,16 @@ def castaway_hair():
         to = tie - p
         if to.length < 0.02 or p.y > tie.y - 0.005:
             return (Vector((0, 0.25, -1)) + Vector((rng.uniform(-0.3, 0.3), 0, 0))).normalized()
-        return (to.normalized() * 0.8 + d * 0.2).normalized()
+        t = to.normalized()
+        if t.dot(nrm) < 0:  # follow the skull's curve instead of diving into it (no crumpled cards)
+            t = t - nrm * t.dot(nrm) * 0.75
+        return (t.normalized() * 0.8 + d * 0.2).normalized()
 
-    top_hair = locks("Head_Hair", top_roots, top_flow, count=120, length=(0.17, 0.28), width=(0.011, 0.017),
-                     segs=8, lift=0.007, seed=7, taper=0.93, flat=0.55, kink=0.07, tip=1.3,
-                     mass=(0.8, 3000))
+    tex = strand_texture(os.path.join(OUT, "hair_strands.png"), (0.06, 0.036, 0.021))
+    M["haircards"] = card_mat("HairCards", (0.06, 0.036, 0.021), tex)
+    top_hair, top_cards = locks("Head_Hair", top_roots, top_flow, count=1300, length=(0.17, 0.28),
+                                width=(0.012, 0.02), segs=8, lift=0.006, seed=7, taper=0.5, kink=0.03,
+                                tip=1.5, mass=(0.5, 4000), card=(M["haircards"], 4))
     # beard: jaw, chin, cheeks and the throat under the jaw; lips and nose left clear
     jaw = ARM.data.bones.get("Jaw")
     mouth_z = (jaw.head_local.z if jaw else h0.z - 0.06) + 0.048
@@ -1033,19 +1102,22 @@ def castaway_hair():
     def beard_len(p, rng):
         return rng.uniform(0.04, 0.07) if p.z < chin_z + 0.01 else rng.uniform(0.018, 0.032)
 
-    beard = locks("Head_Beard", roots, beard_flow, count=230, length=beard_len, width=(0.007, 0.011), segs=4,
-                  lift=0.003, seed=9, taper=0.93, flat=0.6, kink=0.1, tip=1.3, mass=(0.8, 3300))
+    beard, beard_cards = locks("Head_Beard", roots, beard_flow, count=1000, length=beard_len,
+                               width=(0.008, 0.013), segs=5, lift=0.003, seed=9, taper=0.5, kink=0.1, tip=1.5,
+                               mass=(0.55, 4000), card=(M["haircards"], 4))
+    cards = join("Head_HairCards", [top_cards, beard_cards])
+    bind(cards)
     stubble = shell("Head_BeardBase", {"Head", "Neck", "Jaw"}, [], 0.002, 0.002, M["hair"], relax=3)
     keep = {i for i, v in enumerate(stubble.data.vertices)}
     del keep
     drop_faces(stubble, lambda c: not (c.y < front_y and h0.z - 0.1 < c.z < mouth_z + 0.02
                                        and not (abs(c.x) < 0.034 and c.z > mouth_z - 0.02)
                                        and not (abs(c.x) > 0.075 and c.z < mouth_z - 0.03)))
-    return [base, top_hair, beard, stubble]
+    return [base, top_hair, beard, stubble, cards]
 
 
 def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, taper=0.85, flat=0.4,
-          kink=0.18, tip=1.0, mass=None):
+          kink=0.18, tip=1.0, mass=None, card=None):
     """Hair locks: tapered, flattened three-sided tubes grown from ROOTS (point, normal), each step
     steered by FLOW(p, n, d, i, rng) and kept just off the skin. LENGTH is a (min, max) range or a
     function (p, rng). Rigid on the Head bone.
@@ -1054,7 +1126,10 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
     field over the head so neighbouring locks bend together. TIP > 1 keeps the lock full for longer.
     MASS = (scale, tris): a solid hair volume under the locks, grown from the same paths (fat tubes,
     voxel-merged, decimated to TRIS), so the locks read as the surface of a head of hair rather than
-    separate strings with gaps between them."""
+    separate strings with gaps between them.
+    CARD = (material, columns): grow textured hair cards instead of tubes (a flat strip per lock,
+    lying along the skin at a random height in LIFT..2.5*LIFT so cards stack in layers, UVs on one
+    random column of the strand texture). Returns (volume, cards) then; the volume needs MASS."""
     from mathutils.bvhtree import BVHTree
 
     rng = random.Random(seed)
@@ -1062,6 +1137,11 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
     skin = BVHTree.FromObject(BODY, dg)
     roots = list(roots)
     rng.shuffle(roots)
+    base_roots = list(roots)
+    while len(roots) < count and base_roots:  # more locks than root points: scatter around them
+        p, nrm = base_roots[len(roots) % len(base_roots)]
+        t = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * 0.006
+        roots.append((p + t - nrm * t.dot(nrm), nrm))
     bm = bmesh.new()
     mb = bmesh.new() if mass else None
     sides = 3
@@ -1085,20 +1165,40 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
             for k in range(n_sides):
                 b.faces.new((a[k], a[(k + 1) % n_sides], c[(k + 1) % n_sides], c[k]))
 
+    uvs = []
+
+    def strip(pts, ups, w, colm):  # flat textured card, up axis carried along like the tubes
+        up, prev = ups[0], None
+        for i, c in enumerate(pts):
+            tg = (pts[min(i + 1, segs)] - pts[max(i - 1, 0)]).normalized()
+            up = (up - tg * up.dot(tg))
+            up = up.normalized() if up.length > 1e-6 else ups[i]
+            sd = tg.cross(up).normalized()
+            r = w * (1 - taper * (i / segs) ** tip)
+            ring = (bm.verts.new(c - sd * r), bm.verts.new(c + sd * r))
+            if prev:
+                bm.faces.new((prev[0], prev[1], ring[1], ring[0]))
+                u0, u1 = colm / card[1], (colm + 1) / card[1]
+                uvs.append(((u0, 1 - (i - 1) / segs), (u1, 1 - (i - 1) / segs), (u1, 1 - i / segs), (u0, 1 - i / segs)))
+            prev = ring
+
     for p, nrm in roots[:count]:
         if nrm.length < 0.5:
             continue
+        if card:
+            lift_i = lift * rng.uniform(1.0, 2.5)
         L = length(p, rng) if callable(length) else rng.uniform(*length)
         w = rng.uniform(*width)
         d = flow(p, nrm, Vector((0, 0.3, -1)).normalized(), 0, rng)
         d = (d - nrm * d.dot(nrm) * 0.7).normalized()
-        q = p + nrm * lift
+        lf = lift_i if card else lift
+        q = p + nrm * lf
         pts, ups = [], []
         for i in range(segs + 1):
             loc, n2, _, _ = skin.find_nearest(q)
             if n2 is None:
                 n2 = nrm
-            gap = lift + 0.003 * i / segs
+            gap = lf + 0.003 * i / segs
             if loc is not None and (q - loc).dot(n2) < gap:
                 q = loc + n2 * gap
             pts.append(q.copy())
@@ -1107,16 +1207,26 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
             jit += field(q, i) * kink * 0.65
             d = (flow(q, n2, d, i + 1, rng) * 0.75 + d * 0.25 + jit).normalized()
             q = q + d * (L / segs)
-        tube(bm, pts, ups, w, sides, flat, 1.0)
+        if card:
+            strip(pts, ups, w, rng.randrange(card[1]))
+        else:
+            tube(bm, pts, ups, w, sides, flat, 1.0)
         if mb is not None:  # the volume follows the lock but stops short of its tip
             sunk = [c - u * w * 0.6 for c, u in zip(pts, ups)]  # sits under the locks, toward the skin
             tube(mb, [pts[0] - ups[0] * lift] + sunk[1:], ups, w, 6, 0.7, mass[0])
-    me = bpy.data.meshes.new(name)
+    me = bpy.data.meshes.new(name + ("Cards" if card else ""))
+    if card:
+        uvl = bm.loops.layers.uv.new("UVMap")
+        for f, uv in zip(bm.faces, uvs):
+            for lp, xy in zip(f.loops, uv):
+                lp[uvl].uv = xy
     bm.to_mesh(me)
     bm.free()
-    ob = bpy.data.objects.new(name, me)
+    ob = bpy.data.objects.new(me.name, me)
     link(ob)
-    finish(ob, M["hair"])
+    finish(ob, card[0] if card else M["hair"])
+    if card:
+        cards, ob = ob, None
     if mb is not None:
         mm = bpy.data.meshes.new(name + "_mass")
         mb.to_mesh(mm)
@@ -1133,13 +1243,15 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
         dec.ratio = min(1.0, mass[1] / max(1, sum(len(f.vertices) - 2 for f in mm.polygons)))
         apply_all(mo)
         finish(mo, M["hair"])
-        ob = join(name, [ob, mo])
-        me = ob.data
-    g = ob.vertex_groups.new(name="Head")
-    g.add(list(range(len(me.vertices))), 1.0, "REPLACE")
-    bind(ob)
-    ob["onbody"] = 1
-    return ob
+        ob = join(name, [ob, mo]) if ob else mo
+        ob.name = name
+    out = [o for o in (ob, cards if card else None) if o]
+    for o in out:
+        g = o.vertex_groups.new(name="Head")
+        g.add(list(range(len(o.data.vertices))), 1.0, "REPLACE")
+        bind(o)
+        o["onbody"] = 1
+    return tuple(out) if card else ob
 
 
 # ---------------------------------------------------------------- Mage
