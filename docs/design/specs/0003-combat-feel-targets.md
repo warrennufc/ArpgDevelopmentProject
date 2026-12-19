@@ -1,0 +1,166 @@
+# Spec 0003: Combat feel targets
+
+Issue: #35 (input matches output), feeds #3, #4, #5, #17, #22, #24 · Owner: Design (targets), Gameplay (engine and input), QA (checks), Art and Audio (presentation), World & Levels (reactive ground) · Status: proposed by Design; dodge-cancel rule decided by M on 2026-12-19
+
+Research behind these numbers: [docs/design/research/combat-feel.md](../research/combat-feel.md).
+
+## Goal
+
+M, 2026-12-19: "No stutter, fluid action. Combat should feel like the player is in control and absorbed into the game." Target: play like an action RPG built for the mouse (Diablo 3 style), feel as snappy as a top-down MOBA hero (League of Legends style), and let the world join the fight the way Magicka's elements do.
+
+This spec sets the rules that every combat spec (0001, 0002, and the dodge, skill and mob specs to come) must meet. It holds no tempo numbers (attack times, kill times, pack sizes). M parked those for the later tempo pass; the reference ranges at the end are input for that pass, not targets.
+
+## The five feel pillars
+
+1. **Instant.** Every press shows a change on the next rendered frame. Nothing waits for an animation to "get ready".
+2. **Never stuck.** Every state has a way out. The player can always move, dodge or change their mind within a short, known window.
+3. **What you see is what hits.** The swing trail, the arrow and the burst ring are the exact shape and moment of the damage. No hidden hitboxes, no late damage.
+4. **Smooth, every frame.** No hitches, no jitter, no frame spikes when a new effect appears for the first time.
+5. **The world fights too.** Rain, water, dry brush and ice change how skills behave, for mobs and for the hero, and the player can read it at a glance.
+
+## Rules
+
+### 1. Frame budget and smoothness (Gameplay, project settings)
+
+- **Physics at 120 ticks per second with physics interpolation on.** Interpolation removes the jitter that 60 Hz physics shows on 120 Hz and 144 Hz monitors. The faster tick wins back the latency that interpolation adds (Godot docs, "Fixing jitter, stutter and input lag"). Specs 0001 and 0002 keep their 1/60 s test tolerance, which a 120 Hz tick meets easily.
+- **Logic budget: one physics tick.** An attack, skill, dodge, move or facing change starts on the tick that reads the input, or the next one (8.3 ms at 120 Hz). This tightens #35's one-frame-at-60-Hz budget without changing its wording.
+- **End to end, press to pixels:** at most 50 ms on a 60 Hz screen with V-Sync on, at most 30 ms on a 144 Hz screen. QA measures it by hand (below).
+- **Frame pacing:** on the reference PC (RTX 3080 Ti) the game holds 144 fps in the 40-mob stress fight. On the minimum spec it holds 60 fps with a 1% low of at least 50 fps. During combat, no frame takes more than twice the median frame time.
+- **No first-time stutter.** Every material, particle effect and shader that a zone or the test floor can show is compiled while the level loads. Spawn each VFX once behind the loading screen and use Godot's pipeline precompilation for Forward+. The first cast of every skill produces no frame over 25 ms.
+- **No spawning on the hit frame.** Projectiles, damage numbers, hit VFX, decals and corpse effects come from pools that are filled at load. Nothing calls `instantiate()` during a fight.
+- **Display defaults:** Exclusive Fullscreen and V-Sync on, with the frame rate capped just below the monitor refresh (`refresh - refresh * refresh / 3600`, for example 138 fps at 144 Hz). This gives near no-V-Sync latency without tearing on G-Sync and FreeSync screens. Settings (#27) adds a "Low latency" toggle that sets the swapchain image count to 2, plus a V-Sync toggle.
+
+### 2. Input buffer (changes spec 0002)
+
+- **Window: 0.3 s.** A press made while an action is busy fires on the first legal frame if that frame comes within 0.3 s. If it doesn't, the press is dropped. This stops the "my character did three more swings after I let go" feeling. Spec 0002's "never dropped" becomes "never dropped inside the window".
+- **One slot, last press wins.** A new press replaces the buffered one, except that a buffered dodge can only be replaced by another dodge.
+- **Priority when two presses land on the same tick:** dodge, then skill, then basic attack, then movement.
+- **Holding is not buffering.** A held attack or skill repeats on the frame its recovery ends (0002). Releasing the button stops the repeat at once; nothing queued is left behind.
+
+### 3. Cancel matrix (changes spec 0002 and issue #17)
+
+M decided on 2026-12-19 that the dodge cancels anything, including a windup, so the player is never locked in.
+
+What each input does in each phase of the hero's current action:
+
+| Input → / Phase ↓ | Move | Basic attack | Skill | Dodge |
+| --- | --- | --- | --- | --- |
+| Idle or walking | Moves | Starts | Starts | Starts |
+| Windup (before contact) | Waits; buffered move starts after contact | Buffered (0.3 s) | Buffered (0.3 s) | **Cancels at once** (M, 2026-12-19) |
+| Contact frame | Waits one frame | Buffered | Buffered | Fires on the next frame |
+| Recovery | Cancels recovery; walking starts, blend out 0.08 s | Buffered, fires when recovery ends | Cancels recovery | Cancels recovery |
+| Dodge in progress | Buffered for the dodge's end | Buffered (0.3 s) | Buffered (0.3 s) | Ignored (on cooldown) |
+| Hero flinch (hit by a mob) | Allowed; a flinch never roots | Allowed | Allowed | Allowed |
+
+- **A dodge that cancels a windup** throws away the attack: no damage, no `hit_landed`, and no cooldown reduction from basic hits. A cancelled skill windup refunds its cooldown in full. Ending the action is never punished.
+- **Only stuns and freezes take control away** (#22: Stun 0.4 s, Freeze 1.5 s). A plain hit makes the hero flinch visually and never locks the controls.
+
+### 4. Aim, facing and targeting
+
+- **Facing snaps.** When an attack or skill starts, the hero faces the aim point on that tick, with no smoothing. Smoothing (spec 0001 `turn_speed`) is only for walking.
+- **Hover highlight.** The enemy under the cursor gets its outline and life bar on the same frame the cursor reaches it. The hover area is 1.3 times the enemy's collision radius, so small or fast mobs are easy to pick.
+- **Melee aim magnetism.** For melee basics and melee skills, if an enemy is hovered or within 1.0 m of the cursor's ground point, facing locks to that enemy's centre. Otherwise it uses the raw cursor direction. Ranged attacks and spells always use the raw cursor, so a precise player stays precise.
+- **Sticky click target (click-to-move scheme).** Holding left click on an enemy keeps attacking that enemy until it dies or the button is released, even if the cursor drifts off it.
+- **Skill casting mode** (setting, #21): **Quick cast** is the default; the skill fires at the cursor on key press. **Cast on release** shows the range and area while the key is held and fires when it is let go. Both use the same buffer and cancel rules.
+
+### 5. Getting into the fight (melee classes)
+
+M wants melee to "engage up close, with skills bringing you to the mobs". Every gap-closer skill (designed in the class threads) must meet these feel rules:
+
+- Travels 5 to 8 m in at most 0.35 s; the hero is never slower to arrive than walking would be.
+- Lands on the hovered enemy, or the enemy nearest the cursor within 2 m of the end point. It stops at that enemy's edge and never overshoots behind it.
+- Deals its hit on the landing frame, with the full five-layer impact (#24), so arriving *is* the attack.
+- Can be followed by any input buffered during travel, so leap, swing, swing chains without a gap.
+
+### 6. Animation serves the input (Art, Gameplay)
+
+- **The visual is the hit.** Each melee swing's trail is drawn along the attack's real damage shape (for example the axe's 150° arc at 3.0 m). The contact frame of the clip is the logic contact time (0002), checked by #35.
+- **Weapon as part of the body.** Both hands are held to the weapon's grip points with IK through the whole clip, and the weapon's follow-through carries into the recovery, never a snap back. A bow string and a staff's head move with the release frame.
+- **Attack speed scales smoothly.** Attack and cast speed scale the whole clip and all phases by the exact factor. There are no animation breakpoints where speed only changes in steps, a known pain point of older Diablo games.
+- **Movement keeps feet planted.** Foot sliding over 5 cm in a step counts as an Art bug, because it makes control feel floaty even when the logic is exact.
+
+### 7. Reading the fight (World & Levels, Art, Audio)
+
+- **Enemy tells.** A mob attack that can take more than 15% of the hero's life has a windup of at least 0.5 s with a visible pose and a sound. A boss attack that can take more than 30% has at least 0.8 s and a ground marker that shows its exact area. A dodge pressed when the tell starts must always be in time.
+- **Hits on mobs always read.** Every hit makes a normal mob flinch visibly (#24). The flinch is visual only: it never interrupts the mob's attack unless a Stagger or Stun status says so (#22).
+- **Kills feel big.** Overkill hits throw the body or burst it (approved gore direction). Diablo 3's designers note that exaggerated deaths were a big part of why its combat felt satisfying.
+- **Screen shake has a budget.** Shake only on heavy hits, the Leap landing and boss slams. Each shake is at most 6 px and dies out in 0.15 s, and overlapping shakes never add up past 8 px. The hero never shakes the screen with light attacks.
+- **The hero is always visible.** When a wall or tree hides the hero, an outline shows through.
+
+### 8. The world fights too (World & Levels, Design #22)
+
+Inspired by Magicka's element mixing, the ground and weather react to damage types. This builds on M's decision that every act has reactive weather hazards.
+
+| Surface or weather | Comes from | Effect |
+| --- | --- | --- |
+| **Wet** | Rain, shallow water, tide pools (Act 1 beach) | Lightning against Wet targets chains one extra jump. Frost against Wet targets Freezes at once. Fire dries the target and leaves a 2 s steam puff that blocks line of sight. |
+| **Dry brush** | Jungle undergrowth, straw, old sails | Fire sets it burning. The fire spreads 1 m per second for 4 s and Ignites anything standing in it. |
+| **Ice** | Frozen pools, caves (Act 2) | Anything on it moves 20% slower. Fire turns it into Wet ground. |
+| **Oil** | Lamps and barrels (Act 4 city) | Fire ignites it at once into a burning patch. |
+
+- The same rules apply to mobs and the hero, but the hero's own skills never damage the hero.
+- Every surface is readable from its look and sound at the edge of the camera view (15 m), and sounds different under foot.
+- A surface never deals more than 10% of the hero's life per second without a visible warning first.
+- The Alpha white test floor gets one Wet puddle and one Dry brush patch so the rules can be felt before any zone is built.
+
+### 9. Keep the player absorbed (Gameplay UI, Art)
+
+- The middle of the screen is for the fight. HUD panels stay at the edges; normal damage numbers are small and short-lived (crits larger, as 0002 says).
+- No pop-ups, tutorials or level-up windows interrupt control during combat. They wait until the fight ends or show at the edge without taking input.
+
+## Numbers
+
+All values go in one `CombatFeel` resource in `data/` (or project settings where noted), so QA can assert them.
+
+| Value | Target | Where |
+| --- | --- | --- |
+| `physics/common/physics_ticks_per_second` | 120 | Project settings |
+| `physics/common/physics_interpolation` | on | Project settings |
+| Logic response | ≤ 1 physics tick (8.3 ms) | All actions |
+| Press to pixels | ≤ 50 ms at 60 Hz, ≤ 30 ms at 144 Hz | Hand-measured |
+| Worst combat frame | ≤ 2 × median frame time | Stress fight |
+| First-cast frame | ≤ 25 ms | Every skill and VFX |
+| `input_buffer_time` | 0.3 s | `CombatFeel` |
+| `hover_radius_scale` | 1.3 | `CombatFeel` |
+| `melee_magnet_radius` | 1.0 m | `CombatFeel` |
+| `gap_closer_max_time` | 0.35 s | Class skill specs |
+| `gap_closer_snap_radius` | 2.0 m | Class skill specs |
+| `recovery_blend_out` | 0.08 s | Spec 0002 |
+| Mob tell (> 15% life) | ≥ 0.5 s | Mob specs |
+| Boss tell (> 30% life) | ≥ 0.8 s plus ground marker | Boss specs |
+| `shake_max_px` / `shake_stack_cap_px` / `shake_decay` | 6 px / 8 px / 0.15 s | Spec #24 |
+| Foot slide per step | ≤ 5 cm | Art |
+
+## Reference ranges for the later tempo pass (not targets)
+
+From the research, for the parked tempo pass: these games all keep a basic attack between about 0.5 and 1.0 s at the start of the game. Windup is usually around 30% of the attack (League of Legends' baseline windup share is 0.3). Most early Diablo 3 and Torchlight trash mobs die in one to three hits, so packs melt and the player keeps moving. Path of Exile 2 deliberately slows this down so each monster is an encounter. Our spec 0002 timings (0.65 to 0.85 s, windup 47 to 54%) are on the heavy side of that range; the tempo pass should look at windup share first.
+
+## Out of scope
+
+Tempo (attack times, kill times, pack density), class skill lists and trees, gear stats, mob rosters (other threads), the key rebinding screen (#21), sound assets.
+
+## How to test
+
+**Automated (QA, extends the #34 harness and #35 checks):**
+
+- Project settings: physics ticks are 120 and physics interpolation is on.
+- For attack, skill, dodge, move and facing: the state changes on the input tick or the next one.
+- Buffer: a press during recovery fires on the first legal tick; a press made more than 0.3 s before the first legal tick never fires; two presses keep only the last; a buffered dodge isn't replaced by an attack press.
+- Same-tick priority: dodge, skill, attack and move pressed on one tick run the dodge.
+- Cancel matrix: one test per cell. A dodge cancelling a windup deals no damage, emits no `hit_landed` and refunds a skill's cooldown.
+- Releasing a held attack leaves nothing queued: no attack starts after the current one.
+- Facing equals the aim direction on the windup's first tick.
+- Melee magnetism locks to an enemy within 1.0 m of the cursor and ignores one at 1.1 m; ranged attacks never lock.
+- Frame recorder in the 40-mob stress scene: no frame over 2 × the median; no `instantiate()` calls on hit ticks (count pooled objects before and after).
+- First-cast check: cast every skill once on a fresh load and record the worst frame (≤ 25 ms on CI is advisory; on the reference PC it must pass).
+- Wet + lightning chains one extra jump; Wet + frost Freezes; fire on Dry brush spreads at 1 m/s and stops after 4 s.
+
+**Hand measurement (QA, once per milestone):** film the mouse button and the screen with a phone at 240 fps. Count frames from the button going down to the first visible change, over 10 presses each for attack, dodge and move. Report the median in ms at 60 Hz and 144 Hz.
+
+**Playtest additions (QA checklist #19, section 4):**
+
+- *Mid-swing escape:* start a Warrior axe swing and press Space at once. The hero dodges straight away.
+- *Let go:* mash attack five times, then let go. The hero stops within 0.3 s.
+- *Pick the small one:* click a small mob inside a group of five. The right one is hit first time, 9 out of 10 tries.
+- *Leap, swing, swing:* chain a gap-closer into basic attacks with no visible pause.
+- *Rain test:* stand in the Wet puddle against the chaser and use the Mage's lightning. The extra chain is visible and audible.
