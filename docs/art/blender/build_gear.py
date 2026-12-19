@@ -666,6 +666,8 @@ def kit_ranger():
 def kit_mage():
     """Mage kit, Solasi look: long pale robe, deep cowl, dark wraps with glyphs, staff."""
     P = []
+    # dark hose under the robe: a wide lunge parts the kick pleat, and bare legs must not show
+    P.append(shell("Legs_Hose", LEGS, leg_cut(0.26), 0.004, 0.003, M["wrap"], relax=6))
     robe = shell("Chest_Robe", TORSO_ALL, arm_cut(0.85) + [((0, 0, 1.6), (0, 0, 1), ALL),
                  ((0, 0, 0.96), (0, 0, -1), ALL)], 0.014, 0.006, M["robe"], relax=30)
     P.append(robe)
