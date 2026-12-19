@@ -27,6 +27,10 @@ import sys
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import motion_metrics as mm  # noqa: E402
+
+FPS = 60  # every clip is keyed one source sample per frame at 60 fps
 TRUNK = ("Hips", "Spine", "Chest", "UpperChest", "Neck", "Head")
 FINGERS = {"Index": ("Proximal", "Intermediate", "Distal"), "Middle": ("Proximal", "Intermediate", "Distal"),
            "Ring": ("Proximal", "Intermediate", "Distal"), "Little": ("Proximal", "Intermediate", "Distal"),
@@ -142,14 +146,8 @@ def bvh_source(job, mapping):
         return [raw.samples[i][j].translation - hips[i] for j in LOOP_JOINTS]
 
     pmin, pmax = job.get("period", (30, 56))
-    best = None
-    for a in range(0, min(150, len(hips) - pmax - 1)):
-        fa = feat(a)
-        for period in range(pmin, pmax):
-            err = sum((x - y).length_squared for x, y in zip(fa, feat(a + period)))
-            if best is None or err < best[0]:
-                best = (err, a, period)
-    err, start, period = best
+    feats = [[tuple(v) for v in feat(i)] for i in range(len(hips))]
+    err, start, period = mm.best_cycle(feats, pmin, pmax)
     first = job["window"][0] + start
     turn = face_minus_y(hips[start + period] - hips[start])
     s = Source(src, mapping, range(first, first + period + 1), turn)
@@ -169,6 +167,7 @@ def bvh_source(job, mapping):
     # in place: drop the straight-line travel, keep sway and bob; remove constant lean
     h0, h1 = s.samples[0]["Hips"].translation.copy(), s.samples[-1]["Hips"].translation.copy()
     n = len(s.samples)
+    s.native_speed = mm.travel_speed(tuple(h0), tuple(h1), n - 1, FPS)
     lean = sum((x["Head"].translation - x["Hips"].translation for x in s.samples), Vector())
     roll = Matrix.Rotation(-math.atan2(lean.x, lean.z), 4, "Y")
     for i, smp in enumerate(s.samples):
@@ -202,6 +201,7 @@ def glb_source(job, mapping):
     s = Source(arm, mapping, frames)
     s.trunk_ref = None
     s.hip_floor = None  # relative to source rest hips
+    s.native_speed = None  # read from the planted feet after retargeting
     print(f"  {job['name']}: {job['action']} {len(frames)} keys")
     return s
 
@@ -224,6 +224,7 @@ def retarget(tgt, s, name, loop, grip=None, inplace=False):
     hips_src = mapping["Hips"]
     rest_hips_src = s.rest[hips_src].translation
     h0 = s.samples[0][hips_src].translation
+    feet = {"LeftToes": [], "RightToes": []}
     for i, smp in enumerate(s.samples):
         posed = {}
         for bone in tb:
@@ -262,10 +263,20 @@ def retarget(tgt, s, name, loop, grip=None, inplace=False):
             p_b.keyframe_insert("rotation_quaternion", frame=i, group=bn)
             if bn == "Hips":
                 p_b.keyframe_insert("location", frame=i, group=bn)
+        for foot, track in feet.items():
+            track.append(tuple(posed[foot].translation))
     fix_quats(act)
     if loop:
         close_loop(act)
-    return act
+    # native ground speed on OUR body, so Godot can play the loop at velocity / native_speed
+    contacts = None
+    if not loop:
+        speed = None
+    elif s.native_speed is not None:
+        speed = s.native_speed * ratio
+    else:
+        speed, contacts = mm.inplace_speed(feet["LeftToes"], feet["RightToes"], FPS)
+    return act, speed, contacts
 
 
 def fix_quats(act):
@@ -275,23 +286,17 @@ def fix_quats(act):
     for path, comps in groups.items():
         if path.endswith("rotation_quaternion"):
             kps = [comps[k].keyframe_points for k in range(4)]
-            prev = None
-            for i in range(len(kps[0])):
-                q = Quaternion([kps[k][i].co[1] for k in range(4)])
-                if prev is not None and q.dot(prev) < 0:
-                    q = -q
-                    for k in range(4):
-                        kps[k][i].co[1] = q[k]
-                prev = q
+            quats = [tuple(kps[k][i].co[1] for k in range(4)) for i in range(len(kps[0]))]
+            for i, q in enumerate(mm.continuous_quats(quats)):
+                for k in range(4):
+                    kps[k][i].co[1] = q[k]
 
 
 def close_loop(act):
     for fc in fcurves(act):
         kp = fc.keyframe_points
-        m = len(kp) - 1
-        err = kp[0].co[1] - kp[m].co[1]
-        for i in range(m + 1):
-            kp[i].co[1] += err * i / m
+        for k, v in zip(kp, mm.close_loop_values([k.co[1] for k in kp])):
+            k.co[1] = v
         fc.modifiers.new("CYCLES")
         fc.update()
 
@@ -324,6 +329,7 @@ def main():
         tgt.animation_data_create()
     grip = None
     made = []
+    meta = {}
     for job in jobs:
         if only and job["name"] not in only:
             continue
@@ -332,9 +338,16 @@ def main():
                 job[k] = os.path.expandvars(job[k])
         mapping = MAPS[job["map"]]()
         s = bvh_source(job, mapping) if job["kind"] == "bvh" else glb_source(job, mapping)
-        act = retarget(tgt, s, job["name"], job.get("loop", False), grip, job.get("inplace", False))
+        act, speed, contacts = retarget(tgt, s, job["name"], job.get("loop", False), grip, job.get("inplace", False))
         act.use_fake_user = True
+        if speed is not None:
+            act["native_speed"] = round(speed, 3)
         made.append(act)
+        meta[act.name] = {"frames": int(act.frame_range[1] - act.frame_range[0]) + 1, "fps": FPS,
+                          "loop": job.get("loop", False),
+                          "native_speed": None if speed is None else round(speed, 3)}
+        if contacts is not None:
+            meta[act.name]["planted_foot_frames"] = contacts
     for arm in _glb_cache.values():
         for c in list(arm.children):
             bpy.data.objects.remove(c)
@@ -346,7 +359,11 @@ def main():
         for o in body_objs:
             o.select_set(True)
         bpy.ops.export_scene.gltf(filepath=a.glb, export_format="GLB", use_selection=True,
-                                  export_animation_mode="ACTIONS", export_force_sampling=True)
+                                  export_animation_mode="ACTIONS", export_force_sampling=True, export_extras=True)
+    clips_path = os.path.splitext(a.glb or a.blend)[0] + ".clips.json"
+    with open(clips_path, "w") as fh:
+        json.dump(meta, fh, indent=1, sort_keys=True)
+    print("clip metadata:", clips_path)
     print("made:", ", ".join(f"{x.name} ({x.frame_range[1] - x.frame_range[0]:.0f}f)" for x in made))
 
 
