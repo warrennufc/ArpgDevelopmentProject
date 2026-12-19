@@ -60,6 +60,17 @@ python tools/animation/grip.py --blend /tmp/hero.blend --weapons emberfall_weapo
 
 Each weapon gets a `grip_<weapon>` action holding only that hand's finger bones. In Godot, layer it over every clip with a finger-bone filter, so a sword swing and a run both keep the grip. Weapons are moved to their fitted place in the hand; re-export the kit from that file.
 
+## Two-handed hold
+
+`tools/animation/two_hand.py` puts the off hand on a long weapon's shaft (the sparth) after `grip.py` has seated it in the main hand. It finds the shaft and the head, places the off hand 30 cm down the shaft with the same thumb direction, pins it there with a two-bone IK while each clip plays, and bakes the arm into `<clip>_2h`. Both hands' fingers are saved as `grip_<weapon>_2h`.
+
+```
+python tools/animation/two_hand.py --blend /tmp/warrior_grips.blend --weapon MainHand_Sparth \
+    --clips run_heavy,walk_heavy,sword_idle,sword_a_heavy,sword_b_heavy --out /tmp/warrior_2h.blend
+```
+
+Known limit: the locomotion clips carry the polearm wherever the captured right arm swings it, so the run trails the head low. A proper carry (shouldered or held across the body) needs an upper-body override for 2H locomotion.
+
 ## Heavy kit
 
 M wants heavier weapons and armour to feel heavy (2026-12-19). Two layers:
