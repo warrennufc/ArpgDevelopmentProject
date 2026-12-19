@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Generate Emberfall gear base and modifier tables (spec 0003).
+"""Generate Emberfall gear base and modifier tables (spec 0005).
 
 Writes data/items/gear_bases.json and data/items/gear_mods.json and prints
-the markdown tables used in docs/design/specs/0003-gear-levels-and-stat-ranges.md.
+the markdown tables used in docs/design/specs/0005-gear-levels-and-stat-ranges.md.
 Change the curves here, re-run, and commit both outputs together.
 
 Usage: python3 tools/design/gen_gear_tables.py
@@ -357,7 +357,7 @@ def main():
     bases, mods = build_bases(), build_mods()
     out = ROOT / "data" / "items"
     out.mkdir(parents=True, exist_ok=True)
-    meta = {"spec": "docs/design/specs/0003-gear-levels-and-stat-ranges.md",
+    meta = {"spec": "docs/design/specs/0005-gear-levels-and-stat-ranges.md",
             "generated_by": "tools/design/gen_gear_tables.py"}
     (out / "gear_bases.json").write_text(json.dumps(dict(meta, bases=bases), indent=1) + "\n")
     (out / "gear_mods.json").write_text(json.dumps(dict(meta, tier_item_levels=TIER_ILVL, mods=mods), indent=1) + "\n")

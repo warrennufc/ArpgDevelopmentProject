@@ -1,5 +1,5 @@
 {
- "spec": "docs/design/specs/0003-gear-levels-and-stat-ranges.md",
+ "spec": "docs/design/specs/0005-gear-levels-and-stat-ranges.md",
  "generated_by": "tools/design/gen_gear_tables.py",
  "tier_item_levels": [
   1,

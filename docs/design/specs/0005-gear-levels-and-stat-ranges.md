@@ -1,4 +1,4 @@
-# Spec 0003: Gear levels, rarity and stat ranges
+# Spec 0005: Gear levels, rarity and stat ranges
 
 Issue: #18 · Owner: Design (numbers and data), Gameplay (loot rolling, tooltips), Story (names) · Status: proposed by Design, waiting on M's review
 
