@@ -16,7 +16,7 @@ Emberfall is built by eight AI agents, plus two advisory agents (Researcher and 
 | Audio | Sound effects, player grunts, zone and boss music, adaptive music, mix |
 | QA & Build | Tests, CI, PR test review, Windows builds, playtest notes |
 | Researcher | Why great ARPGs work, and how our progress measures up; advises, never builds |
-| Inspiration | AI-generated concept art for the Art team; reference only, never shipped |
+| Inspiration | Claude-drawn concept art and storyboards for the Art team; reference only, never shipped |
 
 ## Path of one feature
 
@@ -31,7 +31,7 @@ Emberfall is built by eight AI agents, plus two advisory agents (Researcher and 
 
 - **Every 4 hours:** each department agent runs, staggered, and works its next issue. Agents keep going as long as there is work and usage allows; the 2-open-PR cap per agent keeps M's review queue small.
 - **Twice a week:** the Researcher writes one research note with up to three recommendations.
-- **Daily:** Inspiration makes one concept-art prompt pack for Art. The Producer tops up the issue list and posts one digest for M.
+- **Daily:** Inspiration draws one concept-art pack for Art. The Producer tops up the issue list and posts one digest for M.
 - **Weekly:** the Producer proposes next week's issues; QA writes playtest notes from the current build.
 - **Milestone end:** the date is fixed. QA makes a Windows build, the Producer writes a retro and moves unfinished work forward.
 

@@ -1,60 +1,39 @@
 # Inspiration packs
 
-AI-generated concept art for the Art team, made daily by the Inspiration agent (see [docs/departments/inspiration.md](../../departments/inspiration.md)). Packs are reference only: Art repaints them, feeds the clean ones to TRELLIS for 3D bases, and nothing here ships in the game.
+Concept art and storyboard frames for the Art team, drawn daily by the Inspiration agent (see [docs/departments/inspiration.md](../../departments/inspiration.md)). Claude writes a prompt-style brief, then draws the image itself in code; no image service is used. Packs are reference only and never ship in the game.
 
 ## Folder per pack
 
 ```
-docs/art/inspiration/2026-12-20-sluagh-wretch/
-  prompts.json   what to render (below)
-  notes.md       what it is for, which issue or brief it serves, how it follows the art direction
-  01_front.jpg   rendered images, named after each prompt's id (added when rendered)
+docs/art/inspiration/2026-12-19-washed-ashore/
+  notes.md                 the brief for each image, what it is for, art-direction checks
+  01_washed_ashore.svg     the drawing (SVG or HTML canvas)
+  01_washed_ashore.jpg     the render, made by render.cjs
 ```
 
-## prompts.json
+## notes.md
 
-```json
-{
-  "subject": "Sluagh wretch",
-  "for": "TRELLIS base for the Act 1 swarm enemy (dept:art issue #n)",
-  "model": "flux1-schnell",
-  "size": [1024, 1024],
-  "steps": 4,
-  "negative": "text, watermark, signature, frame, photo, photorealistic, blurry, cropped, extra limbs, orange, red",
-  "prompts": [
-    {"id": "01_front", "seed": 1001, "use": "trellis",
-     "text": "full body concept art of a gaunt drowned ghoul, upright rest pose, ... stylised painterly game art, front view, plain light grey background, flat even lighting, no shadow"},
-    {"id": "05_mood", "seed": 1005, "use": "mood",
-     "text": "a pack of gaunt drowned ghouls crawling out of grey surf at dusk, seen from high above at an angle, ..."}
-  ],
-  "rendered": [
-    {"id": "01_front", "model": "flux1-schnell", "seed": 1001, "licence": "Apache-2.0 model; output owned by the studio"}
-  ]
-}
+```markdown
+# <Subject>
+
+For: <issue, story beat or department it serves>
+
+## 01 <title>
+Brief: <the image described as a prompt: subject, camera, light, palette, mood>
+Checks: orange only on ember/fire; hostile green only on Sluagh eyes; reads at a glance.
 ```
 
-`use` is `trellis` (a clean sheet meant for 3D generation) or `mood` (a scene or lighting reference). `rendered` is filled in by the render script.
+## Drawing
 
-## House rules for `trellis` sheets
-
-These make TRELLIS output clean and riggable: one subject, centred, whole subject in frame, plain light-grey background, flat even light, no cast shadow, no text. Front view for creatures and characters, front three-quarter for props. Creatures and characters stand in a rest pose (upright, arms 30-45 degrees down, legs apart, hands open) because the auto-rig needs an upright body. Colours from the art bible; hostile green only on Sluagh eyes; no orange or red.
+- **SVG** for most frames: shapes with gradients, `feTurbulence` + `feDisplacementMap` for brushy edges, noise layers for fog and grain, radial gradients for the ember's warm light circle. See `2026-12-19-washed-ashore/` for a working example.
+- **HTML canvas** when a frame needs many repeated strokes (rain, grass, particle VFX).
+- **Blender or the three.js rig** (`docs/art/blender/`, `docs/art/rig/`) to pose and render our existing 3D models in a scene.
 
 ## Rendering
 
-**In the cloud (default).** The Inspiration agent renders each pack in its own run through Google's Gemini image API:
-
 ```
-pip install pillow
-GEMINI_API_KEY=... python tools/art/inspiration/render.py docs/art/inspiration/2026-12-20-sluagh-wretch
+node tools/art/inspiration/render.cjs docs/art/inspiration/2026-12-19-washed-ashore
+node tools/art/inspiration/render.cjs --all
 ```
 
-`GEMINI_IMAGE_MODEL` picks the Gemini model (default `gemini-2.5-flash-image`). Gemini takes no seed, so `rendered` records `null`; the prompt text is the record.
-
-**Locally (fallback).** On M's PC (RTX 3080 Ti, 12 GB), in the TRELLIS Python environment, without `GEMINI_API_KEY` set:
-
-```
-pip install diffusers transformers accelerate sentencepiece pillow
-python tools/art/inspiration/render.py --all          # every pack not yet rendered
-```
-
-This uses the pack's `model`: FLUX.1 schnell (Apache 2.0, 4 steps, fits 12 GB with CPU offload) or `--model sdxl`. The script writes JPEGs next to `prompts.json` and fills in `rendered`.
+Uses the pre-installed Chromium through Playwright. Each `.svg` or `.html` becomes a `.jpg` of the same name (the SVG's viewBox size, at most 1600 px wide).
