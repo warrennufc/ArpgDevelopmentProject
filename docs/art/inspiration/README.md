@@ -41,12 +41,20 @@ These make TRELLIS output clean and riggable: one subject, centred, whole subjec
 
 ## Rendering
 
-On M's PC (Windows, RTX 3080 Ti, 12 GB), in the same Python environment as the TRELLIS install:
+**In the cloud (default).** The Inspiration agent renders each pack in its own run through Google's Gemini image API:
+
+```
+pip install pillow
+GEMINI_API_KEY=... python tools/art/inspiration/render.py docs/art/inspiration/2026-12-20-sluagh-wretch
+```
+
+`GEMINI_IMAGE_MODEL` picks the Gemini model (default `gemini-2.5-flash-image`). Gemini takes no seed, so `rendered` records `null`; the prompt text is the record.
+
+**Locally (fallback).** On M's PC (RTX 3080 Ti, 12 GB), in the TRELLIS Python environment, without `GEMINI_API_KEY` set:
 
 ```
 pip install diffusers transformers accelerate sentencepiece pillow
-python tools/art/inspiration/render.py docs/art/inspiration/2026-12-20-sluagh-wretch
 python tools/art/inspiration/render.py --all          # every pack not yet rendered
 ```
 
-FLUX.1 schnell is the default (Apache 2.0, 4 steps, fits 12 GB with CPU offload); pass `--model sdxl` for SDXL. The script writes JPEGs next to `prompts.json` and fills in `rendered`. Commit the result on the open inspiration PR's branch.
+This uses the pack's `model`: FLUX.1 schnell (Apache 2.0, 4 steps, fits 12 GB with CPU offload) or `--model sdxl`. The script writes JPEGs next to `prompts.json` and fills in `rendered`.

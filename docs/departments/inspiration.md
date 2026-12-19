@@ -13,7 +13,7 @@
 
 A pack is a folder `docs/art/inspiration/YYYY-MM-DD-<subject>/` with `prompts.json` (format in [docs/art/inspiration/README.md](../art/inspiration/README.md)), a short `notes.md` saying what it is for and how it follows the art direction, and the generated images once rendered.
 
-**Where the images come from:** the pack is rendered by an open-source image model. Until M picks otherwise, packs are rendered on M's PC with FLUX.1 schnell (Apache 2.0, the same local model the TRELLIS pipeline uses for concept images; SDXL also works) by `tools/art/inspiration/render.py`, whenever the PC is on. If a cloud image service key is added to the environment later, the agent renders the pack itself in the same run.
+**Where the images come from:** the agent generates the images itself, in the cloud, in the same run, by sending the pack's prompts to Google's Gemini image API (`tools/art/inspiration/render.py`, key in the `GEMINI_API_KEY` environment variable, model in `GEMINI_IMAGE_MODEL`). If the key is missing or the API fails, it commits the prompts alone and says so; the same script can render the pack later, or locally on M's PC with FLUX.1 schnell or SDXL.
 
 **Rules:**
 - Follow the art direction in `docs/art/` and M's decisions: stylised painterly, grim cold grey-blue dusk, Irish/Celtic 1300-1600 setting (Dorcha), orange only for the player's ember, fire and beacons, hostile green and telegraph red reserved. One universal body with gear rigged on; Warrior, Ranger and Mage kits.
@@ -21,4 +21,4 @@ A pack is a folder `docs/art/inspiration/YYYY-MM-DD-<subject>/` with `prompts.js
 - Inspiration is reference, not final art. Images are concept sheets that Art repaints and turns into models; they are never shipped in the game.
 - Keep images light: JPEG, 1024 px on the long side, at most eight per pack.
 - Keep one open inspiration PR and add each day's pack to it; open a new one only after M merges it or it is a week old. Never more than two open.
-- Record the model, seed and licence of every image in the pack's `prompts.json` so it can be reproduced.
+- Record the model, seed (where the model takes one) and licence of every image in the pack's `prompts.json` so it can be reproduced.
