@@ -1,6 +1,6 @@
 # Agent roster and groundwork tasks
 
-The seven department agents run every 4 hours, staggered, and the Producer runs daily. Each one can hand focused jobs to its own sub-agents, defined in [`.claude/agents/`](../../.claude/agents/) and named `<department>-<job>`. A department agent uses only its own sub-agents, except that any agent may use `qa-test-writer` for tests.
+The seven department agents run every 4 hours, staggered, and the Producer runs daily. Two advisory agents support them: the Researcher (twice a week) and Inspiration (daily). Each one can hand focused jobs to its own sub-agents, defined in [`.claude/agents/`](../../.claude/agents/) and named `<department>-<job>`. A department agent uses only its own sub-agents, except that any agent may use `qa-test-writer` for tests.
 
 ## Roster
 
@@ -14,6 +14,8 @@ The seven department agents run every 4 hours, staggered, and the Producer runs 
 | Art | every 4 h from 02:53 | `art-mockup-artist`, `art-vfx-artist` | #14 class silhouettes, test mob and hit VFX mock-ups; then hit effects and gore on Gameplay's signals |
 | Audio | every 4 h from 03:13 | `audio-sfx-designer`, `audio-music-composer`, `audio-implementer`, `audio-mixer` | #25 audio foundation for the test floor (buses, hit sound dispatcher, layered impacts, player grunts); #26 placeholder test-floor music; #28 audio direction in `docs/audio/` |
 | QA & Build | every 4 h from 03:37 | `qa-test-writer`, `qa-pr-reviewer`, `qa-build-engineer`, `qa-playtest-bot` | #13 combat test harness and CI coverage; review every PR; weekly playtest report; Windows build for the Alpha |
+| Researcher | Mon and Thu 10:23 | `research-genre-analyst`, `research-progress-reviewer` | Alternate an outside look at why PoE, Grim Dawn, Torchlight and other ARPGs work with an inside look at our progress; notes in `docs/research/`, at most three recommendations each |
+| Inspiration | 13:29 daily | `inspiration-prompt-writer` | One AI concept-art prompt pack a day for Art in `docs/art/inspiration/` (TRELLIS sheets for the Sluagh, Act 1 props and class kits first); rendered locally with FLUX.1 schnell |
 
 ## Order of work for the Alpha
 
