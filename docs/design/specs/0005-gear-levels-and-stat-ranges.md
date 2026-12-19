@@ -36,11 +36,11 @@ Head, Chest, Gloves, Boots; Amulet, Ring 1, Ring 2, Belt; Main hand (or two-hand
 | Plate | Armor (less physical damage) | Warrior | Strength |
 | Leather | Dodge rating (chance to avoid a hit) | Ranger | Agility |
 | Runecloth | Mana Shield (recharging barrier) | Mage | Intellect |
-| Plate + Leather (from band 2) | 55% of each | Warrior or Ranger | both |
-| Plate + Runecloth (from band 2) | 55% of each | Warrior or Mage | both |
-| Leather + Runecloth (from band 2) | 55% of each | Ranger or Mage | both |
+| Plate-led hybrids (from band 2): Brigandine (+ Leather), Warded Mail (+ Runecloth) | 70% Armor + 40% of the second | Warrior | Strength first |
+| Leather-led hybrids (from band 2): Studded (+ Plate), Waxed (+ Runecloth) | 70% Dodge + 40% of the second | Ranger | Agility first |
+| Runecloth-led hybrids (from band 2): Mailed (+ Plate), Hide-Lined (+ Leather) | 70% Mana Shield + 40% of the second | Mage | Intellect first |
 
-All armour can be worn by any class (issue #18); the material decides the defence and which attributes roll. Hybrids give 110% total defence split across two layers, so they reward builds that use both.
+All armour can be worn by any class (issue #18); the material decides the defence and which attributes roll. **Hybrids have less of each defence than a pure base, but most of one** (M, 2026-12-19): the main material gives 70% of its pure value and the second gives 40%. Each class gets two hybrids that lead with its own defence, so a Warrior can trade some Armor for a layer of Dodge or Mana Shield without giving up its identity. Example at band 3 (chest): Ring Hauberk 41 Armor; Sturdy Brigandine 29 Armor + 10 Dodge; Sturdy Warded Mail 29 Armor + 12 Mana Shield.
 
 **How the base values are set.** Each base's defence is fixed and tuned for the middle of its band against a reference on-level mob hit (10 at level 1, x1.04 per level; the mob spec will own the real curve). A full on-band kit (head, chest, gloves, boots) with no mods gives:
 
@@ -86,7 +86,7 @@ Attributes are where class identity lives. Proposed effects (the stats spec, #7,
 
 To keep drops useful:
 
-- About 75% of drops are for the player's class (issue #18). Weapons drop only for your class at that rate. Armour material is weighted 50% your class's material, 30% hybrids that include it, 20% the others.
+- About 75% of drops are for the player's class (issue #18). Weapons drop only for your class at that rate. Armour material is weighted 50% your class's material, 30% hybrids led by it, 20% the others.
 - Strength rolls with triple weight on Plate and Warrior weapons, Agility on Leather and Ranger weapons, Intellect on Runecloth and Mage weapons.
 - **Class signature mods** roll only on class weapons and off-hands: Warrior "Momentum lasts longer", Ranger "Steady Aim builds faster", Mage "Shatter and Overload damage". From item level 16.
 - **+1 / +2 to a tree's skills** (prefix, from ilvl 45 / 75) on class weapons, off-hands and rare amulets. This is the PoE-style chase mod that makes you choose between raw damage and your build.
@@ -104,6 +104,14 @@ Each unique sits on a normal base of one band, drops only at or above that band'
 
 
 Base names are built from a band word plus a piece name (Rusted Hauberk, Kern Jerkin, Saffron Robe). Rusted Bearded Axe, Wrack-Wood Bow and Driftwood Staff stay as the band 1 Alpha bases from the naming guide. All band words are placeholders for Story to review. Magic and rare names follow the naming guide (#15).
+
+### Gold, vendors and crafting (keep in mind; later spec)
+
+M wants a Path of Exile style economy in time (2026-12-19). For now:
+
+- **Gold is a base drop from level 1.** Mobs drop small piles, scaled by item level (about 1-3 gold per normal mob at level 1, growing with the same 1.04 per level curve; magic, rare and boss mobs drop more, like their rarity multipliers). Vendors in each act town buy items for gold and sell common bases.
+- **Crafting and upgrade vendors come later**, as their own spec once the act towns exist. Direction: original crafting materials that drop from mobs and salvaged gear, used at town crafters to reroll values, add or remove a mod, raise rarity (common to magic to rare), or upgrade a base to the next band. They act as both currency and crafting tools, the way PoE's currency does, but with our own names and rules.
+- **What this spec does now to keep that open:** every rolled mod stores its tier and roll, every item stores its item level and band, and gold and future materials use the same drop-roll path as items. That way crafting can reroll inside a tier or move an item up a band without changing the data format.
 
 ## Alpha scope
 
@@ -126,7 +134,7 @@ The Alpha (test floor, 2027-01-01) needs only: the loader for both data files, b
 
 ### Armour bases by band
 
-Values are chest / head / gloves / boots. Hybrids (band 2 on) give 55% of each of their two materials' values.
+Values are chest / head / gloves / boots. Hybrids (band 2 on) give 70% of their main material's value and 40% of their second material's.
 
 | Band | Drop level | Plate (Armor) | Leather (Dodge rating) | Runecloth (Mana Shield) | Ref. mob hit |
 | --- | --- | --- | --- | --- | --- |

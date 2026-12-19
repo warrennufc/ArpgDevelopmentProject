@@ -44,7 +44,10 @@ def band_ref_level(band: int) -> int:
 #   Runecloth: Mana Shield  = 3.0 x mob hit  -> absorbs ~3 hits, then recharges
 KIT_FACTOR = {"plate": 4.0, "leather": 2.5, "runecloth": 3.0}
 SLOT_SHARE = {"head": 0.22, "chest": 0.40, "gloves": 0.19, "boots": 0.19}
-HYBRID_SHARE = 0.55  # each half of a hybrid gives 55% of the pure value
+# Hybrids (M, 2026-12-19): less of each defence than a pure base, but most of
+# one. The main material gives 70% of its pure value, the second gives 40%.
+HYBRID_MAIN_SHARE = 0.70
+HYBRID_MINOR_SHARE = 0.40
 MATERIAL_WORDS = {
     "plate": ["Rusted", "Riveted", "Ring", "Scale", "Gallowglass",
               "Barrow-Iron", "Black Iron", "Oathbound", "Cairnforged", "Kingshold"],
@@ -59,15 +62,21 @@ PIECES = {
     "runecloth": {"head": "Cowl", "chest": "Robe", "gloves": "Wraps", "boots": "Brogues"},
 }
 HYBRIDS = {
-    # name: (material a, material b, band words from band 2, pieces)
+    # id: (main material, second material, pieces). Band words come from band 2.
     "plate_leather": ("plate", "leather",
                       {"head": "Kettle Hat", "chest": "Brigandine", "gloves": "Mitts", "boots": "Jackboots"}),
     "plate_runecloth": ("plate", "runecloth",
                         {"head": "Warded Helm", "chest": "Warded Mail", "gloves": "Warded Gloves", "boots": "Warded Boots"}),
+    "leather_plate": ("leather", "plate",
+                      {"head": "Studded Hood", "chest": "Studded Jerkin", "gloves": "Studded Bracers", "boots": "Studded Boots"}),
     "leather_runecloth": ("leather", "runecloth",
                           {"head": "Hooded Mantle", "chest": "Waxed Coat", "gloves": "Waxed Gloves", "boots": "Waxed Shoes"}),
+    "runecloth_plate": ("runecloth", "plate",
+                        {"head": "Mailed Cowl", "chest": "Mailed Robe", "gloves": "Mailed Wraps", "boots": "Mailed Brogues"}),
+    "runecloth_leather": ("runecloth", "leather",
+                          {"head": "Hide-Lined Cowl", "chest": "Hide-Lined Robe", "gloves": "Hide-Lined Wraps", "boots": "Hide-Lined Brogues"}),
 }
-HYBRID_WORDS = ["", "Patched", "Studded", "Quilted", "Lined", "Bound",
+HYBRID_WORDS = ["", "Patched", "Sturdy", "Quilted", "Lined", "Bound",
                 "Gilded", "Runed", "Ancient", "Hallowed"]
 DEF_KEY = {"plate": "armor", "leather": "dodge", "runecloth": "mana_shield"}
 ATTR_TAG = {"plate": "strength", "leather": "agility", "runecloth": "intellect"}
@@ -275,12 +284,12 @@ def build_bases():
         for band in BANDS[1:]:
             for slot in ARMOUR:
                 bases.append({
-                    "id": f"{hid}_{slot}_b{band}", "slot": slot, "material": hid, "band": band,
+                    "id": f"{hid}_{slot}_b{band}", "slot": slot, "material": hid, "main_material": a, "band": band,
                     "name": f"{HYBRID_WORDS[band - 1]} {pieces[slot]}",
                     "drop_level": band_drop_level(band), "level_req": band_drop_level(band),
                     "attribute_tag": [ATTR_TAG[a], ATTR_TAG[b]],
-                    "implicit": {DEF_KEY[a]: round(armour_value(a, slot, band) * HYBRID_SHARE),
-                                 DEF_KEY[b]: round(armour_value(b, slot, band) * HYBRID_SHARE)},
+                    "implicit": {DEF_KEY[a]: round(armour_value(a, slot, band) * HYBRID_MAIN_SHARE),
+                                 DEF_KEY[b]: round(armour_value(b, slot, band) * HYBRID_MINOR_SHARE)},
                 })
     for kind, w in WEAPONS.items():
         for band in BANDS:
