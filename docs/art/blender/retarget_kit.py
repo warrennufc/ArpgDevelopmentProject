@@ -46,7 +46,7 @@ def body_width(ob, arm, bone):
 
 
 # hard pieces keep their shape: mapped box-to-box from their body region on v1 to v2
-HARD = {"Head_Bascinet": ("Head",), "Belt_": ("Hips", "Spine"),
+HARD = {"Belt_": ("Hips", "Spine"),
         "Shoulders_": ("Shoulder", "UpperArm")}
 
 
@@ -110,8 +110,8 @@ def fit_hard(o, rest, box1, box2, bvh):
 # Snug fit: mid-surface gap to the skin (m) for close-fitting layers, inner to outer.
 # Natural layering: trews/gloves on the skin, padding over it, mail over the padding.
 SNUG = {"Legs_Trews": 0.006, "Legs_Hose": 0.005, "Hands_Gloves": 0.006, "Hands_Wraps": 0.005, "Hands_Bracers": 0.012,
-        "Chest_Aketon": 0.010, "Chest_Leine": 0.008, "Chest_Robe": 0.012, "Chest_Jerkin": 0.016,
-        "Chest_Hauberk": 0.018, "Feet_Boots": 0.010, "Feet_Brogues": 0.008, "Feet_SoftBoots": 0.008}
+        "Chest_Aketon": 0.009, "Chest_Leine": 0.008, "Chest_Robe": 0.012, "Chest_Jerkin": 0.016,
+        "Chest_Hauberk": 0.023, "Feet_Boots": 0.010, "Feet_Brogues": 0.008, "Feet_SoftBoots": 0.008}
 # belt centre-line gap to the skin: over a gambeson (starter) or over mail (full kit)
 BELT_GAP = {"starter": 0.026, "full": 0.034}
 KEEP_FOLDS = 0.35  # share of the small-scale shape (folds, quilting) kept around the new gap
@@ -121,17 +121,20 @@ KEEP_FOLDS = 0.35  # share of the small-scale shape (folds, quilting) kept aroun
 # rebuilt as a shell of the v2 body. name -> (bones it covers, lowest z as a share of body height,
 # |x| limit, gap to the skin, thickness)
 HOOD = {"Head", "Jaw", "Neck", "UpperChest", "LeftShoulder", "RightShoulder"}
+# (..., face opening, crown peak (up, back) in m)
 RESHELL = {"Head_Aventail": ({"Neck", "UpperChest", "Chest", "LeftShoulder", "RightShoulder"},
-                             0.76, 0.21, 0.03, 0.006, False),
-           "Head_Hood": (HOOD, 0.77, 0.24, 0.05, 0.007, True),
-           "Head_Cowl": (HOOD, 0.75, 0.26, 0.065, 0.008, True)}
+                             0.76, 0.21, 0.03, 0.006, False, (0.0, 0.0)),
+           "Head_Hood": (HOOD, 0.77, 0.24, 0.05, 0.007, True, (0.035, 0.05)),
+           "Head_Cowl": (HOOD, 0.75, 0.26, 0.065, 0.008, True, (0.035, 0.05)),
+           # the bascinet hugs the skull over a thin arming cap and rises to a low point
+           "Head_Bascinet": ({"Head", "Neck"}, 0.855, 0.2, 0.011, 0.006, True, (0.028, 0.006))}
 
 
 def reshell(o, body, spec):
     """Replace o's mesh by a relaxed, pushed-out, thickened shell of `body` over the given bones."""
     import bmesh
 
-    bones, zmin, xlim, gap, thick, face = spec
+    bones, zmin, xlim, gap, thick, face, (peak_up, peak_back) = spec
     names = {g.index: g.name for g in body.vertex_groups}
     height = max((body.matrix_world @ v.co).z for v in body.data.vertices)
     bm = bmesh.new()
@@ -146,13 +149,17 @@ def reshell(o, body, spec):
     head = [v.co for v in bm.verts if dom[v.index] in ("Head", "Jaw")]
     y0, y1 = min(c.y for c in head), max(c.y for c in head)
     chin = min(c.z for c in head if c.y < y0 + 0.3 * (y1 - y0))  # lowest point of the face
-    brow = max(c.z for c in head) - 0.08  # leave the forehead under the hood's brim
+    # leave the forehead under the brim (a helm comes down to the eyebrows)
+    brow = max(c.z for c in head) - (0.098 if "Bascinet" in o.name else 0.08)
 
     def in_face(c):  # hoods: an open oval over the face (front is -Y)
         return c.y < y0 + 0.5 * (y1 - y0) and chin - 0.01 < c.z < brow and abs(c.x) < 0.062
 
+    def throat(c):  # a helm comes down behind the ears and over the nape, never over the throat
+        return "Bascinet" in o.name and c.y < y0 + 0.55 * (y1 - y0) and c.z < chin + 0.01
+
     drop = [v for v in bm.verts if dom[v.index] not in bones or v.co.z < zmin * height
-            or abs(v.co.x) > xlim or (face and in_face(v.co))]
+            or abs(v.co.x) > xlim or (face and in_face(v.co)) or throat(v.co)]
     bmesh.ops.delete(bm, geom=drop, context="VERTS")
     mats = [m for m in o.data.materials]
     bm.to_mesh(o.data)
@@ -173,12 +180,18 @@ def reshell(o, body, spec):
     for m in list(o.modifiers):
         if m.type in ("SMOOTH", "DISPLACE", "SOLIDIFY"):
             bpy.ops.object.modifier_apply(modifier=m.name)
-    if face:  # cloth hoods are not skull caps: lift the crown into a soft peak that falls back
+    if peak_up or peak_back:  # hoods fall back into a soft peak; the helm rises to a low point
         top = max(v.co.z for v in o.data.vertices)
         for v in o.data.vertices:
             k = max(0.0, v.co.z - (brow - 0.02)) / max(top - brow + 0.02, 1e-6)
-            v.co.z += 0.035 * k * k
-            v.co.y += 0.05 * k * k
+            v.co.z += peak_up * k ** (2 if face and peak_back > 0.02 else 4)
+            v.co.y += peak_back * k * k
+    # relaxing shrinks the shell over convex parts (the crown): push it back clear of the skin
+    bvh = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
+    for v in o.data.vertices:
+        loc, nrm, _, _ = bvh.find_nearest(v.co)
+        if loc is not None and (v.co - loc).dot(nrm) < gap * 0.7:
+            v.co = loc + nrm * (gap * 0.7)
     o.data.shade_smooth()
 
 

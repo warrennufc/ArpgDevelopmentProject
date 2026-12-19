@@ -44,8 +44,10 @@ for o in gear:
 activate(gear)
 bpy.ops.object.mode_set(mode="EDIT")
 bpy.ops.mesh.select_all(action="SELECT")
-bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.003, area_weight=0.0)
-bpy.ops.uv.pack_islands(margin=0.003)
+# wide gaps between islands: at the game camera distance the atlas is read from small mips, and
+# narrow gaps let one piece's colour (brown gambeson) bleed onto another (grey mail) in patches
+bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.008, area_weight=0.0)
+bpy.ops.uv.pack_islands(margin=0.008)
 bpy.ops.object.mode_set(mode="OBJECT")
 
 
@@ -72,7 +74,7 @@ def bake(kind, img, **kw):
     target(img)
     for i, o in enumerate(gear):
         activate([o])
-        bpy.ops.object.bake(type=kind, use_clear=(i == 0), margin=4, **kw)
+        bpy.ops.object.bake(type=kind, use_clear=(i == 0), margin=12, **kw)
     a = np.empty(TEX * TEX * 4, dtype=np.float32)
     img.pixels.foreach_get(a)
     return a.reshape(TEX, TEX, 4)[..., :3]
@@ -193,15 +195,15 @@ base = base * (1 - 0.35 * blot[..., None])
 mud = np.array([0.04, 0.03, 0.02], dtype=np.float32)
 hem = smooth(0.6, 0.08, height) * (0.55 + 0.45 * stain) * (0.4 + 0.6 * cloth)  # mud splashed up from the ground
 base = base * (1 - hem[..., None] * 0.6) + mud * hem[..., None] * 0.6
-rust_m = smooth(0.56, 0.72, stain) * metal * (0.4 + 0.6 * (1 - ao))  # rust blooms in hollows of the steel
-rust = np.array([0.04, 0.026, 0.018], dtype=np.float32)  # dark, dull brown: the painterly shader lifts saturation
-base = base * (1 - rust_m[..., None] * 0.6) + rust * rust_m[..., None] * 0.6
+rust_m = smooth(0.62, 0.78, stain) * metal * (0.4 + 0.6 * (1 - ao))  # rust blooms in hollows of the steel
+rust = np.array([0.03, 0.026, 0.023], dtype=np.float32)  # near-neutral dark: orange stays for the ember and fire
+base = base * (1 - rust_m[..., None] * 0.45) + rust * rust_m[..., None] * 0.45
 edge = np.clip((ao - 0.93) / 0.07, 0, 1)
 base = base + (edge * metal * (1 - rust_m) * 0.04)[..., None]  # only exposed edges keep a dull shine
 warm_edge = np.array([0.05, 0.038, 0.026], dtype=np.float32)
 base = base + edge[..., None] * cloth[..., None] * warm_edge * (0.6 + 0.8 * grit[..., None])  # painted edge light
 base = np.clip(base, 0, 1)
-metal = metal * (1 - rust_m * 0.4)
+metal = metal * (1 - rust_m * 0.2)
 mr = np.zeros_like(col)
 mr[..., 1] = np.clip(rough[..., 0] + (1 - ao) * 0.15 + rust_m * 0.4 + cloth * 0.05, 0, 1)
 mr[..., 2] = metal

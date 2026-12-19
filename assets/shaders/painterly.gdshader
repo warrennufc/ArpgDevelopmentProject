@@ -22,8 +22,8 @@ uniform float saturation = 1.25;
 uniform float value_lift = 0.82; // gamma on albedo: lifts dark gear into a readable mid range
 uniform vec3 shadow_tint : source_color = vec3(0.36, 0.38, 0.72);
 uniform float shadow_floor = 0.3;
-uniform vec3 terminator_tint : source_color = vec3(1.0, 0.55, 0.38);
-uniform float terminator_strength = 0.35;
+uniform vec3 terminator_tint : source_color = vec3(0.85, 0.7, 0.62);
+uniform float terminator_strength = 0.12;
 uniform float band_softness = 0.08;
 uniform float brush_scale = 9.0;
 uniform float brush_strength = 0.18;
@@ -105,7 +105,8 @@ void light() {
 	DIFFUSE_LIGHT += ALBEDO * LIGHT_COLOR * shade / PI * 1.7;
 	vec3 h = normalize(LIGHT + VIEW);
 	float spec_pow = mix(80.0, 8.0, v_rough);
-	float spec = smoothstep(0.55, 0.62, pow(max(dot(NORMAL, h), 0.0), spec_pow)) * ATTENUATION;
+	// a soft painted highlight: a crisp threshold on mail's noisy normals breaks into blotches
+	float spec = smoothstep(0.35, 0.8, pow(max(dot(NORMAL, h), 0.0), spec_pow)) * ATTENUATION * 0.6;
 	SPECULAR_LIGHT += mix(vec3(0.04), ALBEDO * 2.5, v_metal) * spec * LIGHT_COLOR
 		* mix(0.2, 1.1, v_metal) * (1.0 - v_rough * 0.7);
 	// broad soft rim on the edge facing the light
