@@ -1,0 +1,4963 @@
+{
+ "spec": "docs/design/specs/0003-gear-levels-and-stat-ranges.md",
+ "generated_by": "tools/design/gen_gear_tables.py",
+ "bases": [
+  {
+   "id": "plate_helm_b1",
+   "slot": "helm",
+   "material": "plate",
+   "band": 1,
+   "name": "Rusted Coif",
+   "drop_level": 1,
+   "level_req": 1,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 10
+   }
+  },
+  {
+   "id": "plate_body_b1",
+   "slot": "body",
+   "material": "plate",
+   "band": 1,
+   "name": "Rusted Hauberk",
+   "drop_level": 1,
+   "level_req": 1,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 19
+   }
+  },
+  {
+   "id": "plate_gloves_b1",
+   "slot": "gloves",
+   "material": "plate",
+   "band": 1,
+   "name": "Rusted Gauntlets",
+   "drop_level": 1,
+   "level_req": 1,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 9
+   }
+  },
+  {
+   "id": "plate_boots_b1",
+   "slot": "boots",
+   "material": "plate",
+   "band": 1,
+   "name": "Rusted Greaves",
+   "drop_level": 1,
+   "level_req": 1,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 9
+   }
+  },
+  {
+   "id": "plate_helm_b2",
+   "slot": "helm",
+   "material": "plate",
+   "band": 2,
+   "name": "Riveted Coif",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 15
+   }
+  },
+  {
+   "id": "plate_body_b2",
+   "slot": "body",
+   "material": "plate",
+   "band": 2,
+   "name": "Riveted Hauberk",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 28
+   }
+  },
+  {
+   "id": "plate_gloves_b2",
+   "slot": "gloves",
+   "material": "plate",
+   "band": 2,
+   "name": "Riveted Gauntlets",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 13
+   }
+  },
+  {
+   "id": "plate_boots_b2",
+   "slot": "boots",
+   "material": "plate",
+   "band": 2,
+   "name": "Riveted Greaves",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 13
+   }
+  },
+  {
+   "id": "plate_helm_b3",
+   "slot": "helm",
+   "material": "plate",
+   "band": 3,
+   "name": "Ring Coif",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 23
+   }
+  },
+  {
+   "id": "plate_body_b3",
+   "slot": "body",
+   "material": "plate",
+   "band": 3,
+   "name": "Ring Hauberk",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 41
+   }
+  },
+  {
+   "id": "plate_gloves_b3",
+   "slot": "gloves",
+   "material": "plate",
+   "band": 3,
+   "name": "Ring Gauntlets",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 19
+   }
+  },
+  {
+   "id": "plate_boots_b3",
+   "slot": "boots",
+   "material": "plate",
+   "band": 3,
+   "name": "Ring Greaves",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 19
+   }
+  },
+  {
+   "id": "plate_helm_b4",
+   "slot": "helm",
+   "material": "plate",
+   "band": 4,
+   "name": "Scale Coif",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 33
+   }
+  },
+  {
+   "id": "plate_body_b4",
+   "slot": "body",
+   "material": "plate",
+   "band": 4,
+   "name": "Scale Hauberk",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 61
+   }
+  },
+  {
+   "id": "plate_gloves_b4",
+   "slot": "gloves",
+   "material": "plate",
+   "band": 4,
+   "name": "Scale Gauntlets",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 29
+   }
+  },
+  {
+   "id": "plate_boots_b4",
+   "slot": "boots",
+   "material": "plate",
+   "band": 4,
+   "name": "Scale Greaves",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 29
+   }
+  },
+  {
+   "id": "plate_helm_b5",
+   "slot": "helm",
+   "material": "plate",
+   "band": 5,
+   "name": "Gallowglass Coif",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 49
+   }
+  },
+  {
+   "id": "plate_body_b5",
+   "slot": "body",
+   "material": "plate",
+   "band": 5,
+   "name": "Gallowglass Hauberk",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 90
+   }
+  },
+  {
+   "id": "plate_gloves_b5",
+   "slot": "gloves",
+   "material": "plate",
+   "band": 5,
+   "name": "Gallowglass Gauntlets",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 43
+   }
+  },
+  {
+   "id": "plate_boots_b5",
+   "slot": "boots",
+   "material": "plate",
+   "band": 5,
+   "name": "Gallowglass Greaves",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 43
+   }
+  },
+  {
+   "id": "plate_helm_b6",
+   "slot": "helm",
+   "material": "plate",
+   "band": 6,
+   "name": "Barrow-Iron Coif",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 73
+   }
+  },
+  {
+   "id": "plate_body_b6",
+   "slot": "body",
+   "material": "plate",
+   "band": 6,
+   "name": "Barrow-Iron Hauberk",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 133
+   }
+  },
+  {
+   "id": "plate_gloves_b6",
+   "slot": "gloves",
+   "material": "plate",
+   "band": 6,
+   "name": "Barrow-Iron Gauntlets",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 63
+   }
+  },
+  {
+   "id": "plate_boots_b6",
+   "slot": "boots",
+   "material": "plate",
+   "band": 6,
+   "name": "Barrow-Iron Greaves",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 63
+   }
+  },
+  {
+   "id": "plate_helm_b7",
+   "slot": "helm",
+   "material": "plate",
+   "band": 7,
+   "name": "Black Iron Coif",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 108
+   }
+  },
+  {
+   "id": "plate_body_b7",
+   "slot": "body",
+   "material": "plate",
+   "band": 7,
+   "name": "Black Iron Hauberk",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 197
+   }
+  },
+  {
+   "id": "plate_gloves_b7",
+   "slot": "gloves",
+   "material": "plate",
+   "band": 7,
+   "name": "Black Iron Gauntlets",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 94
+   }
+  },
+  {
+   "id": "plate_boots_b7",
+   "slot": "boots",
+   "material": "plate",
+   "band": 7,
+   "name": "Black Iron Greaves",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 94
+   }
+  },
+  {
+   "id": "plate_helm_b8",
+   "slot": "helm",
+   "material": "plate",
+   "band": 8,
+   "name": "Oathbound Coif",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 160
+   }
+  },
+  {
+   "id": "plate_body_b8",
+   "slot": "body",
+   "material": "plate",
+   "band": 8,
+   "name": "Oathbound Hauberk",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 291
+   }
+  },
+  {
+   "id": "plate_gloves_b8",
+   "slot": "gloves",
+   "material": "plate",
+   "band": 8,
+   "name": "Oathbound Gauntlets",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 138
+   }
+  },
+  {
+   "id": "plate_boots_b8",
+   "slot": "boots",
+   "material": "plate",
+   "band": 8,
+   "name": "Oathbound Greaves",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 138
+   }
+  },
+  {
+   "id": "plate_helm_b9",
+   "slot": "helm",
+   "material": "plate",
+   "band": 9,
+   "name": "Cairnforged Coif",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 237
+   }
+  },
+  {
+   "id": "plate_body_b9",
+   "slot": "body",
+   "material": "plate",
+   "band": 9,
+   "name": "Cairnforged Hauberk",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 431
+   }
+  },
+  {
+   "id": "plate_gloves_b9",
+   "slot": "gloves",
+   "material": "plate",
+   "band": 9,
+   "name": "Cairnforged Gauntlets",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 205
+   }
+  },
+  {
+   "id": "plate_boots_b9",
+   "slot": "boots",
+   "material": "plate",
+   "band": 9,
+   "name": "Cairnforged Greaves",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 205
+   }
+  },
+  {
+   "id": "plate_helm_b10",
+   "slot": "helm",
+   "material": "plate",
+   "band": 10,
+   "name": "Kingshold Coif",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 351
+   }
+  },
+  {
+   "id": "plate_body_b10",
+   "slot": "body",
+   "material": "plate",
+   "band": 10,
+   "name": "Kingshold Hauberk",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 639
+   }
+  },
+  {
+   "id": "plate_gloves_b10",
+   "slot": "gloves",
+   "material": "plate",
+   "band": 10,
+   "name": "Kingshold Gauntlets",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 303
+   }
+  },
+  {
+   "id": "plate_boots_b10",
+   "slot": "boots",
+   "material": "plate",
+   "band": 10,
+   "name": "Kingshold Greaves",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": "strength",
+   "implicit": {
+    "armor": 303
+   }
+  },
+  {
+   "id": "leather_helm_b1",
+   "slot": "helm",
+   "material": "leather",
+   "band": 1,
+   "name": "Salt-Stiff Hood",
+   "drop_level": 1,
+   "level_req": 1,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 6
+   }
+  },
+  {
+   "id": "leather_body_b1",
+   "slot": "body",
+   "material": "leather",
+   "band": 1,
+   "name": "Salt-Stiff Jerkin",
+   "drop_level": 1,
+   "level_req": 1,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 12
+   }
+  },
+  {
+   "id": "leather_gloves_b1",
+   "slot": "gloves",
+   "material": "leather",
+   "band": 1,
+   "name": "Salt-Stiff Bracers",
+   "drop_level": 1,
+   "level_req": 1,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 6
+   }
+  },
+  {
+   "id": "leather_boots_b1",
+   "slot": "boots",
+   "material": "leather",
+   "band": 1,
+   "name": "Salt-Stiff Boots",
+   "drop_level": 1,
+   "level_req": 1,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 6
+   }
+  },
+  {
+   "id": "leather_helm_b2",
+   "slot": "helm",
+   "material": "leather",
+   "band": 2,
+   "name": "Sealskin Hood",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 10
+   }
+  },
+  {
+   "id": "leather_body_b2",
+   "slot": "body",
+   "material": "leather",
+   "band": 2,
+   "name": "Sealskin Jerkin",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 17
+   }
+  },
+  {
+   "id": "leather_gloves_b2",
+   "slot": "gloves",
+   "material": "leather",
+   "band": 2,
+   "name": "Sealskin Bracers",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 8
+   }
+  },
+  {
+   "id": "leather_boots_b2",
+   "slot": "boots",
+   "material": "leather",
+   "band": 2,
+   "name": "Sealskin Boots",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 8
+   }
+  },
+  {
+   "id": "leather_helm_b3",
+   "slot": "helm",
+   "material": "leather",
+   "band": 3,
+   "name": "Tanned Hood",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 14
+   }
+  },
+  {
+   "id": "leather_body_b3",
+   "slot": "body",
+   "material": "leather",
+   "band": 3,
+   "name": "Tanned Jerkin",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 26
+   }
+  },
+  {
+   "id": "leather_gloves_b3",
+   "slot": "gloves",
+   "material": "leather",
+   "band": 3,
+   "name": "Tanned Bracers",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 12
+   }
+  },
+  {
+   "id": "leather_boots_b3",
+   "slot": "boots",
+   "material": "leather",
+   "band": 3,
+   "name": "Tanned Boots",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 12
+   }
+  },
+  {
+   "id": "leather_helm_b4",
+   "slot": "helm",
+   "material": "leather",
+   "band": 4,
+   "name": "Boiled Hood",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 21
+   }
+  },
+  {
+   "id": "leather_body_b4",
+   "slot": "body",
+   "material": "leather",
+   "band": 4,
+   "name": "Boiled Jerkin",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 38
+   }
+  },
+  {
+   "id": "leather_gloves_b4",
+   "slot": "gloves",
+   "material": "leather",
+   "band": 4,
+   "name": "Boiled Bracers",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 18
+   }
+  },
+  {
+   "id": "leather_boots_b4",
+   "slot": "boots",
+   "material": "leather",
+   "band": 4,
+   "name": "Boiled Boots",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 18
+   }
+  },
+  {
+   "id": "leather_helm_b5",
+   "slot": "helm",
+   "material": "leather",
+   "band": 5,
+   "name": "Kern Hood",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 31
+   }
+  },
+  {
+   "id": "leather_body_b5",
+   "slot": "body",
+   "material": "leather",
+   "band": 5,
+   "name": "Kern Jerkin",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 56
+   }
+  },
+  {
+   "id": "leather_gloves_b5",
+   "slot": "gloves",
+   "material": "leather",
+   "band": 5,
+   "name": "Kern Bracers",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 27
+   }
+  },
+  {
+   "id": "leather_boots_b5",
+   "slot": "boots",
+   "material": "leather",
+   "band": 5,
+   "name": "Kern Boots",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 27
+   }
+  },
+  {
+   "id": "leather_helm_b6",
+   "slot": "helm",
+   "material": "leather",
+   "band": 6,
+   "name": "Bog-Cured Hood",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 46
+   }
+  },
+  {
+   "id": "leather_body_b6",
+   "slot": "body",
+   "material": "leather",
+   "band": 6,
+   "name": "Bog-Cured Jerkin",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 83
+   }
+  },
+  {
+   "id": "leather_gloves_b6",
+   "slot": "gloves",
+   "material": "leather",
+   "band": 6,
+   "name": "Bog-Cured Bracers",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 39
+   }
+  },
+  {
+   "id": "leather_boots_b6",
+   "slot": "boots",
+   "material": "leather",
+   "band": 6,
+   "name": "Bog-Cured Boots",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 39
+   }
+  },
+  {
+   "id": "leather_helm_b7",
+   "slot": "helm",
+   "material": "leather",
+   "band": 7,
+   "name": "Wolfhide Hood",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 68
+   }
+  },
+  {
+   "id": "leather_body_b7",
+   "slot": "body",
+   "material": "leather",
+   "band": 7,
+   "name": "Wolfhide Jerkin",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 123
+   }
+  },
+  {
+   "id": "leather_gloves_b7",
+   "slot": "gloves",
+   "material": "leather",
+   "band": 7,
+   "name": "Wolfhide Bracers",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 58
+   }
+  },
+  {
+   "id": "leather_boots_b7",
+   "slot": "boots",
+   "material": "leather",
+   "band": 7,
+   "name": "Wolfhide Boots",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 58
+   }
+  },
+  {
+   "id": "leather_helm_b8",
+   "slot": "helm",
+   "material": "leather",
+   "band": 8,
+   "name": "Briar-Hide Hood",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 100
+   }
+  },
+  {
+   "id": "leather_body_b8",
+   "slot": "body",
+   "material": "leather",
+   "band": 8,
+   "name": "Briar-Hide Jerkin",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 182
+   }
+  },
+  {
+   "id": "leather_gloves_b8",
+   "slot": "gloves",
+   "material": "leather",
+   "band": 8,
+   "name": "Briar-Hide Bracers",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 87
+   }
+  },
+  {
+   "id": "leather_boots_b8",
+   "slot": "boots",
+   "material": "leather",
+   "band": 8,
+   "name": "Briar-Hide Boots",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 87
+   }
+  },
+  {
+   "id": "leather_helm_b9",
+   "slot": "helm",
+   "material": "leather",
+   "band": 9,
+   "name": "Elkhide Hood",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 148
+   }
+  },
+  {
+   "id": "leather_body_b9",
+   "slot": "body",
+   "material": "leather",
+   "band": 9,
+   "name": "Elkhide Jerkin",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 270
+   }
+  },
+  {
+   "id": "leather_gloves_b9",
+   "slot": "gloves",
+   "material": "leather",
+   "band": 9,
+   "name": "Elkhide Bracers",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 128
+   }
+  },
+  {
+   "id": "leather_boots_b9",
+   "slot": "boots",
+   "material": "leather",
+   "band": 9,
+   "name": "Elkhide Boots",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 128
+   }
+  },
+  {
+   "id": "leather_helm_b10",
+   "slot": "helm",
+   "material": "leather",
+   "band": 10,
+   "name": "Dusk-Hide Hood",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 220
+   }
+  },
+  {
+   "id": "leather_body_b10",
+   "slot": "body",
+   "material": "leather",
+   "band": 10,
+   "name": "Dusk-Hide Jerkin",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 399
+   }
+  },
+  {
+   "id": "leather_gloves_b10",
+   "slot": "gloves",
+   "material": "leather",
+   "band": 10,
+   "name": "Dusk-Hide Bracers",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 190
+   }
+  },
+  {
+   "id": "leather_boots_b10",
+   "slot": "boots",
+   "material": "leather",
+   "band": 10,
+   "name": "Dusk-Hide Boots",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": "agility",
+   "implicit": {
+    "dodge": 190
+   }
+  },
+  {
+   "id": "runecloth_helm_b1",
+   "slot": "helm",
+   "material": "runecloth",
+   "band": 1,
+   "name": "Sackcloth Cowl",
+   "drop_level": 1,
+   "level_req": 1,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 8
+   }
+  },
+  {
+   "id": "runecloth_body_b1",
+   "slot": "body",
+   "material": "runecloth",
+   "band": 1,
+   "name": "Sackcloth Robe",
+   "drop_level": 1,
+   "level_req": 1,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 14
+   }
+  },
+  {
+   "id": "runecloth_gloves_b1",
+   "slot": "gloves",
+   "material": "runecloth",
+   "band": 1,
+   "name": "Sackcloth Wraps",
+   "drop_level": 1,
+   "level_req": 1,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 7
+   }
+  },
+  {
+   "id": "runecloth_boots_b1",
+   "slot": "boots",
+   "material": "runecloth",
+   "band": 1,
+   "name": "Sackcloth Brogues",
+   "drop_level": 1,
+   "level_req": 1,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 7
+   }
+  },
+  {
+   "id": "runecloth_helm_b2",
+   "slot": "helm",
+   "material": "runecloth",
+   "band": 2,
+   "name": "Wool Cowl",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 11
+   }
+  },
+  {
+   "id": "runecloth_body_b2",
+   "slot": "body",
+   "material": "runecloth",
+   "band": 2,
+   "name": "Wool Robe",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 21
+   }
+  },
+  {
+   "id": "runecloth_gloves_b2",
+   "slot": "gloves",
+   "material": "runecloth",
+   "band": 2,
+   "name": "Wool Wraps",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 10
+   }
+  },
+  {
+   "id": "runecloth_boots_b2",
+   "slot": "boots",
+   "material": "runecloth",
+   "band": 2,
+   "name": "Wool Brogues",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 10
+   }
+  },
+  {
+   "id": "runecloth_helm_b3",
+   "slot": "helm",
+   "material": "runecloth",
+   "band": 3,
+   "name": "Linen Cowl",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 17
+   }
+  },
+  {
+   "id": "runecloth_body_b3",
+   "slot": "body",
+   "material": "runecloth",
+   "band": 3,
+   "name": "Linen Robe",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 31
+   }
+  },
+  {
+   "id": "runecloth_gloves_b3",
+   "slot": "gloves",
+   "material": "runecloth",
+   "band": 3,
+   "name": "Linen Wraps",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 15
+   }
+  },
+  {
+   "id": "runecloth_boots_b3",
+   "slot": "boots",
+   "material": "runecloth",
+   "band": 3,
+   "name": "Linen Brogues",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 15
+   }
+  },
+  {
+   "id": "runecloth_helm_b4",
+   "slot": "helm",
+   "material": "runecloth",
+   "band": 4,
+   "name": "Ogham-Stitched Cowl",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 25
+   }
+  },
+  {
+   "id": "runecloth_body_b4",
+   "slot": "body",
+   "material": "runecloth",
+   "band": 4,
+   "name": "Ogham-Stitched Robe",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 46
+   }
+  },
+  {
+   "id": "runecloth_gloves_b4",
+   "slot": "gloves",
+   "material": "runecloth",
+   "band": 4,
+   "name": "Ogham-Stitched Wraps",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 22
+   }
+  },
+  {
+   "id": "runecloth_boots_b4",
+   "slot": "boots",
+   "material": "runecloth",
+   "band": 4,
+   "name": "Ogham-Stitched Brogues",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 22
+   }
+  },
+  {
+   "id": "runecloth_helm_b5",
+   "slot": "helm",
+   "material": "runecloth",
+   "band": 5,
+   "name": "Solasi Cowl",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 37
+   }
+  },
+  {
+   "id": "runecloth_body_b5",
+   "slot": "body",
+   "material": "runecloth",
+   "band": 5,
+   "name": "Solasi Robe",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 67
+   }
+  },
+  {
+   "id": "runecloth_gloves_b5",
+   "slot": "gloves",
+   "material": "runecloth",
+   "band": 5,
+   "name": "Solasi Wraps",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 32
+   }
+  },
+  {
+   "id": "runecloth_boots_b5",
+   "slot": "boots",
+   "material": "runecloth",
+   "band": 5,
+   "name": "Solasi Brogues",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 32
+   }
+  },
+  {
+   "id": "runecloth_helm_b6",
+   "slot": "helm",
+   "material": "runecloth",
+   "band": 6,
+   "name": "Saffron Cowl",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 55
+   }
+  },
+  {
+   "id": "runecloth_body_b6",
+   "slot": "body",
+   "material": "runecloth",
+   "band": 6,
+   "name": "Saffron Robe",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 100
+   }
+  },
+  {
+   "id": "runecloth_gloves_b6",
+   "slot": "gloves",
+   "material": "runecloth",
+   "band": 6,
+   "name": "Saffron Wraps",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 47
+   }
+  },
+  {
+   "id": "runecloth_boots_b6",
+   "slot": "boots",
+   "material": "runecloth",
+   "band": 6,
+   "name": "Saffron Brogues",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 47
+   }
+  },
+  {
+   "id": "runecloth_helm_b7",
+   "slot": "helm",
+   "material": "runecloth",
+   "band": 7,
+   "name": "Rime-Woven Cowl",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 81
+   }
+  },
+  {
+   "id": "runecloth_body_b7",
+   "slot": "body",
+   "material": "runecloth",
+   "band": 7,
+   "name": "Rime-Woven Robe",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 148
+   }
+  },
+  {
+   "id": "runecloth_gloves_b7",
+   "slot": "gloves",
+   "material": "runecloth",
+   "band": 7,
+   "name": "Rime-Woven Wraps",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 70
+   }
+  },
+  {
+   "id": "runecloth_boots_b7",
+   "slot": "boots",
+   "material": "runecloth",
+   "band": 7,
+   "name": "Rime-Woven Brogues",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 70
+   }
+  },
+  {
+   "id": "runecloth_helm_b8",
+   "slot": "helm",
+   "material": "runecloth",
+   "band": 8,
+   "name": "Ember-Woven Cowl",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 120
+   }
+  },
+  {
+   "id": "runecloth_body_b8",
+   "slot": "body",
+   "material": "runecloth",
+   "band": 8,
+   "name": "Ember-Woven Robe",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 219
+   }
+  },
+  {
+   "id": "runecloth_gloves_b8",
+   "slot": "gloves",
+   "material": "runecloth",
+   "band": 8,
+   "name": "Ember-Woven Wraps",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 104
+   }
+  },
+  {
+   "id": "runecloth_boots_b8",
+   "slot": "boots",
+   "material": "runecloth",
+   "band": 8,
+   "name": "Ember-Woven Brogues",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 104
+   }
+  },
+  {
+   "id": "runecloth_helm_b9",
+   "slot": "helm",
+   "material": "runecloth",
+   "band": 9,
+   "name": "Star-Woven Cowl",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 178
+   }
+  },
+  {
+   "id": "runecloth_body_b9",
+   "slot": "body",
+   "material": "runecloth",
+   "band": 9,
+   "name": "Star-Woven Robe",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 324
+   }
+  },
+  {
+   "id": "runecloth_gloves_b9",
+   "slot": "gloves",
+   "material": "runecloth",
+   "band": 9,
+   "name": "Star-Woven Wraps",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 154
+   }
+  },
+  {
+   "id": "runecloth_boots_b9",
+   "slot": "boots",
+   "material": "runecloth",
+   "band": 9,
+   "name": "Star-Woven Brogues",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 154
+   }
+  },
+  {
+   "id": "runecloth_helm_b10",
+   "slot": "helm",
+   "material": "runecloth",
+   "band": 10,
+   "name": "Dawn-Woven Cowl",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 263
+   }
+  },
+  {
+   "id": "runecloth_body_b10",
+   "slot": "body",
+   "material": "runecloth",
+   "band": 10,
+   "name": "Dawn-Woven Robe",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 479
+   }
+  },
+  {
+   "id": "runecloth_gloves_b10",
+   "slot": "gloves",
+   "material": "runecloth",
+   "band": 10,
+   "name": "Dawn-Woven Wraps",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 228
+   }
+  },
+  {
+   "id": "runecloth_boots_b10",
+   "slot": "boots",
+   "material": "runecloth",
+   "band": 10,
+   "name": "Dawn-Woven Brogues",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": "intellect",
+   "implicit": {
+    "mana_shield": 228
+   }
+  },
+  {
+   "id": "plate_leather_helm_b2",
+   "slot": "helm",
+   "material": "plate_leather",
+   "band": 2,
+   "name": "Patched Kettle Hat",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 8,
+    "dodge": 6
+   }
+  },
+  {
+   "id": "plate_leather_body_b2",
+   "slot": "body",
+   "material": "plate_leather",
+   "band": 2,
+   "name": "Patched Brigandine",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 15,
+    "dodge": 9
+   }
+  },
+  {
+   "id": "plate_leather_gloves_b2",
+   "slot": "gloves",
+   "material": "plate_leather",
+   "band": 2,
+   "name": "Patched Mitts",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 7,
+    "dodge": 4
+   }
+  },
+  {
+   "id": "plate_leather_boots_b2",
+   "slot": "boots",
+   "material": "plate_leather",
+   "band": 2,
+   "name": "Patched Jackboots",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 7,
+    "dodge": 4
+   }
+  },
+  {
+   "id": "plate_leather_helm_b3",
+   "slot": "helm",
+   "material": "plate_leather",
+   "band": 3,
+   "name": "Studded Kettle Hat",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 13,
+    "dodge": 8
+   }
+  },
+  {
+   "id": "plate_leather_body_b3",
+   "slot": "body",
+   "material": "plate_leather",
+   "band": 3,
+   "name": "Studded Brigandine",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 23,
+    "dodge": 14
+   }
+  },
+  {
+   "id": "plate_leather_gloves_b3",
+   "slot": "gloves",
+   "material": "plate_leather",
+   "band": 3,
+   "name": "Studded Mitts",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 10,
+    "dodge": 7
+   }
+  },
+  {
+   "id": "plate_leather_boots_b3",
+   "slot": "boots",
+   "material": "plate_leather",
+   "band": 3,
+   "name": "Studded Jackboots",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 10,
+    "dodge": 7
+   }
+  },
+  {
+   "id": "plate_leather_helm_b4",
+   "slot": "helm",
+   "material": "plate_leather",
+   "band": 4,
+   "name": "Quilted Kettle Hat",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 18,
+    "dodge": 12
+   }
+  },
+  {
+   "id": "plate_leather_body_b4",
+   "slot": "body",
+   "material": "plate_leather",
+   "band": 4,
+   "name": "Quilted Brigandine",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 34,
+    "dodge": 21
+   }
+  },
+  {
+   "id": "plate_leather_gloves_b4",
+   "slot": "gloves",
+   "material": "plate_leather",
+   "band": 4,
+   "name": "Quilted Mitts",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 16,
+    "dodge": 10
+   }
+  },
+  {
+   "id": "plate_leather_boots_b4",
+   "slot": "boots",
+   "material": "plate_leather",
+   "band": 4,
+   "name": "Quilted Jackboots",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 16,
+    "dodge": 10
+   }
+  },
+  {
+   "id": "plate_leather_helm_b5",
+   "slot": "helm",
+   "material": "plate_leather",
+   "band": 5,
+   "name": "Lined Kettle Hat",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 27,
+    "dodge": 17
+   }
+  },
+  {
+   "id": "plate_leather_body_b5",
+   "slot": "body",
+   "material": "plate_leather",
+   "band": 5,
+   "name": "Lined Brigandine",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 50,
+    "dodge": 31
+   }
+  },
+  {
+   "id": "plate_leather_gloves_b5",
+   "slot": "gloves",
+   "material": "plate_leather",
+   "band": 5,
+   "name": "Lined Mitts",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 24,
+    "dodge": 15
+   }
+  },
+  {
+   "id": "plate_leather_boots_b5",
+   "slot": "boots",
+   "material": "plate_leather",
+   "band": 5,
+   "name": "Lined Jackboots",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 24,
+    "dodge": 15
+   }
+  },
+  {
+   "id": "plate_leather_helm_b6",
+   "slot": "helm",
+   "material": "plate_leather",
+   "band": 6,
+   "name": "Bound Kettle Hat",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 40,
+    "dodge": 25
+   }
+  },
+  {
+   "id": "plate_leather_body_b6",
+   "slot": "body",
+   "material": "plate_leather",
+   "band": 6,
+   "name": "Bound Brigandine",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 73,
+    "dodge": 46
+   }
+  },
+  {
+   "id": "plate_leather_gloves_b6",
+   "slot": "gloves",
+   "material": "plate_leather",
+   "band": 6,
+   "name": "Bound Mitts",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 35,
+    "dodge": 21
+   }
+  },
+  {
+   "id": "plate_leather_boots_b6",
+   "slot": "boots",
+   "material": "plate_leather",
+   "band": 6,
+   "name": "Bound Jackboots",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 35,
+    "dodge": 21
+   }
+  },
+  {
+   "id": "plate_leather_helm_b7",
+   "slot": "helm",
+   "material": "plate_leather",
+   "band": 7,
+   "name": "Gilded Kettle Hat",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 59,
+    "dodge": 37
+   }
+  },
+  {
+   "id": "plate_leather_body_b7",
+   "slot": "body",
+   "material": "plate_leather",
+   "band": 7,
+   "name": "Gilded Brigandine",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 108,
+    "dodge": 68
+   }
+  },
+  {
+   "id": "plate_leather_gloves_b7",
+   "slot": "gloves",
+   "material": "plate_leather",
+   "band": 7,
+   "name": "Gilded Mitts",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 52,
+    "dodge": 32
+   }
+  },
+  {
+   "id": "plate_leather_boots_b7",
+   "slot": "boots",
+   "material": "plate_leather",
+   "band": 7,
+   "name": "Gilded Jackboots",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 52,
+    "dodge": 32
+   }
+  },
+  {
+   "id": "plate_leather_helm_b8",
+   "slot": "helm",
+   "material": "plate_leather",
+   "band": 8,
+   "name": "Runed Kettle Hat",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 88,
+    "dodge": 55
+   }
+  },
+  {
+   "id": "plate_leather_body_b8",
+   "slot": "body",
+   "material": "plate_leather",
+   "band": 8,
+   "name": "Runed Brigandine",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 160,
+    "dodge": 100
+   }
+  },
+  {
+   "id": "plate_leather_gloves_b8",
+   "slot": "gloves",
+   "material": "plate_leather",
+   "band": 8,
+   "name": "Runed Mitts",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 76,
+    "dodge": 48
+   }
+  },
+  {
+   "id": "plate_leather_boots_b8",
+   "slot": "boots",
+   "material": "plate_leather",
+   "band": 8,
+   "name": "Runed Jackboots",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 76,
+    "dodge": 48
+   }
+  },
+  {
+   "id": "plate_leather_helm_b9",
+   "slot": "helm",
+   "material": "plate_leather",
+   "band": 9,
+   "name": "Ancient Kettle Hat",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 130,
+    "dodge": 81
+   }
+  },
+  {
+   "id": "plate_leather_body_b9",
+   "slot": "body",
+   "material": "plate_leather",
+   "band": 9,
+   "name": "Ancient Brigandine",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 237,
+    "dodge": 148
+   }
+  },
+  {
+   "id": "plate_leather_gloves_b9",
+   "slot": "gloves",
+   "material": "plate_leather",
+   "band": 9,
+   "name": "Ancient Mitts",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 113,
+    "dodge": 70
+   }
+  },
+  {
+   "id": "plate_leather_boots_b9",
+   "slot": "boots",
+   "material": "plate_leather",
+   "band": 9,
+   "name": "Ancient Jackboots",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 113,
+    "dodge": 70
+   }
+  },
+  {
+   "id": "plate_leather_helm_b10",
+   "slot": "helm",
+   "material": "plate_leather",
+   "band": 10,
+   "name": "Hallowed Kettle Hat",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 193,
+    "dodge": 121
+   }
+  },
+  {
+   "id": "plate_leather_body_b10",
+   "slot": "body",
+   "material": "plate_leather",
+   "band": 10,
+   "name": "Hallowed Brigandine",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 351,
+    "dodge": 219
+   }
+  },
+  {
+   "id": "plate_leather_gloves_b10",
+   "slot": "gloves",
+   "material": "plate_leather",
+   "band": 10,
+   "name": "Hallowed Mitts",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 167,
+    "dodge": 105
+   }
+  },
+  {
+   "id": "plate_leather_boots_b10",
+   "slot": "boots",
+   "material": "plate_leather",
+   "band": 10,
+   "name": "Hallowed Jackboots",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": [
+    "strength",
+    "agility"
+   ],
+   "implicit": {
+    "armor": 167,
+    "dodge": 105
+   }
+  },
+  {
+   "id": "plate_runecloth_helm_b2",
+   "slot": "helm",
+   "material": "plate_runecloth",
+   "band": 2,
+   "name": "Patched Warded Helm",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 8,
+    "mana_shield": 6
+   }
+  },
+  {
+   "id": "plate_runecloth_body_b2",
+   "slot": "body",
+   "material": "plate_runecloth",
+   "band": 2,
+   "name": "Patched Warded Mail",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 15,
+    "mana_shield": 12
+   }
+  },
+  {
+   "id": "plate_runecloth_gloves_b2",
+   "slot": "gloves",
+   "material": "plate_runecloth",
+   "band": 2,
+   "name": "Patched Warded Gloves",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 7,
+    "mana_shield": 6
+   }
+  },
+  {
+   "id": "plate_runecloth_boots_b2",
+   "slot": "boots",
+   "material": "plate_runecloth",
+   "band": 2,
+   "name": "Patched Warded Boots",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 7,
+    "mana_shield": 6
+   }
+  },
+  {
+   "id": "plate_runecloth_helm_b3",
+   "slot": "helm",
+   "material": "plate_runecloth",
+   "band": 3,
+   "name": "Studded Warded Helm",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 13,
+    "mana_shield": 9
+   }
+  },
+  {
+   "id": "plate_runecloth_body_b3",
+   "slot": "body",
+   "material": "plate_runecloth",
+   "band": 3,
+   "name": "Studded Warded Mail",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 23,
+    "mana_shield": 17
+   }
+  },
+  {
+   "id": "plate_runecloth_gloves_b3",
+   "slot": "gloves",
+   "material": "plate_runecloth",
+   "band": 3,
+   "name": "Studded Warded Gloves",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 10,
+    "mana_shield": 8
+   }
+  },
+  {
+   "id": "plate_runecloth_boots_b3",
+   "slot": "boots",
+   "material": "plate_runecloth",
+   "band": 3,
+   "name": "Studded Warded Boots",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 10,
+    "mana_shield": 8
+   }
+  },
+  {
+   "id": "plate_runecloth_helm_b4",
+   "slot": "helm",
+   "material": "plate_runecloth",
+   "band": 4,
+   "name": "Quilted Warded Helm",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 18,
+    "mana_shield": 14
+   }
+  },
+  {
+   "id": "plate_runecloth_body_b4",
+   "slot": "body",
+   "material": "plate_runecloth",
+   "band": 4,
+   "name": "Quilted Warded Mail",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 34,
+    "mana_shield": 25
+   }
+  },
+  {
+   "id": "plate_runecloth_gloves_b4",
+   "slot": "gloves",
+   "material": "plate_runecloth",
+   "band": 4,
+   "name": "Quilted Warded Gloves",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 16,
+    "mana_shield": 12
+   }
+  },
+  {
+   "id": "plate_runecloth_boots_b4",
+   "slot": "boots",
+   "material": "plate_runecloth",
+   "band": 4,
+   "name": "Quilted Warded Boots",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 16,
+    "mana_shield": 12
+   }
+  },
+  {
+   "id": "plate_runecloth_helm_b5",
+   "slot": "helm",
+   "material": "plate_runecloth",
+   "band": 5,
+   "name": "Lined Warded Helm",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 27,
+    "mana_shield": 20
+   }
+  },
+  {
+   "id": "plate_runecloth_body_b5",
+   "slot": "body",
+   "material": "plate_runecloth",
+   "band": 5,
+   "name": "Lined Warded Mail",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 50,
+    "mana_shield": 37
+   }
+  },
+  {
+   "id": "plate_runecloth_gloves_b5",
+   "slot": "gloves",
+   "material": "plate_runecloth",
+   "band": 5,
+   "name": "Lined Warded Gloves",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 24,
+    "mana_shield": 18
+   }
+  },
+  {
+   "id": "plate_runecloth_boots_b5",
+   "slot": "boots",
+   "material": "plate_runecloth",
+   "band": 5,
+   "name": "Lined Warded Boots",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 24,
+    "mana_shield": 18
+   }
+  },
+  {
+   "id": "plate_runecloth_helm_b6",
+   "slot": "helm",
+   "material": "plate_runecloth",
+   "band": 6,
+   "name": "Bound Warded Helm",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 40,
+    "mana_shield": 30
+   }
+  },
+  {
+   "id": "plate_runecloth_body_b6",
+   "slot": "body",
+   "material": "plate_runecloth",
+   "band": 6,
+   "name": "Bound Warded Mail",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 73,
+    "mana_shield": 55
+   }
+  },
+  {
+   "id": "plate_runecloth_gloves_b6",
+   "slot": "gloves",
+   "material": "plate_runecloth",
+   "band": 6,
+   "name": "Bound Warded Gloves",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 35,
+    "mana_shield": 26
+   }
+  },
+  {
+   "id": "plate_runecloth_boots_b6",
+   "slot": "boots",
+   "material": "plate_runecloth",
+   "band": 6,
+   "name": "Bound Warded Boots",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 35,
+    "mana_shield": 26
+   }
+  },
+  {
+   "id": "plate_runecloth_helm_b7",
+   "slot": "helm",
+   "material": "plate_runecloth",
+   "band": 7,
+   "name": "Gilded Warded Helm",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 59,
+    "mana_shield": 45
+   }
+  },
+  {
+   "id": "plate_runecloth_body_b7",
+   "slot": "body",
+   "material": "plate_runecloth",
+   "band": 7,
+   "name": "Gilded Warded Mail",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 108,
+    "mana_shield": 81
+   }
+  },
+  {
+   "id": "plate_runecloth_gloves_b7",
+   "slot": "gloves",
+   "material": "plate_runecloth",
+   "band": 7,
+   "name": "Gilded Warded Gloves",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 52,
+    "mana_shield": 38
+   }
+  },
+  {
+   "id": "plate_runecloth_boots_b7",
+   "slot": "boots",
+   "material": "plate_runecloth",
+   "band": 7,
+   "name": "Gilded Warded Boots",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 52,
+    "mana_shield": 38
+   }
+  },
+  {
+   "id": "plate_runecloth_helm_b8",
+   "slot": "helm",
+   "material": "plate_runecloth",
+   "band": 8,
+   "name": "Runed Warded Helm",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 88,
+    "mana_shield": 66
+   }
+  },
+  {
+   "id": "plate_runecloth_body_b8",
+   "slot": "body",
+   "material": "plate_runecloth",
+   "band": 8,
+   "name": "Runed Warded Mail",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 160,
+    "mana_shield": 120
+   }
+  },
+  {
+   "id": "plate_runecloth_gloves_b8",
+   "slot": "gloves",
+   "material": "plate_runecloth",
+   "band": 8,
+   "name": "Runed Warded Gloves",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 76,
+    "mana_shield": 57
+   }
+  },
+  {
+   "id": "plate_runecloth_boots_b8",
+   "slot": "boots",
+   "material": "plate_runecloth",
+   "band": 8,
+   "name": "Runed Warded Boots",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 76,
+    "mana_shield": 57
+   }
+  },
+  {
+   "id": "plate_runecloth_helm_b9",
+   "slot": "helm",
+   "material": "plate_runecloth",
+   "band": 9,
+   "name": "Ancient Warded Helm",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 130,
+    "mana_shield": 98
+   }
+  },
+  {
+   "id": "plate_runecloth_body_b9",
+   "slot": "body",
+   "material": "plate_runecloth",
+   "band": 9,
+   "name": "Ancient Warded Mail",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 237,
+    "mana_shield": 178
+   }
+  },
+  {
+   "id": "plate_runecloth_gloves_b9",
+   "slot": "gloves",
+   "material": "plate_runecloth",
+   "band": 9,
+   "name": "Ancient Warded Gloves",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 113,
+    "mana_shield": 85
+   }
+  },
+  {
+   "id": "plate_runecloth_boots_b9",
+   "slot": "boots",
+   "material": "plate_runecloth",
+   "band": 9,
+   "name": "Ancient Warded Boots",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 113,
+    "mana_shield": 85
+   }
+  },
+  {
+   "id": "plate_runecloth_helm_b10",
+   "slot": "helm",
+   "material": "plate_runecloth",
+   "band": 10,
+   "name": "Hallowed Warded Helm",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 193,
+    "mana_shield": 145
+   }
+  },
+  {
+   "id": "plate_runecloth_body_b10",
+   "slot": "body",
+   "material": "plate_runecloth",
+   "band": 10,
+   "name": "Hallowed Warded Mail",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 351,
+    "mana_shield": 263
+   }
+  },
+  {
+   "id": "plate_runecloth_gloves_b10",
+   "slot": "gloves",
+   "material": "plate_runecloth",
+   "band": 10,
+   "name": "Hallowed Warded Gloves",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 167,
+    "mana_shield": 125
+   }
+  },
+  {
+   "id": "plate_runecloth_boots_b10",
+   "slot": "boots",
+   "material": "plate_runecloth",
+   "band": 10,
+   "name": "Hallowed Warded Boots",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": [
+    "strength",
+    "intellect"
+   ],
+   "implicit": {
+    "armor": 167,
+    "mana_shield": 125
+   }
+  },
+  {
+   "id": "leather_runecloth_helm_b2",
+   "slot": "helm",
+   "material": "leather_runecloth",
+   "band": 2,
+   "name": "Patched Hooded Mantle",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 6,
+    "mana_shield": 6
+   }
+  },
+  {
+   "id": "leather_runecloth_body_b2",
+   "slot": "body",
+   "material": "leather_runecloth",
+   "band": 2,
+   "name": "Patched Waxed Coat",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 9,
+    "mana_shield": 12
+   }
+  },
+  {
+   "id": "leather_runecloth_gloves_b2",
+   "slot": "gloves",
+   "material": "leather_runecloth",
+   "band": 2,
+   "name": "Patched Waxed Gloves",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 4,
+    "mana_shield": 6
+   }
+  },
+  {
+   "id": "leather_runecloth_boots_b2",
+   "slot": "boots",
+   "material": "leather_runecloth",
+   "band": 2,
+   "name": "Patched Waxed Shoes",
+   "drop_level": 11,
+   "level_req": 11,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 4,
+    "mana_shield": 6
+   }
+  },
+  {
+   "id": "leather_runecloth_helm_b3",
+   "slot": "helm",
+   "material": "leather_runecloth",
+   "band": 3,
+   "name": "Studded Hooded Mantle",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 8,
+    "mana_shield": 9
+   }
+  },
+  {
+   "id": "leather_runecloth_body_b3",
+   "slot": "body",
+   "material": "leather_runecloth",
+   "band": 3,
+   "name": "Studded Waxed Coat",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 14,
+    "mana_shield": 17
+   }
+  },
+  {
+   "id": "leather_runecloth_gloves_b3",
+   "slot": "gloves",
+   "material": "leather_runecloth",
+   "band": 3,
+   "name": "Studded Waxed Gloves",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 7,
+    "mana_shield": 8
+   }
+  },
+  {
+   "id": "leather_runecloth_boots_b3",
+   "slot": "boots",
+   "material": "leather_runecloth",
+   "band": 3,
+   "name": "Studded Waxed Shoes",
+   "drop_level": 21,
+   "level_req": 21,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 7,
+    "mana_shield": 8
+   }
+  },
+  {
+   "id": "leather_runecloth_helm_b4",
+   "slot": "helm",
+   "material": "leather_runecloth",
+   "band": 4,
+   "name": "Quilted Hooded Mantle",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 12,
+    "mana_shield": 14
+   }
+  },
+  {
+   "id": "leather_runecloth_body_b4",
+   "slot": "body",
+   "material": "leather_runecloth",
+   "band": 4,
+   "name": "Quilted Waxed Coat",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 21,
+    "mana_shield": 25
+   }
+  },
+  {
+   "id": "leather_runecloth_gloves_b4",
+   "slot": "gloves",
+   "material": "leather_runecloth",
+   "band": 4,
+   "name": "Quilted Waxed Gloves",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 10,
+    "mana_shield": 12
+   }
+  },
+  {
+   "id": "leather_runecloth_boots_b4",
+   "slot": "boots",
+   "material": "leather_runecloth",
+   "band": 4,
+   "name": "Quilted Waxed Shoes",
+   "drop_level": 31,
+   "level_req": 31,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 10,
+    "mana_shield": 12
+   }
+  },
+  {
+   "id": "leather_runecloth_helm_b5",
+   "slot": "helm",
+   "material": "leather_runecloth",
+   "band": 5,
+   "name": "Lined Hooded Mantle",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 17,
+    "mana_shield": 20
+   }
+  },
+  {
+   "id": "leather_runecloth_body_b5",
+   "slot": "body",
+   "material": "leather_runecloth",
+   "band": 5,
+   "name": "Lined Waxed Coat",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 31,
+    "mana_shield": 37
+   }
+  },
+  {
+   "id": "leather_runecloth_gloves_b5",
+   "slot": "gloves",
+   "material": "leather_runecloth",
+   "band": 5,
+   "name": "Lined Waxed Gloves",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 15,
+    "mana_shield": 18
+   }
+  },
+  {
+   "id": "leather_runecloth_boots_b5",
+   "slot": "boots",
+   "material": "leather_runecloth",
+   "band": 5,
+   "name": "Lined Waxed Shoes",
+   "drop_level": 41,
+   "level_req": 41,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 15,
+    "mana_shield": 18
+   }
+  },
+  {
+   "id": "leather_runecloth_helm_b6",
+   "slot": "helm",
+   "material": "leather_runecloth",
+   "band": 6,
+   "name": "Bound Hooded Mantle",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 25,
+    "mana_shield": 30
+   }
+  },
+  {
+   "id": "leather_runecloth_body_b6",
+   "slot": "body",
+   "material": "leather_runecloth",
+   "band": 6,
+   "name": "Bound Waxed Coat",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 46,
+    "mana_shield": 55
+   }
+  },
+  {
+   "id": "leather_runecloth_gloves_b6",
+   "slot": "gloves",
+   "material": "leather_runecloth",
+   "band": 6,
+   "name": "Bound Waxed Gloves",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 21,
+    "mana_shield": 26
+   }
+  },
+  {
+   "id": "leather_runecloth_boots_b6",
+   "slot": "boots",
+   "material": "leather_runecloth",
+   "band": 6,
+   "name": "Bound Waxed Shoes",
+   "drop_level": 51,
+   "level_req": 51,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 21,
+    "mana_shield": 26
+   }
+  },
+  {
+   "id": "leather_runecloth_helm_b7",
+   "slot": "helm",
+   "material": "leather_runecloth",
+   "band": 7,
+   "name": "Gilded Hooded Mantle",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 37,
+    "mana_shield": 45
+   }
+  },
+  {
+   "id": "leather_runecloth_body_b7",
+   "slot": "body",
+   "material": "leather_runecloth",
+   "band": 7,
+   "name": "Gilded Waxed Coat",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 68,
+    "mana_shield": 81
+   }
+  },
+  {
+   "id": "leather_runecloth_gloves_b7",
+   "slot": "gloves",
+   "material": "leather_runecloth",
+   "band": 7,
+   "name": "Gilded Waxed Gloves",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 32,
+    "mana_shield": 38
+   }
+  },
+  {
+   "id": "leather_runecloth_boots_b7",
+   "slot": "boots",
+   "material": "leather_runecloth",
+   "band": 7,
+   "name": "Gilded Waxed Shoes",
+   "drop_level": 61,
+   "level_req": 61,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 32,
+    "mana_shield": 38
+   }
+  },
+  {
+   "id": "leather_runecloth_helm_b8",
+   "slot": "helm",
+   "material": "leather_runecloth",
+   "band": 8,
+   "name": "Runed Hooded Mantle",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 55,
+    "mana_shield": 66
+   }
+  },
+  {
+   "id": "leather_runecloth_body_b8",
+   "slot": "body",
+   "material": "leather_runecloth",
+   "band": 8,
+   "name": "Runed Waxed Coat",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 100,
+    "mana_shield": 120
+   }
+  },
+  {
+   "id": "leather_runecloth_gloves_b8",
+   "slot": "gloves",
+   "material": "leather_runecloth",
+   "band": 8,
+   "name": "Runed Waxed Gloves",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 48,
+    "mana_shield": 57
+   }
+  },
+  {
+   "id": "leather_runecloth_boots_b8",
+   "slot": "boots",
+   "material": "leather_runecloth",
+   "band": 8,
+   "name": "Runed Waxed Shoes",
+   "drop_level": 71,
+   "level_req": 71,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 48,
+    "mana_shield": 57
+   }
+  },
+  {
+   "id": "leather_runecloth_helm_b9",
+   "slot": "helm",
+   "material": "leather_runecloth",
+   "band": 9,
+   "name": "Ancient Hooded Mantle",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 81,
+    "mana_shield": 98
+   }
+  },
+  {
+   "id": "leather_runecloth_body_b9",
+   "slot": "body",
+   "material": "leather_runecloth",
+   "band": 9,
+   "name": "Ancient Waxed Coat",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 148,
+    "mana_shield": 178
+   }
+  },
+  {
+   "id": "leather_runecloth_gloves_b9",
+   "slot": "gloves",
+   "material": "leather_runecloth",
+   "band": 9,
+   "name": "Ancient Waxed Gloves",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 70,
+    "mana_shield": 85
+   }
+  },
+  {
+   "id": "leather_runecloth_boots_b9",
+   "slot": "boots",
+   "material": "leather_runecloth",
+   "band": 9,
+   "name": "Ancient Waxed Shoes",
+   "drop_level": 81,
+   "level_req": 81,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 70,
+    "mana_shield": 85
+   }
+  },
+  {
+   "id": "leather_runecloth_helm_b10",
+   "slot": "helm",
+   "material": "leather_runecloth",
+   "band": 10,
+   "name": "Hallowed Hooded Mantle",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 121,
+    "mana_shield": 145
+   }
+  },
+  {
+   "id": "leather_runecloth_body_b10",
+   "slot": "body",
+   "material": "leather_runecloth",
+   "band": 10,
+   "name": "Hallowed Waxed Coat",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 219,
+    "mana_shield": 263
+   }
+  },
+  {
+   "id": "leather_runecloth_gloves_b10",
+   "slot": "gloves",
+   "material": "leather_runecloth",
+   "band": 10,
+   "name": "Hallowed Waxed Gloves",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 105,
+    "mana_shield": 125
+   }
+  },
+  {
+   "id": "leather_runecloth_boots_b10",
+   "slot": "boots",
+   "material": "leather_runecloth",
+   "band": 10,
+   "name": "Hallowed Waxed Shoes",
+   "drop_level": 91,
+   "level_req": 91,
+   "attribute_tag": [
+    "agility",
+    "intellect"
+   ],
+   "implicit": {
+    "dodge": 105,
+    "mana_shield": 125
+   }
+  },
+  {
+   "id": "two_hand_axe_b1",
+   "slot": "two_hand_axe",
+   "class": "warrior",
+   "band": 1,
+   "name": "Rusted Bearded Axe",
+   "drop_level": 1,
+   "level_req": 1,
+   "implicit": {
+    "stagger_pct": 11
+   },
+   "damage": [
+    15,
+    21
+   ],
+   "attack_time": 0.85,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "two_hand_axe_b2",
+   "slot": "two_hand_axe",
+   "class": "warrior",
+   "band": 2,
+   "name": "Bearded Axe",
+   "drop_level": 11,
+   "level_req": 11,
+   "implicit": {
+    "stagger_pct": 12
+   },
+   "damage": [
+    22,
+    31
+   ],
+   "attack_time": 0.85,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "two_hand_axe_b3",
+   "slot": "two_hand_axe",
+   "class": "warrior",
+   "band": 3,
+   "name": "Iron Bearded Axe",
+   "drop_level": 21,
+   "level_req": 21,
+   "implicit": {
+    "stagger_pct": 13
+   },
+   "damage": [
+    32,
+    47
+   ],
+   "attack_time": 0.85,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "two_hand_axe_b4",
+   "slot": "two_hand_axe",
+   "class": "warrior",
+   "band": 4,
+   "name": "Long-Hafted Axe",
+   "drop_level": 31,
+   "level_req": 31,
+   "implicit": {
+    "stagger_pct": 14
+   },
+   "damage": [
+    48,
+    69
+   ],
+   "attack_time": 0.85,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "two_hand_axe_b5",
+   "slot": "two_hand_axe",
+   "class": "warrior",
+   "band": 5,
+   "name": "Gallowglass Axe",
+   "drop_level": 41,
+   "level_req": 41,
+   "implicit": {
+    "stagger_pct": 15
+   },
+   "damage": [
+    71,
+    102
+   ],
+   "attack_time": 0.85,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "two_hand_axe_b6",
+   "slot": "two_hand_axe",
+   "class": "warrior",
+   "band": 6,
+   "name": "Barrow Axe",
+   "drop_level": 51,
+   "level_req": 51,
+   "implicit": {
+    "stagger_pct": 16
+   },
+   "damage": [
+    105,
+    151
+   ],
+   "attack_time": 0.85,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "two_hand_axe_b7",
+   "slot": "two_hand_axe",
+   "class": "warrior",
+   "band": 7,
+   "name": "Black Iron Axe",
+   "drop_level": 61,
+   "level_req": 61,
+   "implicit": {
+    "stagger_pct": 17
+   },
+   "damage": [
+    155,
+    223
+   ],
+   "attack_time": 0.85,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "two_hand_axe_b8",
+   "slot": "two_hand_axe",
+   "class": "warrior",
+   "band": 8,
+   "name": "Oathbound Axe",
+   "drop_level": 71,
+   "level_req": 71,
+   "implicit": {
+    "stagger_pct": 18
+   },
+   "damage": [
+    230,
+    331
+   ],
+   "attack_time": 0.85,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "two_hand_axe_b9",
+   "slot": "two_hand_axe",
+   "class": "warrior",
+   "band": 9,
+   "name": "Cairnforged Axe",
+   "drop_level": 81,
+   "level_req": 81,
+   "implicit": {
+    "stagger_pct": 19
+   },
+   "damage": [
+    340,
+    490
+   ],
+   "attack_time": 0.85,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "two_hand_axe_b10",
+   "slot": "two_hand_axe",
+   "class": "warrior",
+   "band": 10,
+   "name": "Kingshold Axe",
+   "drop_level": 91,
+   "level_req": 91,
+   "implicit": {
+    "stagger_pct": 20
+   },
+   "damage": [
+    504,
+    725
+   ],
+   "attack_time": 0.85,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "one_hand_axe_b1",
+   "slot": "one_hand_axe",
+   "class": "warrior",
+   "band": 1,
+   "name": "Rusted Hand Axe",
+   "drop_level": 1,
+   "level_req": 1,
+   "implicit": {
+    "stagger_pct": 11
+   },
+   "damage": [
+    9,
+    13
+   ],
+   "attack_time": 0.6,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "one_hand_axe_b2",
+   "slot": "one_hand_axe",
+   "class": "warrior",
+   "band": 2,
+   "name": "Wood Hand Axe",
+   "drop_level": 11,
+   "level_req": 11,
+   "implicit": {
+    "stagger_pct": 12
+   },
+   "damage": [
+    13,
+    19
+   ],
+   "attack_time": 0.6,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "one_hand_axe_b3",
+   "slot": "one_hand_axe",
+   "class": "warrior",
+   "band": 3,
+   "name": "Iron Hand Axe",
+   "drop_level": 21,
+   "level_req": 21,
+   "implicit": {
+    "stagger_pct": 13
+   },
+   "damage": [
+    20,
+    28
+   ],
+   "attack_time": 0.6,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "one_hand_axe_b4",
+   "slot": "one_hand_axe",
+   "class": "warrior",
+   "band": 4,
+   "name": "Bearded Hand Axe",
+   "drop_level": 31,
+   "level_req": 31,
+   "implicit": {
+    "stagger_pct": 14
+   },
+   "damage": [
+    29,
+    42
+   ],
+   "attack_time": 0.6,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "one_hand_axe_b5",
+   "slot": "one_hand_axe",
+   "class": "warrior",
+   "band": 5,
+   "name": "Gallowglass Hand Axe",
+   "drop_level": 41,
+   "level_req": 41,
+   "implicit": {
+    "stagger_pct": 15
+   },
+   "damage": [
+    43,
+    62
+   ],
+   "attack_time": 0.6,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "one_hand_axe_b6",
+   "slot": "one_hand_axe",
+   "class": "warrior",
+   "band": 6,
+   "name": "Barrow Hand Axe",
+   "drop_level": 51,
+   "level_req": 51,
+   "implicit": {
+    "stagger_pct": 16
+   },
+   "damage": [
+    64,
+    92
+   ],
+   "attack_time": 0.6,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "one_hand_axe_b7",
+   "slot": "one_hand_axe",
+   "class": "warrior",
+   "band": 7,
+   "name": "Black Iron Hand Axe",
+   "drop_level": 61,
+   "level_req": 61,
+   "implicit": {
+    "stagger_pct": 17
+   },
+   "damage": [
+    95,
+    137
+   ],
+   "attack_time": 0.6,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "one_hand_axe_b8",
+   "slot": "one_hand_axe",
+   "class": "warrior",
+   "band": 8,
+   "name": "Oathbound Hand Axe",
+   "drop_level": 71,
+   "level_req": 71,
+   "implicit": {
+    "stagger_pct": 18
+   },
+   "damage": [
+    140,
+    202
+   ],
+   "attack_time": 0.6,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "one_hand_axe_b9",
+   "slot": "one_hand_axe",
+   "class": "warrior",
+   "band": 9,
+   "name": "Cairnforged Hand Axe",
+   "drop_level": 81,
+   "level_req": 81,
+   "implicit": {
+    "stagger_pct": 19
+   },
+   "damage": [
+    208,
+    299
+   ],
+   "attack_time": 0.6,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "one_hand_axe_b10",
+   "slot": "one_hand_axe",
+   "class": "warrior",
+   "band": 10,
+   "name": "Kingshold Hand Axe",
+   "drop_level": 91,
+   "level_req": 91,
+   "implicit": {
+    "stagger_pct": 20
+   },
+   "damage": [
+    308,
+    443
+   ],
+   "attack_time": 0.6,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "shield_b1",
+   "slot": "shield",
+   "class": "warrior",
+   "band": 1,
+   "name": "Rotted Targe",
+   "drop_level": 1,
+   "level_req": 1,
+   "implicit": {
+    "block_chance": 21,
+    "armor": 19
+   }
+  },
+  {
+   "id": "shield_b2",
+   "slot": "shield",
+   "class": "warrior",
+   "band": 2,
+   "name": "Hide Targe",
+   "drop_level": 11,
+   "level_req": 11,
+   "implicit": {
+    "block_chance": 22,
+    "armor": 28
+   }
+  },
+  {
+   "id": "shield_b3",
+   "slot": "shield",
+   "class": "warrior",
+   "band": 3,
+   "name": "Iron-Rimmed Targe",
+   "drop_level": 21,
+   "level_req": 21,
+   "implicit": {
+    "block_chance": 23,
+    "armor": 41
+   }
+  },
+  {
+   "id": "shield_b4",
+   "slot": "shield",
+   "class": "warrior",
+   "band": 4,
+   "name": "Studded Targe",
+   "drop_level": 31,
+   "level_req": 31,
+   "implicit": {
+    "block_chance": 24,
+    "armor": 61
+   }
+  },
+  {
+   "id": "shield_b5",
+   "slot": "shield",
+   "class": "warrior",
+   "band": 5,
+   "name": "Gallowglass Targe",
+   "drop_level": 41,
+   "level_req": 41,
+   "implicit": {
+    "block_chance": 25,
+    "armor": 90
+   }
+  },
+  {
+   "id": "shield_b6",
+   "slot": "shield",
+   "class": "warrior",
+   "band": 6,
+   "name": "Barrow Targe",
+   "drop_level": 51,
+   "level_req": 51,
+   "implicit": {
+    "block_chance": 26,
+    "armor": 133
+   }
+  },
+  {
+   "id": "shield_b7",
+   "slot": "shield",
+   "class": "warrior",
+   "band": 7,
+   "name": "Black Iron Targe",
+   "drop_level": 61,
+   "level_req": 61,
+   "implicit": {
+    "block_chance": 27,
+    "armor": 197
+   }
+  },
+  {
+   "id": "shield_b8",
+   "slot": "shield",
+   "class": "warrior",
+   "band": 8,
+   "name": "Oathbound Targe",
+   "drop_level": 71,
+   "level_req": 71,
+   "implicit": {
+    "block_chance": 28,
+    "armor": 291
+   }
+  },
+  {
+   "id": "shield_b9",
+   "slot": "shield",
+   "class": "warrior",
+   "band": 9,
+   "name": "Cairnforged Targe",
+   "drop_level": 81,
+   "level_req": 81,
+   "implicit": {
+    "block_chance": 29,
+    "armor": 431
+   }
+  },
+  {
+   "id": "shield_b10",
+   "slot": "shield",
+   "class": "warrior",
+   "band": 10,
+   "name": "Kingshold Targe",
+   "drop_level": 91,
+   "level_req": 91,
+   "implicit": {
+    "block_chance": 30,
+    "armor": 639
+   }
+  },
+  {
+   "id": "bow_b1",
+   "slot": "bow",
+   "class": "ranger",
+   "band": 1,
+   "name": "Wrack-Wood Bow",
+   "drop_level": 1,
+   "level_req": 1,
+   "implicit": {
+    "projectile_speed_pct": 12
+   },
+   "damage": [
+    11,
+    15
+   ],
+   "attack_time": 0.65,
+   "base_crit_pct": 6.0
+  },
+  {
+   "id": "bow_b2",
+   "slot": "bow",
+   "class": "ranger",
+   "band": 2,
+   "name": "Ash Bow",
+   "drop_level": 11,
+   "level_req": 11,
+   "implicit": {
+    "projectile_speed_pct": 14
+   },
+   "damage": [
+    16,
+    22
+   ],
+   "attack_time": 0.65,
+   "base_crit_pct": 6.0
+  },
+  {
+   "id": "bow_b3",
+   "slot": "bow",
+   "class": "ranger",
+   "band": 3,
+   "name": "Elm Bow",
+   "drop_level": 21,
+   "level_req": 21,
+   "implicit": {
+    "projectile_speed_pct": 16
+   },
+   "damage": [
+    24,
+    33
+   ],
+   "attack_time": 0.65,
+   "base_crit_pct": 6.0
+  },
+  {
+   "id": "bow_b4",
+   "slot": "bow",
+   "class": "ranger",
+   "band": 4,
+   "name": "Yew Bow",
+   "drop_level": 31,
+   "level_req": 31,
+   "implicit": {
+    "projectile_speed_pct": 18
+   },
+   "damage": [
+    36,
+    48
+   ],
+   "attack_time": 0.65,
+   "base_crit_pct": 6.0
+  },
+  {
+   "id": "bow_b5",
+   "slot": "bow",
+   "class": "ranger",
+   "band": 5,
+   "name": "Kern Bow",
+   "drop_level": 41,
+   "level_req": 41,
+   "implicit": {
+    "projectile_speed_pct": 20
+   },
+   "damage": [
+    53,
+    72
+   ],
+   "attack_time": 0.65,
+   "base_crit_pct": 6.0
+  },
+  {
+   "id": "bow_b6",
+   "slot": "bow",
+   "class": "ranger",
+   "band": 6,
+   "name": "Bog-Oak Bow",
+   "drop_level": 51,
+   "level_req": 51,
+   "implicit": {
+    "projectile_speed_pct": 22
+   },
+   "damage": [
+    79,
+    106
+   ],
+   "attack_time": 0.65,
+   "base_crit_pct": 6.0
+  },
+  {
+   "id": "bow_b7",
+   "slot": "bow",
+   "class": "ranger",
+   "band": 7,
+   "name": "Horn Bow",
+   "drop_level": 61,
+   "level_req": 61,
+   "implicit": {
+    "projectile_speed_pct": 24
+   },
+   "damage": [
+    116,
+    157
+   ],
+   "attack_time": 0.65,
+   "base_crit_pct": 6.0
+  },
+  {
+   "id": "bow_b8",
+   "slot": "bow",
+   "class": "ranger",
+   "band": 8,
+   "name": "Briar Bow",
+   "drop_level": 71,
+   "level_req": 71,
+   "implicit": {
+    "projectile_speed_pct": 26
+   },
+   "damage": [
+    172,
+    233
+   ],
+   "attack_time": 0.65,
+   "base_crit_pct": 6.0
+  },
+  {
+   "id": "bow_b9",
+   "slot": "bow",
+   "class": "ranger",
+   "band": 9,
+   "name": "Elkhorn Bow",
+   "drop_level": 81,
+   "level_req": 81,
+   "implicit": {
+    "projectile_speed_pct": 28
+   },
+   "damage": [
+    255,
+    345
+   ],
+   "attack_time": 0.65,
+   "base_crit_pct": 6.0
+  },
+  {
+   "id": "bow_b10",
+   "slot": "bow",
+   "class": "ranger",
+   "band": 10,
+   "name": "Dusk Bow",
+   "drop_level": 91,
+   "level_req": 91,
+   "implicit": {
+    "projectile_speed_pct": 30
+   },
+   "damage": [
+    377,
+    510
+   ],
+   "attack_time": 0.65,
+   "base_crit_pct": 6.0
+  },
+  {
+   "id": "dagger_b1",
+   "slot": "dagger",
+   "class": "ranger",
+   "band": 1,
+   "name": "Rusted Skean",
+   "drop_level": 1,
+   "level_req": 1,
+   "implicit": {
+    "crit_chance_pct": 23
+   },
+   "damage": [
+    4,
+    8
+   ],
+   "attack_time": 0.4,
+   "base_crit_pct": 7.5
+  },
+  {
+   "id": "dagger_b2",
+   "slot": "dagger",
+   "class": "ranger",
+   "band": 2,
+   "name": "Bone Skean",
+   "drop_level": 11,
+   "level_req": 11,
+   "implicit": {
+    "crit_chance_pct": 26
+   },
+   "damage": [
+    7,
+    11
+   ],
+   "attack_time": 0.4,
+   "base_crit_pct": 7.5
+  },
+  {
+   "id": "dagger_b3",
+   "slot": "dagger",
+   "class": "ranger",
+   "band": 3,
+   "name": "Iron Skean",
+   "drop_level": 21,
+   "level_req": 21,
+   "implicit": {
+    "crit_chance_pct": 29
+   },
+   "damage": [
+    10,
+    16
+   ],
+   "attack_time": 0.4,
+   "base_crit_pct": 7.5
+  },
+  {
+   "id": "dagger_b4",
+   "slot": "dagger",
+   "class": "ranger",
+   "band": 4,
+   "name": "Kern Skean",
+   "drop_level": 31,
+   "level_req": 31,
+   "implicit": {
+    "crit_chance_pct": 32
+   },
+   "damage": [
+    15,
+    24
+   ],
+   "attack_time": 0.4,
+   "base_crit_pct": 7.5
+  },
+  {
+   "id": "dagger_b5",
+   "slot": "dagger",
+   "class": "ranger",
+   "band": 5,
+   "name": "Barbed Skean",
+   "drop_level": 41,
+   "level_req": 41,
+   "implicit": {
+    "crit_chance_pct": 35
+   },
+   "damage": [
+    22,
+    36
+   ],
+   "attack_time": 0.4,
+   "base_crit_pct": 7.5
+  },
+  {
+   "id": "dagger_b6",
+   "slot": "dagger",
+   "class": "ranger",
+   "band": 6,
+   "name": "Bog-Iron Skean",
+   "drop_level": 51,
+   "level_req": 51,
+   "implicit": {
+    "crit_chance_pct": 38
+   },
+   "damage": [
+    32,
+    53
+   ],
+   "attack_time": 0.4,
+   "base_crit_pct": 7.5
+  },
+  {
+   "id": "dagger_b7",
+   "slot": "dagger",
+   "class": "ranger",
+   "band": 7,
+   "name": "Black Skean",
+   "drop_level": 61,
+   "level_req": 61,
+   "implicit": {
+    "crit_chance_pct": 41
+   },
+   "damage": [
+    47,
+    79
+   ],
+   "attack_time": 0.4,
+   "base_crit_pct": 7.5
+  },
+  {
+   "id": "dagger_b8",
+   "slot": "dagger",
+   "class": "ranger",
+   "band": 8,
+   "name": "Briar Skean",
+   "drop_level": 71,
+   "level_req": 71,
+   "implicit": {
+    "crit_chance_pct": 44
+   },
+   "damage": [
+    70,
+    117
+   ],
+   "attack_time": 0.4,
+   "base_crit_pct": 7.5
+  },
+  {
+   "id": "dagger_b9",
+   "slot": "dagger",
+   "class": "ranger",
+   "band": 9,
+   "name": "Elkhorn Skean",
+   "drop_level": 81,
+   "level_req": 81,
+   "implicit": {
+    "crit_chance_pct": 47
+   },
+   "damage": [
+    104,
+    173
+   ],
+   "attack_time": 0.4,
+   "base_crit_pct": 7.5
+  },
+  {
+   "id": "dagger_b10",
+   "slot": "dagger",
+   "class": "ranger",
+   "band": 10,
+   "name": "Dusk Skean",
+   "drop_level": 91,
+   "level_req": 91,
+   "implicit": {
+    "crit_chance_pct": 50
+   },
+   "damage": [
+    154,
+    256
+   ],
+   "attack_time": 0.4,
+   "base_crit_pct": 7.5
+  },
+  {
+   "id": "staff_b1",
+   "slot": "staff",
+   "class": "mage",
+   "band": 1,
+   "name": "Driftwood Staff",
+   "drop_level": 1,
+   "level_req": 1,
+   "implicit": {
+    "spell_damage_pct": 14
+   },
+   "damage": [
+    10,
+    14
+   ],
+   "attack_time": 0.7,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "staff_b2",
+   "slot": "staff",
+   "class": "mage",
+   "band": 2,
+   "name": "Ash Staff",
+   "drop_level": 11,
+   "level_req": 11,
+   "implicit": {
+    "spell_damage_pct": 18
+   },
+   "damage": [
+    15,
+    20
+   ],
+   "attack_time": 0.7,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "staff_b3",
+   "slot": "staff",
+   "class": "mage",
+   "band": 3,
+   "name": "Rowan Staff",
+   "drop_level": 21,
+   "level_req": 21,
+   "implicit": {
+    "spell_damage_pct": 22
+   },
+   "damage": [
+    22,
+    30
+   ],
+   "attack_time": 0.7,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "staff_b4",
+   "slot": "staff",
+   "class": "mage",
+   "band": 4,
+   "name": "Ogham Staff",
+   "drop_level": 31,
+   "level_req": 31,
+   "implicit": {
+    "spell_damage_pct": 26
+   },
+   "damage": [
+    33,
+    45
+   ],
+   "attack_time": 0.7,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "staff_b5",
+   "slot": "staff",
+   "class": "mage",
+   "band": 5,
+   "name": "Solasi Staff",
+   "drop_level": 41,
+   "level_req": 41,
+   "implicit": {
+    "spell_damage_pct": 30
+   },
+   "damage": [
+    49,
+    66
+   ],
+   "attack_time": 0.7,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "staff_b6",
+   "slot": "staff",
+   "class": "mage",
+   "band": 6,
+   "name": "Saffron Staff",
+   "drop_level": 51,
+   "level_req": 51,
+   "implicit": {
+    "spell_damage_pct": 34
+   },
+   "damage": [
+    72,
+    98
+   ],
+   "attack_time": 0.7,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "staff_b7",
+   "slot": "staff",
+   "class": "mage",
+   "band": 7,
+   "name": "Rime Staff",
+   "drop_level": 61,
+   "level_req": 61,
+   "implicit": {
+    "spell_damage_pct": 38
+   },
+   "damage": [
+    107,
+    145
+   ],
+   "attack_time": 0.7,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "staff_b8",
+   "slot": "staff",
+   "class": "mage",
+   "band": 8,
+   "name": "Ember Staff",
+   "drop_level": 71,
+   "level_req": 71,
+   "implicit": {
+    "spell_damage_pct": 42
+   },
+   "damage": [
+    159,
+    215
+   ],
+   "attack_time": 0.7,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "staff_b9",
+   "slot": "staff",
+   "class": "mage",
+   "band": 9,
+   "name": "Star Staff",
+   "drop_level": 81,
+   "level_req": 81,
+   "implicit": {
+    "spell_damage_pct": 46
+   },
+   "damage": [
+    235,
+    318
+   ],
+   "attack_time": 0.7,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "staff_b10",
+   "slot": "staff",
+   "class": "mage",
+   "band": 10,
+   "name": "Dawn Staff",
+   "drop_level": 91,
+   "level_req": 91,
+   "implicit": {
+    "spell_damage_pct": 50
+   },
+   "damage": [
+    348,
+    471
+   ],
+   "attack_time": 0.7,
+   "base_crit_pct": 5.0
+  },
+  {
+   "id": "wand_b1",
+   "slot": "wand",
+   "class": "mage",
+   "band": 1,
+   "name": "Driftwood Wand",
+   "drop_level": 1,
+   "level_req": 1,
+   "implicit": {
+    "cast_speed_pct": 5
+   },
+   "damage": [
+    6,
+    8
+   ],
+   "attack_time": 0.45,
+   "base_crit_pct": 6.0
+  },
+  {
+   "id": "wand_b2",
+   "slot": "wand",
+   "class": "mage",
+   "band": 2,
+   "name": "Ash Wand",
+   "drop_level": 11,
+   "level_req": 11,
+   "implicit": {
+    "cast_speed_pct": 6
+   },
+   "damage": [
+    9,
+    12
+   ],
+   "attack_time": 0.45,
+   "base_crit_pct": 6.0
+  },
+  {
+   "id": "wand_b3",
+   "slot": "wand",
+   "class": "mage",
+   "band": 3,
+   "name": "Rowan Wand",
+   "drop_level": 21,
+   "level_req": 21,
+   "implicit": {
+    "cast_speed_pct": 7
+   },
+   "damage": [
+    13,
+    18
+   ],
+   "attack_time": 0.45,
+   "base_crit_pct": 6.0
+  },
+  {
+   "id": "wand_b4",
+   "slot": "wand",
+   "class": "mage",
+   "band": 4,
+   "name": "Ogham Wand",
+   "drop_level": 31,
+   "level_req": 31,
+   "implicit": {
+    "cast_speed_pct": 8
+   },
+   "damage": [
+    19,
+    26
+   ],
+   "attack_time": 0.45,
+   "base_crit_pct": 6.0
+  },
+  {
+   "id": "wand_b5",
+   "slot": "wand",
+   "class": "mage",
+   "band": 5,
+   "name": "Solasi Wand",
+   "drop_level": 41,
+   "level_req": 41,
+   "implicit": {
+    "cast_speed_pct": 9
+   },
+   "damage": [
+    29,
+    39
+   ],
+   "attack_time": 0.45,
+   "base_crit_pct": 6.0
+  },
+  {
+   "id": "wand_b6",
+   "slot": "wand",
+   "class": "mage",
+   "band": 6,
+   "name": "Saffron Wand",
+   "drop_level": 51,
+   "level_req": 51,
+   "implicit": {
+    "cast_speed_pct": 10
+   },
+   "damage": [
+    42,
+    57
+   ],
+   "attack_time": 0.45,
+   "base_crit_pct": 6.0
+  },
+  {
+   "id": "wand_b7",
+   "slot": "wand",
+   "class": "mage",
+   "band": 7,
+   "name": "Rime Wand",
+   "drop_level": 61,
+   "level_req": 61,
+   "implicit": {
+    "cast_speed_pct": 11
+   },
+   "damage": [
+    63,
+    85
+   ],
+   "attack_time": 0.45,
+   "base_crit_pct": 6.0
+  },
+  {
+   "id": "wand_b8",
+   "slot": "wand",
+   "class": "mage",
+   "band": 8,
+   "name": "Ember Wand",
+   "drop_level": 71,
+   "level_req": 71,
+   "implicit": {
+    "cast_speed_pct": 12
+   },
+   "damage": [
+    93,
+    125
+   ],
+   "attack_time": 0.45,
+   "base_crit_pct": 6.0
+  },
+  {
+   "id": "wand_b9",
+   "slot": "wand",
+   "class": "mage",
+   "band": 9,
+   "name": "Star Wand",
+   "drop_level": 81,
+   "level_req": 81,
+   "implicit": {
+    "cast_speed_pct": 13
+   },
+   "damage": [
+    137,
+    186
+   ],
+   "attack_time": 0.45,
+   "base_crit_pct": 6.0
+  },
+  {
+   "id": "wand_b10",
+   "slot": "wand",
+   "class": "mage",
+   "band": 10,
+   "name": "Dawn Wand",
+   "drop_level": 91,
+   "level_req": 91,
+   "implicit": {
+    "cast_speed_pct": 14
+   },
+   "damage": [
+    203,
+    275
+   ],
+   "attack_time": 0.45,
+   "base_crit_pct": 6.0
+  },
+  {
+   "id": "focus_b1",
+   "slot": "focus",
+   "class": "mage",
+   "band": 1,
+   "name": "Tallow Lantern",
+   "drop_level": 1,
+   "level_req": 1,
+   "implicit": {
+    "mana_shield": 14,
+    "spell_damage_pct": 7
+   }
+  },
+  {
+   "id": "focus_b2",
+   "slot": "focus",
+   "class": "mage",
+   "band": 2,
+   "name": "Horn Lantern",
+   "drop_level": 11,
+   "level_req": 11,
+   "implicit": {
+    "mana_shield": 21,
+    "spell_damage_pct": 9
+   }
+  },
+  {
+   "id": "focus_b3",
+   "slot": "focus",
+   "class": "mage",
+   "band": 3,
+   "name": "Bronze Lantern",
+   "drop_level": 21,
+   "level_req": 21,
+   "implicit": {
+    "mana_shield": 31,
+    "spell_damage_pct": 11
+   }
+  },
+  {
+   "id": "focus_b4",
+   "slot": "focus",
+   "class": "mage",
+   "band": 4,
+   "name": "Ogham Lantern",
+   "drop_level": 31,
+   "level_req": 31,
+   "implicit": {
+    "mana_shield": 46,
+    "spell_damage_pct": 13
+   }
+  },
+  {
+   "id": "focus_b5",
+   "slot": "focus",
+   "class": "mage",
+   "band": 5,
+   "name": "Solasi Lantern",
+   "drop_level": 41,
+   "level_req": 41,
+   "implicit": {
+    "mana_shield": 67,
+    "spell_damage_pct": 15
+   }
+  },
+  {
+   "id": "focus_b6",
+   "slot": "focus",
+   "class": "mage",
+   "band": 6,
+   "name": "Saffron Lantern",
+   "drop_level": 51,
+   "level_req": 51,
+   "implicit": {
+    "mana_shield": 100,
+    "spell_damage_pct": 17
+   }
+  },
+  {
+   "id": "focus_b7",
+   "slot": "focus",
+   "class": "mage",
+   "band": 7,
+   "name": "Rime Lantern",
+   "drop_level": 61,
+   "level_req": 61,
+   "implicit": {
+    "mana_shield": 148,
+    "spell_damage_pct": 19
+   }
+  },
+  {
+   "id": "focus_b8",
+   "slot": "focus",
+   "class": "mage",
+   "band": 8,
+   "name": "Ember Lantern",
+   "drop_level": 71,
+   "level_req": 71,
+   "implicit": {
+    "mana_shield": 219,
+    "spell_damage_pct": 21
+   }
+  },
+  {
+   "id": "focus_b9",
+   "slot": "focus",
+   "class": "mage",
+   "band": 9,
+   "name": "Star Lantern",
+   "drop_level": 81,
+   "level_req": 81,
+   "implicit": {
+    "mana_shield": 324,
+    "spell_damage_pct": 23
+   }
+  },
+  {
+   "id": "focus_b10",
+   "slot": "focus",
+   "class": "mage",
+   "band": 10,
+   "name": "Dawn Lantern",
+   "drop_level": 91,
+   "level_req": 91,
+   "implicit": {
+    "mana_shield": 479,
+    "spell_damage_pct": 25
+   }
+  },
+  {
+   "id": "bone_ring",
+   "slot": "ring",
+   "name": "Bone Ring",
+   "drop_level": 1,
+   "implicit": {
+    "stamina": [
+     2,
+     4
+    ]
+   },
+   "level_req": 1
+  },
+  {
+   "id": "iron_ring",
+   "slot": "ring",
+   "name": "Iron Ring",
+   "drop_level": 1,
+   "implicit": {
+    "added_physical": [
+     1,
+     3
+    ]
+   },
+   "level_req": 1
+  },
+  {
+   "id": "amber_ring",
+   "slot": "ring",
+   "name": "Amber Ring",
+   "drop_level": 12,
+   "implicit": {
+    "fire_res": [
+     8,
+     12
+    ]
+   },
+   "level_req": 12
+  },
+  {
+   "id": "jet_ring",
+   "slot": "ring",
+   "name": "Jet Ring",
+   "drop_level": 12,
+   "implicit": {
+    "frost_res": [
+     8,
+     12
+    ]
+   },
+   "level_req": 12
+  },
+  {
+   "id": "copper_ring",
+   "slot": "ring",
+   "name": "Copper Ring",
+   "drop_level": 12,
+   "implicit": {
+    "lightning_res": [
+     8,
+     12
+    ]
+   },
+   "level_req": 12
+  },
+  {
+   "id": "bog_ring",
+   "slot": "ring",
+   "name": "Bog Ring",
+   "drop_level": 30,
+   "implicit": {
+    "chaos_res": [
+     6,
+     10
+    ]
+   },
+   "level_req": 30
+  },
+  {
+   "id": "gold_ring",
+   "slot": "ring",
+   "name": "Gold Ring",
+   "drop_level": 20,
+   "implicit": {
+    "item_rarity_pct": [
+     6,
+     15
+    ]
+   },
+   "level_req": 20
+  },
+  {
+   "id": "twist_ring",
+   "slot": "ring",
+   "name": "Twisted Ring",
+   "drop_level": 45,
+   "implicit": {
+    "all_res": [
+     4,
+     8
+    ]
+   },
+   "level_req": 45
+  },
+  {
+   "id": "cord_torc",
+   "slot": "amulet",
+   "name": "Cord Torc",
+   "drop_level": 1,
+   "implicit": {
+    "stamina": [
+     3,
+     6
+    ]
+   },
+   "level_req": 1
+  },
+  {
+   "id": "iron_torc",
+   "slot": "amulet",
+   "name": "Iron Torc",
+   "drop_level": 5,
+   "implicit": {
+    "strength": [
+     8,
+     12
+    ]
+   },
+   "level_req": 5
+  },
+  {
+   "id": "antler_torc",
+   "slot": "amulet",
+   "name": "Antler Torc",
+   "drop_level": 5,
+   "implicit": {
+    "agility": [
+     8,
+     12
+    ]
+   },
+   "level_req": 5
+  },
+  {
+   "id": "amber_torc",
+   "slot": "amulet",
+   "name": "Amber Torc",
+   "drop_level": 5,
+   "implicit": {
+    "intellect": [
+     8,
+     12
+    ]
+   },
+   "level_req": 5
+  },
+  {
+   "id": "gold_torc",
+   "slot": "amulet",
+   "name": "Gold Torc",
+   "drop_level": 40,
+   "implicit": {
+    "all_attributes": [
+     6,
+     10
+    ]
+   },
+   "level_req": 40
+  },
+  {
+   "id": "rope_belt",
+   "slot": "belt",
+   "name": "Rope Belt",
+   "drop_level": 1,
+   "implicit": {
+    "stamina": [
+     4,
+     8
+    ]
+   },
+   "level_req": 1
+  },
+  {
+   "id": "hide_belt",
+   "slot": "belt",
+   "name": "Hide Belt",
+   "drop_level": 10,
+   "implicit": {
+    "armor_pct": [
+     8,
+     12
+    ]
+   },
+   "level_req": 10
+  },
+  {
+   "id": "chain_belt",
+   "slot": "belt",
+   "name": "Chain Belt",
+   "drop_level": 25,
+   "implicit": {
+    "mana_shield": [
+     10,
+     20
+    ]
+   },
+   "level_req": 25
+  },
+  {
+   "id": "studded_belt",
+   "slot": "belt",
+   "name": "Studded Belt",
+   "drop_level": 35,
+   "implicit": {
+    "life_regen": [
+     2,
+     4
+    ]
+   },
+   "level_req": 35
+  }
+ ]
+}
