@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="SkillFx" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/fx/skill_fx.gd" id="1_skillfx"]
+
+[resource]
+script = ExtResource("1_skillfx")
+id = &"blast_shot"
+display_name = "Blast Shot"
+character = &"ranger"
+animation = &"blast_shot"
+delivery = 1
+damage_type = 0
+weight = 1
+contact_time = 0.55
+total_time = 1.0
+cast_socket = &"hand_l"
+cast_glow = 0.35
+cast_light_energy = 1.5
+windup_sound = &"bow_draw"
+windup_sound_at = 0.12
+release_sound = &"bow_release"
+nock_time = 0.14
+projectile_speed = 30.0
+projectile_kind = &"blast_arrow"
+projectile_light_energy = 1.2
+splash_radius = 2.0
+impact_light_energy = 3.0
+impact_particles = 22
+impact_sound = &"blast_burst"
+linger_status = &"bleed"
+linger_time = 3.0
+display_damage = 30

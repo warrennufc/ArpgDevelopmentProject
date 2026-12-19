@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="SkillFx" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/fx/skill_fx.gd" id="1_skillfx"]
+
+[resource]
+script = ExtResource("1_skillfx")
+id = &"sundering_strike"
+display_name = "Sundering Strike"
+character = &"warrior"
+animation = &"sundering_strike"
+delivery = 0
+damage_type = 0
+weight = 2
+contact_time = 0.55
+total_time = 1.1
+cast_socket = &"weapon_tip"
+cast_glow = 0.5
+cast_light_energy = 2.5
+windup_sound = &"swing_heavy"
+windup_sound_at = 0.22
+trail_time = 0.2
+splash_radius = 2.0
+impact_light_energy = 4.0
+impact_particles = 24
+impact_sound = &"slam"
+linger_status = &"stagger"
+linger_time = 1.5
+leaves_decal = true
+display_damage = 46

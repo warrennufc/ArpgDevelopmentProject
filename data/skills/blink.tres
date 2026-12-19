@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillFx" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/fx/skill_fx.gd" id="1_skillfx"]
+
+[resource]
+script = ExtResource("1_skillfx")
+id = &"blink"
+display_name = "Blink"
+character = &"mage"
+animation = &"dodge"
+delivery = 2
+dodge = 3
+dodge_distance = 6.0
+dodge_start = 0.08
+dodge_time = 0.12
+contact_time = 0.08
+total_time = 0.4
+windup_sound = &"blink_out"
+land_sound = &"blink_in"
