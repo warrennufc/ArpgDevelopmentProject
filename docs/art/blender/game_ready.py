@@ -112,13 +112,15 @@ def mask_layers():
     for o in worn():
         occ = [g for g in worn() if g is not o and not g.name.startswith(SWINGS)]
         if occ and o.name not in KEEP:
-            a, b = mask_body(o, occ, reach=0.03, margin=1)
+            # layers bend apart in motion (the arms come down from the rest pose): mask an inner
+            # layer wherever the outer one is near, even if a tilted ray slips past a curve
+            a, b = mask_body(o, occ, reach=0.05, margin=1, need=0)
             if b < a:
                 out.append((o.name, a, b))
     return out
 
 
-def mask_body(body, gear=None, reach=0.06, margin=3):
+def mask_body(body, gear=None, reach=0.06, margin=3, need=5):
     """Delete faces of `body` whose vertices are all covered by `gear` (rest pose)."""
     dg = bpy.context.evaluated_depsgraph_get()
     if gear is None:
@@ -146,7 +148,7 @@ def mask_body(body, gear=None, reach=0.06, margin=3):
         t1 = n.orthogonal().normalized()
         t2 = n.cross(t1)
         dirs = [n] + [(n + t * 0.7).normalized() for t in (t1, -t1, t2, -t2)]
-        if all(hit(p, d) for d in dirs):
+        if hit(p, n) and sum(hit(p, d) for d in dirs) >= need:
             covered.add(v.index)
     bm.verts.ensure_lookup_table()
     for _ in range(margin):  # give back a margin of skin under hems and cuffs, so no gap opens in motion
@@ -167,13 +169,53 @@ def mask_body(body, gear=None, reach=0.06, margin=3):
 
 # Close-fitting legwear seals the skin under it: the thin gap collapses where knees bend, so the body
 # faces under it are removed by bone rather than by rays. piece -> (bones it covers, lowest z it covers)
-SEALS = {"Legs_Hose": ({"LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg"}, 0.30)}
+HAND_BONES = {s + n for s in ("Left", "Right") for n in
+              ["Hand"] + [f + p for f in ("Thumb", "Index", "Middle", "Ring", "Little")
+                          for p in ("Metacarpal", "Proximal", "Intermediate", "Distal")]}
+TORSO = {"Spine", "Chest", "UpperChest", "LeftShoulder", "RightShoulder"}
+SEALS = {"Legs_Hose": ({"LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg"}, 0.30, 9.0),
+         "Hands_Gloves": (HAND_BONES, 0.0, 9.0),
+         # body shirts: the chest and back skin can't show through mail or cloth in motion
+         "Chest_Hauberk": (TORSO, 1.0, 1.47), "Chest_Aketon": (TORSO, 1.0, 1.47),
+         "Chest_Leine": (TORSO, 1.0, 1.47), "Chest_Robe": (TORSO, 1.0, 1.47)}  # stylised hands are big: knuckles pushed through the leather
+
+
+# An inner layer fully hidden by an outer one loses its torso faces by bone: in motion the layers
+# slide and the inner one shows through in patches. inner -> (outer, bones, z range kept hidden)
+LAYER_SEALS = {"Chest_Aketon": ("Chest_Hauberk", {"Spine", "Chest", "UpperChest", "LeftShoulder", "RightShoulder"},
+                                (1.0, 1.5))}
+
+
+def seal_layers():
+    out = []
+    objs = {o.name: o for o in worn()}
+    for inner, (outer, bones, (z0, z1)) in LAYER_SEALS.items():
+        if inner not in objs or outer not in objs:
+            continue
+        o = objs[inner]
+        names = {g.index: g.name for g in o.vertex_groups}
+        hide = set()
+        for v in o.data.vertices:
+            ws = {names[g.group]: g.weight for g in v.groups if g.weight > 0}
+            z = (o.matrix_world @ v.co).z
+            if ws and max(ws, key=ws.get) in bones and z0 < z < z1:
+                hide.add(v.index)
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        before = len(bm.faces)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(v.index in hide for v in f.verts)], context="FACES_ONLY")
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+        bm.to_mesh(o.data)
+        bm.free()
+        o.data.update()
+        out.append((inner, before, len(o.data.polygons)))
+    return out
 
 
 def seal_body(body):
     """Delete body faces whose vertices all lean on bones a sealing piece covers."""
     before = len(body.data.polygons)
-    for piece, (bones, zmin) in SEALS.items():
+    for piece, (bones, zmin, zmax) in SEALS.items():
         if not any(o.name.startswith(piece) for o in worn()):
             continue
         names = {g.index: g.name for g in body.vertex_groups}
@@ -181,7 +223,7 @@ def seal_body(body):
         for v in body.data.vertices:
             ws = {names[g.group]: g.weight for g in v.groups if g.weight > 0}
             on = sum(w for n, w in ws.items() if n in bones)
-            if on >= 0.6 * (sum(ws.values()) or 1) and (body.matrix_world @ v.co).z > zmin:
+            if on >= 0.6 * (sum(ws.values()) or 1) and zmin < (body.matrix_world @ v.co).z < zmax:
                 inside.add(v.index)
         bm = bmesh.new()
         bm.from_mesh(body.data)
@@ -245,6 +287,8 @@ else:
         print("DECIMATE", name, a, "->", b)
     for name, a, b in mask_layers():
         print("MASK layer", name, a, "->", b)
+    for name, a, b in seal_layers():
+        print("SEAL layer", name, a, "->", b)
     f0, f1 = mask_body(body)
     print("MASK body faces", f0, "->", f1)
     print("SEAL body faces", *seal_body(body))

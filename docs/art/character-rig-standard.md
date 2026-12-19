@@ -27,9 +27,26 @@ region and re-skinned from the body, humanoid mobs are auto-rigged onto this ske
 
 ## Slots and object names
 
-Name every item object `<Slot>_<Name>` so the game can swap by slot:
-`Head_`, `Shoulders_`, `Chest_`, `Hands_`, `Belt_`, `Legs_`, `Feet_`, `Back_`,
-`MainHand_`, `OffHand_`.
+Equipment slots follow the gear spec (M, 2026-12-19, PoE-style): **Head, Chest, Gloves, Boots,
+Belt, Amulet, Ring 1, Ring 2, Main hand (or two-handed), Off hand.**
+
+Each visible item is a set of mesh objects named `<Part>_<Name>`. The part prefix says where a mesh
+sits on the body and how the pipeline fits it. Several parts can belong to one equipment slot:
+
+| Equipment slot | Mesh part prefixes it may carry |
+|---|---|
+| Head | `Head_` (helm, hood, cowl, mail aventail/coif) |
+| Chest | `Chest_` (body garment, skirts), plus `Shoulders_` (spaulders, mantles), `Legs_` (trews, hose, greaves) and `Back_` (capes, quivers worn as part of the set) |
+| Gloves | `Hands_` |
+| Boots | `Feet_` |
+| Belt | `Belt_` (belt, buckle, pouches, sashes) |
+| Main hand / Off hand | `MainHand_`, `OffHand_` (rigid, bone-parented) |
+| Amulet, rings | no body mesh (icon and stats only; an amulet may add a small `Chest_` pendant later) |
+
+There are no separate Shoulders, Legs or Back slots: the Chest item covers shoulders and legs.
+Swapping the Chest item swaps all of its `Chest_`, `Shoulders_`, `Legs_` and `Back_` meshes together.
+The legs of a bare body (no Chest item) are covered by a base undergarment, so skin never shows from
+the waist down.
 
 ## Two kinds of item
 
