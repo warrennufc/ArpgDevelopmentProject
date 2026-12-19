@@ -68,7 +68,7 @@ Ranged classes do not get gap-closers. Their escapes stay Dash, Blink, Smoke and
 
 - **Full damage to everything in the shape.** No falloff for secondary targets, so cleave reads clearly; balance is done through shape size and cooldown.
 - **Swept hits (amends spec 0002).** A sweep or spin applies its hits over a short contact window, at most 0.08 s for basics, in the order the blade passes each enemy. Thrusts, chops and slams keep the single contact frame from 0002. Sound, flash, number and knockback still fire on the frame each enemy is struck, so input still matches output on every hit.
-- **Data.** A `HitShape` resource (kind, radius, angle, width, length, sweep direction, contact start and end) sits on each `AttackData`. Art authors the clip's contact markers from the same values, so the debug overlay of the shape must line up with the weapon trail. Root-motion distance in lunges and charges equals the gameplay distance exactly.
+- **Data.** A `HitShape` resource (kind, radius, angle, width, length, sweep direction, contact start and end) sits on each `AttackData`. **The `HitShape` on the `AttackData` resource is the single source of truth** for where and when an attack hits (one file per attack, for example `data/attacks/warrior_axe_basic_1.tres`). Art authors the clip's contact markers from those values, never the other way round, so the debug overlay of the shape must line up with the weapon trail. Every weapon scene carries a `WeaponTip` marker node at the far end of its striking edge (axe blade, sword point, shield face, staff head), so tests can read where the weapon actually went. Root-motion distance in lunges and charges equals the gameplay distance exactly.
 
 See [class-identity-hit-shapes.svg](../images/class-identity-hit-shapes.svg) for the shapes from above.
 
@@ -125,9 +125,10 @@ Exact timings and speeds (tempo pass), passive numbers, gear and stats (Gear thr
 **Unit tests (Gameplay):**
 
 - Each `HitShape` kind includes targets inside and excludes targets outside (arc edge, cone edge, line width, capsule ends).
+- **Shape matches swing (one test per melee `AttackData`).** Step the attack's clip frame by frame through its contact window and read the `WeaponTip` position, flattened to the ground and taken relative to the hero. Every sample lies inside the `HitShape` within 0.15 m; the samples cover the shape's sweep within 10° at each end; for a sweep, the tip passes the shape's sides in its `sweep direction` order. This turns "hits what the weapon passed through" into a CI check.
 - A sweep hits enemies in blade order across its contact window and each enemy once; a thrust hits all targets on one frame.
 - Magnetism: a target 1.9 m beyond reach in the cone is reached by contact; 2.1 m is not; a wall between stops it; windup time is the same with or without the lunge.
-- Gap-closers: arrive within 0.3 s; stop at the first enemy (Shield Rush) or pass through (Headlong); input buffered during travel fires on arrival; knockback does not move the hero during travel.
+- Gap-closers: from 8 m the Warrior is in melee reach of the target in under 1.0 s, counting from the press (Shield Rush and Headlong each arrive within 0.3 s); stop at the first enemy (Shield Rush) or pass through (Headlong); input buffered during travel fires on arrival; knockback does not move the hero during travel.
 - Combo: three attacks in a row play hits 1, 2, 3; a 0.6 s gap resets to hit 1; average DPS over the chain equals spec 0002 within 1%.
 
 **Playtest (QA, per class, on the test floor with five chasers):** can a new player name the class from a muted, silhouette-only clip? Does the Warrior reach the pack in under a second from 8 m? Does every swing hit what the weapon visibly passed through, and nothing it did not? Turn on the hit-shape overlay and check it against the weapon trail.
