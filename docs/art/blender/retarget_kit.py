@@ -80,18 +80,79 @@ def fit_hard(o, rest, box1, box2, bvh):
     else:
         P = lo2 + (rest - lo1) * k
     c = P.mean(0)
-    for k in range(13):
+    need = 0.012 if o.name.startswith("Head_") else CLEAR  # helmets: room for an arming cap
+    for k in range(-15, 13):  # shrink to fit if it floats, grow if it cuts in
         s = 1 + 0.01 * k
         Q = c + (P - c) * s
-        worst = 1.0
+        gaps = []
         for q in Q[::3]:
             loc, nrm, _, _ = bvh.find_nearest(Vector(q))
             if loc is not None:
-                worst = min(worst, (Vector(q) - loc).dot(nrm))
-        if worst >= CLEAR:
+                gaps.append((Vector(q) - loc).dot(nrm))
+        # helmets: judge the shell by its 5th-percentile gap (rims near the nose may touch)
+        worst = float(np.percentile(gaps, 5)) if o.name.startswith("Head_") else min(gaps)
+        if worst >= need:
             break
     for v, q in zip(o.data.vertices, Q):
         v.co = Vector(q)
+
+
+# Snug fit: mid-surface gap to the skin (m) for close-fitting layers, inner to outer.
+# Natural layering: trews/gloves on the skin, padding over it, mail over the padding.
+SNUG = {"Legs_Trews": 0.006, "Hands_Gloves": 0.006, "Hands_Wraps": 0.005, "Hands_Bracers": 0.012,
+        "Chest_Aketon": 0.010, "Chest_Leine": 0.008, "Chest_Robe": 0.012, "Chest_Jerkin": 0.016,
+        "Chest_Hauberk": 0.018, "Feet_Boots": 0.010, "Feet_Brogues": 0.008, "Feet_SoftBoots": 0.008}
+KEEP_FOLDS = 0.35  # share of the small-scale shape (folds, quilting) kept around the new gap
+
+
+def snug(o, bvh, target, radius=0.02):
+    """Pull a close layer onto the body: the locally averaged skin gap goes to TARGET, the
+    shell's thickness and some of its fold detail stay. Feet keep their sole/toe shape."""
+    from scipy.spatial import cKDTree
+
+    P = np.array([v.co for v in o.data.vertices])
+    D = np.zeros(len(P))
+    Nn = np.zeros((len(P), 3))
+    for i, p in enumerate(P):
+        loc, nrm, _, _ = bvh.find_nearest(Vector(p))
+        if loc is not None:
+            D[i] = (Vector(p) - loc).dot(nrm)
+            Nn[i] = nrm
+    tree = cKDTree(P)
+    Ds = np.array([D[ix].mean() for ix in tree.query_ball_point(P, radius)])  # spans both shell faces
+    shift = target - Ds
+    if o.name.startswith("Feet_"):
+        shift = np.where(P[:, 2] < 0.06, 0.0, shift)  # soles and toes keep their shape
+    P2 = P + Nn * shift[:, None]
+    # fold detail: damp the deviation from the local mean surface
+    dev = D - Ds
+    P2 -= Nn * ((1 - KEEP_FOLDS) * np.clip(dev - 0.008, 0, None))[:, None]
+    for v, q in zip(o.data.vertices, P2):
+        v.co = Vector(q)
+    # light smoothing takes the faceted, blocky look off (open hems stay put)
+    import bmesh
+
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    hem = {v.index for e in bm.edges if e.is_boundary for v in e.verts}
+    bm.verts.ensure_lookup_table()
+    for _ in range(2):
+        hem |= {n.index for i in list(hem) for e in bm.verts[i].link_edges for n in e.verts}
+    bm.free()
+    g = o.vertex_groups.new(name="snug_w")
+    g.add(range(len(o.data.vertices)), 1.0, "REPLACE")
+    g.add(list(hem), 0.0, "REPLACE")
+    m = o.modifiers.new("snug_smooth", "LAPLACIANSMOOTH")
+    m.iterations, m.lambda_factor, m.use_volume_preserve = 3, 0.4, True
+    m.vertex_group = g.name  # hems and their next rings stay put
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.modifier_apply(modifier=m.name)
+    o.vertex_groups.remove(o.vertex_groups["snug_w"])  # g is stale after the apply
+    for v in o.data.vertices:  # nothing may end up under the skin
+        loc, nrm, _, _ = bvh.find_nearest(v.co)
+        if loc is not None and (v.co - loc).dot(nrm) < CLEAR:
+            v.co = loc + nrm * CLEAR
+    return float(np.median(Ds)), target
 
 
 def limb_frame(arm, bone):
@@ -228,6 +289,10 @@ def main():
             if d < want:  # only ever push out, along the skin normal, so shapes survive
                 v.co = v.co + nrm * (want - d)
                 pushed += 1
+        key = next((k for k in SNUG if o.name.startswith(k)), None)
+        if key and o.name not in box1 and "Skirt" not in o.name:  # skirts hang, they don't cling
+            before, after = snug(o, bvh, SNUG[key], radius=0.008 if o.name.startswith("Hands_") else 0.02)
+            print("SNUG", o.name, "gap %.1f -> %.1f cm" % (before * 100, after * 100))
         o.vertex_groups.clear()
         autorig.transfer_weights(body2, o)
         o.parent = arm2
