@@ -2,7 +2,7 @@ extends SceneTree
 # Loads one glb at runtime (no import step) and checks it against the game's rules.
 # godot --headless -s check_one.gd -- PATH.glb KIND
 # Prints RESULT ok|fail followed by the details.
-const MAX_TRIS := {"mob": 22000, "prop": 8000, "gear": 7000}
+const MAX_TRIS := {"mob": 22000, "prop": 8000, "gear": 7000, "character": 31000}
 
 
 func _init() -> void:
@@ -23,7 +23,7 @@ func _init() -> void:
 		for s in mi.mesh.get_surface_count():
 			var idx: PackedInt32Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX]
 			tris += idx.size() / 3
-		if kind != "prop" and mi.skin == null:
+		if kind != "prop" and mi.skin == null and not mi.get_parent() is BoneAttachment3D:
 			problems.append("unskinned mesh " + mi.name)
 	if tris > MAX_TRIS.get(kind.split(":")[0], 22000):
 		problems.append("over budget: %d tris" % tris)

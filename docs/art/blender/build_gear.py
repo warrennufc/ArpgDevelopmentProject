@@ -671,7 +671,7 @@ def kit_mage():
     P.append(robe)
     skirt = lathe("Chest_RobeSkirt", [(1.0, 0.205), (0.8, 0.25), (0.5, 0.3), (0.25, 0.33), (0.07, 0.35)],
                   seg=72, sy=0.82, folds=0.014)
-    drop_faces(skirt, lambda c: c.y < -0.2 and abs(c.x) < 0.035 and c.z < 0.5)  # front slit
+    drop_faces(skirt, lambda c: c.y < -0.2 and abs(c.x) < 0.02 and c.z < 0.28)  # short kick pleat at the hem
     thicken(skirt, 0.006)
     finish(skirt, M["robe"])
     rig_by_transfer(skirt)

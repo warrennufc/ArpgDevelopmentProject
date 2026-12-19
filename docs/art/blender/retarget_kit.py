@@ -94,6 +94,34 @@ def fit_hard(o, rest, box1, box2, bvh):
         v.co = Vector(q)
 
 
+def limb_frame(arm, bone):
+    """Anatomical frame (rest, armature space) for a rigid item's parent bone, plus a size.
+
+    Hands: origin at the wrist, Y to the middle-finger knuckle, X across the knuckles toward
+    the index finger. Forearms: Y from elbow to wrist, X the same across-knuckle direction.
+    Built from joint positions, so bone roll conventions (which differ between bodies) drop out.
+    Returns (Matrix 4x4, size) or None for other bones."""
+    side = "Left" if bone.startswith("Left") else "Right"
+    B = arm.data.bones
+    if not all(side + n in B for n in ("Hand", "MiddleProximal", "IndexProximal", "LittleProximal")):
+        return None
+    wrist = B[side + "Hand"].head_local
+    across = B[side + "IndexProximal"].head_local - B[side + "LittleProximal"].head_local
+    if bone == side + "Hand":
+        o, y = wrist, B[side + "MiddleProximal"].head_local - wrist
+    elif bone == side + "LowerArm":
+        o, y = B[side + "LowerArm"].head_local, wrist - B[side + "LowerArm"].head_local
+    else:
+        return None
+    size = y.length
+    y = y.normalized()
+    x = (across - y * across.dot(y)).normalized()
+    z = x.cross(y)
+    F = Matrix((x, y, z)).transposed().to_4x4()
+    F.translation = o
+    return F, size
+
+
 def main():
     bpy.ops.wm.open_mainfile(filepath=os.path.join(V1, KIT + "_kit.blend"))
     body1, arm1 = bpy.data.objects["Body"], bpy.data.objects["Skeleton"]
@@ -113,6 +141,15 @@ def main():
                 girth[b.name] = 1.0 if "Hand" in b.name else min(1.4, max(0.7, w2 / w1))
     EYES = ("Body_EyeLeft", "Body_EyeRight", "LeftEye", "RightEye")
     scale0 = {o.name: o.matrix_world.to_scale() for o in bpy.data.objects}
+    # where each bone-parented item sits with the skeleton at REST (the kit file may be posed)
+    rest_mw = {}
+    for o in bpy.data.objects:
+        if o.parent_type == "BONE" and o.parent is not None:
+            bb = o.parent.data.bones[o.parent_bone]
+            rest_mw[o.name] = (o.parent.matrix_world @ bb.matrix_local @ Matrix.Translation((0, bb.length, 0))
+                               @ o.matrix_parent_inverse @ o.matrix_basis)
+    frames1 = {o.name: limb_frame(arm1, o.parent_bone) for o in bpy.data.objects
+               if o.parent_type == "BONE" and o.parent is arm1}
     # pose the v1 skeleton onto the v2 joints; girth defaults to the stretch for unlisted bones
     # how far each worn vertex sits off the v1 skin (rest pose), to keep layers in order
     dg = bpy.context.evaluated_depsgraph_get()
@@ -197,7 +234,16 @@ def main():
         m = o.modifiers.new("Skeleton", "ARMATURE")
         m.object = arm2
     for o, bone, mw in rigid:
-        # the bone moved with the pose, so mw is already in v2 space: keep it, re-parent
+        f1, f2 = frames1.get(o.name), limb_frame(arm2, bone)
+        if f1 and f2:
+            # move the item by the shift of its anchor (palm or mid-forearm) from v1 to v2;
+            # orientation is kept, because the rig standard fixes it (haft along -Y at rest)
+            (F1, s1), (F2, s2) = f1, f2
+            anchor = Vector((0, 0.9 * s1, 0)) if bone.endswith("Hand") else Vector((0, 0.5 * s1, 0))
+            p1 = F1 @ anchor
+            p2 = F2 @ (anchor * (s2 / s1))
+            mw = Matrix.Translation(p2 - p1) @ rest_mw[o.name]
+        # otherwise the bone moved with the pose, so mw is already in v2 space: keep it
         o.parent = arm2
         o.parent_type = "BONE"
         o.parent_bone = bone

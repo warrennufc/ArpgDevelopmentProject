@@ -15,7 +15,9 @@ python -m venv /tmp/bl && /tmp/bl/bin/pip install bpy==5.3.1 pillow numpy scikit
 /tmp/bl/bin/python game_ready.py /tmp/eb warrior  # eye names, slot budgets, body mask (~2 s); "body" fixes base_body.blend
 /tmp/bl/bin/python bake_kit.py /tmp/eb warrior    # bake a kit to one textured atlas -> game-ready emberfall_<class>.glb (~3 min)
 /tmp/bl/bin/python cloth_bones.py /tmp/eb warrior   # add the 32 cloth bones, hang skirts/capes -> final emberfall_<class>.glb + _merged.glb
-/tmp/bl/bin/python build_weapons.py /tmp/eb        # second setups -> emberfall_weapons.glb + <class>_alt.blend previews
+/tmp/bl/bin/python build_weapons.py /tmp/eb1       # second setups on v1 -> <class>_alt.blend; copy each to <class>_alt_kit.blend,
+/tmp/bl/bin/python retarget_kit.py /tmp/eb1 /tmp/eb warrior_alt   # move onto v2 (held items re-anchored to the v2 palm/forearm)
+/tmp/bl/bin/python export_weapons.py /tmp/eb       # v2 emberfall_weapons.glb from the three alt kits
 python3 loadouts.py /tmp/eb loadouts.png           # six-loadout board (L_*.png, A_*.png renders)
 python3 board.py /tmp/eb board.png                 # base body board (f_*.png renders)
 python3 lineup.py /tmp/eb lineup.png               # three-class board (L_*.png, G_*.png renders)
