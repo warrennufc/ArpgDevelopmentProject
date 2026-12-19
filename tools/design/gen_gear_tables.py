@@ -357,7 +357,9 @@ def main():
     out = ROOT / "data" / "items"
     out.mkdir(parents=True, exist_ok=True)
     meta = {"spec": "docs/design/specs/0005-gear-levels-and-stat-ranges.md",
-            "generated_by": "tools/design/gen_gear_tables.py"}
+            "generated_by": "tools/design/gen_gear_tables.py",
+            "do_not_edit": "Generated file. Edit tools/design/gen_gear_tables.py, then run "
+                           "`python3 tools/design/gen_gear_tables.py` from the repo root and commit both JSON files."}
     (out / "gear_bases.json").write_text(json.dumps(dict(meta, bases=bases), indent=1) + "\n")
     (out / "gear_mods.json").write_text(json.dumps(dict(meta, tier_item_levels=TIER_ILVL, mods=mods), indent=1) + "\n")
     print(f"{len(bases)} bases, {len(mods)} mods\n")

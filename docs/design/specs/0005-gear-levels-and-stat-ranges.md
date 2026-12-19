@@ -111,7 +111,7 @@ The Alpha (test floor, 2027-01-01) needs only: the loader for both data files, b
 
 ## How we test it
 
-- Unit tests (Gameplay, when the loader lands): every mod's tiers are in rising, non-overlapping order; no item rolls a mod above its item level; magic items never exceed 1 + 1 affixes, rares 3 + 3; level requirement follows the 80% rule.
+- Data tests (`tests/unit/test_gear_tables.gd`, run in CI now): both JSON files name their generator; tier item levels and weights match this spec; every mod's tiers are in rising, non-overlapping order; bases drop at their band level. Unit tests (Gameplay, when the loader lands): no item rolls a mod above its item level; magic items never exceed 1 + 1 affixes, rares 3 + 3; level requirement follows the 80% rule.
 - A 10,000-drop simulation per act level checks the rarity split and that about 75% of drops fit the player's class.
 - Balance analyst check per band: a full on-band rare kit should give Plate 55-65% physical reduction, Leather 40-50% avoidance, Runecloth 5-7 hits of Mana Shield, against the reference mob hit.
 

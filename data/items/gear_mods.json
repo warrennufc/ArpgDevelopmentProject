@@ -1,6 +1,7 @@
 {
  "spec": "docs/design/specs/0005-gear-levels-and-stat-ranges.md",
  "generated_by": "tools/design/gen_gear_tables.py",
+ "do_not_edit": "Generated file. Edit tools/design/gen_gear_tables.py, then run `python3 tools/design/gen_gear_tables.py` from the repo root and commit both JSON files.",
  "tier_item_levels": [
   1,
   8,
