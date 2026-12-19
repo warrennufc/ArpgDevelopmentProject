@@ -1,6 +1,6 @@
 ## Department
 
-<!-- One of: Design, Gameplay, World/survival, Story, QA -->
+<!-- One of: Producer, Design, Story, Gameplay, World & Levels, Art, Audio, QA & Build -->
 
 ## What this changes
 
@@ -8,7 +8,7 @@
 
 ## Why
 
-<!-- Link the design doc section, issue, or milestone this serves. -->
+<!-- Link the issue, and Design's spec for gameplay changes. -->
 
 ## How to test
 
