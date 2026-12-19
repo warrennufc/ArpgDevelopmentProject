@@ -100,6 +100,9 @@ Each unique sits on a normal base of one band, drops only at or above that band'
 
 ### Names
 
+**Gem rings (M, 2026-12-19).** Rings have one tier only, and the gem tells you the resistance at a glance, in the same colour as that damage type in combat: **Ruby** = Fire (red), **Sapphire** = Frost (blue), **Topaz** = Lightning (yellow), **Amethyst** = Chaos (purple, from item level 25), **Diamond** = all resistances (white, from item level 45). The gem is visible on the ground model and the icon. The implicit range never changes, so a Ruby Ring from Act 1 has the same base as one from Act 4; only its mods grow with item level. Amulets (torcs) and belts keep material names so they never clash with the gem colours.
+
+
 Base names are built from a band word plus a piece name (Rusted Hauberk, Kern Jerkin, Saffron Robe). Rusted Bearded Axe, Wrack-Wood Bow and Driftwood Staff stay as the band 1 Alpha bases from the naming guide. All band words are placeholders for Story to review. Magic and rare names follow the naming guide (#15).
 
 ## Alpha scope
@@ -157,22 +160,19 @@ Two-hand axe, hand axe, bow, skean, staff and wand. Targe and lantern focus have
 
 ### Jewellery and belts
 
-Not banded: a few bases with set implicits, unlocked by drop level. Their mods still scale with item level.
+Not banded: a few bases with set implicits, unlocked by drop level. Their mods still scale with item level. Rings are gem rings (see Names).
 
 | Base | Slot | Drop level | Implicit |
 | --- | --- | --- | --- |
-| Bone Ring | Ring | 1 | stamina 2-4 |
-| Iron Ring | Ring | 1 | added physical 1-3 |
-| Amber Ring | Ring | 12 | fire res 8-12 |
-| Jet Ring | Ring | 12 | frost res 8-12 |
-| Copper Ring | Ring | 12 | lightning res 8-12 |
-| Bog Ring | Ring | 30 | chaos res 6-10 |
-| Gold Ring | Ring | 20 | item rarity pct 6-15 |
-| Twisted Ring | Ring | 45 | all res 4-8 |
+| Ruby Ring | Ring | 1 | fire res 20-30 |
+| Sapphire Ring | Ring | 1 | frost res 20-30 |
+| Topaz Ring | Ring | 1 | lightning res 20-30 |
+| Amethyst Ring | Ring | 25 | chaos res 17-23 |
+| Diamond Ring | Ring | 45 | all res 8-12 |
 | Cord Torc | Amulet | 1 | stamina 3-6 |
 | Iron Torc | Amulet | 5 | strength 8-12 |
 | Antler Torc | Amulet | 5 | agility 8-12 |
-| Amber Torc | Amulet | 5 | intellect 8-12 |
+| Ogham Torc | Amulet | 5 | intellect 8-12 |
 | Gold Torc | Amulet | 40 | all attributes 6-10 |
 | Rope Belt | Belt | 1 | stamina 4-8 |
 | Hide Belt | Belt | 10 | armor pct 8-12 |

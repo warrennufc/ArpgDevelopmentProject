@@ -153,18 +153,17 @@ def weapon_implicit(kind: str, band: int) -> dict:
 
 # --- Jewellery and belts (not banded; a few bases with set implicits) -------
 JEWELLERY = [
-    {"id": "bone_ring", "slot": "ring", "name": "Bone Ring", "drop_level": 1, "implicit": {"stamina": [2, 4]}},
-    {"id": "iron_ring", "slot": "ring", "name": "Iron Ring", "drop_level": 1, "implicit": {"added_physical": [1, 3]}},
-    {"id": "amber_ring", "slot": "ring", "name": "Amber Ring", "drop_level": 12, "implicit": {"fire_res": [8, 12]}},
-    {"id": "jet_ring", "slot": "ring", "name": "Jet Ring", "drop_level": 12, "implicit": {"frost_res": [8, 12]}},
-    {"id": "copper_ring", "slot": "ring", "name": "Copper Ring", "drop_level": 12, "implicit": {"lightning_res": [8, 12]}},
-    {"id": "bog_ring", "slot": "ring", "name": "Bog Ring", "drop_level": 30, "implicit": {"chaos_res": [6, 10]}},
-    {"id": "gold_ring", "slot": "ring", "name": "Gold Ring", "drop_level": 20, "implicit": {"item_rarity_pct": [6, 15]}},
-    {"id": "twist_ring", "slot": "ring", "name": "Twisted Ring", "drop_level": 45, "implicit": {"all_res": [4, 8]}},
+    # Gem rings (M, 2026-12-19): one tier only, the gem names the resistance
+    # and its colour matches the damage type's colour in combat.
+    {"id": "ruby_ring", "slot": "ring", "name": "Ruby Ring", "drop_level": 1, "gem_colour": "red", "implicit": {"fire_res": [20, 30]}},
+    {"id": "sapphire_ring", "slot": "ring", "name": "Sapphire Ring", "drop_level": 1, "gem_colour": "blue", "implicit": {"frost_res": [20, 30]}},
+    {"id": "topaz_ring", "slot": "ring", "name": "Topaz Ring", "drop_level": 1, "gem_colour": "yellow", "implicit": {"lightning_res": [20, 30]}},
+    {"id": "amethyst_ring", "slot": "ring", "name": "Amethyst Ring", "drop_level": 25, "gem_colour": "purple", "implicit": {"chaos_res": [17, 23]}},
+    {"id": "diamond_ring", "slot": "ring", "name": "Diamond Ring", "drop_level": 45, "gem_colour": "white", "implicit": {"all_res": [8, 12]}},
     {"id": "cord_torc", "slot": "amulet", "name": "Cord Torc", "drop_level": 1, "implicit": {"stamina": [3, 6]}},
     {"id": "iron_torc", "slot": "amulet", "name": "Iron Torc", "drop_level": 5, "implicit": {"strength": [8, 12]}},
     {"id": "antler_torc", "slot": "amulet", "name": "Antler Torc", "drop_level": 5, "implicit": {"agility": [8, 12]}},
-    {"id": "amber_torc", "slot": "amulet", "name": "Amber Torc", "drop_level": 5, "implicit": {"intellect": [8, 12]}},
+    {"id": "ogham_torc", "slot": "amulet", "name": "Ogham Torc", "drop_level": 5, "implicit": {"intellect": [8, 12]}},
     {"id": "gold_torc", "slot": "amulet", "name": "Gold Torc", "drop_level": 40, "implicit": {"all_attributes": [6, 10]}},
     {"id": "rope_belt", "slot": "belt", "name": "Rope Belt", "drop_level": 1, "implicit": {"stamina": [4, 8]}},
     {"id": "hide_belt", "slot": "belt", "name": "Hide Belt", "drop_level": 10, "implicit": {"armor_pct": [8, 12]}},

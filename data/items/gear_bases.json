@@ -4739,105 +4739,71 @@
    }
   },
   {
-   "id": "bone_ring",
+   "id": "ruby_ring",
    "slot": "ring",
-   "name": "Bone Ring",
+   "name": "Ruby Ring",
    "drop_level": 1,
-   "implicit": {
-    "stamina": [
-     2,
-     4
-    ]
-   },
-   "level_req": 1
-  },
-  {
-   "id": "iron_ring",
-   "slot": "ring",
-   "name": "Iron Ring",
-   "drop_level": 1,
-   "implicit": {
-    "added_physical": [
-     1,
-     3
-    ]
-   },
-   "level_req": 1
-  },
-  {
-   "id": "amber_ring",
-   "slot": "ring",
-   "name": "Amber Ring",
-   "drop_level": 12,
+   "gem_colour": "red",
    "implicit": {
     "fire_res": [
-     8,
-     12
+     20,
+     30
     ]
    },
-   "level_req": 12
+   "level_req": 1
   },
   {
-   "id": "jet_ring",
+   "id": "sapphire_ring",
    "slot": "ring",
-   "name": "Jet Ring",
-   "drop_level": 12,
+   "name": "Sapphire Ring",
+   "drop_level": 1,
+   "gem_colour": "blue",
    "implicit": {
     "frost_res": [
-     8,
-     12
+     20,
+     30
     ]
    },
-   "level_req": 12
+   "level_req": 1
   },
   {
-   "id": "copper_ring",
+   "id": "topaz_ring",
    "slot": "ring",
-   "name": "Copper Ring",
-   "drop_level": 12,
+   "name": "Topaz Ring",
+   "drop_level": 1,
+   "gem_colour": "yellow",
    "implicit": {
     "lightning_res": [
-     8,
-     12
+     20,
+     30
     ]
    },
-   "level_req": 12
+   "level_req": 1
   },
   {
-   "id": "bog_ring",
+   "id": "amethyst_ring",
    "slot": "ring",
-   "name": "Bog Ring",
-   "drop_level": 30,
+   "name": "Amethyst Ring",
+   "drop_level": 25,
+   "gem_colour": "purple",
    "implicit": {
     "chaos_res": [
-     6,
-     10
+     17,
+     23
     ]
    },
-   "level_req": 30
+   "level_req": 25
   },
   {
-   "id": "gold_ring",
+   "id": "diamond_ring",
    "slot": "ring",
-   "name": "Gold Ring",
-   "drop_level": 20,
-   "implicit": {
-    "item_rarity_pct": [
-     6,
-     15
-    ]
-   },
-   "level_req": 20
-  },
-  {
-   "id": "twist_ring",
-   "slot": "ring",
-   "name": "Twisted Ring",
+   "name": "Diamond Ring",
    "drop_level": 45,
+   "gem_colour": "white",
    "implicit": {
     "all_res": [
-     4,
-     8
+     8,
+     12
     ]
    },
    "level_req": 45
@@ -4882,9 +4848,9 @@
    "level_req": 5
   },
   {
-   "id": "amber_torc",
+   "id": "ogham_torc",
    "slot": "amulet",
-   "name": "Amber Torc",
+   "name": "Ogham Torc",
    "drop_level": 5,
    "implicit": {
     "intellect": [
