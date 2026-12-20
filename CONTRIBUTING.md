@@ -6,6 +6,8 @@ This project is built by AI department agents working through pull requests, wit
 
 | Department | Owns | Charter |
 | --- | --- | --- |
+| Game Director | Design vision, combat feel, systems depth, PR direction reviews | [game-director.md](docs/departments/game-director.md) |
+| Technical Director | Engine use, architecture, performance, tooling, pipelines, PR technical reviews | [technical-director.md](docs/departments/technical-director.md) |
 | Producer | Milestone plan, issues, daily digest | [producer.md](docs/departments/producer.md) |
 | Design | Game design doc, specs, balance, data in `data/` | [design.md](docs/departments/design.md) |
 | Story | Main quest, dialogue, lore, act structure | [story.md](docs/departments/story.md) |
