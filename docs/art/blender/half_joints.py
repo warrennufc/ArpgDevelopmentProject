@@ -121,12 +121,13 @@ def bake(rig):
     for act in bpy.data.actions:
         ad.action = act
         f0, f1 = (int(round(x)) for x in act.frame_range)
+        prev = {}  # (child, parent) roll on the last frame, so a roll past 180 deg stays continuous
         for f in range(f0, f1 + 1):
             scn.frame_set(f)
             for parent, child, limit in hj.SPREAD:
                 pp, pc = rig.pose.bones[parent], rig.pose.bones[child]
                 qp, qc = pp.matrix_basis.to_quaternion(), pc.matrix_basis.to_quaternion()
-                np_, nc = hj.spread_roll(tuple(qp), tuple(qc), rest_rel[child], limit)
+                np_, nc, prev[child] = hj.spread_roll(tuple(qp), tuple(qc), rest_rel[child], limit, prev.get(child))
                 if not np.allclose(np_, tuple(qp)):
                     for pb, q in ((pp, np_), (pc, nc)):
                         pb.rotation_mode = "QUATERNION"

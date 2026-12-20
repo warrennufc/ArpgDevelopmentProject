@@ -124,7 +124,12 @@ checked by `blender/deform_check.py`):
 `blender/half_joints.py` does this for every clip: roll past the budget is
 shared with the bone above (Hand with LowerArm, LowerArm with UpperArm), with
 the parent turning only about its own axis, so the hand and the weapon end up
-exactly where the clip put them.
+exactly where the clip put them. The roll is read along the clip, each frame
+on the same side as the last (`half_joint_math.unwrap`), so a roll that passes
+180 deg between two frames doesn't flip the upper arm round in one frame.
+The LowerLeg angle budget sits close to the idles, so the knee is also guarded
+by the ring-collapse check: a 90 deg bend with 40 deg of roll is flagged even
+though the roll is under budget (`tools/art/tests/test_deform_math.py`).
 
 ## Half-joint helper bones (no pinching)
 
@@ -141,7 +146,12 @@ of folding at one line.
   are missing and always re-bakes the keys, so it is safe to run twice.
 - Worn gear must carry the helper weights too, or a bracer, greave or sleeve
   will fold while the arm under it doesn't.
-- Godot needs no runtime code: the helpers are plain keyed bones.
+- Godot needs no runtime code while only the AnimationPlayer moves the arms
+  and legs: the helpers are plain keyed bones. Anything that turns `LowerArm`,
+  `Hand` or `LowerLeg` at runtime after the AnimationPlayer (two-hand IK carry
+  #56, foot IK on slopes, look-at) must also set the matching `*Half` bone to
+  half that rotation, or the pinch comes back. Port `half_rotation` from
+  `tools/art/half_joint_math.py` (slerp from identity by 0.5, short way round).
 
 ## Checks before an item is done
 

@@ -92,25 +92,46 @@ def roll_of(q):
     return float((deg + 180.0) % 360.0 - 180.0)
 
 
-def spread_roll(q_parent, q_child, rest_rel, limit):
+def unwrap(deg, prev):
+    """deg moved by whole turns so it lands within 180 deg of prev (None: as is)."""
+    if prev is None:
+        return float(deg)
+    return float(deg + 360.0 * np.round((prev - deg) / 360.0))
+
+
+def spread_roll(q_parent, q_child, rest_rel, limit, prev=None):
     """Share a child's excess roll with its parent bone.
 
     q_parent, q_child: local (pose basis) rotations, w-first.
     rest_rel: the child's rest rotation in the parent's rest frame.
-    Returns new (q_parent, q_child). parent * rest_rel * child is unchanged, so
-    the child's world rotation is exactly the same; the parent only turns about
-    its own long axis, so its direction is the same too.
+    prev: (child roll, parent roll) on the previous frame of the clip, as
+    returned here. A roll of 179.9 then -179.9 deg is the same pose; reading
+    both rolls on the same side as the last frame stops a bone flipping
+    ~240 deg in one frame. Within one clip a roll that keeps turning stays
+    unwrapped (300, not -60): that keeps it continuous, at the cost of a
+    larger share than strictly needed. Reset prev at the start of each clip.
+    Returns new (q_parent, q_child, rolls). parent * rest_rel * child is
+    unchanged, so the child's world rotation is exactly the same; the parent
+    only turns about its own long axis, so its direction is the same too.
     """
     q_parent = np.asarray(q_parent, dtype=float)
     q_child = np.asarray(q_child, dtype=float)
     r = np.asarray(rest_rel, dtype=float)
+    prev_c, prev_p = prev if prev is not None else (None, None)
+    roll = unwrap(roll_of(q_child), prev_c)
+    t_parent = unwrap(roll_of(q_parent), prev_p)
+    rolls = (roll, t_parent)
+    t_child = roll
     # A tilted rest frame makes one pass land a few degrees off, so repeat.
-    for _ in range(4):
-        t_child = roll_of(q_child)
+    for i in range(4):
+        if i:
+            t_child = roll_of(q_child)
         if abs(t_child) <= limit + 0.5:
             break
-        keep = float(np.clip((t_child + roll_of(q_parent)) / 2.0, -limit, limit))
+        if i:
+            t_parent = unwrap(roll_of(q_parent), t_parent)
+        keep = float(np.clip((t_child + t_parent) / 2.0, -limit, limit))
         e = t_child - keep
         q_parent = qmul(q_parent, roll_y(e))
         q_child = qmul(qmul(qmul(qconj(r), roll_y(-e)), r), q_child)
-    return q_parent, q_child
+    return q_parent, q_child, rolls
