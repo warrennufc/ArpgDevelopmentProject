@@ -197,8 +197,10 @@ def plant_consistent(
 
 
 # Standing sway: three partials whose periods divide the loop (1, 1/2, 1/3), so the loop is
-# seamless but the motion never looks like one clean sine. Weights and phases are hand-tuned.
-SWAY_PARTIALS = ((1, 1.0, 0.0), (2, 0.38, 3.3), (3, 0.16, 2.7))
+# seamless. The half-loop partial leads (a ~5 s rhythm; one 10 s cycle looked static from the
+# game camera), and the phases are picked so each lean in a loop has its own size and timing
+# (for a 10 s loop: forward 100%, back 91%, forward 67%, back 52%, 2.9-3 s apart then 2 s).
+SWAY_PARTIALS = ((1, 0.55, 2.0), (2, 1.0, 0.0), (3, 0.25, 0.5))
 
 
 def _sway_raw(t, period):
@@ -208,7 +210,7 @@ def _sway_raw(t, period):
 _SWAY_PEAK = {}
 
 
-def idle_sway(t, period=10.0, amplitude=0.025):
+def idle_sway(t, period=10.0, amplitude=0.035):
     """Front-to-back offset (m) of the hips at time t (s) for a relaxed standing sway.
 
     Quiet standing sways like an inverted pendulum about the ankles, slowly (well under

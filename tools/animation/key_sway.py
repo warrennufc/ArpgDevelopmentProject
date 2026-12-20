@@ -1,7 +1,7 @@
 """A relaxed front-to-back standing sway layered on the captured idle, feet planted.
 
     python tools/animation/key_sway.py --blend hero.blend --out hero_sway.blend [--base idle]
-        [--name idle_sway] [--seconds 10] [--sway 0.025]
+        [--name idle_sway] [--seconds 10] [--sway 0.035]
 
 M (20 Dec): an idle hero should drift gently back and front, as people do when they stand.
 Quiet standing balances like an inverted pendulum about the ankles: the whole body tips
@@ -11,8 +11,11 @@ So for every frame of the base idle (looped to fill `--seconds`):
   by motion_metrics.idle_sway(t) metres along the facing (-Y);
 - both legs are solved back onto the captured foot transforms (2-bone IK), so the feet do
   not move;
-- the chest lags the pelvis a little (follow-through), the hanging arms lag a little more,
-  and the head turns back so the gaze stays level.
+- the knees give a little as the weight comes forward, and the pelvis settles rather than
+  lift a foot when the back leg runs out of reach;
+- the chest adds its own lean about half a second after the pelvis (the hips lead, the
+  shoulders follow), the hanging arms trail the trunk, and the head turns back so the gaze
+  stays level.
 The loop length is a whole number of base loops, so the result loops seamlessly.
 """
 import argparse
@@ -29,11 +32,13 @@ from key_bow import turn_about, two_bone  # noqa: E402
 
 AIM = Vector((0, -1, 0))  # the hero faces -Y
 SIDE_AXIS = Vector((1, 0, 0))  # positive turn about +X tips the body forward (-Y)
-CHEST_LAG = 0.25  # s the chest trails the pelvis
-ARM_LAG = 0.35  # s the hanging arms trail the shoulders
-CHEST_SHARE = 0.3  # how much of the lean the lagging chest gives back
+CHEST_LAG = 0.45  # s the chest trails the pelvis, so the hips visibly lead
+CHEST_SHARE = 0.6  # extra lean the chest adds on top of the pelvis, late
+ARM_LAG = 0.5  # s the hanging arms trail the trunk
 ARM_SHARE = 0.6  # hanging arms stay nearer vertical than the trunk
 HEAD_SHARE = 0.7  # the head gives back most of the lean to keep the eyes level
+KNEE_SOFT = 0.15  # m of pelvis drop per m of forward sway: the knees give a little as weight comes forward
+REACH = 0.995  # two_bone's reach clamp
 
 
 def args():
@@ -43,12 +48,12 @@ def args():
     p.add_argument("--base", default="idle")
     p.add_argument("--name", default="idle_sway")
     p.add_argument("--seconds", type=float, default=10.0)
-    p.add_argument("--sway", type=float, default=0.025, help="largest hip travel either way, metres")
+    p.add_argument("--sway", type=float, default=0.035, help="largest hip travel either way, metres")
     return p.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
 
 
-def _overreach(pb, side, target, slack=0.994):
-    """How far (m) the hips must drop for this leg to reach `target` (two_bone clamps at 0.995 of full reach)."""
+def _overreach(pb, side, target, slack=REACH):
+    """How far (m) the hips must drop for this leg to reach `target` before two_bone's clamp."""
     up, lo, ft = pb[side + "UpperLeg"], pb[side + "LowerLeg"], pb[side + "Foot"]
     limit = slack * ((lo.head - up.head).length + (ft.head - lo.head).length)
     d = up.head - target
@@ -85,6 +90,12 @@ def main():
 
     def shape(t):
         feet = {s: pb[s + "Foot"].matrix.copy() for s in ("Left", "Right")}
+        # the captured knee bend direction, so the IK keeps each knee where the idle pointed it
+        bend = {}
+        for s in feet:
+            mid = (pb[s + "UpperLeg"].head + pb[s + "Foot"].head) / 2
+            d = pb[s + "LowerLeg"].head - mid
+            bend[s] = d.normalized() if d.length > 1e-4 else AIM
         pivot = (pb["LeftFoot"].head + pb["RightFoot"].head) / 2
         height = pb["Hips"].head.z - pivot.z
         th = lean(t, height)
@@ -92,23 +103,24 @@ def main():
         hips.matrix = (Matrix.Translation(pivot) @ Matrix.Rotation(th, 4, SIDE_AXIS)
                        @ Matrix.Translation(-pivot) @ hips.matrix)
         vl.update()
-        drop = max(_overreach(pb, side, m.translation) for side, m in feet.items())
-        if drop > 0:  # a nearly straight back leg can't reach: settle the pelvis instead of lifting the foot
+        soft = KNEE_SOFT * max(0.0, mm.idle_sway(t, period, a.sway))
+        drop = max([soft] + [_overreach(pb, side, m.translation) for side, m in feet.items()])
+        if drop > 0:  # knees give as weight comes forward; a straight back leg never lifts its foot
             m = hips.matrix.copy()
             m.translation.z -= drop
             hips.matrix = m
             vl.update()
         for side, m in feet.items():  # put each foot back where the captured idle had it
             knee = pb[side + "LowerLeg"].head
-            two_bone(pb, side, m.translation, knee + AIM * 0.5, ("UpperLeg", "LowerLeg", "Foot"))
+            two_bone(pb, side, m.translation, knee + bend[side] * 0.5, ("UpperLeg", "LowerLeg", "Foot"))
             pb[side + "Foot"].matrix = m
             vl.update()
-        chest = CHEST_SHARE * (th - lean(t - CHEST_LAG, height))
-        turn_about(pb, "Chest", -chest, SIDE_AXIS)
-        arm = ARM_SHARE * lean(t - ARM_LAG, height)
+        chest = CHEST_SHARE * lean(t - CHEST_LAG, height)
+        turn_about(pb, "Chest", chest, SIDE_AXIS)
+        arm = ARM_SHARE * (lean(t - ARM_LAG, height) * (1 + CHEST_SHARE))
         for side in ("Left", "Right"):
             turn_about(pb, side + "UpperArm", -arm, SIDE_AXIS)
-        turn_about(pb, "Head", -HEAD_SHARE * (th - chest), SIDE_AXIS)
+        turn_about(pb, "Head", -HEAD_SHARE * (th + chest), SIDE_AXIS)
         vl.update()
 
     poses = []

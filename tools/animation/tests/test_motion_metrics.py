@@ -241,13 +241,15 @@ def test_idle_sway_loops_seamlessly():
 
 def test_idle_sway_stays_within_its_amplitude_and_moves_slowly():
     xs = [mm.idle_sway(i / 60) for i in range(600)]
-    assert max(abs(x) for x in xs) == pytest.approx(0.025, rel=1e-3)
+    assert max(abs(x) for x in xs) == pytest.approx(0.035, rel=1e-3)
     speeds = [abs(b - a) * 60 for a, b in zip(xs, xs[1:])]
-    assert max(speeds) < 0.03  # a drift, never a visible step
-    assert max(xs) > 0.015 and min(xs) < -0.015  # really goes both forward and back
+    assert max(speeds) < 0.08  # a drift, never a visible step
+    assert max(xs) > 0.03 and min(xs) < -0.03  # really goes both forward and back
 
 
 def test_idle_sway_is_not_a_plain_sine():
     # a pure sine leans exactly as far forward as back, every time; a person doesn't
     xs = [mm.idle_sway(i / 60) for i in range(600)]
-    assert abs(max(xs) + min(xs)) > 0.002
+    peaks = [abs(xs[i]) for i in range(1, 599) if (xs[i] - xs[i - 1]) * (xs[i + 1] - xs[i]) < 0]
+    assert len(peaks) == 4  # two leans each way per 10 s loop
+    assert max(peaks) - min(peaks) > 0.01  # and each one a different size
