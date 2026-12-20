@@ -1,6 +1,7 @@
 class_name ClickMarker
 extends Node3D
-## Placeholder ground disc shown where the player clicked to move (Spec 0001).
+## PLACEHOLDER (issue #69): plain ground disc shown where the player clicked
+## to move (Spec 0001).
 ##
 ## It shrinks and fades over [member lifetime] seconds, then frees itself.
 ## Art will replace the disc with a proper decal later.
