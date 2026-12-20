@@ -1,11 +1,10 @@
 # How the studio works
 
-Emberfall is built by AI department agents, plus two advisory agents (Researcher and Inspiration), directed by M. Read [quality-bar.md](quality-bar.md) first: it is the north star and the definition of done for all work. This page is the operating model; each agent's charter is in [docs/departments/](../departments/), and the roster, sub-agents and current groundwork tasks are in [agents.md](agents.md).
+Emberfall is built by AI department agents led by a Game Director and a Technical Director, plus two advisory agents (Researcher and Inspiration), directed by M. Read [quality-bar.md](quality-bar.md) first: it is the north star and the definition of done for all work. This page is the operating model; each agent's charter is in [docs/departments/](../departments/), and the roster, sub-agents and current groundwork tasks are in [agents.md](agents.md).
 
 ## Who does what
 
 The two directors sit between M and the departments; how they lead and review is in [directors.md](directors.md).
-
 
 | Agent | Role |
 | --- | --- |
