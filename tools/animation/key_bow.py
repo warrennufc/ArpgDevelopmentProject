@@ -37,7 +37,7 @@ def args():
     p = argparse.ArgumentParser()
     p.add_argument("--blend", required=True)
     p.add_argument("--out", required=True)
-    p.add_argument("--base", default="idle")
+    p.add_argument("--base", default="idle", help="clip under the shot; idle_bowready (carry.py) starts the draw from the low ready")
     p.add_argument("--glb")
     return p.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
 
@@ -192,6 +192,9 @@ def main():
         for f in range(f0, f1 + 1):
             pose(f)
             poses.append({b.name: b.matrix_basis.copy() for b in pb})
+        old = bpy.data.actions.get(name)
+        if old:
+            bpy.data.actions.remove(old)
         act = bpy.data.actions.new(name)
         act.use_fake_user = True
         rig.animation_data.action = act

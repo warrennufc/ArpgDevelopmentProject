@@ -20,14 +20,14 @@ Directions are for a right-handed hero. "Main hand" is the right hand.
 - **Ready (guard).** The rear hand sits by the right hip and the front hand is ahead of the stomach. The haft rises across the front of the body so the head stands ahead of the left shoulder, blade forward. This is the low *queue* guard of *Le Jeu de la Hache*, where the rear end leads low and the head is high. The manual says it is used far more than the other guards.
 - **Carry when not fighting.** On the right shoulder. Two-handed axes were carried on the shoulder, and Varangian guards raised them to the right shoulder (see sources).
 - **Strikes.** A diagonal downward cut from the high side: the head comes over the left shoulder and down across the body, the hips turn left, and the front hand pulls while the rear hand pushes. Also a rising back-handed blow with the rear end, a jab with the rear end at the face or foot, and a hook with the beard behind the knee. After a miss, return to guard at once.
-- **Our clips.** Guard: keyed in `carry.py --mode polearm` over the captured idle, walk and run. Swings: to key (diagonal cut, rising cut, end jab).
+- **Our clips.** Guard: `carry.py --mode polearm` (`<clip>_carry` over the captured idle, heavy walk and heavy run). Swings: `key_twohand.py` keys `twohand_cut` (diagonal cut, 1.1 s), `twohand_rising` (rising back-handed cut, 1.0 s) and `twohand_jab` (end jab, 0.7 s), each starting and ending in the guard, with the trunk coiling away in the wind-up and unwinding into the blow.
 
 ## Bearded axe and targe (Warrior, one hand and shield)
 
 - **Grip.** A hammer grip near the end of the haft, with the edge in line with the knuckles. The targe is strapped to the left forearm (Gaelic targes had straps), with the hand gripping the inner handle.
 - **Ready.** The targe leads, held forward with its rim toward the enemy and covering the left side. The axe is drawn back at the right shoulder, head up, ready to come forward. From the sources: "the shield leads ... the sword is pulled back".
 - **Strikes.** A forehand diagonal cut from high right to low left with the hips turning into it, and a backhand from low left. The shield pins or bashes while the axe goes around it. Shield punch: the rim is driven forward with a step.
-- **Our clips.** UAL 2 sword combo (A, B, C), shield idle and shield bash are captured one-handed cuts. The axe swings on the same arc as a sword. Check the targe stays forward in the idle.
+- **Our clips.** `carry.py --mode axeshield` re-seats the axe in a hammer grip 7 cm from the end of the haft, so the captured UAL 2 sword combo (A, B, C) cuts with the edge. Idle, walk and run get `<clip>_shieldready`: targe across the chest with its face forward, axe at the right side with the head up. The sword combo clips get `<clip>_targe`: the swing arm stays as captured and the targe arm holds the guard, so the shield never swings behind the back. Shield bash stays as captured. Ready stance compromise: the axe is held at the hip with the head up rather than drawn back at the shoulder, because from the game camera a raised axe hides the head.
 
 ## Bow (Ranger)
 
@@ -36,20 +36,20 @@ Directions are for a right-handed hero. "Main hand" is the right hand.
 - **String hand.** Three fingers hook the string: one above the arrow and two below, on the first joint.
 - **Ready (low ready).** Arrow nocked, bow upright in front of the body, bow arm angled down and forward, string hand hooked on the string. From here the bow comes up and the draw starts in one motion.
 - **Shot.** Set-up first: the bow arm rises to shoulder height pointing at the target, with the string hand still hooked. Then the draw: the string-side elbow pulls back along the arrow line, the arrow stays level, and the two arms make one straight line. Anchor: the top finger is under the chin and the string touches the chin and the tip of the nose. Release: the fingers relax and the hand slides back along the jaw. The bow arm holds still through the follow-through.
-- **Our clips.** `key_bow.py` (draw, hold, release) and `carry.py --mode bow` (low ready). Check: arrow level at the anchor, string to the chin and nose, draw elbow behind in line with the arrow.
+- **Our clips.** `carry.py --mode bow` (`<clip>_bowready`, low ready) and `key_bow.py --base idle_bowready` (draw, hold, release, shot). Because the shot is keyed over the low ready, the draw starts from the low ready: the set-up raises the bow arm to shoulder height with the string hand still hooked, then the draw pulls to the jaw with the elbow high behind, then the loose returns to the low ready.
 
 ## Skeans (Ranger, paired daggers)
 
 - **Grip.** A hammer grip with the blade forward for slashes and forward thrusts. A reverse grip (blade down past the little finger) for downward stabs, which is the common medieval dagger stab.
 - **Ready.** Both hands up in front of the chest, the lead hand forward, elbows in and knees bent.
 - **Strikes.** Short straight thrusts and short slashes from the elbow and shoulder, with the body turning behind them. Downward reverse-grip stabs.
-- **Our clips.** UAL punch jab and cross (thrust shape) and melee hook (slash). Check the blades point at the target at contact, not up.
+- **Our clips.** The UAL punches and hook point the blades at the sky (a boxing fist), so they are not used for the skeans. `carry.py --mode daggers` re-seats both blades in an angled hammer grip (the handle runs diagonally across the palm, so the blade leans 35° toward the fingers instead of standing at 90° to the forearm) and writes `<clip>_daggerready` for idle, walk and run. `key_daggers.py` keys `skean_jab` (lead-hand thrust), `skean_slash` (main-hand forehand slash, high right to low left, palm down) and `skean_thrust` (main-hand thrust from the hip). Reverse-grip stabs: not yet.
 
 ## Wand and focus, staff (Mage)
 
 - **Wand.** Held like a pointer in the main hand, with the tip toward the target on the cast. The focus is cupped in the off hand in front of the chest.
 - **Staff.** Held upright in the main hand by the side when moving, and with both hands across the body (quarterstaff style, hands a shoulder width apart) for a melee guard. On a cast, the staff head points at the target or the butt strikes the ground.
-- **Our clips.** UAL spell enter, idle, shoot and exit. Check the wand tip and the staff head lead the cast.
+- **Our clips.** The captured UAL spell clips cast with the off hand. `carry.py --mode wand` mirrors them so the wand hand casts (`<clip>_wand`), turns the wand to point along the reach at the target as the arm extends, and holds the focus palm-up in front of the chest. The wand is re-seated like a baton (60° tilt, so it continues the forearm line). Idle, walk and run get `<clip>_wandready`: wand low in front of the right hip pointing ahead and down, focus in front of the stomach. Staff: no staff model yet.
 
 ## Sources
 
