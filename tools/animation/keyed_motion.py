@@ -26,7 +26,9 @@ GUARD = dict(p=(0.30, -0.08, -0.32), s=(0.35, 0.55, 0.75), e=(1, 0, 0), yaw=0)
 CHEST_HEIGHT = 1.00  # UpperChest above the floor in the crouched combat idle (sword_idle)
 SPINE = 0.22  # hips to UpperChest: how far the chest travels when the trunk leans
 SHOULDER = (0.0, 0.18, 0.24)  # shoulder joint from the UpperChest (forward, side, up)
-ARM = 0.60  # shoulder to the handle in a closed fist, arm straight
+# shoulder to the handle in a closed fist with the elbow a little soft (arm 0.544 m + fist);
+# 0.60 locked the elbow straight and broke the wrist
+ARM = 0.56
 FRAME_YAW = 0.5  # the hand frame turns half the trunk yaw (carry.chest_frame averages it with the hero's forward)
 AXE_TIMING = (0.40, 0.45)  # spec 0002 AttackData windup and recovery (PLACEHOLDER there)
 
@@ -47,15 +49,15 @@ TWOHAND = {
         (0.00, GUARD),
         (0.26, dict(p=(0.16, 0.38, 0.12), s=(-0.55, 0.60, 0.58), e=(0.3, 0.5, 0.8), yaw=-38)),
         (0.40, dict(p=(0.36, 0.22, -0.10), s=(0.25, 0.95, 0.05), e=(0.8, -0.2, 0.1), yaw=-10, step=0.15, lean=9)),
-        (0.52, dict(p=(0.60, 0.00, -0.22), s=(0.95, -0.20, -0.12), e=(0.1, -0.9, -0.1), yaw=24, step=0.42, lean=25)),
-        (0.66, dict(p=(0.30, -0.30, -0.32), s=(-0.05, -0.97, -0.20), e=(-0.6, -0.2, -0.1), yaw=50, step=0.42, lean=25)),
+        (0.52, dict(p=(0.60, 0.00, -0.22), s=(0.95, -0.20, -0.12), e=(0.1, -0.9, -0.1), yaw=24, step=0.47, lean=25)),
+        (0.66, dict(p=(0.30, -0.30, -0.32), s=(-0.05, -0.97, -0.20), e=(-0.6, -0.2, -0.1), yaw=50, step=0.47, lean=25)),
         (1.10, GUARD),
     ]),
     # hit 2: rising back-handed cut from knee height on the left, up and across to the right
     "twohand_rising": dict(kind="sweep", keys=[
         (0.00, GUARD),
-        (0.30, dict(p=(0.26, -0.34, -0.40), s=(-0.20, -0.85, -0.50), e=(0.4, 0, -0.9), yaw=36)),
-        (0.42, dict(p=(0.40, -0.20, -0.36), s=(0.30, -0.92, -0.12), e=(0.8, 0.2, 0.2), yaw=14, step=0.15, lean=9)),
+        (0.30, dict(p=(0.40, -0.34, -0.40), s=(-0.20, -0.85, -0.50), e=(0.4, 0, -0.9), yaw=36)),
+        (0.42, dict(p=(0.75, 0.0, -0.36), s=(0.55, -0.82, -0.10), e=(0.8, 0.2, 0.2), yaw=14, step=0.15, lean=9)),
         (0.52, dict(p=(0.60, 0.02, -0.26), s=(0.96, 0.20, 0.10), e=(0.1, 0.8, 0.5), yaw=-10, step=0.46, lean=32)),
         (0.64, dict(p=(0.32, 0.30, -0.10), s=(-0.08, 0.90, 0.42), e=(-0.5, 0.2, 0.8), yaw=-48, step=0.46, lean=25)),
         (1.00, GUARD),
@@ -66,9 +68,9 @@ TWOHAND = {
         (0.00, GUARD),
         (0.30, dict(p=(0.12, 0.10, 0.46), s=(-0.45, 0.10, 0.89), e=(-0.89, 0, -0.45), yaw=-12)),
         (0.44, dict(p=(0.40, 0.04, 0.10), s=(0.85, 0.02, 0.52), e=(0.52, 0, -0.85), yaw=0, step=0.25, lean=15)),
-        (0.54, dict(p=(0.30, 0.16, -0.12), s=(0.86, -0.18, -0.48), e=(-0.48, 0, -0.86), yaw=10, step=0.56, lean=38)),
-        (0.66, dict(p=(0.30, 0.26, -0.26), s=(0.74, -0.30, -0.60), e=(-0.60, 0, -0.78), yaw=10, step=0.56, lean=34)),
-        (0.92, dict(p=(0.44, 0.10, -0.30), s=(0.66, 0.30, 0.69), e=(0.7, 0, -0.7), yaw=3, step=0.53, lean=12)),
+        (0.54, dict(p=(0.30, 0.16, -0.12), s=(0.86, -0.18, -0.48), e=(-0.48, 0, -0.86), yaw=10, step=0.60, lean=38)),
+        (0.66, dict(p=(0.44, 0.22, -0.26), s=(0.84, -0.28, -0.46), e=(-0.46, 0, -0.88), yaw=10, step=0.60, lean=34)),
+        (0.92, dict(p=(0.44, 0.10, -0.30), s=(0.66, 0.30, 0.69), e=(0.7, 0, -0.7), yaw=3, step=0.57, lean=12)),
         (1.15, GUARD),
     ]),
     # butt jab: short strike with the end of the haft (a skill, not a combo hit)
@@ -400,4 +402,3 @@ def dagger_within_reach(key):
 
 for _strike in DAGGERS.values():
     _strike["keys"] = [dagger_within_reach(k) for k in _strike["keys"]]
-

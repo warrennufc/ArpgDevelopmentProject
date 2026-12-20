@@ -24,7 +24,8 @@ import bpy
 from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from carry import FWD, chest_frame, knuckles_for, place_hand, rest_hands  # noqa: E402
+from carry import (FWD, GRIP_DIAG, HandPlan, chest_frame, hide_meshes, reach_clavicle,  # noqa: E402
+                   rest_hands, rest_wrists)
 from key_bow import UP, set_world, turn_about  # noqa: E402
 from key_bow import two_bone  # noqa: E402
 from keyed_motion import TWOHAND, contact_time, sample_twohand_full  # noqa: E402
@@ -61,6 +62,54 @@ def step_and_lean(pb, step, step_max, lean):
     turn_about(pb, "Head", -math.radians(lean) * 0.5, axis)
 
 
+def far_vertex(rig, weapon):
+    """Index of the weapon vertex farthest from its hand at rest: the point that hits."""
+    pb, vl = rig.pose.bones, bpy.context.view_layer
+    rig.animation_data.action = None
+    for b in pb:
+        b.matrix_basis = Matrix.Identity(4)
+    vl.update()
+    hand = pb[weapon.parent_bone].head
+    vs = [weapon.matrix_world @ v.co for v in weapon.data.vertices]
+    return max(range(len(vs)), key=lambda i: (vs[i] - hand).length)
+
+
+def measured_contact(rig, act, weapon, vert, kind, planned=None):
+    """Contact frame read off the baked clip itself (spec 0004 section 5a rule 1), relative
+    to where the root stood on the first frame: sweep = the point crosses the aim line,
+    chop = the point comes down to 0.3 m, thrust = 85% of its full forward reach."""
+    sc, vl = bpy.context.scene, bpy.context.view_layer
+    rig.animation_data.action = act
+    f0, f1 = (int(x) for x in act.frame_range)
+    pts = []
+    root = None
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        vl.update()
+        tip = weapon.matrix_world @ weapon.data.vertices[vert].co
+        if root is None:
+            root = rig.pose.bones["Hips"].head.copy()
+        d = tip - root
+        pts.append((f, d.dot(FWD), d.dot(FWD.cross(UP)), tip.z))
+    if kind == "sweep":  # the crossing nearest the planned contact
+        cands = [b[0] for a, b in zip(pts, pts[1:])
+                 if b[0] - f0 > 3 and a[1] > 0 and b[1] > 0 and (a[2] > 0) != (b[2] > 0) and b[3] < 2.0]
+        if cands:
+            return min(cands, key=lambda f: abs(f - (planned if planned is not None else f)))
+    elif kind == "chop":
+        for p in pts:
+            if p[0] - f0 > 3 and p[1] > 0 and p[3] <= 0.3:
+                return p[0]
+    else:
+        far = max(p[1] for p in pts)
+        return next(p[0] for p in pts if p[1] >= 0.85 * far)
+    return None
+
+
+ROLL_WEIGHT = float(os.environ.get("ROLL_WEIGHT", "0.5"))  # cost per deg^2 of edge turn
+SOFT_REACH = float(os.environ.get("SOFT_REACH", "0.50"))  # shoulder to fist centre, m
+
+
 def main():
     a = args()
     bpy.ops.wm.open_mainfile(filepath=a.blend)
@@ -68,6 +117,7 @@ def main():
     rig = bpy.data.objects["mocap_rig"]
     pb = rig.pose.bones
     rest = rest_hands(rig)
+    rest_wrists(rig)
     grips = {}
     for layer in bpy.data.actions["grip_" + a.weapon + "_2h"].layers:
         for st in layer.strips:
@@ -77,43 +127,68 @@ def main():
                     grips.setdefault(bn, [1.0, 0.0, 0.0, 0.0])[fc.array_index] = fc.keyframe_points[0].co[1]
     base = bpy.data.actions[a.base]
     b0, b1 = (int(x) for x in base.frame_range)
+    weapon = bpy.data.objects[a.weapon]
+    vert = far_vertex(rig, weapon)
 
+    only = os.environ.get("CLIPS")
     for name, strike in TWOHAND.items():
+        if only and name not in only.split(","):
+            continue
         keys = strike["keys"]
         n = int(round(keys[-1][0] * 60)) + 1
         step_max = max(k[1].get("step", 0.0) for k in keys) or 1.0
-        poses = []
-        for f in range(n):
-            rig.animation_data.action = base
-            for b in pb:
-                b.matrix_basis = Matrix.Identity(4)
-            sc.frame_set(b0 + f % (b1 - b0))
-            vl.update()
-            p, s, e, yaw, step, sp, lean = sample_twohand_full(keys, f / 60)
-            p, s, e = Vector(p), Vector(s), Vector(e)
-            step_and_lean(pb, step, step_max, lean)
-            for bone, share in (("Spine", 0.35), ("Chest", 0.35), ("UpperChest", 0.30)):
-                turn_about(pb, bone, math.radians(yaw) * share)
-            turn_about(pb, "Head", -math.radians(yaw) * 0.6)  # eyes stay on the target
-            chest, fwd, right = chest_frame(pb)
-            fwd = (fwd + FWD).normalized()
-            right = fwd.cross(UP)
-            to_w = Matrix((fwd, right, UP)).transposed()
-            p_l = chest + to_w @ p  # lower (butt) hand
-            s_dir = (to_w @ s).normalized()
-            edge = to_w @ e
-            edge = (edge - s_dir * edge.dot(s_dir)).normalized()
-            palm_r = s_dir.cross(edge).normalized()
-            p_r = p_l + s_dir * sp  # upper hand, toward the head
-            sr, sl = pb["RightUpperArm"].head.copy(), pb["LeftUpperArm"].head.copy()
-            place_hand(pb, "Right", rest, s_dir, palm_r, knuckles_for("Right", s_dir, palm_r, p_r, R),
-                       sr + right * 0.35 - UP * 0.35 - fwd * 0.10)
-            place_hand(pb, "Left", rest, s_dir, -palm_r, knuckles_for("Left", s_dir, -palm_r, p_l, R),
-                       sl - right * 0.35 - UP * 0.40 - fwd * 0.10)
-            for bn, q in grips.items():
-                pb[bn].rotation_quaternion = Quaternion(q)
-            vl.update()
-            poses.append({b.name: b.matrix_basis.copy() for b in pb})
+        hidden = hide_meshes(True)
+        # The upper hand's roll sets the blade, so it may only give a little; the butt hand
+        # slides round the haft freely and takes whatever roll keeps its wrist human.
+        plans = (HandPlan(roll_span=120, roll_weight=ROLL_WEIGHT, diag=GRIP_DIAG), HandPlan(diag=GRIP_DIAG))
+        for planning in (True, False):
+            poses = []
+            for f in range(n):
+                rig.animation_data.action = base
+                for b in pb:
+                    b.matrix_basis = Matrix.Identity(4)
+                sc.frame_set(b0 + f % (b1 - b0))
+                vl.update()
+                p, s, e, yaw, step, sp, lean = sample_twohand_full(keys, f / 60)
+                p, s, e = Vector(p), Vector(s), Vector(e)
+                step_and_lean(pb, step, step_max, lean)
+                for bone, share in (("Spine", 0.35), ("Chest", 0.35), ("UpperChest", 0.30)):
+                    turn_about(pb, bone, math.radians(yaw) * share)
+                turn_about(pb, "Head", -math.radians(yaw) * 0.6)  # eyes stay on the target
+                chest, fwd, right = chest_frame(pb)
+                fwd = (fwd + FWD).normalized()
+                right = fwd.cross(UP)
+                to_w = Matrix((fwd, right, UP)).transposed()
+                p_l = chest + to_w @ p  # lower (butt) hand
+                s_dir = (to_w @ s).normalized()
+                edge = to_w @ e
+                edge = (edge - s_dir * edge.dot(s_dir)).normalized()
+                palm_r = s_dir.cross(edge).normalized()
+                p_r = p_l + s_dir * sp  # upper hand, toward the head
+                reach_clavicle(pb, "Right", p_r)
+                reach_clavicle(pb, "Left", p_l)
+                sr, sl = pb["RightUpperArm"].head.copy(), pb["LeftUpperArm"].head.copy()
+                # The motion model's shoulders are an estimate; on the rig, slide the weapon
+                # (both hands together, haft direction kept) back until each fist is inside a
+                # soft-elbow reach, so neither arm locks straight and breaks its wrist.
+                for _ in range(3):
+                    for sh, pt in ((sr, p_r), (sl, p_l)):
+                        d = pt - sh
+                        if d.length > SOFT_REACH:
+                            back = d * (1 - SOFT_REACH / d.length)
+                            p_l, p_r = p_l - back, p_r - back
+                plans[0].hold(pb, "Right", rest, s_dir, palm_r, p_r, R,
+                              sr + right * 0.35 - UP * 0.35 - fwd * 0.10)
+                plans[1].hold(pb, "Left", rest, s_dir, -palm_r, p_l, R,
+                              sl - right * 0.35 - UP * 0.40 - fwd * 0.10)
+                for bn, q in grips.items():
+                    pb[bn].rotation_quaternion = Quaternion(q)
+                vl.update()
+                poses.append({b.name: b.matrix_basis.copy() for b in pb})
+            if planning:
+                worst = [round(pl.solve()) for pl in plans]
+                print(f"  {name}: worst wrist cost right {worst[0]}, left {worst[1]}")
+        hide_meshes(False, hidden)
         old = bpy.data.actions.get(name)
         if old:
             bpy.data.actions.remove(old)
@@ -131,9 +206,12 @@ def main():
                 b.keyframe_insert("rotation_quaternion", frame=i, group=b.name)
                 if b.name == "Hips":
                     b.keyframe_insert("location", frame=i, group=b.name)
+        planned = int(round(contact_time(name) * 60))
+        kind = {"butt": "thrust"}.get(strike["kind"], strike["kind"])
+        got = measured_contact(rig, act, weapon, vert, kind, planned) if kind != "thrust" else planned
         mk = act.pose_markers.new("contact")
-        mk.frame = int(round(contact_time(name) * 60))
-        print(f"  {name}: {n} frames, contact frame {mk.frame}")
+        mk.frame = got if got is not None else planned
+        print(f"  {name}: {n} frames, contact frame {mk.frame} (planned {planned})")
     rig.animation_data.action = None
     bpy.ops.wm.save_as_mainfile(filepath=a.out)
 

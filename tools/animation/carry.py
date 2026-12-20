@@ -63,7 +63,7 @@ def chest_frame(pb):
     return pb["UpperChest"].head.copy(), fwd, fwd.cross(UP)
 
 
-def bake_clip(rig, base, name, pose_fn):
+def bake_clip(rig, base, name, pose_fn, dry=False):
     sc, vl, pb = bpy.context.scene, bpy.context.view_layer, rig.pose.bones
     f0, f1 = (int(x) for x in base.frame_range)
     poses = []
@@ -75,6 +75,8 @@ def bake_clip(rig, base, name, pose_fn):
         vl.update()
         pose_fn()
         poses.append({b.name: b.matrix_basis.copy() for b in pb})
+    if dry:  # a planning pass (HandPlan): the poses are thrown away
+        return
     act = base.copy()
     act.name = name
     act.use_fake_user = True
@@ -118,6 +120,209 @@ def place_hand(pb, side, rest, across_t, palm_t, knuckle_t, pole):
     bpy.context.view_layer.update()
 
 
+# Wrist limits relative to the rest pose, in degrees, from the captured clips (UAL walk, run,
+# sword, punch, throw, spell; 100STYLE runs): flexion -26..72, deviation -31..60 at the
+# extremes. A comfortable hold stays well inside them; past them the hand reads as broken.
+WRIST_FLEX = (-35.0, 55.0)
+WRIST_DEV = (-25.0, 35.0)
+WRIST_TWIST = 70.0  # roll left in the wrist itself; the forearm should carry the rest
+# A power grip holds a haft obliquely across the palm, from the base of the index finger to
+# the heel of the hand, not along the knuckle line (Napier 1956, "The prehensile movements
+# of the human hand"; the oblique palmar grip). ~20 deg here.
+GRIP_DIAG = 20.0
+POLE_SPAN = 140  # deg the elbow may swing round the shoulder-wrist line from its default
+ARM_BONES = ("UpperArm", "LowerArm", "Hand")
+_REST_WRIST = {}
+
+
+def wrist_angles(pb, side):
+    """(flexion, deviation, twist) of the wrist in degrees, measured the way
+    tools/animation/README.md describes: the forearm direction seen in the hand's frame,
+    and the hand's roll about the forearm."""
+    lo, h = pb[side + "LowerArm"], pb[side + "Hand"]
+    f = (lo.tail - lo.head).normalized()
+    hd = (h.tail - h.head).normalized()
+    palm = (pb[side + "MiddleProximal"].matrix.to_3x3() @ Vector((0, 0, 1))).normalized()
+    across = (pb[side + "IndexProximal"].head - pb[side + "LittleProximal"].head).normalized()
+    flex = math.degrees(math.atan2(f.dot(palm), f.dot(hd)))
+    dev = math.degrees(math.atan2(f.dot(across), f.dot(hd)))
+    rel = (lo.matrix.to_3x3().inverted() @ h.matrix.to_3x3()).to_quaternion()
+    twist = math.degrees(2 * math.atan2(rel.y, rel.w))
+    return flex, dev, (twist + 180) % 360 - 180
+
+
+def rest_wrists(rig):
+    pb = rig.pose.bones
+    rig.animation_data.action = None
+    for b in pb:
+        b.matrix_basis = Matrix.Identity(4)
+    bpy.context.view_layer.update()
+    for side in ("Left", "Right"):
+        _REST_WRIST[side] = wrist_angles(pb, side)
+    return dict(_REST_WRIST)
+
+
+def wrist_cost(pb, side):
+    """How far past a comfortable wrist the current pose is (0 = comfortable)."""
+    r = _REST_WRIST.get(side, (0.0, 0.0, 0.0))
+    fl, dv, tw = (a - b for a, b in zip(wrist_angles(pb, side), r))
+    fl, dv, tw = ((x + 180) % 360 - 180 for x in (fl, dv, tw))
+    c = 0.0
+    for x, (lo, hi) in ((fl, WRIST_FLEX), (dv, WRIST_DEV)):
+        c += (max(0.0, x - hi) + max(0.0, lo - x)) ** 2
+    c += 0.3 * max(0.0, abs(tw) - WRIST_TWIST) ** 2
+    return c
+
+
+def hide_meshes(hide, objs=None):
+    """Hide the skinned meshes while solving (pose updates then cost ~0.2 ms, not ~30 ms);
+    call again with hide=False and the returned list to show them before measuring."""
+    if hide:
+        objs = [o for o in bpy.data.objects if o.type == "MESH" and not o.hide_viewport]
+    for o in objs or []:
+        o.hide_viewport = hide
+    bpy.context.view_layer.update()
+    return objs
+
+
+class HandPlan:
+    """Plans one hand's hold on a shaft over a whole clip: the hand's roll about the shaft
+    and the elbow's swing about the shoulder-wrist line, chosen so the wrist stays inside
+    human limits with no pops between frames.
+
+    Run the clip's frames twice. On the first pass hold() scores every (roll, elbow) pair
+    for the frame (and leaves the frame's cheapest pose so later code sees a sane arm);
+    solve() then finds the cheapest path through the frames (a Viterbi search that prices
+    frame-to-frame change), and smooths it. On the second pass hold() applies the path.
+
+    roll_span limits the roll about palm_nom; roll_weight prices it (for the hand that
+    carries the blade, rolling turns the edge)."""
+
+    def __init__(self, roll_span=180, roll_weight=0.0, change=float(os.environ.get("PLAN_CHANGE", "0.6")),
+                 diag=0.0):
+        self.diag = diag
+        self.rolls = [x for x in range(-180, 180, 15) if abs(x) <= roll_span]
+        self.poles = list(range(-POLE_SPAN, POLE_SPAN + 1, 20))
+        self.roll_weight, self.change = roll_weight, change
+        self.wrap = roll_span >= 180
+        self.tables, self.path, self.i = [], None, 0
+
+    def hold(self, pb, side, rest, axis, palm_nom, shaft_pt, r, pole_nom):
+        if self.path is not None:
+            roll, pa = self.path[self.i]
+            self.i += 1
+            _hold_at(pb, side, rest, axis, palm_nom, shaft_pt, r, pole_nom, roll, pa, self.diag)
+            return
+        names = [side + b for b in ARM_BONES]
+        base = {n: pb[n].matrix_basis.copy() for n in names}
+        row = []
+        for roll in self.rolls:
+            for pa in self.poles:
+                for n in names:
+                    pb[n].matrix_basis = base[n]
+                bpy.context.view_layer.update()
+                _hold_at(pb, side, rest, axis, palm_nom, shaft_pt, r, pole_nom, roll, pa, self.diag)
+                row.append(wrist_cost(pb, side) + self.roll_weight * roll * roll + 0.004 * pa * pa)
+        self.tables.append(row)
+        best = min(range(len(row)), key=row.__getitem__)
+        for n in names:
+            pb[n].matrix_basis = base[n]
+        bpy.context.view_layer.update()
+        _hold_at(pb, side, rest, axis, palm_nom, shaft_pt, r, pole_nom,
+                 self.rolls[best // len(self.poles)], self.poles[best % len(self.poles)], self.diag)
+
+    def solve(self):
+        nr, npo = len(self.rolls), len(self.poles)
+        states = [(i, j) for i in range(nr) for j in range(npo)]
+
+        def droll(a, b):
+            d = abs(self.rolls[a] - self.rolls[b])
+            return min(d, 360 - d) if self.wrap else d
+
+        # transition cost, factored: roll and elbow change are priced separately
+        tr_r = [[self.change * droll(a, b) ** 2 for b in range(nr)] for a in range(nr)]
+        tr_p = [[self.change * (self.poles[a] - self.poles[b]) ** 2 for b in range(npo)] for a in range(npo)]
+        cost = list(self.tables[0])
+        back = []
+        for row in self.tables[1:]:
+            # min over previous (i, j) of cost + tr_r[i][a] + tr_p[j][b], done in two steps
+            m1 = [[min(cost[i * npo + j] + tr_r[i][a] for i in range(nr)) for j in range(npo)] for a in range(nr)]
+            a1 = [[min(range(nr), key=lambda i: cost[i * npo + j] + tr_r[i][a]) for j in range(npo)] for a in range(nr)]
+            new, bk = [], []
+            for a, b in states:
+                j = min(range(npo), key=lambda j: m1[a][j] + tr_p[j][b])
+                new.append(m1[a][j] + tr_p[j][b] + row[a * npo + b])
+                bk.append(a1[a][j] * npo + j)
+            cost, back = new, back + [bk]
+        k = min(range(len(cost)), key=cost.__getitem__)
+        idx = [k]
+        for bk in reversed(back):
+            k = bk[k]
+            idx.append(k)
+        idx.reverse()
+        rolls = [self.rolls[k // npo] for k in idx]
+        poles = [self.poles[k % npo] for k in idx]
+        if self.wrap:  # unwrap so the smoothing never averages across +-180
+            for n in range(1, len(rolls)):
+                rolls[n] += 360 * round((rolls[n - 1] - rolls[n]) / 360)
+        self.path = list(zip(_smooth(rolls), _smooth(poles)))
+        self.i = 0
+        return max(self.tables[n][k] for n, k in enumerate(idx))
+
+
+def _smooth(v, passes=int(os.environ.get("PLAN_SMOOTH", "2")), jump=25):
+    """Soften the grid steps of a planned path. A frame next to a big jump is left alone:
+    averaging across it would pass through the bad poses the plan stepped round."""
+    for _ in range(passes):
+        out = list(v)
+        for n in range(1, len(v) - 1):
+            if abs(v[n - 1] - v[n]) <= jump and abs(v[n + 1] - v[n]) <= jump:
+                out[n] = (v[n - 1] + 2 * v[n] + v[n + 1]) / 4
+        v = out
+    return v
+
+
+CLAVICLE_SHARE = 0.3  # share of the reach the collarbone takes (shrug, protraction)
+CLAVICLE_MAX = 22.0  # deg
+
+
+def reach_clavicle(pb, side, target):
+    """Turn the collarbone so the shoulder joint moves toward the hand's target, the way a
+    real shoulder girdle shrugs for an overhead reach and protracts for a forward one. A
+    clavicle that never moves is what makes reaching arms read as a stick figure."""
+    cl, up = pb[side + "Shoulder"], pb[side + "UpperArm"]
+    d = up.head - cl.head
+    want = target - up.head
+    if want.length < 1e-6:
+        return
+    k = CLAVICLE_SHARE * min(1.0, max(0.0, want.length - 0.30) / 0.25)  # only a long reach moves it
+    new = (d.normalized() + want.normalized() * k).normalized()
+    ang = d.angle(new)
+    if ang < 1e-4:
+        return
+    turn_about(pb, side + "Shoulder", min(ang, math.radians(CLAVICLE_MAX)), d.cross(new).normalized())
+
+
+def grip_across(side, axis, palm, diag):
+    """Knuckle line for a fist whose haft runs along axis, diag degrees oblique across the
+    palm (index end toward the fingers, little-finger end toward the heel of the hand)."""
+    h = palm.cross(axis) if side == "Right" else axis.cross(palm)
+    if side == "Left":  # mirrored hand: the same oblique lies the other way round the palm
+        diag = -diag
+    c, s = math.cos(math.radians(diag)), math.sin(math.radians(diag))
+    return (axis * c - h.normalized() * s).normalized()
+
+
+def _hold_at(pb, side, rest, axis, palm_nom, shaft_pt, r, pole_nom, roll, pa, diag=0.0):
+    palm = Matrix.Rotation(math.radians(roll), 3, axis) @ palm_nom
+    across = grip_across(side, axis, palm, diag)
+    knuckle = knuckles_for(side, across, palm, shaft_pt, r)
+    shoulder = pb[side + "UpperArm"].head
+    reach = (knuckle - shoulder).normalized()
+    pole = shoulder + Matrix.Rotation(math.radians(pa), 3, reach) @ (pole_nom - shoulder)
+    place_hand(pb, side, rest, across, palm, knuckle, pole)
+
+
 def knuckles_for(side, across, palm, shaft_pt, r):
     """Knuckle point that puts a shaft of radius r (through shaft_pt) in the palm."""
     hand_dir = palm.cross(across) if side == "Right" else across.cross(palm)
@@ -143,16 +348,20 @@ def shaft_geometry(weapon):
     return centroid, to_head, blade.normalized(), min(tt)
 
 
-def reseat(rig, weapon, rest, butt, r):
+def reseat(rig, weapon, rest, butt, r, diag=0.0):
     """Re-seat a hafted weapon in the right hand the way a hammer grip holds an axe: haft
     along the knuckle line (thumb toward the head), blade in line with the knuckles, the
-    hand `butt` metres from the end of the haft. Returns the fitted finger rotations."""
+    hand `butt` metres from the end of the haft. diag (deg) lays the haft obliquely across
+    the palm, as a real power grip does (see GRIP_DIAG). Returns the fitted finger rotations."""
     vl, pb = bpy.context.view_layer, rig.pose.bones
-    m0, k0, across0, palm0 = rest["Right"]
-    hand_dir0 = palm0.cross(across0).normalized()
+    m0, k0, across_k, palm0 = rest["Right"]
+    hand_k = palm0.cross(across_k).normalized()
+    c, sn = math.cos(math.radians(diag)), math.sin(math.radians(diag))
+    across0 = (across_k * c + hand_k * sn).normalized()  # the haft's line in the fist
+    hand_dir0 = (hand_k * c - across_k * sn).normalized()
     centroid, to_head, blade, t_butt = shaft_geometry(weapon)
     q = centroid + to_head * (t_butt + butt)
-    seat = k0 - hand_dir0 * 0.012 + palm0 * (r + grip.PALM)
+    seat = k0 - hand_k * 0.012 + palm0 * (r + grip.PALM)
     rot = frame3(across0, hand_dir0) @ frame3(to_head, blade).transposed()
     weapon.matrix_world = Matrix.Translation(seat) @ rot.to_4x4() @ Matrix.Translation(-q) @ weapon.matrix_world
     vl.update()
@@ -243,6 +452,27 @@ def min_axis(cov):
     return v
 
 
+def keep_above_floor(pb, weapon, vert, side, floor=0.08):
+    """If the weapon's point dips below `floor` (the captured sword clips end with the
+    point on the ground, which buries an axe head), tilt the wrist up just enough."""
+    hand = pb[side + "Hand"]
+    for _ in range(4):  # the lift is not linear in the wrist angle, so settle in a few steps
+        tip = weapon.matrix_world @ weapon.data.vertices[vert].co
+        if tip.z >= floor:
+            return
+        pivot = hand.head.copy()
+        d = tip - pivot
+        axis = d.cross(UP)
+        if axis.length < 1e-6:
+            return
+        ang = math.asin(min(1.0, (floor - tip.z) / d.length)) * 1.2
+        m = hand.matrix.copy()
+        m2 = (Matrix.Rotation(ang, 3, axis.normalized()) @ m.to_3x3()).to_4x4()
+        m2.translation = pivot
+        hand.matrix = m2
+        bpy.context.view_layer.update()
+
+
 def axeshield(rig, a):
     """One-handed weapon and forearm shield. The axe is re-seated in a hammer grip a hand's
     width from the end of the haft (thumb toward the head, edge in line with the knuckles),
@@ -285,13 +515,26 @@ def axeshield(rig, a):
             pb[n].rotation_quaternion = qq
         guard(chest, fwd, right)
 
+    tip_v = max(range(len(weapon.data.vertices)),
+                key=lambda i: (weapon.matrix_world @ weapon.data.vertices[i].co - rest["Right"][1]).length)
+
     def guard_only():
         guard(*frame())
+        keep_above_floor(pb, weapon, tip_v, "Right")
 
     for clip in [c for c in a.clips.split(",") if c]:
         bake_clip(rig, bpy.data.actions[clip], clip + "_shieldready", ready)
+    from key_twohand import measured_contact  # late: key_twohand imports this module
+
     for clip in [c for c in a.guard.split(",") if c]:
         bake_clip(rig, bpy.data.actions[clip], clip + "_targe", guard_only)
+        # contact marker read off the clip: the combo's third swing is a lunging thrust
+        act = bpy.data.actions[clip + "_targe"]
+        kind = "thrust" if clip.startswith("sword_c") else "sweep"
+        f = measured_contact(rig, act, weapon, tip_v, kind)
+        if f is not None:
+            act.pose_markers.new("contact").frame = f
+        print(f"    {clip}_targe contact frame {f} ({kind})")
 
 
 def tilt_seat(rig, weapon, side, rest, tilt):
@@ -335,6 +578,18 @@ def hold_dagger(pb, rest, side, right, p, tip, pole, r, tilt, palm=None):
     place_hand(pb, side, rest, across, palm, knuckles_for(side, across, palm, p, r), pole)
 
 
+def dagger_plan(side, tilt, span=180):
+    """HandPlan for a tilt_seat dagger: the free roll is about the blade, the oblique is the
+    seat's tilt (mirrored for the left hand)."""
+    return HandPlan(roll_span=span, roll_weight=0.0005, diag=tilt if side == "Right" else -tilt)
+
+
+def dagger_hold(plan, pb, rest, side, p, tip, palm, pole, r):
+    tip = tip.normalized()
+    palm = (palm - tip * palm.dot(tip)).normalized()
+    plan.hold(pb, side, rest, tip, palm, p, r, pole)
+
+
 def daggers(rig, a):
     """Paired daggers. Both blades re-seated in an angled hammer grip (tilt_seat), then a
     knife-fighter's ready guard for idle and locomotion: hands up in front of the chest,
@@ -357,8 +612,14 @@ def daggers(rig, a):
             pb[n].rotation_quaternion = qq
             pb[n].keyframe_insert("rotation_quaternion", frame=0, group=n)
 
+    rest_wrists(rig)
+    plans = {}
+
     def hold(side, chest, fwd, right, p, tip, pole):
-        hold_dagger(pb, rest, side, right, p, tip, pole, radius[side], a.tilt)
+        if side in plans:
+            dagger_hold(plans[side], pb, rest, side, p, tip, -right if side == "Right" else right, pole, radius[side])
+        else:
+            hold_dagger(pb, rest, side, right, p, tip, pole, radius[side], a.tilt)
 
     def ready():
         chest, fwd, right = chest_frame(pb)
@@ -376,7 +637,12 @@ def daggers(rig, a):
         vl.update()
 
     for clip in [c for c in a.clips.split(",") if c]:
+        plans.update(Left=dagger_plan("Left", a.tilt), Right=dagger_plan("Right", a.tilt))
+        hidden = hide_meshes(True)
+        bake_clip(rig, bpy.data.actions[clip], clip + "_daggerready", ready, dry=True)
+        print(f"  {clip}_daggerready: worst wrist cost", {k: round(v.solve()) for k, v in plans.items()})
         bake_clip(rig, bpy.data.actions[clip], clip + "_daggerready", ready)
+        hide_meshes(False, hidden)
 
 
 def mirror_clip(rig, base, name):
@@ -525,8 +791,10 @@ def polearm(rig, a):
     vl, pb = bpy.context.view_layer, rig.pose.bones
     rest = rest_hands(rig)
     r = 0.019
-    grips = reseat(rig, bpy.data.objects[a.weapon], rest, a.butt + a.spacing, r)
+    grips = reseat(rig, bpy.data.objects[a.weapon], rest, a.butt + a.spacing, r, diag=GRIP_DIAG)
+    rest_wrists(rig)
     state = {}
+    plans = []
     g = keyed_motion.GUARD
 
     def pose():
@@ -540,11 +808,19 @@ def polearm(rig, a):
         edge = to_w @ Vector(g["e"])
         blade_t = (edge - s_dir * edge.dot(s_dir)).normalized()
         palm_r = s_dir.cross(blade_t).normalized()
+        reach_clavicle(pb, "Right", p_r)
+        reach_clavicle(pb, "Left", p_l)
         sr, sl = pb["RightUpperArm"].head.copy(), pb["LeftUpperArm"].head.copy()
-        place_hand(pb, "Right", rest, s_dir, palm_r, knuckles_for("Right", s_dir, palm_r, p_r, r),
-                   sr + right * 0.35 - UP * 0.35 - fwd * 0.10)
-        place_hand(pb, "Left", rest, s_dir, -palm_r, knuckles_for("Left", s_dir, -palm_r, p_l, r),
-                   sl - right * 0.35 - UP * 0.40 - fwd * 0.10)
+        if plans:
+            plans[0].hold(pb, "Right", rest, s_dir, palm_r, p_r, r, sr + right * 0.35 - UP * 0.35 - fwd * 0.10)
+            plans[1].hold(pb, "Left", rest, s_dir, -palm_r, p_l, r, sl - right * 0.35 - UP * 0.40 - fwd * 0.10)
+        else:
+            place_hand(pb, "Right", rest, grip_across("Right", s_dir, palm_r, GRIP_DIAG), palm_r,
+                       knuckles_for("Right", grip_across("Right", s_dir, palm_r, GRIP_DIAG), palm_r, p_r, r),
+                       sr + right * 0.35 - UP * 0.35 - fwd * 0.10)
+            ac_l = grip_across("Left", s_dir, -palm_r, GRIP_DIAG)
+            place_hand(pb, "Left", rest, ac_l, -palm_r, knuckles_for("Left", ac_l, -palm_r, p_l, r),
+                       sl - right * 0.35 - UP * 0.40 - fwd * 0.10)
         for n, qq in grips.items():
             pb[n].rotation_quaternion = qq
         vl.update()
@@ -573,7 +849,13 @@ def polearm(rig, a):
     for x in [x for x in bpy.data.actions if x.name.endswith("_2h") and not x.name.startswith("grip_")]:
         bpy.data.actions.remove(x)
     for clip in a.clips.split(","):
+        plans[:] = [HandPlan(roll_span=35, roll_weight=0.02 / 35, diag=GRIP_DIAG), HandPlan(diag=GRIP_DIAG)]
+        hidden = hide_meshes(True)
+        bake_clip(rig, bpy.data.actions[clip], clip + "_carry", pose, dry=True)
+        worst = [round(pl.solve()) for pl in plans]
+        print(f"  {clip}_carry: worst wrist cost right {worst[0]}, left {worst[1]}")
         bake_clip(rig, bpy.data.actions[clip], clip + "_carry", pose)
+        hide_meshes(False, hidden)
 
 
 def bow(rig, a):

@@ -26,9 +26,10 @@ import bpy
 from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from carry import FWD, chest_frame, hold_dagger, rest_hands  # noqa: E402
+from carry import (FWD, chest_frame, dagger_hold, dagger_plan, hide_meshes, reach_clavicle,  # noqa: E402
+                   rest_hands, rest_wrists)
 from key_bow import UP, turn_about  # noqa: E402
-from key_twohand import step_and_lean  # noqa: E402
+from key_twohand import far_vertex, measured_contact, step_and_lean  # noqa: E402
 from keyed_motion import DAGGERS, dagger_contact, sample_daggers_full  # noqa: E402
 
 R = 0.013
@@ -51,6 +52,7 @@ def main():
     rig = bpy.data.objects["mocap_rig"]
     pb = rig.pose.bones
     rest = rest_hands(rig)
+    rest_wrists(rig)
     grips = {}
     for w in a.weapons.split(","):
         for layer in bpy.data.actions["grip_" + w].layers:
@@ -66,31 +68,39 @@ def main():
         keys = strike["keys"]
         n = int(round(keys[-1][0] * 60)) + 1
         step_max = max(k[4] for k in keys)
-        poses = []
-        for f in range(n):
-            rig.animation_data.action = base
-            for b in pb:
-                b.matrix_basis = Matrix.Identity(4)
-            sc.frame_set(b0 + f % (b1 - b0))
-            vl.update()
-            hands, yaw, step, lean = sample_daggers_full(keys, f / 60)
-            step_and_lean(pb, step, step_max, lean)
-            for bone, share in (("Spine", 0.35), ("Chest", 0.35), ("UpperChest", 0.30)):
-                turn_about(pb, bone, math.radians(yaw) * share)
-            turn_about(pb, "Head", -math.radians(yaw) * 0.6)
-            chest, fwd, right = chest_frame(pb)
-            fwd = (fwd + FWD).normalized()
-            right = fwd.cross(UP)
-            to_w = Matrix((fwd, right, UP)).transposed()
-            sr, sl = pb["RightUpperArm"].head.copy(), pb["LeftUpperArm"].head.copy()
-            for side, (p, tip, palm), pole in (("Left", hands[0], sl - right * 0.25 - UP * 0.40),
-                                               ("Right", hands[1], sr + right * 0.25 - UP * 0.40 - fwd * 0.10)):
-                hold_dagger(pb, rest, side, right, chest + to_w @ Vector(p), to_w @ Vector(tip), pole, R, a.tilt,
-                            to_w @ Vector(palm))
-            for bn, q in grips.items():
-                pb[bn].rotation_quaternion = Quaternion(q)
-            vl.update()
-            poses.append({b.name: b.matrix_basis.copy() for b in pb})
+        hidden = hide_meshes(True)
+        plans = {"Left": dagger_plan("Left", a.tilt), "Right": dagger_plan("Right", a.tilt)}
+        for planning in (True, False):
+            poses = []
+            for f in range(n):
+                rig.animation_data.action = base
+                for b in pb:
+                    b.matrix_basis = Matrix.Identity(4)
+                sc.frame_set(b0 + f % (b1 - b0))
+                vl.update()
+                hands, yaw, step, lean = sample_daggers_full(keys, f / 60)
+                step_and_lean(pb, step, step_max, lean)
+                for bone, share in (("Spine", 0.35), ("Chest", 0.35), ("UpperChest", 0.30)):
+                    turn_about(pb, bone, math.radians(yaw) * share)
+                turn_about(pb, "Head", -math.radians(yaw) * 0.6)
+                chest, fwd, right = chest_frame(pb)
+                fwd = (fwd + FWD).normalized()
+                right = fwd.cross(UP)
+                to_w = Matrix((fwd, right, UP)).transposed()
+                reach_clavicle(pb, "Left", chest + to_w @ Vector(hands[0][0]))
+                reach_clavicle(pb, "Right", chest + to_w @ Vector(hands[1][0]))
+                sr, sl = pb["RightUpperArm"].head.copy(), pb["LeftUpperArm"].head.copy()
+                for side, (p, tip, palm), pole in (("Left", hands[0], sl - right * 0.25 - UP * 0.40),
+                                                   ("Right", hands[1], sr + right * 0.25 - UP * 0.40 - fwd * 0.10)):
+                    dagger_hold(plans[side], pb, rest, side, chest + to_w @ Vector(p), to_w @ Vector(tip),
+                                to_w @ Vector(palm), pole, R)
+                for bn, q in grips.items():
+                    pb[bn].rotation_quaternion = Quaternion(q)
+                vl.update()
+                poses.append({b.name: b.matrix_basis.copy() for b in pb})
+            if planning:
+                print(f"  {name}: worst wrist cost", {k: round(v.solve()) for k, v in plans.items()})
+        hide_meshes(False, hidden)
         old = bpy.data.actions.get(name)
         if old:
             bpy.data.actions.remove(old)
@@ -108,9 +118,12 @@ def main():
                 b.keyframe_insert("rotation_quaternion", frame=i, group=b.name)
                 if b.name == "Hips":
                     b.keyframe_insert("location", frame=i, group=b.name)
+        planned = int(round(dagger_contact(name) * 60))
+        w = bpy.data.objects[a.weapons.split(",")[1 - strike["hand"]]]
+        got = measured_contact(rig, act, w, far_vertex(rig, w), strike["kind"], planned)
         mk = act.pose_markers.new("contact")
-        mk.frame = int(round(dagger_contact(name) * 60))
-        print(f"  {name}: {n} frames, contact frame {mk.frame}")
+        mk.frame = got if got is not None else planned
+        print(f"  {name}: {n} frames, contact frame {mk.frame} (planned {planned})")
     rig.animation_data.action = None
     bpy.ops.wm.save_as_mainfile(filepath=a.out)
 
