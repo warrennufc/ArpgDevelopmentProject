@@ -112,6 +112,7 @@ def fit_hard(o, rest, box1, box2, bvh):
 
 # Snug fit: mid-surface gap to the skin (m) for close-fitting layers, inner to outer.
 # Natural layering: trews/gloves on the skin, padding over it, mail over the padding.
+# (the castaway shirt and breeches are cloth-simulated in build_gear.drape, so they keep their drape)
 SNUG = {"Legs_Trews": 0.006, "Legs_Hose": 0.005, "Hands_Gloves": 0.006, "Hands_Wraps": 0.005, "Hands_Bracers": 0.012,
         "Chest_Aketon": 0.009, "Chest_Leine": 0.008, "Chest_Robe": 0.012, "Chest_Jerkin": 0.016,
         "Chest_Hauberk": 0.023, "Feet_Boots": 0.010, "Feet_Brogues": 0.008, "Feet_SoftBoots": 0.008}
@@ -254,7 +255,7 @@ def snug(o, bvh, target, radius=0.02, smooth=True):
 
 
 # skirts are gathered in at the waist (under the belt) and hang free below: top-of-skirt gap (m)
-GATHER = {"Chest_HauberkSkirt": 0.026, "Chest_LeineSkirt": 0.016, "Chest_RobeSkirt": 0.02}
+GATHER = {"Chest_HauberkSkirt": 0.026, "Chest_LeineSkirt": 0.016, "Chest_RobeSkirt": 0.02, "Chest_ShirtTail": 0.022}
 
 
 def gather(o, bvh, target, band=0.12):
@@ -533,7 +534,7 @@ def main():
         if o.name in GATHER:
             print("GATHER", o.name, "gap %.1f cm" % (gather(o, trunk_bvh(body2), GATHER[o.name]) * 100))
         key = next((k for k in SNUG if o.name.startswith(k)), None)
-        if key and o.name not in box1 and "Skirt" not in o.name:  # skirts hang, they don't cling
+        if key and o.name not in box1 and "Skirt" not in o.name and "Tail" not in o.name:  # skirts hang
             before, after = snug(o, bvh, SNUG[key], radius=0.008 if o.name.startswith("Hands_") else 0.02)
             print("SNUG", o.name, "gap %.1f -> %.1f cm" % (before * 100, after * 100))
         o.vertex_groups.clear()

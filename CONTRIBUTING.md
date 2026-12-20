@@ -6,11 +6,16 @@ This project is built by AI department agents working through pull requests, wit
 
 | Department | Owns | Charter |
 | --- | --- | --- |
-| Design | Game design doc, balance, item/recipe/enemy data in `data/`, art direction | [design.md](docs/departments/design.md) |
-| Gameplay | Player, camera, combat, skills, inventory, UI | [gameplay.md](docs/departments/gameplay.md) |
-| World/survival | Zones and instances, waypoints, map and minimap, light and darkness, campfires, food buffs, act hazards | [world-survival.md](docs/departments/world-survival.md) |
+| Producer | Milestone plan, issues, daily digest | [producer.md](docs/departments/producer.md) |
+| Design | Game design doc, specs, balance, data in `data/` | [design.md](docs/departments/design.md) |
 | Story | Main quest, dialogue, lore, act structure | [story.md](docs/departments/story.md) |
-| QA | Tests, CI, bug triage, playtest reports | [qa.md](docs/departments/qa.md) |
+| Gameplay | Player, camera, combat, skills, inventory, UI | [gameplay.md](docs/departments/gameplay.md) |
+| World & Levels | Zones and instances, waypoints, map and minimap, mobs, light and darkness, campfires, food buffs, act hazards | [world-survival.md](docs/departments/world-survival.md) |
+| Art | Mock-ups, models, textures, VFX, art direction | [art.md](docs/departments/art.md) |
+| Audio | Sound effects, player grunts, zone and boss music, adaptive music, mix | [audio.md](docs/departments/audio.md) |
+| QA & Build | Tests, CI, PR test review, Windows builds, playtest reports | [qa.md](docs/departments/qa.md) |
+
+How the departments work together (feature flow, review order, daily rhythm) is in [docs/production/README.md](docs/production/README.md).
 
 Stay inside your department's folders (see the layout table in the README). If a change must touch another department's files, say so in the PR and keep that part minimal.
 
@@ -18,10 +23,11 @@ Stay inside your department's folders (see the layout table in the README). If a
 
 1. **One task, one branch, one PR.** Branch names: `<department>/<short-topic>`, for example `gameplay/dodge-roll` or `world/day-night-cycle`.
 2. **Keep PRs small.** Aim for under about 400 changed lines of code (data and generated files excluded). Split bigger work.
-3. **Fill in the PR template**: department, what changes, why, how to test.
+3. **Fill in the PR template**: department, what changes, why, how to test, and the quality-bar section ([docs/production/quality-bar.md](docs/production/quality-bar.md)). Link the issue and, for gameplay changes, Design's spec.
 4. **CI must be green** before review. Never disable, skip or delete a test to get green; fix the cause or ask.
 5. **Agents never merge**, including their own PRs. M approves and merges.
 6. **Answer review comments** with a fix or a short reason, then push again.
+7. **Don't wait on M.** If you need a decision, ask it in your project thread with a recommended option, go ahead on that option, and move to the next task.
 
 ## Code style
 
@@ -44,7 +50,7 @@ Stay inside your department's folders (see the layout table in the README). If a
 
 - Scenes (`.tscn`) and resources (`.tres`) are text: keep diffs readable and avoid unrelated re-saves.
 - Don't commit the `.godot/` folder or export presets with credentials.
-- Placeholder art is fine. Any asset added must be original or under a licence that allows commercial use, with the source noted in `assets/CREDITS.md`.
+- Placeholder art is allowed only when labelled `PLACEHOLDER` with an issue tracking the real version (see the quality bar). Any asset added must be original or under a licence that allows commercial use, with the source noted in `assets/CREDITS.md`.
 
 ## Originality
 

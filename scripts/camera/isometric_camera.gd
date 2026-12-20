@@ -14,11 +14,10 @@ extends Node3D
 @export_range(10.0, 80.0) var pitch_degrees: float = 35.264
 ## How far the camera sits from the target along its view axis.
 @export var distance: float = 40.0
-## Orthographic view height in world units. The view is fixed: players
-## cannot zoom, so every encounter is framed the same way.
+## Orthographic view height in world units. Fixed: there is no zoom (Spec 0001).
 @export var ortho_size: float = 18.0
-## Higher values follow the target more tightly.
-@export var follow_speed: float = 8.0
+## Exponential follow rate (1/s); 10 catches up about 95% in 0.3 s.
+@export var follow_speed: float = 10.0
 
 var _target: Node3D
 
@@ -42,8 +41,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _target == null:
 		return
-	var weight := 1.0 - exp(-follow_speed * delta)
-	global_position = global_position.lerp(target_position(), weight)
+	global_position = follow_step(global_position, target_position(), follow_speed, delta)
 
 
 ## Where the target is drawn this frame. The player moves on physics ticks
@@ -70,3 +68,9 @@ func get_target() -> Node3D:
 static func screen_to_world_direction(input: Vector2, yaw_deg: float) -> Vector3:
 	var direction := Vector3(input.x, 0.0, input.y)
 	return direction.rotated(Vector3.UP, deg_to_rad(yaw_deg))
+
+
+## Moves the rig from current toward target with exponential smoothing,
+## independent of frame rate.
+static func follow_step(current: Vector3, target: Vector3, rate: float, delta: float) -> Vector3:
+	return current.lerp(target, 1.0 - exp(-rate * delta))

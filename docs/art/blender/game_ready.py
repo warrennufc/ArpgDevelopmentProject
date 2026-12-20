@@ -26,7 +26,13 @@ EYES = {"LeftEye": "Body_EyeLeft", "RightEye": "Body_EyeRight"}
 # Triangle budget per slot, shared by the pieces in that slot in proportion to their size.
 SLOT_BUDGET = {"Head": 2600, "Shoulders": 2400, "Chest": 7000, "Hands": 1600, "Belt": 900,
                "Legs": 2200, "Feet": 1600, "Back": 2600}
-KEEP = {"Chest_Ember", "Chest_EmberSetting"}  # tiny, hand-built, keep exact
+KEEP = {"Chest_Ember", "Chest_EmberSetting", "Head_HairCards"}  # hand-built / alpha cards: keep exact
+# the castaway base outfit is what the hero wears most and is seen closest: a denser budget
+# (whole hero ~45k tris; see ../performance-budget.md)
+HERO_BUDGET = {"Chest": 10500, "Legs": 6000, "Feet": 4000, "Head": 12000}  # Head = hair/beard volumes + scalp/stubble shells (cards kept apart)
+HERO_BODY_BUDGET = 9000
+if WHAT.startswith("castaway"):
+    SLOT_BUDGET = dict(SLOT_BUDGET, **HERO_BUDGET)
 
 
 def tris(ob):
@@ -102,7 +108,7 @@ SWINGS = ("Chest_HauberkSkirt", "Chest_LeineSkirt", "Chest_RobeSkirt", "Belt_", 
 
 def worn():
     return [o for o in bpy.data.objects if o.type == "MESH" and o.parent_type != "BONE"
-            and o.name != "Body" and not o.name.startswith("Body_")]
+            and o.name != "Body" and not o.name.startswith("Body_") and not o.name.endswith("Cards")]  # see-through
 
 
 def mask_layers():
@@ -179,7 +185,11 @@ SEALS = {"Legs_Hose": ({"LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightL
          "Legs_Trews": ({"Hips", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg"}, 0.22, 1.05),
          # body shirts: the chest and back skin can't show through mail or cloth in motion
          "Chest_Hauberk": (TORSO, 1.0, 1.47), "Chest_Aketon": (TORSO, 1.0, 1.47),
-         "Chest_Leine": (TORSO, 1.0, 1.47), "Chest_Robe": (TORSO, 1.0, 1.47)}
+         "Chest_Leine": (TORSO, 1.0, 1.47), "Chest_Robe": (TORSO, 1.0, 1.47),
+         # castaway rags: torn edges only (no holes), so the skin under them can go; deep bends
+         # in captured motion (knee ~120, shoulder ~160 deg) would push it through
+         "Chest_Shirt": (TORSO | {"Hips"}, 0.95, 1.47),
+         "Legs_Breeches": ({"Hips", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg"}, 0.52, 1.05)}
 # Arms raised overhead stretch the skin out of a sleeve or glove cuff: where a sleeve covers the
 # whole upper arm and a glove or wrap meets that sleeve on the forearm, the arm skin is removed too.
 UPPER_ARMS = {"LeftUpperArm", "RightUpperArm"}
@@ -302,7 +312,7 @@ else:
     f0, f1 = mask_body(body)
     print("MASK body faces", f0, "->", f1)
     print("SEAL body faces", *seal_body(body))
-    print("DECIMATE body", *decimate_body(body))
+    print("DECIMATE body", *decimate_body(body, HERO_BODY_BUDGET if WHAT.startswith("castaway") else BODY_BUDGET))
     total = sum(tris(o) for o in bpy.data.objects if o.type == "MESH")
     print("TOTAL_TRIS", total)
     bpy.ops.wm.save_as_mainfile(filepath=path)

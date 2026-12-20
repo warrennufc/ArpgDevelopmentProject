@@ -182,7 +182,142 @@ def apply_all(ob):
         bpy.ops.object.modifier_apply(modifier=m.name)
 
 
-def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0, fill=0.0):
+def tear(bm, depth, holes=0.0, seed=0, band=(-9.0, 9.0), rip=1.0):
+    """Rags: eat the open edges back by an uneven amount (with the odd deep rip) and punch a few
+    holes. depth in m; holes = share of the surface lost to holes (0..~0.1); only open edges
+    with a height inside BAND (m, design scale) fray, so a waistband or tucked hem stays whole;
+    RIP scales the deep rips."""
+    import heapq
+
+    from mathutils import noise
+
+    off = Vector((seed * 3.7, seed * 1.3, seed * 2.1))
+    bm.verts.ensure_lookup_table()
+    dist = {}
+    heap = []
+    for v in bm.verts:
+        if FIT.z(band[0]) < v.co.z < FIT.z(band[1]) and any(e.is_boundary for e in v.link_edges):
+            dist[v] = 0.0
+            heapq.heappush(heap, (0.0, v.index, v))
+    lim = depth * 3
+    while heap:
+        d, _, v = heapq.heappop(heap)
+        if d > dist.get(v, 1e9) or d > lim:
+            continue
+        for e in v.link_edges:
+            w = e.other_vert(v)
+            nd = d + e.calc_length()
+            if nd < dist.get(w, 1e9):
+                dist[w] = nd
+                heapq.heappush(heap, (nd, w.index, w))
+
+    def line(co):
+        t = noise.noise(co * 22 + off) * 0.4 + noise.noise(co * 90 + off) * 0.25 + 0.5  # coarse + fine fray
+        rip_ = max(0.0, noise.noise(co * 6 + off * 2) - 0.4) * 3.0 * rip  # deep rips every so often
+        return depth * (0.25 + 0.75 * t + rip_)
+
+    dead = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        d = min(dist.get(v, 1e9) for v in f.verts)
+        if d < line(c):
+            dead.append(f)
+        elif holes and noise.noise(c * 9 + off * 3) > 0.62 - holes * 2:
+            dead.append(f)
+    bmesh.ops.delete(bm, geom=dead, context="FACES")
+    # drop crumbs: islands of a few faces left between rips
+    bm.faces.ensure_lookup_table()
+    seen = set()
+    for f in list(bm.faces):
+        if f in seen:
+            continue
+        isl, stack = [], [f]
+        seen.add(f)
+        while stack:
+            g = stack.pop()
+            isl.append(g)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h not in seen:
+                        seen.add(h)
+                        stack.append(h)
+        if len(isl) < 40:
+            bmesh.ops.delete(bm, geom=isl, context="FACES")
+
+
+def wrinkles(ob, strength, scale, name="wrinkle", depth=3, stretch=(1.0, 1.0, 1.0)):
+    """Cloth/leather creases: a soft noise displacement along the normals. STRETCH > 1 on an axis
+    draws the noise out along it, so hanging cloth gets long drape folds instead of blobs."""
+    tex = bpy.data.textures.new(ob.name + "_" + name, "CLOUDS")
+    tex.noise_scale = scale
+    tex.noise_depth = depth
+    tex.noise_basis = "ORIGINAL_PERLIN"
+    d = ob.modifiers.new(name, "DISPLACE")
+    d.texture = tex
+    if stretch == (1.0, 1.0, 1.0):
+        d.texture_coords = "GLOBAL"
+    else:
+        e = bpy.data.objects.new(ob.name + "_" + name + "_axes", None)
+        link(e)
+        e.scale = stretch
+        d.texture_coords = "OBJECT"
+        d.texture_coords_object = e
+    d.mid_level = 0.5
+    d.strength = strength
+    return d
+
+
+def drape(ob, pin, frames=48, stiff=12.0, bend=0.4, slack=0.09):
+    """Real cloth drape: a short cloth simulation on the (still thin) piece, hanging from the
+    vertices PIN(co) picks, colliding with the body, so it folds like cloth under gravity."""
+    sc = bpy.context.scene
+    g = ob.vertex_groups.new(name="pin")
+    pinned = [v.index for v in ob.data.vertices if pin(ob.matrix_world @ v.co)]
+    g.add(pinned, 1.0, "REPLACE")
+    print("PIN", ob.name, len(pinned), len(ob.data.vertices))
+    col = BODY.modifiers.get("collide") or BODY.modifiers.new("collide", "COLLISION")
+    BODY.collision.thickness_outer = 0.004
+    BODY.collision.cloth_friction = 4.0
+    cl = ob.modifiers.new("cloth", "CLOTH")
+    st = cl.settings
+    st.quality = 6
+    st.mass = 0.3
+    st.tension_stiffness = st.compression_stiffness = stiff
+    st.shear_stiffness = stiff * 0.5
+    st.bending_stiffness = bend
+    st.air_damping = 2.0
+    st.shrink_min = -slack  # the cloth grows a little: the spare fabric buckles into real folds
+    st.vertex_group_mass = "pin"
+    cl.collision_settings.distance_min = 0.003
+    cl.collision_settings.use_self_collision = False
+    cl.point_cache.frame_start = 1
+    cl.point_cache.frame_end = frames
+    import numpy as np
+
+    p0 = np.array([v.co[:] for v in ob.data.vertices])
+    for _ in range(2):  # the very first solve in a session can come back empty: run it twice
+        cl.point_cache.frame_end = frames
+        sc.frame_set(0)
+        bpy.context.view_layer.update()
+        for f in range(1, frames + 1):
+            sc.frame_set(f)
+        dg = bpy.context.evaluated_depsgraph_get()
+        moved = (ob.evaluated_get(dg).data.vertices[0].co - ob.data.vertices[0].co).length
+        if moved > 1e-6 or len(ob.data.vertices) < 2:
+            break
+        cl.point_cache.frame_end = frames + 1  # touching the cache settings frees it
+    activate_all([ob])
+    bpy.ops.object.modifier_apply(modifier="cloth")
+    p1 = np.array([v.co[:] for v in ob.data.vertices])
+    print("DRAPE", ob.name, "moved mean %.1f mm, max %.1f mm" % (np.linalg.norm(p1 - p0, axis=1).mean() * 1000,
+                                                              np.linalg.norm(p1 - p0, axis=1).max() * 1000))
+    sc.frame_set(1)
+    BODY.modifiers.remove(col)
+    ob.vertex_groups.remove(ob.vertex_groups["pin"])
+
+
+def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0, fill=0.0, rag=None,
+          dense=0, wrinkle=None, hem=0.0, pin=None):
     """Clone the body surface for keep_bones, trim with planes, push out, thicken."""
     me = BODY.data.copy()
     ob = bpy.data.objects.new(name, me)
@@ -192,6 +327,16 @@ def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0, fill=
     bm.from_mesh(me)
     bm.verts.ensure_lookup_table()
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if dom[v.index] not in keep_bones], context="VERTS")
+    if dense:  # more geometry for close-up cloth: finer tears, folds and hems (a clean subdivision;
+        # bmesh edge splitting leaves faces the cloth solver rejects)
+        bm.to_mesh(me)
+        bm.free()
+        sd = ob.modifiers.new("dense", "SUBSURF")
+        sd.subdivision_type = "SIMPLE"
+        sd.levels = dense
+        apply_all(ob)
+        bm = bmesh.new()
+        bm.from_mesh(me)
     for point, normal, region in cuts:
         if region is ALL:  # design-space planes: heights and side cuts move onto this body
             point = (FIT.x(point[0]), point[1], FIT.z(point[2]))
@@ -201,18 +346,35 @@ def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0, fill=
             continue
         bmesh.ops.bisect_plane(bm, geom=geom_all, plane_co=Vector(point), plane_no=Vector(normal),
                                clear_outer=True)
+    if rag:  # (depth, holes, seed)
+        tear(bm, *rag)
     # drop tiny islands left by trimming
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=1e-5)
     bm.to_mesh(me)
     bm.free()
+    me.validate(clean_customdata=False)
     if sub:
         ob.modifiers.new("sub", "SUBSURF").levels = sub
     if relax:  # cloth and mail drape over muscles instead of shrink-wrapping them
         sm = ob.modifiers.new("relax", "SMOOTH")
         sm.factor = 1.0
         sm.iterations = relax
+    if wrinkle and not fill:  # (strength m, scale m): broad drape folds plus fine creases
+        wrinkles(ob, wrinkle[0] * 1.6, wrinkle[1] * 1.6, "folds", 2, (1.0, 1.0, 5.0))  # long drape folds
+        wrinkles(ob, wrinkle[0] * 0.35, wrinkle[1] * 0.6, "creases", 3)
     d = ob.modifiers.new("push", "DISPLACE")
     d.mid_level = 0.0
     d.strength = offset
+    if pin:  # hang it for real: apply the shaping so far, then simulate the drape
+        sw = ob.modifiers.new("clear", "SHRINKWRAP")  # start fully outside the skin, or the solver explodes
+        sw.target = BODY
+        sw.wrap_method = "NEAREST_SURFACEPOINT"
+        sw.wrap_mode = "OUTSIDE_SURFACE"
+        sw.offset = 0.009
+        apply_all(ob)
+        drape(ob, pin)
     s = ob.modifiers.new("thick", "SOLIDIFY")
     s.thickness = thick
     s.offset = 1.0
@@ -224,6 +386,14 @@ def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0, fill=
         sm2 = ob.modifiers.new("soft", "SMOOTH")
         sm2.factor = 0.8
         sm2.iterations = 6
+        if wrinkle:
+            wrinkles(ob, *wrinkle)
+    if hem:  # rolled, thick edges instead of a knife-thin cut
+        bv = ob.modifiers.new("hem", "BEVEL")
+        bv.width = hem
+        bv.segments = 2
+        bv.limit_method = "ANGLE"
+        bv.angle_limit = math.radians(50)
     apply_all(ob)
     finish(ob, material)
     if fill:
@@ -750,6 +920,340 @@ def kit_ranger():
     return P
 
 
+# ---------------------------------------------------------------- Castaway (base outfit)
+def kit_castaway():
+    """What the hero washes ashore in, before any gear: torn shirt, torn breeches, torn boots.
+    Class-free; every class starts in it and gear goes on over it."""
+    P = []
+    M["sailcloth"] = mat("Sailcloth", (0.11, 0.096, 0.074), 0.95, 0.0, ("noise", 130, 0.18))  # unbleached, filthy
+    M["breeches"] = mat("Breeches", (0.045, 0.043, 0.04), 0.95, 0.0, ("noise", 110, 0.2))
+    M["oldleather"] = mat("OldLeather", (0.055, 0.04, 0.03), 0.8, 0.0, ("noise", 50, 0.3))
+    shirt_bones = TORSO_ALL
+    # sleeves torn off at different lengths, untucked hem over the hips, open neck
+    sleeves = [c for c in arm_cut(0.38) if c[2] is ARM_L] + [c for c in arm_cut(0.27) if c[2] is ARM_R]
+    shirt = shell("Chest_Shirt", shirt_bones, sleeves + [((0, 0, 1.585), (0, 0, 1), ALL),
+                  ((0, 0, 0.97), (0, 0, -1), ALL)], 0.018, 0.005, M["sailcloth"], relax=90,
+                  rag=(0.03, 0.0, 1, (1.1, 9.0)), dense=1, wrinkle=(0.006, 0.035), hem=0.0018,
+                  pin=lambda c: c.z > FIT.z(1.45) and abs(c.x) < FIT.x(0.2))
+    neck = FIT.z(1.5)
+    drop_faces(shirt, lambda c: c.y < 0 and c.z > neck - 0.06 * (1 - min(1.0, abs(c.x) / 0.06))
+               and abs(c.x) < 0.06)  # torn-open collar
+    P.append(shirt)
+    # untucked shirt tail hanging loose over the waistband, hem torn (swings on the Skirt chains)
+    tail = lathe("Chest_ShirtTail", [(1.04, 0.19), (1.0, 0.2), (0.96, 0.212), (0.92, 0.22), (0.88, 0.228),
+                                     (0.84, 0.233), (0.8, 0.238)], seg=120, sy=0.74, folds=0.011)
+    drop_faces(tail, lambda c: abs(c.x) > 0.19 and c.z < 0.9)  # side splits
+    bm = bmesh.new()
+    bm.from_mesh(tail.data)
+    for _ in range(2):
+        bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1, use_grid_fill=True)
+    tear(bm, 0.035, 0.0, 4, (-9.0, 0.9))  # ragged, uneven hem
+    bm.to_mesh(tail.data)
+    bm.free()
+    wrinkles(tail, 0.02, 0.05, "folds", 2, (1.0, 1.0, 6.0))
+    thicken(tail, 0.005, sub=0)
+    finish(tail, M["sailcloth"])
+    rig_by_transfer(tail)
+    P.append(tail)
+    # legs torn off below the knee, one longer than the other; the waistband stays whole
+    legs = [((0, 0, 0.36), (0, 0, -1), LEG_L), ((0, 0, 0.44), (0, 0, -1), LEG_R)]
+    breeches = shell("Legs_Breeches", LEGS, [(FIT.p(p), n, r) for p, n, r in legs], 0.009, 0.005, M["breeches"],
+                     relax=30, rag=(0.035, 0.0, 2, (-9.0, 0.8), 0.35), dense=1, wrinkle=(0.006, 0.03),
+                     pin=lambda c: c.z > FIT.z(0.86),
+                     hem=0.0018)
+    P.append(breeches)
+    boots = shell("Feet_Boots", FEET, leg_cut(0.27, keep_lower=True), 0.013, 0.011, M["oldleather"],
+                  relax=20, fill=0.006, rag=(0.025, 0.0, 3), dense=1, wrinkle=(0.008, 0.018))
+    P.append(boots)
+    P += castaway_hair()
+    P += add_ember(shirt)
+    return P
+
+
+def strand_texture(path, base, seed=3, size=(512, 1024), cols=4):
+    """Hair-card texture drawn in code: COLS variants side by side, each a bundle of thin strands
+    (roots at the top, ragged tapered tips toward the bottom) with gaps between them in the alpha,
+    per-strand shade jitter, darker roots and a few stray hairs. RGBA PNG at PATH."""
+    import numpy as np
+    from PIL import Image
+
+    rng = np.random.default_rng(seed)
+    W, Hh = size
+    cw = W // cols
+    col = np.zeros((Hh, W, 3), np.float32)
+    alpha = np.zeros((Hh, W), np.float32)
+    v = np.arange(Hh) / (Hh - 1)
+    for c in range(cols):
+        n = 70 + 10 * c
+        for _ in range(n):
+            x0 = c * cw + rng.uniform(0.08, 0.92) * cw
+            end = rng.uniform(0.55, 1.0) if rng.random() > 0.15 else rng.uniform(0.25, 0.55)
+            amp, fr, ph = rng.uniform(0.5, 4.0), rng.uniform(1.0, 3.5), rng.uniform(0, 6.3)
+            drift = rng.uniform(-0.06, 0.06) * cw
+            wid = rng.uniform(0.7, 1.6)
+            shade = rng.uniform(0.5, 1.2)
+            for y in range(int(end * (Hh - 1))):
+                t = v[y]
+                x = x0 + drift * t + amp * np.sin(fr * 6.283 * t + ph)
+                w = wid * (1 - 0.7 * (t / end) ** 3)  # thins toward its own tip
+                lo, hi = int(x - w - 1), int(x + w + 2)
+                for xi in range(max(lo, c * cw), min(hi, (c + 1) * cw)):
+                    a = max(0.0, 1 - abs(xi + 0.5 - x) / (w + 0.5))
+                    if a <= alpha[y, xi]:
+                        continue
+                    alpha[y, xi] = a
+                    root = 0.65 + 0.35 * min(1.0, t * 6)  # roots sit in shadow
+                    col[y, xi] = np.array(base) * shade * root
+    a = np.clip(alpha * 1.3, 0, 1)
+    srgb = np.where(col <= 0.0031308, col * 12.92, 1.055 * np.power(np.clip(col, 1e-6, 1), 1 / 2.4) - 0.055)
+    rgba = np.dstack([np.clip(srgb, 0, 1), a])
+    Image.fromarray((rgba * 255).astype(np.uint8), "RGBA").save(path)
+    return path
+
+
+def card_mat(name, base, path):
+    """Alpha-clipped, two-sided hair-card material (exports as glTF alphaMode MASK)."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    p = nt.nodes["Principled BSDF"]
+    img = bpy.data.images.load(path)
+    img.pack()
+    t = nt.nodes.new("ShaderNodeTexImage")
+    t.image = img
+    nt.links.new(t.outputs["Color"], p.inputs["Base Color"])
+    cut = nt.nodes.new("ShaderNodeMath")
+    cut.operation = "GREATER_THAN"
+    cut.inputs[1].default_value = 0.4
+    nt.links.new(t.outputs["Alpha"], cut.inputs[0])
+    nt.links.new(cut.outputs[0], p.inputs["Alpha"])
+    p.inputs["Roughness"].default_value = 0.55
+    m.use_backface_culling = False
+    if hasattr(m, "surface_render_method"):
+        m.surface_render_method = "DITHERED"
+    return m
+
+
+def castaway_hair():
+    """Norse-Gaelic castaway (M, 19 Dec): long hair on top swept back and tied at the crown of the
+    neck, short-cropped sides, and a full, rough beard with moustache. Salt-stiff, unkempt locks."""
+    M["hair"] = mat("Hair", (0.06, 0.036, 0.021), 0.65, 0.0, ("quilt", 260, 0.5))
+    hb = ARM.data.bones["Head"]
+    h0 = Vector(hb.head_local)
+    top = max(v.co.z for v in BODY.data.vertices)
+    H = top - h0.z  # skull height above the head joint
+    cy = h0.y
+    zf, zb = h0.z + 0.6 * H, h0.z - 0.02
+    yf, yb = cy - 0.1, cy + 0.1
+    t = Vector((0, yb - yf, zb - zf)).normalized()
+    n = Vector((0, -t.z, t.y))  # normal of the hairline plane, pointing down and forward
+    if n.z > 0:
+        n = -n
+    side = lambda c: True  # noqa: E731  (body-space planes, not design-space)
+    ear = h0.z + 0.33 * H
+    cuts = [(Vector((0, yf, zf)), n, side),
+            (Vector((0.0, cy - 0.02, ear)), Vector((0, -0.6, -1)).normalized(), side)]  # clear of the ears
+    # cropped sides and back: the scalp shell itself, close to the skin
+    base = shell("Head_HairBase", {"Head"}, cuts, 0.004, 0.003, M["hair"], relax=6, rag=(0.006, 0.0, 5))
+    back_y = max(v.co.y for v in BODY.data.vertices if abs(v.co.z - (h0.z + 0.45 * H)) < 0.01)
+    tie = Vector((0, back_y + 0.012, h0.z + 0.42 * H))  # where the top hair is tied at the back
+    halfw = 0.065  # width of the long strip on top (sides stay short)
+    top_roots = [(v.co.copy(), v.normal.copy()) for v in base.data.vertices
+                 if abs(v.co.x) < halfw and v.co.z > h0.z + 0.45 * H and v.co.y < back_y - 0.02]
+
+    def top_flow(p, nrm, d, i, rng):  # sweep back over the skull toward the tie, then hang as a tail
+        to = tie - p
+        if to.length < 0.02 or p.y > tie.y - 0.005:
+            return (Vector((0, 0.25, -1)) + Vector((rng.uniform(-0.3, 0.3), 0, 0))).normalized()
+        t = to.normalized()
+        if t.dot(nrm) < 0:  # follow the skull's curve instead of diving into it (no crumpled cards)
+            t = t - nrm * t.dot(nrm) * 0.75
+        return (t.normalized() * 0.8 + d * 0.2).normalized()
+
+    tex = strand_texture(os.path.join(OUT, "hair_strands.png"), (0.06, 0.036, 0.021))
+    M["haircards"] = card_mat("HairCards", (0.06, 0.036, 0.021), tex)
+    top_hair, top_cards = locks("Head_Hair", top_roots, top_flow, count=1300, length=(0.17, 0.28),
+                                width=(0.012, 0.02), segs=8, lift=0.006, seed=7, taper=0.5, kink=0.03,
+                                tip=1.5, mass=(0.5, 4000), card=(M["haircards"], 4))
+    # beard: jaw, chin, cheeks and the throat under the jaw; lips and nose left clear
+    jaw = ARM.data.bones.get("Jaw")
+    mouth_z = (jaw.head_local.z if jaw else h0.z - 0.06) + 0.048
+    front_y = cy - 0.02
+    roots = []
+    for v in BODY.data.vertices:
+        c = v.co
+        if c.y > front_y or c.z < h0.z - 0.1 or c.z > mouth_z + 0.035:
+            continue
+        lip = abs(c.x) < 0.034 and mouth_z - 0.02 < c.z < mouth_z + 0.006 and c.y < cy - 0.09
+        nose = abs(c.x) < 0.02 and c.z > mouth_z + 0.015
+        if lip or nose or (abs(c.x) > 0.075 and c.z < mouth_z - 0.03):  # not down the sides of the neck
+            continue
+        if c.z > mouth_z + 0.012 and abs(c.x) < 0.055:  # upper cheek under the eyes stays bare
+            continue
+        roots.append((c.copy(), v.normal.copy()))
+    chin_z = mouth_z - 0.04
+
+    def beard_flow(p, nrm, d, i, rng):  # hangs down and a little forward; moustache sweeps out
+        if p.z > mouth_z and abs(p.x) < 0.045 and i < 3:  # moustache: out over the corners of the mouth
+            return Vector((math.copysign(0.8, p.x or 1), -0.15, -0.55)).normalized()
+        # hangs down, curling in under the chin toward the throat at the ends
+        return (Vector((rng.uniform(-0.2, 0.2), -0.35 + 0.12 * i, -1)) * 0.6 + d * 0.4).normalized()
+
+    def beard_len(p, rng):
+        return rng.uniform(0.04, 0.07) if p.z < chin_z + 0.01 else rng.uniform(0.018, 0.032)
+
+    beard, beard_cards = locks("Head_Beard", roots, beard_flow, count=1000, length=beard_len,
+                               width=(0.008, 0.013), segs=5, lift=0.003, seed=9, taper=0.5, kink=0.1, tip=1.5,
+                               mass=(0.55, 4000), card=(M["haircards"], 4))
+    cards = join("Head_HairCards", [top_cards, beard_cards])
+    bind(cards)
+    stubble = shell("Head_BeardBase", {"Head", "Neck", "Jaw"}, [], 0.002, 0.002, M["hair"], relax=3)
+    keep = {i for i, v in enumerate(stubble.data.vertices)}
+    del keep
+    drop_faces(stubble, lambda c: not (c.y < front_y and h0.z - 0.1 < c.z < mouth_z + 0.02
+                                       and not (abs(c.x) < 0.034 and c.z > mouth_z - 0.02)
+                                       and not (abs(c.x) > 0.075 and c.z < mouth_z - 0.03)))
+    return [base, top_hair, beard, stubble, cards]
+
+
+def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, taper=0.85, flat=0.4,
+          kink=0.18, tip=1.0, mass=None, card=None):
+    """Hair locks: tapered, flattened three-sided tubes grown from ROOTS (point, normal), each step
+    steered by FLOW(p, n, d, i, rng) and kept just off the skin. LENGTH is a (min, max) range or a
+    function (p, rng). Rigid on the Head bone.
+    FLAT squashes the cross-section into a ribbon (1 = round); the ribbon's up axis is carried along
+    the lock (no twisting where it leaves the skin). KINK is the wobble per step, mostly from a smooth
+    field over the head so neighbouring locks bend together. TIP > 1 keeps the lock full for longer.
+    MASS = (scale, tris): a solid hair volume under the locks, grown from the same paths (fat tubes,
+    voxel-merged, decimated to TRIS), so the locks read as the surface of a head of hair rather than
+    separate strings with gaps between them.
+    CARD = (material, columns): grow textured hair cards instead of tubes (a flat strip per lock,
+    lying along the skin at a random height in LIFT..2.5*LIFT so cards stack in layers, UVs on one
+    random column of the strand texture). Returns (volume, cards) then; the volume needs MASS."""
+    from mathutils.bvhtree import BVHTree
+
+    rng = random.Random(seed)
+    dg = bpy.context.evaluated_depsgraph_get()
+    skin = BVHTree.FromObject(BODY, dg)
+    roots = list(roots)
+    rng.shuffle(roots)
+    base_roots = list(roots)
+    while len(roots) < count and base_roots:  # more locks than root points: scatter around them
+        p, nrm = base_roots[len(roots) % len(base_roots)]
+        t = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * 0.006
+        roots.append((p + t - nrm * t.dot(nrm), nrm))
+    bm = bmesh.new()
+    mb = bmesh.new() if mass else None
+    sides = 3
+
+    def field(q, i):  # smooth wobble shared by neighbouring locks (waves through the hair)
+        f = 38.0
+        return Vector((math.sin(q.y * f + q.z * 21 + i * 0.7), math.sin(q.z * f + q.x * 27 + 1.3),
+                       math.sin(q.x * f + q.y * 23 + i * 0.5 + 2.1)))
+
+    def tube(b, pts, ups, w, n_sides, fl, shrink):
+        rings, up = [], ups[0]
+        for i, c in enumerate(pts):
+            tg = (pts[min(i + 1, segs)] - pts[max(i - 1, 0)]).normalized()
+            up = (up - tg * up.dot(tg))  # parallel transport: no flips away from the skin
+            up = up.normalized() if up.length > 1e-6 else ups[i]
+            sd = tg.cross(up).normalized()
+            r = w * (1 - taper * (i / segs) ** tip) * shrink
+            rings.append([b.verts.new(c + sd * math.cos(a) * r + up * math.sin(a) * r * fl)
+                          for a in (2 * math.pi * k / n_sides for k in range(n_sides))])
+        for a, c in zip(rings, rings[1:]):
+            for k in range(n_sides):
+                b.faces.new((a[k], a[(k + 1) % n_sides], c[(k + 1) % n_sides], c[k]))
+
+    uvs = []
+
+    def strip(pts, ups, w, colm):  # flat textured card, up axis carried along like the tubes
+        up, prev = ups[0], None
+        for i, c in enumerate(pts):
+            tg = (pts[min(i + 1, segs)] - pts[max(i - 1, 0)]).normalized()
+            up = (up - tg * up.dot(tg))
+            up = up.normalized() if up.length > 1e-6 else ups[i]
+            sd = tg.cross(up).normalized()
+            r = w * (1 - taper * (i / segs) ** tip)
+            ring = (bm.verts.new(c - sd * r), bm.verts.new(c + sd * r))
+            if prev:
+                bm.faces.new((prev[0], prev[1], ring[1], ring[0]))
+                u0, u1 = colm / card[1], (colm + 1) / card[1]
+                uvs.append(((u0, 1 - (i - 1) / segs), (u1, 1 - (i - 1) / segs), (u1, 1 - i / segs), (u0, 1 - i / segs)))
+            prev = ring
+
+    for p, nrm in roots[:count]:
+        if nrm.length < 0.5:
+            continue
+        if card:
+            lift_i = lift * rng.uniform(1.0, 2.5)
+        L = length(p, rng) if callable(length) else rng.uniform(*length)
+        w = rng.uniform(*width)
+        d = flow(p, nrm, Vector((0, 0.3, -1)).normalized(), 0, rng)
+        d = (d - nrm * d.dot(nrm) * 0.7).normalized()
+        lf = lift_i if card else lift
+        q = p + nrm * lf
+        pts, ups = [], []
+        for i in range(segs + 1):
+            loc, n2, _, _ = skin.find_nearest(q)
+            if n2 is None:
+                n2 = nrm
+            gap = lf + 0.003 * i / segs
+            if loc is not None and (q - loc).dot(n2) < gap:
+                q = loc + n2 * gap
+            pts.append(q.copy())
+            ups.append(n2.copy())
+            jit = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * kink * 0.35
+            jit += field(q, i) * kink * 0.65
+            d = (flow(q, n2, d, i + 1, rng) * 0.75 + d * 0.25 + jit).normalized()
+            q = q + d * (L / segs)
+        if card:
+            strip(pts, ups, w, rng.randrange(card[1]))
+        else:
+            tube(bm, pts, ups, w, sides, flat, 1.0)
+        if mb is not None:  # the volume follows the lock but stops short of its tip
+            sunk = [c - u * w * 0.6 for c, u in zip(pts, ups)]  # sits under the locks, toward the skin
+            tube(mb, [pts[0] - ups[0] * lift] + sunk[1:], ups, w, 6, 0.7, mass[0])
+    me = bpy.data.meshes.new(name + ("Cards" if card else ""))
+    if card:
+        uvl = bm.loops.layers.uv.new("UVMap")
+        for f, uv in zip(bm.faces, uvs):
+            for lp, xy in zip(f.loops, uv):
+                lp[uvl].uv = xy
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(me.name, me)
+    link(ob)
+    finish(ob, card[0] if card else M["hair"])
+    if card:
+        cards, ob = ob, None
+    if mb is not None:
+        mm = bpy.data.meshes.new(name + "_mass")
+        mb.to_mesh(mm)
+        mb.free()
+        mo = bpy.data.objects.new(name + "_mass", mm)
+        link(mo)
+        rm = mo.modifiers.new("r", "REMESH")
+        rm.mode = "VOXEL"
+        rm.voxel_size = 0.004
+        sm = mo.modifiers.new("s", "SMOOTH")
+        sm.factor, sm.iterations = 1.0, 16
+        apply_all(mo)
+        dec = mo.modifiers.new("d", "DECIMATE")
+        dec.ratio = min(1.0, mass[1] / max(1, sum(len(f.vertices) - 2 for f in mm.polygons)))
+        apply_all(mo)
+        finish(mo, M["hair"])
+        ob = join(name, [ob, mo]) if ob else mo
+        ob.name = name
+    out = [o for o in (ob, cards if card else None) if o]
+    for o in out:
+        g = o.vertex_groups.new(name="Head")
+        g.add(list(range(len(o.data.vertices))), 1.0, "REPLACE")
+        bind(o)
+        o["onbody"] = 1
+    return tuple(out) if card else ob
+
+
 # ---------------------------------------------------------------- Mage
 def kit_mage():
     """Mage kit, Solasi look: long pale robe, deep cowl, dark wraps with glyphs, staff."""
@@ -871,7 +1375,7 @@ STARTER_TAKE_IN = {"warrior": {"Belt_": 0.9}}
 
 if __name__ == "__main__":
     CLASS, _, TIER = KIT.partition("_")
-    pieces = {"warrior": kit_warrior, "ranger": kit_ranger, "mage": kit_mage}[CLASS]()
+    pieces = {"warrior": kit_warrior, "ranger": kit_ranger, "mage": kit_mage, "castaway": kit_castaway}[CLASS]()
     lay_on_body(pieces)
     if TIER == "starter":
         for p in [p for p in pieces if p.name.startswith(STARTER_DROP[CLASS])]:
@@ -887,6 +1391,8 @@ if __name__ == "__main__":
                     @ Matrix.Translation(-c) @ p.matrix_world
                 p.data.transform(m)
                 p.data.update()
+    for e in [o for o in bpy.data.objects if o.type == "EMPTY" and o.name.endswith("_axes")]:
+        bpy.data.objects.remove(e)  # wrinkle texture axes, used only while shaping
     for p in pieces:
         tris = sum(len(f.vertices) - 2 for f in p.data.polygons)
         print("PIECE", p.name, tris)

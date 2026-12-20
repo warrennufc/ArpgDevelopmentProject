@@ -1,6 +1,6 @@
 ## Department
 
-<!-- One of: Design, Gameplay, World/survival, Story, QA -->
+<!-- One of: Producer, Design, Story, Gameplay, World & Levels, Art, Audio, QA & Build, Animation & Motion, Inspiration, Research -->
 
 ## What this changes
 
@@ -8,11 +8,20 @@
 
 ## Why
 
-<!-- Link the design doc section, issue, or milestone this serves. -->
+<!-- Link the issue, and Design's spec for gameplay changes. -->
 
 ## How to test
 
 <!-- Steps M can follow in the editor, plus any automated tests added. -->
+
+## Quality bar ([docs/production/quality-bar.md](../docs/production/quality-bar.md))
+
+- References: <!-- two or more, and the qualities matched -->
+- Self-review passes: <!-- number --> ; flaws found and fixed: <!-- list -->
+- Before/after evidence: <!-- links to side-by-side clips, renders, test output or numbers -->
+- Department bar: <!-- how each line of your department's bar was checked -->
+- Placeholders: <!-- none, or PLACEHOLDER: what, tracked in issue # -->
+- QA sign-off: pending
 
 ## Checklist
 
@@ -21,3 +30,4 @@
 - [ ] Stays inside my department's folders, or explains why not
 - [ ] All content is original (no names, art, music, text or levels from existing games)
 - [ ] Design doc or `docs/` updated if behaviour changed
+- [ ] Meets every point of the quality bar; anything short of it is labelled PLACEHOLDER with an issue
