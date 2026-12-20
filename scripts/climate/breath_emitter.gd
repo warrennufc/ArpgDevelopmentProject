@@ -62,6 +62,7 @@ const CLIMATE_CHECK_INTERVAL := 0.25
 @export var mouth_offset := Vector3(0.0, -0.045, 0.012)
 
 ## The breathing clock. Read it to sync a chest breathing layer.
+## PLACEHOLDER: no chest breathing layer reads it yet (issue #97).
 var cycle := BreathCycle.new()
 ## How much breath shows in the current climate, 0..1 (smoothed).
 var visibility := 0.0
@@ -109,6 +110,7 @@ func tick(delta: float) -> void:
 
 
 ## Extra effort from an action, e.g. 0.06 per swing, 0.08 per dodge.
+## PLACEHOLDER: nothing calls this yet; swings and dodges hook in with issue #98.
 func add_exertion(amount: float) -> void:
 	cycle.add_burst(amount)
 
@@ -286,9 +288,9 @@ func _write_mesh() -> void:
 		var puff: Dictionary = _puffs[i]
 		var t: float = puff["age"] / puff["life"]
 		var size: float = lerpf(puff["size0"], puff["size1"], pow(t, 0.35))
-		# Breath is clear as it leaves the nose and condenses a few cm out. Puffs
+		# Breath shows right at the nostril (M: "come out naturally"). Puffs
 		# spread fast, so a running hero leaves one cloud, not a string of beads.
-		var fade := smoothstep(0.0, 0.1, t) * pow(1.0 - t, 1.6)
+		var fade := smoothstep(0.0, 0.04, t) * pow(1.0 - t, 1.6)
 		var xform := Transform3D(Basis.from_scale(Vector3.ONE * size), puff["pos"])
 		_multimesh.set_instance_transform(i, xform)
 		_multimesh.set_instance_color(i, Color(1, 1, 1, puff["alpha"] * fade * visibility))
