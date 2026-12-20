@@ -106,10 +106,30 @@ the visible (masked) body; weapon 300 to 2,000. Slot budgets in
 Belt 900, Legs 2,200, Feet 1,600, Back 2,600; open edges are protected so hems
 stay clean. Textures 1024 per piece, 2048 for the body.
 
+## Joint twist budget (for clips)
+
+The skeleton has no twist bones, so a bone's roll about its own long axis
+shows up as a pinch at the joint above it. Retargeted clips should keep each
+bone's roll from rest inside this budget (`blender/deform_math.TWIST_BUDGET`,
+checked by `blender/deform_check.py`):
+
+| Bone | Max roll | Why |
+| --- | --- | --- |
+| UpperArm | 90 deg | shoulder skin folds past this |
+| LowerArm | 90 deg | forearm pronation; past this the elbow pinches to an X |
+| Hand | 60 deg | the wrist barely rolls; put the roll in LowerArm |
+| UpperLeg | 45 deg | hip and buttock tear |
+| LowerLeg | 35 deg | the knee is a hinge |
+
+Roll past the budget should be handed up the chain (Hand to LowerArm, LowerArm
+to UpperArm when the elbow is near straight) when the clip is retargeted.
+
 ## Checks before an item is done
 
 - Pose test with `render.py --pose fist_test` and `--pose hero`: no skin
   through the item at elbows, knees, shoulders, fingers.
 - `godot_check/check.gd` reports `missing=[]` for the 56 humanoid bones (the 32 cloth bones show as extra).
+- `blender/deform_check.py` on the all-clips glb shows no new red (skin
+  through the item) in the worst-frames sheet.
 - Exports to glb with the item skinned to the master skeleton (no new bones).
 - Object names follow the slot prefix.

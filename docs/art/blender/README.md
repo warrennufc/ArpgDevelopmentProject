@@ -53,3 +53,30 @@ detail (mail rings, quilting, grain). Godot generates mesh LODs on import, so
 no hand-made LODs are needed for now. The game mesh is a decimated triangle mesh;
 hand retopology into edge loops, a painted skin texture and LODs come next.
 QuadriFlow refuses to run headless, so it is not used.
+
+## Deformation check under mocap
+
+`deform_check.py` plays every clip in an all-clips glb (the Animation team's
+`castaway_mocap_clips.glb`) on the hero and measures, every `--step` frames:
+
+- **Joint rings** at shoulders, elbows, wrists, hips and knees: each skin or
+  rag vertex near the joint is compared with its rest distance to the bones
+  (`deform_math.radius_ratios`). p10 under 0.7 = the skin is collapsing
+  (pinch or candy wrapper), p90 over 1.45 = ballooning. The shoulder ring also
+  reads the shirt sleeve, so its numbers run lower than what you see; check the
+  close-up before acting on a shoulder flag.
+- **Skin through rags**: body vertices that sit under cloth at rest and end up
+  outside it.
+- **Twist budget**: bone roll past `deform_math.TWIST_BUDGET` (see the rig
+  standard). Our 56-bone skeleton has no twist bones, so too much roll on one
+  bone pinches the skin at the joint above it.
+
+```
+python -I deform_check.py -- castaway_mocap_clips.glb /tmp/deform --step 2 --sheet 6
+```
+
+It writes `deform_report.json` (summary + per-frame numbers) and, with
+`--sheet N`, renders the N worst clips from the game camera plus a close-up of
+the worst joint, collapsing rings orange and poking skin red (Workbench needs
+`libegl1` and `libgl1-mesa-dri` in the cloud). The maths has plain-Python tests:
+`python -m unittest test_deform_math` from this folder (needs numpy).
