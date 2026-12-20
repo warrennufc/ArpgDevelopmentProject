@@ -1,6 +1,6 @@
 # Spec 0001: Movement and camera feel
 
-Issue: #3 · Owner: Gameplay · Status: proposed by Design, waiting on M's review
+Issue: #3 · Owner: Gameplay · Status: built in Gameplay PR #38 (merged), with M's eased ~0.3 s build-up (2026-12-19, commit f6b81ff) replacing this spec's first 0.1 s start. Not built yet: a click off the floor walking to the nearest reachable point (#87), and the dodge clearing the destination (#88, lands with the dodge). Ticks move to 120 Hz in #85
 
 ## Goal
 
@@ -8,11 +8,11 @@ On a plain white floor, moving the hero feels instant to start, short to stop an
 
 ## Feel
 
-- **Start:** the hero reaches full speed in about 0.1 s. No visible slide-in.
+- **Start:** the hero builds up to a run over about 0.32 s, with the push easing off as it nears top speed, and moves on the very first tick (M, 2026-12-19: smooth eased start, mirroring the click-to-move slow-down; replaces the earlier 0.1 s snap). No visible slide-in.
 - **Stop:** the hero stops in 0.075 s and under 0.25 m after input ends. Stopping must feel planted, not icy.
-- **Turn:** a 180 degree turn reads as a quick pivot (about 0.13 s), not a snap and not a wide arc. Facing starts rotating on the first physics frame after aim input changes; the exponential smoothing never adds dead frames.
-- **Input to action (#35):** movement starts on the physics frame that reads the input, or at the latest the next one (1 frame at 60 Hz). The same budget applies to facing and to stopping.
-- **Weight:** comes from animation (foot plants, a slight lean into acceleration) and footstep sound on each plant, not from slow acceleration. Art and Audio hook into the `moving_changed` signal and footstep events.
+- **Turn:** a 180 degree turn reads as a quick pivot (about 0.13 s), not a snap and not a wide arc. Facing starts rotating on the first physics tick after aim input changes; the exponential smoothing never adds dead ticks.
+- **Input to action (#35):** movement starts on the physics tick that reads the input, or at the latest the next one (one physics tick: 16.7 ms at 60 Hz, 8.3 ms at 120 Hz, spec 0003). The same budget applies to facing and to stopping.
+- **Weight:** comes from animation (foot plants, a slight lean into acceleration), footstep sound on each plant and the eased build-up, never from a delay before the first step. Art and Audio hook into the `moving_changed` signal and footstep events.
 - **Camera:** follows with a light lag so motion reads, catching up within about 0.3 s. No shake from walking; shake is reserved for combat (#24).
 
 ## Rules
@@ -25,10 +25,10 @@ On a plain white floor, moving the hero feels instant to start, short to stop an
 **Edge cases**
 
 - Any WASD input cancels a click-to-move destination.
-- The dodge (Space, #17) cancels a click-to-move destination and ignores current velocity; after the dodge, movement resumes from zero speed with normal acceleration.
+- The dodge (Space, #17) cancels a click-to-move destination and ignores current velocity; after the dodge, movement resumes from zero speed with the normal eased build-up (#88).
 - A destination counts as reached within the arrive distance; the hero stops there and does not jitter.
 - If the window loses focus, all movement input is released and the hero stops.
-- Clicking on a spot the hero cannot reach (Alpha: outside the floor) moves the hero to the nearest reachable point.
+- Clicking on a spot the hero cannot reach (Alpha: outside the floor) moves the hero to the nearest reachable point (#87).
 - Movement while attacking or casting is defined by #4 and #5, not here.
 
 **Camera**
@@ -50,8 +50,7 @@ On a plain white floor, moving the hero feels instant to start, short to stop an
 
 ## Numbers
 
-QA asserts the table values with a tolerance of one physics frame (1/60 s) for times and the matching distance.
-
+QA asserts the table values with a tolerance of ± 1 physics tick for times and the matching distance. **Tests read the values from the `Player` and `IsometricCamera` exports (or the `data/` resource once it exists), never from literals**, so a test cannot pass against a stale number: if Design changes a value here, the export changes, and the tests follow it.
 
 All values are `@export` on `Player` or `IsometricCamera`, moving to a `data/` resource when classes get their own values.
 
@@ -60,7 +59,8 @@ All values are `@export` on `Player` or `IsometricCamera`, moving to a `data/` r
 | `move_speed` | 6.0 | m/s | Same for all three classes in the Alpha |
 | `max_speed_bonus` | +0.5 | fraction | Cap on summed bonuses: at most 9.0 m/s |
 | `min_speed_bonus` | -0.7 | fraction | Floor for slows: at least 1.8 m/s |
-| `acceleration` | 60.0 | m/s² | 6.0 / 60 = 0.1 s to full speed |
+| `acceleration` | 30.0 | m/s² | Push from standing (M, 2026-12-19) |
+| `acceleration_ease` | 0.35 | fraction | Share of `acceleration` still pushing at top speed; the push fades linearly with speed. Full speed from rest in **19 ticks (0.317 s) at 60 Hz, 39 ticks (0.325 s) at 120 Hz** |
 | `deceleration` | 80.0 | m/s² | New; stop distance 6² / (2 × 80) = 0.225 m |
 | `turn_speed` | 18.0 | 1/s | Exponential rate; about 90% of a turn in 0.13 s |
 | `arrive_distance` | 0.2 | m | Click to move |
@@ -78,19 +78,19 @@ Pathfinding around obstacles (straight lines on the Alpha floor; a navigation me
 
 **Unit tests (Gameplay adds them in `tests/unit/test_player_movement.gd`):**
 
-- From rest, `compute_planar_velocity` reaches `move_speed` in `ceil(move_speed / acceleration / delta)` physics frames and never overshoots.
+- From rest, stepping `compute_planar_velocity` with the `Player`'s own `move_speed`, `acceleration` and `acceleration_ease` reaches `move_speed` in 19 ticks at 60 Hz and 39 ticks at 120 Hz (± 1 tick) and never overshoots. The ramp is not a straight line, so there is no closed-form `ceil(...)` count; the expected ticks come from this table and are re-derived if a value changes. Worked example at 60 Hz: tick 1 adds 30 × 1/60 = 0.50 m/s; at 3 m/s the push is 30 × (1 - 0.65 × 0.5) = 20.25 m/s², so each tick adds 0.34 m/s; the last ticks near 6 m/s add 30 × 0.35 / 60 = 0.175 m/s.
 - With no input, speed drops to zero at the deceleration rate and the distance travelled stays under 0.25 m.
 - Diagonal input gives the same speed as straight input.
-- `get_effective_move_speed()` with bonuses +0.2 and +0.1 gives 7.8 m/s; bonuses summing past the cap give 9.0 m/s; a -0.9 slow gives 1.8 m/s; time to full speed is still 0.1 s.
+- `get_effective_move_speed()` with bonuses +0.2 and +0.1 gives 7.8 m/s; bonuses summing past the cap give 9.0 m/s; a -0.9 slow gives 1.8 m/s; time to full speed is still 19 ticks at 60 Hz and 39 at 120 Hz, because acceleration scales with the same factor (checked at 7.8 and 9.0 m/s).
 - `screen_to_world_direction` maps W to screen-up for yaw 45 degrees.
 - With aim mode on, the facing yaw points at the cursor's ground position, also while moving the other way.
 - WASD input clears a click destination; reaching `arrive_distance` stops the hero.
 - Mouse-wheel input leaves the camera's `ortho_size` unchanged. This replaces `tests/unit/test_isometric_camera.gd::test_zoom_is_clamped` in the same PR; do not just delete the old test.
 - Holding Shift (or the old sprint action) does not change speed.
-- Input to action: on the first physics frame with move input, velocity is above zero; on the first physics frame after aim input changes, facing yaw has moved toward the cursor (no dead frames).
+- Input to action: on the first physics tick with move input, velocity is above zero; on the first physics tick after aim input changes, facing yaw has moved toward the cursor (no dead ticks).
 - Window focus loss (`NOTIFICATION_APPLICATION_FOCUS_OUT`) releases movement input and the hero decelerates to a stop.
-- A dodge clears a click destination and leaves speed at zero when it ends.
-- A click outside the floor sets the destination to the nearest reachable point on the floor.
-- No jitter at `arrive_distance`: after arriving, the position stays the same over 30 physics frames.
+- A dodge clears a click destination and leaves speed at zero when it ends (#88, with the dodge build).
+- A click outside the floor sets the destination to the nearest reachable point on the floor (#87).
+- No jitter at `arrive_distance`: after arriving, the position stays the same over 30 physics ticks.
 
-**Playtest check (QA, 2 minutes on the test floor):** run a figure eight with WASD, then with click to move; tap a direction for one frame (the hero should step, not slide); reverse direction at full speed (pivot, no arc); confirm the hero never leaves the camera's inner third.
+**Playtest check (QA, 2 minutes on the test floor):** run a figure eight with WASD, then with click to move; tap a direction for one frame (the hero should take a short step and settle, not slide); reverse direction at full speed (pivot, no arc); confirm the hero never leaves the camera's inner third.
