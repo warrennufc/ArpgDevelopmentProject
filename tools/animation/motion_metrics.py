@@ -143,12 +143,14 @@ def plant_consistent(
     frame-to-frame slide speed within `tolerance` (relative) of the
     whole-stance speed from contact_slide_speed. An idle (slide speed under
     `idle_speed`, where capture noise lives and slide can't be seen from the
-    game camera) only needs the planted share.
+    game camera) only needs the planted share, as long as its whole stances
+    don't creep either: a planted foot that holds still and then jumps a few
+    centimetres keeps the frame median at zero but shows in `stride_speed`.
     """
     if speed is None or total_foot_frames <= 0 or planted / total_foot_frames < min_fraction:
         return False
     if speed < idle_speed:
-        return True
+        return stride_speed is None or stride_speed < idle_speed
     if not stride_speed:
         return False
     return abs(speed - stride_speed) <= tolerance * stride_speed

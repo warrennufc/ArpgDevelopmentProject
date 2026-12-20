@@ -155,6 +155,18 @@ def test_a_noisy_mocap_idle_is_plant_consistent():
     assert mm.plant_consistent(speed, planted, 120, mm.contact_slide_speed(left, right, 30))
 
 
+def test_an_idle_whose_planted_foot_jumps_is_not_plant_consistent():
+    # QA case: left foot planted all 61 frames at 30 fps but jumping 6 cm every 10 frames, right foot still.
+    # The frame median stays 0, so only the whole-stance slide shows the pops.
+    left = [(0.1, 0.06 * (i // 10), 0.0) for i in range(61)]
+    right = [(-0.1, 0.0, 0.0)] * 61
+    speed, planted = mm.inplace_speed(left, right, 30)
+    stride = mm.contact_slide_speed(left, right, 30, loop=True)
+    assert speed < mm.IDLE_SPEED
+    assert stride >= mm.IDLE_SPEED
+    assert not mm.plant_consistent(speed, planted, 120, stride)
+
+
 def test_a_slow_shuffle_above_the_idle_floor_still_needs_a_real_stride():
     assert not mm.plant_consistent(0.3, 100, 160, None)
 
