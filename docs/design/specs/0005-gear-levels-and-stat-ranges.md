@@ -135,6 +135,7 @@ M wants a Path of Exile style economy in time (2026-12-19). For now:
 | 4 | 45-60 | 10.0 | 19,900 |
 
 - **Crafting and upgrade vendors come later**, as their own spec once the act towns exist. Direction: original crafting materials that drop from mobs and salvaged gear, used at town crafters to reroll values, add or remove a mod, raise rarity (common to magic to rare), or upgrade a base to the next band. They act as both currency and crafting tools, the way PoE's currency does, but with our own names and rules.
+- **Gold curve approved for now (M, 2026-12-20).** Once zones are playable, QA's playtest bot runs a few characters through the game and logs gold earned per zone and act. Design then tunes vendor prices, and the crafting spec defines the crafting materials and the currency beside gold from those numbers.
 - **What this spec does now to keep that open:** every rolled mod stores its tier and roll, every item stores its item level and band, and gold and future materials use the same drop-roll path as items. That way crafting can reroll inside a tier or move an item up a band without changing the data format.
 
 ## Alpha scope
