@@ -9,7 +9,9 @@ extends RefCounted
 ## request_dodge(), which cancels any phase at once. Read all input (press,
 ## request_dodge, request_move) before step() so same-tick priority works:
 ## a press only starts inside step(), so a dodge on the same tick drops it
-## before the hero turns or shows a windup pose (#35).
+## before the hero turns or shows a windup pose (#35). The rule does not
+## depend on call order: a press made after request_dodge() on the same
+## tick is dropped too.
 
 ## The windup began; the hero should turn to aim on this frame.
 signal started(aim: Vector3)
@@ -34,6 +36,7 @@ var _aim := Vector3.ZERO
 var _has_buffered_press := false
 var _buffered_aim := Vector3.ZERO
 var _pressed_this_tick := false
+var _dodged_this_tick := false
 ## A press made while idle this tick; step() starts it.
 var _has_pending_start := false
 var _pending_aim := Vector3.ZERO
@@ -59,8 +62,11 @@ func is_busy() -> bool:
 
 ## The attack action was pressed this frame, aimed at a ground point.
 ## When idle it starts on this tick's step(); otherwise one press is
-## buffered, and a later press replaces the earlier one.
+## buffered, and a later press replaces the earlier one. A press on the
+## tick a dodge started is dropped, whichever was called first.
 func press(aim: Vector3) -> void:
+	if _dodged_this_tick:
+		return
 	_pressed_this_tick = true
 	if phase == Phase.IDLE and not _has_pending_start and not is_dodging():
 		_has_pending_start = true
@@ -82,18 +88,20 @@ func is_dodging() -> bool:
 ## hold_aim is the current aim, used when holding repeats the attack.
 func step(delta: float, held: bool = false, hold_aim: Vector3 = Vector3.ZERO) -> void:
 	_pressed_this_tick = false
+	_dodged_this_tick = false
 	if is_dodging():
 		_dodge_left = maxf(_dodge_left - delta, 0.0)
 		return
 	if phase == Phase.IDLE:
+		# Whether fresh or buffered, an attack that starts from idle counts
+		# this tick as its first windup tick, so contact lands on the same
+		# frame after the start either way (QA, #35).
 		if _has_pending_start:
-			# Started by this tick's input: the windup counts this tick too.
 			_has_pending_start = false
 			_start(_pending_aim)
 		elif _has_buffered_press:
 			_has_buffered_press = false
 			_start(_buffered_aim)
-			return
 		else:
 			return
 	elapsed += delta
@@ -101,6 +109,8 @@ func step(delta: float, held: bool = false, hold_aim: Vector3 = Vector3.ZERO) ->
 		phase = Phase.RECOVERY
 		contact.emit(_aim)
 	if phase == Phase.RECOVERY and elapsed + EPSILON >= total_time():
+		# This tick was the old attack's last, so a chained attack starts
+		# counting next tick; the repeat cadence stays exactly total_time().
 		_end()
 		if _has_buffered_press:
 			_has_buffered_press = false
@@ -128,6 +138,7 @@ func request_dodge(dodge_time: float = 0.0) -> bool:
 	if _pressed_this_tick:
 		_pressed_this_tick = false
 		_has_buffered_press = false
+	_dodged_this_tick = true
 	if _has_pending_start:
 		_has_pending_start = false
 	_dodge_left = maxf(dodge_time, 0.0)

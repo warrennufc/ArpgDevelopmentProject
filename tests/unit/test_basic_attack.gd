@@ -225,6 +225,54 @@ func test_dodge_with_no_time_frees_the_next_tick() -> void:
 	var attack := _attack(&"mage_staff_basic")
 	attack.request_dodge()
 	assert_false(attack.is_dodging())
+	_run(attack, 1)
+	# The dodge tick itself drops presses (same-tick rule); the next is free.
 	attack.press(Vector3.RIGHT)
 	_run(attack, 1)
-	assert_eq(_frame_of("start"), 1)
+	assert_eq(_frame_of("start"), 2)
+
+
+func _contact_delay(nth: int) -> int:
+	return _frame_of("contact", nth) - _frame_of("start", nth)
+
+
+func test_buffered_press_from_idle_lands_contact_like_a_fresh_press() -> void:
+	# QA (PR 44, #35): input gives the same output whichever way it arrives.
+	var fresh := _attack(&"warrior_axe_basic")
+	fresh.press(Vector3.FORWARD)
+	_run(fresh, 60)
+	var fresh_delay := _contact_delay(0)
+	assert_eq(fresh_delay, roundi(0.40 / DELTA) - 1, "fresh: start tick counts")
+	# Buffered in recovery, freed by a move cancel: starts from idle next step.
+	before_each()
+	var after_cancel := _attack(&"warrior_axe_basic")
+	after_cancel.press(Vector3.FORWARD)
+	_run(after_cancel, 30)
+	after_cancel.press(Vector3.BACK)
+	after_cancel.request_move()
+	_run(after_cancel, 60)
+	assert_eq(_contact_delay(1), fresh_delay, "after a cancel: %s" % [events])
+	# Buffered during a dodge: starts from idle once the dodge ends.
+	before_each()
+	var after_dodge := _attack(&"warrior_axe_basic")
+	after_dodge.request_dodge(0.1)
+	_run(after_dodge, 2)
+	after_dodge.press(Vector3.LEFT)
+	_run(after_dodge, 60)
+	assert_eq(_contact_delay(0), fresh_delay, "after a dodge: %s" % [events])
+
+
+func test_press_after_dodge_on_same_tick_is_dropped() -> void:
+	# QA (PR 44): the same-tick rule must not depend on call order.
+	var attack := _attack(&"ranger_bow_basic")
+	attack.request_dodge(0.25)
+	attack.press(Vector3.FORWARD)
+	assert_false(attack.has_buffered_press(), "dropped, not buffered")
+	_run(attack, 60)
+	assert_eq(_frame_of("start"), -1, "no attack fires after the dodge: %s" % [events])
+	# The next tick's press is normal input again.
+	attack.request_dodge(0.0)
+	_run(attack, 1)
+	attack.press(Vector3.LEFT)
+	_run(attack, 1)
+	assert_eq(_frame_of("start"), frame)
