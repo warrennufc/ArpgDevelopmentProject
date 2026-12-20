@@ -110,3 +110,8 @@ def test_end_to_end_elbow_and_height(tmp_path):
     assert not by["right elbow flex"]["pass"]  # hanging straight, spec wants 15-35
     assert "off-hand item centre" in by  # focus mesh missing is reported, not failed
     assert by["off-hand item centre"]["pass"]
+
+
+def test_walk_widens_offhand_item_box():
+    setup = {"stand": {"offhand_centre": {"right": [-0.1, 0.0]}}, "walk": {"inherit": "stand", "widen_m": 0.04}}
+    assert hc.resolve(setup, "walk")["offhand_centre"]["right"] == pytest.approx([-0.14, 0.04])

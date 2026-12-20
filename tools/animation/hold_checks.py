@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Score weapon hold clips against the Emberfall hold rules (checks 2, 4, 5, 6).
 
+Check 3 (palm-to-handle gap) needs the hand's palm frame and finger curl, so it
+stays in tools/animation/clip_checks.py (Blender).
+
 Plain Python + numpy, no Blender. Reads a clips .glb, evaluates every bone
 and weapon node per frame (forward kinematics over the glTF node tree),
 and compares each hold clip with hold_spec.json (rules doc section 5).
@@ -250,32 +253,69 @@ def resolve(spec_setup, gait):
     if "inherit" in s:
         base = dict(spec_setup[s.pop("inherit")])
         widen = s.pop("widen_m", 0.0)
+
+        def grow(box):
+            return {k: [v[0] - (widen / 1.85 if k == "height" else widen),
+                        v[1] + (widen / 1.85 if k == "height" else widen)] for k, v in box.items()}
         if widen and "hands" in base:
-            base["hands"] = {h: {k: [v[0] - (widen / 1.85 if k == "height" else widen),
-                                     v[1] + (widen / 1.85 if k == "height" else widen)]
-                                 for k, v in box.items()}
-                             for h, box in base["hands"].items()}
+            base["hands"] = {h: grow(box) for h, box in base["hands"].items()}
+        if widen and "offhand_centre" in base:
+            base["offhand_centre"] = grow(base["offhand_centre"])
         base.update(s)
         s = base
     return s
 
 
-def weapon_axis(g, clip, node, holder_palm):
-    """World endpoints (near, far) of a node's long mesh axis; far = away from the palm."""
-    b = g.mesh_bounds(node)
-    if b is None:
-        return None
-    lo, hi = b
-    ext = hi - lo
-    ax = int(np.argmax(ext))
-    c = (lo + hi) / 2
-    e1, e2 = c.copy(), c.copy()
+_HAFT = {}
+
+
+def haft_line(g, node):
+    """Local endpoints and radius of a weapon's haft (its long axis through the grip).
+
+    The bounding-box centre is pulled off the haft by an axe head or a beard,
+    so the line runs through the median cross-section centre of 20 slices
+    along the long axis (a head covers only a few slices).
+    """
+    if node in _HAFT:
+        return _HAFT[node]
+    lo, hi = g.mesh_bounds(node)
+    ax = int(np.argmax(hi - lo))
+    others = [i for i in range(3) if i != ax]
+    pts = np.concatenate([g.accessor(p["attributes"]["POSITION"])
+                          for p in g.json["meshes"][g.nodes[node]["mesh"]]["primitives"]])
+    bins = np.linspace(lo[ax], hi[ax], 21)
+    cents, widths = [], []
+    for a, b in zip(bins[:-1], bins[1:]):
+        sl = pts[(pts[:, ax] >= a) & (pts[:, ax] <= b)][:, others]
+        if len(sl):
+            cents.append((sl.min(0) + sl.max(0)) / 2)
+            widths.append((sl.max(0) - sl.min(0)).min())
+    c = np.median(np.array(cents), 0)
+    e1, e2 = np.zeros(3), np.zeros(3)
     e1[ax], e2[ax] = lo[ax], hi[ax]
+    e1[others], e2[others] = c, c
+    _HAFT[node] = (e1, e2, float(np.median(widths)) / 2)
+    return _HAFT[node]
+
+
+def weapon_axis(g, clip, node, holder_palm, end="far"):
+    """World endpoints (base, tip) of a node's long mesh axis.
+
+    end="far": tip = the end farther from the holding palm (axes, knives, wands).
+    end="upper": tip = the higher end on average (staff, bow: held near the middle
+    or the top third, where "farther from the palm" can pick the butt).
+    """
+    if g.mesh_bounds(node) is None:
+        return None
+    e1, e2, _ = haft_line(g, node)
     W = clip.world[:, node]
     p1 = np.einsum("fij,j->fi", W[:, :3, :3], e1) + W[:, :3, 3]
     p2 = np.einsum("fij,j->fi", W[:, :3, :3], e2) + W[:, :3, 3]
-    d1 = np.linalg.norm(p1 - holder_palm, axis=-1).mean()
-    d2 = np.linalg.norm(p2 - holder_palm, axis=-1).mean()
+    if end == "upper":
+        d1, d2 = p1[:, 1].mean(), p2[:, 1].mean()
+    else:
+        d1 = np.linalg.norm(p1 - holder_palm, axis=-1).mean()
+        d2 = np.linalg.norm(p2 - holder_palm, axis=-1).mean()
     return (p1, p2) if d2 >= d1 else (p2, p1)
 
 
@@ -389,12 +429,32 @@ def check_clip(g, hero, name, setup_name, gait, spec, fps):
         if node is None:
             add(5, f"{wname} angle", "weapon not in glb (not measured)", "-", False)
         else:
-            near, far = weapon_axis(g, clip, node, palm[holder])
+            near, far = weapon_axis(g, clip, node, palm[holder],
+                                    spec["setups"][setup_name].get("weapon_end", "far"))
             d = far - near
             elev = np.degrees(np.arcsin(np.clip((d @ hero.up) / np.linalg.norm(d, axis=-1), -1, 1)))
             lo, hi = sp["weapon_elevation"]
             add(5, f"{wname} elevation", f"{elev.min():.0f} to {elev.max():.0f} deg",
                 f"{lo} to {hi}", out_by(elev, lo, hi).max() > tol_a)
+
+    # check 4b: weapon head or tip relative to a shoulder (e.g. long-axe head by the right shoulder)
+    if "tip_from_shoulder" in sp:
+        box = sp["tip_from_shoulder"]
+        wname = spec["setups"][setup_name]["weapon"]
+        node = find_node(g, wname)
+        holder = spec["setups"][setup_name].get("weapon_holder", "right")
+        if node is not None:
+            _, tip = weapon_axis(g, clip, node, palm[holder], spec["setups"][setup_name].get("weapon_end", "far"))
+            sh = arm[box.get("side", "right")][0]
+            rel = hero.local(tip, np.zeros(3)) - hero.local(sh, np.zeros(3))
+            for k, col in (("up", 0), ("forward", 1), ("right", 2)):
+                if k not in box:
+                    continue
+                lo, hi = box[k][0] * scale, box[k][1] * scale
+                v = rel[:, col]
+                miss = out_by(v, lo, hi)
+                add(4, f"{wname} tip {k} of shoulder", f"{v.min() * 100:.0f} to {v.max() * 100:.0f} cm",
+                    f"{lo * 100:.0f} to {hi * 100:.0f} cm", miss.max() > tol_m)
 
     # check 6: pump (peak-to-peak shoulder flex in the sagittal plane)
     limits_max = sp.get("pump_max", {})

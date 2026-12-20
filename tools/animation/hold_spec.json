@@ -1,102 +1,497 @@
 {
-  "_doc": "Hold spec from 'Emberfall weapon hold rules' section 5 (https://claude.ai/artifact/W7zHzrVJiJyGv1KAHpXGgK). Heights are fractions of H; forward/right are metres for H = 1.85 m and are scaled to the rig's H. Right is positive to the hero's right. Pump limits are peak-to-peak shoulder flex in degrees (free arm baseline: walk 30, run 60).",
-  "ref_height": 1.85,
-  "hand_tolerance_m": 0.03,
-  "angle_tolerance_deg": 5,
-  "setups": {
-    "axe2h": {
-      "suffix": ["_carry"],
-      "weapon": "MainHand_Sparth",
-      "stand": {
-        "hands": {
-          "left":  {"height": [0.54, 0.60], "forward": [0.15, 0.25], "right": [-0.15, -0.05]},
-          "right": {"height": [0.595, 0.676], "forward": [0.25, 0.35], "right": [0.10, 0.20]}
-        },
-        "elbow": {"left": [70, 100], "right": [70, 100]},
-        "weapon_elevation": [40, 55]
-      },
-      "walk": {"inherit": "stand", "widen_m": 0.04, "pump_max": {"left": 8, "right": 8}},
-      "run": {
-        "hands": {
-          "left":  {"height": [0.52, 0.60], "forward": [0.10, 0.22], "right": [-0.15, -0.05]},
-          "right": {"height": [0.56, 0.66], "forward": [0.18, 0.32], "right": [0.10, 0.20]}
-        },
-        "elbow": {"left": [70, 110], "right": [70, 110]},
-        "weapon_elevation": [30, 45],
-        "pump_max": {"left": 10, "right": 10}
-      }
+ "_doc": "Hold spec from 'Emberfall weapon hold rules' section 5 (https://claude.ai/artifact/W7zHzrVJiJyGv1KAHpXGgK). Heights are fractions of H; forward/right are metres for H = 1.85 m and are scaled to the rig's H. Right is positive to the hero's right. Pump limits are peak-to-peak shoulder flex in degrees (free arm baseline: walk 30, run 60).",
+ "ref_height": 1.85,
+ "hand_tolerance_m": 0.03,
+ "angle_tolerance_deg": 5,
+ "setups": {
+  "axe2h": {
+   "suffix": [
+    "_carry"
+   ],
+   "weapon": "MainHand_Sparth",
+   "stand": {
+    "hands": {
+     "left": {
+      "height": [
+       0.54,
+       0.62
+      ],
+      "forward": [
+       0.15,
+       0.28
+      ],
+      "right": [
+       -0.15,
+       -0.02
+      ]
+     },
+     "right": {
+      "height": [
+       0.595,
+       0.676
+      ],
+      "forward": [
+       0.25,
+       0.35
+      ],
+      "right": [
+       0.1,
+       0.2
+      ]
+     }
     },
-    "axe_targe": {
-      "suffix": ["_shieldready"],
-      "weapon": "MainHand_BeardedAxe",
-      "offhand": "OffHand_Targe",
-      "stand": {
-        "hands": {"right": {"height": [0.47, 0.52], "forward": [0.05, 0.15]}},
-        "offhand_centre": {"height": [0.60, 0.72], "forward": [0.20, 0.30], "right": [-0.10, 0.0]},
-        "elbow": {"left": [80, 100], "right": [10, 25]},
-        "weapon_elevation": [-80, -60]
-      },
-      "walk": {"inherit": "stand", "widen_m": 0.04, "pump_max": {"left": 6, "right": 16}},
-      "run": {
-        "elbow": {"left": [80, 100], "right": [60, 90]},
-        "pump_max": {"left": 6}
-      }
+    "elbow": {
+     "left": [
+      70,
+      100
+     ],
+     "right": [
+      70,
+      100
+     ]
     },
-    "bow": {
-      "suffix": ["_bowready"],
-      "weapon": "OffHand_Bow",
-      "weapon_holder": "left",
-      "stand": {
-        "hands": {
-          "left":  {"height": [0.57, 0.60], "forward": [0.15, 0.30], "right": [-0.20, -0.10]},
-          "right": {"height": [0.55, 0.62]}
-        },
-        "elbow": {"left": [20, 50], "right": [60, 90]},
-        "weapon_elevation": [70, 90]
-      },
-      "walk": {"inherit": "stand", "widen_m": 0.04, "pump_max": {"left": 8}},
-      "run": {"elbow": {"left": [20, 50]}, "weapon_elevation": [70, 90], "pump_max": {"left": 20, "right": 40}}
-    },
-    "skeans": {
-      "suffix": ["_daggerready"],
-      "weapon": "MainHand_Skean",
-      "offhand": "OffHand_Skean",
-      "stand": {
-        "hands": {
-          "left":  {"height": [0.57, 0.60], "forward": [0.15, 0.25]},
-          "right": {"height": [0.57, 0.60], "forward": [0.15, 0.25]}
-        },
-        "hand_spacing": [0.25, 0.35],
-        "elbow": {"left": [80, 100], "right": [80, 100]},
-        "weapon_elevation": [10, 30]
-      },
-      "walk": {"inherit": "stand", "widen_m": 0.04, "pump_max": {"left": 16, "right": 16}},
-      "run": {"elbow": {"left": [80, 95], "right": [80, 95]}, "pump_min": {"left": 48, "right": 48}}
-    },
-    "staff": {
-      "suffix": ["_staffready", "_staff"],
-      "weapon": "MainHand_Staff",
-      "stand": {
-        "hands": {"right": {"height": [0.58, 0.64], "forward": [0.05, 0.15], "right": [0.15, 0.25]}},
-        "elbow": {"left": [10, 25], "right": [80, 100]},
-        "weapon_elevation": [75, 85]
-      },
-      "walk": {"inherit": "stand", "widen_m": 0.06, "weapon_elevation": [65, 90]},
-      "run": {"weapon_elevation": [40, 60], "pump_max": {"right": 20}}
-    },
-    "wand_focus": {
-      "suffix": ["_wandready"],
-      "weapon": "MainHand_Wand",
-      "offhand": "OffHand_Focus",
-      "stand": {
-        "hands": {"right": {"height": [0.50, 0.55], "forward": [0.05, 0.15]}},
-        "offhand_centre": {"height": [0.58, 0.62], "forward": [0.15, 0.25], "right": [-0.10, 0.0]},
-        "elbow": {"left": [80, 100], "right": [15, 35]},
-        "weapon_elevation": [-60, -30]
-      },
-      "walk": {"inherit": "stand", "widen_m": 0.04, "pump_max": {"left": 6, "right": 20}},
-      "run": {"pump_max": {"left": 20}}
+    "weapon_elevation": [
+     40,
+     55
+    ],
+    "tip_from_shoulder": {
+     "side": "right",
+     "up": [
+      0.0,
+      0.3
+     ],
+     "forward": [
+      0.1,
+      0.35
+     ],
+     "right": [
+      0.0,
+      0.45
+     ]
     }
+   },
+   "walk": {
+    "inherit": "stand",
+    "widen_m": 0.04,
+    "pump_max": {
+     "left": 8,
+     "right": 8
+    }
+   },
+   "run": {
+    "hands": {
+     "left": {
+      "height": [
+       0.52,
+       0.6
+      ],
+      "forward": [
+       0.1,
+       0.27
+      ],
+      "right": [
+       -0.2,
+       0.0
+      ]
+     },
+     "right": {
+      "height": [
+       0.56,
+       0.66
+      ],
+      "forward": [
+       0.18,
+       0.37
+      ],
+      "right": [
+       0.1,
+       0.25
+      ]
+     }
+    },
+    "elbow": {
+     "left": [
+      70,
+      115
+     ],
+     "right": [
+      70,
+      115
+     ]
+    },
+    "weapon_elevation": [
+     30,
+     45
+    ],
+    "pump_max": {
+     "left": 13,
+     "right": 13
+    },
+    "tip_from_shoulder": {
+     "side": "right",
+     "up": [
+      -0.1,
+      0.3
+     ],
+     "forward": [
+      0.05,
+      0.4
+     ],
+     "right": [
+      0.0,
+      0.5
+     ]
+    }
+   },
+   "_note": "Long haft (sparth 1.71 m): carried at its balance, left hand 55-65 cm above the butt, right hand 36-42 cm above the left; the butt sits by the left hip. Gripped near the butt, a 1.7 m haft at 45 deg puts the head 60 cm over the shoulder and 90 cm out to the side (measured 20 Dec), which reads as a lance in the game camera.",
+   "weapon_end": "upper"
   },
-  "gaits": {"stand": ["idle", "sword_idle", "stand"], "walk": ["walk"], "run": ["run", "jog"]}
+  "axe_targe": {
+   "suffix": [
+    "_shieldready"
+   ],
+   "weapon": "MainHand_BeardedAxe",
+   "offhand": "OffHand_Targe",
+   "stand": {
+    "hands": {
+     "right": {
+      "height": [
+       0.47,
+       0.52
+      ],
+      "forward": [
+       0.05,
+       0.15
+      ]
+     }
+    },
+    "offhand_centre": {
+     "height": [
+      0.6,
+      0.72
+     ],
+     "forward": [
+      0.2,
+      0.3
+     ],
+     "right": [
+      -0.1,
+      0.0
+     ]
+    },
+    "elbow": {
+     "left": [
+      80,
+      100
+     ],
+     "right": [
+      10,
+      25
+     ]
+    },
+    "weapon_elevation": [
+     -80,
+     -60
+    ]
+   },
+   "walk": {
+    "inherit": "stand",
+    "widen_m": 0.04,
+    "pump_max": {
+     "left": 6,
+     "right": 16
+    }
+   },
+   "run": {
+    "elbow": {
+     "left": [
+      75,
+      100
+     ],
+     "right": [
+      60,
+      90
+     ]
+    },
+    "pump_max": {
+     "left": 6
+    }
+   }
+  },
+  "bow": {
+   "suffix": [
+    "_bowready"
+   ],
+   "weapon": "OffHand_Bow",
+   "weapon_holder": "left",
+   "stand": {
+    "hands": {
+     "left": {
+      "height": [
+       0.57,
+       0.6
+      ],
+      "forward": [
+       0.15,
+       0.3
+      ],
+      "right": [
+       -0.2,
+       -0.1
+      ]
+     }
+    },
+    "elbow": {
+     "left": [
+      70,
+      110
+     ]
+    },
+    "weapon_elevation": [
+     65,
+     90
+    ]
+   },
+   "walk": {
+    "inherit": "stand",
+    "widen_m": 0.04,
+    "pump_max": {
+     "left": 8
+    }
+   },
+   "run": {
+    "elbow": {
+     "left": [
+      70,
+      115
+     ]
+    },
+    "weapon_elevation": [
+     65,
+     90
+    ],
+    "pump_max": {
+     "left": 20
+    }
+   },
+   "weapon_end": "upper"
+  },
+  "skeans": {
+   "suffix": [
+    "_daggerready"
+   ],
+   "weapon": "MainHand_Skean",
+   "offhand": "OffHand_Skean",
+   "stand": {
+    "hands": {
+     "left": {
+      "height": [
+       0.57,
+       0.6
+      ],
+      "forward": [
+       0.15,
+       0.25
+      ]
+     },
+     "right": {
+      "height": [
+       0.57,
+       0.6
+      ],
+      "forward": [
+       0.15,
+       0.25
+      ]
+     }
+    },
+    "hand_spacing": [
+     0.25,
+     0.35
+    ],
+    "elbow": {
+     "left": [
+      80,
+      100
+     ],
+     "right": [
+      80,
+      100
+     ]
+    },
+    "weapon_elevation": [
+     10,
+     30
+    ]
+   },
+   "walk": {
+    "inherit": "stand",
+    "widen_m": 0.04,
+    "pump_max": {
+     "left": 16,
+     "right": 16
+    }
+   },
+   "run": {
+    "elbow": {
+     "left": [
+      80,
+      130
+     ],
+     "right": [
+      80,
+      130
+     ]
+    },
+    "pump_min": {
+     "left": 20,
+     "right": 20
+    }
+   }
+  },
+  "staff": {
+   "suffix": [
+    "_staffready",
+    "_staff"
+   ],
+   "weapon": "MainHand_Staff",
+   "stand": {
+    "hands": {
+     "right": {
+      "height": [
+       0.58,
+       0.64
+      ],
+      "forward": [
+       0.05,
+       0.15
+      ],
+      "right": [
+       0.15,
+       0.25
+      ]
+     }
+    },
+    "elbow": {
+     "left": [
+      10,
+      45
+     ],
+     "right": [
+      80,
+      100
+     ]
+    },
+    "weapon_elevation": [
+     75,
+     85
+    ]
+   },
+   "walk": {
+    "inherit": "stand",
+    "widen_m": 0.06,
+    "weapon_elevation": [
+     65,
+     90
+    ]
+   },
+   "run": {
+    "weapon_elevation": [
+     40,
+     60
+    ],
+    "pump_max": {
+     "right": 20
+    }
+   },
+   "weapon_end": "upper"
+  },
+  "wand_focus": {
+   "suffix": [
+    "_wandready"
+   ],
+   "weapon": "MainHand_Wand",
+   "offhand": "OffHand_Focus",
+   "stand": {
+    "hands": {
+     "right": {
+      "height": [
+       0.48,
+       0.55
+      ],
+      "forward": [
+       0.05,
+       0.15
+      ]
+     }
+    },
+    "offhand_centre": {
+     "height": [
+      0.58,
+      0.62
+     ],
+     "forward": [
+      0.15,
+      0.25
+     ],
+     "right": [
+      -0.1,
+      0.0
+     ]
+    },
+    "elbow": {
+     "left": [
+      80,
+      100
+     ],
+     "right": [
+      10,
+      40
+     ]
+    },
+    "weapon_elevation": [
+     -60,
+     -30
+    ]
+   },
+   "walk": {
+    "inherit": "stand",
+    "widen_m": 0.04,
+    "pump_max": {
+     "left": 6,
+     "right": 20
+    },
+    "elbow": {
+     "left": [
+      70,
+      100
+     ],
+     "right": [
+      10,
+      40
+     ]
+    }
+   },
+   "run": {
+    "pump_max": {
+     "left": 20
+    }
+   }
+  }
+ },
+ "gaits": {
+  "stand": [
+   "idle",
+   "sword_idle",
+   "stand"
+  ],
+  "walk": [
+   "walk"
+  ],
+  "run": [
+   "run",
+   "jog"
+  ]
+ },
+ "_changes": "2026-12-20 22:15 UK: build feedback (spec_gaps_from_build.md) accepted: bow elbow 70-110 + string hand free, staff/bow measured to the upper end, staff free arm 10-45, knife run elbows 80-130 + pump >= 20 (our jog pumps ~26), sparth run boxes +5 cm + pump <= 13, wand hand >= 0.48 H + elbow 10-40, walk widens off-hand item boxes, targe run elbow 75-100."
 }
