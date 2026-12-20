@@ -33,6 +33,8 @@ var phase := Phase.IDLE
 var elapsed := 0.0
 
 var _aim := Vector3.ZERO
+## PLACEHOLDER: a buffered press never expires yet; spec 0003's 0.3 s window
+## lands with the player wiring (issue #68).
 var _has_buffered_press := false
 var _buffered_aim := Vector3.ZERO
 ## Whether the buffer slot was filled by a press on this tick, and what the

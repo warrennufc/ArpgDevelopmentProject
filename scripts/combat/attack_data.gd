@@ -1,8 +1,8 @@
 class_name AttackData
 extends Resource
 ## Numbers for one basic attack (Spec 0002). Design owns the values in
-## data/skills/. Timings are placeholders until the tempo pass, so every
-## timing lives here and tuning is a data change only.
+## data/skills/. PLACEHOLDER: timings are temporary until the tempo pass
+## (issue #67), so every timing lives here and tuning is a data change only.
 
 enum Shape { ARC, ARROW, BOLT }
 enum Weight { LIGHT, MEDIUM, HEAVY }
