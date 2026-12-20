@@ -76,7 +76,7 @@ func test_held_move_keeps_a_buffered_press() -> void:
 	_run(attack, 40)
 	attack.press(Vector3.LEFT)
 	_run(attack, 2)
-	assert_true(attack.request_move(false))
+	assert_false(attack.request_move(false), "no step of walking before the attack roots")
 	_run(attack, 1)
 	assert_eq(_frame_of("start", 1), frame, "buffered attack fires next tick: %s" % [events])
 
@@ -87,16 +87,18 @@ func test_new_move_on_the_press_tick_keeps_the_press() -> void:
 	attack.press(Vector3.FORWARD)
 	_run(attack, 40)
 	attack.press(Vector3.LEFT)
-	attack.request_move(true)
+	assert_false(attack.request_move(true), "press then move: attack beats move (QA, #35)")
 	assert_true(attack.has_buffered_press(), "press then move: still buffered")
+	assert_false(attack.may_move(), "press then move: no walking this tick")
 	_run(attack, 1)
 	assert_eq(_frame_of("start", 1), frame, "press then move: the press starts: %s" % [events])
 	before_each()
 	attack = _attack(&"warrior_axe_basic")
 	attack.press(Vector3.FORWARD)
 	_run(attack, 40)
-	attack.request_move(true)
+	assert_true(attack.request_move(true), "move then press: advisory true before the press")
 	attack.press(Vector3.LEFT)
+	assert_false(attack.may_move(), "move then press: no walking this tick")
 	_run(attack, 1)
 	assert_eq(_frame_of("start", 1), frame, "move then press: the press starts: %s" % [events])
 
@@ -146,3 +148,43 @@ func test_new_move_beats_an_earlier_press_whatever_the_call_order() -> void:
 		assert_false(attack.has_buffered_press(), "%s" % [order])
 		_run(attack, 30)
 		assert_eq(_frame_of("start", 1), -1, "%s: %s" % [order, events])
+
+
+func test_idle_press_and_move_on_one_tick_never_walks() -> void:
+	# Spec 0003: attack beats move on the same tick. From idle, in either call
+	# order, the hero must not take one step and then root into the windup.
+	for press_first: bool in [true, false]:
+		before_each()
+		var attack := _attack(&"warrior_axe_basic")
+		if press_first:
+			attack.press(Vector3.FORWARD)
+			assert_false(attack.request_move(true), "press then move: rooted")
+		else:
+			assert_true(attack.request_move(true), "move then press: advisory true")
+			attack.press(Vector3.FORWARD)
+		assert_false(attack.may_move(), "order %s: no walking on the start tick" % press_first)
+		_run(attack, 1)
+		assert_eq(_frame_of("start"), 1, "order %s: starts this tick: %s" % [press_first, events])
+
+
+func test_may_move_is_true_when_nothing_starts() -> void:
+	# A move with nothing queued, a stale buffer, or a press lost to a dodge walks.
+	var attack := _attack(&"warrior_axe_basic")
+	assert_true(attack.request_move(true), "idle with nothing queued")
+	attack.press(Vector3.FORWARD)
+	attack.request_dodge(0.1)
+	assert_true(attack.may_move(), "a same-tick dodge drops the press")
+	before_each()
+	attack = _attack(&"warrior_axe_basic")
+	attack.press(Vector3.FORWARD)
+	_run(attack, 1)
+	attack.press(Vector3.LEFT)
+	_run(attack, 30)
+	assert_false(attack.has_buffered_press(), "a press 0.5 s early has expired")
+	assert_true(attack.may_move(), "recovery with a stale press: the move walks")
+	attack.press(Vector3.BACK)
+	assert_false(attack.may_move(), "a move would cancel recovery and the fresh press wins")
+	assert_true(attack.may_move(0.31), "a step longer than the window lets the press expire")
+	assert_false(attack.request_move(true), "a new move on the press tick keeps the press")
+	_run(attack, 1)
+	assert_eq(_frame_of("start", 1), frame, "and it starts on that step: %s" % [events])

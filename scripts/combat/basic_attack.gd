@@ -13,7 +13,9 @@ extends RefCounted
 ## a press only starts inside step(), so a dodge on the same tick drops it
 ## before the hero turns or shows a windup pose (#35). The rule does not
 ## depend on call order: a press made after request_dodge() on the same
-## tick is dropped too.
+## tick is dropped too. Attack beats move on the same tick (spec 0003): once
+## all input is read, ask may_move() whether the hero may walk this frame, so
+## the answer is the same whichever of press() and request_move() ran first.
 
 ## The windup began; the hero should turn to aim on this frame.
 signal started(aim: Vector3)
@@ -52,6 +54,9 @@ var _has_pending_start := false
 var _pending_aim := Vector3.ZERO
 ## Seconds of dodge left. Nothing starts until it runs out; presses buffer.
 var _dodge_left := 0.0
+## The last physics delta, so may_move() can tell whether a buffered press
+## will still be inside its window when this tick's step() ages it.
+var _last_delta := 0.0
 
 
 func _init(attack: AttackData) -> void:
@@ -104,6 +109,7 @@ func is_dodging() -> bool:
 func step(delta: float, held: bool = false, hold_aim: Vector3 = Vector3.ZERO) -> void:
 	_buffered_this_tick = false
 	_dodged_this_tick = false
+	_last_delta = delta
 	_age_buffer(delta)
 	if is_dodging():
 		_dodge_left = maxf(_dodge_left - delta, 0.0)
@@ -141,6 +147,9 @@ func step(delta: float, held: bool = false, hold_aim: Vector3 = Vector3.ZERO) ->
 ## than a press buffered on an earlier tick, so it clears it (spec 0003, one
 ## slot, last press wins). A key that was already held does not, so attacking
 ## while strafing still works. A press made on this same tick is kept.
+## Returns may_move() as it stands after this call. That is advisory: a
+## press read later on the same tick can still turn it false, so the player
+## controller must decide on may_move() after all input, not on this value.
 func request_move(new_input: bool = false) -> bool:
 	if new_input:
 		if _buffered_this_tick:
@@ -152,7 +161,20 @@ func request_move(new_input: bool = false) -> bool:
 	if phase == Phase.WINDUP:
 		return false
 	cancel_recovery()
-	return true
+	return may_move()
+
+
+## Whether the hero may walk on this frame, asked after all of this tick's
+## input is read and before step(). It answers for a frame with movement
+## input, so it treats recovery as cancelled, as request_move() does. False
+## while rooted in windup, and false when an attack starts on this tick's
+## step(): attack beats move on the same tick (spec 0003), so the hero never
+## takes one step and then roots into the windup (QA, #35). delta is the
+## coming step's delta; left out, the last step's delta is used.
+func may_move(delta: float = -1.0) -> bool:
+	if phase == Phase.WINDUP:
+		return false
+	return not _starts_this_step(_last_delta if delta < 0.0 else delta)
 
 
 ## A dodge was pressed. It always fires now (Spec 0003 cancel matrix, M
@@ -196,6 +218,19 @@ func _age_buffer(delta: float) -> void:
 	_buffer_age += delta
 	if _buffer_age > data.input_buffer_time + EPSILON:
 		_has_buffered_press = false
+
+
+## Whether an attack starts on the next step() once movement has cancelled
+## any recovery: no dodge is running, and a press is pending or a buffered
+## press is still inside its window.
+func _starts_this_step(delta: float) -> bool:
+	if phase == Phase.WINDUP or is_dodging():
+		return false
+	if _has_pending_start:
+		return true
+	if not _has_buffered_press:
+		return false
+	return _buffer_age + delta <= data.input_buffer_time + EPSILON
 
 
 func _start(aim: Vector3) -> void:
