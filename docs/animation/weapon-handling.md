@@ -54,7 +54,7 @@ Directions are for a right-handed hero. "Main hand" is the right hand.
 
 ## Measured reach at contact (attack ranges)
 
-M approved on 2026-12-20 cutting the two-handed axe's range from 3.0 m to 2.5 m and scaling every weapon's range to its real hold and swing. Reach is from the hero's root at the start of the clip to the weapon's farthest point at the clip's `contact` marker (the real point of contact, read off the baked clip). The proposed range follows spec 0004's rule, reach at contact >= range - 0.3 m.
+M approved on 2026-12-20 cutting the two-handed axe's range from 3.0 m to 2.5 m and scaling every weapon's range to its real hold and swing. Measured on the castaway body of PR 61 (1e8d858) and the warrior kit. Reach is from the hero's root at the start of the clip to the weapon's farthest point at the clip's `contact` marker (the real point of contact, read off the baked clip). The proposed range follows spec 0004's rule, reach at contact >= range - 0.3 m.
 
 | Weapon | Clip | Contact frame (60 fps) | Reach (m) | Proposed range (m) |
 | --- | --- | --- | --- | --- |
@@ -62,13 +62,13 @@ M approved on 2026-12-20 cutting the two-handed axe's range from 3.0 m to 2.5 m 
 | Sparth | `twohand_rising` (hit 2) | 29 | 2.11 | 2.5 (0.09 short of the rule: open) |
 | Sparth | `twohand_chop` (hit 3) | 32 | 2.21 | 2.5 |
 | Sparth | `twohand_jab` (butt) | 18 | 1.12 | 1.4 |
-| Bearded axe | `sword_a_targe` (cut 1) | 15 | 2.11 | 2.4 |
-| Bearded axe | `sword_b_targe` (cut 2) | 15 | 1.54 | 1.8 |
-| Bearded axe | `sword_c_targe` (lunge thrust) | 39-40 | 2.99 | 3.2 (the lunge travels) |
+| Bearded axe | `sword_a_targe` (cut 1) | 15 | 2.15 | 2.4 |
+| Bearded axe | `sword_b_targe` (cut 2) | 15 | 1.63 | 1.9 |
+| Bearded axe | `sword_c_targe` (lunge thrust) | 39 | 2.90 | 3.2 (the lunge travels) |
 | Targe | `shield_bash` | | 0.69 (rim) | 1.0 |
-| Skeans | `skean_jab` | 12 | 1.10 | 1.4 |
-| Skeans | `skean_slash` | 20 | 1.02 | 1.3 |
-| Skeans | `skean_thrust` | 19 | 1.13 | 1.4 |
+| Skeans | `skean_jab` | 12 | 1.07 | 1.4 |
+| Skeans | `skean_slash` | 20 | 0.99 | 1.3 |
+| Skeans | `skean_thrust` | 19 | 1.10 | 1.4 |
 | Bow, wand | ranged | | | unchanged |
 
 The spec (PR 49) and the game's AttackData own the ranges; this table is the measurement they are set from.
