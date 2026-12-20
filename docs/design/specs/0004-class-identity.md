@@ -1,6 +1,6 @@
 # Spec 0004: Class identity: fantasy, gap-closers, cleave and weapon grips
 
-Owner: Design · Builds: Gameplay (hit shapes, lunges, combos), Art (grips, clips, trails), Audio (per-class sound) · Status: approved by M on 2026-12-19. Section 5 grips updated to M's 2026-12-20 holds; section 5a (strike readability and clip match) is PROPOSED, 2026-12-20, except its melee ranges, which M approved on 2026-12-20
+Owner: Design · Builds: Gameplay (hit shapes, lunges, combos), Art (grips, clips, trails), Audio (per-class sound) · Status: approved by M on 2026-12-19. Section 5 grips updated to M's 2026-12-20 holds; section 5a (strike readability and clip match) is PROPOSED, 2026-12-20, except its melee ranges, which M approved on 2026-12-20. Section 5b (measurable grip rules) is PROPOSED, 2026-12-20
 
 Builds on decision 0001 (three classes, trees, dodges) and the skill list in the combat doc's Skills tab. Amends spec 0002 where marked. Timings stay placeholders until the tempo pass (M, 2026-12-18).
 
@@ -77,7 +77,7 @@ Ranged classes do not get gap-closers. Their escapes stay Dash, Blink, Smoke and
 
 - **Full damage to everything in the shape.** No falloff for secondary targets, so cleave reads clearly; balance is done through shape size and cooldown.
 - **Swept hits (amends spec 0002).** A sweep or spin applies its hits over a short contact window, at most 0.08 s for basics, in the order the blade passes each enemy. Thrusts, chops and slams keep the single contact frame from 0002. Sound, flash, number and knockback still fire on the frame each enemy is struck, so input still matches output on every hit.
-- **Data.** A `HitShape` resource (kind, radius, angle, width, length, sweep direction, contact start and end) sits on each `AttackData`. **The `HitShape` on the `AttackData` resource is the single source of truth** for where and when an attack hits (one file per attack, for example `data/attacks/warrior_axe_basic_1.tres`). Art authors the clip's contact markers from those values, never the other way round, so the debug overlay of the shape must line up with the weapon trail. Every weapon scene carries a `WeaponTip` marker node at the far end of its striking edge (axe blade, sword point, shield face, staff head), so tests can read where the weapon actually went. Root-motion distance in lunges and charges equals the gameplay distance exactly.
+- **Data.** A `HitShape` resource (kind, radius, angle, width, length, sweep direction, contact start and end) sits on each `AttackData`. **The `HitShape` on the `AttackData` resource is the single source of truth** for where and when an attack hits. There is one data path, the one spec 0002 and Gameplay PR #44 already use: one `AttackData` file per attack in `data/skills/`, so the combo hits are `data/skills/warrior_axe_basic_1.tres` to `_3.tres` (today's `warrior_axe_basic.tres` becomes hit 1). PR #44's `shape` enum, `attack_range` and `arc_degrees` fields are the first cut of `HitShape`: `shape` becomes `kind`, `attack_range` becomes `radius` (arcs) or `length` (lines and capsules), and `arc_degrees` becomes `angle`. Width, sweep direction and the contact window are added when sweeps and thrusts are built, and the three old fields move into `HitShape` in the same PR, so there is never a second copy of a number. Skill animation, VFX and sound timings (`SkillFx`, PR 32) read their contact time from the same `AttackData`, never from their own constants. Art authors the clip's contact markers from those values, never the other way round, so the debug overlay of the shape must line up with the weapon trail. Every weapon scene carries a `WeaponTip` marker node at the far end of its striking edge (axe blade, sword point, shield face, staff head), so tests can read where the weapon actually went. Root-motion distance in lunges and charges equals the gameplay distance exactly.
 
 See [class-identity-hit-shapes.svg](../images/class-identity-hit-shapes.svg) for the shapes from above.
 
@@ -112,7 +112,8 @@ Other rules for every class:
 - Weapon trail on every melee swing and staff gesture, tinted by damage type (Physical is a pale silver).
 - The weapon's weight shows: anticipation before heavy swings, overshoot and settle after them. Light weapons skip the overshoot.
 - Gear and cloth follow the body (M, 2026-12-18), and no weapon clips through the body or cape in idle.
-- Clip timing equals the `AttackData` timing exactly (contact markers equal contact times), as already required for PR 32.
+- Clip timing equals the `AttackData` timing exactly: the game retimes the clip so its contact marker lands on the `AttackData` contact tick (section 5a, rule 5), as already required for PR 32.
+- Grips are held to measurable limits (section 5b).
 
 ## 5a. Strike readability and clip match (PROPOSED, 2026-12-20)
 
@@ -150,12 +151,12 @@ Peak tip speeds (32.1 and 24.0 m/s) and contact speeds (19.8 and 16.7 m/s, 62% a
 
 The v3 clips reached only 1.28 m (`twohand_cut`) and 1.54 m (`twohand_rising`) at the aim crossing; the re-keyed clips in the table below reach 2.11 to 2.23 m. Spec 0002's 3.0 m would need a 2.7 m tip reach under rule 3, more than the 2.5 m best case. M approved on 2026-12-20 cutting the two-handed axe to **2.5 m** and setting every melee weapon's range from how it is really held and swung (see the table below). Section 1's Warrior fighting range is now 0 to 2.5 m and magnetism reaches out to 4.5 m; the Leap (5 m) and the 7 to 8 m gap-closers cover the difference. DPS is unchanged because range does not enter it.
 
-**Melee ranges (DECIDED by M, 2026-12-20).** Each range is the clip's measured reach at its `contact` marker plus 0.3 m (rule 3). Reach is from the hero's root on the clip's first frame to the weapon's farthest point; the measurements and contact frames are in `docs/animation/weapon-handling.md` (PR 54). `AttackData` takes the range from this table and the contact time from the clip's `contact` marker. Reaches are re-measured after the rebuild on the new body (2026-12-20); the weapon rework thread flags any later move over 5 cm and this table is updated.
+**Melee ranges (DECIDED by M, 2026-12-20).** Each range is the clip's measured reach at its `contact` marker plus 0.3 m (rule 3). Reach is from the hero's root on the clip's first frame to the weapon's farthest point; the measurements and contact frames are in `docs/animation/weapon-handling.md` (PR 54). `AttackData` takes the range from this table. It does **not** take its timing from the clip: the windup and recovery stay `AttackData`'s own (spec 0002, PLACEHOLDER until the tempo pass, #67), and the clip is retimed to them by rule 5. The contact frame column is only what rule 5 divides by. Reaches are re-measured after the rebuild on the new body (2026-12-20); the weapon rework thread flags any later move over 5 cm and this table is updated.
 
 | Weapon | Attack (clip) | Contact frame (60 fps) | Reach at contact (m) | Range (m) |
 | --- | --- | --- | --- | --- |
 | Sparth (two-handed axe) | Hit 1 cut (`twohand_cut`) | 32 | 2.23 | 2.5 |
-| Sparth | Hit 2 rising cut (`twohand_rising`) | 29 | 2.11 | 2.5 (0.09 m short of rule 3; re-key tracked on #80) |
+| Sparth | Hit 2 rising cut (`twohand_rising`) | 29 | 2.11 | 2.5. PLACEHOLDER: the clip is 0.09 m short of rule 3, so its reach clip test is expected to fail until the re-key on #80 lands |
 | Sparth | Hit 3 chop (`twohand_chop`) | 32 | 2.21 | 2.5 |
 | Sparth | Butt jab, later skill (`twohand_jab`) | 18 | 1.12 | 1.4 |
 | Bearded axe (one-hander) | Hit 1 cut (`sword_a_targe`) | 15 | 2.11 | 2.4 |
@@ -169,7 +170,29 @@ The v3 clips reached only 1.28 m (`twohand_cut`) and 1.54 m (`twohand_rising`) a
 
 Shape angles (150°, 120° and so on) stay as in sections 3 and 4; only the radius or length comes from this table. Magnetism's reach + 2.0 m uses these ranges.
 
+**Worked retime, the three Sparth hits against spec 0002's placeholder axe timing (windup 0.40 s, recovery 0.45 s).** Clip lengths from `docs/animation/weapon-handling.md` (PR 54); contact frames from the table above.
+
+| Clip | Length | Contact (frame / 60) | Windup rate (contact / 0.40) | Recovery rate ((length - contact) / 0.45) | Rule 5 |
+| --- | --- | --- | --- | --- | --- |
+| `twohand_cut` | 1.10 s | 0.533 s | 1.33 | 1.26 | pass |
+| `twohand_rising` | 1.00 s | 0.483 s | 1.21 | 1.15 | pass |
+| `twohand_chop` | 1.15 s | 0.533 s | 1.33 | 1.37 | pass |
+
+So a tester asserts the contact at 0.40 s (tick 48 at 120 Hz, tick 24 at 60 Hz, ± 1 tick), never at 0.533 s, and DPS stays 18 / 0.85 = 21.2. If the tempo pass shortens the axe windup below 0.36 s, `twohand_cut` and `twohand_chop` pass 1.5 and must be re-keyed, not sped up.
+
 **Paired daggers (PROPOSED).** The keyed clips have a lead-hand jab (`skean_jab`) and a main-hand forehand slash (`skean_slash`, crosses ±45° in 0.10 s). Hits 1 and 2 above now use those, which keeps the left-right alternation without a reverse-grip slash. The reverse grip moves to skills (downward stabs). The cross cut is still missing. Rules 1 to 3 apply when the dagger `AttackData` is written (not an Alpha weapon): today `skean_jab` points 23° off the aim line at contact (fails rule 1's 15°), and the tips reach only 0.67 m (slash) and 0.85 m (jab), so the dagger ranges must be set from re-keyed clips, not the other way round. The re-keyed clips now set them (melee ranges table above).
+
+## 5b. Grips you can measure (PROPOSED, 2026-12-20)
+
+Section 5 says hands are locked to the weapon with IK. These are the numbers that make that testable. They use the measurements Animation's `tools/animation/clip_checks.py` (PR 54) already takes, so the limits here and in the tool are one set of numbers.
+
+| Check | Limit | Clips | Why |
+| --- | --- | --- | --- |
+| Grip gap: palm skin (knuckle line and palm pad) to the handle surface, at `grip_main` and, on two-handed weapons and the staff, `grip_off` | ≤ 2.0 cm on every frame (`GRIP_LIMIT`) | Every clip that holds the weapon: idle, walk, run, carry, attacks, hit reactions, dodges | A gap of a few centimetres reads from the game camera as a floating hand. PR 32's warrior misses the haft by 49 to 58 cm in idle; this check fails that clip. |
+| Wrist flexion or deviation from the rest pose | ≤ 70° on every frame (`WRIST_LIMIT`) | Same | Past about 70° a real wrist cannot carry a weight, and the forearm skin pinches (#64). |
+| Collarbone (`LeftShoulder` / `RightShoulder`) turn | ≥ 5° in any clip where that hand rises above the chest (`clip_checks.py` reports 0 for a collarbone that is never posed) | Attacks, bow draw, staff casts | A hand raised overhead with an unposed collarbone gives the stiff, code-keyed shoulder that M rejected (2026-12-19). |
+
+Worked example: `twohand_rising` peaks at a 77° wrist (#80), so today it fails the wrist line as well as rule 3's reach; both are fixed by the same re-key.
 
 ## 6. Proposed changes to the skill list
 
@@ -197,12 +220,14 @@ Exact timings and speeds (tempo pass), passive numbers, gear and stats (Gear thr
 - Gap-closers: from 8 m the Warrior is in melee reach of the target in under 1.0 s, counting from the press (Shield Rush and Headlong each arrive within 0.3 s); stop at the first enemy (Shield Rush) or pass through (Headlong); input buffered during travel fires on arrival; knockback does not move the hero during travel.
 - Combo: three attacks in a row play hits 1, 2, 3; a 0.6 s gap resets to hit 1; average DPS over the chain equals spec 0002 within 1%.
 
-**Clip tests (Animation, `tools/animation/tests`, from section 5a, one per melee strike clip):**
+**Clip tests (Animation, `tools/animation/tests`, from sections 5a and 5b, one per melee strike clip).** They need two things that are not on `main` yet, so QA runs them only once both land: PR 54's `tools/animation/keyed_motion.py` and `clip_checks.py` (tip track, grip gap, wrist and collarbone), and spec 0003's 120 Hz physics tick (until then, read "1 tick" as 1/60 s):
 
 - The contact marker is within 1 tick (1/120 s) of the aim crossing (sweep), full extension (thrust) or the floor touch (chop).
 - Across the `HitShape` arc, every tip sample is 0.3 to 2.0 m high.
 - Tip reach at the contact marker is at least range - 0.3 m.
 - Tip speed on the contact frame is at least 50% of peak.
 - Both retime rates are between 0.75 and 1.5 against the clip's `AttackData`.
+- Grip gap ≤ 2.0 cm at every grip socket the weapon uses, on every frame of every clip that holds it, idle, walk and run included.
+- Wrist ≤ 70° on every frame; collarbone turn ≥ 5° in any clip where that hand rises above the chest.
 
 **Playtest (QA, per class, on the test floor with five chasers):** can a new player name the class from a muted, silhouette-only clip? Does the Warrior reach the pack in under a second from 8 m? Does every swing hit what the weapon visibly passed through, and nothing it did not? Turn on the hit-shape overlay and check it against the weapon trail. The overlay is drawn 1.0 m above the floor, at the middle of the body band, not on the floor: from the 35.264° camera a trail at body height shows well above its ground point, so a floor overlay could never line up with it.
