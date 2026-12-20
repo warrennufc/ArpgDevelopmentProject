@@ -15,6 +15,12 @@ func test_zero_yaw_keeps_axes() -> void:
 	)
 
 
+func test_camera_has_no_zoom_controls() -> void:
+	var rig: IsometricCamera = CameraRigScript.new()
+	assert_false(rig.has_method("set_zoom"), "the isometric view is fixed; no zoom")
+	rig.free()
+
+
 func test_screen_up_matches_camera_view_direction() -> void:
 	# Pressing "up" must move the player away from the camera, along the
 	# camera's forward vector flattened onto the ground.
@@ -28,10 +34,27 @@ func test_screen_up_matches_camera_view_direction() -> void:
 	rig.free()
 
 
-func test_zoom_is_clamped() -> void:
+func test_mouse_wheel_leaves_ortho_size_unchanged() -> void:
 	var rig: IsometricCamera = CameraRigScript.new()
-	rig.set_zoom(1000.0)
-	assert_eq(rig.ortho_size, rig.max_ortho_size)
-	rig.set_zoom(-5.0)
-	assert_eq(rig.ortho_size, rig.min_ortho_size)
+	var cam := Camera3D.new()
+	cam.name = "Camera3D"
+	rig.add_child(cam)
+	tree.root.add_child(rig)
+	var before := rig.ortho_size
+	for button in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		var event := InputEventMouseButton.new()
+		event.button_index = button
+		event.pressed = true
+		tree.root.push_input(event)
+	assert_eq(rig.ortho_size, before)
+	assert_eq(cam.size, before)
 	rig.free()
+
+
+func test_follow_catches_up_within_point_three_seconds() -> void:
+	var position := Vector3.ZERO
+	var target := Vector3(10, 0, 0)
+	for i in 18:  # 0.3 s at 60 frames per second
+		position = IsometricCamera.follow_step(position, target, 10.0, 1.0 / 60.0)
+	assert_true(position.x >= 9.5, "camera only reached %s" % position.x)
+	assert_true(position.x < 10.0, "camera should lag, not snap")

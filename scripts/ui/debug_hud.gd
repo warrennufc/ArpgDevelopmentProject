@@ -17,7 +17,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var lines := PackedStringArray(
 		[
-			"WASD / arrows: move   Shift: sprint   Left click: move to cursor   Wheel: zoom",
+			"WASD / arrows: move (hero faces the cursor)",
 		]
 	)
 	if _player and _player.health:
