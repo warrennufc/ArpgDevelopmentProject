@@ -1106,31 +1106,73 @@ def castaway_hair():
         lip = (c.x / 0.034) ** 2 + ((c.z - (mouth_z - 0.007)) / 0.013) ** 2 < 1 and c.y < cy - 0.09
         out = (c.y > front_y or c.z < h0.z - 0.1 or c.z > cheek_line(c.x) or lip
                or (abs(c.x) > 0.075 and c.z < mouth_z - 0.03 + 0.4 * (abs(c.x) - 0.075)))  # neck sides
-        if out:
-            beard_edge.append(c.copy())
+        must = abs(c.x) < 0.03 and mouth_z < c.z < mouth_z + 0.018 and c.y <= front_y and not lip
+        if out and not must:
+            nose = abs(c.x) < 0.035 and mouth_z < c.z < mouth_z + 0.028
+            if not (lip or nose):  # lips and nose don't fade the moustache (it would turn to stubs)
+                beard_edge.append(c.copy())
         elif c.z > cheek_line(c.x) - 0.008 and abs(c.x) > 0.035:
             # top band: roots slide up onto the cheek line so the card tops form one even edge
-            roots.append((Vector((c.x, c.y, cheek_line(c.x) - 0.0015)), v.normal.copy()))
+            roots.append((Vector((c.x, c.y, cheek_line(c.x) - 0.005)), v.normal.copy()))
         else:
             roots.append((c.copy(), v.normal.copy()))
     chin_z = mouth_z - 0.04
 
+    stash = {"m": False}
+
+    def is_moustache(p):  # upper lip, between the nostrils and the mouth corners
+        return p.z > mouth_z and abs(p.x) < 0.045
+
     def beard_flow(p, nrm, d, i, rng):  # hangs down and a little forward; moustache sweeps out
-        if p.z > mouth_z and abs(p.x) < 0.045 and i < 3:  # moustache: out over the corners of the mouth
-            return Vector((math.copysign(0.8, p.x or 1), -0.15, -0.55)).normalized()
+        if i == 0:
+            stash["m"] = is_moustache(p)
+        if stash["m"]:
+            # moustache: centre hairs fall onto the lip, outer ones sweep out and down past the
+            # corners of the mouth into the beard (one combed mass, the mouth line stays clear)
+            side = min(1.0, abs(p.x) / 0.032)
+            out_ = math.copysign(0.2 + 0.75 * side, p.x or 1) * (1.0 if i < 3 else 0.5)
+            w_ = 0.7 if i == 0 else 0.45  # once combed, a moustache hair keeps its line (no frizz)
+            return (Vector((out_, -0.3, -1.0)).normalized() * w_ + d * (1 - w_)).normalized()
         # hangs down, curling in under the chin toward the throat at the ends
-        return (Vector((rng.uniform(-0.06, 0.06), -0.35 + 0.12 * i, -1)) * 0.6 + d * 0.4).normalized()
+        # below the chin the sides gather in toward the middle: the beard narrows to a rounded tip
+        gather = -p.x * 4.0 * min(1.0, max(0.0, (chin_z + 0.01 - p.z) / 0.04))
+        return (Vector((gather + rng.uniform(-0.03, 0.03), -0.35 + 0.12 * i, -1)) * 0.6 + d * 0.4).normalized()
 
     def beard_len(p, rng):  # trimmed: every lock ends on one rounded line below the chin
-        if p.z > mouth_z and abs(p.x) < 0.045:
-            return 0.022 * rng.uniform(0.95, 1.05)  # moustache
-        bottom = chin_z - 0.045 + 6.0 * p.x * p.x
+        if is_moustache(p):
+            side = min(1.0, abs(p.x) / 0.032)
+            centre = max(0.006, (p.z - (mouth_z + 0.005)) * 1.0)  # stops at the edge of the upper lip
+            k = side * side * (3 - 2 * side)
+            return (centre * (1 - k) + 0.035 * k) * rng.uniform(0.92, 1.05)
+        # rounded in front, and from the side the beard hangs lowest at the front, rising to the throat
+        bottom = chin_z - 0.055 + 10.0 * p.x * p.x + 0.35 * max(0.0, p.y - (cy - 0.07))
         return max(0.012, min(0.1, (p.z - bottom) * 1.05 + 0.01)) * rng.uniform(0.95, 1.05)
 
     beard, beard_cards = locks("Head_Beard", roots, beard_flow, count=2000, length=beard_len,
-                               width=(0.006, 0.01), segs=5, lift=0.003, seed=9, taper=0.5, kink=0.04, tip=1.5,
-                               mass=(0.55, 4000), card=(M["haircards"], 4), edge=(beard_edge, 0.02))
-    cards = join("Head_HairCards", [top_cards, beard_cards, eyebrows()])
+                               width=(0.007, 0.012), segs=5, lift=0.003, seed=9, taper=0.5, kink=0.04, tip=1.5,
+                               mass=(1.0, 5000), card=(M["haircards"], 4), edge=(beard_edge, 0.03),
+                               conform=0.0012, root=0.6,
+                               inside=lambda q: abs(q.x) < 0.035 or q.z < cheek_line(q.x) - 0.001,
+                               clump=0.45, clump_n=90)
+    # outline layer: short, thin, dense hairs lying flat along the cheek line, combed down and back
+    # along the jaw, so the beard's top edge is a soft fringe on the skin instead of card ends
+    rim = []
+    for v in BODY.data.vertices:
+        c = v.co
+        if c.y > cy + 0.02 or abs(c.x) < 0.032 or c.y > front_y:
+            continue
+        cl = cheek_line(c.x)
+        if cl - 0.012 < c.z < cl - 0.0005:
+            rim.append((c.copy(), v.normal.copy()))
+
+    def rim_flow(p, nrm, d, i, rng):
+        return Vector((math.copysign(0.12, p.x), 0.3, -1)).normalized()
+
+    rim_cards, = locks("Head_BeardRim", rim, rim_flow, count=500, length=(0.007, 0.013),
+                       width=(0.0016, 0.0028), segs=3, lift=0.0007, seed=31, taper=0.6, kink=0.03, tip=1.2,
+                       card=(M["haircards"], 4), hug=True,
+                       inside=lambda q: q.z < cheek_line(q.x) - 0.0005)
+    cards = join("Head_HairCards", [top_cards, beard_cards, rim_cards, eyebrows()])
     bind(cards)
     # no stubble shell: its cut edge showed as dark tabs along the cheek line; stubble is painted
     # into the skin (build_body_mh.paint_skin) and the beard volume fills gaps under the cards
@@ -1141,6 +1183,8 @@ def eyebrows():
     """Eyebrows as short hair cards (same strand material as the hair), growing from the brow ridge,
     sweeping outward and a little up. Lashes are painted as a dark lid line in the skin instead:
     cards that small floated off the lid and read as specks."""
+    from mathutils.kdtree import KDTree
+
     out = []
     for kind in ("brow",):
         roots = []
@@ -1158,12 +1202,31 @@ def eyebrows():
                     roots.append((c.copy(), n.copy()))
 
         if kind == "brow":
-            def flow(p, nrm, d, i, rng):  # outward along the brow, inner hairs more upward
-                sg = 1 if p.x > 0 else -1
-                up = 0.9 if abs(p.x) < 0.02 else 0.25
+            eyes = {1: 0.0, -1: 0.0}
+            for side in ("Left", "Right"):
+                ex = ARM.data.bones[side + "Eye"].head_local.x
+                eyes[1 if ex > 0 else -1] = ex
+            rk = KDTree(len(roots))
+            for k, (q0, _n) in enumerate(roots):
+                rk.insert(q0, k)
+            rk.balance()
+            brow_edge = [v.co.copy() for v in BODY.data.vertices
+                         if abs(v.co.z - roots[0][0].z) < 0.03 and v.normal.y < -0.3 and 0.003 < rk.find(v.co)[2] < 0.01]
+
+            def flow(p, nrm, d, i, rng):  # inner hairs stand up and out, the rest comb out along the
+                sg = 1 if p.x > 0 else -1  # brow, and the tail turns slightly down
+                dx = (p.x - eyes[sg]) * sg
+                t = min(1.0, max(0.0, (dx + 0.017) / 0.043))  # 0 inner end .. 1 tail
+                up = 0.9 * (1 - t) ** 2 + 0.25 - 0.4 * t * t
                 return Vector((sg, 0.0, up)).normalized()
-            c = locks("Head_Brows", roots, flow, count=300, length=(0.006, 0.01), width=(0.0012, 0.0022), segs=3,
-                      lift=0.0012, seed=21, taper=0.6, kink=0.05, tip=1.2, card=(M["haircards"], 4))
+
+            def blen(p, rng):  # longer in the head of the brow, short at the tail
+                sg = 1 if p.x > 0 else -1
+                t = min(1.0, max(0.0, ((p.x - eyes[sg]) * sg + 0.017) / 0.043))
+                return (0.0095 - 0.004 * t) * rng.uniform(0.85, 1.1)
+            c = locks("Head_Brows", roots, flow, count=640, length=blen, width=(0.0008, 0.0014), segs=3,
+                      lift=0.0005, seed=21, taper=0.45, kink=0.02, tip=1.4, card=(M["haircards"], 4), hug=True,
+                      root=0.6, edge=(brow_edge, 0.004))
         else:
             def flow(p, nrm, d, i, rng):  # lashes curl out from the lid, then up
                 return Vector((0.15 if p.x > 0 else -0.15, -1.0, 0.25 + 0.35 * i)).normalized()
@@ -1174,7 +1237,8 @@ def eyebrows():
 
 
 def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, taper=0.85, flat=0.4,
-          kink=0.18, tip=1.0, mass=None, card=None, edge=None):
+          kink=0.18, tip=1.0, mass=None, card=None, edge=None, conform=0.0, hug=False, root=0.25,
+          inside=None, clump=0.0, clump_n=60):
     """Hair locks: tapered, flattened three-sided tubes grown from ROOTS (point, normal), each step
     steered by FLOW(p, n, d, i, rng) and kept just off the skin. LENGTH is a (min, max) range or a
     function (p, rng). Rigid on the Head bone.
@@ -1188,7 +1252,14 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
     lying along the skin at a random height in LIFT..2.5*LIFT so cards stack in layers, UVs on one
     random column of the strand texture). Returns (volume, cards) then; the volume needs MASS.
     EDGE = (outside points, width): locks within WIDTH of the nearest outside point get thinner and
-    shorter, so the outline of a beard or hairline fades out smoothly instead of ending in clumps."""
+    shorter, so the outline of a beard or hairline fades out smoothly instead of ending in clumps.
+    CONFORM = gap in m: after the volume is built, card points that sit inside it are pushed out onto
+    its surface (gap plus a per-card layer offset), so a thick volume (a full beard) carries the cards
+    on its outside like real hair lying on a beard, instead of hiding them.
+    HUG keeps every point within about twice its gap of the skin (short hairs on a curved surface,
+    such as brows, follow the curve instead of leaving it on a tangent). ROOT is the card width at
+    the root as a share of the full width (narrow roots soften a hairline; wider ones avoid a
+    sawtooth along a beard's cheek line). INSIDE(q) -> bool rejects scattered roots outside a line."""
     from mathutils.bvhtree import BVHTree
 
     rng = random.Random(seed)
@@ -1215,7 +1286,7 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
         p, nrm = base_roots[tries % len(base_roots)]
         t = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * 0.006
         q = p + t - nrm * t.dot(nrm)
-        if kd is not None and kd.find(q)[2] < kr.find(q)[2]:
+        if (kd is not None and kd.find(q)[2] < kr.find(q)[2]) or (inside and not inside(q)):
             continue  # jittered across the boundary: keep the outline clean
         roots.append((q, nrm))
     bm = bmesh.new()
@@ -1251,7 +1322,7 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
             up = up.normalized() if up.length > 1e-6 else ups[i]
             sd = tg.cross(up).normalized()
             r = w * (1 - taper * (i / segs) ** tip)
-            r *= min(1.0, 0.25 + 2.5 * i / segs)  # narrow at the root: soft hairline, no card edges
+            r *= min(1.0, root + 2.5 * i / segs)  # narrow at the root: soft hairline, no card edges
             ring = (bm.verts.new(c - sd * r), bm.verts.new(c + sd * r))
             if prev:
                 bm.faces.new((prev[0], prev[1], ring[1], ring[0]))
@@ -1259,6 +1330,7 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
                 uvs.append(((u0, 1 - (i - 1) / segs), (u1, 1 - (i - 1) / segs), (u1, 1 - i / segs), (u0, 1 - i / segs)))
             prev = ring
 
+    paths = []
     for p, nrm in roots[:count]:
         if nrm.length < 0.5:
             continue
@@ -1282,7 +1354,7 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
             if n2 is None:
                 n2 = nrm
             gap = lf + 0.003 * i / segs
-            if loc is not None and (q - loc).dot(n2) < gap:
+            if loc is not None and ((q - loc).dot(n2) < gap or (hug and (q - loc).length > gap * 2)):
                 q = loc + n2 * gap
             pts.append(q.copy())
             ups.append(n2.copy())
@@ -1290,14 +1362,37 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
             jit += field(q, i) * kink * 0.65
             d = (flow(q, n2, d, i + 1, rng) * 0.75 + d * 0.25 + jit).normalized()
             q = q + d * (L / segs)
+        paths.append((pts, ups, w, fade, rng.randrange(card[1]) if card else 0))
+    if clump > 0 and len(paths) > clump_n:
+        # clumps: each lock bends toward the nearest of a few guide locks, more toward the tip, so the
+        # hair gathers into coherent locks instead of separate strips
+        from mathutils.kdtree import KDTree
+
+        gi = list(range(0, len(paths), max(1, len(paths) // clump_n)))
+        gk = KDTree(len(gi))
+        for k, j in enumerate(gi):
+            gk.insert(paths[j][0][0], k)
+        gk.balance()
+        for pts, ups, w, fade, col in paths:
+            g = paths[gi[gk.find(pts[0])[1]]][0]
+            off = pts[0] - g[0]
+            for i in range(1, segs + 1):
+                t = i / segs
+                tgt = g[min(i, len(g) - 1)] + off * (1 - 0.6 * t)
+                pts[i] = pts[i].lerp(tgt, clump * t ** 0.8)
+                loc, n2, _, _ = skin.find_nearest(pts[i])
+                if loc is not None and (pts[i] - loc).dot(n2) < lift:
+                    pts[i] = loc + n2 * lift
+    for pts, ups, w, fade, col in paths:
         if card:
-            strip(pts, ups, w, rng.randrange(card[1]))
+            strip(pts, ups, w, col)
         else:
             tube(bm, pts, ups, w, sides, flat, 1.0)
         if mb is not None:  # the volume follows the lock but stops short of its tip
             sunk = [c - u * w * 0.6 for c, u in zip(pts, ups)]  # sits under the locks, toward the skin
             # near the outline the volume thins and sinks so its edge hides under the cards
-            tube(mb, [pts[0] - ups[0] * lift * (2 - fade)] + sunk[1:], ups, w, 6, 0.7, mass[0] * (0.35 + 0.65 * fade))
+            tube(mb, [pts[0] - ups[0] * lift * (2 - fade)] + sunk[1:], ups, w, 6, 0.7,
+                 mass[0] * (0.12 + 0.88 * fade ** 1.5))
     me = bpy.data.meshes.new(name + ("Cards" if card else ""))
     if card:
         uvl = bm.loops.layers.uv.new("UVMap")
@@ -1326,6 +1421,42 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
         dec = mo.modifiers.new("d", "DECIMATE")
         dec.ratio = min(1.0, mass[1] / max(1, sum(len(f.vertices) - 2 for f in mm.polygons)))
         apply_all(mo)
+        if kd is not None:  # the volume thins to nothing toward the outline: no wall, no ragged rim
+            for v in mo.data.vertices:
+                loc, n2, _, _ = skin.find_nearest(v.co)
+                if loc is None:
+                    continue
+                t_ = min(1.0, kd.find(loc)[2] / edge[1])
+                f = t_ * t_ * (3 - 2 * t_)
+                h = (v.co - loc).dot(n2)
+                if h > 0:
+                    v.co = v.co - n2 * h * (1 - max(f, 0.08))
+        if card and conform > 0:
+            # lift whole rings (both card edges together, smoothed along the card) so a card lies on
+            # the volume as one flat strip; pushing single vertices crumpled the cards into flakes
+            vol = BVHTree.FromObject(mo, bpy.context.evaluated_depsgraph_get())
+            vs, nr = cards.data.vertices, segs + 1
+            for k in range(len(vs) // (2 * nr)):
+                g = conform * (1.0 + 2.5 * (k * 0.618034 % 1.0))  # layered: cards stack
+                ids = [(2 * (k * nr + i), 2 * (k * nr + i) + 1) for i in range(nr)]
+                offs, nrms = [], []
+                for a, b in ids:
+                    c = (vs[a].co + vs[b].co) * 0.5
+                    loc, nv, _, _ = vol.find_nearest(c)
+                    if loc is None or nv.z > 0.3:  # not over the upper rim (stood cards up into spikes)
+                        offs.append(0.0)
+                        nrms.append(Vector((0, 0, 0)))
+                    else:
+                        offs.append(max(0.0, g - (c - loc).dot(nv)))
+                        nrms.append(nv)
+                for _ in range(2):
+                    offs = [max(offs[i], (offs[max(i - 1, 0)] + offs[i] + offs[min(i + 1, nr - 1)]) / 3)
+                            for i in range(nr)]
+                for i, (a, b) in enumerate(ids):
+                    nv = nrms[i] if nrms[i].length > 0.5 else next((q for q in nrms if q.length > 0.5), None)
+                    if nv is not None and offs[i] > 0:
+                        vs[a].co += nv * offs[i]
+                        vs[b].co += nv * offs[i]
         finish(mo, M["hair"])
         ob = join(name, [ob, mo]) if ob else mo
         ob.name = name
