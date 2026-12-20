@@ -26,7 +26,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import grip  # noqa: E402
-from key_bow import UP, curl, frame3, hand_axes, orient_hand, turn_about, two_bone  # noqa: E402
+from key_bow import UP, curl, frame3, hand_axes, two_bone  # noqa: E402
 
 FWD = Vector((0, -1, 0))
 RIGHT = FWD.cross(UP)  # -X
@@ -38,6 +38,7 @@ def args():
     p.add_argument("--blend", required=True)
     p.add_argument("--clips", required=True)
     p.add_argument("--weapon", default="MainHand_Sparth")
+    p.add_argument("--spacing", type=float, default=0.32, help="polearm: metres between the hands")
     p.add_argument("--out", required=True)
     return p.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
 
@@ -83,100 +84,131 @@ def bake_clip(rig, base, name, pose_fn):
     print(f"  {name}: {len(poses)} frames")
 
 
-def polearm(rig, a):
+def rest_hands(rig):
+    """Each hand's rest matrix, knuckle point, knuckle line and palm normal."""
     vl, pb = bpy.context.view_layer, rig.pose.bones
-    weapon = bpy.data.objects[a.weapon]
-    target = bpy.data.objects["LeftGrip_" + a.weapon]
     rig.animation_data.action = None
     for b in pb:
         b.matrix_basis = Matrix.Identity(4)
     vl.update()
-    # weapon and off-hand pose relative to the main hand, from the rest pose
+    out = {}
+    for side in ("Left", "Right"):
+        k, across, palm = hand_axes(pb, side)
+        out[side] = (pb[side + "Hand"].matrix.copy(), k, across, palm)
+    return out
+
+
+def place_hand(pb, side, rest, across_t, palm_t, knuckle_t, pole):
+    """Put a hand with its knuckle line along across_t, palm facing palm_t and knuckles at
+    knuckle_t; the arm reaches it with the two-bone IK (elbow toward pole)."""
+    m0, k0, across0, palm0 = rest[side]
+    rot = frame3(across_t, palm_t) @ frame3(across0, palm0).transposed()
+    m = (rot @ m0.to_3x3()).to_4x4()
+    m.translation = knuckle_t - rot @ (k0 - m0.translation)
+    two_bone(pb, side, m.translation, pole)
+    pb[side + "Hand"].matrix = m
+    bpy.context.view_layer.update()
+
+
+def polearm(rig, a):
+    """Low guard: shaft pointing forward and up in front of the body, head ahead of the
+    hero, main hand forward on the shaft, off hand behind it at the belly; both palms
+    wrap the shaft from below and the thumbs point at the head."""
+    vl, pb = bpy.context.view_layer, rig.pose.bones
+    weapon = bpy.data.objects[a.weapon]
+    rest = rest_hands(rig)
     hand_rest = pb["RightHand"].matrix.copy()
-    w_in_hand = hand_rest.inverted() @ weapon.matrix_world
-    left_in_w = weapon.matrix_world.inverted() @ target.matrix_world
-    k, _, _ = hand_axes(pb, "Right")
+    k, across_r, palm_r = hand_axes(pb, "Right")
     verts = [weapon.matrix_world @ v.co for v in weapon.data.vertices]
     centroid, d, _, _ = grip.pca(verts)  # a long weapon: its main axis is the shaft
-    c = centroid + d * (k - centroid).dot(d)  # where the hand sits on it
+    c = centroid + d * (k - centroid).dot(d)  # where the main hand sits on it
+    r = 0.019
     far = [p for p in verts if abs((p - c).dot(d)) > 0.25]
     spread = {s: max((((p - c) - d * (p - c).dot(d)).length for p in far if (p - c).dot(d) * s > 0), default=0)
               for s in (1, -1)}
     to_head = d if spread[1] > spread[-1] else -d
-    blade_pts = [p for p in far if (p - c).dot(to_head) > 0.25]
-    bc = sum(blade_pts, Vector()) / len(blade_pts)
-    blade = (bc - c) - to_head * (bc - c).dot(to_head)
-    blade.normalize()
+    thumb = 1.0 if across_r.dot(to_head) > 0 else -1.0  # knuckle line vs head, kept for both hands
     hr = hand_rest.to_3x3()
-    head_l, blade_l, c_l = hr.inverted() @ to_head, hr.inverted() @ blade, hand_rest.inverted() @ c
+    head_l, palm_l, c_l = hr.inverted() @ to_head, hr.inverted() @ palm_r, hand_rest.inverted() @ c
 
     def pose():
         chest, fwd, right = chest_frame(pb)
-        fwd = (fwd + FWD).normalized()  # follow half the chest's twist: alive, but facing the way we go
+        fwd = (fwd + FWD * 2).normalized()  # a little of the chest's twist, mostly the way we go
         right = fwd.cross(UP)
-        grip_pt = chest + fwd * 0.38 - right * 0.02 - UP * 0.24
-        # shaft up across the body: head above the main-hand shoulder, both hands in front
-        s_dir = (fwd * 0.25 + UP * 0.75 + right * 0.60).normalized()
-        edge = (fwd - s_dir * fwd.dot(s_dir)).normalized()  # blade edge forward and down
-        rot = frame3(s_dir, edge) @ frame3(head_l, blade_l).transposed()
+        s_dir = (fwd * 0.80 + UP * 0.50 + right * 0.20).normalized()
+        below = (-UP + s_dir * s_dir.dot(UP)).normalized()  # under the shaft
+        main_pt = chest + fwd * 0.40 + right * 0.10 - UP * 0.32
+        off_pt = main_pt - s_dir * a.spacing
+        # main hand: palm up under the shaft, the weapon follows the hand
+        p_main = (-below + right * 0.6)
+        p_main = (p_main - s_dir * p_main.dot(s_dir)).normalized()
+        rot = frame3(s_dir, p_main) @ frame3(head_l, palm_l).transposed()
         hand = rot.to_4x4()
-        hand.translation = grip_pt - rot @ c_l
+        hand.translation = main_pt - rot @ c_l
         sr = pb["RightUpperArm"].head.copy()
-        two_bone(pb, "Right", hand.translation, sr + right * 0.35 - UP * 0.3 - fwd * 0.15)
+        two_bone(pb, "Right", hand.translation, sr + right * 0.3 - UP * 0.4 + fwd * 0.05)
         pb["RightHand"].matrix = hand
         vl.update()
-        wm = pb["RightHand"].matrix @ w_in_hand
-        lm = wm @ left_in_w
+        # off hand: from below and the left, knuckles along the shaft, thumb toward the head
+        p_off = (-below - right * 0.6)
+        p_off = (p_off - s_dir * p_off.dot(s_dir)).normalized()
+        m0, k0, across0, palm0 = rest["Left"]
+        hand_dir = (k0 - m0.translation).normalized()
+        rot_l = frame3(s_dir * thumb, p_off) @ frame3(across0, palm0).transposed()
+        k_t = off_pt - p_off * (r + grip.PALM) + (rot_l @ hand_dir) * 0.012
         sl = pb["LeftUpperArm"].head.copy()
-        two_bone(pb, "Left", lm.translation, sl - right * 0.35 - UP * 0.35 - fwd * 0.1)
-        pb["LeftHand"].matrix = lm
-        vl.update()
+        place_hand(pb, "Left", rest, s_dir * thumb, p_off, k_t, sl - right * 0.3 - UP * 0.4 + fwd * 0.05)
 
     for clip in a.clips.split(","):
         bake_clip(rig, bpy.data.actions[clip], clip + "_carry", pose)
 
 
 def bow(rig, a):
+    """Low ready: bow upright in front of the belly, tipped forward, arrow pointing ahead
+    and down; the draw hand hooks the string just in front of the body."""
     vl, pb = bpy.context.view_layer, rig.pose.bones
+    rest = rest_hands(rig)
     bow_grip = {}
+    state = {}
 
     def pose():
         chest, fwd, right = chest_frame(pb)
-        for name, share in (("Spine", 0.3), ("Chest", 0.35), ("UpperChest", 0.35)):
-            turn_about(pb, name, math.radians(-22) * share)
-        turn_about(pb, "Head", math.radians(18))
-        chest, fwd, right = chest_frame(pb)
+        fwd = (fwd + FWD * 2).normalized()
+        right = fwd.cross(UP)
+        aim = (fwd - UP * 0.25).normalized()
+        stave = (UP + fwd * 0.45 + right * 0.25)
+        stave = (stave - aim * stave.dot(aim)).normalized()
+        side = aim.cross(stave).normalized()  # points to the hero's right
+        g = chest + fwd * 0.45 - UP * 0.17 - right * 0.04  # bow grip, in front of the stomach
+        r = 0.016
         sl, sr = pb["LeftUpperArm"].head.copy(), pb["RightUpperArm"].head.copy()
-        aim = FWD
-        bow_w = sl + aim * 0.36 - UP * 0.26 + RIGHT * 0.12
-        two_bone(pb, "Left", bow_w, sl - RIGHT * 0.4 - UP * 0.5)
-        stave = (UP + aim * 0.55).normalized()  # bow tipped forward, low ready
-        orient_hand(pb, "Left", stave, RIGHT, 1.0)
-        knuck, _, palm = hand_axes(pb, "Left")
-        centre = knuck + palm * (0.016 + grip.PALM)
-        back = (-aim - stave * (-aim).dot(stave)).normalized()
-        string = centre + back * 0.15 + RIGHT * 0.01 - stave * 0.02
-        wrist = string + back * 0.07 - aim * 0.0
-        two_bone(pb, "Right", wrist, sr - aim * 0.5 - UP * 0.3 + RIGHT * 0.2)
-        orient_hand(pb, "Right", stave, -RIGHT, 1.0)
+        # bow hand: knuckles up the stave, palm toward the string side (the hero's right)
+        m0, k0, across0, palm0 = rest["Left"]
+        hd = (k0 - m0.translation).normalized()
+        rot_l = frame3(stave, side) @ frame3(across0, palm0).transposed()
+        k_l = g - side * (r + grip.PALM) + (rot_l @ hd) * 0.012
+        place_hand(pb, "Left", rest, stave, side, k_l, sl - right * 0.35 - UP * 0.45 + fwd * 0.05)
+        # draw hand: fingers hooked on the string, palm toward the bow (the hero's left)
+        string = g - aim * 0.16
+        k_r = string - aim * 0.035 + stave * 0.01
+        place_hand(pb, "Right", rest, stave, -side, k_r, sr + right * 0.35 - UP * 0.45 - fwd * 0.05)
         if bow_grip:
             for n, q in bow_grip.items():
                 pb[n].rotation_quaternion = q
             vl.update()
         curl(pb, "Right", 25, 75, 40, 1.0,
              {"Proximal": Quaternion((1, 0, 0), math.radians(40)), "Distal": Quaternion((1, 0, 0), math.radians(30))})
-        return centre, stave
+        state.update(centre=g, stave=stave)
 
-    # fit the bow hand on the stave once
     base = bpy.data.actions[a.clips.split(",")[0]]
     rig.animation_data.action = base
     bpy.context.scene.frame_set(int(base.frame_range[0]))
     vl.update()
-    centre, stave = pose()
+    pose()
     for fb in [b for b in pb if b.name.startswith("Left") and any(x in b.name for x in grip.FINGERS)]:
         fb.rotation_quaternion = Quaternion()
     vl.update()
-    bow_grip.update(grip.close_hand(rig, "Left", ("cyl", centre, stave, 0.016)))
+    bow_grip.update(grip.close_hand(rig, "Left", ("cyl", state["centre"], state["stave"], 0.016)))
     for clip in a.clips.split(","):
         bake_clip(rig, bpy.data.actions[clip], clip + "_bowready", pose)
 

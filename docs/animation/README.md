@@ -87,8 +87,8 @@ python tools/animation/two_hand.py --blend /tmp/warrior_grips.blend --weapon Mai
 
 `tools/animation/carry.py` replaces only the arms over a captured idle, walk or run. It works in the chest's frame, so the weapon still bobs with the stride. M asked for both modes (2026-12-20):
 
-- `--mode polearm` writes `<clip>_carry`. The two-handed weapon is held up across the front of the body with both hands, head above the main-hand shoulder.
-- `--mode bow` writes `<clip>_bowready`. The bow is held low in front and tipped forward, with the draw hand hooked on the string, always ready to draw.
+- `--mode polearm` writes `<clip>_carry` in a low guard: the shaft points forward and up in front of the body, the main hand is forward on it, and the off hand is behind at the stomach. Both palms wrap the shaft from below, with the thumbs toward the head.
+- `--mode bow` writes `<clip>_bowready`. The bow is held upright in front of the stomach, tipped forward, with the arrow pointing ahead and a little down. The draw hand hooks the string in front of the body, ready to draw.
 
 ```
 python tools/animation/two_hand.py --blend /tmp/warrior_grips.blend --weapon MainHand_Sparth --slide 0.45 \
