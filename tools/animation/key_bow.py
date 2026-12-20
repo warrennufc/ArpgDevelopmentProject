@@ -111,6 +111,21 @@ def orient_hand(pb, side, across_t, palm_t, weight):
     set_world(pb, side + "Hand", m)
 
 
+def straight_wrist(pb, side, knuckles, weight):
+    """Keep the hand on the forearm's line (its rest set relative to the forearm) and let the
+    forearm roll the knuckle line toward `knuckles`: the archer's straight wrist."""
+    hb = pb[side + "Hand"]
+    hb.rotation_quaternion = hb.rotation_quaternion.slerp(Quaternion(), weight)
+    bpy.context.view_layer.update()
+    fa = pb[side + "LowerArm"]
+    f_dir = (fa.tail - fa.head).normalized()
+    _, across, _ = hand_axes(pb, side)
+    cur = (across - f_dir * across.dot(f_dir)).normalized()
+    want = (knuckles - f_dir * knuckles.dot(f_dir)).normalized()
+    ang = math.atan2(f_dir.dot(cur.cross(want)), cur.dot(want))
+    turn_about(pb, side + "LowerArm", ang * weight, f_dir)
+
+
 def curl(pb, side, prox, mid, dist, weight, thumb=None):
     for f in ("Index", "Middle", "Ring", "Little"):
         for seg, ang in zip(("Proximal", "Intermediate", "Distal"), (prox, mid, dist)):
@@ -156,7 +171,7 @@ def main():
         bow_w = sl + AIM * 0.50 + UP * 0.03 + RIGHT * 0.05
         cur_l = pb["LeftHand"].head.copy()
         two_bone(pb, "Left", cur_l.lerp(bow_w, up), sl + RIGHT * -0.4 + UP * -0.5)
-        orient_hand(pb, "Left", UP, RIGHT, up)
+        straight_wrist(pb, "Left", UP, up)
         # draw hand: string at brace height, then the jaw, then a short snap back
         string = bow_w - AIM * 0.14 + RIGHT * 0.02
         jaw = pb["Head"].head + AIM * 0.10 + RIGHT * 0.05 - UP * 0.05
@@ -164,7 +179,8 @@ def main():
         draw_w = draw_w.lerp(jaw - AIM * 0.10 + RIGHT * 0.04, after)
         cur_r = pb["RightHand"].head.copy()
         two_bone(pb, "Right", cur_r.lerp(draw_w, up), sr - AIM * 1.0 + RIGHT * 0.1 - UP * 0.05)
-        orient_hand(pb, "Right", UP, -RIGHT, up)
+        # an archer's wrists are straight (a cocked draw wrist measured 125-150 deg, 2026-12-20)
+        straight_wrist(pb, "Right", UP, up)
         # fingers
         if bow_grip:
             for n, q in bow_grip.items():

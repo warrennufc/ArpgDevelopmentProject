@@ -130,6 +130,7 @@ WRIST_TWIST = 70.0  # roll left in the wrist itself; the forearm should carry th
 # the heel of the hand, not along the knuckle line (Napier 1956, "The prehensile movements
 # of the human hand"; the oblique palmar grip). ~20 deg here.
 GRIP_DIAG = 20.0
+AXE_LEAN = tuple(float(x) for x in os.environ.get("AXE_LEAN", "0.9,0.45").split(","))
 POLE_SPAN = 140  # deg the elbow may swing round the shoulder-wrist line from its default
 ARM_BONES = ("UpperArm", "LowerArm", "Hand")
 _REST_WRIST = {}
@@ -485,7 +486,9 @@ def axeshield(rig, a):
     weapon = bpy.data.objects[a.weapon]
     rest = rest_hands(rig)
     r = haft_radius(weapon)
-    grips = reseat(rig, weapon, rest, a.butt, r)
+    grips = reseat(rig, weapon, rest, a.butt, r, diag=GRIP_DIAG)
+    rest_wrists(rig)
+    plans = []
     old = bpy.data.actions.get("grip_" + a.weapon)
     if old:
         bpy.data.actions.remove(old)
@@ -504,13 +507,14 @@ def axeshield(rig, a):
 
     def ready():
         chest, fwd, right = frame()
-        p = chest + right * 0.24 + fwd * 0.22 - UP * 0.40
-        s_dir = (fwd * 0.30 + UP * 0.92 + right * 0.08).normalized()
+        p = chest + right * 0.27 + fwd * 0.30 - UP * 0.36  # butt clear of the hip
+        # haft leaning well forward: a hanging forearm can't hold it upright without a 90 deg
+        # cocked wrist (measured 86-90 deg with the old 0.30/0.92 lean)
+        s_dir = (fwd * AXE_LEAN[0] + UP * AXE_LEAN[1] + right * 0.08).normalized()
         edge = (fwd - s_dir * fwd.dot(s_dir)).normalized()
         palm = s_dir.cross(edge).normalized()
         sr = pb["RightUpperArm"].head.copy()
-        place_hand(pb, "Right", rest, s_dir, palm, knuckles_for("Right", s_dir, palm, p, r),
-                   sr + right * 0.30 - UP * 0.30 - fwd * 0.30)
+        plans[0].hold(pb, "Right", rest, s_dir, palm, p, r, sr + right * 0.30 - UP * 0.30 - fwd * 0.30)
         for n, qq in grips.items():
             pb[n].rotation_quaternion = qq
         guard(chest, fwd, right)
@@ -523,7 +527,13 @@ def axeshield(rig, a):
         keep_above_floor(pb, weapon, tip_v, "Right")
 
     for clip in [c for c in a.clips.split(",") if c]:
+        # the axe's roll sets where the edge faces: let it give up to 60 deg, at a price
+        plans[:] = [HandPlan(roll_span=90, roll_weight=0.02, diag=GRIP_DIAG)]
+        hidden = hide_meshes(True)
+        bake_clip(rig, bpy.data.actions[clip], clip + "_shieldready", ready, dry=True)
+        print(f"  {clip}_shieldready: worst wrist cost {round(plans[0].solve())}")
         bake_clip(rig, bpy.data.actions[clip], clip + "_shieldready", ready)
+        hide_meshes(False, hidden)
     from key_twohand import measured_contact  # late: key_twohand imports this module
 
     for clip in [c for c in a.guard.split(",") if c]:
