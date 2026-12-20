@@ -17,7 +17,7 @@ import numpy as np
 
 OUT, KIT = sys.argv[1], sys.argv[2]
 ALT = "--alt" in sys.argv
-TEX = 2048
+TEX = 4096  # 4K kit atlas (M, 20 Dec: 'a real good texture')
 SKIP = {"Body", "Body_EyeLeft", "Body_EyeRight"}
 
 bpy.ops.wm.open_mainfile(filepath=os.path.join(OUT, KIT + ("_alt" if ALT else "_kit") + ".blend"))
@@ -156,7 +156,67 @@ def field_bake():
     return res
 
 
+def detail_bake():
+    """Bake world-space material detail: R = linen weave (two thread sets ~2.5 mm apart with slub
+    noise), G = 1 on leather materials, B = leather grain (fine cells)."""
+    saved = {}
+    for m in mats:
+        nt = m.node_tree
+        out = nt.nodes["Material Output"]
+        saved[m] = [lk.from_socket for lk in out.inputs["Surface"].links]
+        geo = nt.nodes.new("ShaderNodeNewGeometry")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(geo.outputs["Position"], sep.inputs["Vector"])
+        slub = nt.nodes.new("ShaderNodeTexNoise")
+        slub.inputs["Scale"].default_value = 60
+        nt.links.new(geo.outputs["Position"], slub.inputs["Vector"])
+        tmp = [geo, sep, slub]
+        waves = []
+        for axis in ("X", "Z"):
+            w = nt.nodes.new("ShaderNodeTexWave")
+            w.wave_type = "BANDS"
+            w.bands_direction = axis
+            w.inputs["Scale"].default_value = 125  # ~2.5 mm thread period: coarse, hand-loomed
+            w.inputs["Distortion"].default_value = 2.0
+            nt.links.new(geo.outputs["Position"], w.inputs["Vector"])
+            waves.append(w)
+            tmp.append(w)
+        mul = nt.nodes.new("ShaderNodeMath")
+        mul.operation = "MULTIPLY"
+        nt.links.new(waves[0].outputs["Fac"], mul.inputs[0])
+        nt.links.new(waves[1].outputs["Fac"], mul.inputs[1])
+        mix = nt.nodes.new("ShaderNodeMath")
+        mix.operation = "MULTIPLY_ADD"
+        nt.links.new(mul.outputs[0], mix.inputs[0])
+        mix.inputs[1].default_value = 0.8
+        nt.links.new(slub.outputs["Fac"], mix.inputs[2])
+        grain = nt.nodes.new("ShaderNodeTexVoronoi")
+        grain.inputs["Scale"].default_value = 350
+        grain.feature = "DISTANCE_TO_EDGE"
+        nt.links.new(geo.outputs["Position"], grain.inputs["Vector"])
+        comb = nt.nodes.new("ShaderNodeCombineColor")
+        nt.links.new(mix.outputs[0], comb.inputs[0])
+        comb.inputs[1].default_value = 1.0 if "leather" in m.name.lower() else 0.0
+        nt.links.new(grain.outputs["Distance"], comb.inputs[2])
+        e = nt.nodes.new("ShaderNodeEmission")
+        nt.links.new(comb.outputs["Color"], e.inputs["Color"])
+        nt.links.new(e.outputs["Emission"], out.inputs["Surface"])
+        tmp += [mul, mix, grain, comb, e]
+        for n in tmp:
+            n.label = "_detail"
+    res = bake("EMIT", new_img("detail"))
+    for m in mats:
+        nt = m.node_tree
+        out = nt.nodes["Material Output"]
+        for s_ in saved[m]:
+            nt.links.new(s_, out.inputs["Surface"])
+        for n in [n for n in nt.nodes if n.label == "_detail"]:
+            nt.nodes.remove(n)
+    return res
+
+
 sc.cycles.samples = 1
+detail = detail_bake()
 field = field_bake()
 col = emit_bake("Base Color", "col")
 rough = emit_bake("Roughness", "rough")
@@ -203,6 +263,16 @@ edge = np.clip((ao - 0.93) / 0.07, 0, 1)
 base = base + (edge * metal * (1 - rust_m) * 0.04)[..., None]  # only exposed edges keep a dull shine
 warm_edge = np.array([0.05, 0.038, 0.026], dtype=np.float32)
 base = base + edge[..., None] * cloth[..., None] * warm_edge * (0.6 + 0.8 * grit[..., None])  # painted edge light
+# fine material detail at 4K: woven threads on cloth, pebbled grain on leather (colour + normals)
+weave, leather, grain = detail[..., 0], detail[..., 1], np.clip(detail[..., 2] * 8.0, 0, 1)
+cloth_only = cloth * (1 - leather)
+dh = cloth_only * (weave - 0.5) * 0.9 + leather * (grain - 0.5) * 0.6
+base = base * (1 + (cloth_only * (weave - 0.45) * 0.22 + leather * (grain - 0.6) * 0.14))[..., None]
+gy, gx = np.gradient(dh)
+nrm = nrm * 2 - 1
+nrm[..., 0] -= gx * 1.4
+nrm[..., 1] -= gy * 1.4
+nrm = nrm / np.maximum(np.linalg.norm(nrm, axis=-1, keepdims=True), 1e-6) * 0.5 + 0.5
 base = np.clip(base, 0, 1)
 metal = metal * (1 - rust_m * 0.2)
 mr = np.zeros_like(col)

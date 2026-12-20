@@ -69,7 +69,7 @@ def apply_target(V, name, w):
                 V[int(p[0])] += w * np.array([float(p[1]), float(p[2]), float(p[3])])
 
 
-TEX = 2048
+TEX = 4096  # 4K hero skin (M, 20 Dec: 'a real good texture')
 
 
 def _bake_self(ob, kind, name, float_buf=False, samples=1, emit_mat=None):
@@ -275,6 +275,61 @@ def paint_skin(body, joint):
     img.name = "base_body_albedo"
     img.pack()
     print("LANDMARKS", {k: np.round(v, 3).tolist() for k, v in L.items()})
+    nimg = skin_detail_normal(P, covered, L, joint, field)
+    return img, nimg
+
+
+def skin_detail_normal(P, covered, L, joint, field):
+    """Tangent-space detail normal map for the skin: pores (denser and deeper on the nose and
+    cheeks), fine cross-hatched skin grain, forehead and eye-corner lines, knuckle creases. Height
+    is built in texture space and turned into normals by its UV gradient."""
+    from PIL import Image
+
+    x, y, z = P[..., 0], P[..., 1], P[..., 2]
+    rng = np.random.default_rng(31)
+    h = np.zeros(P.shape[:2], np.float32)
+    # pores: sparse small pits
+    pores = np.clip(field(TEX // 2, 32) - 1.2, 0, 2) + 0.6 * np.clip(field(TEX // 1, 33) - 1.5, 0, 2)
+    face = np.zeros_like(z)
+    face = np.maximum(face, ell(P, L["nose"], (0.02, 0.03, 0.025)))
+    for s in "lr":
+        face = np.maximum(face, 0.8 * ell(P, L["cheek_" + s], (0.03, 0.03, 0.03)))
+    h -= pores * (0.35 + 0.65 * face)
+    # skin grain: two fine directional ridge sets crossing (the diamond pattern of real skin)
+    u = np.arange(TEX)[None, :] * np.ones((TEX, 1))
+    v = np.arange(TEX)[:, None] * np.ones((1, TEX))
+    warp = field(TEX // 32, 34) * 6
+    h += 0.04 * (np.sin((u + v + warp) * 0.9) + np.sin((u - v + warp) * 0.9)) * (0.5 + 0.5 * field(TEX // 64, 36))
+    h += 0.12 * field(TEX // 4, 35)
+    # expression lines: three across the forehead, crow's feet at the outer eye corners
+    ez = L["eye_z"]
+    fore = smooth(L["brow_l"][2] + 0.01, L["brow_l"][2] + 0.02, z) * (1 - smooth(L["brow_l"][2] + 0.05,
+                                                                              L["brow_l"][2] + 0.06, z))
+    fore *= (np.abs(x) < 0.05) * (y < L["head_y"] - 0.06)
+    h -= 0.9 * fore * np.clip(np.sin((z - ez) * 2 * np.pi / 0.009) - 0.4, 0, 1)
+    for s, sg in (("l", 1), ("r", -1)):
+        e = np.asarray(joint["joint-%s-eye" % s])
+        corner = ell(P, e + np.array([0.022 * sg, 0.004, 0.0]), (0.009, 0.012, 0.012), soft=0.8)
+        ang = np.arctan2(z - e[2], (x - e[0]) * sg)
+        h -= 0.8 * corner * np.clip(np.sin(ang * 14) - 0.3, 0, 1)
+        for f in range(1, 6):  # knuckle creases
+            for k in range(2, 4):
+                kn = ell(P, joint["joint-%s-finger-%d-%d" % (s, f, k)], (0.01, 0.01, 0.01), soft=0.6)
+                h -= 0.3 * kn * np.clip(np.sin(np.linalg.norm(P - joint["joint-%s-finger-%d-%d" % (s, f, k)],
+                                                          axis=-1) * 2 * np.pi / 0.0025), 0, 1)
+    h[~covered] = 0
+    gy, gx = np.gradient(h)
+    strength = 1.1
+    n = np.dstack([-gx * strength, -gy * strength, np.ones_like(h)])
+    n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    out = ((n * 0.5 + 0.5) * 255).astype(np.uint8)[::-1]
+    path = os.path.join(OUT, "base_body_normal.png")
+    Image.fromarray(out).save(path)
+    img = bpy.data.images.load(path)
+    img.name = "base_body_normal"
+    img.colorspace_settings.name = "Non-Color"
+    img.pack()
+    del rng
     return img
 
 
@@ -462,7 +517,7 @@ def main():
         eyes.append(e)
 
     # ---- materials: painted skin albedo and eyes
-    albedo = paint_skin(body, joint)
+    albedo, detail = paint_skin(body, joint)
     me.materials.clear()
     m = bpy.data.materials.new("Skin")
     m.use_nodes = True
@@ -472,6 +527,12 @@ def main():
     at = nt.nodes.new("ShaderNodeTexImage")
     at.image = albedo
     nt.links.new(at.outputs["Color"], p.inputs["Base Color"])
+    nm_t = nt.nodes.new("ShaderNodeTexImage")
+    nm_t.image = detail
+    nm = nt.nodes.new("ShaderNodeNormalMap")
+    nm.inputs["Strength"].default_value = 1.0
+    nt.links.new(nm_t.outputs["Color"], nm.inputs["Color"])
+    nt.links.new(nm.outputs["Normal"], p.inputs["Normal"])
     me.materials.append(m)
     em = bpy.data.materials.new("Eye")
     em.use_nodes = True
@@ -483,7 +544,7 @@ def main():
     for e in eyes:
         e.data.materials.append(em)
     for im in list(bpy.data.images):
-        if im.name not in ("base_body_albedo", "eye_albedo"):
+        if im.name not in ("base_body_albedo", "base_body_normal", "eye_albedo"):
             bpy.data.images.remove(im)
 
     tris = sum(len(p.vertices) - 2 for p in me.polygons)
