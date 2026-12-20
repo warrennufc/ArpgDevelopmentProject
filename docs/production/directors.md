@@ -33,11 +33,15 @@ M (Studio Director: vision, final calls, merges)
 4. **Triage the queue.** Name which open PRs are closest to M's priority order, which are stale or superseded, and which should be folded together, in a comment on the Producer's digest issue. Fewer, better PRs.
 5. **Escalate.** One question to M at a time, in the director's project thread, with a recommended option. Then carry on with that option.
 
+## Animation review by both directors
+
+Every animation PR needs a verdict from both directors before it reaches M, checked against [director-animation-review.md](director-animation-review.md): human joints, hands properly on the weapon, two-handed weapons in two hands, weight in the body. M asked for this on 2026-12-20.
+
 ## Which director reviews what
 
 | Area | Game Director | Technical Director |
 | --- | --- | --- |
-| Animation & Motion clips, retargeting | Feel, weight, readability at the game camera | Retarget tools, import, frame budget, tests |
+| Animation & Motion clips, retargeting, skill animations | **Every animation PR** ([checklist](director-animation-review.md)): human joints, hands on the weapon, weight, reads at the game camera | **Every animation PR** ([checklist](director-animation-review.md)): joint limits, hand-to-grip lock, retarget tools, frame budget, tests |
 | Art: body, gear, hair, VFX | Look, silhouette, palette, reads in combat | Poly and texture budgets, import pipeline, shaders' frame cost |
 | Gameplay code | Feel and rules match the spec and the vision | Architecture, next-frame input, 60 fps, tests, data-driven tunables |
 | Design specs and balance | Depth vs complexity, number scale, itemisation | Can it be built and tested as written |

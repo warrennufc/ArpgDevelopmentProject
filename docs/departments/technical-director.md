@@ -33,6 +33,7 @@ The source in brackets is where the idea was shared in public; the full list is 
 1. Read [quality-bar.md](../production/quality-bar.md), [directors.md](../production/directors.md), [README.md](../production/README.md), CONTRIBUTING.md and the newest direction from M.
 2. Update `docs/production/direction/technical.md` when a standard or budget needs to change, with the measurement behind it.
 3. Review open PRs with code, tools, shaders or asset pipelines that have `QA sign-off: pass` and new commits since its last review, in priority order. Check the code, run the tests, and check the numbers behind any performance claim. Leave one comment that starts with `Technical Director: aligned` or `Technical Director: changes needed`, then numbered reasons.
+   **Every animation PR** also gets the [director animation review](../production/director-animation-review.md) (M, 2026-12-20), alongside the Game Director: bone rotations within human joint limits, hand IK targets locked to the weapon's grip points (both hands for two-handed weapons), hand-to-grip distance near zero on every frame, and a test that measures it wherever the tools allow.
 4. Look for one cross-department technical risk (duplicated tools, a growing script, an untested pipeline step, a frame-time spike) and open one issue for the owning department, or one small PR for shared tooling under `tools/` when QA & Build agrees in a comment.
 5. Ask M at most one question per run, with a recommended option, then continue on that option.
 

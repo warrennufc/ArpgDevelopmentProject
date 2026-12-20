@@ -63,7 +63,7 @@ Meet the bar for your department in the table below. Write in the PR body how yo
 - QA & Build reviews every PR against this page and the department bar. Then it leaves a comment that starts with **`QA sign-off: pass`** or **`QA sign-off: changes needed`**, followed by the reasons.
 - Gameplay and data PRs also need Design's spec check.
 - A PR is ready for M only after `QA sign-off: pass`. Until then the PR body says `QA sign-off: pending`. Fix every "changes needed" point before asking again.
-- After QA's pass, the Game Director and/or Technical Director (by area, see [directors.md](directors.md)) leaves `<Director>: aligned` or `<Director>: changes needed`. The PR waits for M only after both QA's pass and the director verdict.
+- After QA's pass, the Game Director and/or Technical Director (by area, see [directors.md](directors.md)) leaves `<Director>: aligned` or `<Director>: changes needed`. Animation PRs need a verdict from **both** directors, checked against [director-animation-review.md](director-animation-review.md). The PR waits for M only after both QA's pass and the director verdict(s).
 - Nobody merges except M. Agents never approve or merge, and never push to `main`.
 
 ### 6. No placeholder work shipped as done
