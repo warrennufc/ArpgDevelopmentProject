@@ -25,8 +25,9 @@ from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from carry import FWD, chest_frame, knuckles_for, place_hand, rest_hands  # noqa: E402
-from key_bow import UP, turn_about  # noqa: E402
-from keyed_motion import SPACING, TWOHAND, sample_twohand  # noqa: E402
+from key_bow import UP, set_world, turn_about  # noqa: E402
+from key_bow import two_bone  # noqa: E402
+from keyed_motion import TWOHAND, contact_time, sample_twohand_full  # noqa: E402
 
 R = 0.019  # haft radius
 
@@ -38,6 +39,26 @@ def args():
     p.add_argument("--base", default="sword_idle")
     p.add_argument("--out", required=True)
     return p.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
+
+
+def step_and_lean(pb, step, step_max, lean):
+    """Step into the blow and lean: the rear (right) foot stays planted, the lead (left)
+    foot steps 1.6x as far with a small lift, the hips carry the body forward `step` m,
+    and the trunk bends forward `lean` degrees with the head keeping the eyes up."""
+    feet = {sd: pb[sd + "Foot"].matrix.copy() for sd in ("Left", "Right")}
+    hips = pb["Hips"].matrix.copy()
+    hips.translation += FWD * step
+    set_world(pb, "Hips", hips)
+    w = min(1.0, max(0.0, step / (step_max or 1.0)))
+    for sd, k in (("Right", 0.0), ("Left", 1.6)):
+        m = feet[sd].copy()
+        m.translation += FWD * (step * k) + UP * (0.07 * 4 * w * (1 - w) if k else 0.0)
+        two_bone(pb, sd, m.translation, m.translation + FWD * 0.6 + UP * 0.4, bones=("UpperLeg", "LowerLeg", "Foot"))
+        set_world(pb, sd + "Foot", m)
+    axis = UP.cross(FWD)  # + leans forward
+    for bone, share in (("Spine", 0.4), ("Chest", 0.35), ("UpperChest", 0.25)):
+        turn_about(pb, bone, math.radians(lean) * share, axis)
+    turn_about(pb, "Head", -math.radians(lean) * 0.5, axis)
 
 
 def main():
@@ -57,8 +78,10 @@ def main():
     base = bpy.data.actions[a.base]
     b0, b1 = (int(x) for x in base.frame_range)
 
-    for name, (_, keys) in TWOHAND.items():
+    for name, strike in TWOHAND.items():
+        keys = strike["keys"]
         n = int(round(keys[-1][0] * 60)) + 1
+        step_max = max(k[1].get("step", 0.0) for k in keys) or 1.0
         poses = []
         for f in range(n):
             rig.animation_data.action = base
@@ -66,7 +89,9 @@ def main():
                 b.matrix_basis = Matrix.Identity(4)
             sc.frame_set(b0 + f % (b1 - b0))
             vl.update()
-            p, s, e, yaw = (Vector(x) if isinstance(x, tuple) else x for x in sample_twohand(keys, f / 60))
+            p, s, e, yaw, step, sp, lean = sample_twohand_full(keys, f / 60)
+            p, s, e = Vector(p), Vector(s), Vector(e)
+            step_and_lean(pb, step, step_max, lean)
             for bone, share in (("Spine", 0.35), ("Chest", 0.35), ("UpperChest", 0.30)):
                 turn_about(pb, bone, math.radians(yaw) * share)
             turn_about(pb, "Head", -math.radians(yaw) * 0.6)  # eyes stay on the target
@@ -79,7 +104,7 @@ def main():
             edge = to_w @ e
             edge = (edge - s_dir * edge.dot(s_dir)).normalized()
             palm_r = s_dir.cross(edge).normalized()
-            p_r = p_l + s_dir * SPACING  # upper hand, toward the head
+            p_r = p_l + s_dir * sp  # upper hand, toward the head
             sr, sl = pb["RightUpperArm"].head.copy(), pb["LeftUpperArm"].head.copy()
             place_hand(pb, "Right", rest, s_dir, palm_r, knuckles_for("Right", s_dir, palm_r, p_r, R),
                        sr + right * 0.35 - UP * 0.35 - fwd * 0.10)
@@ -106,7 +131,9 @@ def main():
                 b.keyframe_insert("rotation_quaternion", frame=i, group=b.name)
                 if b.name == "Hips":
                     b.keyframe_insert("location", frame=i, group=b.name)
-        print(f"  {name}: {n} frames")
+        mk = act.pose_markers.new("contact")
+        mk.frame = int(round(contact_time(name) * 60))
+        print(f"  {name}: {n} frames, contact frame {mk.frame}")
     rig.animation_data.action = None
     bpy.ops.wm.save_as_mainfile(filepath=a.out)
 
