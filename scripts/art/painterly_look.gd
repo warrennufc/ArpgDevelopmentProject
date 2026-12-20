@@ -15,20 +15,22 @@ extends RefCounted
 const PAINTERLY := preload("res://assets/shaders/painterly.gdshader")
 const HAIR := preload("res://assets/shaders/hair.gdshader")
 const HAIR_PREFIX := "HairCards"
-## Skin gets softer bands and a warm, reddish terminator (light scattering under skin).
+## Skin gets softer bands, a faint terminator and lowered saturation, so flesh stays a grim,
+## cool-leaning tone under warm light (orange is reserved for the ember and fire).
 const SKIN_PREFIX := "Skin"
 ## Eyes keep their imported glossy material: the wet highlight is what makes them read alive.
 const EYE_PREFIX := "Eye"
 const SKIN_PARAMS := {
-	"shadow_tint": Color(0.46, 0.38, 0.56),
+	"shadow_tint": Color(0.4, 0.42, 0.58),
 	"shadow_floor": 0.4,
-	"terminator_tint": Color(0.95, 0.55, 0.45),
-	"terminator_strength": 0.22,
+	"terminator_tint": Color(0.78, 0.6, 0.58),
+	"terminator_strength": 0.06,
 	"band_softness": 0.14,
 	"brush_strength": 0.1,
-	"saturation": 0.9,
-	"value_lift": 0.95,
-	"rim_strength": 0.3,
+	"saturation": 0.5,
+	"value_lift": 1.08,
+	"rim_strength": 0.34,
+	"ground_fill": Color(0.3, 0.28, 0.28),
 }
 ## Painterly emission for an imported multiplier of 1.0 (keeps the ember bright).
 const EMISSION_SCALE := 3.0
