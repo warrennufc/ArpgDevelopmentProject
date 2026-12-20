@@ -1,12 +1,12 @@
 # Spec 0003: Combat feel targets
 
-Issue: #35 (input matches output), feeds #3, #4, #5, #17, #22, #24 · Owner: Design (targets), Gameplay (engine and input), QA (checks), Art and Audio (presentation), World & Levels (reactive ground) · Status: proposed by Design; dodge-cancel rule decided by M on 2026-12-19
+Issue: #35 (input matches output), feeds #3, #4, #5, #17, #22, #24 · Owner: Design (targets), Gameplay (engine and input), QA (checks), Art and Audio (presentation), World & Levels (reacting surfaces) · Status: proposed by Design; dodge-cancel rule decided by M on 2026-12-19
 
 Research behind these numbers: [docs/design/research/combat-feel.md](../research/combat-feel.md).
 
 ## Goal
 
-M, 2026-12-19: "No stutter, fluid action. Combat should feel like the player is in control and absorbed into the game." Target: play like an action RPG built for the mouse (Diablo 3 style), feel as snappy as a top-down MOBA hero (League of Legends style), and let the world join the fight the way Magicka's elements do.
+M, 2026-12-19: "No stutter, fluid action. Combat should feel like the player is in control and absorbed into the game." Target: play like an action RPG built for the mouse (Diablo 3 style), feel as snappy as a top-down MOBA hero (League of Legends style), and let the world react to the fight the way Magicka's elements do, without changing the combat numbers.
 
 This spec sets the rules that every combat spec (0001, 0002, and the dodge, skill and mob specs to come) must meet. It holds no tempo numbers (attack times, kill times, pack sizes). M parked those for the later tempo pass; the reference ranges at the end are input for that pass, not targets.
 
@@ -16,7 +16,7 @@ This spec sets the rules that every combat spec (0001, 0002, and the dodge, skil
 2. **Never stuck.** Every state has a way out. The player can always move, dodge or change their mind within a short, known window.
 3. **What you see is what hits.** The swing trail, the arrow and the burst ring are the exact shape and moment of the damage. No hidden hitboxes, no late damage.
 4. **Smooth, every frame.** No hitches, no jitter, no frame spikes when a new effect appears for the first time.
-5. **The world fights too.** Rain, water, dry brush and ice change how skills behave, for mobs and for the hero, and the player can read it at a glance.
+5. **The world reacts.** Fire burns brush, lightning crackles over water, frost skins puddles with ice. It is all looks and sound: the world never changes damage or status effects (M, 2026-12-20).
 
 ## Rules
 
@@ -87,21 +87,23 @@ M wants melee to "engage up close, with skills bringing you to the mobs". Every 
 - **Screen shake has a budget.** Shake only on heavy hits, the Leap landing and boss slams. Each shake is at most 6 px and dies out in 0.15 s, and overlapping shakes never add up past 8 px. The hero never shakes the screen with light attacks.
 - **The hero is always visible.** When a wall or tree hides the hero, an outline shows through.
 
-### 8. The world fights too (World & Levels, Design #22)
+### 8. The world reacts (World & Levels, Art, Audio)
 
-Inspired by Magicka's element mixing, the ground and weather react to damage types. This builds on M's decision that every act has reactive weather hazards.
+Inspired by Magicka's element mixing, the ground and weather react to skills. This builds on M's decision that every act has reactive weather.
 
-| Surface or weather | Comes from | Effect |
+**M, 2026-12-20: the world reacts, but combat doesn't change.** Surfaces never change damage, status effects, movement speed or any other part of the hero's or a mob's output. A fire skill burns the brush; it does not Ignite whoever stands in it. Damage-changing interactions are removed for now.
+
+| Surface or weather | Comes from | How it reacts (looks and sound only) |
 | --- | --- | --- |
-| **Wet** | Rain, shallow water, tide pools (Act 1 beach) | Lightning against Wet targets chains one extra jump. Frost against Wet targets Freezes at once. Fire dries the target and leaves a 2 s steam puff that blocks line of sight. |
-| **Dry brush** | Jungle undergrowth, straw, old sails | Fire sets it burning. The fire spreads 1 m per second for 4 s and Ignites anything standing in it. |
-| **Ice** | Frozen pools, caves (Act 2) | Anything on it moves 20% slower. Fire turns it into Wet ground. |
-| **Oil** | Lamps and barrels (Act 4 city) | Fire ignites it at once into a burning patch. |
+| **Wet** | Rain, shallow water, tide pools (Act 1 beach) | Lightning crackles across the water; frost leaves a skin of ice; fire hisses and leaves a 2 s steam puff. |
+| **Dry brush** | Jungle undergrowth, straw, old sails | Fire catches and spreads 1 m per second for 4 s, then leaves scorched ground. |
+| **Ice** | Frozen pools, caves (Act 2) | Fire melts it into puddles; heavy hits crack it. |
+| **Oil** | Lamps and barrels (Act 4 city) | Fire lights it into a burning patch that burns out. |
 
-- The same rules apply to mobs and the hero, but the hero's own skills never damage the hero.
+- Reactions are for both sides' skills and never deal damage or block targeting. Steam and smoke are see-through enough that a target is always visible.
 - Every surface is readable from its look and sound at the edge of the camera view (15 m), and sounds different under foot.
-- A surface never deals more than 10% of the hero's life per second without a visible warning first.
-- The Alpha white test floor gets one Wet puddle and one Dry brush patch so the rules can be felt before any zone is built.
+- Reactions come from pools like any other VFX (section 1), so a burning field never costs a frame.
+- The Alpha white test floor gets one Wet puddle and one Dry brush patch so the reactions can be seen before any zone is built.
 
 ### 9. Keep the player absorbed (Gameplay UI, Art)
 
@@ -133,7 +135,6 @@ All values go in one `CombatFeel` resource in `data/` (or project settings where
 | `foot_slide_max` | 0.05 m per step | `CombatFeel` (Art and Animation tests) |
 | `steam_puff_time` | 2.0 s | `CombatFeel` (section 8) |
 | `brush_fire_spread_speed` / `brush_fire_time` | 1.0 m/s / 4.0 s | `CombatFeel` (section 8) |
-| `ice_slow` | 20% | `CombatFeel` (section 8) |
 
 ## Reference ranges for the later tempo pass (not targets)
 
@@ -157,7 +158,7 @@ Tempo (attack times, kill times, pack density), class skill lists and trees, gea
 - Melee magnetism locks to an enemy within 1.0 m of the cursor and ignores one at 1.1 m; ranged attacks never lock.
 - Frame recorder in the 40-mob stress scene: no frame over 2 × the median; no `instantiate()` calls on hit ticks (count pooled objects before and after).
 - First-cast check: cast every skill once on a fresh load and record the worst frame (≤ 25 ms on CI is advisory; on the reference PC it must pass).
-- Wet + lightning chains one extra jump; Wet + frost Freezes; fire on Dry brush spreads at 1 m/s and stops after 4 s.
+- Fire on Dry brush spreads at 1 m/s and stops after 4 s. Damage and status results for a hit on a Wet, burning or icy surface equal the same hit on bare floor.
 
 **Hand measurement (QA, once per milestone):** film the mouse button and the screen with a phone at 240 fps. Count frames from the button going down to the first visible change, over 10 presses each for attack, dodge and move. Report the median in ms at 60 Hz and 144 Hz.
 
@@ -167,4 +168,4 @@ Tempo (attack times, kill times, pack density), class skill lists and trees, gea
 - *Let go:* mash attack five times, then let go. The hero stops within 0.3 s.
 - *Pick the small one:* click a small mob inside a group of five. The right one is hit first time, 9 out of 10 tries.
 - *Leap, swing, swing:* chain a gap-closer into basic attacks with no visible pause.
-- *Rain test:* stand in the Wet puddle against the chaser and use the Mage's lightning. The extra chain is visible and audible.
+- *Rain test:* fight the chaser in the Wet puddle with each class. Each skill visibly and audibly reacts with the water, and the damage numbers match the bare floor.
