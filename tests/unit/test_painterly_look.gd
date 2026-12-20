@@ -7,10 +7,10 @@ func _model() -> Node3D:
 	var root := Node3D.new()
 	var body := MeshInstance3D.new()
 	body.mesh = BoxMesh.new()
-	var skin := StandardMaterial3D.new()
-	skin.resource_name = "Skin"
-	skin.albedo_color = Color(0.8, 0.6, 0.5)
-	body.mesh.surface_set_material(0, skin)
+	var cloth := StandardMaterial3D.new()
+	cloth.resource_name = "Linen"
+	cloth.albedo_color = Color(0.8, 0.6, 0.5)
+	body.mesh.surface_set_material(0, cloth)
 	root.add_child(body)
 	var hair := MeshInstance3D.new()
 	hair.mesh = QuadMesh.new()
@@ -134,12 +134,39 @@ func _single(material_name: String) -> MeshInstance3D:
 	return mi
 
 
-func test_skin_gets_the_warm_skin_preset() -> void:
+func test_skin_gets_the_skin_preset() -> void:
 	var mi := _single("Skin.001")
 	assert_eq(PainterlyLook.apply(mi), 1)
 	var sm := mi.get_surface_override_material(0) as ShaderMaterial
 	assert_eq(sm.shader, PainterlyLook.PAINTERLY)
-	assert_almost_eq(sm.get_shader_parameter("terminator_strength"), 0.22)
+	assert_almost_eq(sm.get_shader_parameter("terminator_strength"), 0.06)
+	assert_almost_eq(sm.get_shader_parameter("saturation"), 0.5)
+	mi.free()
+
+
+## Orange is reserved for the ember and fire: skin must not push its own colour up,
+## and its warm terms (terminator, ground bounce) stay close to neutral.
+func test_skin_preset_keeps_flesh_out_of_the_ember_orange() -> void:
+	var p := PainterlyLook.SKIN_PARAMS
+	assert_true(p["saturation"] <= 0.6, "skin saturation must stay at or below 0.6")
+	assert_true(p["terminator_strength"] <= 0.1, "skin terminator must stay faint")
+	var term: Color = p["terminator_tint"]
+	assert_true(term.s <= 0.3, "skin terminator tint must not be a saturated orange")
+	var ground: Color = p["ground_fill"]
+	assert_true(ground.s <= 0.15, "skin ground bounce must stay near neutral")
+	var tint := PainterlyLook.SKIN_TINT
+	assert_true(
+		tint.r < tint.g and tint.r < tint.b, "skin tint must pull red down (away from salmon)"
+	)
+
+
+func test_skin_albedo_gets_the_cool_tint() -> void:
+	var mi := _single("Skin.001")
+	PainterlyLook.apply(mi)
+	var sm := mi.get_surface_override_material(0) as ShaderMaterial
+	var c: Color = sm.get_shader_parameter("albedo_color")
+	assert_almost_eq(c.r, PainterlyLook.SKIN_TINT.r, 0.001)
+	assert_almost_eq(c.g, PainterlyLook.SKIN_TINT.g, 0.001)
 	mi.free()
 
 
