@@ -282,8 +282,9 @@ func _write_mesh() -> void:
 	for i in count:
 		var puff: Dictionary = _puffs[i]
 		var t: float = puff["age"] / puff["life"]
-		var size: float = lerpf(puff["size0"], puff["size1"], sqrt(t))
-		# Breath is clear as it leaves the nose and condenses a few cm out.
+		var size: float = lerpf(puff["size0"], puff["size1"], pow(t, 0.35))
+		# Breath is clear as it leaves the nose and condenses a few cm out. Puffs
+		# spread fast, so a running hero leaves one cloud, not a string of beads.
 		var fade := smoothstep(0.0, 0.1, t) * pow(1.0 - t, 1.6)
 		var xform := Transform3D(Basis.from_scale(Vector3.ONE * size), puff["pos"])
 		_multimesh.set_instance_transform(i, xform)
