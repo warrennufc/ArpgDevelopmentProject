@@ -150,7 +150,7 @@ Peak tip speeds (32.1 and 24.0 m/s) and contact speeds (19.8 and 16.7 m/s, 62% a
 
 The v3 clips reached only 1.28 m (`twohand_cut`) and 1.54 m (`twohand_rising`) at the aim crossing; the re-keyed clips in the table below reach 2.11 to 2.23 m. Spec 0002's 3.0 m would need a 2.7 m tip reach under rule 3, more than the 2.5 m best case. M approved on 2026-12-20 cutting the two-handed axe to **2.5 m** and setting every melee weapon's range from how it is really held and swung (see the table below). Section 1's Warrior fighting range is now 0 to 2.5 m and magnetism reaches out to 4.5 m; the Leap (5 m) and the 7 to 8 m gap-closers cover the difference. DPS is unchanged because range does not enter it.
 
-**Melee ranges (DECIDED by M, 2026-12-20).** Each range is the clip's measured reach at its `contact` marker plus 0.3 m (rule 3). Reach is from the hero's root on the clip's first frame to the weapon's farthest point; the measurements and contact frames are in `docs/animation/weapon-handling.md` (PR 54). `AttackData` takes the range from this table and the contact time from the clip's `contact` marker. If a clip moves by more than 5 cm after the rebuild on the new body, the weapon rework thread flags it and this table is updated.
+**Melee ranges (DECIDED by M, 2026-12-20).** Each range is the clip's measured reach at its `contact` marker plus 0.3 m (rule 3). Reach is from the hero's root on the clip's first frame to the weapon's farthest point; the measurements and contact frames are in `docs/animation/weapon-handling.md` (PR 54). `AttackData` takes the range from this table and the contact time from the clip's `contact` marker. Reaches are re-measured after the rebuild on the new body (2026-12-20); the weapon rework thread flags any later move over 5 cm and this table is updated.
 
 | Weapon | Attack (clip) | Contact frame (60 fps) | Reach at contact (m) | Range (m) |
 | --- | --- | --- | --- | --- |
@@ -159,8 +159,8 @@ The v3 clips reached only 1.28 m (`twohand_cut`) and 1.54 m (`twohand_rising`) a
 | Sparth | Hit 3 chop (`twohand_chop`) | 32 | 2.21 | 2.5 |
 | Sparth | Butt jab, later skill (`twohand_jab`) | 18 | 1.12 | 1.4 |
 | Bearded axe (one-hander) | Hit 1 cut (`sword_a_targe`) | 15 | 2.11 | 2.4 |
-| Bearded axe | Hit 2 cut (`sword_b_targe`) | 15 | 1.54 | 1.8 |
-| Bearded axe | Lunge thrust (`sword_c_targe`) | 39 to 40 | 2.99 | 3.2 (the lunge travels) |
+| Bearded axe | Hit 2 cut (`sword_b_targe`) | 15 | 1.63 | 1.9 (was 1.8 before the rebuild on the new body) |
+| Bearded axe | Lunge thrust (`sword_c_targe`) | 39 to 40 | 2.90 | 3.2 (the lunge travels) |
 | Targe | Shield bash (`shield_bash`) | | 0.69 (rim) | 1.0 |
 | Skeans (paired daggers) | Jab (`skean_jab`) | 12 | 1.10 | 1.4 |
 | Skeans | Slash (`skean_slash`) | 20 | 1.02 | 1.3 |
