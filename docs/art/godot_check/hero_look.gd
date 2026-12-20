@@ -10,6 +10,7 @@ var focus := 1.0
 var out := "/tmp/hero_look.png"
 var yaw := 45.0
 var pitch := 35.264
+var ember_on := true
 
 
 func _init():
@@ -28,6 +29,8 @@ func _init():
 				yaw = float(kv[1])
 			"pitch":
 				pitch = float(kv[1])
+			"ember":
+				ember_on = kv[1] != "0"
 	var root := Node3D.new()
 	get_root().add_child(root)
 	var env := Environment.new()
@@ -71,7 +74,8 @@ func _init():
 	ember.light_energy = 0.9
 	ember.omni_range = 3.5
 	ember.position = Vector3(0.5, 1.3, 1.0)
-	root.add_child(ember)
+	if ember_on:
+		root.add_child(ember)
 	# docs/ is not imported by the project, so read the glb at runtime
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()

@@ -1105,15 +1105,47 @@ def castaway_hair():
     beard, beard_cards = locks("Head_Beard", roots, beard_flow, count=2000, length=beard_len,
                                width=(0.006, 0.01), segs=5, lift=0.003, seed=9, taper=0.5, kink=0.1, tip=1.5,
                                mass=(0.55, 4000), card=(M["haircards"], 4))
-    cards = join("Head_HairCards", [top_cards, beard_cards])
+    cards = join("Head_HairCards", [top_cards, beard_cards, eyebrows()])
     bind(cards)
-    stubble = shell("Head_BeardBase", {"Head", "Neck", "Jaw"}, [], 0.002, 0.002, M["hair"], relax=3)
-    keep = {i for i, v in enumerate(stubble.data.vertices)}
-    del keep
-    drop_faces(stubble, lambda c: not (c.y < front_y and h0.z - 0.1 < c.z < mouth_z + 0.02
-                                       and not (abs(c.x) < 0.034 and c.z > mouth_z - 0.02)
-                                       and not (abs(c.x) > 0.075 and c.z < mouth_z - 0.03)))
-    return [base, top_hair, beard, stubble, cards]
+    # no stubble shell: its cut edge showed as dark tabs along the cheek line; stubble is painted
+    # into the skin (build_body_mh.paint_skin) and the beard volume fills gaps under the cards
+    return [base, top_hair, beard, cards]
+
+
+def eyebrows():
+    """Eyebrows as short hair cards (same strand material as the hair), growing from the brow ridge,
+    sweeping outward and a little up. Lashes are painted as a dark lid line in the skin instead:
+    cards that small floated off the lid and read as specks."""
+    out = []
+    for kind in ("brow",):
+        roots = []
+        for side in ("Left", "Right"):
+            e = Vector(ARM.data.bones[side + "Eye"].head_local)
+            sg = 1 if e.x > 0 else -1
+            for v in BODY.data.vertices:
+                c, n = v.co, v.normal
+                if n.y > -0.35 or c.y > e.y + 0.012:
+                    continue
+                dx = (c.x - e.x) * sg
+                if kind == "brow" and -0.017 < dx < 0.026 and e.z + 0.016 < c.z < e.z + 0.0235 - 0.15 * max(dx, 0):
+                    roots.append((c.copy(), n.copy()))
+                if kind == "lash" and -0.011 < dx < 0.012 and e.z + 0.002 < c.z < e.z + 0.0055 and c.y < e.y - 0.009:
+                    roots.append((c.copy(), n.copy()))
+
+        if kind == "brow":
+            def flow(p, nrm, d, i, rng):  # outward along the brow, inner hairs more upward
+                sg = 1 if p.x > 0 else -1
+                up = 0.9 if abs(p.x) < 0.02 else 0.25
+                return Vector((sg, 0.0, up)).normalized()
+            c = locks("Head_Brows", roots, flow, count=300, length=(0.006, 0.01), width=(0.0012, 0.0022), segs=3,
+                      lift=0.0012, seed=21, taper=0.6, kink=0.05, tip=1.2, card=(M["haircards"], 4))
+        else:
+            def flow(p, nrm, d, i, rng):  # lashes curl out from the lid, then up
+                return Vector((0.15 if p.x > 0 else -0.15, -1.0, 0.25 + 0.35 * i)).normalized()
+            c = locks("Head_Lashes", roots, flow, count=140, length=(0.003, 0.005), width=(0.001, 0.0016), segs=2,
+                      lift=0.0005, seed=22, taper=0.6, kink=0.02, tip=1.0, card=(M["haircards"], 4))
+        out.append(c[0])
+    return out[0]
 
 
 def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, taper=0.85, flat=0.4,
@@ -1158,7 +1190,7 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
             up = (up - tg * up.dot(tg))  # parallel transport: no flips away from the skin
             up = up.normalized() if up.length > 1e-6 else ups[i]
             sd = tg.cross(up).normalized()
-            r = w * (1 - taper * (i / segs) ** tip) * shrink
+            r = w * (1 - taper * (i / segs) ** tip) * shrink * min(1.0, 0.25 + 2.5 * i / segs)  # thin roots
             rings.append([b.verts.new(c + sd * math.cos(a) * r + up * math.sin(a) * r * fl)
                           for a in (2 * math.pi * k / n_sides for k in range(n_sides))])
         for a, c in zip(rings, rings[1:]):

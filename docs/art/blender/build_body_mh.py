@@ -25,10 +25,11 @@ import bmesh  # noqa: E402  (bpy must load first)
 
 OUT, DATA = sys.argv[1], sys.argv[2]
 HEIGHT = 1.84  # hero height to the top of the head (m)
-# MakeHuman macro targets: adult caucasian male, muscular, average weight
+# MakeHuman macro targets: adult caucasian male, muscular, lean (weeks adrift: little fat)
 TARGETS = [("macrodetails/caucasian-male-young", 1.0),
-           ("macrodetails/universal-male-young-averagemuscle-averageweight", 0.35),
-           ("macrodetails/universal-male-young-maxmuscle-averageweight", 0.65)]
+           ("macrodetails/universal-male-young-averagemuscle-averageweight", 0.2),
+           ("macrodetails/universal-male-young-maxmuscle-averageweight", 0.4),
+           ("macrodetails/universal-male-young-maxmuscle-minweight", 0.4)]  # lean, worked castaway
 
 # MakeHuman game-engine rig -> Godot humanoid names
 NAMES = {"Root": "Root", "pelvis": "Hips", "spine_01": "Spine", "spine_02": "Chest", "spine_03": "UpperChest",
@@ -207,6 +208,11 @@ def paint_skin(body, joint):
         brows = np.maximum(brows, ell(P, b + np.array([-0.008 * sg, 0, -0.004]), (0.011, 0.02, 0.0035), soft=1.0))
         brows = np.maximum(brows, ell(P, b + np.array([0.01 * sg, 0.004, -0.006]), (0.012, 0.02, 0.003), soft=1.0))
     base = mix(base, rgb(52, 40, 36), 0.55 * brows)
+    # lash line: a soft dark rim along the upper lid (lashes are too small to model at game scale)
+    for s in "lr":
+        e = joint["joint-%s-eye" % s]
+        lid = ell(P, e + np.array([0, -0.011, 0.0045]), (0.014, 0.006, 0.0022), soft=0.8)
+        base = mix(base, rgb(40, 30, 28), 0.6 * lid)
     # painterly mottling, then AO cavities pushed warm-red (soft cel shading keeps it readable)
     rng = np.random.default_rng(7)
 
@@ -239,6 +245,25 @@ def paint_skin(body, joint):
     base = mix(base, rgb(74, 58, 44), 0.42 * grime * dirt)
     salt = np.clip(field(TEX // 20, 15) - 0.9, 0, 1) * np.clip(field(TEX // 2, 16) + 0.3, 0, 1)
     base = mix(base, rgb(196, 190, 178), 0.22 * salt * (1 - scalp))
+    # painted form: convex surfaces (shins, knuckles, collarbones, cheekbones, muscle bellies) catch a
+    # little light, concave ones (between muscles, under the pecs) go a touch darker and warmer
+    cm = bpy.data.materials.new("Curv")
+    cm.use_nodes = True
+    ct = cm.node_tree
+    for n in list(ct.nodes):
+        if n.type != "OUTPUT_MATERIAL":
+            ct.nodes.remove(n)
+    g2 = ct.nodes.new("ShaderNodeNewGeometry")
+    e2 = ct.nodes.new("ShaderNodeEmission")
+    ct.links.new(g2.outputs["Pointiness"], e2.inputs["Color"])
+    ct.links.new(e2.outputs["Emission"], ct.nodes["Material Output"].inputs["Surface"])
+    pt = _bake_self(body, "EMIT", "curv", float_buf=True, emit_mat=cm)[..., 0]
+    pt = np.where(covered, pt, 0.5).astype(np.float32)
+    pt8 = Image.fromarray((np.clip(pt, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3))
+    pt = np.asarray(pt8).astype(np.float32) / 255
+    form = np.clip((pt - 0.5) * 6.0, -1, 1)
+    base *= (1 + 0.1 * form)[..., None]
+    base = mix(base, rgb(150, 82, 70), 0.18 * np.clip(-form, 0, 1))
     ao8 = Image.fromarray((np.clip(ao, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2))
     cav = (np.asarray(ao8).astype(np.float32) / 255) ** 1.3
     base = base * (0.5 + 0.5 * cav[..., None]) + rgb(90, 40, 35) * 0.12 * (1 - cav[..., None])
@@ -254,19 +279,40 @@ def paint_skin(body, joint):
 
 
 def eye_texture():
-    """Iris and pupil around the forward (+V) pole of the eye sphere."""
+    """Iris and pupil around the forward (+V) pole of the eye sphere: grey-blue iris with radial
+    fibres and a warm ring round the pupil, a soft dark limbal ring, a slightly warm sclera that
+    turns pink toward the corners, with a few faint veins."""
     from PIL import Image
 
-    h, w = 256, 512
+    h, w = 512, 1024
+    rng = np.random.default_rng(5)
     v = (np.arange(h)[::-1] / (h - 1))[:, None] * np.ones((1, w))
+    u = np.ones((h, 1)) * (np.arange(w) / w)[None, :]
+    d = 1 - v  # 0 at the front pole
+    ang = u * 2 * np.pi
     a = np.zeros((h, w, 3), dtype=np.float32)
-    a[:] = (0.86, 0.83, 0.8)
-    d = 1 - v
-    a[d < 0.2] = (0.32, 0.38, 0.42)  # grey-blue iris
-    a[(d > 0.16) & (d < 0.2)] = (0.16, 0.18, 0.2)  # limbal ring
-    a[d < 0.075] = (0.02, 0.02, 0.02)  # pupil
+    sclera = np.array((0.84, 0.8, 0.76))
+    pink = np.array((0.78, 0.58, 0.55))
+    a[:] = sclera + (pink - sclera) * np.clip((d[..., None] - 0.32) / 0.4, 0, 1)
+    for _ in range(14):  # faint veins creeping in from the back of the eye
+        a0, wob = rng.uniform(0, 2 * np.pi), rng.uniform(0.02, 0.06)
+        dd = np.abs(np.angle(np.exp(1j * (ang - a0 - wob * np.sin(d * 40)))))
+        vein = np.exp(-(dd / 0.012) ** 2) * np.clip((d - 0.26) / 0.3, 0, 1)
+        a = a * (1 - 0.35 * vein[..., None]) + np.array((0.62, 0.22, 0.2)) * 0.35 * vein[..., None]
+    r_iris, r_pupil = 0.17, 0.052
+    t = np.clip(d / r_iris, 0, 1)
+    fib = sum(np.sin(ang * k + rng.uniform(0, 6.3)) * rng.uniform(0.3, 1.0) for k in (37, 61, 97, 151, 233))
+    fib = 0.5 + 0.1 * fib + 0.15 * rng.normal(0, 1, (h, w))
+    iris = np.array((0.3, 0.4, 0.46)) * (0.75 + 0.5 * np.clip(fib, 0, 1))[..., None]
+    warm = np.exp(-((t - 0.42) / 0.12) ** 2)[..., None]  # amber collarette round the pupil
+    iris = iris * (1 - 0.55 * warm) + np.array((0.45, 0.36, 0.22)) * 0.55 * warm
+    iris *= (1 - 0.45 * np.clip((t - 0.78) / 0.22, 0, 1))[..., None]  # darkens to the limbal ring
+    m = np.clip((r_iris + 0.012 - d) / 0.024, 0, 1)[..., None]  # soft iris edge
+    a = a * (1 - m) + iris * m
+    p = np.clip((r_pupil + 0.006 - d) / 0.012, 0, 1)[..., None]
+    a = a * (1 - p) + np.array((0.015, 0.015, 0.02)) * p
     path = os.path.join(OUT, "eye_albedo.png")
-    Image.fromarray((a * 255).astype(np.uint8)).save(path)
+    Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).save(path)
     img = bpy.data.images.load(path)
     img.name = "eye_albedo"
     img.pack()

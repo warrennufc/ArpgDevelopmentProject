@@ -5,7 +5,8 @@ extends RefCounted
 ## Call PainterlyLook.apply(model) once after instancing a glb from the art
 ## pipeline. Every imported material is swapped for a ShaderMaterial that keeps
 ## its textures: hair cards (material named "HairCards", alpha cut-out strand
-## texture) get hair.gdshader, everything else painterly.gdshader.
+## texture) get hair.gdshader, skin ("Skin*") painterly.gdshader with SKIN_PARAMS,
+## eyes ("Eye*") stay as imported, everything else painterly.gdshader.
 ## Non-hair materials that use transparency (alpha scissor, blend, hash) are
 ## left as imported, because painterly.gdshader is opaque and would fill in
 ## torn edges and cut-outs. Running apply() twice is safe: already restyled
@@ -14,6 +15,21 @@ extends RefCounted
 const PAINTERLY := preload("res://assets/shaders/painterly.gdshader")
 const HAIR := preload("res://assets/shaders/hair.gdshader")
 const HAIR_PREFIX := "HairCards"
+## Skin gets softer bands and a warm, reddish terminator (light scattering under skin).
+const SKIN_PREFIX := "Skin"
+## Eyes keep their imported glossy material: the wet highlight is what makes them read alive.
+const EYE_PREFIX := "Eye"
+const SKIN_PARAMS := {
+	"shadow_tint": Color(0.46, 0.38, 0.56),
+	"shadow_floor": 0.4,
+	"terminator_tint": Color(0.95, 0.55, 0.45),
+	"terminator_strength": 0.22,
+	"band_softness": 0.14,
+	"brush_strength": 0.1,
+	"saturation": 0.9,
+	"value_lift": 0.95,
+	"rim_strength": 0.3,
+}
 ## Painterly emission for an imported multiplier of 1.0 (keeps the ember bright).
 const EMISSION_SCALE := 3.0
 
@@ -41,8 +57,14 @@ static func is_hair(src: BaseMaterial3D) -> bool:
 	return src.resource_name.begins_with(HAIR_PREFIX)
 
 
-## Hair always; anything else only when it is opaque.
+static func is_skin(src: BaseMaterial3D) -> bool:
+	return src.resource_name.begins_with(SKIN_PREFIX)
+
+
+## Hair always; eyes never; anything else only when it is opaque.
 static func should_restyle(src: BaseMaterial3D) -> bool:
+	if src.resource_name.begins_with(EYE_PREFIX):
+		return false
 	return is_hair(src) or src.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
 
 
@@ -78,4 +100,7 @@ static func restyle(src: BaseMaterial3D) -> ShaderMaterial:
 	if src.normal_enabled and src.normal_texture:
 		sm.set_shader_parameter("normal_tex", src.normal_texture)
 		sm.set_shader_parameter("use_normal", true)
+	if is_skin(src):
+		for key in SKIN_PARAMS:
+			sm.set_shader_parameter(key, SKIN_PARAMS[key])
 	return sm

@@ -123,3 +123,28 @@ func test_emission_tint_kept_with_texture_when_multiplied() -> void:
 	var tint: Color = sm.get_shader_parameter("emission_color")
 	assert_almost_eq(tint.b, 1.0, 0.001)
 	assert_almost_eq(tint.r, 0.4, 0.001)
+
+
+func _single(material_name: String) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = BoxMesh.new()
+	var m := StandardMaterial3D.new()
+	m.resource_name = material_name
+	mi.mesh.surface_set_material(0, m)
+	return mi
+
+
+func test_skin_gets_the_warm_skin_preset() -> void:
+	var mi := _single("Skin.001")
+	assert_eq(PainterlyLook.apply(mi), 1)
+	var sm := mi.get_surface_override_material(0) as ShaderMaterial
+	assert_eq(sm.shader, PainterlyLook.PAINTERLY)
+	assert_almost_eq(sm.get_shader_parameter("terminator_strength"), 0.22)
+	mi.free()
+
+
+func test_eyes_keep_their_glossy_material() -> void:
+	var mi := _single("Eye.001")
+	assert_eq(PainterlyLook.apply(mi), 0)
+	assert_eq(mi.get_surface_override_material(0), null)
+	mi.free()
