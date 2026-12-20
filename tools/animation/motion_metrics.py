@@ -194,3 +194,27 @@ def plant_consistent(
     if not stride_speed:
         return False
     return abs(speed - stride_speed) <= tolerance * stride_speed
+
+
+# Standing sway: three partials whose periods divide the loop (1, 1/2, 1/3), so the loop is
+# seamless but the motion never looks like one clean sine. Weights and phases are hand-tuned.
+SWAY_PARTIALS = ((1, 1.0, 0.0), (2, 0.38, 3.3), (3, 0.16, 2.7))
+
+
+def _sway_raw(t, period):
+    return sum(w * math.sin(2 * math.pi * k * t / period + ph) for k, w, ph in SWAY_PARTIALS)
+
+
+_SWAY_PEAK = {}
+
+
+def idle_sway(t, period=10.0, amplitude=0.025):
+    """Front-to-back offset (m) of the hips at time t (s) for a relaxed standing sway.
+
+    Quiet standing sways like an inverted pendulum about the ankles, slowly (well under
+    1 Hz) and irregularly. The curve repeats every `period` seconds and its largest
+    excursion either way is exactly `amplitude`.
+    """
+    if period not in _SWAY_PEAK:
+        _SWAY_PEAK[period] = max(abs(_sway_raw(period * i / 2000, period)) for i in range(2000))
+    return amplitude * _sway_raw(t % period, period) / _SWAY_PEAK[period]

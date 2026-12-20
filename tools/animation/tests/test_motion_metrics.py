@@ -228,3 +228,26 @@ def test_loop_handling_leaves_an_idle_alone():
     still = [(0.1, 0.0, 0.0)] * 30
     other = [(-0.1, 0.0, 0.0)] * 30
     assert mm.contact_slide_speed(still, other, FPS, loop=True) == 0.0
+
+
+def test_idle_sway_loops_seamlessly():
+    for t in (0.0, 0.37, 4.2):
+        assert mm.idle_sway(t) == pytest.approx(mm.idle_sway(t + 10.0))
+    dt = 1e-4
+    v0 = (mm.idle_sway(dt) - mm.idle_sway(-dt)) / (2 * dt)
+    v1 = (mm.idle_sway(10.0 + dt) - mm.idle_sway(10.0 - dt)) / (2 * dt)
+    assert v0 == pytest.approx(v1)
+
+
+def test_idle_sway_stays_within_its_amplitude_and_moves_slowly():
+    xs = [mm.idle_sway(i / 60) for i in range(600)]
+    assert max(abs(x) for x in xs) == pytest.approx(0.025, rel=1e-3)
+    speeds = [abs(b - a) * 60 for a, b in zip(xs, xs[1:])]
+    assert max(speeds) < 0.03  # a drift, never a visible step
+    assert max(xs) > 0.015 and min(xs) < -0.015  # really goes both forward and back
+
+
+def test_idle_sway_is_not_a_plain_sine():
+    # a pure sine leans exactly as far forward as back, every time; a person doesn't
+    xs = [mm.idle_sway(i / 60) for i in range(600)]
+    assert abs(max(xs) + min(xs)) > 0.002

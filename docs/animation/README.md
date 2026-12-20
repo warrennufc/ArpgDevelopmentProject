@@ -65,9 +65,12 @@ Where no open library has the move, it is keyed in code on top of a captured loo
 - **Bow shot** (`tools/animation/key_bow.py`, base `idle`): the trunk turns side-on and the head turns back to the target. An analytic two-bone IK places the bow arm straight out at shoulder height, and the draw hand goes from the string to the jaw with the elbow behind. The bow hand closes on a vertical stave, and the draw fingers hook, then open on release. Clips: `bow_draw` (0.55 s), `bow_hold` (loop), `bow_release`, and `bow_shot` (all of them in one).
 - **Blink** (`tools/animation/key_blink.py`, base `spell_idle`): `blink_out` is 0.17 s: a dip and gather with the feet held planted by leg IK, then a small pop. Hide the mesh at its end. `blink_in` is 0.4 s: the hero appears low with the arms flung out, then rises past standing back into the idle. Gameplay moves the hero between the two clips, and VFX covers the gap.
 
+- **Standing sway** (`tools/animation/key_sway.py`, base `idle`, M's ask on 20 Dec): `idle_sway` is a 10 s loop (four idle cycles) where the whole body above the ankles tips gently forward and back, like a person balancing while they stand. The hips travel up to 2.5 cm each way (about 1.5 degrees of lean; 1.8 cm read as only 6 px from the game camera) (`--sway`), slowly and never the same way twice in a loop (three partials of `motion_metrics.idle_sway`). Both feet are solved back onto the captured idle (they hold within 2 mm), the chest trails the pelvis by 0.25 s, the hanging arms trail by 0.35 s, and the head gives back most of the lean so the eyes stay level. Use it as the hero's standing idle in place of `idle`.
+
 ```
 python tools/animation/key_bow.py --blend /tmp/hero_grips.blend --out /tmp/hero_bow.blend
 python tools/animation/key_blink.py --blend /tmp/hero_bow.blend --out /tmp/hero_keyed.blend
+python tools/animation/key_sway.py --blend /tmp/hero_keyed.blend --out /tmp/hero_keyed.blend
 ```
 
 ## Hand grips
