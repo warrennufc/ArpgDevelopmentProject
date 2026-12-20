@@ -18,6 +18,9 @@ check_log() {
 
 status=0
 
+echo "== Security scan (docs/production/security.md)"
+python3 tools/ci/security_scan.py || status=1
+
 echo "== Checking test coverage (informational)"
 tools/ci/check_test_coverage.sh
 

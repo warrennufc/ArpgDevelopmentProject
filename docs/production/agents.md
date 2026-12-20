@@ -13,7 +13,7 @@ The seven department agents run every 4 hours, staggered, and the Producer runs 
 | World & Levels | every 4 h from 02:19 | `world-level-builder`, `world-encounter-designer`, `world-survival-engineer` | #9 plain white test floor, #12 training dummy and melee chaser |
 | Art | every 4 h from 02:53 | `art-mockup-artist`, `art-vfx-artist` | #14 class silhouettes, test mob and hit VFX mock-ups; then hit effects and gore on Gameplay's signals |
 | Audio | every 4 h from 03:13 | `audio-sfx-designer`, `audio-music-composer`, `audio-implementer`, `audio-mixer` | #25 audio foundation for the test floor (buses, hit sound dispatcher, layered impacts, player grunts); #26 placeholder test-floor music; #28 audio direction in `docs/audio/` |
-| QA & Build | every 4 h from 03:37 | `qa-test-writer`, `qa-pr-reviewer`, `qa-build-engineer`, `qa-playtest-bot` | #13 combat test harness and CI coverage; review every PR; weekly playtest report; Windows build for the Alpha |
+| QA & Build | every 4 h from 03:37 | `qa-test-writer`, `qa-pr-reviewer`, `qa-security-reviewer`, `qa-build-engineer`, `qa-playtest-bot` | #13 combat test harness and CI coverage; review every PR, including the security review ([security.md](security.md)); weekly playtest report; Windows build for the Alpha |
 | Researcher | Mon and Thu 10:23 | `research-genre-analyst`, `research-progress-reviewer` | Alternate an outside look at why PoE, Grim Dawn, Torchlight and other ARPGs work with an inside look at our progress; notes in `docs/research/`, at most three recommendations each |
 | Inspiration | 13:29 daily | `inspiration-prompt-writer` | One pack a day of Claude-drawn concept art and storyboard frames for Art in `docs/art/inspiration/` (SVG/canvas rendered in the cloud, no image service) |
 
@@ -30,4 +30,4 @@ The seven department agents run every 4 hours, staggered, and the Producer runs 
 
 - A sub-agent does one job and returns a short summary; the department agent opens the PR and writes the status comment.
 - Sub-agents follow the same rules as their department: stay in its folders, never merge, never weaken tests, keep everything original.
-- Reviews (`design-spec-reviewer`, `qa-pr-reviewer`) only comment; they never approve or merge.
+- Reviews (`design-spec-reviewer`, `qa-pr-reviewer`, `qa-security-reviewer`) only comment; they never approve or merge.

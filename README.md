@@ -40,7 +40,7 @@ This imports the project, runs every test in `tests/unit/` headlessly, then runs
 | `assets/models/`, `assets/textures/`, `assets/fonts/` | Models, textures, fonts | Art |
 | `assets/audio/`, `scripts/audio/` | Sound effects, music, audio buses | Audio |
 | `tests/` | Test runner and unit tests | QA & Build |
-| `tools/ci/`, `.github/` | CI scripts and workflows | QA & Build |
+| `tools/ci/`, `tools/git-hooks/`, `.github/` | CI scripts, the security scan and pre-commit hook, workflows | QA & Build |
 | `docs/` | Design notes, department charters, images | Design |
 
 ## How work happens

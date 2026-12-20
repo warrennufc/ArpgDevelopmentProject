@@ -18,6 +18,7 @@ func _run_all() -> void:
 	var total := 0
 	var failed := 0
 	for path in _find_test_files():
+		# security-ok: gd-dynamic-load paths come from listing res://tests/unit only
 		var script: GDScript = load(path)
 		if script == null:
 			printerr("FAIL  could not load %s" % path)
