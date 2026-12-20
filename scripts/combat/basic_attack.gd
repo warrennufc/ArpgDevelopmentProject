@@ -35,7 +35,12 @@ var elapsed := 0.0
 var _aim := Vector3.ZERO
 var _has_buffered_press := false
 var _buffered_aim := Vector3.ZERO
-var _pressed_this_tick := false
+## Whether the buffer slot was filled by a press on this tick, and what the
+## slot held before that, so a same-tick dodge can drop only this tick's
+## press and keep a press buffered on an earlier tick (QA, #35).
+var _buffered_this_tick := false
+var _prev_had_buffer := false
+var _prev_buffered_aim := Vector3.ZERO
 var _dodged_this_tick := false
 ## A press made while idle this tick; step() starts it.
 var _has_pending_start := false
@@ -67,11 +72,14 @@ func is_busy() -> bool:
 func press(aim: Vector3) -> void:
 	if _dodged_this_tick:
 		return
-	_pressed_this_tick = true
 	if phase == Phase.IDLE and not _has_pending_start and not is_dodging():
 		_has_pending_start = true
 		_pending_aim = aim
 	else:
+		if not _buffered_this_tick:
+			_buffered_this_tick = true
+			_prev_had_buffer = _has_buffered_press
+			_prev_buffered_aim = _buffered_aim
 		_has_buffered_press = true
 		_buffered_aim = aim
 
@@ -87,7 +95,7 @@ func is_dodging() -> bool:
 ## Advances one physics frame. held is whether the attack action is down;
 ## hold_aim is the current aim, used when holding repeats the attack.
 func step(delta: float, held: bool = false, hold_aim: Vector3 = Vector3.ZERO) -> void:
-	_pressed_this_tick = false
+	_buffered_this_tick = false
 	_dodged_this_tick = false
 	if is_dodging():
 		_dodge_left = maxf(_dodge_left - delta, 0.0)
@@ -135,9 +143,11 @@ func request_move() -> bool:
 ## attack starts (an attack never cancels a dodge); presses made then are
 ## buffered and fire on the first step after the dodge ends.
 func request_dodge(dodge_time: float = 0.0) -> bool:
-	if _pressed_this_tick:
-		_pressed_this_tick = false
-		_has_buffered_press = false
+	if _buffered_this_tick:
+		# Drop this tick's press but restore what an earlier tick buffered.
+		_buffered_this_tick = false
+		_has_buffered_press = _prev_had_buffer
+		_buffered_aim = _prev_buffered_aim
 	_dodged_this_tick = true
 	if _has_pending_start:
 		_has_pending_start = false

@@ -276,3 +276,23 @@ func test_press_after_dodge_on_same_tick_is_dropped() -> void:
 	attack.press(Vector3.LEFT)
 	_run(attack, 1)
 	assert_eq(_frame_of("start"), frame)
+
+
+func test_same_tick_dodge_keeps_a_press_buffered_on_an_earlier_tick() -> void:
+	# QA (PR 44, #35): attack (A), queue a swing (B), then dodge on the same
+	# tick as a third press (C). C is dropped; B survives and fires after.
+	var attack := _attack(&"warrior_axe_basic")
+	var aims: Array[Vector3] = []
+	attack.started.connect(func(aim: Vector3) -> void: aims.append(aim))
+	attack.press(Vector3.FORWARD)
+	_run(attack, 1)
+	attack.press(Vector3.BACK)
+	_run(attack, 1)
+	attack.press(Vector3.LEFT)
+	attack.request_dodge(0.1)
+	assert_true(attack.has_buffered_press(), "B is still buffered")
+	var dodge_frame := frame
+	_run(attack, 20)
+	assert_eq(_frame_of("start", 1), dodge_frame + roundi(0.1 / DELTA) + 1, "%s" % [events])
+	assert_eq(_frame_of("start", 2), -1, "only one attack after the dodge: %s" % [events])
+	assert_eq(aims, [Vector3.FORWARD, Vector3.BACK] as Array[Vector3], "aimed at B, not C")
