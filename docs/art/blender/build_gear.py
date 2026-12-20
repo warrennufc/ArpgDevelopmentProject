@@ -1087,7 +1087,7 @@ def castaway_hair():
     def top_len(p, rng):  # every lock reaches the tie, then the same tail: the tail ends level
         return ((tie - p).length * 1.1 + 0.13) * rng.uniform(0.96, 1.04)
 
-    top_hair, top_cards = locks("Head_Hair", top_roots, top_flow, count=2600, length=top_len,
+    top_hair, top_cards = locks("Head_Hair", top_roots, top_flow, count=2150, length=top_len,
                                 width=(0.009, 0.015), segs=8, lift=0.006, seed=7, taper=0.5, kink=0.02,
                                 tip=1.5, mass=(0.5, 4000), card=(M["haircards"], 4), edge=(hair_edge, 0.015))
     # beard: jaw, chin, cheeks and the throat under the jaw; lips and nose left clear
@@ -1145,15 +1145,17 @@ def castaway_hair():
             k = side * side * (3 - 2 * side)
             return (centre * (1 - k) + 0.035 * k) * rng.uniform(0.92, 1.05)
         # rounded in front, and from the side the beard hangs lowest at the front, rising to the throat
-        bottom = chin_z - 0.055 + 10.0 * p.x * p.x + 0.35 * max(0.0, p.y - (cy - 0.07))
-        return max(0.012, min(0.1, (p.z - bottom) * 1.05 + 0.01)) * rng.uniform(0.95, 1.05)
+        # long Norse beard (M, 20 Dec): down to the top of the chest, rounded, shortest at the throat
+        bottom = chin_z - 0.1 + 12.0 * p.x * p.x + 0.5 * max(0.0, p.y - (cy - 0.07))
+        return max(0.012, min(0.16, (p.z - bottom) * 1.05 + 0.01)) * rng.uniform(0.95, 1.05)
 
     beard, beard_cards = locks("Head_Beard", roots, beard_flow, count=2000, length=beard_len,
-                               width=(0.007, 0.012), segs=5, lift=0.003, seed=9, taper=0.5, kink=0.04, tip=1.5,
+                               width=(0.007, 0.012), segs=6, lift=0.003, seed=9, taper=0.5, kink=0.04, tip=1.5,
                                mass=(1.0, 5000), card=(M["haircards"], 4), edge=(beard_edge, 0.03),
                                conform=0.0012, root=0.6,
                                inside=lambda q: not upper_lip(q) and (abs(q.x) < 0.035 or q.z < cheek_line(q.x) - 0.001),
                                clump=0.45, clump_n=90)
+    beard = join("Head_Beard", [beard, braids([beard, beard_cards], chin_z)])
     # outline layer: short, thin, dense hairs lying flat along the cheek line, combed down and back
     # along the jaw, so the beard's top edge is a soft fringe on the skin instead of card ends
     rim = []
@@ -1177,6 +1179,78 @@ def castaway_hair():
     # no stubble shell: its cut edge showed as dark tabs along the cheek line; stubble is painted
     # into the skin (build_body_mh.paint_skin) and the beard volume fills gaps under the cards
     return [base, top_hair, beard, cards]
+
+
+def braids(over, chin_z):
+    """Two three-strand plaits hanging from the front of the beard below the chin, each ending in a
+    leather tie and a short loose tuft (original Norse look; M asked for a Thor-like beard, 20 Dec).
+    Built on top of the beard (volume and cards, OVER), then hanging free below it."""
+    from mathutils.bvhtree import BVHTree
+
+    dg = bpy.context.evaluated_depsgraph_get()
+    vols = [BVHTree.FromObject(o, dg) for o in over]
+    bm = bmesh.new()
+    sides, n, length, rad = 6, 32, 0.13, 0.0058
+
+    def front(x, z):  # frontmost hit on the beard (volume or cards) from the front, or None below it
+        hits = [h[0] for h in (v.ray_cast(Vector((x, -0.5, z)), Vector((0, 1, 0))) for v in vols) if h[0]]
+        return min(hits, key=lambda h: h.y) if hits else None
+
+    def tube(pts, r0, r1):
+        rings = []
+        for i, c in enumerate(pts):
+            tg = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+            sd = tg.cross(Vector((0, 1, 0))).normalized()
+            up = sd.cross(tg).normalized()
+            r = r0 + (r1 - r0) * i / (len(pts) - 1)
+            rings.append([bm.verts.new(c + (sd * math.cos(a) + up * math.sin(a)) * r)
+                          for a in (2 * math.pi * k / sides for k in range(sides))])
+        for a, b in zip(rings, rings[1:]):
+            for k in range(sides):
+                bm.faces.new((a[k], a[(k + 1) % sides], b[(k + 1) % sides], b[k]))
+        bmesh.ops.contextual_create(bm, geom=rings[-1])
+
+    for sg in (1, -1):
+        x0, z0 = 0.022 * sg, chin_z - 0.02
+        top = front(x0, z0)
+        if top is None:
+            continue
+        centre, y_off = [], top.y - rad * 0.6
+        for i in range(n + 1):
+            t = i / n
+            z = z0 - length * t
+            hit = front(x0 + 0.004 * sg * t, z)
+            y = min(y_off, hit.y - rad * 0.6) if hit else y_off
+            y_off = y  # never tucks back into the beard once it hangs free
+            centre.append(Vector((x0 + 0.004 * sg * t, y - 0.01 * t * t, z)))
+        rb = rad * 0.55  # three strands crossing over: phase-shifted helix around the centre line
+        for k in range(3):
+            pts = []
+            for i, c in enumerate(centre):
+                a = i / n * 2 * math.pi * 5.5 + k * 2 * math.pi / 3
+                tw = 1.0 - 0.35 * (i / n)
+                pts.append(c + Vector((math.cos(a) * rb * tw, math.sin(a) * rb * 0.8 * tw, 0)))
+            tube(pts, rad * 0.62, rad * 0.45)
+        tie = centre[-1]
+        tube([tie + Vector((0, 0, 0.005)), tie - Vector((0, 0, 0.005))], rad * 1.05, rad * 1.05)  # leather tie
+        for k in range(7):  # loose tuft below the tie
+            a = k / 7 * 2 * math.pi
+            o = Vector((math.cos(a), math.sin(a) * 0.7, 0)) * rad * 0.5
+            tube([tie + o, tie + o * 1.6 - Vector((0, 0, 0.012)), tie + o * 2.0 - Vector((0, 0, 0.022))],
+                 rad * 0.3, rad * 0.06)
+    me = bpy.data.meshes.new("Head_Braids")
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("Head_Braids", me)
+    link(ob)
+    if "braid" not in M:  # warm mid-brown: near-black albedo turned navy under the painterly shadow tint
+        M["braid"] = mat("HairBraid", (0.17, 0.085, 0.03), 0.8, 0.0, ("quilt", 420, 0.6))
+    finish(ob, M["braid"])
+    g = ob.vertex_groups.new(name="Head")
+    g.add(list(range(len(me.vertices))), 1.0, "REPLACE")
+    bind(ob)
+    ob["onbody"] = 1
+    return ob
 
 
 def eyebrows():
