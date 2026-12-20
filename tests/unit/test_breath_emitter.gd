@@ -65,8 +65,10 @@ func test_puffs_stay_behind_in_world_space() -> void:
 	var emitter := _emitter(-5.0)
 	var holder := emitter.get_parent() as Node3D
 	emitter.cycle.phase = emitter.cycle.exhale_start() + 0.05
-	for i in 15:
+	for i in 60:
 		emitter.tick(DT)
+		if emitter.puff_count() > 0:
+			break
 	assert_true(emitter.puff_count() > 0, "a puff is out")
 	holder.position = Vector3(5, 0, 0)
 	var puffs := emitter.get_node("BreathPuffs") as MultiMeshInstance3D
@@ -77,7 +79,11 @@ func test_puffs_stay_behind_in_world_space() -> void:
 func test_nose_breath_leaves_downward_and_forward() -> void:
 	var emitter := _emitter(-5.0)
 	emitter.cycle.phase = emitter.cycle.exhale_start() + 0.1
-	for i in 20:
+	for i in 60:
+		emitter.tick(DT)
+		if emitter.puff_count() > 0:
+			break
+	for i in 10:
 		emitter.tick(DT)
 	assert_true(emitter.puff_count() > 0, "a puff is out")
 	if emitter.puff_count() == 0:
@@ -85,6 +91,27 @@ func test_nose_breath_leaves_downward_and_forward() -> void:
 	var first := emitter.puff_positions()[0]
 	assert_true(first.z < -0.02, "breath goes the way the face looks (-Z)")
 	assert_true(first.y < 0.0, "nose breath goes down at first")
+
+
+func test_breath_fades_within_about_ten_centimetres() -> void:
+	# M, 2026-12-20: "come out naturally and fade after about 10 centimeters".
+	var emitter := _emitter(-5.0)
+	emitter.climate_override.wind = Vector3.ZERO
+	var farthest := 0.0
+	for i in int(10.0 / DT):
+		emitter.tick(DT)
+		for pos in emitter.puff_positions():
+			farthest = maxf(farthest, pos.length())
+	assert_true(farthest > 0.03, "breath should leave the nose, got %.3f m" % farthest)
+	assert_true(farthest <= 0.13, "breath should be gone by ~10 cm, got %.3f m" % farthest)
+	emitter.cycle.exertion = 1.0
+	emitter.cycle.through_mouth = true
+	farthest = 0.0
+	for i in int(5.0 / DT):
+		emitter.tick(DT)
+		for pos in emitter.puff_positions():
+			farthest = maxf(farthest, pos.length())
+	assert_true(farthest <= 0.16, "even hard mouth breaths fade by ~15 cm, got %.3f m" % farthest)
 
 
 func test_player_scene_has_breath_and_main_scene_has_climate_layer() -> void:

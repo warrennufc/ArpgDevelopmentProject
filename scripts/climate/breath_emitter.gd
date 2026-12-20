@@ -36,20 +36,23 @@ const CLIMATE_CHECK_INTERVAL := 0.25
 @export var light_color := Color(0.87, 0.9, 0.93)
 @export var shade_color := Color(0.55, 0.62, 0.74)
 ## Opacity of the thickest part of a fresh puff at full visibility.
-@export_range(0.0, 1.0) var peak_alpha := 0.72
+@export_range(0.0, 1.0) var peak_alpha := 0.4
 ## Puff diameter in metres as it leaves, and fully spread.
-@export var start_size := 0.08
-@export var end_size := 0.6
+@export var start_size := 0.03
+@export var end_size := 0.14
+## Share of the zone wind that pushes breath. Kept low: breath fades within
+## about 10 cm (M, 2026-12-20), long before wind can carry it far.
+@export_range(0.0, 1.0) var wind_share := 0.3
 @export var max_puffs := 96
 @export var random_seed := 7
 @export_group("Flow")
 ## Puffs a second at full out-flow, through the nose (shared by both nostrils)
 ## and through the mouth.
-@export var nose_rate := 20.0
-@export var mouth_rate := 28.0
+@export var nose_rate := 8.0
+@export var mouth_rate := 10.0
 ## Out-flow speed in m/s at full flow.
-@export var nose_speed := 0.5
-@export var mouth_speed := 0.95
+@export var nose_speed := 0.35
+@export var mouth_speed := 0.5
 ## Degrees below the facing direction that nose and mouth breath leave at.
 @export var nose_angle := 50.0
 @export var mouth_angle := 14.0
@@ -212,7 +215,7 @@ func _emit_puff(mouth: bool, flow: float) -> void:
 		var side := nostril_spread if _rng.randf() < 0.5 else -nostril_spread
 		origin += basis.x * side
 	var speed := (mouth_speed if mouth else nose_speed) * lerpf(0.45, 1.0, flow)
-	var life := lerpf(1.0, 1.9, visibility) * _rng.randf_range(0.85, 1.15)
+	var life := lerpf(0.35, 0.5, visibility) * _rng.randf_range(0.85, 1.15)
 	var size_scale := 1.0 if mouth else 0.85
 	(
 		_puffs
@@ -243,7 +246,7 @@ func _update_puffs(delta: float) -> void:
 		# Breath slows into the surrounding air, drifts with the wind and rises a
 		# little because it is warmer than the air.
 		var vel: Vector3 = puff["vel"]
-		vel = vel.lerp(wind, drag) + Vector3.UP * 0.12 * delta
+		vel = vel.lerp(wind * wind_share, drag) + Vector3.UP * 0.12 * delta
 		puff["vel"] = vel
 		puff["pos"] += vel * delta
 		alive.append(puff)
