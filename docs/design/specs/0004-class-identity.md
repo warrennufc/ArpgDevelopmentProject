@@ -4,6 +4,15 @@ Owner: Design · Builds: Gameplay (hit shapes, lunges, combos), Art (grips, clip
 
 Builds on decision 0001 (three classes, trees, dodges) and the skill list in the combat doc's Skills tab. Amends spec 0002 where marked. Timings stay placeholders until the tempo pass (M, 2026-12-18).
 
+## Principle: the weapon lock is the class identity
+
+M, 2026-12-20: the classes are unique first because each is locked to its weapons, and its skill trees can only do what those weapons do (the classic class-locked model of the late-90s ARPGs). So:
+
+- **Weapons are class-locked and stay that way** (decision 0001). No skill, item or passive lets a class use another class's weapon or borrow its signature skills.
+- **Every skill needs one of its class's own weapons.** A skill's tag (Melee, Ranged, Spell, plus the weapon setup where it matters) has to match what the hero is holding. The trees grow out of the weapons: two-hander, one-hander and shield, bow, daggers, staff, wand and focus.
+- **The rest of this spec serves that weapon fantasy.** Gap-closers, cleave shapes, combos and grips make each weapon feel right in the hand. They are not extra uniqueness systems added on top.
+- **The test for a new skill:** would it look natural with that weapon in that class's hands? If it would fit another class just as well, it belongs to neither and gets redesigned.
+
 ## Goal
 
 Each class plays like its fantasy from the first ten seconds on a blank test floor, with no gear and no talents. You should be able to tell the three classes apart from a silhouette, from the sound alone, and from how they handle a pack of five.
