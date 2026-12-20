@@ -32,3 +32,29 @@ func test_screen_up_matches_camera_view_direction() -> void:
 	var input_up := IsometricCamera.screen_to_world_direction(Vector2(0, -1), rig.yaw_degrees)
 	assert_almost_eq(input_up, flat_forward)
 	rig.free()
+
+
+func test_mouse_wheel_leaves_ortho_size_unchanged() -> void:
+	var rig: IsometricCamera = CameraRigScript.new()
+	var cam := Camera3D.new()
+	cam.name = "Camera3D"
+	rig.add_child(cam)
+	tree.root.add_child(rig)
+	var before := rig.ortho_size
+	for button in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		var event := InputEventMouseButton.new()
+		event.button_index = button
+		event.pressed = true
+		tree.root.push_input(event)
+	assert_eq(rig.ortho_size, before)
+	assert_eq(cam.size, before)
+	rig.free()
+
+
+func test_follow_catches_up_within_point_three_seconds() -> void:
+	var position := Vector3.ZERO
+	var target := Vector3(10, 0, 0)
+	for i in 18:  # 0.3 s at 60 frames per second
+		position = IsometricCamera.follow_step(position, target, 10.0, 1.0 / 60.0)
+	assert_true(position.x >= 9.5, "camera only reached %s" % position.x)
+	assert_true(position.x < 10.0, "camera should lag, not snap")
