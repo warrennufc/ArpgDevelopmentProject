@@ -87,9 +87,19 @@ the worst joint, collapsing rings orange and poking skin red (Workbench needs
 wrists, knees) with their weights to every skinned mesh, shares big
 forearm/hand roll with the bone above, and keys the helpers on every frame of
 every action (maths in `tools/art/half_joint_math.py`, tests in
-`tools/art/tests`). About 40 s for the all-clips glb. First run (20 Dec):
-worst elbow ring 0.01 -> 0.49, elbow frames flagged 291 -> 175, wrist 77 -> 53,
-no arm bone over its roll budget. Knees barely change: their flags are the
-back-of-knee fold under the breeches, which looks right in the close-ups.
+`tools/art/tests`). About 40 s for the all-clips glb. First run (20 Dec, 57
+clips, against clips with no helpers and no roll sharing): worst elbow ring
+0.01 -> 0.49, elbow frames flagged 291 -> 175, wrist 77 -> 53.
+
+Re-bake with the roll unwrap fix (20 Dec 22:00 UTC, 82 clips, 1,141 frames
+sampled). "Before" here keeps the roll sharing and folds only the helper
+weights back, so it shows what the helpers add on their own: elbow frames
+flagged 272 -> 240, worst elbow ring 0.33 -> 0.37 (left) and 0.39 -> 0.43
+(right), knee frames 543 -> 508, wrists unchanged (55 -> 57, worst ring 0.53 ->
+0.55). LowerArm roll now stays at its 90 deg budget (was 96). Still over budget:
+UpperArm roll up to 160 deg (`sword_b_heavy_targe`, `bow_release`), because the
+shoulder has no bone above to share it with; this and the shoulder sleeve
+faceting are known gaps in issue #101. Before/after at the game
+camera and close up: project files `art/joint_helpers_game_camera_before_after.png`.
 `deform_check.py --show clip:frame:Joint,...` renders chosen frames for
 before/after pairs.
