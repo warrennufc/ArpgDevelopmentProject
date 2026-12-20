@@ -4,9 +4,9 @@
         --out warrior_2h_attacks.blend
 
 Run after `carry.py --mode polearm` (which re-seats the weapon and writes the two-hand
-grip). Each strike is a few key poses of the haft in the chest's frame: rear-hand
-position, haft direction toward the head, edge direction and trunk turn. Between keys the
-rear hand follows a smooth curve, the haft and edge turn smoothly, and both hands are
+grip). Each strike is a few key poses of the haft in the chest's frame: lower (left) hand
+position of the lower (left, butt) hand, haft direction toward the head, edge direction and trunk turn. Between keys the
+lower hand follows a smooth curve, the haft and edge turn smoothly, and both hands are
 placed on the haft with the bat grip (see docs/animation/weapon-handling.md). The trunk
 coils away in the wind-up and unwinds into the strike, so the blow comes from the hips.
 
@@ -26,34 +26,9 @@ from mathutils import Matrix, Quaternion, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from carry import FWD, chest_frame, knuckles_for, place_hand, rest_hands  # noqa: E402
 from key_bow import UP, turn_about  # noqa: E402
+from keyed_motion import SPACING, TWOHAND, sample_twohand  # noqa: E402
 
 R = 0.019  # haft radius
-SPACING = 0.38
-GUARD = dict(p=(0.20, 0.17, -0.42), s=(0.55, -0.52, 0.65), e=(1, 0, 0), yaw=0)
-
-# key poses: time (s), rear hand (fwd, right, up) from the chest, haft dir, edge dir, trunk yaw (deg, + = left)
-STRIKES = {
-    "twohand_cut": [
-        (0.00, GUARD),
-        (0.40, dict(p=(-0.02, 0.22, 0.02), s=(-0.30, 0.40, 0.86), e=(0.6, 0, 0.4), yaw=-30)),
-        (0.55, dict(p=(0.32, -0.02, -0.38), s=(0.78, -0.40, -0.48), e=(0.1, -0.4, -0.9), yaw=30)),
-        (0.70, dict(p=(0.16, -0.24, -0.50), s=(0.35, -0.82, -0.45), e=(0, -0.5, -0.8), yaw=42)),
-        (1.10, GUARD),
-    ],
-    "twohand_rising": [
-        (0.00, GUARD),
-        (0.35, dict(p=(0.10, -0.20, -0.52), s=(0.30, -0.70, -0.65), e=(0.3, 0, -0.9), yaw=35)),
-        (0.50, dict(p=(0.30, 0.05, -0.20), s=(0.70, 0.55, 0.45), e=(0.2, 0.3, 0.9), yaw=-20)),
-        (0.65, dict(p=(0.15, 0.25, 0.00), s=(0.20, 0.70, 0.70), e=(0, 0.3, 0.9), yaw=-35)),
-        (1.00, GUARD),
-    ],
-    "twohand_jab": [
-        (0.00, GUARD),
-        (0.20, dict(p=(0.05, 0.22, -0.30), s=(0.62, -0.45, 0.65), e=(1, 0, 0), yaw=-15)),
-        (0.32, dict(p=(0.50, 0.08, -0.22), s=(0.30, -0.35, 0.89), e=(1, 0, 0), yaw=15)),
-        (0.70, GUARD),
-    ],
-}
 
 
 def args():
@@ -63,31 +38,6 @@ def args():
     p.add_argument("--base", default="sword_idle")
     p.add_argument("--out", required=True)
     return p.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
-
-
-def ease(t):
-    return t * t * (3 - 2 * t)
-
-
-def sample(keys, t):
-    """Pose at time t: rear hand on a Catmull-Rom curve, directions and yaw eased."""
-    for i in range(len(keys) - 1):
-        t0, k0 = keys[i]
-        t1, k1 = keys[i + 1]
-        if t <= t1 or i == len(keys) - 2:
-            u = min(1.0, max(0.0, (t - t0) / (t1 - t0)))
-            pm = Vector(keys[max(i - 1, 0)][1]["p"])
-            p0, p1 = Vector(k0["p"]), Vector(k1["p"])
-            pn = Vector(keys[min(i + 2, len(keys) - 1)][1]["p"])
-            m0, m1 = (p1 - pm) * 0.5, (pn - p0) * 0.5
-            h = (2 * u**3 - 3 * u**2 + 1, u**3 - 2 * u**2 + u, -2 * u**3 + 3 * u**2, u**3 - u**2)
-            p = p0 * h[0] + m0 * h[1] + p1 * h[2] + m1 * h[3]
-            w = ease(u)
-            s = Vector(k0["s"]).normalized().slerp(Vector(k1["s"]).normalized(), w)
-            e = Vector(k0["e"]).normalized().lerp(Vector(k1["e"]).normalized(), w)
-            yaw = k0["yaw"] + (k1["yaw"] - k0["yaw"]) * w
-            return p, s, e, yaw
-    return Vector(keys[-1][1]["p"]), Vector(keys[-1][1]["s"]), Vector(keys[-1][1]["e"]), keys[-1][1]["yaw"]
 
 
 def main():
@@ -107,7 +57,7 @@ def main():
     base = bpy.data.actions[a.base]
     b0, b1 = (int(x) for x in base.frame_range)
 
-    for name, keys in STRIKES.items():
+    for name, (_, keys) in TWOHAND.items():
         n = int(round(keys[-1][0] * 60)) + 1
         poses = []
         for f in range(n):
@@ -116,7 +66,7 @@ def main():
                 b.matrix_basis = Matrix.Identity(4)
             sc.frame_set(b0 + f % (b1 - b0))
             vl.update()
-            p, s, e, yaw = sample(keys, f / 60)
+            p, s, e, yaw = (Vector(x) if isinstance(x, tuple) else x for x in sample_twohand(keys, f / 60))
             for bone, share in (("Spine", 0.35), ("Chest", 0.35), ("UpperChest", 0.30)):
                 turn_about(pb, bone, math.radians(yaw) * share)
             turn_about(pb, "Head", -math.radians(yaw) * 0.6)  # eyes stay on the target
@@ -124,21 +74,24 @@ def main():
             fwd = (fwd + FWD).normalized()
             right = fwd.cross(UP)
             to_w = Matrix((fwd, right, UP)).transposed()
-            p_r = chest + to_w @ p
+            p_l = chest + to_w @ p  # lower (butt) hand
             s_dir = (to_w @ s).normalized()
             edge = to_w @ e
             edge = (edge - s_dir * edge.dot(s_dir)).normalized()
             palm_r = s_dir.cross(edge).normalized()
-            p_l = p_r + s_dir * SPACING
+            p_r = p_l + s_dir * SPACING  # upper hand, toward the head
             sr, sl = pb["RightUpperArm"].head.copy(), pb["LeftUpperArm"].head.copy()
             place_hand(pb, "Right", rest, s_dir, palm_r, knuckles_for("Right", s_dir, palm_r, p_r, R),
-                       sr + right * 0.3 - UP * 0.3 - fwd * 0.25)
+                       sr + right * 0.35 - UP * 0.35 - fwd * 0.10)
             place_hand(pb, "Left", rest, s_dir, -palm_r, knuckles_for("Left", s_dir, -palm_r, p_l, R),
-                       sl - right * 0.35 - UP * 0.35)
+                       sl - right * 0.35 - UP * 0.40 - fwd * 0.10)
             for bn, q in grips.items():
                 pb[bn].rotation_quaternion = Quaternion(q)
             vl.update()
             poses.append({b.name: b.matrix_basis.copy() for b in pb})
+        old = bpy.data.actions.get(name)
+        if old:
+            bpy.data.actions.remove(old)
         act = bpy.data.actions.new(name)
         act.use_fake_user = True
         rig.animation_data.action = act

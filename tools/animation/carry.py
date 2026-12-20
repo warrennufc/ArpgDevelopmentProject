@@ -26,6 +26,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import grip  # noqa: E402
+import keyed_motion  # noqa: E402
 from key_bow import UP, curl, frame3, hand_axes, turn_about, two_bone  # noqa: E402
 
 FWD = Vector((0, -1, 0))
@@ -39,7 +40,9 @@ def args():
     p.add_argument("--clips", required=True)
     p.add_argument("--weapon", default="MainHand_Sparth")
     p.add_argument("--spacing", type=float, default=0.38, help="polearm: metres between the hands")
-    p.add_argument("--butt", type=float, default=0.20, help="polearm: main hand's distance from the haft's end")
+    p.add_argument("--butt", type=float, default=0.10,
+                   help="polearm: lower (left) hand's distance from the haft's end; axeshield: the hand's")
+    p.add_argument("--bow-style", choices=("hang", "ready"), default="hang")
     p.add_argument("--tilt", type=float, default=35.0, help="daggers: degrees the blade leans from the knuckle line toward the fingers")
     p.add_argument("--shield", default="OffHand_Targe", help="axeshield: the forearm shield")
     p.add_argument("--casts", default="", help="wand: spell clips to mirror onto the wand hand")
@@ -362,10 +365,12 @@ def daggers(rig, a):
         fwd = (fwd + FWD).normalized()
         right = fwd.cross(UP)
         sr, sl = pb["RightUpperArm"].head.copy(), pb["LeftUpperArm"].head.copy()
-        hold("Left", chest, fwd, right, chest + fwd * 0.36 - right * 0.06 + UP * 0.02,
-             fwd * 0.85 + UP * 0.45 + right * 0.1, sl - right * 0.25 - UP * 0.40)
-        hold("Right", chest, fwd, right, chest + fwd * 0.24 + right * 0.15 - UP * 0.08,
-             fwd * 0.85 + UP * 0.40 - right * 0.1, sr + right * 0.25 - UP * 0.40 - fwd * 0.10)
+        to_w = Matrix((fwd, right, UP)).transposed()
+        gl, gr = keyed_motion.GUARD_L, keyed_motion.GUARD_R
+        hold("Left", chest, fwd, right, chest + to_w @ Vector(gl["p"]), to_w @ Vector(gl["t"]),
+             sl - right * 0.25 - UP * 0.40)
+        hold("Right", chest, fwd, right, chest + to_w @ Vector(gr["p"]), to_w @ Vector(gr["t"]),
+             sr + right * 0.25 - UP * 0.40 - fwd * 0.10)
         for n, qq in grips.items():
             pb[n].rotation_quaternion = qq
         vl.update()
@@ -508,35 +513,38 @@ def wand(rig, a):
 
 
 def polearm(rig, a):
-    """Two-handed guard, the stance ARPG heavy-weapon users idle and move in: rear (main)
-    hand low at the right hip near the end of the haft, front (off) hand ahead of the
-    stomach, the haft rising across the front of the body so the head stands ahead of
-    the off shoulder, blade facing forward. Both thumbs point up the haft, knuckles
+    """Two-handed guard (keyed_motion.GUARD, the classic ARPG barbarian hold M asked for on
+    2026-12-20): left hand low near the butt in front of the stomach, right hand
+    `--spacing` further up ahead of the right chest, the head above and ahead of the right
+    shoulder, edge forward, ready to chop down. Both thumbs point up the haft, knuckles
     forward, like a bat grip.
 
-    The weapon is first re-seated in the main hand the way a hammer grip holds an axe:
+    The weapon is first re-seated in the right hand the way a hammer grip holds an axe:
     haft along the knuckle line (thumb toward the head), blade in line with the
-    knuckles, the hand `--butt` metres from the end of the haft."""
+    knuckles, the right hand `--butt` + `--spacing` metres from the end of the haft."""
     vl, pb = bpy.context.view_layer, rig.pose.bones
     rest = rest_hands(rig)
     r = 0.019
-    grips = reseat(rig, bpy.data.objects[a.weapon], rest, a.butt, r)
+    grips = reseat(rig, bpy.data.objects[a.weapon], rest, a.butt + a.spacing, r)
     state = {}
+    g = keyed_motion.GUARD
 
     def pose():
         chest, fwd, right = chest_frame(pb)
         fwd = (fwd + FWD).normalized()
         right = fwd.cross(UP)
-        p_r = chest + fwd * 0.20 + right * 0.17 - UP * 0.42  # rear hand by the right hip
-        s_dir = (fwd * 0.55 + UP * 0.65 - right * 0.52).normalized()  # up, ahead, across to the left
-        p_l = p_r + s_dir * a.spacing
-        blade_t = (fwd - s_dir * fwd.dot(s_dir)).normalized()
+        to_w = Matrix((fwd, right, UP)).transposed()
+        p_l = chest + to_w @ Vector(g["p"])  # lower hand, near the butt
+        s_dir = (to_w @ Vector(g["s"])).normalized()
+        p_r = p_l + s_dir * a.spacing  # upper hand, toward the head
+        edge = to_w @ Vector(g["e"])
+        blade_t = (edge - s_dir * edge.dot(s_dir)).normalized()
         palm_r = s_dir.cross(blade_t).normalized()
         sr, sl = pb["RightUpperArm"].head.copy(), pb["LeftUpperArm"].head.copy()
         place_hand(pb, "Right", rest, s_dir, palm_r, knuckles_for("Right", s_dir, palm_r, p_r, r),
-                   sr + right * 0.25 - UP * 0.35 - fwd * 0.25)
+                   sr + right * 0.35 - UP * 0.35 - fwd * 0.10)
         place_hand(pb, "Left", rest, s_dir, -palm_r, knuckles_for("Left", s_dir, -palm_r, p_l, r),
-                   sl - right * 0.35 - UP * 0.35 - fwd * 0.05)
+                   sl - right * 0.35 - UP * 0.40 - fwd * 0.10)
         for n, qq in grips.items():
             pb[n].rotation_quaternion = qq
         vl.update()
@@ -569,7 +577,10 @@ def polearm(rig, a):
 
 
 def bow(rig, a):
-    """Archery low ready: body a little side-on, bow arm reaching down and forward almost
+    """--bow-style hang (default, M 2026-12-20: like the classic ARPG archer): the bow held
+    low in the bow hand at the side, top tipped forward, the draw arm free; the shot
+    (key_bow.py) raises it, nocks and draws in one motion.
+    --bow-style ready: archery low ready: body a little side-on, bow arm reaching down and forward almost
     straight, bow upright with a slight cant, arrow nocked and pointing at the ground
     ahead, the draw hand hooked on the string in front of the body. From here the draw
     goes straight up to the anchor."""
@@ -578,7 +589,28 @@ def bow(rig, a):
     bow_grip = {}
     state = {}
 
+    def hang():
+        # the bow carried low in the bow hand at the side, a little ahead of the thigh,
+        # stave upright with the top tipped forward; the other arm keeps its captured swing
+        chest, fwd, right = chest_frame(pb)
+        fwd = (fwd + FWD).normalized()
+        right = fwd.cross(UP)
+        sl = pb["LeftUpperArm"].head.copy()
+        g = sl - UP * 0.50 + fwd * 0.20 - right * 0.06
+        stave = (UP + fwd * 0.45 - right * 0.08).normalized()
+        palm = (right - stave * right.dot(stave)).normalized()  # toward the body
+        r = 0.016
+        place_hand(pb, "Left", rest, stave, palm, knuckles_for("Left", stave, palm, g, r),
+                   sl - right * 0.30 - fwd * 0.25 - UP * 0.30)
+        if bow_grip:
+            for n, qq in bow_grip.items():
+                pb[n].rotation_quaternion = qq
+            vl.update()
+        state.update(centre=g, stave=stave)
+
     def pose():
+        if a.bow_style == "hang":
+            return hang()
         for name, share in (("Spine", 0.3), ("Chest", 0.35), ("UpperChest", 0.35)):
             turn_about(pb, name, math.radians(-20) * share)
         turn_about(pb, "Neck", math.radians(10))

@@ -87,8 +87,8 @@ python tools/animation/two_hand.py --blend /tmp/warrior_grips.blend --weapon Mai
 
 `tools/animation/carry.py` replaces only the arms over a captured idle, walk or run. It works in the chest's frame, so the weapon still bobs with the stride. The rules each mode follows, with sources, are in [weapon-handling.md](weapon-handling.md) (reset 2026-12-20 after M's review).
 
-- `--mode polearm`: `<clip>_carry`, the low *queue* guard (rear hand at the right hip near the butt, front hand ahead of the stomach, head up ahead of the left shoulder). Writes `grip_<weapon>_2h`.
-- `--mode bow`: `<clip>_bowready`, the archer's low ready (bow arm down and forward, string hand hooked at the nock).
+- `--mode polearm`: `<clip>_carry`, the barbarian hold (left hand low at the butt, right hand higher, head above the right shoulder). Writes `grip_<weapon>_2h`.
+- `--mode bow`: `<clip>_bowready`, the bow carried low at the side (`--bow-style ready` gives the archery low ready instead).
 - `--mode axeshield`: `<clip>_shieldready` for locomotion and `<clip>_targe` (targe guard only) for the sword combo. Re-seats the axe and rewrites `grip_<weapon>`.
 - `--mode daggers`: `<clip>_daggerready`, the knife guard. Re-seats both skeans and rewrites their grips.
 - `--mode wand`: `<clip>_wandready` and mirrored casts `<clip>_wand`. Re-seats the wand.
