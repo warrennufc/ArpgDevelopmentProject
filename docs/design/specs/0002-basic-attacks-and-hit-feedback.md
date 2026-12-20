@@ -9,7 +9,7 @@ Each class's basic attack for its Alpha weapon (Warrior two-handed axe, Ranger b
 ## Feel
 
 - **Responsive:** the windup starts on the physics tick that reads the input, or the next one (#35). The hero turns to the cursor on that same tick.
-- **Readable contact:** one contact tick per attack. Damage, `hit_landed`, impact sound, VFX and damage number all happen on that tick. (Spec 0004 §3 later spreads sweeps over a short window, still one tick per enemy struck.)
+- **Readable contact:** one contact tick per attack. Damage, `hit_landed`, impact sound, VFX and damage number all happen on that tick. (The Alpha axe keeps this single tick. Spec 0004 §3 spreads sweeps over a short window once the 3-hit combos are built; then this contact tick is the window's start, and each enemy's damage and feedback fire on the tick the blade reaches it.)
 - **Never frozen:** hit-stop is 0 ms on every hit (M, 2026-12-18). Impact comes from the five-layer recipe: white flash and squash, flinch and knockback, particles, camera kick (heavy only), sound.
 - **Fluid chains:** holding the attack button repeats the attack with no gap. A dodge cancels the attack at once, in windup or recovery (M, 2026-12-19). Moving cuts recovery short; during windup it waits for contact.
 - **Weight per class:** the axe is slow and heavy and hits everything in front; the bow is steady and precise; the staff bolt is lighter with a small burst.
@@ -22,9 +22,9 @@ Each class's basic attack for its Alpha weapon (Warrior two-handed axe, Ranger b
 
 - Attack is a named InputMap action (`attack_primary`, #21). In WASD + mouse aim it fires toward the cursor's ground point; in click to move, clicking an enemy walks into range first (spec 0001).
 - Holding the action repeats: the next windup starts on the tick recovery ends.
-- One press during windup or recovery is buffered and fires on the first legal tick. It never fires twice, and a later press replaces an earlier buffered one. Spec 0003 sets the buffer window to 0.3 s (`input_buffer_time`): a press that can't fire inside it is dropped.
+- One press during windup or recovery is buffered and fires on the first legal tick. It never fires twice, and a later press replaces an earlier buffered one. Spec 0003 sets the buffer window to 0.3 s (`input_buffer_time`): a press that can't fire inside it is dropped. The value has one home, spec 0003's `CombatFeel` resource; until `CombatFeel` exists it sits on each `AttackData` (as in PR #44), and the PR that creates `CombatFeel` moves it there.
 - **Dodge** (#17) cancels the attack at once, in windup or recovery (M, 2026-12-19; spec 0003 cancel matrix). A dodge that cancels a windup throws the attack away: no damage, no `hit_landed`, no cooldown reduction.
-- **Movement input** during recovery cancels the rest of it and the hero starts walking (animation blends out over `recovery_blend_out`, 0.08 s, in the spec 0003 `CombatFeel` resource). During windup the hero is rooted and movement input waits.
+- **Movement input** during recovery cancels the rest of it and the hero starts walking (animation blends out over `recovery_blend_out`, 0.08 s, in the spec 0003 `CombatFeel` resource). During windup the hero is rooted and movement input waits. The one exception is spec 0004 §2's melee magnetism, which carries the Warrior up to 2.0 m toward its target inside the windup, without changing the windup time.
 - **A new move press clears a buffered attack** (spec 0003 §2, one slot, last press wins). A move key pressed after the buffered attack press cancels recovery, as above, and throws the buffered press away, so the hero walks instead of swinging again. A move key that was already held when the attack was pressed (attacking while strafing) is not a new intent: the buffered attack still fires. When the attack press and a new move press land on the same tick, the attack press stays buffered.
 - A skill (#5) pressed during recovery cancels it like a dodge.
 
@@ -74,11 +74,11 @@ The second weapon sets (one-hand + shield, daggers, wand + focus), skills (#5), 
 
 **Unit tests (Gameplay, `tests/unit/test_basic_attack.gd`):**
 
-- For each class, at both 60 and 120 Hz: windup starts on the input tick or the next; contact lands on the contact tick in the table ± 1 physics tick; the next attack can start on the end tick ± 1 physics tick. Tests read the windup and recovery from the `AttackData` files, not from literals, so a tempo change does not need a test edit.
+- For each class, at both 60 and 120 Hz: windup starts on the input tick or the next; contact lands on the contact tick in the table ± 1 physics tick; the next attack can start on the end tick ± 1 physics tick. Tests read the windup and recovery from the `AttackData` files, not from literals, so a tempo change does not need a test edit. Exactly one data-match test (PR #44's `test_data_matches_spec_table`) asserts that every `AttackData` value equals this table, so a file that drifts from the spec fails CI in one place.
 - Damage, `hit_landed`, the impact sound request, VFX spawn and damage number all happen on the same physics tick.
-- The axe hits every target inside 150° and 2.5 m and none outside, once each (a target at 2.45 m and 74° is hit; at 2.55 m or 76° it is not).
-- Holding the action gives back-to-back attacks with no idle frames; a press during recovery fires once, on the first legal tick.
-- Dodge and movement cancel recovery. Dodge also cancels windup on the press frame and the attack deals no damage, emits no `hit_landed` and takes nothing off cooldowns; movement during windup waits for contact.
+- The axe hits every target inside 150° and 2.5 m and none outside, once each (measured from the hero's centre to the nearest point of the target's collision shape, and from the aim line to that point: a target whose near edge is at 2.45 m and 74° is hit; at 2.55 m or 76° it is not).
+- Holding the action gives back-to-back attacks with no idle ticks; a press during recovery fires once, on the first legal tick.
+- Dodge and movement cancel recovery. Dodge also cancels windup on the press tick and the attack deals no damage, emits no `hit_landed` and takes nothing off cooldowns; movement during windup waits for contact.
 - A new move press after a buffered attack press clears it; a move held from before the press keeps it; press and new move on the same tick keep the press.
 - An arrow stops at the first enemy; a bolt bursts at max range when it hits nothing; the struck enemy is not hit twice by its own burst.
 - One landed attack takes exactly 0.25 s off a skill cooldown, also when it hits five targets; a miss takes nothing.
@@ -93,4 +93,4 @@ The second weapon sets (one-hand + shield, daggers, wand + focus), skills (#5), 
 | Arrow stops at first enemy; bolt burst rules | #11 (projectiles slice) |
 | 0.25 s off skill cooldowns per landed attack | #5 (starter skills bring the first cooldowns) |
 
-**Playtest check (QA, 2 minutes per class):** hold attack on one test mob, then on a group of five; tap attack and dodge during recovery; check every hit flashes, flinches, sounds and shows a number on the same frame.
+**Playtest check (QA, 2 minutes per class):** hold attack on one test mob, then on a group of five; tap attack and dodge during recovery; check every hit flashes, flinches, sounds and shows a number on the same rendered frame (a slow-motion screen recording shows all four together).
