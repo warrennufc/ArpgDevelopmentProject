@@ -18,6 +18,28 @@ import numpy as np
 RATE = 44100
 VARIANTS = 3
 PEAK = 0.89  # about -1 dBFS, leaves room for the Master limiter
+# Loudness target per key: the loudest 100 ms window of the K-weighted
+# signal (see momentary_lufs), in LUFS. Must match SfxLibrary.LOUDNESS_LUFS.
+# Hits lead the mix (impact comes from sound, with 0 ms hit-stop), enemy
+# tells sit right under them, efforts, swings and dodges under those, UI and
+# breath lowest. See docs/audio/sfx-loudness.md.
+LOUDNESS_LUFS = {
+    "hit_light": -15.0, "hit_medium": -14.5, "hit_heavy": -14.0,
+    "hit_crit": -15.0, "hit_kill": -14.0,
+    "axe_swing": -18.0, "bow_release": -18.0, "staff_cast": -18.0,
+    "dodge_leap": -17.0, "dodge_dash": -18.0, "dodge_blink": -18.0,
+    "dummy_hit": -15.0, "chaser_spot": -17.0, "chaser_windup": -15.0,
+    "chaser_hit": -15.0, "chaser_death": -17.0,
+    "ui_click": -22.0, "ui_hover": -26.0,
+    "hero_grunt": -18.0, "hero_pain": -17.0, "hero_breath": -24.0,
+}  # fmt: skip
+# Soft saturation (tanh drive) on the body of short transients, after a clean
+# ATTACK_CLEAN_S attack: thickens the body so a hit reaches its loudness
+# without clipping, while the first milliseconds keep their snap (with 0 ms
+# hit-stop the attack is the impact).
+DRIVE = {"hit_light": 2.0, "hit_medium": 2.0, "hit_heavy": 2.0, "hit_crit": 2.0,
+         "dummy_hit": 2.0, "chaser_hit": 2.0, "hero_grunt": 1.5, "hero_pain": 1.5}  # fmt: skip
+ATTACK_CLEAN_S = 0.006
 OUT = pathlib.Path(__file__).resolve().parents[2] / "assets" / "audio" / "sfx"
 
 
@@ -107,17 +129,17 @@ AH = [(760, 1.0), (1250, 0.5), (2600, 0.2)]
 def make(key, rng):
     r = lambda lo, hi: lo + (hi - lo) * rng.random()  # noqa: E731
     if key == "hit_light":
-        return impact(rng, 0.18, r(170, 210), 28, 0.4)
+        return impact(rng, r(0.16, 0.2), r(160, 220), r(24, 32), r(0.3, 0.6))
     if key == "hit_medium":
-        return impact(rng, 0.28, r(110, 140), 18, 0.6)
+        return impact(rng, r(0.25, 0.3), r(100, 150), r(15, 21), r(0.4, 0.8))
     if key == "hit_heavy":
         return impact(rng, 0.45, r(60, 75), 10, 0.8)
     if key == "hit_crit":
         ring = tone(0.4, r(1700, 1900), r(1500, 1600)) * env(0.4, 0.001, 9)
         return impact(rng, 0.4, r(300, 340), 30, 1.0) * 0.6 + 0.5 * ring
     if key == "hit_kill":
-        boom = tone(0.7, r(90, 100), 38) * env(0.7, 0.002, 6)
-        ash = biquad(rng.standard_normal(int(0.7 * RATE)), "bp", 900, 0.8)
+        boom = tone(0.7, r(80, 110), r(32, 46)) * env(0.7, 0.002, r(5, 7.5))
+        ash = biquad(rng.standard_normal(int(0.7 * RATE)), "bp", r(650, 1250), r(0.6, 1.2))
         return boom + 0.5 * ash * env(0.7, 0.05, 5)
     if key == "axe_swing":
         return whoosh(rng, 0.32, r(180, 240), r(1100, 1400), 0.55)
@@ -149,7 +171,7 @@ def make(key, rng):
         moan = voice(rng, 0.8, r(65, 75), [(380, 1.0), (850, 0.4)], 0.8, 3.5)
         return moan + 0.6 * biquad(rng.standard_normal(len(moan)), "lp", 600) * env(0.8, 0.2, 4)
     if key == "ui_click":
-        return tone(0.06, r(1400, 1500), r(900, 1000)) * env(0.06, 0.0005, 70)
+        return tone(0.06, r(1250, 1650), r(800, 1100)) * env(0.06, 0.0005, r(55, 85))
     if key == "ui_hover":
         return 0.5 * tone(0.05, r(2300, 2450), r(2300, 2450)) * env(0.05, 0.002, 90)
     if key == "hero_grunt":
@@ -173,9 +195,55 @@ KEYS = [
 ]  # fmt: skip
 
 
-def write_wav(path, samples):
+def k_weight(x):
+    """ITU-R BS.1770 K-weighting at RATE: high shelf then high pass."""
+    k = math.tan(math.pi * 1681.974450955533 / RATE)
+    vh, q = 10 ** (3.999843853973347 / 20), 0.7071752369554196
+    vb = vh**0.4996667741545416
+    a0 = 1 + k / q + k * k
+    shelf_b = [(vh + vb * k / q + k * k) / a0, 2 * (k * k - vh) / a0, (vh - vb * k / q + k * k) / a0]
+    shelf_a = [2 * (k * k - 1) / a0, (1 - k / q + k * k) / a0]
+    k = math.tan(math.pi * 38.13547087602444 / RATE)
+    q = 0.5003270373238773
+    a0 = 1 + k / q + k * k
+    hp_b = [1.0, -2.0, 1.0]
+    hp_a = [2 * (k * k - 1) / a0, (1 - k / q + k * k) / a0]
+    return iir(iir(x, shelf_b, shelf_a), hp_b, hp_a)
+
+
+def iir(x, b, a):
+    y = np.zeros_like(x)
+    x1 = x2 = y1 = y2 = 0.0
+    for i, xi in enumerate(x):
+        yi = b[0] * xi + b[1] * x1 + b[2] * x2 - a[0] * y1 - a[1] * y2
+        x2, x1, y2, y1 = x1, xi, y1, yi
+        y[i] = yi
+    return y
+
+
+def momentary_lufs(samples):
+    """Loudest 100 ms window (25 ms hop) of K-weighted signal, in LUFS.
+
+    BS.1770 K-weighting with a 100 ms window instead of the 400 ms meter
+    window: hearing integrates a short sound over roughly 100-200 ms, so a
+    400 ms window would rate a 60 ms click about 8 dB quieter than it sounds.
+    Sounds shorter than a window count as padded with silence."""
+    win, hop = int(0.1 * RATE), int(0.025 * RATE)
+    sq = k_weight(pad(samples, max(len(samples), win))) ** 2
+    best = max(np.mean(sq[i : i + win]) for i in range(0, len(sq) - win + 1, hop))
+    return -0.691 + 10 * math.log10(max(best, 1e-12))
+
+
+def write_wav(path, samples, target_lufs, drive=0.0):
     samples = samples - np.mean(samples)
+    if drive > 0.0:
+        x = samples / np.max(np.abs(samples))
+        blend = np.clip((np.arange(len(x)) / RATE - ATTACK_CLEAN_S) / ATTACK_CLEAN_S, 0.0, 1.0)
+        samples = (1.0 - blend) * x + blend * np.tanh(drive * x) / math.tanh(drive)
     samples = samples / max(np.max(np.abs(samples)), 1e-9) * PEAK
+    samples *= 10 ** ((target_lufs - momentary_lufs(samples)) / 20)
+    if np.max(np.abs(samples)) > PEAK:
+        raise ValueError(f"{path.name}: target {target_lufs} LUFS would clip")
     fade = min(len(samples), int(0.004 * RATE))
     samples[-fade:] *= np.linspace(1.0, 0.0, fade)
     data = (samples * 32767).astype("<i2").tobytes()
@@ -191,7 +259,7 @@ def main():
     for k, key in enumerate(KEYS):
         for v in range(VARIANTS):
             rng = np.random.default_rng(1000 * k + v + 7)
-            write_wav(OUT / f"{key}_{v + 1}.wav", make(key, rng))
+            write_wav(OUT / f"{key}_{v + 1}.wav", make(key, rng), LOUDNESS_LUFS[key], DRIVE.get(key, 0.0))
     print(f"wrote {len(KEYS) * VARIANTS} files to {OUT}")
 
 
