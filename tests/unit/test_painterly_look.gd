@@ -101,9 +101,21 @@ func test_colour_only_emission_still_glows() -> void:
 	assert_true(sm.get_shader_parameter("emission_energy") > 0.0)
 
 
-func test_emission_tint_kept_with_texture() -> void:
+func test_imported_textured_glow_is_not_blacked_out() -> void:
+	# What Godot's glTF importer builds: emission black, texture, ADD operator.
+	var ember := StandardMaterial3D.new()
+	ember.emission_enabled = true
+	ember.emission = Color(0, 0, 0)
+	ember.emission_texture = PlaceholderTexture2D.new()
+	var sm := PainterlyLook.restyle(ember)
+	assert_eq(sm.get_shader_parameter("emission_color"), Color.WHITE)
+	assert_true(sm.get_shader_parameter("emission_energy") > 0.0)
+
+
+func test_emission_tint_kept_with_texture_when_multiplied() -> void:
 	var rune := StandardMaterial3D.new()
 	rune.emission_enabled = true
+	rune.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	rune.emission = Color(0.4, 0.6, 1.0)
 	rune.emission_texture = PlaceholderTexture2D.new()
 	var sm := PainterlyLook.restyle(rune)

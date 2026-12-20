@@ -76,7 +76,7 @@ func _paint(mi: MeshInstance3D):
 		sm.set_shader_parameter("albedo_tex", src.albedo_texture)
 		sm.set_shader_parameter("albedo_color", src.albedo_color)
 		sm.set_shader_parameter("emission_tex", src.emission_texture)
-		sm.set_shader_parameter("emission_color", src.emission)
+		sm.set_shader_parameter("emission_color", Color.WHITE if src.emission_texture else src.emission)
 		sm.set_shader_parameter("emission_energy", 3.0 if src.emission_enabled else 0.0)
 		sm.set_shader_parameter("mr_tex", src.metallic_texture if src.metallic_texture else src.roughness_texture)
 		sm.set_shader_parameter("metallic_scale", 1.0 if src.metallic_texture else src.metallic)

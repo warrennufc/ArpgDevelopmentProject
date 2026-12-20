@@ -46,6 +46,16 @@ static func should_restyle(src: BaseMaterial3D) -> bool:
 	return is_hair(src) or src.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
 
 
+## The colour the painterly shader multiplies the emission texture by.
+## Godot's glTF import sets emission to black whenever there is an emissive
+## texture and relies on the ADD operator (black + texture), so a textured
+## ADD glow is tinted white; otherwise the colour is used as it is.
+static func emission_tint(src: BaseMaterial3D) -> Color:
+	if src.emission_texture and src.emission_operator == BaseMaterial3D.EMISSION_OP_ADD:
+		return Color.WHITE
+	return src.emission
+
+
 static func restyle(src: BaseMaterial3D) -> ShaderMaterial:
 	var sm := ShaderMaterial.new()
 	sm.resource_name = src.resource_name
@@ -59,7 +69,7 @@ static func restyle(src: BaseMaterial3D) -> ShaderMaterial:
 	sm.set_shader_parameter("albedo_tex", src.albedo_texture)
 	sm.set_shader_parameter("albedo_color", src.albedo_color)
 	sm.set_shader_parameter("emission_tex", src.emission_texture)
-	sm.set_shader_parameter("emission_color", src.emission)
+	sm.set_shader_parameter("emission_color", emission_tint(src))
 	var glow := EMISSION_SCALE * src.emission_energy_multiplier if src.emission_enabled else 0.0
 	sm.set_shader_parameter("emission_energy", glow)
 	var mr: Texture2D = src.metallic_texture if src.metallic_texture else src.roughness_texture
