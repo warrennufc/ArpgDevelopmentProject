@@ -192,13 +192,16 @@ def paint_skin(body, joint):
     jaw = smooth(L["chin"][2] - 0.035, L["chin"][2] - 0.02, z) * (1 - smooth(L["mouth"][2] + 0.012,
                                                                              L["mouth"][2] + 0.03, z))
     jaw *= smooth(L["head_y"] + 0.01, L["head_y"] - 0.03, y) * (1 - lips) * (1 - ell(P, L["nose"], (0.02, 0.03, 0.02)))
+    # no moustache: the upper lip stays clean (M, 20 Dec), shading fades out just above the mouth
+    lip_top = (1 - smooth(0.04, 0.056, np.abs(x))) * smooth(joint["joint-jaw"][2] + 0.044, joint["joint-jaw"][2] + 0.05, z)
+    jaw *= 1 - lip_top
     base = mix(base, hair, 0.45 * jaw)
     # beard shadow: the skin under the beard darkens up to the same rounded cheek line the beard cards
     # use (build_gear.castaway_hair), feathered over 1 cm, so the beard's outer edge blends into the skin
     mz = joint["joint-jaw"][2] + 0.048
     cheek = mz + 0.012 + 0.025 * np.clip((np.abs(x) - 0.03) / 0.04, 0, 1) ** 2
     under = (1 - smooth(cheek - 0.004, cheek + 0.008, z)) * smooth(L["chin"][2] - 0.07, L["chin"][2] - 0.04, z)
-    under *= smooth(L["head_y"] + 0.03, L["head_y"] - 0.0, y) * (1 - lips)
+    under *= smooth(L["head_y"] + 0.03, L["head_y"] - 0.0, y) * (1 - lips) * (1 - lip_top)
     base = mix(base, hair, 0.5 * under)
     # cropped hair: hairline high at the brow, dropping behind the ears to the nape
     theta = np.abs(np.arctan2(x, -(y - L["head_y"])))  # 0 = front, pi = back

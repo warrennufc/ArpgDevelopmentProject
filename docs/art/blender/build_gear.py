@@ -1099,18 +1099,18 @@ def castaway_hair():
     def cheek_line(x):  # smooth upper boundary of the beard: low at the moustache, rising to the ear
         return mouth_z + 0.012 + 0.025 * min(1.0, max(0.0, (abs(x) - 0.03) / 0.04)) ** 2
 
+    def upper_lip(c):  # no moustache (M, 20 Dec: it blended into the nose): nothing above the mouth
+        return abs(c.x) < 0.052 and c.z > mouth_z - 0.004
+
     for v in BODY.data.vertices:
         c = v.co
         if c.y > cy + 0.02 or c.z < h0.z - 0.13 or c.z > mouth_z + 0.07:
             continue
-        lip = (c.x / 0.034) ** 2 + ((c.z - (mouth_z - 0.007)) / 0.013) ** 2 < 1 and c.y < cy - 0.09
-        out = (c.y > front_y or c.z < h0.z - 0.1 or c.z > cheek_line(c.x) or lip
+        lip = (c.x / 0.036) ** 2 + ((c.z - (mouth_z - 0.009)) / 0.016) ** 2 < 1 and c.y < cy - 0.09  # lower lip clear
+        out = (c.y > front_y or c.z < h0.z - 0.1 or c.z > cheek_line(c.x) or lip or upper_lip(c)
                or (abs(c.x) > 0.075 and c.z < mouth_z - 0.03 + 0.4 * (abs(c.x) - 0.075)))  # neck sides
-        must = abs(c.x) < 0.03 and mouth_z < c.z < mouth_z + 0.018 and c.y <= front_y and not lip
-        if out and not must:
-            nose = abs(c.x) < 0.035 and mouth_z < c.z < mouth_z + 0.028
-            if not (lip or nose):  # lips and nose don't fade the moustache (it would turn to stubs)
-                beard_edge.append(c.copy())
+        if out:
+            beard_edge.append(c.copy())
         elif c.z > cheek_line(c.x) - 0.008 and abs(c.x) > 0.035:
             # top band: roots slide up onto the cheek line so the card tops form one even edge
             roots.append((Vector((c.x, c.y, cheek_line(c.x) - 0.005)), v.normal.copy()))
@@ -1152,7 +1152,7 @@ def castaway_hair():
                                width=(0.007, 0.012), segs=5, lift=0.003, seed=9, taper=0.5, kink=0.04, tip=1.5,
                                mass=(1.0, 5000), card=(M["haircards"], 4), edge=(beard_edge, 0.03),
                                conform=0.0012, root=0.6,
-                               inside=lambda q: abs(q.x) < 0.035 or q.z < cheek_line(q.x) - 0.001,
+                               inside=lambda q: not upper_lip(q) and (abs(q.x) < 0.035 or q.z < cheek_line(q.x) - 0.001),
                                clump=0.45, clump_n=90)
     # outline layer: short, thin, dense hairs lying flat along the cheek line, combed down and back
     # along the jaw, so the beard's top edge is a soft fringe on the skin instead of card ends
@@ -1162,7 +1162,7 @@ def castaway_hair():
         if c.y > cy + 0.02 or abs(c.x) < 0.032 or c.y > front_y:
             continue
         cl = cheek_line(c.x)
-        if cl - 0.012 < c.z < cl - 0.0005:
+        if cl - 0.012 < c.z < cl - 0.0005 and not upper_lip(c):
             rim.append((c.copy(), v.normal.copy()))
 
     def rim_flow(p, nrm, d, i, rng):
@@ -1171,7 +1171,7 @@ def castaway_hair():
     rim_cards, = locks("Head_BeardRim", rim, rim_flow, count=500, length=(0.007, 0.013),
                        width=(0.0016, 0.0028), segs=3, lift=0.0007, seed=31, taper=0.6, kink=0.03, tip=1.2,
                        card=(M["haircards"], 4), hug=True,
-                       inside=lambda q: q.z < cheek_line(q.x) - 0.0005)
+                       inside=lambda q: q.z < cheek_line(q.x) - 0.0005 and not upper_lip(q))
     cards = join("Head_HairCards", [top_cards, beard_cards, rim_cards, eyebrows()])
     bind(cards)
     # no stubble shell: its cut edge showed as dark tabs along the cheek line; stubble is painted
