@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ClimateProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/climate/climate_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = &"cold_coast"
+display_name = "Cold coast (Act 1 beach)"
+temperature_c = 5.0
+humidity = 0.85
+wind = Vector3(0.6, 0, 0.25)
+weather = &"rain"
