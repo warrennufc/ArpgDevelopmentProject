@@ -142,3 +142,40 @@ def test_an_idle_is_plant_consistent():
     other = [(-0.1, 0.0, 0.0)] * 30
     speed, planted = mm.inplace_speed(still, other, FPS)
     assert mm.plant_consistent(speed, planted, 58, mm.contact_slide_speed(still, other, FPS))
+
+
+def test_a_noisy_mocap_idle_is_plant_consistent():
+    # QA case: two planted feet with +-0.5 mm capture noise, 61 frames at 30 fps
+    def noisy(x, seed):
+        return [(x + 0.0005 * math.sin(i * 2.3 + seed), 0.0005 * math.cos(i * 1.7 + seed), 0.0) for i in range(61)]
+
+    left, right = noisy(0.1, 0.0), noisy(-0.1, 1.0)
+    speed, planted = mm.inplace_speed(left, right, 30)
+    assert 0.0 < speed < mm.IDLE_SPEED
+    assert mm.plant_consistent(speed, planted, 120, mm.contact_slide_speed(left, right, 30))
+
+
+def test_a_slow_shuffle_above_the_idle_floor_still_needs_a_real_stride():
+    assert not mm.plant_consistent(0.3, 100, 160, None)
+
+
+def test_a_stance_across_the_loop_seam_counts_once():
+    # left foot planted on frames 0-9 and 30-39 of a 40-frame loop (one stance cut by the seam);
+    # without loop handling both halves fall under min_run once their ends are trimmed
+    period, step = 40, 1.0 / FPS
+    left = []
+    for i in range(period + 1):
+        t = (i + 10) % period
+        if t < 20:
+            left.append((0.1, step * (10 - t), 0.0))
+        else:
+            left.append((0.1, step * (t - 30), 0.1))
+    right = [(-0.1, 0.0, 0.2)] * (period + 1)  # never lands
+    assert mm.contact_slide_speed(left, right, FPS, min_run=8) is None
+    assert abs(mm.contact_slide_speed(left, right, FPS, min_run=8, loop=True) - 1.0) < 0.01
+
+
+def test_loop_handling_leaves_an_idle_alone():
+    still = [(0.1, 0.0, 0.0)] * 30
+    other = [(-0.1, 0.0, 0.0)] * 30
+    assert mm.contact_slide_speed(still, other, FPS, loop=True) == 0.0

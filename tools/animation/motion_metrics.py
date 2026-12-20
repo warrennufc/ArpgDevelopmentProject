@@ -6,6 +6,10 @@ retarget.py and retarget_bvh.py call these from inside Blender.
 import math
 import statistics
 
+# Slide speed (m/s) below which a loop counts as an idle: capture noise on planted feet
+# (about 0.02 m/s on Quaternius/100STYLE idles) is far below what the game camera can show.
+IDLE_SPEED = 0.05
+
 
 def _sub(a, b):
     return tuple(x - y for x, y in zip(a, b))
@@ -88,7 +92,7 @@ def inplace_speed(left, right, fps, contact_band=0.03, floor=0.0):
     return statistics.median(speeds), len(speeds)
 
 
-def contact_slide_speed(left, right, fps, contact_band=0.03, floor=0.0, min_run=3):
+def contact_slide_speed(left, right, fps, contact_band=0.03, floor=0.0, min_run=3, loop=False):
     """Speed from whole foot contacts: slide distance of each stance over its length.
 
     For every run of planted frames, the toe's net ground travel over the
@@ -98,11 +102,17 @@ def contact_slide_speed(left, right, fps, contact_band=0.03, floor=0.0, min_run=
     cadence). Stances with fewer than `min_run` frame pairs left are ignored. Returns the mean
     over all stances, or None when there is no full stance. Unlike the median of
     frame-to-frame slides it is not fooled by a foot that jitters in place.
+    With `loop`, the last sample repeats the first and is dropped, and each
+    track is scanned from its first lifted frame, so a stance that wraps round
+    the loop point counts as one whole stance instead of two short halves.
     """
     rates = []
     for track in (left, right):
+        track = list(track)
+        if loop:
+            track = _from_first_lift(track[:-1], floor + contact_band)
         run = []
-        for p in list(track) + [None]:
+        for p in track + [None]:
             if p is not None and p[2] - floor <= contact_band:
                 run.append(p)
                 continue
@@ -116,17 +126,28 @@ def contact_slide_speed(left, right, fps, contact_band=0.03, floor=0.0, min_run=
     return statistics.fmean(rates)
 
 
-def plant_consistent(speed, planted, total_foot_frames, stride_speed, min_fraction=0.25, tolerance=0.35):
+def _from_first_lift(track, top):
+    """The track rotated to start on its first frame above `top`; unchanged if the foot never lifts."""
+    for i, p in enumerate(track):
+        if p[2] > top:
+            return track[i:] + track[:i]
+    return track
+
+
+def plant_consistent(
+    speed, planted, total_foot_frames, stride_speed, min_fraction=0.25, tolerance=0.35, idle_speed=IDLE_SPEED
+):
     """True when a loop's feet can be trusted to stay planted at velocity / speed.
 
     Needs at least `min_fraction` of all foot-frame pairs planted, and the
     frame-to-frame slide speed within `tolerance` (relative) of the
-    whole-stance speed from contact_slide_speed. An idle (speed 0) only needs
-    the planted share.
+    whole-stance speed from contact_slide_speed. An idle (slide speed under
+    `idle_speed`, where capture noise lives and slide can't be seen from the
+    game camera) only needs the planted share.
     """
     if speed is None or total_foot_frames <= 0 or planted / total_foot_frames < min_fraction:
         return False
-    if speed == 0.0:
+    if speed < idle_speed:
         return True
     if not stride_speed:
         return False
