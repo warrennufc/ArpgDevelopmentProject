@@ -37,11 +37,11 @@ for s in ("Left", "Right"):
     )
     JOINTS[s + "Elbow"] = (
         ((s + "UpperArm", "head"), (s + "LowerArm", "head"), (s + "LowerArm", "tail")),
-        (s + "UpperArm", s + "LowerArm"),
+        (s + "UpperArm", s + "LowerArm", s + "ElbowHalf"),
     )
     JOINTS[s + "Wrist"] = (
         ((s + "LowerArm", "head"), (s + "Hand", "head"), (s + "Hand", "tail")),
-        (s + "LowerArm", s + "Hand"),
+        (s + "LowerArm", s + "Hand", s + "WristHalf"),
     )
     JOINTS[s + "Hip"] = (
         (("Hips", "head"), (s + "UpperLeg", "head"), (s + "UpperLeg", "tail")),
@@ -49,7 +49,7 @@ for s in ("Left", "Right"):
     )
     JOINTS[s + "Knee"] = (
         ((s + "UpperLeg", "head"), (s + "LowerLeg", "head"), (s + "LowerLeg", "tail")),
-        (s + "UpperLeg", s + "LowerLeg"),
+        (s + "UpperLeg", s + "LowerLeg", s + "KneeHalf"),
     )
 
 TWIST_BONES = [s + p for s in ("Left", "Right") for p in dm.TWIST_BUDGET]
@@ -174,7 +174,7 @@ def badness(row):
     return max(0.0, 0.8 - worst) * 10 + row["poke"] / 20.0
 
 
-def render_sheet(report, masks, surf, out, count):
+def render_sheet(report, masks, surf, out, count, show=()):
     rig = bpy.data.objects[RIG]
     sizes = [len(o.data.vertices) for o in surf]
     cuts = np.cumsum(sizes)[:-1]
@@ -202,7 +202,11 @@ def render_sheet(report, masks, surf, out, count):
             o.data.color_attributes.active_color = a
     worst = sorted(report, key=badness, reverse=True)
     picked, seen = [], set()
-    for row in worst:
+    for want in show:
+        clip, frame, joint = want.split(":")
+        row = next(r for r in report if r["clip"] == clip and r["frame"] == int(frame))
+        picked.append(dict(row, focus=joint))
+    for row in worst if not show else []:
         if row["clip"] in seen:
             continue
         seen.add(row["clip"])
@@ -220,7 +224,7 @@ def render_sheet(report, masks, surf, out, count):
         for obj, part in zip(surf, np.split(col, cuts)):
             obj.data.color_attributes["deform"].data.foreach_set("color", part.ravel())
         set_frame(rig, bpy.data.actions[row["clip"]], row["frame"])
-        joint = min(row["joints"], key=lambda n: row["joints"][n][0])
+        joint = row.get("focus") or min(row["joints"], key=lambda n: row["joints"][n][0])
         centre = Vector(joint_points(rig, JOINTS[joint][0])[1])
         yaw, pitch = np.radians(45), np.radians(35)
         d = Vector((np.sin(yaw) * np.cos(pitch), -np.cos(yaw) * np.cos(pitch), np.sin(pitch)))
@@ -241,6 +245,8 @@ def main():
     path, out = argv[0], argv[1]
     step = int(argv[argv.index("--step") + 1]) if "--step" in argv else 2
     sheet = int(argv[argv.index("--sheet") + 1]) if "--sheet" in argv else 0
+    # --show clip:frame:Joint,... renders exactly those frames (before/after pairs)
+    show = argv[argv.index("--show") + 1].split(",") if "--show" in argv else []
     os.makedirs(out, exist_ok=True)
     report, masks, surf = measure(path, step)
     summary = {}
@@ -272,8 +278,8 @@ def main():
     frames = [{k: v for k, v in r.items() if k != "poke_idx"} for r in report]
     json.dump({"summary": summary, "frames": frames}, open(os.path.join(out, "deform_report.json"), "w"), indent=1)
     print(json.dumps(summary, indent=1))
-    if sheet:
-        render_sheet(report, masks, surf, out, sheet)
+    if sheet or show:
+        render_sheet(report, masks, surf, out, sheet, show)
 
 
 if __name__ == "__main__":

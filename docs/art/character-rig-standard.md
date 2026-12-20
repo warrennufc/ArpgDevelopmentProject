@@ -121,14 +121,33 @@ checked by `blender/deform_check.py`):
 | UpperLeg | 45 deg | hip and buttock tear |
 | LowerLeg | 45 deg | the knee is a hinge, but a foot turned out at rest rolls the shin; the idles hold 42 deg with no knee collapse in the ring check, so that is a pose, not a pinch |
 
-Roll past the budget should be handed up the chain (Hand to LowerArm, LowerArm
-to UpperArm when the elbow is near straight) when the clip is retargeted.
+`blender/half_joints.py` does this for every clip: roll past the budget is
+shared with the bone above (Hand with LowerArm, LowerArm with UpperArm), with
+the parent turning only about its own axis, so the hand and the weapon end up
+exactly where the clip put them.
+
+## Half-joint helper bones (no pinching)
+
+After the cloth bones come 6 helpers (94 bones in all): `LeftElbowHalf`,
+`LeftWristHalf`, `LeftKneeHalf` and the `Right` ones. Each sits on its joint,
+is parented to the upper bone (UpperArm, LowerArm, UpperLeg) and always turns
+half as far as the lower bone; every clip carries baked keys for them. Up to
+85% of the skin weight right at the joint moves onto the helper, fading to 0
+about 9 cm away, so the bend and roll are spread over the whole ring instead
+of folding at one line.
+
+- Run `blender/half_joints.py IN.glb OUT.glb` as the last step for the body,
+  every worn item and every clips glb. It adds the helpers and weights if they
+  are missing and always re-bakes the keys, so it is safe to run twice.
+- Worn gear must carry the helper weights too, or a bracer, greave or sleeve
+  will fold while the arm under it doesn't.
+- Godot needs no runtime code: the helpers are plain keyed bones.
 
 ## Checks before an item is done
 
 - Pose test with `render.py --pose fist_test` and `--pose hero`: no skin
   through the item at elbows, knees, shoulders, fingers.
-- `godot_check/check.gd` reports `missing=[]` for the 56 humanoid bones (the 32 cloth bones show as extra).
+- `godot_check/check.gd` reports `missing=[]` for the 56 humanoid bones (the 32 cloth bones and 6 half-joint helpers show as extra).
 - `blender/deform_check.py` on the all-clips glb shows no new red (skin
   through the item) in the worst-frames sheet.
 - Exports to glb with the item skinned to the master skeleton (no new bones).

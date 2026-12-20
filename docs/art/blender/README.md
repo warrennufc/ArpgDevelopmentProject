@@ -80,3 +80,16 @@ It writes `deform_report.json` (summary + per-frame numbers) and, with
 the worst joint, collapsing rings orange and poking skin red (Workbench needs
 `libegl1` and `libgl1-mesa-dri` in the cloud). The maths has plain-Python tests:
 `pytest tools/art` from the repo root (needs numpy; CI runs it). The maths lives in `tools/art/deform_math.py`.
+
+## Half-joint helpers (pinch fix)
+
+`half_joints.py -- IN.glb OUT.glb` adds the six half-joint helpers (elbows,
+wrists, knees) with their weights to every skinned mesh, shares big
+forearm/hand roll with the bone above, and keys the helpers on every frame of
+every action (maths in `tools/art/half_joint_math.py`, tests in
+`tools/art/tests`). About 40 s for the all-clips glb. First run (20 Dec):
+worst elbow ring 0.01 -> 0.49, elbow frames flagged 291 -> 175, wrist 77 -> 53,
+no arm bone over its roll budget. Knees barely change: their flags are the
+back-of-knee fold under the breeches, which looks right in the close-ups.
+`deform_check.py --show clip:frame:Joint,...` renders chosen frames for
+before/after pairs.
