@@ -970,7 +970,7 @@ def kit_castaway():
     return P
 
 
-def strand_texture(path, base, seed=3, size=(512, 1024), cols=4):
+def strand_texture(path, base, seed=3, size=(1024, 2048), cols=4):
     """Hair-card texture drawn in code: COLS variants side by side, each a bundle of thin strands
     (roots at the top, ragged tapered tips toward the bottom) with gaps between them in the alpha,
     per-strand shade jitter, darker roots and a few stray hairs. RGBA PNG at PATH."""
@@ -984,13 +984,13 @@ def strand_texture(path, base, seed=3, size=(512, 1024), cols=4):
     alpha = np.zeros((Hh, W), np.float32)
     v = np.arange(Hh) / (Hh - 1)
     for c in range(cols):
-        n = 70 + 10 * c
+        n = 140 + 20 * c
         for _ in range(n):
             x0 = c * cw + rng.uniform(0.08, 0.92) * cw
             end = rng.uniform(0.55, 1.0) if rng.random() > 0.15 else rng.uniform(0.25, 0.55)
-            amp, fr, ph = rng.uniform(0.5, 4.0), rng.uniform(1.0, 3.5), rng.uniform(0, 6.3)
+            amp, fr, ph = rng.uniform(1.0, 8.0), rng.uniform(1.0, 3.5), rng.uniform(0, 6.3)
             drift = rng.uniform(-0.06, 0.06) * cw
-            wid = rng.uniform(0.7, 1.6)
+            wid = rng.uniform(0.8, 2.2)
             shade = rng.uniform(0.5, 1.2)
             for y in range(int(end * (Hh - 1))):
                 t = v[y]
@@ -998,7 +998,7 @@ def strand_texture(path, base, seed=3, size=(512, 1024), cols=4):
                 w = wid * (1 - 0.7 * (t / end) ** 3)  # thins toward its own tip
                 lo, hi = int(x - w - 1), int(x + w + 2)
                 for xi in range(max(lo, c * cw), min(hi, (c + 1) * cw)):
-                    a = max(0.0, 1 - abs(xi + 0.5 - x) / (w + 0.5))
+                    a = max(0.0, 1 - abs(xi + 0.5 - x) / (w + 0.5)) * min(1.0, t / 0.05)  # roots fade in
                     if a <= alpha[y, xi]:
                         continue
                     alpha[y, xi] = a
@@ -1072,8 +1072,8 @@ def castaway_hair():
 
     tex = strand_texture(os.path.join(OUT, "hair_strands.png"), (0.06, 0.036, 0.021))
     M["haircards"] = card_mat("HairCards", (0.06, 0.036, 0.021), tex)
-    top_hair, top_cards = locks("Head_Hair", top_roots, top_flow, count=1300, length=(0.17, 0.28),
-                                width=(0.012, 0.02), segs=8, lift=0.006, seed=7, taper=0.5, kink=0.03,
+    top_hair, top_cards = locks("Head_Hair", top_roots, top_flow, count=2600, length=(0.17, 0.28),
+                                width=(0.009, 0.015), segs=8, lift=0.006, seed=7, taper=0.5, kink=0.03,
                                 tip=1.5, mass=(0.5, 4000), card=(M["haircards"], 4))
     # beard: jaw, chin, cheeks and the throat under the jaw; lips and nose left clear
     jaw = ARM.data.bones.get("Jaw")
@@ -1102,8 +1102,8 @@ def castaway_hair():
     def beard_len(p, rng):
         return rng.uniform(0.04, 0.07) if p.z < chin_z + 0.01 else rng.uniform(0.018, 0.032)
 
-    beard, beard_cards = locks("Head_Beard", roots, beard_flow, count=1000, length=beard_len,
-                               width=(0.008, 0.013), segs=5, lift=0.003, seed=9, taper=0.5, kink=0.1, tip=1.5,
+    beard, beard_cards = locks("Head_Beard", roots, beard_flow, count=2000, length=beard_len,
+                               width=(0.006, 0.01), segs=5, lift=0.003, seed=9, taper=0.5, kink=0.1, tip=1.5,
                                mass=(0.55, 4000), card=(M["haircards"], 4))
     cards = join("Head_HairCards", [top_cards, beard_cards])
     bind(cards)
@@ -1175,6 +1175,7 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
             up = up.normalized() if up.length > 1e-6 else ups[i]
             sd = tg.cross(up).normalized()
             r = w * (1 - taper * (i / segs) ** tip)
+            r *= min(1.0, 0.25 + 2.5 * i / segs)  # narrow at the root: soft hairline, no card edges
             ring = (bm.verts.new(c - sd * r), bm.verts.new(c + sd * r))
             if prev:
                 bm.faces.new((prev[0], prev[1], ring[1], ring[0]))
@@ -1185,8 +1186,8 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
     for p, nrm in roots[:count]:
         if nrm.length < 0.5:
             continue
-        if card:
-            lift_i = lift * rng.uniform(1.0, 2.5)
+        if card:  # stacked in layers; thinner stacks where the hair starts (hairline, cheek line)
+            lift_i = lift * rng.uniform(1.0, 2.0)
         L = length(p, rng) if callable(length) else rng.uniform(*length)
         w = rng.uniform(*width)
         d = flow(p, nrm, Vector((0, 0.3, -1)).normalized(), 0, rng)
