@@ -1,6 +1,6 @@
 # Spec 0004: Class identity: fantasy, gap-closers, cleave and weapon grips
 
-Owner: Design · Builds: Gameplay (hit shapes, lunges, combos), Art (grips, clips, trails), Audio (per-class sound) · Status: approved by M on 2026-12-19. Section 5 grips updated to M's 2026-12-20 holds; section 5a (strike readability and clip match) is PROPOSED, 2026-12-20
+Owner: Design · Builds: Gameplay (hit shapes, lunges, combos), Art (grips, clips, trails), Audio (per-class sound) · Status: approved by M on 2026-12-19. Section 5 grips updated to M's 2026-12-20 holds; section 5a (strike readability and clip match) is PROPOSED, 2026-12-20, except its melee ranges, which M approved on 2026-12-20
 
 Builds on decision 0001 (three classes, trees, dodges) and the skill list in the combat doc's Skills tab. Amends spec 0002 where marked. Timings stay placeholders until the tempo pass (M, 2026-12-18).
 
@@ -22,7 +22,7 @@ Each class plays like its fantasy from the first ten seconds on a blank test flo
 | | Warrior (Gallowglass) | Ranger (Kern) | Mage (Solasi) |
 | --- | --- | --- | --- |
 | Fantasy | "I crash into the pack and break it." | "I am never where the blow lands." | "I shape the field, then set it off." |
-| Fighting range | 0 to 3 m. Always closes the gap. | Bow 8 to 14 m. Daggers dart in to 2 m and out again. | 8 to 12 m. Holds ground, Blinks when pressed. |
+| Fighting range | 0 to 2.5 m. Always closes the gap. | Bow 8 to 14 m. Daggers dart in to 1.4 m and out again. | 8 to 12 m. Holds ground, Blinks when pressed. |
 | Tempo | Heavy, committed swings with long follow-through. | Quick and steady; stands still to aim, moves between shots. | Deliberate casts, then a payoff burst. |
 | How it beats a pack | Charges in, wide cleaves, builds Momentum. | Lines up shots through the pack, kites, traps the lane. | Chills or burns the pack, then triggers a reaction (Shatter, Overload, spreading Ignite). |
 | Signature mechanic (decided) | Momentum | Steady Aim | Elemental reactions |
@@ -138,7 +138,7 @@ Section 3 promises that every hit lands where the weapon visibly passed. This se
 
 Peak tip speeds (32.1 and 24.0 m/s) and contact speeds (19.8 and 16.7 m/s, 62% and 70% of peak) pass rule 4. Retiming with the aim crossings as markers: `twohand_cut` windup 0.49 / 0.40 = 1.23, recovery 0.61 / 0.45 = 1.36; `twohand_rising` 1.13 and 1.22. Both pass rule 5 against spec 0002's placeholder timings.
 
-**Reach for the two-handed axe (PROPOSED change to spec 0002, waiting on M).** The sum, from the keyed sparth in `keyed_motion.py` (1.50 m haft: 1.30 m from the rear hand to the blade plus 0.20 m of butt behind it):
+**Reach for the two-handed axe (DECIDED, changes spec 0002).** The sum, from the keyed sparth in `keyed_motion.py` (1.50 m haft: 1.30 m from the rear hand to the blade plus 0.20 m of butt behind it):
 
 | Part | Metres |
 | --- | --- |
@@ -148,9 +148,28 @@ Peak tip speeds (32.1 and 24.0 m/s) and contact speeds (19.8 and 16.7 m/s, 62% a
 | Step into the blow | +0.4 |
 | **Best tip reach a real body can show** | **2.5** |
 
-The current clips reach 1.28 m (`twohand_cut`) and 1.54 m (`twohand_rising`) at the aim crossing, so they fail any range above about 1.8 m today. Spec 0002's 3.0 m would need a 2.7 m tip reach under rule 3, more than the 2.5 m best case. Design recommends a range of **2.5 m** to the target's edge (tip reach 2.2 m or more at contact), which leaves Animation 0.3 m of margin under the best case. What changes with it: section 1's Warrior fighting range becomes 0 to 2.5 m, and magnetism reaches out to 4.5 m instead of 5.0 m, a 0.5 m loss that the Leap (5 m) and the 7 to 8 m gap-closers cover. The 8 m gap-closer test is unchanged, and DPS is unchanged because range does not enter it. Until M decides, spec 0002, section 1 and the axe `AttackData` keep 3.0 m as a PLACEHOLDER, tracked on #4 and PR 49.
+The v3 clips reached only 1.28 m (`twohand_cut`) and 1.54 m (`twohand_rising`) at the aim crossing; the re-keyed clips in the table below reach 2.11 to 2.23 m. Spec 0002's 3.0 m would need a 2.7 m tip reach under rule 3, more than the 2.5 m best case. M approved on 2026-12-20 cutting the two-handed axe to **2.5 m** and setting every melee weapon's range from how it is really held and swung (see the table below). Section 1's Warrior fighting range is now 0 to 2.5 m and magnetism reaches out to 4.5 m; the Leap (5 m) and the 7 to 8 m gap-closers cover the difference. DPS is unchanged because range does not enter it.
 
-**Paired daggers (PROPOSED).** The keyed clips have a lead-hand jab (`skean_jab`) and a main-hand forehand slash (`skean_slash`, crosses ±45° in 0.10 s). Hits 1 and 2 above now use those, which keeps the left-right alternation without a reverse-grip slash. The reverse grip moves to skills (downward stabs). The cross cut is still missing. Rules 1 to 3 apply when the dagger `AttackData` is written (not an Alpha weapon): today `skean_jab` points 23° off the aim line at contact (fails rule 1's 15°), and the tips reach only 0.67 m (slash) and 0.85 m (jab), so the dagger ranges must be set from re-keyed clips, not the other way round.
+**Melee ranges (DECIDED by M, 2026-12-20).** Each range is the clip's measured reach at its `contact` marker plus 0.3 m (rule 3). Reach is from the hero's root on the clip's first frame to the weapon's farthest point; the measurements and contact frames are in `docs/animation/weapon-handling.md` (PR 54). `AttackData` takes the range from this table and the contact time from the clip's `contact` marker. If a clip moves by more than 5 cm after the rebuild on the new body, the weapon rework thread flags it and this table is updated.
+
+| Weapon | Attack (clip) | Contact frame (60 fps) | Reach at contact (m) | Range (m) |
+| --- | --- | --- | --- | --- |
+| Sparth (two-handed axe) | Hit 1 cut (`twohand_cut`) | 32 | 2.23 | 2.5 |
+| Sparth | Hit 2 rising cut (`twohand_rising`) | 29 | 2.11 | 2.5 (0.09 m short of rule 3; re-key tracked on #80) |
+| Sparth | Hit 3 chop (`twohand_chop`) | 32 | 2.21 | 2.5 |
+| Sparth | Butt jab, later skill (`twohand_jab`) | 18 | 1.12 | 1.4 |
+| Bearded axe (one-hander) | Hit 1 cut (`sword_a_targe`) | 15 | 2.11 | 2.4 |
+| Bearded axe | Hit 2 cut (`sword_b_targe`) | 15 | 1.54 | 1.8 |
+| Bearded axe | Lunge thrust (`sword_c_targe`) | 39 to 40 | 2.99 | 3.2 (the lunge travels) |
+| Targe | Shield bash (`shield_bash`) | | 0.69 (rim) | 1.0 |
+| Skeans (paired daggers) | Jab (`skean_jab`) | 12 | 1.10 | 1.4 |
+| Skeans | Slash (`skean_slash`) | 20 | 1.02 | 1.3 |
+| Skeans | Thrust (`skean_thrust`) | 19 | 1.13 | 1.4 |
+| Bow, wand, staff | Ranged | | | Unchanged (spec 0002) |
+
+Shape angles (150°, 120° and so on) stay as in sections 3 and 4; only the radius or length comes from this table. Magnetism's reach + 2.0 m uses these ranges.
+
+**Paired daggers (PROPOSED).** The keyed clips have a lead-hand jab (`skean_jab`) and a main-hand forehand slash (`skean_slash`, crosses ±45° in 0.10 s). Hits 1 and 2 above now use those, which keeps the left-right alternation without a reverse-grip slash. The reverse grip moves to skills (downward stabs). The cross cut is still missing. Rules 1 to 3 apply when the dagger `AttackData` is written (not an Alpha weapon): today `skean_jab` points 23° off the aim line at contact (fails rule 1's 15°), and the tips reach only 0.67 m (slash) and 0.85 m (jab), so the dagger ranges must be set from re-keyed clips, not the other way round. The re-keyed clips now set them (melee ranges table above).
 
 ## 6. Proposed changes to the skill list
 
