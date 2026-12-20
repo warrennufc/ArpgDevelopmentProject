@@ -1,6 +1,6 @@
 # Spec 0004: Class identity: fantasy, gap-closers, cleave and weapon grips
 
-Owner: Design · Builds: Gameplay (hit shapes, lunges, combos), Art (grips, clips, trails), Audio (per-class sound) · Status: approved by M on 2026-12-19
+Owner: Design · Builds: Gameplay (hit shapes, lunges, combos), Art (grips, clips, trails), Audio (per-class sound) · Status: approved by M on 2026-12-19. Section 5 grips updated to M's 2026-12-20 holds; section 5a (strike readability and clip match) is PROPOSED, 2026-12-20
 
 Builds on decision 0001 (three classes, trees, dodges) and the skill list in the combat doc's Skills tab. Amends spec 0002 where marked. Timings stay placeholders until the tempo pass (M, 2026-12-18).
 
@@ -17,7 +17,7 @@ Each class plays like its fantasy from the first ten seconds on a blank test flo
 | Tempo | Heavy, committed swings with long follow-through. | Quick and steady; stands still to aim, moves between shots. | Deliberate casts, then a payoff burst. |
 | How it beats a pack | Charges in, wide cleaves, builds Momentum. | Lines up shots through the pack, kites, traps the lane. | Chills or burns the pack, then triggers a reaction (Shatter, Overload, spreading Ignite). |
 | Signature mechanic (decided) | Momentum | Steady Aim | Elemental reactions |
-| Silhouette | Broad, low stance, weapon across the body. | Lean, side-on, bow arm out or blades low. | Upright, staff planted or held out, glowing head. |
+| Silhouette | Broad stance, axe head raised above the dominant shoulder. | Lean, side-on, bow arm out or blades low. | Upright, staff planted or held out, glowing head. |
 | Sound | Thuds, crunches, grunts, camera kick. | Bow creak, crisp twang, thin whip of cut air. | Low hum on cast, elemental crack on payoff. |
 
 The historical anchor for the art and animation briefs: gallowglass were armoured mercenaries famous for the long-hafted two-handed axe, and kern were light, fast skirmishers with darts, bows and long knives. Our classes lean on that: the Warrior's alpha weapon is a long-hafted axe, and the Ranger's daggers are long knives.
@@ -80,7 +80,7 @@ So that holding attack does not repeat one identical swing, each weapon cycles t
 | --- | --- | --- | --- |
 | Two-handed axe | Right-to-left sweep, 150° | Backhand left-to-right sweep, 150° | Overhead chop: cone + landing circle, heavy knockback, camera kick, +1 Momentum |
 | One-hander + shield | Forehand slash, 120° | Backhand slash, 120° | Shield punch (thrust line), short stagger |
-| Paired daggers | Main-hand stab (thrust) | Off-hand reverse-grip slash, 90° | Cross cut, 120°, crit chance +10% |
+| Paired daggers | Lead-hand jab (thrust) (PROPOSED 2026-12-20, was main-hand stab) | Main-hand forehand slash, 90° (PROPOSED 2026-12-20, was off-hand reverse-grip slash) | Cross cut, 120°, crit chance +10% |
 | Bow | Same shot each time (consistency is the Ranger's fantasy; Steady Aim provides the build-up) | | |
 | Staff | Cast from a right-side swing | Cast from a left-side swing | Cast from a forward thrust; the bolt is the same each time |
 | Wand + focus | Flick | Flick | Flick (no variation needed; it is fast) |
@@ -91,10 +91,10 @@ So that holding attack does not repeat one identical swing, each weapon cycles t
 
 | Weapon | Grip | Idle and move | Attack motion |
 | --- | --- | --- | --- |
-| Two-handed axe | Lead hand a third of the way down the haft, rear hand at the butt. The lead hand slides down to the butt during big swings for reach. | Low, wide stance; haft angled across the body, head low on the dominant side. Walks with the weight forward. | Hips turn first, then shoulders, then arms, and the axe head comes last. The follow-through carries the body a quarter-turn past the target before recovering. |
-| One-hander + shield | Sword in the dominant hand; shield strapped on the forearm, held across the chest. | Shield up and forward in every pose, sword cocked back at the hip. | Short, tight slashes from behind the shield; the shield never drops below the chest during attacks. Bashes lead with the shoulder. |
-| Bow | Bow hand in the middle of the grip, arm straight; draw to the jaw. | Bow held low and slanted when moving; head and eyes up. | Draw, anchor, release. When aiming, the upper body turns to the cursor while the legs keep their own pose, so moving shots do not skate. |
-| Paired daggers | Main hand forward grip, off hand reverse grip (blade along the forearm). | Crouched, on the balls of the feet, blades low and close. | Quick steps in and out; each strike starts from the legs. |
+| Two-handed axe | Lead hand a third of the way down the haft, rear hand at the butt. The lead hand slides down to the butt during big swings for reach. | Both hands in front of the body, the rear hand low before the stomach and the lead hand ahead of the dominant side of the chest. The haft slants up so the head stands above and ahead of the dominant shoulder, edge forward, one motion from a chop (M, 2026-12-20: the classic ARPG two-handed-axe hold; replaces the low across-the-body guard). Walks with the weight forward. In town the axe rests on the dominant shoulder. | Hips turn first, then shoulders, then arms, and the axe head comes last. The follow-through carries the body a quarter-turn past the target before recovering. |
+| One-hander + shield | A one-handed weapon (the bearded axe in the current kit, hammer grip near the end of the haft) in the dominant hand; shield strapped on the forearm, held across the chest. | Shield up and forward in every pose, weapon at the hip with its head up. (Drawn back at the shoulder, a short one-handed head sits behind the hero's own head from the game camera. The two-handed axe's head is held ahead of the shoulder at about 2.2 m, outside the head's outline, so it stays visible.) | Short, tight slashes from behind the shield; the shield never drops below the chest during attacks. Bashes lead with the shoulder. |
+| Bow | Bow hand in the middle of the grip, arm straight; draw to the jaw. | Bow carried low in the bow hand at the side, a little ahead of the thigh, top tipped forward, draw arm free (M, 2026-12-20: the classic ARPG archer hold); head and eyes up. | The shot raises the bow, nocks and draws in one motion, then anchor and release. When aiming, the upper body turns to the cursor while the legs keep their own pose, so moving shots do not skate. |
+| Paired daggers | Forward (hammer) grip in both hands for jabs and slashes; reverse grip (blade along the forearm) for downward stabs in skills. | Loose: on the balls of the feet, both hands at belly height in front, elbows relaxed, points forward and a little up (M, 2026-12-20: looser, not up at the chin). | Quick steps in and out; each strike starts from the legs. |
 | Staff | Both hands, spread at shoulder width; the head is the focus of the spell. | Upright; the staff planted beside the hero at rest, carried diagonally when moving. | Spells come from the staff head (the `tip` socket), never the hand. Ground spells (Frost Nova, Pyre) plant the butt into the floor. The head glows during windup. |
 | Wand + focus | Wand pinched in the dominant hand; focus held at chest height in the other. | Wand down, focus glowing faintly. | Small, fast flicks; the focus brightens when Mana Shield absorbs a hit. |
 
@@ -104,6 +104,44 @@ Other rules for every class:
 - The weapon's weight shows: anticipation before heavy swings, overshoot and settle after them. Light weapons skip the overshoot.
 - Gear and cloth follow the body (M, 2026-12-18), and no weapon clips through the body or cape in idle.
 - Clip timing equals the `AttackData` timing exactly (contact markers equal contact times), as already required for PR 32.
+
+## 5a. Strike readability and clip match (PROPOSED, 2026-12-20)
+
+Section 3 promises that every hit lands where the weapon visibly passed. This section turns that into numbers that Animation can key to and QA can measure, using the swing-match test below.
+
+**References and the qualities matched.** (1) M's decisions: hit-stop 0 ms (2026-12-18), the mocap look for every weapon skill (2026-12-19), the classic ARPG weapon holds (2026-12-20). (2) Genre principle: in the best isometric ARPGs a basic melee swing is a wide, mostly horizontal arc at the height of the enemy's body, so the trail on screen and the damage area are the same shape; the finisher is a vertical chop whose landing point is the centre of the effect. (3) Real long-axe use (`docs/animation/weapon-handling.md`): the body turns first and the blade comes last, with no stop at the top.
+
+**Rules for every melee strike clip** (one row per `AttackData`):
+
+1. **Contact marker.** Sweep: the frame the `WeaponTip` crosses the aim line. Thrust: the frame of full extension, with the tip within 15° of the aim line. Chop: the frame the head comes down to 0.3 m above the floor.
+2. **Body band.** Across the whole `HitShape` arc the tip stays between 0.3 m and 2.0 m above the floor (the body of a man-sized enemy), with 0.05 m tolerance. Whatever arc the blade passes above 2.0 m is windup, not hit area.
+3. **Reach.** At the contact marker, the tip's horizontal distance from where the hero's root stood on the clip's first frame is at least the shape's range minus 0.3 m. So a step into the blow counts; a magnetism lunge is not part of the clip and does not.
+4. **No built-in hit-stop.** Tip speed on the contact frame is at least 50% of its peak strike speed (QA's test in `tools/animation/tests/test_keyed_motion.py`).
+5. **Retiming.** The game plays the windup part of the clip (start to contact marker) at rate `clip contact / AttackData windup` and the rest at rate `clip recovery / AttackData recovery`, so the contact marker always lands on the contact tick. Both rates must stay between 0.75 and 1.5; outside that the motion looks fast-forwarded or slowed, and the clip is re-keyed instead.
+
+**Worked example: the v3 keyed two-handed axe clips (PR 54, commit 2845441).** Tip position from `keyed_motion.blade_track`, turned by the keyed trunk yaw, with the chest taken at 1.35 m above the floor and the root under the chest. Angles are measured from the aim line, + to the hero's right. Heights and reaches at each angle are the nearest sample at 240 Hz; times are at the 120 Hz physics tick.
+
+| Clip | Planned combo hit | Tip at +75° / 0° / -75° (height, reach) | Contact marker vs aim crossing | Verdict |
+| --- | --- | --- | --- | --- |
+| `twohand_cut` (1.10 s) | Hit 1, right-to-left sweep 150° | 2.51 m, 0.65 m / 1.85 m, 1.28 m / 0.24 m, 1.39 m | Keyed 0.55 s; the tip crosses the aim line at 0.49 s, 7 ticks earlier | Fails rules 1, 2 (above 2.0 m from +75° to about +8°, and 0.24 m at -75°) and 3 (1.28 m at the crossing). The right half of the arc is above the head and inside 0.8 m, so a mob there would be hit by a blade that never came near it. Re-key: keep the diagonal cut from the high guard that the weapon sheet describes, but let the head drop into the body band during the windup, before it reaches +75°, then cross ±75° at 0.8 to 1.6 m. |
+| `twohand_rising` (1.00 s) | Hit 2, left-to-right sweep 150° | 1.99 m, 1.30 m / 1.02 m, 1.54 m / 0.13 m, 1.29 m (at -75°) | Keyed 0.50 s; aim crossing 0.45 s | Fails rules 1 and 3 (1.54 m at the crossing) and rule 2 at both ends: 0.13 m at -75°, and 1.99 m at +75° is at the edge of the band (2.02 m at the 120 Hz sample). Move the marker to the crossing, start the rise from knee height, and extend the arms. |
+| `twohand_jab` (0.70 s) | none | butt end, 0.46 m reach, 5.7 m/s peak | | A butt jab, not the overhead chop that hit 3 needs. Keep it unassigned for a later skill. A `twohand_chop` clip is still missing. |
+
+Peak tip speeds (32.1 and 24.0 m/s) and contact speeds (19.8 and 16.7 m/s, 62% and 70% of peak) pass rule 4. Retiming with the aim crossings as markers: `twohand_cut` windup 0.49 / 0.40 = 1.23, recovery 0.61 / 0.45 = 1.36; `twohand_rising` 1.13 and 1.22. Both pass rule 5 against spec 0002's placeholder timings.
+
+**Reach for the two-handed axe (PROPOSED change to spec 0002, waiting on M).** The sum, from the keyed sparth in `keyed_motion.py` (1.50 m haft: 1.30 m from the rear hand to the blade plus 0.20 m of butt behind it):
+
+| Part | Metres |
+| --- | --- |
+| Both hands on the haft, arms extended forward of the chest | 0.6 |
+| Rear hand to blade tip | 1.3 |
+| Hands slid down to the end of the haft for a big swing (section 5) | +0.2 |
+| Step into the blow | +0.4 |
+| **Best tip reach a real body can show** | **2.5** |
+
+The current clips reach 1.28 m (`twohand_cut`) and 1.54 m (`twohand_rising`) at the aim crossing, so they fail any range above about 1.8 m today. Spec 0002's 3.0 m would need a 2.7 m tip reach under rule 3, more than the 2.5 m best case. Design recommends a range of **2.5 m** to the target's edge (tip reach 2.2 m or more at contact), which leaves Animation 0.3 m of margin under the best case. What changes with it: section 1's Warrior fighting range becomes 0 to 2.5 m, and magnetism reaches out to 4.5 m instead of 5.0 m, a 0.5 m loss that the Leap (5 m) and the 7 to 8 m gap-closers cover. The 8 m gap-closer test is unchanged, and DPS is unchanged because range does not enter it. Until M decides, spec 0002, section 1 and the axe `AttackData` keep 3.0 m as a PLACEHOLDER, tracked on #4 and PR 49.
+
+**Paired daggers (PROPOSED).** The keyed clips have a lead-hand jab (`skean_jab`) and a main-hand forehand slash (`skean_slash`, crosses ±45° in 0.10 s). Hits 1 and 2 above now use those, which keeps the left-right alternation without a reverse-grip slash. The reverse grip moves to skills (downward stabs). The cross cut is still missing. Rules 1 to 3 apply when the dagger `AttackData` is written (not an Alpha weapon): today `skean_jab` points 23° off the aim line at contact (fails rule 1's 15°), and the tips reach only 0.67 m (slash) and 0.85 m (jab), so the dagger ranges must be set from re-keyed clips, not the other way round.
 
 ## 6. Proposed changes to the skill list
 
@@ -131,4 +169,12 @@ Exact timings and speeds (tempo pass), passive numbers, gear and stats (Gear thr
 - Gap-closers: from 8 m the Warrior is in melee reach of the target in under 1.0 s, counting from the press (Shield Rush and Headlong each arrive within 0.3 s); stop at the first enemy (Shield Rush) or pass through (Headlong); input buffered during travel fires on arrival; knockback does not move the hero during travel.
 - Combo: three attacks in a row play hits 1, 2, 3; a 0.6 s gap resets to hit 1; average DPS over the chain equals spec 0002 within 1%.
 
-**Playtest (QA, per class, on the test floor with five chasers):** can a new player name the class from a muted, silhouette-only clip? Does the Warrior reach the pack in under a second from 8 m? Does every swing hit what the weapon visibly passed through, and nothing it did not? Turn on the hit-shape overlay and check it against the weapon trail.
+**Clip tests (Animation, `tools/animation/tests`, from section 5a, one per melee strike clip):**
+
+- The contact marker is within 1 tick (1/120 s) of the aim crossing (sweep), full extension (thrust) or the floor touch (chop).
+- Across the `HitShape` arc, every tip sample is 0.3 to 2.0 m high.
+- Tip reach at the contact marker is at least range - 0.3 m.
+- Tip speed on the contact frame is at least 50% of peak.
+- Both retime rates are between 0.75 and 1.5 against the clip's `AttackData`.
+
+**Playtest (QA, per class, on the test floor with five chasers):** can a new player name the class from a muted, silhouette-only clip? Does the Warrior reach the pack in under a second from 8 m? Does every swing hit what the weapon visibly passed through, and nothing it did not? Turn on the hit-shape overlay and check it against the weapon trail. The overlay is drawn 1.0 m above the floor, at the middle of the body band, not on the floor: from the 35.264° camera a trail at body height shows well above its ground point, so a floor overlay could never line up with it.
