@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Generate Emberfall gear base and modifier tables (spec 0005).
 
-Writes data/items/gear_bases.json and data/items/gear_mods.json and prints
+Writes data/items/gear_bases.json, gear_mods.json and gold.json and prints
 the markdown tables used in docs/design/specs/0005-gear-levels-and-stat-ranges.md.
-Change the curves here, re-run, and commit both outputs together.
+Change the curves here, re-run, and commit all outputs together.
 
 Usage: python3 tools/design/gen_gear_tables.py
 """
@@ -246,6 +246,50 @@ FIXED_TIERS = {
 }
 
 
+# --- Gold (M, 2026-12-20) ----------------------------------------------------
+# Linear, not exponential: scarce at the start, steadily more common.
+# Both the chance a normal mob drops gold and the size of the pile rise by a
+# fixed amount per level. Magic, rare and boss mobs multiply the pile.
+GOLD_CHANCE_L1 = 0.10        # 10% of normal mobs drop gold at level 1
+GOLD_CHANCE_PER_LEVEL = 0.005  # +0.5 points per level -> 39.5% at 60
+GOLD_CHANCE_CAP = 0.50
+GOLD_PILE_L1 = 2.0           # average pile at level 1 (rolls 50%-150%)
+GOLD_PILE_PER_LEVEL = 0.5    # +0.5 gold per level -> 31.5 at 60
+GOLD_PILE_MULT = {"normal": 1.0, "magic": 1.5, "rare": 2.5, "boss": 4.0}
+GOLD_GUARANTEED = ["rare", "boss"]  # always drop gold
+KILLS_PER_ACT = 2000         # rough estimate for the act budget column
+ACT_LEVELS = {1: (1, 15), 2: (15, 30), 3: (30, 45), 4: (45, 60)}
+
+
+def gold_chance(level: int) -> float:
+    return min(GOLD_CHANCE_CAP, GOLD_CHANCE_L1 + GOLD_CHANCE_PER_LEVEL * (level - 1))
+
+
+def gold_pile(level: int) -> float:
+    return GOLD_PILE_L1 + GOLD_PILE_PER_LEVEL * (level - 1)
+
+
+def build_gold():
+    levels = [{"level": lv, "chance": round(gold_chance(lv), 3), "pile_avg": gold_pile(lv),
+               "pile_min": max(1, round(gold_pile(lv) * 0.5)), "pile_max": round(gold_pile(lv) * 1.5)}
+              for lv in range(1, 101)]
+    return {"chance_cap": GOLD_CHANCE_CAP, "pile_multipliers": GOLD_PILE_MULT,
+            "guaranteed": GOLD_GUARANTEED, "levels": levels}
+
+
+def md_gold_table():
+    lines = ["| Level | Chance per normal mob | Pile (min-max) | Gold per normal kill (avg) |",
+             "| --- | --- | --- | --- |"]
+    for lv in [1, 10, 20, 30, 40, 50, 60, 80, 100]:
+        pile = gold_pile(lv)
+        lines.append(f"| {lv} | {gold_chance(lv) * 100:.1f}% | {max(1, round(pile * 0.5))}-{round(pile * 1.5)} | {gold_chance(lv) * pile:.1f} |")
+    lines += ["", "| Act | Levels | Gold per normal kill | Rough gold for the act (~2,000 kills) |", "| --- | --- | --- | --- |"]
+    for act, (a, b) in ACT_LEVELS.items():
+        per = sum(gold_chance(lv) * gold_pile(lv) for lv in range(a, b + 1)) / (b - a + 1)
+        lines.append(f"| {act} | {a}-{b} | {per:.1f} | {round(per * KILLS_PER_ACT, -2):,.0f} |")
+    return "\n".join(lines)
+
+
 def tier_ranges(t1, t10, first, last, fixed=None):
     """Geometric interpolation from the first-tier to the top-tier values,
     rounded, with no overlap between neighbouring tiers."""
@@ -371,10 +415,12 @@ def main():
                            "`python3 tools/design/gen_gear_tables.py` from the repo root and commit both JSON files."}
     (out / "gear_bases.json").write_text(json.dumps(dict(meta, bases=bases), indent=1) + "\n")
     (out / "gear_mods.json").write_text(json.dumps(dict(meta, tier_item_levels=TIER_ILVL, mods=mods), indent=1) + "\n")
+    (out / "gold.json").write_text(json.dumps(dict(meta, **build_gold()), indent=1) + "\n")
     print(f"{len(bases)} bases, {len(mods)} mods\n")
     print(md_armour_table(bases), "\n")
     print(md_weapon_table(bases), "\n")
-    print(md_mod_table(mods))
+    print(md_mod_table(mods), "\n")
+    print(md_gold_table())
 
 
 if __name__ == "__main__":
