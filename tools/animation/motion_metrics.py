@@ -9,6 +9,10 @@ import statistics
 # Slide speed (m/s) below which a loop counts as an idle: capture noise on planted feet
 # (about 0.02 m/s on Quaternius/100STYLE idles) is far below what the game camera can show.
 IDLE_SPEED = 0.05
+# Largest move (m) a planted foot may make inside JUMP_WINDOW seconds of an idle. A 3 cm hop
+# is easy to see from the game camera; capture noise moves a planted toe about 1-2 mm.
+POP_DISTANCE = 0.01
+JUMP_WINDOW = 0.1
 
 
 def _sub(a, b):
@@ -126,6 +130,30 @@ def contact_slide_speed(left, right, fps, contact_band=0.03, floor=0.0, min_run=
     return statistics.fmean(rates)
 
 
+def max_planted_jump(left, right, fps, contact_band=0.03, floor=0.0, window=JUMP_WINDOW):
+    """Largest ground distance (m) a planted foot covers within `window` seconds of one stance.
+
+    Averages hide a single pop: one 3 cm jump in a 4 s idle barely moves the
+    frame median or the whole-stance slide. This looks at every pair of planted
+    samples no more than `window` apart in the same stance, so a jump spread over a
+    few frames at 60 fps counts as much as one in a single frame at 30 fps.
+    Returns 0.0 when no foot is ever planted.
+    """
+    span = max(1, round(window * fps))
+    worst = 0.0
+    for track in (left, right):
+        run = []
+        for p in list(track) + [None]:
+            if p is not None and p[2] - floor <= contact_band:
+                run.append(p)
+                continue
+            for i, a in enumerate(run):
+                for b in run[i + 1: i + 1 + span]:
+                    worst = max(worst, math.hypot(b[0] - a[0], b[1] - a[1]))
+            run = []
+    return worst
+
+
 def _from_first_lift(track, top):
     """The track rotated to start on its first frame above `top`; unchanged if the foot never lifts."""
     for i, p in enumerate(track):
@@ -135,7 +163,15 @@ def _from_first_lift(track, top):
 
 
 def plant_consistent(
-    speed, planted, total_foot_frames, stride_speed, min_fraction=0.25, tolerance=0.35, idle_speed=IDLE_SPEED
+    speed,
+    planted,
+    total_foot_frames,
+    stride_speed,
+    min_fraction=0.25,
+    tolerance=0.35,
+    idle_speed=IDLE_SPEED,
+    max_jump=None,
+    pop_distance=POP_DISTANCE,
 ):
     """True when a loop's feet can be trusted to stay planted at velocity / speed.
 
@@ -146,10 +182,14 @@ def plant_consistent(
     game camera) only needs the planted share, as long as its whole stances
     don't creep either: a planted foot that holds still and then jumps a few
     centimetres keeps the frame median at zero but shows in `stride_speed`.
+    A single pop in a long idle is diluted in `stride_speed` too, so an idle is
+    also refused when `max_jump` (from max_planted_jump) is over `pop_distance`.
     """
     if speed is None or total_foot_frames <= 0 or planted / total_foot_frames < min_fraction:
         return False
     if speed < idle_speed:
+        if max_jump is not None and max_jump > pop_distance:
+            return False
         return stride_speed is None or stride_speed < idle_speed
     if not stride_speed:
         return False

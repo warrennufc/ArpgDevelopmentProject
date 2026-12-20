@@ -311,8 +311,10 @@ def retarget(tgt, s, name, loop, grip=None, inplace=False):
         lt, rt = feet["LeftToes"], feet["RightToes"]
         speed, planted = mm.inplace_speed(lt, rt, FPS, floor=floor)
         stride = mm.contact_slide_speed(lt, rt, FPS, floor=floor, loop=True)
-        contacts = {"planted_foot_frames": planted,
-                    "plant_consistent": mm.plant_consistent(speed, planted, len(lt) + len(rt) - 2, stride)}
+        jump = mm.max_planted_jump(lt, rt, FPS, floor=floor)
+        contacts = {"planted_foot_frames": planted, "max_planted_jump": round(jump, 4),
+                    "plant_consistent": mm.plant_consistent(speed, planted, len(lt) + len(rt) - 2, stride,
+                                                            max_jump=jump)}
     return act, speed, contacts
 
 

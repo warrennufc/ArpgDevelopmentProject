@@ -6,6 +6,8 @@ import math
 import os
 import sys
 
+import pytest
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import motion_metrics as mm  # noqa: E402
 
@@ -165,6 +167,41 @@ def test_an_idle_whose_planted_foot_jumps_is_not_plant_consistent():
     assert speed < mm.IDLE_SPEED
     assert stride >= mm.IDLE_SPEED
     assert not mm.plant_consistent(speed, planted, 120, stride)
+
+
+def test_a_single_pop_in_a_long_idle_is_not_plant_consistent():
+    # QA case: 4 s idle at 30 fps, left foot jumps 3 cm once halfway; the averages stay under the idle floor.
+    left = [(0.1, 0.03 if i >= 60 else 0.0, 0.0) for i in range(121)]
+    right = [(-0.1, 0.0, 0.0)] * 121
+    speed, planted = mm.inplace_speed(left, right, 30)
+    stride = mm.contact_slide_speed(left, right, 30, loop=True)
+    jump = mm.max_planted_jump(left, right, 30)
+    assert speed < mm.IDLE_SPEED and stride < mm.IDLE_SPEED
+    assert jump == pytest.approx(0.03)
+    assert not mm.plant_consistent(speed, planted, 240, stride, max_jump=jump)
+
+
+def test_a_pop_spread_over_frames_at_60_fps_is_still_caught():
+    # the same 3 cm jump over 4 frames at 60 fps (under 1 cm per frame) is still one pop inside 0.1 s
+    left = [(0.1, min(max(i - 120, 0), 4) * 0.0075, 0.0) for i in range(241)]
+    right = [(-0.1, 0.0, 0.0)] * 241
+    assert mm.max_planted_jump(left, right, 60) == pytest.approx(0.03)
+
+
+def test_capture_noise_is_not_a_pop():
+    left = [(0.1 + 0.0005 * math.sin(i * 2.3), 0.0005 * math.cos(i * 1.7), 0.0) for i in range(121)]
+    right = [(-0.1, 0.0, 0.0)] * 121
+    jump = mm.max_planted_jump(left, right, 30)
+    assert jump < mm.POP_DISTANCE
+    speed, planted = mm.inplace_speed(left, right, 30)
+    assert mm.plant_consistent(speed, planted, 240, mm.contact_slide_speed(left, right, 30, loop=True), max_jump=jump)
+
+
+def test_a_lifted_foot_moving_is_not_a_pop():
+    # a foot that leaves the ground and lands 20 cm away is a step, not a planted jump
+    left = [(0.1, 0.0, 0.0)] * 30 + [(0.1, 0.1, 0.1)] + [(0.1, 0.2, 0.0)] * 30
+    right = [(-0.1, 0.0, 0.0)] * 61
+    assert mm.max_planted_jump(left, right, 30) == 0.0
 
 
 def test_a_slow_shuffle_above_the_idle_floor_still_needs_a_real_stride():
