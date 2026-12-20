@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;background:#000;overflow:hidden}
+#wrap{position:relative;width:100vw;height:100vh}
+canvas{display:block}
+.lbl{position:absolute;font:600 17px/1.25 "DejaVu Sans",sans-serif;color:#e8e2d4;text-shadow:0 1px 3px #000,0 0 8px #000;white-space:nowrap}
+.lbl b{color:#ffc46a}
+.ttl{position:absolute;left:36px;top:26px;font:700 30px "DejaVu Sans",sans-serif;color:#e8e2d4;text-shadow:0 2px 6px #000}
+.sub{position:absolute;left:36px;top:68px;font:400 18px "DejaVu Sans",sans-serif;color:#cfc8b8;text-shadow:0 2px 6px #000}
+.dmg{position:absolute;font:800 26px "DejaVu Sans",sans-serif;color:#fff;-webkit-text-stroke:1.2px #000}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body><div id="wrap"></div>
+<script type="module">
+// Universal character mock-up: ONE base body on a simple skeleton; armour and gear are separate meshes
+// parented to named bones (the same idea as attaching gear to a Skeleton3D in Godot).
+// Lighting: warm key + cold rim + bloom on emissive effects.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const params = new URLSearchParams(location.search);
+const SCENE = params.get('s') || 'loadouts';
+const W = innerWidth, H = innerHeight;
+let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; const rr = (a, b) => a + (b - a) * rnd();
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = +(params.get('exp') || 1.1);
+document.getElementById('wrap').prepend(renderer.domElement);
+const scene = new THREE.Scene();
+
+const VIEW = +(params.get('view') || 6);
+const cam = new THREE.OrthographicCamera(-VIEW / 2, VIEW / 2, VIEW / 2 / (W / H), -VIEW / 2 / (W / H), 0.1, 300);
+const yaw = THREE.MathUtils.degToRad(+(params.get('yaw') || 45)), pitch = THREE.MathUtils.degToRad(+(params.get('pitch') || 35)), dist = 60;
+const target = new THREE.Vector3(+(params.get('tx') || 0), +(params.get('ty') || 1), +(params.get('tz') || 0));
+cam.position.set(target.x + dist * Math.cos(pitch) * Math.sin(yaw), target.y + dist * Math.sin(pitch), target.z + dist * Math.cos(pitch) * Math.cos(yaw));
+cam.lookAt(target);
+
+// ---------- materials ----------
+const M = {
+  skin: new THREE.MeshStandardMaterial({ color: 0xb08868, roughness: 0.62 }),
+  skinGrey: new THREE.MeshStandardMaterial({ color: 0x8c9290, roughness: 0.6 }),
+  skinPale: new THREE.MeshStandardMaterial({ color: 0xe2d6c8, roughness: 0.55 }),
+  linen: new THREE.MeshStandardMaterial({ color: 0x8a8070, roughness: 0.9 }),
+  linenD: new THREE.MeshStandardMaterial({ color: 0x5e574c, roughness: 0.9 }),
+  iron: new THREE.MeshStandardMaterial({ color: 0x8e8c88, roughness: 0.32, metalness: 0.85 }),
+  ironD: new THREE.MeshStandardMaterial({ color: 0x55534f, roughness: 0.38, metalness: 0.85 }),
+  mail: new THREE.MeshStandardMaterial({ color: 0x6e6c68, roughness: 0.5, metalness: 0.8 }),
+  bronze: new THREE.MeshStandardMaterial({ color: 0xb07a3a, roughness: 0.3, metalness: 0.9 }),
+  gold: new THREE.MeshStandardMaterial({ color: 0xc9a050, roughness: 0.28, metalness: 0.95 }),
+  leather: new THREE.MeshStandardMaterial({ color: 0x5a3c26, roughness: 0.7 }),
+  leatherD: new THREE.MeshStandardMaterial({ color: 0x3b281a, roughness: 0.7 }),
+  coat: new THREE.MeshStandardMaterial({ color: 0x7a3a22, roughness: 0.85 }),
+  fur: new THREE.MeshStandardMaterial({ color: 0x4e3e30, roughness: 1 }),
+  wool: new THREE.MeshStandardMaterial({ color: 0x3f6a62, roughness: 0.95, side: THREE.DoubleSide }),
+  woolD: new THREE.MeshStandardMaterial({ color: 0x2f5049, roughness: 0.95, side: THREE.DoubleSide }),
+  fringe: new THREE.MeshStandardMaterial({ color: 0x8a8470, roughness: 1 }),
+  robe: new THREE.MeshStandardMaterial({ color: 0xd8d1c2, roughness: 0.8, side: THREE.DoubleSide }),
+  wrap: new THREE.MeshStandardMaterial({ color: 0x2b2838, roughness: 0.85 }),
+  wood: new THREE.MeshStandardMaterial({ color: 0x4a3220, roughness: 0.7 }),
+  hair: new THREE.MeshStandardMaterial({ color: 0x2a201a, roughness: 0.9 }),
+  eye: new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.3 }),
+  ember: new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xff8a2a, emissiveIntensity: 1.6 }),
+  glyph: new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0x7a8cff, emissiveIntensity: 3.5 }),
+  focus: new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xb09aff, emissiveIntensity: 4 }),
+  gloam: new THREE.MeshStandardMaterial({ color: 0x3f4a3a, roughness: 0.55 }),
+  gloamD: new THREE.MeshStandardMaterial({ color: 0x343830, roughness: 0.6 }),
+  bone: new THREE.MeshStandardMaterial({ color: 0xcfc6b0, roughness: 0.5 }),
+  gEye: new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xb6ff3a, emissiveIntensity: 3 }),
+};
+const SEG = 32;
+function mesh(geo, mat, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; }
+// tapered limb hanging down from its bone origin (length along -y), with rounded ends
+function limb(r0, r1, len, mat, sx = 1, sz = 1) {
+  const g = new THREE.Group();
+  const c = mesh(new THREE.CylinderGeometry(r0, r1, len, SEG, 6), mat, 0, -len / 2, 0); g.add(c);
+  g.add(mesh(new THREE.SphereGeometry(r0, SEG, 16), mat)); g.add(mesh(new THREE.SphereGeometry(r1, SEG, 16), mat, 0, -len, 0));
+  g.scale.set(sx, 1, sz); return g;
+}
+function lathe(profile, mat, sx = 1, sz = 1, segs = 48) { const m = mesh(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), segs), mat); m.scale.set(sx, 1, sz); return m; }
+function bone(parent, name, x, y, z) { const b = new THREE.Group(); b.name = name; b.position.set(x, y, z); parent.add(b); return b; }
+
+// ---------- the universal base body ----------
+// Heroic proportions (about 1.9 m): broad shoulders, big hands and feet so gear reads from the camera.
+function baseBody(skin = M.skin, opts = {}) {
+  const root = new THREE.Group(); const B = {};
+  B.pelvis = bone(root, 'pelvis', 0, 1.0, 0);
+  B.spine = bone(B.pelvis, 'spine', 0, 0.06, 0);
+  B.chest = bone(B.spine, 'chest', 0, 0.3, 0);
+  B.neck = bone(B.chest, 'neck', 0, 0.27, 0.01);
+  B.head = bone(B.neck, 'head', 0, 0.1, 0.02); B.head.rotation.x = -0.2;
+  for (const s of [-1, 1]) {
+    const L = s < 0 ? 'l' : 'r';
+    B['upperarm_' + L] = bone(B.chest, 'upperarm_' + L, s * 0.27, 0.19, -0.01);
+    B['forearm_' + L] = bone(B['upperarm_' + L], 'forearm_' + L, 0, -0.32, 0);
+    B['hand_' + L] = bone(B['forearm_' + L], 'hand_' + L, 0, -0.3, 0);
+    B['thigh_' + L] = bone(B.pelvis, 'thigh_' + L, s * 0.12, -0.04, 0);
+    B['shin_' + L] = bone(B['thigh_' + L], 'shin_' + L, 0, -0.46, 0);
+    B['foot_' + L] = bone(B['shin_' + L], 'foot_' + L, 0, -0.44, 0);
+  }
+  // torso, pelvis, neck, head
+  B.spine.add(lathe([[0.001, -0.02], [0.17, 0.0], [0.165, 0.1], [0.19, 0.22], [0.24, 0.36], [0.26, 0.46], [0.2, 0.54], [0.08, 0.58], [0.001, 0.585]], opts.shirt ?? M.linen, 1, 0.7));
+  B.pelvis.add(mesh(new THREE.SphereGeometry(0.19, SEG, 16), opts.pants ?? M.linenD, 0, -0.02, 0)).scale.set(1, 0.75, 0.75);
+  B.neck.add(mesh(new THREE.CylinderGeometry(0.06, 0.075, 0.14, SEG), skin, 0, 0.02, 0));
+  const head = new THREE.Group(); B.head.add(head);
+  head.add(mesh(new THREE.SphereGeometry(0.125, SEG, 24), skin, 0, 0.1, 0)).scale.set(0.95, 1.08, 1.05);
+  head.add(mesh(new THREE.SphereGeometry(0.09, SEG, 16), skin, 0, 0.03, 0.04)).scale.set(1, 0.8, 1);      // jaw
+  head.add(mesh(new THREE.ConeGeometry(0.022, 0.06, 12), skin, 0, 0.09, 0.135)).rotation.x = Math.PI / 2; // nose
+  head.add(mesh(new THREE.BoxGeometry(0.17, 0.025, 0.04), skin, 0, 0.125, 0.11));                      // brow
+  for (const s of [-1, 1]) { head.add(mesh(new THREE.SphereGeometry(0.014, 12, 8), M.eye, s * 0.042, 0.105, 0.118)); head.add(mesh(new THREE.SphereGeometry(0.03, 12, 8), skin, s * 0.12, 0.09, 0)).scale.set(0.5, 1, 0.8); }
+  if (opts.hair !== false) head.add(mesh(new THREE.SphereGeometry(0.135, SEG, 16, Math.PI / 2 + 1.0, Math.PI * 2 - 2.0, 0, Math.PI * 0.55), M.hair, 0, 0.1, -0.01)).scale.set(0.98, 1.08, 1.08);
+  if (opts.beard) head.add(mesh(new THREE.SphereGeometry(0.085, SEG, 16, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55), M.hair, 0, 0.04, 0.05)).scale.set(1.1, 1.2, 1.1);
+  for (const s of [-1, 1]) {
+    const L = s < 0 ? 'l' : 'r';
+    B['upperarm_' + L].add(limb(0.075, 0.06, 0.32, skin));
+    B['forearm_' + L].add(limb(0.06, 0.048, 0.3, skin));
+    const hand = new THREE.Group(); B['hand_' + L].add(hand);
+    hand.add(mesh(new THREE.SphereGeometry(0.06, SEG, 16), skin, 0, -0.05, 0.01)).scale.set(0.85, 1.25, 0.6);
+    hand.add(mesh(new THREE.CapsuleGeometry(0.018, 0.05, 4, 12), skin, -s * 0.045, -0.04, 0.03)).rotation.z = s * 0.6;
+    B['thigh_' + L].add(limb(0.095, 0.07, 0.46, opts.pants ?? M.linenD));
+    B['shin_' + L].add(limb(0.07, 0.05, 0.44, opts.pants ?? M.linenD));
+    B['foot_' + L].add(mesh(new THREE.SphereGeometry(0.07, SEG, 16), skin, 0, -0.03, 0.06)).scale.set(0.9, 0.6, 1.7);
+  }
+  // the ember in the chest: shared by every character
+  const ember = mesh(new THREE.IcosahedronGeometry(0.026, 2), M.ember, 0, 0.32, 0.17); B.spine.add(ember);
+  if (opts.emberLight !== false) { const L = new THREE.PointLight(0xff9a40, opts.emberI ?? 0.3, 1.4, 2); L.position.set(0, 0.32, 0.3); B.spine.add(L); }
+  root.userData.B = B; return root;
+}
+function pose(B, p) { for (const [k, r] of Object.entries(p)) if (B[k]) B[k].rotation.set(r[0] || 0, r[1] || 0, r[2] || 0); }
+const IDLE = { upperarm_l: [0, 0, -0.18], upperarm_r: [0, 0, 0.18], forearm_l: [-0.35, 0, 0], forearm_r: [-0.35, 0, 0], thigh_l: [0, 0, -0.07], thigh_r: [0, 0, 0.07], shin_l: [0.08, 0, 0], shin_r: [0.08, 0, 0] };
+
+// ---------- gear: each piece is attached to one bone ----------
+const SLOT = {};
+function slot(name, boneObj, obj) { boneObj.add(obj); (SLOT[name] ??= []).push(obj); obj.userData.slot = name; return obj; }
+function trimRing(r, tube, mat, y = 0, sx = 1, sz = 1) { const t = mesh(new THREE.TorusGeometry(r, tube, 12, 48), mat, 0, y, 0); t.rotation.x = Math.PI / 2; t.scale.set(sx, sz, 1); return t; }
+function pauldron(s, mat, trim, layers = 3, size = 1) {
+  const g = new THREE.Group();
+  for (let i = 0; i < layers; i++) {
+    const r = (0.15 - i * 0.012) * size;
+    const p = mesh(new THREE.SphereGeometry(r, SEG, 16, 0, Math.PI * 2, 0, Math.PI * 0.42), mat, s * 0.02, 0.04 - i * 0.065 * size, 0); p.scale.set(1.15, 0.8, 1.05); p.rotation.z = -s * (0.35 + i * 0.12); g.add(p);
+    const t = mesh(new THREE.TorusGeometry(r * Math.sin(Math.PI * 0.42) * 1.0, 0.009, 8, 48), trim, s * 0.02, 0.04 - i * 0.065 * size + r * Math.cos(Math.PI * 0.42) * 0.8, 0); t.rotation.x = Math.PI / 2; t.scale.set(1.15, 1.05, 1); t.rotation.y = 0; const tg = new THREE.Group(); tg.add(t); tg.rotation.z = -s * (0.35 + i * 0.12); tg.position.copy(p.position).setY(0); g.add(tg);
+  }
+  return g;
+}
+function axeHead() { // crescent blade, extruded with a bevel
+  const sh = new THREE.Shape(); sh.moveTo(0, -0.05); sh.quadraticCurveTo(0.16, -0.08, 0.26, -0.24); sh.quadraticCurveTo(0.34, 0.02, 0.27, 0.24); sh.quadraticCurveTo(0.17, 0.1, 0, 0.07); sh.lineTo(0, -0.05);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.01, bevelSegments: 3, curveSegments: 24 }); g.translate(0, 0, -0.006); return g;
+}
+function gallowglass(root) {
+  const B = root.userData.B;
+  // HEAD: conical helm with nasal and mail aventail
+  const helm = new THREE.Group();
+  helm.add(mesh(new THREE.SphereGeometry(0.15, SEG, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), M.iron, 0, 0.1, 0)).scale.set(1, 1.1, 1.08);
+  helm.add(mesh(new THREE.ConeGeometry(0.12, 0.14, SEG), M.iron, 0, 0.29, 0));
+  helm.add(trimRing(0.15, 0.012, M.bronze, 0.1, 1, 1.08));
+  helm.add(mesh(new THREE.BoxGeometry(0.03, 0.12, 0.02), M.iron, 0, 0.07, 0.16));
+  helm.add(mesh(new THREE.CylinderGeometry(0.155, 0.2, 0.14, SEG, 3, true), M.mail, 0, 0.0, -0.01)).scale.set(1, 1, 1.05);
+  slot('head', B.head, helm);
+  // SHOULDERS
+  for (const s of [-1, 1]) slot('shoulders', B['upperarm_' + (s < 0 ? 'l' : 'r')], pauldron(s, M.iron, M.bronze, 3, 1.1));
+  // CHEST: mail hauberk over a padded coat, skirt to mid thigh
+  slot('chest', B.spine, lathe([[0.2, -0.36], [0.215, -0.15], [0.19, 0.0], [0.185, 0.1], [0.205, 0.22], [0.255, 0.36], [0.275, 0.46], [0.21, 0.55], [0.1, 0.6]], M.mail, 1, 0.74));
+  slot('chest', B.spine, lathe([[0.225, -0.42], [0.225, -0.34], [0.2, -0.3]], M.coat, 1, 0.76));
+  slot('chest', B.spine, mesh(new THREE.TorusGeometry(0.15, 0.03, 10, 48), M.fur, 0, 0.56, -0.01)).scale.set(1.25, 0.8, 1); // fur collar
+  B.spine.children.at(-1).rotation.x = Math.PI / 2;
+  // BELT
+  const belt = new THREE.Group(); belt.add(trimRing(0.2, 0.028, M.leather, 0, 1, 0.76)); belt.add(mesh(new THREE.BoxGeometry(0.07, 0.06, 0.02), M.bronze, 0, 0, 0.16)); belt.add(mesh(new THREE.BoxGeometry(0.07, 0.08, 0.05), M.leatherD, 0.17, -0.05, 0.06));
+  slot('belt', B.spine, belt).position.y = 0.0;
+  // HANDS: flared gauntlets
+  for (const s of [-1, 1]) { const L = s < 0 ? 'l' : 'r'; const g = new THREE.Group(); g.add(mesh(new THREE.CylinderGeometry(0.085, 0.06, 0.18, SEG, 2, true), M.iron, 0, -0.2, 0)); g.add(trimRing(0.085, 0.008, M.bronze, -0.11)); slot('hands', B['forearm_' + L], g);
+    slot('hands', B['hand_' + L], mesh(new THREE.SphereGeometry(0.065, SEG, 16), M.ironD, 0, -0.04, 0.01)).scale.set(0.9, 1.1, 0.68); }
+  // LEGS and FEET
+  for (const s of [-1, 1]) { const L = s < 0 ? 'l' : 'r';
+    slot('legs', B['shin_' + L], mesh(new THREE.SphereGeometry(0.075, SEG, 16), M.iron, 0, 0.0, 0.04)).scale.set(1, 0.9, 0.8);
+    slot('legs', B['shin_' + L], mesh(new THREE.CylinderGeometry(0.08, 0.065, 0.3, SEG, 2, true, -Math.PI * 0.6, Math.PI * 1.2), M.ironD, 0, -0.2, 0.0));
+    slot('feet', B['foot_' + L], mesh(new THREE.SphereGeometry(0.08, SEG, 16), M.leatherD, 0, -0.02, 0.06)).scale.set(0.95, 0.75, 1.75);
+    slot('feet', B['foot_' + L], mesh(new THREE.CylinderGeometry(0.075, 0.07, 0.14, SEG), M.leatherD, 0, 0.06, 0)); }
+  // MAIN HAND: long-hafted gallowglass axe
+  const axe = new THREE.Group(); axe.add(mesh(new THREE.CylinderGeometry(0.022, 0.026, 1.75, 16), M.wood, 0, 0.45, 0));
+  for (let i = 0; i < 4; i++) axe.add(mesh(new THREE.TorusGeometry(0.027, 0.006, 8, 24), M.leatherD, 0, -0.1 + i * 0.05, 0)).rotation.x = Math.PI / 2;
+  const blade = mesh(axeHead(), M.iron, 0.02, 1.18, 0); blade.rotation.y = Math.PI / 2; axe.add(blade);
+  axe.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.12, 16), M.bronze, 0, 1.18, 0));
+  axe.add(mesh(new THREE.ConeGeometry(0.025, 0.1, 12), M.iron, 0, 1.38, 0));
+  axe.position.set(0, -0.06, 0.02); slot('mainhand', B.hand_r, axe);
+  return root;
+}
+function kern(root) {
+  const B = root.userData.B;
+  const hood = new THREE.Group();
+  hood.add(mesh(new THREE.SphereGeometry(0.16, SEG, 20, Math.PI * 0.18, Math.PI * 1.64), M.wool, 0, 0.1, -0.01)).scale.set(1, 1.12, 1.12); hood.children[0].rotation.y = Math.PI;
+  hood.add(mesh(new THREE.ConeGeometry(0.08, 0.22, SEG), M.wool, 0, 0.2, -0.17)).rotation.x = -1.1;
+  slot('head', B.head, hood);
+  for (const s of [-1, 1]) slot('shoulders', B['upperarm_' + (s < 0 ? 'l' : 'r')], pauldron(s, M.leather, M.leatherD, 2, 0.85));
+  slot('chest', B.spine, lathe([[0.19, -0.25], [0.195, -0.1], [0.175, 0.05], [0.19, 0.22], [0.24, 0.36], [0.255, 0.46], [0.19, 0.55], [0.08, 0.59]], M.leather, 1, 0.73));
+  // fringed wool mantle, open at the front so the ember shows
+  const mantle = new THREE.Group();
+  const cl = mesh(new THREE.CylinderGeometry(0.27, 0.48, 1.25, 64, 10, true, Math.PI * 0.22, Math.PI * 1.56), M.wool, 0, -0.08, -0.02); cl.rotation.y = Math.PI; cl.scale.set(1, 1, 0.85); mantle.add(cl);
+  for (let i = 0; i < 46; i++) { const a = Math.PI * 0.22 + (i / 45) * Math.PI * 1.56 + Math.PI; const f = mesh(new THREE.BoxGeometry(0.012, 0.09, 0.012), M.fringe, Math.sin(a) * 0.48, -0.75, Math.cos(a) * 0.48 * 0.85 - 0.02); mantle.add(f); }
+  mantle.add(trimRing(0.28, 0.02, M.woolD, 0.55, 1, 0.85));
+  mantle.add(mesh(new THREE.TorusGeometry(0.03, 0.01, 8, 24), M.bronze, 0.12, 0.5, 0.18)); // ring brooch
+  mantle.position.y = 0.0; slot('back', B.spine, mantle);
+  slot('belt', B.spine, trimRing(0.185, 0.022, M.leatherD, -0.02, 1, 0.75));
+  for (const s of [-1, 1]) { const L = s < 0 ? 'l' : 'r';
+    slot('hands', B['forearm_' + L], mesh(new THREE.CylinderGeometry(0.068, 0.058, 0.2, SEG, 2, true), M.leatherD, 0, -0.18, 0));
+    slot('feet', B['foot_' + L], mesh(new THREE.SphereGeometry(0.075, SEG, 16), M.leather, 0, -0.02, 0.06)).scale.set(0.9, 0.7, 1.7);
+    slot('feet', B['foot_' + L], mesh(new THREE.CylinderGeometry(0.065, 0.07, 0.3, SEG), M.leather, 0, 0.12, 0)); }
+  slot('legs', B.thigh_l, mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.44, SEG, 2, true), M.woolD, 0, -0.22, 0));
+  slot('legs', B.thigh_r, mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.44, SEG, 2, true), M.woolD, 0, -0.22, 0));
+  // quiver on the back
+  const q = new THREE.Group(); q.add(mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.5, SEG), M.leatherD)); for (let i = 0; i < 6; i++) q.add(mesh(new THREE.ConeGeometry(0.018, 0.08, 4), M.fringe, Math.cos(i) * 0.03, 0.3, Math.sin(i) * 0.03));
+  q.position.set(0.12, 0.38, -0.25); q.rotation.z = -0.4; slot('back', B.spine, q);
+  // bow in the left hand
+  const bow = new THREE.Group(); const arc = mesh(new THREE.TorusGeometry(0.62, 0.016, 10, 64, Math.PI * 0.78), M.wood); arc.rotation.z = Math.PI / 2 - Math.PI * 0.39; bow.add(arc);
+  const str = mesh(new THREE.CylinderGeometry(0.003, 0.003, 2 * 0.62 * Math.sin(Math.PI * 0.39), 4), M.fringe, 0.62 * Math.cos(Math.PI * 0.39), 0, 0); bow.add(str);
+  bow.add(mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.12, 12), M.leatherD, -0.62 + 0.0, 0, 0)).position.x = -0.62;
+  bow.position.set(0.62, -0.06, 0.02); bow.rotation.y = Math.PI / 2; slot('mainhand', B.hand_l, bow);
+  return root;
+}
+function solasi(root) {
+  const B = root.userData.B;
+  const hd = new THREE.Group();
+  for (let i = 0; i < 4; i++) hd.add(trimRing(0.13 - i * 0.012, 0.035, M.wrap, 0.16 + i * 0.055));
+  hd.add(mesh(new THREE.ConeGeometry(0.09, 0.22, SEG), M.wrap, 0, 0.47, 0));
+  hd.add(trimRing(0.135, 0.008, M.gold, 0.14));
+  hd.add(mesh(new THREE.OctahedronGeometry(0.022, 0), M.glyph, 0, 0.16, 0.14));
+  slot('head', B.head, hd);
+  for (const s of [-1, 1]) { const m = new THREE.Group(); const c = mesh(new THREE.SphereGeometry(0.13, SEG, 16, 0, Math.PI * 2, 0, Math.PI * 0.45), M.robe, 0, 0.03, 0); c.scale.set(1.1, 0.6, 1.1); m.add(c); m.add(mesh(new THREE.TorusGeometry(0.13 * 1.1 * Math.sin(Math.PI * 0.45), 0.008, 8, 48), M.gold, 0, 0.03 + 0.13 * 0.6 * Math.cos(Math.PI * 0.45), 0)).rotation.x = Math.PI / 2; slot('shoulders', B['upperarm_' + (s < 0 ? 'l' : 'r')], m); }
+  slot('chest', B.spine, lathe([[0.42, -1.04], [0.36, -0.7], [0.27, -0.35], [0.2, -0.08], [0.18, 0.08], [0.2, 0.22], [0.24, 0.36], [0.25, 0.46], [0.18, 0.55], [0.07, 0.59]], M.robe, 1, 0.78));
+  for (const [r, y] of [[0.415, -1.0], [0.4, -0.95]]) slot('chest', B.spine, trimRing(r, 0.01, M.gold, y, 1, 0.78));
+  slot('chest', B.spine, mesh(new THREE.BoxGeometry(0.1, 1.0, 0.02), M.wrap, 0, -0.5, 0.25)).rotation.x = -0.18;
+  slot('belt', B.spine, trimRing(0.19, 0.03, M.wrap, -0.02, 1, 0.78));
+  for (const s of [-1, 1]) { const L = s < 0 ? 'l' : 'r'; const g = new THREE.Group(); g.add(mesh(new THREE.CylinderGeometry(0.064, 0.054, 0.24, SEG, 2, true), M.wrap, 0, -0.16, 0));
+    for (let i = 0; i < 3; i++) g.add(trimRing(0.066 - i * 0.003, 0.006, M.glyph, -0.08 - i * 0.07)); slot('hands', B['forearm_' + L], g); }
+  // staff held high in the right hand, with a floating focus
+  const st = new THREE.Group(); st.add(mesh(new THREE.CylinderGeometry(0.02, 0.024, 2.2, 16), M.wood, 0, 0.45, 0));
+  st.add(mesh(new THREE.TorusGeometry(0.09, 0.012, 10, 48), M.gold, 0, 1.62, 0));
+  st.add(mesh(new THREE.TorusGeometry(0.07, 0.008, 10, 48), M.gold, 0, 1.62, 0)).rotation.y = Math.PI / 2;
+  st.add(mesh(new THREE.OctahedronGeometry(0.06, 1), M.focus, 0, 1.62, 0));
+  const fl = new THREE.PointLight(0xa58aff, 2.5, 3, 1.8); fl.position.set(0, 1.62, 0); st.add(fl);
+  st.position.set(0, -0.06, 0.02); slot('mainhand', B.hand_r, st);
+  // off hand: a floating glyph ring
+  const off = new THREE.Group(); off.add(mesh(new THREE.TorusGeometry(0.08, 0.006, 8, 48), M.glyph)); off.add(mesh(new THREE.OctahedronGeometry(0.025, 0), M.glyph)); off.position.set(0, -0.18, 0.1); slot('offhand', B.hand_l, off);
+  return root;
+}
+function dress(kind, x, z, rotY, extra = {}) {
+  const skin = kind === 'gallowglass' ? M.skinGrey : kind === 'solasi' ? M.skinPale : M.skin;
+  const r = baseBody(skin, { beard: kind === 'gallowglass', hair: kind !== 'solasi', ...extra });
+  pose(r.userData.B, IDLE);
+  if (kind === 'gallowglass') { gallowglass(r); pose(r.userData.B, { upperarm_r: [-0.25, 0, 0.25], forearm_r: [-0.9, 0, 0] }); }
+  if (kind === 'kern') { kern(r); pose(r.userData.B, { upperarm_l: [-0.6, 0, -0.2], forearm_l: [-0.6, 0, 0] }); }
+  if (kind === 'solasi') { solasi(r); pose(r.userData.B, { upperarm_r: [-0.2, 0, 0.5], forearm_r: [-1.1, 0, 0], upperarm_l: [-0.5, 0, -0.25], forearm_l: [-0.9, 0, 0] }); }
+  r.position.set(x, 0, z); r.rotation.y = rotY; scene.add(r); return r;
+}
+// Sluagh wretch, smoother and more detailed
+function wretch(x, z, rotY, s = 1) {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.SphereGeometry(0.42, SEG, 24), M.gloam, 0, 0.92, -0.05)).scale.set(1, 0.82, 1.1);
+  for (let i = 0; i < 6; i++) g.add(mesh(new THREE.SphereGeometry(0.05, 12, 8), M.gloamD, 0, 1.05 + Math.sin(i) * 0.08, -0.35 + i * 0.12)).scale.set(1.6, 0.8, 1);
+  const hd = new THREE.Group(); hd.position.set(0, 0.98, 0.42); g.add(hd);
+  hd.add(mesh(new THREE.SphereGeometry(0.2, SEG, 16), M.gloam)).scale.set(1, 0.85, 1.2);
+  hd.add(mesh(new THREE.SphereGeometry(0.13, SEG, 12, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), M.gloamD, 0, -0.06, 0.08)).scale.set(1, 1, 1.4);
+  for (const sx of [-1, 1]) { hd.add(mesh(new THREE.SphereGeometry(0.045, 16, 12), M.gEye, sx * 0.08, 0.04, 0.21)); const h = mesh(new THREE.ConeGeometry(0.035, 0.28, 12), M.bone, sx * 0.13, 0.15, -0.05); h.rotation.set(-0.8, 0, sx * -0.5); hd.add(h);
+    for (let t = 0; t < 4; t++) hd.add(mesh(new THREE.ConeGeometry(0.012, 0.05, 6), M.bone, sx * (0.03 + t * 0.022), -0.1, 0.2)).rotation.x = Math.PI; }
+  for (const sx of [-1, 1]) {
+    const ua = new THREE.Group(); ua.position.set(sx * 0.4, 1.0, 0.15); ua.rotation.set(-0.5, 0, sx * 0.2); g.add(ua); ua.add(limb(0.07, 0.05, 0.5, M.gloam));
+    const fa = new THREE.Group(); fa.position.y = -0.5; fa.rotation.x = -0.6; ua.add(fa); fa.add(limb(0.05, 0.04, 0.45, M.gloam));
+    for (let c = 0; c < 3; c++) { const cl = mesh(new THREE.ConeGeometry(0.018, 0.14, 8), M.bone, (c - 1) * 0.03, -0.52, 0.03); cl.rotation.x = 2.6; fa.add(cl); }
+    const th = new THREE.Group(); th.position.set(sx * 0.18, 0.7, -0.1); th.rotation.x = 0.4; g.add(th); th.add(limb(0.09, 0.06, 0.38, M.gloamD));
+    const sh = new THREE.Group(); sh.position.y = -0.38; sh.rotation.x = -0.7; th.add(sh); sh.add(limb(0.06, 0.04, 0.36, M.gloamD));
+  }
+  for (let i = 0; i < 5; i++) { const sp = mesh(new THREE.ConeGeometry(0.035, 0.24, 10), M.bone, 0, 1.26 - i * 0.04, -0.2 - i * 0.11); sp.rotation.x = -0.6; g.add(sp); }
+  g.scale.setScalar(s); g.position.set(x, 0, z); g.rotation.y = rotY; scene.add(g); return g;
+}
+
+// ---------- environment ----------
+function stageFloor(col = 0x2e3034, size = 40) { const g = new THREE.PlaneGeometry(size, size); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, roughness: 0.95 })); m.receiveShadow = true; scene.add(m); return m; }
+function stoneTex() { // painterly stone: soft gradient, chipped light edges, a crack or two
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 256, 256); gr.addColorStop(0, '#d8dde6'); gr.addColorStop(1, '#9aa3b0'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '40,50,60'},${rr(0.03, 0.09)})`; g.beginPath(); g.arc(rr(0, 256), rr(0, 256), rr(4, 22), 0, 7); g.fill(); }
+  g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 6; g.strokeRect(3, 3, 250, 250);
+  g.strokeStyle = 'rgba(20,25,30,0.45)'; g.lineWidth = 2; g.beginPath(); let x = rr(40, 200), y = 0; g.moveTo(x, y); while (y < 256) { x += rr(-18, 18); y += rr(10, 30); g.lineTo(x, y); } g.stroke();
+  g.fillStyle = 'rgba(70,110,60,0.35)'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(rnd() < 0.5 ? rr(0, 20) : rr(236, 256), rr(0, 256), rr(6, 16), 0, 7); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function flagstones(n = 26, tile = 1.0) { // instanced stone tiles with small height and colour variation, moss in the seams
+  const geo = new THREE.BoxGeometry(tile * 0.94, 0.2, tile * 0.94, 2, 1, 2); const mat = new THREE.MeshStandardMaterial({ roughness: 0.8, map: stoneTex() });
+  const im = new THREE.InstancedMesh(geo, mat, n * n); const m4 = new THREE.Matrix4(), c = new THREE.Color(); let i = 0;
+  for (let x = 0; x < n; x++) for (let z = 0; z < n; z++) { m4.makeRotationY(rr(-0.03, 0.03)); m4.setPosition((x - n / 2) * tile, -0.1 + rr(-0.025, 0.02), (z - n / 2) * tile); im.setMatrixAt(i, m4); c.setHSL(0.58 + rr(-0.04, 0.06), 0.12, 0.12 + rr(-0.03, 0.04)); im.setColorAt(i, c); i++; }
+  im.receiveShadow = true; scene.add(im);
+  const base = new THREE.Mesh(new THREE.PlaneGeometry(n * tile, n * tile).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1a2a20, roughness: 1 })); base.position.y = -0.12; scene.add(base);
+}
+function brazier(x, z) {
+  const g = new THREE.Group(); g.add(mesh(new THREE.CylinderGeometry(0.06, 0.1, 1.0, 16), M.ironD, 0, 0.5, 0)); g.add(mesh(new THREE.CylinderGeometry(0.32, 0.18, 0.22, 32), M.ironD, 0, 1.08, 0));
+  for (let i = 0; i < 3; i++) { const f = mesh(new THREE.ConeGeometry(0.12 - i * 0.03, 0.35 + i * 0.1, 16), new THREE.MeshStandardMaterial({ color: 0, emissive: i ? 0xffc46a : 0xff7a1a, emissiveIntensity: 4, transparent: true, opacity: 0.9 }), rr(-0.05, 0.05), 1.32 + i * 0.05, rr(-0.05, 0.05)); g.add(f); }
+  const L = new THREE.PointLight(0xff8a30, 14, 9, 1.6); L.position.y = 1.6; L.castShadow = true; L.shadow.mapSize.set(1024, 1024); L.shadow.bias = -0.003; g.add(L);
+  g.position.set(x, 0, z); scene.add(g); return g;
+}
+function pillarRuin(x, z, h) { const g = new THREE.Group(); g.add(mesh(new THREE.BoxGeometry(1.0, 0.3, 1.0), new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.9 }), 0, 0.15, 0)); g.add(mesh(new THREE.CylinderGeometry(0.36, 0.4, h, 24, 4), new THREE.MeshStandardMaterial({ color: 0x45484e, roughness: 0.9 }), 0, 0.3 + h / 2, 0)); g.position.set(x, 0, z); scene.add(g); }
+function lightsStudio(bg = 0x1a1c20) {
+  scene.background = new THREE.Color(bg);
+  scene.add(new THREE.HemisphereLight(0x8a9ab8, 0x2a2622, 0.35));
+  const key = new THREE.DirectionalLight(0xffd2a0, 1.5); key.position.set(10, 14, 8); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); key.shadow.bias = -0.0005; scene.add(key);
+  const rim = new THREE.DirectionalLight(0x7fb8ff, 3.0); rim.position.set(-12, 6, -14); scene.add(rim); // cold rim from behind
+}
+const labels = [];
+function lbl(html, v, cls = 'lbl') { labels.push({ html, v, cls }); }
+
+// ---------- scenes ----------
+const S = {};
+S.base = () => { // the universal base body with its bones shown
+  lightsStudio(); stageFloor(0x26282c);
+  const r = baseBody(M.skin, { emberI: 0.3 }); pose(r.userData.B, IDLE); r.position.set(-0.9, 0, 0.9); r.rotation.y = Math.PI / 4; scene.add(r);
+  const r2 = baseBody(M.skin, { emberI: 0.3 }); pose(r2.userData.B, IDLE); r2.position.set(0.9, 0, -0.9); r2.rotation.y = Math.PI / 4; scene.add(r2);
+  // bone overlay on the right copy: joints and links drawn on top
+  scene.updateMatrixWorld(true);
+  const jm = new THREE.MeshBasicMaterial({ color: 0xffc46a, depthTest: false }), lm = new THREE.LineBasicMaterial({ color: 0xffc46a, depthTest: false });
+  r2.traverse(o => { if (o.isGroup && o.name) { const p = new THREE.Vector3(); o.getWorldPosition(p); const j = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 8), jm); j.position.copy(p); j.renderOrder = 10; scene.add(j);
+    if (o.parent && o.parent.name) { const q = new THREE.Vector3(); o.parent.getWorldPosition(q); const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([p, q]), lm); l.renderOrder = 10; scene.add(l); } } });
+  r2.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.35; } });
+  lbl('<b>Base body</b><br>one mesh for every character', new THREE.Vector3(-0.9, 2.25, 0.9));
+  lbl('<b>Skeleton</b><br>17 bones; gear attaches here', new THREE.Vector3(0.9, 2.25, -0.9));
+};
+S.slots = () => { // exploded view: the Gallowglass kit pulled off the base body, one label per slot
+  lightsStudio(); stageFloor(0x26282c);
+  const r = dress('gallowglass', 0, 0, Math.PI / 4); scene.updateMatrixWorld(true);
+  const off = { head: [0, 0.45, 0], shoulders: [0, 0.18, 0], chest: [0, 0, 0], belt: [0, 0, 0], hands: [0, 0, 0], legs: [0, 0, 0], feet: [0, 0, 0], mainhand: [0, 0, 0] };
+  const shift = { head: [0, 0.4, 0], shoulders: [0, 0.22, 0], mainhand: [0.0, 0.0, 0.0] };
+  for (const [k, list] of Object.entries(SLOT)) for (const o of list) { const s = shift[k]; if (s) o.position.add(new THREE.Vector3(...s)); }
+  const right = new THREE.Vector3(1, 0, -1).normalize();
+  const tag = (name, items, worldY, side) => { const v = new THREE.Vector3(0, worldY, 0).add(right.clone().multiplyScalar(side * 0.8)); lbl(`<b>${name}</b><br>${items}`, v); };
+  tag('Head', 'helm, hood, headdress', 2.45, -1); tag('Shoulders', 'pauldrons, mantle', 1.75, 1); tag('Chest', 'mail, jerkin, robe', 1.35, -1); tag('Belt', 'belts, pouches', 1.02, 1);
+  tag('Hands', 'gauntlets, bracers, wraps', 0.78, -1); tag('Legs', 'greaves, trews', 0.5, 1); tag('Feet', 'boots', 0.12, -1); tag('Main hand', 'axe, bow, staff', 2.05, 1.3);
+  tag('Off hand', 'shield, focus (none here)', 1.15, 1.35); tag('Back', 'cloak, quiver (none here)', 1.6, -1.35);
+};
+S.loadouts = () => { // one body, three kits: Gallowglass, Kern, Solasi, plus the bare base for scale
+  lightsStudio(0x15171b); flagstones(20, 1.0);
+  const dir = new THREE.Vector3(1, 0, -1).normalize(); const P = i => [dir.x * (i - 1.5) * 1.55, dir.z * (i - 1.5) * 1.55];
+  const b = baseBody(M.skin, { emberI: 0.3 }); pose(b.userData.B, IDLE); b.position.set(...[P(0)[0], 0, P(0)[1]]); b.rotation.y = Math.PI / 4 + 0.35; scene.add(b);
+  dress('gallowglass', P(1)[0], P(1)[1], Math.PI / 4 + 0.35); dress('kern', P(2)[0], P(2)[1], Math.PI / 4 + 0.35); dress('solasi', P(3)[0], P(3)[1], Math.PI / 4 + 0.35);
+  const names = ['Base body', 'Heavy kit: mail and axe', 'Light kit: wool and bow', 'Caster kit: robe and staff'];
+  for (let i = 0; i < 4; i++) lbl(`<b>${names[i]}</b>`, new THREE.Vector3(P(i)[0], -0.25, P(i)[1]));
+};
+S.combat = () => { // gameplay camera, ruined courtyard at night, a spinning cleave with bloom
+  scene.background = new THREE.Color(0x07090c); scene.fog = new THREE.Fog(0x07090c, 50, 90);
+  scene.add(new THREE.HemisphereLight(0x46607a, 0x0c0d0e, 0.9));
+  const moon = new THREE.DirectionalLight(0x8fb0e0, 1.1); moon.position.set(-10, 18, -6); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); Object.assign(moon.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15 }); scene.add(moon);
+  const rim = new THREE.DirectionalLight(0x6fa8ff, 1.6); rim.position.set(-14, 6, -14); scene.add(rim);
+  flagstones(30, 1.0);
+  for (const [x, z, h] of [[-5, -5, 4], [-2, -6.5, 2.2], [4.5, -5.5, 3.2], [-6.5, 1.5, 1.6]]) pillarRuin(x, z, h);
+  brazier(-3.2, -2.4); brazier(3.4, 2.6);
+  const hero = dress('gallowglass', 0, 0, 0.9, { emberI: 3 });
+  pose(hero.userData.B, { upperarm_r: [-1.1, 0, 0.35], forearm_r: [-0.5, 0, 0], hand_r: [-1.4, 0, 0], upperarm_l: [-1.1, 0, -0.1], forearm_l: [-0.6, 0, 0], spine: [0.15, -0.7, 0], thigh_l: [-0.35, 0, -0.15], thigh_r: [0.3, 0, 0.18], shin_l: [0.35, 0, 0], shin_r: [0.1, 0, 0] });
+  // spinning cleave: additive ember swoosh with bloom
+  const add = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const sw = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.85, 96, 1, 0.3, Math.PI * 1.55), add(0xff9a3a)); sw.rotation.x = -Math.PI / 2; sw.position.y = 1.0; scene.add(sw);
+  const sw2 = new THREE.Mesh(new THREE.RingGeometry(1.6, 1.78, 96, 1, 0.3, Math.PI * 1.55), add(0xffe2a0)); sw2.rotation.x = -Math.PI / 2; sw2.position.y = 1.01; scene.add(sw2);
+  const gd = new THREE.Mesh(new THREE.CircleGeometry(2.0, 64), new THREE.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false })); gd.rotation.x = -Math.PI / 2; gd.position.y = 0.02; scene.add(gd);
+  const hl = new THREE.PointLight(0xff9a40, 10, 6, 1.6); hl.position.set(0, 1.2, 0); scene.add(hl);
+  for (let i = 0; i < 40; i++) { const a = rr(0.3, 0.3 + Math.PI * 1.55), r = rr(1.2, 2.0); const sp = new THREE.Mesh(new THREE.OctahedronGeometry(rr(0.02, 0.045)), add(i % 3 ? 0xffc46a : 0xffffff)); sp.position.set(Math.cos(a) * r, rr(0.7, 1.4), -Math.sin(a) * r); scene.add(sp); }
+  // Sluagh closing in, one being hit
+  wretch(1.8, 1.0, -2.1); wretch(-2.4, 2.2, 2.4); wretch(2.8, -1.9, -0.9); wretch(-1.2, -3.6, 0.3, 1.6);
+  const tel = new THREE.Mesh(new THREE.RingGeometry(1.75, 1.9, 64), new THREE.MeshBasicMaterial({ color: 0xe0352b, transparent: true, opacity: 0.9, depthWrite: false })); tel.rotation.x = -Math.PI / 2; tel.position.set(-0.8, 0.03, -2.2); scene.add(tel);
+  const telF = new THREE.Mesh(new THREE.CircleGeometry(1.2, 64), new THREE.MeshBasicMaterial({ color: 0xe0352b, transparent: true, opacity: 0.25, depthWrite: false })); telF.rotation.x = -Math.PI / 2; telF.position.set(-0.8, 0.025, -2.2); scene.add(telF);
+  labels.push({ html: '64', v: new THREE.Vector3(1.8, 2.0, 1.0), cls: 'dmg' }); labels.push({ html: '<span style="color:#ffc46a">171!</span>', v: new THREE.Vector3(2.8, 2.2, -1.9), cls: 'dmg' });
+  // flecks of ash
+  for (let i = 0; i < 120; i++) { const f = new THREE.Mesh(new THREE.OctahedronGeometry(0.025), new THREE.MeshBasicMaterial({ color: 0x6a6864 })); f.position.set(rr(-12, 12), rr(0.3, 7), rr(-12, 12)); scene.add(f); }
+};
+
+S[SCENE]();
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, cam));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), +(params.get('bloom') || 0.75), 0.55, 0.82));
+composer.addPass(new OutputPass());
+composer.render();
+for (const L of labels) {
+  const p = L.v.clone().project(cam); const el = document.createElement('div'); el.className = L.cls; el.innerHTML = L.html;
+  el.style.left = ((p.x + 1) / 2 * W) + 'px'; el.style.top = ((1 - p.y) / 2 * H) + 'px'; el.style.transform = 'translate(-50%,-50%)'; el.style.textAlign = 'center'; document.getElementById('wrap').appendChild(el);
+}
+if (params.get('title')) { const t = document.createElement('div'); t.className = 'ttl'; t.textContent = params.get('title'); document.getElementById('wrap').appendChild(t); }
+if (params.get('subtitle')) { const t = document.createElement('div'); t.className = 'sub'; t.textContent = params.get('subtitle'); document.getElementById('wrap').appendChild(t); }
+window.done = true;
+</script></body></html>

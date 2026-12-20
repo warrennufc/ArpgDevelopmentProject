@@ -1,6 +1,6 @@
 # How the studio works
 
-Emberfall is built by nine AI agents, plus two advisory agents (Researcher and Inspiration), directed by M. This page is the operating model; each agent's charter is in [docs/departments/](../departments/), and the roster, sub-agents and current groundwork tasks are in [agents.md](agents.md).
+Emberfall is built by nine AI agents, plus two advisory agents (Researcher and Inspiration), directed by M. Read [quality-bar.md](quality-bar.md) first: it is the north star and the definition of done for all work. This page is the operating model; each agent's charter is in [docs/departments/](../departments/), and the roster, sub-agents and current groundwork tasks are in [agents.md](agents.md).
 
 ## Who does what
 
@@ -24,9 +24,9 @@ Emberfall is built by nine AI agents, plus two advisory agents (Researcher and I
 1. Producer opens an issue from the milestone plan and labels the department.
 2. Design (or Story, for quest content) writes a one-page spec in `docs/design/specs/` and links it.
 3. The build department opens a PR that cites the spec, with tests and green CI.
-4. QA & Build reviews for missing tests and regressions.
+4. QA & Build reviews against the [quality bar](quality-bar.md) and leaves `QA sign-off: pass` or `QA sign-off: changes needed`.
 5. Design checks the PR against the spec; Story checks any player-facing text.
-6. M approves and merges. Agents never merge.
+6. Only after `QA sign-off: pass` does the PR wait for M. M approves and merges. Agents never merge.
 
 ## Rhythm
 
@@ -40,6 +40,8 @@ Emberfall is built by nine AI agents, plus two advisory agents (Researcher and I
 
 This list is the current direction. Where an agent's scheduled prompt says something different (for example, older wording about online co-op), this list wins.
 
+- **Quality over quantity (M, 2026-12-20).** Put ten times more effort into making every piece of work really good. Nothing counts as done until it meets [quality-bar.md](quality-bar.md); placeholders are labelled as placeholders.
+- **Priority order (M, 2026-12-19).** (1) character animation and motion, (2) character modelling that fits it, (3) better gear, (4) game fundamentals: stats, skills, mechanics, balance. World, acts, zones, towns and story content wait until M says so.
 - **Systems first.** Fighting mobs must feel satisfying on a plain white floor before any act or zone is built.
 - **Single-player and offline.** Saves are local to the player's machine. No party or online play for now, but keep game state as plain data so online play could be added later.
 - **No resource costs and no potions.** Abilities are meaningful and reactive; recovery comes from life regeneration, gear, passives, food buffs and campfires.

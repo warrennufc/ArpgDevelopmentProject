@@ -1,0 +1,116 @@
+shader_type spatial;
+// Emberfall painterly shading v2 (art direction v1.1, 2026-12-19).
+// Goal from M: look like a painted adventure game, not a dark low-detail MMO.
+// What carries the painted look:
+//  - soft three-step light ramp whose edges are broken by world-space brush strokes,
+//  - hue-shifted shading: cool violet shadows, a warm saturated band at the terminator,
+//  - hemisphere fill (cool sky from above, warm bounce from the ground) instead of flat ambient,
+//  - a painted top light (upper surfaces a touch lighter), a broad soft rim,
+//  - stylised metal: dark body, crisp painted highlight, sky sheen on up-facing planes.
+// Use it on characters, gear and world props. Original work.
+
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, hint_default_white;
+uniform vec4 albedo_color : source_color = vec4(1.0);
+uniform sampler2D mr_tex : hint_default_white, filter_linear_mipmap; // G roughness, B metal (glTF)
+uniform float metallic_scale = 1.0;
+uniform sampler2D normal_tex : hint_roughness_normal, filter_linear_mipmap;
+uniform bool use_normal = false;
+uniform float normal_strength = 0.6;
+uniform sampler2D emission_tex : source_color, hint_default_black;
+uniform float emission_energy = 3.0;
+uniform float saturation = 1.25;
+uniform float value_lift = 0.82; // gamma on albedo: lifts dark gear into a readable mid range
+uniform vec3 shadow_tint : source_color = vec3(0.36, 0.38, 0.72);
+uniform float shadow_floor = 0.3;
+uniform vec3 terminator_tint : source_color = vec3(0.85, 0.7, 0.62);
+uniform float terminator_strength = 0.12;
+uniform float band_softness = 0.08;
+uniform float brush_scale = 9.0;
+uniform float brush_strength = 0.18;
+uniform vec3 sky_fill : source_color = vec3(0.42, 0.5, 0.72);
+uniform vec3 ground_fill : source_color = vec3(0.36, 0.28, 0.22);
+uniform float fill_strength = 0.32;
+uniform float top_light = 0.12;
+uniform vec3 rim_color : source_color = vec3(0.62, 0.78, 1.0);
+uniform float rim_strength = 0.4;
+
+varying float v_metal;
+varying float v_rough;
+varying vec3 v_world;
+varying float v_brush;
+
+float hash(vec3 p) {
+	p = fract(p * 0.3183099 + 0.1);
+	p *= 17.0;
+	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+float noise(vec3 x) {
+	vec3 i = floor(x);
+	vec3 f = fract(x);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(
+		mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x),
+			mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x),
+			mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y),
+		f.z);
+}
+
+void vertex() {
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec3 c = pow(texture(albedo_tex, UV).rgb * albedo_color.rgb, vec3(value_lift));
+	float l = dot(c, vec3(0.299, 0.587, 0.114));
+	vec3 mr = texture(mr_tex, UV).rgb;
+	v_rough = mr.g;
+	v_metal = clamp(mr.b * metallic_scale, 0.0, 1.0);
+	c = clamp(mix(vec3(l), c, saturation), 0.0, 1.0);
+	// brush strokes: stretched noise, so shading edges look dabbed on rather than computed
+	vec3 bp = v_world * brush_scale;
+	v_brush = noise(bp * vec3(1.0, 2.6, 1.0)) * 0.65 + noise(bp * 2.3) * 0.35 - 0.5;
+	ALBEDO = c * mix(1.0, 0.62, v_metal);
+	if (use_normal) {
+		NORMAL_MAP = texture(normal_tex, UV).rgb;
+		NORMAL_MAP_DEPTH = normal_strength;
+	}
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+	EMISSION = texture(emission_tex, UV).rgb * emission_energy;
+	// hemisphere fill in world space: cool sky above, warm bounce below
+	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	vec3 fill = mix(ground_fill, sky_fill, wn.y * 0.5 + 0.5);
+	EMISSION += ALBEDO * fill * fill_strength * (1.0 + v_brush * 0.5);
+	// painted top light: the upper body and up-facing planes read a touch lighter
+	EMISSION += ALBEDO * top_light * smoothstep(-0.2, 0.9, wn.y);
+	// painted sheen on metal: a cool sky band on up-facing planes, cheap stand-in for reflections
+	float sky = smoothstep(0.15, 0.55, wn.y) - smoothstep(0.75, 0.95, wn.y) * 0.5;
+	EMISSION += c * v_metal * sky * vec3(0.55, 0.65, 0.85) * 0.5;
+}
+
+void light() {
+	float ndl = dot(NORMAL, LIGHT) + v_brush * brush_strength;
+	float s = band_softness;
+	// three soft steps: core shadow, half tone, full light
+	float band = smoothstep(-0.15 - s, -0.15 + s, ndl) * 0.45
+		+ smoothstep(0.2 - s, 0.2 + s, ndl) * 0.35
+		+ smoothstep(0.62 - s, 0.62 + s, ndl) * 0.2;
+	float lit = band * ATTENUATION;
+	vec3 shade = mix(shadow_tint * shadow_floor, vec3(1.0), lit);
+	// warm, saturated band where light turns to shadow (painters push colour there)
+	float term = smoothstep(-0.35, -0.1, ndl) * (1.0 - smoothstep(-0.05, 0.3, ndl));
+	shade += terminator_tint * term * terminator_strength * ATTENUATION;
+	DIFFUSE_LIGHT += ALBEDO * LIGHT_COLOR * shade / PI * 1.7;
+	vec3 h = normalize(LIGHT + VIEW);
+	float spec_pow = mix(80.0, 8.0, v_rough);
+	// a soft painted highlight: a crisp threshold on mail's noisy normals breaks into blotches
+	float spec = smoothstep(0.35, 0.8, pow(max(dot(NORMAL, h), 0.0), spec_pow)) * ATTENUATION * 0.6;
+	SPECULAR_LIGHT += mix(vec3(0.04), ALBEDO * 2.5, v_metal) * spec * LIGHT_COLOR
+		* mix(0.2, 1.1, v_metal) * (1.0 - v_rough * 0.7);
+	// broad soft rim on the edge facing the light
+	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
+	float facing = smoothstep(-0.3, 0.4, ndl);
+	DIFFUSE_LIGHT += rim_color * smoothstep(0.25, 0.5, rim) * facing * rim_strength * ATTENUATION * LIGHT_COLOR;
+}

@@ -18,6 +18,9 @@ check_log() {
 
 status=0
 
+echo "== Checking test coverage (informational)"
+tools/ci/check_test_coverage.sh
+
 echo "== Importing project"
 "$GODOT" --headless --import 2>&1 | tee "$LOG_DIR/import.log"
 check_log "$LOG_DIR/import.log" || status=1
