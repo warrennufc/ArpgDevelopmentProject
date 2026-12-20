@@ -1,6 +1,6 @@
 # Spec 0003: Combat feel targets
 
-Issue: #35 (input matches output), feeds #3, #4, #5, #17, #22, #24 · Owner: Design (targets), Gameplay (engine and input), QA (checks), Art and Audio (presentation), World & Levels (reacting surfaces) · Status: proposed by Design; dodge-cancel rule decided by M on 2026-12-19
+Issue: #35 (input matches output), feeds #3, #4, #5, #17, #22, #24 · Owner: Design (targets), Gameplay (engine and input), QA (checks), Art and Audio (presentation), World & Levels (reacting surfaces) · Status: PROPOSED by Design; dodge-cancel rule decided by M on 2026-12-19; axe range 2.5 m decided by M on 2026-12-20. The 120 Hz tick is not on `main` yet (#85); the minimum-spec frame rate is PLACEHOLDER (#86)
 
 Research behind these numbers: [docs/design/research/combat-feel.md](../research/combat-feel.md).
 
@@ -22,11 +22,11 @@ This spec sets the rules that every combat spec (0001, 0002, and the dodge, skil
 
 ### 1. Frame budget and smoothness (Gameplay, project settings)
 
-- **Physics at 120 ticks per second with physics interpolation on.** Interpolation removes the jitter that 60 Hz physics shows on 120 Hz and 144 Hz monitors. The faster tick wins back the latency that interpolation adds (Godot docs, "Fixing jitter, stutter and input lag"). Specs 0001 and 0002 keep their 1/60 s test tolerance, which a 120 Hz tick meets easily.
+- **Physics at 120 ticks per second with physics interpolation on.** Interpolation removes the jitter that 60 Hz physics shows on 120 Hz and 144 Hz monitors. The faster tick wins back the latency that interpolation adds (Godot docs, "Fixing jitter, stutter and input lag"). Specs 0001 and 0002 state their tolerances as ± 1 physics tick and give tick counts at both 60 and 120 Hz. **Migration (#85, owner Gameplay):** `main` still runs at the default 60 Hz and three test files hard-code 1/60. The switch to 120 Hz and the change that makes every test read `Engine.physics_ticks_per_second` (or run at both rates, as Gameplay PR #44 already does) land in one PR, so the suite never runs half-migrated.
 - **Logic budget: one physics tick.** An attack, skill, dodge, move or facing change starts on the tick that reads the input, or the next one (8.3 ms at 120 Hz). This tightens #35's one-frame-at-60-Hz budget without changing its wording.
 - **End to end, press to pixels:** at most 50 ms on a 60 Hz screen with V-Sync on, at most 30 ms on a 144 Hz screen. QA measures it by hand (below).
-- **Frame pacing:** on the reference PC (RTX 3080 Ti) the game holds 144 fps in the 40-mob stress fight. On the minimum spec it holds 60 fps with a 1% low of at least 50 fps. During combat, no frame takes more than twice the median frame time.
-- **No first-time stutter.** Every material, particle effect and shader that a zone or the test floor can show is compiled while the level loads. Spawn each VFX once behind the loading screen and use Godot's pipeline precompilation for Forward+. The first cast of every skill produces no frame over 25 ms.
+- **Frame pacing:** on the reference PC (RTX 3080 Ti) the game holds 144 fps in the 40-mob stress fight. On the test floor, on the reference PC, no frame takes longer than 16.7 ms (one frame at 60 fps), judged on the single worst frame, not an average. During combat, no frame takes more than twice the median frame time either, which catches spikes on a fast machine where 16.7 ms is easy. PLACEHOLDER (#86): on the minimum spec it holds 60 fps with a 1% low of at least 50 fps, once M agrees what the minimum PC is.
+- **No first-time stutter.** Every material, particle effect and shader that a zone or the test floor can show is compiled while the level loads. Spawn each VFX once behind the loading screen and use Godot's pipeline precompilation for Forward+. The first cast of every skill produces no frame longer than any other frame is allowed to be: one frame at the target rate (16.7 ms at 60 fps on the test floor). A hitch on the first effect is a bug, not a warm-up cost.
 - **No spawning on the hit frame.** Projectiles, damage numbers, hit VFX, decals and corpse effects come from pools that are filled at load. Nothing calls `instantiate()` during a fight.
 - **Display defaults:** Exclusive Fullscreen and V-Sync on, with the frame rate capped just below the monitor refresh (`refresh - refresh * refresh / 3600`, for example 138 fps at 144 Hz). This gives near no-V-Sync latency without tearing on G-Sync and FreeSync screens. Settings (#27) adds a "Low latency" toggle that sets the swapchain image count to 2, plus a V-Sync toggle.
 
@@ -34,6 +34,7 @@ This spec sets the rules that every combat spec (0001, 0002, and the dodge, skil
 
 - **Window: 0.3 s.** A press made while an action is busy fires on the first legal frame if that frame comes within 0.3 s. If it doesn't, the press is dropped. This stops the "my character did three more swings after I let go" feeling. Spec 0002's "never dropped" becomes "never dropped inside the window".
 - **One slot, last press wins.** A new press replaces the buffered one, except that a buffered dodge can only be replaced by another dodge.
+- **A new move press takes the slot.** A move key pressed after a buffered attack or skill press throws that press away, so the hero walks instead of attacking again (in recovery, the move also cancels the rest of the recovery, as in the matrix). A move key already held when the attack was pressed is not a new intent and leaves the buffered press alone (attacking while strafing). If the attack press and a new move press land on the same tick, the attack press stays buffered. In windup the matrix still applies: the move waits for contact, and if it is still a new press then, it clears the buffered attack.
 - **Priority when two presses land on the same tick:** dodge, then skill, then basic attack, then movement.
 - **Holding is not buffering.** A held attack or skill repeats on the frame its recovery ends (0002). Releasing the button stops the repeat at once; nothing queued is left behind.
 
@@ -74,7 +75,7 @@ M wants melee to "engage up close, with skills bringing you to the mobs". Every 
 
 ### 6. Animation serves the input (Art, Gameplay)
 
-- **The visual is the hit.** Each melee swing's trail is drawn along the attack's real damage shape (for example the axe's 150° arc at 3.0 m). The contact frame of the clip is the logic contact time (0002), checked by #35.
+- **The visual is the hit.** Each melee swing's trail is drawn along the attack's real damage shape (for example the axe's 150° arc at 2.5 m, M 2026-12-20, spec 0004 §5a). The contact frame of the clip is the logic contact time (0002), checked by #35.
 - **Weapon as part of the body.** Both hands are held to the weapon's grip points with IK through the whole clip, and the weapon's follow-through carries into the recovery, never a snap back. A bow string and a staff's head move with the release frame.
 - **Attack speed scales smoothly.** Attack and cast speed scale the whole clip and all phases by the exact factor. There are no animation breakpoints where speed only changes in steps, a known pain point of older Diablo games.
 - **Movement keeps feet planted.** Foot sliding over 5 cm in a step counts as an Art bug, because it makes control feel floaty even when the logic is exact.
@@ -121,8 +122,10 @@ All values go in one `CombatFeel` resource in `data/` (or project settings where
 | `logic_response_ticks` | 1 | `CombatFeel` |
 | Logic response | ≤ 1 physics tick (8.3 ms) | All actions |
 | Press to pixels | ≤ 50 ms at 60 Hz, ≤ 30 ms at 144 Hz | Hand-measured |
+| Worst frame, test floor | ≤ 16.7 ms, single worst frame | Reference PC |
 | Worst combat frame | ≤ 2 × median frame time | Stress fight |
-| First-cast frame | ≤ 25 ms | Every skill and VFX |
+| Minimum-spec frame rate | 60 fps, 1% low ≥ 50 fps. PLACEHOLDER (#86) | Minimum PC, once agreed |
+| First-cast frame | ≤ 16.7 ms (one frame at 60 fps) | Every skill and VFX |
 | `input_buffer_time` | 0.3 s | `CombatFeel` |
 | `hover_radius_scale` | 1.3 | `CombatFeel` |
 | `melee_magnet_radius` | 1.0 m | `CombatFeel` |
@@ -132,7 +135,7 @@ All values go in one `CombatFeel` resource in `data/` (or project settings where
 | Mob tell (> 15% life) | ≥ 0.5 s | Mob specs |
 | Boss tell (> 30% life) | ≥ 0.8 s plus ground marker | Boss specs |
 | `shake_max_px` / `shake_stack_cap_px` / `shake_decay` | 6 px / 8 px / 0.15 s | `CombatFeel` (used by #24) |
-| `foot_slide_max` | 0.05 m per step | `CombatFeel` (Art and Animation tests) |
+| `foot_slide_max` | 0.01 m spread of a planted foot over one stance | Owned by the animation tools: the same number as `DRIFT_DISTANCE` in `tools/animation/motion_metrics.py` (PR 84), with `POP_DISTANCE` 0.01 m per 0.1 s for sudden jumps. This row quotes it and is updated when the tool changes; it was 0.05 m per step, five times looser than what the tools now assert |
 | `steam_puff_time` | 2.0 s | `CombatFeel` (section 8) |
 | `brush_fire_spread_speed` / `brush_fire_time` | 1.0 m/s / 4.0 s | `CombatFeel` (section 8) |
 
@@ -148,16 +151,17 @@ Tempo (attack times, kill times, pack density), class skill lists and trees, gea
 
 **Automated (QA, extends the #34 harness and #35 checks):**
 
-- Project settings: physics ticks are 120 and physics interpolation is on.
+- Project settings: physics ticks are 120 and physics interpolation is on. Pending #85: this check fails on `main` today and is added in the migration PR.
 - For attack, skill, dodge, move and facing: the state changes on the input tick or the next one.
 - Buffer: a press during recovery fires on the first legal tick; a press made more than 0.3 s before the first legal tick never fires; two presses keep only the last; a buffered dodge isn't replaced by an attack press.
+- New move: a move press after a buffered attack press clears it and no attack starts; a move held from before the press keeps it and the attack fires on the first legal tick; press and new move on the same tick keep the press.
 - Same-tick priority: dodge, skill, attack and move pressed on one tick run the dodge.
 - Cancel matrix: one test per cell. A dodge cancelling a windup deals no damage, emits no `hit_landed` and refunds a skill's cooldown.
 - Releasing a held attack leaves nothing queued: no attack starts after the current one.
 - Facing equals the aim direction on the windup's first tick.
 - Melee magnetism locks to an enemy within 1.0 m of the cursor and ignores one at 1.1 m; ranged attacks never lock.
-- Frame recorder in the 40-mob stress scene: no frame over 2 × the median; no `instantiate()` calls on hit ticks (count pooled objects before and after).
-- First-cast check: cast every skill once on a fresh load and record the worst frame (≤ 25 ms on CI is advisory; on the reference PC it must pass).
+- Frame recorder on the test floor (reference PC): no frame over 16.7 ms. In the 40-mob stress scene: no frame over 2 × the median; no `instantiate()` calls on hit ticks (count pooled objects before and after).
+- First-cast check: cast every skill once on a fresh load and record the worst frame: ≤ 16.7 ms on the reference PC (must pass); on CI, which has no GPU, the number is logged as advisory.
 - Fire on Dry brush spreads at 1 m/s and stops after 4 s. Damage and status results for a hit on a Wet, burning or icy surface equal the same hit on bare floor.
 
 **Hand measurement (QA, once per milestone):** film the mouse button and the screen with a phone at 240 fps. Count frames from the button going down to the first visible change, over 10 presses each for attack, dodge and move. Report the median in ms at 60 Hz and 144 Hz.
@@ -165,7 +169,7 @@ Tempo (attack times, kill times, pack density), class skill lists and trees, gea
 **Playtest additions (QA checklist #19, section 4):**
 
 - *Mid-swing escape:* start a Warrior axe swing and press Space at once. The hero dodges straight away.
-- *Let go:* mash attack five times, then let go. The hero stops within 0.3 s.
+- *Let go:* mash attack five times, then let go. After the release, at most one more attack starts, and only if the last press came no more than 0.3 s before the swing in progress ended its recovery. With the 0.85 s axe swing, the hero finishes the swing in progress, plays at most one more, and stops. Check on a recording: count swings after the release, and time the last press against the end of the swing it was buffered behind.
 - *Pick the small one:* click a small mob inside a group of five. The right one is hit first time, 9 out of 10 tries.
 - *Leap, swing, swing:* chain a gap-closer into basic attacks with no visible pause.
 - *Rain test:* fight the chaser in the Wet puddle with each class. Each skill visibly and audibly reacts with the water, and the damage numbers match the bare floor.
