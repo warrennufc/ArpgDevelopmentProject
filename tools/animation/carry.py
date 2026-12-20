@@ -113,6 +113,7 @@ def place_hand(pb, side, rest, across_t, palm_t, knuckle_t, pole):
     knuckle_t; the arm reaches it with the two-bone IK (elbow toward pole)."""
     m0, k0, across0, palm0 = rest[side]
     rot = frame3(across_t, palm_t) @ frame3(across0, palm0).transposed()
+    rot = rot.to_quaternion().to_matrix()  # a pure rotation, whatever the inputs
     m = (rot @ m0.to_3x3()).to_4x4()
     m.translation = knuckle_t - rot @ (k0 - m0.translation)
     two_bone(pb, side, m.translation, pole)
@@ -222,13 +223,41 @@ class HandPlan:
         self.tables, self.path, self.i = [], None, 0
 
     def hold(self, pb, side, rest, axis, palm_nom, shaft_pt, r, pole_nom):
-        if self.path is not None:
-            roll, pa = self.path[self.i]
-            self.i += 1
-            _hold_at(pb, side, rest, axis, palm_nom, shaft_pt, r, pole_nom, roll, pa, self.diag)
-            return
         names = [side + b for b in ARM_BONES]
         base = {n: pb[n].matrix_basis.copy() for n in names}
+        # the arm IK reads bone heads and tails, so make sure they are evaluated: a stale pose
+        # here gave a different arm than the one the plan scored (seen as wrist folds)
+        bpy.context.view_layer.update()
+        if self.path is not None:
+            roll, pa = self.path[self.i]
+            planned = self.planned[self.i]
+            self.i += 1
+            # applied twice from the same start: the first pass settles the arm chain the
+            # same way the planning pass had it when it scored this pose
+            for _ in range(2):
+                for n in names:
+                    pb[n].matrix_basis = base[n]
+                bpy.context.view_layer.update()
+                _hold_at(pb, side, rest, axis, palm_nom, shaft_pt, r, pole_nom, roll, pa, self.diag)
+            if wrist_cost(pb, side) <= 2 * planned + 400:
+                return
+            # safety net: the smoothed path landed on a bad pose; take this frame's best instead
+            self.fallbacks += 1
+            best = None
+            for roll in self.rolls:
+                for pa in self.poles:
+                    for n in names:
+                        pb[n].matrix_basis = base[n]
+                    bpy.context.view_layer.update()
+                    _hold_at(pb, side, rest, axis, palm_nom, shaft_pt, r, pole_nom, roll, pa, self.diag)
+                    c = wrist_cost(pb, side)
+                    if best is None or c < best[0]:
+                        best = (c, roll, pa)
+            for n in names:
+                pb[n].matrix_basis = base[n]
+            bpy.context.view_layer.update()
+            _hold_at(pb, side, rest, axis, palm_nom, shaft_pt, r, pole_nom, best[1], best[2], self.diag)
+            return
         row = []
         for roll in self.rolls:
             for pa in self.poles:
@@ -280,7 +309,8 @@ class HandPlan:
             for n in range(1, len(rolls)):
                 rolls[n] += 360 * round((rolls[n - 1] - rolls[n]) / 360)
         self.path = list(zip(_smooth(rolls), _smooth(poles)))
-        self.i = 0
+        self.planned = [self.tables[n][k] for n, k in enumerate(idx)]
+        self.i, self.fallbacks = 0, 0
         return max(self.tables[n][k] for n, k in enumerate(idx))
 
 
@@ -609,7 +639,8 @@ def dagger_plan(side, tilt, span=180):
 
 def dagger_hold(plan, pb, rest, side, p, tip, palm, pole, r):
     tip = tip.normalized()
-    palm = (palm - tip * palm.dot(tip)).normalized()
+    palm = palm - tip * palm.dot(tip)
+    palm = (palm if palm.length > 1e-4 else tip.orthogonal()).normalized()
     plan.hold(pb, side, rest, tip, palm, p, r, pole)
 
 

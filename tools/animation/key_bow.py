@@ -52,8 +52,14 @@ def ramp(f, a, b):
 
 
 def frame3(a, b):
+    """Right-handed orthonormal frame with x along a and z toward b. If b is (nearly) along
+    a, z falls back to any perpendicular, so the result is always a rotation (a degenerate
+    frame once produced a mirrored, squashed hand that fooled the wrist checks)."""
     x = a.normalized()
-    z = (b - x * b.dot(x)).normalized()
+    z = b - x * b.dot(x)
+    if z.length < 1e-4:
+        z = x.orthogonal()
+    z.normalize()
     return Matrix((x, z.cross(x), z)).transposed()
 
 
