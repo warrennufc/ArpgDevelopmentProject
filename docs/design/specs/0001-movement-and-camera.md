@@ -50,7 +50,7 @@ On a plain white floor, moving the hero feels instant to start, short to stop an
 
 ## Numbers
 
-QA asserts the table values with a tolerance of ± 1 physics tick for times and the matching distance. **Tests read the values from the `Player` and `IsometricCamera` exports (or the `data/` resource once it exists), never from literals**, so a test cannot pass against a stale number: if Design changes a value here, the export changes, and the tests follow it.
+QA asserts the table values with a tolerance of ± 1 physics tick for times and the matching distance. Two kinds of test keep the code and this table together. **One data-match test** asserts that every `Player` and `IsometricCamera` export equals this table (today `test_player_movement.gd` copies `60.0` as a literal and passes against a stale spec; it is replaced by this). **Every other test reads the exports** (or the `data/` resource once it exists), never literals, so a deliberate tuning change fails in exactly one place: the data-match test, which Design updates with the table. The tick counts in this table (19 and 39) are derived values, re-derived whenever `acceleration` or `acceleration_ease` changes.
 
 All values are `@export` on `Player` or `IsometricCamera`, moving to a `data/` resource when classes get their own values.
 
