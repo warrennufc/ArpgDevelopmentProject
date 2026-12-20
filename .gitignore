@@ -16,6 +16,7 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Python bytecode
+# Python
 __pycache__/
 *.pyc
+.pytest_cache/
