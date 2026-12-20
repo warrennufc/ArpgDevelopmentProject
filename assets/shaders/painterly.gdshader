@@ -16,8 +16,11 @@ uniform float metallic_scale = 1.0;
 uniform sampler2D normal_tex : hint_roughness_normal, filter_linear_mipmap;
 uniform bool use_normal = false;
 uniform float normal_strength = 0.6;
-uniform sampler2D emission_tex : source_color, hint_default_black;
-uniform float emission_energy = 3.0;
+// Emission follows glTF: texture (white when absent) x emissive colour x strength.
+// A colour-only glow (ember, rune) therefore still lights up; energy 0 keeps it dark.
+uniform sampler2D emission_tex : source_color, hint_default_white;
+uniform vec3 emission_color : source_color = vec3(1.0);
+uniform float emission_energy = 0.0;
 uniform float saturation = 1.25;
 uniform float value_lift = 0.82; // gamma on albedo: lifts dark gear into a readable mid range
 uniform vec3 shadow_tint : source_color = vec3(0.36, 0.38, 0.72);
@@ -78,7 +81,7 @@ void fragment() {
 	}
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
-	EMISSION = texture(emission_tex, UV).rgb * emission_energy;
+	EMISSION = texture(emission_tex, UV).rgb * emission_color * emission_energy;
 	// hemisphere fill in world space: cool sky above, warm bounce below
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 fill = mix(ground_fill, sky_fill, wn.y * 0.5 + 0.5);

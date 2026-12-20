@@ -87,3 +87,27 @@ func test_emission_strength_is_carried_over() -> void:
 	assert_almost_eq(PainterlyLook.restyle(dim).get_shader_parameter("emission_energy"), 1.5)
 	assert_almost_eq(PainterlyLook.restyle(bright).get_shader_parameter("emission_energy"), 6.0)
 	assert_almost_eq(PainterlyLook.restyle(off).get_shader_parameter("emission_energy"), 0.0)
+
+
+func test_colour_only_emission_still_glows() -> void:
+	var ember := StandardMaterial3D.new()
+	ember.emission_enabled = true
+	ember.emission = Color(1.0, 0.45, 0.1)
+	var sm := PainterlyLook.restyle(ember)
+	assert_eq(sm.get_shader_parameter("emission_tex"), null)
+	var tint: Color = sm.get_shader_parameter("emission_color")
+	assert_almost_eq(tint.r, 1.0, 0.001)
+	assert_almost_eq(tint.g, 0.45, 0.001)
+	assert_true(sm.get_shader_parameter("emission_energy") > 0.0)
+
+
+func test_emission_tint_kept_with_texture() -> void:
+	var rune := StandardMaterial3D.new()
+	rune.emission_enabled = true
+	rune.emission = Color(0.4, 0.6, 1.0)
+	rune.emission_texture = PlaceholderTexture2D.new()
+	var sm := PainterlyLook.restyle(rune)
+	assert_eq(sm.get_shader_parameter("emission_tex"), rune.emission_texture)
+	var tint: Color = sm.get_shader_parameter("emission_color")
+	assert_almost_eq(tint.b, 1.0, 0.001)
+	assert_almost_eq(tint.r, 0.4, 0.001)
