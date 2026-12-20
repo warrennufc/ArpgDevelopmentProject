@@ -15,6 +15,12 @@ func test_zero_yaw_keeps_axes() -> void:
 	)
 
 
+func test_camera_has_no_zoom_controls() -> void:
+	var rig: IsometricCamera = CameraRigScript.new()
+	assert_false(rig.has_method("set_zoom"), "the isometric view is fixed; no zoom")
+	rig.free()
+
+
 func test_screen_up_matches_camera_view_direction() -> void:
 	# Pressing "up" must move the player away from the camera, along the
 	# camera's forward vector flattened onto the ground.
