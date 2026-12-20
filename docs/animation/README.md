@@ -54,6 +54,9 @@ Reading `clips.json`:
 - `placeholder` (only on clips that must not ship as they are) names the tracking issue. Never wire a clip with this key into the game as finished.
 - `native_speed` is `null` for a loop whose feet never touch the ground (a sprint with no planted frames). Never divide a velocity by it; don't use the clip for locomotion.
 - `planted_foot_frames` and `plant_consistent` (in-place loops only). A foot is planted when the toe is within 3 cm of the ground, measured from the body's rest-pose toe height, so a clip that hovers reads as unplanted. `plant_consistent` is `false` when fewer than 25% of foot-frames are planted, or when the frame-to-frame slide speed is more than 35% away from the whole-stance speed (stride over stance time, `contact_slide_speed`). An idle (slide under 0.05 m/s) is also `false` when a planted foot moves more than 1 cm within 0.1 s (`max_planted_jump`), because one pop in a long idle is diluted in the averages, or when it drifts more than 1 cm over a whole stance (`max_planted_drift`), which catches a slow creep. Both distances are 3D, so a toe that rises inside the contact band counts, and both are stored next to the flag in `clips.json`. Real captured idles on the castaway measure 0.02-0.13 cm jump and 0.13-0.53 cm drift. Gameplay and QA's foot-slide test must refuse clips with `plant_consistent: false` instead of trusting their `native_speed`. The same flag is stored as the action's `plant_consistent` extra in the glb.
+- `idle_sway` and other loops keyed on top of a captured base get the same numbers: `key_sway.py --clips <name>.clips.json` measures the baked loop with the shared `motion_metrics.loop_contacts` and adds its entry.
+- 100STYLE loops (`run_jog_100style`, `run_heavy`, `walk_heavy`) take `native_speed` from the actor's capture travel, so they have no `plant_consistent` yet (#73 tracks their 3-4 cm hover, which the in-place check would read as unplanted).
+- Read the numbers from `clips.json` in the game, not from the glb. Godot 4.8's glTF import drops animation extras (checked 20 Dec: `Animation.get_meta_list()` is empty after import) and imports every clip with `loop_mode` off, so set `loop_mode` from the `loop` key too. The glb extras are for Blender and other tools.
 
 The retarget maths (cycle search, loop closing, quaternion continuity, ground speed, plant consistency) lives in `motion_metrics.py` with no Blender dependency, tested by `python -m pytest tools/animation/tests` in CI.
 
@@ -71,7 +74,7 @@ Where no open library has the move, it is keyed in code on top of a captured loo
 ```
 python tools/animation/key_bow.py --blend /tmp/hero_grips.blend --out /tmp/hero_bow.blend
 python tools/animation/key_blink.py --blend /tmp/hero_bow.blend --out /tmp/hero_keyed.blend
-python tools/animation/key_sway.py --blend /tmp/hero_keyed.blend --out /tmp/hero_keyed.blend
+python tools/animation/key_sway.py --blend /tmp/hero_keyed.blend --out /tmp/hero_keyed.blend --clips /tmp/castaway_mocap.clips.json
 ```
 
 ## Hand grips

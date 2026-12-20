@@ -1,7 +1,7 @@
 """A relaxed front-to-back standing sway layered on the captured idle, feet planted.
 
     python tools/animation/key_sway.py --blend hero.blend --out hero_sway.blend [--base idle]
-        [--name idle_sway] [--seconds 10] [--sway 0.035]
+        [--name idle_sway] [--seconds 10] [--sway 0.035] [--clips hero.clips.json]
 
 M (20 Dec): an idle hero should drift gently back and front, as people do when they stand.
 Quiet standing balances like an inverted pendulum about the ankles: the whole body tips
@@ -17,8 +17,11 @@ So for every frame of the base idle (looped to fill `--seconds`):
   shoulders follow), the hanging arms trail the trunk, and the head turns back so the gaze
   stays level.
 The loop length is a whole number of base loops, so the result loops seamlessly.
+The new loop's foot-plant numbers (motion_metrics.loop_contacts, the same check retarget.py
+runs) go on the action as extras and, with --clips, into retarget.py's clips.json.
 """
 import argparse
+import json
 import math
 import os
 import sys
@@ -49,6 +52,7 @@ def args():
     p.add_argument("--name", default="idle_sway")
     p.add_argument("--seconds", type=float, default=10.0)
     p.add_argument("--sway", type=float, default=0.035, help="largest hip travel either way, metres")
+    p.add_argument("--clips", help="retarget.py's <name>.clips.json to add this loop's metadata to")
     return p.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
 
 
@@ -62,6 +66,26 @@ def _overreach(pb, side, target, slack=REACH):
     # drop dz along -Z so that |d - (0, 0, dz)| == limit
     horiz = d.x * d.x + d.y * d.y
     return d.z - math.sqrt(max(limit * limit - horiz, 0.0))
+
+
+def contacts(rig, act, n, fps):
+    """Plays the baked loop back and measures its feet, as retarget.py does for captured loops."""
+    sc, vl, pb = bpy.context.scene, bpy.context.view_layer, rig.pose.bones
+    rig.animation_data.action = act
+    feet = {"LeftToes": [], "RightToes": []}
+    for f in range(n + 1):
+        sc.frame_set(f)
+        vl.update()
+        for name, track in feet.items():
+            track.append(tuple(pb[name].head))
+    floor = min(rig.data.bones[name].head_local.z for name in feet)
+    speed, meta = mm.loop_contacts(feet["LeftToes"], feet["RightToes"], fps, floor=floor)
+    meta = {"frames": n + 1, "fps": round(fps), "loop": True,
+            "native_speed": None if speed is None else round(speed, 3), **meta}
+    if speed is not None:
+        act["native_speed"] = meta["native_speed"]
+    act["plant_consistent"] = meta["plant_consistent"]
+    return meta
 
 
 def main():
@@ -142,8 +166,14 @@ def main():
             b.keyframe_insert("rotation_quaternion", frame=i, group=b.name)
             if b.name == "Hips":
                 b.keyframe_insert("location", frame=i, group=b.name)
+    meta = contacts(rig, act, n, fps)
     rig.animation_data.action = None
-    print(f"  {a.name}: {n} frames ({period:.2f} s, {loops} x {a.base}), sway {a.sway * 100:.1f} cm")
+    print(f"  {a.name}: {n} frames ({period:.2f} s, {loops} x {a.base}), sway {a.sway * 100:.1f} cm, {meta}")
+    if a.clips:
+        clips = json.load(open(a.clips)) if os.path.exists(a.clips) else {}
+        clips[a.name] = meta
+        with open(a.clips, "w") as fh:
+            json.dump(clips, fh, indent=1, sort_keys=True)
     bpy.ops.wm.save_as_mainfile(filepath=a.out)
 
 

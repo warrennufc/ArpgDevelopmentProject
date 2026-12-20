@@ -308,15 +308,7 @@ def retarget(tgt, s, name, loop, grip=None, inplace=False):
     else:
         # the ground is the rest-pose toe height, so a clip that hovers reads as unplanted
         floor = min(tgt.data.bones[f].head_local.z for f in feet)
-        lt, rt = feet["LeftToes"], feet["RightToes"]
-        speed, planted = mm.inplace_speed(lt, rt, FPS, floor=floor)
-        stride = mm.contact_slide_speed(lt, rt, FPS, floor=floor, loop=True)
-        jump = mm.max_planted_jump(lt, rt, FPS, floor=floor, loop=True)
-        drift = mm.max_planted_drift(lt, rt, floor=floor, loop=True)
-        contacts = {"planted_foot_frames": planted, "max_planted_jump": round(jump, 4),
-                    "max_planted_drift": round(drift, 4),
-                    "plant_consistent": mm.plant_consistent(speed, planted, len(lt) + len(rt) - 2, stride,
-                                                            max_jump=jump, max_drift=drift)}
+        speed, contacts = mm.loop_contacts(feet["LeftToes"], feet["RightToes"], FPS, floor=floor)
     return act, speed, contacts
 
 

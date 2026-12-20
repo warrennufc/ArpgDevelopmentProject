@@ -308,3 +308,34 @@ def test_a_stance_across_the_seam_is_one_stance():
     right = [(-0.1, 0.0, 0.0)] * 61
     assert mm.max_planted_jump(left, right, 30, loop=True) == 0.0
     assert mm.max_planted_drift(left, right, loop=True) == 0.0
+
+
+def _stand(n, left_x=0.1, right_x=-0.1):
+    return [(left_x, 0.0, 0.0)] * n, [(right_x, 0.0, 0.0)] * n
+
+
+def test_loop_contacts_still_stance_is_consistent():
+    lt, rt = _stand(61)
+    speed, c = mm.loop_contacts(lt, rt, 60)
+    assert speed == 0.0
+    assert c["planted_foot_frames"] == 120
+    assert c["max_planted_jump"] == 0.0 and c["max_planted_drift"] == 0.0
+    assert c["plant_consistent"] is True
+
+
+def test_loop_contacts_matches_the_separate_checks_on_a_popping_idle():
+    lt, rt = _stand(61)
+    lt = lt[:30] + [(0.13, 0.0, 0.0)] * 31  # a 3 cm pop half way through
+    speed, c = mm.loop_contacts(lt, rt, 60)
+    assert c["max_planted_jump"] == round(mm.max_planted_jump(lt, rt, 60, loop=True), 4)
+    assert c["max_planted_drift"] == round(mm.max_planted_drift(lt, rt, loop=True), 4)
+    assert c["plant_consistent"] is False
+
+
+def test_loop_contacts_feet_off_the_ground_have_no_speed():
+    lt = [(0.1, 0.0, 0.2)] * 31
+    rt = [(-0.1, 0.0, 0.2)] * 31
+    speed, c = mm.loop_contacts(lt, rt, 60)
+    assert speed is None
+    assert c["planted_foot_frames"] == 0
+    assert c["plant_consistent"] is False
