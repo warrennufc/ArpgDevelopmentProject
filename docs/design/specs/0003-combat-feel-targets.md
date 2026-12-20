@@ -26,17 +26,17 @@ This spec sets the rules that every combat spec (0001, 0002, and the dodge, skil
 - **Logic budget: one physics tick.** An attack, skill, dodge, move or facing change starts on the tick that reads the input, or the next one (8.3 ms at 120 Hz). This tightens #35's one-frame-at-60-Hz budget without changing its wording.
 - **End to end, press to pixels:** at most 50 ms on a 60 Hz screen with V-Sync on, at most 30 ms on a 144 Hz screen. QA measures it by hand (below).
 - **Frame pacing:** on the reference PC (RTX 3080 Ti) the game holds 144 fps in the 40-mob stress fight. On the test floor, on the reference PC, no frame takes longer than 16.7 ms (one frame at 60 fps), judged on the single worst frame, not an average. During combat, no frame takes more than twice the median frame time either, which catches spikes on a fast machine where 16.7 ms is easy. PLACEHOLDER (#86): on the minimum spec it holds 60 fps with a 1% low of at least 50 fps, once M agrees what the minimum PC is.
-- **No first-time stutter.** Every material, particle effect and shader that a zone or the test floor can show is compiled while the level loads. Spawn each VFX once behind the loading screen and use Godot's pipeline precompilation for Forward+. The first cast of every skill produces no frame longer than any other frame is allowed to be: one frame at the target rate (16.7 ms at 60 fps on the test floor). A hitch on the first effect is a bug, not a warm-up cost.
+- **No first-time stutter.** Every material, particle effect and shader that a zone or the test floor can show is compiled while the level loads. Spawn each VFX once behind the loading screen and use Godot's pipeline precompilation for Forward+. The first cast of every skill produces no frame longer than any other frame is allowed to be: 16.7 ms, one frame at the 60 fps floor that every machine must hold. The reference PC's 144 fps pacing is checked separately by the stress-fight lines; a first cast is not held to 6.9 ms. A hitch on the first effect is a bug, not a warm-up cost.
 - **No spawning on the hit frame.** Projectiles, damage numbers, hit VFX, decals and corpse effects come from pools that are filled at load. Nothing calls `instantiate()` during a fight.
 - **Display defaults:** Exclusive Fullscreen and V-Sync on, with the frame rate capped just below the monitor refresh (`refresh - refresh * refresh / 3600`, for example 138 fps at 144 Hz). This gives near no-V-Sync latency without tearing on G-Sync and FreeSync screens. Settings (#27) adds a "Low latency" toggle that sets the swapchain image count to 2, plus a V-Sync toggle.
 
 ### 2. Input buffer (changes spec 0002)
 
-- **Window: 0.3 s.** A press made while an action is busy fires on the first legal frame if that frame comes within 0.3 s. If it doesn't, the press is dropped. This stops the "my character did three more swings after I let go" feeling. Spec 0002's "never dropped" becomes "never dropped inside the window".
+- **Window: 0.3 s.** A press made while an action is busy fires on the first legal tick if that tick comes within 0.3 s. If it doesn't, the press is dropped. This stops the "my character did three more swings after I let go" feeling. Spec 0002's "never dropped" becomes "never dropped inside the window".
 - **One slot, last press wins.** A new press replaces the buffered one, except that a buffered dodge can only be replaced by another dodge.
-- **A new move press takes the slot.** A move key pressed after a buffered attack or skill press throws that press away, so the hero walks instead of attacking again (in recovery, the move also cancels the rest of the recovery, as in the matrix). A move key already held when the attack was pressed is not a new intent and leaves the buffered press alone (attacking while strafing). If the attack press and a new move press land on the same tick, the attack press stays buffered. In windup the matrix still applies: the move waits for contact, and if it is still a new press then, it clears the buffered attack.
+- **A new move press takes the slot.** A move key pressed after a buffered attack or skill press throws that press away, so the hero walks instead of attacking again (in recovery, the move also cancels the rest of the recovery, as in the matrix). A move key already held when the attack was pressed is not a new intent and leaves the buffered press alone (attacking while strafing). If the attack press and a new move press land on the same tick, the attack press stays buffered. In windup the matrix still applies: the move waits for contact.
 - **Priority when two presses land on the same tick:** dodge, then skill, then basic attack, then movement.
-- **Holding is not buffering.** A held attack or skill repeats on the frame its recovery ends (0002). Releasing the button stops the repeat at once; nothing queued is left behind.
+- **Holding is not buffering.** A held attack or skill repeats on the tick its recovery ends (0002). Releasing the button stops the repeat at once; nothing queued is left behind.
 
 ### 3. Cancel matrix (changes spec 0002 and issue #17)
 
@@ -48,7 +48,7 @@ What each input does in each phase of the hero's current action:
 | --- | --- | --- | --- | --- |
 | Idle or walking | Moves | Starts | Starts | Starts |
 | Windup (before contact) | Waits; buffered move starts after contact | Buffered (0.3 s) | Buffered (0.3 s) | **Cancels at once** (M, 2026-12-19) |
-| Contact frame | Waits one frame | Buffered | Buffered | Fires on the next frame |
+| Contact tick | Waits one tick | Buffered | Buffered | Fires on the next tick |
 | Recovery | Cancels recovery; walking starts, blend out `recovery_blend_out` | Buffered, fires when recovery ends | Cancels recovery | Cancels recovery |
 | Dodge in progress | Buffered for the dodge's end | Buffered (0.3 s) | Buffered (0.3 s) | Ignored (on cooldown) |
 | Hero flinch (hit by a mob) | Allowed; a flinch never roots | Allowed | Allowed | Allowed |
@@ -60,7 +60,7 @@ What each input does in each phase of the hero's current action:
 
 - **Facing snaps.** When an attack or skill starts, the hero faces the aim point on that tick, with no smoothing. Smoothing (spec 0001 `turn_speed`) is only for walking.
 - **Hover highlight.** The enemy under the cursor gets its outline and life bar on the same frame the cursor reaches it. The hover area is 1.3 times the enemy's collision radius, so small or fast mobs are easy to pick.
-- **Melee aim magnetism.** For melee basics and melee skills, if an enemy is hovered or within 1.0 m of the cursor's ground point, facing locks to that enemy's centre. Otherwise it uses the raw cursor direction. Ranged attacks and spells always use the raw cursor, so a precise player stays precise.
+- **Melee aim lock (facing only).** For melee basics and melee skills, if an enemy is hovered or within 1.0 m of the cursor's ground point, facing locks to that enemy's centre. Otherwise it uses the raw cursor direction. The same pick is the target of spec 0004 §2's melee magnetism, which then also carries the hero up to 2.0 m toward it inside the windup. Ranged attacks and spells always use the raw cursor, so a precise player stays precise.
 - **Sticky click target (click-to-move scheme).** Holding left click on an enemy keeps attacking that enemy until it dies or the button is released, even if the cursor drifts off it.
 - **Skill casting mode** (setting, #21): **Quick cast** is the default; the skill fires at the cursor on key press. **Cast on release** shows the range and area while the key is held and fires when it is let go. Both use the same buffer and cancel rules.
 
@@ -70,15 +70,15 @@ M wants melee to "engage up close, with skills bringing you to the mobs". Every 
 
 - Travels 5 to 8 m in at most 0.35 s; the hero is never slower to arrive than walking would be.
 - Lands on the hovered enemy, or the enemy nearest the cursor within 2 m of the end point. It stops at that enemy's edge and never overshoots behind it.
-- Deals its hit on the landing frame, with the full five-layer impact (#24), so arriving *is* the attack.
+- Deals its hit on the landing tick, with the full five-layer impact (#24), so arriving *is* the attack.
 - Can be followed by any input buffered during travel, so leap, swing, swing chains without a gap.
 
 ### 6. Animation serves the input (Art, Gameplay)
 
-- **The visual is the hit.** Each melee swing's trail is drawn along the attack's real damage shape (for example the axe's 150° arc at 2.5 m, M 2026-12-20, spec 0004 §5a). The contact frame of the clip is the logic contact time (0002), checked by #35.
+- **The visual is the hit.** Each melee swing's trail is drawn along the attack's real damage shape (for example the axe's 150° arc at 2.5 m, M 2026-12-20, spec 0004 §5a). The clip is retimed so its contact marker lands on the logic contact tick (0002; spec 0004 §5a rule 5), checked by #35.
 - **Weapon as part of the body.** Both hands are held to the weapon's grip points with IK through the whole clip, and the weapon's follow-through carries into the recovery, never a snap back. A bow string and a staff's head move with the release frame.
 - **Attack speed scales smoothly.** Attack and cast speed scale the whole clip and all phases by the exact factor. There are no animation breakpoints where speed only changes in steps, a known pain point of older Diablo games.
-- **Movement keeps feet planted.** Foot sliding over 5 cm in a step counts as an Art bug, because it makes control feel floaty even when the logic is exact.
+- **Movement keeps feet planted.** A planted foot that slides more than `foot_slide_max` (table below) counts as an Animation bug, because it makes control feel floaty even when the logic is exact.
 
 ### 7. Reading the fight (World & Levels, Art, Audio)
 
@@ -135,7 +135,8 @@ All values go in one `CombatFeel` resource in `data/` (or project settings where
 | Mob tell (> 15% life) | ≥ 0.5 s | Mob specs |
 | Boss tell (> 30% life) | ≥ 0.8 s plus ground marker | Boss specs |
 | `shake_max_px` / `shake_stack_cap_px` / `shake_decay` | 6 px / 8 px / 0.15 s | `CombatFeel` (used by #24) |
-| `foot_slide_max` | 0.01 m spread of a planted foot over one stance | Owned by the animation tools: the same number as `DRIFT_DISTANCE` in `tools/animation/motion_metrics.py` (PR 84), with `POP_DISTANCE` 0.01 m per 0.1 s for sudden jumps. This row quotes it and is updated when the tool changes; it was 0.05 m per step, five times looser than what the tools now assert |
+| `foot_slide_max` (idles) | 0.01 m spread of a planted foot over one stance, and 0.01 m per 0.1 s for sudden jumps | Owned by the animation tools: `DRIFT_DISTANCE` and `POP_DISTANCE` in `tools/animation/motion_metrics.py` (PR 84). This row quotes them and is updated when the tool changes |
+| `foot_slide_max` (walk and run) | 0.05 m per step. PLACEHOLDER (#89) until the animation tools assert a locomotion limit; then this row quotes it | Animation tools |
 | `steam_puff_time` | 2.0 s | `CombatFeel` (section 8) |
 | `brush_fire_spread_speed` / `brush_fire_time` | 1.0 m/s / 4.0 s | `CombatFeel` (section 8) |
 
