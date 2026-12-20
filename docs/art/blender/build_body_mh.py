@@ -193,6 +193,13 @@ def paint_skin(body, joint):
                                                                              L["mouth"][2] + 0.03, z))
     jaw *= smooth(L["head_y"] + 0.01, L["head_y"] - 0.03, y) * (1 - lips) * (1 - ell(P, L["nose"], (0.02, 0.03, 0.02)))
     base = mix(base, hair, 0.45 * jaw)
+    # beard shadow: the skin under the beard darkens up to the same rounded cheek line the beard cards
+    # use (build_gear.castaway_hair), feathered over 1 cm, so the beard's outer edge blends into the skin
+    mz = joint["joint-jaw"][2] + 0.048
+    cheek = mz + 0.012 + 0.025 * np.clip((np.abs(x) - 0.03) / 0.04, 0, 1) ** 2
+    under = (1 - smooth(cheek - 0.004, cheek + 0.008, z)) * smooth(L["chin"][2] - 0.07, L["chin"][2] - 0.04, z)
+    under *= smooth(L["head_y"] + 0.03, L["head_y"] - 0.0, y) * (1 - lips)
+    base = mix(base, hair, 0.5 * under)
     # cropped hair: hairline high at the brow, dropping behind the ears to the nape
     theta = np.abs(np.arctan2(x, -(y - L["head_y"])))  # 0 = front, pi = back
     brow_z = L["brow_l"][2]
