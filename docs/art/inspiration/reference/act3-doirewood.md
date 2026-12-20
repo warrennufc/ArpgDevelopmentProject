@@ -22,7 +22,15 @@ Real-world anchor: the great Irish oak woods (*doire*, oak grove), largely felle
 - **Holy wells and rag trees**: a holy well is a small stone-ringed pool, often with a **thorn tree (hawthorn) hung with rags** (*clooties*), pins, beads and small offerings, a **bullaun** stone with a worn hollow, and a cross-slab. Pilgrims tie a rag and leave the ailment with it.
 - **Search terms**: `Uragh Wood oak moss`, `Derrycunnihy wood Killarney`, `Glengarriff Woods temperate rainforest`, `polypody fern oak branch`, `hart's tongue fern cave`, `rag tree holy well Ireland`, `bullaun stone holy well`, `plashing Irish woods 1590s`, `Kilconnell friary tower`.
 
+## Doirewood bogs, researched 2026-12-20
+- **Trackways (*toghers*)**: roads laid across bogs from the Neolithic on, of brushwood, hurdles or split oak planks on runners. Corlea (Co. Longford) is an oak-plank road of 148 BC. Use: *plank togher on runners*, *hurdle trackway*, *marker posts*.
+- **Raised bog surface**: hummocks of red, green and ochre Sphagnum, black pools, bog cotton, heather, purple moor-grass (straw in winter), rushes at the pool edges; **bog oak** surfacing black and hard.
+- **Bog bodies**: Old Croghan Man and Clonycavan Man (National Museum of Ireland, Kingship and Sacrifice): skin tanned dark by the peat, hazel withies through the arms.
+- **Search terms**: `Corlea trackway planks`, `raised bog hummock sphagnum red`, `bog oak stump cutaway bog`, `Old Croghan Man`, `bog pool dusk Ireland`.
+
 ## Sources
+- Heritage Ireland, *Corlea Iron Age Roadway*: https://heritageireland.ie/places-to-visit/corlea-iron-age-roadway/
+- Excavations.ie, *Corlea Bog, Cloonbreany*: https://excavations.ie/?p=10689
 - Hometree, *Ireland's temperate rainforests: what makes a woodland a rainforest?* (Dr Rory Hodd): https://hometree.ie/hometree-blog/what-makes-woodland-rainforest
 - NPWS, *Woodlands of Ireland* booklet: https://www.npws.ie/sites/default/files/publications/pdf/Woodlands%20booklet.pdf
 - British Lichen Society, *Atlantic woodland*: https://www.britishlichensociety.org.uk/conservation/habitats/woodland/atlantic-woodland

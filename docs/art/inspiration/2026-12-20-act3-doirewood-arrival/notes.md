@@ -2,7 +2,7 @@
 
 For: M's direction, 2026-12-20 18:15 UK: inspiration for every zone named in the writing, photoreal enough to feel like you are standing there. This is the first Act 3 pack. Doirewood is the Act 3 oak forest (the Kern act), reached from Slieve Morne through caves (bestiary: "caves into a steaming thorn jungle of old oak, bogs, black pools and an abbey"). These are standalone concept art, not a game view. World, Art and Design can read the place from them; the game's isometric layout comes later.
 
-Both images come from `01_doirewood_from_the_cave.py`. `02_the_pilgrim_road_at_the_plashing.py` re-runs it with the road camera. Shared helpers come from `tools/art/inspiration/blender/scene_kit.py` (copied unchanged from PR 77 so this PR stands alone on `main`; the same is true of the `RAIN`/`SAT` options in `post.py`). Rendered with Cycles at 1600x900, 40 samples, denoised, then `RAIN=0 SAT=1.0 tools/art/inspiration/blender/post.py` (grade and grain only, no rain: the wood is dripping, not raining). Each frame takes about 4.5 minutes on 4 CPU cores, including about 1 minute to build the scene.
+01 and 02 come from `01_doirewood_from_the_cave.py`; 03 from `03_the_black_pools.py`, which reuses 01's materials and builders by executing those sections of it. `02_the_pilgrim_road_at_the_plashing.py` re-runs it with the road camera. Shared helpers come from `tools/art/inspiration/blender/scene_kit.py` (copied unchanged from PR 77 so this PR stands alone on `main`; the same is true of the `RAIN`/`SAT` options in `post.py`). Rendered with Cycles at 1600x900, 40 samples, denoised, then `RAIN=0 SAT=1.0 tools/art/inspiration/blender/post.py` (grade and grain only, no rain: the wood is dripping, not raining). Each frame takes about 4.5 minutes on 4 CPU cores, including about 1 minute to build the scene.
 
 ## References first
 Full notes and links are in the [Act 3 reference file](../reference/act3-doirewood.md), section "Doirewood: the Atlantic oakwood".
@@ -24,7 +24,33 @@ Brief: eye level, standing in the sunken pilgrim road (a hollow-way worn below i
 Shows: the road as a level space (banks, a barricade, wayside shrine, a body as a story beat), how dense the wood is at eye level, how the thorn sits on top of a real oakwood.
 Checks: as for 01.
 
-## Look-and-fix passes (before/after in `00_before_after.jpg`)
+## 03 The black pools (added after M's feedback, 2026-12-20 21:06 UK)
+M asked for more detail, a really eerie, swampy, very dusky place, "like you just stepped into the middle of a field in Ireland", and zone spaces that feel dangerous but are neither too open nor too small: room for a good number of packs.
+
+Brief: last light, the sun long down, a rose-grey glow low in the sky and deep blue overhead. You step out of the oaks onto a root bank at the edge of a bog clearing deep in Doirewood. An old trackway (a *togher*) of split oak planks on sunken runners runs out across the bog, broken and sagging in places, with leaning marker posts. Black peat pools mirror the sky; mist lies on them knee-high and thins over the hummocks. The hummocks are sphagnum in rust-red, ochre and yellow-green with heather, purple moor-grass tussocks gone to straw, rushes thick at the pool edges and drifts of bog cotton. Bleached, barkless snags of trees the bog drowned lean out of it, ravens on them; black bog-oak stumps rise from the water, a few with teal Dusk fungus. A drowned red deer lies at an island edge, ribs through the hide, ravens at it; a cross-slab sinks into the peat beside the track; a pilgrim's satchel and staff lie dropped on the planks. A grey heron stands in the shallows on the left. In the middle of the pool ahead a Bog Body stands waist-deep, peat-black, a bog-oak post lashed across its back with hazel withies, head down, two small hostile green eyes. Far off through a gap in the wood, a Kern's fire: the way onward.
+
+References: **Corlea trackway**, Co. Longford (Heritage Ireland; an Iron Age oak-plank road laid across the bog on runners, 148 BC): plank togher on runners. Irish raised bog surface (red and green Sphagnum hummocks, pools, bog cotton, heather, purple moor-grass). **Bog bodies** in the National Museum of Ireland (Old Croghan Man), and the bestiary's Bog Body (bog body + bog-oak post lashed with withies; heals in bog water). The bestiary's Grey Heron (support, bog edges). Bog oak: black preserved trunks surfacing from cut-away bog.
+
+**Sized as a fighting space (M's direction):** the clearing is about 45 x 35 m, closed in on every side by oak and holly (dense enough to read as walls, with one gap for the way on). Inside, the pools break it into **four hummock islands of about 10-13 m across**, each big enough for one pack to stand on and be fought on, plus two small ones. The togher links them through **plank chokepoints** where the pools squeeze you onto 1.5 m of planks. Pools are obstacles and hazards (the Bog Body heals in them), so a pack can be pulled across a chokepoint, or caught on an island. The layout is a pattern for World, not a final map: in game terms about 4-6 packs plus the elite in the far pool.
+
+Checks: hostile green only in the Bog Body's eyes; orange only in the far fire; teal fungus and violet thorn blooms small; no telegraph red; every object grounded (stumps sunk, planks on the peat, the deer half in the water).
+
+## Look-and-fix passes for 03 (before/after in `00_before_after_black_pools.jpg`)
+1. **Pass 1.** Too dark to read; the sunken runners under the planks were glossy and read as **railway rails**. **Fix:** matte runners sunk lower; sky and exposure lifted.
+2. **Pass 2.** The mist was so thick the bog vanished into a flat grey band, and close trees blocked the view. **Fix:** mist thinned and made patchy (knee-high wisps on the pools); camera moved onto a root bank at the wood's edge, looking down over the bog; trees cleared round the camera.
+3. **Pass 3.** The bog read, but the bog cotton was a sugar-speck scatter and the snags were one repeated shape. **Fix:** cotton in drifts at a third of the count; more snag shapes, more lean and size spread.
+4. **Pass 4, first full size.** The bog-oak stumps were hexagonal blocks with flat tops; bracken in the lens drew diamond-chain patterns; the Bog Body was hidden behind a snag. **Fix:** stumps rounded and rotted; no bracken or brambles within 4 m of the camera; the Bog Body placed by a camera ray-cast test in open, unblocked water.
+5. **Pass 5.** The new splintered stumps looked like glossy sea mines, and the Bog Body was a speck at 27 m. **Fix:** matte bog oak, rounded tops, smaller; the Bog Body brought to 18 m, near the centre.
+
+## Known gaps for 03 (honest)
+- **The snags are smooth, pale tubes** with tentacle-like curving limbs; no cracks, splits or bark remnants.
+- **The Bog Body and heron are simple shapes** (blobs and tubes). They read as silhouettes in the mist, not up close.
+- **The planks are clean and regular**; no moss, sag between runners or rot holes.
+- **The sky is a flat gradient** with very faint cloud.
+- **The far wood is a dark band**; at this light it reads as a wall (as intended), but has no depth.
+- **Bracken at the bottom right still shows as flat frond cards.**
+
+## Look-and-fix passes for 01 and 02 (before/after in `00_before_after.jpg`)
 Eight half-size test passes, then four full-size passes, each looked at before the next. The sheet shows each view at pass 1, mid-way, the full-size render before the last fix, and the final.
 1. **Pass 1, first build.** Problems: long dark bars floated in the air all over the cave view (the rags, whose positions were computed from a stale `matrix_world`, ended up round the scene origin, which is the cave mouth); oak trunks pale grey like beech (the moss mask almost never fired, and lichen covered everything); leaves a sparse black confetti; thorn cables read as thin black wires; heavy grey fog (monowash). **Fixes:** rags placed from a hand-built matrix; moss mask rewritten so moss covers the upper and lower trunk broken by noise; lichen reduced; leaves doubled, lighter bronze and olive with translucency; thorn cables thicker, lower, fewer; fog cut by half.
 2. **Pass 2.** Problems: ferns, twigs and grass stood sideways or on end (particle hair instances align the object's local X with the hair, not Z); the cave walls were out of shot so there was no cave; the pilgrim was a grey blob. **Fixes:** every clump mesh is rotated so its Z becomes X before scattering; a tighter tunnel that frames the view; the pilgrim rebuilt as a woad brat cloth-simulated over a seated body proxy against a boulder.
