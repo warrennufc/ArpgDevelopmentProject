@@ -33,6 +33,9 @@ def args():
     p.add_argument("--weapon", required=True)
     p.add_argument("--clips", required=True)
     p.add_argument("--spacing", type=float, default=0.30, help="metres between the two grips")
+    p.add_argument("--slide", type=float, default=0.0,
+                   help="first move the weapon this far through the main hand toward its head, "
+                        "so the hand holds further down the shaft")
     p.add_argument("--out", required=True)
     p.add_argument("--glb")
     return p.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
@@ -80,6 +83,10 @@ def main():
         return max((((p - c) - d * (p - c).dot(d)).length for p in far), default=0.0)
 
     to_head = d if spread(1) > spread(-1) else -d
+    if a.slide:
+        weapon.matrix_world = Matrix.Translation(to_head * a.slide) @ weapon.matrix_world
+        vl.update()
+        verts = [weapon.matrix_world @ v.co for v in weapon.data.vertices]
     room = max((p - c).dot(-to_head) for p in verts)  # shaft left below the main hand
     u = -to_head if room > a.spacing + 0.08 else to_head
     g_off = c + u * a.spacing

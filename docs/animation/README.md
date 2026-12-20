@@ -81,7 +81,23 @@ python tools/animation/two_hand.py --blend /tmp/warrior_grips.blend --weapon Mai
     --clips run_heavy,walk_heavy,sword_idle,sword_a_heavy,sword_b_heavy --out /tmp/warrior_2h.blend
 ```
 
-Known limit: the locomotion clips carry the polearm wherever the captured right arm swings it, so the run trails the head low. A proper carry (shouldered or held across the body) needs an upper-body override for 2H locomotion.
+`--slide 0.45` first moves the sparth through the main hand toward its head, so both hands hold the lower half of the shaft.
+
+## Weapon-ready carry over locomotion
+
+`tools/animation/carry.py` replaces only the arms over a captured idle, walk or run. It works in the chest's frame, so the weapon still bobs with the stride. M asked for both modes (2026-12-20):
+
+- `--mode polearm` writes `<clip>_carry`. The two-handed weapon is held up across the front of the body with both hands, head above the main-hand shoulder.
+- `--mode bow` writes `<clip>_bowready`. The bow is held low in front and tipped forward, with the draw hand hooked on the string, always ready to draw.
+
+```
+python tools/animation/two_hand.py --blend /tmp/warrior_grips.blend --weapon MainHand_Sparth --slide 0.45 \
+    --clips run_heavy,walk_heavy,sword_idle,sword_a_heavy,sword_b_heavy --out /tmp/warrior_2h.blend
+python tools/animation/carry.py --mode polearm --blend /tmp/warrior_2h.blend --clips sword_idle,walk_heavy,run_heavy \
+    --out /tmp/warrior_carry.blend
+python tools/animation/carry.py --mode bow --blend /tmp/hero_keyed.blend --clips idle,walk,run_jog_100style \
+    --out /tmp/hero_bow_ready.blend
+```
 
 ## Heavy kit
 
