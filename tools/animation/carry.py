@@ -136,18 +136,27 @@ ARM_BONES = ("UpperArm", "LowerArm", "Hand")
 _REST_WRIST = {}
 
 
+_HAND_LOCAL = {}
+
+
 def wrist_angles(pb, side):
-    """(flexion, deviation, twist) of the wrist in degrees, measured the way
-    tools/animation/README.md describes: the forearm direction seen in the hand's frame,
-    and the hand's roll about the forearm."""
+    """(flexion, deviation, twist) of the wrist in degrees: the forearm direction seen in
+    the hand's frame, and the hand's roll about the forearm. The palm normal and knuckle line
+    are read in the Hand bone's own frame (taken from the uncurled rest hand), so a finger
+    grip curling the fingers does not change the measurement."""
     lo, h = pb[side + "LowerArm"], pb[side + "Hand"]
     f = (lo.tail - lo.head).normalized()
     hd = (h.tail - h.head).normalized()
-    palm = (pb[side + "MiddleProximal"].matrix.to_3x3() @ Vector((0, 0, 1))).normalized()
-    across = (pb[side + "IndexProximal"].head - pb[side + "LittleProximal"].head).normalized()
+    m = h.matrix.to_3x3()
+    if side in _HAND_LOCAL:
+        palm = (m @ _HAND_LOCAL[side][0]).normalized()
+        across = (m @ _HAND_LOCAL[side][1]).normalized()
+    else:
+        palm = (pb[side + "MiddleProximal"].matrix.to_3x3() @ Vector((0, 0, 1))).normalized()
+        across = (pb[side + "IndexProximal"].head - pb[side + "LittleProximal"].head).normalized()
     flex = math.degrees(math.atan2(f.dot(palm), f.dot(hd)))
     dev = math.degrees(math.atan2(f.dot(across), f.dot(hd)))
-    rel = (lo.matrix.to_3x3().inverted() @ h.matrix.to_3x3()).to_quaternion()
+    rel = (lo.matrix.to_3x3().inverted() @ m).to_quaternion()
     twist = math.degrees(2 * math.atan2(rel.y, rel.w))
     return flex, dev, (twist + 180) % 360 - 180
 
@@ -159,6 +168,10 @@ def rest_wrists(rig):
         b.matrix_basis = Matrix.Identity(4)
     bpy.context.view_layer.update()
     for side in ("Left", "Right"):
+        mi = pb[side + "Hand"].matrix.to_3x3().inverted()
+        palm = (pb[side + "MiddleProximal"].matrix.to_3x3() @ Vector((0, 0, 1))).normalized()
+        across = (pb[side + "IndexProximal"].head - pb[side + "LittleProximal"].head).normalized()
+        _HAND_LOCAL[side] = (mi @ palm, mi @ across)
         _REST_WRIST[side] = wrist_angles(pb, side)
     return dict(_REST_WRIST)
 
