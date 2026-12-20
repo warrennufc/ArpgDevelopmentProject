@@ -92,14 +92,21 @@ clips, against clips with no helpers and no roll sharing): worst elbow ring
 0.01 -> 0.49, elbow frames flagged 291 -> 175, wrist 77 -> 53.
 
 Re-bake with the roll unwrap fix (20 Dec 22:00 UTC, 82 clips, 1,141 frames
-sampled). "Before" here keeps the roll sharing and folds only the helper
-weights back, so it shows what the helpers add on their own: elbow frames
-flagged 272 -> 240, worst elbow ring 0.33 -> 0.37 (left) and 0.39 -> 0.43
-(right), knee frames 543 -> 508, wrists unchanged (55 -> 57, worst ring 0.53 ->
-0.55). LowerArm roll now stays at its 90 deg budget (was 96). Still over budget:
-UpperArm roll up to 160 deg (`sword_b_heavy_targe`, `bow_release`), because the
-shoulder has no bone above to share it with; this and the shoulder sleeve
-faceting are known gaps in issue #101. Before/after at the game
-camera and close up: project files `art/joint_helpers_game_camera_before_after.png`.
+sampled). The worst joint is now the **shoulder**, not the elbow: shoulder ring
+0.09 (right, `sword_a_rec`) and 0.10 (left, `sword_b`), about 205-250 frames
+flagged per side, with UpperArm roll up to 160 deg (`sword_b_heavy_targe`,
+`bow_release`) because the shoulder has no bone above to share it with. Known
+gap, issue #101 (with the collar pokes, chest faceting, knee pinch and the
+`bow_release` forearm passing through the head).
+
+What the helper weights add on their own is **marginal**. "Before" here keeps
+the roll sharing and folds only the helper weights back: elbow frames flagged
+272 -> 240, worst elbow ring 0.33 -> 0.37 (left) and 0.39 -> 0.43 (right),
+knee frames 543 -> 508, wrists flat (55 -> 57 frames, worst ring
+0.53 -> 0.55), and `melee_hook` f4 left elbow 0.59 -> 0.56. At the game camera
+the before and after are hard to tell apart; most of the first run's gain came
+from the roll sharing. LowerArm roll now stays at its 90 deg budget (was 96).
+Board: project files `art/joint_helpers_game_camera_before_after.png`.
+
 `deform_check.py --show clip:frame:Joint,...` renders chosen frames for
 before/after pairs.
