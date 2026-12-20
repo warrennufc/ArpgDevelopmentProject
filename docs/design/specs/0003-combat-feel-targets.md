@@ -126,9 +126,9 @@ All values go in one `CombatFeel` resource in `data/` (or project settings where
 | Worst combat frame | ≤ 2 × median frame time | Stress fight |
 | Minimum-spec frame rate | 60 fps, 1% low ≥ 50 fps. PLACEHOLDER (#86) | Minimum PC, once agreed |
 | First-cast frame | ≤ 16.7 ms (one frame at 60 fps) | Every skill and VFX |
-| `input_buffer_time` | 0.3 s | `CombatFeel` |
+| `input_buffer_time` | 0.3 s | `CombatFeel` (its one home; until `CombatFeel` exists it sits on each `AttackData`, as in PR #44, and moves in the PR that creates `CombatFeel`) |
 | `hover_radius_scale` | 1.3 | `CombatFeel` |
-| `melee_magnet_radius` | 1.0 m | `CombatFeel` |
+| `melee_magnet_radius` | 1.0 m | `CombatFeel` (aim lock pick radius; also picks spec 0004's magnetism target) |
 | `gap_closer_max_time` | 0.35 s | Class skill specs |
 | `gap_closer_snap_radius` | 2.0 m | Class skill specs |
 | `recovery_blend_out` | 0.08 s | `CombatFeel` (used by spec 0002) |
@@ -170,7 +170,7 @@ Tempo (attack times, kill times, pack density), class skill lists and trees, gea
 **Playtest additions (QA checklist #19, section 4):**
 
 - *Mid-swing escape:* start a Warrior axe swing and press Space at once. The hero dodges straight away.
-- *Let go:* mash attack five times, then let go. After the release, at most one more attack starts, and only if the last press came no more than 0.3 s before the swing in progress ended its recovery. With the 0.85 s axe swing, the hero finishes the swing in progress, plays at most one more, and stops. Check on a recording: count swings after the release, and time the last press against the end of the swing it was buffered behind.
+- *Let go:* mash attack five times, then let go. After the release, at most one more attack starts, and only if the last press came no more than 0.3 s before the swing in progress ended its recovery. With the 0.85 s axe swing, the hero finishes the swing in progress, plays at most one more, and stops. Check with the debug input log (press, release, attack start and end ticks per action, shown on screen or written to the console): count attack starts after the release, and compare the last press's tick with the end tick of the swing it was buffered behind.
 - *Pick the small one:* click a small mob inside a group of five. The right one is hit first time, 9 out of 10 tries.
 - *Leap, swing, swing:* chain a gap-closer into basic attacks with no visible pause.
 - *Rain test:* fight the chaser in the Wet puddle with each class. Each skill visibly and audibly reacts with the water, and the damage numbers match the bare floor.
