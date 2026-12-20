@@ -92,7 +92,7 @@ markers) every frame with interpolation off, like `SkillFxPlayer` does.
 | Hands really hold the weapon | Two-handed grip: the left hand is pinned to the haft with arm IK every frame (lets go smoothly in the Leap) |
 | Feet do not slide | Planted feet locked with leg IK; moving feet step on a lifted, eased arc |
 | A real bow draw | The string is rebuilt with a `Draw` shape key keyed every frame from where the draw hand is (limbs flex), released with a short shiver; a nocked arrow sits between the hands from `nock_time` to the loose; the draw hand flicks back past the ear on release |
-| Walk and run | In-place loops on all six kits. Run = 8 key poses (contact, down, push-off, flight per leg): trunk ~7 degrees forward from the ankles, lowest on the loaded stance, highest in flight, rear heel kicks up, front knee drives; arms pump from the shoulder with ~90 degree elbows, opposite the legs, shoulders countering the hips. The weapon hand pumps less and keeps the weapon's angle (2H axe carried one-handed at a forward slope, staff like a walking staff). Showcase `--sequence=gaits` |
+| Holding weapons, stand/walk/run | Retargeted from the Animation department's clips (PR 54: grip planner, both hands on a two-handed haft, wrists inside the measured range): `sample_clips.py` caches them, `animate.py` `MOCAP` maps them per setup and `retarget()` lays each bone's direction onto our kits. The Warrior's basic attack and Sundering Strike are its `twohand_cut` and `twohand_chop` (contact 0.50 s and 0.43 s) |
 
 Review in slow motion with `-- --speed=0.5` on the showcase.
 
@@ -113,6 +113,8 @@ for k in warrior ranger mage; do               # ... then moved onto v2 like the
 done
 for k in warrior ranger mage; do python bake_kit.py V2 $k; python bake_kit.py V2 $k --alt; done
 for k in warrior ranger mage warrior_alt ranger_alt mage_alt; do python cloth_bones.py V2 $k; done
+# weapon holds: the Animation dept's clip glbs (project files vfx/animation/) -> V2/clipcache.json
+python docs/art/blender/sample_clips.py V2/clipcache.json warrior_heavy_clips.glb sword_idle_carry walk_heavy_carry run_heavy_carry twohand_cut twohand_chop + castaway_mocap_clips.glb idle_shieldready walk_shieldready run_jog_100style_shieldready idle_bowready walk_bowready run_jog_100style_bowready idle_daggerready walk_daggerready run_jog_100style_daggerready idle_wandready walk_wandready run_jog_100style_wandready
 python docs/art/blender/animate.py V2 assets/characters
 # sounds
 python3 tools/audio/synth_sfx.py assets/audio/sfx

@@ -23,6 +23,7 @@ const BLEND := {
 	&"hit_heavy": 0.06,
 	&"death": 0.08,
 	&"dodge": 0.06,
+	&"attack_basic": 0.1,  # retargeted 2H swings move fast from frame one; 0.08 popped on replay
 	&"idle": 0.25,
 	&"walk": 0.2,
 	&"run": 0.15,

@@ -175,8 +175,11 @@ TWO_HANDED = {"warrior": "MainHand_Sparth"}  # class -> weapon held in both hand
 GRIP_FULL, GRIP_FREE = 0.22, 0.42  # off-hand distance to its grip: pinned below, free above
 
 
-def settle(arm, cls, action_name, key_frames, start, end):
-    """Per-frame pass over the active action: planted feet and two-handed grip."""
+def settle(arm, cls, action_name, key_frames, start, end, legs=True):
+    """Per-frame pass over the active action: planted feet and two-handed grip.
+
+    legs=False leaves the feet alone (retargeted clips already plant them).
+    """
     frames = list(range(start, end + 1))
     names = ["Hips"] + [side + n for side in ("Left", "Right") for n in
                         ("UpperLeg", "LowerLeg", "Foot", "Shoulder") + ARM_BONES]
@@ -184,7 +187,7 @@ def settle(arm, cls, action_name, key_frames, start, end):
     solved = {f: {} for f in frames}
 
     # in-place gaits slide the planted foot back on purpose (the game moves the body)
-    if (cls != "sluagh" or action_name != "death") and action_name not in ("walk", "run"):
+    if legs and (cls != "sluagh" or action_name != "death") and action_name not in ("walk", "run"):
         for side in ("Left", "Right"):
             tg = foot_targets(s, frames, key_frames, side)
             for f in frames:
@@ -192,7 +195,7 @@ def settle(arm, cls, action_name, key_frames, start, end):
                 if t is not None:
                     solved[f].update(_chain_solve(arm, s, f, (side + "UpperLeg", side + "LowerLeg", side + "Foot"), t))
 
-    if cls in TWO_HANDED and action_name not in ("walk", "run", "idle"):  # carried one-handed at rest
+    if cls in TWO_HANDED:  # both hands on a two-handed haft in every clip (M, 20 Dec)
         rest_r = arm.data.bones["RightHand"].matrix_local.to_3x3()
         haft_local = rest_r.inverted() @ Vector((0, -1, 0))
         first = s[frames[0]]
