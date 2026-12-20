@@ -85,7 +85,36 @@ python tools/animation/two_hand.py --blend /tmp/warrior_grips.blend --weapon Mai
     --clips run_heavy,walk_heavy,sword_idle,sword_a_heavy,sword_b_heavy --out /tmp/warrior_2h.blend
 ```
 
-Known limit: the locomotion clips carry the polearm wherever the captured right arm swings it, so the run trails the head low. A proper carry (shouldered or held across the body) needs an upper-body override for 2H locomotion.
+`--slide 0.45` first moves the sparth through the main hand toward its head, so both hands hold the lower half of the shaft.
+
+## Weapon-ready carry over locomotion
+
+`tools/animation/carry.py` replaces only the arms over a captured idle, walk or run. It works in the chest's frame, so the weapon still bobs with the stride. The rules each mode follows, with sources, are in [weapon-handling.md](weapon-handling.md) (reset 2026-12-20 after M's review).
+
+- `--mode polearm`: `<clip>_carry`, the low *queue* guard (rear hand at the right hip near the butt, front hand ahead of the stomach, head up ahead of the left shoulder). Writes `grip_<weapon>_2h`.
+- `--mode bow`: `<clip>_bowready`, the archer's low ready (bow arm down and forward, string hand hooked at the nock).
+- `--mode axeshield`: `<clip>_shieldready` for locomotion and `<clip>_targe` (targe guard only) for the sword combo. Re-seats the axe and rewrites `grip_<weapon>`.
+- `--mode daggers`: `<clip>_daggerready`, the knife guard. Re-seats both skeans and rewrites their grips.
+- `--mode wand`: `<clip>_wandready` and mirrored casts `<clip>_wand`. Re-seats the wand.
+
+Keyed attacks that start and end in those stances: `key_twohand.py` (sparth), `key_daggers.py` (skeans), `key_bow.py --base idle_bowready` (bow shot).
+
+```
+B=/tmp/anim_set
+python tools/animation/carry.py --mode polearm --blend $B/warrior_2h.blend --clips sword_idle,walk_heavy,run_heavy --out $B/warrior_carry.blend
+python tools/animation/key_twohand.py --blend $B/warrior_carry.blend --out $B/warrior_2h_attacks.blend
+python tools/animation/carry.py --mode bow --blend $B/keyed.blend --clips idle,walk,run_jog_100style --out $B/bowready.blend
+python tools/animation/carry.py --mode axeshield --blend $B/bowready.blend --weapon MainHand_BeardedAxe --butt 0.07 \
+    --clips idle,walk,run_jog_100style --guard sword_a,sword_b,sword_c,sword_a_heavy,sword_b_heavy,sword_c_heavy --out $B/axeshield.blend
+python tools/animation/carry.py --mode daggers --blend $B/axeshield.blend --weapon MainHand_Skean --shield OffHand_Skean \
+    --clips idle,walk,run_jog_100style --out $B/daggers.blend
+python tools/animation/key_bow.py --blend $B/daggers.blend --base idle_bowready --out $B/weapons_v3.blend
+python tools/animation/key_daggers.py --blend $B/weapons_v3.blend --out $B/weapons_v3b.blend
+python tools/animation/carry.py --mode wand --blend $B/weapons_v3b.blend --weapon MainHand_Wand --shield OffHand_Focus --tilt 60 \
+    --clips idle,walk,run_jog_100style --casts spell_enter,spell_idle,spell_cast,spell_exit --out $B/weapons_v3c.blend
+```
+
+Godot: play the stance clip for the equipped weapon set and lay `grip_<weapon>` (fingers only) on top. The old `<clip>_2h` sparth attacks are gone; use `twohand_*`.
 
 ## Heavy kit
 
