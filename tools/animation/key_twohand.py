@@ -24,8 +24,9 @@ import bpy
 from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from carry import (FWD, GRIP_DIAG, HandPlan, chest_frame, hide_meshes, reach_clavicle,  # noqa: E402
-                   rest_hands, rest_wrists)
+import numpy as np  # noqa: E402
+from carry import (FWD, GRIP_DIAG, HandPlan, Push, chest_frame, hide_meshes, reach_clavicle,  # noqa: E402
+                   rest_hands, rest_wrists, shaft_profile, shaft_spheres, use_body)
 from key_bow import UP, set_world, turn_about  # noqa: E402
 from key_bow import two_bone  # noqa: E402
 from keyed_motion import TWOHAND, contact_time, sample_twohand_full  # noqa: E402
@@ -129,6 +130,8 @@ def main():
     b0, b1 = (int(x) for x in base.frame_range)
     weapon = bpy.data.objects[a.weapon]
     vert = far_vertex(rig, weapon)
+    use_body(rig)
+    haft_t, haft_r = shaft_profile(weapon, rest["Right"][1])
 
     only = os.environ.get("CLIPS")
     for name, strike in TWOHAND.items():
@@ -141,6 +144,7 @@ def main():
         # The upper hand's roll sets the blade, so it may only give a little; the butt hand
         # slides round the haft freely and takes whatever roll keeps its wrist human.
         plans = (HandPlan(roll_span=120, roll_weight=ROLL_WEIGHT, diag=GRIP_DIAG), HandPlan(diag=GRIP_DIAG))
+        push = Push()
         for planning in (True, False):
             poses = []
             for f in range(n):
@@ -177,6 +181,11 @@ def main():
                         if d.length > SOFT_REACH:
                             back = d * (1 - SOFT_REACH / d.length)
                             p_l, p_r = p_l - back, p_r - back
+                # ...and off the body: the haft and both fists clear the chest, chin and thighs
+                pv = push.shift(pb, lambda v: shaft_spheres(
+                    np.array(p_r) + v, np.array(s_dir), haft_t, haft_r,
+                    fists=(np.array(p_l) + v, np.array(p_r) + v)))
+                p_l, p_r = p_l + pv, p_r + pv
                 plans[0].hold(pb, "Right", rest, s_dir, palm_r, p_r, R,
                               sr + right * 0.35 - UP * 0.35 - fwd * 0.10)
                 plans[1].hold(pb, "Left", rest, s_dir, -palm_r, p_l, R,
@@ -187,7 +196,8 @@ def main():
                 poses.append({b.name: b.matrix_basis.copy() for b in pb})
             if planning:
                 worst = [round(pl.solve()) for pl in plans]
-                print(f"  {name}: worst wrist cost right {worst[0]}, left {worst[1]}")
+                print(f"  {name}: worst wrist cost right {worst[0]}, left {worst[1]};"
+                      f" pushed off the body by up to {push.solve() * 100:.1f} cm")
         hide_meshes(False, hidden)
         old = bpy.data.actions.get(name)
         if old:

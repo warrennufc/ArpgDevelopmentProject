@@ -26,8 +26,9 @@ import bpy
 from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from carry import (FWD, chest_frame, dagger_hold, dagger_plan, hide_meshes, reach_clavicle,  # noqa: E402
-                   rest_hands, rest_wrists)
+import numpy as np  # noqa: E402
+from carry import (FWD, Push, chest_frame, dagger_hold, dagger_plan, hide_meshes, reach_clavicle,  # noqa: E402
+                   rest_hands, rest_wrists, shaft_profile, shaft_spheres, use_body)
 from key_bow import UP, turn_about  # noqa: E402
 from key_twohand import far_vertex, measured_contact, step_and_lean  # noqa: E402
 from keyed_motion import DAGGERS, dagger_contact, sample_daggers_full  # noqa: E402
@@ -63,6 +64,10 @@ def main():
                         grips.setdefault(bn, [1.0, 0.0, 0.0, 0.0])[fc.array_index] = fc.keyframe_points[0].co[1]
     base = bpy.data.actions[a.base]
     b0, b1 = (int(x) for x in base.frame_range)
+    use_body(rig)
+    wnames = a.weapons.split(",")
+    prof = {side: shaft_profile(bpy.data.objects[w], rest[side][1], cap=0.02, step=0.03)
+            for side, w in (("Right", wnames[0]), ("Left", wnames[1]))}
 
     for name, strike in DAGGERS.items():
         keys = strike["keys"]
@@ -70,6 +75,7 @@ def main():
         step_max = max(k[4] for k in keys)
         hidden = hide_meshes(True)
         plans = {"Left": dagger_plan("Left", a.tilt), "Right": dagger_plan("Right", a.tilt)}
+        pushes = {"Left": Push(), "Right": Push()}
         for planning in (True, False):
             poses = []
             for f in range(n):
@@ -92,14 +98,17 @@ def main():
                 sr, sl = pb["RightUpperArm"].head.copy(), pb["LeftUpperArm"].head.copy()
                 for side, (p, tip, palm), pole in (("Left", hands[0], sl - right * 0.25 - UP * 0.40),
                                                    ("Right", hands[1], sr + right * 0.25 - UP * 0.40 - fwd * 0.10)):
-                    dagger_hold(plans[side], pb, rest, side, chest + to_w @ Vector(p), to_w @ Vector(tip),
-                                to_w @ Vector(palm), pole, R)
+                    hp, axis = chest + to_w @ Vector(p), (to_w @ Vector(tip)).normalized()
+                    hp = hp + pushes[side].shift(pb, lambda v, hp=hp, axis=axis, side=side: shaft_spheres(
+                        np.array(hp) + v, np.array(axis), *prof[side], fists=(np.array(hp) + v,)))
+                    dagger_hold(plans[side], pb, rest, side, hp, axis, to_w @ Vector(palm), pole, R)
                 for bn, q in grips.items():
                     pb[bn].rotation_quaternion = Quaternion(q)
                 vl.update()
                 poses.append({b.name: b.matrix_basis.copy() for b in pb})
             if planning:
-                print(f"  {name}: worst wrist cost", {k: round(v.solve()) for k, v in plans.items()})
+                print(f"  {name}: worst wrist cost", {k: round(v.solve()) for k, v in plans.items()},
+                      "pushed off the body (cm)", {k: round(v.solve() * 100, 1) for k, v in pushes.items()})
         hide_meshes(False, hidden)
         old = bpy.data.actions.get(name)
         if old:

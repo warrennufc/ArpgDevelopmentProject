@@ -24,10 +24,13 @@ import sys
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
+import numpy as np
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import clearance  # noqa: E402
 import grip  # noqa: E402
-import keyed_motion  # noqa: E402
-from key_bow import UP, curl, frame3, hand_axes, turn_about, two_bone  # noqa: E402
+import hold_spec  # noqa: E402
+from key_bow import UP, curl, frame3, hand_axes, set_world, turn_about, two_bone  # noqa: E402
 
 FWD = Vector((0, -1, 0))
 RIGHT = FWD.cross(UP)  # -X
@@ -35,14 +38,15 @@ RIGHT = FWD.cross(UP)  # -X
 
 def args():
     p = argparse.ArgumentParser()
-    p.add_argument("--mode", choices=("polearm", "bow", "axeshield", "daggers", "wand"), required=True)
+    p.add_argument("--mode", choices=("polearm", "bow", "axeshield", "daggers", "wand", "staff", "append"), required=True)
+    p.add_argument("--source", default="", help="append: the blend to take --weapon from")
     p.add_argument("--blend", required=True)
-    p.add_argument("--clips", required=True)
+    p.add_argument("--clips", default="")
     p.add_argument("--weapon", default="MainHand_Sparth")
     p.add_argument("--spacing", type=float, default=0.38, help="polearm: metres between the hands")
     p.add_argument("--butt", type=float, default=0.10,
                    help="polearm: lower (left) hand's distance from the haft's end; axeshield: the hand's")
-    p.add_argument("--bow-style", choices=("hang", "ready"), default="hang")
+    p.add_argument("--bow-style", choices=("hold", "hang", "ready"), default="hold")
     p.add_argument("--tilt", type=float, default=35.0, help="daggers: degrees the blade leans from the knuckle line toward the fingers")
     p.add_argument("--shield", default="OffHand_Targe", help="axeshield: the forearm shield")
     p.add_argument("--casts", default="", help="wand: spell clips to mirror onto the wand hand")
@@ -131,7 +135,6 @@ WRIST_TWIST = 70.0  # roll left in the wrist itself; the forearm should carry th
 # the heel of the hand, not along the knuckle line (Napier 1956, "The prehensile movements
 # of the human hand"; the oblique palmar grip). ~20 deg here.
 GRIP_DIAG = 20.0
-AXE_LEAN = tuple(float(x) for x in os.environ.get("AXE_LEAN", "0.9,0.45").split(","))
 POLE_SPAN = 140  # deg the elbow may swing round the shoulder-wrist line from its default
 ARM_BONES = ("UpperArm", "LowerArm", "Hand")
 _REST_WRIST = {}
@@ -200,79 +203,167 @@ def hide_meshes(hide, objs=None):
     return objs
 
 
-class HandPlan:
-    """Plans one hand's hold on a shaft over a whole clip: the hand's roll about the shaft
-    and the elbow's swing about the shoulder-wrist line, chosen so the wrist stays inside
-    human limits with no pops between frames.
+CLEAR = {}  # "body": clearance.Body, set by use_body(); empty = no clearance pricing
+CLEAR_TOL = 0.3  # cm of overlap that counts as touching
 
-    Run the clip's frames twice. On the first pass hold() scores every (roll, elbow) pair
-    for the frame (and leaves the frame's cheapest pose so later code sees a sane arm);
-    solve() then finds the cheapest path through the frames (a Viterbi search that prices
-    frame-to-frame change), and smooths it. On the second pass hold() applies the path.
 
-    roll_span limits the roll about palm_nom; roll_weight prices it (for the hand that
-    carries the blade, rolling turns the edge)."""
+def use_body(rig):
+    """Fit the body proxy (clearance.Body) the planners price clipping against, and the
+    rig's scale against the hold spec's 1.85 m hero. Call with the meshes visible, before
+    hide_meshes()."""
+    CLEAR["body"] = clearance.Body(rig)
+    top = max((ob.matrix_world @ v.co).z for ob in bpy.data.objects if ob.name == "Body" for v in ob.data.vertices)
+    CLEAR["scale"] = top / hold_spec.H
+    CLEAR["hips"] = rig.data.bones["Hips"].head_local.z
+    return CLEAR["body"]
 
-    def __init__(self, roll_span=180, roll_weight=0.0, change=float(os.environ.get("PLAN_CHANGE", "0.6")),
-                 diag=0.0):
-        self.diag = diag
-        self.rolls = [x for x in range(-180, 180, 15) if abs(x) <= roll_span]
-        self.poles = list(range(-POLE_SPAN, POLE_SPAN + 1, 20))
-        self.roll_weight, self.change = roll_weight, change
-        self.wrap = roll_span >= 180
+
+def hero_frame(pb):
+    """The hold spec's frame: origin on the floor under the pelvis (lifted by the pelvis's
+    bob, so the hands ride the stride), forward = half way between the chest's heading and
+    the travel line, and the hero's right."""
+    _, fwd, _ = chest_frame(pb)
+    fwd = (fwd + FWD).normalized()
+    hips = pb["Hips"].head
+    return Vector((hips.x, hips.y, hips.z - CLEAR.get("hips", hips.z))), fwd, fwd.cross(UP)
+
+
+def spec_point(frame, p):
+    """A hold-spec position (forward, right, height at H = 1.85 m) in world space."""
+    o, fwd, right = frame
+    k = CLEAR.get("scale", 1.0)
+    return o + (fwd * p[0] + right * p[1] + UP * p[2]) * k
+
+
+def spec_dir(frame, d):
+    _, fwd, right = frame
+    return (fwd * d[0] + right * d[1] + UP * d[2]).normalized()
+
+
+class Pump:
+    """The captured arm swing of a locomotion clip: for each frame and arm, how far the arm
+    hangs forward (+) or back (-) of its average, in radians about the hero's right. A
+    weapon arm keeps a share of it (hold_spec "pump"), so the loaded arm still moves with
+    the stride, only less than a free one."""
+
+    def __init__(self, rig, base):
+        sc, vl, pb = bpy.context.scene, bpy.context.view_layer, rig.pose.bones
+        self.f0, f1 = (int(x) for x in base.frame_range)
+        self.swing = {"Left": [], "Right": []}
+        rig.animation_data.action = base
+        for f in range(self.f0, f1 + 1):
+            for b in pb:
+                b.matrix_basis = Matrix.Identity(4)
+            sc.frame_set(f)
+            vl.update()
+            _, fwd, _ = hero_frame(pb)
+            for side, out in self.swing.items():
+                v = pb[side + "Hand"].head - pb[side + "UpperArm"].head
+                out.append(math.atan2(v.dot(fwd), -v.dot(UP)))
+        for side, out in self.swing.items():
+            mean = sum(out) / len(out)
+            self.swing[side] = [x - mean for x in out]
+
+    def angle(self, side, share):
+        i = min(max(bpy.context.scene.frame_current - self.f0, 0), len(self.swing[side]) - 1)
+        return share * self.swing[side][i]
+
+    def carry(self, pb, side, right, share, point, axis=None):
+        """point (and a weapon axis) swung about the shoulder by this frame's share of the
+        captured arm swing."""
+        rot = Matrix.Rotation(self.angle(side, share), 3, right)
+        s = pb[side + "UpperArm"].head
+        p = s + rot @ (point - s)
+        return p if axis is None else (p, rot @ axis)
+
+    def damp(self, pb, side, right, share):
+        """Scale the captured swing of a free arm down to `share` of itself (the string
+        hand in a bow run pumps two thirds of a free arm)."""
+        rot = Matrix.Rotation(-self.angle(side, 1.0 - share), 3, right)
+        s = pb[side + "UpperArm"].head.copy()
+        wrist, elbow = pb[side + "Hand"].head.copy(), pb[side + "LowerArm"].head.copy()
+        hand = pb[side + "Hand"].matrix.copy()
+        out = elbow - (s + wrist) / 2
+        two_bone(pb, side, s + rot @ (wrist - s), s + rot @ (elbow + out - s))
+        bpy.context.view_layer.update()
+        m = (rot @ hand.to_3x3()).to_4x4()
+        m.translation = pb[side + "LowerArm"].tail
+        set_world(pb, side + "Hand", m)
+        bpy.context.view_layer.update()
+
+
+def clip_penalty(cm):
+    """Price of `cm` centimetres of overlap, on the scale of wrist_cost (deg^2 past the
+    limits): 1 cm costs as much as a wrist 11 deg past its limit, 3 cm as much as 27 deg."""
+    cm = max(0.0, cm - CLEAR_TOL)
+    return 60.0 * cm * cm + 60.0 * cm
+
+
+def clear_cost(pb, side, held=()):
+    """Clipping price of the current arm pose: the arm's skin in the trunk or head, and any
+    held object (clearance.Held) in the trunk, head or legs."""
+    body = CLEAR.get("body")
+    if body is None:
+        return 0.0
+    body.update_limbs(pb, (side + "UpperArm", side + "LowerArm"))
+    cm = body.arm_depth(side) * 100
+    for h in held:
+        cm = max(cm, float(body.depth(h.world(pb), limbs=clearance.LEGS).max()) * 100)
+    return clip_penalty(cm)
+
+
+ELBOW_WEIGHT = float(os.environ.get("ELBOW_WEIGHT", "0.02"))  # per deg^2 the elbow swings off its natural hang
+
+
+class GridPlan:
+    """A two-pass plan over a small grid of two pose parameters (a, b) per frame.
+
+    Run the clip's frames twice. On the first pass step() scores every (a, b) pair for the
+    frame (and leaves the frame's cheapest pose so later code sees a sane arm); solve()
+    then finds the cheapest path through the frames (a Viterbi search that prices
+    frame-to-frame change), and smooths it. On the second pass step() applies the path."""
+
+    def __init__(self, a_values, b_values, change=float(os.environ.get("PLAN_CHANGE", "0.6")), wrap=False):
+        self.rolls, self.poles = list(a_values), list(b_values)
+        self.change, self.wrap = change, wrap
         self.tables, self.path, self.i = [], None, 0
 
-    def hold(self, pb, side, rest, axis, palm_nom, shaft_pt, r, pole_nom):
-        names = [side + b for b in ARM_BONES]
+    def step(self, pb, names, pose, cost):
+        """pose(a, b) poses the bones in `names` from their current basis; cost() prices
+        the result."""
         base = {n: pb[n].matrix_basis.copy() for n in names}
         # the arm IK reads bone heads and tails, so make sure they are evaluated: a stale pose
         # here gave a different arm than the one the plan scored (seen as wrist folds)
         bpy.context.view_layer.update()
+        body = CLEAR.get("body")
+        if body is not None:
+            body.update(pb)
+
+        def at(a, b, times=1):
+            for _ in range(times):
+                for n in names:
+                    pb[n].matrix_basis = base[n]
+                bpy.context.view_layer.update()
+                pose(a, b)
+            return cost(a, b)
+
         if self.path is not None:
-            roll, pa = self.path[self.i]
+            a, b = self.path[self.i]
             planned = self.planned[self.i]
             self.i += 1
             # applied twice from the same start: the first pass settles the arm chain the
             # same way the planning pass had it when it scored this pose
-            for _ in range(2):
-                for n in names:
-                    pb[n].matrix_basis = base[n]
-                bpy.context.view_layer.update()
-                _hold_at(pb, side, rest, axis, palm_nom, shaft_pt, r, pole_nom, roll, pa, self.diag)
-            if wrist_cost(pb, side) <= 2 * planned + 400:
+            if at(a, b, 2) <= 2 * planned + 400:
                 return
             # safety net: the smoothed path landed on a bad pose; take this frame's best instead
             self.fallbacks += 1
-            best = None
-            for roll in self.rolls:
-                for pa in self.poles:
-                    for n in names:
-                        pb[n].matrix_basis = base[n]
-                    bpy.context.view_layer.update()
-                    _hold_at(pb, side, rest, axis, palm_nom, shaft_pt, r, pole_nom, roll, pa, self.diag)
-                    c = wrist_cost(pb, side)
-                    if best is None or c < best[0]:
-                        best = (c, roll, pa)
-            for n in names:
-                pb[n].matrix_basis = base[n]
-            bpy.context.view_layer.update()
-            _hold_at(pb, side, rest, axis, palm_nom, shaft_pt, r, pole_nom, best[1], best[2], self.diag)
+            best = min(((at(a, b), a, b) for a in self.rolls for b in self.poles), key=lambda x: x[0])
+            at(best[1], best[2])
             return
-        row = []
-        for roll in self.rolls:
-            for pa in self.poles:
-                for n in names:
-                    pb[n].matrix_basis = base[n]
-                bpy.context.view_layer.update()
-                _hold_at(pb, side, rest, axis, palm_nom, shaft_pt, r, pole_nom, roll, pa, self.diag)
-                row.append(wrist_cost(pb, side) + self.roll_weight * roll * roll + 0.004 * pa * pa)
+        row = [at(a, b) for a in self.rolls for b in self.poles]
         self.tables.append(row)
         best = min(range(len(row)), key=row.__getitem__)
-        for n in names:
-            pb[n].matrix_basis = base[n]
-        bpy.context.view_layer.update()
-        _hold_at(pb, side, rest, axis, palm_nom, shaft_pt, r, pole_nom,
-                 self.rolls[best // len(self.poles)], self.poles[best % len(self.poles)], self.diag)
+        at(self.rolls[best // len(self.poles)], self.poles[best % len(self.poles)])
 
     def solve(self):
         nr, npo = len(self.rolls), len(self.poles)
@@ -314,6 +405,31 @@ class HandPlan:
         return max(self.tables[n][k] for n, k in enumerate(idx))
 
 
+class HandPlan(GridPlan):
+    """Plans one hand's hold on a shaft over a whole clip: the hand's roll about the shaft
+    and the elbow's swing about the shoulder-wrist line, chosen so the wrist stays inside
+    human limits and the arm stays out of the body, with no pops between frames.
+
+    roll_span limits the roll about palm_nom; roll_weight prices it (for the hand that
+    carries the blade, rolling turns the edge)."""
+
+    def __init__(self, roll_span=180, roll_weight=0.0, change=float(os.environ.get("PLAN_CHANGE", "0.6")),
+                 diag=0.0):
+        super().__init__([x for x in range(-180, 180, 15) if abs(x) <= roll_span],
+                         range(-POLE_SPAN, POLE_SPAN + 1, 20), change, wrap=roll_span >= 180)
+        self.diag, self.roll_weight = diag, roll_weight
+
+    def hold(self, pb, side, rest, axis, palm_nom, shaft_pt, r, pole_nom, held=()):
+        def pose(roll, pa):
+            _hold_at(pb, side, rest, axis, palm_nom, shaft_pt, r, pole_nom, roll, pa, self.diag)
+
+        def cost(roll, pa):
+            return (wrist_cost(pb, side) + self.roll_weight * roll * roll + ELBOW_WEIGHT * pa * pa
+                    + clear_cost(pb, side, held))
+
+        self.step(pb, [side + b for b in ARM_BONES], pose, cost)
+
+
 def _smooth(v, passes=int(os.environ.get("PLAN_SMOOTH", "2")), jump=25):
     """Soften the grid steps of a planned path. A frame next to a big jump is left alone:
     averaging across it would pass through the bad poses the plan stepped round."""
@@ -324,6 +440,100 @@ def _smooth(v, passes=int(os.environ.get("PLAN_SMOOTH", "2")), jump=25):
                 out[n] = (v[n - 1] + 2 * v[n] + v[n + 1]) / 4
         v = out
     return v
+
+
+class Push:
+    """Moves a hold out of the body, smoothly over a clip (two passes, like GridPlan).
+
+    shift(measure) is called once per frame. measure(v) poses or places the hold moved by
+    the vector v and returns (points, radii): spheres standing for the weapon, the fists
+    or the arm. On the planning pass shift() walks v out along the body's surface normal
+    at the deepest sphere until nothing overlaps, and records it; solve() then widens each
+    push over the frames around it and smooths, so the weapon eases away from the body and
+    back instead of jumping; on the second pass shift() starts from that eased push and
+    only tops it up if something still overlaps."""
+
+    def __init__(self, loop=False, margin=hold_spec.CLEARANCE, limit=0.30, limbs=clearance.LEGS):
+        self.loop, self.margin, self.limit, self.limbs = loop, margin, limit, limbs
+        self.raw, self.path, self.i = [], None, 0
+
+    def _resolve(self, measure, v):
+        body = CLEAR.get("body")
+        if body is None:
+            measure(v)
+            return v
+        for _ in range(10):
+            pts, rad = measure(v)
+            sd = body.sd(pts, self.limbs) - rad
+            k = int(np.argmin(sd))
+            if os.environ.get("PUSH_DEBUG"):
+                print("   push", len(self.raw), _, k, len(pts), round(float(sd[k]), 3), np.round(pts[k], 2), np.round(v, 3))
+            if sd[k] >= self.margin - 0.002:
+                break
+            v = v + body.normal(pts[k], self.limbs) * (self.margin - sd[k])
+            n = np.linalg.norm(v)
+            if n > self.limit:
+                v = v * (self.limit / n)
+        return v
+
+    def shift(self, pb, measure):
+        body = CLEAR.get("body")
+        if body is not None:
+            bpy.context.view_layer.update()
+            body.update(pb)
+        if self.path is None:
+            v = self._resolve(measure, np.zeros(3))
+            self.raw.append(v)
+        else:
+            v = self._resolve(measure, self.path[self.i])
+            self.i += 1
+        measure(v)
+        return Vector(v)
+
+    def solve(self, reach=4, passes=4):
+        raw = np.array(self.raw)
+        n = len(raw)
+        idx = (lambda k: k % n) if self.loop else (lambda k: min(max(k, 0), n - 1))
+        wide = np.array([max((raw[idx(k)] for k in range(f - reach, f + reach + 1)), key=np.linalg.norm)
+                         for f in range(n)])
+        for _ in range(passes):
+            wide = np.array([(wide[idx(f - 1)] + 2 * wide[f] + wide[idx(f + 1)]) / 4 for f in range(n)])
+        self.path, self.i = wide, 0
+        return float(np.linalg.norm(raw, axis=1).max()) if n else 0.0
+
+
+def shaft_spheres(p, axis, t, rad, fists=()):
+    """Spheres along a shaft through p (numpy (3,)) with direction axis: centres p + axis*t
+    with radii rad, plus a fist-sized sphere at each point in fists."""
+    pts = p + np.outer(t, axis)
+    if len(fists):
+        pts = np.vstack([pts, np.array(fists)])
+        rad = np.concatenate([rad, np.full(len(fists), FIST_R)])
+    return pts, rad
+
+
+FIST_R = 0.045  # m, a closed fist round a haft
+
+
+def shaft_profile(weapon, hand_pt, cap=0.05, step=0.05):
+    """(t, radius) spheres standing for a long weapon: every `step` metres along its main
+    axis, t measured from the point on the axis next to hand_pt (positive toward the far
+    end from the hand's short side... the end the weapon points with), radius the widest
+    the weapon is there, capped (a blade is flat, not a ball). Call at rest, weapon seated."""
+    verts = [weapon.matrix_world @ v.co for v in weapon.data.vertices]
+    centroid, d, _, _ = grip.pca(verts)
+    ts = np.array([(v - centroid).dot(d) for v in verts])
+    rs = np.array([((v - centroid) - d * (v - centroid).dot(d)).length for v in verts])
+    t0 = (hand_pt - centroid).dot(d)
+    if ts.max() - t0 < t0 - ts.min():  # axis from the hand toward the long end
+        ts, t0 = -ts, -t0
+    out_t, out_r = [], []
+    for lo in np.arange(ts.min(), ts.max() + 1e-6, step):
+        sel = (ts >= lo - step / 2) & (ts <= lo + step / 2)
+        if sel.any():
+            out_t.append(lo - t0)
+            out_r.append(min(float(rs[sel].max()), cap))
+    return np.array(out_t), np.array(out_r)
 
 
 CLAVICLE_SHARE = 0.3  # share of the reach the collarbone takes (shrug, protraction)
@@ -424,6 +634,10 @@ def haft_radius(weapon):
     return rs[len(rs) // 2] if rs else 0.016
 
 
+SHIELD_SEAT = tuple(float(x) for x in os.environ.get("SHIELD_SEAT", "0.055,0.62").split(","))
+GUARD_ARM = hold_spec.HOLDS["targe"]["wrist"]
+
+
 def shield_guard(rig, shield):
     """Returns a function that holds a forearm-strapped shield across the front of the
     chest: the forearm level and angled in toward the body's centre, the elbow out and
@@ -448,6 +662,17 @@ def shield_guard(rig, shield):
     mid = (lo.head + lo.tail) / 2
     if (c - mid).dot(n) < 0:
         n = -n
+    # Seat the board the way a strapped shield sits: its back face a forearm's thickness in
+    # front of the arm bone (as Art exports it the board passes through the arm, and with it
+    # through the upper arm and chest whenever the elbow bends), its centre nearer the fist
+    # than the elbow so the elbow-side rim clears the upper arm.
+    axis = (lo.tail - lo.head).normalized()
+    half = max(sorted(abs((p - c).dot(n)) for p in verts)[int(len(verts) * 0.95)], 0.008)
+    move = n * (SHIELD_SEAT[0] + half - (c - mid).dot(n))
+    move += axis * (SHIELD_SEAT[1] * (lo.tail - lo.head).length - (c - lo.head).dot(axis))
+    shield.matrix_world = Matrix.Translation(move) @ shield.matrix_world
+    vl.update()
+    print(f"  {shield.name}: seated {move.length * 100:.1f} cm off Art's attachment")
     n_local = lo.matrix.to_3x3().transposed() @ n
     fist = bpy.data.actions.get("grip_" + shield.name)
     if fist:
@@ -460,14 +685,83 @@ def shield_guard(rig, shield):
     else:
         fist_q = grip.strap_fist(rig, "Left")
 
-    def guard(chest, fwd, right):
+    disc = clearance.Disc(shield)
+    held = clearance.Held(rig, shield, extra=disc.samples())
+    arm_names = ("LeftUpperArm", "LeftLowerArm")
+
+    arm_len = (pb["LeftLowerArm"].head - pb["LeftUpperArm"].head).length + (
+        pb["LeftHand"].head - pb["LeftLowerArm"].head).length
+
+    def guard(chest, fwd, right, plan=None, release=False):
+        """plan: a shield_plan() (two passes over the clip). For carries it slides the guard
+        out to the shield side and up when a knee or the belly would come through it. With
+        release=True (attack clips) its second axis instead lets the arm go back toward the
+        captured motion: in a deep lunge the trunk folds onto the lead thigh and there is no
+        room for a guard between them, so the shield arm does what the captured fighter's
+        free arm did, and returns to the guard as the body straightens."""
+        if plan is None:
+            return guard_at(fwd, 0.0, 0.0, None, 0.0)
+        cap = dict(wrist=pb["LeftHand"].head.copy(), elbow=pb["LeftLowerArm"].head.copy(),
+                   shoulder=pb["LeftUpperArm"].head.copy(),
+                   normal=lo.matrix.to_3x3() @ n_local,
+                   pose={n: pb[n].matrix_basis.copy() for n in arm_names + ("LeftHand",)})
+
+        def cost(out, b):
+            body = CLEAR["body"]
+            body.update_limbs(pb, arm_names)
+            cm = body.arm_depth("Left") * 100
+            cm = max(cm, float(body.depth(held.world(pb), limbs=clearance.LEGS).max()) * 100)
+            reach = (pb["LeftHand"].head - pb["LeftUpperArm"].head).length / arm_len
+            lock = max(0.0, reach - 0.93) * 100  # % of arm length past a soft elbow
+            guard_lock = 0.0 if release and b >= 100 else 40.0 * lock * lock
+            return clip_penalty(cm) + 1.5 * out + (2.0 if release else 1.0) * b + guard_lock
+
+        def pose(out, b):
+            if release:
+                guard_at(fwd, out / 100, 0.0, cap, b / 100)
+            else:
+                guard_at(fwd, out / 100, b / 100, None, 0.0)
+
+        plan.step(pb, arm_names + ("LeftHand",), pose, cost)
+
+    def guard_at(face, out, ahead, cap, rel):
         sl = pb["LeftUpperArm"].head.copy()
-        wrist = chest + fwd * 0.42 - right * 0.02 - UP * 0.10
-        two_bone(pb, "Left", wrist, sl - right * 0.30 - UP * 0.40 + fwd * 0.10)
+        # Elbow bent about a right angle: upper arm hanging by the ribs, forearm level and
+        # angled in across the front. (The first guard put the wrist 0.56 m from the
+        # shoulder, further than the arm is long, which locked the elbow and dragged the
+        # upper arm through the corner of the chest.)
+        # The guard rides on the chest itself (its lean and twist, not only its heading), the
+        # way a fighter keeps the shield tucked to the body while the weapon side swings:
+        # however far the trunk bends into a blow, the arm keeps its distance from the ribs.
+        uc = pb["UpperChest"]
+        turn = uc.matrix.to_3x3() @ uc.bone.matrix_local.to_3x3().inverted()
+        fwd, right, up = turn @ FWD, turn @ RIGHT, turn @ UP
+        # the slide is in the hero's upright frame: out to the shield side, and up and ahead
+        side = face.cross(UP)
+        slide = -side * out + UP * ahead + face * (0.5 * ahead)
+        wrist = sl + fwd * GUARD_ARM[0] + right * GUARD_ARM[1] + up * GUARD_ARM[2] + slide
+        # elbow forward of the ribs and out, so the forearm lies across the front and the
+        # board faces the enemy instead of the off side
+        pole = sl - right * 0.30 - up * 0.30 + fwd * 0.05 + slide
+        # the face stays upright toward the enemy, turned out to the shield side (5.2)
+        t = math.radians(hold_spec.HOLDS["targe"]["face_out"])
+        want = face * math.cos(t) - side * math.sin(t)
+        if cap is not None and rel > 0:
+            if rel >= 0.999:  # fully released: exactly the captured arm
+                for n, m in cap["pose"].items():
+                    pb[n].matrix_basis = m
+                vl.update()
+                return
+            mid = (cap["shoulder"] + cap["wrist"]) / 2
+            out_dir = cap["elbow"] - mid
+            cap_pole = cap["elbow"] + (out_dir.normalized() * 0.3 if out_dir.length > 1e-4 else -UP * 0.3)
+            wrist = wrist.lerp(cap["wrist"], rel)
+            pole = pole.lerp(cap_pole, rel)
+            want = want.normalized().slerp(cap["normal"].normalized(), rel)
+        two_bone(pb, "Left", wrist, pole)
         vl.update()
         axis = (lo.tail - lo.head).normalized()
         now = lo.matrix.to_3x3() @ n_local
-        want = fwd + UP * 0.15
         now, want = now - axis * now.dot(axis), want - axis * want.dot(axis)
         ang = now.angle(want, 0.0)
         if now.cross(want).dot(axis) < 0:
@@ -484,6 +778,79 @@ def shield_guard(rig, shield):
         vl.update()
 
     return guard
+
+
+def shield_plan():
+    """Plan for shield_guard's slide: out to the shield side 0-32 cm, and either up (and
+    half as far ahead) 0-18 cm, or with release=True in guard(), 0-100% back to the
+    captured arm."""
+    return GridPlan(range(0, 33, 8), range(0, 19, 6))
+
+
+def shield_release_plan():
+    return GridPlan(range(0, 25, 8), range(0, 101, 20), change=0.06)
+
+
+def placeholder_prop(rig, name, side, rest, radius, lo, hi, bow=0.0):
+    """PLACEHOLDER weapon mesh until Art models it (issue #78 for the staff): a plain shaft
+    of the given radius lying in the hand's grip at rest, from lo to hi metres along the
+    knuckle line (thumb side positive), parented to the hand bone. bow > 0 bends it into a
+    bow stave whose tips sit that far toward the palm side... toward the archer, and adds
+    the string. Lets the clip checks measure angle and clearance and lets reviewers see it."""
+    old = bpy.data.objects.get(name)
+    if old:
+        bpy.data.objects.remove(old)
+    pb = rig.pose.bones
+    rig.animation_data.action = None
+    for b in pb:
+        b.matrix_basis = Matrix.Identity(4)
+    bpy.context.view_layer.update()
+    m0, k0, across, palm = rest[side]
+    hand_dir = (palm.cross(across) if side == "Right" else across.cross(palm)).normalized()
+    seat = k0 + palm * (radius + grip.PALM) - hand_dir * 0.012
+    back = across.cross(palm) if side == "Left" else palm.cross(across)  # toward the string
+    back = -hand_dir if bow else back
+    n = 24
+    verts, faces = [], []
+    u, v = palm, across.cross(palm).normalized()
+
+    def ring(c, rad):
+        i0 = len(verts)
+        for k in range(8):
+            t = 2 * math.pi * k / 8
+            verts.append(tuple(c + (u * math.cos(t) + v * math.sin(t)) * rad))
+        return i0
+
+    prev = None
+    for i in range(n + 1):
+        t = lo + (hi - lo) * i / n
+        x = (2 * i / n - 1)
+        c = seat + across * t + back * (bow * x * x)
+        taper = radius * (1.0 - 0.45 * abs(x)) if bow else radius
+        cur = ring(c, taper)
+        if prev is not None:
+            for k in range(8):
+                faces.append((prev + k, prev + (k + 1) % 8, cur + (k + 1) % 8, cur + k))
+        prev = cur
+    if bow:  # the string: a thin strip between the tips
+        a, b = seat + across * lo + back * bow, seat + across * hi + back * bow
+        i0 = len(verts)
+        for c in (a, b):
+            for d in (u * 0.002, -u * 0.002, v * 0.002, -v * 0.002):
+                verts.append(tuple(c + d))
+        faces += [(i0, i0 + 1, i0 + 5, i0 + 4), (i0 + 2, i0 + 3, i0 + 7, i0 + 6)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    mat = bpy.data.materials.new(name + "_placeholder")
+    mat.diffuse_color = (0.33, 0.22, 0.12, 1)
+    me.materials.append(mat)
+    ob.parent, ob.parent_type, ob.parent_bone = rig, "BONE", side + "Hand"
+    bpy.context.view_layer.update()
+    ob.matrix_world = Matrix.Identity(4)  # the verts are already in world space at rest
+    bpy.context.view_layer.update()
+    return ob
 
 
 def min_axis(cov):
@@ -529,7 +896,14 @@ def axeshield(rig, a):
     weapon = bpy.data.objects[a.weapon]
     rest = rest_hands(rig)
     r = haft_radius(weapon)
-    grips = reseat(rig, weapon, rest, a.butt, r, diag=GRIP_DIAG)
+    # A loose carry holds a hand axe near its balance, a forearm's length below the head, not
+    # at the end of the haft (the swings will slide the hand down; they are built later).
+    _, to_head, _, t_butt = shaft_geometry(weapon)
+    length = max((weapon.matrix_world @ v.co).dot(to_head) for v in weapon.data.vertices) - (
+        shaft_geometry(weapon)[0].dot(to_head) + t_butt)
+    butt = max(a.butt, length - hold_spec.HOLDS["targe"]["grip_from_head"])
+    print(f"  {a.weapon}: {length:.2f} m long, held {butt:.2f} m from the butt")
+    grips = reseat(rig, weapon, rest, butt, r, diag=GRIP_DIAG)
     rest_wrists(rig)
     plans = []
     old = bpy.data.actions.get("grip_" + a.weapon)
@@ -542,6 +916,10 @@ def axeshield(rig, a):
         pb[n].rotation_quaternion = qq
         pb[n].keyframe_insert("rotation_quaternion", frame=0, group=n)
     guard = shield_guard(rig, bpy.data.objects[a.shield])
+    use_body(rig)
+    axe_t, axe_r = shaft_profile(weapon, rest["Right"][1])
+    pushes = {}
+    state = {}
 
     def frame():
         chest, fwd, right = chest_frame(pb)
@@ -550,37 +928,53 @@ def axeshield(rig, a):
 
     def ready():
         chest, fwd, right = frame()
-        p = chest + right * 0.27 + fwd * 0.30 - UP * 0.36  # butt clear of the hip
-        # haft leaning well forward: a hanging forearm can't hold it upright without a 90 deg
-        # cocked wrist (measured 86-90 deg with the old 0.30/0.92 lean)
-        s_dir = (fwd * AXE_LEAN[0] + UP * AXE_LEAN[1] + right * 0.08).normalized()
-        edge = (fwd - s_dir * fwd.dot(s_dir)).normalized()
+        hf = hero_frame(pb)
+        h = hold_spec.HOLDS["axe"][state.get("gait", "stand")]
+        # the axe hangs loose at the right side, head forward and down (rules doc 5.2), and
+        # swings with a share of the arm's captured swing
+        p, s_dir = spec_point(hf, h["hand"]), spec_dir(hf, h["haft"])
+        if "pump" in state:
+            p, s_dir = state["pump"].carry(pb, "Right", right, h["pump"], p, s_dir)
+        edge = (-UP - s_dir * -UP.dot(s_dir)).normalized()  # edge down, like a tool at rest
         palm = s_dir.cross(edge).normalized()
         sr = pb["RightUpperArm"].head.copy()
-        plans[0].hold(pb, "Right", rest, s_dir, palm, p, r, sr + right * 0.30 - UP * 0.30 - fwd * 0.30)
+        if "axe" in pushes:  # ease the axe off the hip and thigh as the leg swings past
+            p = p + pushes["axe"].shift(pb, lambda v: shaft_spheres(
+                np.array(p) + v, np.array(s_dir), axe_t, axe_r, fists=(np.array(p) + v,)))
+        plans[0].hold(pb, "Right", rest, s_dir, palm, p, r, sr + right * 0.20 - UP * 0.30 - fwd * 0.40)
         for n, qq in grips.items():
             pb[n].rotation_quaternion = qq
-        guard(chest, fwd, right)
+        guard(chest, fwd, right, plans[1] if len(plans) > 1 else None)
 
     tip_v = max(range(len(weapon.data.vertices)),
                 key=lambda i: (weapon.matrix_world @ weapon.data.vertices[i].co - rest["Right"][1]).length)
 
     def guard_only():
-        guard(*frame())
+        guard(*frame(), plans[0] if plans else None, release=True)
         keep_above_floor(pb, weapon, tip_v, "Right")
 
     for clip in [c for c in a.clips.split(",") if c]:
         # the axe's roll sets where the edge faces: let it give up to 60 deg, at a price
+        state.update(gait=hold_spec.gait_of(clip), pump=Pump(rig, bpy.data.actions[clip]))
         plans[:] = [HandPlan(roll_span=90, roll_weight=0.02, diag=GRIP_DIAG)]
+        pushes.update(axe=Push(loop=True))
+        plans.append(shield_plan())
         hidden = hide_meshes(True)
         bake_clip(rig, bpy.data.actions[clip], clip + "_shieldready", ready, dry=True)
-        print(f"  {clip}_shieldready: worst wrist cost {round(plans[0].solve())}")
+        print(f"  {clip}_shieldready: worst wrist cost {round(plans[0].solve())}, worst shield cost"
+              f" {round(plans[1].solve())}, axe pushed out by up to {pushes['axe'].solve() * 100:.1f} cm")
         bake_clip(rig, bpy.data.actions[clip], clip + "_shieldready", ready)
         hide_meshes(False, hidden)
     from key_twohand import measured_contact  # late: key_twohand imports this module
 
     for clip in [c for c in a.guard.split(",") if c]:
+        plans[:] = [shield_release_plan()]
+        hidden = hide_meshes(True)
+        bake_clip(rig, bpy.data.actions[clip], clip + "_targe", guard_only, dry=True)
+        print(f"  {clip}_targe: worst shield cost {round(plans[0].solve())}, most (out cm, release %)",
+              tuple(round(max(x[i] for x in plans[0].path)) for i in (0, 1)))
         bake_clip(rig, bpy.data.actions[clip], clip + "_targe", guard_only)
+        hide_meshes(False, hidden)
         # contact marker read off the clip: the combo's third swing is a lunging thrust
         act = bpy.data.actions[clip + "_targe"]
         kind = "thrust" if clip.startswith("sword_c") else "sweep"
@@ -668,33 +1062,49 @@ def daggers(rig, a):
 
     rest_wrists(rig)
     plans = {}
+    use_body(rig)
+    prof = {side: shaft_profile(bpy.data.objects[name], rest[side][1], cap=0.02, step=0.03)
+            for side, name in (("Right", a.weapon), ("Left", a.shield))}
+    pushes = {}
 
     def hold(side, chest, fwd, right, p, tip, pole):
+        if side in pushes:
+            axis = np.array(tip.normalized())
+            p = p + pushes[side].shift(pb, lambda v: shaft_spheres(
+                np.array(p) + v, axis, *prof[side], fists=(np.array(p) + v,)))
         if side in plans:
             dagger_hold(plans[side], pb, rest, side, p, tip, -right if side == "Right" else right, pole, radius[side])
         else:
             hold_dagger(pb, rest, side, right, p, tip, pole, radius[side], a.tilt)
 
+    state = {}
+
     def ready():
-        chest, fwd, right = chest_frame(pb)
-        fwd = (fwd + FWD).normalized()
-        right = fwd.cross(UP)
+        # two knives loose and low in front of the belly (rules doc 5.4); each arm keeps a
+        # share of its own captured swing, so they pump alternately with the stride
+        frame = hero_frame(pb)
+        chest, fwd, right = frame
+        h = hold_spec.HOLDS["skeans"][state.get("gait", "stand")]
         sr, sl = pb["RightUpperArm"].head.copy(), pb["LeftUpperArm"].head.copy()
-        to_w = Matrix((fwd, right, UP)).transposed()
-        gl, gr = keyed_motion.GUARD_L, keyed_motion.GUARD_R
-        hold("Left", chest, fwd, right, chest + to_w @ Vector(gl["p"]), to_w @ Vector(gl["t"]),
-             sl - right * 0.25 - UP * 0.40)
-        hold("Right", chest, fwd, right, chest + to_w @ Vector(gr["p"]), to_w @ Vector(gr["t"]),
-             sr + right * 0.25 - UP * 0.40 - fwd * 0.10)
+        # elbows hang down and a little back, close to the ribs (not winged out sideways)
+        for side, key, pole in (("Left", "left", sl - right * 0.06 - UP * 0.40 - fwd * 0.25),
+                                ("Right", "right", sr + right * 0.06 - UP * 0.40 - fwd * 0.25)):
+            p, tip = spec_point(frame, h[key]), spec_dir(frame, h["tip_" + key])
+            if "pump" in state:
+                p, tip = state["pump"].carry(pb, side, right, h["pump"], p, tip)
+            hold(side, chest, fwd, right, p, tip, pole)
         for n, qq in grips.items():
             pb[n].rotation_quaternion = qq
         vl.update()
 
     for clip in [c for c in a.clips.split(",") if c]:
+        state.update(gait=hold_spec.gait_of(clip), pump=Pump(rig, bpy.data.actions[clip]))
         plans.update(Left=dagger_plan("Left", a.tilt), Right=dagger_plan("Right", a.tilt))
+        pushes.update(Left=Push(loop=True), Right=Push(loop=True))
         hidden = hide_meshes(True)
         bake_clip(rig, bpy.data.actions[clip], clip + "_daggerready", ready, dry=True)
-        print(f"  {clip}_daggerready: worst wrist cost", {k: round(v.solve()) for k, v in plans.items()})
+        print(f"  {clip}_daggerready: worst wrist cost", {k: round(v.solve()) for k, v in plans.items()},
+              "pushed out (cm)", {k: round(v.solve() * 100, 1) for k, v in pushes.items()})
         bake_clip(rig, bpy.data.actions[clip], clip + "_daggerready", ready)
         hide_meshes(False, hidden)
 
@@ -786,26 +1196,81 @@ def wand(rig, a):
     ball_local = m0.transposed() @ ball
     upper = (pb["RightLowerArm"].head - pb["RightUpperArm"].head).length
     lower = (pb["RightHand"].head - pb["RightLowerArm"].head).length
+    rest_wrists(rig)
+    use_body(rig)
+    wand_t, wand_r = shaft_profile(bpy.data.objects[a.weapon], rest["Right"][1], cap=0.02, step=0.03)
+    orb = clearance.Held(rig, focus, max_points=80)
+    plans, pushes = {}, {}
+    left_names = ("LeftUpperArm", "LeftLowerArm", "LeftHand")
 
     def frame():
         chest, fwd, right = chest_frame(pb)
         fwd = (fwd + FWD).normalized()
         return chest, fwd, fwd.cross(UP)
 
+    state = {}
+
     def hold_focus(chest, fwd, right, lift):
         # palm up, knuckle line pointing ahead, orb centre in front of the stomach or chest
-        orb = chest + fwd * (0.30 + 0.08 * lift) - right * 0.10 + UP * (-0.22 + 0.22 * lift)
+        centre = chest + fwd * (0.30 + 0.08 * lift) - right * 0.10 + UP * (-0.22 + 0.22 * lift)
+        if lift == 0.0:  # the hold (rules doc 5.6): cupped before the stomach
+            h = hold_spec.HOLDS["wand"][state.get("gait", "stand")]
+            centre = spec_point(hero_frame(pb), h["focus"])
+            if "pump" in state:
+                centre = state["pump"].carry(pb, "Left", right, h["focus_pump"], centre)
         across, palm = fwd, UP
         rot = frame3(across, palm) @ frame3(facr, fpalm).transposed()
-        knuckle = orb - rot @ m0 @ ball_local
-        place_hand(pb, "Left", rest, across, palm, knuckle,
-                   pb["LeftUpperArm"].head - right * 0.30 - UP * 0.40 - fwd * 0.10)
+        base = {n: pb[n].matrix_basis.copy() for n in left_names}
+
+        def at(v, pa=0.0):
+            for n, m in base.items():
+                pb[n].matrix_basis = m
+            vl.update()
+            knuckle = centre + Vector(v) - rot @ m0 @ ball_local
+            sl = pb["LeftUpperArm"].head
+            pole = sl - right * 0.08 - UP * 0.40 - fwd * 0.25
+            reach = (knuckle - sl).normalized()
+            pole = sl + Matrix.Rotation(math.radians(pa), 3, reach) @ (pole - sl)
+            place_hand(pb, "Left", rest, across, palm, knuckle, pole)
+
+        def measure(v):
+            at(v, state.get("focus_pa", 0.0))
+            body = CLEAR["body"]
+            body.update_limbs(pb, left_names[:2])
+            a_pts, a_rad = body.arm_points("Left")
+            a_pts, a_rad = a_pts[-11:], a_rad[-11:]  # forearm and fist: the elbow has its own plan
+            o_pts = orb.world(pb)
+            return np.vstack([o_pts, a_pts]), np.concatenate([np.full(len(o_pts), 0.004), a_rad])
+
+        if "focus" in plans:  # the elbow swings out just far enough to clear the ribs
+            def pose_pa(_, pa):
+                state["focus_pa"] = pa
+                at(Vector(state.get("focus_v", Vector())), pa)
+
+            plans["focus"].step(pb, left_names, pose_pa,
+                                lambda _, pa: ELBOW_WEIGHT * pa * pa + clear_cost(pb, "Left"))
+        if "focus" in pushes:
+            state["focus_v"] = pushes["focus"].shift(pb, measure)
+        elif "focus" not in plans:
+            at(Vector())
 
     def ready():
         chest, fwd, right = frame()
-        hold_dagger(pb, rest, "Right", right, chest + fwd * 0.22 + right * 0.20 - UP * 0.36,
-                    fwd * 0.85 - UP * 0.45 + right * 0.1, pb["RightUpperArm"].head + right * 0.3 - UP * 0.3 - fwd * 0.3,
-                    r, a.tilt)
+        hf = hero_frame(pb)
+        h = hold_spec.HOLDS["wand"][state.get("gait", "stand")]
+        p, tip = spec_point(hf, h["hand"]), spec_dir(hf, h["tip"])  # low by the right hip
+        if "pump" in state:
+            p, tip = state["pump"].carry(pb, "Right", right, h["pump"], p, tip)
+        pole = pb["RightUpperArm"].head + right * 0.06 - UP * 0.3 - fwd * 0.4
+        if "wand" in pushes:  # wand and fist off the hip and thigh
+            p = p + pushes["wand"].shift(pb, lambda v: shaft_spheres(
+                np.array(p) + v, np.array(tip), wand_t, wand_r, fists=(np.array(p) + v,)))
+        if "Right" in plans:
+            dagger_hold(plans["Right"], pb, rest, "Right", p, tip, -right, pole, r)
+        else:
+            hold_dagger(pb, rest, "Right", right, p, tip, pole, r, a.tilt)
+        for n, qq in g.items():
+            pb[n].rotation_quaternion = qq
         hold_focus(chest, fwd, right, 0.0)
 
     def cast():
@@ -825,19 +1290,37 @@ def wand(rig, a):
         hold_focus(chest, fwd, right, 1.0)
 
     for clip in [c for c in a.clips.split(",") if c]:
+        state.update(gait=hold_spec.gait_of(clip), pump=Pump(rig, bpy.data.actions[clip]))
+        plans.update(Right=dagger_plan("Right", a.tilt, span=60), focus=GridPlan([0], range(-20, 101, 20)))
+        pushes.update(wand=Push(loop=True), focus=Push(loop=True))
+        state.pop("focus_v", None)
+        hidden = hide_meshes(True)
+        bake_clip(rig, bpy.data.actions[clip], clip + "_wandready", ready, dry=True)
+        plans["focus"].solve()
+        print(f"  {clip}_wandready: worst wrist cost {round(plans['Right'].solve())}, pushed out (cm)",
+              {k: round(v.solve() * 100, 1) for k, v in pushes.items()})
         bake_clip(rig, bpy.data.actions[clip], clip + "_wandready", ready)
+        hide_meshes(False, hidden)
+    plans.clear()
+    state.pop("pump", None)
     for clip in [c for c in a.casts.split(",") if c]:
         m = mirror_clip(rig, bpy.data.actions[clip], clip + "_mirror")
+        pushes.clear()
+        pushes.update(focus=Push())
+        hidden = hide_meshes(True)
+        bake_clip(rig, m, clip + "_wand", cast, dry=True)
+        print(f"  {clip}_wand: focus pushed out by up to {pushes['focus'].solve() * 100:.1f} cm")
         bake_clip(rig, m, clip + "_wand", cast)
+        hide_meshes(False, hidden)
         bpy.data.actions.remove(m)
 
 
 def polearm(rig, a):
-    """Two-handed guard (keyed_motion.GUARD, the classic ARPG barbarian hold M asked for on
-    2026-12-20): left hand low near the butt in front of the stomach, right hand
-    `--spacing` further up ahead of the right chest, the head above and ahead of the right
-    shoulder, edge forward, ready to chop down. Both thumbs point up the haft, knuckles
-    forward, like a bat grip.
+    """Two-handed hold (hold_spec "sparth", rules doc 5.1): left hand at the belt a little
+    left of centre near the butt, right hand `--spacing` further up in front of the right
+    ribs, the haft rising 40 degrees from lower left to upper right, edge forward and out.
+    Both thumbs point up the haft, knuckles forward, like a bat grip. Both hands are on the
+    haft in every frame; the arms and the axe ride the stride as one block.
 
     The weapon is first re-seated in the right hand the way a hammer grip holds an axe:
     haft along the knuckle line (thumb toward the head), blade in line with the
@@ -849,25 +1332,30 @@ def polearm(rig, a):
     rest_wrists(rig)
     state = {}
     plans = []
-    g = keyed_motion.GUARD
+    pushes = []
+    use_body(rig)
+    haft_t, haft_r = shaft_profile(bpy.data.objects[a.weapon], rest["Right"][1])
 
     def pose():
-        chest, fwd, right = chest_frame(pb)
-        fwd = (fwd + FWD).normalized()
-        right = fwd.cross(UP)
-        to_w = Matrix((fwd, right, UP)).transposed()
-        p_l = chest + to_w @ Vector(g["p"])  # lower hand, near the butt
-        s_dir = (to_w @ Vector(g["s"])).normalized()
+        frame = hero_frame(pb)
+        _, fwd, right = frame
+        h = hold_spec.HOLDS["sparth"][state.get("gait", "stand")]
+        p_l = spec_point(frame, h["left"])  # lower hand, near the butt
+        s_dir = spec_dir(frame, h["haft"])
         p_r = p_l + s_dir * a.spacing  # upper hand, toward the head
-        edge = to_w @ Vector(g["e"])
+        edge = spec_dir(frame, h["edge"])
         blade_t = (edge - s_dir * edge.dot(s_dir)).normalized()
         palm_r = s_dir.cross(blade_t).normalized()
+        if pushes:  # the haft and both fists stay off the belly, hip and thighs
+            v = pushes[0].shift(pb, lambda v: shaft_spheres(
+                np.array(p_r) + v, np.array(s_dir), haft_t, haft_r, fists=(np.array(p_l) + v, np.array(p_r) + v)))
+            p_l, p_r = p_l + v, p_r + v
         reach_clavicle(pb, "Right", p_r)
         reach_clavicle(pb, "Left", p_l)
         sr, sl = pb["RightUpperArm"].head.copy(), pb["LeftUpperArm"].head.copy()
         if plans:
-            plans[0].hold(pb, "Right", rest, s_dir, palm_r, p_r, r, sr + right * 0.35 - UP * 0.35 - fwd * 0.10)
-            plans[1].hold(pb, "Left", rest, s_dir, -palm_r, p_l, r, sl - right * 0.35 - UP * 0.40 - fwd * 0.10)
+            plans[0].hold(pb, "Right", rest, s_dir, palm_r, p_r, r, sr + right * 0.15 - UP * 0.40 - fwd * 0.20)
+            plans[1].hold(pb, "Left", rest, s_dir, -palm_r, p_l, r, sl - right * 0.15 - UP * 0.40 - fwd * 0.20)
         else:
             place_hand(pb, "Right", rest, grip_across("Right", s_dir, palm_r, GRIP_DIAG), palm_r,
                        knuckles_for("Right", grip_across("Right", s_dir, palm_r, GRIP_DIAG), palm_r, p_r, r),
@@ -903,11 +1391,15 @@ def polearm(rig, a):
     for x in [x for x in bpy.data.actions if x.name.endswith("_2h") and not x.name.startswith("grip_")]:
         bpy.data.actions.remove(x)
     for clip in a.clips.split(","):
-        plans[:] = [HandPlan(roll_span=35, roll_weight=0.02 / 35, diag=GRIP_DIAG), HandPlan(diag=GRIP_DIAG)]
+        state["gait"] = hold_spec.gait_of(clip)
+        # in a carry the edge may turn with the wrist: comfort before blade alignment
+        plans[:] = [HandPlan(roll_span=90, roll_weight=0.004, diag=GRIP_DIAG), HandPlan(diag=GRIP_DIAG)]
+        pushes[:] = [Push(loop=True)]
         hidden = hide_meshes(True)
         bake_clip(rig, bpy.data.actions[clip], clip + "_carry", pose, dry=True)
         worst = [round(pl.solve()) for pl in plans]
-        print(f"  {clip}_carry: worst wrist cost right {worst[0]}, left {worst[1]}")
+        print(f"  {clip}_carry: worst wrist cost right {worst[0]}, left {worst[1]};"
+              f" pushed out by up to {pushes[0].solve() * 100:.1f} cm")
         bake_clip(rig, bpy.data.actions[clip], clip + "_carry", pose)
         hide_meshes(False, hidden)
 
@@ -944,7 +1436,56 @@ def bow(rig, a):
             vl.update()
         state.update(centre=g, stave=stave)
 
+    use_body(rig)
+    from key_bow import straight_wrist  # late: only the hold needs it
+    if a.bow_style == "hold" and "OffHand_Bow" not in bpy.data.objects:
+        placeholder_prop(rig, "OffHand_Bow", "Left", rest, 0.016, -0.74, 0.74, bow=hold_spec.HOLDS["bow"]["stand"]["brace"])
+    stave_t, stave_r = np.linspace(-0.74, 0.74, 21), np.full(21, 0.015)
+    right_arm = ("RightUpperArm", "RightLowerArm", "RightHand")
+
+    def hold():
+        """Rules doc 5.3: the bow low and upright in the left hand, a little forward of
+        vertical and canted top limb to the right, the string side turned toward the string
+        hand; standing and walking the string hand rests hooked on the string at the nock,
+        in the run it lets go and pumps."""
+        frame = hero_frame(pb)
+        _, fwd, right = frame
+        h = hold_spec.HOLDS["bow"][state.get("gait", "stand")]
+        g = spec_point(frame, h["hand"])
+        stave = (UP + fwd * math.tan(math.radians(h["lean"])) + right * math.tan(math.radians(h["cant"]))).normalized()
+        if "pump" in state:
+            g, stave = state["pump"].carry(pb, "Left", right, h["pump"], g, stave)
+        aim = spec_dir(frame, h["face"])  # from the string to the stave
+        aim = (aim - stave * aim.dot(stave)).normalized()
+        side = aim.cross(stave).normalized()
+        sl, sr = pb["LeftUpperArm"].head.copy(), pb["RightUpperArm"].head.copy()
+        if "push" in state:  # stave, fist and string hand 3 cm clear of the belly and thighs
+            nock0 = g - aim * h["brace"]
+            fists = (np.array(g), np.array(nock0)) if h["string"] else (np.array(g),)
+            g = g + state["push"].shift(pb, lambda v: shaft_spheres(
+                np.array(g) + v, np.array(stave), stave_t, stave_r, fists=[f + v for f in fists]))
+        r = 0.016
+        place_hand(pb, "Left", rest, stave, side, knuckles_for("Left", stave, side, g, r),
+                   sl - right * 0.30 - UP * 0.35 - fwd * 0.15)
+        straight_wrist(pb, "Left", stave, 1.0)
+        if bow_grip:
+            for n, qq in bow_grip.items():
+                pb[n].rotation_quaternion = qq
+            vl.update()
+        if h["string"]:
+            nock = g - aim * h["brace"]
+            palm_r = -(aim.cross(stave)).normalized()
+            k_r = nock - aim * 0.035 + stave * 0.012
+            place_hand(pb, "Right", rest, stave, palm_r, k_r, sr + right * 0.30 - UP * 0.40 - fwd * 0.10)
+            curl(pb, "Right", 25, 75, 40, 1.0,
+                 {"Proximal": Quaternion((1, 0, 0), math.radians(40)), "Distal": Quaternion((1, 0, 0), math.radians(30))})
+        elif "pump" in state:
+            state["pump"].damp(pb, "Right", right, h["free"])
+        state.update(centre=g, stave=stave)
+
     def pose():
+        if a.bow_style == "hold":
+            return hold()
         if a.bow_style == "hang":
             return hang()
         for name, share in (("Spine", 0.3), ("Chest", 0.35), ("UpperChest", 0.35)):
@@ -986,14 +1527,100 @@ def bow(rig, a):
     vl.update()
     bow_grip.update(grip.close_hand(rig, "Left", ("cyl", state["centre"], state["stave"], 0.016)))
     for clip in a.clips.split(","):
+        if a.bow_style != "hold":
+            bake_clip(rig, bpy.data.actions[clip], clip + "_bowready", pose)
+            continue
+        state.update(gait=hold_spec.gait_of(clip), pump=Pump(rig, bpy.data.actions[clip]), push=Push(loop=True))
+        hidden = hide_meshes(True)
+        bake_clip(rig, bpy.data.actions[clip], clip + "_bowready", pose, dry=True)
+        print(f"  {clip}_bowready: pushed out by up to {state['push'].solve() * 100:.1f} cm")
         bake_clip(rig, bpy.data.actions[clip], clip + "_bowready", pose)
+        hide_meshes(False, hidden)
+
+
+def staff(rig, a):
+    """Walking staff upright in the right hand (rules doc 5.5): elbow about a right angle,
+    hand a little right and forward of the hip, the staff a few degrees forward of
+    vertical with its butt just off the floor; in the run it tilts top forward. The other
+    arm keeps its captured swing. Writes "<clip>_staff". The staff itself is a PLACEHOLDER
+    shaft (issue #78) unless the blend already has MainHand_Staff."""
+    vl, pb = bpy.context.view_layer, rig.pose.bones
+    rest = rest_hands(rig)
+    r = 0.017
+    below, above = 1.08, 0.86  # m of staff below and above the hand
+    if "MainHand_Staff" not in bpy.data.objects:
+        placeholder_prop(rig, "MainHand_Staff", "Right", rest, r, -below, above)
+    for b in pb:
+        b.matrix_basis = Matrix.Identity(4)
+    vl.update()
+    m0, k0, across0, palm0 = rest["Right"]
+    seat = k0 + palm0 * (r + grip.PALM) - palm0.cross(across0).normalized() * 0.012
+    grips = grip.close_hand(rig, "Right", ("cyl", seat, across0, r))
+    act = bpy.data.actions.get("grip_MainHand_Staff") or bpy.data.actions.new("grip_MainHand_Staff")
+    act.use_fake_user = True
+    rig.animation_data.action = act
+    for n, qq in grips.items():
+        pb[n].rotation_quaternion = qq
+        pb[n].keyframe_insert("rotation_quaternion", frame=0, group=n)
+    rest_wrists(rig)
+    use_body(rig)
+    st_t, st_r = np.linspace(-below, above, 28), np.full(28, r)
+    state, plans, pushes = {}, [], []
+
+    def pose():
+        frame = hero_frame(pb)
+        _, fwd, right = frame
+        h = hold_spec.HOLDS["staff"][state["gait"]]
+        p, axis = spec_point(frame, h["hand"]), spec_dir(frame, h["shaft"])
+        p, axis = state["pump"].carry(pb, "Right", right, h["pump"], p, axis)
+        butt = p - axis * below
+        if butt.z < 0.03:  # the butt never drags: lift the hand just enough
+            p = p + UP * (0.03 - butt.z)
+        p = p + pushes[0].shift(pb, lambda v: shaft_spheres(
+            np.array(p) + v, np.array(axis), st_t, st_r, fists=(np.array(p) + v,)))
+        palm = (-right - axis * -right.dot(axis)).normalized()  # palm toward the body
+        plans[0].hold(pb, "Right", rest, axis, palm, p, r,
+                      pb["RightUpperArm"].head + right * 0.06 - UP * 0.40 - fwd * 0.25)
+        for n, qq in grips.items():
+            pb[n].rotation_quaternion = qq
+        vl.update()
+
+    for clip in [c for c in a.clips.split(",") if c]:
+        state.update(gait=hold_spec.gait_of(clip), pump=Pump(rig, bpy.data.actions[clip]))
+        plans[:] = [HandPlan(roll_span=60, roll_weight=0.002, diag=GRIP_DIAG)]
+        pushes[:] = [Push(loop=True)]
+        hidden = hide_meshes(True)
+        bake_clip(rig, bpy.data.actions[clip], clip + "_staff", pose, dry=True)
+        print(f"  {clip}_staff: worst wrist cost {round(plans[0].solve())},"
+              f" pushed out by up to {pushes[0].solve() * 100:.1f} cm")
+        bake_clip(rig, bpy.data.actions[clip], clip + "_staff", pose)
+        hide_meshes(False, hidden)
+
+
+def append_weapon(rig, a):
+    """Bring a weapon object from another clips blend (--source) onto this rig's hand bone,
+    e.g. the sparth from the warrior kit onto the castaway hero."""
+    with bpy.data.libraries.load(a.source) as (src, dst):
+        dst.objects = [n for n in src.objects if n == a.weapon]
+    ob = dst.objects[0]
+    bone = ob.parent_bone or "RightHand"
+    bpy.context.scene.collection.objects.link(ob)
+    for b in rig.pose.bones:
+        b.matrix_basis = Matrix.Identity(4)
+    bpy.context.view_layer.update()
+    world = ob.matrix_world.copy()
+    ob.parent, ob.parent_type, ob.parent_bone = rig, "BONE", bone
+    bpy.context.view_layer.update()
+    ob.matrix_world = world
+    print(f"  appended {ob.name} on {bone}")
 
 
 def main():
     a = args()
     bpy.ops.wm.open_mainfile(filepath=a.blend)
     rig = bpy.data.objects["mocap_rig"]
-    {"polearm": polearm, "bow": bow, "axeshield": axeshield, "daggers": daggers, "wand": wand}[a.mode](rig, a)
+    {"polearm": polearm, "bow": bow, "axeshield": axeshield, "daggers": daggers, "wand": wand,
+     "staff": staff, "append": append_weapon}[a.mode](rig, a)
     rig.animation_data.action = None
     bpy.ops.wm.save_as_mainfile(filepath=a.out)
 
