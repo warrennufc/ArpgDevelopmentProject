@@ -79,4 +79,4 @@ It writes `deform_report.json` (summary + per-frame numbers) and, with
 `--sheet N`, renders the N worst clips from the game camera plus a close-up of
 the worst joint, collapsing rings orange and poking skin red (Workbench needs
 `libegl1` and `libgl1-mesa-dri` in the cloud). The maths has plain-Python tests:
-`python -m unittest test_deform_math` from this folder (needs numpy).
+`pytest tools/art` from the repo root (needs numpy; CI runs it). The maths lives in `tools/art/deform_math.py`.

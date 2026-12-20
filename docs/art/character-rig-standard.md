@@ -110,7 +110,7 @@ stay clean. Textures 1024 per piece, 2048 for the body.
 
 The skeleton has no twist bones, so a bone's roll about its own long axis
 shows up as a pinch at the joint above it. Retargeted clips should keep each
-bone's roll from rest inside this budget (`blender/deform_math.TWIST_BUDGET`,
+bone's roll from rest inside this budget (`tools/art/deform_math.TWIST_BUDGET`,
 checked by `blender/deform_check.py`):
 
 | Bone | Max roll | Why |
@@ -119,7 +119,7 @@ checked by `blender/deform_check.py`):
 | LowerArm | 90 deg | forearm pronation; past this the elbow pinches to an X |
 | Hand | 60 deg | the wrist barely rolls; put the roll in LowerArm |
 | UpperLeg | 45 deg | hip and buttock tear |
-| LowerLeg | 35 deg | the knee is a hinge |
+| LowerLeg | 45 deg | the knee is a hinge, but a foot turned out at rest rolls the shin; the idles hold 42 deg with no knee collapse in the ring check, so that is a pose, not a pinch |
 
 Roll past the budget should be handed up the chain (Hand to LowerArm, LowerArm
 to UpperArm when the elbow is near straight) when the clip is retargeted.

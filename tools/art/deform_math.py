@@ -70,7 +70,7 @@ TWIST_BUDGET = {
     "LowerArm": 90.0,
     "Hand": 60.0,
     "UpperLeg": 45.0,
-    "LowerLeg": 35.0,
+    "LowerLeg": 45.0,
 }
 
 

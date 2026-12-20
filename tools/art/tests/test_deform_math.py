@@ -1,11 +1,14 @@
-"""Plain-Python tests for deform_math.py: python3 -m unittest test_deform_math"""
+"""Tests for tools/art/deform_math.py. Run: pytest tools/art (needs numpy)."""
 
 import math
+import os
+import sys
 import unittest
 
 import numpy as np
 
-import deform_math as dm
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import deform_math as dm  # noqa: E402
 
 
 class DeformMathTest(unittest.TestCase):
@@ -57,7 +60,9 @@ class DeformMathTest(unittest.TestCase):
         self.assertEqual(dm.over_budget("RightLowerArm", 178.0), 88.0)
         self.assertEqual(dm.over_budget("LeftLowerArm", -60.0), 0.0)
         self.assertEqual(dm.over_budget("RightShoulder", 170.0), 0.0)
-        self.assertEqual(dm.over_budget("LeftLowerLeg", 45.0), 10.0)
+        self.assertEqual(dm.over_budget("LeftLowerLeg", 55.0), 10.0)
+        # the Quaternius idles hold a steady 42 deg shin roll: a pose, not a pinch
+        self.assertEqual(dm.over_budget("RightLowerLeg", 42.0), 0.0)
 
 
 if __name__ == "__main__":

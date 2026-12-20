@@ -32,6 +32,19 @@ jobs:
       - name: gdformat --check
         run: gdformat --check scripts tests
 
+  python-tools:
+    name: Python tool tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install test deps
+        run: pip install numpy pytest
+      - name: pytest tools/art
+        run: pytest -q tools/art
+
   test:
     name: Import, unit tests and smoke run (headless)
     runs-on: ubuntu-latest
