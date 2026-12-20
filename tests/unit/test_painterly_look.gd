@@ -7,10 +7,10 @@ func _model() -> Node3D:
 	var root := Node3D.new()
 	var body := MeshInstance3D.new()
 	body.mesh = BoxMesh.new()
-	var skin := StandardMaterial3D.new()
-	skin.resource_name = "Skin"
-	skin.albedo_color = Color(0.8, 0.6, 0.5)
-	body.mesh.surface_set_material(0, skin)
+	var cloth := StandardMaterial3D.new()
+	cloth.resource_name = "Linen"
+	cloth.albedo_color = Color(0.8, 0.6, 0.5)
+	body.mesh.surface_set_material(0, cloth)
 	root.add_child(body)
 	var hair := MeshInstance3D.new()
 	hair.mesh = QuadMesh.new()
@@ -154,6 +154,20 @@ func test_skin_preset_keeps_flesh_out_of_the_ember_orange() -> void:
 	assert_true(term.s <= 0.3, "skin terminator tint must not be a saturated orange")
 	var ground: Color = p["ground_fill"]
 	assert_true(ground.s <= 0.15, "skin ground bounce must stay near neutral")
+	var tint := PainterlyLook.SKIN_TINT
+	assert_true(
+		tint.r < tint.g and tint.r < tint.b, "skin tint must pull red down (away from salmon)"
+	)
+
+
+func test_skin_albedo_gets_the_cool_tint() -> void:
+	var mi := _single("Skin.001")
+	PainterlyLook.apply(mi)
+	var sm := mi.get_surface_override_material(0) as ShaderMaterial
+	var c: Color = sm.get_shader_parameter("albedo_color")
+	assert_almost_eq(c.r, PainterlyLook.SKIN_TINT.r, 0.001)
+	assert_almost_eq(c.g, PainterlyLook.SKIN_TINT.g, 0.001)
+	mi.free()
 
 
 func test_eyes_keep_their_glossy_material() -> void:

@@ -28,10 +28,13 @@ const SKIN_PARAMS := {
 	"band_softness": 0.14,
 	"brush_strength": 0.1,
 	"saturation": 0.5,
-	"value_lift": 1.08,
+	"value_lift": 1.0,
 	"rim_strength": 0.34,
 	"ground_fill": Color(0.3, 0.28, 0.28),
 }
+## Skin albedo is multiplied by this cool tint: it moves weathered flesh away from salmon
+## toward a paler, greyer beige before the warm key light lands on it.
+const SKIN_TINT := Color(0.9, 0.97, 0.95)
 ## Painterly emission for an imported multiplier of 1.0 (keeps the ember bright).
 const EMISSION_SCALE := 3.0
 
@@ -103,6 +106,7 @@ static func restyle(src: BaseMaterial3D) -> ShaderMaterial:
 		sm.set_shader_parameter("normal_tex", src.normal_texture)
 		sm.set_shader_parameter("use_normal", true)
 	if is_skin(src):
+		sm.set_shader_parameter("albedo_color", src.albedo_color * SKIN_TINT)
 		for key in SKIN_PARAMS:
 			sm.set_shader_parameter(key, SKIN_PARAMS[key])
 	return sm
