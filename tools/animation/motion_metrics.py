@@ -6,6 +6,8 @@ retarget.py and retarget_bvh.py call these from inside Blender.
 import math
 import statistics
 
+# PLACEHOLDER limits (#89): IDLE_SPEED, POP_DISTANCE and DRIFT_DISTANCE are hard-coded here until
+# the game's CombatFeel data exists; #89 moves them there and adds a walk/run foot-slide limit.
 # Slide speed (m/s) below which a loop counts as an idle: capture noise on planted feet
 # (about 0.02 m/s on Quaternius/100STYLE idles) is far below what the game camera can show.
 IDLE_SPEED = 0.05
@@ -238,6 +240,26 @@ def plant_consistent(
         return False
     return abs(speed - stride_speed) <= tolerance * stride_speed
 
+
+def loop_contacts(left, right, fps, floor=0.0):
+    """In-place ground speed and the foot-plant numbers for one loop, as clips.json stores them.
+
+    left and right are per-frame toe positions of a closed loop (the last frame repeats the
+    first). Returns (speed, contacts); retarget.py and key_sway.py share it, so every loop's
+    `plant_consistent` is judged the same way.
+    """
+    speed, planted = inplace_speed(left, right, fps, floor=floor)
+    stride = contact_slide_speed(left, right, fps, floor=floor, loop=True)
+    jump = max_planted_jump(left, right, fps, floor=floor, loop=True)
+    drift = max_planted_drift(left, right, floor=floor, loop=True)
+    total = len(left) + len(right) - 2
+    contacts = {
+        "planted_foot_frames": planted,
+        "max_planted_jump": round(jump, 4),
+        "max_planted_drift": round(drift, 4),
+        "plant_consistent": plant_consistent(speed, planted, total, stride, max_jump=jump, max_drift=drift),
+    }
+    return speed, contacts
 
 # Standing sway: three partials whose periods divide the loop (1, 1/2, 1/3), so the loop is
 # seamless. The half-loop partial leads (a ~5 s rhythm; one 10 s cycle looked static from the
