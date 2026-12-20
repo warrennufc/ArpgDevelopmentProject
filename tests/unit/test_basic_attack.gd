@@ -66,7 +66,9 @@ func test_phases_land_on_time_for_each_class() -> void:
 		_run(attack, 120)
 		var windup_frames := roundi(ATTACKS[id][0] / DELTA)
 		var total_frames := roundi((ATTACKS[id][0] + ATTACKS[id][1]) / DELTA)
-		assert_eq(_frame_of("start"), 0, "%s starts on the input frame" % id)
+		# press() is read before step() on the same physics tick, so frame 1
+		# (the first step) is the input tick.
+		assert_eq(_frame_of("start"), 1, "%s starts on the input tick" % id)
 		assert_true(absi(_frame_of("contact") - windup_frames) <= 1, "%s contact %s" % [id, events])
 		assert_true(absi(_frame_of("end") - total_frames) <= 1, "%s end %s" % [id, events])
 		assert_eq(events.size(), 3, "%s fires once: %s" % [id, events])
@@ -147,8 +149,8 @@ func test_dodge_wins_over_attack_on_same_tick() -> void:
 	assert_false(attack.is_busy(), "the same-tick attack does not start")
 	assert_false(attack.has_buffered_press(), "the same-tick attack is not buffered")
 	_run(attack, 60)
+	assert_eq(_frame_of("start"), -1, "no one-frame aim pop or windup pose before the dodge")
 	assert_eq(_frame_of("contact"), -1)
-	assert_eq(_frame_of("start", 1), -1, "nothing restarts after the dodge")
 
 
 func test_same_tick_rule_also_holds_mid_attack() -> void:
@@ -185,3 +187,44 @@ func test_no_time_scale_change() -> void:
 	attack.press(Vector3.FORWARD)
 	_run(attack, 60)
 	assert_almost_eq(Engine.time_scale, 1.0)
+
+
+func test_press_buffered_before_a_dodge_waits_for_the_dodge_to_end() -> void:
+	# QA (PR 44) and spec 0003 cancel matrix: an attack never cancels a dodge.
+	var attack := _attack(&"warrior_axe_basic")
+	attack.press(Vector3.FORWARD)
+	_run(attack, 30)
+	attack.press(Vector3.BACK)
+	assert_true(attack.has_buffered_press())
+	_run(attack, 1)
+	attack.request_dodge(0.25)
+	var dodge_frame := frame
+	_run(attack, 60)
+	var restart := _frame_of("start", 1)
+	assert_true(restart != -1, "the buffered press is kept: %s" % [events])
+	assert_eq(
+		restart, dodge_frame + roundi(0.25 / DELTA) + 1, "fires on the first step after the dodge"
+	)
+
+
+func test_press_during_a_dodge_is_buffered_not_started() -> void:
+	var attack := _attack(&"ranger_bow_basic")
+	attack.request_dodge(0.25)
+	_run(attack, 3)
+	assert_true(attack.is_dodging())
+	attack.press(Vector3.LEFT)
+	_run(attack, 1)
+	assert_false(attack.is_busy(), "no attack mid-dodge")
+	assert_true(attack.has_buffered_press())
+	_run(attack, 30)
+	assert_false(attack.is_dodging())
+	assert_eq(_frame_of("start"), roundi(0.25 / DELTA) + 1)
+
+
+func test_dodge_with_no_time_frees_the_next_tick() -> void:
+	var attack := _attack(&"mage_staff_basic")
+	attack.request_dodge()
+	assert_false(attack.is_dodging())
+	attack.press(Vector3.RIGHT)
+	_run(attack, 1)
+	assert_eq(_frame_of("start"), 1)
