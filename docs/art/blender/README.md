@@ -1,0 +1,55 @@
+# Blender character pipeline (script-built)
+
+Everything here is plain Python driving Blender, so any agent can rebuild the
+character without opening the Blender UI.
+
+```
+python -m venv /tmp/bl && /tmp/bl/bin/pip install bpy==5.3.1 pillow numpy scikit-image
+/tmp/bl/bin/python build_body_mh.py /tmp/eb MPFB_DATA   # base body v2 (CC0 MakeHuman, src/mpfb/data of mpfb2) -> base_body.blend + glb (~1 min)
+cp /tmp/eb/base_body.blend /tmp/eb/raw/
+/tmp/bl/bin/python build_gear.py /tmp/eb/raw warrior  # or ranger / mage / <class>_starter: modelled straight on the final body
+/tmp/bl/bin/python retarget_kit.py /tmp/eb/raw /tmp/eb warrior   # same body, so no transfer: snug fit, reshell, seals, re-skin
+/tmp/bl/bin/python render.py /tmp/eb/base_body.blend out.png three_q --pose fist_test
+/tmp/bl/bin/python render.py /tmp/eb/base_body.blend x.png three_q --bones          # x-ray skeleton
+/tmp/bl/bin/python render.py /tmp/eb/warrior_heavy.blend game.png game --pose hero --floor dungeon --w 1600 --h 900
+/tmp/bl/bin/python game_ready.py /tmp/eb warrior  # eye names, slot budgets, body mask (~2 s); "body" fixes base_body.blend
+/tmp/bl/bin/python bake_kit.py /tmp/eb warrior    # bake a kit to one textured atlas -> game-ready emberfall_<class>.glb (~3 min)
+/tmp/bl/bin/python cloth_bones.py /tmp/eb warrior   # add the 32 cloth bones, hang skirts/capes -> final emberfall_<class>.glb + _merged.glb
+/tmp/bl/bin/python build_weapons.py /tmp/eb/raw   # second setups -> <class>_alt.blend; copy each to <class>_alt_kit.blend,
+/tmp/bl/bin/python retarget_kit.py /tmp/eb/raw /tmp/eb warrior_alt   # then the same chain (bake_kit ... --alt)
+/tmp/bl/bin/python export_weapons.py /tmp/eb       # v2 emberfall_weapons.glb from the three alt kits
+python3 loadouts.py /tmp/eb loadouts.png           # six-loadout board (L_*.png, A_*.png renders)
+python3 board.py /tmp/eb board.png                 # base body board (f_*.png renders)
+python3 lineup.py /tmp/eb lineup.png               # three-class board (L_*.png, G_*.png renders)
+```
+
+- `sdf_body.py`: the anatomy. ~170 primitives (muscle masses, phalanges, face
+  features) smooth-unioned into a signed distance field, meshed with marching
+  cubes. Edit landmarks and forms here; everything else follows.
+- `build_body.py`: sculpt -> even remesh -> 22k-triangle game mesh, UVs,
+  2048 normal bake, painted 2048 skin albedo (AO + position masks), eye
+  texture, 56-bone Godot-humanoid skeleton, visibility-based skin
+  weights (bone heat bled between limbs on this mesh), eyes, glb export.
+- `build_gear.py`: gear is modelled on the final body. Worn pieces are cut from
+  the body surface (inheriting its weights), shoulder plates are shaped on the
+  deltoid, footwear is voxel-filled so boots don't show toes, and lathed pieces
+  (skirts, belts, mantle) are written in design numbers that `body_profile.py`
+  lays onto this body's joints and cross-sections (`v1_profile.json` is the
+  design scale). Weapons bone-parented to the hands. See `../character-rig-standard.md`.
+- `poses.py`: armature-space pose library (`apose`, `relaxed`, `hero`,
+  `ranger`, `mage`, `warrior_shield`, `ranger_daggers`, `mage_wand`,
+  `fist_test`); hands can be gripped with a haft or palm aimed at a target.
+- `render.py`: Cycles CPU (headless), studio, close-up (`--focus`, `--scale`,
+  `--dir=x,y,z`), x-ray (`--bones`) or in-game camera; bloom in post.
+- `export/`: `emberfall_base_body.glb` (rigging master) and the class kits
+  `emberfall_warrior.glb`, `emberfall_ranger.glb`, `emberfall_mage.glb`, and
+  `emberfall_weapons.glb` (second setups, rigid on hand / forearm bones), kept under `docs/` (ignored by Godot) until the
+  Gameplay team pulls them in-engine.
+
+Gear materials are procedural in Blender; `bake_kit.py` bakes them (base
+colour x AO, metal-roughness, emissive, normal) into one 2048 atlas per kit, which is
+what the exported kit glbs carry, with a tangent normal map for the bump
+detail (mail rings, quilting, grain). Godot generates mesh LODs on import, so
+no hand-made LODs are needed for now. The game mesh is a decimated triangle mesh;
+hand retopology into edge loops, a painted skin texture and LODs come next.
+QuadriFlow refuses to run headless, so it is not used.

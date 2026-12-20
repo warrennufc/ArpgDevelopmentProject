@@ -1,0 +1,49 @@
+# Act 1: the Drowned Strand and Ballywrack
+
+Real-world anchor: the Atlantic coast of Connacht and Donegal, roughly 1400-1600. Sea lordships, galleys, tower houses on inlets, dune systems and machair, wrecks and wrack.
+
+## Land and sea
+- **Machair**: low, flower-rich grassland on wind-blown shell sand behind the dunes, unique to the west coasts of Ireland and Scotland. In Emberfall it is grey and drowned, flowers gone.
+- **Marram grass** binding the dune crests; **sea rush**, **reeds** and **bent grass** in the wet slacks between dunes. *Dune slack* = the damp hollow between ridges, where our sea channels run.
+- **Wrack** (seaweed: kelp, bladderwrack) heaped on the strandline; *wrack-gathering* was a coastal livelihood. Ballywrack is named for it.
+- **Strand**, **tidal inlet**, **sound**, **sea stack**, **storm beach** (rounded grey cobbles), **shell midden**.
+- **Fish weir**: lines of wooden stakes and woven wattle in the tidal shallows. Great half-drowned silhouettes for the channels.
+
+## Buildings and sites
+- **Tower house**: a tall, narrow stone keep of four to six storeys, with a *bawn* (walled yard), *murder hole* over the door, *machicolations*, stepped *Irish crenellations*, and tiny loop windows. Coastal ones stand on inlets as harbour holds for sea lords.
+- **Round tower**: a tall, tapering stone bell tower with a conical cap and a door set well above the ground. Our broken landmark.
+- **Holy well** with a **rag tree** (thorn tree hung with strips of cloth left as prayers); **penitential cairns**; **cross-slabs**.
+- **Clochán**: corbelled dry-stone beehive hut. **Booley huts** of sod and stone.
+- **Abbey ruins** on islands and headlands: Franciscan friaries with slender towers and cloisters.
+
+## Ships
+- **Galley / birlinn**: the clinker-built, single-masted Gaelic sea lords' war galley with a square sail and many oars, high stem and stern. Wrecks of these litter the strand.
+- **Currach**: a light boat of hides or tarred canvas stretched over a lath frame. Overturned currachs make shelters in Ballywrack.
+
+## People (for NPCs, survivors and the classes)
+- **Gallowglass** (*gallóglaigh*; Warrior): heavy infantry in a long **mail shirt** (*habergeon*) over a quilted, padded **aketon** (*cotún*), a pointed iron **bascinet** helmet, and the long-hafted **sparth axe** or a two-handed claymore.
+- **Kern** (*ceithearn*; Ranger): light skirmishers in a wool **brat** (heavy fringed mantle) over a pleated **léine** (long linen shirt with huge hanging sleeves), barefoot or in brogues, with throwing **darts**, a **skean** (long knife) and a short bow. The **glib** is their heavy forelock hairstyle.
+- Women's dress: léine, brat, and linen headdress wraps.
+- Sea lords and their crews; fishers; wrack-gatherers; bards (*filí*) and harpers.
+
+## Search terms
+`Irish tower house coastal Connacht`, `Rockfleet castle Mayo`, `round tower Ireland conical cap`, `machair Mayo dunes`, `marram grass dunes Donegal rain`, `holy well rag tree Ireland`, `fish weir medieval Ireland stakes`, `Gaelic galley birlinn carving`, `currach hide boat`, `gallowglass effigy Roscommon Abbey`, `Dürer Irish soldiers and peasants 1521`, `kern mantle léine sixteenth century`, `clochán beehive hut`, `storm beach Atlantic Ireland`.
+
+## Sources
+- Galloglass overview: https://en.wikipedia.org/wiki/Galloglass
+- "Having the right kit: galloglass fighting in Ireland", History Ireland: https://www.originalsite.historyireland.com/?p=6261
+- Renaissance Armies: The Irish (arms and armour of the period): https://myarmoury.com/feature_armies_irish.html
+- Dürer's 1521 drawing of Irish soldiers and peasants (dress reference), RTÉ Brainstorm: https://www.rte.ie/brainstorm/2021/0830/1243633-albrecht-durer-irish-soldiers-and-peasants-1521-fashion-hairstyles
+- "Basis for Dürer's drawing?", History Ireland: https://historyireland.com/volume-20/basis-for-durers-drawing/
+- Machair (National Parks and Wildlife Service): https://www.npws.ie/sites/default/files/publications/pdf/Bassett_A_1983_Machair.pdf
+- Sand dunes, country report for Ireland: https://marinespecies.org/traits/wiki/Sand_dune_-_Country_Report,_Ireland
+
+## How Emberfall bends it
+- Everything is soaked, salt-grey and fogged by the Long Dusk; dune slacks have flooded into living sea channels that move with the tide (issue #47).
+- Saffron-dyed léines were real, but saffron reads as orange. Desaturate them to bone and oatmeal; orange stays reserved for the ember, fire and beacons.
+- Wrecked galleys, fish-weir stakes and rag trees are the Strand's signature silhouettes; the round tower and a coastal tower house (Ballywrack's hold) are the landmarks.
+
+## Geology (added from M's brief, 2026-12-19)
+- **Igneous cliffs with intrusions**: dark basalt and dolerite headlands, **columnar jointing** (hexagonal columns), **dykes** (near-vertical sheets of younger rock cutting the face, often paler or darker than the host rock), **sills** (horizontal sheets), sea stacks and arches. Real anchors: the Antrim coast (Causeway basalts and dolerite), Fair Head, north Mayo and Donegal sea cliffs.
+- Search terms: `Fair Head dolerite columns`, `basalt dyke sea cliff Antrim`, `Donegal sea stacks rain`, `columnar jointing cliff Ireland`.
+- Sources: Giant's Causeway geology (National Trust): https://www.nationaltrust.org.uk/visit/northern-ireland/giants-causeway ; Geological Survey Ireland: https://www.gsi.ie

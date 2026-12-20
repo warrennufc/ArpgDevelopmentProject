@@ -1,0 +1,96 @@
+extends "res://tests/test_case.gd"
+## ClothRig finds the cloth chains the art pipeline adds and puts colliders on
+## the legs and trunk so cloth hangs over the body (QA review on PR 20).
+
+const BODY_COLLIDER_BONES := [
+	"Hips", "Spine", "Chest", "LeftUpperLeg", "LeftLowerLeg", "RightUpperLeg", "RightLowerLeg"
+]
+
+
+func _make_skeleton(with_cloth: bool) -> Skeleton3D:
+	var sk := Skeleton3D.new()
+	var bones := [
+		["Hips", ""],
+		["Spine", "Hips"],
+		["Chest", "Spine"],
+		["UpperChest", "Chest"],
+		["LeftUpperLeg", "Hips"],
+		["LeftLowerLeg", "LeftUpperLeg"],
+		["LeftFoot", "LeftLowerLeg"],
+		["RightUpperLeg", "Hips"],
+		["RightLowerLeg", "RightUpperLeg"],
+		["RightFoot", "RightLowerLeg"],
+	]
+	if with_cloth:
+		bones += [
+			["SkirtFront1", "Hips"],
+			["SkirtFront2", "SkirtFront1"],
+			["SkirtFront3", "SkirtFront2"],
+			["CapeLeft1", "UpperChest"],
+			["CapeLeft2", "CapeLeft1"],
+			["CapeLeft3", "CapeLeft2"],
+			["CapeLeft4", "CapeLeft3"],
+		]
+	for pair in bones:
+		var idx := sk.add_bone(pair[0])
+		if pair[1] != "":
+			sk.set_bone_parent(idx, sk.find_bone(pair[1]))
+		sk.set_bone_rest(idx, Transform3D(Basis(), Vector3(0, 0.2, 0)))
+	tree.root.add_child(sk)
+	return sk
+
+
+func _attach_rig(sk: Skeleton3D) -> ClothRig:
+	var rig := ClothRig.new()
+	sk.add_child(rig)
+	return rig
+
+
+func _collider_bones(rig: ClothRig) -> Array:
+	var names := []
+	for child in rig.get_children():
+		if child is SpringBoneCollisionCapsule3D:
+			names.append(child.bone_name)
+	names.sort()
+	return names
+
+
+func test_one_setting_per_cloth_chain_found() -> void:
+	var sk := _make_skeleton(true)
+	var rig := _attach_rig(sk)
+	assert_eq(rig.setting_count, 2, "skirt + cape chains")
+	assert_eq(rig.get_root_bone_name(0), "SkirtFront1")
+	assert_eq(rig.get_end_bone_name(0), "SkirtFront3")
+	assert_eq(rig.get_root_bone_name(1), "CapeLeft1")
+	assert_eq(rig.get_end_bone_name(1), "CapeLeft4")
+	assert_almost_eq(rig.get_stiffness(0), rig.skirt_stiffness)
+	assert_almost_eq(rig.get_drag(1), rig.cape_drag)
+	sk.free()
+
+
+func test_kit_without_cloth_bones_gets_no_settings() -> void:
+	var sk := _make_skeleton(false)
+	var rig := _attach_rig(sk)
+	assert_eq(rig.setting_count, 0)
+	sk.free()
+
+
+func test_leg_and_body_colliders_are_added() -> void:
+	var sk := _make_skeleton(true)
+	var rig := _attach_rig(sk)
+	var expected := BODY_COLLIDER_BONES.duplicate()
+	expected.sort()
+	assert_eq(_collider_bones(rig), expected)
+	for child in rig.get_children():
+		if child is SpringBoneCollisionCapsule3D:
+			assert_true(child.radius > 0.0, "%s radius" % child.bone_name)
+			assert_true(child.height >= child.radius * 2.0, "%s height" % child.bone_name)
+	sk.free()
+
+
+func test_rig_without_skeleton_does_nothing() -> void:
+	var rig := ClothRig.new()
+	tree.root.add_child(rig)
+	assert_eq(rig.setting_count, 0)
+	assert_eq(rig.get_child_count(), 0)
+	rig.free()

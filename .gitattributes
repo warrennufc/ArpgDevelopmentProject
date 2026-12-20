@@ -7,10 +7,20 @@
 *.tres text eol=lf
 *.godot text eol=lf
 
-# Binary assets (consider Git LFS once assets grow)
+# Binary assets
 *.png binary
 *.jpg binary
 *.ogg binary
 *.wav binary
-*.glb binary
 *.ttf binary
+
+# Git LFS for large 3D and source art (M approved, 2026-12-18)
+*.glb filter=lfs diff=lfs merge=lfs -text
+*.gltf.bin filter=lfs diff=lfs merge=lfs -text
+*.blend filter=lfs diff=lfs merge=lfs -text
+*.fbx filter=lfs diff=lfs merge=lfs -text
+*.exr filter=lfs diff=lfs merge=lfs -text
+*.psd filter=lfs diff=lfs merge=lfs -text
+*.kra filter=lfs diff=lfs merge=lfs -text
+assets/textures/**/*.png filter=lfs diff=lfs merge=lfs -text
+assets/models/**/*.png filter=lfs diff=lfs merge=lfs -text
