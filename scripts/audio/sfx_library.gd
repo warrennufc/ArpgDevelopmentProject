@@ -3,9 +3,12 @@ extends RefCounted
 ## Finds Emberfall's sound effect files by key.
 ##
 ## Each key has VARIANTS takes named <key>_<n>.wav in SFX_DIR, for example
-## hit_heavy_1.wav to hit_heavy_3.wav. The Alpha placeholders are made by
-## tools/audio/synth_placeholder_sfx.py; keep its key list in step with
-## KEYS. The hit_* keys are the layers HitAudio plays for one hit.
+## hit_heavy_1.wav to hit_heavy_3.wav. The hit_* keys are the layers
+## HitAudio plays for one hit.
+##
+## PLACEHOLDER (#74): every file in SFX_DIR is a synthesised Alpha stand-in
+## made by tools/audio/synth_placeholder_sfx.py, not a final sound. Keep the
+## generator's key list in step with KEYS until #74 replaces the set.
 
 const SFX_DIR := "res://assets/audio/sfx"
 const VARIANTS := 3

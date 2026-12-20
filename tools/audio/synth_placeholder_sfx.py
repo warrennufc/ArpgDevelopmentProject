@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Synthesises Emberfall's placeholder sound effects (Alpha only).
 
+PLACEHOLDER (#74): these are stand-ins for the test floor, not final sounds.
+Issue #74 tracks replacing the whole set.
+
 Every sound is generated from noise, sine waves and simple filters, so it is
 original and free to ship. Each key gets VARIANTS takes with a different
 seed. Output: assets/audio/sfx/<key>_<n>.wav, 44.1 kHz, mono, 16-bit.
