@@ -44,6 +44,8 @@ Stay inside your department's folders (see the layout table in the README). If a
 
 - Every new piece of logic gets a test in `tests/unit/test_<topic>.gd`. Test files extend `res://tests/test_case.gd`; methods starting with `test_` run automatically.
 - Tests may `await tree.physics_frame` to run the game for a few frames (see `test_main_scene.gd`).
+- A test that hits a GDScript runtime error (including a failed built-in `assert()`) is reported as FAIL, even if it made assertions first. `push_error()` does not fail a test.
+- `tests/fixtures/` holds fixtures for the runner's own self-test (`tools/ci/check_test_runner.sh`); they are not part of the suite. To run one folder: `godot --headless --script res://tests/test_runner.gd -- --test-dir=res://tests/<folder>`.
 - Run `GODOT=/path/to/godot tools/ci/run_tests.sh` before pushing.
 
 ## Scenes and assets
