@@ -52,6 +52,19 @@ Directions are for a right-handed hero. "Main hand" is the right hand.
 - **Staff.** Held upright in the main hand by the side when moving, and with both hands across the body (quarterstaff style, hands a shoulder width apart) for a melee guard. On a cast, the staff head points at the target or the butt strikes the ground.
 - **Our clips.** The captured UAL spell clips cast with the off hand. `carry.py --mode wand` mirrors them so the wand hand casts (`<clip>_wand`), turns the wand to point along the reach at the target as the arm extends, and holds the focus palm-up in front of the chest. The wand is re-seated like a baton (60° tilt, so it continues the forearm line). Idle, walk and run get `<clip>_wandready`: wand low in front of the right hip pointing ahead and down, focus in front of the stomach. Staff: no staff model yet.
 
+## Holds built from the hold rules (2026-12-20)
+
+M's redirection: holds first (stand, walk, run), swings later, one skill at a time. The rules are the hold rules doc, section 5; the numbers we build are in `tools/animation/hold_spec.py`. What the build taught us about this rig, measured:
+
+- **A relaxed fist holds a shaft about 55 degrees to the forearm.** So an upright bow or staff needs a near-level forearm (elbow near a right angle), and a low straight arm tips the top far forward. The staff hand rides just above the elbow; the bow hand sits on a level forearm.
+- **A hanging tool is a hook grip, not a power grip.** The one-handed axe hangs head-down (elevation -61) from fingers hooked 40 degrees across the haft, 20 cm from the butt, on a straight arm. Held nearer the head, the butt runs into the forearm.
+- **A carried shield hangs from the pelvis, not the chest.** In a hunched stance a guard fixed to the chest folds the forearm into the belly. The targe guard uses an upright frame, forward measured from the pelvis (from the shoulder in the run, where the whole trunk leans), following half the chest's heading.
+- **A two-handed block rides the chest.** Hands fixed to the travel line make both arms pump 9-12 degrees in the walk; riding the chest's heading fully brings that to 6-7.
+- **The string hand cannot rest on the string** of a bow held at the bow-hand side without the arm crossing through the belly, so the string arm stays free.
+- **In the run the knife arms are the captured arms.** Any hold laid over them pumps less than the capture does.
+
+Results on the castaway hero (18 clips): every clip inside the clipping check (weapon 1 cm, arm 1.5 cm; worst weapon 0.7, worst arm 1.5), every wrist inside its limit, 103 of 132 rule rows pass. The 29 that do not are listed with measured values and proposed spec changes in the project file `animation/hold_checks/spec_gaps_from_build.md`.
+
 ## Measured reach at contact (attack ranges)
 
 M approved on 2026-12-20 cutting the two-handed axe's range from 3.0 m to 2.5 m and scaling every weapon's range to its real hold and swing. Measured on the castaway body of PR 61 (1e8d858) and the warrior kit. Reach is from the hero's root at the start of the clip to the weapon's farthest point at the clip's `contact` marker (the real point of contact, read off the baked clip). The proposed range follows spec 0004's rule, reach at contact >= range - 0.3 m.

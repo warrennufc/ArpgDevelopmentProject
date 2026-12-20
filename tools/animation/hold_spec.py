@@ -29,55 +29,65 @@ def gait_of(clip):
     return "run" if "run" in clip or "jog" in clip else "walk" if "walk" in clip else "stand"
 
 
-_SPARTH = dict(left=(0.20, -0.10, 1.07), haft=direction(40, 68), edge=direction(0, 37))
-_AXE = dict(hand=(0.07, 0.27, 0.96), haft=direction(-35, 8))
-_BOW = dict(hand=(0.30, -0.18, 1.05), lean=10.0, cant=12.0, face=direction(0, -60), brace=0.12)
-_SKEANS = dict(left=(0.20, -0.15, 1.11), right=(0.20, 0.15, 1.11),
+_SPARTH = dict(left=(0.21, -0.10, 1.02), haft=direction(42, 68), edge=direction(0, 37))
+_AXE = dict(hand=(0.09, 0.27, 0.90), haft=direction(-65, 8))
+# An upright bow needs a near-level forearm: with a relaxed wrist the stave stands about 55
+# degrees to the forearm, so a low straight arm would tip it far forward. The string hand
+# stays free: reaching the string at the bow-hand side takes the arm through the belly.
+_BOW = dict(hand=(0.30, -0.16, 1.13), lean=12.0, cant=18.0, face=direction(0, 10), brace=0.12)
+_SKEANS = dict(left=(0.21, -0.14, 1.10), right=(0.21, 0.14, 1.10),
                tip_left=direction(20, 8), tip_right=direction(20, -8))
-_WAND = dict(hand=(0.10, 0.27, 0.95), tip=direction(-45, 10), focus=(0.22, -0.06, 1.11))
-# The spec asks for the hand 5-15 cm forward with the elbow at 80-100 degrees and the upper
-# arm by the ribs; with a 28 cm forearm those cannot all hold, so the hand sits 26 cm
-# forward (elbow and upper arm kept, reported to the spec's author).
-_STAFF = dict(hand=(0.26, 0.22, 1.17), shaft=direction(80, 0))
+_WAND = dict(hand=(0.14, 0.27, 0.915), tip=direction(-45, 10), focus=(0.20, -0.06, 1.185))
+# The hand numbers are where the staff's centre line passes through the fist; the palm the
+# checks measure sits about 5 cm outside it. A level forearm and an upright staff need the
+# wrist cocked, so the hand rides just above the elbow (elbow a little past a right angle).
+_STAFF = dict(hand=(0.20, 0.19, 1.185), shaft=direction(78, 0))
 
 HOLDS = {
     # 5.1 both hands always on the haft; the arms and the axe move as one block
     "sparth": {
         "stand": dict(_SPARTH, pump=0.0),
-        "walk": dict(_SPARTH, pump=0.0),
-        "run": dict(_SPARTH, left=(0.15, -0.10, 1.07), haft=direction(37, 68), pump=0.0),
+        # "ride": how far the hold turns with the chest rather than the travel line; a
+        # two-handed block rides it fully, which is what keeps the arms from pumping
+        "walk": dict(_SPARTH, left=(0.24, -0.10, 1.00), pump=0.0, ride=1.0),
+        "run": dict(_SPARTH, left=(0.22, -0.05, 0.99), haft=direction(27, 72), pump=0.0, ride=1.0),
     },
     # 5.2 the axe hangs loose in the right hand
     "axe": {
         "stand": dict(_AXE, pump=0.0),
-        "walk": dict(_AXE, pump=0.5),
-        "run": dict(hand=(0.16, 0.26, 1.00), haft=direction(-22, 5), pump=0.33),
+        "walk": dict(_AXE, pump=0.2),
+        "run": dict(hand=(0.16, 0.26, 0.97), haft=direction(-22, 5), pump=0.33),
     },
-    # 5.2 the targe guards the belly: wrist from the shield-arm shoulder in the chest's own
-    # frame (it is locked to the trunk), and the face turned out to the shield side
-    "targe": dict(wrist=(0.142, 0.218, -0.36), face_out=20.0, grip_from_head=0.40),
-    # 5.3 bow low and upright in the left hand, string hand on the string (not in the run)
+    # 5.2 the targe guards the belly: wrist (forward, inward, up) from the shield-arm
+    # shoulder (standing and walking the forward part is from the pelvis) in an upright
+    # frame that follows half the chest's heading, and the face
+    # turned out to the shield side
+    "targe": dict(wrist=(0.21, 0.23, -0.28), face_out=20.0, grip_from_head=0.55),
+    # 5.3 bow low and upright in the left hand, the string arm free
     "bow": {
-        "stand": dict(_BOW, string=True, pump=0.0),
-        "walk": dict(_BOW, string=True, pump=0.0),
+        "stand": dict(_BOW, string=False, pump=0.0, free=1.0),
+        "walk": dict(_BOW, string=False, pump=0.2, free=1.0),
         "run": dict(_BOW, string=False, pump=0.33, free=0.66),
     },
     # 5.4 two knives loose and low in front of the belly
     "skeans": {
         "stand": dict(_SKEANS, pump=0.0),
         "walk": dict(_SKEANS, pump=0.5),
-        "run": dict(_SKEANS, left=(0.20, -0.20, 1.10), right=(0.20, 0.20, 1.10), pump=0.8),
+        # in the run the arms keep their whole captured pump, the knives ride in the fists
+        "run": dict(_SKEANS, pump=1.0, free=True),
     },
     # 5.6 wand low by the right hip, focus cupped before the stomach
     "wand": {
         "stand": dict(_WAND, pump=0.0, focus_pump=0.0),
-        "walk": dict(_WAND, pump=0.66, focus_pump=0.0),
-        "run": dict(_WAND, focus=(0.16, -0.08, 1.11), pump=0.66, focus_pump=0.33),
+        # focus_ride: the cupped hand turns with the chest (see "ride" above); focus_free: in
+        # the run the orb arm keeps this share of its captured swing instead of the cup
+        "walk": dict(_WAND, hand=(0.14, 0.27, 0.905), focus=(0.20, -0.045, 1.18), pump=0.35, focus_pump=0.0, focus_ride=1.0),
+        "run": dict(_WAND, pump=0.66, focus_pump=0.0, focus_free=0.6),
     },
     # 5.5 walking staff upright in the right hand
     "staff": {
         "stand": dict(_STAFF, pump=0.0),
-        "walk": dict(_STAFF, pump=0.5),
+        "walk": dict(hand=(0.20, 0.21, 1.195), shaft=direction(75, 0), pump=0.25),
         "run": dict(hand=(0.26, 0.24, 1.10), shaft=direction(50, 0), pump=0.33),
     },
 }

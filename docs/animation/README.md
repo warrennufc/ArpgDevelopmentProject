@@ -85,13 +85,24 @@ python tools/animation/two_hand.py --blend /tmp/warrior_grips.blend --weapon Mai
 
 ## Weapon-ready carry over locomotion
 
-`tools/animation/carry.py` replaces only the arms over a captured idle, walk or run. It works in the chest's frame, so the weapon still bobs with the stride. The rules each mode follows, with sources, are in [weapon-handling.md](weapon-handling.md) (reset 2026-12-20 after M's review).
+`tools/animation/carry.py` replaces only the arms over a captured idle, walk or run, so the legs, hips and trunk keep the captured motion. Since M's redirection (2026-12-20: holds first, swings later, one skill at a time) every mode builds its hold from numbers:
 
-- `--mode polearm`: `<clip>_carry`, the barbarian hold (left hand low at the butt, right hand higher, head above the right shoulder). Writes `grip_<weapon>_2h`.
-- `--mode bow`: `<clip>_bowready`, the bow carried low at the side (`--bow-style ready` gives the archery low ready instead).
-- `--mode axeshield`: `<clip>_shieldready` for locomotion and `<clip>_targe` (targe guard only) for the sword combo. Re-seats the axe and rewrites `grip_<weapon>`.
-- `--mode daggers`: `<clip>_daggerready`, the knife guard. Re-seats both skeans and rewrites their grips.
-- `--mode wand`: `<clip>_wandready` and mirrored casts `<clip>_wand`. Re-seats the wand.
+- **The rules**: the hold rules doc (section 5), written by the skill animations thread. Its ranges live in `hold_spec.json`; `hold_checks.py GLB` scores an exported glb against them (plain Python, no Blender).
+- **What we build**: `hold_spec.py`, the hand positions and weapon angles the rig can actually reach inside those ranges, per weapon and per gait. Each number that leaves a range says why in a comment.
+- **No clipping**: `clearance.py` fits a proxy of the body (trunk slices, head, limb capsules). The planners price any arm or weapon inside it, and `Push` walks a hold out until it clears by 3 cm. `clip_clearance.py -- BLEND --weapons A,B [--shield X] --clips ...` reports what is left, in cm.
+- **Human wrists**: `HandPlan` picks the hand's roll about the haft and the elbow's swing per frame so the wrist stays in its band; `clip_checks.py` reports them.
+
+Modes (each writes `<clip>_<suffix>` for every clip in `--clips`):
+
+- `--mode polearm`: `_carry`, both hands on the sparth, haft rising to the right. Rides the chest fully, so the arms do not pump. Writes `grip_<weapon>_2h`.
+- `--mode axeshield`: `_shieldready`, the axe hanging head-down from a loose hook grip on a straight arm, the targe in front of the belly. The guard hangs in an upright frame measured from the pelvis (from the shoulder in the run). `--guard` clips get the shield arm only (`_targe`).
+- `--mode bow`: `_bowready`, the bow upright in the left hand on a near-level forearm, the string arm free. The bow is a PLACEHOLDER mesh.
+- `--mode daggers`: `_daggerready`, two knives loose in front of the belly; in the run the arms keep their captured pump.
+- `--mode wand`: `_wandready`, wand low by the right hip, focus cupped before the stomach (in the run the orb rides the damped captured arm). Also the mirrored casts `<clip>_wand`.
+- `--mode staff`: `_staff`, a walking staff upright in the right hand. PLACEHOLDER mesh (issue #78).
+- `--mode append --source BLEND --weapon NAME`: brings a weapon from another clips blend onto this rig.
+
+A rebuild replaces a clip of the same name. Finish every exported glb with Art's `half_joints.py -- IN OUT`.
 
 Keyed attacks that start and end in those stances: `key_twohand.py` (sparth), `key_daggers.py` (skeans), `key_bow.py --base idle_bowready` (bow shot).
 
@@ -108,6 +119,22 @@ python tools/animation/key_bow.py --blend $B/daggers.blend --base idle_bowready 
 python tools/animation/key_daggers.py --blend $B/weapons_v3.blend --out $B/weapons_v3b.blend
 python tools/animation/carry.py --mode wand --blend $B/weapons_v3b.blend --weapon MainHand_Wand --shield OffHand_Focus --tilt 60 \
     --clips idle,walk,run_jog_100style --casts spell_enter,spell_idle,spell_cast,spell_exit --out $B/weapons_v3c.blend
+```
+
+The holds alone (all six setups on the castaway hero, about 17 minutes), then the checks:
+
+```
+C=idle,walk,run_jog_100style
+python tools/animation/carry.py --mode bow --blend $B/keyed.blend --clips $C --out $B/h1.blend
+python tools/animation/carry.py --mode axeshield --blend $B/h1.blend --weapon MainHand_BeardedAxe --butt 0.07 --clips $C --out $B/h2.blend
+python tools/animation/carry.py --mode daggers --blend $B/h2.blend --weapon MainHand_Skean --shield OffHand_Skean --clips $C --out $B/h3.blend
+python tools/animation/carry.py --mode wand --blend $B/h3.blend --weapon MainHand_Wand --shield OffHand_Focus --tilt 60 --clips $C --out $B/h4.blend
+python tools/animation/carry.py --mode staff --blend $B/h4.blend --clips $C --out $B/h5.blend
+python tools/animation/carry.py --mode append --blend $B/h5.blend --weapon MainHand_Sparth --source $B/warrior_2h.blend --out $B/h6.blend
+python tools/animation/carry.py --mode polearm --blend $B/h6.blend --weapon MainHand_Sparth --clips idle,walk_heavy,run_heavy --out $B/holds.blend
+python tools/animation/clip_clearance.py -- $B/holds.blend --weapons MainHand_Sparth --clips idle_carry,walk_heavy_carry,run_heavy_carry
+python tools/animation/clip_checks.py -- $B/holds.blend --clips idle_carry,walk_heavy_carry,run_heavy_carry
+python tools/animation/hold_checks.py holds.glb   # after the glb export
 ```
 
 Godot: play the stance clip for the equipped weapon set and lay `grip_<weapon>` (fingers only) on top. The old `<clip>_2h` sparth attacks are gone; use `twohand_*`.
