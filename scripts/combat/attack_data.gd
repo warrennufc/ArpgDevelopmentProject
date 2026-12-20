@@ -25,6 +25,11 @@ enum Weight { LIGHT, MEDIUM, HEAVY }
 @export var burst_radius: float = 0.0
 ## Share of damage dealt by the burst to enemies other than the struck one.
 @export var burst_damage_fraction: float = 0.0
+## Seconds a buffered press stays alive (spec 0003 section 2). A press is
+## dropped if it was made more than this long before the tick its attack
+## could start (end of recovery, or the first tick after a dodge). Moves to
+## CombatFeel when that resource exists. Not scaled by attack speed.
+@export var input_buffer_time: float = 0.3
 ## Picks the hit feedback row (#24).
 @export var weight := Weight.MEDIUM
 ## Metres pushed directly away from the hero over 0.12 s.

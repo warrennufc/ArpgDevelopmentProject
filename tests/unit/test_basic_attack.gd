@@ -1,48 +1,5 @@
-extends "res://tests/test_case.gd"
+extends "res://tests/unit/basic_attack_case.gd"
 ## Spec 0002: basic attack phases, buffering and cancels.
-
-const DELTA := 1.0 / 60.0
-const ATTACKS := {
-	&"warrior_axe_basic": [0.40, 0.45, 18.0],
-	&"ranger_bow_basic": [0.35, 0.30, 13.0],
-	&"mage_staff_basic": [0.32, 0.38, 12.0],
-}
-
-var events: Array[String] = []
-var frame := 0
-
-
-func before_each() -> void:
-	events.clear()
-	frame = 0
-
-
-func _load(id: StringName) -> AttackData:
-	return load("res://data/skills/%s.tres" % id) as AttackData
-
-
-func _attack(id: StringName) -> BasicAttack:
-	var attack := BasicAttack.new(_load(id))
-	attack.started.connect(func(_aim: Vector3) -> void: events.append("start@%d" % frame))
-	attack.contact.connect(func(_aim: Vector3) -> void: events.append("contact@%d" % frame))
-	attack.finished.connect(func() -> void: events.append("end@%d" % frame))
-	return attack
-
-
-func _run(attack: BasicAttack, frames: int, held := false) -> void:
-	for i in frames:
-		frame += 1
-		attack.step(DELTA, held)
-
-
-func _frame_of(prefix: String, nth := 0) -> int:
-	var found := 0
-	for event in events:
-		if event.begins_with(prefix + "@"):
-			if found == nth:
-				return int(event.get_slice("@", 1))
-			found += 1
-	return -1
 
 
 func test_data_matches_spec_table() -> void:
@@ -56,22 +13,35 @@ func test_data_matches_spec_table() -> void:
 	assert_almost_eq(_load(&"warrior_axe_basic").single_target_dps(), 21.18, 0.01)
 	assert_almost_eq(_load(&"ranger_bow_basic").single_target_dps(), 20.0, 0.01)
 	assert_almost_eq(_load(&"mage_staff_basic").single_target_dps(), 17.14, 0.01)
+	# M 2026-12-20: the two-handed axe reaches 2.5 m (spec 0004 section 5a).
+	assert_almost_eq(_load(&"warrior_axe_basic").attack_range, 2.5, 0.0001)
+	for id: StringName in ATTACKS:
+		assert_almost_eq(_load(id).input_buffer_time, 0.3, 0.0001, "%s buffer window" % id)
 
 
 func test_phases_land_on_time_for_each_class() -> void:
-	for id: StringName in ATTACKS:
-		before_each()
-		var attack := _attack(id)
-		attack.press(Vector3.FORWARD)
-		_run(attack, 120)
-		var windup_frames := roundi(ATTACKS[id][0] / DELTA)
-		var total_frames := roundi((ATTACKS[id][0] + ATTACKS[id][1]) / DELTA)
-		# press() is read before step() on the same physics tick, so frame 1
-		# (the first step) is the input tick.
-		assert_eq(_frame_of("start"), 1, "%s starts on the input tick" % id)
-		assert_true(absi(_frame_of("contact") - windup_frames) <= 1, "%s contact %s" % [id, events])
-		assert_true(absi(_frame_of("end") - total_frames) <= 1, "%s end %s" % [id, events])
-		assert_eq(events.size(), 3, "%s fires once: %s" % [id, events])
+	# Spec 0003 moves physics to 120 Hz, so pin both rates. A phase ends on
+	# the first tick whose elapsed time reaches it (the start tick counts):
+	# the staff's 0.32 s windup is 38.4 ticks at 120 Hz, so contact is tick
+	# 39; the axe's 0.40 s is exactly 48 ticks, the EPSILON edge case.
+	for hz: int in [60, 120]:
+		var delta := 1.0 / hz
+		for id: StringName in ATTACKS:
+			before_each()
+			var attack := _attack(id)
+			attack.press(Vector3.FORWARD)
+			_run(attack, hz * 2, false, delta)
+			var windup: float = ATTACKS[id][0]
+			var total: float = windup + ATTACKS[id][1]
+			var label := "%s at %d Hz: %s" % [id, hz, events]
+			# press() is read before step() on the same physics tick, so frame
+			# 1 (the first step) is the input tick.
+			assert_eq(_frame_of("start"), 1, "starts on the input tick, " + label)
+			assert_eq(_frame_of("contact"), ceili(windup * hz - 0.001), "contact, " + label)
+			assert_eq(_frame_of("end"), ceili(total * hz - 0.001), "end, " + label)
+			assert_eq(events.size(), 3, "fires once, " + label)
+	assert_eq(ceili(0.32 * 120 - 0.001), 39)
+	assert_eq(ceili(0.40 * 120 - 0.001), 48)
 
 
 func test_holding_repeats_with_no_idle_frames() -> void:
@@ -85,7 +55,7 @@ func test_holding_repeats_with_no_idle_frames() -> void:
 func test_press_during_recovery_fires_once_on_first_legal_frame() -> void:
 	var attack := _attack(&"warrior_axe_basic")
 	attack.press(Vector3.FORWARD)
-	_run(attack, 30)
+	_run(attack, 40)  # 0.67 s: in recovery, 0.18 s before the first legal tick
 	assert_eq(attack.phase, BasicAttack.Phase.RECOVERY)
 	attack.press(Vector3.LEFT)
 	attack.press(Vector3.RIGHT)
@@ -99,7 +69,9 @@ func test_later_press_replaces_buffered_aim() -> void:
 	var aims: Array[Vector3] = []
 	attack.started.connect(func(aim: Vector3) -> void: aims.append(aim))
 	attack.press(Vector3.FORWARD)
+	_run(attack, 30)  # 0.5 s of 0.70: inside the 0.3 s buffer window
 	attack.press(Vector3.LEFT)
+	_run(attack, 1)
 	attack.press(Vector3.RIGHT)
 	_run(attack, 60)
 	assert_eq(aims, [Vector3.FORWARD, Vector3.RIGHT] as Array[Vector3])
@@ -230,10 +202,6 @@ func test_dodge_with_no_time_frees_the_next_tick() -> void:
 	attack.press(Vector3.RIGHT)
 	_run(attack, 1)
 	assert_eq(_frame_of("start"), 2)
-
-
-func _contact_delay(nth: int) -> int:
-	return _frame_of("contact", nth) - _frame_of("start", nth)
 
 
 func test_buffered_press_from_idle_lands_contact_like_a_fresh_press() -> void:

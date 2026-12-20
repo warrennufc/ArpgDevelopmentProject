@@ -5,7 +5,9 @@ extends RefCounted
 ## drive it one physics frame at a time.
 ##
 ## Each frame: call press() if the attack action was just pressed, then
-## step(delta, held). Movement input calls request_move(); a dodge calls
+## step(delta, held). Movement input calls request_move(new_input), with
+## new_input true when a WASD key went down or the floor was clicked this
+## frame; a dodge calls
 ## request_dodge(), which cancels any phase at once. Read all input (press,
 ## request_dodge, request_move) before step() so same-tick priority works:
 ## a press only starts inside step(), so a dodge on the same tick drops it
@@ -33,16 +35,17 @@ var phase := Phase.IDLE
 var elapsed := 0.0
 
 var _aim := Vector3.ZERO
-## PLACEHOLDER: a buffered press never expires yet; spec 0003's 0.3 s window
-## lands with the player wiring (issue #68).
 var _has_buffered_press := false
 var _buffered_aim := Vector3.ZERO
+## Seconds since the buffered press; it expires past data.input_buffer_time.
+var _buffer_age := 0.0
 ## Whether the buffer slot was filled by a press on this tick, and what the
 ## slot held before that, so a same-tick dodge can drop only this tick's
 ## press and keep a press buffered on an earlier tick (QA, #35).
 var _buffered_this_tick := false
 var _prev_had_buffer := false
 var _prev_buffered_aim := Vector3.ZERO
+var _prev_buffer_age := 0.0
 var _dodged_this_tick := false
 ## A press made while idle this tick; step() starts it.
 var _has_pending_start := false
@@ -82,8 +85,10 @@ func press(aim: Vector3) -> void:
 			_buffered_this_tick = true
 			_prev_had_buffer = _has_buffered_press
 			_prev_buffered_aim = _buffered_aim
+			_prev_buffer_age = _buffer_age
 		_has_buffered_press = true
 		_buffered_aim = aim
+		_buffer_age = 0.0
 
 
 func has_buffered_press() -> bool:
@@ -99,6 +104,7 @@ func is_dodging() -> bool:
 func step(delta: float, held: bool = false, hold_aim: Vector3 = Vector3.ZERO) -> void:
 	_buffered_this_tick = false
 	_dodged_this_tick = false
+	_age_buffer(delta)
 	if is_dodging():
 		_dodge_left = maxf(_dodge_left - delta, 0.0)
 		return
@@ -130,8 +136,19 @@ func step(delta: float, held: bool = false, hold_aim: Vector3 = Vector3.ZERO) ->
 
 
 ## Whether the hero may walk this frame. Movement during recovery cancels
-## it; during windup the hero is rooted.
-func request_move() -> bool:
+## it; during windup the hero is rooted. new_input is true when a movement
+## key went down or the floor was clicked this frame: that is a later intent
+## than a press buffered on an earlier tick, so it clears it (spec 0003, one
+## slot, last press wins). A key that was already held does not, so attacking
+## while strafing still works. A press made on this same tick is kept.
+func request_move(new_input: bool = false) -> bool:
+	if new_input:
+		if _buffered_this_tick:
+			# This tick's press stays, but the earlier one it replaced is
+			# older than the move, so a same-tick dodge must not restore it.
+			_prev_had_buffer = false
+		else:
+			_has_buffered_press = false
 	if phase == Phase.WINDUP:
 		return false
 	cancel_recovery()
@@ -143,13 +160,15 @@ func request_move() -> bool:
 ## An attack pressed on the same tick loses to the dodge and is dropped;
 ## a press buffered on an earlier tick is kept. For dodge_time seconds no
 ## attack starts (an attack never cancels a dodge); presses made then are
-## buffered and fire on the first step after the dodge ends.
+## buffered and fire on the first step after the dodge ends, if they are
+## still within data.input_buffer_time by then.
 func request_dodge(dodge_time: float = 0.0) -> bool:
 	if _buffered_this_tick:
 		# Drop this tick's press but restore what an earlier tick buffered.
 		_buffered_this_tick = false
 		_has_buffered_press = _prev_had_buffer
 		_buffered_aim = _prev_buffered_aim
+		_buffer_age = _prev_buffer_age
 	_dodged_this_tick = true
 	if _has_pending_start:
 		_has_pending_start = false
@@ -164,6 +183,19 @@ func request_dodge(dodge_time: float = 0.0) -> bool:
 func cancel_recovery() -> void:
 	if phase == Phase.RECOVERY:
 		_end()
+
+
+## Ages the buffered press by one tick and drops it once it is older than
+## the buffer window. Runs first in step(), so on the tick an attack could
+## start the age equals how early the press was made, measured on the
+## attack clock like spec 0003's worked example: a press read when elapsed
+## is 0.60 s is 0.25 s early for a recovery that ends at 0.85 s.
+func _age_buffer(delta: float) -> void:
+	if not _has_buffered_press:
+		return
+	_buffer_age += delta
+	if _buffer_age > data.input_buffer_time + EPSILON:
+		_has_buffered_press = false
 
 
 func _start(aim: Vector3) -> void:
