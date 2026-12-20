@@ -6,10 +6,16 @@ extends RefCounted
 ## pipeline. Every imported material is swapped for a ShaderMaterial that keeps
 ## its textures: hair cards (material named "HairCards", alpha cut-out strand
 ## texture) get hair.gdshader, everything else painterly.gdshader.
+## Non-hair materials that use transparency (alpha scissor, blend, hash) are
+## left as imported, because painterly.gdshader is opaque and would fill in
+## torn edges and cut-outs. Running apply() twice is safe: already restyled
+## surfaces are ShaderMaterials and are skipped.
 
 const PAINTERLY := preload("res://assets/shaders/painterly.gdshader")
 const HAIR := preload("res://assets/shaders/hair.gdshader")
 const HAIR_PREFIX := "HairCards"
+## Painterly emission for an imported multiplier of 1.0 (keeps the ember bright).
+const EMISSION_SCALE := 3.0
 
 
 ## Returns how many surfaces were restyled.
@@ -24,7 +30,7 @@ static func apply(root: Node) -> int:
 			continue
 		for s in mi.mesh.get_surface_count():
 			var src := mi.get_active_material(s) as BaseMaterial3D
-			if src == null:
+			if src == null or not should_restyle(src):
 				continue
 			mi.set_surface_override_material(s, restyle(src))
 			count += 1
@@ -33,6 +39,11 @@ static func apply(root: Node) -> int:
 
 static func is_hair(src: BaseMaterial3D) -> bool:
 	return src.resource_name.begins_with(HAIR_PREFIX)
+
+
+## Hair always; anything else only when it is opaque.
+static func should_restyle(src: BaseMaterial3D) -> bool:
+	return is_hair(src) or src.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
 
 
 static func restyle(src: BaseMaterial3D) -> ShaderMaterial:
@@ -48,7 +59,8 @@ static func restyle(src: BaseMaterial3D) -> ShaderMaterial:
 	sm.set_shader_parameter("albedo_tex", src.albedo_texture)
 	sm.set_shader_parameter("albedo_color", src.albedo_color)
 	sm.set_shader_parameter("emission_tex", src.emission_texture)
-	sm.set_shader_parameter("emission_energy", 3.0 if src.emission_enabled else 0.0)
+	var glow := EMISSION_SCALE * src.emission_energy_multiplier if src.emission_enabled else 0.0
+	sm.set_shader_parameter("emission_energy", glow)
 	var mr: Texture2D = src.metallic_texture if src.metallic_texture else src.roughness_texture
 	sm.set_shader_parameter("mr_tex", mr)
 	sm.set_shader_parameter("metallic_scale", 1.0 if src.metallic_texture else src.metallic)

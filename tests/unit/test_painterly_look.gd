@@ -49,3 +49,41 @@ func test_other_materials_get_painterly_and_keep_colour() -> void:
 	assert_eq(sm.shader, PainterlyLook.PAINTERLY)
 	assert_eq(sm.get_shader_parameter("albedo_color"), Color(0.8, 0.6, 0.5))
 	m.free()
+
+
+func test_non_hair_cut_out_is_left_alone() -> void:
+	var m := _model()
+	var rag := MeshInstance3D.new()
+	rag.mesh = QuadMesh.new()
+	var torn := StandardMaterial3D.new()
+	torn.resource_name = "RagEdge"
+	torn.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	rag.mesh.surface_set_material(0, torn)
+	m.add_child(rag)
+	assert_eq(PainterlyLook.apply(m), 2)
+	assert_eq(rag.get_surface_override_material(0), null)
+	assert_eq(rag.get_active_material(0), torn)
+	m.free()
+
+
+func test_apply_twice_is_safe() -> void:
+	var m := _model()
+	PainterlyLook.apply(m)
+	var body := m.get_child(0) as MeshInstance3D
+	var first := body.get_surface_override_material(0)
+	assert_eq(PainterlyLook.apply(m), 0)
+	assert_eq(body.get_surface_override_material(0), first)
+	m.free()
+
+
+func test_emission_strength_is_carried_over() -> void:
+	var dim := StandardMaterial3D.new()
+	dim.emission_enabled = true
+	dim.emission_energy_multiplier = 0.5
+	var bright := StandardMaterial3D.new()
+	bright.emission_enabled = true
+	bright.emission_energy_multiplier = 2.0
+	var off := StandardMaterial3D.new()
+	assert_almost_eq(PainterlyLook.restyle(dim).get_shader_parameter("emission_energy"), 1.5)
+	assert_almost_eq(PainterlyLook.restyle(bright).get_shader_parameter("emission_energy"), 6.0)
+	assert_almost_eq(PainterlyLook.restyle(off).get_shader_parameter("emission_energy"), 0.0)
