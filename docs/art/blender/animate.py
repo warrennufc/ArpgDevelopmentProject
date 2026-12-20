@@ -14,6 +14,7 @@ Every attack is keyed as windup -> contact -> recovery. The contact time of
 each action is the moment Godot fires the hit (see data/skills/*.tres); keep
 CONTACT below in sync with those files.
 """
+import json
 import math
 import os
 import sys
@@ -624,6 +625,7 @@ SEAT_FLIP = {"MainHand_Staff"}
 
 
 HELD = ("MainHand_", "OffHand_")
+SEAT_BOX = {}  # held item -> its art-pipeline bounding box corners (local), the seat reference
 
 
 def add_grip_bones(arm):
@@ -640,6 +642,8 @@ def add_grip_bones(arm):
     if not held:
         return {}
     keep = {ob.name: ob.matrix_world.copy() for ob in held}
+    for ob in held:  # before _setup_bow rebuilds the bow string, which moves the box
+        SEAT_BOX[ob.name] = [Vector(c) for c in ob.bound_box]
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.mode_set(mode="EDIT")
     eb = arm.data.edit_bones
@@ -663,7 +667,66 @@ def add_grip_bones(arm):
     return out
 
 
-def seat_pose(arm, data, grips):
+# Hold tuning on top of PR 54's hold clips, picked by M's 8-way swarm (20 Dec, two rounds, 16 variants
+# each): the bow turned string-toward-the-archer with the fist on the stave, and the two-handed axe
+# held out in front at its balance (hands ~40-48 cm ahead of the pelvis, elbows bent) instead of
+# against the body. HOLD_VARIANT=<json> overrides it for the next swarm.
+HOLD_TUNE = {
+    "warrior": {"reach": [0.18, 0.0, 0.12], "slide": 0.45, "pitch": 10},
+    "ranger": {"spin": 180, "slide": -0.03},
+}
+HOLD_VARIANT = json.load(open(os.environ["HOLD_VARIANT"])) if os.environ.get("HOLD_VARIANT") else HOLD_TUNE
+HOLDS = ("idle", "walk", "run")
+
+
+def hero_axes(arm):
+    """World forward, right, up of the kit from its rest feet (forward = heel to toe)."""
+    mw = arm.matrix_world
+    b = arm.data.bones
+    fwd = (mw @ b["LeftToes"].head_local) - (mw @ b["LeftFoot"].head_local)
+    fwd.z = 0
+    fwd.normalize()
+    up = Vector((0, 0, 1))
+    return fwd, fwd.cross(up), up
+
+
+def _box(ob):
+    return SEAT_BOX.get(ob.name) or [Vector(c) for c in ob.bound_box]
+
+
+def adjust_frame(frame, ob, pivot, adj, axes):
+    """Apply a hold variant to a held item's seat frame (world, bounding-box centre).
+
+    adj keys: spin (deg, about the item's long axis), slide (m, hands move that
+    far toward the far end, i.e. the item moves the other way), pitch (deg,
+    far end up about the hero's right axis), yaw (deg, far end swings forward
+    about the hero's up axis), all through the grip at pivot.
+    """
+    ext = [max(c[i] for c in _box(ob)) - min(c[i] for c in _box(ob)) for i in range(3)]
+    ax = ext.index(max(ext))
+    u = Vector((0, 0, 0))
+    u[ax] = 1.0
+    if adj.get("spin"):
+        frame = frame @ Matrix.Rotation(math.radians(adj["spin"]), 4, "XYZ"[ax])
+    far = frame.to_3x3() @ u
+    if (frame.translation + far - pivot).length < (frame.translation - far - pivot).length:
+        far = -far
+        u = -u
+    if adj.get("slide"):
+        frame = frame @ Matrix.Translation(-u * adj["slide"])
+    fwd, right, up = axes
+    rot = Matrix.Identity(4)
+    if adj.get("pitch"):
+        rot = Matrix.Rotation(math.radians(adj["pitch"]), 4, -right) @ rot
+    if adj.get("yaw"):
+        side = 1.0 if far.dot(right) >= 0 else -1.0
+        rot = Matrix.Rotation(math.radians(adj["yaw"]) * side, 4, up) @ rot
+    if adj.get("pitch") or adj.get("yaw"):
+        frame = Matrix.Translation(pivot) @ rot @ Matrix.Translation(-pivot) @ frame
+    return frame
+
+
+def seat_pose(arm, data, grips, adj=None):
     """Grip-bone matrix_basis that seats each held item as in the clip (hold rules, PR 54).
 
     The retarget lays our bones on the clip's bones with our own roll, so a
@@ -700,7 +763,9 @@ def seat_pose(arm, data, grips):
         f_inv = fix[parent].inverted()
         frame = (bw.to_3x3() @ f_inv @ rel.to_3x3()).to_4x4()
         frame.translation = bw.translation + bw.to_3x3() @ (f_inv @ rel.translation) * scale
-        centre = sum((Vector(c) for c in ob.bound_box), Vector()) / 8
+        if adj and name.startswith(HELD) and not name.endswith("Shard"):
+            frame = adjust_frame(frame, ob, bw.translation, adj, hero_axes(arm))
+        centre = sum(_box(ob), Vector()) / 8
         delta = frame @ Matrix.Translation(-centre) @ ob.matrix_world.inverted()
         pb = arm.pose.bones[grip]
         pb.matrix = arm.matrix_world.inverted() @ delta @ arm.matrix_world @ pb.matrix
@@ -782,13 +847,19 @@ def bake(arm, cls):
         arm.animation_data.action = act
         if isinstance(keys, str):  # a retargeted clip (MOCAP)
             data = clip(keys.split(":", 1)[1])
-            seats = seat_pose(arm, data, grips)
+            adj = HOLD_VARIANT.get(cls) if name in HOLDS else None
+            seats = seat_pose(arm, data, grips, adj)
             frames = retarget(arm, data)
             key_grips(arm, grips, seats, frames)
             tracks = list(arm.animation_data.nla_tracks)
             for t_ in tracks:
                 t_.mute = True
-            mechanics.settle(arm, cls, name, frames, frames[0], frames[-1], legs=False)
+            reach = None
+            if adj and adj.get("reach"):
+                fwd, right, up = hero_axes(arm)
+                f_, r_, u_ = adj["reach"]
+                reach = arm.matrix_world.inverted().to_3x3() @ (fwd * f_ + right * r_ + up * u_)
+            mechanics.settle(arm, cls, name, frames, frames[0], frames[-1], legs=False, reach=reach)
             if bow is not None:
                 mechanics.key_bow(bow[0], name, {frames[0]: 0.0, frames[-1]: 0.0})
             for t_ in tracks:

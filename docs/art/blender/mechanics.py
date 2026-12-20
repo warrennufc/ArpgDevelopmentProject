@@ -198,10 +198,13 @@ def _haft_in_hand(arm, weapon):
     return (hand.inverted() @ in_arm).normalized()
 
 
-def settle(arm, cls, action_name, key_frames, start, end, legs=True):
+def settle(arm, cls, action_name, key_frames, start, end, legs=True, reach=None):
     """Per-frame pass over the active action: planted feet and two-handed grip.
 
     legs=False leaves the feet alone (retargeted clips already plant them).
+    reach (armature-space Vector) moves the weapon hand that far by IK, hand
+    rotation kept, before the off hand is pinned back onto the haft; used to
+    hold a weapon further from the body than the clip does.
     """
     frames = list(range(start, end + 1))
     names = ["Hips"] + [side + n for side in ("Left", "Right") for n in
@@ -217,6 +220,17 @@ def settle(arm, cls, action_name, key_frames, start, end, legs=True):
                 t = tg.get(f)
                 if t is not None:
                     solved[f].update(_chain_solve(arm, s, f, (side + "UpperLeg", side + "LowerLeg", side + "Foot"), t))
+
+    if reach is not None and reach.length > 1e-4:
+        arm_names = ("RightUpperArm", "RightLowerArm", "RightHand")
+        for f in frames:
+            W = s[f]
+            res = _chain_solve(arm, s, f, arm_names, W["RightHand"].translation + reach)
+            moved = res["RightHand"].translation - W["RightHand"].translation
+            solved[f].update(res)
+            W.update(res)
+            W["RightMiddleProximal"] = W["RightMiddleProximal"].copy()
+            W["RightMiddleProximal"].translation += moved
 
     if cls in TWO_HANDED:  # both hands on a two-handed haft in every clip (M, 20 Dec)
         haft_local = _haft_in_hand(arm, TWO_HANDED[cls])
