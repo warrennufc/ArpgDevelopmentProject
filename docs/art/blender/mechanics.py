@@ -175,6 +175,29 @@ TWO_HANDED = {"warrior": "MainHand_Sparth"}  # class -> weapon held in both hand
 GRIP_FULL, GRIP_FREE = 0.22, 0.42  # off-hand distance to its grip: pinned below, free above
 
 
+def _haft_in_hand(arm, weapon):
+    """The two-handed haft's long axis in the right hand bone's frame.
+
+    Read from the weapon itself (its longest bounding-box axis), because the
+    grip can be re-seated (animate.reseat_weapons); falls back to the art
+    pipeline's rest grip, where hafts run along the hand's -Y.
+    """
+    rest_r = arm.data.bones["RightHand"].matrix_local.to_3x3()
+    ob = bpy.data.objects.get(weapon)
+    if ob is None:
+        return rest_r.inverted() @ Vector((0, -1, 0))
+    bpy.context.view_layer.update()
+    xs = [c[0] for c in ob.bound_box]
+    ys = [c[1] for c in ob.bound_box]
+    zs = [c[2] for c in ob.bound_box]
+    ext = [max(v) - min(v) for v in (xs, ys, zs)]
+    axis = Vector((0, 0, 0))
+    axis[ext.index(max(ext))] = 1.0
+    in_arm = arm.matrix_world.inverted().to_3x3() @ (ob.matrix_world.to_3x3() @ axis)
+    hand = arm.pose.bones["RightHand"].matrix.to_3x3()
+    return (hand.inverted() @ in_arm).normalized()
+
+
 def settle(arm, cls, action_name, key_frames, start, end, legs=True):
     """Per-frame pass over the active action: planted feet and two-handed grip.
 
@@ -196,8 +219,7 @@ def settle(arm, cls, action_name, key_frames, start, end, legs=True):
                     solved[f].update(_chain_solve(arm, s, f, (side + "UpperLeg", side + "LowerLeg", side + "Foot"), t))
 
     if cls in TWO_HANDED:  # both hands on a two-handed haft in every clip (M, 20 Dec)
-        rest_r = arm.data.bones["RightHand"].matrix_local.to_3x3()
-        haft_local = rest_r.inverted() @ Vector((0, -1, 0))
+        haft_local = _haft_in_hand(arm, TWO_HANDED[cls])
         first = s[frames[0]]
         haft0 = (first["RightHand"].to_3x3() @ haft_local).normalized()
         grip = (_palm(first, "Left") - _palm(first, "Right")).dot(haft0)

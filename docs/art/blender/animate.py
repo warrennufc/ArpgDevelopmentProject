@@ -14,6 +14,7 @@ Every attack is keyed as windup -> contact -> recovery. The contact time of
 each action is the moment Godot fires the hit (see data/skills/*.tres); keep
 CONTACT below in sync with those files.
 """
+import math
 import os
 import sys
 
@@ -393,12 +394,13 @@ M_GATHER_DEEP = merge(M_GATHER, {  # the spell is pulled in against the body bef
 # axe properly", both hands on a two-handed haft, human wrists and joints).
 # sample_clips.py caches them; retarget() lays them onto our kits.
 MOCAP = {
-    "warrior": {"idle": "sword_idle_carry", "walk": "walk_heavy_carry", "run": "run_heavy_carry",
+    # Hold clips built to the weapon hold rules (rules doc section 5, castaway_weapon_holds.glb, PR 54).
+    "warrior": {"idle": "idle_carry", "walk": "walk_heavy_carry", "run": "run_heavy_carry",
                 "attack_basic": "twohand_cut", "sundering_strike": "twohand_chop"},
     "warrior_alt": {"idle": "idle_shieldready", "walk": "walk_shieldready", "run": "run_jog_100style_shieldready"},
     "ranger": {"idle": "idle_bowready", "walk": "walk_bowready", "run": "run_jog_100style_bowready"},
     "ranger_alt": {"idle": "idle_daggerready", "walk": "walk_daggerready", "run": "run_jog_100style_daggerready"},
-    "mage": {"idle": "idle_wandready", "walk": "walk_wandready", "run": "run_jog_100style_wandready"},
+    "mage": {"idle": "idle_staff", "walk": "walk_staff", "run": "run_jog_100style_staff"},
     "mage_alt": {"idle": "idle_wandready", "walk": "walk_wandready", "run": "run_jog_100style_wandready"},
 }
 CLIP_CACHE = os.path.join(OUT, "clipcache.json")
@@ -603,6 +605,127 @@ def _walk(bone_):
         yield from _walk(child)
 
 
+def _roll_fix(rest_t, data):
+    """Per bone: our rest frame expressed in the clip bone's frame (swing + roll)."""
+    fix = {}
+    for name, rows in data["rest"].items():
+        if name not in rest_t or name in ("Root", "LeftEye", "RightEye", "Jaw"):
+            continue
+        rs, rt = Matrix(rows), rest_t[name]
+        swing = rt.col[1].rotation_difference(rs.col[1]).to_matrix()
+        fix[name] = rs.inverted() @ (swing @ rt)  # roll-only, in the clip bone's frame
+    return fix
+
+
+# Our kit's name for a weapon -> the clip glb's name (PR 54 castaway_weapon_holds.glb).
+SEAT_ALIAS = {"MainHand_Longbow": "OffHand_Bow"}
+# PR 54's PLACEHOLDER staff runs butt-first along its +Z; ours runs shard-first, so turn ours end for end.
+SEAT_FLIP = {"MainHand_Staff"}
+
+
+HELD = ("MainHand_", "OffHand_")
+
+
+def add_grip_bones(arm):
+    """Give every held item its own grip bone (a child of the bone it hangs on).
+
+    A grip bone starts exactly on its parent, so an unkeyed or identity grip
+    is the art pipeline's seat and the hand-keyed skills keep their look.
+    Retargeted clips key it to the clip's own seat (seat_pose), so the same
+    weapon can sit in the hand the way PR 54's grip planner put it. These are
+    the grip_main / grip_off sockets of spec 0004. Returns {object: grip bone}.
+    """
+    held = [ob for ob in bpy.data.objects
+            if ob.type == "MESH" and ob.name.startswith(HELD) and ob.parent == arm and ob.parent_type == "BONE"]
+    if not held:
+        return {}
+    keep = {ob.name: ob.matrix_world.copy() for ob in held}
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="EDIT")
+    eb = arm.data.edit_bones
+    for parent in sorted({ob.parent_bone for ob in held}):
+        name = parent + "Grip"
+        if name in eb:
+            continue
+        p_ = eb[parent]
+        g = eb.new(name)
+        g.head, g.tail, g.roll = p_.head.copy(), p_.tail.copy(), p_.roll
+        g.parent = p_
+        g.use_deform = False
+    bpy.ops.object.mode_set(mode="OBJECT")
+    out = {}
+    for ob in held:
+        ob.parent_bone = ob.parent_bone if ob.parent_bone.endswith("Grip") else ob.parent_bone + "Grip"
+        bpy.context.view_layer.update()
+        ob.matrix_world = keep[ob.name]
+        out[ob.name] = ob.parent_bone
+    bpy.context.view_layer.update()
+    return out
+
+
+def seat_pose(arm, data, grips):
+    """Grip-bone matrix_basis that seats each held item as in the clip (hold rules, PR 54).
+
+    The retarget lays our bones on the clip's bones with our own roll, so a
+    weapon on its art-pipeline seat can end up tens of degrees off the clip's
+    haft angle (measured 20 Dec: sparth -33 deg against the rules' 40-55).
+    Each weapon's bounding-box-centre frame is placed in its bone exactly as
+    in the clip, mapped through the same roll fix, so the haft angle, the grip
+    point on the haft and the captured finger wrap line up. Clips sampled
+    without seats leave the grips at identity.
+    """
+    seats = data.get("seats", {})
+    out = {}
+    if not seats or not grips:
+        return out
+    muted = [t for t in arm.animation_data.nla_tracks if not t.mute]
+    for t in muted:  # baked tracks would pose the rig under us
+        t.mute = True
+    for pb in arm.pose.bones:
+        pb.matrix_basis = Matrix.Identity(4)
+    bpy.context.view_layer.update()
+    rest_t = {b.name: (arm.matrix_world @ b.matrix_local).to_3x3() for b in arm.data.bones}
+    fix = _roll_fix(rest_t, data)
+    scale = (arm.matrix_world @ arm.data.bones["Hips"].head_local).z / max(data["rest_hips"][2], 1e-3)
+    for name, grip in grips.items():
+        ob = bpy.data.objects[name]
+        src = seats.get(SEAT_ALIAS.get(name, name))
+        parent = grip[:-len("Grip")]
+        if src is None or src["bone"] != parent or grip in out:
+            continue
+        bw = arm.matrix_world @ arm.pose.bones[parent].matrix
+        rel = Matrix(src["rel"])
+        if name in SEAT_FLIP:
+            rel = rel @ Matrix.Rotation(math.pi, 4, "X")
+        f_inv = fix[parent].inverted()
+        frame = (bw.to_3x3() @ f_inv @ rel.to_3x3()).to_4x4()
+        frame.translation = bw.translation + bw.to_3x3() @ (f_inv @ rel.translation) * scale
+        centre = sum((Vector(c) for c in ob.bound_box), Vector()) / 8
+        delta = frame @ Matrix.Translation(-centre) @ ob.matrix_world.inverted()
+        pb = arm.pose.bones[grip]
+        pb.matrix = arm.matrix_world.inverted() @ delta @ arm.matrix_world @ pb.matrix
+        bpy.context.view_layer.update()
+        out[grip] = pb.matrix_basis.copy()
+        pb.matrix_basis = Matrix.Identity(4)
+        print("SEAT", name, "turned", round(math.degrees(delta.to_quaternion().angle), 1), "deg")
+    for t in muted:
+        t.mute = False
+    bpy.context.view_layer.update()
+    return out
+
+
+def key_grips(arm, grips, seats, frames):
+    """Hold every grip bone on its seat (identity when the clip has none) across the action."""
+    for grip in sorted(set(grips.values())):
+        pb = arm.pose.bones[grip]
+        pb.rotation_mode = "QUATERNION"
+        pb.matrix_basis = seats.get(grip, Matrix.Identity(4))
+        for f in (frames[0], frames[-1]):
+            pb.keyframe_insert("rotation_quaternion", frame=f)
+            pb.keyframe_insert("location", frame=f)
+        pb.matrix_basis = Matrix.Identity(4)
+
+
 def retarget(arm, data):
     """Key the active action from a cached clip (sample_clips.py), every frame.
 
@@ -619,13 +742,7 @@ def retarget(arm, data):
     hips_rest_t = arm.matrix_world @ arm.data.bones["Hips"].head_local
     hips_rest_s = Vector(data["rest_hips"])
     scale = hips_rest_t.z / max(hips_rest_s.z, 1e-3)
-    fix = {}
-    for name, rows in data["rest"].items():
-        if name not in rest_t or name in ("Root", "LeftEye", "RightEye", "Jaw"):
-            continue
-        rs, rt = Matrix(rows), rest_t[name]
-        swing = rt.col[1].rotation_difference(rs.col[1]).to_matrix()
-        fix[name] = rs.inverted() @ (swing @ rt)  # roll-only, in the clip bone's frame
+    fix = _roll_fix(rest_t, data)
     order = [b.name for root in arm.data.bones if root.parent is None for b in _walk(root)]
     order = [n for n in order if n in fix]
     prev = {}
@@ -656,6 +773,7 @@ def retarget(arm, data):
 
 def bake(arm, cls):
     arm.animation_data_create()
+    grips = add_grip_bones(arm)
     _grip_fix(arm, cls)
     bow = _setup_bow(arm, cls)
     for name, keys in ACTIONS[cls].items():
@@ -663,7 +781,10 @@ def bake(arm, cls):
         act.use_fake_user = True
         arm.animation_data.action = act
         if isinstance(keys, str):  # a retargeted clip (MOCAP)
-            frames = retarget(arm, clip(keys.split(":", 1)[1]))
+            data = clip(keys.split(":", 1)[1])
+            seats = seat_pose(arm, data, grips)
+            frames = retarget(arm, data)
+            key_grips(arm, grips, seats, frames)
             tracks = list(arm.animation_data.nla_tracks)
             for t_ in tracks:
                 t_.mute = True

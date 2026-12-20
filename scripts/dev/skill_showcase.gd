@@ -258,12 +258,12 @@ func _reset_marks(hero_at: Vector3, enemy_at: Vector3) -> void:
 	await _pause(FxActor.TURN_SECONDS)
 
 
-## Walk then run for each main kit in turn, moving across the ground at game
+## Stand, walk, then run for all six weapon setups in turn, moving across the ground at game
 ## speed so the in-place cycles read as they will in play.
 func _gait_parade() -> void:
 	var dir := Vector3(1, 0, -1).normalized()
 	camera.size = 3.4
-	for cls: StringName in [&"warrior", &"ranger", &"mage"]:
+	for cls: StringName in CHARACTERS:
 		if hero != null:
 			hero.queue_free()
 		hero = _spawn(CHARACTERS[cls], -dir * 7.0)
