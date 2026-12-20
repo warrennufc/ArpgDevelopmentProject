@@ -36,10 +36,10 @@ const CLIMATE_CHECK_INTERVAL := 0.25
 @export var light_color := Color(0.87, 0.9, 0.93)
 @export var shade_color := Color(0.55, 0.62, 0.74)
 ## Opacity of the thickest part of a fresh puff at full visibility.
-@export_range(0.0, 1.0) var peak_alpha := 0.62
+@export_range(0.0, 1.0) var peak_alpha := 0.72
 ## Puff diameter in metres as it leaves, and fully spread.
 @export var start_size := 0.08
-@export var end_size := 0.5
+@export var end_size := 0.6
 @export var max_puffs := 96
 @export var random_seed := 7
 @export_group("Flow")
@@ -212,8 +212,8 @@ func _emit_puff(mouth: bool, flow: float) -> void:
 		var side := nostril_spread if _rng.randf() < 0.5 else -nostril_spread
 		origin += basis.x * side
 	var speed := (mouth_speed if mouth else nose_speed) * lerpf(0.45, 1.0, flow)
-	var life := lerpf(0.9, 1.7, visibility) * _rng.randf_range(0.85, 1.15)
-	var size_scale := 1.0 if mouth else 0.75
+	var life := lerpf(1.0, 1.9, visibility) * _rng.randf_range(0.85, 1.15)
+	var size_scale := 1.0 if mouth else 0.85
 	(
 		_puffs
 		. append(
