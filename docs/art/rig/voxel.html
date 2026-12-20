@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;background:#000;overflow:hidden}
+#wrap{position:relative;width:100vw;height:100vh}
+canvas{display:block}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 50%,rgba(0,0,0,.5) 100%)}
+.lbl{position:absolute;font:600 15px/1.2 "DejaVu Sans",sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000}
+.dmg{position:absolute;font:800 22px "DejaVu Sans",sans-serif;color:#fff;-webkit-text-stroke:1px #000}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head><body><div id="wrap"><div id="vig"></div></div>
+<script type="module">
+// Voxel mock-up renderer: every model is built from cubes of one size (VS metres),
+// meshed with hidden faces removed and per-vertex ambient occlusion, like a MagicaVoxel export.
+import * as THREE from 'three';
+
+const params = new URLSearchParams(location.search);
+const SCENE = params.get('s') || 'lineup';
+const SIL = params.get('sil') === '1';
+const LIT = params.get('lit') !== '0';
+const VS = 0.1; // one voxel = 10 cm, so a character is about 20 voxels tall
+const W = innerWidth, H = innerHeight;
+
+let seed = 7;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+const rr = (a, b) => a + (b - a) * rnd();
+const ri = (a, b) => Math.floor(rr(a, b + 1));
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = parseFloat(params.get('exp') || '1.15');
+document.getElementById('wrap').prepend(renderer.domElement);
+const scene = new THREE.Scene();
+
+const VIEW = parseFloat(params.get('view') || '24');
+const cam = new THREE.OrthographicCamera(-VIEW / 2, VIEW / 2, VIEW / 2 / (W / H), -VIEW / 2 / (W / H), 0.1, 300);
+const yaw = THREE.MathUtils.degToRad(45), pitch = THREE.MathUtils.degToRad(35), dist = 80;
+const target = new THREE.Vector3(+(params.get('tx') || 0), +(params.get('ty') || 0), +(params.get('tz') || 0));
+cam.position.set(target.x + dist * Math.cos(pitch) * Math.sin(yaw), target.y + dist * Math.sin(pitch), target.z + dist * Math.cos(pitch) * Math.cos(yaw));
+cam.lookAt(target);
+
+// ---------- voxel model ----------
+class Vox {
+  constructor() { this.m = new Map(); this.glow = new Set(); }
+  k(x, y, z) { return x + ',' + y + ',' + z; }
+  set(x, y, z, c, glow = false) { const k = this.k(x, y, z); if (c === null) { this.m.delete(k); this.glow.delete(k); return this; } this.m.set(k, c); if (glow) this.glow.add(k); else this.glow.delete(k); return this; }
+  has(x, y, z) { return this.m.has(this.k(x, y, z)); }
+  box(x0, y0, z0, x1, y1, z1, c, glow = false) {
+    for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) for (let z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) this.set(x, y, z, typeof c === 'function' ? c(x, y, z) : c, glow);
+    return this;
+  }
+  ell(cx, cy, cz, rx, ry, rz, c, glow = false) {
+    for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let z = Math.floor(cz - rz); z <= Math.ceil(cz + rz); z++) {
+      const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + ((z - cz) / rz) ** 2; if (d <= 1) this.set(x, y, z, typeof c === 'function' ? c(x, y, z) : c, glow);
+    }
+    return this;
+  }
+  cyl(cx, cz, y0, y1, r0, r1, c, hollow = 0, glow = false) {
+    for (let y = y0; y <= y1; y++) { const r = r0 + (r1 - r0) * ((y - y0) / Math.max(1, y1 - y0));
+      for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) for (let z = Math.floor(cz - r); z <= Math.ceil(cz + r); z++) { const d = Math.hypot(x - cx, z - cz); if (d <= r && (!hollow || d > r - hollow)) this.set(x, y, z, typeof c === 'function' ? c(x, y, z) : c, glow); } }
+    return this;
+  }
+  line(a, b, c, t = 0, glow = false) {
+    const n = Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]), Math.abs(b[2] - a[2]))) * 2 + 1;
+    for (let i = 0; i <= n; i++) { const f = i / n; const x = Math.round(a[0] + (b[0] - a[0]) * f), y = Math.round(a[1] + (b[1] - a[1]) * f), z = Math.round(a[2] + (b[2] - a[2]) * f);
+      if (t) this.box(x - t, y - t, z - t, x + t, y + t, z + t, c, glow); else this.set(x, y, z, c, glow); }
+    return this;
+  }
+}
+// face directions: normal, and 4 corners (unit cube) in CCW order seen from outside
+const FACES = [
+  { n: [1, 0, 0], c: [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]] },
+  { n: [-1, 0, 0], c: [[0, 0, 1], [0, 1, 1], [0, 1, 0], [0, 0, 0]] },
+  { n: [0, 1, 0], c: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]] },
+  { n: [0, -1, 0], c: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]] },
+  { n: [0, 0, 1], c: [[1, 0, 1], [1, 1, 1], [0, 1, 1], [0, 0, 1]] },
+  { n: [0, 0, -1], c: [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]] },
+];
+const AO = [0.5, 0.68, 0.84, 1.0];
+function meshVox(v, opts = {}) {
+  const pos = [], nor = [], col = [], gpos = [], gcol = [];
+  const tmp = new THREE.Color();
+  for (const [k, c] of v.m) {
+    const [x, y, z] = k.split(',').map(Number); const glow = v.glow.has(k);
+    tmp.set(SIL ? 0x111111 : c);
+    for (const f of FACES) {
+      const [nx, ny, nz] = f.n; if (v.has(x + nx, y + ny, z + nz)) continue;
+      const P = glow ? gpos : pos, C = glow ? gcol : col;
+      const aos = f.c.map(cr => {
+        // the two edge neighbours and the corner neighbour in front of this face corner
+        const d = cr.map((q, i) => f.n[i] !== 0 ? f.n[i] : (q ? 1 : -1));
+        const ax = [0, 1, 2].filter(i => f.n[i] === 0);
+        const s1 = [x, y, z]; s1[ax[0]] += d[ax[0]]; s1[0] += nx; s1[1] += ny; s1[2] += nz;
+        const s2 = [x, y, z]; s2[ax[1]] += d[ax[1]]; s2[0] += nx; s2[1] += ny; s2[2] += nz;
+        const cc = [x, y, z]; cc[ax[0]] += d[ax[0]]; cc[ax[1]] += d[ax[1]]; cc[0] += nx; cc[1] += ny; cc[2] += nz;
+        const a = v.has(...s1) ? 1 : 0, b = v.has(...s2) ? 1 : 0, e = v.has(...cc) ? 1 : 0;
+        return (a && b) || glow || SIL ? (glow || SIL ? 3 : 0) : 3 - (a + b + e);
+      });
+      const order = aos[0] + aos[2] > aos[1] + aos[3] ? [0, 1, 2, 0, 2, 3] : [1, 2, 3, 1, 3, 0];
+      for (const i of order) { const cr = f.c[i]; P.push((x + cr[0]) * VS, (y + cr[1]) * VS, (z + cr[2]) * VS); if (!glow) nor.push(nx, ny, nz); const s = AO[aos[i]]; C.push(tmp.r * s, tmp.g * s, tmp.b * s); }
+    }
+  }
+  const g = new THREE.Group();
+  if (pos.length) {
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const mm = new THREE.Mesh(geo, SIL ? new THREE.MeshBasicMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: opts.rough ?? 0.9, metalness: 0 }));
+    mm.castShadow = opts.cast !== false; mm.receiveShadow = true; g.add(mm);
+  }
+  if (gpos.length) {
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(gpos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(gcol, 3));
+    g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true })));
+  }
+  return g;
+}
+function place(v, x, z, rotY = 0, opts = {}) {
+  const g = meshVox(v, opts); const outer = new THREE.Group(); outer.add(g);
+  outer.position.set(x, opts.y ?? 0, z); outer.rotation.y = rotY; if (opts.rotX) outer.rotation.x = opts.rotX; if (opts.scale) outer.scale.setScalar(opts.scale);
+  scene.add(outer); return outer;
+}
+function lightAt(x, y, z, col, I, D) { if (!LIT || SIL) return; const L = new THREE.PointLight(col, I, D, 1.7); L.position.set(x, y, z); scene.add(L); return L; }
+
+// ---------- palette ----------
+const P = {
+  ember: 0xff8a2a, gold: 0xffc46a, eye: 0xb6ff3a, bone: 0xcfc6b0,
+  mail: 0x6d6a66, mailD: 0x635f5b, coat: 0x7a3f24, coatD: 0x6e3820, leather: 0x5a3f2a, wood: 0x4a3420, iron: 0x8a8782, skinW: 0x8a8f8c, beard: 0x2b2522,
+  wool: 0x3f6a62, woolD: 0x3a625a, fringe: 0x8a8470, skinK: 0xa07b5c,
+  robe: 0xd6d0c2, robeD: 0xccc6b8, wrap: 0x2b2838, glyph: 0x7a8cff, focus: 0xb09aff, skinS: 0xe0d6ca, staff: 0x3a3048,
+  gloam: 0x4a4f44, gloamD: 0x43483e,
+};
+const ch = (a, b) => (x, y, z) => ((x + y + z) & 1 ? a : b);
+const noise = (a, b, p = 0.5) => () => (rnd() < p ? a : b);
+
+// ---------- characters (facing +z, feet at y=0, centred on x=0,z=0) ----------
+function gallowglass() { // Warrior: wide and top-heavy; mail over a padded coat; long axe
+  const v = new Vox();
+  v.box(-3, 0, -1, -1, 6, 1, P.leather); v.box(1, 0, -1, 3, 6, 1, P.leather);   // legs
+  v.box(-3, 0, 0, -1, 1, 2, P.beard); v.box(1, 0, 0, 3, 1, 2, P.beard);         // boots
+  v.box(-4, 5, -2, 4, 8, 2, ch(P.coat, P.coatD));                               // padded coat skirt
+  v.box(-4, 9, -2, 4, 13, 2, ch(P.mail, P.mailD));                              // mail shirt
+  v.box(-4, 8, -2, 4, 8, 2, P.leather);                                          // belt
+  v.box(-7, 11, -2, -5, 14, 2, ch(P.mail, P.mailD)); v.box(5, 11, -2, 7, 14, 2, ch(P.mail, P.mailD)); // heavy shoulders
+  v.box(-7, 6, -1, -6, 10, 1, P.coat); v.box(6, 6, -1, 7, 10, 1, P.coat);      // arms
+  v.box(-7, 5, -1, -6, 5, 1, P.skinW); v.box(6, 5, -1, 7, 5, 1, P.skinW);      // hands
+  v.box(-2, 14, -2, 2, 17, 2, P.skinW);                                          // head
+  v.box(-2, 14, 3, 2, 15, 3, P.beard); v.box(-2, 14, 2, 2, 14, 2, P.beard);     // beard
+  v.set(-1, 16, 3, P.beard); v.set(1, 16, 3, P.beard);                           // eyes
+  v.box(-3, 17, -3, 3, 18, 3, P.iron); v.box(-1, 19, -1, 1, 19, 1, P.iron); v.set(0, 20, 0, P.iron); // conical helm
+  v.box(-1, 11, 3, 1, 12, 3, P.ember, true);                                     // the ember
+  v.line([8, 1, 2], [8, 22, 2], P.wood);                                         // axe haft
+  v.box(8, 18, 3, 8, 22, 4, P.iron); v.box(8, 17, 5, 8, 23, 5, P.iron); v.box(8, 16, 6, 8, 24, 6, 0xb8b2a6); // bearded axe blade
+  return v;
+}
+function kern() { // Ranger: tall and lean; fringed wool mantle; bow on the back
+  const v = new Vox();
+  v.box(-2, 0, -1, -1, 8, 0, P.leather); v.box(1, 0, -1, 2, 8, 0, P.leather);
+  v.box(-2, 9, -1, 2, 14, 1, P.leather);
+  for (let y = 3; y <= 16; y++) {                                                 // mantle: back and sides, open at the front
+    const w = y < 8 ? 4 : 3;
+    v.box(-w, y, -2, w, y, -2, ch(P.wool, P.woolD));
+    v.box(-w, y, -1, -w, y, 1, ch(P.wool, P.woolD)); v.box(w, y, -1, w, y, 1, ch(P.wool, P.woolD));
+  }
+  for (let x = -4; x <= 4; x += 2) v.set(x, 2, -2, P.fringe);                   // fringe
+  v.set(-4, 2, 0, P.fringe); v.set(4, 2, 0, P.fringe);
+  v.box(-3, 15, -2, 3, 16, 1, P.woolD);                                           // collar
+  v.box(-2, 16, -1, 2, 19, 1, P.skinK);                                           // head
+  v.box(-2, 17, -2, 2, 21, -2, P.wool); v.box(-2, 20, -1, 2, 21, 1, P.wool); v.box(-3, 17, -1, -3, 20, 1, P.wool); v.box(3, 17, -1, 3, 20, 1, P.wool); v.set(0, 22, -1, P.wool); // hood
+  v.set(-1, 18, 2, P.beard); v.set(1, 18, 2, P.beard);
+  v.box(-3, 9, 0, -3, 13, 1, P.leather); v.box(3, 9, 0, 3, 13, 1, P.leather); // forearms through the mantle
+  v.set(0, 13, 2, P.ember, true); v.set(0, 12, 2, P.ember, true);               // ember in the gap
+  for (let t = 0; t <= 1.0001; t += 0.04) {                                       // bow across the back
+    const y = 4 + t * 20, x = -5 + t * 10, bow = Math.sin(t * Math.PI) * 2.5;
+    v.set(Math.round(x), Math.round(y), Math.round(-3 - bow), P.wood);
+  }
+  v.line([-5, 4, -3], [5, 24, -3], P.bone);                                       // string
+  v.box(2, 12, -3, 3, 18, -3, P.leather); v.set(2, 19, -3, P.bone); v.set(3, 19, -3, P.bone); // quiver
+  return v;
+}
+function solasi() { // Wizard: narrow and upright; pale robe, dark wraps, knotwork glyphs; staff raised
+  const v = new Vox();
+  for (let y = 0; y <= 10; y++) { const r = 3.6 - y * 0.16; v.cyl(0, 0, y, y, r, r, ch(P.robe, P.robeD)); }
+  v.box(-2, 11, -1, 2, 15, 1, P.wrap);
+  v.box(0, 2, 3, 0, 10, 3, P.wrap);                                                 // front seam
+  v.box(-3, 10, -1, -3, 14, 0, P.wrap); v.set(-3, 11, 1, P.glyph, true); v.set(-3, 12, 1, P.glyph, true); v.set(-3, 11, -2, P.glyph, true);
+  v.line([3, 14, 0], [5, 18, 1], P.wrap, 0); v.set(4, 16, 2, P.glyph, true); v.set(5, 17, 2, P.glyph, true);
+  v.box(-1, 16, -1, 1, 18, 1, P.skinS); v.set(-1, 17, 2, P.beard); v.set(1, 17, 2, P.beard);
+  v.box(-2, 19, -2, 2, 20, 2, P.wrap); v.box(-1, 21, -1, 1, 23, 1, P.wrap); v.set(0, 24, 0, P.wrap); // tall headdress
+  v.set(0, 13, 2, P.ember, true);
+  v.line([6, 0, 1], [6, 27, 1], P.staff);
+  v.box(5, 28, 0, 7, 30, 2, P.focus, true); v.set(6, 31, 1, P.focus, true); v.set(6, 27, 1, P.staff);
+  return v;
+}
+function wretch(skin = P.gloam, skinD = P.gloamD, eye = P.eye) { // Sluagh: hunched, long-armed, bone spines
+  const v = new Vox();
+  v.ell(0, 9, -1, 4.2, 3.2, 4.2, ch(skin, skinD));
+  v.box(-2, 8, 3, 2, 11, 6, skin);
+  v.set(-1, 10, 7, eye, true); v.set(1, 10, 7, eye, true);
+  v.box(-2, 7, 6, 2, 7, 6, P.bone);                                                // teeth
+  v.box(-3, 0, -2, -2, 6, -1, skinD); v.box(2, 0, -2, 3, 6, -1, skinD);
+  for (const s of [-1, 1]) { v.line([s * 4, 9, 1], [s * 5, 1, 5], skin); v.set(s * 5, 0, 6, P.bone); v.set(s * 6, 0, 5, P.bone); }
+  for (let i = 0; i < 5; i++) { v.set(0, 12 + (i % 2), -3 + i, P.bone); v.set(0, 13 + (i % 2), -3 + i, P.bone); }
+  return v;
+}
+function revenant() { // Black Queen's dead soldiery: tall dark armour, green eye slit, long spear
+  const v = new Vox(); const a = 0x2d2c2e, b = 0x3a393c;
+  v.box(-2, 0, -1, -1, 8, 1, a); v.box(1, 0, -1, 2, 8, 1, a);
+  v.box(-4, 3, -2, 4, 9, 2, 0x1c1a1f);
+  v.box(-3, 9, -2, 3, 16, 2, ch(a, b)); v.box(-5, 14, -2, -4, 16, 2, b); v.box(4, 14, -2, 5, 16, 2, b);
+  v.box(-2, 17, -2, 2, 21, 2, a); v.box(-1, 19, 3, 1, 19, 3, P.eye, true); v.set(0, 22, 0, a); v.set(0, 23, 0, a);
+  v.line([6, 0, 1], [6, 30, 1], 0x24232a); v.box(6, 31, 1, 6, 34, 1, P.iron); v.set(6, 31, 0, P.iron); v.set(6, 31, 2, P.iron);
+  return v;
+}
+
+// ---------- environment ----------
+function terrain(x0, z0, w, d, h, colF, opts = {}) { // heightmap of voxel columns; h(x,z) in voxels
+  const v = new Vox();
+  for (let x = 0; x < w; x++) for (let z = 0; z < d; z++) { const hh = h(x, z); if (hh < 0) continue; for (let y = Math.max(0, hh - 2); y <= hh; y++) v.set(x, y, z, colF(x, y, z, hh)); }
+  const g = meshVox(v, { cast: false, ...opts }); g.position.set(x0, -(opts.base ?? 0) * VS, z0); scene.add(g); return g;
+}
+const n2 = (x, z, s = 1) => Math.sin(x * 0.07 * s + 1.3) * Math.cos(z * 0.05 * s + 0.4) + 0.5 * Math.sin(x * 0.17 * s + z * 0.11 * s);
+function rockVox(r, col, colD) { const v = new Vox(); v.ell(0, r * 0.6, 0, r, r * 0.8, r * 0.9, () => (rnd() < 0.3 ? colD : col)); for (let i = 0; i < r * 3; i++) v.set(ri(-r, r), ri(0, r), ri(-r, r), null); return v; }
+function water(x, z, w, d, col, opacity = 0.85) { const g = new THREE.PlaneGeometry(w, d); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, roughness: 0.3, metalness: 0.1, transparent: true, opacity })); m.position.set(x, 0.05, z); m.receiveShadow = true; scene.add(m); return m; }
+function disc(x, z, r, col, opacity = 0.3, y = 0.03) { const g = new THREE.CircleGeometry(r, 48); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity, depthWrite: false })); m.position.set(x, y, z); scene.add(m); return m; }
+function ring(x, z, r1, r2, col, opacity = 0.9, y = 0.04) { const g = new THREE.RingGeometry(r1, r2, 48); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity, depthWrite: false })); m.position.set(x, y, z); scene.add(m); return m; }
+function moon(col, I, dir) { const d = new THREE.DirectionalLight(col, I); d.position.set(...dir); d.castShadow = true; d.shadow.mapSize.set(4096, 4096); const s = d.shadow.camera; s.left = -20; s.right = 20; s.top = 20; s.bottom = -20; s.far = 120; d.shadow.bias = -0.0008; d.shadow.normalBias = 0.02; scene.add(d); return d; }
+function flecks(n, area, col, size = 0.05) { const geo = new THREE.BoxGeometry(size, size, size); const mat = new THREE.MeshBasicMaterial({ color: col }); for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geo, mat); m.position.set(rr(-area, area), rr(0.3, 8), rr(-area, area)); scene.add(m); } }
+const labels = [];
+
+// ---------- scenes ----------
+const S = {};
+S.lineup = () => {
+  const bg = SIL ? 0xe9e6df : 0x3a3a3c; scene.background = new THREE.Color(bg);
+  scene.add(new THREE.HemisphereLight(0xe6ebf5, 0x4a4642, SIL ? 2 : 1.6)); moon(0xfff1e0, SIL ? 0 : 2.2, [8, 18, 14]);
+  const fg = new THREE.PlaneGeometry(80, 80); fg.rotateX(-Math.PI / 2); const f = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ color: bg, roughness: 1 })); f.receiveShadow = !SIL; scene.add(f);
+  const dir = new THREE.Vector3(1, 0, -1).normalize(); const Pp = i => [dir.x * (i - 1.5) * 2.3, dir.z * (i - 1.5) * 2.3];
+  const r = Math.PI / 4 + 0.45;
+  place(gallowglass(), ...Pp(0), r); place(kern(), ...Pp(1), r); place(solasi(), ...Pp(2), r); place(wretch(), ...Pp(3), r + Math.PI);
+};
+S.floor = () => {
+  scene.background = new THREE.Color(0xd9d6cf);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 1.3)); moon(0xffffff, 1.7, [-6, 20, 8]);
+  terrain(-15, -15, 300, 300, () => 0, (x, y, z) => (((x / 10 | 0) + (z / 10 | 0)) & 1 ? 0xd9d6cf : 0xd2cfc7), { base: 1 });
+  place(gallowglass(), 0, 0, 0.88); ring(0, 0, 0.78, 0.9, 0xe8742a, 0.95);
+  const arc = new THREE.Mesh(new THREE.RingGeometry(1.0, 2.0, 24, 1, -1.64, 1.9), new THREE.MeshBasicMaterial({ color: 0xffc46a, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
+  arc.rotation.x = -Math.PI / 2; arc.position.set(0, 0.9, 0); scene.add(arc);
+  for (const [x, z, r] of [[1.7, 1.4, -2.2], [-2.8, 2.6, 2.4], [3.8, -1.8, -1.0]]) { place(wretch(), x, z, r); ring(x, z, 0.55, 0.63, P.eye); }
+  const sp = new Vox(); for (let i = 0; i < 14; i++) { const a = rr(0, 6.28), b = rr(-1, 1), L = ri(2, 5); sp.line([0, 0, 0], [Math.round(Math.cos(a) * L), Math.round(b * L), Math.round(Math.sin(a) * L)], i % 2 ? 0xffffff : P.gold, 0, true); }
+  place(sp, 1.45, 1.2, 0, { y: 1.0 });
+  place(wretch(), -1.5, -4.2, 0.4, { scale: 1.7 }); ring(-1.5, -4.2, 0.95, 1.05, P.eye);
+  disc(-0.9, -2.6, 2.0, 0xe0352b, 0.22); ring(-0.9, -2.6, 1.9, 2.02, 0xe0352b, 0.95); disc(-0.9, -2.6, 1.2, 0xe0352b, 0.25, 0.035);
+  const loot = new Vox(); loot.box(0, 0, 0, 5, 0, 1, P.iron); loot.box(-2, 0, 0, -1, 0, 1, P.wood); place(loot, -3.6, -0.8, 0.6, { y: 0.02 });
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.4, 0.2), new THREE.MeshBasicMaterial({ color: 0xe8c547, transparent: true, opacity: 0.55 })); beam.position.set(-3.4, 1.2, -0.7); scene.add(beam);
+  labels.push({ text: 'Rusted Axe', v: new THREE.Vector3(-3.4, 0.35, -0.7), cls: 'lbl', color: '#e8c547' });
+  labels.push({ text: '38', v: new THREE.Vector3(1.7, 2.3, 1.4), cls: 'dmg', color: '#fff' });
+  labels.push({ text: '112!', v: new THREE.Vector3(2.6, 2.6, 0.9), cls: 'dmg', color: '#ffc46a' });
+};
+// Panel 3: the wreck. Night surf, broken hull, ash, the player face down with one point of orange.
+S.wreck = () => {
+  scene.background = new THREE.Color(0x080b10); scene.fog = new THREE.Fog(0x080b10, 75, 120);
+  scene.add(new THREE.HemisphereLight(0x5a6e86, 0x0b0b0c, 1.9)); moon(0x9fb4d0, 1.1, [-8, 20, -6]);
+  // beach slopes down to the sea along +x
+  terrain(-16, -16, 320, 320, (x, z) => { const shore = 210 + n2(x, z, 2) * 8; return x > shore ? -1 : Math.max(1, Math.round((shore - x) / 25 + n2(x, z) * 1.5 + 1)); },
+    (x, y, z, hh) => (hh <= 1 ? (rnd() < 0.5 ? 0x2c2b2a : 0x262524) : (rnd() < 0.5 ? 0x232224 : 0x1e1d1f)));
+  water(14, 0, 22, 40, 0x0c1a24, 0.9);
+  const foam = new Vox(); for (let z = 0; z < 320; z++) { const sx = Math.round(210 + n2(0, z, 2) * 8); for (let k = 0; k < 4; k++) if (rnd() < 0.55) foam.set(sx + k - 1, 1, z, rnd() < 0.5 ? 0x8a969e : 0x6d7a82); }
+  const fm = meshVox(foam, { cast: false }); fm.position.set(-16, -0.06, -16); scene.add(fm);
+  // wreck hull: voxel ribs and planks
+  const w = new Vox();
+  w.box(-1, 0, -30, 1, 1, 30, 0x2b2520);
+  for (let i = 0; i < 7; i++) { const z = -27 + i * 9, hgt = 14 + Math.round(Math.sin(i / 6 * Math.PI) * 8); for (const s of [-1, 1]) { if (i === 5 && s === 1) continue; for (let y = 0; y < hgt; y++) { const x = Math.round(s * (6 + Math.sin(y / hgt * 1.6) * 6)); w.box(x, y, z, x, y, z + 1, 0x4b4038); } } }
+  for (let j = 0; j < 3; j++) for (let z = -20; z < 15 - j * 6; z++) w.box(-10 - j, 3 + j * 4, z, -10 - j, 5 + j * 4, z, ch(0x4b4038, 0x433830));
+  w.line([18, 2, 14], [-2, 6, 30], 0x2b2520, 1);
+  place(w, 5.2, -2.8, 0.35);
+  for (let i = 0; i < 12; i++) { const p = new Vox(); p.box(0, 0, 0, ri(8, 20), 0, 2, 0x4b4038); place(p, rr(-5, 4), rr(-8, 8), rr(0, 6), { y: 0.1 }); }
+  for (let i = 0; i < 4; i++) { const b = new Vox(); b.cyl(0, 0, 0, 6, 3, 3, ch(0x3e3128, 0x4a3a2e)); b.box(-3, 2, -3, 3, 2, 3, 0x22201e); place(b, rr(-3, 3), rr(-6, 6), rr(0, 3), { y: 0.1 }); }
+  for (let i = 0; i < 10; i++) { const x = rr(-12, 0), z = rr(-12, 12); if (Math.hypot(x - 1.5, z - 1) < 3) continue; place(rockVox(ri(4, 12), 0x2e2f31, 0x26272a), x, z, rr(0, 6), { y: 0.1 }); }
+  for (let i = 0; i < 6; i++) { const c = new Vox(); const r = ri(12, 22), h = ri(40, 80); c.cyl(0, 0, 0, h, r, 2, () => (rnd() < 0.3 ? 0x1d1e20 : 0x232426)); place(c, -11 + rr(-1.5, 1.5), -12 + i * 4.5, 0); }
+  // the player face down in the surf, ember glowing beneath
+  place(kern(), 1.8, 1.2, 1.2, { y: 0.35, rotX: Math.PI / 2 * 0.95 });
+  lightAt(1.9, 0.5, 1.5, 0xff8a2a, 7, 4.5); disc(1.85, 1.5, 1.1, 0xff7a2a, 0.12, 0.25);
+  place(wretch(0x3a4248, 0x30373c), -3.8, -3.5, 0.8); place(wretch(0x3a4248, 0x30373c), -2.2, -5.8, 0.3);
+  for (const [x, z] of [[-1, -3.8], [0.5, -6.5], [-4.5, 0.5]]) { const b = new Vox(); b.box(-2, 0, -8, 2, 2, 8, ch(0x47423c, 0x3e3a35)); b.box(-1, 3, -8, 1, 3, 7, 0x47423c); place(b, x, z, rr(0, 3), { y: 0.15 }); }
+  flecks(160, 14, 0x6a6864);
+};
+// Panel 11: Rathsolas. Total dark, broken round towers, black streets, one warm circle, revenants at its edge.
+S.rathsolas = () => {
+  scene.background = new THREE.Color(0x020203); scene.fog = new THREE.Fog(0x020203, 70, 120);
+  scene.add(new THREE.HemisphereLight(0x1a2030, 0x020202, 0.8)); moon(0x5a6a90, 0.5, [-6, 20, -8]);
+  terrain(-15, -15, 300, 300, () => 1, (x, y, z) => { const t = ((x / 6 | 0) + (z / 6 | 0) * 3) % 5; return [0x161514, 0x1b1a19, 0x141313, 0x191817, 0x1d1c1a][t]; });
+  const tower = (x, z, h, r, broken) => { const v = new Vox(); v.cyl(0, 0, 0, h, r, r - 1, ch(0x2a2826, 0x312e2c), 2); v.cyl(0, 0, h + 1, h + 3, r - 1, r - 1, 0x2a2826, 2); if (broken) for (let i = 0; i < 60; i++) v.set(ri(-r, r), ri(h - 14, h + 3), ri(-r, r), null); else v.cyl(0, 0, h + 4, h + 4 + r * 2, r, 0.5, 0x262423); place(v, x, z, 0); };
+  tower(-6.5, -6.5, 90, 14, true); tower(6, -6, 60, 12, true); tower(-1.5, -10, 120, 15, false);
+  const wall = (x, z, len, h, rot) => { const v = new Vox(); for (let i = 0; i < len; i++) { const hh = Math.round(h * (0.35 + 0.65 * Math.abs(Math.sin(i * 0.21 + x)))); v.box(i, 0, 0, i, hh, 5, ch(0x2a2826, 0x302d2b)); } place(v, x, z, rot); };
+  wall(-11, 3, 110, 30, -Math.PI / 4); wall(2, -9, 110, 34, -Math.PI / 4);
+  for (let i = 0; i < 8; i++) place(rockVox(ri(3, 7), 0x2a2725, 0x242220), rr(-6, 6), rr(-6, 6), rr(0, 6), { y: 0.1 });
+  const cross = new Vox(); cross.box(-2, 0, -2, 2, 2, 2, 0x2c2a28); cross.box(-1, 3, -1, 1, 24, 1, 0x2c2a28); cross.box(-5, 18, -1, 5, 20, 1, 0x2c2a28); cross.cyl(0, 0, 17, 17, 4, 4, 0x2c2a28, 1); cross.cyl(0, 0, 21, 21, 4, 4, 0x2c2a28, 1);
+  place(cross, -2.4, -1.6, 0.3); // broken high cross
+  place(solasi(), 0, 0, 0.9); lightAt(0, 2.4, 0, 0xffa04a, 14, 7.5); lightAt(0.5, 3.1, 0.3, 0x9a7cff, 3, 4); disc(0, 0, 4.6, 0xff8a2a, 0.05, 0.13);
+  place(revenant(), 4.2, -1.0, -1.6); place(revenant(), -3.6, 3.2, 2.4); place(revenant(), -1.0, -4.6, 0.2, { scale: 1.1 });
+  for (const [x, z, r] of [[5.4, -2.6, -1.4], [-5.0, 0.4, 1.6], [2.2, 5.6, -2.8]]) place(wretch(0x1d1f1c, 0x181a17), x, z, r);
+};
+// Panel 4: Ballywrack, the town of upturned hulls under a dead lighthouse.
+S.ballywrack = () => {
+  scene.background = new THREE.Color(0x10151b); scene.fog = new THREE.Fog(0x10151b, 70, 120);
+  scene.add(new THREE.HemisphereLight(0x5d6e80, 0x121314, 2.0)); moon(0xaabbd0, 1.0, [-10, 20, 6]);
+  terrain(-15, -15, 300, 300, (x, z) => { const shore = 220 + n2(x, z, 2) * 6; return x > shore ? -1 : Math.round(1 + n2(x, z) * 0.8 + 1); }, (x, y, z, hh) => (rnd() < 0.5 ? 0x2f2c2a : 0x35322f));
+  water(15, 4, 20, 40, 0x101e28, 0.9);
+  const cliff = new Vox(); cliff.cyl(0, 0, 0, 30, 46, 36, () => (rnd() < 0.3 ? 0x2c2d30 : 0x34363a)); place(cliff, -5.5, -5.5, 0);
+  const lh = new Vox(); lh.cyl(0, 0, 0, 70, 12, 9, (x, y) => ((y / 8 | 0) % 2 ? 0x77736b : 0x6a665f)); lh.cyl(0, 0, 71, 72, 11, 11, 0x2a2724); lh.cyl(0, 0, 73, 80, 7, 7, 0x1a1d22, 1); lh.cyl(0, 0, 81, 88, 8, 1, 0x2a2724);
+  place(lh, -5.4, -5.4, 0, { y: 3.1 });
+  const hut = (x, z, rot, len = 40, r = 11) => { const v = new Vox(); for (let i = 0; i < len; i++) for (let a = 0; a <= 180; a += 4) { const t = a * Math.PI / 180; v.set(i, Math.round(Math.sin(t) * r * 1.15), Math.round(Math.cos(t) * r), (i % 8 === 0) ? 0x3a332d : (rnd() < 0.5 ? 0x55504a : 0x4d4842)); }
+    v.box(-2, r + 1, -1, len + 2, r + 2, 1, 0x2f2924); v.box(len, 0, -3, len, 8, 3, null); v.box(len - 1, 0, -3, len - 1, 8, 3, 0x0a0a0a); place(v, x, z, rot); };
+  hut(-3.5, 2.5, 0.3); hut(1.0, -2.6, -0.5, 45, 12); hut(-6.0, -0.5, 1.2, 35, 10); hut(2.0, 3.5, 0.9, 35, 10);
+  const lantern = (x, y, z) => { const v = new Vox(); v.box(0, 0, 0, 0, Math.round(y / VS) - 2, 0, 0x2e2924); v.box(-1, Math.round(y / VS) - 1, -1, 1, Math.round(y / VS) + 1, 1, P.hearth ?? 0xffa040, true); place(v, x, z, 0); lightAt(x, y + 0.3, z, 0xffa040, 9, 6); };
+  lantern(0.0, 1.4, 3.6); lantern(1.2, 1.4, -0.2); lantern(-3.0, 1.4, -0.4);
+  for (let i = 0; i < 5; i++) { const c = new Vox(); c.box(0, 0, 0, 5, 4, 5, ch(0x3f362e, 0x473d34)); place(c, rr(-4, 4), rr(-3, 6), rr(0, 2), { y: 0.2 }); }
+  place(gallowglass(), 0.7, 1.4, 2.4, { y: 0.2 }); lightAt(0.7, 2.4, 1.4, 0xffa04a, 9, 7);
+  for (const [x, z, r] of [[-0.9, 4.4, 0.4], [2.6, 0.9, -1.9]]) { const f = new Vox(); f.cyl(0, 0, 0, 13, 4, 2, ch(0x4a463e, 0x423e37)); f.box(-1, 14, -1, 1, 16, 1, 0x9a8a78); f.box(-2, 15, -2, 2, 17, -2, 0x4a463e); place(f, x, z, r, { y: 0.2 }); }
+  flecks(90, 14, 0x7f8388);
+};
+
+S[SCENE]();
+renderer.render(scene, cam);
+for (const L of labels) {
+  const p = L.v.clone().project(cam); const el = document.createElement('div'); el.className = L.cls; el.textContent = L.text; if (L.color) el.style.color = L.color;
+  el.style.left = ((p.x + 1) / 2 * W) + 'px'; el.style.top = ((1 - p.y) / 2 * H) + 'px'; el.style.transform = 'translate(-50%,-50%)'; document.getElementById('wrap').appendChild(el);
+}
+if (SCENE === 'floor' || SCENE === 'lineup') document.getElementById('vig').style.display = 'none';
+window.done = true;
+</script></body></html>

@@ -14,11 +14,9 @@ extends Node3D
 @export_range(10.0, 80.0) var pitch_degrees: float = 35.264
 ## How far the camera sits from the target along its view axis.
 @export var distance: float = 40.0
-## Orthographic view height in world units (smaller = more zoomed in).
+## Orthographic view height in world units. The view is fixed: players
+## cannot zoom, so every encounter is framed the same way.
 @export var ortho_size: float = 18.0
-@export var min_ortho_size: float = 10.0
-@export var max_ortho_size: float = 32.0
-@export var zoom_step: float = 1.5
 ## Higher values follow the target more tightly.
 @export var follow_speed: float = 8.0
 
@@ -45,24 +43,8 @@ func _process(delta: float) -> void:
 	global_position = global_position.lerp(_target.global_position, weight)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	var mouse_button := event as InputEventMouseButton
-	if mouse_button == null or not mouse_button.pressed:
-		return
-	if mouse_button.button_index == MOUSE_BUTTON_WHEEL_UP:
-		set_zoom(ortho_size - zoom_step)
-	elif mouse_button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-		set_zoom(ortho_size + zoom_step)
-
-
 func apply_view_angles() -> void:
 	rotation_degrees = Vector3(-pitch_degrees, yaw_degrees, 0.0)
-
-
-func set_zoom(new_size: float) -> void:
-	ortho_size = clampf(new_size, min_ortho_size, max_ortho_size)
-	if camera:
-		camera.size = ortho_size
 
 
 func get_target() -> Node3D:
