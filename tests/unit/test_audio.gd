@@ -38,6 +38,8 @@ func test_master_is_limited_and_music_ducks_under_combat() -> void:
 	var duck := AudioServer.get_bus_effect(music, 0) as AudioEffectCompressor
 	assert_not_null(duck)
 	assert_eq(duck.sidechain, AudioMix.COMBAT)
+	# Godot clamps attack to 20-2000 us; keep the stored value inside it.
+	assert_true(duck.attack_us >= 20.0 and duck.attack_us <= 2000.0)
 
 
 func test_muffle_is_open_above_threshold_and_deepens_with_low_life() -> void:
@@ -85,6 +87,49 @@ func test_voices_per_sound_are_capped() -> void:
 		assert_not_null(hit_audio.play(&"hit_light", Vector3(i, 0, 0)))
 	assert_true(hit_audio.voice_count(&"hit_light") <= 3)
 	assert_eq(hit_audio.get_child_count(), hit_audio.voice_count(&"hit_light"))
+
+
+func test_full_pool_steals_the_voice_that_started_longest_ago() -> void:
+	hit_audio.max_voices_per_sound = 3
+	hit_audio.sounds = {&"hit_light": _tone()}
+	var first := hit_audio.play(&"hit_light", Vector3.ZERO)
+	var second := hit_audio.play(&"hit_light", Vector3.ZERO)
+	var third := hit_audio.play(&"hit_light", Vector3.ZERO)
+	# Pool full: the 4th hit takes the first voice.
+	assert_eq(hit_audio.play(&"hit_light", Vector3.ZERO), first)
+	# The second voice ends on its own, so the 5th hit reuses it.
+	second.stop()
+	assert_eq(hit_audio.play(&"hit_light", Vector3.ZERO), second)
+	# Pool full again: the 6th hit must cut the third voice, the oldest
+	# still ringing, not the 5th hit that started one call earlier.
+	assert_eq(hit_audio.play(&"hit_light", Vector3.ZERO), third)
+	assert_eq(hit_audio.voice_count(&"hit_light"), 3)
+
+
+func test_weight_accepts_gameplay_enum_and_names() -> void:
+	assert_eq(HitAudio.weight_name(0), &"light")
+	assert_eq(HitAudio.weight_name(2), &"heavy")
+	assert_eq(HitAudio.weight_name(&"Medium"), &"medium")
+	assert_eq(HitAudio.weight_name("nonsense"), &"light")
+	hit_audio.sounds = {&"hit_heavy": _tone()}
+	assert_eq(hit_audio.on_hit_landed({"weight": 2}), 1)
+
+
+func test_voices_keep_hits_bright_at_camera_distance() -> void:
+	hit_audio.sounds = {&"hit_light": _tone()}
+	var player := hit_audio.play(&"hit_light", Vector3.ZERO)
+	assert_true(player.attenuation_filter_cutoff_hz > 20000.0)
+	assert_true(player.unit_size >= 20.0)
+	assert_true(player.max_distance > 0.0)
+
+
+func test_pooled_voice_picks_up_a_swapped_stream() -> void:
+	var old_tone := _tone()
+	var new_tone := _tone()
+	hit_audio.sounds = {&"hit_light": old_tone}
+	hit_audio.play(&"hit_light", Vector3.ZERO).stop()
+	hit_audio.sounds = {&"hit_light": new_tone}
+	assert_eq(hit_audio.play(&"hit_light", Vector3.ZERO).stream, new_tone)
 
 
 func test_players_send_to_the_combat_bus() -> void:

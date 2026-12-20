@@ -4,8 +4,12 @@ extends RefCounted
 ##
 ## Buses: Master (hard limiter), Music (ducked by Combat through a
 ## side-chained compressor), SFX (low-pass used for the low-life muffle),
-## Combat and World (both send to SFX) and UI. Numbers are placeholders
-## owned by Audio; Design can tune them later.
+## Combat and World (both send to SFX) and UI.
+##
+## PLACEHOLDER (#103): the bus volumes, the Music ducking compressor and
+## the Master limiter settings are starting values, not a final mix. Audio
+## owns them; the tracking issue sets the real values by ear against the
+## animation clips.
 
 const MASTER := &"Master"
 const MUSIC := &"Music"
