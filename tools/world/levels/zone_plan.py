@@ -5,9 +5,12 @@ Usage: python3 tools/world/levels/zone_plan.py data/world/levels/act3/doirewood.
 
 The walk mask uses the same rules as tools/world/levels/build_zone.gd: paths are
 capsules, clearings are ellipses, pools cut holes, togher planks bridge pools.
-Prints the checks (connectivity, pack spacing, path length) so the plan's
-numbers come from the data, not from guesses. Needs numpy and Pillow.
+Prints the checks (connectivity, path length, and the linear-route checks:
+detour depth, pack gaps along the route, mob density) so the plan's numbers
+come from the data, not from guesses. The linear-route rules are in
+docs/world/levels/README.md ("One way through"). Needs numpy and Pillow.
 """
+import heapq
 import json
 import math
 import sys
@@ -37,6 +40,18 @@ def seg_dist(px, py, ax, ay, bx, by):
     return np.sqrt(dx * dx + dy * dy), t
 
 
+def in_polygon(gx, gy, poly):
+    """Even-odd point-in-polygon on the grid (the sea's shoreline polygon)."""
+    inside = np.zeros(gx.shape, bool)
+    n = len(poly)
+    for i in range(n):
+        (ax, ay), (bx, by) = poly[i], poly[(i + 1) % n]
+        cross = (ay > gy) != (by > gy)
+        xint = ax + (gy - ay) * (bx - ax) / ((by - ay) if by != ay else 1e-9)
+        inside ^= cross & (gx < xint)
+    return inside
+
+
 def masks(z):
     x0, y0, x1, y1 = z["bounds"]
     c = z["cell"]
@@ -56,6 +71,9 @@ def masks(z):
     for pl in z["pools"]:
         for cx, cy, r in pl["circles"]:
             pool |= (gx - cx) ** 2 + (gy - cy) ** 2 <= r * r
+    if "sea" in z:
+        # The open sea (Act 1 coast) is blocked water like a pool, with no crossings.
+        pool |= in_polygon(gx, gy, z["sea"]["polygon"])
     plank = np.zeros(gx.shape, bool)
     for t in z["togher"]:
         d, _ = seg_dist(gx, gy, *t["from"], *t["to"])
@@ -99,6 +117,162 @@ def bfs_dist(floor, start):
     return dist
 
 
+# Linear-route limits (docs/world/levels/README.md, "One way through"; M 2026-12-21).
+# A layout may override them with a "linear" object (same keys), with a reason in _doc.
+LINEAR = {
+    # Furthest any walkable ground may lie off the route, in metres of walking.
+    # A clearing's far corner or a short alcove stays inside it; a side branch
+    # you have to walk back out of does not.
+    "max_detour": 15.0,
+    # Longest stretch of route with no pack, in metres. The first stretch after
+    # the player spawn may be longer (a safe start): see max_opening.
+    "max_pack_gap": 45.0,
+    "max_opening": 60.0,
+    # Mobs per 100 m of route, as a band.
+    "min_mobs_per_100m": 18.0,
+    "max_mobs_per_100m": 40.0,
+}
+SQRT2 = math.sqrt(2.0)
+
+
+def geodesic(floor, start):
+    """Walking distance in cells from start over the floor (8-way, diagonals cost sqrt 2)."""
+    h, w = floor.shape
+    dist = np.full(floor.shape, np.inf)
+    dist[start] = 0.0
+    heap = [(0.0, start)]
+    steps = [(1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0),
+             (1, 1, SQRT2), (1, -1, SQRT2), (-1, 1, SQRT2), (-1, -1, SQRT2)]
+    while heap:
+        d, (r, c) = heapq.heappop(heap)
+        if d > dist[r, c]:
+            continue
+        for dr, dc, cost in steps:
+            rr, cc = r + dr, c + dc
+            if not (0 <= rr < h and 0 <= cc < w) or not floor[rr, cc]:
+                continue
+            if dr and dc and not (floor[r + dr, c] and floor[r, c + dc]):
+                continue  # no corner cutting
+            nd = d + cost
+            if nd < dist[rr, cc]:
+                dist[rr, cc] = nd
+                heapq.heappush(heap, (nd, (rr, cc)))
+    return dist
+
+
+def label(mask):
+    """4-connected components of a bool mask: (labels, count)."""
+    lab = np.zeros(mask.shape, int)
+    n = 0
+    h, w = mask.shape
+    for r0, c0 in zip(*np.nonzero(mask)):
+        if lab[r0, c0]:
+            continue
+        n += 1
+        lab[r0, c0] = n
+        q = deque([(r0, c0)])
+        while q:
+            r, c = q.popleft()
+            for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                rr, cc = r + dr, c + dc
+                if 0 <= rr < h and 0 <= cc < w and mask[rr, cc] and not lab[rr, cc]:
+                    lab[rr, cc] = n
+                    q.append((rr, cc))
+    return lab, n
+
+
+def place_name(z, x, y):
+    """The clearing or path a plan point lies in, for readable check output."""
+    for cl in z["clearings"]:
+        (cx, cy), (rx, ry) = cl["center"], cl["radii"]
+        if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1:
+            return cl.get("id", cl.get("name", "clearing"))
+    best, name = 1e9, "?"
+    for p in z["paths"]:
+        for a, b in zip(p["points"], p["points"][1:]):
+            d, _ = seg_dist(np.array(x), np.array(y), a[0], a[1], b[0], b[1])
+            if float(d) < best:
+                best, name = float(d), p.get("id", p.get("name", "path"))
+    return name
+
+
+def linear_route(z, floor, reach):
+    """Detour, progress and the linear-route checks. Returns (ok, lines, detour_m)."""
+    lim = dict(LINEAR, **z.get("linear", {}))
+    c = z["cell"]
+    ent = cell_of(z, z["markers"]["player_spawn"])
+    ext = cell_of(z, z["markers"]["exit"])
+    de = geodesic(floor, ent)
+    dx = geodesic(floor, ext)
+    length = de[ext]
+    out, ok = [], True
+    if not np.isfinite(length):
+        return False, ["LINEAR: exit not reachable, route checks skipped"], None
+    # Detour: how far a cell lies off the shortest route, as one-way walking.
+    # A dead end of depth k costs 2k extra to visit, so detour = k there.
+    detour = np.where(reach, (de + dx - length) / 2.0 * c, np.nan)
+    worst = float(np.nanmax(detour))
+    out.append(f"route length entrance->exit (geodesic): {length * c:.0f} m")
+    over = reach & (detour > lim["max_detour"])
+    lab, n = label(over)
+    rows = []
+    if n:
+        gx0, gy0 = z["bounds"][:2]
+        for i in range(1, n + 1):
+            cells = lab == i
+            area = cells.sum() * c * c
+            if area < 4:
+                continue
+            k = np.nanargmax(np.where(cells, detour, np.nan))
+            r, col = np.unravel_index(k, cells.shape)
+            x, y = gx0 + (col + 0.5) * c, gy0 + (r + 0.5) * c
+            rows.append((float(detour[r, col]), area, place_name(z, x, y), x, y))
+    if rows:
+        ok = False
+        out.append(f"DEAD ENDS: {len(rows)} area(s) lie more than {lim['max_detour']:.0f} m off the route:")
+        for dep, area, name, x, y in sorted(rows, reverse=True):
+            out.append(f"  - {name}: {dep:.0f} m deep, {area:.0f} m2 (deepest at {x:.0f}, {y:.0f})")
+    out.append(f"deepest ground off the route: {worst:.0f} m (limit {lim['max_detour']:.0f})")
+    # Packs along the route.
+    prog = []
+    for p in z["packs"]:
+        r_, c_ = cell_of(z, p["pos"])
+        win = (slice(max(r_ - 3, 0), r_ + 4), slice(max(c_ - 3, 0), c_ + 4))
+        dd = detour[win]
+        if not np.isfinite(dd).any():
+            continue
+        k = np.nanargmin(dd)
+        rr, cc = np.unravel_index(k, dd.shape)
+        rr += win[0].start
+        cc += win[1].start
+        pd = float(detour[rr, cc])
+        prog.append(((de[rr, cc] - dx[rr, cc] + length) / 2.0 * c, p))
+        if pd > lim["max_detour"]:
+            ok = False
+            out.append(f"PACK OFF ROUTE: {p['id']} is {pd:.0f} m off the route")
+    prog.sort(key=lambda t: t[0])
+    marks = [0.0] + [t[0] for t in prog] + [length * c]
+    gaps = list(zip(marks, marks[1:]))
+    if gaps:
+        a, b = gaps[0]
+        if b - a > lim["max_opening"]:
+            ok = False
+            out.append(f"PACK GAP: {b - a:.0f} m from the spawn to the first pack (limit {lim['max_opening']:.0f})")
+        for a, b in gaps[1:]:
+            if b - a > lim["max_pack_gap"]:
+                ok = False
+                out.append(f"PACK GAP: {b - a:.0f} m with no pack between {a:.0f} m and {b:.0f} m along the route")
+    widest = max((b - a for a, b in gaps[1:]), default=0.0)
+    out.append(f"widest gap between packs along the route: {widest:.0f} m (limit {lim['max_pack_gap']:.0f})")
+    mobs = sum(p["count"] for _, p in prog)
+    per = 100.0 * mobs / max(length * c, 1.0)
+    out.append(f"mob density: {per:.0f} per 100 m of route (band {lim['min_mobs_per_100m']:.0f}-{lim['max_mobs_per_100m']:.0f})")
+    if not lim["min_mobs_per_100m"] <= per <= lim["max_mobs_per_100m"]:
+        ok = False
+        out.append("MOB DENSITY OUT OF BAND")
+    return ok, out, detour
+
+
 def checks(z, floor):
     out = []
     ent = cell_of(z, z["markers"]["player_spawn"])
@@ -130,7 +304,9 @@ def checks(z, floor):
     out.append(f"walkable area: {area:.0f} m2 ({100 * area / ((x1 - x0) * (y1 - y0)):.0f}% of bounds)")
     mobs = sum(p["count"] for p in z["packs"])
     out.append(f"packs: {len(z['packs'])}, mobs: {mobs}")
-    return ok, out
+    lok, lout, detour = linear_route(z, floor, reach)
+    out += lout
+    return ok and lok, out, detour
 
 
 def to_px(z, x, y):
@@ -138,7 +314,7 @@ def to_px(z, x, y):
     return MARGIN_L + (x - x0) * PX, MARGIN_T + (y1 - y) * PX
 
 
-def draw(z, gx, gy, walk, pool, plank, floor, out_png, lines):
+def draw(z, gx, gy, walk, pool, plank, floor, out_png, lines, detour=None):
     x0, y0, x1, y1 = z["bounds"]
     W = MARGIN_L + (x1 - x0) * PX + MARGIN_R
     H = MARGIN_T + (y1 - y0) * PX + MARGIN_B
@@ -150,6 +326,11 @@ def draw(z, gx, gy, walk, pool, plank, floor, out_png, lines):
     rgb[walk & pool & ~plank] = (20, 26, 40)  # black pools
     rgb[pool & ~walk] = (20, 26, 40)
     rgb[plank & walk] = (150, 112, 70)  # togher planks
+    if detour is not None:
+        # dead ends: ground further off the route than the linear limit
+        lim = dict(LINEAR, **z.get("linear", {}))["max_detour"]
+        dead = floor & (np.nan_to_num(detour, nan=0.0) > lim)
+        rgb[dead] = (176, 52, 44)
     base = Image.fromarray(rgb[::-1]).resize(((x1 - x0) * PX, (y1 - y0) * PX), Image.NEAREST)
     img.paste(base, (MARGIN_L, MARGIN_T))
     d = ImageDraw.Draw(img)
@@ -277,9 +458,9 @@ def draw(z, gx, gy, walk, pool, plank, floor, out_png, lines):
 def main():
     z = json.load(open(sys.argv[1]))
     gx, gy, walk, pool, plank, floor = masks(z)
-    ok, lines = checks(z, floor)
+    ok, lines, detour = checks(z, floor)
     print("\n".join(lines))
-    draw(z, gx, gy, walk, pool, plank, floor, sys.argv[2], lines)
+    draw(z, gx, gy, walk, pool, plank, floor, sys.argv[2], lines, detour)
     if not ok:
         print("LAYOUT CHECK FAILED")
         sys.exit(1)
