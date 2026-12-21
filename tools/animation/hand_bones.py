@@ -2,7 +2,7 @@
 
 Usage (bpy venv):  python hand_bones.py -- IN.glb OUT.glb [--reparent]
 
-  <Side>HandGrip  no skin weights. Sits at the palm centre with its Y axis along the
+  <Side>HandSocket  no skin weights. Sits at the palm centre with its Y axis along the
                   knuckle line (index to little finger), so a handle laid along Y lies in
                   the fist. A weapon attached here can be re-seated per pose by keying this
                   one bone, without touching the wrist.
@@ -67,8 +67,8 @@ def add_bones(rig):
     made = []
     for s in SIDES:
         f = frames[s]
-        if s + "HandGrip" not in eb:
-            b = eb.new(s + "HandGrip")
+        if s + "HandSocket" not in eb:
+            b = eb.new(s + "HandSocket")
             b.head = (f["wrist"] + f["middle"]) * 0.5 + f["normal"] * PALM_DEPTH
             b.tail = b.head + f["knuckle"] * 0.05
             b.align_roll(f["normal"])
@@ -177,7 +177,7 @@ def reparent_weapons(rig):
     for o in bpy.data.objects:
         if o.parent is rig and o.parent_type == "BONE" and o.parent_bone in ("LeftHand", "RightHand"):
             world = o.matrix_world.copy()
-            grip = o.parent_bone + "Grip"
+            grip = o.parent_bone + "Socket"
             o.parent_bone = grip
             b = rig.pose.bones[grip]
             o.matrix_parent_inverse = Matrix.Identity(4)

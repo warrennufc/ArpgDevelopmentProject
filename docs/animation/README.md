@@ -77,7 +77,7 @@ Each weapon gets a `grip_<weapon>` action holding only that hand's finger bones.
 `tools/animation/hand_bones.py -- IN.glb OUT.glb` adds four bones (98 in all on the
 castaway) and is the last step, after Art's `half_joints.py`:
 
-- `LeftHandGrip` / `RightHandGrip`: a socket at the palm centre, no skin weights, Y along
+- `LeftHandSocket` / `RightHandSocket`: a socket at the palm centre, no skin weights, Y along
   the knuckle line. A weapon attached here can be re-seated per pose by keying the socket
   alone. `--reparent` moves weapon objects from the Hand bone onto it.
 - `LeftPalm` / `RightPalm`: the little-finger side of the palm. The little finger hangs
