@@ -1,7 +1,7 @@
 {
  "spec": "docs/design/specs/0005-gear-levels-and-stat-ranges.md",
  "generated_by": "tools/design/gen_gear_tables.py",
- "do_not_edit": "Generated file. Edit tools/design/gen_gear_tables.py, then run `python3 tools/design/gen_gear_tables.py` from the repo root and commit both JSON files.",
+ "do_not_edit": "Generated file. Edit tools/design/gen_gear_tables.py, then run `python3 tools/design/gen_gear_tables.py` from the repo root and commit all three JSON files.",
  "tier_item_levels": [
   1,
   8,
@@ -880,7 +880,7 @@
     "belt"
    ],
    "class": null,
-   "note": "Rolls on Runecloth, focus and hybrids with Runecloth only.",
+   "note": "Rolls on Cloth, focus and hybrids with Cloth only.",
    "tiers": [
     {
      "tier": 1,
@@ -1275,7 +1275,7 @@
     "belt"
    ],
    "class": null,
-   "note": "Triple weight on Runecloth and Mage weapons.",
+   "note": "Triple weight on Cloth and Mage weapons.",
    "tiers": [
     {
      "tier": 1,
@@ -2332,7 +2332,7 @@
     "amulet"
    ],
    "class": null,
-   "note": "Runecloth and focus only.",
+   "note": "Cloth and focus only.",
    "tiers": [
     {
      "tier": 2,

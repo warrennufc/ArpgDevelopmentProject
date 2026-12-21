@@ -4,8 +4,10 @@ extends "res://tests/test_case.gd"
 
 const BASES_PATH := "res://data/items/gear_bases.json"
 const MODS_PATH := "res://data/items/gear_mods.json"
+const GOLD_PATH := "res://data/items/gold.json"
 const GENERATOR := "tools/design/gen_gear_tables.py"
 const TIER_ITEM_LEVELS := [1, 8, 16, 25, 35, 45, 55, 65, 75, 85]
+const GOLD_PILE_MULT := {"normal": 1.0, "magic": 1.5, "rare": 2.5, "boss": 4.0}
 
 
 static func load_json(path: String) -> Dictionary:
@@ -14,8 +16,8 @@ static func load_json(path: String) -> Dictionary:
 	return data if data is Dictionary else {}
 
 
-func test_both_files_name_their_generator() -> void:
-	for path in [BASES_PATH, MODS_PATH]:
+func test_all_files_name_their_generator() -> void:
+	for path in [BASES_PATH, MODS_PATH, GOLD_PATH]:
 		var data := load_json(path)
 		assert_eq(data.get("generated_by"), GENERATOR, path)
 		assert_true(
@@ -63,3 +65,40 @@ func test_bases_drop_at_their_band_level() -> void:
 		if base.has("band"):
 			assert_eq(int(base["drop_level"]), 10 * int(base["band"]) - 9, id + " drop level")
 		assert_true(int(base["level_req"]) >= int(base["drop_level"]), id + " level req")
+
+
+func test_gold_follows_its_two_straight_lines() -> void:
+	var gold := load_json(GOLD_PATH)
+	var levels: Array = gold.get("levels", [])
+	assert_eq(levels.size(), 100, "gold levels")
+	# level: [chance, average pile] from spec 0005 (10% + 0.5 pt/level, cap 50%; 2 + 0.5/level).
+	var expected := {1: [0.10, 2.0], 60: [0.395, 31.5], 80: [0.495, 41.5], 81: [0.50, 42.0]}
+	expected[100] = [0.50, 51.5]
+	for level: int in expected:
+		var row: Dictionary = levels[level - 1]
+		assert_eq(int(row["level"]), level, "row order")
+		assert_almost_eq(float(row["chance"]), expected[level][0], 0.0005, "chance at %d" % level)
+		assert_almost_eq(float(row["pile_avg"]), expected[level][1], 0.001, "pile at %d" % level)
+	var mult: Dictionary = gold.get("pile_multipliers", {})
+	for kind: String in GOLD_PILE_MULT:
+		assert_almost_eq(float(mult.get(kind, 0.0)), GOLD_PILE_MULT[kind], 0.001, kind + " pile")
+
+
+func test_weapons_read_timing_from_attack_data() -> void:
+	for base: Dictionary in load_json(BASES_PATH).get("bases", []):
+		var id := str(base["id"])
+		assert_false(base.has("attack_time"), id + " copies a timing; AttackData owns it")
+		if base.has("damage"):
+			var path := str(base.get("attack_data", ""))
+			assert_true(path.begins_with("res://data/skills/"), id + " attack_data path")
+			assert_true(path.ends_with("_basic.tres"), id + " attack_data file")
+
+
+func test_base_names_fit_one_tooltip_line() -> void:
+	var names := {}
+	for base: Dictionary in load_json(BASES_PATH).get("bases", []):
+		var base_name := str(base["name"])
+		assert_true(base_name.length() <= 28, base_name + " is over 28 characters")
+		assert_true(base_name.split(" ").size() <= 4, base_name + " is over 4 words")
+		assert_false(names.has(base_name), "duplicate name " + base_name)
+		names[base_name] = true

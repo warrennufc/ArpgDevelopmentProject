@@ -41,7 +41,7 @@ def band_ref_level(band: int) -> int:
 # A full kit (helm, body, gloves, boots) of on-band bases, with no mods, gives:
 #   Plate:     Armor rating = 4.0 x mob hit  -> ~40% less physical damage
 #   Leather:   Dodge rating = 2.5 x mob hit  -> ~30% chance to avoid a hit
-#   Runecloth: Mana Shield  = 3.0 x mob hit  -> absorbs ~3 hits, then recharges
+#   Cloth: Mana Shield  = 3.0 x mob hit  -> absorbs ~3 hits, then recharges
 KIT_FACTOR = {"plate": 4.0, "leather": 2.5, "runecloth": 3.0}
 SLOT_SHARE = {"head": 0.22, "chest": 0.40, "gloves": 0.19, "boots": 0.19}
 # Hybrids (M, 2026-12-19): less of each defence than a pure base, but most of
@@ -52,7 +52,7 @@ MATERIAL_WORDS = {
     "plate": ["Rusted", "Riveted", "Ring", "Scale", "Gallowglass",
               "Barrow-Iron", "Black Iron", "Oathbound", "Cairnforged", "Kingshold"],
     "leather": ["Salt-Stiff", "Sealskin", "Tanned", "Boiled", "Kern",
-                "Bog-Cured", "Wolfhide", "Briar-Hide", "Elkhide", "Dusk-Hide"],
+                "Bog-Cured", "Wolfhide", "Briar-Hide", "Stag-Hide", "Dusk-Hide"],
     "runecloth": ["Sackcloth", "Wool", "Linen", "Ogham-Stitched", "Solasi",
                   "Saffron", "Rime-Woven", "Ember-Woven", "Star-Woven", "Dawn-Woven"],
 }
@@ -64,11 +64,11 @@ PIECES = {
 HYBRIDS = {
     # id: (main material, second material, pieces). Band words come from band 2.
     "plate_leather": ("plate", "leather",
-                      {"head": "Kettle Hat", "chest": "Brigandine", "gloves": "Mitts", "boots": "Jackboots"}),
+                      {"head": "Kettle Hat", "chest": "Brigandine", "gloves": "Mitts", "boots": "Buskins"}),
     "plate_runecloth": ("plate", "runecloth",
                         {"head": "Warded Helm", "chest": "Warded Mail", "gloves": "Warded Gloves", "boots": "Warded Boots"}),
     "leather_plate": ("leather", "plate",
-                      {"head": "Studded Hood", "chest": "Studded Jerkin", "gloves": "Studded Bracers", "boots": "Studded Boots"}),
+                      {"head": "Splinted Hood", "chest": "Splinted Jerkin", "gloves": "Splinted Bracers", "boots": "Splinted Boots"}),
     "leather_runecloth": ("leather", "runecloth",
                           {"head": "Hooded Mantle", "chest": "Waxed Coat", "gloves": "Waxed Gloves", "boots": "Waxed Shoes"}),
     "runecloth_plate": ("runecloth", "plate",
@@ -76,8 +76,8 @@ HYBRIDS = {
     "runecloth_leather": ("runecloth", "leather",
                           {"head": "Hide-Lined Cowl", "chest": "Hide-Lined Robe", "gloves": "Hide-Lined Wraps", "boots": "Hide-Lined Brogues"}),
 }
-HYBRID_WORDS = ["", "Patched", "Sturdy", "Quilted", "Lined", "Bound",
-                "Gilded", "Runed", "Ancient", "Hallowed"]
+HYBRID_WORDS = ["", "Patched", "Sturdy", "Quilted", "Felted", "Bound",
+                "Gilded", "Knotwork", "Clan", "Princely"]
 DEF_KEY = {"plate": "armor", "leather": "dodge", "runecloth": "mana_shield"}
 ATTR_TAG = {"plate": "strength", "leather": "agility", "runecloth": "intellect"}
 
@@ -89,45 +89,48 @@ def armour_value(material: str, slot: str, band: int) -> int:
 
 # --- Weapons ----------------------------------------------------------------
 # Average hit per base at band 1 (band 1 axe/bow/staff match spec 0002).
-# Each band multiplies by GROWTH^(drop level - 1). Attack times are spec 0002
-# placeholders; the tempo pass will retune them (M, 2026-12-18).
+# Each band multiplies by GROWTH^(drop level - 1). Timing is NOT stored here:
+# each weapon names the AttackData resource that owns windup and recovery
+# (spec 0002, PLACEHOLDER #67), so there is one source of attack time.
 WEAPONS = {
-    "two_hand_axe": {"class": "warrior", "avg": 18.0, "spread": 0.18, "time": 0.85,
+    "two_hand_axe": {"class": "warrior", "avg": 18.0, "spread": 0.18, "attack_data": "warrior_axe_basic",
                      "crit": 5.0, "implicit": "stagger_chance",
-                     "words": ["Rusted Bearded", "Bearded", "Iron Bearded", "Long-Hafted",
-                               "Gallowglass", "Barrow", "Black Iron", "Oathbound", "Cairnforged", "Kingshold"],
-                     "piece": "Axe"},
-    "one_hand_axe": {"class": "warrior", "avg": 11.0, "spread": 0.18, "time": 0.60,
+                     "words": ["Rusted", "Ash-Hafted", "Iron", "Long", "Gallowglass",
+                               "Barrow-Iron", "Black Iron", "Oathbound", "Cairnforged", "Kingshold"],
+                     "piece": "Sparth"},
+    "one_hand_axe": {"class": "warrior", "avg": 11.0, "spread": 0.18, "attack_data": "warrior_hand_axe_basic",
                      "crit": 5.0, "implicit": "stagger_chance",
-                     "words": ["Rusted", "Wood", "Iron", "Bearded", "Gallowglass",
+                     "words": ["Rusted", "Woodcutter's", "Iron", "Bearded", "Gallowglass",
                                "Barrow", "Black Iron", "Oathbound", "Cairnforged", "Kingshold"],
-                     "piece": "Hand Axe"},
-    "shield": {"class": "warrior", "avg": 0.0, "spread": 0.0, "time": 0.0, "crit": 0.0,
+                     "piece": "Hand Axe",
+                     # Story (#91): band 2 and 4 names are whole names, not word + piece.
+                     "names": {2: "Woodcutter's Axe", 4: "Bearded Axe"}},
+    "shield": {"class": "warrior", "avg": 0.0, "spread": 0.0, "crit": 0.0,
                "implicit": "block_chance",
                "words": ["Rotted", "Hide", "Iron-Rimmed", "Studded", "Gallowglass",
                          "Barrow", "Black Iron", "Oathbound", "Cairnforged", "Kingshold"],
                "piece": "Targe"},
-    "bow": {"class": "ranger", "avg": 13.0, "spread": 0.15, "time": 0.65, "crit": 6.0,
+    "bow": {"class": "ranger", "avg": 13.0, "spread": 0.15, "attack_data": "ranger_bow_basic", "crit": 6.0,
             "implicit": "projectile_speed",
             "words": ["Wrack-Wood", "Ash", "Elm", "Yew", "Kern",
-                      "Bog-Oak", "Horn", "Briar", "Elkhorn", "Dusk"],
+                      "Holly", "Heartwood", "Briar", "Horn-Nocked", "Dusk"],
             "piece": "Bow"},
-    "dagger": {"class": "ranger", "avg": 6.0, "spread": 0.25, "time": 0.40, "crit": 7.5,
+    "dagger": {"class": "ranger", "avg": 6.0, "spread": 0.25, "attack_data": "ranger_skean_basic", "crit": 7.5,
                "implicit": "crit_chance",
                "words": ["Rusted", "Bone", "Iron", "Kern", "Barbed",
-                         "Bog-Iron", "Black", "Briar", "Elkhorn", "Dusk"],
+                         "Bog-Iron", "Black", "Briar", "Staghorn", "Dusk"],
                "piece": "Skean"},
-    "staff": {"class": "mage", "avg": 12.0, "spread": 0.15, "time": 0.70, "crit": 5.0,
+    "staff": {"class": "mage", "avg": 12.0, "spread": 0.15, "attack_data": "mage_staff_basic", "crit": 5.0,
               "implicit": "spell_damage",
               "words": ["Driftwood", "Ash", "Rowan", "Ogham", "Solasi",
                         "Saffron", "Rime", "Ember", "Star", "Dawn"],
               "piece": "Staff"},
-    "wand": {"class": "mage", "avg": 7.0, "spread": 0.15, "time": 0.45, "crit": 6.0,
+    "wand": {"class": "mage", "avg": 7.0, "spread": 0.15, "attack_data": "mage_wand_basic", "crit": 6.0,
              "implicit": "cast_speed",
              "words": ["Driftwood", "Ash", "Rowan", "Ogham", "Solasi",
                        "Saffron", "Rime", "Ember", "Star", "Dawn"],
              "piece": "Wand"},
-    "focus": {"class": "mage", "avg": 0.0, "spread": 0.0, "time": 0.0, "crit": 0.0,
+    "focus": {"class": "mage", "avg": 0.0, "spread": 0.0, "crit": 0.0,
               "implicit": "mana_shield",
               "words": ["Tallow", "Horn", "Bronze", "Ogham", "Solasi",
                         "Saffron", "Rime", "Ember", "Star", "Dawn"],
@@ -206,14 +209,14 @@ MODS = [
     ("stamina", "prefix", "+# Stamina", ALL_ARMOUR + JEWEL, (2, 4), (24, 27), 1, 10, None, "1 Stamina = 5 life (Health component). Chest and shield get +1 tier on top."),
     ("armor_flat", "prefix", "+# Armor", ["head", "chest", "gloves", "boots", "shield", "belt"], (3, 8), (190, 230), 1, 10, None, "Rolls on Plate and hybrids with Plate only."),
     ("dodge_flat", "prefix", "+# Dodge rating", ["head", "chest", "gloves", "boots", "belt"], (2, 5), (120, 145), 1, 10, None, "Rolls on Leather and hybrids with Leather only."),
-    ("mana_shield_flat", "prefix", "+# Mana Shield", ["head", "chest", "gloves", "boots", "focus", "belt"], (2, 6), (140, 170), 1, 10, None, "Rolls on Runecloth, focus and hybrids with Runecloth only."),
+    ("mana_shield_flat", "prefix", "+# Mana Shield", ["head", "chest", "gloves", "boots", "focus", "belt"], (2, 6), (140, 170), 1, 10, None, "Rolls on Cloth, focus and hybrids with Cloth only."),
     ("defence_pct", "prefix", "#% increased Armor / Dodge / Mana Shield (this item)", ALL_ARMOUR, (15, 26), (101, 110), 1, 8, None, "Local: boosts the base's own defence."),
     ("skill_level", "prefix", "+# to Level of all [Tree] Skills", ["two_hand_axe", "one_hand_axe", "shield", "bow", "dagger", "staff", "wand", "focus", "amulet"], (1, 1), (2, 2), 6, 9, None,
      "Tree is one of your class's three trees. +1 from item level 45, +2 from 75. Amulet: rare only."),
     # Suffixes: attributes, resistances, utility.
     ("strength", "suffix", "+# Strength", ALL_ARMOUR + WEAPON_SLOTS + JEWEL, (3, 7), (51, 55), 1, 10, None, "Triple weight on Plate and Warrior weapons."),
     ("agility", "suffix", "+# Agility", ALL_ARMOUR + WEAPON_SLOTS + JEWEL, (3, 7), (51, 55), 1, 10, None, "Triple weight on Leather and Ranger weapons."),
-    ("intellect", "suffix", "+# Intellect", ALL_ARMOUR + WEAPON_SLOTS + JEWEL, (3, 7), (51, 55), 1, 10, None, "Triple weight on Runecloth and Mage weapons."),
+    ("intellect", "suffix", "+# Intellect", ALL_ARMOUR + WEAPON_SLOTS + JEWEL, (3, 7), (51, 55), 1, 10, None, "Triple weight on Cloth and Mage weapons."),
     ("fire_res", "suffix", "+#% Fire Resistance", ALL_ARMOUR + JEWEL, (6, 11), (46, 48), 2, 9, None, "From item level 8; resistances start to matter in Act 2."),
     ("frost_res", "suffix", "+#% Frost Resistance", ALL_ARMOUR + JEWEL, (6, 11), (46, 48), 2, 9, None, "As Fire."),
     ("lightning_res", "suffix", "+#% Lightning Resistance", ALL_ARMOUR + JEWEL, (6, 11), (46, 48), 2, 9, None, "As Fire."),
@@ -230,7 +233,7 @@ MODS = [
     ("cooldown_recovery_pct", "suffix", "#% faster Cooldown Recovery", ["head", "amulet", "focus", "shield"], (4, 6), (16, 18), 3, 8, None,
      "No mana: cooldowns are the limit, so this is kept small. Total cap 40%."),
     ("block_chance", "suffix", "+#% Chance to Block", ["shield"], (2, 3), (9, 10), 2, 8, "warrior", "On top of the targe's base block."),
-    ("mana_shield_recharge_pct", "suffix", "#% faster Mana Shield recharge", ["head", "chest", "focus", "amulet"], (10, 15), (45, 50), 2, 8, None, "Runecloth and focus only."),
+    ("mana_shield_recharge_pct", "suffix", "#% faster Mana Shield recharge", ["head", "chest", "focus", "amulet"], (10, 15), (45, 50), 2, 8, None, "Cloth and focus only."),
     ("item_rarity_pct", "suffix", "#% increased Item Rarity", ["head", "boots", "gloves", "ring", "amulet"], (6, 10), (24, 28), 3, 8, None, "Raises the magic/rare/unique share of drops."),
     # Class signature mods: weapons and off-hands only (class-locked items).
     ("momentum", "suffix", "Momentum lasts #% longer", ["two_hand_axe", "one_hand_axe", "shield"], (10, 15), (45, 50), 3, 9, "warrior", "Warrior signature mechanic."),
@@ -339,13 +342,14 @@ def build_bases():
         for band in BANDS:
             entry = {
                 "id": f"{kind}_b{band}", "slot": kind, "class": w["class"], "band": band,
-                "name": f"{w['words'][band - 1]} {w['piece']}",
+                "name": w.get("names", {}).get(band, f"{w['words'][band - 1]} {w['piece']}"),
                 "drop_level": band_drop_level(band), "level_req": band_drop_level(band),
                 "implicit": weapon_implicit(kind, band),
             }
             if w["avg"] > 0:
                 lo, hi = weapon_damage(kind, band)
-                entry.update({"damage": [lo, hi], "attack_time": w["time"], "base_crit_pct": w["crit"]})
+                entry.update({"damage": [lo, hi], "base_crit_pct": w["crit"],
+                              "attack_data": f"res://data/skills/{w['attack_data']}.tres"})
             bases.append(entry)
     for j in JEWELLERY:
         bases.append(dict(j, level_req=j["drop_level"]))
@@ -361,7 +365,7 @@ def build_mods():
 
 
 def md_armour_table(bases):
-    lines = ["| Band | Drop level | Plate (Armor) | Leather (Dodge rating) | Runecloth (Mana Shield) | Ref. mob hit |",
+    lines = ["| Band | Drop level | Plate (Armor) | Leather (Dodge rating) | Cloth (Mana Shield) | Ref. mob hit |",
              "| --- | --- | --- | --- | --- | --- |"]
     by = {(b["material"], b["slot"], b["band"]): b for b in bases if "material" in b}
     for band in BANDS:
@@ -385,6 +389,80 @@ def md_weapon_table(bases):
             b = by[(k, band)]
             cells.append(f"{b['name']} {b['damage'][0]}-{b['damage'][1]}")
         lines.append(f"| {band} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+# --- Balance checks (printed into spec 0005 "Balance") -------------------------
+# A "good rare" piece rolls the highest mod tier its item level allows, at the
+# middle of that tier's range. Local % defence applies to the base plus the
+# item's flat defence (PoE-style local mods). Each main attribute point gives
+# +2 of the material's defence (spec 0005 stats table, PROPOSED in #7).
+DEF_FLAT_MOD = {"plate": "armor_flat", "leather": "dodge_flat", "runecloth": "mana_shield_flat"}
+ATTR_MOD = {"plate": "strength", "leather": "agility", "runecloth": "intellect"}
+DEF_PER_ATTR = 2
+MITIGATION_CAP = 0.90  # Armor and Dodge: 90% x R / (R + 5 x hit), #22
+MITIGATION_K = 5.0
+HERO_HITS_AT_LEVEL = 10  # PROPOSED (#7): base life = 10 on-level mob hits
+
+
+def top_tier_mid(mods_by_id: dict, mod_id: str, item_level: int) -> float:
+    tiers = [t for t in mods_by_id[mod_id]["tiers"] if t["item_level"] <= item_level]
+    return (tiers[-1]["min"] + tiers[-1]["max"]) / 2 if tiers else 0.0
+
+
+def mitigation(rating: float, hit: float) -> float:
+    return MITIGATION_CAP * rating / (rating + MITIGATION_K * hit)
+
+
+def good_rare_kit(bases, mods_by_id, material: str, band: int) -> float:
+    ilvl = band_ref_level(band)
+    by = {(b["material"], b["slot"], b["band"]): b for b in bases if "material" in b}
+    flat = top_tier_mid(mods_by_id, DEF_FLAT_MOD[material], ilvl)
+    pct = top_tier_mid(mods_by_id, "defence_pct", ilvl) / 100
+    attr = top_tier_mid(mods_by_id, ATTR_MOD[material], ilvl)
+    total = 0.0
+    for slot in ARMOUR:
+        base = by[(material, slot, band)]["implicit"][DEF_KEY[material]]
+        total += (base + flat) * (1 + pct) + attr * DEF_PER_ATTR
+    return total
+
+
+def md_kit_table(bases, mods):
+    mods_by_id = {m["id"]: m for m in mods}
+    lines = ["| Band (ref. level) | Mob hit | Plate: kit Armor, plain / good rare | Leather: kit Dodge, plain / good rare | "
+             "Cloth: kit Mana Shield, plain / good rare |", "| --- | --- | --- | --- | --- |"]
+    for band in [1, 3, 6]:
+        hit = mob_hit(band_ref_level(band))
+        by = {(b["material"], b["slot"], b["band"]): b for b in bases if "material" in b}
+        cells = []
+        for mat in ["plate", "leather", "runecloth"]:
+            plain = sum(by[(mat, s, band)]["implicit"][DEF_KEY[mat]] for s in ARMOUR)
+            rare = good_rare_kit(bases, mods_by_id, mat, band)
+            if mat == "runecloth":
+                cells.append(f"{plain} ({plain / hit:.1f} hits) / {rare:.0f} ({rare / hit:.1f} hits)")
+            else:
+                cells.append(f"{plain} ({mitigation(plain, hit):.0%}) / {rare:.0f} ({mitigation(rare, hit):.0%})")
+        lines.append(f"| {band} ({band_ref_level(band)}) | {hit:.1f} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def md_growth_table(bases, mods):
+    mods_by_id = {m["id"]: m for m in mods}
+    by = {(b["slot"], b["band"]): b for b in bases if "band" in b}
+    lines = ["| Level | Mob hit | Sparth band base (avg) | Sparth, good rare (avg) | Hero life, no gear (PROPOSED) | "
+             "Hits to die, no armour | Hits to die, good rare Plate kit |", "| --- | --- | --- | --- | --- | --- | --- |"]
+    for level in [1, 30, 60, 100]:
+        hit = mob_hit(level)
+        band = min(10, (level - 1) // 10 + 1)
+        lo, hi = by[("two_hand_axe", band)]["damage"]
+        base_avg = (lo + hi) / 2
+        rare_avg = (base_avg + top_tier_mid(mods_by_id, "added_physical", level)) * (
+            1 + top_tier_mid(mods_by_id, "weapon_damage_pct", level) / 100)
+        life = HERO_HITS_AT_LEVEL * hit
+        armor = good_rare_kit(bases, mods_by_id, "plate", band)
+        taken = hit * (1 - mitigation(armor, hit))
+        lines.append(f"| {level} | {hit:.0f} | {base_avg:.1f} (band {band}) | {rare_avg:.0f} | {life:.0f} | "
+                     f"{HERO_HITS_AT_LEVEL} | {life / taken:.1f} |")
     return "\n".join(lines)
 
 
@@ -412,7 +490,7 @@ def main():
     meta = {"spec": "docs/design/specs/0005-gear-levels-and-stat-ranges.md",
             "generated_by": "tools/design/gen_gear_tables.py",
             "do_not_edit": "Generated file. Edit tools/design/gen_gear_tables.py, then run "
-                           "`python3 tools/design/gen_gear_tables.py` from the repo root and commit both JSON files."}
+                           "`python3 tools/design/gen_gear_tables.py` from the repo root and commit all three JSON files."}
     (out / "gear_bases.json").write_text(json.dumps(dict(meta, bases=bases), indent=1) + "\n")
     (out / "gear_mods.json").write_text(json.dumps(dict(meta, tier_item_levels=TIER_ILVL, mods=mods), indent=1) + "\n")
     (out / "gold.json").write_text(json.dumps(dict(meta, **build_gold()), indent=1) + "\n")
@@ -420,7 +498,9 @@ def main():
     print(md_armour_table(bases), "\n")
     print(md_weapon_table(bases), "\n")
     print(md_mod_table(mods), "\n")
-    print(md_gold_table())
+    print(md_gold_table(), "\n")
+    print(md_kit_table(bases, mods), "\n")
+    print(md_growth_table(bases, mods))
 
 
 if __name__ == "__main__":

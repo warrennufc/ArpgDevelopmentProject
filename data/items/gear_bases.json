@@ -1,7 +1,7 @@
 {
  "spec": "docs/design/specs/0005-gear-levels-and-stat-ranges.md",
  "generated_by": "tools/design/gen_gear_tables.py",
- "do_not_edit": "Generated file. Edit tools/design/gen_gear_tables.py, then run `python3 tools/design/gen_gear_tables.py` from the repo root and commit both JSON files.",
+ "do_not_edit": "Generated file. Edit tools/design/gen_gear_tables.py, then run `python3 tools/design/gen_gear_tables.py` from the repo root and commit all three JSON files.",
  "bases": [
   {
    "id": "plate_head_b1",
@@ -944,7 +944,7 @@
    "slot": "head",
    "material": "leather",
    "band": 9,
-   "name": "Elkhide Hood",
+   "name": "Stag-Hide Hood",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": "agility",
@@ -957,7 +957,7 @@
    "slot": "chest",
    "material": "leather",
    "band": 9,
-   "name": "Elkhide Jerkin",
+   "name": "Stag-Hide Jerkin",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": "agility",
@@ -970,7 +970,7 @@
    "slot": "gloves",
    "material": "leather",
    "band": 9,
-   "name": "Elkhide Bracers",
+   "name": "Stag-Hide Bracers",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": "agility",
@@ -983,7 +983,7 @@
    "slot": "boots",
    "material": "leather",
    "band": 9,
-   "name": "Elkhide Boots",
+   "name": "Stag-Hide Boots",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": "agility",
@@ -1623,7 +1623,7 @@
    "material": "plate_leather",
    "main_material": "plate",
    "band": 2,
-   "name": "Patched Jackboots",
+   "name": "Patched Buskins",
    "drop_level": 11,
    "level_req": 11,
    "attribute_tag": [
@@ -1695,7 +1695,7 @@
    "material": "plate_leather",
    "main_material": "plate",
    "band": 3,
-   "name": "Sturdy Jackboots",
+   "name": "Sturdy Buskins",
    "drop_level": 21,
    "level_req": 21,
    "attribute_tag": [
@@ -1767,7 +1767,7 @@
    "material": "plate_leather",
    "main_material": "plate",
    "band": 4,
-   "name": "Quilted Jackboots",
+   "name": "Quilted Buskins",
    "drop_level": 31,
    "level_req": 31,
    "attribute_tag": [
@@ -1785,7 +1785,7 @@
    "material": "plate_leather",
    "main_material": "plate",
    "band": 5,
-   "name": "Lined Kettle Hat",
+   "name": "Felted Kettle Hat",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -1803,7 +1803,7 @@
    "material": "plate_leather",
    "main_material": "plate",
    "band": 5,
-   "name": "Lined Brigandine",
+   "name": "Felted Brigandine",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -1821,7 +1821,7 @@
    "material": "plate_leather",
    "main_material": "plate",
    "band": 5,
-   "name": "Lined Mitts",
+   "name": "Felted Mitts",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -1839,7 +1839,7 @@
    "material": "plate_leather",
    "main_material": "plate",
    "band": 5,
-   "name": "Lined Jackboots",
+   "name": "Felted Buskins",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -1911,7 +1911,7 @@
    "material": "plate_leather",
    "main_material": "plate",
    "band": 6,
-   "name": "Bound Jackboots",
+   "name": "Bound Buskins",
    "drop_level": 51,
    "level_req": 51,
    "attribute_tag": [
@@ -1983,7 +1983,7 @@
    "material": "plate_leather",
    "main_material": "plate",
    "band": 7,
-   "name": "Gilded Jackboots",
+   "name": "Gilded Buskins",
    "drop_level": 61,
    "level_req": 61,
    "attribute_tag": [
@@ -2001,7 +2001,7 @@
    "material": "plate_leather",
    "main_material": "plate",
    "band": 8,
-   "name": "Runed Kettle Hat",
+   "name": "Knotwork Kettle Hat",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -2019,7 +2019,7 @@
    "material": "plate_leather",
    "main_material": "plate",
    "band": 8,
-   "name": "Runed Brigandine",
+   "name": "Knotwork Brigandine",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -2037,7 +2037,7 @@
    "material": "plate_leather",
    "main_material": "plate",
    "band": 8,
-   "name": "Runed Mitts",
+   "name": "Knotwork Mitts",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -2055,7 +2055,7 @@
    "material": "plate_leather",
    "main_material": "plate",
    "band": 8,
-   "name": "Runed Jackboots",
+   "name": "Knotwork Buskins",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -2073,7 +2073,7 @@
    "material": "plate_leather",
    "main_material": "plate",
    "band": 9,
-   "name": "Ancient Kettle Hat",
+   "name": "Clan Kettle Hat",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -2091,7 +2091,7 @@
    "material": "plate_leather",
    "main_material": "plate",
    "band": 9,
-   "name": "Ancient Brigandine",
+   "name": "Clan Brigandine",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -2109,7 +2109,7 @@
    "material": "plate_leather",
    "main_material": "plate",
    "band": 9,
-   "name": "Ancient Mitts",
+   "name": "Clan Mitts",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -2127,7 +2127,7 @@
    "material": "plate_leather",
    "main_material": "plate",
    "band": 9,
-   "name": "Ancient Jackboots",
+   "name": "Clan Buskins",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -2145,7 +2145,7 @@
    "material": "plate_leather",
    "main_material": "plate",
    "band": 10,
-   "name": "Hallowed Kettle Hat",
+   "name": "Princely Kettle Hat",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -2163,7 +2163,7 @@
    "material": "plate_leather",
    "main_material": "plate",
    "band": 10,
-   "name": "Hallowed Brigandine",
+   "name": "Princely Brigandine",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -2181,7 +2181,7 @@
    "material": "plate_leather",
    "main_material": "plate",
    "band": 10,
-   "name": "Hallowed Mitts",
+   "name": "Princely Mitts",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -2199,7 +2199,7 @@
    "material": "plate_leather",
    "main_material": "plate",
    "band": 10,
-   "name": "Hallowed Jackboots",
+   "name": "Princely Buskins",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -2433,7 +2433,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 5,
-   "name": "Lined Warded Helm",
+   "name": "Felted Warded Helm",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -2451,7 +2451,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 5,
-   "name": "Lined Warded Mail",
+   "name": "Felted Warded Mail",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -2469,7 +2469,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 5,
-   "name": "Lined Warded Gloves",
+   "name": "Felted Warded Gloves",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -2487,7 +2487,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 5,
-   "name": "Lined Warded Boots",
+   "name": "Felted Warded Boots",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -2649,7 +2649,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 8,
-   "name": "Runed Warded Helm",
+   "name": "Knotwork Warded Helm",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -2667,7 +2667,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 8,
-   "name": "Runed Warded Mail",
+   "name": "Knotwork Warded Mail",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -2685,7 +2685,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 8,
-   "name": "Runed Warded Gloves",
+   "name": "Knotwork Warded Gloves",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -2703,7 +2703,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 8,
-   "name": "Runed Warded Boots",
+   "name": "Knotwork Warded Boots",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -2721,7 +2721,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 9,
-   "name": "Ancient Warded Helm",
+   "name": "Clan Warded Helm",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -2739,7 +2739,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 9,
-   "name": "Ancient Warded Mail",
+   "name": "Clan Warded Mail",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -2757,7 +2757,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 9,
-   "name": "Ancient Warded Gloves",
+   "name": "Clan Warded Gloves",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -2775,7 +2775,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 9,
-   "name": "Ancient Warded Boots",
+   "name": "Clan Warded Boots",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -2793,7 +2793,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 10,
-   "name": "Hallowed Warded Helm",
+   "name": "Princely Warded Helm",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -2811,7 +2811,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 10,
-   "name": "Hallowed Warded Mail",
+   "name": "Princely Warded Mail",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -2829,7 +2829,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 10,
-   "name": "Hallowed Warded Gloves",
+   "name": "Princely Warded Gloves",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -2847,7 +2847,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 10,
-   "name": "Hallowed Warded Boots",
+   "name": "Princely Warded Boots",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -2865,7 +2865,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 2,
-   "name": "Patched Studded Hood",
+   "name": "Patched Splinted Hood",
    "drop_level": 11,
    "level_req": 11,
    "attribute_tag": [
@@ -2883,7 +2883,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 2,
-   "name": "Patched Studded Jerkin",
+   "name": "Patched Splinted Jerkin",
    "drop_level": 11,
    "level_req": 11,
    "attribute_tag": [
@@ -2901,7 +2901,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 2,
-   "name": "Patched Studded Bracers",
+   "name": "Patched Splinted Bracers",
    "drop_level": 11,
    "level_req": 11,
    "attribute_tag": [
@@ -2919,7 +2919,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 2,
-   "name": "Patched Studded Boots",
+   "name": "Patched Splinted Boots",
    "drop_level": 11,
    "level_req": 11,
    "attribute_tag": [
@@ -2937,7 +2937,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 3,
-   "name": "Sturdy Studded Hood",
+   "name": "Sturdy Splinted Hood",
    "drop_level": 21,
    "level_req": 21,
    "attribute_tag": [
@@ -2955,7 +2955,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 3,
-   "name": "Sturdy Studded Jerkin",
+   "name": "Sturdy Splinted Jerkin",
    "drop_level": 21,
    "level_req": 21,
    "attribute_tag": [
@@ -2973,7 +2973,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 3,
-   "name": "Sturdy Studded Bracers",
+   "name": "Sturdy Splinted Bracers",
    "drop_level": 21,
    "level_req": 21,
    "attribute_tag": [
@@ -2991,7 +2991,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 3,
-   "name": "Sturdy Studded Boots",
+   "name": "Sturdy Splinted Boots",
    "drop_level": 21,
    "level_req": 21,
    "attribute_tag": [
@@ -3009,7 +3009,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 4,
-   "name": "Quilted Studded Hood",
+   "name": "Quilted Splinted Hood",
    "drop_level": 31,
    "level_req": 31,
    "attribute_tag": [
@@ -3027,7 +3027,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 4,
-   "name": "Quilted Studded Jerkin",
+   "name": "Quilted Splinted Jerkin",
    "drop_level": 31,
    "level_req": 31,
    "attribute_tag": [
@@ -3045,7 +3045,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 4,
-   "name": "Quilted Studded Bracers",
+   "name": "Quilted Splinted Bracers",
    "drop_level": 31,
    "level_req": 31,
    "attribute_tag": [
@@ -3063,7 +3063,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 4,
-   "name": "Quilted Studded Boots",
+   "name": "Quilted Splinted Boots",
    "drop_level": 31,
    "level_req": 31,
    "attribute_tag": [
@@ -3081,7 +3081,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 5,
-   "name": "Lined Studded Hood",
+   "name": "Felted Splinted Hood",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -3099,7 +3099,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 5,
-   "name": "Lined Studded Jerkin",
+   "name": "Felted Splinted Jerkin",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -3117,7 +3117,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 5,
-   "name": "Lined Studded Bracers",
+   "name": "Felted Splinted Bracers",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -3135,7 +3135,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 5,
-   "name": "Lined Studded Boots",
+   "name": "Felted Splinted Boots",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -3153,7 +3153,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 6,
-   "name": "Bound Studded Hood",
+   "name": "Bound Splinted Hood",
    "drop_level": 51,
    "level_req": 51,
    "attribute_tag": [
@@ -3171,7 +3171,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 6,
-   "name": "Bound Studded Jerkin",
+   "name": "Bound Splinted Jerkin",
    "drop_level": 51,
    "level_req": 51,
    "attribute_tag": [
@@ -3189,7 +3189,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 6,
-   "name": "Bound Studded Bracers",
+   "name": "Bound Splinted Bracers",
    "drop_level": 51,
    "level_req": 51,
    "attribute_tag": [
@@ -3207,7 +3207,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 6,
-   "name": "Bound Studded Boots",
+   "name": "Bound Splinted Boots",
    "drop_level": 51,
    "level_req": 51,
    "attribute_tag": [
@@ -3225,7 +3225,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 7,
-   "name": "Gilded Studded Hood",
+   "name": "Gilded Splinted Hood",
    "drop_level": 61,
    "level_req": 61,
    "attribute_tag": [
@@ -3243,7 +3243,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 7,
-   "name": "Gilded Studded Jerkin",
+   "name": "Gilded Splinted Jerkin",
    "drop_level": 61,
    "level_req": 61,
    "attribute_tag": [
@@ -3261,7 +3261,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 7,
-   "name": "Gilded Studded Bracers",
+   "name": "Gilded Splinted Bracers",
    "drop_level": 61,
    "level_req": 61,
    "attribute_tag": [
@@ -3279,7 +3279,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 7,
-   "name": "Gilded Studded Boots",
+   "name": "Gilded Splinted Boots",
    "drop_level": 61,
    "level_req": 61,
    "attribute_tag": [
@@ -3297,7 +3297,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 8,
-   "name": "Runed Studded Hood",
+   "name": "Knotwork Splinted Hood",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -3315,7 +3315,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 8,
-   "name": "Runed Studded Jerkin",
+   "name": "Knotwork Splinted Jerkin",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -3333,7 +3333,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 8,
-   "name": "Runed Studded Bracers",
+   "name": "Knotwork Splinted Bracers",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -3351,7 +3351,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 8,
-   "name": "Runed Studded Boots",
+   "name": "Knotwork Splinted Boots",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -3369,7 +3369,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 9,
-   "name": "Ancient Studded Hood",
+   "name": "Clan Splinted Hood",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -3387,7 +3387,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 9,
-   "name": "Ancient Studded Jerkin",
+   "name": "Clan Splinted Jerkin",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -3405,7 +3405,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 9,
-   "name": "Ancient Studded Bracers",
+   "name": "Clan Splinted Bracers",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -3423,7 +3423,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 9,
-   "name": "Ancient Studded Boots",
+   "name": "Clan Splinted Boots",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -3441,7 +3441,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 10,
-   "name": "Hallowed Studded Hood",
+   "name": "Princely Splinted Hood",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -3459,7 +3459,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 10,
-   "name": "Hallowed Studded Jerkin",
+   "name": "Princely Splinted Jerkin",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -3477,7 +3477,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 10,
-   "name": "Hallowed Studded Bracers",
+   "name": "Princely Splinted Bracers",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -3495,7 +3495,7 @@
    "material": "leather_plate",
    "main_material": "leather",
    "band": 10,
-   "name": "Hallowed Studded Boots",
+   "name": "Princely Splinted Boots",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -3729,7 +3729,7 @@
    "material": "leather_runecloth",
    "main_material": "leather",
    "band": 5,
-   "name": "Lined Hooded Mantle",
+   "name": "Felted Hooded Mantle",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -3747,7 +3747,7 @@
    "material": "leather_runecloth",
    "main_material": "leather",
    "band": 5,
-   "name": "Lined Waxed Coat",
+   "name": "Felted Waxed Coat",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -3765,7 +3765,7 @@
    "material": "leather_runecloth",
    "main_material": "leather",
    "band": 5,
-   "name": "Lined Waxed Gloves",
+   "name": "Felted Waxed Gloves",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -3783,7 +3783,7 @@
    "material": "leather_runecloth",
    "main_material": "leather",
    "band": 5,
-   "name": "Lined Waxed Shoes",
+   "name": "Felted Waxed Shoes",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -3945,7 +3945,7 @@
    "material": "leather_runecloth",
    "main_material": "leather",
    "band": 8,
-   "name": "Runed Hooded Mantle",
+   "name": "Knotwork Hooded Mantle",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -3963,7 +3963,7 @@
    "material": "leather_runecloth",
    "main_material": "leather",
    "band": 8,
-   "name": "Runed Waxed Coat",
+   "name": "Knotwork Waxed Coat",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -3981,7 +3981,7 @@
    "material": "leather_runecloth",
    "main_material": "leather",
    "band": 8,
-   "name": "Runed Waxed Gloves",
+   "name": "Knotwork Waxed Gloves",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -3999,7 +3999,7 @@
    "material": "leather_runecloth",
    "main_material": "leather",
    "band": 8,
-   "name": "Runed Waxed Shoes",
+   "name": "Knotwork Waxed Shoes",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -4017,7 +4017,7 @@
    "material": "leather_runecloth",
    "main_material": "leather",
    "band": 9,
-   "name": "Ancient Hooded Mantle",
+   "name": "Clan Hooded Mantle",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -4035,7 +4035,7 @@
    "material": "leather_runecloth",
    "main_material": "leather",
    "band": 9,
-   "name": "Ancient Waxed Coat",
+   "name": "Clan Waxed Coat",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -4053,7 +4053,7 @@
    "material": "leather_runecloth",
    "main_material": "leather",
    "band": 9,
-   "name": "Ancient Waxed Gloves",
+   "name": "Clan Waxed Gloves",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -4071,7 +4071,7 @@
    "material": "leather_runecloth",
    "main_material": "leather",
    "band": 9,
-   "name": "Ancient Waxed Shoes",
+   "name": "Clan Waxed Shoes",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -4089,7 +4089,7 @@
    "material": "leather_runecloth",
    "main_material": "leather",
    "band": 10,
-   "name": "Hallowed Hooded Mantle",
+   "name": "Princely Hooded Mantle",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -4107,7 +4107,7 @@
    "material": "leather_runecloth",
    "main_material": "leather",
    "band": 10,
-   "name": "Hallowed Waxed Coat",
+   "name": "Princely Waxed Coat",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -4125,7 +4125,7 @@
    "material": "leather_runecloth",
    "main_material": "leather",
    "band": 10,
-   "name": "Hallowed Waxed Gloves",
+   "name": "Princely Waxed Gloves",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -4143,7 +4143,7 @@
    "material": "leather_runecloth",
    "main_material": "leather",
    "band": 10,
-   "name": "Hallowed Waxed Shoes",
+   "name": "Princely Waxed Shoes",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -4377,7 +4377,7 @@
    "material": "runecloth_plate",
    "main_material": "runecloth",
    "band": 5,
-   "name": "Lined Mailed Cowl",
+   "name": "Felted Mailed Cowl",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -4395,7 +4395,7 @@
    "material": "runecloth_plate",
    "main_material": "runecloth",
    "band": 5,
-   "name": "Lined Mailed Robe",
+   "name": "Felted Mailed Robe",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -4413,7 +4413,7 @@
    "material": "runecloth_plate",
    "main_material": "runecloth",
    "band": 5,
-   "name": "Lined Mailed Wraps",
+   "name": "Felted Mailed Wraps",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -4431,7 +4431,7 @@
    "material": "runecloth_plate",
    "main_material": "runecloth",
    "band": 5,
-   "name": "Lined Mailed Brogues",
+   "name": "Felted Mailed Brogues",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -4593,7 +4593,7 @@
    "material": "runecloth_plate",
    "main_material": "runecloth",
    "band": 8,
-   "name": "Runed Mailed Cowl",
+   "name": "Knotwork Mailed Cowl",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -4611,7 +4611,7 @@
    "material": "runecloth_plate",
    "main_material": "runecloth",
    "band": 8,
-   "name": "Runed Mailed Robe",
+   "name": "Knotwork Mailed Robe",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -4629,7 +4629,7 @@
    "material": "runecloth_plate",
    "main_material": "runecloth",
    "band": 8,
-   "name": "Runed Mailed Wraps",
+   "name": "Knotwork Mailed Wraps",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -4647,7 +4647,7 @@
    "material": "runecloth_plate",
    "main_material": "runecloth",
    "band": 8,
-   "name": "Runed Mailed Brogues",
+   "name": "Knotwork Mailed Brogues",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -4665,7 +4665,7 @@
    "material": "runecloth_plate",
    "main_material": "runecloth",
    "band": 9,
-   "name": "Ancient Mailed Cowl",
+   "name": "Clan Mailed Cowl",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -4683,7 +4683,7 @@
    "material": "runecloth_plate",
    "main_material": "runecloth",
    "band": 9,
-   "name": "Ancient Mailed Robe",
+   "name": "Clan Mailed Robe",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -4701,7 +4701,7 @@
    "material": "runecloth_plate",
    "main_material": "runecloth",
    "band": 9,
-   "name": "Ancient Mailed Wraps",
+   "name": "Clan Mailed Wraps",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -4719,7 +4719,7 @@
    "material": "runecloth_plate",
    "main_material": "runecloth",
    "band": 9,
-   "name": "Ancient Mailed Brogues",
+   "name": "Clan Mailed Brogues",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -4737,7 +4737,7 @@
    "material": "runecloth_plate",
    "main_material": "runecloth",
    "band": 10,
-   "name": "Hallowed Mailed Cowl",
+   "name": "Princely Mailed Cowl",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -4755,7 +4755,7 @@
    "material": "runecloth_plate",
    "main_material": "runecloth",
    "band": 10,
-   "name": "Hallowed Mailed Robe",
+   "name": "Princely Mailed Robe",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -4773,7 +4773,7 @@
    "material": "runecloth_plate",
    "main_material": "runecloth",
    "band": 10,
-   "name": "Hallowed Mailed Wraps",
+   "name": "Princely Mailed Wraps",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -4791,7 +4791,7 @@
    "material": "runecloth_plate",
    "main_material": "runecloth",
    "band": 10,
-   "name": "Hallowed Mailed Brogues",
+   "name": "Princely Mailed Brogues",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -5025,7 +5025,7 @@
    "material": "runecloth_leather",
    "main_material": "runecloth",
    "band": 5,
-   "name": "Lined Hide-Lined Cowl",
+   "name": "Felted Hide-Lined Cowl",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -5043,7 +5043,7 @@
    "material": "runecloth_leather",
    "main_material": "runecloth",
    "band": 5,
-   "name": "Lined Hide-Lined Robe",
+   "name": "Felted Hide-Lined Robe",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -5061,7 +5061,7 @@
    "material": "runecloth_leather",
    "main_material": "runecloth",
    "band": 5,
-   "name": "Lined Hide-Lined Wraps",
+   "name": "Felted Hide-Lined Wraps",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -5079,7 +5079,7 @@
    "material": "runecloth_leather",
    "main_material": "runecloth",
    "band": 5,
-   "name": "Lined Hide-Lined Brogues",
+   "name": "Felted Hide-Lined Brogues",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -5241,7 +5241,7 @@
    "material": "runecloth_leather",
    "main_material": "runecloth",
    "band": 8,
-   "name": "Runed Hide-Lined Cowl",
+   "name": "Knotwork Hide-Lined Cowl",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -5259,7 +5259,7 @@
    "material": "runecloth_leather",
    "main_material": "runecloth",
    "band": 8,
-   "name": "Runed Hide-Lined Robe",
+   "name": "Knotwork Hide-Lined Robe",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -5277,7 +5277,7 @@
    "material": "runecloth_leather",
    "main_material": "runecloth",
    "band": 8,
-   "name": "Runed Hide-Lined Wraps",
+   "name": "Knotwork Hide-Lined Wraps",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -5295,7 +5295,7 @@
    "material": "runecloth_leather",
    "main_material": "runecloth",
    "band": 8,
-   "name": "Runed Hide-Lined Brogues",
+   "name": "Knotwork Hide-Lined Brogues",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -5313,7 +5313,7 @@
    "material": "runecloth_leather",
    "main_material": "runecloth",
    "band": 9,
-   "name": "Ancient Hide-Lined Cowl",
+   "name": "Clan Hide-Lined Cowl",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -5331,7 +5331,7 @@
    "material": "runecloth_leather",
    "main_material": "runecloth",
    "band": 9,
-   "name": "Ancient Hide-Lined Robe",
+   "name": "Clan Hide-Lined Robe",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -5349,7 +5349,7 @@
    "material": "runecloth_leather",
    "main_material": "runecloth",
    "band": 9,
-   "name": "Ancient Hide-Lined Wraps",
+   "name": "Clan Hide-Lined Wraps",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -5367,7 +5367,7 @@
    "material": "runecloth_leather",
    "main_material": "runecloth",
    "band": 9,
-   "name": "Ancient Hide-Lined Brogues",
+   "name": "Clan Hide-Lined Brogues",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -5385,7 +5385,7 @@
    "material": "runecloth_leather",
    "main_material": "runecloth",
    "band": 10,
-   "name": "Hallowed Hide-Lined Cowl",
+   "name": "Princely Hide-Lined Cowl",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -5403,7 +5403,7 @@
    "material": "runecloth_leather",
    "main_material": "runecloth",
    "band": 10,
-   "name": "Hallowed Hide-Lined Robe",
+   "name": "Princely Hide-Lined Robe",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -5421,7 +5421,7 @@
    "material": "runecloth_leather",
    "main_material": "runecloth",
    "band": 10,
-   "name": "Hallowed Hide-Lined Wraps",
+   "name": "Princely Hide-Lined Wraps",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -5439,7 +5439,7 @@
    "material": "runecloth_leather",
    "main_material": "runecloth",
    "band": 10,
-   "name": "Hallowed Hide-Lined Brogues",
+   "name": "Princely Hide-Lined Brogues",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -5456,7 +5456,7 @@
    "slot": "two_hand_axe",
    "class": "warrior",
    "band": 1,
-   "name": "Rusted Bearded Axe",
+   "name": "Rusted Sparth",
    "drop_level": 1,
    "level_req": 1,
    "implicit": {
@@ -5466,15 +5466,15 @@
     15,
     21
    ],
-   "attack_time": 0.85,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/warrior_axe_basic.tres"
   },
   {
    "id": "two_hand_axe_b2",
    "slot": "two_hand_axe",
    "class": "warrior",
    "band": 2,
-   "name": "Bearded Axe",
+   "name": "Ash-Hafted Sparth",
    "drop_level": 11,
    "level_req": 11,
    "implicit": {
@@ -5484,15 +5484,15 @@
     22,
     31
    ],
-   "attack_time": 0.85,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/warrior_axe_basic.tres"
   },
   {
    "id": "two_hand_axe_b3",
    "slot": "two_hand_axe",
    "class": "warrior",
    "band": 3,
-   "name": "Iron Bearded Axe",
+   "name": "Iron Sparth",
    "drop_level": 21,
    "level_req": 21,
    "implicit": {
@@ -5502,15 +5502,15 @@
     32,
     47
    ],
-   "attack_time": 0.85,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/warrior_axe_basic.tres"
   },
   {
    "id": "two_hand_axe_b4",
    "slot": "two_hand_axe",
    "class": "warrior",
    "band": 4,
-   "name": "Long-Hafted Axe",
+   "name": "Long Sparth",
    "drop_level": 31,
    "level_req": 31,
    "implicit": {
@@ -5520,15 +5520,15 @@
     48,
     69
    ],
-   "attack_time": 0.85,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/warrior_axe_basic.tres"
   },
   {
    "id": "two_hand_axe_b5",
    "slot": "two_hand_axe",
    "class": "warrior",
    "band": 5,
-   "name": "Gallowglass Axe",
+   "name": "Gallowglass Sparth",
    "drop_level": 41,
    "level_req": 41,
    "implicit": {
@@ -5538,15 +5538,15 @@
     71,
     102
    ],
-   "attack_time": 0.85,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/warrior_axe_basic.tres"
   },
   {
    "id": "two_hand_axe_b6",
    "slot": "two_hand_axe",
    "class": "warrior",
    "band": 6,
-   "name": "Barrow Axe",
+   "name": "Barrow-Iron Sparth",
    "drop_level": 51,
    "level_req": 51,
    "implicit": {
@@ -5556,15 +5556,15 @@
     105,
     151
    ],
-   "attack_time": 0.85,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/warrior_axe_basic.tres"
   },
   {
    "id": "two_hand_axe_b7",
    "slot": "two_hand_axe",
    "class": "warrior",
    "band": 7,
-   "name": "Black Iron Axe",
+   "name": "Black Iron Sparth",
    "drop_level": 61,
    "level_req": 61,
    "implicit": {
@@ -5574,15 +5574,15 @@
     155,
     223
    ],
-   "attack_time": 0.85,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/warrior_axe_basic.tres"
   },
   {
    "id": "two_hand_axe_b8",
    "slot": "two_hand_axe",
    "class": "warrior",
    "band": 8,
-   "name": "Oathbound Axe",
+   "name": "Oathbound Sparth",
    "drop_level": 71,
    "level_req": 71,
    "implicit": {
@@ -5592,15 +5592,15 @@
     230,
     331
    ],
-   "attack_time": 0.85,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/warrior_axe_basic.tres"
   },
   {
    "id": "two_hand_axe_b9",
    "slot": "two_hand_axe",
    "class": "warrior",
    "band": 9,
-   "name": "Cairnforged Axe",
+   "name": "Cairnforged Sparth",
    "drop_level": 81,
    "level_req": 81,
    "implicit": {
@@ -5610,15 +5610,15 @@
     340,
     490
    ],
-   "attack_time": 0.85,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/warrior_axe_basic.tres"
   },
   {
    "id": "two_hand_axe_b10",
    "slot": "two_hand_axe",
    "class": "warrior",
    "band": 10,
-   "name": "Kingshold Axe",
+   "name": "Kingshold Sparth",
    "drop_level": 91,
    "level_req": 91,
    "implicit": {
@@ -5628,8 +5628,8 @@
     504,
     725
    ],
-   "attack_time": 0.85,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/warrior_axe_basic.tres"
   },
   {
    "id": "one_hand_axe_b1",
@@ -5646,15 +5646,15 @@
     9,
     13
    ],
-   "attack_time": 0.6,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres"
   },
   {
    "id": "one_hand_axe_b2",
    "slot": "one_hand_axe",
    "class": "warrior",
    "band": 2,
-   "name": "Wood Hand Axe",
+   "name": "Woodcutter's Axe",
    "drop_level": 11,
    "level_req": 11,
    "implicit": {
@@ -5664,8 +5664,8 @@
     13,
     19
    ],
-   "attack_time": 0.6,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres"
   },
   {
    "id": "one_hand_axe_b3",
@@ -5682,15 +5682,15 @@
     20,
     28
    ],
-   "attack_time": 0.6,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres"
   },
   {
    "id": "one_hand_axe_b4",
    "slot": "one_hand_axe",
    "class": "warrior",
    "band": 4,
-   "name": "Bearded Hand Axe",
+   "name": "Bearded Axe",
    "drop_level": 31,
    "level_req": 31,
    "implicit": {
@@ -5700,8 +5700,8 @@
     29,
     42
    ],
-   "attack_time": 0.6,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres"
   },
   {
    "id": "one_hand_axe_b5",
@@ -5718,8 +5718,8 @@
     43,
     62
    ],
-   "attack_time": 0.6,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres"
   },
   {
    "id": "one_hand_axe_b6",
@@ -5736,8 +5736,8 @@
     64,
     92
    ],
-   "attack_time": 0.6,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres"
   },
   {
    "id": "one_hand_axe_b7",
@@ -5754,8 +5754,8 @@
     95,
     137
    ],
-   "attack_time": 0.6,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres"
   },
   {
    "id": "one_hand_axe_b8",
@@ -5772,8 +5772,8 @@
     140,
     202
    ],
-   "attack_time": 0.6,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres"
   },
   {
    "id": "one_hand_axe_b9",
@@ -5790,8 +5790,8 @@
     208,
     299
    ],
-   "attack_time": 0.6,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres"
   },
   {
    "id": "one_hand_axe_b10",
@@ -5808,8 +5808,8 @@
     308,
     443
    ],
-   "attack_time": 0.6,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres"
   },
   {
    "id": "shield_b1",
@@ -5956,8 +5956,8 @@
     11,
     15
    ],
-   "attack_time": 0.65,
-   "base_crit_pct": 6.0
+   "base_crit_pct": 6.0,
+   "attack_data": "res://data/skills/ranger_bow_basic.tres"
   },
   {
    "id": "bow_b2",
@@ -5974,8 +5974,8 @@
     16,
     22
    ],
-   "attack_time": 0.65,
-   "base_crit_pct": 6.0
+   "base_crit_pct": 6.0,
+   "attack_data": "res://data/skills/ranger_bow_basic.tres"
   },
   {
    "id": "bow_b3",
@@ -5992,8 +5992,8 @@
     24,
     33
    ],
-   "attack_time": 0.65,
-   "base_crit_pct": 6.0
+   "base_crit_pct": 6.0,
+   "attack_data": "res://data/skills/ranger_bow_basic.tres"
   },
   {
    "id": "bow_b4",
@@ -6010,8 +6010,8 @@
     36,
     48
    ],
-   "attack_time": 0.65,
-   "base_crit_pct": 6.0
+   "base_crit_pct": 6.0,
+   "attack_data": "res://data/skills/ranger_bow_basic.tres"
   },
   {
    "id": "bow_b5",
@@ -6028,15 +6028,15 @@
     53,
     72
    ],
-   "attack_time": 0.65,
-   "base_crit_pct": 6.0
+   "base_crit_pct": 6.0,
+   "attack_data": "res://data/skills/ranger_bow_basic.tres"
   },
   {
    "id": "bow_b6",
    "slot": "bow",
    "class": "ranger",
    "band": 6,
-   "name": "Bog-Oak Bow",
+   "name": "Holly Bow",
    "drop_level": 51,
    "level_req": 51,
    "implicit": {
@@ -6046,15 +6046,15 @@
     79,
     106
    ],
-   "attack_time": 0.65,
-   "base_crit_pct": 6.0
+   "base_crit_pct": 6.0,
+   "attack_data": "res://data/skills/ranger_bow_basic.tres"
   },
   {
    "id": "bow_b7",
    "slot": "bow",
    "class": "ranger",
    "band": 7,
-   "name": "Horn Bow",
+   "name": "Heartwood Bow",
    "drop_level": 61,
    "level_req": 61,
    "implicit": {
@@ -6064,8 +6064,8 @@
     116,
     157
    ],
-   "attack_time": 0.65,
-   "base_crit_pct": 6.0
+   "base_crit_pct": 6.0,
+   "attack_data": "res://data/skills/ranger_bow_basic.tres"
   },
   {
    "id": "bow_b8",
@@ -6082,15 +6082,15 @@
     172,
     233
    ],
-   "attack_time": 0.65,
-   "base_crit_pct": 6.0
+   "base_crit_pct": 6.0,
+   "attack_data": "res://data/skills/ranger_bow_basic.tres"
   },
   {
    "id": "bow_b9",
    "slot": "bow",
    "class": "ranger",
    "band": 9,
-   "name": "Elkhorn Bow",
+   "name": "Horn-Nocked Bow",
    "drop_level": 81,
    "level_req": 81,
    "implicit": {
@@ -6100,8 +6100,8 @@
     255,
     345
    ],
-   "attack_time": 0.65,
-   "base_crit_pct": 6.0
+   "base_crit_pct": 6.0,
+   "attack_data": "res://data/skills/ranger_bow_basic.tres"
   },
   {
    "id": "bow_b10",
@@ -6118,8 +6118,8 @@
     377,
     510
    ],
-   "attack_time": 0.65,
-   "base_crit_pct": 6.0
+   "base_crit_pct": 6.0,
+   "attack_data": "res://data/skills/ranger_bow_basic.tres"
   },
   {
    "id": "dagger_b1",
@@ -6136,8 +6136,8 @@
     4,
     8
    ],
-   "attack_time": 0.4,
-   "base_crit_pct": 7.5
+   "base_crit_pct": 7.5,
+   "attack_data": "res://data/skills/ranger_skean_basic.tres"
   },
   {
    "id": "dagger_b2",
@@ -6154,8 +6154,8 @@
     7,
     11
    ],
-   "attack_time": 0.4,
-   "base_crit_pct": 7.5
+   "base_crit_pct": 7.5,
+   "attack_data": "res://data/skills/ranger_skean_basic.tres"
   },
   {
    "id": "dagger_b3",
@@ -6172,8 +6172,8 @@
     10,
     16
    ],
-   "attack_time": 0.4,
-   "base_crit_pct": 7.5
+   "base_crit_pct": 7.5,
+   "attack_data": "res://data/skills/ranger_skean_basic.tres"
   },
   {
    "id": "dagger_b4",
@@ -6190,8 +6190,8 @@
     15,
     24
    ],
-   "attack_time": 0.4,
-   "base_crit_pct": 7.5
+   "base_crit_pct": 7.5,
+   "attack_data": "res://data/skills/ranger_skean_basic.tres"
   },
   {
    "id": "dagger_b5",
@@ -6208,8 +6208,8 @@
     22,
     36
    ],
-   "attack_time": 0.4,
-   "base_crit_pct": 7.5
+   "base_crit_pct": 7.5,
+   "attack_data": "res://data/skills/ranger_skean_basic.tres"
   },
   {
    "id": "dagger_b6",
@@ -6226,8 +6226,8 @@
     32,
     53
    ],
-   "attack_time": 0.4,
-   "base_crit_pct": 7.5
+   "base_crit_pct": 7.5,
+   "attack_data": "res://data/skills/ranger_skean_basic.tres"
   },
   {
    "id": "dagger_b7",
@@ -6244,8 +6244,8 @@
     47,
     79
    ],
-   "attack_time": 0.4,
-   "base_crit_pct": 7.5
+   "base_crit_pct": 7.5,
+   "attack_data": "res://data/skills/ranger_skean_basic.tres"
   },
   {
    "id": "dagger_b8",
@@ -6262,15 +6262,15 @@
     70,
     117
    ],
-   "attack_time": 0.4,
-   "base_crit_pct": 7.5
+   "base_crit_pct": 7.5,
+   "attack_data": "res://data/skills/ranger_skean_basic.tres"
   },
   {
    "id": "dagger_b9",
    "slot": "dagger",
    "class": "ranger",
    "band": 9,
-   "name": "Elkhorn Skean",
+   "name": "Staghorn Skean",
    "drop_level": 81,
    "level_req": 81,
    "implicit": {
@@ -6280,8 +6280,8 @@
     104,
     173
    ],
-   "attack_time": 0.4,
-   "base_crit_pct": 7.5
+   "base_crit_pct": 7.5,
+   "attack_data": "res://data/skills/ranger_skean_basic.tres"
   },
   {
    "id": "dagger_b10",
@@ -6298,8 +6298,8 @@
     154,
     256
    ],
-   "attack_time": 0.4,
-   "base_crit_pct": 7.5
+   "base_crit_pct": 7.5,
+   "attack_data": "res://data/skills/ranger_skean_basic.tres"
   },
   {
    "id": "staff_b1",
@@ -6316,8 +6316,8 @@
     10,
     14
    ],
-   "attack_time": 0.7,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/mage_staff_basic.tres"
   },
   {
    "id": "staff_b2",
@@ -6334,8 +6334,8 @@
     15,
     20
    ],
-   "attack_time": 0.7,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/mage_staff_basic.tres"
   },
   {
    "id": "staff_b3",
@@ -6352,8 +6352,8 @@
     22,
     30
    ],
-   "attack_time": 0.7,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/mage_staff_basic.tres"
   },
   {
    "id": "staff_b4",
@@ -6370,8 +6370,8 @@
     33,
     45
    ],
-   "attack_time": 0.7,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/mage_staff_basic.tres"
   },
   {
    "id": "staff_b5",
@@ -6388,8 +6388,8 @@
     49,
     66
    ],
-   "attack_time": 0.7,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/mage_staff_basic.tres"
   },
   {
    "id": "staff_b6",
@@ -6406,8 +6406,8 @@
     72,
     98
    ],
-   "attack_time": 0.7,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/mage_staff_basic.tres"
   },
   {
    "id": "staff_b7",
@@ -6424,8 +6424,8 @@
     107,
     145
    ],
-   "attack_time": 0.7,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/mage_staff_basic.tres"
   },
   {
    "id": "staff_b8",
@@ -6442,8 +6442,8 @@
     159,
     215
    ],
-   "attack_time": 0.7,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/mage_staff_basic.tres"
   },
   {
    "id": "staff_b9",
@@ -6460,8 +6460,8 @@
     235,
     318
    ],
-   "attack_time": 0.7,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/mage_staff_basic.tres"
   },
   {
    "id": "staff_b10",
@@ -6478,8 +6478,8 @@
     348,
     471
    ],
-   "attack_time": 0.7,
-   "base_crit_pct": 5.0
+   "base_crit_pct": 5.0,
+   "attack_data": "res://data/skills/mage_staff_basic.tres"
   },
   {
    "id": "wand_b1",
@@ -6496,8 +6496,8 @@
     6,
     8
    ],
-   "attack_time": 0.45,
-   "base_crit_pct": 6.0
+   "base_crit_pct": 6.0,
+   "attack_data": "res://data/skills/mage_wand_basic.tres"
   },
   {
    "id": "wand_b2",
@@ -6514,8 +6514,8 @@
     9,
     12
    ],
-   "attack_time": 0.45,
-   "base_crit_pct": 6.0
+   "base_crit_pct": 6.0,
+   "attack_data": "res://data/skills/mage_wand_basic.tres"
   },
   {
    "id": "wand_b3",
@@ -6532,8 +6532,8 @@
     13,
     18
    ],
-   "attack_time": 0.45,
-   "base_crit_pct": 6.0
+   "base_crit_pct": 6.0,
+   "attack_data": "res://data/skills/mage_wand_basic.tres"
   },
   {
    "id": "wand_b4",
@@ -6550,8 +6550,8 @@
     19,
     26
    ],
-   "attack_time": 0.45,
-   "base_crit_pct": 6.0
+   "base_crit_pct": 6.0,
+   "attack_data": "res://data/skills/mage_wand_basic.tres"
   },
   {
    "id": "wand_b5",
@@ -6568,8 +6568,8 @@
     29,
     39
    ],
-   "attack_time": 0.45,
-   "base_crit_pct": 6.0
+   "base_crit_pct": 6.0,
+   "attack_data": "res://data/skills/mage_wand_basic.tres"
   },
   {
    "id": "wand_b6",
@@ -6586,8 +6586,8 @@
     42,
     57
    ],
-   "attack_time": 0.45,
-   "base_crit_pct": 6.0
+   "base_crit_pct": 6.0,
+   "attack_data": "res://data/skills/mage_wand_basic.tres"
   },
   {
    "id": "wand_b7",
@@ -6604,8 +6604,8 @@
     63,
     85
    ],
-   "attack_time": 0.45,
-   "base_crit_pct": 6.0
+   "base_crit_pct": 6.0,
+   "attack_data": "res://data/skills/mage_wand_basic.tres"
   },
   {
    "id": "wand_b8",
@@ -6622,8 +6622,8 @@
     93,
     125
    ],
-   "attack_time": 0.45,
-   "base_crit_pct": 6.0
+   "base_crit_pct": 6.0,
+   "attack_data": "res://data/skills/mage_wand_basic.tres"
   },
   {
    "id": "wand_b9",
@@ -6640,8 +6640,8 @@
     137,
     186
    ],
-   "attack_time": 0.45,
-   "base_crit_pct": 6.0
+   "base_crit_pct": 6.0,
+   "attack_data": "res://data/skills/mage_wand_basic.tres"
   },
   {
    "id": "wand_b10",
@@ -6658,8 +6658,8 @@
     203,
     275
    ],
-   "attack_time": 0.45,
-   "base_crit_pct": 6.0
+   "base_crit_pct": 6.0,
+   "attack_data": "res://data/skills/mage_wand_basic.tres"
   },
   {
    "id": "focus_b1",
