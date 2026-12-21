@@ -34,6 +34,7 @@ What it shows: the gate at the scale of the player's body. The threshold is wais
 6. **02, full-size passes 1 and 2.** Problem: the eyes were hidden at full size, first by an orthostat and then by the gate post, because the camera stood off the passage axis. **Fix:** the camera moved almost onto the axis (0.45 m off) at 1.4 m, and the eyes moved to 3 m in and 0.85 m up, so they now read as a pair in the dark.
 
 ## Known gaps (honest)
+- **Not yet M's 07:20 note on Act 2 (more trees, chest-high grass that slows you).** The spur is open moor with one hawthorn and knee-high grass. This pack was built before that note was seen. The next Barrowdeep run should add hazel and thorn scrub in the grikes and round the cairns, and stands of chest-high purple moor grass and bracken as slowing cover.
 - **No doline (collapse into the caves) on screen.** The heightfield hole did not read from eye level: its walls came out smooth and pale. The builder is still in the script (`DOL`, behind the camera at the moment). It needs its own downward-looking view or a proper rock-wall mesh. So "the caves beneath" is told only by the passage, the gate and the eyes.
 - **The fire is small and half-hidden** in the grass in 01. It reads as a warm glow, not yet as a camp with a pack and a pot.
 - **The gate reads a little like a mine adit.** The grey timber frame dominates the portal stones in 02, and the lintels behind it hardly show.
