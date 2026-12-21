@@ -26,7 +26,21 @@ FINGERS = {"Index": ("Proximal", "Intermediate", "Distal"), "Middle": ("Proximal
            "Ring": ("Proximal", "Intermediate", "Distal"), "Little": ("Proximal", "Intermediate", "Distal"),
            "Thumb": ("Metacarpal", "Proximal", "Distal")}
 SKIN = 0.0095  # finger half-thickness: bone line to skin
-PALM = 0.016  # knuckle line to palm skin
+PALM = 0.024  # knuckle line to palm skin (2.6 cm on the castaway hand, less 2 mm of give)
+# The steepest a handle can lie across the palm (degrees from the knuckle line) with all four
+# fingers still wrapping it, measured on the castaway hand for handles of 1.1 to 1.9 cm
+# radius: 25 closes evenly, 35 leaves the handle along the index finger.
+WRAP_MAX_DIAG = 25.0
+
+
+def seat_back(r):
+    """How far behind the knuckle line (toward the wrist) a handle of radius r sits in the
+    palm. 2.2 cm puts it in the hollow of the palm, where all four fingers wrap it evenly;
+    a thin wand held like a baton stays nearer the fingers, or the little finger loses it."""
+    return 0.022 if r >= 0.0125 else 0.012
+
+
+JOINT_MAX = (90, 110, 65)  # most a knuckle, middle and end joint bend in a grip (degrees)
 CURL = (0.75, 1.0, 0.6)  # proximal : intermediate : distal share of one finger curl
 DEBUG = "--debug" in sys.argv or bool(os.environ.get("GRIP_DEBUG"))
 
@@ -61,6 +75,113 @@ def pca(points):
     lam1 = Vector([sum(cov[i][j] * v[j] for j in range(3)) for i in range(3)]).length
     trace = cov[0][0] + cov[1][1] + cov[2][2]
     return c, v, lam1, trace
+
+
+def haft_line(points):
+    """(point, direction to the head, radius) of a hafted weapon's haft.
+
+    The main axis of the whole mesh is pulled off the haft by a one-sided head (2-3 cm at
+    the grip of an axe), which leaves the handle beside the fist instead of in it. The
+    haft is found as the cylinder through the middle of the butt end that the most
+    vertices lie on."""
+    import numpy as np
+    c, d, _, _ = pca(points)
+    P = np.array([tuple(p) for p in points])
+    c, d = np.array(c), np.array(d)
+    t = (P - c) @ d
+    rad = np.linalg.norm((P - c) - np.outer(t, d), axis=1)
+    lo, hi = t.min(), t.max()
+    third = (hi - lo) / 3
+    if rad[t > hi - third].max() < rad[t < lo + third].max():  # the wider end is the head
+        d, t = -d, -t
+        lo, hi = t.min(), t.max()
+    butt = P[t < lo + 0.03].mean(axis=0)
+    a = d / np.linalg.norm(d)
+    u = np.cross(a, [0.0, 0.0, 1.0] if abs(a[2]) < 0.9 else [1.0, 0.0, 0.0])
+    u /= np.linalg.norm(u)
+    w = np.cross(a, u)
+    best = (-1, a, 0.017)
+    rel = P - butt
+    for i in np.radians(np.arange(-8, 8.01, 0.5)):
+        for j in np.radians(np.arange(-8, 8.01, 0.5)):
+            ax = a + u * np.tan(i) + w * np.tan(j)
+            ax /= np.linalg.norm(ax)
+            rr = np.linalg.norm(rel - np.outer(rel @ ax, ax), axis=1)
+            for r0 in np.arange(0.008, 0.0261, 0.001):
+                n = int((np.abs(rr - r0) < 0.0015).sum())
+                if n > best[0]:
+                    best = (n, ax, float(r0))
+    # The search starts from the mesh's main axis, so its answer shifts a few millimetres
+    # with the weapon's pose. Settle it on the mesh itself: the line through the centres of
+    # the full rings of vertices that lie on that cylinder.
+    ax, r0 = best[1], best[2]
+    tt = rel @ ax
+    off = rel - np.outer(tt, ax)
+    on = np.abs(np.linalg.norm(off, axis=1) - r0) < 0.003
+    u2 = np.cross(ax, [0.0, 0.0, 1.0] if abs(ax[2]) < 0.9 else [1.0, 0.0, 0.0])
+    u2 /= np.linalg.norm(u2)
+    w2 = np.cross(ax, u2)
+    centres, order, start = [], np.argsort(tt), 0
+    idx = [k for k in order if on[k]]
+    for n in range(1, len(idx) + 1):
+        if n == len(idx) or tt[idx[n]] - tt[idx[n - 1]] > 0.005:
+            ring = idx[start:n]
+            start = n
+            ang = np.sort(np.arctan2(off[ring] @ w2, off[ring] @ u2))
+            gaps = np.diff(np.concatenate([ang, [ang[0] + 2 * np.pi]]))
+            if len(ring) >= 6 and gaps.max() < np.radians(100):  # all the way round
+                centres.append(P[ring].mean(axis=0))
+    if len(centres) >= 2:
+        C = np.array(centres)
+        mid = C.mean(axis=0)
+        line = np.linalg.svd(C - mid)[2][0]
+        if line @ ax < 0:
+            line = -line
+        butt = mid + line * ((butt - mid) @ line)
+        rr = np.linalg.norm((P[idx] - butt) - np.outer((P[idx] - butt) @ line, line), axis=1)
+        return Vector(butt), Vector(line), float(np.median(rr))
+    return Vector(butt), Vector(best[1]), best[2]
+
+
+def remember_seat(rig, side, weapon, shape):
+    """Keep the cylinder a hand was closed on, in that hand's own frame, so the last pass
+    (regrip.py) closes the fist on exactly the handle the seat was built for."""
+    _, c, d, r = shape
+    inv = (rig.matrix_world @ rig.pose.bones[side + "Hand"].matrix).inverted()
+    rig[f"seat_{side}_{weapon}"] = [*(inv @ c), *(inv.to_3x3() @ d), r]
+
+
+def recall_seat(rig, side, weapon):
+    """The remembered seat as a world-space shape in the current pose, or None."""
+    v = rig.get(f"seat_{side}_{weapon}")
+    if v is None:
+        return None
+    m = rig.matrix_world @ rig.pose.bones[side + "Hand"].matrix
+    return ("cyl", m @ Vector(v[0:3]), (m.to_3x3() @ Vector(v[3:6])).normalized(), v[6])
+
+
+def handle_span(points, c, d, hand_t):
+    """A guarded weapon's handle along axis d through c: (t of its middle, radius), or None.
+
+    A knife's handle is the stretch between the guard (the nearest wide ring) and the
+    pommel end, on the side of the guard where the hand is (hand_t). A low-poly handle has
+    rings only at its two ends, so its radius is read from the vertices past the guard."""
+    t = [(p - c).dot(d) for p in points]
+    rad = [((p - c) - d * x).length for p, x in zip(points, t)]
+    wide = [x for x, r in zip(t, rad) if r > 0.022]
+    if not wide:
+        return None
+    if abs(hand_t - max(t)) < abs(hand_t - min(t)):
+        a, b = max(wide), max(t)
+    else:
+        a, b = min(t), min(wide)
+    if not 0.07 <= b - a <= 0.18:
+        return None
+    far = (lambda x: x >= a + 0.005) if b == max(t) else (lambda x: x <= b - 0.005)  # clear of the guard
+    rs = sorted(r for x, r in zip(t, rad) if 0.006 < r <= 0.022 and a <= x <= b and far(x))
+    if not rs:
+        return None
+    return (a + b) / 2, rs[len(rs) // 2]
 
 
 def dist_to_shape(p, shape):
@@ -124,6 +245,97 @@ def finger_skin(rig):
     return out
 
 
+def _thumb_touch(tb, clearance, pose):
+    """Thumb on a round object: try each way of swinging the metacarpal and flexing the
+    rest, keep the one whose tip ends nearest the surface without going through it."""
+    best = None
+    for ax0 in ("X", "Z"):
+        for s0 in (1, -1):
+            for a0 in (0, 15, 30, 45):
+                for ax1 in ("X", "Z"):
+                    for s1 in (1, -1):
+                        ok = None
+                        for step in range(0, 46):
+                            t = math.radians(step * 2) * s1
+                            rots = [(ax0, math.radians(a0) * s0), (ax1, t), (ax1, t * 0.8)]
+                            if pose(tb, rots) < 0:
+                                break
+                            ok = rots
+                        if ok is None:
+                            continue
+                        pose(tb, ok)
+                        tip_gap = clearance(tb[-1])
+                        if best is None or tip_gap < best[0]:
+                            best = (tip_gap, ok)
+    pose(tb, best[1] if best else [("X", 0)] * len(tb))
+
+
+def _thumb_lock(tb, index, shape, rw, vl, pose):
+    """Thumb in a closed fist round a handle: it crosses over the fingers and its pad lands
+    on the back of the index finger's middle segment (the lock of a hammer or power grip),
+    never through the handle. Where the index finger cannot wrap that far (a handle lying
+    obliquely holds its first joint open), the thumb closes the ring on the index
+    fingertip instead. Searched over the metacarpal's two swings and one flexion."""
+    _, c, d, r = shape
+    rad = math.radians
+
+    def set_pose(ax, az, axis, flex):
+        tb[0].rotation_quaternion = (Matrix.Rotation(az, 4, "Z") @ Matrix.Rotation(ax, 4, "X")).to_quaternion()
+        tb[1].rotation_quaternion = Matrix.Rotation(flex, 4, axis).to_quaternion()
+        tb[2].rotation_quaternion = Matrix.Rotation(flex * 0.8, 4, axis).to_quaternion()
+        vl.update()
+        return pose(tb, None)
+
+    def search(target):
+        def cost(ax, az, axis, flex):
+            if set_pose(ax, az, axis, flex) < 0:
+                return None
+            # a thumb bent hard at the base looks broken: prefer the reach to come from flexion
+            return ((rw @ tb[2].tail) - target).length + 0.004 * (abs(ax) + abs(az))
+
+        best = None
+        for axis in ("X", "Z"):
+            for sign in (1, -1):
+                for ax in range(-45, 46, 15):
+                    for az in range(-45, 46, 15):
+                        for flex in range(0, 81, 10):
+                            k = cost(rad(ax), rad(az), axis, rad(flex) * sign)
+                            if k is not None and (best is None or k < best[0]):
+                                best = (k, ax, az, axis, flex * sign)
+        if best is None:
+            return None
+        _, ax0, az0, axis, f0 = best
+        for ax in range(ax0 - 10, ax0 + 11, 5):
+            for az in range(az0 - 10, az0 + 11, 5):
+                for flex in range(f0 - 8, f0 + 9, 4):
+                    k = cost(rad(ax), rad(az), axis, rad(flex))
+                    if k is not None and k < best[0]:
+                        best = (k, ax, az, axis, flex)
+        set_pose(rad(best[1]), rad(best[2]), best[3], rad(best[4]))
+        return ((rw @ tb[2].tail) - target).length, best
+
+    def outward(p, by):  # the bones run along the backs of the fingers
+        out = (p - c) - d * (p - c).dot(d)
+        return p + out.normalized() * by
+
+    mid, tip = index[-2], index[-1]
+    targets = [outward((rw @ mid.head).lerp(rw @ mid.tail, 0.55), 0.006), outward(rw @ tip.tail, 0.004)]
+    found = None
+    for which, target in enumerate(targets):
+        got = search(target)
+        if got and (found is None or got[0] < found[0]):
+            found = (*got, which)
+        if found and found[0] < 0.008:
+            break
+    if found is None:
+        set_pose(0, 0, "X", 0)
+        return
+    best = found[1]
+    set_pose(rad(best[1]), rad(best[2]), best[3], rad(best[4]))
+    if DEBUG:
+        print(f"   Thumb: swing {best[1]},{best[2]} flex {best[3]} {best[4]}  tip to index {('middle', 'tip')[found[2]]} {found[0] * 100:.1f} cm")
+
+
 def close_hand(rig, side, shape):
     """Curl one hand's fingers and thumb onto shape ("cyl" or "sphere", world space)
     from wherever the hand is now. Returns {finger bone: quaternion}."""
@@ -146,7 +358,7 @@ def close_hand(rig, side, shape):
     floor = {}  # per bone: how deep its skin already sits in the handle with the hand open
 
     def pose(bones, rots):
-        for b, (axis, rad) in zip(bones, rots):
+        for b, (axis, rad) in zip(bones, rots or ()):
             b.rotation_quaternion = Matrix.Rotation(rad, 4, axis).to_quaternion()
         vl.update()
         return min(clearance(b) - floor.get(b.name, 0.0) for b in bones)
@@ -174,7 +386,7 @@ def close_hand(rig, side, shape):
         angles = [ok * w for w in CURL]
         pose(bones, [("X", a) for a in angles])
         for j in range(1, len(bones)):
-            while angles[j] < math.radians(115):
+            while angles[j] < math.radians(JOINT_MAX[min(j, 2)]):
                 angles[j] += math.radians(2)
                 if pose(bones, [("X", a) for a in angles]) < 0:
                     angles[j] -= math.radians(2)
@@ -191,11 +403,17 @@ def close_hand(rig, side, shape):
         if sum(angles) < 0.6 * most:
             for press in (0.003, 0.006):
                 done[finger] = close_finger(finger, press)
+                if DEBUG:
+                    print(f"   {finger} again, press {press * 1000:.0f} mm: " + " ".join(f"{math.degrees(a):.0f}" for a in done[finger][1]))
                 if sum(done[finger][1]) >= 0.6 * most:
                     break
-            else:  # the handle runs through the finger's base: wrap it like its neighbours
+            else:  # the handle rests on the finger's base: wrap it like its neighbours if
+                # that does not put it through the handle, else keep the pressed closing
+                bones, _ = done[finger]
                 lead = max(done.values(), key=lambda d: sum(d[1]))[1]
-                done[finger] = (done[finger][0], [a * 0.9 for a in lead])
+                copied = [a * 0.9 for a in lead]
+                if pose(bones, [("X", a) for a in copied]) >= 0:
+                    done[finger] = (bones, copied)
     for finger, (bones, angles) in done.items():
         pose(bones, [("X", a) for a in angles])
         for b in bones:
@@ -203,37 +421,15 @@ def close_hand(rig, side, shape):
         if DEBUG:
             print(f"   {finger}: " + " ".join(f"{math.degrees(a):.0f}" for a in angles), f"gap {min(clearance(b) for b in bones) * 100:.1f} cm")
 
-    # thumb: try each way of swinging the metacarpal across the palm and flexing the
-    # rest, keep the one whose tip ends nearest the handle without going through it
     tb = [pb[side + "Thumb" + s] for s in FINGERS["Thumb"] if side + "Thumb" + s in pb]
-    best = None
     open_floor(tb)
-    for ax0 in ("X", "Z"):
-        for s0 in (1, -1):
-            for a0 in (0, 15, 30, 45):
-                for ax1 in ("X", "Z"):
-                    for s1 in (1, -1):
-                        ok = None
-                        for step in range(0, 46):
-                            t = math.radians(step * 2) * s1
-                            rots = [(ax0, math.radians(a0) * s0), (ax1, t), (ax1, t * 0.8)]
-                            if pose(tb, rots) < 0:
-                                break
-                            ok = rots
-                        if ok is None:
-                            continue
-                        pose(tb, ok)
-                        tip_gap = clearance(tb[-1])
-                        if best is None or tip_gap < best[0]:
-                            best = (tip_gap, ok)
-    if best:
-        pose(tb, best[1])
+    index = [pb[side + "Index" + x] for x in FINGERS["Index"] if side + "Index" + x in pb]
+    if shape[0] == "cyl" and len(index) == 3 and len(tb) == 3:
+        _thumb_lock(tb, index, shape, rw, vl, pose)
     else:
-        pose(tb, [("X", 0)] * len(tb))
+        _thumb_touch(tb, clearance, pose)
     for b in tb:
         grip[b.name] = b.rotation_quaternion.copy()
-    if DEBUG and best:
-        print("   Thumb:", [(a, round(math.degrees(r))) for a, r in best[1]], f"tip gap {best[0] * 100:.1f} cm")
     return grip
 
 

@@ -111,14 +111,27 @@ python tools/animation/two_hand.py --blend /tmp/warrior_grips.blend --weapon Mai
 Modes (each writes `<clip>_<suffix>` for every clip in `--clips`):
 
 - `--mode polearm`: `_carry`, both hands on the sparth, haft rising to the right. Rides the chest fully, so the arms do not pump. Writes `grip_<weapon>_2h`.
-- `--mode axeshield`: `_shieldready`, the axe hanging head-down from a loose hook grip on a straight arm, the targe in front of the belly. The guard hangs in an upright frame measured from the pelvis (from the shoulder in the run). `--guard` clips get the shield arm only (`_targe`).
+- `--mode axeshield`: `_shieldready`, the axe hanging head-down in a closed fist on a straight arm (haft 25 degrees across the palm), the targe in front of the belly. The guard hangs in an upright frame measured from the pelvis (from the shoulder in the run). `--guard` clips get the shield arm only (`_targe`).
 - `--mode bow`: `_bowready`, the bow upright in the left hand on a near-level forearm, the string arm free. The bow is a PLACEHOLDER mesh.
 - `--mode daggers`: `_daggerready`, two knives loose in front of the belly; in the run the arms keep their captured pump.
 - `--mode wand`: `_wandready`, wand low by the right hip, focus cupped before the stomach (in the run the orb rides the damped captured arm). Also the mirrored casts `<clip>_wand`.
 - `--mode staff`: `_staff`, a walking staff upright in the right hand. PLACEHOLDER mesh (issue #78).
 - `--mode append --source BLEND --weapon NAME`: brings a weapon from another clips blend onto this rig.
 
-A rebuild replaces a clip of the same name. Finish every exported glb with Art's `half_joints.py -- IN OUT`.
+### How a handle sits in the hand
+
+M's rule (2026-12-21): the handle sits within the palm, the fingers wrap round it, the thumb lies over the fingers. Measured on the castaway hand, that needs four things, all in `grip.py`:
+
+- **Depth**: the palm skin is 2.6 cm from the knuckle line, so the handle's axis sits `r + PALM` (2.4 cm) off it. Closer and the handle is inside the flesh and blocks the finger bases.
+- **Place**: `seat_back(r)`, 2.2 cm behind the knuckle line toward the wrist, in the hollow of the palm. At 1.2 cm the handle rests on the base of the index finger, which then cannot close. A thin wand (under 1.25 cm radius) stays at 1.2 cm.
+- **Angle**: at most `WRAP_MAX_DIAG` (25 degrees) oblique across the palm. Steeper and the handle runs along the index finger; no fist closes on that.
+- **The real handle**: `haft_line` finds the haft from the mesh's own rings (the mesh's main axis is pulled 2-3 cm off by an axe head), and `handle_span` finds a knife's handle between guard and pommel so the fist is centred on it.
+
+`close_hand` curls each finger until its skin (not its bone line, which runs along the back of the finger) presses 2 mm into the handle, with joint limits `JOINT_MAX`, then brings the thumb over the index finger's middle segment, or onto its fingertip when it cannot reach.
+
+`regrip.py -- --blend HOLDS.blend --out OUT.blend` is the last Blender step before export. For every hold clip it closes each weapon hand again on the seat the carry mode remembered (`grip.remember_seat`), or on the handle read from the mesh beside the palm (the off hand of a two-handed hold), and keys that fist through the clip. It prints the handle radius, palm gap and knuckle curl per hand.
+
+A rebuild replaces a clip of the same name. Run `regrip.py` on the finished blend, then finish every exported glb with Art's `half_joints.py -- IN OUT` and `hand_bones.py`.
 
 Keyed attacks that start and end in those stances: `key_twohand.py` (sparth), `key_daggers.py` (skeans), `key_bow.py --base idle_bowready` (bow shot).
 

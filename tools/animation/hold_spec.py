@@ -37,7 +37,7 @@ _AXE = dict(hand=(0.09, 0.27, 0.90), haft=direction(-65, 8))
 _BOW = dict(hand=(0.30, -0.16, 1.13), lean=12.0, cant=18.0, face=direction(0, 10), brace=0.12)
 _SKEANS = dict(left=(0.21, -0.14, 1.10), right=(0.21, 0.14, 1.10),
                tip_left=direction(20, 8), tip_right=direction(20, -8))
-_WAND = dict(hand=(0.14, 0.27, 0.915), tip=direction(-45, 10), focus=(0.20, -0.06, 1.185))
+_WAND = dict(hand=(0.14, 0.30, 0.915), tip=direction(-45, 10), focus=(0.20, -0.06, 1.185))
 # The hand numbers are where the staff's centre line passes through the fist; the palm the
 # checks measure sits about 5 cm outside it. A level forearm and an upright staff need the
 # wrist cocked, so the hand rides just above the elbow (elbow a little past a right angle).
@@ -55,7 +55,9 @@ HOLDS = {
     # 5.2 the axe hangs loose in the right hand
     "axe": {
         "stand": dict(_AXE, pump=0.0),
-        "walk": dict(_AXE, pump=0.2),
+        # 3 cm wider than standing: with the haft 25 degrees across the palm the head
+        # swings into the thigh on the back-swing otherwise
+        "walk": dict(_AXE, hand=(0.09, 0.30, 0.90), pump=0.2),
         "run": dict(hand=(0.16, 0.26, 0.97), haft=direction(-22, 5), pump=0.33),
     },
     # 5.2 the targe guards the belly: wrist (forward, inward, up) from the shield-arm
@@ -81,7 +83,7 @@ HOLDS = {
         "stand": dict(_WAND, pump=0.0, focus_pump=0.0),
         # focus_ride: the cupped hand turns with the chest (see "ride" above); focus_free: in
         # the run the orb arm keeps this share of its captured swing instead of the cup
-        "walk": dict(_WAND, hand=(0.14, 0.27, 0.905), focus=(0.24, -0.045, 1.18), pump=0.35, focus_pump=0.0, focus_ride=1.0),
+        "walk": dict(_WAND, hand=(0.14, 0.30, 0.905), focus=(0.24, -0.045, 1.18), pump=0.35, focus_pump=0.0, focus_ride=1.0),
         "run": dict(_WAND, pump=0.66, focus_pump=0.0, focus_free=0.3),
     },
     # 5.5 walking staff upright in the right hand

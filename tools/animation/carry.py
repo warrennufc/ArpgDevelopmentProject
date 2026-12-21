@@ -47,7 +47,7 @@ def args():
     p.add_argument("--butt", type=float, default=0.10,
                    help="polearm: lower (left) hand's distance from the haft's end; axeshield: the hand's")
     p.add_argument("--bow-style", choices=("hold", "hang", "ready"), default="hold")
-    p.add_argument("--tilt", type=float, default=35.0, help="daggers: degrees the blade leans from the knuckle line toward the fingers")
+    p.add_argument("--tilt", type=float, default=25.0, help="daggers: degrees the blade leans from the knuckle line toward the fingers")
     p.add_argument("--shield", default="OffHand_Targe", help="axeshield: the forearm shield")
     p.add_argument("--casts", default="", help="wand: spell clips to mirror onto the wand hand")
     p.add_argument("--guard", default="", help="axeshield: attack clips that keep the main arm and get the shield guard")
@@ -587,20 +587,13 @@ def _hold_at(pb, side, rest, axis, palm_nom, shaft_pt, r, pole_nom, roll, pa, di
 def knuckles_for(side, across, palm, shaft_pt, r):
     """Knuckle point that puts a shaft of radius r (through shaft_pt) in the palm."""
     hand_dir = palm.cross(across) if side == "Right" else across.cross(palm)
-    return shaft_pt - palm * (r + grip.PALM) + hand_dir.normalized() * 0.012
+    return shaft_pt - palm * (r + grip.PALM) + hand_dir.normalized() * grip.seat_back(r)
 
 
 def shaft_geometry(weapon):
     verts = [weapon.matrix_world @ v.co for v in weapon.data.vertices]
-    centroid, d, _, _ = grip.pca(verts)  # a long weapon: its main axis is the shaft
-    t = [(p - centroid).dot(d) for p in verts]
-    lo, hi = min(t), max(t)
-
-    def spread(sel):
-        pts = [p for p, x in zip(verts, t) if sel(x)]
-        return max((((p - centroid) - d * (p - centroid).dot(d)).length for p in pts), default=0.0)
-
-    to_head = d if spread(lambda x: x > hi - 0.35) > spread(lambda x: x < lo + 0.35) else -d
+    # the haft itself, not the mesh's main axis: a one-sided head pulls that off the haft
+    centroid, to_head, _ = grip.haft_line(verts)
     tt = [(p - centroid).dot(to_head) for p in verts]
     top = max(tt)
     head_pts = [p for p, x in zip(verts, tt) if x > top - 0.35]
@@ -622,13 +615,14 @@ def reseat(rig, weapon, rest, butt, r, diag=0.0):
     hand_dir0 = (hand_k * c - across_k * sn).normalized()
     centroid, to_head, blade, t_butt = shaft_geometry(weapon)
     q = centroid + to_head * (t_butt + butt)
-    seat = k0 - hand_k * 0.012 + palm0 * (r + grip.PALM)
+    seat = k0 - hand_k * grip.seat_back(r) + palm0 * (r + grip.PALM)
     rot = frame3(across0, hand_dir0) @ frame3(to_head, blade).transposed()
     weapon.matrix_world = Matrix.Translation(seat) @ rot.to_4x4() @ Matrix.Translation(-q) @ weapon.matrix_world
     vl.update()
     for fb in [b for b in pb if b.name.startswith("Right") and any(x in b.name for x in grip.FINGERS)]:
         fb.rotation_quaternion = Quaternion()
     vl.update()
+    grip.remember_seat(rig, "Right", weapon.name, ("cyl", seat, across0, r))
     return grip.close_hand(rig, "Right", ("cyl", seat, across0, r))
 
 
@@ -840,7 +834,7 @@ def placeholder_prop(rig, name, side, rest, radius, lo, hi, bow=0.0, diag=0.0):
     m0, k0, across, palm = rest[side]
     palm = (palm - across * palm.dot(across)).normalized()  # as place_hand's frame3 reads it
     hand_dir = (palm.cross(across) if side == "Right" else across.cross(palm)).normalized()
-    seat = k0 + palm * (radius + grip.PALM) - hand_dir * 0.012
+    seat = k0 + palm * (radius + grip.PALM) - hand_dir * grip.seat_back(radius)
     if diag:  # the shaft lies diag degrees oblique to the knuckle line (see grip_across)
         c, sn = math.cos(math.radians(diag)), math.sin(math.radians(diag))
         across = (across * c + hand_dir * sn).normalized()
@@ -933,9 +927,10 @@ def keep_above_floor(pb, weapon, vert, side, floor=0.08):
         bpy.context.view_layer.update()
 
 
-# A tool carried loose at the side hangs from hooked fingers, the haft lying well across
-# them toward the heel of the hand, steeper than the power grip a swing uses (GRIP_DIAG).
-CARRY_DIAG = float(os.environ.get("CARRY_DIAG", "40"))
+# A tool carried loose at the side hangs from hooked fingers, the haft lying a little more
+# across them toward the heel of the hand than the power grip a swing uses (GRIP_DIAG).
+# Past grip.WRAP_MAX_DIAG the haft runs along the index finger and the fist cannot close.
+CARRY_DIAG = min(float(os.environ.get("CARRY_DIAG", "25")), grip.WRAP_MAX_DIAG)
 
 
 def axeshield(rig, a):
@@ -1039,7 +1034,7 @@ def axeshield(rig, a):
         print(f"    {clip}_targe contact frame {f} ({kind})")
 
 
-def tilt_seat(rig, weapon, side, rest, tilt):
+def tilt_seat(rig, weapon, side, rest, tilt, guarded=False):
     """A dagger in an angled hammer grip: the handle runs diagonally across the palm, so
     the blade leaves the thumb side leaning `tilt` degrees from the knuckle line toward
     the fingers' direction (the way a fist really holds a short handle), instead of
@@ -1055,8 +1050,13 @@ def tilt_seat(rig, weapon, side, rest, tilt):
     rs = sorted(((v - centroid) - d * (v - centroid).dot(d)).length
                 for v in verts if abs((v - k0).dot(d)) < 0.03)
     r = min(max(rs[len(rs) // 2] if rs else 0.014, 0.010), 0.02)
-    seat = k0 - hand_dir0 * 0.012 + palm0 * (r + grip.PALM)
-    q = centroid + d * (seat - centroid).dot(d)
+    q = centroid + d * (k0 - centroid).dot(d)
+    span = grip.handle_span(verts, centroid, d, (k0 - centroid).dot(d)) if guarded else None
+    if span:  # a guarded handle: the fist sits in the middle of it, between guard and pommel
+        q, r = centroid + d * span[0], min(max(span[1], 0.010), 0.02)
+    # a baton hold (steeper than a fist can wrap) rests on the fingers, not in the palm's hollow
+    back = grip.seat_back(r) if tilt <= grip.WRAP_MAX_DIAG else 0.012
+    seat = k0 - hand_dir0 * back + palm0 * (r + grip.PALM)
     want = across0 * math.cos(math.radians(tilt)) + hand_dir0 * math.sin(math.radians(tilt))
     rot = d.rotation_difference(want).to_matrix().to_4x4()
     weapon.matrix_world = Matrix.Translation(seat) @ rot @ Matrix.Translation(-q) @ weapon.matrix_world
@@ -1064,6 +1064,10 @@ def tilt_seat(rig, weapon, side, rest, tilt):
     for fb in [b for b in pb if b.name.startswith(side) and any(x in b.name for x in grip.FINGERS)]:
         fb.rotation_quaternion = Quaternion()
     vl.update()
+    if tilt <= grip.WRAP_MAX_DIAG:  # a baton's thin shaft is read from the mesh by regrip.py
+        grip.remember_seat(rig, side, weapon.name, ("cyl", seat, want, r))
+    elif f"seat_{side}_{weapon.name}" in rig:
+        del rig[f"seat_{side}_{weapon.name}"]
     return grip.close_hand(rig, side, ("cyl", seat, want, r)), r
 
 
@@ -1102,7 +1106,7 @@ def daggers(rig, a):
     rest = rest_hands(rig)
     grips, radius = {}, {}
     for side, name in (("Right", a.weapon), ("Left", a.shield)):
-        g, radius[side] = tilt_seat(rig, bpy.data.objects[name], side, rest, a.tilt)
+        g, radius[side] = tilt_seat(rig, bpy.data.objects[name], side, rest, a.tilt, guarded=True)
         print(f"  {name}: handle radius {radius[side]:.4f}")
         grips.update(g)
         old = bpy.data.actions.get("grip_" + name)
@@ -1392,7 +1396,7 @@ def polearm(rig, a):
     knuckles, the right hand `--butt` + `--spacing` metres from the end of the haft."""
     vl, pb = bpy.context.view_layer, rig.pose.bones
     rest = rest_hands(rig)
-    r = 0.019
+    r = haft_radius(bpy.data.objects[a.weapon])
     grips = reseat(rig, bpy.data.objects[a.weapon], rest, a.butt + a.spacing, r, diag=GRIP_DIAG)
     rest_wrists(rig)
     state = {}
@@ -1548,7 +1552,7 @@ def bow(rig, a):
             palm_l = hm @ rest["Left"][3]
             palm_l = (palm_l - stave * palm_l.dot(stave)).normalized()
             k_l = pb["LeftHand"].matrix @ (rest["Left"][0].inverted() @ rest["Left"][1])
-            g = k_l + palm_l * (r + grip.PALM) - stave.cross(palm_l).normalized() * 0.012
+            g = k_l + palm_l * (r + grip.PALM) - stave.cross(palm_l).normalized() * grip.seat_back(r)
         if bow_grip:
             for n, qq in bow_grip.items():
                 pb[n].rotation_quaternion = qq
@@ -1652,7 +1656,8 @@ def staff(rig, a):
         b.matrix_basis = Matrix.Identity(4)
     vl.update()
     m0, k0, across0, palm0 = rest["Right"]
-    seat = k0 + palm0 * (r + grip.PALM) - palm0.cross(across0).normalized() * 0.012
+    seat = k0 + palm0 * (r + grip.PALM) - palm0.cross(across0).normalized() * grip.seat_back(r)
+    grip.remember_seat(rig, "Right", "MainHand_Staff", ("cyl", seat, across0, r))
     grips = grip.close_hand(rig, "Right", ("cyl", seat, across0, r))
     act = bpy.data.actions.get("grip_MainHand_Staff") or bpy.data.actions.new("grip_MainHand_Staff")
     act.use_fake_user = True
