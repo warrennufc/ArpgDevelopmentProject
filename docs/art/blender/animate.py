@@ -689,32 +689,15 @@ def add_grip_bones(arm):
 # Hold tuning on top of PR 54's hold clips, picked by M's 8-way swarm (20-21 Dec, five rounds of 8):
 # the bow turned string-toward-the-archer with the fist on the stave, and the two-handed axe held out
 # from the body at its balance. HOLD_VARIANT=<json> overrides it for the next swarm.
-OPEN_35 = {"left": {"elbow": 35}, "right": {"elbow": 35}}
 HOLD_TUNE = {
-    # round 3 (after the Diablo 3 / Path of Exile recheck): haft steep beside the body, head well over
-    # the right shoulder, blade face side-on to the travel line so it reads as an axe, not a spike
-    # (rounds 4-5 raised the hands so the lower arm bends instead of locking straight)
     # relax (M, 21 Dec "wrist too open"): each hand rolls round the haft and the elbow lifts or
-    # drops until the wrist is near straight (mechanics.relax_wrists); the run trades a little wrist
-    # for less arm pump
-    # Diablo 3 Barbarian match (M, 21 Dec: "match the Barbarian 1-for-1", his still 2): haft across
-    # the chest, rising to the hero's right at ~45 deg, head above shoulder height, hands at the
-    # chest; relax keeps the wrists straight, open sets the elbows (swarm rounds b1-b2)
-    "warrior": {"reach": [0.08, -0.10, 0.22], "slide": 0.20, "pitch": 4, "spin": 60, "yaw": -10,
-                "relax": {"swing_cost": 0.3, "swing_move": 3, "swing_range": 60},
-                "open": {"left": {"elbow": 50}, "right": {"elbow": 70}},  # right elbow off the chest
-                "run": {"pitch": 16, "reach": [0.08, -0.10, 0.26]}},
-    # the upright alternative (still 4): pitch 45, yaw -10, slide 0.55, reach [0.08, -0.20, 0.22],
-    # run pitch 49 reach [0.08, -0.20, 0.26]
+    # drops until the wrist is near straight (mechanics.relax_wrists).
+    # Diablo 3 Barbarian match (M, 21 Dec card: across the chest, his still 2) is now baked into the
+    # source clips (PR 54 457ca0b, with open elbows), so only the wrist relax pass runs here
+    "warrior": {"relax": {"swing_cost": 0.3, "swing_move": 3, "swing_range": 60}},
     # string toward the archer, fist on the stave, top limb canted out of the face
-    "ranger": {"spin": 180, "slide": -0.03, "roll": -20, "open": OPEN_35},
-    # open (M, 21 Dec "elbows too close to the body"): elbows turned outward round the
-    # shoulder-to-wrist line, hands kept where the hold puts them (mechanics.open_arms);
-    # swarm round 2 picked 35 deg for every setup, the targe arm also 3 cm wider
-    "warrior_alt": {"open": {"left": {"elbow": 35, "out": 0.03}, "right": {"elbow": 35}}},
-    "ranger_alt": {"open": OPEN_35},
-    "mage": {"open": OPEN_35},
-    "mage_alt": {"open": {"left": {"elbow": 20}, "right": {"elbow": 35}}},  # focus arm pumped at 35
+    "ranger": {"spin": 180, "slide": -0.03, "roll": -20},
+    # open elbows (M, 21 Dec) are baked into the source clips too (PR 54 open_elbows.py)
 }
 HOLD_VARIANT = json.load(open(os.environ["HOLD_VARIANT"])) if os.environ.get("HOLD_VARIANT") else HOLD_TUNE
 HOLDS = ("idle", "walk", "run")
