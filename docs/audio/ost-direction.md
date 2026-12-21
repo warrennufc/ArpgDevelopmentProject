@@ -46,8 +46,8 @@ setting. Nothing is copied or imitated note for note (see README, rules).
 ## Palette: period instruments with breath (M, 2026-12-21)
 
 Everything is played on instruments from roughly 1300-1600, or on voices.
-Breath is the point: you should hear the player's air, the reed buzz, the
-bow catching, the singer's inhale. That close, imperfect, human sound over the
+Breath is the point: wind instruments and voices whose airy, breathy tone you can hear (the musician's air, the reed buzz), plus the
+bow catching on gut strings. That close, imperfect, human sound over the
 wind and sea is what makes walking around eerie.
 
 | Role | Instruments (period) | Used for |
@@ -58,7 +58,7 @@ wind and sea is what makes walking around eerie.
 | Brass and drums | Sackbuts, natural horn, tabor, large frame drum, hand bells, a distant tower bell | Bosses, act openings |
 
 Rules:
-- Close, dry-ish recording perspective with breath and mechanical noise kept in
+- Close, dry-ish recording perspective with the musicians' air and mechanical noise kept in
   (no cleaning breaths out). Space comes from the zone's reverb, not the sample.
 - Bodhrán and uilleann pipes are later (18th-19th century) than M's window, so
   they are left out; frame drum and medieval bagpipe take their place.
@@ -75,7 +75,7 @@ Rules:
 
 | State | What plays | Notes |
 |---|---|---|
-| Exploration | A quiet bed always running under the ambience: drone (hurdy-gurdy, gamba, low voice) with sparse breathy phrases (recorder, gemshorn, solo voice) and long gaps; a fuller motif on entering a zone, at landmarks and at waypoints | Sits at least 8 LU under the ambience so wind, sea and footsteps stay on top |
+| Exploration | A quiet bed always running under the ambience: drone (hurdy-gurdy, gamba, low voice) with sparse breathy phrases (recorder, gemshorn, solo voice) and long gaps; a fuller motif on entering a zone, at landmarks and at waypoints | Sits about 6 LU under the ambience so wind, sea and footsteps stay on top (sketch 1b) |
 | Town | One gentle solo theme per town (Gaelic harp, lute, vielle or voice) | Each act's town has its own |
 | Tension | Gamba and hurdy-gurdy drone with a slow frame-drum pulse when elite mobs are near | Fades in over 2 s |
 | Combat (normal mobs) | Proposed change: frame drum and gamba or hurdy-gurdy drone only, no melody, no choir | Keeps the big sound for bosses |
@@ -112,3 +112,20 @@ set the sound of the whole game.
   so the human composer can replace it cleanly.
 - Evidence per PR: the cue rendered over a game-camera capture of its zone or
   boss, plus loudness numbers, in the project files under `audio/music/`.
+
+## First sketches (2026-12-21, PLACEHOLDER)
+
+Three short original sketches to test the palette, in the project files under
+`audio/music/` (source MIDI and the generator script beside them). Rendered with
+the FluidR3 General MIDI soundfont (MIT licence), so several instruments are
+stand-ins: concert harp for the wire-strung harp, nylon guitar for lute, viola
+and cello for vielle and viols, a breathy GM flute for the medieval flute.
+Bagpipes and recorder are close to the real thing.
+
+| Sketch | Use | Instruments | Loudness (preview) |
+|---|---|---|---|
+| 1. Strand at Low Tide (1b with wind and sea) | Exploration | Pipe drone, viol pedal, breathy flute, harp, distant recorder | -16 LUFS, LRA 10.5 (1b: 5.2) |
+| 2. Ballywrack Hearth | Town | Harp air in 3/4, lute, vielle, viol | -16 LUFS, LRA 8.6 |
+| 3. The Wrack Mother | Boss | Massed pipes in octaves, frame drums, timpani, low strings, choir; phase 2 a minor third up | -16 LUFS, LRA 8.8 |
+
+Previews are at -16 LUFS for listening on a phone; game stems go in at -23.
