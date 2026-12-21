@@ -52,6 +52,33 @@ func test_holding_repeats_with_no_idle_frames() -> void:
 	assert_true(attack.is_busy())
 
 
+func test_held_chain_lands_second_contact_on_time() -> void:
+	# Spec 0002 chain rule: the chained attack starts on the first attack's
+	# end tick and counts from the tick after it, so its contact lands
+	# ceil(windup * hz) ticks after that end tick. Expected ticks come from
+	# the AttackData files, so a one-tick slip in the cadence fails here.
+	var spec_second_contact := {
+		&"warrior_axe_basic": {60: 75, 120: 150},
+		&"ranger_bow_basic": {60: 60, 120: 120},
+		&"mage_staff_basic": {60: 62, 120: 123},
+	}
+	for hz: int in [60, 120]:
+		var delta := 1.0 / hz
+		for id: StringName in ATTACKS:
+			before_each()
+			var data := _load(id)
+			var attack := _attack(id)
+			attack.press(Vector3.FORWARD)
+			_run(attack, hz * 3, true, delta)
+			var end_tick := ceili(data.total_time() * hz - 0.001)
+			var expected := end_tick + ceili(data.windup * hz - 0.001)
+			var label := "%s at %d Hz: %s" % [id, hz, events]
+			assert_eq(_frame_of("end", 0), end_tick, "first end, " + label)
+			assert_eq(_frame_of("start", 1), end_tick, "chained start, " + label)
+			assert_eq(_frame_of("contact", 1), expected, "second contact, " + label)
+			assert_eq(expected, spec_second_contact[id][hz], "data vs spec 0002, " + label)
+
+
 func test_press_during_recovery_fires_once_on_first_legal_frame() -> void:
 	var attack := _attack(&"warrior_axe_basic")
 	attack.press(Vector3.FORWARD)
