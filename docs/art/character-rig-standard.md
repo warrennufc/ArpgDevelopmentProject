@@ -152,6 +152,12 @@ of folding at one line.
   #56, foot IK on slopes, look-at) must also set the matching `*Half` bone to
   half that rotation, or the pinch comes back. Port `half_rotation` from
   `tools/art/half_joint_math.py` (slerp from identity by 0.5, short way round).
+- PLACEHOLDER (#101): the helpers are a partial fix. Shoulder roll (UpperArm
+  roll up to 160 deg has no bone above to share it), collar pokes, sleeve
+  faceting, the knee pinch and the `bow_release` forearm passing through the
+  head are still open.
+- PLACEHOLDER (#109): the class gear kits don't carry the helpers or their
+  weights yet. Until they do, a worn bracer, greave or sleeve can still fold.
 
 ## Checks before an item is done
 

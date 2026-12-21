@@ -89,7 +89,10 @@ forearm/hand roll with the bone above, and keys the helpers on every frame of
 every action (maths in `tools/art/half_joint_math.py`, tests in
 `tools/art/tests`). About 40 s for the all-clips glb. First run (20 Dec, 57
 clips, against clips with no helpers and no roll sharing): worst elbow ring
-0.01 -> 0.49, elbow frames flagged 291 -> 175, wrist 77 -> 53.
+0.01 -> 0.49, elbow frames flagged 291 -> 175, wrist 77 -> 53. Its board,
+`art/joint_pinch_fix_before_after.png`, says "from the game camera" in the
+title, but the after panels are close-ups; the true game-camera-size
+before/after is `art/joint_helpers_game_camera_before_after.png`.
 
 Re-bake with the roll unwrap fix (20 Dec 22:00 UTC, 82 clips, 1,141 frames
 sampled). The worst joint is now the **shoulder**, not the elbow: shoulder ring
@@ -98,6 +101,14 @@ flagged per side, with UpperArm roll up to 160 deg (`sword_b_heavy_targe`,
 `bow_release`) because the shoulder has no bone above to share it with. Known
 gap, issue #101 (with the collar pokes, chest faceting, knee pinch and the
 `bow_release` forearm passing through the head).
+
+PLACEHOLDER (#101): the helpers are a partial fix. The shoulder roll, collar
+pokes, sleeve faceting, knee pinch and the `bow_release` forearm passing
+through the head are still wrong and are not covered by any helper yet.
+
+PLACEHOLDER (#109): the class gear kits (`warrior`, `ranger`, `mage` and their
+`_alt` / `_starter` versions) have no helper bones or weights yet; run
+`half_joints.py` on every kit export when gear work resumes.
 
 What the helper weights add on their own is **marginal**. "Before" here keeps
 the roll sharing and folds only the helper weights back: elbow frames flagged
