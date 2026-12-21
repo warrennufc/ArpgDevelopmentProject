@@ -15,7 +15,9 @@ const CHUNK := 40
 const TERRAIN_SHADER := "res://assets/shaders/world/zone_terrain.gdshader"
 const WATER_SHADER := "res://assets/shaders/world/bog_water.gdshader"
 const FOLIAGE_SHADER := "res://assets/shaders/world/foliage.gdshader"
+const BARK_SHADER := "res://assets/shaders/world/bark.gdshader"
 const CLIMATE_ZONE_SCRIPT := "res://scripts/climate/climate_zone.gd"
+const CAMERA_SCRIPT := "res://scripts/camera/isometric_camera.gd"
 const LAYER_WORLD := 1
 
 var z: Dictionary
@@ -271,6 +273,29 @@ func leaf_mat(key: String, base_height: float, sway: float) -> Material:
 	m.shader = load(FOLIAGE_SHADER) as Shader
 	m.set_shader_parameter("base_height", base_height)
 	m.set_shader_parameter("sway_strength", sway)
+	# The camera-side cutaway finds the hero at the camera's look-at distance.
+	m.set_shader_parameter("focus_distance", camera_distance())
+	mats[key] = m
+	return m
+
+
+static func camera_distance() -> float:
+	## The game camera's distance from the hero (isometric_camera.gd default).
+	var rig: Node3D = (load(CAMERA_SCRIPT) as GDScript).new()
+	var d: float = rig.get("distance")
+	rig.free()
+	return d
+
+
+func bark_mat(key: String, rough: float) -> Material:
+	## Trunks and limbs: vertex colour plus the camera-side cutaway above the foot.
+	if mats.has(key):
+		return mats[key]
+	var m := ShaderMaterial.new()
+	m.resource_name = key
+	m.shader = load(BARK_SHADER) as Shader
+	m.set_shader_parameter("roughness", rough)
+	m.set_shader_parameter("focus_distance", camera_distance())
 	mats[key] = m
 	return m
 
@@ -805,7 +830,7 @@ func _oak_mesh(seed_i: int, tall: float, leaf: Color) -> Mesh:
 	st.index()
 	st.generate_normals()
 	var mesh := st.commit()
-	mesh.surface_set_material(0, mat("oak", Color.WHITE, 0.92))
+	mesh.surface_set_material(0, bark_mat("oak_bark", 0.92))
 	lv.index()
 	lv.generate_normals()
 	lv.commit(mesh)
@@ -834,7 +859,7 @@ func _snag_mesh(seed_i: int, tall: float) -> Mesh:
 		var e := s + Vector3(cos(ang), 0.9, sin(ang)) * tall * rng.randf_range(0.2, 0.35)
 		var m := s.lerp(e, 0.5) + Vector3(0, 0.3, 0)
 		_tube(st, [s, m, e], [0.07, 0.045, 0.02], bone, bone, 4)
-	return _finish(st, mat("snag", Color.WHITE, 0.8), "mesh_snag_%d" % seed_i)
+	return _finish(st, bark_mat("snag_bark", 0.8), "mesh_snag_%d" % seed_i)
 
 
 func _bush_mesh(
@@ -1515,7 +1540,9 @@ func _build_togher_planks(holder: Node) -> void:
 			var half := float(t["width"]) * 0.5 * rng.randf_range(0.85, 1.1)
 			var skew := rng.randf_range(-0.12, 0.12)
 			var sag := -0.06 * sin(PI * float(k) / n) + rng.randf_range(-0.03, 0.02)
-			var col := Color(0.24, 0.2, 0.15).lerp(Color(0.34, 0.29, 0.22), rng.randf())
+			# Silvered, weathered oak: clearly lighter than the black water so the
+			# walkable line of a crossing reads at the game camera (QA on PR 126).
+			var col := Color(0.42, 0.37, 0.29).lerp(Color(0.55, 0.5, 0.4), rng.randf())
 			var p0 := c - side * half - dir * 0.15 + dir * skew
 			var p1 := c + side * half - dir * 0.15 - dir * skew
 			var p2 := c + side * half + dir * 0.15 - dir * skew
@@ -1533,8 +1560,21 @@ func _build_togher_planks(holder: Node) -> void:
 			for e in [[0, 1], [1, 2], [2, 3], [3, 0]]:
 				var q := [v[e[0]], v[e[1]], v[e[1]] + down, v[e[0]] + down]
 				for j in [0, 1, 2, 0, 2, 3]:
-					st.set_color(col * 0.7)
+					st.set_color(col * 0.55)
 					st.add_vertex(q[j])
+		# Two thin, darker side logs pin the deck and give its edge a value step.
+		for sgn in [-1.0, 1.0]:
+			var off: Vector2 = side * (float(t["width"]) * 0.5 + 0.06) * float(sgn)
+			var ra: Vector2 = a + off
+			var rb: Vector2 = b + off
+			_tube(
+				st,
+				[w3(ra.x, ra.y, y + 0.02), w3(rb.x, rb.y, y + 0.02)],
+				[0.045, 0.045],
+				Color(0.3, 0.27, 0.21),
+				Color(0.34, 0.3, 0.24),
+				5
+			)
 		# Leaning marker posts at each end.
 		for p in [a, b]:
 			var base := w3(p.x + side.x * 1.2, p.y + side.y * 1.2, h_at(p.x, p.y) - 0.2)
@@ -1550,6 +1590,44 @@ func _build_togher_planks(holder: Node) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	add(holder, mi, "TogherPlanks")
+	_build_togher_lamps(holder)
+
+
+func _build_togher_lamps(holder: Node) -> void:
+	## A rushlight in a horn lantern hung on each crossing's first post: a small,
+	## motivated warm light that pulls the eye to where the bog can be crossed.
+	var lamp := SphereMesh.new()
+	lamp.radius = 0.09
+	lamp.height = 0.2
+	lamp.radial_segments = 6
+	lamp.rings = 3
+	var lm := StandardMaterial3D.new()
+	lm.albedo_color = Color(1.0, 0.75, 0.45)
+	lm.emission_enabled = true
+	lm.emission = Color(1.0, 0.62, 0.3)
+	lm.emission_energy_multiplier = 3.0
+	lamp.material = lm
+	save_res(lamp, "mesh_togher_lamp")
+	for t in z["togher"]:
+		var a := Vector2(t["from"][0], t["from"][1])
+		var b := Vector2(t["to"][0], t["to"][1])
+		var dir := (b - a).normalized()
+		var post := a + Vector2(-dir.y, dir.x) * 1.2
+		var p := w3(post.x, post.y, h_at(a.x, a.y) + 1.2)
+		var bulb := MeshInstance3D.new()
+		bulb.mesh = lamp
+		bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bulb.position = p
+		add(holder, bulb, "Lamp_%s" % t["name"])
+		var o := OmniLight3D.new()
+		o.light_color = Color(1.0, 0.66, 0.36)
+		o.light_energy = 1.3
+		o.omni_range = 6.5
+		o.omni_attenuation = 1.6
+		o.light_volumetric_fog_energy = 1.0
+		o.position = p
+		o.set_meta("why", "togher rushlight: marks the bog crossing")
+		add(holder, o, "LampLight_%s" % t["name"])
 
 
 func _build_waypoint_stone(holder: Node) -> void:
@@ -1703,6 +1781,23 @@ func _build_atmosphere() -> void:
 			fv.position = w3(c[0], c[1], wy + 0.2)
 			add(holder, fv, "Mist%02d" % i)
 			i += 1
+	# Clear the mist over each togher deck (negative density subtracts), so the
+	# planks, the bog's only walkable line, never sink into the haze.
+	var clear := FogMaterial.new()
+	clear.density = -0.3
+	clear.edge_fade = 0.3
+	save_res(clear, "mist_clear_material")
+	for t in z["togher"]:
+		var a := Vector2(t["from"][0], t["from"][1])
+		var b := Vector2(t["to"][0], t["to"][1])
+		var fv := FogVolume.new()
+		fv.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
+		fv.size = Vector3(float(t["width"]) + 1.6, 1.6, a.distance_to(b) + 1.0)
+		fv.material = clear
+		var mid := (a + b) * 0.5
+		var basis := Basis(Vector3.UP, atan2(-(b - a).x, (b - a).y))
+		fv.transform = Transform3D(basis, w3(mid.x, mid.y, togher_y(t) + 0.4))
+		add(holder, fv, "MistClear_%s" % t["name"])
 	# Drifting spores over the bog and embers over the fires.
 	var bp := _clearing("black_pools")
 	_particles(

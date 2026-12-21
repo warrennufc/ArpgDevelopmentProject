@@ -64,3 +64,21 @@ Why this shape: the road bends back on itself (north-west to south-west to east)
 ## How it was built
 
 `tools/world/levels/build_zone.gd` reads `data/world/levels/act3/doirewood.json` and writes `scenes/zones/act3/doirewood.tscn` (scene layout in [../../README.md](../../README.md)). Terrain heights come from smooth signed distances to the paths and clearings: the floor follows each path's heights, banks rise into the wood (low on the camera side so they never hide the fight), pools sink 1.3 m. Collision is one height map plus invisible walls along the walk mask, pool rims and plank rails. The navmesh is baked from the floor only, sampled every 0.5 m. Foliage is procedural low-poly oak, holly, scrub, bracken, rushes, moor-grass, snags and bog oak in 40 m MultiMesh chunks, placed so nothing tall stands between the camera and the floor.
+
+## QA pass 1 (QA review on PR 126, 2026-12-21)
+
+QA asked for three changes. What was done:
+
+1. **Camera-side crowns covered the fight view.** Tall foliage and bark now use the camera-side cutaway (`assets/shaders/world/cutaway.gdshaderinc`, see the README rule): crowns and limbs between the camera and the hero dither to a 10% ghost inside a 15 x 10.5 m screen-plane ellipse; trunk feet and shadows stay, so the wood still reads as wood and its dapple still falls on the floor. Cover is measured at 50 samples (every pack, entrance, spawn, waypoint, exit and every 15 m of route) by `tools/world/levels/foliage_cover.gd`; the numbers are in [foliage_cover.json](foliage_cover.json):
+
+   | Cover of the game view | Median before | Median after | Worst before | Worst after | PROPOSED limit |
+   |---|---|---|---|---|---|
+   | Fight ellipse round the hero | 30.6% | 4.3% | 78.7% | 14.8% (exit) | 15% |
+   | Bottom third of the frame | 70.6% | 24.5% | 100% | 44.6% (exit) | 50% |
+   | Whole frame | 49.7% | 16.3% | 76.9% | 29.3% (exit) | 35% |
+
+   The limits are World & Levels' proposal and wait on Design. A full canopy left as the 10% ghost scores about 10% on its own, so the fight limit sits just above it. `test_foliage_cover_report_meets_its_limits` fails if a sample is over a limit or a pack is missing.
+2. **The togher chokepoints did not read.** Planks are now silvered weathered oak, a clear value step above the black water, with two thin darker side logs; each crossing has a rushlight in a horn lantern on its first post (small warm omni, a visible source); and a negative-density fog box clears the pool mist over every deck. Before/after: `doirewood_qa1_09_togher_before_after.jpg` in project files `world/levels/act3/`.
+3. **`gdlint tools/world` fails on `build_zone.gd` (max-file-lines).** Not split in this PR because #135 and #137 edit the same file; the README says why and issue #143 plans the split after the three zone PRs merge.
+
+Known gaps after this pass: with the cutaway the bank below the hero reads as open ground with stippled trunk feet, so the wood feels thinner in that band than in the concept packs; the pale drowned snags and bare oak limbs that the crowns used to hide now show and need a look pass; fps on the minimum spec is still owed (#125, M's PC is back on 28 Dec). The look is still PLACEHOLDER as listed in #125.
