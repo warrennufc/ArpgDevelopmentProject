@@ -1,6 +1,6 @@
 # Spec 0004: Class identity: fantasy, gap-closers, cleave and weapon grips
 
-Owner: Design · Builds: Gameplay (hit shapes, lunges, combos), Art (grips, clips, trails), Audio (per-class sound) · Status: approved by M on 2026-12-19. Section 5 grips updated to M's 2026-12-20 holds; section 5a (strike readability and clip match) is PROPOSED, 2026-12-20, except its melee ranges, which M approved on 2026-12-20. Section 5b (measurable grip rules) is PROPOSED, 2026-12-20
+Owner: Design · Builds: Gameplay (hit shapes, lunges, combos), Art (grips, clips, trails), Audio (per-class sound) · Status: PROPOSED, written from M's 2026-12-19 "Class Design" brief (each class unique and true to its fantasy; melee engages up close with skills that bring you to the mobs; cleave depends on the skill; the weapon is part of the body). **Decided by M:** the weapon holds in section 5 (2026-12-20) and the melee ranges in section 5a (2026-12-20, two-handed axe 3.0 → 2.5 m, every range from real reach). **Everything else is PROPOSED until M decides**, including all of section 6 (Shield Rush, Headlong, the tier moves and the Bulwark "blocking heals 1% of life" passive), the gap-closer speeds and cooldowns in section 2, the combo damage split in section 4, and sections 5a rules 1-5 and 5b
 
 Builds on decision 0001 (three classes, trees, dodges) and the skill list in the combat doc's Skills tab. Amends spec 0002 where marked. Timings stay placeholders until the tempo pass (M, 2026-12-18).
 
@@ -50,17 +50,24 @@ M's benchmark (2026-12-19) is the current ARPG shelf: Last Epoch, Grim Dawn, No 
 
 **Gap-closer skills.** Three are new or moved; the rest exist in the Skills tab.
 
-| Skill | Tree, tier | Change | Travel | Arrival |
-| --- | --- | --- | --- | --- |
-| Shield Rush | Warrior Bulwark, tier 1 | New. Replaces Second Wind (its heal moves into a Bulwark passive) | 7 m at 28 m/s, shield first | Stops at the first enemy: knocks the group back 1.5 m in a 2 m circle, staggers the target 1 s |
-| Headlong | Warrior Ravager, tier 1 | New. Replaces Rend (its Bleed and armour cut move onto Headlong hits) | 8 m at 30 m/s, through enemies | Cuts everything along the path (a 1.2 m wide capsule), ends with a 180° sweep |
-| Gallowglass Charge | Warrior Warcry, tier 1 | Moved up from a later tier | 8 m, as written | As written (stagger) |
-| Cutthroat Step | Ranger Rogue, tier 1 | Moved up from a later tier | 6 m, as written | Appears behind the target and strikes |
-| Leap (dodge) | Warrior, all | Unchanged: still the 5 m, 50% damage-reduction dodge from #17 | | Can be aimed at a pack to get in, but deals no damage |
+| Skill | Tree, tier | Change | Travel | Travel time (60 / 120 Hz ticks) | Landing | Cooldown, PLACEHOLDER (#67) | Arrival |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Shield Rush | Warrior Bulwark, tier 1 | New. Replaces Second Wind (its heal moves into a Bulwark passive) | 7 m at 28 m/s, shield first | 0.250 s (15 / 30) | Default: stops at the first enemy's edge | 6 s | Knocks the group back 1.5 m in a 2 m circle, staggers the target 1 s |
+| Headlong | Warrior Ravager, tier 1 | New. Replaces Rend (its Bleed and armour cut move onto Headlong hits) | 8 m at 30 m/s, through enemies | 0.267 s (16 / 32) | **Exception:** passes through enemies to its full distance | 7 s | Cuts everything along the path (a 1.2 m wide capsule), ends with a 180° sweep |
+| Gallowglass Charge | Warrior Warcry, tier 1 | Moved up from a later tier | 8 m at 30 m/s | 0.267 s (16 / 32) | Default: stops at the target's edge | 9 s | As written (stagger) |
+| Cutthroat Step | Ranger Rogue (daggers), tier 1 | Moved up from a later tier | 6 m at 30 m/s | 0.200 s (12 / 24) | **Exception:** lands 0.5 m behind the target's far edge | 5 s | Strikes from behind |
+| Leap (dodge) | Warrior, all | Unchanged: still the 5 m, 50% damage-reduction dodge from #17 | | | | 3 s (#17) | Can be aimed at a pack to get in, but deals no damage |
 
-All three Warrior gap-closers: aimed at the enemy under the cursor, otherwise full distance toward the cursor; the hero cannot be stopped or knocked back while travelling but still takes damage; travel time is at most 0.3 s; any input buffered during travel fires on arrival (spec 0002 buffer rules).
+Ticks use the cross-spec rule ceil(t × hz − 0.001) with the press tick as tick 1. Cooldowns are PLACEHOLDER until the tempo pass (#67); the starting order follows how much each one does: Cutthroat Step (single target, 6 m) is the cheapest, Gallowglass Charge (the Warcry tree's opener with a group stagger) the dearest. With basic hits taking 0.25 s off each cooldown per landed attack (spec 0002), a Warrior holding attack on a pack gets Shield Rush back after about 6 / (1 + 0.25 / 0.85) = 4.6 s.
 
-Ranged classes do not get gap-closers. Their escapes stay Dash, Blink, Smoke and Shadow, and Glacier Shell.
+**Rules for every gap-closer** (spec 0003 §5 states the same values; this spec owns them):
+
+- **Travel time at most 0.3 s** (`gap_closer_max_time`): 18 ticks at 60 Hz, 36 at 120 Hz. Every gap-closer states its speed, so the check is distance / speed ≤ 0.3 s.
+- **Target:** spec 0003 §4's aim-lock pick: the hovered enemy, otherwise one whose collision edge is within 1.0 m of the cursor's ground point, otherwise the nearest enemy in a 60° cone toward the aim point. If that enemy is within the skill's distance, the gap-closer aims at it; otherwise it travels its full distance toward the cursor. There is no separate snap radius.
+- **Landing:** by default the hero stops at the target's collision edge and never overshoots. Headlong and Cutthroat Step are the only named exceptions (table above); a new gap-closer uses the default unless this table lists it as an exception.
+- The hero cannot be stopped or knocked back while travelling but still takes damage. Any input buffered during travel fires on arrival (spec 0002 and 0003 buffer rules).
+
+The bow and the Mage get no gap-closers; their escapes stay Dash, Blink, Smoke and Shadow, and Glacier Shell. Cutthroat Step belongs to the Ranger's dagger set, which is a melee weapon set, so it follows the melee rule above.
 
 ## 3. Cleave follows the swing
 
@@ -69,21 +76,31 @@ Ranged classes do not get gap-closers. Their escapes stay Dash, Blink, Smoke and
 | Swing family | Hit shape | Used by |
 | --- | --- | --- |
 | Horizontal sweep | Arc around the hero, width set by the skill | Axe and sword basics (150°), Cleave (240°), Headlong's finish (180°) |
-| Overhead chop | Narrow 40° cone to reach + 0.5 m, plus a circle where the blade lands | Axe combo finisher, Sundering Strike (2 m shockwave) |
-| Thrust | Line, 0.8 m wide, to reach + 1 m, passes through | Shield Bash, dagger stabs, staff thrust cast |
+| Overhead chop | Narrow 40° cone, length = the attack's range from the §5a melee ranges table, plus a circle where the blade lands | Axe combo finisher, Sundering Strike (2 m shockwave) |
+| Thrust | Line, 0.8 m wide, length = the attack's range from the §5a melee ranges table, passes through | Shield Bash, dagger stabs, staff thrust cast |
 | Spin | Full circle at reach | Reaper's Spin |
 | Slam | Circle around the impact point | Shield Rush arrival, Bulwark slams |
 | Charge path | Capsule along the travel line | Headlong |
 
 - **Full damage to everything in the shape.** No falloff for secondary targets, so cleave reads clearly; balance is done through shape size and cooldown.
-- **Swept hits (amends spec 0002 from the combo build on).** The Alpha basic attack is hit 1 alone and keeps spec 0002's single contact tick. When the combos in section 4 are built, a sweep or spin applies its hits over a short contact window, at most 0.08 s for basics, in the order the blade passes each enemy. Its contact tick (the one `AttackData`'s windup points at, and the one the clip is retimed to) is the start of the window. Thrusts, chops and slams keep the single contact tick from 0002. Sound, flash, number and knockback still fire on the frame each enemy is struck, so input still matches output on every hit.
+- **Swept hits (amends spec 0002 from the combo build on).** The Alpha basic attack is hit 1 alone and keeps spec 0002's single contact tick. When the combos in section 4 are built, a sweep or spin applies its hits over a short contact window, at most 0.08 s for basics (5 ticks at 60 Hz, 10 at 120 Hz), in the order the blade passes each enemy. Its contact tick (the one `AttackData`'s windup points at, and the one the clip is retimed to) is the start of the window. Thrusts, chops and slams keep the single contact tick from 0002. Sound, flash, number and knockback still fire on the frame each enemy is struck, so input still matches output on every hit.
 - **Data.** A `HitShape` resource (kind, radius, angle, width, length, sweep direction, contact start and end) sits on each `AttackData`. **The `HitShape` on the `AttackData` resource is the single source of truth** for where and when an attack hits. There is one data path, the one spec 0002 and Gameplay PR #44 already use: one `AttackData` file per attack in `data/skills/`, so the combo hits are `data/skills/warrior_axe_basic_1.tres` to `_3.tres` (today's `warrior_axe_basic.tres` becomes hit 1). PR #44's `shape` enum, `attack_range` and `arc_degrees` fields are the first cut of `HitShape`: `shape` becomes `kind`, `attack_range` becomes `radius` (arcs) or `length` (lines and capsules), and `arc_degrees` becomes `angle`. Width, sweep direction and the contact window are added when sweeps and thrusts are built, and the three old fields move into `HitShape` in the same PR, so there is never a second copy of a number. Skill animation, VFX and sound timings (`SkillFx`, PR 32) read their contact time from the same `AttackData`, never from their own constants. Art authors the clip's contact markers from those values, never the other way round, so the debug overlay of the shape must line up with the weapon trail. Every weapon scene carries a `WeaponTip` marker node at the far end of its striking edge (axe blade, sword point, shield face, staff head), so tests can read where the weapon actually went. Root-motion distance in lunges and charges equals the gameplay distance exactly.
 
 See [class-identity-hit-shapes.svg](../images/class-identity-hit-shapes.svg) for the shapes from above.
 
 ## 4. Basic attacks become short combos
 
-So that holding attack does not repeat one identical swing, each weapon cycles through a short string. The chain resets after 0.6 s without attacking. Average damage per second stays at spec 0002's values; the finisher hits harder and the openers a little lighter.
+So that holding attack does not repeat one identical swing, each weapon cycles through a short string. The chain resets after 0.6 s without attacking (36 ticks at 60 Hz, 72 at 120 Hz, counted from the end tick of the last hit). Average damage per second stays at spec 0002's values; the finisher hits harder and the openers a little lighter.
+
+**Per-hit damage and timing, PLACEHOLDER (#67).** Hits 2 and 3 use the same windup and recovery as hit 1 (spec 0002), so the worked retime in section 5a applies to all three. Chain DPS = sum of damage / (3 × total).
+
+| Weapon (Alpha) | Windup / recovery per hit | Hit 1 / 2 / 3 damage | Chain | Chain DPS | Spec 0002 DPS |
+| --- | --- | --- | --- | --- | --- |
+| Two-handed axe | 0.40 / 0.45 s | 16 / 16 / 22 | 54 in 2.55 s | 21.18 | 18 / 0.85 = 21.18 |
+| Staff | 0.32 / 0.38 s | 12 / 12 / 12 (the bolt is the same each time) | 36 in 2.10 s | 17.14 | 12 / 0.70 = 17.14 |
+| Bow | 0.35 / 0.30 s | 13 every shot (no combo) | n/a | 20.00 | 13 / 0.65 = 20.00 |
+
+The one-hander + shield, daggers and wand + focus get their per-hit numbers when their `AttackData` is written (not Alpha weapons). The axe finisher's +6 is 37.5% over an opener, enough to read as the heavy hit without making the chain a wait for hit 3.
 
 | Weapon | Hit 1 | Hit 2 | Hit 3 (finisher) |
 | --- | --- | --- | --- |
@@ -129,7 +146,7 @@ Section 3 promises that every hit lands where the weapon visibly passed. This se
 4. **No built-in hit-stop.** Tip speed on the contact frame is at least 50% of its peak strike speed (QA's test in `tools/animation/tests/test_keyed_motion.py`).
 5. **Retiming.** The game plays the windup part of the clip (start to contact marker) at rate `clip contact / AttackData windup` and the rest at rate `clip recovery / AttackData recovery`, so the contact marker always lands on the contact tick. Both rates must stay between 0.75 and 1.5; outside that the motion looks fast-forwarded or slowed, and the clip is re-keyed instead.
 
-**Worked example: the v3 keyed two-handed axe clips (PR 54, commit 2845441).** Tip position from `keyed_motion.blade_track`, turned by the keyed trunk yaw, with the chest taken at 1.35 m above the floor and the root under the chest. Angles are measured from the aim line, + to the hero's right. Heights and reaches at each angle are the nearest sample at 240 Hz; times are at the 120 Hz physics tick.
+**Worked example, historical: the v3 keyed two-handed axe clips (PR 54, commit 2845441), superseded by the re-keyed clips of commit cf8e60b in the melee ranges table below.** Kept to show how the rules are applied. **Current state of the cf8e60b clips:** rule 3 (reach) and rule 5 (retime) are measured below; rules 1 (contact marker on the aim crossing), 2 (body band) and 4 (contact speed) have **not yet been measured** on the re-keyed clips and are pending, owner Animation, on #80 (Sparth) and #79 (skeans). Until then no verdict on those three rules applies to the current clips. Tip position from `keyed_motion.blade_track`, turned by the keyed trunk yaw, with the chest taken at 1.35 m above the floor and the root under the chest. Angles are measured from the aim line, + to the hero's right. Heights and reaches at each angle are the nearest sample at 240 Hz; times are at the 120 Hz physics tick.
 
 | Clip | Planned combo hit | Tip at +75° / 0° / -75° (height, reach) | Contact marker vs aim crossing | Verdict |
 | --- | --- | --- | --- | --- |
@@ -151,7 +168,7 @@ Peak tip speeds (32.1 and 24.0 m/s) and contact speeds (19.8 and 16.7 m/s, 62% a
 
 The v3 clips reached only 1.28 m (`twohand_cut`) and 1.54 m (`twohand_rising`) at the aim crossing; the re-keyed clips in the table below reach 2.11 to 2.23 m. Spec 0002's 3.0 m would need a 2.7 m tip reach under rule 3, more than the 2.5 m best case. M approved on 2026-12-20 cutting the two-handed axe to **2.5 m** and setting every melee weapon's range from how it is really held and swung (see the table below). Section 1's Warrior fighting range is now 0 to 2.5 m and magnetism reaches out to 4.5 m; the Leap (5 m) and the 7 to 8 m gap-closers cover the difference. DPS is unchanged because range does not enter it.
 
-**Melee ranges (DECIDED by M, 2026-12-20).** Each range is the clip's measured reach at its `contact` marker plus 0.3 m (rule 3). Reach is from the hero's root on the clip's first frame to the weapon's farthest point; the measurements and contact frames are copied from `docs/animation/weapon-handling.md` (PR 54, commit cf8e60b). `AttackData` takes the range from this table. It does **not** take its timing from the clip: the windup and recovery stay `AttackData`'s own (spec 0002, PLACEHOLDER until the tempo pass, #67), and the clip is retimed to them by rule 5. The contact frame column is only what rule 5 divides by. Reaches are re-measured after the rebuild on the new body (2026-12-20); the weapon rework thread flags any later move over 5 cm and this table is updated.
+**Melee ranges (DECIDED by M, 2026-12-20).** Each range is the clip's measured reach at its `contact` marker plus 0.3 m (rule 3), **rounded down to the nearest 0.1 m**, so every row meets rule 3. The one exception is the Sparth, whose 2.5 m M fixed for all three hits. Reach is from the hero's root on the clip's first frame to the weapon's farthest point; the measurements and contact frames are copied from `docs/animation/weapon-handling.md` (PR 54, commit cf8e60b). `AttackData` takes the range from this table. It does **not** take its timing from the clip: the windup and recovery stay `AttackData`'s own (spec 0002, PLACEHOLDER until the tempo pass, #67), and the clip is retimed to them by rule 5. The contact frame column is only what rule 5 divides by. Reaches are re-measured after the rebuild on the new body (2026-12-20); the weapon rework thread flags any later move over 5 cm and this table is updated.
 
 | Weapon | Attack (clip) | Contact frame (60 fps) | Reach at contact (m) | Range (m) |
 | --- | --- | --- | --- | --- |
@@ -162,13 +179,13 @@ The v3 clips reached only 1.28 m (`twohand_cut`) and 1.54 m (`twohand_rising`) a
 | Bearded axe (one-hander) | Hit 1 cut (`sword_a_targe`) | 15 | 2.15 | 2.4 |
 | Bearded axe | Hit 2 cut (`sword_b_targe`) | 15 | 1.63 | 1.9 (was 1.8 before the rebuild on the new body) |
 | Bearded axe | Lunge thrust (`sword_c_targe`) | 39 | 2.90 | 3.2 (the lunge travels) |
-| Targe | Shield bash (`shield_bash`) | | 0.69 (rim) | 1.0 |
-| Skeans (paired daggers) | Jab (`skean_jab`) | 12 | 1.07 | 1.4. PLACEHOLDER: 0.03 m short of rule 3; re-key or range 1.3 m, decided with the skean rework (#79) |
-| Skeans | Slash (`skean_slash`) | 20 | 0.99 | 1.3. PLACEHOLDER: 0.01 m short of rule 3 (#79) |
+| Targe | Shield bash (`shield_bash`) | PLACEHOLDER: no contact marker yet (#106) | 0.69 (rim) | 0.9 (0.99 rounded down; was 1.0). PLACEHOLDER until #106 marks the contact frame, so rule 5 can't be computed yet |
+| Skeans (paired daggers) | Jab (`skean_jab`) | 12 | 1.07 | 1.3 (1.37 rounded down; was 1.4). #79 may re-key for more reach |
+| Skeans | Slash (`skean_slash`) | 20 | 0.99 | 1.2 (1.29 rounded down; was 1.3) |
 | Skeans | Thrust (`skean_thrust`) | 19 | 1.10 | 1.4 |
 | Bow, wand, staff | Ranged | | | Unchanged (spec 0002) |
 
-Shape angles (150°, 120° and so on) stay as in sections 3 and 4; only the radius or length comes from this table. Magnetism's reach + 2.0 m uses these ranges.
+Shape angles (150°, 120° and so on) stay as in sections 3 and 4; the radius (arcs, spins) or length (chops, thrusts) is always this table's range, never range plus an extra. The chop's landing circle is extra area at the far end of the cone, inside the range. Magnetism's reach + 2.0 m uses these ranges.
 
 **Worked retime, the three Sparth hits against spec 0002's placeholder axe timing (windup 0.40 s, recovery 0.45 s).** Clip lengths from `docs/animation/weapon-handling.md` (PR 54); contact frames from the table above.
 
@@ -217,8 +234,8 @@ Exact timings and speeds (tempo pass), passive numbers, gear and stats (Gear thr
 - **Shape matches swing (one test per melee `AttackData`).** Step the attack's clip frame by frame through its contact window and read the `WeaponTip` position, flattened to the ground and taken relative to the hero. Every sample lies inside the `HitShape` within 0.15 m; the samples cover the shape's sweep within 10° at each end; for a sweep, the tip passes the shape's sides in its `sweep direction` order. This turns "hits what the weapon passed through" into a CI check.
 - A sweep hits enemies in blade order across its contact window and each enemy once; a thrust hits all targets on one frame.
 - Magnetism: a target 1.9 m beyond reach in the cone is reached by contact; 2.1 m is not; a wall between stops it; windup time is the same with or without the lunge.
-- Gap-closers: from 8 m the Warrior is in melee reach of the target in under 1.0 s, counting from the press (Shield Rush and Headlong each arrive within 0.3 s); stop at the first enemy (Shield Rush) or pass through (Headlong); input buffered during travel fires on arrival; knockback does not move the hero during travel.
-- Combo: three attacks in a row play hits 1, 2, 3; a 0.6 s gap resets to hit 1; average DPS over the chain equals spec 0002 within 1%.
+- Gap-closers: every row's distance / speed is at most 0.3 s (≤ 18 ticks at 60 Hz, ≤ 36 at 120 Hz), and travel ends on the tick count in the table ± 1 physics tick; from 8 m the Warrior is in melee reach of the target in under 1.0 s, counting from the press; Shield Rush and Gallowglass Charge stop at the target's edge; Headlong ends at full distance past the target; Cutthroat Step ends 0.5 m past the target's far edge; the target is the spec 0003 §4 pick, cone fallback included; input buffered during travel fires on arrival; knockback does not move the hero during travel.
+- Combo: three attacks in a row play hits 1, 2, 3; a gap of 36 ticks at 60 Hz (72 at 120 Hz) after the last hit's end tick resets to hit 1, and 35 / 71 does not; chain DPS equals the per-hit table in section 4 (axe 21.18, staff 17.14) and spec 0002 within 1%.
 
 **Clip tests (Animation, `tools/animation/tests`, from sections 5a and 5b, one per melee strike clip).** They run in Python over clips baked at 60 fps, so they do not depend on the game's physics tick. They need PR 54's `tools/animation/keyed_motion.py` and `clip_checks.py` on `main` (tip track, wrist), and #89 for the grip and collarbone lines; QA runs each line once its tool is in:
 
