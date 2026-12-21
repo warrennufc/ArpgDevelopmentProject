@@ -25,14 +25,14 @@ This spec sets the rules that every combat spec (0001, 0002, and the dodge, skil
 - **Physics at 120 ticks per second with physics interpolation on.** Interpolation removes the jitter that 60 Hz physics shows on 120 Hz and 144 Hz monitors. The faster tick wins back the latency that interpolation adds (Godot docs, "Fixing jitter, stutter and input lag"). Specs 0001 and 0002 state their tolerances as ± 1 physics tick and give tick counts at both 60 and 120 Hz. **Migration (#85, owner Gameplay):** `main` still runs at the default 60 Hz and three test files hard-code 1/60. The switch to 120 Hz and the change that makes every test read `Engine.physics_ticks_per_second` (or run at both rates, as Gameplay PR #44 already does) land in one PR, so the suite never runs half-migrated.
 - **Logic budget: one physics tick.** An attack, skill, dodge, move or facing change starts on the tick that reads the input, or the next one (8.3 ms at 120 Hz). This tightens #35's one-frame-at-60-Hz budget without changing its wording.
 - **End to end, press to pixels:** at most 50 ms on a 60 Hz screen with V-Sync on, at most 30 ms on a 144 Hz screen. QA measures it by hand (below).
-- **Frame pacing:** on the reference PC (RTX 3080 Ti) the game holds 144 fps in the 40-mob stress fight. On the test floor, on the reference PC, no frame takes longer than 16.7 ms (one frame at 60 fps), judged on the single worst frame, not an average. During combat, no frame takes more than twice the median frame time either, which catches spikes on a fast machine where 16.7 ms is easy. PLACEHOLDER (#86): on the minimum spec it holds 60 fps with a 1% low of at least 50 fps, once M agrees what the minimum PC is.
+- **Frame pacing:** on the reference PC (RTX 3080 Ti) the game holds 144 fps in the 40-mob stress fight, measured with the frame cap and V-Sync off: the 1% low is at least 144 fps, so the 99th-percentile frame time is at most 6.9 ms. On the test floor, on the reference PC, no frame takes longer than 16.7 ms (one frame at 60 fps), judged on the single worst frame, not an average. **Recorded scenarios** (so two testers record the same thing): *test-floor run*, a 60 s scripted run on the test floor with one chaser (a bot circles it and holds attack), recording from 2 s after the load screen closes; *stress fight*, 40 chasers spawned in a ring 10 m around the hero, the same bot, 60 s, recording from 2 s after the load screen closes. During combat, no frame takes more than twice the median frame time either, which catches spikes on a fast machine where 16.7 ms is easy. PLACEHOLDER (#86): on the minimum spec it holds 60 fps with a 1% low of at least 50 fps, once M agrees what the minimum PC is.
 - **No first-time stutter.** Every material, particle effect and shader that a zone or the test floor can show is compiled while the level loads. Spawn each VFX once behind the loading screen and use Godot's pipeline precompilation for Forward+. The first cast of every skill produces no frame longer than any other frame is allowed to be: 16.7 ms, one frame at the 60 fps floor that every machine must hold. The reference PC's 144 fps pacing is checked separately by the stress-fight lines; a first cast is not held to 6.9 ms. A hitch on the first effect is a bug, not a warm-up cost.
 - **No spawning on the hit frame.** Projectiles, damage numbers, hit VFX, decals and corpse effects come from pools that are filled at load. Nothing calls `instantiate()` during a fight.
 - **Display defaults:** Exclusive Fullscreen and V-Sync on, with the frame rate capped just below the monitor refresh (`refresh - refresh * refresh / 3600`, for example 138 fps at 144 Hz). This gives near no-V-Sync latency without tearing on G-Sync and FreeSync screens. Settings (#27) adds a "Low latency" toggle that sets the swapchain image count to 2, plus a V-Sync toggle.
 
 ### 2. Input buffer (changes spec 0002)
 
-- **Window: 0.3 s.** A press made while an action is busy fires on the first legal tick if that tick comes within 0.3 s. If it doesn't, the press is dropped. This stops the "my character did three more swings after I let go" feeling. Spec 0002's "never dropped" becomes "never dropped inside the window".
+- **Window: 0.3 s.** A press made while an action is busy fires on the first legal tick if that tick comes within 0.3 s. If it doesn't, the press is dropped. In ticks, with exactly 0.3 s counted as inside (PR #44, `basic_attack.gd`): a press up to **18 ticks at 60 Hz / 36 ticks at 120 Hz** before the first legal tick fires; a press **19 / 37 ticks** before it is dropped. This stops the "my character did three more swings after I let go" feeling. Spec 0002's "never dropped" becomes "never dropped inside the window".
 - **One slot, last press wins.** A new press replaces the buffered one, except that a buffered dodge can only be replaced by another dodge.
 - **A new move press takes the slot.** A move key pressed after a buffered attack or skill press throws that press away, so the hero walks instead of attacking again (in recovery, the move also cancels the rest of the recovery, as in the matrix). A move key already held when the attack was pressed is not a new intent and leaves the buffered press alone (attacking while strafing). If the attack press and a new move press land on the same tick, the attack press stays buffered. In windup the matrix still applies: the move waits for contact.
 - **Priority when two presses land on the same tick:** dodge, then skill, then basic attack, then movement.
@@ -60,7 +60,7 @@ What each input does in each phase of the hero's current action:
 
 - **Facing snaps.** When an attack or skill starts, the hero faces the aim point on that tick, with no smoothing. Smoothing (spec 0001 `turn_speed`) is only for walking.
 - **Hover highlight.** The enemy under the cursor gets its outline and life bar on the same frame the cursor reaches it. The hover area is 1.3 times the enemy's collision radius, so small or fast mobs are easy to pick.
-- **Melee aim lock (facing only).** For melee basics and melee skills, if an enemy is hovered or within 1.0 m of the cursor's ground point, facing locks to that enemy's centre. Otherwise it uses the raw cursor direction. The same pick is the target of spec 0004 §2's melee magnetism, which then also carries the hero up to 2.0 m toward it inside the windup. Ranged attacks and spells always use the raw cursor, so a precise player stays precise.
+- **Melee aim lock.** For melee basics and melee skills the target is picked in this order: (1) the hovered enemy; (2) otherwise an enemy whose collision edge is within 1.0 m of the cursor's ground point (measured to the nearest point of its collision shape, as spec 0002's arc test is); (3) otherwise the nearest enemy inside a 60° cone toward the aim point and within reach + 2.0 m (spec 0004 §2). If one is picked, facing locks to that enemy's centre on the windup's first tick and stays on it through the windup and any magnetism lunge, so the hero never lunges sideways. If none is picked, facing uses the raw cursor direction and there is no lunge. This one pick is also the target of spec 0004 §2's melee magnetism (up to 2.0 m inside the windup) and of every gap-closer (§5). Ranged attacks and spells always use the raw cursor, so a precise player stays precise.
 - **Sticky click target (click-to-move scheme).** Holding left click on an enemy keeps attacking that enemy until it dies or the button is released, even if the cursor drifts off it.
 - **Skill casting mode** (setting, #21): **Quick cast** is the default; the skill fires at the cursor on key press. **Cast on release** shows the range and area while the key is held and fires when it is let go. Both use the same buffer and cancel rules.
 
@@ -68,8 +68,9 @@ What each input does in each phase of the hero's current action:
 
 M wants melee to "engage up close, with skills bringing you to the mobs". Every gap-closer skill (designed in the class threads) must meet these feel rules:
 
-- Travels 5 to 8 m in at most 0.35 s; the hero is never slower to arrive than walking would be.
-- Lands on the hovered enemy, or the enemy nearest the cursor within 2 m of the end point. It stops at that enemy's edge and never overshoots behind it.
+- Travels 5 to 8 m in at most **0.3 s** (spec 0004 §2, approved by M): **18 ticks at 60 Hz, 36 at 120 Hz**. Every gap-closer states its speed, so the check is distance / speed ≤ 0.3 s. The hero is never slower to arrive than walking would be.
+- Aims at the §4 aim-lock pick (hovered, within 1.0 m of the cursor, or the 60° cone fallback) if that enemy is within the skill's range; otherwise it travels its full distance toward the cursor.
+- **Landing, default:** stops at the target's collision edge and never overshoots behind it. **Named exceptions** (spec 0004 §2): *Headlong* passes through enemies to its full distance; *Cutthroat Step* lands 0.5 m behind the target's far edge. A new gap-closer uses the default unless 0004 lists it as an exception.
 - Deals its hit on the landing tick, with the full five-layer impact (#24), so arriving *is* the attack.
 - Can be followed by any input buffered during travel, so leap, swing, swing chains without a gap.
 
@@ -124,13 +125,13 @@ All values go in one `CombatFeel` resource in `data/` (or project settings where
 | Press to pixels | ≤ 50 ms at 60 Hz, ≤ 30 ms at 144 Hz | Hand-measured |
 | Worst frame, test floor | ≤ 16.7 ms, single worst frame | Reference PC |
 | Worst combat frame | ≤ 2 × median frame time | Stress fight |
+| Stress fight 1% low | ≥ 144 fps (99th-percentile frame ≤ 6.9 ms), frame cap and V-Sync off | Reference PC, stress fight |
 | Minimum-spec frame rate | 60 fps, 1% low ≥ 50 fps. PLACEHOLDER (#86) | Minimum PC, once agreed |
 | First-cast frame | ≤ 16.7 ms (one frame at 60 fps) | Every skill and VFX |
 | `input_buffer_time` | 0.3 s | `CombatFeel` (its one home; until `CombatFeel` exists it sits on each `AttackData`, as in PR #44, and moves in the PR that creates `CombatFeel`) |
 | `hover_radius_scale` | 1.3 | `CombatFeel` |
 | `melee_magnet_radius` | 1.0 m | `CombatFeel` (aim lock pick radius; also picks spec 0004's magnetism target) |
-| `gap_closer_max_time` | 0.35 s | Class skill specs |
-| `gap_closer_snap_radius` | 2.0 m | Class skill specs |
+| `gap_closer_max_time` | 0.3 s (18 ticks at 60 Hz, 36 at 120 Hz) | Spec 0004 §2 owns it; class skill data is checked against it |
 | `recovery_blend_out` | 0.08 s | `CombatFeel` (used by spec 0002) |
 | Mob tell (> 15% life) | ≥ 0.5 s | Mob specs |
 | Boss tell (> 30% life) | ≥ 0.8 s plus ground marker | Boss specs |
@@ -142,7 +143,7 @@ All values go in one `CombatFeel` resource in `data/` (or project settings where
 
 ## Reference ranges for the later tempo pass (not targets)
 
-From the research, for the parked tempo pass: these games all keep a basic attack between about 0.5 and 1.0 s at the start of the game. Windup is usually around 30% of the attack (League of Legends' baseline windup share is 0.3). Most early Diablo 3 and Torchlight trash mobs die in one to three hits, so packs melt and the player keeps moving. Path of Exile 2 deliberately slows this down so each monster is an encounter. Our spec 0002 timings (0.65 to 0.85 s, windup 47 to 54%) are on the heavy side of that range; the tempo pass should look at windup share first.
+From the research, for the parked tempo pass: these games all keep a basic attack between about 0.5 and 1.0 s at the start of the game. Windup is usually around 30% of the attack (League of Legends' baseline windup share is 0.3). Most early Diablo 3 and Torchlight trash mobs die in one to three hits, so packs melt and the player keeps moving. Path of Exile 2 deliberately slows this down so each monster is an encounter. Our spec 0002 timings (0.65 to 0.85 s, windup 46 to 54%) are on the heavy side of that range; the tempo pass should look at windup share first.
 
 ## Out of scope
 
@@ -154,14 +155,15 @@ Tempo (attack times, kill times, pack density), class skill lists and trees, gea
 
 - Project settings: physics ticks are 120 and physics interpolation is on. Pending #85: this check fails on `main` today and is added in the migration PR.
 - For attack, skill, dodge, move and facing: the state changes on the input tick or the next one.
-- Buffer: a press during recovery fires on the first legal tick; a press made more than 0.3 s before the first legal tick never fires; two presses keep only the last; a buffered dodge isn't replaced by an attack press.
+- Buffer: a press during recovery fires on the first legal tick; a press 18 ticks (60 Hz) / 36 ticks (120 Hz) before the first legal tick fires, and one 19 / 37 ticks before it never fires; two presses keep only the last; a buffered dodge isn't replaced by an attack press.
 - New move: a move press after a buffered attack press clears it and no attack starts; a move held from before the press keeps it and the attack fires on the first legal tick; press and new move on the same tick keep the press.
 - Same-tick priority: dodge, skill, attack and move pressed on one tick run the dodge.
 - Cancel matrix: one test per cell. A dodge cancelling a windup deals no damage, emits no `hit_landed` and refunds a skill's cooldown.
 - Releasing a held attack leaves nothing queued: no attack starts after the current one.
 - Facing equals the aim direction on the windup's first tick.
-- Melee magnetism locks to an enemy within 1.0 m of the cursor and ignores one at 1.1 m; ranged attacks never lock.
-- Frame recorder on the test floor (reference PC): no frame over 16.7 ms. In the 40-mob stress scene: no frame over 2 × the median; no `instantiate()` calls on hit ticks (count pooled objects before and after).
+- Aim lock: with the enemy outside the 60° cone, an enemy whose collision edge is 1.0 m from the cursor is picked and one at 1.1 m is not; with no enemy near the cursor, the nearest enemy in the 60° cone within reach + 2.0 m is picked, and one at 31° off the aim line is not; facing equals the picked enemy's direction on every tick of the windup, lunge included; ranged attacks never lock.
+- Gap-closers: every gap-closer's distance / speed is at most 0.3 s (≤ 18 ticks at 60 Hz, ≤ 36 at 120 Hz); default kinds stop at the target's edge; Headlong ends at full distance past the target; Cutthroat Step ends 0.5 m past the target's far edge.
+- Frame recorder, *test-floor run* (reference PC): no frame over 16.7 ms. *Stress fight* (reference PC, frame cap and V-Sync off): 1% low at least 144 fps (99th-percentile frame ≤ 6.9 ms) and no frame over 2 × the median; no `instantiate()` calls on hit ticks (count pooled objects before and after).
 - First-cast check: cast every skill once on a fresh load and record the worst frame: ≤ 16.7 ms on the reference PC (must pass); on CI, which has no GPU, the number is logged as advisory.
 - Fire on Dry brush spreads at 1 m/s and stops after 4 s. Damage and status results for a hit on a Wet, burning or icy surface equal the same hit on bare floor.
 
