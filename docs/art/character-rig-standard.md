@@ -1,0 +1,115 @@
+# Character rig standard (base character v2)
+
+Every item in Emberfall is made for one body: the base character in
+`blender/export/emberfall_base_body.glb`. There is no character
+customisation. These rules keep every item riggable to that body.
+
+## The master
+
+| Thing | Value |
+| --- | --- |
+| Units, axes | Metres. Blender: Z up, character faces -Y. glTF/Godot: Y up, faces +Z after export. |
+| Height | 1.84 m, feet on 0, MakeHuman A-pose (arms about 45 degrees down), palms down |
+| Mesh | `Body` 26.8k triangles (CC0 MakeHuman base, `blender/build_body_mh.py`), 1 material (`Skin`, 2048 painted albedo); `Body_EyeLeft`/`Body_EyeRight` bone-parented |
+| Skeleton | `Skeleton`, 56 bones, Godot `SkeletonProfileHumanoid` names. `Root` sits at the origin and does not deform |
+| Influences | Max 4 bones per vertex, normalised |
+
+Bones: Root, Hips, Spine, Chest, UpperChest, Neck, Head, Jaw, LeftEye,
+RightEye; per side Shoulder, UpperArm, LowerArm, Hand, ThumbMetacarpal,
+ThumbProximal, ThumbDistal, Index/Middle/Ring/Little Proximal, Intermediate
+and Distal, UpperLeg, LowerLeg, Foot, Toes.
+
+## Generated items and mobs
+
+Raw generated models (TRELLIS.2) go through `pipeline/import.sh`: gear is fitted to its slot
+region and re-skinned from the body, humanoid mobs are auto-rigged onto this skeleton. See
+`pipeline/README.md`.
+
+## Slots and object names
+
+Equipment slots follow the gear spec (M, 2026-12-19, PoE-style): **Head, Chest, Gloves, Boots,
+Belt, Amulet, Ring 1, Ring 2, Main hand (or two-handed), Off hand.**
+
+Each visible item is a set of mesh objects named `<Part>_<Name>`. The part prefix says where a mesh
+sits on the body and how the pipeline fits it. Several parts can belong to one equipment slot:
+
+| Equipment slot | Mesh part prefixes it may carry |
+|---|---|
+| Head | `Head_` (helm, hood, cowl, mail aventail/coif) |
+| Chest | `Chest_` (body garment, skirts), plus `Shoulders_` (spaulders, mantles), `Legs_` (trews, hose, greaves) and `Back_` (capes, quivers worn as part of the set) |
+| Gloves | `Hands_` |
+| Boots | `Feet_` |
+| Belt | `Belt_` (belt, buckle, pouches, sashes) |
+| Main hand / Off hand | `MainHand_`, `OffHand_` (rigid, bone-parented) |
+| Amulet, rings | no body mesh (icon and stats only; an amulet may add a small `Chest_` pendant later) |
+
+There are no separate Shoulders, Legs or Back slots: the Chest item covers shoulders and legs.
+Swapping the Chest item swaps all of its `Chest_`, `Shoulders_`, `Legs_` and `Back_` meshes together.
+The legs of a bare body (no Chest item) are covered by a base undergarment, so skin never shows from
+the waist down.
+
+## Two kinds of item
+
+1. **Worn (deforming): armour, cloth, gloves, boots.** Model in the rest pose
+   over the body. Bind to the same `Skeleton` with an Armature modifier and
+   copy weights from the body (Data Transfer, nearest face interpolated, all
+   vertex groups by name), then limit to 4 and normalise. Easiest route: start
+   from the body surface itself (`shell()` in `blender/build_gear.py` cuts a
+   region, smooths it, pushes it out and thickens it, so the weights already
+   match). Keep at least 5 mm clearance from the skin, more over joints.
+2. **Rigid: weapons, shields, helmets that do not deform, trinkets.** Bone
+   parent to one bone (Godot: `BoneAttachment3D`). Weapons go on `RightHand`
+   (main hand) or `LeftHand` (off hand) with the grip at the palm centre and
+   the haft along -Y in the rest pose. Shields go on `LeftLowerArm`.
+
+## Cloth bones (hanging gear)
+
+Every kit carries the same 32 cloth bones after the 56 humanoid bones (88 in
+all; adding them at the end keeps animation tracks valid):
+
+- `Skirt<Dir>1..3`: 8 chains round the hips (Front, FrontLeft, Left,
+  BackLeft, Back, BackRight, Right, FrontRight), from `Hips` at 0.95 m down
+  to 0.10 m. Skirts, tunic hems, robes, hanging sashes.
+- `Cape<Side>1..4`: 2 chains down the back from `UpperChest` (1.45 m to
+  0.70 m). Mantles, cloaks, hood and cowl tails.
+
+`blender/cloth_bones.py` adds them and moves loose parts onto them: below the
+belt onto the skirt chains (blended by angle round the body and height), back
+panels below the shoulder blades onto the cape chains. 30% of the old leg
+weight stays, so cloth still follows the legs if the simulation is off. In
+Godot, `scripts/art/cloth_rig.gd` (`ClothRig`, a `SpringBoneSimulator3D`
+added under the character's `Skeleton3D`) sets up every chain it finds with
+gravity, stiffness and drag, plus capsule colliders on hips, spine, chest and
+legs so cloth falls over the body instead of through it.
+
+New items: weight anything that should swing to these chains; never add new
+bones.
+
+## Hiding the body under gear
+
+Body parts fully covered by an item should be hidden to avoid skin poking
+through in motion. Each worn item lists the body regions it covers (for
+example `Chest_Hauberk`: torso, upper arms); the game hides matching body
+masks. For the class kits, `blender/game_ready.py` already removes body faces
+that worn gear covers in the rest pose (a ray test along the normal and four
+tilted directions, then three rings of skin given back under hems and cuffs).
+Per-item masks for mix-and-match gear are the follow-up.
+
+Never name a mesh after a bone (a mesh called `LeftEye` made Godot rename the
+`LeftEye` bone to `LeftEye_2`). Body meshes use the `Body_` prefix.
+
+## Budgets
+
+Worn piece 500 to 3,000 triangles; dressed character about 30,000 including
+the visible (masked) body; weapon 300 to 2,000. Slot budgets in
+`blender/game_ready.py`: Head 2,600, Shoulders 2,400, Chest 7,000, Hands 1,600,
+Belt 900, Legs 2,200, Feet 1,600, Back 2,600; open edges are protected so hems
+stay clean. Textures 1024 per piece, 2048 for the body.
+
+## Checks before an item is done
+
+- Pose test with `render.py --pose fist_test` and `--pose hero`: no skin
+  through the item at elbows, knees, shoulders, fingers.
+- `godot_check/check.gd` reports `missing=[]` for the 56 humanoid bones (the 32 cloth bones show as extra).
+- Exports to glb with the item skinned to the master skeleton (no new bones).
+- Object names follow the slot prefix.

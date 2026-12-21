@@ -1,0 +1,6 @@
+{
+  "name": "emberfall-mockup-rig",
+  "private": true,
+  "description": "Renders low-poly art direction mock-ups from the fixed gameplay camera (45 deg yaw, 35 deg pitch, orthographic).",
+  "dependencies": { "three": "0.170.0", "playwright": "^1.49.0" }
+}

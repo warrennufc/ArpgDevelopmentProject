@@ -23,7 +23,7 @@ Stay inside your department's folders (see the layout table in the README). If a
 
 1. **One task, one branch, one PR.** Branch names: `<department>/<short-topic>`, for example `gameplay/dodge-roll` or `world/day-night-cycle`.
 2. **Keep PRs small.** Aim for under about 400 changed lines of code (data and generated files excluded). Split bigger work.
-3. **Fill in the PR template**: department, what changes, why, how to test. Link the issue and, for gameplay changes, Design's spec.
+3. **Fill in the PR template**: department, what changes, why, how to test, and the quality-bar section ([docs/production/quality-bar.md](docs/production/quality-bar.md)). Link the issue and, for gameplay changes, Design's spec.
 4. **CI must be green** before review. Never disable, skip or delete a test to get green; fix the cause or ask.
 5. **Agents never merge**, including their own PRs. M approves and merges.
 6. **Answer review comments** with a fix or a short reason, then push again.
@@ -50,7 +50,7 @@ Stay inside your department's folders (see the layout table in the README). If a
 
 - Scenes (`.tscn`) and resources (`.tres`) are text: keep diffs readable and avoid unrelated re-saves.
 - Don't commit the `.godot/` folder or export presets with credentials.
-- Placeholder art is fine. Any asset added must be original or under a licence that allows commercial use, with the source noted in `assets/CREDITS.md`.
+- Placeholder art is allowed only when labelled `PLACEHOLDER` with an issue tracking the real version (see the quality bar). Any asset added must be original or under a licence that allows commercial use, with the source noted in `assets/CREDITS.md`.
 
 ## Originality
 

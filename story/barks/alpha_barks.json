@@ -1,0 +1,72 @@
+{
+	"_about": "Alpha test floor barks. Owner: Story (issue #30). Lines are data so they can be localised and voiced: keep each id stable, because Audio will name voice files after it. Cooldowns are starting values; Design tunes them.",
+	"version": 1,
+	"events": {
+		"hero.level_up": {
+			"speaker": "Ember-bearer",
+			"cooldown_seconds": 0.0,
+			"lines": [
+				{"id": "hero.level_up.01", "text": "The splinter burns brighter."},
+				{"id": "hero.level_up.02", "text": "Stronger. Not warmer."},
+				{"id": "hero.level_up.03", "text": "The ember takes, and gives back."},
+				{"id": "hero.level_up.04", "text": "More of me than washed ashore."},
+				{"id": "hero.level_up.05", "text": "Another winter's worth of iron."},
+				{"id": "hero.level_up.06", "text": "Still breathing. Still learning."}
+			]
+		},
+		"hero.low_life": {
+			"speaker": "Ember-bearer",
+			"cooldown_seconds": 12.0,
+			"lines": [
+				{"id": "hero.low_life.01", "text": "Not on this shore."},
+				{"id": "hero.low_life.02", "text": "Blood in the salt..."},
+				{"id": "hero.low_life.03", "text": "The tide wants me back."},
+				{"id": "hero.low_life.04", "text": "Not yet. The beacon's still dark."},
+				{"id": "hero.low_life.05", "text": "Breathe. Stand. Breathe."},
+				{"id": "hero.low_life.06", "text": "Hold, damn you. Hold."}
+			]
+		},
+		"hero.loot_pickup": {
+			"speaker": "Ember-bearer",
+			"cooldown_seconds": 20.0,
+			"lines": [
+				{"id": "hero.loot_pickup.01", "text": "Dead hands won't miss it."},
+				{"id": "hero.loot_pickup.02", "text": "Still an edge on it."},
+				{"id": "hero.loot_pickup.03", "text": "Salvage."},
+				{"id": "hero.loot_pickup.04", "text": "Better than driftwood."},
+				{"id": "hero.loot_pickup.05", "text": "Someone's last good thing."}
+			]
+		},
+		"hero.loot_unique": {
+			"speaker": "Ember-bearer",
+			"cooldown_seconds": 0.0,
+			"lines": [
+				{"id": "hero.loot_unique.01", "text": "This one has a name."},
+				{"id": "hero.loot_unique.02", "text": "Old work. Someone keened for this."},
+				{"id": "hero.loot_unique.03", "text": "Still warm. How is it still warm?"}
+			]
+		},
+		"chaser.aggro": {
+			"speaker": "Drowned Oarsman",
+			"cooldown_seconds": 6.0,
+			"lines": [
+				{"id": "chaser.aggro.01", "text": "Pull... pull..."},
+				{"id": "chaser.aggro.02", "text": "Row with us, Stranger."},
+				{"id": "chaser.aggro.03", "text": "A warm one for the bench."},
+				{"id": "chaser.aggro.04", "text": "The keel is hungry."},
+				{"id": "chaser.aggro.05", "text": "Cold oars. Cold hands. Yours."}
+			]
+		},
+		"chaser.death": {
+			"speaker": "Drowned Oarsman",
+			"cooldown_seconds": 1.5,
+			"lines": [
+				{"id": "chaser.death.01", "text": "Ashore... at last."},
+				{"id": "chaser.death.02", "text": "The stroke... stops."},
+				{"id": "chaser.death.03", "text": "Let me sink."},
+				{"id": "chaser.death.04", "text": "Brine... in the lantern..."},
+				{"id": "chaser.death.05", "text": "Ship the oars..."}
+			]
+		}
+	}
+}

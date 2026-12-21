@@ -17,9 +17,23 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var lines := PackedStringArray(
 		[
-			"WASD / arrows: move   Shift: sprint   Left click: move to cursor   Wheel: zoom",
+			"WASD / arrows: move (hero faces the cursor)",
 		]
 	)
 	if _player and _player.health:
 		lines.append("Life %d / %d" % [_player.health.life, _player.health.max_life])
+	var breath := _player.get_node_or_null("BreathEmitter") as BreathEmitter if _player else null
+	if breath and breath.current_profile():
+		var climate := breath.current_profile()
+		lines.append(
+			(
+				"Climate (hidden): %s, %.0f C, breath %d%%, %.0f breaths/min"
+				% [
+					climate.display_name,
+					climate.temperature_c,
+					roundi(breath.visibility * 100.0),
+					breath.cycle.rate_bpm()
+				]
+			)
+		)
 	_label.text = "\n".join(lines)
