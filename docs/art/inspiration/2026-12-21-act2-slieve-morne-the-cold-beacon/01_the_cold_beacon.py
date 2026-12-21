@@ -1041,6 +1041,7 @@ RUSH = plant_material("Rush", (0.1, 0.13, 0.05, 1), (0.17, 0.18, 0.08, 1), (0.13
 BRACK = plant_material("Bracken", (0.17, 0.075, 0.04, 1), (0.26, 0.14, 0.07, 1), (0.21, 0.1, 0.05, 1), (0.22, 0.13, 0.08, 1), 0.15, 0.7)
 TUSSOCKS = hidden_collection("Tussocks", [blades(f"Tus{k}", 95, 0.18, 0.5, 0.09, 0.0028, 0.0055, 0.15, 0.85, MOOR, 300 + k) for k in range(6)])
 HEATHERS = hidden_collection("Heathers", [heather_bush(f"Hea{k}", 400 + k) for k in range(6)])
+TALL = hidden_collection("TallGrass", [blades(f"Tall{k}", 120, 0.8, 1.45, 0.2, 0.003, 0.0065, 0.08, 0.5, MOOR, 700 + k, segs=8, curl=2.2) for k in range(5)])  # chest-high moor-grass beds: hard going, and cover
 RUSHES = hidden_collection("Rushes", [blades(f"Rus{k}", 55, 0.4, 0.85, 0.09, 0.0025, 0.004, 0.02, 0.3, RUSH, 500 + k, curl=3.0) for k in range(4)])
 
 
@@ -1059,8 +1060,9 @@ def veg_w(X, Y, Z, snow, slope, road, far_fade=None):
     tus = free * under * ss(-0.35, 0.2, -patch)
     hea = free * under * ss(-0.15, 0.25, patch) * (1 - 0.5 * ss(0.3, 1.0, slope))
     rus = free * under * ss(0.15, 0.4, np.vectorize(lambda x, y: fbm(x, y, 0.06, 47.0, 3))(X, Y)) * (1 - ss(5, 40, Z))
+    tall = free * (1 - ss(0.3, 0.6, snow)) * ss(0.12, 0.3, np.vectorize(lambda x, y: fbm(x, y, 0.035, 91.0, 3))(X, Y)) * ss(9.0, 14.0, np.hypot(X - BEA.x, Y - BEA.y))
     rock = (1 - road) * 0.35 * ss(0.25, 0.55, np.vectorize(lambda x, y: fbm(x, y, 0.025, 50.0, 3))(X, Y) + 0.4 * ss(0.3, 0.9, slope))
-    return tus.ravel(), hea.ravel(), rus.ravel(), rock.ravel()
+    return tus.ravel(), hea.ravel(), rus.ravel(), rock.ravel(), tall.ravel()
 
 
 print("vegetation...")
@@ -1071,6 +1073,7 @@ w = veg_w(fX, fY, fZ, fsnow, fsl, froad)
 add_ps(fore, "tus", TUSSOCKS, 26000, w[0], 1.1, 0.6)
 add_ps(fore, "hea", HEATHERS, 7000, w[1], 1.0, 0.5)
 add_ps(fore, "rus", RUSHES, 1500, w[2], 1.0, 0.4)
+add_ps(fore, "tall", TALL, 2200, w[4], 1.0, 0.35)
 add_ps(fore, "peb", PEBBLES, 900, list(np.maximum(froad.ravel() * 0.4, 0.04)), 0.05, 0.6)
 inner = 1 - ss(0.0, 0.3, ((nX > FORE[0] + 0.4) & (nX < FORE[1] - 0.4) & (nY > FORE[2] + 0.4) & (nY < FORE[3] - 0.4)).astype(float))
 w = veg_w(nX, nY, nZ, nsnow, nslope, nroad, inner)
@@ -1078,13 +1081,255 @@ add_ps(near, "tus", TUSSOCKS, 330000, w[0], 1.2, 0.6)
 add_ps(near, "hea", HEATHERS, 110000, w[1], 1.05, 0.5)
 add_ps(near, "rus", RUSHES, 16000, w[2], 1.0, 0.4)
 add_ps(near, "rock", ROCKS, 1600, w[3], 0.45, 0.85)
+add_ps(near, "tall", TALL, 60000, w[4], 1.0, 0.35)
 add_ps(near, "peb", PEBBLES, 3000, list((nroad * 0.35).ravel()), 0.05, 0.6)
 innerm = 1 - ((mX > NEAR[0] + 1.5) & (mX < NEAR[1] - 1.5) & (mY > NEAR[2] + 1.5) & (mY < NEAR[3] - 1.5)).astype(float)
 distm = 1 - ss(120.0, 260.0, np.hypot(mX - 0.0, mY - 0.0))
 w = veg_w(mX, mY, mZ, msnow, mslope, np.zeros_like(mZ), innerm * distm)
 add_ps(midn, "tus", TUSSOCKS, 320000, w[0], 2.0, 0.6)
 add_ps(midn, "hea", HEATHERS, 140000, w[1], 2.2, 0.5)
+add_ps(midn, "tall", TALL, 40000, w[4], 1.3, 0.35)
 add_ps(midn, "rock", ROCKS, 9000, list(np.array(w[3]) * innerm.ravel() * (1 - ss(300.0, 650.0, np.hypot(mX, mY))).ravel()), 1.5, 0.9)
+
+
+# ================================================================ trees (M, 2026-12-21: more trees in Act 2, keep the areas denser)
+# Winter uplands: wind-bent hawthorn and rowan by boulders and on the col, birch scrub up the gullies,
+# Scots pine stands and birch-oak woods down the far valley. All leafless but the pines; every crown is
+# flagged north-east, away from the prevailing south-west wind.
+WIND = Vector((0.62, 0.62, 0.0)).normalized()
+
+
+def bark_material(name, dark, light, lichen=0.0, birch=False):
+    m, n, l = mat(name)
+    b = n["Principled BSDF"]
+    tc = n.new("ShaderNodeTexCoord")
+    oi = n.new("ShaderNodeObjectInfo")
+    mp = n.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (14.0, 14.0, 3.0) if not birch else (6.0, 6.0, 30.0)
+    l.new(tc.outputs["Object"], mp.inputs[0])
+    l.new(oi.outputs["Random"], mp.inputs["Location"])
+    tx = node(n, "ShaderNodeTexNoise", Scale=1.0, Detail=10.0, Roughness=0.7)
+    l.new(mp.outputs[0], tx.inputs["Vector"])
+    ramp = n.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = dark
+    ramp.color_ramp.elements[1].color = light
+    ramp.color_ramp.elements[0].position = 0.4 if not birch else 0.45
+    ramp.color_ramp.elements[1].position = 0.6 if not birch else 0.5
+    l.new(tx.outputs["Fac"], ramp.inputs[0])
+    out = ramp.outputs[0]
+    if lichen:
+        lc = node(n, "ShaderNodeTexNoise", Scale=9.0, Detail=6.0)
+        l.new(tc.outputs["Object"], lc.inputs["Vector"])
+        lm = node(n, "ShaderNodeMapRange", **{"From Min": 0.55, "From Max": 0.62, "To Max": lichen})
+        l.new(lc.outputs["Fac"], lm.inputs[0])
+        mx = n.new("ShaderNodeMix")
+        mx.data_type = "RGBA"
+        mx.inputs["B"].default_value = (0.36, 0.38, 0.3, 1)  # grey-green crust lichen, never the hostile green
+        l.new(lm.outputs[0], mx.inputs["Factor"])
+        l.new(out, mx.inputs["A"])
+        out = mx.outputs["Result"]
+    l.new(out, b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.85
+    b.inputs["Specular IOR Level"].default_value = 0.3
+    bp = node(n, "ShaderNodeBump", Strength=0.8, Distance=0.01)
+    l.new(tx.outputs["Fac"], bp.inputs["Height"])
+    l.new(bp.outputs[0], b.inputs["Normal"])
+    return m
+
+
+BARK_HAW = bark_material("BarkHawthorn", (0.035, 0.03, 0.026, 1), (0.13, 0.12, 0.1, 1), lichen=0.8)
+BARK_ROW = bark_material("BarkRowan", (0.09, 0.085, 0.08, 1), (0.22, 0.21, 0.2, 1), lichen=0.5)
+BARK_BIR = bark_material("BarkBirch", (0.05, 0.045, 0.045, 1), (0.52, 0.5, 0.47, 1), lichen=0.2, birch=True)
+BARK_PIN = bark_material("BarkPine", (0.045, 0.035, 0.03, 1), (0.16, 0.115, 0.09, 1))  # dull red-brown, kept far from ember orange
+TWIG_BIR = simple_mat("TwigBirch", (0.1, 0.05, 0.05, 1), 0.7, bump=0.2, bscale=50, var=0.4)  # birch crowns go purple-brown in winter
+TWIG_DARK = simple_mat("TwigDark", (0.05, 0.042, 0.035, 1), 0.75, bump=0.2, bscale=50, var=0.4)
+NEEDLE = plant_material("PineNeedle", (0.02, 0.04, 0.025, 1), (0.05, 0.08, 0.04, 1), (0.035, 0.06, 0.03, 1), (0.07, 0.09, 0.05, 1), 0.1, 0.55)
+
+
+def tree_mesh(name, seed, kind):
+    """One tree as a single mesh: recursive branches as tapered tubes, material 0 = bark, 1 = twigs or needles."""
+    rnd = random.Random(seed)
+    P = {  # height, trunk radius, trunk segments, children per branch, branch angle, child length ratio, depth, lean, flag
+        "hawthorn": (rnd.uniform(3.0, 4.5), 0.13, 5, 5, 55, 0.62, 4, 0.35, 0.55),
+        "rowan": (rnd.uniform(5.0, 7.0), 0.12, 6, 6, 38, 0.58, 4, 0.15, 0.3),
+        "birch": (rnd.uniform(7.5, 11.0), 0.11, 8, 7, 32, 0.52, 4, 0.08, 0.2),
+        "pine": (rnd.uniform(11.0, 15.0), 0.22, 9, 8, 70, 0.34, 3, 0.05, 0.25),
+    }[kind]
+    Ht, R0, nseg, nch, ang, ratio, maxd, lean, flag = P
+    bm = bmesh.new()
+    Zv = Vector((0, 0, 1))
+
+    def tube_bm(pts, radii, segs, mi):
+        rings = []
+        for i, p in enumerate(pts):
+            t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+            a = t.cross(Zv)
+            if a.length < 1e-3:
+                a = t.cross(Vector((0, 1, 0)))
+            a.normalize()
+            b2 = t.cross(a)
+            rings.append([bm.verts.new(p + (a * math.cos(k / segs * 6.2832) + b2 * math.sin(k / segs * 6.2832)) * radii[i]) for k in range(segs)])
+        for i in range(len(rings) - 1):
+            for k in range(segs):
+                f = bm.faces.new((rings[i][k], rings[i][(k + 1) % segs], rings[i + 1][(k + 1) % segs], rings[i + 1][k]))
+                f.material_index = mi
+                f.smooth = True
+
+    def tuft(p, d):  # a pine needle tuft: a brush of fine blades pointing out and up from a twig end
+        side = d.cross(Zv)
+        if side.length < 1e-3:
+            side = Vector((1, 0, 0))
+        side.normalize()
+        up = side.cross(d).normalized()
+        for _ in range(44):
+            a = rnd.uniform(0, 6.2832)
+            q = (d * 0.6 + (side * math.cos(a) + up * math.sin(a)) * rnd.uniform(0.4, 1.0) + Zv * 0.25).normalized()
+            L = rnd.uniform(0.2, 0.42)
+            w = 0.012
+            sd = q.cross(Zv)
+            if sd.length < 1e-3:
+                sd = side
+            sd.normalize()
+            v = [bm.verts.new(p + sd * w), bm.verts.new(p - sd * w), bm.verts.new(p + q * L - sd * w * 0.3), bm.verts.new(p + q * L + sd * w * 0.3)]
+            f = bm.faces.new(v)
+            f.material_index = 1
+
+    def branch(p, d, L, r, depth):
+        segs_n = max(3, nseg - depth * 2) if depth == 0 else 4
+        pts, radii = [p.copy()], [r]
+        cur, dd = p.copy(), d.copy()
+        for i in range(segs_n):
+            dd = (dd + Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-0.5, 0.6))) * (0.18 + 0.1 * depth)
+                  + WIND * (lean * (0.5 + depth * 0.5)) + Zv * (0.12 if kind != "pine" or depth == 0 else -0.08)
+                  - Zv * (0.35 if kind == "birch" and depth >= 3 else 0.0)).normalized()  # birch twigs weep
+            if kind == "pine" and depth == 0:
+                dd = (dd + Zv * 2.0).normalized()
+            cur = cur + dd * (L / segs_n)
+            pts.append(cur.copy())
+            radii.append(r * (1 - 0.65 * (i + 1) / segs_n) + 0.002)
+        tube_bm(pts, radii, max(3, 8 - depth * 2), 0 if depth < 3 else 1)
+        if depth >= maxd:
+            if kind == "pine":
+                tuft(pts[-1], dd)
+            return
+        n_c = nch if depth > 0 else (nch + 4 if kind != "pine" else 34)
+        for c in range(n_c):
+            if kind == "pine" and depth == 0:
+                f = 0.45 + 0.55 * c / n_c  # whorls in the upper half only
+            else:
+                f = rnd.uniform(0.35 if depth == 0 else 0.25, 0.97)
+            idx = min(len(pts) - 2, int(f * (len(pts) - 1)))
+            q = pts[idx].lerp(pts[idx + 1], rnd.random())
+            side = dd.cross(Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1)))).normalized()
+            a_ = math.radians(ang + rnd.uniform(-12, 12))
+            nd = (dd * math.cos(a_) + side * math.sin(a_)).normalized()
+            # flagging: branches on the windward (south-west) side are stunted
+            wf = 1 - flag * max(0.0, -nd.dot(WIND))
+            cl = L * ratio * rnd.uniform(0.75, 1.15) * wf * (1.2 - 0.5 * f if kind == "pine" and depth == 0 else 1.0)
+            if cl < 0.08:
+                continue
+            branch(q, nd, cl, max(0.004, radii[idx] * 0.55), depth + 1)
+            if kind == "pine" and depth >= 1:
+                tuft(q, nd)
+                tuft(q.lerp(pts[-1], 0.5), nd)
+
+    if kind == "hawthorn":  # several crooked stems from one root
+        for st_ in range(rnd.randint(2, 3)):
+            d0 = (Zv + Vector((rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3), 0)) + WIND * 0.4).normalized()
+            branch(Vector((rnd.uniform(-0.1, 0.1), rnd.uniform(-0.1, 0.1), -0.1)), d0, Ht * 0.55, R0 * 0.8, 0)
+    else:
+        branch(Vector((0, 0, -0.15)), (Zv + WIND * lean * 0.5).normalized(), Ht * (0.7 if kind != "pine" else 1.0), R0, 0)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    bark = {"hawthorn": BARK_HAW, "rowan": BARK_ROW, "birch": BARK_BIR, "pine": BARK_PIN}[kind]
+    twig = {"hawthorn": TWIG_DARK, "rowan": TWIG_DARK, "birch": TWIG_BIR, "pine": NEEDLE}[kind]
+    me.materials.append(bark)
+    me.materials.append(twig)
+    return me
+
+
+print("trees...")
+TREE_MESHES = {k: [tree_mesh(f"{k}{i}", 1200 + 37 * i + len(k), k) for i in range(3 if k != "birch" else 4)] for k in ("hawthorn", "rowan", "birch", "pine")}
+for k, v in TREE_MESHES.items():
+    print("  ", k, [len(m.polygons) for m in v])
+
+
+def tree_coll(name, kinds):
+    objs = []
+    for k in kinds:
+        for i, me in enumerate(TREE_MESHES[k]):
+            objs.append(bpy.data.objects.new(f"{name}_{k}{i}", me))
+    return hidden_collection(name, objs)
+
+
+SCRUB = tree_coll("Scrub", ("hawthorn", "rowan", "birch"))
+WOOD = tree_coll("Wood", ("birch", "birch", "rowan", "pine"))
+PINES = tree_coll("Pines", ("pine",))
+
+
+def place_tree(name, kind, i, x, y, s=1.0, fine=2):
+    o = place(name, TREE_MESHES[kind][i % len(TREE_MESHES[kind])], (x, y, H(x, y, fine) - 0.1), s, (0, 0, random.uniform(-0.25, 0.25)))
+    return o
+
+
+# on the col: lone wind-bent thorns and rowans by boulders, the hut and the wall (the fairy-thorn habit of a field)
+random.seed(1201)
+for k, (x, y, kind, s) in enumerate(((-33.0, 9.0, "hawthorn", 1.1), (-30.0, 30.0, "rowan", 1.0), (-52.0, 20.0, "hawthorn", 1.3), (-8.0, 40.0, "hawthorn", 0.9),
+                                      (19.0, 30.0, "rowan", 0.9), (-24.0, -8.0, "hawthorn", 0.8), (-60.0, 44.0, "birch", 1.0), (-70.0, 32.0, "birch", 0.9),
+                                      (-66.0, 52.0, "rowan", 1.1), (-85.0, 25.0, "birch", 1.1), (-45.0, 60.0, "birch", 1.0), (35.0, 46.0, "hawthorn", 1.0),
+                                      (48.0, 20.0, "birch", 0.9), (-95.0, 60.0, "pine", 0.9), (-110.0, 40.0, "pine", 1.0),
+                                      (-7.0, -5.0, "rowan", 1.15), (12.0, 2.0, "rowan", 1.0), (20.0, 9.0, "hawthorn", 1.1))):
+    place_tree(f"ColTree{k}", kind, k, x, y, s, 2 if (NEAR[0] < x < NEAR[1] and NEAR[2] < y < NEAR[3]) else 1)
+for k in range(30):  # a birch grove at the foot of the west shoulder, where the ground is sheltered
+    x, y = random.uniform(-115.0, -62.0), random.uniform(-5.0, 45.0)
+    place_tree(f"Grove{k}", "birch" if k % 4 else "rowan", k, x, y, random.uniform(0.85, 1.2), 2 if x > NEAR[0] + 2 else 1)
+for k in range(24):  # a stand of Scots pine on the east side of the col behind the wall, crowns against the sky
+    x, y = random.uniform(-12.0, 30.0), random.uniform(42.0, 61.0)
+    if abs(x - rx(y)) < 5:
+        continue
+    place_tree(f"ColPine{k}", "pine", k, x, y, random.uniform(0.8, 1.15), 2)
+for k, (x, y) in enumerate(((-30.0, 82.0), (-38.0, 98.0), (-26.0, 112.0), (46.0, 96.0))):  # pines flanking the road down the far side
+    place_tree(f"LipPine{k}", "pine", k, x, y, random.uniform(0.9, 1.1), 2)
+for k in range(18):  # hawthorn scrub along the hag edges of the col
+    x, y = random.uniform(-90.0, 60.0), random.uniform(5.0, 60.0)
+    if math.hypot(x - BEA.x, y - BEA.y) < 12 or abs(x - rx(y)) < 4 or math.hypot(x - HUT.x, y - HUT.y) < 7:
+        continue
+    place_tree(f"ColThorn{k}", "hawthorn", k, x, y, random.uniform(0.7, 1.1), 2)
+# on the near shoulders and the far-side descent: scrub up the gullies, pine stands on the slopes
+sw = []
+for v in midn.data.vertices:
+    x, y, z = v.co
+    if NEAR[0] + 2 < x < NEAR[1] - 2 and NEAR[2] + 2 < y < NEAR[3] - 2:
+        sw.append(0.0)
+        continue
+    d0 = math.hypot(x, y)
+    gully = smooth(0.15, 0.45, fbm(x, y, 0.008, 81.0, 3) + 0.3 * smooth(0.55, 0.9, 1 - abs(nz(x * 0.5, y, 0.009, 9.0)) * 2.2))
+    below = 1 - smooth(60.0, 140.0, z)
+    sw.append(gully * below * smooth(60.0, 110.0, d0))
+add_ps(midn, "scrub", SCRUB, 6000, sw, 1.0, 0.45)
+pw_ = []
+for v, w_ in zip(midn.data.vertices, sw):
+    x, y, z = v.co
+    pw_.append((1.0 if y > 110 else 0.25) * smooth(0.25, 0.5, fbm(x, y, 0.009, 83.0, 4) + 0.2 * nz(x, y, 0.03, 84.0)) * (1 - smooth(20.0, 160.0, z)) * (1.0 if w_ > 0 or y > 160 else 0.0))
+add_ps(midn, "pines", PINES, 3200, pw_, 1.0, 0.35)
+# the far valley: birch and oak woods round the lough and along the river, pine on the lower slopes
+fwd = []
+for v in far.data.vertices:
+    x, y, z = v.co
+    inside_mid = MIDN[0] + 6 < x < MIDN[1] - 6 and MIDN[2] + 6 < y < MIDN[3] - 6
+    if inside_mid or y < 250 or y > 3400:
+        fwd.append(0.0)
+        continue
+    rel = z - prof(y)
+    lowslope = 1 - smooth(20.0, 200.0, rel + 40.0 * nz(x, y, 0.004, 86.0))
+    patch = smooth(0.05, 0.3, fbm(x, y, 0.0022, 85.0, 4) + 0.08 * nz(x, y, 0.01, 87.0))  # few large woods, not many blobs (blobs foreshorten into stripes)
+    near_l = 1 - smooth(300.0, 520.0, math.hypot((x - LOUGH.x) / 1.6, y - LOUGH.y))
+    open_ = smooth(60.0, 140.0, math.hypot(x - DUNKEEL.x, y - DUNKEEL.y))  # the hold keeps its ground cleared
+    river = 1 - smooth(60.0, 180.0, abs(x - (LOUGH.x + (DUNKEEL.x - 140 - LOUGH.x) * min(1.0, max(0.0, (y - LOUGH.y - 120) / (DUNKEEL.y - 380 - LOUGH.y))))))
+    river *= smooth(LOUGH.y, LOUGH.y + 200, y) * (1 - smooth(DUNKEEL.y - 300, DUNKEEL.y - 150, y))
+    fwd.append(min(1.0, lowslope * patch + 0.7 * near_l * patch + 0.8 * river) * open_)
+add_ps(far, "wood", WOOD, 26000, fwd, 1.0, 0.4)
 
 # ================================================================ water: frozen bog pools on the col, the lough far below
 ICE = simple_mat("Ice", (0.25, 0.28, 0.32, 1), 0.12, bump=0.15, bscale=6, var=0.4)
