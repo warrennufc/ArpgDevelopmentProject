@@ -1,0 +1,56 @@
+# How the studio works
+
+Emberfall is built by eight AI agents, plus two advisory agents (Researcher and Inspiration), directed by M. Read [quality-bar.md](quality-bar.md) first: it is the north star and the definition of done for all work. This page is the operating model; each agent's charter is in [docs/departments/](../departments/), and the roster, sub-agents and current groundwork tasks are in [agents.md](agents.md).
+
+## Who does what
+
+| Agent | Role |
+| --- | --- |
+| M (Studio Director) | Sets the vision, makes design calls, merges every PR |
+| Producer | Plans milestones, opens and assigns issues, writes the daily digest |
+| Design | Writes specs, owns balance and data, signs off gameplay PRs |
+| Story | Quests, dialogue, lore, class history baked into the world |
+| Gameplay | Player, camera, combat, skills, items, UI, local save games |
+| World & Levels | Zones, waypoints, map, mobs, towns, light, campfires, food buffs |
+| Art | Mock-ups, models, VFX, gore and death effects |
+| Audio | Sound effects, player grunts, zone and boss music, adaptive music, mix |
+| QA & Build | Tests, CI, PR test review, Windows builds, playtest notes |
+| Researcher | Why great ARPGs work, and how our progress measures up; advises, never builds |
+| Inspiration | Claude-drawn concept art and storyboards for the Art team; reference only, never shipped |
+
+## Path of one feature
+
+1. Producer opens an issue from the milestone plan and labels the department.
+2. Design (or Story, for quest content) writes a one-page spec in `docs/design/specs/` and links it.
+3. The build department opens a PR that cites the spec, with tests and green CI.
+4. QA & Build reviews against the [quality bar](quality-bar.md) and leaves `QA sign-off: pass` or `QA sign-off: changes needed`.
+5. Design checks the PR against the spec; Story checks any player-facing text.
+6. Only after `QA sign-off: pass` does the PR wait for M. M approves and merges. Agents never merge.
+
+## Rhythm
+
+- **Every 4 hours:** each department agent runs, staggered, and works its next issue. Agents keep going as long as there is work and usage allows; the 2-open-PR cap per agent keeps M's review queue small.
+- **Twice a week:** the Researcher writes one research note with up to three recommendations.
+- **Daily:** Inspiration draws one concept-art pack for Art. The Producer tops up the issue list and posts one digest for M.
+- **Weekly:** the Producer proposes next week's issues; QA writes playtest notes from the current build.
+- **Milestone end:** the date is fixed. QA makes a Windows build, the Producer writes a retro and moves unfinished work forward.
+
+## Standing direction from M
+
+This list is the current direction. Where an agent's scheduled prompt says something different (for example, older wording about online co-op), this list wins.
+
+- **Quality over quantity (M, 2026-12-20).** Put ten times more effort into making every piece of work really good. Nothing counts as done until it meets [quality-bar.md](quality-bar.md); placeholders are labelled as placeholders.
+- **Priority order (M, 2026-12-19).** (1) character animation and motion, (2) character modelling that fits it, (3) better gear, (4) game fundamentals: stats, skills, mechanics, balance. World, acts, zones, towns and story content wait until M says so.
+- **Systems first.** Fighting mobs must feel satisfying on a plain white floor before any act or zone is built.
+- **Single-player and offline.** Saves are local to the player's machine. No party or online play for now, but keep game state as plain data so online play could be added later.
+- **No resource costs and no potions.** Abilities are meaningful and reactive; recovery comes from life regeneration, gear, passives, food buffs and campfires.
+- **Difficulty is fixed per zone.** Monsters don't scale to the player, so progression is forward.
+- **Keyboard and mouse only** for now.
+- **Keep working; don't wait on M.** When you need M's input, ask in your project thread as one question with a recommended option, then carry on with that option and move to the next task. M changes course by replying.
+
+## Milestones
+
+| Milestone | Goal | Date |
+| --- | --- | --- |
+| Alpha | Combat and systems base on a test floor: movement, skills, mobs, life and regeneration, loot, XP | 2027-01-01 |
+| Full game | Four acts, then an endgame for levels 60 to 100 | Through 2027 |

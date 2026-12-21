@@ -5,6 +5,9 @@
 [ext_resource type="PackedScene" path="res://scenes/world/prop_rock.tscn" id="3_rock"]
 [ext_resource type="PackedScene" path="res://scenes/world/prop_tree.tscn" id="4_tree"]
 [ext_resource type="Script" path="res://scripts/ui/debug_hud.gd" id="5_hud"]
+[ext_resource type="Script" path="res://scripts/climate/climate_zone.gd" id="6_climate"]
+[ext_resource type="Resource" path="res://data/climate/temperate.tres" id="7_temperate"]
+[ext_resource type="Resource" path="res://data/climate/frost.tres" id="8_frost"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.36, 0.46, 0.62, 1)
@@ -28,6 +31,9 @@ size = Vector3(80, 1, 80)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
 albedo_color = Color(0.33, 0.45, 0.27, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cold_pocket"]
+size = Vector3(10, 6, 10)
 
 [node name="Main" type="Node3D"]
 
@@ -70,6 +76,22 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 7)
 
 [node name="Tree4" parent="Props" instance=ExtResource("4_tree")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -9)
+
+[node name="Climate" type="Node3D" parent="."]
+
+[node name="ZoneClimate" type="Node3D" parent="Climate"]
+script = ExtResource("6_climate")
+profile = ExtResource("7_temperate")
+
+[node name="ColdPocket" type="Node3D" parent="Climate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 8)
+script = ExtResource("6_climate")
+profile = ExtResource("8_frost")
+priority = 1
+
+[node name="Shape" type="CollisionShape3D" parent="Climate/ColdPocket"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+shape = SubResource("BoxShape3D_cold_pocket")
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
 
