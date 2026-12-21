@@ -111,3 +111,64 @@ func test_navmesh_joins_entrance_waypoint_and_exit() -> void:
 				"path to %s should end at it, ended %s" % [target_name, end]
 			)
 	zone.free()
+
+
+func test_tree_cutaway_uses_the_game_camera_distance() -> void:
+	# The foliage and bark shaders find the hero at the camera's look-at
+	# distance; if the camera moves back, the cutaway must move with it.
+	var rig: Node3D = (load("res://scripts/camera/isometric_camera.gd") as GDScript).new()
+	var distance: float = rig.get("distance")
+	rig.free()
+	var zone := _load_zone()
+	var checked := 0
+	for mmi in zone.get_node("Foliage").get_children():
+		var name := String(mmi.name)
+		if not (name.begins_with("Oak") or name.begins_with("Holly") or name.begins_with("Snag")):
+			continue
+		var mesh: Mesh = (mmi as MultiMeshInstance3D).multimesh.mesh
+		for i in range(mesh.get_surface_count()):
+			var m := mesh.surface_get_material(i) as ShaderMaterial
+			assert_not_null(m, "%s surface %d should use a cutaway shader" % [name, i])
+			if m:
+				assert_almost_eq(float(m.get_shader_parameter("focus_distance")), distance, 0.01)
+				checked += 1
+	assert_true(checked > 0, "tall foliage should carry the cutaway")
+	zone.free()
+
+
+func test_foliage_cover_report_meets_its_limits() -> void:
+	# tools/world/levels/foliage_cover.gd writes this report; re-run it after any
+	# rebuild of the zone. Every pack must be measured and under the limits.
+	var path := "res://docs/world/levels/act3/doirewood/foliage_cover.json"
+	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	assert_eq(report.get("zone", ""), "act3_doirewood")
+	var limits: Dictionary = report["limits"]
+	var names := {}
+	for s in report["samples"]:
+		names[s["name"]] = true
+		for k in limits:
+			assert_true(
+				float(s["on"][k]) <= float(limits[k]),
+				"%s %s cover %.3f over limit %.3f" % [s["name"], k, s["on"][k], limits[k]]
+			)
+	var zone := _load_zone()
+	for m in zone.get_node("Markers/Packs").get_children():
+		assert_true(names.has(String(m.name)), "pack %s should be in the cover report" % m.name)
+	for n in ["Entrance", "Waypoint", "Exit"]:
+		assert_true(names.has(n), "%s should be in the cover report" % n)
+	zone.free()
+
+
+func test_every_togher_has_a_rushlight_and_clear_air() -> void:
+	# The toghers are the bog's chokepoints: each gets a motivated light and a
+	# cleared pocket in the mist so the walkable line reads (QA on PR 126).
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	var zone := _load_zone()
+	for t in layout["togher"]:
+		var light := zone.find_child("LampLight_%s" % t["name"], true, false)
+		assert_true(light is OmniLight3D, "%s should have a rushlight" % t["name"])
+		var clear := zone.find_child("MistClear_%s" % t["name"], true, false) as FogVolume
+		assert_not_null(clear, "%s should clear the mist over its deck" % t["name"])
+		if clear:
+			assert_true((clear.material as FogMaterial).density < 0.0, "mist clear subtracts")
+	zone.free()

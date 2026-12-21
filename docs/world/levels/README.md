@@ -75,10 +75,23 @@ Plan coordinates are metres with x east and y north (north up on every plan). In
 ## Rules every zone follows
 
 - **Sized for the camera and for packs.** Corridors 5 to 9 m, clearings 20 to 60 m across (about one screen), chokepoints 1.5 to 3 m. At least 12 packs per zone. M: "dangerous, neither too open nor too small".
-- **Nothing tall between the camera and the floor.** A tree of height H hides ground up to 1.41 H behind it; the generator only plants trees whose crown band (4 m either side) cannot cover walkable ground.
+- **Nothing tall between the camera and the floor.** A tree of height H hides ground up to 1.41 H behind it; the generator only plants trees whose crown band (4 m either side) cannot cover walkable ground. Trees on the camera side still fill the band below the hero, so every tall foliage and bark material uses the **camera-side cutaway** (`assets/shaders/world/cutaway.gdshaderinc`, used by `foliage.gdshader` and `bark.gdshader`): leaves and limbs nearer the camera than the hero, inside a 15 x 10.5 m screen-plane ellipse, dither away to a 10% ghost; trunk feet below 1.4 m and all shadows stay. The generator copies the camera distance into each material (`camera_distance()`), and a zone test keeps the two equal.
+- **Foliage cover is measured, not eyeballed.** `tools/world/levels/foliage_cover.gd` renders only tall foliage at the game camera over every marker and every 15 m of route, with the cutaway on and off, and writes `docs/world/levels/actN/<zone>/foliage_cover.json`. PROPOSED limits (World & Levels, waiting on Design): fight ellipse (about 9.6 x 6.3 m round the hero) <= 15%, bottom third of the frame <= 50%, whole frame <= 35%. The zone test fails if a sample is over a limit or a pack was not measured, so re-run the tool after every rebuild:
+
+  ```
+  VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --rendering-driver vulkan \
+    --script res://tools/world/levels/foliage_cover.gd -- \
+    res://scenes/zones/act3/doirewood.tscn res://data/world/levels/act3/doirewood.json \
+    docs/world/levels/act3/doirewood/foliage_cover.json
+  ```
+- **Walkable lines over water must read.** Togher decks are lighter than the water by a clear value step, carry a rushlight at one end and a negative-density fog box that clears the pool mist over the deck.
 - **Graphical ambience (M, 2026-12-21).** Water reflection (SSR), particle animation, ambient colour, grading and SSAO, and motivated lighting where every light has a visible source.
 - **Palette.** Orange only for fire, embers and beacons; hostile green only for the hostile; telegraph red reserved.
 - **Performance.** 60 fps at 1080p on an RTX 2060-class GPU with a screen full of mobs: chunked terrain and foliage so the camera culls what it cannot see; low-poly foliage; one shadowed fire light per area.
+
+## Linting the level tools
+
+CI lints `scripts` and `tests` only. `tools/world/levels/build_zone.gd` is over gdlint's 1,000-line `max-file-lines` limit (about 1,940 lines with the Act 3 dressing, more on the Act 4 and Act 1 branches), so `gdlint tools/world` fails on it. It is a level tool, not shipped game code, but the studio keeps it, so the plan is to split it by stage (terrain, water, collision and nav, foliage, props, lights and atmosphere, markers) into files under 1,000 lines once the three open zone PRs (126, 135, 137) have merged; splitting it now would make all three conflict. Tracked in issue #143. Everything else in `tools/world` passes `gdlint` and `gdformat --check`.
 
 ## Shared systems still missing (PLACEHOLDER, issue #125)
 
