@@ -7,8 +7,9 @@ Shield" in a game with no mana). Follows the
 [naming and tone guide](naming-and-tone.md) (#15).
 
 **Status: PROPOSED.** Story recommends; Design applies the names in
-`tools/design/gen_gear_tables.py` and regenerates the JSON. The defence rename
-in section 3 changes a word from M's own brief, so it waits for M.
+`tools/design/gen_gear_tables.py` and regenerates the JSON. M decided the
+defence rename in section 3 on 2026-12-21: Mana Shield becomes **Mana
+Barrier**. Only "Warded" to "Ember-Lit" still waits for M.
 
 ## References used
 
@@ -86,24 +87,30 @@ Kept on purpose: **Horn Lantern** (horn-paned lanterns are period),
 (wolves lived in Ireland until the 1700s), **Ogham** and the **Torc** amulets
 (old bog finds, worn as heirlooms).
 
-## 3. "Mana Shield" needs a new name (PROPOSED, for M)
+## 3. "Mana Shield" is renamed "Mana Barrier" (DECIDED by M, 2026-12-21)
 
-M's brief names the three defences Armor, Dodge and Mana Shield, and M has
-also ruled out mana. A player who reads "Mana Shield" will look for a mana
-bar that isn't there, and the name also belongs to a famous Diablo II skill.
+M's brief names the three defences Armor, Dodge and Mana Shield. "Mana
+Shield" is also the name of a famous Diablo II skill, so this page offered
+other names: **Barrier**, Ward and Caim. Ward was rejected because Path of
+Exile already has Ward as a defence on its Runic bases. Caim is a real Irish
+and Scottish prayer of encircling, but players won't know the word.
 
-| Option | For | Against |
-| --- | --- | --- |
-| **Barrier** (recommended) | Plain English, reads at once on a tooltip, and fits beside Armor and Dodge | A common word: Diablo IV gives skills temporary barriers, so it is not ours alone, but no game can own it. The flavour has to come from the tooltip line ("a shell of emberlight") |
-| Ward | Short, period-true | **Path of Exile already has Ward as a defence on its Runic bases.** Rejected |
-| Caim | Irish and Scottish tradition of the encircling protective prayer, very Dorcha | Players won't know the word, and it breaks the guide's plain-English-first rule |
+**M chose "Mana Barrier"** on 2026-12-21. It keeps the word players know
+from the brief and drops the Diablo II skill name.
 
-If M agrees, the follow-on renames are: the Runecloth defence key
-`mana_shield` becomes `barrier`, the hybrid word "Warded" (Warded Helm, Warded
-Mail) becomes **"Ember-Lit"** ("Barred" was considered and dropped: it reads as
-bars, not as Barrier), and spec 0004's focus line ("the focus brightens
-when Barrier absorbs a hit") is updated. Spec 0005's stat lines change the same
-way, for example "+# Barrier".
+What this means for the other departments:
+
+- **Design:** the Runecloth defence key `mana_shield` becomes `mana_barrier`.
+  Spec 0005's stat lines read "+# Mana Barrier". Spec 0004's focus line
+  reads "the focus brightens when Mana Barrier absorbs a hit".
+- **Tooltip (Design and UI):** M has ruled out mana as a resource, and
+  nothing costs anything to cast. So the first tooltip line must say what the
+  barrier is, so nobody looks for a mana bar. Story's suggested line: "A
+  shell of emberlight that takes blows before your life does, and slowly
+  fills again."
+- **Still waiting for M:** the hybrid band word "Warded" (Warded Helm, Warded
+  Mail) is too close to Path of Exile's Ward. The proposal is **"Ember-Lit"**.
+  "Barred" was considered and dropped because it reads as prison bars.
 
 ## 4. Player-facing material names
 
@@ -126,5 +133,7 @@ in PR #51's table pass, and none repeats.
 
 - [ ] Design applies sections 1, 2 and 4 in `gen_gear_tables.py` on PR #51 and
       regenerates the JSON.
-- [ ] M decides the section 3 name, then Design and Gameplay rename the key.
+- [x] M decides the section 3 name (Mana Barrier, 2026-12-21).
+- [ ] Design and Gameplay rename the key `mana_shield` to `mana_barrier`.
+- [ ] M decides "Warded" to "Ember-Lit".
 - [ ] Story re-checks the regenerated `gear_bases.json` against this page.
