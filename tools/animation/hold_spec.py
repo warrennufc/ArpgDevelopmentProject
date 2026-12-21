@@ -29,10 +29,13 @@ def gait_of(clip):
     return "run" if "run" in clip or "jog" in clip else "walk" if "walk" in clip else "stand"
 
 
-# M's approved hold (card, 2026-12-21): the haft across the chest rising to the hero's right at
-# 45 degrees, blade face to the front, head above and outside the right shoulder, both
-# elbows bent about a right angle and turned out. Built with `--butt 0.27 --spacing 0.44`.
-_SPARTH = dict(left=(0.34, -0.22, 1.16), haft=direction(45, 82), edge=direction(0, 37), elbow_out=(0.45, 0.45))
+# M's approved hold (card, 2026-12-21): the haft across the chest rising to the hero's right,
+# blade face to the front, both elbows bent about a right angle and turned out. M the same
+# day: keep the axe in proportion, its head by the top of the hero's head and the butt
+# nearer the ground ("held up like that it looks like hoeing"). So the hands sit 80 cm up
+# the 1.71 m haft, not 27, and the haft is a little steeper (55 degrees).
+# Built with `--butt 0.80 --spacing 0.44`.
+_SPARTH = dict(left=(0.34, -0.18, 1.13), haft=direction(55, 82), edge=direction(0, 37), elbow_out=(0.45, 0.45))
 _AXE = dict(hand=(0.09, 0.27, 0.90), haft=direction(-65, 8))
 # An upright bow needs a near-level forearm: with a relaxed wrist the stave stands about 55
 # degrees to the forearm, so a low straight arm would tip it far forward. The string hand
@@ -53,9 +56,9 @@ HOLDS = {
         # "ride": how far the hold turns with the chest rather than the travel line. 0.7 in
         # the walk: fully with the chest the left arm pumps 19 degrees, at half the right
         # elbow closes past 110; hands 8 cm further out so the right elbow stays open
-        "walk": dict(_SPARTH, left=(0.42, -0.22, 1.16), pump=0.0, ride=0.7),
+        "walk": dict(_SPARTH, left=(0.40, -0.18, 1.13), pump=0.0, ride=0.7),
         # the run leans the block forward: hands nearer the middle, head further ahead
-        "run": dict(_SPARTH, left=(0.37, -0.16, 1.14), haft=direction(45, 76), pump=0.0, ride=1.0),
+        "run": dict(_SPARTH, left=(0.39, -0.14, 1.11), haft=direction(52, 76), pump=0.0, ride=1.0),
     },
     # 5.2 the axe hangs loose in the right hand
     "axe": {

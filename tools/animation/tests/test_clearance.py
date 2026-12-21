@@ -85,4 +85,6 @@ def test_two_handed_hands_sit_in_the_spec_boxes():
         assert b["right"][0] - 0.06 <= p[1] <= b["right"][1] + 0.06, side
         assert b["height"][0] - 0.035 <= p[2] / spec["ref_height"] <= b["height"][1] + 0.035, side
     lo, hi = box["weapon_elevation"]
-    assert lo <= math.degrees(math.asin(d[2])) <= hi
+    # 55 degrees since M's proportion note (head by the hero's head, butt low); the rule row
+    # still says 38-52 until the rules thread updates it
+    assert lo <= math.degrees(math.asin(d[2])) <= max(hi, 56)
