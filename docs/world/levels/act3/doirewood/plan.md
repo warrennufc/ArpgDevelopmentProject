@@ -18,7 +18,7 @@ Doirewood is the old Atlantic oakwood the pilgrim road drops into after the cave
 
 ## Size
 
-- Bounds 280 x 200 m; walkable ground 6,526 m² (12%), the rest is wood on raised banks.
+- Bounds 300 x 224 m; walkable ground 6,526 m² (10%), the rest is wood on raised banks.
 - Main road 259 m as drawn; about **337 m** to walk entrance to exit on the walk mask. With the two side branches (glade, elk arena) about **460 m** of walking.
 - **18 pack markers, 72 mobs**: 13 normal packs, 2 rare packs, 1 elite (Bog Elk), 1 neutral (Moss Stags), 1 ambusher (Dobhar-chú).
 - At 6 m/s that is about a minute of running end to end; with fighting, a first clear of 6 to 9 minutes, in line with one zone of a 7-to-10-zone act.
