@@ -168,11 +168,19 @@ func reachable_point(point: Vector3) -> Vector3:
 	if NavigationServer3D.map_get_iteration_id(map) == 0:
 		return point
 	var region := NavigationServer3D.map_get_closest_point_owner(map, point)
-	if not region.is_valid():
-		return point
-	if not is_instance_id_valid(NavigationServer3D.region_get_owner_id(region)):
+	if not is_live_region(map, region):
 		return point
 	return NavigationServer3D.map_get_closest_point(map, point)
+
+
+## True when `region` is still on `map` and owned by a live node. Until the
+## next sync the map can answer with a region that was already freed, and
+## asking the server about a freed region logs an engine error, so the map's
+## own region list is checked first.
+static func is_live_region(map: RID, region: RID) -> bool:
+	if not region.is_valid() or not region in NavigationServer3D.map_get_regions(map):
+		return false
+	return is_instance_id_valid(NavigationServer3D.region_get_owner_id(region))
 
 
 ## Where click-to-move is heading (meaningful while has_move_target()).

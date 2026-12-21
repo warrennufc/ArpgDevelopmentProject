@@ -16,16 +16,19 @@ func _floor_in_tree() -> TestFloor:
 
 ## The navigation map syncs on a physics frame (and may still hold a region
 ## from a scene an earlier test freed): wait until this floor's area answers.
+## Queries are only made after the map's first sync and only about regions
+## still on the map, so waiting logs no engine errors.
 func _await_navigation(arena: TestFloor) -> void:
 	var area := arena.get_node("WalkArea") as WalkArea
 	var map := area.get_world_3d().navigation_map
 	for i in ticks_for(0.5):
-		var region := NavigationServer3D.map_get_closest_point_owner(map, Vector3.ZERO)
-		if (
-			region.is_valid()
-			and NavigationServer3D.region_get_owner_id(region) == area.get_instance_id()
-		):
-			return
+		if NavigationServer3D.map_get_iteration_id(map) > 0:
+			var region := NavigationServer3D.map_get_closest_point_owner(map, Vector3.ZERO)
+			if (
+				Player.is_live_region(map, region)
+				and NavigationServer3D.region_get_owner_id(region) == area.get_instance_id()
+			):
+				return
 		await tree.physics_frame
 	fail("the walk area never joined the navigation map")
 
