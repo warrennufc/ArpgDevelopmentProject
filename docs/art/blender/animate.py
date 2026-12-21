@@ -689,6 +689,7 @@ def add_grip_bones(arm):
 # Hold tuning on top of PR 54's hold clips, picked by M's 8-way swarm (20-21 Dec, five rounds of 8):
 # the bow turned string-toward-the-archer with the fist on the stave, and the two-handed axe held out
 # from the body at its balance. HOLD_VARIANT=<json> overrides it for the next swarm.
+OPEN_35 = {"left": {"elbow": 35}, "right": {"elbow": 35}}
 HOLD_TUNE = {
     # round 3 (after the Diablo 3 / Path of Exile recheck): haft steep beside the body, head well over
     # the right shoulder, blade face side-on to the travel line so it reads as an axe, not a spike
@@ -698,10 +699,18 @@ HOLD_TUNE = {
     # for less arm pump
     "warrior": {"reach": [0.10, -0.06, 0.26], "slide": 0.45, "pitch": 26, "spin": 60, "yaw": -10,
                 "relax": {"swing_cost": 0.3, "swing_move": 3, "swing_range": 60},
+                "open": {"left": {"elbow": 50}, "right": {"elbow": 20}},
                 "run": {"pitch": 26, "reach": [0.10, -0.06, 0.26],
                         "relax": {"swing_cost": 0.5, "swing_move": 3, "swing_range": 30}}},
     # string toward the archer, fist on the stave, top limb canted out of the face
-    "ranger": {"spin": 180, "slide": -0.03, "roll": -20},
+    "ranger": {"spin": 180, "slide": -0.03, "roll": -20, "open": OPEN_35},
+    # open (M, 21 Dec "elbows too close to the body"): elbows turned outward round the
+    # shoulder-to-wrist line, hands kept where the hold puts them (mechanics.open_arms);
+    # swarm round 2 picked 35 deg for every setup, the targe arm also 3 cm wider
+    "warrior_alt": {"open": {"left": {"elbow": 35, "out": 0.03}, "right": {"elbow": 35}}},
+    "ranger_alt": {"open": OPEN_35},
+    "mage": {"open": OPEN_35},
+    "mage_alt": {"open": {"left": {"elbow": 20}, "right": {"elbow": 35}}},  # focus arm pumped at 35
 }
 HOLD_VARIANT = json.load(open(os.environ["HOLD_VARIANT"])) if os.environ.get("HOLD_VARIANT") else HOLD_TUNE
 HOLDS = ("idle", "walk", "run")
@@ -906,12 +915,16 @@ def bake(arm, cls):
             for t_ in tracks:
                 t_.mute = True
             reach = None
+            fwd, right, up = hero_axes(arm)
+            to_arm = arm.matrix_world.inverted().to_3x3()
             if adj and adj.get("reach"):
-                fwd, right, up = hero_axes(arm)
                 f_, r_, u_ = adj["reach"]
-                reach = arm.matrix_world.inverted().to_3x3() @ (fwd * f_ + right * r_ + up * u_)
+                reach = to_arm @ (fwd * f_ + right * r_ + up * u_)
+            side_dirs = {"Left": (to_arm @ -right).normalized(), "Right": (to_arm @ right).normalized(),
+                         "fwd": (to_arm @ fwd).normalized()}
             mechanics.settle(arm, cls, name, frames, frames[0], frames[-1], legs=False, reach=reach,
-                             relax=(adj or {}).get("relax", False))
+                             relax=(adj or {}).get("relax", False),
+                             open_=(adj or {}).get("open"), side_dirs=side_dirs)
             if bow is not None:
                 mechanics.key_bow(bow[0], name, {frames[0]: 0.0, frames[-1]: 0.0})
             for t_ in tracks:

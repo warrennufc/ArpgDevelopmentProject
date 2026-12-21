@@ -276,6 +276,51 @@ def key_socket(arm, grip, frames, worlds, hands):
         pb.keyframe_insert("rotation_quaternion", frame=f)
         pb.keyframe_insert("location", frame=f)
 
+# ---------------------------------------------------------------- open elbows
+def open_arms(arm, s, frames, solved, open_, side_dirs):
+    """Carry the arms looser (M, 21 Dec "elbows too close to the body").
+
+    open_ = {"left": {"elbow": deg, "out": m, "fwd": m}, "right": {...}}: the hand
+    moves `out` metres away from the body (and `fwd` forward) by IK, rotation kept,
+    then the elbow turns `elbow` deg round the shoulder-to-wrist line, outward.
+    side_dirs = {"Left": world vector pointing out of the body on that side, ...}.
+    """
+    for side in ("Left", "Right"):
+        o = open_.get(side.lower())
+        if not o:
+            continue
+        names = (side + "UpperArm", side + "LowerArm", side + "Hand")
+        out_v = side_dirs[side] * o.get("out", 0.0) + side_dirs["fwd"] * o.get("fwd", 0.0)
+        deg = o.get("elbow", 0.0)
+        for f in frames:
+            W = s[f]
+            hand = W[side + "Hand"].copy()
+            hand.translation = hand.translation + out_v
+            W2 = dict(W)
+            if deg:
+                sh = W[side + "UpperArm"].translation
+                el = W[side + "LowerArm"].translation
+                axis = (hand.translation - sh).normalized()
+                best = None
+                for sg in (1, -1):
+                    turn = Matrix.Rotation(math.radians(deg * sg), 4, axis)
+                    e2 = sh + (turn @ (el - sh).to_4d()).to_3d()
+                    gain = (e2 - el).dot(side_dirs[side])
+                    if best is None or gain > best[0]:
+                        best = (gain, e2)
+                W2[side + "LowerArm"] = W[side + "LowerArm"].copy()
+                W2[side + "LowerArm"].translation = best[1]
+            res = _chain_solve(arm, {f: W2}, f, names, hand.translation)
+            res[side + "Hand"] = hand
+            moved = hand.translation - W[side + "Hand"].translation
+            solved[f].update(res)
+            W.update(res)
+            for extra in (side + "MiddleProximal", side + "HandGrip"):
+                if extra in W:
+                    W[extra] = W[extra].copy()
+                    W[extra].translation += moved
+
+
 # ---------------------------------------------------------------- settle pass
 ARM_BONES = ("UpperArm", "LowerArm", "Hand", "MiddleProximal")
 TWO_HANDED = {"warrior": "MainHand_Sparth"}  # class -> weapon held in both hands
@@ -306,7 +351,8 @@ def _haft_in_hand(arm, weapon):
     return (hand.inverted() @ in_arm).normalized()
 
 
-def settle(arm, cls, action_name, key_frames, start, end, legs=True, reach=None, relax=False):
+def settle(arm, cls, action_name, key_frames, start, end, legs=True, reach=None, relax=False, open_=None,
+           side_dirs=None):
     """Per-frame pass over the active action: planted feet and two-handed grip.
 
     legs=False leaves the feet alone (retargeted clips already plant them).
@@ -349,6 +395,12 @@ def settle(arm, cls, action_name, key_frames, start, end, legs=True, reach=None,
                 W[grip] = W[grip].copy()
                 W[grip].translation += moved
 
+    if open_:
+        o = dict(open_)
+        if cls in TWO_HANDED:
+            o.pop("left", None)  # the off hand is pinned to the haft below; widen it through its own pass
+        open_arms(arm, s, frames, solved, o, side_dirs)
+
     if cls in TWO_HANDED:  # both hands on a two-handed haft in every clip (M, 20 Dec)
         haft_local = _haft_in_hand(arm, TWO_HANDED[cls])
         first = s[frames[0]]
@@ -378,6 +430,8 @@ def settle(arm, cls, action_name, key_frames, start, end, legs=True, reach=None,
                 W.update(res)
                 W["LeftMiddleProximal"] = W["LeftMiddleProximal"].copy()
                 W["LeftMiddleProximal"].translation = knuck
+        if open_ and open_.get("left", {}).get("elbow"):
+            open_arms(arm, s, frames, solved, {"left": {"elbow": open_["left"]["elbow"]}}, side_dirs)
         if relax:
             relax_wrists(arm, s, frames, solved, haft_local, "Left", tune)
 
