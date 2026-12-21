@@ -626,6 +626,24 @@ SEAT_FLIP = {"MainHand_Staff"}
 
 HELD = ("MainHand_", "OffHand_")
 SEAT_BOX = {}  # held item -> its art-pipeline bounding box corners (local), the seat reference
+SEAT_HEAD = {}  # held item -> +1/-1: which end of its long axis carries the head (the wider end)
+
+
+def _head_sign(ob):
+    """+1 when the wider end (axe head, blade) is at the +end of the long axis, else -1."""
+    pts = [v.co for v in ob.data.vertices]
+    ext = [max(p[i] for p in pts) - min(p[i] for p in pts) for i in range(3)]
+    ax = ext.index(max(ext))
+    lo, hi = min(p[ax] for p in pts), max(p[ax] for p in pts)
+    band = (hi - lo) * 0.2
+
+    def width(sel):
+        if not sel:
+            return 0.0
+        return max(max(p[i] for p in sel) - min(p[i] for p in sel) for i in range(3) if i != ax)
+    top = width([p for p in pts if p[ax] > hi - band])
+    bot = width([p for p in pts if p[ax] < lo + band])
+    return 1.0 if top >= bot else -1.0
 
 
 def add_grip_bones(arm):
@@ -644,6 +662,7 @@ def add_grip_bones(arm):
     keep = {ob.name: ob.matrix_world.copy() for ob in held}
     for ob in held:  # before _setup_bow rebuilds the bow string, which moves the box
         SEAT_BOX[ob.name] = [Vector(c) for c in ob.bound_box]
+        SEAT_HEAD[ob.name] = _head_sign(ob)
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.mode_set(mode="EDIT")
     eb = arm.data.edit_bones
@@ -667,13 +686,17 @@ def add_grip_bones(arm):
     return out
 
 
-# Hold tuning on top of PR 54's hold clips, picked by M's 8-way swarm (20 Dec, two rounds, 16 variants
-# each): the bow turned string-toward-the-archer with the fist on the stave, and the two-handed axe
-# held out in front at its balance (hands ~40-48 cm ahead of the pelvis, elbows bent) instead of
-# against the body. HOLD_VARIANT=<json> overrides it for the next swarm.
+# Hold tuning on top of PR 54's hold clips, picked by M's 8-way swarm (20-21 Dec, five rounds of 8):
+# the bow turned string-toward-the-archer with the fist on the stave, and the two-handed axe held out
+# from the body at its balance. HOLD_VARIANT=<json> overrides it for the next swarm.
 HOLD_TUNE = {
-    "warrior": {"reach": [0.18, 0.0, 0.12], "slide": 0.45, "pitch": 10},
-    "ranger": {"spin": 180, "slide": -0.03},
+    # round 3 (after the Diablo 3 / Path of Exile recheck): haft steep beside the body, head well over
+    # the right shoulder, blade face side-on to the travel line so it reads as an axe, not a spike
+    # (rounds 4-5 raised the hands so the lower arm bends instead of locking straight)
+    "warrior": {"reach": [0.10, -0.06, 0.26], "slide": 0.45, "pitch": 26, "spin": 60, "yaw": -10,
+                "run": {"pitch": 30, "reach": [0.10, -0.06, 0.30]}},
+    # string toward the archer, fist on the stave, top limb canted out of the face
+    "ranger": {"spin": 180, "slide": -0.03, "roll": -20},
 }
 HOLD_VARIANT = json.load(open(os.environ["HOLD_VARIANT"])) if os.environ.get("HOLD_VARIANT") else HOLD_TUNE
 HOLDS = ("idle", "walk", "run")
@@ -690,6 +713,10 @@ def hero_axes(arm):
     return fwd, fwd.cross(up), up
 
 
+HEAD_FROM_SHAPE = {"MainHand_Sparth"}
+PALM_ALONG_HAND = 0.07  # palm centre from the wrist along the hand bone (m)
+
+
 def _box(ob):
     return SEAT_BOX.get(ob.name) or [Vector(c) for c in ob.bound_box]
 
@@ -699,8 +726,10 @@ def adjust_frame(frame, ob, pivot, adj, axes):
 
     adj keys: spin (deg, about the item's long axis), slide (m, hands move that
     far toward the far end, i.e. the item moves the other way), pitch (deg,
-    far end up about the hero's right axis), yaw (deg, far end swings forward
-    about the hero's up axis), all through the grip at pivot.
+    far end up, about the level axis across the haft), yaw (deg, far end swings forward
+    about the hero's up axis), roll (deg, about the hero's forward axis,
+    positive tips the top toward the hero's right), all through the grip at
+    pivot.
     """
     ext = [max(c[i] for c in _box(ob)) - min(c[i] for c in _box(ob)) for i in range(3)]
     ax = ext.index(max(ext))
@@ -708,20 +737,28 @@ def adjust_frame(frame, ob, pivot, adj, axes):
     u[ax] = 1.0
     if adj.get("spin"):
         frame = frame @ Matrix.Rotation(math.radians(adj["spin"]), 4, "XYZ"[ax])
-    far = frame.to_3x3() @ u
-    if (frame.translation + far - pivot).length < (frame.translation - far - pivot).length:
-        far = -far
-        u = -u
+    if ob.name in HEAD_FROM_SHAPE:  # long hafts held at the balance: "far" is ambiguous
+        u = u * SEAT_HEAD.get(ob.name, 1.0)
+        far = frame.to_3x3() @ u
+    else:
+        far = frame.to_3x3() @ u
+        if (frame.translation + far - pivot).length < (frame.translation - far - pivot).length:
+            far = -far
+            u = -u
     if adj.get("slide"):
         frame = frame @ Matrix.Translation(-u * adj["slide"])
     fwd, right, up = axes
     rot = Matrix.Identity(4)
     if adj.get("pitch"):
-        rot = Matrix.Rotation(math.radians(adj["pitch"]), 4, -right) @ rot
+        flat = Vector((far.x, far.y, 0.0))
+        tilt_axis = flat.normalized().cross(up) if flat.length > 1e-4 else right
+        rot = Matrix.Rotation(math.radians(adj["pitch"]), 4, tilt_axis) @ rot  # head up along its own heading
     if adj.get("yaw"):
         side = 1.0 if far.dot(right) >= 0 else -1.0
         rot = Matrix.Rotation(math.radians(adj["yaw"]) * side, 4, up) @ rot
-    if adj.get("pitch") or adj.get("yaw"):
+    if adj.get("roll"):
+        rot = Matrix.Rotation(math.radians(adj["roll"]), 4, fwd) @ rot
+    if adj.get("pitch") or adj.get("yaw") or adj.get("roll"):
         frame = Matrix.Translation(pivot) @ rot @ Matrix.Translation(-pivot) @ frame
     return frame
 
@@ -764,7 +801,13 @@ def seat_pose(arm, data, grips, adj=None):
         frame = (bw.to_3x3() @ f_inv @ rel.to_3x3()).to_4x4()
         frame.translation = bw.translation + bw.to_3x3() @ (f_inv @ rel.translation) * scale
         if adj and name.startswith(HELD) and not name.endswith("Shard"):
-            frame = adjust_frame(frame, ob, bw.translation, adj, hero_axes(arm))
+            # Turn in the clip's first posed frame, not at rest, so "pitch up" lifts the head
+            # in the hold itself (the hand is rotated very differently in each gait).
+            local = bw.inverted() @ frame
+            h0 = (Matrix(data["frames"][0]["rot"][parent]) @ fix[parent]).to_4x4()
+            pivot = h0.to_3x3() @ Vector((0.0, PALM_ALONG_HAND, 0.0))
+            posed = adjust_frame(h0 @ local, ob, pivot, adj, hero_axes(arm))
+            frame = bw @ (h0.inverted() @ posed)
         centre = sum(_box(ob), Vector()) / 8
         delta = frame @ Matrix.Translation(-centre) @ ob.matrix_world.inverted()
         pb = arm.pose.bones[grip]
@@ -847,7 +890,10 @@ def bake(arm, cls):
         arm.animation_data.action = act
         if isinstance(keys, str):  # a retargeted clip (MOCAP)
             data = clip(keys.split(":", 1)[1])
-            adj = HOLD_VARIANT.get(cls) if name in HOLDS else None
+            adj = None
+            if name in HOLDS and cls in HOLD_VARIANT:  # per-gait overrides: {"run": {...}}
+                adj = {k: v for k, v in HOLD_VARIANT[cls].items() if k not in HOLDS}
+                adj.update(HOLD_VARIANT[cls].get(name, {}))
             seats = seat_pose(arm, data, grips, adj)
             frames = retarget(arm, data)
             key_grips(arm, grips, seats, frames)
