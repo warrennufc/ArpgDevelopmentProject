@@ -280,8 +280,9 @@ def key_socket(arm, grip, frames, worlds, hands):
 def open_arms(arm, s, frames, solved, open_, side_dirs):
     """Carry the arms looser (M, 21 Dec "elbows too close to the body").
 
-    open_ = {"left": {"elbow": deg, "out": m, "fwd": m}, "right": {...}}: the hand
-    moves `out` metres away from the body (and `fwd` forward) by IK, rotation kept,
+    open_ = {"left": {"elbow": deg, "out": m, "fwd": m, "abduct": deg}, "right": {...}}: the hand
+    moves `out` metres away from the body (and `fwd` forward) by IK, rotation kept, and
+    `abduct` swings the hand out round the shoulder (keeps the elbow's bend),
     then the elbow turns `elbow` deg round the shoulder-to-wrist line, outward.
     side_dirs = {"Left": world vector pointing out of the body on that side, ...}.
     """
@@ -296,6 +297,12 @@ def open_arms(arm, s, frames, solved, open_, side_dirs):
             W = s[f]
             hand = W[side + "Hand"].copy()
             hand.translation = hand.translation + out_v
+            if o.get("abduct"):  # swing the whole arm out round the shoulder; the elbow keeps its bend
+                sh = W[side + "UpperArm"].translation
+                ax = side_dirs["fwd"] if side == "Left" else -side_dirs["fwd"]
+                swing_m = Matrix.Translation(sh) @ Matrix.Rotation(math.radians(o["abduct"]), 4, ax) @ \
+                    Matrix.Translation(-sh)
+                hand = swing_m @ hand
             W2 = dict(W)
             if deg:
                 sh = W[side + "UpperArm"].translation

@@ -694,7 +694,16 @@ HOLD_TUNE = {
     # drops until the wrist is near straight (mechanics.relax_wrists).
     # Diablo 3 Barbarian match (M, 21 Dec card: across the chest, his still 2) is now baked into the
     # source clips (PR 54 457ca0b, with open elbows), so only the wrist relax pass runs here
-    "warrior": {"relax": {"swing_cost": 0.3, "swing_move": 3, "swing_range": 60}},
+    "warrior": {"relax": {"swing_cost": 0.3, "swing_move": 3, "swing_range": 60},
+                # M 21 Dec 12:00: right elbow was inside the body -> turned 70 deg out (30-38 cm clear of the
+                # spine). 12:05 proportionate axe is baked into the source clips (PR 54 fc10aa5: hands 80 cm up
+                # the haft); on top of it yaw -20 tips the head back beside the head from the game camera and
+                # the hands sit 12 cm lower so the head top meets the hero's head top
+                "open": {"right": {"elbow": 70}},
+                "yaw": -20, "reach": [-0.04, 0.0, -0.12]},
+    # M 21 Dec 12:00: axe-and-targe weapon arm a little further out, skeans not so close together
+    "warrior_alt": {"open": {"right": {"abduct": 10}}},  # whole arm swung out ~9 cm, elbow keeps its bend
+    "ranger_alt": {"open": {"left": {"out": 0.04}, "right": {"out": 0.04}}},
     # string toward the archer, fist on the stave, top limb canted out of the face
     "ranger": {"spin": 180, "slide": -0.03, "roll": -20},
     # open elbows (M, 21 Dec) are baked into the source clips too (PR 54 open_elbows.py)
