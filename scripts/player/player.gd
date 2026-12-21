@@ -61,7 +61,9 @@ func _physics_process(delta: float) -> void:
 		if cursor != null and Input.is_action_pressed("move_to_cursor"):
 			set_move_target(cursor)
 			if Input.is_action_just_pressed("move_to_cursor"):
-				spawn_click_marker(cursor)
+				# Mark where the hero will stop, which is the click unless it
+				# was off the walkable ground.
+				spawn_click_marker(_move_target)
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var direction := IsometricCamera.screen_to_world_direction(input, camera_yaw_degrees)
@@ -147,10 +149,35 @@ func get_effective_move_speed() -> float:
 
 
 ## Sends the player walking to a world position (used by click-to-move and,
-## later, by scripted story moments).
+## later, by scripted story moments). A point the hero can't reach becomes
+## the nearest reachable one (#87).
 func set_move_target(point: Vector3) -> void:
-	_move_target = Vector3(point.x, global_position.y, point.z)
+	var reachable := reachable_point(point)
+	_move_target = Vector3(reachable.x, global_position.y, reachable.z)
 	_has_move_target = true
+
+
+## The nearest point on this world's navigation map, or the point itself when
+## the world has no live navigation region (unit tests, empty scenes). A level
+## that was just freed keeps its region in the map until the next sync, and
+## the map then answers the origin, so a point owned by no live node is ignored.
+func reachable_point(point: Vector3) -> Vector3:
+	if not is_inside_tree():
+		return point
+	var map := get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(map) == 0:
+		return point
+	var region := NavigationServer3D.map_get_closest_point_owner(map, point)
+	if not region.is_valid():
+		return point
+	if not is_instance_id_valid(NavigationServer3D.region_get_owner_id(region)):
+		return point
+	return NavigationServer3D.map_get_closest_point(map, point)
+
+
+## Where click-to-move is heading (meaningful while has_move_target()).
+func get_move_target() -> Vector3:
+	return _move_target
 
 
 func has_move_target() -> bool:
