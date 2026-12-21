@@ -72,6 +72,22 @@ python tools/animation/grip.py --blend /tmp/hero.blend --weapons emberfall_weapo
 
 Each weapon gets a `grip_<weapon>` action holding only that hand's finger bones. In Godot, layer it over every clip with a finger-bone filter, so a sword swing and a run both keep the grip. Weapons are moved to their fitted place in the hand; re-export the kit from that file.
 
+## Hand bones for holding weapons
+
+`tools/animation/hand_bones.py -- IN.glb OUT.glb` adds four bones (98 in all on the
+castaway) and is the last step, after Art's `half_joints.py`:
+
+- `LeftHandGrip` / `RightHandGrip`: a socket at the palm centre, no skin weights, Y along
+  the knuckle line. A weapon attached here can be re-seated per pose by keying the socket
+  alone. `--reparent` moves weapon objects from the Hand bone onto it.
+- `LeftPalm` / `RightPalm`: the little-finger side of the palm. The little finger hangs
+  from it and it is keyed from that finger's curl (up to 16 degrees), so the palm cups
+  round a haft when the fist closes and stays flat when the hand is open.
+
+The standard bones and their keys are untouched, so `hold_checks.py` gives the same table
+before and after. Skin influences stay at four per vertex. The maths is in
+`hand_bone_math.py` with tests in `tools/animation/tests`.
+
 ## Two-handed hold
 
 `tools/animation/two_hand.py` puts the off hand on a long weapon's shaft (the sparth) after `grip.py` has seated it in the main hand. It finds the shaft and the head, places the off hand 30 cm down the shaft with the same thumb direction, pins it there with a two-bone IK while each clip plays, and bakes the arm into `<clip>_2h`. Both hands' fingers are saved as `grip_<weapon>_2h`.
