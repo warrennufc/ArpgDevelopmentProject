@@ -9,7 +9,7 @@ On a plain white floor, moving the hero feels instant to start, short to stop an
 ## Feel
 
 - **Start:** the hero builds up to a run over about 0.32 s, with the push easing off as it nears top speed, and moves on the very first tick (M, 2026-12-19: smooth eased start, mirroring the click-to-move slow-down; replaces the earlier 0.1 s snap). No visible slide-in.
-- **Stop:** the hero stops in 0.075 s and under 0.25 m after input ends. Stopping must feel planted, not icy.
+- **Stop:** the hero stops in 0.075 s (**5 physics ticks at 60 Hz, 9 at 120 Hz**) and under 0.25 m after input ends. Stopping must feel planted, not icy.
 - **Turn:** a 180 degree turn reads as a quick pivot (about 0.13 s), not a snap and not a wide arc. Facing starts rotating on the first physics tick after aim input changes; the exponential smoothing never adds dead ticks.
 - **Input to action (#35):** movement starts on the physics tick that reads the input, or at the latest the next one (one physics tick: 16.7 ms at 60 Hz, 8.3 ms at 120 Hz, spec 0003). The same budget applies to facing and to stopping.
 - **Weight:** comes from animation (foot plants, a slight lean into acceleration), footstep sound on each plant and the eased build-up, never from a delay before the first step. Art and Audio hook into the `moving_changed` signal and footstep events.
@@ -50,25 +50,27 @@ On a plain white floor, moving the hero feels instant to start, short to stop an
 
 ## Numbers
 
-QA asserts the table values with a tolerance of ± 1 physics tick for times and the matching distance. Two kinds of test keep the code and this table together. **One data-match test** asserts that every `Player` and `IsometricCamera` export equals this table (today `test_player_movement.gd` copies `60.0` as a literal and passes against a stale spec; it is replaced by this). **Every other test reads the exports** (or the `data/` resource once it exists), never literals, so a deliberate tuning change fails in exactly one place: the data-match test, which Design updates with the table. The tick counts in this table (19 and 39) are derived values, re-derived whenever `acceleration` or `acceleration_ease` changes.
+QA asserts the table values with a tolerance of ± 1 physics tick for times and the matching distance. Two kinds of test keep the code and this table together. **One data-match test** asserts that each export named in the Export column below equals the Start value, and that `Player.camera_yaw_degrees` equals `IsometricCamera.yaw_degrees` (the player uses its copy to map WASD to the screen in `screen_to_world_direction`, so the two must never drift; `Player` has no pitch export because the mapping needs only yaw). Today `test_player_movement.gd` copies `60.0` as a literal and passes against a stale spec; this test replaces it. **Every other test reads the exports** (or the `data/` resource once it exists), never literals, so a deliberate tuning change fails in exactly one place: the data-match test, which Design updates with the table. The tick counts in this table (19 and 39 for the start, 5 and 9 for the stop) are derived values, re-derived whenever `acceleration`, `acceleration_ease` or `deceleration` changes. Tick counts follow the cross-spec convention: ceil(t × hz − 0.001), with the input tick counted as tick 1.
 
 All values are `@export` on `Player` or `IsometricCamera`, moving to a `data/` resource when classes get their own values.
 
-| Value | Start | Unit | Notes |
+| Export | Start | Unit | Notes |
 | --- | --- | --- | --- |
-| `move_speed` | 6.0 | m/s | Same for all three classes in the Alpha |
-| `max_speed_bonus` | +0.5 | fraction | Cap on summed bonuses: at most 9.0 m/s |
-| `min_speed_bonus` | -0.7 | fraction | Floor for slows: at least 1.8 m/s |
-| `acceleration` | 30.0 | m/s² | Push from standing (M, 2026-12-19) |
-| `acceleration_ease` | 0.35 | fraction | Share of `acceleration` still pushing at top speed; the push fades linearly with speed. Full speed from rest in **19 ticks (0.317 s) at 60 Hz, 39 ticks (0.325 s) at 120 Hz** |
-| `deceleration` | 80.0 | m/s² | New; stop distance 6² / (2 × 80) = 0.225 m |
-| `turn_speed` | 18.0 | 1/s | Exponential rate; about 90% of a turn in 0.13 s |
-| `arrive_distance` | 0.2 | m | Click to move |
-| `click_marker_time` | 0.4 | s | Ground marker shown where the player clicked |
-| `camera_yaw_degrees` | 45.0 | degrees | Fixed |
-| `camera_pitch_degrees` | 35.264 | degrees | Fixed |
-| `ortho_size` | 18.0 | m | Fixed; shows about 15 m around the hero |
-| `follow_speed` | 10.0 | 1/s | Exponential rate; about 95% caught up in 0.3 s |
+| `Player.move_speed` | 6.0 | m/s | Same for all three classes in the Alpha |
+| `Player.max_speed_bonus` | +0.5 | fraction | Cap on summed bonuses: at most 9.0 m/s |
+| `Player.min_speed_bonus` | -0.7 | fraction | Floor for slows: at least 1.8 m/s |
+| `Player.acceleration` | 30.0 | m/s² | Push from standing (M, 2026-12-19) |
+| `Player.acceleration_ease` | 0.35 | fraction | Share of `acceleration` still pushing at top speed; the push fades linearly with speed. Full speed from rest in **19 ticks (0.317 s) at 60 Hz, 39 ticks (0.325 s) at 120 Hz** |
+| `Player.deceleration` | 80.0 | m/s² | Stop from 6 m/s in 0.075 s = **5 ticks at 60 Hz (4.5 rounds up), 9 ticks at 120 Hz**. Stop distance 6² / (2 × 80) = 0.225 m is the continuous value; stepped at 60 Hz it is about 0.18 m (4.67 + 3.33 + 2.00 + 0.67 + 0 m/s, each × 1/60 s). The test bound is < 0.25 m |
+| `Player.turn_speed` | 18.0 | 1/s | Exponential rate; about 90% of a turn in 0.13 s |
+| `Player.arrive_distance` | 0.2 | m | Click to move |
+| `Player.click_marker_time` | 0.4 | s | Ground marker shown where the player clicked |
+| `Player.camera_yaw_degrees` | 45.0 | degrees | Fixed; must equal `IsometricCamera.yaw_degrees` |
+| `IsometricCamera.yaw_degrees` | 45.0 | degrees | Fixed |
+| `IsometricCamera.pitch_degrees` | 35.264 | degrees | Fixed |
+| `IsometricCamera.distance` | 40.0 | m | Fixed; orthographic, so it only keeps the near plane clear of tall props |
+| `IsometricCamera.ortho_size` | 18.0 | m | Fixed; shows about 15 m around the hero |
+| `IsometricCamera.follow_speed` | 10.0 | 1/s | Exponential rate; about 95% caught up in 0.3 s |
 
 ## Out of scope
 
@@ -79,7 +81,7 @@ Pathfinding around obstacles (straight lines on the Alpha floor; a navigation me
 **Unit tests (Gameplay adds them in `tests/unit/test_player_movement.gd`):**
 
 - From rest, stepping `compute_planar_velocity` with the `Player`'s own `move_speed`, `acceleration` and `acceleration_ease` reaches `move_speed` in 19 ticks at 60 Hz and 39 ticks at 120 Hz (± 1 tick) and never overshoots. The ramp is not a straight line, so there is no closed-form `ceil(...)` count; the expected ticks come from this table and are re-derived if a value changes. Worked example at 60 Hz: tick 1 adds 30 × 1/60 = 0.50 m/s; at 3 m/s the push is 30 × (1 - 0.65 × 0.5) = 20.25 m/s², so each tick adds 0.34 m/s; the last ticks near 6 m/s add 30 × 0.35 / 60 = 0.175 m/s.
-- With no input, speed drops to zero at the deceleration rate and the distance travelled stays under 0.25 m.
+- With no input, from `move_speed`, speed reaches zero in 5 ticks at 60 Hz and 9 ticks at 120 Hz (± 1 tick), and the distance travelled stays under 0.25 m (the stepped value is about 0.18 m at 60 Hz).
 - Diagonal input gives the same speed as straight input.
 - `get_effective_move_speed()` with bonuses +0.2 and +0.1 gives 7.8 m/s; bonuses summing past the cap give 9.0 m/s; a -0.9 slow gives 1.8 m/s; time to full speed is still 19 ticks at 60 Hz and 39 at 120 Hz, because acceleration scales with the same factor (checked at 7.8 and 9.0 m/s).
 - `screen_to_world_direction` maps W to screen-up for yaw 45 degrees.
@@ -93,4 +95,4 @@ Pathfinding around obstacles (straight lines on the Alpha floor; a navigation me
 - A click outside the floor sets the destination to the nearest reachable point on the floor (#87).
 - No jitter at `arrive_distance`: after arriving, the position stays the same over 30 physics ticks.
 
-**Playtest check (QA, 2 minutes on the test floor):** run a figure eight with WASD, then with click to move; tap a direction for one frame (the hero should take a short step and settle, not slide); reverse direction at full speed (pivot, no arc); confirm the hero never leaves the camera's inner third.
+**Playtest check (QA, 2 minutes on the test floor):** run a figure eight with WASD, then with click to move; tap a direction for one physics tick (as short a tap as you can) (the hero should take a short step and settle, not slide); reverse direction at full speed (pivot, no arc); confirm the hero never leaves the camera's inner third.
