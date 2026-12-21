@@ -1150,7 +1150,8 @@ def castaway_hair():
 
     def loose_flow(p, nrm, d, i, rng):  # lies along the skull away from the parting, then hangs
         loc, n2, _, dist = skin_tree.find_nearest(p)
-        if p.z < ear - 0.01 or dist is None or dist > 0.02:  # off the skull: straight down, a little back
+        if dist is None or (dist > 0.02 and p.y > cy - 0.06) or p.z < ear - 0.01 and p.y > cy - 0.06:
+            # off the skull behind the face: straight down, a little back
             return Vector((rng.uniform(-0.04, 0.04), 0.12, -1)).normalized()
         down = Vector((0, 0.15, -1))
         away = p - crown
@@ -1158,15 +1159,16 @@ def castaway_hair():
         away = away.normalized() if away.length > 1e-4 else Vector((0, 1, 0))
         top_w = max(0.0, min(1.0, (p.z - (ear + 0.04)) / 0.05))  # near the parting: comb away from it
         t = down * (1 - 0.6 * top_w) + away * 0.6 * top_w
-        if p.y < cy - 0.05 and p.z > brow_z:  # the front falls to the sides, clear of the face
-            t = Vector((math.copysign(0.8, p.x - HAIR_PART), 0.25, -0.6))
+        if p.y < cy - 0.03 and p.z > brow_z - 0.01:  # the front is swept back over the temples,
+            t = Vector((math.copysign(0.55, p.x - HAIR_PART), 0.8, -0.35))  # clear of the eyes and face
         t = t - n2 * t.dot(n2)  # along the skull surface, never out of it
         return (t.normalized() * 0.8 + d * 0.2).normalized()
 
-    def crop_flow(p, nrm, d, i, rng):  # short, swept back and a little to the sides
-        t = Vector((p.x * 2.0, 1.0, -0.15 if p.z > h0.z + 0.6 * H else -0.8)).normalized()
-        if t.dot(nrm) < 0:
-            t = t - nrm * t.dot(nrm) * 0.9
+    def crop_flow(p, nrm, d, i, rng):  # short, combed back and down, lying on the skull
+        _loc, n2, _, _dist = skin_tree.find_nearest(p)
+        n2 = n2 if n2 is not None else nrm
+        t = Vector((p.x * 1.5, 1.0, -0.4 if p.z > h0.z + 0.6 * H else -1.2))
+        t = t - n2 * t.dot(n2)
         return (t.normalized() * 0.8 + d * 0.2).normalized()
 
     def top_flow(p, nrm, d, i, rng):  # sweep back over the skull toward the tie, then hang as a tail
@@ -1196,10 +1198,10 @@ def castaway_hair():
 
     def top_len(p, rng):  # every lock reaches the tie, then the same tail: the tail ends level
         if HAIR_STYLE == "loose":  # tips end on one soft line: crown-to-tip length, shorter at the face
-            front = max(0.0, (cy - 0.04 - p.y) / 0.06)
-            return max(0.06, HAIR_LENGTH - (top - p.z) - 0.06 * front) * rng.uniform(0.94, 1.06)
+            front = min(1.0, max(0.0, (cy - 0.04 - p.y) / 0.06))
+            return max(0.06, HAIR_LENGTH - (top - p.z) - 0.1 * front) * rng.uniform(0.94, 1.06)
         if HAIR_STYLE == "crop":
-            return rng.uniform(0.04, 0.065)
+            return rng.uniform(0.03, 0.05)
         return ((tie - p).length * 1.05 + HAIR_TAIL) * rng.uniform(0.95, 1.05)
 
     long_ = HAIR_STYLE == "loose" or HAIR_TAIL > 0.12
