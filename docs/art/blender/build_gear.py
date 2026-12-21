@@ -1059,7 +1059,9 @@ def castaway_hair():
     cuts = [(Vector((0, yf, zf)), n, side),
             (Vector((0.0, cy - 0.02, ear)), Vector((0, -0.6, -1)).normalized(), side)]  # clear of the ears
     # cropped sides and back: the scalp shell itself, close to the skin
-    base = shell("Head_HairBase", {"Head"}, cuts, 0.004, 0.003, M["hair"], relax=6, rag=(0.006, 0.0, 5))
+    # thin and close, with only a fine broken edge: a 6 mm torn edge read as a jagged blue shell at
+    # the nape in close-ups (QA on #61)
+    base = shell("Head_HairBase", {"Head"}, cuts, 0.003, 0.0015, M["hair"], relax=6, rag=(0.0015, 0.0, 5))
     back_y = max(v.co.y for v in BODY.data.vertices if abs(v.co.z - (h0.z + 0.45 * H)) < 0.01)
     tie = Vector((0, back_y + 0.012, h0.z + 0.42 * H))  # where the top hair is tied at the back
     halfw = 0.065  # width of the long strip on top (sides stay short)
@@ -1092,7 +1094,8 @@ def castaway_hair():
 
     top_hair, top_cards = locks("Head_Hair", top_roots, top_flow, count=2600 if not BEARD else 2150, length=top_len,
                                 width=(0.009, 0.015), segs=8, lift=0.006, seed=7, taper=0.5, kink=0.02,
-                                tip=1.5, mass=(0.5, 4000), card=(M["haircards"], 4), edge=(hair_edge, 0.015))
+                                tip=1.5, mass=(0.5, 4000), card=(M["haircards"], 4), edge=(hair_edge, 0.015),
+                                mass_stop=lambda q: q.y > tie.y + 0.006)  # the hanging tail is cards only
     if not BEARD:  # clean-shaven (M, 20 Dec: "remove the beard entirely"); beard code kept below
         cards = join("Head_HairCards", [top_cards, eyebrows()])
         bind(cards)
@@ -1319,7 +1322,7 @@ def eyebrows():
 
 def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, taper=0.85, flat=0.4,
           kink=0.18, tip=1.0, mass=None, card=None, edge=None, conform=0.0, hug=False, root=0.25,
-          inside=None, clump=0.0, clump_n=60):
+          inside=None, clump=0.0, clump_n=60, mass_stop=None):
     """Hair locks: tapered, flattened three-sided tubes grown from ROOTS (point, normal), each step
     steered by FLOW(p, n, d, i, rng) and kept just off the skin. LENGTH is a (min, max) range or a
     function (p, rng). Rigid on the Head bone.
@@ -1340,7 +1343,9 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
     HUG keeps every point within about twice its gap of the skin (short hairs on a curved surface,
     such as brows, follow the curve instead of leaving it on a tangent). ROOT is the card width at
     the root as a share of the full width (narrow roots soften a hairline; wider ones avoid a
-    sawtooth along a beard's cheek line). INSIDE(q) -> bool rejects scattered roots outside a line."""
+    sawtooth along a beard's cheek line). INSIDE(q) -> bool rejects scattered roots outside a line.
+    MASS_STOP(q) -> bool ends the volume at the first point past which it is true, so loose hair (a
+    hanging tail) is cards only and no solid slab shows between the strands."""
     from mathutils.bvhtree import BVHTree
 
     rng = random.Random(seed)
@@ -1382,7 +1387,7 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
     def tube(b, pts, ups, w, n_sides, fl, shrink):
         rings, up = [], ups[0]
         for i, c in enumerate(pts):
-            tg = (pts[min(i + 1, segs)] - pts[max(i - 1, 0)]).normalized()
+            tg = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
             up = (up - tg * up.dot(tg))  # parallel transport: no flips away from the skin
             up = up.normalized() if up.length > 1e-6 else ups[i]
             sd = tg.cross(up).normalized()
@@ -1471,8 +1476,11 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
             tube(bm, pts, ups, w, sides, flat, 1.0)
         if mb is not None:  # the volume follows the lock but stops short of its tip
             sunk = [c - u * w * 0.6 for c, u in zip(pts, ups)]  # sits under the locks, toward the skin
+            n_m = len(pts)
+            if mass_stop:  # keep one point past the stop so the volume's end tucks under the cards
+                n_m = next((i + 1 for i in range(2, len(pts)) if mass_stop(pts[i])), n_m)
             # near the outline the volume thins and sinks so its edge hides under the cards
-            tube(mb, [pts[0] - ups[0] * lift * (2 - fade)] + sunk[1:], ups, w, 6, 0.7,
+            tube(mb, ([pts[0] - ups[0] * lift * (2 - fade)] + sunk[1:])[:n_m], ups[:n_m], w, 6, 0.7,
                  mass[0] * (0.12 + 0.88 * fade ** 1.5))
     me = bpy.data.meshes.new(name + ("Cards" if card else ""))
     if card:

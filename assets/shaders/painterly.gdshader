@@ -17,6 +17,8 @@ uniform sampler2D normal_tex : hint_roughness_normal, filter_linear_mipmap;
 uniform bool use_normal = false;
 uniform float normal_strength = 0.6;
 // Emission follows glTF: texture (white when absent) x emissive colour x strength.
+// PLACEHOLDER (#71): the ember's emission clips to near-white yellow under Filmic at the
+// strength PainterlyLook passes (EMISSION_SCALE 3.0); no tonemap-aware handling yet.
 // A colour-only glow (ember, rune) therefore still lights up; energy 0 keeps it dark.
 uniform sampler2D emission_tex : source_color, hint_default_white;
 uniform vec3 emission_color : source_color = vec3(1.0);

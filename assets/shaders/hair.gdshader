@@ -13,8 +13,9 @@ render_mode cull_disabled, depth_draw_opaque;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, hint_default_white;
 uniform vec4 albedo_color : source_color = vec4(1.0);
 uniform float alpha_cut = 0.4;
-uniform float saturation = 1.0;
-uniform float value_lift = 0.85;
+// PLACEHOLDER (#110): the lit crown still reads light brown; next lever is the strand texture.
+uniform float saturation = 0.8; // below 1: dark brown, not auburn, under the warm key
+uniform float value_lift = 1.0; // 0.85 lifted dark brown to caramel under the key light
 uniform float root_dark = 0.45; // how dark the roots get (0 = no change)
 uniform float root_length = 0.35; // share of the strand that fades from root shade to full colour
 uniform float tip_lift = 0.12;
@@ -24,8 +25,10 @@ uniform float band_softness = 0.12;
 uniform vec3 sky_fill : source_color = vec3(0.42, 0.5, 0.72);
 uniform vec3 ground_fill : source_color = vec3(0.36, 0.28, 0.22);
 uniform float fill_strength = 0.3;
-uniform vec3 spec1_color : source_color = vec3(0.95, 0.92, 0.85);
-uniform float spec1_strength = 0.12;
+// dark brown hair: the primary highlight is a soft warm sheen, not a white band (a pale 0.12 white
+// highlight turned the crown blond and sparkled white on thin strands; QA on #61)
+uniform vec3 spec1_color : source_color = vec3(0.78, 0.66, 0.52);
+uniform float spec1_strength = 0.045;
 uniform float spec1_power = 160.0;
 uniform float spec1_shift = 0.12;
 uniform float spec2_strength = 0.16;

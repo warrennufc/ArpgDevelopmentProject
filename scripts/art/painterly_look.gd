@@ -9,8 +9,11 @@ extends RefCounted
 ## eyes ("Eye*") stay as imported, everything else painterly.gdshader.
 ## Non-hair materials that use transparency (alpha scissor, blend, hash) are
 ## left as imported, because painterly.gdshader is opaque and would fill in
-## torn edges and cut-outs. Running apply() twice is safe: already restyled
-## surfaces are ShaderMaterials and are skipped.
+## torn edges and cut-outs. PLACEHOLDER (#70): those cut-out materials (the torn
+## rags) keep the stock imported look until painterly.gdshader has an alpha
+## scissor variant, so they don't match the painted finish yet.
+## Running apply() twice is safe: already restyled surfaces are ShaderMaterials
+## and are skipped.
 
 const PAINTERLY := preload("res://assets/shaders/painterly.gdshader")
 const HAIR := preload("res://assets/shaders/hair.gdshader")
@@ -36,6 +39,8 @@ const SKIN_PARAMS := {
 ## toward a paler, greyer beige before the warm key light lands on it.
 const SKIN_TINT := Color(0.9, 0.97, 0.95)
 ## Painterly emission for an imported multiplier of 1.0 (keeps the ember bright).
+## PLACEHOLDER (#71): at 3.0 the ember's orange clips to a near-white yellow blob under
+## Filmic tonemapping; the value and the ember's colour still need a tonemap-aware pass.
 const EMISSION_SCALE := 3.0
 
 
