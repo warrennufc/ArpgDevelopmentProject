@@ -352,7 +352,7 @@ def _haft_in_hand(arm, weapon):
 
 
 def settle(arm, cls, action_name, key_frames, start, end, legs=True, reach=None, relax=False, open_=None,
-           side_dirs=None):
+           side_dirs=None, off_flip=False):
     """Per-frame pass over the active action: planted feet and two-handed grip.
 
     legs=False leaves the feet alone (retargeted clips already plant them).
@@ -412,6 +412,8 @@ def settle(arm, cls, action_name, key_frames, start, end, legs=True, reach=None,
         spacing = (_palm(first, "Left") - _palm(first, "Right")).dot(haft0)
         if abs(spacing) < 0.2:
             spacing = 0.32 if spacing >= 0 else -0.32
+        if off_flip:  # off hand on the other side of the weapon hand (e.g. toward the head)
+            spacing = -spacing
         for f in frames:
             W = s[f]
             haft = (W["RightHand"].to_3x3() @ haft_local).normalized()

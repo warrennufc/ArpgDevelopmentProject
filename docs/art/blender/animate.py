@@ -697,11 +697,15 @@ HOLD_TUNE = {
     # relax (M, 21 Dec "wrist too open"): each hand rolls round the haft and the elbow lifts or
     # drops until the wrist is near straight (mechanics.relax_wrists); the run trades a little wrist
     # for less arm pump
-    "warrior": {"reach": [0.10, -0.06, 0.26], "slide": 0.45, "pitch": 26, "spin": 60, "yaw": -10,
+    # Diablo 3 Barbarian match (M, 21 Dec: "match the Barbarian 1-for-1", his still 2): haft across
+    # the chest, rising to the hero's right at ~45 deg, head above shoulder height, hands at the
+    # chest; relax keeps the wrists straight, open sets the elbows (swarm rounds b1-b2)
+    "warrior": {"reach": [0.08, -0.10, 0.22], "slide": 0.20, "pitch": 4, "spin": 60, "yaw": -10,
                 "relax": {"swing_cost": 0.3, "swing_move": 3, "swing_range": 60},
-                "open": {"left": {"elbow": 50}, "right": {"elbow": 20}},
-                "run": {"pitch": 26, "reach": [0.10, -0.06, 0.26],
-                        "relax": {"swing_cost": 0.5, "swing_move": 3, "swing_range": 30}}},
+                "open": {"left": {"elbow": 50}, "right": {"elbow": 70}},  # right elbow off the chest
+                "run": {"pitch": 16, "reach": [0.08, -0.10, 0.26]}},
+    # the upright alternative (still 4): pitch 45, yaw -10, slide 0.55, reach [0.08, -0.20, 0.22],
+    # run pitch 49 reach [0.08, -0.20, 0.26]
     # string toward the archer, fist on the stave, top limb canted out of the face
     "ranger": {"spin": 180, "slide": -0.03, "roll": -20, "open": OPEN_35},
     # open (M, 21 Dec "elbows too close to the body"): elbows turned outward round the
@@ -772,7 +776,9 @@ def adjust_frame(frame, ob, pivot, adj, axes):
         rot = Matrix.Rotation(math.radians(adj["yaw"]) * side, 4, up) @ rot
     if adj.get("roll"):
         rot = Matrix.Rotation(math.radians(adj["roll"]), 4, fwd) @ rot
-    if adj.get("pitch") or adj.get("yaw") or adj.get("roll"):
+    if adj.get("turn"):  # about the hero's up axis, positive carries the hero's right toward the front
+        rot = Matrix.Rotation(math.radians(adj["turn"]), 4, up) @ rot
+    if adj.get("pitch") or adj.get("yaw") or adj.get("roll") or adj.get("turn"):
         frame = Matrix.Translation(pivot) @ rot @ Matrix.Translation(-pivot) @ frame
     return frame
 
@@ -924,7 +930,8 @@ def bake(arm, cls):
                          "fwd": (to_arm @ fwd).normalized()}
             mechanics.settle(arm, cls, name, frames, frames[0], frames[-1], legs=False, reach=reach,
                              relax=(adj or {}).get("relax", False),
-                             open_=(adj or {}).get("open"), side_dirs=side_dirs)
+                             open_=(adj or {}).get("open"), side_dirs=side_dirs,
+                             off_flip=bool((adj or {}).get("off_flip")))
             if bow is not None:
                 mechanics.key_bow(bow[0], name, {frames[0]: 0.0, frames[-1]: 0.0})
             for t_ in tracks:
