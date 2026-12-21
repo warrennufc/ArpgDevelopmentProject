@@ -17,10 +17,12 @@ Status: PROPOSED by the Act 3 level agent on 2026-12-21 (first agent to need it)
 
 ## Building a zone
 
-Zones are hand-laid (M's design: linear instanced zones joined by waypoints). The layout JSON is written by hand; a generator turns it into the scene, and the result is checked in as a fixed level. Re-run the generator only after editing the JSON, and look at the diff.
+Zones are hand-laid (M's design: linear instanced zones joined by waypoints, one way through each; see "One way through" below). The layout JSON is written by hand; a generator turns it into the scene, and the result is checked in as a fixed level. Re-run the generator only after editing the JSON, and look at the diff.
 
 ```
-# plan image + layout checks (connectivity, pack count, path length)
+# plan image + layout checks (connectivity, path length, and the linear-route
+# checks in "One way through" below: dead ends, packs off the route, pack gaps,
+# mob density). It exits non-zero when a check fails.
 python3 tools/world/levels/zone_plan.py data/world/levels/act3/doirewood.json docs/world/levels/act3/doirewood/plan_layout.png
 
 # build the scene. Needs a real renderer: MultiMesh instance buffers are not
@@ -91,11 +93,42 @@ Plan coordinates are metres with x east and y north (north up on every plan). In
 
 ## Rules every zone follows
 
+- **One way through.** One route from the entrance to the exit, no dead-end branches, detail along the route, packs spread along it (rules and limits in "One way through" below; `zone_plan.py` checks them).
 - **Sized for the camera and for packs.** Corridors 5 to 9 m, clearings 20 to 60 m across (about one screen), chokepoints 1.5 to 3 m. At least 12 packs per zone. M: "dangerous, neither too open nor too small".
 - **Nothing tall between the camera and the floor.** A tree of height H hides ground up to 1.41 H behind it; the generator only plants trees whose crown band (4 m either side) cannot cover walkable ground.
 - **Graphical ambience (M, 2026-12-21).** Water reflection (SSR), particle animation, ambient colour, grading and SSAO, and motivated lighting where every light has a visible source.
 - **Palette.** Orange only for fire, embers and beacons; hostile green only for the hostile; telegraph red reserved.
 - **Performance.** 60 fps at 1080p on an RTX 2060-class GPU with a screen full of mobs: chunked terrain and foliage so the camera culls what it cannot see; low-poly foliage; one shadowed fire light per area.
+
+## One way through: linear routes, detailed ground (M, 2026-12-21)
+
+M's direction for every combat zone in every act: "some linearity towards the layout, and then having complexity in the detail, and allowing enough mobs per area to make sense, rather than having these sprawling areas that make you backtrack. So I'd like to avoid backtracking for starters."
+
+So a zone is **one route from the entrance to the exit**, and the richness goes into the ground along it, not into side branches.
+
+1. **One route, always forward.** Every clearing, set piece and landmark sits on the way from the entrance to the exit. The hero never walks back over cleared ground to make progress or to reach optional content. The route may bend and fold to fill the bounds, but each step takes the hero further along it.
+2. **No dead-end branches.** Optional fights (rares, elites, a reward cache) go on the route instead:
+   - a set-piece clearing the route passes through (the elite holds the way on, like a gate fight);
+   - an **alcove** off the route no deeper than **15 m** (half a screen), so it is seen and cleared in passing;
+   - a **fork that rejoins** further on (gate or breach, ford or bridge). Both arms lead forward, neither dead-ends, and the longer arm is at most about a third longer than the shorter.
+3. **Complexity in the detail.** A linear route is not a plain corridor. Vary the width (5 to 9 m lanes, 20 to 60 m clearings, 1.5 to 3 m chokepoints), the height (climbs, drops, steps, banks), the cover (stones, carts, crystals, hags), the crossings (planks, fords, masts), the lanes inside a clearing (islands, ruins and pools that split it into two or three ways across) and the dressing. Every screen of route (about 32 m) has at least one thing to notice: a pack, a landmark, a crossing or a change of ground.
+4. **Enough mobs, spread along the route.** A pack every 15 to 30 m of route on average, never more than **45 m** of route without one (up to **60 m** from the player spawn, for a calm start), and **18 to 40 mobs per 100 m** of route. Pack size fits the space: 2 to 4 in a lane, 4 to 8 in a clearing, the big fights in the set-piece clearings. The last stretch before the exit has a fight too.
+5. **Elites and rewards guard the route.** An elite stands in a set-piece clearing the hero must cross, never in a side room. A reward sits in an alcove or at the far side of a fight on the route.
+6. **The waypoint stays near the middle.** A death respawns the hero at the zone entrance and killed mobs stay dead, so on a linear route the run back to the fight is short, over cleared ground, and the waypoint saves the rest.
+7. **Towns are not combat zones.** The act towns are hubs and do not follow these rules.
+
+### The check
+
+`zone_plan.py` measures this from the layout and fails the layout if it breaks a limit:
+
+| Check | How it is measured | Limit |
+| --- | --- | --- |
+| Dead ends | For each walkable metre, the extra walking to visit it on the way from the spawn to the exit, halved (a dead end of depth k costs 2k): `(d_spawn + d_exit - route) / 2`. The plan image paints any ground past the limit red | 15 m |
+| Packs off the route | The same measure at each pack | 15 m |
+| Pack gaps | Each pack's distance along the route; the longest stretch with no pack | 45 m (60 m from the spawn) |
+| Mob density | All mobs per 100 m of route | 18 to 40 |
+
+A zone may set a different limit with a `"linear"` object in its layout (same keys as `LINEAR` in `zone_plan.py`) only with the reason in its `_doc` and Design's sign-off in the PR. The audit of the first four zones against these rules is in [linear-audit.md](linear-audit.md).
 
 ## Shared systems still missing (PLACEHOLDER, issue #125)
 
