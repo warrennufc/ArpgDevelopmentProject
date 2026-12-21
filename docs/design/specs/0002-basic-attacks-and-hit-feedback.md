@@ -41,7 +41,7 @@ Each class's basic attack for its Alpha weapon (Warrior two-handed axe, Ranger b
 
 ## Numbers
 
-Values live in one `AttackData` resource per attack in `data/skills/`, which is the only home for attack timing. The `SkillFx` resources from PR #32 hold presentation only and read their contact time from `AttackData`, never from their own constants (spec 0004 §3). Spec 0005 (PR #51) lists a weapon `attack_time` in `data/items/gear_bases.json` for tooltips (0.85 s for axes); it is a derived copy, and PR #51 adds a CI test in `tests/unit/test_gear_tables.gd` that each base's `attack_time` equals the `total_time` of its class basic `AttackData`, so the two cannot drift. Attack speed bonuses later scale all phases together.
+Values live in one `AttackData` resource per attack in `data/skills/`, which is the only home for attack timing. The `SkillFx` resources from PR #32 hold presentation only and read their contact time from `AttackData`, never from their own constants (spec 0004 §3). Spec 0005 (PR #51) lists a weapon `attack_time` in `data/items/gear_bases.json` for tooltips (0.85 s for axes); it is a derived copy. **Required of PR #51 (owner Design, not yet delivered):** a test in `tests/unit/test_gear_tables.gd` that each base's `attack_time` equals the `total_time` of its class basic `AttackData`, so the two cannot drift. Until it lands, QA checks the 0.85 / 0.65 / 0.70 s values by hand on #51. Attack speed bonuses later scale all phases together.
 
 | Value | Warrior axe | Ranger bow | Mage staff | Notes |
 | --- | --- | --- | --- | --- |
@@ -65,7 +65,7 @@ Values live in one `AttackData` resource per attack in `data/skills/`, which is 
 
 Why these numbers: range does not enter DPS, so cutting the axe from 3.0 m to 2.5 m leaves every DPS figure unchanged; the Warrior makes up the 0.5 m with melee magnetism (reach + 2.0 m, spec 0004 §2). The Warrior trades a slower swing for the highest single-target DPS and hits everything in its arc, because it must stand in melee. The Ranger's DPS is close behind at a safe range. The Mage hits the hardest groups (the burst) and has the lowest single-target DPS. Balance is tuned against the test mobs in #6; a standard test mob should take about 4 s of basic attacks to kill alone.
 
-**Time to kill, PLACEHOLDER (#6 sets the chaser's life, #67 the timings).** The chaser has no life value yet, so this table shows the 4 s target at an assumed 80 life, and at 100 life to show how sensitive it is. Time to kill = (hits − 1) × total + windup, with hits = ceil(life / damage), no crits and every hit landing. Spec #6 picks the life value so all three classes land between 3.5 and 5 s; at 100 life the staff misses that by 0.9 s, so #6 should not go above about 90 without retuning damage.
+**Time to kill, PLACEHOLDER (#6 sets the chaser's life, #67 the timings).** The chaser has no life value yet, so this table shows the 4 s target at an assumed 80 life, and at 100 life to show how sensitive it is. Time to kill = (hits − 1) × total + windup, with hits = ceil(life / damage), no crits and every hit landing. Spec #6 picks the life value so all three classes land between 3.5 and 5 s. With these damage numbers that window is **73 to 84 life**: below 73 the axe kills in 3 hits (2.95 s), and from 85 the staff needs 8 hits (7 × 0.70 + 0.32 = 5.22 s). At 100 life the staff misses 5 s by 0.92 s.
 
 | Test mob life | Warrior axe (18) | Ranger bow (13) | Mage staff (12) |
 | --- | --- | --- | --- |
