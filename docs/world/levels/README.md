@@ -37,6 +37,8 @@ ZONE_SHOTS=1 ZONE_HOLD=0.4 xvfb-run -a godot --path . --rendering-driver vulkan 
 
 `build_zone.gd` is written so other acts can reuse it: its terrain, edge walls, pools, togher planks, navmesh, markers, lighting and atmosphere all come from the JSON. Zone-specific dressing (oaks and bog for Act 3) lives in `_build_foliage` and `_build_props`; add your act's dressing beside it, keyed on the layout, rather than forking the script.
 
+An act whose look is too different for that (Act 4's walled city) names a **dresser** in its layout: `"dresser": "res://tools/world/levels/dress_city.gd"`. The dresser then supplies the ground colour and shader, the environment mood, all set dressing and the extra atmosphere, while terrain, collision, navigation, water, lights and markers stay shared in `build_zone.gd`. A layout `"bank": {"rise", "max"}` keeps the ground beside the floor low (house plots, fields) instead of raising wooded banks. Landmarks with a `"block"` radius and `"obstacles": [[x, y, r]]` cut holes in the navmesh so mobs path round them. `zone_preview.tscn` takes `ZONE=res://scenes/zones/actN/<zone>.tscn` and then reads its capture shots from the layout's `"preview_shots"`.
+
 ## Coordinates
 
 Plan coordinates are metres with x east and y north (north up on every plan). In Godot a plan point (x, y) at height h is `Vector3(x, h, -y)`. The fixed camera looks from the south-east toward the north-west (yaw 45, pitch 35.264, orthographic size 18), so one screen shows about **32 x 31 m of ground**.

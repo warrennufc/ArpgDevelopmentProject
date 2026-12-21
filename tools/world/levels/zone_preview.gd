@@ -5,6 +5,8 @@ extends Node3D
 ## Walk it:   godot --path . res://tools/world/levels/zone_preview.tscn
 ## Capture:   ZONE_SHOTS=1 godot --path . --fixed-fps 60 --write-movie out/f.png \
 ##                res://tools/world/levels/zone_preview.tscn
+## Another zone: ZONE=res://scenes/zones/act4/rathsolas.tscn; its shots then come
+## from the layout's "preview_shots" (data/world/levels/actN/<zone>.json).
 ## With ZONE_SHOTS set, the hero is moved to each shot in turn (plan x, y) and
 ## held there for HOLD seconds, so every shot ends on a settled frame; the frame
 ## numbers are printed. PLACEHOLDER mob stand-ins (dark capsules) fill each pack
@@ -43,6 +45,13 @@ var _hold := float(OS.get_environment("ZONE_HOLD")) if OS.has_environment("ZONE_
 
 
 func _ready() -> void:
+	if OS.has_environment("ZONE"):
+		zone_path = OS.get_environment("ZONE")
+		var layout := zone_path.replace("res://scenes/zones/", "res://data/world/levels/")
+		layout = layout.replace(".tscn", ".json")
+		if FileAccess.file_exists(layout):
+			var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(layout))
+			shots = data.get("preview_shots", shots)
 	var only := OS.get_environment("ZONE_SHOTS")
 	if only.length() > 1:
 		shots = shots.filter(func(s: Array) -> bool: return s[0] in only.split(","))
@@ -87,8 +96,7 @@ func _add_standins(zone: Node) -> void:
 			mi.position = marker.position + Vector3(cos(a) * r, 0.85, sin(a) * r)
 			if tier in ["rare", "elite"]:
 				mi.scale = Vector3.ONE * (1.25 if tier == "rare" else 1.8)
-				mi.position.y = 0.85 * mi.scale.y
-				mi.position += marker.position * 0.0
+				mi.position.y = marker.position.y + 0.85 * mi.scale.y
 			add_child(mi)
 
 
