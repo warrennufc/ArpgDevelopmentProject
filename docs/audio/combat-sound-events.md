@@ -23,8 +23,10 @@ References and qualities matched:
 
 ## The marker names
 
-Markers are Godot animation markers (`Animation.add_marker`) on each clip, at
-60 fps frame accuracy, named `<event>` or `<event>:<side>`. Animation's tools
+Markers are Godot animation markers (`Animation.add_marker`) on each clip, placed
+on the clip frame of the event and named `<event>` or `<event>:<side>`. The bridge
+fires on the first physics tick at or after the marker (ticks, not render frames,
+per the cross-spec rule; 120 Hz once #107 lands). Animation's tools
 also list them in the clip metadata JSON (`sound_events`) so Audio can test them
 without opening the glb.
 

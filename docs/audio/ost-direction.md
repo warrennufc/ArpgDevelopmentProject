@@ -124,8 +124,8 @@ Bagpipes and recorder are close to the real thing.
 
 | Sketch | Use | Instruments | Loudness (preview) |
 |---|---|---|---|
-| 1. Strand at Low Tide (1b with wind and sea) | Exploration | Pipe drone, viol pedal, breathy flute, harp, distant recorder | -16 LUFS, LRA 10.5 (1b: 5.2) |
-| 2. Ballywrack Hearth | Town | Harp air in 3/4, lute, vielle, viol | -16 LUFS, LRA 8.6 |
-| 3. The Wrack Mother | Boss | Massed pipes in octaves, frame drums, timpani, low strings, choir; phase 2 a minor third up | -16 LUFS, LRA 8.8 |
+| 1. Strand at Low Tide (1b with wind and sea) | Exploration | Pipe drone, viol pedal, breathy flute, harp, distant recorder | -16.1 LUFS, LRA 10.5 (1b: 5.2) |
+| 2. Ballywrack Hearth | Town | Harp air in 3/4, lute, vielle, viol | -16.1 LUFS, LRA 8.5 |
+| 3. The Wrack Mother | Boss | Massed pipes in octaves, frame drums, timpani, low strings, choir; phase 2 a minor third up | -16.1 LUFS, LRA 8.9 |
 
-Previews are at -16 LUFS for listening on a phone; game stems go in at -23.
+Previews are at -16 LUFS for listening on a phone (measured with ffmpeg ebur128 on the mp4s); game stems go in at -23.
