@@ -297,12 +297,20 @@ def rubble_mat(name, c_lo, c_hi, lime=0.35, soot=0.0, scale=(3.8, 3.8, 7.2), ren
     rel2 = math_(n, l, "ADD", math_(n, l, "MULTIPLY", mn.outputs["Fac"], 1.2), rel)
     damp = mrange(n, l, rel2, 0.7, 1.9, 0.75, 0.0)
     col = mixc(n, l, damp, col, (0.03, 0.045, 0.017, 1))
+    ao = n.new("ShaderNodeAmbientOcclusion")
+    ao.inputs["Distance"].default_value = 0.12
+    ao.samples = 8
+    col = mixc(n, l, math_(n, l, "MULTIPLY", math_(n, l, "SUBTRACT", 1.0, ao.outputs["AO"]), 0.8), col, (0.01, 0.01, 0.01, 1))
+    pit = node(n, "ShaderNodeTexNoise", Scale=55.0, Detail=4.0)
+    l.new(pos, pit.inputs["Vector"])
+    col = mixc(n, l, mrange(n, l, pit.outputs["Fac"], 0.62, 0.72, 0.0, 0.45), col, (0.03, 0.03, 0.028, 1))
     l.new(col, b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 0.86
+    l.new(mrange(n, l, sep.outputs[1], 0.0, 1.0, 0.72, 0.95), b.inputs["Roughness"])
     b.inputs["Specular IOR Level"].default_value = 0.3
     # pillowed stones, recessed mortar, fine pitting
     pil = mrange(n, l, edge, 0.01, 0.2)
     h = math_(n, l, "MULTIPLY_ADD", grain.outputs["Fac"], 0.35, math_(n, l, "MULTIPLY", pil, math_(n, l, "SUBTRACT", 1.0, math_(n, l, "MULTIPLY", lime_m, 0.7))))
+    h = math_(n, l, "SUBTRACT", h, math_(n, l, "MULTIPLY", mrange(n, l, pit.outputs["Fac"], 0.62, 0.72), 0.15))
     bp = node(n, "ShaderNodeBump", Strength=0.3, Distance=0.03)
     l.new(h, bp.inputs["Height"])
     l.new(bp.outputs[0], b.inputs["Normal"])
@@ -1929,9 +1937,9 @@ def fire_volume(name, loc, size, strength=14.0, smoke=0.0):
     return o
 
 
-def smoke_column(x, y, z, r, hgt, density, lean=(0.25, 0.1), name="Smoke"):
+def smoke_column(x, y, z, r, hgt, density, lean=(0.25, 0.1), name="Smoke", glow=0.0, spread=1.8):
     bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=True, segments=20, radius1=r, radius2=r * 1.8, depth=hgt)
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=20, radius1=r, radius2=r * spread, depth=hgt)
     o = from_bm(name, bm)
     o.location = (x + lean[0] * hgt * 0.5, y + lean[1] * hgt * 0.5, z + hgt / 2)
     o.rotation_euler = (-math.atan(lean[1]), math.atan(lean[0]), 0)
@@ -1940,7 +1948,7 @@ def smoke_column(x, y, z, r, hgt, density, lean=(0.25, 0.1), name="Smoke"):
     vp = n.new("ShaderNodeVolumePrincipled")
     vp.inputs["Color"].default_value = (0.07, 0.065, 0.06, 1)
     tc = n.new("ShaderNodeTexCoord")
-    tx = node(n, "ShaderNodeTexNoise", Scale=1.6, Detail=6.0, Roughness=0.6)
+    tx = node(n, "ShaderNodeTexNoise", Scale=1.1, Detail=8.0, Roughness=0.62, Distortion=0.9)
     l.new(tc.outputs["Object"], tx.inputs["Vector"])
     sp = n.new("ShaderNodeSeparateXYZ")
     l.new(tc.outputs["Object"], sp.inputs[0])
@@ -1950,9 +1958,14 @@ def smoke_column(x, y, z, r, hgt, density, lean=(0.25, 0.1), name="Smoke"):
     rad = n.new("ShaderNodeVectorMath")
     rad.operation = "LENGTH"
     l.new(cxy.outputs[0], rad.inputs[0])
-    edge = mrange(n, l, rad.outputs["Value"], 1.0, 0.3)
-    d = math_(n, l, "MULTIPLY", edge, mrange(n, l, tx.outputs["Fac"], 0.42, 0.72, 0.0, density))
+    wob = math_(n, l, "MULTIPLY_ADD", tx.outputs["Fac"], 1.6, rad.outputs["Value"])
+    edge = mrange(n, l, wob, 1.7, 0.9)
+    d = math_(n, l, "MULTIPLY", edge, mrange(n, l, tx.outputs["Fac"], 0.47, 0.75, 0.0, density))
     l.new(d, vp.inputs["Density"])
+    if glow:  # underlit by the fire: strong orange-red at the base, fading up the column
+        vp.inputs["Emission Color"].default_value = (1.0, 0.3, 0.08, 1)
+        low = math_(n, l, "POWER", mrange(n, l, sp.outputs["Z"], -1.0, -0.55, 1.0, 0.0), 2.0)
+        l.new(math_(n, l, "MULTIPLY", math_(n, l, "MULTIPLY", low, d), glow), vp.inputs["Emission Strength"])
     l.new(vp.outputs[0], n["Material Output"].inputs["Volume"])
     o.data.materials.append(m)
     o.visible_shadow = False
@@ -2029,7 +2042,7 @@ for h in burning[:1]:
     for op in [op for op in h["fronts"] if op[2] >= 3.0][:2]:  # flames licking out of the upper windows
         fire_volume("WindowFire", M @ Vector(((op[0] + op[1]) / 2, 0.15, op[2] - 0.35)), 0.7, strength=13.0, smoke=0.3)
     fire_volume("HouseFire2", M @ Vector((h["W"] * 0.3, -3.5, 3.2)), 1.3, strength=12.0)
-    smoke_column(p.x - 1.5, p.y, p.z + 3.5, 2.2, 30, 0.35, lean=(0.15, 0.25), name="HouseSmoke")
+    smoke_column(p.x - 1.5, p.y, p.z + 3.5, 2.2, 30, 0.35, lean=(0.15, 0.25), name="HouseSmoke", glow=7.0, spread=3.0)
 # a fire still alive inside a shop on the east side: light spilling out of its arch onto the street
 east = [h for h in houses if h["p0"].x > 0 and h["state"] != "gutted" and 10 < h["p0"].y < 30 and any((op[5] if len(op) > 5 else "") == "door" and op[1] - op[0] > 1.3 for op in h["fronts"])]
 for h in east[:1]:
@@ -2056,7 +2069,7 @@ for k in range(140):
     stone_hull(eb, Vector((p.x, p.y, G(p.x, p.y) + rnd.uniform(0.0, 0.25))), rnd.uniform(0.015, 0.04), k, flat=0.6)
 from_bm("Embers", eb, EMBER)
 fire_volume("HeapFire", Vector((heap.x, heap.y, G(heap.x, heap.y))), 0.8, strength=10.0, smoke=0.3)
-smoke_column(heap.x, heap.y, G(heap.x, heap.y) + 1.5, 0.9, 24, 0.25, lean=(0.2, 0.3), name="HeapSmoke")
+smoke_column(heap.x, heap.y, G(heap.x, heap.y) + 1.5, 0.9, 24, 0.25, lean=(0.2, 0.3), name="HeapSmoke", glow=5.0, spread=3.0)
 # an iron brazier by the tholsel arcade, still burning
 bz = Vector((-7.0, SQ_Y1 - 2.0, 0))
 lathe("Brazier", [(0.0, 0.55), (0.12, 0.55), (0.32, 0.72), (0.34, 0.95), (0.3, 0.95), (0.28, 0.75), (0.0, 0.62)], 14, IRON).location = (bz.x, bz.y, G(bz.x, bz.y))
@@ -2254,6 +2267,26 @@ for k in range(1500):
     L = rnd.uniform(0.08, 0.22)
     beam(st, Vector((x, y, G(x, y) + 0.012)), Vector((x + L * math.cos(a), y + L * math.sin(a), G(x, y) + 0.012)), 0.004, 0.003, bevel=0)
 from_bm("Straw", st, STRAW)
+frng = random.Random(404)
+burners = [h for h in houses if h["state"] != "roofed" and 8.0 < h["p0"].y < 64.0 and abs(h["p0"].x) < 20]
+frng.shuffle(burners)
+for k, h in enumerate(burners[:7]):
+    M, W, D = h["M"], h["W"], h["D"]
+    for z_ in (1.4, 4.4):  # a fire on each floor lights the inside walls, which show through every opening
+        lt = bpy.data.lights.new(f"Burn{k}_{z_}", "POINT")
+        lt.energy = frng.uniform(1800, 4200) * (1.0 if z_ > 2 else 0.6)
+        lt.color = (1.0, frng.uniform(0.2, 0.28), 0.06)
+        lt.shadow_soft_size = 1.2
+        lo = obj(f"Burn{k}_{z_}", lt)
+        lo.location = M @ Vector((W * frng.uniform(0.3, 0.7), -frng.uniform(1.5, 3.0), z_))
+    eb2 = bmesh.new()  # embers glowing on the floor inside
+    for j in range(60):
+        p_ = M @ Vector((frng.uniform(0.6, W - 0.6), -frng.uniform(0.8, D - 0.8), 0))
+        stone_hull(eb2, Vector((p_.x, p_.y, h["z0"] + frng.uniform(-0.05, 0.2))), frng.uniform(0.03, 0.08), j, flat=0.5)
+    from_bm(f"BurnEmbers{k}", eb2, EMBER)
+    if k < 4:
+        top = M @ Vector((W / 2, -D / 2, h["E"] + 1.0))
+        smoke_column(top.x, top.y, top.z, 2.6, 30, 0.45, lean=(frng.uniform(-0.1, 0.25), 0.3), name=f"BurnSmoke{k}", glow=9.0, spread=3.6)
 from_bm("CharredTimber", char_bm, CHAR)
 from_bm("OakBoards", oak_bm, OAK)
 from_bm("IronWork", iron_bm, IRON)

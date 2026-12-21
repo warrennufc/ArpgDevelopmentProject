@@ -2,7 +2,7 @@
 
 For: M's direction, 2026-12-20 18:15 UK: inspiration for every zone named in the writing, photoreal enough to feel like you are standing there. This is the second Rathsolas pack. The first ([2026-12-20-act4-rathsolas-approach](../2026-12-20-act4-rathsolas-approach/notes.md), PR #104) shows the road to the gate and the breach. This one goes inside the walls: the burned High Street climbing to the market square, and the market cross close up with the tholsel behind it. These are standalone concept art, not a game view. World, Art and Design read the place from them, and the isometric layout comes later.
 
-Both images come from one scene, `01_high_street.py` (`CAM=street` or `CAM=cross`). `02_market_cross.py` re-runs it with the cross camera. The script is self-contained: no `exec`, no `pickle`, no cache files (QA's security notes on #104). Rendered with Cycles at 1600x900, 48 samples, denoised, then `python ash_post.py in.png out.jpg [ash] [shadow_lift]` (falling ash, a soft vignette, grain; no rain, because the city is dry and smouldering). Building the scene takes about 15 seconds and each frame about 6 to 7 minutes on 4 CPU cores.
+Both images come from one scene, `01_high_street.py` (`CAM=street` or `CAM=cross`). `02_market_cross.py` re-runs it with the cross camera. The script is self-contained: no `exec`, no `pickle`, no cache files (QA's security notes on #104). Rendered with Cycles at 1600x900, 48 samples, denoised, then `python ash_post.py in.png out.jpg [ash] [shadow_lift]` (01: `1.0 1.3`, 02: `0.8 1.1`) (falling ash, a soft vignette, grain; no rain, because the city is dry and smouldering). Building the scene takes about 15 seconds and each frame about 6 to 7 minutes on 4 CPU cores.
 
 ## References first
 Sources and phrasing are in the [Act 4 reference file](../reference/act4-rathsolas.md), section "The high street, the market square and the cross".
@@ -32,10 +32,12 @@ Brief: a low eye level at the south-east corner of the square, close to the cros
 3. **Pass 3 (full size).** Problems: pixel-stair edges on every arch (the wall grid cut round the opening); the shrouded dead read as white dough figures; the splinters still glowed too much; the lime patches looked like camouflage blotches; stones still outlined like paving. **Fixes:** the grid vertices round each opening snapped onto the true arch or rectangle outline; the shrouds rebuilt as a sheet draped over a body shape on the bier in a stained linen; splinters dimmed to dark crystal with a faint vein; one large coherent lime area per wall with peeling, flatter bedded stones, softer edges.
 4. **Pass 4 (full size).** Problem: arches still stepped, because the corners of kept cells that lay inside an opening were never moved. **Fix:** every vertex shared by a kept cell and an opening cell is now pushed along a ray from the opening's centre onto its outline (`facade()`), inside or outside.
 
+5. **Pass 5, M's notes (2026-12-21 07:20 UK).** M: it gives a town-centre feel, but wants better stone and the house fires to have a warm red glow, as in the Act 1 packs. **Fixes:** fires on both floors of seven burned houses, so every window and door glows red-orange and throws light across the street; embers on their floors; billowing smoke plumes over four of them, lit red-orange only near their base (the first try read as straight light beams, so the plumes were widened, warped and their glow kept low); redder firelight. Stone: shadowed joints (ambient occlusion), fine pitting and a different roughness per stone. The before/after sheet now shows pass 1, the first final and this version.
+
 ## Known gaps (honest)
-- **The street image is dark on the right** and the low end needed a shadow lift in post (`ash_post.py ... 1.0 1.35`). A brighter sky would grey the walls; a better answer is more practical light (another fire, a lit window) on the east side.
+- **The low end still gets a small shadow lift in post** (`ash_post.py ... 1.0 1.3` for 01, `0.8 1.1` for 02).
 - **The wall stone is still procedural.** Up close it reads as bedded rubble, but the stones are a shader, not modelled; corners and broken tops show no individual stones.
-- **The house fire on the street is mostly a glow.** The flames are inside the shell and the jettied house in front hides its windows from this camera.
+- **The house fires are light and glow, not visible flames** in most windows; only the shop, heap and brazier fires show flame.
 - **The laundry reads as small flat squares** rather than shirts and sheets with weight.
 - **The tholsel roof is still lighter than slate should be** under this sky, and the slate courses do not show at this distance.
 - **The shrouds are pale at the edge of the frame** in 02, and the biers are plain boards.
