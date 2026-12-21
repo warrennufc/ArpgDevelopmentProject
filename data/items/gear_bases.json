@@ -1053,7 +1053,7 @@
    "level_req": 1,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 8
+    "mana_barrier": 8
    }
   },
   {
@@ -1066,7 +1066,7 @@
    "level_req": 1,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 14
+    "mana_barrier": 14
    }
   },
   {
@@ -1079,7 +1079,7 @@
    "level_req": 1,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 7
+    "mana_barrier": 7
    }
   },
   {
@@ -1092,7 +1092,7 @@
    "level_req": 1,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 7
+    "mana_barrier": 7
    }
   },
   {
@@ -1105,7 +1105,7 @@
    "level_req": 11,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 11
+    "mana_barrier": 11
    }
   },
   {
@@ -1118,7 +1118,7 @@
    "level_req": 11,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 21
+    "mana_barrier": 21
    }
   },
   {
@@ -1131,7 +1131,7 @@
    "level_req": 11,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 10
+    "mana_barrier": 10
    }
   },
   {
@@ -1144,7 +1144,7 @@
    "level_req": 11,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 10
+    "mana_barrier": 10
    }
   },
   {
@@ -1157,7 +1157,7 @@
    "level_req": 21,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 17
+    "mana_barrier": 17
    }
   },
   {
@@ -1170,7 +1170,7 @@
    "level_req": 21,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 31
+    "mana_barrier": 31
    }
   },
   {
@@ -1183,7 +1183,7 @@
    "level_req": 21,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 15
+    "mana_barrier": 15
    }
   },
   {
@@ -1196,7 +1196,7 @@
    "level_req": 21,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 15
+    "mana_barrier": 15
    }
   },
   {
@@ -1209,7 +1209,7 @@
    "level_req": 31,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 25
+    "mana_barrier": 25
    }
   },
   {
@@ -1222,7 +1222,7 @@
    "level_req": 31,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 46
+    "mana_barrier": 46
    }
   },
   {
@@ -1235,7 +1235,7 @@
    "level_req": 31,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 22
+    "mana_barrier": 22
    }
   },
   {
@@ -1248,7 +1248,7 @@
    "level_req": 31,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 22
+    "mana_barrier": 22
    }
   },
   {
@@ -1261,7 +1261,7 @@
    "level_req": 41,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 37
+    "mana_barrier": 37
    }
   },
   {
@@ -1274,7 +1274,7 @@
    "level_req": 41,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 67
+    "mana_barrier": 67
    }
   },
   {
@@ -1287,7 +1287,7 @@
    "level_req": 41,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 32
+    "mana_barrier": 32
    }
   },
   {
@@ -1300,7 +1300,7 @@
    "level_req": 41,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 32
+    "mana_barrier": 32
    }
   },
   {
@@ -1313,7 +1313,7 @@
    "level_req": 51,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 55
+    "mana_barrier": 55
    }
   },
   {
@@ -1326,7 +1326,7 @@
    "level_req": 51,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 100
+    "mana_barrier": 100
    }
   },
   {
@@ -1339,7 +1339,7 @@
    "level_req": 51,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 47
+    "mana_barrier": 47
    }
   },
   {
@@ -1352,7 +1352,7 @@
    "level_req": 51,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 47
+    "mana_barrier": 47
    }
   },
   {
@@ -1365,7 +1365,7 @@
    "level_req": 61,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 81
+    "mana_barrier": 81
    }
   },
   {
@@ -1378,7 +1378,7 @@
    "level_req": 61,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 148
+    "mana_barrier": 148
    }
   },
   {
@@ -1391,7 +1391,7 @@
    "level_req": 61,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 70
+    "mana_barrier": 70
    }
   },
   {
@@ -1404,7 +1404,7 @@
    "level_req": 61,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 70
+    "mana_barrier": 70
    }
   },
   {
@@ -1417,7 +1417,7 @@
    "level_req": 71,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 120
+    "mana_barrier": 120
    }
   },
   {
@@ -1430,7 +1430,7 @@
    "level_req": 71,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 219
+    "mana_barrier": 219
    }
   },
   {
@@ -1443,7 +1443,7 @@
    "level_req": 71,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 104
+    "mana_barrier": 104
    }
   },
   {
@@ -1456,7 +1456,7 @@
    "level_req": 71,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 104
+    "mana_barrier": 104
    }
   },
   {
@@ -1469,7 +1469,7 @@
    "level_req": 81,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 178
+    "mana_barrier": 178
    }
   },
   {
@@ -1482,7 +1482,7 @@
    "level_req": 81,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 324
+    "mana_barrier": 324
    }
   },
   {
@@ -1495,7 +1495,7 @@
    "level_req": 81,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 154
+    "mana_barrier": 154
    }
   },
   {
@@ -1508,7 +1508,7 @@
    "level_req": 81,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 154
+    "mana_barrier": 154
    }
   },
   {
@@ -1521,7 +1521,7 @@
    "level_req": 91,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 263
+    "mana_barrier": 263
    }
   },
   {
@@ -1534,7 +1534,7 @@
    "level_req": 91,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 479
+    "mana_barrier": 479
    }
   },
   {
@@ -1547,7 +1547,7 @@
    "level_req": 91,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 228
+    "mana_barrier": 228
    }
   },
   {
@@ -1560,7 +1560,7 @@
    "level_req": 91,
    "attribute_tag": "intellect",
    "implicit": {
-    "mana_shield": 228
+    "mana_barrier": 228
    }
   },
   {
@@ -2226,7 +2226,7 @@
    ],
    "implicit": {
     "armor": 10,
-    "mana_shield": 4
+    "mana_barrier": 4
    }
   },
   {
@@ -2244,7 +2244,7 @@
    ],
    "implicit": {
     "armor": 20,
-    "mana_shield": 8
+    "mana_barrier": 8
    }
   },
   {
@@ -2262,7 +2262,7 @@
    ],
    "implicit": {
     "armor": 9,
-    "mana_shield": 4
+    "mana_barrier": 4
    }
   },
   {
@@ -2280,7 +2280,7 @@
    ],
    "implicit": {
     "armor": 9,
-    "mana_shield": 4
+    "mana_barrier": 4
    }
   },
   {
@@ -2298,7 +2298,7 @@
    ],
    "implicit": {
     "armor": 16,
-    "mana_shield": 7
+    "mana_barrier": 7
    }
   },
   {
@@ -2316,7 +2316,7 @@
    ],
    "implicit": {
     "armor": 29,
-    "mana_shield": 12
+    "mana_barrier": 12
    }
   },
   {
@@ -2334,7 +2334,7 @@
    ],
    "implicit": {
     "armor": 13,
-    "mana_shield": 6
+    "mana_barrier": 6
    }
   },
   {
@@ -2352,7 +2352,7 @@
    ],
    "implicit": {
     "armor": 13,
-    "mana_shield": 6
+    "mana_barrier": 6
    }
   },
   {
@@ -2370,7 +2370,7 @@
    ],
    "implicit": {
     "armor": 23,
-    "mana_shield": 10
+    "mana_barrier": 10
    }
   },
   {
@@ -2388,7 +2388,7 @@
    ],
    "implicit": {
     "armor": 43,
-    "mana_shield": 18
+    "mana_barrier": 18
    }
   },
   {
@@ -2406,7 +2406,7 @@
    ],
    "implicit": {
     "armor": 20,
-    "mana_shield": 9
+    "mana_barrier": 9
    }
   },
   {
@@ -2424,7 +2424,7 @@
    ],
    "implicit": {
     "armor": 20,
-    "mana_shield": 9
+    "mana_barrier": 9
    }
   },
   {
@@ -2442,7 +2442,7 @@
    ],
    "implicit": {
     "armor": 34,
-    "mana_shield": 15
+    "mana_barrier": 15
    }
   },
   {
@@ -2460,7 +2460,7 @@
    ],
    "implicit": {
     "armor": 63,
-    "mana_shield": 27
+    "mana_barrier": 27
    }
   },
   {
@@ -2478,7 +2478,7 @@
    ],
    "implicit": {
     "armor": 30,
-    "mana_shield": 13
+    "mana_barrier": 13
    }
   },
   {
@@ -2496,7 +2496,7 @@
    ],
    "implicit": {
     "armor": 30,
-    "mana_shield": 13
+    "mana_barrier": 13
    }
   },
   {
@@ -2514,7 +2514,7 @@
    ],
    "implicit": {
     "armor": 51,
-    "mana_shield": 22
+    "mana_barrier": 22
    }
   },
   {
@@ -2532,7 +2532,7 @@
    ],
    "implicit": {
     "armor": 93,
-    "mana_shield": 40
+    "mana_barrier": 40
    }
   },
   {
@@ -2550,7 +2550,7 @@
    ],
    "implicit": {
     "armor": 44,
-    "mana_shield": 19
+    "mana_barrier": 19
    }
   },
   {
@@ -2568,7 +2568,7 @@
    ],
    "implicit": {
     "armor": 44,
-    "mana_shield": 19
+    "mana_barrier": 19
    }
   },
   {
@@ -2586,7 +2586,7 @@
    ],
    "implicit": {
     "armor": 76,
-    "mana_shield": 32
+    "mana_barrier": 32
    }
   },
   {
@@ -2604,7 +2604,7 @@
    ],
    "implicit": {
     "armor": 138,
-    "mana_shield": 59
+    "mana_barrier": 59
    }
   },
   {
@@ -2622,7 +2622,7 @@
    ],
    "implicit": {
     "armor": 66,
-    "mana_shield": 28
+    "mana_barrier": 28
    }
   },
   {
@@ -2640,7 +2640,7 @@
    ],
    "implicit": {
     "armor": 66,
-    "mana_shield": 28
+    "mana_barrier": 28
    }
   },
   {
@@ -2658,7 +2658,7 @@
    ],
    "implicit": {
     "armor": 112,
-    "mana_shield": 48
+    "mana_barrier": 48
    }
   },
   {
@@ -2676,7 +2676,7 @@
    ],
    "implicit": {
     "armor": 204,
-    "mana_shield": 88
+    "mana_barrier": 88
    }
   },
   {
@@ -2694,7 +2694,7 @@
    ],
    "implicit": {
     "armor": 97,
-    "mana_shield": 42
+    "mana_barrier": 42
    }
   },
   {
@@ -2712,7 +2712,7 @@
    ],
    "implicit": {
     "armor": 97,
-    "mana_shield": 42
+    "mana_barrier": 42
    }
   },
   {
@@ -2730,7 +2730,7 @@
    ],
    "implicit": {
     "armor": 166,
-    "mana_shield": 71
+    "mana_barrier": 71
    }
   },
   {
@@ -2748,7 +2748,7 @@
    ],
    "implicit": {
     "armor": 302,
-    "mana_shield": 130
+    "mana_barrier": 130
    }
   },
   {
@@ -2766,7 +2766,7 @@
    ],
    "implicit": {
     "armor": 144,
-    "mana_shield": 62
+    "mana_barrier": 62
    }
   },
   {
@@ -2784,7 +2784,7 @@
    ],
    "implicit": {
     "armor": 144,
-    "mana_shield": 62
+    "mana_barrier": 62
    }
   },
   {
@@ -2802,7 +2802,7 @@
    ],
    "implicit": {
     "armor": 246,
-    "mana_shield": 105
+    "mana_barrier": 105
    }
   },
   {
@@ -2820,7 +2820,7 @@
    ],
    "implicit": {
     "armor": 447,
-    "mana_shield": 192
+    "mana_barrier": 192
    }
   },
   {
@@ -2838,7 +2838,7 @@
    ],
    "implicit": {
     "armor": 212,
-    "mana_shield": 91
+    "mana_barrier": 91
    }
   },
   {
@@ -2856,7 +2856,7 @@
    ],
    "implicit": {
     "armor": 212,
-    "mana_shield": 91
+    "mana_barrier": 91
    }
   },
   {
@@ -3522,7 +3522,7 @@
    ],
    "implicit": {
     "dodge": 7,
-    "mana_shield": 4
+    "mana_barrier": 4
    }
   },
   {
@@ -3540,7 +3540,7 @@
    ],
    "implicit": {
     "dodge": 12,
-    "mana_shield": 8
+    "mana_barrier": 8
    }
   },
   {
@@ -3558,7 +3558,7 @@
    ],
    "implicit": {
     "dodge": 6,
-    "mana_shield": 4
+    "mana_barrier": 4
    }
   },
   {
@@ -3576,7 +3576,7 @@
    ],
    "implicit": {
     "dodge": 6,
-    "mana_shield": 4
+    "mana_barrier": 4
    }
   },
   {
@@ -3594,7 +3594,7 @@
    ],
    "implicit": {
     "dodge": 10,
-    "mana_shield": 7
+    "mana_barrier": 7
    }
   },
   {
@@ -3612,7 +3612,7 @@
    ],
    "implicit": {
     "dodge": 18,
-    "mana_shield": 12
+    "mana_barrier": 12
    }
   },
   {
@@ -3630,7 +3630,7 @@
    ],
    "implicit": {
     "dodge": 8,
-    "mana_shield": 6
+    "mana_barrier": 6
    }
   },
   {
@@ -3648,7 +3648,7 @@
    ],
    "implicit": {
     "dodge": 8,
-    "mana_shield": 6
+    "mana_barrier": 6
    }
   },
   {
@@ -3666,7 +3666,7 @@
    ],
    "implicit": {
     "dodge": 15,
-    "mana_shield": 10
+    "mana_barrier": 10
    }
   },
   {
@@ -3684,7 +3684,7 @@
    ],
    "implicit": {
     "dodge": 27,
-    "mana_shield": 18
+    "mana_barrier": 18
    }
   },
   {
@@ -3702,7 +3702,7 @@
    ],
    "implicit": {
     "dodge": 13,
-    "mana_shield": 9
+    "mana_barrier": 9
    }
   },
   {
@@ -3720,7 +3720,7 @@
    ],
    "implicit": {
     "dodge": 13,
-    "mana_shield": 9
+    "mana_barrier": 9
    }
   },
   {
@@ -3738,7 +3738,7 @@
    ],
    "implicit": {
     "dodge": 22,
-    "mana_shield": 15
+    "mana_barrier": 15
    }
   },
   {
@@ -3756,7 +3756,7 @@
    ],
    "implicit": {
     "dodge": 39,
-    "mana_shield": 27
+    "mana_barrier": 27
    }
   },
   {
@@ -3774,7 +3774,7 @@
    ],
    "implicit": {
     "dodge": 19,
-    "mana_shield": 13
+    "mana_barrier": 13
    }
   },
   {
@@ -3792,7 +3792,7 @@
    ],
    "implicit": {
     "dodge": 19,
-    "mana_shield": 13
+    "mana_barrier": 13
    }
   },
   {
@@ -3810,7 +3810,7 @@
    ],
    "implicit": {
     "dodge": 32,
-    "mana_shield": 22
+    "mana_barrier": 22
    }
   },
   {
@@ -3828,7 +3828,7 @@
    ],
    "implicit": {
     "dodge": 58,
-    "mana_shield": 40
+    "mana_barrier": 40
    }
   },
   {
@@ -3846,7 +3846,7 @@
    ],
    "implicit": {
     "dodge": 27,
-    "mana_shield": 19
+    "mana_barrier": 19
    }
   },
   {
@@ -3864,7 +3864,7 @@
    ],
    "implicit": {
     "dodge": 27,
-    "mana_shield": 19
+    "mana_barrier": 19
    }
   },
   {
@@ -3882,7 +3882,7 @@
    ],
    "implicit": {
     "dodge": 48,
-    "mana_shield": 32
+    "mana_barrier": 32
    }
   },
   {
@@ -3900,7 +3900,7 @@
    ],
    "implicit": {
     "dodge": 86,
-    "mana_shield": 59
+    "mana_barrier": 59
    }
   },
   {
@@ -3918,7 +3918,7 @@
    ],
    "implicit": {
     "dodge": 41,
-    "mana_shield": 28
+    "mana_barrier": 28
    }
   },
   {
@@ -3936,7 +3936,7 @@
    ],
    "implicit": {
     "dodge": 41,
-    "mana_shield": 28
+    "mana_barrier": 28
    }
   },
   {
@@ -3954,7 +3954,7 @@
    ],
    "implicit": {
     "dodge": 70,
-    "mana_shield": 48
+    "mana_barrier": 48
    }
   },
   {
@@ -3972,7 +3972,7 @@
    ],
    "implicit": {
     "dodge": 127,
-    "mana_shield": 88
+    "mana_barrier": 88
    }
   },
   {
@@ -3990,7 +3990,7 @@
    ],
    "implicit": {
     "dodge": 61,
-    "mana_shield": 42
+    "mana_barrier": 42
    }
   },
   {
@@ -4008,7 +4008,7 @@
    ],
    "implicit": {
     "dodge": 61,
-    "mana_shield": 42
+    "mana_barrier": 42
    }
   },
   {
@@ -4026,7 +4026,7 @@
    ],
    "implicit": {
     "dodge": 104,
-    "mana_shield": 71
+    "mana_barrier": 71
    }
   },
   {
@@ -4044,7 +4044,7 @@
    ],
    "implicit": {
     "dodge": 189,
-    "mana_shield": 130
+    "mana_barrier": 130
    }
   },
   {
@@ -4062,7 +4062,7 @@
    ],
    "implicit": {
     "dodge": 90,
-    "mana_shield": 62
+    "mana_barrier": 62
    }
   },
   {
@@ -4080,7 +4080,7 @@
    ],
    "implicit": {
     "dodge": 90,
-    "mana_shield": 62
+    "mana_barrier": 62
    }
   },
   {
@@ -4098,7 +4098,7 @@
    ],
    "implicit": {
     "dodge": 154,
-    "mana_shield": 105
+    "mana_barrier": 105
    }
   },
   {
@@ -4116,7 +4116,7 @@
    ],
    "implicit": {
     "dodge": 279,
-    "mana_shield": 192
+    "mana_barrier": 192
    }
   },
   {
@@ -4134,7 +4134,7 @@
    ],
    "implicit": {
     "dodge": 133,
-    "mana_shield": 91
+    "mana_barrier": 91
    }
   },
   {
@@ -4152,7 +4152,7 @@
    ],
    "implicit": {
     "dodge": 133,
-    "mana_shield": 91
+    "mana_barrier": 91
    }
   },
   {
@@ -4169,7 +4169,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 8,
+    "mana_barrier": 8,
     "armor": 6
    }
   },
@@ -4187,7 +4187,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 15,
+    "mana_barrier": 15,
     "armor": 11
    }
   },
@@ -4205,7 +4205,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 7,
+    "mana_barrier": 7,
     "armor": 5
    }
   },
@@ -4223,7 +4223,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 7,
+    "mana_barrier": 7,
     "armor": 5
    }
   },
@@ -4241,7 +4241,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 12,
+    "mana_barrier": 12,
     "armor": 9
    }
   },
@@ -4259,7 +4259,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 22,
+    "mana_barrier": 22,
     "armor": 16
    }
   },
@@ -4277,7 +4277,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 10,
+    "mana_barrier": 10,
     "armor": 8
    }
   },
@@ -4295,7 +4295,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 10,
+    "mana_barrier": 10,
     "armor": 8
    }
   },
@@ -4313,7 +4313,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 18,
+    "mana_barrier": 18,
     "armor": 13
    }
   },
@@ -4331,7 +4331,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 32,
+    "mana_barrier": 32,
     "armor": 24
    }
   },
@@ -4349,7 +4349,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 15,
+    "mana_barrier": 15,
     "armor": 12
    }
   },
@@ -4367,7 +4367,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 15,
+    "mana_barrier": 15,
     "armor": 12
    }
   },
@@ -4385,7 +4385,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 26,
+    "mana_barrier": 26,
     "armor": 20
    }
   },
@@ -4403,7 +4403,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 47,
+    "mana_barrier": 47,
     "armor": 36
    }
   },
@@ -4421,7 +4421,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 22,
+    "mana_barrier": 22,
     "armor": 17
    }
   },
@@ -4439,7 +4439,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 22,
+    "mana_barrier": 22,
     "armor": 17
    }
   },
@@ -4457,7 +4457,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 38,
+    "mana_barrier": 38,
     "armor": 29
    }
   },
@@ -4475,7 +4475,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 70,
+    "mana_barrier": 70,
     "armor": 53
    }
   },
@@ -4493,7 +4493,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 33,
+    "mana_barrier": 33,
     "armor": 25
    }
   },
@@ -4511,7 +4511,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 33,
+    "mana_barrier": 33,
     "armor": 25
    }
   },
@@ -4529,7 +4529,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 57,
+    "mana_barrier": 57,
     "armor": 43
    }
   },
@@ -4547,7 +4547,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 104,
+    "mana_barrier": 104,
     "armor": 79
    }
   },
@@ -4565,7 +4565,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 49,
+    "mana_barrier": 49,
     "armor": 38
    }
   },
@@ -4583,7 +4583,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 49,
+    "mana_barrier": 49,
     "armor": 38
    }
   },
@@ -4601,7 +4601,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 84,
+    "mana_barrier": 84,
     "armor": 64
    }
   },
@@ -4619,7 +4619,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 153,
+    "mana_barrier": 153,
     "armor": 116
    }
   },
@@ -4637,7 +4637,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 73,
+    "mana_barrier": 73,
     "armor": 55
    }
   },
@@ -4655,7 +4655,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 73,
+    "mana_barrier": 73,
     "armor": 55
    }
   },
@@ -4673,7 +4673,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 125,
+    "mana_barrier": 125,
     "armor": 95
    }
   },
@@ -4691,7 +4691,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 227,
+    "mana_barrier": 227,
     "armor": 172
    }
   },
@@ -4709,7 +4709,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 108,
+    "mana_barrier": 108,
     "armor": 82
    }
   },
@@ -4727,7 +4727,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 108,
+    "mana_barrier": 108,
     "armor": 82
    }
   },
@@ -4745,7 +4745,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 184,
+    "mana_barrier": 184,
     "armor": 140
    }
   },
@@ -4763,7 +4763,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 335,
+    "mana_barrier": 335,
     "armor": 256
    }
   },
@@ -4781,7 +4781,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 160,
+    "mana_barrier": 160,
     "armor": 121
    }
   },
@@ -4799,7 +4799,7 @@
     "strength"
    ],
    "implicit": {
-    "mana_shield": 160,
+    "mana_barrier": 160,
     "armor": 121
    }
   },
@@ -4817,7 +4817,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 8,
+    "mana_barrier": 8,
     "dodge": 4
    }
   },
@@ -4835,7 +4835,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 15,
+    "mana_barrier": 15,
     "dodge": 7
    }
   },
@@ -4853,7 +4853,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 7,
+    "mana_barrier": 7,
     "dodge": 3
    }
   },
@@ -4871,7 +4871,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 7,
+    "mana_barrier": 7,
     "dodge": 3
    }
   },
@@ -4889,7 +4889,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 12,
+    "mana_barrier": 12,
     "dodge": 6
    }
   },
@@ -4907,7 +4907,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 22,
+    "mana_barrier": 22,
     "dodge": 10
    }
   },
@@ -4925,7 +4925,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 10,
+    "mana_barrier": 10,
     "dodge": 5
    }
   },
@@ -4943,7 +4943,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 10,
+    "mana_barrier": 10,
     "dodge": 5
    }
   },
@@ -4961,7 +4961,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 18,
+    "mana_barrier": 18,
     "dodge": 8
    }
   },
@@ -4979,7 +4979,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 32,
+    "mana_barrier": 32,
     "dodge": 15
    }
   },
@@ -4997,7 +4997,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 15,
+    "mana_barrier": 15,
     "dodge": 7
    }
   },
@@ -5015,7 +5015,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 15,
+    "mana_barrier": 15,
     "dodge": 7
    }
   },
@@ -5033,7 +5033,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 26,
+    "mana_barrier": 26,
     "dodge": 12
    }
   },
@@ -5051,7 +5051,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 47,
+    "mana_barrier": 47,
     "dodge": 22
    }
   },
@@ -5069,7 +5069,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 22,
+    "mana_barrier": 22,
     "dodge": 11
    }
   },
@@ -5087,7 +5087,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 22,
+    "mana_barrier": 22,
     "dodge": 11
    }
   },
@@ -5105,7 +5105,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 38,
+    "mana_barrier": 38,
     "dodge": 18
    }
   },
@@ -5123,7 +5123,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 70,
+    "mana_barrier": 70,
     "dodge": 33
    }
   },
@@ -5141,7 +5141,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 33,
+    "mana_barrier": 33,
     "dodge": 16
    }
   },
@@ -5159,7 +5159,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 33,
+    "mana_barrier": 33,
     "dodge": 16
    }
   },
@@ -5177,7 +5177,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 57,
+    "mana_barrier": 57,
     "dodge": 27
    }
   },
@@ -5195,7 +5195,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 104,
+    "mana_barrier": 104,
     "dodge": 49
    }
   },
@@ -5213,7 +5213,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 49,
+    "mana_barrier": 49,
     "dodge": 23
    }
   },
@@ -5231,7 +5231,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 49,
+    "mana_barrier": 49,
     "dodge": 23
    }
   },
@@ -5249,7 +5249,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 84,
+    "mana_barrier": 84,
     "dodge": 40
    }
   },
@@ -5267,7 +5267,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 153,
+    "mana_barrier": 153,
     "dodge": 73
    }
   },
@@ -5285,7 +5285,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 73,
+    "mana_barrier": 73,
     "dodge": 35
    }
   },
@@ -5303,7 +5303,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 73,
+    "mana_barrier": 73,
     "dodge": 35
    }
   },
@@ -5321,7 +5321,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 125,
+    "mana_barrier": 125,
     "dodge": 59
    }
   },
@@ -5339,7 +5339,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 227,
+    "mana_barrier": 227,
     "dodge": 108
    }
   },
@@ -5357,7 +5357,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 108,
+    "mana_barrier": 108,
     "dodge": 51
    }
   },
@@ -5375,7 +5375,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 108,
+    "mana_barrier": 108,
     "dodge": 51
    }
   },
@@ -5393,7 +5393,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 184,
+    "mana_barrier": 184,
     "dodge": 88
    }
   },
@@ -5411,7 +5411,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 335,
+    "mana_barrier": 335,
     "dodge": 160
    }
   },
@@ -5429,7 +5429,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 160,
+    "mana_barrier": 160,
     "dodge": 76
    }
   },
@@ -5447,7 +5447,7 @@
     "agility"
    ],
    "implicit": {
-    "mana_shield": 160,
+    "mana_barrier": 160,
     "dodge": 76
    }
   },
@@ -6670,7 +6670,7 @@
    "drop_level": 1,
    "level_req": 1,
    "implicit": {
-    "mana_shield": 14,
+    "mana_barrier": 14,
     "spell_damage_pct": 7
    }
   },
@@ -6683,7 +6683,7 @@
    "drop_level": 11,
    "level_req": 11,
    "implicit": {
-    "mana_shield": 21,
+    "mana_barrier": 21,
     "spell_damage_pct": 9
    }
   },
@@ -6696,7 +6696,7 @@
    "drop_level": 21,
    "level_req": 21,
    "implicit": {
-    "mana_shield": 31,
+    "mana_barrier": 31,
     "spell_damage_pct": 11
    }
   },
@@ -6709,7 +6709,7 @@
    "drop_level": 31,
    "level_req": 31,
    "implicit": {
-    "mana_shield": 46,
+    "mana_barrier": 46,
     "spell_damage_pct": 13
    }
   },
@@ -6722,7 +6722,7 @@
    "drop_level": 41,
    "level_req": 41,
    "implicit": {
-    "mana_shield": 67,
+    "mana_barrier": 67,
     "spell_damage_pct": 15
    }
   },
@@ -6735,7 +6735,7 @@
    "drop_level": 51,
    "level_req": 51,
    "implicit": {
-    "mana_shield": 100,
+    "mana_barrier": 100,
     "spell_damage_pct": 17
    }
   },
@@ -6748,7 +6748,7 @@
    "drop_level": 61,
    "level_req": 61,
    "implicit": {
-    "mana_shield": 148,
+    "mana_barrier": 148,
     "spell_damage_pct": 19
    }
   },
@@ -6761,7 +6761,7 @@
    "drop_level": 71,
    "level_req": 71,
    "implicit": {
-    "mana_shield": 219,
+    "mana_barrier": 219,
     "spell_damage_pct": 21
    }
   },
@@ -6774,7 +6774,7 @@
    "drop_level": 81,
    "level_req": 81,
    "implicit": {
-    "mana_shield": 324,
+    "mana_barrier": 324,
     "spell_damage_pct": 23
    }
   },
@@ -6787,7 +6787,7 @@
    "drop_level": 91,
    "level_req": 91,
    "implicit": {
-    "mana_shield": 479,
+    "mana_barrier": 479,
     "spell_damage_pct": 25
    }
   },
@@ -6958,7 +6958,7 @@
    "name": "Chain Belt",
    "drop_level": 25,
    "implicit": {
-    "mana_shield": [
+    "mana_barrier": [
      10,
      20
     ]

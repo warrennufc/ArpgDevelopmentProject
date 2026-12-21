@@ -41,7 +41,7 @@ def band_ref_level(band: int) -> int:
 # A full kit (helm, body, gloves, boots) of on-band bases, with no mods, gives:
 #   Plate:     Armor rating = 4.0 x mob hit  -> ~40% less physical damage
 #   Leather:   Dodge rating = 2.5 x mob hit  -> ~30% chance to avoid a hit
-#   Cloth: Mana Shield  = 3.0 x mob hit  -> absorbs ~3 hits, then recharges
+#   Cloth: Mana Barrier  = 3.0 x mob hit  -> absorbs ~3 hits, then recharges
 KIT_FACTOR = {"plate": 4.0, "leather": 2.5, "runecloth": 3.0}
 SLOT_SHARE = {"head": 0.22, "chest": 0.40, "gloves": 0.19, "boots": 0.19}
 # Hybrids (M, 2026-12-19): less of each defence than a pure base, but most of
@@ -78,7 +78,7 @@ HYBRIDS = {
 }
 HYBRID_WORDS = ["", "Patched", "Sturdy", "Quilted", "Felted", "Bound",
                 "Gilded", "Knotwork", "Clan", "Princely"]
-DEF_KEY = {"plate": "armor", "leather": "dodge", "runecloth": "mana_shield"}
+DEF_KEY = {"plate": "armor", "leather": "dodge", "runecloth": "mana_barrier"}
 ATTR_TAG = {"plate": "strength", "leather": "agility", "runecloth": "intellect"}
 
 
@@ -131,7 +131,7 @@ WEAPONS = {
                        "Saffron", "Rime", "Ember", "Star", "Dawn"],
              "piece": "Wand"},
     "focus": {"class": "mage", "avg": 0.0, "spread": 0.0, "crit": 0.0,
-              "implicit": "mana_shield",
+              "implicit": "mana_barrier",
               "words": ["Tallow", "Horn", "Bronze", "Ogham", "Solasi",
                         "Saffron", "Rime", "Ember", "Star", "Dawn"],
               "piece": "Lantern"},
@@ -148,8 +148,8 @@ def weapon_implicit(kind: str, band: int) -> dict:
     imp = WEAPONS[kind]["implicit"]
     if imp == "block_chance":
         return {"block_chance": 20 + band, "armor": armour_value("plate", "chest", band)}
-    if imp == "mana_shield":
-        return {"mana_shield": armour_value("runecloth", "chest", band), "spell_damage_pct": 5 + 2 * band}
+    if imp == "mana_barrier":
+        return {"mana_barrier": armour_value("runecloth", "chest", band), "spell_damage_pct": 5 + 2 * band}
     if imp == "spell_damage":
         return {"spell_damage_pct": 10 + 4 * band}
     if imp == "cast_speed":
@@ -179,7 +179,7 @@ JEWELLERY = [
     {"id": "gold_torc", "slot": "amulet", "name": "Gold Torc", "drop_level": 40, "implicit": {"all_attributes": [6, 10]}},
     {"id": "rope_belt", "slot": "belt", "name": "Rope Belt", "drop_level": 1, "implicit": {"stamina": [4, 8]}},
     {"id": "hide_belt", "slot": "belt", "name": "Hide Belt", "drop_level": 10, "implicit": {"armor_pct": [8, 12]}},
-    {"id": "chain_belt", "slot": "belt", "name": "Chain Belt", "drop_level": 25, "implicit": {"mana_shield": [10, 20]}},
+    {"id": "chain_belt", "slot": "belt", "name": "Chain Belt", "drop_level": 25, "implicit": {"mana_barrier": [10, 20]}},
     {"id": "studded_belt", "slot": "belt", "name": "Studded Belt", "drop_level": 35, "implicit": {"life_regen": [2, 4]}},
 ]
 
@@ -209,8 +209,8 @@ MODS = [
     ("stamina", "prefix", "+# Stamina", ALL_ARMOUR + JEWEL, (2, 4), (24, 27), 1, 10, None, "1 Stamina = 5 life (Health component). Chest and shield get +1 tier on top."),
     ("armor_flat", "prefix", "+# Armor", ["head", "chest", "gloves", "boots", "shield", "belt"], (3, 8), (190, 230), 1, 10, None, "Rolls on Plate and hybrids with Plate only."),
     ("dodge_flat", "prefix", "+# Dodge rating", ["head", "chest", "gloves", "boots", "belt"], (2, 5), (120, 145), 1, 10, None, "Rolls on Leather and hybrids with Leather only."),
-    ("mana_shield_flat", "prefix", "+# Mana Shield", ["head", "chest", "gloves", "boots", "focus", "belt"], (2, 6), (140, 170), 1, 10, None, "Rolls on Cloth, focus and hybrids with Cloth only."),
-    ("defence_pct", "prefix", "#% increased Armor / Dodge / Mana Shield (this item)", ALL_ARMOUR, (15, 26), (101, 110), 1, 8, None, "Local: boosts the base's own defence."),
+    ("mana_barrier_flat", "prefix", "+# Mana Barrier", ["head", "chest", "gloves", "boots", "focus", "belt"], (2, 6), (140, 170), 1, 10, None, "Rolls on Cloth, focus and hybrids with Cloth only."),
+    ("defence_pct", "prefix", "#% increased Armor / Dodge / Mana Barrier (this item)", ALL_ARMOUR, (15, 26), (101, 110), 1, 8, None, "Local: boosts the base's own defence."),
     ("skill_level", "prefix", "+# to Level of all [Tree] Skills", ["two_hand_axe", "one_hand_axe", "shield", "bow", "dagger", "staff", "wand", "focus", "amulet"], (1, 1), (2, 2), 6, 9, None,
      "Tree is one of your class's three trees. +1 from item level 45, +2 from 75. Amulet: rare only."),
     # Suffixes: attributes, resistances, utility.
@@ -233,7 +233,7 @@ MODS = [
     ("cooldown_recovery_pct", "suffix", "#% faster Cooldown Recovery", ["head", "amulet", "focus", "shield"], (4, 6), (16, 18), 3, 8, None,
      "No mana: cooldowns are the limit, so this is kept small. Total cap 40%."),
     ("block_chance", "suffix", "+#% Chance to Block", ["shield"], (2, 3), (9, 10), 2, 8, "warrior", "On top of the targe's base block."),
-    ("mana_shield_recharge_pct", "suffix", "#% faster Mana Shield recharge", ["head", "chest", "focus", "amulet"], (10, 15), (45, 50), 2, 8, None, "Cloth and focus only."),
+    ("mana_barrier_recharge_pct", "suffix", "#% faster Mana Barrier recharge", ["head", "chest", "focus", "amulet"], (10, 15), (45, 50), 2, 8, None, "Cloth and focus only."),
     ("item_rarity_pct", "suffix", "#% increased Item Rarity", ["head", "boots", "gloves", "ring", "amulet"], (6, 10), (24, 28), 3, 8, None, "Raises the magic/rare/unique share of drops."),
     # Class signature mods: weapons and off-hands only (class-locked items).
     ("momentum", "suffix", "Momentum lasts #% longer", ["two_hand_axe", "one_hand_axe", "shield"], (10, 15), (45, 50), 3, 9, "warrior", "Warrior signature mechanic."),
@@ -365,7 +365,7 @@ def build_mods():
 
 
 def md_armour_table(bases):
-    lines = ["| Band | Drop level | Plate (Armor) | Leather (Dodge rating) | Cloth (Mana Shield) | Ref. mob hit |",
+    lines = ["| Band | Drop level | Plate (Armor) | Leather (Dodge rating) | Cloth (Mana Barrier) | Ref. mob hit |",
              "| --- | --- | --- | --- | --- | --- |"]
     by = {(b["material"], b["slot"], b["band"]): b for b in bases if "material" in b}
     for band in BANDS:
@@ -397,7 +397,7 @@ def md_weapon_table(bases):
 # middle of that tier's range. Local % defence applies to the base plus the
 # item's flat defence (PoE-style local mods). Each main attribute point gives
 # +2 of the material's defence (spec 0005 stats table, PROPOSED in #7).
-DEF_FLAT_MOD = {"plate": "armor_flat", "leather": "dodge_flat", "runecloth": "mana_shield_flat"}
+DEF_FLAT_MOD = {"plate": "armor_flat", "leather": "dodge_flat", "runecloth": "mana_barrier_flat"}
 ATTR_MOD = {"plate": "strength", "leather": "agility", "runecloth": "intellect"}
 DEF_PER_ATTR = 2
 MITIGATION_CAP = 0.90  # Armor and Dodge: 90% x R / (R + 5 x hit), #22
@@ -430,7 +430,7 @@ def good_rare_kit(bases, mods_by_id, material: str, band: int) -> float:
 def md_kit_table(bases, mods):
     mods_by_id = {m["id"]: m for m in mods}
     lines = ["| Band (ref. level) | Mob hit | Plate: kit Armor, plain / good rare | Leather: kit Dodge, plain / good rare | "
-             "Cloth: kit Mana Shield, plain / good rare |", "| --- | --- | --- | --- | --- |"]
+             "Cloth: kit Mana Barrier, plain / good rare |", "| --- | --- | --- | --- | --- |"]
     for band in [1, 3, 6]:
         hit = mob_hit(band_ref_level(band))
         by = {(b["material"], b["slot"], b["band"]): b for b in bases if "material" in b}

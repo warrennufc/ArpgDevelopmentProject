@@ -868,9 +868,9 @@
    ]
   },
   {
-   "id": "mana_shield_flat",
+   "id": "mana_barrier_flat",
    "type": "prefix",
-   "label": "+# Mana Shield",
+   "label": "+# Mana Barrier",
    "slots": [
     "head",
     "chest",
@@ -957,7 +957,7 @@
   {
    "id": "defence_pct",
    "type": "prefix",
-   "label": "#% increased Armor / Dodge / Mana Shield (this item)",
+   "label": "#% increased Armor / Dodge / Mana Barrier (this item)",
    "slots": [
     "head",
     "chest",
@@ -2322,9 +2322,9 @@
    ]
   },
   {
-   "id": "mana_shield_recharge_pct",
+   "id": "mana_barrier_recharge_pct",
    "type": "suffix",
-   "label": "#% faster Mana Shield recharge",
+   "label": "#% faster Mana Barrier recharge",
    "slots": [
     "head",
     "chest",
