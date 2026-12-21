@@ -8,12 +8,15 @@ not made with the game's model pipeline.
 | --- | --- |
 | `01_the_gate_of_kilfarrow.jpg` | Arrival: the road up out of Doirewood to the town gate. The roofs and the abbey tower show above the wall. |
 | `02_the_market_street_to_the_abbey.jpg` | The heart of the town: the market street and place, ending at the abbey's barricaded alms gate. |
-| `00_before_after.jpg` | The first test render next to the final, for both views (quality bar evidence). |
-| `01_the_gate_of_kilfarrow.py` | The scene. `CAM=gate` (default) or `CAM=street`. Takes about 3.5 min per frame at 1600x900, 40 samples, on 4 cores. |
-| `02_the_market_street_to_the_abbey.py` | Runs 01 with the street camera. |
+| `00_before_after.jpg` | The first finals (as QA reviewed them) next to the ambience-pass finals, for both views (quality bar evidence). |
+| `kilfarrow.py` | The whole scene, self-contained: no `exec`, no `pickle`, no cache, no shared kit. `CAM=gate` (default) or `CAM=street`. Builds in about 30 s and renders in about 4 min per frame at 1600x900, 40 samples, on 4 cores. |
+| `grade.py` | The camera-side ambience: bloom, lamp-lit drizzle, split-tone grade, vignette, subtle chromatic aberration, grain. Pillow + numpy only. |
 
-Grade: `RAIN=0.25 SAT=1.0 python tools/art/inspiration/blender/post.py in.png out.jpg`. The scene needs
-`tools/art/inspiration/blender/scene_kit.py`, the same file as in PRs 77 and 96.
+Run: `CAM=street python kilfarrow.py -- street.png 40 && python grade.py street.png 02_the_market_street_to_the_abbey.jpg`.
+
+**Kilfarrow is the main town (hub) of Act 3** (M, 21 Dec: "probably the main town for Act 3"; M likes the market
+street most and wants more town art like it). Level generation should build the market street and place as the Act 3
+hub: the safe, lit, busy space, with the gate as the way in from Doirewood and the alms gate as the way on.
 
 ## What Kilfarrow is
 The abbey town at the head of the valley, on the rise seen from the Doirewood cave in PR 96. It is a refuge holding out.
@@ -96,17 +99,48 @@ the only green in the pack.
    read as fairy lights. Cart planks looked like grey plastic. **Fixed:** a plain firelight door glow, framed horn
    lanterns at lower strength, blooms halved, rougher dark boards.
 
+4. **Pass 4: QA review + graphical ambience** (full size, after QA "changes needed" and M's ambience rule). QA found
+   lime-green poles (the chevaux logs), pillowed blob stones on the street houses, saffron dyes reading orange, and the
+   shared kit's `pickle` cache and `exec` calls. **Fixed:** the chevaux and stakes are grey weathered oak; limewashed
+   houses now hide their joints under the wash (soft lumps, rain streaks from the eaves, flaked patches) and the bare
+   walls are flat-faced rubble with narrow joints, neither domed nor crazy paving (a middle setting was tried and still
+   read as crazy paving, so it was dropped); saffron is muted to a dull mustard; the script is one self-contained file and
+   this PR no longer touches `tools/art/inspiration/blender/`. **Ambience added** (M's rule from the Act 1 thread):
+   warm haze volumes round every lantern and fire, embers riding the heat off the cooking fire, the gate brazier and the
+   pyre, moths at the lit lanterns, drips off the lantern roofs and the gate arch, oak leaves on the wind near the eye,
+   stronger puddle reflections in the street, a visible source for every light (a torch in the gate passage for its glow,
+   clusters of opening night-blooms where each violet thorn light sits), and `grade.py` for the camera side.
+
+## Graphical ambience: how to build it in Godot (for the Act 3 level-generation work)
+Every effect in the images has a game-side equivalent. Build them when Kilfarrow becomes a zone:
+- **Water reflections**: puddles and the ditch use a low-roughness wet material with Screen Space Reflections on
+  (Environment `ssr_enabled`); the ditch can use a `ReflectionProbe` if SSR breaks at the screen edge. A "wet" vertex
+  mask darkens and smooths the street where water sits.
+- **Particles** (`GPUParticles3D`, one per source, all subtle): embers rising off each fire and brazier (additive,
+  orange, short life, drifting downwind); moths circling each lit lantern (2 to 6, lit not emissive); drips under eaves
+  and the gate arch; leaves blowing in from Doirewood near the player; drizzle that only shows against bright things
+  (a rain sheet with brightness masked by the light behind it). Ash or dust motes in any light shaft.
+- **Ambient colour and grading**: navy dusk ambient light from the sky, warm only near fires; a colour-correction LUT
+  or Environment `adjustment_*` for the split-tone (navy shadows, warm highlights); SSAO on for contact shadows under
+  eaves, stalls and figures, SSIL optional; glow (bloom) with a high threshold so only flames, lamps and lit panes bloom;
+  a light vignette.
+- **Volumetric fog**: low knee-high mist overall, plus `FogVolume` spheres round lanterns and fires so each light has a
+  halo.
+- **Chromatic aberration**: optional, very subtle, edges only (about 1 px at 1080p), off by default in settings.
+- **Motivated lighting**: no light without a visible source. Every `OmniLight3D` sits in a lantern, torch, fire,
+  brazier, window or bloom cluster that the player can see; the thorn's violet glow comes from bloom clusters on the briar.
+
 ## Known gaps (honest)
 - **The gate wall is still a large dark mass** in 01. At dusk, side-lit, the rubble shows only up close.
-- **The cart and some planks in the foreground of 01 still read grey and flat.** The foreground is busy but dark.
-- **The near houses in 02 read warm and orange-brown** because the lanterns are close. The limewash barely shows on the
-  two nearest houses.
+- **Limewashed houses now read smooth, almost plastered**, and the flaked patches read as dark blots more than as
+  stones showing through. Better than domes or crazy paving, but not yet a real limewashed rubble wall.
 - **People are simple modelled figures** that read at 8 m and more. There are no faces, hands or real cloth sim, and
-  no animals except crows.
+  no animals except crows and moths.
 - **The violet blooms still look a little decorative** rather than threatening. The briar cables themselves are hard to
   see at this light.
-- **No ditch water is visible in 01** (it sits below the bank from the knoll). There is no rain splash or wet sheen on
-  the walls.
+- **The drizzle and leaves are still frames**, so there is no motion blur; the leaves near the top of 01 read as dark
+  flakes against the sky.
+- **No ditch water is visible in 01** (it sits below the bank from the knoll).
 - **The thatch roofs seen over the wall read as flat slabs**, with no ridge detail. The abbey's masonry is procedural
   and has no carved detail (no tracery beyond three mullions, no sheela-na-gig modelled).
 - **Not yet covered**: the abbey precinct inside, the Thorn Abbess's boss ground (the next zone in this agent's list),

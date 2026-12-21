@@ -2,14 +2,15 @@
 inside, running up to the Thorn Abbess's abbey and its barricaded alms gate.
 A Norman-Irish walled town (Fethard, Kilmallock) on a rise above the oakwood, stone and limewashed houses under
 thatch and stone slates, a market cross, a refuge holding out against the thorn that pours out of the abbey above it.
-Standalone concept art, photoreal Blender/Cycles. Not a game view.
+Standalone concept art, photoreal Blender/Cycles. Not a game view. One self-contained script (no exec, no pickle, no cache).
 
-Run:
-  python 01_the_gate_of_kilfarrow.py -- out.png 40
-  RAIN=0.25 SAT=1.0 python tools/art/inspiration/blender/post.py out.png 01_the_gate_of_kilfarrow.jpg
-Env: CAM=gate|street, PCT=50 for half-size tests, DENS=1.0 scales ground cover, NORENDER=1 to build only.
+Run (both pack images come from this one script):
+  CAM=gate   python kilfarrow.py -- gate.png 40   && python grade.py gate.png   01_the_gate_of_kilfarrow.jpg
+  CAM=street python kilfarrow.py -- street.png 40 && python grade.py street.png 02_the_market_street_to_the_abbey.jpg
+Env: CAM=gate|street, PCT=50 for half-size tests, DENS=1.0 scales ground cover, NORENDER=1 to build only,
+RAYPICK="u,v" prints the object under a pixel. grade.py takes RAIN, SAT, CA.
 """
-import math, os, random, re, sys, time
+import math, os, random, sys, time
 T0 = time.time()
 _p = print
 print = lambda *a, **k: _p(f"[{time.time() - T0:6.1f}s]", *a, **k)
@@ -17,14 +18,11 @@ import bpy, bmesh
 from mathutils import Vector, Euler, Matrix, noise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-KIT = os.environ.get("KIT") or os.path.join(HERE, "..", "..", "..", "..", "tools", "art", "inspiration", "blender", "scene_kit.py")
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = ARGS[0] if ARGS else "/tmp/kil/kil.png"
 SAMPLES = int(ARGS[1]) if len(ARGS) > 1 else 40
 CAM = os.environ.get("CAM", "gate")
 DENS = float(os.environ.get("DENS", "1.0"))
-CACHE = os.environ.get("SIMCACHE", "/tmp/kil_cache")
-os.makedirs(CACHE, exist_ok=True)
 random.seed(1541)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -89,7 +87,394 @@ def H(x, y):
     return h
 
 
-exec(open(KIT).read())  # helpers and shared materials (needs H, sc, COL, CACHE)
+# ================================================================ shared helpers and materials, inlined from tools/art/inspiration/blender/scene_kit.py
+# Self-contained: no file cache and no code loading (QA/security review on PR 111). Primitives go through prim() below.
+# ================================================================ helpers
+def nz(x, y, s, o=0.0):
+    return noise.noise(Vector((x * s, y * s, o)))
+
+
+def fbm(x, y, s, o=0.0, oct=4):
+    t, a, f = 0.0, 1.0, 1.0
+    for _ in range(oct):
+        t += a * nz(x, y, s * f, o + f * 1.7)
+        a *= 0.5
+        f *= 2.03
+    return t
+
+
+def smooth(a, b, v):
+    t = max(0.0, min(1.0, (v - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def mat(name):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    return m, m.node_tree.nodes, m.node_tree.links
+
+
+def node(n, kind, **inputs):
+    x = n.new(kind)
+    for k, v in inputs.items():
+        x.inputs[k].default_value = v
+    return x
+
+
+def link_obj(name, data, parent=None):
+    o = bpy.data.objects.new(name, data)
+    COL.objects.link(o)
+    if parent:
+        o.parent = parent
+    return o
+
+
+def mesh_obj(name, verts, faces, material=None, smooth_shade=True, parent=None):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    if smooth_shade:
+        for p in me.polygons:
+            p.use_smooth = True
+    if material:
+        me.materials.append(material)
+    return link_obj(name, me, parent)
+
+
+def simple_mat(name, color, rough=0.6, metal=0.0, coat=0.0, bump=0.0, bscale=30.0, var=0.0):
+    m, n, l = mat(name)
+    b = n["Principled BSDF"]
+    b.inputs["Base Color"].default_value = color
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Metallic"].default_value = metal
+    b.inputs["Coat Weight"].default_value = coat
+    tc = n.new("ShaderNodeTexCoord")
+    tx = node(n, "ShaderNodeTexNoise", Scale=bscale, Detail=8.0)
+    l.new(tc.outputs["Object"], tx.inputs["Vector"])
+    if var:
+        mx = n.new("ShaderNodeMix")
+        mx.data_type = "RGBA"
+        mx.blend_type = "MULTIPLY"
+        mx.inputs["Factor"].default_value = var
+        mx.inputs["A"].default_value = color
+        l.new(tx.outputs["Color"], mx.inputs["B"])
+        l.new(mx.outputs["Result"], b.inputs["Base Color"])
+    if bump:
+        bp = node(n, "ShaderNodeBump", Strength=bump, Distance=0.01)
+        l.new(tx.outputs["Fac"], bp.inputs["Height"])
+        l.new(bp.outputs[0], b.inputs["Normal"])
+    return m
+
+
+def tube(name, pts, r0, material, segs=12, seed=0, taper=0.15, parent=None, rough=0.12):
+    bm = bmesh.new()
+    uv_l = bm.loops.layers.uv.new()
+    rings, us, L = [], [], 0.0
+    for i, p in enumerate(pts):
+        if i:
+            L += (p - pts[i - 1]).length
+        t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        a = t.cross(Vector((0, 0, 1)))
+        if a.length < 1e-3:
+            a = t.cross(Vector((0, 1, 0)))
+        a.normalize()
+        b2 = t.cross(a)
+        ring = []
+        for k in range(segs):
+            ang = k / segs * 2 * math.pi
+            rr = r0 * (1 + rough * noise.noise(Vector((L * 2.0, ang * 0.6, seed))) - taper * i / max(1, len(pts) - 1))
+            ring.append(bm.verts.new(p + (a * math.cos(ang) + b2 * math.sin(ang)) * rr))
+        rings.append(ring)
+        us.append(L)
+    for i in range(len(rings) - 1):
+        for k in range(segs):
+            f = bm.faces.new((rings[i][k], rings[i][(k + 1) % segs], rings[i + 1][(k + 1) % segs], rings[i + 1][k]))
+            for lp, (uu, vv) in zip(f.loops, ((us[i], k), (us[i], k + 1), (us[i + 1], k + 1), (us[i + 1], k))):
+                lp[uv_l].uv = (uu, vv / segs)
+    bm.faces.new(rings[0][::-1])
+    bm.faces.new(rings[-1])
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    me.materials.append(material)
+    return link_obj(name, me, parent)
+
+
+def sweep(name, pts, w, h, up, material, jag=0.0, seed=0, irregular=0.06, parent=None, bevel=True):
+    bm = bmesh.new()
+    uv_l = bm.loops.layers.uv.new()
+    rings, us, L = [], [], 0.0
+    for i, p in enumerate(pts):
+        if i:
+            L += (p - pts[i - 1]).length
+        t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        side = t.cross(up)
+        if side.length < 1e-4:
+            side = t.cross(Vector((0, 1, 0)))
+        side.normalize()
+        nrm = side.cross(t).normalized()
+        k = 1 + irregular * noise.noise(Vector((L * 1.3, seed, 0.5)))
+        ww, hh = w * k, h * (2 - k)
+        ring = []
+        for a, bb in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            q = p + side * a * ww * 0.5 + nrm * bb * hh * 0.5
+            if jag and (i == 0 or i == len(pts) - 1):
+                q = q + t * (1 if i else -1) * jag * random.uniform(-1, 1)
+            ring.append(bm.verts.new(q))
+        rings.append(ring)
+        us.append(L)
+    for i in range(len(rings) - 1):
+        for c in range(4):
+            f = bm.faces.new((rings[i][c], rings[i][(c + 1) % 4], rings[i + 1][(c + 1) % 4], rings[i + 1][c]))
+            for lp, (uu, vv) in zip(f.loops, ((us[i], c), (us[i], c + 1), (us[i + 1], c + 1), (us[i + 1], c))):
+                lp[uv_l].uv = (uu, vv * 0.25)
+    bm.faces.new(rings[0][::-1])
+    bm.faces.new(rings[-1])
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = link_obj(name, me, parent)
+    if bevel:
+        bv = o.modifiers.new("Bevel", "BEVEL")
+        bv.width = min(w, h) * 0.18
+        bv.segments = 2
+        bv.limit_method = "ANGLE"
+    me.materials.append(material)
+    return o
+
+
+def curve_obj(name, pts, radius, material, parent=None, cyclic=False):
+    cu = bpy.data.curves.new(name, "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth = radius
+    cu.bevel_resolution = 2
+    sp = cu.splines.new("POLY")
+    sp.use_cyclic_u = cyclic
+    sp.points.add(len(pts) - 1)
+    for p, q in zip(sp.points, pts):
+        p.co = (q[0], q[1], q[2], 1)
+    cu.materials.append(material)
+    return link_obj(name, cu, parent)
+
+
+def catenary(a, b, sag, n=24):
+    return [a.lerp(b, i / (n - 1)) - Vector((0, 0, sag * 4 * (i / (n - 1)) * (1 - i / (n - 1)))) for i in range(n)]
+
+
+# ================================================================ materials
+def wood(name, dark, light, tar=0.0, scale=(0.6, 24.0, 24.0)):
+    m, n, l = mat(name)
+    b = n["Principled BSDF"]
+    tc = n.new("ShaderNodeTexCoord")
+    mp = n.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = scale
+    l.new(tc.outputs["UV"], mp.inputs[0])
+    grain = node(n, "ShaderNodeTexNoise", Scale=3.0, Detail=10.0, Roughness=0.65, Distortion=0.4)
+    l.new(mp.outputs[0], grain.inputs["Vector"])
+    ramp = n.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = dark
+    ramp.color_ramp.elements[1].color = light
+    ramp.color_ramp.elements[0].position = 0.35
+    ramp.color_ramp.elements[1].position = 0.75
+    l.new(grain.outputs["Fac"], ramp.inputs[0])
+    # per-object tone shift so no two timbers match
+    oi = n.new("ShaderNodeObjectInfo")
+    hsv = n.new("ShaderNodeHueSaturation")
+    vmr = node(n, "ShaderNodeMapRange", **{"To Min": 0.7, "To Max": 1.3})
+    l.new(oi.outputs["Random"], vmr.inputs[0])
+    l.new(vmr.outputs[0], hsv.inputs["Value"])
+    l.new(ramp.outputs[0], hsv.inputs["Color"])
+    # weed-slimed, wet foot of each timber near the sand and waterline
+    geo = n.new("ShaderNodeNewGeometry")
+    sepw = n.new("ShaderNodeSeparateXYZ")
+    l.new(geo.outputs["Position"], sepw.inputs[0])
+    foot = node(n, "ShaderNodeMapRange", **{"From Min": 1.1, "From Max": 0.1})
+    l.new(sepw.outputs["Z"], foot.inputs[0])
+    mix = n.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.inputs["B"].default_value = (0.03, 0.04, 0.015, 1)
+    l.new(foot.outputs[0], mix.inputs["Factor"])
+    l.new(hsv.outputs[0], mix.inputs["A"])
+    salt = node(n, "ShaderNodeTexNoise", Scale=1.2, Detail=6.0)
+    l.new(tc.outputs["Object"], salt.inputs["Vector"])
+    saltm = node(n, "ShaderNodeMapRange", **{"From Min": 0.5, "From Max": 0.75, "To Max": 0.45})
+    l.new(salt.outputs["Fac"], saltm.inputs[0])
+    smix = n.new("ShaderNodeMix")
+    smix.data_type = "RGBA"
+    smix.inputs["B"].default_value = (0.32, 0.31, 0.29, 1)
+    l.new(saltm.outputs[0], smix.inputs["Factor"])
+    l.new(mix.outputs["Result"], smix.inputs["A"])
+    barn = node(n, "ShaderNodeTexVoronoi", Scale=60.0)
+    l.new(tc.outputs["Object"], barn.inputs["Vector"])
+    bm_ = node(n, "ShaderNodeMapRange", **{"From Min": 0.2, "From Max": 0.08})
+    l.new(barn.outputs["Distance"], bm_.inputs[0])
+    bmask = node(n, "ShaderNodeMath")
+    bmask.operation = "MULTIPLY"
+    l.new(bm_.outputs[0], bmask.inputs[0])
+    l.new(foot.outputs[0], bmask.inputs[1])
+    bmix = n.new("ShaderNodeMix")
+    bmix.data_type = "RGBA"
+    bmix.inputs["B"].default_value = (0.4, 0.39, 0.36, 1)
+    l.new(bmask.outputs[0], bmix.inputs["Factor"])
+    l.new(smix.outputs["Result"], bmix.inputs["A"])
+    l.new(bmix.outputs["Result"], b.inputs["Base Color"])
+    rr = node(n, "ShaderNodeMapRange", **{"To Min": 0.65 - tar * 0.35, "To Max": 0.25})
+    l.new(foot.outputs[0], rr.inputs[0])
+    l.new(rr.outputs[0], b.inputs["Roughness"])
+    cracks = node(n, "ShaderNodeTexVoronoi", Scale=2.0)
+    cracks.feature = "DISTANCE_TO_EDGE"
+    mp2 = n.new("ShaderNodeMapping")
+    mp2.inputs["Scale"].default_value = (0.8, 10.0, 10.0)
+    l.new(tc.outputs["UV"], mp2.inputs[0])
+    l.new(mp2.outputs[0], cracks.inputs["Vector"])
+    hadd = node(n, "ShaderNodeMath")
+    hadd.operation = "MULTIPLY_ADD"
+    hadd.inputs[1].default_value = 1.5
+    l.new(cracks.outputs["Distance"], hadd.inputs[0])
+    l.new(grain.outputs["Fac"], hadd.inputs[2])
+    bump = node(n, "ShaderNodeBump", Strength=0.55, Distance=0.006)
+    l.new(hadd.outputs[0], bump.inputs["Height"])
+    l.new(bump.outputs[0], b.inputs["Normal"])
+    return m
+
+
+OAK = wood("Oak", (0.05, 0.042, 0.033, 1), (0.27, 0.24, 0.2, 1))
+TARRED = wood("TarredOak", (0.014, 0.012, 0.01, 1), (0.075, 0.062, 0.05, 1), tar=1.0)
+DRIFT = wood("Driftwood", (0.16, 0.15, 0.135, 1), (0.42, 0.4, 0.36, 1))
+PINE = wood("Pine", (0.11, 0.075, 0.045, 1), (0.3, 0.22, 0.14, 1))
+IRON = simple_mat("Iron", (0.05, 0.04, 0.035, 1), 0.7, 0.6, bump=0.4, bscale=80, var=0.6)
+RUST = simple_mat("Rust", (0.16, 0.07, 0.035, 1), 0.85, 0.0, bump=0.6, bscale=60, var=0.5)
+ROPE = simple_mat("Rope", (0.17, 0.14, 0.09, 1), 0.85, bump=0.6, bscale=120, var=0.4)
+TARROPE = simple_mat("TarRope", (0.04, 0.032, 0.022, 1), 0.5, bump=0.6, bscale=120)
+
+
+def barrel(name, loc, rot, scale=1.0, burst=False):
+    H_, R = 0.9 * scale, 0.31 * scale
+    bm = bmesh.new()
+    rings = []
+    NSV = 22
+    for i in range(13):
+        t = i / 12
+        z = (t - 0.5) * H_
+        r = R * (0.86 + 0.14 * math.sin(math.pi * t))
+        ring = []
+        for k in range(NSV * 2):
+            a = k / (NSV * 2) * 2 * math.pi
+            groove = 0.985 if k % 2 == 0 else 1.0  # stave joints
+            if burst and k in range(10, 16) and 0.15 < t < 0.85:
+                groove = 0.75
+            ring.append(bm.verts.new((r * groove * math.cos(a), r * groove * math.sin(a), z)))
+        rings.append(ring)
+    for i in range(12):
+        for k in range(NSV * 2):
+            bm.faces.new((rings[i][k], rings[i][(k + 1) % (NSV * 2)], rings[i + 1][(k + 1) % (NSV * 2)], rings[i + 1][k]))
+    bm.faces.new(rings[0][::-1])
+    bm.faces.new(rings[-1])
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    me.materials.append(OAK)
+    o = link_obj(name, me)
+    o.location, o.rotation_euler = loc, rot
+    for t in (0.1, 0.27, 0.73, 0.9):  # iron and withy hoops
+        z = (t - 0.5) * H_
+        r = R * (0.86 + 0.14 * math.sin(math.pi * t)) + 0.006
+        _last = prim("torus", major_radius=r, minor_radius=0.012 * scale, major_segments=40, minor_segments=6, location=(0, 0, z))
+        hp = _last
+        hp.data.materials.append(RUST if t in (0.1, 0.9) else IRON)
+        hp.parent = o
+    return o
+
+
+def crate(name, loc, rot, size=(0.7, 0.5, 0.45), broken=False):
+    sx, sy, sz = size
+    parts = []
+    for side in range(6):
+        if broken and side == 4:
+            continue
+        for k in range(3):  # three boards per side
+            if side < 2:
+                w = (sx / 3, 0.02, sz)
+                o = (-sx / 2 + sx / 6 + k * sx / 3, (sy / 2 if side == 0 else -sy / 2), 0)
+            elif side < 4:
+                w = (0.02, sy / 3, sz)
+                o = ((sx / 2 if side == 2 else -sx / 2), -sy / 2 + sy / 6 + k * sy / 3, 0)
+            else:
+                w = (sx, sy / 3, 0.02)
+                o = (0, -sy / 2 + sy / 6 + k * sy / 3, (sz / 2 if side == 4 else -sz / 2))
+            _last = prim("cube", size=1, location=o)
+            bd = _last
+            bd.scale = (w[0] * random.uniform(0.96, 1.0), w[1] * random.uniform(0.92, 1.0), w[2] * random.uniform(0.96, 1.0))
+            bd.data.materials.append(OAK if random.random() > 0.35 else TARRED)
+            parts.append(bd)
+    e = bpy.data.objects.new(name, None)
+    COL.objects.link(e)
+    for p in parts:
+        p.parent = e
+    e.location, e.rotation_euler = loc, rot
+    return e
+
+
+def sack(name, loc, scale):
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=6, use_grid_fill=True)
+    for v in bm.verts:
+        p = v.co
+        r = p.normalized() * 0.5
+        q = p.lerp(r, 0.65)
+        q.z = q.z * 0.45 if q.z > 0 else q.z * 0.3
+        q += Vector((0, 0, 0)) + p * 0.08 * noise.noise(p * 4)
+        v.co = Vector((q.x * scale[0], q.y * scale[1], q.z * scale[2]))
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    me.materials.append(SACKCLOTH)
+    o = link_obj(name, me)
+    ss = o.modifiers.new("S", "SUBSURF")
+    ss.levels = 1
+    o.location = loc
+    o.rotation_euler = (0, 0, random.uniform(0, 6.28))
+    return o
+
+
+SACKCLOTH = simple_mat("Sackcloth", (0.22, 0.18, 0.12, 1), 0.9, bump=0.4, bscale=200, var=0.5)
+def grass_clump(name, nblades, hmin, hmax, spread, seed):
+    random.seed(seed)
+    bm = bmesh.new()
+    for b_ in range(nblades):
+        a = random.uniform(0, 6.28)
+        lean = random.uniform(0.15, 0.6)
+        h = random.uniform(hmin, hmax)
+        w = random.uniform(0.004, 0.008)
+        base = Vector((math.cos(a), math.sin(a), 0)) * random.uniform(0, spread)
+        d = Vector((math.cos(a), math.sin(a), 0))
+        side = Vector((-d.y, d.x, 0))
+        prev = None
+        for k in range(7):
+            t = k / 6
+            p = base + d * lean * h * t ** 1.8 + Vector((0, 0, h * t * (1 - 0.25 * lean * t)))
+            ww = w * (1 - t) + 0.0005
+            v1, v2 = bm.verts.new(p + side * ww), bm.verts.new(p - side * ww)
+            if prev:
+                bm.faces.new((prev[0], prev[1], v2, v1))
+            prev = (v1, v2)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(GRASS)
+    o = link_obj(name, me)
+    o.hide_render = True
+    o.location = (0, 0, -50)
+    return o
+
+
+
 
 
 def prim(kind, location=(0, 0, 0), rotation=(0, 0, 0), size=1.0, radius=1.0, radius1=1.0, radius2=0.0, depth=2.0, vertices=32,
@@ -131,12 +516,6 @@ def prim(kind, location=(0, 0, 0), rotation=(0, 0, 0), size=1.0, radius=1.0, rad
     o.rotation_euler = rotation
     return o
 
-
-_ks = open(KIT).read()
-for _a, _b in (("def barrel(", "def cloth_grid("), ("def crate(", "def sack(")):
-    _src = _ks[_ks.index(_a):_ks.index(_b)]
-    _src = re.sub(r"bpy\.ops\.mesh\.primitive_(\w+)_add\(", r'_last = prim("\1", ', _src).replace("bpy.context.object", "_last")
-    exec(_src)
 
 
 
@@ -267,13 +646,13 @@ def ground_material():
     # puddles in the ruts: near-mirror where water stands
     pn = node(n, "ShaderNodeTexNoise", Scale=0.7, Detail=3.0)
     l.new(tc.outputs["Object"], pn.inputs["Vector"])
-    pud = node(n, "ShaderNodeMapRange", **{"From Min": 0.47, "From Max": 0.41})
+    pud = node(n, "ShaderNodeMapRange", **{"From Min": 0.5, "From Max": 0.44})
     l.new(pn.outputs["Fac"], pud.inputs[0])
     pm = node(n, "ShaderNodeMath")
     pm.operation = "MULTIPLY"
     l.new(pud.outputs[0], pm.inputs[0])
     l.new(ar.outputs["Fac"], pm.inputs[1])
-    rg = node(n, "ShaderNodeMapRange", **{"To Min": 0.88, "To Max": 0.03})
+    rg = node(n, "ShaderNodeMapRange", **{"To Min": 0.8, "To Max": 0.012})
     l.new(pm.outputs[0], rg.inputs[0])
     l.new(rg.outputs[0], b.inputs["Roughness"])
     b.inputs["Specular IOR Level"].default_value = 0.3
@@ -678,7 +1057,7 @@ def rubble_material(name, c1=(0.17, 0.165, 0.155, 1), c2=(0.075, 0.074, 0.07, 1)
     ssep = n.new("ShaderNodeSeparateColor")
     l.new(sv.outputs["Color"], ssep.inputs[0])
     l.new(ssep.outputs[0], sramp.inputs[0])
-    mmask = node(n, "ShaderNodeMapRange", **{"From Min": 0.075, "From Max": 0.04})
+    mmask = node(n, "ShaderNodeMapRange", **{"From Min": 0.09, "From Max": 0.045})
     l.new(se.outputs["Distance"], mmask.inputs[0])
     smix = n.new("ShaderNodeMix")
     smix.data_type = "RGBA"
@@ -686,7 +1065,7 @@ def rubble_material(name, c1=(0.17, 0.165, 0.155, 1), c2=(0.075, 0.074, 0.07, 1)
     l.new(mmask.outputs[0], smix.inputs["Factor"])
     l.new(sramp.outputs[0], smix.inputs["A"])
 
-    pillow = node(n, "ShaderNodeMapRange", **{"From Min": 0.02, "From Max": 0.2, "To Min": 1.0, "To Max": 0.0})  # stones dome, mortar sinks
+    pillow = node(n, "ShaderNodeMapRange", **{"From Min": 0.0, "From Max": 0.16, "To Min": 1.0, "To Max": 0.0})  # stones dome, mortar sinks
     l.new(se.outputs["Distance"], pillow.inputs[0])
 
     class _BR:  # stand-in for the brick node's outputs below
@@ -746,7 +1125,7 @@ def rubble_material(name, c1=(0.17, 0.165, 0.155, 1), c2=(0.075, 0.074, 0.07, 1)
     out = dmx.outputs["Result"]
     if wash is not None:
         # limewash over the rubble: flaking in patches, greying with rain from the eaves down, green-black at the foot
-        wn = node(n, "ShaderNodeTexNoise", Scale=1.6, Detail=9.0, Roughness=0.7)
+        wn = node(n, "ShaderNodeTexNoise", Scale=0.8, Detail=6.0, Roughness=0.65)
         l.new(tc.outputs["Object"], wn.inputs["Vector"])
         wm = node(n, "ShaderNodeMapRange", **{"From Min": 0.6, "From Max": 0.54})
         l.new(wn.outputs["Fac"], wm.inputs[0])
@@ -758,7 +1137,7 @@ def rubble_material(name, c1=(0.17, 0.165, 0.155, 1), c2=(0.075, 0.074, 0.07, 1)
         l.new(gr.outputs["Color"], wc.inputs["B"])
         ws = n.new("ShaderNodeMix")
         ws.data_type = "RGBA"
-        ws.inputs["B"].default_value = tuple(c * 0.45 for c in wash[:3]) + (1,)
+        ws.inputs["B"].default_value = tuple(c * 0.62 for c in wash[:3]) + (1,)
         l.new(stv.outputs[0], ws.inputs["Factor"])
         l.new(wc.outputs["Result"], ws.inputs["A"])
         wd = n.new("ShaderNodeMix")
@@ -779,9 +1158,29 @@ def rubble_material(name, c1=(0.17, 0.165, 0.155, 1), c2=(0.075, 0.074, 0.07, 1)
     hs.inputs[1].default_value = 0.3
     l.new(gr.outputs["Fac"], hs.inputs[0])
     l.new(br.outputs["Fac"], hs.inputs[2])
-    bp = node(n, "ShaderNodeBump", Strength=0.9, Distance=0.06)
+    bp = node(n, "ShaderNodeBump", Strength=0.6, Distance=0.04)
     bp.invert = True  # mortar is the recess
-    l.new(hs.outputs[0], bp.inputs["Height"])
+    if wash is not None:
+        # under sound limewash the joints fill and the face goes soft and lumpy; only the flaked patches show the stones
+        lu = node(n, "ShaderNodeTexNoise", Scale=2.5, Detail=3.0)
+        l.new(tc.outputs["Object"], lu.inputs["Vector"])
+        lum = node(n, "ShaderNodeMath")
+        lum.operation = "MULTIPLY"
+        lum.inputs[1].default_value = -0.3  # inverted bump: negate so lumps stand out
+        l.new(lu.outputs["Fac"], lum.inputs[0])
+        ghost = node(n, "ShaderNodeMath")  # sound wash hides the joints (stones ghosting through read as crazy paving at this scale)
+        ghost.operation = "MULTIPLY_ADD"
+        ghost.inputs[1].default_value = 0.0
+        l.new(hs.outputs[0], ghost.inputs[0])
+        l.new(lum.outputs[0], ghost.inputs[2])
+        hm = n.new("ShaderNodeMix")
+        hm.data_type = "FLOAT"
+        l.new(wm.outputs[0], hm.inputs["Factor"])
+        l.new(hs.outputs[0], hm.inputs["A"])
+        l.new(ghost.outputs[0], hm.inputs["B"])
+        l.new(hm.outputs["Result"], bp.inputs["Height"])
+    else:
+        l.new(hs.outputs[0], bp.inputs["Height"])
     l.new(bp.outputs[0], b.inputs["Normal"])
     return m
 
@@ -987,7 +1386,7 @@ EMBER = emissive("Embers", (1.0, 0.3, 0.05, 1), 3.0)
 HOSTILE = emissive("SluaghEyes", (0.71, 1.0, 0.23, 1), 6.0)  # #B6FF3A, eyes only
 CLOTHS = {
     "woad": simple_mat("Woad", (0.035, 0.05, 0.085, 1), 0.9, bump=0.4, bscale=150, var=0.4),
-    "saffron": simple_mat("Saffron", (0.45, 0.28, 0.05, 1), 0.9, bump=0.4, bscale=150, var=0.4),
+    "saffron": simple_mat("Saffron", (0.27, 0.2, 0.085, 1), 0.9, bump=0.4, bscale=150, var=0.4),
     "madder": simple_mat("Madder", (0.2, 0.06, 0.04, 1), 0.9, bump=0.4, bscale=150, var=0.4),  # dull brick-red, well off telegraph red
     "undyed": simple_mat("Undyed", (0.25, 0.22, 0.17, 1), 0.92, bump=0.4, bscale=150, var=0.4),
     "brown": simple_mat("Brown", (0.08, 0.055, 0.035, 1), 0.92, bump=0.4, bscale=150, var=0.4),
@@ -1540,7 +1939,11 @@ link_obj("GateLantern", ll).location = lpos - Vector((0, 0.25, 0.1))
 ll2 = bpy.data.lights.new("PassageGlow", "POINT")
 ll2.energy = 90
 ll2.color = (1.0, 0.5, 0.22)
-link_obj("PassageGlow", ll2).location = (GX, GY + 1.5, gz + 2.5)
+link_obj("PassageGlow", ll2).location = (GX - 1.45, GY + 1.5, gz + 2.55)
+tube("TorchBracket", [Vector((GX - 1.75, GY + 1.5, gz + 2.0)), Vector((GX - 1.5, GY + 1.5, gz + 2.3))], 0.025, IRON, segs=5, taper=0)
+for k in range(3):
+    _last = prim("cone", vertices=8, radius1=0.06 + 0.02 * k, depth=0.35 - 0.05 * k, location=(GX - 1.48 + 0.02 * k, GY + 1.5, gz + 2.5 + 0.03 * k))
+    _last.data.materials.append(FLAME)
 # a watchman's brazier on the gate roof and a long saffron pennant
 BZ = Vector((GX + 2.4, GY - 1.5, gz + GH + 0.1))
 tube("BrazierPole", [BZ, BZ + Vector((0, 0, 1.1))], 0.04, IRON, segs=6)
@@ -1778,11 +2181,12 @@ tube("RailPostR", [Vector((1.75, BRIDGE_Y0 + 0.2, 8.9)), Vector((1.75, BRIDGE_Y0
 tube("RailBroken", [Vector((1.75, BRIDGE_Y0 + 0.2, 9.85)), Vector((1.9, BRIDGE_Y0 + 1.9, 9.2)), Vector((2.0, BRIDGE_Y0 + 2.6, 7.6))], 0.05, OAK, segs=6, taper=0.0)
 
 # chevaux-de-frise: logs bristling with sharpened stakes, dragged aside to let the road through
-STAKE = simple_mat("CutWood", (0.33, 0.25, 0.15, 1), 0.8, bump=0.4, bscale=40, var=0.4)
+STAKE = simple_mat("CutWood", (0.22, 0.17, 0.11, 1), 0.85, bump=0.4, bscale=40, var=0.4)
+WEATHERED = wood("Weathered", (0.035, 0.03, 0.026, 1), (0.13, 0.115, 0.1, 1))
 for (cx_, cy_, a_) in ((-4.2, -14.5, 0.25), (3.0, -16.6, -0.35), (-8.6, -13.2, 0.05), (9.2, -13.6, -0.1)):
     d = Vector((math.cos(a_), math.sin(a_), 0))
     c = Vector((cx_, cy_, H(cx_, cy_) + 0.55))
-    tube("ChevalLog", [c - d * 2.2, c + d * 2.2], 0.14, OAKBARK, segs=8)
+    tube("ChevalLog", [c - d * 2.2, c + d * 2.2], 0.14, WEATHERED, segs=8)
     for k in range(6):
         p = c + d * (-1.9 + k * 0.76 + random.uniform(-0.1, 0.1))
         for s in (-1, 1):
@@ -2844,6 +3248,152 @@ _last.data.materials.append(OAK)
 for k in range(10):  # its spokes
     a = k / 10 * 2 * math.pi
     tube("Spoke", [Vector((8.0, -21.8, H(8.0, -21.8) + 0.11)), Vector((8.0 + 0.5 * math.cos(a), -21.8 + 0.5 * math.sin(a), H(8.0, -21.8) + 0.11))], 0.022, OAK, segs=5, taper=0)
+
+# ================================================================ graphical ambience (M's rule, 21 Dec): every light has a visible source,
+# warm haze round each lamp and fire, embers riding the heat, moths at the lanterns, drips off the eaves, leaves on the wind
+amb = random.Random(4471)
+WARM_LIGHTS = [o for o in bpy.data.objects if o.type == "LIGHT" and o.name.split(".")[0] in ("Lantern", "CookFire", "Brazier", "PyreEmbers", "GateLantern", "PassageGlow")]
+
+
+def haze_material(name, color, density):
+    m, n, l = mat(name)
+    n.remove(n["Principled BSDF"])
+    v = n.new("ShaderNodeVolumePrincipled")
+    v.inputs["Color"].default_value = color
+    v.inputs["Density"].default_value = density
+    v.inputs["Anisotropy"].default_value = 0.35
+    # fade to nothing at the rim so no sphere edge shows
+    tc = n.new("ShaderNodeTexCoord")
+    ln = n.new("ShaderNodeVectorMath")
+    ln.operation = "LENGTH"
+    l.new(tc.outputs["Object"], ln.inputs[0])
+    mr = n.new("ShaderNodeMapRange")
+    mr.inputs["From Min"].default_value = 1.0
+    mr.inputs["From Max"].default_value = 0.15
+    l.new(ln.outputs["Value"], mr.inputs["Value"])
+    mu = n.new("ShaderNodeMath")
+    mu.operation = "MULTIPLY"
+    mu.inputs[1].default_value = density
+    l.new(mr.outputs["Result"], mu.inputs[0])
+    l.new(mu.outputs[0], v.inputs["Density"])
+    l.new(v.outputs[0], n["Material Output"].inputs["Volume"])
+    return m
+
+
+LAMPHAZE = haze_material("LampHaze", (1.0, 0.85, 0.7, 1), 0.22)
+FIREHAZE = haze_material("FireHaze", (1.0, 0.8, 0.65, 1), 0.12)
+for o in WARM_LIGHTS:
+    big = o.name.split(".")[0] in ("CookFire", "Brazier", "PyreEmbers")
+    rad = (1.8 if o.name.startswith("Brazier") else 3.2) if big else 1.4
+    hz = prim("uv_sphere", segments=16, ring_count=8, radius=1.0, location=o.location + Vector((0, 0, 0.6 if big else 0.0)))
+    hz.scale = (rad, rad, rad * (1.3 if big else 1.0))
+    hz.name = "Haze"
+    hz.data.materials.append(FIREHAZE if big else LAMPHAZE)
+    hz.visible_shadow = False
+
+# embers: one mesh per fire, tiny octahedra drifting up and leeward (the wind comes off the sea, from -x -y)
+SPARK = emissive("Spark", (1.0, 0.42, 0.1, 1), 14.0)
+
+
+def octa(vs, fs, c, s):
+    b = len(vs)
+    for d in ((s, 0, 0), (-s, 0, 0), (0, s, 0), (0, -s, 0), (0, 0, s * 1.8), (0, 0, -s * 1.8)):
+        vs.append((c[0] + d[0], c[1] + d[1], c[2] + d[2]))
+    for (i, j, k) in ((0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4), (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5)):
+        fs.append((b + i, b + j, b + k))
+
+
+def embers(src, n_, height, spread):
+    vs, fs = [], []
+    for k in range(n_):
+        t = amb.random() ** 1.6
+        z = t * height
+        a = amb.uniform(0, 6.28)
+        r_ = spread * (0.2 + t * 1.4) * amb.random()
+        c = (src.x + r_ * math.cos(a) + z * 0.35, src.y + r_ * math.sin(a) + z * 0.18, src.z + z)
+        octa(vs, fs, c, amb.uniform(0.006, 0.014) * (1.0 - 0.5 * t))
+    mesh_obj("Embers", vs, fs, SPARK, smooth_shade=False)
+
+
+for o in WARM_LIGHTS:
+    nm = o.name.split(".")[0]
+    if nm == "CookFire":
+        embers(o.location, 70, 5.5, 0.6)
+    elif nm == "Brazier":
+        embers(o.location - Vector((0, 0, 0.2)), 60, 4.5, 0.5)
+    elif nm == "PyreEmbers":
+        embers(o.location, 45, 4.0, 1.4)
+    elif nm == "PassageGlow":
+        embers(o.location, 14, 1.2, 0.08)
+
+# moths at the lit lanterns, pale wings that catch the horn light
+MOTH = simple_mat("Moth", (0.55, 0.48, 0.38, 1), 0.7)
+for o in WARM_LIGHTS:
+    if o.name.split(".")[0] not in ("Lantern", "GateLantern"):
+        continue
+    vs, fs = [], []
+    for k in range(amb.randint(5, 9)):
+        c = o.location + Vector((amb.uniform(-0.5, 0.5), amb.uniform(-0.5, 0.5), amb.uniform(-0.3, 0.6)))
+        a = amb.uniform(0, 6.28)
+        w = 0.022
+        b = len(vs)
+        up = amb.uniform(0.3, 1.0)
+        vs += [(c.x, c.y, c.z), (c.x + w * math.cos(a + 1.2), c.y + w * math.sin(a + 1.2), c.z + 0.012 * up),
+               (c.x + w * math.cos(a + 1.9), c.y + w * math.sin(a + 1.9), c.z + 0.004),
+               (c.x + w * math.cos(a - 1.2), c.y + w * math.sin(a - 1.2), c.z + 0.012 * up),
+               (c.x + w * math.cos(a - 1.9), c.y + w * math.sin(a - 1.9), c.z + 0.004)]
+        fs += [(b, b + 1, b + 2), (b, b + 4, b + 3)]
+    mesh_obj("Moths", vs, fs, MOTH, smooth_shade=False)
+
+# drips off the lantern roofs and the gate arch: stretched water beads
+WATERBEAD = simple_mat("WaterBead", (0.8, 0.85, 0.9, 1), 0.02)
+WATERBEAD.node_tree.nodes["Principled BSDF"].inputs["Transmission Weight"].default_value = 1.0
+WATERBEAD.node_tree.nodes["Principled BSDF"].inputs["IOR"].default_value = 1.33
+drip_src = [o.location + Vector((0.14 * s, 0.14 * t, 0.42)) for o in WARM_LIGHTS if o.name.split(".")[0] == "Lantern" for (s, t) in ((1, 1), (-1, -1))]
+drip_src += [Vector((GX + amb.uniform(-1.6, 1.6), GY - 3.9, gz + 4.6)) for _ in range(8)]
+for p in drip_src:
+    for k in range(amb.randint(1, 3)):
+        d = prim("uv_sphere", segments=8, ring_count=6, radius=0.007, location=p - Vector((0, 0, amb.uniform(0.0, 1.8))))
+        d.scale.z = amb.uniform(2.5, 5.0)
+        d.name = "Drip"
+        d.data.materials.append(WATERBEAD)
+
+# leaves on the wind: oak leaves out of Doirewood and a few torn rags of thatch-straw
+LEAFFALL = [simple_mat("FallLeaf%d" % i, c, 0.75) for i, c in enumerate(((0.2, 0.1, 0.03, 1), (0.14, 0.09, 0.03, 1), (0.25, 0.15, 0.05, 1), (0.1, 0.08, 0.04, 1)))]
+if CAM == "street":
+    eye, look = Vector((-1.7, 8.5)), Vector((0.07, 1.0))
+else:
+    eye, look = Vector((9.6, -25.6)), Vector((-0.33, 1.0))
+look.normalize()
+buckets = [([], []) for _ in LEAFFALL]
+for k in range(240):  # only near the eye, where a leaf reads as a leaf and not a fly against the sky
+    d = amb.uniform(1.5, 14.0)
+    a = amb.uniform(-0.75, 0.75)
+    w = Vector((look.x * math.cos(a) - look.y * math.sin(a), look.x * math.sin(a) + look.y * math.cos(a))) * d + eye
+    x_, y_ = w.x, w.y
+    z_ = H(x_, y_) + 0.2 + amb.random() ** 2.0 * 3.5
+    vs, fs = buckets[amb.randrange(len(LEAFFALL))]
+    s = amb.uniform(0.025, 0.05)
+    e = Euler((amb.uniform(0, 6.28), amb.uniform(0, 6.28), amb.uniform(0, 6.28)))
+    b = len(vs)
+    for (u, v) in ((0, -1.0), (0.45, -0.2), (0.0, 1.0), (-0.45, -0.2)):
+        q = Vector((u * s, v * s, 0.15 * s * (1 - abs(v)))) 
+        q.rotate(e)
+        vs.append((x_ + q.x, y_ + q.y, z_ + q.z))
+    fs += [(b, b + 1, b + 2), (b, b + 2, b + 3)]
+for (vs, fs), m_ in zip(buckets, LEAFFALL):
+    mesh_obj("FallingLeaves", vs, fs, m_, smooth_shade=False)
+
+# a visible source for every violet thorn light: clusters of night-blooms opening where the light sits
+VBLOOM = emissive("ThornBloomSource", (0.55, 0.25, 1.0, 1), 1.6)
+for o in [o for o in bpy.data.objects if o.type == "LIGHT" and o.name.startswith("ThornGlow")]:
+    vs, fs = [], []
+    for k in range(14):
+        c = o.location + Vector((amb.gauss(0, 0.7), amb.gauss(0, 0.5), amb.gauss(0, 0.6)))
+        octa(vs, fs, c, amb.uniform(0.012, 0.026))
+    mesh_obj("ThornBlooms", vs, fs, VBLOOM, smooth_shade=False)
+    o.data.shadow_soft_size = 0.9
+print("ambience done", time.time() - T0)
 
 
 # ================================================================ the Long Dusk sky: a low sun that never clears the murk, torn cloud lit from beneath
