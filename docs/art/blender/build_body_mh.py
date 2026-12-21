@@ -105,6 +105,9 @@ def ell(P, c, r, soft=0.6):
     return np.clip((1 + soft - d) / soft, 0, 1)
 
 
+BEARD = False  # matches build_gear.BEARD: beard shading on the skin only with a beard
+
+
 def smooth(e0, e1, x):
     t = np.clip((x - e0) / (e1 - e0), 0, 1)
     return t * t * (3 - 2 * t)
@@ -195,14 +198,16 @@ def paint_skin(body, joint):
     # no moustache: the upper lip stays clean (M, 20 Dec), shading fades out just above the mouth
     lip_top = (1 - smooth(0.04, 0.056, np.abs(x))) * smooth(joint["joint-jaw"][2] + 0.044, joint["joint-jaw"][2] + 0.05, z)
     jaw *= 1 - lip_top
-    base = mix(base, hair, 0.45 * jaw)
+    # clean-shaven castaway (M, 20 Dec): only a faint shadow of stubble, no beard shading
+    base = mix(base, hair, (0.45 if BEARD else 0.12) * jaw)
     # beard shadow: the skin under the beard darkens up to the same rounded cheek line the beard cards
     # use (build_gear.castaway_hair), feathered over 1 cm, so the beard's outer edge blends into the skin
     mz = joint["joint-jaw"][2] + 0.048
     cheek = mz + 0.012 + 0.025 * np.clip((np.abs(x) - 0.03) / 0.04, 0, 1) ** 2
     under = (1 - smooth(cheek - 0.004, cheek + 0.008, z)) * smooth(L["chin"][2] - 0.07, L["chin"][2] - 0.04, z)
     under *= smooth(L["head_y"] + 0.03, L["head_y"] - 0.0, y) * (1 - lips) * (1 - lip_top)
-    base = mix(base, hair, 0.5 * under)
+    if BEARD:
+        base = mix(base, hair, 0.5 * under)
     # cropped hair: hairline high at the brow, dropping behind the ears to the nape
     theta = np.abs(np.arctan2(x, -(y - L["head_y"])))  # 0 = front, pi = back
     brow_z = L["brow_l"][2]

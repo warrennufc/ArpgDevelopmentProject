@@ -1034,6 +1034,9 @@ def card_mat(name, base, path):
     return m
 
 
+BEARD = False  # M, 20 Dec 23:34: no beard. True brings back the long braided beard (512cf13)
+
+
 def castaway_hair():
     """Norse-Gaelic castaway (M, 19 Dec): long hair on top swept back and tied at the crown of the
     neck, short-cropped sides, and a full beard with moustache. Since 20 Dec (M: "neaten it up, very
@@ -1087,9 +1090,13 @@ def castaway_hair():
     def top_len(p, rng):  # every lock reaches the tie, then the same tail: the tail ends level
         return ((tie - p).length * 1.1 + 0.13) * rng.uniform(0.96, 1.04)
 
-    top_hair, top_cards = locks("Head_Hair", top_roots, top_flow, count=2150, length=top_len,
+    top_hair, top_cards = locks("Head_Hair", top_roots, top_flow, count=2600 if not BEARD else 2150, length=top_len,
                                 width=(0.009, 0.015), segs=8, lift=0.006, seed=7, taper=0.5, kink=0.02,
                                 tip=1.5, mass=(0.5, 4000), card=(M["haircards"], 4), edge=(hair_edge, 0.015))
+    if not BEARD:  # clean-shaven (M, 20 Dec: "remove the beard entirely"); beard code kept below
+        cards = join("Head_HairCards", [top_cards, eyebrows()])
+        bind(cards)
+        return [base, top_hair, cards]
     # beard: jaw, chin, cheeks and the throat under the jaw; lips and nose left clear
     jaw = ARM.data.bones.get("Jaw")
     mouth_z = (jaw.head_local.z if jaw else h0.z - 0.06) + 0.048

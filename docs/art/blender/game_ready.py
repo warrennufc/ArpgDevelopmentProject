@@ -30,7 +30,7 @@ KEEP = {"Chest_Ember", "Chest_EmberSetting", "Head_HairCards"}  # hand-built / a
 # the castaway base outfit is what the hero wears most and is seen closest: a denser budget
 # (whole hero ~45k tris; see ../performance-budget.md)
 HERO_BUDGET = {"Chest": 10500, "Legs": 6000, "Feet": 4000, "Head": 12000}  # Head = hair/beard volumes + scalp/stubble shells (cards kept apart)
-HERO_BODY_BUDGET = 9000
+HERO_BODY_BUDGET = 15000  # +6k: hands keep their finger loops (~2.5k each, weapon grips, 21 Dec)
 if WHAT.startswith("castaway"):
     SLOT_BUDGET = dict(SLOT_BUDGET, **HERO_BUDGET)
 
@@ -258,6 +258,9 @@ def seal_body(body):
 
 BODY_BUDGET = 9000  # visible skin after the mask (body v2 is 26.8k whole)
 DENSE_KEEP = ("Head", "Jaw", "Neck")  # face keeps its detail; boundaries of the mask stay clean
+# hands and fingers are fully protected: thinned, the finger loops collapsed into three- or four-sided
+# wedges and a closed fist read as claws (weapon thread, 21 Dec)
+HAND_KEEP = ("Hand", "Thumb", "Index", "Middle", "Ring", "Little")
 
 
 def decimate_body(body, budget=BODY_BUDGET):
@@ -267,13 +270,17 @@ def decimate_body(body, budget=BODY_BUDGET):
         return before, before
     g = body.vertex_groups[protect_hems(body)]
     names = [vg.name for vg in body.vertex_groups]
-    face = []
+    face, hand = [], []
     for v in body.data.vertices:
         if v.groups:
             best = max(v.groups, key=lambda x: x.weight if names[x.group] != "lod_keep" else -1)
-            if names[best.group] in DENSE_KEEP:
+            bn = names[best.group]
+            if bn in DENSE_KEEP:
                 face.append(v.index)
+            elif any(k in bn for k in HAND_KEEP) and "Half" not in bn:
+                hand.append(v.index)
     g.add(face, 0.4, "REPLACE")  # partly protected: the face thins less than the limbs
+    g.add(hand, 0.3, "REPLACE")  # weight = how much may collapse: 0 keeps, 1 thins fully
     activate(body)
     d = body.modifiers.new("lod0", "DECIMATE")
     d.ratio = budget / before
