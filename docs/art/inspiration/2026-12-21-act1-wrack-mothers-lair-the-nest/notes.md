@@ -45,3 +45,10 @@ This image is **not yet at the photoreal bar** set by the starting-wreck pack. I
 - **The Shellback Crabs are simple** (an ellipsoid body, tube legs, a planked board). They need a proper concept of their own.
 - **The Wrack Mother herself is not in the frame**: this is her empty nest. A view of her asleep in the pool would need a much better model of her than PR 108 has.
 - **No second view this run.** The relit beacon on the top tier is still to do. It is the next view for this zone.
+
+## When this goes into the game (M, 2026-12-21 07:19 UK)
+M accepts this image for now. When the lair is built in Godot, the in-game version must have the graphical effects this concept only hints at:
+- **Water reflection:** screen-space reflections (SSR) or a planar reflection on the pool, so the breach and the light shaft reflect in the black water. Add ripples and a scum layer in the water shader.
+- **Particle animation:** dust drifting in the light shafts, drips from the torn vault, spray and foam at the breach, and wrack bobbing on the water.
+- **Ambient light and colour ("chromatic ambience"):** a cold ambient colour that matches the dusk sky through the breach, colour grading per zone, and ambient occlusion (SSAO) in the corners. Chromatic aberration (lens colour fringing) is optional and should stay subtle, if used at all.
+- **Correct, motivated lighting:** every light has a visible source. The breach is the key light (cold sky), the vault hole and the slit window give shafts through volumetric fog, and the crabs' eyes give tiny green glows. There is no unexplained fill light; shadows fall away from those sources.
