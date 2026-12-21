@@ -31,7 +31,7 @@ uniform float alpha_mip_lift = 0.2; // alpha gain per mip level, keeps far stran
 uniform float saturation = 0.66; // below 1: dark brown, not auburn; 0.56 went ash grey
 uniform float value_lift = 1.0; // gamma; 0.85 lifted dark brown to caramel under the key light
 // overall darkening as a multiply, not gamma: gamma above 1 crushed the dark brows to black
-uniform float value_scale = 0.68; // 0.85 read sandy blond with the lighter strand texture
+uniform float value_scale = 0.5; // 0.85 sandy blond; 0.68 light ginger at the game camera (V 0.35)
 uniform float root_dark = 0.2; // how dark the roots get (0 = no change)
 uniform float root_length = 0.35; // share of the strand that fades from root shade to full colour
 uniform float tip_lift = 0.04;
