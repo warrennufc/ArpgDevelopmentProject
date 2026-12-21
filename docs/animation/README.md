@@ -131,7 +131,11 @@ M's rule (2026-12-21): the handle sits within the palm, the fingers wrap round i
 
 `regrip.py -- --blend HOLDS.blend --out OUT.blend` is the last Blender step before export. For every hold clip it closes each weapon hand again on the seat the carry mode remembered (`grip.remember_seat`), or on the handle read from the mesh beside the palm (the off hand of a two-handed hold), and keys that fist through the clip. It prints the handle radius, palm gap and knuckle curl per hand.
 
-A rebuild replaces a clip of the same name. Run `regrip.py` on the finished blend, then finish every exported glb with Art's `half_joints.py -- IN OUT` and `hand_bones.py`.
+`open_elbows.py -- --blend HOLDS.blend --out OUT.blend` runs before `regrip.py`. M (2026-12-21): elbows sat too close to the body. It turns each elbow outward round its own shoulder-to-wrist line, so the hand and weapon stay put, until the clip's mean abduction reaches the target in `hold_spec.OPEN` (at most `OPEN_MAX` degrees of turn). The targe arm is left alone: the shield is strapped to the forearm and would swing into the belly. The two-handed hold opens its elbows in the pose itself (`elbow_out` in `hold_spec.py`).
+
+The two-handed hold is M's approved one (card, 2026-12-21): haft across the chest rising to the hero's right at 45 degrees, built with `--mode polearm --butt 0.27 --spacing 0.44`.
+
+A rebuild replaces a clip of the same name. Run `open_elbows.py`, then `regrip.py` on the finished blend, then finish every exported glb with Art's `half_joints.py -- IN OUT` and `hand_bones.py`.
 
 Keyed attacks that start and end in those stances: `key_twohand.py` (sparth), `key_daggers.py` (skeans), `key_bow.py --base idle_bowready` (bow shot).
 

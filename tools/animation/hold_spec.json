@@ -13,30 +13,30 @@
     "hands": {
      "left": {
       "height": [
-       0.54,
-       0.62
+       0.55,
+       0.66
       ],
       "forward": [
-       0.15,
-       0.28
+       0.3,
+       0.48
       ],
       "right": [
-       -0.15,
-       -0.02
+       -0.3,
+       -0.12
       ]
      },
      "right": {
       "height": [
-       0.595,
-       0.676
+       0.74,
+       0.82
       ],
       "forward": [
-       0.25,
-       0.35
+       0.34,
+       0.52
       ],
       "right": [
-       0.1,
-       0.2
+       0.0,
+       0.18
       ]
      }
     },
@@ -47,34 +47,34 @@
      ],
      "right": [
       70,
-      100
+      110
      ]
     },
     "weapon_elevation": [
-     40,
-     55
+     38,
+     52
     ],
     "tip_from_shoulder": {
      "side": "right",
      "up": [
-      0.0,
-      0.3
+      0.65,
+      0.9
      ],
      "forward": [
-      0.1,
-      0.35
+      0.4,
+      0.7
      ],
      "right": [
-      0.0,
-      0.45
+      0.4,
+      0.65
      ]
     }
    },
    "walk": {
     "inherit": "stand",
-    "widen_m": 0.04,
+    "widen_m": 0.05,
     "pump_max": {
-     "left": 8,
+     "left": 12,
      "right": 8
     }
    },
@@ -83,67 +83,67 @@
      "left": {
       "height": [
        0.52,
-       0.6
+       0.68
       ],
       "forward": [
-       0.1,
-       0.27
+       0.28,
+       0.46
       ],
       "right": [
-       -0.2,
-       0.0
+       -0.32,
+       -0.08
       ]
      },
      "right": {
       "height": [
-       0.56,
-       0.66
+       0.7,
+       0.83
       ],
       "forward": [
-       0.18,
-       0.37
+       0.4,
+       0.58
       ],
       "right": [
-       0.1,
-       0.25
+       0.0,
+       0.24
       ]
      }
     },
     "elbow": {
      "left": [
-      70,
-      115
+      80,
+      100
      ],
      "right": [
-      70,
-      115
+      90,
+      120
      ]
     },
     "weapon_elevation": [
-     30,
-     45
+     38,
+     52
     ],
-    "pump_max": {
-     "left": 13,
-     "right": 13
-    },
     "tip_from_shoulder": {
      "side": "right",
      "up": [
-      -0.1,
-      0.3
+      0.6,
+      0.9
      ],
      "forward": [
-      0.05,
-      0.4
+      0.5,
+      0.78
      ],
      "right": [
-      0.0,
-      0.5
+      0.4,
+      0.65
      ]
+    },
+    "pump_max": {
+     "left": 20,
+     "right": 20
     }
    },
-   "_note": "Long haft (sparth 1.71 m): carried at its balance, left hand 55-65 cm above the butt, right hand 36-42 cm above the left; the butt sits by the left hip. Gripped near the butt, a 1.7 m haft at 45 deg puts the head 60 cm over the shoulder and 90 cm out to the side (measured 20 Dec), which reads as a lance in the game camera.",
+   "_note": "M 21 Dec (card): Diablo 3 Barbarian still 2 = haft ACROSS THE CHEST rising to the hero's right at ~45 deg, head above shoulder height and 40-65 cm right of the right shoulder, hands at the chest (left 0.55-0.66H, right 0.74-0.82H), both elbows bent ~90 and turned out. Replaces the steep upright carry.",
    "weapon_end": "upper"
   },
   "axe_targe": {
@@ -233,7 +233,7 @@
       ],
       "forward": [
        0.15,
-       0.3
+       0.34
       ],
       "right": [
        -0.2,
@@ -274,7 +274,8 @@
      "left": 20
     }
    },
-   "weapon_end": "upper"
+   "weapon_end": "upper",
+   "_note": "M 20 Dec 22:50: bow read reversed. Fist on the stave, string toward the archer (tips behind the grip)."
   },
   "skeans": {
    "suffix": [
@@ -493,5 +494,5 @@
    "jog"
   ]
  },
- "_changes": "2026-12-20 22:15 UK: build feedback (spec_gaps_from_build.md) accepted: bow elbow 70-110 + string hand free, staff/bow measured to the upper end, staff free arm 10-45, knife run elbows 80-130 + pump >= 20 (our jog pumps ~26), sparth run boxes +5 cm + pump <= 13, wand hand >= 0.48 H + elbow 10-40, walk widens off-hand item boxes, targe run elbow 75-100."
+ "_changes": "2026-12-20 22:15 UK: build feedback (spec_gaps_from_build.md) accepted: bow elbow 70-110 + string hand free, staff/bow measured to the upper end, staff free arm 10-45, knife run elbows 80-130 + pump >= 20 (our jog pumps ~26), sparth run boxes +5 cm + pump <= 13, wand hand >= 0.48 H + elbow 10-40, walk widens off-hand item boxes, targe run elbow 75-100. | 2026-12-21: axe2h rewritten for the across-the-chest Barbarian hold (M's card 10:58 UK)."
 }

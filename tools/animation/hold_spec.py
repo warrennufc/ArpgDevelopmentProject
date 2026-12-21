@@ -29,7 +29,10 @@ def gait_of(clip):
     return "run" if "run" in clip or "jog" in clip else "walk" if "walk" in clip else "stand"
 
 
-_SPARTH = dict(left=(0.21, -0.10, 1.02), haft=direction(42, 68), edge=direction(0, 37))
+# M's approved hold (card, 2026-12-21): the haft across the chest rising to the hero's right at
+# 45 degrees, blade face to the front, head above and outside the right shoulder, both
+# elbows bent about a right angle and turned out. Built with `--butt 0.27 --spacing 0.44`.
+_SPARTH = dict(left=(0.34, -0.22, 1.16), haft=direction(45, 82), edge=direction(0, 37), elbow_out=(0.45, 0.45))
 _AXE = dict(hand=(0.09, 0.27, 0.90), haft=direction(-65, 8))
 # An upright bow needs a near-level forearm: with a relaxed wrist the stave stands about 55
 # degrees to the forearm, so a low straight arm would tip it far forward. The string hand
@@ -47,10 +50,12 @@ HOLDS = {
     # 5.1 both hands always on the haft; the arms and the axe move as one block
     "sparth": {
         "stand": dict(_SPARTH, pump=0.0),
-        # "ride": how far the hold turns with the chest rather than the travel line; a
-        # two-handed block rides it fully, which is what keeps the arms from pumping
-        "walk": dict(_SPARTH, left=(0.24, -0.10, 1.00), pump=0.0, ride=1.0),
-        "run": dict(_SPARTH, left=(0.22, -0.05, 0.99), haft=direction(27, 72), pump=0.0, ride=1.0),
+        # "ride": how far the hold turns with the chest rather than the travel line. 0.7 in
+        # the walk: fully with the chest the left arm pumps 19 degrees, at half the right
+        # elbow closes past 110; hands 8 cm further out so the right elbow stays open
+        "walk": dict(_SPARTH, left=(0.42, -0.22, 1.16), pump=0.0, ride=0.7),
+        # the run leans the block forward: hands nearer the middle, head further ahead
+        "run": dict(_SPARTH, left=(0.37, -0.16, 1.14), haft=direction(45, 76), pump=0.0, ride=1.0),
     },
     # 5.2 the axe hangs loose in the right hand
     "axe": {
@@ -93,3 +98,17 @@ HOLDS = {
         "run": dict(hand=(0.26, 0.24, 1.10), shaft=direction(50, 0), pump=0.33),
     },
 }
+
+# M 2026-12-21: elbows sat too close to the body. open_elbows.py turns each elbow outward
+# round its shoulder-to-wrist line (the hand and weapon do not move) until the clip's mean
+# abduction reaches this many degrees, by at most OPEN_MAX. (left arm, right arm) per hold;
+# the two-handed hold opens its elbows in the pose itself ("elbow_out").
+OPEN = {
+    "_bowready": (30, 30),
+    # the targe is strapped to the forearm: turning that arm swings the shield into the belly
+    "_shieldready": (0, 30),
+    "_daggerready": (24, 24),  # more than this and the knife wrists pass 60 degrees
+    "_wandready": (25, 30),  # the cupped focus arm opens less or the orb leaves the midline
+    "_staff": (30, 30),
+}
+OPEN_MAX = 35

@@ -1422,9 +1422,10 @@ def polearm(rig, a):
         reach_clavicle(pb, "Right", p_r)
         reach_clavicle(pb, "Left", p_l)
         sr, sl = pb["RightUpperArm"].head.copy(), pb["LeftUpperArm"].head.copy()
+        out_l, out_r = h.get("elbow_out", (0.15, 0.15))  # how far to the side each elbow points
         if plans:
-            plans[0].hold(pb, "Right", rest, s_dir, palm_r, p_r, r, sr + right * 0.15 - UP * 0.40 - fwd * 0.20)
-            plans[1].hold(pb, "Left", rest, s_dir, -palm_r, p_l, r, sl - right * 0.15 - UP * 0.40 - fwd * 0.20)
+            plans[0].hold(pb, "Right", rest, s_dir, palm_r, p_r, r, sr + right * out_r - UP * 0.40 - fwd * 0.20)
+            plans[1].hold(pb, "Left", rest, s_dir, -palm_r, p_l, r, sl - right * out_l - UP * 0.40 - fwd * 0.20)
         else:
             place_hand(pb, "Right", rest, grip_across("Right", s_dir, palm_r, GRIP_DIAG), palm_r,
                        knuckles_for("Right", grip_across("Right", s_dir, palm_r, GRIP_DIAG), palm_r, p_r, r),
@@ -1462,7 +1463,8 @@ def polearm(rig, a):
     for clip in a.clips.split(","):
         state["gait"] = hold_spec.gait_of(clip)
         # in a carry the edge may turn with the wrist: comfort before blade alignment
-        plans[:] = [HandPlan(roll_span=90, roll_weight=0.004, diag=GRIP_DIAG), HandPlan(diag=GRIP_DIAG)]
+        span = hold_spec.HOLDS["sparth"][state["gait"]].get("roll_span", 90)
+        plans[:] = [HandPlan(roll_span=span, roll_weight=0.004, diag=GRIP_DIAG), HandPlan(diag=GRIP_DIAG)]
         pushes[:] = [Push(loop=True)]
         hidden = hide_meshes(True)
         bake_clip(rig, bpy.data.actions[clip], clip + "_carry", pose, dry=True)
