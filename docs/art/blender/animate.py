@@ -693,8 +693,13 @@ HOLD_TUNE = {
     # round 3 (after the Diablo 3 / Path of Exile recheck): haft steep beside the body, head well over
     # the right shoulder, blade face side-on to the travel line so it reads as an axe, not a spike
     # (rounds 4-5 raised the hands so the lower arm bends instead of locking straight)
+    # relax (M, 21 Dec "wrist too open"): each hand rolls round the haft and the elbow lifts or
+    # drops until the wrist is near straight (mechanics.relax_wrists); the run trades a little wrist
+    # for less arm pump
     "warrior": {"reach": [0.10, -0.06, 0.26], "slide": 0.45, "pitch": 26, "spin": 60, "yaw": -10,
-                "run": {"pitch": 30, "reach": [0.10, -0.06, 0.30]}},
+                "relax": {"swing_cost": 0.3, "swing_move": 3, "swing_range": 60},
+                "run": {"pitch": 26, "reach": [0.10, -0.06, 0.26],
+                        "relax": {"swing_cost": 0.5, "swing_move": 3, "swing_range": 30}}},
     # string toward the archer, fist on the stave, top limb canted out of the face
     "ranger": {"spin": 180, "slide": -0.03, "roll": -20},
 }
@@ -905,7 +910,8 @@ def bake(arm, cls):
                 fwd, right, up = hero_axes(arm)
                 f_, r_, u_ = adj["reach"]
                 reach = arm.matrix_world.inverted().to_3x3() @ (fwd * f_ + right * r_ + up * u_)
-            mechanics.settle(arm, cls, name, frames, frames[0], frames[-1], legs=False, reach=reach)
+            mechanics.settle(arm, cls, name, frames, frames[0], frames[-1], legs=False, reach=reach,
+                             relax=(adj or {}).get("relax", False))
             if bow is not None:
                 mechanics.key_bow(bow[0], name, {frames[0]: 0.0, frames[-1]: 0.0})
             for t_ in tracks:
