@@ -119,5 +119,17 @@ the before and after are hard to tell apart; most of the first run's gain came
 from the roll sharing. LowerArm roll now stays at its 90 deg budget (was 96).
 Board: project files `art/joint_helpers_game_camera_before_after.png`.
 
+Re-run on the current **beardless** hero (21 Dec, PR 61 head 5541ec5: no
+beard, new face, full-finger hands), with its meshes swapped into the same
+82-clip glb (rest bones agree within 5 mm). The helpers do more on this mesh
+than on the bearded one: `melee_hook` f4 left elbow 0.52 -> 0.60, `roll` f10
+0.29 -> 0.43, `bow_release` f2 right elbow 0.41 -> 0.48; elbow frames flagged
+166 -> 111 (left) and 119 -> 110 (right), knees 285 -> 275 and 213 -> 206;
+wrists and hips unchanged. The shoulder is still the worst joint (0.12 both
+sides, `sword_a_rec` f6 and `dash_sword` f6, 220-298 frames flagged) and the
+`bow_release` forearm still passes through the hair at the back of the head
+(#101). Board: project files
+`art/joint_helpers_game_camera_before_after_beardless.png`.
+
 `deform_check.py --show clip:frame:Joint,...` renders chosen frames for
 before/after pairs.
