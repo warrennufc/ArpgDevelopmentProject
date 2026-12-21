@@ -21,7 +21,20 @@ If a scanner finding is a false alarm or an accepted risk, mark it on the same l
 var script: GDScript = load(path)
 ```
 
-The reason must be real (10 characters or more). The security reviewer checks every new `security-ok` in a diff and rejects lazy ones. Never mark a secret as `security-ok`: remove it and rotate it.
+The reason must be real (10 characters or more). The security reviewer checks every new `security-ok` in a diff and rejects lazy ones.
+
+- **Exceptions are never silent.** Every suppressed finding is still printed as `path:line: exception: [rule-id] <reason>` (a `::notice` annotation in CI), and the summary line counts them (`N exceptions`). The reviewer reads that list on every PR.
+- **The rule id must be real.** A `security-ok` that names a rule the scanner does not have is an error (`security-ok-invalid`), so a typo cannot hide a finding.
+- **Secrets and forbidden files can never be marked.** `secret-*` and `forbidden-*` findings ignore `security-ok`, and a marker naming one is itself an error. Remove the secret and rotate it, or remove the file.
+
+### What the scanner cannot see (review items)
+
+The scanner reads one line at a time, so the `qa-security-reviewer` checks these by reading the diff:
+
+- A risky path held in a variable first, such as `var p := "user://save.tres"` and later `load(p)`. The scanner only raises the `gd-dynamic-load` warning on the `load(p)` line. Follow every computed path back to where it is built.
+- A call split across lines, such as `ResourceLoader.load(` with its path on the next line.
+- A call made by name, such as `OS.call("execute", ...)`, `callv` or `Callable(OS, "execute")`. Any `call`/`callv` on `OS`, `ProjectSettings` or `FileAccess` with a string method name is a change request.
+- Scripts built into scenes or resources (`[sub_resource type="GDScript"]` in a `.tscn` or `.tres`) are blocked outright (`gd-embedded-script`): save the script as a `.gd` file so it is scanned and reviewed.
 
 ## The checklist
 

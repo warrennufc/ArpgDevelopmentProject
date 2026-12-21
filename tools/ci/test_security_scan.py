@@ -7,7 +7,9 @@ the scanner itself.
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -33,6 +35,12 @@ CASES: tuple[tuple[str, str, str, str], ...] = (
     ("secret-assignment", "x.py", "api_key = " + '"abcd1234efgh"', "api_key = os.environ['KEY']"),
     ("gd-process", "a.gd", 'OS.exe' + 'cute("cmd", [])', "var executed := true"),
     ("gd-shell-open", "a.gd", 'OS.shell_' + 'open(url)', "# shell_open is fine in a comment"),
+    (
+        "gd-embedded-script",
+        "a.tscn",
+        '[sub_resource type="GD' + 'Script" id="1"]',
+        '[ext_resource type="Script" path="res://a.gd" id="1"]',
+    ),
     ("gd-eval", "a.gd", "var e := Expr" + "ession.new()", "var expression_count := 0"),
     ("gd-eval", "a.gd", "s.source_" + "code = text", "var source_code_lines := 3"),
     ("gd-object-decode", "a.gd", "f.get_" + "var(true)", "f.get_var()"),
@@ -131,22 +139,102 @@ class ContentRuleTests(unittest.TestCase):
 
     def test_reviewed_exception_on_line_above_suppresses(self) -> None:
         text = "# security-ok: gd-dynamic-load paths come from res:// only\nload(path)"
-        self.assertEqual(_ids(scan.scan_text("a.gd", text)), [])
+        self.assertEqual(_errors(scan.scan_text("a.gd", text)), [])
 
     def test_exception_on_same_line_suppresses(self) -> None:
         text = "load(path)  # security-ok: gd-dynamic-load paths are res:// only"
-        self.assertEqual(_ids(scan.scan_text("a.gd", text)), [])
+        self.assertEqual(_errors(scan.scan_text("a.gd", text)), [])
 
     def test_exception_needs_matching_rule_and_a_reason(self) -> None:
         wrong_rule = "# security-ok: gd-eval paths come from res:// only\nload(path)"
-        self.assertIn("gd-dynamic-load", _ids(scan.scan_text("a.gd", wrong_rule)))
+        self.assertIn("gd-dynamic-load", _errors(scan.scan_text("a.gd", wrong_rule)))
         no_reason = "# security-ok: gd-dynamic-load ok\nload(path)"
-        self.assertIn("gd-dynamic-load", _ids(scan.scan_text("a.gd", no_reason)))
+        self.assertIn("gd-dynamic-load", _errors(scan.scan_text("a.gd", no_reason)))
+
+    def test_user_resource_load_is_reported_once(self) -> None:
+        text = 'var s = ResourceLoader.lo' + 'ad("user://save.tres")'
+        self.assertEqual(_ids(scan.scan_text("a.gd", text)), ["gd-user-resource"])
 
     def test_findings_report_the_right_line(self) -> None:
         text = "var a := 1\nvar b := 2\nOS.exe" + "cute('x', [])"
         findings = scan.scan_text("a.gd", text)
         self.assertEqual([(f.line, f.severity) for f in findings], [(3, scan.ERROR)])
+
+
+def _errors(findings: list[scan.Finding]) -> list[str]:
+    """Rule ids of findings that still count (not suppressed by security-ok)."""
+    return [f.rule_id for f in findings if f.severity != scan.EXCEPTION]
+
+
+MARK = "security" + "-ok: "
+TOKEN = "gh" + "p_" + "a" * 36
+
+
+class ReviewedExceptionTests(unittest.TestCase):
+    def test_suppressed_findings_are_reported_with_their_reason(self) -> None:
+        text = "OS.exe" + "cute('x', [])  # " + MARK + "gd-process needed for a quick test"
+        findings = scan.scan_text("a.gd", text)
+        self.assertEqual(
+            [(f.rule_id, f.severity, f.message) for f in findings],
+            [("gd-process", scan.EXCEPTION, "needed for a quick test")],
+        )
+
+    def test_summary_counts_exceptions(self) -> None:
+        text = "# " + MARK + "gd-network needed for telemetry\nvar h := HTTP" + "Request.new()"
+        line = scan.summary(scan.scan_text("a.gd", text), 1)
+        self.assertEqual(line, "Security scan: 1 files, 0 errors, 0 warnings, 1 exceptions")
+
+    def test_marker_with_unknown_rule_is_an_error(self) -> None:
+        text = "load(path)  # " + MARK + "gd-dynamc-load paths are res:// only"
+        self.assertIn("security-ok-invalid", _errors(scan.scan_text("a.gd", text)))
+
+    def test_secrets_can_never_be_suppressed(self) -> None:
+        text = "# " + MARK + "secret-token not-a-real-one " + TOKEN
+        ids = _errors(scan.scan_text("a.gd", text))
+        self.assertIn("secret-token", ids)
+        self.assertIn("security-ok-invalid", ids)
+
+    def test_marker_for_another_rule_does_not_hide_a_secret(self) -> None:
+        text = "# " + MARK + "gd-network needed for telemetry " + TOKEN
+        self.assertIn("secret-token", _errors(scan.scan_text("a.gd", text)))
+
+    def test_forbidden_file_rules_can_never_be_suppressed(self) -> None:
+        text = "# " + MARK + "forbidden-binary vendor tool shipped as is"
+        self.assertIn("security-ok-invalid", _errors(scan.scan_text("a.py", text)))
+
+
+class StagedScanTests(unittest.TestCase):
+    def test_staged_mode_scans_the_index_not_the_working_copy(self) -> None:
+        cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as repo:
+            subprocess.run(["git", "init", "-q", repo], check=True)
+            path = os.path.join(repo, "a.gd")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write("OS.exe" + "cute('x', [])\n")
+            subprocess.run(["git", "-C", repo, "add", "a.gd"], check=True)
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write("var clean := true\n")
+            try:
+                os.chdir(repo)
+                self.assertEqual(scan.main(["--staged"]), 1)
+                self.assertEqual(scan.main([]), 0)
+            finally:
+                os.chdir(cwd)
+
+    def test_staged_file_deleted_from_working_copy_is_still_scanned(self) -> None:
+        cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as repo:
+            subprocess.run(["git", "init", "-q", repo], check=True)
+            path = os.path.join(repo, "a.gd")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write("OS.exe" + "cute('x', [])\n")
+            subprocess.run(["git", "-C", repo, "add", "a.gd"], check=True)
+            os.remove(path)
+            try:
+                os.chdir(repo)
+                self.assertEqual(scan.main(["--staged"]), 1)
+            finally:
+                os.chdir(cwd)
 
 
 class FileNameTests(unittest.TestCase):

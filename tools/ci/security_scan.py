@@ -39,6 +39,11 @@ from pathlib import PurePosixPath
 
 ERROR = "error"
 WARNING = "warning"
+# A finding that a reviewed `security-ok` comment suppressed. It never fails
+# the scan, but it is always printed so the reviewer can check the reason.
+EXCEPTION = "exception"
+# Rules that a security-ok marker can never cover (remove the secret or file).
+UNSUPPRESSIBLE_PREFIXES = ("secret-", "forbidden-")
 
 # Files larger than this are skipped by the content rules (art, audio, video).
 MAX_TEXT_BYTES = 2 * 1024 * 1024
@@ -76,6 +81,7 @@ def _rule(rule_id: str, severity: str, globs: str, pattern: str, message: str) -
 
 ALL = "*"
 GD = "*.gd"
+SCENE = "*.tscn *.tres"
 PY = "*.py"
 JS = "*.js *.cjs *.mjs *.html"
 SH = "*.sh *.bash"
@@ -131,6 +137,14 @@ CONTENT_RULES: tuple[Rule, ...] = (
         r"\bOS\.(?:shell_open|shell_show_in_file_manager)\s*\(",
         "opens a URL or file with the OS; only fixed https:// or user:// "
         "paths, never text from a file",
+    ),
+    _rule(
+        "gd-embedded-script",
+        ERROR,
+        SCENE,
+        r"\btype\s*=\s*\"GDScript\"",
+        "built-in script inside a scene or resource; save it as a .gd file so "
+        "the scanner and reviewers can read it",
     ),
     _rule(
         "gd-eval",
@@ -326,19 +340,41 @@ FORBIDDEN_FILES: tuple[tuple[str, str, str], ...] = (
     ("forbidden-binary", "*.gdextension", "GDExtension manifest (loads a DLL)"),
 )
 
+SUPPRESSIBLE_RULE_IDS = frozenset(
+    r.rule_id for r in CONTENT_RULES if not r.rule_id.startswith(UNSUPPRESSIBLE_PREFIXES)
+) | {"large-file"}
+
 
 def _matches(path: str, globs: tuple[str, ...]) -> bool:
     name = PurePosixPath(path).name
     return any(fnmatch.fnmatch(path, g) or fnmatch.fnmatch(name, g) for g in globs)
 
 
-def _suppressed(lines: list[str], index: int, rule_id: str) -> bool:
+def _suppressed(lines: list[str], index: int, rule_id: str) -> str | None:
+    """Returns the reviewed reason when a `security-ok` marker covers this rule."""
+    if rule_id.startswith(UNSUPPRESSIBLE_PREFIXES):
+        return None
     for i in (index, index - 1):
         if 0 <= i < len(lines):
             match = SUPPRESS_RE.search(lines[i])
             if match and match.group(1) == rule_id:
-                return True
-    return False
+                return match.group(2).strip()
+    return None
+
+
+def _bad_marker(path: str, line_no: int, line: str) -> Finding | None:
+    """Flags a `security-ok` marker that names an unknown or unsuppressible rule."""
+    match = SUPPRESS_RE.search(line)
+    if not match:
+        return None
+    rule_id = match.group(1)
+    if rule_id.startswith(UNSUPPRESSIBLE_PREFIXES):
+        message = f"'{rule_id}' can never be marked security-ok; remove it instead"
+    elif rule_id not in SUPPRESSIBLE_RULE_IDS:
+        message = f"security-ok names an unknown rule '{rule_id}'"
+    else:
+        return None
+    return Finding(path, line_no, "security-ok-invalid", ERROR, message)
 
 
 def _is_comment(line: str, path: str) -> bool:
@@ -351,24 +387,44 @@ def _is_comment(line: str, path: str) -> bool:
 
 
 def scan_text(path: str, text: str) -> list[Finding]:
-    """Applies every content rule that matches the path to the text."""
+    """Applies every content rule that matches the path to the text.
+
+    Findings covered by a valid `security-ok` marker come back with severity
+    EXCEPTION and the marker's reason as the message.
+    """
     rules = [r for r in CONTENT_RULES if _matches(path, r.globs)]
-    if not rules:
-        return []
     findings: list[Finding] = []
     lines = text.splitlines()
     for index, line in enumerate(lines):
-        if "security-ok:" in line and SUPPRESS_RE.search(line) and _is_comment(line, path):
-            continue
+        if "security-ok:" in line:
+            bad = _bad_marker(path, index + 1, line)
+            if bad:
+                findings.append(bad)
         for rule in rules:
-            # Code rules ignore comments; secret rules check comments too.
+            # Code rules ignore comments; secret rules check comments too,
+            # including comments that carry a security-ok marker.
             if not rule.rule_id.startswith("secret") and _is_comment(line, path):
                 continue
-            if rule.pattern.search(line) and not _suppressed(lines, index, rule.rule_id):
+            if not rule.pattern.search(line):
+                continue
+            reason = _suppressed(lines, index, rule.rule_id)
+            if reason is None:
                 findings.append(
                     Finding(path, index + 1, rule.rule_id, rule.severity, rule.message)
                 )
-    return findings
+            else:
+                findings.append(Finding(path, index + 1, rule.rule_id, EXCEPTION, reason))
+    return _drop_duplicates(findings)
+
+
+def _drop_duplicates(findings: list[Finding]) -> list[Finding]:
+    """Drops the dynamic-load warning on a line that already has the user-resource error."""
+    user_lines = {(f.path, f.line) for f in findings if f.rule_id == "gd-user-resource"}
+    return [
+        f
+        for f in findings
+        if not (f.rule_id == "gd-dynamic-load" and (f.path, f.line) in user_lines)
+    ]
 
 
 def scan_path_name(path: str) -> list[Finding]:
@@ -383,25 +439,57 @@ def _is_lfs_pointer(data: bytes) -> bool:
     return data.startswith(b"version https://git-lfs.github.com/spec/")
 
 
-def scan_file(path: str) -> list[Finding]:
-    """Scans one file on disk: its name, its size and its text."""
-    findings = scan_path_name(path)
+def _read_disk(path: str) -> tuple[int, bytes] | None:
     try:
-        size = os.path.getsize(path)
-    except OSError:
-        return findings
-    if size > MAX_NON_LFS_BYTES:
         with open(path, "rb") as handle:
-            head = handle.read(64)
-        if not _is_lfs_pointer(head):
+            return os.fstat(handle.fileno()).st_size, handle.read(MAX_NON_LFS_BYTES + 1)
+    except OSError:
+        return None
+
+
+def _read_staged(path: str) -> tuple[int, bytes] | None:
+    """Reads the staged blob (what the commit will hold), not the working copy."""
+    sized = subprocess.run(
+        ["git", "cat-file", "-s", f":{path}"], capture_output=True, text=True
+    )
+    if sized.returncode != 0:
+        return None
+    size = int(sized.stdout.strip())
+    if size > MAX_TEXT_BYTES:
+        # Only the first bytes matter (LFS pointer check); skip reading big art.
+        return size, b"" if size <= MAX_NON_LFS_BYTES else _staged_head(path)
+    result = subprocess.run(["git", "cat-file", "blob", f":{path}"], capture_output=True)
+    return (size, result.stdout) if result.returncode == 0 else None
+
+
+def _staged_head(path: str) -> bytes:
+    cmd = ["git", "cat-file", "blob", f":{path}"]
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE) as proc:
+        assert proc.stdout is not None
+        head = proc.stdout.read(64)
+        proc.kill()
+    return head
+
+
+def scan_file(path: str, staged: bool = False) -> list[Finding]:
+    """Scans one file: its name, its size and its text.
+
+    With staged=True the content comes from the Git index, so the pre-commit
+    hook checks exactly what will be committed.
+    """
+    findings = scan_path_name(path)
+    read = _read_staged(path) if staged else _read_disk(path)
+    if read is None:
+        return findings
+    size, data = read
+    if size > MAX_NON_LFS_BYTES:
+        if not _is_lfs_pointer(data[:64]):
             findings.append(
                 Finding(path, 1, "large-file", WARNING, "file over 10 MB not in Git LFS")
             )
         return findings
     if size > MAX_TEXT_BYTES:
         return findings
-    with open(path, "rb") as handle:
-        data = handle.read()
     if b"\0" in data[:8192] or _is_lfs_pointer(data):
         return findings
     return findings + scan_text(path, data.decode("utf-8", errors="replace"))
@@ -417,12 +505,24 @@ def _git_files(staged: bool) -> list[str]:
 
 
 def _report(findings: list[Finding], github: bool) -> None:
+    kinds = {ERROR: "error", WARNING: "warning", EXCEPTION: "notice"}
     for f in findings:
         if github:
-            kind = "error" if f.severity == ERROR else "warning"
-            print(f"::{kind} file={f.path},line={f.line},title={f.rule_id}::{f.message}")
+            title = f"security-ok {f.rule_id}" if f.severity == EXCEPTION else f.rule_id
+            print(f"::{kinds[f.severity]} file={f.path},line={f.line},title={title}::{f.message}")
         else:
             print(f"{f.path}:{f.line}: {f.severity}: [{f.rule_id}] {f.message}")
+
+
+def summary(findings: list[Finding], file_count: int) -> str:
+    """The one-line result, counting reviewed exceptions separately."""
+    counts = {ERROR: 0, WARNING: 0, EXCEPTION: 0}
+    for f in findings:
+        counts[f.severity] += 1
+    return (
+        f"Security scan: {file_count} files, {counts[ERROR]} errors, "
+        f"{counts[WARNING]} warnings, {counts[EXCEPTION]} exceptions"
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -439,13 +539,12 @@ def main(argv: list[str] | None = None) -> int:
 
     findings: list[Finding] = []
     for path in sorted(paths):
-        if os.path.isfile(path):
-            findings.extend(scan_file(path))
+        if args.staged or os.path.isfile(path):
+            findings.extend(scan_file(path, staged=args.staged))
 
     _report(findings, github=os.environ.get("GITHUB_ACTIONS") == "true")
     errors = sum(1 for f in findings if f.severity == ERROR)
-    warnings = len(findings) - errors
-    print(f"Security scan: {len(paths)} files, {errors} errors, {warnings} warnings")
+    print(summary(findings, len(paths)))
     if errors:
         print("Fix each error, or mark a reviewed exception with "
               "'security-ok: <rule-id> <reason>' (see docs/production/security.md).")
