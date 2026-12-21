@@ -37,6 +37,19 @@ ZONE_SHOTS=1 ZONE_HOLD=0.4 xvfb-run -a godot --path . --rendering-driver vulkan 
 
 `build_zone.gd` is written so other acts can reuse it: its terrain, edge walls, pools, togher planks, navmesh, markers, lighting and atmosphere all come from the JSON. Zone-specific dressing (oaks and bog for Act 3) lives in `_build_foliage` and `_build_props`; add your act's dressing beside it, keyed on the layout, rather than forking the script.
 
+### Optional layout features
+
+These are opt-in keys in the layout JSON; a zone without them builds exactly as before.
+
+| Key | What it does | First used by |
+| --- | --- | --- |
+| `dresser` | A script that owns the act's ground colour, set dressing, props and extra atmosphere (`terrain_color`, `tune_environment`, `build`, `build_atmosphere`, optionally `terrain_shader` and `water_shader`) | Rathsolas (`dress_city.gd`), Drowned Strand (`dress_coast.gd`) |
+| `bank` | Low, flat plots off the walk mask instead of raised wooded banks | Rathsolas |
+| `obstacles`, landmark `block` | Holes in the navmesh round things standing on the floor | Rathsolas |
+| `sea` | `{"level": h, "polygon": [[x, y], ...]}`: open water, blocked like a pool; the ground shelves away under it and the zone edge follows the shoreline. The dresser draws the sea surface | Drowned Strand |
+| pool `level` | A channel's water height (one joined to the sea sits at its level); its surface is not clipped by height, so the waterline follows the terrain | Drowned Strand |
+| togher `slope` | The deck runs from one bank's height to the other's instead of lying flat (needed when the banks differ by more than the 0.25 m the navmesh can climb) | Drowned Strand (fallen mast) |
+
 ## Coordinates
 
 Plan coordinates are metres with x east and y north (north up on every plan). In Godot a plan point (x, y) at height h is `Vector3(x, h, -y)`. The fixed camera looks from the south-east toward the north-west (yaw 45, pitch 35.264, orthographic size 18), so one screen shows about **32 x 31 m of ground**.
