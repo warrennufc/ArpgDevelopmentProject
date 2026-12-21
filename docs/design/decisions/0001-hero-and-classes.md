@@ -33,7 +33,7 @@ and about 75% of drops are usable by the player's class.
 
 - Abilities use no resource. Cooldowns limit them, and every landed basic
   hit takes **0.25 s** off each skill cooldown (M, 2026-12-18; spec 0002).
-  It does not shorten the class dodge cooldown (PROPOSED, M to confirm).
+  It does not shorten the class dodge cooldown (M, 2026-12-21).
 - The class dodge is on Space with a **3 s cooldown** (M, 2026-12-18): Warrior
   Leap 5 m with 50% damage reduction, Ranger Dash 5 m with
   0.25 s of invulnerability, Mage Blink 6 m (issue #17). These are M's
@@ -44,7 +44,8 @@ and about 75% of drops are usable by the player's class.
 
 - 1 skill point per level gained (levels 2 to 100): 99 points by level 100.
   The core skill (below) is learned free at level 1 and costs no point
-  (PROPOSED reading of M's "1 point per level"; M to confirm). Free respec.
+  (PROPOSED reading of M's "1 point per level"; the talent details wait
+  for the skill-tree pass, M 2026-12-21). Respec: see below.
 - Each class has 3 trees. Each tree has 10 talents over 5 tiers (tiers 1 to 4
   hold the actives and passives, tier 5 is the capstone; the Skills tab
   places each talent):
@@ -80,6 +81,25 @@ and about 75% of drops are usable by the player's class.
 | Ranger | Hunter (bow), Rogue (daggers), Saboteur (either; Chaos specialty) |
 | Mage | Fire, Frost, Storm (any weapon; a staff makes spells bigger and slower, a wand + focus makes them faster, and the focus adds Mana Barrier) |
 
+## Respec (M, 2026-12-21: Design decides)
+
+M asked for respec to be free in town for now, or to cost gold at a rate
+linear with the story, and left the choice to Design. Decision:
+
+- Respec happens only in town (each act's town), at any time, one point at a
+  time or the whole class at once.
+- **Now (Alpha and until playtests log gold per zone): free.**
+- **Later: gold per refunded point**, cost = 5 + 2 x character level
+  (7 gold at level 1, 25 at level 10, 125 at level 60). It uses the same
+  linear curve as the vendor base price (5 + 2 x item level, spec 0005), so
+  it grows linearly with the story, as gold drops do. A full respec at
+  level 60 (59 points) costs 59 x 125 = 7,375 gold. Switching it on, and the
+  final rate, follow the gold playtests M approved on 2026-12-20; until then
+  the rate is PLACEHOLDER (#124).
+- A single-point refund takes back the most recent tier first: it is refused
+  if it would leave a higher tier of that tree holding points below its
+  threshold (the player removes those first).
+
 ## Worked example
 
 A level 30 Warrior has 29 points (levels 2 to 30).
@@ -106,10 +126,13 @@ A level 30 Warrior has 29 points (levels 2 to 30).
    character level is 30 or more.
 4. A talent never takes more ranks than its max (active 5, passive 3,
    capstone 1).
-5. A free respec returns every spent point in one go; the core skill stays
-   learned. Single-point refunds are not offered, so no refund can leave a
-   filled tier below its threshold (PROPOSED: full respec only, M to confirm).
-6. Equipping a weapon of another class is refused, and a skill whose tag does
+5. Respec works only in town. A full respec returns every spent point; the
+   core skill stays learned. While respec is free, the gold cost is 0; once
+   switched on, each refunded point costs 5 + 2 x level gold.
+6. A single-point refund is refused if it would leave points in a tier whose
+   threshold the tree no longer meets (example: 10 points in a tree with 1 in
+   tier 3; refunding a tier-1 point is refused until the tier-3 point goes).
+7. Equipping a weapon of another class is refused, and a skill whose tag does
    not match the held weapon cannot be used (spec 0004).
 
 ## Story rules this depends on
