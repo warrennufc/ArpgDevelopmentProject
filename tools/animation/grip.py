@@ -14,6 +14,7 @@ Writes one action per weapon, "grip_<weapon>", holding only that hand's finger
 bones, for Godot to layer over every clip (a finger-bone filter), and moves the
 weapon objects to their fitted place.
 """
+import os
 import argparse
 import math
 import sys
@@ -27,7 +28,7 @@ FINGERS = {"Index": ("Proximal", "Intermediate", "Distal"), "Middle": ("Proximal
 SKIN = 0.0095  # finger half-thickness: bone line to skin
 PALM = 0.016  # knuckle line to palm skin
 CURL = (0.75, 1.0, 0.6)  # proximal : intermediate : distal share of one finger curl
-DEBUG = "--debug" in sys.argv
+DEBUG = "--debug" in sys.argv or bool(os.environ.get("GRIP_DEBUG"))
 
 
 def args():
@@ -92,6 +93,37 @@ def attach(rig, path, names):
     return out
 
 
+PRESS = 0.002  # how far soft finger flesh may press into a handle
+_SKIN_POINTS = {}
+
+
+def finger_skin(rig):
+    """Skin points of every finger bone in that bone's own rest frame, read from the body
+    mesh ({bone: [Vector]}). The bones run along the back of the fingers, not their middle,
+    so contact with a handle has to be judged on the real skin, not on the bone line."""
+    key = rig.name
+    if key in _SKIN_POINTS:
+        return _SKIN_POINTS[key]
+    out = {}
+    names = {s + f + seg for s in ("Left", "Right") for f, segs in FINGERS.items() for seg in segs}
+    to_rig = rig.matrix_world.inverted()
+    for obj in rig.children_recursive:
+        if obj.type != "MESH" or not any(n in obj.vertex_groups for n in names):
+            continue
+        idx = {g.index: g.name for g in obj.vertex_groups if g.name in names}
+        m = to_rig @ obj.matrix_world
+        for v in obj.data.vertices:
+            for g in v.groups:
+                if g.group in idx and g.weight > 0.5:
+                    out.setdefault(idx[g.group], []).append(m @ v.co)
+    for n, pts in out.items():
+        inv = rig.data.bones[n].matrix_local.inverted()
+        step = max(1, len(pts) // 48)
+        out[n] = [inv @ p for p in pts[::step]]
+    _SKIN_POINTS[key] = out
+    return out
+
+
 def close_hand(rig, side, shape):
     """Curl one hand's fingers and thumb onto shape ("cyl" or "sphere", world space)
     from wherever the hand is now. Returns {finger bone: quaternion}."""
@@ -99,22 +131,40 @@ def close_hand(rig, side, shape):
     pb = rig.pose.bones
     rw = rig.matrix_world
 
-    def clearance(b):  # closest approach of the segment (5 samples) to the handle surface
-        h, t = rw @ b.head, rw @ b.tail
+    skin = finger_skin(rig)
+
+    def clearance(b):  # closest approach of the finger segment's skin to the handle surface
+        pts = skin.get(b.name)
+        if pts:
+            m = rw @ b.matrix
+            return min(dist_to_shape(m @ p, shape) for p in pts) + PRESS
+        h, t = rw @ b.head, rw @ b.tail  # no skinned hand (gloves only): bone line and a fixed thickness
         return min(dist_to_shape(h.lerp(t, s / 4), shape) for s in range(1, 5)) - SKIN
 
     grip = {}
+
+    floor = {}  # per bone: how deep its skin already sits in the handle with the hand open
 
     def pose(bones, rots):
         for b, (axis, rad) in zip(bones, rots):
             b.rotation_quaternion = Matrix.Rotation(rad, 4, axis).to_quaternion()
         vl.update()
-        return min(clearance(b) for b in bones)
+        return min(clearance(b) - floor.get(b.name, 0.0) for b in bones)
+
+    def open_floor(bones):
+        # skin by the knuckle can rest on the handle before the finger moves at all; closing
+        # stops when a segment presses deeper than that, not at the first touch
+        floor.update({b.name: 0.0 for b in bones})
+        pose(bones, [("X", 0.0)] * len(bones))
+        floor.update({b.name: min(0.0, clearance(b)) - 0.001 for b in bones})
 
     # fingers: one curl value drives all three joints in a natural ratio; close until
     # any segment touches, then let each later joint close on its own until it does too
-    for finger in ("Index", "Middle", "Ring", "Little"):
+    def close_finger(finger, press=0.0):
         bones = [pb[side + finger + s] for s in FINGERS[finger] if side + finger + s in pb]
+        open_floor(bones)
+        for b in bones:
+            floor[b.name] -= press
         ok = 0.0
         for step in range(0, 101):
             t = math.radians(step * 1.2)
@@ -130,6 +180,24 @@ def close_hand(rig, side, shape):
                     angles[j] -= math.radians(2)
                     break
         pose(bones, [("X", a) for a in angles])
+        return bones, angles
+
+    done = {f: close_finger(f) for f in ("Index", "Middle", "Ring", "Little")}
+    # A handle lying obliquely across the palm rests on the base of one finger, which then
+    # cannot move without pressing in and would be left sticking out straight. A finger much
+    # more open than the rest closes again with its flesh allowed to give a little more.
+    most = max(sum(a) for _, a in done.values())
+    for finger, (_, angles) in list(done.items()):
+        if sum(angles) < 0.6 * most:
+            for press in (0.003, 0.006):
+                done[finger] = close_finger(finger, press)
+                if sum(done[finger][1]) >= 0.6 * most:
+                    break
+            else:  # the handle runs through the finger's base: wrap it like its neighbours
+                lead = max(done.values(), key=lambda d: sum(d[1]))[1]
+                done[finger] = (done[finger][0], [a * 0.9 for a in lead])
+    for finger, (bones, angles) in done.items():
+        pose(bones, [("X", a) for a in angles])
         for b in bones:
             grip[b.name] = b.rotation_quaternion.copy()
         if DEBUG:
@@ -139,6 +207,7 @@ def close_hand(rig, side, shape):
     # rest, keep the one whose tip ends nearest the handle without going through it
     tb = [pb[side + "Thumb" + s] for s in FINGERS["Thumb"] if side + "Thumb" + s in pb]
     best = None
+    open_floor(tb)
     for ax0 in ("X", "Z"):
         for s0 in (1, -1):
             for a0 in (0, 15, 30, 45):
@@ -154,7 +223,7 @@ def close_hand(rig, side, shape):
                         if ok is None:
                             continue
                         pose(tb, ok)
-                        tip_gap = dist_to_shape(rw @ tb[-1].tail, shape) - SKIN
+                        tip_gap = clearance(tb[-1])
                         if best is None or tip_gap < best[0]:
                             best = (tip_gap, ok)
     if best:

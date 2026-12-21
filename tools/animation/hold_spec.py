@@ -72,7 +72,7 @@ HOLDS = {
     # 5.4 two knives loose and low in front of the belly
     "skeans": {
         "stand": dict(_SKEANS, pump=0.0),
-        "walk": dict(_SKEANS, pump=0.5),
+        "walk": dict(_SKEANS, left=(0.25, -0.13, 1.10), right=(0.25, 0.13, 1.10), pump=0.42),
         # in the run the arms keep their whole captured pump, the knives ride in the fists
         "run": dict(_SKEANS, pump=1.0, free=True),
     },
@@ -81,8 +81,8 @@ HOLDS = {
         "stand": dict(_WAND, pump=0.0, focus_pump=0.0),
         # focus_ride: the cupped hand turns with the chest (see "ride" above); focus_free: in
         # the run the orb arm keeps this share of its captured swing instead of the cup
-        "walk": dict(_WAND, hand=(0.14, 0.27, 0.905), focus=(0.20, -0.045, 1.18), pump=0.35, focus_pump=0.0, focus_ride=1.0),
-        "run": dict(_WAND, pump=0.66, focus_pump=0.0, focus_free=0.6),
+        "walk": dict(_WAND, hand=(0.14, 0.27, 0.905), focus=(0.24, -0.045, 1.18), pump=0.35, focus_pump=0.0, focus_ride=1.0),
+        "run": dict(_WAND, pump=0.66, focus_pump=0.0, focus_free=0.3),
     },
     # 5.5 walking staff upright in the right hand
     "staff": {
