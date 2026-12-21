@@ -1,0 +1,77 @@
+{
+ "sex": "male",
+ "name": "Grizzled veteran",
+ "targets": [
+  [
+   "macrodetails/caucasian-male-young",
+   1.0
+  ],
+  [
+   "macrodetails/universal-male-young-averagemuscle-averageweight",
+   0.2
+  ],
+  [
+   "macrodetails/universal-male-young-maxmuscle-averageweight",
+   0.4
+  ],
+  [
+   "macrodetails/universal-male-young-maxmuscle-minweight",
+   0.4
+  ]
+ ],
+ "keep_face": true,
+ "height": 1.83,
+ "face": [
+  [
+   "head/head-age-incr",
+   0.35
+  ],
+  [
+   "head/head-square",
+   0.15
+  ],
+  [
+   "eyebrows/eyebrows-trans-forward",
+   0.15
+  ],
+  [
+   "nose/nose-hump-incr",
+   0.2
+  ],
+  [
+   "mouth/mouth-laugh-lines-in",
+   0.3
+  ],
+  [
+   "chin/chin-cleft-incr",
+   0.15
+  ]
+ ],
+ "hair": "crop",
+ "hair_col": [
+  0.11,
+  0.1,
+  0.095
+ ],
+ "hair_paint": [
+  120,
+  112,
+  104
+ ],
+ "brow_paint": [
+  90,
+  82,
+  76
+ ],
+ "iris": [
+  0.4,
+  0.46,
+  0.5
+ ],
+ "stubble": 0.35,
+ "melanin": [
+  0.4,
+  0.1
+ ],
+ "hair_random": 0.6
+}

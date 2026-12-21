@@ -1,0 +1,94 @@
+{
+ "sex": "female",
+ "name": "Red-haired, long and loose",
+ "targets": [
+  [
+   "macrodetails/caucasian-female-young",
+   1.0
+  ],
+  [
+   "macrodetails/universal-female-young-averagemuscle-averageweight",
+   0.3
+  ],
+  [
+   "macrodetails/universal-female-young-maxmuscle-averageweight",
+   0.3
+  ],
+  [
+   "macrodetails/universal-female-young-maxmuscle-minweight",
+   0.4
+  ]
+ ],
+ "height": 1.72,
+ "face": [
+  [
+   "head/head-oval",
+   0.25
+  ],
+  [
+   "cheek/l-cheek-bones-incr",
+   0.25
+  ],
+  [
+   "cheek/r-cheek-bones-incr",
+   0.25
+  ],
+  [
+   "nose/nose-point-up",
+   0.15
+  ],
+  [
+   "nose/nose-scale-horiz-decr",
+   0.1
+  ],
+  [
+   "mouth/mouth-lowerlip-volume-incr",
+   0.2
+  ],
+  [
+   "eyes/l-eye-scale-incr",
+   0.08
+  ],
+  [
+   "eyes/r-eye-scale-incr",
+   0.08
+  ]
+ ],
+ "hair": "loose",
+ "length": 0.46,
+ "part": 0.025,
+ "hair_col": [
+  0.2,
+  0.055,
+  0.02
+ ],
+ "hair_paint": [
+  160,
+  88,
+  54
+ ],
+ "brow_paint": [
+  128,
+  70,
+  44
+ ],
+ "iris": [
+  0.3,
+  0.48,
+  0.32
+ ],
+ "skin_mul": [
+  1.04,
+  1.02,
+  1.02
+ ],
+ "stubble": 0.0,
+ "lip_tint": 0.18,
+ "marks": false,
+ "melanin": [
+  0.5,
+  1.0
+ ],
+ "sides": "low",
+ "hairline": 0.034
+}

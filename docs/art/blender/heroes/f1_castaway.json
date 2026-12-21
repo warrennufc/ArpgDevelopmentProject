@@ -1,0 +1,80 @@
+{
+ "sex": "female",
+ "name": "The Castaway (heroine)",
+ "targets": [
+  [
+   "macrodetails/caucasian-female-young",
+   1.0
+  ],
+  [
+   "macrodetails/universal-female-young-averagemuscle-averageweight",
+   0.3
+  ],
+  [
+   "macrodetails/universal-female-young-maxmuscle-averageweight",
+   0.3
+  ],
+  [
+   "macrodetails/universal-female-young-maxmuscle-minweight",
+   0.4
+  ]
+ ],
+ "height": 1.74,
+ "face": [
+  [
+   "cheek/l-cheek-bones-incr",
+   0.2
+  ],
+  [
+   "cheek/r-cheek-bones-incr",
+   0.2
+  ],
+  [
+   "chin/chin-prominent-incr",
+   0.1
+  ],
+  [
+   "nose/nose-hump-incr",
+   0.06
+  ],
+  [
+   "mouth/mouth-cupidsbow-incr",
+   0.15
+  ],
+  [
+   "eyebrows/eyebrows-trans-forward",
+   0.05
+  ]
+ ],
+ "hair": "ponytail",
+ "tail": 0.22,
+ "hair_col": [
+  0.075,
+  0.046,
+  0.027
+ ],
+ "hair_paint": [
+  96,
+  70,
+  54
+ ],
+ "brow_paint": [
+  70,
+  50,
+  38
+ ],
+ "iris": [
+  0.46,
+  0.52,
+  0.56
+ ],
+ "stubble": 0.0,
+ "lip_tint": 0.15,
+ "marks": false,
+ "melanin": [
+  0.75,
+  0.45
+ ],
+ "sides": "low",
+ "hairline": 0.034
+}

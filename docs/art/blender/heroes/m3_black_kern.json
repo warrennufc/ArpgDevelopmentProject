@@ -1,0 +1,94 @@
+{
+ "sex": "male",
+ "name": "Raven-haired, loose",
+ "targets": [
+  [
+   "macrodetails/caucasian-male-young",
+   1.0
+  ],
+  [
+   "macrodetails/universal-male-young-averagemuscle-averageweight",
+   0.2
+  ],
+  [
+   "macrodetails/universal-male-young-maxmuscle-averageweight",
+   0.4
+  ],
+  [
+   "macrodetails/universal-male-young-maxmuscle-minweight",
+   0.4
+  ]
+ ],
+ "face": [
+  [
+   "head/head-oval",
+   0.3
+  ],
+  [
+   "cheek/l-cheek-bones-incr",
+   0.3
+  ],
+  [
+   "cheek/r-cheek-bones-incr",
+   0.3
+  ],
+  [
+   "cheek/l-cheek-inner-decr",
+   0.15
+  ],
+  [
+   "cheek/r-cheek-inner-decr",
+   0.15
+  ],
+  [
+   "nose/nose-hump-incr",
+   0.25
+  ],
+  [
+   "chin/chin-prominent-incr",
+   0.2
+  ],
+  [
+   "eyebrows/eyebrows-angle-down",
+   0.2
+  ],
+  [
+   "mouth/mouth-angles-down",
+   -0.2
+  ]
+ ],
+ "hair": "loose",
+ "length": 0.34,
+ "part": 0.02,
+ "hair_col": [
+  0.025,
+  0.02,
+  0.018
+ ],
+ "hair_paint": [
+  52,
+  40,
+  34
+ ],
+ "brow_paint": [
+  34,
+  26,
+  22
+ ],
+ "iris": [
+  0.3,
+  0.45,
+  0.32
+ ],
+ "skin_mul": [
+  0.95,
+  0.93,
+  0.9
+ ],
+ "stubble": 0.2,
+ "melanin": [
+  0.97,
+  0.2
+ ],
+ "sides": "low"
+}

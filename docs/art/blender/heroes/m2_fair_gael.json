@@ -1,0 +1,71 @@
+{
+ "sex": "male",
+ "name": "Fair-haired, cropped",
+ "targets": [
+  [
+   "macrodetails/caucasian-male-young",
+   1.0
+  ],
+  [
+   "macrodetails/universal-male-young-averagemuscle-averageweight",
+   0.2
+  ],
+  [
+   "macrodetails/universal-male-young-maxmuscle-averageweight",
+   0.4
+  ],
+  [
+   "macrodetails/universal-male-young-maxmuscle-minweight",
+   0.4
+  ]
+ ],
+ "keep_face": true,
+ "face": [
+  [
+   "head/head-square",
+   0.15
+  ],
+  [
+   "chin/chin-width-incr",
+   0.15
+  ],
+  [
+   "eyebrows/eyebrows-trans-down",
+   0.15
+  ],
+  [
+   "nose/nose-scale-horiz-incr",
+   0.08
+  ],
+  [
+   "torso/torso-vshape-incr",
+   0.3
+  ]
+ ],
+ "hair": "crop",
+ "hair_col": [
+  0.2,
+  0.13,
+  0.06
+ ],
+ "hair_paint": [
+  168,
+  128,
+  88
+ ],
+ "brow_paint": [
+  120,
+  88,
+  60
+ ],
+ "iris": [
+  0.38,
+  0.5,
+  0.62
+ ],
+ "stubble": 0.08,
+ "melanin": [
+  0.35,
+  0.4
+ ]
+}

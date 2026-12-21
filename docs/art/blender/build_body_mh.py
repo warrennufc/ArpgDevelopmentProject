@@ -46,6 +46,25 @@ FACE_TARGETS = [
     ("neck-scale-horiz-incr", 0.1)]
 FACE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mh_targets")
 
+# Hero variants (M, 21 Dec: the player picks a male or female hero at the start). EMBER_HERO = a
+# JSON file from heroes/ that swaps the macro targets, height, face shaping and skin/eye colours;
+# the skeleton, bone names, weights and UV layout stay the same, so all gear and clips fit both.
+# Without it the build is the default male hero exactly as before.
+HERO = json.load(open(os.environ["EMBER_HERO"])) if os.environ.get("EMBER_HERO") else {}
+if HERO:
+    TARGETS = [tuple(t) for t in HERO["targets"]]
+    HEIGHT = HERO.get("height", HEIGHT)
+    if not HERO.get("keep_face", False):
+        FACE_TARGETS = []
+HERO_FACE = [tuple(t) for t in HERO.get("face", [])]  # MakeHuman targets by category path, e.g. nose/nose-hump-incr
+SKIN_MUL = np.array(HERO.get("skin_mul", (1.0, 1.0, 1.0)), dtype=np.float32)  # tint over the painted skin
+STUBBLE = HERO.get("stubble", None)  # None = the default (0.12, or 0.45 with a beard)
+HAIR_PAINT = HERO.get("hair_paint", (96, 70, 54))  # hairline paint, matches the hair colour
+BROW_PAINT = HERO.get("brow_paint", (64, 45, 34))
+LIP_TINT = HERO.get("lip_tint", 0.0)  # extra natural rose on the lips (0 = default)
+FACE_MARKS = HERO.get("marks", True)  # the chin nick and cheek mole of the default hero
+IRIS = HERO.get("iris", (0.46, 0.52, 0.56))  # pale storm grey by default
+
 # MakeHuman game-engine rig -> Godot humanoid names
 NAMES = {"Root": "Root", "pelvis": "Hips", "spine_01": "Spine", "spine_02": "Chest", "spine_03": "UpperChest",
          "neck_01": "Neck", "head": "Head"}
@@ -282,6 +301,8 @@ def paint_face(base, P, L, joint, mix, rgb, scalp):
     lower = ell(P, lip_c + np.array([0, 0.002, -0.0055]), (0.02, 0.01, 0.005), soft=0.8)
     base = mix(base, rgb(160, 98, 90), 0.25 * upper)
     base = mix(base, rgb(176, 108, 98), 0.3 * lower)
+    if LIP_TINT:
+        base = mix(base, rgb(178, 92, 92), LIP_TINT * np.maximum(upper, lower))
     base = mix(base, rgb(206, 146, 134), 0.15 * ell(P, lip_c + np.array([0, -0.002, -0.006]), (0.01, 0.01, 0.002)))
     mline = np.exp(-((z - (lip_c[2] - 0.0005)) / 0.0011) ** 2) * (1 - smooth(0.018, 0.025, np.abs(x))) * front
     base = mix(base, rgb(100, 60, 56), 0.4 * mline)
@@ -290,6 +311,8 @@ def paint_face(base, P, L, joint, mix, rgb, scalp):
     # gentle form shadow under the jaw
     jawl = smooth(L["chin"][2] + 0.005, L["chin"][2] - 0.012, z) * smooth(L["head_y"] + 0.02, L["head_y"] - 0.04, y)
     base = mix(base, rgb(140, 96, 82), 0.12 * jawl)
+    if not FACE_MARKS:
+        return base
     # one small healed nick on the chin: pale core, faint pink rim
     d = poly_xz(P, M["scar_chin"])
     base = mix(base, rgb(176, 120, 108), 0.1 * np.exp(-(d / 0.0016) ** 2) * front)
@@ -381,7 +404,7 @@ def paint_skin(body, joint):
     lip_top = (1 - smooth(0.04, 0.056, np.abs(x))) * smooth(joint["joint-jaw"][2] + 0.044, joint["joint-jaw"][2] + 0.05, z)
     jaw *= 1 - lip_top
     # clean-shaven castaway (M, 20 Dec): only a faint shadow of stubble, no beard shading
-    base = mix(base, hair, (0.45 if BEARD else 0.12) * jaw)
+    base = mix(base, hair, (STUBBLE if STUBBLE is not None else (0.45 if BEARD else 0.12)) * jaw)
     # beard shadow: the skin under the beard darkens up to the same rounded cheek line the beard cards
     # use (build_gear.castaway_hair), feathered over 1 cm, so the beard's outer edge blends into the skin
     mz = joint["joint-jaw"][2] + 0.048
@@ -401,12 +424,12 @@ def paint_skin(body, joint):
     scalp = smooth(line - 0.006, line + 0.016, z) * (z > L["chin"][2])
     for s in "lr":
         scalp *= 1 - ell(P, L["ear_" + s] + np.array([0, 0, 0.01]), (0.03, 0.035, 0.045), soft=0.5)
-    base = mix(base, rgb(96, 70, 54), 0.7 * scalp)
+    base = mix(base, rgb(*HAIR_PAINT), 0.7 * scalp)
     # brows (21 Dec redo): painted as soft hair strokes rather than cards, so they never read as
     # black blocks. Natural shape: fuller at the inner end, a gentle arch two thirds out, tapering tail.
     brows, bstroke = brow_masks(P, L, joint)
     base = mix(base, rgb(150, 104, 86), 0.25 * np.clip(brows * 1.6, 0, 1))  # skin under the hairs
-    base = mix(base, rgb(64, 45, 34), 0.82 * brows * bstroke)
+    base = mix(base, rgb(*BROW_PAINT), 0.82 * brows * bstroke)
     # lash line: a soft dark rim along the upper lid (lashes are too small to model at game scale)
     for s in "lr":
         e = joint["joint-%s-eye" % s]
@@ -480,6 +503,9 @@ def paint_skin(body, joint):
     cav = (np.asarray(ao8).astype(np.float32) / 255) ** 1.3
     base = base * (0.5 + 0.5 * cav[..., None]) + rgb(90, 40, 35) * 0.12 * (1 - cav[..., None])
     base[~covered] = rgb(186, 138, 112)
+    if HERO:  # hero variant skin tone, kept off the painted hair (hairline, brows)
+        keep = np.clip(0.7 * scalp + 0.8 * brows, 0, 1)[..., None]
+        base = base * keep + base * SKIN_MUL * (1 - keep)
     out = (np.clip(base, 0, 1) * 255).astype(np.uint8)[::-1]
     path = os.path.join(OUT, "base_body_albedo.png")
     Image.fromarray(out).save(path)
@@ -600,7 +626,7 @@ def eye_texture():
               for k in (29, 47, 71, 113, 173, 263, 389))
     streak = np.asarray(Image.fromarray(rng.normal(0, 1, (24, 1400)).astype(np.float32)).resize((w, h), Image.BICUBIC))
     fib = 0.5 + 0.07 * fib + 0.22 * streak + 0.06 * rng.normal(0, 1, (h, w))
-    grey = np.array((0.46, 0.52, 0.56), dtype=np.float32)  # pale storm grey, a breath of blue
+    grey = np.array(IRIS, dtype=np.float32)  # default pale storm grey, a breath of blue
     iris = grey * (0.62 + 0.6 * np.clip(fib, 0, 1))[..., None]
     crypt = np.zeros((h, w), dtype=np.float32)  # dark pits in a ring between collarette and edge
     for _ in range(38):
@@ -673,6 +699,8 @@ def main():
         apply_target(V, name, w)
     for name, w in FACE_TARGETS:
         apply_face_target(V, name, w)
+    for name, w in HERO_FACE:
+        apply_target(V, name, w)
     B = np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1) * 0.1  # MakeHuman Y-up decimetres -> Blender Z-up metres
     body_f = [f for f in F if f[2] == "body"]
     used = sorted({i for f in body_f for i in f[0]})
