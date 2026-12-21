@@ -31,15 +31,23 @@ and about 75% of drops are usable by the player's class.
 | Ranger | Kern | Bow, or paired daggers | Dash | Dodge (Agility) |
 | Mage | Solasi | Staff, or wand + focus | Blink | Mana Barrier (Intellect; renamed from Mana Shield by M, 2026-12-21) |
 
-- Abilities use no resource. Cooldowns limit them, and basic hits shorten
-  cooldowns slightly. The Combat thread sets the movement cooldown and
-  distances.
+- Abilities use no resource. Cooldowns limit them, and every landed basic
+  hit takes **0.25 s** off each skill cooldown (M, 2026-12-18; spec 0002).
+  It does not shorten the class dodge cooldown (PROPOSED, M to confirm).
+- The class dodge is on Space with a **3 s cooldown** (M, 2026-12-18): Warrior
+  Leap 5 m with 50% damage reduction, Ranger Dash 5 m with
+  0.25 s of invulnerability, Mage Blink 6 m (issue #17). These are M's
+  numbers; the tunable values live in `data/`, not in code.
 - Damage types: Physical, Fire, Frost, Lightning, Chaos.
 
 ## Skill trees
 
-- 1 skill point at level 1, then 1 per level: 99 by level 100. Free respec.
-- Each class has 3 trees. Each tree has 10 talents over 5 tiers:
+- 1 skill point per level gained (levels 2 to 100): 99 points by level 100.
+  The core skill (below) is learned free at level 1 and costs no point
+  (PROPOSED reading of M's "1 point per level"; M to confirm). Free respec.
+- Each class has 3 trees. Each tree has 10 talents over 5 tiers (tiers 1 to 4
+  hold the actives and passives, tier 5 is the capstone; the Skills tab
+  places each talent):
   - 4 actives, up to 5 ranks each
   - 5 passives, up to 3 ranks each
   - 1 capstone, 1 rank
@@ -47,10 +55,21 @@ and about 75% of drops are usable by the player's class.
   after 15. The capstone needs 20 points in the tree and character level 30.
 - Each class also has one core skill learned at level 1, outside the trees
   (Warrior Sundering Strike, Ranger Blast Shot, Mage Fireball). Tier 1 holds 2
-  actives, so the player has 3 to 4 actives by level 10.
+  actives, so a hero who stays in one tree has 3 to 4 actives by level 10 (core
+  skill, the 2 tier-1 actives and a tier-2 active once 5 points are in). A
+  hero who spreads 1 point into each tree's tier-1 actives can hold up to 7
+  by then; the hotbar, not the tree, limits how many are in use.
 - The single source for skill names and effects is the Skills tab of the
   combat doc: https://claude.ai/artifact/E2r21mYWaixLEV9R8bsYbz (16 skills per
-  class).
+  class: 3 trees x (4 actives + 1 capstone) + 1 core skill).
+- Spec 0004 (`docs/design/specs/0004-class-identity.md`, PR #49) owns the
+  skill content from here on: its skill changes, gap-closers and the
+  weapon-lock principle (no skill, item or passive lets a class use another
+  class's weapon or borrow its skills). Where this record and 0004 differ on a
+  skill, 0004's parts that M decided win; its PROPOSED parts (for example its
+  §6 tree changes and gap-closer cooldowns) wait for M. This record keeps the
+  tree rules. 0004 is still on its PR branch, so the path resolves on `main`
+  once #49 merges.
 - Some passives boost skills in the class's other trees (cross-tree synergy).
 - Each tree leans on one weapon setup. Skills are tagged Melee, Ranged or
   Spell and need a matching weapon.
@@ -60,6 +79,38 @@ and about 75% of drops are usable by the player's class.
 | Warrior | Bulwark (one-hander + shield), Ravager (two-hander), Warcry (either) |
 | Ranger | Hunter (bow), Rogue (daggers), Saboteur (either; Chaos specialty) |
 | Mage | Fire, Frost, Storm (any weapon; a staff makes spells bigger and slower, a wand + focus makes them faster, and the focus adds Mana Barrier) |
+
+## Worked example
+
+A level 30 Warrior has 29 points (levels 2 to 30).
+
+- 20 points in Ravager opens tiers 2, 3 and 4 (at 5, 10 and 15 points) and,
+  with level 30 reached, unlocks its capstone. A 21st point takes the
+  capstone's single rank. The tree holds 4 x 5 + 5 x 3 + 1 = 36 ranks, so 21
+  fits.
+- The other 8 points go to Warcry: tier 2 opens (5 points or more), tier 3
+  does not (it needs 10).
+- The same hero at level 29 has 28 points. Even with 20 in Ravager, the
+  capstone stays locked, because it also needs level 30.
+- The earliest capstone is at level 30. A hero has 21 points (20 to unlock
+  plus 1 to take it) at level 22, so the level gate, not the points, is what
+  holds the capstone back.
+
+## Acceptance criteria (for the skill-tree build and QA)
+
+1. Unspent points = character level - 1 - points spent (total 0 at level 1,
+   99 at level 100).
+2. Tier N (1 to 4) of a tree is locked while points spent in that tree are
+   below 5 x (N - 1); tier 1 is always open.
+3. The capstone is locked unless points in its tree are 20 or more **and**
+   character level is 30 or more.
+4. A talent never takes more ranks than its max (active 5, passive 3,
+   capstone 1).
+5. A free respec returns every spent point in one go; the core skill stays
+   learned. Single-point refunds are not offered, so no refund can leave a
+   filled tier below its threshold (PROPOSED: full respec only, M to confirm).
+6. Equipping a weapon of another class is refused, and a skill whose tag does
+   not match the held weapon cannot be used (spec 0004).
 
 ## Story rules this depends on
 
