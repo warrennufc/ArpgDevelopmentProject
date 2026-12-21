@@ -22,7 +22,7 @@ Each class plays like its fantasy from the first ten seconds on a blank test flo
 | | Warrior (Gallowglass) | Ranger (Kern) | Mage (Solasi) |
 | --- | --- | --- | --- |
 | Fantasy | "I crash into the pack and break it." | "I am never where the blow lands." | "I shape the field, then set it off." |
-| Fighting range | 0 to 2.5 m. Always closes the gap. | Bow 8 to 14 m. Daggers dart in to 1.4 m and out again. | 8 to 12 m. Holds ground, Blinks when pressed. |
+| Fighting range | 0 to 2.5 m. Always closes the gap. | Bow 8 to 12 m (the basic arrow vanishes at 12 m, spec 0002; any longer reach comes from skills and gets its own number when the Ranger skills are specced). Daggers dart in to 1.4 m and out again. | 8 to 10 m (the staff bolt bursts at 10 m, 1.5 m burst, so it reaches 11.5 m; spec 0002). Holds ground, Blinks when pressed. |
 | Tempo | Heavy, committed swings with long follow-through. | Quick and steady; stands still to aim, moves between shots. | Deliberate casts, then a payoff burst. |
 | How it beats a pack | Charges in, wide cleaves, builds Momentum. | Lines up shots through the pack, kites, traps the lane. | Chills or burns the pack, then triggers a reaction (Shatter, Overload, spreading Ignite). |
 | Signature mechanic (decided) | Momentum | Steady Aim | Elemental reactions |
@@ -46,7 +46,7 @@ M's benchmark (2026-12-19) is the current ARPG shelf: Last Epoch, Grim Dawn, No 
 
 **Rule:** a melee player always has a way into the pack by level 5, whichever tree they pick, plus the class dodge.
 
-**Melee magnetism (every Warrior strike and every dagger strike, basic attacks included):** if the targeted enemy is out of reach. The target is spec 0003 §4's aim-lock pick: the hovered enemy, otherwise one whose collision edge is within 1.0 m of the cursor's ground point, otherwise the nearest enemy in a 60° cone toward the aim point within reach + 2.0 m. If that enemy is out of reach but within reach + 2.0 m, the windup carries the hero forward to it. The lunge happens inside the windup, so windup time does not change. It never passes through walls or other enemies and never moves the hero toward an enemy behind them. In click-to-move mode the hero still walks into range first (spec 0001); magnetism covers the last 2 m.
+**Melee magnetism (every Warrior strike and every dagger strike, basic attacks included):** the target is spec 0003 §4's aim-lock pick: the hovered enemy, otherwise one whose collision edge is within 1.0 m of the cursor's ground point, otherwise the nearest enemy in a 60° cone toward the aim point within reach + 2.0 m. If that enemy is out of reach but within reach + 2.0 m, the windup carries the hero forward to it. The lunge happens inside the windup, so windup time does not change. It never passes through walls or other enemies and never moves the hero toward an enemy behind them. In click-to-move mode the hero still walks into range first (spec 0001); magnetism covers the last 2 m.
 
 **Gap-closer skills.** Three are new or moved; the rest exist in the Skills tab.
 
@@ -122,7 +122,7 @@ The one-hander + shield, daggers and wand + focus get their per-hit numbers when
 | Bow | Bow hand in the middle of the grip, arm straight; draw to the jaw. | Bow carried low in the bow hand at the side, a little ahead of the thigh, top tipped forward, draw arm free (M, 2026-12-20: the classic ARPG archer hold); head and eyes up. | The shot raises the bow, nocks and draws in one motion, then anchor and release. When aiming, the upper body turns to the cursor while the legs keep their own pose, so moving shots do not skate. |
 | Paired daggers | Forward (hammer) grip in both hands for jabs and slashes; reverse grip (blade along the forearm) for downward stabs in skills. | Loose: on the balls of the feet, both hands at belly height in front, elbows relaxed, points forward and a little up (M, 2026-12-20: looser, not up at the chin). | Quick steps in and out; each strike starts from the legs. |
 | Staff | Both hands, spread at shoulder width; the head is the focus of the spell. | Upright; the staff planted beside the hero at rest, carried diagonally when moving. | Spells come from the staff head (the `tip` socket), never the hand. Ground spells (Frost Nova, Pyre) plant the butt into the floor. The head glows during windup. |
-| Wand + focus | Wand pinched in the dominant hand; focus held at chest height in the other. | Wand down, focus glowing faintly. | Small, fast flicks; the focus brightens when Mana Shield absorbs a hit. |
+| Wand + focus | Wand pinched in the dominant hand; focus held at chest height in the other. | Wand down, focus glowing faintly. | Small, fast flicks; the focus brightens when the Mana Shield defence absorbs a hit (the decided recharging barrier that soaks damage before life; it is not a mana resource, and no skill costs anything to cast). |
 
 Other rules for every class:
 
