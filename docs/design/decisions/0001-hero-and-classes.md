@@ -29,7 +29,7 @@ and about 75% of drops are usable by the player's class.
 | --- | --- | --- | --- | --- |
 | Warrior | Gallowglass | Two-hander, or one-hander + shield | Leap | Armor (Strength) |
 | Ranger | Kern | Bow, or paired daggers | Dash | Dodge (Agility) |
-| Mage | Solasi | Staff, or wand + focus | Blink | Mana Shield (Intellect) |
+| Mage | Solasi | Staff, or wand + focus | Blink | Mana Barrier (Intellect; renamed from Mana Shield by M, 2026-12-21) |
 
 - Abilities use no resource. Cooldowns limit them, and basic hits shorten
   cooldowns slightly. The Combat thread sets the movement cooldown and
@@ -59,7 +59,7 @@ and about 75% of drops are usable by the player's class.
 | --- | --- |
 | Warrior | Bulwark (one-hander + shield), Ravager (two-hander), Warcry (either) |
 | Ranger | Hunter (bow), Rogue (daggers), Saboteur (either; Chaos specialty) |
-| Mage | Fire, Frost, Storm (any weapon; a staff makes spells bigger and slower, a wand + focus makes them faster, and the focus adds Mana Shield) |
+| Mage | Fire, Frost, Storm (any weapon; a staff makes spells bigger and slower, a wand + focus makes them faster, and the focus adds Mana Barrier) |
 
 ## Story rules this depends on
 
