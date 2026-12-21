@@ -51,7 +51,7 @@ one run on the target PC.
 | Item | Triangles | Textures |
 |---|---|---|
 | Hero, dressed | up to 30k (now 29k to 32k) | 2048 body + 2048 kit atlas |
-| Hero castaway (realistic body, hair cards) | 87k (no beard since 21 Dec; hands kept at full finger detail, body 15k); ceiling 110k | 4096 skin albedo + 4096 skin detail normal + 4096 kit atlas (colour, normal, MR, emission) + 1024x2048 hair strands; roughly 90 to 110 MB of VRAM with VRAM compression and mipmaps (hero only) |
+| Hero castaway (realistic body, hair cards) | 101k (no beard; hands at full finger detail; face sculpt + one smoothed face subdivision kept near full, body 24k, 21 Dec); ceiling 110k | 4096 skin albedo + 4096 skin detail normal + 4096 kit atlas (colour, normal, MR, emission) + 1024x2048 hair strands; roughly 90 to 110 MB of VRAM with VRAM compression and mipmaps (hero only) |
 | Common enemy | 8k to 12k | one 1024 atlas |
 | Elite / champion | 15k to 20k | 2048 atlas |
 | Act boss | 40k to 60k | two 2048 atlases |

@@ -30,7 +30,7 @@ KEEP = {"Chest_Ember", "Chest_EmberSetting", "Head_HairCards"}  # hand-built / a
 # the castaway base outfit is what the hero wears most and is seen closest: a denser budget
 # (whole hero ~45k tris; see ../performance-budget.md)
 HERO_BUDGET = {"Chest": 10500, "Legs": 6000, "Feet": 4000, "Head": 12000}  # Head = hair/beard volumes + scalp/stubble shells (cards kept apart)
-HERO_BODY_BUDGET = 15000  # +6k: hands keep their finger loops (~2.5k each, weapon grips, 21 Dec)
+HERO_BODY_BUDGET = 24000  # hands keep finger loops (~2.5k each) + subdivided face kept (~15.6k), 21 Dec
 if WHAT.startswith("castaway"):
     SLOT_BUDGET = dict(SLOT_BUDGET, **HERO_BUDGET)
 
@@ -279,7 +279,7 @@ def decimate_body(body, budget=BODY_BUDGET):
                 face.append(v.index)
             elif any(k in bn for k in HAND_KEEP) and "Half" not in bn:
                 hand.append(v.index)
-    g.add(face, 0.4, "REPLACE")  # partly protected: the face thins less than the limbs
+    g.add(face, 0.25, "REPLACE")  # face kept at near full detail (M, 21 Dec: much more face detail)
     g.add(hand, 0.3, "REPLACE")  # weight = how much may collapse: 0 keeps, 1 thins fully
     activate(body)
     d = body.modifiers.new("lod0", "DECIMATE")

@@ -30,6 +30,27 @@ TARGETS = [("macrodetails/caucasian-male-young", 1.0),
            ("macrodetails/universal-male-young-averagemuscle-averageweight", 0.2),
            ("macrodetails/universal-male-young-maxmuscle-averageweight", 0.4),
            ("macrodetails/universal-male-young-maxmuscle-minweight", 0.4)]  # lean, worked castaway
+# Face sculpt (M, 21 Dec: much more face detail, a unique rugged hero look, original): MakeHuman's own
+# CC0 detail targets, copied into mh_targets/ (source: makehumancommunity/makehuman data/targets).
+# A weathered seafarer: heavy brow ridge, high cheekbones over hollow cheeks, square jaw and strong
+# chin, a nose with a hump (broken once), hooded eyes, deep laugh lines, thick neck.
+FACE_TARGETS = [
+    ("eyebrows-trans-forward", 0.15), ("eyebrows-angle-down", 0.2),  # brow ridge, stern set
+    ("forehead-temple-decr", 0.25),
+    ("l-cheek-bones-incr", 0.45), ("r-cheek-bones-incr", 0.45),
+    ("l-cheek-volume-decr", 0.25), ("r-cheek-volume-decr", 0.25),  # hollow under the cheekbones
+    ("l-cheek-inner-decr", 0.2), ("r-cheek-inner-decr", 0.2),
+    ("head-square", 0.2), ("head-age-incr", 0.15),
+    ("chin-prominent-incr", 0.4), ("chin-width-incr", 0.2), ("chin-bones-incr", 0.35),
+    ("chin-height-incr", 0.15), ("chin-cleft-incr", 0.3),
+    ("nose-hump-incr", 0.45), ("nose-width1-incr", 0.2), ("nose-point-width-incr", 0.2),
+    ("nose-scale-vert-incr", 0.15), ("nose-flaring-incr", 0.2),
+    ("mouth-laugh-lines-in", 0.45), ("mouth-lowerlip-volume-incr", 0.25), ("mouth-cupidsbow-incr", 0.35),
+    ("mouth-angles-down", 0.15),
+    ("l-eye-bag-incr", 0.3), ("r-eye-bag-incr", 0.3), ("l-eye-eyefold-down", 0.3), ("r-eye-eyefold-down", 0.3),
+    ("l-ear-rot-backward", 0.2), ("r-ear-rot-backward", 0.2),
+    ("neck-scale-horiz-incr", 0.15)]
+FACE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mh_targets")
 
 # MakeHuman game-engine rig -> Godot humanoid names
 NAMES = {"Root": "Root", "pelvis": "Hips", "spine_01": "Spine", "spine_02": "Chest", "spine_03": "UpperChest",
@@ -67,6 +88,42 @@ def apply_target(V, name, w):
             p = line.split()
             if len(p) == 4 and not line.startswith("#"):
                 V[int(p[0])] += w * np.array([float(p[1]), float(p[2]), float(p[3])])
+
+
+def apply_face_target(V, name, w):
+    for line in open(os.path.join(FACE_DIR, name + ".target")):
+        p = line.split()
+        if len(p) == 4 and not line.startswith("#"):
+            V[int(p[0])] += w * np.array([float(p[1]), float(p[2]), float(p[3])])
+
+
+FACE_SUBDIV = True  # one smoothed subdivision of the face (forehead to throat, ears included)
+
+
+def face_subdivide(body, arm_d):
+    """Split every face of the front of the head once with smoothing, so jaw, nose, lips, eyelids and
+    ears get rounder silhouettes and room for the sculpt (M, 21 Dec: much more face detail). Vertex
+    weights and UVs are interpolated by bmesh; the scalp under the hair is left as it is."""
+    me = body.data
+    names = [g.name for g in body.vertex_groups]
+    hy = arm_d.bones["Head"].head_local.y
+    hz = arm_d.bones["Head"].head_local.z
+    top = max(v.co.z for v in me.vertices)
+    front = set()
+    for v in me.vertices:
+        if v.groups:
+            b = names[max(v.groups, key=lambda x: x.weight).group]
+            if b in ("Head", "Jaw") and v.co.y < hy + 0.035 and v.co.z < hz + 0.75 * (top - hz):
+                front.add(v.index)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.verts.ensure_lookup_table()
+    faces = [f for f in bm.faces if all(v.index in front for v in f.verts)]
+    edges = list({e for f in faces for e in f.edges})
+    bmesh.ops.subdivide_edges(bm, edges=edges, cuts=1, smooth=0.5, use_grid_fill=True, use_smooth_even=True)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    bm.to_mesh(me)
+    bm.free()
 
 
 TEX = 4096  # 4K hero skin (M, 20 Dec: 'a real good texture')
@@ -148,6 +205,139 @@ def face_landmarks(V, joint):
     return L
 
 
+def seg_xz(P, a, b):
+    """Distance in the front (x, z) plane from every texel's surface point to the segment a-b; a and
+    b are (x, z). Used for painted lines and scars on the front of the face."""
+    a, b = np.asarray(a, np.float32), np.asarray(b, np.float32)
+    q = P[..., [0, 2]]
+    ab = b - a
+    t = np.clip(((q - a) @ ab) / max(1e-9, float(ab @ ab)), 0, 1)
+    return np.linalg.norm(q - (a + t[..., None] * ab), axis=-1)
+
+
+def poly_xz(P, pts):
+    """Distance to a polyline of (x, z) points (min over its segments)."""
+    return np.min([seg_xz(P, a, b) for a, b in zip(pts, pts[1:])], axis=0)
+
+
+def face_marks(L, joint):
+    """Where the face's lines and scars run, in the front (x, z) plane, shared by the albedo and the
+    detail normal so paint and relief line up. Original design: a weathered, sea-worn face with an
+    old blade scar cutting down through the left brow onto the cheekbone and a split-lip scar on the
+    right of the mouth running to the chin."""
+    nz, mz, cz = L["nose"][2], L["mouth"][2], L["chin"][2]
+    eye = {s: np.asarray(joint["joint-%s-eye" % s]) for s in "lr"}
+    M = {}
+    for s, sg in (("l", 1), ("r", -1)):
+        # nasolabial fold: from beside the nostril wing, curving down and out past the mouth corner
+        M["naso_" + s] = [(0.016 * sg, nz - 0.002), (0.024 * sg, nz - 0.014), (0.029 * sg, mz - 0.002),
+                          (0.031 * sg, mz - 0.014)]
+        # tear trough / under-eye crease and the lower lid line
+        e = eye[s]
+        M["trough_" + s] = [(e[0] - 0.012 * sg, e[2] - 0.012), (e[0] + 0.0 * sg, e[2] - 0.017),
+                            (e[0] + 0.014 * sg, e[2] - 0.015)]
+        # marionette line: short crease below the mouth corner
+        M["mar_" + s] = [(0.027 * sg, mz - 0.006), (0.029 * sg, mz - 0.022)]
+    el = eye["l"]
+    # blade scar: forehead -> through the left brow (breaks it) -> over the lid edge -> cheekbone
+    M["scar_brow"] = [(el[0] - 0.006, el[2] + 0.045), (el[0] + 0.0, el[2] + 0.02), (el[0] + 0.004, el[2] + 0.012),
+                      (el[0] + 0.01, el[2] - 0.02), (el[0] + 0.014, el[2] - 0.034)]
+    # split lip: upper lip right of centre, through the lip line, down onto the chin
+    M["scar_lip"] = [(-0.011, mz + 0.012), (-0.009, mz - 0.002), (-0.006, mz - 0.016), (-0.004, cz - 0.004)]
+    # glabella: two short vertical frown lines between the brows
+    bz = (L["brow_l"][2] + L["brow_r"][2]) / 2
+    M["frown_l"] = [(0.005, bz - 0.002), (0.0058, bz + 0.004), (0.0052, bz + 0.009)]
+    M["frown_r"] = [(-0.005, bz - 0.002), (-0.0062, bz + 0.005), (-0.0058, bz + 0.008)]
+    return M
+
+
+def paint_face(base, P, L, joint, mix, rgb, scalp):
+    """Face painting for reading at game scale and close up: value structure (sockets, under-eye,
+    cheekbone light, hollows, nasolabial folds), wind- and salt-burned colour (nose, ears, cheeks),
+    lips with a darker upper lip, mouth-corner and lip-line shadow, two healed scars, moles."""
+    x, y, z = P[..., 0], P[..., 1], P[..., 2]
+    front = smooth(L["head_y"] - 0.02, L["head_y"] - 0.06, y) * smooth(L["chin"][2] - 0.04, L["chin"][2] - 0.01, z)
+    front *= 1 - scalp
+    M = face_marks(L, joint)
+    nz, mz = L["nose"][2], L["mouth"][2]
+    # eye sockets: cool, slightly darker all round the eye; upper lid crease a touch deeper
+    sock = np.zeros_like(z)
+    under = np.zeros_like(z)
+    for s, sg in (("l", 1), ("r", -1)):
+        e = np.asarray(joint["joint-%s-eye" % s])
+        sock = np.maximum(sock, ell(P, e + np.array([0.002 * sg, -0.006, 0.002]), (0.022, 0.02, 0.016), soft=0.9))
+        under = np.maximum(under, ell(P, e + np.array([0.002 * sg, -0.01, -0.016]), (0.016, 0.014, 0.0065), soft=0.9))
+    base = mix(base, rgb(126, 90, 94), 0.22 * sock * front)
+    base = mix(base, rgb(112, 78, 82), 0.18 * under * front)  # tired under-eyes (toned down: read as bruises)
+    # cheekbone light and the hollow beneath it (mid-scale form that survives a 15 px face)
+    for s, sg in (("l", 1), ("r", -1)):
+        c = np.asarray(L["cheek_" + s])
+        bone = ell(P, c + np.array([0.012 * sg, 0.002, 0.008]), (0.02, 0.02, 0.01), soft=0.9)
+        hollow = ell(P, c + np.array([0.016 * sg, 0.008, -0.022]), (0.016, 0.02, 0.016), soft=0.9)
+        base = mix(base, rgb(214, 160, 134), 0.22 * bone * front)
+        base = mix(base, rgb(130, 86, 74), 0.24 * hollow * front)
+    # wind and salt burn: raw red nose tip and ridge, ear rims, upper cheeks; slightly purple nose tip
+    burn = 0.9 * ell(P, L["nose"], (0.012, 0.016, 0.012), soft=0.8)
+    burn = np.maximum(burn, 0.6 * ell(P, L["nose"] + np.array([0, 0.008, 0.02]), (0.006, 0.01, 0.018), soft=0.8))
+    for s in "lr":
+        burn = np.maximum(burn, 0.8 * ell(P, L["ear_" + s] + np.array([0, 0.004, 0.012]), (0.01, 0.02, 0.022), soft=0.7))
+        burn = np.maximum(burn, 0.7 * ell(P, L["cheek_" + s] + np.array([0, 0, 0.004]), (0.02, 0.018, 0.012), soft=0.9))
+    base = mix(base, rgb(178, 86, 78), 0.34 * burn)
+    base = mix(base, rgb(150, 82, 96), 0.12 * ell(P, L["nose"], (0.007, 0.008, 0.007), soft=0.8))
+    # lines: nasolabial folds, tear troughs, marionette lines, frown lines (soft dark bands with a light
+    # edge on the upper side, like a fold catching light)
+    def line(key, w, amt, col=rgb(112, 70, 62), lift=0.0):
+        d = poly_xz(P, M[key])
+        band = np.exp(-(d / w) ** 2) * front
+        out = mix(base, col, amt * band)
+        return out
+    for s in "lr":
+        base = line("naso_" + s, 0.0045, 0.6, rgb(104, 62, 56))
+        base = line("trough_" + s, 0.0022, 0.3, rgb(104, 70, 74))
+        base = line("mar_" + s, 0.0024, 0.22)
+    base = line("frown_l", 0.001, 0.22)
+    base = line("frown_r", 0.001, 0.22)
+    # forehead lines painted lightly too (the normal map carries most of them)
+    ez = L["eye_z"]
+    fore = smooth(L["brow_l"][2] + 0.01, L["brow_l"][2] + 0.02, z) * (1 - smooth(L["brow_l"][2] + 0.05,
+                                                                              L["brow_l"][2] + 0.06, z))
+    fore *= (np.abs(x) < 0.05) * front
+    wav = np.clip(np.sin((z - ez) * 2 * np.pi / 0.009 + 0.6 * np.sin(x * 90)) - 0.55, 0, 1)
+    base = mix(base, rgb(128, 84, 70), 0.35 * fore * wav)
+    # lips: upper lip darker and cooler, lower lip fuller with a soft highlight, dark lip line and corners
+    lip_c = np.asarray(L["mouth"])
+    upper = ell(P, lip_c + np.array([0, 0.003, 0.0035]), (0.021, 0.01, 0.0035), soft=0.5)
+    lower = ell(P, lip_c + np.array([0, 0.002, -0.0055]), (0.02, 0.01, 0.005), soft=0.5)
+    base = mix(base, rgb(140, 80, 76), 0.35 * upper)  # lighter: a dark upper lip read as a moustache
+    base = mix(base, rgb(170, 98, 92), 0.45 * lower)
+    base = mix(base, rgb(206, 140, 130), 0.25 * ell(P, lip_c + np.array([0, -0.002, -0.006]), (0.009, 0.01, 0.0018)))
+    mline = np.exp(-((z - (lip_c[2] - 0.0005)) / 0.0011) ** 2) * (np.abs(x) < 0.024) * front
+    base = mix(base, rgb(70, 40, 40), 0.6 * mline)
+    for sg in (1, -1):
+        base = mix(base, rgb(96, 60, 56), 0.4 * ell(P, lip_c + np.array([0.024 * sg, 0.008, -0.001]), (0.004, 0.01, 0.004)))
+    # chapped, sun-cracked lips: fine vertical cracks
+    crack = np.clip(np.sin(x * 2 * np.pi / 0.0022 + 3 * np.sin(z * 900)) - 0.7, 0, 1)
+    base = mix(base, rgb(110, 60, 58), 0.3 * crack * np.maximum(upper, lower))
+    # scars: pale, slightly pink raised tissue with a darker rim; the brow scar is wider and older
+    # under the jaw line and below the cheekbones the face falls into shadow: gaunt, half-starved
+    jawl = smooth(L["chin"][2] + 0.005, L["chin"][2] - 0.012, z) * smooth(L["head_y"] + 0.02, L["head_y"] - 0.04, y)
+    base = mix(base, rgb(120, 80, 70), 0.2 * jawl)
+    for key, w0, core in (("scar_brow", 0.0014, rgb(206, 170, 158)), ("scar_lip", 0.001, rgb(200, 156, 146))):
+        d = poly_xz(P, M[key])
+        w = w0 * (0.65 + 0.45 * (0.5 + 0.5 * np.sin(z * 520 + 1.3 * np.sin(z * 1300))))
+        rim = np.exp(-(d / (w * 2.2)) ** 2)
+        mid = np.exp(-(d / w) ** 2)
+        mask = front if key == "scar_brow" else np.maximum(front, ell(P, lip_c, (0.03, 0.03, 0.03)))
+        base = mix(base, rgb(150, 92, 86), 0.2 * rim * mask)
+        base = mix(base, core, 0.38 * mid * mask)  # softer: at full strength it read as a white streak
+    # a few moles and sun spots (fixed, so the face is always the same face)
+    for mx, mzz, r, a in ((0.034, nz - 0.006, 0.0016, 0.7), (-0.03, ez + 0.032, 0.0012, 0.55),
+                          (0.012, mz - 0.03, 0.0011, 0.5), (-0.041, nz + 0.004, 0.0024, 0.25)):
+        d = np.sqrt((x - mx) ** 2 + (z - mzz) ** 2)
+        base = mix(base, rgb(92, 58, 46), a * np.clip(1.5 - d / r, 0, 1) * front)
+    return base
+
+
 def paint_skin(body, joint):
     """Hand-painted-style skin albedo: baked AO + masks around joints and face landmarks."""
     from PIL import Image, ImageFilter
@@ -222,12 +412,25 @@ def paint_skin(body, joint):
         b, sg = L["brow_" + s], 1 if s == "l" else -1
         brows = np.maximum(brows, ell(P, b + np.array([-0.008 * sg, 0, -0.004]), (0.011, 0.02, 0.0035), soft=1.0))
         brows = np.maximum(brows, ell(P, b + np.array([0.01 * sg, 0.004, -0.006]), (0.012, 0.02, 0.003), soft=1.0))
+    # a healed nick through the outer right brow (character, 21 Dec): the brow is broken there
+    nick = ell(P, L["brow_r"] + np.array([-0.004, 0, 0.001]), (0.0011, 0.02, 0.011), soft=0.7)
+    brows *= 1 - nick
     base = mix(base, rgb(52, 40, 36), 0.55 * brows)
+    base = mix(base, rgb(196, 150, 140), 0.3 * nick)
     # lash line: a soft dark rim along the upper lid (lashes are too small to model at game scale)
     for s in "lr":
         e = joint["joint-%s-eye" % s]
-        lid = ell(P, e + np.array([0, -0.011, 0.0045]), (0.014, 0.006, 0.0022), soft=0.8)
-        base = mix(base, rgb(40, 30, 28), 0.6 * lid)
+        lid = ell(P, e + np.array([0, -0.011, 0.0045]), (0.0145, 0.006, 0.0026), soft=0.8)
+        base = mix(base, rgb(36, 27, 25), 0.75 * lid)
+        # eye set in the head (21 Dec): lid crease shadow, a soft lower lash line with a warm
+        # waterline, and a faint shadow under the brow ridge
+        crease = ell(P, e + np.array([0, -0.009, 0.0088]), (0.015, 0.007, 0.0017), soft=1.0)
+        base = mix(base, rgb(120, 78, 68), 0.35 * crease)
+        low = ell(P, e + np.array([0, -0.011, -0.0045]), (0.012, 0.006, 0.0014), soft=0.9)
+        base = mix(base, rgb(110, 62, 58), 0.35 * low)
+        brow_sh = ell(P, e + np.array([0, -0.008, 0.0125]), (0.018, 0.009, 0.0045), soft=1.0)
+        base = mix(base, rgb(105, 72, 64), 0.16 * brow_sh)
+    base = paint_face(base, P, L, joint, mix, rgb, scalp)
     # painterly mottling, then AO cavities pushed warm-red (soft cel shading keeps it readable)
     rng = np.random.default_rng(7)
 
@@ -309,7 +512,12 @@ def skin_detail_normal(P, covered, L, joint, field):
     face = np.maximum(face, ell(P, L["nose"], (0.02, 0.03, 0.025)))
     for s in "lr":
         face = np.maximum(face, 0.8 * ell(P, L["cheek_" + s], (0.03, 0.03, 0.03)))
+    front = smooth(L["head_y"] - 0.02, L["head_y"] - 0.06, y) * smooth(L["chin"][2] - 0.04, L["chin"][2] - 0.01, z)
+    front *= z < L["brow_l"][2] + 0.065
+    face = np.maximum(face, 0.6 * front)  # pores over the whole face: forehead, chin and upper lip too
     h -= pores * (0.35 + 0.65 * face)
+    # extra dense fine pores on the face only (4K: each pore a couple of texels)
+    h -= 0.3 * front * np.clip(field(TEX // 1, 37) - 1.2, 0, 2)
     # skin grain: two fine directional ridge sets crossing (the diamond pattern of real skin)
     u = np.arange(TEX)[None, :] * np.ones((TEX, 1))
     v = np.arange(TEX)[:, None] * np.ones((1, TEX))
@@ -332,6 +540,41 @@ def skin_detail_normal(P, covered, L, joint, field):
                 kn = ell(P, joint["joint-%s-finger-%d-%d" % (s, f, k)], (0.01, 0.01, 0.01), soft=0.6)
                 h -= 0.3 * kn * np.clip(np.sin(np.linalg.norm(P - joint["joint-%s-finger-%d-%d" % (s, f, k)],
                                                           axis=-1) * 2 * np.pi / 0.0025), 0, 1)
+    # face creases and scars, from the same marks the albedo paints (paint_face)
+    M = face_marks(L, joint)
+
+    def crease(key, w, depth):  # depths tuned at 4K (a line spans twice the texels of 2K, so less slope)
+        return 1.7 * depth * np.exp(-(poly_xz(P, M[key]) / w) ** 2) * front
+    for s in "lr":
+        h -= crease("naso_" + s, 0.0032, 3.0)
+        h -= crease("trough_" + s, 0.0016, 1.2)
+        h -= crease("mar_" + s, 0.002, 1.0)
+        e = np.asarray(joint["joint-%s-eye" % s])  # fine lines under the lower lid
+        lid = ell(P, e + np.array([0, -0.01, -0.012]), (0.014, 0.012, 0.006), soft=0.6) * front
+        h -= 0.5 * lid * np.clip(np.sin((z - e[2]) * 2 * np.pi / 0.0026 + 2 * np.sin(x * 300)) - 0.5, 0, 1)
+    h -= crease("frown_l", 0.0009, 1.0)
+    h -= crease("frown_r", 0.0009, 1.0)
+    # scars: a raised, shiny-smooth ridge (pores filled) with a sunken edge, and old stitch marks
+    # across the brow scar
+    for key, w0, hgt in (("scar_brow", 0.0014, 1.5), ("scar_lip", 0.001, 1.0)):
+        d = poly_xz(P, M[key])
+        w = w0 * (0.65 + 0.45 * (0.5 + 0.5 * np.sin(z * 520 + 1.3 * np.sin(z * 1300))))  # uneven healing
+        ridge = np.exp(-(d / w) ** 2)
+        edge = np.exp(-((d - 1.8 * w) / (0.7 * w)) ** 2)
+        mask = np.maximum(front, ell(P, L["mouth"], (0.03, 0.03, 0.03)))
+        h = h * (1 - 0.8 * ridge * mask) + (hgt * ridge - 0.8 * hgt * edge) * mask
+    pts = M["scar_brow"]
+    for a, b in zip(pts, pts[1:]):
+        a, b = np.asarray(a), np.asarray(b)
+        n_st = max(1, int(np.linalg.norm(b - a) / 0.006))
+        dirv = (b - a) / max(1e-6, np.linalg.norm(b - a))
+        perp = np.array([-dirv[1], dirv[0]])
+        for k in range(n_st):
+            c = a + (b - a) * (k + 0.5) / n_st
+            h -= 0.3 * np.exp(-(seg_xz(P, c - perp * 0.002, c + perp * 0.002) / 0.0005) ** 2) * front
+    # lips: fine vertical lip lines
+    lips = ell(P, L["mouth"] + np.array([0, 0.003, 0]), (0.022, 0.012, 0.0105), soft=0.4)
+    h -= 0.6 * lips * np.clip(np.sin(x * 2 * np.pi / 0.0018 + 2 * np.sin(z * 700)) - 0.2, 0, 1)
     h[~covered] = 0
     gy, gx = np.gradient(h)
     strength = 1.1
@@ -348,41 +591,69 @@ def skin_detail_normal(P, covered, L, joint, field):
     return img
 
 
-def eye_texture():
-    """Iris and pupil around the forward (+V) pole of the eye sphere: grey-blue iris with radial
-    fibres and a warm ring round the pupil, a soft dark limbal ring, a slightly warm sclera that
-    turns pink toward the corners, with a few faint veins."""
-    from PIL import Image
+EYE_TILT = 0.2  # rad the iris pole points down (eye.gdshader's own iris tilt must then be 0)
 
-    h, w = 512, 1024
+
+def eye_texture():
+    """Iris and pupil around the forward (+V) pole of the eye sphere (v3, 21 Dec: more detail).
+    Pale storm-grey iris with radial fibres, crypts (dark pits), a few amber flecks and a thin warm
+    collarette round the pupil, a dark limbal ring, a slightly warm sclera that greys and pinks
+    toward the corners with fine branching veins. 2048x1024 so the iris has ~190 px of height."""
+    from PIL import Image, ImageFilter
+
+    h, w = 1024, 2048
     rng = np.random.default_rng(5)
-    v = (np.arange(h)[::-1] / (h - 1))[:, None] * np.ones((1, w))
-    u = np.ones((h, 1)) * (np.arange(w) / w)[None, :]
+    v = (np.arange(h)[::-1] / (h - 1))[:, None] * np.ones((1, w), dtype=np.float32)
+    u = np.ones((h, 1), dtype=np.float32) * (np.arange(w, dtype=np.float32) / w)[None, :]
     d = 1 - v  # 0 at the front pole
     ang = u * 2 * np.pi
-    a = np.zeros((h, w, 3), dtype=np.float32)
-    sclera = np.array((0.84, 0.8, 0.76))
-    pink = np.array((0.78, 0.58, 0.55))
-    a[:] = sclera + (pink - sclera) * np.clip((d[..., None] - 0.32) / 0.4, 0, 1)
-    for _ in range(14):  # faint veins creeping in from the back of the eye
-        a0, wob = rng.uniform(0, 2 * np.pi), rng.uniform(0.02, 0.06)
-        dd = np.abs(np.angle(np.exp(1j * (ang - a0 - wob * np.sin(d * 40)))))
-        vein = np.exp(-(dd / 0.012) ** 2) * np.clip((d - 0.26) / 0.3, 0, 1)
-        a = a * (1 - 0.35 * vein[..., None]) + np.array((0.62, 0.22, 0.2)) * 0.35 * vein[..., None]
-    r_iris, r_pupil = 0.17, 0.052
-    t = np.clip(d / r_iris, 0, 1)
-    fib = sum(np.sin(ang * k + rng.uniform(0, 6.3)) * rng.uniform(0.3, 1.0) for k in (37, 61, 97, 151, 233))
-    fib = 0.5 + 0.1 * fib + 0.15 * rng.normal(0, 1, (h, w))
-    iris = np.array((0.3, 0.4, 0.46)) * (0.75 + 0.5 * np.clip(fib, 0, 1))[..., None]
-    warm = np.exp(-((t - 0.42) / 0.12) ** 2)[..., None]  # amber collarette round the pupil
-    iris = iris * (1 - 0.55 * warm) + np.array((0.45, 0.36, 0.22)) * 0.55 * warm
-    iris *= (1 - 0.45 * np.clip((t - 0.78) / 0.22, 0, 1))[..., None]  # darkens to the limbal ring
-    m = np.clip((r_iris + 0.012 - d) / 0.024, 0, 1)[..., None]  # soft iris edge
+    sclera = np.array((0.75, 0.71, 0.67), dtype=np.float32)
+    pink = np.array((0.74, 0.52, 0.5), dtype=np.float32)
+    a = sclera + (pink - sclera) * np.clip((d[..., None] - 0.28) / 0.42, 0, 1)
+    a *= (1 - 0.28 * np.clip((d - 0.17) / 0.28, 0, 1))[..., None]  # greys toward the lids and back
+    for _ in range(26):  # branching veins creeping in from the back of the eye
+        a0, wob, wd = rng.uniform(0, 2 * np.pi), rng.uniform(0.02, 0.08), rng.uniform(0.004, 0.011)
+        reach = rng.uniform(0.2, 0.32)
+        dd = np.abs(np.angle(np.exp(1j * (ang - a0 - wob * np.sin(d * rng.uniform(25, 60))))))
+        vein = np.exp(-(dd / wd) ** 2) * np.clip((d - reach) / 0.25, 0, 1)
+        a = a * (1 - 0.4 * vein[..., None]) + np.array((0.6, 0.2, 0.18)) * 0.4 * vein[..., None]
+    r_iris, r_pupil = 0.17, 0.043
+    t = np.clip(d / r_iris, 0, 1)  # 0 centre .. 1 iris edge
+    fib = sum(np.sin(ang * k + rng.uniform(0, 6.3)) * rng.uniform(0.3, 1.0)
+              for k in (29, 47, 71, 113, 173, 263, 389))
+    streak = np.asarray(Image.fromarray(rng.normal(0, 1, (24, 1400)).astype(np.float32)).resize((w, h), Image.BICUBIC))
+    fib = 0.5 + 0.07 * fib + 0.22 * streak + 0.06 * rng.normal(0, 1, (h, w))
+    grey = np.array((0.46, 0.52, 0.56), dtype=np.float32)  # pale storm grey, a breath of blue
+    iris = grey * (0.62 + 0.6 * np.clip(fib, 0, 1))[..., None]
+    crypt = np.zeros((h, w), dtype=np.float32)  # dark pits in a ring between collarette and edge
+    for _ in range(38):
+        ca, ct = rng.uniform(0, 2 * np.pi), rng.uniform(0.45, 0.85)
+        da = np.abs(np.angle(np.exp(1j * (ang - ca))))
+        crypt = np.maximum(crypt, np.exp(-(da / rng.uniform(0.02, 0.05)) ** 2 - ((t - ct) / rng.uniform(0.03, 0.07)) ** 2))
+    iris *= (1 - 0.45 * crypt)[..., None]
+    fleck = np.zeros((h, w), dtype=np.float32)  # a few amber flecks
+    for _ in range(9):
+        ca, ct = rng.uniform(0, 2 * np.pi), rng.uniform(0.4, 0.75)
+        da = np.abs(np.angle(np.exp(1j * (ang - ca))))
+        fleck = np.maximum(fleck, np.exp(-(da / 0.035) ** 2 - ((t - ct) / 0.05) ** 2))
+    iris = iris * (1 - 0.5 * fleck[..., None]) + np.array((0.55, 0.4, 0.2)) * 0.5 * fleck[..., None]
+    warm = np.exp(-((t - 0.4) / 0.08) ** 2)[..., None]  # thin warm collarette round the pupil
+    iris = iris * (1 - 0.45 * warm) + np.array((0.5, 0.4, 0.26)) * 0.45 * warm
+    iris *= (1 - 0.35 * np.clip((0.38 - t) / 0.08, 0, 1))[..., None]  # darker pupillary zone
+    iris *= (1 - 0.7 * np.clip((t - 0.84) / 0.16, 0, 1))[..., None]  # dark limbal ring
+    m = np.clip((r_iris + 0.008 - d) / 0.016, 0, 1)[..., None]  # soft iris edge
     a = a * (1 - m) + iris * m
-    p = np.clip((r_pupil + 0.006 - d) / 0.012, 0, 1)[..., None]
-    a = a * (1 - p) + np.array((0.015, 0.015, 0.02)) * p
+    p = np.clip((r_pupil + 0.005 - d) / 0.01, 0, 1)[..., None]
+    a = a * (1 - p) + np.array((0.012, 0.012, 0.016)) * p
+    # baked occlusion: the upper lid and the eye corners shade the ball (U = 0.75 points up on the
+    # sphere, as measured for eye.gdshader), so the whites never glare and the eye sits in the socket
+    hgt = -np.sin(np.pi * d) * np.sin(ang)  # +1 straight up from the iris centre
+    side = np.abs(np.sin(np.pi * d) * np.cos(ang))
+    occ = 1 - 0.3 * np.clip((hgt + 0.1) / 0.3, 0, 1) - 0.25 * np.clip((side - 0.22) / 0.3, 0, 1)
+    a *= occ[..., None]
+    img8 = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.6))
     path = os.path.join(OUT, "eye_albedo.png")
-    Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).save(path)
+    img8.save(path)
     img = bpy.data.images.load(path)
     img.name = "eye_albedo"
     img.pack()
@@ -423,6 +694,8 @@ def main():
     V, VT, F = read_obj(os.path.join(DATA, "3dobjs", "base.obj"))
     for name, w in TARGETS:
         apply_target(V, name, w)
+    for name, w in FACE_TARGETS:
+        apply_face_target(V, name, w)
     B = np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1) * 0.1  # MakeHuman Y-up decimetres -> Blender Z-up metres
     body_f = [f for f in F if f[2] == "body"]
     used = sorted({i for f in body_f for i in f[0]})
@@ -501,6 +774,8 @@ def main():
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
     bm.to_mesh(me)
     bm.free()
+    if FACE_SUBDIV:
+        face_subdivide(body, arm_d)
     bpy.context.view_layer.objects.active = body
     body.select_set(True)
     bpy.ops.object.vertex_group_limit_total(limit=4)
@@ -516,11 +791,21 @@ def main():
     for s, S in (("l", "Left"), ("r", "Right")):
         hv = sorted({i for f in F if f[2] == "helper-%s-eye" % s for i in f[0]})
         c, r = B[hv].mean(0), (B[hv].max(0) - B[hv].min(0)).max() / 2
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=r * 0.98, location=c,
-                                             rotation=(math.pi / 2, 0, 0))
+        # 21 Dec: denser sphere, the iris pole turned 0.2 rad down so the iris sits in the lid
+        # opening instead of under the upper lid (the sockets hold the spheres high), and a cornea
+        # bulge over the iris so it catches a wet highlight
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=20, radius=r * 0.98, location=c,
+                                             rotation=(math.pi / 2 + EYE_TILT, 0, 0))
         e = bpy.context.object
         e.name = "Body_Eye" + S
         bpy.ops.object.transform_apply(rotation=True)
+        from mathutils import Vector
+        fwd = Vector((0, -math.cos(EYE_TILT), -math.sin(EYE_TILT)))
+        for vv in e.data.vertices:  # local coordinates: the sphere's centre is the origin
+            q = vv.co.copy()
+            k = q.normalized().dot(fwd)
+            if k > 0.86:  # within ~30 deg of the iris centre
+                vv.co = q * (1 + 0.06 * ((k - 0.86) / 0.14) ** 1.5)
         e.data.shade_smooth()
         e.parent = arm
         e.parent_type = "BONE"
@@ -552,7 +837,8 @@ def main():
     em = bpy.data.materials.new("Eye")
     em.use_nodes = True
     ep = em.node_tree.nodes["Principled BSDF"]
-    ep.inputs["Roughness"].default_value = 0.08
+    ep.inputs["Roughness"].default_value = 0.04
+    ep.inputs["Specular IOR Level"].default_value = 0.7
     et = em.node_tree.nodes.new("ShaderNodeTexImage")
     et.image = eye_texture()
     em.node_tree.links.new(et.outputs["Color"], ep.inputs["Base Color"])

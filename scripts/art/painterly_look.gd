@@ -27,10 +27,15 @@ const SKIN_PREFIX := "Skin"
 const EYE_PREFIX := "Eye"
 ## iris_radius matches r_iris in eye_texture() (build_body_mh.py); up_u is where the eye sphere's
 ## U points up on the castaway export.
+## The eye mesh now turns the iris down itself (build_body_mh EYE_TILT, 21 Dec) and its texture
+## carries lid shading, so the shader's gaze turn is off and its lid bands are lighter.
 const EYE_PARAMS := {
 	"iris_radius": 0.17,
 	"iris_saturation": 0.6,
 	"up_u": 0.75,
+	"gaze": 0.0,
+	"lid_dark": 0.3,
+	"lid_low_dark": 0.12,
 }
 const SKIN_PARAMS := {
 	"shadow_tint": Color(0.4, 0.42, 0.58),

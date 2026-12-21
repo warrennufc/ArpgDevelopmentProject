@@ -1280,7 +1280,9 @@ def eyebrows():
                 if n.y > -0.35 or c.y > e.y + 0.012:
                     continue
                 dx = (c.x - e.x) * sg
-                if kind == "brow" and -0.017 < dx < 0.026 and e.z + 0.016 < c.z < e.z + 0.0235 - 0.15 * max(dx, 0):
+                nick = sg < 0 and abs(dx - 0.008) < 0.0014  # healed nick through the outer right brow
+                if kind == "brow" and -0.017 < dx < 0.026 and e.z + 0.016 < c.z < e.z + 0.0235 - 0.15 * max(dx, 0) \
+                        and not nick:
                     roots.append((c.copy(), n.copy()))
                 if kind == "lash" and -0.011 < dx < 0.012 and e.z + 0.002 < c.z < e.z + 0.0055 and c.y < e.y - 0.009:
                     roots.append((c.copy(), n.copy()))
@@ -1308,9 +1310,12 @@ def eyebrows():
                 sg = 1 if p.x > 0 else -1
                 t = min(1.0, max(0.0, ((p.x - eyes[sg]) * sg + 0.017) / 0.043))
                 return (0.0095 - 0.004 * t) * rng.uniform(0.85, 1.1)
-            c = locks("Head_Brows", roots, flow, count=640, length=blen, width=(0.0008, 0.0014), segs=3,
-                      lift=0.0005, seed=21, taper=0.45, kink=0.02, tip=1.4, card=(M["haircards"], 4), hug=True,
-                      root=0.6, edge=(brow_edge, 0.004))
+            def keep_gap(q):  # scattered roots must not fill the nick
+                sg = 1 if q.x > 0 else -1
+                return not (sg < 0 and abs((q.x - eyes[sg]) * sg - 0.008) < 0.0014)
+            c = locks("Head_Brows", roots, flow, count=820, length=blen, width=(0.0009, 0.0015), segs=3,
+                      inside=keep_gap, lift=0.0003, seed=21, taper=0.45, kink=0.02, tip=1.4, card=(M["haircards"], 4), hug=True,
+                      root=0.6, edge=(brow_edge, 0.006))
         else:
             def flow(p, nrm, d, i, rng):  # lashes curl out from the lid, then up
                 return Vector((0.15 if p.x > 0 else -0.15, -1.0, 0.25 + 0.35 * i)).normalized()
