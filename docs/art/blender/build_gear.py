@@ -971,9 +971,13 @@ def kit_castaway():
 
 
 def strand_texture(path, base, seed=3, size=(1024, 2048), cols=4):
-    """Hair-card texture drawn in code: COLS variants side by side, each a bundle of thin strands
-    (roots at the top, ragged tapered tips toward the bottom) with gaps between them in the alpha,
-    per-strand shade jitter, darker roots and a few stray hairs. RGBA PNG at PATH."""
+    """Hair-card texture drawn in code (21 Dec redo, painted realism): each of the COLS columns is one
+    LOCK of hair rather than a spray of single hairs. A lock is a solid, darker under-layer in a
+    tapering envelope (so no speckled gaps let the scalp or volume show through) with ~50 coarse
+    strands on top that converge toward the tip; strands are lighter in the middle of the lock and
+    darker at its edges, tips are slightly sun-bleached and break up into a few ragged ends. The
+    columns differ in tone (warm, neutral, sun-lightened, deep) so neighbouring cards vary in colour.
+    RGBA PNG at PATH; roots at the top (V = 1 in the card UVs), tips toward the bottom."""
     import numpy as np
     from PIL import Image
 
@@ -982,29 +986,49 @@ def strand_texture(path, base, seed=3, size=(1024, 2048), cols=4):
     cw = W // cols
     col = np.zeros((Hh, W, 3), np.float32)
     alpha = np.zeros((Hh, W), np.float32)
-    v = np.arange(Hh) / (Hh - 1)
+    t = (np.arange(Hh, dtype=np.float32) / (Hh - 1))[:, None]  # 0 root .. 1 tip
+    xs = np.arange(cw, dtype=np.float32)[None, :] + 0.5
+    base = np.array(base, np.float32)
+    tones = [np.array(v, np.float32) for v in ((1.0, 1.0, 1.0), (1.05, 0.99, 0.93), (1.1, 1.07, 1.02),
+                                               (0.9, 0.91, 0.92))]
+    bleach = np.array((0.16, 0.105, 0.065), np.float32)  # sun-lightened tip colour (linear)
     for c in range(cols):
-        n = 140 + 20 * c
-        for _ in range(n):
-            x0 = c * cw + rng.uniform(0.08, 0.92) * cw
-            end = rng.uniform(0.55, 1.0) if rng.random() > 0.15 else rng.uniform(0.25, 0.55)
-            amp, fr, ph = rng.uniform(1.0, 8.0), rng.uniform(1.0, 3.5), rng.uniform(0, 6.3)
-            drift = rng.uniform(-0.06, 0.06) * cw
-            wid = rng.uniform(0.8, 2.2)
-            shade = rng.uniform(0.5, 1.2)
-            for y in range(int(end * (Hh - 1))):
-                t = v[y]
-                x = x0 + drift * t + amp * np.sin(fr * 6.283 * t + ph)
-                w = wid * (1 - 0.7 * (t / end) ** 3)  # thins toward its own tip
-                lo, hi = int(x - w - 1), int(x + w + 2)
-                for xi in range(max(lo, c * cw), min(hi, (c + 1) * cw)):
-                    a = max(0.0, 1 - abs(xi + 0.5 - x) / (w + 0.5)) * min(1.0, t / 0.05)  # roots fade in
-                    if a <= alpha[y, xi]:
-                        continue
-                    alpha[y, xi] = a
-                    root = 0.65 + 0.35 * min(1.0, t * 6)  # roots sit in shadow
-                    col[y, xi] = np.array(base) * shade * root
-    a = np.clip(alpha * 1.3, 0, 1)
+        cx = cw / 2 + rng.uniform(-0.04, 0.04) * cw
+        # lock envelope: full width near the root, gathering to a point at the tip
+        half = (0.46 - 0.2 * t ** 1.6) * cw
+        tip_end = 0.86
+        env = np.clip(1.0 - np.abs(xs - cx) / half, 0, 1)
+        under = (env > 0.12) * (t < tip_end - 0.2 * (np.abs(xs - cx) / half) ** 2)
+        # soft root: the under-layer starts a little way down, strands start at staggered heights,
+        # so a card's root never shows as a hard line along the hairline
+        under = under * (t > 0.06 + 0.04 * (0.5 + 0.5 * np.sin(xs * 0.21 + c)))
+        tone = tones[c % len(tones)]
+        cc = np.broadcast_to(base * tone * 0.8, (Hh, cw, 3)).copy()  # dark under-layer: depth
+        ca = np.where(under, 0.75, 0.0).astype(np.float32)
+        subs = cx + np.array([-0.2, 0.0, 0.19]) * cw + rng.uniform(-0.03, 0.03, 3) * cw  # tips split in 3
+        for k in range(80 + 6 * c):
+            u0 = rng.uniform(-1, 1)  # place across the lock at the root, -1..1
+            end = rng.uniform(0.82, 1.0) if rng.random() > 0.3 else rng.uniform(0.55, 0.82)
+            wid = rng.uniform(1.6, 4.2)
+            amp, fr, ph = rng.uniform(0.5, 3.0), rng.uniform(0.6, 1.6), rng.uniform(0, 6.3)
+            sub = subs[min(2, int((u0 + 1) * 1.5))]
+            xr = cx + u0 * (0.44 - 0.12 * t) * cw
+            g = np.clip((t - 0.3) / 0.6, 0, 1) ** 1.3
+            xpos = xr + (sub + (xr - cx) * 0.25 - xr) * g + amp * np.sin(fr * 6.283 * t + ph)
+            w = wid * (1 - 0.35 * np.clip(t / end, 0, 1) ** 3)
+            a = np.clip(1.25 - np.abs(xs - xpos) / w, 0, 1) * (t < end)
+            a *= np.clip((end - t) / 0.04, 0, 1) ** 0.5  # tapered tip
+            a *= np.clip((t - rng.uniform(0.0, 0.08)) / 0.03, 0, 1)  # staggered root
+            centre = 1.0 - 0.3 * abs(u0) ** 1.5  # lighter in the middle of the lock
+            sh = rng.uniform(0.85, 1.15) * centre
+            sc = base * tone * sh
+            sc = sc + (bleach * tone - sc) * (0.45 * np.clip((t - 0.55) / 0.45, 0, 1))[..., None]
+            sel = a > ca * 0.9
+            cc = np.where(sel[..., None], sc, cc)
+            ca = np.maximum(ca, a)
+        alpha[:, c * cw:(c + 1) * cw] = ca
+        col[:, c * cw:(c + 1) * cw] = cc
+    a = np.clip(alpha, 0, 1)
     srgb = np.where(col <= 0.0031308, col * 12.92, 1.055 * np.power(np.clip(col, 1e-6, 1), 1 / 2.4) - 0.055)
     rgba = np.dstack([np.clip(srgb, 0, 1), a])
     Image.fromarray((rgba * 255).astype(np.uint8), "RGBA").save(path)
@@ -1037,18 +1061,28 @@ def card_mat(name, base, path):
 BEARD = False  # M, 20 Dec 23:34: no beard. True brings back the long braided beard (512cf13)
 
 
+HAIR_COL = (0.075, 0.046, 0.027)  # warm mid-brown (linear); near-black turns navy in the painted shadow
+HAIRLINE = 0.026  # plane height above the brows (m); the sloped forehead puts the hairline ~6.5 cm up
+# (0.052 gave a 9.5 cm forehead that read as receding in-game)
+
+
 def castaway_hair():
-    """Norse-Gaelic castaway (M, 19 Dec): long hair on top swept back and tied at the crown of the
-    neck, short-cropped sides, and a full beard with moustache. Since 20 Dec (M: "neaten it up, very
-    smooth edges") the beard is trimmed to one rounded line and both beard and hairline fade out at
-    their edges."""
-    M["hair"] = mat("Hair", (0.06, 0.036, 0.021), 0.65, 0.0, ("quilt", 260, 0.5))
+    """Norse-Gaelic castaway (M, 19 Dec; redone 21 Dec in a grounded painted-realism direction):
+    natural long hair over the whole crown and sides, swept back over the skull and tied at the back
+    of the head, with a short loose tail. Built from wide lock cards (strand_texture draws each card as
+    a whole lock) gathered into clumps, over a solid hair volume of the same colour, with a soft, low
+    hairline that fades into the skin. Clean-shaven (M, 20 Dec); eyebrows are painted into the skin
+    (build_body_mh.brow_masks): cards that small read as black blocks in-engine."""
+    # the volume under the cards: the cards' mid-tone, so gaps between cards read as hair, not holes
+    # (a darker volume went near-black and navy under the painterly shadow tint)
+    M["hair"] = mat("Hair", tuple(c * 1.3 for c in HAIR_COL), 0.7, 0.0)  # 1.05 read navy at the parting
     hb = ARM.data.bones["Head"]
     h0 = Vector(hb.head_local)
     top = max(v.co.z for v in BODY.data.vertices)
     H = top - h0.z  # skull height above the head joint
     cy = h0.y
-    zf, zb = h0.z + 0.6 * H, h0.z - 0.02
+    brow_z = max(ARM.data.bones[s + "Eye"].head_local.z for s in ("Left", "Right")) + 0.02
+    zf, zb = brow_z + HAIRLINE, h0.z - 0.02
     yf, yb = cy - 0.1, cy + 0.1
     t = Vector((0, yb - yf, zb - zf)).normalized()
     n = Vector((0, -t.z, t.y))  # normal of the hairline plane, pointing down and forward
@@ -1056,50 +1090,81 @@ def castaway_hair():
         n = -n
     side = lambda c: True  # noqa: E731  (body-space planes, not design-space)
     ear = h0.z + 0.33 * H
-    cuts = [(Vector((0, yf, zf)), n, side),
-            (Vector((0.0, cy - 0.02, ear)), Vector((0, -0.6, -1)).normalized(), side)]  # clear of the ears
-    # cropped sides and back: the scalp shell itself, close to the skin
-    # thin and close, with only a fine broken edge: a 6 mm torn edge read as a jagged blue shell at
-    # the nape in close-ups (QA on #61)
+    # front hairline: level across the forehead, then dropping down the temples toward the ears (one
+    # plane per side, tilted in x), so the sides are covered instead of shaved-looking
+    xm, slope = 0.03, 0.5  # 0.8 with the lower hairline pulled the temples to the brows
+    centre = lambda c: abs(c.x) <= xm  # noqa: E731
+    left = lambda c: c.x >= xm  # noqa: E731
+    right = lambda c: c.x <= -xm  # noqa: E731
+    k = slope * abs(n.z)
+    cuts = [(Vector((0, yf, zf)), n, centre),
+            (Vector((xm, yf, zf)), (n + Vector((-k, 0, 0))).normalized(), left),
+            (Vector((-xm, yf, zf)), (n + Vector((k, 0, 0))).normalized(), right),
+            (Vector((0.0, cy - 0.02, ear + 0.012)), Vector((0, 0.25, -1)).normalized(), side)]
+    # ^ clear of the ears, but lower toward the face: the old plane rose toward the front and shaved
+    # the temples into a receding M-shaped hairline
+    # the scalp under the hair: a thin shell close to the skin with a finely broken edge
     base = shell("Head_HairBase", {"Head"}, cuts, 0.003, 0.0015, M["hair"], relax=6, rag=(0.0015, 0.0, 5))
     back_y = max(v.co.y for v in BODY.data.vertices if abs(v.co.z - (h0.z + 0.45 * H)) < 0.01)
-    tie = Vector((0, back_y + 0.012, h0.z + 0.42 * H))  # where the top hair is tied at the back
-    halfw = 0.065  # width of the long strip on top (sides stay short)
+    tie = Vector((0, back_y + 0.012, h0.z + 0.42 * H))  # where the hair is tied at the back
+    # below the tie at the back the hair is short: painted on the skin (build_body_mh scalp), no shell
+    # (a shell there showed as a navy rim under the tail)
+    drop_faces(base, lambda c: c.z < tie.z - 0.005 and c.y > cy - 0.01)
+    # roots over the whole scalp shell down to the tie (the nape below it stays short)
     top_roots = [(v.co.copy(), v.normal.copy()) for v in base.data.vertices
-                 if abs(v.co.x) < halfw and v.co.z > h0.z + 0.45 * H and v.co.y < back_y - 0.02]
+                 if (v.co.z > tie.z - 0.015 or v.co.y < cy - 0.01)
+                 and not (v.co.y > back_y - 0.03 and v.co.z < tie.z + 0.03)]
 
     def top_flow(p, nrm, d, i, rng):  # sweep back over the skull toward the tie, then hang as a tail
         to = tie - p
-        if to.length < 0.02 or p.y > tie.y - 0.005:
-            return (Vector((0, 0.25, -1)) + Vector((rng.uniform(-0.3, 0.3), 0, 0))).normalized()
+        if to.length < 0.03 or (p.y > tie.y - 0.008 and p.z < tie.z + 0.01):  # past the tie: hang down,
+            return Vector((-p.x * 14 + rng.uniform(-0.1, 0.1), 0.12, -1)).normalized()  # gathered in
         t = to.normalized()
         if t.dot(nrm) < 0:  # follow the skull's curve instead of diving into it (no crumpled cards)
-            t = t - nrm * t.dot(nrm) * 0.75
+            t = t - nrm * t.dot(nrm) * 0.85
         return (t.normalized() * 0.8 + d * 0.2).normalized()
 
-    tex = strand_texture(os.path.join(OUT, "hair_strands.png"), (0.06, 0.036, 0.021))
-    M["haircards"] = card_mat("HairCards", (0.06, 0.036, 0.021), tex)
+    tex = strand_texture(os.path.join(OUT, "hair_strands.png"), HAIR_COL)
+    M["haircards"] = card_mat("HairCards", HAIR_COL, tex)
     from mathutils.kdtree import KDTree
 
     rk = KDTree(len(top_roots))
     for k, (q0, _n) in enumerate(top_roots):
         rk.insert(q0, k)
     rk.balance()
-    # skin and cropped scalp around the long strip: the hairline fades toward these
+    # skin around the hair: the hairline fades toward these
     hair_edge = [v.co.copy() for v in BODY.data.vertices
-                 if v.co.z > h0.z + 0.3 * H and rk.find(v.co)[2] > 0.006]
+                 if v.co.z > h0.z + 0.2 * H and rk.find(v.co)[2] > 0.006]
 
     def top_len(p, rng):  # every lock reaches the tie, then the same tail: the tail ends level
-        return ((tie - p).length * 1.1 + 0.13) * rng.uniform(0.96, 1.04)
+        return ((tie - p).length * 1.05 + 0.075) * rng.uniform(0.95, 1.05)
 
-    top_hair, top_cards = locks("Head_Hair", top_roots, top_flow, count=2600 if not BEARD else 2150, length=top_len,
-                                width=(0.009, 0.015), segs=8, lift=0.006, seed=7, taper=0.5, kink=0.02,
-                                tip=1.5, mass=(0.5, 4000), card=(M["haircards"], 4), edge=(hair_edge, 0.015),
+    top_hair, top_cards = locks("Head_Hair", top_roots, top_flow, count=3000, length=top_len,
+                                width=(0.01, 0.016), segs=8, lift=0.005, seed=7, taper=0.35, kink=0.012,
+                                tip=1.6, mass=(0.55, 4500), card=(M["haircards"], 4), edge=(hair_edge, 0.022),
+                                root=0.3, clump=0.3, clump_n=220,
                                 mass_stop=lambda q: q.y > tie.y + 0.006)  # the hanging tail is cards only
+    # shade the cards like the volume under them: card normals taken from the smooth hair volume, so
+    # neighbouring cards light together instead of each flat strip catching light like a plank
+    dt = top_cards.modifiers.new("n", "DATA_TRANSFER")
+    dt.object = top_hair
+    dt.use_loop_data = True
+    dt.data_types_loops = {"CUSTOM_NORMAL"}
+    dt.loop_mapping = "POLYINTERP_NEAREST"
+    bpy.context.view_layer.objects.active = top_cards
+    bpy.ops.object.modifier_apply(modifier=dt.name)
+    # a band wrapped round the gathered hair at the tie, along the tail's direction
+    knot = cyl(0.0105, 0.016, tie + Vector((0, 0.002, -0.01)), M["hair"], rot=(0.25, 0, 0),
+               verts=10)
+    knot.name = "Head_HairTie"
+    g = knot.vertex_groups.new(name="Head")
+    g.add(list(range(len(knot.data.vertices))), 1.0, "REPLACE")
+    bind(knot)
+    knot["onbody"] = 1
     if not BEARD:  # clean-shaven (M, 20 Dec: "remove the beard entirely"); beard code kept below
-        cards = join("Head_HairCards", [top_cards, eyebrows()])
-        bind(cards)
-        return [base, top_hair, cards]
+        top_cards.name = "Head_HairCards"
+        top_cards.data.name = "Head_HairCards"
+        return [base, top_hair, top_cards, knot]
     # beard: jaw, chin, cheeks and the throat under the jaw; lips and nose left clear
     jaw = ARM.data.bones.get("Jaw")
     mouth_z = (jaw.head_local.z if jaw else h0.z - 0.06) + 0.048

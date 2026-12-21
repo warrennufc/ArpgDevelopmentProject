@@ -32,24 +32,18 @@ TARGETS = [("macrodetails/caucasian-male-young", 1.0),
            ("macrodetails/universal-male-young-maxmuscle-minweight", 0.4)]  # lean, worked castaway
 # Face sculpt (M, 21 Dec: much more face detail, a unique rugged hero look, original): MakeHuman's own
 # CC0 detail targets, copied into mh_targets/ (source: makehumancommunity/makehuman data/targets).
-# A weathered seafarer: heavy brow ridge, high cheekbones over hollow cheeks, square jaw and strong
-# chin, a nose with a hump (broken once), hooded eyes, deep laugh lines, thick neck.
+# Grounded painted realism (21 Dec redo): a handsome-rugged man in his 30s with natural proportions.
+# Only subtle shaping: a slightly firmer brow and cheekbone, a defined (not cleft) chin, a touch of
+# squareness to the jaw and a faint bump on the nose bridge. No hollow cheeks, eye bags, laugh lines
+# or down-turned mouth (they made the face read odd and old).
 FACE_TARGETS = [
-    ("eyebrows-trans-forward", 0.15), ("eyebrows-angle-down", 0.2),  # brow ridge, stern set
-    ("forehead-temple-decr", 0.25),
-    ("l-cheek-bones-incr", 0.45), ("r-cheek-bones-incr", 0.45),
-    ("l-cheek-volume-decr", 0.25), ("r-cheek-volume-decr", 0.25),  # hollow under the cheekbones
-    ("l-cheek-inner-decr", 0.2), ("r-cheek-inner-decr", 0.2),
-    ("head-square", 0.2), ("head-age-incr", 0.15),
-    ("chin-prominent-incr", 0.4), ("chin-width-incr", 0.2), ("chin-bones-incr", 0.35),
-    ("chin-height-incr", 0.15), ("chin-cleft-incr", 0.3),
-    ("nose-hump-incr", 0.45), ("nose-width1-incr", 0.2), ("nose-point-width-incr", 0.2),
-    ("nose-scale-vert-incr", 0.15), ("nose-flaring-incr", 0.2),
-    ("mouth-laugh-lines-in", 0.45), ("mouth-lowerlip-volume-incr", 0.25), ("mouth-cupidsbow-incr", 0.35),
-    ("mouth-angles-down", 0.15),
-    ("l-eye-bag-incr", 0.3), ("r-eye-bag-incr", 0.3), ("l-eye-eyefold-down", 0.3), ("r-eye-eyefold-down", 0.3),
-    ("l-ear-rot-backward", 0.2), ("r-ear-rot-backward", 0.2),
-    ("neck-scale-horiz-incr", 0.15)]
+    ("eyebrows-trans-forward", 0.08),
+    ("l-cheek-bones-incr", 0.18), ("r-cheek-bones-incr", 0.18),
+    ("head-square", 0.1),
+    ("chin-prominent-incr", 0.15), ("chin-width-incr", 0.12), ("chin-bones-incr", 0.15),
+    ("nose-hump-incr", 0.12), ("nose-scale-vert-incr", -0.1),  # a little shorter nose
+    ("mouth-angles-down", -0.2), ("mouth-cupidsbow-incr", 0.15),  # negative: corners level, relaxed
+    ("neck-scale-horiz-incr", 0.1)]
 FACE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mh_targets")
 
 # MakeHuman game-engine rig -> Godot humanoid names
@@ -222,9 +216,8 @@ def poly_xz(P, pts):
 
 def face_marks(L, joint):
     """Where the face's lines and scars run, in the front (x, z) plane, shared by the albedo and the
-    detail normal so paint and relief line up. Original design: a weathered, sea-worn face with an
-    old blade scar cutting down through the left brow onto the cheekbone and a split-lip scar on the
-    right of the mouth running to the chin."""
+    detail normal so paint and relief line up. Original design: a man in his 30s, gently weathered,
+    with a single small healed nick on the chin."""
     nz, mz, cz = L["nose"][2], L["mouth"][2], L["chin"][2]
     eye = {s: np.asarray(joint["joint-%s-eye" % s]) for s in "lr"}
     M = {}
@@ -238,12 +231,8 @@ def face_marks(L, joint):
                             (e[0] + 0.014 * sg, e[2] - 0.015)]
         # marionette line: short crease below the mouth corner
         M["mar_" + s] = [(0.027 * sg, mz - 0.006), (0.029 * sg, mz - 0.022)]
-    el = eye["l"]
-    # blade scar: forehead -> through the left brow (breaks it) -> over the lid edge -> cheekbone
-    M["scar_brow"] = [(el[0] - 0.006, el[2] + 0.045), (el[0] + 0.0, el[2] + 0.02), (el[0] + 0.004, el[2] + 0.012),
-                      (el[0] + 0.01, el[2] - 0.02), (el[0] + 0.014, el[2] - 0.034)]
-    # split lip: upper lip right of centre, through the lip line, down onto the chin
-    M["scar_lip"] = [(-0.011, mz + 0.012), (-0.009, mz - 0.002), (-0.006, mz - 0.016), (-0.004, cz - 0.004)]
+    # one small healed nick on the left of the chin (the only scar; 21 Dec redo)
+    M["scar_chin"] = [(0.013, cz + 0.006), (0.0105, cz - 0.0005), (0.008, cz - 0.007)]
     # glabella: two short vertical frown lines between the brows
     bz = (L["brow_l"][2] + L["brow_r"][2]) / 2
     M["frown_l"] = [(0.005, bz - 0.002), (0.0058, bz + 0.004), (0.0052, bz + 0.009)]
@@ -252,90 +241,93 @@ def face_marks(L, joint):
 
 
 def paint_face(base, P, L, joint, mix, rgb, scalp):
-    """Face painting for reading at game scale and close up: value structure (sockets, under-eye,
-    cheekbone light, hollows, nasolabial folds), wind- and salt-burned colour (nose, ears, cheeks),
-    lips with a darker upper lip, mouth-corner and lip-line shadow, two healed scars, moles."""
+    """Face painting, grounded painted realism (21 Dec redo): broad, soft value structure that reads
+    at game scale and close up without noise. Gently cooler sockets, a little light on the
+    cheekbones, warm sun colour across nose and cheeks, soft folds, natural lips, one small chin scar.
+    Everything is low-frequency: fine marks turned to grain in-engine."""
     x, y, z = P[..., 0], P[..., 1], P[..., 2]
     front = smooth(L["head_y"] - 0.02, L["head_y"] - 0.06, y) * smooth(L["chin"][2] - 0.04, L["chin"][2] - 0.01, z)
     front *= 1 - scalp
     M = face_marks(L, joint)
-    nz, mz = L["nose"][2], L["mouth"][2]
-    # eye sockets: cool, slightly darker all round the eye; upper lid crease a touch deeper
+    # eye sockets: soft, slightly cool; a faint warm shadow under the eye (no bags or bruising)
     sock = np.zeros_like(z)
     under = np.zeros_like(z)
     for s, sg in (("l", 1), ("r", -1)):
         e = np.asarray(joint["joint-%s-eye" % s])
-        sock = np.maximum(sock, ell(P, e + np.array([0.002 * sg, -0.006, 0.002]), (0.022, 0.02, 0.016), soft=0.9))
-        under = np.maximum(under, ell(P, e + np.array([0.002 * sg, -0.01, -0.016]), (0.016, 0.014, 0.0065), soft=0.9))
-    base = mix(base, rgb(126, 90, 94), 0.22 * sock * front)
-    base = mix(base, rgb(112, 78, 82), 0.18 * under * front)  # tired under-eyes (toned down: read as bruises)
-    # cheekbone light and the hollow beneath it (mid-scale form that survives a 15 px face)
+        sock = np.maximum(sock, ell(P, e + np.array([0.002 * sg, -0.006, 0.003]), (0.022, 0.02, 0.016), soft=1.0))
+        under = np.maximum(under, ell(P, e + np.array([0.002 * sg, -0.01, -0.015]), (0.017, 0.014, 0.007), soft=1.0))
+    base = mix(base, rgb(150, 108, 104), 0.14 * sock * front)
+    base = mix(base, rgb(150, 104, 96), 0.07 * under * front)
+    # cheekbone light (form, not hollows)
     for s, sg in (("l", 1), ("r", -1)):
         c = np.asarray(L["cheek_" + s])
-        bone = ell(P, c + np.array([0.012 * sg, 0.002, 0.008]), (0.02, 0.02, 0.01), soft=0.9)
-        hollow = ell(P, c + np.array([0.016 * sg, 0.008, -0.022]), (0.016, 0.02, 0.016), soft=0.9)
-        base = mix(base, rgb(214, 160, 134), 0.22 * bone * front)
-        base = mix(base, rgb(130, 86, 74), 0.24 * hollow * front)
-    # wind and salt burn: raw red nose tip and ridge, ear rims, upper cheeks; slightly purple nose tip
-    burn = 0.9 * ell(P, L["nose"], (0.012, 0.016, 0.012), soft=0.8)
-    burn = np.maximum(burn, 0.6 * ell(P, L["nose"] + np.array([0, 0.008, 0.02]), (0.006, 0.01, 0.018), soft=0.8))
+        bone = ell(P, c + np.array([0.012 * sg, 0.002, 0.008]), (0.022, 0.02, 0.012), soft=1.0)
+        base = mix(base, rgb(214, 164, 138), 0.12 * bone * front)
+    # healthy sun warmth over nose, cheeks and ear rims (soft, broad)
+    burn = 0.7 * ell(P, L["nose"], (0.012, 0.016, 0.014), soft=1.0)
     for s in "lr":
-        burn = np.maximum(burn, 0.8 * ell(P, L["ear_" + s] + np.array([0, 0.004, 0.012]), (0.01, 0.02, 0.022), soft=0.7))
-        burn = np.maximum(burn, 0.7 * ell(P, L["cheek_" + s] + np.array([0, 0, 0.004]), (0.02, 0.018, 0.012), soft=0.9))
-    base = mix(base, rgb(178, 86, 78), 0.34 * burn)
-    base = mix(base, rgb(150, 82, 96), 0.12 * ell(P, L["nose"], (0.007, 0.008, 0.007), soft=0.8))
-    # lines: nasolabial folds, tear troughs, marionette lines, frown lines (soft dark bands with a light
-    # edge on the upper side, like a fold catching light)
-    def line(key, w, amt, col=rgb(112, 70, 62), lift=0.0):
-        d = poly_xz(P, M[key])
-        band = np.exp(-(d / w) ** 2) * front
-        out = mix(base, col, amt * band)
-        return out
+        burn = np.maximum(burn, 0.5 * ell(P, L["ear_" + s] + np.array([0, 0.004, 0.012]), (0.01, 0.02, 0.022), soft=1.0))
+        burn = np.maximum(burn, 0.6 * ell(P, L["cheek_" + s] + np.array([0, 0, 0.004]), (0.024, 0.02, 0.016), soft=1.0))
+    base = mix(base, rgb(184, 104, 88), 0.2 * burn)
+
+    # nasolabial folds only, wide and faint (a man in his 30s, not deep lines)
+    def line(key, w, amt, col):
+        band = np.exp(-(poly_xz(P, M[key]) / w) ** 2) * front
+        return mix(base, col, amt * band)
     for s in "lr":
-        base = line("naso_" + s, 0.0045, 0.6, rgb(104, 62, 56))
-        base = line("trough_" + s, 0.0022, 0.3, rgb(104, 70, 74))
-        base = line("mar_" + s, 0.0024, 0.22)
-    base = line("frown_l", 0.001, 0.22)
-    base = line("frown_r", 0.001, 0.22)
-    # forehead lines painted lightly too (the normal map carries most of them)
-    ez = L["eye_z"]
-    fore = smooth(L["brow_l"][2] + 0.01, L["brow_l"][2] + 0.02, z) * (1 - smooth(L["brow_l"][2] + 0.05,
-                                                                              L["brow_l"][2] + 0.06, z))
-    fore *= (np.abs(x) < 0.05) * front
-    wav = np.clip(np.sin((z - ez) * 2 * np.pi / 0.009 + 0.6 * np.sin(x * 90)) - 0.55, 0, 1)
-    base = mix(base, rgb(128, 84, 70), 0.35 * fore * wav)
-    # lips: upper lip darker and cooler, lower lip fuller with a soft highlight, dark lip line and corners
+        base = line("naso_" + s, 0.005, 0.16, rgb(140, 92, 80))
+    # lips: one natural colour, the upper lip a touch deeper, soft lower-lip light, soft lip line
     lip_c = np.asarray(L["mouth"])
-    upper = ell(P, lip_c + np.array([0, 0.003, 0.0035]), (0.021, 0.01, 0.0035), soft=0.5)
-    lower = ell(P, lip_c + np.array([0, 0.002, -0.0055]), (0.02, 0.01, 0.005), soft=0.5)
-    base = mix(base, rgb(140, 80, 76), 0.35 * upper)  # lighter: a dark upper lip read as a moustache
-    base = mix(base, rgb(170, 98, 92), 0.45 * lower)
-    base = mix(base, rgb(206, 140, 130), 0.25 * ell(P, lip_c + np.array([0, -0.002, -0.006]), (0.009, 0.01, 0.0018)))
-    mline = np.exp(-((z - (lip_c[2] - 0.0005)) / 0.0011) ** 2) * (np.abs(x) < 0.024) * front
-    base = mix(base, rgb(70, 40, 40), 0.6 * mline)
+    upper = ell(P, lip_c + np.array([0, 0.003, 0.0035]), (0.021, 0.01, 0.0035), soft=0.8)
+    lower = ell(P, lip_c + np.array([0, 0.002, -0.0055]), (0.02, 0.01, 0.005), soft=0.8)
+    base = mix(base, rgb(160, 98, 90), 0.25 * upper)
+    base = mix(base, rgb(176, 108, 98), 0.3 * lower)
+    base = mix(base, rgb(206, 146, 134), 0.15 * ell(P, lip_c + np.array([0, -0.002, -0.006]), (0.01, 0.01, 0.002)))
+    mline = np.exp(-((z - (lip_c[2] - 0.0005)) / 0.0011) ** 2) * (1 - smooth(0.018, 0.025, np.abs(x))) * front
+    base = mix(base, rgb(100, 60, 56), 0.4 * mline)
     for sg in (1, -1):
-        base = mix(base, rgb(96, 60, 56), 0.4 * ell(P, lip_c + np.array([0.024 * sg, 0.008, -0.001]), (0.004, 0.01, 0.004)))
-    # chapped, sun-cracked lips: fine vertical cracks
-    crack = np.clip(np.sin(x * 2 * np.pi / 0.0022 + 3 * np.sin(z * 900)) - 0.7, 0, 1)
-    base = mix(base, rgb(110, 60, 58), 0.3 * crack * np.maximum(upper, lower))
-    # scars: pale, slightly pink raised tissue with a darker rim; the brow scar is wider and older
-    # under the jaw line and below the cheekbones the face falls into shadow: gaunt, half-starved
+        base = mix(base, rgb(120, 78, 70), 0.15 * ell(P, lip_c + np.array([0.024 * sg, 0.008, -0.001]), (0.004, 0.01, 0.004)))
+    # gentle form shadow under the jaw
     jawl = smooth(L["chin"][2] + 0.005, L["chin"][2] - 0.012, z) * smooth(L["head_y"] + 0.02, L["head_y"] - 0.04, y)
-    base = mix(base, rgb(120, 80, 70), 0.2 * jawl)
-    for key, w0, core in (("scar_brow", 0.0014, rgb(206, 170, 158)), ("scar_lip", 0.001, rgb(200, 156, 146))):
-        d = poly_xz(P, M[key])
-        w = w0 * (0.65 + 0.45 * (0.5 + 0.5 * np.sin(z * 520 + 1.3 * np.sin(z * 1300))))
-        rim = np.exp(-(d / (w * 2.2)) ** 2)
-        mid = np.exp(-(d / w) ** 2)
-        mask = front if key == "scar_brow" else np.maximum(front, ell(P, lip_c, (0.03, 0.03, 0.03)))
-        base = mix(base, rgb(150, 92, 86), 0.2 * rim * mask)
-        base = mix(base, core, 0.38 * mid * mask)  # softer: at full strength it read as a white streak
-    # a few moles and sun spots (fixed, so the face is always the same face)
-    for mx, mzz, r, a in ((0.034, nz - 0.006, 0.0016, 0.7), (-0.03, ez + 0.032, 0.0012, 0.55),
-                          (0.012, mz - 0.03, 0.0011, 0.5), (-0.041, nz + 0.004, 0.0024, 0.25)):
-        d = np.sqrt((x - mx) ** 2 + (z - mzz) ** 2)
-        base = mix(base, rgb(92, 58, 46), a * np.clip(1.5 - d / r, 0, 1) * front)
+    base = mix(base, rgb(140, 96, 82), 0.12 * jawl)
+    # one small healed nick on the chin: pale core, faint pink rim
+    d = poly_xz(P, M["scar_chin"])
+    base = mix(base, rgb(176, 120, 108), 0.1 * np.exp(-(d / 0.0016) ** 2) * front)
+    base = mix(base, rgb(204, 162, 148), 0.16 * np.exp(-(d / 0.0007) ** 2) * front)
+    # a single small mole on the left cheek (fixed, so the face is always the same face)
+    d = np.sqrt((x - 0.036) ** 2 + (z - (L["nose"][2] - 0.008)) ** 2)
+    base = mix(base, rgb(120, 78, 62), 0.45 * np.clip(1.5 - d / 0.0013, 0, 1) * front)
     return base
+
+
+def brow_masks(P, L, joint):
+    """Painted brows: (coverage 0..1, hair-stroke pattern 0..1) per texel. Strokes run up and out at
+    the inner end, flatten along the body and turn slightly down at the tail; the edge is broken by
+    the strokes so it is soft and hairy rather than a hard shape."""
+    x, y, z = P[..., 0], P[..., 1], P[..., 2]
+    front = smooth(L["head_y"] - 0.03, L["head_y"] - 0.06, y)
+    cover = np.zeros_like(z)
+    strokes = np.zeros_like(z)
+    for s, sg in (("l", 1), ("r", -1)):
+        e = np.asarray(joint["joint-%s-eye" % s])
+        ex, ez = abs(e[0]), e[2]
+        xi, xo = ex - 0.019, ex + 0.025
+        u = x * sg
+        t = (u - xi) / (xo - xi)
+        tc = np.clip(t, 0, 1)
+        zc = ez + 0.0125 + 0.0062 * np.sin(np.pi * 0.77 * tc) - 0.0035 * tc ** 3
+        hw = 0.0056 * (1 - tc) + 0.0022 * tc
+        ang = np.where(tc < 0.18, 1.25 - 3.5 * tc, 0.62 - 0.75 * tc)  # stroke angle from the x axis
+        q = (u - xi) * np.sin(ang) - (z - zc) * np.cos(ang)
+        jit = np.sin(u * 900 + (0.0 if s == "l" else 1.3)) * np.sin(z * 700 + u * 300)
+        hair = 0.5 + 0.5 * np.sin(q * 2 * np.pi / 0.0021 + 2.0 * jit)
+        d = np.abs(z - zc) / hw
+        edge = d - 0.3 * (hair - 0.5)
+        m = smooth(1.2, 0.5, edge) * smooth(-0.06, 0.06, t) * smooth(1.06, 0.92, t) * front
+        sel = m > cover
+        cover = np.where(sel, m, cover)
+        strokes = np.where(sel, 0.68 + 0.32 * hair, strokes)
+    return cover, strokes
 
 
 def paint_skin(body, joint):
@@ -379,7 +371,7 @@ def paint_skin(body, joint):
     flush = np.maximum(flush, 0.7 * ell(P, L["nose"], (0.013, 0.014, 0.013)))
     base = mix(base, rgb(194, 108, 96), 0.38 * flush)
     lips = ell(P, L["mouth"] + np.array([0, 0.004, 0]), (0.025, 0.012, 0.011), soft=0.4)
-    base = mix(base, rgb(156, 86, 80), 0.7 * lips)
+    base = mix(base, rgb(160, 96, 88), 0.4 * lips)
     # stubble on jaw, chin and upper lip
     hair = rgb(58, 48, 44)
     jaw = smooth(L["chin"][2] - 0.035, L["chin"][2] - 0.02, z) * (1 - smooth(L["mouth"][2] + 0.012,
@@ -401,22 +393,20 @@ def paint_skin(body, joint):
     # cropped hair: hairline high at the brow, dropping behind the ears to the nape
     theta = np.abs(np.arctan2(x, -(y - L["head_y"])))  # 0 = front, pi = back
     brow_z = L["brow_l"][2]
+    # 21 Dec redo: the painted hairline sits just under the hair shell's edge (build_gear HAIRLINE =
+    # 0.052 above the brows) and fades in from about 1 cm below it, so the hair grows out of the skin softly
     top, nape = brow_z + 0.04, L["mouth"][2] - 0.005
-    line = top - (top - nape) * smooth(0.9, 2.9, theta) + 0.008 * np.exp(-((theta - 0.6) / 0.2) ** 2)  # temples
-    scalp = smooth(line, line + 0.015, z) * (z > L["chin"][2])
+    line = top - (top - nape) * smooth(0.9, 2.9, theta) + 0.006 * np.exp(-((theta - 0.6) / 0.2) ** 2)  # temples
+    line -= 0.035 * np.exp(-((theta - 1.3) / 0.16) ** 2)  # short sideburns in front of the ears
+    scalp = smooth(line - 0.006, line + 0.016, z) * (z > L["chin"][2])
     for s in "lr":
         scalp *= 1 - ell(P, L["ear_" + s] + np.array([0, 0, 0.01]), (0.03, 0.035, 0.045), soft=0.5)
-    base = mix(base, hair, 0.75 * scalp)
-    brows = np.zeros_like(z)
-    for s in "lr":
-        b, sg = L["brow_" + s], 1 if s == "l" else -1
-        brows = np.maximum(brows, ell(P, b + np.array([-0.008 * sg, 0, -0.004]), (0.011, 0.02, 0.0035), soft=1.0))
-        brows = np.maximum(brows, ell(P, b + np.array([0.01 * sg, 0.004, -0.006]), (0.012, 0.02, 0.003), soft=1.0))
-    # a healed nick through the outer right brow (character, 21 Dec): the brow is broken there
-    nick = ell(P, L["brow_r"] + np.array([-0.004, 0, 0.001]), (0.0011, 0.02, 0.011), soft=0.7)
-    brows *= 1 - nick
-    base = mix(base, rgb(52, 40, 36), 0.55 * brows)
-    base = mix(base, rgb(196, 150, 140), 0.3 * nick)
+    base = mix(base, rgb(96, 70, 54), 0.7 * scalp)
+    # brows (21 Dec redo): painted as soft hair strokes rather than cards, so they never read as
+    # black blocks. Natural shape: fuller at the inner end, a gentle arch two thirds out, tapering tail.
+    brows, bstroke = brow_masks(P, L, joint)
+    base = mix(base, rgb(150, 104, 86), 0.25 * np.clip(brows * 1.6, 0, 1))  # skin under the hairs
+    base = mix(base, rgb(64, 45, 34), 0.82 * brows * bstroke)
     # lash line: a soft dark rim along the upper lid (lashes are too small to model at game scale)
     for s in "lr":
         e = joint["joint-%s-eye" % s]
@@ -439,19 +429,23 @@ def paint_skin(body, joint):
         return np.asarray(Image.fromarray(r).resize((TEX, TEX), Image.BICUBIC))
 
     noise = field(TEX // 8, 7)
-    base *= (1 + 0.025 * noise)[..., None]
+    headm = smooth(L["chin"][2] - 0.06, L["chin"][2] - 0.02, z)  # the head keeps clean skin (see below)
+    base *= (1 + 0.025 * (1 - 0.9 * headm) * noise)[..., None]
     # castaway weathering (M: realistic): wind- and sunburn on the face, neck and forearms, uneven
     # blotchy tone, freckling, grime ground into hands, feet and shins, dried salt in patches
     sun = smooth(L["chin"][2] - 0.07, L["chin"][2] - 0.01, z) * (1 - scalp)
+    # the head keeps clean, readable skin (21 Dec redo): the face covers only ~400 texels of the 4K
+    # map and fills the screen in a portrait, so freckles, grain and mesh-curvature speckle turn to
+    # coarse noise in-engine; on the head they are dropped or kept very faint
     for s in "lr":
         el, wr = joint["joint-%s-elbow" % s], joint["joint-%s-hand" % s]
         d = np.linalg.norm(P - wr, axis=-1) / max(1e-3, np.linalg.norm(el - wr))
         sun = np.maximum(sun, 0.8 * (1 - smooth(0.7, 1.15, d)))
     blotch = np.clip(field(TEX // 48, 11) * 0.5 + 0.5, 0, 1)
-    base = mix(base, rgb(168, 96, 74), 0.32 * sun * (0.6 + 0.4 * blotch))
+    base = mix(base, rgb(168, 96, 74), (0.32 - 0.14 * headm) * sun * (0.6 + 0.4 * blotch))
     freck = np.clip(field(TEX // 3, 12) - 1.6, 0, 1)
-    base = mix(base, rgb(132, 82, 62), 0.45 * freck * (0.3 + 0.7 * sun))
-    base *= (1 + 0.035 * field(TEX // 2, 13))[..., None]  # fine skin grain
+    base = mix(base, rgb(132, 82, 62), 0.45 * freck * (0.3 + 0.7 * sun) * (1 - headm))
+    base *= (1 + 0.035 * (1 - headm) * field(TEX // 2, 13))[..., None]  # fine skin grain
     grime = np.zeros_like(z)
     for s in "lr":
         grime = np.maximum(grime, ell(P, joint["joint-%s-hand" % s], (0.07, 0.07, 0.07), soft=0.8))
@@ -462,7 +456,7 @@ def paint_skin(body, joint):
     dirt = np.clip(field(TEX // 24, 14) * 0.7 + 0.2, 0, 1)
     base = mix(base, rgb(74, 58, 44), 0.42 * grime * dirt)
     salt = np.clip(field(TEX // 20, 15) - 0.9, 0, 1) * np.clip(field(TEX // 2, 16) + 0.3, 0, 1)
-    base = mix(base, rgb(196, 190, 178), 0.22 * salt * (1 - scalp))
+    base = mix(base, rgb(196, 190, 178), 0.22 * salt * (1 - scalp) * (1 - headm))
     # painted form: convex surfaces (shins, knuckles, collarbones, cheekbones, muscle bellies) catch a
     # little light, concave ones (between muscles, under the pecs) go a touch darker and warmer
     cm = bpy.data.materials.new("Curv")
@@ -480,8 +474,8 @@ def paint_skin(body, joint):
     pt8 = Image.fromarray((np.clip(pt, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3))
     pt = np.asarray(pt8).astype(np.float32) / 255
     form = np.clip((pt - 0.5) * 6.0, -1, 1)
-    base *= (1 + 0.1 * form)[..., None]
-    base = mix(base, rgb(150, 82, 70), 0.18 * np.clip(-form, 0, 1))
+    base *= (1 + 0.1 * (1 - 0.7 * headm) * form)[..., None]
+    base = mix(base, rgb(150, 82, 70), 0.18 * (1 - 0.7 * headm) * np.clip(-form, 0, 1))
     ao8 = Image.fromarray((np.clip(ao, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2))
     cav = (np.asarray(ao8).astype(np.float32) / 255) ** 1.3
     base = base * (0.5 + 0.5 * cav[..., None]) + rgb(90, 40, 35) * 0.12 * (1 - cav[..., None])
@@ -515,26 +509,27 @@ def skin_detail_normal(P, covered, L, joint, field):
     front = smooth(L["head_y"] - 0.02, L["head_y"] - 0.06, y) * smooth(L["chin"][2] - 0.04, L["chin"][2] - 0.01, z)
     front *= z < L["brow_l"][2] + 0.065
     face = np.maximum(face, 0.6 * front)  # pores over the whole face: forehead, chin and upper lip too
-    h -= pores * (0.35 + 0.65 * face)
-    # extra dense fine pores on the face only (4K: each pore a couple of texels)
-    h -= 0.3 * front * np.clip(field(TEX // 1, 37) - 1.2, 0, 2)
+    # 21 Dec redo: the face keeps only faint pores (deep ones read as grain in-engine)
+    headm = smooth(L["chin"][2] - 0.06, L["chin"][2] - 0.02, z)
+    h -= pores * (0.35 * (1 - headm) + 0.05 * headm + 0.04 * face)
     # skin grain: two fine directional ridge sets crossing (the diamond pattern of real skin)
     u = np.arange(TEX)[None, :] * np.ones((TEX, 1))
     v = np.arange(TEX)[:, None] * np.ones((1, TEX))
     warp = field(TEX // 32, 34) * 6
-    h += 0.04 * (np.sin((u + v + warp) * 0.9) + np.sin((u - v + warp) * 0.9)) * (0.5 + 0.5 * field(TEX // 64, 36))
-    h += 0.12 * field(TEX // 4, 35)
+    grain = 1 - 0.9 * headm
+    h += 0.04 * grain * (np.sin((u + v + warp) * 0.9) + np.sin((u - v + warp) * 0.9)) * (0.5 + 0.5 * field(TEX // 64, 36))
+    h += 0.12 * grain * field(TEX // 4, 35)
     # expression lines: three across the forehead, crow's feet at the outer eye corners
     ez = L["eye_z"]
     fore = smooth(L["brow_l"][2] + 0.01, L["brow_l"][2] + 0.02, z) * (1 - smooth(L["brow_l"][2] + 0.05,
                                                                               L["brow_l"][2] + 0.06, z))
     fore *= (np.abs(x) < 0.05) * (y < L["head_y"] - 0.06)
-    h -= 0.9 * fore * np.clip(np.sin((z - ez) * 2 * np.pi / 0.009) - 0.4, 0, 1)
+    h -= 0.18 * fore * np.clip(np.sin((z - ez) * 2 * np.pi / 0.009) - 0.4, 0, 1)
     for s, sg in (("l", 1), ("r", -1)):
         e = np.asarray(joint["joint-%s-eye" % s])
         corner = ell(P, e + np.array([0.022 * sg, 0.004, 0.0]), (0.009, 0.012, 0.012), soft=0.8)
         ang = np.arctan2(z - e[2], (x - e[0]) * sg)
-        h -= 0.8 * corner * np.clip(np.sin(ang * 14) - 0.3, 0, 1)
+        h -= 0.2 * corner * np.clip(np.sin(ang * 14) - 0.3, 0, 1)
         for f in range(1, 6):  # knuckle creases
             for k in range(2, 4):
                 kn = ell(P, joint["joint-%s-finger-%d-%d" % (s, f, k)], (0.01, 0.01, 0.01), soft=0.6)
@@ -546,35 +541,17 @@ def skin_detail_normal(P, covered, L, joint, field):
     def crease(key, w, depth):  # depths tuned at 4K (a line spans twice the texels of 2K, so less slope)
         return 1.7 * depth * np.exp(-(poly_xz(P, M[key]) / w) ** 2) * front
     for s in "lr":
-        h -= crease("naso_" + s, 0.0032, 3.0)
-        h -= crease("trough_" + s, 0.0016, 1.2)
-        h -= crease("mar_" + s, 0.002, 1.0)
-        e = np.asarray(joint["joint-%s-eye" % s])  # fine lines under the lower lid
-        lid = ell(P, e + np.array([0, -0.01, -0.012]), (0.014, 0.012, 0.006), soft=0.6) * front
-        h -= 0.5 * lid * np.clip(np.sin((z - e[2]) * 2 * np.pi / 0.0026 + 2 * np.sin(x * 300)) - 0.5, 0, 1)
-    h -= crease("frown_l", 0.0009, 1.0)
-    h -= crease("frown_r", 0.0009, 1.0)
-    # scars: a raised, shiny-smooth ridge (pores filled) with a sunken edge, and old stitch marks
-    # across the brow scar
-    for key, w0, hgt in (("scar_brow", 0.0014, 1.5), ("scar_lip", 0.001, 1.0)):
-        d = poly_xz(P, M[key])
-        w = w0 * (0.65 + 0.45 * (0.5 + 0.5 * np.sin(z * 520 + 1.3 * np.sin(z * 1300))))  # uneven healing
-        ridge = np.exp(-(d / w) ** 2)
-        edge = np.exp(-((d - 1.8 * w) / (0.7 * w)) ** 2)
-        mask = np.maximum(front, ell(P, L["mouth"], (0.03, 0.03, 0.03)))
-        h = h * (1 - 0.8 * ridge * mask) + (hgt * ridge - 0.8 * hgt * edge) * mask
-    pts = M["scar_brow"]
-    for a, b in zip(pts, pts[1:]):
-        a, b = np.asarray(a), np.asarray(b)
-        n_st = max(1, int(np.linalg.norm(b - a) / 0.006))
-        dirv = (b - a) / max(1e-6, np.linalg.norm(b - a))
-        perp = np.array([-dirv[1], dirv[0]])
-        for k in range(n_st):
-            c = a + (b - a) * (k + 0.5) / n_st
-            h -= 0.3 * np.exp(-(seg_xz(P, c - perp * 0.002, c + perp * 0.002) / 0.0005) ** 2) * front
-    # lips: fine vertical lip lines
+        h -= crease("naso_" + s, 0.0045, 0.7)
+    # the one small chin scar: smooth skin along it (pores filled), no raised ridge (it caught the
+    # light as a white streak in-engine)
+    d = poly_xz(P, M["scar_chin"])
+    h = h * (1 - 0.8 * np.exp(-(d / 0.0008) ** 2) * front)
+    # brows: the painted hair strokes get a little relief so they catch light like hair
+    bc, bs = brow_masks(P, L, joint)
+    h += 0.5 * bc * (bs - 0.68)
+    # lips: faint vertical lip lines
     lips = ell(P, L["mouth"] + np.array([0, 0.003, 0]), (0.022, 0.012, 0.0105), soft=0.4)
-    h -= 0.6 * lips * np.clip(np.sin(x * 2 * np.pi / 0.0018 + 2 * np.sin(z * 700)) - 0.2, 0, 1)
+    h -= 0.2 * lips * np.clip(np.sin(x * 2 * np.pi / 0.0018 + 2 * np.sin(z * 700)) - 0.2, 0, 1)
     h[~covered] = 0
     gy, gx = np.gradient(h)
     strength = 1.1

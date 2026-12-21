@@ -37,6 +37,12 @@ const EYE_PARAMS := {
 	"lid_dark": 0.3,
 	"lid_low_dark": 0.12,
 }
+## Hair cards light as one mass round the head (shell normals) rather than as single flat cards;
+## shell_center is the head centre of the shared base body in mesh space.
+const HAIR_PARAMS := {
+	"shell_center": Vector3(0.0, 1.7, 0.0),
+	"shell_blend": 0.65,
+}
 const SKIN_PARAMS := {
 	"shadow_tint": Color(0.4, 0.42, 0.58),
 	"shadow_floor": 0.4,
@@ -46,8 +52,12 @@ const SKIN_PARAMS := {
 	"brush_strength": 0.1,
 	"saturation": 0.5,
 	"value_lift": 1.0,
-	"rim_strength": 0.34,
+	"rim_strength": 0.22,
 	"ground_fill": Color(0.3, 0.28, 0.28),
+	"albedo_lod_bias": 1.0,
+	"normal_lod_bias": 1.5,
+	"normal_strength": 0.4,
+	"normal_fade_texels": 1.5,
 }
 ## Skin albedo is multiplied by this cool tint: it moves weathered flesh away from salmon
 ## toward a paler, greyer beige before the warm key light lands on it.
@@ -56,6 +66,10 @@ const SKIN_TINT := Color(0.9, 0.97, 0.95)
 ## PLACEHOLDER (#71): at 3.0 the ember's orange clips to a near-white yellow blob under
 ## Filmic tonemapping; the value and the ember's colour still need a tonemap-aware pass.
 const EMISSION_SCALE := 3.0
+## Textures from a glb read at runtime (GLTFDocument) come without mipmaps, so 4K skin and strand
+## textures alias into grain and sparkle at any distance. restyle() builds the missing mip chain
+## once per texture; editor-imported textures already have one and are passed through.
+static var _mipped := {}
 
 
 ## Returns how many surfaces were restyled.
@@ -104,34 +118,54 @@ static func emission_tint(src: BaseMaterial3D) -> Color:
 	return src.emission
 
 
+## The texture with a full mip chain (normal maps are renormalised per level).
+static func with_mipmaps(tex: Texture2D, normal_map := false) -> Texture2D:
+	if tex == null or not tex is ImageTexture:
+		return tex
+	var key := tex.get_instance_id()
+	if _mipped.has(key) and _mipped[key][0].get_ref() == tex:
+		return _mipped[key][1]
+	var img := tex.get_image()
+	if img == null or img.has_mipmaps() or img.is_compressed():
+		return tex
+	img = img.duplicate()
+	img.generate_mipmaps(normal_map)
+	var out := ImageTexture.create_from_image(img)
+	out.resource_name = tex.resource_name
+	_mipped[key] = [weakref(tex), out]
+	return out
+
+
 static func restyle(src: BaseMaterial3D) -> ShaderMaterial:
 	var sm := ShaderMaterial.new()
 	sm.resource_name = src.resource_name
 	if is_hair(src):
 		sm.shader = HAIR
-		sm.set_shader_parameter("albedo_tex", src.albedo_texture)
+		sm.set_shader_parameter("albedo_tex", with_mipmaps(src.albedo_texture))
 		sm.set_shader_parameter("albedo_color", src.albedo_color)
 		sm.set_shader_parameter("alpha_cut", src.alpha_scissor_threshold)
+		for key in HAIR_PARAMS:
+			sm.set_shader_parameter(key, HAIR_PARAMS[key])
 		return sm
 	if is_eye(src):
 		sm.shader = EYE
-		sm.set_shader_parameter("albedo_tex", src.albedo_texture)
+		sm.set_shader_parameter("albedo_tex", with_mipmaps(src.albedo_texture))
 		sm.set_shader_parameter("albedo_color", src.albedo_color)
 		for key in EYE_PARAMS:
 			sm.set_shader_parameter(key, EYE_PARAMS[key])
 		return sm
 	sm.shader = PAINTERLY
-	sm.set_shader_parameter("albedo_tex", src.albedo_texture)
+	sm.set_shader_parameter("albedo_tex", with_mipmaps(src.albedo_texture))
 	sm.set_shader_parameter("albedo_color", src.albedo_color)
-	sm.set_shader_parameter("emission_tex", src.emission_texture)
+	sm.set_shader_parameter("emission_tex", with_mipmaps(src.emission_texture))
 	sm.set_shader_parameter("emission_color", emission_tint(src))
 	var glow := EMISSION_SCALE * src.emission_energy_multiplier if src.emission_enabled else 0.0
 	sm.set_shader_parameter("emission_energy", glow)
 	var mr: Texture2D = src.metallic_texture if src.metallic_texture else src.roughness_texture
-	sm.set_shader_parameter("mr_tex", mr)
+	sm.set_shader_parameter("mr_tex", with_mipmaps(mr))
 	sm.set_shader_parameter("metallic_scale", 1.0 if src.metallic_texture else src.metallic)
 	if src.normal_enabled and src.normal_texture:
-		sm.set_shader_parameter("normal_tex", src.normal_texture)
+		sm.set_shader_parameter("normal_tex", with_mipmaps(src.normal_texture, true))
 		sm.set_shader_parameter("use_normal", true)
 	if is_skin(src):
 		sm.set_shader_parameter("albedo_color", src.albedo_color * SKIN_TINT)

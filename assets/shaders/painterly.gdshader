@@ -16,6 +16,14 @@ uniform float metallic_scale = 1.0;
 uniform sampler2D normal_tex : hint_roughness_normal, filter_linear_mipmap;
 uniform bool use_normal = false;
 uniform float normal_strength = 0.6;
+// Detail control (look pass, 21 Dec): high-frequency texture detail (pores, weave) turns into grain
+// once a texel is smaller than a pixel. The normal map fades out between normal_fade_texels and
+// twice that many texels per pixel (down to normal_far of its strength), and both textures can be
+// sampled a little blurrier (mip bias) for soft painted surfaces such as skin.
+uniform float normal_fade_texels = 2.0;
+uniform float normal_far = 0.35;
+uniform float normal_lod_bias = 0.0;
+uniform float albedo_lod_bias = 0.0;
 // Emission follows glTF: texture (white when absent) x emissive colour x strength.
 // PLACEHOLDER (#71): the ember's emission clips to near-white yellow under Filmic at the
 // strength PainterlyLook passes (EMISSION_SCALE 3.0); no tonemap-aware handling yet.
@@ -67,7 +75,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 c = pow(texture(albedo_tex, UV).rgb * albedo_color.rgb, vec3(value_lift));
+	vec3 c = pow(texture(albedo_tex, UV, albedo_lod_bias).rgb * albedo_color.rgb, vec3(value_lift));
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	vec3 mr = texture(mr_tex, UV).rgb;
 	v_rough = mr.g;
@@ -75,11 +83,19 @@ void fragment() {
 	c = clamp(mix(vec3(l), c, saturation), 0.0, 1.0);
 	// brush strokes: stretched noise, so shading edges look dabbed on rather than computed
 	vec3 bp = v_world * brush_scale;
-	v_brush = noise(bp * vec3(1.0, 2.6, 1.0)) * 0.65 + noise(bp * 2.3) * 0.35 - 0.5;
+	// the fine stroke octave fades once its strokes get under about 3 pixels (game camera), where it
+	// only adds shimmer
+	float px = max(length(fwidth(v_world)), 1e-5);
+	float fine = smoothstep(1.5, 4.0, 1.0 / (brush_scale * 2.3 * px));
+	v_brush = noise(bp * vec3(1.0, 2.6, 1.0)) * 0.65 + (noise(bp * 2.3) - 0.5) * 0.35 * fine
+		+ 0.175 - 0.5;
 	ALBEDO = c * mix(1.0, 0.62, v_metal);
 	if (use_normal) {
-		NORMAL_MAP = texture(normal_tex, UV).rgb;
-		NORMAL_MAP_DEPTH = normal_strength;
+		vec2 ts = vec2(textureSize(normal_tex, 0));
+		float tpp = max(length(dFdx(UV) * ts), length(dFdy(UV) * ts)); // texels per pixel
+		float keep = mix(1.0, normal_far, smoothstep(normal_fade_texels, normal_fade_texels * 2.0, tpp));
+		NORMAL_MAP = texture(normal_tex, UV, normal_lod_bias).rgb;
+		NORMAL_MAP_DEPTH = normal_strength * keep;
 	}
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

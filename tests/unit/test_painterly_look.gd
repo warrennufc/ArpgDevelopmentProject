@@ -189,3 +189,39 @@ func test_eye_shader_iris_matches_the_painted_texture() -> void:
 	assert_almost_eq(sm.get_shader_parameter("iris_radius"), 0.17, 0.001)
 	assert_true(sm.get_shader_parameter("iris_saturation") < 1.0, "iris must not read navy")
 	mi.free()
+
+
+## Hair cards light as one mass round the head: the preset turns the shell normals on.
+func test_hair_gets_head_shell_normals() -> void:
+	var m := _model()
+	PainterlyLook.apply(m)
+	var sm := (m.get_child(1) as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
+	assert_true(sm.get_shader_parameter("shell_blend") > 0.0, "hair must use shell normals")
+	assert_eq(sm.get_shader_parameter("shell_center"), PainterlyLook.HAIR_PARAMS["shell_center"])
+	m.free()
+
+
+## A glb read at runtime has textures without mipmaps (grain and sparkle at distance):
+## restyle hands the shaders a copy with a full mip chain and keeps the original as it is.
+func test_runtime_textures_get_mipmaps() -> void:
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.4, 0.3, 0.2))
+	var tex := ImageTexture.create_from_image(img)
+	var mi := _single("Linen")
+	var src := mi.mesh.surface_get_material(0) as StandardMaterial3D
+	src.albedo_texture = tex
+	PainterlyLook.apply(mi)
+	var sm := mi.get_surface_override_material(0) as ShaderMaterial
+	var used: Texture2D = sm.get_shader_parameter("albedo_tex")
+	assert_true(used.get_image().has_mipmaps(), "shader texture must have mipmaps")
+	assert_false(tex.get_image().has_mipmaps(), "source texture must be left alone")
+	assert_eq(PainterlyLook.with_mipmaps(tex), used, "one mip copy per texture")
+	mi.free()
+
+
+## Skin pores and painted grain must not turn into noise: skin samples its detail softer.
+func test_skin_preset_softens_fine_detail() -> void:
+	var p := PainterlyLook.SKIN_PARAMS
+	assert_true(p["albedo_lod_bias"] > 0.0, "skin albedo must be read a little blurrier")
+	assert_true(p["normal_lod_bias"] > 0.0, "skin detail normal must be read blurrier")
+	assert_true(p["normal_strength"] < 0.6, "skin detail normal must be weaker than default")
