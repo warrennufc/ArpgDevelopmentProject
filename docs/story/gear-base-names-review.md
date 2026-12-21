@@ -9,7 +9,8 @@ Shield" in a game with no mana). Follows the
 **Status: PROPOSED.** Story recommends; Design applies the names in
 `tools/design/gen_gear_tables.py` and regenerates the JSON. M decided the
 defence rename in section 3 on 2026-12-21: Mana Shield becomes **Mana
-Barrier**, and the Warded hybrid line keeps its name.
+Barrier**, and the hybrid band word "Warded" becomes **"Ember-Lit"**.
+Nothing on this page waits for M any more.
 
 ## References used
 
@@ -108,10 +109,12 @@ What this means for the other departments:
   barrier is, so nobody looks for a mana bar. Story's suggested line: "A
   shell of emberlight that takes blows before your life does, and slowly
   fills again."
-- **Warded stays.** The hybrid band word "Warded" (Warded Helm, Warded Mail)
-  keeps its name, as Design applied on #51 after M's choice. "Warded" is a
-  plain English adjective on a piece name, not a defence stat, so it does not
-  borrow Path of Exile's Ward. The earlier Ember-Lit proposal is withdrawn.
+- **"Warded" becomes "Ember-Lit" (DECIDED by M, 2026-12-21 07:18 UK).**
+  The hybrid band word "Warded" (Warded Helm, Warded Mail) sits too close to
+  Path of Exile's Ward, so it becomes **"Ember-Lit"** (Ember-Lit Helm,
+  Ember-Lit Mail). M chose it because it suits the star splinter the hero
+  carries inside. This replaces the short-lived "Warded stays" note.
+  "Barred" was considered and dropped because it reads as prison bars.
 
 ## 4. Player-facing material names
 
@@ -136,4 +139,6 @@ in PR #51's table pass, and none repeats.
       regenerates the JSON.
 - [x] M decides the section 3 name (Mana Barrier, 2026-12-21).
 - [ ] Design and Gameplay rename the key `mana_shield` to `mana_barrier`.
+- [x] M decides "Warded" to "Ember-Lit" (approved, 2026-12-21).
+- [ ] Design renames the "Warded" hybrid line to "Ember-Lit" on #51.
 - [ ] Story re-checks the regenerated `gear_bases.json` against this page.
