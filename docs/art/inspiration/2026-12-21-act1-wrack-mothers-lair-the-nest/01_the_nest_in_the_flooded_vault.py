@@ -545,22 +545,27 @@ def mat_banner():
     uv = N(nt, "ShaderNodeTexCoord").outputs["UV"]
     sep = N(nt, "ShaderNodeSeparateXYZ")
     L(nt, uv, sep.inputs[0])
-    # faded indigo field with a bone-white device: a ship over three waves (the admiral's arms, invented)
+    # faded, sea-darkened indigo field
     n1 = noise(nt, 6.0, 5, 0.6, uv)
-    field = mix_rgb(nt, n1.outputs["Fac"], (0.025, 0.03, 0.065), (0.05, 0.055, 0.095))
-    dx = math_node(nt, "SUBTRACT", sep.outputs["X"], 0.42)
-    dy = math_node(nt, "SUBTRACT", sep.outputs["Y"], 0.5)
-    r = math_node(nt, "SQRT", math_node(nt, "ADD", math_node(nt, "MULTIPLY", dx, dx),
-                                        math_node(nt, "MULTIPLY", dy, dy)))
-    ring = math_node(nt, "MULTIPLY", math_node(nt, "GREATER_THAN", r, 0.2), math_node(nt, "LESS_THAN", r, 0.26))
-    hull = math_node(nt, "MULTIPLY", math_node(nt, "LESS_THAN", math_node(nt, "ABSOLUTE", dx), 0.13),
-                     math_node(nt, "MULTIPLY", math_node(nt, "GREATER_THAN", dy, -0.08),
-                               math_node(nt, "LESS_THAN", dy, -0.02)))
-    mast = math_node(nt, "MULTIPLY", math_node(nt, "LESS_THAN", math_node(nt, "ABSOLUTE", dx), 0.012),
-                     math_node(nt, "MULTIPLY", math_node(nt, "GREATER_THAN", dy, -0.03),
-                               math_node(nt, "LESS_THAN", dy, 0.14)))
-    dev = math_node(nt, "MAXIMUM", ring, math_node(nt, "MAXIMUM", hull, mast))
-    col = mix_rgb(nt, math_node(nt, "MULTIPLY", dev, 0.85), field, (0.33, 0.31, 0.26))
+    field = mix_rgb(nt, n1.outputs["Fac"], (0.014, 0.016, 0.03), (0.03, 0.032, 0.05))
+    # device (invented for Dorcha's admiralty): a bone-white round tower with its beacon basket, over three waves.
+    # Only upright and wavy-horizontal shapes, so it cannot read as any real national flag.
+    X, Y = sep.outputs["X"], sep.outputs["Y"]
+    dx = math_node(nt, "ABSOLUTE", math_node(nt, "SUBTRACT", X, 0.4))
+
+    def band(lo, hi, v):
+        return math_node(nt, "MULTIPLY", math_node(nt, "GREATER_THAN", v, lo), math_node(nt, "LESS_THAN", v, hi))
+
+    tower = math_node(nt, "MULTIPLY", math_node(nt, "LESS_THAN", dx, 0.06), band(0.34, 0.62, Y))
+    basket = math_node(nt, "MULTIPLY", math_node(nt, "LESS_THAN", dx, 0.085), band(0.24, 0.3, Y))
+    dev = math_node(nt, "MAXIMUM", tower, basket)
+    for k in range(3):
+        wy = math_node(nt, "ADD", Y, math_node(nt, "MULTIPLY", math_node(nt, "SINE",
+                                                                    math_node(nt, "MULTIPLY", X, 40.0)), 0.015))
+        wave = math_node(nt, "MULTIPLY", band(0.66 + k * 0.07, 0.69 + k * 0.07, wy),
+                         math_node(nt, "LESS_THAN", dx, 0.22))
+        dev = math_node(nt, "MAXIMUM", dev, wave)
+    col = mix_rgb(nt, math_node(nt, "MULTIPLY", dev, 0.8), field, (0.24, 0.22, 0.18))
     # sea stain and mould
     st = noise(nt, 3.0, 6, 0.7, uv)
     col = mix_rgb(nt, maprange(nt, st.outputs["Fac"], 0.5, 0.7, 0, 0.7), col, (0.07, 0.07, 0.04))
@@ -1256,12 +1261,18 @@ while z > zt:
 v, f = tube([(0.0, 0, 0.1), (0, 0, -0.05), (0.08, 0, -0.15), (0.12, 0, -0.05)], 0.02, 6)
 place("iron", v, f, (0.18, 0.09, 0.05), (hcx + 0.15, hcy + 0.1, zt))
 # creel (wicker basket) of turf hanging askew
-cv, cf = lathe([(0.0, 0), (0.22, 0), (0.3, 0.12), (0.33, 0.45), (0.31, 0.5), (0.0, 0.5)], 20)
-place("wood", cv, cf, (0.17, 0.13, 0.08), (hcx + 0.15, hcy + 0.1, zt - 0.75), (0.2, 0.1, 0))
+cv, cf = lathe([(0.0, 0.02), (0.14, 0.0), (0.2, 0.08), (0.27, 0.3), (0.33, 0.52), (0.35, 0.56), (0.32, 0.55),
+                (0.3, 0.5), (0.24, 0.3), (0.17, 0.1), (0.0, 0.08)], 22)
+CREEL = (hcx + 0.15, hcy + 0.1, zt - 0.8)
+place("wood", cv, cf, (0.17, 0.13, 0.08), CREEL, (0.2, 0.1, 0))
+for k in range(3):
+    a_ = k * 2.094
+    rim = np.array([0.34 * math.cos(a_), 0.34 * math.sin(a_), 0.56])
+    place("rope", *tube([rim, np.array([0, 0, 0.8])], 0.012, 5), (0.25, 0.2, 0.13), CREEL, (0.2, 0.1, 0))
 for k in range(14):
     v, f = box(0.12, 0.08, 0.07)
     place("wood", v, f, (0.12, 0.08, 0.05),
-          (hcx + 0.15 + RNG.normal(0, 0.1), hcy + 0.1 + RNG.normal(0, 0.1), zt - 0.25 + RNG.uniform(0, 0.08)),
+          (hcx + 0.15 + RNG.normal(0, 0.08), hcy + 0.1 + RNG.normal(0, 0.08), zt - 0.22 + RNG.uniform(0, 0.1)),
           RNG.uniform(0, 3, 3))
 # --- 4. The dead: skulls set in a line on the nest rim (she collects them), bones, a drowned gallowglass ---------
 def skull(seed):
@@ -1340,16 +1351,17 @@ def shellback(x, y, face, s=1.0):
     Mloc = M4((x, y, zbody), (0, 0, face), (s, s, s))
     # body
     v, f = ICO2
-    dress["chitin"].add(v * np.array([0.5, 0.42, 0.2]), f, (0.075, 0.06, 0.042), Mloc)
+    cv_ = v * np.array([0.52, 0.44, 0.3])
+    cv_[:, 2] = np.where(cv_[:, 2] < 0, cv_[:, 2] * 0.45, cv_[:, 2])          # flat belly, domed back
+    cv_[:, 0] *= 1 + 0.12 * np.cos(np.arctan2(cv_[:, 1], cv_[:, 0]) * 5) * (cv_[:, 2] < 0.05)   # teeth on the rim
+    dress["chitin"].add(cv_, f, (0.075, 0.06, 0.042), Mloc)
     # hatch-cover shell: planked square with battens and an iron ring
-    hv, hf = box(0.95, 0.85, 0.06)
-    dress["wood"].add(hv, hf, (0.29, 0.24, 0.17), Mloc @ M4((0, 0, 0.17), (0.08, -0.05, 0)))
-    for k in (-0.3, 0.0, 0.3):
-        bv, bf = box(0.05, 0.86, 0.04)
-        dress["wood"].add(bv, bf, (0.22, 0.18, 0.12), Mloc @ M4((k, 0, 0.215), (0.08, -0.05, 0)))
-    for k in range(-4, 5):
-        pv, pf = box(0.004, 0.84, 0.004)
-        dress["wood"].add(pv, pf, (0.1, 0.08, 0.06), Mloc @ M4((k * 0.105, 0, 0.205), (0.08, -0.05, 0)))
+    HM = Mloc @ M4((0.05, 0.16, 0.3), (0.42, 0.12, 0.2))     # a broken hatch cover grown into the back, tilted up
+    hv, hf = box(0.55, 0.5, 0.05)
+    dress["wood"].add(hv, hf, (0.29, 0.24, 0.17), HM)
+    for k in (-0.18, 0.18):
+        bv, bf = box(0.05, 0.5, 0.04)
+        dress["wood"].add(bv, bf, (0.22, 0.18, 0.12), HM @ M4((k, 0, 0.04)))
     # legs
     for side in (-1, 1):
         for k in range(4):
@@ -1379,8 +1391,13 @@ def shellback(x, y, face, s=1.0):
 
 
 CRABS = ((0.9, -2.6, math.radians(15), 1.05), (-2.7, -2.6, math.radians(-35), 0.95), (-1.9, -6.6, math.radians(-10), 0.9))
-for c in CRABS:
-    shellback(*c)   # on the hoard rim, by the old hull, and in the shallows of the breach
+# QA on PR 117: these simple crabs read as little tables or spiders, so they are cut from this frame until the
+# Shellback Crab has a proper concept. Set CRABS_ON=1 to see the stand-ins.
+if os.environ.get("CRABS_ON"):
+    for c in CRABS:
+        shellback(*c)   # on the hoard rim, by the old hull, and in the shallows of the breach
+else:
+    CRABS = ()
 # --- 6. Weed: kelp straps, bladder wrack, dulse, sea lettuce. Draped on the waterline, the mound and the hoard -------
 def kelp_strap(seed, ln):
     r = np.random.default_rng(seed)
@@ -1512,7 +1529,7 @@ for (x, y, s_, rz) in ((-2.2, 1.6, 0.45, 0.2),):
           (s_ * 1.4, s_, s_))
 v, f = box(3.0, 0.07, 0.06)
 v[v[:, 0] > 0.9, 1] *= 2.6
-place("wood", v, f, (0.24, 0.2, 0.14), (-0.9, 0.2, WATER + 0.01), (0, 0, 0.5))
+place("wood", v, f, (0.24, 0.2, 0.14), (-2.3, 0.9, WATER + 0.01), (0, 0, 0.9))
 
 for k, b in dress.items():
     mat = {"stone": M_STONE, "wood": M_WOOD, "bone": M_BONE, "iron": M_IRON, "bronze": M_BRONZE, "weed": M_WEED,
