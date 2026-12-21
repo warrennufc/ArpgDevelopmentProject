@@ -2,8 +2,9 @@ extends "res://tests/test_case.gd"
 ## Smoke test for the Rathsolas zone (Act 4): it loads on its own, carries the
 ## shared zone markers (docs/world/levels/README.md), every marker the hero or a
 ## pack needs sits on ground the hero can stand on and path across, both ways in
-## (the gate and the breach) reach the High Street, and the market cross leaves
-## a hole in the navmesh so mobs path round it.
+## (the gate and the breach) reach the High Street, the route runs one way
+## through (docs/world/levels/README.md, "One way through"), and the market cross
+## leaves a hole in the navmesh so mobs path round it.
 
 const ZONE := "res://scenes/zones/act4/rathsolas.tscn"
 const LAYOUT := "res://data/world/levels/act4/rathsolas.json"
@@ -110,6 +111,7 @@ func test_navmesh_joins_entrance_waypoint_and_exit() -> void:
 		"Markers/Waypoint",
 		"Markers/Exit",
 		"Markers/Packs/p07_gate_yard",
+		"Markers/Packs/p03_burned_camp",
 		"Markers/Packs/p14_alchemists_yard",
 		"Markers/Packs/p16_bell_yard",
 		"Markers/Packs/p20_crater_shardbound",
@@ -124,18 +126,43 @@ func test_navmesh_joins_entrance_waypoint_and_exit() -> void:
 				"path to %s should end at it, ended %s" % [target_name, end]
 			)
 
-	# The breach is the second way in: from the field outside it, a path reaches
-	# the High Street without going back round through the gate.
-	var outside := _plan(zone, 198, 74)
-	var lane := _plan(zone, 176, 138)
-	var via_breach := NavigationServer3D.map_get_path(map, outside, lane, true)
-	assert_true(via_breach.size() > 1, "a path should lead in through the breach")
-	var length := 0.0
-	for i in range(via_breach.size() - 1):
-		length += via_breach[i].distance_to(via_breach[i + 1])
+	# The breach is the second way in, a fork that rejoins: from the field
+	# outside it, a path reaches Tanners' Lane without going back round through
+	# the gate.
+	var outside := _plan(zone, 134, 75)
+	var lane := _plan(zone, 144, 128)
+	var length := _path_length(map, outside, lane)
 	assert_true(
-		length < 90.0, "through the breach is short (%.0f m), not round by the gate" % length
+		length > 0.0 and length < 70.0,
+		"through the breach is short (%.0f m), not round by the gate" % length
 	)
+	# Both arms of the fork lead on to the same High Street, and neither is more
+	# than about a third longer than the other.
+	var foot := _plan(zone, 108, 70)
+	var join := _plan(zone, 137, 156)
+	var via_gate := (
+		_path_length(map, foot, _plan(zone, 114, 114))
+		+ _path_length(map, _plan(zone, 114, 114), join)
+	)
+	var via_breach := _path_length(map, foot, outside) + _path_length(map, outside, join)
+	assert_true(via_gate > 0.0 and via_breach > 0.0, "both arms reach the High Street")
+	assert_true(
+		maxf(via_gate, via_breach) <= 1.35 * minf(via_gate, via_breach),
+		"gate arm %.0f m and breach arm %.0f m are close in length" % [via_gate, via_breach]
+	)
+	# The bell yard holds the way to the star-glass: the path from the
+	# cathedral close to the crater goes through it.
+	var to_crater := NavigationServer3D.map_get_path(
+		map, _plan(zone, 204, 244), _plan(zone, 252, 254), true
+	)
+	var through_yard := false
+	for q in to_crater:
+		if Vector2(q.x, -q.z).distance_to(Vector2(226, 224)) < 10.0:
+			through_yard = true
+	assert_true(through_yard, "the way from the close to the crater crosses the bell yard")
+	# One way through: the whole route is not much longer than the plan's.
+	var route := _path_length(map, spawn, zone.get_node("Markers/Exit").global_position)
+	assert_true(route > 380.0 and route < 520.0, "route entrance to exit is %.0f m" % route)
 	# The market cross stands in a hole in the navmesh.
 	var cross := _plan(zone, 148, 196)
 	var nearest := NavigationServer3D.map_get_closest_point(map, cross)
@@ -160,3 +187,17 @@ func test_landmarks_on_the_floor_block_the_hero() -> void:
 			var node := zone.get_node_or_null("Props/LM_%s" % lm["id"])
 			assert_true(node is StaticBody3D, "%s should have a collider" % lm["id"])
 	zone.free()
+
+
+func _path_length(map: RID, from: Vector3, to: Vector3) -> float:
+	## Navmesh walking distance between two points, or -1 when no path ends there.
+	var path := NavigationServer3D.map_get_path(map, from, to, true)
+	if path.size() < 2:
+		return -1.0
+	var end: Vector3 = path[path.size() - 1]
+	if Vector2(end.x, end.z).distance_to(Vector2(to.x, to.z)) > 2.0:
+		return -1.0
+	var length := 0.0
+	for i in range(path.size() - 1):
+		length += path[i].distance_to(path[i + 1])
+	return length

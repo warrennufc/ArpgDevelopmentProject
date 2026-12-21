@@ -17,10 +17,12 @@ Status: PROPOSED by the Act 3 level agent on 2026-12-21 (first agent to need it)
 
 ## Building a zone
 
-Zones are hand-laid (M's design: linear instanced zones joined by waypoints). The layout JSON is written by hand; a generator turns it into the scene, and the result is checked in as a fixed level. Re-run the generator only after editing the JSON, and look at the diff.
+Zones are hand-laid (M's design: linear instanced zones joined by waypoints, one way through each; see "One way through" below). The layout JSON is written by hand; a generator turns it into the scene, and the result is checked in as a fixed level. Re-run the generator only after editing the JSON, and look at the diff.
 
 ```
-# plan image + layout checks (connectivity, pack count, path length)
+# plan image + layout checks (connectivity, path length, and the linear-route
+# checks in "One way through" below: dead ends, packs off the route, pack gaps,
+# mob density). It exits non-zero when a check fails.
 python3 tools/world/levels/zone_plan.py data/world/levels/act3/doirewood.json docs/world/levels/act3/doirewood/plan_layout.png
 
 # build the scene. Needs a real renderer: MultiMesh instance buffers are not
@@ -37,7 +39,21 @@ ZONE_SHOTS=1 ZONE_HOLD=0.4 xvfb-run -a godot --path . --rendering-driver vulkan 
 
 `build_zone.gd` is written so other acts can reuse it: its terrain, edge walls, pools, togher planks, navmesh, markers, lighting and atmosphere all come from the JSON. Zone-specific dressing (oaks and bog for Act 3) lives in `_build_foliage` and `_build_props`; add your act's dressing beside it, keyed on the layout, rather than forking the script.
 
-An act whose look is too different for that (Act 4's walled city) names a **dresser** in its layout: `"dresser": "res://tools/world/levels/dress_city.gd"`. The dresser then supplies the ground colour and shader, the environment mood, all set dressing and the extra atmosphere, while terrain, collision, navigation, water, lights and markers stay shared in `build_zone.gd`. A layout `"bank": {"rise", "max"}` keeps the ground beside the floor low (house plots, fields) instead of raising wooded banks. Landmarks with a `"block"` radius and `"obstacles": [[x, y, r]]` cut holes in the navmesh so mobs path round them. `zone_preview.tscn` takes `ZONE=res://scenes/zones/actN/<zone>.tscn` and then reads its capture shots from the layout's `"preview_shots"`.
+### Optional layout features
+
+These are opt-in keys in the layout JSON; a zone without them builds exactly as before.
+
+| Key | What it does | First used by |
+| --- | --- | --- |
+| `dresser` | A script that owns the act's ground colour, set dressing, props and extra atmosphere (`terrain_color`, `tune_environment`, `build`, `build_atmosphere`, optionally `terrain_shader` and `water_shader`) | Rathsolas (`dress_city.gd`), Drowned Strand (`dress_coast.gd`) |
+| `bank` | Low, flat plots off the walk mask instead of raised wooded banks | Rathsolas |
+| `obstacles`, landmark `block` | Holes in the navmesh round things standing on the floor | Rathsolas |
+| `sea` | `{"level": h, "polygon": [[x, y], ...]}`: open water, blocked like a pool; the ground shelves away under it and the zone edge follows the shoreline. The dresser draws the sea surface | Drowned Strand |
+| pool `level` | A channel's water height (one joined to the sea sits at its level); its surface is not clipped by height, so the waterline follows the terrain | Drowned Strand |
+| togher `slope` | The deck runs from one bank's height to the other's instead of lying flat (needed when the banks differ by more than the 0.25 m the navmesh can climb) | Drowned Strand (fallen mast) |
+| `ridges` | `[[x, y, height, sigma], ...]`: mountain shoulders, Gaussian rises added to the banks off the walk mask. Each is held under the line of sight to the nearest floor toward the camera's view direction (looked for up to 90 m), so a shoulder never hides the fight | Slieve Morne (`dress_mountain.gd`) |
+| `hags`, `erratics` | Dresser data for Act 2: peat hag centre lines `[x0, y0, x1, y1, half-width]` and boulders `[x, y, r]`; put their circles in `obstacles` too so the navmesh leaves holes | Slieve Morne |
+| `tall_grass` | `[[x, y, r], ...]`: chest-high grass beds. The mountain dresser plants them and adds an `Area3D` per bed under `SlowGround/` (group `zone_slow_ground`, meta `speed_scale`, `hides_mobs`). PLACEHOLDER: nothing reads them yet | Slieve Morne |
 
 ## Coordinates
 
@@ -68,6 +84,7 @@ Plan coordinates are metres with x east and y north (north up on every plan). In
     Packs/<id>     group pack_spawn          meta roster, count, tier, radius
     Landmarks/<id> group zone_landmark       meta kind, note
   ClimateZone                    the zone's hidden climate (scripts/climate)
+  SlowGround/TallGrass_<n>       optional: Area3D, group zone_slow_ground (tall grass that slows)
 ```
 
 - `roster` is a `+`-joined list of creature ids from the bestiary (`briar_wretch+grey_heron`). `tier` is one of `normal`, `rare`, `elite`, `neutral`, `ambusher`. `radius` is the spread of the pack in metres.
@@ -76,11 +93,42 @@ Plan coordinates are metres with x east and y north (north up on every plan). In
 
 ## Rules every zone follows
 
+- **One way through.** One route from the entrance to the exit, no dead-end branches, detail along the route, packs spread along it (rules and limits in "One way through" below; `zone_plan.py` checks them).
 - **Sized for the camera and for packs.** Corridors 5 to 9 m, clearings 20 to 60 m across (about one screen), chokepoints 1.5 to 3 m. At least 12 packs per zone. M: "dangerous, neither too open nor too small".
 - **Nothing tall between the camera and the floor.** A tree of height H hides ground up to 1.41 H behind it; the generator only plants trees whose crown band (4 m either side) cannot cover walkable ground.
 - **Graphical ambience (M, 2026-12-21).** Water reflection (SSR), particle animation, ambient colour, grading and SSAO, and motivated lighting where every light has a visible source.
 - **Palette.** Orange only for fire, embers and beacons; hostile green only for the hostile; telegraph red reserved.
 - **Performance.** 60 fps at 1080p on an RTX 2060-class GPU with a screen full of mobs: chunked terrain and foliage so the camera culls what it cannot see; low-poly foliage; one shadowed fire light per area.
+
+## One way through: linear routes, detailed ground (M, 2026-12-21)
+
+M's direction for every combat zone in every act: "some linearity towards the layout, and then having complexity in the detail, and allowing enough mobs per area to make sense, rather than having these sprawling areas that make you backtrack. So I'd like to avoid backtracking for starters."
+
+So a zone is **one route from the entrance to the exit**, and the richness goes into the ground along it, not into side branches.
+
+1. **One route, always forward.** Every clearing, set piece and landmark sits on the way from the entrance to the exit. The hero never walks back over cleared ground to make progress or to reach optional content. The route may bend and fold to fill the bounds, but each step takes the hero further along it.
+2. **No dead-end branches.** Optional fights (rares, elites, a reward cache) go on the route instead:
+   - a set-piece clearing the route passes through (the elite holds the way on, like a gate fight);
+   - an **alcove** off the route no deeper than **15 m** (half a screen), so it is seen and cleared in passing;
+   - a **fork that rejoins** further on (gate or breach, ford or bridge). Both arms lead forward, neither dead-ends, and the longer arm is at most about a third longer than the shorter.
+3. **Complexity in the detail.** A linear route is not a plain corridor. Vary the width (5 to 9 m lanes, 20 to 60 m clearings, 1.5 to 3 m chokepoints), the height (climbs, drops, steps, banks), the cover (stones, carts, crystals, hags), the crossings (planks, fords, masts), the lanes inside a clearing (islands, ruins and pools that split it into two or three ways across) and the dressing. Every screen of route (about 32 m) has at least one thing to notice: a pack, a landmark, a crossing or a change of ground.
+4. **Enough mobs, spread along the route.** A pack every 15 to 30 m of route on average, never more than **45 m** of route without one (up to **60 m** from the player spawn, for a calm start), and **18 to 40 mobs per 100 m** of route. Pack size fits the space: 2 to 4 in a lane, 4 to 8 in a clearing, the big fights in the set-piece clearings. The last stretch before the exit has a fight too.
+5. **Elites and rewards guard the route.** An elite stands in a set-piece clearing the hero must cross, never in a side room. A reward sits in an alcove or at the far side of a fight on the route.
+6. **The waypoint stays near the middle.** A death respawns the hero at the zone entrance and killed mobs stay dead, so on a linear route the run back to the fight is short, over cleared ground, and the waypoint saves the rest.
+7. **Towns are not combat zones.** The act towns are hubs and do not follow these rules.
+
+### The check
+
+`zone_plan.py` measures this from the layout and fails the layout if it breaks a limit:
+
+| Check | How it is measured | Limit |
+| --- | --- | --- |
+| Dead ends | For each walkable metre, the extra walking to visit it on the way from the spawn to the exit, halved (a dead end of depth k costs 2k): `(d_spawn + d_exit - route) / 2`. The plan image paints any ground past the limit red | 15 m |
+| Packs off the route | The same measure at each pack | 15 m |
+| Pack gaps | Each pack's distance along the route; the longest stretch with no pack | 45 m (60 m from the spawn) |
+| Mob density | All mobs per 100 m of route | 18 to 40 |
+
+A zone may set a different limit with a `"linear"` object in its layout (same keys as `LINEAR` in `zone_plan.py`) only with the reason in its `_doc` and Design's sign-off in the PR. The audit of the first four zones against these rules is in [linear-audit.md](linear-audit.md).
 
 ## Shared systems still missing (PLACEHOLDER, issue #125)
 

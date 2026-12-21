@@ -1,6 +1,6 @@
 # Rathsolas (Act 4, zone 1): level plan
 
-The walled capital where the star fell. This zone runs from the old road outside the walls, in through the gate or the breach, up the burned High Street to the market square, and on through the quarters and the cathedral close to the star-glass crater. It is the Solasi (Mage) people's act, ruled by Iseult the Black Queen's court.
+The walled capital where the star fell. This zone runs one way through (README, "One way through"): the old road outside the walls through a burned camp, in by the gate or the breach (a fork that rejoins on the High Street), up the burned High Street to the market square, west through the Butter Slip and the alchemists' yard, along Abbey Street to the cathedral close, through the bell yard and into the star-glass crater. It is the Solasi (Mage) people's act, ruled by Iseult the Black Queen's court.
 
 - Layout data: [`data/world/levels/act4/rathsolas.json`](../../../../../data/world/levels/act4/rathsolas.json) (hand-written)
 - Scene: `scenes/zones/act4/rathsolas.tscn`, built by `tools/world/levels/build_zone.gd` with the city dresser `tools/world/levels/dress_city.gd` (+ `city_kit.gd`, `city_landmarks.gd`)
@@ -19,28 +19,34 @@ The walled capital where the star fell. This zone runs from the old road outside
 
 ## Size and flow
 
+Re-laid on 2026-12-21 for M's linear-layout rule (no backtracking, no dead-end side branches). The first build (PR #135) had four dead ends (the burned camp, the breach field, the alchemists' yard and the bell yard, 53 to 84 m deep) and eight packs off the route; the audit is in [linear-audit.md](../../linear-audit.md). `zone_plan.py` now passes with no DEAD ENDS, PACK OFF ROUTE, PACK GAP or MOB DENSITY line.
+
 | | |
 | --- | --- |
 | Bounds | 310 x 310 m (x -10..300, y -20..290), so the void never shows at the camera |
-| Entrance to exit | ~305 m on the main route, about 10 screens |
-| Side branches | burned refugee camp (rare), the fosse bank and the breach, Tanners' Lane, the Butter Slip to the alchemists' yard (rare), Bell Lane to the bell yard (elite) |
-| Packs | 21 packs, 109 mobs (incl. 6 neutral Lantern Moths): 3 elite, 2 rare, 4 ambusher |
-| Waypoint + save | market square, by the brazier (about halfway) |
+| Route | 466 m entrance to exit on the plan grid (geodesic), ~440 m on the navmesh, about 14 screens |
+| Side branches | none. One fork that rejoins: gate arm ~92 m, breach arm ~109 m (18% longer, limit about a third) |
+| Deepest ground off the route | 15 m (the far corners of the big clearings; limit 15) |
+| Packs | 22 packs, 108 mobs (incl. 6 neutral Lantern Moths): 3 elite, 2 rare, 4 ambusher. 23 mobs per 100 m (band 18-40), widest gap between packs 35 m (limit 45) |
+| Waypoint + save | market square, by the brazier (about 230 m along the route, near the middle) |
 | Exit | the crater's north-east lip, to the Hospice of the Last Lantern (`act4_hospice_last_lantern`) |
 
-One screen at the game camera shows about 32 x 31 m of ground. Streets are 6 to 9 m wide and the squares and yards are 20 to 36 m across, about one screen each. The chokepoints are where packs bunch up: the gate passage (3.2 m), the causeway (5 m), the breach rubble (6 m) and the Butter Slip (2.6 m).
+One screen at the game camera shows about 32 x 31 m of ground. Streets are 6 to 9 m wide and the squares and yards are 16 to 36 m across, about one screen each. The chokepoints are where packs bunch up: the gate passage (3.2 m), the causeway (5 m), the breach rubble (6 m) and the Butter Slip (2.6 m).
 
 ## Areas, in order
 
-1. **The road rise and the gallows field** (packs 1, 2). The old cobbled road comes down off a rise past a leaning high cross, then a cart dropped on its axle with its load burned to embers, the shrouded dead on a door used as a bier, and a gibbet with its cage. Winter grass, dead bracken and bare thorn trees. Side track west to the **burned camp** (pack 3, rare).
-2. **The causeway and the gate** (packs 4, 5). The wet fosse runs in front of the whole south wall. The causeway (5 m) leads to the barbican: two drum towers (the east one broken), the portcullis jammed half up and a 3.2 m passage, with the Black Queen's banner on the west drum and the torn-off gate leaf lying on the causeway. Beyond the gate, the **fosse bank** runs east to the breach.
-3. **The breach** (pack 6, Gutter Rats pour from the rubble). The curtain is broken through, and a mound of rubble and earth fills the ditch. This is the second way in: it leads by **Tanners' Lane** (pack 9) to the High Street without going back to the gate (the smoke test checks this).
-4. **The gate yard and the High Street** (packs 7, 8, 10). Gable-fronted houses line both sides. On the far (north and west) side they stand to full height: roofed, burned with charred rafters, jettied timber fronts, the odd tower house. On the camera side they are cut down to gutted shells and stubs, so nothing hides the fight. Three houses burn, with glowing windows, flames and smoke. Stalls are still standing.
-5. **The market square** (packs 11, 12; waypoint). The cross on its stepped base, covered in votive candles, gives cover against the **Dullahan**'s line charge (elite). Around it: the windlass well, the pillory, stalls (one smashed by the coach), the brazier and the waypoint. The tholsel stands on the north side, with a fire in its arcade and half its roof fallen in. The Bean Si's pack holds the arcade.
-6. **The Butter Slip and the alchemists' yard** (packs 13, 14). A 2.6 m stepped slip west off the square (Gutter Rats ambush) opens into a dead-end yard in front of the burned Solasi alchemists' hall and its furnace stack. Crucibles, an alembic and star-glass vials lie in the yard (rare Glass Alchemists).
-7. **Bell Lane and the bell yard** (packs 15, 16). Off the square to the east, a yard under the fallen bell tower with the cracked bell lying in it as cover (elite Bell-carrier).
-8. **Abbey Street and the cathedral close** (packs 17, 18). The street climbs north-east to the close: grass and grave slabs, the roofless cathedral with lancets, buttresses and a crossing tower on the north side, and the round tower with its conical cap to the west. Star-glass splinters thicken toward the crater.
-9. **The star-glass crater** (packs 19, 20, 21). A sunken, scorched bowl about 36 x 28 m with a shard field. Five cover crystals have colliders and navmesh holes, and the elite Shardbound fights here. The great star-glass mass rises behind it on the north side and is the act's landmark. The exit climbs out of the north-east lip.
+1. **The road rise and the burned camp** (packs 1, 3). The old cobbled road comes down off a rise past a leaning high cross into the refugees' camp, burned out across the road with its embers still alive (rare pack). The road runs straight through it, so the rare fight is on the way.
+2. **The gallows field** (pack 2). A cart dropped on its axle with its load burned to embers, the shrouded dead on a door used as a bier, and past the field a gibbet with its cage beside the road. Winter grass, dead bracken and bare thorn trees.
+3. **The causeway foot: the fork** (pack 4). The wet fosse runs in front of the whole south wall. Two ways in, both leading forward:
+   - **The gate**: the causeway (5 m) to the barbican, two drum towers (the east one broken), the portcullis jammed half up and a 3.2 m passage, the Black Queen's banner on the west drum. Then the **gate yard** (pack 7) and the lower High Street (pack 8).
+   - **The breach**: along the **fosse bank** (pack 5) to the breach field, over the rubble mound that fills the ditch where the curtain is broken through (pack 6, Gutter Rats pour from the rubble), and up **Tanners' Lane** (pack 9), a parallel lane that rejoins the High Street below the woad stall.
+4. **The upper High Street** (pack 10). Gable-fronted houses line both sides. On the far (north and west) side they stand to full height: roofed, burned with charred rafters, jettied timber fronts, the odd tower house. On the camera side they are cut down to gutted shells and stubs, so nothing hides the fight. Three houses burn, with glowing windows, flames and smoke.
+5. **The market square** (packs 11, 12; waypoint). The cross on its stepped base, covered in votive candles, gives cover against the **Dullahan**'s line charge (elite). Around it: the windlass well, the pillory, stalls (one smashed by the coach), the brazier and the waypoint. The tholsel stands on the north side, with a fire in its arcade and the Bean Si's pack in front of it. Abbey Street's old mouth off the square's north-east corner is burned in, so the only way on is the slip.
+6. **The Butter Slip and the alchemists' yard** (packs 13, 14). A 2.6 m stepped slip west off the square (Gutter Rats ambush) opens into the yard in front of the burned Solasi alchemists' hall (rare Glass Alchemists). The route turns at the hall door and leaves by the yard's east side.
+7. **Abbey Street** (packs 17, 22, 15). From the alchemists' yard the street climbs east behind the tholsel to the cathedral close, with three packs along it (Ash Hounds, then Glass Alchemists with Ash Wretches, then Ash Wretches at the top).
+8. **The cathedral close** (pack 18). Grass and grave slabs, the roofless cathedral with lancets, buttresses and a crossing tower on the north side, and the round tower with its conical cap to the west. Star-glass splinters thicken toward the bell yard.
+9. **Bell Lane and the bell yard** (pack 16). A short lane off the close's east side drops into the yard under the fallen bell tower, its stump standing at the back of the yard (behind the fight, so it never hides it) and the cracked bell lying in it as cover. The elite Bell-carrier holds the way to the star-glass.
+10. **The glass road and the star-glass crater** (packs 19, 20, 21). Gutter Rats ambush on the glass road, then the sunken, scorched bowl, about 36 x 28 m with a shard field. Five cover crystals have colliders and navmesh holes, and the elite Shardbound fights here. The great star-glass mass rises behind it on the north side and is the act's landmark. The exit climbs out of the north-east lip.
 
 ## Camera rule
 
