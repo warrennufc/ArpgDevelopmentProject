@@ -2217,7 +2217,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 2,
-   "name": "Patched Warded Helm",
+   "name": "Patched Ember-Lit Helm",
    "drop_level": 11,
    "level_req": 11,
    "attribute_tag": [
@@ -2235,7 +2235,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 2,
-   "name": "Patched Warded Mail",
+   "name": "Patched Ember-Lit Mail",
    "drop_level": 11,
    "level_req": 11,
    "attribute_tag": [
@@ -2253,7 +2253,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 2,
-   "name": "Patched Warded Gloves",
+   "name": "Patched Ember-Lit Gloves",
    "drop_level": 11,
    "level_req": 11,
    "attribute_tag": [
@@ -2271,7 +2271,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 2,
-   "name": "Patched Warded Boots",
+   "name": "Patched Ember-Lit Boots",
    "drop_level": 11,
    "level_req": 11,
    "attribute_tag": [
@@ -2289,7 +2289,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 3,
-   "name": "Sturdy Warded Helm",
+   "name": "Sturdy Ember-Lit Helm",
    "drop_level": 21,
    "level_req": 21,
    "attribute_tag": [
@@ -2307,7 +2307,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 3,
-   "name": "Sturdy Warded Mail",
+   "name": "Sturdy Ember-Lit Mail",
    "drop_level": 21,
    "level_req": 21,
    "attribute_tag": [
@@ -2325,7 +2325,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 3,
-   "name": "Sturdy Warded Gloves",
+   "name": "Sturdy Ember-Lit Gloves",
    "drop_level": 21,
    "level_req": 21,
    "attribute_tag": [
@@ -2343,7 +2343,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 3,
-   "name": "Sturdy Warded Boots",
+   "name": "Sturdy Ember-Lit Boots",
    "drop_level": 21,
    "level_req": 21,
    "attribute_tag": [
@@ -2361,7 +2361,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 4,
-   "name": "Quilted Warded Helm",
+   "name": "Quilted Ember-Lit Helm",
    "drop_level": 31,
    "level_req": 31,
    "attribute_tag": [
@@ -2379,7 +2379,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 4,
-   "name": "Quilted Warded Mail",
+   "name": "Quilted Ember-Lit Mail",
    "drop_level": 31,
    "level_req": 31,
    "attribute_tag": [
@@ -2397,7 +2397,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 4,
-   "name": "Quilted Warded Gloves",
+   "name": "Quilted Ember-Lit Gloves",
    "drop_level": 31,
    "level_req": 31,
    "attribute_tag": [
@@ -2415,7 +2415,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 4,
-   "name": "Quilted Warded Boots",
+   "name": "Quilted Ember-Lit Boots",
    "drop_level": 31,
    "level_req": 31,
    "attribute_tag": [
@@ -2433,7 +2433,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 5,
-   "name": "Felted Warded Helm",
+   "name": "Felted Ember-Lit Helm",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -2451,7 +2451,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 5,
-   "name": "Felted Warded Mail",
+   "name": "Felted Ember-Lit Mail",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -2469,7 +2469,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 5,
-   "name": "Felted Warded Gloves",
+   "name": "Felted Ember-Lit Gloves",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -2487,7 +2487,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 5,
-   "name": "Felted Warded Boots",
+   "name": "Felted Ember-Lit Boots",
    "drop_level": 41,
    "level_req": 41,
    "attribute_tag": [
@@ -2505,7 +2505,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 6,
-   "name": "Bound Warded Helm",
+   "name": "Bound Ember-Lit Helm",
    "drop_level": 51,
    "level_req": 51,
    "attribute_tag": [
@@ -2523,7 +2523,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 6,
-   "name": "Bound Warded Mail",
+   "name": "Bound Ember-Lit Mail",
    "drop_level": 51,
    "level_req": 51,
    "attribute_tag": [
@@ -2541,7 +2541,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 6,
-   "name": "Bound Warded Gloves",
+   "name": "Bound Ember-Lit Gloves",
    "drop_level": 51,
    "level_req": 51,
    "attribute_tag": [
@@ -2559,7 +2559,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 6,
-   "name": "Bound Warded Boots",
+   "name": "Bound Ember-Lit Boots",
    "drop_level": 51,
    "level_req": 51,
    "attribute_tag": [
@@ -2577,7 +2577,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 7,
-   "name": "Gilded Warded Helm",
+   "name": "Gilded Ember-Lit Helm",
    "drop_level": 61,
    "level_req": 61,
    "attribute_tag": [
@@ -2595,7 +2595,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 7,
-   "name": "Gilded Warded Mail",
+   "name": "Gilded Ember-Lit Mail",
    "drop_level": 61,
    "level_req": 61,
    "attribute_tag": [
@@ -2613,7 +2613,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 7,
-   "name": "Gilded Warded Gloves",
+   "name": "Gilded Ember-Lit Gloves",
    "drop_level": 61,
    "level_req": 61,
    "attribute_tag": [
@@ -2631,7 +2631,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 7,
-   "name": "Gilded Warded Boots",
+   "name": "Gilded Ember-Lit Boots",
    "drop_level": 61,
    "level_req": 61,
    "attribute_tag": [
@@ -2649,7 +2649,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 8,
-   "name": "Knotwork Warded Helm",
+   "name": "Knotwork Ember-Lit Helm",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -2667,7 +2667,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 8,
-   "name": "Knotwork Warded Mail",
+   "name": "Knotwork Ember-Lit Mail",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -2685,7 +2685,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 8,
-   "name": "Knotwork Warded Gloves",
+   "name": "Knotwork Ember-Lit Gloves",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -2703,7 +2703,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 8,
-   "name": "Knotwork Warded Boots",
+   "name": "Knotwork Ember-Lit Boots",
    "drop_level": 71,
    "level_req": 71,
    "attribute_tag": [
@@ -2721,7 +2721,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 9,
-   "name": "Clan Warded Helm",
+   "name": "Clan Ember-Lit Helm",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -2739,7 +2739,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 9,
-   "name": "Clan Warded Mail",
+   "name": "Clan Ember-Lit Mail",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -2757,7 +2757,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 9,
-   "name": "Clan Warded Gloves",
+   "name": "Clan Ember-Lit Gloves",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -2775,7 +2775,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 9,
-   "name": "Clan Warded Boots",
+   "name": "Clan Ember-Lit Boots",
    "drop_level": 81,
    "level_req": 81,
    "attribute_tag": [
@@ -2793,7 +2793,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 10,
-   "name": "Princely Warded Helm",
+   "name": "Princely Ember-Lit Helm",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -2811,7 +2811,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 10,
-   "name": "Princely Warded Mail",
+   "name": "Princely Ember-Lit Mail",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -2829,7 +2829,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 10,
-   "name": "Princely Warded Gloves",
+   "name": "Princely Ember-Lit Gloves",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [
@@ -2847,7 +2847,7 @@
    "material": "plate_runecloth",
    "main_material": "plate",
    "band": 10,
-   "name": "Princely Warded Boots",
+   "name": "Princely Ember-Lit Boots",
    "drop_level": 91,
    "level_req": 91,
    "attribute_tag": [

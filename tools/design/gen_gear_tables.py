@@ -66,7 +66,7 @@ HYBRIDS = {
     "plate_leather": ("plate", "leather",
                       {"head": "Kettle Hat", "chest": "Brigandine", "gloves": "Mitts", "boots": "Buskins"}),
     "plate_runecloth": ("plate", "runecloth",
-                        {"head": "Warded Helm", "chest": "Warded Mail", "gloves": "Warded Gloves", "boots": "Warded Boots"}),
+                        {"head": "Ember-Lit Helm", "chest": "Ember-Lit Mail", "gloves": "Ember-Lit Gloves", "boots": "Ember-Lit Boots"}),
     "leather_plate": ("leather", "plate",
                       {"head": "Splinted Hood", "chest": "Splinted Jerkin", "gloves": "Splinted Bracers", "boots": "Splinted Boots"}),
     "leather_runecloth": ("leather", "runecloth",
