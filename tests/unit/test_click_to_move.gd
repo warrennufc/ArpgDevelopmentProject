@@ -127,3 +127,18 @@ func test_first_tick_after_a_click_moves_and_turns_toward_the_path() -> void:
 		"facing turned away from the path"
 	)
 	player.free()
+
+
+func test_a_level_freed_this_tick_does_not_pull_clicks_to_the_origin() -> void:
+	# The freed floor's region stays in the map until the next sync and the
+	# map then answers the origin; the click must be used as it is.
+	var arena := _floor_in_tree()
+	await _await_navigation(arena)
+	arena.free()
+	var player: Player = PlayerScene.instantiate()
+	tree.root.add_child(player)
+	var click := Vector3(99, 0, 5)  # off the freed floor, so any snap shows
+	assert_eq(player.reachable_point(click), click, "same tick as the free")
+	await tree.physics_frame
+	assert_eq(player.reachable_point(click), click, "after the next sync")
+	player.free()
