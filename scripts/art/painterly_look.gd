@@ -6,7 +6,7 @@ extends RefCounted
 ## pipeline. Every imported material is swapped for a ShaderMaterial that keeps
 ## its textures: hair cards (material named "HairCards", alpha cut-out strand
 ## texture) get hair.gdshader, skin ("Skin*") painterly.gdshader with SKIN_PARAMS,
-## eyes ("Eye*") stay as imported, everything else painterly.gdshader.
+## eyes ("Eye*") eye.gdshader, everything else painterly.gdshader.
 ## Non-hair materials that use transparency (alpha scissor, blend, hash) are
 ## left as imported, because painterly.gdshader is opaque and would fill in
 ## torn edges and cut-outs. PLACEHOLDER (#70): those cut-out materials (the torn
@@ -17,12 +17,21 @@ extends RefCounted
 
 const PAINTERLY := preload("res://assets/shaders/painterly.gdshader")
 const HAIR := preload("res://assets/shaders/hair.gdshader")
+const EYE := preload("res://assets/shaders/eye.gdshader")
 const HAIR_PREFIX := "HairCards"
 ## Skin gets softer bands, a faint terminator and lowered saturation, so flesh stays a grim,
 ## cool-leaning tone under warm light (orange is reserved for the ember and fire).
 const SKIN_PREFIX := "Skin"
-## Eyes keep their imported glossy material: the wet highlight is what makes them read alive.
+## Eyes get eye.gdshader: lid shadow, grey-blue iris, warm whites and a painted catchlight, so
+## they read as wet eyes in a socket close up instead of flat blue slits (QA on #61).
 const EYE_PREFIX := "Eye"
+## iris_radius matches r_iris in eye_texture() (build_body_mh.py); up_u is where the eye sphere's
+## U points up on the castaway export.
+const EYE_PARAMS := {
+	"iris_radius": 0.17,
+	"iris_saturation": 0.6,
+	"up_u": 0.75,
+}
 const SKIN_PARAMS := {
 	"shadow_tint": Color(0.4, 0.42, 0.58),
 	"shadow_floor": 0.4,
@@ -71,11 +80,13 @@ static func is_skin(src: BaseMaterial3D) -> bool:
 	return src.resource_name.begins_with(SKIN_PREFIX)
 
 
-## Hair always; eyes never; anything else only when it is opaque.
+static func is_eye(src: BaseMaterial3D) -> bool:
+	return src.resource_name.begins_with(EYE_PREFIX)
+
+
+## Hair and eyes always; anything else only when it is opaque.
 static func should_restyle(src: BaseMaterial3D) -> bool:
-	if src.resource_name.begins_with(EYE_PREFIX):
-		return false
-	return is_hair(src) or src.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
+	return is_hair(src) or is_eye(src) or src.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
 
 
 ## The colour the painterly shader multiplies the emission texture by.
@@ -96,6 +107,13 @@ static func restyle(src: BaseMaterial3D) -> ShaderMaterial:
 		sm.set_shader_parameter("albedo_tex", src.albedo_texture)
 		sm.set_shader_parameter("albedo_color", src.albedo_color)
 		sm.set_shader_parameter("alpha_cut", src.alpha_scissor_threshold)
+		return sm
+	if is_eye(src):
+		sm.shader = EYE
+		sm.set_shader_parameter("albedo_tex", src.albedo_texture)
+		sm.set_shader_parameter("albedo_color", src.albedo_color)
+		for key in EYE_PARAMS:
+			sm.set_shader_parameter(key, EYE_PARAMS[key])
 		return sm
 	sm.shader = PAINTERLY
 	sm.set_shader_parameter("albedo_tex", src.albedo_texture)

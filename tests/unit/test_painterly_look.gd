@@ -170,8 +170,22 @@ func test_skin_albedo_gets_the_cool_tint() -> void:
 	mi.free()
 
 
-func test_eyes_keep_their_glossy_material() -> void:
+func test_eyes_get_the_eye_shader_and_keep_their_texture() -> void:
 	var mi := _single("Eye.001")
-	assert_eq(PainterlyLook.apply(mi), 0)
-	assert_eq(mi.get_surface_override_material(0), null)
+	var src := mi.mesh.surface_get_material(0) as StandardMaterial3D
+	src.albedo_texture = PlaceholderTexture2D.new()
+	assert_eq(PainterlyLook.apply(mi), 1)
+	var sm := mi.get_surface_override_material(0) as ShaderMaterial
+	assert_eq(sm.shader, PainterlyLook.EYE)
+	assert_eq(sm.get_shader_parameter("albedo_tex"), src.albedo_texture)
+	mi.free()
+
+
+func test_eye_shader_iris_matches_the_painted_texture() -> void:
+	# eye_texture() in build_body_mh.py paints the iris out to V = 0.17 from the front pole
+	var mi := _single("Eye.001")
+	PainterlyLook.apply(mi)
+	var sm := mi.get_surface_override_material(0) as ShaderMaterial
+	assert_almost_eq(sm.get_shader_parameter("iris_radius"), 0.17, 0.001)
+	assert_true(sm.get_shader_parameter("iris_saturation") < 1.0, "iris must not read navy")
 	mi.free()
