@@ -29,7 +29,7 @@ setting. Nothing is copied or imitated note for note (see README, rules).
      instrument, close and dry), never a full band.
    - *Human breath.* Instruments and voices you can hear breathing, which makes
      the world feel old, lonely and slightly wrong.
-   - *Overwhelming at the boss.* Each boss gets full orchestra and a large choir,
+   - *Overwhelming at the boss.* Each boss gets a big massed ensemble and a large choir,
      its own theme, and a second phase where the theme returns transformed (faster,
      higher, more voices) when the boss changes.
    - *Leitmotifs.* Important figures and places have short themes that come back
@@ -78,7 +78,7 @@ Rules:
 | Exploration | A quiet bed always running under the ambience: drone (hurdy-gurdy, gamba, low voice) with sparse breathy phrases (recorder, gemshorn, solo voice) and long gaps; a fuller motif on entering a zone, at landmarks and at waypoints | Sits at least 8 LU under the ambience so wind, sea and footsteps stay on top |
 | Town | One gentle solo theme per town (Gaelic harp, lute, vielle or voice) | Each act's town has its own |
 | Tension | Gamba and hurdy-gurdy drone with a slow frame-drum pulse when elite mobs are near | Fades in over 2 s |
-| Combat (normal mobs) | Proposed change: drums and low strings layer only, no melody, no choir | Keeps full orchestra for bosses |
+| Combat (normal mobs) | Proposed change: frame drum and gamba or hurdy-gurdy drone only, no melody, no choir | Keeps the big sound for bosses |
 | Boss | Massed period ensemble and choir; phase 2 brings the theme back transformed | Unique per boss zone |
 | Aftermath | 4-8 s solo resolve after a boss or a big fight | |
 | Death | Solo voice, unaccompanied, one phrase | |
