@@ -67,11 +67,22 @@ def test_every_hold_has_three_gaits_and_a_pump_share():
 
 
 def test_two_handed_hands_sit_in_the_spec_boxes():
-    """Rules doc 5.1: left hand at the belt 5-15 cm left and 15-25 cm forward; right hand 38 cm
-    up the haft lands 10-20 cm right, 25-35 cm forward, haft 40-55 degrees."""
+    """M's approved hold (card, 2026-12-21; hold_spec.json axe2h): across the chest. The fist
+    centres we build sit in the rule boxes, give or take the 6 cm between a fist's centre
+    and the palm the checker measures, and the haft rises 38-52 degrees."""
+    import json
+    import os
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hold_spec.json")
+    with open(path) as f:
+        spec = json.load(f)
+    box = spec["setups"]["axe2h"]["stand"]
     h = hold_spec.HOLDS["sparth"]["stand"]
     left, d = np.array(h["left"]), np.array(h["haft"])
-    right = left + d * 0.38
-    assert -0.15 <= left[1] <= -0.05 and 0.15 <= left[0] <= 0.25
-    assert 0.10 <= right[1] <= 0.20 and 0.25 <= right[0] <= 0.35
-    assert 40 - 1e-6 <= math.degrees(math.asin(d[2])) <= 55
+    hands = {"left": left, "right": left + d * 0.44}  # --spacing 0.44
+    for side, p in hands.items():
+        b = box["hands"][side]
+        assert b["forward"][0] - 0.06 <= p[0] <= b["forward"][1] + 0.06, side
+        assert b["right"][0] - 0.06 <= p[1] <= b["right"][1] + 0.06, side
+        assert b["height"][0] - 0.035 <= p[2] / spec["ref_height"] <= b["height"][1] + 0.035, side
+    lo, hi = box["weapon_elevation"]
+    assert lo <= math.degrees(math.asin(d[2])) <= hi
