@@ -1,0 +1,111 @@
+[gd_resource type="Resource" script_class="CreatureMotionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/animation/creature_motion_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/animation/leg_spec.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/animation/keyed_move.gd" id="3"]
+[ext_resource type="Resource" path="res://data/animation/moves/each_uisce_attack.tres" id="m0"]
+[ext_resource type="Resource" path="res://data/animation/moves/each_uisce_stagger.tres" id="m1"]
+[ext_resource type="Resource" path="res://data/animation/moves/each_uisce_death.tres" id="m2"]
+
+[sub_resource type="Resource" id="left_fore"]
+script = ExtResource("2")
+hip = Vector3(-0.15, 1.12, -0.58)
+foot = Vector3(-0.15, 0, -0.37)
+upper = 0.36
+middle = 0.48
+lower = 0.32
+tip = 0.17
+bend = Vector3(0, 0, 1)
+lower_offset_deg = 56
+tip_axis = Vector3(0, 0, 1)
+tip_rest_deg = 33
+tip_push_deg = -32
+tip_swing_deg = -72
+tip_curl_deg = -40
+curl = Vector3(-0.16, 0.3, -0.72)
+
+[sub_resource type="Resource" id="right_fore"]
+script = ExtResource("2")
+hip = Vector3(0.15, 1.12, -0.58)
+foot = Vector3(0.15, 0, -0.37)
+upper = 0.36
+middle = 0.48
+lower = 0.32
+tip = 0.17
+bend = Vector3(0, 0, 1)
+lower_offset_deg = 56
+tip_axis = Vector3(0, 0, 1)
+tip_rest_deg = 33
+tip_push_deg = -32
+tip_swing_deg = -72
+tip_curl_deg = -40
+curl = Vector3(0.16, 0.3, -0.5)
+
+[sub_resource type="Resource" id="left_hind"]
+script = ExtResource("2")
+hip = Vector3(-0.14, 1.28, 0.52)
+foot = Vector3(-0.14, 0, 0.56)
+upper = 0.42
+middle = 0.47
+lower = 0.41
+tip = 0.17
+bend = Vector3(0, 0, -1)
+lower_offset_deg = 24
+tip_axis = Vector3(0, 0, 1)
+tip_rest_deg = 30
+tip_push_deg = -34
+tip_swing_deg = -66
+tip_curl_deg = -35
+curl = Vector3(-0.15, 0.25, 0.45)
+
+[sub_resource type="Resource" id="right_hind"]
+script = ExtResource("2")
+hip = Vector3(0.14, 1.28, 0.52)
+foot = Vector3(0.14, 0, 0.56)
+upper = 0.42
+middle = 0.47
+lower = 0.41
+tip = 0.17
+bend = Vector3(0, 0, -1)
+lower_offset_deg = 24
+tip_axis = Vector3(0, 0, 1)
+tip_rest_deg = 30
+tip_push_deg = -34
+tip_swing_deg = -66
+tip_curl_deg = -35
+curl = Vector3(0.15, 0.25, 0.74)
+
+[resource]
+script = ExtResource("1")
+legs = Array[ExtResource("2")]([SubResource("left_fore"), SubResource("right_fore"), SubResource("left_hind"), SubResource("right_hind")])
+stride_factor = 1.88
+stride_exponent = 0.3
+shortest_stride_ratio = 0.55
+longest_stance_ratio = 0.8
+fast_froude = 4.5
+quad_duty = PackedFloat32Array(0.63, 0.45, 0.36, 0.28)
+quad_changes = PackedFloat32Array(0.45, 1.5, 3)
+gait_change_rate = 2.5
+step_height_ratio = 0.1
+fast_step_height_ratio = 0.2
+shortest_swing = 0.12
+longest_swing = 0.38
+settle_ratio = 0.09
+settle_feet = 1
+bob_ratio = 0.035
+load_pitch_deg = 3.2
+load_roll_deg = 1.2
+accel_pitch_deg = 0.55
+corner_roll_deg = 0.7
+longest_lean_deg = 9
+lean_frequency = 1.5
+lean_damping = 0.6
+ground_tilt = 0.75
+fast_crouch_ratio = 0.045
+hip_slide = 0.25
+breath_height = 0.007
+breath_rate = 0.3
+role = 2
+stagger_damage = 60
+poise_regen = 8
+moves = Array[ExtResource("3")]([ExtResource("m0"), ExtResource("m1"), ExtResource("m2")])
