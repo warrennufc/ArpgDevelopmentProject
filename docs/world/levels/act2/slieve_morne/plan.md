@@ -1,10 +1,10 @@
 # Slieve Morne (Act 2, zone 1): level plan
 
-Status: PROPOSED, first playable build (look still PLACEHOLDER in places, see "Known gaps"). Follows the shared zone contract in [../../README.md](../../README.md).
+Status: PROPOSED, second build: re-laid as one way through (M, 2026-12-21) with a full look pass. Mob stand-ins, waypoint stone and slow ground are still PLACEHOLDER (see the end). Follows the shared zone contract in [../../README.md](../../README.md).
 
 ![Slieve Morne top-down plan](plan_layout.png)
 
-The plan image is drawn by code from the layout (`python3 tools/world/levels/zone_plan.py data/world/levels/act2/slieve_morne.json docs/world/levels/act2/slieve_morne/plan_layout.png`). The layout itself is written by `tools/world/levels/layouts/act2_slieve_morne.py`: every number in it is placed by hand, the script only expands the repeated hags and erratics.
+The plan image is drawn by code from the layout (`python3 tools/world/levels/zone_plan.py data/world/levels/act2/slieve_morne.json docs/world/levels/act2/slieve_morne/plan_layout.png`). The layout itself is written by `tools/world/levels/layouts/act2_slieve_morne.py`: every number in it is placed by hand, the script only expands the repeated hags, erratics and standing trees into navmesh holes.
 
 ## References first
 
@@ -13,60 +13,79 @@ The plan image is drawn by code from the layout (`python3 tools/world/levels/zon
 - **Story and bestiary:** project memory story.md (Act 2 is the Gallowglass homecoming; Fergal the Unlit's court holds the passes; the beacons are cold) and the Act 2 roster in `docs/design/creatures/bestiary.md` (PR 50): Grey Wolf (open passes), Cairn Kern (fixed perches), Lamplighter (barrow mouths, dark holds), Unlit Gallowglass, Barrow Péist (fixed burrow points, snow furrow), Wild Goat (cliff paths, sets off rockfalls), the Púca (valley arena, 20 m lane), Cailleach's Daughter (summit arena).
 - **M's rules:** dangerous zones, neither too open nor too small; Act 2 denser, more trees, tall grass that slows the hero (2026-12-21 07:19); graphical ambience in every zone (water reflection, particles, grading and AO, every light from a visible source); orange only for fire; hostile green only for the hostile; telegraph red reserved.
 
-Qualities matched: one long climb to a single visible goal (the cold beacon on the Gap); a valley that opens into side pockets; a col that is a maze, not a lawn; snow in the hollows and on the shoulders while the floor stays straw and brown; people's traces (turf cutters, herders) and the dead (the gallowglass).
+- **M's zone layout rule (2026-12-21 14:16, wins over everything else):** one route, complexity in the detail, mobs spread along it, no backtracking and no sprawling areas.
+
+Qualities matched: one long climb to a single goal (the cold beacon on the Gap); deep straw-gold and rust moor grass over dark peat, with a muddy, stony road through it; a round drystone tower; black cut peat faces under a torn turf lip; a col that is a maze, not a lawn; snow in the hollows and on the shoulders while the floor stays straw and brown; people's traces (turf cutters, herders) and the dead (the gallowglass).
 
 ## Size and flow
 
-- Bounds 240 x 340 m. Walkable floor about 9,400 m² (12 % of the bounds), the rest is granite shoulders, moraine and heather banks with at least 20 m of land past every walkable edge so the camera never sees the void.
-- Walk from the entrance to the exit on the main path: about 294 m (8-way steps on the walk mask). One screen at the fixed camera shows about 32 x 31 m, so the main path is about nine screens, plus three side pockets.
-- Climb: the road starts at 0 m at the foot of the valley and reaches the col at 9 to 10.6 m; the summit shoulder side branch climbs to 12 m.
+- Bounds 216 x 372 m. Walkable floor about 8,600 m² (11 % of the bounds, about 16 m² per metre of route); the rest is granite shoulders, moraine and heather banks with at least 20 m of land past every walkable edge so the camera never sees the void.
+- One route, 546 m from the spawn to the exit (walking distance on the plan's floor), about seventeen screens at the fixed camera (one screen shows about 32 x 31 m).
+- Climb: the road starts at 0 m, goes up through the valley to 6 m at the grove, up the goat path to the summit shoulder at 12 m, then down to the col at 9 m and up to the knoll at 10.6 m.
+
+### Why this shape
+
+The first build (PR 142) had one main road and four dead ends, the deepest 103 m, with 11 of its 22 packs off the route. Now every clearing is on the road: the hero walks **through** the turf cutting, the green, the erratic field, the grove and the summit arena to get to the col. `zone_plan.py` measures 0 dead ends, no ground more than 15 m off the route, no pack off the route, a widest gap of 39 m between packs and 20 mobs per 100 m. The variety is in the ground along the way: three chokepoints, lanes between hags and round boulders, birches to weave through, a climb and a drop, a peat pool, tall grass. The one thing beside the road is the watch hut's yard, an alcove 11 m deep that opens straight off the knoll.
 
 | # | Space | Size | Height | What happens |
 | --- | --- | --- | --- | --- |
-| 1 | Entrance and road foot | 30 x 24 m clearing, road 8 to 10 m | 0 m | Hero arrives on the drove road from the lowlands; first road cairn; first wolf pack up the road. |
-| 2 | Turf cutting (side, west) | 34 x 24 m | 0.4 m | Black cut bank on the north rim with the sléan left in it, footed sods, the turf clamp, the slide-car with a spilled creel, a cut-over peat pool. A Barrow Péist erupts from the cut-over; the pack leader wolf (rare) by the slide-car. |
-| 3 | Booley green, waypoint and save | 40 x 30 m | 1.5 m | The booley hut with peat fire light in its door, the gallowglass grave cairn (sparth, madder strip, bascinet, ravens), the standing stone. Waypoint just in front of the hut; packs only on the green's north edge. |
-| 4 | Erratic field (side, east) | 54 x 30 m | 2.2 m | Granite erratics as cover; goats (neutral) and a wolf pack at the mouth; the Púca (elite) at the far end with a clear 20 m lane for its charge. |
-| 5 | Moraine road and neck | road 6 to 7 m, neck **3 m** | 2.6 to 4.4 m | Cairn Kerns on the moraine, then the road squeezes between moraine banks: two Unlit Gallowglass wait just past the neck. |
-| 6 | Birch grove (side, west) | 32 x 26 m | 6 m | Birches and rowans at the foot of the west shoulder, a Cairn Kern camp fire, wolves, a Péist burrow, purple moor-grass beds. |
-| 7 | Goat path to the summit shoulder (side) | path 2.6 to 3.2 m (chokepoint **2.6 m**), arena 28 x 22 m | 6.4 to 12 m | A narrow climb with goats on it, then the summit arena where Cailleach's Daughter plants her frozen standing stone (pale blue frost light). |
-| 8 | The col | 60 x 40 m | 9 m | Ten peat hags (1.2 m, 6 to 10 m long) make lanes 4 to 8 m wide; snow drifts in their lee; low mist; two wolf packs and a Péist; purple moor-grass beds. |
-| 9 | Beacon knoll and watch hut | 30 x 22 m + a 5.5 m spur and a 16 x 13 m hut yard | 10.6 m | The squat beacon tower (9.4 m walls, cold cresset, black pennon), the fuel crib never lit; a rare Lamplighter pack. The spur opens into a small yard (16 x 13 m) at the roofless watch hut's door, where two Unlit Gallowglass wait in the dark (ambush). |
-| 10 | Toll wall gate | **3.2 m** gate | 10.3 m | The toll wall runs from shoulder to shoulder; the only way through is the gate, its leaf thrown down on the road, a guttering lantern on the post. A gallowglass and kern pack holds the far side. |
-| 11 | North lip and exit | 36 x 22 m | 10 m | The dead pony and spilled turf, a rare wolf pack (5), then the road goes down past a cairn to **Barrowdeep** (exit, `act2_barrowdeep`). |
+| 1 | Entrance and road foot | 30 x 24 m | 0 m | Hero arrives on the drove road from the lowlands; the first road cairn and a boulder; the first wolf pack waits up the road. |
+| 2 | Turf cutting | 34 x 24 m | 0.4 m | The road runs through the cutting: the black cut bank on the north rim with the sléan left in it, footed sods, the turf clamp, a peat pool, the slide-car. A Barrow Péist erupts by the pool; the pack leader wolf (rare) stands at the way out. |
+| 3 | Booley green, waypoint and save | 40 x 30 m | 1.5 m | The booley hut with peat fire light in its door, the gallowglass grave cairn (sparth, madder strip, bascinet, ravens), the standing stone. Packs only at the green's north edge and far end. |
+| 4 | Erratic field | 44 x 30 m | 2.2 m | Granite erratics as cover, goats (neutral), wolves, then the Púca (elite) with a clear 20 m lane for its charge along the hero's way on. |
+| 5 | Moraine road and neck | road 5 to 7 m, neck **3 m** | 2.3 to 5.8 m | Cairn Kerns on the moraine, then the road squeezes between banks: three Unlit Gallowglass wait just past the neck. |
+| 6 | Birch grove | 32 x 26 m | 6 m | Twelve standing birches and rowans to weave through, a Cairn Kern camp fire, wolves, a Péist burrow, purple moor-grass beds. |
+| 7 | Goat path | 2.6 to 5 m (chokepoint **2.6 m**) | 6.2 to 11.7 m | A narrow climb between rock faces with goats on it and kerns at the top. |
+| 8 | Summit shoulder | 28 x 22 m | 12 m | Cailleach's Daughter (elite) holds the way on beside her frozen standing stone (pale blue frost light). |
+| 9 | The way down | 4.5 to 6 m | 12 to 9 m | A rocky descent to the col, wolves coming up it. |
+| 10 | The col | 52 x 35 m | 9 m | Nine peat hags (1.3 m high) make lanes 4 to 8 m wide; snow drifts in their lee; low mist; a long bog pool on the south rim; wolves, kerns, a picket of Unlit Gallowglass and a Péist. |
+| 11 | Beacon knoll and watch hut | 30 x 22 m + 14 x 12 m yard | 10.6 m | The round beacon tower (8.6 m walls, cold cresset, black pennon), the fuel crib never lit; a rare Lamplighter pack. Two Unlit Gallowglass wait in the dark in the hut's door (ambush). |
+| 12 | Toll wall gate | **3.2 m** gate | 10.3 m | The toll wall runs from shoulder to shoulder; the only way through is the gate, its leaf thrown down on the road, a guttering lantern on the post. A gallowglass and kern pack holds the far side. |
+| 13 | North lip and exit | 36 x 22 m | 10 m | The dead pony and spilled turf, a rare wolf pack (6), then the road goes down past a cairn to **Barrowdeep** (exit, `act2_barrowdeep`). |
 
 ### Chokepoints
 
-1. Moraine neck, 3 m (plan 98, 148).
-2. Goat path, 2.6 m (plan 46, 200), the only way to the summit elite.
-3. Toll gate, 3.2 m (plan 140, 257.5), the only way off the col; tested in `tests/unit/test_zone_slieve_morne.gd`.
+1. Moraine neck, 3 m (plan 143, 146).
+2. Goat path, 2.6 m (plan 54, 194).
+3. Toll gate, 3.2 m (plan 160, 264), the only way off the knoll; tested in `tests/unit/test_zone_slieve_morne.gd`.
 
-## Packs (22 packs, 63 mobs)
+### Density (M: Act 2 denser, more trees, tall grass)
+
+- 689 trees, 272 of them within 12 m of the walk: about 50 per 100 m of route. 30 stand on the floor itself with a trunk to walk round (`standing_trees` in the layout); 12 of those make the birch grove.
+- 16 beds of chest-high purple moor grass (`tall_grass`, slow ground, #141), knee-high tussocks along every verge, shin-high grass on the fighting floor so a mob is never hidden by it.
+- Trees stand on the far side and the flanks of the route: the builder drops any tree whose crown would cover walkable floor from the camera. Measured with Doirewood's cover tool (`foliage_cover.gd`, PR 144) at 50 points along the route: worst 14 % of the fight ellipse, 18 % of the bottom third and 16 % of the frame; medians 1 %, 3 % and 4 %. The PROPOSED limits there are 15, 50 and 35 %.
+
+## Packs (27 packs, 108 mobs)
 
 | # | Where | Roster | Count | Tier | Why here (bestiary habitat) |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Road below the turf spur | grey_wolf | 4 | normal | Wolves follow the road up from the lowlands (open passes). |
-| 2 | Turf cut-over | barrow_peist | 1 | ambusher | Fixed burrow point in the soft cut-over. |
-| 3 | Turf spur mouth | cairn_kern + grey_wolf | 4 | normal | Kerns on the bank top throw down into the cutting. |
-| 4 | By the slide-car | grey_wolf | 3 | rare | Pack leader (spiked collar) at the pony's load. |
-| 5 | Road below the green | cairn_kern | 3 | normal | Road perch before the waypoint. |
-| 6 | North edge of the green | grey_wolf + lamplighter | 4 | normal | First Lamplighter: the court's dead keep the herders' green dark. |
-| 7 | Erratic field mouth | wild_goat | 3 | neutral | Goats on the rocks (set off placed rockfalls later). |
-| 8 | Erratic field | grey_wolf | 4 | normal | Open bog between erratics. |
-| 9 | Erratic field, far end | puca | 1 | elite | Valley arena with a clear 20 m lane for its charge. |
-| 10 | Moraine road | cairn_kern | 3 | normal | Perched on the moraine. |
-| 11 | Past the moraine neck | unlit_gallowglass | 2 | normal | Bruisers holding the neck. |
-| 12 | Birch grove | grey_wolf | 4 | normal | Den under the birches. |
-| 13 | Birch grove | barrow_peist | 1 | ambusher | Burrow at the grove edge. |
-| 14 | Goat path | wild_goat | 2 | neutral | Cliff path. |
-| 15 | Summit shoulder | cailleachs_daughter | 1 | elite | Summit arena (bestiary). |
-| 16 | Col, west lanes | grey_wolf | 5 | normal | Flanking in the snow lanes. |
-| 17 | Col, east lanes | grey_wolf + cairn_kern | 4 | normal | Kern on a hag throws while wolves flank. |
-| 18 | Col centre | barrow_peist | 1 | ambusher | Snow furrow trail across the col. |
-| 19 | Beacon knoll | lamplighter + unlit_gallowglass | 3 | rare | The court's watch at the cold beacon. |
-| 20 | Watch hut door | unlit_gallowglass | 2 | ambusher | The green eyes in the doorway. |
-| 21 | North of the toll gate | unlit_gallowglass + cairn_kern | 3 | normal | Holding the gate from the far side. |
-| 22 | North lip | grey_wolf | 5 | rare | The pack that killed the pony. |
+| 1 | Road below the cutting | grey_wolf | 5 | normal | Wolves follow the road up from the lowlands (open passes). |
+| 2 | Turf cutting, near end | cairn_kern + grey_wolf | 6 | normal | Kerns hold the near end of the cutting and throw down the road. |
+| 3 | Turf cutting, by the pool | barrow_peist | 1 | ambusher | Fixed burrow point in the soft cut-over by the pool. |
+| 4 | Turf cutting, by the slide-car | grey_wolf | 4 | rare | Pack leader (spiked collar) at the pony's load. |
+| 5 | Road round to the green | cairn_kern | 4 | normal | Road perch below the green. |
+| 6 | Green, north edge | grey_wolf + lamplighter | 4 | normal | First Lamplighter: the court's dead keep the herders' green dark. |
+| 7 | Green, east end | cairn_kern + grey_wolf | 6 | normal | The gap between the green and the erratics. |
+| 8 | Erratic field, near end | wild_goat | 3 | neutral | Goats on the rocks (set off placed rockfalls later). |
+| 9 | Erratic field | grey_wolf | 6 | normal | Open bog between erratics. |
+| 10 | Erratic field, far end | puca | 1 | elite | Valley arena: its 20 m charge lane lies across the hero's way on. |
+| 11 | Moraine road | cairn_kern + grey_wolf | 5 | normal | Perched on the moraine as the road climbs. |
+| 12 | Past the moraine neck | unlit_gallowglass | 3 | normal | Bruisers holding the neck. |
+| 13 | Road into the grove | cairn_kern + grey_wolf | 5 | normal | The road into the birches. |
+| 14 | Birch grove | grey_wolf | 6 | normal | Den under the birches. |
+| 15 | Birch grove, west edge | barrow_peist | 1 | ambusher | Burrow at the grove's far edge. |
+| 16 | Goat path | wild_goat | 2 | neutral | Cliff path. |
+| 17 | Top of the goat path | cairn_kern | 3 | normal | Kerns above the narrowest stretch of the goat path. |
+| 18 | Summit shoulder | cailleachs_daughter | 1 | elite | Summit arena (bestiary): she holds the only way on. |
+| 19 | Way down to the col | grey_wolf | 5 | normal | Wolves on the way down, uphill of the hero's exit. |
+| 20 | Col, west lanes | grey_wolf | 6 | normal | Flanking in the snow lanes. |
+| 21 | Col, south lanes | grey_wolf + cairn_kern | 6 | normal | Kern on a hag throws while wolves flank. |
+| 22 | Col, north lane | barrow_peist | 1 | ambusher | Snow furrow trail across the col. |
+| 23 | Col, east lanes | unlit_gallowglass + cairn_kern | 6 | normal | The court's outer picket below the beacon. |
+| 24 | Beacon knoll | lamplighter + unlit_gallowglass | 5 | rare | The court's watch at the cold beacon. |
+| 25 | Watch hut door | unlit_gallowglass | 2 | ambusher | The green eyes in the doorway, 11 m off the road. |
+| 26 | North of the toll gate | unlit_gallowglass + cairn_kern | 5 | normal | Holding the gate from the far side. |
+| 27 | North lip | grey_wolf | 6 | rare | The pack that killed the pony; the last fight before the exit. |
 
 Tunnel Bats and the Dunkeel Warden are left for Barrowdeep and Dunkeel (their habitats are tunnels and hold gates).
 
@@ -76,9 +95,18 @@ Frost climate (`data/climate/frost.tres`, cold breath on). A late winter afterno
 
 ## Performance
 
-Terrain in 40 m chunks; foliage and trees as one MultiMesh per kind per 40 m chunk so the camera culls what it cannot see; bare twig crowns cast no shadows (pine needles do); props are a few hundred triangles to a few thousand (the beacon tower is the largest: several hundred stone blocks in one mesh); one shadowed light per area. fps cannot be measured in the cloud renderer (lavapipe); a profiling pass on the minimum-spec PC is still needed (see gaps).
+Terrain in 40 m chunks; foliage and trees as one MultiMesh per kind per 40 m chunk so the camera culls what it cannot see; tree crowns cast no shadows (trunks and limbs do); props are a few hundred triangles to a few thousand (the beacon tower is the largest: several hundred stone blocks in one mesh); one shadowed light per area. fps cannot be measured in the cloud renderer (lavapipe); a profiling pass on the minimum-spec PC is still needed (see gaps).
 
 ## Shared systems still missing (PLACEHOLDER)
 
 - Waypoint travel and saving, pack spawner, zone loading: issue #125 (World & Levels), same as every zone.
 - Slow ground: purple moor-grass beds are `Area3D` nodes in group `zone_slow_ground` with `speed_scale = 0.7` and `hides_mobs = true`. Nothing reads them yet: the player controller and the mob AI need to (issue #141).
+
+## Known gaps
+
+- Mobs are capsule stand-ins and the hero is the placeholder capsule; the waypoint stone is the shared PLACEHOLDER (#125).
+- Tall grass does not slow anyone yet (#141, Gameplay).
+- 60 fps at 1080p on the minimum-spec PC is not measured (#141). The grass is the part to watch: about 40,000 tufts in the zone, culled per 40 m chunk.
+- Boulders are faceted with clean snow caps, and the toll wall steps down the slope in stacks; both read simpler than the concept packs.
+- The booley hut keeps its sod roof; the concept's is shaggy thatch. Ravens do not move.
+- Trees do not fade when the hero walks behind them: the camera-side cutaway from PR 144 is not in this branch.

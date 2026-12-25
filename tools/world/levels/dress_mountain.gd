@@ -17,13 +17,14 @@ extends RefCounted
 ## cols and peat hags, booleying, turf cutting). Original work.
 
 const CHUNK := 40
+const KIT := preload("res://tools/world/levels/mountain_kit.gd")
 
-const STRAW := Color(0.5, 0.42, 0.25)
-const STRAW_PALE := Color(0.6, 0.52, 0.33)
+const STRAW := Color(0.37, 0.28, 0.14)
+const STRAW_PALE := Color(0.47, 0.38, 0.21)
 const HEATHER := Color(0.19, 0.13, 0.12)
 const BRACKEN := Color(0.4, 0.2, 0.09)
 const PEAT := Color(0.08, 0.065, 0.055)
-const MUD := Color(0.23, 0.18, 0.13)
+const MUD := Color(0.15, 0.115, 0.085)
 const SNOW := Color(0.8, 0.82, 0.86)
 const SNOW_SHADE := Color(0.6, 0.64, 0.72)
 const GRANITE := Color(0.42, 0.37, 0.36)
@@ -40,7 +41,11 @@ const SCRAW := Color(0.33, 0.28, 0.17)
 const WICKER := Color(0.36, 0.27, 0.16)
 
 var b: Object
+var kit: RefCounted
 var rng := RandomNumberGenerator.new()
+## World-space spots on top of the peat hags, filled by _build_hags for planting.
+var hag_crowns: Array[Vector3] = []
+var plant_meshes := {}
 
 
 static func w3(x: float, y: float, h: float) -> Vector3:
@@ -118,7 +123,7 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	var rd: float = b.road[i]
 	if rd > 0.0:
 		var rut := 1.0 - smoothstep(0.08, 0.2, absf(rd - 0.55))
-		c = c.lerp(MUD, rd * 0.3 + rut * 0.65)
+		c = c.lerp(MUD, smoothstep(0.0, 0.45, rd) * 0.62 + rut * 0.3)
 		c = c.lerp(MUD * 0.6, rut * smoothstep(0.55, 0.8, n2) * 0.6)
 		wet = maxf(wet, rut * (0.35 + 0.55 * n2))
 	# Peat pools and the turf cut: black wet peat.
@@ -148,6 +153,10 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	return c
 
 
+func terrain_shader() -> Shader:
+	return load("res://assets/shaders/world/mountain_terrain.gdshader") as Shader
+
+
 func terrain_uv2(_builder: Object, _x: int, _y: int) -> Vector2:
 	return Vector2.ZERO
 
@@ -163,21 +172,23 @@ func tune_environment(
 	sky.ground_bottom_color = Color(0.12, 0.12, 0.14)
 	env.ambient_light_color = Color(0.6, 0.63, 0.7)
 	env.ambient_light_sky_contribution = 0.45
-	env.ambient_light_energy = 0.8
+	env.ambient_light_energy = 0.7
 	env.tonemap_exposure = 0.95
 	env.fog_light_color = Color(0.58, 0.6, 0.65)
-	env.fog_density = 0.0016
-	env.fog_height = 6.0
-	env.fog_height_density = 0.03
-	env.volumetric_fog_density = 0.0035
+	env.fog_density = 0.0008
+	env.fog_height = -2.0
+	env.fog_height_density = 0.02
+	env.volumetric_fog_density = 0.002
 	env.volumetric_fog_albedo = Color(0.78, 0.8, 0.85)
 	env.volumetric_fog_emission = Color(0.035, 0.04, 0.05)
-	env.adjustment_saturation = 0.92
+	env.adjustment_saturation = 0.86
 	env.adjustment_contrast = 1.16
 	sun.rotation_degrees = Vector3(-42.0, -135.0, 0.0)
-	sun.light_color = Color(0.9, 0.86, 0.8)
-	sun.light_energy = 0.55
-	sun.shadow_blur = 2.0
+	sun.light_color = Color(0.92, 0.88, 0.82)
+	sun.light_energy = 0.6
+	sun.shadow_opacity = 0.65
+	sun.shadow_blur = 3.0
+	sun.light_specular = 0.2
 
 
 # --- build ----------------------------------------------------------------------
@@ -185,13 +196,14 @@ func tune_environment(
 
 func build(builder: Object) -> void:
 	b = builder
+	kit = KIT.new(b)
 	rng.seed = int(b.z["seed"]) + 500
 	var fol: Node = b.add(b.zroot, Node3D.new(), "Foliage")
 	var props: Node = b.add(b.zroot, Node3D.new(), "Props")
+	_build_hags(props)
 	_build_plants(fol)
 	_build_trees(fol)
 	_build_rocks(fol)
-	_build_hags(props)
 	_build_erratics(props)
 	for lm in b.z["landmarks"]:
 		_build_landmark(props, lm)
@@ -200,7 +212,18 @@ func build(builder: Object) -> void:
 
 
 func _stone() -> Material:
-	return b.mat("mtn_stone", Color.WHITE, 0.93)
+	if not b.mats.has("mtn_stone"):
+		var m := ShaderMaterial.new()
+		m.resource_name = "mtn_stone"
+		m.shader = load("res://assets/shaders/world/granite.gdshader") as Shader
+		b.mats["mtn_stone"] = m
+	return b.mats["mtn_stone"]
+
+
+func _wet_peat() -> Material:
+	var m: StandardMaterial3D = b.mat("mtn_peat", Color.WHITE, 0.62)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
 
 
 func _wood() -> Material:
@@ -304,80 +327,135 @@ func _hides_floor(x: float, y: float, top: float) -> bool:
 # --- plants -------------------------------------------------------------------
 
 
-func _heather_mesh() -> Mesh:
-	## Ling heather out of flower: a low, dense purple-brown mound.
-	b.rng.seed = 81
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in range(6):
-		var c := Vector3(
-			b.rng.randf_range(-0.28, 0.28),
-			b.rng.randf_range(0.15, 0.3),
-			b.rng.randf_range(-0.28, 0.28)
-		)
-		b.call(
-			"_blob",
-			st,
-			c,
-			Vector3(0.2, 0.24, 0.2) * b.rng.randf_range(0.8, 1.2),
-			HEATHER.lerp(Color(0.2, 0.16, 0.1), b.rng.randf() * 0.7),
-			0.6,
-			1
-		)
-	return b.call("_finish", st, b.leaf_mat("mtn_heather", 0.2, 0.01), "mesh_heather")
+func _plant_meshes() -> Dictionary:
+	## Wide patches of real blades (mountain_kit.gd `tuft`), so a few thousand
+	## instances cover the moor. "low" is for the fighting floor: shin high.
+	var straw := [Color(0.5, 0.39, 0.2), Color(0.57, 0.46, 0.26), Color(0.38, 0.28, 0.14)]
+	var pale := [Color(0.55, 0.43, 0.27), Color(0.45, 0.32, 0.25), Color(0.6, 0.5, 0.32)]
+	var ling := [Color(0.17, 0.1, 0.11), Color(0.15, 0.1, 0.075), Color(0.22, 0.13, 0.13)]
+	var rushes := [Color(0.33, 0.34, 0.16), Color(0.42, 0.36, 0.18), Color(0.25, 0.29, 0.14)]
+	var fern := [Color(0.36, 0.18, 0.08), Color(0.28, 0.13, 0.06), Color(0.4, 0.24, 0.11)]
+	var root := Color(0.13, 0.09, 0.05)
+	return {
+		"low":
+		kit.call(
+			"tuft",
+			"mtn_low_grass",
+			root.lerp(STRAW, 0.45),
+			straw,
+			{"clumps": 5, "blades": 13, "patch": 0.65, "tall": 0.26, "arch": 1.1, "seed": 50}
+		),
+		"moor":
+		kit.call(
+			"tuft",
+			"mtn_moorgrass",
+			root,
+			straw,
+			{
+				"clumps": 5,
+				"blades": 24,
+				"patch": 0.75,
+				"tall": 0.62,
+				"arch": 1.0,
+				"width": 0.026,
+				"seed": 51
+			}
+		),
+		"tall":
+		kit.call(
+			"tuft",
+			"mtn_purple_moorgrass",
+			Color(0.16, 0.09, 0.08),
+			pale,
+			{
+				"clumps": 3,
+				"blades": 26,
+				"patch": 0.5,
+				"tall": 1.35,
+				"arch": 0.5,
+				"seed": 52,
+				"sway": 0.12,
+				"drift": 0.12
+			}
+		),
+		"rush":
+		kit.call(
+			"tuft",
+			"mtn_rush",
+			Color(0.1, 0.11, 0.05),
+			rushes,
+			{"clumps": 2, "blades": 26, "patch": 0.3, "tall": 0.95, "arch": 0.35, "seed": 53}
+		),
+		"bracken":
+		kit.call(
+			"tuft",
+			"mtn_bracken",
+			Color(0.16, 0.07, 0.03),
+			fern,
+			{
+				"clumps": 3,
+				"blades": 18,
+				"patch": 0.5,
+				"tall": 0.6,
+				"arch": 1.4,
+				"width": 0.045,
+				"seed": 54,
+				"drift": 0.2
+			}
+		),
+		"heather":
+		kit.call(
+			"tuft",
+			"mtn_heather",
+			Color(0.07, 0.045, 0.04),
+			ling,
+			{
+				"clumps": 7,
+				"blades": 22,
+				"patch": 0.6,
+				"tall": 0.42,
+				"arch": 0.45,
+				"width": 0.03,
+				"seed": 81,
+				"sway": 0.05,
+				"drift": 0.0
+			}
+		),
+		"cotton":
+		kit.call(
+			"tuft",
+			"mtn_bog_cotton",
+			Color(0.2, 0.17, 0.08),
+			[Color(0.85, 0.84, 0.78)],
+			{
+				"clumps": 3,
+				"blades": 6,
+				"patch": 0.6,
+				"tall": 0.5,
+				"arch": 0.5,
+				"width": 0.02,
+				"seed": 82,
+				"drift": 0.0
+			}
+		),
+	}
 
 
 func _build_plants(holder: Node) -> void:
-	var moor: Mesh = b.call(
-		"_blades_mesh",
-		"mtn_moorgrass",
-		Color(0.55, 0.46, 0.28),
-		Color(0.42, 0.35, 0.22),
-		28,
-		0.5,
-		0.35,
-		51
-	)
-	var tall: Mesh = b.call(
-		"_blades_mesh",
-		"mtn_purple_moorgrass",
-		Color(0.42, 0.3, 0.3),
-		Color(0.58, 0.48, 0.32),
-		40,
-		1.25,
-		0.45,
-		52
-	)
-	var rush: Mesh = b.call(
-		"_blades_mesh",
-		"mtn_rush",
-		Color(0.24, 0.27, 0.15),
-		Color(0.38, 0.34, 0.2),
-		26,
-		0.95,
-		0.25,
-		53
-	)
-	var bracken: Mesh = b.call(
-		"_blades_mesh",
-		"mtn_bracken",
-		Color(0.45, 0.22, 0.09),
-		Color(0.32, 0.17, 0.08),
-		20,
-		0.8,
-		0.5,
-		54
-	)
-	var heather := _heather_mesh()
-	var lists := {"moor": [], "tall": [], "rush": [], "bracken": [], "heather": []}
+	var meshes := _plant_meshes()
+	plant_meshes = meshes
+	var lists := {}
+	for k in meshes:
+		lists[k] = []
 	rng.seed = int(b.z["seed"]) + 610
 	var tg: Array = b.z.get("tall_grass", [])
-	for k in range(110000):
+	for k in range(150000):
 		var x := rng.randf_range(b.bx0 + 1, b.bx1 - 1)
 		var y := rng.randf_range(b.by0 + 1, b.by1 - 1)
-		var s: float = b.field_at(b.sd_walk, x, y)
+		var s: float = b.lerp_field(b.sd_walk, x, y)
 		var pv: float = b.field_at(b.sd_pool, x, y)
-		if pv < 0.3 or s > 20.0:
+		# Past 16 m from the walk the camera only sees the far shoulders: thin out.
+		if pv < 0.3 or s > 26.0 or (s > 16.0 and rng.randf() < 0.6):
 			continue
 		var h: float = b.h_at(x, y)
 		var sn := _snowiness(x, y, h, s)
@@ -386,82 +464,84 @@ func _build_plants(holder: Node) -> void:
 		for t in tg:
 			if Vector2(x, y).distance_to(Vector2(t[0], t[1])) < float(t[2]):
 				in_tall = true
-		if in_tall and s < 0.5:
-			if not _near_landmark(x, y, 0.5) and _hag_dist(x, y) > 0.3:
-				lists["tall"].append(
-					b.call("_ground_xf", x, y, rng.randf_range(0.75, 1.15), yaw, 0.05)
-				)
-			continue
-		if sn > 0.6 and rng.randf() < 0.8:
+		if in_tall or (sn > 0.6 and rng.randf() < 0.85):
 			continue  # deep snow: only a few tips show through
-		if pv < 2.4:
-			if rng.randf() < 0.6:
-				lists["rush"].append(
-					b.call("_ground_xf", x, y, rng.randf_range(0.8, 1.2), yaw, 0.08)
-				)
+		if pv < 2.2:
+			if rng.randf() < 0.55 and s > -14.0:
+				_plant(lists["rush"], x, y, rng.randf_range(0.7, 1.15), yaw)
 			continue
-		if float(b.field_at(b.road, x, y)) > 0.25:
-			continue
-		if s > 0.5:
+		var rd: float = b.lerp_field(b.road, x, y)
+		if _slope(roundi(x), roundi(y)) > lerpf(2.2, 0.95, smoothstep(5.0, 9.0, h)):
+			continue  # bare rock face
+		var hn: float = b.noise.get_noise_2d(x * 0.5 - 70.0, y * 0.5) * 0.5 + 0.5
+		if s > 0.4:
 			var r := rng.randf()
-			if r < 0.3 and sn < 0.3 and h < 9.5:
-				lists["heather"].append(
-					b.call("_ground_xf", x, y, rng.randf_range(0.8, 1.5), yaw, 0.06)
-				)
-			elif r < 0.42 and h < 9.0:
-				lists["bracken"].append(
-					b.call("_ground_xf", x, y, rng.randf_range(0.7, 1.1), yaw, 0.04)
-				)
-			elif r < 0.85:
-				lists["moor"].append(
-					b.call("_ground_xf", x, y, rng.randf_range(0.8, 1.4), yaw, 0.03)
-				)
-		elif s > -2.5:
-			# Fringe tufts along the walk edge, so the floor blends into the banks.
-			if rng.randf() < 0.55 and not _near_landmark(x, y, 0.3):
-				lists["moor"].append(
-					b.call("_ground_xf", x, y, rng.randf_range(0.6, 1.0), yaw, 0.03)
-				)
-		elif rng.randf() < 0.22 and not _near_landmark(x, y, 0.5) and _hag_dist(x, y) > 0.3:
-			# Sparse low tufts on the fighting floor: they never hide a mob.
-			lists["moor"].append(b.call("_ground_xf", x, y, rng.randf_range(0.5, 0.8), yaw, 0.03))
+			if r < smoothstep(0.42, 0.62, hn) * 0.75 and sn < 0.35:
+				_plant(lists["heather"], x, y, rng.randf_range(0.8, 1.3), yaw)
+			elif r < 0.09 and h < 9.0:
+				_plant(lists["bracken"], x, y, rng.randf_range(0.8, 1.2), yaw)
+			elif r < 0.8:
+				_plant(lists["moor"], x, y, rng.randf_range(0.75, 1.25), yaw)
+			continue
+		if rd > 0.3 or _near_landmark(x, y, 0.3) or _hag_dist(x, y) < 0.2:
+			continue
+		if s > -2.2:
+			# The verge: knee-high tussocks break the floor's edge into the banks.
+			if rng.randf() < 0.75:
+				_plant(lists["moor"], x, y, rng.randf_range(0.5, 0.85), yaw)
+		elif rng.randf() < 0.3 + 0.55 * smoothstep(0.4, 0.65, 1.0 - hn):
+			# The fighting floor: shin-high sward that never hides a mob, in
+			# patches, with bog cotton in the damp hollows.
+			_plant(lists["low"], x, y, rng.randf_range(0.7, 1.15), yaw)
+			if rng.randf() < 0.05 and h < 6.0:
+				_plant(lists["cotton"], x, y, rng.randf_range(0.7, 1.0), yaw)
+	# A second pass thickens the banks beside the walk, where the camera looks.
+	for k in range(70000):
+		var x := rng.randf_range(b.bx0 + 1, b.bx1 - 1)
+		var y := rng.randf_range(b.by0 + 1, b.by1 - 1)
+		var s: float = b.lerp_field(b.sd_walk, x, y)
+		if s < 0.4 or s > 9.0 or float(b.field_at(b.sd_pool, x, y)) < 0.5:
+			continue
+		var h: float = b.h_at(x, y)
+		var steep := _slope(roundi(x), roundi(y)) > lerpf(2.2, 0.95, smoothstep(5.0, 9.0, h))
+		if steep or _snowiness(x, y, h, s) > 0.5:
+			continue
+		var hn: float = b.noise.get_noise_2d(x * 0.5 - 70.0, y * 0.5) * 0.5 + 0.5
+		var kind := "heather" if hn > 0.54 else "moor"
+		_plant(lists[kind], x, y, rng.randf_range(0.8, 1.2), rng.randf() * TAU)
 	for t in tg:
 		var area := PI * float(t[2]) * float(t[2])
-		for k in range(int(area * 2.2)):
+		for k in range(int(area * 2.0)):
 			var a := rng.randf() * TAU
 			var r := sqrt(rng.randf()) * float(t[2])
 			var x: float = t[0] + cos(a) * r
 			var y: float = t[1] + sin(a) * r
 			if (
-				float(b.field_at(b.sd_walk, x, y)) > 1.0
+				float(b.lerp_field(b.sd_walk, x, y)) > 1.0
+				or float(b.lerp_field(b.road, x, y)) > 0.55
 				or _near_landmark(x, y, 0.5)
 				or _hag_dist(x, y) < 0.3
 			):
 				continue
 			# Ragged bed edges: shorter tufts toward the rim.
 			var edge := 1.0 - smoothstep(0.6, 1.0, r / float(t[2])) * 0.45
-			lists["tall"].append(
-				b.call(
-					"_ground_xf", x, y, rng.randf_range(0.8, 1.15) * edge, rng.randf() * TAU, 0.05
-				)
-			)
-	b.call("_scatter", holder, "MoorGrass", moor, lists["moor"], false)
-	b.call("_scatter", holder, "PurpleMoorGrass", tall, lists["tall"], false)
-	b.call("_scatter", holder, "Rush", rush, lists["rush"], false)
-	b.call("_scatter", holder, "Bracken", bracken, lists["bracken"], false)
-	b.call("_scatter", holder, "Heather", heather, lists["heather"], false)
-	print(
-		(
-			"mountain plants: moor %d, tall %d, rush %d, bracken %d, heather %d"
-			% [
-				lists["moor"].size(),
-				lists["tall"].size(),
-				lists["rush"].size(),
-				lists["bracken"].size(),
-				lists["heather"].size()
-			]
+			_plant(lists["tall"], x, y, rng.randf_range(0.75, 1.1) * edge, rng.randf() * TAU)
+	for p in hag_crowns:
+		# Heather and moor grass spill over the top of every hag.
+		var kind := "heather" if rng.randf() < 0.55 else "low"
+		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(
+			Vector3.ONE * rng.randf_range(0.6, 0.95)
 		)
-	)
+		lists[kind].append(Transform3D(basis, p))
+	var report := []
+	for k in meshes:
+		b.call("_scatter", holder, "Plants_%s" % k.capitalize(), meshes[k], lists[k], false)
+		report.append("%s %d" % [k, lists[k].size()])
+	print("mountain plants: ", ", ".join(report))
+
+
+func _plant(list: Array, x: float, y: float, s: float, yaw: float) -> void:
+	list.append(b.call("_ground_xf", x, y, s, yaw, 0.03))
 
 
 # --- trees ----------------------------------------------------------------------
@@ -478,23 +558,23 @@ func _tree_mesh(kind: String, seed_i: int, tall: float) -> Array:
 	var flag := Vector3(0.7, 0, -0.7) * 0.12 * tall  # plan north-east = +x, -z
 	var bark_a := Color(0.2, 0.18, 0.16)
 	var bark_b := Color(0.3, 0.28, 0.26)
-	var twig := Color(0.22, 0.17, 0.15)
+	var twig := Color(0.16, 0.12, 0.105)
 	match kind:
 		"birch":
 			bark_a = Color(0.3, 0.28, 0.26)
 			bark_b = Color(0.78, 0.76, 0.72)
-			twig = Color(0.24, 0.17, 0.16)
+			twig = Color(0.2, 0.12, 0.11)
 		"rowan":
 			bark_a = Color(0.26, 0.26, 0.25)
 			bark_b = Color(0.45, 0.45, 0.43)
-			twig = Color(0.25, 0.22, 0.22)
+			twig = Color(0.18, 0.15, 0.14)
 		"pine":
 			bark_a = Color(0.22, 0.14, 0.1)
 			bark_b = Color(0.42, 0.26, 0.17)
 		"thorn":
 			bark_a = Color(0.13, 0.12, 0.1)
 			bark_b = Color(0.24, 0.22, 0.19)
-			twig = Color(0.2, 0.14, 0.13)
+			twig = Color(0.14, 0.11, 0.095)
 	var stems := 3 if kind == "thorn" else 1
 	for sk in range(stems):
 		var lean: Vector3 = Vector3(b.rng.randf_range(-0.4, 0.4), 0, b.rng.randf_range(-0.4, 0.4))
@@ -523,25 +603,11 @@ func _tree_mesh(kind: String, seed_i: int, tall: float) -> Array:
 					b.call(
 						"_tube", st, [base, base + out], [r0 * 0.3, r0 * 0.12], bark_b, bark_b, 4
 					)
-					var needle := Color(0.1, 0.16, 0.1).lerp(Color(0.16, 0.2, 0.11), b.rng.randf())
-					b.call(
-						"_blob",
-						lv,
-						base + out * 0.75 + Vector3(0, 0.15, 0),
-						Vector3(reach * 0.55, tall * 0.07, reach * 0.55),
-						needle,
-						0.5,
-						1
-					)
-			b.call(
-				"_blob",
-				lv,
-				pts[n - 1] + Vector3(0, 0.2, 0),
-				Vector3(tall * 0.09, tall * 0.08, tall * 0.09),
-				Color(0.11, 0.17, 0.1),
-				0.4,
-				1
-			)
+					for nk in range(4):
+						var at := base + out * lerpf(0.45, 1.0, nk / 3.0)
+						kit.call("needles", lv, at, reach * 0.42)
+			for nk in range(3):
+				kit.call("needles", lv, pts[n - 1] + Vector3(0, 0.25 - nk * 0.4, 0), tall * 0.09)
 			continue
 		# Broadleaves in winter: bare limbs, then a wispy twig crown.
 		var limbs: int = b.rng.randi_range(4, 6)
@@ -559,21 +625,13 @@ func _tree_mesh(kind: String, seed_i: int, tall: float) -> Array:
 			b.call(
 				"_tube", st, [start, mid, e], [r0 * 0.4, r0 * 0.22, r0 * 0.08], bark_b, bark_b, 4
 			)
-			b.call(
-				"_blob",
-				lv,
-				e.lerp(mid, 0.35),
-				Vector3(reach * 0.42, reach * 0.32, reach * 0.42),
-				twig.lerp(Color(0.2, 0.15, 0.14), b.rng.randf() * 0.5),
-				0.6,
-				1
-			)
+			for tw in range(3):
+				kit.call("twigs", lv, start.lerp(mid, 0.6), e, reach, flag.normalized(), twig)
 	var trunk: Mesh = b.call(
 		"_finish", st, b.mat("mtn_bark", Color.WHITE, 0.9), "mesh_%s_%d" % [kind, seed_i]
 	)
-	var crown_mat: Material = b.leaf_mat(
-		"mtn_needles" if kind == "pine" else "mtn_twigs", tall * 0.4, 0.02
-	)
+	var crown_mat: Material = b.mat("mtn_twigs", Color.WHITE, 0.9)
+	(crown_mat as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
 	var crown: Mesh = b.call("_finish", lv, crown_mat, "mesh_%s_%d_crown" % [kind, seed_i])
 	return [trunk, crown]
 
@@ -617,6 +675,11 @@ func _build_trees(holder: Node) -> void:
 			if grove < 1.9:
 				kind = "birch" if rng.randf() < 0.7 else "rowan"
 				dens = 0.9
+			elif s < 9.0 and h < 12.5:
+				# The route's edge: a broken line of trees frames every fight. The
+				# line-of-sight test below keeps them off the camera side.
+				kind = ["birch", "rowan", "birch", "thorn", "pine"][rng.randi_range(0, 4)]
+				dens = 0.5
 			elif h > 13.0 and h < 30.0:
 				kind = "pine"
 				dens = 0.35
@@ -625,7 +688,7 @@ func _build_trees(holder: Node) -> void:
 				dens = 0.55
 			elif h < 6.0:
 				kind = ["rowan", "birch", "thorn"][rng.randi_range(0, 2)]
-				dens = 0.22
+				dens = 0.35
 			else:
 				kind = "thorn"
 				dens = 0.3
@@ -648,16 +711,38 @@ func _build_trees(holder: Node) -> void:
 			var t: Transform3D = b.call("_ground_xf", x, y, sc, rng.randf_range(-0.4, 0.4), 0.25)
 			xs[kind][vi].append(t)
 		yy += step
+	# Trees standing on the floor (layout "standing_trees"), each with a trunk to
+	# walk round.
+	var trunks: Node = b.add(b.zroot, Node3D.new(), "StandingTrees")
+	for q in b.z.get("standing_trees", []):
+		var arr: Array = meshes[String(q[2])]
+		var vi := rng.randi_range(0, arr.size() - 1)
+		var yaw := rng.randf_range(-0.6, 0.6)
+		xs[String(q[2])][vi].append(b.call("_ground_xf", q[0], q[1], 1.0, yaw, 0.15))
+		var body := StaticBody3D.new()
+		body.collision_layer = 1
+		body.collision_mask = 0
+		body.position = w3(q[0], q[1], float(b.h_at(q[0], q[1])))
+		b.add(trunks, body, "Trunk_%d_%d" % [int(q[0]), int(q[1])])
+		var cs := CollisionShape3D.new()
+		cs.shape = b.call("_cyl", 0.3, 3.0)
+		cs.position = Vector3(0, 1.5, 0)
+		b.add(body, cs, "Shape")
 	var total := 0
+	var near := 0
 	for k in meshes:
 		for vi in range(meshes[k].size()):
 			var pair: Array = meshes[k][vi]
 			var nm: String = "%s%d" % [k.capitalize(), vi]
-			b.call("_scatter", holder, nm, pair[0], xs[k][vi], true)
-			# Pine needles cast shadow; bare twig crowns do not (mostly air).
-			b.call("_scatter", holder, nm + "Crown", pair[1], xs[k][vi], k == "pine")
+			b.call("_scatter", holder, nm, pair[0], xs[k][vi], k != "pine")
+			# Crowns cast no shadow: off-screen pines threw flat dark blobs on the
+			# fighting floor (QA on PR 142). Broadleaf trunks and limbs still do.
+			b.call("_scatter", holder, nm + "Crown", pair[1], xs[k][vi], false)
+			for t in xs[k][vi]:
+				var o: Vector3 = (t as Transform3D).origin
+				near += int(float(b.field_at(b.sd_walk, o.x, -o.z)) < 12.0)
 			total += xs[k][vi].size()
-	print("mountain trees: %d" % total)
+	print("mountain trees: %d, within 12 m of the walk: %d" % [total, near])
 
 
 func _build_rocks(holder: Node) -> void:
@@ -667,18 +752,14 @@ func _build_rocks(holder: Node) -> void:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		b.rng.seed = 90 + k
-		var lumps := 2 + k
-		for j in range(lumps):
+		kit.rng.seed = 90 + k
+		for j in range(2 + k):
 			var c := Vector3(
-				b.rng.randf_range(-0.5, 0.5), 0.3 + j * 0.25, b.rng.randf_range(-0.5, 0.5)
+				kit.rng.randf_range(-0.7, 0.7) * float(j > 0), 0.22, kit.rng.randf_range(-0.7, 0.7)
 			)
-			_stone_blob(
-				st,
-				c,
-				Vector3(0.9, 0.55, 0.75) * b.rng.randf_range(0.7, 1.1),
-				GRANITE.lerp(GRANITE_DARK, b.rng.randf() * 0.6),
-				0.8 if j == lumps - 1 else 0.0
-			)
+			var size: float = 1.0 if j == 0 else kit.rng.randf_range(0.3, 0.55)
+			var col := GRANITE.lerp(GRANITE_DARK, kit.rng.randf() * 0.6)
+			kit.call("rock", st, c, Vector3(0.95, 0.75, 0.8) * size, col, SNOW, 0.75)
 		boulders.append(b.call("_finish", st, _stone(), "mesh_mtn_boulder_%d" % k))
 	var xs := [[], [], []]
 	rng.seed = int(b.z["seed"]) + 800
@@ -702,15 +783,54 @@ func _build_rocks(holder: Node) -> void:
 		xs[rng.randi_range(0, 2)].append(t)
 	for k in range(3):
 		b.call("_scatter", holder, "Boulders%d" % k, boulders[k], xs[k], true)
+	_build_road_stones(holder)
+
+
+func _build_road_stones(holder: Node) -> void:
+	## Loose cobbles along the drove road's ruts and verges, flush with the ground
+	## (no collider: ankle high at most).
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	kit.rng.seed = 95
+	for j in range(9):
+		var a: float = kit.rng.randf() * TAU
+		var d: float = sqrt(kit.rng.randf()) * 0.9
+		var size: float = kit.rng.randf_range(0.05, 0.17)
+		kit.call(
+			"rock",
+			st,
+			Vector3(cos(a) * d, size * 0.15, sin(a) * d),
+			Vector3(1.0, 0.6, 0.8) * size,
+			GRANITE.lerp(GRANITE_DARK, kit.rng.randf()),
+			SNOW,
+			0.0
+		)
+	var mesh: Mesh = b.call("_finish", st, _stone(), "mesh_mtn_road_stones")
+	var xs := []
+	rng.seed = int(b.z["seed"]) + 810
+	for k in range(60000):
+		var x := rng.randf_range(b.bx0 + 1, b.bx1 - 1)
+		var y := rng.randf_range(b.by0 + 1, b.by1 - 1)
+		var rd: float = b.lerp_field(b.road, x, y)
+		if rd < 0.08 or rng.randf() > 0.75 - rd * 0.6 or _near_landmark(x, y, 0.3):
+			continue
+		xs.append(b.call("_ground_xf", x, y, rng.randf_range(0.7, 1.4), rng.randf() * TAU, 0.0))
+	b.call("_scatter", holder, "RoadStones", mesh, xs, false)
 
 
 # --- peat hags, erratics ----------------------------------------------------------
 
 
 func _build_hags(holder: Node) -> void:
-	## Each hag: a black peat bank ~1.2 m high with ragged overhanging heather
-	## cap and slumped peat at its foot, with a box collider along it.
+	## Each hag: one eroded peat bank ~1.3 m high, wet black cut face, torn turf
+	## lip, rough crown, with a box collider along it (mountain_kit.gd `hag`).
 	var i := 0
+	var cols := {
+		"peat": Color(0.05, 0.04, 0.035),
+		"peat_lit": Color(0.12, 0.085, 0.06),
+		"root": Color(0.17, 0.12, 0.08),
+		"turf": Color(0.27, 0.2, 0.11)
+	}
 	for hg in b.z.get("hags", []):
 		var a := Vector2(hg[0], hg[1])
 		var c := Vector2(hg[2], hg[3])
@@ -718,51 +838,15 @@ func _build_hags(holder: Node) -> void:
 		var mid := (a + c) * 0.5
 		var length := a.distance_to(c) + hw * 2.0
 		var yaw := _yaw_to(a.x, a.y, c.x, c.y)
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		rng.seed = 1300 + i
-		var n := int(length / 0.7) + 1
-		for k in range(n):
-			var u := (float(k) / maxf(n - 1, 1) - 0.5) * (length - hw)
-			var wv := (
-				hw * rng.randf_range(0.8, 1.05) * (1.0 - pow(absf(u) / (length * 0.5), 3.0) * 0.4)
-			)
-			var hh := rng.randf_range(1.0, 1.35)
-			var p := Vector3(u, hh * 0.5 - 0.15, 0)
-			b.call(
-				"_blob",
-				st,
-				p,
-				Vector3(0.9, hh * 0.55, wv),
-				PEAT.lerp(SOD, rng.randf() * 0.4),
-				0.15,
-				1
-			)
-			b.call(
-				"_blob",
-				st,
-				p + Vector3(0, hh * 0.5, 0),
-				Vector3(0.95, 0.18, wv * 1.1),
-				HEATHER.lerp(STRAW, 0.25 + rng.randf() * 0.35),
-				0.35,
-				0
-			)
-			if rng.randf() < 0.45:
-				b.call(
-					"_blob",
-					st,
-					p + Vector3(rng.randf_range(-0.3, 0.3), hh * 0.62, rng.randf_range(-0.4, 0.4)),
-					Vector3(0.5, 0.1, 0.5),
-					SNOW,
-					0.4,
-					0
-				)
-		var mesh: Mesh = b.call("_finish", st, _stone(), "mesh_hag_%02d" % i)
+		var made: Dictionary = kit.call("hag", length, hw, 1300 + i, cols)
+		var mesh: Mesh = b.call("_finish", made["st"], _wet_peat(), "mesh_hag_%02d" % i)
 		var box := BoxShape3D.new()
 		box.size = Vector3(length - 0.4, 2.0, hw * 1.7)
 		var xf := Transform3D(
 			Basis(Vector3.UP, deg_to_rad(90.0 - yaw)), w3(mid.x, mid.y, float(b.h_at(mid.x, mid.y)))
 		)
+		for q in made["crown"]:
+			hag_crowns.append(xf * (q as Vector3))
 		b.call(
 			"_prop_body",
 			holder,
@@ -782,47 +866,13 @@ func _build_erratics(holder: Node) -> void:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		rng.seed = 1400 + i
-		b.call(
-			"_blob",
-			st,
-			Vector3(0, r * 0.45, 0),
-			Vector3(r, r * 0.75, r * 0.85),
-			GRANITE.lerp(GRANITE_DARK, rng.randf() * 0.5),
-			0.3,
-			1
+		kit.rng.seed = 1400 + i
+		var col := GRANITE.lerp(GRANITE_DARK, rng.randf() * 0.5)
+		kit.call(
+			"rock", st, Vector3(0, r * 0.5, 0), Vector3(r, r * 0.9, r * 0.85) * 1.1, col, SNOW, 0.7
 		)
-		b.call(
-			"_blob",
-			st,
-			Vector3(r * 0.35, r * 0.3, r * 0.3),
-			Vector3(r * 0.55, r * 0.5, r * 0.5),
-			GRANITE,
-			0.35,
-			0
-		)
-		for k in range(5):
-			b.call(
-				"_blob",
-				st,
-				Vector3(
-					rng.randf_range(-r, r) * 0.6,
-					r * rng.randf_range(0.3, 0.9),
-					rng.randf_range(-r, r) * 0.6
-				),
-				Vector3(0.25, 0.04, 0.25) * r,
-				LICHEN,
-				0.3,
-				0
-			)
-		b.call(
-			"_blob",
-			st,
-			Vector3(0, r * 1.0, 0),
-			Vector3(r * 0.5, r * 0.13, r * 0.45),
-			SNOW_SHADE.lerp(SNOW, 0.4),
-			0.4,
-			0
-		)
+		var side := Vector3(r * 0.85, r * 0.15, r * 0.4)
+		kit.call("rock", st, side, Vector3(0.45, 0.35, 0.4) * r, col.lerp(LICHEN, 0.25), SNOW, 0.0)
 		var mesh: Mesh = b.call("_finish", st, _stone(), "mesh_erratic_%02d" % i)
 		b.call(
 			"_prop_body",
@@ -923,41 +973,34 @@ func _turf_bank(holder: Node, id: String) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var base_h := float(cl["height"])
 	var origin := w3(cx, cy, base_h)
-	var n := 34
-	for k in range(n):
-		var a := deg_to_rad(lerpf(35.0, 160.0, float(k) / (n - 1)))
-		var px := cx + cos(a) * rx * 1.04
-		var py := cy + sin(a) * ry * 1.04
-		var yaw := rad_to_deg(atan2(-sin(a) * ry, cos(a) * rx))
-		var face_h := 1.5 + rng.randf_range(-0.15, 0.15)
-		var xf := Transform3D(
-			Basis(Vector3.UP, deg_to_rad(90.0 - yaw)), w3(px, py, base_h) - origin
-		)
-		# Peat bands darken toward the foot; slice marks break the face.
-		if rng.randf() < 0.12:
-			continue  # a slumped gap in the face
-		xf = (
-			xf
-			* Transform3D(
-				Basis(Vector3.UP, rng.randf_range(-0.12, 0.12)),
-				Vector3(0, -0.1, rng.randf_range(-0.15, 0.15))
-			)
-		)
-		for band in range(3):
-			var bh := face_h / 3.0
-			var col := (PEAT * 0.7).lerp(SOD * 0.8, 0.1 * band + rng.randf() * 0.12)
-			_box(
-				st,
-				xf * Transform3D(Basis(), Vector3(0, bh * (band + 0.5), 0)),
-				Vector3(1.0, bh, 0.55),
-				col
-			)
-		_box(
-			st,
-			xf * Transform3D(Basis(), Vector3(0, face_h + 0.06, -0.05)),
-			Vector3(1.1, 0.12 + rng.randf() * 0.08, 0.6 + rng.randf() * 0.3),
-			SCRAW.lerp(HEATHER, rng.randf() * 0.5)
-		)
+	var pts := []
+	for k in range(120):
+		var a := deg_to_rad(lerpf(8.0, 165.0, k / 119.0))
+		var px := cx + cos(a) * rx * 1.03
+		var py := cy + sin(a) * ry * 1.03
+		if float(b.field_at(b.sd_walk, px + cos(a) * 2.0, py + sin(a) * 2.0)) < 0.6:
+			continue  # the road leaves the cutting here
+		pts.append([w3(px, py, base_h) - origin, Vector3(cos(a), 0, -sin(a)), a])
+	kit.rng.seed = hash(id)
+	var cols := {
+		"peat": Color(0.045, 0.035, 0.03),
+		"peat_lit": Color(0.13, 0.09, 0.06),
+		"root": Color(0.2, 0.13, 0.08),
+		"turf": Color(0.2, 0.15, 0.085)
+	}
+	kit.call("cut_bank", st, pts, 1.55, cols)
+	# Heather and moor grass hang over the torn lip.
+	var lip := []
+	for q in pts:
+		for j in range(3):
+			var at: Vector3 = origin + (q[0] as Vector3)
+			at += (q[1] as Vector3) * rng.randf_range(0.4, 2.6) + Vector3.UP * 1.5
+			var turn := Basis(Vector3.UP, rng.randf() * TAU)
+			lip.append(Transform3D(turn.scaled(Vector3.ONE * rng.randf_range(0.6, 1.0)), at))
+	b.call("_scatter", holder, "TurfLip", plant_meshes["moor"], lip.slice(0, lip.size() / 2), false)
+	b.call(
+		"_scatter", holder, "TurfLipLing", plant_meshes["heather"], lip.slice(lip.size() / 2), false
+	)
 	# The sléan: a narrow winged spade standing in the face.
 	var sa := deg_to_rad(100.0)
 	var sp := w3(cx + cos(sa) * rx * 0.98, cy + sin(sa) * ry * 0.98, base_h) - origin
@@ -971,7 +1014,7 @@ func _turf_bank(holder: Node, id: String) -> void:
 		5
 	)
 	_box(st, Transform3D(Basis(), sp + Vector3(0, 0.3, 0)), Vector3(0.14, 0.3, 0.02), IRON)
-	var mesh: Mesh = b.call("_finish", st, _stone(), "mesh_%s" % id)
+	var mesh: Mesh = b.call("_finish", st, _wet_peat(), "mesh_%s" % id)
 	b.call("_prop_body", holder, "LM_%s" % id, mesh, Transform3D(Basis(), origin))
 
 
@@ -1357,29 +1400,8 @@ func _standing_stone(holder: Node, id: String, x: float, y: float, frost: bool) 
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var tall := 2.6 if frost else 3.1
-	# A tapering slab built from stacked, slightly offset blocks (weathered edges).
-	var n := 6
-	for k in range(n):
-		var t := float(k) / n
-		var w := lerpf(0.95, 0.55, t)
-		var p := Vector3(rng.randf_range(-0.04, 0.04), (t + 0.5 / n) * tall, 0)
-		_box(
-			st,
-			Transform3D(Basis(Vector3.UP, rng.randf_range(-0.05, 0.05)), p),
-			Vector3(w, tall / n + 0.02, w * 0.45),
-			GRANITE.lerp(GRANITE_DARK, rng.randf() * 0.4),
-			0.6 if k == n - 1 else 0.0
-		)
-	for k in range(6):
-		b.call(
-			"_blob",
-			st,
-			Vector3(rng.randf_range(-0.4, 0.4), rng.randf_range(0.3, tall - 0.3), 0.23),
-			Vector3(0.14, 0.12, 0.03),
-			LICHEN,
-			0.3,
-			0
-		)
+	kit.rng.seed = hash(id)
+	kit.call("menhir", st, tall, 0.55, GRANITE.lerp(GRANITE_DARK, 0.25), SNOW)
 	var mesh: Mesh = b.call("_finish", st, _stone(), "mesh_%s" % id)
 	var node: Node3D = b.call(
 		"_prop_body",
@@ -1394,21 +1416,8 @@ func _standing_stone(holder: Node, id: String, x: float, y: float, frost: bool) 
 		# Ice crust on the stone: pale blue frost light (not hostile green).
 		var ist := SurfaceTool.new()
 		ist.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for k in range(14):
-			b.call(
-				"_blob",
-				ist,
-				Vector3(
-					rng.randf_range(-0.45, 0.45),
-					rng.randf_range(0.2, tall),
-					rng.randf_range(-0.25, 0.25)
-				),
-				Vector3(0.09, 0.2, 0.09),
-				Color(0.7, 0.85, 1.0),
-				0.3,
-				0
-			)
-		var im: Material = b.mat("mtn_frost", Color.WHITE, 0.2, Color(0.55, 0.75, 1.0), 2.2)
+		kit.call("ice_crust", ist, tall, 0.55)
+		var im: Material = b.mat("mtn_frost", Color.WHITE, 0.2, Color(0.4, 0.62, 0.95), 0.55)
 		var imesh: Mesh = b.call("_finish", ist, im, "mesh_%s_ice" % id)
 		var mi := MeshInstance3D.new()
 		mi.mesh = imesh
@@ -1493,71 +1502,32 @@ func _beacon_tower(holder: Node, id: String, x: float, y: float) -> void:
 	## cold iron cresset with charred billets, a black pennon, door to the knoll.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var half := 2.7
-	var tall := 9.4
-	var courses := 22
-	var ch := tall / courses
-	var door_side := 3  # west face, toward the knoll and the road (yaw 90: local = world axes)
-	for c in range(courses):
-		var t := float(c) / courses
-		var batter := lerpf(0.75, 0.0, smoothstep(0.0, 0.3, t))
-		var hw := half + batter
-		var yb := c * ch + ch * 0.5
-		for side in range(4):
-			var u := -hw
-			while u < hw:
-				var w := rng.randf_range(0.45, 1.05)
-				w = minf(w, hw - u)
-				if side == door_side and c < 5 and absf(u + w * 0.5) < 0.55:
-					u += w
-					continue
-				var col := GRANITE.lerp(GRANITE_DARK, rng.randf() * 0.45)
-				col = col.lerp(Color(0.2, 0.19, 0.17), smoothstep(0.25, 0.0, t) * 0.5)  # damp foot
-				col = col.lerp(CHAR, smoothstep(0.85, 1.0, t) * 0.55 * (0.5 + rng.randf() * 0.5))  # soot
-				col = col.lerp(LICHEN, 0.12 * rng.randf() * float(rng.randf() < 0.3))
-				var loc := Vector3(u + w * 0.5, yb, hw - 0.22)
-				var rot := Basis(Vector3.UP, side * PI * 0.5)
-				_box(
-					st,
-					Transform3D(rot, rot * loc),
-					Vector3(w - 0.04, ch - 0.035, 0.46 + rng.randf() * 0.08),
-					col
-				)
-				u += w
-	# Door: dark recess and a lintel stone on the west face.
-	var west := Basis(Vector3.UP, door_side * PI * 0.5)
-	_box(st, Transform3D(west, west * Vector3(0, 1.0, half + 0.55)), Vector3(1.1, 2.0, 0.2), CHAR)
-	_box(
+	var half := 2.9
+	var tall := 8.6
+	kit.rng.seed = hash(id)
+	var box_fn := func(t: SurfaceTool, xf: Transform3D, size: Vector3, c: Color, sn: float) -> void:
+		_box(t, xf, size, c, sn)
+	kit.call(
+		"round_tower",
 		st,
-		Transform3D(west, west * Vector3(0, 2.1, half + 0.7)),
-		Vector3(1.6, 0.3, 0.6),
-		GRANITE_DARK
+		{
+			"radius": half,
+			"tall": tall,
+			"box": box_fn,
+			"stone": GRANITE,
+			"stone_dark": GRANITE_DARK,
+			"damp": Color(0.17, 0.16, 0.14),
+			"soot": CHAR,
+			"lichen": LICHEN,
+			"snow": SNOW
+		}
 	)
-	# Parapet with merlons; one gap fallen out on the north side.
-	for side in range(4):
-		var rot := Basis(Vector3.UP, side * PI * 0.5)
-		for k in range(5):
-			if side == 2 and k in [2, 3]:
-				continue
-			var u := -half + 0.55 + k * (half * 2.0 - 1.1) / 4.0
-			_box(
-				st,
-				Transform3D(rot, rot * Vector3(u, tall + 0.4, half - 0.25)),
-				Vector3(0.8, 0.8, 0.5),
-				GRANITE.lerp(CHAR, 0.4),
-				0.5
-			)
-	# Roof slab with drifted snow.
-	_box(
-		st,
-		Transform3D(Basis(), Vector3(0, tall - 0.1, 0)),
-		Vector3(half * 2.0 - 0.5, 0.2, half * 2.0 - 0.5),
-		GRANITE_DARK,
-		0.85
-	)
-	# Fallen parapet stones in the drift on the north side.
-	for k in range(7):
-		var p := Vector3(rng.randf_range(-1.6, 1.6), 0.15, -half - 1.4 - rng.randf() * 1.6)
+	# Fallen parapet stones in the drift at the foot, on the weather side.
+	for k in range(9):
+		var a := rng.randf_range(-0.5, 0.7) - PI * 0.5
+		var p := (
+			Vector3(cos(a), 0, sin(a)) * (half + rng.randf_range(0.9, 2.2)) + Vector3(0, 0.4, 0)
+		)
 		_box(
 			st,
 			Transform3D(Basis(Vector3.UP, rng.randf() * TAU), p),
@@ -1566,14 +1536,16 @@ func _beacon_tower(holder: Node, id: String, x: float, y: float) -> void:
 			0.6
 		)
 	var mesh: Mesh = b.call("_finish", st, _stone(), "mesh_%s" % id)
-	var box := BoxShape3D.new()
-	box.size = Vector3((half + 0.75) * 2.0, tall, (half + 0.75) * 2.0)
+	var box: CylinderShape3D = b.call("_cyl", half + 0.5, tall)
+	# The door (local +z) faces the knoll, down the camera's side.
+	var knoll: Array = b.call("_clearing", "beacon_knoll")["center"]
+	var door_yaw := _yaw_to(x, y, knoll[0], knoll[1])
 	var node: Node3D = b.call(
 		"_prop_body",
 		holder,
 		"LM_%s" % id,
 		mesh,
-		_xf(x, y, 90.0, 0.3),
+		_xf(x, y, door_yaw - 90.0, 0.3),
 		box,
 		Transform3D(Basis(), Vector3(0, tall * 0.5, 0))
 	)
@@ -1581,7 +1553,7 @@ func _beacon_tower(holder: Node, id: String, x: float, y: float) -> void:
 	# billets and a crust of ash and snow; a black pennon of the court.
 	var ms := SurfaceTool.new()
 	ms.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var c0 := Vector3(0, tall, 0)
+	var c0 := Vector3(0, tall + 0.4, 0)
 	b.call("_tube", ms, [c0, c0 + Vector3(0, 1.4, 0)], [0.07, 0.06], IRON, IRON, 6)
 	for hoop in range(3):
 		var r := 0.45 + hoop * 0.12
@@ -1630,7 +1602,7 @@ func _beacon_tower(holder: Node, id: String, x: float, y: float) -> void:
 		0
 	)
 	# Pennon pole at the north-east corner and a stiff black pennon to the north-east.
-	var pp := Vector3(half - 0.4, tall, -half + 0.4)
+	var pp := Vector3(half - 0.9, tall, -half + 0.9)
 	b.call("_tube", ms, [pp, pp + Vector3(0, 3.0, 0)], [0.04, 0.03], DARK_WOOD, DARK_WOOD, 4)
 	var mmesh: Mesh = b.call("_finish", ms, _metal(), "mesh_%s_cresset" % id)
 	var mi := MeshInstance3D.new()
