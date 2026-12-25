@@ -16,6 +16,9 @@ extends Node3D
 ## - Lighter clips of a blend are followed in silence, so a walk-to-run blend
 ##   never doubles steps and never replays markers when the weights swap.
 ##
+## A body that is moved without clips (starts, stops, turns) reports its steps
+## to on_foot_planted instead. A wind-up that is cut short fades out.
+##
 ## Not followed: ping-pong loops and AnimationPlayer sections.
 
 ## Every marker the bridge fires, also the ones without a sound (contact).
@@ -56,9 +59,23 @@ const BODY_BONE := &"Hips"
 ## The sparth jab is a blunt thrust with the butt, so it sounds like the shield.
 const CLIP_WEAPON := {"shield_": &"targe", "twohand_jab": &"targe"}
 ## Dodge a clip belongs to, by the start of its name.
-const CLIP_DODGE := {"leap_": &"leap", "dash_": &"dash", "blink_": &"blink"}
+const CLIP_DODGE := {"leap": &"leap", "dash": &"dash", "blink": &"blink"}
 ## Second sound when a dodge ends.
 const LAND_LAYER := {&"leap": &"dodge_leap_land", &"dash": &"dodge_dash_settle"}
+## A step this close to a landing is part of it: the landing sound has the feet.
+const LAND_HAS_FEET := 0.05
+## Wind-up events and the event that ends each. Until then the sound is cut
+## short with the move, so a cancelled attack does not keep sounding.
+const WINDUPS := {
+	&"whoosh": &"contact",
+	&"bow:draw": &"bow:release",
+	&"cast:charge": &"cast",
+}
+## Reported steps: ground speed from which they sound like a run, the speed
+## above which the body was teleported, and seconds between steps of one foot.
+const RUN_SPEED := 3.0
+const TELEPORT_SPEED := 40.0
+const PLANT_REPEAT := 0.15
 ## Events with one sound whatever the clip, weapon or ground.
 ## Not listed because they play nothing here: contact, whose hit comes from
 ## HitAudio.on_hit_landed on the same tick, and effort, breath, grip and vocal,
@@ -67,7 +84,6 @@ const FIXED_KEYS := {
 	&"body:fall": &"body_fall",
 	&"bow:draw": &"bow_draw",
 	&"bow:release": &"bow_release",
-	&"cast": &"cast_wand",
 }
 
 
@@ -76,6 +92,8 @@ class Track:
 	var times := PackedFloat64Array()
 	var marked := PackedFloat64Array()
 	var events: Array[StringName] = []
+	## True for a step that a landing sound already covers.
+	var covered: Array[bool] = []
 	var last := 0.0
 	var speed := 0.0
 	var tick := -10
@@ -87,7 +105,7 @@ class Track:
 ## Places each sound at the foot or body that makes it, and reads the ground
 ## there. A clip can carry the body metres from its node. Optional.
 @export var skeleton: Skeleton3D
-## Weapon in the hero's hand: axe, axe_2h, sparth, skean, targe, bow, wand.
+## Weapon in the hero's hand: axe, axe_2h, sparth, skean, targe, bow, wand, staff.
 @export var weapon: StringName = &"axe"
 ## Dodge used by clips that do not name one, such as roll: leap, dash, blink.
 @export var dodge_type: StringName = &"dash"
@@ -117,6 +135,11 @@ var _dominant: Animation
 var _dominant_name: StringName = &""
 var _dominant_since := 0.0
 var _last_heard: Dictionary = {}
+## Wind-up sounds that a cancel would cut: [pool, voice, playback].
+var _windup: Array[Array] = []
+var _windup_event: StringName = &""
+var _ground_speed := 0.0
+var _last_place := Vector3.INF
 
 
 func _ready() -> void:
@@ -145,6 +168,7 @@ func _physics_process(delta: float) -> void:
 ## One step. The game calls it through _physics_process; tests call it directly.
 func tick(delta: float) -> void:
 	_clock += delta
+	_measure_speed(delta)
 	if source == null:
 		return
 	_tick += 1
@@ -152,7 +176,11 @@ func tick(delta: float) -> void:
 	var heaviest := _heaviest()
 	var next: Animation = null if heaviest < 0 else source.animation(heaviest)
 	if _dominant != null and _dominant != next:
-		_finish_dominant(delta)
+		if not _finish_dominant(delta) and not _draw_goes_on(heaviest):
+			cancel_windup()
+		_windup.clear()
+	elif heaviest >= 0 and source.restarted(heaviest):
+		cancel_windup()
 	if next != _dominant:
 		_dominant_since = _clock
 	for i in source.count():
@@ -164,6 +192,34 @@ func tick(delta: float) -> void:
 ## Drops the cached markers. Call it after changing a clip's markers.
 func clear_marker_cache() -> void:
 	_tracks.clear()
+
+
+## Fades out the wind-up now sounding, if any. A cut-short clip does this by
+## itself; call it when an attack is cancelled without another clip starting.
+func cancel_windup() -> void:
+	for held in _windup:
+		var voice: AudioStreamPlayer3D = held[1]
+		# A voice that was handed to a newer sound is no longer ours to stop.
+		if voice.playing and voice.get_stream_playback() == held[2]:
+			(held[0] as HitAudio).fade_out(voice)
+	_windup.clear()
+
+
+## A foot came down outside any clip: side is 0 for left, 1 for right. Connect
+## HeroAnimator.foot_planted. Plays the step and the cloth moving with it, as a
+## walk or a run by how fast the bridge itself moves. Silent while the heard
+## clip brings its own steps, such as a dodge.
+func on_foot_planted(side: int, at: Vector3) -> void:
+	var in_dodge := _by_prefix(CLIP_DODGE, _dominant_name, &"") != &""
+	if _dominant != null and (in_dodge or _has_steps(_track_for(_dominant))):
+		return
+	var event := &"foot:r" if side == 1 else &"foot:l"
+	if _clock - float(_last_heard.get(event, -INF)) < PLANT_REPEAT:
+		return
+	_last_heard[event] = _clock
+	var gait := &"run" if _ground_speed >= RUN_SPEED else &"walk"
+	_play(event, gait, at, 1.0)
+	_play(&"cloth", gait, position_of(&"cloth"), 1.0)
 
 
 ## Sound keys for an event, in play order. Empty when it has no sound.
@@ -178,6 +234,8 @@ func keys_for(event: StringName, clip: StringName, surface: StringName) -> Array
 			keys.append(StringName("foot_%s_%s" % [surface, gait]))
 		&"scuff:l", &"scuff:r":
 			keys.append(StringName("scuff_%s" % surface))
+		&"land" when dodge == &"blink":
+			keys.append(&"dodge_blink_in")
 		&"land":
 			# A dash brakes on its feet; everything else comes down on them.
 			keys.append(StringName(("scuff_%s" if dodge == &"dash" else "land_%s") % surface))
@@ -187,6 +245,12 @@ func keys_for(event: StringName, clip: StringName, surface: StringName) -> Array
 			keys.append(_cloth_key(clip))
 		&"whoosh":
 			keys.append(StringName("whoosh_%s" % _by_prefix(CLIP_WEAPON, clip, weapon)))
+		&"cast:charge":
+			# Only the staff hums while it gathers; the wand just fires.
+			if weapon == &"staff":
+				keys.append(&"staff_hum")
+		&"cast":
+			keys.append(&"cast_staff" if weapon == &"staff" else &"cast_wand")
 		&"dodge":
 			keys.append(_dodge_key(dodge if dodge != &"" else dodge_type, clip))
 	return keys
@@ -197,7 +261,7 @@ func gait_for(clip: StringName) -> StringName:
 	if gait_by_clip.has(clip):
 		return StringName(str(gait_by_clip[clip]))
 	var named := String(clip)
-	if named.begins_with("walk"):
+	if named.contains("walk"):
 		return &"heavy_walk" if named.contains("heavy") else &"walk"
 	if named.begins_with("run") or named.begins_with("jog"):
 		return &"heavy_run" if named.contains("heavy") else &"run"
@@ -228,19 +292,27 @@ func _heaviest() -> int:
 
 
 ## The clip that was heard last tick may have run out since then, with another
-## clip already playing: its last markers still count.
-func _finish_dominant(delta: float) -> void:
+## clip already playing: its last markers still count. True when it ran out.
+func _finish_dominant(delta: float) -> bool:
 	for i in source.count():
 		if source.animation(i) == _dominant:
-			return
+			return false
 	var track := _track_for(_dominant)
 	var reached := track.last + track.speed * delta
 	if _dominant.loop_mode != Animation.LOOP_NONE or track.tick != _tick - 1:
-		return
+		return false
 	if track.speed > 0.0 and reached >= _dominant.length:
 		_fire_span(track, track.last, _dominant.length, false, 0.0, _dominant_name)
-	elif track.speed < 0.0 and reached <= 0.0:
+		return true
+	if track.speed < 0.0 and reached <= 0.0:
 		_fire_span(track, track.last, 0.0, false, 0.0, _dominant_name)
+		return true
+	return false
+
+
+## A bow draw often hands over to a hold or release clip: that is no cancel.
+func _draw_goes_on(next: int) -> bool:
+	return _windup_event == &"bow:draw" and next >= 0 and source.clip_name(next).begins_with("bow_")
 
 
 func _follow(index: int, delta: float, heard: bool) -> void:
@@ -318,27 +390,53 @@ func _fire_span(
 func _fire(track: Track, index: int, clip: StringName, late: float) -> void:
 	var event := track.events[index]
 	event_fired.emit(event, clip, track.marked[index], late)
+	if WINDUPS.get(_windup_event) == event:
+		_windup.clear()
+	if track.covered[index]:
+		return
 	var heard_at: float = _last_heard.get(event, -INF)
 	if _clock - heard_at < _quiet_time(event, track):
 		return
 	if event.begins_with("foot:") and track.cycle > 0.0 and _clock - _dominant_since < STEP_SETTLE:
 		return
 	_last_heard[event] = _clock
-	if combat_audio == null:
-		return
-	var at := position_of(event)
-	var surface := SurfaceProbe.DEFAULT
-	if event in GROUND_EVENTS and probe != null:
-		surface = SurfaceProbe.sound_surface(probe.surface_at(at), wetness >= 0.5)
 	var pitch := 1.0
 	if event.begins_with("foot:") and String(gait_for(clip)).begins_with("heavy"):
 		pitch = HEAVY_PITCH
 	elif event == &"whoosh":
 		pitch = clampf(absf(track.speed), SWING_PITCH.x, SWING_PITCH.y)
+	_play(event, clip, position_of(event), pitch)
+
+
+func _play(event: StringName, clip: StringName, at: Vector3, pitch: float) -> void:
+	if combat_audio == null:
+		return
+	var surface := SurfaceProbe.DEFAULT
+	if event in GROUND_EVENTS and probe != null:
+		surface = SurfaceProbe.sound_surface(probe.surface_at(at), wetness >= 0.5)
+	if WINDUPS.has(event):
+		_windup.clear()
+		_windup_event = event
 	for key in keys_for(event, clip, surface):
 		var pool := world_audio if sfx.bus_for(key) == AudioMix.WORLD else combat_audio
-		if pool.play(key, at, pitch) != null:
-			sound_started.emit(key, event)
+		var voice := pool.play(key, at, pitch)
+		if voice == null:
+			continue
+		sound_started.emit(key, event)
+		if WINDUPS.has(event):
+			_windup.append([pool, voice, voice.get_stream_playback()])
+
+
+func _measure_speed(delta: float) -> void:
+	var step := global_position - _last_place
+	_last_place = global_position
+	var speed := Vector2(step.x, step.z).length() / maxf(delta, 0.0001)
+	if speed < TELEPORT_SPEED:
+		_ground_speed = speed
+
+
+static func _has_steps(track: Track) -> bool:
+	return &"foot:l" in track.events or &"foot:r" in track.events
 
 
 ## Seconds in which the same event is not heard twice.
@@ -362,6 +460,8 @@ func _track_for(animation: Animation) -> Track:
 				track.marked.append(time)
 				track.times.append(maxf(time - EARLY, 0.0))
 				track.events.append(event)
+		for n in track.events.size():
+			track.covered.append(_is_covered(track, n))
 		_tracks[animation] = track
 	return track
 
@@ -378,7 +478,7 @@ func _make_pool(bus: StringName) -> HitAudio:
 
 func _cloth_key(clip: StringName) -> StringName:
 	var named := String(clip)
-	if named.begins_with("walk") or named.begins_with("idle"):
+	if named.contains("walk") or named.begins_with("idle"):
 		return &"cloth_rags_walk"
 	if named.begins_with("run") or named.begins_with("jog"):
 		return &"cloth_rags_run"
@@ -399,3 +499,14 @@ static func _by_prefix(table: Dictionary, clip: StringName, fallback: StringName
 		if clip.begins_with(prefix):
 			return table[prefix]
 	return fallback
+
+
+## True for a step that comes down together with a landing in the same clip.
+static func _is_covered(track: Track, index: int) -> bool:
+	if not track.events[index].begins_with("foot:"):
+		return false
+	for i in track.events.size():
+		var gap := absf(track.marked[i] - track.marked[index])
+		if track.events[i] == &"land" and gap <= LAND_HAS_FEET:
+			return true
+	return false

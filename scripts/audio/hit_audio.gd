@@ -18,6 +18,10 @@ const WEIGHTS: Array[StringName] = [&"light", &"medium", &"heavy"]
 ## starts in that same tick instead of the next one.
 const VOICE_PRIORITY := 1000
 
+## Seconds in which a sound that is cut short fades out: too short to hear as
+## a tail, long enough not to click. PROPOSED (Design, PR 154).
+const CUT_FADE := 0.05
+
 ## Sound key to stream, usually an AudioStreamRandomizer from AudioMix.
 @export var sounds: Dictionary = {}
 ## Most voices one sound key may play at once.
@@ -38,6 +42,8 @@ const VOICE_PRIORITY := 1000
 ## Sound key to its players, kept in start order: the front started
 ## longest ago, the back most recently.
 var _pools: Dictionary = {}
+## Voice to the tween that is fading it out.
+var _fades: Dictionary = {}
 
 
 ## Weight name for an event weight given as Gameplay's int enum or as a
@@ -103,6 +109,19 @@ func play(key: StringName, at: Vector3, pitch: float = 1.0) -> AudioStreamPlayer
 	return player
 
 
+## Fades a playing voice out and stops it. It is free for reuse at once.
+func fade_out(voice: AudioStreamPlayer3D, seconds: float = CUT_FADE) -> void:
+	if not voice.is_inside_tree():
+		voice.stop()
+		return
+	_end_fade(voice)
+	var fade := voice.create_tween()
+	fade.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	fade.tween_property(voice, ^"volume_linear", 0.0, seconds)
+	fade.tween_callback(voice.stop)
+	_fades[voice] = fade
+
+
 ## Number of players created for a key (never above max_voices_per_sound).
 func voice_count(key: StringName) -> int:
 	return (_pools.get(key, []) as Array).size()
@@ -122,12 +141,20 @@ func _take_voice(key: StringName, stream: AudioStream) -> AudioStreamPlayer3D:
 		# Pool full and all busy: steal the voice that started longest ago.
 		player = pool[0]
 		player.stop()
+	_end_fade(player)
 	# Set every time so a swapped sounds[key] is heard on pooled voices too.
 	player.stream = stream
 	# Move the voice to the back so the pool stays in start order.
 	pool.erase(player)
 	pool.append(player)
 	return player
+
+
+func _end_fade(voice: AudioStreamPlayer3D) -> void:
+	if _fades.has(voice):
+		(_fades[voice] as Tween).kill()
+		_fades.erase(voice)
+		voice.volume_db = 0.0
 
 
 func _add_voice(key: StringName, index: int) -> AudioStreamPlayer3D:

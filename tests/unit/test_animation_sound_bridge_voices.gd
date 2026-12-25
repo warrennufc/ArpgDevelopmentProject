@@ -61,6 +61,12 @@ func test_events_play_the_right_keys() -> void:
 		[&"bow:draw", &"bow_shot", &"stone", [&"bow_draw"]],
 		[&"bow:release", &"bow_shot", &"stone", [&"bow_release"]],
 		[&"cast", &"spell_cast_wand", &"stone", [&"cast_wand"]],
+		[&"cast:charge", &"spell_cast_wand", &"stone", []],
+		[&"land", &"leap", &"sand", [&"land_sand", &"dodge_leap_land"]],
+		[&"land", &"dash", &"sand", [&"scuff_sand", &"dodge_dash_settle"]],
+		[&"land", &"blink_in", &"sand", [&"dodge_blink_in"]],
+		[&"foot:l", &"strafe_walk_left", &"sand", [&"foot_sand_walk"]],
+		[&"cloth", &"strafe_walk_left", &"sand", [&"cloth_rags_walk"]],
 		[&"contact", &"sword_a_heavy", &"stone", []],
 	]
 	for case: Array in cases:

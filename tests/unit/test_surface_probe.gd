@@ -109,6 +109,7 @@ func test_wet_ground_reaches_the_footstep() -> void:
 	var steps := AnimationSoundBridge.Track.new()
 	steps.events = [&"foot:l", &"foot:r"]
 	steps.marked = [0.0, 0.0]
+	steps.covered = [false, false]
 	bridge._fire(steps, 0, &"walk", 0.0)
 	bridge.global_position = Vector3(5, 0, 0)
 	bridge._fire(steps, 1, &"walk", 0.0)

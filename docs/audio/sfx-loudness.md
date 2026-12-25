@@ -50,7 +50,8 @@ by `tests/unit/test_combat_sfx.gd`.
 
 | Group | LUFS (100 ms) | Bus |
 | --- | --- | --- |
-| `impact_*` (sparth and 2H axe / axe and targe / skean, arrow, bolt) | -14 / -14.5 / -15 | Combat |
+| `impact_*` (sparth and 2H axe / axe and targe / skean, arrow, wand bolt; the staff bolt is -14.5) | -14 / -14.5 / -15 | Combat |
+| `whoosh_staff`, `cast_staff` / `staff_hum` | -18 / -23 | Combat |
 | `dodge_*` (leap land / starts / dash settle) | -17 / -18 / -22 | Combat |
 | `whoosh_*` (sparth and 2H axe / axe / targe / skean), `cast_wand`, `bow_release` | -17.5 / -18.5 / -19.5 / -20, -18.5, -18 | Combat |
 | `land_*`, `body_fall` | -19, -18 | World, Combat |

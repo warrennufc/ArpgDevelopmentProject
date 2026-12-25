@@ -43,6 +43,7 @@ without opening the glb.
 | `grip` | Weapon drawn, re-gripped or sheathed | Leather and wood or metal handling (Combat) |
 | `dodge` | First moving frame of Warrior Leap, Ranger Dash, Mage Blink | Class dodge sound: Leap push-off, Dash cloth rush, Blink ember crack (Combat) |
 | `bow:draw`, `bow:release` | String starts to bend; string leaves the fingers | Creak of the draw; string snap and arrow hiss (Combat) |
+| `cast:charge` | First frame of a staff wind-up | Staff hum while it gathers; the wand has none (Combat) |
 | `cast` | Spell leaves the hand or staff | Spell sound per skill spec (Combat) |
 | `vocal` | Mobs only: snarl, screech or telegraph cry | Mob voice set for the creature (Combat) |
 | `body:fall` | Hero or mob body hits the ground in a death or knockdown | Body fall on the surface, ichor or bone for Sluagh (Combat) |
@@ -115,6 +116,9 @@ sound in that same tick.
 | Same foot again in a loop | Heard once per 0.25 s, or per 40 % of the loop when it plays faster |
 | First 0.1 s of a walk or run | Steps stay silent while the pose blends in, so tapping move never clicks |
 
+| Attack cut short before its `contact`, `bow:release` or `cast` | The wind-up sound (swing, bow draw, staff hum) fades out in 50 ms (PROPOSED). `cancel_windup()` does the same when no other clip starts |
+| Step within 50 ms of a `land` in the same clip | Only the landing is heard; it has the feet in it |
+
 A swing's sound is pitched with its clip's speed (0.85 to 1.3), so attack speed
 keeps its peak ahead of the hit.
 
@@ -122,6 +126,22 @@ The bridge switches the `AnimationPlayer` to physics ticks. A marker counts as
 reached 0.5 ms early, because rounded times would otherwise cost a whole tick.
 An `AnimationTree` needs its own `ClipSource` (`scripts/audio/clip_source.gd`);
 ping-pong loops and `AnimationPlayer` sections are not followed.
+
+### A body posed by code (`HeroAnimator`, PR 163)
+
+It has no `AnimationPlayer`, so it is hooked up in two places:
+
+- **Dodges** come from their clips. `SoundEventTable.from_clips()` reads the
+  `sound_events` of `hero_dodges.clips.json`; `install_clip()` puts them on each
+  clip once. Every tick of a dodge, call `PosedClipSource.show_clip(name,
+  animation, seconds)` before the bridge runs.
+- **Steps** come from the feet: connect `foot_planted(side, at)` to
+  `on_foot_planted`. That covers loops, starts, stops, turns and pivots, each with
+  its cloth. From 3 m/s they sound like a run. During a dodge the clip's own steps
+  are used instead, so nothing doubles.
+
+Do not give the loops to the source as well: it would then use their clip markers
+instead of the real feet.
 
 `contact` plays nothing by itself. The hit does, on the same tick:
 `HitAudio.on_hit_landed({"weight", "position", "crit", "kill", "weapon"})`. With

@@ -397,6 +397,7 @@ WHOOSH = {
     "axe": (250, 32, 1050, 520, (15, 16, 17, 20), 1.15),
     "axe_2h": (330, 45, 720, 350, (16, 17, 22, 14), 0.85),
     "sparth": (480, 118, 480, 220, (17, 20, 22, 16), 0.68),
+    "staff": (300, 45, 560, 300, (7, 10, 22, 18), 0.8),
 }
 
 
@@ -625,6 +626,55 @@ def impact_wand_bolt(take, rng):
     )
 
 
+# --- Staff: the same dark fire with more wood and weight -------------------------
+
+
+def staff_hum(take, rng):
+    """The staff gathers fire: a low, rough hum in the wood that swells until the bolt leaves."""
+    length = 480
+    t = np.arange(ms(length)) / RATE
+    base = rng.uniform(92, 104)
+    # Partials of a wooden shaft, each beating with a near twin, rising a little.
+    glide = base * (1 + 0.12 * t / t[-1])
+    phase = 2 * np.pi * np.cumsum(glide) / RATE
+    hum = np.zeros(len(t))
+    for ratio, level in ((1, 1.0), (2.02, 0.6), (3.05, 0.38), (4.9, 0.16)):
+        beat = rng.uniform(5, 9) * 2 * np.pi * t
+        hum += level * (np.sin(ratio * phase + rng.uniform(0, 6)) + 0.6 * np.sin(ratio * phase + beat))
+    swell = np.minimum(1, (t / 0.32 + 0.12) ** 1.4) * np.exp(-np.maximum(0, t - 0.33) / 0.05)
+    air = grain(FLARE, length, at=0.3 + 0.08 * take, speed=0.4, low=150, high=2200, sharp=False)
+    return fades(mix(length, (0, 0, unit(hum * swell)), (0, -5, unit(air * swell[: len(air)])), (120, -12, crackle(rng, 300, 8, bunch=0.6))), 12, 90)
+
+
+def cast_staff(take, rng):
+    """The bolt is launched: a deep woody knock, a heave of fire, embers trailing."""
+    s = rng.uniform(0.94, 1.06)
+    return mix(
+        600,
+        (0, -1, click(rng, 400, 3000, 2.5)),
+        (0, -1, grain(WOOD % pick(("wood_slam_04", "wood_hit_08", "wood_slam_02", "wood_hit_09"), take), 160, speed=0.62 * s, low=120, high=4000, decay=36)),
+        (0, 0, thump(rng, 84 * s, 44)),
+        (0, 0, flame(rng, 560, 0.4 * s, 22, 130)),
+        (6, -6, flame(rng, 380, 0.8 * s, 16, 70, low=450, high=4000)),
+        (25, -6, crackle(rng, 540, 18)),
+    )
+
+
+def impact_staff_bolt(take, rng):
+    """The bolt bursts: a body blow under a wide roll of fire that takes the ones beside it."""
+    s = rng.uniform(0.95, 1.05)
+    return mix(
+        650,
+        (0, 0, click(rng, 500, 4000, 3)),
+        (0, -2, grain(WOOD % pick(("wood_slam_01", "wood_slam_03", "wood_cracking_04", "wood_hit_04"), take), 140, speed=0.58 * s, low=120, high=4500, decay=32)),
+        (0, 1, thump(rng, 68 * s, 62)),
+        (0, 0, grain(PUNCH % pick((33, 29, 35, 22), take), 340, speed=0.8 * s, low=58, high=3000, decay=95)),
+        (0, 0, flame(rng, 620, 0.34 * s, 8, 150)),
+        (18, -5, flame(rng, 420, 0.7 * s, 25, 90, low=400, high=3500)),
+        (25, -4, crackle(rng, 600, 30)),
+    )
+
+
 # --- Dodges ---------------------------------------------------------------------
 
 CLOTH_AT = (16.70, 19.20, 25.27, 18.52, 21.00)
@@ -745,6 +795,9 @@ BUILDERS |= {
         bow_release,
         cast_wand,
         impact_wand_bolt,
+        staff_hum,
+        cast_staff,
+        impact_staff_bolt,
         dodge_leap_push,
         dodge_leap_land,
         dodge_dash_rush,

@@ -32,6 +32,7 @@ const EVENTS: Array[StringName] = [
 	&"dodge",
 	&"bow:draw",
 	&"bow:release",
+	&"cast:charge",
 	&"cast",
 	&"vocal",
 	&"body:fall",
@@ -55,6 +56,17 @@ static func load_rig(rig: String) -> SoundEventTable:
 static func from_data(data: Dictionary) -> SoundEventTable:
 	var table := SoundEventTable.new()
 	table.clips = data.get("clips", {})
+	return table
+
+
+## The table inside Animation's <file>.clips.json: clip name to a row whose
+## "sound_events" are in our format. Clips without any are left out.
+static func from_clips(info: Dictionary) -> SoundEventTable:
+	var table := SoundEventTable.new()
+	for clip: String in info:
+		var events: Array = info[clip].get("sound_events", [])
+		if not events.is_empty():
+			table.clips[clip] = {"events": events, "loop": info[clip].get("loop", false)}
 	return table
 
 
@@ -97,6 +109,11 @@ static func add_markers(animation: Animation, events: Array) -> int:
 		var marker := event if seen[event] == 1 else event + SUFFIX + str(seen[event])
 		animation.add_marker(marker, times[i])
 	return sorted.size()
+
+
+## Installs one clip that no AnimationPlayer holds. Returns the markers added.
+func install_clip(clip: StringName, animation: Animation) -> int:
+	return add_markers(animation, clips[clip]["events"]) if clips.has(clip) else 0
 
 
 ## Installs every clip the player has. Returns how many markers were added.

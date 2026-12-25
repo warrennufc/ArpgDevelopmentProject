@@ -92,8 +92,10 @@ func _tone_sfx() -> CombatSfx:
 	var wav := AudioStreamWAV.new()
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
 	wav.mix_rate = 22050
-	wav.data = PackedByteArray()
-	wav.data.resize(22050)
+	# wav.data hands out a copy, so it cannot be resized in place.
+	var silence := PackedByteArray()
+	silence.resize(2 * wav.mix_rate)
+	wav.data = silence
 	for key in sfx.keys():
 		sfx._streams[key] = AudioMix.make_randomizer([wav] as Array[AudioStream])
 	return sfx

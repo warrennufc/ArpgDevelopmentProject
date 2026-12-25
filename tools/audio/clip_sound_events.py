@@ -64,7 +64,7 @@ CLIPS = LOOPS + list(ATTACKS) + sorted(DODGES - set(ATTACKS)) + OTHERS
 
 EVENTS = {
     "foot:l", "foot:r", "scuff:l", "scuff:r", "land", "cloth", "breath", "effort", "whoosh", "contact", "grip",
-    "dodge", "bow:draw", "bow:release", "cast", "vocal", "body:fall"}
+    "dodge", "bow:draw", "bow:release", "cast:charge", "cast", "vocal", "body:fall"}
 
 PLANT_BAND = 0.015  # m above the sole part's own lowest point
 ACTION_BAND = 0.08  # the same in an attack or dodge: the hips sink and carry the planted foot down too

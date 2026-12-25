@@ -257,6 +257,14 @@
    "instant": false,
    "volume_spread_db": 1.0
   },
+  "whoosh_staff": {
+   "variants": 4,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.55,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
   "impact_sparth": {
    "variants": 4,
    "lufs": -14.0,
@@ -329,11 +337,35 @@
    "instant": true,
    "volume_spread_db": 1.0
   },
+  "staff_hum": {
+   "variants": 4,
+   "lufs": -23.0,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "cast_staff": {
+   "variants": 4,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.7,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
   "impact_wand_bolt": {
    "variants": 4,
    "lufs": -15.0,
    "bus": "Combat",
    "max_seconds": 0.6,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "impact_staff_bolt": {
+   "variants": 4,
+   "lufs": -14.5,
+   "bus": "Combat",
+   "max_seconds": 0.7,
    "instant": true,
    "volume_spread_db": 1.0
   }
