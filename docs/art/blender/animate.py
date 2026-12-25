@@ -396,9 +396,314 @@ M_GATHER_DEEP = merge(M_GATHER, {  # the spell is pulled in against the body bef
 # sample_clips.py caches them; retarget() lays them onto our kits.
 MOCAP = {
     # Hold clips built to the weapon hold rules (rules doc section 5, castaway_weapon_holds.glb, PR 54).
+    "warrior": {"idle": "idle_carry", "walk": "walk_heavy_carry", "run": "run_heavy_carry",
+                "attack_basic": "twohand_cut", "sundering_strike": "twohand_chop"},
+    "warrior_alt": {"idle": "idle_shieldready", "walk": "walk_shieldready", "run": "run_jog_100style_shieldready"},
+    "ranger": {"idle": "idle_bowready", "walk": "walk_bowready", "run": "run_jog_100style_bowready"},
+    "ranger_alt": {"idle": "idle_daggerready", "walk": "walk_daggerready", "run": "run_jog_100style_daggerready"},
+    "mage": {"idle": "idle_staff", "walk": "walk_staff", "run": "run_jog_100style_staff"},
+    "mage_alt": {"idle": "idle_wandready", "walk": "walk_wandready", "run": "run_jog_100style_wandready"},
+}
+CLIP_CACHE = os.path.join(OUT, "clipcache.json")
+_CLIPS = {}
+
+
+def clip(name):
+    if not _CLIPS:
+        import json
+        with open(CLIP_CACHE) as f:
+            _CLIPS.update(json.load(f))
+    return _CLIPS[name]
+
+
+LOOPS = ("idle", "walk", "run")
+
+
+def breathe(base, amount=0.03):
+    up = merge(base, {"chest": ((0, base.get("chest", ((0, 0, 1),))[0][1] - amount, 1),) + base.get("chest", ((0, 0, 1),))[1:]})
+    return up
+
+
+# name -> [(time_s, pose)]; contact frames are listed in CONTACT
+ACTIONS = {
+    "warrior": {
+        "idle": [(0, W_READY), (1.0, breathe(W_READY)), (2.0, W_READY)],
+        "attack_basic": [(0, W_READY), (0.18, W_WIND), (0.30, W_COIL), (0.40, W_CHOP), (0.52, W_THROUGH), (0.85, W_READY)],
+        "sundering_strike": [(0, W_READY), (0.15, W_OVERHEAD), (0.45, W_STRAIN), (0.55, W_SLAM), (0.80, W_SLAM), (1.10, W_READY)],
+        "dodge": [(0, W_READY), (0.10, W_CROUCH), (0.25, W_AIR), (0.45, W_SLAM), (0.60, W_SLAM), (0.80, W_READY)],
+    },
+    "ranger": {
+        "idle": [(0, R_READY), (1.0, breathe(R_READY)), (2.0, R_READY)],
+        "attack_basic": [(0, R_READY), (0.12, R_NOCK), (0.27, R_DRAW), (0.35, R_LOOSE), (0.65, R_READY)],
+        "blast_shot": [(0, R_READY), (0.12, R_NOCK), (0.33, R_DRAW), (0.47, R_DEEP), (0.55, R_LOOSE), (0.75, R_LOOSE), (1.0, R_READY)],
+        "dodge": [(0, R_READY), (0.06, R_DASH), (0.30, R_DASH), (0.45, R_READY)],
+    },
+    "mage": {
+        "idle": [(0, M_READY), (1.0, breathe(M_READY)), (2.0, M_READY)],
+        "attack_basic": [(0, M_READY), (0.22, M_THRUST_WIND), (0.32, M_THRUST), (0.45, M_THRUST), (0.70, M_READY)],
+        "fireball": [(0, M_READY), (0.15, M_GATHER), (0.45, M_GATHER_DEEP), (0.52, M_PUSH), (0.75, M_PUSH), (1.0, M_READY)],
+        "dodge": [(0, M_READY), (0.08, M_BLINK), (0.22, M_BLINK), (0.40, M_READY)],
+    },
+    "warrior_alt": {
+        "idle": [(0, WS_READY), (1.0, breathe(WS_READY)), (2.0, WS_READY)],
+        "attack_basic": [(0, WS_READY), (0.12, WS_WIND), (0.22, WS_COIL), (0.30, WS_CHOP), (0.40, WS_THROUGH), (0.60, WS_READY)],
+        "sundering_strike": [(0, WS_READY), (0.12, WS_OVER), (0.33, WS_OVER), (0.43, WS_SLAM), (0.70, WS_SLAM), (1.16, WS_READY)],
+        "dodge": [(0, WS_READY), (0.10, WS_CROUCH), (0.25, WS_AIR), (0.45, WS_SLAM), (0.60, WS_SLAM), (0.80, WS_READY)],
+    },
+    "ranger_alt": {
+        "idle": [(0, RD_READY), (1.0, breathe(RD_READY)), (2.0, RD_READY)],
+        "attack_basic": [(0, RD_READY), (0.10, RD_WIND), (0.18, RD_SLASH), (0.26, RD_SLASH), (0.40, RD_READY)],
+        "blast_shot": [(0, RD_READY), (0.30, RD_THROW_WIND), (0.40, RD_THROW_WIND), (0.45, RD_THROW), (0.60, RD_THROW), (0.80, RD_READY)],
+        "dodge": [(0, RD_READY), (0.06, RD_DASH), (0.30, RD_DASH), (0.45, RD_READY)],
+    },
+    "mage_alt": {
+        "idle": [(0, MW_READY), (1.0, breathe(MW_READY)), (2.0, MW_READY)],
+        "attack_basic": [(0, MW_READY), (0.12, MW_WIND), (0.20, MW_FLICK), (0.28, MW_FLICK), (0.45, MW_READY)],
+        "fireball": [(0, MW_READY), (0.15, MW_GATHER), (0.45, MW_GATHER), (0.52, MW_PUSH), (0.75, MW_PUSH), (1.0, MW_READY)],
+        "dodge": [(0, MW_READY), (0.08, M_BLINK), (0.22, M_BLINK), (0.40, MW_READY)],
+    },
+    "sluagh": {
+        "idle": [(0, E_IDLE), (0.8, breathe(E_IDLE, -0.06)), (1.6, E_IDLE)],
+        "hit_light": [(0, E_IDLE), (0.05, E_FLINCH), (0.35, E_IDLE)],
+        "hit_heavy": [(0, E_IDLE), (0.05, E_STAGGER), (0.40, E_STAGGER), (0.85, E_IDLE)],
+        "death": [(0, E_IDLE), (0.08, E_STAGGER), (0.55, E_FALL), (2.0, E_FALL)],
+    },
+}
+for _cls, _clips in MOCAP.items():
+    for _action, _name in _clips.items():
+        ACTIONS[_cls][_action] = "mocap:" + _name
+CONTACT = {"attack_basic": {"warrior": 0.50, "ranger": 0.35, "mage": 0.32,
+                            "warrior_alt": 0.30, "ranger_alt": 0.18, "mage_alt": 0.20},
+           "blast_shot_daggers": 0.45,
+           "sundering_strike": 0.43, "blast_shot": 0.55, "fireball": 0.52}
+
+
+GRIP = {"warrior": {"Right": 1.3, "Left": 1.2}, "ranger": {"Left": 1.3, "Right": 0.7},
+        "mage": {"Right": 1.3, "Left": 0.2}, "sluagh": {"Left": 0.8, "Right": 0.8},
+        "warrior_alt": {"Right": 1.3, "Left": 1.2}, "ranger_alt": {"Right": 1.3, "Left": 1.3},
+        "mage_alt": {"Right": 1.3, "Left": 0.15}}
+
+
+# Smoothing (M 2026-12-18: "smooth and fluid, no jitter or stutter").
+# A pose held across two keys is a dead stop that reads as a stutter, so the
+# second key of a hold drifts HOLD_DRIFT of the way toward the next pose and
+# the first key overshoots OVERSHOOT past the strike (follow-through).
+# Pass-through keys get unclamped auto handles so speed carries through them;
+# holds and ends keep clamped handles so nothing wobbles at rest. The head and
+# neck trail the body by 33-66 ms (overlapping action); they drive no
+# other bone, so weapon contact frames are unchanged.
+CLOTH = ("Skirt", "Cape")
+HOLD_DRIFT = 0.22
+OVERSHOOT = 0.08
+
+
+def _continuous_quats(arm, prev):
+    """Flip quaternions that changed hemisphere, so no key spins the long way."""
+    for pb in arm.pose.bones:
+        q = pb.rotation_quaternion
+        last = prev.get(pb.name)
+        if last is not None and q.dot(last) < 0.0:
+            pb.rotation_quaternion = -q
+        prev[pb.name] = pb.rotation_quaternion.copy()
+
+
+def _smooth_action(act, arm, keys):
+    """Moving holds, follow-through and handle types for one baked action."""
+    slot = arm.animation_data.action_slot
+    bag = anim_utils.action_get_channelbag_for_slot(act, slot)
+    n = len(keys)
+    holds = [i for i in range(1, n) if keys[i][1] is keys[i - 1][1]]
+    for fc in bag.fcurves:
+        pts = fc.keyframe_points
+        if len(pts) != n:
+            continue
+        vals = [p.co[1] for p in pts]
+        for i in holds:
+            if i + 1 < n:
+                pts[i].co[1] = vals[i] + HOLD_DRIFT * (vals[i + 1] - vals[i])
+            if i - 2 >= 0:
+                pts[i - 1].co[1] = vals[i - 1] + OVERSHOOT * (vals[i - 1] - vals[i - 2])
+        for i, p in enumerate(pts):
+            p.interpolation = "BEZIER"
+            hold = i in holds or (i + 1) in holds
+            kind = "AUTO_CLAMPED" if i in (0, n - 1) or hold else "AUTO"
+            p.handle_left_type = kind
+            p.handle_right_type = kind
+        bone_name = fc.data_path.split('"')[1] if '"' in fc.data_path else ""
+        lag = mechanics.chain_shift(act.name, bone_name)
+        fits = pts[n - 2].co[0] + lag < pts[n - 1].co[0] and pts[1].co[0] + lag > pts[0].co[0]
+        if lag and n > 2 and fits:
+            for p in list(pts)[1:-1]:
+                p.co[0] += lag
+                p.handle_left[0] += lag
+                p.handle_right[0] += lag
+        fc.update()
+
+
+
+
+def _make_cyclic(act, arm):
+    """Loops: cycle-aware auto handles, so the last frame flows into the first."""
+    bag = anim_utils.action_get_channelbag_for_slot(act, arm.animation_data.action_slot)
+    for fc in bag.fcurves:
+        if not any(m.type == "CYCLES" for m in fc.modifiers):
+            fc.modifiers.new("CYCLES")
+        for p in fc.keyframe_points:
+            p.handle_left_type = p.handle_right_type = "AUTO"
+        fc.update()
+
+
+def _frame_of(t):
+    return 1 + round(t * FPS)
+
+
+FIX = {}  # class -> [(bone, 3x3 grip correction)], filled by _grip_fix
+
+
+def _grip_fix(arm, cls):
+    """Ranger: turn the bow hand so the stave stands upright across the shot at full draw.
+
+    The bow keeps its modelled offset to the hand from the art pipeline, which leans
+    the stave ~50 degrees forward with these hand aims; one fixed correction in the
+    hand's own space puts it upright in every pose (like adjusting a real grip).
+    """
+    if cls != "ranger" or mechanics.BOW not in bpy.data.objects:
+        return
+    set_pose(arm, merge(R_DRAW, {"_grip": GRIP[cls]}))
+    bpy.context.view_layer.update()
+    bow = bpy.data.objects[mechanics.BOW]
+    pts = [bow.matrix_world @ v.co for v in bow.data.vertices]
+    low, high = min(pts, key=lambda p: p.z), max(pts, key=lambda p: p.z)
+    axis = (high - low).normalized()
+    pb = arm.pose.bones
+    shot = (pb["LeftHand"].head - pb["LeftUpperArm"].head).normalized()
+    up = Vector((0, 0, 1))
+    want = (up - shot * up.dot(shot)).normalized()
+    world = axis.rotation_difference(want).to_matrix()
+    hand = pb["LeftHand"].matrix.to_3x3()
+    FIX[cls] = [("LeftHand", hand.inverted() @ world @ hand)]
+    for p in arm.pose.bones:
+        p.matrix_basis = Matrix.Identity(4)
+
+
+def _setup_bow(arm, cls):
+    """Ranger: bendable string + Draw shape key, anchored at the deepest draw."""
+    if cls != "ranger" or mechanics.BOW not in bpy.data.objects:
+        return None
+    set_pose(arm, merge(R_DEEP, {"_grip": GRIP[cls], "_fix": FIX.get(cls, ())}))
+    bpy.context.view_layer.update()
+    pb = arm.pose.bones
+    palm = pb["RightHand"].head.lerp(pb["RightMiddleProximal"].head, 0.9)
+    rig = mechanics.build_bow(arm, arm.matrix_world @ palm)
+    for p in arm.pose.bones:
+        p.matrix_basis = Matrix.Identity(4)
+    return rig
+
+
+def _walk(bone_):
+    yield bone_
+    for child in bone_.children:
+        yield from _walk(child)
+
+
+def _roll_fix(rest_t, data):
+    """Per bone: our rest frame expressed in the clip bone's frame (swing + roll)."""
+    fix = {}
+    for name, rows in data["rest"].items():
+        if name not in rest_t or name in ("Root", "LeftEye", "RightEye", "Jaw"):
+            continue
+        rs, rt = Matrix(rows), rest_t[name]
+        swing = rt.col[1].rotation_difference(rs.col[1]).to_matrix()
+        fix[name] = rs.inverted() @ (swing @ rt)  # roll-only, in the clip bone's frame
+    return fix
+
+
+# Our kit's name for a weapon -> the clip glb's name (PR 54 castaway_weapon_holds.glb).
+SEAT_ALIAS = {"MainHand_Longbow": "OffHand_Bow"}
+# PR 54's PLACEHOLDER staff runs butt-first along its +Z; ours runs shard-first, so turn ours end for end.
+SEAT_FLIP = {"MainHand_Staff"}
+
+
+HELD = ("MainHand_", "OffHand_")
+SEAT_BOX = {}  # held item -> its art-pipeline bounding box corners (local), the seat reference
+SEAT_HEAD = {}  # held item -> +1/-1: which end of its long axis carries the head (the wider end)
+
+
+def _head_sign(ob):
+    """+1 when the wider end (axe head, blade) is at the +end of the long axis, else -1."""
+    pts = [v.co for v in ob.data.vertices]
+    ext = [max(p[i] for p in pts) - min(p[i] for p in pts) for i in range(3)]
+    ax = ext.index(max(ext))
+    lo, hi = min(p[ax] for p in pts), max(p[ax] for p in pts)
+    band = (hi - lo) * 0.2
+
+    def width(sel):
+        if not sel:
+            return 0.0
+        return max(max(p[i] for p in sel) - min(p[i] for p in sel) for i in range(3) if i != ax)
+    top = width([p for p in pts if p[ax] > hi - band])
+    bot = width([p for p in pts if p[ax] < lo + band])
+    return 1.0 if top >= bot else -1.0
+
+
+def add_grip_bones(arm):
+    """Give every held item its own grip bone (a child of the bone it hangs on).
+
+    A grip bone starts exactly on its parent, so an unkeyed or identity grip
+    is the art pipeline's seat and the hand-keyed skills keep their look.
+    Retargeted clips key it to the clip's own seat (seat_pose), so the same
+    weapon can sit in the hand the way PR 54's grip planner put it. These are
+    the grip_main / grip_off sockets of spec 0004. Returns {object: grip bone}.
+    """
+    held = [ob for ob in bpy.data.objects
+            if ob.type == "MESH" and ob.name.startswith(HELD) and ob.parent == arm and ob.parent_type == "BONE"]
+    if not held:
+        return {}
+    keep = {ob.name: ob.matrix_world.copy() for ob in held}
+    for ob in held:  # before _setup_bow rebuilds the bow string, which moves the box
+        SEAT_BOX[ob.name] = [Vector(c) for c in ob.bound_box]
+        SEAT_HEAD[ob.name] = _head_sign(ob)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="EDIT")
+    eb = arm.data.edit_bones
+    for parent in sorted({ob.parent_bone for ob in held}):
+        name = parent + "Grip"
+        if name in eb:
+            continue
+        p_ = eb[parent]
+        g = eb.new(name)
+        g.head, g.tail, g.roll = p_.head.copy(), p_.tail.copy(), p_.roll
+        g.parent = p_
+        g.use_deform = False
+    bpy.ops.object.mode_set(mode="OBJECT")
+    out = {}
+    for ob in held:
+        ob.parent_bone = ob.parent_bone if ob.parent_bone.endswith("Grip") else ob.parent_bone + "Grip"
+        bpy.context.view_layer.update()
+        ob.matrix_world = keep[ob.name]
+        out[ob.name] = ob.parent_bone
+    bpy.context.view_layer.update()
+    return out
+
+
+# Hold tuning on top of PR 54's hold clips, picked by M's 8-way swarm (20-21 Dec, five rounds of 8):
+# the bow turned string-toward-the-archer with the fist on the stave, and the two-handed axe held out
+# from the body at its balance. HOLD_VARIANT=<json> overrides it for the next swarm.
+HOLD_TUNE = {
+    # WRIST STRAIGHT (M, 21 Dec 15:09: "the wrist angle should be locked in line with the arm", only the
+    # fingers angle round a handle). The source holds (PR 54) lock every weapon wrist straight on the arms
+    # M approved and carry the 2H axe's old kit extras. mechanics.straight_wrists keeps each listed wrist
+    # straight (forearm roll round the forearm's own axis) on this kit's retarget. Seat turns must keep a
+    # closed fist: the handle stays within 25 deg of the knuckle line (Design check 25 Dec). "shift" (m, in
+    # the hand bone's frame, per item) puts each handle where the source fist holds it, scaled to our
+    # ~30% larger kit hands (gripfix: was 2-4 cm out of the fist). straight_tune: swing_cost (1.0 = elbow
+    # stays put), move (frame-to-frame smoothness), slack, roll_max, seat_max/seat_cost, "Left"/"Right".
     # 2H axe: the haft shift moves the left fist too ("off_hand", off-hand frame); relax re-rolls it
-    "warrior": {"shift": {"MainHand_Sparth": [-0.0085, 0.0358, 0.009], "off_hand": [-0.0104, 0.0065, -0.0198]},
-              "relax": {"swing_cost": 0.3, "swing_move": 3, "swing_range": 60}},
+    # (one offset for all gaits, the run's: standing with the source offset put the thumb base on the haft);
+    # relax "move" keeps the re-rolled left hand smooth (one-frame turns under ~1 deg)
+    "warrior": {"shift": {"MainHand_Sparth": [-0.0085, 0.0358, 0.009], "off_hand": [-0.0085, -0.0006, -0.0166]},
+                "relax": {"swing_cost": 0.3, "swing_move": 3, "swing_range": 60, "Left": {"move": 1.5}},
+                "run": {"relax": {"swing_cost": 0.3, "swing_move": 3, "swing_range": 60, "Left": {"move": 4}}}},
     # one-handed axe: arm 10 deg out (M 21 Dec 12:00); hanging vs forward carry waits on M's choice
     "warrior_alt": {"open": {"right": {"abduct": 10}},
                   "straight": ["Right"],
