@@ -1,6 +1,6 @@
 """Mock-up boards for the hero variants: one board for the heroes, one for the heroines.
 
-python3 heroes/board.py RENDER_PREFIX OUT_DIR
+python3 heroes/board.py RENDER_PREFIX OUT_DIR [MALE_GLOB FEMALE_GLOB]
 Reads RENDER_PREFIX<id>_face.png / _side.png / _body.png (heroes/mockup_render.py) for every hero file
 in heroes/ and writes OUT_DIR/heroes_male.png and OUT_DIR/heroes_female.png.
 """
@@ -13,6 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PREFIX, OUT = sys.argv[1], sys.argv[2]
+GLOBS = sys.argv[3:5] if len(sys.argv) > 4 else ["m*_*.json", "f*_*.json"]  # hero files per board
 TH = 560  # tile height
 BG = (14, 18, 28)
 
@@ -43,8 +44,8 @@ def tile(hid, hero):
     return t
 
 
-def board(sex, title, path):
-    hs = sorted(glob.glob(os.path.join(HERE, "%s*_*.json" % sex[0])))
+def board(pattern, title, path):
+    hs = sorted(glob.glob(os.path.join(HERE, pattern)))
     tiles = [tile(os.path.basename(h)[:-5], json.load(open(h))) for h in hs]
     tiles = [t for t in tiles if t.width > 50]
     cols = 2
@@ -61,7 +62,7 @@ def board(sex, title, path):
     print("WROTE", path, b.size)
 
 
-board("male", "Emberfall heroes: mock-ups (same skeleton, rig and castaway rags as the heroines)",
+board(GLOBS[0], "Emberfall heroes: look-dev mock-ups (castaway rags)",
       os.path.join(OUT, "heroes_male.png"))
-board("female", "Emberfall heroines: mock-ups (same skeleton, rig and castaway rags as the heroes)",
+board(GLOBS[1], "Emberfall heroines: look-dev mock-ups (castaway rags)",
       os.path.join(OUT, "heroes_female.png"))

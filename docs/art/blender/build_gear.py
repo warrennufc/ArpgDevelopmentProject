@@ -1070,6 +1070,7 @@ HAIRLINE = 0.026  # plane height above the brows (m); the sloped forehead puts t
 #   ponytail  swept back, tied a little higher, long tail down the back (TAIL m below the tie)
 #   loose     no tie: falls from a parting over the skull and hangs to LENGTH m from the crown
 #   crop      short, swept back, no tie
+#   (loose + "tuck": true runs the hair back over the ears and behind them instead of over them)
 HERO = json.load(open(os.environ["EMBER_HERO"])) if os.environ.get("EMBER_HERO") else {}
 HAIR_COL = tuple(HERO.get("hair_col", HAIR_COL))
 HAIRLINE = HERO.get("hairline", HAIRLINE)
@@ -1148,8 +1149,22 @@ def castaway_hair():
     skin_tree = BVHTree.FromObject(BODY, bpy.context.evaluated_depsgraph_get())
     neck_z = h0.z - 0.05
 
+    # loose hair tucked behind the ears (hero key "tuck"): strands that reach the ear on the side of
+    # the head run back over its top and fall behind it, instead of draping over it (a dark lump)
+    tuck = bool(HERO.get("tuck")) and HAIR_STYLE == "loose"
+    if tuck:
+        tvs = [v.co for v in BODY.data.vertices if h0.z < v.co.z < h0.z + 0.45 * H and abs(v.co.x) > 0.06]
+        tuck_c = sum(tvs, Vector()) / max(1, len(tvs))
+        tuck_back, tuck_top, tuck_low = tuck_c.y + 0.026, tuck_c.z + 0.036, tuck_c.z - 0.05
+
     def loose_flow(p, nrm, d, i, rng):  # lies along the skull away from the parting, then hangs
         loc, n2, _, dist = skin_tree.find_nearest(p)
+        if tuck and abs(p.x) > 0.045 and p.y < tuck_back and tuck_low < p.z < tuck_top + 0.012 \
+                and p.y > cy - 0.075:  # on the side of the head in front of the ear's back: go back
+            t = Vector((math.copysign(0.12, p.x), 1.0, -0.12 if p.z > tuck_top else 0.05))
+            if n2 is not None:
+                t = t - n2 * min(0.0, t.dot(n2))
+            return (t.normalized() * 0.85 + d * 0.15).normalized()
         if dist is None or (dist > 0.02 and p.y > cy - 0.06) or p.z < ear - 0.01 and p.y > cy - 0.06:
             # off the skull behind the face: straight down, a little back
             return Vector((rng.uniform(-0.04, 0.04), 0.12, -1)).normalized()
@@ -1199,7 +1214,7 @@ def castaway_hair():
     def top_len(p, rng):  # every lock reaches the tie, then the same tail: the tail ends level
         if HAIR_STYLE == "loose":  # tips end on one soft line: crown-to-tip length, shorter at the face
             front = min(1.0, max(0.0, (cy - 0.04 - p.y) / 0.06))
-            return max(0.06, HAIR_LENGTH - (top - p.z) - 0.1 * front) * rng.uniform(0.94, 1.06)
+            return max(0.06, HAIR_LENGTH - (top - p.z) - 0.1 * front) * rng.uniform(0.86, 1.08)
         if HAIR_STYLE == "crop":
             return rng.uniform(0.03, 0.05)
         return ((tie - p).length * 1.05 + HAIR_TAIL) * rng.uniform(0.95, 1.05)

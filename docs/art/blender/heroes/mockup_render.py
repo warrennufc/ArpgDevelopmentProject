@@ -29,6 +29,7 @@ ap.add_argument("hero")
 ap.add_argument("out")
 ap.add_argument("--samples", type=int, default=64)
 ap.add_argument("--only", default="")  # face,side,body
+ap.add_argument("--scale", type=float, default=1.0)  # resolution scale (quick look-dev passes)
 args = ap.parse_args(argv)
 HERO = json.load(open(args.hero))
 
@@ -40,23 +41,106 @@ import poses  # noqa: E402
 poses.apply(arm, "relaxed")
 bpy.context.view_layer.update()
 
-# ---------------------------------------------------------------- skin: a little subsurface
+# ---------------------------------------------------------------- skin: believable, not waxy
+# Thin, short-radius subsurface (a wide one turns skin to wax), a broken-up roughness so the face has
+# no single plastic sheen, a slightly calmer saturation (the warm key adds plenty of orange), and a
+# faint blotchy colour variation (redder cheeks and nose, cooler hollows) that real skin always has.
+def skin_look(m):
+    nt = m.node_tree
+    p = nt.nodes.get("Principled BSDF")
+    if not p:
+        return
+    p.inputs["Subsurface Weight"].default_value = 0.22
+    p.inputs["Subsurface Radius"].default_value = (1.0, 0.38, 0.22)
+    p.inputs["Subsurface Scale"].default_value = 0.0035
+    p.inputs["Coat Weight"].default_value = 0.0
+    p.inputs["Specular IOR Level"].default_value = 0.42
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 260.0  # pores / fine sheen break-up (object space, metres)
+    nz.inputs["Detail"].default_value = 3.0
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    rr = nt.nodes.new("ShaderNodeMapRange")
+    rr.inputs["To Min"].default_value, rr.inputs["To Max"].default_value = 0.5, 0.68
+    nt.links.new(nz.outputs["Fac"], rr.inputs["Value"])
+    nt.links.new(rr.outputs["Result"], p.inputs["Roughness"])
+    src = p.inputs["Base Color"].links[0].from_socket if p.inputs["Base Color"].is_linked else None
+    if src is None:
+        return
+    hs = nt.nodes.new("ShaderNodeHueSaturation")
+    hs.inputs["Hue"].default_value = 0.497  # a hair toward rose, away from orange
+    hs.inputs["Saturation"].default_value = 0.9
+    hs.inputs["Value"].default_value = 0.98
+    nt.links.new(src, hs.inputs["Color"])
+    bl = nt.nodes.new("ShaderNodeTexNoise")
+    bl.inputs["Scale"].default_value = 28.0  # blotches a couple of cm across
+    bl.inputs["Detail"].default_value = 2.0
+    nt.links.new(tc.outputs["Object"], bl.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = 0.35, 0.65
+    ramp.color_ramp.elements[0].color = (0.95, 0.97, 1.0, 1)
+    ramp.color_ramp.elements[1].color = (1.04, 0.95, 0.93, 1)
+    nt.links.new(bl.outputs["Fac"], ramp.inputs["Fac"])
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = "MULTIPLY"
+    mix.inputs["Factor"].default_value = 1.0
+    nt.links.new(hs.outputs["Color"], mix.inputs["A"])
+    nt.links.new(ramp.outputs["Color"], mix.inputs["B"])
+    nt.links.new(mix.outputs["Result"], p.inputs["Base Color"])
+
+
 for m in bpy.data.materials:
     if m.name.startswith("Skin") and m.node_tree:
-        p = m.node_tree.nodes.get("Principled BSDF")
-        if p:
-            p.inputs["Subsurface Weight"].default_value = 0.15
-            p.inputs["Subsurface Radius"].default_value = (1.0, 0.35, 0.2)
-            p.inputs["Subsurface Scale"].default_value = 0.006
-            p.inputs["Roughness"].default_value = 0.6
-            p.inputs["Coat Weight"].default_value = 0.0
-            p.inputs["Coat Roughness"].default_value = 0.35
+        skin_look(m)
+
+
+# ---------------------------------------------------------------- eyes: wet, and shaded by the lid
+# A bare eyeball lit evenly reads as a stare. Real eyes sit in the shadow of the upper lid and lashes:
+# darken the top of the eyeball (rest-space height, stored before the pose deforms it), dim the
+# sclera a little and give it a wet, glossy surface.
+def eye_look():
+    for eo in [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("Body_Eye")]:
+        me = eo.data
+        r = max(v.co.length for v in me.vertices) or 0.012
+        if "rest_up" not in me.attributes:
+            a = me.attributes.new("rest_up", "FLOAT", "POINT")
+            a.data.foreach_set("value", [v.co.z / r for v in me.vertices])
+        for m in me.materials:
+            if not m or not m.node_tree or m.get("lid_shade"):
+                continue
+            m["lid_shade"] = 1
+            nt = m.node_tree
+            p = nt.nodes.get("Principled BSDF")
+            if not p or not p.inputs["Base Color"].is_linked:
+                continue
+            src = p.inputs["Base Color"].links[0].from_socket
+            at = nt.nodes.new("ShaderNodeAttribute")
+            at.attribute_name = "rest_up"
+            ramp = nt.nodes.new("ShaderNodeValToRGB")
+            ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = 0.05, 0.6
+            ramp.color_ramp.elements[0].color = (0.86, 0.85, 0.84, 1)
+            ramp.color_ramp.elements[1].color = (0.42, 0.4, 0.4, 1)
+            nt.links.new(at.outputs["Fac"], ramp.inputs["Fac"])
+            mix = nt.nodes.new("ShaderNodeMix")
+            mix.data_type = "RGBA"
+            mix.blend_type = "MULTIPLY"
+            mix.inputs["Factor"].default_value = 1.0
+            nt.links.new(src, mix.inputs["A"])
+            nt.links.new(ramp.outputs["Color"], mix.inputs["B"])
+            nt.links.new(mix.outputs["Result"], p.inputs["Base Color"])
+            p.inputs["Roughness"].default_value = 0.08
+            p.inputs["Coat Weight"].default_value = 0.6
+            p.inputs["Coat Roughness"].default_value = 0.03
+
+
+eye_look()
 
 # ---------------------------------------------------------------- strand hair from the hair cards
 col = HERO.get("hair_col", (0.075, 0.046, 0.027))
 
 
-def hair_mat(name, melanin, redness, rand=0.12, rough=0.32):
+def hair_mat(name, melanin, redness, rand=0.12, rough=0.44):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -69,17 +153,18 @@ def hair_mat(name, melanin, redness, rand=0.12, rough=0.32):
     h.inputs["Melanin Redness"].default_value = redness
     h.inputs["Roughness"].default_value = rough
     h.inputs["Radial Roughness"].default_value = 0.5
-    h.inputs["Coat"].default_value = 0.1
+    h.inputs["Coat"].default_value = 0.0
     h.inputs["Random Color"].default_value = rand  # per-strand variation: natural, not a dyed block
-    h.inputs["Random Roughness"].default_value = 0.2
+    h.inputs["Random Roughness"].default_value = 0.3
     nt.links.new(h.outputs[0], nt.nodes["Material Output"].inputs["Surface"])
     return m
 
 
-HUG_MIN, HUG = 0.006, 0.5
+HUG_MIN, HUG = 0.007, 0.55
 
 
 def cards_to_strands(ob, per_card, mat):
+    body_ob = bpy.data.objects["Body"]
     segs = int(ob.get("card_segs", 8))
     nr = segs + 1
     dg = bpy.context.evaluated_depsgraph_get()
@@ -89,29 +174,84 @@ def cards_to_strands(ob, per_card, mat):
     ev.to_mesh_clear()
     n_cards = len(V) // (2 * nr)
     V = V[: n_cards * 2 * nr].reshape(n_cards, nr, 2, 3)
+    # a few game cards spike off the head (one segment many times longer than the rest); a
+    # strand grown along one reads as a bright loop in the air: leave those cards out
+    # A few also fold back on themselves over the crown (a step forward, then a hairpin back) or rise
+    # above the skull; strands along those read as bright wire loops in the air.
+    st = np.linalg.norm(np.diff(V[:, :, 0], axis=1), axis=2)
+    ok = st.max(1) < 2.5 * np.median(st, 1) + 0.01
+    E = V[:, :, 0]
+    D = np.diff(E, axis=1)
+    D = D / np.maximum(np.linalg.norm(D, axis=2, keepdims=True), 1e-9)
+    turn = (D[:, 1:] * D[:, :-1]).sum(2)
+    on_scalp = E[:, 1:-1, 2] > head_z + 0.06
+    skull_top = max((body_ob.matrix_world @ v.co).z for v in body_ob.data.vertices)
+    ok &= ~((turn < -0.3) & on_scalp).any(1) & (V[..., 2].max(axis=(1, 2)) < skull_top + 0.018)
+    print("strand hair: left out %d of %d game cards (spikes / hairpins)" % ((~ok).sum(), len(V)))
+    V = V[ok]
+    n_cards = len(V)
     rng = np.random.default_rng(3)
     # per_card strands across each card, tips cut unevenly; one Curves (hair) object, which Cycles
     # renders natively as thin hair curves
     t = rng.random((n_cards, per_card, 1, 1))
     P = V[:, None, :, 0] * (1 - t) + V[:, None, :, 1] * t  # (cards, strands, nr, 3)
+    # each card's strands gather toward its centre line toward the tips: locks with a little air
+    # between them at the ends, instead of one even sheet (the helmet look)
+    C = V.mean(2)[:, None]
+    P = P + (C - P) * (0.5 * (np.arange(nr) / (nr - 1)) ** 1.3)[None, None, :, None]
     jit = rng.normal(0, 0.0016, (n_cards, per_card, 1, 3)) * (0.4 + np.arange(nr) / nr)[None, None, :, None]
     P = (P + jit).reshape(-1, nr, 3)
     # the game's cards stack in layers off the scalp; real hair lies closer: pull every point toward
-    # the skin, keeping a 6 mm minimum, so the hair hugs the skull instead of standing off like a cap
+    # the skin, keeping a 7 mm minimum, so the hair hugs the skull instead of standing off like a cap.
+    # Behind the face it hugs the convex hull of the head instead of the skin: pulled onto the skin
+    # the strands wrapped round each ear and drew a dark ear-shaped lump; real hair bridges the ear.
+    import bmesh
     from mathutils.bvhtree import BVHTree
     body = bpy.data.objects["Body"]
     bev = body.evaluated_get(dg)
     bme = bev.to_mesh()
     bme.transform(body.matrix_world)
     tree = BVHTree.FromPolygons([v.co.copy() for v in bme.vertices], [list(f.vertices) for f in bme.polygons])
+    hb_ = bmesh.new()
+    for v in bme.vertices:
+        if v.co.z > head_z - 0.03:
+            hb_.verts.new(v.co)
+    bmesh.ops.convex_hull(hb_, input=hb_.verts)
+    for v in [v for v in hb_.verts if not v.link_faces]:
+        hb_.verts.remove(v)
+    bmesh.ops.recalc_face_normals(hb_, faces=hb_.faces)
+    hull = BVHTree.FromBMesh(hb_)
+    hb_.free()
     bev.to_mesh_clear()
+    face_y = head_y - 0.035
     flat = P.reshape(-1, 3)
     for i in range(len(flat)):
         q = Vector(flat[i].tolist())
-        loc, nrm, _, d = tree.find_nearest(q)
+        t_ = hull if q.y > face_y and q.z > head_z - 0.03 else tree
+        loc, nrm, _, d = t_.find_nearest(q)
+        if loc is not None and t_ is hull and (q - loc).dot(nrm) < 0:  # inside the hull: push out
+            flat[i] = np.array(loc + nrm * HUG_MIN)
+            continue
         if loc is not None and d > HUG_MIN and d < 0.06:
             flat[i] = np.array(loc + (q - loc) * ((HUG_MIN + (d - HUG_MIN) * HUG) / d))
+        elif loc is not None and t_ is hull and d >= 0.06:  # a stray card flung off the crown
+            flat[i] = np.array(loc + (q - loc) * (0.02 / d))
     P = flat.reshape(P.shape)
+    # flyaways: a few strands lift and wander toward their tips, so the outline is hair, not a shell
+    fly = rng.random(len(P)) < 0.012
+    wob = rng.normal(0, 0.0025, (len(P), 1, 3)) * (np.arange(nr) / nr)[None, :, None] ** 1.5
+    P = P + wob * fly[:, None, None]
+    # drop strands that float well off the skull (thin outer cards caught by the rim light read as
+    # white wire loops round the head); hair hanging below the head is not tested
+    off = np.zeros(len(P), dtype=bool)
+    for k in range(len(P)):
+        for q in P[k, ::2]:
+            if q[2] > head_z - 0.02:
+                loc, _n, _i, dd = tree.find_nearest(Vector(q.tolist()))
+                if loc is not None and dd > 0.032:
+                    off[k] = True
+                    break
+    P = P[~off]
     # soft hairline: strands rooted near the edge of the scalp shell thin out and get finer, so the
     # hair grows out of the skin instead of starting at a hard line
     edge_d = np.full(len(P), 1.0)
@@ -135,10 +275,11 @@ def cards_to_strands(ob, per_card, mat):
                 kd.insert(q, i)
             kd.balance()
             edge_d = np.array([kd.find(Vector(P[i, 0].tolist()))[2] for i in range(len(P))])
-    ramp = np.clip(edge_d / 0.018, 0, 1)
-    alive = rng.random(len(P)) < 0.15 + 0.85 * ramp ** 0.8
+    ramp = np.clip(edge_d / 0.026, 0, 1)
+    alive = rng.random(len(P)) < 0.06 + 0.94 * ramp ** 0.9
     P, ramp = P[alive], ramp[alive]
-    keep = np.maximum(2, np.round(nr * rng.uniform(0.75, 1.0, len(P)))).astype(int)
+    # at the hairline the surviving hairs are short and fine (baby hairs), not long strands along it
+    keep = np.maximum(2, np.round(nr * rng.uniform(0.75, 1.0, len(P)) * (0.3 + 0.7 * ramp ** 0.7))).astype(int)
     hc = bpy.data.hair_curves.new(ob.name + "_Strands")
     hc.add_curves(keep.tolist())
     pos = np.concatenate([P[i, :keep[i]] for i in range(len(P))]).astype(np.float32)
@@ -155,6 +296,7 @@ def cards_to_strands(ob, per_card, mat):
 
 
 head_z = (arm.matrix_world @ arm.pose.bones["Head"].head).z
+head_y = (arm.matrix_world @ arm.pose.bones["Head"].head).y
 hm = hair_mat("StrandHair", *HERO.get("melanin", (0.75, 0.45)), rand=HERO.get("hair_random", 0.12))
 for ob in list(bpy.data.objects):
     if ob.type == "MESH" and ob.name.startswith("Head_HairCards"):
@@ -171,6 +313,159 @@ for ob in list(bpy.data.objects):
         else:  # the solid volume the game needs under its cards: strands carry the look here
             ob.hide_render = True
 
+# ---------------------------------------------------------------- face hair: stubble, brows, lashes
+# Short strands grown on the rest-pose body and parented to the Head bone. Brows and lashes in
+# particular take away the bare, staring look a painted-only face has in a close portrait.
+def face_hair():
+    from mathutils import Matrix
+    body = bpy.data.objects["Body"]
+    me = body.data
+    bones = arm.data.bones
+    hb = bones["Head"]
+    cy = hb.head_local.y
+    eyes = [bones[n].head_local for n in ("LeftEye", "RightEye")]
+    jaw = bones.get("Jaw")
+    jz = jaw.head_local.z if jaw else hb.head_local.z - 0.06
+    mouth_z = jz + 0.048
+    rng = np.random.default_rng(11)
+    tris = []
+    me.calc_loop_triangles()
+    for t in me.loop_triangles:
+        tris.append([me.vertices[i].co.copy() for i in t.vertices] + [t.normal.copy(), t.area])
+
+    def sample(region, n):  # area-weighted random points on the faces whose centre is in region
+        sel = [t for t in tris if region((t[0] + t[1] + t[2]) / 3)]
+        if not sel:
+            return []
+        w = np.array([t[4] for t in sel])
+        idx = rng.choice(len(sel), n, p=w / w.sum())
+        out = []
+        for k in idx:
+            a, b, c, nrm, _ = sel[k]
+            u, v = rng.random(), rng.random()
+            if u + v > 1:
+                u, v = 1 - u, 1 - v
+            out.append((a + (b - a) * u + (c - a) * v, nrm))
+        return out
+
+    strands = []  # (points, root radius)
+
+    def grow(roots, direction, length, segs, radius, lift=0.0004, curl=0.0, flat=0.6):
+        for p0, nrm in roots:
+            d = direction(p0, nrm)
+            d = (d - nrm * d.dot(nrm) * flat).normalized()
+            L = rng.uniform(*length)
+            pts, q = [], p0 + nrm * lift
+            for i in range(segs + 1):
+                pts.append(q.copy())
+                d = (d + Vector((0, 0, -curl)) + nrm * 0.15 * (1 - i / segs)).normalized()
+                q = q + d * (L / segs)
+            strands.append((pts, radius))
+
+    kind = HERO.get("beard_strands")
+    if kind:
+        def cheek(x):
+            return mouth_z + 0.012 + 0.028 * min(1.0, max(0.0, (abs(x) - 0.025) / 0.04)) ** 2
+
+        def jawline(c):
+            if c.y > cy + 0.005 or abs(c.x) > 0.078 or c.z < jz - 0.06 or c.z > cheek(c.x):
+                return False
+            lips = (c.x / 0.027) ** 2 + ((c.z - (mouth_z - 0.006)) / 0.011) ** 2 < 1 and c.y < cy - 0.08
+            neck = abs(c.x) > 0.05 and c.z < jz - 0.025
+            return not lips and not neck
+        n = HERO.get("beard_count", 26000)
+        L = HERO.get("beard_len", (0.0022, 0.0045))
+        grow(sample(jawline, n), lambda p, nr: Vector((p.x * 3, -0.2, -1)), L, 2, 0.00005)
+    n_beard = len(strands)
+    # brows: many fine, short hairs lying close to the skin in a tapered arch (full and soft at the
+    # inner end, a thin tail), hairs combed up at the head of the brow and out along the body, the
+    # upper hairs angled down and the lower ones up so they meet in a soft ridge. A loose scatter of
+    # strays round the edge keeps the outline soft instead of a drawn-on block.
+    def brow_mid(t, e):  # height of the brow's ridge line at t (0 inner end .. 1 tail): arch, then dip
+        arch = 0.0058 * math.sin(math.pi * min(1.0, t / 0.68) * 0.5)
+        return e.z + 0.0125 + arch - 0.006 * max(0.0, t - 0.68) ** 1.3
+
+    brow_roots = []
+    for e in eyes:
+        sg = 1 if e.x > 0 else -1
+
+        def brow_half(t):
+            return 0.0034 * (1 - 0.72 * t ** 1.2) * (0.75 + 0.25 * min(1.0, t / 0.12))
+
+        def brow(c, e=e, sg=sg, spread=1.0):
+            if c.y > cy - 0.05:
+                return False
+            t = (c.x * sg - 0.012) / 0.046  # 0 inner end .. 1 tail
+            if t < -0.02 or t > 1.0:
+                return False
+            return abs(c.z - brow_mid(t, e)) < brow_half(max(0.0, t)) * spread
+        n_b = HERO.get("brow_count", 1000)  # hairs per brow: ~1000 fine hairs reads full, not painted
+        core = sample(brow, int(n_b))
+        strays = [q for q in sample(lambda c, b=brow: b(c, spread=1.9), int(n_b * 0.5))
+                  if not brow(q[0])][: int(n_b * 0.12)]
+        brow_roots += [(p, nr, e, sg) for p, nr in core + strays]
+
+    def brow_dir(p, nrm, e, sg):
+        t = max(0.0, (p.x * sg - 0.012) / 0.046)
+        mid = brow_mid(t, e)
+        up = max(0.0, 1 - t * 3.5)  # head of the brow: hairs stand up
+        across = (mid - p.z) * 110  # above the ridge comb down, below it comb up
+        tail = -0.25 * max(0.0, t - 0.7)
+        return Vector((sg * (1 - 0.7 * up), -0.05, 0.15 + 0.9 * up + across + tail))
+    for p, nr, e, sg in brow_roots:
+        t = max(0.0, (p.x * sg - 0.012) / 0.046)
+        L = (0.0045 - 0.0018 * t, 0.0065 - 0.0026 * t)
+        grow([(p, nr)], lambda q, n_, e=e, sg=sg: brow_dir(q, n_, e, sg), L, 3,
+             0.00003 * rng.uniform(0.7, 1.15), lift=0.0002, flat=0.92)
+    n_brow = len(strands)
+    # upper lashes: on the lid margin just in front of each eyeball, curling forward and up
+    eye_obs = [o for o in bpy.data.objects if o.name.startswith("Body_Eye")]
+    for eo in eye_obs:
+        side = "LeftEye" if "Left" in eo.name else "RightEye"
+        c0 = bones[side].head_local.copy()  # rest pose, like the body vertices
+        r = max(v.co.length for v in eo.data.vertices)  # the sphere mesh is centred on its origin
+        rim = [(v.co.copy(), v.normal.copy()) for v in me.vertices
+               if r * 0.9 < (v.co - c0).length < r + 0.0035 and v.co.z > c0.z + r * 0.05
+               and v.co.y < c0.y - r * 0.55]
+        if not rim:
+            continue
+        pick = [rim[k] for k in rng.integers(0, len(rim), HERO.get("lash_count", 170))]
+        ll = HERO.get("lash_len", (0.006, 0.0085))
+        grow(pick, lambda p, nr: Vector(((p.x - c0.x) * 2.6, -1, 0.35)), ll, 3, 0.00005, lift=0.0002, curl=-0.3)
+        low = [(v.co.copy(), v.normal.copy()) for v in me.vertices
+               if r * 0.9 < (v.co - c0).length < r + 0.003 and c0.z - r * 0.75 < v.co.z < c0.z - r * 0.35
+               and v.co.y < c0.y - r * 0.5]
+        if low:
+            pick = [low[k] for k in rng.integers(0, len(low), 50)]
+            grow(pick, lambda p, nr: Vector(((p.x - c0.x) * 2, -1, -0.5)), (0.002, 0.0035), 2, 0.00003,
+                 lift=0.0002, curl=0.2)
+    if not strands:
+        return
+    hc = bpy.data.hair_curves.new("FaceHair")
+    hc.add_curves([len(s[0]) for s in strands])
+    pos = np.array([list(q) for s in strands for q in s[0]], dtype=np.float32)
+    rad = np.array([s[1] * (1 - 0.75 * i / (len(s[0]) - 1)) for s in strands for i in range(len(s[0]))],
+                   dtype=np.float32)
+    hc.attributes["position"].data.foreach_set("vector", pos.ravel())
+    ra = hc.attributes.get("radius") or hc.attributes.new("radius", "FLOAT", "POINT")
+    ra.data.foreach_set("value", rad)
+    mel = HERO.get("melanin", (0.75, 0.45))
+    hc.materials.append(hair_mat("FaceHairMat", min(1.0, mel[0] * 1.05 + 0.05), mel[1], rand=0.2, rough=0.4))
+    bmel = HERO.get("brow_melanin", (mel[0] * 0.8, min(1.0, mel[1] * 1.15)))
+    hc.materials.append(hair_mat("BrowHairMat", bmel[0], bmel[1], rand=0.35, rough=0.45))
+    # brows use the second material (strands are stored brows-after-beard, see n_brow / n_beard)
+    mi = hc.attributes.new("material_index", "INT", "CURVE")
+    mi.data.foreach_set("value", [1 if n_beard <= k < n_brow else 0 for k in range(len(strands))])
+    ob = bpy.data.objects.new("FaceHair", hc)
+    sc.collection.objects.link(ob)
+    ob.parent = arm
+    ob.parent_type = "BONE"
+    ob.parent_bone = "Head"
+    ob.matrix_parent_inverse = (arm.matrix_world @ hb.matrix_local @ Matrix.Translation((0, hb.length, 0))).inverted()
+
+
+face_hair()
+
 # ---------------------------------------------------------------- render setup
 sc.render.engine = "CYCLES"
 sc.cycles.device = "CPU"
@@ -182,7 +477,7 @@ w = bpy.data.worlds.new("Dusk")
 sc.world = w
 w.use_nodes = True
 bg = w.node_tree.nodes["Background"]
-bg.inputs[0].default_value = (0.018, 0.024, 0.04, 1)
+bg.inputs[0].default_value = (0.014, 0.019, 0.032, 1)
 bg.inputs[1].default_value = 1.0
 for o in [o for o in bpy.data.objects if o.type == "LIGHT"]:
     bpy.data.objects.remove(o)
@@ -202,10 +497,15 @@ def light(kind, loc, energy, color, size=1.0, target=(0, 0, 1.2)):
 
 head = arm.matrix_world @ arm.pose.bones["Head"].head
 H = head.z
-# warm ember key low from the front-left (the chest ember / a fire), cold moonlit rim behind
-light("AREA", (-1.3, -1.9, H + 0.5), 120, (1.0, 0.9, 0.8), size=1.4, target=(0, 0, H))
-light("AREA", (1.6, 1.8, H + 0.9), 260, (0.5, 0.66, 1.0), size=0.9, target=(0, 0, H))
-light("AREA", (2.0, -1.6, H - 0.2), 45, (0.62, 0.68, 0.82), size=2.5, target=(0, 0, H))
+# heroic portrait lighting (the camera looks from the front-left): a soft warm key high on the far
+# side of the face (short lighting: models the cheekbones and jaw, catchlights in both eyes), a dim
+# cool fill on the camera side so the near cheek stays readable but in shade, a cool rim at head
+# height from behind on the key side (outlines jaw and hair without blowing out the crown), and a
+# faint cool kicker behind the camera side to lift the hair off the dark sky.
+light("AREA", (0.85, -1.85, H + 0.8), 170, (1.0, 0.85, 0.7), size=1.0, target=(0, 0, H))
+light("AREA", (-2.0, -1.4, H + 0.1), 20, (0.74, 0.77, 0.86), size=2.5, target=(0, 0, H))
+light("AREA", (1.6, 1.7, H + 0.05), 110, (0.55, 0.7, 1.0), size=1.1, target=(0, 0, H))
+light("AREA", (-1.2, 1.8, H + 0.5), 5, (0.7, 0.78, 1.0), size=0.8, target=(0, 0, H))  # fair hair: keep low
 # floor
 bpy.ops.mesh.primitive_plane_add(size=30)
 fl = bpy.context.object
@@ -226,7 +526,7 @@ def shot(name, yaw_deg, tgt, dist, lens, w, h):
     t = Vector(tgt)
     cam.location = t + Vector((math.sin(a) * dist, -math.cos(a) * dist, 0.02 * dist))
     cam.rotation_euler = (t - cam.location).to_track_quat("-Z", "Y").to_euler()
-    sc.render.resolution_x, sc.render.resolution_y = w, h
+    sc.render.resolution_x, sc.render.resolution_y = int(w * args.scale), int(h * args.scale)
     path = "%s_%s.png" % (args.out, name)
     sc.render.filepath = path
     bpy.ops.render.render(write_still=True)
