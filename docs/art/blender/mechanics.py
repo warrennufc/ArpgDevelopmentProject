@@ -571,7 +571,7 @@ def _haft_in_hand(arm, weapon):
 
 
 def settle(arm, cls, action_name, key_frames, start, end, legs=True, reach=None, relax=False, open_=None,
-           side_dirs=None, off_flip=False, straight=None, straight_tune=None):
+           side_dirs=None, off_flip=False, straight=None, straight_tune=None, grip_shift=None, off_shift=None):
     """Per-frame pass over the active action: planted feet and two-handed grip.
 
     legs=False leaves the feet alone (retargeted clips already plant them).
@@ -643,6 +643,10 @@ def settle(arm, cls, action_name, key_frames, start, end, legs=True, reach=None,
             W = s[f]
             haft = (W["RightHand"].to_3x3() @ (turns.get(f, Matrix.Identity(3)) @ haft_local)).normalized()
             target_palm = _palm(W, "Right") + haft * spacing
+            if grip_shift:  # the haft was moved in the right fist (animate "shift"): the off hand follows it
+                target_palm = target_palm + W["RightHand"].to_3x3().normalized() @ Vector(grip_shift)
+            if off_shift:  # and the off fist sits on the haft as the source's does (off-hand frame, m)
+                target_palm = target_palm - W["LeftHand"].to_3x3().normalized() @ Vector(off_shift)
             off = (target_palm - _palm(W, "Left")).length
             # attacks keep both hands on the haft; a dodge lets go when the pose does
             w = 1.0 if action_name != "dodge" else 1.0 - min(max((off - GRIP_FULL) / (GRIP_FREE - GRIP_FULL), 0.0), 1.0)
