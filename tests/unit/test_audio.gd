@@ -155,8 +155,11 @@ func test_voices_keep_hits_bright_at_camera_distance() -> void:
 	hit_audio.sounds = {&"hit_light": _tone()}
 	var player := hit_audio.play(&"hit_light", Vector3.ZERO)
 	assert_true(player.attenuation_filter_cutoff_hz > 20000.0)
-	assert_true(player.unit_size >= 20.0)
-	assert_true(player.max_distance > 0.0)
+	var camera := IsometricCamera.new()
+	var fade := 1.0 - camera.distance / player.max_distance
+	var level := linear_to_db(minf(player.unit_size / camera.distance, 1.0) * fade)
+	camera.free()
+	assert_true(level > -1.5, "%.1f dB lost between hero and camera" % level)
 
 
 func test_pooled_voice_picks_up_a_swapped_stream() -> void:

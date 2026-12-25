@@ -32,6 +32,27 @@ static func read(path: String, threshold: float = 0.05) -> Dictionary:
 	}
 
 
+## Seconds to the loudest 12 ms of a sound.
+static func peak_time(path: String) -> float:
+	var bytes := FileAccess.get_file_as_bytes(path)
+	var rate := bytes.decode_u32(24)
+	var window := int(0.012 * rate)
+	var count := (bytes.size() - HEADER) / 2
+	var energy := 0.0
+	var best := 0.0
+	var best_at := 0
+	for i in count:
+		var sample := bytes.decode_s16(HEADER + 2 * i) / 32768.0
+		energy += sample * sample
+		if i >= window:
+			var old := bytes.decode_s16(HEADER + 2 * (i - window)) / 32768.0
+			energy -= old * old
+		if energy > best:
+			best = energy
+			best_at = i
+	return (best_at - window / 2.0) / rate
+
+
 ## Loudest 100 ms window (25 ms hop) of K-weighted signal (ITU-R BS.1770
 ## filter; a 100 ms window because hearing integrates short sounds that fast).
 ## A sound shorter than a window is measured as if padded with silence.

@@ -59,7 +59,7 @@ func stream(key: StringName) -> AudioStreamRandomizer:
 		for path in variant_paths(key):
 			if ResourceLoader.exists(path):
 				takes.append(load(path) as AudioStream)
-		_streams[key] = null if takes.is_empty() else AudioMix.make_randomizer(takes)
+		_streams[key] = null if takes.is_empty() else _randomizer(key, takes)
 	return _streams[key]
 
 
@@ -71,6 +71,15 @@ func sounds_for_bus(bus: StringName) -> Dictionary:
 		if bus_for(key) == bus and stream(key) != null:
 			sounds[key] = stream(key)
 	return sounds
+
+
+## Swings, hits and dodges name a tight volume spread in the manifest, so chance
+## never lifts a swing over a hit. The rest take the house spread.
+func _randomizer(key: StringName, takes: Array[AudioStream]) -> AudioStreamRandomizer:
+	var row := _row(key)
+	if row.has("volume_spread_db"):
+		return AudioMix.make_randomizer(takes, 0.05, float(row["volume_spread_db"]))
+	return AudioMix.make_randomizer(takes)
 
 
 func _row(key: StringName) -> Dictionary:

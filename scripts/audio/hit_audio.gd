@@ -24,11 +24,13 @@ const VOICE_PRIORITY := 1000
 @export var max_voices_per_sound: int = 4
 ## Bus the players send to.
 @export var bus: StringName = AudioMix.COMBAT
-## Distance in metres at which a voice plays at full volume. Kept large so a
-## hit 15-25 m from the isometric camera is not 6-9 dB quieter.
-@export var unit_size: float = 25.0
-## Beyond this distance a voice is silent (0 would mean never).
-@export var max_distance: float = 60.0
+## Distance in metres at which a voice plays at full volume. The orthographic
+## game camera sits 40 m back at any zoom, so depth on screen must not turn a
+## sound down: this keeps 34 to 46 m within about 3 dB.
+@export var unit_size: float = 40.0
+## Beyond this distance a voice is silent. Godot also fades linearly towards
+## it, so it stays far beyond the camera (60 m cost 12 dB at 40 m).
+@export var max_distance: float = 400.0
 ## Distance low-pass cutoff. Godot's 5 kHz default strips the transient that
 ## carries a hit with 0 ms hit-stop, so it stays fully open.
 @export var attenuation_cutoff_hz: float = 20500.0

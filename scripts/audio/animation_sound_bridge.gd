@@ -33,6 +33,16 @@ const GROUND_EVENTS: Array[StringName] = [&"foot:l", &"foot:r", &"scuff:l", &"sc
 ## be missed by microseconds and heard a whole tick late.
 const EARLY := 0.0005
 const HEAVY_PITCH := 0.92
+## Seconds after a walk or run becomes the heard clip in which its steps stay
+## silent: the hero is still blending out of the last pose, and tapping move
+## would click the marker at the clip's start over and over.
+const STEP_SETTLE := 0.1
+## The same foot is not heard again within this many seconds, or within this
+## share of the loop when it plays faster.
+const FOOT_REPEAT := 0.25
+const FOOT_REPEAT_SHARE := 0.4
+## A swing's sound follows the speed of its clip, inside these pitches.
+const SWING_PITCH := Vector2(0.85, 1.3)
 ## Bone an event happens at; every other event is at the hips.
 const EVENT_BONE := {
 	&"foot:l": &"LeftFoot",
@@ -43,7 +53,8 @@ const EVENT_BONE := {
 const BODY_BONE := &"Hips"
 ## Weapon a clip is about, by the start of its name, when it is not the main
 ## weapon in the hero's hand.
-const CLIP_WEAPON := {"shield_": &"targe"}
+## The sparth jab is a blunt thrust with the butt, so it sounds like the shield.
+const CLIP_WEAPON := {"shield_": &"targe", "twohand_jab": &"targe"}
 ## Dodge a clip belongs to, by the start of its name.
 const CLIP_DODGE := {"leap_": &"leap", "dash_": &"dash", "blink_": &"blink"}
 ## Second sound when a dodge ends.
@@ -68,6 +79,8 @@ class Track:
 	var last := 0.0
 	var speed := 0.0
 	var tick := -10
+	## Loop length in clip seconds, 0 for a clip that plays once.
+	var cycle := 0.0
 
 
 @export var animation_player: AnimationPlayer
@@ -102,6 +115,7 @@ var _tick := 0
 var _clock := 0.0
 var _dominant: Animation
 var _dominant_name: StringName = &""
+var _dominant_since := 0.0
 var _last_heard: Dictionary = {}
 
 
@@ -139,6 +153,8 @@ func tick(delta: float) -> void:
 	var next: Animation = null if heaviest < 0 else source.animation(heaviest)
 	if _dominant != null and _dominant != next:
 		_finish_dominant(delta)
+	if next != _dominant:
+		_dominant_since = _clock
 	for i in source.count():
 		_follow(i, delta, i == heaviest)
 	_dominant = next
@@ -296,13 +312,16 @@ func _fire_span(
 		var inside := (time <= from and time >= to) if backwards else (time >= from and time <= to)
 		if inside and (include_from or time != from):
 			var late := (absf(to - time) + since_end) / rate - EARLY
-			_fire(track.events[i], clip, track.marked[i], maxf(late, 0.0))
+			_fire(track, i, clip, maxf(late, 0.0))
 
 
-func _fire(event: StringName, clip: StringName, marker_time: float, late: float) -> void:
-	event_fired.emit(event, clip, marker_time, late)
+func _fire(track: Track, index: int, clip: StringName, late: float) -> void:
+	var event := track.events[index]
+	event_fired.emit(event, clip, track.marked[index], late)
 	var heard_at: float = _last_heard.get(event, -INF)
-	if _clock - heard_at < min_repeat:
+	if _clock - heard_at < _quiet_time(event, track):
+		return
+	if event.begins_with("foot:") and track.cycle > 0.0 and _clock - _dominant_since < STEP_SETTLE:
 		return
 	_last_heard[event] = _clock
 	if combat_audio == null:
@@ -314,16 +333,28 @@ func _fire(event: StringName, clip: StringName, marker_time: float, late: float)
 	var pitch := 1.0
 	if event.begins_with("foot:") and String(gait_for(clip)).begins_with("heavy"):
 		pitch = HEAVY_PITCH
+	elif event == &"whoosh":
+		pitch = clampf(absf(track.speed), SWING_PITCH.x, SWING_PITCH.y)
 	for key in keys_for(event, clip, surface):
 		var pool := world_audio if sfx.bus_for(key) == AudioMix.WORLD else combat_audio
 		if pool.play(key, at, pitch) != null:
 			sound_started.emit(key, event)
 
 
+## Seconds in which the same event is not heard twice.
+func _quiet_time(event: StringName, track: Track) -> float:
+	if track.cycle <= 0.0 or not event.begins_with("foot:"):
+		return min_repeat
+	var share := FOOT_REPEAT_SHARE * track.cycle / maxf(absf(track.speed), 0.001)
+	return maxf(minf(FOOT_REPEAT, share), min_repeat)
+
+
 func _track_for(animation: Animation) -> Track:
 	var track: Track = _tracks.get(animation)
 	if track == null:
 		track = Track.new()
+		if animation.loop_mode != Animation.LOOP_NONE:
+			track.cycle = animation.length
 		for marker in animation.get_marker_names():
 			var event := SoundEventTable.event_name(marker)
 			if event in SoundEventTable.EVENTS:

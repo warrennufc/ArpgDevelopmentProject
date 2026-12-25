@@ -1,5 +1,5 @@
 {
- "comment": "One row per combat-sound key: the only list of keys, takes, loudness and buses. tools/audio builds from it, CombatSfx loads from it, tests check against it. lufs = loudest 100 ms K-weighted window (docs/audio/sfx-loudness.md). instant = the attack starts within 2 ms.",
+ "comment": "One row per combat-sound key: the only list of keys, takes, loudness and buses. tools/audio builds from it, CombatSfx loads from it, tests check against it. lufs = loudest 100 ms K-weighted window (docs/audio/sfx-loudness.md). instant = the attack starts within 2 ms. volume_spread_db = random level per play when tighter than the house 2 dB.",
  "sounds": {
   "foot_stone_walk": {
    "variants": 5,
@@ -143,14 +143,14 @@
   },
   "cloth_rags_walk": {
    "variants": 5,
-   "lufs": -33.0,
+   "lufs": -36.0,
    "bus": "Combat",
    "max_seconds": 0.4,
    "instant": false
   },
   "cloth_rags_run": {
    "variants": 5,
-   "lufs": -30.0,
+   "lufs": -33.0,
    "bus": "Combat",
    "max_seconds": 0.35,
    "instant": false
@@ -174,147 +174,168 @@
    "lufs": -18.0,
    "bus": "Combat",
    "max_seconds": 0.5,
-   "instant": true
+   "instant": true,
+   "volume_spread_db": 1.0
   },
   "dodge_leap_land": {
    "variants": 3,
    "lufs": -17.0,
    "bus": "Combat",
    "max_seconds": 0.7,
-   "instant": true
+   "instant": true,
+   "volume_spread_db": 1.0
   },
   "dodge_dash_rush": {
    "variants": 3,
    "lufs": -18.0,
    "bus": "Combat",
    "max_seconds": 0.5,
-   "instant": true
+   "instant": true,
+   "volume_spread_db": 1.0
   },
   "dodge_dash_settle": {
    "variants": 3,
    "lufs": -22.0,
    "bus": "Combat",
    "max_seconds": 0.4,
-   "instant": true
+   "instant": true,
+   "volume_spread_db": 1.0
   },
   "dodge_blink_out": {
    "variants": 3,
    "lufs": -18.0,
    "bus": "Combat",
    "max_seconds": 0.5,
-   "instant": true
+   "instant": true,
+   "volume_spread_db": 1.0
   },
   "dodge_blink_in": {
    "variants": 3,
    "lufs": -18.0,
    "bus": "Combat",
    "max_seconds": 0.5,
-   "instant": true
+   "instant": true,
+   "volume_spread_db": 1.0
   },
   "whoosh_axe": {
    "variants": 4,
    "lufs": -18.5,
    "bus": "Combat",
    "max_seconds": 0.55,
-   "instant": false
+   "instant": false,
+   "volume_spread_db": 1.0
   },
   "impact_axe": {
    "variants": 4,
    "lufs": -14.5,
    "bus": "Combat",
    "max_seconds": 0.6,
-   "instant": true
+   "instant": true,
+   "volume_spread_db": 1.0
   },
   "whoosh_axe_2h": {
    "variants": 4,
    "lufs": -17.5,
    "bus": "Combat",
    "max_seconds": 0.55,
-   "instant": false
+   "instant": false,
+   "volume_spread_db": 1.0
   },
   "impact_axe_2h": {
    "variants": 4,
    "lufs": -14.0,
    "bus": "Combat",
    "max_seconds": 0.6,
-   "instant": true
+   "instant": true,
+   "volume_spread_db": 1.0
   },
   "whoosh_sparth": {
    "variants": 4,
    "lufs": -17.5,
    "bus": "Combat",
    "max_seconds": 0.55,
-   "instant": false
+   "instant": false,
+   "volume_spread_db": 1.0
   },
   "impact_sparth": {
    "variants": 4,
    "lufs": -14.0,
    "bus": "Combat",
    "max_seconds": 0.6,
-   "instant": true
+   "instant": true,
+   "volume_spread_db": 1.0
   },
   "whoosh_skean": {
    "variants": 4,
    "lufs": -20.0,
    "bus": "Combat",
    "max_seconds": 0.55,
-   "instant": false
+   "instant": false,
+   "volume_spread_db": 1.0
   },
   "impact_skean": {
    "variants": 4,
    "lufs": -15.0,
    "bus": "Combat",
    "max_seconds": 0.6,
-   "instant": true
+   "instant": true,
+   "volume_spread_db": 1.0
   },
   "whoosh_targe": {
    "variants": 4,
    "lufs": -19.5,
    "bus": "Combat",
    "max_seconds": 0.55,
-   "instant": false
+   "instant": false,
+   "volume_spread_db": 1.0
   },
   "impact_targe": {
    "variants": 4,
    "lufs": -14.5,
    "bus": "Combat",
    "max_seconds": 0.6,
-   "instant": true
+   "instant": true,
+   "volume_spread_db": 1.0
   },
   "bow_draw": {
    "variants": 3,
    "lufs": -24.0,
    "bus": "Combat",
    "max_seconds": 0.7,
-   "instant": false
+   "instant": false,
+   "volume_spread_db": 1.0
   },
   "bow_release": {
    "variants": 4,
    "lufs": -18.0,
    "bus": "Combat",
    "max_seconds": 0.4,
-   "instant": true
+   "instant": true,
+   "volume_spread_db": 1.0
   },
   "impact_arrow": {
    "variants": 4,
    "lufs": -15.0,
    "bus": "Combat",
    "max_seconds": 0.45,
-   "instant": true
+   "instant": true,
+   "volume_spread_db": 1.0
   },
   "cast_wand": {
    "variants": 4,
    "lufs": -18.5,
    "bus": "Combat",
    "max_seconds": 0.6,
-   "instant": true
+   "instant": true,
+   "volume_spread_db": 1.0
   },
   "impact_wand_bolt": {
    "variants": 4,
    "lufs": -15.0,
    "bus": "Combat",
    "max_seconds": 0.6,
-   "instant": true
+   "instant": true,
+   "volume_spread_db": 1.0
   }
  }
 }

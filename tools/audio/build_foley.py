@@ -217,6 +217,14 @@ def tilt(x, db):
     return x + band(x, low=1500, order=1) * (10 ** (db / 20) - 1)
 
 
+def dull(x):
+    """6 dB less above about 5 kHz: spray and leaves otherwise read as hiss at a run."""
+    return x + band(x, low=5000, order=1) * (10 ** (-6 / 20) - 1)
+
+
+DULLED = {"foot_wet_stone_walk", "foot_wet_stone_run", "foot_grass_walk", "foot_grass_run", "land_grass", "scuff_grass"}
+
+
 def chatter(x, rng, rate, depth):
     """Uneven stick and slip: random level bumps, about `rate` per second."""
     knots = np.arange(0, len(x) + RATE / rate, RATE / rate)
@@ -434,7 +442,8 @@ def build():
     makers["body_fall"] = body_fall
     for index, (key, make) in enumerate(makers.items()):
         for n in range(MANIFEST[key]["variants"]):
-            row = write_take(key, n + 1, make(n, np.random.default_rng([58, index, n])))
+            x = make(n, np.random.default_rng([58, index, n]))
+            row = write_take(key, n + 1, dull(x) if key in DULLED else x)
             print("{key}_{take}  {lufs:.1f} LUFS  {peak_dbfs:.1f} dBFS  {seconds:.2f} s".format(**row))
 
 

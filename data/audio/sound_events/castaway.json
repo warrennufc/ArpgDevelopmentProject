@@ -1,6 +1,7 @@
 {
  "comment": "Written by tools/audio/clip_sound_events.py; do not edit by hand.",
  "rig": "castaway",
+ "glb": "castaway_mocap_clips_idle_sway.glb",
  "clips": {
   "walk": {"length": 1.3333, "loop": true, "speed": 1.181, "source": "measured", "events": [
    {"t": 0.0, "event": "foot:l"},
@@ -77,23 +78,24 @@
   "sword_a_heavy": {"length": 0.5833, "loop": false, "source": "measured", "events": [
    {"t": 0.0, "event": "effort"},
    {"t": 0.125, "event": "cloth"},
+   {"t": 0.2917, "event": "foot:r"},
    {"t": 0.2917, "event": "whoosh"},
-   {"t": 0.3532, "event": "contact"},
-   {"t": 0.375, "event": "foot:r"}
+   {"t": 0.3532, "event": "contact"}
   ]},
   "sword_b_heavy": {"length": 0.75, "loop": false, "source": "measured", "events": [
    {"t": 0.0, "event": "effort"},
+   {"t": 0.3208, "event": "whoosh"},
    {"t": 0.3333, "event": "cloth"},
-   {"t": 0.3333, "event": "whoosh"},
    {"t": 0.3708, "event": "contact"}
   ]},
   "sword_c_heavy": {"length": 2.875, "loop": false, "source": "measured", "events": [
    {"t": 0.0, "event": "effort"},
    {"t": 0.25, "event": "foot:r"},
+   {"t": 0.9497, "event": "whoosh"},
    {"t": 0.9583, "event": "cloth"},
    {"t": 0.9583, "event": "foot:l"},
-   {"t": 0.9583, "event": "whoosh"},
    {"t": 0.9997, "event": "contact"},
+   {"t": 1.0, "event": "foot:r"},
    {"t": 1.9167, "event": "foot:r"},
    {"t": 2.0833, "event": "scuff:l"}
   ]},
@@ -104,7 +106,7 @@
    {"t": 0.25, "event": "whoosh"},
    {"t": 0.309, "event": "contact"},
    {"t": 0.3333, "event": "land"},
-   {"t": 1.3333, "event": "foot:l"},
+   {"t": 1.25, "event": "scuff:l"},
    {"t": 1.3333, "event": "scuff:r"}
   ]},
   "skean_slash": {"length": 0.7917, "loop": false, "source": "measured", "events": [
@@ -120,19 +122,19 @@
    {"t": 0.3108, "event": "contact"}
   ]},
   "shield_bash": {"length": 0.8333, "loop": false, "source": "measured", "events": [
-   {"t": 0.0417, "event": "whoosh"},
+   {"t": 0.0298, "event": "whoosh"},
    {"t": 0.0798, "event": "contact"}
   ]},
   "sword_combo": {"length": 3.0, "loop": false, "source": "measured", "events": [
    {"t": 0.0, "event": "effort"},
+   {"t": 0.1667, "event": "foot:r"},
    {"t": 0.1667, "event": "whoosh"},
    {"t": 0.2351, "event": "contact"},
-   {"t": 0.2917, "event": "foot:r"},
    {"t": 0.6667, "event": "whoosh"},
    {"t": 0.7182, "event": "contact"},
    {"t": 1.125, "event": "cloth"},
-   {"t": 1.25, "event": "foot:r"},
-   {"t": 1.5, "event": "whoosh"},
+   {"t": 1.1667, "event": "scuff:r"},
+   {"t": 1.4517, "event": "whoosh"},
    {"t": 1.5017, "event": "contact"},
    {"t": 1.5417, "event": "foot:l"},
    {"t": 2.2083, "event": "foot:r"},
@@ -155,7 +157,8 @@
   "roll": {"length": 1.4583, "loop": false, "source": "measured", "events": [
    {"t": 0.0, "event": "dodge"},
    {"t": 0.0, "event": "effort"},
-   {"t": 0.625, "event": "cloth"},
+   {"t": 0.4583, "event": "cloth"},
+   {"t": 0.4583, "event": "scuff:r"},
    {"t": 0.8333, "event": "land"}
   ]},
   "leap_land": {"length": 1.25, "loop": false, "source": "measured", "events": [
@@ -177,7 +180,7 @@
    {"t": 0.0, "event": "cast"}
   ]},
   "death": {"length": 2.4167, "loop": false, "source": "measured", "events": [
-   {"t": 0.8333, "event": "scuff:r"},
+   {"t": 0.875, "event": "foot:r"},
    {"t": 0.9583, "event": "body:fall"}
   ]}
  }

@@ -1,6 +1,7 @@
 {
  "comment": "Written by tools/audio/clip_sound_events.py; do not edit by hand.",
  "rig": "warrior",
+ "glb": "warrior_heavy_clips.glb",
  "clips": {
   "walk_heavy": {"length": 1.2917, "loop": true, "speed": 0.991, "source": "measured", "events": [
    {"t": 0.4167, "event": "foot:r"},
@@ -30,9 +31,8 @@
    {"t": 0.0, "event": "effort"},
    {"t": 0.3333, "event": "whoosh"},
    {"t": 0.4583, "event": "cloth"},
-   {"t": 0.5, "event": "scuff:l"},
    {"t": 0.535, "event": "contact"},
-   {"t": 1.0417, "event": "foot:r"},
+   {"t": 0.5417, "event": "foot:l"},
    {"t": 1.1667, "event": "foot:l"}
   ]},
   "twohand_cut": {"length": 1.0833, "loop": false, "source": "measured", "events": [

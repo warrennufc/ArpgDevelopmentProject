@@ -106,7 +106,10 @@ func test_wet_ground_reaches_the_footstep() -> void:
 	await tree.physics_frame
 	await tree.physics_frame
 	bridge.wetness = 1.0
-	bridge._fire(&"foot:l", &"walk", 0.0, 0.0)
+	var steps := AnimationSoundBridge.Track.new()
+	steps.events = [&"foot:l", &"foot:r"]
+	steps.marked = [0.0, 0.0]
+	bridge._fire(steps, 0, &"walk", 0.0)
 	bridge.global_position = Vector3(5, 0, 0)
-	bridge._fire(&"foot:r", &"walk", 0.0, 0.0)
+	bridge._fire(steps, 1, &"walk", 0.0)
 	assert_eq(played, [&"foot_wet_stone_walk", &"foot_grass_walk"] as Array[StringName])

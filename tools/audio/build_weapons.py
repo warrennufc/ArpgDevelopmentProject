@@ -388,13 +388,15 @@ def finish(key, take, x):
 
 # --- Whooshes -----------------------------------------------------------------
 
+# The clips give an axe or shield swing only 50 to 70 ms from the start of its fast
+# arc to the hit, so those peak early and the rest of the sound is follow-through.
 # length ms, peak ms, pitch of the edge Hz, pitch of the head and haft Hz, swosh files, their speed
 WHOOSH = {
-    "skean": (190, 62, 1900, 900, (15, 16, 17, 12), 1.75),
-    "targe": (270, 78, 620, 330, (7, 10, 18, 21), 0.95),
-    "axe": (300, 88, 1050, 520, (15, 16, 17, 20), 1.15),
-    "axe_2h": (390, 112, 720, 350, (16, 17, 22, 14), 0.85),
-    "sparth": (480, 128, 480, 220, (17, 20, 22, 16), 0.68),
+    "skean": (180, 50, 1900, 900, (15, 16, 17, 12), 1.75),
+    "targe": (225, 32, 620, 330, (7, 10, 18, 21), 0.95),
+    "axe": (250, 32, 1050, 520, (15, 16, 17, 20), 1.15),
+    "axe_2h": (330, 45, 720, 350, (16, 17, 22, 14), 0.85),
+    "sparth": (480, 118, 480, 220, (17, 20, 22, 16), 0.68),
 }
 
 

@@ -116,3 +116,28 @@ func test_every_attack_has_a_whoosh_before_its_contact() -> void:
 		for i: int in attack[1]:
 			expected.append_array(["whoosh", "contact"])
 		assert_eq(strikes, expected, attack[0])
+
+
+## A swing that is loudest after its hit reads as late and blurs the impact.
+func test_every_swing_peaks_before_its_hit() -> void:
+	var bridge := AnimationSoundBridge.new()
+	var sfx := CombatSfx.new()
+	for rig: String in ["castaway", "warrior"]:
+		var clips := SoundEventTable.load_rig(rig).clips
+		for clip: String in clips:
+			bridge.weapon = &"skean" if clip.begins_with("skean") else &"axe"
+			if clip.begins_with("twohand"):
+				bridge.weapon = &"sparth"
+			var start := -1.0
+			for event: Dictionary in clips[clip]["events"]:
+				if event["event"] == "whoosh":
+					start = event["t"]
+				elif event["event"] == "contact":
+					var gap: float = event["t"] - start
+					var key := bridge.keys_for(&"whoosh", clip, &"stone")[0]
+					for path in sfx.variant_paths(key):
+						var peak := WavMeter.peak_time(path)
+						assert_true(
+							peak <= gap - 0.01, "%s: %s %.3f/%.3f" % [clip, path, peak, gap]
+						)
+	bridge.free()

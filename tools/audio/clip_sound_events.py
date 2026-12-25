@@ -21,7 +21,8 @@ foot     Heel and toe height come from the skinned boot soles. A part is planted
 scuff    As foot, but the foot never lifted: it slid along the ground.
 land     Both feet plant within two keys after both were in the air, or a dash
          brakes.
-whoosh   The weapon tip speeds up into the arc that brings it to its contact.
+whoosh   The weapon tip speeds up into the arc that brings it to its contact, at
+         least LEAD before it.
 contact  Animation's own rule (tools/animation/key_twohand.py, measured_contact):
          a sweep crosses the aim line, a chop comes down to CHOP_HEIGHT, a thrust
          reaches 85 % of its extension.
@@ -66,14 +67,19 @@ EVENTS = {
     "dodge", "bow:draw", "bow:release", "cast", "vocal", "body:fall"}
 
 PLANT_BAND = 0.015  # m above the sole part's own lowest point
+ACTION_BAND = 0.08  # the same in an attack or dodge: the hips sink and carry the planted foot down too
 LOOKAHEAD = 6  # keys in which that lowest point is looked for
-STILL_SPEED = 0.9  # m/s over the ground; more than this is still swinging
+STILL_SPEED = 0.95  # m/s over the ground; more than this is still swinging
 FALL_SPEED = 0.6  # m/s downward; more than this has not touched down yet
+ACTION_FALL = 1.0  # the same in an attack or dodge
+STRIDE_SPEED = 3.0  # m/s; a foot that got this fast took a step, however low it was carried
 LIFT = 0.05  # m a foot must rise in its swing for the plant to be a step
 MIN_SWING = 0.2  # m over the ground before a stop counts as an event at all
 AIRBORNE = 0.12  # m above the landing height
 STRIKE = 0.5  # share of the clip's top tip speed a crossing needs to be a strike, not a wind-up
+LEAD = 0.05  # s a whoosh needs before its hit to be heard as a swing
 ARC = 0.6  # share of a swing's top speed at which its fast arc starts
+TUMBLE_HEIGHT = 0.18  # m, a hand or shoulder joint this low is on the ground
 CHOP_HEIGHT = 0.3  # m, Animation's contact height for a chop
 
 TYPES = {5120: "i1", 5121: "u1", 5122: "i2", 5123: "u2", 5125: "u4", 5126: "f4"}
@@ -225,18 +231,20 @@ def loop_velocity(feet):
     return np.median(np.concatenate(samples), axis=0)
 
 
-def foot_stops(foot, ground, dt, loop):
+def foot_stops(foot, ground, dt, loop, travels=False):
     """[(key, lifted, first moving key)] each time the foot comes to rest on the ground.
-    In a loop a key may run past the end; callers wrap it."""
+    In a loop a key may run past the end; callers wrap it. travels: the clip carries the
+    whole body, so a fast foot is not yet a stride."""
     n = len(foot.low)
-    still = np.zeros(n, bool)
+    still, sinking = np.zeros(n, bool), np.ones(n, bool)
     for part in ("heel", "toe"):
         height = foot.height[part]
         ahead = [height[(k + np.arange(LOOKAHEAD + 1)) % n] if loop else height[k:k + LOOKAHEAD + 1] for k in range(n)]
-        low_enough = np.array([height[k] - a.min() < PLANT_BAND for k, a in enumerate(ahead)])
-        falling = np.array([(a[0] - a[1]) / dt if len(a) > 1 else 0.0 for a in ahead]) > FALL_SPEED
+        above = np.array([height[k] - a.min() for k, a in enumerate(ahead)])
+        fall = np.array([(a[0] - a[1]) / dt if len(a) > 1 else 0.0 for a in ahead])
         slow = np.linalg.norm(foot.velocity[part] - ground, axis=1) < STILL_SPEED
-        still |= low_enough & ~falling & slow
+        still |= (above < PLANT_BAND) & (fall <= FALL_SPEED) & slow
+        sinking &= (above < ACTION_BAND) & (fall <= ACTION_FALL) & slow
     speed = np.linalg.norm(foot.low_velocity() - ground, axis=1)
     keys = range(n) if not loop else range(int(np.argmax(still)), int(np.argmax(still)) + n + 1)
     stops, moving_from = [], None
@@ -246,17 +254,22 @@ def foot_stops(foot, ground, dt, loop):
         elif moving_from is not None:
             swing = np.arange(moving_from, k)
             travel = speed[swing % n].sum() * dt
-            lift = foot.low[swing % n].max() - foot.low[k % n]
+            # from the higher end, so a foot carried down by sinking hips was not lifted
+            lift = foot.low[swing % n].max() - max(foot.low[k % n], foot.low[(moving_from - 1) % n] if loop or moving_from else -np.inf)
             hanging = foot.low[k % n] > foot.low.min() + AIRBORNE  # held still in the air
+            fastest = int(speed[swing % n].argmax())
+            stride = not loop and not travels and speed[swing[fastest]] > STRIDE_SPEED
+            if stride:  # it landed when heel and toe came to rest, though the hips still sank
+                k = next((int(j) for j in swing[fastest:] if sinking[j]), k)
             if not hanging and (travel > MIN_SWING or lift > LIFT):
                 # every stride of a loop is a step, however low the foot is carried
-                stops.append((k, loop or lift > LIFT, moving_from))
+                stops.append((k, loop or stride or lift > LIFT, moving_from))
             moving_from = None
     return stops
 
 
 def feet_events(feet, ground, dt, loop, hips):
-    stops = {side: foot_stops(foot, ground, dt, loop) for side, foot in feet.items()}
+    stops = {side: foot_stops(foot, ground, dt, loop, hips is not None) for side, foot in feet.items()}
     events, both = [], []
     if not loop:
         for left in stops["l"]:
@@ -344,7 +357,8 @@ def swing_events(times, tip, root, kind, lowest):
         arc = ARC * speed[k]
         while k > 0 and speed[k - 1] >= arc:
             k -= 1
-        events += [(float(times[k]), "whoosh"), (contact, "contact")]
+        start = max(0.0, min(float(times[k]), contact - LEAD))
+        events += [(start, "whoosh"), (contact, "contact")]
     return events
 
 
@@ -395,6 +409,11 @@ def measure(glb, soles, rest, clip):
         hand = glb.index["LeftHand" if name.startswith("OffHand") else "RightHand"]
         far, butt, lowest = weapon_points(glb, glb.index[name], hand, world, rest)
         events += swing_events(times, butt if kind == "butt" else far, hips[0], kind, lowest)
+    if clip == "roll":
+        # hands and shoulders meet the ground well before the feet come round
+        upper = np.min([world[glb.index[n], :, 1, 3] for n in ("Head", "UpperChest", "LeftHand", "RightHand")], 0)
+        down = int(np.argmax(upper < TUMBLE_HEIGHT))
+        keyed = [e for e in keyed if e[1] != "cloth"] + [(down, "cloth"), (down, "scuff:r")]
     if clip == "leap_land":
         keyed += [(k, "effort") for k, e in keyed if e == "land"]
     if clip == "death":
@@ -452,7 +471,7 @@ def build(path, rig, meta):
         owned = owned_events(glb, clip, meta)
         if owned:
             clips[clip].update(source="clip", events=owned)
-    return {"comment": "Written by tools/audio/clip_sound_events.py; do not edit by hand.", "rig": rig, "clips": clips}
+    return {"comment": "Written by tools/audio/clip_sound_events.py; do not edit by hand.", "rig": rig, "glb": Path(path).name, "clips": clips}
 
 
 def problems(table):

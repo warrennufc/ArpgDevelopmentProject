@@ -32,14 +32,11 @@ func test_dominance_swap_neither_repeats_nor_replays() -> void:
 
 
 func test_colliding_steps_are_heard_once() -> void:
-	_add_clip(&"walk", _clip(1.0, {"foot:l": 0.0}))
-	_add_clip(&"run", _clip(1.0, {"foot:l": 0.0, "foot:r": 0.02}))
+	_add_clip(&"walk", _clip(1.0, {"foot:l": 0.2, "foot:l#2": 0.3, "foot:r": 0.31}))
 	player.play(&"walk")
-	_step(2)
-	player.play(&"run", 0.2)
-	_step(3)
+	_step(30)
 	assert_eq(_events(), [&"foot:l", &"foot:l", &"foot:r"], "the events are all reported")
-	assert_eq(heard, [&"foot_stone_walk", &"foot_stone_run"], "one foot:l and one foot:r sound")
+	assert_eq(heard, [&"foot_stone_walk", &"foot_stone_walk"], "one foot:l and one foot:r sound")
 
 
 func test_events_play_the_right_keys() -> void:
@@ -77,9 +74,9 @@ func test_events_play_the_right_keys() -> void:
 
 func test_gait_override_and_heavy_pitch() -> void:
 	bridge.gait_by_clip = {&"stalk": &"heavy_walk"}
-	_add_clip(&"stalk", _clip(1.0, {"foot:l": 0.0}))
+	_add_clip(&"stalk", _clip(1.0, {"foot:l": 0.2}))
 	player.play(&"stalk")
-	_step()
+	_step(15)
 	assert_eq(heard, [&"foot_stone_walk"])
 	var voice: AudioStreamPlayer3D = bridge.world_audio._pools[&"foot_stone_walk"][-1]
 	assert_almost_eq(voice.pitch_scale, AnimationSoundBridge.HEAVY_PITCH)
@@ -129,3 +126,33 @@ func test_sound_starts_in_the_tick_that_crossed_the_marker() -> void:
 	assert_eq(crossed.size(), 1)
 	assert_eq(fired[1][4], crossed[0], "marker fired on the tick that crossed it")
 	assert_eq(mixing, crossed, "the voice was handed to the mixer in that same tick")
+
+
+func test_tapping_move_does_not_click_the_first_step() -> void:
+	_add_clip(&"idle", _clip(2.0, {}))
+	_add_clip(&"walk", _clip(1.3333, {"foot:l": 0.0, "foot:r": 0.6667}))
+	for i in 5:
+		player.play(&"idle")
+		_step(6)
+		player.play(&"walk")
+		_step(6)
+	assert_eq(heard, [] as Array[StringName], "taps shorter than a step are silent")
+	_step(40)
+	assert_eq(heard, [&"foot_stone_walk"] as Array[StringName], "the first real step is heard")
+
+
+func test_no_step_is_lost_at_top_speed() -> void:
+	# The jog at the 6 m/s run speed, with the +50 % cap on top.
+	_add_clip(&"run", _clip(0.7917, {"foot:r": 0.3333, "foot:l": 0.75}))
+	player.play(&"run", -1.0, 4.6)
+	_step(60)
+	var stride := 0.7917 / 4.6
+	assert_true(absi(heard.size() - int(2.0 / stride)) <= 1, "heard %d steps" % heard.size())
+
+
+func test_swing_sound_follows_the_speed_of_its_clip() -> void:
+	_add_clip(&"attack", _clip(1.0, {"whoosh": 0.1}, false))
+	player.play(&"attack", -1.0, 1.2)
+	_step(10)
+	var voice: AudioStreamPlayer3D = bridge.combat_audio._pools[&"whoosh_axe"][-1]
+	assert_almost_eq(voice.pitch_scale, 1.2)

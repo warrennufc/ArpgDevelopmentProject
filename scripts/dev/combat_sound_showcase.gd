@@ -74,6 +74,7 @@ const KIT := [
 	["dash_", &"axe", ["MainHand_BeardedAxe"], &"medium", 4.3, &"dodge_dash"],
 	["shield_", &"targe", ["OffHand_Targe"], &"medium", 0.85, &"axe_swing"],
 	["skean_", &"skean", ["MainHand_Skean", "OffHand_Skean"], &"light", 1.15, &"axe_swing"],
+	["twohand_jab", &"targe", ["MainHand_Sparth"], &"medium", 2.1, &"axe_swing"],
 	["twohand_", &"sparth", ["MainHand_Sparth"], &"heavy", 2.1, &"axe_swing"],
 	["bow_", &"bow", [], &"medium", 5.0, &"bow_release"],
 	["spell_", &"wand", ["MainHand_Wand", "OffHand_Focus"], &"medium", 5.0, &"staff_cast"],
@@ -452,5 +453,5 @@ func _follow_camera(share: float) -> void:
 	var hips := _skeleton.get_bone_global_pose(_skeleton.find_bone("Hips")).origin
 	var target := _skeleton.global_transform * hips
 	target.y = 0.9
-	var goal := target + _camera.basis.z * 20.0
+	var goal := target + _camera.basis.z * 40.0
 	_camera.position = _camera.position.lerp(goal, share)
