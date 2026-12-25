@@ -48,12 +48,12 @@ What each input does in each phase of the hero's current action:
 | --- | --- | --- | --- | --- |
 | Idle or walking | Moves | Starts | Starts | Starts |
 | Windup (before contact) | Waits; buffered move starts after contact | Buffered (0.3 s) | Buffered (0.3 s) | **Cancels at once** (M, 2026-12-19) |
-| Contact tick | Waits one tick | Buffered | Buffered | Fires on the next tick |
+| Contact tick (input is read before the hit) | Waits one tick | Buffered | Buffered | **Cancels at once; no hit lands** |
 | Recovery | Cancels recovery; walking starts, blend out `recovery_blend_out` | Buffered, fires when recovery ends | Cancels recovery | Cancels recovery |
 | Dodge in progress | Buffered for the dodge's end | Buffered (0.3 s) | Buffered (0.3 s) | Ignored (on cooldown) |
 | Hero flinch (hit by a mob) | Allowed; a flinch never roots | Allowed | Allowed | Allowed |
 
-- **A dodge that cancels a windup** throws away the attack: no damage, no `hit_landed`, and no cooldown reduction from basic hits. A cancelled skill windup refunds its cooldown in full. Ending the action is never punished.
+- **A dodge that cancels a windup** throws away the attack: no damage, no `hit_landed`, and no cooldown reduction from basic hits. A cancelled skill windup refunds its cooldown in full. Ending the action is never punished. The contact tick counts as windup for this: input is read before the attack advances, so a dodge read on that tick wins and no hit lands (PR #44, `request_dodge()`). One tick later the hit has landed and the dodge cancels recovery.
 - **Only stuns and freezes take control away** (#22: Stun 0.4 s, Freeze 1.5 s). A plain hit makes the hero flinch visually and never locks the controls.
 
 ### 4. Aim, facing and targeting
@@ -158,7 +158,7 @@ Tempo (attack times, kill times, pack density), class skill lists and trees, gea
 - Buffer: a press during recovery fires on the first legal tick; a press 18 ticks (60 Hz) / 36 ticks (120 Hz) before the first legal tick fires, and one 19 / 37 ticks before it never fires; two presses keep only the last; a buffered dodge isn't replaced by an attack press.
 - New move: a move press after a buffered attack press clears it and no attack starts; a move held from before the press keeps it and the attack fires on the first legal tick; press and new move on the same tick keep the press.
 - Same-tick priority: dodge, skill, attack and move pressed on one tick run the dodge.
-- Cancel matrix: one test per cell. A dodge cancelling a windup deals no damage, emits no `hit_landed` and refunds a skill's cooldown.
+- Cancel matrix: one test per cell. A dodge cancelling a windup deals no damage, emits no `hit_landed` and refunds a skill's cooldown; a dodge read on the contact tick does the same, and one read a tick later cancels recovery after exactly one hit.
 - Releasing a held attack leaves nothing queued: no attack starts after the current one.
 - Facing equals the aim direction on the windup's first tick.
 - Aim lock: with the enemy outside the 60° cone, an enemy whose collision edge is 1.0 m from the cursor is picked and one at 1.1 m is not; with no enemy near the cursor, the nearest enemy in the 60° cone within reach + 2.0 m is picked, and one at 31° off the aim line is not; facing equals the picked enemy's direction on every tick of the windup, lunge included; ranged attacks never lock.
