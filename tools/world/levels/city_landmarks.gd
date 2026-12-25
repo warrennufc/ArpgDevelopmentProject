@@ -1,4 +1,4 @@
-extends RefCounted
+extends "res://tools/world/levels/city_star_glass.gd"
 ## Landmarks of the Act 4 city (World & Levels tool, not shipped), one builder
 ## per layout landmark "kind", matched to the Rathsolas concept packs:
 ## docs/art/inspiration/2026-12-20-act4-rathsolas-approach and
@@ -6,95 +6,6 @@ extends RefCounted
 ## node at the landmark's ground point whose mesh is built in local space
 ## (local +Z faces plan south, toward the camera side). Landmarks with a
 ## "block" radius get a collider; the navmesh already leaves them a hole.
-
-const KIT := preload("res://tools/world/levels/city_kit.gd")
-
-const STONE := Color(0.4, 0.38, 0.35, 1.0)
-const STONE_DARK := Color(0.27, 0.25, 0.23, 1.0)
-const CROSS_STONE := Color(0.44, 0.43, 0.39, 1.0)
-const IRON := Color(0.1, 0.095, 0.09, 0.0)
-const TIMBER := Color(0.2, 0.14, 0.09, 0.0)
-const CHAR := Color(0.06, 0.05, 0.045, 0.0)
-const OPENING := Color(0.03, 0.028, 0.026, 0.0)
-const LINEN := Color(0.6, 0.57, 0.5, 0.0)
-const BRONZE := Color(0.36, 0.27, 0.15, 0.0)
-const NIGHT_BLUE := Color(0.07, 0.09, 0.2, 0.0)
-const GILT := Color(0.52, 0.42, 0.2, 0.0)
-const AWNINGS := [
-	Color(0.48, 0.14, 0.1, 0.0), Color(0.16, 0.22, 0.38, 0.0), Color(0.6, 0.45, 0.13, 0.0)
-]
-const FIRE_IN := Color(1.0, 0.62, 0.3, 0.0)
-const GLASS_VEIN := Color(1.0, 1.0, 1.0, 1.0)
-
-var d: RefCounted  # the city dresser
-var b: Object  # the zone builder
-var mats: Dictionary
-var rng := RandomNumberGenerator.new()
-var st: SurfaceTool
-var fire: SurfaceTool
-var glass: SurfaceTool
-var origin := Vector2.ZERO
-var g0 := 0.0
-
-
-func _init(dresser: RefCounted, materials: Dictionary) -> void:
-	d = dresser
-	b = dresser.get("b")
-	mats = materials
-	rng.seed = int(b.z["seed"]) + 700
-
-
-## Local point for plan offset (dx, dy) from the landmark, h above its ground.
-func lp(dx: float, dy: float, h: float) -> Vector3:
-	return Vector3(dx, h, -dy)
-
-
-## Local point standing on the ground at plan offset (dx, dy).
-func gp(dx: float, dy: float, h := 0.0) -> Vector3:
-	return Vector3(dx, d.call("ground", origin.x + dx, origin.y + dy) - g0 + h, -dy)
-
-
-func _begin(at: Vector2) -> void:
-	origin = at
-	g0 = d.call("ground", at.x, at.y)
-	st = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	fire = null
-	glass = null
-
-
-func _fire() -> SurfaceTool:
-	if fire == null:
-		fire = SurfaceTool.new()
-		fire.begin(Mesh.PRIMITIVE_TRIANGLES)
-	return fire
-
-
-func _glass() -> SurfaceTool:
-	if glass == null:
-		glass = SurfaceTool.new()
-		glass.begin(Mesh.PRIMITIVE_TRIANGLES)
-	return glass
-
-
-func _end(props: Node, name: String, block: float) -> void:
-	var mesh := ArrayMesh.new()
-	var parts := [[st, "stone"], [fire, "fire"], [glass, "glass"]]
-	for pr in parts:
-		if pr[0] != null:
-			(pr[0] as SurfaceTool).commit(mesh)
-			if mesh.get_surface_count() > 0:
-				mesh.surface_set_material(mesh.get_surface_count() - 1, mats[pr[1]])
-	if mesh.get_surface_count() == 0:
-		return
-	b.save_res(mesh, "mesh_lm_%s" % name)
-	var shape: Shape3D = null
-	var sxf := Transform3D.IDENTITY
-	if block > 0.0:
-		shape = b.call("_cyl", block, 3.0)
-		sxf = Transform3D(Basis(), Vector3(0, 1.5, 0))
-	var xf := Transform3D(Basis(), Vector3(origin.x, g0, -origin.y))
-	b.call("_prop_body", props, "LM_%s" % name, mesh, xf, shape, sxf)
 
 
 func build_all(props: Node) -> void:
@@ -226,6 +137,61 @@ func _lm_burned_camp() -> void:
 			continue
 		KIT.rock(st, gp(p.x, p.y, 0.15), Vector3(0.35, 0.18, 0.28), cloth[k % 3], rng)
 	KIT.prism(st, Transform3D(), gp(-0.2, 0.3, 0.0), 0.32, 0.4, 0.42, 9, IRON, IRON)
+	# Hooped shelters round the edge of the camp, burned to their ribs, and what
+	# the refugees carried this far. All of it stands off the floor of the fight.
+	var ring := [[-8.6, 0.6, 0.2], [-3.6, 7.9, 1.2], [7.6, 6.9, 2.2], [12.4, -6.6, 2.6]]
+	for k in range(ring.size()):
+		_burned_shelter(Vector2(ring[k][0], ring[k][1]), ring[k][2], cloth[k % 3])
+	for k in range(34):
+		var a := rng.randf() * TAU
+		var p := Vector2(2.0 + cos(a) * rng.randf_range(10.4, 13.0), -2.0 + sin(a) * 9.2)
+		if b.field_at(b.sd_walk, origin.x + p.x, origin.y + p.y) < 0.4:
+			continue
+		match k % 4:
+			0:
+				var cask := Transform3D(Basis(Vector3.UP, a), gp(p.x, p.y))
+				KIT.prism(st, cask, Vector3.ZERO, 0.28, 0.26, 0.7, 8, TIMBER, CHAR)
+			1:
+				KIT.rock(st, gp(p.x, p.y, 0.18), Vector3(0.4, 0.26, 0.32), cloth[k % 3], rng)
+			2:
+				var e := p + Vector2(cos(a * 3.0), sin(a * 3.0)) * 1.6
+				KIT.beam(st, gp(p.x, p.y, 0.06), gp(e.x, e.y, 0.2), 0.12, CHAR)
+			_:
+				var o := Transform3D(Basis(Vector3.UP, a), gp(p.x, p.y, 0.25))
+				KIT.box(st, o, Vector3.ZERO, Vector3(0.7, 0.5, 0.45), TIMBER)
+
+
+func _burned_shelter(at: Vector2, yaw: float, cloth: Color) -> void:
+	## Four bent hazel hoops on a ridge pole, scorched cloth left on one side.
+	var along := Vector2(cos(yaw), sin(yaw))
+	var side := Vector2(-along.y, along.x)
+	var hoops := []
+	for k in range(4):
+		var c := at + along * (k * 0.95 - 1.4)
+		var pts := []
+		for j in range(6):
+			var a := PI * j / 5.0
+			var q := c + side * cos(a) * 1.25
+			pts.append(gp(q.x, q.y, sin(a) * 1.65))
+		hoops.append(pts)
+		var whole := 5 if k != 2 else 3
+		for j in range(whole):
+			KIT.beam(st, pts[j], pts[j + 1], 0.09, CHAR)
+	KIT.beam(st, hoops[0][2], hoops[3][2], 0.09, CHAR)
+	var out := Vector3(side.x, 0.8, -side.y)
+	for k in range(3):
+		for j in range(2 if k != 1 else 1):
+			var dark := cloth * (0.75 if j == 0 else 0.4)
+			dark.a = 0.0
+			KIT.quad(
+				st, hoops[k][j], hoops[k + 1][j], hoops[k + 1][j + 1], hoops[k][j + 1], dark, out
+			)
+			KIT.quad(
+				st, hoops[k][j], hoops[k + 1][j], hoops[k + 1][j + 1], hoops[k][j + 1], dark, -out
+			)
+	for k in range(5):
+		var q := at + Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-0.8, 0.8))
+		KIT.rock(_fire(), gp(q.x, q.y, 0.05), Vector3(0.16, 0.07, 0.14), COAL, rng)
 
 
 # --- the walls ----------------------------------------------------------------
@@ -329,9 +295,12 @@ func _lm_breach() -> void:
 		var wx := origin.x + dx
 		var wy := origin.y + dy
 		var s: float = b.field_at(b.sd_walk, wx, wy)
-		var r := rng.randf_range(0.15, 0.35) if s < -1.0 else rng.randf_range(0.3, 1.1)
 		if s > 4.0:
 			continue
+		# Broken small where the fight is, and beside it no block may stand high
+		# enough to hide a rat.
+		var r := rng.randf_range(0.1, 0.2) if s < 0.0 else rng.randf_range(0.3, 1.1)
+		r = minf(r, maxf(float(d.call("cap_at", wx, wy)), 0.2))
 		var col := STONE_DARK.lerp(STONE, rng.randf())
 		if rng.randf() < 0.15:
 			KIT.box(
@@ -509,10 +478,14 @@ func _lm_market_cross() -> void:
 
 func _lm_tholsel() -> void:
 	## Arcade of five pointed arches under a burned hall; the west half of the
-	## roof still on, the east half fallen in; an empty bellcote.
+	## roof still on, the east half fallen in; an empty bellcote. Abbey Street
+	## runs behind it, so the camera rule sets how high the hall may stand.
 	var w := 20.0
 	var dd := 9.0
-	var hh := 8.0
+	var hh := minf(8.0, _cap_along(w, -dd))
+	var rise := minf(3.0, _cap_along(w, -dd * 0.5) - hh)
+	var sill := 4.5
+	var head := minf(hh - 0.5, 6.4)
 	var piers := 6
 	var arch_w := (w - piers * 1.0) / 5.0
 	var x := -w * 0.5
@@ -542,10 +515,10 @@ func _lm_tholsel() -> void:
 			var wt := _fire() if lit else st
 			KIT.quad(
 				wt,
-				Vector3(x + arch_w * 0.3, 5.0, 0.02),
-				Vector3(x + arch_w * 0.7, 5.0, 0.02),
-				Vector3(x + arch_w * 0.7, 6.6, 0.02),
-				Vector3(x + arch_w * 0.3, 6.6, 0.02),
+				Vector3(x + arch_w * 0.3, sill, 0.02),
+				Vector3(x + arch_w * 0.7, sill, 0.02),
+				Vector3(x + arch_w * 0.7, head, 0.02),
+				Vector3(x + arch_w * 0.3, head, 0.02),
 				FIRE_IN if lit else OPENING,
 				Vector3.BACK
 			)
@@ -570,8 +543,8 @@ func _lm_tholsel() -> void:
 		for k in range(6):
 			var z0 := -dd + dd * k / 6.0
 			var z1 := -dd + dd * (k + 1) / 6.0
-			var gl := hh + 3.0 * (1.0 - absf(z0 + dd * 0.5) / (dd * 0.5))
-			var gr := hh + 3.0 * (1.0 - absf(z1 + dd * 0.5) / (dd * 0.5))
+			var gl := hh + rise * (1.0 - absf(z0 + dd * 0.5) / (dd * 0.5))
+			var gr := hh + rise * (1.0 - absf(z1 + dd * 0.5) / (dd * 0.5))
 			KIT.column(
 				st,
 				Transform3D(Basis(Vector3.UP, 0)),
@@ -593,9 +566,9 @@ func _lm_tholsel() -> void:
 			else Vector3(-w * 0.5 - 0.3, hh - 0.2, -dd - 0.4)
 		)
 		var e1 := Vector3(-0.5, hh - 0.2, e0.z)
-		var r0 := Vector3(-w * 0.5 - 0.3, hh + 3.1, -dd * 0.5)
-		var r1 := Vector3(-0.5, hh + 3.1, -dd * 0.5)
-		KIT.quad(st, e0, e1, r1, r0, Color(0.15, 0.16, 0.19, 0.0), Vector3(0, 1, side))
+		var r0 := Vector3(-w * 0.5 - 0.3, hh + rise + 0.1, -dd * 0.5)
+		var r1 := Vector3(-0.5, hh + rise + 0.1, -dd * 0.5)
+		KIT.quad(st, e0, e1, r1, r0, Color(0.14, 0.145, 0.165, 0.12), Vector3(0, 1, side))
 	for k in range(8):
 		var xr := 0.6 + k * 1.15
 		if k % 3 == 2:
@@ -604,12 +577,15 @@ func _lm_tholsel() -> void:
 			st,
 			Vector3(xr, hh - 0.1, 0.0),
 			Vector3(
-				xr, hh + 3.0 * rng.randf_range(0.5, 1.0), -dd * 0.5 * rng.randf_range(0.6, 1.0)
+				xr, hh + rise * rng.randf_range(0.5, 1.0), -dd * 0.5 * rng.randf_range(0.6, 1.0)
 			),
 			0.18,
 			CHAR
 		)
-		KIT.beam(st, Vector3(xr, hh - 0.1, -dd), Vector3(xr, hh + 2.8, -dd * 0.5), 0.18, CHAR)
+		KIT.beam(
+			st, Vector3(xr, hh - 0.1, -dd), Vector3(xr, hh + rise - 0.2, -dd * 0.5), 0.18, CHAR
+		)
+	var bell_top := _cap_along(w, -dd * 0.5 + 0.7)
 	# Bellcote on the west gable, its bell fallen into the arcade.
 	KIT.column(
 		st,
@@ -618,9 +594,9 @@ func _lm_tholsel() -> void:
 		-w * 0.5 + 0.9,
 		-dd * 0.5 - 0.7,
 		-dd * 0.5 + 0.7,
-		hh + 2.8,
-		hh + 4.4,
-		hh + 4.4,
+		hh + rise - 0.2,
+		minf(hh + rise + 1.4, bell_top),
+		minf(hh + rise + 1.4, bell_top),
 		STONE,
 		STONE
 	)
@@ -643,6 +619,15 @@ func _lm_tholsel() -> void:
 			FIRE_IN,
 			rng
 		)
+
+
+## The most a wall across this landmark (w wide, at local depth z) may rise.
+func _cap_along(w: float, z: float) -> float:
+	var cap := 99.0
+	for k in range(9):
+		var x := origin.x + w * (k / 8.0 - 0.5)
+		cap = minf(cap, float(d.call("cap_at", x, origin.y - z)))
+	return cap
 
 
 func _lm_well() -> void:
@@ -833,7 +818,8 @@ func _lm_fallen_bell() -> void:
 	var xf := Transform3D(
 		Basis(Vector3.UP, 0.6) * Basis(Vector3(0, 0, 1), 1.35), Vector3(0, 0.95, 0)
 	)
-	KIT.prism(st, xf, Vector3(0, -0.8, 0), 1.15, 0.55, 1.7, 14, BRONZE, BRONZE)
+	KIT.prism(st, xf, Vector3(0, -0.8, 0), 1.15, 0.8, 0.45, 18, BRONZE, OPENING)
+	KIT.prism(st, xf, Vector3(0, -0.35, 0), 0.8, 0.55, 1.25, 18, BRONZE, BRONZE)
 	KIT.prism(st, xf, Vector3(0, 0.9, 0), 0.55, 0.3, 0.25, 10, BRONZE, BRONZE)
 	KIT.beam(st, xf * Vector3(1.14, -0.8, 0.1), xf * Vector3(0.75, 0.2, 0.08), 0.06, OPENING)
 
@@ -975,22 +961,24 @@ func _lm_cathedral() -> void:
 
 
 func _lm_graveyard() -> void:
-	for k in range(26):
-		var p := Vector2(rng.randf_range(-15, 15), rng.randf_range(-6, 14))
+	## Ledger slabs lie flat in the grass, so the fight runs over them; upright
+	## stones and little crosses stand only off the floor, round its edge.
+	for k in range(90):
+		var p := Vector2(rng.randf_range(-13, 21), rng.randf_range(-13, 9))
 		var s: float = b.field_at(b.sd_walk, origin.x + p.x, origin.y + p.y)
-		if s < -2.5:
+		if s > 2.4 or (s < 0.3 and k % 3 != 0):
 			continue
 		var tilt := (
 			Basis(Vector3.UP, rng.randf_range(-0.3, 0.3))
 			* Basis(Vector3(1, 0, 0), rng.randf_range(-0.12, 0.12))
 		)
-		if rng.randf() < 0.65:
+		if s < 0.3:
 			KIT.box(
 				st,
-				Transform3D(tilt, gp(p.x, p.y, 0.05)),
+				Transform3D(Basis(Vector3.UP, rng.randf_range(-0.35, 0.35)), gp(p.x, p.y, 0.01)),
 				Vector3.ZERO,
 				Vector3(0.7, 0.12, 1.6),
-				Color(0.42, 0.41, 0.38, 1.0)
+				Color(0.4, 0.39, 0.36, 0.25)
 			)
 		else:
 			var lean := tilt * Basis(Vector3(0, 0, 1), rng.randf_range(-0.2, 0.2))
@@ -999,159 +987,9 @@ func _lm_graveyard() -> void:
 				Transform3D(lean, gp(p.x, p.y, 0.0)),
 				Vector3(0, 0.45, 0),
 				Vector3(0.6, 0.9, 0.14),
-				Color(0.42, 0.41, 0.38, 1.0)
+				Color(0.4, 0.39, 0.36, 0.25)
 			)
-
-
-# --- star-glass -----------------------------------------------------------------
-
-
-## A crystal, shortened if its tip would hide walkable floor from the camera.
-func _crystal_capped(
-	t: SurfaceTool, base: Vector3, dir: Vector3, length: float, radius: float, vein: float
-) -> void:
-	dir = dir.normalized()
-	var tip := base + dir * length
-	var cap: float = d.call("cap_at", origin.x + tip.x, origin.y - tip.z)
-	var rise := tip.y - base.y
-	if rise > cap and rise > 0.01:
-		length *= maxf(cap, 0.4) / rise
-	KIT.crystal(
-		t, base, dir, length, minf(radius, length * 0.22), Color(vein, 0, 0, 1), rng.randf() * TAU
-	)
-
-
-func _lm_star_glass_mass() -> void:
-	## The star-glass grown where the star fell: huge dark crystals leaning out
-	## from one heart, the tallest at the back so they hide nothing.
-	for k in range(22):
-		var a := rng.randf() * TAU
-		var r := rng.randf_range(0.0, 9.0)
-		var p := Vector2(cos(a), sin(a)) * r
-		var out := Vector3(p.x, 0, -p.y).normalized() if r > 0.5 else Vector3.ZERO
-		var dir := out * rng.randf_range(0.25, 0.8) + Vector3.UP
-		if dir.z > 0.35:
-			dir.z = 0.35
-		var length := rng.randf_range(9.0, 26.0) * (1.0 - r / 14.0)
-		_crystal_capped(
-			_glass(),
-			gp(p.x, p.y, -0.5),
-			dir,
-			length,
-			rng.randf_range(1.4, 3.4),
-			rng.randf_range(0.5, 1.0)
-		)
-	for k in range(30):
-		var a := rng.randf() * TAU
-		var r := rng.randf_range(6.0, 14.0)
-		var p := Vector2(cos(a), sin(a)) * r
-		var dir := Vector3(p.x, 0, -p.y).normalized() * rng.randf_range(0.4, 1.2) + Vector3.UP
-		_crystal_capped(
-			_glass(),
-			gp(p.x, p.y, -0.2),
-			dir,
-			rng.randf_range(1.5, 6.0),
-			rng.randf_range(0.3, 0.9),
-			rng.randf_range(0.3, 1.0)
-		)
-
-
-func _lm_shard_field() -> void:
-	for k in range(90):
-		var a := rng.randf() * TAU
-		var r := rng.randf_range(1.5, 15.0)
-		var p := Vector2(cos(a) * r, sin(a) * r * 0.75)
-		var dir := Vector3(p.x, 0, -p.y).normalized() * rng.randf_range(0.2, 0.8) + Vector3.UP
-		_crystal_capped(
-			_glass(),
-			gp(p.x, p.y, -0.05),
-			dir,
-			rng.randf_range(0.25, 1.1),
-			0.12,
-			rng.randf_range(0.5, 1.0)
-		)
-	# Heaved, blackened ground round the shards.
-	for k in range(60):
-		var a := rng.randf() * TAU
-		var r := rng.randf_range(1.0, 15.0)
-		KIT.rock(
-			st,
-			gp(cos(a) * r, sin(a) * r * 0.75, 0.05),
-			Vector3(0.3, 0.12, 0.25),
-			Color(0.12, 0.12, 0.14, 1.0),
-			rng
-		)
-
-
-func _lm_splinters() -> void:
-	## Splinters breaking up through the setts, the stones heaved round them.
-	for k in range(14):
-		var a := rng.randf() * TAU
-		var r := rng.randf_range(0.0, 2.6)
-		var p := Vector2(cos(a), sin(a)) * r
-		var dir := Vector3(p.x, 0, -p.y).normalized() * 0.6 + Vector3.UP
-		_crystal_capped(
-			_glass(),
-			gp(p.x, p.y, -0.05),
-			dir,
-			rng.randf_range(0.25, 1.0),
-			0.12,
-			rng.randf_range(0.2, 0.8)
-		)
-	for k in range(18):
-		var a := rng.randf() * TAU
-		var r := rng.randf_range(0.4, 3.2)
-		KIT.rock(
-			st,
-			gp(cos(a) * r, sin(a) * r, 0.05),
-			Vector3(0.18, 0.1, 0.14),
-			Color(0.3, 0.28, 0.25, 1.0),
-			rng
-		)
-
-
-func _crater_rim(props: Node) -> void:
-	## Crystals round the crater's edge, off the walkable floor, leaning out.
-	var cc: Vector2 = d.get("crater_c")
-	var cr: Vector2 = d.get("crater_r")
-	_begin(cc)
-	for k in range(70):
-		var a := rng.randf() * TAU
-		var e := rng.randf_range(1.12, 1.6)
-		var p := Vector2(cos(a) * cr.x * e, sin(a) * cr.y * e)
-		if b.field_at(b.sd_walk, cc.x + p.x, cc.y + p.y) < 0.8:
-			continue
-		var dir := Vector3(p.x, 0, -p.y).normalized() * rng.randf_range(0.3, 0.9) + Vector3.UP
-		_crystal_capped(
-			_glass(),
-			gp(p.x, p.y, -0.3),
-			dir,
-			rng.randf_range(1.5, 11.0),
-			rng.randf_range(0.3, 1.4),
-			rng.randf_range(0.3, 1.0)
-		)
-	_end(props, "crater_rim", 0.0)
-
-
-func _obstacles(props: Node) -> void:
-	## Cover crystals standing on the crater floor; each has a collider and a
-	## navmesh hole (layout "obstacles").
-	var i := 0
-	for o in b.z.get("obstacles", []):
-		_begin(Vector2(o[0], o[1]))
-		var r: float = o[2]
-		for k in range(4):
-			var a := TAU * k / 4.0 + rng.randf()
-			var p := Vector2(cos(a), sin(a)) * r * 0.45
-			var dir := Vector3(p.x, 0, -p.y).normalized() * 0.35 + Vector3.UP
-			KIT.crystal(
-				_glass(),
-				gp(p.x, p.y, -0.2),
-				dir,
-				rng.randf_range(1.4, 2.8),
-				r * 0.4,
-				Color(rng.randf_range(0.5, 1.0), 0, 0, 1),
-				rng.randf() * TAU
-			)
-		_end(props, "shard_cover_%02d" % i, r)
-		i += 1
+			if k % 4 == 1:
+				var arm := Vector3(0.95, 0.2, 0.14)
+				var at := Transform3D(lean, gp(p.x, p.y, 0.0))
+				KIT.box(st, at, Vector3(0, 0.75, 0), arm, Color(0.4, 0.39, 0.36, 0.25))

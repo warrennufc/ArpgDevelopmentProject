@@ -465,6 +465,8 @@ func _build_water() -> void:
 	var holder := add(zroot, Node3D.new(), "Water")
 	var m := ShaderMaterial.new()
 	m.shader = load(WATER_SHADER) as Shader
+	if dresser != null and dresser.has_method("water_shader"):
+		m.shader = dresser.call("water_shader")
 	save_res(m, "water_material")
 	for pl in z["pools"]:
 		var wy := pool_water_y(pl)
