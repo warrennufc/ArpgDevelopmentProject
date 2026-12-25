@@ -85,6 +85,9 @@ extends Resource
 @export var fast_landing_speed := 1.5
 ## How hard a foot in the air slows down to land, in metres a second squared.
 @export var landing_brake := 140.0
+## The same for a foot caught in the air by a dodge: metres a second it may still
+## travel for every metre it is up.
+@export var dodge_landing_slope := 60.0
 ## A foot that missed this much of its time on the ground waits for the next.
 @export_range(0.0, 1.0) var latest_landing := 0.45
 ## Furthest a loaded ankle folds; past it the heel comes up.

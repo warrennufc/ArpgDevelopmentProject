@@ -93,6 +93,14 @@ func reset(at: Vector3, body_yaw: float, clip: HeroRig.FootPose) -> void:
 	plant()
 
 
+## Call when another clip takes over, while clip_position and clip_height still say
+## where that clip had the foot a tick ago. A foot that a dodge lets go of on this
+## very tick then sets off from where it stands.
+func change_clip() -> void:
+	_last_clip = clip_position
+	_last_clip_height = clip_height
+
+
 ## Call when the clip under the foot changes suddenly: keeps the foot where it
 ## was, with the speed it had, and lets the difference fade. old_foot and old_toes
 ## are the new clip one tick ago.
@@ -106,9 +114,6 @@ func rebase(
 	if delta > 0.0:
 		_roll_velocity = _foot_speed - _turn_rate(old_foot, clip.foot, delta)
 		_toe_velocity = _toe_speed - _turn_rate(old_toes, clip.toes, delta)
-	# A foot let go on this very tick leaves from the new clip, not the old one.
-	_last_clip = clip_position
-	_last_clip_height = clip_height
 	_take_offset()
 
 
@@ -275,11 +280,14 @@ func _fly(delta: float) -> void:
 
 
 ## A foot that is late does not skid in: it slows down over the last stretch and
-## comes down nearly straight.
+## comes down nearly straight. In a dodge that holds only for a foot the clip has
+## on the ground already, as when he dodges in the middle of a stride.
 func _brake_over_floor(from: Vector3, seconds: float, delta: float) -> void:
-	if not lands_still or seconds > 0.2:
+	if seconds > (0.2 if lands_still else 0.0):
 		return
 	var most := LocomotionMath.landing_pace(seconds, height, settings.landing_brake)
+	if not lands_still:
+		most = 0.1 + height * settings.dodge_landing_slope
 	var move := LocomotionMath.flat(position - from)
 	var kept := move.limit_length(most * delta)
 	position += kept - move

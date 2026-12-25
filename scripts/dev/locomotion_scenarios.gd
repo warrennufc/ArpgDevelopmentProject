@@ -96,11 +96,11 @@ class Capsule:
 			animator.play_dodge(inputs.dodge, toward, DODGE_METRES[inputs.dodge])
 			_covered = 0.0
 		var dodge := animator.dodge
-		if dodge == null or (dodge.can_cancel() and inputs.move != Vector3.ZERO):
-			# Out of a dodge the capsule builds up its run from zero (spec 0001).
-			step(inputs, delta)
-		else:
+		if dodge != null:
 			_follow_dodge(dodge, inputs, delta)
+		if dodge == null or dodge.can_cancel():
+			# Out of a dodge he sets off from a standstill, as spec 0001 has it.
+			step(inputs, delta)
 		animator.advance(delta, position, facing, velocity, wish, inputs.aims)
 
 	func _follow_dodge(dodge: HeroDodge, inputs: Inputs, delta: float) -> void:
@@ -109,8 +109,9 @@ class Capsule:
 		_covered = covered
 		velocity = Vector3.ZERO
 		wish = inputs.move * inputs.speed
-		var turn := 1.0 - exp(-TURN * delta)
-		facing = lerp_angle(facing, Player.facing_yaw(dodge.direction), turn)
+		if not dodge.can_cancel():
+			var turn := 1.0 - exp(-TURN * delta)
+			facing = lerp_angle(facing, Player.facing_yaw(dodge.direction), turn)
 
 	func step(inputs: Inputs, delta: float) -> void:
 		var factor := inputs.speed / BASE_SPEED

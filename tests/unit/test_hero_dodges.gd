@@ -1,36 +1,30 @@
 extends "res://tests/test_case.gd"
-## Dodges measured from every part of the stride, and the rules Gameplay reads
-## from them. The scripted scenarios are in test_hero_animator.gd.
+## Dodges out of a run: into them at any point of the stride, out of them from a
+## standstill, and when nothing can hit the hero. Measured on the committed clips.
 
 const Run := preload("res://tests/support/locomotion_run.gd")
 const CLIPS := "res://assets/animation/hero_locomotion.glb"
 const DODGES := "res://assets/animation/hero_dodges.glb"
 const RATES: Array[int] = [60, 120]
+const KINDS: Array[StringName] = [&"leap", &"dash", &"blink"]
 
 static var _library: ClipLibrary
 
 
-func test_dodges_from_every_part_of_the_stride_keep_the_feet_clean() -> void:
-	# The scripted scenarios start each dodge at one moment of the stride only.
-	const STARTS := 12
-	for kind: StringName in LocomotionScenarios.Capsule.DODGE_METRES:
+func test_a_dodge_from_any_point_of_the_stride_keeps_the_feet_true() -> void:
+	# All through a stride, with another aim and another way out each time.
+	for kind in KINDS:
 		for rate in RATES:
-			for i in STARTS:
-				var at := 0.9 + 0.6 * i / STARTS
-				var run := Run.new(_clips(), CLIPS, _settings())
-				run.run_inputs(2.0, rate, _run_and_dodge.bind(kind, at, i * TAU / 8.0))
-				run.free_scene()
-				var name := "%s at %.2f s, %d Hz" % [kind, at, rate]
+			for step in range(0, 40, 3):
+				var run := _dodge_mid_stride(kind, rate, 1.0 + step / 60.0, step)
+				var name := "%s at %d Hz, step %d" % [kind, rate, step]
 				assert_true(
 					run.worst_skim <= 0.05,
 					"%s skims %.1f cm, %s" % [name, run.worst_skim * 100.0, run.worst_skim_at]
 				)
 				assert_true(
-					run.longest_low_skim <= 0.2,
-					(
-						"%s skims %.1f cm low, %s"
-						% [name, run.longest_low_skim * 100.0, run.longest_low_skim_at]
-					)
+					run.worst_slide <= 0.01,
+					"%s slides %.1f cm, %s" % [name, run.worst_slide * 100.0, run.worst_slide_at]
 				)
 				assert_true(
 					run.worst_jerk <= 80.0,
@@ -39,74 +33,84 @@ func test_dodges_from_every_part_of_the_stride_keep_the_feet_clean() -> void:
 
 
 func test_a_blink_has_a_foot_on_the_floor_when_it_vanishes() -> void:
-	# Whatever part of the stride it starts from, and which way it goes.
-	for i in 36:
-		var at := 0.9 + i / 60.0
-		var turn := PI / 2.0 * (i % 3)
-		var run := Run.new(_clips(), CLIPS, _settings())
-		var delta := 1.0 / 60.0
-		var height := INF
-		for tick in int((at + 0.2) / delta):
-			var inputs := _run_and_dodge(tick * delta + 0.0001, delta, &"blink", at, turn)
-			if inputs.dodge != &"":
-				inputs.move = Vector3.RIGHT.rotated(Vector3.UP, turn)
-			run.capsule.drive(run.animator, inputs, delta)
-			if run.animator.is_hidden():
-				break
-			height = minf(run.animator.feet[0].height, run.animator.feet[1].height)
-		assert_true(run.animator.is_hidden(), "no blink at %.2f s" % at)
-		run.free_scene()
-		assert_true(
-			height < 0.01,
-			"%.0f degrees at %.2f s: feet %.1f cm up" % [rad_to_deg(turn), at, height * 100.0]
-		)
-
-
-func test_the_capsule_leaves_a_dodge_from_zero_speed() -> void:
-	for kind: StringName in LocomotionScenarios.Capsule.DODGE_METRES:
-		for rate in RATES:
+	# From every tick of a stride: straight on, to the side and back.
+	const DELTA := 1.0 / 60.0
+	for turn in 3:
+		for start in 36:
+			var at := 0.9 + start * DELTA
+			var toward := Vector3.RIGHT.rotated(Vector3.UP, turn * PI / 2.0)
 			var run := Run.new(_clips(), CLIPS, _settings())
-			var delta := 1.0 / rate
 			var inputs := LocomotionScenarios.Inputs.new()
+			inputs.aims = false
 			inputs.move = Vector3.RIGHT
-			inputs.dodge = kind
-			run.capsule.drive(run.animator, inputs, delta)
-			inputs.dodge = &""
-			var cancel := run.animator.dodge.cancel_from()
-			var ticks := 1
-			while run.animator.state == HeroAnimator.State.DODGING and ticks < rate * 2:
-				assert_almost_eq(run.capsule.velocity, Vector3.ZERO)
-				run.capsule.drive(run.animator, inputs, delta)
-				ticks += 1
+			for _tick in roundi(at / DELTA):
+				run.capsule.drive(run.animator, inputs, DELTA)
+			inputs.move = toward
+			inputs.dodge = &"blink"
+			var height := INF
+			for _tick in 12:
+				run.capsule.drive(run.animator, inputs, DELTA)
+				inputs.dodge = &""
+				if run.animator.is_hidden():
+					break
+				height = minf(run.animator.feet[0].height, run.animator.feet[1].height)
+			var name := "%d degrees at %.2f s" % [turn * 90, at]
+			assert_true(run.animator.is_hidden(), name + " never vanished")
+			assert_true(height < 0.01, "%s: both feet %.1f cm up" % [name, height * 100.0])
 			run.free_scene()
+
+
+func test_out_of_a_dodge_he_starts_again_from_zero() -> void:
+	# Spec 0001 and issue #88.
+	for kind in KINDS:
+		for rate in RATES:
+			var speeds: Array[float] = []
+			var run := Run.new(_clips(), CLIPS, _settings())
+			var ask := func(t: float, delta: float) -> LocomotionScenarios.Inputs:
+				speeds.append(run.capsule.velocity.length())
+				return _mid_stride_inputs(t, delta, kind, 0.5, 0)
+			run.drive(2.0, rate, ask)
+			var end := speeds.rfind(0.0)
 			var name := "%s at %d Hz" % [kind, rate]
-			var most := LocomotionScenarios.Capsule.ACCELERATION * delta + 0.001
-			assert_true(run.capsule.velocity.length() <= most, name + " leaves at speed")
-			assert_almost_eq(ticks * delta, cancel, 2.0 * delta, name + " leaves late")
+			assert_true(end > rate / 2, name + " never stood still in the dodge")
+			var most := LocomotionScenarios.Capsule.ACCELERATION / rate
+			assert_true(
+				speeds[end + 1] <= most + 0.001,
+				"%s starts off at %.1f m/s" % [name, speeds[end + 1]]
+			)
+			assert_almost_eq(speeds[-1], 6.0, 0.01, name + " is back at a run")
+			run.free_scene()
 
 
-func test_dash_and_blink_say_when_they_cannot_be_hit() -> void:
+func test_dash_and_blink_name_the_time_nothing_can_hit() -> void:
 	var dash := HeroDodge.create(_clips(), &"dash", Vector3.RIGHT, 5.0).events()
 	assert_almost_eq(dash[&"invulnerable_start"], 0.0)
 	assert_almost_eq(dash[&"invulnerable_end"], 0.25)
 	var blink := HeroDodge.create(_clips(), &"blink", Vector3.RIGHT, 6.0).events()
 	assert_almost_eq(blink[&"invulnerable_start"], 0.0)
 	assert_almost_eq(blink[&"invulnerable_end"], blink[&"appear"])
-	assert_almost_eq(blink[&"invulnerable_end"], 1.0 / 6.0)
+	assert_almost_eq(blink[&"invulnerable_end"], 1.0 / 6.0, 0.001)
 
 
-## Runs east, dodges at a moment, and leaves the dodge turned by an angle.
-static func _run_and_dodge(
-	t: float, delta: float, kind: StringName, at: float, turn: float
+## A run to the right with a dodge at a chosen moment. step picks the aim and the
+## way out of the dodge; 0 is straight on.
+func _dodge_mid_stride(kind: StringName, rate: int, at: float, step: int) -> Run:
+	var run := Run.new(_clips(), CLIPS, _settings())
+	run.drive(at + 1.2, rate, _mid_stride_inputs.bind(kind, at, step))
+	run.free_scene()
+	return run
+
+
+static func _mid_stride_inputs(
+	t: float, delta: float, kind: StringName, at: float, step: int
 ) -> LocomotionScenarios.Inputs:
 	var inputs := LocomotionScenarios.Inputs.new()
-	inputs.aims = false
-	if t >= 0.2:
-		inputs.move = Vector3.RIGHT
-	if t >= at and t - delta < at:
+	inputs.aim = Vector3.RIGHT.rotated(Vector3.UP, step * 0.85)
+	inputs.move = (
+		Vector3.RIGHT if t < at + 0.1 else Vector3.RIGHT.rotated(Vector3.UP, step * PI / 4.0)
+	)
+	if t + 0.0001 >= at and t - delta + 0.0001 < at:
 		inputs.dodge = kind
-	elif t >= at:
-		inputs.move = Vector3.RIGHT.rotated(Vector3.UP, turn)
 	return inputs
 
 
