@@ -38,29 +38,29 @@ def gait_of(clip):
 # Degrees the haft lies off the knuckle line in the (right, left) palm. A swing's power grip
 # is 20 (carry.GRIP_DIAG); in this carry that needs the right wrist bent 32 degrees, or the
 # elbow tucked 6 cm into the ribs. Laid 10 the other way the wrist is straight with the
-# arms and the haft where M approved them.
-SPARTH_DIAG = (-10.0, 5.0)
-_SPARTH = dict(left=(0.34, -0.18, 1.13), haft=direction(55, 82), edge=direction(0, 37), elbow_out=(0.45, 0.45))
+# arms and the haft where M approved them (-15 right, 20 left for the lower hand).
+SPARTH_DIAG = (-15.0, 20.0)
+# 2026-12-25: the hand positions M saw in the game kits when he said the arms were fine
+# (PR 32 HOLD_TUNE reach, yaw and right elbow out, baked here): both hands 12 cm lower, the
+# head tipped back beside the hero's head, the right elbow further out.
+_SPARTH = dict(left=(0.36, -0.18, 1.01), haft=direction(52, 92), edge=direction(0, 37), elbow_out=(0.45, 0.70))
 # M 2026-12-21: the wrist of a weapon hand is locked in line with the forearm; only the
-# fingers angle round the handle (straight_wrists.py does the locking). Measured on this
-# rig, a straight wrist holds a haft 56 degrees to the forearm and a bow stave 80. So the
-# numbers below put the forearm where the weapon's approved angle needs it, and the
-# straightening pass then has little left to turn.
-#
-# A hanging arm with a straight wrist cannot point the haft at the ground: the axe is
-# carried like a hatchet, haft forward and a little down, head in front, edge down.
-_AXE = dict(hand=(0.11, 0.25, 0.90), haft=direction(-15, 14))
-# An upright bow needs a near-level forearm (it may droop about 12 degrees at most), so the
-# bow hand rides at the lower chest. The string hand stays free: reaching the string at the
-# bow-hand side takes the arm through the belly.
-_BOW = dict(face=direction(0, 10), brace=0.12)
+# fingers angle round the handle, and the arm positions stay as approved. straight_wrists.py
+# locks the wrist after the hold is built and the weapon turns with the hand. For the bow,
+# staff, one-handed axe and knives the game kits (PR 32) then turn the weapon back to its
+# approved angle inside the fist, per gait; these source clips carry one rigid seat per
+# weapon, so that turn cannot be keyed here.
+_AXE = dict(hand=(0.09, 0.27, 0.90), haft=direction(-65, 8))
+# An upright bow needs a near-level forearm: with a relaxed wrist the stave stands about 55
+# degrees to the forearm, so a low straight arm would tip it far forward. The string hand
+# stays free: reaching the string at the bow-hand side takes the arm through the belly.
+_BOW = dict(hand=(0.30, -0.16, 1.13), lean=12.0, cant=18.0, face=direction(0, 10), brace=0.12)
 _SKEANS = dict(left=(0.21, -0.14, 1.10), right=(0.21, 0.14, 1.10),
                tip_left=direction(20, 8), tip_right=direction(20, -8))
 _WAND = dict(hand=(0.14, 0.30, 0.915), tip=direction(-45, 10), focus=(0.20, -0.06, 1.185))
 # The hand numbers are where the staff's centre line passes through the fist; the palm the
-# checks measure sits about 5 cm outside it. With a straight wrist an upright staff needs a
-# level or rising forearm, so the fist sits above the opened elbow and well out in front.
-_STAFF = dict(hand=(0.300, 0.150, 1.270), shaft=direction(79, -12))
+# checks measure sits about 5 cm outside it.
+_STAFF = dict(hand=(0.20, 0.19, 1.185), shaft=direction(78, 0))
 
 HOLDS = {
     # 5.1 both hands always on the haft; the arms and the axe move as one block
@@ -69,16 +69,17 @@ HOLDS = {
         # "ride": how far the hold turns with the chest rather than the travel line. 0.7 in
         # the walk: fully with the chest the left arm pumps 19 degrees, at half the right
         # elbow closes past 110; hands 8 cm further out so the right elbow stays open
-        "walk": dict(_SPARTH, left=(0.40, -0.18, 1.13), pump=0.0, ride=0.7),
+        "walk": dict(_SPARTH, left=(0.44, -0.12, 1.01), pump=0.0, ride=0.7),
         # the run leans the block forward: hands nearer the middle, head further ahead
-        "run": dict(_SPARTH, left=(0.39, -0.14, 1.11), haft=direction(52, 76), pump=0.0, ride=1.0),
+        "run": dict(_SPARTH, left=(0.43, -0.08, 0.99), haft=direction(52, 90), pump=0.0, ride=1.0),
     },
-    # 5.2 the axe carried loose at the right side, haft forward
+    # 5.2 the axe hangs loose in the right hand
     "axe": {
         "stand": dict(_AXE, pump=0.0),
-        "walk": dict(hand=(0.11, 0.26, 0.90), haft=direction(-22, 14), pump=0.2),
-        # wide of the hip: nearer in, the opened elbow bends the wrist 48 degrees
-        "run": dict(hand=(0.16, 0.32, 0.985), haft=direction(-9, -8), pump=0.33),
+        # 3 cm wider than standing: with the haft 25 degrees across the palm the head
+        # swings into the thigh on the back-swing otherwise
+        "walk": dict(_AXE, hand=(0.09, 0.30, 0.90), pump=0.2),
+        "run": dict(hand=(0.16, 0.26, 0.97), haft=direction(-22, 5), pump=0.33),
     },
     # 5.2 the targe guards the belly: wrist (forward, inward, up) from the shield-arm
     # shoulder (standing and walking the forward part is from the pelvis) in an upright
@@ -87,24 +88,16 @@ HOLDS = {
     "targe": dict(wrist=(0.21, 0.23, -0.28), face_out=20.0, grip_from_head=0.55),
     # 5.3 bow low and upright in the left hand, the string arm free
     "bow": {
-        # 3.5 cm further left standing: the idle stance has the left leg forward and the
-        # lower limb has to pass outside the thigh. More cant than this and the upper limb
-        # crosses the face from the front.
-        "stand": dict(_BOW, hand=(0.30, -0.225, 1.24), lean=17.0, cant=11.0, string=False, pump=0.0, free=1.0),
-        "walk": dict(_BOW, hand=(0.30, -0.19, 1.24), lean=20.0, cant=8.0, string=False, pump=0.2, free=1.0),
-        # further forward and lower, or the elbow hikes past 118 degrees
-        "run": dict(_BOW, hand=(0.40, -0.19, 1.19), lean=16.0, cant=8.0, string=False, pump=0.2, free=0.66),
+        "stand": dict(_BOW, string=False, pump=0.0, free=1.0),
+        "walk": dict(_BOW, string=False, pump=0.2, free=1.0),
+        "run": dict(_BOW, string=False, pump=0.33, free=0.66),
     },
     # 5.4 two knives loose and low in front of the belly
     "skeans": {
-        # the idle stance has the right shoulder back, so the right knife sits a little steeper
-        "stand": dict(_SKEANS, right=(0.19, 0.14, 1.12), tip_right=direction(29, -8), tip_left=direction(22, 8), pump=0.0),
-        "walk": dict(left=(0.22, -0.13, 1.12), right=(0.22, 0.13, 1.12),
-                     tip_right=direction(29, -8), tip_left=direction(26, 8), pump=0.42),
-        # the hands are placed and swung by the whole captured pump. Left as raw capture
-        # ("free") no number here reaches the wrists and the left knife was bent 55 degrees.
-        "run": dict(left=(0.36, -0.15, 1.10), right=(0.36, 0.15, 1.10),
-                    tip_right=direction(31, -4), tip_left=direction(30, 5), pump=1.0, free=False),
+        "stand": dict(_SKEANS, pump=0.0),
+        "walk": dict(_SKEANS, left=(0.25, -0.13, 1.10), right=(0.25, 0.13, 1.10), pump=0.42),
+        # in the run the arms keep their whole captured pump, the knives ride in the fists
+        "run": dict(_SKEANS, pump=1.0, free=True),
     },
     # 5.6 wand low by the right hip, focus cupped before the stomach
     "wand": {
@@ -118,8 +111,8 @@ HOLDS = {
     # 5.5 walking staff upright in the right hand
     "staff": {
         "stand": dict(_STAFF, pump=0.0),
-        "walk": dict(hand=(0.305, 0.225, 1.230), shaft=direction(68, -20), pump=0.25),
-        "run": dict(hand=(0.350, 0.252, 1.090), shaft=direction(48, -14), pump=0.33),
+        "walk": dict(hand=(0.20, 0.21, 1.195), shaft=direction(75, 0), pump=0.25),
+        "run": dict(hand=(0.26, 0.24, 1.10), shaft=direction(50, 0), pump=0.33),
     },
 }
 

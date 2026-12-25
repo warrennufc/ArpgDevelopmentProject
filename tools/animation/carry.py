@@ -1646,8 +1646,7 @@ def bow(rig, a):
 
 
 # A walking staff is held lightly, nearer the knuckle line than a swung haft (GRIP_DIAG)
-# 0: the shaft lies along the knuckle line, 80 degrees to a straight-wristed forearm
-STAFF_DIAG = float(os.environ.get("STAFF_DIAG", "0"))
+STAFF_DIAG = float(os.environ.get("STAFF_DIAG", "8"))
 
 
 def staff(rig, a):

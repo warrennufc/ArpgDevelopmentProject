@@ -28,6 +28,7 @@ import os
 import sys
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -39,9 +40,12 @@ ROLLS = range(-90, 91, 10)  # deg, hand round the handle
 SWINGS = range(-30, 31, 10)  # deg, elbow round the shoulder-wrist line
 ROLL_PRICE = 0.05  # deg of wrist bend one deg of roll is worth, for a second hand on a haft
 CARRIER_ROLL_PRICE = 0.5  # the weapon is its carrying hand's child: rolling that hand turns the blade
-ROUND = ("MainHand_Wand", "MainHand_Staff")  # rods: a roll round their own line does not show
+ROUND = ("MainHand_Wand", "MainHand_Staff")
+TWO_HANDED = ("MainHand_Sparth",)  # both arms were tuned with their elbow swing; every other arm keeps its elbow  # rods: a roll round their own line does not show
 SWING_PRICE = 0.25  # the arms were approved: an elbow swing has to buy four times its size
 STRETCH = wrist_math.STRETCH
+REACH_SMOOTH = 3  # 1-2-1 passes over a carrying hand's path from its shoulder
+SMOOTH = 8  # 1-2-1 passes over a carrying arm's swing, roll and twist tracks
 TUCK = 0.01  # m an elbow swing may bring the elbow nearer the spine; the arms were posed clear of the ribs
 # The hand that cups the focus orb is not in here: palm up under the orb, its wrist can only
 # be straightened by re-posing that arm in carry.py's wand mode (turning the hand round the
@@ -69,6 +73,50 @@ def elbow_for(s, e, w, l1, l2, swing):
 def bend(hand, line, elbow):
     """Degrees between the forearm and the hand's own straight line (0 = wrist locked)."""
     return wrist_math.bend(hand.to_3x3() @ line, elbow, hand.translation)
+
+
+def smooth_arm(rows, poses, line, l1, l2):
+    """Take the frame-to-frame steps out of a carrying arm: the elbow's swing about the
+    shoulder-to-wrist line, the upper arm's roll and the hand's twist about the forearm are smoothed round the
+    loop (the builder's plan moves on a grid and does not close its loop), and the hand is
+    set straight on the smoothed forearm. Writes row["smooth"] = (shoulder, elbow, hand)."""
+    up_axis = Vector((0.0, 0.0, 1.0))
+    side_axis = line.orthogonal().normalized()  # a direction in the hand square to its straight line
+    # the wrist's own path first (a hold that does not close its loop jumps at the seam)
+    reach = np.array([hand.translation - s for s, _, hand in poses])
+    for _ in range(REACH_SMOOTH):
+        reach = (np.roll(reach, 1, axis=0) + 2 * reach + np.roll(reach, -1, axis=0)) / 4
+    moved = []
+    for (s, e, hand), r in zip(poses, reach):
+        e2, w = elbow_for(s, e, s + Vector(r), l1, l2, 0)
+        hand = hand.copy()
+        hand.translation = w
+        moved.append((s, e2, hand))
+    poses = moved
+    swing, twist, upper = [], [], []
+    for row, (s, e, hand) in zip(rows, poses):
+        axis = (hand.translation - s).normalized()
+        swing.append(wrist_math.angle_about(axis, up_axis, e - s))
+        fore = (hand.translation - e).normalized()
+        straight = turned(hand, hand.to_3x3() @ line, fore, hand.translation)
+        twist.append(wrist_math.angle_about(fore, s - e, straight.to_3x3() @ side_axis))
+        up = turned(row["up"], row["lo"].translation - s, e - s, s)
+        upper.append(wrist_math.angle_about(e - s, hand.translation - e, up.to_3x3() @ Vector((1.0, 0.0, 0.0))))
+    swing, twist, upper = (wrist_math.smooth_loop(v, SMOOTH) for v in (swing, twist, upper))
+    for row, (s, e, hand), sw, tw, ut in zip(rows, poses, swing, twist, upper):
+        axis = (hand.translation - s).normalized()
+        now = wrist_math.angle_about(axis, up_axis, e - s)
+        e2 = s + Matrix.Rotation(math.radians(sw - now), 3, axis) @ (e - s)
+        fore = (hand.translation - e2).normalized()
+        straight = turned(hand, hand.to_3x3() @ line, fore, hand.translation)
+        at = wrist_math.angle_about(fore, s - e2, straight.to_3x3() @ side_axis)
+        out = (Matrix.Rotation(math.radians(tw - at), 3, fore) @ straight.to_3x3()).to_4x4()
+        out.translation = hand.translation
+        up = turned(row["up"], row["lo"].translation - s, e2 - s, s)
+        at = wrist_math.angle_about(e2 - s, hand.translation - e2, up.to_3x3() @ Vector((1.0, 0.0, 0.0)))
+        up2 = (Matrix.Rotation(math.radians(ut - at), 3, (e2 - s).normalized()) @ up.to_3x3()).to_4x4()
+        up2.translation = s
+        row["smooth"] = (s, e2, out, up2)
 
 
 def turned(m, a, b, at):
@@ -154,13 +202,19 @@ def main():
 
             before = worst(0, 0)
             price = CARRIER_ROLL_PRICE if carrier and wname not in ROUND else ROLL_PRICE
-            roll, swing = wrist_math.cheapest(ROLLS, SWINGS, worst, price, SWING_PRICE)
+            swings = SWINGS if wname in TWO_HANDED else (0,)
+            roll, swing = wrist_math.cheapest(ROLLS, swings, worst, price, SWING_PRICE)
             left = worst(roll, swing)
+            if carrier:
+                smooth_arm(rows, [posed(row, roll, swing) for row in rows], line, l1, l2)
             turn_max, turns = 0.0, []
+            rest_fore = up_b.matrix_local.to_3x3().inverted() @ lo_b.matrix_local.to_3x3()
             for f, row in zip(span, rows):
                 scn.frame_set(f)
                 s, e, hand = posed(row, roll, swing)
                 old = hand.copy()
+                if "smooth" in row:
+                    s, e, hand, up_smooth = row["smooth"]
                 for _ in range(1 if carrier else 6):
                     fore = (hand.translation - e).normalized()
                     if carrier:  # turn about the wrist; the weapon is this hand's child
@@ -173,8 +227,11 @@ def main():
                         hand.translation = w
                 turn_max = max(turn_max, math.degrees((old.to_3x3().inverted() @ hand.to_3x3()).to_quaternion().angle))
                 turns.append(hand @ row["hand"].inverted())
-                up = turned(row["up"], row["lo"].translation - s, e - s, s)
-                lo = turned(row["lo"], row["fore"], hand.translation - e, e)
+                up = up_smooth if "smooth" in row else turned(row["up"], row["lo"].translation - s, e - s, s)
+                # the forearm hangs off the upper arm as a hinge: its roll comes from the upper
+                # arm, not from whatever the builder's forearm happened to carry on this frame
+                hinge = up.to_3x3() @ rest_fore
+                lo = turned(hinge.to_4x4(), hinge @ Vector((0.0, 1.0, 0.0)), hand.translation - e, e)
                 for name, m in (("UpperArm", up), ("LowerArm", lo), ("Hand", hand)):
                     pb[side + name].matrix = m
                     pb[side + name].location = (0.0, 0.0, 0.0)

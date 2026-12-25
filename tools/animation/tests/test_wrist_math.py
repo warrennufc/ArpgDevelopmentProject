@@ -55,3 +55,25 @@ def test_cheapest_only_moves_when_the_move_pays_for_itself():
     rolls, swings = range(-60, 61, 10), range(-30, 31, 10)
     assert wm.cheapest(rolls, swings, worst, 0.05, 0.25) == (40, 0)  # a second hand: roll is cheap
     assert wm.cheapest(rolls, swings, worst, 1.0, 0.25) == (0, 0)  # dearer than the bend it saves
+
+
+def test_smooth_loop_spreads_a_seam_jump_and_keeps_a_steady_track():
+    steady = [12.0] * 20
+    assert np.allclose(wm.smooth_loop(steady), steady)
+    jump = [0.0] * 10 + [12.0] * 10  # 12 degrees in one frame, and back at the seam
+    out = wm.smooth_loop(jump)
+    steps = np.abs(np.diff(out + out[:1]))
+    assert steps.max() < 5.0
+    assert math.isclose(np.mean(out), np.mean(jump), abs_tol=1e-6)
+
+
+def test_smooth_loop_unwraps_across_180():
+    track = [178.0, 179.0, -179.0, -178.0, -179.0, 179.0]
+    out = np.array(wm.smooth_loop(track))
+    assert np.ptp(out) < 4.0  # no 358 degree swing
+
+
+def test_angle_about_is_signed():
+    z = [0.0, 0.0, 1.0]
+    assert math.isclose(wm.angle_about(z, [1, 0, 0], [0, 1, 0.5]), 90, abs_tol=1e-6)
+    assert math.isclose(wm.angle_about(z, [1, 0, 0], [0, -1, 0]), -90, abs_tol=1e-6)

@@ -13,37 +13,37 @@
     "hands": {
      "left": {
       "height": [
-       0.55,
-       0.66
+       0.52,
+       0.62
       ],
       "forward": [
-       0.3,
-       0.48
+       0.32,
+       0.5
       ],
       "right": [
-       -0.3,
-       -0.12
+       -0.18,
+       0.04
       ]
      },
      "right": {
       "height": [
-       0.74,
-       0.82
+       0.65,
+       0.75
       ],
       "forward": [
-       0.34,
-       0.52
+       0.3,
+       0.5
       ],
       "right": [
        0.0,
-       0.18
+       0.2
       ]
      }
     },
     "elbow": {
      "left": [
-      70,
-      100
+      35,
+      90
      ],
      "right": [
       70,
@@ -51,22 +51,22 @@
      ]
     },
     "weapon_elevation": [
-     38,
-     52
+     50,
+     72
     ],
     "tip_from_shoulder": {
      "side": "right",
      "up": [
-      0.65,
-      0.9
+      0.2,
+      0.4
      ],
      "forward": [
-      0.4,
-      0.7
+      0.28,
+      0.45
      ],
      "right": [
-      0.4,
-      0.65
+      -0.05,
+      0.2
      ]
     }
    },
@@ -79,63 +79,16 @@
     }
    },
    "run": {
-    "hands": {
-     "left": {
-      "height": [
-       0.52,
-       0.68
-      ],
-      "forward": [
-       0.28,
-       0.46
-      ],
-      "right": [
-       -0.32,
-       -0.08
-      ]
-     },
-     "right": {
-      "height": [
-       0.7,
-       0.83
-      ],
-      "forward": [
-       0.4,
-       0.58
-      ],
-      "right": [
-       0.0,
-       0.24
-      ]
-     }
-    },
+    "inherit": "stand",
+    "widen_m": 0.06,
     "elbow": {
      "left": [
-      80,
-      100
+      40,
+      90
      ],
      "right": [
-      90,
-      120
-     ]
-    },
-    "weapon_elevation": [
-     38,
-     52
-    ],
-    "tip_from_shoulder": {
-     "side": "right",
-     "up": [
-      0.6,
-      0.9
-     ],
-     "forward": [
-      0.5,
-      0.78
-     ],
-     "right": [
-      0.4,
-      0.65
+      85,
+      115
      ]
     },
     "pump_max": {
@@ -143,7 +96,7 @@
      "right": 20
     }
    },
-   "_note": "M 21 Dec (card): Diablo 3 Barbarian still 2 = haft ACROSS THE CHEST rising to the hero's right at ~45 deg, head above shoulder height and 40-65 cm right of the right shoulder, hands at the chest (left 0.55-0.66H, right 0.74-0.82H), both elbows bent ~90 and turned out. Replaces the steep upright carry.",
+   "_note": "M 21 Dec: Diablo 3 Barbarian still 2 (across the chest, card 10:58) made PROPORTIONATE (12:05): head level with the top of the head, beside it (tip 20-40 cm above and up to 20 cm right of the right shoulder), butt 15-25 cm off the floor, hands lower (0.52-0.75H) so it is not 'hoeing', haft 58-72 deg; right elbow clear of the body (12:00).",
    "weapon_end": "upper"
   },
   "axe_targe": {
@@ -307,8 +260,8 @@
      }
     },
     "hand_spacing": [
-     0.25,
-     0.35
+     0.34,
+     0.46
     ],
     "elbow": {
      "left": [
@@ -494,5 +447,5 @@
    "jog"
   ]
  },
- "_changes": "2026-12-20 22:15 UK: build feedback (spec_gaps_from_build.md) accepted: bow elbow 70-110 + string hand free, staff/bow measured to the upper end, staff free arm 10-45, knife run elbows 80-130 + pump >= 20 (our jog pumps ~26), sparth run boxes +5 cm + pump <= 13, wand hand >= 0.48 H + elbow 10-40, walk widens off-hand item boxes, targe run elbow 75-100. | 2026-12-21: axe2h rewritten for the across-the-chest Barbarian hold (M's card 10:58 UK)."
+ "_changes": "2026-12-20 22:15 UK: build feedback (spec_gaps_from_build.md) accepted: bow elbow 70-110 + string hand free, staff/bow measured to the upper end, staff free arm 10-45, knife run elbows 80-130 + pump >= 20 (our jog pumps ~26), sparth run boxes +5 cm + pump <= 13, wand hand >= 0.48 H + elbow 10-40, walk widens off-hand item boxes, targe run elbow 75-100. | 2026-12-21: axe2h rewritten for the across-the-chest Barbarian hold (M's card 10:58 UK). | 2026-12-21 12:30: axe2h proportionate (head at head top, butt near floor); skeans hand spacing 34-46 cm (M 12:00). | 21 Dec 12:40 UK: axe2h stand elevation 50-72 (weapon thread's proportionate bake PR 54 fc10aa5 holds the haft ~52-55 deg with hands 80 cm up it; head top meets the hero's head top, butt 24-33 cm off the floor)."
 }
