@@ -214,7 +214,10 @@ def settle(kit, poses, start, end, relax=SLACK):
     return out
 
 
-DEATH_TIME = ((0, 0), (8, 12), (18, 28), (28, 40), (54, 66), (74, 86), (86, 106), (96, 108))
+# Output frame -> frame of the captured death (UAL1 Death01). The actor sinks, waits in a squat for
+# a third of a second and only then falls; the wait is cut to a few frames, the fall is at 1:1.
+DEATH_TIME = ((0, 0), (8, 13), (18, 36), (42, 60), (66, 84), (78, 106), (88, 108))
+DEATH_RELEASE = 24  # the feet are held on the ground up to here
 
 
 def death_front(kit):
@@ -233,9 +236,8 @@ def death_front(kit):
     held = stand(kit, raw, feet)
     poses = []
     for f in range(n + 1):
-        k = hm.ramp(f, 30, 42)
-        poses.append(hm.mix(held[f], raw[f], k))
-    return settle(kit, one_arm_down(kit, poses, "Left"), 40, 60), feet, 28
+        poses.append(hm.mix(held[f], raw[f], hm.ramp(f, DEATH_RELEASE, 35)))
+    return settle(kit, one_arm_down(kit, poses, "Left"), 34, 52), feet, DEATH_RELEASE
 
 
 def one_arm_down(kit, poses, side):
@@ -246,7 +248,7 @@ def one_arm_down(kit, poses, side):
     other = [hm.swap_side(b) for b in arm]
     out = []
     for f, p in enumerate(poses):
-        k = hm.ramp(f, 30, 52)
+        k = hm.ramp(f, 24, 44)
         out.append(hm.mix(hm.mix(p, lying, 0.85 * k, arm), lying, 0.3 * k, other))
     return out
 
@@ -281,9 +283,9 @@ def death_side(kit, side):
         p = hm.mix(kit.idle, p, hm.ramp(f, -2, 14) if f else 0.0)
         if f < len(hit):
             p = with_flinch(p, hit[f], 1.3)
-        u = 1 - (1 - min(1.0, f / 28)) ** 2
+        u = 1 - (1 - min(1.0, f / 24)) ** 2
         raw.append(placed(p, yaw_end * u, 0.32 * u))
-    stance = placed(sk.mirror(clip[24]) if side == "right" else clip[24], yaw_end, 0.32)
+    stance = placed(sk.mirror(clip[36]) if side == "right" else clip[36], yaw_end, 0.32)
     w, w0 = sk.fk(stance), sk.fk(kit.idle)
 
     def landing(foot):
@@ -292,12 +294,12 @@ def death_side(kit, side):
         turn = (ways[0] - ways[1] + math.pi) % (2 * math.pi) - math.pi
         return w[foot + "Foot"][0][:2], turn
 
-    steps = [(first, 1, 12, *landing(first)), (second, 12, 24, *landing(second))]
+    steps = [(first, 1, 11, *landing(first)), (second, 11, 21, *landing(second))]
     feet = hm.Footwork(sk, kit.idle, steps, kit.swings["side_run"])
     held = stand(kit, raw, feet)
-    poses = [hm.mix(held[f], raw[f], hm.ramp(f, 30, 42)) for f in range(n + 1)]
+    poses = [hm.mix(held[f], raw[f], hm.ramp(f, DEATH_RELEASE, 35)) for f in range(n + 1)]
     poses = one_arm_down(kit, poses, "Right" if side == "left" else "Left")
-    return settle(kit, poses, 40, 60), feet, 28
+    return settle(kit, poses, 34, 52), feet, DEATH_RELEASE
 
 
 def prone(kit, at):

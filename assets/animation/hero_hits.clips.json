@@ -173,28 +173,28 @@
    "Spine",
    "UpperChest"
   ],
-  "duration": 1.6,
+  "duration": 1.4667,
   "fps": 60,
-  "frame1_displacement": 0.1305,
-  "frames": 97,
+  "frame1_displacement": 0.1312,
+  "frames": 89,
   "from": "front",
   "kind": "death",
   "largest_rest_gap": 0.0017,
   "loop": false,
-  "max_floor_penetration": 0.0407,
+  "max_floor_penetration": 0.0403,
   "max_planted_slide": 0.0,
   "native_speed": null,
   "planted_frames": {
    "l": [
     [
      0,
-     28
+     24
     ]
    ],
    "r": [
     [
      0,
-     28
+     24
     ]
    ]
   },
@@ -210,14 +210,14 @@
     "time": 0.0167
    },
    {
-    "frame": 43,
+    "frame": 37,
     "marker": "land",
-    "time": 0.7167
+    "time": 0.6167
    },
    {
-    "frame": 51,
+    "frame": 50,
     "marker": "body:fall",
-    "time": 0.85
+    "time": 0.8333
    }
   ],
   "source": "UAL1 Death01 + Hit_Chest, UAL2 LayToIdle (arm)",
@@ -285,26 +285,26 @@
    "Spine",
    "UpperChest"
   ],
-  "duration": 1.6,
+  "duration": 1.4667,
   "fps": 60,
-  "frame1_displacement": 0.1321,
-  "frames": 97,
+  "frame1_displacement": 0.1338,
+  "frames": 89,
   "from": "left",
   "kind": "death",
   "largest_rest_gap": 0.0007,
   "loop": false,
-  "max_floor_penetration": 0.0407,
+  "max_floor_penetration": 0.0403,
   "max_planted_slide": 0.0,
   "native_speed": null,
   "planted_frames": {
    "l": [
     [
      0,
-     12
+     11
     ],
     [
-     24,
-     28
+     21,
+     24
     ]
    ],
    "r": [
@@ -313,8 +313,8 @@
      1
     ],
     [
-     12,
-     28
+     11,
+     24
     ]
    ]
   },
@@ -330,24 +330,24 @@
     "time": 0.0167
    },
    {
-    "frame": 12,
+    "frame": 11,
     "marker": "foot:r",
-    "time": 0.2
+    "time": 0.1833
    },
    {
-    "frame": 24,
+    "frame": 21,
     "marker": "foot:l",
-    "time": 0.4
+    "time": 0.35
    },
    {
-    "frame": 43,
+    "frame": 37,
     "marker": "land",
-    "time": 0.7167
+    "time": 0.6167
    },
    {
-    "frame": 51,
+    "frame": 50,
     "marker": "body:fall",
-    "time": 0.85
+    "time": 0.8333
    }
   ],
   "source": "UAL1 Death01 + Hit_Chest, UAL2 LayToIdle (arm); steps 100STYLE Neutral_SR",
@@ -415,15 +415,15 @@
    "Spine",
    "UpperChest"
   ],
-  "duration": 1.6,
+  "duration": 1.4667,
   "fps": 60,
-  "frame1_displacement": 0.1393,
-  "frames": 97,
+  "frame1_displacement": 0.1411,
+  "frames": 89,
   "from": "right",
   "kind": "death",
   "largest_rest_gap": 0.0004,
   "loop": false,
-  "max_floor_penetration": 0.0397,
+  "max_floor_penetration": 0.0399,
   "max_planted_slide": 0.0,
   "native_speed": null,
   "planted_frames": {
@@ -433,18 +433,18 @@
      1
     ],
     [
-     12,
-     28
+     11,
+     24
     ]
    ],
    "r": [
     [
      0,
-     12
+     11
     ],
     [
-     24,
-     28
+     21,
+     24
     ]
    ]
   },
@@ -460,24 +460,24 @@
     "time": 0.0167
    },
    {
-    "frame": 12,
+    "frame": 11,
     "marker": "foot:l",
-    "time": 0.2
+    "time": 0.1833
    },
    {
-    "frame": 24,
+    "frame": 21,
     "marker": "foot:r",
-    "time": 0.4
+    "time": 0.35
    },
    {
-    "frame": 43,
+    "frame": 37,
     "marker": "land",
-    "time": 0.7167
+    "time": 0.6167
    },
    {
-    "frame": 50,
+    "frame": 44,
     "marker": "body:fall",
-    "time": 0.8333
+    "time": 0.7333
    }
   ],
   "source": "UAL1 Death01 mirrored + Hit_Chest, UAL2 LayToIdle (arm); steps 100STYLE Neutral_SR",
