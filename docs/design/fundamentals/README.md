@@ -33,10 +33,11 @@ Numbers: [`data/balance/fundamentals.json`](../../../data/balance/fundamentals.j
 2. Mob life grows **faster than 4% a level**, because gear and skills make the hero grow faster too.
 3. Dodge depends on the **attacker's level**, not on a fixed number per act (#22), so there is no jump at act borders.
 4. Every attack over 15% of base life shows a warning, but only attacks tagged **heavy** ignore Dodge.
-5. Block on shields becomes points on the shared curve, not a straight percent.
+5. Spell damage on Mage gear is **half** of spec 0005's, so the three classes kill at the same pace.
+6. Block on shields becomes points on the shared curve, not a straight percent.
 
 ## Rules for other work
 
-- **Skill trees:** a normal rotation should deal about 1.25x basic-attack damage at level 1, 1.85x at 30 and 2.4x at 60 (`expected_hero.skill`). By level 60, passives should add about 30 main attribute, 20 Stamina and 30% more defences. Every build needs a group attack by act 4.
+- **Skill trees:** a normal rotation should deal about 1.3x basic-attack damage at level 1, 2.45x at 30 and 2.6x at 60 (`expected_hero.skill`, matched to the trees in #152). By level 60, passives should add about 30 main attribute, 20 Stamina and 30% more defences. Every build needs a group attack by act 4.
 - **Gameplay:** port `combat_math.gd` into `scripts/` and keep reading the numbers from the JSON.
 - **Changing a number:** edit the JSON, run `godot --headless --script res://tools/design/fundamentals/simulate.gd -- --write`, and commit both.

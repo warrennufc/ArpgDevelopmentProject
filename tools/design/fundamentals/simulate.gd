@@ -136,7 +136,7 @@ static func quick_time_to_kill(
 	t: Dictionary, hero: Dictionary, level: float, role: String, rank: String
 ) -> float:
 	var dps: float = average_hit(hero) / hero["attack_time"]
-	var taken: float = t["mobs"]["roles"][role]["physical_taken_pct"] / Rules.PERCENT
+	var taken := Rules.mob_taken(t, role)
 	return Rules.mob_life(t, level, role, rank) / (dps * taken)
 
 
@@ -169,7 +169,7 @@ static func make_mob(
 		"hit": Rules.mob_hit(t, level, role, rank),
 		"interval": rules["attack_interval"],
 		"next_swing": rng.randf() * rules["attack_interval"],
-		"taken": rules["physical_taken_pct"] / Rules.PERCENT,
+		"taken": Rules.mob_taken(t, role),
 		"heavy": role in HEAVY_ROLES,
 	}
 

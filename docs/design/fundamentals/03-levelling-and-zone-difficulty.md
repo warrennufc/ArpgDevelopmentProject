@@ -49,35 +49,35 @@ The story takes 7,720 kills: 1,420 in Act 1, then 2,100 in each later act. From 
 
 ### Five levels under or over
 
-A level 30 zone, with an average hero for each level (`expected_hero`). The target is a normal chaser with 503 life that hits for 38.4. "Hits to die" is an average, with full life at the start.
+A level 30 zone, with an average hero for each level (`expected_hero`). The target is a normal chaser with 611 life that hits for 38.4. "Hits to die" is an average, with full life at the start.
 
 | Hero level | Kill time with skills | Hit before defences, of life | Hits to die: Warrior / Ranger / Mage | Kills to level |
 | --- | --- | --- | --- | --- |
-| 25 (5 under) | 3.6 s | 11.8% | 12.6 / 11.1 / 10.5 | 115 |
-| 30 (on level) | 2.8 s | 9.5% | 16.3 / 14.5 / 13.0 | 140 |
-| 35 (5 over) | 2.1 s | 7.5% | 22.2 / 19.4 / 16.4 | 243 |
+| 25 (5 under) | 3.4 s | 11.8% | 12.6 / 11.1 / 10.5 | 115 |
+| 30 (on level) | 2.5 s | 9.5% | 16.3 / 14.5 / 13.0 | 140 |
+| 35 (5 over) | 2.0 s | 7.5% | 22.2 / 19.4 / 16.4 | 243 |
 
-- **5 under is hard but fair.** Fights take 29% longer and you die in about a fifth fewer hits. You level a little faster.
-- **5 over is comfortable.** Fights are 25% shorter and you survive 26 to 36% more hits. Each level needs about 75% more kills, so it pays to move on.
+- **5 under is hard but fair.** Fights take about a third longer and you die in about a fifth fewer hits. You level a little faster.
+- **5 over is comfortable.** Fights are about a fifth shorter and you survive 26 to 36% more hits. Each level needs about 75% more kills, so it pays to move on.
 - **Most of this gap is gear and skills**, not the level number. Levelling without new gear helps much less.
 
 Kill time is the Warrior's (0.85 s swing). The Mage column counts one full barrier with no refill.
 
 ## Mob life and damage
 
-Mob life = 80 x 1.04^(level - 1) x (1 + 3.5% per level after 1). Mob hit = 10 x 1.04^(level - 1) x (1 + 0.8% per level after 1). The extra slopes match the power heroes gain from gear, crit, speed and skills.
+Mob life = 80 x 1.04^(level - 1) x (1 + 5% per level from 1 to 30, then + 2% per level to 60). Mob hit = 10 x 1.04^(level - 1) x (1 + 0.8% per level after 1). The extra slopes match the power heroes gain from gear, crit, speed and skills. Life climbs faster to level 30 because that is when the skill trees (#152) fill in.
 
 **Normal rank, life / damage per hit:**
 
 | Role | Level 1 | Level 15 | Level 30 | Level 45 | Level 60 |
 | --- | --- | --- | --- | --- | --- |
-| Swarmer | 32 / 5.0 | 83 / 9.6 | 201 / 19.2 | 457 / 38.0 | 992 / 74.4 |
-| Chaser | 80 / 10.0 | 206 / 19.3 | 503 / 38.4 | 1,141 / 75.9 | 2,480 / 148.9 |
-| Ranged | 64 / 8.0 | 165 / 15.4 | 402 / 30.7 | 913 / 60.7 | 1,984 / 119.1 |
-| Bruiser | 200 / 20.0 | 516 / 38.5 | 1,257 / 76.8 | 2,853 / 151.9 | 6,201 / 297.8 |
-| Boss | 2,000 / 25.0 | 5,160 / 48.1 | 12,568 / 96.1 | 28,532 / 189.8 | 62,005 / 372.2 |
+| Swarmer | 32 / 5.0 | 94 / 9.6 | 245 / 19.2 | 494 / 38.0 | 987 / 74.4 |
+| Chaser | 80 / 10.0 | 236 / 19.3 | 611 / 38.4 | 1,236 / 75.9 | 2,468 / 148.9 |
+| Ranged | 64 / 8.0 | 188 / 15.4 | 489 / 30.7 | 989 / 60.7 | 1,974 / 119.1 |
+| Bruiser | 200 / 20.0 | 589 / 38.5 | 1,528 / 76.8 | 3,089 / 151.9 | 6,170 / 297.8 |
+| Boss | 2,000 / 25.0 | 5,888 / 48.1 | 15,281 / 96.1 | 30,891 / 189.8 | 61,702 / 372.2 |
 
-**Rank multiplies that:** magic x2 life and x1.15 damage; rare x5 life and x1.35 damage. **Example:** a level 30 rare chaser has 503 x 5 = 2,514 life and hits for 38.4 x 1.35 = 51.9. (Table values are rounded; the maths is not.)
+**Rank multiplies that:** magic x2 life and x1.15 damage; rare x5 life and x1.35 damage. **Example:** a level 30 rare chaser has 611 x 5 = 3,056 life and hits for 38.4 x 1.35 = 51.9. (Table values are rounded; the maths is not.)
 
 ## Telegraph check
 

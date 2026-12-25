@@ -65,16 +65,18 @@
   },
   "mobs": {
     "life_at_level_1": 80.0,
-    "life_extra_per_level": 0.035,
+    "life_extra_per_level": 0.05,
+    "life_slope_change_level": 30,
+    "life_extra_per_level_late": 0.02,
     "life_extra_per_level_after_60": 0.16,
     "damage_extra_per_level": 0.008,
     "telegraph_above_pct_of_base_life": 15.0,
     "roles": {
-      "swarmer": {"life": 0.4, "damage": 0.5, "attack_interval": 1.4, "physical_taken_pct": 100.0, "xp": 0.4},
-      "chaser": {"life": 1.0, "damage": 1.0, "attack_interval": 1.6, "physical_taken_pct": 100.0, "xp": 1.0},
-      "ranged": {"life": 0.8, "damage": 0.8, "attack_interval": 2.0, "physical_taken_pct": 100.0, "xp": 0.8},
-      "bruiser": {"life": 2.5, "damage": 2.0, "attack_interval": 2.8, "physical_taken_pct": 80.0, "xp": 2.5},
-      "boss": {"life": 25.0, "damage": 2.5, "attack_interval": 2.2, "physical_taken_pct": 85.0, "xp": 1.0}
+      "swarmer": {"life": 0.4, "damage": 0.5, "attack_interval": 1.4, "physical_taken_pct": 100.0, "other_taken_pct": 100.0, "xp": 0.4},
+      "chaser": {"life": 1.0, "damage": 1.0, "attack_interval": 1.6, "physical_taken_pct": 100.0, "other_taken_pct": 100.0, "xp": 1.0},
+      "ranged": {"life": 0.8, "damage": 0.8, "attack_interval": 2.0, "physical_taken_pct": 100.0, "other_taken_pct": 100.0, "xp": 0.8},
+      "bruiser": {"life": 2.5, "damage": 2.0, "attack_interval": 2.8, "physical_taken_pct": 80.0, "other_taken_pct": 100.0, "xp": 2.5},
+      "boss": {"life": 25.0, "damage": 2.5, "attack_interval": 2.2, "physical_taken_pct": 85.0, "other_taken_pct": 85.0, "xp": 1.0}
     },
     "ranks": {
       "normal": {"life": 1.0, "damage": 1.0, "xp": 1.0},
@@ -113,16 +115,16 @@
     "stand_still_time_to_die_seconds": {"1": [7, 11], "2": [7, 10], "3": [6, 9], "4": [5, 8]}
   },
   "expected_hero": {
-    "note": "ASSUMPTION: an average on-level hero, not a rule. From a loot simulation on spec 0005 (nine filled slots with a two-handed weapon; at level 60 about five carry the main attribute and four carry Stamina), plus passives worth, by level 60, about 30 main attribute, 20 Stamina and 30% more armor, dodge and mana_barrier. weapon is a multiple of the Band 1 weapon x 1.04 per level and dips at the end of a gear band; attributes are points above 10; armor, dodge and mana_barrier are in reference hits before attributes; mage_spell_damage_pct is increased damage only the Mage gets from gear; skill is rotation damage divided by basic-attack damage and is the budget the skill trees should land on.",
+    "note": "ASSUMPTION: an average on-level hero, not a rule. From a loot simulation on spec 0005 (nine filled slots with a two-handed weapon; at level 60 about five carry the main attribute and four carry Stamina), plus passives worth, by level 60, about 30 main attribute, 20 Stamina and 30% more armor, dodge and mana_barrier. weapon is a multiple of the Band 1 weapon x 1.04 per level and dips at the end of a gear band; attributes are points above 10; armor, dodge and mana_barrier are in reference hits before attributes; mage_spell_damage_pct is a damage bonus only the Mage gets from gear, at half of what spec 0005 has today (PROPOSED); skill is rotation damage divided by basic-attack damage and follows the simulated skill trees in PR 152.",
     "levels": [1, 15, 30, 45, 60, 100],
     "weapon": [1.0, 1.1, 1.0, 1.0, 0.9, 1.1],
     "main_attribute": [0, 35, 55, 70, 90, 195],
     "stamina": [0, 21, 30, 43, 54, 105],
     "crit_chance_pct": [5, 6, 7, 8, 9, 12],
     "crit_damage_pct": [150, 155, 160, 170, 180, 200],
-    "mage_spell_damage_pct": [0, 28, 48, 56, 65, 140],
+    "mage_spell_damage_pct": [0, 14, 24, 28, 33, 70],
     "speed_pct": [0, 9, 12, 16, 22, 40],
-    "skill": [1.25, 1.55, 1.85, 2.15, 2.4, 3.2],
+    "skill": [1.3, 1.9, 2.45, 2.5, 2.6, 2.6],
     "armor": [3.0, 4.5, 3.5, 3.7, 3.4, 4.6],
     "dodge": [1.9, 2.7, 2.5, 2.6, 2.5, 3.0],
     "mana_barrier": [2.3, 3.1, 2.6, 3.1, 2.8, 3.0],

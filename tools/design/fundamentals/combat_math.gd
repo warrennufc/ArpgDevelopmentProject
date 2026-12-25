@@ -287,11 +287,19 @@ static func mob_dot_total(t: Dictionary, kind: String, hit: float, hero_moving :
 static func mob_life(t: Dictionary, level: float, role: String, rank := "normal") -> float:
 	var mobs: Dictionary = t["mobs"]
 	var story_end: float = t["levelling"]["story_end_level"]
-	var extra: float = mobs["life_extra_per_level"] * (minf(level, story_end) - 1.0)
+	var bend: float = mobs["life_slope_change_level"]
+	var extra: float = mobs["life_extra_per_level"] * (minf(level, bend) - 1.0)
+	extra += mobs["life_extra_per_level_late"] * maxf(0.0, minf(level, story_end) - bend)
 	extra += mobs["life_extra_per_level_after_60"] * maxf(0.0, level - story_end)
 	var growth: float = pow(t["reference_hit"]["growth_per_level"], level - 1.0)
 	var life: float = mobs["life_at_level_1"] * growth * (1.0 + extra)
 	return life * mobs["roles"][role]["life"] * mobs["ranks"][rank]["life"]
+
+
+## Share of a damage type a mob takes: bosses resist every type, bruisers only Physical.
+static func mob_taken(t: Dictionary, role: String, type := "physical") -> float:
+	var key := "physical_taken_pct" if type == "physical" else "other_taken_pct"
+	return t["mobs"]["roles"][role][key] / PERCENT
 
 
 static func mob_hit(t: Dictionary, level: float, role: String, rank := "normal") -> float:

@@ -98,8 +98,8 @@ Spec 0005 gave +2 Armor per Strength. Here is +50 Strength on a plain full Plate
 | Level | +10 main attribute: damage | +10 main attribute: lasts longer | +10 Stamina: life |
 | --- | --- | --- | --- |
 | 1 | +5.0% | +0.5 to 0.8% | +10.0% |
-| 30 | +2.8 to 3.9% | +0.4 to 0.6% | +7.7% |
-| 60 | +2.4 to 3.4% | +0.4 to 0.6% | +6.5% |
+| 30 | +3.3 to 3.9% | +0.4 to 0.6% | +7.7% |
+| 60 | +2.8 to 3.4% | +0.4 to 0.6% | +6.5% |
 
 Bonuses of one kind add together, so each new 10 points is a slightly smaller step than the last. Two honest notes: the defence half of a main attribute is small, a nudge and not a reason to pick it. And Stamina is the best defensive roll at every level, so it competes with damage, not with Armor. If M wants the defence half to be felt, raise `defence_pct_per_attribute` and retune doc 04.
 

@@ -20,7 +20,7 @@ Gameplay builds all twelve as one function. Design owns the numbers.
 | | *Invulnerable?* | Defender | Before step 6. A Ranger inside Dash is not hit at all. |
 | 6 | Dodge | Hero | A dodged hit does nothing: no damage, no effects. Attacks tagged heavy (always telegraphed) skip this step. |
 | 7 | Block | Hero | Shield only, front 120°. A blocked hit loses 70% of every type. |
-| 8 | Armor or resistance | Defender | Armor cuts the Physical part. Each other part meets its own resistance. Mobs use a simple "physical taken" % per role. |
+| 8 | Armor or resistance | Defender | Armor cuts the Physical part. Each other part meets its own resistance. Mobs use a simple "damage taken" % per role: a bruiser takes 80% of Physical, a boss 85% of every type. |
 | 9 | Damage taken | Defender | Shock and Wither are added together. Leap's 50% cut then multiplies. |
 | 10 | Mana Barrier | Hero | Soaks any type until empty. |
 | 11 | Life | Defender | The rest comes off life. At 0 or less, the target dies. |
@@ -50,7 +50,7 @@ Gameplay builds all twelve as one function. Design owns the numbers.
 
 ## Worked example 1: hero hits mob
 
-A level 30 Warrior with average gear (`expected_hero`) uses an example skill of 190% on a level 30 bruiser. The bruiser has 1,257 life, takes 80% Physical, and has 2 stacks of Shock. The axe carries +10 Fire.
+A level 30 Warrior with average gear (`expected_hero`) uses an example skill of 190% on a level 30 bruiser. The bruiser has 1,528 life, takes 80% Physical, and has 2 stacks of Shock. The axe carries +10 Fire.
 
 | Step | Physical | Fire | Working |
 | --- | --- | --- | --- |
@@ -62,7 +62,7 @@ A level 30 Warrior with average gear (`expected_hero`) uses an example skill of 
 | 6, 7 | 217.6 | 38.8 | Mobs have no Dodge or Block |
 | 8 Mitigation | 174.1 | 38.8 | Physical x 0.8; no Fire resistance |
 | 9 Taken | 191.5 | 42.6 | 2 Shock = x 1.10 |
-| 10, 11 | **234.1 total** | | 1,257 to 1,023 life |
+| 10, 11 | **234.1 total** | | 1,528 to 1,294 life |
 
 The same hit without the crit deals 146.3.
 
