@@ -35,7 +35,7 @@ The head stays level while the trunk pitches, nods as each fore foot lands and s
 | **1.00 s** | **Contact.** Both fore hooves land together; the neck throws the chain forward |
 | to 2.0 s | Gathers and steps back into place |
 
-It doubles its height, the strongest change of outline this camera can show. Red ring 1.3 m in radius.
+Its head goes from 2.1 m to about 3 m, the strongest change of outline this camera can show. Red ring 1.3 m in radius.
 
 ## Hits
 

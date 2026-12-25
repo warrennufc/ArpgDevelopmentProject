@@ -145,7 +145,9 @@ func _pose_tail(delta: float, base: Transform3D) -> void:
 
 func _pose_chain(delta: float) -> void:
 	var anchor := skeleton.get_bone_pose(head) * BIT
-	if delta > 0.0:
+	if rigid:
+		_links.reset(frame * anchor)
+	elif delta > 0.0:
 		_links.floor_height = rig.origin.y
 		_links.bumper = frame * (skeleton.get_bone_pose(chest) * Vector3(0.0, 1.25, -0.5))
 		_links.advance(delta, frame * anchor)
