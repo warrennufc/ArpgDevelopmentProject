@@ -53,3 +53,93 @@ detail (mail rings, quilting, grain). Godot generates mesh LODs on import, so
 no hand-made LODs are needed for now. The game mesh is a decimated triangle mesh;
 hand retopology into edge loops, a painted skin texture and LODs come next.
 QuadriFlow refuses to run headless, so it is not used.
+
+## Deformation check under mocap
+
+`deform_check.py` plays every clip in an all-clips glb (the Animation team's
+`castaway_mocap_clips.glb`) on the hero and measures, every `--step` frames:
+
+- **Joint rings** at shoulders, elbows, wrists, hips and knees: each skin or
+  rag vertex near the joint is compared with its rest distance to the bones
+  (`deform_math.radius_ratios`). p10 under 0.7 = the skin is collapsing
+  (pinch or candy wrapper), p90 over 1.45 = ballooning. The shoulder ring also
+  reads the shirt sleeve, so its numbers run lower than what you see; check the
+  close-up before acting on a shoulder flag.
+- **Skin through rags**: body vertices that sit under cloth at rest and end up
+  outside it.
+- **Twist budget**: bone roll past `deform_math.TWIST_BUDGET` (see the rig
+  standard). Our 56-bone skeleton has no twist bones, so too much roll on one
+  bone pinches the skin at the joint above it.
+
+```
+python -I deform_check.py -- castaway_mocap_clips.glb /tmp/deform --step 2 --sheet 6
+```
+
+It writes `deform_report.json` (summary + per-frame numbers) and, with
+`--sheet N`, renders the N worst clips from the game camera plus a close-up of
+the worst joint, collapsing rings orange and poking skin red (Workbench needs
+`libegl1` and `libgl1-mesa-dri` in the cloud). The maths has plain-Python tests:
+`pytest tools/art` from the repo root (needs numpy; CI runs it). The maths lives in `tools/art/deform_math.py`.
+
+## Half-joint helpers (pinch fix)
+
+`half_joints.py -- IN.glb OUT.glb` adds the six half-joint helpers (elbows,
+wrists, knees) with their weights to every skinned mesh, shares big
+forearm/hand roll with the bone above, and keys the helpers on every frame of
+every action (maths in `tools/art/half_joint_math.py`, tests in
+`tools/art/tests`). About 40 s for the all-clips glb. First run (20 Dec, 57
+clips, against clips with no helpers and no roll sharing): worst elbow ring
+0.01 -> 0.49, elbow frames flagged 291 -> 175, wrist 77 -> 53. Its board,
+`art/joint_pinch_fix_before_after.png`, says "from the game camera" in the
+title, but the after panels are close-ups; the true game-camera-size
+before/after is `art/joint_helpers_game_camera_before_after.png`.
+
+Re-bake with the roll unwrap fix (20 Dec 22:00 UTC, 82 clips, 1,141 frames
+sampled). The worst joint is now the **shoulder**, not the elbow: shoulder ring
+0.09 (right, `sword_a_rec`) and 0.10 (left, `sword_b`), about 205-250 frames
+flagged per side, with UpperArm roll up to 160 deg (`sword_b_heavy_targe`,
+`bow_release`) because the shoulder has no bone above to share it with. Known
+gap, issue #101 (with the collar pokes, chest faceting, knee pinch and the
+`bow_release` forearm passing through the head).
+
+PLACEHOLDER (#101): the helpers are a partial fix. The shoulder roll, collar
+pokes, sleeve faceting, knee pinch and the `bow_release` forearm passing
+through the head are still wrong and are not covered by any helper yet.
+
+PLACEHOLDER (#109): the class gear kits (`warrior`, `ranger`, `mage` and their
+`_alt` / `_starter` versions) have no helper bones or weights yet; run
+`half_joints.py` on every kit export when gear work resumes.
+
+Smooth roll sharing (25 Dec, #168). The old rule waited for the hand to roll
+past 60 deg, then moved a whole share onto the forearm in one frame: 7.3 deg in
+1/60 s in `idle_wandready`, now 0.46 (measured on that clip with the old sharing
+undone). `half_joints.py` also reads a whole clip before keying it, so a still
+pose no longer creeps. Joint rings over the 82 clips are level or slightly
+better (elbow frames flagged 216 -> 208, worst elbow 0.35 -> 0.36, shoulder
+unchanged). Running the tool twice on one glb moves an arm by up to 5 deg (the
+hand stays put), so run it once, on the source clips. Clips baked before this
+need a re-bake from their source.
+
+What the helper weights add on their own is **marginal**. "Before" here keeps
+the roll sharing and folds only the helper weights back: elbow frames flagged
+272 -> 240, worst elbow ring 0.33 -> 0.37 (left) and 0.39 -> 0.43 (right),
+knee frames 543 -> 508, wrists flat (55 -> 57 frames, worst ring
+0.53 -> 0.55), and `melee_hook` f4 left elbow 0.59 -> 0.56. At the game camera
+the before and after are hard to tell apart; most of the first run's gain came
+from the roll sharing. LowerArm roll now stays at its 90 deg budget (was 96).
+Board: project files `art/joint_helpers_game_camera_before_after.png`.
+
+Re-run on the current **beardless** hero (21 Dec, PR 61 head 5541ec5: no
+beard, new face, full-finger hands), with its meshes swapped into the same
+82-clip glb (rest bones agree within 5 mm). The helpers do more on this mesh
+than on the bearded one: `melee_hook` f4 left elbow 0.52 -> 0.60, `roll` f10
+0.29 -> 0.43, `bow_release` f2 right elbow 0.41 -> 0.48; elbow frames flagged
+166 -> 111 (left) and 119 -> 110 (right), knees 285 -> 275 and 213 -> 206;
+wrists and hips unchanged. The shoulder is still the worst joint (0.12 both
+sides, `sword_a_rec` f6 and `dash_sword` f6, 220-298 frames flagged) and the
+`bow_release` forearm still passes through the hair at the back of the head
+(#101). Board: project files
+`art/joint_helpers_game_camera_before_after_beardless.png`.
+
+`deform_check.py --show clip:frame:Joint,...` renders chosen frames for
+before/after pairs.

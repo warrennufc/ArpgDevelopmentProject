@@ -106,10 +106,67 @@ the visible (masked) body; weapon 300 to 2,000. Slot budgets in
 Belt 900, Legs 2,200, Feet 1,600, Back 2,600; open edges are protected so hems
 stay clean. Textures 1024 per piece, 2048 for the body.
 
+## Joint twist budget (for clips)
+
+The skeleton has no twist bones, so a bone's roll about its own long axis
+shows up as a pinch at the joint above it. Retargeted clips should keep each
+bone's roll from rest inside this budget (`tools/art/deform_math.TWIST_BUDGET`,
+checked by `blender/deform_check.py`):
+
+| Bone | Max roll | Why |
+| --- | --- | --- |
+| UpperArm | 90 deg | shoulder skin folds past this |
+| LowerArm | 90 deg | forearm pronation; past this the elbow pinches to an X |
+| Hand | 60 deg | the wrist barely rolls; put the roll in LowerArm |
+| UpperLeg | 45 deg | hip and buttock tear |
+| LowerLeg | 45 deg | the knee is a hinge, but a foot turned out at rest rolls the shin; the idles hold 42 deg with no knee collapse in the ring check, so that is a pose, not a pinch |
+
+`blender/half_joints.py` does this for every clip: roll past the budget is
+shared with the bone above (Hand with LowerArm, LowerArm with UpperArm), with
+the parent turning only about its own axis, so the hand and the weapon end up
+exactly where the clip put them. The sharing eases in from 15 deg below the
+budget, so nothing jumps when a roll crosses it (#168); a hard-bent joint can
+stay a few degrees over (93 deg at the elbow in `bow_shot`). The roll is read along the clip, each frame
+on the same side as the last (`half_joint_math.unwrap`), so a roll that passes
+180 deg between two frames doesn't flip the upper arm round in one frame.
+The LowerLeg angle budget sits close to the idles, so the knee is also guarded
+by the ring-collapse check: a 90 deg bend with 40 deg of roll is flagged even
+though the roll is under budget (`tools/art/tests/test_deform_math.py`).
+
+## Half-joint helper bones (no pinching)
+
+After the cloth bones come 6 helpers (94 bones in all): `LeftElbowHalf`,
+`LeftWristHalf`, `LeftKneeHalf` and the `Right` ones. Each sits on its joint,
+is parented to the upper bone (UpperArm, LowerArm, UpperLeg) and always turns
+half as far as the lower bone; every clip carries baked keys for them. Up to
+85% of the skin weight right at the joint moves onto the helper, fading to 0
+about 9 cm away, so the bend and roll are spread over the whole ring instead
+of folding at one line.
+
+- Run `blender/half_joints.py IN.glb OUT.glb` as the last step for the body,
+  every worn item and every clips glb. It adds the helpers and weights if they
+  are missing and always re-bakes the keys, so it is safe to run twice.
+- Worn gear must carry the helper weights too, or a bracer, greave or sleeve
+  will fold while the arm under it doesn't.
+- Godot needs no runtime code while only the AnimationPlayer moves the arms
+  and legs: the helpers are plain keyed bones. Anything that turns `LowerArm`,
+  `Hand` or `LowerLeg` at runtime after the AnimationPlayer (two-hand IK carry
+  #56, foot IK on slopes, look-at) must also set the matching `*Half` bone to
+  half that rotation, or the pinch comes back. Port `half_rotation` from
+  `tools/art/half_joint_math.py` (slerp from identity by 0.5, short way round).
+- PLACEHOLDER (#101): the helpers are a partial fix. Shoulder roll (UpperArm
+  roll up to 160 deg has no bone above to share it), collar pokes, sleeve
+  faceting, the knee pinch and the `bow_release` forearm passing through the
+  head are still open.
+- PLACEHOLDER (#109): the class gear kits don't carry the helpers or their
+  weights yet. Until they do, a worn bracer, greave or sleeve can still fold.
+
 ## Checks before an item is done
 
 - Pose test with `render.py --pose fist_test` and `--pose hero`: no skin
   through the item at elbows, knees, shoulders, fingers.
-- `godot_check/check.gd` reports `missing=[]` for the 56 humanoid bones (the 32 cloth bones show as extra).
+- `godot_check/check.gd` reports `missing=[]` for the 56 humanoid bones (the 32 cloth bones and 6 half-joint helpers show as extra).
+- `blender/deform_check.py` on the all-clips glb shows no new red (skin
+  through the item) in the worst-frames sheet.
 - Exports to glb with the item skinned to the master skeleton (no new bones).
 - Object names follow the slot prefix.
