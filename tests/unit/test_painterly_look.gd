@@ -225,3 +225,53 @@ func test_skin_preset_softens_fine_detail() -> void:
 	assert_true(p["albedo_lod_bias"] > 0.0, "skin albedo must be read a little blurrier")
 	assert_true(p["normal_lod_bias"] > 0.0, "skin detail normal must be read blurrier")
 	assert_true(p["normal_strength"] < 0.6, "skin detail normal must be weaker than default")
+
+
+## The shader sees posed vertices, so the hair's shell centre has to move with the Head bone:
+## tip the head over by 90 degrees and the centre must swing with it.
+func test_hair_shell_follows_the_head_bone() -> void:
+	var skel := Skeleton3D.new()
+	var head := skel.add_bone("Head")
+	skel.set_bone_rest(head, Transform3D(Basis.IDENTITY, Vector3(0.0, 1.6, 0.0)))
+	skel.reset_bone_poses()
+	var hair := MeshInstance3D.new()
+	hair.mesh = QuadMesh.new()
+	var cards := StandardMaterial3D.new()
+	cards.resource_name = "HairCards"
+	hair.mesh.surface_set_material(0, cards)
+	skel.add_child(hair)
+	hair.skeleton = NodePath("..")
+	tree.root.add_child(skel)
+	PainterlyLook.apply(skel)
+	var sm := hair.get_surface_override_material(0) as ShaderMaterial
+	var rest_center: Vector3 = PainterlyLook.HAIR_PARAMS["shell_center"]
+	var at_rest: Vector3 = sm.get_shader_parameter("shell_center")
+	assert_true(at_rest.is_equal_approx(rest_center), "at rest the preset centre is kept")
+
+	skel.set_bone_pose_rotation(head, Quaternion(Vector3.RIGHT, PI / 2.0))
+	await tree.process_frame
+	await tree.process_frame
+	var tipped: Vector3 = sm.get_shader_parameter("shell_center")
+	var above := rest_center.y - 1.6
+	assert_true(tipped.is_equal_approx(Vector3(0.0, 1.6, above)), "tipped: %s" % tipped)
+	skel.free()
+
+
+## Copies whose source texture is gone are dropped the next time a copy is made.
+func test_mip_copies_do_not_outlive_their_texture() -> void:
+	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	var gone := ImageTexture.create_from_image(img)
+	var gone_id := gone.get_instance_id()
+	PainterlyLook.with_mipmaps(gone)
+	assert_true(PainterlyLook._mipped.has(gone_id))
+	gone = null
+	PainterlyLook.with_mipmaps(ImageTexture.create_from_image(img))
+	assert_false(PainterlyLook._mipped.has(gone_id), "stale mip copy must be dropped")
+
+
+## Orange is reserved for the ember and fire: hair must not take the warm key's hue.
+func test_hair_preset_neutralises_the_light() -> void:
+	var p := PainterlyLook.HAIR_PARAMS
+	assert_true(p["light_neutral"] >= 0.5, "hair must drop most of the light's hue")
+	var ground: Color = p["ground_fill"]
+	assert_true(ground.s <= 0.15, "hair ground bounce must stay near neutral")

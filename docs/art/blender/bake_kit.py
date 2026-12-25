@@ -1,10 +1,10 @@
 """Bake a class kit's procedural materials into one textured atlas (glTF-ready).
 
-python bake_kit.py OUT_DIR warrior|ranger|mage [--alt]
+python bake_kit.py OUT_DIR castaway|warrior|ranger|mage [--alt]
 Reads OUT_DIR/<class>_kit.blend (or <class>_alt.blend), writes OUT_DIR/<class>_textured.blend,
 OUT_DIR/emberfall_<class>.glb and the atlas PNGs (<class>_basecolor/_mr/_emissive/_normal.png).
 
-Every gear object shares one 2048 atlas: base colour (colour x baked AO for a
+Every gear object shares one 2048 atlas (4096 for the castaway hero; emissive 1024): base colour (colour x baked AO for a
 hand-painted look), metallic-roughness (G roughness, B metal), emissive and a
 tangent normal map carrying the procedural bump (mail rings, quilting, grain).
 The body keeps its own painted skin material.
@@ -17,7 +17,8 @@ import numpy as np
 
 OUT, KIT = sys.argv[1], sys.argv[2]
 ALT = "--alt" in sys.argv
-TEX = 4096  # 4K kit atlas (M, 20 Dec: 'a real good texture')
+TEX = 4096 if KIT == "castaway" else 2048  # 4K is for the hero only (M, 20 Dec: 'a real good texture')
+EMISSIVE_TEX = 1024  # a few glowing details on black: 4K would cost 21 MB of VRAM for nothing
 SKIP = {"Body", "Body_EyeLeft", "Body_EyeRight"}
 
 bpy.ops.wm.open_mainfile(filepath=os.path.join(OUT, KIT + ("_alt" if ALT else "_kit") + ".blend"))
@@ -270,8 +271,9 @@ dh = cloth_only * (weave - 0.5) * 0.9 + leather * (grain - 0.5) * 0.6
 base = base * (1 + (cloth_only * (weave - 0.45) * 0.22 + leather * (grain - 0.6) * 0.14))[..., None]
 gy, gx = np.gradient(dh)
 nrm = nrm * 2 - 1
-nrm[..., 0] -= gx * 1.4
-nrm[..., 1] -= gy * 1.4
+relief = 1.4 * TEX / 4096  # tuned at 4K; a 2K texel spans twice the distance, so its step is twice as big
+nrm[..., 0] -= gx * relief
+nrm[..., 1] -= gy * relief
 nrm = nrm / np.maximum(np.linalg.norm(nrm, axis=-1, keepdims=True), 1e-6) * 0.5 + 0.5
 base = np.clip(base, 0, 1)
 metal = metal * (1 - rust_m * 0.2)
@@ -280,8 +282,16 @@ mr[..., 1] = np.clip(rough[..., 0] + (1 - ao) * 0.15 + rust_m * 0.4 + cloth * 0.
 mr[..., 2] = metal
 
 
-def save(arr, name, color):
+# an emission strength above 1 bakes to values far above 1, and clipping those per channel turned the
+# ember's orange white in the PNG (#71): scale by the brightest channel to keep the hue
+emit = emit / np.maximum(emit.max(-1, keepdims=True), 1.0)
+
+
+def save(arr, name, color, size=TEX):
     """Write a PNG (sRGB values for colour maps) and load it back as an image."""
+    if size < TEX:
+        k = TEX // size
+        arr = arr.reshape(size, k, size, k, -1).mean(axis=(1, 3))
     a = np.clip(arr, 0, 1)
     if color:  # Blender float pixels are linear; store sRGB
         a = np.where(a <= 0.0031308, a * 12.92, 1.055 * np.power(a, 1 / 2.4) - 0.055)
@@ -293,7 +303,7 @@ def save(arr, name, color):
     return img
 
 
-b_img, mr_img, e_img = save(base, "basecolor", True), save(mr, "mr", False), save(emit, "emissive", True)
+b_img, mr_img, e_img = save(base, "basecolor", True), save(mr, "mr", False), save(emit, "emissive", True, EMISSIVE_TEX)
 n_img = save(nrm, "normal", False)
 
 # ---- one atlas material for the whole kit

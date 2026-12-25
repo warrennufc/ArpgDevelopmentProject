@@ -38,11 +38,16 @@ const EYE_PARAMS := {
 	"lid_low_dark": 0.12,
 }
 ## Hair cards light as one mass round the head (shell normals) rather than as single flat cards;
-## shell_center is the head centre of the shared base body in mesh space.
+## shell_center is the head centre of the shared base body at rest, in mesh space; apply() then
+## keeps it on the Head bone (see _follow_head). light_neutral takes out most of the warm key's hue
+## and the ground bounce is neutral, so dark brown hair doesn't read copper (orange is reserved).
 const HAIR_PARAMS := {
 	"shell_center": Vector3(0.0, 1.7, 0.0),
 	"shell_blend": 0.65,
+	"light_neutral": 0.7,
+	"ground_fill": Color(0.27, 0.27, 0.29),
 }
+const HEAD_BONE := "Head"
 const SKIN_PARAMS := {
 	"shadow_tint": Color(0.4, 0.42, 0.58),
 	"shadow_floor": 0.4,
@@ -63,8 +68,9 @@ const SKIN_PARAMS := {
 ## toward a paler, greyer beige before the warm key light lands on it.
 const SKIN_TINT := Color(0.9, 0.97, 0.95)
 ## Painterly emission for an imported multiplier of 1.0 (keeps the ember bright).
-## PLACEHOLDER (#71): at 3.0 the ember's orange clips to a near-white yellow blob under
-## Filmic tonemapping; the value and the ember's colour still need a tonemap-aware pass.
+## PLACEHOLDER (#71): the chest ember renders white. Its exported emissive texture is itself white
+## (the bake clipped the orange; fixed in bake_kit.py, needs a hero rebuild), and with the glb's own
+## strength of 8 this makes 24, which still clips to yellow. Retune it on the rebuilt hero.
 const EMISSION_SCALE := 3.0
 ## Textures from a glb read at runtime (GLTFDocument) come without mipmaps, so 4K skin and strand
 ## textures alias into grain and sparkle at any distance. restyle() builds the missing mip chain
@@ -86,9 +92,28 @@ static func apply(root: Node) -> int:
 			var src := mi.get_active_material(s) as BaseMaterial3D
 			if src == null or not should_restyle(src):
 				continue
-			mi.set_surface_override_material(s, restyle(src))
+			var sm := restyle(src)
+			mi.set_surface_override_material(s, sm)
+			if is_hair(src):
+				_follow_head(mi, sm)
 			count += 1
 	return count
+
+
+## Hair shell normals point away from the head centre, and the shader sees vertices already posed.
+## So whenever the skeleton moves, hand the material the head centre carried by the Head bone;
+## without this a crouching or rolling hero's hair is lit from the wrong side.
+static func _follow_head(mi: MeshInstance3D, sm: ShaderMaterial) -> void:
+	var skel := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+	if skel == null or skel.find_bone(HEAD_BONE) < 0:
+		return
+	var head := skel.find_bone(HEAD_BONE)
+	var rest_center: Vector3 = HAIR_PARAMS["shell_center"]
+	var in_head := skel.get_bone_global_rest(head).affine_inverse() * rest_center
+	var update := func() -> void:
+		sm.set_shader_parameter("shell_center", skel.get_bone_global_pose(head) * in_head)
+	skel.skeleton_updated.connect(update)
+	update.call()
 
 
 static func is_hair(src: BaseMaterial3D) -> bool:
@@ -128,6 +153,10 @@ static func with_mipmaps(tex: Texture2D, normal_map := false) -> Texture2D:
 	var img := tex.get_image()
 	if img == null or img.has_mipmaps() or img.is_compressed():
 		return tex
+	# drop copies whose source texture is gone, so switching hero doesn't pile up 85 MB images
+	for old in _mipped.keys():
+		if _mipped[old][0].get_ref() == null:
+			_mipped.erase(old)
 	img = img.duplicate()
 	img.generate_mipmaps(normal_map)
 	var out := ImageTexture.create_from_image(img)
