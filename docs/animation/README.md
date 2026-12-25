@@ -77,6 +77,8 @@ python tools/animation/key_blink.py --blend /tmp/hero_bow.blend --out /tmp/hero_
 python tools/animation/key_sway.py --blend /tmp/hero_keyed.blend --out /tmp/hero_keyed.blend --clips /tmp/castaway_mocap.clips.json
 ```
 
+**Hit reactions and deaths:** flinches, staggers and deaths from four sides, and the component that plays them, are in [hero-hits-and-deaths.md](hero-hits-and-deaths.md).
+
 ## Hand grips
 
 `tools/animation/grip.py` closes each hand round the weapon it holds. It finds the handle near the knuckles, lays it along the knuckle line in the palm, then curls each finger (one curl value shared by the three joints, then each later joint closes on its own) until it touches the handle without going through. The thumb tries each way of crossing the palm and keeps the one that ends on the handle. A round weapon (the focus) is cupped as a ball, and a targe on the forearm gets a loose fist round its strap.
