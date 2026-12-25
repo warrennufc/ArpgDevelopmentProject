@@ -25,8 +25,8 @@ uniform float normal_far = 0.35;
 uniform float normal_lod_bias = 0.0;
 uniform float albedo_lod_bias = 0.0;
 // Emission follows glTF: texture (white when absent) x emissive colour x strength.
-// PLACEHOLDER (#71): the ember's emission clips to near-white yellow under Filmic at the
-// strength PainterlyLook passes (EMISSION_SCALE 3.0); no tonemap-aware handling yet.
+// PLACEHOLDER (#71): the ember's glow is white until the hero is rebuilt with the fixed emissive
+// bake, and too strong for Filmic to stay orange (see PainterlyLook.EMISSION_SCALE).
 // A colour-only glow (ember, rune) therefore still lights up; energy 0 keeps it dark.
 uniform sampler2D emission_tex : source_color, hint_default_white;
 uniform vec3 emission_color : source_color = vec3(1.0);
