@@ -41,7 +41,9 @@ func advance(delta: float, rig: LegRig) -> void:
 
 	var change := (rig.velocity - _last_velocity) / delta
 	_last_velocity = rig.velocity
-	push = push.lerp(change.rotated(Vector3.UP, -rig.yaw).limit_length(40.0), follow)
+	# Smooth first, clamp the use of it after: clamping single frames would cut
+	# a mover's uneven steps unequally and leave a lean that isn't there.
+	push = push.lerp(change.rotated(Vector3.UP, -rig.yaw), follow)
 	var most := data.longest_lean_deg
 	var wanted := Vector3(
 		clampf(-push.z * data.accel_pitch_deg, -most, most),

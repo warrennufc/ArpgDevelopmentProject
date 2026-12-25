@@ -78,10 +78,15 @@ func _solve_arm(side: int, body: Transform3D) -> void:
 	pull.y += follow.tilt.z * (0.25 if side == 0 else -0.25)
 	var back := body.basis * (Basis.from_euler(turn) * arm.tip_axis)
 	var tip := body * (arm.foot + pull)
-	if frame.basis != Basis():
-		var low := rig.ground_height(frame * tip) - rig.origin.y + 0.05
+	if built:
+		var low := rig.ground_height(frame * tip) - rig.origin.y + 0.07
 		tip.y = maxf(tip.y, low)
 	LegIK.solve(_joints, 0, arm, body * arm.hip, tip, back, body.basis * arm.bend)
+
+
+func _revive() -> void:
+	_shell_lag.reset()
+	_glow.albedo_color = EYE
 
 
 func _make_body() -> void:
@@ -124,23 +129,24 @@ func _build_shell(cast: SkinnedBlockout) -> void:
 	cast.add_ball(Vector3(0.0, 0.46, -0.5), Vector3(0.17, 0.1, 0.08), _carapace, SHELL_PALE)
 
 
+## Narrower than the shell, so the knees rise beside it and not through it.
 func _build_hatch(cast: SkinnedBlockout) -> void:
 	var tilt := Transform3D(Basis.from_euler(Vector3(0.07, 0.05, -0.03)), Vector3(0.0, 0.75, 0.02))
 	for i in 6:
-		var wide := 1.4 - (0.34 if i == 4 else 0.05 * (i % 3))
-		var shift := -0.16 if i == 4 else 0.015 * (i % 2)
+		var wide := 1.16 - (0.3 if i == 4 else 0.05 * (i % 3))
+		var shift := -0.14 if i == 4 else 0.015 * (i % 2)
 		var at := Vector3(shift, 0.012 * (i % 2), -0.48 + 0.192 * i)
 		cast.add_slab(
 			tilt * Transform3D(Basis.IDENTITY, at), Vector3(wide, 0.09, 0.178), _hatch, PLANKS[i]
 		)
-	for x: float in [-0.5, 0.42]:
+	for x: float in [-0.4, 0.34]:
 		var strap := tilt * Transform3D(Basis.IDENTITY, Vector3(x, 0.06, 0.0))
 		cast.add_slab(strap, Vector3(0.1, 0.05, 1.18), _hatch, IRON)
-	for x: float in [-0.71, 0.69]:
+	for x: float in [-0.59, 0.57]:
 		var rim := tilt * Transform3D(Basis.IDENTITY, Vector3(x, 0.03, -0.09))
 		cast.add_slab(rim, Vector3(0.07, 0.15, 0.95), _hatch, PLANKS[1].darkened(0.25))
 	var front := tilt * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.03, -0.6))
-	cast.add_slab(front, Vector3(1.44, 0.16, 0.07), _hatch, PLANKS[3].darkened(0.2))
+	cast.add_slab(front, Vector3(1.2, 0.16, 0.07), _hatch, PLANKS[3].darkened(0.2))
 	# Lifting ring.
 	var ring := PackedVector3Array()
 	var ring_sizes := PackedVector2Array()
@@ -150,7 +156,7 @@ func _build_hatch(cast: SkinnedBlockout) -> void:
 		ring_sizes.append(Vector2(0.018, 0.018))
 	cast.add_rod(ring, ring_sizes, Vector3.BACK, _hatch, IRON)
 	for i in 13:
-		var x := fposmod(i * 0.618, 1.0) * 0.4 + 0.2 - 0.05 * (i % 3)
+		var x := fposmod(i * 0.618, 1.0) * 0.3 + 0.18 - 0.05 * (i % 3)
 		var z := fposmod(sin(i * 12.99) * 43.7, 1.0) * 0.4 + 0.02
 		var size := 0.03 + 0.022 * fposmod(i * 0.71, 1.0)
 		var at := tilt * Vector3(x, 0.055, z)

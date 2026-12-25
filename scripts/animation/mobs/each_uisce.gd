@@ -66,8 +66,17 @@ func _make_body() -> void:
 
 
 func snap() -> void:
-	_links.reset(_parent_place() * BIT)
+	_links.reset(global_transform * BIT)
 	super()
+
+
+func _revive() -> void:
+	_nod.reset()
+	_whip.reset()
+	_fade = 0.0
+	eyes.visible = true
+	_flesh.set_shader_parameter(&"fade", 0.0)
+	_water.clear()
 
 
 ## The bones that belong to a leg, for the body builder.
@@ -137,7 +146,7 @@ func _pose_tail(delta: float, base: Transform3D) -> void:
 	for i in 3:
 		turn = turn * share
 		var rest := skeleton.get_bone_rest(tail + i).basis
-		if frame.basis != Basis() and at.y < 0.1:
+		if built and at.y < 0.1:
 			at.y = 0.1
 		skeleton.set_bone_pose(tail + i, Transform3D(turn * rest, at))
 		at += turn * Vector3(0.0, -TAIL_LINK, 0.0)
@@ -148,6 +157,8 @@ func _pose_chain(delta: float) -> void:
 	if rigid:
 		_links.reset(frame * anchor)
 	elif delta > 0.0:
+		# Iron comes to rest while the water runs off it.
+		_links.air_drag = 1.6 + 6.0 * _fade
 		_links.floor_height = rig.origin.y
 		_links.bumper = frame * (skeleton.get_bone_pose(chest) * Vector3(0.0, 1.25, -0.5))
 		_links.advance(delta, frame * anchor)

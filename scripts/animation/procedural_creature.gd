@@ -4,14 +4,18 @@ extends Node3D
 ## CharacterBody3D, usually): it watches where its parent goes and steps,
 ## leans and bobs to match. Attacks, hits and deaths are keyed moves on top.
 ##
-## It poses in _process from the interpolated transform, so it is smooth and
-## the feet stay put whatever the physics tick rate is. Subclasses build the
+## It poses in _process from a transform interpolated between physics ticks, so
+## it is smooth and the feet stay put whatever the tick and frame rates are,
+## with the project's physics interpolation on or off. Subclasses build the
 ## body and pose what is not a leg. Bones are flat: each is set directly in the
 ## creature's yaw frame.
 
 ## A foot came down. For footstep sounds, dust and splashes.
 signal foot(leg_index: int, position: Vector3)
+## Every attack_started is followed by exactly one contact or attack_cancelled.
 signal attack_started(move: KeyedMove)
+## The attack was broken off (stagger, death, snap) before its blow landed.
+signal attack_cancelled(move: KeyedMove)
 ## The blow of an attack lands, or a dying body hits the ground.
 signal contact(move_name: StringName, position: Vector3)
 signal reacted(reaction: HitRules.Reaction, from_position: Vector3)
@@ -23,6 +27,11 @@ const LONGEST_STEP := 0.05
 ## The trunk sinks before a leg is straighter than this share of its reach: the
 ## last few degrees of a straightening knee would go by in a snap.
 const SOFT_REACH := 0.975
+## Furthest the trunk sinks for one foot, as a leg ratio. Past this the foot is
+## let go, or a body tipping over would be yanked down in a single frame.
+const MOST_SINK := 0.06
+## Seconds in which the trunk comes back up once nothing holds it down.
+const SINK_LAG := 0.05
 
 @export var data: CreatureMotionData
 ## Physics layers the feet stand on. Used until ground_height is replaced.
@@ -40,6 +49,8 @@ var skeleton: Skeleton3D
 var body_mesh: MeshInstance3D
 var poise: float = 0.0
 var dead := false
+## The bones are made and can be posed; false while rest poses are worked out.
+var built := false
 
 ## Trunk in the yaw frame this frame, and the same frame in the world.
 var trunk := Transform3D.IDENTITY
@@ -50,15 +61,27 @@ var _joints := PackedVector3Array()
 var _first_bones := PackedInt32Array()
 ## Toe roll of each foot when it last stood, in degrees.
 var _leans := PackedFloat32Array()
+## Toe roll each foot was carried off with.
+var _held_leans := PackedFloat32Array()
 var _ray: RayCast3D
 var _finished := false
+## How far the trunk is sunk so that planted legs reach.
+var _sink: float = 0.0
+## The attack in its wind-up, until its blow lands or it is broken off.
+var _winding_up: KeyedMove
+## The parent's place at the last two physics ticks.
+var _tick_from := Transform3D.IDENTITY
+var _tick_to := Transform3D.IDENTITY
 
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	# After everything that moves the parent.
+	process_physics_priority = 1000
 	_keys.resize(MoveTrack.CHANNEL_COUNT)
 	_joints.resize(5)
 	_leans.resize(data.legs.size())
+	_held_leans.resize(data.legs.size())
 	skeleton = Skeleton3D.new()
 	skeleton.top_level = true
 	add_child(skeleton)
@@ -69,13 +92,25 @@ func _ready() -> void:
 	main_move.finished.connect(_on_main_finished)
 	_make_bones()
 	_make_body()
+	built = true
 	snap()
 
 
+func _physics_process(_delta: float) -> void:
+	_tick_from = _tick_to
+	_tick_to = global_transform
+	if _tick_from.origin.distance_to(_tick_to.origin) > LegRig.TELEPORT:
+		_tick_from = _tick_to
+
+
 func _process(delta: float) -> void:
+	move_to(delta, _parent_place(Engine.get_physics_interpolation_fraction()))
+
+
+## Poses one drawn frame with the body at goal, in as many parts as it needs.
+func move_to(delta: float, goal: Transform3D) -> void:
 	if _finished:
 		return
-	var goal := _parent_place()
 	var parts := maxi(1, ceili(delta / LONGEST_STEP))
 	var from := rig.origin
 	var from_yaw := rig.yaw
@@ -90,9 +125,9 @@ func _process(delta: float) -> void:
 
 
 ## Steps the whole creature to a new place. _process does this every frame;
-## tests and tools may call it by hand.
+## tests and tools may call it by hand. Does nothing once a death has ended.
 func advance(delta: float, to: Vector3, facing: float) -> void:
-	if delta <= 0.0:
+	if delta <= 0.0 or _finished:
 		return
 	rig.advance(delta, to, facing)
 	main_move.advance(delta)
@@ -112,13 +147,35 @@ func advance(delta: float, to: Vector3, facing: float) -> void:
 		death_finished.emit()
 
 
-## Drops the creature where its parent is, standing at rest.
+## Drops the creature where its parent is, standing at rest. Breaks off an
+## attack. A dead one stays dead: see reset().
 func snap() -> void:
-	var goal := _parent_place()
+	_break_off()
+	if not dead:
+		main_move.stop()
+		hit_move.stop()
+	_tick_to = global_transform
+	_tick_from = _tick_to
+	var goal := global_transform
 	rig.place(goal.origin, goal.basis.get_euler().y)
 	follow.reset(rig)
+	_sink = 0.0
 	advance(0.0001, rig.origin, rig.yaw)
 	_show()
+
+
+## Brings the creature back as new where its parent is, for a respawn or a pool.
+func reset() -> void:
+	_break_off()
+	dead = false
+	_finished = false
+	poise = 0.0
+	main_move.stop()
+	hit_move.stop()
+	_keys.fill(Vector3.ZERO)
+	follow.breath = 1.0
+	_revive()
+	snap()
 
 
 ## Feet ask this for the ground: func(point: Vector3) -> float.
@@ -126,12 +183,14 @@ func set_ground_height(height: Callable) -> void:
 	rig.ground = height
 
 
-## Starts an attack on this frame. Returns false when it can't.
+## Starts an attack on this frame. Returns false when it can't: dead, staggered
+## or still busy with the last one.
 func attack(move_name: StringName = &"attack") -> bool:
 	var move := data.find_move(move_name)
-	if dead or move == null or is_staggered():
+	if dead or move == null or main_move.is_playing():
 		return false
 	main_move.play(move)
+	_winding_up = move
 	attack_started.emit(move)
 	return true
 
@@ -147,9 +206,10 @@ func is_staggered() -> bool:
 
 
 ## Answers a hit by the rules of the creature's role. from_position is where
-## the attacker stands.
+## the attacker stands. A staggered creature soaks hits without building up the
+## next stagger, so it can't be held in one for good.
 func take_hit(damage: float, heavy: bool, from_position: Vector3) -> HitRules.Reaction:
-	if dead:
+	if dead or is_staggered():
 		return HitRules.Reaction.NONE
 	poise += damage
 	var reaction := HitRules.reaction(data.role, heavy, poise, data.stagger_damage)
@@ -162,6 +222,7 @@ func take_hit(damage: float, heavy: bool, from_position: Vector3) -> HitRules.Re
 			hit_move.play(data.find_move(&"hit_heavy"), heading)
 		HitRules.Reaction.STAGGER:
 			poise = 0.0
+			_break_off()
 			main_move.play(data.find_move(&"stagger"), heading)
 	reacted.emit(reaction, from_position)
 	return reaction
@@ -171,6 +232,7 @@ func die() -> void:
 	if dead:
 		return
 	dead = true
+	_break_off()
 	hit_move.play(null)
 	main_move.play(data.find_move(&"death"))
 
@@ -220,13 +282,18 @@ func _pose_parts(_delta: float) -> void:
 	pass
 
 
+## Undoes what a death did to materials and effects.
+func _revive() -> void:
+	pass
+
+
 # Shared pieces.
 
 
 func _pose(delta: float) -> void:
 	_pose_trunk()
 	_hold_feet(delta)
-	_lower_to_reach()
+	_lower_to_reach(delta)
 	var into := frame.affine_inverse()
 	for i in data.legs.size():
 		_solve_and_set(i, trunk, into * rig.feet[i])
@@ -242,10 +309,8 @@ func _pose_rigid() -> void:
 
 func _pose_trunk() -> void:
 	var turn := follow.tilt + deg_to_rad(1.0) * _keys[MoveTrack.Channel.BODY_ROT]
-	var turned := Basis.from_euler(turn, EULER_ORDER_YXZ)
-	var pivot := main_move.pivot
 	var shift := _keys[MoveTrack.Channel.BODY_POS] + Vector3(0.0, follow.height, 0.0)
-	trunk = Transform3D(turned, pivot - turned * pivot + shift)
+	trunk = Transform3D(Basis.from_euler(turn, EULER_ORDER_YXZ), shift)
 
 
 ## Front feet carried by an attack, and every foot in a death curl.
@@ -253,21 +318,26 @@ func _hold_feet(delta: float) -> void:
 	var free := _keys[MoveTrack.Channel.FREE]
 	for i in data.legs.size():
 		var leg := data.legs[i]
+		var weight := 0.0
+		var point := leg.foot
+		if i < 2:
+			weight = clampf(free[i], 0.0, 1.0)
+			point += _keys[MoveTrack.Channel.FOOT_L + i]
 		if free.z > 0.0:
-			# Legs give way one after another, not in step.
+			# Legs give way one after another, not in step. One cut off in the
+			# middle of an attack goes over from where that was carrying it.
 			var late := 0.35 * fposmod(i * 0.377 + 0.1, 1.0)
 			var curl := smoothstep(late, late + 0.65, free.z)
-			rig.hold_foot(i, curl, frame * (trunk * leg.curl), delta)
-		elif i < 2:
-			var weight := free.x if i == 0 else free.y
-			var offset := _keys[MoveTrack.Channel.FOOT_L + i]
-			rig.hold_foot(i, clampf(weight, 0.0, 1.0), frame * (trunk * (leg.foot + offset)), delta)
+			weight = 1.0 - (1.0 - weight) * (1.0 - curl)
+			point = point.lerp(leg.curl, curl / maxf(weight, 0.0001))
+		rig.hold_foot(i, weight, frame * (trunk * point), delta)
 
 
 ## Sinks the trunk until every planted leg can reach its foot.
-func _lower_to_reach() -> void:
+func _lower_to_reach(delta: float) -> void:
 	var into := frame.affine_inverse()
 	var drop := 0.0
+	var most := MOST_SINK * data.leg_length()
 	for i in data.legs.size():
 		if rig.states[i] != LegRig.State.DOWN:
 			continue
@@ -277,9 +347,11 @@ func _lower_to_reach() -> void:
 		var line := hip - at - _tip_direction(leg, _tip_lean(i)) * leg.tip
 		var flat := line.x * line.x + line.z * line.z
 		var reach := pow(leg.reach() * SOFT_REACH, 2.0)
-		if flat < reach:
-			drop = maxf(drop, line.y - sqrt(reach - flat))
-	trunk.origin.y -= drop
+		var need := line.y - sqrt(reach - flat) if flat < reach else INF
+		if need < most:
+			drop = maxf(drop, need)
+	_sink = maxf(drop, _sink * exp(-delta / SINK_LAG))
+	trunk.origin.y -= _sink
 
 
 func _solve_and_set(leg: int, body: Transform3D, at: Vector3) -> void:
@@ -318,21 +390,24 @@ func _tip_direction(leg: LegSpec, lean: float) -> Vector3:
 func _tip_lean(index: int) -> float:
 	var leg := data.legs[index]
 	var fold := leg.tip_swing_deg - leg.tip_rest_deg
-	var curled := _keys[MoveTrack.Channel.FREE].z
-	if curled > 0.0:
-		return lerpf(_leans[index], leg.tip_curl_deg - leg.tip_rest_deg, curled)
-	match rig.states[index]:
-		LegRig.State.HELD:
-			var weight := _keys[MoveTrack.Channel.FREE][index & 1]
-			return lerpf(_leans[index], 0.7 * fold, clampf(weight, 0.0, 1.0))
-		LegRig.State.SWING:
-			var t := rig.swings[index]
-			var folding := lerpf(_leans[index], fold, smoothstep(0.0, 0.4, t))
-			return folding * (1.0 - smoothstep(0.45, 1.0, t))
-	var late := rig.phases[index] / rig.duty
-	var push := leg.tip_push_deg - leg.tip_rest_deg
-	_leans[index] = push * rig.activity * smoothstep(0.45, 1.0, late) if late < 1.0 else 0.0
-	return _leans[index]
+	if rig.states[index] == LegRig.State.HELD:
+		var free := _keys[MoveTrack.Channel.FREE]
+		var weight := clampf(free[index], 0.0, 1.0) if index < 2 else 0.0
+		var carried := lerpf(_held_leans[index], 0.7 * fold, weight)
+		return lerpf(carried, leg.tip_curl_deg - leg.tip_rest_deg, clampf(free.z, 0.0, 1.0))
+	var lean := 0.0
+	if rig.states[index] == LegRig.State.SWING:
+		var t := rig.swings[index]
+		lean = lerpf(_leans[index], fold, smoothstep(0.0, 0.4, t))
+		lean *= 1.0 - smoothstep(0.45, 1.0, t)
+	else:
+		var late := rig.phases[index] / rig.duty
+		var push := leg.tip_push_deg - leg.tip_rest_deg
+		if late < 1.0:
+			lean = push * rig.activity * smoothstep(0.45, 1.0, late)
+		_leans[index] = lean
+	_held_leans[index] = lean
+	return lean
 
 
 func _set_leg_bones(index: int) -> void:
@@ -396,13 +471,13 @@ func _show() -> void:
 	skeleton.global_transform = frame
 
 
-func _parent_place() -> Transform3D:
-	if is_inside_tree() and is_physics_interpolated_and_enabled():
-		return get_global_transform_interpolated()
+## Where the parent is drawn, fraction of the way between two physics ticks.
+## Uses the engine's interpolation when it is on and its own when it is off.
+func _parent_place(fraction: float) -> Transform3D:
 	var parent := get_parent() as Node3D
 	if parent and parent.is_physics_interpolated_and_enabled():
 		return parent.get_global_transform_interpolated() * transform
-	return global_transform
+	return _tick_from.interpolate_with(_tick_to, clampf(fraction, 0.0, 1.0))
 
 
 func _make_ray() -> void:
@@ -423,10 +498,20 @@ func _ray_height(point: Vector3) -> float:
 	return _ray.get_collision_point().y if _ray.is_colliding() else rig.origin.y
 
 
+## Tells listeners that the blow they were warned of won't come.
+func _break_off() -> void:
+	var broken := _winding_up
+	_winding_up = null
+	if broken:
+		attack_cancelled.emit(broken)
+
+
 func _on_contact(move: KeyedMove) -> void:
+	_winding_up = null
 	contact.emit(move.name, frame * move.strike_point)
 
 
 func _on_main_finished(move: KeyedMove) -> void:
+	_winding_up = null
 	if move.hold:
 		_finished = true

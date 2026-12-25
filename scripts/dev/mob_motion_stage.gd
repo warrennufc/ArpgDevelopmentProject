@@ -5,12 +5,13 @@ extends Node3D
 ## Run with user arguments after "--":
 ##   --creature=shellback_crab|each_uisce  --shot=<name in SHOTS>
 ##   --view=game|close|side  --slow=0.25  --rigid  --label=TEXT
-## See tools/animation/capture_mobs.sh for the full set. The mover runs on
-## 120 Hz physics with interpolation, like the game will.
+##   --ticks=60 (mover on 60 Hz physics with interpolation off, as the project
+##   is set today; without it 120 Hz with interpolation, as PR 107 will)
+## See tools/animation/capture_mobs.sh for the full set.
 
 ## Each beat: seconds, speed (m/s), travel course (degrees, 0 = away from the
 ## nose at yaw 0), facing (degrees), action. Actions: attack, light, heavy,
-## hits (three heavy blows), die.
+## break (enough in one blow to stagger an elite), die.
 const SHOTS := {
 	"shellback_crab/move":
 	[
@@ -45,6 +46,16 @@ const SHOTS := {
 		[1.8, 0.0, 0, 170, "attack"],
 		[2.3, 0.0, 0, 170, "die"],
 	],
+	"shellback_crab/slow_interrupt":
+	[
+		[0.2, 0.0, 0, 170, ""],
+		[0.7, 0.0, 0, 170, "attack"],
+		[1.2, 0.0, 0, 170, "heavy"],
+		[0.72, 0.0, 0, 170, "attack"],
+		[2.3, 0.0, 0, 170, "die"],
+	],
+	"shellback_crab/run_death":
+	[[0.2, 0.0, 120, 200, ""], [1.4, 3.2, 120, 200, ""], [3.0, 0.0, 120, 200, "die"]],
 	"each_uisce/move":
 	[
 		[0.7, 0.0, 0, -90, ""],
@@ -84,9 +95,21 @@ const SHOTS := {
 		[1.0, 0.0, 0, 170, "heavy"],
 		[2.7, 0.0, 0, 170, "die"],
 	],
+	"each_uisce/slow_interrupt":
+	[
+		[0.2, 0.0, 0, 170, ""],
+		[0.76, 0.0, 0, 170, "attack"],
+		[1.5, 0.0, 0, 170, "break"],
+		[0.76, 0.0, 0, 170, "attack"],
+		[2.7, 0.0, 0, 170, "die"],
+	],
+	"each_uisce/run_death":
+	[[0.2, 0.0, -90, -90, ""], [2.0, 7.5, -90, -90, ""], [3.6, 0.0, -90, -90, "die"]],
 }
 const TELEGRAPH := Color(0.878, 0.208, 0.169)
 const FLOOR_HALF := 45.0
+## Slowing down (m/s^2) of a body killed at a run.
+const DEAD_BRAKE := 14.0
 
 var creature: ProceduralCreature
 var _mover: Node3D
@@ -110,15 +133,15 @@ var _worst_miss: float = 0.0
 
 
 func _ready() -> void:
-	Engine.physics_ticks_per_second = 120
-	get_tree().physics_interpolation = true
+	for argument in OS.get_cmdline_user_args():
+		var parts := argument.trim_prefix("--").split("=")
+		_options[parts[0]] = parts[1] if parts.size() > 1 else "yes"
+	Engine.physics_ticks_per_second = int(_options.get("ticks", "120"))
+	get_tree().physics_interpolation = not _options.has("ticks")
 	# Switched on late, interpolation would leave the sun at its default angle.
 	var sun: Node3D = $Sun
 	sun.global_transform = sun.global_transform.orthonormalized()
 	sun.reset_physics_interpolation()
-	for argument in OS.get_cmdline_user_args():
-		var parts := argument.trim_prefix("--").split("=")
-		_options[parts[0]] = parts[1] if parts.size() > 1 else "yes"
 	var who: String = _options.get("creature", "shellback_crab")
 	var shot: String = _options.get("shot", "move")
 	_beats = SHOTS["%s/%s" % [who, shot]]
@@ -134,6 +157,7 @@ func _ready() -> void:
 	creature.set_ground_height(height_at)
 	creature.snap()
 	creature.attack_started.connect(_on_attack_started)
+	creature.attack_cancelled.connect(func(_move: KeyedMove) -> void: _ring_left = 0.0)
 	_make_props(shot == "fight")
 	_aim_camera()
 
@@ -143,10 +167,9 @@ func _physics_process(delta: float) -> void:
 	if _beat_left <= 0.0:
 		_next_beat()
 	var beat: Array = _beats[_beat]
-	_speed = move_toward(_speed, beat[1], 9.0 * delta)
+	var brake := DEAD_BRAKE if creature.dead else 9.0
+	_speed = move_toward(_speed, 0.0 if creature.dead else float(beat[1]), brake * delta)
 	_course = rotate_toward(_course, deg_to_rad(-float(beat[2])), 5.0 * delta)
-	if creature.dead:
-		_speed = 0.0
 	var ahead := Vector3.FORWARD.rotated(Vector3.UP, _course)
 	var at := _mover.position + ahead * (_speed * delta)
 	at.y = height_at(at)
@@ -206,12 +229,12 @@ func _next_beat() -> void:
 				return
 			creature.die()
 		_:
-			var heavy := action == "heavy"
+			var heavy := action != "light"
 			var from := _mover.position + _mover.basis * Vector3(0.6, 0.0, -2.5)
 			_spark.position = _mover.position + _mover.basis * Vector3(0.2, 1.0, -0.8)
 			_spark.scale = Vector3.ONE * (1.5 if heavy else 0.8)
 			_spark_left = 0.06
-			creature.take_hit(25.0 if heavy else 8.0, heavy, from)
+			creature.take_hit(80.0 if action == "break" else 25.0 if heavy else 8.0, heavy, from)
 
 
 func _on_attack_started(move: KeyedMove) -> void:
@@ -246,6 +269,9 @@ func _make_props(fight: bool) -> void:
 	disc.radial_segments = 48
 	_ring.mesh = disc
 	_ring.material_override = _flat(Color(TELEGRAPH, 0.55))
+	# Placed and sized in one go: blended between ticks it would start at the
+	# last attack's place and size.
+	_ring.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_ring)
 	_spark = MeshInstance3D.new()
 	var ball := SphereMesh.new()
@@ -253,6 +279,7 @@ func _make_props(fight: bool) -> void:
 	ball.height = 0.32
 	_spark.mesh = ball
 	_spark.material_override = _flat(Color.WHITE)
+	_spark.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_spark)
 	_label = $Caption/Label
 	_label.text = _options.get("label", "").replace("_", " ")

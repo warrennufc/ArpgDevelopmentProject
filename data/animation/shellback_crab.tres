@@ -10,131 +10,131 @@
 
 [sub_resource type="Resource" id="left_front"]
 script = ExtResource("2")
-hip = Vector3(-0.5, 0.5, -0.22)
-foot = Vector3(-1.2534, 0, -0.655)
+hip = Vector3(-0.64, 0.5, -0.22)
+foot = Vector3(-1.34, 0, -0.705)
 upper = 0.64
 middle = 0.61
 tip = 0.38
-curl_splay = 1
+curl_splay = 0.3
 bend = Vector3(-0.5196, 1, -0.3)
 tip_axis = Vector3(0.866, 0, 0.5)
 tip_rest_deg = 10
 tip_push_deg = 4
 tip_swing_deg = -16
-tip_curl_deg = -75
-curl = Vector3(-0.2142, 0.38, -0.055)
+tip_curl_deg = -60
+curl = Vector3(-0.8825, 0.38, -0.36)
 
 [sub_resource type="Resource" id="right_front"]
 script = ExtResource("2")
-hip = Vector3(0.5, 0.5, -0.22)
-foot = Vector3(1.2534, 0, -0.655)
+hip = Vector3(0.64, 0.5, -0.22)
+foot = Vector3(1.34, 0, -0.705)
 upper = 0.64
 middle = 0.61
 tip = 0.38
-curl_splay = 1
+curl_splay = 0.3
 bend = Vector3(0.5196, 1, -0.3)
 tip_axis = Vector3(-0.866, 0, 0.5)
 tip_rest_deg = 10
 tip_push_deg = 4
 tip_swing_deg = -16
-tip_curl_deg = -75
-curl = Vector3(0.2142, 0.38, -0.055)
+tip_curl_deg = -60
+curl = Vector3(0.8825, 0.38, -0.36)
 
 [sub_resource type="Resource" id="left_second"]
 script = ExtResource("2")
-hip = Vector3(-0.5, 0.5, -0.03)
-foot = Vector3(-1.415, 0, -0.1262)
+hip = Vector3(-0.64, 0.5, -0.03)
+foot = Vector3(-1.5145, 0, -0.1366)
 upper = 0.64
 middle = 0.61
 tip = 0.38
-curl_splay = 1
+curl_splay = 0.3
 bend = Vector3(-0.5967, 1, -0.0627)
 tip_axis = Vector3(0.9945, 0, 0.1045)
 tip_rest_deg = 10
 tip_push_deg = 4
 tip_swing_deg = -16
-tip_curl_deg = -75
-curl = Vector3(-0.1718, 0.38, 0.0045)
+tip_curl_deg = -60
+curl = Vector3(-0.9185, 0.38, -0.0593)
 
 [sub_resource type="Resource" id="right_second"]
 script = ExtResource("2")
-hip = Vector3(0.5, 0.5, -0.03)
-foot = Vector3(1.415, 0, -0.1262)
+hip = Vector3(0.64, 0.5, -0.03)
+foot = Vector3(1.5145, 0, -0.1366)
 upper = 0.64
 middle = 0.61
 tip = 0.38
-curl_splay = 1
+curl_splay = 0.3
 bend = Vector3(0.5967, 1, -0.0627)
 tip_axis = Vector3(-0.9945, 0, 0.1045)
 tip_rest_deg = 10
 tip_push_deg = 4
 tip_swing_deg = -16
-tip_curl_deg = -75
-curl = Vector3(0.1718, 0.38, 0.0045)
+tip_curl_deg = -60
+curl = Vector3(0.9185, 0.38, -0.0593)
 
 [sub_resource type="Resource" id="left_third"]
 script = ExtResource("2")
-hip = Vector3(-0.5, 0.5, 0.15)
-foot = Vector3(-1.3798, 0, 0.419)
+hip = Vector3(-0.64, 0.5, 0.15)
+foot = Vector3(-1.4754, 0, 0.4482)
 upper = 0.64
 middle = 0.61
 tip = 0.38
-curl_splay = 1
+curl_splay = 0.3
 bend = Vector3(-0.5738, 1, 0.1754)
 tip_axis = Vector3(0.9563, 0, -0.2924)
 tip_rest_deg = 10
 tip_push_deg = 4
 tip_swing_deg = -16
-tip_curl_deg = -75
-curl = Vector3(-0.1844, 0.38, 0.0535)
+tip_curl_deg = -60
+curl = Vector3(-0.9078, 0.38, 0.2319)
 
 [sub_resource type="Resource" id="right_third"]
 script = ExtResource("2")
-hip = Vector3(0.5, 0.5, 0.15)
-foot = Vector3(1.3798, 0, 0.419)
+hip = Vector3(0.64, 0.5, 0.15)
+foot = Vector3(1.4754, 0, 0.4482)
 upper = 0.64
 middle = 0.61
 tip = 0.38
-curl_splay = 1
+curl_splay = 0.3
 bend = Vector3(0.5738, 1, 0.1754)
 tip_axis = Vector3(-0.9563, 0, -0.2924)
 tip_rest_deg = 10
 tip_push_deg = 4
 tip_swing_deg = -16
-tip_curl_deg = -75
-curl = Vector3(0.1844, 0.38, 0.0535)
+tip_curl_deg = -60
+curl = Vector3(0.9078, 0.38, 0.2319)
 
 [sub_resource type="Resource" id="left_back"]
 script = ExtResource("2")
-hip = Vector3(-0.5, 0.5, 0.31)
-foot = Vector3(-1.1217, 0, 0.8897)
+hip = Vector3(-0.64, 0.5, 0.31)
+foot = Vector3(-1.1948, 0, 0.9579)
 upper = 0.64
 middle = 0.61
 tip = 0.38
-curl_splay = 1
+curl_splay = 0.3
 bend = Vector3(-0.4388, 1, 0.4092)
 tip_axis = Vector3(0.7314, 0, -0.682)
 tip_rest_deg = 10
 tip_push_deg = 4
 tip_swing_deg = -16
-tip_curl_deg = -75
-curl = Vector3(-0.2587, 0.38, 0.0849)
+tip_curl_deg = -60
+curl = Vector3(-0.8448, 0.38, 0.501)
 
 [sub_resource type="Resource" id="right_back"]
 script = ExtResource("2")
-hip = Vector3(0.5, 0.5, 0.31)
-foot = Vector3(1.1217, 0, 0.8897)
+hip = Vector3(0.64, 0.5, 0.31)
+foot = Vector3(1.1948, 0, 0.9579)
 upper = 0.64
 middle = 0.61
 tip = 0.38
-curl_splay = 1
+curl_splay = 0.3
 bend = Vector3(0.4388, 1, 0.4092)
 tip_axis = Vector3(-0.7314, 0, -0.682)
 tip_rest_deg = 10
 tip_push_deg = 4
 tip_swing_deg = -16
-tip_curl_deg = -75
-curl = Vector3(0.2587, 0.38, 0.0849)
+tip_curl_deg = -60
+curl = Vector3(0.8448, 0.38, 0.501)
 
 [sub_resource type="Resource" id="left_claw"]
 script = ExtResource("2")

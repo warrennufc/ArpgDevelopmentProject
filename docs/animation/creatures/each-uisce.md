@@ -21,7 +21,7 @@ What real horses do, and what we matched:
 
 - Walk order and the three-two-three support ([Horse gait](https://en.wikipedia.org/wiki/Horse_gait)).
 - Horses walk at 1.4 to 1.8 m/s; ponies break into a trot near 2 m/s and into a gallop at 4 to 5 m/s; a collected trot keeps each foot down 35 to 42% of the stride and hind and fore are half a stride apart ([Clayton and Hobbs 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6826507)). Ours changes at 2.6, 4.7 and 6.7 m/s.
-- At the trot the centre of mass rises and falls 53 mm, 27% less than the trunk, so the trunk moves about 73 mm ([Buchner and others, abstract](https://acnpsearch.tweb-dev.unibo.it/singlejournalindex/77567035)).
+- At the trot the centre of mass rises and falls 53 mm, 27% less than the trunk, so the trunk moves about 73 mm ([Buchner, Obermüller and Scheidl 2000, abstract](https://madbarn.com/research/body-centre-of-mass-movement-in-the-sound-horse)).
 
 The head stays level while the trunk pitches, nods as each fore foot lands and stretches out with speed. In a gallop the loins fold and stretch.
 
@@ -32,14 +32,14 @@ The head stays level while the trunk pitches, nods as each fore foot lands and s
 | 0 to 0.12 s | Dips and gathers |
 | 0.12 to 0.62 s | Rears to 45° on planted hind feet, forelegs folded |
 | 0.62 to 0.86 s | Hangs at 50°, pawing, jaw open, head cocked |
-| **1.00 s** | **Contact.** Both fore hooves land together; the neck throws the chain forward |
-| to 2.0 s | Gathers and steps back into place |
+| **1.00 s** | **Contact.** Both fore hooves land together, 1.0 m ahead of its middle, and stay there; the neck throws the chain forward |
+| to 2.0 s | Gathers; from 1.2 s the hooves step home one after the other, the last by 2.2 s |
 
 Its head goes from 2.1 m to about 3 m, the strongest change of outline this camera can show. Red ring 1.3 m in radius.
 
 ## Hits
 
-An elite: it shows **nothing** for a hit below its threshold, light or heavy. When 60 damage has landed faster than its poise recovers (8 a second), it **staggers**: head flung up, chest knocked back 24 cm, fore legs nearly folding, chain whipping. 1.15 s, and it breaks off an attack. Both numbers are PLACEHOLDER until Design's stat sheet.
+An elite: it shows **nothing** for a hit below its threshold, light or heavy. When 60 damage has landed faster than its poise recovers (8 a second), it **staggers**: head flung up, chest knocked back 24 cm, fore legs nearly folding, chain whipping. 1.15 s, and it breaks off an attack: cut off in mid-rear, it comes down in 0.36 s with the head already flung. Both numbers are PLACEHOLDER until Design's stat sheet.
 
 ## Death
 

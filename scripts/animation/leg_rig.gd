@@ -16,6 +16,10 @@ enum State { DOWN, SWING, HELD }
 ## A jump further than this in one step is a teleport: feet are placed anew.
 const TELEPORT := 2.5
 const VELOCITY_LAG := 0.06
+## A carried foot this close to the ground on its way down is set there.
+const TOUCH := 0.02
+## Seconds a foot set down by an attack stays put before it steps home.
+const SETTLE_WAIT := 0.2
 
 var data: CreatureMotionData
 ## Height of the ground under a point: func(point: Vector3) -> float.
@@ -54,6 +58,10 @@ var _armed := PackedByteArray()
 var _from := PackedVector3Array()
 var _landing := PackedVector3Array()
 var _steps := PackedInt32Array()
+## Last weight each foot was carried with, and whether it came down early.
+var _held := PackedFloat32Array()
+var _touched := PackedByteArray()
+var _settle_wait: float = 0.0
 var _step_height: float = 0.1
 ## Furthest flat distance from hip to foot each leg can hold.
 var _spans := PackedFloat32Array()
@@ -69,10 +77,11 @@ func setup(motion: CreatureMotionData, ground_height: Callable = Callable()) -> 
 	_length = data.leg_length()
 	for list: PackedVector3Array in [feet, _from, _landing, _arms, _hips]:
 		list.resize(_count)
-	for list: PackedFloat32Array in [phases, swings, offsets]:
+	for list: PackedFloat32Array in [phases, swings, offsets, _held]:
 		list.resize(_count)
 	states.resize(_count)
 	_armed.resize(_count)
+	_touched.resize(_count)
 	_steps.resize(_count)
 	_spans.resize(_count)
 	for i in _count:
@@ -99,6 +108,9 @@ func place(at: Vector3, facing: float) -> void:
 		_landing[i] = feet[i]
 		states[i] = State.DOWN
 		_armed[i] = 0
+		_held[i] = 0.0
+		_touched[i] = 0
+	_settle_wait = 0.0
 	_placed = true
 	_update_gait(0.0)
 
@@ -124,18 +136,27 @@ func advance(delta: float, to: Vector3, facing: float) -> void:
 			_swing(i, delta, turn)
 		elif states[i] == State.DOWN:
 			_stand(i, still)
-	if still:
+	_settle_wait = maxf(_settle_wait - delta, 0.0)
+	if still and _settle_wait <= 0.0:
 		_tidy_up()
 
 
 ## Takes a foot off its plant and carries it at point: weight 0 leaves it where
-## it would stand, 1 puts it at point. Back at 0 it is planted. For attacks
-## that use the feet, and for legs curling in death.
+## it would stand, 1 puts it at point. Back at 0 it is planted right where it
+## was being carried, so a strike lands and stays. For attacks that use the
+## feet, and for legs curling in death.
 func hold_foot(leg: int, weight: float, point: Vector3, delta: float) -> void:
+	var before := _held[leg]
+	_held[leg] = weight
 	if weight <= 0.0001:
+		_held[leg] = 0.0
+		_touched[leg] = 0
 		if states[leg] == State.HELD:
-			_plant(leg, on_ground(_from[leg]))
+			_set_down(leg, _from[leg].lerp(point, before))
 		return
+	if _touched[leg] == 1 and weight <= before:
+		return
+	_touched[leg] = 0
 	if states[leg] != State.HELD:
 		states[leg] = State.HELD
 		_from[leg] = feet[leg]
@@ -144,7 +165,11 @@ func hold_foot(leg: int, weight: float, point: Vector3, delta: float) -> void:
 	var drift := 1.0 - exp(-14.0 * weight * delta)
 	_from[leg] = _from[leg].lerp(on_ground(rest_point(leg, origin, yaw)), drift)
 	feet[leg] = _from[leg].lerp(point, weight)
-	feet[leg].y = maxf(feet[leg].y, ground_height(feet[leg]))
+	var floor_height := ground_height(feet[leg])
+	feet[leg].y = maxf(feet[leg].y, floor_height)
+	if weight < before and feet[leg].y < floor_height + TOUCH:
+		_touched[leg] = 1
+		_set_down(leg, feet[leg])
 
 
 ## Lets go of a planted foot the leg can no longer hold.
@@ -305,10 +330,15 @@ func _lift(leg: int, progress: float) -> void:
 
 
 func _swing(leg: int, delta: float, turn: float) -> void:
-	var gain := maxf(turn / (1.0 - duty), delta / data.longest_swing)
-	gain = minf(gain, delta / data.shortest_swing)
+	# The limits are judged on the smoothed speed. Judged frame by frame, a
+	# mover that only moves on some frames would swing faster than it walks.
+	var rate := foot_speed / (stride * (1.0 - duty))
+	var gain := turn / (1.0 - duty)
+	if rate <= 1.0 / data.longest_swing or rate >= 1.0 / data.shortest_swing:
+		rate = clampf(rate, 1.0 / data.longest_swing, 1.0 / data.shortest_swing)
+		gain = rate * delta
 	var left := maxf(1.0 - swings[leg], 0.0)
-	var time_left := maxf(left / gain - 1.0, 0.0) * delta
+	var time_left := maxf(left / rate - delta, 0.0)
 	swings[leg] += gain
 	var place := _landing_place(leg, time_left)
 	_landing[leg] = on_ground(place)
@@ -344,6 +374,11 @@ func _landing_place(leg: int, time_left: float) -> Vector3:
 	if reach.length() > most:
 		place -= reach * ((1.0 - most / reach.length()) / (1.0 - data.hip_slide))
 	return place
+
+
+func _set_down(leg: int, at: Vector3) -> void:
+	_settle_wait = SETTLE_WAIT
+	_plant(leg, on_ground(at))
 
 
 func _plant(leg: int, at: Vector3) -> void:
