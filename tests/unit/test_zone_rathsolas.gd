@@ -9,6 +9,19 @@ extends "res://tests/test_case.gd"
 const ZONE := "res://scenes/zones/act4/rathsolas.tscn"
 const LAYOUT := "res://data/world/levels/act4/rathsolas.json"
 
+## "One way through" limits (docs/world/levels/README.md), measured on the baked
+## navmesh. Its corners are cut a little tighter than the plan grid's, so the
+## detour limit has a metre to spare over the plan's 15 m.
+const MAX_DETOUR := 16.0
+const MAX_PACK_GAP := 45.0
+const MAX_OPENING := 60.0
+const MOBS_PER_100M := Vector2(18.0, 40.0)
+## Most of a pack's ground that buildings may hide from the game camera (the
+## same limit as Doirewood's trees, PROPOSED).
+const MAX_FIGHT_HIDDEN := 0.15
+## From the ground toward the fixed game camera (yaw 45, pitch 35.264 degrees).
+const TO_CAMERA := Vector3(0.57735, 0.57735, 0.57735)
+
 
 func _load_zone() -> Node3D:
 	var scene: PackedScene = load(ZONE)
@@ -93,20 +106,8 @@ func test_navmesh_joins_entrance_waypoint_and_exit() -> void:
 	var zone := _load_zone()
 	var region := zone.get_node("NavigationRegion3D") as NavigationRegion3D
 	assert_not_null(region.navigation_mesh, "zone has a baked navmesh")
-	var map := zone.get_world_3d().navigation_map
 	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
-	# The region joins the map a few iterations after it enters the tree, built
-	# in the background: wait until the spawn has navmesh under it.
-	var on_mesh := Vector3.ZERO
-	for i in range(300):
-		await tree.physics_frame
-		if NavigationServer3D.map_get_iteration_id(map) > 0:
-			on_mesh = NavigationServer3D.map_get_closest_point(map, spawn)
-			if on_mesh != Vector3.ZERO:
-				break
-	assert_true(
-		on_mesh.distance_to(spawn) < 1.0, "spawn should be on the navmesh, got %s" % on_mesh
-	)
+	var map: RID = await _ready_nav(zone, spawn)
 	for target_name in [
 		"Markers/Waypoint",
 		"Markers/Exit",
@@ -169,6 +170,157 @@ func test_navmesh_joins_entrance_waypoint_and_exit() -> void:
 	var flat := Vector2(nearest.x, nearest.z).distance_to(Vector2(cross.x, cross.z))
 	assert_true(flat > 2.0, "mobs path round the market cross, nearest navmesh %.1f m" % flat)
 	zone.free()
+
+
+func test_zone_is_one_way_through() -> void:
+	## M, 2026-12-21: linear zones, no backtracking, enough mobs. A side branch
+	## put back into the layout, or an empty stretch, fails here (and so in CI).
+	var zone := _load_zone()
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	var exit: Vector3 = zone.get_node("Markers/Exit").global_position
+	var map: RID = await _ready_nav(zone, spawn)
+	var route := _path_length(map, spawn, exit)
+	assert_true(route > 0.0, "the exit is reachable")
+	var along: Array[float] = []
+	var mobs := 0
+	for pack in zone.get_node("Markers/Packs").get_children():
+		var at: Vector3 = (pack as Node3D).global_position
+		var there := _path_length(map, spawn, at)
+		var onward := _path_length(map, at, exit)
+		assert_true(there > 0.0 and onward > 0.0, "%s is reachable" % pack.name)
+		var detour := (there + onward - route) * 0.5
+		assert_true(detour <= MAX_DETOUR, "%s is %.0f m off the route" % [pack.name, detour])
+		along.append((there - onward + route) * 0.5)
+		mobs += int(pack.get_meta("count", 0))
+	along.sort()
+	assert_true(along[0] <= MAX_OPENING, "first pack at %.0f m" % along[0])
+	along.append(route)
+	for i in range(along.size() - 1):
+		var gap := along[i + 1] - along[i]
+		assert_true(gap <= MAX_PACK_GAP, "%.0f m with no pack after %.0f m" % [gap, along[i]])
+	var density := 100.0 * mobs / route
+	assert_true(
+		density >= MOBS_PER_100M.x and density <= MOBS_PER_100M.y,
+		"%.0f mobs per 100 m of route" % density
+	)
+	# Every scrap of walkable ground, packs or not: an empty spur fails too.
+	var nav := (zone.get_node("NavigationRegion3D") as NavigationRegion3D).navigation_mesh
+	var verts := nav.get_vertices()
+	var deepest := 0.0
+	var where := Vector3.ZERO
+	for i in range(nav.get_polygon_count()):
+		var centre := Vector3.ZERO
+		var poly := nav.get_polygon(i)
+		for v in poly:
+			centre += verts[v] / poly.size()
+		var there := _path_length(map, spawn, centre)
+		var onward := _path_length(map, centre, exit)
+		if there < 0.0 or onward < 0.0:
+			continue
+		var detour := (there + onward - route) * 0.5
+		if detour > deepest:
+			deepest = detour
+			where = centre
+	assert_true(
+		deepest > 0.0 and deepest <= MAX_DETOUR,
+		"dead end %.0f m deep at plan (%.0f, %.0f)" % [deepest, where.x, -where.z]
+	)
+	zone.free()
+
+
+func test_no_building_hides_a_fight() -> void:
+	## Rays from just above each pack's ground toward the game camera must
+	## not meet a wall, roof or landmark (the tholsel once hid half of a pack).
+	var zone := _load_zone()
+	await tree.physics_frame  # until then a node has no global transform
+	var walls := []
+	for holder in ["City", "Props"]:
+		for n in zone.get_node(holder).find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			var triangles := mi.mesh.generate_triangle_mesh()
+			if triangles != null:
+				walls.append([mi.global_transform.affine_inverse(), mi.mesh.get_aabb(), triangles])
+	assert_true(walls.size() > 40, "the city's meshes are there, got %d" % walls.size())
+	for pack in zone.get_node("Markers/Packs").get_children():
+		var at: Vector3 = (pack as Node3D).global_position
+		var radius: float = maxf(pack.get_meta("radius", 0.0), 1.0)
+		var hidden := 0
+		var total := 0
+		for ring in range(4):
+			for k in range(maxi(1, ring * 8)):
+				var a := TAU * k / maxi(1, ring * 8)
+				var from := at + Vector3(cos(a), 0.0, sin(a)) * radius * ring / 3.0
+				from.y += 0.2
+				total += 1
+				if _blocked(walls, from, from + TO_CAMERA * 60.0):
+					hidden += 1
+		assert_true(
+			hidden <= total * MAX_FIGHT_HIDDEN,
+			"buildings hide %.0f%% of %s" % [100.0 * hidden / total, pack.name]
+		)
+	zone.free()
+
+
+func _blocked(walls: Array, from: Vector3, to: Vector3) -> bool:
+	for w in walls:
+		var into: Transform3D = w[0]
+		var a := into * from
+		var b := into * to
+		if (w[1] as AABB).intersects_segment(a, b) == null:
+			continue
+		if not (w[2] as TriangleMesh).intersect_segment(a, b).is_empty():
+			return true
+	return false
+
+
+func test_every_fire_lights_the_street() -> void:
+	## M, 2026-12-21: light comes from a source the player can see, and burning
+	## houses throw a warm red glow. Each fire lamp has its flame beside it, and
+	## stands in the open, not inside the walls that would swallow it.
+	var zone := _load_zone()
+	var flames: Array[Vector3] = []
+	for n in zone.get_node("Atmosphere").get_children():
+		if n.name.begins_with("Flame_"):
+			flames.append((n as Node3D).position)
+	assert_true(flames.size() >= 30, "open flames in the city, got %d" % flames.size())
+	var fires := 0
+	var shadows := 0
+	for n in zone.get_node("Lights").get_children():
+		var lamp := n as OmniLight3D
+		if lamp == null:
+			continue
+		assert_true(String(lamp.get_meta("why", "")) != "", "%s names its source" % lamp.name)
+		if lamp.shadow_enabled:
+			shadows += 1
+		if not lamp.name.begins_with("Fire_"):
+			continue
+		fires += 1
+		var c := lamp.light_color
+		assert_true(c.r > c.g and c.g > c.b, "%s burns warm" % lamp.name)
+		var nearest := 99.0
+		for f in flames:
+			nearest = minf(nearest, f.distance_to(lamp.position))
+		assert_true(nearest < 10.0, "%s has a flame %.0f m away" % [lamp.name, nearest])
+	assert_true(fires >= 20, "fires along the streets, got %d" % fires)
+	assert_true(shadows <= 8, "at most 8 lamps cast shadows, got %d" % shadows)
+	zone.free()
+
+
+func _ready_nav(zone: Node3D, spawn: Vector3) -> RID:
+	# The region joins the map a few iterations after it enters the tree, built
+	# in the background: wait until the spawn has navmesh under it.
+	var map := zone.get_world_3d().navigation_map
+	var on_mesh := Vector3.ZERO
+	for i in range(300):
+		await tree.physics_frame
+		if NavigationServer3D.map_get_iteration_id(map) > 0:
+			on_mesh = NavigationServer3D.map_get_closest_point(map, spawn)
+			if on_mesh != Vector3.ZERO:
+				break
+	assert_true(
+		on_mesh.distance_to(spawn) < 1.0, "spawn should be on the navmesh, got %s" % on_mesh
+	)
+	return map
 
 
 func _plan(zone: Node3D, x: float, y: float) -> Vector3:

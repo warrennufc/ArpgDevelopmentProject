@@ -1,13 +1,15 @@
 shader_type spatial;
 // Emberfall city masonry (World & Levels, Act 4): walls, towers and house shells.
 // The level generator bakes each face's colour into the vertex colour; vertex
-// alpha picks the pattern: 1 coursed rubble stone with lighter lime mortar, 0.5
-// lime render over the stone (peeling in patches), 0 plain (timber, slate, iron).
-// Stones are laid in courses on the face's own plane (world position), with a
-// different tint and roughness per stone and shadowed joints. Original work.
+// alpha picks the pattern: 1 rubble stone brought to courses, 0.5 lime render
+// over the stone (fallen off in patches), 0.25 the bare broken face of a
+// single block (rubble), 0.12 roof slates, 0 plain (timber,
+// iron, cloth). Everything is laid in metres on the face's own plane, so a wall
+// at any angle keeps the same size of stone. Original work.
 
-uniform vec2 stone_size = vec2(0.78, 0.36);
-uniform vec3 mortar_color : source_color = vec3(0.5, 0.47, 0.41);
+uniform float course_height = 0.44;
+uniform float stone_width = 0.74;
+uniform vec3 mortar_color : source_color = vec3(0.46, 0.43, 0.37);
 
 varying vec3 v_world;
 varying vec3 v_normal_w;
@@ -23,44 +25,121 @@ float noise(vec2 x) {
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
 
+// Metres from p to the edge of a rounded box of half size h (negative inside).
+float box_edge(vec2 p, vec2 h, float r) {
+	vec2 q = abs(p) - h + r;
+	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+// Rubble brought to courses: a course holds stones of uneven length, and some
+// are two thin stones or two short ones, so no brick grid ever shows. Returns
+// the edge distance in metres (x), a stone id (y) and the slope of its face (zw).
+vec4 rubble(vec2 p) {
+	p.y += (noise(p * vec2(0.55, 0.3)) - 0.5) * 0.26;
+	p += (vec2(noise(p * 5.0), noise(p * 5.0 + 31.0)) - 0.5) * 0.07;
+	float row = floor(p.y / course_height);
+	float w = stone_width * (0.75 + 0.55 * hash(vec2(row, 4.1)));
+	float x = p.x / w + hash(vec2(row, 1.7)) * 9.0;
+	float col = floor(x);
+	// Uneven joints: each upright joint slides by up to a quarter of a stone.
+	float j0 = col + (hash(vec2(col, row)) - 0.5) * 0.5;
+	float j1 = col + 1.0 + (hash(vec2(col + 1.0, row)) - 0.5) * 0.5;
+	if (x < j0) {
+		j1 = j0;
+		col -= 1.0;
+		j0 = col + (hash(vec2(col, row)) - 0.5) * 0.5;
+	} else if (x > j1) {
+		j0 = j1;
+		col += 1.0;
+		j1 = col + 1.0 + (hash(vec2(col + 1.0, row)) - 0.5) * 0.5;
+	}
+	vec2 lo = vec2(j0 * w, row * course_height);
+	vec2 hi = vec2(j1 * w, (row + 1.0) * course_height);
+	vec2 at = vec2(x * w, p.y);
+	float id = hash(vec2(col * 1.7, row + 5.0));
+	float cut = hash(vec2(col + 3.0, row * 2.3));
+	if (id > 0.58) {
+		float y = mix(lo.y, hi.y, 0.36 + 0.28 * cut);
+		if (at.y < y) { hi.y = y; } else { lo.y = y; id = fract(id * 7.3); }
+	} else if (id < 0.16) {
+		float xm = mix(lo.x, hi.x, 0.35 + 0.3 * cut);
+		if (at.x < xm) { hi.x = xm; } else { lo.x = xm; id = fract(id * 11.7); }
+	}
+	vec2 half_size = (hi - lo) * 0.5;
+	vec2 c = at - (lo + hi) * 0.5;
+	float e = -box_edge(c, half_size, 0.07);
+	return vec4(e, id, c / max(half_size, vec2(0.01)));
+}
+
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_normal_w = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
 void fragment() {
-	vec3 n = abs(v_normal_w);
-	// Face plane coordinates: along the wall and up it (or the ground plane on tops).
-	vec2 p = n.y > 0.7 ? v_world.xz : vec2(n.x > n.z ? v_world.z : v_world.x, v_world.y);
+	vec3 n = normalize(v_normal_w);
+	// Axes of the face: along it, level, and up it (or the ground axes on tops).
+	bool flat_top = abs(n.y) > 0.9;
+	vec3 along = flat_top ? vec3(1, 0, 0) : normalize(vec3(n.z, 0.0, -n.x));
+	vec3 up = flat_top ? vec3(0, 0, -1) : normalize(cross(n, along));
+	vec2 p = vec2(dot(v_world, along), dot(v_world, up));
 	float pattern = COLOR.a;
-	vec2 q = p / stone_size;
-	float row = floor(q.y + noise(vec2(q.x * 0.3, 0.0)) * 0.35);
-	q.x += hash(vec2(row, 1.7)) * 3.0 + row * 0.47;
-	q.x *= 0.75 + 0.5 * hash(vec2(row, 4.1));
-	vec2 cell = vec2(floor(q.x), row);
-	vec2 f = vec2(fract(q.x), fract(q.y + noise(vec2(q.x * 0.3, 0.0)) * 0.35)) - 0.5;
-	float id = hash(cell);
-	vec2 e = abs(f) * 2.0;
-	float joint = smoothstep(0.8, 0.99, max(pow(e.x, 3.0), pow(e.y, 2.0)) + (noise(p * 9.0) - 0.5) * 0.3);
-	float grain = noise(p * 6.0) * 0.6 + noise(p * 17.0) * 0.4;
 	vec3 base = COLOR.rgb;
-	vec3 stone = base * (0.66 + 0.6 * id) * (0.82 + 0.36 * grain);
-	stone *= mix(vec3(1.0), vec3(1.06, 0.97, 0.88), hash(cell + 11.0));
-	stone = mix(stone, stone * vec3(1.08, 1.02, 0.86), step(0.8, hash(cell + 3.0)) * 0.5);
-	vec3 mortar = mix(mortar_color, base, 0.35) * (0.8 + 0.2 * grain);
-	vec3 masonry = mix(stone, mortar * 0.6, joint);
-	// Lime render: one broad patch per wall that peels to show the stone.
-	float render_amt = smoothstep(0.35, 0.6, noise(p * 0.35 + 7.0) + (pattern - 0.5) * 2.0);
-	vec3 render = base * (0.92 + 0.16 * grain);
-	vec3 plain = base * (0.9 + 0.2 * grain);
-	vec3 col = pattern > 0.75 ? masonry : (pattern > 0.25 ? mix(masonry, render, render_amt) : plain);
-	// Grime: soft vertical streaks.
-	float streak = noise(vec2(p.x * 2.0, p.y * 0.15));
-	col *= 0.85 + 0.15 * streak;
+	float grain = noise(p * 6.0) * 0.55 + noise(p * 19.0) * 0.45;
+	float broad = noise(p * 0.32 + 7.0) * 0.65 + noise(p * 0.9 + 3.0) * 0.35;
+	vec3 col = base * (0.88 + 0.24 * grain);
+	float rough = 0.92;
+	vec2 slope = vec2(grain - 0.5) * 0.25;
+	if (pattern > 0.3) {
+		vec4 s = rubble(p);
+		float joint = 1.0 - smoothstep(0.008, 0.04, s.x + (grain - 0.5) * 0.02);
+		// Limestone greys, a few brown sandstones and near-black calp among them.
+		vec3 stone = base * (0.66 + 0.52 * s.y) * (0.84 + 0.32 * grain);
+		stone *= mix(vec3(1.0), vec3(1.16, 0.95, 0.74), step(0.82, fract(s.y * 5.3)) * 0.8);
+		stone *= mix(vec3(1.0), vec3(0.62, 0.65, 0.72), step(0.85, fract(s.y * 9.1)) * 0.8);
+		vec3 masonry = mix(stone, mix(mortar_color, base, 0.4) * 0.66 * (0.8 + 0.4 * grain), joint);
+		// Lime render, whole on some walls and fallen away to the stone on others.
+		float skin = 0.0;
+		if (pattern < 0.75) {
+			skin = smoothstep(0.38, 0.44, broad + (grain - 0.5) * 0.12);
+		}
+		vec3 render = base * (0.86 + 0.2 * grain) * (0.86 + 0.24 * broad);
+		float lip = skin * (1.0 - smoothstep(0.44, 0.52, broad));
+		render *= 1.0 - 0.3 * lip;
+		col = mix(masonry, render, skin);
+		rough = mix(mix(0.8, 0.96, joint), 0.94, skin);
+		float bevel = (1.0 - smoothstep(0.02, 0.12, s.x)) * (1.0 - skin);
+		slope += s.zw * bevel * 0.34 + (vec2(hash(vec2(s.y, 1.0)), hash(vec2(s.y, 2.0))) - 0.5) * 0.28 * (1.0 - skin);
+		// Soot and damp: broad dark patches and thin runs down the face.
+		float runs = noise(vec2(p.x * 2.3, p.y * 0.18));
+		col *= mix(1.0, 0.5, smoothstep(0.56, 0.86, noise(p * 0.21 + 40.0)) * 0.8);
+		col *= 0.8 + 0.28 * runs;
+	} else if (pattern > 0.18) {
+		// One broken block: its bed lines, a paler weathered side, lichen.
+		float beds = noise(vec2(p.x * 1.3, p.y * 11.0));
+		col = base * (0.66 + 0.42 * grain) * (0.82 + 0.3 * beds) * (0.75 + 0.5 * broad);
+		col = mix(col, col * vec3(1.2, 1.1, 0.8), smoothstep(0.62, 0.74, noise(p * 3.1 + 12.0)) * 0.6);
+		rough = 0.9;
+		slope += vec2(noise(p * 3.7) - 0.5, beds - 0.5) * 0.45;
+	} else if (pattern > 0.05) {
+		// Slates in lapped courses, some slipped or gone, lichen on a few.
+		float row = floor(p.y / 0.27);
+		float x = p.x / 0.31 + hash(vec2(row, 2.0)) * 5.0;
+		vec2 f = vec2(fract(x), fract(p.y / 0.27));
+		vec2 cell = vec2(floor(x), row);
+		float id = hash(cell);
+		float gone = step(0.955, hash(cell + 8.0)) + step(0.8, broad) * step(0.5, hash(cell + 3.0));
+		float gap = 1.0 - smoothstep(0.0, 0.1, min(f.x, 1.0 - f.x));
+		float lap = 1.0 - smoothstep(0.0, 0.2, f.y);
+		col = base * (0.7 + 0.75 * id) * (0.85 + 0.3 * grain);
+		col = mix(col, col * vec3(1.5, 1.3, 0.85), step(0.86, fract(id * 7.0)) * 0.7);
+		col *= 1.0 - 0.55 * max(gap * 0.7, lap);
+		col = mix(col, vec3(0.012, 0.01, 0.01), clamp(gone, 0.0, 1.0));
+		rough = 0.62 + 0.25 * id;
+		slope += vec2((id - 0.5) * 0.16, -0.12);
+	}
 	ALBEDO = col;
-	float is_stone = pattern > 0.25 ? 1.0 - render_amt * step(pattern, 0.75) : 0.0;
-	ROUGHNESS = mix(0.82, 0.97, joint) - 0.1 * id * is_stone;
-	vec2 bevel = f * (1.0 - joint) * is_stone * 0.8;
-	NORMAL_MAP = normalize(vec3(0.5 + bevel.x + (grain - 0.5) * 0.25, 0.5 + bevel.y + (grain - 0.5) * 0.25, 1.0));
-	NORMAL_MAP_DEPTH = 0.8;
+	ROUGHNESS = rough;
+	SPECULAR = 0.35;
+	NORMAL = normalize((VIEW_MATRIX * vec4(n + along * slope.x + up * slope.y, 0.0)).xyz);
 }

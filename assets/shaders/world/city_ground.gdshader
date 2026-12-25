@@ -2,18 +2,25 @@ shader_type spatial;
 // Emberfall city ground (World & Levels, Act 4). Like zone_terrain: the level
 // generator bakes the base colour (winter grass, trodden road, ash, rubble) into
 // the vertex colour and wetness into the vertex alpha. UV2.x says how paved the
-// ground is (0 earth, 1 setts) and UV2.y how scorched it is. Setts are laid in
-// courses of worn, rounded stones with dark joints, so streets read as cobbled at
-// the isometric camera. Original work.
+// ground is (0 earth, 1 setts) and UV2.y how scorched it is. Setts are worn and
+// rounded with dark joints; rain stands in the hollows between them and mirrors
+// the fires. Round the fallen star the ground is split by cold, glowing cracks.
+// Original work.
 
 uniform float breakup_scale = 0.35;
 uniform float detail_scale = 2.6;
 uniform float breakup_strength = 0.26;
-uniform vec2 sett_size = vec2(0.34, 0.24);
-uniform vec3 joint_color : source_color = vec3(0.08, 0.07, 0.065);
-uniform vec3 wet_tint : source_color = vec3(0.55, 0.6, 0.72);
+uniform vec2 sett_size = vec2(0.36, 0.25);
+uniform vec3 joint_color : source_color = vec3(0.075, 0.065, 0.055);
+uniform vec3 wet_tint : source_color = vec3(0.7, 0.65, 0.62);
+// The fallen star: plan centre (world x, z) and the radii of its crater.
+uniform vec2 star_center = vec2(0.0, 0.0);
+uniform vec2 star_radii = vec2(0.0, 0.0);
+uniform vec3 star_color : source_color = vec3(0.5, 0.68, 1.0);
+uniform float star_energy = 1.25;
 
 varying vec3 v_world;
+varying vec3 v_normal_w;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -30,8 +37,35 @@ float fbm(vec2 p) {
 	return noise(p) * 0.55 + noise(p * 2.1 + 3.7) * 0.28 + noise(p * 4.3 + 9.1) * 0.17;
 }
 
+// Distance to the nearest border of a jittered cell pattern, in cells.
+float crack_distance(vec2 x) {
+	vec2 n = floor(x);
+	vec2 f = fract(x);
+	vec2 mg = vec2(0.0);
+	vec2 mr = vec2(0.0);
+	float md = 8.0;
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 g = vec2(float(i), float(j));
+			vec2 r = g + vec2(hash(n + g), hash(n + g + 19.0)) - f;
+			float d = dot(r, r);
+			if (d < md) { md = d; mr = r; mg = g; }
+		}
+	}
+	md = 8.0;
+	for (int j = -2; j <= 2; j++) {
+		for (int i = -2; i <= 2; i++) {
+			vec2 g = mg + vec2(float(i), float(j));
+			vec2 r = g + vec2(hash(n + g), hash(n + g + 19.0)) - f;
+			if (dot(mr - r, mr - r) > 0.00001) { md = min(md, dot(0.5 * (mr + r), normalize(r - mr))); }
+		}
+	}
+	return md;
+}
+
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_normal_w = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
 void fragment() {
@@ -41,32 +75,60 @@ void fragment() {
 	vec3 col = COLOR.rgb * (1.0 - breakup_strength + 2.0 * breakup_strength * big);
 	col *= 0.86 + 0.28 * fine;
 	float paved = clamp(UV2.x + (big - 0.5) * 0.5, 0.0, 1.0);
-	// Courses of setts: each row offset by half a stone, stones jittered in size.
-	vec2 q = p / sett_size;
+	// Courses of setts that wander a little, each row offset, each stone its own
+	// size and height.
+	vec2 q = (p + (vec2(noise(p * 0.5), noise(p * 0.5 + 23.0)) - 0.5) * 0.7) / sett_size;
 	float row = floor(q.y);
 	q.x += hash(vec2(row, 3.1)) * 0.5 + row * 0.5;
 	vec2 cell = floor(q);
 	vec2 f = fract(q) - 0.5;
 	float id = hash(cell + vec2(row * 7.0, 1.3));
 	vec2 e = abs(f) * 2.0;
-	float edge = max(pow(e.x, 6.0), pow(e.y, 5.0));
-	float joint = smoothstep(0.55, 0.95, edge + (fine - 0.5) * 0.25);
-	vec3 stone = mix(vec3(0.27, 0.25, 0.23), vec3(0.36, 0.33, 0.29), id);
-	stone = mix(stone, vec3(0.3, 0.27, 0.22), step(0.85, hash(cell + 9.0)) * 0.6);
-	stone *= 0.85 + 0.3 * fine;
-	vec3 setts = mix(stone * (0.75 + 0.5 * COLOR.rgb / max(dot(COLOR.rgb, vec3(0.333)), 0.05) * 0.3), joint_color, joint);
+	float edge = pow(pow(e.x, 4.0) + pow(e.y, 4.0), 0.25) + (fine - 0.5) * 0.22;
+	float joint = smoothstep(0.72, 0.96, edge);
+	vec3 stone = mix(vec3(0.2, 0.185, 0.17), vec3(0.34, 0.31, 0.27), id * id);
+	stone = mix(stone, vec3(0.3, 0.235, 0.17), step(0.86, hash(cell + 9.0)) * 0.6);
+	stone *= 0.82 + 0.36 * fine;
+	vec3 setts = mix(stone, joint_color, joint);
 	// Missing setts show the earth below.
-	float missing = step(0.93, hash(cell + 17.0)) * step(0.45, big);
+	float missing = step(0.94, hash(cell + 17.0)) * step(0.45, big);
 	paved *= 1.0 - missing;
-	col = mix(col, setts, paved);
+	col = mix(col, setts * (0.8 + 0.4 * big), paved);
 	float scorch = clamp(UV2.y * (0.6 + big * 0.8), 0.0, 1.0);
-	col = mix(col, col * vec3(0.32, 0.3, 0.29), scorch);
+	col = mix(col, col * vec3(0.36, 0.33, 0.31), scorch);
 	float wet = clamp(COLOR.a + (big - 0.5) * 0.25 + joint * paved * 0.25, 0.0, 1.0);
+	// Standing water in the street's hollows: dark, flat and mirror-bright.
+	float hollow = fbm(p * 0.16 + 51.0) + (fine - 0.5) * 0.08 + joint * 0.05;
+	float puddle = smoothstep(0.6, 0.64, hollow) * smoothstep(0.5, 0.9, UV2.x);
+	wet = max(wet, smoothstep(0.52, 0.62, hollow) * paved * 0.75);
 	col = mix(col, col * wet_tint * 0.7, wet * 0.6);
+	col = mix(col, vec3(0.03, 0.03, 0.034), puddle * 0.8);
+	vec2 slope = vec2(fine - 0.5, big - 0.5) * 0.35;
+	slope += paved * f * (0.35 + 0.9 * edge) * 0.55 * (1.0 - joint);
+	slope += paved * (vec2(hash(cell + 2.0), hash(cell + 5.0)) - 0.5) * 0.22;
+	slope *= 1.0 - puddle * 0.94;
+	float glow = 0.0;
+	if (star_radii.x > 0.0) {
+		vec2 s = (p - star_center) / star_radii;
+		float reach = length(s) + (big - 0.5) * 0.4;
+		if (reach < 1.9) {
+			vec2 bend = (vec2(noise(p * 1.1), noise(p * 1.1 + 7.0)) - 0.5) * 0.5;
+			float wide = crack_distance(p * 0.24 + bend * 0.45);
+			float thin = crack_distance(p * 0.62 + bend + 13.0);
+			float near = 1.0 - smoothstep(0.35, 1.7, reach);
+			float alive = smoothstep(0.62, 0.86, noise(p * 0.17 + 4.0) + near * 0.2);
+			float vein = (1.0 - smoothstep(0.003, 0.014, wide)) + (1.0 - smoothstep(0.0, 0.03, thin)) * 0.07;
+			float pulse = 0.75 + 0.25 * sin(TIME * 1.3 - reach * 7.0 + noise(p * 0.3) * 5.0);
+			glow = vein * near * alive * pulse;
+			// The burnt crust stands up along each crack.
+			float crust = 1.0 - smoothstep(0.02, 0.09, wide);
+			col *= 1.0 + crust * near * 0.9;
+			glow += (1.0 - smoothstep(0.0, 0.16, wide)) * near * alive * 0.04;
+		}
+	}
 	ALBEDO = col;
-	ROUGHNESS = mix(mix(0.95, 0.75, paved * (1.0 - joint)), 0.32, wet);
-	SPECULAR = mix(0.25, 0.5, wet);
-	vec2 bevel = paved * (1.0 - joint) * f * 0.9;
-	NORMAL_MAP = normalize(vec3(0.5 + (fine - 0.5) * 0.3 + bevel.x, 0.5 - bevel.y + (big - 0.5) * 0.3, 1.0));
-	NORMAL_MAP_DEPTH = 0.7;
+	EMISSION = star_color * glow * star_energy;
+	ROUGHNESS = mix(mix(mix(0.95, 0.72, paved * (1.0 - joint)), mix(0.72, 0.42, UV2.x), wet), 0.3, puddle);
+	SPECULAR = mix(0.2, mix(0.22, 0.4, UV2.x), max(wet, puddle));
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(v_normal_w) + vec3(slope.x, 0.0, slope.y), 0.0)).xyz);
 }

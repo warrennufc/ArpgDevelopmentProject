@@ -167,34 +167,34 @@ static func beam(st: SurfaceTool, a: Vector3, b: Vector3, w: float, col: Color) 
 	quad(st, r[0], r[1], r[2], r[3], col, b - a)
 
 
-## A rough faceted stone (rubble, heaved setts, sacks with a cloth colour).
+## A broken block of stone (rubble, heaved setts, sacks with a cloth colour): a
+## box with every corner knocked about, so it lies on a face like real rubble.
 static func rock(
 	st: SurfaceTool, c: Vector3, r: Vector3, col: Color, rng: RandomNumberGenerator
 ) -> void:
-	var dirs := [
-		Vector3(1, 0, 0),
-		Vector3(-1, 0, 0),
-		Vector3(0, 1, 0),
-		Vector3(0, -1, 0),
-		Vector3(0, 0, 1),
-		Vector3(0, 0, -1),
-	]
-	var yaw := rng.randf() * TAU
-	var basis := Basis(Vector3.UP, yaw)
+	var basis := Basis(Vector3.UP, rng.randf() * TAU)
+	basis = basis * Basis(Vector3.RIGHT, rng.randf_range(-0.55, 0.55))
+	basis = basis * Basis(Vector3.BACK, rng.randf_range(-0.45, 0.45))
 	var v := []
-	for d in dirs:
-		var k := rng.randf_range(0.7, 1.25)
-		v.append(c + basis * (Vector3(d.x * r.x, d.y * r.y, d.z * r.z) * k))
-	var tris := [
-		[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [4, 3, 0], [1, 3, 4], [5, 3, 1], [0, 3, 5]
-	]
-	var shade := rng.randf_range(0.85, 1.12)
-	var cc := Color(col.r * shade, col.g * shade, col.b * shade, col.a)
-	for t in tris:
-		var a: Vector3 = v[t[0]]
-		var b: Vector3 = v[t[1]]
-		var d: Vector3 = v[t[2]]
+	for i in range(8):
+		var corner := Vector3(
+			1.0 if i & 1 else -1.0, 1.0 if i & 2 else -1.0, 1.0 if i & 4 else -1.0
+		)
+		var k := Vector3(
+			rng.randf_range(0.45, 0.95), rng.randf_range(0.55, 1.0), rng.randf_range(0.45, 0.95)
+		)
+		v.append(c + basis * (corner * k * r))
+	var shade := rng.randf_range(0.8, 1.15)
+	# A block is one stone: its own bare face, not a wall pattern shrunk onto it.
+	var face := 0.25 if col.a > 0.3 else col.a
+	var cc := Color(col.r * shade, col.g * shade, col.b * shade, face)
+	for f in [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]:
+		var a: Vector3 = v[f[0]]
+		var b: Vector3 = v[f[1]]
+		var d: Vector3 = v[f[2]]
+		var e: Vector3 = v[f[3]]
 		tri(st, a, b, d, cc, (a + b + d) / 3.0 - c)
+		tri(st, a, d, e, cc, (a + d + e) / 3.0 - c)
 
 
 ## A crystal: hexagonal shaft with a pointed tip, standing on `base` along `dir`.

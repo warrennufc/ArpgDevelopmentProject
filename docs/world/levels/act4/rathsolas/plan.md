@@ -3,7 +3,7 @@
 The walled capital where the star fell. This zone runs one way through (README, "One way through"): the old road outside the walls through a burned camp, in by the gate or the breach (a fork that rejoins on the High Street), up the burned High Street to the market square, west through the Butter Slip and the alchemists' yard, along Abbey Street to the cathedral close, through the bell yard and into the star-glass crater. It is the Solasi (Mage) people's act, ruled by Iseult the Black Queen's court.
 
 - Layout data: [`data/world/levels/act4/rathsolas.json`](../../../../../data/world/levels/act4/rathsolas.json) (hand-written)
-- Scene: `scenes/zones/act4/rathsolas.tscn`, built by `tools/world/levels/build_zone.gd` with the city dresser `tools/world/levels/dress_city.gd` (+ `city_kit.gd`, `city_landmarks.gd`)
+- Scene: `scenes/zones/act4/rathsolas.tscn`, built by `tools/world/levels/build_zone.gd` with the city dresser `tools/world/levels/dress_city.gd` (+ `city_houses.gd`, `city_landmarks.gd`, `city_star_glass.gd`, `city_fire.gd`, `city_kit.gd`)
 - Shared contract: [../../README.md](../../README.md)
 - Smoke test: `tests/unit/test_zone_rathsolas.gd`
 - PLACEHOLDER gaps: issue #134 (this zone), #125 (shared waypoint, spawner, zone loading, mob stand-ins)
@@ -15,7 +15,7 @@ The walled capital where the star fell. This zone runs one way through (README, 
 - **Concept packs** (the main references): [the road to the gate and the breach](../../../../art/inspiration/2026-12-20-act4-rathsolas-approach/notes.md) (PR #104) and [the High Street and the market cross](../../../../art/inspiration/2026-12-21-act4-rathsolas-high-street/notes.md) (PR #116). Finals are in project files `art/inspiration/act4/`.
 - **Real places** (see [act4-rathsolas.md](../../../../art/inspiration/reference/act4-rathsolas.md)): the barbican at St Laurence's Gate, Drogheda; the curtain walls and mural towers at Athenry and Fethard; the Kilkenny slips (the Butter Slip); the market cross at Athenry; Lynch's Castle (urban tower house); the cagework houses of Drogheda; the round tower and roofless cathedral at St Canice's, Kilkenny.
 - **Story and bestiary**: the star struck the city and the star-glass grew where it fell. The streets burned (Ash Wretches, Ash Hounds). Gutter Rats pour from rubble, the Dullahan's death coach runs the main avenue and plaza, the Bean Si keens from balconies, Glass Alchemists hold the alchemists' halls, the Bell-carrier holds the fallen bell tower, Shardbound holds the shard fields, and Lantern Moths gather at shards (project memory `story.md`, `creatures.md`, PR #50).
-- **What we match**: from outside, a long wall line with one gate (east drum broken) and a breach to its right. Inside, a 9 m High Street climbing about 5% to a square of 26 x 28 m with the cross a little off-centre. Gable-fronted stone houses with lime render in ochre, bone, rose and grey. Madder, woad and saffron cloth, night-blue and gilt banners. Orange only where something burns, and the star-glass dark with cold veins.
+- **What we match**: from outside, a long wall line with one gate (east drum broken) and a breach to its right. Inside, a 9 m High Street climbing about 5% to a square of 26 x 27 m with the cross a little off-centre. Gable-fronted stone houses with lime render in ochre, bone, rose and grey. Madder, woad and saffron cloth, night-blue and gilt banners. Orange only where something burns, and the star-glass dark with cold veins.
 
 ## Size and flow
 
@@ -24,9 +24,9 @@ Re-laid on 2026-12-21 for M's linear-layout rule (no backtracking, no dead-end s
 | | |
 | --- | --- |
 | Bounds | 310 x 310 m (x -10..300, y -20..290), so the void never shows at the camera |
-| Route | 466 m entrance to exit on the plan grid (geodesic), ~440 m on the navmesh, about 14 screens |
+| Route | 467 m entrance to exit on the plan grid (geodesic), ~440 m on the navmesh, about 14 screens |
 | Side branches | none. One fork that rejoins: gate arm ~92 m, breach arm ~109 m (18% longer, limit about a third) |
-| Deepest ground off the route | 15 m (the far corners of the big clearings; limit 15) |
+| Deepest ground off the route | 14 m (the far corners of the big clearings; limit 15) |
 | Packs | 22 packs, 108 mobs (incl. 6 neutral Lantern Moths): 3 elite, 2 rare, 4 ambusher. 23 mobs per 100 m (band 18-40), widest gap between packs 35 m (limit 45) |
 | Waypoint + save | market square, by the brazier (about 230 m along the route, near the middle) |
 | Exit | the crater's north-east lip, to the Hospice of the Last Lantern (`act4_hospice_last_lantern`) |
@@ -50,12 +50,29 @@ One screen at the game camera shows about 32 x 31 m of ground. Streets are 6 to 
 
 ## Camera rule
 
-The fixed camera looks north-west from the south-east, so anything of height H hides ground for 1.41 H behind it. The dresser caps every wall, tower, house and crystal by its clearance to the nearest walkable floor along the view direction (`cap_at`). That is why the far side of every street stands tall and the camera side is ruined low, and why the tallest star-glass grows at the back of the crater.
+The fixed camera looks north-west from the south-east, so anything of height H hides ground for 1.41 H behind it. The dresser caps every wall, tower, house and crystal by its clearance to the nearest walkable floor along the view direction (`cap_at`). That is why the far side of every street stands tall and the camera side is ruined low, and why the tallest star-glass grows at the back of the crater. `test_no_building_hides_a_fight` checks the result on the built meshes: rays from the ground of every pack toward the camera, at most 15% of them blocked.
 
 ## Lighting and weather
 
-Cold, smoky dusk (climate `ruined_city`: fog, 7 °C). A low, cold sun comes from the west. Warm light only comes from fire: burning houses, the brazier, the tholsel arcade, the cart and camp embers, and the cross candles. Cold blue-white light comes from the star-glass mass, the shard field and the gate passage. Falling ash covers every street area, with smoke plumes lit red at the base, star-glass motes and lantern moths.
+Cold, smoky dusk (climate `ruined_city`: fog, 7 °C). A low, cold sun comes from the west. Everything warm comes from a fire the player can see (M, 2026-12-21), built by `tools/world/levels/city_fire.gd`:
+
+- **Burning houses** light the street from in front of their openings, never from inside the shell, whose walls would swallow the light. Flames stand over the wall tops, the openings show fire inside, and an underlit smoke column rises behind.
+- **Street fires** (`city.street_fires` in the layout, `[x, y, radius]`): 24 heaps of burning rafters, just off the floor at the edge of the route, about one per screen, so the way on is always warm.
+- **Smouldering houses** (one in five) give a low red light on the sill and the setts.
+- The brazier, tholsel arcade, cart, camp and cross candles keep their own small lamps.
+
+Every lamp names its source (`why`), flickers through one baked animation, and fades out off screen. At most 6 fire lamps cast shadows, plus the star-glass. Cold blue-white light comes only from the star-glass: the great mass, the shards, and the cracks that split the ground round the crater (`city_ground.gdshader`, `star_center` and `star_radii`). Falling ash covers every street, with star-glass motes and lantern moths near the crater.
+
+## Materials
+
+| Shader (`assets/shaders/world/`) | What it draws |
+| --- | --- |
+| `city_stone` | Rubble walls brought to uneven courses, lime render fallen off in patches, lapped slates with gaps, the bare face of a single fallen block |
+| `city_ground` | Worn setts, standing water in the hollows, scorched earth, the glowing cracks round the star |
+| `city_water` | The fosse: silty edge, ash scum, wind ripple, mirrored dusk |
+| `city_flame`, `city_fire`, `fire_glow` | Open flames, fire seen inside a house and coals, the halo in the smoke (`fire_glow` is shared with Act 1) |
+| `star_glass` | Dark crystal with thin cold veins |
 
 ## Performance
 
-City geometry is merged into one mesh per 40 m chunk (stone, fire, ember and glass materials), so a screen is a few draw calls and off-screen chunks are culled. Foliage is MultiMesh per chunk. Four omni lights cast shadows (the brazier, the two big house fires, the star-glass). Not yet measured on the minimum spec (issue #134).
+City geometry is merged into one mesh per 40 m chunk (stone, fire, ember and glass materials), so a screen is a few draw calls and off-screen chunks are culled. Foliage is MultiMesh per chunk. Not yet measured on the minimum spec (issue #134); the added omni lights and transparent flame quads are the first things to check there.

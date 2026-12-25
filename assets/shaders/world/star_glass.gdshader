@@ -37,13 +37,17 @@ void fragment() {
 	vec3 p = v_world * vein_scale;
 	// Thin ridged veins: where a smooth noise crosses one value.
 	float n = noise(p) * 0.65 + noise(p * 2.3 + 5.0) * 0.35;
-	float vein = 1.0 - smoothstep(0.0, 0.035, abs(n - 0.5));
-	float sparse = smoothstep(0.45, 0.75, noise(p * 0.4 + 11.0));
-	float pulse = 0.55 + 0.45 * sin(TIME * pulse_speed * 6.2831 + v_world.y * 0.35 + n * 6.0);
+	float vein = 1.0 - smoothstep(0.004, 0.02, abs(n - 0.5));
+	float halo = 1.0 - smoothstep(0.0, 0.09, abs(n - 0.5));
+	float sparse = smoothstep(0.4, 0.7, noise(p * 0.4 + 11.0));
+	float pulse = 0.6 + 0.4 * sin(TIME * pulse_speed * 6.2831 + v_world.y * 0.35 + n * 6.0);
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	ALBEDO = glass_color;
+	// Each facet is its own shade of dark glass, with cold light held deep inside.
+	float facet = hash(floor(normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) * 6.0));
+	ALBEDO = glass_color * (0.6 + 1.2 * facet);
 	METALLIC = 0.0;
-	ROUGHNESS = 0.28;
-	SPECULAR = 0.35;
-	EMISSION = vein_color * (vein * sparse * pulse * vein_energy * COLOR.r + fres * 0.08);
+	ROUGHNESS = 0.16 + 0.14 * facet;
+	SPECULAR = 0.42;
+	EMISSION = vein_color * (vein * sparse * pulse * vein_energy * 0.45 + halo * halo * sparse * 0.07 + 0.003 + facet * 0.008) * COLOR.r;
+	EMISSION += vein_color * fres * 0.1;
 }
