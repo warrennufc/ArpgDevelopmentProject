@@ -395,7 +395,6 @@ WHOOSH = {
     "skean": (180, 50, 1900, 900, (15, 16, 17, 12), 1.75),
     "targe": (225, 32, 620, 330, (7, 10, 18, 21), 0.95),
     "axe": (250, 32, 1050, 520, (15, 16, 17, 20), 1.15),
-    "axe_2h": (330, 45, 720, 350, (16, 17, 22, 14), 0.85),
     "sparth": (480, 118, 480, 220, (17, 20, 22, 16), 0.68),
     "staff": (300, 45, 560, 300, (7, 10, 22, 18), 0.8),
 }
@@ -465,24 +464,8 @@ def impact_axe(take, rng):
     )
 
 
-def impact_axe_2h(take, rng):
-    """Two-handed axe: the same chop with a deeper chest and a bigger break."""
-    s = rng.uniform(0.96, 1.05)
-    return mix(
-        500,
-        (0, -1, click(rng, 700, 4500, 2.5)),
-        (0, -2, grain(WOOD % pick(("wood_close_02", "wood_slam_04", "wood_hammer_01", "wood_close_01"), take), 200, speed=0.72 * s, decay=45)),
-        (0, -1, grain(TOWEL % pick((37, 34, 12, 35), take), 260, speed=0.78 * s, low=110, decay=65)),
-        (0, 0, thump(rng, 80 * s, 46)),
-        (1, 1, grain(PUNCH % pick((21, 26, 28, 36), take), 320, speed=0.9 * s, low=70, decay=85)),
-        (14, -5, grain(DEEPBREAK % pick((2, 7, 3, 8), take), 200, speed=0.85 * s, decay=60)),
-        (20, -7, grain(WETBREAK % pick((7, 2, 1, 4), take), 180, speed=0.78 * s, low=300, decay=60)),
-        (55, -10, splat(take, 420, speed=0.78 * s, low=150, high=3800, decay=130)),
-    )
-
-
 def impact_sparth(take, rng):
-    """Long gallowglass axe: the heaviest cut, with a long tear and the haft flexing."""
+    """The two-handed axe: the heaviest cut, with a long tear and the haft flexing."""
     s = rng.uniform(0.96, 1.05)
     return mix(
         590,
@@ -787,7 +770,6 @@ BUILDERS |= {
     for f in (
         impact_skean,
         impact_axe,
-        impact_axe_2h,
         impact_sparth,
         impact_targe,
         impact_arrow,

@@ -93,7 +93,7 @@ weight classes (light, medium, heavy) add a gear layer later (priority 3).
 | Source | Sets | Variations |
 |---|---|---|
 | Hero body | footsteps x surface x gait, scuffs, lands, cloth (rags), breath, efforts | at least 3 per key, 5 for footsteps |
-| Weapons | whoosh, grip and hit layers per weapon type (axe, two-handed axe, sparth, skeans, bow, staff, wand, targe) | at least 3 per key |
+| Weapons | whoosh, grip and hit layers per weapon type (axe, sparth (the two-handed axe), skeans, bow, staff, wand, targe) | at least 3 per key |
 | Mobs | per creature family: footsteps (by size and foot type), vocal, attack whoosh, hurt, death, body fall | at least 3 per key |
 | Dodges | Leap, Dash, Blink start and land | at least 3 per key |
 
@@ -115,7 +115,6 @@ sound in that same tick.
 | Same event twice within 60 ms | Heard once |
 | Same foot again in a loop | Heard once per 0.25 s, or per 40 % of the loop when it plays faster |
 | First 0.1 s of a walk or run | Steps stay silent while the pose blends in, so tapping move never clicks |
-
 | Attack cut short before its `contact`, `bow:release` or `cast` | The wind-up sound (swing, bow draw, staff hum) fades out in 50 ms (PROPOSED). `cancel_windup()` does the same when no other clip starts |
 | Step within 50 ms of a `land` in the same clip | Only the landing is heard; it has the feet in it |
 

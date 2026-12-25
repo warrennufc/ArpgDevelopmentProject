@@ -105,7 +105,7 @@ class Track:
 ## Places each sound at the foot or body that makes it, and reads the ground
 ## there. A clip can carry the body metres from its node. Optional.
 @export var skeleton: Skeleton3D
-## Weapon in the hero's hand: axe, axe_2h, sparth, skean, targe, bow, wand, staff.
+## Weapon in the hero's hand: axe, sparth (the two-handed axe), skean, targe, bow, wand, staff.
 @export var weapon: StringName = &"axe"
 ## Dodge used by clips that do not name one, such as roll: leap, dash, blink.
 @export var dodge_type: StringName = &"dash"

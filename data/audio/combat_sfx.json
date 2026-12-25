@@ -233,22 +233,6 @@
    "instant": true,
    "volume_spread_db": 1.0
   },
-  "whoosh_axe_2h": {
-   "variants": 4,
-   "lufs": -17.5,
-   "bus": "Combat",
-   "max_seconds": 0.55,
-   "instant": false,
-   "volume_spread_db": 1.0
-  },
-  "impact_axe_2h": {
-   "variants": 4,
-   "lufs": -14.0,
-   "bus": "Combat",
-   "max_seconds": 0.6,
-   "instant": true,
-   "volume_spread_db": 1.0
-  },
   "whoosh_sparth": {
    "variants": 4,
    "lufs": -17.5,
