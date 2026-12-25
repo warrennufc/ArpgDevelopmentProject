@@ -358,7 +358,7 @@ func _scatter_rubble() -> void:
 			if s < -0.6 or s > 6.0 or b.field_at(b.sd_pool, px, py) < 1.0:
 				continue
 			var near_edge := s < 1.2
-			if rng.randf() > (0.55 if near_edge else 0.25):
+			if rng.randf() > _rubble_chance(Vector2(px, py), near_edge):
 				continue
 			var st := st_at("stone", Vector2(px, py))
 			var c := w3(px, py, ground(px, py))
@@ -381,6 +381,11 @@ func _scatter_rubble() -> void:
 				)
 				KIT.beam(st, a, e, 0.2, CHAR)
 		y += step
+
+
+## How likely a spot is to hold fallen stone; a dresser may thin it where people live.
+func _rubble_chance(_p: Vector2, near_edge: bool) -> float:
+	return 0.55 if near_edge else 0.25
 
 
 func _scatter_street_debris() -> void:

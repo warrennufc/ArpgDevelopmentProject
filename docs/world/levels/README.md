@@ -54,6 +54,9 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 | `ridges` | `[[x, y, height, sigma], ...]`: mountain shoulders, Gaussian rises added to the banks off the walk mask. Each is held under the line of sight to the nearest floor toward the camera's view direction (looked for up to 90 m), so a shoulder never hides the fight | Slieve Morne (`dress_mountain.gd`) |
 | `hags`, `erratics` | Dresser data for Act 2: peat hag centre lines `[x0, y0, x1, y1, half-width]` and boulders `[x, y, r]`; put their circles in `obstacles` too so the navmesh leaves holes | Slieve Morne |
 | `tall_grass` | `[[x, y, r], ...]`: chest-high grass beds. The mountain dresser plants them and adds an `Area3D` per bed under `SlowGround/` (group `zone_slow_ground`, meta `speed_scale`, `hides_mobs`). PLACEHOLDER: nothing reads them yet | Slieve Morne |
+| `town` | Makes the zone a town: services and folk instead of packs (see "Towns" below) | Hospice of the Last Lantern |
+| `hospice` | Dresser data for the Hospice (`dress_hospice.gd`): the `precinct` people live in, `tents` `[x, y, yaw, cloth]`, `hearths` `[x, y, r]`, `lantern_posts` `[x, y]`, `candles` `[x, y, r, count]`. Put anything that stands on the floor in `obstacles` too | Hospice of the Last Lantern |
+| `plan_px` | Pixels per metre on the plan image (default 5; a small, dense zone reads better at 10) | Hospice of the Last Lantern |
 
 ## Coordinates
 
@@ -83,6 +86,8 @@ Plan coordinates are metres with x east and y north (north up on every plan). In
     Exit           group zone_exit           meta next_zone = "<zone id>"
     Packs/<id>     group pack_spawn          meta roster, count, tier, radius
     Landmarks/<id> group zone_landmark       meta kind, note
+    Services/<id>  group town_service        towns only: meta service, open, unlocked_by, note
+    Folk/<id>      group town_folk           towns only: meta role, pose
   ClimateZone                    the zone's hidden climate (scripts/climate)
   SlowGround/TallGrass_<n>       optional: Area3D, group zone_slow_ground (tall grass that slows)
 ```
@@ -130,10 +135,40 @@ So a zone is **one route from the entrance to the exit**, and the richness goes 
 
 A zone may set a different limit with a `"linear"` object in its layout (same keys as `LINEAR` in `zone_plan.py`) only with the reason in its `_doc` and Design's sign-off in the PR. The audit of the first four zones against these rules is in [linear-audit.md](linear-audit.md).
 
+## Towns
+
+Status: PROPOSED by the Act 4 level agent on 2026-12-25 (the Hospice of the Last Lantern is the first town to be built). Ballywrack, Dunkeel and Kilfarrow can use the same contract; change it by PR.
+
+A town is a hub: no packs, nothing hostile, and exempt from "One way through". A layout with a `town` object is checked as a town instead:
+
+```json
+"town": {
+  "services": [{"id": "smith", "service": "smith", "pos": [67.2, 49], "face": [73, 51], "open": true, "note": "..."}],
+  "folk": [{"id": "f03_pilgrim", "pos": [78.6, 60.4], "face": [81, 66], "pose": "kneel", "role": "pilgrim", "cloak": "madder"}]
+}
+```
+
+- **Services** are the people and things the hero comes to use: `stash`, `smith`, `vendor`, `respec` and `story` are open on arrival, beside the waypoint. Each marker looks (-Z) at the point in `face`.
+- **A town grows as the hero helps it** (story). A service with `"open": false` names who opens it in `unlocked_by`. Its pitch is already built, but cold and dark, so the player sees what is missing.
+- **Folk** are the people who make it a place. `pose` is `stand`, `sit` or `kneel`. Folk, and the keeper of each open service, stand in a hole in the navmesh.
+- **One centre.** The waypoint, the story NPC and the brightest light share one court of about one screen (32 x 31 m), so the hero sees most of the town on arriving.
+- **Tall buildings stand north and west** of the court, where they hide nothing.
+
+`zone_plan.py` fails a town that breaks one of these:
+
+| Check | Limit |
+| --- | --- |
+| Packs | none |
+| Walk from the waypoint to every service, open or not | 40 m |
+| Walk straight through, entrance to exit | 150 m |
+
+A town may set its own with `"limits"` inside `town` (same keys as `TOWN` in `zone_plan.py`), with the reason in its `_doc`.
+
 ## Shared systems still missing (PLACEHOLDER, issue #125)
 
 World & Levels owns these; until they exist, zones carry plain markers:
 
 - Waypoint travel and saving (the waypoint stone is a PLACEHOLDER look; the marker is where the hero arrives).
 - Pack spawner that reads `pack_spawn` markers (the preview shows PLACEHOLDER capsules).
+- Town services and townsfolk that read `town_service` and `town_folk` markers (the Hospice shows PLACEHOLDER figures, issue #171).
 - Zone loading and the entrance/exit transitions.
