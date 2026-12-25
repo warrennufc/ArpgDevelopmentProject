@@ -1,49 +1,118 @@
 shader_type spatial;
-// Emberfall zone terrain (World & Levels). The level generator bakes the ground's
-// base colour into the vertex colour (moss, peat, trodden road, sphagnum, leaf
-// litter) and its wetness into the vertex alpha. This shader adds painterly
-// brush breakup, small-scale detail and wet sheen, so the ground reads as painted
-// terrain at the isometric camera. Original work.
+// Emberfall coast ground (World & Levels, Act 1 coast). The level generator
+// bakes the base colour into the vertex colour and the wetness into its alpha.
+// This shader paints it: brush breakup, and on sand a wind-and-tide ripple,
+// pebbly grain, the dark wet band toward the water and small rain puddles that
+// hold the sky and any fire nearby. Kept low in contrast so characters and
+// telegraphs read on top. Original work.
 
-uniform float breakup_scale = 0.35;
-uniform float detail_scale = 2.6;
-uniform float breakup_strength = 0.3;
-uniform vec3 wet_tint : source_color = vec3(0.55, 0.6, 0.72);
+#include "res://assets/shaders/world/coast_common.gdshaderinc"
+
+uniform float breakup_scale = 0.16;
+uniform float breakup_strength = 0.2;
+uniform vec3 wet_tint : source_color = vec3(0.72, 0.78, 0.86);
+uniform vec3 puddle_color : source_color = vec3(0.12, 0.125, 0.13);
+uniform vec3 sky_color : source_color = vec3(0.42, 0.47, 0.52);
 
 varying vec3 v_world;
-
-float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-float noise(vec2 x) {
-	vec2 i = floor(x);
-	vec2 f = fract(x);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
-
-float fbm(vec2 p) {
-	return noise(p) * 0.55 + noise(p * 2.1 + 3.7) * 0.28 + noise(p * 4.3 + 9.1) * 0.17;
-}
+varying vec3 v_up;
+varying float v_gloss; // 1 in a puddle, a little on wet sand
 
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_up = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
 }
 
 void fragment() {
 	vec2 p = v_world.xz;
+	vec3 base = COLOR.rgb;
+	// Sand is redder than it is green; marram and turf are not.
+	float sand = smoothstep(0.0, 0.035, base.r - base.g);
+	float flat_ground = smoothstep(0.93, 0.985, normalize(v_up).y);
 	float big = fbm(p * breakup_scale);
-	float fine = fbm(p * detail_scale);
-	// Brush-dab breakup: big soft patches lighten and darken the baked colour.
-	vec3 col = COLOR.rgb * (1.0 - breakup_strength + 2.0 * breakup_strength * big);
+	float mid = noise(p * 0.9 + 5.0);
+	float fine = noise(p * 9.0) * 0.6 + noise(p * 23.0) * 0.4;
+	float wet = clamp(COLOR.a + (big - 0.5) * 0.5, 0.0, 1.0);
+
+	// Ripple marks: bent, forking ridges a hand apart, only in patches.
+	vec2 rd = vec2(0.9, 0.42);
+	float bend = (noise(p * 0.45 + 2.0) - 0.5) * 7.0 + (noise(p * 1.5) - 0.5) * 2.4;
+	float phase = dot(p, rd) * 15.0 + bend;
+	float patches = smoothstep(0.48, 0.72, noise(p * 0.13 + 11.0)) * sand * flat_ground;
+	float ridge = sin(phase);
+	ridge = ridge * 0.5 + 0.5;
+	ridge *= ridge;
+
+	// Puddles: small, long in the ripple direction, on flat sand only.
+	vec2 q = vec2(dot(p, vec2(0.42, -0.9)) * 0.3, dot(p, rd) * 0.62);
+	float hollow = noise(q + 3.0) * 0.72 + noise(q * 2.7 + 8.0) * 0.28;
+	hollow -= ridge * patches * 0.015;
+	// Water will not lie on a slope or in turf: tighten the pool instead of cutting it off.
+	hollow -= smoothstep(0.997, 0.955, normalize(v_up).y) * 0.4 + (1.0 - sand) * 0.35;
+	float line = 0.79 - 0.05 * wet;
+	float pool = smoothstep(line, line + 0.012, hollow) * smoothstep(0.972, 0.9995, normalize(v_up).y);
+	float damp = smoothstep(line - 0.13, line, hollow);
+
+	vec3 col = base * (1.0 - breakup_strength + 2.0 * breakup_strength * big);
+	col *= 0.94 + 0.12 * mid;
+	// Broad damp and dry stretches, so the strand is no single plate.
+	col *= mix(1.0, 0.78 + 0.4 * smoothstep(0.25, 0.75, noise(p * vec2(0.07, 0.05) + 21.0)), sand);
 	col *= 0.86 + 0.28 * fine;
-	float wet = clamp(COLOR.a + (big - 0.5) * 0.25, 0.0, 1.0);
-	// Wet peat darkens and cools; it also turns glossy so the sky and fire reflect.
-	col = mix(col, col * wet_tint * 0.7, wet * 0.6);
+	col *= 1.0 + (ridge - 0.38) * 0.13 * patches;
+	// Shell grit and pebbles: one chance per small cell.
+	vec2 g = p * 3.4;
+	vec2 cell = floor(g);
+	float pick = hash(cell);
+	vec2 off = fract(g) - vec2(hash(cell + 2.3), hash(cell + 6.1)) * 0.6 - 0.2;
+	float size = 0.05 + 0.1 * hash(cell + 9.7);
+	float gravel = step(0.93 - 0.3 * smoothstep(0.5, 0.8, noise(p * 0.4 + 30.0)), pick) * sand;
+	float stone = smoothstep(size, size * 0.6, length(off)) * gravel;
+	float shade = smoothstep(size * 1.7, size * 0.8, length(off - vec2(0.05, 0.04))) * gravel;
+	col *= 1.0 - 0.28 * shade;
+	col = mix(col, mix(vec3(0.16, 0.165, 0.17), vec3(0.42, 0.41, 0.38), step(0.96, pick)), stone * 0.8);
+
+	float soak = clamp(max(smoothstep(0.35, 0.95, wet), damp * 0.7), 0.0, 1.0);
+	col = mix(col, col * wet_tint * 0.6, soak);
+	// Storm light: the sand holds little of its own warmth.
+	col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * vec3(0.98, 1.0, 1.03), 0.3 * sand) * mix(1.0, 0.86, sand);
+	float ripple_n = cos(phase) * ridge * patches * (1.0 - pool);
+
+	vec3 n = NORMAL;
+	vec3 tilt = vec3(rd.x, 0.0, rd.y) * ripple_n * 0.13;
+	vec2 r = mat2(vec2(0.79, 0.61), vec2(-0.61, 0.79)) * p * 13.0;
+	tilt += vec3(noise(r) - 0.5, 0.0, noise(r + 7.3) - 0.5) * 0.12 * (1.0 - pool);
+	float rough = mix(0.96, 0.5, soak);
+	float spec = mix(0.2, 0.45, soak);
+	vec3 glow = vec3(0.0);
+	if (pool > 0.01) {
+		vec3 rings = rain_ring(p, 0.45, TIME) + rain_ring(p + 5.3, 0.6, TIME + 0.3);
+		vec3 chop = vec3(noise(p * 4.0 + TIME) - 0.5, 0.0, noise(p * 4.0 + 9.0 - TIME) - 0.5);
+		tilt = mix(tilt, vec3(rings.x, 0.0, rings.y) * 0.35 + chop * 0.16, pool);
+		n = normalize(mix(n, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, pool));
+		col = mix(col, puddle_color, pool * 0.85);
+		rough = mix(rough, 0.2, pool);
+		spec = mix(spec, 0.4, pool);
+		// The sky lies in broken bands, and a thin bright lip shows at the brim.
+		float brim = smoothstep(line + 0.03, line + 0.008, hollow);
+		float sky = 0.22 + 0.75 * smoothstep(0.28, 0.78, noise(p * vec2(0.7, 1.6) + 4.0 + chop.xz * 0.5));
+		sky += rings.z * 0.7 + brim * 0.55;
+		glow = sky_color * sky * 0.36 * pool;
+	}
+	v_gloss = max(pool, soak * 0.12);
 	ALBEDO = col;
-	ROUGHNESS = mix(0.95, 0.32, wet);
-	SPECULAR = mix(0.25, 0.5, wet);
-	NORMAL_MAP = normalize(vec3(0.5 + (fine - 0.5) * 0.35, 0.5 + (big - 0.5) * 0.35, 1.0));
-	NORMAL_MAP_DEPTH = 0.6;
+	EMISSION = glow;
+	ROUGHNESS = rough;
+	SPECULAR = spec;
+	NORMAL = normalize(n + (VIEW_MATRIX * vec4(tilt, 0.0)).xyz);
+}
+
+void light() {
+	float facing = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
+	DIFFUSE_LIGHT += facing * ATTENUATION * LIGHT_COLOR / PI;
+	vec3 mirrored = reflect(-VIEW, NORMAL);
+	float along = clamp(dot(mirrored, LIGHT), 0.0, 1.0);
+	// Fires and lamps smear wide across rain-struck puddles; the storm sun only
+	// leaves a faint glint, so the wet sand never flares white.
+	float lobe = LIGHT_IS_DIRECTIONAL ? pow(along, 24.0) * 0.06 : pow(along, 7.0) * 0.9 + pow(along, 60.0) * 2.0;
+	SPECULAR_LIGHT += lobe * v_gloss * ATTENUATION * LIGHT_COLOR;
 }
