@@ -207,7 +207,7 @@ def main():
             left = worst(roll, swing)
             if carrier:
                 smooth_arm(rows, [posed(row, roll, swing) for row in rows], line, l1, l2)
-            turn_max, turns = 0.0, []
+            turn_max, turns, shares = 0.0, [], []
             rest_fore = up_b.matrix_local.to_3x3().inverted() @ lo_b.matrix_local.to_3x3()
             for f, row in zip(span, rows):
                 scn.frame_set(f)
@@ -236,6 +236,19 @@ def main():
                     pb[side + name].matrix = m
                     pb[side + name].location = (0.0, 0.0, 0.0)
                     vl.update()
+                # the forearm then takes a steady share of the hand's roll about its length, as
+                # a real forearm does. Left on the hand, a roll that crosses 60 degrees makes
+                # Art's half_joints.py move it up the arm in one frame (a 12 degree step).
+                q = pb[side + "Hand"].matrix_basis.to_quaternion()
+                share = wrist_math.forearm_share(math.degrees(2.0 * math.atan2(q.y, q.w)))
+                shares.append(share)
+                pb[side + "LowerArm"].matrix = lo @ Matrix.Rotation(math.radians(share), 4, "Y")
+                pb[side + "LowerArm"].location = (0.0, 0.0, 0.0)
+                vl.update()
+                pb[side + "Hand"].matrix = hand
+                pb[side + "Hand"].location = (0.0, 0.0, 0.0)
+                vl.update()
+                for name in ("UpperArm", "LowerArm", "Hand"):
                     pb[side + name].keyframe_insert("rotation_quaternion", frame=f, group=side + name)
             if carrier:
                 moved[wname] = turns
@@ -246,7 +259,7 @@ def main():
                 grip.remember_seat(rig, side, wname, ("cyl", r0["c"], r0["d"], rig[f"seat_{side}_{wname}"][6]))
             print(f"STRAIGHT {act.name} {side} {wname}: wrist bend {before:.0f} -> {left:.0f} deg with roll {roll}, "
                   f"elbow swing {swing}; rest taken by turning the {'weapon' if carrier else 'hand on the haft'} "
-                  f"up to {turn_max:.0f} deg" + (f", slid {slid * 100:.1f} cm along the haft to stay in reach" if slid else ""))
+                  f"up to {turn_max:.0f} deg, forearm rolls {min(shares):.0f} to {max(shares):.0f}" + (f", slid {slid * 100:.1f} cm along the haft to stay in reach" if slid else ""))
     bpy.ops.wm.save_as_mainfile(filepath=a.out)
 
 

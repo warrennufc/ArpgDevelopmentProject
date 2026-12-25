@@ -74,3 +74,12 @@ def angle_about(axis, ref, v):
     r = np.asarray(ref, float) - a * float(np.asarray(ref, float) @ a)
     w = np.asarray(v, float) - a * float(np.asarray(v, float) @ a)
     return math.degrees(math.atan2(float(a @ np.cross(r, w)), float(r @ w)))
+
+
+FOREARM_SHARE = 0.5  # of the hand's roll about the arm's length that the forearm bone carries
+
+
+def forearm_share(hand_roll, share=FOREARM_SHARE):
+    """Degrees the forearm rolls about its length for a hand whose roll on a hinge forearm is
+    hand_roll: a steady share with no threshold, so it never steps from frame to frame."""
+    return ((hand_roll + 180.0) % 360.0 - 180.0) * share

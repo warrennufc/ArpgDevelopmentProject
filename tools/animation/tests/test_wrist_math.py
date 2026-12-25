@@ -77,3 +77,12 @@ def test_angle_about_is_signed():
     z = [0.0, 0.0, 1.0]
     assert math.isclose(wm.angle_about(z, [1, 0, 0], [0, 1, 0.5]), 90, abs_tol=1e-6)
     assert math.isclose(wm.angle_about(z, [1, 0, 0], [0, -1, 0]), -90, abs_tol=1e-6)
+
+
+def test_forearm_share_has_no_threshold():
+    # half_joints.py's own sharing starts at 60 degrees and jumps 12 there; this must not
+    rolls = [wm.forearm_share(r) for r in range(-170, 171)]
+    assert max(abs(b - a) for a, b in zip(rolls, rolls[1:])) <= 0.5 + 1e-9
+    assert wm.forearm_share(0.0) == 0.0
+    assert wm.forearm_share(80.0) == 40.0
+    assert wm.forearm_share(440.0) == 40.0
