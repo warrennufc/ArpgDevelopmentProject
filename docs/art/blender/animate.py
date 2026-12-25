@@ -691,31 +691,20 @@ def add_grip_bones(arm):
 # from the body at its balance. HOLD_VARIANT=<json> overrides it for the next swarm.
 HOLD_TUNE = {
     # WRIST STRAIGHT (M, 21 Dec 15:09: "the wrist angle should be locked in line with the arm", only the
-    # fingers angle round a handle): mechanics.straight_wrists locks each listed weapon hand's wrist in
-    # line with the forearm, rolls the forearm (free) and lifts/drops the elbow so the weapon still points
-    # where the source clip had it. straight_tune: swing_cost (higher = elbow stays put), seat_max/seat_cost
-    # (the haft may turn that far in the fist, the fingers take the angle), slack (deg the wrist may still
-    # bend toward the weapon), roll_max (forearm roll cap), "Left"/"Right" per-hand overrides. Tuned by a
-    # 3-worker swarm 25 Dec; seat pitch/roll below put each one-handed weapon back in its spec angle.
-    # The 2H axe also keeps: right elbow 70 deg out (M 21 Dec 12:00), yaw -20 + hands 12 cm lower on the
-    # proportionate bake (PR 54 fc10aa5) so the head top meets the hero's head top; relax pins the left
-    # hand and straightens it on the haft.
-    "warrior": {"relax": {"swing_cost": 0.15, "swing_move": 3, "swing_range": 80},
-              "open": {"right": {"elbow": 70}},
-              "yaw": -20,
-              "reach": [-0.04, 0.0, -0.12],
-              "straight": ["Right"],
-              "straight_tune": {"seat_max": 30, "seat_cost": 0.3},
-              "idle": {"straight_tune": {"seat_max": 40, "seat_cost": 0.3}},
-              "walk": {"relax": {"swing_cost": 0.15, "swing_move": 6, "swing_range": 80}},
-              "run": {"relax": {"swing_cost": 0.15, "swing_move": 6, "swing_range": 80}}},
-    # one-handed axe arm 10 deg out (M 21 Dec 12:00); move 1.0 stops a 9 deg one-frame axe turn in the run
+    # fingers angle round a handle). The source holds (PR 54 a9a4857) now lock every weapon wrist straight
+    # and keep the arms M approved (fc10aa5), leaving the weapon turned with the hand; the 2H axe there
+    # also carries the kit's old extras (right elbow out, yaw, hands 12 cm lower, haft turned in the palm),
+    # so it needs nothing here. mechanics.straight_wrists below keeps each wrist straight while the seat
+    # pitch/roll turns the weapon in the fist back to its spec angle (a hanging axe, an upright staff and
+    # bow). straight_tune: swing_cost (1.0 = elbow stays put), move (frame-to-frame smoothness), slack
+    # (deg the wrist may still bend toward the weapon), roll_max (forearm roll cap), seat_max/seat_cost
+    # (the haft may turn round the palm normal), "Left"/"Right" per-hand overrides.
+    # one-handed axe: arm 10 deg out (M 21 Dec 12:00), head hanging down by the leg
     "warrior_alt": {"open": {"right": {"abduct": 10}},
                   "straight": ["Right"],
-                  "pitch": -18,
+                  "pitch": -50,
                   "roll": 15,
-                  "walk": {"roll": 0},
-                  "run": {"pitch": -12},
+                  "run": {"pitch": -25},
                   "straight_tune": {"swing_cost": 1.0, "move": 1.0}},
     "mage": {"straight": ["Right"],
            "pitch": -33,
@@ -728,11 +717,11 @@ HOLD_TUNE = {
              "slide": -0.03,
              "roll": -20,
              "straight": ["Left"],
-             "straight_tune": {"slack": 8, "swing_cost": 0.2}},
-    # skeans further apart (M 21 Dec 12:00); straight wrists pulled the hands in, so out 0.07 idle/walk
-    "ranger_alt": {"open": {"left": {"out": 0.07}, "right": {"out": 0.07}},
-                 "straight": ["Left", "Right"],
-                 "run": {"open": {"left": {"out": 0.04}, "right": {"out": 0.04}}, "straight_tune": {"swing_range": 10}}},
+             "straight_tune": {"slack": 8, "swing_cost": 0.2},
+             "pitch": -10},
+    # skeans: with the source wrists straight the hands sit 33-45 cm apart already (M 21 Dec 12:00: wider)
+    "ranger_alt": {"straight": ["Left", "Right"],
+                 "run": {"straight_tune": {"swing_range": 10}}},
     "mage_alt": {"straight": ["Left", "Right"],
                "straight_tune": {"Left": {"slack": 2, "swing_cost": 0.3}, "Right": {"slack": 6}},
                "run": {"straight_tune": {"err_cost": 0.2, "swing_cost": 0.5, "roll_max": 85, "Left": {"slack": 3}, "Right": {"slack": 8}}}},
