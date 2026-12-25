@@ -29,7 +29,7 @@ const SIZE := Vector2i(640, 360)
 const ROUTE_STEP := 15.0
 ## Tall foliage only: knee-high ground cover (bracken, rushes, moor grass,
 ## scrub) and boulders belong to the floor and are not counted.
-const COUNTED := ["Oak", "Holly", "Snag"]
+const COUNTED := ["Oak", "Holly", "Sapling", "Snag"]
 ## A full canopy left as the cutaway's 10% dither ghost alone scores about
 ## 0.10, so the fight limit sits just above it.
 const LIMITS := {"fight": 0.15, "bottom_third": 0.5, "frame": 0.35}
@@ -41,6 +41,8 @@ const FIGHT_RY := 0.35
 var _vp: SubViewport
 var _cam: Camera3D
 var _leaf_mats: Array[ShaderMaterial] = []
+## Each material's own cutaway strength (the shader include's default is 0.9).
+var _strength := {}
 
 
 func _initialize() -> void:
@@ -144,6 +146,8 @@ func _strip_to_tall_foliage(zone: Node3D) -> void:
 				var m := mesh.surface_get_material(i)
 				if m is ShaderMaterial and not _leaf_mats.has(m):
 					_leaf_mats.append(m)
+					var own: Variant = m.get_shader_parameter("cutaway_strength")
+					_strength[m] = 0.9 if own == null else float(own)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color.BLACK
@@ -192,7 +196,7 @@ func _samples(zone: Node3D, layout: Dictionary) -> Array:
 
 func _measure(cutaway: float) -> Dictionary:
 	for m in _leaf_mats:
-		m.set_shader_parameter("cutaway_strength", 0.9 * cutaway)
+		m.set_shader_parameter("cutaway_strength", _strength[m] * cutaway)
 	for i in range(3):
 		await RenderingServer.frame_post_draw
 	var img := _vp.get_texture().get_image()

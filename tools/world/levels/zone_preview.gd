@@ -50,7 +50,16 @@ var _hold := float(OS.get_environment("ZONE_HOLD")) if OS.has_environment("ZONE_
 func _ready() -> void:
 	var only := OS.get_environment("ZONE_SHOTS")
 	if only.length() > 1:
+		# Names from the list, or any spot as name@x@y.
+		var extra := []
+		for want in only.split(","):
+			if want.contains("@"):
+				var bits := want.split("@")
+				extra.append([bits[0], float(bits[1]), float(bits[2])])
 		shots = shots.filter(func(s: Array) -> bool: return s[0] in only.split(","))
+		shots.append_array(extra)
+	if OS.has_environment("ZONE_SCALE"):  # draft captures: 3D at a share of full size
+		get_viewport().scaling_3d_scale = float(OS.get_environment("ZONE_SCALE"))
 	var zone: Node3D = load(zone_path).instantiate()
 	add_child(zone)
 	_player = PLAYER.instantiate()
@@ -107,6 +116,17 @@ func _process(delta: float) -> void:
 		if _shot >= 0:
 			# Movie frames count drawn frames; step back a few to stay before the cut.
 			print("SHOT %s frame %d" % [shots[_shot][0], _frame - 3])
+			# The load of the last full frame, shadow passes included.
+			print(
+				(
+					"LOAD %s triangles %d draw calls %d"
+					% [
+						shots[_shot][0],
+						Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
+						Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+					]
+				)
+			)
 		_shot = want
 		if _shot >= shots.size():
 			# The writer saves a frame after this one, so the last shot is on disk.

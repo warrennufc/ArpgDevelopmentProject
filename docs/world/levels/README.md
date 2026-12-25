@@ -37,6 +37,8 @@ ZONE_SHOTS=1 ZONE_HOLD=0.4 xvfb-run -a godot --path . --rendering-driver vulkan 
   --write-movie out/f.png res://tools/world/levels/zone_preview.tscn
 ```
 
+For quick looks, `ZONE_SCALE=0.6 ZONE_HOLD=0.1` renders drafts much faster, and `ZONE_SHOTS` takes a comma list of shot names or any spot as `name@x@y`. Each shot also prints a `LOAD` line with its triangles and draw calls.
+
 `build_zone.gd` is written so other acts can reuse it: its terrain, edge walls, pools, togher planks, navmesh, markers, lighting and atmosphere all come from the JSON. Zone-specific dressing (oaks and bog for Act 3) lives in `_build_foliage` and `_build_props`; add your act's dressing beside it, keyed on the layout, rather than forking the script.
 
 ### Optional layout features
@@ -45,9 +47,10 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 
 | Key | What it does | First used by |
 | --- | --- | --- |
-| `dresser` | A script that owns the act's ground colour, set dressing, props and extra atmosphere (`terrain_color`, `tune_environment`, `build`, `build_atmosphere`, optionally `terrain_shader` and `water_shader`) | Rathsolas (`dress_city.gd`), Drowned Strand (`dress_coast.gd`) |
+| `dresser` | A script that owns the act's ground colour, set dressing, props and extra atmosphere (`terrain_color`, `tune_environment`, `build`, `build_atmosphere`, optionally `terrain_shader`, `water_shader`, `terrain_uv2`, `tune_terrain_material`, `build_landmark` and `waypoint_mesh`) | Doirewood (`dress_oakwood.gd`), Rathsolas (`dress_city.gd`), Drowned Strand (`dress_coast.gd`) |
 | `bank` | Low, flat plots off the walk mask instead of raised wooded banks | Rathsolas |
 | `obstacles`, landmark `block` | Holes in the navmesh round things standing on the floor | Rathsolas |
+| `thin_wood` | `[[x, y, r, share], ...]`: keeps only that share of the oaks inside the circle, for spots where camera-side crowns cover the fight. Chosen by position, so changing one circle does not move any other tree | Doirewood |
 | `sea` | `{"level": h, "polygon": [[x, y], ...]}`: open water, blocked like a pool; the ground shelves away under it and the zone edge follows the shoreline. The dresser draws the sea surface | Drowned Strand |
 | pool `level` | A channel's water height (one joined to the sea sits at its level); its surface is not clipped by height, so the waterline follows the terrain | Drowned Strand |
 | togher `slope` | The deck runs from one bank's height to the other's instead of lying flat (needed when the banks differ by more than the 0.25 m the navmesh can climb) | Drowned Strand (fallen mast) |
@@ -96,7 +99,8 @@ Plan coordinates are metres with x east and y north (north up on every plan). In
 - **One way through.** One route from the entrance to the exit, no dead-end branches, detail along the route, packs spread along it (rules and limits in "One way through" below; `zone_plan.py` checks them).
 - **Sized for the camera and for packs.** Corridors 5 to 9 m, clearings 20 to 60 m across (about one screen), chokepoints 1.5 to 3 m. At least 12 packs per zone. M: "dangerous, neither too open nor too small".
 - **Nothing tall between the camera and the floor.** A tree of height H hides ground up to 1.41 H behind it; the generator only plants trees whose crown band (4 m either side) cannot cover walkable ground. Trees on the camera side still fill the band below the hero, so every tall foliage and bark material uses the **camera-side cutaway** (`assets/shaders/world/cutaway.gdshaderinc`, used by `foliage.gdshader` and `bark.gdshader`): leaves and limbs nearer the camera than the hero, inside a 15 x 10.5 m screen-plane ellipse, dither away to a 10% ghost; trunk feet below 1.4 m and all shadows stay. The generator copies the camera distance into each material (`camera_distance()`), and a zone test keeps the two equal.
-- **Foliage cover is measured, not eyeballed.** `tools/world/levels/foliage_cover.gd` renders only tall foliage at the game camera over every marker and every 15 m of route, with the cutaway on and off, and writes `docs/world/levels/actN/<zone>/foliage_cover.json`. PROPOSED limits (World & Levels, waiting on Design): fight ellipse (about 9.6 x 6.3 m round the hero) <= 15%, bottom third of the frame <= 50%, whole frame <= 35%. The zone test fails if a sample is over a limit or a pack was not measured, so re-run the tool after every rebuild:
+- **Cut only what hides floor.** Act 3's trees also carry a height in `INSTANCE_CUSTOM.x`: above it, that tree would cover walkable ground. `leaf_card.gdshader` and `wood_solid.gdshader` drop whole branches above that height, not a dither of pixels, plus everything tall on the camera side inside a smaller ellipse (`fight_radius`, 9.5 x 6.2 m). A value of 0 means never cut, because that is what an instance with no custom data reads.
+- **Foliage cover is measured, not eyeballed.** `tools/world/levels/foliage_cover.gd` renders only tall foliage at the game camera over every marker and every 15 m of route, with the cutaway on and off, and writes `docs/world/levels/actN/<zone>/foliage_cover.json`. PROPOSED limits (World & Levels, waiting on Design): fight ellipse (about 9.6 x 6.3 m round the hero) <= 15%, bottom third of the frame <= 50%, whole frame <= 35%. The zone test fails if a sample is over a limit or a pack was not measured, so re-run the tool after every rebuild (it counts nodes named for oaks, holly, scrub, snags and saplings; name new tall foliage the same way):
 
   ```
   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --rendering-driver vulkan \

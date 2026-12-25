@@ -1,0 +1,702 @@
+extends RefCounted
+## Act 3 dresser: the old Atlantic oakwood of Doirewood (World & Levels tool, not
+## shipped). build_zone.gd calls it for the ground weights, the light, the
+## planting, the landmarks and the extra atmosphere; wood_kit.gd grows the meshes.
+##
+## The planting follows one rule, so the wood can be dense without hiding a
+## fight: _sight_top() works out, for any spot, the height above which a plant
+## would cover walkable ground from the fixed camera. Every tree carries that
+## height, and the shaders' cutaway may only touch what is above it.
+##
+## Reference: concept pack 2026-12-20-act3-doirewood-arrival (views 02 and 03).
+## Original work.
+
+const KIT := preload("res://tools/world/levels/wood_kit.gd")
+const LANDMARKS := preload("res://tools/world/levels/oakwood_landmarks.gd")
+const FLOOR_SHADER := "res://assets/shaders/world/wood_floor.gdshader"
+const TEX := "res://assets/textures/world/oakwood/"
+## Tangent of the camera's pitch: a line of sight drops this much per metre.
+const SIGHT_SLOPE := 0.7071
+## How far toward the camera's view a tall plant can still hide the floor.
+const SIGHT_REACH := 30.0
+## Ground is dressed this far from the floor; the frame shows no further.
+const DRESS_REACH := 24.0
+
+var b: Object
+var kit: RefCounted
+var rng := RandomNumberGenerator.new()
+var drift := FastNoiseLite.new()
+## Road past the exit, which the walk mask does not know about.
+var road_on: Array[Vector2] = []
+var marks: RefCounted
+
+# --- hooks: ground and light ------------------------------------------------
+
+
+func terrain_shader() -> Shader:
+	return load(FLOOR_SHADER) as Shader
+
+
+func tune_terrain_material(m: ShaderMaterial) -> void:
+	for k in ["litter", "moss", "mud"]:
+		m.set_shader_parameter(k + "_tex", load("%sfloor_%s.webp" % [TEX, k]))
+
+
+func terrain_color(builder: Object, x: int, y: int) -> Color:
+	## Weights: litter, moss, mud, wetness.
+	var i: int = builder.idx(x, y)
+	var s: float = builder.sd_walk[i]
+	var n: float = builder.noise.get_noise_2d(x * 1.6 + 40.0, y * 1.6) * 0.5 + 0.5
+	var road: float = builder.road[i]
+	var litter := 0.35 + 0.35 * n
+	var moss := 0.75 - 0.5 * n
+	if s > 0.0:
+		litter = lerpf(litter, 0.6 + 0.3 * n, smoothstep(0.0, 2.0, s))
+		moss = lerpf(moss, 0.75 - 0.35 * n, smoothstep(0.0, 2.0, s))
+	var mud := smoothstep(0.1, 0.65, road) * 1.15
+	# Rain stands in the ruts: long puddles down the hollow road.
+	var rut: float = builder.noise2.get_noise_2d(x * 0.9 + 17.0, y * 0.9) * 0.5 + 0.5
+	var wet := 0.12 + 0.75 * road * smoothstep(0.35, 0.7, rut)
+	var bog: float = builder.bog[i]
+	litter *= 1.0 - bog * 0.7
+	wet = maxf(wet, bog * 0.45)
+	var pv: float = builder.sd_pool[i]
+	if pv < 2.0:
+		var t := smoothstep(2.0, 0.0, pv)
+		mud = maxf(mud, t * 1.2)
+		litter *= 1.0 - t
+		wet = maxf(wet, t)
+	return Color(litter, moss, mud, clampf(wet, 0.0, 1.0))
+
+
+func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
+	## Sphagnum, then shade: the floor of the wood goes dark away from the road,
+	## so the way on is always the lightest ground in view.
+	var i: int = builder.idx(x, y)
+	var s: float = builder.sd_walk[i]
+	var bog: float = builder.bog[i] * (1.0 - 0.7 * float(builder.road[i]))
+	bog *= smoothstep(0.2, 1.8, builder.sd_pool[i])
+	return Vector2(bog, lerpf(1.55, 0.55, smoothstep(-1.5, 6.0, s)))
+
+
+func tune_environment(
+	env: Environment, sky: ProceduralSkyMaterial, sun: DirectionalLight3D
+) -> void:
+	# After sundown: a cold blue wood under a last bar of rose light.
+	sky.sky_top_color = Color(0.2, 0.24, 0.38)
+	sky.sky_horizon_color = Color(0.62, 0.48, 0.52)
+	env.ambient_light_color = Color(0.36, 0.44, 0.6)
+	env.ambient_light_sky_contribution = 0.3
+	env.ambient_light_energy = 1.3
+	env.tonemap_exposure = 1.3
+	env.ssao_radius = 1.0
+	env.ssao_intensity = 2.6
+	env.ssao_light_affect = 0.35
+	env.fog_density = 0.0006
+	env.fog_height_density = 0.03
+	env.volumetric_fog_density = 0.0012
+	env.adjustment_saturation = 0.92
+	env.adjustment_contrast = 1.08
+	sun.rotation_degrees = Vector3(-30.0, -78.0, 0.0)
+	sun.light_color = Color(0.85, 0.72, 0.76)
+	sun.light_energy = 1.35
+	sun.light_specular = 0.25
+	sun.shadow_blur = 1.6
+	# One shadow split: the fixed orthographic camera sees one depth band, so more
+	# splits only draw the wood again.
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+
+
+# --- hooks: planting --------------------------------------------------------
+
+
+func build(builder: Object) -> void:
+	b = builder
+	kit = KIT.new(b)
+	drift.seed = int(b.z["seed"]) + 55
+	drift.frequency = 0.075
+	drift.fractal_octaves = 2
+	var ex: Array = b.z["markers"]["exit"]
+	for k in range(5):
+		road_on.append(Vector2(ex[0] + k * 6.0, ex[1] + k * 0.8))
+	var holder: Node = b.add(b.zroot, Node3D.new(), "Foliage")
+	_plant_trees(holder)
+	_plant_banks(holder)
+	_plant_floor(holder)
+	_plant_bog(holder)
+	marks = LANDMARKS.new(b, kit)
+	b._build_props()
+
+
+func _floor_sd(x: float, y: float) -> float:
+	var d: float = b.field_at(b.sd_walk, x, y)
+	for p in road_on:
+		d = minf(d, p.distance_to(Vector2(x, y)) - 3.5)
+	return d
+
+
+func _sight_top(x: float, y: float, half_width: float) -> float:
+	## The height above the ground at (x, y) past which a plant this wide starts to
+	## cover walkable ground (knee height up) behind it, seen from the camera.
+	var top := 99.0
+	var off := -half_width
+	while off <= half_width + 0.01:
+		var d := 0.0
+		while d < SIGHT_REACH:
+			var px := x + off * 0.7071 - d * 0.7071
+			var py := y + off * 0.7071 + d * 0.7071
+			if _floor_sd(px, py) <= 0.0:
+				var floor_y: float = b.field_at(b.floor_h, px, py)
+				top = minf(top, floor_y + 0.45 + d * SIGHT_SLOPE)
+				break
+			d += 1.0
+		off += maxf(half_width * 0.5, 0.5)
+	return top - float(b.h_at(x, y))
+
+
+func _dry(x: float, y: float, margin: float) -> bool:
+	return b.field_at(b.sd_pool, x, y) > margin
+
+
+func _spread(cell: float, chance: Callable) -> Array[Vector2]:
+	## Jittered grid over the zone, kept where chance(x, y) says so.
+	var out: Array[Vector2] = []
+	var y: float = b.by0 + 1.0
+	while y < b.by1 - 1.0:
+		var x: float = b.bx0 + 1.0
+		while x < b.bx1 - 1.0:
+			var p := Vector2(x, y) + Vector2(rng.randf(), rng.randf()) * cell
+			x += cell
+			if p.x >= b.bx1 - 1 or p.y >= b.by1 - 1:
+				continue
+			var c: float = chance.call(p.x, p.y)
+			if c > 0.0 and rng.randf() < c:
+				out.append(p)
+		y += cell
+	return out
+
+
+func _landmark_near(x: float, y: float, r: float) -> bool:
+	for lm in b.z["landmarks"]:
+		if Vector2(lm["pos"][0], lm["pos"][1]).distance_to(Vector2(x, y)) < r:
+			return true
+	return false
+
+
+func _put(list: Array, x: float, y: float, s: float, sink := 0.05, keep := 99.0) -> void:
+	list.append([b._ground_xf(x, y, s, rng.randf() * TAU, sink), keep])
+
+
+func _scatter(holder: Node, name: String, mesh: Mesh, list: Array, shadows := true) -> void:
+	## Like build_zone's _scatter, plus each plant's own cutaway height.
+	var by_chunk := {}
+	for item in list:
+		var o: Vector3 = (item[0] as Transform3D).origin
+		var key := Vector2i(int(o.x) / 40, int(-o.z) / 40)
+		if not by_chunk.has(key):
+			by_chunk[key] = []
+		by_chunk[key].append(item)
+	for key in by_chunk:
+		var items: Array = by_chunk[key]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		var cut := items.any(func(it: Array) -> bool: return it[1] < 90.0)
+		mm.use_custom_data = cut
+		mm.mesh = mesh
+		mm.instance_count = items.size()
+		for i in range(items.size()):
+			mm.set_instance_transform(i, items[i][0])
+			if cut:
+				mm.set_instance_custom_data(i, Color(items[i][1], 0, 0, 0))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		if not shadows:
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.add(holder, mmi, "%s_%d_%d" % [name, key.x, key.y])
+
+
+func _plant_trees(holder: Node) -> void:
+	var oaks := [
+		kit.oak("oak_russet", 11, 9.5, {"tints": KIT.RUSSET, "leaves": 0.72, "moss": 0.9}),
+		kit.oak(
+			"oak_olive", 12, 10.5, {"tints": KIT.OLIVE, "leaves": 0.8, "moss": 0.95, "ivy": 1.0}
+		),
+		kit.oak("oak_bare", 13, 9.0, {"tints": KIT.RUSSET, "leaves": 0.22, "moss": 0.8}),
+	]
+	var hollies := [kit.holly("holly_a", 21, 2.6), kit.holly("holly_b", 22, 3.8)]
+	var saplings := [
+		kit.sapling("sapling_a", 31, 2.6, KIT.RUSSET), kit.sapling("sapling_b", 32, 3.6, KIT.OLIVE)
+	]
+	var oak_x := [[], [], []]
+	var holly_x := [[], []]
+	var sap_x := [[], []]
+	rng.seed = int(b.z["seed"]) + 100
+	var trunks: Array[Vector2] = []
+	var spots := _spread(
+		2.6,
+		func(x: float, y: float) -> float:
+			var s := _floor_sd(x, y)
+			if s < 1.5 or s > DRESS_REACH or not _dry(x, y, 1.0):
+				return 0.0
+			return 0.85
+	)
+	for p in spots:
+		var top := _sight_top(p.x, p.y, 3.0)
+		var s := _floor_sd(p.x, p.y)
+		var crowded := trunks.any(func(q: Vector2) -> bool: return q.distance_to(p) < 3.6)
+		# Between the camera and a floor the wood stands thinner and further back;
+		# there the bracken and briars carry the bank.
+		var camera_side := top < 60.0
+		var room := s > (3.8 if camera_side else 3.5)
+		if camera_side and rng.randf() < 0.63:
+			room = false
+		# Drawn from the spot itself, so thinning one lane never re-rolls the rest.
+		var chance := absf(fmod(sin(p.x * 12.99 + p.y * 78.23) * 43758.5, 1.0))
+		for t in b.z.get("thin_wood", []):  # [x, y, radius, share kept]
+			if p.distance_to(Vector2(t[0], t[1])) < t[2] and chance > t[3]:
+				room = false
+		if not crowded and room and top > 2.2 and not _landmark_near(p.x, p.y, 4.0):
+			trunks.append(p)
+			var k := rng.randi_range(0, 2)
+			if drift.get_noise_2d(p.x, p.y) > 0.25 and k == 0:
+				k = 2
+			# Trees no one can cut away stand whole; the rest keep what hides nothing.
+			_put(oak_x[k], p.x, p.y, rng.randf_range(0.85, 1.15), 0.1, top)
+			continue
+		top = _sight_top(p.x, p.y, 1.0)
+		if _landmark_near(p.x, p.y, 3.0) or (camera_side and rng.randf() < 0.52):
+			continue
+		if top > 0.9 and rng.randf() < 0.42:
+			_put(holly_x[rng.randi_range(0, 1)], p.x, p.y, rng.randf_range(0.7, 1.1), 0.1, top)
+		elif top > 0.7 and rng.randf() < 0.6:
+			_put(sap_x[rng.randi_range(0, 1)], p.x, p.y, rng.randf_range(0.7, 1.15), 0.05, top)
+	for k in range(3):
+		_scatter(holder, "Oak%d" % k, oaks[k], oak_x[k])
+	for k in range(2):
+		_scatter(holder, "Holly%d" % k, hollies[k], holly_x[k])
+		_scatter(holder, "Sapling%d" % k, saplings[k], sap_x[k])
+	print(
+		(
+			"oaks %d, holly %d, saplings %d"
+			% [
+				trunks.size(),
+				holly_x[0].size() + holly_x[1].size(),
+				sap_x[0].size() + sap_x[1].size()
+			]
+		)
+	)
+
+
+func _plant_banks(holder: Node) -> void:
+	var russet := [Color(0.32, 0.2, 0.145), Color(0.26, 0.155, 0.12), Color(0.37, 0.265, 0.185)]
+	var green := [Color(0.17, 0.235, 0.12), Color(0.225, 0.27, 0.135), Color(0.14, 0.2, 0.12)]
+	var bracken := [
+		kit.fronds(
+			"bracken_a",
+			41,
+			{
+				"cells": KIT.BRACKEN,
+				"tints": russet,
+				"count": 9,
+				"length": 1.25,
+				"rise": 1.1,
+				"flat": 0.3
+			}
+		),
+		kit.fronds(
+			"bracken_b",
+			42,
+			{
+				"cells": KIT.BRACKEN,
+				"tints": russet,
+				"count": 7,
+				"length": 0.95,
+				"rise": 0.6,
+				"flat": 0.5
+			}
+		),
+	]
+	var fern: Mesh = kit.fronds(
+		"fern", 43, {"cells": [KIT.FERN], "tints": green, "count": 9, "length": 0.8, "rise": 0.9}
+	)
+	var berry: Mesh = kit.low_shrub(
+		"bilberry",
+		44,
+		KIT.IVY,
+		[Color(0.2, 0.26, 0.11), Color(0.27, 0.15, 0.12), Color(0.13, 0.18, 0.12)],
+		0.8
+	)
+	var bramble: Mesh = kit.low_shrub(
+		"bramble",
+		45,
+		KIT.BRAMBLE,
+		[Color(0.2, 0.24, 0.1), Color(0.3, 0.13, 0.11), Color(0.22, 0.16, 0.12)],
+		0.9
+	)
+	var briars := [kit.briar("briar_a", 46, 7, 1.7, true), kit.briar("briar_b", 47, 5, 1.3, false)]
+	var logs := [kit.fallen_log("log_a", 48, 4.6, 0.3), kit.fallen_log("log_b", 49, 3.0, 0.19)]
+	var rocks := [
+		kit.boulder("boulder_a", 51, Vector3(0.9, 0.65, 0.75)),
+		kit.boulder("boulder_b", 52, Vector3(0.5, 0.4, 0.6)),
+	]
+	var out := {}
+	for k in [
+		"Bracken0",
+		"Bracken1",
+		"Fern",
+		"Bilberry",
+		"Bramble",
+		"Briar0",
+		"Briar1",
+		"Log0",
+		"Log1",
+		"Boulder0",
+		"Boulder1"
+	]:
+		out[k] = []
+	rng.seed = int(b.z["seed"]) + 200
+	var spots := _spread(
+		1.15,
+		func(x: float, y: float) -> float:
+			var s := _floor_sd(x, y)
+			if s < 0.15 or s > DRESS_REACH or not _dry(x, y, 0.8):
+				return 0.0
+			return lerpf(0.95, 0.5, smoothstep(8.0, 20.0, s))
+	)
+	for p in spots:
+		if _landmark_near(p.x, p.y, 1.8):
+			continue
+		var s := _floor_sd(p.x, p.y)
+		var d := drift.get_noise_2d(p.x, p.y)
+		var d2 := drift.get_noise_2d(p.x * 1.7 + 300.0, p.y * 1.7)
+		var top := _sight_top(p.x, p.y, 0.5)
+		var size := rng.randf_range(0.75, 1.25)
+		if top < 0.9:
+			size *= 0.6
+		var roll := rng.randf()
+		if roll < 0.022 and s > 1.2:
+			_put(out["Log%d" % rng.randi_range(0, 1)], p.x, p.y, rng.randf_range(0.8, 1.2), 0.05)
+		elif roll < 0.06:
+			_put(out["Boulder%d" % rng.randi_range(0, 1)], p.x, p.y, size * 1.1, 0.12)
+		elif d2 > 0.2 and roll < 0.34:
+			_put(out["Briar%d" % rng.randi_range(0, 1)], p.x, p.y, size, 0.05)
+		elif d > 0.02:
+			_put(out["Bracken%d" % (0 if top > 1.0 and rng.randf() < 0.6 else 1)], p.x, p.y, size)
+		elif d > -0.22:
+			_put(out["Fern" if rng.randf() < 0.6 else "Bilberry"], p.x, p.y, size)
+		else:
+			_put(out["Bilberry" if rng.randf() < 0.55 else "Bramble"], p.x, p.y, size)
+	var meshes := {
+		"Bracken0": bracken[0],
+		"Bracken1": bracken[1],
+		"Fern": fern,
+		"Bilberry": berry,
+		"Bramble": bramble,
+		"Briar0": briars[0],
+		"Briar1": briars[1],
+		"Log0": logs[0],
+		"Log1": logs[1],
+		"Boulder0": rocks[0],
+		"Boulder1": rocks[1]
+	}
+	var total := 0
+	for k in out:
+		total += (out[k] as Array).size()
+		var solid := String(k).begins_with("Log") or String(k).begins_with("Boulder")
+		_scatter(holder, k, meshes[k], out[k], solid)
+	print("undergrowth %d" % total)
+
+
+func _plant_floor(holder: Node) -> void:
+	## Open ground off the trodden road: nothing over knee height, nothing solid.
+	var tuft: Mesh = kit.grass(
+		"mossgrass",
+		61,
+		{
+			"cells": KIT.GRASS,
+			"tints": [Color(0.22, 0.255, 0.13), Color(0.3, 0.305, 0.17), Color(0.34, 0.29, 0.19)],
+			"count": 4,
+			"size": 0.42,
+			"spread": 0.16,
+			"wide": 1.3
+		}
+	)
+	var small: Mesh = kit.fronds(
+		"fern_small",
+		62,
+		{
+			"cells": [KIT.FERN],
+			"tints": [Color(0.24, 0.34, 0.13), Color(0.34, 0.36, 0.14)],
+			"count": 6,
+			"length": 0.42,
+			"rise": 0.7
+		}
+	)
+	var stone: Mesh = kit.boulder("road_stone", 63, Vector3(0.24, 0.16, 0.2))
+	var tufts := []
+	var ferns := []
+	var stones := []
+	rng.seed = int(b.z["seed"]) + 300
+	var spots := _spread(
+		0.55,
+		func(x: float, y: float) -> float:
+			var s := _floor_sd(x, y)
+			if s > 0.5 or not _dry(x, y, 0.9) or b.field_at(b.bog, x, y) > 0.2:
+				return 0.0
+			var road: float = b.field_at(b.road, x, y)
+			var edge := smoothstep(-2.6, 0.2, s) * 0.5
+			var patch := smoothstep(-0.05, 0.35, drift.get_noise_2d(x * 2.2, y * 2.2)) * 0.55
+			return (edge + patch) * (1.0 - smoothstep(0.1, 0.45, road))
+	)
+	for p in spots:
+		var roll := rng.randf()
+		if roll < 0.86:
+			_put(tufts, p.x, p.y, rng.randf_range(0.6, 1.35), 0.02)
+		elif roll < 0.965:
+			_put(ferns, p.x, p.y, rng.randf_range(0.7, 1.3), 0.02)
+		else:
+			_put(stones, p.x, p.y, rng.randf_range(0.5, 1.3), 0.04)
+	_scatter(holder, "MossGrass", tuft, tufts, false)
+	_scatter(holder, "FloorFern", small, ferns, false)
+	_scatter(holder, "RoadStone", stone, stones, false)
+	print("floor cover %d" % (tufts.size() + ferns.size() + stones.size()))
+
+
+func _plant_bog(holder: Node) -> void:
+	var rush: Mesh = kit.grass(
+		"rushes",
+		71,
+		{
+			"cells": [KIT.RUSH, KIT.GRASS[0]],
+			"tints": [Color(0.24, 0.26, 0.15), Color(0.35, 0.315, 0.2), Color(0.28, 0.23, 0.16)],
+			"count": 4,
+			"size": 1.15,
+			"spread": 0.14,
+			"wide": 0.8
+		}
+	)
+	var moor: Mesh = kit.grass(
+		"moorgrass",
+		72,
+		{
+			"cells": KIT.GRASS,
+			"tints": [Color(0.38, 0.31, 0.21), Color(0.3, 0.21, 0.15), Color(0.28, 0.265, 0.16)],
+			"count": 5,
+			"size": 0.62,
+			"spread": 0.2,
+			"wide": 1.3
+		}
+	)
+	var cotton: Mesh = kit.grass(
+		"bogcotton",
+		73,
+		{
+			"cells": [KIT.COTTON],
+			"tints": [Color(0.55, 0.52, 0.42)],
+			"count": 3,
+			"size": 0.6,
+			"spread": 0.18
+		}
+	)
+	var snags := [
+		kit.snag("snag_a", 81, 6.5), kit.snag("snag_b", 82, 8.5), kit.snag("snag_c", 83, 5.0)
+	]
+	var stump: Mesh = kit.fallen_log("bog_oak", 84, 3.4, 0.24)
+	var rush_x := []
+	var moor_x := []
+	var cotton_x := []
+	rng.seed = int(b.z["seed"]) + 400
+	var spots := _spread(
+		0.6,
+		func(x: float, y: float) -> float:
+			if b.field_at(b.sd_plank, x, y) < 0.6 or _floor_sd(x, y) > 14.0:
+				return 0.0
+			var pv: float = b.field_at(b.sd_pool, x, y)
+			if pv > -0.7 and pv < 1.3:
+				return 0.12 + 0.6 * smoothstep(-0.25, 0.3, drift.get_noise_2d(x * 2.0, y * 2.0))
+			if pv >= 1.3 and b.field_at(b.bog, x, y) > 0.2 and b.field_at(b.road, x, y) < 0.3:
+				return 0.38 * smoothstep(-0.2, 0.25, drift.get_noise_2d(x * 1.8 + 70.0, y * 1.8))
+			return 0.0
+	)
+	for p in spots:
+		if b.field_at(b.sd_pool, p.x, p.y) < 1.3:
+			_put(rush_x, p.x, p.y, rng.randf_range(0.6, 1.25), 0.05)
+		elif rng.randf() < 0.13:
+			_put(cotton_x, p.x, p.y, rng.randf_range(0.8, 1.2), 0.02)
+		else:
+			_put(moor_x, p.x, p.y, rng.randf_range(0.7, 1.3), 0.02)
+	_scatter(holder, "Rushes", rush, rush_x, false)
+	_scatter(holder, "MoorGrass", moor, moor_x, false)
+	_scatter(holder, "BogCotton", cotton, cotton_x, false)
+	# Drowned trees stand in the water and on the rim, never on the ground a
+	# fight needs; bog oak lies half sunk.
+	var snag_x := [[], [], []]
+	var sunk := []
+	var bog: Dictionary = b._clearing("black_pools")
+	var stood: Array[Vector2] = []
+	for k in range(260):
+		var a := rng.randf() * TAU
+		var r := sqrt(rng.randf())
+		var p := Vector2(
+			bog["center"][0] + cos(a) * r * (bog["radii"][0] + 7.0),
+			bog["center"][1] + sin(a) * r * (bog["radii"][1] + 7.0)
+		)
+		var pv: float = b.field_at(b.sd_pool, p.x, p.y)
+		var walk: bool = _floor_sd(p.x, p.y) < 0.5 and pv > 0.3
+		if walk or b.field_at(b.sd_plank, p.x, p.y) < 1.4 or b._near_marker(p.x, p.y, 3.0):
+			continue
+		if stood.any(func(q: Vector2) -> bool: return q.distance_to(p) < 4.0):
+			continue
+		stood.append(p)
+		if pv < -1.0 and rng.randf() < 0.4:
+			_put(sunk, p.x, p.y, rng.randf_range(0.7, 1.2), -0.75)
+		else:
+			_put(snag_x[rng.randi_range(0, 2)], p.x, p.y, rng.randf_range(0.8, 1.15), 0.2)
+	for k in range(3):
+		_scatter(holder, "Snag%d" % k, snags[k], snag_x[k])
+	print("snags %d, bog oak %d" % [stood.size() - sunk.size(), sunk.size()])
+	_scatter(holder, "BogOak", stump, sunk)
+	_float_leaves(holder)
+
+
+func _float_leaves(holder: Node) -> void:
+	## Drowned leaves and pondweed drifted against the rims of the black pools.
+	var raft: Mesh = kit.raft("pool_leaves", 91)
+	var list := []
+	for pl in b.z["pools"]:
+		var wy: float = b.pool_water_y(pl)
+		for c in pl["circles"]:
+			for k in range(int(float(c[2]) * 9.0)):
+				var a := rng.randf() * TAU
+				var r: float = c[2] * sqrt(rng.randf_range(0.2, 1.0))
+				var x: float = c[0] + cos(a) * r
+				var y: float = c[1] + sin(a) * r
+				var pv: float = b.field_at(b.sd_pool, x, y)
+				var gathers := smoothstep(-3.5, -0.5, pv) * 0.8 + 0.05
+				if pv > -0.3 or rng.randf() > gathers:
+					continue
+				var at: Vector3 = b.w3(x, y, wy + 0.012)
+				var turn := Basis(Vector3.UP, rng.randf() * TAU).scaled(
+					Vector3.ONE * rng.randf_range(0.6, 1.3)
+				)
+				list.append([Transform3D(turn, at), 99.0])
+	_scatter(holder, "PoolLeaves", raft, list, false)
+
+
+func build_landmark(_builder: Object, holder: Node, lm: Dictionary) -> bool:
+	return marks.build(holder, lm)
+
+
+func waypoint_mesh() -> Mesh:
+	return marks.waypoint()
+
+
+# --- hooks: atmosphere ------------------------------------------------------
+
+
+func build_atmosphere(builder: Object, holder: Node) -> void:
+	b = builder
+	var bog: Dictionary = b._clearing("black_pools")
+	b._particles(
+		holder,
+		"BogSpores",
+		b.w3(bog["center"][0], bog["center"][1], 1.5),
+		Vector3(bog["radii"][0], 1.5, bog["radii"][1]),
+		260,
+		Color(0.45, 0.85, 0.85),
+		1.6,
+		9.0,
+		Vector3(0.15, 0.05, 0.1),
+		0.05
+	)
+	# The pools stay black: their mist is a skin, not a lid.
+	(load(b.out_dir + "/mist_material.res") as FogMaterial).density = 0.07
+	b.save_res(load(b.out_dir + "/mist_material.res"), "mist_material")
+	_ground_mist(holder)
+	_falling_leaves(holder)
+	for lm in b.z["landmarks"]:
+		if not lm["kind"] in ["campfire", "charcoal_platform"]:
+			continue
+		var x: float = lm["pos"][0]
+		var y: float = lm["pos"][1]
+		var p: Vector3 = b.w3(x, y, b.h_at(x, y) + 0.4)
+		var big: bool = lm["kind"] == "campfire"
+		b._particles(
+			holder,
+			"Embers_%s" % lm["id"],
+			p,
+			Vector3(0.4, 0.2, 0.4),
+			60 if big else 20,
+			Color(1.0, 0.5, 0.18),
+			6.0,
+			2.5,
+			Vector3(0, 1.2, 0),
+			0.035
+		)
+		if big:
+			b._particles(
+				holder,
+				"Flame_%s" % lm["id"],
+				p,
+				Vector3(0.25, 0.05, 0.25),
+				70,
+				Color(1.0, 0.42, 0.12),
+				8.0,
+				0.6,
+				Vector3(0, 1.0, 0),
+				0.18
+			)
+
+
+func _ground_mist(holder: Node) -> void:
+	## Knee-high mist pooled along the foot of the banks, thin enough to fight in.
+	var mist := FogMaterial.new()
+	mist.density = 0.055
+	mist.albedo = Color(0.62, 0.68, 0.8)
+	mist.height_falloff = 1.1
+	mist.edge_fade = 0.75
+	b.save_res(mist, "mist_ground_material")
+	rng.seed = int(b.z["seed"]) + 500
+	var n := 0
+	for p in b.z["paths"]:
+		var pts: Array = p["points"]
+		for i in range(pts.size() - 1):
+			var a := Vector2(pts[i][0], pts[i][1])
+			var c := Vector2(pts[i + 1][0], pts[i + 1][1])
+			for k in range(maxi(1, int(a.distance_to(c) / 9.0))):
+				var side := (c - a).orthogonal().normalized() * rng.randf_range(-4.5, 4.5)
+				var at := a.lerp(c, rng.randf()) + side
+				var fv := FogVolume.new()
+				fv.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID
+				fv.size = Vector3(rng.randf_range(7, 13), 2.2, rng.randf_range(7, 13))
+				fv.material = mist
+				fv.position = b.w3(at.x, at.y, b.field_at(b.floor_h, at.x, at.y) + 0.35)
+				b.add(holder, fv, "GroundMist%02d" % n)
+				n += 1
+
+
+func _falling_leaves(holder: Node) -> void:
+	## A leaf comes down now and then over every clearing in the wood.
+	for cl in b.z["clearings"]:
+		if cl["name"] in ["black_pools", "cave_terrace"]:
+			continue
+		var c: Array = cl["center"]
+		var r: Array = cl["radii"]
+		var at: Vector3 = b.w3(c[0], c[1], float(cl["height"]) + 4.5)
+		var name := "LeafFall_%s" % cl["name"]
+		b._particles(
+			holder,
+			name,
+			at,
+			Vector3(r[0], 2.5, r[1]),
+			26,
+			Color(0.34, 0.25, 0.19),
+			0.0,
+			11.0,
+			Vector3(0.25, -0.55, 0.12),
+			0.1
+		)
+		var quad := (holder.get_node(name) as GPUParticles3D).draw_pass_1 as QuadMesh
+		var m := quad.material as StandardMaterial3D
+		m.emission_enabled = false
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL

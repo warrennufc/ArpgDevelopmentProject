@@ -7,11 +7,13 @@
   0,
   -8,
   300,
-  200
+  220
  ],
  "cell": 1.0,
  "seed": 3101,
  "climate": "res://data/climate/humid_heat.tres",
+  "dresser": "res://tools/world/levels/dress_oakwood.gd",
+ "thin_wood": [[58, 133, 18, 0.3], [85, 75, 13, 0.25]],
  "paths": [
   {
    "name": "cave_descent",

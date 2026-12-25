@@ -21,11 +21,15 @@ float cutaway_bayer4(vec2 frag) {
 
 // 0 = keep, 1 = fully cut. weight lets a caller keep part of a mesh (a trunk's
 // foot) solid.
-float cutaway_amount(vec3 world, vec3 cam_pos, vec3 cam_dir, mat4 inv_view) {
+float cutaway_shaped(vec3 world, vec3 cam_pos, vec3 cam_dir, mat4 inv_view, vec2 radius) {
 	vec3 d = world - (cam_pos + cam_dir * focus_distance);
 	vec2 s = vec2(dot(d, inv_view[0].xyz), dot(d, inv_view[1].xyz));
-	float e = length(s / cutaway_radius);
-	float inside = 1.0 - smoothstep(1.0, 1.0 + cutaway_soft / cutaway_radius.y, e);
+	float e = length(s / radius);
+	float inside = 1.0 - smoothstep(1.0, 1.0 + cutaway_soft / radius.y, e);
 	float near_cam = 1.0 - smoothstep(-2.5, -0.5, dot(d, cam_dir));
 	return inside * near_cam * cutaway_strength;
+}
+
+float cutaway_amount(vec3 world, vec3 cam_pos, vec3 cam_dir, mat4 inv_view) {
+	return cutaway_shaped(world, cam_pos, cam_dir, inv_view, cutaway_radius);
 }

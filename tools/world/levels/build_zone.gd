@@ -41,6 +41,8 @@ var bog := PackedFloat32Array()
 var out_dir: String
 var zroot: Node3D
 var mats := {}
+## Optional act dresser (see the layout's "dresser"); null for the plain wood style.
+var dresser: Object = null
 
 
 func _init() -> void:
@@ -52,6 +54,8 @@ func _init() -> void:
 	var text := FileAccess.get_file_as_string(args[0])
 	z = JSON.parse_string(text)
 	var out_scene: String = args[1]
+	if z.has("dresser"):
+		dresser = (load(String(z["dresser"])) as Script).new()
 	out_dir = out_scene.get_basename()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
 	rng.seed = int(z["seed"])
@@ -79,8 +83,11 @@ func _init() -> void:
 	_build_water()
 	_build_collision()
 	_build_navigation()
-	_build_foliage()
-	_build_props()
+	if dresser != null:
+		dresser.call("build", self)
+	else:
+		_build_foliage()
+		_build_props()
 	_build_lights()
 	_build_atmosphere()
 	_build_markers()
@@ -383,6 +390,8 @@ func _build_environment() -> void:
 	sun.directional_shadow_max_distance = 70.0
 	sun.light_volumetric_fog_energy = 0.6
 	add(zroot, sun, "DuskLight")
+	if dresser != null and dresser.has_method("tune_environment"):
+		dresser.call("tune_environment", env, sky_mat, sun)
 
 
 func _terrain_color(x: int, y: int) -> Color:
@@ -419,14 +428,26 @@ func _terrain_color(x: int, y: int) -> Color:
 func _build_terrain() -> void:
 	var holder := add(zroot, Node3D.new(), "Terrain")
 	var shader := load(TERRAIN_SHADER) as Shader
+	if dresser != null and dresser.has_method("terrain_shader"):
+		shader = dresser.call("terrain_shader")
 	var m := ShaderMaterial.new()
 	m.shader = shader
+	if dresser != null and dresser.has_method("tune_terrain_material"):
+		dresser.call("tune_terrain_material", m)
 	save_res(m, "terrain_material")
 	var cols := PackedColorArray()
 	cols.resize(gw * gh)
+	var uv2s := PackedVector2Array()
+	var dressed := dresser != null and dresser.has_method("terrain_color")
+	if dressed:
+		uv2s.resize(gw * gh)
 	for y in range(by0, by1 + 1):
 		for x in range(bx0, bx1 + 1):
-			cols[idx(x, y)] = _terrain_color(x, y)
+			if dressed:
+				cols[idx(x, y)] = dresser.call("terrain_color", self, x, y)
+				uv2s[idx(x, y)] = dresser.call("terrain_uv2", self, x, y)
+			else:
+				cols[idx(x, y)] = _terrain_color(x, y)
 	for cy in range(by0, by1, CHUNK):
 		for cx in range(bx0, bx1, CHUNK):
 			var st := SurfaceTool.new()
@@ -446,6 +467,8 @@ func _build_terrain() -> void:
 						var q: Vector2i = quad[k]
 						st.set_color(cols[idx(q.x, q.y)])
 						st.set_uv(Vector2(q.x, q.y) * 0.25)
+						if dressed:
+							st.set_uv2(uv2s[idx(q.x, q.y)])
 						st.add_vertex(w3(q.x, q.y, height[idx(q.x, q.y)]))
 			st.index()
 			st.generate_normals()
@@ -1196,6 +1219,9 @@ func _build_props() -> void:
 		var y: float = lm["pos"][1]
 		var gy := h_at(x, y)
 		var kind: String = lm["kind"]
+		if dresser != null and dresser.has_method("build_landmark"):
+			if dresser.call("build_landmark", self, holder, lm):
+				continue
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var shape: Shape3D = null
@@ -1609,7 +1635,7 @@ func _build_togher_planks(holder: Node) -> void:
 			var sag := -0.06 * sin(PI * float(k) / n) + rng.randf_range(-0.03, 0.02)
 			# Silvered, weathered oak: clearly lighter than the black water so the
 			# walkable line of a crossing reads at the game camera (QA on PR 126).
-			var col := Color(0.27, 0.215, 0.15).lerp(Color(0.4, 0.33, 0.24), rng.randf())
+			var col := Color(0.2, 0.17, 0.135).lerp(Color(0.37, 0.32, 0.26), rng.randf())
 			var p0 := c - side * half - dir * 0.15 + dir * skew
 			var p1 := c + side * half - dir * 0.15 - dir * skew
 			var p2 := c + side * half + dir * 0.15 - dir * skew
@@ -1622,6 +1648,8 @@ func _build_togher_planks(holder: Node) -> void:
 			]
 			# Clockwise seen from above, or the deck's top faces are culled and
 			# only the plank edges show (the deck read as a ladder until this).
+			# Flat shaded: smoothed normals make sawn planks look like round logs.
+			st.set_smooth_group(-1)
 			for j in [0, 1, 2, 0, 2, 3]:
 				st.set_color(col)
 				st.add_vertex(v[j])
@@ -1631,6 +1659,7 @@ func _build_togher_planks(holder: Node) -> void:
 				for j in [0, 2, 1, 0, 3, 2]:
 					st.set_color(col * 0.55)
 					st.add_vertex(q[j])
+		st.set_smooth_group(0)
 		# Two thin, darker side logs pin the deck and give its edge a value step.
 		for sgn in [-1.0, 1.0]:
 			var off: Vector2 = side * (float(t["width"]) * 0.5 + 0.06) * float(sgn)
@@ -1723,7 +1752,11 @@ func _build_waypoint_stone(holder: Node) -> void:
 		Color(0.38, 0.39, 0.38),
 		5
 	)
-	var mesh := _finish(st, mat("stone", Color.WHITE, 0.9), "mesh_waypoint_stone")
+	var mesh: Mesh = null
+	if dresser != null and dresser.has_method("waypoint_mesh"):
+		mesh = dresser.call("waypoint_mesh")
+	else:
+		mesh = _finish(st, mat("stone", Color.WHITE, 0.9), "mesh_waypoint_stone")
 	# The marker is where the hero arrives; the stone stands just north of it.
 	var sx: float = p[0]
 	var sy: float = p[1] + 3.4
@@ -1774,6 +1807,8 @@ func _build_lights() -> void:
 		if l.has("source"):
 			_light_source(holder, o, String(l["source"]))
 		i += 1
+	if dresser != null:
+		return
 	# Violet blooms on the thorn and teal fungus: tiny emissive points that read
 	# as sources for the glow around them.
 	rng.seed = int(z["seed"]) + 400
@@ -1900,6 +1935,9 @@ func _build_atmosphere() -> void:
 		var basis := Basis(Vector3.UP, atan2(-(b - a).x, (b - a).y))
 		fv.transform = Transform3D(basis, w3(mid.x, mid.y, togher_y(t) + 0.4))
 		add(holder, fv, "MistClear_%s" % t["name"])
+	if dresser != null:
+		dresser.call("build_atmosphere", self, holder)
+		return
 	# Drifting spores over the bog and embers over the fires.
 	var bp := _clearing("black_pools")
 	_particles(

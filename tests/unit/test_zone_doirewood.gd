@@ -242,3 +242,28 @@ func test_every_togher_has_a_rushlight_and_clear_air() -> void:
 		if clear:
 			assert_true((clear.material as FogMaterial).density < 0.0, "mist clear subtracts")
 	zone.free()
+
+
+func test_trees_stand_off_the_floor_and_know_what_they_hide() -> void:
+	# The wood is dense because each tree carries the height above which it would
+	# cover walkable ground (the cutaway's INSTANCE_CUSTOM.x); a tree that lost it
+	# would stand in front of the fight. No trunk may stand where the hero walks.
+	var zone := _load_zone()
+	var map := await _nav_map_when_ready(zone)
+	var trees := 0
+	var carrying := 0
+	for node in zone.get_node("Foliage").get_children():
+		if not String(node.name).begins_with("Oak"):
+			continue
+		var mm := (node as MultiMeshInstance3D).multimesh
+		for i in range(mm.instance_count):
+			trees += 1
+			var at := mm.get_instance_transform(i).origin
+			var near := NavigationServer3D.map_get_closest_point(map, at)
+			var gap := Vector2(at.x - near.x, at.z - near.z).length()
+			assert_true(gap > 1.5, "%s trunk %.1f m from the floor at %s" % [node.name, gap, at])
+			if mm.use_custom_data and mm.get_instance_custom_data(i).r < 90.0:
+				carrying += 1
+	assert_true(trees > 400, "a wood, not a park: %d oaks" % trees)
+	assert_true(carrying > 100, "%d camera-side oaks carry a cutaway height" % carrying)
+	zone.free()

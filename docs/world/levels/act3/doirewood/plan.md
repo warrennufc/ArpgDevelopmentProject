@@ -18,7 +18,7 @@ Doirewood is the old Atlantic oakwood the pilgrim road drops into after the cave
 
 ## Size
 
-- Bounds 300 x 208 m; walkable ground 6,480 m² (10%), the rest is wood on raised banks.
+- Bounds 300 x 228 m; walkable ground 6,480 m² (9%), the rest is wood on raised banks.
 - **One route, 490 m** from the player spawn to the exit (walking distance on the mask). Nothing walkable lies more than 14.7 m off it.
 - **20 pack markers, 95 mobs** (19 per 100 m of route): 16 normal packs, 2 rare packs, 1 elite (Bog Elk), 1 neutral (Moss Stags), 1 ambusher (Dobhar-chú). The longest stretch with no pack is 41 m; the first pack is 42 m from the spawn.
 - At 6 m/s that is about 80 seconds of running end to end.
@@ -74,7 +74,7 @@ M's rule (2026-12-21): linear zones, complexity in the detail, no backtracking (
 
 ## How it was built
 
-`tools/world/levels/build_zone.gd` reads `data/world/levels/act3/doirewood.json` and writes `scenes/zones/act3/doirewood.tscn` (scene layout in [../../README.md](../../README.md)). Terrain heights come from smooth signed distances to the paths and clearings: the floor follows each path's heights, banks rise into the wood (low on the camera side so they never hide the fight), pools sink 1.3 m. Collision is one height map plus invisible walls along the walk mask, pool rims and plank rails. The navmesh is baked from the floor only, sampled every 0.5 m. Foliage is procedural low-poly oak, holly, scrub, bracken, rushes, moor-grass, snags and bog oak in 40 m MultiMesh chunks, placed so nothing tall stands between the camera and the floor.
+`tools/world/levels/build_zone.gd` reads `data/world/levels/act3/doirewood.json` and writes `scenes/zones/act3/doirewood.tscn` (scene layout in [../../README.md](../../README.md)). Terrain heights come from smooth signed distances to the paths and clearings: the floor follows each path's heights, banks rise into the wood (low on the camera side so they never hide the fight), pools sink 1.3 m. Collision is one height map plus invisible walls along the walk mask, pool rims and plank rails. The navmesh is baked from the floor only, sampled every 0.5 m. Trees, undergrowth, ground, light and landmarks come from the Act 3 dresser (`dress_oakwood.gd`, see "Oakwood look pass" below).
 
 ## QA pass 1 (QA review on PR 126, 2026-12-21)
 
@@ -107,3 +107,31 @@ Besides the new route, two look-and-fix passes at the game camera found and fixe
 Foliage cover over 53 samples, worst with the cutaway: fight 11.1% (was 14.8%), bottom third 44.2%, whole frame 29.3%. The report now stores the layout's hash and the zone test fails if the layout has changed since.
 
 Known gaps: mob capsules, waypoint stone, landmarks and tree crowns are still PLACEHOLDER (#125). The Bog Elk's logs have no collision, because the charge that breaks them is not built. Foliage limits still wait on Design, and fps on the minimum spec is unmeasured until M's PC is back on 28 Dec.
+
+## Oakwood look pass (2026-12-25)
+
+The re-lay left one big gap: the banks read as bare slopes with blobs on them, not as an oakwood. This pass changes the look only. The route, the packs, the markers and the navmesh rules are the same.
+
+**References, and what was matched.** Concept pack PR 96, view 02 (pilgrim road: crooked moss-furred oaks over rust bracken, a grey road between dark banks, violet blooms on black thorn) and view 03 (black pools: bleached snags, plank toghers, tufted hummocks, low mist). The Act 3 reference notes gave the understorey (holly, bilberry, fern) and the landmark shapes (plashing, bullaun, charcoal mound, ogham stone).
+
+**What was built**
+
+- `wood_kit.gd` / `wood_shapes.gd`: branching oaks with root flare, moss and leaf sprays; bleached snags, holly, saplings, bracken, bilberry, briar, rushes, fallen logs and boulders. Leaves are thin cards from a texture atlas drawn by our own code (`oakwood_textures.py`), so there are no blobs left.
+- `wood_floor.gdshader`: leaf litter, moss, mud, sphagnum and puddles blended by height, with bedded rock on steep faces.
+- `oakwood_landmarks.gd`: 14 landmarks rebuilt, including the plashing, holy well, rag tree, thorn heart, charcoal hollow, Kern bothy and elk logs.
+- `dress_oakwood.gd`: planting (796 oaks, 778 hollies, 627 saplings), dusk light, leaves on the water, ground mist and falling leaves.
+
+**Foliage cover.** The first dense planting failed the limits (fight 34.1%, bottom third 82.2%, frame 51.2%). The limits were kept and the wood was changed: each tree now knows the height above which it hides floor, the shaders cut only wood above that height, and a few camera-side stands are thinner. Worst of 53 samples now: fight 13.1% (limit 15%), bottom third 49.3% (50%), frame 33.9% (35%). The bottom third has almost no room left, so any extra planting on the camera side needs a new measurement.
+
+**Flaws found and fixed over about six look-and-fix passes**: leaves too golden, neon moss, lanes too dark, sawn-off branch stubs, planks that read as round logs, white glints on wet mud, a flat bog, a bare cave mouth, the plashing buried in its bank, the holy well sunk in its pool, rock smeared on steep slopes, and the edge of the map showing at the entrance.
+
+**Render load.** Whole frame, shadow passes included, from the preview's `LOAD` line: 1.4 to 2.6M triangles and 290 to 590 draw calls in most views. The last stretch is the heaviest: Kern fire 4.1M / 837, fire road 3.5M / 785, onward road 3.4M / 727. Going from four shadow splits to one took the Kern fire down from 5.0M / 1,002 with no visible change. **Frame rate is not measured**: there is no GPU in the cloud, and M's PC is back on 28 Dec. If the RTX 2060 target is missed, start with the undergrowth's shadows and simpler distant oaks around the Kern fire.
+
+**Known gaps** (PLACEHOLDER, #125)
+
+- Mob capsules, the waypoint pillar's look and the shared travel, spawn and loading systems.
+- Dark mob capsules are hard to see in tree shade, worst on the thicket road. Real creatures need a rim light or a value lift; this is for Art and Design.
+- Seen from above, the wood reads more even and busier than the concept: less mist between the trees and fewer clear trunk shapes.
+- The bank beside the bog's west pools has a dark hole where a pool channel ends (about 125, 36).
+- The plashing sits low against its banks, so it reads as a hedge more than a barricade.
+- The Bog Elk's logs have no collision. Foliage limits still wait on Design.
