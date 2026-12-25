@@ -10,7 +10,10 @@ extends RefCounted
 ## (drowned-strand-dunes, drowned-strand-living-sea, starting-wreck, ballywrack)
 ## and docs/art/inspiration/reference/act1-drowned-strand.md. Original work.
 
-const SEA_SHADER := "res://assets/shaders/world/sea_water.gdshader"
+const CoastWater := preload("res://tools/world/levels/coast_water.gd")
+const CoastWeather := preload("res://tools/world/levels/coast_weather.gd")
+const CoastLight := preload("res://tools/world/levels/coast_light.gd")
+const GROUND_SHADER := "res://assets/shaders/world/coast_ground.gdshader"
 const CHUNK := 40
 
 const SAND_WET := Color(0.24, 0.21, 0.17)
@@ -28,6 +31,9 @@ const SALT := Color(0.42, 0.41, 0.38)
 const STONE := Color(0.36, 0.36, 0.34)
 
 var b: Object
+var water := CoastWater.new()
+var weather := CoastWeather.new()
+var light := CoastLight.new()
 var rng := RandomNumberGenerator.new()
 var turf_clearings := ["tower_knoll", "machair", "herald_inlet", "clifftop"]
 
@@ -37,7 +43,7 @@ static func w3(x: float, y: float, h: float) -> Vector3:
 
 
 func water_shader() -> Shader:
-	return load(SEA_SHADER) as Shader
+	return water.shader()
 
 
 # --- ground -----------------------------------------------------------------
@@ -105,41 +111,13 @@ func terrain_uv2(_builder: Object, _x: int, _y: int) -> Vector2:
 	return Vector2.ZERO
 
 
-func tune_environment(
-	env: Environment, sky: ProceduralSkyMaterial, sun: DirectionalLight3D
-) -> void:
-	# Grey hour after the storm: cold blue-grey overcast, steady rain, sea fog
-	# closing the view within a few dune ridges (dunes and living-sea packs).
-	sky.sky_top_color = Color(0.17, 0.2, 0.24)
-	sky.sky_horizon_color = Color(0.44, 0.47, 0.5)
-	sky.ground_horizon_color = Color(0.3, 0.32, 0.34)
-	sky.ground_bottom_color = Color(0.1, 0.11, 0.12)
-	env.ambient_light_color = Color(0.56, 0.56, 0.56)
-	env.ambient_light_sky_contribution = 0.4
-	env.ambient_light_energy = 0.78
-	env.tonemap_exposure = 1.0
-	env.fog_light_color = Color(0.47, 0.49, 0.51)
-	env.fog_density = 0.0022
-	env.fog_height = 1.0
-	env.fog_height_density = 0.05
-	env.volumetric_fog_density = 0.0055
-	env.volumetric_fog_albedo = Color(0.7, 0.74, 0.78)
-	env.volumetric_fog_emission = Color(0.03, 0.035, 0.045)
-	env.adjustment_saturation = 1.0
-	env.adjustment_contrast = 1.14
-	sun.rotation_degrees = Vector3(-34.0, -100.0, 0.0)
-	sun.light_color = Color(0.86, 0.84, 0.82)
-	sun.light_energy = 0.62
-	sun.shadow_blur = 2.5
-
-
 # --- build ------------------------------------------------------------------
 
 
 func build(builder: Object) -> void:
 	b = builder
 	rng.seed = int(b.z["seed"]) + 500
-	_build_sea()
+	water.build_sea(b)
 	var fol: Node = b.add(b.zroot, Node3D.new(), "Foliage")
 	var props: Node = b.add(b.zroot, Node3D.new(), "Props")
 	_build_plants(fol)
@@ -179,91 +157,6 @@ func _xf(x: float, y: float, yaw_deg: float, sink := 0.0, tilt := Vector3.ZERO) 
 
 
 # --- the sea ------------------------------------------------------------------
-
-
-func _build_sea() -> void:
-	## One water grid per 40 m chunk over the sea inside the bounds, plus a wide
-	## skirt out to the horizon so the camera never sees the end of the world.
-	var holder: Node = b.add(b.zroot, Node3D.new(), "Sea")
-	var m := ShaderMaterial.new()
-	m.shader = load(SEA_SHADER) as Shader
-	m.set_shader_parameter("swell_height", 0.16)
-	b.save_res(m, "sea_material")
-	var lvl := float(b.z["sea"]["level"])
-	var step := 2.0
-	var chunks := {}
-	var y := float(b.by0)
-	while y < b.by1:
-		var x := float(b.bx0)
-		while x < b.bx1:
-			var cx := x + step * 0.5
-			var cy := y + step * 0.5
-			var sd: float = b.field_at(b.sd_sea, cx, cy)
-			if sd < 2.5:
-				var key := Vector2i(floori(x / CHUNK), floori(y / CHUNK))
-				if not chunks.has(key):
-					var nst := SurfaceTool.new()
-					nst.begin(Mesh.PRIMITIVE_TRIANGLES)
-					chunks[key] = nst
-				var st: SurfaceTool = chunks[key]
-				var q := [
-					Vector2(x, y),
-					Vector2(x + step, y),
-					Vector2(x + step, y + step),
-					Vector2(x, y + step)
-				]
-				for k in [0, 2, 1, 0, 3, 2]:
-					var v: Vector2 = q[k]
-					var sdv: float = b.field_at(b.sd_sea, v.x, v.y)
-					st.set_color(Color(clampf(1.0 - (-sdv) / 14.0, 0.0, 1.0), 0, 0))
-					st.set_normal(Vector3.UP)
-					st.add_vertex(w3(v.x, v.y, lvl))
-			x += step
-		y += step
-	for key in chunks:
-		var st: SurfaceTool = chunks[key]
-		st.index()
-		var mesh := st.commit()
-		mesh.surface_set_material(0, m)
-		b.save_res(mesh, "sea_%d_%d" % [key.x, key.y])
-		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		b.add(holder, mi, "Sea_%d_%d" % [key.x, key.y])
-	# Skirt: four big quads round the bounds, open water (shore mask 0).
-	var st2 := SurfaceTool.new()
-	st2.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var far := 500.0
-	var x0 := float(b.bx0)
-	var y0 := float(b.by0)
-	var x1 := float(b.bx1)
-	var y1 := float(b.by1)
-	var rects := [
-		Rect2(x0 - far, y0 - far, far, (y1 - y0) + far * 2.0),
-		Rect2(x0, y1, (x1 - x0) * 0.6, far),
-		Rect2(x0, y0 - far, (x1 - x0) * 0.3, far),
-	]
-	for r in rects:
-		var rc: Rect2 = r
-		var q := [
-			rc.position,
-			rc.position + Vector2(rc.size.x, 0),
-			rc.position + rc.size,
-			rc.position + Vector2(0, rc.size.y)
-		]
-		for k in [0, 2, 1, 0, 3, 2]:
-			var v: Vector2 = q[k]
-			st2.set_color(Color(0, 0, 0))
-			st2.set_normal(Vector3.UP)
-			st2.add_vertex(w3(v.x, v.y, lvl - 0.05))
-	var skirt := st2.commit()
-	skirt.surface_set_material(0, m)
-	b.save_res(skirt, "sea_skirt")
-	var smi := MeshInstance3D.new()
-	smi.mesh = skirt
-	smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	b.add(holder, smi, "Skirt")
-
 
 # --- plants -------------------------------------------------------------------
 
@@ -1667,214 +1560,17 @@ func _gate(holder: Node, id: String, x: float, y: float) -> void:
 # --- atmosphere -----------------------------------------------------------------
 
 
+func terrain_shader() -> Shader:
+	return load(GROUND_SHADER) as Shader
+
+
+func tune_environment(
+	env: Environment, sky: ProceduralSkyMaterial, sun: DirectionalLight3D
+) -> void:
+	light.tune_environment(env, sky, sun)
+
+
 func build_atmosphere(builder: Object, holder: Node) -> void:
 	b = builder
-	_build_rain(holder)
-	for lm in b.z["landmarks"]:
-		var p := w3(lm["pos"][0], lm["pos"][1], b.h_at(lm["pos"][0], lm["pos"][1]))
-		if lm["kind"] == "campfire":
-			b.call(
-				"_particles",
-				holder,
-				"Flame_%s" % lm["id"],
-				p + Vector3(0, 0.35, 0),
-				Vector3(0.22, 0.05, 0.22),
-				60,
-				Color(1.0, 0.45, 0.14),
-				7.0,
-				0.55,
-				Vector3(0, 1.0, 0),
-				0.16
-			)
-			b.call(
-				"_particles",
-				holder,
-				"Embers_%s" % lm["id"],
-				p + Vector3(0, 0.5, 0),
-				Vector3(0.35, 0.2, 0.35),
-				50,
-				Color(1.0, 0.5, 0.18),
-				6.0,
-				2.4,
-				Vector3(0.3, 1.3, 0),
-				0.035
-			)
-			_soft(
-				holder,
-				"Smoke_%s" % lm["id"],
-				p + Vector3(0, 1.6, 0),
-				Vector3(0.4, 0.6, 0.4),
-				40,
-				Color(0.34, 0.33, 0.33, 0.35),
-				0.0,
-				6.0,
-				Vector3(0.6, 0.9, 0.2),
-				1.4
-			)
-		elif lm["kind"] == "round_tower":
-			_soft(
-				holder,
-				"Smoke_%s" % lm["id"],
-				p + Vector3(0, 13.0, 0),
-				Vector3(1.2, 0.8, 1.2),
-				30,
-				Color(0.34, 0.33, 0.33, 0.3),
-				0.0,
-				7.0,
-				Vector3(0.7, 0.8, 0.2),
-				2.0
-			)
-		elif lm["kind"] == "banner_spar":
-			b.call(
-				"_particles",
-				holder,
-				"WitchMotes_%s" % lm["id"],
-				p + Vector3(0, 3.0, 0),
-				Vector3(1.5, 1.5, 1.5),
-				24,
-				Color(0.45, 0.9, 0.5),
-				3.0,
-				3.0,
-				Vector3(0, 0.3, 0),
-				0.05
-			)
-	# Sea spray off the surf along the shore beside the strand.
-	var k := 0
-	var y := float(b.by0) + 4.0
-	while y < b.by1:
-		var x := float(b.bx0)
-		while x < b.bx1:
-			var sd: float = b.field_at(b.sd_sea, x, y)
-			if sd > -3.0 and sd < 0.0 and b.field_at(b.sd_walk, x, y) < 4.0:
-				_soft(
-					holder,
-					"Spray%02d" % k,
-					w3(x, y, 0.5),
-					Vector3(5.0, 0.3, 5.0),
-					14,
-					Color(0.75, 0.78, 0.8, 0.14),
-					0.0,
-					3.0,
-					Vector3(0.8, 0.4, 0.0),
-					2.2
-				)
-				k += 1
-				x += 14.0
-			x += 2.0
-		y += 14.0
-
-
-func _build_rain(holder: Node) -> void:
-	## Constant rain: one emitter per 40 m chunk that holds walkable ground, so
-	## the camera only draws what it can see. Thin streaks that keep upright.
-	var q := QuadMesh.new()
-	q.size = Vector2(0.018, 0.55)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	m.billboard_keep_scale = true
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(0.7, 0.74, 0.8, 0.18)
-	q.material = m
-	b.save_res(q, "rain_streak")
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(20, 0.5, 20)
-	pm.direction = Vector3(0.12, -1, 0.05)
-	pm.spread = 3.0
-	pm.initial_velocity_min = 13.0
-	pm.initial_velocity_max = 16.0
-	pm.gravity = Vector3(0, -2, 0)
-	b.save_res(pm, "rain_process")
-	for cy in range(b.by0, b.by1, CHUNK):
-		for cx in range(b.bx0, b.bx1, CHUNK):
-			var any := false
-			var hsum := 0.0
-			var hn := 0
-			for yy in range(cy, mini(cy + CHUNK, b.by1), 4):
-				for xx in range(cx, mini(cx + CHUNK, b.bx1), 4):
-					if b.field_at(b.sd_walk, xx, yy) < 10.0:
-						any = true
-						hsum += float(b.h_at(xx, yy))
-						hn += 1
-			if not any:
-				continue
-			var p := GPUParticles3D.new()
-			p.amount = 1400
-			p.lifetime = 1.1
-			p.preprocess = 1.1
-			p.process_material = pm
-			p.draw_pass_1 = q
-			p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			p.position = w3(cx + CHUNK * 0.5, cy + CHUNK * 0.5, hsum / hn + 14.0)
-			p.visibility_aabb = AABB(Vector3(-22, -20, -22), Vector3(44, 22, 44))
-			b.add(holder, p, "Rain_%d_%d" % [cx, cy])
-
-
-func _soft(
-	holder: Node,
-	name: String,
-	pos: Vector3,
-	box: Vector3,
-	amount: int,
-	col: Color,
-	_emit: float,
-	life: float,
-	vel: Vector3,
-	size: float
-) -> void:
-	## Smoke and spray puffs: unlit soft discs (a radial gradient, so they never
-	## read as squares) that grow and fade over their life.
-	var p := GPUParticles3D.new()
-	p.amount = amount
-	p.lifetime = life
-	p.preprocess = life
-	p.position = pos
-	p.visibility_aabb = AABB(-box - Vector3(3, 3, 3), box * 2.0 + Vector3(6, 10, 6))
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = box
-	pm.direction = vel.normalized()
-	pm.initial_velocity_min = vel.length() * 0.5
-	pm.initial_velocity_max = vel.length() * 1.1
-	pm.spread = 25.0
-	pm.gravity = Vector3.ZERO
-	pm.scale_min = 0.6
-	pm.scale_max = 1.4
-	var curve := Curve.new()
-	curve.add_point(Vector2(0, 0.3))
-	curve.add_point(Vector2(1, 1))
-	var ct := CurveTexture.new()
-	ct.curve = curve
-	pm.scale_curve = ct
-	var fade := Gradient.new()
-	fade.set_color(0, Color(1, 1, 1, 0))
-	fade.set_color(1, Color(1, 1, 1, 0))
-	fade.add_point(0.25, Color(1, 1, 1, 1))
-	var ft := GradientTexture1D.new()
-	ft.gradient = fade
-	pm.color_ramp = ft
-	p.process_material = pm
-	var q := QuadMesh.new()
-	q.size = Vector2(size, size)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.vertex_color_use_as_albedo = true
-	m.albedo_color = col
-	var g := Gradient.new()
-	g.set_color(0, Color(1, 1, 1, 1))
-	g.set_color(1, Color(1, 1, 1, 0))
-	var tex := GradientTexture2D.new()
-	tex.gradient = g
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(1.0, 0.5)
-	tex.width = 64
-	tex.height = 64
-	m.albedo_texture = tex
-	q.material = m
-	p.draw_pass_1 = q
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	b.add(holder, p, name)
+	weather.build(b, holder)
+	light.build_fires(b, holder)
