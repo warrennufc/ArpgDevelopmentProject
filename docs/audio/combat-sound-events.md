@@ -112,6 +112,11 @@ sound in that same tick.
 | Pause | Silent; resuming repeats nothing |
 | Blend | Only the clip with the larger weight is heard. During an `AnimationPlayer` cross-fade that is the clip fading in |
 | Same event twice within 60 ms | Heard once |
+| Same foot again in a loop | Heard once per 0.25 s, or per 40 % of the loop when it plays faster |
+| First 0.1 s of a walk or run | Steps stay silent while the pose blends in, so tapping move never clicks |
+
+A swing's sound is pitched with its clip's speed (0.85 to 1.3), so attack speed
+keeps its peak ahead of the hit.
 
 The bridge switches the `AnimationPlayer` to physics ticks. A marker counts as
 reached 0.5 ms early, because rounded times would otherwise cost a whole tick.
@@ -141,6 +146,8 @@ them on the clips at load. A clip that already has sound markers keeps its own.
 - `source` is `clip` when Animation's own `sound_events` were used, which always
   win (#120), or `measured` when `tools/audio/clip_sound_events.py` read them
   from the motion.
+- `whoosh` starts at least 50 ms before its `contact`, and every swing sound peaks
+  at least 10 ms before the hit (`test_sound_event_table.gd` checks each take).
 - Marker names must be unique in a Godot clip, so repeats get a number: `foot:l`,
   `foot:l#2`, `foot:l#3`. Two markers cannot share a time either, so simultaneous
   events sit 0.2 ms apart.
@@ -157,6 +164,8 @@ with the game's own mix and prints how late each sound started after its marker.
 - Nothing in the game uses the bridge yet: the hero is still a capsule, with no
   clips and no attack code.
 - `effort`, `breath`, `grip` and `vocal` have no recordings, so they are silent.
+- The sparth chop's `contact` follows Animation's rule (blade 0.3 m above the
+  ground), about 5 frames after it passes chest height. Animation owns that rule.
 - No `ClipSource` for an `AnimationTree`, and the climate layer does not set
   `wetness` yet.
 - The five surfaces above without their own recordings, and wet sand in rain.
