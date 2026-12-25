@@ -223,6 +223,16 @@ def test_events_and_cancel_fit_in_the_clip(shipped, name):
     assert m["travel"][0] == [0.0, 0.0]
 
 
+def test_dash_and_blink_say_when_nothing_can_hit(shipped):
+    """Issue #17: Dash for its first 0.25 s, Blink until he appears again, Leap never."""
+    meta = shipped[0]
+    dash, out, back = (meta[n]["events"] for n in ("dash", "blink_out", "blink_in"))
+    assert (dash["invulnerable_start"], dash["invulnerable_end"]) == (0, 0.25)
+    assert out["invulnerable_start"] == 0
+    assert back["invulnerable_end"] == back["appear"] == 0
+    assert not any(e.startswith("invulnerable") for e in meta["leap"]["events"])
+
+
 def test_clips_meet_in_the_standing_idle(shipped):
     """leap, dash and blink_in end in the pose that leap, dash and blink_out start from."""
     clips = kd.Clips(shipped[1])

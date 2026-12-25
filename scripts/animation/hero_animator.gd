@@ -15,7 +15,9 @@ extends Node
 
 ## A foot came down: side is 0 for left, 1 for right.
 signal foot_planted(side: int, at: Vector3)
-## A named moment of the dodge clip was reached (takeoff, land, vanish, ...).
+## A named moment of the dodge clip was reached (takeoff, land, vanish, ...). It
+## comes on the tick advance() is called, which may be a drawn frame: use it for
+## looks and sound, never for rules (see play_dodge).
 signal dodge_event(event: StringName)
 ## The dodge is over, or it was cancelled.
 signal dodge_ended
@@ -198,6 +200,8 @@ func advance(
 
 ## Starts a dodge on this tick: kind is leap, dash or blink. Move the capsule
 ## yourself by the dodge's travel(); its events() and cancel_from() hold the rest.
+## The rules (travel, invulnerable time, the landing hit, when he may move again)
+## belong to Gameplay's own count of physics ticks, not to dodge.seconds.
 ## With no direction it goes where the hero faces.
 func play_dodge(kind: StringName, direction: Vector3, distance: float) -> HeroDodge:
 	var toward := LocomotionMath.flat(direction)
@@ -569,6 +573,7 @@ func _advance_feet(delta: float, last_root: Vector3, last_yaw: float) -> void:
 			var old := _follow_clip(foot, side, _scratch, last_root, last_yaw)
 			old_foot = old.foot
 			old_toes = old.toes
+			foot.change_clip()
 		var before := foot.clip_position
 		var clip := _follow_clip(foot, side, _clip_pose, _root, hips_yaw)
 		var after := foot.clip_position
@@ -584,6 +589,9 @@ func _advance_feet(delta: float, last_root: Vector3, last_yaw: float) -> void:
 				var part := dodge.clip
 				var until := part.until_landing(side, phase) * part.length
 				_follow_window(side, part.is_planted(side, phase), 0.0, until, path_yaw)
+				if dodge.is_hidden():
+					# Out of sight on the way to where a blink ends: nothing to land on.
+					foot.until_landing = INF
 		if _cut:
 			foot.reset(foot.clip_position, hips_yaw, clip)
 		if foot.mode == HeroFoot.Mode.STEP and foot.step_progress < 0.6:
