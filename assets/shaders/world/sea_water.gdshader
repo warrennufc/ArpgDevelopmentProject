@@ -24,7 +24,7 @@ uniform vec3 shallow_color : source_color = vec3(0.17, 0.2, 0.195);
 uniform vec3 foam_color : source_color = vec3(0.66, 0.7, 0.72);
 uniform vec3 sky_color : source_color = vec3(0.42, 0.47, 0.52);
 uniform vec3 wet_color : source_color = vec3(0.17, 0.165, 0.155);
-uniform float reflect_strength = 0.62;
+uniform float reflect_strength = 0.72;
 uniform float wave_height = 0.22;
 
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
@@ -96,7 +96,8 @@ vec4 mirror(vec3 from, vec3 dir, mat4 proj, mat4 inv_proj) {
 // Thin wandering threads, the lace foam leaves as it thins.
 float threads(vec2 p, float width) {
 	vec2 q = p + (vec2(noise(p * 1.3), noise(p * 1.3 + 31.0)) - 0.5) * 1.1;
-	return smoothstep(width, 0.0, abs(noise(q * 1.15) - 0.5)) + 0.7 * smoothstep(width, 0.0, abs(noise(q * 2.3 + 9.0) - 0.5));
+	float torn = smoothstep(0.38, 0.72, noise(p * 0.9 + 50.0));
+	return torn * (smoothstep(width, 0.0, abs(noise(q * 1.15) - 0.5)) + 0.7 * smoothstep(width, 0.0, abs(noise(q * 2.3 + 9.0) - 0.5)));
 }
 
 // Long bands of sky lying between the swells.
@@ -135,11 +136,11 @@ void fragment() {
 		vec2 s = UV2;
 		float bend = noise(vec2(s.x * 0.12 - t * 0.05, s.y * 0.4)) * 2.0;
 		float slick = noise(vec2(s.x * 0.3 - t * 0.12, s.y * 0.7 + bend)) * 0.65 + noise(p * vec2(1.1, 1.1) + slope * 1.5) * 0.35;
-		float scum = smoothstep(0.03, 0.0, abs(noise(vec2(s.x * 0.2 - t * 0.14, s.y * 0.8 + bend + 9.0)) - 0.5));
+		float scum = smoothstep(0.07, 0.0, abs(noise(vec2(s.x * 0.2 - t * 0.14, s.y * 0.8 + bend + 9.0)) - 0.5));
 		scum *= smoothstep(0.45, 0.75, noise(vec2(s.x * 0.45 - t * 0.12, s.y * 1.5 + 4.0)));
-		foam = scum * 0.42;
+		foam = scum * 0.2 * smoothstep(0.3, 0.7, noise(p * 2.4));
 		water = mix(deep_color, shallow_color, smoothstep(-3.2, 0.2, sd) * 0.8);
-		sheen = 0.32 + 0.36 * smoothstep(0.35, 0.7, slick);
+		sheen = 0.22 + 0.34 * smoothstep(0.35, 0.7, slick);
 		slope *= mix(0.7, 0.35, slick);
 		// The ragged waterline, kept clear of the terrain's own 1 m steps.
 		float line = -0.05 + (noise(p * 0.6) - 0.5) * 0.7 + (noise(p * 2.2) - 0.5) * 0.25 + sin(t * 0.7 + s.x * 0.4) * 0.05;
@@ -216,11 +217,14 @@ void fragment() {
 	}
 
 	foam = clamp(foam, 0.0, 1.0);
+	if (film && max(alpha, foam) < 0.01) {
+		discard; // most of the film is dry sand: skip its reflection march
+	}
 	vec3 light = sky_color * sheen * 0.42;
 	float mir = mirror_amount * (1.0 - foam) * alpha;
 	if (mir > 0.03) {
 		vec3 n = normalize(vec3(slope.x * 0.05 + rings.x * 0.08, 1.0, slope.y * 0.05 + rings.y * 0.08));
-		vec3 dir = reflect(-VIEW, normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz));
+		vec3 dir = reflect(-eye_dir(VIEW, PROJECTION_MATRIX), normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz));
 		vec4 hit = mirror(VERTEX, dir, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
 		light = mix(light, hit.rgb * 0.32, hit.a * min(mirror_amount * 1.45, 1.0));
 		water *= 1.0 - 0.9 * hit.a * mirror_amount;

@@ -41,7 +41,9 @@ func tune_environment(
 	sky.ground_bottom_color = Color(0.05, 0.07, 0.11)
 	env.ambient_light_color = Color(0.44, 0.49, 0.58)
 	env.ambient_light_sky_contribution = 0.35
-	env.ambient_light_energy = 0.7
+	env.ambient_light_energy = 0.8
+	# The water shader mirrors for itself: engine SSR finds nothing at this camera.
+	env.ssr_enabled = false
 	env.tonemap_exposure = 1.0
 	# The camera sits 40 m off, so even thin fog lays an even grey veil over the
 	# whole frame: keep it low, dark and blue, and let the mist banks do the work.
@@ -86,7 +88,7 @@ func _grade() -> GradientTexture1D:
 	g.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC
 	g.set_color(0, Color(0.024, 0.034, 0.054))
 	g.set_color(1, Color(1.0, 0.985, 0.96))
-	g.add_point(0.2, Color(0.145, 0.158, 0.185))
+	g.add_point(0.2, Color(0.165, 0.176, 0.198))
 	g.add_point(0.45, Color(0.415, 0.42, 0.43))
 	g.add_point(0.75, Color(0.77, 0.765, 0.755))
 	var t := GradientTexture1D.new()
@@ -117,7 +119,42 @@ func build_fires(builder: Object, holder: Node) -> void:
 				_gate_lanterns(id)
 	_waypoint_ember()
 	_bake_flicker()
+	_sky_fill()
+	_straw_grass()
 	CoastContact.new().build(b)
+
+
+func _sky_fill() -> void:
+	## The open western sky behind the camera: a weak, shadowless blue light that
+	## keeps form on whatever faces the player, heroes and mobs above all.
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-28.0, 62.0, 0.0)
+	fill.light_color = Color(0.62, 0.72, 0.9)
+	fill.light_energy = 0.24
+	fill.light_specular = 0.0
+	fill.light_volumetric_fog_energy = 0.0
+	fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	fill.set_meta("why", "open sky behind the camera")
+	b.add(_lamps, fill, "SkyFill")
+
+
+func _straw_grass() -> void:
+	## Winter marram is straw gold and lets light through; without that its blades
+	## go black against the sand and compete with the mobs.
+	var done := {}
+	for n in b.zroot.get_node("Foliage").get_children():
+		var mmi := n as MultiMeshInstance3D
+		if mmi == null or mmi.multimesh == null:
+			continue
+		var mesh := mmi.multimesh.mesh
+		var m := mesh.surface_get_material(0) as StandardMaterial3D
+		if m == null or done.has(mesh) or m.cull_mode != BaseMaterial3D.CULL_DISABLED:
+			continue
+		done[mesh] = true
+		m.albedo_color = Color(1.06, 1.0, 0.88)
+		m.backlight_enabled = true
+		m.backlight = Color(0.13, 0.125, 0.09)
+		ResourceSaver.save(mesh, mesh.resource_path)
 
 
 func _camp_fire(id: String, p: Vector3) -> void:
@@ -170,11 +207,11 @@ func _tower_fire(id: String, lm: Dictionary) -> void:
 	# The spill down the knoll: a wide cone out of the door, dying off softly.
 	var spill := SpotLight3D.new()
 	spill.position = door + out * 0.6 + Vector3(0, 0.4, 0)
-	var aim := (out + Vector3(0, -0.75, 0)).normalized()
+	var aim := (out + Vector3(0, -1.15, 0)).normalized()
 	spill.basis = Basis.looking_at(aim, Vector3.UP)
 	spill.light_color = FIRE
 	spill.light_energy = 2.2
-	spill.spot_range = 12.0
+	spill.spot_range = 9.0
 	spill.spot_attenuation = 1.0
 	spill.spot_angle = 62.0
 	spill.spot_angle_attenuation = 0.45

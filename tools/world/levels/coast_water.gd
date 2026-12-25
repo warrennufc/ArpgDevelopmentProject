@@ -7,6 +7,8 @@ extends RefCounted
 const SEA_SHADER := "res://assets/shaders/world/sea_water.gdshader"
 const MIST_SHADER := "res://assets/shaders/world/coast_mist.gdshader"
 const CHUNK := 40
+## How thick the ground mist lies on dry land; the water has 1.
+const LAND_MIST := 0.22
 ## Draw order of the see-through layers, back to front (rain and smoke are 0).
 const PRIORITY := {"sea": -12, "sea_film": -11, "channel": -10, "channel_film": -9, "mist": -4}
 const QUAD := [
@@ -29,6 +31,7 @@ func build_sea(builder: Object) -> void:
 	var holder: Node = b.add(b.zroot, Node3D.new(), "Sea")
 	var lvl := float(b.z["sea"]["level"])
 	_build_open_sea(holder, lvl)
+	_build_apron(holder, lvl)
 	_build_sea_film(holder, lvl)
 	for pl in b.z["pools"]:
 		_build_channel(holder, pl)
@@ -118,8 +121,9 @@ func _build_open_sea(holder: Node, lvl: float) -> void:
 	var y1 := float(b.by1)
 	var rects: Array[Rect2] = [
 		Rect2(x0 - far, y0 - far, far, (y1 - y0) + far * 2.0),
-		Rect2(x0, y1, (x1 - x0) * 0.6, far),
-		Rect2(x0, y0 - far, (x1 - x0) * 0.3, far),
+		Rect2(x1, y0 - far, far, (y1 - y0) + far * 2.0),
+		Rect2(x0, y1, x1 - x0, far),
+		Rect2(x0, y0 - far, x1 - x0, far),
 	]
 	for rc in rects:
 		for q: Vector2 in QUAD:
@@ -134,6 +138,54 @@ func _build_open_sea(holder: Node, lvl: float) -> void:
 	smi.mesh = skirt
 	smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	b.add(holder, smi, "Skirt")
+
+
+func _build_apron(holder: Node, lvl: float) -> void:
+	## Carries the ground on past the zone's bounds wherever its rim is land, so a
+	## camera near the rim sees more dune and never the end of the world.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var reach := 50.0
+	var x0: int = b.bx0
+	var y0: int = b.by0
+	var x1: int = b.bx1
+	var y1: int = b.by1
+	# Each side: first corner, step along it (terrain on its left), length, way out.
+	var sides := [
+		[Vector2(x0, y0), Vector2(1, 0), x1 - x0, Vector2(0, -1)],
+		[Vector2(x1, y0), Vector2(0, 1), y1 - y0, Vector2(1, 0)],
+		[Vector2(x1, y1), Vector2(-1, 0), x1 - x0, Vector2(0, 1)],
+		[Vector2(x0, y1), Vector2(0, -1), y1 - y0, Vector2(-1, 0)],
+	]
+	for side: Array in sides:
+		var along: Vector2 = side[1]
+		var out: Vector2 = side[3]
+		var count: int = side[2]
+		for k in range(count):
+			var a: Vector2 = side[0] + along * k
+			var c := a + along
+			if minf(b.h_at(a.x, a.y), b.h_at(c.x, c.y)) < lvl:
+				continue
+			# Corners fan out so two neighbouring sides meet.
+			var fan_a := along * (-reach if k == 0 else 0.0)
+			var fan_c := along * (reach if k == count - 1 else 0.0)
+			var rim := [a, a + out * reach + fan_a, c + out * reach + fan_c, c]
+			for i: int in [0, 2, 1, 0, 3, 2]:
+				var v: Vector2 = rim[i]
+				var foot := a if i < 2 else c
+				st.set_color(b.dresser.terrain_color(b, int(foot.x), int(foot.y)))
+				st.set_normal(Vector3.UP)
+				st.add_vertex(w3(v.x, v.y, b.h_at(foot.x, foot.y)))
+	st.index()
+	var mesh := st.commit()
+	if mesh.get_surface_count() == 0:
+		return
+	mesh.surface_set_material(0, load("%s/terrain_material.res" % b.out_dir))
+	b.save_res(mesh, "land_apron")
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.add(holder, mi, "LandApron")
 
 
 func _build_sea_film(holder: Node, lvl: float) -> void:
@@ -185,11 +237,14 @@ func _stream(circles: Array, p: Vector2) -> Vector3:
 	## union: signed distance to its edge, metres along it, metres across it.
 	var best := Vector3(1e9, 0, 0)
 	var run := 0.0
+	if circles.size() == 1:
+		var off1 := p - Vector2(circles[0][0], circles[0][1])
+		return Vector3(off1.length() - float(circles[0][2]), off1.x, off1.y)
 	for k in range(circles.size() - 1):
 		var a := Vector2(circles[k][0], circles[k][1])
 		var c := Vector2(circles[k + 1][0], circles[k + 1][1])
 		var ab := c - a
-		var u := clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+		var u := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
 		var off := p - (a + ab * u)
 		var d := off.length() - lerpf(circles[k][2], circles[k + 1][2], u)
 		if d < best.x:
@@ -262,11 +317,15 @@ func _build_channel(holder: Node, pl: Dictionary) -> void:
 					st.add_vertex(w3(v.x, v.y, h))
 	water.index()
 	var mesh := water.commit()
+	if mesh.get_surface_count() == 0:
+		return
 	mesh.surface_set_material(0, _material("water_%s_material" % pl["name"], lvl, true, false))
 	b.save_res(mesh, "water_%s" % pl["name"])
 	node.mesh = mesh
 	film.index()
 	var fmesh := film.commit()
+	if fmesh.get_surface_count() == 0:
+		return
 	fmesh.surface_set_material(0, _material("film_%s_material" % pl["name"], lvl, true, true))
 	b.save_res(fmesh, "film_%s" % pl["name"])
 	var mi := MeshInstance3D.new()
@@ -280,27 +339,51 @@ func _build_channel(holder: Node, pl: Dictionary) -> void:
 
 func _build_mist(holder: Node, lvl: float) -> void:
 	## Two drifting sheets of low mist over the sea and the channels, thinning a
-	## few metres inland. They fade where they meet the ground, so no edge shows.
+	## few metres inland, and one thin sheet over level walked land. They fade
+	## where they meet the ground, so no edge shows.
 	var m := ShaderMaterial.new()
 	m.shader = load(MIST_SHADER) as Shader
 	m.render_priority = PRIORITY["mist"]
 	b.save_res(m, "mist_sheet_material")
 	var chunks := {}
 	var step := 2
-	for layer in range(2):
+	for layer in range(3):
+		var land := layer == 2
 		for y in range(b.by0, b.by1, step):
 			for x in range(b.bx0, b.bx1, step):
 				var c := _mist_at(x + 1.0, y + 1.0, lvl)
+				if land:
+					c = _land_mist_at(x + 1.0, y + 1.0)
 				if c.x <= 0.0:
 					continue
 				var st := _tool(chunks, x, y)
 				for q: Vector2 in QUAD:
 					var v := q * step + Vector2(x, y)
-					var a := _mist_at(v.x, v.y, lvl)
-					st.set_color(Color(a.x, float(layer), 0))
+					var a := _land_mist_at(v.x, v.y) if land else _mist_at(v.x, v.y, lvl)
+					st.set_color(Color(a.x, 0.5 if land else float(layer), 0))
 					st.set_normal(Vector3.UP)
-					st.add_vertex(w3(v.x, v.y, a.y + 0.9 + layer * 0.7))
+					st.add_vertex(w3(v.x, v.y, a.y + (0.9 if land else 0.9 + layer * 0.7)))
 	_commit(chunks, holder, m, "MistSheet")
+
+
+func _land_mist_at(x: float, y: float) -> Vector2:
+	## Thin ground mist on level walked land only: on a bank the sheet would fold
+	## and show its facets. Water has its own sheets.
+	var lo := 1e9
+	var hi := -1e9
+	for o: Vector2 in [
+		Vector2(-3, -3), Vector2(3, -3), Vector2(3, 3), Vector2(-3, 3), Vector2.ZERO
+	]:
+		var h := _ground(x + o.x, y + o.y)
+		lo = minf(lo, h)
+		hi = maxf(hi, h)
+	var a := 1.0 - smoothstep(0.35, 0.9, hi - lo)
+	a *= 1.0 - smoothstep(-1.0, 3.0, float(b.lerp_field(b.sd_walk, x, y)))
+	a *= (
+		smoothstep(2.0, 8.0, _sea_d(x, y))
+		* smoothstep(1.5, 5.0, float(b.lerp_field(b.sd_pool, x, y)))
+	)
+	return Vector2(a * LAND_MIST, _ground(x, y))
 
 
 func _mist_at(x: float, y: float, sea_level: float) -> Vector2:

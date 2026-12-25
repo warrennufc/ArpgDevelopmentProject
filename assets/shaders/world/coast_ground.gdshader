@@ -71,10 +71,12 @@ void fragment() {
 	col *= 1.0 - 0.28 * shade;
 	col = mix(col, mix(vec3(0.16, 0.165, 0.17), vec3(0.42, 0.41, 0.38), step(0.96, pick)), stone * 0.8);
 
-	float soak = clamp(max(smoothstep(0.35, 0.95, wet), damp * 0.7), 0.0, 1.0);
+	float soak = clamp(max(smoothstep(0.35, 0.95, wet), damp * 0.3), 0.0, 1.0);
 	col = mix(col, col * wet_tint * 0.6, soak);
 	// Storm light: the sand holds little of its own warmth.
-	col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * vec3(0.98, 1.0, 1.03), 0.3 * sand) * mix(1.0, 0.86, sand);
+	col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * vec3(0.98, 1.0, 1.03), 0.1 * sand) * mix(1.0, 0.86, sand);
+	// Winter turf: keep it dull so the only strong green is the hostile one.
+	col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * vec3(1.06, 1.0, 0.88), 0.45 * (1.0 - sand));
 	float ripple_n = cos(phase) * ridge * patches * (1.0 - pool);
 
 	vec3 n = NORMAL;
@@ -109,7 +111,7 @@ void fragment() {
 void light() {
 	float facing = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
 	DIFFUSE_LIGHT += facing * ATTENUATION * LIGHT_COLOR / PI;
-	vec3 mirrored = reflect(-VIEW, NORMAL);
+	vec3 mirrored = reflect(-eye_dir(VIEW, PROJECTION_MATRIX), NORMAL);
 	float along = clamp(dot(mirrored, LIGHT), 0.0, 1.0);
 	// Fires and lamps smear wide across rain-struck puddles; the storm sun only
 	// leaves a faint glint, so the wet sand never flares white.

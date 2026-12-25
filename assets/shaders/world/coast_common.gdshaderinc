@@ -2,7 +2,13 @@
 // sand and the mist so waves, swash and rain agree with each other. Original work.
 
 const float WAVE_LEN = 7.5; // metres between breakers
-const float WAVE_TIME = 7.0; // seconds between breakers
+const float WAVE_TIME = 7.2; // seconds between breakers; divides TIME's 3600 s wrap evenly
+
+// Toward the eye. Godot's VIEW fans out from the camera's centre even when the
+// camera is orthographic, which would skew reflections toward the screen edges.
+vec3 eye_dir(vec3 view, mat4 proj) {
+	return proj[3][3] > 0.5 ? vec3(0.0, 0.0, 1.0) : view;
+}
 
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
