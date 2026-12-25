@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="KeyedMove" format=3]
+
+[ext_resource type="Script" path="res://scripts/animation/keyed_move.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/animation/move_track.gd" id="2"]
+
+[sub_resource type="Resource" id="body_pos"]
+script = ExtResource("2")
+channel = 0
+times = PackedFloat32Array(0, 0.066, 0.13, 0.26, 0.42, 0.7)
+values = PackedVector3Array(0, 0, 0, 0, 0.05, 0.2, 0, -0.06, 0.23, 0, -0.1, 0.1, 0, 0.015, -0.03, 0, 0, 0)
+
+[sub_resource type="Resource" id="body_rot"]
+script = ExtResource("2")
+channel = 1
+times = PackedFloat32Array(0, 0.066, 0.13, 0.28, 0.45, 0.7)
+values = PackedVector3Array(0, 0, 0, 15, 0, 0, 17, 0, 0, -6, 0, 0, 2, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="shell_rot"]
+script = ExtResource("2")
+channel = 11
+times = PackedFloat32Array(0, 0.05, 0.13, 0.21, 0.29, 0.38, 0.5)
+values = PackedVector3Array(0, 0, 0, 10, 3, 2, 13, 3, 2, -5, -1, -1, 4, 0, 0, -2, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="shell_pos"]
+script = ExtResource("2")
+channel = 10
+times = PackedFloat32Array(0, 0.066, 0.15, 0.22, 0.27, 0.34)
+values = PackedVector3Array(0, 0, 0, 0, 0.06, 0.06, 0, 0.03, 0.05, 0, 0, 0, 0, 0.015, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="arm_l_pos"]
+script = ExtResource("2")
+channel = 5
+times = PackedFloat32Array(0, 0.08, 0.2, 0.45)
+values = PackedVector3Array(0, 0, 0, -0.12, 0.18, -0.12, -0.08, 0.02, 0.02, 0, 0, 0)
+
+[sub_resource type="Resource" id="arm_r_pos"]
+script = ExtResource("2")
+channel = 6
+times = PackedFloat32Array(0, 0.08, 0.2, 0.45)
+values = PackedVector3Array(0, 0, 0, 0.12, 0.22, -0.12, 0.08, 0.03, 0.02, 0, 0, 0)
+
+[sub_resource type="Resource" id="grip"]
+script = ExtResource("2")
+channel = 9
+times = PackedFloat32Array(0, 0.07, 0.25, 0.5)
+values = PackedVector3Array(0, 0, 0, 0.7, 0.8, 0, 0.2, 0.2, 0, 0, 0, 0)
+
+[resource]
+script = ExtResource("1")
+name = &"hit_heavy"
+duration = 0.7
+contact_time = -1
+pivot = Vector3(0, 0.3, 0.1)
+directional = true
+tracks = Array[ExtResource("2")]([SubResource("body_pos"), SubResource("body_rot"), SubResource("shell_rot"), SubResource("shell_pos"), SubResource("arm_l_pos"), SubResource("arm_r_pos"), SubResource("grip")])
