@@ -58,6 +58,16 @@ func _turfness(x: float, y: float) -> float:
 			var r := Vector2(cl["radii"][0], cl["radii"][1]) * 1.35
 			var e := Vector2((x - c.x) / r.x, (y - c.y) / r.y).length()
 			t = maxf(t, 1.0 - smoothstep(0.75, 1.0, e))
+	# Tracks over grazed ground ("turf": true on the path) are turf, not beach.
+	for path in b.z["paths"]:
+		if t >= 1.0 or not path.get("turf", false):
+			continue
+		var pts: Array = path["points"]
+		for i in range(pts.size() - 1):
+			var a := Vector2(pts[i][0], pts[i][1])
+			var c := Vector2(pts[i + 1][0], pts[i + 1][1])
+			var d: float = b.seg_closest(Vector2(x, y), a, c).x
+			t = maxf(t, 1.0 - smoothstep(5.0, 9.0, d))
 	return t
 
 
@@ -126,6 +136,8 @@ func build(builder: Object) -> void:
 		_build_landmark(props, lm)
 	for t in b.z["togher"]:
 		_build_crossing(props, t)
+	for w in b.z.get("field_walls", []):
+		_field_wall(props, w)
 	b.call("_build_waypoint_stone", props)
 
 
@@ -280,6 +292,7 @@ func _build_plants(holder: Node) -> void:
 				)
 		elif turf_v > 0.6 and rng.randf() < 0.12:
 			lists["turf"].append(b.call("_ground_xf", x, y, rng.randf_range(0.6, 1.0), yaw, 0.02))
+	_reed_beds(lists["reeds"])
 	b.call("_scatter", holder, "Marram", marram, lists["marram"], false)
 	b.call("_scatter", holder, "MarramTall", marram_tall, lists["marram_tall"], false)
 	b.call("_scatter", holder, "SeaReeds", reeds, lists["reeds"], false)
@@ -297,6 +310,25 @@ func _build_plants(holder: Node) -> void:
 			]
 		)
 	)
+
+
+func _reed_beds(reeds: Array) -> void:
+	## Reeds standing in the margin of a pool marked "reeds": thick clumps with
+	## gaps, so the pool reads as a slack and not a cut basin.
+	for pl in b.z["pools"]:
+		if not pl.get("reeds", false):
+			continue
+		for c in pl["circles"]:
+			for k in range(26):
+				var a := rng.randf() * TAU
+				var r: float = float(c[2]) + rng.randf_range(-1.3, 0.35)
+				var p := Vector2(c[0], c[1]) + Vector2(cos(a), sin(a)) * r
+				var edge: float = b.lerp_field(b.sd_pool, p.x, p.y)
+				var clump: float = b.noise.get_noise_2d(p.x * 9.0, p.y * 9.0)
+				if edge < -1.3 or edge > 0.5 or clump < -0.12:
+					continue
+				var size := rng.randf_range(0.55, 0.95)
+				reeds.append(b.call("_ground_xf", p.x, p.y, size, rng.randf() * TAU, 0.05))
 
 
 func _build_shore_litter(holder: Node) -> void:
@@ -439,7 +471,7 @@ func _build_machair_and_cliff(holder: Node) -> void:
 				lists["stone"].append(
 					b.call("_ground_xf", x, y, rng.randf_range(0.6, 1.5), yaw, 0.08)
 				)
-		elif s > 1.5 and h > 3.0 and rng.randf() < 0.07 and _near_cliff_path(x, y):
+		elif s > 1.5 and h > 3.0 and rng.randf() < 0.16 and _near_cliff_path(x, y):
 			# Columns only where they stand behind the floor, never in front of it.
 			var clear: float = b.call("_view_clearance", x, y)
 			if clear > 8.0 and _behind_floor(x, y, 12.0):
@@ -515,6 +547,58 @@ func _booley(holder: Node, id: String, x: float, y: float) -> void:
 		_xf(x, y, rng.randf() * 360.0, 0.1),
 		b.call("_cyl", 2.2, 1.0),
 		Transform3D(Basis(), Vector3(0, 0.5, 0))
+	)
+
+
+func _field_wall(holder: Node, w: Array) -> void:
+	## A waist-high drystone field wall between two plan points ("field_walls" in
+	## the layout), one end tumbled. It splits a fight into lanes; the layout's
+	## "obstacles" circles keep the navmesh off it.
+	var a := Vector2(w[0], w[1])
+	var c := Vector2(w[2], w[3])
+	var along := (c - a).normalized()
+	var side := Vector2(-along.y, along.x)
+	var mid := (a + c) * 0.5
+	var length := a.distance_to(c)
+	var name_id := "wall_%d_%d" % [roundi(mid.x), roundi(mid.y)]
+	rng.seed = hash(name_id)
+	var ground: float = b.h_at(mid.x, mid.y)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for course in range(4):
+		var step := 0.5 if course < 3 else 0.3
+		var n := int(length / step)
+		for k in range(n + 1):
+			var t := clampf((k + 0.5 * (course % 2)) / n, 0.0, 1.0)
+			# The far end has fallen: each course stops a little sooner.
+			if t > 1.0 - course * 0.09 or (course == 3 and rng.randf() < 0.12):
+				continue
+			for face in [-1.0, 1.0] if course < 3 else [0.0]:
+				var off: float = face * (0.2 - course * 0.03) + rng.randf_range(-0.03, 0.03)
+				var p := a.lerp(c, t) + side * off
+				var y: float = b.h_at(p.x, p.y) - ground + 0.1 + course * 0.24
+				var size := Vector3(0.3, 0.15, 0.2) if course < 3 else Vector3(0.12, 0.2, 0.26)
+				var tone := STONE.lerp(Color(0.27, 0.26, 0.22), rng.randf()).lerp(
+					TURF, 0.25 if course == 0 else 0.0
+				)
+				var o := w3(p.x - mid.x, p.y - mid.y, y)
+				b.call("_blob", st, o, size * rng.randf_range(0.85, 1.15), tone, 0.2, 0)
+	# Stones fallen from the tumbled end, lying in the grass.
+	for k in range(7):
+		var p := c + along * rng.randf_range(-0.9, 0.3) + side * rng.randf_range(-0.9, 0.9)
+		var o := w3(p.x - mid.x, p.y - mid.y, b.h_at(p.x, p.y) - ground + 0.05)
+		b.call("_blob", st, o, Vector3(0.22, 0.13, 0.18), STONE * 0.9, 0.25, 0)
+	var mesh: Mesh = b.call("_finish", st, _stone(), "mesh_%s" % name_id)
+	var box := BoxShape3D.new()
+	box.size = Vector3(length, 2.0, 0.6)
+	b.call(
+		"_prop_body",
+		holder,
+		"Field_%s" % name_id,
+		mesh,
+		_xf(mid.x, mid.y, 90.0),
+		box,
+		Transform3D(Basis(Vector3.UP, atan2(along.y, along.x)), Vector3(0, 0.6, 0))
 	)
 
 
@@ -698,7 +782,7 @@ func _build_landmark(holder: Node, lm: Dictionary) -> void:
 		"fish_weir":
 			_weir(holder, id, x, y)
 		"galley_ribs":
-			_ribs(holder, id, x, y)
+			_ribs(holder, id, x, y, lm.get("solid", false))
 		"round_tower":
 			_round_tower(holder, id, x, y)
 		"rag_tree":
@@ -812,6 +896,8 @@ func _hulk(holder: Node, id: String, x: float, y: float, yaw: float) -> void:
 	_hull(st, 18.0, 4.4, 2.0, [[1, 0.35, 0.6, 2, 5], [-1, 0.8, 1.0, 0, 3]], 302)
 	var mesh: Mesh = b.call("_finish", st, _wood(), "mesh_%s" % id)
 	var xf := _xf(x, y, yaw, -0.3, Vector3(0, 0, -4.0))
+	# The hold is flooded: the hull rests on the beach round the pool, not in it.
+	xf.origin.y = float(b.lerp_field(b.floor_h, x, y)) + 0.3
 	xf.basis = xf.basis * Basis(Vector3(1, 0, 0), deg_to_rad(22.0))
 	var box := BoxShape3D.new()
 	box.size = Vector3(16.5, 2.6, 3.8)
@@ -1221,8 +1307,9 @@ func _build_crossing(holder: Node, t: Dictionary) -> void:
 	b.call("_prop_body", holder, "Crossing_%s" % t["name"], mesh, Transform3D(basis, o))
 
 
-func _ribs(holder: Node, id: String, x: float, y: float) -> void:
+func _ribs(holder: Node, id: String, x: float, y: float, solid: bool) -> void:
 	## An older wreck: keel, a few ribs and the stem post listing on the bank.
+	## "solid" ones stand on the floor as cover.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	b.call(
@@ -1259,7 +1346,14 @@ func _ribs(holder: Node, id: String, x: float, y: float) -> void:
 		5
 	)
 	var mesh: Mesh = b.call("_finish", st, _wood(), "mesh_%s" % id)
-	b.call("_prop_body", holder, "LM_%s" % id, mesh, _xf(x, y, -40.0, 0.3, Vector3(-8.0, 0, 0)))
+	var box: BoxShape3D = null
+	if solid:
+		box = BoxShape3D.new()
+		box.size = Vector3(12.0, 2.4, 2.4)
+	var xf := _xf(x, y, -40.0, -0.25 if solid else 0.3, Vector3(-8.0, 0, 0))
+	b.call(
+		"_prop_body", holder, "LM_%s" % id, mesh, xf, box, Transform3D(Basis(), Vector3(0, 0.8, 0))
+	)
 
 
 func _round_tower(holder: Node, id: String, x: float, y: float) -> void:
@@ -1473,24 +1567,60 @@ func _banner(holder: Node, id: String, x: float, y: float) -> void:
 	b.call("_prop_body", holder, "LM_%s_light" % id, g, _xf(x, y, 40.0, 0.0))
 
 
+func _hipped_thatch(st: SurfaceTool, eaves: Vector3, size: Vector3) -> void:
+	## A hipped straw roof: half-length, rise and half-depth in size; two bands
+	## of tone so the weathered ridge reads lighter than the wet eaves.
+	var low := Color(0.2, 0.17, 0.11)
+	var high := Color(0.38, 0.32, 0.21)
+	var ridge := size.x - size.z * 0.8
+	var ring := [
+		Vector3(-size.x, 0, size.z),
+		Vector3(size.x, 0, size.z),
+		Vector3(size.x, 0, -size.z),
+		Vector3(-size.x, 0, -size.z)
+	]
+	var top := [
+		Vector3(-ridge, size.y, 0),
+		Vector3(ridge, size.y, 0),
+		Vector3(ridge, size.y, 0),
+		Vector3(-ridge, size.y, 0)
+	]
+	for k in range(4):
+		var k2 := (k + 1) % 4
+		for band in range(5):
+			var v := [
+				(ring[k] as Vector3).lerp(top[k], band / 5.0),
+				(ring[k2] as Vector3).lerp(top[k2], band / 5.0),
+				(ring[k2] as Vector3).lerp(top[k2], (band + 1) / 5.0),
+				(ring[k] as Vector3).lerp(top[k], (band + 1) / 5.0)
+			]
+			for j in [0, 2, 1, 0, 3, 2]:
+				var tone := low.lerp(high, (band + (1.0 if j >= 2 else 0.0)) / 5.0)
+				st.set_color(tone * (0.9 + 0.1 * (band % 2)))
+				st.add_vertex(eaves + v[j])
+
+
 func _gate(holder: Node, id: String, x: float, y: float) -> void:
 	## Ballywrack's bawn wall and gate on the clifftop: rubble wall with a
 	## timber gate, a lantern on the post and a thatched cabin roof beyond.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# The zone is on the local +z side; the clachan lies beyond, on -z.
+	var xf := _xf(x, y, 135.0, 0.1)
+	var ground := func(at: Vector3) -> float:
+		var w := xf * at
+		return float(b.h_at(w.x, -w.z)) - xf.origin.y
 	for sd in [-1.0, 1.0]:
-		for k in range(10):
-			var u: float = sd * (1.8 + k * 1.1)
-			var hh := 2.1 - k * 0.04 + rng.randf_range(-0.1, 0.1)
-			_box(
-				st,
-				Transform3D(
-					Basis(Vector3.UP, rng.randf_range(-0.04, 0.04)),
-					Vector3(u, hh * 0.5 - 0.3, -absf(u) * 0.25)
-				),
-				Vector3(1.15, hh, 0.9),
-				STONE.lerp(Color(0.3, 0.3, 0.28), rng.randf())
-			)
+		for course in range(7):
+			for k in range(20):
+				var u: float = sd * (1.9 + (k + 0.5 * (course % 2)) * 0.56)
+				if course == 6 and rng.randf() < 0.25:
+					continue
+				var thick := 0.42 - course * 0.03
+				var o := Vector3(u, 0.0, -absf(u) * 0.25 + rng.randf_range(-0.05, 0.05))
+				o.y = float(ground.call(o)) + 0.05 + course * 0.31
+				var tone := STONE.lerp(Color(0.27, 0.26, 0.23), rng.randf())
+				b.call("_blob", st, o, Vector3(0.36, 0.2, thick), tone, 0.2, 0)
 		_box(
 			st, Transform3D(Basis(), Vector3(sd * 1.5, 1.1, 0)), Vector3(0.5, 2.8, 0.5), STONE * 0.9
 		)
@@ -1500,26 +1630,11 @@ func _gate(holder: Node, id: String, x: float, y: float) -> void:
 		Vector3(1.4, 1.9, 0.12),
 		OAK.lerp(TAR, 0.4)
 	)
-	# Cabin beyond the wall: rounded rubble walls, hipped thatch.
-	var cab := Vector3(-3.0, 0.0, -7.0)
-	b.call(
-		"_blob",
-		st,
-		cab + Vector3(0, 0.9, 0),
-		Vector3(3.2, 1.0, 2.2),
-		Color(0.45, 0.44, 0.4),
-		0.08,
-		1
-	)
-	b.call(
-		"_blob",
-		st,
-		cab + Vector3(0, 2.2, 0),
-		Vector3(3.5, 1.2, 2.5),
-		Color(0.3, 0.25, 0.16),
-		0.15,
-		1
-	)
+	# Cabin beyond the wall: rubble walls and a hipped thatch, its window lit.
+	var cab := Vector3(-3.4, 0.0, -6.0)
+	cab.y = float(ground.call(cab)) - 0.3
+	_box(st, Transform3D(Basis(), cab + Vector3(0, 1.1, 0)), Vector3(6.4, 2.2, 4.0), STONE * 1.1)
+	_hipped_thatch(st, cab + Vector3(0, 2.1, 0), Vector3(3.7, 2.0, 2.5))
 	var mesh: Mesh = b.call("_finish", st, _stone(), "mesh_%s" % id)
 	var box := BoxShape3D.new()
 	box.size = Vector3(24.0, 3.0, 1.2)
@@ -1528,7 +1643,7 @@ func _gate(holder: Node, id: String, x: float, y: float) -> void:
 		holder,
 		"LM_%s" % id,
 		mesh,
-		_xf(x, y, -45.0, 0.1),
+		xf,
 		box,
 		Transform3D(Basis(), Vector3(0, 1.0, -1.5))
 	)
@@ -1546,7 +1661,7 @@ func _gate(holder: Node, id: String, x: float, y: float) -> void:
 	b.call(
 		"_blob",
 		lst,
-		cab + Vector3(1.2, 1.0, 2.15),
+		cab + Vector3(1.2, 1.2, 2.03),
 		Vector3(0.25, 0.25, 0.06),
 		Color(1.0, 0.55, 0.22),
 		0.05,
@@ -1554,7 +1669,7 @@ func _gate(holder: Node, id: String, x: float, y: float) -> void:
 	)
 	var lm: StandardMaterial3D = b.mat("coast_flame", Color.WHITE, 1.0, Color(1.0, 0.45, 0.14), 3.2)
 	var lantern: Mesh = b.call("_finish", lst, lm, "mesh_%s_lantern" % id)
-	b.call("_prop_body", holder, "LM_%s_lantern" % id, lantern, _xf(x, y, -45.0, 0.1))
+	b.call("_prop_body", holder, "LM_%s_lantern" % id, lantern, xf)
 
 
 # --- atmosphere -----------------------------------------------------------------

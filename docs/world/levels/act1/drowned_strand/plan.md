@@ -21,10 +21,10 @@ The Drowned Strand is where the game starts. The hero wakes beside the wreck of 
 
 ## Size
 
-- Bounds are 260 x 292 m. Walkable ground is 6,050 m² (8%); the rest is sea, channels, marram dunes and cliff.
-- The main road is 314 m as drawn, and about **301 m** to walk from the entrance to the exit on the walk mask. The two side branches (the second hulk and the Herald's inlet) add about 90 m.
-- **19 pack markers, 72 mobs**: 12 normal packs, 3 rare, 2 elite (Barnacle Hulk, Wrack Herald), 1 neutral (gulls) and 2 ambushers (Grey Seals). This is the first zone of the game, so the opening fights are small (4 Wretches, then 2 Crabs) and it builds to the two elites and a rare pack on the clifftop.
-- At 6 m/s the zone is a little under a minute of running end to end. With fighting, a first clear takes 6 to 8 minutes.
+- Bounds are 260 x 292 m. Walkable ground is about 5,800 m² (8%); the rest is sea, channels, marram dunes and cliff.
+- One route, **453 m** to walk from the player spawn to the exit. No ground lies more than 15 m off it.
+- **26 pack markers, 102 mobs** (22 per 100 m of route, inside the 18 to 40 band): 18 normal packs, 3 rare, 2 elite (Barnacle Hulk, Wrack Herald), 1 neutral (gulls) and 2 ambushers (Grey Seals). The widest stretch with no pack is 29 m, after a 35 m calm start. This is the first zone of the game, so the opening fights are small (4 Wretches, then 2 Crabs) and it builds to the two elites and a rare pack on the clifftop.
+- At 6 m/s the zone is about 75 seconds of running end to end. A first clear should take 8 to 10 minutes (an estimate; nobody has played it yet).
 
 ## The route
 
@@ -33,23 +33,32 @@ The Drowned Strand is where the game starts. The hero wakes beside the wreck of 
 | 1 | **Wreck strand** (entrance, player spawn) | 32 x 26 m | The hero starts at the castaway's camp beside the galley; the sea is behind | starting-wreck 01: galley, camp, cargo trail, reef |
 | 2 | **The strand** | 12-16 m wide | North along the surf; first fight: 4 Sluagh Wretches in the wreck debris (pack 1) | starting-wreck 01: basalt reef, strandline |
 | 3 | **Strand bight** | 26 x 24 m | 2 Shellback Crabs on the tideline (pack 2), then Wretches and Oarsmen where the strand turns inland (pack 3) | wrack heaps (Ballywrack's name) |
-| 4 | **Slack way** | 6-8 m | Into the dunes, toward the first channel | dunes pack |
-| 5 | **Fish weir** | **1.8 m catwalk, 8.5 m long** | The only crossing of the weir channel; a Grey Seal waits in its seal hole beside it (pack 4); 6 Wretches wait just beyond (pack 5) | living-sea 01/02: torn weir, ribs on the far bank |
-| 6 | **Dune hollow** | 26 x 20 m | Rare pack: Wretches and Oarsmen (pack 6) | dunes pack |
-| 7 | Side branch N: **Second hulk** | 28 x 22 m dead end | 4 Wretches on the track (pack 7), the Barnacle Hulk (elite, pack 8) in the clearing by the stove-in hull, and a Wreck Octopus in the flooded hull (pack 9) | bestiary: hull clearings 8 m+ |
-| 8 | **Dune rise** | 6-8 m, rising 2 m | 3 Shellback Crabs (pack 10) | |
-| 9 | **Tower knoll** (WAYPOINT and save) | 26 x 22 m at +2.5 m | The broken round tower, with someone's fire glowing in its door; the rag tree and a cairn; gulls lift off (neutral, pack 11) | dunes 01, living-sea 01, starting-wreck 02 |
-| 10 | **Fallen mast** | **2.0 m deck, 15.5 m long** | The only crossing of the knoll channel: a galley mast with hatch boards lashed beside it; a Grey Seal (pack 12) | living-sea: wrecks as crossings |
-| 11 | **Machair** | 48 x 32 m | The open fight: 7 Wretches (pack 13); the Merrow on her sandbar at the reed edge with Wretches (rare, pack 14); Oarsmen and Crabs (pack 15); two roofless booley huts for cover | Act 1 reference: machair, booley huts |
-| 12 | Side branch E: **Herald's inlet** | 22 x 18 m dead end | The Wrack Herald (elite, pack 16) at the channel head under its fleet banner, with a green Sluagh witch-light | bestiary: channel heads |
-| 13 | **Cliff path** | 5-7 m, climbing 12.6 m in three legs | 3 Oarsmen at the foot (pack 17), 4 Wretches on the ledge (pack 18); basalt columns break through the bank behind the path | Act 1 geology: columnar basalt |
-| 14 | **Clifftop** (EXIT to Ballywrack) | 24 x 18 m at +14 m | Rare pack (pack 19) before Ballywrack's bawn gate, with a lantern on the gate post and a cabin's lit window beyond | Ballywrack pack, M's clifftop note |
+| 4 | **Slack way** | 6-8 m | Into the dunes; 3 Wretches hold the track to the weir (pack 4) | dunes pack |
+| 5 | **Fish weir** | **1.8 m catwalk, 8.5 m long** | The only crossing of the weir channel; a Grey Seal waits in its seal hole beside it (pack 5); 6 Wretches wait just beyond (pack 6) | living-sea 01/02: torn weir, ribs on the far bank |
+| 6 | **Dune hollow** | 26 x 20 m | Rare pack: Wretches and Oarsmen (pack 7). Half-buried boat ribs lie across the hollow as cover, and storm wrack chokes its mouth | dunes pack, living-sea ribs |
+| 7 | **Hulk track** | 6 m, bending | 4 Wretches between the dunes (pack 8) | |
+| 8 | **Second hulk's cove** | 23 x 19 m | The Barnacle Hulk (elite, pack 10) holds the way on to the tower. Wretches and Oarsmen lurk in the lee of the stove-in hull (pack 9), a Wreck Octopus sits at the flooded side (pack 11), spilled cargo lies between | bestiary: hull clearings 8 m+ |
+| 9 | **Wreck way** | 6-7 m, rising 2 m | 3 Shellback Crabs beside a sunk boat's ribs (pack 12), 4 Oarsmen on the crest under the tower (pack 13) | living-sea: ribs on the bank |
+| 10 | **Tower knoll** (WAYPOINT and save) | 26 x 22 m at +2.5 m | The broken round tower, with someone's fire glowing in its door; the rag tree and a cairn; gulls lift off (neutral, pack 14) | dunes 01, living-sea 01, starting-wreck 02 |
+| 11 | **Fallen mast** | **2.0 m deck, 15.5 m long** | The only crossing of the knoll channel: a galley mast with hatch boards lashed beside it; a Grey Seal (pack 15) | living-sea: wrecks as crossings |
+| 12 | **Machair** | 40 x 28 m, in two lanes | 7 Wretches at the mouth (pack 16). A reed pool splits the field: the **north lane** has the Merrow on her sandbar (rare, pack 17), the **south lane** has Oarsmen and Crabs among a booley ruin and field walls (pack 18). The lanes meet again at 5 Wretches (pack 19) | Act 1 reference: machair, booley huts |
+| 13 | **Herald's inlet** | 22 x 18 m | The Wrack Herald (elite, pack 20) under its fleet banner, with a green Sluagh witch-light, holds the way to the cliff | bestiary: channel heads |
+| 14 | **Storm wall** | **3 m gap** | A tumbled field wall across the headland; 4 Oarsmen hold the gap (pack 21) | Act 1 reference: drystone field walls |
+| 15 | **Cliff path** | 5-7 m, climbing 12.4 m in three legs | 5 Wretches at the foot (pack 22), then Oarsmen, Wretches and a mixed pack on each leg (packs 23 to 25); basalt columns break through the bank behind the path | Act 1 geology: columnar basalt |
+| 16 | **Clifftop** (EXIT to Ballywrack) | 24 x 18 m at +14 m | Rare pack (pack 26) before Ballywrack's bawn gate, with a lantern on the gate post and a cabin's lit window beyond | Ballywrack pack, M's clifftop note |
 
-Why this shape: the strand runs along the sea so the start shows where the hero comes from. The route then turns inland and away from the sea, so each step is a step toward Ballywrack. The two channel crossings are the zone's chokepoints, where packs get pulled across one at a time. The two side branches give optional elite fights without breaking the linear story. The waypoint sits at the round tower near the middle, so a death respawns at the wreck and the waypoint saves the walk back.
+## Why this shape
+
+The strand runs along the sea so the start shows where the hero comes from. The route then turns inland, so each step is a step toward Ballywrack.
+
+It is **one way through** (M, 21 Dec; [../../README.md](../../README.md), "One way through"). The first build had the hulk and the Herald's inlet as dead-end side branches of 48 m and 43 m. Now the hulk's cove lies between the dune hollow and the tower knoll, the old direct dune track is gone, and the machair leads on through the inlet to the cliff. Both elites stand on the only way forward. `zone_plan.py` reports no dead end, no pack off the route, no long empty stretch, and mob density in the band. `tests/unit/test_zone_drowned_strand.gd` checks the same limits on the baked navmesh.
+
+The detail is along the route: two channel crossings and a wall gap as chokepoints, ribs, cargo and walls as cover, and two lanes on the machair that rejoin. The waypoint sits at the round tower near the middle.
 
 ## Chokepoints and hazards
 
 - Fish weir catwalk: 1.8 m. Fallen mast deck: 2.0 m. Rails stop the hero stepping off into the channels.
+- Storm wall gap: 3 m.
 - Cliff path: 5 m at its narrowest (the switchback ledge).
 - The sea and the channels are blocked water. The shoreline is the zone edge, so the hero and the mobs stop at the surf.
 - PROPOSED for Design and World: the tide (issue #47). The channels and seal holes are fixed for now. The layout gives each channel its own water level, so a tide system can move them later.
@@ -75,9 +84,8 @@ A dresser may also supply `water_shader()`.
 ## Known gaps (honest, PLACEHOLDER, issues #125 and #136)
 
 - **Shared systems** (World & Levels, issue #125): waypoint travel and saving, the pack spawner, zone loading and transitions. The markers are in place; the preview fills each pack with dark capsule stand-ins.
-- **Look** is a first blockout of the concept packs, not their photoreal finish. The galley is a simplified clinker hull with no carved stem or rudder. The sail is a heightfield sheet, not cloth. There is no breaking surf crest and no rain splash on the ground. The round tower has no conical cap stub and no door ladder.
-- **The sea's edge** still shows a blocky pattern where wet sand and water meet in the surf band (visible in the wreck still); the shoreline needs a shader-driven foam edge rather than geometry.
-- **Machair and dunes** read as plain grass at the camera: they need more species, flowers and colour breaks to reach the packs' density.
+- **Look** is a first blockout of the concept packs, not their photoreal finish. The galley is a simplified clinker hull with no carved stem or rudder. The sail is a heightfield sheet, not cloth. The round tower has no conical cap stub and no door ladder.
+- **Machair and dunes** still need more species, flowers and colour breaks to reach the packs' density. The cliff path has more basalt and gorse now, but its banks still read as dunes rather than a cliff.
 - **Ballywrack** shows only as a bawn wall, a gate and one cabin roof past the exit. The town is the next zone.
 - **No tide** yet (issue #47): the channels are fixed.
-- **Performance** is not measured on the minimum spec; this cloud has no GPU. The budget choices: terrain and every plant, wrack and stone scatter are chunked by 40 m so the camera culls them. Plants are low-poly blade tufts with shadows off. There are 5 shadowed lights in the zone, never more than one per screen, and 1,400 rain streaks per chunk.
+- **Performance** is not measured on the minimum spec; this cloud has no GPU. The budget choices: terrain and every plant, wrack and stone scatter are chunked by 40 m so the camera culls them. Plants are low-poly blade tufts with shadows off. There are 2 shadowed lamps in the zone, and 1,400 rain streaks per chunk.
