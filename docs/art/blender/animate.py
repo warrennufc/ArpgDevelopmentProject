@@ -709,14 +709,14 @@ HOLD_TUNE = {
               "idle": {"straight_tune": {"seat_max": 40, "seat_cost": 0.3}},
               "walk": {"relax": {"swing_cost": 0.15, "swing_move": 6, "swing_range": 80}},
               "run": {"relax": {"swing_cost": 0.15, "swing_move": 6, "swing_range": 80}}},
-    # one-handed axe arm 10 deg out (M 21 Dec 12:00)
+    # one-handed axe arm 10 deg out (M 21 Dec 12:00); move 1.0 stops a 9 deg one-frame axe turn in the run
     "warrior_alt": {"open": {"right": {"abduct": 10}},
                   "straight": ["Right"],
                   "pitch": -18,
                   "roll": 15,
                   "walk": {"roll": 0},
                   "run": {"pitch": -12},
-                  "straight_tune": {"swing_cost": 1.0}},
+                  "straight_tune": {"swing_cost": 1.0, "move": 1.0}},
     "mage": {"straight": ["Right"],
            "pitch": -33,
            "roll": 12,
