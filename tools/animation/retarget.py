@@ -404,4 +404,5 @@ def main():
     print("made:", ", ".join(f"{x.name} ({x.frame_range[1] - x.frame_range[0]:.0f}f)" for x in made))
 
 
-main()
+if __name__ == "__main__":
+    main()

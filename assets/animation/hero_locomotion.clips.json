@@ -1,0 +1,347 @@
+{
+ "idle_sway": {
+  "fps": 0.1,
+  "frames": 2,
+  "loop": true,
+  "native_speed": 0.0,
+  "plant_consistent": true
+ },
+ "run": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.3409
+    ]
+   ],
+   "right": [
+    [
+     0.5,
+     0.8409
+    ]
+   ]
+  },
+  "direction": 0,
+  "fps": 60,
+  "frames": 45,
+  "ground_share": 0.386,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0016,
+  "native_speed": 2.7,
+  "plant_consistent": true
+ },
+ "run_back": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.3889
+    ]
+   ],
+   "right": [
+    [
+     0.5,
+     0.8889
+    ]
+   ]
+  },
+  "direction": 180,
+  "fps": 60,
+  "frames": 37,
+  "ground_share": 0.417,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0004,
+  "native_speed": 3.5,
+  "plant_consistent": true
+ },
+ "run_back_left": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.3889
+    ]
+   ],
+   "right": [
+    [
+     0.5,
+     0.8889
+    ]
+   ]
+  },
+  "direction": 225,
+  "fps": 60,
+  "frames": 37,
+  "ground_share": 0.417,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0004,
+  "native_speed": 3.5,
+  "plant_consistent": true
+ },
+ "run_back_right": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.3889
+    ]
+   ],
+   "right": [
+    [
+     0.5,
+     0.8889
+    ]
+   ]
+  },
+  "direction": 135,
+  "fps": 60,
+  "frames": 37,
+  "ground_share": 0.417,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0004,
+  "native_speed": 3.5,
+  "plant_consistent": true
+ },
+ "run_fast": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.225
+    ]
+   ],
+   "right": [
+    [
+     0.5,
+     0.725
+    ]
+   ]
+  },
+  "direction": 0,
+  "fps": 60,
+  "frames": 41,
+  "ground_share": 0.25,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0004,
+  "native_speed": 6.0,
+  "plant_consistent": true
+ },
+ "run_heavy": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.4576
+    ]
+   ],
+   "right": [
+    [
+     0.5085,
+     1.0169
+    ]
+   ]
+  },
+  "direction": 0,
+  "fps": 60,
+  "frames": 60,
+  "ground_share": 0.508,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0033,
+  "native_speed": 1.655,
+  "plant_consistent": true
+ },
+ "strafe_left": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.225
+    ]
+   ],
+   "right": [
+    [
+     0.5,
+     0.725
+    ]
+   ]
+  },
+  "direction": 270,
+  "fps": 60,
+  "frames": 41,
+  "ground_share": 0.25,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0004,
+  "native_speed": 6.0,
+  "plant_consistent": true
+ },
+ "strafe_right": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.225
+    ]
+   ],
+   "right": [
+    [
+     0.5,
+     0.725
+    ]
+   ]
+  },
+  "direction": 90,
+  "fps": 60,
+  "frames": 41,
+  "ground_share": 0.25,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0004,
+  "native_speed": 6.0,
+  "plant_consistent": true
+ },
+ "strafe_walk_left": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.525
+    ]
+   ],
+   "right": [
+    [
+     0.625,
+     1.175
+    ]
+   ]
+  },
+  "direction": 270,
+  "fps": 60,
+  "frames": 41,
+  "ground_share": 0.575,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0041,
+  "native_speed": 1.348,
+  "plant_consistent": true
+ },
+ "strafe_walk_right": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.2632
+    ]
+   ],
+   "right": [
+    [
+     0.3421,
+     0.8158
+    ]
+   ]
+  },
+  "direction": 90,
+  "fps": 60,
+  "frames": 39,
+  "ground_share": 0.342,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0047,
+  "native_speed": 1.581,
+  "plant_consistent": true
+ },
+ "walk": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.5926
+    ]
+   ],
+   "right": [
+    [
+     0.4815,
+     1.1111
+    ]
+   ]
+  },
+  "direction": 0,
+  "fps": 60,
+  "frames": 82,
+  "ground_share": 0.63,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0019,
+  "native_speed": 0.96,
+  "plant_consistent": true
+ },
+ "walk_back": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.5857
+    ]
+   ],
+   "right": [
+    [
+     0.5,
+     1.1
+    ]
+   ]
+  },
+  "direction": 180,
+  "fps": 60,
+  "frames": 71,
+  "ground_share": 0.629,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0035,
+  "native_speed": 0.694,
+  "plant_consistent": true
+ },
+ "walk_heavy": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.5584
+    ]
+   ],
+   "right": [
+    [
+     0.4416,
+     1.0519
+    ]
+   ]
+  },
+  "direction": 0,
+  "fps": 60,
+  "frames": 78,
+  "ground_share": 0.597,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0023,
+  "native_speed": 1.013,
+  "plant_consistent": true
+ }
+}

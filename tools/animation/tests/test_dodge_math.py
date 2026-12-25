@@ -1,0 +1,152 @@
+"""Checks on the class dodges (issue #92): the maths, the recipe, and the finished clips in hero_dodges.glb."""
+import json
+import math
+import os
+import sys
+
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, ".."))
+import dodge_math as dm  # noqa: E402
+import key_dodges as kd  # noqa: E402
+
+GLB = os.path.join(HERE, "..", "..", "..", "assets", "animation", "hero_dodges.glb")
+with open(os.path.join(HERE, "..", "dodge_jobs.json")) as fh:
+    JOBS = json.load(fh)["dodges"]
+NAMES = ["leap", "dash", "blink_out", "blink_in"]
+
+
+def near(a, b, tol=1e-6):
+    return all(abs(x - y) <= tol for x, y in zip(a, b))
+
+
+def test_quaternions_turn_and_undo():
+    q = dm.axis_angle((0, 1, 0), 90)
+    assert near(dm.rotate(q, (0, 0, 1)), (1, 0, 0))
+    assert near(dm.rotate(dm.qmul(dm.qinv(q), q), (1, 2, 3)), (1, 2, 3))
+    assert dm.angle_between(dm.slerp((0, 0, 0, 1), q, 0.5), q) == pytest.approx(45)
+
+
+@pytest.mark.parametrize("b", [(0, 1, 0), (-1, 0, 0), (0.3, -0.2, 0.9), (1, 0, 0)])
+def test_from_to_reaches_the_direction(b):
+    assert near(dm.rotate(dm.from_to((1, 0, 0), b), (1, 0, 0)), dm.norm(b), 1e-5)
+
+
+def test_two_bone_keeps_lengths_and_stops_at_full_reach():
+    knee, ankle = dm.two_bone((0, 1, 0), (0, 0.2, 0.1), (0, 0, 1), 0.45, 0.46)
+    assert near(ankle, (0, 0.2, 0.1))
+    assert dm.length(dm.sub(knee, (0, 1, 0))) == pytest.approx(0.45)
+    assert dm.length(dm.sub(ankle, knee)) == pytest.approx(0.46)
+    assert knee[2] > 0.05  # bends forward
+    _, far = dm.two_bone((0, 1, 0), (0, -5, 0), (0, 0, 1), 0.45, 0.46)
+    assert far[1] > 0.08
+
+
+def test_hermite_passes_its_keys_without_a_speed_step():
+    keys = [(0, 0.0), (0.1, 1.0), (0.3, 0.5), (0.5, 0.5)]
+    for t, v in keys:
+        assert dm.hermite(keys, t) == pytest.approx(v)
+    e = 1e-5
+    for t, _ in keys[1:-1]:
+        before = (dm.hermite(keys, t) - dm.hermite(keys, t - e)) / e
+        after = (dm.hermite(keys, t + e) - dm.hermite(keys, t)) / e
+        assert before == pytest.approx(after, abs=0.01)
+
+
+def test_ballistic_is_real_gravity():
+    def y(t):
+        return dm.ballistic(t, 0.1, 1.0, 0.5, 0.9)
+
+    assert y(0.1) == pytest.approx(1.0)
+    assert y(0.5) == pytest.approx(0.9)
+    e = 1e-3
+    assert (y(0.3 + e) - 2 * y(0.3) + y(0.3 - e)) / e**2 == pytest.approx(-dm.GRAVITY, rel=1e-3)
+
+
+@pytest.mark.parametrize("name,metres", [("leap", 5.0), ("dash", 5.0)])
+def test_travel_starts_at_once_never_turns_back_and_covers_the_distance(name, metres):
+    tr = JOBS[name]["travel"]
+    path = [dm.travel(i / 240, tr["metres"], tr["seconds"], tr["rise"], tr["fall"], tr["start"]) for i in range(200)]
+    assert path[0] == 0
+    assert path[2] > 0.02  # already moving 1/120 s after the press
+    assert all(b >= a for a, b in zip(path, path[1:]))
+    assert path[-1] == pytest.approx(metres)
+
+
+def test_spin_steps_counts_a_reversal_in_full():
+    turns = [dm.axis_angle((1, 0, 0), a) for a in (0, 10, 0)]
+    spin, change = dm.spin_steps(turns)
+    assert spin == pytest.approx(10)
+    assert change == pytest.approx(20)
+
+
+# ---------------------------------------------------------------- the finished clips
+
+
+@pytest.fixture(scope="module")
+def shipped():
+    with open(os.path.splitext(GLB)[0] + ".clips.json") as fh:
+        meta = json.load(fh)
+    glb = kd.Glb(GLB)
+    return meta, glb, {n: kd.measure(glb, n, meta[n]) for n in meta}
+
+
+def test_every_dodge_is_there(shipped):
+    meta, glb, _ = shipped
+    assert list(meta) == NAMES
+    assert sorted(a["name"] for a in glb.json["animations"]) == sorted(NAMES)
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_feet_stay_planted_and_above_the_ground(shipped, name):
+    got = shipped[2][name]
+    assert got["slide_mm"] <= 10
+    assert got["below_floor_mm"] <= 10
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_joints_never_pop_or_bend_the_wrong_way(shipped, name):
+    got = shipped[2][name]
+    assert got["spin_deg"][0] <= 38
+    assert got["spin_change_deg"][0] <= 26
+    assert got["knee_deg"][0] >= 3 and got["knee_deg"][1] <= 145
+    assert got["elbow_deg"][1] <= 145
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_first_frame_already_moves(shipped, name):
+    clips = kd.Clips(shipped[1])
+    a, b = clips.pose(name, 0), clips.pose(name, 1)
+    moved = max(dm.angle_between(a[0][bone], b[0][bone]) for bone in a[0])
+    assert moved > 2 or dm.length(dm.sub(a[1], b[1])) > 0.01
+
+
+def test_the_jump_really_falls(shipped):
+    """Between take-off and landing the hips follow gravity to within a millimetre."""
+    meta, glb, _ = shipped
+    clips = kd.Clips(glb)
+    first = math.ceil(JOBS["leap"]["air"]["takeoff"][0] * kd.FPS)
+    last = math.floor(JOBS["leap"]["air"]["land"][0] * kd.FPS)
+    y = [clips.pose("leap", i)[1][1] for i in range(first, last + 1)]
+    for a, b, c in zip(y, y[1:], y[2:]):
+        assert (c - 2 * b + a) * kd.FPS**2 == pytest.approx(-dm.GRAVITY, abs=0.1)
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_events_and_cancel_fit_in_the_clip(shipped, name):
+    m = shipped[0][name]
+    end = (m["frames"] - 1) / m["fps"]
+    assert all(0 <= t <= end + 1e-3 for t in m["events"].values())
+    assert 0 <= m["cancel_from"] <= end + 1e-3
+    assert m["travel"][0] == [0.0, 0.0]
+
+
+def test_clips_meet_in_the_standing_idle(shipped):
+    """leap, dash and blink_in end in the pose that leap, dash and blink_out start from."""
+    clips = kd.Clips(shipped[1])
+    stand, hips = clips.pose("leap", 0)
+    for name, frame in [("leap", -1), ("dash", 0), ("dash", -1), ("blink_out", 0), ("blink_in", -1)]:
+        pose, at = clips.pose(name, frame % shipped[0][name]["frames"])
+        assert max(dm.angle_between(pose[b], stand[b]) for b in stand) < 1.5
+        assert dm.length(dm.sub(at, hips)) < 0.005

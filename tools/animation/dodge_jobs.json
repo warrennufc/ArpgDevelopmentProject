@@ -1,0 +1,157 @@
+{
+ "sources": [
+  {"name": "sprint", "kind": "glb", "map": "ual1", "file": "$UAL1", "action": "Sprint_Loop"},
+  {"name": "j_loop", "kind": "glb", "map": "ual1", "file": "$UAL1", "action": "Jump_Loop"},
+  {"name": "nj_start", "kind": "glb", "map": "ual2", "file": "$UAL2", "action": "NinjaJump_Start"},
+  {"name": "nj_idle", "kind": "glb", "map": "ual2", "file": "$UAL2", "action": "NinjaJump_Idle_Loop"},
+  {"name": "nj_land", "kind": "glb", "map": "ual2", "file": "$UAL2", "action": "NinjaJump_Land"}
+ ],
+ "dodges": {
+  "leap": {
+   "seconds": 1.15,
+   "travel": {"metres": 5.0, "seconds": 0.64, "rise": 0.12, "fall": 0.16, "start": 0.3},
+   "air": {"takeoff": [0.115, 0.02], "land": [0.54, -0.1]},
+   "hips": {
+    "height": [[0, 0], [0.05, -0.05], [0.69, -0.34], [0.82, -0.25], [1.08, 0]],
+    "ahead": [[0, 0], [0.3, 0], [0.54, -0.08], [0.7, 0.04], [1.08, 0]]
+   },
+   "layers": [
+    {"clip": "sprint", "time": [[0, 5], [0.12, 11], [0.25, 15]], "weight": [[0, 0], [0.1, 1], [1.2, 1]]},
+    {
+     "clip": "j_loop",
+     "time": [[0, 0], [1, 60]],
+     "weight": [[0.13, 0], [0.36, 1], [1.2, 1]],
+     "parts": {"arms": 0.6, "rest": 1}
+    },
+    {
+     "clip": "nj_idle",
+     "time": [[0, 0], [1, 60]],
+     "weight": [[0.12, 0], [0.3, 1], [0.36, 1], [0.52, 0]],
+     "parts": {"legs": 0.5, "arms": 0.45, "rest": 0.8}
+    },
+    {
+     "clip": "nj_land",
+     "time": [[0.36, 1], [0.54, 5, 50], [0.7, 13, 40], [1.08, 60]],
+     "weight": [[0.36, 0], [0.56, 1], [1.2, 1]]
+    },
+    {"lib": "base", "clip": "idle_sway", "time": [[0, 0]], "weight": [[0.72, 0], [1.12, 1]]}
+   ],
+   "plants": {
+    "Left": [
+     {"from": 0, "to": 0.115, "at": 0, "out": 0.18, "heel": [[0, 0], [0.04, 8], [0.115, 60, 300]]},
+     {"from": 0.567, "to": 1.15, "at": 5.0, "in": 0.24}
+    ],
+    "Right": [
+     {"from": 0, "to": 0.034, "at": 0, "out": 0.12, "heel": [[0, 0], [0.034, 25, 700]]},
+     {"from": 0.55, "to": 1.15, "at": 5.0, "in": 0.24}
+    ]
+   },
+   "events": {"takeoff": 0.115, "land": 0.55, "foot_plant_right": 0.55, "foot_plant_left": 0.567},
+   "cancel_from": 0.63,
+   "lean": {"head": [[0.45, 0], [0.7, -16], [1.05, 0]]}
+  },
+  "dash": {
+   "seconds": 0.95,
+   "travel": {"metres": 5.0, "seconds": 0.365, "rise": 0.09, "fall": 0.15, "start": 0.35},
+   "hips": {
+    "height": [[0, 0, -1.5], [0.06, -0.13], [0.16, -0.141], [0.25, -0.21], [0.36, -0.3], [0.5, -0.24], [0.9, 0]],
+    "ahead": [[0, 0], [0.12, 0.029], [0.24, -0.1], [0.31, -0.06], [0.46, 0.05], [0.9, 0]]
+   },
+   "layers": [
+    {
+     "clip": "sprint",
+     "time": [[0, 6], [0.06, 11], [0.125, 22], [0.187, 29], [0.28, 39.5], [0.4, 40]],
+     "weight": [[0, 0, 8], [0.08, 1], [0.9, 1]]
+    },
+    {"clip": "nj_land", "time": [[0.25, 16], [0.4, 22], [0.9, 62]], "weight": [[0.24, 0], [0.4, 0.75], [0.9, 1]]},
+    {
+     "lib": "base",
+     "clip": "run_jog_100style_bowready",
+     "loop": true,
+     "time": [[0, 0], [0.95, 50]],
+     "weight": [[0, 0, 8], [0.1, 1], [0.45, 1], [0.9, 0]],
+     "parts": {"arms": 1, "rest": 0}
+    },
+    {"lib": "base", "clip": "idle_sway", "time": [[0, 0]], "weight": [[0.42, 0], [0.92, 1]]}
+   ],
+   "lean": {
+    "head": [[0, 0], [0.1, -14], [0.4, -14], [0.8, 0]],
+    "chest": [[0, 0], [0.1, 6], [0.24, 6], [0.38, -4], [0.8, 0]],
+    "LeftUpperArm": {"swing": [[0, 0], [0.12, -30], [0.4, -26], [0.85, 0]]},
+    "RightUpperArm": {"swing": [[0, 0], [0.12, -26], [0.4, -24], [0.85, 0]]}
+   },
+   "plants": {
+    "Left": [
+     {"from": 0, "to": 0.06, "at": 0, "out": 0.18, "heel": [[0, 0], [0.06, 46.526, 900]], "stretch": 0.85},
+     {"from": 0.284, "to": 0.95, "at": 5.0, "in": 0.111, "stretch": 0.85}
+    ],
+    "Right": [
+     {"from": 0, "to": 0.017, "at": 0, "out": 0.13, "heel": [[0, 0], [0.017, 20, 900]], "stretch": 0.884},
+     {
+      "from": 0.133,
+      "to": 0.184,
+      "at": 2.676,
+      "side": 0.12,
+      "yaw": -8,
+      "in": 0.118,
+      "out": 0.106,
+      "heel": [[0.133, 0], [0.184, 49.475, 1000]],
+      "stretch": 0.914
+     },
+     {"from": 0.317, "to": 0.95, "at": 5.0, "in": 0.108, "stretch": 0.81}
+    ]
+   },
+   "events": {
+    "invulnerable_start": 0.0,
+    "foot_plant_right": 0.133,
+    "invulnerable_end": 0.25,
+    "foot_plant_left": 0.284,
+    "land": 0.284
+   },
+   "cancel_from": 0.34,
+   "swing": {
+    "Right": [
+     {"from": 0.01, "peak": 0.07, "to": 0.13, "add": [0, 0.217, 0]},
+     {"from": 0.18, "peak": 0.28, "to": 0.317, "add": [0, 0.45, 0], "pitch": 21.172}
+    ]
+   }
+  },
+  "blink_out": {
+   "seconds": 0.1667,
+   "teleport": 6.0,
+   "hips": {
+    "height": [[0, 0, -2.2], [0.075, -0.17], [0.167, -0.04, 1.5]],
+    "ahead": [[0, 0, 0.6], [0.075, 0.05], [0.167, 0.33, 3.4]]
+   },
+   "layers": [
+    {"clip": "nj_start", "time": [[0, 0]], "weight": [[0, 0, 8], [0.075, 0.75], [0.17, 0.75]]},
+    {
+     "clip": "nj_start",
+     "time": [[0, 0], [0.07, 0], [0.17, 7]],
+     "weight": [[0.06, 0], [0.15, 1, 4], [0.2, 1]],
+     "parts": {"legs": 0, "arms": 1, "rest": 0.6}
+    }
+   ],
+   "lean": {"chest": [[0, 0], [0.075, 8], [0.167, 14, 60]], "head": [[0, 0], [0.075, -4], [0.167, -16, -60]]},
+   "plants": {
+    "Left": [{"from": 0, "to": 0.1667, "at": 0, "heel": [[0, 0], [0.07, 0], [0.167, 34, 400]]}],
+    "Right": [{"from": 0, "to": 0.134, "at": 0, "heel": [[0, 0], [0.05, 4], [0.134, 42, 500]], "out": 0.06}]
+   },
+   "events": {"vanish": 0.15},
+   "cancel_from": 0.1667,
+   "ends_standing": false
+  },
+  "blink_in": {
+   "seconds": 0.65,
+   "hips": {"height": [[0, -0.12, -1.6], [0.12, -0.27], [0.6, 0]], "ahead": [[0, -0.24, 3.2], [0.15, 0.08], [0.6, 0]]},
+   "layers": [
+    {"clip": "nj_land", "time": [[0, 3, 60], [0.12, 12, 60], [0.6, 60]], "weight": [[0, 0.85]]},
+    {"lib": "base", "clip": "idle_sway", "time": [[0, 0]], "weight": [[0.16, 0], [0.62, 1]]}
+   ],
+   "lean": {"chest": [[0, 10], [0.15, 4], [0.5, 0]], "head": [[0, -8], [0.14, -14], [0.55, 0]]},
+   "plants": {"Left": [{"from": 0, "to": 0.65, "at": 0}], "Right": [{"from": 0, "to": 0.65, "at": 0}]},
+   "events": {"appear": 0.0, "foot_plant_left": 0.0, "foot_plant_right": 0.0},
+   "cancel_from": 0.1
+  }
+ }
+}
