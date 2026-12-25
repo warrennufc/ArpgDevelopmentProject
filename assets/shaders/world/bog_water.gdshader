@@ -13,6 +13,8 @@ uniform float ripple_strength = 0.18;
 // reflections: a dusk-sky sheen stands in where screen-space reflection has nothing.
 uniform vec3 sky_sheen : source_color = vec3(0.3, 0.3, 0.34);
 uniform float sheen_strength = 0.18;
+// Raise it where a strong lamp or daylight shaft would glint white on the ripples.
+uniform float water_roughness : hint_range(0.0, 1.0) = 0.04;
 
 varying vec3 v_world;
 
@@ -42,7 +44,7 @@ void fragment() {
 	float glint = smoothstep(0.62, 0.9, noise(p * 0.35 + vec2(t * 0.3, 0.0)));
 	EMISSION = sky_sheen * sheen_strength * (0.35 + 0.65 * glint) * (1.0 - COLOR.r * 0.5);
 	METALLIC = 0.0;
-	ROUGHNESS = 0.04;
+	ROUGHNESS = water_roughness;
 	SPECULAR = 0.65;
 	NORMAL_MAP = normalize(vec3(0.5 + n.x, 0.5 + n.y, 1.0));
 }

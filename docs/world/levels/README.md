@@ -55,6 +55,11 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 | `standing_trees` | `[[x, y, kind], ...]`: bare winter trees on the walkable floor, each with a trunk collider; put `[x, y, 0.35]` in `obstacles` too | Slieve Morne |
 | `hags`, `erratics` | Dresser data for Act 2: peat hag centre lines `[x0, y0, x1, y1, half-width]` and boulders `[x, y, r]`; put their circles in `obstacles` too so the navmesh leaves holes | Slieve Morne |
 | `tall_grass` | `[[x, y, r], ...]`: chest-high grass beds. The mountain dresser plants them and adds an `Area3D` per bed under `SlowGround/` (group `zone_slow_ground`, meta `speed_scale`, `hides_mobs`). PLACEHOLDER: nothing reads them yet | Slieve Morne |
+| path or clearing `under` | `true` marks floor that lies inside a hill. The rock beside it rises as a steep bank to the `underground.wall` height instead of an open slope | Barrowdeep (`dress_barrow.gd`) |
+| `mounds` | `[[x, y, radius, height], ...]`: a round heap raised over the `under` floor inside it (a cairn over its chamber) | Barrowdeep |
+| `underground` | Cave settings: `wall` (bank height), `roof` (height of the shadow-only roof that keeps the sun out), `open_hill` `[x, y, r]` (where the hill over the `under` floor stays turf and stone, not black rock), `climate` and `ambient_boxes` `[[x0, y0, x1, y1], ...]` (one reflection probe and one climate box each) | Barrowdeep |
+| `daylight` | `[[x, y, height, half-angle, energy, "open" or "crack"], ...]`: shafts of daylight through the roof, with haze and dust | Barrowdeep |
+| `pavement`, `flags`, `pillars`, `dripstone`, `roof_fall`, `cage_racks`, `cage_heaps` | Dresser data for Barrowdeep. The layout script puts the solid ones in `obstacles` too | Barrowdeep |
 
 ## Coordinates
 
