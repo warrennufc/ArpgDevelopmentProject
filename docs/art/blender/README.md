@@ -110,6 +110,16 @@ PLACEHOLDER (#109): the class gear kits (`warrior`, `ranger`, `mage` and their
 `_alt` / `_starter` versions) have no helper bones or weights yet; run
 `half_joints.py` on every kit export when gear work resumes.
 
+Smooth roll sharing (25 Dec, #168). The old rule waited for the hand to roll
+past 60 deg, then moved a whole share onto the forearm in one frame: 7.3 deg in
+1/60 s in `idle_wandready`, now 0.46 (measured on that clip with the old sharing
+undone). `half_joints.py` also reads a whole clip before keying it, so a still
+pose no longer creeps. Joint rings over the 82 clips are level or slightly
+better (elbow frames flagged 216 -> 208, worst elbow 0.35 -> 0.36, shoulder
+unchanged). Running the tool twice on one glb moves an arm by up to 5 deg (the
+hand stays put), so run it once, on the source clips. Clips baked before this
+need a re-bake from their source.
+
 What the helper weights add on their own is **marginal**. "Before" here keeps
 the roll sharing and folds only the helper weights back: elbow frames flagged
 272 -> 240, worst elbow ring 0.33 -> 0.37 (left) and 0.39 -> 0.43 (right),

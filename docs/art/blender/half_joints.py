@@ -118,27 +118,28 @@ def bake(rig):
     for parent, child, _ in hj.SPREAD:
         m = rig.data.bones[parent].matrix_local.to_3x3().inverted() @ rig.data.bones[child].matrix_local.to_3x3()
         rest_rel[child] = tuple(m.to_quaternion())
+    bones = sorted({b for parent, child, _ in hj.SPREAD for b in (parent, child)} | {c for _, c in hj.HELPERS.values()})
     for act in bpy.data.actions:
         ad.action = act
         f0, f1 = (int(round(x)) for x in act.frame_range)
-        prev = {}  # (child, parent) roll on the last frame, so a roll past 180 deg stays continuous
-        for f in range(f0, f1 + 1):
+        frames = range(f0, f1 + 1)
+        # Read the whole clip first. Keying while reading would feed a new key into the next
+        # frame of a sparsely keyed clip, and a still pose would creep (shield_idle, #168).
+        tracks = {b: [] for b in bones}
+        for f in frames:
             scn.frame_set(f)
-            for parent, child, limit in hj.SPREAD:
-                pp, pc = rig.pose.bones[parent], rig.pose.bones[child]
-                qp, qc = pp.matrix_basis.to_quaternion(), pc.matrix_basis.to_quaternion()
-                np_, nc, prev[child] = hj.spread_roll(tuple(qp), tuple(qc), rest_rel[child], limit, prev.get(child))
-                if not np.allclose(np_, tuple(qp)):
-                    for pb, q in ((pp, np_), (pc, nc)):
-                        pb.rotation_mode = "QUATERNION"
-                        pb.rotation_quaternion = q
-                        pb.keyframe_insert("rotation_quaternion", frame=f, group=pb.name)
-            for name, (_, child) in hj.HELPERS.items():
-                pb = rig.pose.bones[child]
-                q = pb.matrix_basis.to_quaternion()
-                helper = rig.pose.bones[name]
-                helper.rotation_quaternion = hj.half_rotation(q.w, q.x, q.y, q.z)
-                helper.keyframe_insert("rotation_quaternion", frame=f, group=name)
+            for b in bones:
+                tracks[b].append(tuple(rig.pose.bones[b].matrix_basis.to_quaternion()))
+        spread = hj.spread_clip(tracks, rest_rel)
+        tracks.update(spread)
+        for name, (_, child) in hj.HELPERS.items():
+            spread[name] = [hj.half_rotation(*q) for q in tracks[child]]
+        for name, quats in spread.items():
+            pb = rig.pose.bones[name]
+            pb.rotation_mode = "QUATERNION"
+            for f, q in zip(frames, quats):
+                pb.rotation_quaternion = q
+                pb.keyframe_insert("rotation_quaternion", frame=f, group=name)
     ad.action = keep
     for t, m in muted:
         t.mute = m

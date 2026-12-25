@@ -124,7 +124,9 @@ checked by `blender/deform_check.py`):
 `blender/half_joints.py` does this for every clip: roll past the budget is
 shared with the bone above (Hand with LowerArm, LowerArm with UpperArm), with
 the parent turning only about its own axis, so the hand and the weapon end up
-exactly where the clip put them. The roll is read along the clip, each frame
+exactly where the clip put them. The sharing eases in from 15 deg below the
+budget, so nothing jumps when a roll crosses it (#168); a hard-bent joint can
+stay a few degrees over (93 deg at the elbow in `bow_shot`). The roll is read along the clip, each frame
 on the same side as the last (`half_joint_math.unwrap`), so a roll that passes
 180 deg between two frames doesn't flip the upper arm round in one frame.
 The LowerLeg angle budget sits close to the idles, so the knee is also guarded

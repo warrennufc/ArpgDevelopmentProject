@@ -47,10 +47,6 @@ class HalfJointMathTest(unittest.TestCase):
         self.assertEqual(hj.HELPERS["RightElbowHalf"], ("RightUpperArm", "RightLowerArm"))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 def _axis_angle(axis, deg):
     axis = np.asarray(axis, dtype=float) / np.linalg.norm(axis)
     h = math.radians(deg) / 2
@@ -116,7 +112,7 @@ class RollWrapTest(unittest.TestCase):
 
     def test_without_previous_frame_the_old_behaviour_holds(self):
         p, _, rolls = hj.spread_roll(hj.roll_y(0), hj.roll_y(-179.9), [1, 0, 0, 0], 60.0)
-        self.assertAlmostEqual(rolls[0], -179.9, places=6)
+        self.assertAlmostEqual(rolls, -179.9, places=6)
         self.assertAlmostEqual(hj.roll_of(p), -119.9, places=4)
 
     def test_parent_roll_crossing_180_does_not_pop(self):
@@ -127,3 +123,91 @@ class RollWrapTest(unittest.TestCase):
         for qa, qb in ((p_a, p_b), (c_a, c_b)):
             step = 2 * math.degrees(math.acos(min(1.0, abs(float(np.dot(qa, qb))))))
             self.assertLess(step, 3.0)
+
+
+def _angle(a, b):
+    return 2 * math.degrees(math.acos(min(1.0, abs(float(np.dot(a, b))))))
+
+
+class RollSweepTest(unittest.TestCase):
+    """Issue #168: past 60 deg the forearm took a whole share of the roll in one frame."""
+
+    def _sweep(self, rest, bend, limit, step=0.1):
+        prev, last, worst = None, None, 0.0
+        for deg in np.arange(-170.0, 170.0, step):
+            child = hj.qmul(bend, hj.roll_y(deg))
+            parent = _axis_angle([0, 1, 0.2], 20)
+            p, c, prev = hj.spread_roll(parent, child, rest, limit, prev)
+            before, after = hj.qmul(hj.qmul(parent, rest), child), hj.qmul(hj.qmul(p, rest), c)
+            self.assertAlmostEqual(abs(float(np.dot(before, after))), 1.0, places=9)
+            if last is not None:
+                worst = max(worst, _angle(last, p))
+            last = p
+        return worst
+
+    def test_no_step_in_a_full_sweep(self):
+        # 46 deg is the real tilt of the forearm's rest frame; elbows bend past 90
+        rests = (hj.roll_y(0), _axis_angle([0.3, 0.2, 1.0], 25), _axis_angle([1, 0, 0.3], 46))
+        for limit in (60.0, 90.0):
+            for rest in rests:
+                for axis in ([1, 0, 0], [0, 0, 1], [1, 0, -1]):
+                    for deg in (0, 40, 90, 120):
+                        # the child turns 0.5 deg a sample; worst real tilt and bend: about twice that
+                        worst = self._sweep(rest, _axis_angle(axis, deg), limit, 0.5)
+                        self.assertLess(worst, 1.1, (limit, axis, deg))
+
+    def test_no_step_while_the_joint_bends(self):
+        rest = _axis_angle([1, 0, 0.3], 46)
+        for roll in (70.0, 100.0, 130.0):
+            prev, last = None, None
+            for deg in np.arange(0.0, 130.0, 0.5):
+                child = hj.qmul(_axis_angle([1, 0, 0], deg), hj.roll_y(roll))
+                p, _, prev = hj.spread_roll(hj.roll_y(0), child, rest, 90.0, prev)
+                if last is not None:
+                    self.assertLess(_angle(last, p), 1.5, (roll, deg))
+                last = p
+
+    def test_kept_roll_is_smooth_and_capped(self):
+        x = np.arange(-300.0, 300.0, 0.5)
+        k = np.array([hj.kept_roll(d, 60.0) for d in x])
+        slope = np.diff(k) / 0.5
+        self.assertTrue((slope >= -1e-9).all() and (slope <= 1.0 + 1e-9).all())
+        self.assertLess(np.abs(np.diff(slope)).max(), 0.02)  # no kink
+        self.assertAlmostEqual(np.abs(k).max(), 60.0)
+        self.assertEqual(hj.kept_roll(-45.0, 60.0), -45.0)
+
+    def test_second_run_barely_moves(self):
+        # half_joints.py may run twice on one glb: a second pass moves the forearm < 4 deg
+        rest = _axis_angle([0.3, 0.2, 1.0], 25)
+        p, c, _ = hj.spread_roll(hj.roll_y(0), hj.roll_y(120), rest, 60.0)
+        p2, c2, _ = hj.spread_roll(p, c, rest, 60.0)
+        self.assertLess(_angle(p, p2), 4.0)
+        self.assertLess(_angle(c, c2), 4.0)
+
+
+class SpreadClipTest(unittest.TestCase):
+    def _clip(self, hand_rolls):
+        tracks = {b: [hj.roll_y(0)] * len(hand_rolls) for p, c, _ in hj.SPREAD for b in (p, c)}
+        tracks["LeftHand"] = [hj.roll_y(d) for d in hand_rolls]
+        rest = {c: hj.roll_y(0) for _, c, _ in hj.SPREAD}
+        return tracks, hj.spread_clip(tracks, rest)
+
+    def test_a_still_pose_stays_still(self):
+        _, out = self._clip([70.0] * 30)
+        self.assertEqual(set(out), {"LeftHand", "LeftLowerArm"})
+        for quats in out.values():
+            self.assertEqual(len(quats), 30)
+            self.assertTrue(np.allclose(quats, quats[0]))
+
+    def test_one_shared_frame_rewrites_the_whole_track(self):
+        tracks, out = self._clip([10.0, 20.0, 80.0, 20.0])
+        self.assertEqual(len(out["LeftHand"]), 4)
+        self.assertTrue(np.allclose(out["LeftHand"][0], tracks["LeftHand"][0]))
+        self.assertAlmostEqual(hj.roll_of(tracks["LeftHand"][2]), 80.0)  # the source is not written to
+
+    def test_small_rolls_change_nothing(self):
+        self.assertEqual(self._clip([10.0, 40.0, 20.0])[1], {})
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -56,8 +56,11 @@ def half_rotation(w, x, y, z):
 
 # Roll handed up the chain before the helpers are keyed: (parent, child, most
 # roll the child keeps). The skin ring between two bones pinches when their
-# relative roll is large, so a big roll is shared between the two bones. The
-# child's world rotation (and so the hand and the weapon) stays exactly the same.
+# relative roll is large, so the excess goes to the bone above. The child's
+# world rotation (and so the hand and the weapon) stays exactly the same.
+ROLL_KNEE = 15.0  # degrees either side of the limit over which the sharing eases in
+SPREAD_PASSES = 4
+SETTLE_BEND = (40.0, 80.0)  # degrees of bend over which the repeat passes fade out
 SPREAD = []
 for _s in ("Left", "Right"):
     SPREAD.append((_s + "LowerArm", _s + "Hand", 60.0))
@@ -92,6 +95,11 @@ def roll_of(q):
     return float((deg + 180.0) % 360.0 - 180.0)
 
 
+def bend_of(q):
+    """How far the bone's long axis (+Y) swings from rest, in degrees, 0 to 180."""
+    return float(np.degrees(2.0 * np.arctan2(np.hypot(q[1], q[3]), np.hypot(q[0], q[2]))))
+
+
 def unwrap(deg, prev):
     """deg moved by whole turns so it lands within 180 deg of prev (None: as is)."""
     if prev is None:
@@ -99,39 +107,69 @@ def unwrap(deg, prev):
     return float(deg + 360.0 * np.round((prev - deg) / 360.0))
 
 
+def kept_roll(deg, limit, knee=ROLL_KNEE):
+    """How much of a roll the child keeps; the rest goes to the parent.
+
+    All of it up to limit - knee, easing over to exactly limit at limit + knee.
+    There is no jump and no kink: each extra degree hands over at most one degree.
+    """
+    a = abs(deg)
+    if a <= limit - knee:
+        return float(deg)
+    if a >= limit + knee:
+        return float(np.copysign(limit, deg))
+    return float(np.copysign(a - (a - (limit - knee)) ** 2 / (4.0 * knee), deg))
+
+
 def spread_roll(q_parent, q_child, rest_rel, limit, prev=None):
-    """Share a child's excess roll with its parent bone.
+    """Hand a child's excess roll to its parent bone (how much: kept_roll).
 
     q_parent, q_child: local (pose basis) rotations, w-first.
     rest_rel: the child's rest rotation in the parent's rest frame.
-    prev: (child roll, parent roll) on the previous frame of the clip, as
-    returned here. A roll of 179.9 then -179.9 deg is the same pose; reading
-    both rolls on the same side as the last frame stops a bone flipping
-    ~240 deg in one frame. Within one clip a roll that keeps turning stays
-    unwrapped (300, not -60): that keeps it continuous, at the cost of a
-    larger share than strictly needed. Reset prev at the start of each clip.
-    Returns new (q_parent, q_child, rolls). parent * rest_rel * child is
+    prev: the child's roll on the previous frame of the clip, as returned
+    here. A roll of 179.9 then -179.9 deg is the same pose; reading it on the
+    same side as the last frame stops a bone flipping ~240 deg in one frame.
+    Within one clip a roll that keeps turning stays unwrapped (300, not -60).
+    Reset prev at the start of each clip.
+    Returns new (q_parent, q_child, roll). parent * rest_rel * child is
     unchanged, so the child's world rotation is exactly the same; the parent
     only turns about its own long axis, so its direction is the same too.
     """
     q_parent = np.asarray(q_parent, dtype=float)
     q_child = np.asarray(q_child, dtype=float)
     r = np.asarray(rest_rel, dtype=float)
-    prev_c, prev_p = prev if prev is not None else (None, None)
-    roll = unwrap(roll_of(q_child), prev_c)
-    t_parent = unwrap(roll_of(q_parent), prev_p)
-    rolls = (roll, t_parent)
-    t_child = roll
-    # A tilted rest frame makes one pass land a few degrees off, so repeat.
-    for i in range(4):
-        if i:
-            t_child = roll_of(q_child)
-        if abs(t_child) <= limit + 0.5:
-            break
-        if i:
-            t_parent = unwrap(roll_of(q_parent), t_parent)
-        keep = float(np.clip((t_child + t_parent) / 2.0, -limit, limit))
-        e = t_child - keep
+    roll = unwrap(roll_of(q_child), prev)
+    keep = kept_roll(roll, limit)
+    if keep == roll:
+        return q_parent, q_child, roll
+    # With a tilted rest frame one pass leaves the child a few degrees off, so repeat, a
+    # fixed number of times (stopping at a tolerance would be a step). On a hard bend
+    # repeating diverges (a real elbow at 90 deg jumped 100 deg in one step), so the
+    # repeats fade out with the bend and a bent joint may stay a few degrees over its limit.
+    settle = float(smoothstep((SETTLE_BEND[1] - bend_of(q_child)) / (SETTLE_BEND[1] - SETTLE_BEND[0])))
+    e = roll - keep
+    for _ in range(SPREAD_PASSES):
         q_parent = qmul(q_parent, roll_y(e))
         q_child = qmul(qmul(qmul(qconj(r), roll_y(-e)), r), q_child)
-    return q_parent, q_child, rolls
+        e = settle * (unwrap(roll_of(q_child), keep) - keep)
+    return q_parent, q_child, roll
+
+
+def spread_clip(tracks, rest_rel):
+    """Run spread_roll over a whole clip.
+
+    tracks: bone name -> list of local rotations, one per frame, all read from
+    the source clip before anything is keyed. rest_rel: child -> rest rotation
+    in the parent's frame. Returns new tracks for the bones that change on any
+    frame; each covers every frame, so no source key is left in between.
+    """
+    out = {b: [np.asarray(q, dtype=float) for q in t] for b, t in tracks.items()}
+    changed = set()
+    for parent, child, limit in SPREAD:
+        prev = None
+        for i, (qp, qc) in enumerate(zip(out[parent], out[child])):
+            new_p, new_c, prev = spread_roll(qp, qc, rest_rel[child], limit, prev)
+            if not np.allclose(new_p, qp):
+                changed |= {parent, child}
+            out[parent][i], out[child][i] = new_p, new_c
+    return {b: out[b] for b in changed}
