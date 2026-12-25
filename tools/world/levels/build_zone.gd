@@ -229,7 +229,16 @@ func _compute_fields() -> void:
 						float(rg[2]) * exp(-dr * dr / (2.0 * sg * sg)) * smoothstep(2.0, 10.0, s)
 					)
 				if ridge > 0.05:
-					ridge = minf(ridge, maxf(0.0, (_view_clearance_far(x, y) - 3.0) * 0.6 - 2.0))
+					var far := _view_clearance_far(x, y)
+					ridge = minf(ridge, maxf(0.0, (far - 3.0) * 0.6 - 2.0))
+					# The camera hangs 40 m back: 28 to 38 m behind the hero its near
+					# plane is only 16 m up, and a taller shoulder opens a hole in frame.
+					# The frame is 32 m wide, so look from 16 m to either side as well.
+					for off in [-16.0, -8.0, 8.0, 16.0]:
+						var side := Vector2(x + off * 0.7071, y + off * 0.7071)
+						far = minf(far, _view_clearance_far(side.x, side.y))
+					if far < 60.0:
+						ridge = minf(ridge, maxf(0.0, 12.5 - rise))
 				rise += ridge
 				# Banks between the camera and the floor stay low so they never hide
 				# the fight; invisible edge walls (not the bank) stop the hero.

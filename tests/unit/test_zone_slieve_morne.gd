@@ -1,12 +1,19 @@
 extends "res://tests/test_case.gd"
 ## Smoke test for Slieve Morne (Act 2, zone 1): it loads on its own, carries the
 ## shared zone markers (docs/world/levels/README.md), every marker the hero or a
-## pack needs sits on open ground, the navmesh joins the spawn to the waypoint,
-## the exit and both side elites, the toll gate is a real chokepoint, the peat
-## hags block, and the purple moor-grass beds are tagged as slow ground.
+## pack needs sits on open ground, the navmesh joins the spawn to the waypoint
+## and the exit, the zone is one way through (README "One way through": no pack
+## off the route, no long empty stretch, enough mobs), the toll gate is a real
+## chokepoint, the peat hags and standing trees block, and the purple moor-grass
+## beds are tagged as slow ground.
 
 const ZONE := "res://scenes/zones/act2/slieve_morne.tscn"
 const LAYOUT := "res://data/world/levels/act2/slieve_morne.json"
+## The linear-route limits of tools/world/levels/zone_plan.py, on the navmesh.
+const MAX_DETOUR := 15.0
+const MAX_PACK_GAP := 45.0
+const MAX_OPENING := 60.0
+const MOBS_PER_100M := Vector2(18.0, 40.0)
 
 
 func _load_zone() -> Node3D:
@@ -126,14 +133,14 @@ func test_toll_gate_is_a_chokepoint() -> void:
 	var zone := _load_zone()
 	await tree.physics_frame
 	await tree.physics_frame
-	# At the gate (plan 140, 257.5) the walls stand within 2.5 m on each side.
-	var h := _ground_y(zone, 140.0, 257.5) + 1.0
+	# At the gate (plan 160, 264) the walls stand within 2.5 m on each side.
+	var h := _ground_y(zone, 160.0, 264.0) + 1.0
 	for dir in [1.0, -1.0]:
-		var hit := _ray(zone, Vector3(140.0, h, -257.5), Vector3(140.0 + dir * 12.0, h, -257.5))
+		var hit := _ray(zone, Vector3(160.0, h, -264.0), Vector3(160.0 + dir * 12.0, h, -264.0))
 		assert_true(not hit.is_empty(), "a wall should close the gap on side %s" % dir)
 		if not hit.is_empty():
 			assert_true(
-				absf(hit["position"].x - 140.0) < 2.5,
+				absf(hit["position"].x - 160.0) < 2.5,
 				"gate is narrow, wall at %s" % hit["position"]
 			)
 	zone.free()
@@ -157,6 +164,21 @@ func test_peat_hags_block_the_hero() -> void:
 	zone.free()
 
 
+func test_standing_trees_have_a_trunk_to_walk_round() -> void:
+	var layout := _layout()
+	var zone := _load_zone()
+	await tree.physics_frame
+	await tree.physics_frame
+	var trees: Array = layout["standing_trees"]
+	# M, 2026-12-21: Act 2 is the dense act, with more trees.
+	assert_true(trees.size() >= 24, "trees stand along the route, got %d" % trees.size())
+	for t in trees:
+		var h := _ground_y(zone, t[0] + 1.0, t[1]) + 1.0
+		var hit := _ray(zone, Vector3(t[0] - 1.0, h, -t[1]), Vector3(t[0] + 1.0, h, -t[1]))
+		assert_true(not hit.is_empty(), "trunk at %s, %s should block" % [t[0], t[1]])
+	zone.free()
+
+
 func test_tall_grass_beds_are_tagged_slow_ground() -> void:
 	var layout := _layout()
 	var zone := _load_zone()
@@ -168,7 +190,7 @@ func test_tall_grass_beds_are_tagged_slow_ground() -> void:
 	zone.free()
 
 
-func test_navmesh_joins_spawn_to_waypoint_exit_and_side_elites() -> void:
+func test_navmesh_joins_spawn_to_waypoint_and_exit() -> void:
 	var zone := _load_zone()
 	var region := zone.get_node("NavigationRegion3D") as NavigationRegion3D
 	assert_not_null(region.navigation_mesh, "zone has a baked navmesh")
@@ -176,21 +198,55 @@ func test_navmesh_joins_spawn_to_waypoint_exit_and_side_elites() -> void:
 	var map: RID = await _ready_nav(zone, spawn)
 	var on_mesh := NavigationServer3D.map_get_closest_point(map, spawn)
 	assert_true(on_mesh.distance_to(spawn) < 1.0, "spawn on the navmesh, got %s" % on_mesh)
-	for target_name in [
-		"Markers/Waypoint",
-		"Markers/Exit",
-		"Markers/Packs/p04_slide_car_leader",
-		"Markers/Packs/p09_puca",
-		"Markers/Packs/p15_cailleachs_daughter",
-		"Markers/Packs/p20_watch_hut",
-	]:
+	for target_name in ["Markers/Waypoint", "Markers/Exit"]:
 		var target: Vector3 = zone.get_node(target_name).global_position
-		var path := NavigationServer3D.map_get_path(map, spawn, target, true)
-		assert_true(path.size() > 1, "a path should reach %s" % target_name)
-		if path.size() > 1:
-			var end: Vector3 = path[path.size() - 1]
-			assert_true(
-				Vector2(end.x, end.z).distance_to(Vector2(target.x, target.z)) < 2.0,
-				"path to %s should end at it, ended %s" % [target_name, end]
-			)
+		assert_true(_walk(map, spawn, target) > 0.0, "a path should reach %s" % target_name)
+	zone.free()
+
+
+func _walk(map: RID, from: Vector3, to: Vector3) -> float:
+	## Walking distance over the navmesh, or -1 if the path does not reach `to`.
+	var path := NavigationServer3D.map_get_path(map, from, to, true)
+	if path.size() < 2:
+		return -1.0
+	var end := path[path.size() - 1]
+	if Vector2(end.x, end.z).distance_to(Vector2(to.x, to.z)) > 2.0:
+		return -1.0
+	var length := 0.0
+	for i in range(path.size() - 1):
+		length += path[i].distance_to(path[i + 1])
+	return length
+
+
+func test_zone_is_one_way_through() -> void:
+	## M, 2026-12-21: linear zones, no backtracking, enough mobs. A side branch
+	## put back into the layout, or an empty stretch, fails here (and so in CI).
+	var zone := _load_zone()
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	var exit: Vector3 = zone.get_node("Markers/Exit").global_position
+	var map: RID = await _ready_nav(zone, spawn)
+	var route := _walk(map, spawn, exit)
+	assert_true(route > 0.0, "the exit is reachable")
+	var along: Array[float] = []
+	var mobs := 0
+	for pack in zone.get_node("Markers/Packs").get_children():
+		var at: Vector3 = (pack as Node3D).global_position
+		var there := _walk(map, spawn, at)
+		var onward := _walk(map, at, exit)
+		assert_true(there > 0.0 and onward > 0.0, "%s is reachable" % pack.name)
+		var detour := (there + onward - route) * 0.5
+		assert_true(detour <= MAX_DETOUR, "%s is %.0f m off the route" % [pack.name, detour])
+		along.append((there - onward + route) * 0.5)
+		mobs += int(pack.get_meta("count", 0))
+	along.sort()
+	assert_true(along[0] <= MAX_OPENING, "first pack at %.0f m" % along[0])
+	along.append(route)
+	for i in range(along.size() - 1):
+		var gap := along[i + 1] - along[i]
+		assert_true(gap <= MAX_PACK_GAP, "%.0f m with no pack after %.0f m" % [gap, along[i]])
+	var density := 100.0 * mobs / route
+	assert_true(
+		density >= MOBS_PER_100M.x and density <= MOBS_PER_100M.y,
+		"%.0f mobs per 100 m of route" % density
+	)
 	zone.free()
