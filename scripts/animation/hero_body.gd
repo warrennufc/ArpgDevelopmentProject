@@ -5,6 +5,8 @@ extends RefCounted
 ## frame of the hips: origin on the ground under the capsule, +Z along hips_yaw.
 
 const SIDES: Array[int] = [HeroRig.LEFT, HeroRig.RIGHT]
+## Spine, Chest and UpperChest: the bones between pelvis and shoulders.
+const TRUNK := 3
 
 var rig: HeroRig
 var feet: Array[HeroFoot]
@@ -20,8 +22,11 @@ var overstretched: Array[bool] = [false, false]
 var reached: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 
 var _hips_drop := 0.0
-var _ground: Array[float] = [0.0, 0.0]
+var _drop_speed := 0.0
 var _heel_up: Array[float] = [0.0, 0.0]
+var _balls: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _turns: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]
+var _trunk_rest := Quaternion.IDENTITY
 
 
 func _init(of: HeroRig, with_feet: Array[HeroFoot], tuning: LocomotionSettings) -> void:
@@ -29,6 +34,18 @@ func _init(of: HeroRig, with_feet: Array[HeroFoot], tuning: LocomotionSettings) 
 	feet = with_feet
 	settings = tuning
 	out = rig.new_pose()
+	for i in TRUNK:
+		_trunk_rest = _trunk_rest * rig.rests[rig.spine[i]]
+
+
+func reset() -> void:
+	dip = 0.0
+	_hips_drop = 0.0
+	_drop_speed = 0.0
+	for side in SIDES:
+		stretch[side] = 0.0
+		overstretched[side] = false
+		_heel_up[side] = 0.0
 
 
 ## Builds the pose for one tick. lean and carry are ground vectors in the world.
@@ -57,7 +74,24 @@ func face(turn_by: float) -> void:
 	out.rotations[rig.hips] = turn * out.rotations[rig.hips]
 
 
+## Yaw of the shoulders against the pelvis in a pose, in radians.
+func chest_yaw(of: HeroRig.Pose) -> float:
+	var hips := of.rotations[rig.hips]
+	var chest := hips
+	for i in TRUNK:
+		chest = chest * of.rotations[rig.spine[i]]
+	var rest := rig.rests[rig.hips]
+	var ahead := hips * rest.inverse() * Vector3.BACK
+	var turned := chest * (rest * _trunk_rest).inverse() * Vector3.BACK
+	return wrapf(LocomotionMath.yaw_of(turned) - LocomotionMath.yaw_of(ahead), -PI, PI)
+
+
 func _bend_trunk(shown: HeroRig.Pose, twist: float, tip: Vector3, pitch: Vector3) -> void:
+	var swing := chest_yaw(shown)
+	# The more the spine is wound up already, the less the stride may swing it.
+	var room := 1.0 - settings.twist_calm * minf(absf(twist) / settings.twist_limit, 1.0)
+	var wanted := LocomotionMath.soft_limit(twist + swing * room, settings.widest_twist)
+	var extra := wanted - swing
 	var old := shown.rotations[rig.hips]
 	var bent := LocomotionMath.tilt(tip * settings.lean_shares[0] + pitch * 0.3) * old
 	out.rotations[rig.hips] = bent
@@ -67,7 +101,7 @@ func _bend_trunk(shown: HeroRig.Pose, twist: float, tip: Vector3, pitch: Vector3
 		old = old * shown.rotations[bone]
 		var turned := (
 			LocomotionMath.tilt((tip + pitch) * share)
-			* Quaternion(Vector3.UP, twist * settings.twist_shares[i])
+			* Quaternion(Vector3.UP, extra * settings.twist_shares[i])
 			* old
 		)
 		out.rotations[bone] = (bent.inverse() * turned).normalized()
@@ -76,49 +110,69 @@ func _bend_trunk(shown: HeroRig.Pose, twist: float, tip: Vector3, pitch: Vector3
 
 func _plant_legs(delta: float, root: Vector3, yaw: float) -> void:
 	var to_hips := Quaternion(Vector3.UP, -yaw)
-	var balls: Array[Vector3] = []
-	var turns: Array[Quaternion] = []
 	var needed := 0.0
 	for side in SIDES:
 		var foot := feet[side]
 		var leg := rig.legs[side]
-		var turn := Quaternion(Vector3.UP, wrapf(foot.yaw - yaw, -PI, PI))
-		var ball := to_hips * (foot.position - root)
-		ball.y += _floor_fix(side, root.y, delta)
-		balls.append(ball)
-		turns.append(turn)
-		if foot.mode != HeroFoot.Mode.FREE:
+		_turns[side] = Quaternion(Vector3.UP, wrapf(foot.yaw - yaw, -PI, PI))
+		_balls[side] = to_hips * (foot.position - root)
+		if foot.mode != HeroFoot.Mode.FREE or foot.until_landing < 0.04:
 			var hip := out.hips + out.rotations[rig.hips] * leg.hip_offset
-			var ankle := ball - turn * foot.foot * leg.ball
+			var ankle := _balls[side] - _turns[side] * foot.foot * leg.ball
 			needed = maxf(needed, _overreach(hip, ankle, leg.length() * settings.max_reach))
-	needed = minf(needed + dip, settings.max_hips_drop)
-	_hips_drop = LocomotionMath.damp(_hips_drop, needed, settings.hips_drop_halflife, delta)
-	out.hips.y -= _hips_drop
+	_sink(minf(needed + dip, settings.max_hips_drop), delta)
 	for side in SIDES:
-		var foot := feet[side]
-		var leg := rig.legs[side]
-		var hip := out.hips + out.rotations[rig.hips] * leg.hip_offset
-		var lift := 0.0
-		if foot.mode == HeroFoot.Mode.PLANTED:
-			lift = _heel_lift(hip, balls[side], turns[side], foot.foot, leg)
-		var eased := LocomotionMath.damp(_heel_up[side], lift, 0.03, delta)
-		_heel_up[side] = maxf(eased, minf(lift, _heel_up[side] + settings.heel_rate * delta))
-		var heel_up := turns[side] * Quaternion(Vector3.RIGHT, _heel_up[side]) * foot.foot
-		var line := balls[side] - heel_up * leg.ball - hip
-		var short := line.length() - leg.length() * settings.max_reach
-		stretch[side] = short
-		overstretched[side] = short > 0.003 and foot.mode == HeroFoot.Mode.PLANTED
-		reached[side] = balls[side] - line.normalized() * maxf(short, 0.0)
-		reached[side].y = foot.position.y - root.y
-		var knee_turn := wrapf(foot.yaw - yaw, -PI, PI) * 0.4
+		_place_leg(side, delta, yaw)
+
+
+## Lowers the hips smoothly: down fast to take a load, back up slower.
+func _sink(goal: float, delta: float) -> void:
+	var halflife := settings.hips_drop_halflife
+	if goal < _hips_drop:
+		halflife = settings.hips_rise_halflife
+	var y := 2.0 * LocomotionMath.LN2 / halflife
+	var gap := _hips_drop - goal
+	var j := _drop_speed + gap * y
+	var e := exp(-y * delta)
+	_hips_drop = goal + (gap + j * delta) * e
+	_drop_speed = (_drop_speed - j * (y * delta)) * e
+	out.hips.y -= _hips_drop
+
+
+func _place_leg(side: int, delta: float, yaw: float) -> void:
+	var foot := feet[side]
+	var leg := rig.legs[side]
+	var ball := _balls[side]
+	var turn := _turns[side]
+	var hip := out.hips + out.rotations[rig.hips] * leg.hip_offset
+	var lift := 0.0
+	if foot.mode == HeroFoot.Mode.PLANTED:
+		lift = _heel_lift(hip, ball, turn, foot.foot, leg)
+	var eased := LocomotionMath.damp(_heel_up[side], lift, 0.03, delta)
+	_heel_up[side] = maxf(eased, minf(lift, _heel_up[side] + settings.heel_rate * delta))
+	var heel_up := turn * Quaternion(Vector3.RIGHT, _heel_up[side]) * foot.foot
+	var line := ball - heel_up * leg.ball - hip
+	var short := line.length() - leg.length() * settings.max_reach
+	stretch[side] = short
+	overstretched[side] = short > 0.003 and foot.mode == HeroFoot.Mode.PLANTED
+	reached[side] = ball - line.normalized() * maxf(short, 0.0)
+	var knee_turn := wrapf(foot.yaw - yaw, -PI, PI) * 0.4
+	var toes := turn * foot.toes
+	var thigh := out.rotations[leg.thigh]
+	var shin := out.rotations[leg.shin]
+	rig.solve_leg(
+		out, side, ball - heel_up * leg.ball, heel_up, toes, settings.max_reach, knee_turn
+	)
+	# A loaded ankle folds only so far; the heel comes off the floor for the rest.
+	for _i in 4:
+		var over := rig.ankle_bend(out, side) - settings.ankle_limit
+		if over < 0.005:
+			break
+		heel_up = Quaternion(turn * Vector3.RIGHT, over) * heel_up
+		out.rotations[leg.thigh] = thigh
+		out.rotations[leg.shin] = shin
 		rig.solve_leg(
-			out,
-			side,
-			balls[side] - heel_up * leg.ball,
-			heel_up,
-			turns[side] * foot.toes,
-			settings.max_reach,
-			knee_turn
+			out, side, ball - heel_up * leg.ball, heel_up, toes, settings.max_reach, knee_turn
 		)
 
 
@@ -147,19 +201,3 @@ func _heel_lift(
 			return 0.0
 		last = gap
 	return 0.0
-
-
-## Height correction that keeps heel, ball and toes on or above the floor, and
-## brings a planted foot that hovers in the clip down onto it.
-func _floor_fix(side: int, ground: float, delta: float) -> float:
-	var foot := feet[side]
-	var leg := rig.legs[side]
-	var ball := foot.position.y - ground
-	var ankle := ball - (foot.foot * leg.ball).y
-	var lowest := minf(ankle + (foot.foot * leg.heel).y, ball + (foot.toes * leg.tip).y)
-	lowest = minf(lowest, ball - leg.ball_height)
-	var hover := 0.0
-	if foot.mode == HeroFoot.Mode.PLANTED:
-		hover = clampf(lowest, 0.0, 0.05)
-	_ground[side] = LocomotionMath.damp(_ground[side], hover, 0.035, delta)
-	return maxf(-_ground[side], -lowest)

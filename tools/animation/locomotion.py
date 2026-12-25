@@ -248,27 +248,124 @@ def lean_back(frames, degrees):
             pose[bone] = Quaternion((1, 0, 0), math.radians(-degrees * share)) @ pose[bone]
 
 
-TWIST = {"Spine": 0.74, "Chest": 0.52, "UpperChest": 0.28, "Neck": 0.14, "Head": 0.04}
-
-
-def turn_run(frames, hips, legs, pelvis):
+def turn_run(frames, hips, legs):
     """Turn a run to another travel direction the way people do it while they watch a target: the
-    legs run `legs` degrees round, the pelvis turns `pelvis`, and the spine twists back so that the
-    chest and head keep facing forward. Degrees are clockwise seen from above."""
-    def turned(q, degrees):
-        return Quaternion((0, 0, 1), -math.radians(degrees)) @ q
-
+    legs run `legs` degrees round (clockwise seen from above) under a pelvis and chest that keep
+    facing forward. The game turns the whole body toward the travel for the rest."""
+    turn = Quaternion((0, 0, 1), -math.radians(legs))
     centre = sum(hips, Vector()) / len(hips)
     for i, pose in enumerate(frames):
         for bone in pose:
-            if any(k in bone for k in ("Leg", "Foot", "Toes")):
-                pose[bone] = turned(pose[bone], legs)
-            elif bone == "Hips":
-                pose[bone] = turned(pose[bone], pelvis)
-            else:
-                pose[bone] = turned(pose[bone], pelvis * TWIST.get(bone, TWIST["UpperChest"]))
-        off = Quaternion((0, 0, 1), -math.radians(legs)) @ Vector((hips[i].x - centre.x, hips[i].y - centre.y, 0))
+            if is_leg(bone):
+                pose[bone] = turn @ pose[bone]
+        off = turn @ Vector((hips[i].x - centre.x, hips[i].y - centre.y, 0))
         hips[i] = Vector((centre.x + off.x, centre.y + off.y, hips[i].z))
+
+
+def turn_yaw(q, angle):
+    """q turned by `angle` radians about the vertical (positive to the hero's left)."""
+    return Quaternion((0, 0, 1), angle) @ q
+
+
+def is_leg(bone):
+    return any(k in bone for k in ("Leg", "Foot", "Toes"))
+
+
+def square_up(frames, touch_down, chest_swing=None, pelvis_swing=None, lead=0.07):
+    """Pelvis, chest and head face straight ahead on average, whatever way the actor stood.
+
+    chest_swing (degrees each way) resizes the swing of the shoulders; the arms go with the chest.
+    pelvis_swing keys the pelvis turning after the swinging leg, for a source that keeps it still: the left
+    hip is furthest forward `lead` of a cycle before the left foot lands on frame touch_down.
+    """
+    n = len(frames)
+    yaw = {b: [yaw_of(p[b]) for p in frames] for b in rt.TRUNK}
+    mean = {b: math.atan2(sum(map(math.sin, y)), sum(map(math.cos, y))) for b, y in yaw.items()}
+    top = max(abs(y - mean["UpperChest"]) for y in yaw["UpperChest"])
+    keep = math.radians(chest_swing) / top if chest_swing else 1.0
+    for i, pose in enumerate(frames):
+        turn = {}
+        for b in rt.TRUNK:
+            swing = yaw[b][i] - mean[b]
+            goal = swing * keep if b not in ("Hips", "Neck", "Head") else swing
+            if pelvis_swing:
+                beat = -math.cos(2 * math.pi * ((i - touch_down) / n + lead)) * math.radians(pelvis_swing)
+                goal += beat * {"Hips": 1.0, "Spine": 0.6, "Chest": 0.25}.get(b, 0.0)
+            turn[b] = goal - yaw[b][i]
+        for bone in pose:
+            if not is_leg(bone):
+                pose[bone] = turn_yaw(pose[bone], turn.get(bone, turn["UpperChest"]))
+
+
+def palm_of(tb, side):
+    """The way the palm faces in the rest pose."""
+    middle = tb[side + "MiddleProximal"]
+    across = tb[side + "LittleProximal"].head_local - tb[side + "IndexProximal"].head_local
+    out = across.cross(middle.tail_local - middle.head_local).normalized()
+    return out if out.dot(tb[side + "ThumbDistal"].tail_local - middle.head_local) > 0 else -out
+
+
+def shape_arms(frames, tb, swing=1.0, elbow=1.0, bend=0.0, tuck=0.0, forward=0.0, out=0.0, palms=0.0):
+    """Resize the arm swing about its own average and move that average (degrees, seen from the chest).
+
+    swing and elbow resize the fore-and-aft swing of the upper arm and the pumping of the forearm; bend
+    closes the elbows (negative opens them), tuck brings them to the ribs, forward moves the whole swing
+    to the front, out turns the forearms outward, palms (0 to 1) rolls the hands until the palms face in.
+    """
+    def grown(track, gain):
+        """The average, and per frame the turn away from it (after the average, in the chest's axes)."""
+        mean = mean_quat(track)
+        turns = [pf.rotation_vector(tuple(q @ mean.inverted())) for q in track]
+        return mean, [Quaternion(pf.from_rotation_vector((v[0] * gain, v[1], v[2]))) for v in turns]
+
+    for side, sign in (("Left", 1), ("Right", -1)):
+        up, low, hand = (side + b for b in ("UpperArm", "LowerArm", "Hand"))
+        chest = [p["UpperChest"].copy() for p in frames]
+        wrist = [p[low].inverted() @ p[hand] for p in frames]
+        up_mean, up_swing = grown([c.inverted() @ p[up] for c, p in zip(chest, frames)], swing)
+        low_mean, low_swing = grown([p[up].inverted() @ p[low] for p in frames], elbow)
+        upper_dir = (tb[low].head_local - tb[up].head_local).normalized()
+        fore_dir = (tb[hand].head_local - tb[low].head_local).normalized()
+        upper = Quaternion((0, 1, 0), math.radians(sign * tuck)) @ up_mean
+        upper = Quaternion((1, 0, 0), math.radians(-forward)) @ upper
+        a, f = upper @ upper_dir, upper @ low_mean @ fore_dir
+        fore = turn_yaw(Quaternion(a.cross(f).normalized(), math.radians(bend)) @ upper @ low_mean,
+                        math.radians(sign * out))
+        # roll about the forearm until the palm looks at the body's middle: the forearm takes 0.6 of it
+        axis = fore @ fore_dir
+        palm = fore @ mean_quat(wrist) @ palm_of(tb, side)
+        palm, inward = (v - axis * v.dot(axis) for v in (palm, Vector((-sign, 0, -0.35))))
+        roll = math.atan2(axis.dot(palm.cross(inward)), palm.dot(inward)) * palms
+        low_mean = upper.inverted() @ fore
+        for i, pose in enumerate(frames):
+            pose[up] = chest[i] @ up_swing[i] @ upper
+            straight = pose[up] @ low_swing[i] @ low_mean
+            pose[low] = straight @ Quaternion(fore_dir, roll * 0.6)
+            pose[hand] = straight @ Quaternion(fore_dir, roll) @ wrist[i]
+
+
+def warp_steps(frames, hips, left, right):
+    """Re-time a loop whose feet land on frames left and right: it starts on the left, right lands half way."""
+    n = len(frames)
+    out, out_h = [], []
+    for i in range(n):
+        x = left + n * pf.warp_phase(i / n, ((right - left) % n) / n)
+        k, u = int(math.floor(x)), x - math.floor(x)
+        a, b = frames[k % n], frames[(k + 1) % n]
+        out.append({m: a[m].slerp(b[m] if a[m].dot(b[m]) >= 0 else -b[m], u) for m in a})
+        out_h.append(hips[k % n].lerp(hips[(k + 1) % n], u))
+    return out, out_h
+
+
+def sound_events(tb, frames, hips, contacts):
+    """Footfalls on the first planted frame, cloth when a hand turns round at the front of its swing."""
+    n = len(frames)
+    at = [joints(tb, p, h) for p, h in zip(frames, hips)]
+    events = [(contacts["left"][0][0] % 1 * n, "foot:l"), (contacts["right"][0][0] % 1 * n, "foot:r")]
+    for side in SIDES:
+        reach = [a[side + "Hand"].y - a["Hips"].y for a in at]
+        events.append((reach.index(min(reach)), "cloth"))
+    return [{"t": round(round(f) / FPS, 4), "event": name} for f, name in sorted(events)]
 
 
 def open_arms(frames, degrees):
@@ -312,8 +409,9 @@ def plant(job, tb, frames, hips, speed, captured=None):
         # footprints: `trail` metres back from under the hips, `width` metres further apart
         outward = Quaternion((0, 0, 1), -math.radians(job.get("legs", 0))) @ Vector((1 if side == "Left" else -1, 0, 0))
         place = pf.add(pf.mul(pf.unit(back), job.get("trail", 0)), pf.mul(tuple(outward), job.get("width", 0)))
-        planted[side] = pf.plant_foot(foot, ankles, turns, stance, back, clearance=job.get("clearance", 0.03),
-                                      fall=job.get("fall", 0.42), place=place, roll=roll)
+        planted[side] = pf.plant_foot(foot, ankles, turns, stance, back, clearance=job.get("clearance", 0.056),
+                                      fall=job.get("fall", 0.42), place=place, roll=roll,
+                                      rise=job.get("rise", 0.3), land=job.get("land", 0.4))
     thigh = (tb["LeftUpperLeg"].head_local - tb["LeftLowerLeg"].head_local).length
     shin = (tb["LeftLowerLeg"].head_local - tb["LeftFoot"].head_local).length
     reach = (thigh + shin) * job.get("reach", 0.988)
@@ -431,10 +529,11 @@ def add_idle(path, src, name="idle_sway"):
     glb_clips.write_glb(path, *dst)
     doc = dst[0]
     clip = next(a for a in doc["animations"] if a["name"] == name)
-    times = doc["accessors"][clip["samplers"][0]["input"]]
+    # a bone that never moves has only its first and last key: the busiest track tells the frame rate
+    times = max((doc["accessors"][x["input"]] for x in clip["samplers"]), key=lambda x: x["count"])
     keys, seconds = times["count"], times["max"][0] - times["min"][0]
     return {"frames": keys, "fps": round((keys - 1) / seconds, 3), "loop": True, "native_speed": 0.0,
-            "plant_consistent": True}
+            "plant_consistent": True, "sound_events": []}
 
 
 CURL = {"Proximal": 24, "Intermediate": 30, "Distal": 16}
@@ -444,12 +543,8 @@ def relaxed_hands(tgt):
     """A loose half-curled hand for every loop: the captures have no fingers, and flat ones look stiff."""
     tb, out = tgt.data.bones, {}
     for side in SIDES:
-        knuckles = (tb[side + "LittleProximal"].head_local - tb[side + "IndexProximal"].head_local).normalized()
         middle = tb[side + "MiddleProximal"]
-        reach = middle.tail_local - middle.head_local
-        thumb = tb[side + "ThumbDistal"].tail_local - middle.head_local
-        if knuckles.cross(reach).dot(thumb) < 0:
-            knuckles = -knuckles
+        knuckles = (middle.tail_local - middle.head_local).cross(palm_of(tb, side)).normalized()
         for finger, parts in rt.FINGERS.items():
             for part in parts:
                 bone = tb[f"{side}{finger}{part}"]
@@ -506,15 +601,20 @@ def main():
         calm_hands(frames)
         if job.get("even"):
             frames, hips = even_out(frames, hips)
+        if "steps" in job:
+            frames, hips = warp_steps(frames, hips, *job["steps"])
         lean_back(frames, job.get("upright", 0))
         open_arms(frames, job.get("open_arms", 0))
+        square_up(frames, job.get("stance", {}).get("left", [0])[0], job.get("chest_swing"), job.get("pelvis_swing"))
+        if "arms" in job:
+            shape_arms(frames, tb, **job["arms"])
         level_head(frames)
         bob = sum(h.z for h in hips) / len(hips)
         for h in hips:
             h.z = bob + (h.z - bob) * job.get("bob", 1.0)
         if "travel" in job:
             job["legs"] = (job["travel"] - job["direction"] + 180) % 360 - 180
-            turn_run(frames, hips, job["legs"], job["pelvis"])
+            turn_run(frames, hips, job["legs"])
             job["direction"] = job["travel"]
         frames, hips = resample(frames, hips, job.get("frames", len(frames)))
         speed = job.get("speed", captured)
@@ -529,10 +629,13 @@ def main():
         made.append(key(tgt, job["name"], frames, hips, grip))
         meta[job["name"]] = {"frames": n + 1, "fps": FPS, "loop": True, "native_speed": round(speed, 3),
                              "direction": job["direction"], "contacts": contacts}
+        meta[job["name"]]["sound_events"] = sound_events(tb, frames, hips, contacts)
+        if "style" in job:
+            meta[job["name"]]["style"] = job["style"]
         tracks = sole_tracks(tb, frames, hips)
         meta[job["name"]].update(mm.moving_contacts(tracks["left"], tracks["right"], FPS, speed,
                                                     job["direction"], contacts))
-        print("  ", {k: v for k, v in meta[job["name"]].items() if k != "contacts"})
+        print("  ", {k: v for k, v in meta[job["name"]].items() if k not in ("contacts", "sound_events")})
     for arm in rt._glb_cache.values():
         for c in list(arm.children):
             bpy.data.objects.remove(c)

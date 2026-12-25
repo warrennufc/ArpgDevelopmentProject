@@ -236,12 +236,32 @@ def detect_stance(points, back, height=0.045, tolerance=0.45):
     return best[0] - shift, best[1] - shift
 
 
-def plant_foot(foot, ankles, turns, stance, back, clearance=0.03, fall=0.42, place=None, roll=None):
+def swing_floor(k, span, clearance, rise=0.3, land=0.4, fall=0.42):
+    """Lowest height (m) the sole may have k frames into a swing of `span` frames.
+
+    The foot peels off the ground over the first `rise` of the swing and comes down over the last
+    `land` of it, never slower than `fall` m/s (at 60 fps) next to the ground, so it doesn't skim.
+    """
+    up, down = k / (rise * span), (span - k) / (land * span)
+    ease = min(smoothstep(up), smoothstep(down))
+    return max(clearance * ease, min(0.35 * clearance, min(k, span - k) * fall / 60.0))
+
+
+def warp_phase(phase, right):
+    """Source phase to read at a loop phase so that an event at `right` in the source comes at 0.5.
+
+    Phase 0 stays put; the change of pace is spread over the loop as a cosine, so nothing jerks.
+    """
+    return phase + (right - 0.5) * (1.0 - math.cos(2.0 * math.pi * phase)) / 2.0
+
+
+def plant_foot(foot, ankles, turns, stance, back, clearance=0.03, fall=0.42, place=None, roll=None,
+               rise=0.3, land=0.4):
     """New ankle positions, foot turns and toe bends for one foot of a loop.
 
     ankles and turns (foot rotation from flat) are per frame of an N-frame loop (no repeated last
     frame). stance is (first, last) in frames, last may pass N. back is the ground's move per frame.
-    fall is how fast (m/s at 60 fps) the sole leaves and meets the ground at least. place shifts
+    clearance, rise, land and fall are swing_floor's: how high the sole swings at least. place shifts
     the footprint (x, y) from where the capture put it. roll, (strike, off, flat) of foot_roll,
     replaces the captured foot pitch in the stance.
     """
@@ -293,13 +313,13 @@ def plant_foot(foot, ankles, turns, stance, back, clearance=0.03, fall=0.42, pla
         new_ankles[i % n] = add(ankles[i % n], carry_over(a0, ma0, a1, ma1, k, span))
         new_turns[i % n] = qmul(from_rotation_vector(carry_over(r0, mr0, r1, mr1, k, span)), turns[i % n])
         bends[i % n] = end_bend * (1.0 - smoothstep(u / 0.45)) + bends[first % n] * smoothstep((u - 0.6) / 0.4)
-    # keep the sole clear of the ground: it rises off and falls onto its footprint at `fall` m/s
+    # keep the sole clear of the ground
     lack = [0.0] * n
     for k in range(1, span):
         i = (last + k) % n
         low = min(p[2] for p in sole(foot, new_ankles[i], new_turns[i], bends[i]))
-        lack[i] = max(0.0, min(clearance, min(k, span - k) * fall / 60.0) - low)
-    lift = smooth_cover(lack, 1.0)
+        lack[i] = max(0.0, swing_floor(k, span, clearance, rise, land, fall) - low)
+    lift = smooth_cover(lack, 1.5)
     for k in range(1, span):
         i = (last + k) % n
         edge = lack[i] if min(k, span - k) == 1 else lift[i]

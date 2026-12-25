@@ -40,8 +40,18 @@ class Leg:
 	## Tip of the toes on the floor, in the toe bone's frame.
 	var tip: Vector3
 
+	## Angle between shin and foot in the rest pose, for ankle_bend().
+	var ankle_rest: float
+
 	func length() -> float:
 		return thigh_length + shin_length
+
+	## Height of the ball when the lowest point of heel, ball and toes touches a
+	## floor at 0.
+	func ball_over_floor(foot_turn: Quaternion, toes_turn: Quaternion) -> float:
+		var ankle_height := -(foot_turn * ball).y
+		var lowest := minf(ankle_height + (foot_turn * heel).y, (toes_turn * tip).y)
+		return -minf(lowest, -ball_height)
 
 
 ## Where one foot is in the hero's own frame: ball of the foot, foot and toes.
@@ -58,6 +68,8 @@ var rests: Array[Quaternion] = []
 var hips: int
 var spine: PackedInt32Array = []
 var legs: Array[Leg] = []
+
+var _tracks := {}
 
 
 func _init(target: Skeleton3D) -> void:
@@ -99,22 +111,35 @@ func sample(
 		var clip := clips[c]
 		var animation := clip.animation
 		var time := phase * clip.length
+		var tracks := _tracks_of(clip)
 		for i in bones.size():
-			var track: int = clip.tracks.get(names[i], -1)
+			var track := tracks[i]
 			var q := rests[i]
 			if track >= 0:
 				q = animation.rotation_track_interpolate(track, time)
 			pose.rotations[i] = q if share >= 1.0 else pose.rotations[i].slerp(q, share)
-		var move: int = clip.tracks.get("Hips:position", -1)
+		var move := tracks[bones.size()]
 		if move >= 0:
 			var at := animation.position_track_interpolate(move, time)
 			pose.hips = at if share >= 1.0 else pose.hips.lerp(at, share)
 
 
-## Where a pose puts one foot, by forward kinematics from the hips.
-func foot_pose(pose: Pose, side: int) -> FootPose:
+## A clip's track for every bone and, last, for the place of the hips (-1: none).
+func _tracks_of(clip: ClipLibrary.Clip) -> PackedInt32Array:
+	if not _tracks.has(clip):
+		var found := PackedInt32Array()
+		for bone in names:
+			found.append(clip.tracks.get(bone, -1))
+		found.append(clip.tracks.get("Hips:position", -1))
+		_tracks[clip] = found
+	return _tracks[clip]
+
+
+## Where a pose puts one foot, by forward kinematics from the hips. Pass into to
+## have it filled in instead of a new one made.
+func foot_pose(pose: Pose, side: int, into: FootPose = null) -> FootPose:
 	var leg := legs[side]
-	var out := FootPose.new()
+	var out := into if into != null else FootPose.new()
 	var at := pose.hips
 	var turn := pose.rotations[hips]
 	at += turn * leg.hip_offset
@@ -181,6 +206,14 @@ func knee_bend(pose: Pose, side: int) -> float:
 	return Vector3.UP.signed_angle_to(shin, leg.hinge)
 
 
+## How far the toes are drawn up toward the shin from the rest pose, in radians.
+## Negative is pointed.
+func ankle_bend(pose: Pose, side: int) -> float:
+	var leg := legs[side]
+	var ball := pose.rotations[leg.foot] * leg.ball
+	return ball.angle_to(Vector3.UP) - leg.ankle_rest
+
+
 func write(pose: Pose) -> void:
 	for i in bones.size():
 		skeleton.set_bone_pose_rotation(bones[i], pose.rotations[i])
@@ -203,6 +236,7 @@ func _measure_leg(side: String) -> Leg:
 	leg.shin_length = knee.origin.distance_to(ankle.origin)
 	leg.ball = skeleton.get_bone_rest(bones[leg.toes]).origin
 	leg.ball_height = ball.origin.y
+	leg.ankle_rest = (rests[leg.foot] * leg.ball).angle_to(Vector3.UP)
 	var heel := Vector3(ankle.origin.x, 0.0, ankle.origin.z - 0.05)
 	leg.heel = ankle.affine_inverse() * heel
 	var tip := Vector3(ball.origin.x, 0.0, ball.origin.z + 0.07)

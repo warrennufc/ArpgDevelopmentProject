@@ -195,7 +195,41 @@
    "foot_plant_right": 0.55,
    "foot_plant_left": 0.567
   },
-  "cancel_from": 0.63
+  "cancel_from": 0.63,
+  "sound_events": [
+   {
+    "t": 0.0167,
+    "event": "dodge"
+   },
+   {
+    "t": 0.1417,
+    "event": "cloth"
+   },
+   {
+    "t": 0.425,
+    "event": "cloth"
+   },
+   {
+    "t": 0.55,
+    "event": "foot:r"
+   },
+   {
+    "t": 0.5833,
+    "event": "foot:l"
+   },
+   {
+    "t": 0.5833,
+    "event": "land"
+   },
+   {
+    "t": 0.6417,
+    "event": "cloth"
+   },
+   {
+    "t": 0.8583,
+    "event": "cloth"
+   }
+  ]
  },
  "dash": {
   "frames": 58,
@@ -330,7 +364,41 @@
    "foot_plant_left": 0.284,
    "land": 0.284
   },
-  "cancel_from": 0.34
+  "cancel_from": 0.34,
+  "sound_events": [
+   {
+    "t": 0.0167,
+    "event": "dodge"
+   },
+   {
+    "t": 0.025,
+    "event": "cloth"
+   },
+   {
+    "t": 0.1333,
+    "event": "foot:r"
+   },
+   {
+    "t": 0.3,
+    "event": "foot:l"
+   },
+   {
+    "t": 0.3,
+    "event": "scuff:l"
+   },
+   {
+    "t": 0.3333,
+    "event": "foot:r"
+   },
+   {
+    "t": 0.3333,
+    "event": "land"
+   },
+   {
+    "t": 0.675,
+    "event": "cloth"
+   }
+  ]
  },
  "blink_out": {
   "frames": 11,
@@ -366,7 +434,17 @@
    "vanish": 0.15
   },
   "cancel_from": 0.1667,
-  "teleport": 6.0
+  "teleport": 6.0,
+  "sound_events": [
+   {
+    "t": 0.0167,
+    "event": "dodge"
+   },
+   {
+    "t": 0.125,
+    "event": "cloth"
+   }
+  ]
  },
  "blink_in": {
   "frames": 40,
@@ -403,6 +481,24 @@
    "foot_plant_left": 0.0,
    "foot_plant_right": 0.0
   },
-  "cancel_from": 0.1
+  "cancel_from": 0.1,
+  "sound_events": [
+   {
+    "t": 0.0,
+    "event": "foot:l"
+   },
+   {
+    "t": 0.0,
+    "event": "foot:r"
+   },
+   {
+    "t": 0.0,
+    "event": "land"
+   },
+   {
+    "t": 0.0917,
+    "event": "cloth"
+   }
+  ]
  }
 }

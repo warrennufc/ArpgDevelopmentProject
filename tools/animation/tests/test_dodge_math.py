@@ -81,6 +81,27 @@ def test_spin_steps_counts_a_reversal_in_full():
     assert change == pytest.approx(20)
 
 
+def test_soft_limit_never_passes_the_limit_and_has_no_kink():
+    assert dm.soft_limit(20, 28, 39) == 20
+    assert 38 < dm.soft_limit(70, 28, 39) < 39
+    e = 1e-4
+    assert (dm.soft_limit(28 + e, 28, 39) - 28) / e == pytest.approx(1, abs=1e-3)
+
+
+def test_heel_rises_only_as_far_as_the_ankle_needs():
+    assert dm.heel_for_ankle(lambda heel: 20 - heel, 28, 39) == 0
+    heel = dm.heel_for_ankle(lambda heel: 60 - 0.8 * heel, 28, 39)
+    assert 60 - 0.8 * heel == pytest.approx(dm.soft_limit(60, 28, 39), abs=1e-4)
+
+
+def test_peaks_keep_the_highest_and_stay_apart():
+    assert dm.peaks([0, 3, 0, 5, 0, 0, 0, 4, 0, 1, 0], 2, 3) == [3, 7]
+
+
+def test_window_sums_find_a_pause():
+    assert dm.window_sums([1, 1, 0, 0, 1], 2) == [2, 1, 0, 1]
+
+
 # ---------------------------------------------------------------- the finished clips
 
 
@@ -112,6 +133,53 @@ def test_joints_never_pop_or_bend_the_wrong_way(shipped, name):
     assert got["spin_change_deg"][0] <= 26
     assert got["knee_deg"][0] >= 3 and got["knee_deg"][1] <= 145
     assert got["elbow_deg"][1] <= 145
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_ankles_fold_no_further_than_a_loaded_human_ankle(shipped, name):
+    """Measured from the shin upright over a flat foot. In a deeper crouch the heel lifts instead."""
+    assert shipped[2][name]["ankle_deg"][1] <= 40
+
+
+def test_upper_body_never_still_in_flight(shipped):
+    """In every tenth of a second of the leap both hands move against the chest, and they are never a scarecrow's."""
+    got = shipped[2]["leap"]
+    assert got["hand_path_cm"][1] >= 12  # the slower hand; the old static hold had 1.5
+    assert got["arm_out_deg"] <= 40  # the old hold had 58
+
+
+def test_blink_recovers_lighter_than_the_leap(shipped):
+    meta, glb, _ = shipped
+    clips, rig = kd.Clips(glb), kd.Rig(glb)
+
+    def lowest(name, first):
+        """Lowest hips, and how far the chest leans forward there."""
+        worlds = [rig.place(*clips.pose(name, i)) for i in range(first, meta[name]["frames"])]
+        low = min(worlds, key=lambda w: w["Hips"][0][1])
+        up = dm.sub(low["Neck"][0], low["Hips"][0])
+        return low["Hips"][0][1], math.degrees(math.atan2(up[2], up[1]))
+
+    (leap_y, leap_lean), (blink_y, blink_lean) = lowest("leap", 33), lowest("blink_in", 0)
+    assert blink_y > leap_y + 0.1
+    assert blink_lean < leap_lean - 12
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_sound_events_match_the_feet(shipped, name):
+    m = shipped[0][name]
+    got = [(e["t"], e["event"]) for e in m["sound_events"]]
+    assert got == sorted(got)
+    assert all(0 <= t <= (m["frames"] - 1) / m["fps"] for t, _ in got)
+    assert any(e == "cloth" for _, e in got)
+    assert ((round(1 / 60, 4), "dodge") in got) == (name != "blink_in")  # blink_in is the second half of one dodge
+    assert any(e.startswith("scuff") for _, e in got) == (name == "dash")
+    for side in ("left", "right"):
+        plants = [a for a, _ in m["plants"][side] if a > 0 or name == "blink_in"]
+        feet = [t for t, e in got if e == "foot:" + side[0]]
+        assert len(feet) == len(plants)
+        assert all(-1e-3 <= t - a <= 1 / 60 for t, a in zip(feet, plants))
+    lands = [t for t, e in got if e == "land"]
+    assert lands == ([] if name == "blink_out" else [max(t for t, e in got if e.startswith("foot"))])
 
 
 @pytest.mark.parametrize("name", NAMES)

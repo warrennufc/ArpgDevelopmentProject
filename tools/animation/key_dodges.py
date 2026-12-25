@@ -12,8 +12,10 @@ How a dodge is made (every number is in dodge_jobs.json):
 2. "travel": the metres the game moves the capsule. "hips" places the hips around it: up and down, and how far
    they run ahead of or lag behind the capsule. In the air the height is a true ballistic arc.
 3. "lean": extra trunk pitch in degrees, for the weight going into the start and the stop.
-4. "plants": when each foot stands on the ground and where in the world. While planted, the ball of the foot does
+4. "arms": arm swings keyed as swing, out, twist and elbow angles, laid over the captured arms.
+5. "plants": when each foot stands on the ground and where in the world. While planted, the ball of the foot does
    not move at all: leg IK solves the leg back to it as the hips go past, and the heel peels up.
+6. An ankle never folds further than ANKLE_LIMIT. In a deep landing the heel comes up about the ball instead.
 Travel is then taken out again, so the clip is in place and the game moves the hero along `travel`.
 """
 import argparse
@@ -32,7 +34,10 @@ TRUNK = ("Spine", "Chest", "UpperChest")
 SIDE_AXIS = (1.0, 0.0, 0.0)  # a positive turn about the hero's left leans him forward
 LEG = ("UpperLeg", "LowerLeg", "Foot", "Toes")
 HALF = {"ElbowHalf": "LowerArm", "WristHalf": "Hand", "KneeHalf": "LowerLeg"}  # helper: the bone it half follows
+STILL_WINDOW = 6  # frames (0.1 s) in which the hands must keep moving
+CLOTH_SPEED = 1.5  # metres per second of a hand against the chest that makes the sleeves swish
 HEEL_BACK = 0.055  # metres from the ankle to the back of the heel, along the foot
+ANKLE_SOFT, ANKLE_LIMIT = 28.0, 39.0  # degrees the shin may tip over the foot: easing from the first to the second
 TOE_TIP = 0.085  # metres from the ball of the foot to the tip of the boot
 
 # ---------------------------------------------------------------- glb
@@ -169,6 +174,8 @@ class Dodge:
         self.frames = round(spec["seconds"] * FPS) + 1
         self.air = spec.get("air")
         self.hips_y = self._height_keys()
+        rest = rig.place({}, rig.offset["Hips"])
+        self.flat_ankle = {s: ankle_bend(rest, s) for s in SIDES}
         # which way each planted foot points in the idle, seen from above
         self.toe_yaw = {}
         for s in SIDES:
@@ -228,6 +235,33 @@ class Dodge:
             turn = dm.axis_angle(axis, degrees / len(names))
             self.rig.set_world(pose, world, name, dm.qmul(turn, world[name][1]))
 
+    def swing_arm(self, pose, hips, side, spec, t):
+        """Lays a keyed arm over the captured one. All angles are 0 in the idle and ride on the chest.
+
+        swing: forward and up; out: away from the body; twist: turns the elbow's hinge inwards; elbow: extra bend.
+        """
+        weight = dm.hermite(keys(spec.get("weight", [[0, 1]])), t)
+        if weight <= 0:
+            return
+        sign = 1.0 if side == "Left" else -1.0
+        swing, out, twist, elbow = (dm.hermite(keys(spec.get(k, [[0, 0]])), t)
+                                    for k in ("swing", "out", "twist", "elbow"))
+        upper, lower, hand = (side + n for n in ("UpperArm", "LowerArm", "Hand"))
+        stand = self.standing
+        along = dm.norm(dm.sub(stand[lower][0], stand[upper][0]))
+        fore = dm.norm(dm.sub(stand[hand][0], stand[lower][0]))
+        world = self.rig.place(pose, hips)
+        chest = dm.qmul(world["UpperChest"][1], dm.qinv(stand["UpperChest"][1]))
+        turn = dm.qmul(dm.axis_angle(SIDE_AXIS, -swing), dm.axis_angle((0, 0, 1), sign * out))
+        turn = dm.qmul(chest, dm.qmul(turn, dm.axis_angle(along, sign * twist)))
+        bend = dm.qmul(turn, dm.axis_angle(dm.cross(along, fore), elbow))
+        goal = {}
+        up_rot = dm.qmul(turn, stand[upper][1])
+        goal[upper] = dm.qmul(dm.qinv(world[self.rig.parent[upper]][1]), up_rot)
+        goal[lower] = dm.qmul(dm.qinv(up_rot), dm.qmul(bend, stand[lower][1]))
+        for bone, q in goal.items():
+            pose[bone] = dm.slerp(pose[bone], q, min(1.0, weight))
+
     # -- the feet
 
     def planted(self, side, plant, t):
@@ -242,7 +276,7 @@ class Dodge:
         return ball, dm.qmul(dm.axis_angle(across, heel), foot), toes
 
     def foot_goal(self, side, t, hip, ankle, foot, toes):
-        """Blend the captured foot onto its plants. Returns (ankle, foot rotation, toe rotation).
+        """Blend the captured foot onto its plants. Returns (ankle, foot and toe rotation, planted share).
 
         Away from the plant the ground runs past at up to 15 m/s, so a plant that is out of the leg's reach is
         first pulled back onto it. The blend then swings the leg (direction and length) from one pose to the other,
@@ -273,7 +307,7 @@ class Dodge:
         ankle = dm.add(hip, leg)
         depth = self.stand[side][1] + 0.01 - min(self.sole(side, ankle, foot, toes))
         lift = (depth + math.sqrt(depth * depth + 0.03**2)) / 2
-        return dm.add(ankle, (0.0, lift * (1 - stands**6), 0.0)), foot, toes
+        return dm.add(ankle, (0.0, lift * (1 - stands**6), 0.0)), foot, toes, stands
 
     def sole(self, side, ankle, foot, toes):
         world = {side + "Foot": (ankle, foot),
@@ -285,14 +319,40 @@ class Dodge:
         world = rig.place(pose, hips)
         names = [side + n for n in LEG]
         (hip, up_rot), (knee, low_rot), (ankle, foot_rot), (_, toe_rot) = (world[n] for n in names)
-        goal, foot_rot, toe_rot = self.foot_goal(side, t, hip, ankle, foot_rot, toe_rot)
+        goal, foot_rot, toe_rot, stands = self.foot_goal(side, t, hip, ankle, foot_rot, toe_rot)
         upper, lower = dm.length(rig.offset[names[1]]), dm.length(rig.offset[names[2]])
-        # bend the knee the way the captured leg bends it, turned along with the leg, plus a little straight ahead
-        turn = dm.from_to(dm.sub(ankle, hip), dm.sub(goal, hip))
-        bent = dm.norm(dm.rotate(turn, dm.sub(knee, dm.lerp(hip, ankle, 0.5))))
+        straight = dm.sub(knee, dm.lerp(hip, ankle, 0.5))
         out = 0.25 if side == "Left" else -0.25
-        pole = dm.add(bent, dm.mul((out, 0.0, 1.0), self.spec.get("knee_forward", 0.4)))
-        new_knee, new_ankle = dm.two_bone(hip, goal, pole, upper, lower)
+
+        def bend_leg(target):
+            # bend the knee the way the captured leg bends it, turned along with the leg, plus a little straight ahead
+            turn = dm.from_to(dm.sub(ankle, hip), dm.sub(target, hip))
+            forward = dm.mul((out, 0.0, 1.0), self.spec.get("knee_forward", 0.4))
+            pole = dm.add(dm.norm(dm.rotate(turn, straight)), forward)
+            return dm.two_bone(hip, target, pole, upper, lower)
+
+        # an ankle at its limit bends no further: the heel comes up about the ball, which stays where it is
+        # (a foot in the air just points down a little, about the ankle)
+        ahead = dm.rotate(foot_rot, rig.offset[names[3]])
+        pivot = dm.add(goal, dm.mul(ahead, stands))
+        # the foot's own left-right axis, so it holds however steeply the foot points
+        across = dm.rotate(dm.axis_angle((0, 1, 0), self.toe_yaw[side]), SIDE_AXIS)
+        across = dm.rotate(dm.qmul(foot_rot, dm.qinv(self.flat[side][0])), across)
+
+        def raised(heel):
+            turn = dm.axis_angle(across, heel)
+            return dm.sub(pivot, dm.mul(dm.rotate(turn, ahead), stands)), dm.qmul(turn, foot_rot), turn
+
+        def folded(heel):
+            target, _, turn = raised(heel)
+            knee_at, ankle_at = bend_leg(target)
+            return dm.bend(knee_at, ankle_at, dm.add(ankle_at, dm.rotate(turn, ahead))) - self.flat_ankle[side]
+
+        heel = dm.heel_for_ankle(folded, ANKLE_SOFT, ANKLE_LIMIT)
+        if heel > 0:
+            goal, foot_rot, turn = raised(heel)
+            toe_rot = dm.slerp(dm.qmul(turn, toe_rot), toe_rot, stands)  # toes stay flat on the ground
+        new_knee, new_ankle = bend_leg(goal)
         rig.set_world(pose, world, names[0], dm.qmul(dm.from_to(dm.sub(knee, hip), dm.sub(new_knee, hip)), up_rot))
         world = rig.place(pose, hips)
         knee, low_rot = world[names[1]]
@@ -314,6 +374,8 @@ class Dodge:
             self.tilt(pose, hips, ("Hips",), dm.hermite(keys(lean["turn"]), t), (0, 1, 0))
         if "chest" in lean:
             self.tilt(pose, hips, TRUNK, dm.hermite(keys(lean["chest"]), t))
+        if "twist" in lean:
+            self.tilt(pose, hips, TRUNK, dm.hermite(keys(lean["twist"]), t), (0, 1, 0))
         if "head" in lean:
             self.tilt(pose, hips, ("Neck", "Head"), dm.hermite(keys(lean["head"]), t))
         for side in SIDES:
@@ -321,6 +383,8 @@ class Dodge:
                 for axis, curve in lean.get(side + name, {}).items():
                     way = {"swing": SIDE_AXIS, "out": (0, 0, 1), "turn": (0, 1, 0)}[axis]
                     self.tilt(pose, hips, (side + name,), dm.hermite(keys(curve), t), way)
+        for side, spec in self.spec.get("arms", {}).items():
+            self.swing_arm(pose, hips, side, spec, t)
         for side in SIDES:
             self.solve_leg(pose, hips, side, t)
         for side in SIDES:
@@ -340,7 +404,7 @@ class Dodge:
             hips.append((h[0], h[1], h[2] - self.travel(t)))
         return poses, hips
 
-    def meta(self):
+    def meta(self, poses, hips):
         out = {"frames": self.frames, "fps": FPS, "loop": False, "native_speed": None,
                "stand_frame": self.frames - 1 if self.spec.get("ends_standing", True) else 0}
         out["travel"] = [[round(i / FPS, 4), round(self.travel(i / FPS), 4)] for i in range(self.frames)]
@@ -350,7 +414,26 @@ class Dodge:
         for key in ("events", "cancel_from", "teleport"):
             if key in self.spec:
                 out[key] = self.spec[key]
+        out["sound_events"] = self.sounds(poses, hips)
         return out
+
+    def sounds(self, poses, hips):
+        """Moments for the sound team: the first moving frame, footfalls, the landing and the swish of the arms."""
+        out = [(1 / FPS, "dodge")] if "appear" not in self.spec["events"] else []
+        falls = {}
+        for side in SIDES:
+            for plant in self.spec["plants"][side]:
+                if plant["from"] > 0 or "appear" in self.spec["events"]:
+                    falls[side] = math.ceil(plant["from"] * FPS - 1e-6) / FPS
+                    out.append((falls[side], "foot:" + side[0].lower()))
+                    if plant.get("brake"):
+                        out.append((falls[side], "scuff:" + side[0].lower()))
+        if len(falls) == 2:
+            out.append((max(falls.values()), "land"))
+        worlds = [self.rig.place(p, h) for p, h in zip(poses, hips)]
+        speed = [sum(v) for v in zip(*(hand_speeds(worlds, s) for s in SIDES))]
+        out += [((i + 0.5) / FPS, "cloth") for i in dm.peaks(speed, 2 * CLOTH_SPEED, 0.15 * FPS)]
+        return [{"t": round(t, 4), "event": e} for t, e in sorted(out)]
 
 
 def _ease(t, a, b):
@@ -463,7 +546,8 @@ def measure(glb, name, meta):
         worlds.append(rig.place(pose, dm.add(hips, (0.0, 0.0, travel_at(meta["travel"], i / FPS)))))
     end = worlds[meta["stand_frame"]]  # standing flat in the idle, which gives the level of the ground
     out = {"slide_mm": 0.0, "below_floor_mm": 0.0, "knee_deg": [180.0, 0.0], "elbow_deg": [180.0, 0.0],
-           "ankle_deg": 0.0}
+           "ankle_deg": [0.0, 0.0], "ankle_from_idle_deg": 0.0}
+    rest = rig.place({}, rig.offset["Hips"])
     for side in SIDES:
         ground = end[side + "Toes"][0][1]
         for t0, t1 in meta["plants"][side.lower()]:
@@ -476,10 +560,18 @@ def measure(glb, name, meta):
             for key, chain in (("knee_deg", LEG[:3]), ("elbow_deg", ("UpperArm", "LowerArm", "Hand"))):
                 a = dm.bend(*(w[side + n][0] for n in chain))
                 out[key] = [min(out[key][0], a), max(out[key][1], a)]
-            shin = dm.sub(w[side + "LowerLeg"][0], w[side + "Foot"][0])
-            foot = dm.sub(w[side + "Toes"][0], w[side + "Foot"][0])
-            rest = dm.bend((0, 0, 0), foot, dm.add(foot, shin))
-            out["ankle_deg"] = max(out["ankle_deg"], abs(rest - _rest_ankle(end, side)))
+            fold = ankle_bend(w, side) - ankle_bend(rest, side)
+            out["ankle_deg"] = [min(out["ankle_deg"][0], fold), max(out["ankle_deg"][1], fold)]
+            fold = ankle_bend(w, side) - ankle_bend(end, side)
+            out["ankle_from_idle_deg"] = max(out["ankle_from_idle_deg"], fold)
+    if "takeoff" in meta["events"]:
+        first, last = math.ceil(meta["events"]["takeoff"] * FPS), math.floor(meta["events"]["land"] * FPS)
+    else:  # never off the ground for long: measure up to where the player may cancel
+        first, last = 0, math.floor(meta["cancel_from"] * FPS)
+    air = worlds[first:last + 1]
+    paths = [dm.window_sums([v / FPS for v in hand_speeds(air, s)], STILL_WINDOW) for s in SIDES]
+    out["hand_path_cm"] = [100 * min(map(max, zip(*paths))), 100 * min(map(min, zip(*paths)))]
+    out["arm_out_deg"] = max(min(arm_out(w, s) for s in SIDES) for w in air)
     spins = {b: dm.spin_steps([r[b] for r in rots]) for b in rots[0]}
     out["spin_deg"] = max((v[0], b) for b, v in spins.items())
     out["spin_change_deg"] = max((v[1], b) for b, v in spins.items())
@@ -488,10 +580,23 @@ def measure(glb, name, meta):
     return out
 
 
-def _rest_ankle(end, side):
-    shin = dm.sub(end[side + "LowerLeg"][0], end[side + "Foot"][0])
-    foot = dm.sub(end[side + "Toes"][0], end[side + "Foot"][0])
-    return dm.bend((0, 0, 0), foot, dm.add(foot, shin))
+def ankle_bend(world, side):
+    """Degrees between shin and foot, growing as the shin tips forward over the foot."""
+    return dm.bend(*(world[side + n][0] for n in LEG[1:]))
+
+
+def hand_speeds(worlds, side):
+    """Speed of a hand as seen from the chest, frame to frame, in metres per second."""
+    at = [dm.rotate(dm.qinv(w["UpperChest"][1]), dm.sub(w[side + "Hand"][0], w["UpperChest"][0])) for w in worlds]
+    return [dm.length(dm.sub(b, a)) * FPS for a, b in zip(at, at[1:])]
+
+
+def arm_out(world, side):
+    """Degrees a whole arm (shoulder to hand) points out to the side: 90 is a scarecrow."""
+    reach = dm.norm(dm.sub(world[side + "Hand"][0], world[side + "UpperArm"][0]))
+    other = "RightUpperArm" if side == "Left" else "LeftUpperArm"
+    side_way = dm.norm(dm.sub(world[side + "UpperArm"][0], world[other][0]))
+    return math.degrees(math.asin(max(-1.0, min(1.0, dm.dot(reach, side_way)))))
 
 
 def sole(world, end, side):
@@ -518,7 +623,10 @@ def report(glb_path):
         print(f"{name}: slide {r['slide_mm']:.1f} mm, below floor {r['below_floor_mm']:.1f} mm, "
               f"spin {spin[0]:.1f} deg/frame ({spin[1]}), change {change[0]:.1f} ({change[1]}), "
               f"knee {r['knee_deg'][0]:.0f} to {r['knee_deg'][1]:.0f}, elbow {r['elbow_deg'][0]:.0f} to "
-              f"{r['elbow_deg'][1]:.0f}, ankle {r['ankle_deg']:.0f}, hips speed step {r['hips_speed_step'][0]:.2f} m/s "
+              f"{r['elbow_deg'][1]:.0f}, ankle {r['ankle_deg'][0]:.0f} to "
+              f"{r['ankle_deg'][1]:.0f} ({r['ankle_from_idle_deg']:.0f} from idle), slowest 0.1 s of the hands "
+              f"{r['hand_path_cm'][0]:.1f} / {r['hand_path_cm'][1]:.1f} cm, both arms out {r['arm_out_deg']:.0f}, "
+              f"hips speed step {r['hips_speed_step'][0]:.2f} m/s "
               f"at {r['hips_speed_step'][1]:.3f} s")
 
 
@@ -539,7 +647,8 @@ def main():
         made, meta = {}, {}
         for name, spec in jobs["dodges"].items():
             d = Dodge(name, spec, rig, *lib)
-            made[name], meta[name] = d.bake(), d.meta()
+            made[name] = d.bake()
+            meta[name] = d.meta(*made[name])
         write_glb(a.out, sources, made)
         with open(os.path.splitext(a.out)[0] + ".clips.json", "w") as fh:
             json.dump(meta, fh, indent=1)

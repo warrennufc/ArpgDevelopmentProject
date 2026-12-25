@@ -1,7 +1,7 @@
 extends "res://tests/test_case.gd"
 ## Pure maths behind the hero's movement animation.
 
-const LIMIT := deg_to_rad(65.0)
+const LIMIT := deg_to_rad(46.0)
 
 
 func test_spring_is_the_same_in_one_tick_or_four() -> void:
@@ -28,13 +28,20 @@ func test_rotation_vector_takes_the_short_way() -> void:
 	assert_almost_eq(LocomotionMath.from_rotation_vector(v).angle_to(q), 0.0)
 
 
-func test_hips_follow_the_travel_up_to_the_twist_limit() -> void:
+func test_hips_take_their_share_of_the_travel() -> void:
 	var offset := LocomotionMath.hips_offset
-	assert_almost_eq(offset.call(deg_to_rad(40.0), false, LIMIT), deg_to_rad(40.0))
-	assert_almost_eq(offset.call(deg_to_rad(90.0), false, LIMIT), LIMIT)
+	assert_almost_eq(offset.call(deg_to_rad(40.0), false, 0.5, LIMIT), deg_to_rad(20.0))
+	assert_almost_eq(offset.call(deg_to_rad(90.0), false, 0.5, LIMIT), deg_to_rad(45.0))
+	assert_almost_eq(offset.call(deg_to_rad(110.0), false, 0.5, LIMIT), LIMIT)
 	# Backpedalling straight back leaves the hips square to the aim.
-	assert_almost_eq(offset.call(PI, true, LIMIT), 0.0)
-	assert_almost_eq(offset.call(deg_to_rad(150.0), true, LIMIT), deg_to_rad(-30.0))
+	assert_almost_eq(offset.call(PI, true, 0.5, LIMIT), 0.0)
+	assert_almost_eq(offset.call(deg_to_rad(150.0), true, 0.5, LIMIT), deg_to_rad(-15.0))
+
+
+func test_soft_limit_never_passes_the_limit() -> void:
+	assert_almost_eq(LocomotionMath.soft_limit(0.5, 1.0), 0.5)
+	assert_true(LocomotionMath.soft_limit(3.0, 1.0) <= 1.0, "over the limit")
+	assert_true(LocomotionMath.soft_limit(-0.9, 1.0) > -0.9, "eases in")
 
 
 func test_backpedal_needs_a_clear_change() -> void:
@@ -44,22 +51,6 @@ func test_backpedal_needs_a_clear_change() -> void:
 	assert_true(LocomotionMath.is_backward(deg_to_rad(110.0), false, enter, leave))
 	assert_true(LocomotionMath.is_backward(deg_to_rad(-90.0), true, enter, leave))
 	assert_false(LocomotionMath.is_backward(deg_to_rad(70.0), true, enter, leave))
-
-
-func test_direction_weights() -> void:
-	var weights := LocomotionMath.direction_weights
-	assert_eq(weights.call(0.0), Vector4(1, 0, 0, 0), "forward")
-	assert_eq(weights.call(PI), Vector4(0, 0, 1, 0), "back")
-	var left: Vector4 = weights.call(-PI / 4.0)
-	assert_almost_eq(left[0], 0.5)
-	assert_almost_eq(left[3], 0.5)
-
-
-func test_speed_weights_use_the_two_nearest_loops() -> void:
-	var speeds := PackedFloat32Array([1.0, 3.0, 6.0])
-	assert_eq(LocomotionMath.speed_weights(speeds, 0.5), PackedFloat32Array([1, 0, 0]))
-	assert_eq(LocomotionMath.speed_weights(speeds, 9.0), PackedFloat32Array([0, 0, 1]))
-	assert_eq(LocomotionMath.speed_weights(speeds, 4.5), PackedFloat32Array([0, 0.5, 0.5]))
 
 
 func test_rate_and_stride_always_cover_the_ground() -> void:
@@ -74,8 +65,6 @@ func test_rate_and_stride_always_cover_the_ground() -> void:
 func test_windows_wrap_round() -> void:
 	assert_true(LocomotionMath.in_window(0.05, 0.9, 0.3))
 	assert_false(LocomotionMath.in_window(0.5, 0.9, 0.3))
-	var middle := LocomotionMath.blend_wrapped([0.9, 0.1], [0.5, 0.5], 1.0)
-	assert_almost_eq(wrapf(middle, -0.5, 0.5), 0.0)
 
 
 func test_lean_points_with_the_push_and_is_limited() -> void:

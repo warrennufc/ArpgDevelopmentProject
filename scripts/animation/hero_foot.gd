@@ -4,28 +4,42 @@ extends RefCounted
 ## does not move over the ground), free (it follows the clip, and whatever
 ## offset it had when it let go fades out), or stepping (it walks itself to a
 ## chosen spot). Every change of mode starts from where the foot is.
+##
+## Height is kept for the sole, not the ball: a planted sole rests on the floor
+## whatever the angle of the foot, and one that travels stays clear of it.
 
 enum Mode { PLANTED, FREE, STEP }
 
 const ZERO := Vector3.ZERO
 
+var settings: LocomotionSettings
 var mode := Mode.PLANTED
 ## Ball of the foot in the world, and how fast it moves.
 var position := ZERO
 var velocity := ZERO
+## Lowest point of the sole above the floor, in metres.
+var height := 0.0
 ## Heading of the foot. Its roll, heel lift and toes are relative to this.
 var yaw := 0.0
 var foot := Quaternion.IDENTITY
 var toes := Quaternion.IDENTITY
-## Where the clip alone would put the ball, and its velocity.
+## Where the clip alone would put the ball and the sole, and the ball's velocity.
 var clip_position := ZERO
 var clip_velocity := ZERO
+var clip_height := 0.0
+## Seconds until a free foot has to be down: 0 lands it now, INF never.
+var until_landing := INF
+## False while the body flies too fast for a foot to stop dead, as in a dash.
+var lands_still := true
 
 var step_target := ZERO
 var step_yaw := 0.0
 var step_progress := 1.0
 var step_duration := 0.3
 
+var _leg: HeroRig.Leg
+## Height the sole keeps while it travels, whatever the clip does.
+var _clear := 0.0
 var _offset := ZERO
 var _offset_velocity := ZERO
 var _yaw_offset := 0.0
@@ -35,110 +49,228 @@ var _roll_velocity := ZERO
 var _toe_offset := ZERO
 var _toe_velocity := ZERO
 var _held_turn := 0.0
+## How fast foot and toes turn, and the sole rises, on the last tick.
+var _foot_speed := ZERO
+var _toe_speed := ZERO
+var _rise_speed := 0.0
 var _step_from := ZERO
 var _step_velocity := ZERO
+var _step_from_rise := 0.0
 var _step_from_yaw := 0.0
+var _step_from_height := 0.0
 var _step_height := 0.0
 
 
+func _init(leg: HeroRig.Leg, tuning: LocomotionSettings) -> void:
+	_leg = leg
+	settings = tuning
+
+
+## Puts the foot down at a spot in the clip's own pose, with nothing to fade.
+func reset(at: Vector3, body_yaw: float, clip: HeroRig.FootPose) -> void:
+	position = at
+	clip_position = at
+	velocity = ZERO
+	clip_velocity = ZERO
+	height = 0.0
+	yaw = body_yaw
+	foot = clip.foot
+	toes = clip.toes
+	until_landing = INF
+	step_progress = 1.0
+	_yaw_offset = 0.0
+	_yaw_velocity = 0.0
+	_foot_speed = ZERO
+	_toe_speed = ZERO
+	_rise_speed = 0.0
+	rebase(clip.foot, clip.toes, clip, 0.0)
+	plant()
+
+
 ## Call when the clip under the foot changes suddenly: keeps the foot where it
-## was and lets the difference fade. clip_foot and clip_toes are the new clip's.
-func rebase(clip_foot: Quaternion, clip_toes: Quaternion) -> void:
-	_roll_offset = LocomotionMath.rotation_vector(foot * clip_foot.inverse())
-	_toe_offset = LocomotionMath.rotation_vector(toes * clip_toes.inverse())
+## was, with the speed it had, and lets the difference fade. old_foot and old_toes
+## are the new clip one tick ago.
+func rebase(
+	old_foot: Quaternion, old_toes: Quaternion, clip: HeroRig.FootPose, delta: float
+) -> void:
+	_roll_offset = LocomotionMath.rotation_vector(foot * old_foot.inverse())
+	_toe_offset = LocomotionMath.rotation_vector(toes * old_toes.inverse())
 	_roll_velocity = ZERO
 	_toe_velocity = ZERO
-	_offset = position - clip_position
-	_offset_velocity = velocity - clip_velocity
+	if delta > 0.0:
+		_roll_velocity = _foot_speed - _turn_rate(old_foot, clip.foot, delta)
+		_toe_velocity = _toe_speed - _turn_rate(old_toes, clip.toes, delta)
+	_take_offset()
+
+
+static func _turn_rate(from: Quaternion, to: Quaternion, delta: float) -> Vector3:
+	return LocomotionMath.rotation_vector(to * from.inverse()) / delta
 
 
 func plant() -> void:
 	mode = Mode.PLANTED
-	_held_turn = 0.0
-	_offset = Vector3(0.0, position.y - clip_position.y, 0.0)
-	_offset_velocity = Vector3(0.0, _offset_velocity.y, 0.0)
-
-
-## Puts the foot exactly where the clip has it, planted, with nothing to fade.
-func jump_to_clip(clip_foot: Quaternion, clip_toes: Quaternion, body_yaw: float) -> void:
-	position = clip_position
+	_held_turn = INF
 	velocity = ZERO
-	clip_velocity = ZERO
-	yaw = body_yaw
-	foot = clip_foot
-	toes = clip_toes
-	rebase(clip_foot, clip_toes)
-	plant()
 
 
 func release(body_yaw: float) -> void:
 	mode = Mode.FREE
-	_offset = position - clip_position
-	_offset_velocity = velocity - clip_velocity
+	_clear = minf(height, settings.clearance)
+	_take_offset()
 	_yaw_offset = wrapf(yaw - body_yaw, -PI, PI)
 	_yaw_velocity = 0.0
 
 
+func _take_offset() -> void:
+	_offset = LocomotionMath.flat(position - clip_position)
+	_offset.y = height - clip_height
+	_offset_velocity = LocomotionMath.flat(velocity - clip_velocity)
+
+
 ## Starts a step; step_target and step_yaw say where to, and may change on the way.
-func step_to(duration: float, height: float) -> void:
+func step_to(duration: float, lift: float) -> void:
 	mode = Mode.STEP
 	step_duration = duration
 	step_progress = 0.0
 	_step_from = position
-	_step_velocity = velocity.limit_length(3.0)
+	_step_velocity = LocomotionMath.flat(velocity).limit_length(10.0)
+	_step_from_rise = _rise_speed
 	_step_from_yaw = yaw
-	_step_height = height
+	_step_from_height = height
+	# A foot that is up already need not go higher.
+	_step_height = maxf(lift - height, 0.0)
 
 
-## Moves the foot by one tick. body_yaw is the heading of the hips.
-func advance(
-	delta: float,
-	body_yaw: float,
-	clip_foot: Quaternion,
-	clip_toes: Quaternion,
-	halflife: float,
-	twist_limit: float
-) -> void:
+## Moves the foot by one tick. body_yaw is the heading of the hips and ground the
+## height of the floor under the hero.
+func advance(delta: float, body_yaw: float, clip: HeroRig.FootPose, ground: float) -> void:
 	var before := position
-	var just_planted := mode == Mode.PLANTED and _held_turn == 0.0
-	_decay(delta, halflife)
+	var old_foot := foot
+	var old_toes := toes
+	var old_height := height
+	var old_yaw := yaw
+	_decay(delta, settings.foot_release_halflife)
 	var lift := 0.0
 	match mode:
 		Mode.PLANTED:
-			position.y = clip_position.y + _offset.y
-			var turned := wrapf(yaw - body_yaw, -PI, PI)
-			# A foot that landed further round than the limit keeps its angle.
-			_held_turn = clampf(absf(turned), twist_limit, maxf(_held_turn, twist_limit))
-			if just_planted:
-				_held_turn = maxf(absf(turned), twist_limit)
-			yaw = body_yaw + clampf(turned, -_held_turn, _held_turn)
+			height = LocomotionMath.damp(height, 0.0, 0.012, delta)
+			_pivot(delta, body_yaw)
 		Mode.FREE:
-			position = clip_position + _offset
+			_fly(delta)
 			yaw = body_yaw + _yaw_offset
 		Mode.STEP:
 			step_progress = minf(step_progress + delta / step_duration, 1.0)
 			lift = _advance_step()
-	foot = LocomotionMath.from_rotation_vector(_roll_offset) * clip_foot
-	toes = LocomotionMath.from_rotation_vector(_toe_offset) * clip_toes
+	foot = LocomotionMath.from_rotation_vector(_roll_offset) * clip.foot
+	toes = LocomotionMath.from_rotation_vector(_toe_offset) * clip.toes
 	if lift != 0.0:
 		# The heel leaves first and the toes trail.
 		foot = Quaternion(Vector3.RIGHT, lift) * foot
 		toes = Quaternion(Vector3.RIGHT, lift * 0.6) * toes
-	velocity = (position - before) / delta if delta > 0.0 else ZERO
+	if mode == Mode.PLANTED:
+		_keep_heading(old_foot)
+		_roll_over(old_foot, old_toes, old_yaw)
+	position.y = ground + height + _leg.ball_over_floor(foot, toes)
+	if delta > 0.0:
+		velocity = (position - before) / delta
+		_rise_speed = (height - old_height) / delta
+		_foot_speed = _turn_rate(old_foot, foot, delta)
+		_toe_speed = _turn_rate(old_toes, toes, delta)
+
+
+## Turns a planted foot on the spot once the hips are far enough round from it.
+func _pivot(delta: float, body_yaw: float) -> void:
+	var turned := wrapf(yaw - body_yaw, -PI, PI)
+	# A foot that landed further round than the limit keeps its angle.
+	_held_turn = maxf(minf(absf(turned), _held_turn), settings.foot_twist_limit)
+	var excess := turned - clampf(turned, -_held_turn, _held_turn)
+	var most := settings.foot_pivot_speed * delta
+	yaw = wrapf(yaw - clampf(excess, -most, most), -PI, PI)
+
+
+## Takes back any turn over the ground that the clip gives a planted foot, as when
+## loops with different headings blend into each other.
+func _keep_heading(old_foot: Quaternion) -> void:
+	var was := LocomotionMath.flat(old_foot * _leg.ball)
+	var now := LocomotionMath.flat(foot * _leg.ball)
+	var clear_view := _leg.ball.length() * 0.4
+	if was.length() > clear_view and now.length() > clear_view:
+		yaw -= wrapf(LocomotionMath.yaw_of(now) - LocomotionMath.yaw_of(was), -PI, PI)
+
+
+## Keeps the part of the sole that is on the floor in place while the foot rolls
+## or turns: the heel as it strikes, then the ball, then the toes.
+func _roll_over(old_foot: Quaternion, old_toes: Quaternion, old_yaw: float) -> void:
+	var heel := _leg.heel - _leg.ball
+	var low := -_leg.ball_height + 0.004
+	var before := ZERO
+	var after := ZERO
+	if (toes * _leg.tip).y < low and (toes * _leg.tip).y <= (foot * heel).y:
+		before = old_toes * _leg.tip
+		after = toes * _leg.tip
+	elif (foot * heel).y < low:
+		before = old_foot * heel
+		after = foot * heel
+	var moved := Quaternion(Vector3.UP, old_yaw) * before - Quaternion(Vector3.UP, yaw) * after
+	position += LocomotionMath.flat(moved)
+
+
+## How far the hips have turned away from the foot, in radians.
+func turned_from(body_yaw: float) -> float:
+	return absf(wrapf(yaw - body_yaw, -PI, PI))
 
 
 func is_stepping() -> bool:
 	return mode == Mode.STEP and step_progress < 1.0
 
 
+## A free foot follows the clip, but its sole leaves the floor at once, travels
+## clear of it, and comes down only in time to land.
+func _fly(delta: float) -> void:
+	var from := position
+	position = clip_position + _offset
+	var wanted := maxf(clip_height + _offset.y, 0.0)
+	if until_landing <= 0.0:
+		_clear = 0.0
+		height = clampf(height - settings.landing_speed * delta, 0.0, wanted)
+		_brake_over_floor(from, 0.1 + height * 30.0, delta)
+		return
+	var goal := minf(settings.clearance, settings.landing_speed * until_landing)
+	_clear = clampf(
+		goal, _clear - settings.landing_speed * 2.0 * delta, _clear + settings.lift_speed * delta
+	)
+	var gap := wanted - _clear
+	# The higher of the two, rounded off where they cross.
+	height = (wanted + _clear + sqrt(gap * gap + _clear * _clear * 0.2)) * 0.5
+	if until_landing < 0.03:
+		_brake_over_floor(from, 0.4 + height * 60.0, delta)
+
+
+## The last bit of a landing goes nearly straight down: a foot that is late does
+## not skid in. most is its speed over the ground in metres a second.
+func _brake_over_floor(from: Vector3, most: float, delta: float) -> void:
+	if not lands_still:
+		return
+	var move := LocomotionMath.flat(position - from)
+	var kept := move.limit_length(most * delta)
+	position += kept - move
+	_offset += kept - move
+
+
 func _advance_step() -> float:
 	var t := step_progress
-	position = LocomotionMath.hermite(_step_from, _step_velocity, step_target, t, step_duration)
-	# Up fast, down soft.
-	var arc := sin(PI * pow(t, 0.8))
-	position.y += _step_height * arc * arc
+	# Over the ground it starts late and arrives early, so the sole never drags.
+	var wait := 0.06 if _step_from_height < 0.01 else 0.0
+	var share := 0.92 - wait
+	var along := clampf((t - wait) / share, 0.0, 1.0)
+	position = LocomotionMath.hermite(
+		_step_from, _step_velocity, step_target, along, step_duration * share
+	)
+	var carried := _step_from_rise * step_duration * t * (1.0 - t) * (1.0 - t)
+	height = _step_from_height * (1.0 - t * t) + carried + _step_height * sin(PI * pow(t, 0.8))
+	height = maxf(height, 0.0)
 	var turn := wrapf(step_yaw - _step_from_yaw, -PI, PI)
-	yaw = _step_from_yaw + turn * smoothstep(0.0, 1.0, t)
+	yaw = _step_from_yaw + turn * smoothstep(0.0, 1.0, along)
 	var rise := clampf(_step_height * 6.0, 0.0, 0.5)
 	if t >= 1.0:
 		plant()
@@ -146,15 +278,18 @@ func _advance_step() -> float:
 
 
 func _decay(delta: float, halflife: float) -> void:
-	var s := LocomotionMath.spring_decay(_offset, _offset_velocity, halflife, delta)
-	_offset = s[0]
-	_offset_velocity = s[1]
-	s = LocomotionMath.spring_decay(_roll_offset, _roll_velocity, halflife, delta)
-	_roll_offset = s[0]
-	_roll_velocity = s[1]
-	s = LocomotionMath.spring_decay(_toe_offset, _toe_velocity, halflife, delta)
-	_toe_offset = s[0]
-	_toe_velocity = s[1]
-	s = LocomotionMath.spring_decay(_yaw_offset, _yaw_velocity, halflife, delta)
-	_yaw_offset = s[0]
-	_yaw_velocity = s[1]
+	# The exact critically damped spring of LocomotionMath.spring_decay().
+	var y := 2.0 * LocomotionMath.LN2 / halflife
+	var e := exp(-y * delta)
+	var j := _offset_velocity + _offset * y
+	_offset = (_offset + j * delta) * e
+	_offset_velocity = (_offset_velocity - j * (y * delta)) * e
+	j = _roll_velocity + _roll_offset * y
+	_roll_offset = (_roll_offset + j * delta) * e
+	_roll_velocity = (_roll_velocity - j * (y * delta)) * e
+	j = _toe_velocity + _toe_offset * y
+	_toe_offset = (_toe_offset + j * delta) * e
+	_toe_velocity = (_toe_velocity - j * (y * delta)) * e
+	var i := _yaw_velocity + _yaw_offset * y
+	_yaw_offset = (_yaw_offset + i * delta) * e
+	_yaw_velocity = (_yaw_velocity - i * (y * delta)) * e

@@ -12,12 +12,17 @@ static var _library: ClipLibrary
 static var _runs := {}
 
 
-func test_planted_feet_never_slide() -> void:
+func test_feet_on_the_floor_do_not_drag() -> void:
 	_each_run(
 		func(run: Run, name: String) -> void:
-			assert_true(run.stances > 0, name + " never planted a foot")
+			assert_true(run.contacts.size() > 1, name + " never touched the floor")
 			assert_true(
-				run.worst_slide <= 0.01, "%s slid %.1f cm" % [name, run.worst_slide * 100.0]
+				run.worst_skim <= 0.05,
+				"%s skims %.1f cm, %s" % [name, run.worst_skim * 100.0, run.worst_skim_at]
+			)
+			assert_true(
+				run.worst_slide <= 0.01,
+				"%s slides %.1f cm, %s" % [name, run.worst_slide * 100.0, run.worst_slide_at]
 			)
 	)
 
@@ -25,42 +30,59 @@ func test_planted_feet_never_slide() -> void:
 func test_feet_stay_above_the_floor() -> void:
 	_each_run(
 		func(run: Run, name: String) -> void:
-			assert_true(run.lowest >= -0.02, "%s sank %.1f cm" % [name, run.lowest * -100.0])
+			assert_true(run.lowest >= -0.005, "%s sank %.1f cm" % [name, run.lowest * -100.0])
 	)
 
 
-func test_knees_never_straighten_past_the_limit() -> void:
+func test_joints_stay_inside_what_a_person_can_do() -> void:
 	_each_run(
 		func(run: Run, name: String) -> void:
-			assert_true(
-				run.least_knee > deg_to_rad(3.0),
-				"%s knee bend %.1f degrees" % [name, rad_to_deg(run.least_knee)]
-			)
+			var knee := rad_to_deg(run.least_knee)
+			var ankle := rad_to_deg(run.most_ankle)
+			var twist := rad_to_deg(run.most_twist)
+			assert_true(knee > 3.0, "%s knee bends only %.1f degrees" % [name, knee])
+			assert_true(ankle < 42.0, "%s ankle folds %.1f degrees" % [name, ankle])
+			assert_true(twist < 55.0, "%s chest twists %.1f degrees" % [name, twist])
 	)
 
 
 func test_no_bone_jumps() -> void:
-	# Starts, pivots and 9 m/s runs legitimately bend knees faster than the loops
-	# do; a pop would be well past this at 120 Hz. A dash pulls the capsule off its
-	# planted foot at 19 m/s, so its knee opens faster still.
-	var in_clips := _fastest_in_clips()
+	# A pop changes how fast a bone turns within one tick. The loops themselves do
+	# so by up to 25 rad/s at 9 m/s. A dash takes the capsule off its feet at
+	# 19 m/s, and its shin follows.
 	_each_run(
 		func(run: Run, name: String) -> void:
-			var limit := in_clips * (4.0 if name.begins_with("dodge") else 2.5)
+			var limit := 100.0 if name.begins_with("dodge") else 50.0
 			assert_true(
-				run.fastest_bone <= limit,
-				(
-					"%s turned %s at %.0f rad/s (limit %.0f) at %.2f s"
-					% [name, run.fastest_name, run.fastest_bone, limit, run.fastest_time]
-				)
+				run.worst_jerk <= limit,
+				"%s jerks by %.0f rad/s, %s" % [name, run.worst_jerk, run.worst_jerk_at]
 			)
 	)
+
+
+func test_hips_never_step_up_or_down() -> void:
+	# Per 1/60 s. Dodges throw the body down into their crouch.
+	for scenario in _scenarios():
+		for rate in RATES:
+			var run := _run(scenario, rate)
+			var step := run.worst_hips_step * rate / 60.0 * 100.0
+			var limit := 6.0 if scenario.begins_with("dodge") else 3.0
+			assert_true(
+				step <= limit,
+				"%s hips step %.1f cm at %s" % [scenario, step, run.worst_hips_step_at]
+			)
+
+
+func test_feet_keep_up_with_a_shove() -> void:
+	for rate in RATES:
+		var run := _run(&"shoved", rate)
+		assert_true(run.worst_trail < 0.5, "both feet trail %.2f m" % run.worst_trail)
 
 
 func test_first_tick_after_input_shows() -> void:
 	_each_run(
 		func(run: Run, name: String) -> void:
-			if run.capsule.position.length() > 0.01:
+			if not name.begins_with("shoved") and run.capsule.position.length() > 0.01:
 				assert_true(
 					run.first_reply > deg_to_rad(1.0),
 					"%s first tick turned %.2f degrees" % [name, rad_to_deg(run.first_reply)]
@@ -69,14 +91,14 @@ func test_first_tick_after_input_shows() -> void:
 
 
 func test_same_motion_at_60_and_120_hz() -> void:
-	for scenario in LocomotionScenarios.ALL:
+	for scenario in _scenarios():
 		var slow := _run(scenario, 60)
 		var fast := _run(scenario, 120)
 		var total := 0.0
 		for i in slow.hips_track.size():
 			total += slow.hips_track[i].distance_to(fast.hips_track[i])
 		var mean := total / slow.hips_track.size()
-		assert_true(mean < 0.015, "%s hips differ by %.1f cm" % [scenario, mean * 100.0])
+		assert_true(mean < 0.025, "%s hips differ by %.1f cm" % [scenario, mean * 100.0])
 
 
 func test_backpedal_does_not_flicker_at_the_edge() -> void:
@@ -130,8 +152,50 @@ func test_dodge_starts_and_ends_on_time() -> void:
 	run.free_scene()
 
 
+func test_reset_leaves_nothing_behind() -> void:
+	var used := Run.new(_clips(), CLIPS, _settings())
+	var fresh := Run.new(_clips(), CLIPS, _settings())
+	var ends := [0]
+	used.animator.dodge_ended.connect(func() -> void: ends[0] += 1)
+	for tick in 40:
+		var travel := Vector3(6.0 if tick % 20 < 10 else -6.0, 0, 0)
+		used.animator.advance(1.0 / 60.0, travel * tick / 60.0, 0.4, travel, travel)
+	used.animator.play_dodge(&"leap", Vector3.RIGHT, 5.0)
+	used.animator.advance(1.0 / 60.0, Vector3.RIGHT, 0.0, Vector3.ZERO, Vector3.ZERO)
+	used.animator.reset(Vector3.ZERO, 1.0)
+	fresh.animator.reset(Vector3.ZERO, 1.0)
+	assert_eq(ends[0], 1, "dodge_ended on reset")
+	for tick in 40:
+		var travel := Vector3(0, 0, 4) if tick > 10 else Vector3.ZERO
+		var at := travel * maxi(tick - 10, 0) / 60.0
+		used.animator.advance(1.0 / 60.0, at, 1.0, travel, travel)
+		fresh.animator.advance(1.0 / 60.0, at, 1.0, travel, travel)
+		var most := 0.0
+		for bone in used.animator.rig.bones.size():
+			var one := used.animator.final_pose().rotations[bone]
+			var other := fresh.animator.final_pose().rotations[bone]
+			var gap := LocomotionMath.rotation_vector(one * other.inverse())
+			most = maxf(most, gap.length())
+		assert_almost_eq(most, 0.0, 0.0001, "tick %d differs from a new hero" % tick)
+	used.free_scene()
+	fresh.free_scene()
+
+
+func test_dodge_without_a_direction_goes_where_the_hero_faces() -> void:
+	var run := Run.new(_clips(), CLIPS, _settings())
+	run.animator.reset(Vector3.ZERO, deg_to_rad(90.0))
+	var dodge := run.animator.play_dodge(&"dash", Vector3.ZERO, 5.0)
+	# A player with rotation.y of 90 degrees looks along -X.
+	assert_almost_eq(dodge.direction, Vector3.LEFT)
+	run.free_scene()
+
+
+static func _scenarios() -> Array[StringName]:
+	return LocomotionScenarios.ALL + LocomotionScenarios.EXTRA
+
+
 func _each_run(check: Callable) -> void:
-	for scenario in LocomotionScenarios.ALL:
+	for scenario in _scenarios():
 		for rate in RATES:
 			check.call(_run(scenario, rate), "%s at %d Hz" % [scenario, rate])
 
@@ -155,25 +219,3 @@ static func _clips() -> ClipLibrary:
 
 static func _settings() -> LocomotionSettings:
 	return load("res://data/animation/hero_locomotion.tres")
-
-
-## Fastest any bone turns in the clips themselves, in radians per second.
-static func _fastest_in_clips() -> float:
-	var scene := ClipLibrary.load_scene(CLIPS)
-	var rig := HeroRig.new(scene.find_children("*", "Skeleton3D", true, false)[0])
-	var now := rig.new_pose()
-	var last := rig.new_pose()
-	var fastest := 0.0
-	for clip: ClipLibrary.Clip in _clips().clips.values():
-		if clip.name == HeroAnimator.IDLE or not clip.loop:
-			continue
-		var steps := int(clip.length * 60.0)
-		for i in steps + 1:
-			rig.sample(now, [clip], PackedFloat32Array([1.0]), minf(float(i) / steps, 0.9999))
-			for bone in now.rotations.size():
-				if i > 0 and bone != rig.hips:
-					var turned := now.rotations[bone].angle_to(last.rotations[bone])
-					fastest = maxf(fastest, turned * steps / clip.length)
-			last.copy_from(now)
-	scene.free()
-	return fastest

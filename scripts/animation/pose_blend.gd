@@ -7,6 +7,8 @@ extends RefCounted
 ## The blended pose: what the hero shows before leaning and foot planting.
 var pose: HeroRig.Pose
 var halflife := 0.1
+## The same for the height and place of the hips.
+var hips_halflife := 0.1
 ## Extra speed toward the new pose, as a share of the difference per second.
 var kick := 0.0
 
@@ -39,7 +41,7 @@ func stop() -> void:
 ## Starts a blend: from is the new clip at the time of the pose now shown, and to
 ## is the new clip one tick later.
 func start(from: HeroRig.Pose, to: HeroRig.Pose, delta: float) -> void:
-	_seconds_left = halflife * 12.0
+	_seconds_left = maxf(halflife, hips_halflife) * 12.0
 	for i in _offsets.size():
 		var shown := pose.rotations[i]
 		var clip := from.rotations[i].inverse()
@@ -50,7 +52,7 @@ func start(from: HeroRig.Pose, to: HeroRig.Pose, delta: float) -> void:
 		_speeds[i] = (old_turn - new_turn) / delta - offset * kick
 	_hips_offset = pose.hips - from.hips
 	var drift := (pose.hips - _last.hips) - (to.hips - from.hips)
-	_hips_speed = drift / delta - _hips_offset * kick
+	_hips_speed = drift / delta
 
 
 ## Moves on by one tick to the clip's new pose plus what is left of the offsets.
@@ -62,13 +64,18 @@ func advance(clip: HeroRig.Pose, delta: float) -> void:
 	if _seconds_left <= 0.0:
 		return
 	_seconds_left -= delta
-	var s: Array
+	# The exact critically damped spring of LocomotionMath.spring_decay().
+	var y := 2.0 * LocomotionMath.LN2 / halflife
+	var e := exp(-y * delta)
+	var j: Vector3
 	for i in _offsets.size():
-		s = LocomotionMath.spring_decay(_offsets[i], _speeds[i], halflife, delta)
-		_offsets[i] = s[0]
-		_speeds[i] = s[1]
-		pose.rotations[i] = LocomotionMath.from_rotation_vector(s[0]) * clip.rotations[i]
-	s = LocomotionMath.spring_decay(_hips_offset, _hips_speed, halflife, delta)
-	_hips_offset = s[0]
-	_hips_speed = s[1]
+		j = _speeds[i] + _offsets[i] * y
+		_offsets[i] = (_offsets[i] + j * delta) * e
+		_speeds[i] = (_speeds[i] - j * (y * delta)) * e
+		pose.rotations[i] = LocomotionMath.from_rotation_vector(_offsets[i]) * clip.rotations[i]
+	y = 2.0 * LocomotionMath.LN2 / hips_halflife
+	e = exp(-y * delta)
+	j = _hips_speed + _hips_offset * y
+	_hips_offset = (_hips_offset + j * delta) * e
+	_hips_speed = (_hips_speed - j * (y * delta)) * e
 	pose.hips += _hips_offset

@@ -11,6 +11,7 @@ const ALL: Array[StringName] = [
 	&"pivot_aim",
 	&"circle_strafe",
 	&"backpedal",
+	&"strafe_slow",
 	&"stand_and_turn",
 	&"speed_range",
 	&"stop_every_phase",
@@ -19,6 +20,17 @@ const ALL: Array[StringName] = [
 	&"dodge_dash",
 	&"dodge_blink",
 	&"dodge_run",
+]
+
+## Harder on the feet than on the eyes: measured by the tests, filmed on request.
+const EXTRA: Array[StringName] = [
+	&"start_45",
+	&"strafe",
+	&"strafe_switch",
+	&"strafe_spam",
+	&"start_stop_spam",
+	&"dodge_exits",
+	&"shoved",
 ]
 
 const LENGTHS := {
@@ -36,6 +48,14 @@ const LENGTHS := {
 	&"dodge_dash": 2.0,
 	&"dodge_blink": 1.8,
 	&"dodge_run": 4.2,
+	&"strafe_slow": 5.0,
+	&"start_45": 2.0,
+	&"strafe": 3.4,
+	&"strafe_switch": 3.0,
+	&"strafe_spam": 4.0,
+	&"start_stop_spam": 3.4,
+	&"dodge_exits": 5.4,
+	&"shoved": 2.4,
 }
 
 
@@ -49,6 +69,8 @@ class Inputs:
 	var speed := 6.0
 	## Dodge that starts on this tick, toward move (or ahead), if any.
 	var dodge := &""
+	## Speed forced on the capsule from outside (a knockback), if not zero.
+	var shove := Vector3.ZERO
 
 
 ## The capsule: Player's acceleration, braking and turning without a scene.
@@ -102,6 +124,8 @@ class Capsule:
 			delta,
 			EASE
 		)
+		if inputs.shove != Vector3.ZERO:
+			velocity = inputs.shove
 		position += velocity * delta
 		wish = inputs.move * inputs.speed
 		var scheme := (
@@ -127,6 +151,8 @@ static func dodges(scenario: StringName) -> Array:
 			return [[0.5, &"blink"]]
 		&"dodge_run":
 			return [[0.9, &"leap"], [2.1, &"dash"], [3.0, &"blink"]]
+		&"dodge_exits":
+			return [[0.9, &"leap"], [2.3, &"dash"], [3.6, &"blink"]]
 	return []
 
 
@@ -167,6 +193,36 @@ static func inputs_at(scenario: StringName, t: float) -> Inputs:
 			if t > 0.4 and t < 2.6:
 				i.move = _ground(0, -1)
 				i.speed = 4.5
+		&"strafe_slow", &"strafe":
+			i.speed = 1.8 if scenario == &"strafe_slow" else 6.0
+			var half: float = LENGTHS[scenario] * 0.5
+			if t > 0.4 and t < half - 0.2:
+				i.move = _ground(1, 0)
+			elif t > half and t < half * 2.0 - 0.6:
+				i.move = _ground(-1, 0)
+		&"start_45":
+			if t > 0.4 and t < 1.4:
+				i.move = _ground(1, 1)
+		&"strafe_switch":
+			# Over the edge between strafing and backpedalling, and back.
+			if t > 0.4 and t < 2.4:
+				i.move = _ground(3, -2) if fmod(t - 0.4, 1.0) > 0.5 else _ground(3, 1)
+		&"strafe_spam":
+			if t > 0.4 and t < 3.4:
+				i.move = _ground(1, 0) if fmod(t - 0.4, 0.3) < 0.15 else _ground(-1, 0)
+		&"start_stop_spam":
+			i.aims = false
+			if t > 0.4 and t < 2.8 and fmod(t - 0.4, 0.3) < 0.15:
+				i.move = _ground(1, 0)
+		&"dodge_exits":
+			# Out of each dodge into another direction than it went in.
+			if t > 0.3 and t < 4.9:
+				i.move = [_ground(0, 1), _ground(1, 0), _ground(-1, -1), _ground(0, 1)][int(
+					(t + 0.25) / 1.3
+				)]
+		&"shoved":
+			if t > 0.4 and t < 1.5:
+				i.shove = _ground(1, 0) * 5.0
 		&"stand_and_turn":
 			var circle := smoothstep(0.5, 3.8, t) * TAU
 			i.aim = Vector3(sin(circle), 0, -cos(circle))

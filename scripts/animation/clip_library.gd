@@ -16,6 +16,8 @@ class Clip:
 	var native_speed := 0.0
 	## Degrees clockwise from forward that the clip travels; NAN if it doesn't.
 	var direction := NAN
+	## Empty for the normal gait; styled loops are only played on request.
+	var style := &""
 	## Planted windows per foot as phases: [[start, end], ...], left then right.
 	var contacts: Array = [[], []]
 	var travel: Array = []
@@ -31,6 +33,13 @@ class Clip:
 		if windows.is_empty():
 			return Vector2.ZERO
 		return Vector2(windows[0][0], float(windows[0][1]) - float(windows[0][0]))
+
+	## Share of the clip from phase until this foot lands next; INF if never.
+	func until_landing(foot: int, phase: float) -> float:
+		for w: Array in contacts[foot]:
+			if float(w[0]) > phase:
+				return float(w[0]) - phase
+		return INF
 
 	func is_planted(foot: int, phase: float) -> bool:
 		for w: Array in contacts[foot]:
@@ -71,15 +80,13 @@ func clip(clip_name: StringName) -> Clip:
 	return clips.get(clip_name)
 
 
-## The travelling loops, sorted by speed, for one of the four directions:
-## 0 forward, 1 right, 2 back, 3 left. Diagonal loops are left out, because the
-## animator makes diagonals by turning the hips.
-func loops(quarter: int) -> Array[Clip]:
+## The travelling loops of the normal gait, slowest first. Styled loops (heavy
+## and the like) are left out: they would sit between the walk and the run.
+func loops() -> Array[Clip]:
 	var found: Array[Clip] = []
 	for c: Clip in clips.values():
-		if c.loop and c.native_speed > 0.3 and not is_nan(c.direction):
-			if absf(wrapf(c.direction - quarter * 90.0, -180.0, 180.0)) < 10.0:
-				found.append(c)
+		if c.loop and c.native_speed > 0.3 and not is_nan(c.direction) and c.style == &"":
+			found.append(c)
 	found.sort_custom(func(a: Clip, b: Clip) -> bool: return a.native_speed < b.native_speed)
 	return found
 
@@ -111,6 +118,7 @@ static func _clip(clip_name: String, animation: Animation, info: Dictionary) -> 
 	animation.loop_mode = Animation.LOOP_LINEAR if c.loop else Animation.LOOP_NONE
 	c.native_speed = _number(info.get("native_speed"), 0.0)
 	c.direction = _number(info.get("direction"), NAN)
+	c.style = StringName(str(info.get("style", "")))
 	var contacts: Dictionary = info.get("contacts", {})
 	c.contacts = [contacts.get("left", []), contacts.get("right", [])]
 	var plants: Dictionary = info.get("plants", {})

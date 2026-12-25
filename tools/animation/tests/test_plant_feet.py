@@ -188,10 +188,64 @@ def test_a_sideways_loop_is_judged_along_its_own_direction():
 # --- the shipped library ----------------------------------------------------------------------
 def test_every_shipped_loop_holds_its_feet():
     rows = check_locomotion.measure(LIBRARY)
-    assert {"walk", "run", "run_fast", "walk_back", "run_back", "strafe_left", "strafe_right"} <= set(rows)
-    bad = {name: row for name, row in rows.items() if not row["ok"]}
+    assert {"walk", "run", "run_fast", "walk_back", "run_back", "run_back_left", "run_back_right", "run_left45",
+            "run_right45", "strafe_walk_left", "strafe_walk_right"} <= set(rows)
+    bad = {name: row["problems"] for name, row in rows.items() if not row["ok"]}
     assert not bad
     assert rows["run_fast"]["native_speed"] >= 5.0
+    assert 6.0 <= rows["run_fast"]["pelvis_swing"] <= 8.0
+
+
+def test_the_check_names_each_new_problem():
+    fine = {"native_speed": 6.0, "plant_consistent": True, "knee": 0.98, "spike": 9.0, "clearance": 0.09, "skim": 0.05,
+            "twist": 30.0, "pelvis_mean": 0.2, "right_lands": 0.5}
+    assert check_locomotion.problems(fine) == []
+    for key, value in (("clearance", 0.05), ("skim", 0.01), ("twist", 105.0), ("pelvis_mean", -8.0),
+                       ("right_lands", 0.34)):
+        assert len(check_locomotion.problems(dict(fine, **{key: value}))) == 1, key
+    assert check_locomotion.problems(dict(fine, native_speed=1.0, clearance=0.05)) == []
+
+
+def test_swing_clearance_ignores_the_ends_of_the_swing():
+    low = [0.0] * 11 + [0.01] + [0.03, 0.06, 0.1, 0.1, 0.09, 0.07, 0.03] + [0.01]
+    middle, wide = check_locomotion.swing_clearance(low, 0.0, 0.5)
+    assert (middle, wide) == (0.06, 0.03)
+
+
+def test_swing_floor_starts_and_ends_on_the_ground():
+    curve = [pf.swing_floor(k, 28, 0.09) for k in range(29)]
+    assert curve[0] == curve[28] == 0.0
+    assert max(curve) == pytest.approx(0.09)
+    assert min(curve[7:20]) > 0.08
+
+
+def test_warp_phase_puts_the_right_foot_half_way_and_never_runs_back():
+    for right in (0.342, 0.625):
+        assert pf.warp_phase(0.0, right) == 0.0
+        assert pf.warp_phase(0.5, right) == pytest.approx(right)
+        steps = [pf.warp_phase(i / 100, right) for i in range(101)]
+        assert steps[-1] == pytest.approx(1.0)
+        assert all(b > a for a, b in zip(steps, steps[1:]))
+
+
+def test_clips_json_matches_the_glb_and_carries_the_contract():
+    doc, _ = glb_clips.read_glb(LIBRARY)
+    with open(os.path.splitext(LIBRARY)[0] + ".clips.json") as fh:
+        meta = json.load(fh)
+    assert {a["name"] for a in doc["animations"]} == set(meta)
+    for anim in doc["animations"]:
+        times = [doc["accessors"][s["input"]] for s in anim["samplers"]]
+        info = meta[anim["name"]]
+        assert info["frames"] == max(t["count"] for t in times), anim["name"]
+        assert (info["frames"] - 1) / info["fps"] == pytest.approx(max(t["max"][0] for t in times), abs=1e-3)
+        events = {e["event"]: e["t"] for e in info["sound_events"]}
+        if info["native_speed"]:
+            assert events["foot:l"] == 0.0
+            assert events["foot:r"] == pytest.approx(
+                info["contacts"]["right"][0][0] * (info["frames"] - 1) / info["fps"], abs=0.009)
+        assert (info.get("style") == "heavy") == anim["name"].endswith("_heavy")
+    directions = {n: meta[n]["direction"] for n in ("run_left45", "run_right45", "run_back_left", "run_back_right")}
+    assert directions == {"run_left45": 315, "run_right45": 45, "run_back_left": 225, "run_back_right": 135}
 
 
 def test_every_shipped_loop_starts_on_the_left_foot():

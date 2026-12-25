@@ -54,49 +54,28 @@ static func from_rotation_vector(v: Vector3) -> Quaternion:
 
 
 ## Where the hips should point relative to the aim, for a travel direction
-## relative to the aim. Running forward the hips turn toward the travel; running
-## backward they turn so the hero backpedals; both stop at the twist limit.
-static func hips_offset(travel: float, backward: bool, limit: float) -> float:
-	if backward:
-		return clampf(wrapf(travel + PI, -PI, PI), -limit, limit)
-	return clampf(travel, -limit, limit)
+## relative to the aim. Hips and legs share the turn: the hips take this share
+## of it, up to a limit, and the legs run at an angle to the hips for the rest.
+## Running backward they turn the other way so the hero backpedals.
+static func hips_offset(travel: float, backward: bool, share: float, limit: float) -> float:
+	var turn := wrapf(travel + PI, -PI, PI) if backward else travel
+	return clampf(turn * share, -limit, limit)
+
+
+## Keeps a value inside a limit, slowing it down over the last fifth of the way.
+static func soft_limit(value: float, limit: float) -> float:
+	var free := limit * 0.8
+	var over := absf(value) - free
+	if over <= 0.0:
+		return value
+	var room := limit - free
+	return signf(value) * (free + room * tanh(over / room))
 
 
 ## Whether the hero backpedals. It takes a clear change of direction to switch,
 ## so travel hovering round square-on to the aim never flickers.
 static func is_backward(travel: float, was_backward: bool, enter: float, leave: float) -> bool:
 	return absf(travel) > (leave if was_backward else enter)
-
-
-## Shares of the forward, right, backward and left loops for a travel direction
-## relative to the hips (radians, clockwise: 0 forward, PI / 2 to the right).
-static func direction_weights(clockwise: float) -> Vector4:
-	var turn := fposmod(clockwise, TAU) / (PI / 2.0)
-	var first := int(turn) % 4
-	var share := turn - floorf(turn)
-	var weights := Vector4.ZERO
-	weights[first] = 1.0 - share
-	weights[(first + 1) % 4] += share
-	return weights
-
-
-## Shares of loops sorted by native speed: the two either side of speed.
-static func speed_weights(speeds: PackedFloat32Array, speed: float) -> PackedFloat32Array:
-	var weights := PackedFloat32Array()
-	weights.resize(speeds.size())
-	if speeds.is_empty():
-		return weights
-	if speed <= speeds[0]:
-		weights[0] = 1.0
-		return weights
-	for i in range(1, speeds.size()):
-		if speed < speeds[i]:
-			var share := smoothstep(speeds[i - 1], speeds[i], speed)
-			weights[i - 1] = 1.0 - share
-			weights[i] = share
-			return weights
-	weights[speeds.size() - 1] = 1.0
-	return weights
 
 
 ## Splits a speed into playback rate and stride scale, given the blended loops'
@@ -118,16 +97,6 @@ static func rate_and_stride(
 ## True while phase is inside a planted window (start, length), both 0 to 1.
 static func in_window(phase: float, start: float, length: float) -> bool:
 	return fposmod(phase - start, 1.0) < length
-
-
-## Blends angles or phases that wrap round at period, weighted.
-static func blend_wrapped(
-	values: PackedFloat32Array, weights: PackedFloat32Array, period: float
-) -> float:
-	var total := Vector2.ZERO
-	for i in values.size():
-		total += Vector2.from_angle(values[i] / period * TAU) * weights[i]
-	return fposmod(total.angle() / TAU * period, period)
 
 
 ## Lean of the body as a ground vector (direction, length = radians) from the

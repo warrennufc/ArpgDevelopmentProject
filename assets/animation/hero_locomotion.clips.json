@@ -1,10 +1,11 @@
 {
  "idle_sway": {
-  "fps": 0.1,
-  "frames": 2,
+  "fps": 24.0,
+  "frames": 241,
   "loop": true,
   "native_speed": 0.0,
-  "plant_consistent": true
+  "plant_consistent": true,
+  "sound_events": []
  },
  "run": {
   "contacts": {
@@ -28,9 +29,27 @@
   "loop": true,
   "lowest_sole": -0.0,
   "max_stance_hover": 0.0,
-  "max_stance_slide": 0.0016,
+  "max_stance_slide": 0.0008,
   "native_speed": 2.7,
-  "plant_consistent": true
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.2333
+   },
+   {
+    "event": "foot:r",
+    "t": 0.3667
+   },
+   {
+    "event": "cloth",
+    "t": 0.6
+   }
+  ]
  },
  "run_back": {
   "contacts": {
@@ -54,9 +73,27 @@
   "loop": true,
   "lowest_sole": -0.0,
   "max_stance_hover": 0.0,
-  "max_stance_slide": 0.0004,
+  "max_stance_slide": 0.0003,
   "native_speed": 3.5,
-  "plant_consistent": true
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.0667
+   },
+   {
+    "event": "foot:r",
+    "t": 0.3
+   },
+   {
+    "event": "cloth",
+    "t": 0.3667
+   }
+  ]
  },
  "run_back_left": {
   "contacts": {
@@ -80,9 +117,27 @@
   "loop": true,
   "lowest_sole": -0.0,
   "max_stance_hover": 0.0,
-  "max_stance_slide": 0.0004,
+  "max_stance_slide": 0.0003,
   "native_speed": 3.5,
-  "plant_consistent": true
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.0667
+   },
+   {
+    "event": "foot:r",
+    "t": 0.3
+   },
+   {
+    "event": "cloth",
+    "t": 0.3667
+   }
+  ]
  },
  "run_back_right": {
   "contacts": {
@@ -106,9 +161,27 @@
   "loop": true,
   "lowest_sole": -0.0,
   "max_stance_hover": 0.0,
-  "max_stance_slide": 0.0004,
+  "max_stance_slide": 0.0003,
   "native_speed": 3.5,
-  "plant_consistent": true
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.0667
+   },
+   {
+    "event": "foot:r",
+    "t": 0.3
+   },
+   {
+    "event": "cloth",
+    "t": 0.3667
+   }
+  ]
  },
  "run_fast": {
   "contacts": {
@@ -134,7 +207,25 @@
   "max_stance_hover": 0.0,
   "max_stance_slide": 0.0004,
   "native_speed": 6.0,
-  "plant_consistent": true
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.2833
+   },
+   {
+    "event": "foot:r",
+    "t": 0.3333
+   },
+   {
+    "event": "cloth",
+    "t": 0.6167
+   }
+  ]
  },
  "run_heavy": {
   "contacts": {
@@ -160,9 +251,28 @@
   "max_stance_hover": 0.0,
   "max_stance_slide": 0.0033,
   "native_speed": 1.655,
-  "plant_consistent": true
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.0833
+   },
+   {
+    "event": "cloth",
+    "t": 0.5
+   },
+   {
+    "event": "foot:r",
+    "t": 0.5
+   }
+  ],
+  "style": "heavy"
  },
- "strafe_left": {
+ "run_left45": {
   "contacts": {
    "left": [
     [
@@ -177,7 +287,7 @@
     ]
    ]
   },
-  "direction": 270,
+  "direction": 315,
   "fps": 60,
   "frames": 41,
   "ground_share": 0.25,
@@ -186,9 +296,27 @@
   "max_stance_hover": 0.0,
   "max_stance_slide": 0.0004,
   "native_speed": 6.0,
-  "plant_consistent": true
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.05
+   },
+   {
+    "event": "foot:r",
+    "t": 0.3333
+   },
+   {
+    "event": "cloth",
+    "t": 0.3833
+   }
+  ]
  },
- "strafe_right": {
+ "run_right45": {
   "contacts": {
    "left": [
     [
@@ -203,7 +331,7 @@
     ]
    ]
   },
-  "direction": 90,
+  "direction": 45,
   "fps": 60,
   "frames": 41,
   "ground_share": 0.25,
@@ -212,59 +340,113 @@
   "max_stance_hover": 0.0,
   "max_stance_slide": 0.0004,
   "native_speed": 6.0,
-  "plant_consistent": true
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.05
+   },
+   {
+    "event": "foot:r",
+    "t": 0.3333
+   },
+   {
+    "event": "cloth",
+    "t": 0.3833
+   }
+  ]
  },
  "strafe_walk_left": {
   "contacts": {
    "left": [
     [
      0.0,
-     0.525
+     0.5278
     ]
    ],
    "right": [
     [
-     0.625,
-     1.175
+     0.5,
+     1.0278
     ]
    ]
   },
   "direction": 270,
   "fps": 60,
-  "frames": 41,
-  "ground_share": 0.575,
+  "frames": 37,
+  "ground_share": 0.556,
   "loop": true,
   "lowest_sole": -0.0,
   "max_stance_hover": 0.0,
-  "max_stance_slide": 0.0041,
-  "native_speed": 1.348,
-  "plant_consistent": true
+  "max_stance_slide": 0.0004,
+  "native_speed": 1.25,
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "foot:r",
+    "t": 0.3
+   },
+   {
+    "event": "cloth",
+    "t": 0.5333
+   },
+   {
+    "event": "cloth",
+    "t": 0.55
+   }
+  ]
  },
  "strafe_walk_right": {
   "contacts": {
    "left": [
     [
      0.0,
-     0.2632
+     0.5278
     ]
    ],
    "right": [
     [
-     0.3421,
-     0.8158
+     0.5,
+     1.0278
     ]
    ]
   },
   "direction": 90,
   "fps": 60,
-  "frames": 39,
-  "ground_share": 0.342,
+  "frames": 37,
+  "ground_share": 0.556,
   "loop": true,
   "lowest_sole": -0.0,
   "max_stance_hover": 0.0,
-  "max_stance_slide": 0.0047,
-  "native_speed": 1.581,
-  "plant_consistent": true
+  "max_stance_slide": 0.0002,
+  "native_speed": 1.25,
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.1833
+   },
+   {
+    "event": "foot:r",
+    "t": 0.3
+   },
+   {
+    "event": "cloth",
+    "t": 0.4333
+   }
+  ]
  },
  "walk": {
   "contacts": {
@@ -290,7 +472,25 @@
   "max_stance_hover": 0.0,
   "max_stance_slide": 0.0019,
   "native_speed": 0.96,
-  "plant_consistent": true
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "cloth",
+    "t": 0.0
+   },
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.6167
+   },
+   {
+    "event": "foot:r",
+    "t": 0.65
+   }
+  ]
  },
  "walk_back": {
   "contacts": {
@@ -316,7 +516,25 @@
   "max_stance_hover": 0.0,
   "max_stance_slide": 0.0035,
   "native_speed": 0.694,
-  "plant_consistent": true
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.15
+   },
+   {
+    "event": "foot:r",
+    "t": 0.5833
+   },
+   {
+    "event": "cloth",
+    "t": 0.6833
+   }
+  ]
  },
  "walk_heavy": {
   "contacts": {
@@ -342,6 +560,25 @@
   "max_stance_hover": 0.0,
   "max_stance_slide": 0.0023,
   "native_speed": 1.013,
-  "plant_consistent": true
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.4833
+   },
+   {
+    "event": "foot:r",
+    "t": 0.5667
+   },
+   {
+    "event": "cloth",
+    "t": 1.15
+   }
+  ],
+  "style": "heavy"
  }
 }

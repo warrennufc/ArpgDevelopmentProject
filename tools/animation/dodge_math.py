@@ -227,7 +227,43 @@ def bend(a, b, c):
     return math.degrees(math.acos(max(-1.0, min(1.0, d))))
 
 
+def soft_limit(x, soft, limit):
+    """x up to `soft`, then easing towards `limit` without ever passing it. The slope never steps."""
+    return x if x <= soft else limit - (limit - soft) * math.exp((soft - x) / (limit - soft))
+
+
+def heel_for_ankle(folded, soft, limit, most=80.0):
+    """Degrees to raise the heel so that the ankle keeps inside its limit.
+
+    folded(heel) is how far the ankle bends, in degrees, with the heel that high.
+    """
+    flat = folded(0.0)
+    goal = soft_limit(flat, soft, limit)
+    if goal >= flat:
+        return 0.0
+    lo, hi = 0.0, most
+    for _ in range(30):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if folded(mid) > goal else (lo, mid)
+    return hi
+
+
 # ---------------------------------------------------------------- checks
+
+
+def window_sums(values, size):
+    """The sum of every run of `size` neighbours."""
+    return [sum(values[i:i + size]) for i in range(max(1, len(values) - size + 1))]
+
+
+def peaks(values, least, apart):
+    """Indexes of the highest local peaks of at least `least`, no two closer than `apart`."""
+    tops = [i for i in range(1, len(values) - 1) if values[i - 1] < values[i] >= values[i + 1] and values[i] >= least]
+    out = []
+    for i in sorted(tops, key=lambda i: -values[i]):
+        if all(abs(i - j) >= apart for j in out):
+            out.append(i)
+    return sorted(out)
 
 
 def max_slide(points):

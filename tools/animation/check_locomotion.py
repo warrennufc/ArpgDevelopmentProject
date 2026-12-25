@@ -4,7 +4,9 @@
 
 Prints one line per moving loop: native speed, ground share, worst slide of a planted sole point per
 stance, how deep or high the sole gets in stance, the straightest knee, the sharpest change of
-turning speed of any joint, and the step at the loop seam. Exits with 1 when a loop fails.
+turning speed of any joint, the step at the loop seam, how high the swinging foot clears the floor,
+how far the chest twists against the pelvis, the pelvis' average heading, and the phase at which the
+right foot lands. Exits with 1 when a loop fails and says why.
 """
 import json
 import math
@@ -21,6 +23,30 @@ FPS = 60
 HEEL_BACK, TIP_AHEAD = 0.05, 0.245  # sole points along the foot, as locomotion.py's foot_model
 MAX_KNEE = 0.995  # hip to ankle over leg length: 1 is a locked knee
 MAX_SPIKE = 15.0  # degrees per frame, frame to frame, at 60 fps
+RUN_SPEED = 1.6  # m/s from which a loop has to lift its feet like a run
+MIN_CLEARANCE = {"walk": 0.04, "run": 0.08}  # metres under the lowest sole point, middle half of the swing
+MIN_SKIM = 0.02  # metres, from 0.15 to 0.85 of the swing: nowhere near the floor except at its ends
+MAX_TWIST = 50.0  # degrees between chest and pelvis: about what a spine can do
+MAX_PELVIS_MEAN = 1.0  # degrees: the game turns the pelvis, no loop may hide a turn
+RIGHT_LANDS = (0.44, 0.56)  # phase of the right foot's touch-down, so that loops blend in step
+
+
+def swing_clearance(low, start, end):
+    """(lowest in the middle half of the swing, lowest between 0.15 and 0.85 of it), metres.
+
+    low is the height of the lowest sole point on every frame of a loop (no repeated last frame) and
+    start, end the foot's stance in loop phases.
+    """
+    n = len(low)
+    off, on = round(end * n), n + round(start * n)
+    middle, wide = math.inf, math.inf
+    for i in range(off + 1, on):
+        u, height = (i - off) / (on - off), low[i % n]
+        if 0.25 <= u <= 0.75:
+            middle = min(middle, height)
+        if 0.15 <= u <= 0.85:
+            wide = min(wide, height)
+    return middle, wide
 
 
 class Clip:
@@ -94,6 +120,11 @@ class Clip:
                 worst = max(worst, pf.length(pf.sub(hip, ankle)) / leg)
         return worst
 
+    def headings(self, bone):
+        """Degrees clockwise from straight ahead on every frame of the loop."""
+        rest = pf.qinv(self.world(bone, None)[0])
+        return [-math.degrees(pf.pitch_yaw(pf.qmul(self.world(bone, f)[0], rest))[1]) for f in range(self.frames - 1)]
+
     def spikes(self):
         """(sharpest, joint, at the seam): change of turning speed between frames, degrees per frame."""
         worst, joint, seam = 0.0, "", 0.0
@@ -119,24 +150,48 @@ def measure(path):
         if not m.get("native_speed"):
             continue
         clip = Clip(doc, buffer, name)
-        row = mm.moving_contacts(clip.soles("Left"), clip.soles("Right"), FPS, m["native_speed"], m["direction"],
-                                 m["contacts"])
+        soles = {"left": clip.soles("Left"), "right": clip.soles("Right")}
+        row = mm.moving_contacts(soles["left"], soles["right"], FPS, m["native_speed"], m["direction"], m["contacts"])
         spike, joint, seam = clip.spikes()
         row.update(native_speed=m["native_speed"], frames=clip.frames, knee=clip.straightest_knee(), spike=spike,
                    spike_at=joint, seam=seam)
-        row["ok"] = row["plant_consistent"] and row["knee"] <= MAX_KNEE and spike <= MAX_SPIKE
+        clear = [swing_clearance([min(p[i][2] for p in points) for i in range(clip.frames - 1)],
+                                 *m["contacts"][side][0]) for side, points in soles.items()]
+        pelvis, chest = clip.headings("Hips"), clip.headings("UpperChest")
+        row.update(clearance=min(c[0] for c in clear), skim=min(c[1] for c in clear),
+                   twist=max(abs(c - p) for c, p in zip(chest, pelvis)), pelvis_swing=max(map(abs, pelvis)),
+                   pelvis_mean=sum(pelvis) / len(pelvis), right_lands=m["contacts"]["right"][0][0])
+        row["problems"] = problems(row)
+        row["ok"] = not row["problems"]
         out[name] = row
     return out
 
 
+def problems(row):
+    """What is wrong with a loop, in words; empty when it passes."""
+    need = MIN_CLEARANCE["run" if row["native_speed"] >= RUN_SPEED else "walk"]
+    checks = {
+        "feet do not hold the ground": row["plant_consistent"],
+        "knee locks": row["knee"] <= MAX_KNEE,
+        "a joint jerks": row["spike"] <= MAX_SPIKE,
+        "swing foot too low": row["clearance"] >= need and row["skim"] >= MIN_SKIM,
+        "chest twists too far": row["twist"] <= MAX_TWIST,
+        "pelvis is turned": abs(row["pelvis_mean"]) <= MAX_PELVIS_MEAN,
+        "right foot lands out of step": RIGHT_LANDS[0] <= row["right_lands"] <= RIGHT_LANDS[1],
+    }
+    return [text for text, fine in checks.items() if not fine]
+
+
 def main():
     rows = measure(sys.argv[1])
-    print(f"{'clip':18} {'m/s':>5} {'share':>5} {'slide':>7} {'deepest':>7} {'hover':>7} {'knee':>5} "
-          "spike, at the seam")
+    print(f"{'clip':18} {'m/s':>5} {'share':>5} {'slide':>7} {'deepest':>7} {'hover':>7} {'knee':>5} {'clear':>6} "
+          f"{'skim':>6} {'twist':>5} {'pelvis':>6} {'mean':>4} {'right':>5} spike, at the seam")
     for name, r in rows.items():
         print(f"{name:18} {r['native_speed']:5.2f} {r['ground_share']:5.2f} {r['max_stance_slide'] * 100:5.2f}cm"
               f" {r['lowest_sole'] * 100:5.2f}cm {r['max_stance_hover'] * 100:5.2f}cm {r['knee']:.3f}"
-              f" {r['spike']:4.1f} {r['spike_at']}, {r['seam']:.1f}{'' if r['ok'] else '  FAILS'}")
+              f" {r['clearance'] * 100:4.1f}cm {r['skim'] * 100:4.1f}cm {r['twist']:5.1f} {r['pelvis_swing']:6.1f}"
+              f" {r['pelvis_mean']:4.1f} {r['right_lands']:5.2f} {r['spike']:4.1f} {r['spike_at']}, {r['seam']:.1f}"
+              f"{'' if r['ok'] else '  FAILS: ' + ', '.join(r['problems'])}")
     sys.exit(0 if all(r["ok"] for r in rows.values()) else 1)
 
 
