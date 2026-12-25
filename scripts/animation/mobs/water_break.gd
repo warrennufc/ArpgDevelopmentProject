@@ -64,6 +64,12 @@ func burst(from: Vector3, to: Vector3, ground_height: float) -> void:
 	advance(0.0)
 
 
+## Takes the water away, ready for another burst.
+func clear() -> void:
+	_time = -1.0
+	visible = false
+
+
 func is_still() -> bool:
 	return _time >= STILL_AFTER
 

@@ -4,15 +4,15 @@ Act 1, wildlife, bruiser. A shore crab with a wreck's hatch cover for a shell. S
 
 ## Body plan
 
-Low and wide: about 2.8 m from toe to toe, back at 0.8 m, less than half the hero's height. Eight walking legs of 1.63 m (merus 0.64, propodus 0.61, dactyl 0.38), fanned from 60° to 133° off the nose, knees above the hull. Two claws; the right one is the crusher, 30% thicker. The hatch is only wedged on: it lags and rattles on its own bone.
+Low and wide: about 3 m from toe to toe, back at 0.8 m, less than half the hero's height. Eight walking legs of 1.63 m (merus 0.64, propodus 0.61, dactyl 0.38), fanned from 60° to 133° off the nose, knees above the hull. Two claws; the right one is the crusher, 30% thicker. The hatch is narrower than the shell so the knees rise beside it, and is only wedged on: it lags and rattles on its own bone.
 
 ## Gait
 
 It travels sideways, nose to its prey (`travel_side_deg = 90`; ask `data.travel_yaw()`). Any other direction works too.
 
 - Two groups of four legs alternate. Each pair trails the one in front by 5.5% of a stride and footfalls scatter by up to 4 cm, so it ripples instead of ticking.
-- At least four feet stay down at a steady pace. Real rock crabs on land almost never have fewer than three down ([Martinez, Full and Koehl 1998](https://cob.silverchair.com/jeb/article/201/18/2609/7763/Underwater-punting-by-an-intertidal-crab-a-novel)).
-- In real shore crabs the trailing legs push by straightening and the leading legs pull by folding ([Clarac and others 1987, abstract](https://ouci.dntb.gov.ua/works/40L3YMP4)). Here that falls out of the feet staying put while the hull passes over them.
+- At least four feet stay down at a steady pace. Real shore crabs on land almost never have fewer than three down ([Martinez and others 1998](https://cob.silverchair.com/jeb/article/201/18/2609/7763/Underwater-punting-by-an-intertidal-crab-a-novel)).
+- In real shore crabs the trailing legs drive with the muscles that straighten them and the leading legs with the ones that fold them ([Clarac, Libersat, Pflüger and Rathmayer 1987, abstract](https://ouci.dntb.gov.ua/works/40L3YMP4)). Here that falls out of the feet staying put while the hull passes over them.
 
 | Speed | Stride | Strides per second | Time a foot stands | Feet down | Step height |
 | --- | --- | --- | --- | --- | --- |
@@ -29,18 +29,19 @@ It travels sideways, nose to its prey (`travel_side_deg = 90`; ask `data.travel_
 | **0.90 s** | **Contact.** Whole body falls into the slam. Hatch jumps in its seat |
 | to 1.75 s | Claw drags back, settles |
 
-Low, then tall, then down: the outline changes twice before the blow. All eight feet stay planted. Red ring 1.2 m wide in radius, 1.55 m in front.
+Low, then tall, then down: the outline changes twice before the blow. All eight feet stay planted and the legs stay clear of the hatch. Red ring 1.2 m wide in radius, 1.55 m in front.
 
 ## Hits
 
 - **Light:** the hatch clicks. It kicks 4.5° and rattles out in 0.3 s; the body does not move.
-- **Heavy:** rocked back 20 cm over its feet, away from the blow, in 4 frames, hatch jumping 13°. Settled by 0.7 s. It does not stop an attack.
+- **Heavy:** rocked back 20 cm over its feet, away from the blow, in 4 frames, hatch jumping 13°. Settled by 0.7 s. It does not stop an attack; one taken at the top of the rear tips the crab far enough to lift its front feet for a step.
 
 ## Death
 
-Jolts, then its right legs give way first. The hull lands at 0.54 s, the hatch clatters, the legs fold in one after another and the green goes out of its eyes. Dead still at 2.3 s. The carcass stays until World removes it.
+Jolts, then its right legs give way first. The hull lands at 0.54 s, the hatch clatters, the legs fold up beside the hull one after another, tips tucked in, and the green goes out of its eyes. Dead still at 2.3 s. The carcass stays until World removes it.
 
 ## Known gaps
 
+- At the slam and in a heavy flinch a leg comes within 4 to 5 cm of the hatch, measured to the middle of the leg, so its surface brushes the wood for a few frames.
 - Crabs feel ahead with the first pair on rough ground. These legs all step alike.
 - "Heavy hits splinter the hatch" and the tide flip are not made.

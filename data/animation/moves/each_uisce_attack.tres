@@ -42,20 +42,20 @@ values = PackedVector3Array(0, 0, 0, 0, 0, 0.4, 0, 0, 1, 0, 0, 0.5, 0, 0, 0)
 [sub_resource type="Resource" id="free"]
 script = ExtResource("2")
 channel = 12
-times = PackedFloat32Array(0, 0.13, 0.26, 0.36, 0.86, 0.95, 1)
-values = PackedVector3Array(0, 0, 0, 0, 0, 0, 0.9, 0.9, 0, 1, 1, 0, 1, 1, 0, 0.75, 0.6, 0, 0, 0, 0)
+times = PackedFloat32Array(0, 0.13, 0.26, 0.36, 0.998, 0.9995)
+values = PackedVector3Array(0, 0, 0, 0, 0, 0, 0.9, 0.9, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0)
 
 [sub_resource type="Resource" id="foot_l"]
 script = ExtResource("2")
 channel = 13
-times = PackedFloat32Array(0, 0.2, 0.5, 0.68, 0.84, 0.95, 1)
-values = PackedVector3Array(0, 0, 0, 0, 0.12, -0.05, -0.02, 0.52, -0.14, -0.03, 0.44, -0.36, -0.03, 0.66, -0.24, 0, 0.12, -0.42, 0, 0, -0.35)
+times = PackedFloat32Array(0, 0.2, 0.5, 0.68, 0.84, 0.9, 0.93, 0.96, 0.98, 1)
+values = PackedVector3Array(0, 0, 0, 0, 0.26, -0.09, -0.02, 0.52, -0.14, -0.03, 0.44, -0.36, -0.02, 0.62, -0.2, 0.014, 0.5, -0.219, -0.031, 0.427, -0.246, -0.073, 0.342, -0.34, -0.093, 0.295, -0.414, -0.1, 0.24, -0.449)
 
 [sub_resource type="Resource" id="foot_r"]
 script = ExtResource("2")
 channel = 14
-times = PackedFloat32Array(0, 0.2, 0.5, 0.68, 0.84, 0.95, 1)
-values = PackedVector3Array(0, 0, 0, 0, 0.1, -0.05, 0.02, 0.42, -0.3, 0.03, 0.64, -0.16, 0.03, 0.56, -0.38, 0, 0.16, -0.44, 0, 0, -0.35)
+times = PackedFloat32Array(0, 0.2, 0.5, 0.68, 0.84, 0.9, 0.93, 0.96, 0.98, 1)
+values = PackedVector3Array(0, 0, 0, 0, 0.23, -0.09, 0.02, 0.42, -0.3, 0.03, 0.64, -0.16, 0.03, 0.56, -0.34, 0.014, 0.488, -0.33, -0.032, 0.467, -0.312, -0.073, 0.384, -0.367, -0.093, 0.316, -0.438, -0.101, 0.232, -0.465)
 
 [resource]
 script = ExtResource("1")
