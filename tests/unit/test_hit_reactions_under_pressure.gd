@@ -183,3 +183,74 @@ func test_every_start_gets_one_finish_or_one_interruption() -> void:
 		"finish death_back",
 	]
 	assert_eq(log, expected)
+
+
+## How far a point 1.9 m ahead of the chest, about where a long axe's head is at contact, is moved
+## by a flinch. The option is set some frames after the hit; the move is read once it has faded.
+func _worst_weapon_throw(clip_index: int, side: Vector3, head_only: bool, late: int) -> float:
+	reactions.revive()
+	reactions.flinch_head_only = head_only and late == 0
+	_pose_from(&"stagger_front")
+	reactions._flinches = clip_index
+	var chest := skeleton.get_bone_global_pose(skeleton.find_bone("UpperChest"))
+	var ahead := chest.affine_inverse() * (chest.origin + Vector3.BACK * 1.9)  # the model faces +Z
+	var aim := chest * ahead
+	var worst := 0.0
+	_hit(side, HitReactions.Weight.LIGHT)
+	for frame in 30:
+		if frame == late:
+			reactions.flinch_head_only = head_only
+		_advance(1)
+		if late == 0 or frame >= late + 3:
+			worst = maxf(worst, aim.distance_to((drawn["UpperChest"] as Transform3D) * ahead))
+	return worst
+
+
+func test_a_head_only_flinch_leaves_the_weapon_on_its_arc() -> void:
+	_setup_manual()
+	var free := 0.0
+	for side: Vector3 in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
+		for variant in 2:
+			free = maxf(free, _worst_weapon_throw(variant, side, false, 0))
+			# before the hit, and at each frame of a flinch already on its way
+			for late in 8:
+				var moved := _worst_weapon_throw(variant, side, true, late)
+				assert_true(moved < 0.1, "set %d frames in, moved %.2f m" % [late, moved])
+	assert_true(free > 0.5, "without it the weapon is thrown off (%.2f m)" % free)
+
+
+func test_a_head_only_flinch_still_shows() -> void:
+	_setup_manual()
+	_pose_from(&"stagger_front")
+	reactions.flinch_head_only = true
+	for side: Vector3 in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
+		reactions.revive()
+		var head := skeleton.get_bone_global_pose(skeleton.find_bone("Head")).basis
+		_hit(side, HitReactions.Weight.LIGHT)
+		var tilt := 0.0
+		for i in 6:
+			_advance(1)
+			var now := (drawn["Head"] as Transform3D).basis.get_rotation_quaternion()
+			tilt = maxf(tilt, rad_to_deg(head.get_rotation_quaternion().angle_to(now)))
+		assert_true(tilt > 8.0, "the head tilts %.0f degrees" % tilt)
+
+
+func test_switching_head_only_never_snaps_the_body() -> void:
+	_setup_manual()
+	for on: bool in [true, false]:
+		reactions.revive()
+		_pose_from(&"stagger_front")
+		reactions.flinch_head_only = not on
+		_hit(Vector3.FORWARD, HitReactions.Weight.LIGHT)
+		_advance(4)  # the peak
+		var body: Array[String] = ["UpperChest", "LeftHand", "RightHand"]
+		reactions.flinch_head_only = on
+		for i in 6:
+			var before := {}
+			for bone in body:
+				before[bone] = (drawn[bone] as Transform3D).origin
+			# a hit landing during the fade must not undo it either
+			if i == 1:
+				_hit(Vector3.FORWARD, HitReactions.Weight.LIGHT)
+			_advance(1)
+			assert_true(_off(before) < 0.12, "%.3f m in a frame, on %s" % [_off(before), on])

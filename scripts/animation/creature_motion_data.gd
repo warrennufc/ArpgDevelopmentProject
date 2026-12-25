@@ -75,9 +75,11 @@ extends Resource
 
 @export_group("Hits")
 @export var role: HitRules.Role = HitRules.Role.FODDER
-## Elites stagger when this much damage lands before their poise recovers.
-@export var stagger_damage: float = 60.0
-@export var poise_regen: float = 8.0
+## Elites stagger when this share of their maximum life lands before their poise
+## recovers. A share, because life and damage both grow with level. PROPOSED.
+@export_range(0.0, 1.0) var stagger_share: float = 0.25
+## Share of maximum life their poise recovers a second. PROPOSED.
+@export_range(0.0, 1.0) var poise_regen_share: float = 0.02
 
 @export_group("Moves")
 @export var moves: Array[KeyedMove] = []

@@ -107,6 +107,8 @@ const SHOTS := {
 	[[0.2, 0.0, -90, -90, ""], [2.0, 7.5, -90, -90, ""], [3.6, 0.0, -90, -90, "die"]],
 }
 const TELEGRAPH := Color(0.878, 0.208, 0.169)
+## Maximum life of the filmed mob: three heavy blows of 25 stagger an elite.
+const LIFE := 240.0
 const FLOOR_HALF := 45.0
 ## Slowing down (m/s^2) of a body killed at a run.
 const DEAD_BRAKE := 14.0
@@ -120,7 +122,10 @@ var _beat_left: float = 0.0
 var _speed: float = 0.0
 var _course: float = 0.0
 var _rough := false
+## Outline of the danger area, full size from the first frame, and the fill that
+## grows to meet it at contact.
 var _ring: MeshInstance3D
+var _fill: MeshInstance3D
 var _ring_left: float = 0.0
 var _ring_total: float = 1.0
 var _spark: MeshInstance3D
@@ -152,6 +157,7 @@ func _ready() -> void:
 	add_child(_mover)
 	_mover.rotation_degrees.y = -_beats[0][3]
 	creature = load("res://scenes/world/mobs/%s.tscn" % who).instantiate()
+	creature.max_life = LIFE
 	creature.rigid = _options.has("rigid")
 	_mover.add_child(creature)
 	creature.set_ground_height(height_at)
@@ -175,7 +181,8 @@ func _physics_process(delta: float) -> void:
 	at.y = height_at(at)
 	_mover.position = at
 	var facing := deg_to_rad(-float(beat[3]))
-	if not creature.dead:
+	# The facing is locked through a wind-up, so the blow lands where it was shown.
+	if not creature.dead and _ring_left <= 0.0:
 		_mover.rotation.y = rotate_toward(_mover.rotation.y, facing, 3.2 * delta)
 
 
@@ -186,9 +193,10 @@ func _process(delta: float) -> void:
 			_worst_miss = maxf(_worst_miss, miss)
 	_ring_left -= delta
 	_ring.visible = _ring_left > 0.0
+	_fill.visible = _ring.visible
 	if _ring.visible:
 		var grown := 1.0 - _ring_left / _ring_total
-		_ring.scale = Vector3.ONE * lerpf(0.25, 1.0, grown)
+		_fill.scale = Vector3(grown, 1.0, grown)
 	_spark_left -= delta
 	_spark.visible = _spark_left > 0.0
 
@@ -240,9 +248,13 @@ func _next_beat() -> void:
 func _on_attack_started(move: KeyedMove) -> void:
 	_ring_total = move.contact_time
 	_ring_left = move.contact_time
-	(_ring.mesh as CylinderMesh).top_radius = move.strike_radius
-	(_ring.mesh as CylinderMesh).bottom_radius = move.strike_radius
+	(_ring.mesh as TorusMesh).outer_radius = move.strike_radius
+	(_ring.mesh as TorusMesh).inner_radius = move.strike_radius - 0.07
+	(_fill.mesh as CylinderMesh).top_radius = move.strike_radius
+	(_fill.mesh as CylinderMesh).bottom_radius = move.strike_radius
+	_fill.scale = Vector3(0.001, 1.0, 0.001)
 	_ring.position = _mover.transform * move.strike_point + Vector3.UP * 0.02
+	_fill.position = _ring.position
 
 
 func _aim_camera() -> void:
@@ -262,17 +274,28 @@ func _aim_camera() -> void:
 	rig.global_position = _mover.position + _focus.position
 
 
+func _telegraph_part(mesh: Mesh, colour: Color) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.material_override = _flat(colour)
+	part.visible = false
+	# Placed and sized in one go: blended between ticks it would start at the
+	# last attack's place and size.
+	part.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(part)
+	return part
+
+
 func _make_props(fight: bool) -> void:
-	_ring = MeshInstance3D.new()
+	var outline := TorusMesh.new()
+	outline.rings = 64
+	outline.ring_segments = 8
+	_ring = _telegraph_part(outline, Color(TELEGRAPH, 0.9))
+	_ring.scale.y = 0.15
 	var disc := CylinderMesh.new()
 	disc.height = 0.01
 	disc.radial_segments = 48
-	_ring.mesh = disc
-	_ring.material_override = _flat(Color(TELEGRAPH, 0.55))
-	# Placed and sized in one go: blended between ticks it would start at the
-	# last attack's place and size.
-	_ring.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(_ring)
+	_fill = _telegraph_part(disc, Color(TELEGRAPH, 0.45))
 	_spark = MeshInstance3D.new()
 	var ball := SphereMesh.new()
 	ball.radius = 0.16

@@ -47,6 +47,10 @@ var main_move := MovePlayer.new()
 var hit_move := MovePlayer.new()
 var skeleton: Skeleton3D
 var body_mesh: MeshInstance3D
+## Maximum life of this mob at its level. Whoever spawns an elite must set it: its
+## stagger threshold is a share of this.
+var max_life: float = 0.0
+## Damage soaked up lately, as a share of max_life. Only elites use it.
 var poise: float = 0.0
 var dead := false
 ## The bones are made and can be posed; false while rest poses are worked out.
@@ -134,7 +138,7 @@ func advance(delta: float, to: Vector3, facing: float) -> void:
 	hit_move.advance(delta)
 	for i in _keys.size():
 		_keys[i] = main_move.values[i] + hit_move.values[i]
-	poise = maxf(poise - data.poise_regen * delta, 0.0)
+	poise = maxf(poise - data.poise_regen_share * delta, 0.0)
 	frame = Transform3D(Basis(Vector3.UP, rig.yaw), rig.origin)
 	if rigid:
 		trunk = Transform3D.IDENTITY
@@ -211,8 +215,12 @@ func is_staggered() -> bool:
 func take_hit(damage: float, heavy: bool, from_position: Vector3) -> HitRules.Reaction:
 	if dead or is_staggered():
 		return HitRules.Reaction.NONE
-	poise += damage
-	var reaction := HitRules.reaction(data.role, heavy, poise, data.stagger_damage)
+	if data.role == HitRules.Role.ELITE:
+		if max_life > 0.0:
+			poise += damage / max_life
+		else:
+			push_error("%s can't stagger: max_life was never set" % name)
+	var reaction := HitRules.reaction(data.role, heavy, poise, data.stagger_share)
 	var away := (from_position - rig.origin).rotated(Vector3.UP, -rig.yaw)
 	var heading := atan2(-away.x, -away.z)
 	match reaction:

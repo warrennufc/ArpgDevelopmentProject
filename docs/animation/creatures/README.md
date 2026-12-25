@@ -33,6 +33,7 @@ Animals and monsters without a licensed animal clip walk by rule. You describe t
 Put the scene under whatever moves (normally the mob's `CharacterBody3D`). It watches its parent; there is no velocity to feed in.
 
 ```gdscript
+creature.max_life = 1991.0              # an elite needs it: it staggers at a share of its life
 creature.attack()                       # starts on this frame; false while busy, staggered or dead
 creature.contact_time()                 # seconds until the blow lands
 creature.take_hit(damage, heavy, from)  # answers by role, returns the reaction
@@ -52,6 +53,13 @@ creature.data.travel_yaw(velocity, facing)  # the yaw a crab wants, to go sidewa
 
 **Telegraphs always end.** Each `attack_started` is followed by exactly one `contact` with that move's name, or one `attack_cancelled`. Remove the ring on either. An attack cut off after its blow has landed sends nothing more.
 
+**Rules for the hookup** (PROPOSED by Design, spec check on PR 158):
+
+- **No knockback on bruisers and elites.** Being pushed 1.0 m in 0.12 s takes their feet off the ground and moves the blow off the ring it was announced with. Their own rock and stagger show the weight.
+- **Show the ring's full outline from the first frame** and let only its fill grow, so the player can see at once where safe ground is. The dev stage does this.
+- **Lock the mob's facing when an attack starts**, so the ring stays true.
+- **Heavy** hits are the ones that ignore Dodge (PR 149). Damage over time and dodged hits call nothing.
+
 A staggered elite soaks hits without building up the next stagger. A mob killed at a run should be slowed by its mover, not stopped dead: the review clips use 14 m/s².
 
 Damage timing belongs to Gameplay's physics tick. Read `contact_time()` for it; the `contact` signal is for sound and effects.
@@ -63,7 +71,7 @@ The ground comes from one ray per foot on physics layer 1. For a terrain with it
 1. **Look up the animal.** Write the sheet first: body plan, footfall order, speeds, with links.
 2. **Describe the legs** in `data/animation/<name>.tres`, front to back, left then right. For each: hip, resting foot, bone lengths and the side the first joint bends to. Make the bones 15 to 25% longer than the resting hip-to-foot distance, or the legs have nothing to push with.
 3. **Set the gait group.** Start from the crab (crawlers) or the each-uisce (hoofed animals). Stride and step height are ratios of leg length, so a creature twice the size needs no new numbers.
-4. **Set the role** and, for elites, `stagger_damage`.
+4. **Set the role** and, for elites, `stagger_share` and `poise_regen_share`, both shares of maximum life.
 5. **Key the moves** as `data/animation/moves/<name>_<move>.tres`: `attack`, `death`, and `hit_light` + `hit_heavy` (fodder, bruiser) or `stagger` (elite). Values are offsets from the walking pose. Heavy wind-ups are at least 0.8 s, others 0.5 s. A hit peaks within 3 to 10 frames.
 6. **Add the script** in `mobs/`, extending `ProceduralCreature`, for what is not a leg: neck, tail, claws. When Art's skinned model arrives, only `_make_body` changes.
 7. **Add it to the tests** (`test_leg_rig.gd`, `test_procedural_creature.gd`, `test_creature_interrupts.gd`) and to `SHOTS` in `scripts/dev/mob_motion_stage.gd`.

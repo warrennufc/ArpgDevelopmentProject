@@ -4,6 +4,8 @@ extends "res://tests/test_case.gd"
 const Course := preload("res://tests/support/creature_course.gd")
 const CRAB := "res://scenes/world/mobs/shellback_crab.tscn"
 const HORSE := "res://scenes/world/mobs/each_uisce.tscn"
+## Maximum life of a rare chaser at level 1 and level 23, from the fundamentals (PR 149).
+const LIVES: Array[float] = [400.0, 1991.0]
 
 var _hits: Array = []
 
@@ -172,11 +174,33 @@ func test_elite_poise_recovers() -> void:
 	course.free_creature()
 
 
+## Life and damage both grow with level, so the threshold must grow with them.
+func test_elite_staggers_at_the_same_share_of_life_at_every_level() -> void:
+	for life: float in LIVES:
+		var course := _course(HORSE)
+		course.creature.max_life = life
+		var under := course.creature.take_hit(0.24 * life, true, Vector3.ZERO)
+		assert_eq(under, HitRules.Reaction.NONE, "24%% of %.0f life" % life)
+		var over := course.creature.take_hit(0.02 * life, false, Vector3.ZERO)
+		assert_eq(over, HitRules.Reaction.STAGGER, "26%% of %.0f life" % life)
+		course.free_creature()
+
+
+func test_elite_recovers_the_same_share_of_life_at_every_level() -> void:
+	for life: float in LIVES:
+		var course := _course(HORSE)
+		course.creature.max_life = life
+		course.creature.take_hit(0.2 * life, true, Vector3.ZERO)
+		course.run(5.0, Vector3.ZERO, 0.0, 60)
+		assert_almost_eq(course.creature.poise, 0.1, 0.001, "2%% of %.0f life a second" % life)
+		course.free_creature()
+
+
 func test_hit_rules_per_role() -> void:
 	var fodder := HitRules.reaction(HitRules.Role.FODDER, false, 1.0, 0.0)
 	assert_eq(fodder, HitRules.Reaction.FLINCH, "small mobs flinch on every hit")
 	assert_eq(HitRules.reaction(HitRules.Role.BRUISER, false, 999.0, 1.0), HitRules.Reaction.CLICK)
-	assert_eq(HitRules.reaction(HitRules.Role.ELITE, true, 59.0, 60.0), HitRules.Reaction.NONE)
+	assert_eq(HitRules.reaction(HitRules.Role.ELITE, true, 0.24, 0.25), HitRules.Reaction.NONE)
 
 
 func test_reactions_never_touch_the_clock() -> void:

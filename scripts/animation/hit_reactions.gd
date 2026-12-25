@@ -30,9 +30,13 @@ const KINDS: Dictionary = {Weight.LIGHT: &"flinch", Weight.HEAVY: &"stagger", We
 const VARIANTS: Array[String] = ["a", "b"]
 ## How far past a single flinch from the same side the body may be bent when hits pile up.
 const FLINCH_HEADROOM := 1.15
+## Seconds for a playing flinch to leave the body, or return, when flinch_head_only changes.
+const BODY_FADE := 0.05
 ## Metres the drawn body may be ahead of the hero's own position (see _travel_ahead).
 const MAX_AHEAD := 0.12
 const TRUNK: Array[String] = ["Spine", "Chest", "UpperChest", "Neck", "Head"]
+## The only bones a flinch keeps while flinch_head_only is on.
+const HEAD: Array[String] = ["Neck", "Head"]
 const ARM_PARTS: Array[String] = ["Shoulder", "Arm", "Elbow", "Hand", "Wrist"]
 
 ## The skeleton-only scene with the clips.
@@ -42,6 +46,10 @@ const ARM_PARTS: Array[String] = ["Shoulder", "Arm", "Elbow", "Hand", "Wrist"]
 ## Leaves both arms to the animation below: set it while two hands are on one weapon,
 ## or the two arms' own reactions would pull them off the haft.
 @export var hold_arms := false
+## Keeps a flinch to the neck and head: set it from the start of an attack's wind-up to its
+## contact, or a light hit turns the chest and throws the weapon off the arc that deals the damage.
+## Read every frame, so a flinch already playing obeys it too, over [constant BODY_FADE].
+@export var flinch_head_only := false
 ## Seconds over which the pose the hero was in (mid-run, mid-flinch) melts into the reaction.
 ## The reaction itself is at full strength from its first frame.
 @export var melt_time: float = 0.12
@@ -62,11 +70,14 @@ var _flinches := 0
 ## Rotation (and hips position) carried over from the pose before the hit, per bone index.
 var _carry: Dictionary = {}
 var _carry_hips := Vector3.ZERO
-## What the last pass drew on each bone, and the turns a flinch added. Empty when the last pass
-## drew no reaction, so a new hit can never start from an old pose.
+## What the last pass drew on each bone, and its flinch's turns before flinch_head_only took
+## any away. Empty when the last pass drew no reaction, so a new hit can never start from an
+## old pose.
 var _shown: Dictionary = {}
 var _shown_hips := Vector3.ZERO
 var _shown_flinch: Dictionary = {}
+## How much of a flinch the bones below the neck show: 1, or 0 with flinch_head_only.
+var _body_share := 1.0
 ## The pose a cancelled stagger was in, while it melts back into the animation below.
 var _left: Dictionary = {}
 var _left_hips := Vector3.ZERO
@@ -198,7 +209,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	else:
 		_time = minf(_time + delta, duration)
 	if _kind == &"flinch":
-		_apply_flinch(skeleton)
+		_apply_flinch(skeleton, delta)
 	else:
 		_apply_full_body(skeleton, duration)
 	_fire_markers(info["sound_events"])
@@ -312,7 +323,12 @@ func _apply_left(skeleton: Skeleton3D, delta: float) -> void:
 	skeleton.set_bone_pose_position(hips, _shown_hips)
 
 
-func _apply_flinch(skeleton: Skeleton3D) -> void:
+func _apply_flinch(skeleton: Skeleton3D, delta: float) -> void:
+	var body_goal := 0.0 if flinch_head_only else 1.0
+	if _shown_flinch.is_empty():
+		_body_share = body_goal  # no flinch on screen to fade
+	else:
+		_body_share = move_toward(_body_share, body_goal, delta / BODY_FADE)
 	var tracks: Dictionary = _clips[_clip]
 	var animation: Animation = tracks["animation"]
 	var melt := _remaining(_time, melt_time)
@@ -329,7 +345,10 @@ func _apply_flinch(skeleton: Skeleton3D) -> void:
 	for bone: int in turns:
 		var pose := skeleton.get_bone_pose_rotation(bone)
 		if not (hold_arms and tracks["arms"].has(bone)):
-			pose = (pose * turns[bone]).normalized()
+			var turn: Quaternion = turns[bone]
+			if not tracks["head"].has(bone):
+				turn = Quaternion.IDENTITY.slerp(turn, _body_share)
+			pose = (pose * turn).normalized()
 			skeleton.set_bone_pose_rotation(bone, pose)
 		_shown[bone] = pose
 	# a stagger that cuts in needs the whole body as it was last seen
@@ -392,6 +411,7 @@ func _load_clips() -> void:
 			"unrest": {},
 			"arms": {},
 			"trunk": {},
+			"head": {},
 			"position": -1,
 		}
 		for i in animation.get_track_count():
@@ -406,6 +426,8 @@ func _load_clips() -> void:
 				tracks["unrest"][bone] = rest.inverse()
 				if bone_name in TRUNK:
 					tracks["trunk"][bone] = true
+				if bone_name in HEAD:
+					tracks["head"][bone] = true
 				if ARM_PARTS.any(func(part: String) -> bool: return bone_name.contains(part)):
 					tracks["arms"][bone] = true
 			elif animation.track_get_type(i) == Animation.TYPE_POSITION_3D and bone_name == "Hips":
