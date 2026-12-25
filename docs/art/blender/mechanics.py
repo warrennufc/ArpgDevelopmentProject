@@ -217,7 +217,7 @@ def _rolled(arm, s, f, side, axis, angle, swing=0.0):
     return cost, res, knuck
 
 
-def relax_wrists(arm, s, frames, solved, haft_local, side, tune=None):
+def relax_wrists(arm, s, frames, solved, haft_local, side, tune=None, turns=None):
     """Roll one hand round the haft until its wrist is as straight as it can be (M, 21 Dec).
 
     The haft stays in the palm; only how the hand wraps it changes, and the
@@ -226,10 +226,15 @@ def relax_wrists(arm, s, frames, solved, haft_local, side, tune=None):
     """
     import numpy as np
     t = dict(swing_range=SWING_RANGE, swing_cost=SWING_COST, swing_move=SWING_MOVE, move=RELAX_MOVE)
-    t.update(tune or {})
+    t.update({k: v for k, v in (tune or {}).items() if k not in ("Left", "Right")})
+    t.update((tune or {}).get(side, {}))
     states = [(a, e) for a in range(-RELAX_RANGE, RELAX_RANGE + 1, RELAX_STEP)
               for e in range(-int(t["swing_range"]), int(t["swing_range"]) + 1, 10)]
-    cost = np.array([[_rolled(arm, s, f, side, (s[f]["RightHand"].to_3x3() @ haft_local).normalized(), a, e)[0]
+    turns = turns or {}
+
+    def haft(f):
+        return (s[f]["RightHand"].to_3x3() @ (turns.get(f, Matrix.Identity(3)) @ haft_local)).normalized()
+    cost = np.array([[_rolled(arm, s, f, side, haft(f), a, e)[0]
                       + t["swing_cost"] * abs(e) + 0.02 * abs(a) for a, e in states] for f in frames])
     sa = np.array(states, dtype=float)
     # moving the hand or elbow between frames costs too, so the path is smooth (Viterbi)
@@ -249,7 +254,7 @@ def relax_wrists(arm, s, frames, solved, haft_local, side, tune=None):
     for i, f in enumerate(frames):
         angle, swing = states[path[i]]
         W = s[f]
-        axis = (W["RightHand"].to_3x3() @ haft_local).normalized()
+        axis = haft(f)
         old_hand = W[side + "Hand"].copy()
         _, res, knuck = _rolled(arm, s, f, side, axis, angle, swing)
         solved[f].update(res)
@@ -258,6 +263,210 @@ def relax_wrists(arm, s, frames, solved, haft_local, side, tune=None):
         W[side + "MiddleProximal"].translation = knuck
         moved[f] = (old_hand, res[side + "Hand"])
     return moved
+
+
+def _straight(arm, W, side):
+    """The hand's world matrix with the wrist locked in line with the forearm (M, 21 Dec).
+
+    Only the fingers angle round a handle; the wrist keeps the rest pose's line
+    to the forearm. The hand's own twist round its long axis (forearm roll) is
+    kept, so the palm still faces the way the clip had it.
+    """
+    b = arm.data.bones
+    rest = b[side + "LowerArm"].matrix_local.to_3x3().inverted() @ b[side + "Hand"].matrix_local.to_3x3()
+    lo = W[side + "LowerArm"].to_3x3().normalized()
+    rel = rest.inverted() @ (lo.inverted() @ W[side + "Hand"].to_3x3().normalized())
+    q = rel.to_quaternion()
+    twist = Quaternion((q.w, 0.0, q.y, 0.0))
+    twist = twist.normalized() if twist.magnitude > 1e-6 else Quaternion()
+    m = (lo @ rest @ twist.to_matrix()).to_4x4()
+    m.translation = W[side + "Hand"].translation
+    return m
+
+
+def straighten_hands(arm, s, frames, solved, sides):
+    """Lock each listed wrist straight; the held weapon turns with the hand (its socket is a child)."""
+    for f in frames:
+        W = s[f]
+        for side in sides:
+            old = W[side + "Hand"]
+            new = _straight(arm, W, side)
+            knuck = new @ (old.inverted() @ W[side + "MiddleProximal"].translation)
+            solved[f][side + "Hand"] = new
+            W[side + "Hand"] = new
+            W[side + "MiddleProximal"] = W[side + "MiddleProximal"].copy()
+            W[side + "MiddleProximal"].translation = knuck
+
+
+STRAIGHT_SWING = int(os.environ.get("STRAIGHT_SWING", 80))  # deg the elbow may lift or drop
+STRAIGHT_STEP = 5
+STRAIGHT_TWIST = float(os.environ.get("STRAIGHT_TWIST", 80))  # deg of forearm roll before it costs
+
+
+def _held_axis(arm, side):
+    """(object, long axis in object space) of the item held in this hand, or None."""
+    best = None
+    for ob in bpy.data.objects:
+        if ob.type != "MESH" or ob.parent != arm or ob.parent_bone not in (side + "Hand", side + "HandGrip"):
+            continue
+        ext = [max(c[i] for c in ob.bound_box) - min(c[i] for c in ob.bound_box) for i in range(3)]
+        i = max(range(3), key=lambda k: ext[k])
+        if best is None or ext[i] > best[2]:
+            axis = Vector((0.0, 0.0, 0.0))
+            axis[i] = 1.0
+            best = (ob, axis, ext[i])
+    return None if best is None else best[:2]
+
+
+def weapon_dirs(arm, frames, side):
+    """Armature-space long-axis direction of the held item per frame, as the clip has it now."""
+    held = _held_axis(arm, side)
+    if held is None:
+        return None
+    ob, axis = held
+    to_arm = arm.matrix_world.inverted()
+    out = {}
+    for f in frames:
+        bpy.context.scene.frame_set(f)
+        out[f] = ((to_arm @ ob.matrix_world).to_3x3() @ axis).normalized()
+    return out
+
+
+def _palm_normal_local(arm, side):
+    """The palm's normal in the hand bone's frame (knuckle line x hand axis, at rest)."""
+    b = arm.data.bones
+    knl = b[side + "IndexProximal"].head_local - b[side + "LittleProximal"].head_local
+    ax = b[side + "MiddleProximal"].head_local - b[side + "Hand"].head_local
+    return (b[side + "Hand"].matrix_local.to_3x3().inverted() @ knl.cross(ax)).normalized()
+
+
+def _straight_pose(arm, s, f, side, swing, w_hand, target, palm_off, seat=None, roll_max=None, slack=0.0):
+    """Arm solved with the elbow swung `swing` deg and the wrist straight; forearm roll chosen
+    so the held item points as close to `target` as it can. Returns (error deg, roll deg, worlds).
+
+    seat=(palm normal in the hand, max deg, cost per deg): the item may also turn that far in
+    the fist round the palm normal (the fingers take the angle, the haft stays across the palm);
+    the chosen turn is returned in worlds["_seat"] (deg). roll_max caps the forearm roll (deg; past
+    it the item turns instead of the forearm over-twisting); slack lets the wrist bend up to that
+    many deg toward the target."""
+    W = s[f]
+    sh = W[side + "UpperArm"].translation
+    wrist = W[side + "Hand"].translation
+    W2 = dict(W)
+    if swing:
+        el = W[side + "LowerArm"].translation
+        turn = Matrix.Rotation(math.radians(swing), 4, (wrist - sh).normalized())
+        W2[side + "LowerArm"] = W[side + "LowerArm"].copy()
+        W2[side + "LowerArm"].translation = sh + (turn @ (el - sh).to_4d()).to_3d()
+    res = _chain_solve(arm, {f: W2}, f, (side + "UpperArm", side + "LowerArm", side + "Hand"), wrist)
+    b = arm.data.bones
+    rest = b[side + "LowerArm"].matrix_local.to_3x3().inverted() @ b[side + "Hand"].matrix_local.to_3x3()
+    base = res[side + "LowerArm"].to_3x3().normalized() @ rest
+    t = base.inverted() @ target
+    phis = [0.0]
+    if seat and seat[1] > 0:
+        phis = [float(p) for p in range(-int(seat[1]), int(seat[1]) + 1, 5)]
+    best = None
+    for phi in phis:
+        w = w_hand if not phi else Matrix.Rotation(math.radians(phi), 3, seat[0]) @ w_hand
+        roll = math.atan2(t.x, t.z) - math.atan2(w.x, w.z)
+        roll = (roll + math.pi) % (2 * math.pi) - math.pi
+        if roll_max is not None:
+            lim = math.radians(roll_max)
+            roll = max(-lim, min(lim, roll))
+        hand_rot = base @ Matrix.Rotation(roll, 3, "Y")
+        got = hand_rot @ w
+        err = math.degrees(got.angle(target, 0.0))
+        if slack and err > 1e-3:
+            bend = min(err, slack)
+            hand_rot = Matrix.Rotation(math.radians(bend), 3, got.cross(target).normalized()) @ hand_rot
+            err -= bend
+        score = err + (seat[2] * abs(phi) if seat else 0.0)
+        if best is None or score < best[0]:
+            best = (score, err, roll, hand_rot, phi)
+    _, err, roll, hand_rot, phi = best
+    hand = hand_rot.to_4x4()
+    hand.translation = wrist
+    res[side + "Hand"] = hand
+    res["_seat"] = phi
+    return err, math.degrees(roll), res
+
+
+def straight_wrists(arm, s, frames, solved, side, dirs, tune=None, grip=None):
+    """Wrist locked in line with the forearm (M, 21 Dec); the fingers alone angle round the handle.
+
+    The held item turns with the hand, so to keep it pointing where the clip
+    had it the forearm rolls (free) and the elbow lifts or drops; with
+    tune["seat_max"] the item may also turn up to that many degrees in the fist
+    round the palm normal (the fingers' angle, keyed on `grip`); whatever angle
+    is left over turns the weapon a little. Path smoothed over the loop.
+    Returns {frame: 3x3 turn of the item in the hand's frame}.
+    """
+    import numpy as np
+    t = dict(swing_cost=0.15, err_cost=1.0, move=0.4, twist_cost=1.0, seat_max=0.0, seat_cost=0.3)
+    t.update({k: v for k, v in (tune or {}).items() if k not in ("Left", "Right")})
+    t.update((tune or {}).get(side, {}))  # per-hand overrides
+    rng = int(t.get("swing_range", STRAIGHT_SWING))
+    rmax, slack = t.get("roll_max"), float(t.get("slack", 0.0))
+    states = list(range(-rng, rng + 1, STRAIGHT_STEP))
+    seat = None
+    if t["seat_max"] > 0 and grip:
+        seat = (_palm_normal_local(arm, side), t["seat_max"], t["seat_cost"] / max(t["err_cost"], 1e-6))
+    w_hand = {f: s[f][side + "Hand"].to_3x3().normalized().inverted() @ dirs[f] for f in frames}
+    cost = []
+    for f in frames:
+        row = []
+        for e in states:
+            err, roll, res = _straight_pose(arm, s, f, side, e, w_hand[f], dirs[f], None, seat, rmax, slack)
+            row.append(t["err_cost"] * err + t["swing_cost"] * abs(e)
+                       + t["twist_cost"] * max(0.0, abs(roll) - STRAIGHT_TWIST)
+                       + (t["seat_cost"] * abs(res["_seat"]) if seat else 0.0))
+        cost.append(row)
+    cost = np.array(cost)
+    sa = np.array(states, dtype=float)
+    step = t["move"] * np.abs(sa[:, None] - sa[None, :])
+    n = len(frames)
+    loop = np.concatenate([cost, cost, cost])
+    acc, back = loop[0].copy(), []
+    for i in range(1, len(loop)):
+        tot = acc[:, None] + step
+        back.append(tot.argmin(0))
+        acc = tot.min(0) + loop[i]
+    path = [int(acc.argmin())]
+    for bk in reversed(back):
+        path.append(int(bk[path[-1]]))
+    path = path[::-1][n:2 * n]
+    errs, phis, turns, worlds, hands = [], [], {}, {}, {}
+    for i, f in enumerate(frames):
+        W = s[f]
+        err, _, res = _straight_pose(arm, s, f, side, states[path[i]], w_hand[f], dirs[f], None, seat,
+                                     rmax, slack)
+        phi = res.pop("_seat", 0.0)
+        errs.append(err)
+        phis.append(phi)
+        old_hand = W[side + "Hand"].copy()
+        new_hand = res[side + "Hand"]
+        local = Matrix.Rotation(math.radians(phi), 3, seat[0]) if (seat and phi) else Matrix.Identity(3)
+        turns[f] = local
+        if seat and grip in W:
+            piv = old_hand.inverted() @ _palm(W, side)
+            m = Matrix.Translation(piv) @ local.to_4x4() @ Matrix.Translation(-piv)
+            worlds[f] = new_hand @ m @ old_hand.inverted() @ W[grip]
+            hands[f] = new_hand
+        knuck = new_hand @ (old_hand.inverted() @ W[side + "MiddleProximal"].translation)
+        solved[f].update(res)
+        W.update(res)
+        W[side + "MiddleProximal"] = W[side + "MiddleProximal"].copy()
+        W[side + "MiddleProximal"].translation = knuck
+        if f in worlds:
+            W[grip] = worlds[f]
+    if worlds:
+        key_socket(arm, grip, frames, worlds, hands)
+    if os.environ.get("STRAIGHT_DEBUG"):
+        print("STRAIGHT", side, "swing", [states[p] for p in path][:: max(1, n // 8)],
+              "weapon turn %.0f-%.0f" % (min(errs), max(errs)),
+              "seat %.0f..%.0f" % (min(phis), max(phis)))
+    return turns
 
 
 def key_socket(arm, grip, frames, worlds, hands):
@@ -359,7 +568,7 @@ def _haft_in_hand(arm, weapon):
 
 
 def settle(arm, cls, action_name, key_frames, start, end, legs=True, reach=None, relax=False, open_=None,
-           side_dirs=None, off_flip=False):
+           side_dirs=None, off_flip=False, straight=None, straight_tune=None):
     """Per-frame pass over the active action: planted feet and two-handed grip.
 
     legs=False leaves the feet alone (retargeted clips already plant them).
@@ -371,11 +580,14 @@ def settle(arm, cls, action_name, key_frames, start, end, legs=True, reach=None,
     names = ["Hips"] + [side + n for side in ("Left", "Right") for n in
                         ("UpperLeg", "LowerLeg", "Foot", "Shoulder") + ARM_BONES]
     tune = relax if isinstance(relax, dict) else None
+    tune_s = straight_tune
     grip = TWO_HANDED_GRIP.get(cls) if relax else None
     if grip and grip in arm.pose.bones:
         names.append(grip)
     else:
         grip = None
+    straight = list(straight or [])
+    dirs = {side: weapon_dirs(arm, frames, side) for side in straight}
     s = sample(arm, frames, names)
     solved = {f: {} for f in frames}
 
@@ -412,7 +624,10 @@ def settle(arm, cls, action_name, key_frames, start, end, legs=True, reach=None,
         haft_local = _haft_in_hand(arm, TWO_HANDED[cls])
         first = s[frames[0]]
         haft0 = (first["RightHand"].to_3x3() @ haft_local).normalized()
-        if relax:
+        turns = {}
+        if "Right" in straight and dirs.get("Right"):  # wrist straight; the haft turns with the hand
+            turns = straight_wrists(arm, s, frames, solved, "Right", dirs["Right"], tune_s, grip) or {}
+        elif relax:
             moved = relax_wrists(arm, s, frames, solved, haft_local, "Right", tune)
             if grip:
                 key_socket(arm, grip, frames, {f: s[f][grip] for f in frames}, {f: moved[f][1] for f in frames})
@@ -423,7 +638,7 @@ def settle(arm, cls, action_name, key_frames, start, end, legs=True, reach=None,
             spacing = -spacing
         for f in frames:
             W = s[f]
-            haft = (W["RightHand"].to_3x3() @ haft_local).normalized()
+            haft = (W["RightHand"].to_3x3() @ (turns.get(f, Matrix.Identity(3)) @ haft_local)).normalized()
             target_palm = _palm(W, "Right") + haft * spacing
             off = (target_palm - _palm(W, "Left")).length
             # attacks keep both hands on the haft; a dodge lets go when the pose does
@@ -442,7 +657,13 @@ def settle(arm, cls, action_name, key_frames, start, end, legs=True, reach=None,
         if open_ and open_.get("left", {}).get("elbow"):
             open_arms(arm, s, frames, solved, {"left": {"elbow": open_["left"]["elbow"]}}, side_dirs)
         if relax:
-            relax_wrists(arm, s, frames, solved, haft_local, "Left", tune)
+            relax_wrists(arm, s, frames, solved, haft_local, "Left", tune, turns)
+    else:
+        for side in straight:
+            if dirs.get(side):
+                straight_wrists(arm, s, frames, solved, side, dirs[side], tune_s)
+            else:
+                straighten_hands(arm, s, frames, solved, [side])
 
     write(arm, frames, solved, s)
 

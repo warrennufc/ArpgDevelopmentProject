@@ -690,23 +690,52 @@ def add_grip_bones(arm):
 # the bow turned string-toward-the-archer with the fist on the stave, and the two-handed axe held out
 # from the body at its balance. HOLD_VARIANT=<json> overrides it for the next swarm.
 HOLD_TUNE = {
-    # relax (M, 21 Dec "wrist too open"): each hand rolls round the haft and the elbow lifts or
-    # drops until the wrist is near straight (mechanics.relax_wrists).
-    # Diablo 3 Barbarian match (M, 21 Dec card: across the chest, his still 2) is now baked into the
-    # source clips (PR 54 457ca0b, with open elbows), so only the wrist relax pass runs here
-    "warrior": {"relax": {"swing_cost": 0.3, "swing_move": 3, "swing_range": 60},
-                # M 21 Dec 12:00: right elbow was inside the body -> turned 70 deg out (30-38 cm clear of the
-                # spine). 12:05 proportionate axe is baked into the source clips (PR 54 fc10aa5: hands 80 cm up
-                # the haft); on top of it yaw -20 tips the head back beside the head from the game camera and
-                # the hands sit 12 cm lower so the head top meets the hero's head top
-                "open": {"right": {"elbow": 70}},
-                "yaw": -20, "reach": [-0.04, 0.0, -0.12]},
-    # M 21 Dec 12:00: axe-and-targe weapon arm a little further out, skeans not so close together
-    "warrior_alt": {"open": {"right": {"abduct": 10}}},  # whole arm swung out ~9 cm, elbow keeps its bend
-    "ranger_alt": {"open": {"left": {"out": 0.04}, "right": {"out": 0.04}}},
-    # string toward the archer, fist on the stave, top limb canted out of the face
-    "ranger": {"spin": 180, "slide": -0.03, "roll": -20},
-    # open elbows (M, 21 Dec) are baked into the source clips too (PR 54 open_elbows.py)
+    # WRIST STRAIGHT (M, 21 Dec 15:09: "the wrist angle should be locked in line with the arm", only the
+    # fingers angle round a handle): mechanics.straight_wrists locks each listed weapon hand's wrist in
+    # line with the forearm, rolls the forearm (free) and lifts/drops the elbow so the weapon still points
+    # where the source clip had it. straight_tune: swing_cost (higher = elbow stays put), seat_max/seat_cost
+    # (the haft may turn that far in the fist, the fingers take the angle), slack (deg the wrist may still
+    # bend toward the weapon), roll_max (forearm roll cap), "Left"/"Right" per-hand overrides. Tuned by a
+    # 3-worker swarm 25 Dec; seat pitch/roll below put each one-handed weapon back in its spec angle.
+    # The 2H axe also keeps: right elbow 70 deg out (M 21 Dec 12:00), yaw -20 + hands 12 cm lower on the
+    # proportionate bake (PR 54 fc10aa5) so the head top meets the hero's head top; relax pins the left
+    # hand and straightens it on the haft.
+    "warrior": {"relax": {"swing_cost": 0.15, "swing_move": 3, "swing_range": 80},
+              "open": {"right": {"elbow": 70}},
+              "yaw": -20,
+              "reach": [-0.04, 0.0, -0.12],
+              "straight": ["Right"],
+              "straight_tune": {"seat_max": 30, "seat_cost": 0.3},
+              "idle": {"straight_tune": {"seat_max": 40, "seat_cost": 0.3}},
+              "walk": {"relax": {"swing_cost": 0.15, "swing_move": 6, "swing_range": 80}},
+              "run": {"relax": {"swing_cost": 0.15, "swing_move": 6, "swing_range": 80}}},
+    # one-handed axe arm 10 deg out (M 21 Dec 12:00)
+    "warrior_alt": {"open": {"right": {"abduct": 10}},
+                  "straight": ["Right"],
+                  "pitch": -18,
+                  "roll": 15,
+                  "walk": {"roll": 0},
+                  "run": {"pitch": -12},
+                  "straight_tune": {"swing_cost": 1.0}},
+    "mage": {"straight": ["Right"],
+           "pitch": -33,
+           "roll": 12,
+           "walk": {"pitch": -30, "roll": 5},
+           "run": {"pitch": -24},
+           "straight_tune": {"swing_cost": 1.0}},
+    # bow: string toward the archer, fist on the stave, top limb canted out of the face (M: "perfect")
+    "ranger": {"spin": 180,
+             "slide": -0.03,
+             "roll": -20,
+             "straight": ["Left"],
+             "straight_tune": {"slack": 8, "swing_cost": 0.2}},
+    # skeans further apart (M 21 Dec 12:00); straight wrists pulled the hands in, so out 0.07 idle/walk
+    "ranger_alt": {"open": {"left": {"out": 0.07}, "right": {"out": 0.07}},
+                 "straight": ["Left", "Right"],
+                 "run": {"open": {"left": {"out": 0.04}, "right": {"out": 0.04}}, "straight_tune": {"swing_range": 10}}},
+    "mage_alt": {"straight": ["Left", "Right"],
+               "straight_tune": {"Left": {"slack": 2, "swing_cost": 0.3}, "Right": {"slack": 6}},
+               "run": {"straight_tune": {"err_cost": 0.2, "swing_cost": 0.5, "roll_max": 85, "Left": {"slack": 3}, "Right": {"slack": 8}}}},
 }
 HOLD_VARIANT = json.load(open(os.environ["HOLD_VARIANT"])) if os.environ.get("HOLD_VARIANT") else HOLD_TUNE
 HOLDS = ("idle", "walk", "run")
@@ -923,7 +952,9 @@ def bake(arm, cls):
             mechanics.settle(arm, cls, name, frames, frames[0], frames[-1], legs=False, reach=reach,
                              relax=(adj or {}).get("relax", False),
                              open_=(adj or {}).get("open"), side_dirs=side_dirs,
-                             off_flip=bool((adj or {}).get("off_flip")))
+                             off_flip=bool((adj or {}).get("off_flip")),
+                             straight=(adj or {}).get("straight"),
+                             straight_tune=(adj or {}).get("straight_tune"))
             if bow is not None:
                 mechanics.key_bow(bow[0], name, {frames[0]: 0.0, frames[-1]: 0.0})
             for t_ in tracks:
