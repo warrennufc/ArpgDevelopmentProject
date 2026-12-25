@@ -22,6 +22,8 @@ Each creature's movement comes from its body plan (see `creatures/`):
 
 Attacks, hit reactions and deaths are keyed on top of every method, because they carry the telegraphs.
 
+How to add a creature, the rig's rules and the motion sheets: [creatures/README.md](creatures/README.md). First two: Shellback Crab (8 legs) and Each-uisce (4 legs), bodies PLACEHOLDER.
+
 ## First tasks
 
 1. Side-by-side clip: our current code-keyed run vs a retargeted captured run on the same body. **First pass done 2026-12-19:** `tools/animation/retarget_bvh.py` retargets the 100STYLE neutral run onto the Warrior (clip in the project files under `vfx/animation/`). Still to do: a weapon carry layer for 2H weapons, then the clip in Godot through an AnimationTree.
