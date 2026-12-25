@@ -1,0 +1,261 @@
+"""Rebuilds the hero's hit reactions from the stored captures and measures them (no Blender).
+
+    python -m pytest tools/animation/tests
+
+data/hero_hits_capture.json.gz holds what hit_reactions.py read out of the CC0 and CC BY sources
+(--save-capture writes it).
+"""
+import gzip
+import json
+import math
+import os
+import sys
+
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, "..", "..", "..")
+sys.path.insert(0, os.path.join(HERE, ".."))
+import hit_motion as hm  # noqa: E402
+import hit_recipes as recipes  # noqa: E402
+
+FLINCHES = [f"flinch_{s}_{v}" for s in recipes.FROM for v in "ab"]
+STAGGERS = [f"stagger_{s}" for s in recipes.FROM]
+DEATHS = [f"death_{s}" for s in recipes.FROM]
+SEEN = 0.04  # m: 2 px at the game camera's 50 px per metre
+
+
+@pytest.fixture(scope="module")
+def kit():
+    with gzip.open(os.path.join(HERE, "data", "hero_hits_capture.json.gz")) as fh:
+        return recipes.Kit(json.load(fh))
+
+
+@pytest.fixture(scope="module")
+def built(kit):
+    return recipes.build_all(kit)
+
+
+def on_idle(kit, layer):
+    return [recipes.with_flinch(kit.idle, p["q"]) for p in layer]
+
+
+def world(kit, built, name):
+    """Joint positions per frame with the stagger's travel put back."""
+    frames, meta = built[0][name][0], built[1][name]
+    side = meta["from"]
+    out = []
+    for f, p in enumerate(frames):
+        go = hm.mul(hm.PUSH[side], meta["root_travel"]["by_frame"][f]) if "root_travel" in meta else (0, 0, 0)
+        out.append({b: hm.add(v[0], go) for b, v in kit.sk.fk(p).items()})
+    return out
+
+
+def test_the_shipped_metadata_is_what_the_recipes_build(built):
+    with open(os.path.join(ROOT, "assets", "animation", "hero_hits.clips.json")) as fh:
+        shipped = json.load(fh)
+    assert set(shipped) == set(FLINCHES + STAGGERS + DEATHS)
+    for name, meta in shipped.items():
+        now = built[1][name]
+        assert set(meta) == set(now)
+        for key, value in meta.items():
+            if isinstance(value, float):
+                assert value == pytest.approx(now[key], abs=2e-3), f"{name} {key}"
+            elif key not in ("root_travel", "rest_offset"):
+                assert value == now[key], f"{name} {key}"
+
+
+def test_flinch_peaks_fast_and_is_over_soon(kit, built):
+    for name in FLINCHES:
+        frames = on_idle(kit, built[0][name][0])
+        head = [math.dist(kit.sk.fk(p)["Head"][0], kit.sk.fk(frames[0])["Head"][0]) for p in frames]
+        assert hm.displacement(kit.sk, frames[0], frames[1]) > SEEN, name
+        assert 3 <= head.index(max(head)) <= 6, name
+        assert max(head) > 0.15, name  # 7 px in the game
+        assert 0.25 <= (len(frames) - 1) / 60 <= 0.40, name
+        assert hm.displacement(kit.sk, frames[0], frames[-1]) < 0.002, f"{name} must end where it began"
+
+
+def test_flinch_only_touches_trunk_and_arms(built):
+    for name in FLINCHES:
+        frames, bones, hips = built[0][name]
+        assert not hips
+        assert not {b for b in bones if any(x in b for x in ("Hips", "Leg", "Foot", "Toes", "Knee"))}, name
+
+
+@pytest.mark.parametrize("side", recipes.FROM)
+def test_every_kind_moves_the_body_away_from_the_blow(kit, built, side):
+    push = hm.PUSH[side]
+    for name in (f"flinch_{side}_a", f"flinch_{side}_b", f"stagger_{side}", f"death_{side}"):
+        frames = built[0][name][0]
+        if name.startswith("flinch"):
+            frames = on_idle(kit, frames)
+        a, b = (kit.sk.fk(frames[f])["Head"][0] for f in (0, 5))
+        moved = hm.sub(b, a)
+        away = hm.dot(moved, push)
+        assert away > 0.1, name
+        assert away > 1.4 * abs(hm.dot(moved, hm.cross(push, hm.UP))), f"{name} goes mostly sideways"
+
+
+def test_the_two_variants_differ(kit, built):
+    for side in recipes.FROM:
+        a, b = (on_idle(kit, built[0][f"flinch_{side}_{v}"][0]) for v in "ab")
+        assert max(hm.displacement(kit.sk, x, y) for x, y in zip(a, b)) > 0.05
+
+
+def test_staggers_and_deaths_start_on_the_idle_and_move_on_frame_one(kit, built):
+    for name in STAGGERS + DEATHS:
+        frames = built[0][name][0]
+        assert hm.displacement(kit.sk, kit.idle, frames[0]) < 0.001, name
+        assert hm.displacement(kit.sk, frames[0], frames[1]) > SEEN, name
+
+
+def test_staggers_recover_onto_the_idle(kit, built):
+    joints = ("Hips", "Head", "LeftHand", "RightHand", "LeftToes", "RightToes")
+    for name in STAGGERS:
+        frames, meta = built[0][name][0], built[1][name]
+        assert hm.displacement(kit.sk, kit.idle, frames[-1], joints) < 0.005, name
+        assert 0.6 <= meta["duration"] <= 1.0
+        assert 0.5 <= meta["root_travel"]["distance"] <= 1.0  # spec 0002
+
+
+def test_travel_never_goes_backward_and_brakes(built):
+    for name in STAGGERS:
+        t = built[1][name]["root_travel"]["by_frame"]
+        steps = [b - a for a, b in zip(t, t[1:])]
+        assert min(steps) >= -1e-9
+        assert max(steps) == steps[0], "fastest on the blow"
+
+
+def test_planted_feet_do_not_slide(kit, built):
+    for name in STAGGERS + DEATHS:
+        w = world(kit, built, name)
+        for side, stances in built[1][name]["planted_frames"].items():
+            toes = {"l": "LeftToes", "r": "RightToes"}[side]
+            for a, b in stances:
+                for f in range(a, b + 1):
+                    assert math.dist(w[f][toes][:2], w[a][toes][:2]) < 0.002, f"{name} {toes} frame {f}"
+
+
+def test_one_foot_is_always_down_while_staggering(built):
+    for name in STAGGERS:
+        meta = built[1][name]
+        for f in range(meta["frames"]):
+            assert any(a <= f <= b for s in meta["planted_frames"].values() for a, b in s), f"{name} frame {f}"
+
+
+def test_steps_lift_the_foot(kit, built):
+    for name in STAGGERS:
+        w = world(kit, built, name)
+        for side, stances in built[1][name]["planted_frames"].items():
+            ankle = {"l": "LeftFoot", "r": "RightFoot"}[side]
+            for (_, a), (b, _) in zip(stances, stances[1:]):
+                assert max(w[f][ankle][2] for f in range(a, b)) - w[0][ankle][2] > 0.02, f"{name} {side} {a}"
+
+
+def test_nothing_goes_further_under_the_floor_than_the_idle_already_is(kit, built):
+    idle = -hm.lowest(kit.sk.fk(kit.idle), kit.skin)[0]
+    for name in STAGGERS + DEATHS:
+        for f, p in enumerate(built[0][name][0]):
+            low, bone, _ = hm.lowest(kit.sk.fk(p), kit.skin)
+            assert low > -idle - 0.01, f"{name} frame {f}: {bone} {low * 100:.1f} cm"
+
+
+def test_the_dead_lie_on_the_ground_and_keep_still(kit, built):
+    for name in DEATHS:
+        frames = built[0][name][0]
+        for part, low in recipes.lying(kit, frames[-1]).items():
+            assert -0.01 < low < 0.01, f"{name}: {part} {low * 100:.1f} cm"
+        assert hm.displacement(kit.sk, frames[-6], frames[-1]) < 0.005, name
+        assert hm.lowest(kit.sk.fk(frames[-1]), kit.skin, ("Head",))[0] < 0.06, name
+
+
+def test_deaths_fall_the_way_they_were_pushed(kit, built):
+    for side in recipes.FROM:
+        frames = built[0][f"death_{side}"][0]
+        w = kit.sk.fk(frames[-1])
+        assert hm.dot(hm.sub(w["Head"][0], kit.idle["hips"]), hm.PUSH[side]) > 0.8, side
+        # which way the chest faces: up after a fall backward, down after one forward
+        front = hm.rot(hm.qmul(w["UpperChest"][1], hm.qinv(kit.sk.rest["UpperChest"][1])), (0, -1, 0))
+        assert front[2] < -0.8 if side == "back" else front[2] > 0.8, side
+
+
+def test_joints_stay_inside_their_limits(kit, built):
+    for name in STAGGERS + DEATHS:
+        for f, p in enumerate(built[0][name][0]):
+            assert not hm.over_limit(p), f"{name} frame {f}"
+    for name in FLINCHES:
+        for f, p in enumerate(on_idle(kit, built[0][name][0])):
+            assert not hm.over_limit(p), f"{name} frame {f}"
+
+
+def test_no_joint_snaps(built):
+    """The fastest real move here is a knee whipping through a catch-step (36 degrees a frame)."""
+    for name in STAGGERS + DEATHS:
+        frames, bones, _ = built[0][name]
+        for b in bones:
+            for f, (p, q) in enumerate(zip(frames, frames[1:])):
+                turn = hm.angle_of(hm.qmul(hm.qinv(p["q"].get(b, hm.IDENT)), q["q"].get(b, hm.IDENT)))
+                assert math.degrees(turn) < 40, f"{name} {b} frame {f + 1}: {math.degrees(turn):.0f} degrees"
+
+
+def test_half_joints_turn_half_as_far(built):
+    p = built[0]["stagger_front"][0][8]["q"]
+    for half, lower in hm.HALF.items():
+        assert hm.angle_of(p[half]) == pytest.approx(hm.angle_of(p[lower]) / 2, abs=1e-6)
+
+
+def test_markers_name_every_landing_in_order(built):
+    for name in STAGGERS + DEATHS:
+        events = built[1][name]["sound_events"]
+        assert events[0] == {"marker": "effort", "frame": 1, "time": round(1 / 60, 4)}
+        assert [e["frame"] for e in events] == sorted(e["frame"] for e in events)
+        names = [e["marker"] for e in events]
+        assert ("land" in names and "body:fall" in names) == name.startswith("death")
+        assert name == "death_front" or name == "death_back" or {"foot:l", "foot:r"} <= set(names)
+
+
+# --- the maths on its own ----------------------------------------------------------------------
+def test_swing_profile_reads_a_step_back():
+    ankle, toe = [], []
+    for f in range(200):
+        c = f % 40
+        u = min(1.0, c / 20)
+        x = (f // 40 + u) * 0.6
+        lift = 0.1 * math.sin(math.pi * u)
+        toe.append((x, 0.0, 0.02 + lift))
+        ankle.append((x - 0.12, 0.0, 0.10 + lift))
+    profile, count = hm.swing_profile(ankle, toe)
+    assert count >= 3
+    assert profile[0][0] == pytest.approx(0, abs=0.01) and profile[-1][0] == pytest.approx(1, abs=0.01)
+    assert max(p[1] for p in profile) == pytest.approx(0.1, abs=0.01)
+    assert profile[0][1] == profile[-1][1] == 0
+
+
+def test_solve_leg_reaches_its_target_and_keeps_bone_lengths(kit):
+    w = kit.sk.fk(kit.idle)
+    target = hm.add(w["LeftFoot"][0], (0.05, -0.1, 0.12))
+    now = kit.sk.fk(hm.solve_leg(kit.sk, kit.idle, "Left", target, w["LeftFoot"][1]))
+    assert math.dist(now["LeftFoot"][0], target) < 1e-4
+    assert now["LeftFoot"][1] == pytest.approx(w["LeftFoot"][1], abs=1e-4)
+
+
+def test_heel_roll_keeps_the_toe_where_it_is():
+    toe = (0.0, -0.13, -0.08)
+    ankle, q, turn = hm.heel_roll((0, 0, 0.1), hm.IDENT, toe, (0, -0.6, 0.8), 0.88)
+    assert turn > 0
+    assert hm.add(ankle, hm.rot(q, toe)) == pytest.approx((0, -0.13, 0.02), abs=1e-6)
+    assert ankle[2] > 0.1
+
+
+def test_mirror_twice_is_the_same_pose(kit):
+    p = kit.clips["hit_stagger"][8]
+    twice = kit.sk.mirror(kit.sk.mirror(p))
+    assert hm.displacement(kit.sk, p, twice) < 1e-6
+    a, b = kit.sk.fk(p)["LeftHand"][0], kit.sk.fk(kit.sk.mirror(p))["RightHand"][0]
+    assert (-a[0], a[1], a[2]) == pytest.approx(b, abs=2e-3)
+
+
+def test_cover_never_dips_below_what_is_needed():
+    need = [0, 0, 0, 0.05, 0.1, 0.02, 0, 0, 0]
+    assert all(c >= n - 1e-12 for c, n in zip(hm.cover(need, 2), need))

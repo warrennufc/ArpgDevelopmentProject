@@ -322,6 +322,38 @@
   "loop": false
  },
  {
+  "name": "hit_stagger",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Idle_Shield_Break",
+  "loop": false
+ },
+ {
+  "name": "land_crouch",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Jump_Land",
+  "loop": false
+ },
+ {
+  "name": "swim_glide",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Swim_Fwd_Loop",
+  "loop": false
+ },
+ {
+  "name": "lay_to_idle",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "LayToIdle",
+  "loop": false
+ },
+ {
   "name": "zombie_walk",
   "kind": "glb",
   "map": "ual2",
