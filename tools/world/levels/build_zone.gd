@@ -358,27 +358,27 @@ func _build_environment() -> void:
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_light_color = Color(0.42, 0.42, 0.55)
-	env.fog_density = 0.0015
+	env.fog_density = 0.0008
 	env.fog_sky_affect = 0.4
 	env.fog_height = 1.0
 	env.fog_height_density = 0.06
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.005
+	env.volumetric_fog_density = 0.0016
 	env.volumetric_fog_albedo = Color(0.62, 0.62, 0.72)
-	env.volumetric_fog_emission = Color(0.04, 0.04, 0.07)
+	env.volumetric_fog_emission = Color(0.02, 0.02, 0.035)
 	env.volumetric_fog_length = 48.0
-	env.volumetric_fog_ambient_inject = 0.6
+	env.volumetric_fog_ambient_inject = 0.3
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 0.88
-	env.adjustment_contrast = 1.06
+	env.adjustment_contrast = 1.12
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add(zroot, we, "WorldEnvironment")
 	var sun := DirectionalLight3D.new()
 	# Dusk: the sun is down behind the far wood, a low rose-grey light from the west.
-	sun.rotation_degrees = Vector3(-14.0, -78.0, 0.0)
+	sun.rotation_degrees = Vector3(-24.0, -78.0, 0.0)
 	sun.light_color = Color(0.78, 0.72, 0.8)
-	sun.light_energy = 0.5
+	sun.light_energy = 0.95
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 70.0
 	sun.light_volumetric_fog_energy = 0.6
@@ -982,6 +982,10 @@ func _build_foliage() -> void:
 	)
 	var snags := [_snag_mesh(31, 7.0), _snag_mesh(32, 9.0), _snag_mesh(33, 5.5)]
 	var stump := _bush_mesh("bog_oak", Color(0.06, 0.05, 0.05), Vector3(0.9, 0.7, 0.9), 2, 27, 0.6)
+	var mossgrass := _blades_mesh(
+		"mossgrass", Color(0.2, 0.26, 0.1), Color(0.38, 0.36, 0.16), 24, 0.32, 0.3, 28
+	)
+	var moss_x := []
 	var tall_x := [[], [], [], []]
 	var holly_x := []
 	var scrub_x := []
@@ -992,6 +996,7 @@ func _build_foliage() -> void:
 	var snag_x := [[], [], []]
 	var stump_x := []
 	rng.seed = int(z["seed"]) + 100
+	var exit_at := Vector2(z["markers"]["exit"][0], z["markers"]["exit"][1])
 	# Wood: jittered 3.4 m grid over the banks within sight of the floor.
 	var step := 2.9
 	var yy := by0 + 1.0
@@ -1013,6 +1018,10 @@ func _build_foliage() -> void:
 				clear = minf(clear, _view_clearance(x + off * 0.7071, y + off * 0.7071))
 			var yaw := rng.randf() * TAU
 			var allowed := (clear - 2.5) * 0.65
+			# The road runs on past the exit, but the walk mask stops there, so the
+			# rule above can't see it: keep the ground round the exit to low scrub.
+			if Vector2(x, y).distance_to(exit_at) < 17.0:
+				allowed = minf(allowed, 2.5)
 			if allowed > 7.5 and s > 4.5:
 				var k := rng.randi_range(0, 2)
 				var sc := rng.randf_range(0.85, 1.15)
@@ -1059,6 +1068,26 @@ func _build_foliage() -> void:
 				boulder_x.append(
 					_ground_xf(jx, jy, rng.randf_range(0.4, 0.9), rng.randf() * TAU, 0.2)
 				)
+	# Open floor off the trodden road: drifts of low grass, fern and stones, so a
+	# clearing reads as ground and not as one flat colour. Nothing here is over
+	# knee height or collides, so it never hides or blocks the fight.
+	for y in range(by0, by1):
+		for x in range(bx0, bx1):
+			var i := idx(x, y)
+			if sd_walk[i] > -0.6 or sd_pool[i] < 1.0 or road[i] > 0.35 or bog[i] > 0.2:
+				continue
+			var drift := noise2.get_noise_2d(x * 0.7 + 90.0, y * 0.7) * 0.5 + 0.5
+			for k in range(3):
+				var fx := x + rng.randf()
+				var fy := y + rng.randf()
+				if rng.randf() < smoothstep(0.42, 0.72, drift) * 0.85:
+					moss_x.append(_ground_xf(fx, fy, rng.randf_range(0.7, 1.5), rng.randf() * TAU))
+			if drift > 0.5 and rng.randf() < 0.05:
+				bracken_x.append(_ground_xf(x, y, rng.randf_range(0.45, 0.7), rng.randf() * TAU))
+			if rng.randf() < 0.012:
+				boulder_x.append(
+					_ground_xf(x, y, rng.randf_range(0.12, 0.3), rng.randf() * TAU, 0.05)
+				)
 	# The bog: drowned snags on island edges and in pools, bog oak in the water.
 	for k in range(46):
 		var cl := _clearing("black_pools")
@@ -1091,6 +1120,7 @@ func _build_foliage() -> void:
 	_scatter(holder, "Bracken", bracken, bracken_x, false)
 	_scatter(holder, "Rushes", rushes, rush_x, false)
 	_scatter(holder, "MoorGrass", moorgrass, moor_x, false)
+	_scatter(holder, "MossGrass", mossgrass, moss_x, false)
 	for k in range(3):
 		_scatter(holder, "Snag%d" % k, snags[k], snag_x[k])
 	_scatter(holder, "BogOak", stump, stump_x)
@@ -1425,21 +1455,13 @@ func _build_props() -> void:
 				shape = _cyl(0.7, 0.8)
 				shape_xf.origin.y = 0.4
 			"fallen_oak":
+				# Windthrown oaks: trunk, broken limbs and a torn-up plate of roots.
 				for k in range(3):
-					var a := rng.randf() * PI
-					var off := Vector3(rng.randf_range(-6, 6), 0.4, rng.randf_range(-5, 5))
-					var d := Vector3(cos(a), 0, sin(a)) * 3.5
-					_tube(
-						st,
-						[off - d, off + d],
-						[0.45, 0.3],
-						Color(0.18, 0.16, 0.12),
-						Color(0.25, 0.22, 0.17),
-						7
-					)
-					_blob(
-						st, off - d * 1.15, Vector3(1.2, 1.0, 1.2), Color(0.17, 0.13, 0.09), 0.6, 1
-					)  # zroot plate
+					var a := 0.5 + k * 1.15 + rng.randf_range(-0.25, 0.25)
+					var ring := TAU * k / 3.0 + 0.6
+					var off := Vector3(cos(ring) * 6.0, 0.45, sin(ring) * 4.6)
+					var d := Vector3(cos(a), 0, sin(a)) * 3.8
+					_windthrown_oak(st, off, d)
 			"campfire":
 				for k in range(9):
 					var a := TAU * k / 9.0
@@ -1496,6 +1518,51 @@ func _build_props() -> void:
 	_build_waypoint_stone(holder)
 
 
+func _windthrown_oak(st: SurfaceTool, mid: Vector3, d: Vector3) -> void:
+	var bark_a := Color(0.42, 0.34, 0.24)
+	var bark_b := Color(0.55, 0.46, 0.34)
+	var foot := mid - d
+	var dir := d.normalized()
+	var across := dir.cross(Vector3.UP)
+	_tube(
+		st,
+		[foot, mid + Vector3(0, 0.1, 0), mid + d + Vector3(0, 0.25, 0)],
+		[0.62, 0.48, 0.24],
+		bark_a,
+		bark_b,
+		9
+	)
+	# Moss along the upper side.
+	for k in range(5):
+		var t := lerpf(-0.8, 0.5, k / 4.0)
+		_blob(
+			st,
+			mid + d * t + Vector3(0, 0.42, 0),
+			Vector3(0.85, 0.2, 0.46),
+			Color(0.36, 0.4, 0.15),
+			0.5,
+			1
+		)
+	# Root plate: a disc of torn peat bristling with roots.
+	_blob(st, foot - dir * 0.2, Vector3(0.75, 1.0, 0.75), Color(0.24, 0.17, 0.11), 0.6, 1)
+	for k in range(13):
+		var a := TAU * k / 13.0 + rng.randf_range(-0.2, 0.2)
+		var out := across * cos(a) + Vector3.UP * sin(a)
+		var reach := rng.randf_range(1.2, 2.0)
+		var p1 := foot + out * reach * 0.6 - dir * rng.randf_range(0.0, 0.4)
+		var p2 := foot + out * reach - dir * rng.randf_range(0.2, 1.0)
+		p1.y = maxf(p1.y, 0.05)
+		p2.y = maxf(p2.y, 0.0)
+		_tube(st, [foot, p1, p2], [0.2, 0.11, 0.03], bark_a, bark_b, 5)
+	# Broken limbs toward the crown end.
+	for k in range(5):
+		var base := mid + d * rng.randf_range(0.25, 0.95) + Vector3(0, 0.25, 0)
+		var out := across * (1.0 if k % 2 else -1.0) + dir * rng.randf_range(0.3, 0.9)
+		out.y = rng.randf_range(0.1, 0.8)
+		var tip := base + out * rng.randf_range(0.9, 1.7)
+		_tube(st, [base, tip], [0.15, 0.03], bark_a, bark_b, 5)
+
+
 func _path_yaw(name: String) -> float:
 	for p in z["paths"]:
 		if p["name"] == name:
@@ -1542,7 +1609,7 @@ func _build_togher_planks(holder: Node) -> void:
 			var sag := -0.06 * sin(PI * float(k) / n) + rng.randf_range(-0.03, 0.02)
 			# Silvered, weathered oak: clearly lighter than the black water so the
 			# walkable line of a crossing reads at the game camera (QA on PR 126).
-			var col := Color(0.42, 0.37, 0.29).lerp(Color(0.55, 0.5, 0.4), rng.randf())
+			var col := Color(0.27, 0.215, 0.15).lerp(Color(0.4, 0.33, 0.24), rng.randf())
 			var p0 := c - side * half - dir * 0.15 + dir * skew
 			var p1 := c + side * half - dir * 0.15 - dir * skew
 			var p2 := c + side * half + dir * 0.15 - dir * skew
@@ -1553,13 +1620,15 @@ func _build_togher_planks(holder: Node) -> void:
 				w3(p2.x, p2.y, y + sag),
 				w3(p3.x, p3.y, y + sag)
 			]
-			for j in [0, 2, 1, 0, 3, 2]:
+			# Clockwise seen from above, or the deck's top faces are culled and
+			# only the plank edges show (the deck read as a ladder until this).
+			for j in [0, 1, 2, 0, 2, 3]:
 				st.set_color(col)
 				st.add_vertex(v[j])
 			var down := Vector3(0, -0.08, 0)
 			for e in [[0, 1], [1, 2], [2, 3], [3, 0]]:
 				var q := [v[e[0]], v[e[1]], v[e[1]] + down, v[e[0]] + down]
-				for j in [0, 1, 2, 0, 2, 3]:
+				for j in [0, 2, 1, 0, 3, 2]:
 					st.set_color(col * 0.55)
 					st.add_vertex(q[j])
 		# Two thin, darker side logs pin the deck and give its edge a value step.
@@ -1702,6 +1771,8 @@ func _build_lights() -> void:
 		)
 		o.set_meta("why", l["why"])
 		add(holder, o, "Light%02d_%s" % [i, String(l["why"]).split(" ")[0]])
+		if l.has("source"):
+			_light_source(holder, o, String(l["source"]))
 		i += 1
 	# Violet blooms on the thorn and teal fungus: tiny emissive points that read
 	# as sources for the glow around them.
@@ -1759,6 +1830,37 @@ func _build_lights() -> void:
 	var fol := zroot.get_node("Foliage")
 	_scatter(fol, "ThornBloom", bloom, bx, false)
 	_scatter(fol, "DuskFungus", fungus, fx, false)
+
+
+func _light_source(holder: Node, light: OmniLight3D, kind: String) -> void:
+	## The thing that gives a layout light off: "rushlight" is a stub burning in a
+	## horn lantern, "fungus" a cluster of Dusk fungus.
+	var col := light.light_color
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.emission_enabled = true
+	m.emission = col
+	m.emission_energy_multiplier = 3.0 if kind == "rushlight" else 1.4
+	var n := 1 if kind == "rushlight" else 14
+	var dot := SphereMesh.new()
+	dot.radius = 0.09
+	dot.height = 0.2 if n == 1 else 0.09
+	dot.radial_segments = 6
+	dot.rings = 3
+	dot.material = m
+	for k in range(n):
+		var mi := MeshInstance3D.new()
+		mi.mesh = dot
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = light.position
+		if n > 1:
+			var a := rng.randf() * TAU
+			var r := sqrt(rng.randf()) * 1.1
+			var x := light.position.x + cos(a) * r
+			var y := -light.position.z + sin(a) * r
+			mi.position = w3(x, y, h_at(x, y) + 0.04)
+			mi.scale = Vector3.ONE * rng.randf_range(0.6, 1.4)
+		add(holder, mi, "%s_%s_%d" % [light.name, kind, k])
 
 
 func _build_atmosphere() -> void:
