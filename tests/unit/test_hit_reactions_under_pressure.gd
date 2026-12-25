@@ -148,83 +148,6 @@ func _worst_slide(clip: StringName, rate: int) -> float:
 	return worst
 
 
-## The furthest an axe head held out ahead (1.9 m from the chest) strays, frame by frame.
-func _axe_drift(frames: int, on_frame: Callable) -> Array[float]:
-	var chest := skeleton.get_bone_global_pose(skeleton.find_bone("UpperChest"))
-	var hand := skeleton.get_bone_global_pose(skeleton.find_bone("RightHand"))
-	var axe := chest.origin + Vector3(0, 0, 1.9)  # the model faces +Z
-	var off: Array[float] = []
-	for i in frames:
-		on_frame.call(i)
-		_advance(1)
-		var by_chest: Vector3 = drawn["UpperChest"] * (chest.affine_inverse() * axe)
-		var by_hand: Vector3 = drawn["RightHand"] * (hand.affine_inverse() * axe)
-		off.append(maxf(by_chest.distance_to(axe), by_hand.distance_to(axe)))
-	return off
-
-
-func test_a_hit_in_a_windup_leaves_the_axe_on_its_arc() -> void:
-	_setup_manual()
-	for side: Vector3 in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
-		for variant in 2:
-			reactions.revive()
-			_advance(1)
-			var crown_at := _crown()
-			var crown := [0.0, 0.0]
-			reactions.hold_swing = true
-			var hit := func(i: int) -> void:
-				if i == 0:
-					_hit(side, HitReactions.Weight.LIGHT)
-				elif i == 1:
-					crown[0] = _crown().distance_to(crown_at)
-				if i in range(2, 10):
-					crown[1] = maxf(crown[1], _crown().distance_to(crown_at))
-				if i == 10:
-					reactions.hold_swing = false  # the blow has landed, the flinch has not ended
-			var off := _axe_drift(26, hit)
-			assert_true(off.max() < 0.001, "%s moves the axe %.3f m" % [side, off.max()])
-			assert_true(crown[0] > 0.02, "the head answers on the next frame: %.3f m" % crown[0])
-			assert_true(crown[1] > 0.09, "and still shows the hit: %.3f m" % crown[1])
-
-
-func _crown() -> Vector3:
-	return (drawn["Head"] as Transform3D) * Vector3(0, 0.2, 0)
-
-
-func test_an_attack_started_mid_flinch_gets_a_clean_arc_without_a_snap() -> void:
-	_setup_manual()
-	for start: int in [1, 3, 5, 9]:
-		reactions.revive()
-		reactions.hold_swing = false
-		_advance(1)
-		var hit := func(i: int) -> void:
-			if i == 0:
-				_hit(Vector3.FORWARD, HitReactions.Weight.LIGHT)
-			reactions.hold_swing = i >= start
-		var off := _axe_drift(26, hit)
-		assert_true(off.slice(0, start).max() > 0.2, "a full flinch until then")
-		for i in range(start, 26):
-			# the flinch itself swings this point 0.45 m in its first frame
-			assert_true(off[i] - off[i - 1] < 0.3, "frame %d jumps" % i)
-			assert_true(
-				off[i - 1] - off[i] < 0.25, "frame %d drops back %.3f" % [i, off[i - 1] - off[i]]
-			)
-			if i >= start + 7:
-				assert_true(off[i] < 0.001, "still %.3f m off, %d frames in" % [off[i], i - start])
-
-
-func test_piled_up_hits_let_go_of_the_axe_too() -> void:
-	_setup_manual()
-	var hit := func(i: int) -> void:
-		reactions.hold_swing = i >= 8 and i < 40
-		if i % 2 == 0:
-			_hit(Vector3.FORWARD, HitReactions.Weight.LIGHT)
-	var off := _axe_drift(56, hit)
-	assert_true(off.slice(16, 40).max() < 0.001, "clear for the whole swing")
-	assert_true(off.slice(42, 56).max() > 0.2, "the next hit after it bends the chest again")
-	reactions.revive()
-
-
 func test_every_start_gets_one_finish_or_one_interruption() -> void:
 	_setup_manual()
 	var log: Array[String] = []
@@ -260,3 +183,96 @@ func test_every_start_gets_one_finish_or_one_interruption() -> void:
 		"finish death_back",
 	]
 	assert_eq(log, expected)
+
+
+## How far a point 1.9 m ahead of the chest, about where a long axe's head is at contact, is moved
+## by a flinch. The option is set some frames after the hit; the move is read once it has faded.
+func _worst_weapon_throw(clip_index: int, side: Vector3, head_only: bool, late: int) -> float:
+	reactions.revive()
+	reactions.flinch_head_only = head_only and late == 0
+	_pose_from(&"stagger_front")
+	reactions._flinches = clip_index
+	var chest := skeleton.get_bone_global_pose(skeleton.find_bone("UpperChest"))
+	var ahead := chest.affine_inverse() * (chest.origin + Vector3.BACK * 1.9)  # the model faces +Z
+	var aim := chest * ahead
+	var worst := 0.0
+	_hit(side, HitReactions.Weight.LIGHT)
+	for frame in 30:
+		if frame == late:
+			reactions.flinch_head_only = head_only
+		_advance(1)
+		if late == 0 or frame >= late + 3:
+			worst = maxf(worst, aim.distance_to((drawn["UpperChest"] as Transform3D) * ahead))
+	return worst
+
+
+func test_a_head_only_flinch_leaves_the_weapon_on_its_arc() -> void:
+	_setup_manual()
+	var free := 0.0
+	for side: Vector3 in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
+		for variant in 2:
+			free = maxf(free, _worst_weapon_throw(variant, side, false, 0))
+			# before the hit, and at each frame of a flinch already on its way
+			for late in 8:
+				var moved := _worst_weapon_throw(variant, side, true, late)
+				assert_true(moved < 0.1, "set %d frames in, moved %.2f m" % [late, moved])
+	assert_true(free > 0.5, "without it the weapon is thrown off (%.2f m)" % free)
+
+
+func test_a_head_only_flinch_still_shows() -> void:
+	_setup_manual()
+	_pose_from(&"stagger_front")
+	reactions.flinch_head_only = true
+	for side: Vector3 in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
+		reactions.revive()
+		var head := skeleton.get_bone_global_pose(skeleton.find_bone("Head")).basis
+		_hit(side, HitReactions.Weight.LIGHT)
+		var tilt := 0.0
+		for i in 6:
+			_advance(1)
+			var now := (drawn["Head"] as Transform3D).basis.get_rotation_quaternion()
+			tilt = maxf(tilt, rad_to_deg(head.get_rotation_quaternion().angle_to(now)))
+		assert_true(tilt > 8.0, "the head tilts %.0f degrees" % tilt)
+
+
+func test_a_head_only_flinch_answers_at_once_and_never_bends_the_chest_late() -> void:
+	_setup_manual()
+	_pose_from(&"stagger_front")
+	var crown := Vector3(0, 0.2, 0)
+	for side: Vector3 in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
+		reactions.revive()
+		reactions.flinch_head_only = true
+		reactions._flinches = 0
+		var top := skeleton.get_bone_global_pose(skeleton.find_bone("Head")) * crown
+		var chest := skeleton.get_bone_global_pose(skeleton.find_bone("UpperChest")).basis
+		_hit(side, HitReactions.Weight.LIGHT)
+		_advance(1)
+		var moved := ((drawn["Head"] as Transform3D) * crown).distance_to(top)
+		assert_true(moved > 0.02, "the head moves %.3f m on the first frame" % moved)
+		_advance(3)
+		reactions.flinch_head_only = false  # the blow has landed
+		for i in 20:
+			_advance(1)
+			var now := (drawn["UpperChest"] as Transform3D).basis
+			assert_true(now.is_equal_approx(chest), "the chest bends %d frames later" % i)
+
+
+func test_switching_head_only_never_snaps_the_body() -> void:
+	_setup_manual()
+	for on: bool in [true, false]:
+		reactions.revive()
+		_pose_from(&"stagger_front")
+		reactions.flinch_head_only = not on
+		_hit(Vector3.FORWARD, HitReactions.Weight.LIGHT)
+		_advance(4)  # the peak
+		var body: Array[String] = ["UpperChest", "LeftHand", "RightHand"]
+		reactions.flinch_head_only = on
+		for i in 6:
+			var before := {}
+			for bone in body:
+				before[bone] = (drawn[bone] as Transform3D).origin
+			# a hit landing during the fade must not undo it either
+			if i == 1:
+				_hit(Vector3.FORWARD, HitReactions.Weight.LIGHT)
+			_advance(1)
+			assert_true(_off(before) < 0.12, "%.3f m in a frame, on %s" % [_off(before), on])

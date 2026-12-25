@@ -47,7 +47,10 @@ var main_move := MovePlayer.new()
 var hit_move := MovePlayer.new()
 var skeleton: Skeleton3D
 var body_mesh: MeshInstance3D
-## Share of its maximum life an elite has lost lately, until it staggers or recovers.
+## Maximum life of this mob at its level. Whoever spawns an elite must set it: its
+## stagger threshold is a share of this.
+var max_life: float = 0.0
+## Damage soaked up lately, as a share of max_life. Only elites use it.
 var poise: float = 0.0
 var dead := false
 ## The bones are made and can be posed; false while rest poses are worked out.
@@ -206,16 +209,17 @@ func is_staggered() -> bool:
 	return main_move.move != null and main_move.move.name == &"stagger"
 
 
-## Answers a hit by the rules of the creature's role. max_life is the creature's
-## whole life: an elite's stagger is a share of it, so it holds at every level.
-## from_position is where the attacker stands. A staggered creature soaks hits
-## without building up the next stagger, so it can't be held in one for good.
-func take_hit(
-	damage: float, max_life: float, heavy: bool, from_position: Vector3
-) -> HitRules.Reaction:
+## Answers a hit by the rules of the creature's role. from_position is where
+## the attacker stands. A staggered creature soaks hits without building up the
+## next stagger, so it can't be held in one for good.
+func take_hit(damage: float, heavy: bool, from_position: Vector3) -> HitRules.Reaction:
 	if dead or is_staggered():
 		return HitRules.Reaction.NONE
-	poise += damage / maxf(max_life, 1.0)
+	if data.role == HitRules.Role.ELITE:
+		if max_life > 0.0:
+			poise += damage / max_life
+		else:
+			push_error("%s can't stagger: max_life was never set" % name)
 	var reaction := HitRules.reaction(data.role, heavy, poise, data.stagger_share)
 	var away := (from_position - rig.origin).rotated(Vector3.UP, -rig.yaw)
 	var heading := atan2(-away.x, -away.z)

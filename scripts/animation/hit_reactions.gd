@@ -30,16 +30,16 @@ const KINDS: Dictionary = {Weight.LIGHT: &"flinch", Weight.HEAVY: &"stagger", We
 const VARIANTS: Array[String] = ["a", "b"]
 ## How far past a single flinch from the same side the body may be bent when hits pile up.
 const FLINCH_HEADROOM := 1.15
+## Seconds for a playing flinch to leave the body when flinch_head_only comes on.
+const BODY_FADE := 0.05
+## Seconds the neck and head start further into the clip while the body is left out. They trail
+## the chest there; with no chest to lead them they would answer the hit late.
+const HEAD_LEAD := 1.0 / 60.0
 ## Metres the drawn body may be ahead of the hero's own position (see _travel_ahead).
 const MAX_AHEAD := 0.12
-## Seconds the chest and arms take to let go of a flinch when an attack starts on top of it.
-const SWING_CLEAR_TIME := 0.12
-## The bones no weapon hangs from: all that is left of a flinch while hold_swing is set.
-const HEAD: Array[String] = ["Neck", "Head"]
-## Seconds the neck and head skip ahead while the chest is held. They trail it by a frame or two
-## in the clips; with no chest to lead them they would answer the hit late.
-const HEAD_LEAD := 1.0 / 60.0
 const TRUNK: Array[String] = ["Spine", "Chest", "UpperChest", "Neck", "Head"]
+## The only bones a flinch keeps while flinch_head_only is on.
+const HEAD: Array[String] = ["Neck", "Head"]
 const ARM_PARTS: Array[String] = ["Shoulder", "Arm", "Elbow", "Hand", "Wrist"]
 
 ## The skeleton-only scene with the clips.
@@ -49,11 +49,12 @@ const ARM_PARTS: Array[String] = ["Shoulder", "Arm", "Elbow", "Hand", "Wrist"]
 ## Leaves both arms to the animation below: set it while two hands are on one weapon,
 ## or the two arms' own reactions would pull them off the haft.
 @export var hold_arms := false
-## Keeps a flinch to the neck and head, so the weapon stays on the path its damage is worked out
-## from. Set it on the tick a windup starts and clear it on the contact tick. A flinch already
-## playing lets go of the chest and arms within SWING_CLEAR_TIME, and does not take them back.
+## Keeps a flinch to the neck and head: set it from the start of an attack's wind-up to its
+## contact, or a light hit turns the chest and throws the weapon off the arc that deals the damage.
+## Read every frame, so a flinch already playing obeys it too, over [constant BODY_FADE]. It
+## stays on the head to its end: a chest that bends after the blow would be answering an old hit.
 ## A HEAVY hit still staggers the whole body, so only ask for one when no attack is running.
-@export var hold_swing := false
+@export var flinch_head_only := false
 ## Seconds over which the pose the hero was in (mid-run, mid-flinch) melts into the reaction.
 ## The reaction itself is at full strength from its first frame.
 @export var melt_time: float = 0.12
@@ -71,19 +72,19 @@ var _basis := Basis.IDENTITY
 var _travel_taken := 0.0
 var _next_marker := 0
 var _flinches := 0
-## How much of the flinch the chest and arms leave out for a swing, 0 to 1, and whether this
-## flinch has met a swing at all.
-var _clear := 0.0
-var _clearing := false
-var _head_bones: Dictionary = {}
 ## Rotation (and hips position) carried over from the pose before the hit, per bone index.
 var _carry: Dictionary = {}
 var _carry_hips := Vector3.ZERO
-## What the last pass drew on each bone, and the turns a flinch added. Empty when the last pass
-## drew no reaction, so a new hit can never start from an old pose.
+## What the last pass drew on each bone, and its flinch's turns before flinch_head_only took
+## any away. Empty when the last pass drew no reaction, so a new hit can never start from an
+## old pose.
 var _shown: Dictionary = {}
 var _shown_hips := Vector3.ZERO
 var _shown_flinch: Dictionary = {}
+## How much of a flinch the bones below the neck show: 1, or 0 with flinch_head_only.
+var _body_share := 1.0
+## This flinch has met flinch_head_only and stays on the head.
+var _on_head := false
 ## The pose a cancelled stagger was in, while it melts back into the animation below.
 var _left: Dictionary = {}
 var _left_hips := Vector3.ZERO
@@ -215,10 +216,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	else:
 		_time = minf(_time + delta, duration)
 	if _kind == &"flinch":
-		_clearing = _clearing or hold_swing
-		if _clearing:
-			_clear = minf(_clear + delta / SWING_CLEAR_TIME, 1.0)
-		_apply_flinch(skeleton)
+		_apply_flinch(skeleton, delta)
 	else:
 		_apply_full_body(skeleton, duration)
 	_fire_markers(info["sound_events"])
@@ -235,8 +233,8 @@ func _start(clip: StringName, kind: StringName, basis: Basis) -> void:
 	# start from what is on screen, which is not always the reaction that is cut off: with two
 	# hits on one tick the first was never drawn
 	if kind == &"flinch":
-		_start_clearing()
 		_carry = _shown_flinch.duplicate()
+		_on_head = false
 	else:
 		_carry = _shown.duplicate()
 		_carry_hips = _shown_hips
@@ -250,26 +248,6 @@ func _start(clip: StringName, kind: StringName, basis: Basis) -> void:
 	_travel_taken = 0.0
 	_next_marker = 0
 	reaction_started.emit(clip, kind)
-
-
-## Sets how much of the chest and arms a new flinch gets, without moving what is on screen.
-func _start_clearing() -> void:
-	_clearing = hold_swing
-	if hold_swing:
-		# with nothing bent there is nothing to let go of
-		if _shown_flinch.is_empty():
-			_clear = 1.0
-		return
-	for bone: int in _shown_flinch:
-		_shown_flinch[bone] = _less_swing(bone, _shown_flinch[bone])
-	_clear = 0.0
-
-
-## A flinch's turn of one bone, less what a swing keeps out of it.
-func _less_swing(bone: int, turn: Quaternion) -> Quaternion:
-	if _clear <= 0.0 or _head_bones.has(bone):
-		return turn
-	return turn.slerp(Quaternion.IDENTITY, smoothstep(0.0, 1.0, _clear))
 
 
 func _stop() -> void:
@@ -353,14 +331,20 @@ func _apply_left(skeleton: Skeleton3D, delta: float) -> void:
 	skeleton.set_bone_pose_position(hips, _shown_hips)
 
 
-func _apply_flinch(skeleton: Skeleton3D) -> void:
+func _apply_flinch(skeleton: Skeleton3D, delta: float) -> void:
+	_on_head = _on_head or flinch_head_only
+	var body_goal := 0.0 if _on_head else 1.0
+	if _shown_flinch.is_empty():
+		_body_share = body_goal  # no flinch on screen to fade
+	else:
+		_body_share = move_toward(_body_share, body_goal, delta / BODY_FADE)
 	var tracks: Dictionary = _clips[_clip]
 	var animation: Animation = tracks["animation"]
 	var melt := _remaining(_time, melt_time)
 	var turns := {}
-	var head_time := _time + HEAD_LEAD * smoothstep(0.0, 1.0, _clear)
+	var head_time := _time + HEAD_LEAD * (1.0 - _body_share)
 	for bone: int in tracks["rotation"]:
-		var at: float = head_time if _head_bones.has(bone) else _time
+		var at: float = head_time if tracks["head"].has(bone) else _time
 		var key := animation.rotation_track_interpolate(tracks["rotation"][bone], at)
 		var turn: Quaternion = tracks["unrest"][bone] * key
 		if melt > 0.0 and _carry.has(bone):
@@ -372,7 +356,10 @@ func _apply_flinch(skeleton: Skeleton3D) -> void:
 	for bone: int in turns:
 		var pose := skeleton.get_bone_pose_rotation(bone)
 		if not (hold_arms and tracks["arms"].has(bone)):
-			pose = (pose * _less_swing(bone, turns[bone])).normalized()
+			var turn: Quaternion = turns[bone]
+			if not tracks["head"].has(bone):
+				turn = Quaternion.IDENTITY.slerp(turn, _body_share)
+			pose = (pose * turn).normalized()
 			skeleton.set_bone_pose_rotation(bone, pose)
 		_shown[bone] = pose
 	# a stagger that cuts in needs the whole body as it was last seen
@@ -435,6 +422,7 @@ func _load_clips() -> void:
 			"unrest": {},
 			"arms": {},
 			"trunk": {},
+			"head": {},
 			"position": -1,
 		}
 		for i in animation.get_track_count():
@@ -447,10 +435,10 @@ func _load_clips() -> void:
 				tracks["rotation"][bone] = i
 				var rest := skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
 				tracks["unrest"][bone] = rest.inverse()
-				if bone_name in HEAD:
-					_head_bones[bone] = true
 				if bone_name in TRUNK:
 					tracks["trunk"][bone] = true
+				if bone_name in HEAD:
+					tracks["head"][bone] = true
 				if ARM_PARTS.any(func(part: String) -> bool: return bone_name.contains(part)):
 					tracks["arms"][bone] = true
 			elif animation.track_get_type(i) == Animation.TYPE_POSITION_3D and bone_name == "Hips":

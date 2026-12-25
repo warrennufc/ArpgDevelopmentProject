@@ -2,6 +2,9 @@ extends RefCounted
 ## Drives a procedural creature along test paths by hand, at any frame rate,
 ## and measures what its planted feet do.
 
+## Maximum life of the creature: an elite staggers at 60 damage, a quarter of it.
+const LIFE := 240.0
+
 var creature: ProceduralCreature
 var at := Vector3.ZERO
 var yaw: float = 0.0
@@ -22,6 +25,7 @@ func setup(tree: SceneTree, scene_path: String, ground: Callable = Callable()) -
 	creature = (load(scene_path) as PackedScene).instantiate()
 	tree.root.add_child(creature)
 	creature.set_process(false)
+	creature.max_life = LIFE
 	creature.set_ground_height(
 		ground if ground.is_valid() else func(_at: Vector3) -> float: return 0.0
 	)

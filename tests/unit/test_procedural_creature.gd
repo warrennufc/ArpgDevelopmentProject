@@ -4,7 +4,8 @@ extends "res://tests/test_case.gd"
 const Course := preload("res://tests/support/creature_course.gd")
 const CRAB := "res://scenes/world/mobs/shellback_crab.tscn"
 const HORSE := "res://scenes/world/mobs/each_uisce.tscn"
-const LIFE := 100.0
+## Maximum life of a rare chaser at level 1 and level 23, from the fundamentals (PR 149).
+const LIVES: Array[float] = [400.0, 1991.0]
 
 var _hits: Array = []
 
@@ -67,8 +68,7 @@ func test_blow_lands_once_on_its_contact_time() -> void:
 func test_every_move_shows_on_its_first_frame() -> void:
 	var acts := {
 		"attack": func(c: ProceduralCreature) -> void: c.attack(),
-		"heavy":
-		func(c: ProceduralCreature) -> void: c.take_hit(80.0, LIFE, true, Vector3(0, 0, -3)),
+		"heavy": func(c: ProceduralCreature) -> void: c.take_hit(80.0, true, Vector3(0, 0, -3)),
 		"die": func(c: ProceduralCreature) -> void: c.die(),
 	}
 	for scene: String in [CRAB, HORSE]:
@@ -88,7 +88,7 @@ func test_hits_peak_fast() -> void:
 		var course := _course(scene)
 		var middle := Vector3(0.0, 1.0, 0.0)
 		var rest := course.creature.trunk * middle
-		course.creature.take_hit(80.0, LIFE, true, Vector3(0, 0, -3))
+		course.creature.take_hit(80.0, true, Vector3(0, 0, -3))
 		var peak := 0
 		var furthest := 0.0
 		for i in 40:
@@ -107,7 +107,7 @@ func test_planted_feet_hold_through_attack_and_hit() -> void:
 		var course := _course(scene)
 		course.creature.attack()
 		course.run(1.0, Vector3.ZERO, 0.0, 120)
-		course.creature.take_hit(80.0, LIFE, true, Vector3(-3, 0, 0))
+		course.creature.take_hit(80.0, true, Vector3(-3, 0, 0))
 		course.run(2.0, Vector3.ZERO, 0.0, 120)
 		assert_true(course.worst_slide < 0.001, "slid %.2f mm" % (course.worst_slide * 1000.0))
 		assert_eq(course.bend_flips, 0)
@@ -135,7 +135,7 @@ func test_horse_strikes_with_both_forefeet_at_contact() -> void:
 func test_crab_shrugs_off_light_hits() -> void:
 	var course := _course(CRAB)
 	var before := course.creature.trunk
-	var answer := course.creature.take_hit(5.0, LIFE, false, Vector3(0, 0, -3))
+	var answer := course.creature.take_hit(5.0, false, Vector3(0, 0, -3))
 	assert_eq(answer, HitRules.Reaction.CLICK)
 	course.run(3.0 / 60.0, Vector3.ZERO, 0.0, 60)
 	assert_true(course.creature.trunk.origin.distance_to(before.origin) < 0.005, "body firm")
@@ -147,9 +147,7 @@ func test_heavy_hit_rocks_the_crab_but_not_its_attack() -> void:
 	var course := _course(CRAB)
 	course.creature.attack()
 	course.run(0.5, Vector3.ZERO, 0.0, 60)
-	assert_eq(
-		course.creature.take_hit(5.0, LIFE, true, Vector3(0, 0, -3)), HitRules.Reaction.FLINCH
-	)
+	assert_eq(course.creature.take_hit(5.0, true, Vector3(0, 0, -3)), HitRules.Reaction.FLINCH)
 	course.run(0.5, Vector3.ZERO, 0.0, 60)
 	assert_eq(_hits.size(), 1, "the slam still lands")
 	course.free_creature()
@@ -158,9 +156,9 @@ func test_heavy_hit_rocks_the_crab_but_not_its_attack() -> void:
 func test_elite_staggers_only_at_its_threshold() -> void:
 	var course := _course(HORSE)
 	course.creature.attack()
-	assert_eq(course.creature.take_hit(10.0, LIFE, true, Vector3.ZERO), HitRules.Reaction.NONE)
-	assert_eq(course.creature.take_hit(10.0, LIFE, true, Vector3.ZERO), HitRules.Reaction.NONE)
-	assert_eq(course.creature.take_hit(10.0, LIFE, false, Vector3.ZERO), HitRules.Reaction.STAGGER)
+	assert_eq(course.creature.take_hit(25.0, true, Vector3.ZERO), HitRules.Reaction.NONE)
+	assert_eq(course.creature.take_hit(25.0, true, Vector3.ZERO), HitRules.Reaction.NONE)
+	assert_eq(course.creature.take_hit(25.0, false, Vector3.ZERO), HitRules.Reaction.STAGGER)
 	assert_false(course.creature.attack(), "no attack while staggered")
 	course.run(1.5, Vector3.ZERO, 0.0, 60)
 	assert_eq(_hits.size(), 0, "the stagger broke its attack")
@@ -170,40 +168,32 @@ func test_elite_staggers_only_at_its_threshold() -> void:
 
 func test_elite_poise_recovers() -> void:
 	var course := _course(HORSE)
-	course.creature.take_hit(20.0, LIFE, true, Vector3.ZERO)
+	course.creature.take_hit(50.0, true, Vector3.ZERO)
 	course.run(5.0, Vector3.ZERO, 0.0, 60)
-	assert_almost_eq(course.creature.poise, 0.1, 0.001, "2% of its life a second")
-	assert_eq(course.creature.take_hit(14.0, LIFE, true, Vector3.ZERO), HitRules.Reaction.NONE)
-	assert_eq(course.creature.take_hit(2.0, LIFE, true, Vector3.ZERO), HitRules.Reaction.STAGGER)
+	assert_eq(course.creature.take_hit(25.0, true, Vector3.ZERO), HitRules.Reaction.NONE)
 	course.free_creature()
 
 
-## Hits needed to kill it, how often it staggers on the way, and the blow that did it first.
-func _fight(life: float, damage: float) -> Array:
-	var course := _course(HORSE)
-	var left := life
-	var blows := 0
-	var staggers := 0
-	var first := 0
-	while left > 0.0:
-		blows += 1
-		left -= damage
-		var answer := course.creature.take_hit(damage, life, false, Vector3(0, 0, -3))
-		if answer == HitRules.Reaction.STAGGER:
-			staggers += 1
-			first = first if first else blows
-		course.run(0.85, Vector3.ZERO, 0.0, 60)
-	course.free_creature()
-	return [blows, staggers, first]
+## Life and damage both grow with level, so the threshold must grow with them.
+func test_elite_staggers_at_the_same_share_of_life_at_every_level() -> void:
+	for life: float in LIVES:
+		var course := _course(HORSE)
+		course.creature.max_life = life
+		var under := course.creature.take_hit(0.24 * life, true, Vector3.ZERO)
+		assert_eq(under, HitRules.Reaction.NONE, "24%% of %.0f life" % life)
+		var over := course.creature.take_hit(0.02 * life, false, Vector3.ZERO)
+		assert_eq(over, HitRules.Reaction.STAGGER, "26%% of %.0f life" % life)
+		course.free_creature()
 
 
-func test_an_elite_staggers_as_often_at_every_level() -> void:
-	# Life and damage both grow about thirty times over the game (spec #149).
-	var early := _fight(400.0, 24.0)
-	assert_eq(early[1], 2, "twice in a fight, %d blows" % early[0])
-	assert_true(early[2] > 3, "never on the first blows")
-	for growth: float in [5.0, 30.0]:
-		assert_eq(_fight(400.0 * growth, 24.0 * growth), early, "%d times the numbers" % growth)
+func test_elite_recovers_the_same_share_of_life_at_every_level() -> void:
+	for life: float in LIVES:
+		var course := _course(HORSE)
+		course.creature.max_life = life
+		course.creature.take_hit(0.2 * life, true, Vector3.ZERO)
+		course.run(5.0, Vector3.ZERO, 0.0, 60)
+		assert_almost_eq(course.creature.poise, 0.1, 0.001, "2%% of %.0f life a second" % life)
+		course.free_creature()
 
 
 func test_hit_rules_per_role() -> void:
@@ -215,7 +205,7 @@ func test_hit_rules_per_role() -> void:
 
 func test_reactions_never_touch_the_clock() -> void:
 	var course := _course(CRAB)
-	course.creature.take_hit(50.0, LIFE, true, Vector3.ZERO)
+	course.creature.take_hit(50.0, true, Vector3.ZERO)
 	assert_eq(Engine.time_scale, 1.0)
 	var before := course.creature.hit_move.time
 	course.run(1.0 / 60.0, Vector3.ZERO, 0.0, 60)
@@ -231,7 +221,7 @@ func test_death_ends_still() -> void:
 		course.creature.death_finished.connect(func() -> void: ended[0] += 1)
 		course.creature.die()
 		assert_false(course.creature.attack(), "the dead don't attack")
-		assert_eq(course.creature.take_hit(99.0, LIFE, true, Vector3.ZERO), HitRules.Reaction.NONE)
+		assert_eq(course.creature.take_hit(99.0, true, Vector3.ZERO), HitRules.Reaction.NONE)
 		var last := PackedVector3Array()
 		var frames := 0
 		while not course.creature.is_finished() and frames < 400:

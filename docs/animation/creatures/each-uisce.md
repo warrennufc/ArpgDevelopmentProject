@@ -39,7 +39,7 @@ Its head goes from 2.1 m to about 3 m, the strongest change of outline this came
 
 ## Hits
 
-An elite: it shows **nothing** for a hit below its threshold, light or heavy. When hits worth 25% of its maximum life have landed faster than its poise recovers (2% a second), it **staggers**: head flung up, chest knocked back 24 cm, fore legs nearly folding, chain whipping. 1.15 s, and it breaks off an attack: cut off in mid-rear, it comes down in 0.36 s with the head already flung. Both numbers are PROPOSED by Design: about two staggers in a fight, at every level.
+An elite: it shows **nothing** for a hit below its threshold, light or heavy. When 25% of its maximum life has landed faster than its poise recovers (2% of maximum life a second), it **staggers**: head flung up, chest knocked back 24 cm, fore legs nearly folding, chain whipping. 1.15 s, and it breaks off an attack: cut off in mid-rear, it comes down in 0.36 s with the head already flung. Both numbers are PROPOSED by Design. They are shares of life because life and damage both grow with level: a fixed 60 damage would stagger it on every hit from level 23.
 
 ## Death
 
