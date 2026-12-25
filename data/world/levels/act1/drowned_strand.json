@@ -1,0 +1,133 @@
+{
+ "_doc": "The Drowned Strand (Act 1, zone 1) layout: the wreck where the hero washes ashore, the strand north along the surf, the dune slacks cut by living sea channels (fish weir, fallen mast), the second hulk, the round tower knoll (waypoint), the machair, the Wrack Herald's inlet and the cliff path up to Ballywrack. Plan coordinates in metres: x east, y north. In Godot a plan point (x, y) at height h is Vector3(x, h, -y). Path points are [x, y, height, width]. Edited by hand; tools/world/levels/build_zone.gd with the coast dresser (tools/world/levels/dress_coast.gd) turns it into scenes/zones/act1/drowned_strand.tscn. See docs/world/levels/act1/drowned_strand/plan.md.",
+ "id": "act1_drowned_strand",
+ "display_name": "Drowned Strand",
+ "act": 1,
+ "bounds": [0, -16, 260, 276],
+ "cell": 1.0,
+ "seed": 1101,
+ "climate": "res://data/climate/cold_coast.tres",
+ "dresser": "res://tools/world/levels/dress_coast.gd",
+ "sea": {"level": 0.0, "polygon": [[-90, -90], [44, -90], [47, 0], [46, 30], [42, 58], [44, 86], [50, 104], [58, 122], [70, 140], [76, 162], [82, 186], [92, 210], [110, 234], [138, 262], [160, 292], [-90, 292]]},
+ "paths": [
+  {"name": "wreck_strand", "main": true, "points": [[60, 8, 0.35, 12], [56, 34, 0.35, 15], [52, 58, 0.3, 16], [53, 80, 0.35, 14], [58, 92, 0.45, 9]]},
+  {"name": "slack_way", "main": true, "points": [[58, 92, 0.45, 8], [72, 96, 0.5, 6], [82, 96, 0.5, 6], [96, 103, 0.5, 6], [108, 110, 0.6, 8]]},
+  {"name": "dune_rise", "main": true, "points": [[108, 110, 0.6, 7], [122, 120, 1.2, 6], [134, 130, 2.0, 7], [146, 138, 2.4, 8]]},
+  {"name": "hulk_track", "main": false, "points": [[104, 116, 0.6, 5], [100, 130, 0.5, 5], [98, 142, 0.45, 6]]},
+  {"name": "knoll_down", "main": true, "points": [[155, 147, 2.4, 7], [157, 150.5, 1.6, 6], [158.5, 153, 1.0, 4], [164, 160, 1.0, 4], [170, 168, 1.0, 4]]},
+  {"name": "machair_track", "main": true, "points": [[169.5, 167.4, 1.0, 4], [172, 168, 1.0, 6], [178, 168, 1.0, 7]]},
+  {"name": "herald_inlet", "main": false, "points": [[214, 166, 1.0, 6], [222, 156, 0.8, 6], [226, 146, 0.7, 7]]},
+  {"name": "cliff_path", "main": true, "points": [[214, 182, 1.2, 7], [226, 194, 3.6, 6], [230, 202, 5.0, 6], [220, 212, 7.0, 5], [206, 220, 8.8, 5], [204, 228, 10.0, 5], [214, 238, 12.2, 6], [226, 246, 13.8, 7]]}
+ ],
+ "clearings": [
+  {"name": "wreck_strand", "center": [58, 20], "radii": [16, 13], "height": 0.35},
+  {"name": "strand_bight", "center": [52, 62], "radii": [13, 12], "height": 0.3},
+  {"name": "dune_hollow", "center": [112, 113], "radii": [13, 10], "height": 0.6},
+  {"name": "hulk_wreck", "center": [96, 152], "radii": [14, 11], "height": 0.45},
+  {"name": "tower_knoll", "center": [151, 142], "radii": [13, 11], "height": 2.5},
+  {"name": "machair", "center": [198, 168], "radii": [24, 16], "height": 1.0},
+  {"name": "herald_inlet", "center": [228, 142], "radii": [11, 9], "height": 0.7},
+  {"name": "clifftop", "center": [232, 252], "radii": [12, 9], "height": 14.0}
+ ],
+ "pools": [
+  {"name": "weir_channel", "level": 0.2, "circles": [[56.0, 132.0, 5.0], [59.5, 128.5, 4.9], [63.0, 125.0, 4.8], [66.5, 121.5, 4.7], [70.0, 118.0, 4.6], [73.2, 114.2, 4.6], [76.4, 110.4, 4.5], [79.6, 106.6, 4.5], [82.8, 102.8, 4.4], [86.0, 99.0, 4.4], [89.5, 95.2, 4.3], [93.0, 91.5, 4.2], [96.5, 87.8, 4.1], [100.0, 84.0, 4.0], [102.7, 79.3, 3.8], [105.3, 74.7, 3.6], [108, 70, 3.4]]},
+  {"name": "hulk_channel", "level": 0.15, "circles": [[78.0, 170.0, 5.0], [84.0, 168.0, 4.7], [90.0, 166.0, 4.4], [94.7, 164.7, 4.3], [99.3, 163.3, 4.1], [104.0, 162.0, 4.0], [109.0, 159.0, 3.8], [114, 156, 3.5]]},
+  {"name": "knoll_channel", "level": 0.35, "circles": [[86.0, 200.0, 5.0], [90.8, 198.0, 4.9], [95.6, 196.0, 4.8], [100.4, 194.0, 4.8], [105.2, 192.0, 4.7], [110.0, 190.0, 4.6], [114.8, 187.6, 4.6], [119.6, 185.2, 4.5], [124.4, 182.8, 4.5], [129.2, 180.4, 4.4], [134.0, 178.0, 4.4], [138.4, 175.6, 4.4], [142.8, 173.2, 4.3], [147.2, 170.8, 4.3], [151.6, 168.4, 4.2], [156.0, 166.0, 4.2], [160.0, 163.0, 4.2], [164.0, 160.0, 4.3], [168.0, 157.0, 4.4], [172.0, 154.0, 4.4], [176.7, 151.3, 4.3], [181.3, 148.7, 4.1], [186.0, 146.0, 4.0], [190.5, 143.0, 3.9], [195.0, 140.0, 3.8], [199.5, 137.0, 3.7], [204.0, 134.0, 3.6], [209.0, 130.0, 3.3], [214, 126, 3.0]]},
+  {"name": "machair_slack", "level": 0.6, "circles": [[180.0, 188.0, 3.4], [185.0, 188.5, 3.6], [190.0, 189.0, 3.8], [195.0, 188.0, 3.4], [200, 187, 3.0]]}
+ ],
+ "togher": [
+  {"name": "fish_weir", "from": [82.2, 93.8], "to": [90.8, 101.6], "width": 1.8, "kind": "weir_catwalk"},
+  {"name": "fallen_mast", "from": [158.2, 152.2], "to": [169.8, 167.8], "width": 2.0, "kind": "fallen_mast", "slope": true}
+ ],
+ "markers": {"entrance": [62, 4], "player_spawn": [64, 12], "waypoint": [148, 140], "exit": [236, 256], "exit_next_zone": "act1_ballywrack"},
+ "chokepoints": [
+  {"pos": [86.5, 97.7], "label": "fish weir catwalk 1.8 m"},
+  {"pos": [164, 160], "label": "fallen mast 2.0 m", "dx": -150},
+  {"pos": [212, 216], "label": "cliff path 5 m", "dx": -120}
+ ],
+ "packs": [
+  {"id": "p01_wreck_debris", "pos": [50, 44], "roster": "sluagh_wretch", "count": 4, "tier": "normal", "radius": 3},
+  {"id": "p02_tideline_crabs", "pos": [47, 66], "roster": "shellback_crab", "count": 2, "tier": "normal", "radius": 2},
+  {"id": "p03_strand_north", "pos": [56, 84], "roster": "sluagh_wretch+drowned_oarsman", "count": 5, "tier": "normal", "radius": 3},
+  {"id": "p04_weir_seal", "pos": [88.4, 95.4], "roster": "grey_seal", "count": 1, "tier": "ambusher", "radius": 0},
+  {"id": "p05_past_the_weir", "pos": [98, 104], "roster": "sluagh_wretch", "count": 6, "tier": "normal", "radius": 3.5},
+  {"id": "p06_dune_hollow", "pos": [114, 114], "roster": "sluagh_wretch+drowned_oarsman", "count": 6, "tier": "rare", "radius": 4},
+  {"id": "p07_hulk_track", "pos": [100, 132], "roster": "sluagh_wretch", "count": 4, "tier": "normal", "radius": 2.5},
+  {"id": "p08_barnacle_hulk", "pos": [101, 147], "roster": "barnacle_hulk", "count": 1, "tier": "elite", "radius": 0},
+  {"id": "p09_hulk_octopus", "pos": [104, 155], "roster": "wreck_octopus", "count": 1, "tier": "normal", "radius": 0},
+  {"id": "p10_dune_rise_crabs", "pos": [128, 125], "roster": "shellback_crab", "count": 3, "tier": "normal", "radius": 2.5},
+  {"id": "p11_tower_gulls", "pos": [158, 136], "roster": "carrion_gull", "count": 5, "tier": "neutral", "radius": 4},
+  {"id": "p12_mast_seal", "pos": [166.4, 158.2], "roster": "grey_seal", "count": 1, "tier": "ambusher", "radius": 0},
+  {"id": "p13_machair_west", "pos": [184, 166], "roster": "sluagh_wretch", "count": 7, "tier": "normal", "radius": 4.5},
+  {"id": "p14_merrow_sandbar", "pos": [198, 178], "roster": "merrow+sluagh_wretch", "count": 5, "tier": "rare", "radius": 3.5},
+  {"id": "p15_machair_east", "pos": [212, 162], "roster": "drowned_oarsman+shellback_crab", "count": 4, "tier": "normal", "radius": 3},
+  {"id": "p16_wrack_herald", "pos": [229, 141], "roster": "wrack_herald+sluagh_wretch", "count": 5, "tier": "elite", "radius": 4},
+  {"id": "p17_cliff_foot", "pos": [222, 190], "roster": "drowned_oarsman", "count": 3, "tier": "normal", "radius": 2},
+  {"id": "p18_cliff_ledge", "pos": [212, 216], "roster": "sluagh_wretch", "count": 4, "tier": "normal", "radius": 2},
+  {"id": "p19_clifftop", "pos": [228, 248], "roster": "drowned_oarsman+sluagh_wretch", "count": 5, "tier": "rare", "radius": 3.5}
+ ],
+ "landmarks": [
+  {"id": "galley_wreck", "pos": [48, 26], "kind": "galley_wreck", "note": "the exile galley the hero washed ashore from: 17 m, beached bow-up, heeled, mast snapped (starting-wreck pack 01)", "yaw": 28},
+  {"id": "castaway_camp", "pos": [68, 15], "kind": "campfire", "note": "driftwood fire, pot on a tripod, sail-cloth lean-to on two oars, sea chest (starting-wreck pack 01)", "block": 0.8},
+  {"id": "cargo_trail", "pos": [54, 12], "kind": "cargo_trail", "note": "casks, crates, sacks and oars spilled from the wreck toward the surf"},
+  {"id": "basalt_reef", "pos": [45, 40], "kind": "basalt_reef", "note": "low hexagonal basalt columns at the tideline, wrack-brown foot (starting-wreck pack 01)"},
+  {"id": "strandline_wrack", "pos": [48, 74], "kind": "wrack_heap", "note": "kelp and bladderwrack heaped on the strandline: Ballywrack's name"},
+  {"id": "fish_weir", "pos": [86.5, 97.7], "kind": "fish_weir", "note": "half-drowned stake-and-wattle weir across the channel, torn open in the middle; the catwalk is the crossing (living-sea pack 01/02)"},
+  {"id": "galley_ribs", "pos": [72, 112], "kind": "galley_ribs", "note": "ribs, keel and stem post of an older wreck listing on the far bank (living-sea pack 01)"},
+  {"id": "second_hulk", "pos": [92, 158], "kind": "hulk", "note": "the stove-in hull of a second ship, the Barnacle Hulk's clearing (bestiary: hull clearings 8 m+)", "yaw": -20},
+  {"id": "round_tower", "pos": [141, 151], "kind": "round_tower", "note": "the broken round tower on the knoll, seen from the whole strand (dunes pack 01, living-sea pack 01)", "block": 3.2},
+  {"id": "rag_tree", "pos": [146, 150], "kind": "rag_tree", "note": "wind-bent hawthorn hung with rags (starting-wreck pack 02)", "block": 0.6},
+  {"id": "waypoint_cairn", "pos": [156, 136], "kind": "cairn", "note": "cairn of flat beach stones by the path (starting-wreck pack 02)", "block": 0.9},
+  {"id": "machair_sandbar", "pos": [196, 183], "kind": "sandbar", "note": "Merrow's sandbar at the reed edge, melee-reachable (bestiary)"},
+  {"id": "herald_banner", "pos": [232, 138], "kind": "banner_spar", "note": "the Wrack Herald's fleet banner on a mast-spar at the channel head (bestiary)", "block": 0.5},
+  {"id": "booley_west", "pos": [180, 180], "kind": "booley_ruin", "note": "roofless booley hut on the machair edge (Act 1 reference: booley huts of sod and stone)", "block": 2.3},
+  {"id": "booley_east", "pos": [218, 156], "kind": "booley_ruin", "note": "second booley ruin, cover beside the machair east pack", "block": 2.3},
+  {"id": "cliff_cairn", "pos": [212, 180], "kind": "cairn", "note": "cairn at the foot of the cliff path up to Ballywrack", "block": 0.9},
+  {"id": "basalt_cliff", "pos": [196, 232], "kind": "basalt_cliff", "note": "columnar basalt cliff face with a dyke, below the clifftop (act 1 geology reference)"},
+  {"id": "ballywrack_gate", "pos": [238, 258], "kind": "town_gate", "note": "the clachan's bawn gate on the clifftop: exit to Ballywrack (Ballywrack pack)"}
+ ],
+ "lights": [
+  {"pos": [68, 15], "height": 0.7, "color": [1.0, 0.52, 0.22], "energy": 3.2, "range": 13, "why": "castaway fire"},
+  {"pos": [148, 140.6], "height": 1.6, "color": [1.0, 0.6, 0.3], "energy": 1.6, "range": 7, "why": "waypoint ember (PLACEHOLDER)"},
+  {"pos": [143.9, 148.6], "height": 3.4, "color": [1.0, 0.5, 0.2], "energy": 2.0, "range": 11, "why": "fire in the round tower's door (someone sheltered there)"},
+  {"pos": [232, 140], "height": 2.2, "color": [0.55, 0.85, 0.6], "energy": 1.2, "range": 6, "why": "Sluagh witch-light on the herald's banner (hostile green)"},
+  {"pos": [238, 258], "height": 2.6, "color": [1.0, 0.55, 0.25], "energy": 3.0, "range": 14, "why": "Ballywrack gate lantern"}
+ ],
+ "obstacles": [
+  [44.6, 19.6, 1.9],
+  [46.0, 22.2, 1.9],
+  [47.3, 24.7, 1.9],
+  [48.7, 27.3, 1.9],
+  [50.0, 29.8, 1.9],
+  [51.4, 32.4, 1.9],
+  [94.6, 151.0, 2.2],
+  [93.5, 153.8, 2.2],
+  [92.5, 156.6, 2.2],
+  [91.5, 159.4, 2.2],
+  [90.5, 162.2, 2.2],
+  [89.4, 165.0, 2.2]
+ ],
+ "plan_blocked_rgb": [70, 72, 52],
+ "plan_legend": [
+  [[126, 110, 84], "walkable sand, slack and machair"],
+  [[70, 72, 52], "marram dunes and cliff (blocked)"],
+  [[20, 26, 40], "sea and living sea channels (blocked)"],
+  [[150, 112, 70], "crossings: weir catwalk, fallen mast, planks"]
+ ],
+ "preview_shots": [
+  ["entrance", 62, 10],
+  ["wreck", 54, 24],
+  ["strand", 52, 50],
+  ["strand_bight", 52, 66],
+  ["weir", 84, 96],
+  ["dune_hollow", 112, 112],
+  ["hulk_wreck", 98, 150],
+  ["dune_rise", 130, 126],
+  ["tower_knoll_waypoint", 150, 140],
+  ["fallen_mast", 164, 158],
+  ["machair", 196, 168],
+  ["herald_inlet", 226, 144],
+  ["cliff_path", 216, 212],
+  ["clifftop_exit", 232, 250]
+ ]
+}

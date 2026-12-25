@@ -37,6 +37,18 @@ def seg_dist(px, py, ax, ay, bx, by):
     return np.sqrt(dx * dx + dy * dy), t
 
 
+def in_polygon(gx, gy, poly):
+    """Even-odd point-in-polygon on the grid (the sea's shoreline polygon)."""
+    inside = np.zeros(gx.shape, bool)
+    n = len(poly)
+    for i in range(n):
+        (ax, ay), (bx, by) = poly[i], poly[(i + 1) % n]
+        cross = (ay > gy) != (by > gy)
+        xint = ax + (gy - ay) * (bx - ax) / ((by - ay) if by != ay else 1e-9)
+        inside ^= cross & (gx < xint)
+    return inside
+
+
 def masks(z):
     x0, y0, x1, y1 = z["bounds"]
     c = z["cell"]
@@ -56,6 +68,9 @@ def masks(z):
     for pl in z["pools"]:
         for cx, cy, r in pl["circles"]:
             pool |= (gx - cx) ** 2 + (gy - cy) ** 2 <= r * r
+    if "sea" in z:
+        # The open sea (Act 1 coast) is blocked water like a pool, with no crossings.
+        pool |= in_polygon(gx, gy, z["sea"]["polygon"])
     plank = np.zeros(gx.shape, bool)
     for t in z["togher"]:
         d, _ = seg_dist(gx, gy, *t["from"], *t["to"])
@@ -145,7 +160,7 @@ def draw(z, gx, gy, walk, pool, plank, floor, out_png, lines):
     img = Image.new("RGB", (int(W), int(H)), (24, 24, 28))
     # base map, one pixel per cell then scaled up
     rgb = np.zeros(floor.shape + (3,), np.uint8)
-    rgb[:] = (28, 44, 32)  # dense oak/holly wood: blocked
+    rgb[:] = tuple(z.get("plan_blocked_rgb", (28, 44, 32)))  # blocked (wood, or city plots)
     rgb[walk] = (126, 110, 84)  # walkable ground
     rgb[walk & pool & ~plank] = (20, 26, 40)  # black pools
     rgb[pool & ~walk] = (20, 26, 40)
@@ -188,12 +203,25 @@ def draw(z, gx, gy, walk, pool, plank, floor, out_png, lines):
     d.line(corners + [corners[0]], fill=(120, 200, 230), width=2)
     lab = to_px(z, wx + 2, wy + 24)
     d.text(lab, "one screen at the game camera\n(32 x 31 m of ground)", font=fs, fill=(120, 200, 230))
-    # chokepoints
-    for name, label in (("plashing_gap", "plashing gap 2.6 m"),):
-        p = [q for q in z["paths"] if q["name"] == name][0]["points"]
-        m = to_px(z, (p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2)
+    # city walls and mural towers (Act 4)
+    city = z.get("city", {})
+    for wall in city.get("walls", []):
+        pts = [to_px(z, *q) for q in wall["points"]]
+        d.line(pts, fill=(150, 146, 140), width=int(wall["thickness"] * PX))
+    for tx, ty in city.get("towers", []):
+        x, y = to_px(z, tx, ty)
+        d.ellipse([x - 3.5 * PX, y - 3.5 * PX, x + 3.5 * PX, y + 3.5 * PX], fill=(150, 146, 140))
+    # chokepoints: listed in the layout, or Doirewood's plashing gap
+    chokes = z.get("chokepoints")
+    if chokes is None:
+        chokes = []
+        for name, label in (("plashing_gap", "plashing gap 2.6 m"),):
+            p = [q for q in z["paths"] if q["name"] == name][0]["points"]
+            chokes.append({"pos": [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2], "label": label, "dx": -130})
+    for ch in chokes:
+        m = to_px(z, *ch["pos"])
         d.rectangle([m[0] - 12, m[1] - 12, m[0] + 12, m[1] + 12], outline=(120, 230, 255), width=3)
-        d.text((m[0] - 130, m[1] + 4), label, font=f, fill=(120, 230, 255))
+        d.text((m[0] + ch.get("dx", 15), m[1] + 4), ch["label"], font=f, fill=(120, 230, 255))
     for t in z["togher"]:
         m = to_px(z, (t["from"][0] + t["to"][0]) / 2, (t["from"][1] + t["to"][1]) / 2)
         d.rectangle([m[0] - 8, m[1] - 8, m[0] + 8, m[1] + 8], outline=(120, 230, 255), width=2)
@@ -210,7 +238,8 @@ def draw(z, gx, gy, walk, pool, plank, floor, out_png, lines):
         d.ellipse([x - r, y - r, x + r, y + r], outline=col, width=3)
         d.text((x - 6, y - 8), f"{i}", font=fb, fill=col)
     # markers
-    for key, col, txt in (("entrance", (120, 220, 255), "ENTRANCE"), ("waypoint", (255, 160, 70), "WAYPOINT + SAVE"), ("exit", (120, 255, 160), "EXIT to Kilfarrow")):
+    nxt = z["markers"]["exit_next_zone"].split("_", 1)[-1].replace("_", " ").title()
+    for key, col, txt in (("entrance", (120, 220, 255), "ENTRANCE"), ("waypoint", (255, 160, 70), "WAYPOINT + SAVE"), ("exit", (120, 255, 160), f"EXIT to {nxt}")):
         x, y = to_px(z, *z["markers"][key])
         tx = x + 13 if key != "exit" else x - 150
         d.polygon([(x, y - 11), (x + 11, y), (x, y + 11), (x - 11, y)], fill=col, outline=(0, 0, 0))
@@ -223,7 +252,7 @@ def draw(z, gx, gy, walk, pool, plank, floor, out_png, lines):
     d.text((MARGIN_L, 18), f"{z['display_name']} (Act {z['act']}) level plan, {x1 - x0} x {y1 - y0} m, north up, 10 m grid", font=ft, fill=(240, 240, 240))
     lx = MARGIN_L + (x1 - x0) * PX + 20
     ly = MARGIN_T
-    legend = [
+    legend = [(tuple(c), t) for c, t in z.get("plan_legend", [])] or [
         ((126, 110, 84), "walkable ground (paths, clearings)"),
         ((28, 44, 32), "dense oak/holly wood on raised banks (blocked)"),
         ((20, 26, 40), "black pools (blocked, Bog Body heals)"),
