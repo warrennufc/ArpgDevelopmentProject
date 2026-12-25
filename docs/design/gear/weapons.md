@@ -151,7 +151,7 @@ The Solasi are invented, so the staff and wand have **no period source**. Their 
 
 - **Size:** 39.5 cm overall. The rod is 2.2 cm thick, or 2.6 cm at the wrap. The head is 10 cm long and 5 cm wide. Today's 5 cm crystal is only 3 px, too small to identify the line.
 - **Silhouette:** a thin rod ending in a clear knob. The rod alone is about 1 px, so the head and the lantern identify the setup together.
-- **Sockets:** `grip_main` 12 cm from the butt, `tip` at the point of the splinter. The wrap covers 3 to 21 cm, which suits either a closed fist or the pinch in spec 0004.
+- **Sockets:** `grip_main` 12 cm from the butt, `tip` at the point of the splinter. The wrap covers 3 to 18 cm, leaving 5 cm of bare rod for the +Skill glyph below a magic collar. It suits either a closed fist or the pinch in spec 0004.
 - **Triangles:** 500.
 
 ### Lantern focus
@@ -176,8 +176,8 @@ The Solasi are invented, so the staff and wand have **no period source**. Their 
 | 2 | **Ash Staff:** new model with a straight ash haft and iron ring | **Ash Wand:** new model with a turned rod and iron cage | **Horn Lantern:** new model with four yellowed horn panes |
 | 3 | **Rowan Staff:** redder dark wood, bronze ring | **Rowan Wand:** redder dark wood, bronze cage | **Bronze Lantern:** the frame turns to dull bronze |
 | 4 | **Ogham Staff:** new model with a thicker ring and a ladder of deep notches from 122 to 148 cm, leaving the top of the haft plain | **Ogham Wand:** new model with a plain four-bar cage and ogham strokes stitched into the wrap | **Ogham Lantern:** new model with notched corner posts and first starglass |
-| 5 | **Solasi Staff:** knotwork ring, dark glyph cloth under the collar | **Solasi Wand:** plain cage, dark glyph cloth wrap, knotwork cut into the butt | **Solasi Lantern:** knotwork corner posts, plain base |
-| 6 | **Saffron Staff:** new model with a heavy double-strand ring; faded oat-coloured cloth, not orange | **Saffron Wand:** double-strand cage, oat cloth wrap | **Saffron Lantern:** double-strand frame; oat cloth tied to the carrying ring |
+| 5 | **Solasi Staff:** knotwork ring, dark glyph cloth from 122 to 148 cm, above the fixed bronze collar | **Solasi Wand:** plain cage, dark glyph cloth wrap, knotwork cut into the butt | **Solasi Lantern:** knotwork corner posts, plain base |
+| 6 | **Saffron Staff:** new model with a heavy double-strand ring; faded oat-coloured cloth over the same stretch, not orange | **Saffron Wand:** double-strand cage, oat cloth wrap | **Saffron Lantern:** double-strand frame; oat cloth tied to the carrying ring |
 
 ## Rarity and mod marks
 
@@ -192,7 +192,7 @@ The magic and rare positions below stay plain on every common weapon at every ba
 | Skeans | Blade root plate, 6.5 cm long | Etched panel, 12.5 cm along the blade | Pommel or blade back | Along the cutting edge | Flat of the blade |
 | Staff | Collar below the ring | Knotwork sleeve under the ring | Ring | Shard and inside of the ring | Haft just below the ring |
 | Wand | Collar below the cage | Knotwork cast over the whole 10 cm cage | Cage | Splinter | Rod, just above the wrap |
-| Lantern | Band round the cap | Pierced panel on the front frame | Cap and frame | None | Base rim, facing out |
+| Lantern | Band round the cap | Pierced panel on the front frame, between the corner posts | Cap and frame | None | Base rim, facing out |
 
 **The skeans' marks are often too small to see.** The blade is 3.6 cm wide, about 2 px, so both marks are at most 2 px across even side-on, below README rule 1. When the skeans point at the camera, the whole weapon shows only 2 to 9 px, and the plate and panel shrink to about 1 and 3 px. PROPOSED: accept this, judge them only where the blade shows (check 7), and let the label and tooltip carry rarity in the other facings.
 
