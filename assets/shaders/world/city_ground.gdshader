@@ -16,6 +16,8 @@ uniform vec3 wet_tint : source_color = vec3(0.7, 0.65, 0.62);
 // The fallen star: plan centre (world x, z) and the radii of its crater.
 uniform vec2 star_center = vec2(0.0, 0.0);
 uniform vec2 star_radii = vec2(0.0, 0.0);
+// How much of the hollows stays dry: higher means fewer, smaller puddles.
+uniform float puddle_level = 0.6;
 uniform vec3 star_color : source_color = vec3(0.5, 0.68, 1.0);
 uniform float star_energy = 1.25;
 
@@ -99,8 +101,8 @@ void fragment() {
 	float wet = clamp(COLOR.a + (big - 0.5) * 0.25 + joint * paved * 0.25, 0.0, 1.0);
 	// Standing water in the street's hollows: dark, flat and mirror-bright.
 	float hollow = fbm(p * 0.16 + 51.0) + (fine - 0.5) * 0.08 + joint * 0.05;
-	float puddle = smoothstep(0.6, 0.64, hollow) * smoothstep(0.5, 0.9, UV2.x);
-	wet = max(wet, smoothstep(0.52, 0.62, hollow) * paved * 0.75);
+	float puddle = smoothstep(puddle_level, puddle_level + 0.04, hollow) * smoothstep(0.5, 0.9, UV2.x);
+	wet = max(wet, smoothstep(puddle_level - 0.08, puddle_level + 0.02, hollow) * paved * 0.75);
 	col = mix(col, col * wet_tint * 0.7, wet * 0.6);
 	col = mix(col, vec3(0.03, 0.03, 0.034), puddle * 0.8);
 	vec2 slope = vec2(fine - 0.5, big - 0.5) * 0.35;
