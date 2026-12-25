@@ -101,6 +101,13 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [
 - in a run without a `style`, a hand does not get back level with the pelvis, swings less than 30 cm fore and aft, or comes within 8 cm of the body's middle line;
 - the chest twists more than 50 degrees against the pelvis, the pelvis is off straight ahead by more than 1 degree on average, or the right foot lands outside phase 0.44 to 0.56.
 
+**Dodge timing for Gameplay (#57).** Where the hero is, when it can be hit, when Leap lands its hit and when control comes back are rules, so they run on physics ticks. Keep a tick count of your own from the press, and read the `HeroDodge` that `play_dodge()` returns with it:
+
+- Move the capsule by `travel(now) - travel(before)` each tick. `now` is ticks since the press times the tick length, never `dodge.seconds`: once `advance` runs from `_process`, that clock follows drawn frames.
+- `events()` gives each named moment in seconds from the press. `invulnerable_start` and `invulnerable_end` are 0 to 0.25 for Dash and 0 to 0.167 for Blink (its end is the `appear` moment). Leap has none.
+- From `cancel_from()` on, a held move key ends the dodge. The hero then builds up its run from zero speed (spec 0001).
+- Use the `dodge_event` signal and `can_cancel()` for looks and sound only.
+
 ## Keyed clips on the captured base
 
 Where no open library has the move, it is keyed in code on top of a captured loop, so breathing and weight shift keep running underneath.

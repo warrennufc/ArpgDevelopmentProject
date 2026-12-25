@@ -205,7 +205,7 @@
     "Left": [{"from": 0, "to": 0.1667, "at": 0, "heel": [[0, 0], [0.07, 0], [0.167, 34, 400]]}],
     "Right": [{"from": 0, "to": 0.134, "at": 0, "heel": [[0, 0], [0.05, 4], [0.134, 42, 500]], "out": 0.06}]
    },
-   "events": {"vanish": 0.15},
+   "events": {"invulnerable_start": 0.0, "vanish": 0.15},
    "cancel_from": 0.1667,
    "ends_standing": false
   },
@@ -227,7 +227,7 @@
     "head": [[0, -4], [0.15, 3], [0.38, -3], [0.6, 0]]
    },
    "plants": {"Left": [{"from": 0, "to": 0.65, "at": 0}], "Right": [{"from": 0, "to": 0.65, "at": 0}]},
-   "events": {"appear": 0.0, "foot_plant_left": 0.0, "foot_plant_right": 0.0},
+   "events": {"appear": 0.0, "invulnerable_end": 0.0, "foot_plant_left": 0.0, "foot_plant_right": 0.0},
    "cancel_from": 0.1,
    "arms": {
     "Left": {

@@ -2,6 +2,10 @@ class_name HeroDodge
 extends RefCounted
 ## One dodge being played: which clip is on, where along its path the capsule
 ## should be, and when each named moment comes.
+##
+## Rules (travel, invulnerability, hits, cancelling) belong on physics ticks: read
+## travel(), events() and cancel_from() with a tick count of your own. seconds,
+## can_cancel() and reached follow the animator, which may run on drawn frames.
 
 ## A named moment of the clip was reached.
 signal reached(event: StringName)

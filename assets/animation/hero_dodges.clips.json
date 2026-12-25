@@ -431,6 +431,7 @@
    ]
   },
   "events": {
+   "invulnerable_start": 0.0,
    "vanish": 0.15
   },
   "cancel_from": 0.1667,
@@ -478,6 +479,7 @@
   },
   "events": {
    "appear": 0.0,
+   "invulnerable_end": 0.0,
    "foot_plant_left": 0.0,
    "foot_plant_right": 0.0
   },

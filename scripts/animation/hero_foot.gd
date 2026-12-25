@@ -106,6 +106,9 @@ func rebase(
 	if delta > 0.0:
 		_roll_velocity = _foot_speed - _turn_rate(old_foot, clip.foot, delta)
 		_toe_velocity = _toe_speed - _turn_rate(old_toes, clip.toes, delta)
+	# A foot let go on this very tick leaves from the new clip, not the old one.
+	_last_clip = clip_position
+	_last_clip_height = clip_height
 	_take_offset()
 
 

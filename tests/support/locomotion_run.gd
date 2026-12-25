@@ -103,14 +103,23 @@ func free_scene() -> void:
 
 
 func run(scenario: StringName, rate: int) -> void:
-	var length: float = LocomotionScenarios.LENGTHS[scenario]
+	run_inputs(
+		LocomotionScenarios.LENGTHS[scenario],
+		rate,
+		func(t: float, delta: float) -> LocomotionScenarios.Inputs:
+			return LocomotionScenarios.inputs_for(scenario, t, delta)
+	)
+
+
+## Runs any inputs: inputs_for(t, delta) gives those of the tick that starts at t.
+func run_inputs(length: float, rate: int, inputs_for: Callable) -> void:
 	var delta := 1.0 / rate
 	seconds = length
 	var replied := false
 	_read_pose()
 	for tick in int(length * rate):
 		var t := tick * delta
-		var inputs := LocomotionScenarios.inputs_for(scenario, t + 0.0001, delta)
+		var inputs: LocomotionScenarios.Inputs = inputs_for.call(t + 0.0001, delta)
 		var start := Time.get_ticks_usec()
 		capsule.drive(animator, inputs, delta)
 		microseconds += Time.get_ticks_usec() - start
