@@ -980,14 +980,206 @@ size = Vector3(24, 3, 1.2)
 height = 2.2
 radius = 0.4
 
-[sub_resource type="Curve" id="Curve_wrnds"]
+[sub_resource type="Gradient" id="Gradient_wrnds"]
+offsets = PackedFloat32Array(0, 1, 0.25)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_h0ko0"]
+gradient = SubResource("Gradient_wrnds")
+
+[sub_resource type="Curve" id="Curve_b2dea"]
+_data = [Vector2(0, 0.3), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_ob1dv"]
+curve = SubResource("Curve_b2dea")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_0ibtf"]
+emission_shape = 3
+emission_box_extents = Vector3(5, 0.3, 5)
+direction = Vector3(0.8944272, 0.4472136, 0)
+spread = 25.0
+initial_velocity_min = 0.44721362
+initial_velocity_max = 0.98386997
+gravity = Vector3(0, 0, 0)
+scale_min = 0.6
+scale_max = 1.4
+scale_curve = SubResource("CurveTexture_ob1dv")
+color_ramp = SubResource("GradientTexture1D_h0ko0")
+
+[sub_resource type="Gradient" id="Gradient_g4jsv"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_6grxc"]
+gradient = SubResource("Gradient_g4jsv")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ogp4q"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.75, 0.78, 0.8, 0.14)
+albedo_texture = SubResource("GradientTexture2D_6grxc")
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="QuadMesh_5gqc3"]
+material = SubResource("StandardMaterial3D_ogp4q")
+size = Vector2(2.2, 2.2)
+
+[sub_resource type="Gradient" id="Gradient_qje1h"]
+offsets = PackedFloat32Array(0, 1, 0.25)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_8qveh"]
+gradient = SubResource("Gradient_qje1h")
+
+[sub_resource type="Curve" id="Curve_5e6ak"]
+_data = [Vector2(0, 0.3), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_2dxyr"]
+curve = SubResource("Curve_5e6ak")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_2gioa"]
+emission_shape = 3
+emission_box_extents = Vector3(5, 0.3, 5)
+direction = Vector3(0.8944272, 0.4472136, 0)
+spread = 25.0
+initial_velocity_min = 0.44721362
+initial_velocity_max = 0.98386997
+gravity = Vector3(0, 0, 0)
+scale_min = 0.6
+scale_max = 1.4
+scale_curve = SubResource("CurveTexture_2dxyr")
+color_ramp = SubResource("GradientTexture1D_8qveh")
+
+[sub_resource type="Gradient" id="Gradient_3heyv"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_16c10"]
+gradient = SubResource("Gradient_3heyv")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0mjqr"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.75, 0.78, 0.8, 0.14)
+albedo_texture = SubResource("GradientTexture2D_16c10")
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="QuadMesh_v24ln"]
+material = SubResource("StandardMaterial3D_0mjqr")
+size = Vector2(2.2, 2.2)
+
+[sub_resource type="Gradient" id="Gradient_cypxu"]
+offsets = PackedFloat32Array(0, 1, 0.25)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_me4sx"]
+gradient = SubResource("Gradient_cypxu")
+
+[sub_resource type="Curve" id="Curve_galpe"]
+_data = [Vector2(0, 0.3), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_51xnf"]
+curve = SubResource("Curve_galpe")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_5362i"]
+emission_shape = 3
+emission_box_extents = Vector3(5, 0.3, 5)
+direction = Vector3(0.8944272, 0.4472136, 0)
+spread = 25.0
+initial_velocity_min = 0.44721362
+initial_velocity_max = 0.98386997
+gravity = Vector3(0, 0, 0)
+scale_min = 0.6
+scale_max = 1.4
+scale_curve = SubResource("CurveTexture_51xnf")
+color_ramp = SubResource("GradientTexture1D_me4sx")
+
+[sub_resource type="Gradient" id="Gradient_xukxo"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_fh2v0"]
+gradient = SubResource("Gradient_xukxo")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_l4472"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.75, 0.78, 0.8, 0.14)
+albedo_texture = SubResource("GradientTexture2D_fh2v0")
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="QuadMesh_5uj2u"]
+material = SubResource("StandardMaterial3D_l4472")
+size = Vector2(2.2, 2.2)
+
+[sub_resource type="Gradient" id="Gradient_pirbw"]
+offsets = PackedFloat32Array(0, 1, 0.25)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_h8sga"]
+gradient = SubResource("Gradient_pirbw")
+
+[sub_resource type="Curve" id="Curve_c6jrf"]
+_data = [Vector2(0, 0.3), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_edrcp"]
+curve = SubResource("Curve_c6jrf")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_jr5s8"]
+emission_shape = 3
+emission_box_extents = Vector3(5, 0.3, 5)
+direction = Vector3(0.8944272, 0.4472136, 0)
+spread = 25.0
+initial_velocity_min = 0.44721362
+initial_velocity_max = 0.98386997
+gravity = Vector3(0, 0, 0)
+scale_min = 0.6
+scale_max = 1.4
+scale_curve = SubResource("CurveTexture_edrcp")
+color_ramp = SubResource("GradientTexture1D_h8sga")
+
+[sub_resource type="Gradient" id="Gradient_vxssd"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_ytdxk"]
+gradient = SubResource("Gradient_vxssd")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5p2lb"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.75, 0.78, 0.8, 0.14)
+albedo_texture = SubResource("GradientTexture2D_ytdxk")
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="QuadMesh_l5dd6"]
+material = SubResource("StandardMaterial3D_5p2lb")
+size = Vector2(2.2, 2.2)
+
+[sub_resource type="Curve" id="Curve_xdtye"]
 _data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.2, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
 point_count = 3
 
-[sub_resource type="CurveTexture" id="CurveTexture_h0ko0"]
-curve = SubResource("Curve_wrnds")
+[sub_resource type="CurveTexture" id="CurveTexture_yhotx"]
+curve = SubResource("Curve_xdtye")
 
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_b2dea"]
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_t10rq"]
 emission_shape = 3
 emission_box_extents = Vector3(0.22, 0.05, 0.22)
 direction = Vector3(0, 1, 0)
@@ -995,30 +1187,30 @@ spread = 35.0
 initial_velocity_min = 0.5
 initial_velocity_max = 1.2
 gravity = Vector3(0, 0, 0)
-scale_curve = SubResource("CurveTexture_h0ko0")
+scale_curve = SubResource("CurveTexture_yhotx")
 turbulence_enabled = true
 turbulence_noise_strength = 0.6
 turbulence_noise_speed_random = 0.3
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ob1dv"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mfwk2"]
 transparency = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
 albedo_color = Color(1, 0.45, 0.14, 1)
 billboard_mode = 3
 
-[sub_resource type="QuadMesh" id="QuadMesh_0ibtf"]
-material = SubResource("StandardMaterial3D_ob1dv")
+[sub_resource type="QuadMesh" id="QuadMesh_8cqll"]
+material = SubResource("StandardMaterial3D_mfwk2")
 size = Vector2(0.16, 0.16)
 
-[sub_resource type="Curve" id="Curve_g4jsv"]
+[sub_resource type="Curve" id="Curve_a6rdd"]
 _data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.2, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
 point_count = 3
 
-[sub_resource type="CurveTexture" id="CurveTexture_6grxc"]
-curve = SubResource("Curve_g4jsv")
+[sub_resource type="CurveTexture" id="CurveTexture_12htd"]
+curve = SubResource("Curve_a6rdd")
 
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_ogp4q"]
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_f8vrn"]
 emission_shape = 3
 emission_box_extents = Vector3(0.35, 0.2, 0.35)
 direction = Vector3(0.22485952, 0.97439116, 0)
@@ -1026,37 +1218,37 @@ spread = 35.0
 initial_velocity_min = 0.6670832
 initial_velocity_max = 1.6009997
 gravity = Vector3(0, 0, 0)
-scale_curve = SubResource("CurveTexture_6grxc")
+scale_curve = SubResource("CurveTexture_12htd")
 turbulence_enabled = true
 turbulence_noise_strength = 0.6
 turbulence_noise_speed_random = 0.3
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5gqc3"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ibm8t"]
 transparency = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
 albedo_color = Color(1, 0.5, 0.18, 1)
 billboard_mode = 3
 
-[sub_resource type="QuadMesh" id="QuadMesh_qje1h"]
-material = SubResource("StandardMaterial3D_5gqc3")
+[sub_resource type="QuadMesh" id="QuadMesh_b2wo6"]
+material = SubResource("StandardMaterial3D_ibm8t")
 size = Vector2(0.035, 0.035)
 
-[sub_resource type="Gradient" id="Gradient_8qveh"]
+[sub_resource type="Gradient" id="Gradient_qnua5"]
 offsets = PackedFloat32Array(0, 1, 0.25)
 colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1)
 
-[sub_resource type="GradientTexture1D" id="GradientTexture1D_5e6ak"]
-gradient = SubResource("Gradient_8qveh")
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_ashs1"]
+gradient = SubResource("Gradient_qnua5")
 
-[sub_resource type="Curve" id="Curve_2dxyr"]
+[sub_resource type="Curve" id="Curve_214nu"]
 _data = [Vector2(0, 0.3), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
 point_count = 2
 
-[sub_resource type="CurveTexture" id="CurveTexture_2gioa"]
-curve = SubResource("Curve_2dxyr")
+[sub_resource type="CurveTexture" id="CurveTexture_sdb2n"]
+curve = SubResource("Curve_214nu")
 
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_3heyv"]
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_vi4ev"]
 emission_shape = 3
 emission_box_extents = Vector3(0.4, 0.6, 0.4)
 direction = Vector3(0.5454546, 0.8181819, 0.1818182)
@@ -1066,45 +1258,45 @@ initial_velocity_max = 1.2099999
 gravity = Vector3(0, 0, 0)
 scale_min = 0.6
 scale_max = 1.4
-scale_curve = SubResource("CurveTexture_2gioa")
-color_ramp = SubResource("GradientTexture1D_5e6ak")
+scale_curve = SubResource("CurveTexture_sdb2n")
+color_ramp = SubResource("GradientTexture1D_ashs1")
 
-[sub_resource type="Gradient" id="Gradient_16c10"]
+[sub_resource type="Gradient" id="Gradient_6b5gw"]
 colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
 
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_0mjqr"]
-gradient = SubResource("Gradient_16c10")
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_cbywe"]
+gradient = SubResource("Gradient_6b5gw")
 fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_v24ln"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_h8hvy"]
 transparency = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
 albedo_color = Color(0.34, 0.33, 0.33, 0.35)
-albedo_texture = SubResource("GradientTexture2D_0mjqr")
+albedo_texture = SubResource("GradientTexture2D_cbywe")
 billboard_mode = 3
 
-[sub_resource type="QuadMesh" id="QuadMesh_cypxu"]
-material = SubResource("StandardMaterial3D_v24ln")
+[sub_resource type="QuadMesh" id="QuadMesh_7p106"]
+material = SubResource("StandardMaterial3D_h8hvy")
 size = Vector2(1.4, 1.4)
 
-[sub_resource type="Gradient" id="Gradient_me4sx"]
+[sub_resource type="Gradient" id="Gradient_nbs0h"]
 offsets = PackedFloat32Array(0, 1, 0.25)
 colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1)
 
-[sub_resource type="GradientTexture1D" id="GradientTexture1D_galpe"]
-gradient = SubResource("Gradient_me4sx")
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_ypy7l"]
+gradient = SubResource("Gradient_nbs0h")
 
-[sub_resource type="Curve" id="Curve_51xnf"]
+[sub_resource type="Curve" id="Curve_rvr3h"]
 _data = [Vector2(0, 0.3), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
 point_count = 2
 
-[sub_resource type="CurveTexture" id="CurveTexture_5362i"]
-curve = SubResource("Curve_51xnf")
+[sub_resource type="CurveTexture" id="CurveTexture_6oibo"]
+curve = SubResource("Curve_rvr3h")
 
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_xukxo"]
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_phqtn"]
 emission_shape = 3
 emission_box_extents = Vector3(1.2, 0.8, 1.2)
 direction = Vector3(0.6471502, 0.73960024, 0.18490006)
@@ -1114,38 +1306,38 @@ initial_velocity_max = 1.189832
 gravity = Vector3(0, 0, 0)
 scale_min = 0.6
 scale_max = 1.4
-scale_curve = SubResource("CurveTexture_5362i")
-color_ramp = SubResource("GradientTexture1D_galpe")
+scale_curve = SubResource("CurveTexture_6oibo")
+color_ramp = SubResource("GradientTexture1D_ypy7l")
 
-[sub_resource type="Gradient" id="Gradient_fh2v0"]
+[sub_resource type="Gradient" id="Gradient_cii04"]
 colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
 
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_l4472"]
-gradient = SubResource("Gradient_fh2v0")
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_ijmpv"]
+gradient = SubResource("Gradient_cii04")
 fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5uj2u"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1ub5d"]
 transparency = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
 albedo_color = Color(0.34, 0.33, 0.33, 0.3)
-albedo_texture = SubResource("GradientTexture2D_l4472")
+albedo_texture = SubResource("GradientTexture2D_ijmpv")
 billboard_mode = 3
 
-[sub_resource type="QuadMesh" id="QuadMesh_pirbw"]
-material = SubResource("StandardMaterial3D_5uj2u")
+[sub_resource type="QuadMesh" id="QuadMesh_tqlsw"]
+material = SubResource("StandardMaterial3D_1ub5d")
 size = Vector2(2, 2)
 
-[sub_resource type="Curve" id="Curve_h8sga"]
+[sub_resource type="Curve" id="Curve_ct0p3"]
 _data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.2, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
 point_count = 3
 
-[sub_resource type="CurveTexture" id="CurveTexture_c6jrf"]
-curve = SubResource("Curve_h8sga")
+[sub_resource type="CurveTexture" id="CurveTexture_18r7d"]
+curve = SubResource("Curve_ct0p3")
 
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_edrcp"]
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_g6bhw"]
 emission_shape = 3
 emission_box_extents = Vector3(1.5, 1.5, 1.5)
 direction = Vector3(0, 1, 0)
@@ -1153,222 +1345,30 @@ spread = 35.0
 initial_velocity_min = 0.15
 initial_velocity_max = 0.36
 gravity = Vector3(0, 0, 0)
-scale_curve = SubResource("CurveTexture_c6jrf")
+scale_curve = SubResource("CurveTexture_18r7d")
 turbulence_enabled = true
 turbulence_noise_strength = 0.6
 turbulence_noise_speed_random = 0.3
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jr5s8"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i11ki"]
 transparency = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
 albedo_color = Color(0.45, 0.9, 0.5, 1)
 billboard_mode = 3
 
-[sub_resource type="QuadMesh" id="QuadMesh_vxssd"]
-material = SubResource("StandardMaterial3D_jr5s8")
-size = Vector2(0.05, 0.05)
-
-[sub_resource type="Gradient" id="Gradient_ytdxk"]
-offsets = PackedFloat32Array(0, 1, 0.25)
-colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1)
-
-[sub_resource type="GradientTexture1D" id="GradientTexture1D_5p2lb"]
-gradient = SubResource("Gradient_ytdxk")
-
-[sub_resource type="Curve" id="Curve_l5dd6"]
-_data = [Vector2(0, 0.3), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
-point_count = 2
-
-[sub_resource type="CurveTexture" id="CurveTexture_xdtye"]
-curve = SubResource("Curve_l5dd6")
-
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_yhotx"]
-emission_shape = 3
-emission_box_extents = Vector3(5, 0.3, 5)
-direction = Vector3(0.8944272, 0.4472136, 0)
-spread = 25.0
-initial_velocity_min = 0.44721362
-initial_velocity_max = 0.98386997
-gravity = Vector3(0, 0, 0)
-scale_min = 0.6
-scale_max = 1.4
-scale_curve = SubResource("CurveTexture_xdtye")
-color_ramp = SubResource("GradientTexture1D_5p2lb")
-
-[sub_resource type="Gradient" id="Gradient_t10rq"]
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_mfwk2"]
-gradient = SubResource("Gradient_t10rq")
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(1, 0.5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8cqll"]
-transparency = 1
-shading_mode = 0
-vertex_color_use_as_albedo = true
-albedo_color = Color(0.75, 0.78, 0.8, 0.14)
-albedo_texture = SubResource("GradientTexture2D_mfwk2")
-billboard_mode = 3
-
-[sub_resource type="QuadMesh" id="QuadMesh_a6rdd"]
-material = SubResource("StandardMaterial3D_8cqll")
-size = Vector2(2.2, 2.2)
-
-[sub_resource type="Gradient" id="Gradient_12htd"]
-offsets = PackedFloat32Array(0, 1, 0.25)
-colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1)
-
-[sub_resource type="GradientTexture1D" id="GradientTexture1D_f8vrn"]
-gradient = SubResource("Gradient_12htd")
-
-[sub_resource type="Curve" id="Curve_ibm8t"]
-_data = [Vector2(0, 0.3), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
-point_count = 2
-
-[sub_resource type="CurveTexture" id="CurveTexture_b2wo6"]
-curve = SubResource("Curve_ibm8t")
-
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_qnua5"]
-emission_shape = 3
-emission_box_extents = Vector3(5, 0.3, 5)
-direction = Vector3(0.8944272, 0.4472136, 0)
-spread = 25.0
-initial_velocity_min = 0.44721362
-initial_velocity_max = 0.98386997
-gravity = Vector3(0, 0, 0)
-scale_min = 0.6
-scale_max = 1.4
-scale_curve = SubResource("CurveTexture_b2wo6")
-color_ramp = SubResource("GradientTexture1D_f8vrn")
-
-[sub_resource type="Gradient" id="Gradient_ashs1"]
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_214nu"]
-gradient = SubResource("Gradient_ashs1")
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(1, 0.5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sdb2n"]
-transparency = 1
-shading_mode = 0
-vertex_color_use_as_albedo = true
-albedo_color = Color(0.75, 0.78, 0.8, 0.14)
-albedo_texture = SubResource("GradientTexture2D_214nu")
-billboard_mode = 3
-
-[sub_resource type="QuadMesh" id="QuadMesh_vi4ev"]
-material = SubResource("StandardMaterial3D_sdb2n")
-size = Vector2(2.2, 2.2)
-
-[sub_resource type="Gradient" id="Gradient_6b5gw"]
-offsets = PackedFloat32Array(0, 1, 0.25)
-colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1)
-
-[sub_resource type="GradientTexture1D" id="GradientTexture1D_cbywe"]
-gradient = SubResource("Gradient_6b5gw")
-
-[sub_resource type="Curve" id="Curve_h8hvy"]
-_data = [Vector2(0, 0.3), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
-point_count = 2
-
-[sub_resource type="CurveTexture" id="CurveTexture_7p106"]
-curve = SubResource("Curve_h8hvy")
-
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_nbs0h"]
-emission_shape = 3
-emission_box_extents = Vector3(5, 0.3, 5)
-direction = Vector3(0.8944272, 0.4472136, 0)
-spread = 25.0
-initial_velocity_min = 0.44721362
-initial_velocity_max = 0.98386997
-gravity = Vector3(0, 0, 0)
-scale_min = 0.6
-scale_max = 1.4
-scale_curve = SubResource("CurveTexture_7p106")
-color_ramp = SubResource("GradientTexture1D_cbywe")
-
-[sub_resource type="Gradient" id="Gradient_ypy7l"]
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_rvr3h"]
-gradient = SubResource("Gradient_ypy7l")
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(1, 0.5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6oibo"]
-transparency = 1
-shading_mode = 0
-vertex_color_use_as_albedo = true
-albedo_color = Color(0.75, 0.78, 0.8, 0.14)
-albedo_texture = SubResource("GradientTexture2D_rvr3h")
-billboard_mode = 3
-
-[sub_resource type="QuadMesh" id="QuadMesh_phqtn"]
-material = SubResource("StandardMaterial3D_6oibo")
-size = Vector2(2.2, 2.2)
-
-[sub_resource type="Gradient" id="Gradient_cii04"]
-offsets = PackedFloat32Array(0, 1, 0.25)
-colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1)
-
-[sub_resource type="GradientTexture1D" id="GradientTexture1D_ijmpv"]
-gradient = SubResource("Gradient_cii04")
-
-[sub_resource type="Curve" id="Curve_1ub5d"]
-_data = [Vector2(0, 0.3), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
-point_count = 2
-
-[sub_resource type="CurveTexture" id="CurveTexture_tqlsw"]
-curve = SubResource("Curve_1ub5d")
-
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_ct0p3"]
-emission_shape = 3
-emission_box_extents = Vector3(5, 0.3, 5)
-direction = Vector3(0.8944272, 0.4472136, 0)
-spread = 25.0
-initial_velocity_min = 0.44721362
-initial_velocity_max = 0.98386997
-gravity = Vector3(0, 0, 0)
-scale_min = 0.6
-scale_max = 1.4
-scale_curve = SubResource("CurveTexture_tqlsw")
-color_ramp = SubResource("GradientTexture1D_ijmpv")
-
-[sub_resource type="Gradient" id="Gradient_18r7d"]
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_g6bhw"]
-gradient = SubResource("Gradient_18r7d")
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(1, 0.5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i11ki"]
-transparency = 1
-shading_mode = 0
-vertex_color_use_as_albedo = true
-albedo_color = Color(0.75, 0.78, 0.8, 0.14)
-albedo_texture = SubResource("GradientTexture2D_g6bhw")
-billboard_mode = 3
-
 [sub_resource type="QuadMesh" id="QuadMesh_4h3cp"]
 material = SubResource("StandardMaterial3D_i11ki")
-size = Vector2(2.2, 2.2)
+size = Vector2(0.05, 0.05)
 
-[node name="DrownedStrand" type="Node3D" unique_id=1432492217]
+[node name="DrownedStrand" type="Node3D" unique_id=210919663]
 metadata/zone_id = "act1_drowned_strand"
 metadata/act = 1
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2038518851]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1885140707]
 environment = SubResource("Environment_sm7et")
 
-[node name="DuskLight" type="DirectionalLight3D" parent="." unique_id=590814131]
+[node name="DuskLight" type="DirectionalLight3D" parent="." unique_id=1502765649]
 transform = Transform3D(-0.1736482, 0.5506975, -0.81644267, 0, 0.8290376, 0.5591929, 0.9848077, 0.097102836, -0.14396088, 0, 0, 0)
 light_color = Color(0.86, 0.84, 0.82, 1)
 light_energy = 0.62
@@ -1377,1029 +1377,1029 @@ shadow_enabled = true
 shadow_blur = 2.5
 directional_shadow_max_distance = 70.0
 
-[node name="Terrain" type="Node3D" parent="." unique_id=1675626011]
+[node name="Terrain" type="Node3D" parent="." unique_id=78385266]
 
-[node name="Chunk_0_-16" type="MeshInstance3D" parent="Terrain" unique_id=1529052328]
+[node name="Chunk_0_-16" type="MeshInstance3D" parent="Terrain" unique_id=108791148]
 mesh = ExtResource("1_f6gfr")
 
-[node name="Chunk_40_-16" type="MeshInstance3D" parent="Terrain" unique_id=623219615]
+[node name="Chunk_40_-16" type="MeshInstance3D" parent="Terrain" unique_id=743016482]
 mesh = ExtResource("2_188ep")
 
-[node name="Chunk_80_-16" type="MeshInstance3D" parent="Terrain" unique_id=661997129]
+[node name="Chunk_80_-16" type="MeshInstance3D" parent="Terrain" unique_id=1068521843]
 mesh = ExtResource("3_bk4l3")
 
-[node name="Chunk_120_-16" type="MeshInstance3D" parent="Terrain" unique_id=764959451]
+[node name="Chunk_120_-16" type="MeshInstance3D" parent="Terrain" unique_id=1011903023]
 mesh = ExtResource("4_wu2of")
 
-[node name="Chunk_160_-16" type="MeshInstance3D" parent="Terrain" unique_id=1213577737]
+[node name="Chunk_160_-16" type="MeshInstance3D" parent="Terrain" unique_id=1615076761]
 mesh = ExtResource("5_c4v4n")
 
-[node name="Chunk_200_-16" type="MeshInstance3D" parent="Terrain" unique_id=9189375]
+[node name="Chunk_200_-16" type="MeshInstance3D" parent="Terrain" unique_id=1957289117]
 mesh = ExtResource("6_ut18p")
 
-[node name="Chunk_240_-16" type="MeshInstance3D" parent="Terrain" unique_id=1683939529]
+[node name="Chunk_240_-16" type="MeshInstance3D" parent="Terrain" unique_id=477180679]
 mesh = ExtResource("7_fdk3n")
 
-[node name="Chunk_0_24" type="MeshInstance3D" parent="Terrain" unique_id=725964085]
+[node name="Chunk_0_24" type="MeshInstance3D" parent="Terrain" unique_id=152795724]
 mesh = ExtResource("8_sensm")
 
-[node name="Chunk_40_24" type="MeshInstance3D" parent="Terrain" unique_id=115716872]
+[node name="Chunk_40_24" type="MeshInstance3D" parent="Terrain" unique_id=1378569711]
 mesh = ExtResource("9_0jkqm")
 
-[node name="Chunk_80_24" type="MeshInstance3D" parent="Terrain" unique_id=1286640832]
+[node name="Chunk_80_24" type="MeshInstance3D" parent="Terrain" unique_id=758397705]
 mesh = ExtResource("10_ocot6")
 
-[node name="Chunk_120_24" type="MeshInstance3D" parent="Terrain" unique_id=1205551916]
+[node name="Chunk_120_24" type="MeshInstance3D" parent="Terrain" unique_id=1689684696]
 mesh = ExtResource("11_rcd7u")
 
-[node name="Chunk_160_24" type="MeshInstance3D" parent="Terrain" unique_id=261110984]
+[node name="Chunk_160_24" type="MeshInstance3D" parent="Terrain" unique_id=347895560]
 mesh = ExtResource("12_ojlv3")
 
-[node name="Chunk_200_24" type="MeshInstance3D" parent="Terrain" unique_id=1186772391]
+[node name="Chunk_200_24" type="MeshInstance3D" parent="Terrain" unique_id=13950810]
 mesh = ExtResource("13_d0bk7")
 
-[node name="Chunk_240_24" type="MeshInstance3D" parent="Terrain" unique_id=1891187533]
+[node name="Chunk_240_24" type="MeshInstance3D" parent="Terrain" unique_id=232322615]
 mesh = ExtResource("14_1roin")
 
-[node name="Chunk_0_64" type="MeshInstance3D" parent="Terrain" unique_id=1337675403]
+[node name="Chunk_0_64" type="MeshInstance3D" parent="Terrain" unique_id=2016598947]
 mesh = ExtResource("15_isewh")
 
-[node name="Chunk_40_64" type="MeshInstance3D" parent="Terrain" unique_id=1239455236]
+[node name="Chunk_40_64" type="MeshInstance3D" parent="Terrain" unique_id=1847886574]
 mesh = ExtResource("16_35i6e")
 
-[node name="Chunk_80_64" type="MeshInstance3D" parent="Terrain" unique_id=197534761]
+[node name="Chunk_80_64" type="MeshInstance3D" parent="Terrain" unique_id=130026140]
 mesh = ExtResource("17_tnb71")
 
-[node name="Chunk_120_64" type="MeshInstance3D" parent="Terrain" unique_id=1842586430]
+[node name="Chunk_120_64" type="MeshInstance3D" parent="Terrain" unique_id=1871874004]
 mesh = ExtResource("18_f88hk")
 
-[node name="Chunk_160_64" type="MeshInstance3D" parent="Terrain" unique_id=1311985346]
+[node name="Chunk_160_64" type="MeshInstance3D" parent="Terrain" unique_id=996020000]
 mesh = ExtResource("19_fraod")
 
-[node name="Chunk_200_64" type="MeshInstance3D" parent="Terrain" unique_id=1498454677]
+[node name="Chunk_200_64" type="MeshInstance3D" parent="Terrain" unique_id=969419535]
 mesh = ExtResource("20_22xfq")
 
-[node name="Chunk_240_64" type="MeshInstance3D" parent="Terrain" unique_id=1704988728]
+[node name="Chunk_240_64" type="MeshInstance3D" parent="Terrain" unique_id=1034740893]
 mesh = ExtResource("21_y4p3r")
 
-[node name="Chunk_0_104" type="MeshInstance3D" parent="Terrain" unique_id=557405521]
+[node name="Chunk_0_104" type="MeshInstance3D" parent="Terrain" unique_id=737053620]
 mesh = ExtResource("22_fb1gv")
 
-[node name="Chunk_40_104" type="MeshInstance3D" parent="Terrain" unique_id=663245635]
+[node name="Chunk_40_104" type="MeshInstance3D" parent="Terrain" unique_id=20035481]
 mesh = ExtResource("23_4kv4a")
 
-[node name="Chunk_80_104" type="MeshInstance3D" parent="Terrain" unique_id=180582229]
+[node name="Chunk_80_104" type="MeshInstance3D" parent="Terrain" unique_id=1202097398]
 mesh = ExtResource("24_ic7oj")
 
-[node name="Chunk_120_104" type="MeshInstance3D" parent="Terrain" unique_id=498937510]
+[node name="Chunk_120_104" type="MeshInstance3D" parent="Terrain" unique_id=33203361]
 mesh = ExtResource("25_h00av")
 
-[node name="Chunk_160_104" type="MeshInstance3D" parent="Terrain" unique_id=1690925635]
+[node name="Chunk_160_104" type="MeshInstance3D" parent="Terrain" unique_id=550791904]
 mesh = ExtResource("26_2cwfq")
 
-[node name="Chunk_200_104" type="MeshInstance3D" parent="Terrain" unique_id=76873334]
+[node name="Chunk_200_104" type="MeshInstance3D" parent="Terrain" unique_id=27998876]
 mesh = ExtResource("27_6n710")
 
-[node name="Chunk_240_104" type="MeshInstance3D" parent="Terrain" unique_id=1417845942]
+[node name="Chunk_240_104" type="MeshInstance3D" parent="Terrain" unique_id=1557217303]
 mesh = ExtResource("28_xvtet")
 
-[node name="Chunk_0_144" type="MeshInstance3D" parent="Terrain" unique_id=1934324814]
+[node name="Chunk_0_144" type="MeshInstance3D" parent="Terrain" unique_id=1485597278]
 mesh = ExtResource("29_v3v16")
 
-[node name="Chunk_40_144" type="MeshInstance3D" parent="Terrain" unique_id=562244872]
+[node name="Chunk_40_144" type="MeshInstance3D" parent="Terrain" unique_id=1843659730]
 mesh = ExtResource("30_sckfb")
 
-[node name="Chunk_80_144" type="MeshInstance3D" parent="Terrain" unique_id=1441819344]
+[node name="Chunk_80_144" type="MeshInstance3D" parent="Terrain" unique_id=114116558]
 mesh = ExtResource("31_uxvvp")
 
-[node name="Chunk_120_144" type="MeshInstance3D" parent="Terrain" unique_id=1521432806]
+[node name="Chunk_120_144" type="MeshInstance3D" parent="Terrain" unique_id=2073299730]
 mesh = ExtResource("32_etyep")
 
-[node name="Chunk_160_144" type="MeshInstance3D" parent="Terrain" unique_id=414255305]
+[node name="Chunk_160_144" type="MeshInstance3D" parent="Terrain" unique_id=914036998]
 mesh = ExtResource("33_lotte")
 
-[node name="Chunk_200_144" type="MeshInstance3D" parent="Terrain" unique_id=1718964781]
+[node name="Chunk_200_144" type="MeshInstance3D" parent="Terrain" unique_id=1687483425]
 mesh = ExtResource("34_ask6k")
 
-[node name="Chunk_240_144" type="MeshInstance3D" parent="Terrain" unique_id=1324062925]
+[node name="Chunk_240_144" type="MeshInstance3D" parent="Terrain" unique_id=1817821209]
 mesh = ExtResource("35_uxctu")
 
-[node name="Chunk_0_184" type="MeshInstance3D" parent="Terrain" unique_id=2107456437]
+[node name="Chunk_0_184" type="MeshInstance3D" parent="Terrain" unique_id=862519709]
 mesh = ExtResource("36_5ifya")
 
-[node name="Chunk_40_184" type="MeshInstance3D" parent="Terrain" unique_id=2113223926]
+[node name="Chunk_40_184" type="MeshInstance3D" parent="Terrain" unique_id=1293846751]
 mesh = ExtResource("37_pftjm")
 
-[node name="Chunk_80_184" type="MeshInstance3D" parent="Terrain" unique_id=412654669]
+[node name="Chunk_80_184" type="MeshInstance3D" parent="Terrain" unique_id=1619799507]
 mesh = ExtResource("38_vmpiu")
 
-[node name="Chunk_120_184" type="MeshInstance3D" parent="Terrain" unique_id=1442097020]
+[node name="Chunk_120_184" type="MeshInstance3D" parent="Terrain" unique_id=1152861941]
 mesh = ExtResource("39_eag4j")
 
-[node name="Chunk_160_184" type="MeshInstance3D" parent="Terrain" unique_id=1775119945]
+[node name="Chunk_160_184" type="MeshInstance3D" parent="Terrain" unique_id=2104595454]
 mesh = ExtResource("40_7fqg7")
 
-[node name="Chunk_200_184" type="MeshInstance3D" parent="Terrain" unique_id=952853021]
+[node name="Chunk_200_184" type="MeshInstance3D" parent="Terrain" unique_id=999807328]
 mesh = ExtResource("41_t4yc5")
 
-[node name="Chunk_240_184" type="MeshInstance3D" parent="Terrain" unique_id=252354261]
+[node name="Chunk_240_184" type="MeshInstance3D" parent="Terrain" unique_id=888316719]
 mesh = ExtResource("42_ahvnr")
 
-[node name="Chunk_0_224" type="MeshInstance3D" parent="Terrain" unique_id=1932046874]
+[node name="Chunk_0_224" type="MeshInstance3D" parent="Terrain" unique_id=730181862]
 mesh = ExtResource("43_5xdk6")
 
-[node name="Chunk_40_224" type="MeshInstance3D" parent="Terrain" unique_id=808839661]
+[node name="Chunk_40_224" type="MeshInstance3D" parent="Terrain" unique_id=334064220]
 mesh = ExtResource("44_gd2hp")
 
-[node name="Chunk_80_224" type="MeshInstance3D" parent="Terrain" unique_id=1085372973]
+[node name="Chunk_80_224" type="MeshInstance3D" parent="Terrain" unique_id=50800981]
 mesh = ExtResource("45_swm5x")
 
-[node name="Chunk_120_224" type="MeshInstance3D" parent="Terrain" unique_id=1801169100]
+[node name="Chunk_120_224" type="MeshInstance3D" parent="Terrain" unique_id=418593402]
 mesh = ExtResource("46_52pq5")
 
-[node name="Chunk_160_224" type="MeshInstance3D" parent="Terrain" unique_id=542740781]
+[node name="Chunk_160_224" type="MeshInstance3D" parent="Terrain" unique_id=1814540256]
 mesh = ExtResource("47_fpgts")
 
-[node name="Chunk_200_224" type="MeshInstance3D" parent="Terrain" unique_id=1939043980]
+[node name="Chunk_200_224" type="MeshInstance3D" parent="Terrain" unique_id=653885419]
 mesh = ExtResource("48_l76hq")
 
-[node name="Chunk_240_224" type="MeshInstance3D" parent="Terrain" unique_id=467260284]
+[node name="Chunk_240_224" type="MeshInstance3D" parent="Terrain" unique_id=1022251193]
 mesh = ExtResource("49_8ik2q")
 
-[node name="Chunk_0_264" type="MeshInstance3D" parent="Terrain" unique_id=1545656563]
+[node name="Chunk_0_264" type="MeshInstance3D" parent="Terrain" unique_id=99713715]
 mesh = ExtResource("50_4070n")
 
-[node name="Chunk_40_264" type="MeshInstance3D" parent="Terrain" unique_id=1860558781]
+[node name="Chunk_40_264" type="MeshInstance3D" parent="Terrain" unique_id=314983162]
 mesh = ExtResource("51_1y5qr")
 
-[node name="Chunk_80_264" type="MeshInstance3D" parent="Terrain" unique_id=251301053]
+[node name="Chunk_80_264" type="MeshInstance3D" parent="Terrain" unique_id=1001966518]
 mesh = ExtResource("52_0fnrw")
 
-[node name="Chunk_120_264" type="MeshInstance3D" parent="Terrain" unique_id=1389050153]
+[node name="Chunk_120_264" type="MeshInstance3D" parent="Terrain" unique_id=79346536]
 mesh = ExtResource("53_b3ft5")
 
-[node name="Chunk_160_264" type="MeshInstance3D" parent="Terrain" unique_id=1161614925]
+[node name="Chunk_160_264" type="MeshInstance3D" parent="Terrain" unique_id=1969836312]
 mesh = ExtResource("54_x1g7t")
 
-[node name="Chunk_200_264" type="MeshInstance3D" parent="Terrain" unique_id=1500678027]
+[node name="Chunk_200_264" type="MeshInstance3D" parent="Terrain" unique_id=294401046]
 mesh = ExtResource("55_4pwpk")
 
-[node name="Chunk_240_264" type="MeshInstance3D" parent="Terrain" unique_id=2041498185]
+[node name="Chunk_240_264" type="MeshInstance3D" parent="Terrain" unique_id=2094605132]
 mesh = ExtResource("56_og6c7")
 
-[node name="Water" type="Node3D" parent="." unique_id=1654775500]
+[node name="Water" type="Node3D" parent="." unique_id=412228042]
 
-[node name="Pool_weir_channel" type="MeshInstance3D" parent="Water" unique_id=1657277470]
+[node name="Pool_weir_channel" type="MeshInstance3D" parent="Water" unique_id=1432088679]
 cast_shadow = 0
 mesh = ExtResource("57_hjvn1")
 
-[node name="Pool_hulk_channel" type="MeshInstance3D" parent="Water" unique_id=525602851]
+[node name="Pool_hulk_channel" type="MeshInstance3D" parent="Water" unique_id=314229948]
 cast_shadow = 0
 mesh = ExtResource("58_4kawk")
 
-[node name="Pool_knoll_channel" type="MeshInstance3D" parent="Water" unique_id=1231014385]
+[node name="Pool_knoll_channel" type="MeshInstance3D" parent="Water" unique_id=422561085]
 cast_shadow = 0
 mesh = ExtResource("59_ts5g4")
 
-[node name="Pool_machair_slack" type="MeshInstance3D" parent="Water" unique_id=953113418]
+[node name="Pool_machair_slack" type="MeshInstance3D" parent="Water" unique_id=1335719024]
 cast_shadow = 0
 mesh = ExtResource("60_ear3h")
 
-[node name="Collision" type="Node3D" parent="." unique_id=1363829961]
+[node name="Collision" type="Node3D" parent="." unique_id=784573895]
 
-[node name="Ground" type="StaticBody3D" parent="Collision" unique_id=396384772]
+[node name="Ground" type="StaticBody3D" parent="Collision" unique_id=1638881211]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 130, 0, -130)
 collision_mask = 0
 
-[node name="HeightMap" type="CollisionShape3D" parent="Collision/Ground" unique_id=1667195262]
+[node name="HeightMap" type="CollisionShape3D" parent="Collision/Ground" unique_id=1885211390]
 shape = ExtResource("61_t8uus")
 
-[node name="PoolWalls" type="StaticBody3D" parent="Collision" unique_id=716449204]
+[node name="PoolWalls" type="StaticBody3D" parent="Collision" unique_id=1168610506]
 collision_mask = 0
 
-[node name="Walls" type="CollisionShape3D" parent="Collision/PoolWalls" unique_id=779472540]
+[node name="Walls" type="CollisionShape3D" parent="Collision/PoolWalls" unique_id=1176244912]
 shape = ExtResource("62_ti5ed")
 
-[node name="Togher_fish_weir" type="StaticBody3D" parent="Collision" unique_id=833167154]
+[node name="Togher_fish_weir" type="StaticBody3D" parent="Collision" unique_id=106819287]
 transform = Transform3D(0.67181444, 0, -0.74071944, 0, 1, 0, 0.74071944, 0, 0.67181444, 86.5, 0.41011366, -97.7)
 collision_mask = 0
 
-[node name="Deck" type="CollisionShape3D" parent="Collision/Togher_fish_weir" unique_id=288458233]
+[node name="Deck" type="CollisionShape3D" parent="Collision/Togher_fish_weir" unique_id=1676992227]
 shape = SubResource("BoxShape3D_1tf00")
 
-[node name="Togher_fallen_mast" type="StaticBody3D" parent="Collision" unique_id=1821130491]
+[node name="Togher_fallen_mast" type="StaticBody3D" parent="Collision" unique_id=1092761254]
 transform = Transform3D(0.8024623, 0.011142414, -0.5965988, 0, 0.99982566, 0.018673306, 0.5967028, -0.0149846235, 0.8023224, 164, 1.0784848, -160)
 collision_mask = 0
 
-[node name="Deck" type="CollisionShape3D" parent="Collision/Togher_fallen_mast" unique_id=1001567309]
+[node name="Deck" type="CollisionShape3D" parent="Collision/Togher_fallen_mast" unique_id=1326536956]
 shape = SubResource("BoxShape3D_jcfk0")
 
-[node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=954802221]
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=1750918300]
 navigation_mesh = ExtResource("63_brlnb")
 
-[node name="Sea" type="Node3D" parent="." unique_id=232943922]
+[node name="Sea" type="Node3D" parent="." unique_id=1914486762]
 
-[node name="Sea_0_-1" type="MeshInstance3D" parent="Sea" unique_id=625609435]
+[node name="Sea_0_-1" type="MeshInstance3D" parent="Sea" unique_id=1204293389]
 cast_shadow = 0
 mesh = ExtResource("64_eb3l1")
 
-[node name="Sea_1_-1" type="MeshInstance3D" parent="Sea" unique_id=1469174319]
+[node name="Sea_1_-1" type="MeshInstance3D" parent="Sea" unique_id=328738085]
 cast_shadow = 0
 mesh = ExtResource("65_i1txy")
 
-[node name="Sea_0_0" type="MeshInstance3D" parent="Sea" unique_id=551633702]
+[node name="Sea_0_0" type="MeshInstance3D" parent="Sea" unique_id=1244701405]
 cast_shadow = 0
 mesh = ExtResource("66_4dy7t")
 
-[node name="Sea_1_0" type="MeshInstance3D" parent="Sea" unique_id=208599203]
+[node name="Sea_1_0" type="MeshInstance3D" parent="Sea" unique_id=22249482]
 cast_shadow = 0
 mesh = ExtResource("67_vdwia")
 
-[node name="Sea_0_1" type="MeshInstance3D" parent="Sea" unique_id=1320463521]
+[node name="Sea_0_1" type="MeshInstance3D" parent="Sea" unique_id=1768904193]
 cast_shadow = 0
 mesh = ExtResource("68_8m7cq")
 
-[node name="Sea_1_1" type="MeshInstance3D" parent="Sea" unique_id=1031549122]
+[node name="Sea_1_1" type="MeshInstance3D" parent="Sea" unique_id=811322111]
 cast_shadow = 0
 mesh = ExtResource("69_dxsr5")
 
-[node name="Sea_0_2" type="MeshInstance3D" parent="Sea" unique_id=1642856975]
+[node name="Sea_0_2" type="MeshInstance3D" parent="Sea" unique_id=430582824]
 cast_shadow = 0
 mesh = ExtResource("70_1t5ng")
 
-[node name="Sea_1_2" type="MeshInstance3D" parent="Sea" unique_id=1185499694]
+[node name="Sea_1_2" type="MeshInstance3D" parent="Sea" unique_id=192323405]
 cast_shadow = 0
 mesh = ExtResource("71_q4cxy")
 
-[node name="Sea_0_3" type="MeshInstance3D" parent="Sea" unique_id=1807495631]
+[node name="Sea_0_3" type="MeshInstance3D" parent="Sea" unique_id=1820843386]
 cast_shadow = 0
 mesh = ExtResource("72_78hpc")
 
-[node name="Sea_1_3" type="MeshInstance3D" parent="Sea" unique_id=1756512536]
+[node name="Sea_1_3" type="MeshInstance3D" parent="Sea" unique_id=1546011976]
 cast_shadow = 0
 mesh = ExtResource("73_frowb")
 
-[node name="Sea_0_4" type="MeshInstance3D" parent="Sea" unique_id=519328027]
+[node name="Sea_0_4" type="MeshInstance3D" parent="Sea" unique_id=240416579]
 cast_shadow = 0
 mesh = ExtResource("74_3b2gf")
 
-[node name="Sea_1_4" type="MeshInstance3D" parent="Sea" unique_id=1870368007]
+[node name="Sea_1_4" type="MeshInstance3D" parent="Sea" unique_id=302206357]
 cast_shadow = 0
 mesh = ExtResource("75_i1lts")
 
-[node name="Sea_2_4" type="MeshInstance3D" parent="Sea" unique_id=661341360]
+[node name="Sea_2_4" type="MeshInstance3D" parent="Sea" unique_id=1593912879]
 cast_shadow = 0
 mesh = ExtResource("76_w51k6")
 
-[node name="Sea_0_5" type="MeshInstance3D" parent="Sea" unique_id=1369295598]
+[node name="Sea_0_5" type="MeshInstance3D" parent="Sea" unique_id=873465900]
 cast_shadow = 0
 mesh = ExtResource("77_7j7rq")
 
-[node name="Sea_1_5" type="MeshInstance3D" parent="Sea" unique_id=1490564867]
+[node name="Sea_1_5" type="MeshInstance3D" parent="Sea" unique_id=904597399]
 cast_shadow = 0
 mesh = ExtResource("78_ho8n4")
 
-[node name="Sea_2_5" type="MeshInstance3D" parent="Sea" unique_id=1316853358]
+[node name="Sea_2_5" type="MeshInstance3D" parent="Sea" unique_id=1069025129]
 cast_shadow = 0
 mesh = ExtResource("79_g7oha")
 
-[node name="Sea_0_6" type="MeshInstance3D" parent="Sea" unique_id=590182169]
+[node name="Sea_0_6" type="MeshInstance3D" parent="Sea" unique_id=766715182]
 cast_shadow = 0
 mesh = ExtResource("80_ept5u")
 
-[node name="Sea_1_6" type="MeshInstance3D" parent="Sea" unique_id=1891952828]
+[node name="Sea_1_6" type="MeshInstance3D" parent="Sea" unique_id=545476228]
 cast_shadow = 0
 mesh = ExtResource("81_01qgk")
 
-[node name="Sea_2_6" type="MeshInstance3D" parent="Sea" unique_id=1111839052]
+[node name="Sea_2_6" type="MeshInstance3D" parent="Sea" unique_id=1557276590]
 cast_shadow = 0
 mesh = ExtResource("82_ueryo")
 
-[node name="Sea_3_6" type="MeshInstance3D" parent="Sea" unique_id=1114306361]
+[node name="Sea_3_6" type="MeshInstance3D" parent="Sea" unique_id=16139401]
 cast_shadow = 0
 mesh = ExtResource("83_tu75r")
 
-[node name="Skirt" type="MeshInstance3D" parent="Sea" unique_id=1687275163]
+[node name="Skirt" type="MeshInstance3D" parent="Sea" unique_id=1777890925]
 cast_shadow = 0
 mesh = ExtResource("84_1u47i")
 
-[node name="Foliage" type="Node3D" parent="." unique_id=1603471434]
+[node name="Foliage" type="Node3D" parent="." unique_id=1132339056]
 
-[node name="Marram_6_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=150750310]
+[node name="Marram_6_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=790816315]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_lwjf3")
 
-[node name="Marram_2_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=1701628052]
+[node name="Marram_2_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=120167221]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_ggyx3")
 
-[node name="Marram_5_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=656570426]
+[node name="Marram_5_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1045698924]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_3fqsk")
 
-[node name="Marram_5_5" type="MultiMeshInstance3D" parent="Foliage" unique_id=40962192]
+[node name="Marram_5_5" type="MultiMeshInstance3D" parent="Foliage" unique_id=134905123]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_6loua")
 
-[node name="Marram_2_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=1656500157]
+[node name="Marram_2_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=280763091]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_7h5gr")
 
-[node name="Marram_5_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=98117577]
+[node name="Marram_5_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1270791599]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_sdg4d")
 
-[node name="Marram_3_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=937803786]
+[node name="Marram_3_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1900659409]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_xwrf4")
 
-[node name="Marram_1_0" type="MultiMeshInstance3D" parent="Foliage" unique_id=300165831]
+[node name="Marram_1_0" type="MultiMeshInstance3D" parent="Foliage" unique_id=1199438720]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_ny6st")
 
-[node name="Marram_3_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1275899017]
+[node name="Marram_3_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1485020880]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_k7tdc")
 
-[node name="Marram_4_5" type="MultiMeshInstance3D" parent="Foliage" unique_id=1819622204]
+[node name="Marram_4_5" type="MultiMeshInstance3D" parent="Foliage" unique_id=259862752]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_0p318")
 
-[node name="Marram_6_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1113590903]
+[node name="Marram_6_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=651644513]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_l3y5r")
 
-[node name="Marram_5_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=996813524]
+[node name="Marram_5_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=1505436473]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_4yyu6")
 
-[node name="Marram_3_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=467893981]
+[node name="Marram_3_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=529190673]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_avbru")
 
-[node name="Marram_1_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=1144583374]
+[node name="Marram_1_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=724368338]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_3gstv")
 
-[node name="Marram_4_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1631416142]
+[node name="Marram_4_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1841936520]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_n5dyd")
 
-[node name="Marram_6_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=328907520]
+[node name="Marram_6_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=2072983842]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_h66q7")
 
-[node name="Marram_1_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1582921042]
+[node name="Marram_1_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=180161885]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_5pfy0")
 
-[node name="Marram_2_0" type="MultiMeshInstance3D" parent="Foliage" unique_id=314917640]
+[node name="Marram_2_0" type="MultiMeshInstance3D" parent="Foliage" unique_id=637406836]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_vn2s8")
 
-[node name="Marram_1_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=656034319]
+[node name="Marram_1_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=2060953491]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_ughgm")
 
-[node name="Marram_2_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=130547973]
+[node name="Marram_2_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=731098212]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_dp88g")
 
-[node name="Marram_6_5" type="MultiMeshInstance3D" parent="Foliage" unique_id=1314835225]
+[node name="Marram_6_5" type="MultiMeshInstance3D" parent="Foliage" unique_id=666652178]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_uwa3u")
 
-[node name="Marram_5_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=805982188]
+[node name="Marram_5_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=789869993]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_pu72c")
 
-[node name="Marram_4_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1409167460]
+[node name="Marram_4_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1847520849]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_37qxc")
 
-[node name="Marram_2_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=52275224]
+[node name="Marram_2_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=2035591665]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_cg3fu")
 
-[node name="Marram_4_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=1288484330]
+[node name="Marram_4_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=1974228589]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_y8bw8")
 
-[node name="Marram_4_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=1071693108]
+[node name="Marram_4_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=1324575904]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_tbaun")
 
-[node name="Marram_6_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=1060192154]
+[node name="Marram_6_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=117897110]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_rw2nq")
 
-[node name="Marram_3_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=1692534404]
+[node name="Marram_3_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=692191395]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_xct8b")
 
-[node name="Marram_1_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=734444787]
+[node name="Marram_1_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1245599271]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_aglq6")
 
-[node name="MarramTall_2_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=409089584]
+[node name="MarramTall_2_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=405123881]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_tx6da")
 
-[node name="MarramTall_3_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=628925428]
+[node name="MarramTall_3_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=906337652]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_fq4s4")
 
-[node name="MarramTall_6_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1589599686]
+[node name="MarramTall_6_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=453522780]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_8tfdj")
 
-[node name="MarramTall_5_5" type="MultiMeshInstance3D" parent="Foliage" unique_id=617589681]
+[node name="MarramTall_5_5" type="MultiMeshInstance3D" parent="Foliage" unique_id=1589970373]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_d6pdq")
 
-[node name="MarramTall_2_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=1414796353]
+[node name="MarramTall_2_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=2104276162]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_3wc2a")
 
-[node name="MarramTall_2_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=1819987041]
+[node name="MarramTall_2_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=880538581]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_y21dv")
 
-[node name="MarramTall_2_0" type="MultiMeshInstance3D" parent="Foliage" unique_id=226833993]
+[node name="MarramTall_2_0" type="MultiMeshInstance3D" parent="Foliage" unique_id=82271663]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_655ek")
 
-[node name="MarramTall_3_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=1010191326]
+[node name="MarramTall_3_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=714920151]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_q7xuj")
 
-[node name="MarramTall_1_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=1015075667]
+[node name="MarramTall_1_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=644608532]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_moaqr")
 
-[node name="MarramTall_5_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=1358095987]
+[node name="MarramTall_5_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=1977508646]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_34xac")
 
-[node name="MarramTall_1_0" type="MultiMeshInstance3D" parent="Foliage" unique_id=1904564935]
+[node name="MarramTall_1_0" type="MultiMeshInstance3D" parent="Foliage" unique_id=548130377]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_kj5f6")
 
-[node name="MarramTall_6_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=1329847198]
+[node name="MarramTall_6_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=1481171985]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_jqlqm")
 
-[node name="MarramTall_4_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1477051038]
+[node name="MarramTall_4_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1363448940]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_u043e")
 
-[node name="MarramTall_2_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=45207568]
+[node name="MarramTall_2_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1504968102]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_dshbm")
 
-[node name="MarramTall_1_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=1743055842]
+[node name="MarramTall_1_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=1533437033]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_8lh62")
 
-[node name="MarramTall_6_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=1050092378]
+[node name="MarramTall_6_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=948160929]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_i5a4p")
 
-[node name="MarramTall_6_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1349277092]
+[node name="MarramTall_6_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1465152408]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_s2f2n")
 
-[node name="MarramTall_3_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1322184132]
+[node name="MarramTall_3_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1892649215]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_ppfa1")
 
-[node name="MarramTall_6_5" type="MultiMeshInstance3D" parent="Foliage" unique_id=1537091809]
+[node name="MarramTall_6_5" type="MultiMeshInstance3D" parent="Foliage" unique_id=364859794]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_t6bka")
 
-[node name="MarramTall_5_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1619307391]
+[node name="MarramTall_5_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1045580053]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_p6v2b")
 
-[node name="MarramTall_5_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1465326101]
+[node name="MarramTall_5_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1526366808]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_0o3rh")
 
-[node name="MarramTall_4_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=460360989]
+[node name="MarramTall_4_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1357483910]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_wxnfp")
 
-[node name="MarramTall_4_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=1568947777]
+[node name="MarramTall_4_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=1909137893]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_kv2s2")
 
-[node name="MarramTall_1_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=370253831]
+[node name="MarramTall_1_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1412142216]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_5vd12")
 
-[node name="MarramTall_4_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=869279351]
+[node name="MarramTall_4_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=169103719]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_ddovp")
 
-[node name="MarramTall_4_5" type="MultiMeshInstance3D" parent="Foliage" unique_id=1439565625]
+[node name="MarramTall_4_5" type="MultiMeshInstance3D" parent="Foliage" unique_id=1655384698]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_ukcog")
 
-[node name="MarramTall_5_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=1828353720]
+[node name="MarramTall_5_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=477920513]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_wbhfb")
 
-[node name="MarramTall_1_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1016130427]
+[node name="MarramTall_1_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1651521014]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_w436x")
 
-[node name="MarramTall_3_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=1091299146]
+[node name="MarramTall_3_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=601822283]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_n1mwi")
 
-[node name="MarramTall_3_5" type="MultiMeshInstance3D" parent="Foliage" unique_id=446446650]
+[node name="MarramTall_3_5" type="MultiMeshInstance3D" parent="Foliage" unique_id=791959936]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_u4ctb")
 
-[node name="SeaReeds_1_0" type="MultiMeshInstance3D" parent="Foliage" unique_id=17194091]
+[node name="SeaReeds_1_0" type="MultiMeshInstance3D" parent="Foliage" unique_id=777561735]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_usy14")
 
-[node name="SeaReeds_4_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1164893936]
+[node name="SeaReeds_4_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=572434196]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_k5v8f")
 
-[node name="SeaReeds_2_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=1216574292]
+[node name="SeaReeds_2_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=1903700544]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_qausf")
 
-[node name="SeaReeds_4_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=238827320]
+[node name="SeaReeds_4_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=2106762151]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_d44f5")
 
-[node name="SeaReeds_5_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1471251879]
+[node name="SeaReeds_5_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=87665674]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_sd8iq")
 
-[node name="SeaReeds_5_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1394665295]
+[node name="SeaReeds_5_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=2131261601]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_mm4lp")
 
-[node name="SeaReeds_1_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=1573807187]
+[node name="SeaReeds_1_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=145680344]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_xyivt")
 
-[node name="SeaReeds_1_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1724748545]
+[node name="SeaReeds_1_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=121585440]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_y435o")
 
-[node name="SeaReeds_2_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1242686104]
+[node name="SeaReeds_2_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=20069774]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_50kxa")
 
-[node name="SeaReeds_3_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1491016355]
+[node name="SeaReeds_3_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=784420371]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_ap0p5")
 
-[node name="SeaReeds_2_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=2078468240]
+[node name="SeaReeds_2_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=997865735]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_tyy07")
 
-[node name="SeaReeds_3_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1301783314]
+[node name="SeaReeds_3_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=730236492]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_hxnkl")
 
-[node name="SeaReeds_1_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=1644107622]
+[node name="SeaReeds_1_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=990094629]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_uwbek")
 
-[node name="SeaReeds_2_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=1403911125]
+[node name="SeaReeds_2_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=53364768]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_xkvev")
 
-[node name="SeaReeds_1_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1190127346]
+[node name="SeaReeds_1_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=2134446571]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_pycjk")
 
-[node name="MachairGrass_5_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1461066587]
+[node name="MachairGrass_5_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=2059386925]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_mw0mq")
 
-[node name="MachairGrass_5_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=1325013385]
+[node name="MachairGrass_5_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=1290003370]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_ucwhk")
 
-[node name="MachairGrass_6_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=365008388]
+[node name="MachairGrass_6_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=326812538]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_oepdx")
 
-[node name="MachairGrass_4_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1545366657]
+[node name="MachairGrass_4_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=51262649]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_l1lir")
 
-[node name="MachairGrass_3_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=898765871]
+[node name="MachairGrass_3_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1002691742]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_4bikw")
 
-[node name="MachairGrass_5_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1839905734]
+[node name="MachairGrass_5_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=792387220]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_bcgg4")
 
-[node name="MachairGrass_4_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=437560489]
+[node name="MachairGrass_4_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=652563927]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_1stbj")
 
-[node name="MachairGrass_6_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=675132180]
+[node name="MachairGrass_6_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1305529052]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_uwojs")
 
-[node name="Gorse_5_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=878435063]
+[node name="Gorse_5_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=734210974]
 multimesh = SubResource("MultiMesh_fmrts")
 
-[node name="Gorse_5_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1845573597]
+[node name="Gorse_5_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1640429710]
 multimesh = SubResource("MultiMesh_yqpfe")
 
-[node name="Gorse_4_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1754932027]
+[node name="Gorse_4_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=777812854]
 multimesh = SubResource("MultiMesh_sy1tv")
 
-[node name="Gorse_3_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=526322160]
+[node name="Gorse_3_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1422494235]
 multimesh = SubResource("MultiMesh_2uydp")
 
-[node name="Gorse_5_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=493804701]
+[node name="Gorse_5_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=639241660]
 multimesh = SubResource("MultiMesh_7nrir")
 
-[node name="Gorse_4_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=748657621]
+[node name="Gorse_4_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=116231287]
 multimesh = SubResource("MultiMesh_b3k53")
 
-[node name="Gorse_6_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=113277748]
+[node name="Gorse_6_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=1737660728]
 multimesh = SubResource("MultiMesh_q1osm")
 
-[node name="Wrack_1_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=286654617]
+[node name="Wrack_1_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=213766855]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_q6xqs")
 
-[node name="Wrack_4_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=911045617]
+[node name="Wrack_4_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=596497938]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_a0syo")
 
-[node name="Wrack_1_0" type="MultiMeshInstance3D" parent="Foliage" unique_id=1331816742]
+[node name="Wrack_1_0" type="MultiMeshInstance3D" parent="Foliage" unique_id=2141814145]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_p3iyd")
 
-[node name="Wrack_1_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1475224319]
+[node name="Wrack_1_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=2057718684]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_b0os4")
 
-[node name="Wrack_1_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=1019401878]
+[node name="Wrack_1_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=1651373210]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_2skmm")
 
-[node name="Wrack_3_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1814390994]
+[node name="Wrack_3_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1710692739]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_dehuc")
 
-[node name="Wrack_5_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1277527183]
+[node name="Wrack_5_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1799982593]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_0fw4p")
 
-[node name="Wrack_1_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1450753847]
+[node name="Wrack_1_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=440134050]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_nl0a3")
 
-[node name="Wrack_2_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=942329926]
+[node name="Wrack_2_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1647404995]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_glya4")
 
-[node name="Wrack_4_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=2021673993]
+[node name="Wrack_4_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=40897169]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_s2qe7")
 
-[node name="Wrack_2_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1438010511]
+[node name="Wrack_2_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=2007793161]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_paosx")
 
-[node name="Wrack_2_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=82874866]
+[node name="Wrack_2_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=2004854847]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_x71yi")
 
-[node name="Driftwood_1_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=1296342668]
+[node name="Driftwood_1_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=1428965789]
 multimesh = SubResource("MultiMesh_emacu")
 
-[node name="Driftwood_1_0" type="MultiMeshInstance3D" parent="Foliage" unique_id=908958531]
+[node name="Driftwood_1_0" type="MultiMeshInstance3D" parent="Foliage" unique_id=1626528143]
 multimesh = SubResource("MultiMesh_kx2o4")
 
-[node name="Driftwood_1_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=1493700851]
+[node name="Driftwood_1_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=1874560531]
 multimesh = SubResource("MultiMesh_e3y14")
 
-[node name="Cobbles_1_0" type="MultiMeshInstance3D" parent="Foliage" unique_id=1421241495]
+[node name="Cobbles_1_0" type="MultiMeshInstance3D" parent="Foliage" unique_id=1742390393]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_eddrr")
 
-[node name="Cobbles_1_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=1912797934]
+[node name="Cobbles_1_2" type="MultiMeshInstance3D" parent="Foliage" unique_id=2066934763]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_6e67f")
 
-[node name="Cobbles_1_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=360635693]
+[node name="Cobbles_1_1" type="MultiMeshInstance3D" parent="Foliage" unique_id=642623686]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_y21df")
 
-[node name="Cobbles_2_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=481269717]
+[node name="Cobbles_2_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1520909510]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_d1wcs")
 
-[node name="Cobbles_1_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1711152341]
+[node name="Cobbles_1_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1788048637]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_m6xja")
 
-[node name="Tussocks_5_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1724360393]
+[node name="Tussocks_5_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1735728043]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_vqaod")
 
-[node name="Tussocks_5_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=276981635]
+[node name="Tussocks_5_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1343533114]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_we8rv")
 
-[node name="Tussocks_3_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1924973579]
+[node name="Tussocks_3_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=2140147808]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_du3ck")
 
-[node name="Tussocks_4_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=568925254]
+[node name="Tussocks_4_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=68050744]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_se14y")
 
-[node name="Tussocks_4_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1670239286]
+[node name="Tussocks_4_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=99787056]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_8vbft")
 
-[node name="Tussocks_5_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=1718116787]
+[node name="Tussocks_5_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=23804954]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_poxhv")
 
-[node name="Tussocks_6_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=1364730091]
+[node name="Tussocks_6_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=1995701335]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_t2l15")
 
-[node name="FieldStones_5_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=1692312015]
+[node name="FieldStones_5_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=322666058]
 multimesh = SubResource("MultiMesh_vk3ke")
 
-[node name="FieldStones_5_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1531901162]
+[node name="FieldStones_5_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=321356391]
 multimesh = SubResource("MultiMesh_ummy1")
 
-[node name="FieldStones_4_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=70544541]
+[node name="FieldStones_4_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1012769947]
 multimesh = SubResource("MultiMesh_kl2xe")
 
-[node name="FieldStones_3_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=1780759063]
+[node name="FieldStones_3_3" type="MultiMeshInstance3D" parent="Foliage" unique_id=436010905]
 multimesh = SubResource("MultiMesh_tvjpu")
 
-[node name="FieldStones_5_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1107833724]
+[node name="FieldStones_5_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=650863666]
 multimesh = SubResource("MultiMesh_wabci")
 
-[node name="BasaltColumns_5_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=112612176]
+[node name="BasaltColumns_5_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=1070874184]
 multimesh = SubResource("MultiMesh_fvrgm")
 
-[node name="BasaltColumns_4_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=2075867474]
+[node name="BasaltColumns_4_6" type="MultiMeshInstance3D" parent="Foliage" unique_id=1689309414]
 multimesh = SubResource("MultiMesh_0gbdw")
 
-[node name="BasaltColumns_5_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1269791320]
+[node name="BasaltColumns_5_4" type="MultiMeshInstance3D" parent="Foliage" unique_id=1737168037]
 multimesh = SubResource("MultiMesh_qordy")
 
-[node name="BasaltColumns_5_5" type="MultiMeshInstance3D" parent="Foliage" unique_id=1538851558]
+[node name="BasaltColumns_5_5" type="MultiMeshInstance3D" parent="Foliage" unique_id=1566539151]
 multimesh = SubResource("MultiMesh_tw6x7")
 
-[node name="BasaltColumns_4_5" type="MultiMeshInstance3D" parent="Foliage" unique_id=415999166]
+[node name="BasaltColumns_4_5" type="MultiMeshInstance3D" parent="Foliage" unique_id=1714175007]
 multimesh = SubResource("MultiMesh_s77t5")
 
-[node name="Props" type="Node3D" parent="." unique_id=2145020700]
+[node name="Props" type="Node3D" parent="." unique_id=1440435308]
 
-[node name="LM_galley_wreck" type="StaticBody3D" parent="Props" unique_id=788765576]
+[node name="LM_galley_wreck" type="StaticBody3D" parent="Props" unique_id=1772722594]
 transform = Transform3D(0.4668998, -0.2464354, 0.84927857, 0.104528464, 0.9690324, 0.22371876, -0.8781107, -0.015680455, 0.4782005, 48, 0.93464196, -26)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_galley_wreck" unique_id=997922370]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_galley_wreck" unique_id=2053659824]
 mesh = ExtResource("96_vsepo")
 
-[node name="Shape" type="CollisionShape3D" parent="Props/LM_galley_wreck" unique_id=336407294]
+[node name="Shape" type="CollisionShape3D" parent="Props/LM_galley_wreck" unique_id=1225951190]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 shape = SubResource("BoxShape3D_fneyf")
 
-[node name="LM_galley_wreck_mast" type="Node3D" parent="Props" unique_id=884251025]
+[node name="LM_galley_wreck_mast" type="Node3D" parent="Props" unique_id=829648458]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.51781, 0.33101875, -25.872507)
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_galley_wreck_mast" unique_id=1351663868]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_galley_wreck_mast" unique_id=1463585165]
 mesh = ExtResource("97_xvvdt")
 
-[node name="LM_galley_wreck_sail" type="Node3D" parent="Props" unique_id=1926246740]
+[node name="LM_galley_wreck_sail" type="Node3D" parent="Props" unique_id=49623568]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.978104, 0.38375604, -24.712177)
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_galley_wreck_sail" unique_id=1041337434]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_galley_wreck_sail" unique_id=234488481]
 mesh = ExtResource("98_ynwtr")
 
-[node name="LM_castaway_camp" type="StaticBody3D" parent="Props" unique_id=2087621068]
+[node name="LM_castaway_camp" type="StaticBody3D" parent="Props" unique_id=1471424705]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 68, 0.26594213, -15)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_castaway_camp" unique_id=221777542]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_castaway_camp" unique_id=161609162]
 mesh = ExtResource("99_xi481")
 
-[node name="Shape" type="CollisionShape3D" parent="Props/LM_castaway_camp" unique_id=42332115]
+[node name="Shape" type="CollisionShape3D" parent="Props/LM_castaway_camp" unique_id=1590320070]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 shape = SubResource("CylinderShape3D_5623k")
 
-[node name="LM_castaway_camp_flame" type="Node3D" parent="Props" unique_id=718240568]
+[node name="LM_castaway_camp_flame" type="Node3D" parent="Props" unique_id=951409804]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 68, 0.28594214, -15)
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_castaway_camp_flame" unique_id=628149559]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_castaway_camp_flame" unique_id=1025338975]
 mesh = ExtResource("100_2fba4")
 
-[node name="LM_cargo_trail" type="Node3D" parent="Props" unique_id=891941407]
+[node name="LM_cargo_trail" type="Node3D" parent="Props" unique_id=905555680]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 54, 0.3809639, -12)
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_cargo_trail" unique_id=282909752]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_cargo_trail" unique_id=330464828]
 mesh = ExtResource("101_txvnc")
 
-[node name="LM_basalt_reef" type="Node3D" parent="Props" unique_id=86236102]
+[node name="LM_basalt_reef" type="Node3D" parent="Props" unique_id=53725981]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 45, 2.9791892, -40)
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_basalt_reef" unique_id=1935444769]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_basalt_reef" unique_id=1084030808]
 mesh = ExtResource("102_l17fr")
 
-[node name="LM_strandline_wrack" type="Node3D" parent="Props" unique_id=940973092]
+[node name="LM_strandline_wrack" type="Node3D" parent="Props" unique_id=664050367]
 transform = Transform3D(0.25881907, 0, 0.9659258, 0, 1, 0, -0.9659258, 0, 0.25881907, 48, 0.33090886, -74)
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_strandline_wrack" unique_id=2036781510]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_strandline_wrack" unique_id=1366416134]
 mesh = ExtResource("103_5rp6h")
 
-[node name="LM_fish_weir" type="Node3D" parent="Props" unique_id=1189696347]
+[node name="LM_fish_weir" type="Node3D" parent="Props" unique_id=570176416]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86.5, -0.79999703, -97.7)
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_fish_weir" unique_id=1173435805]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_fish_weir" unique_id=741976572]
 mesh = ExtResource("104_u46m5")
 
-[node name="LM_galley_ribs" type="Node3D" parent="Props" unique_id=2030767380]
+[node name="LM_galley_ribs" type="Node3D" parent="Props" unique_id=483686570]
 transform = Transform3D(-0.64278764, -0.10661279, 0.7585893, 0, 0.99026805, 0.1391731, -0.76604444, 0.08945875, -0.63653207, 72, -1.0999341, -112)
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_galley_ribs" unique_id=1313339786]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_galley_ribs" unique_id=104553210]
 mesh = ExtResource("105_e5oj2")
 
-[node name="LM_second_hulk" type="StaticBody3D" parent="Props" unique_id=1229882642]
+[node name="LM_second_hulk" type="StaticBody3D" parent="Props" unique_id=1931618315]
 transform = Transform3D(-0.341187, 0.3298942, 0.8802053, -0.06975647, 0.9249253, -0.3736941, -0.9374036, -0.18889958, -0.29256022, 92, 0.79342246, -158)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_second_hulk" unique_id=1115259124]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_second_hulk" unique_id=1378307770]
 mesh = ExtResource("106_uwf2t")
 
-[node name="Shape" type="CollisionShape3D" parent="Props/LM_second_hulk" unique_id=446298162]
+[node name="Shape" type="CollisionShape3D" parent="Props/LM_second_hulk" unique_id=700027163]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 shape = SubResource("BoxShape3D_2n0ke")
 
-[node name="LM_round_tower" type="StaticBody3D" parent="Props" unique_id=1909692573]
+[node name="LM_round_tower" type="StaticBody3D" parent="Props" unique_id=1464191626]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 141, 4.068851, -151)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_round_tower" unique_id=69062640]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_round_tower" unique_id=1545374224]
 mesh = ExtResource("107_tit5x")
 
-[node name="Shape" type="CollisionShape3D" parent="Props/LM_round_tower" unique_id=713100538]
+[node name="Shape" type="CollisionShape3D" parent="Props/LM_round_tower" unique_id=474897567]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 0)
 shape = SubResource("CylinderShape3D_y52rr")
 
-[node name="LM_round_tower_fire" type="Node3D" parent="Props" unique_id=592730922]
+[node name="LM_round_tower_fire" type="Node3D" parent="Props" unique_id=317351807]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 141, 4.068851, -151)
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_round_tower_fire" unique_id=49339741]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_round_tower_fire" unique_id=374650847]
 mesh = ExtResource("108_6na0f")
 
-[node name="LM_rag_tree" type="StaticBody3D" parent="Props" unique_id=1393450538]
+[node name="LM_rag_tree" type="StaticBody3D" parent="Props" unique_id=416000489]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 146, 2.3696294, -150)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_rag_tree" unique_id=1350917021]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_rag_tree" unique_id=533350577]
 mesh = ExtResource("109_45bcm")
 
-[node name="Shape" type="CollisionShape3D" parent="Props/LM_rag_tree" unique_id=194970321]
+[node name="Shape" type="CollisionShape3D" parent="Props/LM_rag_tree" unique_id=884057038]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 shape = SubResource("CylinderShape3D_5bjvt")
 
-[node name="LM_rag_tree_rags" type="Node3D" parent="Props" unique_id=1682467940]
+[node name="LM_rag_tree_rags" type="Node3D" parent="Props" unique_id=1890043853]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 146, 2.3696294, -150)
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_rag_tree_rags" unique_id=678058203]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_rag_tree_rags" unique_id=97113521]
 mesh = ExtResource("110_8h64h")
 
-[node name="LM_waypoint_cairn" type="StaticBody3D" parent="Props" unique_id=586059448]
+[node name="LM_waypoint_cairn" type="StaticBody3D" parent="Props" unique_id=515151399]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 156, 2.43744, -136)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_waypoint_cairn" unique_id=2037408545]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_waypoint_cairn" unique_id=1224109467]
 mesh = ExtResource("111_f230d")
 
-[node name="Shape" type="CollisionShape3D" parent="Props/LM_waypoint_cairn" unique_id=1533459016]
+[node name="Shape" type="CollisionShape3D" parent="Props/LM_waypoint_cairn" unique_id=1173899238]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
 shape = SubResource("CylinderShape3D_48t56")
 
-[node name="LM_herald_banner" type="StaticBody3D" parent="Props" unique_id=1764424309]
+[node name="LM_herald_banner" type="StaticBody3D" parent="Props" unique_id=1843732015]
 transform = Transform3D(0.64278764, 0, 0.76604444, 0, 1, 0, -0.76604444, 0, 0.64278764, 232, 0.74087757, -138)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_herald_banner" unique_id=1022194627]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_herald_banner" unique_id=900743849]
 mesh = ExtResource("112_x0du7")
 
-[node name="Shape" type="CollisionShape3D" parent="Props/LM_herald_banner" unique_id=1347187329]
+[node name="Shape" type="CollisionShape3D" parent="Props/LM_herald_banner" unique_id=238233937]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 shape = SubResource("CylinderShape3D_mi3co")
 
-[node name="LM_herald_banner_light" type="Node3D" parent="Props" unique_id=643612559]
+[node name="LM_herald_banner_light" type="Node3D" parent="Props" unique_id=2015028025]
 transform = Transform3D(0.64278764, 0, 0.76604444, 0, 1, 0, -0.76604444, 0, 0.64278764, 232, 0.74087757, -138)
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_herald_banner_light" unique_id=2012023557]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_herald_banner_light" unique_id=2115034955]
 mesh = ExtResource("113_7odsl")
 
-[node name="LM_booley_west" type="StaticBody3D" parent="Props" unique_id=1802357790]
+[node name="LM_booley_west" type="StaticBody3D" parent="Props" unique_id=1391847665]
 transform = Transform3D(-0.4859606, 0, -0.8739807, 0, 1, 0, 0.8739807, 0, -0.4859606, 180, 1.8291547, -180)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_booley_west" unique_id=94486086]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_booley_west" unique_id=1731125527]
 mesh = ExtResource("114_u6a51")
 
-[node name="Shape" type="CollisionShape3D" parent="Props/LM_booley_west" unique_id=1293766513]
+[node name="Shape" type="CollisionShape3D" parent="Props/LM_booley_west" unique_id=1604703731]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("CylinderShape3D_kbu07")
 
-[node name="LM_booley_east" type="StaticBody3D" parent="Props" unique_id=678322871]
+[node name="LM_booley_east" type="StaticBody3D" parent="Props" unique_id=333619783]
 transform = Transform3D(-0.087369174, 0, -0.996176, 0, 1, 0, 0.996176, 0, -0.087369174, 218, 0.7447415, -156)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_booley_east" unique_id=75466508]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_booley_east" unique_id=1428152843]
 mesh = ExtResource("115_26h8h")
 
-[node name="Shape" type="CollisionShape3D" parent="Props/LM_booley_east" unique_id=1593646901]
+[node name="Shape" type="CollisionShape3D" parent="Props/LM_booley_east" unique_id=644636751]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("CylinderShape3D_foslm")
 
-[node name="LM_cliff_cairn" type="StaticBody3D" parent="Props" unique_id=187410326]
+[node name="LM_cliff_cairn" type="StaticBody3D" parent="Props" unique_id=381874833]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 212, 1.0386305, -180)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_cliff_cairn" unique_id=130487850]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_cliff_cairn" unique_id=446520801]
 mesh = ExtResource("116_v1fep")
 
-[node name="Shape" type="CollisionShape3D" parent="Props/LM_cliff_cairn" unique_id=1841876380]
+[node name="Shape" type="CollisionShape3D" parent="Props/LM_cliff_cairn" unique_id=750857505]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
 shape = SubResource("CylinderShape3D_0y1a7")
 
-[node name="LM_basalt_cliff" type="Node3D" parent="Props" unique_id=1991788736]
+[node name="LM_basalt_cliff" type="Node3D" parent="Props" unique_id=1894317002]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 196, 13.905495, -232)
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_basalt_cliff" unique_id=1539417089]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_basalt_cliff" unique_id=4000154]
 mesh = ExtResource("117_vp7qs")
 
-[node name="LM_ballywrack_gate" type="StaticBody3D" parent="Props" unique_id=1550682186]
+[node name="LM_ballywrack_gate" type="StaticBody3D" parent="Props" unique_id=1779009879]
 transform = Transform3D(-0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, -0.70710677, 238, 13.9274, -258)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_ballywrack_gate" unique_id=954006849]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_ballywrack_gate" unique_id=1617820032]
 mesh = ExtResource("118_ufy80")
 
-[node name="Shape" type="CollisionShape3D" parent="Props/LM_ballywrack_gate" unique_id=1815109131]
+[node name="Shape" type="CollisionShape3D" parent="Props/LM_ballywrack_gate" unique_id=903555212]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -1.5)
 shape = SubResource("BoxShape3D_ck0ih")
 
-[node name="LM_ballywrack_gate_lantern" type="Node3D" parent="Props" unique_id=1147719018]
+[node name="LM_ballywrack_gate_lantern" type="Node3D" parent="Props" unique_id=1792660421]
 transform = Transform3D(-0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, -0.70710677, 238, 13.9274, -258)
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/LM_ballywrack_gate_lantern" unique_id=851494054]
+[node name="Mesh" type="MeshInstance3D" parent="Props/LM_ballywrack_gate_lantern" unique_id=174487013]
 mesh = ExtResource("119_mkljt")
 
-[node name="Crossing_fish_weir" type="Node3D" parent="Props" unique_id=2083539656]
+[node name="Crossing_fish_weir" type="Node3D" parent="Props" unique_id=1285334987]
 transform = Transform3D(0.67181444, 0, -0.74071944, 0, 1, 0, 0.74071944, 0, 0.67181444, 82.2, 0.56011367, -93.8)
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/Crossing_fish_weir" unique_id=578448293]
+[node name="Mesh" type="MeshInstance3D" parent="Props/Crossing_fish_weir" unique_id=1270411523]
 mesh = ExtResource("120_h6g8r")
 
-[node name="Crossing_fallen_mast" type="Node3D" parent="Props" unique_id=434552426]
+[node name="Crossing_fallen_mast" type="Node3D" parent="Props" unique_id=835907030]
 transform = Transform3D(0.8024623, 0.011142414, -0.5965988, 0, 0.99982566, 0.018673306, 0.5967028, -0.0149846235, 0.8023224, 158.2, 1.4100226, -152.2)
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/Crossing_fallen_mast" unique_id=1996658583]
+[node name="Mesh" type="MeshInstance3D" parent="Props/Crossing_fallen_mast" unique_id=280288759]
 mesh = ExtResource("121_dmhve")
 
-[node name="WaypointStone" type="StaticBody3D" parent="Props" unique_id=479203472]
+[node name="WaypointStone" type="StaticBody3D" parent="Props" unique_id=123031953]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 148, 2.4637947, -143.4)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/WaypointStone" unique_id=668146257]
+[node name="Mesh" type="MeshInstance3D" parent="Props/WaypointStone" unique_id=645582314]
 mesh = ExtResource("122_idgbu")
 
-[node name="Shape" type="CollisionShape3D" parent="Props/WaypointStone" unique_id=204829930]
+[node name="Shape" type="CollisionShape3D" parent="Props/WaypointStone" unique_id=1045684495]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
 shape = SubResource("CylinderShape3D_tl70n")
 
-[node name="Ember" type="MeshInstance3D" parent="Props/WaypointStone" unique_id=901509297]
+[node name="Ember" type="MeshInstance3D" parent="Props/WaypointStone" unique_id=1229243257]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0.3)
 mesh = ExtResource("123_t5uck")
 
-[node name="Lights" type="Node3D" parent="." unique_id=642405571]
+[node name="Lights" type="Node3D" parent="." unique_id=1606186713]
 
-[node name="Light00_castaway" type="OmniLight3D" parent="Lights" unique_id=200484460]
+[node name="Light00_castaway" type="OmniLight3D" parent="Lights" unique_id=276857080]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 0.9859421, -15)
 light_color = Color(1, 0.52, 0.22, 1)
 light_energy = 3.2
@@ -2409,7 +2409,7 @@ omni_range = 13.0
 omni_attenuation = 1.4
 metadata/why = "castaway fire"
 
-[node name="Light01_waypoint" type="OmniLight3D" parent="Lights" unique_id=693603115]
+[node name="Light01_waypoint" type="OmniLight3D" parent="Lights" unique_id=1962704503]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 148, 4.0523653, -140.6)
 light_color = Color(1, 0.6, 0.3, 1)
 light_energy = 1.6
@@ -2418,7 +2418,7 @@ omni_range = 7.0
 omni_attenuation = 1.4
 metadata/why = "waypoint ember (PLACEHOLDER)"
 
-[node name="Light02_fire" type="OmniLight3D" parent="Lights" unique_id=194251990]
+[node name="Light02_fire" type="OmniLight3D" parent="Lights" unique_id=803064593]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 143.9, 5.840223, -148.6)
 light_color = Color(1, 0.5, 0.2, 1)
 light_energy = 2.0
@@ -2428,7 +2428,7 @@ omni_range = 11.0
 omni_attenuation = 1.4
 metadata/why = "fire in the round tower's door (someone sheltered there)"
 
-[node name="Light03_Sluagh" type="OmniLight3D" parent="Lights" unique_id=1029936800]
+[node name="Light03_Sluagh" type="OmniLight3D" parent="Lights" unique_id=1722149351]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 232, 2.9684706, -140)
 light_color = Color(0.55, 0.85, 0.6, 1)
 light_energy = 1.2
@@ -2437,7 +2437,7 @@ omni_range = 6.0
 omni_attenuation = 1.4
 metadata/why = "Sluagh witch-light on the herald's banner (hostile green)"
 
-[node name="Light04_Ballywrack" type="OmniLight3D" parent="Lights" unique_id=1149659723]
+[node name="Light04_Ballywrack" type="OmniLight3D" parent="Lights" unique_id=2031281368]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 238, 16.6274, -258)
 light_color = Color(1, 0.55, 0.25, 1)
 light_energy = 3.0
@@ -2447,363 +2447,363 @@ omni_range = 14.0
 omni_attenuation = 1.4
 metadata/why = "Ballywrack gate lantern"
 
-[node name="Atmosphere" type="Node3D" parent="." unique_id=848819456]
+[node name="Atmosphere" type="Node3D" parent="." unique_id=2123759293]
 
-[node name="Mist00" type="FogVolume" parent="Atmosphere" unique_id=1118526339]
+[node name="Mist00" type="FogVolume" parent="Atmosphere" unique_id=1898813550]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 0.4, -132)
 size = Vector3(11, 0.9, 11)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist01" type="FogVolume" parent="Atmosphere" unique_id=1479959271]
+[node name="Mist01" type="FogVolume" parent="Atmosphere" unique_id=215201942]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.5, 0.4, -128.5)
 size = Vector3(10.78, 0.9, 10.78)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist02" type="FogVolume" parent="Atmosphere" unique_id=365004683]
+[node name="Mist02" type="FogVolume" parent="Atmosphere" unique_id=1887606394]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 0.4, -125)
 size = Vector3(10.56, 0.9, 10.56)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist03" type="FogVolume" parent="Atmosphere" unique_id=1077739357]
+[node name="Mist03" type="FogVolume" parent="Atmosphere" unique_id=1038585425]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66.5, 0.4, -121.5)
 size = Vector3(10.34, 0.9, 10.34)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist04" type="FogVolume" parent="Atmosphere" unique_id=1337007770]
+[node name="Mist04" type="FogVolume" parent="Atmosphere" unique_id=1113516593]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 0.4, -118)
 size = Vector3(10.12, 0.9, 10.12)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist05" type="FogVolume" parent="Atmosphere" unique_id=726438481]
+[node name="Mist05" type="FogVolume" parent="Atmosphere" unique_id=1385239342]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73.2, 0.4, -114.2)
 size = Vector3(10.12, 0.9, 10.12)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist06" type="FogVolume" parent="Atmosphere" unique_id=2029928660]
+[node name="Mist06" type="FogVolume" parent="Atmosphere" unique_id=261665113]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 76.4, 0.4, -110.4)
 size = Vector3(9.9, 0.9, 9.9)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist07" type="FogVolume" parent="Atmosphere" unique_id=1000985184]
+[node name="Mist07" type="FogVolume" parent="Atmosphere" unique_id=1801676209]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 79.6, 0.4, -106.6)
 size = Vector3(9.9, 0.9, 9.9)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist08" type="FogVolume" parent="Atmosphere" unique_id=1936839604]
+[node name="Mist08" type="FogVolume" parent="Atmosphere" unique_id=1734361075]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 82.8, 0.4, -102.8)
 size = Vector3(9.68, 0.9, 9.68)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist09" type="FogVolume" parent="Atmosphere" unique_id=1803869399]
+[node name="Mist09" type="FogVolume" parent="Atmosphere" unique_id=227959501]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86, 0.4, -99)
 size = Vector3(9.68, 0.9, 9.68)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist10" type="FogVolume" parent="Atmosphere" unique_id=1538410491]
+[node name="Mist10" type="FogVolume" parent="Atmosphere" unique_id=375841678]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 89.5, 0.4, -95.2)
 size = Vector3(9.46, 0.9, 9.46)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist11" type="FogVolume" parent="Atmosphere" unique_id=83953963]
+[node name="Mist11" type="FogVolume" parent="Atmosphere" unique_id=467034040]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 93, 0.4, -91.5)
 size = Vector3(9.24, 0.9, 9.24)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist12" type="FogVolume" parent="Atmosphere" unique_id=2003977299]
+[node name="Mist12" type="FogVolume" parent="Atmosphere" unique_id=1484504739]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96.5, 0.4, -87.8)
 size = Vector3(9.02, 0.9, 9.02)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist13" type="FogVolume" parent="Atmosphere" unique_id=420502236]
+[node name="Mist13" type="FogVolume" parent="Atmosphere" unique_id=2017826202]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 0.4, -84)
 size = Vector3(8.8, 0.9, 8.8)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist14" type="FogVolume" parent="Atmosphere" unique_id=1638838572]
+[node name="Mist14" type="FogVolume" parent="Atmosphere" unique_id=938122818]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 102.7, 0.4, -79.3)
 size = Vector3(8.36, 0.9, 8.36)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist15" type="FogVolume" parent="Atmosphere" unique_id=1655811588]
+[node name="Mist15" type="FogVolume" parent="Atmosphere" unique_id=57313124]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 105.3, 0.4, -74.7)
 size = Vector3(7.92, 0.9, 7.92)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist16" type="FogVolume" parent="Atmosphere" unique_id=105148143]
+[node name="Mist16" type="FogVolume" parent="Atmosphere" unique_id=1434856365]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 108, 0.4, -70)
 size = Vector3(7.48, 0.9, 7.48)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist17" type="FogVolume" parent="Atmosphere" unique_id=875497541]
+[node name="Mist17" type="FogVolume" parent="Atmosphere" unique_id=1233872611]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78, 0.35, -170)
 size = Vector3(11, 0.9, 11)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist18" type="FogVolume" parent="Atmosphere" unique_id=1953923756]
+[node name="Mist18" type="FogVolume" parent="Atmosphere" unique_id=1733411909]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 0.35, -168)
 size = Vector3(10.34, 0.9, 10.34)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist19" type="FogVolume" parent="Atmosphere" unique_id=1282357874]
+[node name="Mist19" type="FogVolume" parent="Atmosphere" unique_id=575546220]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0.35, -166)
 size = Vector3(9.68, 0.9, 9.68)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist20" type="FogVolume" parent="Atmosphere" unique_id=915156245]
+[node name="Mist20" type="FogVolume" parent="Atmosphere" unique_id=2062433423]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 94.7, 0.35, -164.7)
 size = Vector3(9.46, 0.9, 9.46)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist21" type="FogVolume" parent="Atmosphere" unique_id=408781605]
+[node name="Mist21" type="FogVolume" parent="Atmosphere" unique_id=1124114589]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 99.3, 0.35, -163.3)
 size = Vector3(9.02, 0.9, 9.02)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist22" type="FogVolume" parent="Atmosphere" unique_id=1445478099]
+[node name="Mist22" type="FogVolume" parent="Atmosphere" unique_id=1876999216]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 104, 0.35, -162)
 size = Vector3(8.8, 0.9, 8.8)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist23" type="FogVolume" parent="Atmosphere" unique_id=564001469]
+[node name="Mist23" type="FogVolume" parent="Atmosphere" unique_id=421311321]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 109, 0.35, -159)
 size = Vector3(8.36, 0.9, 8.36)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist24" type="FogVolume" parent="Atmosphere" unique_id=1326588451]
+[node name="Mist24" type="FogVolume" parent="Atmosphere" unique_id=1560016818]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 114, 0.35, -156)
 size = Vector3(7.7, 0.9, 7.7)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist25" type="FogVolume" parent="Atmosphere" unique_id=724101016]
+[node name="Mist25" type="FogVolume" parent="Atmosphere" unique_id=802910002]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86, 0.55, -200)
 size = Vector3(11, 0.9, 11)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist26" type="FogVolume" parent="Atmosphere" unique_id=761600772]
+[node name="Mist26" type="FogVolume" parent="Atmosphere" unique_id=653233107]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90.8, 0.55, -198)
 size = Vector3(10.78, 0.9, 10.78)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist27" type="FogVolume" parent="Atmosphere" unique_id=378891342]
+[node name="Mist27" type="FogVolume" parent="Atmosphere" unique_id=1343097953]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95.6, 0.55, -196)
 size = Vector3(10.56, 0.9, 10.56)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist28" type="FogVolume" parent="Atmosphere" unique_id=120863631]
+[node name="Mist28" type="FogVolume" parent="Atmosphere" unique_id=289831157]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100.4, 0.55, -194)
 size = Vector3(10.56, 0.9, 10.56)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist29" type="FogVolume" parent="Atmosphere" unique_id=1022642274]
+[node name="Mist29" type="FogVolume" parent="Atmosphere" unique_id=1442259886]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 105.2, 0.55, -192)
 size = Vector3(10.34, 0.9, 10.34)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist30" type="FogVolume" parent="Atmosphere" unique_id=341604577]
+[node name="Mist30" type="FogVolume" parent="Atmosphere" unique_id=154979683]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, 0.55, -190)
 size = Vector3(10.12, 0.9, 10.12)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist31" type="FogVolume" parent="Atmosphere" unique_id=953334040]
+[node name="Mist31" type="FogVolume" parent="Atmosphere" unique_id=1625963422]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 114.8, 0.55, -187.6)
 size = Vector3(10.12, 0.9, 10.12)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist32" type="FogVolume" parent="Atmosphere" unique_id=6561131]
+[node name="Mist32" type="FogVolume" parent="Atmosphere" unique_id=813835320]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 119.6, 0.55, -185.2)
 size = Vector3(9.9, 0.9, 9.9)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist33" type="FogVolume" parent="Atmosphere" unique_id=241734310]
+[node name="Mist33" type="FogVolume" parent="Atmosphere" unique_id=735027325]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 124.4, 0.55, -182.8)
 size = Vector3(9.9, 0.9, 9.9)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist34" type="FogVolume" parent="Atmosphere" unique_id=2093032700]
+[node name="Mist34" type="FogVolume" parent="Atmosphere" unique_id=806569025]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 129.2, 0.55, -180.4)
 size = Vector3(9.68, 0.9, 9.68)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist35" type="FogVolume" parent="Atmosphere" unique_id=1916375744]
+[node name="Mist35" type="FogVolume" parent="Atmosphere" unique_id=181748376]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 134, 0.55, -178)
 size = Vector3(9.68, 0.9, 9.68)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist36" type="FogVolume" parent="Atmosphere" unique_id=1582553197]
+[node name="Mist36" type="FogVolume" parent="Atmosphere" unique_id=787841082]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 138.4, 0.55, -175.6)
 size = Vector3(9.68, 0.9, 9.68)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist37" type="FogVolume" parent="Atmosphere" unique_id=1509404071]
+[node name="Mist37" type="FogVolume" parent="Atmosphere" unique_id=583926296]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 142.8, 0.55, -173.2)
 size = Vector3(9.46, 0.9, 9.46)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist38" type="FogVolume" parent="Atmosphere" unique_id=1279755824]
+[node name="Mist38" type="FogVolume" parent="Atmosphere" unique_id=314387116]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 147.2, 0.55, -170.8)
 size = Vector3(9.46, 0.9, 9.46)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist39" type="FogVolume" parent="Atmosphere" unique_id=1536046979]
+[node name="Mist39" type="FogVolume" parent="Atmosphere" unique_id=1278278338]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 151.6, 0.55, -168.4)
 size = Vector3(9.24, 0.9, 9.24)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist40" type="FogVolume" parent="Atmosphere" unique_id=1766568469]
+[node name="Mist40" type="FogVolume" parent="Atmosphere" unique_id=158681009]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 156, 0.55, -166)
 size = Vector3(9.24, 0.9, 9.24)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist41" type="FogVolume" parent="Atmosphere" unique_id=551360665]
+[node name="Mist41" type="FogVolume" parent="Atmosphere" unique_id=700581250]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0.55, -163)
 size = Vector3(9.24, 0.9, 9.24)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist42" type="FogVolume" parent="Atmosphere" unique_id=714513771]
+[node name="Mist42" type="FogVolume" parent="Atmosphere" unique_id=357154142]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 164, 0.55, -160)
 size = Vector3(9.46, 0.9, 9.46)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist43" type="FogVolume" parent="Atmosphere" unique_id=298372204]
+[node name="Mist43" type="FogVolume" parent="Atmosphere" unique_id=376416846]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 168, 0.55, -157)
 size = Vector3(9.68, 0.9, 9.68)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist44" type="FogVolume" parent="Atmosphere" unique_id=1050064731]
+[node name="Mist44" type="FogVolume" parent="Atmosphere" unique_id=998852324]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 172, 0.55, -154)
 size = Vector3(9.68, 0.9, 9.68)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist45" type="FogVolume" parent="Atmosphere" unique_id=1334325916]
+[node name="Mist45" type="FogVolume" parent="Atmosphere" unique_id=1272014543]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 176.7, 0.55, -151.3)
 size = Vector3(9.46, 0.9, 9.46)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist46" type="FogVolume" parent="Atmosphere" unique_id=102665785]
+[node name="Mist46" type="FogVolume" parent="Atmosphere" unique_id=786328071]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 181.3, 0.55, -148.7)
 size = Vector3(9.02, 0.9, 9.02)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist47" type="FogVolume" parent="Atmosphere" unique_id=1476992159]
+[node name="Mist47" type="FogVolume" parent="Atmosphere" unique_id=2073089872]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 186, 0.55, -146)
 size = Vector3(8.8, 0.9, 8.8)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist48" type="FogVolume" parent="Atmosphere" unique_id=1048124972]
+[node name="Mist48" type="FogVolume" parent="Atmosphere" unique_id=639721514]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 190.5, 0.55, -143)
 size = Vector3(8.58, 0.9, 8.58)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist49" type="FogVolume" parent="Atmosphere" unique_id=1688886546]
+[node name="Mist49" type="FogVolume" parent="Atmosphere" unique_id=1114189453]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 195, 0.55, -140)
 size = Vector3(8.36, 0.9, 8.36)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist50" type="FogVolume" parent="Atmosphere" unique_id=1539824467]
+[node name="Mist50" type="FogVolume" parent="Atmosphere" unique_id=1961078609]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 199.5, 0.55, -137)
 size = Vector3(8.14, 0.9, 8.14)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist51" type="FogVolume" parent="Atmosphere" unique_id=216847767]
+[node name="Mist51" type="FogVolume" parent="Atmosphere" unique_id=233013471]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 204, 0.55, -134)
 size = Vector3(7.92, 0.9, 7.92)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist52" type="FogVolume" parent="Atmosphere" unique_id=1722955639]
+[node name="Mist52" type="FogVolume" parent="Atmosphere" unique_id=1816868899]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 209, 0.55, -130)
 size = Vector3(7.26, 0.9, 7.26)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist53" type="FogVolume" parent="Atmosphere" unique_id=1078784197]
+[node name="Mist53" type="FogVolume" parent="Atmosphere" unique_id=1171651499]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 214, 0.55, -126)
 size = Vector3(6.6, 0.9, 6.6)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist54" type="FogVolume" parent="Atmosphere" unique_id=1328608952]
+[node name="Mist54" type="FogVolume" parent="Atmosphere" unique_id=975194287]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0.8, -188)
 size = Vector3(7.48, 0.9, 7.48)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist55" type="FogVolume" parent="Atmosphere" unique_id=1846396748]
+[node name="Mist55" type="FogVolume" parent="Atmosphere" unique_id=162614043]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0.8, -188.5)
 size = Vector3(7.92, 0.9, 7.92)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist56" type="FogVolume" parent="Atmosphere" unique_id=930230179]
+[node name="Mist56" type="FogVolume" parent="Atmosphere" unique_id=1252245097]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 190, 0.8, -189)
 size = Vector3(8.36, 0.9, 8.36)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist57" type="FogVolume" parent="Atmosphere" unique_id=639170447]
+[node name="Mist57" type="FogVolume" parent="Atmosphere" unique_id=1480103440]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 195, 0.8, -188)
 size = Vector3(7.48, 0.9, 7.48)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Mist58" type="FogVolume" parent="Atmosphere" unique_id=1912229010]
+[node name="Mist58" type="FogVolume" parent="Atmosphere" unique_id=834005557]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, 0.8, -187)
 size = Vector3(6.6, 0.9, 6.6)
 shape = 0
 material = ExtResource("124_nw6ko")
 
-[node name="Rain_0_-16" type="GPUParticles3D" parent="Atmosphere" unique_id=1513707014]
+[node name="Rain_0_-16" type="GPUParticles3D" parent="Atmosphere" unique_id=1126942354]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 11.340462, -4)
 cast_shadow = 0
 amount = 1400
@@ -2813,7 +2813,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_40_-16" type="GPUParticles3D" parent="Atmosphere" unique_id=1957175152]
+[node name="Rain_40_-16" type="GPUParticles3D" parent="Atmosphere" unique_id=496052585]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 15.238634, -4)
 cast_shadow = 0
 amount = 1400
@@ -2823,7 +2823,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_80_-16" type="GPUParticles3D" parent="Atmosphere" unique_id=1483241596]
+[node name="Rain_80_-16" type="GPUParticles3D" parent="Atmosphere" unique_id=866362197]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 18.527079, -4)
 cast_shadow = 0
 amount = 1400
@@ -2833,7 +2833,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_0_24" type="GPUParticles3D" parent="Atmosphere" unique_id=2062479104]
+[node name="Rain_0_24" type="GPUParticles3D" parent="Atmosphere" unique_id=1273778948]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 11.738843, -44)
 cast_shadow = 0
 amount = 1400
@@ -2843,7 +2843,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_40_24" type="GPUParticles3D" parent="Atmosphere" unique_id=1284448810]
+[node name="Rain_40_24" type="GPUParticles3D" parent="Atmosphere" unique_id=605108862]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 14.945764, -44)
 cast_shadow = 0
 amount = 1400
@@ -2853,7 +2853,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_80_24" type="GPUParticles3D" parent="Atmosphere" unique_id=1359972481]
+[node name="Rain_80_24" type="GPUParticles3D" parent="Atmosphere" unique_id=112798139]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 18.442713, -44)
 cast_shadow = 0
 amount = 1400
@@ -2863,7 +2863,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_0_64" type="GPUParticles3D" parent="Atmosphere" unique_id=1915324153]
+[node name="Rain_0_64" type="GPUParticles3D" parent="Atmosphere" unique_id=1494576870]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 11.941276, -84)
 cast_shadow = 0
 amount = 1400
@@ -2873,7 +2873,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_40_64" type="GPUParticles3D" parent="Atmosphere" unique_id=837356706]
+[node name="Rain_40_64" type="GPUParticles3D" parent="Atmosphere" unique_id=1252463784]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 15.338622, -84)
 cast_shadow = 0
 amount = 1400
@@ -2883,7 +2883,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_80_64" type="GPUParticles3D" parent="Atmosphere" unique_id=1638553981]
+[node name="Rain_80_64" type="GPUParticles3D" parent="Atmosphere" unique_id=2000294824]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 15.977975, -84)
 cast_shadow = 0
 amount = 1400
@@ -2893,7 +2893,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_120_64" type="GPUParticles3D" parent="Atmosphere" unique_id=1014979828]
+[node name="Rain_120_64" type="GPUParticles3D" parent="Atmosphere" unique_id=873024515]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 140, 18.22031, -84)
 cast_shadow = 0
 amount = 1400
@@ -2903,7 +2903,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_40_104" type="GPUParticles3D" parent="Atmosphere" unique_id=1241627256]
+[node name="Rain_40_104" type="GPUParticles3D" parent="Atmosphere" unique_id=357851020]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 18.05079, -124)
 cast_shadow = 0
 amount = 1400
@@ -2913,7 +2913,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_80_104" type="GPUParticles3D" parent="Atmosphere" unique_id=692433107]
+[node name="Rain_80_104" type="GPUParticles3D" parent="Atmosphere" unique_id=31006050]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 16.234457, -124)
 cast_shadow = 0
 amount = 1400
@@ -2923,7 +2923,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_120_104" type="GPUParticles3D" parent="Atmosphere" unique_id=509118968]
+[node name="Rain_120_104" type="GPUParticles3D" parent="Atmosphere" unique_id=2031398699]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 140, 17.370148, -124)
 cast_shadow = 0
 amount = 1400
@@ -2933,7 +2933,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_160_104" type="GPUParticles3D" parent="Atmosphere" unique_id=603043255]
+[node name="Rain_160_104" type="GPUParticles3D" parent="Atmosphere" unique_id=287461444]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 19.18686, -124)
 cast_shadow = 0
 amount = 1400
@@ -2943,7 +2943,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_200_104" type="GPUParticles3D" parent="Atmosphere" unique_id=1851162727]
+[node name="Rain_200_104" type="GPUParticles3D" parent="Atmosphere" unique_id=110013343]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 220, 16.958033, -124)
 cast_shadow = 0
 amount = 1400
@@ -2953,7 +2953,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_240_104" type="GPUParticles3D" parent="Atmosphere" unique_id=924121583]
+[node name="Rain_240_104" type="GPUParticles3D" parent="Atmosphere" unique_id=1774959788]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 260, 18.077326, -124)
 cast_shadow = 0
 amount = 1400
@@ -2963,7 +2963,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_40_144" type="GPUParticles3D" parent="Atmosphere" unique_id=341241575]
+[node name="Rain_40_144" type="GPUParticles3D" parent="Atmosphere" unique_id=1755259498]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 16.039381, -164)
 cast_shadow = 0
 amount = 1400
@@ -2973,7 +2973,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_80_144" type="GPUParticles3D" parent="Atmosphere" unique_id=1319231108]
+[node name="Rain_80_144" type="GPUParticles3D" parent="Atmosphere" unique_id=236274530]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 15.417815, -164)
 cast_shadow = 0
 amount = 1400
@@ -2983,7 +2983,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_120_144" type="GPUParticles3D" parent="Atmosphere" unique_id=592682397]
+[node name="Rain_120_144" type="GPUParticles3D" parent="Atmosphere" unique_id=8888220]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 140, 18.259947, -164)
 cast_shadow = 0
 amount = 1400
@@ -2993,7 +2993,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_160_144" type="GPUParticles3D" parent="Atmosphere" unique_id=1635899137]
+[node name="Rain_160_144" type="GPUParticles3D" parent="Atmosphere" unique_id=1858489062]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 15.844709, -164)
 cast_shadow = 0
 amount = 1400
@@ -3003,7 +3003,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_200_144" type="GPUParticles3D" parent="Atmosphere" unique_id=640297517]
+[node name="Rain_200_144" type="GPUParticles3D" parent="Atmosphere" unique_id=1755647581]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 220, 16.283857, -164)
 cast_shadow = 0
 amount = 1400
@@ -3013,7 +3013,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_240_144" type="GPUParticles3D" parent="Atmosphere" unique_id=686114151]
+[node name="Rain_240_144" type="GPUParticles3D" parent="Atmosphere" unique_id=1913876854]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 260, 18.028051, -164)
 cast_shadow = 0
 amount = 1400
@@ -3023,7 +3023,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_160_184" type="GPUParticles3D" parent="Atmosphere" unique_id=1888645526]
+[node name="Rain_160_184" type="GPUParticles3D" parent="Atmosphere" unique_id=318661449]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 17.74652, -204)
 cast_shadow = 0
 amount = 1400
@@ -3033,7 +3033,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_200_184" type="GPUParticles3D" parent="Atmosphere" unique_id=2016338074]
+[node name="Rain_200_184" type="GPUParticles3D" parent="Atmosphere" unique_id=771790781]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 220, 20.984781, -204)
 cast_shadow = 0
 amount = 1400
@@ -3043,7 +3043,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_240_184" type="GPUParticles3D" parent="Atmosphere" unique_id=1315805616]
+[node name="Rain_240_184" type="GPUParticles3D" parent="Atmosphere" unique_id=891138456]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 260, 22.884413, -204)
 cast_shadow = 0
 amount = 1400
@@ -3053,7 +3053,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_160_224" type="GPUParticles3D" parent="Atmosphere" unique_id=1502499887]
+[node name="Rain_160_224" type="GPUParticles3D" parent="Atmosphere" unique_id=1049963645]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 27.879128, -244)
 cast_shadow = 0
 amount = 1400
@@ -3063,7 +3063,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_200_224" type="GPUParticles3D" parent="Atmosphere" unique_id=1775512382]
+[node name="Rain_200_224" type="GPUParticles3D" parent="Atmosphere" unique_id=1296889079]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 220, 28.345753, -244)
 cast_shadow = 0
 amount = 1400
@@ -3073,7 +3073,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_240_224" type="GPUParticles3D" parent="Atmosphere" unique_id=1719170889]
+[node name="Rain_240_224" type="GPUParticles3D" parent="Atmosphere" unique_id=1277295171]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 260, 30.521088, -244)
 cast_shadow = 0
 amount = 1400
@@ -3083,7 +3083,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_200_264" type="GPUParticles3D" parent="Atmosphere" unique_id=1152756233]
+[node name="Rain_200_264" type="GPUParticles3D" parent="Atmosphere" unique_id=1857498354]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 220, 31.753952, -284)
 cast_shadow = 0
 amount = 1400
@@ -3093,7 +3093,7 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Rain_240_264" type="GPUParticles3D" parent="Atmosphere" unique_id=2041876555]
+[node name="Rain_240_264" type="GPUParticles3D" parent="Atmosphere" unique_id=1407599205]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 260, 31.571587, -284)
 cast_shadow = 0
 amount = 1400
@@ -3103,339 +3103,339 @@ visibility_aabb = AABB(-22, -20, -22, 44, 22, 44)
 process_material = ExtResource("125_l0ejb")
 draw_pass_1 = ExtResource("126_ueduq")
 
-[node name="Flame_castaway_camp" type="GPUParticles3D" parent="Atmosphere" unique_id=107804096]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 0.6359421, -15)
-cast_shadow = 0
-amount = 60
-lifetime = 0.55
-preprocess = 0.55
-visibility_aabb = AABB(-2.22, -2.05, -2.22, 4.44, 6.1, 4.44)
-process_material = SubResource("ParticleProcessMaterial_b2dea")
-draw_pass_1 = SubResource("QuadMesh_0ibtf")
-
-[node name="Embers_castaway_camp" type="GPUParticles3D" parent="Atmosphere" unique_id=1606594674]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 0.78594214, -15)
-cast_shadow = 0
-amount = 50
-lifetime = 2.4
-preprocess = 2.4
-visibility_aabb = AABB(-2.35, -2.2, -2.35, 4.7, 6.4, 4.7)
-process_material = SubResource("ParticleProcessMaterial_ogp4q")
-draw_pass_1 = SubResource("QuadMesh_qje1h")
-
-[node name="Smoke_castaway_camp" type="GPUParticles3D" parent="Atmosphere" unique_id=1372639557]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 1.8859422, -15)
-cast_shadow = 0
-amount = 40
-lifetime = 6.0
-preprocess = 6.0
-visibility_aabb = AABB(-3.4, -3.6, -3.4, 6.8, 11.2, 6.8)
-process_material = SubResource("ParticleProcessMaterial_3heyv")
-draw_pass_1 = SubResource("QuadMesh_cypxu")
-
-[node name="Smoke_round_tower" type="GPUParticles3D" parent="Atmosphere" unique_id=194106817]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 141, 17.068851, -151)
-cast_shadow = 0
-amount = 30
-lifetime = 7.0
-preprocess = 7.0
-visibility_aabb = AABB(-4.2, -3.8, -4.2, 8.4, 11.6, 8.4)
-process_material = SubResource("ParticleProcessMaterial_xukxo")
-draw_pass_1 = SubResource("QuadMesh_pirbw")
-
-[node name="WitchMotes_herald_banner" type="GPUParticles3D" parent="Atmosphere" unique_id=136996758]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 232, 3.7408776, -138)
-cast_shadow = 0
-amount = 24
-lifetime = 3.0
-preprocess = 3.0
-visibility_aabb = AABB(-3.5, -3.5, -3.5, 7, 9, 7)
-process_material = SubResource("ParticleProcessMaterial_edrcp")
-draw_pass_1 = SubResource("QuadMesh_vxssd")
-
-[node name="Spray00" type="GPUParticles3D" parent="Atmosphere" unique_id=280420845]
+[node name="Spray00" type="GPUParticles3D" parent="Atmosphere" unique_id=1801881169]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 0.5, -16)
 cast_shadow = 0
 amount = 14
 lifetime = 3.0
 preprocess = 3.0
 visibility_aabb = AABB(-8, -3.3, -8, 16, 10.6, 16)
-process_material = SubResource("ParticleProcessMaterial_yhotx")
-draw_pass_1 = SubResource("QuadMesh_a6rdd")
+process_material = SubResource("ParticleProcessMaterial_0ibtf")
+draw_pass_1 = SubResource("QuadMesh_5gqc3")
 
-[node name="Spray01" type="GPUParticles3D" parent="Atmosphere" unique_id=792926545]
+[node name="Spray01" type="GPUParticles3D" parent="Atmosphere" unique_id=50346763]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 0.5, -30)
 cast_shadow = 0
 amount = 14
 lifetime = 3.0
 preprocess = 3.0
 visibility_aabb = AABB(-8, -3.3, -8, 16, 10.6, 16)
-process_material = SubResource("ParticleProcessMaterial_qnua5")
-draw_pass_1 = SubResource("QuadMesh_vi4ev")
+process_material = SubResource("ParticleProcessMaterial_2gioa")
+draw_pass_1 = SubResource("QuadMesh_v24ln")
 
-[node name="Spray02" type="GPUParticles3D" parent="Atmosphere" unique_id=1513916620]
+[node name="Spray02" type="GPUParticles3D" parent="Atmosphere" unique_id=1514722212]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0.5, -58)
 cast_shadow = 0
 amount = 14
 lifetime = 3.0
 preprocess = 3.0
 visibility_aabb = AABB(-8, -3.3, -8, 16, 10.6, 16)
-process_material = SubResource("ParticleProcessMaterial_nbs0h")
-draw_pass_1 = SubResource("QuadMesh_phqtn")
+process_material = SubResource("ParticleProcessMaterial_5362i")
+draw_pass_1 = SubResource("QuadMesh_5uj2u")
 
-[node name="Spray03" type="GPUParticles3D" parent="Atmosphere" unique_id=1438878273]
+[node name="Spray03" type="GPUParticles3D" parent="Atmosphere" unique_id=1095890678]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0.5, -72)
 cast_shadow = 0
 amount = 14
 lifetime = 3.0
 preprocess = 3.0
 visibility_aabb = AABB(-8, -3.3, -8, 16, 10.6, 16)
-process_material = SubResource("ParticleProcessMaterial_ct0p3")
+process_material = SubResource("ParticleProcessMaterial_jr5s8")
+draw_pass_1 = SubResource("QuadMesh_l5dd6")
+
+[node name="Flame_castaway_camp" type="GPUParticles3D" parent="Atmosphere" unique_id=1600348961]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 0.6359421, -15)
+cast_shadow = 0
+amount = 60
+lifetime = 0.55
+preprocess = 0.55
+visibility_aabb = AABB(-2.22, -2.05, -2.22, 4.44, 6.1, 4.44)
+process_material = SubResource("ParticleProcessMaterial_t10rq")
+draw_pass_1 = SubResource("QuadMesh_8cqll")
+
+[node name="Embers_castaway_camp" type="GPUParticles3D" parent="Atmosphere" unique_id=1134888304]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 0.78594214, -15)
+cast_shadow = 0
+amount = 50
+lifetime = 2.4
+preprocess = 2.4
+visibility_aabb = AABB(-2.35, -2.2, -2.35, 4.7, 6.4, 4.7)
+process_material = SubResource("ParticleProcessMaterial_f8vrn")
+draw_pass_1 = SubResource("QuadMesh_b2wo6")
+
+[node name="Smoke_castaway_camp" type="GPUParticles3D" parent="Atmosphere" unique_id=853843616]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 1.8859422, -15)
+cast_shadow = 0
+amount = 40
+lifetime = 6.0
+preprocess = 6.0
+visibility_aabb = AABB(-3.4, -3.6, -3.4, 6.8, 11.2, 6.8)
+process_material = SubResource("ParticleProcessMaterial_vi4ev")
+draw_pass_1 = SubResource("QuadMesh_7p106")
+
+[node name="Smoke_round_tower" type="GPUParticles3D" parent="Atmosphere" unique_id=2004079923]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 141, 17.068851, -151)
+cast_shadow = 0
+amount = 30
+lifetime = 7.0
+preprocess = 7.0
+visibility_aabb = AABB(-4.2, -3.8, -4.2, 8.4, 11.6, 8.4)
+process_material = SubResource("ParticleProcessMaterial_phqtn")
+draw_pass_1 = SubResource("QuadMesh_tqlsw")
+
+[node name="WitchMotes_herald_banner" type="GPUParticles3D" parent="Atmosphere" unique_id=1864227860]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 232, 3.7408776, -138)
+cast_shadow = 0
+amount = 24
+lifetime = 3.0
+preprocess = 3.0
+visibility_aabb = AABB(-3.5, -3.5, -3.5, 7, 9, 7)
+process_material = SubResource("ParticleProcessMaterial_g6bhw")
 draw_pass_1 = SubResource("QuadMesh_4h3cp")
 
-[node name="Markers" type="Node3D" parent="." unique_id=1531188772]
+[node name="Markers" type="Node3D" parent="." unique_id=1569615994]
 
-[node name="Entrance" type="Marker3D" parent="Markers" unique_id=1386970576 groups=["zone_entrance"]]
+[node name="Entrance" type="Marker3D" parent="Markers" unique_id=290215718 groups=["zone_entrance"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62, 0.3177302, -4)
 
-[node name="PlayerSpawn" type="Marker3D" parent="Markers" unique_id=1159475690 groups=["zone_player_spawn"]]
+[node name="PlayerSpawn" type="Marker3D" parent="Markers" unique_id=1758332920 groups=["zone_player_spawn"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 0.32310903, -12)
 
-[node name="Waypoint" type="Marker3D" parent="Markers" unique_id=1380661171 groups=["zone_waypoint"]]
+[node name="Waypoint" type="Marker3D" parent="Markers" unique_id=945137281 groups=["zone_waypoint"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 148, 2.4551709, -140)
 metadata/saves = true
 
-[node name="Exit" type="Marker3D" parent="Markers" unique_id=1556339231 groups=["zone_exit"]]
+[node name="Exit" type="Marker3D" parent="Markers" unique_id=2119442324 groups=["zone_exit"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 236, 13.998876, -256)
 metadata/next_zone = "act1_ballywrack"
 
-[node name="Packs" type="Node3D" parent="Markers" unique_id=1306589349]
+[node name="Packs" type="Node3D" parent="Markers" unique_id=2094079815]
 
-[node name="p01_wreck_debris" type="Marker3D" parent="Markers/Packs" unique_id=1401094200 groups=["pack_spawn"]]
+[node name="p01_wreck_debris" type="Marker3D" parent="Markers/Packs" unique_id=1089494725 groups=["pack_spawn"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 0.2958202, -44)
 metadata/roster = "sluagh_wretch"
 metadata/count = 4
 metadata/tier = "normal"
 metadata/radius = 3.0
 
-[node name="p02_tideline_crabs" type="Marker3D" parent="Markers/Packs" unique_id=1587634711 groups=["pack_spawn"]]
+[node name="p02_tideline_crabs" type="Marker3D" parent="Markers/Packs" unique_id=647305033 groups=["pack_spawn"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47, 0.26304838, -66)
 metadata/roster = "shellback_crab"
 metadata/count = 2
 metadata/tier = "normal"
 metadata/radius = 2.0
 
-[node name="p03_strand_north" type="Marker3D" parent="Markers/Packs" unique_id=1146786314 groups=["pack_spawn"]]
+[node name="p03_strand_north" type="Marker3D" parent="Markers/Packs" unique_id=1343846614 groups=["pack_spawn"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 0.355142, -84)
 metadata/roster = "sluagh_wretch+drowned_oarsman"
 metadata/count = 5
 metadata/tier = "normal"
 metadata/radius = 3.0
 
-[node name="p04_weir_seal" type="Marker3D" parent="Markers/Packs" unique_id=1280347349 groups=["pack_spawn"]]
+[node name="p04_weir_seal" type="Marker3D" parent="Markers/Packs" unique_id=781504607 groups=["pack_spawn"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 88.4, -0.7999878, -95.4)
 metadata/roster = "grey_seal"
 metadata/count = 1
 metadata/tier = "ambusher"
 metadata/radius = 0.0
 
-[node name="p05_past_the_weir" type="Marker3D" parent="Markers/Packs" unique_id=789415500 groups=["pack_spawn"]]
+[node name="p05_past_the_weir" type="Marker3D" parent="Markers/Packs" unique_id=2012052574 groups=["pack_spawn"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 98, 0.41289315, -104)
 metadata/roster = "sluagh_wretch"
 metadata/count = 6
 metadata/tier = "normal"
 metadata/radius = 3.5
 
-[node name="p06_dune_hollow" type="Marker3D" parent="Markers/Packs" unique_id=1537177729 groups=["pack_spawn"]]
+[node name="p06_dune_hollow" type="Marker3D" parent="Markers/Packs" unique_id=258622271 groups=["pack_spawn"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 114, 0.6414733, -114)
 metadata/roster = "sluagh_wretch+drowned_oarsman"
 metadata/count = 6
 metadata/tier = "rare"
 metadata/radius = 4.0
 
-[node name="p07_hulk_track" type="Marker3D" parent="Markers/Packs" unique_id=172157083 groups=["pack_spawn"]]
+[node name="p07_hulk_track" type="Marker3D" parent="Markers/Packs" unique_id=950261057 groups=["pack_spawn"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 0.5305327, -132)
 metadata/roster = "sluagh_wretch"
 metadata/count = 4
 metadata/tier = "normal"
 metadata/radius = 2.5
 
-[node name="p08_barnacle_hulk" type="Marker3D" parent="Markers/Packs" unique_id=638470915 groups=["pack_spawn"]]
+[node name="p08_barnacle_hulk" type="Marker3D" parent="Markers/Packs" unique_id=1661440181 groups=["pack_spawn"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 101, 0.5471283, -147)
 metadata/roster = "barnacle_hulk"
 metadata/count = 1
 metadata/tier = "elite"
 metadata/radius = 0.0
 
-[node name="p09_hulk_octopus" type="Marker3D" parent="Markers/Packs" unique_id=296410247 groups=["pack_spawn"]]
+[node name="p09_hulk_octopus" type="Marker3D" parent="Markers/Packs" unique_id=1010691361 groups=["pack_spawn"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 104, 0.41873813, -155)
 metadata/roster = "wreck_octopus"
 metadata/count = 1
 metadata/tier = "normal"
 metadata/radius = 0.0
 
-[node name="p10_dune_rise_crabs" type="Marker3D" parent="Markers/Packs" unique_id=1436464178 groups=["pack_spawn"]]
+[node name="p10_dune_rise_crabs" type="Marker3D" parent="Markers/Packs" unique_id=1992867805 groups=["pack_spawn"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 128, 1.6136409, -125)
 metadata/roster = "shellback_crab"
 metadata/count = 3
 metadata/tier = "normal"
 metadata/radius = 2.5
 
-[node name="p11_tower_gulls" type="Marker3D" parent="Markers/Packs" unique_id=940947901 groups=["pack_spawn"]]
+[node name="p11_tower_gulls" type="Marker3D" parent="Markers/Packs" unique_id=1017209158 groups=["pack_spawn"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 158, 2.5066676, -136)
 metadata/roster = "carrion_gull"
 metadata/count = 5
 metadata/tier = "neutral"
 metadata/radius = 4.0
 
-[node name="p12_mast_seal" type="Marker3D" parent="Markers/Packs" unique_id=2095957042 groups=["pack_spawn"]]
+[node name="p12_mast_seal" type="Marker3D" parent="Markers/Packs" unique_id=1402861209 groups=["pack_spawn"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 166.4, -0.2938767, -158.2)
 metadata/roster = "grey_seal"
 metadata/count = 1
 metadata/tier = "ambusher"
 metadata/radius = 0.0
 
-[node name="p13_machair_west" type="Marker3D" parent="Markers/Packs" unique_id=448813125 groups=["pack_spawn"]]
+[node name="p13_machair_west" type="Marker3D" parent="Markers/Packs" unique_id=387920639 groups=["pack_spawn"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 184, 0.94700056, -166)
 metadata/roster = "sluagh_wretch"
 metadata/count = 7
 metadata/tier = "normal"
 metadata/radius = 4.5
 
-[node name="p14_merrow_sandbar" type="Marker3D" parent="Markers/Packs" unique_id=167142506 groups=["pack_spawn"]]
+[node name="p14_merrow_sandbar" type="Marker3D" parent="Markers/Packs" unique_id=229837166 groups=["pack_spawn"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 198, 1.0057509, -178)
 metadata/roster = "merrow+sluagh_wretch"
 metadata/count = 5
 metadata/tier = "rare"
 metadata/radius = 3.5
 
-[node name="p15_machair_east" type="Marker3D" parent="Markers/Packs" unique_id=47283426 groups=["pack_spawn"]]
+[node name="p15_machair_east" type="Marker3D" parent="Markers/Packs" unique_id=343869287 groups=["pack_spawn"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 212, 0.9830773, -162)
 metadata/roster = "drowned_oarsman+shellback_crab"
 metadata/count = 4
 metadata/tier = "normal"
 metadata/radius = 3.0
 
-[node name="p16_wrack_herald" type="Marker3D" parent="Markers/Packs" unique_id=1252416467 groups=["pack_spawn"]]
+[node name="p16_wrack_herald" type="Marker3D" parent="Markers/Packs" unique_id=1854089282 groups=["pack_spawn"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 229, 0.7934595, -141)
 metadata/roster = "wrack_herald+sluagh_wretch"
 metadata/count = 5
 metadata/tier = "elite"
 metadata/radius = 4.0
 
-[node name="p17_cliff_foot" type="Marker3D" parent="Markers/Packs" unique_id=89340397 groups=["pack_spawn"]]
+[node name="p17_cliff_foot" type="Marker3D" parent="Markers/Packs" unique_id=1994500244 groups=["pack_spawn"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 222, 2.773587, -190)
 metadata/roster = "drowned_oarsman"
 metadata/count = 3
 metadata/tier = "normal"
 metadata/radius = 2.0
 
-[node name="p18_cliff_ledge" type="Marker3D" parent="Markers/Packs" unique_id=820743238 groups=["pack_spawn"]]
+[node name="p18_cliff_ledge" type="Marker3D" parent="Markers/Packs" unique_id=433536717 groups=["pack_spawn"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 212, 8.02253, -216)
 metadata/roster = "sluagh_wretch"
 metadata/count = 4
 metadata/tier = "normal"
 metadata/radius = 2.0
 
-[node name="p19_clifftop" type="Marker3D" parent="Markers/Packs" unique_id=619218030 groups=["pack_spawn"]]
+[node name="p19_clifftop" type="Marker3D" parent="Markers/Packs" unique_id=2112155762 groups=["pack_spawn"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 228, 13.952793, -248)
 metadata/roster = "drowned_oarsman+sluagh_wretch"
 metadata/count = 5
 metadata/tier = "rare"
 metadata/radius = 3.5
 
-[node name="Landmarks" type="Node3D" parent="Markers" unique_id=858602917]
+[node name="Landmarks" type="Node3D" parent="Markers" unique_id=199185874]
 
-[node name="galley_wreck" type="Marker3D" parent="Markers/Landmarks" unique_id=156978500 groups=["zone_landmark"]]
+[node name="galley_wreck" type="Marker3D" parent="Markers/Landmarks" unique_id=2079679368 groups=["zone_landmark"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48, 0.33464196, -26)
 metadata/kind = "galley_wreck"
 metadata/note = "the exile galley the hero washed ashore from: 17 m, beached bow-up, heeled, mast snapped (starting-wreck pack 01)"
 
-[node name="castaway_camp" type="Marker3D" parent="Markers/Landmarks" unique_id=887080957 groups=["zone_landmark"]]
+[node name="castaway_camp" type="Marker3D" parent="Markers/Landmarks" unique_id=1426409315 groups=["zone_landmark"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 0.28594214, -15)
 metadata/kind = "campfire"
 metadata/note = "driftwood fire, pot on a tripod, sail-cloth lean-to on two oars, sea chest (starting-wreck pack 01)"
 
-[node name="cargo_trail" type="Marker3D" parent="Markers/Landmarks" unique_id=2088729924 groups=["zone_landmark"]]
+[node name="cargo_trail" type="Marker3D" parent="Markers/Landmarks" unique_id=426954778 groups=["zone_landmark"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 0.3809639, -12)
 metadata/kind = "cargo_trail"
 metadata/note = "casks, crates, sacks and oars spilled from the wreck toward the surf"
 
-[node name="basalt_reef" type="Marker3D" parent="Markers/Landmarks" unique_id=1167637128 groups=["zone_landmark"]]
+[node name="basalt_reef" type="Marker3D" parent="Markers/Landmarks" unique_id=1897839992 groups=["zone_landmark"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 2.9791892, -40)
 metadata/kind = "basalt_reef"
 metadata/note = "low hexagonal basalt columns at the tideline, wrack-brown foot (starting-wreck pack 01)"
 
-[node name="strandline_wrack" type="Marker3D" parent="Markers/Landmarks" unique_id=1327142727 groups=["zone_landmark"]]
+[node name="strandline_wrack" type="Marker3D" parent="Markers/Landmarks" unique_id=848593799 groups=["zone_landmark"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48, 0.38090888, -74)
 metadata/kind = "wrack_heap"
 metadata/note = "kelp and bladderwrack heaped on the strandline: Ballywrack's name"
 
-[node name="fish_weir" type="Marker3D" parent="Markers/Landmarks" unique_id=114968383 groups=["zone_landmark"]]
+[node name="fish_weir" type="Marker3D" parent="Markers/Landmarks" unique_id=2126713773 groups=["zone_landmark"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86.5, -0.79999703, -97.7)
 metadata/kind = "fish_weir"
 metadata/note = "half-drowned stake-and-wattle weir across the channel, torn open in the middle; the catwalk is the crossing (living-sea pack 01/02)"
 
-[node name="galley_ribs" type="Marker3D" parent="Markers/Landmarks" unique_id=902406936 groups=["zone_landmark"]]
+[node name="galley_ribs" type="Marker3D" parent="Markers/Landmarks" unique_id=1712794763 groups=["zone_landmark"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72, -0.79993415, -112)
 metadata/kind = "galley_ribs"
 metadata/note = "ribs, keel and stem post of an older wreck listing on the far bank (living-sea pack 01)"
 
-[node name="second_hulk" type="Marker3D" parent="Markers/Landmarks" unique_id=821110486 groups=["zone_landmark"]]
+[node name="second_hulk" type="Marker3D" parent="Markers/Landmarks" unique_id=1552647091 groups=["zone_landmark"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 92, 0.49342248, -158)
 metadata/kind = "hulk"
 metadata/note = "the stove-in hull of a second ship, the Barnacle Hulk's clearing (bestiary: hull clearings 8 m+)"
 
-[node name="round_tower" type="Marker3D" parent="Markers/Landmarks" unique_id=1148034669 groups=["zone_landmark"]]
+[node name="round_tower" type="Marker3D" parent="Markers/Landmarks" unique_id=823223929 groups=["zone_landmark"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 141, 4.068851, -151)
 metadata/kind = "round_tower"
 metadata/note = "the broken round tower on the knoll, seen from the whole strand (dunes pack 01, living-sea pack 01)"
 
-[node name="rag_tree" type="Marker3D" parent="Markers/Landmarks" unique_id=1974415031 groups=["zone_landmark"]]
+[node name="rag_tree" type="Marker3D" parent="Markers/Landmarks" unique_id=1430607585 groups=["zone_landmark"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 146, 2.4196293, -150)
 metadata/kind = "rag_tree"
 metadata/note = "wind-bent hawthorn hung with rags (starting-wreck pack 02)"
 
-[node name="waypoint_cairn" type="Marker3D" parent="Markers/Landmarks" unique_id=1132595315 groups=["zone_landmark"]]
+[node name="waypoint_cairn" type="Marker3D" parent="Markers/Landmarks" unique_id=1925570673 groups=["zone_landmark"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 156, 2.4874399, -136)
 metadata/kind = "cairn"
 metadata/note = "cairn of flat beach stones by the path (starting-wreck pack 02)"
 
-[node name="machair_sandbar" type="Marker3D" parent="Markers/Landmarks" unique_id=179913601 groups=["zone_landmark"]]
+[node name="machair_sandbar" type="Marker3D" parent="Markers/Landmarks" unique_id=394233717 groups=["zone_landmark"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 196, 0.9874071, -183)
 metadata/kind = "sandbar"
 metadata/note = "Merrow's sandbar at the reed edge, melee-reachable (bestiary)"
 
-[node name="herald_banner" type="Marker3D" parent="Markers/Landmarks" unique_id=1287225190 groups=["zone_landmark"]]
+[node name="herald_banner" type="Marker3D" parent="Markers/Landmarks" unique_id=1954443527 groups=["zone_landmark"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 232, 0.74087757, -138)
 metadata/kind = "banner_spar"
 metadata/note = "the Wrack Herald's fleet banner on a mast-spar at the channel head (bestiary)"
 
-[node name="booley_west" type="Marker3D" parent="Markers/Landmarks" unique_id=739738131 groups=["zone_landmark"]]
+[node name="booley_west" type="Marker3D" parent="Markers/Landmarks" unique_id=535400091 groups=["zone_landmark"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 1.9291548, -180)
 metadata/kind = "booley_ruin"
 metadata/note = "roofless booley hut on the machair edge (Act 1 reference: booley huts of sod and stone)"
 
-[node name="booley_east" type="Marker3D" parent="Markers/Landmarks" unique_id=894995444 groups=["zone_landmark"]]
+[node name="booley_east" type="Marker3D" parent="Markers/Landmarks" unique_id=1359272946 groups=["zone_landmark"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 218, 0.8447415, -156)
 metadata/kind = "booley_ruin"
 metadata/note = "second booley ruin, cover beside the machair east pack"
 
-[node name="cliff_cairn" type="Marker3D" parent="Markers/Landmarks" unique_id=886005808 groups=["zone_landmark"]]
+[node name="cliff_cairn" type="Marker3D" parent="Markers/Landmarks" unique_id=973516574 groups=["zone_landmark"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 212, 1.0886304, -180)
 metadata/kind = "cairn"
 metadata/note = "cairn at the foot of the cliff path up to Ballywrack"
 
-[node name="basalt_cliff" type="Marker3D" parent="Markers/Landmarks" unique_id=597664021 groups=["zone_landmark"]]
+[node name="basalt_cliff" type="Marker3D" parent="Markers/Landmarks" unique_id=1553392667 groups=["zone_landmark"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 196, 13.905495, -232)
 metadata/kind = "basalt_cliff"
 metadata/note = "columnar basalt cliff face with a dyke, below the clifftop (act 1 geology reference)"
 
-[node name="ballywrack_gate" type="Marker3D" parent="Markers/Landmarks" unique_id=256427180 groups=["zone_landmark"]]
+[node name="ballywrack_gate" type="Marker3D" parent="Markers/Landmarks" unique_id=765867874 groups=["zone_landmark"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 238, 14.0274, -258)
 metadata/kind = "town_gate"
 metadata/note = "the clachan's bawn gate on the clifftop: exit to Ballywrack (Ballywrack pack)"
 
-[node name="ClimateZone" type="Node3D" parent="." unique_id=1054539102]
+[node name="ClimateZone" type="Node3D" parent="." unique_id=1086603020]
 script = ExtResource("127_0dl3y")
 profile = ExtResource("128_vmdcu")
