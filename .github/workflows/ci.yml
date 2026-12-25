@@ -32,6 +32,19 @@ jobs:
       - name: gdformat --check
         run: gdformat --check scripts tests
 
+  tools:
+    name: Animation tool tests (Python, no Blender)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install pytest and numpy
+        run: pip install pytest numpy
+      - name: pytest
+        run: python -m pytest -q tools/animation/tests
+
   test:
     name: Import, unit tests and smoke run (headless)
     runs-on: ubuntu-latest
