@@ -47,6 +47,10 @@ var road := PackedFloat32Array()
 var bog := PackedFloat32Array()
 ## Signed distance to the sea's shoreline (negative out at sea); 1e9 with no sea.
 var sd_sea := PackedFloat32Array()
+## Signed distances to the floor under a roof and to the open floor (layouts with
+## "underground", Act 2's Barrowdeep); 1e9 where a layout has none.
+var sd_under := PackedFloat32Array()
+var sd_open := PackedFloat32Array()
 var out_dir: String
 var zroot: Node3D
 var mats := {}
@@ -135,19 +139,28 @@ static func seg_closest(p: Vector2, a: Vector2, b: Vector2) -> Vector2:
 
 func _compute_fields() -> void:
 	var n := gw * gh
-	for arr in [height, sd_walk, sd_pool, sd_plank, floor_h, road, bog, sd_sea]:
+	for arr in [height, sd_walk, sd_pool, sd_plank, floor_h, road, bog, sd_sea, sd_under, sd_open]:
 		arr.resize(n)
 	sd_sea.fill(1e9)
 	if z.has("sea"):
 		_compute_sea()
-	var segs := []  # [a, b, ha, hb, wa, wb, main]
+	var segs := []  # [a, b, ha, hb, wa, wb, main, under]
 	for p in z["paths"]:
 		var pts: Array = p["points"]
 		for i in range(pts.size() - 1):
 			var a: Array = pts[i]
 			var c: Array = pts[i + 1]
 			segs.append(
-				[Vector2(a[0], a[1]), Vector2(c[0], c[1]), a[2], c[2], a[3], c[3], bool(p["main"])]
+				[
+					Vector2(a[0], a[1]),
+					Vector2(c[0], c[1]),
+					a[2],
+					c[2],
+					a[3],
+					c[3],
+					bool(p["main"]),
+					bool(p.get("under", false))
+				]
 			)
 	var circles := []
 	for pl in z["pools"]:
@@ -157,6 +170,8 @@ func _compute_fields() -> void:
 		for x in range(bx0, bx1 + 1):
 			var p := Vector2(x, y)
 			var best := 1e9
+			var under := 1e9
+			var open := 1e9
 			var wsum := 0.0
 			var hsum := 0.0
 			var road_v := 0.0
@@ -165,6 +180,10 @@ func _compute_fields() -> void:
 				var r: float = lerpf(s[4], s[5], dt.y) * 0.5
 				var score := dt.x - r
 				best = minf(best, score)
+				if s[7]:
+					under = minf(under, score)
+				else:
+					open = minf(open, score)
 				var w := exp(-maxf(score, -r) * 0.6)
 				wsum += w
 				hsum += w * lerpf(s[2], s[3], dt.y)
@@ -177,6 +196,10 @@ func _compute_fields() -> void:
 				var e := Vector2((p.x - cc.x) / rr.x, (p.y - cc.y) / rr.y).length()
 				var score := (e - 1.0) * minf(rr.x, rr.y)
 				best = minf(best, score)
+				if cl.get("under", false):
+					under = minf(under, score)
+				else:
+					open = minf(open, score)
 				var w := exp(-maxf(score, -6.0) * 0.6)
 				wsum += w
 				hsum += w * float(cl["height"])
@@ -193,6 +216,8 @@ func _compute_fields() -> void:
 				pk = minf(pk, dt.x - float(t["width"]) * 0.5)
 			var i := idx(x, y)
 			sd_walk[i] = best
+			sd_under[i] = under
+			sd_open[i] = open
 			sd_pool[i] = minf(ps, sd_sea[i])
 			sd_plank[i] = pk
 			floor_h[i] = hsum / maxf(wsum, 1e-6)
@@ -240,6 +265,12 @@ func _compute_fields() -> void:
 					if far < 60.0:
 						ridge = minf(ridge, maxf(0.0, 12.5 - rise))
 				rise += ridge
+				if z.has("mounds"):
+					rise = _mound_rise(x, y, s, rise)
+				if z.has("underground"):
+					# Cave rock: a sheer face a stride back from the floor, then flat.
+					var cave := smoothstep(1.0, 2.1, s) * (float(z["underground"]["wall"]) + nv)
+					rise = lerpf(rise, cave, rock_over(x, y))
 				# Banks between the camera and the floor stay low so they never hide
 				# the fight; invisible edge walls (not the bank) stop the hero.
 				var clear := _view_clearance(x, y)
@@ -257,6 +288,31 @@ func _compute_fields() -> void:
 				# No sand bars poking through the surf in 1 m steps.
 				h = minf(h, lerpf(lvl + 0.25, lvl - 0.9, smoothstep(0.0, 1.2, -sd_sea[i])))
 			height[i] = h
+
+
+## How far (0..1) a plan point off the floor is solid rock above a cave (layouts
+## with "underground"). The ground is split between the open floor and the floor
+## under the roof, whichever is nearer; the "open_hill" circle [x, y, r] stays open.
+func rock_over(x: float, y: float) -> float:
+	if not z.has("underground"):
+		return 0.0
+	var i := idx(clampi(roundi(x), bx0, bx1), clampi(roundi(y), by0, by1))
+	var t := smoothstep(-3.0, 3.0, sd_open[i] - sd_under[i])
+	var hill: Array = z["underground"].get("open_hill", [])
+	if hill.size() == 3:
+		var d := Vector2(x, y).distance_to(Vector2(hill[0], hill[1]))
+		t *= smoothstep(float(hill[2]) - 4.0, float(hill[2]) + 4.0, d)
+	return t
+
+
+## Cairns and barrows: opt-in "mounds" [x, y, radius, height], domes heaped over
+## whatever runs through them (a passage stays open as a cut).
+func _mound_rise(x: int, y: int, s: float, rise: float) -> float:
+	for m in z["mounds"]:
+		var d := Vector2(x, y).distance_to(Vector2(m[0], m[1])) / float(m[2])
+		if d < 1.0:
+			return float(m[3]) * sqrt(1.0 - d * d) * smoothstep(0.3, 1.8, s)
+	return rise
 
 
 func _compute_sea() -> void:
