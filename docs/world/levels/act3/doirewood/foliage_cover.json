@@ -1,155 +1,155 @@
 {
  "_doc": "Tall-foliage cover of the game camera view per sample, cutaway on/off. Written by tools/world/levels/foliage_cover.gd; limits PROPOSED.",
  "zone": "act3_doirewood",
- "layout_sha256": "d6a4ed8f1354611d965363afec38eec45fb38c535a1fd0f3b157baaf94ad9c95",
+ "layout_sha256": "e98c29e558a2bce4528c097c844e5e4d24254e3d00e4437ef8a528e0795cdb18",
  "limits": {
   "fight": 0.15,
   "bottom_third": 0.5,
   "frame": 0.35
  },
  "worst": {
-  "fight": 0.111,
-  "bottom_third": 0.442,
-  "frame": 0.293
+  "fight": 0.131,
+  "bottom_third": 0.493,
+  "frame": 0.339
  },
  "samples": [
   {
    "name": "Entrance",
    "kind": "marker",
    "on": {
-    "frame": 0.136,
-    "bottom_third": 0.149,
-    "fight": 0.019
+    "frame": 0.205,
+    "bottom_third": 0.217,
+    "fight": 0.008
    },
    "off": {
-    "frame": 0.426,
-    "bottom_third": 0.491,
-    "fight": 0.152
+    "frame": 0.248,
+    "bottom_third": 0.278,
+    "fight": 0.055
    }
   },
   {
    "name": "PlayerSpawn",
    "kind": "marker",
    "on": {
-    "frame": 0.14,
-    "bottom_third": 0.163,
-    "fight": 0.018
+    "frame": 0.189,
+    "bottom_third": 0.202,
+    "fight": 0.002
    },
    "off": {
-    "frame": 0.409,
-    "bottom_third": 0.462,
-    "fight": 0.14
+    "frame": 0.23,
+    "bottom_third": 0.28,
+    "fight": 0.048
    }
   },
   {
    "name": "Waypoint",
    "kind": "marker",
    "on": {
-    "frame": 0.226,
-    "bottom_third": 0.428,
-    "fight": 0.101
+    "frame": 0.24,
+    "bottom_third": 0.389,
+    "fight": 0.091
    },
    "off": {
-    "frame": 0.659,
-    "bottom_third": 0.985,
-    "fight": 0.628
+    "frame": 0.402,
+    "bottom_third": 0.543,
+    "fight": 0.485
    }
   },
   {
    "name": "Exit",
    "kind": "marker",
    "on": {
-    "frame": 0.218,
-    "bottom_third": 0.436,
-    "fight": 0.096
+    "frame": 0.227,
+    "bottom_third": 0.338,
+    "fight": 0.07
    },
    "off": {
-    "frame": 0.696,
-    "bottom_third": 0.934,
-    "fight": 0.719
+    "frame": 0.39,
+    "bottom_third": 0.53,
+    "fight": 0.391
    }
   },
   {
    "name": "p01_slope_foot",
    "kind": "pack",
    "on": {
-    "frame": 0.205,
-    "bottom_third": 0.266,
-    "fight": 0.015
+    "frame": 0.241,
+    "bottom_third": 0.246,
+    "fight": 0.014
    },
    "off": {
-    "frame": 0.553,
-    "bottom_third": 0.732,
-    "fight": 0.119
+    "frame": 0.262,
+    "bottom_third": 0.276,
+    "fight": 0.043
    }
   },
   {
    "name": "p02_pilgrim_bank",
    "kind": "pack",
    "on": {
-    "frame": 0.293,
-    "bottom_third": 0.352,
-    "fight": 0.111
+    "frame": 0.339,
+    "bottom_third": 0.426,
+    "fight": 0.077
    },
    "off": {
-    "frame": 0.751,
-    "bottom_third": 0.752,
-    "fight": 0.554
+    "frame": 0.378,
+    "bottom_third": 0.453,
+    "fight": 0.149
    }
   },
   {
    "name": "p03_past_plashing",
    "kind": "pack",
    "on": {
-    "frame": 0.095,
-    "bottom_third": 0.022,
+    "frame": 0.114,
+    "bottom_third": 0.014,
     "fight": 0.0
    },
    "off": {
-    "frame": 0.221,
-    "bottom_third": 0.062,
-    "fight": 0.001
+    "frame": 0.116,
+    "bottom_third": 0.018,
+    "fight": 0.0
    }
   },
   {
    "name": "p04_glade_lane",
    "kind": "pack",
    "on": {
-    "frame": 0.199,
-    "bottom_third": 0.347,
-    "fight": 0.079
+    "frame": 0.227,
+    "bottom_third": 0.399,
+    "fight": 0.068
    },
    "off": {
-    "frame": 0.649,
-    "bottom_third": 0.997,
-    "fight": 0.549
+    "frame": 0.352,
+    "bottom_third": 0.517,
+    "fight": 0.302
    }
   },
   {
    "name": "p05_glade_stags",
    "kind": "pack",
    "on": {
-    "frame": 0.137,
-    "bottom_third": 0.166,
-    "fight": 0.022
+    "frame": 0.197,
+    "bottom_third": 0.252,
+    "fight": 0.019
    },
    "off": {
-    "frame": 0.404,
-    "bottom_third": 0.578,
-    "fight": 0.157
+    "frame": 0.233,
+    "bottom_third": 0.303,
+    "fight": 0.069
    }
   },
   {
    "name": "p06_glade_far",
    "kind": "pack",
    "on": {
-    "frame": 0.046,
-    "bottom_third": 0.024,
+    "frame": 0.067,
+    "bottom_third": 0.047,
     "fight": 0.0
    },
    "off": {
-    "frame": 0.126,
-    "bottom_third": 0.144,
+    "frame": 0.086,
+    "bottom_third": 0.105,
     "fight": 0.0
    }
   },
@@ -157,602 +157,602 @@
    "name": "p07_thicket_road",
    "kind": "pack",
    "on": {
-    "frame": 0.188,
-    "bottom_third": 0.246,
-    "fight": 0.043
+    "frame": 0.247,
+    "bottom_third": 0.302,
+    "fight": 0.038
    },
    "off": {
-    "frame": 0.507,
-    "bottom_third": 0.619,
-    "fight": 0.3
+    "frame": 0.312,
+    "bottom_third": 0.381,
+    "fight": 0.151
    }
   },
   {
    "name": "p08_thorn_thicket",
    "kind": "pack",
    "on": {
-    "frame": 0.125,
-    "bottom_third": 0.19,
-    "fight": 0.026
+    "frame": 0.198,
+    "bottom_third": 0.313,
+    "fight": 0.009
    },
    "off": {
-    "frame": 0.373,
-    "bottom_third": 0.608,
-    "fight": 0.205
+    "frame": 0.255,
+    "bottom_third": 0.413,
+    "fight": 0.09
    }
   },
   {
    "name": "p09_south_road",
    "kind": "pack",
    "on": {
-    "frame": 0.178,
-    "bottom_third": 0.18,
-    "fight": 0.032
+    "frame": 0.219,
+    "bottom_third": 0.255,
+    "fight": 0.027
    },
    "off": {
-    "frame": 0.462,
-    "bottom_third": 0.429,
-    "fight": 0.257
+    "frame": 0.269,
+    "bottom_third": 0.314,
+    "fight": 0.084
    }
   },
   {
    "name": "p10_charcoal_hollow",
    "kind": "pack",
    "on": {
-    "frame": 0.179,
-    "bottom_third": 0.288,
-    "fight": 0.037
+    "frame": 0.223,
+    "bottom_third": 0.389,
+    "fight": 0.02
    },
    "off": {
-    "frame": 0.548,
-    "bottom_third": 0.926,
-    "fight": 0.292
+    "frame": 0.341,
+    "bottom_third": 0.634,
+    "fight": 0.201
    }
   },
   {
    "name": "p11_bog_west",
    "kind": "pack",
    "on": {
-    "frame": 0.048,
-    "bottom_third": 0.066,
-    "fight": 0.007
+    "frame": 0.061,
+    "bottom_third": 0.106,
+    "fight": 0.0
    },
    "off": {
-    "frame": 0.126,
-    "bottom_third": 0.168,
-    "fight": 0.011
+    "frame": 0.072,
+    "bottom_third": 0.121,
+    "fight": 0.0
    }
   },
   {
    "name": "p12_bog_north",
    "kind": "pack",
    "on": {
-    "frame": 0.058,
-    "bottom_third": 0.024,
-    "fight": 0.005
+    "frame": 0.108,
+    "bottom_third": 0.032,
+    "fight": 0.035
    },
    "off": {
-    "frame": 0.117,
-    "bottom_third": 0.037,
-    "fight": 0.009
+    "frame": 0.108,
+    "bottom_third": 0.032,
+    "fight": 0.035
    }
   },
   {
    "name": "p13_bog_south",
    "kind": "pack",
    "on": {
-    "frame": 0.117,
-    "bottom_third": 0.262,
-    "fight": 0.039
+    "frame": 0.156,
+    "bottom_third": 0.329,
+    "fight": 0.031
    },
    "off": {
-    "frame": 0.405,
-    "bottom_third": 0.81,
-    "fight": 0.277
+    "frame": 0.251,
+    "bottom_third": 0.523,
+    "fight": 0.17
    }
   },
   {
    "name": "p14_central_pool",
    "kind": "pack",
    "on": {
-    "frame": 0.025,
-    "bottom_third": 0.072,
-    "fight": 0.0
+    "frame": 0.041,
+    "bottom_third": 0.07,
+    "fight": 0.007
    },
    "off": {
-    "frame": 0.069,
-    "bottom_third": 0.197,
-    "fight": 0.003
+    "frame": 0.057,
+    "bottom_third": 0.115,
+    "fight": 0.007
    }
   },
   {
    "name": "p15_bog_east",
    "kind": "pack",
    "on": {
-    "frame": 0.106,
-    "bottom_third": 0.202,
-    "fight": 0.025
+    "frame": 0.166,
+    "bottom_third": 0.264,
+    "fight": 0.03
    },
    "off": {
-    "frame": 0.348,
-    "bottom_third": 0.629,
-    "fight": 0.135
+    "frame": 0.212,
+    "bottom_third": 0.284,
+    "fight": 0.053
    }
   },
   {
    "name": "p16_elk_road",
    "kind": "pack",
    "on": {
-    "frame": 0.153,
-    "bottom_third": 0.118,
-    "fight": 0.053
+    "frame": 0.201,
+    "bottom_third": 0.157,
+    "fight": 0.042
    },
    "off": {
-    "frame": 0.456,
-    "bottom_third": 0.253,
-    "fight": 0.25
+    "frame": 0.227,
+    "bottom_third": 0.16,
+    "fight": 0.076
    }
   },
   {
    "name": "p17_elk_arena",
    "kind": "pack",
    "on": {
-    "frame": 0.109,
-    "bottom_third": 0.206,
-    "fight": 0.025
+    "frame": 0.154,
+    "bottom_third": 0.314,
+    "fight": 0.001
    },
    "off": {
-    "frame": 0.388,
-    "bottom_third": 0.937,
-    "fight": 0.202
+    "frame": 0.244,
+    "bottom_third": 0.557,
+    "fight": 0.068
    }
   },
   {
    "name": "p18_fire_road",
    "kind": "pack",
    "on": {
-    "frame": 0.198,
-    "bottom_third": 0.415,
-    "fight": 0.099
+    "frame": 0.215,
+    "bottom_third": 0.422,
+    "fight": 0.082
    },
    "off": {
-    "frame": 0.635,
-    "bottom_third": 0.993,
-    "fight": 0.648
+    "frame": 0.427,
+    "bottom_third": 0.575,
+    "fight": 0.533
    }
   },
   {
    "name": "p19_before_fire",
    "kind": "pack",
    "on": {
-    "frame": 0.204,
-    "bottom_third": 0.253,
-    "fight": 0.048
+    "frame": 0.244,
+    "bottom_third": 0.299,
+    "fight": 0.052
    },
    "off": {
-    "frame": 0.571,
-    "bottom_third": 0.693,
-    "fight": 0.328
+    "frame": 0.385,
+    "bottom_third": 0.533,
+    "fight": 0.223
    }
   },
   {
    "name": "p20_onward_road",
    "kind": "pack",
    "on": {
-    "frame": 0.182,
-    "bottom_third": 0.306,
-    "fight": 0.074
+    "frame": 0.239,
+    "bottom_third": 0.319,
+    "fight": 0.034
    },
    "off": {
-    "frame": 0.562,
-    "bottom_third": 0.865,
-    "fight": 0.525
+    "frame": 0.359,
+    "bottom_third": 0.498,
+    "fight": 0.187
    }
   },
   {
    "name": "cave_descent@26,184",
    "kind": "route",
    "on": {
-    "frame": 0.138,
-    "bottom_third": 0.159,
-    "fight": 0.013
+    "frame": 0.189,
+    "bottom_third": 0.199,
+    "fight": 0.002
    },
    "off": {
-    "frame": 0.407,
-    "bottom_third": 0.454,
-    "fight": 0.105
+    "frame": 0.222,
+    "bottom_third": 0.264,
+    "fight": 0.025
    }
   },
   {
    "name": "cave_descent@31,170",
    "kind": "route",
    "on": {
-    "frame": 0.166,
-    "bottom_third": 0.189,
-    "fight": 0.014
+    "frame": 0.159,
+    "bottom_third": 0.155,
+    "fight": 0.021
    },
    "off": {
-    "frame": 0.464,
-    "bottom_third": 0.469,
-    "fight": 0.113
+    "frame": 0.211,
+    "bottom_third": 0.173,
+    "fight": 0.12
    }
   },
   {
    "name": "cave_descent@37,156",
    "kind": "route",
    "on": {
-    "frame": 0.178,
-    "bottom_third": 0.214,
-    "fight": 0.01
+    "frame": 0.208,
+    "bottom_third": 0.242,
+    "fight": 0.005
    },
    "off": {
-    "frame": 0.461,
-    "bottom_third": 0.473,
-    "fight": 0.083
+    "frame": 0.226,
+    "bottom_third": 0.251,
+    "fight": 0.011
    }
   },
   {
    "name": "hollow_way@40,152",
    "kind": "route",
    "on": {
-    "frame": 0.188,
-    "bottom_third": 0.234,
-    "fight": 0.003
+    "frame": 0.244,
+    "bottom_third": 0.294,
+    "fight": 0.002
    },
    "off": {
-    "frame": 0.51,
-    "bottom_third": 0.619,
-    "fight": 0.024
+    "frame": 0.257,
+    "bottom_third": 0.311,
+    "fight": 0.007
    }
   },
   {
    "name": "hollow_way@50,140",
    "kind": "route",
    "on": {
-    "frame": 0.246,
-    "bottom_third": 0.327,
-    "fight": 0.065
+    "frame": 0.291,
+    "bottom_third": 0.41,
+    "fight": 0.027
    },
    "off": {
-    "frame": 0.668,
-    "bottom_third": 0.779,
-    "fight": 0.432
+    "frame": 0.321,
+    "bottom_third": 0.428,
+    "fight": 0.069
    }
   },
   {
    "name": "hollow_way@60,130",
    "kind": "route",
    "on": {
-    "frame": 0.293,
-    "bottom_third": 0.287,
-    "fight": 0.101
+    "frame": 0.328,
+    "bottom_third": 0.348,
+    "fight": 0.112
    },
    "off": {
-    "frame": 0.726,
-    "bottom_third": 0.608,
-    "fight": 0.522
+    "frame": 0.37,
+    "bottom_third": 0.363,
+    "fight": 0.198
    }
   },
   {
    "name": "plashing_gap@63,126",
    "kind": "route",
    "on": {
-    "frame": 0.269,
-    "bottom_third": 0.192,
-    "fight": 0.099
+    "frame": 0.327,
+    "bottom_third": 0.229,
+    "fight": 0.131
    },
    "off": {
-    "frame": 0.649,
-    "bottom_third": 0.416,
-    "fight": 0.463
+    "frame": 0.361,
+    "bottom_third": 0.231,
+    "fight": 0.183
    }
   },
   {
    "name": "well_road@71,116",
    "kind": "route",
    "on": {
-    "frame": 0.155,
-    "bottom_third": 0.03,
-    "fight": 0.021
+    "frame": 0.201,
+    "bottom_third": 0.011,
+    "fight": 0.025
    },
    "off": {
-    "frame": 0.356,
-    "bottom_third": 0.048,
-    "fight": 0.093
+    "frame": 0.208,
+    "bottom_third": 0.011,
+    "fight": 0.036
    }
   },
   {
    "name": "glade_lane@84,95",
    "kind": "route",
    "on": {
-    "frame": 0.146,
-    "bottom_third": 0.343,
-    "fight": 0.078
+    "frame": 0.18,
+    "bottom_third": 0.471,
+    "fight": 0.027
    },
    "off": {
-    "frame": 0.533,
-    "bottom_third": 1.0,
-    "fight": 0.579
+    "frame": 0.283,
+    "bottom_third": 0.623,
+    "fight": 0.163
    }
   },
   {
    "name": "glade_lane@75,85",
    "kind": "route",
    "on": {
-    "frame": 0.205,
-    "bottom_third": 0.422,
-    "fight": 0.089
+    "frame": 0.255,
+    "bottom_third": 0.479,
+    "fight": 0.059
    },
    "off": {
-    "frame": 0.634,
-    "bottom_third": 1.0,
-    "fight": 0.609
+    "frame": 0.366,
+    "bottom_third": 0.594,
+    "fight": 0.285
    }
   },
   {
    "name": "glade_lane@61,87",
    "kind": "route",
    "on": {
-    "frame": 0.144,
-    "bottom_third": 0.161,
-    "fight": 0.067
+    "frame": 0.175,
+    "bottom_third": 0.153,
+    "fight": 0.074
    },
    "off": {
-    "frame": 0.534,
-    "bottom_third": 0.612,
-    "fight": 0.376
+    "frame": 0.293,
+    "bottom_third": 0.313,
+    "fight": 0.286
    }
   },
   {
    "name": "thicket_road@27,89",
    "kind": "route",
    "on": {
-    "frame": 0.116,
-    "bottom_third": 0.131,
-    "fight": 0.009
+    "frame": 0.146,
+    "bottom_third": 0.125,
+    "fight": 0.017
    },
    "off": {
-    "frame": 0.321,
-    "bottom_third": 0.468,
-    "fight": 0.069
+    "frame": 0.187,
+    "bottom_third": 0.244,
+    "fight": 0.087
    }
   },
   {
    "name": "thicket_road@29,75",
    "kind": "route",
    "on": {
-    "frame": 0.188,
-    "bottom_third": 0.22,
-    "fight": 0.05
+    "frame": 0.247,
+    "bottom_third": 0.254,
+    "fight": 0.1
    },
    "off": {
-    "frame": 0.521,
-    "bottom_third": 0.501,
-    "fight": 0.345
+    "frame": 0.311,
+    "bottom_third": 0.286,
+    "fight": 0.22
    }
   },
   {
    "name": "thicket_road@39,64",
    "kind": "route",
    "on": {
-    "frame": 0.174,
-    "bottom_third": 0.12,
+    "frame": 0.231,
+    "bottom_third": 0.186,
     "fight": 0.025
    },
    "off": {
-    "frame": 0.421,
-    "bottom_third": 0.253,
-    "fight": 0.132
+    "frame": 0.281,
+    "bottom_third": 0.219,
+    "fight": 0.072
    }
   },
   {
    "name": "south_road@64,55",
    "kind": "route",
    "on": {
-    "frame": 0.158,
-    "bottom_third": 0.225,
-    "fight": 0.028
+    "frame": 0.229,
+    "bottom_third": 0.304,
+    "fight": 0.025
    },
    "off": {
-    "frame": 0.467,
-    "bottom_third": 0.562,
-    "fight": 0.222
+    "frame": 0.296,
+    "bottom_third": 0.352,
+    "fight": 0.125
    }
   },
   {
    "name": "south_road@77,47",
    "kind": "route",
    "on": {
-    "frame": 0.202,
-    "bottom_third": 0.195,
+    "frame": 0.286,
+    "bottom_third": 0.274,
     "fight": 0.039
    },
    "off": {
-    "frame": 0.543,
-    "bottom_third": 0.546,
-    "fight": 0.303
+    "frame": 0.335,
+    "bottom_third": 0.308,
+    "fight": 0.123
    }
   },
   {
    "name": "south_road@91,42",
    "kind": "route",
    "on": {
-    "frame": 0.163,
-    "bottom_third": 0.191,
-    "fight": 0.022
+    "frame": 0.187,
+    "bottom_third": 0.256,
+    "fight": 0.016
    },
    "off": {
-    "frame": 0.442,
-    "bottom_third": 0.509,
-    "fight": 0.176
+    "frame": 0.262,
+    "bottom_third": 0.395,
+    "fight": 0.056
    }
   },
   {
    "name": "hollow_to_bog@108,42",
    "kind": "route",
    "on": {
-    "frame": 0.135,
-    "bottom_third": 0.25,
-    "fight": 0.053
+    "frame": 0.179,
+    "bottom_third": 0.379,
+    "fight": 0.044
    },
    "off": {
-    "frame": 0.497,
-    "bottom_third": 0.923,
-    "fight": 0.425
+    "frame": 0.299,
+    "bottom_third": 0.525,
+    "fight": 0.242
    }
   },
   {
    "name": "hollow_to_bog@121,49",
    "kind": "route",
    "on": {
-    "frame": 0.089,
-    "bottom_third": 0.185,
-    "fight": 0.044
+    "frame": 0.103,
+    "bottom_third": 0.216,
+    "fight": 0.048
    },
    "off": {
-    "frame": 0.325,
-    "bottom_third": 0.509,
-    "fight": 0.331
+    "frame": 0.163,
+    "bottom_third": 0.283,
+    "fight": 0.147
    }
   },
   {
    "name": "elk_road@174,57",
    "kind": "route",
    "on": {
-    "frame": 0.155,
-    "bottom_third": 0.264,
-    "fight": 0.039
+    "frame": 0.209,
+    "bottom_third": 0.279,
+    "fight": 0.038
    },
    "off": {
-    "frame": 0.442,
-    "bottom_third": 0.651,
-    "fight": 0.256
+    "frame": 0.269,
+    "bottom_third": 0.304,
+    "fight": 0.106
    }
   },
   {
    "name": "elk_road@183,45",
    "kind": "route",
    "on": {
-    "frame": 0.154,
-    "bottom_third": 0.1,
-    "fight": 0.049
+    "frame": 0.197,
+    "bottom_third": 0.145,
+    "fight": 0.037
    },
    "off": {
-    "frame": 0.452,
-    "bottom_third": 0.221,
-    "fight": 0.215
+    "frame": 0.22,
+    "bottom_third": 0.147,
+    "fight": 0.063
    }
   },
   {
    "name": "fire_road@215,33",
    "kind": "route",
    "on": {
-    "frame": 0.166,
-    "bottom_third": 0.334,
-    "fight": 0.074
+    "frame": 0.204,
+    "bottom_third": 0.493,
+    "fight": 0.044
    },
    "off": {
-    "frame": 0.578,
-    "bottom_third": 1.0,
-    "fight": 0.563
+    "frame": 0.349,
+    "bottom_third": 0.63,
+    "fight": 0.311
    }
   },
   {
    "name": "fire_road@227,42",
    "kind": "route",
    "on": {
-    "frame": 0.2,
-    "bottom_third": 0.413,
-    "fight": 0.101
+    "frame": 0.218,
+    "bottom_third": 0.417,
+    "fight": 0.081
    },
    "off": {
-    "frame": 0.637,
-    "bottom_third": 0.991,
-    "fight": 0.649
+    "frame": 0.433,
+    "bottom_third": 0.576,
+    "fight": 0.54
    }
   },
   {
    "name": "fire_road@229,56",
    "kind": "route",
    "on": {
-    "frame": 0.242,
-    "bottom_third": 0.338,
-    "fight": 0.061
+    "frame": 0.285,
+    "bottom_third": 0.464,
+    "fight": 0.063
    },
    "off": {
-    "frame": 0.658,
-    "bottom_third": 0.956,
-    "fight": 0.423
+    "frame": 0.458,
+    "bottom_third": 0.74,
+    "fight": 0.36
    }
   },
   {
    "name": "fire_road@223,70",
    "kind": "route",
    "on": {
-    "frame": 0.147,
-    "bottom_third": 0.197,
-    "fight": 0.038
+    "frame": 0.192,
+    "bottom_third": 0.216,
+    "fight": 0.018
    },
    "off": {
-    "frame": 0.441,
-    "bottom_third": 0.557,
-    "fight": 0.247
+    "frame": 0.295,
+    "bottom_third": 0.35,
+    "fight": 0.12
    }
   },
   {
    "name": "onward_road@226,80",
    "kind": "route",
    "on": {
-    "frame": 0.105,
-    "bottom_third": 0.146,
-    "fight": 0.039
+    "frame": 0.152,
+    "bottom_third": 0.186,
+    "fight": 0.029
    },
    "off": {
-    "frame": 0.341,
-    "bottom_third": 0.656,
-    "fight": 0.298
+    "frame": 0.249,
+    "bottom_third": 0.382,
+    "fight": 0.216
    }
   },
   {
    "name": "onward_road@241,82",
    "kind": "route",
    "on": {
-    "frame": 0.193,
-    "bottom_third": 0.303,
-    "fight": 0.074
+    "frame": 0.223,
+    "bottom_third": 0.308,
+    "fight": 0.031
    },
    "off": {
-    "frame": 0.594,
-    "bottom_third": 0.896,
-    "fight": 0.513
+    "frame": 0.361,
+    "bottom_third": 0.436,
+    "fight": 0.291
    }
   },
   {
    "name": "onward_road@256,84",
    "kind": "route",
    "on": {
-    "frame": 0.147,
-    "bottom_third": 0.292,
-    "fight": 0.065
+    "frame": 0.204,
+    "bottom_third": 0.297,
+    "fight": 0.03
    },
    "off": {
-    "frame": 0.527,
-    "bottom_third": 0.917,
-    "fight": 0.484
+    "frame": 0.347,
+    "bottom_third": 0.568,
+    "fight": 0.232
    }
   },
   {
    "name": "onward_road@271,86",
    "kind": "route",
    "on": {
-    "frame": 0.214,
-    "bottom_third": 0.442,
-    "fight": 0.086
+    "frame": 0.223,
+    "bottom_third": 0.338,
+    "fight": 0.066
    },
    "off": {
-    "frame": 0.68,
-    "bottom_third": 0.968,
-    "fight": 0.676
+    "frame": 0.385,
+    "bottom_third": 0.539,
+    "fight": 0.394
    }
   }
  ]

@@ -12,7 +12,7 @@ uniform float ripple_strength = 0.18;
 // The game camera looks down at 35 degrees, so little sky is on screen for real
 // reflections: a dusk-sky sheen stands in where screen-space reflection has nothing.
 uniform vec3 sky_sheen : source_color = vec3(0.3, 0.3, 0.34);
-uniform float sheen_strength = 0.18;
+uniform float sheen_strength = 0.1;
 
 varying vec3 v_world;
 
