@@ -692,23 +692,26 @@ def add_grip_bones(arm):
 HOLD_TUNE = {
     # WRIST STRAIGHT (M, 21 Dec 15:09: "the wrist angle should be locked in line with the arm", only the
     # fingers angle round a handle). The source holds (PR 54) lock every weapon wrist straight on the arms
-    # M approved; the 2H axe there also carries the old kit extras, so it needs nothing here.
-    # mechanics.straight_wrists keeps each listed wrist straight (forearm roll round the forearm's own
-    # axis) on this kit's retarget. Seat turns must keep a closed fist: the handle stays within 25 deg of
-    # the knuckle line (Design check 25 Dec: pitch -50 left the one-handed axe ungripped at 83 deg, and
-    # pitch -10 put the bow's lower limb through the thigh). straight_tune: swing_cost (1.0 = elbow stays
-    # put), move (frame-to-frame smoothness), slack, roll_max, seat_max/seat_cost, "Left"/"Right".
+    # M approved and carry the 2H axe's old kit extras. mechanics.straight_wrists keeps each listed wrist
+    # straight (forearm roll round the forearm's own axis) on this kit's retarget. Seat turns must keep a
+    # closed fist: the handle stays within 25 deg of the knuckle line (Design check 25 Dec). "shift" (m, in
+    # the hand bone's frame, per item) puts each handle where the source fist holds it, scaled to our
+    # ~30% larger kit hands (gripfix: was 2-4 cm out of the fist). straight_tune: swing_cost (1.0 = elbow
+    # stays put), move (frame-to-frame smoothness), slack, roll_max, seat_max/seat_cost, "Left"/"Right".
+    "warrior": {"shift": {"MainHand_Sparth": [-0.0085, 0.0358, 0.009]}},
     # one-handed axe: arm 10 deg out (M 21 Dec 12:00); hanging vs forward carry waits on M's choice
     "warrior_alt": {"open": {"right": {"abduct": 10}},
                   "straight": ["Right"],
-                  "straight_tune": {"swing_cost": 1.0, "move": 1.0}},
+                  "straight_tune": {"swing_cost": 1.0, "move": 1.0},
+                  "shift": {"MainHand_BeardedAxe": [-0.0314, 0.0275, -0.0042]}},
     # staff: seat pitch only as far as the fist stays closed (haft 15-20 deg off the knuckle line)
     "mage": {"straight": ["Right"],
            "pitch": -26,
            "roll": 12,
            "walk": {"pitch": -25, "roll": 5},
            "run": {"pitch": -22},
-           "straight_tune": {"swing_cost": 1.0}},
+           "straight_tune": {"swing_cost": 1.0},
+           "shift": {"MainHand_Staff": [-0.0042, 0.0324, 0.0079]}},
     # bow: string toward the archer, fist on the stave, top limb canted out of the face (M: "perfect")
     "ranger": {"spin": 180,
              "slide": -0.03,
@@ -717,10 +720,12 @@ HOLD_TUNE = {
              "straight_tune": {"slack": 8, "swing_cost": 0.2}},
     # skeans: with the source wrists straight the hands sit 33-45 cm apart already (M 21 Dec 12:00: wider)
     "ranger_alt": {"straight": ["Left", "Right"],
-                 "run": {"straight_tune": {"swing_range": 10}}},
+                 "run": {"straight_tune": {"swing_range": 10}},
+                 "shift": {"MainHand_Skean": [-0.016, 0.0145, -0.0028], "OffHand_Skean": [0.0159, 0.0147, -0.003]}},
     "mage_alt": {"straight": ["Left", "Right"],
                "straight_tune": {"Left": {"swing_cost": 0.3}, "Right": {}},
-               "run": {"straight_tune": {"err_cost": 0.2, "swing_cost": 0.5, "roll_max": 85, "Left": {}, "Right": {}}}},
+               "run": {"straight_tune": {"err_cost": 0.2, "swing_cost": 0.5, "roll_max": 85, "Left": {}, "Right": {}}},
+               "shift": {"MainHand_Wand": [-0.0103, 0.0016, -0.004]}},
 }
 HOLD_VARIANT = json.load(open(os.environ["HOLD_VARIANT"])) if os.environ.get("HOLD_VARIANT") else HOLD_TUNE
 HOLDS = ("idle", "walk", "run")
@@ -834,6 +839,14 @@ def seat_pose(arm, data, grips, adj=None):
             pivot = h0.to_3x3() @ Vector((0.0, PALM_ALONG_HAND, 0.0))
             posed = adjust_frame(h0 @ local, ob, pivot, adj, hero_axes(arm))
             frame = bw @ (h0.inverted() @ posed)
+        shift = (adj or {}).get("shift")
+        if isinstance(shift, dict):
+            shift = shift.get(name)
+        if shift and name.startswith(HELD) and not name.endswith("Shard"):
+            # move the item in the hand's own frame (m) so its handle sits in the fist where the
+            # source clip's sat (fist size scaled): our kit hands are ~30% larger than the source
+            # body's and the item meshes differ, which left handles 2-4 cm out of the fist
+            frame.translation += bw.to_3x3() @ Vector(shift)
         centre = sum(_box(ob), Vector()) / 8
         delta = frame @ Matrix.Translation(-centre) @ ob.matrix_world.inverted()
         pb = arm.pose.bones[grip]
