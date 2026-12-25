@@ -1397,7 +1397,10 @@ def polearm(rig, a):
     vl, pb = bpy.context.view_layer, rig.pose.bones
     rest = rest_hands(rig)
     r = haft_radius(bpy.data.objects[a.weapon])
-    grips = reseat(rig, bpy.data.objects[a.weapon], rest, a.butt + a.spacing, r, diag=GRIP_DIAG)
+    # how obliquely the haft lies across each palm (right, left); see hold_spec.SPARTH_DIAG
+    diag_r, diag_l = (float(x) for x in os.environ.get("POLE_DIAG", "").split(",")) if os.environ.get("POLE_DIAG") \
+        else hold_spec.SPARTH_DIAG
+    grips = reseat(rig, bpy.data.objects[a.weapon], rest, a.butt + a.spacing, r, diag=diag_r)
     rest_wrists(rig)
     state = {}
     plans = []
@@ -1427,10 +1430,10 @@ def polearm(rig, a):
             plans[0].hold(pb, "Right", rest, s_dir, palm_r, p_r, r, sr + right * out_r - UP * 0.40 - fwd * 0.20)
             plans[1].hold(pb, "Left", rest, s_dir, -palm_r, p_l, r, sl - right * out_l - UP * 0.40 - fwd * 0.20)
         else:
-            place_hand(pb, "Right", rest, grip_across("Right", s_dir, palm_r, GRIP_DIAG), palm_r,
-                       knuckles_for("Right", grip_across("Right", s_dir, palm_r, GRIP_DIAG), palm_r, p_r, r),
+            place_hand(pb, "Right", rest, grip_across("Right", s_dir, palm_r, diag_r), palm_r,
+                       knuckles_for("Right", grip_across("Right", s_dir, palm_r, diag_r), palm_r, p_r, r),
                        sr + right * 0.35 - UP * 0.35 - fwd * 0.10)
-            ac_l = grip_across("Left", s_dir, -palm_r, GRIP_DIAG)
+            ac_l = grip_across("Left", s_dir, -palm_r, diag_l)
             place_hand(pb, "Left", rest, ac_l, -palm_r, knuckles_for("Left", ac_l, -palm_r, p_l, r),
                        sl - right * 0.35 - UP * 0.40 - fwd * 0.10)
         for n, qq in grips.items():
@@ -1464,7 +1467,11 @@ def polearm(rig, a):
         state["gait"] = hold_spec.gait_of(clip)
         # in a carry the edge may turn with the wrist: comfort before blade alignment
         span = hold_spec.HOLDS["sparth"][state["gait"]].get("roll_span", 90)
-        plans[:] = [HandPlan(roll_span=span, roll_weight=0.004, diag=GRIP_DIAG), HandPlan(diag=GRIP_DIAG)]
+        # M 2026-12-21: wrists straight. Every degree of bend is priced, so the plan spends
+        # hand roll and elbow swing on it and still keeps the arms out of the ribs
+        straight = float(os.environ.get("POLE_COMFORT", "0.1"))
+        plans[:] = [HandPlan(roll_span=span, roll_weight=0.004, diag=diag_r, comfort=straight),
+                    HandPlan(diag=diag_l, comfort=straight)]
         pushes[:] = [Push(loop=True)]
         hidden = hide_meshes(True)
         bake_clip(rig, bpy.data.actions[clip], clip + "_carry", pose, dry=True)
@@ -1639,7 +1646,8 @@ def bow(rig, a):
 
 
 # A walking staff is held lightly, nearer the knuckle line than a swung haft (GRIP_DIAG)
-STAFF_DIAG = float(os.environ.get("STAFF_DIAG", "8"))
+# 0: the shaft lies along the knuckle line, 80 degrees to a straight-wristed forearm
+STAFF_DIAG = float(os.environ.get("STAFF_DIAG", "0"))
 
 
 def staff(rig, a):

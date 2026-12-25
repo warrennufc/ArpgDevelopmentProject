@@ -111,9 +111,9 @@ python tools/animation/two_hand.py --blend /tmp/warrior_grips.blend --weapon Mai
 Modes (each writes `<clip>_<suffix>` for every clip in `--clips`):
 
 - `--mode polearm`: `_carry`, both hands on the sparth, haft rising to the right. Rides the chest fully, so the arms do not pump. Writes `grip_<weapon>_2h`.
-- `--mode axeshield`: `_shieldready`, the axe hanging head-down in a closed fist on a straight arm (haft 25 degrees across the palm), the targe in front of the belly. The guard hangs in an upright frame measured from the pelvis (from the shoulder in the run). `--guard` clips get the shield arm only (`_targe`).
-- `--mode bow`: `_bowready`, the bow upright in the left hand on a near-level forearm, the string arm free. The bow is a PLACEHOLDER mesh.
-- `--mode daggers`: `_daggerready`, two knives loose in front of the belly; in the run the arms keep their captured pump.
+- `--mode axeshield`: `_shieldready`, the axe carried like a hatchet at the right side, haft forward and a little down with the head in front (a straight wrist cannot point a hanging haft at the ground), the targe in front of the belly. The guard hangs in an upright frame measured from the pelvis (from the shoulder in the run). `--guard` clips get the shield arm only (`_targe`).
+- `--mode bow`: `_bowready`, the bow upright in the left hand on a near-level forearm at the lower chest, the string arm free. The bow is a PLACEHOLDER mesh.
+- `--mode daggers`: `_daggerready`, two knives loose in front of the belly; in the run the hands are placed and swung by the whole captured pump.
 - `--mode wand`: `_wandready`, wand low by the right hip, focus cupped before the stomach (in the run the orb rides the damped captured arm). Also the mirrored casts `<clip>_wand`.
 - `--mode staff`: `_staff`, a walking staff upright in the right hand. PLACEHOLDER mesh (issue #78).
 - `--mode append --source BLEND --weapon NAME`: brings a weapon from another clips blend onto this rig.
@@ -133,9 +133,11 @@ M's rule (2026-12-21): the handle sits within the palm, the fingers wrap round i
 
 `open_elbows.py -- --blend HOLDS.blend --out OUT.blend` runs before `regrip.py`. M (2026-12-21): elbows sat too close to the body. It turns each elbow outward round its own shoulder-to-wrist line, so the hand and weapon stay put, until the clip's mean abduction reaches the target in `hold_spec.OPEN` (at most `OPEN_MAX` degrees of turn). The targe arm is left alone: the shield is strapped to the forearm and would swing into the belly. The two-handed hold opens its elbows in the pose itself (`elbow_out` in `hold_spec.py`).
 
-The two-handed hold is M's approved one (card, 2026-12-21): haft across the chest rising to the hero's right at 45 degrees, and, after M's note the same day about proportion, gripped 80 cm up the 1.71 m haft so the head sits by the top of the hero's head and the butt at knee height: `--mode polearm --butt 0.80 --spacing 0.44`.
+The two-handed hold is M's approved one (card, 2026-12-21): haft across the chest rising to the hero's right at 45 degrees, and, after M's note the same day about proportion, gripped 80 cm up the 1.71 m haft so the head sits by the top of the hero's head and the butt at knee height: `--mode polearm --butt 0.80 --spacing 0.44`. The haft lies 10 degrees off the knuckle line toward the fingers in the right palm (`hold_spec.SPARTH_DIAG`); with a swing's power grip the carry needs a bent wrist.
 
-A rebuild replaces a clip of the same name. Run `open_elbows.py`, then `regrip.py` on the finished blend, then finish every exported glb with Art's `half_joints.py -- IN OUT` and `hand_bones.py`.
+`straight_wrists.py -- --blend HOLDS.blend --out OUT.blend` runs after `open_elbows.py` and before `regrip.py`. M (2026-12-21): the wrist of a weapon hand is locked in line with the forearm; only the fingers angle round the handle. For each hold clip and weapon hand it picks one roll of the hand round the handle and one elbow swing for the whole clip that bring the forearm nearest the hand's line, never tucking the elbow toward the ribs, then removes the bend that is left exactly: the carrying hand turns about its wrist and the weapon turns with it; a second hand on a haft turns about its fist. It prints the bend before and how far each weapon turned. The numbers in `hold_spec.py` are chosen so the builder's own pose is nearly straight and the weapon turns 1 to 11 degrees. Facts measured on the rig: a straight wrist holds a haft 56 degrees to the forearm, a bow stave or staff 80, a baton-held wand 29. The geometry is in `wrist_math.py` (unit tested). `clip_checks.py` fails any weapon hand in a hold clip that bends more than 10 degrees. The hand cupping the focus orb is not straightened yet: that needs the arm re-posed in the wand mode.
+
+A rebuild replaces a clip of the same name. Run `open_elbows.py`, `straight_wrists.py`, then `regrip.py` on the finished blend, then finish every exported glb with Art's `half_joints.py -- IN OUT` and `hand_bones.py`.
 
 Keyed attacks that start and end in those stances: `key_twohand.py` (sparth), `key_daggers.py` (skeans), `key_bow.py --base idle_bowready` (bow shot).
 

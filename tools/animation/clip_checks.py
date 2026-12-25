@@ -21,8 +21,11 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import carry  # noqa: E402
+import straight_wrists  # noqa: E402
 
 WRIST_LIMIT = 70.0  # deg, flexion or deviation from rest
+# M 2026-12-21: a hand holding a weapon keeps its wrist in line with the forearm
+HOLD_WRIST_LIMIT = 10.0  # deg, for the hands straight_wrists.HELD names in each hold clip
 GRIP_LIMIT = 2.0  # cm, palm skin to the handle
 
 
@@ -72,8 +75,10 @@ def main():
                     r[s]["grip"] = max(r[s]["grip"], ((m @ loc) - p).length * 100)
         report[name] = {s: {k: round(v, 1) for k, v in d.items()} for s, d in r.items()}
         for s, d in r.items():
-            if max(d["flex"], d["dev"]) > WRIST_LIMIT:
-                bad.append(f"{name} {s} wrist {max(d['flex'], d['dev']):.0f} deg")
+            held = next((v for k, v in straight_wrists.HELD.items() if name.endswith(k)), [])
+            limit = HOLD_WRIST_LIMIT if any(h == s for h, _ in held) else WRIST_LIMIT
+            if max(d["flex"], d["dev"]) > limit:
+                bad.append(f"{name} {s} wrist {max(d['flex'], d['dev']):.0f} deg (limit {limit:.0f})")
         print(name, report[name])
     if "--json" in opt:
         json.dump(report, open(opt["--json"], "w"), indent=1)
