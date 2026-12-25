@@ -3,9 +3,10 @@
 import heapq
 import math
 
-from skill_data import (BOSS_TAKEN, BUFFS, BURST_REACH, CRIT_CAP, FIXED, FOE_HIT, GREAT_BAND, GREAT_ROLLS, GREAT_WEAPON, GROUND,
-                        HITS, LIGHT_CREDIT, NEEDS, OVERLOAD, POINT, SETUP, SHATTER, SHOT_TIME, SHOUTS, SIMULATED, SPEED_CAP,
+from skill_data import (BUFFS, BURST_REACH, FIXED, FOE_HIT, GREAT_BAND, GREAT_ROLLS, GREAT_WEAPON, GROUND,
+                        HITS, LIGHT_CREDIT, NEEDS, OVERLOAD, POINT, SETUP, SHATTER, SHOT_TIME, SHOUTS, SIMULATED,
                         STAGGER_UP, WEAPON, WEAPON_HITS, WEAPON_ONLY, WINDOW, expected, scale)
+from skill_rules import BOSS_TAKEN, CRIT_CAP, SPEED_CAP
 
 
 class Target:
@@ -14,7 +15,7 @@ class Target:
         self.dots, self.limit = {}, {}  # kind -> [rate, end, start, skill]; burst kind -> last time
         self.chill = self.shock = 0
         self.chill_end = self.shock_end = self.frozen = self.thaw = self.taken = self.sparks = 0.0
-        self.mark, self.hit_at = None, -9.0
+        self.mark, self.hit_at, self.died = None, -9.0, None
 
 
 class Fight:
@@ -178,7 +179,7 @@ class Fight:
         x.life -= amount
         self.dealt[key] = self.dealt.get(key, 0) + amount
         if self.finite and x.life <= 1e-6 and amount > 0:
-            x.life = 0
+            x.life, x.died = 0, self.t
             burn = x.dots.get("ignite")
             for y in self.alive():
                 if burn and burn[1] > self.t and y.dots.get("ignite", [0, 0])[1] <= self.t:

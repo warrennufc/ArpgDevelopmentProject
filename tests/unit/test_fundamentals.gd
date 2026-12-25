@@ -213,6 +213,8 @@ func test_mob_values() -> void:
 	assert_almost_eq(Rules.mob_life(t, 45, "chaser"), 1235.6, 0.1, "slower growth after 30")
 	assert_almost_eq(Rules.mob_taken(t, "boss", "fire"), 0.85)
 	assert_almost_eq(Rules.mob_taken(t, "bruiser", "fire"), 1.0)
+	assert_almost_eq(Rules.mob_taken(t, "boss", "bleed"), 0.85, 0.001, "a boss resists Bleed too")
+	assert_almost_eq(Rules.mob_taken(t, "bruiser", "bleed"), 1.0, 0.001, "Bleed skips Armor")
 	assert_almost_eq(Rules.mob_hit(t, 1, "chaser"), 10.0)
 	assert_almost_eq(Rules.mob_hit(t, 26, "chaser"), 31.99, 0.01)
 

@@ -56,9 +56,10 @@ A hero climbs in a curve: one skill at level 1, four by level 10, five with a ca
 3. **One kill time:** Muster takes 2.3 s for an act 1 mob, against 2.4.
 4. **Level 1 kill times:** 2.4 s with the Sparth and 4.2 s with wand + focus, against 2.5 to 4 s.
 5. **Level 10 packs:** Muster 4.3 s against 5 s. Walking up to the pack is left out.
-6. **Hits survived with off-hand and tree:** 43 against 15 in average gear, a factor of 2.9, and more than before the review, because Bulwark's skills now each block one hit for certain. Two-handed kits alone are within 1.21. The targe is the root: its Armor grows with the kit and Block comes on top. Range, Blink and Freeze are not in the figure.
+6. **Hits survived with off-hand and tree:** 43 against 15 Physical hits in average gear, a factor of 2.9. With act 4's 40% elemental hits it is 40 against 17, a factor of 2.3, still far over 1.4. Two-handed kits alone are within 1.21 and 1.15. The targe is the root: its Armor grows with the kit, and Block works on elemental hits too. Bulwark's skills each block one hit for certain on top. Range, Blink and Freeze are not in the figure.
 7. **Single trees, not covered by a target:** Reaper's 122 and Stormglass's 120 on packs, against 84 for Bulwark and Icebreaker. Stormglass is at 134 with spec 0005 as written. Hunter's level 10 pack is 76. Saboteur passes at level 30 by one point (86%).
 8. **Level 100** misses the class targets (Mage 122). #149 parks levels 61 to 100, and so do we.
+9. **Standing still wins.** #149 wants a hero who never moves to lose. Every build beats the usual pack in every act, with 38% life or more left. The pack that kills is 5 to 8 chasers in act 1 and 6 to 10 in act 4. Long Burn and Icebreaker fall first, to 5 or 6; in act 4 Shield and Drum lasts longest. Pack size is the lever, not these trees.
 
 ## The report
 
@@ -110,10 +111,15 @@ A hero climbs in a curve: one skill at level 1, four by level 10, five with a ca
 | Act 4 boss: 60 to 150 s (#149) | met | 69 to 85 s, 12 of 12 builds inside | 59 to 85 s, 11 of 12 builds inside, **missed** |
 | Pack of 5, level 10: 5 to 15 s | **missed** | Muster 4.3 s, lane_warden 9.1 s |  |
 | Group skill at least every 6 s, levels 30 to 60 | met | all builds |  |
-| Hits survived, two-handed, average gear: within 1.4 times (#149) | met | 1.21 |  |
-| The same with off-hand, tree and bar, average gear | **missed** | Shield and Drum 43, icebreaker 15: 2.94 |  |
-| Hits survived, two-handed, great gear: within 1.6 times (#149) | met | 1.53 |  |
-| The same with off-hand, tree and bar, great gear | **missed** | Shield and Drum 104, icebreaker 27: 3.84 |  |
+| Hits survived, two-handed, average gear, Physical: within 1.4 times (#149) | met | 1.21 |  |
+| The same with off-hand, tree and bar, average gear, Physical | **missed** | Shield and Drum 43, icebreaker 15: 2.94 |  |
+| Hits survived, two-handed, average gear, 40% elemental: within 1.4 times (#149) | met | 1.15 |  |
+| The same with off-hand, tree and bar, average gear, 40% elemental | **missed** | Shield and Drum 40, icebreaker 17: 2.34 |  |
+| Hits survived, two-handed, great gear, Physical: within 1.6 times (#149) | met | 1.53 |  |
+| The same with off-hand, tree and bar, great gear, Physical | **missed** | Shield and Drum 104, icebreaker 27: 3.84 |  |
+| Hits survived, two-handed, great gear, 40% elemental: within 1.6 times (#149) | met | 1.38 |  |
+| The same with off-hand, tree and bar, great gear, 40% elemental | **missed** | Shield and Drum 82, icebreaker 35: 2.35 |  |
+| Standing still in the usual pack loses (#149, principle 3) | **missed** | 48 of 48 cases win; it takes 5 to 8 chasers in act 1, 6 to 10 in act 4 |  |
 
 ### Boss damage per second, 100 = mean of the three classes
 
@@ -262,22 +268,41 @@ Life ÷ (Skill Power × the average hero's attribute and spell damage bonus), be
 | staff | 13.2 | 606% | 687% | 802% | 980% | 1022% | 1154% |
 | wand_focus | 10.3 | 777% | 881% | 1029% | 1257% | 1312% | 1480% |
 
-### Physical chaser hits survived, level 60
+### Chaser hits survived, level 60: gear alone / with its tree and bar
 
-| Build | Weapon | Average gear | With its tree and bar | Great gear | With its tree and bar | Life healed in 20 s |
+| Build | Weapon | Average gear, Physical | Average gear, act 4's 40% elemental | Great gear, Physical | Great gear, act 4's 40% elemental | Life healed in 20 s |
 | --- | --- | --- | --- | --- | --- | --- |
-| Gatekeeper | axe_targe | 23 | 40 | 55 | 97 | 16% |
-| Reaper | sparth | 16 | 20 | 35 | 45 | 20% |
-| Muster | sparth | 16 | 21 | 35 | 47 | 9% |
-| Shield and Drum | axe_targe | 23 | 43 | 55 | 104 | 16% |
-| lane_warden | bow | 15 | 16 | 31 | 35 | 0% |
-| in_and_out | skeans | 15 | 17 | 31 | 40 | 0% |
-| powder_and_wire | bow | 15 | 16 | 31 | 35 | 0% |
-| bog_thief | skeans | 15 | 17 | 31 | 40 | 0% |
-| long_burn | staff | 13 | 17 | 23 | 27 | 36% |
-| icebreaker | staff | 13 | 15 | 23 | 27 | 0% |
-| stormglass | wand_focus | 14 | 18 | 25 | 29 | 36% |
-| flint_and_steel | wand_focus | 14 | 18 | 25 | 29 | 36% |
+| Gatekeeper | axe_targe | 23 / 40 | 22 / 37 | 55 / 97 | 45 / 76 | 16% |
+| Reaper | sparth | 16 / 20 | 16 / 21 | 35 / 45 | 32 / 41 | 20% |
+| Muster | sparth | 16 / 21 | 16 / 21 | 35 / 47 | 32 / 43 | 9% |
+| Shield and Drum | axe_targe | 23 / 43 | 22 / 40 | 55 / 104 | 45 / 82 | 16% |
+| lane_warden | bow | 15 / 16 | 17 / 19 | 31 / 35 | 41 / 45 | 0% |
+| in_and_out | skeans | 15 / 17 | 17 / 21 | 31 / 40 | 41 / 51 | 0% |
+| powder_and_wire | bow | 15 / 16 | 17 / 19 | 31 / 35 | 41 / 45 | 0% |
+| bog_thief | skeans | 15 / 17 | 17 / 21 | 31 / 40 | 41 / 51 | 0% |
+| long_burn | staff | 13 / 17 | 15 / 20 | 23 / 27 | 30 / 35 | 36% |
+| icebreaker | staff | 13 / 15 | 15 / 17 | 23 / 27 | 30 / 35 | 0% |
+| stormglass | wand_focus | 14 / 18 | 16 / 21 | 25 / 29 | 32 / 38 | 36% |
+| flint_and_steel | wand_focus | 14 / 18 | 16 / 21 | 25 / 29 | 32 / 38 | 36% |
+
+### Standing still in a pack: life left after the usual one, and the pack size that kills
+
+Chasers in reach from the start, each swinging every 1.6 s until it dies. Average gear, tree and bar, the act's elemental share. No walking and no class dodge. Averages, no dice.
+
+| Build | Act 1, level 8, usual 3 | Act 2, level 23, usual 3 | Act 3, level 38, usual 3.5 | Act 4, level 53, usual 4 |
+| --- | --- | --- | --- | --- |
+| Gatekeeper | 78%, 8 | 78%, 8 | 74%, 8 | 73%, 9 |
+| Reaper | 69%, 7 | 66%, 8 | 64%, 8 | 70%, 8 |
+| Muster | 84%, 8 | 86%, 8 | 70%, 7 | 54%, 7 |
+| Shield and Drum | 78%, 7 | 78%, 8 | 78%, 9 | 78%, 10 |
+| lane_warden | 52%, 5 | 72%, 6 | 63%, 7 | 66%, 8 |
+| in_and_out | 65%, 6 | 69%, 6 | 56%, 6 | 53%, 7 |
+| powder_and_wire | 64%, 6 | 72%, 7 | 55%, 6 | 53%, 6 |
+| bog_thief | 67%, 7 | 72%, 7 | 58%, 7 | 52%, 7 |
+| long_burn | 57%, 5 | 61%, 5 | 45%, 5 | 38%, 6 |
+| icebreaker | 61%, 5 | 63%, 5 | 52%, 5 | 41%, 6 |
+| stormglass | 100%, 6 | 100%, 7 | 81%, 7 | 76%, 7 |
+| flint_and_steel | 66%, 5 | 95%, 7 | 86%, 7 | 69%, 7 |
 
 ### Damage left against special enemies, level 60, one target
 
@@ -414,7 +439,7 @@ python3 tools/design/skill_sim.py --report   # the tables above
 python3 tools/design/skill_sim.py --write    # puts them into this page
 ```
 
-Change a number in a class file's sim table and in its card, run `--write`, then `--check`. The assumptions are at the top of `skill_sim.py`; `skill_fight.py` holds the fight and `skill_data.py` the constants, with a copy of #149's hero to replace by its JSON once that is on `main`. The check does not compare the numbers in a card with its row, and the text above the report is written by hand.
+Change a number in a class file's sim table and in its card, run `--write`, then `--check`. The assumptions are at the top of `skill_sim.py`; `skill_fight.py` holds the fight and `skill_data.py` the constants, and `skill_rules.py` reads #149's hero, mobs and targets from `data/balance/fundamentals.json`, so there is no second copy. The check does not compare the numbers in a card with its row, and the text above the report is written by hand.
 
 ## Where the model is weak
 
@@ -425,4 +450,5 @@ Change a number in a class file's sim table and in its card, run `--write`, then
 - Nobody saves a big skill for Blood Up or Called Stroke, and Storm's weakness, a broken Barrier, is only an uptime.
 - Traps always catch their target, and Wrecker's Gambit always has three traps out.
 - The rotation is greedy. Small changes can flip its order and move a single build by a few points.
-- The survival table counts Physical chaser hits only, one a second. The Armor of the targe and the Barrier of the focus are read from spec 0005.
+- The survival table counts chaser hits only, one a second. The Armor of the targe and the Barrier of the focus are read from spec 0005.
+- In the standing-still table a defence works at its average uptime from the first second, no skill hits more than five enemies, and every chaser reaches the hero, bow or not.

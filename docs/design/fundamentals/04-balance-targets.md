@@ -312,12 +312,13 @@ How to read them: if the "quick" and simulated columns drift apart, whole hits a
 6. **Flat life regen is strong early and weak late.** In the loot runs it reached about 1.5 to 2% of life a second around level 10, and 0.3% at level 60. The tables leave gear regen out.
 7. **The Mage in act 4** loses most often when standing still and hitting one mob at a time. That suits a class built to hit groups and keep away, but playtests should watch it.
 8. **The average hero is an assumption** (PLACEHOLDER, #148). The targets are only as good as that row. It must be worked out again once spec 0005 and the skill trees are on `main`.
-9. **Levels 61 to 100 are parked.** Those values are rough and have no targets.
+9. **Standing still does not lose yet.** Principle 3 says it should. With the real skill trees, all twelve builds beat the usual pack of 3 to 4 chasers without moving, with 38% life or more left, in every act. It takes 5 to 8 chasers in reach at once in act 1, and 6 to 10 in act 4, to kill a hero who attacks but never moves ([table](../skills/balance.md)). PROPOSED: keep hits as they are (risk 2) and let the harder packs bring at least 6 attackers, or a bruiser whose slam must be dodged.
+10. **Levels 61 to 100 are parked.** Those values are rough and have no targets.
 
 ## Edge cases
 
 - The simulated hero never moves, uses the class dodge, blocks, or gains life on hit. Real players do better.
-- Skills are modelled as stronger basic attacks. Real skills come in bursts, so openers will feel faster.
+- Skills are modelled as stronger basic attacks. Real skills come in bursts, so openers will feel faster. The skill simulator plays the twelve real builds against the same packs.
 - Every class deals Physical damage here, as in the Alpha. Bosses take 85% of every damage type, so a staff that deals Fire later kills them just as fast.
 - Damage over time, Shock and Wither have formulas and tests but are not in the fight tables.
 
