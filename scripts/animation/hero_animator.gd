@@ -214,7 +214,10 @@ func play_dodge(kind: StringName, direction: Vector3, distance: float) -> HeroDo
 	_brake_left = 0.0
 	_shoved = false
 	_switch(State.DODGING, settings.dodge_halflife, settings.start_kick)
-	_blend.hips_halflife = settings.dodge_hips_halflife
+	_blend.hips_halflife = (
+		settings.blink_hips_halflife if dodge.teleports() else settings.dodge_hips_halflife
+	)
+	_blend.fall_speed = settings.blink_fall_speed if dodge.teleports() else INF
 	return dodge
 
 
@@ -254,7 +257,7 @@ func _choose_state(delta: float, planar: Vector3, wish: Vector3) -> void:
 			# A stop slides for a moment too; only a longer one is a push.
 			var sliding := not wants and planar.length() > settings.shove_speed
 			_shoved_time = _shoved_time + delta if sliding else 0.0
-			_shoved = _shoved_time > settings.shove_delay
+			_shoved = _shoved_time > settings.shove_delay or (sliding and _is_left_behind(planar))
 			if moving or _shoved:
 				_start_moving(planar)
 		State.MOVING:
@@ -271,11 +274,25 @@ func _choose_state(delta: float, planar: Vector3, wish: Vector3) -> void:
 				end_dodge()
 
 
+## True when a foot he stands on trails too far behind a push. The slide at the
+## end of a run is over before that counts.
+func _is_left_behind(planar: Vector3) -> bool:
+	if _standing_time < settings.settle_delay:
+		return false
+	var ahead := planar.normalized()
+	return SIDES.any(
+		func(side: int) -> bool:
+			var gap := (_root - feet[side].position).dot(ahead)
+			return feet[side].mode == PLANTED and gap > settings.shove_reach
+	)
+
+
 func _switch(to: State, halflife: float, kick := 0.0) -> void:
 	state = to
 	_switched = true
 	_blend.halflife = halflife
 	_blend.hips_halflife = halflife
+	_blend.fall_speed = INF
 	_blend.kick = kick
 
 
@@ -358,7 +375,7 @@ func _stop(momentum: Vector3) -> void:
 			var gap := LocomotionMath.flat(_home(side, _stance_yaw) - feet[side].position).length()
 			var times := settings.catch_times
 			var seconds := clampf(gap / 6.0, times.x, times.y) + wait
-			_step(side, seconds, 0.03 + minf(gap, 1.0) * 0.05)
+			_step(side, seconds, settings.catch_height.x + minf(gap, 1.0) * settings.catch_height.y)
 			wait = 0.09
 
 
@@ -571,7 +588,8 @@ func _advance_feet(delta: float, last_root: Vector3, last_yaw: float) -> void:
 			foot.reset(foot.clip_position, hips_yaw, clip)
 		if foot.mode == HeroFoot.Mode.STEP and foot.step_progress < 0.6:
 			_aim_step(side, 1.0 - exp(-LocomotionMath.LN2 * delta / 0.02))
-		var was_planted := foot.mode == PLANTED
+		# A foot that reappears after a blink comes down there, new to the ground.
+		var was_planted := foot.mode == PLANTED and not _cut
 		foot.advance(delta, path_yaw, clip, _root.y)
 		if foot.mode == HeroFoot.Mode.FREE and foot.until_landing <= 0.0 and foot.height < 0.003:
 			if _body.stretch[side] < 0.02:
@@ -607,11 +625,12 @@ func _plan_moving_foot(side: int, delta: float, path_yaw: float) -> void:
 ## comes too late. until is the time in seconds to the clip's next landing.
 func _follow_window(side: int, down: bool, progress: float, until: float, path_yaw: float) -> void:
 	var foot := feet[side]
+	foot.lands_still = state != State.DODGING
 	if not down:
 		_skip_contact[side] = false
 	if foot.mode == PLANTED:
 		var error := LocomotionMath.flat(foot.position - foot.clip_position).length()
-		var wrung := foot.turned_from(path_yaw) > settings.foot_let_go
+		var wrung := foot.turned_from(hips_yaw) > settings.foot_let_go
 		if not down or wrung or error > settings.max_lock_error:
 			_skip_contact[side] = down
 			foot.release(path_yaw)
@@ -619,7 +638,6 @@ func _follow_window(side: int, down: bool, progress: float, until: float, path_y
 		foot.release(path_yaw)
 	var lands := down and not _skip_contact[side] and progress < settings.latest_landing
 	foot.until_landing = 0.0 if lands else until
-	foot.lands_still = state != State.DODGING
 
 
 ## Idle: feet stay put while the chest turns, then step round one at a time.

@@ -285,3 +285,23 @@ def speed_steps(points, fps):
     """Change of speed from frame to frame, in metres per second, for a track of 3D points."""
     v = [mul(sub(b, a), fps) for a, b in zip(points, points[1:])]
     return [length(sub(b, a)) for a, b in zip(v, v[1:])]
+
+
+def wrapped(degrees):
+    """The same angle between -180 and 180."""
+    return (degrees + 180.0) % 360.0 - 180.0
+
+
+def turn_steps(headings):
+    """The largest change of a heading from one frame to the next, in degrees."""
+    return max((abs(wrapped(b - a)) for a, b in zip(headings, headings[1:])), default=0.0)
+
+
+def calmed(values, keep, spread, i):
+    """Value i of a track with only `keep` of its size and its changes spread over `spread` frames each way.
+
+    The spread narrows towards both ends, so the first and last frames are only resized.
+    """
+    n = min(spread, i, len(values) - 1 - i)
+    weights = [1 + math.cos(math.pi * k / (n + 1)) for k in range(-n, n + 1)]
+    return keep * sum(w * values[i + k] for w, k in zip(weights, range(-n, n + 1))) / sum(weights)

@@ -305,12 +305,14 @@ def palm_of(tb, side):
     return out if out.dot(tb[side + "ThumbDistal"].tail_local - middle.head_local) > 0 else -out
 
 
-def shape_arms(frames, tb, swing=1.0, elbow=1.0, bend=0.0, tuck=0.0, forward=0.0, out=0.0, palms=0.0):
+def shape_arms(frames, tb, swing=1.0, elbow=1.0, bend=0.0, tuck=0.0, forward=0.0, out=0.0, palms=0.0,
+               pump=0.0):
     """Resize the arm swing about its own average and move that average (degrees, seen from the chest).
 
     swing and elbow resize the fore-and-aft swing of the upper arm and the pumping of the forearm; bend
     closes the elbows (negative opens them), tuck brings them to the ribs, forward moves the whole swing
     to the front, out turns the forearms outward, palms (0 to 1) rolls the hands until the palms face in.
+    pump closes the elbow by this much at the front of the swing and opens it as much at the back.
     """
     def grown(track, gain):
         """The average, and per frame the turn away from it (after the average, in the chest's axes)."""
@@ -337,9 +339,13 @@ def shape_arms(frames, tb, swing=1.0, elbow=1.0, bend=0.0, tuck=0.0, forward=0.0
         palm, inward = (v - axis * v.dot(axis) for v in (palm, Vector((-sign, 0, -0.35))))
         roll = math.atan2(axis.dot(palm.cross(inward)), palm.dot(inward)) * palms
         low_mean = upper.inverted() @ fore
+        hinge = (upper.inverted() @ a.cross(f)).normalized()
+        ahead = [-pf.rotation_vector(tuple(q))[0] for q in up_swing]
+        most = max(map(abs, ahead)) or 1.0
         for i, pose in enumerate(frames):
             pose[up] = chest[i] @ up_swing[i] @ upper
-            straight = pose[up] @ low_swing[i] @ low_mean
+            pumped = Quaternion(hinge, math.radians(pump) * ahead[i] / most)
+            straight = pose[up] @ pumped @ low_swing[i] @ low_mean
             pose[low] = straight @ Quaternion(fore_dir, roll * 0.6)
             pose[hand] = straight @ Quaternion(fore_dir, roll) @ wrist[i]
 

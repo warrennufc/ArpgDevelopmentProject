@@ -98,6 +98,7 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [
 - a planted sole point slides over the ground, sinks into it or hovers above it by more than the limits in `motion_metrics.py`;
 - a knee locks (leg over 99.5% of its length) or a joint jerks (turning speed changes by more than 15 degrees per frame from one frame to the next);
 - the swinging foot's lowest sole point is under 4 cm (walk) or 8 cm (from 1.6 m/s) in the middle half of the swing, or under 2 cm anywhere from 15% to 85% of it;
+- in a run without a `style`, a hand does not get back level with the pelvis, swings less than 30 cm fore and aft, or comes within 8 cm of the body's middle line;
 - the chest twists more than 50 degrees against the pelvis, the pelvis is off straight ahead by more than 1 degree on average, or the right foot lands outside phase 0.44 to 0.56.
 
 ## Keyed clips on the captured base

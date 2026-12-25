@@ -198,12 +198,16 @@ def test_every_shipped_loop_holds_its_feet():
 
 def test_the_check_names_each_new_problem():
     fine = {"native_speed": 6.0, "plant_consistent": True, "knee": 0.98, "spike": 9.0, "clearance": 0.09, "skim": 0.05,
-            "twist": 30.0, "pelvis_mean": 0.2, "right_lands": 0.5}
+            "twist": 30.0, "pelvis_mean": 0.2, "right_lands": 0.5, "hand_back": -0.05, "hand_ahead": 0.38,
+            "hand_aside": 0.18}
     assert check_locomotion.problems(fine) == []
     for key, value in (("clearance", 0.05), ("skim", 0.01), ("twist", 105.0), ("pelvis_mean", -8.0),
-                       ("right_lands", 0.34)):
+                       ("right_lands", 0.34), ("hand_back", 0.05), ("hand_ahead", 0.2), ("hand_aside", 0.02)):
         assert len(check_locomotion.problems(dict(fine, **{key: value}))) == 1, key
     assert check_locomotion.problems(dict(fine, native_speed=1.0, clearance=0.05)) == []
+    # a walk and a styled run may carry their arms quietly
+    assert check_locomotion.problems(dict(fine, native_speed=1.0, hand_back=0.1, hand_ahead=0.2)) == []
+    assert check_locomotion.problems(dict(fine, style="heavy", hand_back=0.1, hand_ahead=0.2)) == []
 
 
 def test_swing_clearance_ignores_the_ends_of_the_swing():

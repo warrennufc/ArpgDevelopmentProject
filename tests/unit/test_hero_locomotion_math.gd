@@ -87,6 +87,26 @@ func test_curve_between_points() -> void:
 	assert_almost_eq(LocomotionMath.curve_at(points, 9.0), 3.0)
 
 
+func test_a_step_stays_clear_until_its_last_part() -> void:
+	var from_floor := LocomotionMath.step_height.bind(0.0, 0.05)
+	assert_almost_eq(from_floor.call(0.0), 0.0)
+	assert_true(from_floor.call(0.25) > 0.03, "up early")
+	assert_almost_eq(from_floor.call(0.5), 0.05)
+	assert_true(from_floor.call(0.8) > 0.035, "still up near the end")
+	assert_almost_eq(from_floor.call(1.0), 0.0)
+	# One that starts high sinks all the way, but not under the clear height.
+	assert_almost_eq(LocomotionMath.step_height(0.0, 0.2, 0.05), 0.2)
+	assert_true(LocomotionMath.step_height(0.5, 0.2, 0.05) < 0.2, "sinks")
+	assert_almost_eq(LocomotionMath.step_height(1.0, 0.2, 0.05), 0.0)
+
+
+func test_a_landing_foot_slows_down_to_a_stop() -> void:
+	var pace := LocomotionMath.landing_pace
+	assert_almost_eq(pace.call(0.05, 0.0, 140.0), 7.1)
+	assert_almost_eq(pace.call(-1.0, 0.0, 140.0), 0.1, 0.001, "down: all but still")
+	assert_true(pace.call(0.0, 0.2, 140.0) <= 0.51, "a late foot only drifts")
+
+
 func test_hermite_leaves_and_arrives() -> void:
 	var to := Vector3(1, 0, 0)
 	assert_eq(LocomotionMath.hermite(Vector3.ZERO, Vector3.UP, to, 0.0, 0.3), Vector3.ZERO)

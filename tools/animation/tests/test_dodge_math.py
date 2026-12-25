@@ -98,6 +98,14 @@ def test_peaks_keep_the_highest_and_stay_apart():
     assert dm.peaks([0, 3, 0, 5, 0, 0, 0, 4, 0, 1, 0], 2, 3) == [3, 7]
 
 
+def test_calmed_spreads_a_turn_and_keeps_both_ends():
+    step = [0.0] * 10 + [40.0] * 10
+    out = [dm.calmed(step, 0.5, 4, i) for i in range(20)]
+    assert out[0] == 0 and out[-1] == pytest.approx(20)
+    assert dm.turn_steps(step) == 40 and dm.turn_steps(out) < 5
+    assert dm.turn_steps([179.0, -179.0]) == pytest.approx(2)
+
+
 def test_window_sums_find_a_pause():
     assert dm.window_sums([1, 1, 0, 0, 1], 2) == [2, 1, 0, 1]
 
@@ -133,6 +141,11 @@ def test_joints_never_pop_or_bend_the_wrong_way(shipped, name):
     assert got["spin_change_deg"][0] <= 26
     assert got["knee_deg"][0] >= 3 and got["knee_deg"][1] <= 145
     assert got["elbow_deg"][1] <= 145
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_the_chest_never_whips_round(shipped, name):
+    assert shipped[2][name]["chest_yaw_deg"] <= 13  # the first dash turned its chest 24 degrees in one frame
 
 
 @pytest.mark.parametrize("name", NAMES)

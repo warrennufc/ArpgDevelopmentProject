@@ -27,6 +27,38 @@ func test_feet_on_the_floor_do_not_drag() -> void:
 	)
 
 
+func test_travelling_feet_do_not_skim_low_over_the_floor() -> void:
+	# Under 2.5 cm and faster than 0.5 m/s. A dash goes at 19 m/s: a foot that
+	# comes down in it covers more than that in one tick.
+	_each_run(
+		func(run: Run, name: String) -> void:
+			var dodges := name.begins_with("dodge")
+			var once := 0.2 if dodges else 0.13
+			var per_second := 0.12 if dodges else 0.08
+			var skimmed := maxf(run.low_skims[0], run.low_skims[1]) / run.seconds
+			assert_true(
+				run.longest_low_skim <= once,
+				(
+					"%s skims %.1f cm low, %s"
+					% [name, run.longest_low_skim * 100.0, run.longest_low_skim_at]
+				)
+			)
+			assert_true(
+				skimmed <= per_second, "%s skims %.1f cm a second" % [name, skimmed * 100.0]
+			)
+	)
+
+
+func test_planted_feet_are_not_wrung_under_the_hips() -> void:
+	_each_run(
+		func(run: Run, name: String) -> void:
+			var twist := rad_to_deg(run.most_foot_twist)
+			assert_true(
+				twist <= 66.0, "%s twists %.0f degrees, %s" % [name, twist, run.most_foot_twist_at]
+			)
+	)
+
+
 func test_feet_stay_above_the_floor() -> void:
 	_each_run(
 		func(run: Run, name: String) -> void:
@@ -77,6 +109,55 @@ func test_feet_keep_up_with_a_shove() -> void:
 	for rate in RATES:
 		var run := _run(&"shoved", rate)
 		assert_true(run.worst_trail < 0.5, "both feet trail %.2f m" % run.worst_trail)
+
+
+func test_a_push_makes_him_step_before_a_foot_is_left_behind() -> void:
+	var run := Run.new(_clips(), CLIPS, _settings())
+	var push := Vector3(5, 0, 0)
+	var ticks := 0
+	while run.animator.state == HeroAnimator.State.STANDING and ticks < 60:
+		ticks += 1
+		run.animator.advance(1.0 / 60.0, push * ticks / 60.0, 0.0, push, Vector3.ZERO)
+	var trail := 0.0
+	for side in 2:
+		trail = maxf(trail, ticks * push.x / 60.0 - run.animator.feet[side].position.x)
+	run.free_scene()
+	assert_true(trail < 0.5, "a foot trails %.2f m as he starts to step" % trail)
+
+
+func test_a_blink_eases_the_hips_down_from_a_run() -> void:
+	var run := Run.new(_clips(), CLIPS, _settings())
+	var travel := Vector3(6, 0, 0)
+	for tick in 60:
+		run.animator.advance(1.0 / 60.0, travel * tick / 60.0, -PI / 2.0, travel, travel)
+	run.animator.play_dodge(&"blink", travel, 6.0)
+	var before := run.animator.final_pose().hips.y
+	var most := 0.0
+	while not run.animator.is_hidden():
+		run.animator.advance(1.0 / 60.0, travel, -PI / 2.0, Vector3.ZERO, Vector3.ZERO)
+		var now := run.animator.final_pose().hips.y
+		most = maxf(most, before - now)
+		before = now
+	run.free_scene()
+	assert_true(most < 0.045, "hips fall %.1f cm in a tick" % (most * 100.0))
+
+
+func test_feet_come_down_again_where_a_blink_ends() -> void:
+	var run := Run.new(_clips(), CLIPS, _settings())
+	var planted: Array[int] = []
+	var hidden := [false]
+	run.animator.foot_planted.connect(
+		func(side: int, _at: Vector3) -> void:
+			if hidden[0]:
+				planted.append(side)
+	)
+	var dodge := run.animator.play_dodge(&"blink", Vector3.RIGHT, 6.0)
+	for tick in 30:
+		hidden[0] = hidden[0] or run.animator.is_hidden()
+		var at := Vector3.RIGHT * dodge.travel((tick + 1) / 60.0)
+		run.animator.advance(1.0 / 60.0, at, -PI / 2.0, Vector3.ZERO, Vector3.ZERO)
+	run.free_scene()
+	assert_eq(planted, [0, 1] as Array[int], "feet that land after a blink")
 
 
 func test_first_tick_after_input_shows() -> void:

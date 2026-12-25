@@ -119,6 +119,9 @@ func _plant_legs(delta: float, root: Vector3, yaw: float) -> void:
 		if foot.mode != HeroFoot.Mode.FREE or foot.until_landing < 0.04:
 			var hip := out.hips + out.rotations[rig.hips] * leg.hip_offset
 			var ankle := _balls[side] - _turns[side] * foot.foot * leg.ball
+			if foot.mode == HeroFoot.Mode.STEP:
+				# The hips are on their way down before the foot is.
+				ankle.y -= foot.height * foot.step_progress
 			needed = maxf(needed, _overreach(hip, ankle, leg.length() * settings.max_reach))
 	_sink(minf(needed + dip, settings.max_hips_drop), delta)
 	for side in SIDES:

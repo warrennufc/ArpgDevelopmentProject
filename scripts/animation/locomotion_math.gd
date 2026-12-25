@@ -130,6 +130,22 @@ static func hermite(
 	return from.lerp(to, ease) + start_velocity * (duration * t * u * u)
 
 
+## Height of the sole during a step. From where it was it sinks all the way
+## through, but it is up at clear by the middle and stays that high until it comes
+## down in the last part. t runs 0 to 1.
+static func step_height(t: float, from: float, clear: float) -> float:
+	var up := sin(PI * 0.5 * clampf(t / 0.45, 0.0, 1.0))
+	var down := clampf((t - 0.6) / 0.4, 0.0, 1.0)
+	return maxf(from * (1.0 - t * t), clear * up * (1.0 - down * down))
+
+
+## Fastest a foot may still go over the ground, in metres a second, this many
+## seconds before it lands with its sole at height. brake is how hard it slows
+## down. A foot that is late but still up may drift a little as it comes down.
+static func landing_pace(seconds: float, height: float, brake: float) -> float:
+	return 0.1 + brake * maxf(seconds, 0.0) + minf(height * 15.0, 0.4)
+
+
 ## Value of a [[seconds, value], ...] curve, straight lines between the points.
 static func curve_at(points: Array, seconds: float) -> float:
 	if points.is_empty():

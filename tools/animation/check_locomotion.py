@@ -5,8 +5,9 @@
 Prints one line per moving loop: native speed, ground share, worst slide of a planted sole point per
 stance, how deep or high the sole gets in stance, the straightest knee, the sharpest change of
 turning speed of any joint, the step at the loop seam, how high the swinging foot clears the floor,
-how far the chest twists against the pelvis, the pelvis' average heading, and the phase at which the
-right foot lands. Exits with 1 when a loop fails and says why.
+how far the chest twists against the pelvis, the pelvis' average heading, the phase at which the
+right foot lands, and how far behind and ahead of the pelvis the hands swing.
+Exits with 1 when a loop fails and says why.
 """
 import json
 import math
@@ -28,6 +29,9 @@ MIN_CLEARANCE = {"walk": 0.04, "run": 0.08}  # metres under the lowest sole poin
 MIN_SKIM = 0.02  # metres, from 0.15 to 0.85 of the swing: nowhere near the floor except at its ends
 MAX_TWIST = 50.0  # degrees between chest and pelvis: about what a spine can do
 MAX_PELVIS_MEAN = 1.0  # degrees: the game turns the pelvis, no loop may hide a turn
+HAND_BACK = 0.0  # metres ahead of the pelvis: at the back of its swing a running hand has passed the hip
+HAND_TRAVEL = 0.3  # metres a running hand covers fore and aft, as seen from the pelvis
+HAND_ASIDE = 0.08  # metres a running hand stays to its own side of the pelvis: it never crosses the body
 RIGHT_LANDS = (0.44, 0.56)  # phase of the right foot's touch-down, so that loops blend in step
 
 
@@ -120,6 +124,18 @@ class Clip:
                 worst = max(worst, pf.length(pf.sub(hip, ankle)) / leg)
         return worst
 
+    def hand_swing(self):
+        """(furthest back, furthest ahead, nearest the middle line) of the hands from the pelvis, in metres.
+
+        The worse hand counts: the one that goes back least, reaches ahead least or comes nearest the middle.
+        """
+        back, ahead, aside = -math.inf, math.inf, math.inf
+        for side, sign in (("Left", 1), ("Right", -1)):
+            off = [pf.sub(self.world(side + "Hand", f)[1], self.world("Hips", f)[1]) for f in range(self.frames)]
+            back, ahead = max(back, min(-p[1] for p in off)), min(ahead, max(-p[1] for p in off))
+            aside = min(aside, min(sign * p[0] for p in off))
+        return back, ahead, aside
+
     def headings(self, bone):
         """Degrees clockwise from straight ahead on every frame of the loop."""
         rest = pf.qinv(self.world(bone, None)[0])
@@ -157,6 +173,8 @@ def measure(path):
                    spike_at=joint, seam=seam)
         clear = [swing_clearance([min(p[i][2] for p in points) for i in range(clip.frames - 1)],
                                  *m["contacts"][side][0]) for side, points in soles.items()]
+        back, ahead, aside = clip.hand_swing()
+        row.update(hand_back=back, hand_ahead=ahead, hand_aside=aside, style=m.get("style"))
         pelvis, chest = clip.headings("Hips"), clip.headings("UpperChest")
         row.update(clearance=min(c[0] for c in clear), skim=min(c[1] for c in clear),
                    twist=max(abs(c - p) for c, p in zip(chest, pelvis)), pelvis_swing=max(map(abs, pelvis)),
@@ -169,7 +187,9 @@ def measure(path):
 
 def problems(row):
     """What is wrong with a loop, in words; empty when it passes."""
-    need = MIN_CLEARANCE["run" if row["native_speed"] >= RUN_SPEED else "walk"]
+    running = row["native_speed"] >= RUN_SPEED
+    need = MIN_CLEARANCE["run" if running else "walk"]
+    pumping = running and not row.get("style")  # a styled run may carry its arms its own way
     checks = {
         "feet do not hold the ground": row["plant_consistent"],
         "knee locks": row["knee"] <= MAX_KNEE,
@@ -178,6 +198,9 @@ def problems(row):
         "chest twists too far": row["twist"] <= MAX_TWIST,
         "pelvis is turned": abs(row["pelvis_mean"]) <= MAX_PELVIS_MEAN,
         "right foot lands out of step": RIGHT_LANDS[0] <= row["right_lands"] <= RIGHT_LANDS[1],
+        "hands stay in front of the hips": not pumping or row["hand_back"] <= HAND_BACK,
+        "arms hardly swing": not pumping or row["hand_ahead"] - row["hand_back"] >= HAND_TRAVEL,
+        "hands cross the body": not pumping or row["hand_aside"] >= HAND_ASIDE,
     }
     return [text for text, fine in checks.items() if not fine]
 
@@ -185,12 +208,15 @@ def problems(row):
 def main():
     rows = measure(sys.argv[1])
     print(f"{'clip':18} {'m/s':>5} {'share':>5} {'slide':>7} {'deepest':>7} {'hover':>7} {'knee':>5} {'clear':>6} "
-          f"{'skim':>6} {'twist':>5} {'pelvis':>6} {'mean':>4} {'right':>5} spike, at the seam")
+          f"{'skim':>6} {'twist':>5} {'pelvis':>6} {'mean':>4} {'right':>5} {'hands':>11} {'aside':>5} "
+          "spike, at the seam")
     for name, r in rows.items():
         print(f"{name:18} {r['native_speed']:5.2f} {r['ground_share']:5.2f} {r['max_stance_slide'] * 100:5.2f}cm"
               f" {r['lowest_sole'] * 100:5.2f}cm {r['max_stance_hover'] * 100:5.2f}cm {r['knee']:.3f}"
               f" {r['clearance'] * 100:4.1f}cm {r['skim'] * 100:4.1f}cm {r['twist']:5.1f} {r['pelvis_swing']:6.1f}"
-              f" {r['pelvis_mean']:4.1f} {r['right_lands']:5.2f} {r['spike']:4.1f} {r['spike_at']}, {r['seam']:.1f}"
+              f" {r['pelvis_mean']:4.1f} {r['right_lands']:5.2f}"
+              f" {r['hand_back'] * 100:4.0f}..{r['hand_ahead'] * 100:3.0f}cm {r['hand_aside'] * 100:3.0f}cm"
+              f" {r['spike']:4.1f} {r['spike_at']}, {r['seam']:.1f}"
               f"{'' if r['ok'] else '  FAILS: ' + ', '.join(r['problems'])}")
     sys.exit(0 if all(r["ok"] for r in rows.values()) else 1)
 

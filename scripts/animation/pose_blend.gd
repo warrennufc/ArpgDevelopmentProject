@@ -9,6 +9,8 @@ var pose: HeroRig.Pose
 var halflife := 0.1
 ## The same for the height and place of the hips.
 var hips_halflife := 0.1
+## Fastest the hips may come down, in metres a second.
+var fall_speed := INF
 ## Extra speed toward the new pose, as a share of the difference per second.
 var kick := 0.0
 
@@ -79,3 +81,7 @@ func advance(clip: HeroRig.Pose, delta: float) -> void:
 	_hips_offset = (_hips_offset + j * delta) * e
 	_hips_speed = (_hips_speed - j * (y * delta)) * e
 	pose.hips += _hips_offset
+	var too_low := _last.hips.y - fall_speed * delta - pose.hips.y
+	if too_low > 0.0:
+		pose.hips.y += too_low
+		_hips_offset.y += too_low

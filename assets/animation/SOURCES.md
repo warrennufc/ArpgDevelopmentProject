@@ -16,12 +16,12 @@ Built by `tools/animation/build_locomotion.sh` from `tools/animation/locomotion_
 | Clip | Source | Changes besides retargeting and foot planting |
 | --- | --- | --- |
 | `walk` | 100STYLE `Neutral_FW.bvh`, 579 to 660 | none |
-| `run` | 100STYLE `Neutral_FR.bvh`, 499 to 547 | cycle 9% faster, stride lengthened from 1.96 to 2.7 m/s, left and right steps averaged, arm swing 1.6 times larger, elbows 14 degrees more open, forearms turned out 25 degrees, palms turned in |
-| `run_fast` | Quaternius UAL 1 `Sprint_Loop` | set to 6 m/s, trunk 12 degrees more upright, bob 20% smaller, left and right steps averaged, foot roll keyed, chest swing cut to 20 degrees each way, pelvis swing of 7 degrees keyed, elbows closer to the ribs |
+| `run` | 100STYLE `Neutral_FR.bvh`, 499 to 547 | cycle 9% faster, stride lengthened from 1.96 to 2.7 m/s, left and right steps averaged, arm swing 2.2 times larger and moved 18 degrees back so the hands pass the hips, elbows 8 degrees more open and pumping with the swing, forearms turned out 25 degrees, palms turned in |
+| `run_fast` | Quaternius UAL 1 `Sprint_Loop` | set to 6 m/s, trunk 12 degrees more upright, bob 20% smaller, left and right steps averaged, foot roll keyed, chest swing cut to 20 degrees each way, pelvis swing of 7 degrees keyed, arm swing 1.9 times larger and moved 9 degrees back so the hands pass the hips, elbows closer to the ribs and pumping with the swing |
 | `walk_back` | 100STYLE `Neutral_BW.bvh`, 6117 to 6187 | none |
-| `run_back` | 100STYLE `Neutral_BR.bvh`, 2472 to 2510 | stride lengthened from 1.18 to 3.5 m/s, left and right steps averaged, arm swing enlarged, elbows 12 degrees more open, forearms turned out 40 degrees, palms turned in |
+| `run_back` | 100STYLE `Neutral_BR.bvh`, 2472 to 2510 | stride lengthened from 1.18 to 3.5 m/s, left and right steps averaged, arm swing 5 times larger and moved 10 degrees back, elbows 22 degrees more open and pumping with the swing, forearms turned out 40 degrees, palms turned in |
 | `run_back_left`, `run_back_right` | made from `run_back` | legs turned 45 degrees under the pelvis |
-| `run_left45`, `run_right45` | made from `run_fast` | legs turned 45 degrees under the pelvis, chest swing 13 degrees, pelvis swing 5 |
+| `run_left45`, `run_right45` | made from `run_fast` | legs turned 45 degrees under the pelvis, chest swing 13 degrees, pelvis swing 5, elbows slightly wider |
 | `strafe_walk_left` | 100STYLE `Neutral_SR.bvh`, 1518 to 1558 | re-timed so the right foot lands half way, 36 frames, 1.25 m/s, bob 40% smaller, feet set further apart |
 | `strafe_walk_right` | 100STYLE `Neutral_SR.bvh`, 2720 to 2758 | re-timed so the right foot lands half way, 36 frames, 1.25 m/s, bob 70% smaller, feet set slightly further apart |
 | `walk_heavy`, `run_heavy` | 100STYLE `Heavyset_FW.bvh` 831 to 908, `Heavyset_FR.bvh` 807 to 866 | none |
@@ -40,4 +40,4 @@ Built by `tools/animation/build_dodges.sh` from `tools/animation/dodge_jobs.json
 | `leap`, `dash`, `blink_out`, `blink_in` | Quaternius UAL 2 `NinjaJump_Start`, `NinjaJump_Idle_Loop` and `NinjaJump_Land` | CC0 |
 | `dash`, arms only | our bow-ready carry (`run_jog_100style_bowready`), keyed over the 100STYLE Neutral run | CC BY 4.0, The 100STYLE Dataset - Ian Mason |
 
-The four clips draw on that shared pool of captures. Timing, travel, arm swings, foot plants and landings are keyed on top, so they are changed from the originals.
+The four clips draw on that shared pool of captures. Timing, travel, arm swings, foot plants and landings are keyed on top, and the chest turn of `dash` is cut to 60% and smoothed, so they are changed from the originals.

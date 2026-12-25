@@ -7,6 +7,10 @@ extends RefCounted
 ## A sole point lower than this that hardly rises or falls is on the floor.
 const CONTACT_HEIGHT := 0.012
 const CONTACT_RISE := 0.25
+## A sole this low that goes this fast (metres a second) skims, contact or not.
+const SKIM_HEIGHT := 0.025
+const SKIM_SPEED := 0.5
+const SIDE_NAMES: Array[String] = ["left", "right"]
 ## The start and the end of a contact, where a little skimming is natural.
 const EDGE_SECONDS := 0.05
 ## A landing may shake the hips this long, in seconds.
@@ -27,6 +31,14 @@ var worst_skim := 0.0
 var worst_slide := 0.0
 var worst_skim_at := ""
 var worst_slide_at := ""
+## Metres the soles skimmed low and fast in one go at most, and all told per foot.
+var longest_low_skim := 0.0
+var longest_low_skim_at := ""
+var low_skims: Array[float] = [0.0, 0.0]
+## Furthest a foot on the floor was turned from where the clip points it under the
+## hips, in radians. (A resting foot points outward by itself.)
+var most_foot_twist := 0.0
+var most_foot_twist_at := ""
 ## Lowest point of heel, ball or toes, metres (negative is below the floor).
 var lowest := 1.0
 ## Least knee bend and most ankle bend, radians.
@@ -52,6 +64,8 @@ var hips_track := PackedVector3Array()
 ## Turn of the most changed bone over the first tick after the first input.
 var first_reply := 0.0
 var microseconds := 0
+## How long the scenario ran.
+var seconds := 0.0
 var ticks := 0
 
 var animator: HeroAnimator
@@ -68,6 +82,7 @@ var _seen := 0
 var _points: Array[PackedVector3Array] = [[], []]
 var _open: Array[Contact] = [null, null]
 var _landed := -10.0
+var _low_skim: Array[float] = [0.0, 0.0]
 
 
 func _init(library: ClipLibrary, body: String, settings: LocomotionSettings) -> void:
@@ -90,6 +105,7 @@ func free_scene() -> void:
 func run(scenario: StringName, rate: int) -> void:
 	var length: float = LocomotionScenarios.LENGTHS[scenario]
 	var delta := 1.0 / rate
+	seconds = length
 	var replied := false
 	_read_pose()
 	for tick in int(length * rate):
@@ -171,14 +187,20 @@ func _measure_feet(delta: float, t: float) -> void:
 			body * heel, body * sole, body * (at.ball + at.toes * leg.tip)
 		]
 		var slowest := INF
+		var height := INF
+		var pace := INF
 		for i in points.size():
 			lowest = minf(lowest, points[i].y)
 			if _seen == 0:
 				continue
 			var move := points[i] - _points[side][i]
+			height = minf(height, points[i].y)
+			pace = minf(pace, LocomotionMath.flat(move).length() / delta)
 			if points[i].y < CONTACT_HEIGHT and absf(move.y) < CONTACT_RISE * delta:
 				slowest = minf(slowest, LocomotionMath.flat(move).length())
+		_measure_low_skim(side, height, pace, delta, t)
 		if slowest < INF:
+			_measure_foot_twist(side, t)
 			if _open[side] == null:
 				_open[side] = Contact.new()
 				_open[side].side = side
@@ -193,6 +215,25 @@ func _measure_feet(delta: float, t: float) -> void:
 		most_ankle = maxf(most_ankle, rig.ankle_bend(_pose, side))
 	if trail[0] * trail[1] > 0.0:
 		worst_trail = maxf(worst_trail, minf(absf(trail[0]), absf(trail[1])))
+
+
+func _measure_low_skim(side: int, height: float, pace: float, delta: float, t: float) -> void:
+	if height >= SKIM_HEIGHT or pace < SKIM_SPEED:
+		_low_skim[side] = 0.0
+		return
+	_low_skim[side] += pace * delta
+	low_skims[side] += pace * delta
+	if _low_skim[side] > longest_low_skim:
+		longest_low_skim = _low_skim[side]
+		longest_low_skim_at = "%s foot at %.2f s" % [SIDE_NAMES[side], t]
+
+
+func _measure_foot_twist(side: int, t: float) -> void:
+	var foot := animator.feet[side]
+	var twist := foot.turned_from(animator.hips_yaw)
+	if foot.mode == HeroFoot.Mode.PLANTED and twist > most_foot_twist:
+		most_foot_twist = twist
+		most_foot_twist_at = "%s foot at %.2f s" % [SIDE_NAMES[side], t]
 
 
 func _close(side: int, delta := 1.0 / 60.0) -> void:
@@ -212,7 +253,7 @@ func _close(side: int, delta := 1.0 / 60.0) -> void:
 			skims[1] += contact.moves[i]
 		else:
 			slide += contact.moves[i]
-	var where := "%s foot from %.2f s" % ["left" if side == 0 else "right", contact.start]
+	var where := "%s foot from %.2f s" % [SIDE_NAMES[side], contact.start]
 	if maxf(skims[0], skims[1]) > worst_skim:
 		worst_skim = maxf(skims[0], skims[1])
 		worst_skim_at = where

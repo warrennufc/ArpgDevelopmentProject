@@ -11,7 +11,9 @@ How a dodge is made (every number is in dodge_jobs.json):
    a weight curve, so the body always moves from one real pose to the next.
 2. "travel": the metres the game moves the capsule. "hips" places the hips around it: up and down, and how far
    they run ahead of or lag behind the capsule. In the air the height is a true ballistic arc.
-3. "lean": extra trunk pitch in degrees, for the weight going into the start and the stop.
+3. "chest": {"keep", "spread"} calms the turning of the chest against the hips: it keeps that share of the
+   captured twist and spreads each turn over that many frames to either side. The head keeps its own heading.
+   "lean": extra trunk pitch in degrees, for the weight going into the start and the stop.
 4. "arms": arm swings keyed as swing, out, twist and elbow angles, laid over the captured arms.
 5. "plants": when each foot stands on the ground and where in the world. While planted, the ball of the foot does
    not move at all: leg IK solves the leg back to it as the hips go past, and the heel peels up.
@@ -174,7 +176,8 @@ class Dodge:
         self.frames = round(spec["seconds"] * FPS) + 1
         self.air = spec.get("air")
         self.hips_y = self._height_keys()
-        rest = rig.place({}, rig.offset["Hips"])
+        rest = self.rest = rig.place({}, rig.offset["Hips"])
+        self.twists = []
         self.flat_ankle = {s: ankle_bend(rest, s) for s in SIDES}
         # which way each planted foot points in the idle, seen from above
         self.toe_yaw = {}
@@ -234,6 +237,19 @@ class Dodge:
             world = self.rig.place(pose, hips)
             turn = dm.axis_angle(axis, degrees / len(names))
             self.rig.set_world(pose, world, name, dm.qmul(turn, world[name][1]))
+
+    def twist(self, t):
+        """Degrees the captured chest is turned to the left of the captured hips."""
+        world = self.rig.place(self.body(t), self.hips(t))
+        return dm.wrapped(heading(world, self.rest, "UpperChest") - heading(world, self.rest, "Hips"))
+
+    def calm_chest(self, pose, hips, t):
+        spec = self.spec["chest"]
+        if not self.twists:
+            self.twists = [self.twist(i / FPS) for i in range(self.frames)]
+        turn = dm.calmed(self.twists, spec["keep"], spec["spread"], round(t * FPS)) - self.twists[round(t * FPS)]
+        self.tilt(pose, hips, TRUNK, turn, (0, 1, 0))
+        self.tilt(pose, hips, ("Neck", "Head"), -turn, (0, 1, 0))
 
     def swing_arm(self, pose, hips, side, spec, t):
         """Lays a keyed arm over the captured one. All angles are 0 in the idle and ride on the chest.
@@ -368,6 +384,8 @@ class Dodge:
     def frame(self, t):
         pose, hips = self.body(t), self.hips(t)
         lean = self.spec.get("lean", {})
+        if "chest" in self.spec:
+            self.calm_chest(pose, hips, t)
         if "hips" in lean:
             self.tilt(pose, hips, ("Hips",), dm.hermite(keys(lean["hips"]), t))
         if "turn" in lean:
@@ -575,6 +593,7 @@ def measure(glb, name, meta):
     spins = {b: dm.spin_steps([r[b] for r in rots]) for b in rots[0]}
     out["spin_deg"] = max((v[0], b) for b, v in spins.items())
     out["spin_change_deg"] = max((v[1], b) for b, v in spins.items())
+    out["chest_yaw_deg"] = dm.turn_steps([heading(w, rest, "UpperChest") for w in worlds])
     steps = dm.speed_steps([w["Hips"][0] for w in worlds], FPS)
     out["hips_speed_step"] = (max(steps), (steps.index(max(steps)) + 1) / FPS)
     return out
@@ -583,6 +602,12 @@ def measure(glb, name, meta):
 def ankle_bend(world, side):
     """Degrees between shin and foot, growing as the shin tips forward over the foot."""
     return dm.bend(*(world[side + n][0] for n in LEG[1:]))
+
+
+def heading(world, rest, bone):
+    """Degrees a bone faces to the left of straight ahead, seen from above."""
+    way = dm.rotate(dm.qmul(world[bone][1], dm.qinv(rest[bone][1])), (0.0, 0.0, 1.0))
+    return math.degrees(math.atan2(way[0], way[2]))
 
 
 def hand_speeds(worlds, side):
@@ -626,7 +651,7 @@ def report(glb_path):
               f"{r['elbow_deg'][1]:.0f}, ankle {r['ankle_deg'][0]:.0f} to "
               f"{r['ankle_deg'][1]:.0f} ({r['ankle_from_idle_deg']:.0f} from idle), slowest 0.1 s of the hands "
               f"{r['hand_path_cm'][0]:.1f} / {r['hand_path_cm'][1]:.1f} cm, both arms out {r['arm_out_deg']:.0f}, "
-              f"hips speed step {r['hips_speed_step'][0]:.2f} m/s "
+              f"chest yaw {r['chest_yaw_deg']:.1f} deg/frame, hips speed step {r['hips_speed_step'][0]:.2f} m/s "
               f"at {r['hips_speed_step'][1]:.3f} s")
 
 

@@ -22,6 +22,9 @@ var clip: ClipLibrary.Clip
 
 var _parts: Array[ClipLibrary.Clip] = []
 var _clip_start := 0.0
+## Every named moment as {name: seconds from the start}.
+var _events := {}
+var _teleports := false
 
 
 static func create(
@@ -38,6 +41,7 @@ static func create(
 	if made._parts.is_empty():
 		return null
 	made.clip = made._parts[0]
+	made._gather_events()
 	return made
 
 
@@ -64,8 +68,8 @@ func is_over() -> bool:
 ## Metres covered along the direction this many seconds into the dodge. Move the
 ## capsule by travel(now) - travel(before) each tick.
 func travel(at: float) -> float:
-	if _teleports():
-		return distance if at >= float(events().get(&"vanish", 0.0)) else 0.0
+	if _teleports:
+		return distance if at >= float(_events.get(&"vanish", 0.0)) else 0.0
 	var covered := 0.0
 	var whole := 0.0
 	var start := 0.0
@@ -79,25 +83,28 @@ func travel(at: float) -> float:
 
 ## Every named moment as {name: seconds from the start}.
 func events() -> Dictionary:
-	var all := {}
+	return _events.duplicate()
+
+
+## True for a dodge that vanishes and appears somewhere else.
+func teleports() -> bool:
+	return _teleports
+
+
+func _gather_events() -> void:
 	var start := 0.0
 	for part in _parts:
+		_teleports = _teleports or part.teleport > 0.0
 		for event: String in part.events:
-			all[StringName(event)] = start + float(part.events[event])
+			_events[StringName(event)] = start + float(part.events[event])
 		start += part.length
-	return all
 
 
 ## True between vanishing and appearing, when the body should not be drawn.
 func is_hidden() -> bool:
-	if not _teleports():
+	if not _teleports:
 		return false
-	var all := events()
-	return seconds >= float(all[&"vanish"]) and seconds < float(all[&"appear"])
-
-
-func _teleports() -> bool:
-	return _parts.any(func(part: ClipLibrary.Clip) -> bool: return part.teleport > 0.0)
+	return seconds >= float(_events[&"vanish"]) and seconds < float(_events[&"appear"])
 
 
 func phase() -> float:
@@ -113,8 +120,7 @@ func advance(delta: float) -> void:
 			clip = part
 			_clip_start = start
 		start += part.length
-	var all := events()
-	for event: StringName in all:
-		var at: float = all[event]
+	for event: StringName in _events:
+		var at: float = _events[event]
 		if at < seconds and (at >= before or (before == 0.0 and at <= 0.0)):
 			reached.emit(event)

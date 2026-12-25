@@ -65,15 +65,26 @@ extends Resource
 @export var dodge_halflife := 0.045
 ## The hips drop into it a little slower than the limbs.
 @export var dodge_hips_halflife := 0.065
+## A blink crouches on the spot, with nothing to throw the body down: the hips
+## ease into it, and never fall faster than this in metres a second.
+@export var blink_hips_halflife := 0.12
+@export var blink_fall_speed := 2.2
 ## How quickly the hips come up when he runs on out of a dodge's crouch.
 @export var rise_halflife := 0.17
 
 @export_group("Feet")
-## Height a sole keeps over the floor while it travels, in metres.
+## Height a sole keeps over the floor while it travels, in metres: slowly, and
+## fast. clear_speeds is where slow ends and fast begins, in metres a second.
 @export var clearance := 0.03
+@export var fast_clearance := 0.055
+@export var clear_speeds := Vector2(0.5, 3.0)
 ## How fast it gets up there, and comes down to land, in metres a second.
 @export var lift_speed := 0.6
+@export var fast_lift_speed := 1.8
 @export var landing_speed := 0.6
+@export var fast_landing_speed := 1.5
+## How hard a foot in the air slows down to land, in metres a second squared.
+@export var landing_brake := 140.0
 ## A foot that missed this much of its time on the ground waits for the next.
 @export_range(0.0, 1.0) var latest_landing := 0.45
 ## Furthest a loaded ankle folds; past it the heel comes up.
@@ -82,11 +93,13 @@ extends Resource
 ## A planted foot lets go once the clip wants it this far away, in metres.
 @export var max_lock_error := 0.4
 ## A planted foot turns on its ball once the hips are this far round from it.
-@export_range(0, 90, 0.5, "radians_as_degrees") var foot_twist_limit := deg_to_rad(50.0)
+@export_range(0, 90, 0.5, "radians_as_degrees") var foot_twist_limit := deg_to_rad(40.0)
+## The same for a foot that already lands further round.
+@export_range(0, 90, 0.5, "radians_as_degrees") var foot_hold_limit := deg_to_rad(45.0)
 ## How fast it turns there, in radians a second, and how far round it has to be
 ## before it lets go altogether.
-@export var foot_pivot_speed := 14.0
-@export_range(0, 180, 0.5, "radians_as_degrees") var foot_let_go := deg_to_rad(95.0)
+@export var foot_pivot_speed := 18.0
+@export_range(0, 180, 0.5, "radians_as_degrees") var foot_let_go := deg_to_rad(58.0)
 ## Straightest the leg may get, as a share of its full length.
 @export var max_reach := 0.992
 ## Fastest a planted heel may come up to let the leg reach, radians a second.
@@ -107,12 +120,14 @@ extends Resource
 @export var brake_time := 0.09
 ## How far ahead of its standing place that foot lands, from a full run.
 @export var brake_reach := 0.12
-## Shortest and longest time for a foot in the air to come down after a stop.
-@export var catch_times := Vector2(0.07, 0.16)
+## Shortest and longest time for a foot in the air to come down after a stop, how
+## high it is carried, and how much higher for every metre it has to go.
+@export var catch_times := Vector2(0.08, 0.17)
+@export var catch_height := Vector2(0.04, 0.05)
 ## Wait after a stop before the feet step back under the body, and before a
 ## stance the wrong way round is put right.
 @export var settle_delay := 0.16
-@export var unmirror_delay := 0.55
+@export var unmirror_delay := 0.38
 @export var step_time := 0.3
 @export var step_height := 0.07
 ## Feet further than this from their idle place take a step.
@@ -128,3 +143,5 @@ extends Resource
 ## with the push instead of standing on it.
 @export var shove_speed := 1.0
 @export var shove_delay := 0.1
+## Or sooner: once a foot he stands on is left this far behind, in metres.
+@export var shove_reach := 0.35

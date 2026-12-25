@@ -49,6 +49,9 @@ var _roll_velocity := ZERO
 var _toe_offset := ZERO
 var _toe_velocity := ZERO
 var _held_turn := 0.0
+## Where the clip had the foot a tick ago.
+var _last_clip := ZERO
+var _last_clip_height := 0.0
 ## How fast foot and toes turn, and the sole rises, on the last tick.
 var _foot_speed := ZERO
 var _toe_speed := ZERO
@@ -59,6 +62,7 @@ var _step_from_rise := 0.0
 var _step_from_yaw := 0.0
 var _step_from_height := 0.0
 var _step_height := 0.0
+var _step_clear := 0.0
 
 
 func _init(leg: HeroRig.Leg, tuning: LocomotionSettings) -> void:
@@ -70,6 +74,8 @@ func _init(leg: HeroRig.Leg, tuning: LocomotionSettings) -> void:
 func reset(at: Vector3, body_yaw: float, clip: HeroRig.FootPose) -> void:
 	position = at
 	clip_position = at
+	_last_clip = at
+	_last_clip_height = 0.0
 	velocity = ZERO
 	clip_velocity = ZERO
 	height = 0.0
@@ -117,6 +123,12 @@ func release(body_yaw: float) -> void:
 	mode = Mode.FREE
 	_clear = minf(height, settings.clearance)
 	_take_offset()
+	if not lands_still:
+		# A dash leaves the ground behind faster than a leg can trail after it: the
+		# foot goes with the clip from this very tick.
+		_offset = LocomotionMath.flat(position - _last_clip)
+		_offset.y = height - _last_clip_height
+		_offset_velocity = ZERO
 	_yaw_offset = wrapf(yaw - body_yaw, -PI, PI)
 	_yaw_velocity = 0.0
 
@@ -137,6 +149,7 @@ func step_to(duration: float, lift: float) -> void:
 	_step_from_rise = _rise_speed
 	_step_from_yaw = yaw
 	_step_from_height = height
+	_step_clear = lift
 	# A foot that is up already need not go higher.
 	_step_height = maxf(lift - height, 0.0)
 
@@ -171,6 +184,8 @@ func advance(delta: float, body_yaw: float, clip: HeroRig.FootPose, ground: floa
 		_keep_heading(old_foot)
 		_roll_over(old_foot, old_toes, old_yaw)
 	position.y = ground + height + _leg.ball_over_floor(foot, toes)
+	_last_clip = clip_position
+	_last_clip_height = clip_height
 	if delta > 0.0:
 		velocity = (position - before) / delta
 		_rise_speed = (height - old_height) / delta
@@ -181,8 +196,10 @@ func advance(delta: float, body_yaw: float, clip: HeroRig.FootPose, ground: floa
 ## Turns a planted foot on the spot once the hips are far enough round from it.
 func _pivot(delta: float, body_yaw: float) -> void:
 	var turned := wrapf(yaw - body_yaw, -PI, PI)
-	# A foot that landed further round than the limit keeps its angle.
-	_held_turn = maxf(minf(absf(turned), _held_turn), settings.foot_twist_limit)
+	# A foot that landed a little further round than the limit keeps its angle.
+	_held_turn = clampf(
+		minf(absf(turned), _held_turn), settings.foot_twist_limit, settings.foot_hold_limit
+	)
 	var excess := turned - clampf(turned, -_held_turn, _held_turn)
 	var most := settings.foot_pivot_speed * delta
 	yaw = wrapf(yaw - clampf(excess, -most, most), -PI, PI)
@@ -225,32 +242,41 @@ func is_stepping() -> bool:
 
 
 ## A free foot follows the clip, but its sole leaves the floor at once, travels
-## clear of it, and comes down only in time to land.
+## clear of it, and comes down only in time to land. The faster the foot goes, the
+## higher it is carried and the steeper it goes up and down, so it never skims.
 func _fly(delta: float) -> void:
 	var from := position
 	position = clip_position + _offset
+	var speed := LocomotionMath.flat(position - from).length() / delta
+	var carried := smoothstep(settings.clear_speeds.x, settings.clear_speeds.y, speed)
+	# A dodge's own clip lifts the feet; more would bend the knee in a jolt.
+	var clearance := lerpf(
+		settings.clearance, settings.fast_clearance, carried * float(lands_still)
+	)
+	var rise := lerpf(settings.lift_speed, settings.fast_lift_speed, carried)
+	var sink := lerpf(settings.landing_speed, settings.fast_landing_speed, carried)
+	if not lands_still and height > settings.fast_clearance:
+		sink = settings.landing_speed
 	var wanted := maxf(clip_height + _offset.y, 0.0)
 	if until_landing <= 0.0:
 		_clear = 0.0
-		height = clampf(height - settings.landing_speed * delta, 0.0, wanted)
-		_brake_over_floor(from, 0.1 + height * 30.0, delta)
+		height = clampf(height - sink * delta, 0.0, wanted)
+		_brake_over_floor(from, 0.0, delta)
 		return
-	var goal := minf(settings.clearance, settings.landing_speed * until_landing)
-	_clear = clampf(
-		goal, _clear - settings.landing_speed * 2.0 * delta, _clear + settings.lift_speed * delta
-	)
+	var goal := minf(clearance, sink * until_landing)
+	_clear = clampf(goal, _clear - sink * 2.0 * delta, _clear + rise * delta)
 	var gap := wanted - _clear
 	# The higher of the two, rounded off where they cross.
 	height = (wanted + _clear + sqrt(gap * gap + _clear * _clear * 0.2)) * 0.5
-	if until_landing < 0.03:
-		_brake_over_floor(from, 0.4 + height * 60.0, delta)
+	_brake_over_floor(from, until_landing, delta)
 
 
-## The last bit of a landing goes nearly straight down: a foot that is late does
-## not skid in. most is its speed over the ground in metres a second.
-func _brake_over_floor(from: Vector3, most: float, delta: float) -> void:
-	if not lands_still:
+## A foot that is late does not skid in: it slows down over the last stretch and
+## comes down nearly straight.
+func _brake_over_floor(from: Vector3, seconds: float, delta: float) -> void:
+	if not lands_still or seconds > 0.2:
 		return
+	var most := LocomotionMath.landing_pace(seconds, height, settings.landing_brake)
 	var move := LocomotionMath.flat(position - from)
 	var kept := move.limit_length(most * delta)
 	position += kept - move
@@ -261,14 +287,14 @@ func _advance_step() -> float:
 	var t := step_progress
 	# Over the ground it starts late and arrives early, so the sole never drags.
 	var wait := 0.06 if _step_from_height < 0.01 else 0.0
-	var share := 0.92 - wait
+	var share := 0.86 - wait
 	var along := clampf((t - wait) / share, 0.0, 1.0)
 	position = LocomotionMath.hermite(
 		_step_from, _step_velocity, step_target, along, step_duration * share
 	)
 	var carried := _step_from_rise * step_duration * t * (1.0 - t) * (1.0 - t)
-	height = _step_from_height * (1.0 - t * t) + carried + _step_height * sin(PI * pow(t, 0.8))
-	height = maxf(height, 0.0)
+	height = LocomotionMath.step_height(t, _step_from_height, _step_clear)
+	height = maxf(height + carried, 0.0)
 	var turn := wrapf(step_yaw - _step_from_yaw, -PI, PI)
 	yaw = _step_from_yaw + turn * smoothstep(0.0, 1.0, along)
 	var rise := clampf(_step_height * 6.0, 0.0, 0.5)
