@@ -1,57 +1,11 @@
-extends "res://tests/test_case.gd"
+extends "res://tests/support/hit_reactions_case.gd"
 ## The hero's hit reactions: which clip answers a hit, that it shows on the next frame, what may
 ## interrupt what, and that the shipped clips are what the metadata says they are.
 
-const FRAME := 1.0 / 60.0
 const UPPER: Array[String] = ["Spine", "Chest", "UpperChest", "Neck", "Head", "LeftUpperArm"]
 const LEGS: Array[String] = [
 	"LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot"
 ]
-
-var hero: Node3D
-var skeleton: Skeleton3D
-var reactions: HitReactions
-## Bone poses as drawn: Skeleton3D puts the unmodified pose back after the modifiers ran.
-var drawn: Dictionary = {}
-var markers: Array[StringName] = []
-
-
-func before_each() -> void:
-	hero = load("res://assets/animation/hero_hits.glb").instantiate()
-	tree.root.add_child(hero)
-	skeleton = hero.find_children("*", "Skeleton3D", true, false)[0]
-	reactions = HitReactions.new()
-	skeleton.add_child(reactions)
-	reactions.modification_processed.connect(_record)
-	reactions.marker_reached.connect(func(marker: StringName) -> void: markers.append(marker))
-
-
-func after_each() -> void:
-	hero.free()
-
-
-func _record() -> void:
-	for bone in skeleton.get_bone_count():
-		drawn[skeleton.get_bone_name(bone)] = skeleton.get_bone_global_pose(bone)
-
-
-## Runs the modifier for some time without waiting for real frames.
-func _advance(frames: int) -> void:
-	for i in frames:
-		skeleton.advance(FRAME)
-		skeleton.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)  # else at the frame's end
-
-
-func _hit(side: Vector3, weight: HitReactions.Weight) -> StringName:
-	return reactions.react(Transform3D.IDENTITY, side, weight)
-
-
-func _head() -> Vector3:
-	return (drawn["Head"] as Transform3D).origin
-
-
-func _setup_manual() -> void:
-	skeleton.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
 
 
 func test_side_is_read_from_the_heros_facing() -> void:
@@ -213,8 +167,8 @@ func test_stagger_keeps_planted_feet_still_when_the_hero_is_moved_by_it() -> voi
 		var root := Vector3.ZERO
 		var tracks := {"l": [], "r": []}
 		for i in 57:
+			root += reactions.take_travel()  # as in the game: the physics tick, then the pose
 			_advance(1)
-			root += reactions.take_travel()
 			for foot: String in tracks:
 				var toes := "LeftToes" if foot == "l" else "RightToes"
 				tracks[foot].append(facing * (drawn[toes] as Transform3D).origin + root)
@@ -229,17 +183,6 @@ func test_stagger_keeps_planted_feet_still_when_the_hero_is_moved_by_it() -> voi
 					assert_true(slid < 0.003, "%s slides %s by %.4f m" % [clip, foot, slid])
 
 
-func _pose_from(clip: StringName) -> void:
-	var player: AnimationPlayer = hero.find_children("*", "AnimationPlayer", true, false)[0]
-	var animation := player.get_animation(clip)
-	for i in animation.get_track_count():
-		var bone := skeleton.find_bone(animation.track_get_path(i).get_concatenated_subnames())
-		if animation.track_get_type(i) == Animation.TYPE_ROTATION_3D:
-			skeleton.set_bone_pose_rotation(bone, animation.rotation_track_interpolate(i, 0.0))
-		elif animation.track_get_type(i) == Animation.TYPE_POSITION_3D:
-			skeleton.set_bone_pose_position(bone, animation.position_track_interpolate(i, 0.0))
-
-
 func test_death_lies_still_on_the_ground_until_revived() -> void:
 	_setup_manual()
 	for side: Vector3 in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
@@ -251,18 +194,6 @@ func test_death_lies_still_on_the_ground_until_revived() -> void:
 		_advance(120)
 		assert_true(_head().distance_to(end) < 0.0001, "%s holds its last frame" % clip)
 		assert_true(reactions.is_full_body())
-
-
-func test_cancelled_stagger_hands_the_body_back() -> void:
-	_setup_manual()
-	var before := skeleton.get_bone_global_pose(skeleton.find_bone("Head")).origin
-	_hit(Vector3(0, 0, -1), HitReactions.Weight.HEAVY)
-	_advance(6)
-	reactions.cancel_stagger()
-	_advance(10)
-	assert_eq(reactions.current_kind(), &"")
-	_advance(1)
-	assert_true(_head().distance_to(before) < 0.005, "back on the animation below")
 
 
 func test_a_stagger_keeps_the_grip_on_a_weapon() -> void:

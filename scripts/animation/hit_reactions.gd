@@ -18,6 +18,9 @@ extends SkeletonModifier3D
 signal reaction_started(clip: StringName, kind: StringName)
 ## A flinch or stagger ran out, or a death came to rest.
 signal reaction_finished(clip: StringName)
+## The reaction was cut short: by a new hit, cancel_stagger() or revive(). Every
+## reaction_started is answered by exactly one reaction_finished or reaction_interrupted.
+signal reaction_interrupted(clip: StringName)
 ## The clip passed one of its sound_events: effort, foot:l, foot:r, land or body:fall.
 signal marker_reached(marker: StringName)
 
@@ -25,6 +28,11 @@ enum Weight { LIGHT, HEAVY, KILL }
 
 const KINDS: Dictionary = {Weight.LIGHT: &"flinch", Weight.HEAVY: &"stagger", Weight.KILL: &"death"}
 const VARIANTS: Array[String] = ["a", "b"]
+## How far past a single flinch from the same side the body may be bent when hits pile up.
+const FLINCH_HEADROOM := 1.15
+## Metres the drawn body may be ahead of the hero's own position (see _travel_ahead).
+const MAX_AHEAD := 0.12
+const TRUNK: Array[String] = ["Spine", "Chest", "UpperChest", "Neck", "Head"]
 const ARM_PARTS: Array[String] = ["Shoulder", "Arm", "Elbow", "Hand", "Wrist"]
 
 ## The skeleton-only scene with the clips.
@@ -47,7 +55,6 @@ var _kind: StringName = &""
 var _time := 0.0
 var _fresh := false
 var _finished := true
-var _cancelled_at := -1.0
 var _basis := Basis.IDENTITY
 var _travel_taken := 0.0
 var _next_marker := 0
@@ -55,10 +62,18 @@ var _flinches := 0
 ## Rotation (and hips position) carried over from the pose before the hit, per bone index.
 var _carry: Dictionary = {}
 var _carry_hips := Vector3.ZERO
-## What the last pass put on each bone: full poses for full-body clips, turns for a flinch.
+## What the last pass drew on each bone, and the turns a flinch added. Empty when the last pass
+## drew no reaction, so a new hit can never start from an old pose.
 var _shown: Dictionary = {}
 var _shown_hips := Vector3.ZERO
 var _shown_flinch: Dictionary = {}
+## The pose a cancelled stagger was in, while it melts back into the animation below.
+var _left: Dictionary = {}
+var _left_hips := Vector3.ZERO
+var _left_time := 0.0
+## Per side: the largest turn (radians) either flinch gives each bone index, and under -1 the
+## largest sum over the trunk, which is how far the head can tip.
+var _flinch_peak: Dictionary = {}
 
 
 func _ready() -> void:
@@ -91,24 +106,29 @@ func is_full_body() -> bool:
 	return current_kind() in [&"stagger", &"death"]
 
 
-## Lets the player break out of a stagger (a dodge, for example): the body goes back to the
-## animation below over release_time. Does nothing to a flinch or a death.
+## Lets the player break out of a stagger (a dodge, for example). The hero is free at once: from
+## this call on nothing drives his legs, moves him or fires markers. Only the look of the pose
+## melts into the animation below, over release_time. Does nothing to a flinch or a death.
 func cancel_stagger() -> void:
-	if current_kind() == &"stagger" and _cancelled_at < 0.0:
-		_cancelled_at = _time
+	if current_kind() != &"stagger":
+		return
+	_left = _shown.duplicate()
+	_left_hips = _shown_hips
+	_left_time = 0.0
+	_stop()
 
 
 ## Clears any reaction at once, a death included.
 func revive() -> void:
-	_kind = &""
-	_clip = &""
-	_finished = true
-	_carry.clear()
+	_left.clear()
+	_shown.clear()
 	_shown_flinch.clear()
+	_stop()
 
 
 ## Ground the stagger has covered since the last call, in world space. Move the hero by it every
-## physics tick (move_and_collide) and the stepping feet stay where they land.
+## physics tick (move_and_collide) and the stepping feet stay where they land, at any frame
+## rate.
 func take_travel() -> Vector3:
 	if _kind != &"stagger":
 		return Vector3.ZERO
@@ -161,10 +181,12 @@ static func travel_at(by_frame: Array, seconds: float) -> float:
 
 
 func _process_modification_with_delta(delta: float) -> void:
-	if _kind == &"" or (_finished and _kind != &"death"):
-		return
 	var skeleton := get_skeleton()
 	if skeleton == null:
+		return
+	if not _left.is_empty():
+		_apply_left(skeleton, delta)
+	if _kind == &"" or (_finished and _kind != &"death"):
 		return
 	var info: Dictionary = _meta[String(_clip)]
 	var duration: float = info["duration"]
@@ -180,30 +202,43 @@ func _process_modification_with_delta(delta: float) -> void:
 	else:
 		_apply_full_body(skeleton, duration)
 	_fire_markers(info["sound_events"])
-	var released := _cancelled_at >= 0.0 and _time >= _cancelled_at + release_time
-	if not _finished and (_time >= duration or released):
+	if not _finished and _time >= duration:
 		_finished = true
+		_shown.clear()
+		_shown_flinch.clear()
 		reaction_finished.emit.call_deferred(_clip)
 
 
 func _start(clip: StringName, kind: StringName, basis: Basis) -> void:
-	_carry.clear()
+	if not _finished:
+		reaction_interrupted.emit(_clip)
+	# start from what is on screen, which is not always the reaction that is cut off: with two
+	# hits on one tick the first was never drawn
 	if kind == &"flinch":
-		if current_kind() == &"flinch":
-			_carry = _shown_flinch.duplicate()
-	elif current_kind() != &"":
+		_carry = _shown_flinch.duplicate()
+	else:
 		_carry = _shown.duplicate()
 		_carry_hips = _shown_hips
+		_left.clear()
 	_clip = clip
 	_kind = kind
 	_basis = basis.orthonormalized()
 	_time = 0.0
 	_fresh = true
 	_finished = false
-	_cancelled_at = -1.0
 	_travel_taken = 0.0
 	_next_marker = 0
 	reaction_started.emit(clip, kind)
+
+
+func _stop() -> void:
+	var cut := &"" if _finished else _clip
+	_kind = &""
+	_clip = &""
+	_finished = true
+	_carry.clear()
+	if cut != &"":
+		reaction_interrupted.emit(cut)
 
 
 ## Turns the pose the hero was seen in into offsets from the clip's first frame, so the change
@@ -228,6 +263,7 @@ func _apply_full_body(skeleton: Skeleton3D, duration: float) -> void:
 	var melt := _remaining(_time, melt_time)
 	var hold := _hold(duration)
 	_shown.clear()
+	_shown_flinch.clear()
 	for bone: int in tracks["rotation"]:
 		if hold_arms and tracks["arms"].has(bone) and _kind == &"stagger":
 			continue
@@ -240,8 +276,39 @@ func _apply_full_body(skeleton: Skeleton3D, duration: float) -> void:
 		_shown[bone] = turn
 	var hips := skeleton.find_bone("Hips")
 	var place := animation.position_track_interpolate(tracks["position"], _time)
-	place += _carry_hips * melt
+	place += _carry_hips * melt + _travel_ahead(skeleton, hips)
 	_shown_hips = skeleton.get_bone_pose_position(hips).lerp(place, hold)
+	skeleton.set_bone_pose_position(hips, _shown_hips)
+
+
+## The hero is moved on the physics tick, by the ground covered up to the last pose drawn. This
+## pose is already further on, so it is drawn that much ahead of him and the planted feet hold.
+func _travel_ahead(skeleton: Skeleton3D, hips: int) -> Vector3:
+	if _kind != &"stagger":
+		return Vector3.ZERO
+	var root: Dictionary = _meta[String(_clip)]["root_travel"]
+	var ahead := travel_at(root["by_frame"], _time) - _travel_taken
+	var d: Array = root["direction"]
+	# from the hero's space (facing -Z) to the model's (facing +Z), then to the hips' parent bone's
+	var step := Vector3(-d[0], d[1], -d[2]) * minf(ahead, MAX_AHEAD)
+	var parent := skeleton.get_bone_parent(hips)
+	return step if parent < 0 else skeleton.get_bone_global_pose(parent).basis.inverse() * step
+
+
+## Melts the pose of a cancelled stagger into the animation below.
+func _apply_left(skeleton: Skeleton3D, delta: float) -> void:
+	_left_time += delta
+	var k := _remaining(_left_time, release_time)
+	_shown.clear()
+	if k <= 0.0:
+		_left.clear()
+		return
+	for bone: int in _left:
+		var turn := skeleton.get_bone_pose_rotation(bone).slerp(_left[bone], k).normalized()
+		skeleton.set_bone_pose_rotation(bone, turn)
+		_shown[bone] = turn
+	var hips := skeleton.find_bone("Hips")
+	_shown_hips = skeleton.get_bone_pose_position(hips).lerp(_left_hips, k)
 	skeleton.set_bone_pose_position(hips, _shown_hips)
 
 
@@ -249,16 +316,20 @@ func _apply_flinch(skeleton: Skeleton3D) -> void:
 	var tracks: Dictionary = _clips[_clip]
 	var animation: Animation = tracks["animation"]
 	var melt := _remaining(_time, melt_time)
-	_shown.clear()
+	var turns := {}
 	for bone: int in tracks["rotation"]:
 		var key := animation.rotation_track_interpolate(tracks["rotation"][bone], _time)
 		var turn: Quaternion = tracks["unrest"][bone] * key
 		if melt > 0.0 and _carry.has(bone):
 			turn *= Quaternion.IDENTITY.slerp(_carry[bone], melt)
-		_shown_flinch[bone] = turn.normalized()
+		turns[bone] = turn.normalized()
+	_limit(turns, tracks)
+	_shown_flinch = turns
+	_shown.clear()
+	for bone: int in turns:
 		var pose := skeleton.get_bone_pose_rotation(bone)
 		if not (hold_arms and tracks["arms"].has(bone)):
-			pose = (pose * turn).normalized()
+			pose = (pose * turns[bone]).normalized()
 			skeleton.set_bone_pose_rotation(bone, pose)
 		_shown[bone] = pose
 	# a stagger that cuts in needs the whole body as it was last seen
@@ -273,9 +344,25 @@ func _hold(duration: float) -> float:
 	if _kind == &"death":
 		return 1.0
 	var from := duration - release_time
-	if _cancelled_at >= 0.0:
-		from = minf(from, _cancelled_at)
 	return 1.0 - smoothstep(from, from + release_time, _time)
+
+
+## Keeps hits in quick succession from adding up to more than a neck and a back can bend: no bone
+## turns much further than one flinch from this side turns it, and neither does the trunk in all.
+func _limit(turns: Dictionary, tracks: Dictionary) -> void:
+	var peak: Dictionary = _flinch_peak[tracks["side"]]
+	for bone: int in turns:
+		var angle := Quaternion.IDENTITY.angle_to(turns[bone])
+		var most: float = peak[bone] * FLINCH_HEADROOM
+		if angle > most:
+			turns[bone] = Quaternion.IDENTITY.slerp(turns[bone], most / angle)
+	var bent := 0.0
+	for bone: int in tracks["trunk"]:
+		bent += Quaternion.IDENTITY.angle_to(turns[bone])
+	var share: float = peak[-1] * FLINCH_HEADROOM / maxf(bent, 0.001)
+	if share < 1.0:
+		for bone: int in tracks["trunk"]:
+			turns[bone] = Quaternion.IDENTITY.slerp(turns[bone], share)
 
 
 static func _remaining(time: float, span: float) -> float:
@@ -299,7 +386,13 @@ func _load_clips() -> void:
 	for clip: String in _meta:
 		var animation := player.get_animation(clip)
 		var tracks := {
-			"animation": animation, "rotation": {}, "unrest": {}, "arms": {}, "position": -1
+			"animation": animation,
+			"side": _meta[clip]["from"],
+			"rotation": {},
+			"unrest": {},
+			"arms": {},
+			"trunk": {},
+			"position": -1,
 		}
 		for i in animation.get_track_count():
 			var bone_name := animation.track_get_path(i).get_concatenated_subnames()
@@ -311,9 +404,27 @@ func _load_clips() -> void:
 				tracks["rotation"][bone] = i
 				var rest := skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
 				tracks["unrest"][bone] = rest.inverse()
+				if bone_name in TRUNK:
+					tracks["trunk"][bone] = true
 				if ARM_PARTS.any(func(part: String) -> bool: return bone_name.contains(part)):
 					tracks["arms"][bone] = true
 			elif animation.track_get_type(i) == Animation.TYPE_POSITION_3D and bone_name == "Hips":
 				tracks["position"] = i
 		_clips[StringName(clip)] = tracks
+		if _meta[clip]["kind"] == "flinch":
+			_measure_flinch(tracks, int(_meta[clip]["frames"]))
 	scene.free()
+
+
+func _measure_flinch(tracks: Dictionary, frames: int) -> void:
+	var peak: Dictionary = _flinch_peak.get_or_add(tracks["side"], {-1: 0.0})
+	var animation: Animation = tracks["animation"]
+	for frame in frames:
+		var bent := 0.0
+		for bone: int in tracks["rotation"]:
+			var key := animation.rotation_track_interpolate(tracks["rotation"][bone], frame / 60.0)
+			var angle := Quaternion.IDENTITY.angle_to(tracks["unrest"][bone] * key)
+			peak[bone] = maxf(peak.get(bone, 0.0), angle)
+			if tracks["trunk"].has(bone):
+				bent += angle
+		peak[-1] = maxf(peak[-1], bent)

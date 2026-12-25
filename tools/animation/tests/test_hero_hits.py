@@ -212,7 +212,84 @@ def test_markers_name_every_landing_in_order(built):
         assert [e["frame"] for e in events] == sorted(e["frame"] for e in events)
         names = [e["marker"] for e in events]
         assert ("land" in names and "body:fall" in names) == name.startswith("death")
-        assert name == "death_front" or name == "death_back" or {"foot:l", "foot:r"} <= set(names)
+        steps = {"foot:l", "foot:r"} & set(names)
+        assert len(steps) == (2 if name.startswith("stagger") else 1 if name[6:] in ("left", "right") else 0)
+
+
+def heights(kit, built, name, *bones):
+    w = [kit.sk.fk(p) for p in built[0][name][0]]
+    return [[x[b][0][2] for x in w] for b in bones]
+
+
+def marker(built, name, which):
+    return next(e["frame"] for e in built[1][name]["sound_events"] if e["marker"] == which)
+
+
+@pytest.mark.parametrize("name", DEATHS)
+def test_a_falling_body_never_pauses(kit, built, name):
+    """The hips of a dying hero gather speed like a dropped weight: no squat, no all fours."""
+    (hips,) = heights(kit, built, name, "Hips")
+    speed = [(a - b) * 60 for a, b in zip(hips, hips[1:])]
+    land = marker(built, name, "land")
+    knees = 3 if name == "death_back" else 1  # the knees touch a little before the shins do
+    for f in range(8, land - knees):
+        assert speed[f] > 0.6, f"{name} frame {f}: hips at {speed[f]:.2f} m/s"
+        assert speed[f] > max(speed[: f + 1]) * 0.9, f"{name} frame {f}: the fall slows down"
+    assert max(speed) > 2.5, "a drop from this height reaches about 3.5 m/s"
+    if name == "death_back":  # over the knees: the hips are still going down when the chest is
+        for f in range(land, marker(built, name, "body:fall") - 3):
+            assert speed[f] > 1.0, f"{name} frame {f}: stalls on its knees at {speed[f]:.2f} m/s"
+
+
+@pytest.mark.parametrize("name", DEATHS)
+def test_a_falling_head_never_lifts(kit, built, name):
+    for bone, track in zip(("Head", "UpperChest"), heights(kit, built, name, "Head", "UpperChest")):
+        low = track[4]
+        for f in range(5, len(track)):
+            assert track[f] < low + 0.006, f"{name} {bone} rises {100 * (track[f] - low):.1f} cm by frame {f}"
+            low = min(low, track[f])
+
+
+@pytest.mark.parametrize("name", DEATHS)
+def test_the_feet_of_the_dead_stay_low(kit, built, name):
+    land, down = marker(built, name, "land"), marker(built, name, "body:fall")
+    assert land < down <= 40, name
+    for side, track in zip("lr", heights(kit, built, name, "LeftFoot", "RightFoot")):
+        assert max(track[land:]) < 0.20, f"{name} {side}: {max(track[land:]) * 100:.0f} cm after landing"
+        assert max(track[:land]) < 0.26, f"{name} {side}: {max(track[:land]) * 100:.0f} cm while falling"
+        assert max(track[down + 6:]) < 0.12, f"{name} {side}: heel still up 6 frames after the back is down"
+
+
+@pytest.mark.parametrize("name", DEATHS)
+def test_dead_knees_stay_hinges(kit, built, name):
+    """A leg that flops sideways turns at the hip; its knee must not bend sideways."""
+    sk = kit.sk
+    for f, p in enumerate(built[0][name][0]):
+        if f < marker(built, name, "land"):
+            continue
+        for s in hm.SIDES:
+            q = p["q"].get(s + "LowerLeg", hm.IDENT)
+            if math.degrees(hm.angle_of(q)) < 25:
+                continue
+            axis = hm.rot(sk.rest[s + "LowerLeg"][1], hm.unit(q[1:] if q[0] >= 0 else hm.mul(q[1:], -1)))
+            assert abs(axis[0]) > 0.85, f"{name} {s} frame {f}: knee turns about {axis}"
+
+
+@pytest.mark.parametrize("name,high", [("stagger_front", "Left"), ("stagger_left", "Left"), ("stagger_right", "Right")])
+def test_flung_arms_are_thrown_not_held_out(kit, built, name, high):
+    w = [kit.sk.fk(p) for p in built[0][name][0]]
+
+    def raised(s):
+        return [x[s + "Hand"][0][2] - x[s + "UpperArm"][0][2] for x in w]
+
+    up, other = raised(high), raised(hm.swap_side(high))
+    peak = up.index(max(up))
+    assert 5 <= peak <= 9
+    assert other.index(max(other)) != peak, "both arms move as one"
+    assert up[peak] - up[20] > 0.15, f"{name}: the arm only dropped {100 * (up[peak] - up[20]):.0f} cm by frame 20"
+    a, b, c = (w[peak][high + x][0] for x in ("UpperArm", "LowerArm", "Hand"))
+    bent = math.degrees(math.acos(hm.dot(hm.unit(hm.sub(a, b)), hm.unit(hm.sub(c, b)))))
+    assert bent < 100, f"{name}: elbow at {bent:.0f} degrees, 180 is straight"
 
 
 # --- the maths on its own ----------------------------------------------------------------------
