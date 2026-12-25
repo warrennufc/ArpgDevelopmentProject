@@ -10,6 +10,7 @@ How the hero answers a hit: a **flinch** for a light one, a **stagger** for a he
 | Spec 0002 and 0003 (0 ms hit-stop, a flinch never roots the hero, knockback of 0.5-1.0 m) | Displaced on the first frame, flinch peak on frame 4, legs untouched, a stagger that covers 0.55-0.75 m |
 | How a shoved person keeps their balance (balance-recovery steps): the foot nearest the fall goes out first, lands ahead of the body, and the knee gives | One long catch-step, then the other foot, then a small one to square up; the pelvis dips as each foot lands |
 | UAL1 `Death01` and UAL2 `LayToIdle` | Knees go before the trunk; a dead body lies with its back flat, head down and limbs resting on the ground |
+| A dropped weight (9.8 m/s²) | The hips of a dying hero gather speed all the way: 2.9-3.5 m/s when they hit the ground, no squat, no pause on all fours |
 
 ## Clips
 
@@ -17,20 +18,20 @@ In `assets/animation/hero_hits.glb` (skeleton and clips, no body mesh), numbers 
 
 | Clip | Length | First frame | Head peak | Travel | Steps and markers (frame) |
 | --- | --- | --- | --- | --- | --- |
-| `flinch_front_a`, `flinch_back_a`, `flinch_left_a`, `flinch_right_a` | 0.40 s | 9-10 cm | 22-23 cm, frame 4 | none | `effort` 1 |
-| `flinch_front_b`, `flinch_back_b`, `flinch_left_b`, `flinch_right_b` | 0.37 s | 11 cm | 25-27 cm, frame 4 | none | `effort` 1 |
+| `flinch_front_a`, `flinch_back_a`, `flinch_left_a`, `flinch_right_a` | 0.40 s | 9-10 cm | 22-23 cm, head tips 38 degrees, frame 4 | none | `effort` 1 |
+| `flinch_front_b`, `flinch_back_b`, `flinch_left_b`, `flinch_right_b` | 0.37 s | 9-10 cm | 22-24 cm, head tips 51 degrees, frame 4 | none | `effort` 1 |
 | `stagger_front` | 0.95 s | 14 cm | 50 cm | 0.70 m backward | `foot:r` 11, `foot:l` 22, `foot:r` 34 |
 | `stagger_back` | 0.95 s | 14 cm | 47 cm | 0.75 m forward | `foot:r` 14, `foot:l` 26 |
 | `stagger_left` | 0.95 s | 13 cm | 40 cm | 0.55 m to the right | `foot:r` 11, `foot:l` 22, `foot:r` 33 |
 | `stagger_right` | 0.95 s | 13 cm | 43 cm | 0.55 m to the left | `foot:l` 11, `foot:r` 22, `foot:l` 33 |
-| `death_front` | 1.47 s | 13 cm | | falls backward | `land` 37, `body:fall` 50 |
-| `death_back` | 1.30 s | 16 cm | | falls forward, face down | `land` (knees) 17, `body:fall` 40 |
-| `death_left` | 1.47 s | 13 cm | | turns toward the hit, falls away to the right | `foot:r` 11, `foot:l` 21, `land` 37, `body:fall` 50 |
-| `death_right` | 1.47 s | 14 cm | | turns toward the hit, falls away to the left | `foot:l` 11, `foot:r` 21, `land` 37, `body:fall` 44 |
+| `death_front` | 1.20 s | 16 cm | | twists, falls backward | `land` (seat) 30, `body:fall` 37 |
+| `death_back` | 1.10 s | 16 cm | | falls forward over the knees, face down | `land` (knees) 22, `body:fall` 32 |
+| `death_left` | 1.23 s | 15 cm | | turns toward the hit, falls away to the right | `foot:r` 11, `land` 31, `body:fall` 38 |
+| `death_right` | 1.23 s | 15 cm | | turns toward the hit, falls away to the left | `foot:l` 11, `land` 31, `body:fall` 38 |
 
 "First frame" is how far the head, chest or a hand has moved on the first frame drawn after the hit. 1 cm is half a pixel at the game camera.
 
-Measured on every clip, and tested: planted feet slide 0.0 cm in all staggers and deaths; every part of a dead body rests within 0.2 cm of the ground; no joint passes its limit; no joint turns more than 40 degrees in a frame.
+Measured on every clip, and tested: planted feet slide 0.0 cm in all staggers and deaths; every part of a dead body rests within 0.2 cm of the ground; no joint passes its limit; no joint turns more than 40 degrees in a frame. In the deaths, once the fall has begun, the hips gather speed until something lands (never losing a tenth of it), the head never rises by more than half a centimetre, and after the landing no ankle is higher than 11 cm (8 cm is a foot lying on the ground).
 
 ### Reading hero_hits.clips.json
 
@@ -57,10 +58,11 @@ python tools/animation/hit_reactions.py --body emberfall_castaway.glb
 `hit_reactions.py` runs `retarget.py` for the captures, reads the poses out of Blender, hands them to `hit_recipes.py` and exports the result. The recipes and their maths (`hit_motion.py`) are plain Python, so `python -m pytest tools/animation/tests` rebuilds every clip from stored captures and measures it. After changing which captures are read, refresh those with `--save-capture tools/animation/tests/data/hero_hits_capture.json.gz`.
 
 - **Flinch.** The change from the actor's normal stance to the hit is taken bone by bone, its axis is turned about the vertical to face the attacker, and it is stored as an additive layer for the trunk and arms. The captures begin at their peak, so the first four frames ramp into it; the neck, head and hands run 1-2.5 frames behind the chest. Variation a is `Hit_Chest`; b is `Hit_Head` over a smaller `Hit_Chest`.
-- **Stagger.** Trunk, pelvis and arms are `Idle_Shield_Break`, re-aimed the same way (a hit from behind takes its flung arms from `Jump_Land`). The capture stands still, so the feet are planned: each step's path, lift and foot roll is the average of about 60 swings per foot from 100STYLE Neutral backward, sideways and forward runs. A planted foot never moves; when the leg can't reach it the heel comes up over the toes, and only then does the pelvis drop.
-- **Death, front.** `Death01` with a flinch over its start. The actor waits in a squat before falling; that wait is cut.
-- **Death, sides.** The same collapse, while two catch-steps turn the hero 72 degrees toward the hit, so the body falls away from the attacker. The right side is mirrored.
-- **Death, back.** `Jump_Land`'s collapse, down onto both knees, then a lying pose from `Swim_Fwd_Loop` (straight body, one arm ahead) and `LayToIdle` (other arm).
+- **Stagger.** Trunk, pelvis and arms are `Idle_Shield_Break`, re-aimed the same way (a hit from behind takes its flung arms from `Jump_Land`). The capture stands still, so the feet are planned: each step's path, lift and foot roll is the average of about 60 swings per foot from 100STYLE Neutral backward, sideways and forward runs. A planted foot never moves; when the leg can't reach it the heel comes up over the toes, and only then does the pelvis drop. The arms are thrown up by the blow with bent elbows, one a few frames before the other, start to drop by frame 10 and then swing on a little each time a foot catches.
+- **Deaths, in general.** The actor of `Death01` lowers himself: he squats, waits, sits down and rolls back with his legs in the air. So the clips take his poses, but the path is a falling body's. The hips drop along a free-fall curve (`FALL` in `hit_recipes.py` holds the frame each part lands), the trunk topples over them, the head hangs onto the chest and one shoulder until the floor takes it, and the arms arrive last. The feet stay planted for the first 11-12 frames. After that the legs are limp: both knees tip over to one side as hinges, and the feet trail along the ground.
+- **Death, front.** `Death01` poses with a flinch over their start. The blow also twists the hero 18 degrees, so he goes down over one hip.
+- **Death, sides.** The same fall, while the blow turns the hero 72 degrees toward the hit and one catch-step fails to stop him, so the body falls away from the attacker. The right side is mirrored.
+- **Death, back.** `Jump_Land`'s collapse. The knees hit the ground at frame 20-22 and the trunk goes on over them at about 2 m/s without a stop, into a lying pose from `Swim_Fwd_Loop` (straight body, one arm ahead) and `LayToIdle` (other arm). Shins and feet stay on the ground.
 - **On the ground.** Real skin points of the body, 26 directions per bone, are kept above the floor on every falling frame, and the last pose is laid down until pelvis, ribs, head and all four limbs touch.
 
 ## Using it in the game (for #57)
@@ -69,21 +71,23 @@ python tools/animation/hit_reactions.py --body emberfall_castaway.glb
 
 1. Add a `HitReactions` node as a child of the hero's `Skeleton3D`, **above** `ClothRig` in the tree, so cloth reacts to the hit too. The body model faces +Z and the hero faces -Z, so the model needs its usual 180 degree turn under the player.
 2. On the tick a hit lands: `reactions.react(player.global_transform, attacker.global_position, HitReactions.Weight.HEAVY)`. LIGHT, HEAVY and KILL give a flinch, a stagger and a death. The moved pose is in the next frame drawn. It returns the clip name, or `&""` when a stagger or death already has the body.
-3. Every physics tick: `player.move_and_collide(reactions.take_travel())`. This is the stagger's whole knockback; don't add another one on top.
+3. Every physics tick: `player.move_and_collide(reactions.take_travel())`. This is the stagger's whole knockback; don't add another one on top. The tick runs before the pose of the same frame, so the hero is always moved one pose late; the component draws the body that much ahead of him (at most 12 cm). Planted feet then slide no more than 0.5 cm at 30, 60 and 144 fps. If a wall stops the hero, the feet do slide.
 4. While `is_full_body()` is true, don't also move the hero by its walk or run. A flinch never makes it true, so a flinch never slows, roots or locks the hero.
-5. Spec 0003 lets only stuns and freezes take control away. When the player dodges, attacks or moves during a stagger, call `cancel_stagger()`: the body goes back to the tree over 0.15 s.
+5. Spec 0003 lets only stuns and freezes take control away. When the player dodges, attacks or moves during a stagger, call `cancel_stagger()`. From that call on `is_full_body()` is false, `take_travel()` is zero and no more markers fire; only the look of the pose melts into the tree's, over 0.15 s.
 6. Set `hold_arms` while both hands are on one weapon. The arms then keep the weapon pose and ride the chest.
 7. `marker_reached` fires `effort`, `foot:l`, `foot:r`, `land` and `body:fall` for Audio.
 8. `revive()` clears a death.
+9. Every `reaction_started` is answered once: by `reaction_finished` when the clip ran out, or by `reaction_interrupted` when a new hit, `cancel_stagger()` or `revive()` cut it short. Don't wait for `reaction_finished` alone.
 
-Rules it keeps: a new hit restarts at once from the pose on screen, without snapping back first; a flinch never interrupts a stagger; nothing interrupts a death. Flinches alternate a and b.
+Rules it keeps: a new hit restarts at once from the pose on screen, without snapping back first; a flinch never interrupts a stagger; nothing interrupts a death. Flinches alternate a and b. Flinches in quick succession never bend a bone, or the whole trunk, further than 1.15 times one flinch from that side: 20 hits, 2 to 12 frames apart, tip the head 50-60 degrees at most (one hit: 38 or 51). When two hits land on one tick, the second starts from what is on screen, never from an older pose.
 
 ## Known gaps
 
-- **The face-down landing is part solved, not captured.** No allowed library has a fall forward. The kneeling legs and the blend from knees to floor (frames 10-40 of `death_back`) are calculated between captured poses.
+- **The falls are calculated, not captured.** No allowed library has a body that drops dead. The poses at the start and the end are captured; the path between them (hips, topple, legs) is computed. There is no bounce or roll after the landing.
+- **A death or stagger while running stops the hero dead.** The run's feet jump into the clip's stance over 0.12 s, and the body does not carry the run's speed into the fall.
 - **The idle stands about 4 cm in the ground.** The captured `idle` sinks the rear boot that far, so every stagger starts and ends there too. Fix it in the idle clip, then rebuild these.
 - **Only four directions.** A hit from a diagonal picks the nearest side, up to 45 degrees off.
-- **Two-handed staggers are untested on a real weapon.** `hold_arms` keeps both hands with the chest, but no clip here was checked with an axe or bow in hand.
+- **Two-handed: only the long axe was looked at.** With `hold_arms` both hands stay on the haft through `flinch_front` and `stagger_front`, standing and running. The arms then show nothing of the blow, and the axe head can cover the face. Bow, staff and the other sides were not checked, and a death lets go of the weapon: nothing drops it.
 - **Flat ground only.** On a slope or stairs the feet and the lying body need runtime foot IK.
 - **Which hits are heavy is not decided here.** Gameplay and Design pick the weight for each mob attack.
 - **Art bug found on the way:** in `emberfall_castaway.glb` the mesh `Head_HairTie` sits at the world origin and is skinned to both feet, so it shows as a dark stick between the ankles. It is hidden in the review clips. Art needs to fix it.
