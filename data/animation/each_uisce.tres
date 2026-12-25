@@ -10,7 +10,7 @@
 [sub_resource type="Resource" id="left_fore"]
 script = ExtResource("2")
 hip = Vector3(-0.15, 1.12, -0.58)
-foot = Vector3(-0.15, 0, -0.37)
+foot = Vector3(-0.15, 0, -0.43)
 upper = 0.36
 middle = 0.48
 lower = 0.32
@@ -27,7 +27,7 @@ curl = Vector3(-0.16, 0.3, -0.72)
 [sub_resource type="Resource" id="right_fore"]
 script = ExtResource("2")
 hip = Vector3(0.15, 1.12, -0.58)
-foot = Vector3(0.15, 0, -0.37)
+foot = Vector3(0.15, 0, -0.43)
 upper = 0.36
 middle = 0.48
 lower = 0.32
@@ -89,10 +89,11 @@ gait_change_rate = 2.5
 step_height_ratio = 0.1
 fast_step_height_ratio = 0.2
 shortest_swing = 0.12
-longest_swing = 0.38
+longest_swing = 0.5
 settle_ratio = 0.09
 settle_feet = 1
-bob_ratio = 0.035
+bob_ratio = 0.028
+walk_bob_ratio = 0.13
 load_pitch_deg = 3.2
 load_roll_deg = 1.2
 accel_pitch_deg = 0.55

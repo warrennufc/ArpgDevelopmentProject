@@ -49,7 +49,9 @@ extends Resource
 @export var still_speed: float = 0.06
 
 @export_group("Body")
-## Rise and fall with the load on the feet, as a leg ratio.
+## Rise and fall with the load on the feet, as a leg ratio: walking (most feet
+## down) and running.
+@export var walk_bob_ratio: float = 0.03
 @export var bob_ratio: float = 0.03
 ## Nose dip when the front feet carry, and roll toward the loaded side.
 @export var load_pitch_deg: float = 3.0

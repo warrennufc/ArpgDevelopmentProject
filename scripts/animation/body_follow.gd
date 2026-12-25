@@ -51,11 +51,15 @@ func advance(delta: float, rig: LegRig) -> void:
 	var lean := _lean.step(wanted, data.lean_frequency, data.lean_damping, delta)
 
 	var loads := _read_loads(rig)
+	# With most feet always down the load hardly changes, so a walk needs more
+	# rise per load than a trot to show its step.
+	var walk := clampf((rig.duty - 0.5) * 8.0, 0.0, 1.0)
+	var bob := lerpf(data.bob_ratio, data.walk_bob_ratio, walk)
 	front_load = loads.y
 	var chest := sin(_time * TAU * data.breath_rate) * data.breath_height * breath
 	height = (
 		_ground
-		- loads.x * data.bob_ratio * length
+		- loads.x * bob * length
 		- rig.pace * data.fast_crouch_ratio * length
 		+ chest * (1.0 - 0.6 * rig.activity)
 	)

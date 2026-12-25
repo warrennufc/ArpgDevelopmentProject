@@ -11,7 +11,7 @@
 [sub_resource type="Resource" id="left_front"]
 script = ExtResource("2")
 hip = Vector3(-0.5, 0.5, -0.22)
-foot = Vector3(-1.2101, 0, -0.63)
+foot = Vector3(-1.2534, 0, -0.655)
 upper = 0.64
 middle = 0.61
 tip = 0.38
@@ -27,7 +27,7 @@ curl = Vector3(-0.2142, 0.38, -0.055)
 [sub_resource type="Resource" id="right_front"]
 script = ExtResource("2")
 hip = Vector3(0.5, 0.5, -0.22)
-foot = Vector3(1.2101, 0, -0.63)
+foot = Vector3(1.2534, 0, -0.655)
 upper = 0.64
 middle = 0.61
 tip = 0.38
@@ -43,7 +43,7 @@ curl = Vector3(0.2142, 0.38, -0.055)
 [sub_resource type="Resource" id="left_second"]
 script = ExtResource("2")
 hip = Vector3(-0.5, 0.5, -0.03)
-foot = Vector3(-1.3453, 0, -0.1188)
+foot = Vector3(-1.415, 0, -0.1262)
 upper = 0.64
 middle = 0.61
 tip = 0.38
@@ -59,7 +59,7 @@ curl = Vector3(-0.1718, 0.38, 0.0045)
 [sub_resource type="Resource" id="right_second"]
 script = ExtResource("2")
 hip = Vector3(0.5, 0.5, -0.03)
-foot = Vector3(1.3453, 0, -0.1188)
+foot = Vector3(1.415, 0, -0.1262)
 upper = 0.64
 middle = 0.61
 tip = 0.38
@@ -75,7 +75,7 @@ curl = Vector3(0.1718, 0.38, 0.0045)
 [sub_resource type="Resource" id="left_third"]
 script = ExtResource("2")
 hip = Vector3(-0.5, 0.5, 0.15)
-foot = Vector3(-1.3129, 0, 0.3985)
+foot = Vector3(-1.3798, 0, 0.419)
 upper = 0.64
 middle = 0.61
 tip = 0.38
@@ -91,7 +91,7 @@ curl = Vector3(-0.1844, 0.38, 0.0535)
 [sub_resource type="Resource" id="right_third"]
 script = ExtResource("2")
 hip = Vector3(0.5, 0.5, 0.15)
-foot = Vector3(1.3129, 0, 0.3985)
+foot = Vector3(1.3798, 0, 0.419)
 upper = 0.64
 middle = 0.61
 tip = 0.38
@@ -107,7 +107,7 @@ curl = Vector3(0.1844, 0.38, 0.0535)
 [sub_resource type="Resource" id="left_back"]
 script = ExtResource("2")
 hip = Vector3(-0.5, 0.5, 0.31)
-foot = Vector3(-1.0851, 0, 0.8556)
+foot = Vector3(-1.1217, 0, 0.8897)
 upper = 0.64
 middle = 0.61
 tip = 0.38
@@ -123,7 +123,7 @@ curl = Vector3(-0.2587, 0.38, 0.0849)
 [sub_resource type="Resource" id="right_back"]
 script = ExtResource("2")
 hip = Vector3(0.5, 0.5, 0.31)
-foot = Vector3(1.0851, 0, 0.8556)
+foot = Vector3(1.1217, 0, 0.8897)
 upper = 0.64
 middle = 0.61
 tip = 0.38
@@ -177,6 +177,7 @@ settle_ratio = 0.075
 settle_feet = 3
 fewest_down = 4
 bob_ratio = 0.022
+walk_bob_ratio = 0.028
 load_pitch_deg = 2.5
 load_roll_deg = 3
 accel_pitch_deg = 0.5

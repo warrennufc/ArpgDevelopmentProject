@@ -78,7 +78,9 @@ func setup(motion: CreatureMotionData, ground_height: Callable = Callable()) -> 
 	for i in _count:
 		var leg := data.legs[i]
 		var drop := leg.hip.y - leg.tip
-		_spans[i] = sqrt(maxf(leg.reach() * leg.reach() - drop * drop, 0.01))
+		var flat := sqrt(maxf(leg.reach() * leg.reach() - drop * drop, 0.01))
+		# The last segment tips over the toe toward the body and adds a little.
+		_spans[i] = flat + 0.4 * leg.tip
 	_placed = false
 
 

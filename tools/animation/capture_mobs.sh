@@ -54,7 +54,8 @@ for creature in $creatures; do
         film before "${who[@]}" --rigid --label="BEFORE:_body_slides,_no_leg_motion"
         film after "${who[@]}" --label="AFTER:_procedural_rig_+_keyed_moves"
         ffmpeg -loglevel error -y -framerate 60 -i "$work/before/f%08d.png" \
-          -framerate 60 -i "$work/after/f%08d.png" -filter_complex hstack=shortest=1 \
+          -framerate 60 -i "$work/after/f%08d.png" -filter_complex \
+          '[0]crop=800:600:0:150[a];[1]crop=800:600:0:150[b];[a][b]hstack=shortest=1' \
           "${encode[@]}" "$out/${creature}_${clip}_before_after.mp4"
         rm -rf "$work/before" "$work/after"
         ;;

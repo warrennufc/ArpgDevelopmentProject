@@ -20,6 +20,9 @@ signal death_finished
 
 ## Longest step posed at once; slower frames are split up.
 const LONGEST_STEP := 0.05
+## The trunk sinks before a leg is straighter than this share of its reach: the
+## last few degrees of a straightening knee would go by in a snap.
+const SOFT_REACH := 0.975
 
 @export var data: CreatureMotionData
 ## Physics layers the feet stand on. Used until ground_height is replaced.
@@ -45,6 +48,8 @@ var frame := Transform3D.IDENTITY
 var _keys := PackedVector3Array()
 var _joints := PackedVector3Array()
 var _first_bones := PackedInt32Array()
+## Toe roll of each foot when it last stood, in degrees.
+var _leans := PackedFloat32Array()
 var _ray: RayCast3D
 var _finished := false
 
@@ -53,6 +58,7 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_keys.resize(MoveTrack.CHANNEL_COUNT)
 	_joints.resize(5)
+	_leans.resize(data.legs.size())
 	skeleton = Skeleton3D.new()
 	skeleton.top_level = true
 	add_child(skeleton)
@@ -270,7 +276,7 @@ func _lower_to_reach() -> void:
 		var hip := _hip_place(leg, trunk, at)
 		var line := hip - at - _tip_direction(leg, _tip_lean(i)) * leg.tip
 		var flat := line.x * line.x + line.z * line.z
-		var reach := leg.reach() * leg.reach()
+		var reach := pow(leg.reach() * SOFT_REACH, 2.0)
 		if flat < reach:
 			drop = maxf(drop, line.y - sqrt(reach - flat))
 	trunk.origin.y -= drop
@@ -307,23 +313,26 @@ func _tip_direction(leg: LegSpec, lean: float) -> Vector3:
 
 
 ## Extra lean of a hoof or dactyl: rolls over the toe late in the stance,
-## folds in the swing and opens again to land.
+## folds in the swing and opens again to land. Each part starts from where the
+## last one left off, so a step cut short or early never snaps the toe.
 func _tip_lean(index: int) -> float:
 	var leg := data.legs[index]
-	var push := leg.tip_push_deg - leg.tip_rest_deg
+	var fold := leg.tip_swing_deg - leg.tip_rest_deg
 	var curled := _keys[MoveTrack.Channel.FREE].z
 	if curled > 0.0:
-		return curled * (leg.tip_curl_deg - leg.tip_rest_deg)
+		return lerpf(_leans[index], leg.tip_curl_deg - leg.tip_rest_deg, curled)
 	match rig.states[index]:
 		LegRig.State.HELD:
-			return 0.7 * (leg.tip_swing_deg - leg.tip_rest_deg)
+			var weight := _keys[MoveTrack.Channel.FREE][index & 1]
+			return lerpf(_leans[index], 0.7 * fold, clampf(weight, 0.0, 1.0))
 		LegRig.State.SWING:
 			var t := rig.swings[index]
-			var fold := leg.tip_swing_deg - leg.tip_rest_deg
-			var opened := lerpf(push * rig.activity, fold, smoothstep(0.0, 0.4, t))
-			return opened * (1.0 - smoothstep(0.45, 0.95, t))
-	var late := clampf(rig.phases[index] / rig.duty, 0.0, 1.0)
-	return push * rig.activity * smoothstep(0.45, 1.0, late)
+			var folding := lerpf(_leans[index], fold, smoothstep(0.0, 0.4, t))
+			return folding * (1.0 - smoothstep(0.45, 1.0, t))
+	var late := rig.phases[index] / rig.duty
+	var push := leg.tip_push_deg - leg.tip_rest_deg
+	_leans[index] = push * rig.activity * smoothstep(0.45, 1.0, late) if late < 1.0 else 0.0
+	return _leans[index]
 
 
 func _set_leg_bones(index: int) -> void:

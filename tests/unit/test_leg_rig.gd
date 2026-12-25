@@ -134,6 +134,33 @@ func test_60_and_120_hz_walk_alike() -> void:
 		assert_true(tilt.length() < 0.03, "trunk tilt %.3f" % tilt.length())
 
 
+func test_no_bone_snaps_between_frames() -> void:
+	# Change of turn from one frame to the next, at 120 Hz. A snap shows as a
+	# spike; the quickest real one, a hoof folding at a gallop, stays below.
+	for want: Array in [[CRAB, 1.5], [CRAB, 3.0], [HORSE, 1.5], [HORSE, 4.0], [HORSE, 7.5]]:
+		var course := _course(want[0])
+		var way := Vector3.RIGHT if want[0] == CRAB else Vector3.FORWARD
+		course.run(1.5, way * want[1], 0.0, 120)
+		var skeleton := course.creature.skeleton
+		var count := course.creature.data.legs.size() * course.creature.data.legs[0].bone_count()
+		var last := PackedVector3Array()
+		var turn := PackedVector3Array()
+		last.resize(count)
+		turn.resize(count)
+		var worst := 0.0
+		for frame in 240:
+			course.run(1.0 / 120.0, way * want[1], 0.0, 120)
+			for bone in count:
+				var along := skeleton.get_bone_pose(bone).basis.y
+				var change := along - last[bone]
+				if frame > 1:
+					worst = maxf(worst, rad_to_deg((change - turn[bone]).length()))
+				last[bone] = along
+				turn[bone] = change
+		assert_true(worst < 16.0, "%s at %.1f: %.1f deg" % [want[0].get_file(), want[1], worst])
+		course.free_creature()
+
+
 func test_a_teleport_replaces_the_feet() -> void:
 	var course := _course(CRAB)
 	course.at = Vector3(30.0, 0.0, 0.0)

@@ -59,8 +59,9 @@ static func froude(speed: float, leg_length: float) -> float:
 	return speed * speed / (GRAVITY * maxf(leg_length, 0.01))
 
 
-## Metres covered per full stride. Animals of any size follow
-## stride / leg = factor * Fr ^ exponent (Alexander: about 2.3 and 0.3).
+## Metres covered per full stride: leg length * factor * Fr ^ exponent. Animals
+## of different size move alike at the same Froude number (Alexander and Jayes,
+## 1983), so one pair of numbers fits a body plan at every scale.
 static func stride_length(
 	speed: float, leg_length: float, factor: float, exponent: float, shortest: float
 ) -> float:
@@ -91,4 +92,5 @@ static func feet_down(offsets: PackedFloat32Array, cycle: float, duty: float) ->
 ## Foot height over a swing, 0..1. Peaks early: the foot is snatched up, then
 ## reaches forward and comes down.
 static func swing_lift(t: float) -> float:
-	return sin(PI * pow(clampf(t, 0.0, 1.0), 0.75))
+	var early := 1.0 - pow(1.0 - clampf(t, 0.0, 1.0), 1.35)
+	return pow(maxf(sin(PI * early), 0.0), 1.3)

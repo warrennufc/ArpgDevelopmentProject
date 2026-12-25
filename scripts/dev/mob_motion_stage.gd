@@ -256,6 +256,9 @@ func _make_props(fight: bool) -> void:
 	add_child(_spark)
 	_label = $Caption/Label
 	_label.text = _options.get("label", "").replace("_", " ")
+	if _options.get("view", "game") == "game":
+		# Inside the middle strip that capture_mobs.sh keeps.
+		_label.position.y = 160.0
 	if not fight:
 		return
 	# A hero-sized post, for scale.
