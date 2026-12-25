@@ -3,105 +3,105 @@
  "sounds": {
   "foot_stone_walk": {
    "variants": 5,
-   "lufs": -27.0,
+   "lufs": -24.0,
    "bus": "World",
    "max_seconds": 0.45,
    "instant": true
   },
   "foot_stone_run": {
    "variants": 5,
-   "lufs": -24.0,
+   "lufs": -21.0,
    "bus": "World",
    "max_seconds": 0.4,
    "instant": true
   },
   "foot_wet_stone_walk": {
    "variants": 5,
-   "lufs": -27.0,
+   "lufs": -24.0,
    "bus": "World",
    "max_seconds": 0.45,
    "instant": true
   },
   "foot_wet_stone_run": {
    "variants": 5,
-   "lufs": -24.0,
+   "lufs": -21.0,
    "bus": "World",
    "max_seconds": 0.4,
    "instant": true
   },
   "foot_sand_walk": {
    "variants": 5,
-   "lufs": -27.0,
+   "lufs": -24.0,
    "bus": "World",
    "max_seconds": 0.45,
    "instant": true
   },
   "foot_sand_run": {
    "variants": 5,
-   "lufs": -24.0,
+   "lufs": -21.0,
    "bus": "World",
    "max_seconds": 0.4,
    "instant": true
   },
   "foot_mud_walk": {
    "variants": 5,
-   "lufs": -27.0,
+   "lufs": -24.0,
    "bus": "World",
    "max_seconds": 0.45,
    "instant": true
   },
   "foot_mud_run": {
    "variants": 5,
-   "lufs": -24.0,
+   "lufs": -21.0,
    "bus": "World",
    "max_seconds": 0.4,
    "instant": true
   },
   "foot_grass_walk": {
    "variants": 5,
-   "lufs": -27.0,
+   "lufs": -24.0,
    "bus": "World",
    "max_seconds": 0.45,
    "instant": true
   },
   "foot_grass_run": {
    "variants": 5,
-   "lufs": -24.0,
+   "lufs": -21.0,
    "bus": "World",
    "max_seconds": 0.4,
    "instant": true
   },
   "scuff_stone": {
    "variants": 3,
-   "lufs": -28.0,
+   "lufs": -25.0,
    "bus": "World",
    "max_seconds": 0.5,
    "instant": false
   },
   "scuff_wet_stone": {
    "variants": 3,
-   "lufs": -28.0,
+   "lufs": -25.0,
    "bus": "World",
    "max_seconds": 0.5,
    "instant": false
   },
   "scuff_sand": {
    "variants": 3,
-   "lufs": -28.0,
+   "lufs": -25.0,
    "bus": "World",
    "max_seconds": 0.5,
    "instant": false
   },
   "scuff_mud": {
    "variants": 3,
-   "lufs": -28.0,
+   "lufs": -25.0,
    "bus": "World",
    "max_seconds": 0.5,
    "instant": false
   },
   "scuff_grass": {
    "variants": 3,
-   "lufs": -28.0,
+   "lufs": -25.0,
    "bus": "World",
    "max_seconds": 0.5,
    "instant": false

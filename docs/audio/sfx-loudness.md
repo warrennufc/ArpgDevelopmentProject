@@ -54,7 +54,7 @@ by `tests/unit/test_combat_sfx.gd`.
 | `dodge_*` (leap land / starts / dash settle) | -17 / -18 / -22 | Combat |
 | `whoosh_*` (sparth and 2H axe / axe / targe / skean), `cast_wand`, `bow_release` | -17.5 / -18.5 / -19.5 / -20, -18.5, -18 | Combat |
 | `land_*`, `body_fall` | -19, -18 | World, Combat |
-| `foot_*_run` / `foot_*_walk` / `scuff_*` | -24 / -27 / -28 | World (3 dB down) |
+| `foot_*_run` / `foot_*_walk` / `scuff_*` | -21 / -24 / -25 | World (3 dB down) |
 | `cloth_rags_burst` / `_run` / `_walk` | -25 / -33 / -36 | Combat |
 
 Swings, hits and dodges vary by 1 dB per play instead of the house 2 dB, so chance
