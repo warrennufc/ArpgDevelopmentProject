@@ -717,7 +717,8 @@ HOLD_TUNE = {
              "slide": -0.03,
              "roll": -20,
              "straight": ["Left"],
-             "straight_tune": {"slack": 8, "swing_cost": 0.2}},
+             "straight_tune": {"slack": 8, "swing_cost": 0.2},
+             "shift": {"MainHand_Longbow": [0.0086, 0.0306, 0.0123]}},
     # skeans: with the source wrists straight the hands sit 33-45 cm apart already (M 21 Dec 12:00: wider)
     "ranger_alt": {"straight": ["Left", "Right"],
                  "run": {"straight_tune": {"swing_range": 10}},
