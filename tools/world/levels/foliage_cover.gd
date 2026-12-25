@@ -110,6 +110,8 @@ func _run() -> void:
 			+ " Written by tools/world/levels/foliage_cover.gd; limits PROPOSED."
 		),
 		"zone": layout["id"],
+		# The zone test compares this, so the report goes stale when the layout moves.
+		"layout_sha256": FileAccess.get_sha256(args[1]),
 		"limits": LIMITS,
 		"worst": worst,
 		"samples": out,

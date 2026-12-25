@@ -82,14 +82,11 @@ func test_markers_stand_on_walkable_ground() -> void:
 	zone.free()
 
 
-func test_navmesh_joins_entrance_waypoint_and_exit() -> void:
-	var zone := _load_zone()
-	var region := zone.get_node("NavigationRegion3D") as NavigationRegion3D
-	assert_not_null(region.navigation_mesh, "zone has a baked navmesh")
+## The region joins the map a few iterations after it enters the tree, built in
+## the background: wait until the spawn has navmesh under it.
+func _nav_map_when_ready(zone: Node3D) -> RID:
 	var map := zone.get_world_3d().navigation_map
 	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
-	# The region joins the map a few iterations after it enters the tree, built
-	# in the background: wait until the spawn has navmesh under it.
 	var on_mesh := Vector3.ZERO
 	for i in range(300):
 		await tree.physics_frame
@@ -100,16 +97,84 @@ func test_navmesh_joins_entrance_waypoint_and_exit() -> void:
 	assert_true(
 		on_mesh.distance_to(spawn) < 1.0, "spawn should be on the navmesh, got %s" % on_mesh
 	)
+	return map
+
+
+## Walking distance over the navmesh, or INF when the path stops short.
+func _walk(map: RID, from: Vector3, to: Vector3) -> float:
+	var path := NavigationServer3D.map_get_path(map, from, to, true)
+	if path.size() < 1:
+		return INF
+	var end := path[path.size() - 1]
+	if Vector2(end.x, end.z).distance_to(Vector2(to.x, to.z)) > 2.0:
+		return INF
+	var length := 0.0
+	for i in range(path.size() - 1):
+		length += path[i].distance_to(path[i + 1])
+	return length
+
+
+func test_navmesh_joins_entrance_waypoint_and_exit() -> void:
+	var zone := _load_zone()
+	var region := zone.get_node("NavigationRegion3D") as NavigationRegion3D
+	assert_not_null(region.navigation_mesh, "zone has a baked navmesh")
+	var map := await _nav_map_when_ready(zone)
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
 	for target_name in ["Markers/Waypoint", "Markers/Exit", "Markers/Packs/p17_elk_arena"]:
 		var target: Vector3 = zone.get_node(target_name).global_position
-		var path := NavigationServer3D.map_get_path(map, spawn, target, true)
-		assert_true(path.size() > 1, "a path should reach %s" % target_name)
-		if path.size() > 1:
-			var end: Vector3 = path[path.size() - 1]
-			assert_true(
-				Vector2(end.x, end.z).distance_to(Vector2(target.x, target.z)) < 2.0,
-				"path to %s should end at it, ended %s" % [target_name, end]
-			)
+		assert_true(_walk(map, spawn, target) < INF, "a path should reach %s" % target_name)
+	zone.free()
+
+
+func test_zone_is_one_way_through() -> void:
+	# M, 2026-12-21: linear, no backtracking. The same limits as "One way
+	# through" in docs/world/levels/README.md, measured on the built navmesh, so
+	# a dead end or a starved stretch turns CI red. Detour is how far a place
+	# lies off the shortest route, as one-way walking.
+	var zone := _load_zone()
+	var map := await _nav_map_when_ready(zone)
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	var exit_pos: Vector3 = zone.get_node("Markers/Exit").global_position
+	var route := _walk(map, spawn, exit_pos)
+	assert_true(route > 300.0 and route < INF, "route length %.0f m" % route)
+
+	var nav := (zone.get_node("NavigationRegion3D") as NavigationRegion3D).navigation_mesh
+	var verts := nav.get_vertices()
+	var worst := 0.0
+	var worst_at := Vector3.ZERO
+	for i in range(nav.get_polygon_count()):
+		var centre := Vector3.ZERO
+		var poly := nav.get_polygon(i)
+		for v in poly:
+			centre += verts[v] / poly.size()
+		var detour := (_walk(map, spawn, centre) + _walk(map, centre, exit_pos) - route) / 2.0
+		if detour > worst:
+			worst = detour
+			worst_at = centre
+	assert_true(worst <= 15.0, "dead end: %.1f m off the route at %s" % [worst, worst_at])
+
+	var along: Array[float] = []
+	var mobs := 0
+	for m in zone.get_node("Markers/Packs").get_children():
+		mobs += int(m.get_meta("count", 0))
+		if m.get_meta("tier", "") == "ambusher":  # waits in its pool, off the navmesh
+			continue
+		var at: Vector3 = (m as Node3D).global_position
+		var there := _walk(map, spawn, at)
+		var onward := _walk(map, at, exit_pos)
+		assert_true((there + onward - route) / 2.0 <= 15.0, "%s is off the route" % m.name)
+		along.append((there - onward + route) / 2.0)
+	along.sort()
+	assert_true(along[0] <= 60.0, "first pack %.0f m from the spawn" % along[0])
+	along.append(route)
+	for i in range(along.size() - 1):
+		var gap := along[i + 1] - along[i]
+		assert_true(gap <= 45.0, "%.0f m with no pack after %.0f m" % [gap, along[i]])
+	var density := 100.0 * mobs / route
+	assert_true(density >= 18.0 and density <= 40.0, "%.0f mobs per 100 m" % density)
+
+	var share := _walk(map, spawn, zone.get_node("Markers/Waypoint").global_position) / route
+	assert_true(share > 0.4 and share < 0.65, "waypoint %.0f%% along the route" % (share * 100))
 	zone.free()
 
 
@@ -142,6 +207,11 @@ func test_foliage_cover_report_meets_its_limits() -> void:
 	var path := "res://docs/world/levels/act3/doirewood/foliage_cover.json"
 	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	assert_eq(report.get("zone", ""), "act3_doirewood")
+	assert_eq(
+		report.get("layout_sha256", ""),
+		FileAccess.get_sha256(LAYOUT),
+		"layout changed since the cover report: rebuild the zone and re-run foliage_cover.gd"
+	)
 	var limits: Dictionary = report["limits"]
 	var names := {}
 	for s in report["samples"]:
