@@ -61,7 +61,8 @@ Most of the points outside are in the armpits and at the bent elbows, where the 
 - The mantle's wool in figure 3 is spiky rather than shaggy, and the Hooded Mantle's hood bunches at the throat.
 - The brigandine lacks the one shoulder lame a side that armour.md now asks for (added after the review), and its top strap runs under the ember.
 - The mail capes in figures 1 and 2 cut through the shoulder iron at one edge.
-- The sparth has the current half-moon blade, not the necked shape [weapons.md](../weapons.md) asks for, and the staff's ring is smaller than specified.
+- The sparth has the current half-moon blade, not the necked shape [weapons.md](../weapons.md) asks for.
+- The staff's ring is the specified size (18.5 cm measured, 18.4 cm asked; an earlier version of this page wrongly called it too small). In this hold it sits in front of the hood and shoulder, so its hole is lost in the outline: conflict 8 in weapons.md. Its bar is up to 2.9 cm thick in places, against a limit of 2.5 cm, and its ogham notches run to about 160 cm, into the part of the haft that must now stay plain.
 
 ## How to rebuild
 

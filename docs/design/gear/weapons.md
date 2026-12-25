@@ -23,7 +23,7 @@ Pixels use the README rule (60 px per metre at 1080p) and assume the shape faces
 
 **Sizes are constant.** Every band, rarity and unique in a line keeps the overall length, head box, handle and socket positions given here. Weapons are not scaled to the hero, so a change of base never changes a range or a clip.
 
-**Sockets.** Each model carries `grip_main`, `grip_off` and `tip`, as spec 0004 §5 requires. A one-handed item leaves `grip_off` out. The positions below are read from Animation's current stand holds on the castaway.
+**Sockets.** Each model carries `grip_main`, `grip_off` and `tip`, as spec 0004 §5 requires. A one-handed item leaves `grip_off` out. The positions below are read from Animation's current stand holds on the castaway, except the hand axe's, which follows its attack clips.
 
 **Handles for both heroes.** The castaway's knuckle joints span 7.7 cm. The heroine is 1.74 m against his 1.84 m, so hers are about 7.3 cm, an **estimate by height**, because her hands have not been measured. So:
 
@@ -62,7 +62,7 @@ Pixels use the README rule (60 px per metre at 1080p) and assume the shape faces
 
 - **Size:** 74 cm overall on a 72 cm haft, 3.2 cm thick. The blade box is 24 cm tall and stands 17 cm out from the socket.
 - **Silhouette:** a flat top line and a beard that drops well below the socket, leaving a notch.
-- **Sockets, from the butt:** `grip_main` 18 cm, which matches the stand hold. The attack clips seat the hand at 7 cm, so the whole zone from 2 to 24 cm stays clear. `tip` is at the upper corner of the edge.
+- **Sockets, from the butt:** `grip_main` 7 cm, where the attack clips seat the hand and where spec 0004 §5a measured their reach. The stand, walk and run holds slide the hand up to 18 cm (conflict 7), so the whole zone from 2 to 24 cm stays clear. `tip` is at the upper corner of the edge.
 - **Fixed parts:** a flush leather wrap over that zone, 3.5 cm thick at most.
 - **Triangles:** 900.
 
@@ -85,10 +85,10 @@ Pixels use the README rule (60 px per metre at 1080p) and assume the shape faces
 | --- | --- | --- | --- |
 | 1 | **Rusted Sparth:** flaking rust, chipped edge, split haft bound with cord | **Rusted Hand Axe:** pitted head, loose wedge, rag wrap | **Rotted Targe:** bare warped boards, torn hide, no metal rim, wooden boss |
 | 2 | **Ash-Hafted Sparth:** new model with a pale, dirty ash haft and sound blade | **Woodcutter's Axe:** plain thick head with a hammer-like back | **Hide Targe:** full rawhide face, hair left at the edge, stitched rim |
-| 3 | **Iron Sparth:** dark oiled haft, darker iron, iron butt shoe | **Iron Hand Axe:** dark haft, iron collar | **Iron-Rimmed Targe:** the stitched rim becomes a dull iron band |
+| 3 | **Iron Sparth:** dark oiled haft, darker iron, iron butt shoe | **Iron Hand Axe:** dark oiled haft, darker iron | **Iron-Rimmed Targe:** the stitched rim becomes a dull iron band |
 | 4 | **Long Sparth:** new model with a narrower neck, so the beard looks deeper inside the same box, and langets at their full length | **Bearded Axe:** new model with the widest notch, inside the same box | **Studded Targe:** new model with a domed iron boss and a ring of studs |
-| 5 | **Gallowglass Sparth:** a worn knotwork band along the blade's back | **Gallowglass Hand Axe:** the same band, dark iron collar | **Gallowglass Targe:** tooled knotwork leather, bronze boss |
-| 6 | **Barrow-Iron Sparth:** new model with a thick black blade, full worn etching and bronze-inlaid neck | **Barrow Hand Axe:** black blade, inlaid cheeks, bog-dark haft | **Barrow Targe:** black iron plates quarter the face around a heavy boss |
+| 5 | **Gallowglass Sparth:** a worn knotwork band along the blade's back | **Gallowglass Hand Axe:** the same band along the back of the head | **Gallowglass Targe:** knotwork tooled in the leather just inside the rim, bronze boss |
+| 6 | **Barrow-Iron Sparth:** new model with a thick black blade, a wider worn band along its back and a plain neck | **Barrow Hand Axe:** black blade with plain cheeks, inlay on the back of the head, bog-dark haft | **Barrow Targe:** plain black iron plates quarter the face around a heavy boss |
 
 ## Ranger
 
@@ -125,10 +125,10 @@ Pixels use the README rule (60 px per metre at 1080p) and assume the shape faces
 | --- | --- | --- |
 | 1 | **Wrack-Wood Bow:** salt-grey, knotted driftwood stave with cord binding | **Rusted Skean:** pitted blade, cord-wrapped tang |
 | 2 | **Ash Bow:** new model with a straight, pale, grubby stave | **Bone Skean:** new model with a yellowed bone handle and sound blade |
-| 3 | **Elm Bow:** darker brown stave, leather binding at the limb roots | **Iron Skean:** dark wood handle, iron hoops, darker blade |
+| 3 | **Elm Bow:** darker brown stave, leather binding on the lower limb | **Iron Skean:** dark wood handle, iron hoops, darker blade |
 | 4 | **Yew Bow:** new model with a thicker stave, dark belly and paler back | **Kern Skean:** new model with a deeper blade and spiral-cut handle |
-| 5 | **Kern Bow:** hide grip and dark knotwork bands on the limbs | **Barbed Skean:** three filed notches at the blade's root (close-up only), knotwork hoop |
-| 6 | **Holly Bow:** new model with a heavy stave, smoke-darkened holly, horn tips and carved limbs | **Bog-Iron Skean:** new model with a thick black blade, worn etching and bog-oak handle |
+| 5 | **Kern Bow:** hide grip and dark knotwork bands on the lower limb | **Barbed Skean:** three notches filed in the blade's back, halfway along (close-up only), knotwork hoop |
+| 6 | **Holly Bow:** new model with a heavy stave, smoke-darkened holly, horn tips and a carved lower limb | **Bog-Iron Skean:** new model with a thick, plain black blade and worn knotwork cut into the bog-oak handle |
 
 ## Mage
 
@@ -175,13 +175,13 @@ The Solasi are invented, so the staff and wand have **no period source**. Their 
 | 1 | **Driftwood Staff:** bleached wood, ring of bent root, cloudy shard tied with cord | **Driftwood Wand:** bleached twig, splinter bound in cord | **Tallow Lantern:** dented iron, one cracked pane, dripping stub |
 | 2 | **Ash Staff:** new model with a straight ash haft and iron ring | **Ash Wand:** new model with a turned rod and iron cage | **Horn Lantern:** new model with four yellowed horn panes |
 | 3 | **Rowan Staff:** redder dark wood, bronze ring | **Rowan Wand:** redder dark wood, bronze cage | **Bronze Lantern:** the frame turns to dull bronze |
-| 4 | **Ogham Staff:** new model with a thicker ring and a ladder of deep notches below it | **Ogham Wand:** new model with a notched rod and four-bar cage | **Ogham Lantern:** new model with notched corner posts and first starglass |
-| 5 | **Solasi Staff:** knotwork ring, dark glyph cloth under the collar | **Solasi Wand:** knotwork cage and glyph cloth | **Solasi Lantern:** knotwork corner posts, pierced base |
-| 6 | **Saffron Staff:** new model with a heavy double-strand ring; faded oat-coloured cloth, not orange | **Saffron Wand:** double-strand cage, oat cloth wrap | **Saffron Lantern:** double-strand frame; oat cloth tied to the cap |
+| 4 | **Ogham Staff:** new model with a thicker ring and a ladder of deep notches from 122 to 148 cm, leaving the top of the haft plain | **Ogham Wand:** new model with a plain four-bar cage and ogham strokes stitched into the wrap | **Ogham Lantern:** new model with notched corner posts and first starglass |
+| 5 | **Solasi Staff:** knotwork ring, dark glyph cloth under the collar | **Solasi Wand:** plain cage, dark glyph cloth wrap, knotwork cut into the butt | **Solasi Lantern:** knotwork corner posts, plain base |
+| 6 | **Saffron Staff:** new model with a heavy double-strand ring; faded oat-coloured cloth, not orange | **Saffron Wand:** double-strand cage, oat cloth wrap | **Saffron Lantern:** double-strand frame; oat cloth tied to the carrying ring |
 
 ## Rarity and mod marks
 
-The magic and rare positions below stay plain on every common weapon at every band. Rare items carry the magic trim as well. A unique's bespoke part stays inside the line's size box. The glyph is worn and dark at rest, and glows softly in a pale bone-white only while its tree's skill is used.
+The magic and rare positions below stay plain on every common weapon at every band, and this rule wins over the look tables. Rare items carry the magic trim as well. Where the ornament and the glyph share a spot, the glyph is cut into the ornament. A unique's bespoke part stays inside the line's size box. The glyph is worn and dark at rest, and glows softly in a pale bone-white only while its tree's skill is used.
 
 | Line | Magic trim (3 px: 5 cm across or 6.5 cm along an upright part) | Rare ornament (6 px: 10 cm across or 12.5 cm along) | Unique: where the bespoke part goes | Damage-type edge effect | +Skill glyph |
 | --- | --- | --- | --- | --- | --- |
@@ -189,10 +189,12 @@ The magic and rare positions below stay plain on every common weapon at every ba
 | Hand axe | Bronze collar under the head | Knotwork panel along the cheek | Beard or back of the head | Along the cutting edge | Centre of the cheek |
 | Targe | One bronze segment of rim | Knotwork plate round the boss | Boss | None | Leather above the boss |
 | Bow | Bronze band on the upper limb root | Carved panel above the grip | Limb tips | Last 10 cm of both limbs and the arrowhead | Belly of the upper limb |
-| Skeans | Blade root plate, 5 cm long | Etched panel, 12.5 cm along the blade | Pommel or blade back | Along the cutting edge | Flat of the blade |
+| Skeans | Blade root plate, 6.5 cm long | Etched panel, 12.5 cm along the blade | Pommel or blade back | Along the cutting edge | Flat of the blade |
 | Staff | Collar below the ring | Knotwork sleeve under the ring | Ring | Shard and inside of the ring | Haft just below the ring |
 | Wand | Collar below the cage | Knotwork cast over the whole 10 cm cage | Cage | Splinter | Rod, just above the wrap |
 | Lantern | Band round the cap | Pierced panel on the front frame | Cap and frame | None | Base rim, facing out |
+
+**The skeans' marks are often too small to see.** The blade is 3.6 cm wide, about 2 px, so both marks are at most 2 px across even side-on, below README rule 1. When the skeans point at the camera, the whole weapon shows only 2 to 9 px, and the plate and panel shrink to about 1 and 3 px. PROPOSED: accept this, judge them only where the blade shows (check 7), and let the label and tooltip carry rarity in the other facings.
 
 Effect colours follow [art direction](../../art/art-direction.md). In spec 0005's mod data, Fire, Frost and Lightning roll on every weapon line, and Chaos only on the bow and skeans. The targe and lantern take no added-damage mods, so they never show an edge effect. Added Physical damage shows nothing.
 
@@ -226,7 +228,7 @@ Effect colours follow [art direction](../../art/art-direction.md). In spec 0005'
 4. **Reach.** Swap band 1 for band 6 in every melee clip. Reach at the contact marker changes by no more than 1 cm between bands, and no clip that meets spec 0004's rule 3 today stops meeting it. `twohand_rising` is already 9 cm short ([#80](https://github.com/warrennufc/ArpgDevelopmentProject/issues/80)) and is not judged here.
 5. **Silhouette.** Shown black silhouettes in the idle hold at 8 facings, five people match each to one of the six labelled weapon setups. At least four of five are right for each setup in at least 6 of 8 facings.
 6. **Gaps.** At the same camera, at least 2 px of background shows through the staff ring on each side of the shard, and in the hand axe's notch when each faces the camera.
-7. **Rarity.** Common, magic and rare are told apart side by side at the game camera, and a colour pick finds no white, blue, yellow or amber-gold rarity tint on the mesh.
+7. **Rarity.** Common, magic and rare are told apart side by side at the game camera, and a colour pick finds no white, blue, yellow or amber-gold rarity tint on the mesh. The skeans are judged in the idle hold at 8 facings, and pass if the three can be told apart in at least 4. Every common mesh, at every band, is also checked for plain magic and rare positions.
 8. **Marks.** Added Fire shows on six lines and never on the targe or lantern. The glyph is dark at rest and lit during its tree's skill.
 9. **Budget and bones.** Each held mesh is 2,000 triangles or fewer, and no weapon adds a bone.
 10. **Clipping.** No weapon passes more than 1 cm into the body in stand, walk or run, on either hero.
@@ -243,6 +245,8 @@ Effect colours follow [art direction](../../art/art-direction.md). In spec 0005'
 | 4 | **Focus.** Spec 0005 names a lantern. Art's model is a 10.8 cm caged shard. The new shape is 7 cm taller, so its centre sits about 4 cm higher in the hold check. | Lantern | Art, Animation |
 | 5 | **Quiver.** The rig standard ties `Back_` quivers to the Chest item, so a Ranger in plate has a bow and no quiver. | Open question: tie it to the bow | Design, Art |
 | 6 | **Heroine's reach.** She is 10 cm shorter. All §5a reaches were measured on the male body, and the sparth's margins are 1 to 3 cm on two hits. | Constant weapon size | Animation, to measure |
+| 7 | **Hand axe grip.** Stand uses 18 cm from the butt (the sheet says 20), attacks use 7 cm and the script 12 cm. Spec 0004 locks the hand to `grip_main` in every clip. Seated at 18 cm, the attacks would lose up to 11 cm of reach, and they have only 5, 3 and 0 cm to spare. | `grip_main` at 7 cm. The hand slides up to 18 cm in stand, walk and run, as the sparth's lower hand already slides. Spec 0004 needs a line allowing it | Design, Animation |
+| 8 | **Staff ring.** In the board's stand hold the ring, built at 18.5 cm, sits in front of the hood and shoulder, so its hole does not show in the outline. | Size unchanged. The real hold should carry the ring clear of the shoulder; check 5 judges it | Animation |
 
 **Build notes for Art and Animation.** Measured mismatches to clear when each model is rebuilt.
 
@@ -252,7 +256,6 @@ Effect colours follow [art direction](../../art/art-direction.md). In spec 0005'
 | **Sparth hands.** The script seats the right hand at 109 cm with wraps at 105 and 113 cm. The current hold puts it at 123 cm. The hands are 42 cm apart, where the handling sheet says about 38. | The current hold | Art |
 | **Two bows.** The Ranger kit's bow is 160 cm (`MainHand_Longbow`). The holds use a 148 cm bow (`OffHand_Bow`). | 148 cm, one name to be agreed | Art, Animation |
 | **Two staffs.** The kit's staff is 189 cm with a ring head. The holds use a plain 194 cm pole. The hand is at 115 cm in one and 107 cm in the other. | 189 cm, hand at 107 cm | Art, Animation |
-| **Hand axe grip.** Stand uses 18 cm from the butt (the sheet says 20), attacks use 7 cm and the script 12 cm. | One long clear zone | Animation |
 | **Wand grip.** M's fist rule covers every weapon, while spec 0004 exempts the wand's pinch. | A handle that allows both | Animation |
 | **Triangles.** The rig standard says up to 2,000 and the overview 6,000. The built targe is already 2,220. | 2,000 | Art |
 | **Weapon scale.** Art direction says about 1.3 times real size. M later asked for realistic proportions. | Real size | Art |

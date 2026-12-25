@@ -52,8 +52,8 @@ What each armour base looks like, how it fits, and how it moves. The [README rul
 | 2 | Riveted Coif | Riveted Hauberk | Riveted Gauntlets | Riveted Greaves | Wayfarer: whole mail shirt, low iron skull, one lame a side. Trim: rivet-studded iron strips |
 | 3 | Ring Coif | Ring Hauberk | Ring Gauntlets | Ring Greaves | Same model, darker mail. Trim: a second row of heavy rings at the neck and sleeve ends replaces the strips |
 | 4 | Scale Coif | Scale Hauberk | Scale Gauntlets | Scale Greaves | Hardened: tall pointed skull, three lames, breast plate. Trim: iron scales on the shoulders and breast only |
-| 5 | Gallowglass Coif | Gallowglass Hauberk | Gallowglass Gauntlets | Gallowglass Greaves | Same model, mail in place of the scales, first knotwork cut into the lames |
-| 6 | Barrow-Iron Coif | Barrow-Iron Hauberk | Barrow-Iron Gauntlets | Barrow-Iron Greaves | Relic: near-black pitted iron, a 6 cm ridge on the skull, broader lames, worn knotwork on every plate |
+| 5 | Gallowglass Coif | Gallowglass Hauberk | Gallowglass Gauntlets | Gallowglass Greaves | Same model, mail in place of the scales, first knotwork cut into the lames, except the left shoulder's |
+| 6 | Barrow-Iron Coif | Barrow-Iron Hauberk | Barrow-Iron Gauntlets | Barrow-Iron Greaves | Relic: near-black pitted iron, a 6 cm ridge on the skull, broader lames, worn knotwork on every plate outside the section 8 zones |
 
 **Names against looks.** "Coif" names the mail hood, so mail must show below the iron on every one. "Hauberk" is the mail shirt, so from band 2 mail is always the largest visible surface. The Rusted Hauberk is the exception: a ruined one, with the mail mostly gone. "Greaves" are shin plates, so the shin plate is the main piece and the shoe is secondary. "Ring" and "Riveted" both describe ordinary mail, so only trim separates them.
 
@@ -84,8 +84,8 @@ What each armour base looks like, how it fits, and how it moves. The [README rul
 | 2 | Sealskin Hood | Sealskin Jerkin | Sealskin Bracers | Sealskin Boots | Wayfarer: short-haired grey-black sealskin, plain mantle |
 | 3 | Tanned Hood | Tanned Jerkin | Tanned Bracers | Tanned Boots | Same model in dark brown smooth hide, buckles for laces |
 | 4 | Boiled Hood | Boiled Jerkin | Boiled Bracers | Boiled Boots | Hardened: moulded stiff panels on chest, forearm, shin and crown, soft hide between |
-| 5 | Kern Hood | Kern Jerkin | Kern Bracers | Kern Boots | Same model, heavier shaggy mantle edge, first knotwork tooling |
-| 6 | Bog-Cured Hood | Bog-Cured Jerkin | Bog-Cured Bracers | Bog-Cured Boots | Relic: peat-black hide, fur collar, antler toggles, worn knotwork on every panel |
+| 5 | Kern Hood | Kern Jerkin | Kern Bracers | Kern Boots | Same model, heavier shaggy mantle edge, first knotwork tooling, outside the section 8 zones |
+| 6 | Bog-Cured Hood | Bog-Cured Jerkin | Bog-Cured Bracers | Bog-Cured Boots | Relic: peat-black hide, fur collar, antler toggles, worn knotwork on every panel outside the section 8 zones |
 
 **Names against looks.** Hardened leather was real armour elsewhere ([Boiled leather](https://en.wikipedia.org/wiki/Cuir_bouilli)), and one effigy shows elbow pieces "possibly of cuir-bouilli" ([History Ireland](https://www.originalsite.historyireland.com/?p=6261)). A "Boiled Hood" cannot be a fully hard hood: only the crown panel is hard. "Kern Boots" is a game need, not a period claim.
 
@@ -146,9 +146,9 @@ The main material keeps its section 2-4 outline, hems, coverage and motion for a
 | 3 | Sturdy | Wayfarer | Repairs gone; doubled seams, thicker straps |
 | 4 | Quilted | Hardened | Padded channels at collar, cuffs and lining edge |
 | 5 | Felted | Hardened | Channels replaced by dense matted wool, first knotwork |
-| 6 | Bound | Relic | Every seam bound in dark cord or hide, full worn knotwork; the section 8 zones stay plain |
+| 6 | Bound | Relic | Every seam bound in dark cord or hide, full worn knotwork |
 
-On an iron hat the word applies to its lining and cover: a Felted Kettle Hat has a felt cover on the brim's underside and band.
+At every band the section 8 zones stay plain. On an iron hat the word applies to its lining and cover: a Felted Kettle Hat has a felt cover on the brim's underside and band.
 
 ## 6. The Ember-Lit line
 
@@ -217,11 +217,11 @@ Torcs and rings have **no body mesh**, so they need only a floor model and an ic
 | Rings | 20 cm wide (12 px) with a 10 cm gem (6 px) | One worn iron band and claw for all five; only the gem changes |
 
 - **Cord Torc:** plaited cord with bone ends. **Iron Torc:** twisted dark bar with ball ends. **Antler Torc:** two tines bound at the back. **Ogham Torc:** flat ring with notched ogham strokes. **Gold Torc:** a thick tube with buffer ends, tarnished grey-gold, kept well away from orange. It borrows only the general form of the 1st century BC [Broighter collar](https://museum.ie/en-IE/Collections-Research/Collection/The-Treasury/Artefact/The-Broighter-Collar/26dc0a99-6da3-40a3-8ae1-78b0c6513dc5). Torcs were ancient by 1300, so they are found heirlooms.
-- **Ruby:** deep wine red, darker than telegraph red. **Sapphire:** dark blue. **Topaz:** pale straw, never amber. **Amethyst:** dark purple. **Diamond:** cloudy white. Each has a different cut (oval, square, long, six-sided, pointed), so colour is not the only cue.
+- **Ruby:** deep wine red, darker than telegraph red. **Sapphire:** dark blue. **Topaz:** clear lemon yellow, to match Lightning, well away from amber. **Amethyst:** dark purple. **Diamond:** cloudy white. Each has a different cut (oval, square, long, six-sided, pointed), so colour is not the only cue.
 
 ## 8. Rarity finish by slot
 
-These zones stay plain on a common item at every band, so trim is always a change. Upright sizes from README rule 1 apply: a band is 6.5 cm high (3 px) and an ornament 10 cm wide x 12.5 cm high (6 x 6 px). Accents are blackened bronze or pewter on metal and a paler dark thread on cloth and hide. Nothing emits.
+These zones stay plain on a common item at every band, so trim is always a change. This rule wins over every look table above: knotwork, tooling, stitching and quilting stop at the edge of a zone. A splint or riveted plate that is part of the base may cross one, but stays undecorated there. Upright sizes from README rule 1 apply: a band is 6.5 cm high (3 px) and an ornament 10 cm wide x 12.5 cm high (6 x 6 px). Accents are blackened bronze or pewter on metal and a paler dark thread on cloth and hide. Nothing emits.
 
 | Slot | Magic: one trim band, 6.5 cm high | Rare: that band plus one ornament, 10 x 12.5 cm |
 | --- | --- | --- |
