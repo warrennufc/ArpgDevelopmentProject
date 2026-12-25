@@ -64,13 +64,17 @@ const CLIP_DODGE := {"leap": &"leap", "dash": &"dash", "blink": &"blink"}
 const LAND_LAYER := {&"leap": &"dodge_leap_land", &"dash": &"dodge_dash_settle"}
 ## A step this close to a landing is part of it: the landing sound has the feet.
 const LAND_HAS_FEET := 0.05
-## Wind-up events and the event that ends each. Until then the sound is cut
-## short with the move, so a cancelled attack does not keep sounding.
+## Wind-up events and the events that end each. Until then the sound is cut
+## short with the move, so a cancelled attack does not keep sounding. A swing
+## that casts has no contact: its cast ends it.
 const WINDUPS := {
-	&"whoosh": &"contact",
-	&"bow:draw": &"bow:release",
-	&"cast:charge": &"cast",
+	&"whoosh": [&"contact", &"cast"],
+	&"bow:draw": [&"bow:release"],
+	&"cast:charge": [&"cast"],
 }
+## Wind-ups that may be split over clips: going on to a clip whose name starts
+## like this is no cancel, and the sound stays held.
+const HAND_OVER := {&"bow:draw": "bow_", &"cast:charge": "spell_"}
 ## Reported steps: ground speed from which they sound like a run, the speed
 ## above which the body was teleported, and seconds between steps of one foot.
 const RUN_SPEED := 3.0
@@ -135,9 +139,8 @@ var _dominant: Animation
 var _dominant_name: StringName = &""
 var _dominant_since := 0.0
 var _last_heard: Dictionary = {}
-## Wind-up sounds that a cancel would cut: [pool, voice, playback].
+## Wind-up sounds that a cancel would cut: [event, pool, voice, playback].
 var _windup: Array[Array] = []
-var _windup_event: StringName = &""
 var _ground_speed := 0.0
 var _last_place := Vector3.INF
 
@@ -176,9 +179,7 @@ func tick(delta: float) -> void:
 	var heaviest := _heaviest()
 	var next: Animation = null if heaviest < 0 else source.animation(heaviest)
 	if _dominant != null and _dominant != next:
-		if not _finish_dominant(delta) and not _draw_goes_on(heaviest):
-			cancel_windup()
-		_windup.clear()
+		_leave_windup(heaviest, _finish_dominant(delta))
 	elif heaviest >= 0 and source.restarted(heaviest):
 		cancel_windup()
 	if next != _dominant:
@@ -198,10 +199,10 @@ func clear_marker_cache() -> void:
 ## itself; call it when an attack is cancelled without another clip starting.
 func cancel_windup() -> void:
 	for held in _windup:
-		var voice: AudioStreamPlayer3D = held[1]
+		var voice: AudioStreamPlayer3D = held[2]
 		# A voice that was handed to a newer sound is no longer ours to stop.
-		if voice.playing and voice.get_stream_playback() == held[2]:
-			(held[0] as HitAudio).fade_out(voice)
+		if voice.playing and voice.get_stream_playback() == held[3]:
+			(held[1] as HitAudio).fade_out(voice)
 	_windup.clear()
 
 
@@ -310,9 +311,19 @@ func _finish_dominant(delta: float) -> bool:
 	return false
 
 
-## A bow draw often hands over to a hold or release clip: that is no cancel.
-func _draw_goes_on(next: int) -> bool:
-	return _windup_event == &"bow:draw" and next >= 0 and source.clip_name(next).begins_with("bow_")
+## The heard clip gave way to another: fades the wind-ups it cut short.
+func _leave_windup(next: int, ran_out: bool) -> void:
+	var going_on: Array[Array] = []
+	var cut: Array[Array] = []
+	for held in _windup:
+		var prefix: String = HAND_OVER.get(held[0], "")
+		if prefix != "" and next >= 0 and source.clip_name(next).begins_with(prefix):
+			going_on.append(held)
+		elif not ran_out:
+			cut.append(held)
+	_windup = cut
+	cancel_windup()
+	_windup = going_on
 
 
 func _follow(index: int, delta: float, heard: bool) -> void:
@@ -390,8 +401,7 @@ func _fire_span(
 func _fire(track: Track, index: int, clip: StringName, late: float) -> void:
 	var event := track.events[index]
 	event_fired.emit(event, clip, track.marked[index], late)
-	if WINDUPS.get(_windup_event) == event:
-		_windup.clear()
+	_windup = _windup.filter(func(held: Array) -> bool: return event not in WINDUPS[held[0]])
 	if track.covered[index]:
 		return
 	var heard_at: float = _last_heard.get(event, -INF)
@@ -415,8 +425,7 @@ func _play(event: StringName, clip: StringName, at: Vector3, pitch: float) -> vo
 	if event in GROUND_EVENTS and probe != null:
 		surface = SurfaceProbe.sound_surface(probe.surface_at(at), wetness >= 0.5)
 	if WINDUPS.has(event):
-		_windup.clear()
-		_windup_event = event
+		_windup = _windup.filter(func(held: Array) -> bool: return held[0] != event)
 	for key in keys_for(event, clip, surface):
 		var pool := world_audio if sfx.bus_for(key) == AudioMix.WORLD else combat_audio
 		var voice := pool.play(key, at, pitch)
@@ -424,7 +433,7 @@ func _play(event: StringName, clip: StringName, at: Vector3, pitch: float) -> vo
 			continue
 		sound_started.emit(key, event)
 		if WINDUPS.has(event):
-			_windup.append([pool, voice, voice.get_stream_playback()])
+			_windup.append([event, pool, voice, voice.get_stream_playback()])
 
 
 func _measure_speed(delta: float) -> void:

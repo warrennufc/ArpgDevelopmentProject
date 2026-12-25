@@ -88,6 +88,47 @@ func test_a_cancelled_swing_fades_out() -> void:
 	await _check_cancel(&"axe", "whoosh", "contact", &"whoosh_axe")
 
 
+## Spec 0004 casts the staff out of a swing.
+func test_a_cancelled_staff_swing_fades_the_hum_too() -> void:
+	bridge.weapon = &"staff"
+	var markers := {"cast:charge": 0.02, "whoosh": 0.06, "cast": 0.6}
+	_add_clip(&"attack", _clip(1.0, markers, false))
+	_add_clip(&"roll", _clip(1.0, {}, false))
+	player.play(&"attack")
+	_step(6)
+	player.play(&"roll", 0.1)
+	_step()
+	assert_eq(heard, _keys([&"staff_hum", &"whoosh_staff"]))
+	assert_eq(bridge.combat_audio._fades.size(), 2, "both wind-up sounds fade")
+
+
+func test_a_cast_ends_the_staff_swing() -> void:
+	bridge.weapon = &"staff"
+	var markers := {"cast:charge": 0.02, "whoosh": 0.06, "cast": 0.1}
+	_add_clip(&"attack", _clip(1.0, markers, false))
+	_add_clip(&"roll", _clip(1.0, {}, false))
+	player.play(&"attack")
+	_step(8)
+	player.play(&"roll", 0.1)
+	_step()
+	assert_true(bridge.combat_audio._fades.is_empty(), "the bolt had already left")
+
+
+func test_a_split_staff_windup_is_held_until_it_casts_or_is_cancelled() -> void:
+	bridge.weapon = &"staff"
+	_add_clip(&"spell_enter", _clip(0.3, {"cast:charge": 0.02}, false))
+	_add_clip(&"spell_cast", _clip(1.0, {"cast": 0.5}, false))
+	_add_clip(&"roll", _clip(1.0, {}, false))
+	player.play(&"spell_enter")
+	_step(10)
+	player.play(&"spell_cast")
+	_step(3)
+	assert_true(bridge.combat_audio._fades.is_empty(), "handing over is no cancel")
+	player.play(&"roll")
+	_step()
+	assert_eq(bridge.combat_audio._fades.size(), 1, "the dodge still cuts the hum")
+
+
 func test_a_released_attack_keeps_its_sound() -> void:
 	bridge.weapon = &"bow"
 	_attack_then_roll("bow:draw", "bow:release", 0.2, 14)
