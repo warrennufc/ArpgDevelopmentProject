@@ -69,7 +69,7 @@ Base rules: the core fundamentals, `docs/design/fundamentals/` in [PR #149](http
 | Damage taken | Shock (+5% a stack, 3 stacks, 3 s), Wither and every "bonus damage taken" on a skill add together, after Armor |
 | Damage over time | Fixed when it lands: after multipliers, before crit. Bonus damage over time multiplies it once more. Ticks every 0.5 s, cannot crit, be dodged or blocked. Bleed also skips Armor. One Bleed and one Ignite per target: **the strongest stays, meaning the one with most damage left to deal** |
 | Defaults | Bleed 60% and Ignite 80% of the hit over 4 s, Wither 15% a stack over 5 s, 5 separate stacks. Bleed doubles while the target moves. **A skill that states its own % SP uses that instead**; every Bleed and Ignite here does |
-| Mobs | Normal mob: 80 × 1.04^(L−1) × (1 + 0.035 × (L−1)) life. Boss: 25 times that |
+| Mobs | Normal mob: 80 × 1.04^(L−1) × (1 + 5% a level from 1 to 30, then 2% a level to 60) life. Boss: 25 times that |
 
 **What #149 does not have, added here (PROPOSED):**
 
@@ -91,12 +91,11 @@ Base rules: the core fundamentals, `docs/design/fundamentals/` in [PR #149](http
 
 ## Where this differs from #149
 
+#149 has taken over four proposals from the simulation of these trees: the `skill` row (1.3 / 1.9 / 2.45 / 2.5 / 2.6 / 2.6), mob life at +5% a level to 30 and then +2% to 60, a boss that takes 85% of every damage type, and an average Mage with half of spec 0005's spell damage. Still open:
+
 | Topic | #149 | Here | Recommendation |
 | --- | --- | --- | --- |
-| Skill budget (`skill`) | 1.25 / 1.55 / 1.85 / 2.15 / 2.4 / 3.2 at levels 1 / 15 / 30 / 45 / 60 / 100 | 1.34 / 1.92 / 2.44 / 2.46 / 2.61 / 2.55 | #149 takes 1.3 / 1.9 / 2.45 / 2.5 / 2.6 / 2.6. Reasons in [balance.md](balance.md) |
-| Mob life slope | +3.5% a level to 60 | Kills are about 20% quicker than in its tables in acts 1 to 3 | +5% a level to 30, then +2% to 60. Same life at level 60 |
-| Mage spell damage on gear | +65% at level 60, for the Mage only | Puts the Mage 19% ahead on bosses and 17% on packs. These trees are tuned for half of it | Halve it, as #149's own risk 4 proposes for spec 0005. **The class balance targets below are met only if that change lands** |
-| Boss mitigation | Takes 85% Physical, 100% of the rest | A tax of 10 to 15% on Warrior and Ranger, 2 to 5% on the Mage | Boss takes 85% of every type |
+| Mage spell damage on gear | Assumes half of what spec 0005 has today (+33% instead of +65% at level 60) | Tuned for that half. With 0005 as written the Mage is 19% ahead on bosses and 17% on packs | Change spec 0005 (PR #51). **The class balance targets below are met only if that lands** |
 | Mob Armor | One flat "physical taken" % per role | Armoured mob uses the Armor curve | Keep the flat % for ordinary roles and give the Armoured mob an Armor rating. A flat % treats every hit alike, so heavy skills would have no purpose |
 | Mob Dodge | Mobs never dodge | Nimble has 20% | Allow it for this one mob, plain roll, never against heavy hits or areas. If not, drop Nimble: no skill depends on it |
 | Block above the curve | 90% cap | Hold the Line blocks every front hit for 2 s | Treat it as a state a skill gives, not as Block points |
@@ -145,7 +144,7 @@ Buffs and passives have caps, because they multiply everything:
 | Seconds to kill a normal mob and a boss | #149's bands per act |
 | Skill that hits two or more, by act 4 | pressed at least every 6 s, every build |
 
-Both class targets are met at levels 10, 30 and 60 with the Mage's spell damage on gear halved, and missed without that change. Met and missed targets are listed in [balance.md](balance.md).
+Both class targets are met at levels 10, 30 and 60 with #149's average hero, whose Mage gear has half of spec 0005's spell damage. With spec 0005 as written they are missed. Met and missed targets are listed in [balance.md](balance.md).
 
 ## Rules every skill follows
 

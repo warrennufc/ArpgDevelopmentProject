@@ -55,7 +55,7 @@ import re
 import sys
 from pathlib import Path
 
-from skill_data import (BOSS_LIFE, CLASSES, DOCS, HERO, HERO_LEVELS, POINT, PROPOSED_SLOPE, REFERENCE, SETUP, WEAPON,
+from skill_data import (BOSS_LIFE, CLASSES, DOCS, HERO, HERO_LEVELS, LIFE_SLOPE, POINT, REFERENCE, SETUP, WEAPON,
                         WINDOW, load)
 from skill_fight import Fight
 
@@ -77,7 +77,7 @@ OWN = {"sparth": ("armor", 1), "axe_targe": ("armor", 1.47), "bow": ("dodge", 1)
 BLOCK = 0.9 * 26 / (26 + 60)
 ACTS = {8: "1", 23: "2", 38: "3", 53: "4"}  # middle level of each act, #149
 BANDS = {"1": (2.4, 3.5, 60, 120), "2": (2.4, 3.5, 60, 120), "3": (2.2, 3.2, 60, 120), "4": (2.0, 3.0, 60, 150)}
-HALF = {"opts": {"spell": 0.5}.items()}  # staff spell damage not doubled, the change #149 proposes
+FULL = {"opts": {"spell": 2}.items()}  # spell damage on Mage gear as spec 0005 has it today; #149 assumes half
 ONE_SKILL = {"blood_up", "called_stroke", "smoke_and_shadow", "first_frost"}  # bonuses that reach one skill, or basics only
 # Words of the simulation's code that are not talents; any other lower-case word there must be an id of a class file.
 VOCABULARY = set("""actives acts aim armoured average bar basic bleed boss build builds cancel chaos class condition defence design
@@ -90,14 +90,9 @@ MARK = ("<!-- report:start -->", "<!-- report:end -->")
 
 def mob_life(level):
     """A normal chaser of PR #149."""
-    extra = 0.035 * min(level - 1, 59) + 0.16 * max(0, level - 60)
+    extra = (LIFE_SLOPE[0] * min(level - 1, 29) + LIFE_SLOPE[1] * min(max(0, level - 30), 30) +
+             LIFE_SLOPE[2] * max(0, level - 60))
     return 80 * 1.04 ** (level - 1) * (1 + extra)
-
-
-def proposed_factor(level):
-    """Mob life with PROPOSED_SLOPE over #149's, levels 1 to 60."""
-    ours = 1 + PROPOSED_SLOPE[0] * min(level - 1, 29) + PROPOSED_SLOPE[1] * max(0, level - 30)
-    return ours / (1 + 0.035 * (level - 1))
 
 
 def build_at(data, cls, name, level):
@@ -317,8 +312,8 @@ class Report:
         self.lines += [f"### {title}", ""] + ([note, ""] if note else [])
         self.lines += ["| " + " | ".join(r) + " |" for r in [head, ["---"] * len(head)] + rows] + [""]
 
-    def verdict(self, target, met, value, half=""):
-        self.verdicts.append([target, "met" if met else "**missed**", value, half])
+    def verdict(self, target, met, value, full=""):
+        self.verdicts.append([target, "met" if met else "**missed**", value, full])
 
     def at(self, level):
         return [b for b in self.builds if b["level"] == level]
@@ -335,23 +330,23 @@ class Report:
         out, index = {}, []
         for n, title, limit in ((1, "Boss damage per second", 10), (5, "Pack damage per second", 15)):
             runs = {lv: self.relative(lv, n=n) for lv in LEVELS}
-            half = {lv: self.relative(lv, n=n, **HALF) for lv in LEVELS}
+            full = {lv: self.relative(lv, n=n, **FULL) for lv in LEVELS}
             great = self.relative(60, n=n, gear="great")
             rows = [[f"**{c.capitalize()}**", "mean"] + [f"**{runs[lv][1][c]:.0f}**" for lv in LEVELS] +
-                    [f"**{x[1][c]:.0f}**" for x in (great, half[60])] for c in CLASSES]
+                    [f"**{x[1][c]:.0f}**" for x in (great, full[60])] for c in CLASSES]
             rows += [[b["build"], LEADS[b["build"]]] + [f"{runs[lv][0][b['build']]:.0f}" if b["build"] in runs[lv][0]
-                      else "" for lv in LEVELS] + [f"{x[0][b['build']]:.0f}" for x in (great, half[60])]
+                      else "" for lv in LEVELS] + [f"{x[0][b['build']]:.0f}" for x in (great, full[60])]
                      for b in self.at(60)]
             self.table(f"{title}, 100 = mean of the three classes",
-                       ["Build", "Tree"] + [f"Level {lv}" for lv in LEVELS] + ["60, great gear", "60, spell damage "
-                       "halved"], rows, ("One target that takes every damage type in full, 120 s" if n == 1 else
+                       ["Build", "Tree"] + [f"Level {lv}" for lv in LEVELS] + ["60, great gear", "60, spec 0005 "
+                       "as written"], rows, ("One target that takes every damage type in full, 120 s" if n == 1 else
                        "Five enemies that never die, 120 s") + ", average gear.")
             for lv in LEVELS:
-                worst = [max(x[lv][1].items(), key=lambda kv: abs(kv[1] - 100)) for x in (runs, half)]
+                worst = [max(x[lv][1].items(), key=lambda kv: abs(kv[1] - 100)) for x in (runs, full)]
                 self.verdict(f"{title}, level {lv}: classes within ±{limit}%", abs(worst[0][1] - 100) <= limit,
                              f"{worst[0][0]} {worst[0][1]:.0f}", f"{worst[1][0]} {worst[1][1]:.0f}" +
                              ("" if abs(worst[1][1] - 100) <= limit else ", **missed**"))
-            index += [[c.capitalize(), "boss" if n == 1 else "pack"] + [f"{runs[lv][1][c]:.0f} / **{half[lv][1][c]:.0f}**"
+            index += [[c.capitalize(), "boss" if n == 1 else "pack"] + [f"{full[lv][1][c]:.0f} / **{runs[lv][1][c]:.0f}**"
                       for lv in LEVELS] for c in CLASSES]
             out[n] = runs
         self.index = index
@@ -432,7 +427,7 @@ class Report:
                    "One mob, basics alone", "Pack of 5"], rows, "Average damage, so a kill can take part of a hit.")
         self.verdict("Level 1 mob, core and basics: 2.5 to 4 s", 2.45 <= min(times) and max(times) <= 4.05,
                      f"{min(times):.1f} to {max(times):.1f} s")
-        rows, seen, halved = [], {act: [] for act in BANDS}, {act: [] for act in BANDS}
+        rows, seen, full = [], {act: [] for act in BANDS}, {act: [] for act in BANDS}
         for name, cls in self.names():
             row = [name]
             for lv, act in ACTS.items():
@@ -441,8 +436,8 @@ class Report:
                      Fight(self.data, b, n=5, life=life).run().done,
                      Fight(self.data, b, n=1, life=life * BOSS_LIFE, boss=True, foe="boss").run().done]
                 seen[act].append(t)
-                halved[act].append([life / Fight(self.data, b, **HALF).run().dps, 0, 0, Fight(
-                    self.data, b, n=1, life=life * BOSS_LIFE, boss=True, foe="boss", **HALF).run().done])
+                full[act].append([life / Fight(self.data, b, **FULL).run().dps, 0, 0, Fight(
+                    self.data, b, n=1, life=life * BOSS_LIFE, boss=True, foe="boss", **FULL).run().done])
                 row.append(f"{t[0]:.1f} / {t[1]:.1f} / {t[2]:.1f} / {t[3]:.0f}")
             b = build_at(self.data, cls, name, 60)
             t = [Fight(self.data, b, "great", n, mob_life(60)).run().done for n in (1, 5)]
@@ -452,27 +447,21 @@ class Report:
         mean = [" / ".join(f"{sum(t[i] for t in seen[a]) / len(seen[a]):.{0 if i == 3 else 1}f}" for i in range(4))
                 for a in BANDS]
         rows += [["**Mean**"] + [f"**{x}**" for x in mean] + [""], ["#149 band"] + band + [""]]
-        for name, times_of, slope in (("Mean with spell damage halved", halved, False), ("Mean with our mob life slope",
-                                      seen, True), ("Mean with both", halved, True)):
-            fixed = []
-            for lv, act in ACTS.items():
-                by = proposed_factor(lv) if slope else 1
-                run, boss = ([t[i] * by for t in times_of[act]] for i in (0, 3))
-                low, high, first, last = BANDS[act]
-                ok = [self.inside(*x) for x in ((run, low, high), (boss, first, last))]
-                fixed.append(f"{sum(run) / len(run):.1f} / / / {sum(boss) / len(boss):.0f}; inside: {ok[0]} and "
-                             f"{ok[1]} of {len(run)}")
-            rows += [[name] + fixed + [""]]
+        fixed = []
+        for act, (low, high, first, last) in BANDS.items():
+            run, boss = ([t[i] for t in full[act]] for i in (0, 3))
+            fixed.append(f"{sum(run) / len(run):.1f} / / / {sum(boss) / len(boss):.0f}; inside: "
+                         f"{self.inside(run, low, high)} and {self.inside(boss, first, last)} of {len(run)}")
+        rows += [["Mean with spec 0005's Mage gear as written"] + fixed + [""]]
         self.table("Seconds to kill, #149's mob life: normal mob in a running rotation / normal mob fresh / pack of 5 "
                    "fresh / boss", ["Build"] + [f"Act {a}, level {lv}" for lv, a in ACTS.items()] +
                    ["60, great gear: mob / pack / boss"], rows, "Running: life ÷ damage per second, the way #149's quick "
                    "column counts. Fresh: every skill ready, standing next to a tight pack, capstones saved. The boss "
-                   "takes 85% Physical damage. Our slope: +5% life a level up to 30, then +2% up to 60, instead of "
-                   "+3.5% throughout; both end at the same life at level 60.")
+                   "takes 85% of every damage type.")
         for act, (low, high, first, last) in BANDS.items():
             for i, what, a, b in ((0, "normal mob", low, high), (3, "boss", first, last)):
                 said, met = [], []
-                for v in ([t[i] for t in seen[act]], [t[i] for t in halved[act]]):
+                for v in ([t[i] for t in seen[act]], [t[i] for t in full[act]]):
                     met.append(self.inside(v, a, b) == len(v))
                     said.append(f"{min(v):.{0 if i else 1}f} to {max(v):.{0 if i else 1}f} s, {self.inside(v, a, b)} of "
                                 f"{len(v)} builds inside")
@@ -583,12 +572,11 @@ class Report:
         rows = []
         for b in self.at(60):
             base = Fight(self.data, b).run().dps
-            row = [f"{Fight(self.data, b, foe=foe).run().dps / base:.0%}" for foe in ("boss", "armoured", "nimble",
-                                                                                     "resistant")]
+            row = [f"{Fight(self.data, b, foe=foe).run().dps / base:.0%}" for foe in ("armoured", "nimble", "resistant")]
             rows.append([b["build"]] + row + ["77%"])
-        self.table("Damage left against special enemies, level 60, one target", ["Build", "#149 boss (85% Physical "
-                   "taken)", "Armoured", "Nimble", "Resistant to the build's main element", "Warded"], rows, "Warded: 30% "
-                   "more to chew through. No rotation leaves the 4 s gap that refills the barrier, so it is the same for "
+        self.table("Damage left against special enemies, level 60, one target", ["Build", "Armoured",
+                   "Nimble", "Resistant to the build's main element", "Warded"], rows, "Warded: 30% more to "
+                   "chew through. No rotation leaves the 4 s gap that refills the barrier, so it is the same for "
                    "all while in reach.")
 
     def core_slot(self):
@@ -618,8 +606,7 @@ class Report:
                  ("Light weapons' skill time paid at their real basic damage", {"opts": {"light": 1}.items()}),
                  ("Warriors attack 85% of the time, others all", {"opts": {"walk": 0.85}.items()}),
                  ("Basics hit one enemy only", {"opts": {"solo_basic": 1}.items()}),
-                 ("Mage spell damage on gear halved", HALF),
-                 ("Every enemy takes 85% Physical, as #149's boss", {"foe": "boss"}),
+                 ("Mage spell damage on gear as in spec 0005 today", FULL),
                  ("Great gear", {"gear": "great"})]
         base = {n: self.relative(60, n=n)[1] for n in (1, 5)}
         rows = []
@@ -646,9 +633,9 @@ class Report:
         self.basics(), self.core_slot(), self.sensitivity()
         body, self.lines = self.lines, []
         self.table("Class index by level", ["Class", "Fight"] + [f"Level {lv}" for lv in LEVELS], self.index, "100 = mean "
-                   "of the three classes, average gear. First #149's gear as written, then in bold with its Mage spell "
-                   "damage halved, the case these trees are tuned for.")
-        self.table("Targets", ["Target", "Result", "Worst case", "With Mage spell damage on gear halved"], self.verdicts)
+                   "of the three classes, average gear. First with spec 0005's spell damage on Mage gear as it is "
+                   "written, then in bold with #149's hero, who has half of it, the case these trees are tuned for.")
+        self.table("Targets", ["Target", "Result", "Worst case", "With spec 0005's Mage gear as written"], self.verdicts)
         return "\n".join(self.lines + body).rstrip()
 
 

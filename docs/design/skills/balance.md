@@ -2,23 +2,23 @@
 
 Owner: Design · Status: **PROPOSED**. Every number comes from a simulation, none from play. Rules and targets: [README.md](README.md). The average hero, mob life and time bands are those of the core fundamentals, PR #149, also PROPOSED.
 
-**The class targets are met only if the Mage's spell damage on gear is halved** (+65% at level 60 in #149; its own risk 4 proposes the cut for spec 0005). The trees are tuned for that case. Without it the Mage is 19% ahead on level 60 bosses.
+**The class targets rest on one change to spec 0005: half the spell damage on Mage gear.** #149's average hero already assumes it (+33% at level 60, PROPOSED); spec 0005 (PR #51) still gives +65%. The trees are tuned for the half. With 0005 as written the Mage is 19% ahead on level 60 bosses.
 
 ## The nine trees side by side
 
-For the build that leads with the tree, level 60, average gear. 100 is the mean of the three classes. Boss and pack: with spell damage halved, in brackets with #149's gear as written. "Skill budget" is the full rotation ÷ #149's plain basic attack; its goal is 2.4.
+For the build that leads with the tree, level 60, average gear. 100 is the mean of the three classes. Boss and pack: #149's average hero, in brackets with spec 0005's Mage gear as written. "Skill budget" is the full rotation ÷ #149's plain basic attack; its goal is 2.6.
 
 | Class | Tree (build) | Role | Boss | Pack | Skill budget | Hits survived | Control | Range | Mobility | Weakness |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Warrior | Bulwark (Gatekeeper) | Holds the front, answers blows | 85 (80) | 84 (80) | 2.16 | 40 | Stagger, pull | 2.5 m | Shield Rush 7 m, Leap | Hits from behind, slow on wide packs |
-| Warrior | Ravager (Reaper) | Clears packs | 93 (88) | 123 (116) | 2.38 | 20 | Knock-through only | 2.5 m | Headlong 8 m, Leap | No block, long commitments |
-| Warrior | Warcry (Muster) | Burst windows | 96 (90) | 111 (105) | 2.44 | 21 | Stagger, cower, flee, weaker enemies | 2.5 m, shouts 4 to 6 m | Charge 8 m, Leap | Flat between shouts |
+| Warrior | Bulwark (Gatekeeper) | Holds the front, answers blows | 84 (80) | 84 (79) | 2.16 | 40 | Stagger, pull | 2.5 m | Shield Rush 7 m, Leap | Hits from behind, slow on wide packs |
+| Warrior | Ravager (Reaper) | Clears packs | 93 (88) | 122 (115) | 2.38 | 20 | Knock-through only | 2.5 m | Headlong 8 m, Leap | No block, long commitments |
+| Warrior | Warcry (Muster) | Burst windows | 95 (90) | 111 (105) | 2.44 | 21 | Stagger, cower, flee, weaker enemies | 2.5 m, shouts 4 to 6 m | Charge 8 m, Leap | Flat between shouts |
 | Ranger | Hunter (Lane Warden) | Long-range single target | 106 (100) | 99 (93) | 2.88 | 16 | Root, slow | 12 to 14 m | Dash, shoots on the run | Packs before level 30, being surrounded |
-| Ranger | Rogue (In and Out) | Takes one enemy apart | 96 (90) | 87 (82) | 2.59 | 17 | None but hiding | 1.3 m | Step 6 m and back, Dash | Armour, packs |
+| Ranger | Rogue (In and Out) | Takes one enemy apart | 95 (90) | 87 (82) | 2.59 | 17 | None but hiding | 1.3 m | Step 6 m and back, Dash | Armour, packs |
 | Ranger | Saboteur (Powder and Wire) | Prepares ground | 103 (97) | 88 (83) | 2.79 | 16 | Root, slow, gather, push | 10 m | Dash | Bosses at level 30, drops without warning |
-| Mage | Fire (Long Burn) | Lasting ground damage | 108 (119) | 107 (117) | 2.74 | 17 | None | 9 to 12 m | Blink | One Fire-resistant enemy |
-| Mage | Frost (Icebreaker) | Control and protection | 109 (121) | 84 (94) | 2.79 | 15 | Slow, Freeze | 12 m, Hoar Ring 5 m | Blink | Lowest Mage pack damage |
-| Mage | Storm (Stormglass) | Chains and reactions | 104 (116) | 120 (133) | 2.67 | 18 | Short Stun | 9 to 12 m | Blink | Constant pressure on the Barrier |
+| Mage | Fire (Long Burn) | Lasting ground damage | 108 (119) | 107 (117) | 2.79 | 17 | None | 9 to 12 m | Blink | One Fire-resistant enemy |
+| Mage | Frost (Icebreaker) | Control and protection | 109 (121) | 84 (94) | 2.80 | 15 | Slow, Freeze | 12 m, Hoar Ring 5 m | Blink | Lowest Mage pack damage |
+| Mage | Storm (Stormglass) | Chains and reactions | 104 (116) | 120 (134) | 2.68 | 18 | Short Stun | 9 to 12 m | Blink | Constant pressure on the Barrier |
 
 ## The skill budget against #149
 
@@ -28,52 +28,44 @@ For the build that leads with the tree, level 60, average gear. 100 is the mean 
 | --- | --- | --- | --- | --- | --- | --- |
 | Warrior | 1.54 | 1.83 | 2.40 | 2.31 | 2.36 | 2.25 |
 | Ranger | 1.22 | 2.07 | 2.55 | 2.57 | 2.71 | 2.54 |
-| Mage | 1.24 | 1.85 | 2.38 | 2.49 | 2.74 | 2.87 |
-| **Mean** | **1.34** | **1.92** | **2.44** | **2.46** | **2.61** | **2.55** |
-| #149 | 1.25 | 1.55 | 1.85 | 2.15 | 2.40 | 3.20 |
-| Difference | +7% | +24% | +32% | +14% | +9% | −20% |
-| **#149 should use** | **1.3** | **1.9** | **2.45** | **2.5** | **2.6** | **2.6** |
+| Mage | 1.24 | 1.85 | 2.39 | 2.51 | 2.77 | 2.90 |
+| **Mean** | **1.34** | **1.92** | **2.45** | **2.46** | **2.61** | **2.56** |
+| #149 | 1.30 | 1.90 | 2.45 | 2.50 | 2.60 | 2.60 |
+| Difference | +3% | +1% | 0% | −1% | +1% | −1% |
 
-**Levels 1, 45 and 60 fit on average. Levels 15 and 30 do not, and we keep our numbers.** #149 draws a nearly straight line. A real hero climbs in a curve: one skill at level 1, four by level 10, five with a capstone at 30. After that the bar is full, and points add variety more than damage.
+**The two agree, because #149 took its row from these trees.** So the match shows that both pages describe the same hero, not that the numbers are right. Only the Warrior at level 1 is outside ±15% (1.54 against 1.3), because Momentum starts at once.
 
-No shared lever bends that curve. The 25% SP per second of cooldown, rank growth and the tree caps move every level at once. Cutting enough to reach 1.85 at level 30 would drop level 60 to about 2.0. It would also hurt the feel: against the same hero's own basics, passives and Momentum included, a level 30 Warrior's rotation is worth 1.87. Cut by a quarter, it would be about 1.4 for pressing five keys. New skills should feel strong when they arrive, so the mobs should follow the hero.
+A hero climbs in a curve: one skill at level 1, four by level 10, five with a capstone at 30. After that the bar is full, and points add variety more than damage. #149's mob life follows the same curve, +5% a level to 30 and then +2% to 60.
 
-**What makes the kill times fit:**
-
-1. The `skill` row above, so that #149's quick formula describes the hero we have.
-2. Mob life +5% a level up to 30, then +2% up to 60, instead of +3.5% throughout. Life at level 60 is the same.
-3. Spell damage on Mage gear halved.
-
-With 2 and 3, all twelve builds are inside #149's bands in all four acts, for mobs and bosses, except one act 1 mob: Muster at 2.3 s against 2.4. The means are 2.6 to 2.7 s a mob and 72 to 74 s a boss. #149's own `simulate.gd` still has to be run. With 3 alone, acts 1 to 3 stay a little quick.
+**Kill times.** All twelve builds are inside #149's bands in all four acts, for mobs and bosses, except one act 1 mob: Muster at 2.3 s against 2.4. The means are 2.6 to 2.7 s a mob and 76 to 78 s a boss. The boss takes 85% of every damage type. #149 also ran its own simulation with these values and reports that all its targets hold; it uses the average rotation, not the single trees.
 
 ## What the numbers say
 
-- **With the gear change, the classes are level at 10, 30 and 60:** bosses 91 to 108, packs 88 to 115. The tightest are the Mage at level 10 (91 on a boss) and the Warrior at level 10 (115 on a pack, right on the limit).
-- **The Mage is ahead because of gear, not trees.** #149 gives only the Mage extra damage from gear: +28% at level 15, +65% at 60, +140% at 100. Tuning the trees down to the full bonus would sink him at level 10, where he is already the lowest on bosses.
-- **#149's boss is hard on weapons.** It takes 85% Physical and everything else in full, so Warriors lose 13 to 15% and Mages 2 to 5%. The index above leaves this out. On such a boss the Mage gains another 7 points.
+- **The classes are level at 10, 30 and 60:** bosses 91 to 108, packs 88 to 115. The tightest are the Mage at level 10 (91 on a boss) and the Warrior at level 10 (115 on a pack, right on the limit).
+- **With spec 0005 as written the Mage is ahead because of gear, not trees.** Only the Mage gets extra damage from gear: +28% at level 15, +65% at 60, +140% at 100, twice what #149 assumes. Tuning the trees down to the full bonus would sink the Mage at level 10, already the lowest class on bosses there.
 - **Early packs belong to the Warrior.** The Sparth's basic attack hits everything in its arc (spec 0002, decided) while an arrow stops at the first body. Cleave and Reaper's Spin are priced under budget for it, the Ranger's pack skills over it.
-- **Great gear no longer deletes a pack in one press.** With #149's steeper mob life, a level 60 pack takes 2 to 5 s in great gear and 3 to 7 s in average gear (act 4). Single mobs in great gear die in 1 to 2 s.
+- **Great gear no longer deletes a pack in one press.** A level 60 pack takes 2 to 5 s in great gear, and an act 4 pack 3 to 9 s in average gear. Single mobs in great gear die in 1 to 2 s.
 - **Every build hits groups by act 4.** At level 45 the slowest presses a skill that hits two or more every 3.4 s. At level 60 it is Shield and Drum, every 4.6 s, and it leans on Hold the Line.
 - **The core skill is still the best boss button** for builds that leave it off the bar: +5 to +21% on a boss, −5 to +14% on a pack. That is fine for a swap before a boss, but Muster gains on both by dropping Gallowglass Charge, so that bar pays for its mobility. In place of Battle Shout the core changes −6 to +5% on a boss and loses 5 to 15% on a pack.
 - **Special enemies.** Armoured ones take 30 to 33% off a Warrior and 23 to 39% off a Ranger, Resistant ones 15 to 27% off a Mage. The Mage has the easiest special enemies.
 
 ## Targets missed
 
-1. **Without the gear change:** Mage 119 on level 60 bosses (limit 110) and 117 on packs (115), Ranger 84 on level 30 packs (85).
-2. **Skill budget at levels 15 and 30**, for the Warrior at level 1 (Momentum starts at once), for Ranger and Mage at 45 (2.57 and 2.49, limit 2.47), and for most at 100: see above.
-3. **Kill times in #149's bands as written:** normal mobs too quick in acts 1 to 3 (means 2.3, 2.1 and 2.2 s), bosses under 60 s for most Mage builds from act 2 (47 to 59 s) and two Ranger builds (58 s). The changes above are the fix.
+1. **With spec 0005's Mage gear as written:** Mage 119 on level 60 bosses (limit 110) and 117 on packs (115), Ranger 84 on level 30 packs (85). Three Mage builds also kill act 2 mobs too quickly.
+2. **Skill budget at level 1** for the Warrior: 1.54 against 1.3, 18% over.
+3. **One kill time:** Muster takes 2.3 s for an act 1 mob, against 2.4.
 4. **Level 1 kill times:** 2.4 s with the Sparth and 4.2 s with wand + focus, against 2.5 to 4 s.
-5. **Level 10 packs:** Muster 3.5 s against 5 s. Walking up to the pack is left out.
+5. **Level 10 packs:** Muster 4.3 s against 5 s. Walking up to the pack is left out.
 6. **Hits survived with off-hand and tree:** 43 against 15 in average gear, a factor of 2.9, and more than before the review, because Bulwark's skills now each block one hit for certain. Two-handed kits alone are within 1.21. The targe is the root: its Armor grows with the kit and Block comes on top. Range, Blink and Freeze are not in the figure.
-7. **Single trees, not covered by a target:** Reaper's 123 and Stormglass's 120 on packs, against 84 for Bulwark and Icebreaker. Stormglass is at 133 if the gear stays as it is. Hunter's level 10 pack is 76. Saboteur passes at level 30 by one point (86%).
-8. **Level 100** misses the class targets even with the gear change (Mage 122). #149 parks levels 61 to 100, and so do we.
+7. **Single trees, not covered by a target:** Reaper's 122 and Stormglass's 120 on packs, against 84 for Bulwark and Icebreaker. Stormglass is at 134 with spec 0005 as written. Hunter's level 10 pack is 76. Saboteur passes at level 30 by one point (86%).
+8. **Level 100** misses the class targets (Mage 122). #149 parks levels 61 to 100, and so do we.
 
 ## The report
 
 <!-- report:start -->
 ### Class index by level
 
-100 = mean of the three classes, average gear. First #149's gear as written, then in bold with its Mage spell damage halved, the case these trees are tuned for.
+100 = mean of the three classes, average gear. First with spec 0005's spell damage on Mage gear as it is written, then in bold with #149's hero, who has half of it, the case these trees are tuned for.
 
 | Class | Fight | Level 10 | Level 30 | Level 60 | Level 100 |
 | --- | --- | --- | --- | --- | --- |
@@ -86,37 +78,37 @@ With 2 and 3, all twelve builds are inside #149's bands in all four acts, for mo
 
 ### Targets
 
-| Target | Result | Worst case | With Mage spell damage on gear halved |
+| Target | Result | Worst case | With spec 0005's Mage gear as written |
 | --- | --- | --- | --- |
-| Boss damage per second, level 10: classes within ±10% | met | mage 96 | mage 91 |
-| Boss damage per second, level 30: classes within ±10% | met | mage 106 | mage 97 |
-| Boss damage per second, level 60: classes within ±10% | **missed** | mage 119 | mage 108 |
-| Boss damage per second, level 100: classes within ±10% | **missed** | mage 138 | mage 122, **missed** |
-| Pack damage per second, level 10: classes within ±15% | met | warrior 112 | warrior 115 |
-| Pack damage per second, level 30: classes within ±15% | **missed** | ranger 84 | ranger 88 |
-| Pack damage per second, level 60: classes within ±15% | **missed** | mage 117 | ranger 91 |
-| Pack damage per second, level 100: classes within ±15% | **missed** | mage 138 | mage 122, **missed** |
+| Boss damage per second, level 10: classes within ±10% | met | mage 91 | mage 96 |
+| Boss damage per second, level 30: classes within ±10% | met | mage 97 | mage 106 |
+| Boss damage per second, level 60: classes within ±10% | met | mage 108 | mage 119, **missed** |
+| Boss damage per second, level 100: classes within ±10% | **missed** | mage 122 | mage 138, **missed** |
+| Pack damage per second, level 10: classes within ±15% | met | warrior 115 | warrior 112 |
+| Pack damage per second, level 30: classes within ±15% | met | ranger 88 | ranger 84, **missed** |
+| Pack damage per second, level 60: classes within ±15% | met | ranger 91 | mage 117, **missed** |
+| Pack damage per second, level 100: classes within ±15% | **missed** | mage 122 | mage 138, **missed** |
 | Weakest tree on its better test, level 10: at least 85% of the strongest | met | Bulwark 91% |  |
 | Weakest tree on its better test, level 30: at least 85% of the strongest | met | Saboteur 86% |  |
 | Weakest tree on its better test, level 60: at least 85% of the strongest | met | Bulwark 88% |  |
 | Weakest tree on its better test, level 100: at least 85% of the strongest | met | Rogue 91% |  |
 | Split build against one tree, level 60: within 15% | met | Shield and Drum, boss +7% |  |
-| Rotation ÷ basic attack, level 1: 1.25 ±15% (#149) | **missed** | mean 1.34; warrior 1.54 |  |
-| Rotation ÷ basic attack, level 15: 1.55 ±15% (#149) | **missed** | mean 1.92; ranger 2.07 |  |
-| Rotation ÷ basic attack, level 30: 1.85 ±15% (#149) | **missed** | mean 2.44; ranger 2.55 |  |
-| Rotation ÷ basic attack, level 45: 2.15 ±15% (#149) | **missed** | mean 2.46; ranger 2.57 |  |
-| Rotation ÷ basic attack, level 60: 2.4 ±15% (#149) | met | mean 2.61; mage 2.74 |  |
-| Rotation ÷ basic attack, level 100: 3.2 ±15% (#149) | **missed** | mean 2.55; warrior 2.25 |  |
+| Rotation ÷ basic attack, level 1: 1.3 ±15% (#149) | **missed** | mean 1.34; warrior 1.54 |  |
+| Rotation ÷ basic attack, level 15: 1.9 ±15% (#149) | met | mean 1.92; ranger 2.07 |  |
+| Rotation ÷ basic attack, level 30: 2.45 ±15% (#149) | met | mean 2.45; ranger 2.55 |  |
+| Rotation ÷ basic attack, level 45: 2.5 ±15% (#149) | met | mean 2.46; warrior 2.31 |  |
+| Rotation ÷ basic attack, level 60: 2.6 ±15% (#149) | met | mean 2.61; warrior 2.36 |  |
+| Rotation ÷ basic attack, level 100: 2.6 ±15% (#149) | met | mean 2.56; warrior 2.25 |  |
 | Level 1 mob, core and basics: 2.5 to 4 s | **missed** | 2.4 to 4.2 s |  |
-| Act 1 normal mob: 2.4 to 3.5 s (#149) | **missed** | 2.2 to 2.5 s, 5 of 12 builds inside | 2.2 to 2.7 s, 5 of 12 builds inside, **missed** |
-| Act 1 boss: 60 to 120 s (#149) | met | 63 to 67 s, 12 of 12 builds inside | 63 to 70 s, 12 of 12 builds inside |
-| Act 2 normal mob: 2.4 to 3.5 s (#149) | **missed** | 1.8 to 2.4 s, 1 of 12 builds inside | 2.0 to 2.6 s, 2 of 12 builds inside, **missed** |
-| Act 2 boss: 60 to 120 s (#149) | **missed** | 47 to 68 s, 5 of 12 builds inside | 54 to 68 s, 6 of 12 builds inside, **missed** |
-| Act 3 normal mob: 2.2 to 3.2 s (#149) | **missed** | 2.0 to 2.6 s, 7 of 12 builds inside | 2.1 to 2.6 s, 11 of 12 builds inside, **missed** |
-| Act 3 boss: 60 to 120 s (#149) | **missed** | 51 to 72 s, 8 of 12 builds inside | 59 to 72 s, 10 of 12 builds inside, **missed** |
-| Act 4 normal mob: 2 to 3 s (#149) | **missed** | 1.9 to 2.9 s, 11 of 12 builds inside | 2.2 to 2.9 s, 12 of 12 builds inside |
-| Act 4 boss: 60 to 150 s (#149) | **missed** | 51 to 83 s, 8 of 12 builds inside | 59 to 83 s, 11 of 12 builds inside, **missed** |
-| Pack of 5, level 10: 5 to 15 s | **missed** | Muster 3.5 s, flint_and_steel 7.0 s |  |
+| Act 1 normal mob: 2.4 to 3.5 s (#149) | **missed** | 2.3 to 2.9 s, 11 of 12 builds inside | 2.3 to 2.7 s, 11 of 12 builds inside, **missed** |
+| Act 1 boss: 60 to 120 s (#149) | met | 69 to 85 s, 12 of 12 builds inside | 69 to 80 s, 12 of 12 builds inside |
+| Act 2 normal mob: 2.4 to 3.5 s (#149) | met | 2.4 to 3.0 s, 12 of 12 builds inside | 2.1 to 2.9 s, 9 of 12 builds inside, **missed** |
+| Act 2 boss: 60 to 120 s (#149) | met | 70 to 90 s, 12 of 12 builds inside | 64 to 84 s, 12 of 12 builds inside |
+| Act 3 normal mob: 2.2 to 3.2 s (#149) | met | 2.4 to 3.0 s, 12 of 12 builds inside | 2.2 to 3.0 s, 12 of 12 builds inside |
+| Act 3 boss: 60 to 120 s (#149) | met | 72 to 89 s, 12 of 12 builds inside | 66 to 89 s, 12 of 12 builds inside |
+| Act 4 normal mob: 2 to 3 s (#149) | met | 2.3 to 3.0 s, 12 of 12 builds inside | 2.0 to 3.0 s, 12 of 12 builds inside |
+| Act 4 boss: 60 to 150 s (#149) | met | 69 to 85 s, 12 of 12 builds inside | 59 to 85 s, 11 of 12 builds inside, **missed** |
+| Pack of 5, level 10: 5 to 15 s | **missed** | Muster 4.3 s, lane_warden 9.1 s |  |
 | Group skill at least every 6 s, levels 30 to 60 | met | all builds |  |
 | Hits survived, two-handed, average gear: within 1.4 times (#149) | met | 1.21 |  |
 | The same with off-hand, tree and bar, average gear | **missed** | Shield and Drum 43, icebreaker 15: 2.94 |  |
@@ -127,56 +119,56 @@ With 2 and 3, all twelve builds are inside #149's bands in all four acts, for mo
 
 One target that takes every damage type in full, 120 s, average gear.
 
-| Build | Tree | Level 10 | Level 30 | Level 60 | Level 100 | 60, great gear | 60, spell damage halved |
+| Build | Tree | Level 10 | Level 30 | Level 60 | Level 100 | 60, great gear | 60, spec 0005 as written |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Warrior** | mean | **100** | **97** | **87** | **78** | **87** | **92** |
-| **Ranger** | mean | **104** | **96** | **94** | **83** | **95** | **100** |
-| **Mage** | mean | **96** | **106** | **119** | **138** | **118** | **108** |
-| Gatekeeper | Bulwark | 95 | 92 | 80 | 78 | 80 | 85 |
-| Reaper | Ravager | 102 | 98 | 88 | 74 | 88 | 93 |
-| Muster | Warcry | 104 | 102 | 90 | 84 | 90 | 96 |
-| Shield and Drum | Bulwark + Warcry |  |  | 91 |  | 91 | 97 |
-| lane_warden | Hunter | 103 | 110 | 100 | 91 | 101 | 106 |
-| in_and_out | Rogue | 112 | 99 | 90 | 80 | 90 | 96 |
-| powder_and_wire | Saboteur | 97 | 87 | 97 | 87 | 97 | 103 |
-| bog_thief | Rogue + Saboteur | 104 | 90 | 90 | 75 | 90 | 96 |
-| long_burn | Fire | 95 | 109 | 119 | 135 | 118 | 108 |
-| icebreaker | Frost | 95 | 106 | 121 | 152 | 120 | 109 |
-| stormglass | Storm | 96 | 103 | 116 | 131 | 115 | 104 |
-| flint_and_steel | Fire + Storm | 98 | 108 | 120 | 135 | 119 | 109 |
+| **Warrior** | mean | **103** | **102** | **92** | **86** | **92** | **87** |
+| **Ranger** | mean | **106** | **101** | **100** | **92** | **100** | **94** |
+| **Mage** | mean | **91** | **97** | **108** | **122** | **107** | **119** |
+| Gatekeeper | Bulwark | 97 | 97 | 84 | 85 | 84 | 80 |
+| Reaper | Ravager | 104 | 102 | 93 | 81 | 93 | 88 |
+| Muster | Warcry | 107 | 107 | 95 | 92 | 96 | 90 |
+| Shield and Drum | Bulwark + Warcry |  |  | 97 |  | 96 | 91 |
+| lane_warden | Hunter | 105 | 115 | 106 | 100 | 107 | 100 |
+| in_and_out | Rogue | 115 | 104 | 95 | 88 | 96 | 90 |
+| powder_and_wire | Saboteur | 99 | 91 | 103 | 95 | 103 | 97 |
+| bog_thief | Rogue + Saboteur | 107 | 94 | 95 | 83 | 96 | 90 |
+| long_burn | Fire | 90 | 99 | 108 | 120 | 108 | 119 |
+| icebreaker | Frost | 90 | 96 | 109 | 133 | 109 | 121 |
+| stormglass | Storm | 91 | 93 | 104 | 116 | 104 | 116 |
+| flint_and_steel | Fire + Storm | 93 | 98 | 109 | 119 | 109 | 120 |
 
 ### Pack damage per second, 100 = mean of the three classes
 
 Five enemies that never die, 120 s, average gear.
 
-| Build | Tree | Level 10 | Level 30 | Level 60 | Level 100 | 60, great gear | 60, spell damage halved |
+| Build | Tree | Level 10 | Level 30 | Level 60 | Level 100 | 60, great gear | 60, spec 0005 as written |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Warrior** | mean | **112** | **104** | **97** | **89** | **97** | **103** |
-| **Ranger** | mean | **93** | **84** | **86** | **72** | **87** | **91** |
-| **Mage** | mean | **95** | **112** | **117** | **138** | **117** | **106** |
-| Gatekeeper | Bulwark | 90 | 89 | 80 | 79 | 79 | 84 |
-| Reaper | Ravager | 131 | 113 | 116 | 91 | 116 | 123 |
-| Muster | Warcry | 115 | 109 | 105 | 98 | 105 | 111 |
-| Shield and Drum | Bulwark + Warcry |  |  | 87 |  | 87 | 93 |
-| lane_warden | Hunter | 74 | 91 | 93 | 76 | 94 | 99 |
-| in_and_out | Rogue | 97 | 79 | 82 | 70 | 82 | 87 |
-| powder_and_wire | Saboteur | 93 | 78 | 83 | 71 | 84 | 88 |
-| bog_thief | Rogue + Saboteur | 106 | 89 | 86 | 72 | 87 | 92 |
-| long_burn | Fire | 97 | 118 | 117 | 142 | 117 | 107 |
-| icebreaker | Frost | 85 | 94 | 94 | 145 | 93 | 84 |
-| stormglass | Storm | 108 | 117 | 133 | 138 | 133 | 120 |
-| flint_and_steel | Fire + Storm | 91 | 121 | 124 | 129 | 124 | 113 |
+| **Warrior** | mean | **115** | **109** | **103** | **98** | **102** | **97** |
+| **Ranger** | mean | **95** | **88** | **91** | **79** | **92** | **86** |
+| **Mage** | mean | **91** | **102** | **106** | **122** | **106** | **117** |
+| Gatekeeper | Bulwark | 92 | 94 | 84 | 87 | 84 | 79 |
+| Reaper | Ravager | 134 | 119 | 122 | 100 | 122 | 115 |
+| Muster | Warcry | 118 | 115 | 111 | 108 | 111 | 105 |
+| Shield and Drum | Bulwark + Warcry |  |  | 93 |  | 92 | 87 |
+| lane_warden | Hunter | 76 | 95 | 99 | 84 | 99 | 93 |
+| in_and_out | Rogue | 99 | 83 | 87 | 76 | 87 | 82 |
+| powder_and_wire | Saboteur | 95 | 82 | 88 | 79 | 89 | 83 |
+| bog_thief | Rogue + Saboteur | 109 | 93 | 91 | 79 | 92 | 86 |
+| long_burn | Fire | 92 | 108 | 107 | 126 | 106 | 117 |
+| icebreaker | Frost | 81 | 85 | 84 | 127 | 84 | 94 |
+| stormglass | Storm | 102 | 106 | 120 | 122 | 120 | 134 |
+| flint_and_steel | Fire + Storm | 87 | 110 | 113 | 114 | 113 | 125 |
 
 ### Two half trees against one tree, level 60
 
 | Split build | Fight | Split | Mean of the two builds that lead with its trees | Difference |
 | --- | --- | --- | --- | --- |
-| Shield and Drum | boss | 91 | 85 | +7% |
-| bog_thief | boss | 90 | 93 | -4% |
-| flint_and_steel | boss | 120 | 117 | +2% |
-| Shield and Drum | pack | 87 | 92 | -5% |
-| bog_thief | pack | 86 | 83 | +5% |
-| flint_and_steel | pack | 124 | 125 | -1% |
+| Shield and Drum | boss | 97 | 90 | +7% |
+| bog_thief | boss | 95 | 99 | -4% |
+| flint_and_steel | boss | 109 | 106 | +3% |
+| Shield and Drum | pack | 93 | 98 | -5% |
+| bog_thief | pack | 91 | 87 | +5% |
+| flint_and_steel | pack | 113 | 113 | +0% |
 
 ### Rotation against basic attacks, one target
 
@@ -186,10 +178,10 @@ First number: full rotation ÷ #149's basic attack (the class's two-handed weapo
 | --- | --- | --- | --- | --- | --- | --- |
 | **Warrior** | **1.54** / 1.24 | **1.83** / 1.51 | **2.40** / 1.87 | **2.31** / 1.82 | **2.36** / 1.84 | **2.25** / 1.79 |
 | **Ranger** | **1.22** / 1.33 | **2.07** / 2.27 | **2.55** / 2.66 | **2.57** / 2.64 | **2.71** / 2.66 | **2.54** / 2.42 |
-| **Mage** | **1.24** / 1.30 | **1.85** / 1.89 | **2.38** / 2.37 | **2.49** / 2.39 | **2.74** / 2.38 | **2.87** / 2.32 |
-| All three classes | **1.34** | **1.92** | **2.44** | **2.46** | **2.61** | **2.55** |
-| #149 `skill` | 1.25 | 1.55 | 1.85 | 2.15 | 2.40 | 3.20 |
-| Difference | +7% | +24% | +32% | +14% | +9% | -20% |
+| **Mage** | **1.24** / 1.30 | **1.85** / 1.89 | **2.39** / 2.38 | **2.51** / 2.40 | **2.77** / 2.39 | **2.90** / 2.34 |
+| All three classes | **1.34** | **1.92** | **2.45** | **2.46** | **2.61** | **2.56** |
+| #149 `skill` | 1.30 | 1.90 | 2.45 | 2.50 | 2.60 | 2.60 |
+| Difference | +3% | +1% | -0% | -1% | +1% | -1% |
 | Gatekeeper | 1.45 / 1.26 | 1.76 / 1.51 | 2.30 / 1.85 | 2.16 / 1.77 | 2.16 / 1.78 | 2.23 / 1.86 |
 | Reaper | 1.63 / 1.22 | 1.90 / 1.47 | 2.44 / 1.79 | 2.33 / 1.70 | 2.38 / 1.75 | 2.12 / 1.64 |
 | Muster | 1.63 / 1.22 | 1.90 / 1.47 | 2.56 / 1.99 | 2.29 / 1.80 | 2.44 / 1.79 | 2.41 / 1.87 |
@@ -198,10 +190,10 @@ First number: full rotation ÷ #149's basic attack (the class's two-handed weapo
 | in_and_out | 1.06 / 1.41 | 2.28 / 2.90 | 2.62 / 3.28 | 2.49 / 3.13 | 2.59 / 3.26 | 2.45 / 2.98 |
 | powder_and_wire | 1.39 / 1.26 | 1.84 / 1.65 | 2.29 / 2.05 | 2.38 / 2.09 | 2.79 / 2.02 | 2.64 / 1.91 |
 | bog_thief | 1.06 / 1.41 | 2.10 / 2.80 | 2.38 / 3.17 | 2.62 / 3.29 | 2.59 / 3.26 | 2.29 / 2.78 |
-| long_burn | 1.30 / 1.30 | 1.81 / 1.81 | 2.43 / 2.43 | 2.52 / 2.40 | 2.74 / 2.11 | 2.80 / 2.16 |
-| icebreaker | 1.30 / 1.30 | 1.80 / 1.58 | 2.37 / 2.08 | 2.45 / 2.07 | 2.79 / 2.15 | 3.16 / 2.43 |
-| stormglass | 1.19 / 1.31 | 1.89 / 2.06 | 2.30 / 2.38 | 2.50 / 2.42 | 2.67 / 2.59 | 2.71 / 2.31 |
-| flint_and_steel | 1.19 / 1.31 | 1.90 / 2.10 | 2.41 / 2.58 | 2.49 / 2.65 | 2.76 / 2.68 | 2.80 / 2.38 |
+| long_burn | 1.30 / 1.30 | 1.81 / 1.81 | 2.46 / 2.46 | 2.55 / 2.43 | 2.79 / 2.14 | 2.84 / 2.18 |
+| icebreaker | 1.30 / 1.30 | 1.80 / 1.58 | 2.37 / 2.08 | 2.45 / 2.07 | 2.80 / 2.15 | 3.17 / 2.43 |
+| stormglass | 1.19 / 1.31 | 1.89 / 2.06 | 2.31 / 2.38 | 2.51 / 2.42 | 2.68 / 2.59 | 2.76 / 2.34 |
+| flint_and_steel | 1.19 / 1.31 | 1.90 / 2.10 | 2.41 / 2.58 | 2.52 / 2.68 | 2.81 / 2.71 | 2.84 / 2.41 |
 
 ### Level 1, starting weapon, seconds to kill
 
@@ -218,27 +210,25 @@ Average damage, so a kill can take part of a hit.
 
 ### Seconds to kill, #149's mob life: normal mob in a running rotation / normal mob fresh / pack of 5 fresh / boss
 
-Running: life ÷ damage per second, the way #149's quick column counts. Fresh: every skill ready, standing next to a tight pack, capstones saved. The boss takes 85% Physical damage. Our slope: +5% life a level up to 30, then +2% up to 60, instead of +3.5% throughout; both end at the same life at level 60.
+Running: life ÷ damage per second, the way #149's quick column counts. Fresh: every skill ready, standing next to a tight pack, capstones saved. The boss takes 85% of every damage type.
 
 | Build | Act 1, level 8 | Act 2, level 23 | Act 3, level 38 | Act 4, level 53 | 60, great gear: mob / pack / boss |
 | --- | --- | --- | --- | --- | --- |
-| Gatekeeper | 2.3 / 1.9 / 8.1 / 67 | 2.3 / 0.9 / 6.1 / 68 | 2.4 / 3.8 / 6.5 / 72 | 2.9 / 3.3 / 6.8 / 83 | 0.7 / 4.5 / 56 |
-| Reaper | 2.2 / 2.3 / 5.1 / 65 | 2.2 / 2.7 / 3.4 / 64 | 2.3 / 2.6 / 4.9 / 66 | 2.7 / 2.8 / 4.2 / 77 | 1.3 / 2.7 / 52 |
-| Muster | 2.2 / 1.0 / 3.6 / 64 | 2.2 / 1.0 / 3.5 / 64 | 2.1 / 0.9 / 4.7 / 63 | 2.8 / 2.2 / 5.7 / 79 | 0.9 / 2.2 / 50 |
-| Shield and Drum | 2.2 / 1.0 / 8.7 / 65 | 2.3 / 0.9 / 6.3 / 68 | 2.3 / 1.5 / 5.8 / 68 | 2.5 / 1.4 / 5.6 / 74 | 0.7 / 4.5 / 52 |
-| lane_warden | 2.2 / 1.5 / 6.6 / 66 | 2.0 / 1.4 / 5.9 / 58 | 2.2 / 3.0 / 3.5 / 62 | 2.4 / 2.3 / 3.2 / 66 | 2.3 / 2.3 / 44 |
-| in_and_out | 2.2 / 1.0 / 5.2 / 65 | 2.0 / 1.3 / 6.1 / 58 | 2.4 / 2.4 / 5.6 / 67 | 2.7 / 2.6 / 5.1 / 73 | 1.7 / 4.2 / 47 |
-| powder_and_wire | 2.4 / 2.4 / 4.6 / 67 | 2.4 / 2.3 / 5.9 / 68 | 2.6 / 2.3 / 6.5 / 71 | 2.5 / 2.3 / 6.8 / 70 | 2.3 / 3.6 / 45 |
-| bog_thief | 2.2 / 2.5 / 5.1 / 63 | 2.1 / 2.4 / 5.3 / 60 | 2.3 / 2.7 / 5.2 / 63 | 2.6 / 2.6 / 5.4 / 72 | 2.1 / 4.7 / 47 |
-| long_burn | 2.5 / 2.9 / 6.3 / 66 | 2.3 / 2.0 / 6.0 / 59 | 2.0 / 2.6 / 5.8 / 53 | 1.9 / 2.5 / 5.6 / 51 | 1.8 / 4.3 / 33 |
-| icebreaker | 2.5 / 1.9 / 7.1 / 66 | 1.8 / 1.8 / 6.0 / 47 | 2.1 / 1.8 / 5.8 / 54 | 2.1 / 1.7 / 6.9 / 56 | 1.4 / 4.2 / 33 |
-| stormglass | 2.5 / 1.9 / 4.6 / 65 | 2.0 / 1.5 / 4.0 / 50 | 2.1 / 1.8 / 4.7 / 55 | 2.1 / 2.2 / 4.5 / 54 | 1.2 / 2.0 / 34 |
-| flint_and_steel | 2.4 / 1.8 / 5.7 / 63 | 1.9 / 2.3 / 5.0 / 51 | 2.0 / 2.2 / 4.8 / 51 | 2.1 / 1.8 / 5.1 / 55 | 1.6 / 3.9 / 34 |
-| **Mean** | **2.3 / 1.8 / 5.9 / 65** | **2.1 / 1.7 / 5.3 / 60** | **2.2 / 2.3 / 5.3 / 62** | **2.4 / 2.3 / 5.4 / 68** |  |
+| Gatekeeper | 2.5 / 1.9 / 9.7 / 73 | 2.7 / 3.8 / 7.1 / 80 | 2.8 / 3.8 / 7.4 / 80 | 3.0 / 3.3 / 6.8 / 85 | 0.7 / 4.5 / 56 |
+| Reaper | 2.4 / 2.7 / 5.1 / 72 | 2.6 / 2.7 / 5.0 / 77 | 2.6 / 3.3 / 4.9 / 76 | 2.8 / 2.8 / 4.2 / 81 | 1.3 / 2.7 / 53 |
+| Muster | 2.3 / 1.0 / 4.3 / 69 | 2.6 / 1.0 / 4.2 / 76 | 2.4 / 1.9 / 5.4 / 73 | 2.8 / 2.9 / 5.7 / 81 | 0.9 / 2.2 / 49 |
+| Shield and Drum | 2.4 / 1.9 / 8.7 / 70 | 2.7 / 3.8 / 7.8 / 81 | 2.6 / 1.5 / 5.8 / 76 | 2.6 / 1.4 / 5.6 / 75 | 0.7 / 4.5 / 52 |
+| lane_warden | 2.4 / 2.5 / 6.6 / 71 | 2.4 / 2.4 / 7.3 / 70 | 2.5 / 3.0 / 4.1 / 72 | 2.4 / 2.3 / 3.2 / 71 | 2.3 / 2.3 / 45 |
+| in_and_out | 2.4 / 1.9 / 7.5 / 71 | 2.4 / 2.1 / 8.5 / 70 | 2.8 / 3.1 / 7.8 / 81 | 2.7 / 2.6 / 6.6 / 81 | 1.7 / 4.2 / 50 |
+| powder_and_wire | 2.6 / 2.4 / 5.2 / 76 | 2.9 / 2.3 / 5.9 / 84 | 3.0 / 2.8 / 8.1 / 89 | 2.6 / 2.3 / 7.3 / 77 | 2.3 / 3.6 / 47 |
+| bog_thief | 2.4 / 2.5 / 5.2 / 70 | 2.5 / 2.4 / 5.4 / 73 | 2.6 / 2.7 / 5.6 / 76 | 2.7 / 2.6 / 5.9 / 79 | 2.1 / 4.4 / 49 |
+| long_burn | 2.9 / 2.9 / 7.1 / 85 | 3.0 / 3.1 / 6.7 / 90 | 2.6 / 3.2 / 7.1 / 77 | 2.3 / 3.1 / 6.8 / 69 | 1.8 / 4.8 / 44 |
+| icebreaker | 2.9 / 2.3 / 7.8 / 85 | 2.4 / 2.7 / 8.6 / 72 | 2.7 / 3.2 / 9.6 / 81 | 2.6 / 3.1 / 8.6 / 77 | 1.6 / 5.4 / 44 |
+| stormglass | 2.9 / 1.9 / 6.7 / 84 | 2.6 / 1.8 / 4.9 / 77 | 2.8 / 2.6 / 5.7 / 80 | 2.6 / 2.5 / 5.9 / 74 | 1.5 / 2.0 / 45 |
+| flint_and_steel | 2.8 / 2.7 / 7.0 / 82 | 2.6 / 2.8 / 5.0 / 78 | 2.6 / 2.4 / 5.7 / 76 | 2.5 / 2.1 / 5.6 / 74 | 1.6 / 4.4 / 45 |
+| **Mean** | **2.6 / 2.2 / 6.7 / 76** | **2.6 / 2.6 / 6.4 / 77** | **2.7 / 2.8 / 6.4 / 78** | **2.6 / 2.6 / 6.0 / 77** |  |
 | #149 band | 2.4 to 3.5 / / / 60 to 120 | 2.4 to 3.5 / / / 60 to 120 | 2.2 to 3.2 / / / 60 to 120 | 2 to 3 / / / 60 to 150 |  |
-| Mean with spell damage halved | 2.4 / / / 66; inside: 5 and 12 of 12 | 2.2 / / / 62; inside: 2 and 6 of 12 | 2.3 / / / 65; inside: 11 and 10 of 12 | 2.6 / / / 71; inside: 12 and 11 of 12 |  |
-| Mean with our mob life slope | 2.5 / / / 71; inside: 11 and 12 of 12 | 2.5 / / / 71; inside: 9 and 10 of 12 | 2.5 / / / 71; inside: 12 and 11 of 12 | 2.5 / / / 70; inside: 12 and 8 of 12 |  |
-| Mean with both | 2.6 / / / 72; inside: 11 and 12 of 12 | 2.6 / / / 73; inside: 12 and 12 of 12 | 2.7 / / / 74; inside: 12 and 12 of 12 | 2.6 / / / 73; inside: 12 and 12 of 12 |  |
+| Mean with spec 0005's Mage gear as written | 2.5 / / / 74; inside: 11 and 12 of 12 | 2.5 / / / 74; inside: 9 and 12 of 12 | 2.5 / / / 75; inside: 12 and 12 of 12 | 2.5 / / / 73; inside: 12 and 11 of 12 |  |
 
 ### Group attacks: seconds between skills that hit two or more
 
@@ -265,12 +255,12 @@ Life ÷ (Skill Power × the average hero's attribute and spell damage bonus), be
 
 | Weapon | SP, level 1 | Level 1 | Level 10 | Level 20 | Level 30 | Level 45 | Level 60 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| sparth | 18.0 | 444% | 494% | 574% | 702% | 836% | 1044% |
-| axe_targe | 17.1 | 469% | 521% | 606% | 742% | 883% | 1102% |
-| bow | 15.6 | 513% | 570% | 662% | 810% | 965% | 1204% |
-| skeans | 14.4 | 556% | 617% | 718% | 878% | 1045% | 1305% |
-| staff | 13.2 | 606% | 579% | 608% | 696% | 806% | 983% |
-| wand_focus | 10.3 | 777% | 743% | 780% | 893% | 1034% | 1261% |
+| sparth | 18.0 | 444% | 544% | 672% | 854% | 905% | 1039% |
+| axe_targe | 17.1 | 469% | 575% | 710% | 902% | 956% | 1097% |
+| bow | 15.6 | 513% | 628% | 776% | 985% | 1045% | 1199% |
+| skeans | 14.4 | 556% | 680% | 841% | 1068% | 1132% | 1298% |
+| staff | 13.2 | 606% | 687% | 802% | 980% | 1022% | 1154% |
+| wand_focus | 10.3 | 777% | 881% | 1029% | 1257% | 1312% | 1480% |
 
 ### Physical chaser hits survived, level 60
 
@@ -293,20 +283,20 @@ Life ÷ (Skill Power × the average hero's attribute and spell damage bonus), be
 
 Warded: 30% more to chew through. No rotation leaves the 4 s gap that refills the barrier, so it is the same for all while in reach.
 
-| Build | #149 boss (85% Physical taken) | Armoured | Nimble | Resistant to the build's main element | Warded |
-| --- | --- | --- | --- | --- | --- |
-| Gatekeeper | 85% | 67% | 88% | 100% | 77% |
-| Reaper | 87% | 70% | 90% | 100% | 77% |
-| Muster | 85% | 67% | 88% | 100% | 77% |
-| Shield and Drum | 85% | 70% | 87% | 100% | 77% |
-| lane_warden | 87% | 67% | 88% | 93% | 77% |
-| in_and_out | 89% | 61% | 85% | 95% | 77% |
-| powder_and_wire | 90% | 77% | 87% | 93% | 77% |
-| bog_thief | 90% | 64% | 87% | 95% | 77% |
-| long_burn | 95% | 86% | 90% | 73% | 77% |
-| icebreaker | 96% | 88% | 94% | 83% | 77% |
-| stormglass | 97% | 91% | 91% | 85% | 77% |
-| flint_and_steel | 98% | 92% | 88% | 78% | 77% |
+| Build | Armoured | Nimble | Resistant to the build's main element | Warded |
+| --- | --- | --- | --- | --- |
+| Gatekeeper | 67% | 88% | 100% | 77% |
+| Reaper | 70% | 90% | 100% | 77% |
+| Muster | 67% | 88% | 100% | 77% |
+| Shield and Drum | 70% | 87% | 100% | 77% |
+| lane_warden | 67% | 88% | 93% | 77% |
+| in_and_out | 61% | 85% | 95% | 77% |
+| powder_and_wire | 77% | 87% | 93% | 77% |
+| bog_thief | 64% | 87% | 95% | 77% |
+| long_burn | 86% | 90% | 73% | 77% |
+| icebreaker | 88% | 94% | 83% | 77% |
+| stormglass | 91% | 91% | 85% | 77% |
+| flint_and_steel | 92% | 88% | 78% | 77% |
 
 ### Basic attacks, item level 1
 
@@ -338,17 +328,16 @@ Largest first.
 
 | Assumption changed | Boss: Warrior / Ranger / Mage | Pack: Warrior / Ranger / Mage |
 | --- | --- | --- |
-| Basics hit one enemy only | +0 / +0 / +0 | -11 / +6 / +5 |
-| Mage spell damage on gear halved | +5 / +6 / -11 | +6 / +5 / -11 |
-| Warriors attack 85% of the time, others all | -10 / +4 / +5 | -10 / +4 / +6 |
-| No Momentum | -10 / +4 / +6 | -10 / +4 / +6 |
-| Every enemy takes 85% Physical, as #149's boss | -5 / -2 / +7 | -7 / -1 / +7 |
-| No Steady Aim | +2 / -5 / +3 | +2 / -3 / +2 |
+| Basics hit one enemy only | +0 / +0 / +0 | -12 / +7 / +5 |
+| Mage spell damage on gear as in spec 0005 today | -5 / -6 / +11 | -6 / -5 / +11 |
+| Warriors attack 85% of the time, others all | -10 / +5 / +5 | -11 / +5 / +6 |
+| No Momentum | -11 / +5 / +5 | -11 / +5 / +6 |
+| No Steady Aim | +3 / -6 / +3 | +2 / -4 / +2 |
 | Light weapons' skill time paid at their real basic damage | +1 / -5 / +4 | -0 / -4 / +4 |
 | Steady Aim always full | -1 / +2 / -1 | -1 / +2 / -1 |
 | Mage bursts (Shatter, Overload, Whin Fire) hit one enemy | +0 / +0 / +0 | +1 / +1 / -2 |
 | Skill recovery cancelled into the next skill | +1 / -2 / +1 | +1 / -2 / +1 |
-| Great gear | -0 / +1 / -1 | -0 / +0 / -0 |
+| Great gear | -0 / +0 / -0 | -0 / +0 / -0 |
 <!-- report:end -->
 ## What the review changed
 
@@ -370,7 +359,7 @@ Largest first.
 
 ## What was changed
 
-Class index, original draft → now with spell damage halved (in brackets: gear as written). The draft was measured on older gear assumptions, so it is not like for like.
+Class index, original draft → now with #149's average hero (in brackets: spec 0005's Mage gear as written). The draft was measured on older gear assumptions, so it is not like for like.
 
 | Level | Boss: Warrior | Ranger | Mage | Pack: Warrior | Ranger | Mage |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -381,7 +370,7 @@ Class index, original draft → now with spell damage halved (in brackets: gear 
 
 | Number | Original → now | Why |
 | --- | --- | --- |
-| Skill Power factor, staff / wand + focus | 1.00 / 1.60 → 1.10 / 1.47 | Early levels against #149's spell damage on gear |
+| Skill Power factor, staff / wand + focus | 1.00 / 1.60 → 1.10 / 1.47 | Early levels, where Mage gear has little spell damage |
 | Skill Power factor, bow / skeans | 1.00 / 2.00 → 1.20 / 2.40 | Ranger behind on packs |
 | Skill Power factor, hand axe + targe | 1.45 → 1.55 | Bulwark under 85% of Ravager |
 | Every skill point | Nothing → +0.5 main attribute, +0.33 Stamina, +0.5% own defence | #149 needs it by level 60, and no passive has to be a plain stat |

@@ -3,7 +3,7 @@
 import heapq
 import math
 
-from skill_data import (BOSS_PHYSICAL, BUFFS, BURST_REACH, CRIT_CAP, FIXED, FOE_HIT, GREAT_BAND, GREAT_ROLLS, GREAT_WEAPON, GROUND,
+from skill_data import (BOSS_TAKEN, BUFFS, BURST_REACH, CRIT_CAP, FIXED, FOE_HIT, GREAT_BAND, GREAT_ROLLS, GREAT_WEAPON, GROUND,
                         HITS, LIGHT_CREDIT, NEEDS, OVERLOAD, POINT, SETUP, SHATTER, SHOT_TIME, SHOUTS, SIMULATED, SPEED_CAP,
                         STAGGER_UP, WEAPON, WEAPON_HITS, WEAPON_ONLY, WINDOW, expected, scale)
 
@@ -172,6 +172,8 @@ class Fight:
         return "fire"
 
     def hurt(self, x, amount, key):
+        if self.foe == "boss":
+            amount *= BOSS_TAKEN
         amount = min(amount, x.life) if self.finite else amount
         x.life -= amount
         self.dealt[key] = self.dealt.get(key, 0) + amount
@@ -190,8 +192,6 @@ class Fight:
     def direct(self, x, pct, skill, mult, element, heavy, n=1):
         if self.foe == "armoured" and element == "physical":
             pct *= 1 - 0.9 * 4 / (4 + 5 * pct / n / 100)
-        if self.foe == "boss" and element == "physical":
-            pct *= BOSS_PHYSICAL
         if self.foe == "nimble" and not heavy and skill not in GROUND:
             pct *= 0.8
         self.hurt(x, pct / 100 * self.sp * mult * self.victim(x, skill, element), skill)
