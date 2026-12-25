@@ -75,13 +75,35 @@ python tools/animation/hit_reactions.py --body emberfall_castaway.glb
 4. While `is_full_body()` is true, don't also move the hero by its walk or run. A flinch never makes it true, so a flinch never slows, roots or locks the hero.
 5. Spec 0003 lets only stuns and freezes take control away. When the player dodges, attacks or moves during a stagger, call `cancel_stagger()`. From that call on `is_full_body()` is false, `take_travel()` is zero and no more markers fire; only the look of the pose melts into the tree's, over 0.15 s.
 6. Set `hold_arms` while both hands are on one weapon. The arms then keep the weapon pose and ride the chest.
+   Set `hold_swing` on the tick any attack's windup starts, and clear it on the contact tick, or when the attack is cancelled. A flinch then shows in the neck and head only, and the weapon stays exactly on the path its damage is worked out from.
 7. `marker_reached` fires `effort`, `foot:l`, `foot:r`, `land` and `body:fall` for Audio.
 8. `revive()` clears a death.
 9. Every `reaction_started` is answered once: by `reaction_finished` when the clip ran out, or by `reaction_interrupted` when a new hit, `cancel_stagger()` or `revive()` cut it short. Don't wait for `reaction_finished` alone.
 
-Rules it keeps: a new hit restarts at once from the pose on screen, without snapping back first; a flinch never interrupts a stagger; nothing interrupts a death. Flinches alternate a and b. Flinches in quick succession never bend a bone, or the whole trunk, further than 1.15 times one flinch from that side: 20 hits, 2 to 12 frames apart, tip the head 50-60 degrees at most (one hit: 38 or 51). When two hits land on one tick, the second starts from what is on screen, never from an older pose.
+Rules for the hookup, PROPOSED by Design (review of PR 158):
+
+- **Heavy** hits are the ones spec #149 tags heavy (bruiser slams, boss heavies). Everything else is light. Damage over time and dodged hits play nothing.
+- **A stagger only plays on an idle hero:** no attack, skill or dodge running and no move or attack key held. Otherwise a heavy hit plays the flinch.
+- **At least 0.8 s between light flinches.** The hits in between still get their flash and sound.
+
+Rules it keeps: a new hit restarts at once from the pose on screen, without snapping back first; a flinch never interrupts a stagger; nothing interrupts a death. Flinches alternate a and b. Flinches in quick succession never bend a bone, or the whole trunk, further than 1.15 times one flinch from that side: 20 hits, 2 to 12 frames apart, tip the head 50-60 degrees at most (one hit: 38 or 51). A flinch that `hold_swing` meets halfway lets go of the chest and arms within 0.12 s and does not take them back after the blow. When two hits land on one tick, the second starts from what is on screen, never from an older pose.
+
+### A hit during the hero's own swing
+
+Measured on the long axe's `twohand_chop` and `twohand_cut` with `hold_arms` on, at the middle of the axe head:
+
+| Hit | Axe head off its path, without `hold_swing` | With it |
+| --- | --- | --- |
+| Chop, hit from the front 6 frames before contact | 0.38 m at worst, 0.20 m at contact | 0.00 m |
+| Cut, hit from behind 6 frames before contact | 0.28 m at worst, 0.21 m at contact | 0.00 m |
+
+The top of the head then moves 10-16 cm instead of 32-37 cm, 2-5 cm of it on the first frame. With no chest to lead them, the neck and head start one frame further into the clip, so they don't answer late.
+
+The path is exact only for a hit that lands once the windup has begun. An attack that starts on top of a flinch or a cancelled stagger still has some of that bend in it, which is gone after at most 9 frames (0.15 s), well before any blow lands. A heavy hit is not held back by `hold_swing`: it staggers the whole body.
 
 ## Known gaps
+
+- **A hit during a swing is a small movement.** At the game camera the head moves 5 to 8 pixels, so the flash and the sound (#24) have to carry most of it.
 
 - **The falls are calculated, not captured.** No allowed library has a body that drops dead. The poses at the start and the end are captured; the path between them (hips, topple, legs) is computed. There is no bounce or roll after the landing.
 - **A death or stagger while running stops the hero dead.** The run's feet jump into the clip's stance over 0.12 s, and the body does not carry the run's speed into the fall.

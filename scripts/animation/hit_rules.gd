@@ -16,11 +16,12 @@ enum Reaction {
 }
 
 
-## poise is the damage an elite has soaked up lately, this hit included.
-static func reaction(role: Role, heavy: bool, poise: float, stagger_damage: float) -> Reaction:
+## poise is the damage an elite has soaked up lately, this hit included, and stagger_share what
+## breaks it. Both are shares of its maximum life.
+static func reaction(role: Role, heavy: bool, poise: float, stagger_share: float) -> Reaction:
 	match role:
 		Role.BRUISER:
 			return Reaction.FLINCH if heavy else Reaction.CLICK
 		Role.ELITE:
-			return Reaction.STAGGER if poise >= stagger_damage else Reaction.NONE
+			return Reaction.STAGGER if poise >= stagger_share else Reaction.NONE
 	return Reaction.FLINCH

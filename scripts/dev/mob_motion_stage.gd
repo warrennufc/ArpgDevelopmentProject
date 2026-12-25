@@ -121,6 +121,7 @@ var _speed: float = 0.0
 var _course: float = 0.0
 var _rough := false
 var _ring: MeshInstance3D
+var _fill: MeshInstance3D
 var _ring_left: float = 0.0
 var _ring_total: float = 1.0
 var _spark: MeshInstance3D
@@ -187,8 +188,8 @@ func _process(delta: float) -> void:
 	_ring_left -= delta
 	_ring.visible = _ring_left > 0.0
 	if _ring.visible:
-		var grown := 1.0 - _ring_left / _ring_total
-		_ring.scale = Vector3.ONE * lerpf(0.25, 1.0, grown)
+		# The edge of the danger shows in full from the first frame; only the fill grows.
+		_fill.scale = Vector3.ONE * lerpf(0.05, 1.0, 1.0 - _ring_left / _ring_total)
 	_spark_left -= delta
 	_spark.visible = _spark_left > 0.0
 
@@ -234,14 +235,18 @@ func _next_beat() -> void:
 			_spark.position = _mover.position + _mover.basis * Vector3(0.2, 1.0, -0.8)
 			_spark.scale = Vector3.ONE * (1.5 if heavy else 0.8)
 			_spark_left = 0.06
-			creature.take_hit(80.0 if action == "break" else 25.0 if heavy else 8.0, heavy, from)
+			var damage := 30.0 if action == "break" else 9.0 if heavy else 3.0
+			creature.take_hit(damage, 100.0, heavy, from)
 
 
 func _on_attack_started(move: KeyedMove) -> void:
 	_ring_total = move.contact_time
 	_ring_left = move.contact_time
-	(_ring.mesh as CylinderMesh).top_radius = move.strike_radius
-	(_ring.mesh as CylinderMesh).bottom_radius = move.strike_radius
+	var edge: TorusMesh = _ring.mesh
+	edge.outer_radius = move.strike_radius
+	edge.inner_radius = move.strike_radius - 0.06
+	(_fill.mesh as CylinderMesh).top_radius = move.strike_radius
+	(_fill.mesh as CylinderMesh).bottom_radius = move.strike_radius
 	_ring.position = _mover.transform * move.strike_point + Vector3.UP * 0.02
 
 
@@ -264,11 +269,15 @@ func _aim_camera() -> void:
 
 func _make_props(fight: bool) -> void:
 	_ring = MeshInstance3D.new()
+	_ring.mesh = TorusMesh.new()
+	_ring.material_override = _flat(TELEGRAPH)
+	_fill = MeshInstance3D.new()
 	var disc := CylinderMesh.new()
 	disc.height = 0.01
 	disc.radial_segments = 48
-	_ring.mesh = disc
-	_ring.material_override = _flat(Color(TELEGRAPH, 0.55))
+	_fill.mesh = disc
+	_fill.material_override = _flat(Color(TELEGRAPH, 0.4))
+	_ring.add_child(_fill)
 	# Placed and sized in one go: blended between ticks it would start at the
 	# last attack's place and size.
 	_ring.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF

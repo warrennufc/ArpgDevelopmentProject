@@ -148,6 +148,83 @@ func _worst_slide(clip: StringName, rate: int) -> float:
 	return worst
 
 
+## The furthest an axe head held out ahead (1.9 m from the chest) strays, frame by frame.
+func _axe_drift(frames: int, on_frame: Callable) -> Array[float]:
+	var chest := skeleton.get_bone_global_pose(skeleton.find_bone("UpperChest"))
+	var hand := skeleton.get_bone_global_pose(skeleton.find_bone("RightHand"))
+	var axe := chest.origin + Vector3(0, 0, 1.9)  # the model faces +Z
+	var off: Array[float] = []
+	for i in frames:
+		on_frame.call(i)
+		_advance(1)
+		var by_chest: Vector3 = drawn["UpperChest"] * (chest.affine_inverse() * axe)
+		var by_hand: Vector3 = drawn["RightHand"] * (hand.affine_inverse() * axe)
+		off.append(maxf(by_chest.distance_to(axe), by_hand.distance_to(axe)))
+	return off
+
+
+func test_a_hit_in_a_windup_leaves_the_axe_on_its_arc() -> void:
+	_setup_manual()
+	for side: Vector3 in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
+		for variant in 2:
+			reactions.revive()
+			_advance(1)
+			var crown_at := _crown()
+			var crown := [0.0, 0.0]
+			reactions.hold_swing = true
+			var hit := func(i: int) -> void:
+				if i == 0:
+					_hit(side, HitReactions.Weight.LIGHT)
+				elif i == 1:
+					crown[0] = _crown().distance_to(crown_at)
+				if i in range(2, 10):
+					crown[1] = maxf(crown[1], _crown().distance_to(crown_at))
+				if i == 10:
+					reactions.hold_swing = false  # the blow has landed, the flinch has not ended
+			var off := _axe_drift(26, hit)
+			assert_true(off.max() < 0.001, "%s moves the axe %.3f m" % [side, off.max()])
+			assert_true(crown[0] > 0.02, "the head answers on the next frame: %.3f m" % crown[0])
+			assert_true(crown[1] > 0.09, "and still shows the hit: %.3f m" % crown[1])
+
+
+func _crown() -> Vector3:
+	return (drawn["Head"] as Transform3D) * Vector3(0, 0.2, 0)
+
+
+func test_an_attack_started_mid_flinch_gets_a_clean_arc_without_a_snap() -> void:
+	_setup_manual()
+	for start: int in [1, 3, 5, 9]:
+		reactions.revive()
+		reactions.hold_swing = false
+		_advance(1)
+		var hit := func(i: int) -> void:
+			if i == 0:
+				_hit(Vector3.FORWARD, HitReactions.Weight.LIGHT)
+			reactions.hold_swing = i >= start
+		var off := _axe_drift(26, hit)
+		assert_true(off.slice(0, start).max() > 0.2, "a full flinch until then")
+		for i in range(start, 26):
+			# the flinch itself swings this point 0.45 m in its first frame
+			assert_true(off[i] - off[i - 1] < 0.3, "frame %d jumps" % i)
+			assert_true(
+				off[i - 1] - off[i] < 0.25, "frame %d drops back %.3f" % [i, off[i - 1] - off[i]]
+			)
+			if i >= start + 7:
+				assert_true(off[i] < 0.001, "still %.3f m off, %d frames in" % [off[i], i - start])
+
+
+func test_piled_up_hits_let_go_of_the_axe_too() -> void:
+	_setup_manual()
+	var hit := func(i: int) -> void:
+		reactions.hold_swing = i >= 8 and i < 40
+		if i % 2 == 0:
+			_hit(Vector3.FORWARD, HitReactions.Weight.LIGHT)
+	var off := _axe_drift(56, hit)
+	assert_true(off.slice(16, 40).max() < 0.001, "clear for the whole swing")
+	assert_true(off.slice(42, 56).max() > 0.2, "the next hit after it bends the chest again")
+	reactions.revive()
+
+
 func test_every_start_gets_one_finish_or_one_interruption() -> void:
 	_setup_manual()
 	var log: Array[String] = []

@@ -5,6 +5,7 @@ extends "res://tests/test_case.gd"
 const Course := preload("res://tests/support/creature_course.gd")
 const CRAB := "res://scenes/world/mobs/shellback_crab.tscn"
 const HORSE := "res://scenes/world/mobs/each_uisce.tscn"
+const LIFE := 100.0
 const FRONT := Vector3(0.0, 0.0, -3.0)
 
 
@@ -79,7 +80,7 @@ func test_a_cut_off_move_does_not_throw_the_body() -> void:
 				if act == "die":
 					course.creature.die()
 				else:
-					course.creature.take_hit(80.0, true, FRONT)
+					course.creature.take_hit(80.0, LIFE, true, FRONT)
 				var worst := 0.0
 				var steps := [Vector3.ZERO, Vector3.ZERO]
 				var high := 0.5 if scene == CRAB else 1.2
@@ -233,24 +234,24 @@ func test_stagger_cancels_a_wind_up_but_not_a_landed_blow() -> void:
 	var heard := _listen(course.creature)
 	course.creature.attack()
 	course.run(0.5, Vector3.ZERO, 0.0, 60)
-	course.creature.take_hit(80.0, true, FRONT)
+	course.creature.take_hit(80.0, LIFE, true, FRONT)
 	assert_eq(heard, [1, 0, 1])
 	course.run(1.5, Vector3.ZERO, 0.0, 60)
 	course.creature.attack()
 	course.run(1.2, Vector3.ZERO, 0.0, 60)
-	course.creature.take_hit(80.0, true, FRONT)
+	course.creature.take_hit(80.0, LIFE, true, FRONT)
 	assert_eq(heard, [2, 1, 1])
 	course.free_creature()
 
 
 func test_a_staggered_elite_builds_no_poise() -> void:
 	var course := _course(HORSE)
-	course.creature.take_hit(80.0, true, FRONT)
-	assert_eq(course.creature.take_hit(80.0, true, FRONT), HitRules.Reaction.NONE)
+	course.creature.take_hit(80.0, LIFE, true, FRONT)
+	assert_eq(course.creature.take_hit(80.0, LIFE, true, FRONT), HitRules.Reaction.NONE)
 	assert_eq(course.creature.poise, 0.0)
 	var staggers := 0
 	for i in 40:
-		var answer := course.creature.take_hit(25.0, true, FRONT)
+		var answer := course.creature.take_hit(10.0, LIFE, true, FRONT)
 		staggers += int(answer == HitRules.Reaction.STAGGER)
 		course.run(0.4, Vector3.ZERO, 0.0, 60)
 	assert_true(staggers <= 8, "%d staggers in 16 s" % staggers)
@@ -264,7 +265,7 @@ func test_reset_brings_a_dead_creature_back_as_new() -> void:
 		var ended := [0]
 		creature.death_finished.connect(func() -> void: ended[0] += 1)
 		for life in 2:
-			creature.take_hit(20.0, true, FRONT)
+			creature.take_hit(20.0, LIFE, true, FRONT)
 			creature.die()
 			course.run(4.0, Vector3.ZERO, 0.0, 60)
 			assert_eq(ended[0], life + 1)
