@@ -7,7 +7,7 @@ How Emberfall's characters and mobs get their movement. The department charter i
 1. **Fetch** a clip (BVH, FBX or GLB) from an allowed library and log it in `assets/animation/SOURCES.md`.
 2. **Retarget** in headless Blender onto the 56-bone humanoid, using the library's bone map in `bone-maps/`. Root motion goes on `_root`.
 3. **Clean up:** trim, loop, mark foot contacts, re-aim weapon grips with the existing hand IK, tune timing for the isometric camera.
-4. **Assemble** in an `AnimationTree`: locomotion blend space (idle, walk, run by speed and direction), start, stop and turn clips, upper-body layer for casts and shots, one-shot attacks that interrupt on the next frame.
+4. **Assemble** in an `AnimationTree`: locomotion blend space (idle, walk, run by speed and direction), start, stop and turn clips, upper-body layer that turns the aim and blends recovery into walking (every class plants its feet during the windup, spec 0002), one-shot attacks that interrupt on the next frame.
 5. **Runtime polish:** foot IK, head look-at, cloth lag, QA input-to-motion timing test.
 
 ## Mobs
@@ -60,13 +60,15 @@ Reading `clips.json`:
 
 The retarget maths (cycle search, loop closing, quaternion continuity, ground speed, plant consistency) lives in `motion_metrics.py` with no Blender dependency, tested by `python -m pytest tools/animation/tests` in CI.
 
+The table lists the second weapon sets only. The Alpha weapons (two-handed axe, bow and staff) are keyed in PR 54, and [PR 163](https://github.com/warrennufc/ArpgDevelopmentProject/pull/163) replaces the Leap, Dash and Blink clips.
+
 Weapon grips, holds and keyed strikes are not part of this set yet. They are being built in [PR 54](https://github.com/warrennufc/ArpgDevelopmentProject/pull/54), on top of these clips.
 
 ## Keyed clips on the captured base
 
 Where no open library has the move, it is keyed in code on top of a captured loop, so breathing and weight shift keep running underneath.
 
-- **Standing sway** (`tools/animation/key_sway.py`, base `idle`, M's ask on 20 Dec): `idle_sway` is a 10 s loop (four idle cycles) where the whole body above the ankles tips gently forward and back, like a person balancing while they stand. The hips travel up to 3.5 cm each way and the head about 7 cm (`--sway`; less is under 2 px at the real game zoom of 50 px per metre), on a roughly 5 s rhythm where each of the four leans in a loop has its own size and timing (`motion_metrics.idle_sway`). Both feet are solved back onto the captured idle (0.0 mm drift) with the knees kept on their captured bend, the knees give a little as the weight comes forward, the chest adds its own lean 0.45 s after the pelvis so the hips lead, the hanging arms trail, and the head gives back most of the lean so the eyes stay level. Use it as the hero's standing idle in place of `idle`.
+- **Standing sway** (`tools/animation/key_sway.py`, base `idle`, M's ask on 20 Dec): `idle_sway` is a 10 s loop (four idle cycles) where the whole body above the ankles tips gently forward and back, like a person balancing while they stand. The hips travel up to 3.5 cm each way and the head about 7 cm (`--sway`; less is under 2 px at the real game zoom: at 1080p, 60 px per metre across the screen and 49 for upright lengths), on a roughly 5 s rhythm where each of the four leans in a loop has its own size and timing (`motion_metrics.idle_sway`). Both feet are solved back onto the captured idle (0.0 mm drift) with the knees kept on their captured bend, the knees give a little as the weight comes forward, the chest adds its own lean 0.45 s after the pelvis so the hips lead, the hanging arms trail, and the head gives back most of the lean so the eyes stay level. Use it as the hero's standing idle in place of `idle`.
 
 ```
 python tools/animation/key_sway.py --blend /tmp/hero.blend --out /tmp/hero_keyed.blend --clips /tmp/castaway_mocap.clips.json
@@ -81,4 +83,6 @@ M wants heavier weapons and armour to feel heavy (2026-12-19). Two layers:
 - Locomotion: `run_heavy` and `walk_heavy` come from the 100STYLE Heavyset style (same actor as Neutral). The cycle is slower (59 frames per run stride against 48) and more planted.
 - Attacks: a job with `"weight": 0..1` is time-warped. `retarget.py` finds the hit (the frame where the weapon hand moves fastest), slows the wind-up by 1 + 0.6 w and the recovery by 1 + 0.4 w, and keeps the few frames round the hit at full speed. So the hit still lands at once, but the body has to haul the weapon up and is carried past by it. `sword_a_heavy`, `sword_b_heavy`, `sword_c_heavy`, `sword_attack_heavy` and `shield_bash_heavy` use w = 1.
 
-Gameplay picks the weight from gear later (two-handed weapon, mail and plate). Until then the heavy clips sit beside the light ones.
+The warp only changes how the weight is spread inside a clip, never how long the attack takes. `AttackData` owns the timing (spec 0002), and the game retimes every clip to it. The retime rates must stay between 0.75 and 1.5 (spec 0004 section 5a, rule 5), or the clip is re-keyed.
+
+Gameplay picks which clip plays from gear later (two-handed weapon, mail and plate); gear never changes the timing. Until then the heavy clips sit beside the light ones.
