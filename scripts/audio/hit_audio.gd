@@ -4,13 +4,19 @@ extends Node3D
 ##
 ## Feed it from Gameplay's hit signal through on_hit_landed(). Each hit is
 ## built from layers: the weight layer ("hit_light", "hit_medium",
-## "hit_heavy") plus "hit_crit" and "hit_kill" when they apply. Each sound
+## "hit_heavy") plus "hit_crit" and "hit_kill" when they apply. A hit that
+## names its weapon plays "impact_<weapon>" instead of the weight layer, when
+## that sound exists. AnimationSoundBridge plays through the same pools. Each sound
 ## key has a small pool of 3D players capped at max_voices_per_sound; when
 ## the pool is full the voice that started longest ago is reused, so a crowd
 ## never piles up and the newest impact is never the one cut.
 
 ## Gameplay's AttackData.weight enum order (LIGHT, MEDIUM, HEAVY).
 const WEIGHTS: Array[StringName] = [&"light", &"medium", &"heavy"]
+
+## Voices run after everything that may play a sound in a tick, so the sound
+## starts in that same tick instead of the next one.
+const VOICE_PRIORITY := 1000
 
 ## Sound key to stream, usually an AudioStreamRandomizer from AudioMix.
 @export var sounds: Dictionary = {}
@@ -51,21 +57,37 @@ static func hit_layers(weight: StringName, is_crit: bool, is_kill: bool) -> Arra
 	return layers
 
 
-## Entry point for the hit signal. Reads "weight", "position", "crit" and
-## "kill" from the event. Returns how many layers started.
+## Entry point for the hit signal. Reads "weight", "position", "crit", "kill"
+## and the optional "weapon" from the event. Returns how many layers started.
 func on_hit_landed(event: Dictionary) -> int:
 	var weight := weight_name(event.get("weight", &"light"))
 	var at: Vector3 = event.get("position", global_position if is_inside_tree() else Vector3.ZERO)
 	var started := 0
-	for key in hit_layers(weight, bool(event.get("crit", false)), bool(event.get("kill", false))):
+	var layers := hit_layers(weight, bool(event.get("crit", false)), bool(event.get("kill", false)))
+	var impact := StringName("impact_%s" % event.get("weapon", ""))
+	if sounds.get(impact) != null:
+		layers[0] = impact
+	for key in layers:
 		if play(key, at) != null:
 			started += 1
 	return started
 
 
+## Creates voices ahead of time for every key, so the first hit does not pay
+## for adding nodes to the scene.
+func prewarm(voices_per_sound: int = 2) -> void:
+	for key: StringName in sounds:
+		if sounds[key] == null:
+			continue
+		var pool: Array = _pools.get_or_add(key, [])
+		while pool.size() < clampi(voices_per_sound, 0, max_voices_per_sound):
+			pool.append(_add_voice(key, pool.size()))
+			pool[-1].stream = sounds[key]
+
+
 ## Plays one sound key at a world position. Returns the player used, or
 ## null when the key has no stream.
-func play(key: StringName, at: Vector3) -> AudioStreamPlayer3D:
+func play(key: StringName, at: Vector3, pitch: float = 1.0) -> AudioStreamPlayer3D:
 	var stream: AudioStream = sounds.get(key)
 	if stream == null:
 		return null
@@ -74,6 +96,7 @@ func play(key: StringName, at: Vector3) -> AudioStreamPlayer3D:
 		player.global_position = at
 	else:
 		player.position = at
+	player.pitch_scale = pitch
 	player.play()
 	return player
 
@@ -92,13 +115,7 @@ func _take_voice(key: StringName, stream: AudioStream) -> AudioStreamPlayer3D:
 			player = candidate
 			break
 	if player == null and pool.size() < maxi(max_voices_per_sound, 1):
-		player = AudioStreamPlayer3D.new()
-		player.name = "%s_%d" % [key, pool.size()]
-		player.bus = bus
-		player.unit_size = unit_size
-		player.max_distance = max_distance
-		player.attenuation_filter_cutoff_hz = attenuation_cutoff_hz
-		add_child(player)
+		player = _add_voice(key, pool.size())
 	elif player == null:
 		# Pool full and all busy: steal the voice that started longest ago.
 		player = pool[0]
@@ -108,4 +125,19 @@ func _take_voice(key: StringName, stream: AudioStream) -> AudioStreamPlayer3D:
 	# Move the voice to the back so the pool stays in start order.
 	pool.erase(player)
 	pool.append(player)
+	return player
+
+
+func _add_voice(key: StringName, index: int) -> AudioStreamPlayer3D:
+	var player := AudioStreamPlayer3D.new()
+	player.name = "%s_%d" % [key, index]
+	player.bus = bus
+	player.unit_size = unit_size
+	player.max_distance = max_distance
+	player.attenuation_filter_cutoff_hz = attenuation_cutoff_hz
+	# A 3D voice starts in its own physics step. Being in the tick already,
+	# and last in it, is what makes that the tick play() was called in.
+	player.process_physics_priority = VOICE_PRIORITY
+	player.set_physics_process(true)
+	add_child(player)
 	return player

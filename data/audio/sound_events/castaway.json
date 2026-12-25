@@ -1,0 +1,184 @@
+{
+ "comment": "Written by tools/audio/clip_sound_events.py; do not edit by hand.",
+ "rig": "castaway",
+ "clips": {
+  "walk": {"length": 1.3333, "loop": true, "speed": 1.181, "source": "measured", "events": [
+   {"t": 0.0, "event": "foot:l"},
+   {"t": 0.2083, "event": "cloth"},
+   {"t": 0.6667, "event": "foot:r"},
+   {"t": 0.9167, "event": "cloth"}
+  ]},
+  "run_jog_100style": {"length": 0.7917, "loop": true, "speed": 1.905, "source": "measured", "events": [
+   {"t": 0.0417, "event": "cloth"},
+   {"t": 0.3333, "event": "foot:r"},
+   {"t": 0.4167, "event": "cloth"},
+   {"t": 0.75, "event": "foot:l"}
+  ]},
+  "walk_heavy": {"length": 1.2917, "loop": true, "speed": 1.002, "source": "measured", "events": [
+   {"t": 0.375, "event": "foot:r"},
+   {"t": 0.625, "event": "cloth"},
+   {"t": 1.0833, "event": "foot:l"},
+   {"t": 1.25, "event": "cloth"}
+  ]},
+  "run_heavy": {"length": 1.0, "loop": true, "speed": 1.63, "source": "measured", "events": [
+   {"t": 0.0833, "event": "cloth"},
+   {"t": 0.375, "event": "foot:l"},
+   {"t": 0.5833, "event": "cloth"},
+   {"t": 0.875, "event": "foot:r"}
+  ]},
+  "walk_bowready": {"length": 1.3333, "loop": true, "speed": 1.181, "source": "measured", "events": [
+   {"t": 0.0, "event": "foot:l"},
+   {"t": 0.2083, "event": "cloth"},
+   {"t": 0.6667, "event": "foot:r"},
+   {"t": 0.9167, "event": "cloth"}
+  ]},
+  "walk_daggerready": {"length": 1.3333, "loop": true, "speed": 1.181, "source": "measured", "events": [
+   {"t": 0.0, "event": "foot:l"},
+   {"t": 0.2083, "event": "cloth"},
+   {"t": 0.6667, "event": "foot:r"},
+   {"t": 0.9167, "event": "cloth"}
+  ]},
+  "walk_shieldready": {"length": 1.3333, "loop": true, "speed": 1.181, "source": "measured", "events": [
+   {"t": 0.0, "event": "foot:l"},
+   {"t": 0.2083, "event": "cloth"},
+   {"t": 0.6667, "event": "foot:r"},
+   {"t": 0.9167, "event": "cloth"}
+  ]},
+  "walk_wandready": {"length": 1.3333, "loop": true, "speed": 1.181, "source": "measured", "events": [
+   {"t": 0.0, "event": "foot:l"},
+   {"t": 0.2083, "event": "cloth"},
+   {"t": 0.6667, "event": "foot:r"},
+   {"t": 0.9167, "event": "cloth"}
+  ]},
+  "run_jog_100style_bowready": {"length": 0.7917, "loop": true, "speed": 1.905, "source": "measured", "events": [
+   {"t": 0.0417, "event": "cloth"},
+   {"t": 0.3333, "event": "foot:r"},
+   {"t": 0.4583, "event": "cloth"},
+   {"t": 0.75, "event": "foot:l"}
+  ]},
+  "run_jog_100style_daggerready": {"length": 0.7917, "loop": true, "speed": 1.905, "source": "measured", "events": [
+   {"t": 0.0833, "event": "cloth"},
+   {"t": 0.3333, "event": "foot:r"},
+   {"t": 0.4583, "event": "cloth"},
+   {"t": 0.75, "event": "foot:l"}
+  ]},
+  "run_jog_100style_shieldready": {"length": 0.7917, "loop": true, "speed": 1.905, "source": "measured", "events": [
+   {"t": 0.0833, "event": "cloth"},
+   {"t": 0.3333, "event": "foot:r"},
+   {"t": 0.4583, "event": "cloth"},
+   {"t": 0.75, "event": "foot:l"}
+  ]},
+  "run_jog_100style_wandready": {"length": 0.7917, "loop": true, "speed": 1.905, "source": "measured", "events": [
+   {"t": 0.0833, "event": "cloth"},
+   {"t": 0.3333, "event": "foot:r"},
+   {"t": 0.4583, "event": "cloth"},
+   {"t": 0.75, "event": "foot:l"}
+  ]},
+  "sword_a_heavy": {"length": 0.5833, "loop": false, "source": "measured", "events": [
+   {"t": 0.0, "event": "effort"},
+   {"t": 0.125, "event": "cloth"},
+   {"t": 0.2917, "event": "whoosh"},
+   {"t": 0.3532, "event": "contact"},
+   {"t": 0.375, "event": "foot:r"}
+  ]},
+  "sword_b_heavy": {"length": 0.75, "loop": false, "source": "measured", "events": [
+   {"t": 0.0, "event": "effort"},
+   {"t": 0.3333, "event": "cloth"},
+   {"t": 0.3333, "event": "whoosh"},
+   {"t": 0.3708, "event": "contact"}
+  ]},
+  "sword_c_heavy": {"length": 2.875, "loop": false, "source": "measured", "events": [
+   {"t": 0.0, "event": "effort"},
+   {"t": 0.25, "event": "foot:r"},
+   {"t": 0.9583, "event": "cloth"},
+   {"t": 0.9583, "event": "foot:l"},
+   {"t": 0.9583, "event": "whoosh"},
+   {"t": 0.9997, "event": "contact"},
+   {"t": 1.9167, "event": "foot:r"},
+   {"t": 2.0833, "event": "scuff:l"}
+  ]},
+  "dash_sword": {"length": 1.5833, "loop": false, "source": "measured", "events": [
+   {"t": 0.0, "event": "dodge"},
+   {"t": 0.0, "event": "effort"},
+   {"t": 0.2083, "event": "cloth"},
+   {"t": 0.25, "event": "whoosh"},
+   {"t": 0.309, "event": "contact"},
+   {"t": 0.3333, "event": "land"},
+   {"t": 1.3333, "event": "foot:l"},
+   {"t": 1.3333, "event": "scuff:r"}
+  ]},
+  "skean_slash": {"length": 0.7917, "loop": false, "source": "measured", "events": [
+   {"t": 0.25, "event": "whoosh"},
+   {"t": 0.3201, "event": "contact"}
+  ]},
+  "skean_jab": {"length": 0.5417, "loop": false, "source": "measured", "events": [
+   {"t": 0.125, "event": "whoosh"},
+   {"t": 0.2016, "event": "contact"}
+  ]},
+  "skean_thrust": {"length": 0.7083, "loop": false, "source": "measured", "events": [
+   {"t": 0.2083, "event": "whoosh"},
+   {"t": 0.3108, "event": "contact"}
+  ]},
+  "shield_bash": {"length": 0.8333, "loop": false, "source": "measured", "events": [
+   {"t": 0.0417, "event": "whoosh"},
+   {"t": 0.0798, "event": "contact"}
+  ]},
+  "sword_combo": {"length": 3.0, "loop": false, "source": "measured", "events": [
+   {"t": 0.0, "event": "effort"},
+   {"t": 0.1667, "event": "whoosh"},
+   {"t": 0.2351, "event": "contact"},
+   {"t": 0.2917, "event": "foot:r"},
+   {"t": 0.6667, "event": "whoosh"},
+   {"t": 0.7182, "event": "contact"},
+   {"t": 1.125, "event": "cloth"},
+   {"t": 1.25, "event": "foot:r"},
+   {"t": 1.5, "event": "whoosh"},
+   {"t": 1.5017, "event": "contact"},
+   {"t": 1.5417, "event": "foot:l"},
+   {"t": 2.2083, "event": "foot:r"},
+   {"t": 2.3333, "event": "scuff:l"}
+  ]},
+  "blink_in": {"length": 0.375, "loop": false, "source": "measured", "events": [
+   {"t": 0.0, "event": "dodge"},
+   {"t": 0.2083, "event": "cloth"}
+  ]},
+  "blink_out": {"length": 0.1667, "loop": false, "source": "measured", "events": [
+   {"t": 0.0, "event": "dodge"},
+   {"t": 0.0, "event": "effort"},
+   {"t": 0.0417, "event": "cloth"}
+  ]},
+  "leap_start": {"length": 0.9583, "loop": false, "source": "measured", "events": [
+   {"t": 0.0, "event": "cloth"},
+   {"t": 0.0, "event": "dodge"},
+   {"t": 0.0, "event": "effort"}
+  ]},
+  "roll": {"length": 1.4583, "loop": false, "source": "measured", "events": [
+   {"t": 0.0, "event": "dodge"},
+   {"t": 0.0, "event": "effort"},
+   {"t": 0.625, "event": "cloth"},
+   {"t": 0.8333, "event": "land"}
+  ]},
+  "leap_land": {"length": 1.25, "loop": false, "source": "measured", "events": [
+   {"t": 0.0417, "event": "cloth"},
+   {"t": 0.125, "event": "effort"},
+   {"t": 0.125, "event": "land"}
+  ]},
+  "bow_shot": {"length": 1.5, "loop": false, "source": "measured", "events": [
+   {"t": 0.3333, "event": "bow:draw"},
+   {"t": 1.0, "event": "bow:release"}
+  ]},
+  "bow_draw": {"length": 0.5417, "loop": false, "source": "measured", "events": [
+   {"t": 0.2917, "event": "bow:draw"}
+  ]},
+  "bow_release": {"length": 0.6667, "loop": false, "source": "measured", "events": [
+   {"t": 0.0, "event": "bow:release"}
+  ]},
+  "spell_cast_wand": {"length": 0.5, "loop": false, "source": "measured", "events": [
+   {"t": 0.0, "event": "cast"}
+  ]},
+  "death": {"length": 2.4167, "loop": false, "source": "measured", "events": [
+   {"t": 0.8333, "event": "scuff:r"},
+   {"t": 0.9583, "event": "body:fall"}
+  ]}
+ }
+}
