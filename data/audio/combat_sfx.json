@@ -1,0 +1,320 @@
+{
+ "comment": "One row per combat-sound key: the only list of keys, takes, loudness and buses. tools/audio builds from it, CombatSfx loads from it, tests check against it. lufs = loudest 100 ms K-weighted window (docs/audio/sfx-loudness.md). instant = the attack starts within 2 ms.",
+ "sounds": {
+  "foot_stone_walk": {
+   "variants": 5,
+   "lufs": -27.0,
+   "bus": "World",
+   "max_seconds": 0.45,
+   "instant": true
+  },
+  "foot_stone_run": {
+   "variants": 5,
+   "lufs": -24.0,
+   "bus": "World",
+   "max_seconds": 0.4,
+   "instant": true
+  },
+  "foot_wet_stone_walk": {
+   "variants": 5,
+   "lufs": -27.0,
+   "bus": "World",
+   "max_seconds": 0.45,
+   "instant": true
+  },
+  "foot_wet_stone_run": {
+   "variants": 5,
+   "lufs": -24.0,
+   "bus": "World",
+   "max_seconds": 0.4,
+   "instant": true
+  },
+  "foot_sand_walk": {
+   "variants": 5,
+   "lufs": -27.0,
+   "bus": "World",
+   "max_seconds": 0.45,
+   "instant": true
+  },
+  "foot_sand_run": {
+   "variants": 5,
+   "lufs": -24.0,
+   "bus": "World",
+   "max_seconds": 0.4,
+   "instant": true
+  },
+  "foot_mud_walk": {
+   "variants": 5,
+   "lufs": -27.0,
+   "bus": "World",
+   "max_seconds": 0.45,
+   "instant": true
+  },
+  "foot_mud_run": {
+   "variants": 5,
+   "lufs": -24.0,
+   "bus": "World",
+   "max_seconds": 0.4,
+   "instant": true
+  },
+  "foot_grass_walk": {
+   "variants": 5,
+   "lufs": -27.0,
+   "bus": "World",
+   "max_seconds": 0.45,
+   "instant": true
+  },
+  "foot_grass_run": {
+   "variants": 5,
+   "lufs": -24.0,
+   "bus": "World",
+   "max_seconds": 0.4,
+   "instant": true
+  },
+  "scuff_stone": {
+   "variants": 3,
+   "lufs": -28.0,
+   "bus": "World",
+   "max_seconds": 0.5,
+   "instant": false
+  },
+  "scuff_wet_stone": {
+   "variants": 3,
+   "lufs": -28.0,
+   "bus": "World",
+   "max_seconds": 0.5,
+   "instant": false
+  },
+  "scuff_sand": {
+   "variants": 3,
+   "lufs": -28.0,
+   "bus": "World",
+   "max_seconds": 0.5,
+   "instant": false
+  },
+  "scuff_mud": {
+   "variants": 3,
+   "lufs": -28.0,
+   "bus": "World",
+   "max_seconds": 0.5,
+   "instant": false
+  },
+  "scuff_grass": {
+   "variants": 3,
+   "lufs": -28.0,
+   "bus": "World",
+   "max_seconds": 0.5,
+   "instant": false
+  },
+  "land_stone": {
+   "variants": 3,
+   "lufs": -19.0,
+   "bus": "World",
+   "max_seconds": 0.7,
+   "instant": true
+  },
+  "land_wet_stone": {
+   "variants": 3,
+   "lufs": -19.0,
+   "bus": "World",
+   "max_seconds": 0.7,
+   "instant": true
+  },
+  "land_sand": {
+   "variants": 3,
+   "lufs": -19.0,
+   "bus": "World",
+   "max_seconds": 0.7,
+   "instant": true
+  },
+  "land_mud": {
+   "variants": 3,
+   "lufs": -19.0,
+   "bus": "World",
+   "max_seconds": 0.7,
+   "instant": true
+  },
+  "land_grass": {
+   "variants": 3,
+   "lufs": -19.0,
+   "bus": "World",
+   "max_seconds": 0.7,
+   "instant": true
+  },
+  "cloth_rags_walk": {
+   "variants": 5,
+   "lufs": -33.0,
+   "bus": "Combat",
+   "max_seconds": 0.4,
+   "instant": false
+  },
+  "cloth_rags_run": {
+   "variants": 5,
+   "lufs": -30.0,
+   "bus": "Combat",
+   "max_seconds": 0.35,
+   "instant": false
+  },
+  "cloth_rags_burst": {
+   "variants": 3,
+   "lufs": -25.0,
+   "bus": "Combat",
+   "max_seconds": 0.5,
+   "instant": false
+  },
+  "body_fall": {
+   "variants": 3,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.9,
+   "instant": true
+  },
+  "dodge_leap_push": {
+   "variants": 3,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.5,
+   "instant": true
+  },
+  "dodge_leap_land": {
+   "variants": 3,
+   "lufs": -17.0,
+   "bus": "Combat",
+   "max_seconds": 0.7,
+   "instant": true
+  },
+  "dodge_dash_rush": {
+   "variants": 3,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.5,
+   "instant": true
+  },
+  "dodge_dash_settle": {
+   "variants": 3,
+   "lufs": -22.0,
+   "bus": "Combat",
+   "max_seconds": 0.4,
+   "instant": true
+  },
+  "dodge_blink_out": {
+   "variants": 3,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.5,
+   "instant": true
+  },
+  "dodge_blink_in": {
+   "variants": 3,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.5,
+   "instant": true
+  },
+  "whoosh_axe": {
+   "variants": 4,
+   "lufs": -18.5,
+   "bus": "Combat",
+   "max_seconds": 0.55,
+   "instant": false
+  },
+  "impact_axe": {
+   "variants": 4,
+   "lufs": -14.5,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": true
+  },
+  "whoosh_axe_2h": {
+   "variants": 4,
+   "lufs": -17.5,
+   "bus": "Combat",
+   "max_seconds": 0.55,
+   "instant": false
+  },
+  "impact_axe_2h": {
+   "variants": 4,
+   "lufs": -14.0,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": true
+  },
+  "whoosh_sparth": {
+   "variants": 4,
+   "lufs": -17.5,
+   "bus": "Combat",
+   "max_seconds": 0.55,
+   "instant": false
+  },
+  "impact_sparth": {
+   "variants": 4,
+   "lufs": -14.0,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": true
+  },
+  "whoosh_skean": {
+   "variants": 4,
+   "lufs": -20.0,
+   "bus": "Combat",
+   "max_seconds": 0.55,
+   "instant": false
+  },
+  "impact_skean": {
+   "variants": 4,
+   "lufs": -15.0,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": true
+  },
+  "whoosh_targe": {
+   "variants": 4,
+   "lufs": -19.5,
+   "bus": "Combat",
+   "max_seconds": 0.55,
+   "instant": false
+  },
+  "impact_targe": {
+   "variants": 4,
+   "lufs": -14.5,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": true
+  },
+  "bow_draw": {
+   "variants": 3,
+   "lufs": -24.0,
+   "bus": "Combat",
+   "max_seconds": 0.7,
+   "instant": false
+  },
+  "bow_release": {
+   "variants": 4,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.4,
+   "instant": true
+  },
+  "impact_arrow": {
+   "variants": 4,
+   "lufs": -15.0,
+   "bus": "Combat",
+   "max_seconds": 0.45,
+   "instant": true
+  },
+  "cast_wand": {
+   "variants": 4,
+   "lufs": -18.5,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": true
+  },
+  "impact_wand_bolt": {
+   "variants": 4,
+   "lufs": -15.0,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": true
+  }
+ }
+}
