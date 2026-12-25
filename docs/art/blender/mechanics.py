@@ -275,11 +275,13 @@ def _straight(arm, W, side):
     b = arm.data.bones
     rest = b[side + "LowerArm"].matrix_local.to_3x3().inverted() @ b[side + "Hand"].matrix_local.to_3x3()
     lo = W[side + "LowerArm"].to_3x3().normalized()
-    rel = rest.inverted() @ (lo.inverted() @ W[side + "Hand"].to_3x3().normalized())
+    # forearm roll (pronation) turns round the forearm's own long axis, so the hand keeps the
+    # rest pose's line to the forearm whatever the roll
+    rel = (lo.inverted() @ W[side + "Hand"].to_3x3().normalized()) @ rest.inverted()
     q = rel.to_quaternion()
     twist = Quaternion((q.w, 0.0, q.y, 0.0))
     twist = twist.normalized() if twist.magnitude > 1e-6 else Quaternion()
-    m = (lo @ rest @ twist.to_matrix()).to_4x4()
+    m = (lo @ twist.to_matrix() @ rest).to_4x4()
     m.translation = W[side + "Hand"].translation
     return m
 
@@ -361,20 +363,21 @@ def _straight_pose(arm, s, f, side, swing, w_hand, target, palm_off, seat=None, 
     res = _chain_solve(arm, {f: W2}, f, (side + "UpperArm", side + "LowerArm", side + "Hand"), wrist)
     b = arm.data.bones
     rest = b[side + "LowerArm"].matrix_local.to_3x3().inverted() @ b[side + "Hand"].matrix_local.to_3x3()
-    base = res[side + "LowerArm"].to_3x3().normalized() @ rest
-    t = base.inverted() @ target
+    lo = res[side + "LowerArm"].to_3x3().normalized()
+    t = lo.inverted() @ target  # roll is pronation round the forearm's long axis (its Y)
     phis = [0.0]
     if seat and seat[1] > 0:
         phis = [float(p) for p in range(-int(seat[1]), int(seat[1]) + 1, 5)]
     best = None
     for phi in phis:
         w = w_hand if not phi else Matrix.Rotation(math.radians(phi), 3, seat[0]) @ w_hand
-        roll = math.atan2(t.x, t.z) - math.atan2(w.x, w.z)
+        wf = rest @ w
+        roll = math.atan2(t.x, t.z) - math.atan2(wf.x, wf.z)
         roll = (roll + math.pi) % (2 * math.pi) - math.pi
         if roll_max is not None:
             lim = math.radians(roll_max)
             roll = max(-lim, min(lim, roll))
-        hand_rot = base @ Matrix.Rotation(roll, 3, "Y")
+        hand_rot = lo @ Matrix.Rotation(roll, 3, "Y") @ rest
         got = hand_rot @ w
         err = math.degrees(got.angle(target, 0.0))
         if slack and err > 1e-3:

@@ -691,40 +691,36 @@ def add_grip_bones(arm):
 # from the body at its balance. HOLD_VARIANT=<json> overrides it for the next swarm.
 HOLD_TUNE = {
     # WRIST STRAIGHT (M, 21 Dec 15:09: "the wrist angle should be locked in line with the arm", only the
-    # fingers angle round a handle). The source holds (PR 54 a9a4857) now lock every weapon wrist straight
-    # and keep the arms M approved (fc10aa5), leaving the weapon turned with the hand; the 2H axe there
-    # also carries the kit's old extras (right elbow out, yaw, hands 12 cm lower, haft turned in the palm),
-    # so it needs nothing here. mechanics.straight_wrists below keeps each wrist straight while the seat
-    # pitch/roll turns the weapon in the fist back to its spec angle (a hanging axe, an upright staff and
-    # bow). straight_tune: swing_cost (1.0 = elbow stays put), move (frame-to-frame smoothness), slack
-    # (deg the wrist may still bend toward the weapon), roll_max (forearm roll cap), seat_max/seat_cost
-    # (the haft may turn round the palm normal), "Left"/"Right" per-hand overrides.
-    # one-handed axe: arm 10 deg out (M 21 Dec 12:00), head hanging down by the leg
+    # fingers angle round a handle). The source holds (PR 54) lock every weapon wrist straight on the arms
+    # M approved; the 2H axe there also carries the old kit extras, so it needs nothing here.
+    # mechanics.straight_wrists keeps each listed wrist straight (forearm roll round the forearm's own
+    # axis) on this kit's retarget. Seat turns must keep a closed fist: the handle stays within 25 deg of
+    # the knuckle line (Design check 25 Dec: pitch -50 left the one-handed axe ungripped at 83 deg, and
+    # pitch -10 put the bow's lower limb through the thigh). straight_tune: swing_cost (1.0 = elbow stays
+    # put), move (frame-to-frame smoothness), slack, roll_max, seat_max/seat_cost, "Left"/"Right".
+    # one-handed axe: arm 10 deg out (M 21 Dec 12:00); hanging vs forward carry waits on M's choice
     "warrior_alt": {"open": {"right": {"abduct": 10}},
                   "straight": ["Right"],
-                  "pitch": -50,
-                  "roll": 15,
-                  "run": {"pitch": -25},
                   "straight_tune": {"swing_cost": 1.0, "move": 1.0}},
+    # staff: seat pitch only as far as the fist stays closed (haft 15-20 deg off the knuckle line)
     "mage": {"straight": ["Right"],
-           "pitch": -33,
+           "pitch": -26,
            "roll": 12,
-           "walk": {"pitch": -30, "roll": 5},
-           "run": {"pitch": -24},
+           "walk": {"pitch": -25, "roll": 5},
+           "run": {"pitch": -22},
            "straight_tune": {"swing_cost": 1.0}},
     # bow: string toward the archer, fist on the stave, top limb canted out of the face (M: "perfect")
     "ranger": {"spin": 180,
              "slide": -0.03,
              "roll": -20,
              "straight": ["Left"],
-             "straight_tune": {"slack": 8, "swing_cost": 0.2},
-             "pitch": -10},
+             "straight_tune": {"slack": 8, "swing_cost": 0.2}},
     # skeans: with the source wrists straight the hands sit 33-45 cm apart already (M 21 Dec 12:00: wider)
     "ranger_alt": {"straight": ["Left", "Right"],
                  "run": {"straight_tune": {"swing_range": 10}}},
     "mage_alt": {"straight": ["Left", "Right"],
-               "straight_tune": {"Left": {"slack": 2, "swing_cost": 0.3}, "Right": {"slack": 6}},
-               "run": {"straight_tune": {"err_cost": 0.2, "swing_cost": 0.5, "roll_max": 85, "Left": {"slack": 3}, "Right": {"slack": 8}}}},
+               "straight_tune": {"Left": {"swing_cost": 0.3}, "Right": {}},
+               "run": {"straight_tune": {"err_cost": 0.2, "swing_cost": 0.5, "roll_max": 85, "Left": {}, "Right": {}}}},
 }
 HOLD_VARIANT = json.load(open(os.environ["HOLD_VARIANT"])) if os.environ.get("HOLD_VARIANT") else HOLD_TUNE
 HOLDS = ("idle", "walk", "run")
