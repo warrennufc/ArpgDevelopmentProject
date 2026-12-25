@@ -1,0 +1,98 @@
+class_name BodyFollow
+extends RefCounted
+## Works out how the trunk rides on the feet: rise and fall with their load,
+## tilt with the ground under them, lean with speeding up and cornering.
+
+## Trunk offset from its rest height, and pitch, yaw, roll in radians. All in
+## the creature's own frame.
+var height: float = 0.0
+var tilt := Vector3.ZERO
+## Share of weight on the front feet minus the back, -1..1.
+var front_load: float = 0.0
+## Speed change in the creature's frame, smoothed (m/s^2).
+var push := Vector3.ZERO
+## Share of the breathing rise shown. A dead creature fades it out.
+var breath: float = 1.0
+
+var _slope := Vector2.ZERO
+var _ground: float = 0.0
+var _last_velocity := Vector3.ZERO
+var _lean := DampedSpring.new()
+var _time: float = 0.0
+
+
+func reset(rig: LegRig) -> void:
+	_last_velocity = Vector3.ZERO
+	push = Vector3.ZERO
+	_lean.reset()
+	_read_ground(rig)
+
+
+func advance(delta: float, rig: LegRig) -> void:
+	var data := rig.data
+	var length := data.leg_length()
+	_time += delta
+	var last_ground := _ground
+	var last_slope := _slope
+	_read_ground(rig)
+	var follow := 1.0 - exp(-delta / 0.09)
+	_ground = lerpf(last_ground, _ground, follow)
+	_slope = last_slope.lerp(_slope, follow)
+
+	var change := (rig.velocity - _last_velocity) / delta
+	_last_velocity = rig.velocity
+	push = push.lerp(change.rotated(Vector3.UP, -rig.yaw).limit_length(40.0), follow)
+	var most := data.longest_lean_deg
+	var wanted := Vector3(
+		clampf(-push.z * data.accel_pitch_deg, -most, most),
+		0.0,
+		clampf(-push.x * data.corner_roll_deg, -most, most)
+	)
+	var lean := _lean.step(wanted, data.lean_frequency, data.lean_damping, delta)
+
+	var loads := _read_loads(rig)
+	front_load = loads.y
+	var chest := sin(_time * TAU * data.breath_rate) * data.breath_height * breath
+	height = (
+		_ground
+		- loads.x * data.bob_ratio * length
+		- rig.pace * data.fast_crouch_ratio * length
+		+ chest * (1.0 - 0.6 * rig.activity)
+	)
+	tilt.x = _slope.x * data.ground_tilt + deg_to_rad(lean.x - loads.y * data.load_pitch_deg)
+	tilt.z = _slope.y * data.ground_tilt + deg_to_rad(lean.z + loads.z * data.load_roll_deg)
+
+
+## Mean footing above the body's origin, and the slope of the plane through
+## the feet as pitch (x) and roll (y).
+func _read_ground(rig: LegRig) -> void:
+	var count := rig.feet.size()
+	var total := 0.0
+	for i in count:
+		total += rig.footing(i)
+	var mean := total / count
+	var rise := Vector2.ZERO
+	var spread := Vector2.ZERO
+	for i in count:
+		var foot := rig.data.legs[i].foot
+		var above := rig.footing(i) - mean
+		rise += Vector2(-foot.z, foot.x) * above
+		spread += Vector2(foot.z * foot.z, foot.x * foot.x)
+	_ground = mean - rig.origin.y
+	_slope = Vector2(atan2(rise.x, spread.x), atan2(rise.y, spread.y))
+
+
+## x: total load against its average. y: front minus back. z: left minus right.
+func _read_loads(rig: LegRig) -> Vector3:
+	var count := rig.feet.size()
+	var total := 0.0
+	var front := 0.0
+	var side := 0.0
+	for i in count:
+		var weight := rig.load_on(i)
+		var foot := rig.data.legs[i].foot
+		total += weight
+		front += weight * -signf(foot.z)
+		side += weight * -signf(foot.x)
+	var usual := count * rig.duty * 2.0 / PI
+	return Vector3(total / usual - 1.0, front / usual, side / usual) * rig.activity
