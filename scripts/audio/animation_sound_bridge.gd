@@ -74,7 +74,7 @@ const WINDUPS := {
 }
 ## Wind-ups that may be split over clips: going on to a clip whose name starts
 ## like this is no cancel, and the sound stays held.
-const HAND_OVER := {&"bow:draw": "bow_", &"cast:charge": "spell_"}
+const HAND_OVER := {&"bow:draw": "bow_", &"cast:charge": "spell_", &"whoosh": "spell_"}
 ## Reported steps: ground speed from which they sound like a run, the speed
 ## above which the body was teleported, and seconds between steps of one foot.
 const RUN_SPEED := 3.0

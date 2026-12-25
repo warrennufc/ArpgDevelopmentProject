@@ -116,7 +116,7 @@ func test_a_cast_ends_the_staff_swing() -> void:
 
 func test_a_split_staff_windup_is_held_until_it_casts_or_is_cancelled() -> void:
 	bridge.weapon = &"staff"
-	_add_clip(&"spell_enter", _clip(0.3, {"cast:charge": 0.02}, false))
+	_add_clip(&"spell_enter", _clip(0.3, {"cast:charge": 0.02, "whoosh": 0.1}, false))
 	_add_clip(&"spell_cast", _clip(1.0, {"cast": 0.5}, false))
 	_add_clip(&"roll", _clip(1.0, {}, false))
 	player.play(&"spell_enter")
@@ -126,7 +126,7 @@ func test_a_split_staff_windup_is_held_until_it_casts_or_is_cancelled() -> void:
 	assert_true(bridge.combat_audio._fades.is_empty(), "handing over is no cancel")
 	player.play(&"roll")
 	_step()
-	assert_eq(bridge.combat_audio._fades.size(), 1, "the dodge still cuts the hum")
+	assert_eq(bridge.combat_audio._fades.size(), 2, "the dodge still cuts hum and swing")
 
 
 func test_a_released_attack_keeps_its_sound() -> void:
