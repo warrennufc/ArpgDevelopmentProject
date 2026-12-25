@@ -361,6 +361,36 @@ def solve_leg(sk, pose, side, ankle, foot_q, knee_dir=None):
     return out
 
 
+def hinge_leg(sk, pose, side, ankle, knee_dir):
+    """Like solve_leg, for a leg that no longer stands: the whole leg turns so its knee points along
+    `knee_dir`, and the knee stays a hinge even when the leg has flopped over sideways. The foot
+    keeps its own bend at the ankle."""
+    up, lo, ft = side + "UpperLeg", side + "LowerLeg", side + "Foot"
+    w = sk.fk(pose)
+    a = w[up][0]
+    la, lb = leg_length(sk, side)
+    to = sub(ankle, a)
+    dist = min(max(length(to), 0.35 * (la + lb)), REACH * (la + lb))
+    axis = unit(to)
+    bend = unit(sub(knee_dir, mul(axis, dot(knee_dir, axis))))
+    x = (la * la - lb * lb + dist * dist) / (2 * dist)
+    knee = add(a, add(mul(axis, x), mul(bend, math.sqrt(max(la * la - x * x, 0.0)))))
+    foot = add(a, mul(axis, dist))
+    hinge = unit(cross(axis, bend))
+    rest = [sk.rest[n][0] for n in (up, lo, ft)]
+    out, parent = copy_pose(pose), w["Hips"][1]
+    for name, d0, d in ((up, sub(rest[1], rest[0]), sub(knee, a)), (lo, sub(rest[2], rest[1]), sub(foot, knee))):
+        d0, d = unit(d0), unit(d)
+        swing = between(d0, d)
+        side0 = unit(cross(d0, (0.0, -1.0, 0.0)))  # the hinge at rest: the knee bends forward
+        now = rot(swing, side0)
+        twist = math.atan2(dot(cross(now, hinge), d), dot(now, hinge))
+        q = qmul(qmul(axis_angle(d, twist), swing), sk.rest[name][1])
+        out["q"][name] = sk.basis_from_world(name, q, parent)
+        parent = q
+    return out
+
+
 def swing_profile(ankle, toe, fps=60, still=0.35, samples=13, min_frames=10, max_frames=40):
     """One foot's average swing from a captured track: progress, lift and foot pitch over the step.
 

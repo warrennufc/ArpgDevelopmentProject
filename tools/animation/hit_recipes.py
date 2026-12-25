@@ -37,13 +37,19 @@ class Kit:
 # peak (the actor was hit on frame 0), so this is the only shaping the attack gets.
 ATTACK = ((0, 0.0), (1, 0.42), (2, 0.78), (3, 0.96), (4, 1.0))
 # Variation a: the chest takes it (UAL1 Hit_Chest). b: the head takes it (Hit_Head), with some of
-# the chest hit under it, because the capture alone moves the head only 10 cm (5 px in game).
+# the chest hit under it, because the capture alone moves the head only 10 cm (5 px in game), and
+# the arms flung wider.
+FLUNG = {"Neck": 0.9, "Head": 0.75, "LeftUpperArm": 1.5, "RightUpperArm": 1.5}
 FLINCH = {
     "a": {"parts": (("hit_chest", 1.25, {"Head": 0.9}),), "length": 24},
-    "b": {"parts": (("hit_head", 1.3, {}), ("hit_chest", 0.7, {"Neck": 1.2, "Head": 1.1})), "length": 22},
+    "b": {"parts": (("hit_head", 0.9, {}), ("hit_chest", 0.8, FLUNG)), "length": 22},
 }
 # Frames each part trails the chest by, so the hit travels out through the body.
 LAG = {"Neck": 1.0, "Head": 1.5, "UpperArm": 1.0, "LowerArm": 2.0, "Hand": 2.5}
+
+
+def arm_of(side):
+    return [side + b for b in ("Shoulder", "UpperArm", "LowerArm", "Hand")]
 
 
 def lag_of(bone):
@@ -146,6 +152,39 @@ def stand(kit, poses, feet):
     return out
 
 
+# The arm that flies highest is out by frame 6 and already dropping again; the other is up later and
+# stays longer. (rise from, rise to, fall from, fall to, share of the capture, extra elbow bend)
+ARM_FLING = {"high": (-1, 6, 5, 23, 0.8, 38), "low": (0, 8, 12, 36, 0.9, 12)}
+SWING_ARM = 15  # degrees an arm swings on past the body when a catch-step stops it
+
+
+def stagger_arms(sk, pose, f, thrown, push, feet, high):
+    """Arms that are flung by the blow, drop, and then swing with each catch-step like the loose
+    weights they are, instead of being held out: the two are never in time with each other."""
+    if not f:
+        return pose
+    p = hm.copy_pose(pose)
+    for s in hm.SIDES:
+        a, b, c, d, share, bend = ARM_FLING["high" if s == high else "low"]
+        for bone in arm_of(s):
+            t = f - lag_of(bone) * 0.6
+            k = hm.ramp(t, a, b) * (1 - hm.ramp(t, c, d))
+            p["q"][bone] = hm.slerp(p["q"].get(bone, hm.IDENT), thrown["q"].get(bone, hm.IDENT), share * k)
+        w = sk.fk(p)
+        shoulder, elbow, hand = (w[s + x][0] for x in ("UpperArm", "LowerArm", "Hand"))
+        k = hm.ramp(f, a, b) * (1 - hm.ramp(f, c + 4, d + 6))
+        fold = hm.axis_angle(hm.cross(hm.sub(elbow, shoulder), hm.sub(hand, elbow)), math.radians(bend) * k)
+        p = hm.turn_world(sk, p, s + "LowerArm", fold, w)
+        swing = 0.0
+        for n, (landed, _) in enumerate(feet.landings()):
+            t = (f - landed - (0 if s == high else 3)) / 13
+            if 0 < t < 1:  # out and back once, less for every step
+                swing += math.sin(math.pi * t) ** 2 * 0.75**n * (1 if s == high else 0.8)
+        toward = hm.axis_angle(hm.cross((0.0, 0.0, -1.0), push), math.radians(SWING_ARM) * swing)
+        p = hm.turn_world(sk, p, s + "UpperArm", toward)
+    return p
+
+
 def stagger(kit, side):
     """Poses in world space (the body travels), the travel per frame, and the footwork."""
     sk, spec = kit.sk, STAGGER[side]
@@ -170,9 +209,7 @@ def stagger(kit, side):
         arms = hm.sample(arms_clip, t if spec["arms"][0] == "hit_stagger" else 0.35 * f)
         if spec["arms"][1]:
             arms = sk.mirror(arms)
-        for b in hm.ARMS:
-            k = hm.ramp(f - lag_of(b) * 0.6, -1, 7) * (1 - hm.ramp(f, 20, 50)) if f else 0.0
-            p["q"][b] = hm.slerp(p["q"].get(b, hm.IDENT), arms["q"].get(b, hm.IDENT), 0.9 * k)
+        p = stagger_arms(sk, p, f, arms, push, feet, "Right" if spec["arms"] != ("hit_stagger", False) else "Left")
         lean = hm.rot(turn, hm.sub(hit["hips"], ref["hips"]))
         p["hips"] = hm.add(hm.add(base["hips"], hm.mul(lean, 0.6 * out)), hm.mul(push, travel[f]))
         # the knees take the weight as each foot lands
@@ -193,113 +230,202 @@ def with_flinch(pose, layer, k=1.0):
 SLACK = (("Spine", 0.9), ("Chest", 0.9), ("UpperChest", 0.95), ("Neck", 0.8), ("Head", 0.8))
 IDLE_SINK = 0.045  # m: how far the captured idle's boots already are under the ground (see the docs)
 
+# The capture this is built from (UAL1 Death01) lowers itself: the actor squats, waits, sits and
+# rolls back with both legs in the air. So the poses are his, but the path is a falling body's: the
+# hips drop at close to 1 g, the trunk topples over them, and whatever touches the ground stays there.
+# All frames. `give`: the knees let go. `land`: the first heavy part is down. `down`: the rib cage is.
+# `limp`: every limb has come to rest.
+FALL = {
+    "front": {"give": 2, "land": 30, "down": 37, "limp": 54, "back": 0.40, "yaw": -18, "roll": -16, "release": 11},
+    "left": {"give": 3, "land": 31, "down": 38, "limp": 56, "back": 0.50, "yaw": 72, "roll": 24, "release": 12},
+    "right": {"give": 3, "land": 31, "down": 38, "limp": 56, "back": 0.50, "yaw": -72, "roll": -24, "release": 12},
+    "back": {"give": 1, "land": 20, "down": 32, "limp": 48, "release": 12},
+}
+STILL = 18  # frames a death lies still at its end
 
-def settle(kit, poses, start, end, relax=SLACK):
-    """Bring the fall onto the floor: the last pose is laid down exactly, that correction fades in
-    while the body lands, and nothing is allowed under the ground on the way."""
+
+def dropping(z0, z1, f, start, stop):
+    """Height of a body in free fall that is at z0 on frame `start` and z1 on frame `stop`."""
+    u = min(1.0, max(0.0, (f - start) / (stop - start)))
+    return z0 + (z1 - z0) * u * u
+
+
+def flop(f, a, b):
+    """0 to 1 as something limp tips over: slow to start, fastest at the end, then it is down."""
+    u = min(1.0, max(0.0, (f - a) / (b - a)))
+    return u * u * (1.6 - 0.6 * u * u) if u < 1 else 1.0
+
+
+def on_floor(kit, pose, side, knee_dir, at, lift=0.0):
+    """A limp leg with its foot at ground position `at`: the ankle comes to the height that rests the
+    foot on the floor, and the knee stays up only as far as the flesh of the leg needs."""
     sk = kit.sk
-    final = hm.rest_on_floor(sk, poses[-1], kit.skin, relax=relax)
-    fix = {b: hm.qmul(hm.qinv(poses[-1]["q"].get(b, hm.IDENT)), final["q"].get(b, hm.IDENT))
-           for b in set(final["q"]) | set(poses[-1]["q"])}
-    lift = hm.sub(final["hips"], poses[-1]["hips"])
+    z, leg = 0.06, (side + "UpperLeg", side + "LowerLeg")
+    p = hm.hinge_leg(sk, pose, side, (at[0], at[1], z), knee_dir)
+    for _ in range(40):
+        w = sk.fk(p)
+        off = lift - hm.lowest(w, kit.skin, (side + "Foot", side + "Toes"))[0]
+        sunk = hm.lowest(w, kit.skin, leg)[0] < -0.004
+        if abs(off) < 0.001 and not sunk:
+            break
+        z += off
+        if sunk:
+            knee_dir = hm.add(hm.unit(knee_dir), (0.0, 0.0, 0.1))
+        p = hm.hinge_leg(sk, pose, side, (at[0], at[1], z), knee_dir)
+    return p, knee_dir
+
+
+def limp_foot(pose, side, point):
+    """The foot hangs from its ankle, toes pointed `point` degrees."""
+    p = hm.copy_pose(pose)
+    q = hm.axis_angle((1.0, 0.0, 0.0), math.radians(point))
+    p["q"][side + "Foot"], p["q"][side + "Toes"] = q, hm.IDENT
+    return p
+
+
+def fall(kit, n, body, final, feet, release, legs, close):
+    """Joins the parts of a death. `body(f)` gives trunk, arms and hips; until `release`
+    the feet are held where `feet` plants them; after it the leg goes limp and its foot trails along
+    the ground to `legs[side]` = (ground position, knee direction, first frame, last frame, lift)."""
+    sk = kit.sk
+    raw = [body(f) for f in range(n + 1)]
+    ups = []
+    for f, p in enumerate(raw):
+        low = hm.lowest(sk.fk(p), kit.skin, hm.BODY)[0]
+        ups.append(max(0.0, -low))
+    ups = hm.cover(ups, 2)
+    for p, up in zip(raw, ups):
+        p["hips"] = hm.add(p["hips"], (0.0, 0.0, up))
+    held = stand(kit, raw, feet)
     out = []
-    for f, p in enumerate(poses):
-        k = hm.ramp(f, start, end)
-        p = with_flinch(p, fix, k)
-        p["hips"] = hm.add(p["hips"], hm.mul(lift, k))
-        if f >= start - 10:
-            allow = IDLE_SINK * (1 - hm.ramp(f, start - 10, start))
-            p, _ = hm.keep_above_floor(sk, p, kit.skin, allow=allow)
+    began = {}
+    pulled = hm.sub(held[release]["hips"], raw[release]["hips"])
+    for f in range(n + 1):
+        p = hm.copy_pose(held[f] if f <= release else raw[f])
+        if f > release:
+            # the footwork may have pulled the hips down; let go of that slowly, or they bob up
+            p["hips"] = hm.add(p["hips"], hm.mul(pulled, 1 - hm.ramp(f, release, release + 14)))
+            for s in hm.SIDES:
+                at, knee, a, b, lift, point = legs[s]
+                w = sk.fk(held[release])
+                hip, k0, ankle = (w[s + x][0] for x in ("UpperLeg", "LowerLeg", "Foot"))
+                if s not in began:
+                    began[s] = hm.unit(hm.sub(k0, hm.lerp(hip, ankle, 0.5)))
+                u = flop(f, a, b)
+                slide = hm.ramp(f, a, b)
+                place = hm.lerp(ankle[:2], at, slide)
+                toward = hm.rot(hm.scale_turn(hm.between(began[s], knee), u), began[s])
+                q = limp_foot(p, s, point)
+                hop = lift * math.sin(math.pi * min(1.0, max(0.0, (f - a) / (b - a)))) ** 2
+                loose, _ = on_floor(kit, q, s, toward, place, hop)
+                bones = [s + x for x in ("UpperLeg", "LowerLeg", "Foot", "Toes")]
+                p = hm.mix(hm.mix(p, held[f], 1.0, bones), loose, hm.ramp(f, release, release + 9), bones)
+        allow = IDLE_SINK * (1 - hm.ramp(f, 0, release))
+        if f:
+            p = hm.clear_feet(sk, p, kit.skin, allow)
+        p = hm.lay_limb(sk, p, "Neck", kit.skin, only_up=True, limit=math.radians(30))
+        for s in hm.SIDES:
+            p = hm.lay_arm(sk, p, s, kit.skin)
+        p = hm.mix(p, final, hm.ramp(f, close - 12, close))
         out.append(hm.within_limits(p))
     return out
 
 
-# Output frame -> frame of the captured death (UAL1 Death01). The actor sinks, waits in a squat for
-# a third of a second and only then falls; the wait is cut to a few frames, the fall is at 1:1.
-DEATH_TIME = ((0, 0), (8, 13), (18, 36), (42, 60), (66, 84), (78, 106), (88, 108))
-DEATH_RELEASE = 24  # the feet are held on the ground up to here
-
-
-def death_front(kit):
-    """UAL1 Death01, with the blow put in front of it: knees go, then the body drops on its back."""
-    clip = kit.clips["death"]
-    hit = flinch(kit, "front", "a")
-    n = DEATH_TIME[-1][0]
-    raw = []
-    for f in range(n + 1):
-        p = hm.sample(clip, hm.curve(DEATH_TIME, f))
-        p = hm.mix(kit.idle, p, hm.ramp(f, -2, 8) if f else 0.0)
-        if f < len(hit):
-            p = with_flinch(p, hit[f], 1.2)
-        raw.append(p)
-    feet = hm.Footwork(kit.sk, kit.idle, (), kit.swings["back_run"])
-    held = stand(kit, raw, feet)
-    poses = []
-    for f in range(n + 1):
-        poses.append(hm.mix(held[f], raw[f], hm.ramp(f, DEATH_RELEASE, 35)))
-    return settle(kit, one_arm_down(kit, poses, "Left"), 34, 52), feet, DEATH_RELEASE
-
-
-def one_arm_down(kit, poses, side):
-    """The capture throws both arms straight overhead, which reads as a dive. One of them comes to
-    rest beside the body instead, as the actor lies at the start of UAL2 LayToIdle."""
-    lying = kit.clips["lay_to_idle"][0]
-    arm = [side + b for b in ("Shoulder", "UpperArm", "LowerArm", "Hand")]
-    other = [hm.swap_side(b) for b in arm]
-    out = []
-    for f, p in enumerate(poses):
-        k = hm.ramp(f, 24, 44)
-        out.append(hm.mix(hm.mix(p, lying, 0.85 * k, arm), lying, 0.3 * k, other))
+def yawed(sk, p, yaw, pivot, shift=(0.0, 0.0, 0.0)):
+    """The whole pose turned about the vertical through `pivot`, then shifted."""
+    r = hm.axis_angle(hm.UP, yaw)
+    out = hm.copy_pose(p)
+    out["hips"] = hm.add(hm.add(pivot, hm.rot(r, hm.sub(p["hips"], pivot))), shift)
+    w = sk.fk(p)
+    out["q"]["Hips"] = sk.basis_from_world("Hips", hm.qmul(r, w["Hips"][1]), w["Root"][1])
     return out
 
 
-def death_side(kit, side):
-    """Hit on one shoulder: the blow spins the hero toward the attacker while the feet catch, and
-    the same captured collapse then takes him down away from it."""
-    sk = kit.sk
-    s = 1.0 if side == "left" else -1.0
-    clip = kit.clips["death"]
-    hit = flinch(kit, side, "a")
-    n = DEATH_TIME[-1][0]
-    push = hm.PUSH[side]
-    yaw_end = math.radians(72) * s
-    first, second = ("Right", "Left") if side == "left" else ("Left", "Right")
-    pivot = kit.idle["hips"]
+def supine(kit, mirrored):
+    """Flat on the back, slack, the way the captured fall ends; one arm lies beside the body as in
+    UAL2 LayToIdle, because both thrown overhead would read as a dive."""
+    lying = kit.clips["lay_to_idle"][0]
+    p = hm.mix(kit.clips["death"][-1], lying, 0.85, arm_of("Left"))
+    p = hm.mix(p, lying, 0.45, arm_of("Right"))
+    for b, share in SLACK:
+        p["q"][b] = hm.slerp(p["q"].get(b, hm.IDENT), hm.IDENT, share)
+    return kit.sk.mirror(p) if mirrored else p
 
-    def placed(p, yaw, shift):
-        r = hm.axis_angle(hm.UP, yaw)
-        rel = hm.sub(p["hips"], pivot)
-        p = hm.copy_pose(p)
-        p["hips"] = hm.add(hm.add(pivot, hm.rot(r, rel)), hm.mul(push, shift))
-        w = sk.fk(p)
-        p["q"]["Hips"] = sk.basis_from_world("Hips", hm.qmul(r, w["Hips"][1]), w["Root"][1])
+
+def death_on_back(kit, side):
+    """Hit from the front or a shoulder. The blow throws the trunk, the knees go, the seat hits the
+    ground behind the heels and the trunk and then the head go over after it. From the side the blow
+    first turns the hero toward it, and one catch-step fails to stop him."""
+    sk, t = kit.sk, FALL[side]
+    mirrored = side == "right"
+    clip = kit.clips["death"]
+    slump = sk.mirror(clip[33]) if mirrored else clip[33]
+    reach = sk.mirror(clip[54]) if mirrored else clip[54]
+    hit = flinch(kit, side, "a")
+    n = t["limp"] + STILL
+    yaw, pivot = math.radians(t["yaw"]), kit.idle["hips"]
+    end = supine(kit, mirrored)
+    end["hips"] = hm.add(pivot, (0.0, t["back"], 0.0))
+    end = yawed(sk, end, yaw, pivot)
+    end = hm.rest_on_floor(sk, end, kit.skin, limbs=())
+    r = hm.axis_angle(hm.UP, yaw)
+    out_side, in_side = ("Left", "Right") if mirrored else ("Right", "Left")
+    way = -1.0 if out_side == "Right" else 1.0
+
+    def spot(s, x, y):
+        """A place on the ground relative to the seat of the fallen body, x outward, y toward the feet."""
+        o = 1.0 if s == "Left" else -1.0
+        return hm.add(end["hips"], hm.rot(r, (o * x, -y, 0.0)))[:2]
+
+    folded = (spot(out_side, 0.26, 0.40), hm.rot(r, (way, -0.25, 0.25)), t["release"], t["down"] + 7, 0.0, 25)
+    straight = (spot(in_side, 0.12, 0.80), hm.rot(r, (0.8 * way, 0.0, 0.5)), t["release"], t["land"], 0.05, 25)
+    legs = {out_side: folded, in_side: straight}
+    final = end
+    for s in hm.SIDES:
+        final, _ = on_floor(kit, limp_foot(final, s, legs[s][5]), s, legs[s][1], legs[s][0])
+    start_q, end_q = sk.fk(kit.idle)["Hips"][1], hm.qmul(hm.qinv(r), sk.fk(final)["Hips"][1])
+    lead = hm.qmul(end_q, hm.qinv(start_q))
+    root = sk.fk(kit.idle)["Root"][1]
+    trunk = [b for b in hm.TRUNK if b not in ("Neck", "Head")]
+
+    def body(f):
+        give, land, down, limp = (t[k] for k in ("give", "land", "down", "limp"))
+        p = hm.copy_pose(kit.idle)
+        p = hm.mix(p, slump, hm.ramp(f, 2, 16) * 0.35, trunk)
+        p = hm.mix(p, slump, hm.ramp(f, 6, 18), ("Neck", "Head"))
+        # nothing holds the head up: it drops onto the chest and one shoulder until the floor takes it
+        hang = hm.ramp(f, 5, 18) * (1 - hm.ramp(f, down - 1, down + 6))
+        for b, deg in (("Neck", 32), ("Head", 26)):
+            p["q"][b] = hm.qmul(p["q"].get(b, hm.IDENT), hm.axis_angle((0.8, 0.0, way), math.radians(deg) * hang))
+        p = hm.mix(p, final, flop(f, land - 3, down), trunk)
+        p = hm.mix(p, final, flop(f, down - 1, down + 6), ("Neck", "Head"))
+        for s, late, k in ((in_side, 0, 0.3), (out_side, 3, 0.45)):
+            p = hm.mix(p, reach, k * hm.ramp(f, 4, land - 4), arm_of(s))
+            p = hm.mix(p, final, flop(f, land - 14, down + 2 + late), arm_of(s))
+        if f < len(hit):
+            p = with_flinch(p, hit[min(f, 4)], 1.2 * (1 - hm.ramp(f, 5, 26)))
+        # the trunk topples: a little with the blow, then faster and faster until the back is down
+        over = hm.curve(((0, 0), (4, 0.10), (12, 0.35), (20, 0.60), (land, 0.88), (down, 1.0)), f)
+        lean = hm.scale_turn(lead, over)
+        turn = hm.axis_angle(hm.UP, yaw * hm.curve(((0, 0), (5, 0.22), (land, 1.0)), f))
+        tipped = hm.ramp(f, give + 6, land) * (1 - hm.ramp(f, land + 1, down + 6))
+        roll = hm.axis_angle((0, 1, 0), math.radians(t["roll"]) * tipped)
+        q = hm.qmul(hm.qmul(hm.qmul(r, hm.qmul(roll, lean)), hm.qinv(r)), hm.qmul(turn, start_q))
+        p["q"]["Hips"] = sk.basis_from_world("Hips", q, root)
+        u = min(1.0, f / (land + 4))
+        along = hm.lerp(pivot, final["hips"], 1 - (1 - u) ** 1.5)
+        p["hips"] = (along[0], along[1], dropping(pivot[2], final["hips"][2], f, give, land))
         return p
 
-    raw = []
-    for f in range(n + 1):
-        p = hm.sample(clip, hm.curve(DEATH_TIME, f))
-        if side == "right":
-            p = sk.mirror(p)
-        p = hm.mix(kit.idle, p, hm.ramp(f, -2, 14) if f else 0.0)
-        if f < len(hit):
-            p = with_flinch(p, hit[f], 1.3)
-        u = 1 - (1 - min(1.0, f / 24)) ** 2
-        raw.append(placed(p, yaw_end * u, 0.32 * u))
-    stance = placed(sk.mirror(clip[36]) if side == "right" else clip[36], yaw_end, 0.32)
-    w, w0 = sk.fk(stance), sk.fk(kit.idle)
-
-    def landing(foot):
-        """Where the captured stance has this foot, and how far it has turned from the idle."""
-        ways = [math.atan2(*hm.sub(x[foot + "Toes"][0], x[foot + "Foot"][0])[1::-1]) for x in (w, w0)]
-        turn = (ways[0] - ways[1] + math.pi) % (2 * math.pi) - math.pi
-        return w[foot + "Foot"][0][:2], turn
-
-    steps = [(first, 1, 11, *landing(first)), (second, 11, 21, *landing(second))]
+    steps = []
+    if side != "front":
+        first = "Right" if side == "left" else "Left"
+        # the foot doesn't get far enough under the falling body; the rear one lands short of the seat
+        w = sk.fk(yawed(sk, kit.idle, yaw, pivot))
+        short = 0.16 if first == "Left" else -0.04
+        steps = [(first, 1, 11, hm.add(w[first + "Foot"][0], hm.mul(hm.PUSH[side], short))[:2], yaw)]
     feet = hm.Footwork(sk, kit.idle, steps, kit.swings["side_run"])
-    held = stand(kit, raw, feet)
-    poses = [hm.mix(held[f], raw[f], hm.ramp(f, DEATH_RELEASE, 35)) for f in range(n + 1)]
-    poses = one_arm_down(kit, poses, "Right" if side == "left" else "Left")
-    return settle(kit, poses, 34, 52), feet, DEATH_RELEASE
+    return fall(kit, n, body, final, feet, t["release"], legs, t["limp"]), feet, t["release"]
 
 
 def prone(kit, at):
@@ -312,7 +438,7 @@ def prone(kit, at):
     for b in hm.TRUNK:  # the swimmer arches to look ahead; this body doesn't
         p["q"][b] = hm.slerp(p["q"].get(b, hm.IDENT), hm.IDENT, 0.85)
     lying = kit.clips["lay_to_idle"][0]
-    p = hm.mix(p, lying, 0.9, ["Right" + b for b in ("Shoulder", "UpperArm", "LowerArm", "Hand")])
+    p = hm.mix(p, lying, 0.9, arm_of("Right"))
     for bone, deg in (("Neck", 28), ("Head", 34)):  # the chin turns toward the hero's right
         w = sk.fk(p)
         along = hm.sub(w["Head"][0], w["UpperChest"][0])
@@ -320,50 +446,47 @@ def prone(kit, at):
     return p
 
 
-TOES_UNDER = 135  # degrees a standing foot turns to trail behind a shin that lies on the floor
-
-
-def kneel(kit, pose, hips, ankles):
-    """The pose dropped onto both knees: hips over the knees, shins along the floor behind them."""
-    sk = kit.sk
-    p = hm.copy_pose(pose)
-    p["hips"] = hips
-    w = sk.fk(p)
-    for s in hm.SIDES:
-        foot = w[s + "Foot"][1]
-        flat = hm.qmul(hm.axis_angle((1.0, 0.0, 0.0), math.radians(TOES_UNDER)), foot)
-        p = hm.solve_leg(sk, p, s, ankles[s], flat, (0.0, -1.0, -0.6))
-    return p
-
-
 def death_back(kit):
-    """Hit from behind: the chest is thrown forward over the feet, the knees fold (UAL1 Jump_Land),
-    hit the ground, and the body goes down on its front with one arm out."""
-    sk = kit.sk
+    """Hit from behind: the chest is thrown ahead of the feet, the knees fold under it and hit the
+    ground, and the trunk goes on over them without a stop, onto its front."""
+    sk, t = kit.sk, FALL["back"]
     crouch = kit.clips["land_crouch"]
     hit = flinch(kit, "back", "a")
-    n = 78
-    time = ((0, 0), (20, 13), (40, 16))
-    feet = hm.Footwork(sk, kit.idle, (), kit.swings["forward_run"])
-    src = []
-    for f in range(n + 1):
-        p = hm.sample(crouch, hm.curve(time, f))
-        p = hm.mix(kit.idle, p, hm.ramp(f, -2, 10) if f else 0.0)
-        p["hips"] = hm.add(p["hips"], (0.0, -0.30 * hm.ramp(f, 0, 22), 0.0))
+    n = t["limp"] + STILL
+    start = kit.idle["hips"]
+    final = hm.rest_on_floor(sk, prone(kit, (0.02, -0.86, 0.2)), kit.skin, limbs=())
+    end = final["hips"]
+    legs = {"Left": ((end[0] + 0.30, end[1] + 0.56), (0.9, 0.0, -0.45), 14, 40, 0.0, 60),
+            "Right": ((end[0] - 0.13, end[1] + 0.84), (-1.0, 0.0, -0.5), 14, 40, 0.0, 60)}
+    for s in hm.SIDES:
+        final, _ = on_floor(kit, limp_foot(final, s, legs[s][5]), s, legs[s][1], legs[s][0])
+    start_q, end_q = sk.fk(kit.idle)["Hips"][1], sk.fk(final)["Hips"][1]
+    lead = hm.qmul(end_q, hm.qinv(start_q))
+    root = sk.fk(kit.idle)["Root"][1]
+    kneel_z = 0.47
+
+    def body(f):
+        give, land, down = t["give"], t["land"], t["down"]
+        p = hm.copy_pose(kit.idle)
+        p = hm.mix(p, crouch[12], 0.7 * hm.ramp(f, 1, 14), UPPER)
+        p = hm.mix(p, final, flop(f, land - 6, down), hm.TRUNK)
+        for s, late in (("Left", 0), ("Right", 3)):
+            p = hm.mix(p, final, flop(f, land - 6, down + late), arm_of(s))
         if f < len(hit):
-            p = with_flinch(p, hit[f], 1.3)
-        src.append(p)
-    held = stand(kit, src, feet)
-    knees = kneel(kit, src[20], (0.03, -0.50, 0.50), {"Left": (0.16, -0.06, 0.10), "Right": (-0.15, 0.02, 0.10)})
-    down = prone(kit, (0.02, -0.80, 0.2))
-    poses = []
-    for f in range(n + 1):
-        p = hm.mix(held[f], knees, hm.ramp(f, 10, 24))
-        u = min(1.0, max(0.0, (f - 21) / 19))
-        p = hm.mix(p, down, u ** 1.7)
-        allow = IDLE_SINK * (1 - hm.ramp(f, 8, 24))
-        poses.append(hm.clear_feet(sk, p, kit.skin, allow) if f >= 8 else p)
-    return settle(kit, poses, 26, 46, ()), feet, 10
+            p = with_flinch(p, hit[min(f, 4)], 1.3 * (1 - hm.ramp(f, 5, 20)))
+        over = hm.curve(((0, 0), (4, 0.06), (land, 0.52), (down, 1.0)), f)
+        p["q"]["Hips"] = sk.basis_from_world("Hips", hm.qmul(hm.scale_turn(lead, over), start_q), root)
+        y = hm.curve(((0, start[1]), (land, -0.36), (down, end[1] + 0.03), (down + 8, end[1])), f)
+        if f <= land:
+            z = dropping(start[2], kneel_z, f, give, land)
+        else:  # over the knees: the hips go on down with the trunk
+            keys = ((land, kneel_z), (land + 1, kneel_z - 0.035), (down - 1, end[2] + 0.01), (down + 3, end[2]))
+            z = hm.curve(keys, f)
+        p["hips"] = (hm.lerp(start, end, f / down if f < down else 1.0)[0], y, z)
+        return p
+
+    feet = hm.Footwork(sk, kit.idle, (), kit.swings["forward_run"])
+    return fall(kit, n, body, final, feet, t["release"], legs, t["limp"]), feet, t["release"]
 
 
 # --- everything --------------------------------------------------------------------------------
@@ -466,8 +589,7 @@ def build_all(kit):
             "sound_events": [event("effort", 1)] + [event("foot:" + s[0].lower(), b) for b, s in feet.landings()],
         })
     for side in FROM:
-        poses, feet, release = death_front(kit) if side == "front" else death_back(kit) if side == "back" \
-            else death_side(kit, side)
+        poses, feet, release = death_back(kit) if side == "back" else death_on_back(kit, side)
         name = f"death_{side}"
         poses = [hm.set_half_joints(p) for p in poses]
         clips[name] = (poses, full + fingers(sk), True)
