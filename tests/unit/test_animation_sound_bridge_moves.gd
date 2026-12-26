@@ -148,6 +148,33 @@ func test_a_staff_swing_cut_short_by_a_spell_fades_out() -> void:
 	_check_swing_cut_by_spell(&"staff")
 
 
+## Two clips of one family, the second winding up before the first released.
+func _check_replaced(weapon: StringName, family: String, windup: String, release: String) -> void:
+	bridge.weapon = weapon
+	var first := StringName(family + "one")
+	var second := StringName(family + "two")
+	_add_clip(first, _clip(1.0, {windup: 0.05, release: 0.6}, false))
+	_add_clip(second, _clip(1.0, {windup: 0.05, release: 0.6}, false))
+	_add_clip(&"roll", _clip(1.0, {}, false))
+	player.play(first)
+	_step(6)
+	player.play(second)
+	_step(6)
+	assert_eq(heard.size(), 2, "%s sounds in both clips" % windup)
+	assert_eq(bridge.combat_audio._fades.size(), 1, "the replaced %s fades" % windup)
+	player.play(&"roll")
+	_step()
+	assert_eq(bridge.combat_audio._fades.size(), 2, "a dodge then fades the new %s" % windup)
+
+
+func test_a_bow_draw_replaced_by_another_fades_out() -> void:
+	_check_replaced(&"bow", "bow_", "bow:draw", "bow:release")
+
+
+func test_a_staff_hum_replaced_by_another_fades_out() -> void:
+	_check_replaced(&"staff", "spell_", "cast:charge", "cast")
+
+
 func test_a_released_attack_keeps_its_sound() -> void:
 	bridge.weapon = &"bow"
 	_attack_then_roll("bow:draw", "bow:release", 0.2, 14)

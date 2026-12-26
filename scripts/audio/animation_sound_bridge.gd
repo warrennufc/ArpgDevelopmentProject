@@ -198,12 +198,16 @@ func clear_marker_cache() -> void:
 ## Fades out the wind-up now sounding, if any. A cut-short clip does this by
 ## itself; call it when an attack is cancelled without another clip starting.
 func cancel_windup() -> void:
-	for held in _windup:
+	_fade_held(_windup)
+	_windup.clear()
+
+
+func _fade_held(cut: Array[Array]) -> void:
+	for held in cut:
 		var voice: AudioStreamPlayer3D = held[2]
 		# A voice that was handed to a newer sound is no longer ours to stop.
 		if voice.playing and voice.get_stream_playback() == held[3]:
 			(held[1] as HitAudio).fade_out(voice)
-	_windup.clear()
 
 
 ## A foot came down outside any clip: side is 0 for left, 1 for right. Connect
@@ -322,8 +326,7 @@ func _leave_windup(next: int, ran_out: bool) -> void:
 			going_on.append(held)
 		elif not ran_out:
 			cut.append(held)
-	_windup = cut
-	cancel_windup()
+	_fade_held(cut)
 	_windup = going_on
 
 
@@ -426,6 +429,8 @@ func _play(event: StringName, clip: StringName, at: Vector3, pitch: float) -> vo
 	if event in GROUND_EVENTS and probe != null:
 		surface = SurfaceProbe.sound_surface(probe.surface_at(at), wetness >= 0.5)
 	if WINDUPS.has(event):
+		# A second wind-up of one kind means the first was cut short unreleased.
+		_fade_held(_windup.filter(func(held: Array) -> bool: return held[0] == event))
 		_windup = _windup.filter(func(held: Array) -> bool: return held[0] != event)
 	for key in keys_for(event, clip, surface):
 		var pool := world_audio if sfx.bus_for(key) == AudioMix.WORLD else combat_audio

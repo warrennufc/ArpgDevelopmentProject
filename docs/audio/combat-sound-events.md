@@ -116,7 +116,7 @@ sound in that same tick.
 | Same foot again in a loop | Heard once per 0.25 s, or per 40 % of the loop when it plays faster |
 | First 0.1 s of a walk or run | Steps stay silent while the pose blends in, so tapping move never clicks |
 | Attack cut short before its `contact`, `bow:release` or `cast` | The wind-up sound (swing, bow draw, staff hum) fades out in 50 ms (PROPOSED). `cancel_windup()` does the same when no other clip starts |
-| Wind-up split over two clips | `bow_*` to `bow_*` and `spell_*` to `spell_*` hand over (bow draw; staff hum and swing): the sound plays on, and a later cancel still fades it. Other names count as a cancel, so keep a staff attack in one clip or name its parts `spell_*` |
+| Wind-up split over two clips | `bow_*` to `bow_*` and `spell_*` to `spell_*` hand over (bow draw; staff hum and swing): the sound plays on, and a later cancel still fades it. If the second clip starts its own hum, draw or swing, that one takes over and the first fades out. Other names count as a cancel, so keep a staff attack in one clip or name its parts `spell_*` |
 | Step within 50 ms of a `land` in the same clip | Only the landing is heard; it has the feet in it |
 
 A swing's sound is pitched with its clip's speed (0.85 to 1.3), so attack speed
