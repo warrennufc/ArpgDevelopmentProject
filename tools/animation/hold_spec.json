@@ -143,8 +143,8 @@
      ]
     },
     "weapon_elevation": [
-     -80,
-     -60
+     -25,
+     0
     ]
    },
    "walk": {
@@ -447,5 +447,5 @@
    "jog"
   ]
  },
- "_changes": "2026-12-20 22:15 UK: build feedback (spec_gaps_from_build.md) accepted: bow elbow 70-110 + string hand free, staff/bow measured to the upper end, staff free arm 10-45, knife run elbows 80-130 + pump >= 20 (our jog pumps ~26), sparth run boxes +5 cm + pump <= 13, wand hand >= 0.48 H + elbow 10-40, walk widens off-hand item boxes, targe run elbow 75-100. | 2026-12-21: axe2h rewritten for the across-the-chest Barbarian hold (M's card 10:58 UK). | 2026-12-21 12:30: axe2h proportionate (head at head top, butt near floor); skeans hand spacing 34-46 cm (M 12:00). | 21 Dec 12:40 UK: axe2h stand elevation 50-72 (weapon thread's proportionate bake PR 54 fc10aa5 holds the haft ~52-55 deg with hands 80 cm up it; head top meets the hero's head top, butt 24-33 cm off the floor)."
+ "_changes": "2026-12-20 22:15 UK: build feedback (spec_gaps_from_build.md) accepted: bow elbow 70-110 + string hand free, staff/bow measured to the upper end, staff free arm 10-45, knife run elbows 80-130 + pump >= 20 (our jog pumps ~26), sparth run boxes +5 cm + pump <= 13, wand hand >= 0.48 H + elbow 10-40, walk widens off-hand item boxes, targe run elbow 75-100. | 2026-12-21: axe2h rewritten for the across-the-chest Barbarian hold (M's card 10:58 UK). | 2026-12-21 12:30: axe2h proportionate (head at head top, butt near floor); skeans hand spacing 34-46 cm (M 12:00). | 21 Dec 12:40 UK: axe2h stand elevation 50-72 (weapon thread's proportionate bake PR 54 fc10aa5 holds the haft ~52-55 deg with hands 80 cm up it; head top meets the hero's head top, butt 24-33 cm off the floor). | 26 Dec 01:41 UK: axe_targe stand (and walk) weapon_elevation -80..-60 -> -25..0, PROPOSED by Design: M picked \"Point it forward, fist closed\" for the one-handed axe beside the shield on Design's card, so the hanging carry is dropped (kit measures -21 to -3, source -21 to -13). Run unchanged."
 }

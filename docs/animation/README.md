@@ -111,7 +111,7 @@ python tools/animation/two_hand.py --blend /tmp/warrior_grips.blend --weapon Mai
 Modes (each writes `<clip>_<suffix>` for every clip in `--clips`):
 
 - `--mode polearm`: `_carry`, both hands on the sparth, haft rising to the right. Rides the chest fully, so the arms do not pump. Writes `grip_<weapon>_2h`.
-- `--mode axeshield`: `_shieldready`, the axe hanging in a closed fist on a straight arm, the targe in front of the belly. The guard hangs in an upright frame measured from the pelvis (from the shoulder in the run). `--guard` clips get the shield arm only (`_targe`).
+- `--mode axeshield`: `_shieldready`, the axe in a closed fist beside the hip pointing forward and a little down (M's pick 2026-12-26: point it forward, fist closed; the hanging carry is dropped), the targe in front of the belly. The guard hangs in an upright frame measured from the pelvis (from the shoulder in the run). `--guard` clips get the shield arm only (`_targe`).
 - `--mode bow`: `_bowready`, the bow upright in the left hand on a near-level forearm, the string arm free. The bow is a PLACEHOLDER mesh.
 - `--mode daggers`: `_daggerready`, two knives loose in front of the belly; in the run the arms keep their captured pump.
 - `--mode wand`: `_wandready`, wand low by the right hip, focus cupped before the stomach (in the run the orb rides the damped captured arm). Also the mirrored casts `<clip>_wand`.
