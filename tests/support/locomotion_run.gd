@@ -196,6 +196,7 @@ func _measure_feet(delta: float, t: float) -> void:
 			body * heel, body * sole, body * (at.ball + at.toes * leg.tip)
 		]
 		var slowest := INF
+		var touches := false
 		var height := INF
 		var pace := INF
 		for i in points.size():
@@ -205,10 +206,12 @@ func _measure_feet(delta: float, t: float) -> void:
 			var move := points[i] - _points[side][i]
 			height = minf(height, points[i].y)
 			pace = minf(pace, LocomotionMath.flat(move).length() / delta)
-			if points[i].y < CONTACT_HEIGHT and absf(move.y) < CONTACT_RISE * delta:
+			if points[i].y < CONTACT_HEIGHT:
+				# A foot may turn on a point that still settles while another rests.
+				touches = touches or absf(move.y) < CONTACT_RISE * delta
 				slowest = minf(slowest, LocomotionMath.flat(move).length())
 		_measure_low_skim(side, height, pace, delta, t)
-		if slowest < INF:
+		if touches:
 			_measure_foot_twist(side, t)
 			if _open[side] == null:
 				_open[side] = Contact.new()

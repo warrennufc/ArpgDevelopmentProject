@@ -73,6 +73,10 @@ var _turning := false
 ## Standing with the other foot in front than the idle has.
 var _mirrored := false
 var _brace: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+## How much faster the loops run to get a foot down for a pivot.
+var _hurry := 1.0
+## Which way round a foot steps about the other one: 1 to the left, -1 to the right.
+var _step_way: Array[float] = [0.0, 0.0]
 ## Foot that takes the load of a stop when it lands (-1: none), how hard, and
 ## how long the knees still give.
 var _brake_side := -1
@@ -146,6 +150,7 @@ func reset(position: Vector3, facing: float) -> void:
 	_shoved_time = 0.0
 	_standing_time = 10.0
 	_turning = false
+	_hurry = 1.0
 	_mirrored = false
 	_brace = [Vector3.ZERO, Vector3.ZERO]
 	_brake_side = -1
@@ -508,9 +513,13 @@ func _choose_loops(delta: float) -> void:
 		speed, own, _mixer.cadence, rates, settings.max_stride
 	)
 	var cycles := split.x * _mixer.cadence
-	if _is_reversing() and not _has_planted_foot():
-		# Get a foot down at once to push back from.
-		cycles *= settings.pivot_hurry
+	# Get a foot down at once to push back from. Eased, or a leg that is reaching
+	# out would snap in.
+	var hurries := _is_reversing() and not _has_planted_foot()
+	_hurry = LocomotionMath.damp(
+		_hurry, settings.pivot_hurry if hurries else 1.0, settings.pivot_hurry_halflife, delta
+	)
+	cycles *= _hurry
 	_phase_step = cycles * delta
 	var travel := Quaternion(Vector3.UP, -hips_yaw) * _velocity / maxf(cycles, 0.01)
 	_mixer.fit(travel, settings.max_stride, settings.max_path_turn, 0.0 if _switched else path_keep)
@@ -561,10 +570,7 @@ func _sample(delta: float) -> void:
 
 
 func _advance_feet(delta: float, last_root: Vector3, last_yaw: float) -> void:
-	var path_yaw := hips_yaw
-	if state == State.MOVING:
-		# The feet point some of the way along a path that was turned.
-		path_yaw += _mixer.turn * 0.5
+	var path_yaw := _path_yaw()
 	for side in SIDES:
 		var foot := feet[side]
 		var old_foot := Quaternion.IDENTITY
@@ -611,6 +617,12 @@ func _advance_feet(delta: float, last_root: Vector3, last_yaw: float) -> void:
 		_plan_standing_feet(delta)
 
 
+## Heading the clip's feet are laid on: they point some of the way along a path
+## that was turned.
+func _path_yaw() -> float:
+	return hips_yaw + (_mixer.turn * 0.5 if state == State.MOVING else 0.0)
+
+
 ## Tells a foot where a clip pose has it, for a place and heading of the hips.
 func _follow_clip(
 	foot: HeroFoot, side: int, pose: HeroRig.Pose, root: Vector3, yaw: float
@@ -654,14 +666,15 @@ func _follow_window(side: int, down: bool, progress: float, until: float, path_y
 ## Idle: feet stay put while the chest turns, then step round one at a time.
 func _plan_standing_feet(delta: float) -> void:
 	_standing_time += delta
-	if _mirrored and _standing_time > settings.unmirror_delay:
-		_mirrored = false
 	var off_aim := absf(wrapf(_look - _stance_yaw, -PI, PI))
 	if off_aim > (settings.step_angle * 0.4 if _turning else settings.turn_angle):
 		_turning = true
 		_stance_yaw = _look
 	if feet[0].is_stepping() or feet[1].is_stepping():
 		return
+	# Only between steps: a foot in the air must not find its place moved.
+	if _mirrored and _standing_time > settings.unmirror_delay:
+		_mirrored = false
 	if _standing_time < settings.settle_delay:
 		return
 	var tight := 0.45 if _turning else 1.0
@@ -693,7 +706,7 @@ func _plan_standing_feet(delta: float) -> void:
 
 func _step(side: int, seconds: float, height: float) -> void:
 	_aim_step(side)
-	feet[side].step_to(seconds, height)
+	feet[side].step_to(seconds, height, feet[1 - side].yaw)
 
 
 ## Points a step at its place in the stance; share eases it over from the last aim.
@@ -709,6 +722,11 @@ func _aim_step(side: int, share := 1.0) -> void:
 func _step_heading(side: int) -> float:
 	var other := feet[1 - side].yaw - _splay()
 	var turn := wrapf(_stance_yaw - other, -PI, PI)
+	if not feet[side].is_stepping() or absf(turn) < PI * 0.5:
+		_step_way[side] = signf(turn)
+	elif turn * _step_way[side] < 0.0:
+		# Nearly opposite: finish the step the way round it was started.
+		turn += _step_way[side] * TAU
 	return other + clampf(turn, -settings.widest_step_turn, settings.widest_step_turn)
 
 
@@ -745,7 +763,7 @@ func _compose(delta: float) -> void:
 			if state == State.STANDING:
 				_step(side, settings.catch_times.y * 1.5, settings.step_height * 0.6)
 			else:
-				feet[side].release(hips_yaw)
+				feet[side].release(_path_yaw())
 				_skip_contact[side] = true
 	_body.face(wrapf(hips_yaw - _look, -PI, PI))
 	rig.write(_body.out)
