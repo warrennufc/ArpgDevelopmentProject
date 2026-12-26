@@ -85,5 +85,39 @@ class LinearRouteTest(unittest.TestCase):
         self.assertTrue(ok, out)
 
 
+def town(services, packs=()):
+    """The same lane as a town: no fights, services near the waypoint."""
+    z = corridor(list(packs))
+    z["markers"] = {"player_spawn": [60, 0], "entrance": [55, 0], "waypoint": [100, 0], "exit": [150, 0]}
+    z["town"] = {"services": services, "folk": []}
+    return z
+
+
+def service(name, x, y=0):
+    return {"id": name, "service": name, "pos": [x, y], "face": [x, y + 1], "open": True}
+
+
+class TownTest(unittest.TestCase):
+    def test_town_without_packs_passes(self):
+        ok, out = run(town([service("smith", 90), service("stash", 120)]))
+        self.assertTrue(ok, out)
+        self.assertNotIn("PACK GAP", out)
+
+    def test_pack_in_town_fails(self):
+        ok, out = run(town([service("smith", 90)], [pack(1, 80)]))
+        self.assertFalse(ok)
+        self.assertIn("PACKS IN TOWN", out)
+
+    def test_far_service_fails(self):
+        ok, out = run(town([service("smith", 160)]))
+        self.assertFalse(ok)
+        self.assertIn("SERVICE TOO FAR: smith", out)
+
+    def test_unreachable_service_fails(self):
+        ok, out = run(town([service("smith", 90, 30)]))
+        self.assertFalse(ok)
+        self.assertIn("SERVICE NOT REACHABLE: smith", out)
+
+
 if __name__ == "__main__":
     unittest.main()

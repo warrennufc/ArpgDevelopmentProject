@@ -774,6 +774,13 @@ func _blocked(x: float, y: float) -> bool:
 		var r := float(o[2]) + 0.25
 		if Vector2(x, y).distance_squared_to(Vector2(o[0], o[1])) < r * r:
 			return true
+	var town: Dictionary = z.get("town", {})
+	for f in town.get("folk", []) + town.get("services", []):
+		# A pitch still waiting for its keeper has nobody standing on it.
+		if not f.get("open", true) or f.get("service", "") == "stash":
+			continue
+		if Vector2(x, y).distance_squared_to(Vector2(f["pos"][0], f["pos"][1])) < 0.36:
+			return true
 	return false
 
 
@@ -1938,6 +1945,32 @@ func _build_markers() -> void:
 		var m := _marker(lms, String(lm["id"]), lm["pos"], "zone_landmark")
 		m.set_meta("kind", lm["kind"])
 		m.set_meta("note", lm["note"])
+	if z.has("town"):
+		_build_town_markers(holder, z["town"])
+
+
+## A town's services and people (docs/world/levels/README.md, "Towns"). Each
+## marker looks down -Z at the point the layout names.
+func _build_town_markers(holder: Node, town: Dictionary) -> void:
+	var services := add(holder, Node3D.new(), "Services")
+	for s in town["services"]:
+		var m := _marker(services, String(s["id"]), s["pos"], "town_service")
+		_face(m, s)
+		m.set_meta("service", s["service"])
+		m.set_meta("open", bool(s["open"]))
+		m.set_meta("unlocked_by", String(s.get("unlocked_by", "")))
+		m.set_meta("note", s["note"])
+	var folk := add(holder, Node3D.new(), "Folk")
+	for f in town["folk"]:
+		var m := _marker(folk, String(f["id"]), f["pos"], "town_folk")
+		_face(m, f)
+		m.set_meta("role", f["role"])
+		m.set_meta("pose", f["pose"])
+
+
+func _face(m: Node3D, entry: Dictionary) -> void:
+	var to := Vector2(entry["face"][0] - entry["pos"][0], entry["face"][1] - entry["pos"][1])
+	m.rotation.y = atan2(-to.x, to.y)
 
 
 func _build_climate() -> void:
