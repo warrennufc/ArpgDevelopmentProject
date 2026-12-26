@@ -75,6 +75,7 @@ func _load_body() -> Node3D:
 	body = ClipLibrary.load_scene(path)
 	add_child(body)
 	var skeleton := _skeleton(body)
+	skeleton.add_child(JointHelpers.new())
 	skeleton.add_child(ClothRig.new())
 	return body
 
