@@ -42,6 +42,32 @@ tanh saturation (drive 1.5 to 2) on their body only; the first 6 ms stay clean
 so the attack keeps its snap. Layered hits can sum above 0 dBFS; the Master
 limiter (-0.5 dB ceiling, PR #39) catches that in game.
 
+## Combat set, fired from animation
+
+The takes in `assets/audio/combat/` have their targets in
+`data/audio/combat_sfx.json` (one row per key), measured the same way and checked
+by `tests/unit/test_combat_sfx.gd`.
+
+| Group | LUFS (100 ms) | Bus |
+| --- | --- | --- |
+| `impact_*` (sparth / axe and targe / skean, arrow, wand bolt; the staff bolt is -14.5) | -14 / -14.5 / -15 | Combat |
+| `whoosh_staff`, `cast_staff` / `staff_hum` | -18 / -23 | Combat |
+| `dodge_*` (leap land / starts / dash settle) | -17 / -18 / -22 | Combat |
+| `whoosh_*` (sparth / axe / targe / skean), `cast_wand`, `bow_release` | -17.5 / -18.5 / -19.5 / -20, -18.5, -18 | Combat |
+| `land_*`, `body_fall` | -19, -18 | World, Combat |
+| `foot_*_run` / `foot_*_walk` / `scuff_*` | -21 / -24 / -25 | World (3 dB down) |
+| `cloth_rags_burst` / `_run` / `_walk` | -25 / -33 / -36 | Combat |
+
+Swings, hits and dodges vary by 1 dB per play instead of the house 2 dB, so chance
+never lifts a swing over a hit.
+
+Two bus and distance values changed with this set (audio-mixer review,
+2026-12-25). The game camera sits 40 m back, where `HitAudio`'s old 25 m unit size
+and 60 m limit cost about 12 dB and made level depend on screen depth. It now loses
+about 1 dB. The SFX bus went from 0 to -4 dB, because a simulated fight (8 enemies,
+hero at 1.2 attacks per second) then peaked about 6 dB over full scale and leaned
+on the Master limiter; it now peaks at +0.2 dB and touches the limiter 4 times in 30 s. Both are still PLACEHOLDER values to set by ear (#103).
+
 ## Still to check
 
 - Listen in game through the bus layout once `HitAudio` is wired to
