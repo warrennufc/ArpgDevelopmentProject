@@ -92,14 +92,18 @@ PROPS = [
     ["masonry", 197.8, 189.2, 0, 1.6],
     ["anchor", 209.8, 173.6, 20, 0],
     ["gun", 200.6, 164.4, 10, 0],
-    ["skulls", 183.0, 180.2, 0, 1.8],
+    ["claw", 182.4, 176.4, 40, 1.25],
+    ["nest_bank", 180.8, 182.6, 60, 2.6],
+    ["nest_bank", 194.8, 191.6, 25, 3.0],
+    ["beacon_cage", 203.0, 188.8, 20, 1.0],
+    ["nest_bank", 212.4, 185.2, 60, 2.4],
     ["casks", 212.6, 179.8, 0, 0],
 ]
 # Props the hero has to walk round, with a nav radius.
 SOLID = {
     "lantern_post": 0.5, "salvage": 1.5, "timber_stack": 2.0, "casks": 1.0, "creels": 1.0,
     "currach": 0, "anchor": 1.4, "wreck_ribs": 0, "gun": 1.3, "figure_post": 0.6, "bell": 0.9,
-    "cross_slab": 0.6, "turf_rick": 1.7,
+    "cross_slab": 0.6, "turf_rick": 1.7, "beacon_cage": 1.6,
 }
 
 # Hulls: [id, x, y, yaw, length, beam, depth, pose]; yaw anticlockwise from east.
@@ -206,6 +210,10 @@ for kind, x, y, yaw, size in PROPS:
         obstacles += capsule(x, y, yaw, 1.8, 1.0)
     elif kind == "wreck_ribs":
         obstacles += capsule(x, y, yaw, 1.8, 1.4)
+    elif kind == "claw":
+        obstacles += capsule(x, y, yaw, 2.0 * size, round(1.1 * size, 2))
+    elif kind == "nest_bank":
+        obstacles += capsule(x, y, yaw, size - 0.6, 1.0)
     elif kind in ("crab_shell", "masonry"):
         obstacles.append([x, y, round(1.05 * size, 2)])
     elif kind in SOLID:

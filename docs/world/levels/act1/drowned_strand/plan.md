@@ -86,7 +86,7 @@ A dresser may also supply `water_shader()`.
 - **Shared systems** (World & Levels, issue #125): waypoint travel and saving, the pack spawner, zone loading and transitions. The markers are in place; the preview fills each pack with dark capsule stand-ins.
 - **Look** is still short of the concept packs' photoreal finish. The galley has no carved stem or rudder, the sail is a heightfield sheet rather than cloth, and props are modelled in code without painted textures. The upturned currach on the strand is a plain dark hull.
 - **Machair** floor is kept short and quiet so fights read; it still wants flowers and more species. Dark stand-in mobs merge with shadow until the real models arrive.
-- **Basalt** columns share one mesh, so long runs repeat, and the sheer channel sides at the weir are rockier than the living-sea pack's sand banks.
+- **Basalt** columns share one mesh, so long runs still repeat (the stone is now the paler, lichened basalt used by all three Act 1 zones), and the sheer channel sides at the weir are rockier than the living-sea pack's sand banks.
 - **Ballywrack** shows only as a bawn wall, a gate and one cabin roof past the exit. The town is the next zone.
 - **No tide** yet (issue #47): the channels are fixed.
 - **Performance** is not measured on the minimum spec; this cloud has no GPU. The budget choices: terrain and every plant, wrack and stone scatter are chunked by 40 m so the camera culls them. Plants are low-poly blade tufts with shadows off. There are 2 shadowed lamps in the zone, and 1,400 rain streaks per chunk.

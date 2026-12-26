@@ -7,14 +7,11 @@ extends "res://tools/world/levels/lair_works.gd"
 ## References: the starting-wreck, living-sea and Ballywrack concept packs in
 ## docs/art/inspiration/. Original work.
 
-const STONE := Color(0.31, 0.31, 0.295, 1.0)
 const WOOL := Color(0.43, 0.4, 0.33, 0.0)
 const SALT_OAK := Color(0.4, 0.375, 0.33, 0.0)
 const BARNACLE := Color(0.5, 0.49, 0.43, 0.0)
 ## The tower door looks south-east, at the camera (degrees, anticlockwise from east).
 const DOOR := -45.0
-## Shadow in a cut letter.
-const NOTCH := Color(0.09, 0.09, 0.085, 0.0)
 
 
 func landmark(holder: Node, l: Dictionary) -> void:
@@ -770,46 +767,6 @@ func _cairn() -> void:
 		KIT.rock(
 			st, on_ground(cos(a) * 1.2, sin(a) * 1.2, 0.03), Vector3(0.2, 0.1, 0.17), BLOCK, rng
 		)
-
-
-## The waypoint: an ogham stone in a kerb of split field stones, trodden bare
-## in the middle. Replaces only the look of build_zone's stand-in stone.
-func waypoint(stone: MeshInstance3D) -> void:
-	var mark: Array = b.z["markers"]["waypoint"]
-	begin(mark[0], mark[1] + 3.4)
-	for k in range(17):
-		var a := TAU * k / 17.0 + rng.randf_range(-0.07, 0.07)
-		if absf(angle_difference(a, PI * 0.5)) < 0.42:
-			continue  # the way in, where the hero stands
-		var at := on_ground(cos(a) * 2.2, sin(a) * 2.2, rng.randf_range(-0.04, 0.05))
-		var tone := BLOCK.lerp(STONE, rng.randf()) * Color(1.1, 1.1, 1.1, 1.0)
-		var r := Vector3(rng.randf_range(0.3, 0.46), rng.randf_range(0.14, 0.3), 0.27)
-		KIT.rock(st, at, r, tone, rng)
-	for k in range(6):
-		var a := rng.randf() * TAU
-		var far := rng.randf_range(0.7, 1.5)
-		var at := on_ground(cos(a) * far, sin(a) * far, -0.03)
-		KIT.rock(st, at, Vector3(0.36, 0.08, 0.3), BLOCK, rng)
-	# Four-square, tapering, leaning a little; notches run up its near edges.
-	var y := -0.3
-	var lean := Transform3D(Basis.from_euler(Vector3(-0.03, 0.12, 0.05)), Vector3.ZERO)
-	for part: Vector3 in [
-		Vector3(0.6, 0.9, 0.46), Vector3(0.55, 0.9, 0.42), Vector3(0.47, 0.75, 0.36)
-	]:
-		KIT.box(
-			st, lean, Vector3(0, y + part.y * 0.5, 0), part, BLOCK * Color(1.25, 1.25, 1.2, 1.0)
-		)
-		y += part.y - 0.02
-	KIT.rock(st, lean * Vector3(0, y, 0), Vector3(0.22, 0.17, 0.17), BLOCK, rng)
-	for k in range(15):
-		if k % 5 == 4:
-			continue
-		var side := -1.0 if k < 8 else 1.0
-		var cut := lean * Vector3(side * 0.2, 0.3 + 0.115 * k, 0.215 - 0.002 * k)
-		KIT.box(st, Transform3D(lean.basis, cut), Vector3.ZERO, Vector3(0.13, 0.03, 0.03), NOTCH)
-	var mesh := st.commit()
-	mesh.surface_set_material(0, d.call("clachan_mat"))
-	stone.mesh = b.save_res(mesh, "mesh_waypoint_stone")
 
 
 func _booley() -> void:

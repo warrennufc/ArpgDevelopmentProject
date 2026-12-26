@@ -46,6 +46,7 @@ The act's last zone and its boss. The hero leaves Ballywrack by the cliff stair 
 
 - `Markers/BossArena` (group `zone_boss_arena`) carries the boss's pack id and the arena's radii. `Markers/Exit` carries `opens_after: p18_wrack_mother`. Nothing reads them yet (PLACEHOLDER).
 - The floor is flat and clear in the middle; fallen masonry, guns and shells lie only at the edge, so nothing solid stands where she turns.
+- **What she has left there** (PROPOSED, for Story and Design): a claw she cast, longer than a man, on the west side; three nest banks of ship's timber, wrack and bone along the foot of the tower; and the lighthouse's iron fire basket, fallen from the top. All stand at the arena's edge.
 - No other pack stands inside the arena, and the waypoint is about 70 m back down a cleared route.
 - She has no lair behind her to backtrack to: the vault is on the way out.
 
@@ -57,7 +58,7 @@ The game camera looks north-west. The cliff, the ship's stern, the monks' cell a
 
 - **Light** has three kinds, each with a source in view. Warm: the stair's lanterns, a lantern at the landing, the cresset and the monks' rushlight. Green: six ship's stern lanterns burning corpse-light, only on hostile ground. Cold: dusk down the tower's throat.
 - **Water**: the Act 1 sea on both sides, still pools, and an ankle-deep sheet over the gully, arena and vault that mirrors the hero, the boss and the lamps, with rain rings.
-- **Ground** (new `basalt_shelf` shader): six-sided paving in places, planed smooth in others, with shingle, weed, rain puddles, and turf on the skerry. The standing columns (`basalt_column`) use the same grid, so the floor climbs into them.
+- **Ground** (new `basalt_shelf` shader): six-sided paving in places, planed smooth in others, with shingle, weed, rain puddles, and turf on the skerry. The standing columns (`basalt_column`) use the same grid, so the floor climbs into them. They stand in uneven blocks with ledges, leaning groups and boulder coves (`lair_rock.gd`), because evenly mixed heights read as a tiled fence.
 - **Weather**: the Act 1 storm with rain, low mist, embers, drips in the vault. Climate `cold_coast`.
 
 ## Known gaps (PLACEHOLDER)
@@ -67,6 +68,6 @@ Tracked in issue #183, and #125 for shared systems.
 - **The Wrack Mother** has no model, moves or arena logic; the preview shows a dark hump of her size. The arena size is a proposal for Design.
 - **The exit** does not lock, and the arena does not close behind the hero.
 - **Story**: the wreckers' landing, the Muster and the monks' skerry are proposals. The way from the beacon stair to Slieve Morne needs a line from Story.
-- **Look**: cast crab shells, figureheads and fallen masonry are simple shapes close up. The landing and shelf are plainer than the Muster. The sea's edge still shows rounded blocks.
+- **Look**: big fields of columns still look regular from above, and a small bare slab shows under the broken ship's bow. The arena is darker than the rest of the zone. Cast crab shells, figureheads and fallen masonry are simple shapes close up. The landing and shelf are plainer than the Muster.
 - **The tower cannot be seen from far off.** The fixed camera shows about 10 m of height, so the long view of the lighthouse in the concept pack does not happen in play.
-- **Frame rate** is not measured on the minimum spec; cloud machines have no GPU.
+- **Draw load** is measured per view in `draw_load.json` and held by the zone test. **Frame rate** is not measured on the minimum spec; cloud machines have no GPU.

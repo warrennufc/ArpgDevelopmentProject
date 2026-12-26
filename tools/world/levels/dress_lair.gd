@@ -2,19 +2,19 @@ extends "res://tools/world/levels/dress_ballywrack.gd"
 ## Dresser for the Wrack Mother's lair, the Act 1 boss zone (World & Levels tool,
 ## not shipped): a sea-cut basalt shelf under an organ-pipe cliff (lair_rock.gd),
 ## the ankle-deep gully and arena (lair_water.gd), the dead lighthouse, wrecks and
-## hoard (lair_works.gd), and what light is left (lair_light.gd), under the Act 1
+## hoard (lair_works.gd, lair_nest.gd), and what light is left (lair_light.gd), under the Act 1
 ## storm. Concept packs: 2026-12-20-act1-wrack-mothers-lair and
 ## 2026-12-21-act1-wrack-mothers-lair-the-nest. Original work.
 
-const LAIR_WORKS := preload("res://tools/world/levels/lair_works.gd")
+const LAIR_WORKS := preload("res://tools/world/levels/lair_nest.gd")
 const LAIR_LIGHT := preload("res://tools/world/levels/lair_light.gd")
 const LAIR_WATER := preload("res://tools/world/levels/lair_water.gd")
 const LAIR_ROCK := preload("res://tools/world/levels/lair_rock.gd")
 const SHELF_SHADER := preload("res://assets/shaders/world/basalt_shelf.gdshader")
 
-const SHELF_ROCK := Color(0.215, 0.215, 0.215)
-const SHELF_WET := Color(0.13, 0.13, 0.12)
-const SHINGLE := Color(0.24, 0.225, 0.2)
+const SHELF_ROCK := Color(0.29, 0.285, 0.275)
+const SHELF_WET := Color(0.185, 0.18, 0.165)
+const SHINGLE := Color(0.3, 0.275, 0.235)
 const SEA_BED := Color(0.07, 0.072, 0.066)
 const SKERRY := "monks_skerry"
 
@@ -99,6 +99,7 @@ func build(builder: Object) -> void:
 		_build_crossing(props, t)
 	_shore_litter(fol)
 	b.call("_build_waypoint_stone", props)
+	yard.waypoint(props.get_node("WaypointStone/Mesh"))
 
 
 func _shore_litter(holder: Node) -> void:

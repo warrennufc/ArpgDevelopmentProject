@@ -8,6 +8,7 @@ extends "res://tools/world/levels/dress_coast.gd"
 
 const YARD := preload("res://tools/world/levels/ballywrack_yard.gd")
 const LIGHT := preload("res://tools/world/levels/ballywrack_light.gd")
+const ROCK_WORKS := preload("res://tools/world/levels/ballywrack_rock.gd")
 const FOLK := preload("res://tools/world/levels/hospice_folk.gd")
 const KIT := preload("res://tools/world/levels/city_kit.gd")
 const TURF_BLADE := preload("res://assets/shaders/world/turf_blade.gdshader")
@@ -60,7 +61,7 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	wet = lerpf(wet, 0.62 + 0.3 * n1 - green * 0.15, worn)
 	# Bare rock where the headland breaks off, and down its face.
 	var sea: float = b.sd_sea[i]
-	var brink := 1.0 - smoothstep(0.6, 2.2, sea + n2 * 1.2)
+	var brink := 1.0 - smoothstep(0.1, 1.0, sea + n2 * 0.6)
 	c = c.lerp(ROCK, brink * 0.9)
 	wet = lerpf(wet, 0.2, brink)
 	c.a = clampf(wet, 0.0, 1.0)
@@ -98,12 +99,15 @@ func build(builder: Object) -> void:
 		yard.call("lazy_beds", props, town["lazy_beds"][i], i)
 	for lm in b.z["landmarks"]:
 		rng.seed = hash(String(lm["id"]))
-		# The cliff is ground, not a prop: it takes no contact shade.
-		yard.call("landmark", b.zroot.get_node("Sea") if lm["kind"] == "cliff" else props, lm)
+		if lm["kind"] == "cliff":
+			continue  # ground, not a prop: ballywrack_rock.gd stands it below
+		yard.call("landmark", props, lm)
+	ROCK_WORKS.new().call("build", b, b.zroot.get_node("Sea"))
 	_brink_rocks()
 	_build_growth(b.add(b.zroot, Node3D.new(), "Foliage"))
 	FOLK.new(b).call("build", b.add(b.zroot, Node3D.new(), "Folk"))
 	b.call("_build_waypoint_stone", props)
+	yard.call("waypoint", props.get_node("WaypointStone/Mesh"))
 
 
 ## Broken rock along every other edge of the headland, so the land never ends in

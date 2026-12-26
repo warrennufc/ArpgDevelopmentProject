@@ -1,0 +1,103 @@
+{
+  "layout_sha256": "18e958c555e75530c9c88430243076238f890239fcef233025a47cad65f37cfe",
+  "shots": {
+    "arena": {
+      "camera": 286162,
+      "draw_calls": 184,
+      "shadows": 469858,
+      "triangles": 756020
+    },
+    "arena_mouth": {
+      "camera": 267580,
+      "draw_calls": 180,
+      "shadows": 437732,
+      "triangles": 705312
+    },
+    "breach": {
+      "camera": 237966,
+      "draw_calls": 163,
+      "shadows": 309340,
+      "triangles": 547306
+    },
+    "broken_ship": {
+      "camera": 181300,
+      "draw_calls": 128,
+      "shadows": 266918,
+      "triangles": 448218
+    },
+    "causeway": {
+      "camera": 348020,
+      "draw_calls": 173,
+      "shadows": 457394,
+      "triangles": 805414
+    },
+    "gully": {
+      "camera": 264826,
+      "draw_calls": 165,
+      "shadows": 437124,
+      "triangles": 701950
+    },
+    "gully_head": {
+      "camera": 305705,
+      "draw_calls": 185,
+      "shadows": 429594,
+      "triangles": 735299
+    },
+    "muster": {
+      "camera": 207268,
+      "draw_calls": 170,
+      "shadows": 332368,
+      "triangles": 539636
+    },
+    "muster_west": {
+      "camera": 224016,
+      "draw_calls": 163,
+      "shadows": 354638,
+      "triangles": 578654
+    },
+    "plank": {
+      "camera": 178762,
+      "draw_calls": 130,
+      "shadows": 287808,
+      "triangles": 466570
+    },
+    "shelf_way": {
+      "camera": 183246,
+      "draw_calls": 128,
+      "shadows": 238804,
+      "triangles": 422050
+    },
+    "skerry_waypoint": {
+      "camera": 318411,
+      "draw_calls": 182,
+      "shadows": 393615,
+      "triangles": 712026
+    },
+    "stair": {
+      "camera": 170172,
+      "draw_calls": 115,
+      "shadows": 224446,
+      "triangles": 394618
+    },
+    "tide_pools": {
+      "camera": 195786,
+      "draw_calls": 127,
+      "shadows": 262960,
+      "triangles": 458746
+    },
+    "vault": {
+      "camera": 236664,
+      "draw_calls": 154,
+      "shadows": 353468,
+      "triangles": 590132
+    },
+    "wreckers_landing": {
+      "camera": 169234,
+      "draw_calls": 119,
+      "shadows": 258046,
+      "triangles": 427280
+    }
+  },
+  "worst": "causeway",
+  "zone": "res://scenes/zones/act1/wrack_mothers_lair.tscn"
+}

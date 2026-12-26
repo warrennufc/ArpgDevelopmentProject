@@ -1,0 +1,67 @@
+{
+  "layout_sha256": "e607c30dad6cb611ed6691f3eef92b551b4a76d852ad87fd75b8ebe32db1dae4",
+  "shots": {
+    "beacon_yard": {
+      "camera": 567274,
+      "draw_calls": 208,
+      "shadows": 252212,
+      "triangles": 819486
+    },
+    "cliff_lane": {
+      "camera": 625093,
+      "draw_calls": 230,
+      "shadows": 226624,
+      "triangles": 851717
+    },
+    "gate": {
+      "camera": 692308,
+      "draw_calls": 144,
+      "shadows": 153818,
+      "triangles": 846126
+    },
+    "green": {
+      "camera": 789404,
+      "draw_calls": 258,
+      "shadows": 289210,
+      "triangles": 1078614
+    },
+    "green_east": {
+      "camera": 645282,
+      "draw_calls": 241,
+      "shadows": 234837,
+      "triangles": 880119
+    },
+    "green_west": {
+      "camera": 837392,
+      "draw_calls": 219,
+      "shadows": 237046,
+      "triangles": 1074438
+    },
+    "stair_gate": {
+      "camera": 400128,
+      "draw_calls": 126,
+      "shadows": 156340,
+      "triangles": 556468
+    },
+    "tower_view": {
+      "camera": 479380,
+      "draw_calls": 193,
+      "shadows": 223978,
+      "triangles": 703358
+    },
+    "way_down": {
+      "camera": 480986,
+      "draw_calls": 165,
+      "shadows": 216278,
+      "triangles": 697264
+    },
+    "wet_lane": {
+      "camera": 706108,
+      "draw_calls": 178,
+      "shadows": 174642,
+      "triangles": 880750
+    }
+  },
+  "worst": "green",
+  "zone": "res://scenes/zones/act1/ballywrack.tscn"
+}

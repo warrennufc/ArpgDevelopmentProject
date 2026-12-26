@@ -24,6 +24,8 @@ const LAIR_SOLID := {
 	"gun": Vector3(1.2, 0.8, 0.45),
 	"bell": Vector3(0.6, 1.3, 0.6),
 	"cross_slab": Vector3(0.35, 1.5, 0.2),
+	"claw": Vector3(3.0, 1.8, 1.0),
+	"beacon_cage": Vector3(1.3, 1.8, 1.3),
 }
 
 ## Tint on a hull's planks: how long she has lain in the weather.

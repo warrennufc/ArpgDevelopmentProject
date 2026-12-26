@@ -7,11 +7,14 @@ extends "res://tests/test_case.gd"
 
 const ZONE := "res://scenes/zones/act1/ballywrack.tscn"
 const LAYOUT := "res://data/world/levels/act1/ballywrack.json"
+const LOAD_REPORT := "res://docs/world/levels/act1/ballywrack/draw_load.json"
+## Instanced rock tall enough to stand in front of something.
+const ROCK: Array[String] = ["CliffColumns"]
 ## Longest walk from the waypoint to a service (README, "Towns", PROPOSED). The
 ## navmesh cuts corners, so the plan's own check is the stricter one.
 const MAX_SERVICE_WALK := 40.0
-## From the ground toward the fixed game camera (yaw 45, pitch 35.264 degrees).
-const TO_CAMERA := Vector3(0.57735, 0.57735, 0.57735)
+## Longest stretch of the way through on which something may hide the hero.
+const MAX_HERO_HIDDEN := 1.5
 
 
 func _load_zone() -> Node3D:
@@ -93,11 +96,11 @@ func test_everything_is_a_short_walk_from_the_waypoint() -> void:
 	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
 	var waypoint: Vector3 = zone.get_node("Markers/Waypoint").global_position
 	var map: RID = await _ready_nav(zone, spawn)
-	assert_true(_path_length(map, spawn, waypoint) > 0.0, "the waypoint is reachable")
-	var through := _path_length(map, spawn, zone.get_node("Markers/Exit").global_position)
+	assert_true(ZoneRoute.walk(map, spawn, waypoint) > 0.0, "the waypoint is reachable")
+	var through := ZoneRoute.walk(map, spawn, zone.get_node("Markers/Exit").global_position)
 	assert_true(through > 60.0 and through < 150.0, "straight through is %.0f m" % through)
 	for s in zone.get_node("Markers/Services").get_children():
-		var walk := _path_length(map, waypoint, (s as Node3D).global_position)
+		var walk := ZoneRoute.walk(map, waypoint, (s as Node3D).global_position)
 		assert_true(walk > 0.0 and walk <= MAX_SERVICE_WALK, "%s is a %.0f m walk" % [s.name, walk])
 	# People and the town's fire stand in holes in the navmesh, so click-to-move goes round them.
 	for path in ["Props/LM_salvage_fire", "Folk/f10_castaway", "Folk/smith"]:
@@ -128,13 +131,8 @@ func test_nothing_hides_the_people() -> void:
 	## must not meet a wall, roof or tent.
 	var zone := _load_zone()
 	await tree.physics_frame  # until then a node has no global transform
-	var walls := []
-	for n in zone.get_node("Props").find_children("*", "MeshInstance3D", true, false):
-		var mi := n as MeshInstance3D
-		var triangles := mi.mesh.generate_triangle_mesh()
-		if triangles != null:
-			walls.append([mi.global_transform.affine_inverse(), mi.mesh.get_aabb(), triangles])
-	assert_true(walls.size() > 40, "the town's meshes are there, got %d" % walls.size())
+	var sight := RockSight.new(zone, "Sea", ROCK)
+	assert_true(sight.walls.size() > 40, "the town's meshes are there, got %d" % sight.walls.size())
 	var spots: Array[Node] = zone.get_node("Markers/Services").get_children()
 	spots.append(zone.get_node("Markers/Waypoint"))
 	spots.append(zone.get_node("Markers/PlayerSpawn"))
@@ -142,20 +140,27 @@ func test_nothing_hides_the_people() -> void:
 	for spot in spots:
 		# Head height of someone standing there.
 		var from: Vector3 = (spot as Node3D).global_position + Vector3.UP * 1.5
-		assert_true(not _blocked(walls, from, from + TO_CAMERA * 60.0), "%s is in view" % spot.name)
+		assert_true(sight.blocker(from) == null, "%s is in view" % spot.name)
 	zone.free()
 
 
-func _blocked(walls: Array, from: Vector3, to: Vector3) -> bool:
-	for w in walls:
-		var into: Transform3D = w[0]
-		var a := into * from
-		var b := into * to
-		if (w[1] as AABB).intersects_segment(a, b) == null:
-			continue
-		if not (w[2] as TriangleMesh).intersect_segment(a, b).is_empty():
-			return true
-	return false
+func test_the_hero_stays_in_view_on_the_way_through() -> void:
+	var zone := _load_zone()
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	var exit: Vector3 = zone.get_node("Markers/Exit").global_position
+	var map: RID = await _ready_nav(zone, spawn)
+	var path := NavigationServer3D.map_get_path(map, spawn, exit, true)
+	assert_true(path.size() > 2, "there is a way through to look along")
+	var lost := RockSight.new(zone, "Sea", ROCK).longest_loss(path)
+	assert_true(lost[0] <= MAX_HERO_HIDDEN, "hero hidden for %.1f m at %s" % lost)
+	zone.free()
+
+
+func test_the_zone_stays_inside_its_draw_load() -> void:
+	## Measured with tools/world/levels/zone_load.gd; re-run it after a rebuild.
+	for problem in ZoneLoadReport.problems(LOAD_REPORT, LAYOUT):
+		assert_true(false, problem)
+	assert_true(FileAccess.file_exists(LOAD_REPORT), "the draw load was measured")
 
 
 func test_every_lamp_has_a_source() -> void:
@@ -203,17 +208,3 @@ func _plan(zone: Node3D, x: float, y: float) -> Vector3:
 	var q := PhysicsRayQueryParameters3D.create(Vector3(x, 40, -y), Vector3(x, -20, -y), 1)
 	var hit := space.intersect_ray(q)
 	return hit["position"] if not hit.is_empty() else Vector3(x, 0, -y)
-
-
-func _path_length(map: RID, from: Vector3, to: Vector3) -> float:
-	## Navmesh walking distance between two points, or -1 when no path ends there.
-	var path := NavigationServer3D.map_get_path(map, from, to, true)
-	if path.size() < 2:
-		return -1.0
-	var end: Vector3 = path[path.size() - 1]
-	if Vector2(end.x, end.z).distance_to(Vector2(to.x, to.z)) > 2.0:
-		return -1.0
-	var length := 0.0
-	for i in range(path.size() - 1):
-		length += path[i].distance_to(path[i + 1])
-	return length

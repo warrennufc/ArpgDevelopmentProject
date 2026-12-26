@@ -129,8 +129,8 @@ func _sky_fill() -> void:
 	## keeps form on whatever faces the player, heroes and mobs above all.
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(-28.0, 62.0, 0.0)
-	fill.light_color = Color(0.62, 0.72, 0.9)
-	fill.light_energy = 0.24
+	fill.light_color = Color(0.68, 0.75, 0.86)
+	fill.light_energy = 0.42
 	fill.light_specular = 0.0
 	fill.light_volumetric_fog_energy = 0.0
 	fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
