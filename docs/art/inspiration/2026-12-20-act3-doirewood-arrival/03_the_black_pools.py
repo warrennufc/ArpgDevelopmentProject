@@ -77,6 +77,7 @@ def H(x, y):
     return h
 
 
+# security-ok: py-eval offline Blender art tool runs its own committed sibling source; never shipped, no outside input
 exec(open(KIT).read())  # helpers and shared materials (needs H, sc, COL, CACHE)
 
 
@@ -87,6 +88,7 @@ def section(start, end, swaps=()):
     for a, b in swaps:
         assert a in code, a
         code = code.replace(a, b)
+# security-ok: py-eval offline Blender art tool runs its own committed sibling source; never shipped, no outside input
     exec(code, globals())
 
 

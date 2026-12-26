@@ -62,6 +62,7 @@ def H(x, y):
 
 KIL = Vector((-14.0, 235.0, 0))
 
+# security-ok: py-eval offline Blender art tool runs its own committed sibling source; never shipped, no outside input
 exec(open(KIT).read())  # helpers and shared materials (needs H, sc, COL, CACHE)
 
 NX, NY, X0, X1, Y0, Y1 = 380, 520, -110, 110, -2, 320

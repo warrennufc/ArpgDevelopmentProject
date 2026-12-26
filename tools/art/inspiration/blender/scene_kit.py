@@ -1,10 +1,10 @@
 """Shared Blender helpers for inspiration scenes (timber, rope, cloth, barrels, crates, sacks, grass).
-Use from a scene script after resetting the scene and defining sc, COL, CACHE and H(x, y):
-    exec(open(KIT).read())
+Use from a scene script after resetting the scene and defining sc, COL, CACHE and H(x, y), by running this file's
+source in the scene script's own globals (see 2026-12-20-act3-doirewood-arrival/01_doirewood_from_the_cave.py).
 Everything lands in the caller's globals. Materials OAK, TARRED, DRIFT, PINE, IRON, RUST, ROPE, TARROPE, SACKCLOTH
 are created on load.
 """
-import math, os, random, pickle
+import math, os, random, json
 import bpy, bmesh
 from mathutils import Vector, Matrix, Euler, noise
 
@@ -349,9 +349,9 @@ def cloth_grid(name, w, h, step, origin, tear=None, rot=0.0):
 
 
 def simulate(o, frames, mass, tension, bending, colliders, pin=None, ground=True):
-    path = os.path.join(CACHE, o.name + ".pkl")
+    path = os.path.join(CACHE, o.name + ".json")
     if os.path.exists(path):
-        co = pickle.load(open(path, "rb"))
+        co = json.load(open(path))
         if len(co) == len(o.data.vertices):
             for v, c in zip(o.data.vertices, co):
                 v.co = c
@@ -399,7 +399,7 @@ def simulate(o, frames, mass, tension, bending, colliders, pin=None, ground=True
     o.modifiers.remove(cm_)
     for v, c in zip(o.data.vertices, co):
         v.co = c
-    pickle.dump([tuple(c) for c in co], open(path, "wb"))
+    json.dump([list(c) for c in co], open(path, "w"))
     sc.frame_set(1)
     if gp:
         bpy.data.objects.remove(gp)
