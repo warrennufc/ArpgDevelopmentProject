@@ -23,16 +23,21 @@ const HOLD := 1.0
 	["entrance", 27, 180],
 	["slope_foot_pack", 44, 147],
 	["plashing", 66, 121],
-	["holy_well_waypoint", 84, 104],
-	["thorn_thicket", 56, 60],
-	["charcoal_hollow", 100, 41],
+	["holy_well", 82, 105],
+	["glade_lane", 68, 85],
+	["moss_glade", 40, 91],
+	["thicket_road", 29, 78],
+	["thorn_thicket", 55, 56],
+	["charcoal_waypoint", 102, 38],
 	["black_pools_west", 128, 58],
 	["black_pools_centre", 148, 60],
 	["togher_chokepoint", 133, 46],
 	["bog_east_rare", 168, 58],
-	["moss_glade", 128, 146],
-	["elk_arena", 172, 18],
-	["kern_fire", 214, 77],
+	["elk_road", 182, 47],
+	["elk_arena", 200, 30],
+	["fire_road", 228, 46],
+	["kern_fire", 216, 77],
+	["onward_road", 250, 84],
 	["exit", 262, 85],
 ]
 
@@ -54,7 +59,16 @@ func _ready() -> void:
 			shots = data.get("preview_shots", shots)
 	var only := OS.get_environment("ZONE_SHOTS")
 	if only.length() > 1:
+		# Names from the list, or any spot as name@x@y.
+		var extra := []
+		for want in only.split(","):
+			if want.contains("@"):
+				var bits := want.split("@")
+				extra.append([bits[0], float(bits[1]), float(bits[2])])
 		shots = shots.filter(func(s: Array) -> bool: return s[0] in only.split(","))
+		shots.append_array(extra)
+	if OS.has_environment("ZONE_SCALE"):  # draft captures: 3D at a share of full size
+		get_viewport().scaling_3d_scale = float(OS.get_environment("ZONE_SCALE"))
 	var zone: Node3D = load(zone_path).instantiate()
 	add_child(zone)
 	_player = PLAYER.instantiate()
@@ -110,6 +124,17 @@ func _process(delta: float) -> void:
 		if _shot >= 0:
 			# Movie frames count drawn frames; step back a few to stay before the cut.
 			print("SHOT %s frame %d" % [shots[_shot][0], _frame - 3])
+			# The load of the last full frame, shadow passes included.
+			print(
+				(
+					"LOAD %s triangles %d draw calls %d"
+					% [
+						shots[_shot][0],
+						Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
+						Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+					]
+				)
+			)
 		_shot = want
 		if _shot >= shots.size():
 			# The writer saves a frame after this one, so the last shot is on disk.
