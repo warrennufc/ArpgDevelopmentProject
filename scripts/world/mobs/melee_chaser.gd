@@ -78,6 +78,9 @@ func _physics_process(delta: float) -> void:
 	if brain.wants_to_move() and target:
 		planar = Player.direction_to_target(global_position, target.global_position, 0.0)
 		planar *= move_speed
+	if brain.state == ChaserBrain.State.WINDUP:
+		# A push still running must not slide it through its wind-up.
+		_knockback_left = 0.0
 	if _knockback_left > 0.0:
 		planar += _knockback_step(delta) / delta
 	if target and brain.state != ChaserBrain.State.DEAD:
@@ -107,8 +110,11 @@ func take_hit(amount: float, from_position: Vector3, _heavy := false) -> void:
 
 
 ## Shoves it away from a point without hurting it, breaking off what it does. In a
-## wind-up it stands firm.
+## wind-up it only rocks and stands firm.
 func push_away(from_position: Vector3, distance: float) -> void:
+	if not health.is_alive():
+		return
+	figure.rock_away(from_position)
 	if not brain.gives_way():
 		return
 	brain.flinch()

@@ -18,7 +18,7 @@ Rules worth knowing before changing anything:
 - **Attack beats move** on the same tick: movement waits for `BasicAttack.may_move()`, asked after all input is read.
 - **The picture follows the rule.** A drawn dodge takes its time from `PlayerDodge.drawn_seconds()`. Moment times come from `hero_dodges.clips.json`, not from the `.tres`.
 - **Blink** sets the new place first and calls `reset_physics_interpolation()` after it. The other order draws the hero sliding across.
-- **A wind-up holds its ground** (PROPOSED by Design, PR 42). A plain hit or a dodge's landing push on a normal mob in its wind-up flashes and rocks it, but doesn't stop or move it: call `brain.flinch()`. Only a stagger, stun, freeze or death stops an attack: call `brain.stagger()`. `test_standing_still.gd` fails if holding attack keeps chasers off.
+- **A wind-up holds its ground** (PROPOSED by Design, PR 42). A plain hit on a normal mob in its wind-up flashes and rocks it, but doesn't stop or move it: call `brain.flinch()`. A dodge's landing push only rocks it. A chaser in the Leap's way has usually begun its wind-up before the hero lands, so the Leap rarely shoves it. Only a stagger, stun, freeze or death stops an attack: call `brain.stagger()`. `test_standing_still.gd` fails if holding attack keeps chasers off.
 - **The attacker pushes.** `PlayerAttack` calls `take_hit()`, then `push_away()` with `AttackData.knockback` on mobs that have it. Bruisers and elites don't.
 - **What you see is what hits.** A ring's blow lands on whoever stands inside it on the contact tick; the hero faces the locked aim until the swing lands.
 - **Tests** use `tests/support/combat_stage.gd`: the real player on real ticks at 60 or 120 Hz. Press keys after `await stage.ticks(n)`; the next tick reads them.

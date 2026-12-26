@@ -144,6 +144,28 @@ func test_a_dodge_breaks_off_a_swing_before_it_lands() -> void:
 		assert_true(player.global_position.x > 4.5, "%d Hz: dashes through enemies" % hz)
 
 
+func test_leap_rocks_but_does_not_shove_a_chaser_that_is_winding_up() -> void:
+	for hz in TICK_RATES:
+		await _open(Player.ControlScheme.WASD_MOUSE_AIM, hz, LEAP)
+		var chaser := (
+			stage.spawn("res://scenes/world/mobs/melee_chaser.tscn", Vector3(6.2, 0, 0))
+			as MeleeChaser
+		)
+		chaser.move_speed = 0.0
+		await stage.tap(&"dodge")
+		var most_in_a_tick := 0.0
+		var last := chaser.figure.basis.y
+		for i in hz:
+			await stage.ticks(1)
+			if chaser.brain.windup_share() < chaser.figure.swing_from:
+				if chaser.brain.state == ChaserBrain.State.WINDUP:
+					most_in_a_tick = maxf(most_in_a_tick, chaser.figure.basis.y.angle_to(last))
+			last = chaser.figure.basis.y
+		assert_almost_eq(chaser.global_position.x, 6.2, 0.01, "%d Hz: stands firm" % hz)
+		# Leaning back on its own takes it about a degree a tick.
+		assert_true(most_in_a_tick > deg_to_rad(10.0), "%d Hz: rocks" % hz)
+
+
 func test_leap_lands_with_a_shove() -> void:
 	var player: Player = await _open(Player.ControlScheme.WASD_MOUSE_AIM, 120, LEAP)
 	var chaser := (

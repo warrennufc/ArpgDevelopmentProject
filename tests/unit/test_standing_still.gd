@@ -60,10 +60,34 @@ func test_outside_a_windup_the_axe_pushes_as_far_as_its_data_says() -> void:
 		assert_eq(chaser.brain.state, ChaserBrain.State.RECOVER, "%d Hz" % hz)
 		var from := chaser.global_position
 		stage.player.attack.swing.contact.emit(Vector3.FORWARD)
-		await stage.seconds(0.15)
+		await stage.seconds(0.06)
+		var halfway := MeleeChaser.planar_distance(from, chaser.global_position)
+		assert_true(halfway > 0.7, "%d Hz: fast first, then easing out" % hz)
+		await stage.seconds(0.09)
 		assert_eq(chaser.brain.state, ChaserBrain.State.FLINCH, "%d Hz" % hz)
 		var pushed := MeleeChaser.planar_distance(from, chaser.global_position)
 		assert_almost_eq(pushed, stage.player.attack.data.knockback, 0.01, "%d Hz" % hz)
+
+
+func test_a_push_stops_at_a_wall_and_never_moves_the_dead() -> void:
+	var chaser := await _face_one_chaser(120)
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	(shape.shape as BoxShape3D).size = Vector3(4, 3, 0.2)
+	wall.add_child(shape)
+	wall.position = Vector3(0, 1.5, chaser.global_position.z - 0.8)
+	stage.add_child(wall)
+	await stage.seconds(0.7)
+	stage.player.attack.swing.contact.emit(Vector3.FORWARD)
+	await stage.seconds(0.15)
+	var gap := chaser.global_position.z - wall.position.z
+	assert_true(gap > 0.45 and gap < 0.7, "against the wall, not through it: %.2f" % gap)
+	chaser.take_hit(INF, Vector3.ZERO)
+	var at := chaser.global_position
+	chaser.push_away(Vector3(-2, 0, at.z), 1.0)
+	await stage.seconds(0.15)
+	assert_almost_eq(chaser.global_position, at, 0.01)
 
 
 ## A chaser in reach of the hero, whose wind-up began on the last tick.
@@ -73,8 +97,11 @@ func _face_one_chaser(hz: int) -> MeleeChaser:
 	stage.aim_at(Vector3(0, 0, -3))
 	await stage.settle()
 	var chaser := stage.spawn(CHASER, Vector3(0, 0, -1.5)) as MeleeChaser
-	while chaser.brain.state != ChaserBrain.State.WINDUP:
+	for i in hz:
+		if chaser.brain.state == ChaserBrain.State.WINDUP:
+			break
 		await stage.ticks(1)
+	assert_eq(chaser.brain.state, ChaserBrain.State.WINDUP, "it winds up when in reach")
 	return chaser
 
 
