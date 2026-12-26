@@ -69,7 +69,7 @@ func respawn() -> void:
 	_player.global_position = respawn_point
 	_player.velocity = Vector3.ZERO
 	_player.reset_physics_interpolation()
-	_player.clear_move_target()
+	_player.forget_orders()
 	_player.dodge.reset()
 	_player.health.restore_full()
 	_player.model.snap()
@@ -90,7 +90,6 @@ func _show_hit(from: Vector3, heavy: bool) -> void:
 func _on_died() -> void:
 	_down_left = respawn_delay
 	_player.dodge.stop()
-	_player.attack.swing.request_dodge(0.0)
-	_player.clear_move_target()
+	_player.forget_orders()
 	_player.model.animator.end_dodge()
 	_player.model.reactions.react(_player.global_transform, _last_from, HitReactions.Weight.KILL)

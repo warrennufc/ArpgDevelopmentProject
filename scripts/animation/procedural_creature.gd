@@ -35,6 +35,12 @@ const SOFT_REACH := 0.975
 const MOST_SINK := 0.06
 ## Seconds in which the trunk comes back up once nothing holds it down.
 const SINK_LAG := 0.05
+## Share of a hit's push and tilt a trunk takes while an attack moves it.
+const BUSY_HIT_SHARE := 0.4
+## Seconds in which that share comes and goes.
+const HIT_SHARE_TIME := 0.15
+## Lowest a hip comes above the ground under it, as a share of its rest height.
+const LOWEST_HIP := 0.36
 
 @export var data: CreatureMotionData
 ## Physics layers the feet stand on. Used until ground_height is replaced.
@@ -74,6 +80,8 @@ var _ray: RayCast3D
 var _finished := false
 ## How far the trunk is sunk so that planted legs reach.
 var _sink: float = 0.0
+## Share of a hit the trunk takes now: see BUSY_HIT_SHARE.
+var _hit_share: float = 1.0
 ## The attack in its wind-up, until its blow lands or it is broken off.
 var _winding_up: KeyedMove
 ## The parent's place at the last two physics ticks.
@@ -139,8 +147,7 @@ func advance(delta: float, to: Vector3, facing: float) -> void:
 	rig.advance(delta, to, facing)
 	main_move.advance(delta)
 	hit_move.advance(delta)
-	for i in _keys.size():
-		_keys[i] = main_move.values[i] + hit_move.values[i]
+	_mix_moves(delta)
 	poise = maxf(poise - data.poise_regen_share * delta, 0.0)
 	frame = Transform3D(Basis(Vector3.UP, rig.yaw), rig.origin)
 	if rigid:
@@ -306,6 +313,7 @@ func _pose(delta: float) -> void:
 	_pose_trunk()
 	_hold_feet(delta)
 	_lower_to_reach(delta)
+	_keep_hips_up()
 	var into := frame.affine_inverse()
 	for i in data.legs.size():
 		_solve_and_set(i, trunk, into * rig.feet[i])
@@ -323,6 +331,35 @@ func _pose_trunk() -> void:
 	var turn := follow.tilt + deg_to_rad(1.0) * _keys[MoveTrack.Channel.BODY_ROT]
 	var shift := _keys[MoveTrack.Channel.BODY_POS] + Vector3(0.0, follow.height, 0.0)
 	trunk = Transform3D(Basis.from_euler(turn, EULER_ORDER_YXZ), shift)
+
+
+## Lays a hit over the main move. A trunk busy with an attack takes only part
+## of it, or the two together would fold legs whose feet stay planted. Shell,
+## claws and head always take all of it.
+func _mix_moves(delta: float) -> void:
+	for i in _keys.size():
+		_keys[i] = main_move.values[i] + hit_move.values[i]
+	# Eased, so an attack that starts or ends in the middle of a hit can't pop.
+	var wanted := BUSY_HIT_SHARE if main_move.is_playing() else 1.0
+	_hit_share = move_toward(_hit_share, wanted, delta / HIT_SHARE_TIME)
+	# Turn and shift shrink together: the shift holds the turn's pivot.
+	for i: int in [MoveTrack.Channel.BODY_POS, MoveTrack.Channel.BODY_ROT]:
+		_keys[i] = main_move.values[i] + hit_move.values[i] * _hit_share
+
+
+## Lifts a trunk that moves on top of each other would push into the ground. A
+## dying body may go all the way down.
+func _keep_hips_up() -> void:
+	var standing := 1.0 - clampf(_keys[MoveTrack.Channel.FREE].z, 0.0, 1.0)
+	var lift := 0.0
+	for i in data.legs.size():
+		var hip := data.legs[i].hip
+		var foot := data.legs[i].foot
+		# On a slope the ground under the hip lies between body and foot.
+		var out := Vector2(hip.x, hip.z).length() / Vector2(foot.x, foot.z).length()
+		var floor_height := (rig.footing(i) - rig.origin.y) * minf(out, 1.0)
+		lift = maxf(lift, floor_height + LOWEST_HIP * hip.y - (trunk * hip).y)
+	trunk.origin.y += lift * standing
 
 
 ## Front feet carried by an attack, and every foot in a death curl.

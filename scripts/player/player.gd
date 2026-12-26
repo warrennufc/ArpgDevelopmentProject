@@ -64,6 +64,10 @@ var _hovered: Node3D
 var _attack_held := false
 ## The button went down on an enemy, so it won't walk until it is let go.
 var _clicked_enemy := false
+## The click on the locked enemy has not brought a swing yet.
+var _click_waits := false
+## A dodge ran since the enemy was locked, so its end decides about the click.
+var _locked_in_dodge := false
 
 @onready var health: Health = get_node_or_null("Health")
 @onready var model: HeroModel = $Hero
@@ -101,7 +105,7 @@ func _physics_process(delta: float) -> void:
 
 	if Input.is_action_just_pressed("dodge"):
 		start_dodge(_dodge_direction(direction, aim), delta)
-	var attacking := _read_attack(cursor, aim)
+	var attacking := _read_attack(cursor, aim, delta)
 	if control_scheme == ControlScheme.CLICK_TO_MOVE:
 		_read_click(cursor, attacking)
 	if dodge.is_running():
@@ -200,7 +204,7 @@ func _dodge_direction(keys: Vector3, aim: Vector3) -> Vector3:
 
 
 ## Reads the attack button. True when this tick's click is meant for an enemy.
-func _read_attack(cursor: Variant, aim: Vector3) -> bool:
+func _read_attack(cursor: Variant, aim: Vector3, delta: float) -> bool:
 	var pressed := Input.is_action_just_pressed("attack_primary")
 	var down := Input.is_action_pressed("attack_primary")
 	if not MeleeAim.is_alive(attack.target):
@@ -215,21 +219,39 @@ func _read_attack(cursor: Variant, aim: Vector3) -> bool:
 		if pressed or (down and attack.wants_repeat()):
 			attack.swing.press(attack.aim_toward(at))
 		return false
-	# Click to move: a click on an enemy walks into reach, then swings. Held, it
-	# keeps to that enemy until they die or the button comes up.
+	return _read_enemy_click(pressed, down, delta)
+
+
+## Click to move: a click on an enemy walks into reach, then swings. Held, it
+## keeps to that enemy until they die or the button comes up.
+func _read_enemy_click(pressed: bool, down: bool, delta: float) -> bool:
 	if pressed:
 		attack.target = _hovered
 		_clicked_enemy = _hovered != null
+		_click_waits = _clicked_enemy
 	_attack_held = down and attack.target != null
 	if attack.target == null:
+		_locked_in_dodge = false
 		# Never stroll onto a corpse because the button is still down.
 		return _clicked_enemy and down
 	if dodge.is_running():
+		_locked_in_dodge = true
+		if pressed:
+			# The swing's own buffer decides if this click outlives the dodge.
+			attack.swing.press(attack.aim_toward(attack.target.global_position))
 		return true
+	if _locked_in_dodge:
+		_locked_in_dodge = false
+		_click_waits = pressed or not attack.swing.may_move(delta)
+		attack.swing.drop_presses()
+		if not _click_waits and not down:
+			attack.target = null
+			return false
 	if attack.in_reach(attack.target):
 		_has_move_target = false
-		if pressed or attack.wants_repeat():
+		if _click_waits or attack.wants_repeat():
 			attack.swing.press(attack.aim_toward(attack.target.global_position))
+			_click_waits = false
 		if not down and (attack.swing.is_busy() or attack.swing.has_buffered_press()):
 			# A single click is one swing, which keeps its own aim.
 			attack.target = null
@@ -238,6 +260,17 @@ func _read_attack(cursor: Variant, aim: Vector3) -> bool:
 		if not attack.is_winding_up():
 			set_move_target(attack.target.global_position)
 	return true
+
+
+## Forgets every order given: enemy, presses and destination (death).
+func forget_orders() -> void:
+	attack.target = null
+	attack.swing.reset()
+	_attack_held = false
+	_clicked_enemy = false
+	_click_waits = false
+	_locked_in_dodge = false
+	_has_move_target = false
 
 
 func _read_click(cursor: Variant, attacking: bool) -> void:
