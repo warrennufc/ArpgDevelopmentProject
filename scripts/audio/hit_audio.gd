@@ -7,7 +7,7 @@ extends Node3D
 ## "hit_heavy") plus "hit_crit" and "hit_kill" when they apply. A hit that
 ## names its weapon plays "impact_<weapon>" instead of the weight layer, when
 ## that sound exists. AnimationSoundBridge plays through the same pools. Each sound
-## key has a small pool of 3D players capped at max_voices_per_sound; when
+## key has a small pool of 3D players capped at voice_limit(); when
 ## the pool is full the voice that started longest ago is reused, so a crowd
 ## never piles up and the newest impact is never the one cut.
 
@@ -26,6 +26,8 @@ const CUT_FADE := 0.05
 @export var sounds: Dictionary = {}
 ## Most voices one sound key may play at once.
 @export var max_voices_per_sound: int = 4
+## Sound key to its own cap, for a sound that must not be cut by its like.
+@export var voice_limits: Dictionary = {}
 ## Bus the players send to.
 @export var bus: StringName = AudioMix.COMBAT
 ## Distance in metres at which a voice plays at full volume. The orthographic
@@ -81,6 +83,11 @@ func on_hit_landed(event: Dictionary) -> int:
 	return started
 
 
+## Most voices this key may play at once.
+func voice_limit(key: StringName) -> int:
+	return maxi(voice_limits.get(key, max_voices_per_sound), 1)
+
+
 ## Creates voices ahead of time for every key, so the first hit does not pay
 ## for adding nodes to the scene.
 func prewarm(voices_per_sound: int = 2) -> void:
@@ -88,7 +95,7 @@ func prewarm(voices_per_sound: int = 2) -> void:
 		if sounds[key] == null:
 			continue
 		var pool: Array = _pools.get_or_add(key, [])
-		while pool.size() < clampi(voices_per_sound, 0, max_voices_per_sound):
+		while pool.size() < clampi(voices_per_sound, 0, voice_limit(key)):
 			pool.append(_add_voice(key, pool.size()))
 			pool[-1].stream = sounds[key]
 
@@ -122,7 +129,7 @@ func fade_out(voice: AudioStreamPlayer3D, seconds: float = CUT_FADE) -> void:
 	_fades[voice] = fade
 
 
-## Number of players created for a key (never above max_voices_per_sound).
+## Number of players created for a key (never above voice_limit()).
 func voice_count(key: StringName) -> int:
 	return (_pools.get(key, []) as Array).size()
 
@@ -135,7 +142,7 @@ func _take_voice(key: StringName, stream: AudioStream) -> AudioStreamPlayer3D:
 		if not candidate.playing:
 			player = candidate
 			break
-	if player == null and pool.size() < maxi(max_voices_per_sound, 1):
+	if player == null and pool.size() < voice_limit(key):
 		player = _add_voice(key, pool.size())
 	elif player == null:
 		# Pool full and all busy: steal the voice that started longest ago.

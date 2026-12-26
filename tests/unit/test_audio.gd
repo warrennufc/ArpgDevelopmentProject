@@ -151,6 +151,17 @@ func test_weight_accepts_gameplay_enum_and_names() -> void:
 	assert_eq(hit_audio.on_hit_landed({"weight": 2}), 1)
 
 
+func test_a_sound_can_have_its_own_cap() -> void:
+	hit_audio.max_voices_per_sound = 2
+	hit_audio.voice_limits = {&"hit_heavy": 5}
+	hit_audio.sounds = {&"hit_heavy": _tone(), &"hit_light": _tone()}
+	for i in 8:
+		hit_audio.play(&"hit_heavy", Vector3.ZERO)
+		hit_audio.play(&"hit_light", Vector3.ZERO)
+	assert_eq(hit_audio.voice_count(&"hit_heavy"), 5)
+	assert_eq(hit_audio.voice_count(&"hit_light"), 2)
+
+
 func test_voices_keep_hits_bright_at_camera_distance() -> void:
 	hit_audio.sounds = {&"hit_light": _tone()}
 	var player := hit_audio.play(&"hit_light", Vector3.ZERO)
