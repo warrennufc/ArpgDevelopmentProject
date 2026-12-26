@@ -14,11 +14,6 @@ const SLOWEST_RATE := 0.75
 const FASTEST_RATE := 1.35
 const LONGEST_STRIDE := 1.6
 
-## PLACEHOLDER (#192): sideways and backward there is no loop fast enough for a
-## speed bonus. Above this speed those directions may reach this rate and no more.
-const KNOWN_GAP_FROM := 7.0
-const KNOWN_GAP_RATE := 1.75
-
 ## Spec 0001: 1.8 m/s is the slowest slow, 6.0 the base and 9.0 the bonus cap.
 const SPEEDS: Array[float] = [1.8, 2.4, 3.0, 4.2, 5.1, 6.0, 6.9, 7.8, 9.0]
 ## Degrees between where he looks and where he goes. 75 is left out: there he
@@ -57,10 +52,10 @@ func test_forward_runs_stay_inside_the_window_at_every_speed() -> void:
 			_check(speed, degrees, FASTEST_RATE)
 
 
-func test_other_directions_stay_inside_the_window_but_for_the_known_gap() -> void:
+func test_other_directions_stay_inside_the_window_at_every_speed() -> void:
 	for degrees in OTHER_WAYS:
 		for speed in SPEEDS:
-			_check(speed, degrees, FASTEST_RATE if speed < KNOWN_GAP_FROM else KNOWN_GAP_RATE)
+			_check(speed, degrees, FASTEST_RATE)
 
 
 func test_a_jog_played_as_the_run_is_caught() -> void:

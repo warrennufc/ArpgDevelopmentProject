@@ -203,6 +203,17 @@ func advance(
 	_cut = false
 
 
+## The heading nearest to goal that wrings no planted foot under the hips. A blink
+## gathers on feet that stay where they are, so out of a backpedal the hips cannot
+## come all the way round before he vanishes.
+func _within_reach_of_feet(goal: float) -> float:
+	var turn := wrapf(goal - hips_yaw, -PI, PI)
+	for side in SIDES:
+		if feet[side].mode == PLANTED:
+			turn = feet[side].limit_hips_turn(hips_yaw, turn, settings.foot_let_go)
+	return hips_yaw + turn
+
+
 ## Starts a dodge on this tick: kind is leap, dash or blink. Move the capsule
 ## yourself by the dodge's travel(); its events() and cancel_from() hold the rest.
 ## The rules (travel, invulnerable time, the landing hit, when he may move again)
@@ -460,6 +471,12 @@ func _advance_hips(delta: float, wish: Vector3, aims: bool) -> void:
 		State.DODGING:
 			goal = LocomotionMath.yaw_of(dodge.direction)
 			halflife = settings.dodge_turn_halflife
+			if dodge.is_hidden():
+				# Out of sight he turns the rest of the way at once.
+				hips_yaw = goal
+				_hips_velocity = 0.0
+			elif dodge.teleports():
+				goal = _within_reach_of_feet(goal)
 	var gap := wrapf(hips_yaw - goal, -PI, PI)
 	if absf(gap) > 2.8 and gap * _hips_velocity > 0.0:
 		# Nearly opposite: keep turning the way the hips already go.

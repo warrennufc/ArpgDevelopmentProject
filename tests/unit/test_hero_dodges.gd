@@ -60,6 +60,23 @@ func test_a_blink_has_a_foot_on_the_floor_when_it_vanishes() -> void:
 			run.free_scene()
 
 
+func test_a_blink_out_of_a_backpedal_does_not_wring_a_planted_foot() -> void:
+	# Found when run_back_fast landed (#192): the hips turned half round on feet that
+	# a blink keeps on the floor, up to 76 degrees off them.
+	for rate in RATES:
+		for off_aim: int in [90, 135, 180, -135]:
+			for step in range(0, 40, 4):
+				var at := 1.0 + step / 60.0
+				var run := Run.new(_clips(), CLIPS, _settings())
+				run.drive(at + 0.6, rate, _backpedal_inputs.bind(at, off_aim))
+				run.free_scene()
+				var twist := rad_to_deg(run.most_foot_twist)
+				var what := "%d degrees off the aim at %d Hz, step %d" % [off_aim, rate, step]
+				assert_true(
+					twist <= 60.0, "%s: %.0f degrees, %s" % [what, twist, run.most_foot_twist_at]
+				)
+
+
 func test_out_of_a_dodge_he_starts_again_from_zero() -> void:
 	# Spec 0001 and issue #88.
 	for kind in KINDS:
@@ -184,6 +201,17 @@ static func _mid_stride_inputs(
 	)
 	if t + 0.0001 >= at and t - delta + 0.0001 < at:
 		inputs.dodge = kind
+	return inputs
+
+
+static func _backpedal_inputs(
+	t: float, delta: float, at: float, off_aim: int
+) -> LocomotionScenarios.Inputs:
+	var inputs := LocomotionScenarios.Inputs.new()
+	inputs.move = Vector3.RIGHT
+	inputs.aim = Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(off_aim))
+	if t + 0.0001 >= at and t - delta + 0.0001 < at:
+		inputs.dodge = &"blink"
 	return inputs
 
 

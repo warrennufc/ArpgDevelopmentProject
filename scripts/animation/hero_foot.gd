@@ -282,6 +282,14 @@ func turned_from(body_yaw: float) -> float:
 	return absf(_turned(body_yaw))
 
 
+## The part of a turn of the hips that leaves this planted foot no further than
+## most from under them. A foot already past that may stay, but gets no worse.
+func limit_hips_turn(body_yaw: float, turn: float, most: float) -> float:
+	var now := _turned(body_yaw)
+	var limit := maxf(most, absf(now))
+	return now - clampf(now - turn, -limit, limit)
+
+
 ## yaw alone misleads while an old pose still fades out of the foot: what counts is
 ## where the foot points. It is only wrung if that is off both from straight under
 ## the hips and from where the clip would point it.
