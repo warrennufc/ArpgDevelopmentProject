@@ -1,12 +1,13 @@
 extends "res://tests/test_case.gd"
 ## BreathCycle: the breathing clock behind visible breath (climate effects).
 
-const DT := 1.0 / 60.0
+## One render frame at 60 fps: breath runs in _process, not on the physics tick.
+const FRAME_DT := 1.0 / 60.0
 
 
 func _run(cycle: BreathCycle, seconds: float, effort: float) -> void:
-	for i in int(seconds / DT):
-		cycle.step(DT, effort)
+	for i in int(seconds / FRAME_DT):
+		cycle.step(FRAME_DT, effort)
 
 
 func test_rests_at_about_fourteen_breaths_a_minute_through_the_nose() -> void:
@@ -37,10 +38,10 @@ func test_breathing_stays_fast_for_a_while_after_stopping() -> void:
 func test_mouth_switch_has_hysteresis() -> void:
 	var cycle := BreathCycle.new()
 	cycle.exertion = 0.5
-	cycle.step(DT, 0.5)
+	cycle.step(FRAME_DT, 0.5)
 	assert_true(cycle.through_mouth)
 	cycle.exertion = 0.4
-	cycle.step(DT, 0.4)
+	cycle.step(FRAME_DT, 0.4)
 	assert_true(cycle.through_mouth, "stays on the mouth between the two thresholds")
 
 

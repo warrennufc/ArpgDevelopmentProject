@@ -1,0 +1,718 @@
+{
+ "spec": "docs/design/specs/0005-gear-levels-and-stat-ranges.md",
+ "generated_by": "tools/design/gen_gear_tables.py",
+ "do_not_edit": "Generated file. Edit tools/design/gen_gear_tables.py, then run `python3 tools/design/gen_gear_tables.py` from the repo root and commit all three JSON files.",
+ "chance_cap": 0.5,
+ "pile_multipliers": {
+  "normal": 1.0,
+  "magic": 1.5,
+  "rare": 2.5,
+  "boss": 4.0
+ },
+ "guaranteed": [
+  "rare",
+  "boss"
+ ],
+ "levels": [
+  {
+   "level": 1,
+   "chance": 0.1,
+   "pile_avg": 2.0,
+   "pile_min": 1,
+   "pile_max": 3
+  },
+  {
+   "level": 2,
+   "chance": 0.105,
+   "pile_avg": 2.5,
+   "pile_min": 1,
+   "pile_max": 4
+  },
+  {
+   "level": 3,
+   "chance": 0.11,
+   "pile_avg": 3.0,
+   "pile_min": 2,
+   "pile_max": 4
+  },
+  {
+   "level": 4,
+   "chance": 0.115,
+   "pile_avg": 3.5,
+   "pile_min": 2,
+   "pile_max": 5
+  },
+  {
+   "level": 5,
+   "chance": 0.12,
+   "pile_avg": 4.0,
+   "pile_min": 2,
+   "pile_max": 6
+  },
+  {
+   "level": 6,
+   "chance": 0.125,
+   "pile_avg": 4.5,
+   "pile_min": 2,
+   "pile_max": 7
+  },
+  {
+   "level": 7,
+   "chance": 0.13,
+   "pile_avg": 5.0,
+   "pile_min": 2,
+   "pile_max": 8
+  },
+  {
+   "level": 8,
+   "chance": 0.135,
+   "pile_avg": 5.5,
+   "pile_min": 3,
+   "pile_max": 8
+  },
+  {
+   "level": 9,
+   "chance": 0.14,
+   "pile_avg": 6.0,
+   "pile_min": 3,
+   "pile_max": 9
+  },
+  {
+   "level": 10,
+   "chance": 0.145,
+   "pile_avg": 6.5,
+   "pile_min": 3,
+   "pile_max": 10
+  },
+  {
+   "level": 11,
+   "chance": 0.15,
+   "pile_avg": 7.0,
+   "pile_min": 4,
+   "pile_max": 10
+  },
+  {
+   "level": 12,
+   "chance": 0.155,
+   "pile_avg": 7.5,
+   "pile_min": 4,
+   "pile_max": 11
+  },
+  {
+   "level": 13,
+   "chance": 0.16,
+   "pile_avg": 8.0,
+   "pile_min": 4,
+   "pile_max": 12
+  },
+  {
+   "level": 14,
+   "chance": 0.165,
+   "pile_avg": 8.5,
+   "pile_min": 4,
+   "pile_max": 13
+  },
+  {
+   "level": 15,
+   "chance": 0.17,
+   "pile_avg": 9.0,
+   "pile_min": 4,
+   "pile_max": 14
+  },
+  {
+   "level": 16,
+   "chance": 0.175,
+   "pile_avg": 9.5,
+   "pile_min": 5,
+   "pile_max": 14
+  },
+  {
+   "level": 17,
+   "chance": 0.18,
+   "pile_avg": 10.0,
+   "pile_min": 5,
+   "pile_max": 15
+  },
+  {
+   "level": 18,
+   "chance": 0.185,
+   "pile_avg": 10.5,
+   "pile_min": 5,
+   "pile_max": 16
+  },
+  {
+   "level": 19,
+   "chance": 0.19,
+   "pile_avg": 11.0,
+   "pile_min": 6,
+   "pile_max": 16
+  },
+  {
+   "level": 20,
+   "chance": 0.195,
+   "pile_avg": 11.5,
+   "pile_min": 6,
+   "pile_max": 17
+  },
+  {
+   "level": 21,
+   "chance": 0.2,
+   "pile_avg": 12.0,
+   "pile_min": 6,
+   "pile_max": 18
+  },
+  {
+   "level": 22,
+   "chance": 0.205,
+   "pile_avg": 12.5,
+   "pile_min": 6,
+   "pile_max": 19
+  },
+  {
+   "level": 23,
+   "chance": 0.21,
+   "pile_avg": 13.0,
+   "pile_min": 6,
+   "pile_max": 20
+  },
+  {
+   "level": 24,
+   "chance": 0.215,
+   "pile_avg": 13.5,
+   "pile_min": 7,
+   "pile_max": 20
+  },
+  {
+   "level": 25,
+   "chance": 0.22,
+   "pile_avg": 14.0,
+   "pile_min": 7,
+   "pile_max": 21
+  },
+  {
+   "level": 26,
+   "chance": 0.225,
+   "pile_avg": 14.5,
+   "pile_min": 7,
+   "pile_max": 22
+  },
+  {
+   "level": 27,
+   "chance": 0.23,
+   "pile_avg": 15.0,
+   "pile_min": 8,
+   "pile_max": 22
+  },
+  {
+   "level": 28,
+   "chance": 0.235,
+   "pile_avg": 15.5,
+   "pile_min": 8,
+   "pile_max": 23
+  },
+  {
+   "level": 29,
+   "chance": 0.24,
+   "pile_avg": 16.0,
+   "pile_min": 8,
+   "pile_max": 24
+  },
+  {
+   "level": 30,
+   "chance": 0.245,
+   "pile_avg": 16.5,
+   "pile_min": 8,
+   "pile_max": 25
+  },
+  {
+   "level": 31,
+   "chance": 0.25,
+   "pile_avg": 17.0,
+   "pile_min": 8,
+   "pile_max": 26
+  },
+  {
+   "level": 32,
+   "chance": 0.255,
+   "pile_avg": 17.5,
+   "pile_min": 9,
+   "pile_max": 26
+  },
+  {
+   "level": 33,
+   "chance": 0.26,
+   "pile_avg": 18.0,
+   "pile_min": 9,
+   "pile_max": 27
+  },
+  {
+   "level": 34,
+   "chance": 0.265,
+   "pile_avg": 18.5,
+   "pile_min": 9,
+   "pile_max": 28
+  },
+  {
+   "level": 35,
+   "chance": 0.27,
+   "pile_avg": 19.0,
+   "pile_min": 10,
+   "pile_max": 28
+  },
+  {
+   "level": 36,
+   "chance": 0.275,
+   "pile_avg": 19.5,
+   "pile_min": 10,
+   "pile_max": 29
+  },
+  {
+   "level": 37,
+   "chance": 0.28,
+   "pile_avg": 20.0,
+   "pile_min": 10,
+   "pile_max": 30
+  },
+  {
+   "level": 38,
+   "chance": 0.285,
+   "pile_avg": 20.5,
+   "pile_min": 10,
+   "pile_max": 31
+  },
+  {
+   "level": 39,
+   "chance": 0.29,
+   "pile_avg": 21.0,
+   "pile_min": 10,
+   "pile_max": 32
+  },
+  {
+   "level": 40,
+   "chance": 0.295,
+   "pile_avg": 21.5,
+   "pile_min": 11,
+   "pile_max": 32
+  },
+  {
+   "level": 41,
+   "chance": 0.3,
+   "pile_avg": 22.0,
+   "pile_min": 11,
+   "pile_max": 33
+  },
+  {
+   "level": 42,
+   "chance": 0.305,
+   "pile_avg": 22.5,
+   "pile_min": 11,
+   "pile_max": 34
+  },
+  {
+   "level": 43,
+   "chance": 0.31,
+   "pile_avg": 23.0,
+   "pile_min": 12,
+   "pile_max": 34
+  },
+  {
+   "level": 44,
+   "chance": 0.315,
+   "pile_avg": 23.5,
+   "pile_min": 12,
+   "pile_max": 35
+  },
+  {
+   "level": 45,
+   "chance": 0.32,
+   "pile_avg": 24.0,
+   "pile_min": 12,
+   "pile_max": 36
+  },
+  {
+   "level": 46,
+   "chance": 0.325,
+   "pile_avg": 24.5,
+   "pile_min": 12,
+   "pile_max": 37
+  },
+  {
+   "level": 47,
+   "chance": 0.33,
+   "pile_avg": 25.0,
+   "pile_min": 12,
+   "pile_max": 38
+  },
+  {
+   "level": 48,
+   "chance": 0.335,
+   "pile_avg": 25.5,
+   "pile_min": 13,
+   "pile_max": 38
+  },
+  {
+   "level": 49,
+   "chance": 0.34,
+   "pile_avg": 26.0,
+   "pile_min": 13,
+   "pile_max": 39
+  },
+  {
+   "level": 50,
+   "chance": 0.345,
+   "pile_avg": 26.5,
+   "pile_min": 13,
+   "pile_max": 40
+  },
+  {
+   "level": 51,
+   "chance": 0.35,
+   "pile_avg": 27.0,
+   "pile_min": 14,
+   "pile_max": 40
+  },
+  {
+   "level": 52,
+   "chance": 0.355,
+   "pile_avg": 27.5,
+   "pile_min": 14,
+   "pile_max": 41
+  },
+  {
+   "level": 53,
+   "chance": 0.36,
+   "pile_avg": 28.0,
+   "pile_min": 14,
+   "pile_max": 42
+  },
+  {
+   "level": 54,
+   "chance": 0.365,
+   "pile_avg": 28.5,
+   "pile_min": 14,
+   "pile_max": 43
+  },
+  {
+   "level": 55,
+   "chance": 0.37,
+   "pile_avg": 29.0,
+   "pile_min": 14,
+   "pile_max": 44
+  },
+  {
+   "level": 56,
+   "chance": 0.375,
+   "pile_avg": 29.5,
+   "pile_min": 15,
+   "pile_max": 44
+  },
+  {
+   "level": 57,
+   "chance": 0.38,
+   "pile_avg": 30.0,
+   "pile_min": 15,
+   "pile_max": 45
+  },
+  {
+   "level": 58,
+   "chance": 0.385,
+   "pile_avg": 30.5,
+   "pile_min": 15,
+   "pile_max": 46
+  },
+  {
+   "level": 59,
+   "chance": 0.39,
+   "pile_avg": 31.0,
+   "pile_min": 16,
+   "pile_max": 46
+  },
+  {
+   "level": 60,
+   "chance": 0.395,
+   "pile_avg": 31.5,
+   "pile_min": 16,
+   "pile_max": 47
+  },
+  {
+   "level": 61,
+   "chance": 0.4,
+   "pile_avg": 32.0,
+   "pile_min": 16,
+   "pile_max": 48
+  },
+  {
+   "level": 62,
+   "chance": 0.405,
+   "pile_avg": 32.5,
+   "pile_min": 16,
+   "pile_max": 49
+  },
+  {
+   "level": 63,
+   "chance": 0.41,
+   "pile_avg": 33.0,
+   "pile_min": 16,
+   "pile_max": 50
+  },
+  {
+   "level": 64,
+   "chance": 0.415,
+   "pile_avg": 33.5,
+   "pile_min": 17,
+   "pile_max": 50
+  },
+  {
+   "level": 65,
+   "chance": 0.42,
+   "pile_avg": 34.0,
+   "pile_min": 17,
+   "pile_max": 51
+  },
+  {
+   "level": 66,
+   "chance": 0.425,
+   "pile_avg": 34.5,
+   "pile_min": 17,
+   "pile_max": 52
+  },
+  {
+   "level": 67,
+   "chance": 0.43,
+   "pile_avg": 35.0,
+   "pile_min": 18,
+   "pile_max": 52
+  },
+  {
+   "level": 68,
+   "chance": 0.435,
+   "pile_avg": 35.5,
+   "pile_min": 18,
+   "pile_max": 53
+  },
+  {
+   "level": 69,
+   "chance": 0.44,
+   "pile_avg": 36.0,
+   "pile_min": 18,
+   "pile_max": 54
+  },
+  {
+   "level": 70,
+   "chance": 0.445,
+   "pile_avg": 36.5,
+   "pile_min": 18,
+   "pile_max": 55
+  },
+  {
+   "level": 71,
+   "chance": 0.45,
+   "pile_avg": 37.0,
+   "pile_min": 18,
+   "pile_max": 56
+  },
+  {
+   "level": 72,
+   "chance": 0.455,
+   "pile_avg": 37.5,
+   "pile_min": 19,
+   "pile_max": 56
+  },
+  {
+   "level": 73,
+   "chance": 0.46,
+   "pile_avg": 38.0,
+   "pile_min": 19,
+   "pile_max": 57
+  },
+  {
+   "level": 74,
+   "chance": 0.465,
+   "pile_avg": 38.5,
+   "pile_min": 19,
+   "pile_max": 58
+  },
+  {
+   "level": 75,
+   "chance": 0.47,
+   "pile_avg": 39.0,
+   "pile_min": 20,
+   "pile_max": 58
+  },
+  {
+   "level": 76,
+   "chance": 0.475,
+   "pile_avg": 39.5,
+   "pile_min": 20,
+   "pile_max": 59
+  },
+  {
+   "level": 77,
+   "chance": 0.48,
+   "pile_avg": 40.0,
+   "pile_min": 20,
+   "pile_max": 60
+  },
+  {
+   "level": 78,
+   "chance": 0.485,
+   "pile_avg": 40.5,
+   "pile_min": 20,
+   "pile_max": 61
+  },
+  {
+   "level": 79,
+   "chance": 0.49,
+   "pile_avg": 41.0,
+   "pile_min": 20,
+   "pile_max": 62
+  },
+  {
+   "level": 80,
+   "chance": 0.495,
+   "pile_avg": 41.5,
+   "pile_min": 21,
+   "pile_max": 62
+  },
+  {
+   "level": 81,
+   "chance": 0.5,
+   "pile_avg": 42.0,
+   "pile_min": 21,
+   "pile_max": 63
+  },
+  {
+   "level": 82,
+   "chance": 0.5,
+   "pile_avg": 42.5,
+   "pile_min": 21,
+   "pile_max": 64
+  },
+  {
+   "level": 83,
+   "chance": 0.5,
+   "pile_avg": 43.0,
+   "pile_min": 22,
+   "pile_max": 64
+  },
+  {
+   "level": 84,
+   "chance": 0.5,
+   "pile_avg": 43.5,
+   "pile_min": 22,
+   "pile_max": 65
+  },
+  {
+   "level": 85,
+   "chance": 0.5,
+   "pile_avg": 44.0,
+   "pile_min": 22,
+   "pile_max": 66
+  },
+  {
+   "level": 86,
+   "chance": 0.5,
+   "pile_avg": 44.5,
+   "pile_min": 22,
+   "pile_max": 67
+  },
+  {
+   "level": 87,
+   "chance": 0.5,
+   "pile_avg": 45.0,
+   "pile_min": 22,
+   "pile_max": 68
+  },
+  {
+   "level": 88,
+   "chance": 0.5,
+   "pile_avg": 45.5,
+   "pile_min": 23,
+   "pile_max": 68
+  },
+  {
+   "level": 89,
+   "chance": 0.5,
+   "pile_avg": 46.0,
+   "pile_min": 23,
+   "pile_max": 69
+  },
+  {
+   "level": 90,
+   "chance": 0.5,
+   "pile_avg": 46.5,
+   "pile_min": 23,
+   "pile_max": 70
+  },
+  {
+   "level": 91,
+   "chance": 0.5,
+   "pile_avg": 47.0,
+   "pile_min": 24,
+   "pile_max": 70
+  },
+  {
+   "level": 92,
+   "chance": 0.5,
+   "pile_avg": 47.5,
+   "pile_min": 24,
+   "pile_max": 71
+  },
+  {
+   "level": 93,
+   "chance": 0.5,
+   "pile_avg": 48.0,
+   "pile_min": 24,
+   "pile_max": 72
+  },
+  {
+   "level": 94,
+   "chance": 0.5,
+   "pile_avg": 48.5,
+   "pile_min": 24,
+   "pile_max": 73
+  },
+  {
+   "level": 95,
+   "chance": 0.5,
+   "pile_avg": 49.0,
+   "pile_min": 24,
+   "pile_max": 74
+  },
+  {
+   "level": 96,
+   "chance": 0.5,
+   "pile_avg": 49.5,
+   "pile_min": 25,
+   "pile_max": 74
+  },
+  {
+   "level": 97,
+   "chance": 0.5,
+   "pile_avg": 50.0,
+   "pile_min": 25,
+   "pile_max": 75
+  },
+  {
+   "level": 98,
+   "chance": 0.5,
+   "pile_avg": 50.5,
+   "pile_min": 25,
+   "pile_max": 76
+  },
+  {
+   "level": 99,
+   "chance": 0.5,
+   "pile_avg": 51.0,
+   "pile_min": 26,
+   "pile_max": 76
+  },
+  {
+   "level": 100,
+   "chance": 0.5,
+   "pile_avg": 51.5,
+   "pile_min": 26,
+   "pile_max": 77
+  }
+ ]
+}

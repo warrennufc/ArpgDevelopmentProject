@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
 [ext_resource type="Script" path="res://scripts/camera/isometric_camera.gd" id="4_camera"]
 [ext_resource type="Script" path="res://scripts/ui/debug_hud.gd" id="5_hud"]
+[ext_resource type="Script" path="res://scripts/world/walk_area.gd" id="9_walk"]
 
 [sub_resource type="Environment" id="Environment_floor"]
 background_mode = 1
@@ -47,6 +48,10 @@ shape = SubResource("BoxShape3D_floor")
 [node name="Mesh" type="MeshInstance3D" parent="Floor"]
 mesh = SubResource("BoxMesh_floor")
 surface_material_override/0 = SubResource("ShaderMaterial_grid")
+
+[node name="WalkArea" type="NavigationRegion3D" parent="."]
+script = ExtResource("9_walk")
+half_extent = 30.0
 
 [node name="SpawnPoints" type="Node3D" parent="."]
 

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ranger_bow_basic"
+windup = 0.35
+recovery = 0.3
+damage = 13.0
+shape = 1
+attack_range = 12.0
+arc_degrees = 0.0
+projectile_speed = 28.0
+input_buffer_time = 0.3
+weight = 1
+knockback = 0.5
