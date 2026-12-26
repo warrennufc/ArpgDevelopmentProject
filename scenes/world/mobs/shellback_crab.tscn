@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/animation/mobs/shellback_crab.gd" id="1_creature"]
+[ext_resource type="Resource" path="res://data/animation/shellback_crab.tres" id="2_motion"]
+
+[node name="ShellbackCrab" type="Node3D"]
+script = ExtResource("1_creature")
+data = ExtResource("2_motion")

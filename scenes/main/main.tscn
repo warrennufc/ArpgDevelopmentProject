@@ -9,6 +9,13 @@
 [ext_resource type="Resource" path="res://data/climate/temperate.tres" id="7_temperate"]
 [ext_resource type="Resource" path="res://data/climate/frost.tres" id="8_frost"]
 [ext_resource type="Script" path="res://scripts/world/walk_area.gd" id="9_walk"]
+[ext_resource type="Script" path="res://scripts/world/mobs/mob_spawner.gd" id="10_spawner"]
+[ext_resource type="PackedScene" path="res://scenes/world/mobs/melee_chaser.tscn" id="11_chaser"]
+[ext_resource type="PackedScene" path="res://scenes/world/mobs/shellback_crab_mob.tscn" id="12_crab"]
+[ext_resource type="PackedScene" path="res://scenes/world/mobs/each_uisce_mob.tscn" id="13_horse"]
+[ext_resource type="PackedScene" path="res://scenes/world/mobs/training_dummy.tscn" id="14_dummy"]
+[ext_resource type="Script" path="res://scripts/dev/sandbox_controls.gd" id="15_keys"]
+[ext_resource type="Script" path="res://scripts/ui/hurt_flash.gd" id="16_hurt"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.36, 0.46, 0.62, 1)
@@ -98,6 +105,38 @@ priority = 1
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 shape = SubResource("BoxShape3D_cold_pocket")
 
+[node name="Mobs" type="Node3D" parent="."]
+
+[node name="ChaserA" type="Marker3D" parent="Mobs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -6)
+script = ExtResource("10_spawner")
+mob_scene = ExtResource("11_chaser")
+
+[node name="ChaserB" type="Marker3D" parent="Mobs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, -3)
+script = ExtResource("10_spawner")
+mob_scene = ExtResource("11_chaser")
+
+[node name="ChaserC" type="Marker3D" parent="Mobs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0, -7)
+script = ExtResource("10_spawner")
+mob_scene = ExtResource("11_chaser")
+
+[node name="Crab" type="Marker3D" parent="Mobs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, -12)
+script = ExtResource("10_spawner")
+mob_scene = ExtResource("12_crab")
+
+[node name="WaterHorse" type="Marker3D" parent="Mobs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 24)
+script = ExtResource("10_spawner")
+mob_scene = ExtResource("13_horse")
+
+[node name="Dummy" type="Marker3D" parent="Mobs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -7)
+script = ExtResource("10_spawner")
+mob_scene = ExtResource("14_dummy")
+
 [node name="Player" parent="." instance=ExtResource("1_player")]
 
 [node name="CameraRig" type="Node3D" parent="."]
@@ -111,3 +150,9 @@ size = 18.0
 
 [node name="DebugHUD" type="CanvasLayer" parent="."]
 script = ExtResource("5_hud")
+
+[node name="HurtFlash" type="CanvasLayer" parent="."]
+script = ExtResource("16_hurt")
+
+[node name="SandboxControls" type="Node" parent="."]
+script = ExtResource("15_keys")
