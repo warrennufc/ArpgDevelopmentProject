@@ -1,0 +1,140 @@
+{
+  "built_sha256": "f37f38e812a608dc7ca78f33b9b193d399036a8d5d91d62ce05f845265f0636d",
+  "layout_sha256": "19e3ef604b50e4eb8b692aa44fdd29fc41b65be3e15a504b69bb08ea5162496a",
+  "shots": {
+    "alms_court": {
+      "camera": 561174,
+      "draw_calls": 457,
+      "shadows": 254237,
+      "triangles": 815411
+    },
+    "alms_gate": {
+      "camera": 383360,
+      "draw_calls": 311,
+      "shadows": 172873,
+      "triangles": 556233
+    },
+    "briar_way": {
+      "camera": 489875,
+      "draw_calls": 512,
+      "shadows": 382600,
+      "triangles": 872475
+    },
+    "causeway": {
+      "camera": 541592,
+      "draw_calls": 505,
+      "shadows": 358599,
+      "triangles": 900191
+    },
+    "choir": {
+      "camera": 523263,
+      "draw_calls": 516,
+      "shadows": 267291,
+      "triangles": 790554
+    },
+    "church_door": {
+      "camera": 457667,
+      "draw_calls": 405,
+      "shadows": 182490,
+      "triangles": 640157
+    },
+    "cloister_east": {
+      "camera": 463565,
+      "draw_calls": 449,
+      "shadows": 280298,
+      "triangles": 743863
+    },
+    "cloister_north": {
+      "camera": 478277,
+      "draw_calls": 435,
+      "shadows": 242160,
+      "triangles": 720437
+    },
+    "cloister_south": {
+      "camera": 495505,
+      "draw_calls": 507,
+      "shadows": 295326,
+      "triangles": 790831
+    },
+    "cloister_west": {
+      "camera": 456713,
+      "draw_calls": 420,
+      "shadows": 214550,
+      "triangles": 671263
+    },
+    "garden_east": {
+      "camera": 535545,
+      "draw_calls": 413,
+      "shadows": 200673,
+      "triangles": 736218
+    },
+    "garden_west": {
+      "camera": 504618,
+      "draw_calls": 446,
+      "shadows": 277703,
+      "triangles": 782321
+    },
+    "graves_east": {
+      "camera": 501166,
+      "draw_calls": 411,
+      "shadows": 196196,
+      "triangles": 697362
+    },
+    "graves_middle": {
+      "camera": 496847,
+      "draw_calls": 391,
+      "shadows": 172130,
+      "triangles": 668977
+    },
+    "lych_gate": {
+      "camera": 477633,
+      "draw_calls": 388,
+      "shadows": 198158,
+      "triangles": 675791
+    },
+    "nave_west": {
+      "camera": 445554,
+      "draw_calls": 451,
+      "shadows": 219420,
+      "triangles": 664974
+    },
+    "pond_shore": {
+      "camera": 462678,
+      "draw_calls": 409,
+      "shadows": 269179,
+      "triangles": 731857
+    },
+    "postern": {
+      "camera": 500025,
+      "draw_calls": 380,
+      "shadows": 151858,
+      "triangles": 651883
+    },
+    "the_abbess": {
+      "camera": 519325,
+      "draw_calls": 473,
+      "shadows": 281826,
+      "triangles": 801151
+    },
+    "thorn_gate": {
+      "camera": 557074,
+      "draw_calls": 524,
+      "shadows": 364516,
+      "triangles": 921590
+    },
+    "tower_garth": {
+      "camera": 483502,
+      "draw_calls": 431,
+      "shadows": 245986,
+      "triangles": 729488
+    },
+    "warming_house": {
+      "camera": 455017,
+      "draw_calls": 443,
+      "shadows": 269014,
+      "triangles": 724031
+    }
+  },
+  "worst": "thorn_gate",
+  "zone": "res://scenes/zones/act3/thorn_abbey.tscn"
+}

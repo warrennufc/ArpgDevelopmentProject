@@ -1,0 +1,242 @@
+# Zone levels: shared layout and markers
+
+Every act agent builds its zones the same way, so the zone loader, waypoints and spawners that World & Levels adds later can treat all zones alike. This page is the contract. The first zone that follows it is Doirewood (Act 3): [act3/doirewood/plan.md](act3/doirewood/plan.md).
+
+Status: PROPOSED by the Act 3 level agent on 2026-12-21 (first agent to need it). Other act agents: follow it, and change it by PR if something is missing, rather than inventing a second layout.
+
+## Files per zone
+
+| What | Where |
+| --- | --- |
+| Hand-written layout (paths, clearings, pools, planks, packs, landmarks, lights) | `data/world/levels/act<N>/<zone>.json` |
+| Level plan with a code-drawn top-down image | `docs/world/levels/act<N>/<zone>/plan.md` and `plan_layout.png` |
+| The checked-in level | `scenes/zones/act<N>/<zone>.tscn` |
+| Its big binary pieces (terrain chunks, height map, navmesh, meshes) | `scenes/zones/act<N>/<zone>/*.res` |
+| Smoke test | `tests/unit/test_zone_<zone>.gd` |
+| In-game stills at the game camera | project files `world/levels/act<N>/` |
+
+## Building a zone
+
+Zones are hand-laid (M's design: linear instanced zones joined by waypoints, one way through each; see "One way through" below). The layout JSON is written by hand; a generator turns it into the scene, and the result is checked in as a fixed level. Re-run the generator only after editing the JSON, and look at the diff.
+
+```
+# plan image + layout checks (connectivity, path length, and the linear-route
+# checks in "One way through" below: dead ends, packs off the route, pack gaps,
+# mob density). It exits non-zero when a check fails.
+python3 tools/world/levels/zone_plan.py data/world/levels/act3/doirewood.json docs/world/levels/act3/doirewood/plan_layout.png
+
+# build the scene. Needs a real renderer: MultiMesh instance buffers are not
+# saved under --headless (the dummy renderer keeps no buffer), so use xvfb.
+VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --rendering-driver vulkan \
+  --script res://tools/world/levels/build_zone.gd -- \
+  res://data/world/levels/act3/doirewood.json res://scenes/zones/act3/doirewood.tscn
+
+# walk it, or capture stills at the game camera
+godot --path . res://tools/world/levels/zone_preview.tscn
+ZONE_SHOTS=1 ZONE_HOLD=0.4 xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 60 \
+  --write-movie out/f.png res://tools/world/levels/zone_preview.tscn
+```
+
+For quick looks, `ZONE_SCALE=0.6 ZONE_HOLD=0.1` renders drafts much faster, and `ZONE_SHOTS` takes a comma list of shot names or any spot as `name@x@y`. Each shot also prints a `LOAD` line with its triangles and draw calls.
+
+`build_zone.gd` is written so other acts can reuse it: its terrain, edge walls, pools, togher planks, navmesh, markers, lighting and atmosphere all come from the JSON. Zone-specific dressing (oaks and bog for Act 3) lives in `_build_foliage` and `_build_props`; add your act's dressing beside it, keyed on the layout, rather than forking the script.
+
+### Optional layout features
+
+These are opt-in keys in the layout JSON; a zone without them builds exactly as before.
+
+| Key | What it does | First used by |
+| --- | --- | --- |
+| `dresser` | A script that owns the act's ground colour, set dressing, props and extra atmosphere (`terrain_color`, `tune_environment`, `build`, `build_atmosphere`, optionally `terrain_shader`, `water_shader`, `terrain_uv2`, `tune_terrain_material`, `build_landmark` and `waypoint_mesh`) | Doirewood (`dress_oakwood.gd`), Rathsolas (`dress_city.gd`), Drowned Strand (`dress_coast.gd`) |
+| `bank` | Low, flat plots off the walk mask instead of raised wooded banks | Rathsolas |
+| `obstacles`, landmark `block` | Holes in the navmesh round things standing on the floor | Rathsolas |
+| `sea` | `{"level": h, "polygon": [[x, y], ...]}`: open water, blocked like a pool; the ground shelves away under it and the zone edge follows the shoreline. The dresser draws the sea surface | Drowned Strand |
+| pool `level` | A channel's water height (one joined to the sea sits at its level); its surface is not clipped by height, so the waterline follows the terrain | Drowned Strand |
+| togher `slope` | The deck runs from one bank's height to the other's instead of lying flat (needed when the banks differ by more than the 0.25 m the navmesh can climb) | Drowned Strand (fallen mast) |
+| `ridges` | `[[x, y, height, sigma], ...]`: mountain shoulders, Gaussian rises added to the banks off the walk mask. Each is held under the line of sight to the nearest floor toward the camera's view direction (looked for up to 90 m), so a shoulder never hides the fight, and within 60 m of the floor on the camera side under 12.5 m, or it pokes through the camera's near plane and leaves a hole in the frame | Slieve Morne (`dress_mountain.gd`) |
+| `standing_trees` | `[[x, y, kind], ...]`: bare winter trees on the walkable floor, each with a trunk collider; put `[x, y, 0.35]` in `obstacles` too | Slieve Morne |
+| `hags`, `erratics` | Dresser data for Act 2: peat hag centre lines `[x0, y0, x1, y1, half-width]` and boulders `[x, y, r]`; put their circles in `obstacles` too so the navmesh leaves holes | Slieve Morne |
+| `tall_grass` | `[[x, y, r], ...]`: chest-high grass beds. The mountain dresser plants them and adds an `Area3D` per bed under `SlowGround/` (group `zone_slow_ground`, meta `speed_scale`, `hides_mobs`). PLACEHOLDER: nothing reads them yet | Slieve Morne |
+| path or clearing `under` | `true` marks floor that lies inside a hill. The rock beside it rises as a steep bank to the `underground.wall` height instead of an open slope | Barrowdeep (`dress_barrow.gd`) |
+| `mounds` | `[[x, y, radius, height], ...]`: a round heap raised over the `under` floor inside it (a cairn over its chamber) | Barrowdeep |
+| `underground` | Cave settings: `wall` (bank height), `roof` (height of the shadow-only roof that keeps the sun out), `open_hill` `[x, y, r]` (where the hill over the `under` floor stays turf and stone, not black rock), `climate` and `ambient_boxes` `[[x0, y0, x1, y1], ...]` (one reflection probe and one climate box each) | Barrowdeep |
+| `daylight` | `[[x, y, height, half-angle, energy, "open" or "crack"], ...]`: shafts of daylight through the roof, with haze and dust | Barrowdeep |
+| `pavement`, `flags`, `pillars`, `dripstone`, `roof_fall`, `cage_racks`, `cage_heaps` | Dresser data for Barrowdeep. The layout script puts the solid ones in `obstacles` too | Barrowdeep |
+| `town` | Makes the zone a town: services and folk instead of packs (see "Towns" below) | Hospice of the Last Lantern |
+| `hospice` | Dresser data for the Hospice (`dress_hospice.gd`): the `precinct` people live in, `tents` `[x, y, yaw, cloth]`, `hearths` `[x, y, r]`, `lantern_posts` `[x, y]`, `candles` `[x, y, r, count]`. Put anything that stands on the floor in `obstacles` too | Hospice of the Last Lantern |
+| `plan_px` | Pixels per metre on the plan image (default 5; a small, dense zone reads better at 10) | Hospice of the Last Lantern |
+| `ballywrack` | Dresser data for Ballywrack (`dress_ballywrack.gd`): `cabins` (pos, face, size, roof `whole`/`patched`/`burnt`, lit, smoke), `walls` `[x0, y0, x1, y1, height]` (`wrack_walls`: which carry drying wrack), `props` `[kind, x, y, yaw, size]` (kinds are the `_p_` functions in `ballywrack_yard.gd`), `lazy_beds` `[x0, y0, x1, y1, yaw]`. Put anything solid near the walkable ground in `obstacles` too; the zone test fails if the path runs into it | Ballywrack |
+| `dunkeel` | Dresser data for Dunkeel (`dress_dunkeel.gd`): `frame` (the ledge's own axes: origin and heading), `cliff`, `lip`, `far_lip` (the lines the rock is lofted along), `cabins` (pos, face, size, eaves, `slits` = how many shutter slits show light, smoke), `dwellings` (rooms cut in the cliff), `walls` (the parapet), `props` (kinds are the `_` functions in `dunkeel_yard.gd`), `trees`. Put anything solid near the walkable ground in `obstacles` too; the zone test fails if the path runs into it. A gorge is a `sea` polygon with a sloping `togher` for its bridge | Dunkeel |
+| `kilfarrow` | Dresser data for Kilfarrow (`dress_kilfarrow.gd`): `gate` (the middle of the gate passage, the town's own zero), `cabins` (pos, face, size, eaves, front `eaves`/`gable`, roof `thatch`/`slate`, wash, `panes` = lit windows, `jetty`), `open_doors` (houses with a lit, open door), `town_wall`, `wall_towers`, `precinct_wall`, `walls` (low yard walls), `props` `[kind, x, y, yaw, size]` (kinds are the `_p_` functions in `kilfarrow_yard.gd`), `briar` `[x, y, dx, dy, reach, blooms]`. A building the road runs through uses the stone that opens before the hero (`opens = true` in `kilfarrow_works.gd`). Put anything solid near the walkable ground in `obstacles` too; the zone test fails if the path runs into it | Kilfarrow |
+| `abbey` | Dresser data for the Thorn Abbess's abbey (`dress_abbey.gd`): `walls` (`id`, `line` [x0, y0, x1, y1], `height`, `style` `ruin`/`slate`/`whole`, `cuts` = openings [metres along, half width, sill, head, kind]), `arcades` `[x0, y0, x1, y1, first broken bay or -1]`, `piers`, `props` `[kind, x, y, yaw, size]`, `stones` (grave markers), `briar` `[x, y, dx, dy, reach, height, blooms]`, `tower`, `survivors`. Walls that could hide the hero open by themselves | Thorn Abbey |
+| `cliff` | `{"height": h, "ramp": m, "polygon": [[x, y], ...]}`: off the walk mask, the ground inside the polygon stands at `h`; the dresser covers the ramp with rock | Wrack Mother's lair (`dress_lair.gd`) |
+| `boss_arena`, pack tier `boss`, `markers.exit_opens_after` | See "Boss zones" below | Wrack Mother's lair |
+| `plan_shapes` | Extra outlines on the plan image: `{"kind": "ring", "pos", "r", "width", "gap_deg"}` or `{"kind": "line", "points", "width"}`, each with a `label`. Drawing only | Wrack Mother's lair |
+| `lair` | Dresser data for the lair: `props` `[kind, x, y, yaw, size]` (kinds are the `_l_` functions in `lair_works.gd` and `_p_` in `ballywrack_yard.gd`), `hulls`, `wreck_beds`, `witch_lights`, `tower` | Wrack Mother's lair |
+| `field_walls` | `[[x0, y0, x1, y1], ...]`: waist-high drystone walls with a collider, built by the coast dresser, to split a fight into lanes or narrow a track. Put matching circles in `obstacles` so the navmesh leaves a hole | Drowned Strand |
+| pool `reeds`, path `turf`, `galley_ribs` landmark `solid` | Coast dresser flags: reeds in a pool's margin; grazed turf instead of beach sand along a track; wreck ribs with a collider, for cover | Drowned Strand |
+| `thin_wood` | `[[x, y, r, share], ...]`: keeps only that share of the oaks inside the circle, for spots where camera-side crowns cover the fight. Chosen by position, so changing one circle does not move any other tree | Doirewood |
+
+## Coordinates
+
+Plan coordinates are metres with x east and y north (north up on every plan). In Godot a plan point (x, y) at height h is `Vector3(x, h, -y)`. The fixed camera looks from the south-east toward the north-west (yaw 45, pitch 35.264, orthographic size 18), so one screen shows about **32 x 31 m of ground**.
+
+## Scene layout
+
+```
+<ZoneName> (Node3D)             meta: zone_id, act
+  WorldEnvironment               sky, ambient, fog, volumetric fog, SSAO, SSR, glow, grading
+  DuskLight (DirectionalLight3D) the zone's key light, with shadows
+  Terrain/Chunk_x_y              40 m terrain chunks (culled by the camera)
+  Water/Pool_<name>              water surfaces
+  Collision/
+    Ground                       one HeightMapShape3D over the zone, layer 1 "world"
+    PoolWalls                    invisible walls: walk-mask outline, pool rims, plank rails
+    Togher_<name>                plank decks
+  NavigationRegion3D             baked navmesh (cell 0.25 x 0.25, agent radius 0.5)
+  Foliage/<Kind>_x_y             MultiMeshInstance3D per kind per 40 m chunk
+  Props/LM_<landmark>            landmarks, with simple colliders where they block
+  Lights/                        every light has a visible source (fire, ember, bloom)
+  Atmosphere/                    FogVolumes (mist), GPUParticles3D (spores, embers, flame)
+  Markers/
+    Entrance       group zone_entrance
+    PlayerSpawn    group zone_player_spawn   (where the hero appears on entering)
+    Waypoint       group zone_waypoint       meta saves = true (waypoints are save points)
+    Exit           group zone_exit           meta next_zone = "<zone id>"
+    Packs/<id>     group pack_spawn          meta roster, count, tier, radius
+    Landmarks/<id> group zone_landmark       meta kind, note
+    BossArena      group zone_boss_arena     boss zones only: meta pack, radii
+    Services/<id>  group town_service        towns only: meta service, open, unlocked_by, note
+    Folk/<id>      group town_folk           towns only: meta role, pose
+  ClimateZone                    the zone's hidden climate (scripts/climate)
+  SlowGround/TallGrass_<n>       optional: Area3D, group zone_slow_ground (tall grass that slows)
+```
+
+- `roster` is a `+`-joined list of creature ids from the bestiary (`briar_wretch+grey_heron`). `tier` is one of `normal`, `rare`, `elite`, `neutral`, `ambusher`. `radius` is the spread of the pack in metres.
+- Zone scenes contain no player and no camera. They load on their own; the preview scene adds the hero and the game camera.
+- Collision layer 1 is the world. The zone edge is an invisible wall along the walk mask's outline, not the bank height, so banks between the camera and the floor can stay low and never hide the fight.
+
+## Rules every zone follows
+
+- **One way through.** One route from the entrance to the exit, no dead-end branches, detail along the route, packs spread along it (rules and limits in "One way through" below; `zone_plan.py` checks them).
+- **Sized for the camera and for packs.** Corridors 5 to 9 m, clearings 20 to 60 m across (about one screen), chokepoints 1.5 to 3 m. At least 12 packs per zone. M: "dangerous, neither too open nor too small".
+- **Nothing tall between the camera and the floor.** A tree of height H hides ground up to 1.41 H behind it; the generator only plants trees whose crown band (4 m either side) cannot cover walkable ground. Trees on the camera side still fill the band below the hero, so every tall foliage and bark material uses the **camera-side cutaway** (`assets/shaders/world/cutaway.gdshaderinc`, used by `foliage.gdshader` and `bark.gdshader`): leaves and limbs nearer the camera than the hero, inside a 15 x 10.5 m screen-plane ellipse, dither away to a 10% ghost; trunk feet below 1.4 m and all shadows stay. The generator copies the camera distance into each material (`camera_distance()`), and a zone test keeps the two equal.
+- **Cut only what hides floor.** Act 3's trees also carry a height in `INSTANCE_CUSTOM.x`: above it, that tree would cover walkable ground. `leaf_card.gdshader` and `wood_solid.gdshader` drop whole branches above that height, not a dither of pixels, plus everything tall on the camera side inside a smaller ellipse (`fight_radius`, 9.5 x 6.2 m). A value of 0 means never cut, because that is what an instance with no custom data reads.
+- **Foliage cover is measured, not eyeballed.** `tools/world/levels/foliage_cover.gd` renders only tall foliage at the game camera over every marker and every 15 m of route, with the cutaway on and off, and writes `docs/world/levels/actN/<zone>/foliage_cover.json`. PROPOSED limits (World & Levels, waiting on Design): fight ellipse (about 9.6 x 6.3 m round the hero) <= 15%, bottom third of the frame <= 50%, whole frame <= 35%. The zone test fails if a sample is over a limit or a pack was not measured, so re-run the tool after every rebuild (it counts nodes named for oaks, holly, scrub, snags and saplings; name new tall foliage the same way):
+
+  ```
+  VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --rendering-driver vulkan \
+    --script res://tools/world/levels/foliage_cover.gd -- \
+    res://scenes/zones/act3/doirewood.tscn res://data/world/levels/act3/doirewood.json \
+    docs/world/levels/act3/doirewood/foliage_cover.json
+  ```
+- **Walkable lines over water must read.** Togher decks are lighter than the water by a clear value step, carry a rushlight at one end and a negative-density fog box that clears the pool mist over the deck.
+- **Graphical ambience (M, 2026-12-21).** Water reflection (SSR), particle animation, ambient colour, grading and SSAO, and motivated lighting where every light has a visible source.
+- **Palette.** Orange only for fire, embers and beacons; hostile green only for the hostile; telegraph red reserved.
+- **Performance.** 60 fps at 1080p on an RTX 2060-class GPU with a screen full of mobs: chunked terrain and foliage so the camera culls what it cannot see; low-poly foliage; one shadowed fire light per area.
+- **Draw load is measured too.** There is no graphics card in the cloud, so `tools/world/levels/zone_load.gd` counts the triangles and draw calls at every preview shot, shadows included, and writes `docs/world/levels/actN/<zone>/draw_load.json`. PROPOSED limits for the zone alone, before any mobs (waiting on Technical Direction): 1.4 million triangles and 1,100 draw calls in the heaviest view, because the graphics budget allows 1.5 to 2 million for the whole screen. `ZoneLoadReport` (`tests/support/`) holds a zone to them in its smoke test. Name a few shots to also get the heaviest groups of nodes:
+
+  ```
+  VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . \
+      --rendering-driver vulkan --resolution 320x180 res://tools/world/levels/zone_load.tscn -- \
+      res://scenes/zones/act3/thorn_abbey.tscn docs/world/levels/act3/thorn_abbey/draw_load.json
+  ```
+
+  What paid off in Act 3, biggest first: heavy plants in 14 m patches instead of 40 m (a patch is drawn whole if any of it is in view); no geometry thinner than a pixel, which is 1.7 cm on screen; a separate, barer mesh to cast the shadow (`_scatter_shaded`); sun shadows no further than the frame (57 m); fire lamps that leave the planting out of their shadows (`shadow_caster_mask`); nothing planted where the camera can never look.
+
+- **Mobs must stand out, and that is measured.** `tools/world/levels/mob_contrast.gd` looks at every pack from the game camera and compares lightness (0 black to 100 white) just inside and just outside the mobs' outlines, with the preview's dark stand-ins as the worst case. PROPOSED limits, waiting on Art and Design (`MobContrastReport` in `tests/support/`): the ground is at least 5 lighter than the mobs, and at least 45% of their outline shows. Fights QA could not read stepped by 1 to 2. To fix a dark fight, lighten the ground under it first; more lamp or sky lights the mobs too, so it helps less.
+
+  ```
+  VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . \
+      --rendering-driver vulkan --resolution 960x540 res://tools/world/levels/mob_contrast.tscn -- \
+      res://scenes/zones/act3/doirewood.tscn docs/world/levels/act3/doirewood/mob_contrast.json
+  ```
+
+  It takes 10 to 15 seconds a pack. Add a comma list of pack ids to measure only those.
+- **Reports go stale on a rebuild.** The draw load and mob contrast reports store one hash of the built scene and its pieces. After any rebuild that changes them, run both tools again or the zone test fails.
+- **Walls that open leave clean masonry.** Stone built with `opens = true` uses `section.gdshaderinc`: in front of the hero a wall drops to 1.15 m, climbs back course by course past the opening, and shows a bed of core stone where it is cut. A gate the road runs through opens as one piece with a level cut; call `open_as_gate()` on it (`kilfarrow_works.gd`). Never hang a lamp or fire on a part that opens: stand it on its own foot.
+
+## One way through: linear routes, detailed ground (M, 2026-12-21)
+
+M's direction for every combat zone in every act: "some linearity towards the layout, and then having complexity in the detail, and allowing enough mobs per area to make sense, rather than having these sprawling areas that make you backtrack. So I'd like to avoid backtracking for starters."
+
+So a zone is **one route from the entrance to the exit**, and the richness goes into the ground along it, not into side branches.
+
+1. **One route, always forward.** Every clearing, set piece and landmark sits on the way from the entrance to the exit. The hero never walks back over cleared ground to make progress or to reach optional content. The route may bend and fold to fill the bounds, but each step takes the hero further along it.
+2. **No dead-end branches.** Optional fights (rares, elites, a reward cache) go on the route instead:
+   - a set-piece clearing the route passes through (the elite holds the way on, like a gate fight);
+   - an **alcove** off the route no deeper than **15 m** (half a screen), so it is seen and cleared in passing;
+   - a **fork that rejoins** further on (gate or breach, ford or bridge). Both arms lead forward, neither dead-ends, and the longer arm is at most about a third longer than the shorter.
+3. **Complexity in the detail.** A linear route is not a plain corridor. Vary the width (5 to 9 m lanes, 20 to 60 m clearings, 1.5 to 3 m chokepoints), the height (climbs, drops, steps, banks), the cover (stones, carts, crystals, hags), the crossings (planks, fords, masts), the lanes inside a clearing (islands, ruins and pools that split it into two or three ways across) and the dressing. Every screen of route (about 32 m) has at least one thing to notice: a pack, a landmark, a crossing or a change of ground.
+4. **Enough mobs, spread along the route.** A pack every 15 to 30 m of route on average, never more than **45 m** of route without one (up to **60 m** from the player spawn, for a calm start), and **18 to 40 mobs per 100 m** of route. Pack size fits the space: 2 to 4 in a lane, 4 to 8 in a clearing, the big fights in the set-piece clearings. The last stretch before the exit has a fight too.
+5. **Elites and rewards guard the route.** An elite stands in a set-piece clearing the hero must cross, never in a side room. A reward sits in an alcove or at the far side of a fight on the route.
+6. **The waypoint stays near the middle.** A death respawns the hero at the zone entrance and killed mobs stay dead, so on a linear route the run back to the fight is short, over cleared ground, and the waypoint saves the rest.
+7. **Towns are not combat zones.** The act towns are hubs and do not follow these rules.
+
+### The check
+
+`zone_plan.py` measures this from the layout and fails the layout if it breaks a limit:
+
+| Check | How it is measured | Limit |
+| --- | --- | --- |
+| Dead ends | For each walkable metre, the extra walking to visit it on the way from the spawn to the exit, halved (a dead end of depth k costs 2k): `(d_spawn + d_exit - route) / 2`. The plan image paints any ground past the limit red | 15 m |
+| Packs off the route | The same measure at each pack | 15 m |
+| Pack gaps | Each pack's distance along the route; the longest stretch with no pack | 45 m (60 m from the spawn) |
+| Mob density | All mobs per 100 m of route | 18 to 40 |
+
+A zone may set a different limit with a `"linear"` object in its layout (same keys as `LINEAR` in `zone_plan.py`) only with the reason in its `_doc` and Design's sign-off in the PR. The audit of the first four zones against these rules is in [linear-audit.md](linear-audit.md).
+
+## Linting the level tools
+
+CI lints `scripts` and `tests` only. `tools/world/levels/build_zone.gd` is over gdlint's 1,000-line `max-file-lines` limit (about 1,940 lines with the Act 3 dressing, more on the Act 4 and Act 1 branches), so `gdlint tools/world` fails on it. It is a level tool, not shipped game code, but the studio keeps it, so the plan is to split it by stage (terrain, water, collision and nav, foliage, props, lights and atmosphere, markers) into files under 1,000 lines once the three open zone PRs (126, 135, 137) have merged; splitting it now would make all three conflict. Tracked in issue #143. Everything else in `tools/world` passes `gdlint` and `gdformat --check`.
+
+## Towns
+
+Status: PROPOSED by the Act 4 level agent on 2026-12-25 (the Hospice of the Last Lantern is the first town to be built). Ballywrack, Dunkeel and Kilfarrow can use the same contract; change it by PR.
+
+A town is a hub: no packs, nothing hostile, and exempt from "One way through". A layout with a `town` object is checked as a town instead:
+
+```json
+"town": {
+  "services": [{"id": "smith", "service": "smith", "pos": [67.2, 49], "face": [73, 51], "open": true, "note": "..."}],
+  "folk": [{"id": "f03_pilgrim", "pos": [78.6, 60.4], "face": [81, 66], "pose": "kneel", "role": "pilgrim", "cloak": "madder"}]
+}
+```
+
+- **Services** are the people and things the hero comes to use: `stash`, `smith`, `vendor`, `respec` and `story` are open on arrival, beside the waypoint. Each marker looks (-Z) at the point in `face`.
+- **A town grows as the hero helps it** (story). A service with `"open": false` names who opens it in `unlocked_by`. Its pitch is already built, but cold and dark, so the player sees what is missing.
+- **Folk** are the people who make it a place. `pose` is `stand`, `sit` or `kneel`. Folk, and the keeper of each open service, stand in a hole in the navmesh.
+- **One centre.** The waypoint, the story NPC and the brightest light share one court of about one screen (32 x 31 m), so the hero sees most of the town on arriving.
+- **Tall buildings stand north and west** of the court, where they hide nothing.
+
+`zone_plan.py` fails a town that breaks one of these:
+
+| Check | Limit |
+| --- | --- |
+| Packs | none |
+| Walk from the waypoint to every service, open or not | 40 m |
+| Walk straight through, entrance to exit | 150 m |
+
+A town may set its own with `"limits"` inside `town` (same keys as `TOWN` in `zone_plan.py`), with the reason in its `_doc`.
+
+## Boss zones
+
+Status: PROPOSED by the Act 1 level agent on 2026-12-26 (the Wrack Mother's lair is the first). Change it by PR.
+
+A boss zone is a combat zone, so "One way through" applies. It adds:
+
+- **The arena is a clearing on the route**, named by `"boss_arena": {"pack": id, "clearing": name}`. The builder writes `Markers/BossArena` (group `zone_boss_arena`, meta `pack` and `radii`).
+- **The boss is a pack of one with tier `boss`.** No other pack stands inside the arena's radii.
+- **The way out opens when the boss dies**: `"exit_opens_after": id` in `markers` becomes the meta `opens_after` on `Markers/Exit`.
+- **At least 28 m across**, flat, with solid things only at the edge.
+- **The waypoint stands before the arena**, so a death costs a short walk over cleared ground.
+
+## Shared systems still missing (PLACEHOLDER, issue #125)
+
+World & Levels owns these; until they exist, zones carry plain markers:
+
+- Waypoint travel and saving (the waypoint stone is a PLACEHOLDER look; the marker is where the hero arrives).
+- Pack spawner that reads `pack_spawn` markers (the preview shows PLACEHOLDER capsules).
+- Town services and townsfolk that read `town_service` and `town_folk` markers (the Hospice shows PLACEHOLDER figures, issue #171).
+- Boss arenas and locked exits that read `zone_boss_arena` and `opens_after`.
+- Zone loading and the entrance/exit transitions.
