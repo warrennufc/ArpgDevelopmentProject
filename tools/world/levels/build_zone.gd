@@ -1117,11 +1117,15 @@ func _blades_mesh(
 
 
 func _scatter(holder: Node, name: String, mesh: Mesh, xforms: Array, shadows := true) -> void:
-	## One MultiMesh per 40 m chunk so the camera culls what it cannot see.
+	## One MultiMesh per 40 m chunk so the camera culls what it cannot see. A dresser
+	## may ask for smaller ones (a chunk is drawn whole if any of it is in view).
 	var by_chunk := {}
+	var side := float(CHUNK)
+	if dresser != null and dresser.has_method("chunk_size"):
+		side = float(dresser.call("chunk_size", mesh, xforms.size()))
 	for t in xforms:
 		var tr: Transform3D = t
-		var key := Vector2i(int(tr.origin.x) / CHUNK, int(-tr.origin.z) / CHUNK)
+		var key := Vector2i(int(tr.origin.x / side), int(-tr.origin.z / side))
 		if not by_chunk.has(key):
 			by_chunk[key] = []
 		by_chunk[key].append(tr)
@@ -1997,7 +2001,8 @@ func _build_lights() -> void:
 		)
 		o.set_meta("why", l["why"])
 		add(holder, o, "Light%02d_%s" % [i, String(l["why"]).split(" ")[0]])
-		if l.has("source"):
+		# Act 2 also names the landmark a lamp comes from here; that draws its own flame.
+		if l.get("source", "") in ["rushlight", "fungus"]:
 			_light_source(holder, o, String(l["source"]))
 		i += 1
 	if dresser != null:
@@ -2116,8 +2121,12 @@ func _build_atmosphere() -> void:
 	var clear := FogMaterial.new()
 	clear.density = -0.3
 	clear.edge_fade = 0.3
-	save_res(clear, "mist_clear_material")
-	for t in z["togher"]:
+	var misty: Array = z["togher"].filter(
+		func(t: Dictionary) -> bool: return t.get("clear_mist", true)
+	)
+	if not misty.is_empty():
+		save_res(clear, "mist_clear_material")
+	for t in misty:
 		var a := Vector2(t["from"][0], t["from"][1])
 		var b := Vector2(t["to"][0], t["to"][1])
 		var fv := FogVolume.new()

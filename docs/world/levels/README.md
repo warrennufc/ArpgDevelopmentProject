@@ -47,7 +47,7 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 
 | Key | What it does | First used by |
 | --- | --- | --- |
-| `dresser` | A script that owns the act's ground colour, set dressing, props and extra atmosphere (`terrain_color`, `tune_environment`, `build`, `build_atmosphere`, optionally `terrain_shader`, `water_shader`, `terrain_uv2`, `tune_terrain_material`, `build_landmark` and `waypoint_mesh`) | Doirewood (`dress_oakwood.gd`), Rathsolas (`dress_city.gd`), Drowned Strand (`dress_coast.gd`) |
+| `dresser` | A script that owns the act's ground colour, set dressing, props and extra atmosphere (`terrain_color`, `tune_environment`, `build`, `build_atmosphere`, optionally `terrain_shader`, `water_shader`, `terrain_uv2`, `tune_terrain_material`, `build_landmark`, `build_toghers`, `chunk_size` and `waypoint_mesh`) | Doirewood (`dress_oakwood.gd`), Rathsolas (`dress_city.gd`), Drowned Strand (`dress_coast.gd`) |
 | `bank` | Low, flat plots off the walk mask instead of raised wooded banks | Rathsolas |
 | `obstacles`, landmark `block` | Holes in the navmesh round things standing on the floor | Rathsolas |
 | `sea` | `{"level": h, "polygon": [[x, y], ...]}`: open water, blocked like a pool; the ground shelves away under it and the zone edge follows the shoreline. The dresser draws the sea surface | Drowned Strand |
@@ -61,6 +61,7 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 | `mounds` | `[[x, y, radius, height], ...]`: a round heap raised over the `under` floor inside it (a cairn over its chamber) | Barrowdeep |
 | `underground` | Cave settings: `wall` (bank height), `roof` (height of the shadow-only roof that keeps the sun out), `open_hill` `[x, y, r]` (where the hill over the `under` floor stays turf and stone, not black rock), `climate` and `ambient_boxes` `[[x0, y0, x1, y1], ...]` (one reflection probe and one climate box each) | Barrowdeep |
 | `daylight` | `[[x, y, height, half-angle, energy, "open" or "crack"], ...]`: shafts of daylight through the roof, with haze and dust | Barrowdeep |
+| `cave` | Hand-placed cave dressing: `gours` `[x, y, r]` (rimstone pools), `roosts` `[x, y, r]` (bat droppings), `boards` `[x0, y0, x1, y1]` (duckboards), `litter` `[kind, x, y, yaw]` (`cask`, `jars`, `crates`, `pallet`, `targes`, `pot`, `chain`) | Barrowdeep (`barrow_look.gd`) |
 | `pavement`, `flags`, `pillars`, `dripstone`, `roof_fall`, `cage_racks`, `cage_heaps` | Dresser data for Barrowdeep. The layout script puts the solid ones in `obstacles` too | Barrowdeep |
 | `town` | Makes the zone a town: services and folk instead of packs (see "Towns" below) | Hospice of the Last Lantern |
 | `hospice` | Dresser data for the Hospice (`dress_hospice.gd`): the `precinct` people live in, `tents` `[x, y, yaw, cloth]`, `hearths` `[x, y, r]`, `lantern_posts` `[x, y]`, `candles` `[x, y, r, count]`. Put anything that stands on the floor in `obstacles` too | Hospice of the Last Lantern |
@@ -73,6 +74,9 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 | `boss_arena`, pack tier `boss`, `markers.exit_opens_after` | See "Boss zones" below | Wrack Mother's lair |
 | `plan_shapes` | Extra outlines on the plan image: `{"kind": "ring", "pos", "r", "width", "gap_deg"}` or `{"kind": "line", "points", "width"}`, each with a `label`. Drawing only | Wrack Mother's lair |
 | `lair` | Dresser data for the lair: `props` `[kind, x, y, yaw, size]` (kinds are the `_l_` functions in `lair_works.gd` and `_p_` in `ballywrack_yard.gd`), `hulls`, `wreck_beds`, `witch_lights`, `tower` | Wrack Mother's lair |
+| light `source` | What gives the lamp off. `rushlight` or `fungus` also builds that small source (Doirewood). Any other value is the id of the landmark it comes from (`"waypoint"` for the waypoint stone), and the zone test measures the distance | Doirewood, The Ember Mines |
+| togher `clear_mist` | `false` leaves out the fog box that clears bog mist over a crossing, for a bridge with no mist under it | Dunkeel, The Ember Mines |
+| `sets`, `stulls`, `frames`, `crystals`, `great_crystals`, `kneelers`, `ore`, `tubs`, `rails` | Dresser data for the Ember Mines (`dress_mine.gd`, `mine_works.gd`), written and explained in `layouts/act2_ember_mines.py`, which also puts the solid ones in `obstacles` | The Ember Mines |
 | `field_walls` | `[[x0, y0, x1, y1], ...]`: waist-high drystone walls with a collider, built by the coast dresser, to split a fight into lanes or narrow a track. Put matching circles in `obstacles` so the navmesh leaves a hole | Drowned Strand |
 | pool `reeds`, path `turf`, `galley_ribs` landmark `solid` | Coast dresser flags: reeds in a pool's margin; grazed turf instead of beach sand along a track; wreck ribs with a collider, for cover | Drowned Strand |
 | `thin_wood` | `[[x, y, r, share], ...]`: keeps only that share of the oaks inside the circle, for spots where camera-side crowns cover the fight. Chosen by position, so changing one circle does not move any other tree | Doirewood |
@@ -142,7 +146,7 @@ Plan coordinates are metres with x east and y north (north up on every plan). In
       res://scenes/zones/act3/thorn_abbey.tscn docs/world/levels/act3/thorn_abbey/draw_load.json
   ```
 
-  What paid off in Act 3, biggest first: heavy plants in 14 m patches instead of 40 m (a patch is drawn whole if any of it is in view); no geometry thinner than a pixel, which is 1.7 cm on screen; a separate, barer mesh to cast the shadow (`_scatter_shaded`); sun shadows no further than the frame (57 m); fire lamps that leave the planting out of their shadows (`shadow_caster_mask`); nothing planted where the camera can never look.
+  What paid off in Act 3, biggest first: heavy plants in 14 m patches instead of 40 m (a patch is drawn whole if any of it is in view); no geometry thinner than a pixel, which is 1.7 cm on screen; a separate, barer mesh to cast the shadow (`_scatter_shaded`); sun shadows no further than the frame (57 m); fire lamps that leave the planting out of their shadows (`shadow_caster_mask`); nothing planted where the camera can never look. In Act 2: grass in 8 m patches (a dresser's optional `chunk_size(mesh, count)` sets the patch for `_scatter`), and grass blades of two triangles, pinched at the root.
 
 - **Mobs must stand out, and that is measured.** `tools/world/levels/mob_contrast.gd` looks at every pack from the game camera and compares lightness (0 black to 100 white) just inside and just outside the mobs' outlines, with the preview's dark stand-ins as the worst case. PROPOSED limits, waiting on Art and Design (`MobContrastReport` in `tests/support/`): the ground is at least 5 lighter than the mobs, and at least 45% of their outline shows. Fights QA could not read stepped by 1 to 2. To fix a dark fight, lighten the ground under it first; more lamp or sky lights the mobs too, so it helps less.
 
@@ -155,6 +159,7 @@ Plan coordinates are metres with x east and y north (north up on every plan). In
   It takes 10 to 15 seconds a pack. Add a comma list of pack ids to measure only those.
 - **Reports go stale on a rebuild.** The draw load and mob contrast reports store one hash of the built scene and its pieces. After any rebuild that changes them, run both tools again or the zone test fails.
 - **Walls that open leave clean masonry.** Stone built with `opens = true` uses `section.gdshaderinc`: in front of the hero a wall drops to 1.15 m, climbs back course by course past the opening, and shows a bed of core stone where it is cut. A gate the road runs through opens as one piece with a level cut; call `open_as_gate()` on it (`kilfarrow_works.gd`). Never hang a lamp or fire on a part that opens: stand it on its own foot.
+- **A light with a projector must cast shadows.** Godot aims the projector with the shadow pass; without one the picture drifts or vanishes depending on what was drawn before.
 
 ## One way through: linear routes, detailed ground (M, 2026-12-21)
 
@@ -175,7 +180,7 @@ So a zone is **one route from the entrance to the exit**, and the richness goes 
 
 ### The check
 
-`zone_plan.py` measures this from the layout and fails the layout if it breaks a limit:
+`zone_plan.py` measures this from the layout and fails the layout if it breaks a limit. Every limit is PROPOSED until Design signs it off (#211):
 
 | Check | How it is measured | Limit |
 | --- | --- | --- |
@@ -183,8 +188,11 @@ So a zone is **one route from the entrance to the exit**, and the richness goes 
 | Packs off the route | The same measure at each pack | 15 m |
 | Pack gaps | Each pack's distance along the route; the longest stretch with no pack | 45 m (60 m from the spawn) |
 | Mob density | All mobs per 100 m of route | 18 to 40 |
+| Sprawl | The largest clear circle that fits on the walkable ground, after pools and field edges are taken out | 36 m across, just over one screen (built zones: 21 to 34 m) |
 
 A zone may set a different limit with a `"linear"` object in its layout (same keys as `LINEAR` in `zone_plan.py`) only with the reason in its `_doc` and Design's sign-off in the PR. The audit of the first four zones against these rules is in [linear-audit.md](linear-audit.md).
+
+`tests/support/zone_route.gd` measures the same on the baked navmesh, where props can close off a pocket that the plan does not know about, and `tests/support/zone_sight.gd` checks that no prop hides a pack (15 % at most) or the hero (4 m of the way at most). Every combat zone's smoke test should call both; Barrowdeep, Slieve Morne and Ember Mines do.
 
 ## Linting the level tools
 

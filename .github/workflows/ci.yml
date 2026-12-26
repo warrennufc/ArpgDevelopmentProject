@@ -79,9 +79,11 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install test deps
-        run: pip install numpy pytest
+        run: pip install numpy pytest pillow
       - name: pytest tools/art
         run: pytest -q tools/art
+      - name: Zone layout checks (one way through)
+        run: python3 -m unittest tools/world/levels/test_zone_plan.py
 
   test:
     name: Import, unit tests and smoke run (headless)
