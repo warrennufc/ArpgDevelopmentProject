@@ -58,8 +58,9 @@ Put both in the PR body.
 
 Meet the bar for your department in the table below. Write in the PR body how you checked each line.
 
-### 5. QA sign-off before M's queue
+### 5. Security review and QA sign-off before M's queue
 
+- Every commit passes the security scan (`tools/ci/security_scan.py`, run by the pre-commit hook, `run_tests.sh` and the CI job **Security scan**). Every PR gets a security review against [security.md](security.md): QA's comment says **`Security review: pass`** or **`Security review: changes needed`**. No `QA sign-off: pass` without `Security review: pass`.
 - QA & Build reviews every PR against this page and the department bar. Then it leaves a comment that starts with **`QA sign-off: pass`** or **`QA sign-off: changes needed`**, followed by the reasons.
 - Gameplay and data PRs also need Design's spec check.
 - A PR is ready for M only after `QA sign-off: pass`. Until then the PR body says `QA sign-off: pending`. Fix every "changes needed" point before asking again.
@@ -81,7 +82,7 @@ Meet the bar for your department in the table below. Write in the PR body how yo
 | Gameplay | Input matches output on the next frame, with 0 ms hit-stop (issue #35). Steady 60 fps on the test floor. Every rule is unit tested. Tunables live in data, not code. It follows a Design spec. |
 | Design | Every spec has numbers, worked examples, acceptance criteria a tester can check, and references to M's decisions. Balance claims come with a table or simulation. New ideas are marked PROPOSED until M decides. |
 | Audio | Sounds are triggered by animation events within one frame. At least three variations per repeated sound. Loudness is normalised to the mix target. Sources are licensed and credited. |
-| QA & Build | Enforces this page: one review comment per PR with a sign-off line, tests for every logic change, CI green. Never skips or weakens a test. Checks before/after evidence exists and matches the claim. |
+| QA & Build | Enforces this page and [security.md](security.md): one review comment per PR with a security line and a sign-off line, tests for every logic change, CI green. Never skips or weakens a test. Checks before/after evidence exists and matches the claim. |
 | Producer | Issues are small and match the priority order, each with a "done means" line taken from this page. The digest reports honest status, including what is still placeholder. |
 | Inspiration, Researcher | Concept art is checked against real-world reference and fixed where it reads as fake. Research notes cite sources and give a principle, never a copy. |
 | World & Levels, Story | On hold except for support work another department asks for. The same bar applies to that work. |
@@ -97,5 +98,6 @@ Add this to every PR (it is also in the PR template):
 - Before/after evidence: <links>
 - Department bar: <how each line was checked>
 - Placeholders: none | PLACEHOLDER: <what> (issue #)
+- Security review: pending
 - QA sign-off: pending
 ```

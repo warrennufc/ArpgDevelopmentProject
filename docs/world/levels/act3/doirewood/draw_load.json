@@ -1,0 +1,122 @@
+{
+  "built_sha256": "f2533e412e1a851a29c9a898fb48b73d1c92f3ede9e0106690709e33c7638802",
+  "layout_sha256": "eafe01927672cb8f2a8526197ec55120d5a543e24a0d8fab93d22af7ac3c921c",
+  "shots": {
+    "black_pools_centre": {
+      "camera": 270448,
+      "draw_calls": 579,
+      "shadows": 446644,
+      "triangles": 717092
+    },
+    "black_pools_west": {
+      "camera": 281260,
+      "draw_calls": 591,
+      "shadows": 401158,
+      "triangles": 682418
+    },
+    "bog_east_rare": {
+      "camera": 358102,
+      "draw_calls": 752,
+      "shadows": 541982,
+      "triangles": 900084
+    },
+    "charcoal_waypoint": {
+      "camera": 442146,
+      "draw_calls": 775,
+      "shadows": 549538,
+      "triangles": 991684
+    },
+    "elk_arena": {
+      "camera": 412674,
+      "draw_calls": 892,
+      "shadows": 641438,
+      "triangles": 1054112
+    },
+    "elk_road": {
+      "camera": 452290,
+      "draw_calls": 850,
+      "shadows": 621248,
+      "triangles": 1073538
+    },
+    "entrance": {
+      "camera": 440636,
+      "draw_calls": 458,
+      "shadows": 237178,
+      "triangles": 677814
+    },
+    "exit": {
+      "camera": 363234,
+      "draw_calls": 887,
+      "shadows": 716308,
+      "triangles": 1079542
+    },
+    "fire_road": {
+      "camera": 368514,
+      "draw_calls": 869,
+      "shadows": 643522,
+      "triangles": 1012036
+    },
+    "glade_lane": {
+      "camera": 417236,
+      "draw_calls": 569,
+      "shadows": 290574,
+      "triangles": 707810
+    },
+    "holy_well": {
+      "camera": 526180,
+      "draw_calls": 675,
+      "shadows": 390680,
+      "triangles": 916860
+    },
+    "kern_fire": {
+      "camera": 506770,
+      "draw_calls": 988,
+      "shadows": 826460,
+      "triangles": 1333230
+    },
+    "moss_glade": {
+      "camera": 309622,
+      "draw_calls": 437,
+      "shadows": 202758,
+      "triangles": 512380
+    },
+    "onward_road": {
+      "camera": 394772,
+      "draw_calls": 895,
+      "shadows": 775870,
+      "triangles": 1170642
+    },
+    "plashing": {
+      "camera": 418606,
+      "draw_calls": 592,
+      "shadows": 357028,
+      "triangles": 775634
+    },
+    "slope_foot_pack": {
+      "camera": 477420,
+      "draw_calls": 544,
+      "shadows": 296204,
+      "triangles": 773624
+    },
+    "thicket_road": {
+      "camera": 404850,
+      "draw_calls": 477,
+      "shadows": 194052,
+      "triangles": 598902
+    },
+    "thorn_thicket": {
+      "camera": 413650,
+      "draw_calls": 568,
+      "shadows": 258088,
+      "triangles": 671738
+    },
+    "togher_chokepoint": {
+      "camera": 307648,
+      "draw_calls": 698,
+      "shadows": 475970,
+      "triangles": 783618
+    }
+  },
+  "worst": "kern_fire",
+  "zone": "res://scenes/zones/act3/doirewood.tscn"
+}

@@ -4,7 +4,8 @@ extends RefCounted
 ##
 ## Idle until the target comes within aggro range, then chase, stop in reach,
 ## telegraph a wind-up, strike once on the contact moment, recover and repeat.
-## A hit makes it flinch, which cancels a wind-up so players can interrupt it.
+## A wind-up holds its ground: a hit only makes it flinch outside one, and only a
+## stagger breaks it off (PROPOSED for spec 0002, PR 42).
 ## The node that owns the brain moves the body and applies damage; the brain
 ## only says what to do. Numbers are placeholders until the test mobs spec (#6).
 
@@ -39,6 +40,9 @@ func step(delta: float, distance: float) -> State:
 		State.CHASE:
 			if distance <= attack_range:
 				_enter(State.WINDUP)
+			elif distance == INF:
+				# Nobody left to chase: the target died or is gone.
+				_enter(State.IDLE)
 		State.WINDUP:
 			_timer -= delta
 			if _timer <= 0.0:
@@ -56,8 +60,26 @@ func wants_to_move() -> bool:
 	return state == State.CHASE
 
 
-## Reacts to taking a hit: interrupts a wind-up and restarts any stun.
+## How much of the wind-up has gone by, 0 to 1; 0 outside a wind-up.
+func windup_share() -> float:
+	if state != State.WINDUP or windup_time <= 0.0:
+		return 0.0
+	return clampf(1.0 - _timer / windup_time, 0.0, 1.0)
+
+
+## True while a plain hit or shove can stop it and move it.
+func gives_way() -> bool:
+	return state != State.WINDUP and state != State.DEAD
+
+
+## Reacts to a plain hit: restarts the stun, but never breaks off a wind-up.
 func flinch() -> void:
+	if gives_way():
+		_enter(State.FLINCH)
+
+
+## Breaks off whatever it does, a wind-up too. For Stagger, Stun and Freeze.
+func stagger() -> void:
 	if state != State.DEAD:
 		_enter(State.FLINCH)
 

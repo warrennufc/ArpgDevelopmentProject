@@ -53,7 +53,7 @@ func test_is_on_floor_area_respects_margin() -> void:
 func test_player_stands_on_floor_after_a_few_frames() -> void:
 	var arena := _spawn_floor()
 	var player := arena.get_node("Player") as Player
-	for i in 20:
+	for i in ticks_for(1.0 / 3.0):
 		await tree.physics_frame
 	assert_true(absf(player.global_position.y) < 0.2, "player should rest on the floor")
 	assert_true(player.is_on_floor(), "player should be grounded on the test floor")
