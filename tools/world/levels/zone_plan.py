@@ -19,7 +19,7 @@ from collections import deque
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-PX = 5  # pixels per metre
+PX = 5  # pixels per metre (a small zone may ask for more with "plan_px")
 MARGIN_L, MARGIN_T, MARGIN_R, MARGIN_B = 60, 70, 330, 60
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 FONT_B = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
@@ -273,6 +273,48 @@ def linear_route(z, floor, reach):
     return ok, out, detour
 
 
+# Town limits (docs/world/levels/README.md, "Towns"; PROPOSED). A town may override
+# them with a "limits" object inside its "town" object.
+TOWN = {
+    # Every service is a short walk from where the hero arrives by waypoint.
+    "max_service_walk": 40.0,
+    # Walking straight through, entrance to exit.
+    "max_through_walk": 150.0,
+}
+
+
+def town_checks(z, floor, reach):
+    """A town is a hub: everything close to the waypoint, nothing to fight."""
+    lim = dict(TOWN, **z["town"].get("limits", {}))
+    c, mk = z["cell"], z["markers"]
+    out, ok = [], True
+    if z["packs"]:
+        ok = False
+        out.append(f"PACKS IN TOWN: {len(z['packs'])}")
+    from_wp = geodesic(floor, cell_of(z, mk["waypoint"]))
+    through = geodesic(floor, cell_of(z, mk["entrance"]))[cell_of(z, mk["exit"])] * c
+    out.append(f"walk entrance->exit: {through:.0f} m (limit {lim['max_through_walk']:.0f})")
+    ok &= bool(through <= lim["max_through_walk"])
+    worst = 0.0
+    for s in z["town"]["services"]:
+        r_, c_ = cell_of(z, s["pos"])
+        # A keeper may stand behind a bench: the hero needs floor within 2 m.
+        near = from_wp[max(r_ - 2, 0):r_ + 3, max(c_ - 2, 0):c_ + 3]
+        walk = float(near.min()) * c
+        if not np.isfinite(walk):
+            ok = False
+            out.append(f"SERVICE NOT REACHABLE: {s['id']}")
+            continue
+        worst = max(worst, walk)
+        if walk > lim["max_service_walk"]:
+            ok = False
+            out.append(f"SERVICE TOO FAR: {s['id']} is {walk:.0f} m from the waypoint")
+    n_open = sum(1 for s in z["town"]["services"] if s["open"])
+    out.append(f"services: {n_open} open, {len(z['town']['services']) - n_open} waiting for a rescue")
+    out.append(f"furthest service from the waypoint: {worst:.0f} m (limit {lim['max_service_walk']:.0f})")
+    return ok, out, None
+
+
 def checks(z, floor):
     out = []
     ent = cell_of(z, z["markers"]["player_spawn"])
@@ -304,7 +346,8 @@ def checks(z, floor):
     out.append(f"walkable area: {area:.0f} m2 ({100 * area / ((x1 - x0) * (y1 - y0)):.0f}% of bounds)")
     mobs = sum(p["count"] for p in z["packs"])
     out.append(f"packs: {len(z['packs'])}, mobs: {mobs}")
-    lok, lout, detour = linear_route(z, floor, reach)
+    route_checks = town_checks if "town" in z else linear_route
+    lok, lout, detour = route_checks(z, floor, reach)
     out += lout
     return ok and lok, out, detour
 
@@ -377,6 +420,23 @@ def draw(z, gx, gy, walk, pool, plank, floor, out_png, lines, detour=None):
     for tx, ty in city.get("towers", []):
         x, y = to_px(z, tx, ty)
         d.ellipse([x - 3.5 * PX, y - 3.5 * PX, x + 3.5 * PX, y + 3.5 * PX], fill=(150, 146, 140))
+    # houses and field walls (Ballywrack, Dunkeel)
+    clachan = z.get("ballywrack") or z.get("dunkeel") or z.get("kilfarrow", {})
+    for cabin in clachan.get("cabins", []):
+        cx, cy = cabin["pos"]
+        fx, fy = cabin["face"][0] - cx, cabin["face"][1] - cy
+        far = math.hypot(fx, fy)
+        fx, fy = fx / far, fy / far
+        half_l, half_w = cabin["size"][0] / 2, cabin["size"][1] / 2
+        shape = [
+            to_px(z, cx - fy * half_l * i + fx * half_w * j, cy + fx * half_l * i + fy * half_w * j)
+            for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))
+        ]
+        lit = (196, 128, 70) if cabin["lit"] else (112, 104, 92)
+        d.polygon(shape, fill=lit, outline=(30, 28, 26))
+        d.text(to_px(z, cx - 2.5, cy + 0.6), cabin["id"].replace("_", " "), font=fs, fill=(245, 240, 230))
+    for wall in clachan.get("walls", []):
+        d.line([to_px(z, *wall[:2]), to_px(z, *wall[2:4])], fill=(150, 146, 140), width=4)
     # chokepoints: listed in the layout, or Doirewood's plashing gap
     chokes = z.get("chokepoints")
     if chokes is None:
@@ -403,6 +463,16 @@ def draw(z, gx, gy, walk, pool, plank, floor, out_png, lines, detour=None):
         r = max(p["radius"], 1.5) * PX
         d.ellipse([x - r, y - r, x + r, y + r], outline=col, width=3)
         d.text((x - 6, y - 8), f"{i}", font=fb, fill=col)
+    # town services (gold: open, grey: waiting for a rescue) and folk
+    town = z.get("town", {"services": [], "folk": []})
+    for fk in town["folk"]:
+        x, y = to_px(z, *fk["pos"])
+        d.ellipse([x - 2, y - 2, x + 2, y + 2], fill=(150, 200, 170))
+    for i, s in enumerate(town["services"], 1):
+        x, y = to_px(z, *s["pos"])
+        col = (240, 200, 90) if s["open"] else (170, 170, 178)
+        d.ellipse([x - 9, y - 9, x + 9, y + 9], fill=(30, 28, 28), outline=col, width=2)
+        d.text((x - 4, y - 9), f"{i}", font=fb, fill=col)
     # markers
     nxt = z["markers"]["exit_next_zone"].split("_", 1)[-1].replace("_", " ").title()
     for key, col, txt in (("entrance", (120, 220, 255), "ENTRANCE"), ("waypoint", (255, 160, 70), "WAYPOINT + SAVE"), ("exit", (120, 255, 160), f"EXIT to {nxt}")):
@@ -431,13 +501,18 @@ def draw(z, gx, gy, walk, pool, plank, floor, out_png, lines, detour=None):
     d.rectangle([lx, ly, lx + 16, ly + 16], outline=(120, 230, 255), width=3)
     d.text((lx + 22, ly), "chokepoint", font=fs, fill=(220, 220, 220))
     ly += 22
-    for tier, col in TIER_COL.items():
+    for tier, col in TIER_COL.items() if "town" not in z else ():
         d.ellipse([lx, ly, lx + 16, ly + 16], outline=col, width=3)
         d.text((lx + 22, ly), f"pack: {tier}", font=fs, fill=(220, 220, 220))
         ly += 22
     ly += 8
-    d.text((lx, ly), "Packs", font=fb, fill=(240, 240, 240))
+    d.text((lx, ly), "Packs" if "town" not in z else "Services", font=fb, fill=(240, 240, 240))
     ly += 20
+    for i, s in enumerate(town["services"], 1):
+        col = (240, 200, 90) if s["open"] else (170, 170, 178)
+        txt = f"{i:>2} {s['id']}: {s['service']}".replace("_", " ")
+        d.text((lx, ly), txt + ("" if s["open"] else " (rescue)"), font=fs, fill=col)
+        ly += 16
     for i, p in enumerate(z["packs"], 1):
         d.text((lx, ly), f"{i:>2} {p['roster'].replace('_', ' ')} x{p['count']}", font=fs, fill=TIER_COL[p["tier"]])
         ly += 16
@@ -456,7 +531,9 @@ def draw(z, gx, gy, walk, pool, plank, floor, out_png, lines, detour=None):
 
 
 def main():
+    global PX
     z = json.load(open(sys.argv[1]))
+    PX = int(z.get("plan_px", PX))
     gx, gy, walk, pool, plank, floor = masks(z)
     ok, lines, detour = checks(z, floor)
     print("\n".join(lines))

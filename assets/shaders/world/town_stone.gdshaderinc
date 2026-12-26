@@ -1,0 +1,193 @@
+// Emberfall town stone (World & Levels, Act 3): the walls, roofs and timber of
+// Kilfarrow. The level generator bakes each face's colour into the vertex colour;
+// vertex alpha picks the pattern: 1 coursed limestone rubble, 0.6 limewash flaking
+// off that rubble, 0.4 stone slates, 0.25 one dressed block, 0.14 thatch, 0 plain
+// (timber, cloth, iron). Laid in metres on the face's own plane.
+//
+// CUT_OPEN (town_stone_open.gdshader): a building the road runs through (the gate, the town wall) opens like
+// a cutaway drawing while it stands between the camera and the hero: everything
+// above cut_above goes, along a ragged line. Shadows keep the whole building.
+// Original work.
+
+#include "res://assets/shaders/world/coast_common.gdshaderinc"
+#include "res://assets/shaders/world/cutaway.gdshaderinc"
+
+uniform float course_height = 0.29;
+uniform float stone_width = 0.55;
+uniform vec3 joint_color : source_color = vec3(0.13, 0.12, 0.12);
+uniform vec3 moss_color : source_color = vec3(0.16, 0.18, 0.09);
+uniform float cut_above = 1.15;
+uniform vec2 open_radius = vec2(10.0, 7.5);
+
+varying vec3 v_world;
+varying vec3 v_normal_w;
+varying vec3 v_obj;
+varying vec3 v_obj_n;
+
+float box_edge(vec2 p, vec2 h, float r) {
+	vec2 q = abs(p) - h + r;
+	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+// Stones laid in wandering courses, uneven in length, some split in two.
+// x: metres to the joint, y: stone id, zw: place on the stone's face.
+vec4 rubble(vec2 p) {
+	p.y += (noise(p * vec2(0.6, 0.35)) - 0.5) * 0.24;
+	p += (vec2(noise(p * 6.0), noise(p * 6.0 + 31.0)) - 0.5) * 0.08;
+	float row = floor(p.y / course_height);
+	float w = stone_width * (0.7 + 0.7 * hash(vec2(row, 4.1)));
+	float x = p.x / w + hash(vec2(row, 1.7)) * 9.0;
+	float col = floor(x);
+	float j0 = col + (hash(vec2(col, row)) - 0.5) * 0.5;
+	float j1 = col + 1.0 + (hash(vec2(col + 1.0, row)) - 0.5) * 0.5;
+	if (x < j0) {
+		j1 = j0;
+		col -= 1.0;
+		j0 = col + (hash(vec2(col, row)) - 0.5) * 0.5;
+	} else if (x > j1) {
+		j0 = j1;
+		col += 1.0;
+		j1 = col + 1.0 + (hash(vec2(col + 1.0, row)) - 0.5) * 0.5;
+	}
+	vec2 lo = vec2(j0 * w, row * course_height);
+	vec2 hi = vec2(j1 * w, (row + 1.0) * course_height);
+	vec2 at = vec2(x * w, p.y);
+	float id = hash(vec2(col * 1.7, row + 5.0));
+	if (id > 0.68) {
+		float y = mix(lo.y, hi.y, 0.38 + 0.24 * hash(vec2(col + 3.0, row * 2.3)));
+		if (at.y < y) {
+			hi.y = y;
+		} else {
+			lo.y = y;
+			id = fract(id * 7.3);
+		}
+	}
+	vec2 half_size = (hi - lo) * 0.5;
+	vec2 c = at - (lo + hi) * 0.5;
+	return vec4(-box_edge(c, half_size, 0.08), id, c / max(half_size, vec2(0.01)));
+}
+
+void vertex() {
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_obj = VERTEX;
+	v_obj_n = NORMAL;
+	v_normal_w = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+void fragment() {
+#ifdef CUT_OPEN
+	if (!IN_SHADOW_PASS && v_obj.y > cut_above) {
+		float open = cutaway_shaped(v_world, CAMERA_POSITION_WORLD, CAMERA_DIRECTION_WORLD, INV_VIEW_MATRIX, open_radius);
+		if (open > 0.35 + 0.3 * noise(v_world.xz * 2.3 + v_world.y * 2.9)) {
+			discard;
+		}
+	}
+#endif
+	vec3 n = normalize(v_normal_w);
+	bool flat_top = abs(n.y) > 0.93;
+	vec3 along = flat_top ? vec3(1, 0, 0) : normalize(vec3(n.z, 0.0, -n.x));
+	vec3 up = flat_top ? vec3(0, 0, -1) : normalize(cross(n, along));
+	vec2 p = vec2(dot(v_world, along), dot(v_world, up));
+	float pattern = COLOR.a;
+	bool thatch = pattern > 0.11 && pattern < 0.18;
+	if (thatch) {
+		// Straw runs down the slope on the building's own axes, never swirling.
+		p = abs(v_obj_n.x) > abs(v_obj_n.z) ? vec2(v_obj.z, v_obj.y * 1.35) : vec2(v_obj.x, v_obj.y * 1.35);
+	}
+	vec3 base = COLOR.rgb;
+	float grain = noise(p * 7.0) * 0.55 + noise(p * 21.0) * 0.45;
+	float broad = noise(p * 0.35 + 7.0) * 0.65 + noise(p * 1.0 + 3.0) * 0.35;
+	vec3 col = base * (0.86 + 0.28 * grain);
+	float rough = 0.85;
+	vec2 slope = vec2(grain - 0.5) * 0.22;
+	if (pattern > 0.5) {
+		vec4 s = rubble(p);
+		float joint = 1.0 - smoothstep(0.004, 0.04, s.x + (grain - 0.5) * 0.02);
+		bool washed = pattern < 0.8;
+		vec3 bare = washed ? vec3(0.3, 0.285, 0.275) : base;
+		// Limestone: pale grey, some stones warm, some blue, none far from the next.
+		vec3 stone = bare * (0.74 + 0.42 * s.y) * (0.82 + 0.36 * grain);
+		stone *= mix(vec3(1.0), vec3(1.12, 0.99, 0.86), step(0.74, fract(s.y * 5.3)) * 0.8);
+		stone *= mix(vec3(1.0), vec3(0.74, 0.78, 0.88), step(0.8, fract(s.y * 9.1)) * 0.8);
+		stone = mix(stone, vec3(0.4, 0.4, 0.36), smoothstep(0.72, 0.84, noise(p * 4.3 + s.y * 9.0)) * 0.4);
+		vec3 wall = mix(stone, mix(joint_color, bare, 0.35), joint * 0.8);
+		float skin = 0.0;
+		if (washed) {
+			// Limewash, coat on coat: gone at the foot, under the eaves' drip and in
+			// patches; the stones only swell through it.
+			float foot = smoothstep(0.1, 1.1, v_obj.y + (broad - 0.5) * 1.3);
+			skin = smoothstep(0.3, 0.38, broad + (grain - 0.5) * 0.2 + (foot - 1.0) * 0.4);
+			vec3 lime = base * (0.88 + 0.16 * grain) * (0.8 + 0.34 * broad);
+			lime *= 1.0 - 0.09 * joint;
+			// The torn edge of the wash stands proud and casts a thin line.
+			float lip = smoothstep(0.22, 0.32, broad + (grain - 0.5) * 0.2 + (foot - 1.0) * 0.4) - skin;
+			wall *= 1.0 - 0.35 * clamp(lip, 0.0, 1.0);
+			wall = mix(wall, lime, skin);
+		}
+		col = wall;
+		rough = mix(mix(0.74, 0.95, joint), 0.92, skin);
+		float bevel = 1.0 - smoothstep(0.02, 0.1, s.x);
+		slope += s.zw * bevel * mix(0.36, 0.1, skin);
+		slope += (vec2(hash(vec2(s.y, 1.0)), hash(vec2(s.y, 2.0))) - 0.5) * 0.22 * (1.0 - skin);
+		// Rain runs dark down every wall from the eaves.
+		float runs = noise(vec2(p.x * 2.9, p.y * 0.18)) * 0.6 + noise(vec2(p.x * 8.0, p.y * 0.4)) * 0.4;
+		col *= 0.7 + 0.46 * runs;
+		float damp = (1.0 - smoothstep(0.0, 1.0, v_obj.y + (grain - 0.5) * 0.5)) * step(-0.2, v_obj.y);
+		col = mix(col, col * vec3(0.55, 0.58, 0.5), damp * 0.8);
+		col = mix(col, moss_color * (0.6 + 0.6 * grain), smoothstep(0.62, 0.8, noise(p * 0.8 + 40.0)) * 0.4 * (1.0 - skin * 0.6));
+	} else if (pattern > 0.32) {
+		float row = floor(p.y / 0.34);
+		float x = p.x / 0.4 + hash(vec2(row, 2.0)) * 5.0;
+		vec2 f = vec2(fract(x), fract(p.y / 0.34));
+		float id = hash(vec2(floor(x), row));
+		float gap = 1.0 - smoothstep(0.0, 0.08, min(f.x, 1.0 - f.x));
+		float lap = 1.0 - smoothstep(0.0, 0.2, f.y);
+		col = base * (0.66 + 0.68 * id) * (0.82 + 0.36 * grain);
+		col = mix(col, moss_color * (0.7 + 0.6 * grain), smoothstep(0.56, 0.74, broad) * 0.55);
+		col *= 1.0 - 0.6 * max(gap * 0.8, lap);
+		rough = 0.5 + 0.25 * id;
+		slope += vec2((id - 0.5) * 0.2, -0.16);
+	} else if (pattern > 0.18) {
+		col = base * (0.78 + 0.4 * grain) * (0.82 + 0.34 * broad);
+		col = mix(col, vec3(0.42, 0.42, 0.37), smoothstep(0.66, 0.9, noise(p * 5.3 + 12.0) * 0.6 + noise(p * 17.0) * 0.4) * 0.45);
+		rough = 0.8;
+		slope += vec2(noise(p * 3.7) - 0.5, grain - 0.5) * 0.3;
+	} else if (thatch) {
+		float coat_y = p.y + (noise(vec2(p.x * 0.9, 3.0)) - 0.5) * 0.3 + (noise(vec2(p.x * 5.0, 9.0)) - 0.5) * 0.12;
+		float coat = fract(coat_y / 0.7);
+		float row = floor(coat_y / 0.7);
+		vec2 q = vec2(p.x + (noise(p * 1.7 + row) - 0.5) * 0.25, p.y);
+		float strands = noise(vec2(q.x * 34.0, q.y * 2.2 + row * 7.0)) * 0.6 + noise(vec2(q.x * 80.0, q.y * 4.0)) * 0.4;
+		float lap = smoothstep(0.3, 0.0, coat) * (0.3 + 0.7 * noise(vec2(p.x * 1.3, row)));
+		col = base * (0.52 + 0.95 * strands) * (0.8 + 0.4 * broad);
+		col *= 1.0 - 0.2 * lap;
+		col *= 0.8 + 0.4 * noise(vec2(p.x * 3.1, p.y * 0.35));
+		col = mix(col, moss_color * (0.6 + 0.9 * strands), smoothstep(0.54, 0.72, noise(p * 0.55 + 14.0)) * 0.6);
+		col = mix(col, col * vec3(1.5, 1.42, 1.2), smoothstep(0.7, 0.78, noise(p * 0.7 + 60.0)) * 0.6);
+		// Old coats show through: brown patches, a green north side, dark runs of wet.
+		float worn = smoothstep(0.42, 0.7, noise(p * vec2(0.5, 0.9) + 31.0));
+		col = mix(col, col * vec3(0.5, 0.52, 0.56), worn * 0.75);
+		col *= 0.7 + 0.5 * noise(vec2(p.x * 1.9 + 5.0, p.y * 0.5));
+		rough = 0.92;
+		slope += vec2((strands - 0.5) * 0.8, -lap * 0.12);
+	} else {
+		float fibre = noise(vec2(p.x * 3.0, p.y * 24.0)) * 0.5 + noise(vec2(p.x * 24.0, p.y * 3.0)) * 0.5;
+		col = base * (0.8 + 0.4 * fibre) * (0.88 + 0.24 * broad);
+		rough = 0.8;
+	}
+	float soak = smoothstep(0.3, 0.9, n.y) * (0.5 + 0.5 * broad) * (thatch ? 0.4 : 1.0);
+	col *= 1.0 - 0.16 * soak;
+	rough = mix(rough, rough * 0.74, soak);
+#ifdef CUT_OPEN
+	if (!FRONT_FACING) {
+		// The core of a cut wall: lime and rubble in shadow.
+		col = vec3(0.1, 0.095, 0.095) * (0.7 + 0.6 * grain);
+		rough = 1.0;
+		n = -n;
+	}
+#endif
+	ALBEDO = col;
+	ROUGHNESS = rough;
+	SPECULAR = 0.28;
+	NORMAL = normalize((VIEW_MATRIX * vec4(n + along * slope.x + up * slope.y, 0.0)).xyz);
+}
