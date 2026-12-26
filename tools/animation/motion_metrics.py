@@ -19,6 +19,14 @@ JUMP_WINDOW = 0.1
 # that stays under POP_DISTANCE in every JUMP_WINDOW (3 cm over 0.4 s is visible at the game
 # camera). Real captured idles spread 0.01-0.12 cm, so this leaves room for noise only.
 DRIFT_DISTANCE = 0.01
+# Moving loops (walk, run, strafe; #89 adds the game's own copy). Largest distance (m) a sole point
+# that touches the ground may move over the ground in one stance while the loop plays at its native
+# speed. 1 cm is half a pixel at the game camera's 50 px per metre.
+FOOT_SLIDE = 0.01
+# A sole point touches the ground when it is less than this (m) above it, and it may go no deeper.
+GROUND_BAND = 0.01
+# Smallest share of the loop each foot must touch the ground. A real 6 m/s run is about 0.2-0.25.
+MIN_GROUND_SHARE = 0.15
 
 
 def _sub(a, b):
@@ -260,6 +268,65 @@ def loop_contacts(left, right, fps, floor=0.0):
         "plant_consistent": plant_consistent(speed, planted, total, stride, max_jump=jump, max_drift=drift),
     }
     return speed, contacts
+
+
+
+def ground_velocity(speed, direction):
+    """How the ground passes under a loop, (x, y) in m/s, Z up and the body facing -Y.
+
+    direction is the travel in degrees clockwise seen from above: 0 forward, 90 the hero's right, 180 back.
+    """
+    a = math.radians(direction)
+    return speed * math.sin(a), speed * math.cos(a)
+
+
+def ground_slide(track, ground, fps, floor=0.0, band=GROUND_BAND):
+    """Worst distance (m) one sole point moves over the ground while it touches it, in one stance.
+
+    track is a closed loop (the last sample repeats the first). In an in-place loop a planted point
+    must travel with the ground, so the ground's own travel is taken out first.
+    """
+    worst = 0.0
+    for run in _stances(track, band, floor, loop=True):
+        still = [(p[0] - ground[0] * i / fps, p[1] - ground[1] * i / fps) for i, p in enumerate(run)]
+        for i, a in enumerate(still):
+            for b in still[i + 1:]:
+                worst = max(worst, math.dist(a, b))
+    return worst
+
+
+def moving_contacts(left, right, fps, speed, direction=0.0, contacts=None):
+    """The foot-plant numbers of a walk or run loop, as clips.json stores them.
+
+    left and right are lists of sole-point tracks (heel, ball, toe tip) of a closed loop, with the
+    ground at height 0. contacts holds the declared stances, {"left": [[start, end]], ...} in loop
+    phases; without them only the ground share, slide and depth are judged. Returned lengths are metres:
+    ground_share: share of the loop that each foot touches the ground (the lower of the two feet).
+    max_stance_slide: worst ground_slide of any sole point.
+    lowest_sole: how far the sole goes through the floor (negative) or stays above it.
+    max_stance_hover: highest the lowest sole point gets inside a declared stance.
+    """
+    ground = ground_velocity(speed, direction)
+    shares, slide, lowest, hover = [], 0.0, math.inf, 0.0
+    for side, points in (("left", left), ("right", right)):
+        n = len(points[0]) - 1
+        low = [min(p[i][2] for p in points) for i in range(n)]
+        shares.append(sum(z <= GROUND_BAND for z in low) / n)
+        lowest = min([lowest] + low)
+        slide = max([slide] + [ground_slide(p, ground, fps) for p in points])
+        for start, end in (contacts or {}).get(side, []):
+            for i in range(math.ceil(start * n - 0.01), math.floor(end * n + 0.01) + 1):
+                hover = max(hover, low[i % n])
+    ok = (min(shares) >= MIN_GROUND_SHARE and slide <= FOOT_SLIDE and lowest >= -GROUND_BAND
+          and hover <= GROUND_BAND)
+    return {
+        "ground_share": round(min(shares), 3),
+        "max_stance_slide": round(slide, 4),
+        "lowest_sole": round(lowest, 4),
+        "max_stance_hover": round(hover, 4),
+        "plant_consistent": ok,
+    }
+
 
 # Standing sway: three partials whose periods divide the loop (1, 1/2, 1/3), so the loop is
 # seamless. The half-loop partial leads (a ~5 s rhythm; one 10 s cycle looked static from the

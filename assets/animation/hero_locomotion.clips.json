@@ -1,0 +1,584 @@
+{
+ "idle_sway": {
+  "fps": 24.0,
+  "frames": 241,
+  "loop": true,
+  "native_speed": 0.0,
+  "plant_consistent": true,
+  "sound_events": []
+ },
+ "run": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.3409
+    ]
+   ],
+   "right": [
+    [
+     0.5,
+     0.8409
+    ]
+   ]
+  },
+  "direction": 0,
+  "fps": 60,
+  "frames": 45,
+  "ground_share": 0.386,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0008,
+  "native_speed": 2.7,
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.2333
+   },
+   {
+    "event": "foot:r",
+    "t": 0.3667
+   },
+   {
+    "event": "cloth",
+    "t": 0.6
+   }
+  ]
+ },
+ "run_back": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.3889
+    ]
+   ],
+   "right": [
+    [
+     0.5,
+     0.8889
+    ]
+   ]
+  },
+  "direction": 180,
+  "fps": 60,
+  "frames": 37,
+  "ground_share": 0.417,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0003,
+  "native_speed": 3.5,
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.0667
+   },
+   {
+    "event": "foot:r",
+    "t": 0.3
+   },
+   {
+    "event": "cloth",
+    "t": 0.3667
+   }
+  ]
+ },
+ "run_back_left": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.3889
+    ]
+   ],
+   "right": [
+    [
+     0.5,
+     0.8889
+    ]
+   ]
+  },
+  "direction": 225,
+  "fps": 60,
+  "frames": 37,
+  "ground_share": 0.417,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0003,
+  "native_speed": 3.5,
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.0667
+   },
+   {
+    "event": "foot:r",
+    "t": 0.3
+   },
+   {
+    "event": "cloth",
+    "t": 0.3667
+   }
+  ]
+ },
+ "run_back_right": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.3889
+    ]
+   ],
+   "right": [
+    [
+     0.5,
+     0.8889
+    ]
+   ]
+  },
+  "direction": 135,
+  "fps": 60,
+  "frames": 37,
+  "ground_share": 0.417,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0003,
+  "native_speed": 3.5,
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.0667
+   },
+   {
+    "event": "foot:r",
+    "t": 0.3
+   },
+   {
+    "event": "cloth",
+    "t": 0.3667
+   }
+  ]
+ },
+ "run_fast": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.225
+    ]
+   ],
+   "right": [
+    [
+     0.5,
+     0.725
+    ]
+   ]
+  },
+  "direction": 0,
+  "fps": 60,
+  "frames": 41,
+  "ground_share": 0.25,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0004,
+  "native_speed": 6.0,
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.3167
+   },
+   {
+    "event": "foot:r",
+    "t": 0.3333
+   },
+   {
+    "event": "cloth",
+    "t": 0.65
+   }
+  ]
+ },
+ "run_heavy": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.4576
+    ]
+   ],
+   "right": [
+    [
+     0.5085,
+     1.0169
+    ]
+   ]
+  },
+  "direction": 0,
+  "fps": 60,
+  "frames": 60,
+  "ground_share": 0.508,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0033,
+  "native_speed": 1.655,
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.0833
+   },
+   {
+    "event": "cloth",
+    "t": 0.5
+   },
+   {
+    "event": "foot:r",
+    "t": 0.5
+   }
+  ],
+  "style": "heavy"
+ },
+ "run_left45": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.225
+    ]
+   ],
+   "right": [
+    [
+     0.5,
+     0.725
+    ]
+   ]
+  },
+  "direction": 315,
+  "fps": 60,
+  "frames": 41,
+  "ground_share": 0.25,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0004,
+  "native_speed": 6.0,
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.3167
+   },
+   {
+    "event": "foot:r",
+    "t": 0.3333
+   },
+   {
+    "event": "cloth",
+    "t": 0.65
+   }
+  ]
+ },
+ "run_right45": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.225
+    ]
+   ],
+   "right": [
+    [
+     0.5,
+     0.725
+    ]
+   ]
+  },
+  "direction": 45,
+  "fps": 60,
+  "frames": 41,
+  "ground_share": 0.25,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0004,
+  "native_speed": 6.0,
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.3167
+   },
+   {
+    "event": "foot:r",
+    "t": 0.3333
+   },
+   {
+    "event": "cloth",
+    "t": 0.65
+   }
+  ]
+ },
+ "strafe_walk_left": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.5278
+    ]
+   ],
+   "right": [
+    [
+     0.5,
+     1.0278
+    ]
+   ]
+  },
+  "direction": 270,
+  "fps": 60,
+  "frames": 37,
+  "ground_share": 0.556,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0004,
+  "native_speed": 1.25,
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "foot:r",
+    "t": 0.3
+   },
+   {
+    "event": "cloth",
+    "t": 0.5333
+   },
+   {
+    "event": "cloth",
+    "t": 0.55
+   }
+  ]
+ },
+ "strafe_walk_right": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.5278
+    ]
+   ],
+   "right": [
+    [
+     0.5,
+     1.0278
+    ]
+   ]
+  },
+  "direction": 90,
+  "fps": 60,
+  "frames": 37,
+  "ground_share": 0.556,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0002,
+  "native_speed": 1.25,
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.1833
+   },
+   {
+    "event": "foot:r",
+    "t": 0.3
+   },
+   {
+    "event": "cloth",
+    "t": 0.4333
+   }
+  ]
+ },
+ "walk": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.5926
+    ]
+   ],
+   "right": [
+    [
+     0.4815,
+     1.1111
+    ]
+   ]
+  },
+  "direction": 0,
+  "fps": 60,
+  "frames": 82,
+  "ground_share": 0.63,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0019,
+  "native_speed": 0.96,
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "cloth",
+    "t": 0.0
+   },
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.6167
+   },
+   {
+    "event": "foot:r",
+    "t": 0.65
+   }
+  ]
+ },
+ "walk_back": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.5857
+    ]
+   ],
+   "right": [
+    [
+     0.5,
+     1.1
+    ]
+   ]
+  },
+  "direction": 180,
+  "fps": 60,
+  "frames": 71,
+  "ground_share": 0.629,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0035,
+  "native_speed": 0.694,
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.15
+   },
+   {
+    "event": "foot:r",
+    "t": 0.5833
+   },
+   {
+    "event": "cloth",
+    "t": 0.6833
+   }
+  ]
+ },
+ "walk_heavy": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.5584
+    ]
+   ],
+   "right": [
+    [
+     0.4416,
+     1.0519
+    ]
+   ]
+  },
+  "direction": 0,
+  "fps": 60,
+  "frames": 78,
+  "ground_share": 0.597,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0023,
+  "native_speed": 1.013,
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "cloth",
+    "t": 0.4833
+   },
+   {
+    "event": "foot:r",
+    "t": 0.5667
+   },
+   {
+    "event": "cloth",
+    "t": 1.15
+   }
+  ],
+  "style": "heavy"
+ }
+}

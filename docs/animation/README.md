@@ -7,7 +7,7 @@ How Emberfall's characters and mobs get their movement. The department charter i
 1. **Fetch** a clip (BVH, FBX or GLB) from an allowed library and log it in `assets/animation/SOURCES.md`.
 2. **Retarget** in headless Blender onto the 56-bone humanoid, using the library's bone map in `bone-maps/`. Root motion goes on `_root`.
 3. **Clean up:** trim, loop, mark foot contacts, re-aim weapon grips with the existing hand IK, tune timing for the isometric camera.
-4. **Assemble** in an `AnimationTree`: locomotion blend space (idle, walk, run by speed and direction), start, stop and turn clips, upper-body layer for casts and shots, one-shot attacks that interrupt on the next frame.
+4. **Assemble:** the hero's locomotion and dodges are blended in code by `scripts/animation/hero_animator.gd` (see [Hero locomotion library](#hero-locomotion-library)). An `AnimationTree` with a bone filter plays casts, shots, attacks and grips on top, and one-shot attacks interrupt on the next frame.
 5. **Runtime polish:** foot IK, head look-at, cloth lag, QA input-to-motion timing test.
 
 ## Mobs
@@ -25,7 +25,7 @@ Attacks, hit reactions and deaths are keyed on top of every method, because they
 ## First tasks
 
 1. Side-by-side clip: our current code-keyed run vs a retargeted captured run on the same body. **First pass done 2026-12-19:** `tools/animation/retarget_bvh.py` retargets the 100STYLE neutral run onto the Warrior (clip in the project files under `vfx/animation/`). Still to do: a weapon carry layer for 2H weapons, then the clip in Godot through an AnimationTree.
-2. Hero locomotion set from 100STYLE and Quaternius: idle, walk, run, starts, stops, turns.
+2. Hero locomotion set from 100STYLE and Quaternius. **Loops done 2026-12-25**, see [Hero locomotion library](#hero-locomotion-library). Starts, stops and turns are made at run time from the same loops, not from clips.
 3. Warrior swing combo from Quaternius, adapted to Emberfall weapons.
 4. Motion sheets for the Act 1 creatures, then procedural legs for the Shellback Crab as the first non-human test.
 
@@ -41,12 +41,12 @@ python tools/animation/retarget.py --body emberfall_castaway.glb --jobs tools/an
 
 | Class | Kit | Clips (first pick) |
 | --- | --- | --- |
-| All | none | idle, walk, jog and run (sprint) (both PLACEHOLDER, #83: their feet slide; hero locomotion uses walk + the 100STYLE runs), hit_chest, hit_head, hit_knockback, death |
+| All | none | idle, walk, jog and run (sprint) (both PLACEHOLDER, #83: their feet slide; the game's hero locomotion uses `hero_locomotion.glb` instead), hit_chest, hit_head, hit_knockback, death |
 | Warrior | bearded axe + targe | sword_idle, sword_a/b/c (basic combo), shield_bash, dash_shield or leap_start/leap_land (Leap) |
 | Ranger | twin skeans | idle, throw (Blast Shot skean throw), punch_jab and melee_hook (dagger stabs), slide_start/slide_exit (Dash) |
 | Mage | wand + focus | spell_enter, spell_idle, spell_cast, spell_exit; Blink = crouch, vanish, appear (to key) |
 
-Next to the `.glb`, `retarget.py` writes `<name>.clips.json`: frames, fps and, for every loop, `native_speed` (metres per second on our body; also stored as the action's `native_speed` extra in the glb). In-place loops lose their forward travel, so the AnimationTree plays each loop at `velocity / native_speed` to keep feet planted, and QA's no-slide test checks stride against player speed. For 100STYLE clips the speed is the actor's capture travel scaled by leg length; for Quaternius in-place loops it is read from how fast the planted foot slides back (`tools/animation/motion_metrics.py`).
+Next to the `.glb`, `retarget.py` writes `<name>.clips.json`: frames, fps and, for every loop, `native_speed` (metres per second on our body; also stored as the action's `native_speed` extra in the glb). In-place loops lose their forward travel, so a loop plays at `velocity / native_speed` to keep feet planted, and QA's no-slide test checks stride against player speed. For 100STYLE clips the speed is the actor's capture travel scaled by leg length; for Quaternius in-place loops it is read from how fast the planted foot slides back (`tools/animation/motion_metrics.py`).
 
 Reading `clips.json`:
 
@@ -55,21 +55,60 @@ Reading `clips.json`:
 - `native_speed` is `null` for a loop whose feet never touch the ground (a sprint with no planted frames). Never divide a velocity by it; don't use the clip for locomotion.
 - `planted_foot_frames` and `plant_consistent` (in-place loops only). A foot is planted when the toe is within 3 cm of the ground, measured from the body's rest-pose toe height, so a clip that hovers reads as unplanted. `plant_consistent` is `false` when fewer than 25% of foot-frames are planted, or when the frame-to-frame slide speed is more than 35% away from the whole-stance speed (stride over stance time, `contact_slide_speed`). An idle (slide under 0.05 m/s) is also `false` when a planted foot moves more than 1 cm within 0.1 s (`max_planted_jump`), because one pop in a long idle is diluted in the averages, or when it drifts more than 1 cm over a whole stance (`max_planted_drift`), which catches a slow creep. Both distances are 3D, so a toe that rises inside the contact band counts, and both are stored next to the flag in `clips.json`. Real captured idles on the castaway measure 0.02-0.13 cm jump and 0.13-0.53 cm drift. Gameplay and QA's foot-slide test must refuse clips with `plant_consistent: false` instead of trusting their `native_speed`. The same flag is stored as the action's `plant_consistent` extra in the glb.
 - `idle_sway` and other loops keyed on top of a captured base get the same numbers: `key_sway.py --clips <name>.clips.json` measures the baked loop with the shared `motion_metrics.loop_contacts` and adds its entry.
-- 100STYLE loops (`run_jog_100style`, `run_heavy`, `walk_heavy`) take `native_speed` from the actor's capture travel, so they have no `plant_consistent` yet (#73 tracks their 3-4 cm hover, which the in-place check would read as unplanted).
+- 100STYLE loops made by `retarget.py` (`run_jog_100style`, and its own `run_heavy` and `walk_heavy`) take `native_speed` from the actor's capture travel, so they have no `plant_consistent` (#73: they hover 3-4 cm). The loops in `hero_locomotion.glb` are planted and do have it.
 - Read the numbers from `clips.json` in the game, not from the glb. Godot 4.8's glTF import drops animation extras (checked 20 Dec: `Animation.get_meta_list()` is empty after import) and imports every clip with `loop_mode` off, so set `loop_mode` from the `loop` key too. The glb extras are for Blender and other tools.
 
 The retarget maths (cycle search, loop closing, quaternion continuity, ground speed, plant consistency) lives in `motion_metrics.py` with no Blender dependency, tested by `python -m pytest tools/animation/tests` in CI.
 
 Still missing: two-handed swings (the sparth uses the one-handed swings with a two-hand hold for now, see below).
 
+## Hero locomotion library
+
+`assets/animation/hero_locomotion.glb` and the `.clips.json` beside it hold every loop the hero walks and runs with. One command rebuilds both and then checks them:
+
+```
+PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [out.glb]
+```
+
+`tools/animation/locomotion_jobs.json` lists the source, cycle and settings of each loop, `locomotion.py` does the work in Blender, and `plant_feet.py` holds the foot maths. The approved `idle_sway` is copied key for key and never rebuilt.
+
+| Loops | Speed (m/s) | Direction (degrees) |
+| --- | --- | --- |
+| `walk`, `run`, `run_fast` | 0.96, 2.7, 6.0 | 0 |
+| `run_right45`, `run_left45` | 6.0 | 45, 315 |
+| `strafe_walk_right`, `strafe_walk_left` | 1.25 | 90, 270 |
+| `run_back_right`, `run_back_left` | 3.5 | 135, 225 |
+| `walk_back`, `run_back` | 0.69, 3.5 | 180 |
+| `walk_heavy`, `run_heavy` (style `heavy`) | 1.01, 1.66 | 0 |
+
+**The contract.** Code and other tools may rely on this:
+
+- Loops play in place. They hold rotations plus the position of `Hips`, keyed at 60 fps (`idle_sway` keeps its own 24 fps), and the last key repeats the first.
+- Phase 0 is the left foot's touch-down in every loop, and the right foot lands near phase 0.5. Loops therefore blend in step at equal phase.
+- `direction` is where the legs carry the body, in degrees clockwise seen from above, measured from the pelvis: 0 forward, 90 the hero's right, 180 back.
+- The pelvis faces straight ahead on average in every loop, so no loop hides a turn. It swings a few degrees with each stride.
+- `contacts` gives the phases at which each foot is on the ground, such as `{"left": [[0.0, 0.225]]}`. An end above 1 wraps into the next cycle.
+- `style` marks a loop for a special look. The normal walk and run ignore styled loops.
+- `sound_events` lists `{"t": seconds, "event": name}`: `foot:l` and `foot:r` on the first planted frame, and `cloth` when a hand reaches the front of its swing.
+
+**How the runtime uses it.** `clip_library.gd` reads the json. `hero_animator.gd` picks loops by speed and direction, plays them on one shared phase, and adjusts the playback rate and stride so that the ground share fits the capsule's real speed. When the hero moves sideways to the aim, the runtime turns the pelvis part of the way toward the travel, the legs do the rest, and the spine turns the chest back to the aim. It also pins planted feet with leg IK. The capsule always leads: animation never changes how the hero moves.
+
+**The planted-foot check.** `python tools/animation/check_locomotion.py assets/animation/hero_locomotion.glb` measures the finished file (plain Python, no Blender), and CI runs the same checks through pytest. A loop fails when:
+
+- a planted sole point slides over the ground, sinks into it or hovers above it by more than the limits in `motion_metrics.py`;
+- a knee locks (leg over 99.5% of its length) or a joint jerks (turning speed changes by more than 15 degrees per frame from one frame to the next);
+- the swinging foot's lowest sole point is under 4 cm (walk) or 8 cm (from 1.6 m/s) in the middle half of the swing, or under 2 cm anywhere from 15% to 85% of it;
+- in a run without a `style`, a hand does not get back level with the pelvis, swings less than 30 cm fore and aft, or comes within 8 cm of the body's middle line;
+- the chest twists more than 50 degrees against the pelvis, the pelvis is off straight ahead by more than 1 degree on average, or the right foot lands outside phase 0.44 to 0.56.
+
 ## Keyed clips on the captured base
 
 Where no open library has the move, it is keyed in code on top of a captured loop, so breathing and weight shift keep running underneath.
 
 - **Bow shot** (`tools/animation/key_bow.py`, base `idle`): the trunk turns side-on and the head turns back to the target. An analytic two-bone IK places the bow arm straight out at shoulder height, and the draw hand goes from the string to the jaw with the elbow behind. The bow hand closes on a vertical stave, and the draw fingers hook, then open on release. Clips: `bow_draw` (0.55 s), `bow_hold` (loop), `bow_release`, and `bow_shot` (all of them in one).
-- **Blink** (`tools/animation/key_blink.py`, base `spell_idle`): `blink_out` is 0.17 s: a dip and gather with the feet held planted by leg IK, then a small pop. Hide the mesh at its end. `blink_in` is 0.4 s: the hero appears low with the arms flung out, then rises past standing back into the idle. Gameplay moves the hero between the two clips, and VFX covers the gap.
+- **Blink, first version** (`tools/animation/key_blink.py`, base `spell_idle`; the game now uses `blink_out` and `blink_in` from `hero_dodges.glb`, made by `tools/animation/build_dodges.sh`): `blink_out` is 0.17 s: a dip and gather with the feet held planted by leg IK, then a small pop. Hide the mesh at its end. `blink_in` is 0.4 s: the hero appears low with the arms flung out, then rises past standing back into the idle. Gameplay moves the hero between the two clips, and VFX covers the gap.
 
-- **Standing sway** (`tools/animation/key_sway.py`, base `idle`, M's ask on 20 Dec): `idle_sway` is a 10 s loop (four idle cycles) where the whole body above the ankles tips gently forward and back, like a person balancing while they stand. The hips travel up to 3.5 cm each way and the head about 7 cm (`--sway`; less is under 2 px at the real game zoom of 50 px per metre), on a roughly 5 s rhythm where each of the four leans in a loop has its own size and timing (`motion_metrics.idle_sway`). Both feet are solved back onto the captured idle (0.0 mm drift) with the knees kept on their captured bend, the knees give a little as the weight comes forward, the chest adds its own lean 0.45 s after the pelvis so the hips lead, the hanging arms trail, and the head gives back most of the lean so the eyes stay level. Use it as the hero's standing idle in place of `idle`.
+- **Standing sway** (`tools/animation/key_sway.py`, base `idle`, M's ask on 20 Dec): `idle_sway` is a 10 s loop (four idle cycles) where the whole body above the ankles tips gently forward and back, like a person balancing while they stand. The hips travel up to 3.5 cm each way and the head about 7 cm (`--sway`; less is under 2 px at the real game zoom of 50 px per metre), on a roughly 5 s rhythm where each of the four leans in a loop has its own size and timing (`motion_metrics.idle_sway`). Both feet are solved back onto the captured idle (0.0 mm drift) with the knees kept on their captured bend, the knees give a little as the weight comes forward, the chest adds its own lean 0.45 s after the pelvis so the hips lead, the hanging arms trail, and the head gives back most of the lean so the eyes stay level. It is the hero's standing idle in place of `idle`, and `hero_locomotion.glb` holds an exact copy of its keys.
 
 ```
 python tools/animation/key_bow.py --blend /tmp/hero_grips.blend --out /tmp/hero_bow.blend
@@ -133,7 +172,7 @@ Godot: play the stance clip for the equipped weapon set and lay `grip_<weapon>` 
 
 M wants heavier weapons and armour to feel heavy (2026-12-19). Two layers:
 
-- Locomotion: `run_heavy` and `walk_heavy` come from the 100STYLE Heavyset style (same actor as Neutral). The cycle is slower (59 frames per run stride against 48) and more planted.
+- Locomotion: `run_heavy` and `walk_heavy` (planted versions in `hero_locomotion.glb`, tagged `"style": "heavy"`) come from the 100STYLE Heavyset style (same actor as Neutral). The cycle is slower (59 frames per run stride against 48) and more planted.
 - Attacks: a job with `"weight": 0..1` is time-warped. `retarget.py` finds the hit (the frame where the weapon hand moves fastest), slows the wind-up by 1 + 0.6 w and the recovery by 1 + 0.4 w, and keeps the few frames round the hit at full speed. So the hit still lands at once, but the body has to haul the weapon up and is carried past by it. `sword_a_heavy`, `sword_b_heavy`, `sword_c_heavy`, `sword_attack_heavy` and `shield_bash_heavy` use w = 1.
 
 Gameplay picks the weight from gear later (two-handed weapon, mail and plate). Until then the heavy clips sit beside the light ones.
