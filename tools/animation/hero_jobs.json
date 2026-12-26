@@ -69,7 +69,8 @@
   "map": "ual1",
   "file": "$UAL1",
   "action": "Jog_Fwd_Loop",
-  "loop": true
+  "loop": true,
+  "placeholder": "#83: feet slide on our body (plant_consistent false); replace with a 100STYLE run, never use for locomotion"
  },
  {
   "name": "run",
@@ -77,7 +78,8 @@
   "map": "ual1",
   "file": "$UAL1",
   "action": "Sprint_Loop",
-  "loop": true
+  "loop": true,
+  "placeholder": "#83: feet slide on our body (plant_consistent false); replace with a 100STYLE run, never use for locomotion"
  },
  {
   "name": "roll",
