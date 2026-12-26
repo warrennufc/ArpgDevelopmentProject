@@ -48,7 +48,9 @@ Pack. A skill hits "targets" of the five; wand + focus hits 10% fewer with circl
 Special enemies. Armour takes 40% off a 100% SP hit (as on the cards), so small hits lose more.
 Survival. Hits of an on-level chaser, one a second for 20 s, all Physical or with act 4's share of elemental hits; no
   moving, no class dodge or regen. Average gear is expected_hero; great gear is 0005's good-rare ratings x what 59
-  skill points add. Targe and focus add 47% Armor and 41% Barrier, as in 0005. 26 block points. Table uptimes for tree defences; one full Barrier.
+  skill points add. Targe and focus each hold a chest piece's rating: 1.6 and 1.2 hits, 47 and 41% of the average hero's
+  own; a good-rare one is 28 and 27% of a good-rare kit (0005's generator, band 6). 26 block points. Half of a pack's
+  hits come from the front, where Block works; a sure block waits for the next one that does. Table uptimes for tree defences; one full Barrier.
 Standing in a pack. The same toughness with life regen, against chasers that swing until the fight model kills them.
   Skills hit five enemies at most, and a defence works at its table uptime from the first second.
 """
@@ -75,9 +77,15 @@ LEADS = {"Gatekeeper": "Bulwark", "Reaper": "Ravager", "Muster": "Warcry", "Shie
          "long_burn": "Fire", "icebreaker": "Frost", "stormglass": "Storm", "flint_and_steel": "Fire + Storm"}
 # Spec 0005's good-rare kits, in reference hits: Armor (67% of a reference hit), Dodge (61% at 0005's K of 5), Barrier.
 GREAT = {"armor": 14.6, "dodge": 10.5, "barrier": 12.0}
+# What the setup carries, and how much its off-hand adds to the class defence in average gear.
 OWN = {"sparth": ("armor", 1), "axe_targe": ("armor", 1.47), "bow": ("dodge", 1), "skeans": ("dodge", 1),
        "staff": ("barrier", 1), "wand_focus": ("barrier", 1.41)}
-BLOCK = 0.9 * 26 / (26 + 60)
+GREAT_OFFHAND = {"axe_targe": 1.28, "wand_focus": 1.27}
+BLOCK_POINTS = 26  # a band 6 targe, spec 0005: 20 + band
+# Share of a pack's hits that land in the targe's front 120 degrees. ASSUMPTION: three to five chasers evenly round the hero
+# give 20 to 33%, the same chasers side by side in front of him 60 to 100%. A doorway is 100%.
+FRONT = 0.5
+KEPT = 1 - RULES["defences"]["block_damage_removed_pct"] / 100
 ACTS = {8: "1", 23: "2", 38: "3", 53: "4"}  # middle level of each act, #149
 FULL = {"opts": {"spell": 2}.items()}  # spell damage on Mage gear as spec 0005 has it today; #149 assumes half
 ONE_SKILL = {"blood_up", "called_stroke", "smoke_and_shadow", "first_frost"}  # bonuses that reach one skill, or basics only
@@ -510,37 +518,93 @@ class Report:
 
     def survival(self):
         rows, hits = [], {}
-        cases = [(quality, act) for quality in ("average", "great") for act in ("", "4")]
+        mix = {"": "Physical", "4": f"{ELEMENTAL['4']:.0%} elemental"}
+        cases = [("average", "", FRONT), ("average", "4", FRONT), ("average", "", 1), ("average", "4", 1),
+                 ("great", "", FRONT), ("great", "4", FRONT)]
         for b in self.at(60):
             row = [b["build"], b["setup"]]
             for case in cases:
-                bare, _, total, heal = (x for tree in (False, True) for x in self.lasts(b, 60, *case, tree))
+                bare, _, total, heal = (x for tree in (False, True) for x in self.lasts(b, 60, *case[:2], tree, case[2]))
                 hits.setdefault(case, {})[b["build"]] = (bare, total)
                 row += [f"{bare:.0f} / {total:.0f}"]
             rows.append(row + [f"{heal:.0f}%"])
-        mix = f"{ELEMENTAL['4']:.0%} elemental"
-        self.table("Chaser hits survived, level 60: gear alone / with its tree and bar", ["Build", "Weapon",
-                   "Average gear, Physical", f"Average gear, act 4's {mix}", "Great gear, Physical",
-                   f"Great gear, act 4's {mix}", "Life healed in 20 s"], rows)
-        for (quality, act), found in hits.items():
-            limit, name = 1.4 if quality == "average" else 1.6, f"{quality} gear, {mix if act else 'Physical'}"
-            two = [found[k][0] for k in ("Reaper", "lane_warden", "long_burn")]
-            self.verdict(f"Hits survived, two-handed, {name}: within {limit} times (#149)",
-                         max(two) / min(two) <= limit, f"{max(two) / min(two):.2f}")
-            all_of = {k: v[1] for k, v in found.items()}
-            low, high = min(all_of, key=all_of.get), max(all_of, key=all_of.get)
-            self.verdict(f"The same with off-hand, tree and bar, {name}", all_of[high] / all_of[low] <= limit,
-                         f"{high} {all_of[high]:.0f}, {low} {all_of[low]:.0f}: {all_of[high] / all_of[low]:.2f}")
+        self.table("Chaser hits survived, level 60: gear alone / with its tree and bar", ["Build", "Weapon"] + [
+                   f"{quality.capitalize()} gear, {mix[act]}, {front:.0%} from the front" for quality, act, front in cases]
+                   + ["Life healed in 20 s"], rows, f"A pack puts about {FRONT:.0%} of its hits on the targe's side (an "
+                   "assumption); a doorway puts all of them there. Only Block cares.")
+        shield = {b["build"] for b in self.at(60) if b["setup"] == "axe_targe"}
+        for quality, gear, tank in (("average", 1.4, 2.0), ("great", 1.6, 2.3)):
+            for what, limit, i, out in (("gear alone, off-hands included", gear, 0, set()),
+                                        ("with tree and bar, no targe", gear, 1, shield),
+                                        ("with tree and bar, targe builds too", tank, 1, set())):
+                if quality == "average" and not i:
+                    continue  # targe() checks it in every act
+                found = []
+                for act in mix:
+                    v = {k: x[i] for k, x in hits[quality, act, FRONT].items() if k not in out}
+                    low, high = min(v, key=v.get), max(v, key=v.get)
+                    found.append((v[high] / v[low], f"{high} {v[high]:.0f}, {low} {v[low]:.0f}, {mix[act]}"))
+                gap, said = max(found)
+                self.verdict(f"Hits survived, {quality} gear, {what}: within {limit:g} times", gap <= limit,
+                             f"{gap:.2f} ({said}); {min(found)[0]:.2f} on the other mix")
 
-    def lasts(self, b, level, quality, act, tree):
+    def targe(self):
+        """What narrows the gap between a targe hero and the weakest build, one change at a time."""
+        def gap(builds, *case, **change):
+            v = [self.lasts(b, *case, **change)[0] for b in builds]
+            return max(v) / min(v)
+
+        level_60 = self.at(60)
+        cases = [("average", "", FRONT), ("average", "4", FRONT), ("average", "", 1), ("great", "", FRONT)]
+        options = {"As written": {}, "Half of its Armor": {"targe": 0.5}, "No Armor, Block only": {"targe": 0},
+                   "A blocked hit loses 50%, not 70%": {"kept": 0.5}, "Hold the Line up half as often": {"line": 0.5},
+                   "No Armor, and a blocked hit loses 50%": {"targe": 0, "kept": 0.5}, "No Block at all": {"no_block": True}}
+        rows = [[name] + [" / ".join(f"{gap(level_60, 60, q, act, tree, front, **change):.2f}" for tree in (False, True))
+                          for q, act, front in cases] for name, change in options.items()]
+        self.table("What narrows the targe's lead: safest build ÷ weakest, level 60, gear alone / with tree and bar",
+                   ["Change to the targe"] + [f"{q.capitalize()} gear, {'act 4 mix' if act else 'Physical'}, {front:.0%} "
+                   "front" for q, act, front in cases], rows, "Goals: 1.4 / 2.0 in average gear, 1.6 / 2.3 in great gear.")
+
+        rows, kits = [], list({b["setup"]: b for b in level_60}.values())
+        two = ("As written", "No Armor, Block only")
+        for name in two:
+            for mix in ("own", "Physical"):
+                row = [f"{name}, {'the act' + chr(39) + 's mix' if mix == 'own' else 'Physical only'}"]
+                for level, act in ACTS.items():
+                    points = 21 + round((level - 1) / 12)  # one band about every twelve levels
+                    case = (level, "average", act if mix == "own" else "", False)
+                    v = {b["setup"]: self.lasts(b, *case, points=points, **options[name])[0] for b in kits}
+                    row.append(f"{v['axe_targe']:.1f}, {v['sparth']:.1f}, {min(v.values()):.1f}: "
+                               f"{max(v.values()) / min(v.values()):.2f}")
+                rows.append(row)
+        self.table("The same by act, average gear alone: hits survived by targe, Sparth and the weakest kit, then safest ÷ "
+                   "weakest", ["Change to the targe"] + [f"Act {a}, level {lv}" for lv, a in ACTS.items()], rows,
+                   f"{FRONT:.0%} of the hits from the front. #149's limit of 1.4 is for the act's own mix, first row of each pair.")
+        spread = [float(cell.split(": ")[1]) for cell in rows[0][1:]]
+        self.verdict("Hits survived, average gear alone, off-hands included, middle of every act: within 1.4 times (#149)",
+                     max(spread) <= 1.4, ", ".join(f"{x:.2f}" for x in spread) + " in acts 1 to 4")
+
+        shares = (0.33, 0.5, 0.6, 0.7, 1)
+        rows = [[name] + [" / ".join(f"{gap(level_60, 60, 'average', '', tree, front, **options[name]):.2f}"
+                                     for tree in (False, True)) for front in shares] for name in two]
+        self.table("How much rests on the front share: average gear, Physical, level 60, gear alone / with tree and bar",
+                   ["Change to the targe"] + [f"{x:.0%} front" for x in shares], rows)
+
+    def lasts(self, b, level, quality, act, tree, front=FRONT, **change):
         """Chaser hits until dead, and the life healed in 20 s in %."""
-        taken, life, barrier, heal = self.toughness(b, level, quality, act, tree)
+        taken, life, barrier, heal = self.toughness(b, level, quality, act, tree, front, **change)
         return (life * (1 + heal / 100) + barrier) / taken, heal
 
-    def toughness(self, b, level, quality, act, tree):
+    def toughness(self, b, level, quality, act, tree, front=FRONT, targe=1, kept=KEPT, line=1, no_block=False,
+                  points=BLOCK_POINTS):
         """What one chaser hit takes, life and Barrier, all in reference hits, and the life healed in 20 s in %.
-        act: its share of elemental hits, "" for Physical only."""
+        act: its share of elemental hits, "" for Physical only. front: share of the hits that Block can stop.
+        targe, kept, line, no_block, points: the changes targe() tries."""
         (kind, factor), chaser = OWN[b["setup"]], 1 + HIT_SLOPE * (level - 1)
+        if quality == "great":
+            factor = GREAT_OFFHAND.get(b["setup"], 1)
+        if b["setup"] == "axe_targe":
+            factor = 1 + (factor - 1) * targe
         element, resistance = ELEMENTAL.get(act, 0), expected("resistance", level)
         if quality == "average":
             rating = expected(kind, level) * factor * (1 + 0.0025 * expected("attribute", level))
@@ -548,8 +612,8 @@ class Report:
         else:
             rating = GREAT[kind] * factor * (1 + POINT["defence"] * 59 / 100)
             life, resistance = 10 * (1 + 1.5 * expected("stamina", level) / 100), min(75, 1.5 * resistance)
-        cut, heal, block = 1.0, 0.0, BLOCK if b["setup"] == "axe_targe" else 0
-        blocked, dodge_up, barrier_up = block, 0.0, 0.0
+        cut, heal, block = 1.0, 0.0, 0.9 * points / (points + 60) if b["setup"] == "axe_targe" else 0
+        blocked, sure, dodge_up, barrier_up, per_block = block, 0.0, 0.0, 0.0, 0.0
         f = Fight(self.data, b)
         for e in f.effects if tree else ():
             if not f.active(e):
@@ -562,19 +626,24 @@ class Report:
             elif e["stat"] == "barrier_pct":
                 barrier_up += v / 100
             elif e["stat"] == "block":
-                blocked += (1 - block) * up
+                if e["id"] == "hold_the_line":
+                    blocked += (1 - block) * up * line
+                else:
+                    sure += (1 - block) * up
             elif e["stat"] == "regen":
                 heal += v * up * 20
             elif e["id"] == "paid_in_iron":
-                heal += v * 20 * 0.37  # its share of the twenty hits that is blocked
+                per_block = v
             elif e["id"] == "red_wages":
                 heal += v * up * 20 / 0.85
             elif e["stat"] == "heal":
                 heal += v  # one cast in the 20 s
+        blocked = 0 if no_block else blocked * front + sure
+        heal += per_block * 20 * blocked  # one hit a second for 20 s
         # Armor after Block: K follows the smaller hit.
-        plain, small = (1 - (0.9 * rating / (rating + 5 * hit) if kind == "armor" else 0) for hit in (chaser, 0.3 * chaser))
-        physical = blocked * 0.3 * small + (1 - blocked) * plain
-        other = (blocked * 0.3 + 1 - blocked) * (1 - resistance / 100)
+        plain, small = (1 - (0.9 * rating / (rating + 5 * hit) if kind == "armor" else 0) for hit in (chaser, kept * chaser))
+        physical = blocked * kept * small + (1 - blocked) * plain
+        other = (blocked * kept + 1 - blocked) * (1 - resistance / 100)
         taken = ((1 - element) * physical + element * other) * cut * chaser
         if kind == "dodge":
             taken *= 1 - 0.9 * rating * (1 + dodge_up) / (rating * (1 + dodge_up) + 6.5)
@@ -594,11 +663,12 @@ class Report:
                 sizes[act].append(deadly)
                 row.append(f"{left:.0%}, {deadly if deadly < 13 else 'over 12'}")
             rows.append(row)
-        self.table("Standing still in a pack: life left after the usual one, and the pack size that kills", ["Build"] +
+        self.table("Fighting without moving: life left after the usual pack, and the pack size that kills", ["Build"] +
                    [f"Act {a}, level {lv}, usual {ATTACKERS[a]:g}" for lv, a in ACTS.items()], rows, "Chasers in reach "
                    f"from the start, each swinging every {SWING:g} s until it dies. Average gear, tree and bar, the act's "
-                   "elemental share. No walking and no class dodge. Averages, no dice.")
-        self.verdict("Standing still in the usual pack loses (#149, principle 3)", wins == 0, f"{wins} of "
+                   "elemental share. No walking and no class dodge. "
+                   f"{FRONT:.0%} of the hits come from the front. Averages, no dice.")
+        self.verdict("Fighting the usual pack without moving loses (#149, risk 9)", wins == 0, f"{wins} of "
                      f"{4 * len(rows)} cases win; it takes {min(sizes['1'])} to {max(sizes['1'])} chasers in act 1, "
                      f"{min(sizes['4'])} to {max(sizes['4'])} in act 4")
 
@@ -675,8 +745,8 @@ class Report:
                    "The same in SP a second"], rows)
 
     def text(self):
-        self.damage(), self.ratio(), self.kills(), self.groups(), self.life_in_sp(), self.survival(), self.stand()
-        self.foes(), self.basics(), self.core_slot(), self.sensitivity()
+        self.damage(), self.ratio(), self.kills(), self.groups(), self.life_in_sp(), self.survival(), self.targe()
+        self.stand(), self.foes(), self.basics(), self.core_slot(), self.sensitivity()
         body, self.lines = self.lines, []
         self.table("Class index by level", ["Class", "Fight"] + [f"Level {lv}" for lv in LEVELS], self.index, "100 = mean "
                    "of the three classes, average gear. First with spec 0005's spell damage on Mage gear as it is "

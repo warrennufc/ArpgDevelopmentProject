@@ -10,7 +10,7 @@ For the build that leads with the tree, level 60, average gear. 100 is the mean 
 
 | Class | Tree (build) | Role | Boss | Pack | Skill budget | Hits survived | Control | Range | Mobility | Weakness |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Warrior | Bulwark (Gatekeeper) | Holds the front, answers blows | 84 (80) | 84 (79) | 2.16 | 40 | Stagger, pull | 2.5 m | Shield Rush 7 m, Leap | Hits from behind, slow on wide packs |
+| Warrior | Bulwark (Gatekeeper) | Holds the front, answers blows | 84 (80) | 84 (79) | 2.16 | 30, or 41 with every hit in front | Stagger, pull | 2.5 m | Shield Rush 7 m, Leap | Hits from behind, slow on wide packs |
 | Warrior | Ravager (Reaper) | Clears packs | 93 (88) | 122 (115) | 2.38 | 20 | Knock-through only | 2.5 m | Headlong 8 m, Leap | No block, long commitments |
 | Warrior | Warcry (Muster) | Burst windows | 95 (90) | 111 (105) | 2.44 | 21 | Stagger, cower, flee, weaker enemies | 2.5 m, shouts 4 to 6 m | Charge 8 m, Leap | Flat between shouts |
 | Ranger | Hunter (Lane Warden) | Long-range single target | 106 (100) | 99 (93) | 2.88 | 16 | Root, slow | 12 to 14 m | Dash, shoots on the run | Packs before level 30, being surrounded |
@@ -56,10 +56,48 @@ A hero climbs in a curve: one skill at level 1, four by level 10, five with a ca
 3. **One kill time:** Muster takes 2.3 s for an act 1 mob, against 2.4.
 4. **Level 1 kill times:** 2.4 s with the Sparth and 4.2 s with wand + focus, against 2.5 to 4 s.
 5. **Level 10 packs:** Muster 4.3 s against 5 s. Walking up to the pack is left out.
-6. **Hits survived with off-hand and tree:** 43 against 15 Physical hits in average gear, a factor of 2.9. With act 4's 40% elemental hits it is 40 against 17, a factor of 2.3, still far over 1.4. Two-handed kits alone are within 1.21 and 1.15. The targe is the root: its Armor grows with the kit, and Block works on elemental hits too. Bulwark's skills each block one hit for certain on top. Range, Blink and Freeze are not in the figure.
+6. **Hits survived.** The targe hero lasts too long; causes and the proposed fix are [below](#why-the-targe-lasts-too-long).
+   - *Gear alone:* the targe lasts 1.60 times as long as the staff Mage in act 1 and 1.42 in act 2, against a limit of 1.4. Acts 3 and 4 pass. Great gear at level 60: 1.96, against 1.6.
+   - *With tree and bar, no targe:* Muster is 1.42 times Icebreaker, just over 1.4. Great gear 1.73, against 1.6.
+   - *With the targe's own tree:* Shield and Drum is 2.19 times Icebreaker, against a PROPOSED 2.0. Great gear 2.67, against 2.3.
+   - The level 60 figures are for Physical hits, the harshest case. Range, Blink and Freeze are not in them, so the Mage is safer than they say.
 7. **Single trees, not covered by a target:** Reaper's 122 and Stormglass's 120 on packs, against 84 for Bulwark and Icebreaker. Stormglass is at 134 with spec 0005 as written. Hunter's level 10 pack is 76. Saboteur passes at level 30 by one point (86%).
 8. **Level 100** misses the class targets (Mage 122). #149 parks levels 61 to 100, and so do we.
-9. **Standing still wins.** #149 wants a hero who never moves to lose. Every build beats the usual pack in every act, with 38% life or more left. The pack that kills is 5 to 8 chasers in act 1 and 6 to 10 in act 4. Long Burn and Icebreaker fall first, to 5 or 6; in act 4 Shield and Drum lasts longest. Pack size is the lever, not these trees.
+9. **Fighting without moving wins.** Every build beats the usual pack in every act from one spot, with 38% life or more left (#149, risk 9). It takes 5 to 8 chasers in act 1 and 6 to 9 in act 4 to kill the hero. Pack size is the lever, not these trees: #149 proposes at least 6 attackers in the harder packs.
+
+## Why the targe lasts too long
+
+PROPOSED, for spec 0005 (PR #51) and Gameplay. The report below has the tables.
+
+**Two causes, and one error of ours.** Earlier drafts counted every hit in a pack as coming from the front, but Block only covers the front 120°. Three to five chasers evenly round the hero put 20 to 33% of their hits there; the same chasers side by side in front of the hero put 60 to 100% there. We now count half, which brings the lead with a tree from 3.00 to 2.19. The rest comes from Armor and Block together. Level 60, average gear, Physical hits:
+
+| Take away | Gear alone (goal 1.4) | With tree (goal 2.0) |
+| --- | --- | --- |
+| Nothing | 1.56 | 2.19 |
+| The targe's Armor | 1.36 | 1.91 |
+| All Block, by chance and by skill | 1.38 | 1.62 |
+
+With a tree, Block matters more than Armor. But Block is what a targe is for, and Bulwark is built on it. The Armor is a second chest piece that nobody reads as the shield's job.
+
+**Recommended: the targe gives Block and no Armor.**
+
+1. Short of removing Block, it is the only single change that meets both average-gear goals. Halving the Armor, a weaker block (50% instead of 70%) or half as much Hold the Line each leave gear alone at 1.46 or more.
+2. With each act's own hits, gear alone meets #149's limit of 1.4 in the middle of every act: 1.39, 1.28, 1.20 and 1.18, instead of 1.60, 1.42, 1.31 and 1.28.
+3. The targe is still worth holding: 18.4 hits against the Sparth's 16.6 in act 1 before any skill, and 26 to 28 against 20 to 21 at level 60 with a tree.
+4. **Both Armor mods leave the targe** in spec 0005: "+# Armor" and "% increased Armor (this item)". Otherwise a good-rare targe would still add 9% of a good-rare kit. Its other mods stay, "+#% Chance to Block" first of all.
+5. **Weight of the Targe moves with it.** It is full at 50% Armor reduction, and without the targe's Armor an average hero has 41% at level 60 (4.2 reference hits). It would give 0.25 / 0.5 / 0.75% bonus damage per 1%, still 30% at most, so it is full at 40%. Bulwark's level 60 damage then stays as simulated.
+
+**How sure this is.** It rests on the front share. Against Physical hits at level 60 the change holds while up to 60% of hits come from the front; at 70% it misses both goals (1.44 and 2.14). Pure Physical hits in acts 1 and 2 also miss slightly, at 1.43 and 1.45. QA can measure the share on the test floor by counting hits in the front 120° against three to five chasers.
+
+**Still open after the change:**
+
+- **Great gear** misses: 1.72 against 1.6 for gear alone, and 2.35 against 2.3 with a tree. Block and the Mage's smaller Barrier both play a part.
+- **Without a targe,** Muster against Icebreaker stays at 1.42, and 1.73 in great gear.
+- **Shield and Drum pays too little.** It is the build that lasts longest, and at 97 on a boss it also edges out Muster (95) and Reaper (93). It does pay on packs: 93, against 111 and 122. That needs its own pass over Warcry.
+- **A doorway,** where every hit is in front, still gives 2.61 with a tree, down from 3.00. A shield should shine there, so no goal is set.
+- **Bosses are not modelled.** One boss hits only from the front, harder and less often, and each sure block then stops a larger share of its hits.
+
+**The goal of 2.0 is new.** #149's limit of 1.4 covers gear. These pages had stretched it over trees too, which no defence tree worth taking can meet. PROPOSED: gear alone stays at 1.4 (1.6 in great gear), and so does every build without a targe. A targe build may last 2.0 times as long as the weakest (2.3 in great gear, the same step up), because it should pay in damage. Gatekeeper does: 84 on bosses and 84 on packs, against 95 for Muster on bosses and 122 for Reaper on packs.
 
 ## The report
 
@@ -111,15 +149,13 @@ A hero climbs in a curve: one skill at level 1, four by level 10, five with a ca
 | Act 4 boss: 60 to 150 s (#149) | met | 69 to 85 s, 12 of 12 builds inside | 59 to 85 s, 11 of 12 builds inside, **missed** |
 | Pack of 5, level 10: 5 to 15 s | **missed** | Muster 4.3 s, lane_warden 9.1 s |  |
 | Group skill at least every 6 s, levels 30 to 60 | met | all builds |  |
-| Hits survived, two-handed, average gear, Physical: within 1.4 times (#149) | met | 1.21 |  |
-| The same with off-hand, tree and bar, average gear, Physical | **missed** | Shield and Drum 43, icebreaker 15: 2.94 |  |
-| Hits survived, two-handed, average gear, 40% elemental: within 1.4 times (#149) | met | 1.15 |  |
-| The same with off-hand, tree and bar, average gear, 40% elemental | **missed** | Shield and Drum 40, icebreaker 17: 2.34 |  |
-| Hits survived, two-handed, great gear, Physical: within 1.6 times (#149) | met | 1.53 |  |
-| The same with off-hand, tree and bar, great gear, Physical | **missed** | Shield and Drum 104, icebreaker 27: 3.84 |  |
-| Hits survived, two-handed, great gear, 40% elemental: within 1.6 times (#149) | met | 1.38 |  |
-| The same with off-hand, tree and bar, great gear, 40% elemental | **missed** | Shield and Drum 82, icebreaker 35: 2.35 |  |
-| Standing still in the usual pack loses (#149, principle 3) | **missed** | 48 of 48 cases win; it takes 5 to 8 chasers in act 1, 6 to 10 in act 4 |  |
+| Hits survived, average gear, with tree and bar, no targe: within 1.4 times | **missed** | 1.42 (Muster 21, icebreaker 15, Physical); 1.24 on the other mix |  |
+| Hits survived, average gear, with tree and bar, targe builds too: within 2 times | **missed** | 2.19 (Shield and Drum 32, icebreaker 15, Physical); 1.79 on the other mix |  |
+| Hits survived, great gear, gear alone, off-hands included: within 1.6 times | **missed** | 1.96 (Gatekeeper 45, long_burn 23, Physical); 1.38 on the other mix |  |
+| Hits survived, great gear, with tree and bar, no targe: within 1.6 times | **missed** | 1.73 (Muster 47, icebreaker 27, Physical); 1.46 on the other mix |  |
+| Hits survived, great gear, with tree and bar, targe builds too: within 2.3 times | **missed** | 2.67 (Shield and Drum 72, icebreaker 27, Physical); 1.74 on the other mix |  |
+| Hits survived, average gear alone, off-hands included, middle of every act: within 1.4 times (#149) | **missed** | 1.60, 1.42, 1.31, 1.28 in acts 1 to 4 |  |
+| Fighting the usual pack without moving loses (#149, risk 9) | **missed** | 48 of 48 cases win; it takes 5 to 8 chasers in act 1, 6 to 9 in act 4 |  |
 
 ### Boss damage per second, 100 = mean of the three classes
 
@@ -270,31 +306,65 @@ Life ÷ (Skill Power × the average hero's attribute and spell damage bonus), be
 
 ### Chaser hits survived, level 60: gear alone / with its tree and bar
 
-| Build | Weapon | Average gear, Physical | Average gear, act 4's 40% elemental | Great gear, Physical | Great gear, act 4's 40% elemental | Life healed in 20 s |
-| --- | --- | --- | --- | --- | --- | --- |
-| Gatekeeper | axe_targe | 23 / 40 | 22 / 37 | 55 / 97 | 45 / 76 | 16% |
-| Reaper | sparth | 16 / 20 | 16 / 21 | 35 / 45 | 32 / 41 | 20% |
-| Muster | sparth | 16 / 21 | 16 / 21 | 35 / 47 | 32 / 43 | 9% |
-| Shield and Drum | axe_targe | 23 / 43 | 22 / 40 | 55 / 104 | 45 / 82 | 16% |
-| lane_warden | bow | 15 / 16 | 17 / 19 | 31 / 35 | 41 / 45 | 0% |
-| in_and_out | skeans | 15 / 17 | 17 / 21 | 31 / 40 | 41 / 51 | 0% |
-| powder_and_wire | bow | 15 / 16 | 17 / 19 | 31 / 35 | 41 / 45 | 0% |
-| bog_thief | skeans | 15 / 17 | 17 / 21 | 31 / 40 | 41 / 51 | 0% |
-| long_burn | staff | 13 / 17 | 15 / 20 | 23 / 27 | 30 / 35 | 36% |
-| icebreaker | staff | 13 / 15 | 15 / 17 | 23 / 27 | 30 / 35 | 0% |
-| stormglass | wand_focus | 14 / 18 | 16 / 21 | 25 / 29 | 32 / 38 | 36% |
-| flint_and_steel | wand_focus | 14 / 18 | 16 / 21 | 25 / 29 | 32 / 38 | 36% |
+A pack puts about 50% of its hits on the targe's side (an assumption); a doorway puts all of them there. Only Block cares.
 
-### Standing still in a pack: life left after the usual one, and the pack size that kills
+| Build | Weapon | Average gear, Physical, 50% from the front | Average gear, 40% elemental, 50% from the front | Average gear, Physical, 100% from the front | Average gear, 40% elemental, 100% from the front | Great gear, Physical, 50% from the front | Great gear, 40% elemental, 50% from the front | Life healed in 20 s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Gatekeeper | axe_targe | 20 / 30 | 19 / 28 | 23 / 41 | 22 / 39 | 45 / 67 | 38 / 56 | 15% |
+| Reaper | sparth | 16 / 20 | 16 / 21 | 16 / 20 | 16 / 21 | 35 / 45 | 32 / 41 | 20% |
+| Muster | sparth | 16 / 21 | 16 / 21 | 16 / 21 | 16 / 21 | 35 / 47 | 32 / 43 | 9% |
+| Shield and Drum | axe_targe | 20 / 32 | 19 / 31 | 23 / 44 | 22 / 41 | 45 / 72 | 38 / 61 | 14% |
+| lane_warden | bow | 15 / 16 | 17 / 19 | 15 / 16 | 17 / 19 | 31 / 35 | 41 / 45 | 0% |
+| in_and_out | skeans | 15 / 17 | 17 / 21 | 15 / 17 | 17 / 21 | 31 / 40 | 41 / 51 | 0% |
+| powder_and_wire | bow | 15 / 16 | 17 / 19 | 15 / 16 | 17 / 19 | 31 / 35 | 41 / 45 | 0% |
+| bog_thief | skeans | 15 / 17 | 17 / 21 | 15 / 17 | 17 / 21 | 31 / 40 | 41 / 51 | 0% |
+| long_burn | staff | 13 / 17 | 15 / 20 | 13 / 17 | 15 / 20 | 23 / 27 | 30 / 35 | 36% |
+| icebreaker | staff | 13 / 15 | 15 / 17 | 13 / 15 | 15 / 17 | 23 / 27 | 30 / 35 | 0% |
+| stormglass | wand_focus | 14 / 18 | 16 / 21 | 14 / 18 | 16 / 21 | 25 / 29 | 32 / 38 | 36% |
+| flint_and_steel | wand_focus | 14 / 18 | 16 / 21 | 14 / 18 | 16 / 21 | 25 / 29 | 32 / 38 | 36% |
 
-Chasers in reach from the start, each swinging every 1.6 s until it dies. Average gear, tree and bar, the act's elemental share. No walking and no class dodge. Averages, no dice.
+### What narrows the targe's lead: safest build ÷ weakest, level 60, gear alone / with tree and bar
+
+Goals: 1.4 / 2.0 in average gear, 1.6 / 2.3 in great gear.
+
+| Change to the targe | Average gear, Physical, 50% front | Average gear, act 4 mix, 50% front | Average gear, Physical, 100% front | Great gear, Physical, 50% front |
+| --- | --- | --- | --- | --- |
+| As written | 1.56 / 2.19 | 1.29 / 1.79 | 1.79 / 3.00 | 1.96 / 2.67 |
+| Half of its Armor | 1.46 / 2.05 | 1.24 / 1.72 | 1.67 / 2.81 | 1.84 / 2.51 |
+| No Armor, Block only | 1.36 / 1.91 | 1.19 / 1.65 | 1.56 / 2.61 | 1.72 / 2.35 |
+| A blocked hit loses 50%, not 70% | 1.51 / 2.05 | 1.25 / 1.67 | 1.67 / 2.57 | 1.90 / 2.51 |
+| Hold the Line up half as often | 1.56 / 2.07 | 1.29 / 1.70 | 1.79 / 2.62 | 1.96 / 2.52 |
+| No Armor, and a blocked hit loses 50% | 1.32 / 1.78 | 1.15 / 1.54 | 1.45 / 2.23 | 1.68 / 2.21 |
+| No Block at all | 1.38 / 1.62 | 1.15 / 1.35 | 1.38 / 1.62 | 1.74 / 1.97 |
+
+### The same by act, average gear alone: hits survived by targe, Sparth and the weakest kit, then safest ÷ weakest
+
+50% of the hits from the front. #149's limit of 1.4 is for the act's own mix, first row of each pair.
+
+| Change to the targe | Act 1, level 8 | Act 2, level 23 | Act 3, level 38 | Act 4, level 53 |
+| --- | --- | --- | --- | --- |
+| As written, the act's mix | 21.1, 16.6, 13.2: 1.60 | 20.1, 16.3, 14.2: 1.42 | 19.3, 15.9, 14.7: 1.31 | 19.4, 16.1, 15.2: 1.28 |
+| As written, Physical only | 21.9, 17.0, 13.1: 1.67 | 22.6, 17.4, 13.4: 1.69 | 21.0, 16.3, 13.1: 1.60 | 20.4, 15.9, 13.0: 1.57 |
+| No Armor, Block only, the act's mix | 18.4, 16.6, 13.2: 1.39 | 18.1, 16.3, 14.2: 1.28 | 17.7, 15.9, 14.7: 1.20 | 17.9, 16.1, 15.2: 1.18 |
+| No Armor, Block only, Physical only | 18.8, 17.0, 13.1: 1.43 | 19.4, 17.4, 13.4: 1.45 | 18.2, 16.3, 13.1: 1.39 | 17.8, 15.9, 13.0: 1.37 |
+
+### How much rests on the front share: average gear, Physical, level 60, gear alone / with tree and bar
+
+| Change to the targe | 33% front | 50% front | 60% front | 70% front | 100% front |
+| --- | --- | --- | --- | --- | --- |
+| As written | 1.49 / 1.99 | 1.56 / 2.19 | 1.60 / 2.32 | 1.64 / 2.46 | 1.79 / 3.00 |
+| No Armor, Block only | 1.31 / 1.74 | 1.36 / 1.91 | 1.40 / 2.02 | 1.44 / 2.14 | 1.56 / 2.61 |
+
+### Fighting without moving: life left after the usual pack, and the pack size that kills
+
+Chasers in reach from the start, each swinging every 1.6 s until it dies. Average gear, tree and bar, the act's elemental share. No walking and no class dodge. 50% of the hits come from the front. Averages, no dice.
 
 | Build | Act 1, level 8, usual 3 | Act 2, level 23, usual 3 | Act 3, level 38, usual 3.5 | Act 4, level 53, usual 4 |
 | --- | --- | --- | --- | --- |
-| Gatekeeper | 78%, 8 | 78%, 8 | 74%, 8 | 73%, 9 |
+| Gatekeeper | 70%, 7 | 71%, 7 | 65%, 7 | 64%, 7 |
 | Reaper | 69%, 7 | 66%, 8 | 64%, 8 | 70%, 8 |
 | Muster | 84%, 8 | 86%, 8 | 70%, 7 | 54%, 7 |
-| Shield and Drum | 78%, 7 | 78%, 8 | 78%, 9 | 78%, 10 |
+| Shield and Drum | 74%, 7 | 71%, 7 | 70%, 8 | 70%, 9 |
 | lane_warden | 52%, 5 | 72%, 6 | 63%, 7 | 66%, 8 |
 | in_and_out | 65%, 6 | 69%, 6 | 56%, 6 | 53%, 7 |
 | powder_and_wire | 64%, 6 | 72%, 7 | 55%, 6 | 53%, 6 |
@@ -450,5 +520,5 @@ Change a number in a class file's sim table and in its card, run `--write`, then
 - Nobody saves a big skill for Blood Up or Called Stroke, and Storm's weakness, a broken Barrier, is only an uptime.
 - Traps always catch their target, and Wrecker's Gambit always has three traps out.
 - The rotation is greedy. Small changes can flip its order and move a single build by a few points.
-- The survival table counts chaser hits only, one a second. The Armor of the targe and the Barrier of the focus are read from spec 0005.
-- In the standing-still table a defence works at its average uptime from the first second, no skill hits more than five enemies, and every chaser reaches the hero, bow or not.
+- The survival table counts chaser hits only, one a second. The Armor of the targe and the Barrier of the focus are read from spec 0005. Half of a pack's hits come from the front 120°, an assumption (`FRONT` in `skill_sim.py`) until the test floor can count them. Bulwark's damage still assumes enough frontal hits to fill Hold the Line and keep Answering Edge up, so on a surrounded hero it reads a little high.
+- In the table on fighting without moving, a defence works at its average uptime from the first second, no skill hits more than five enemies, and every chaser reaches the hero, bow or not.

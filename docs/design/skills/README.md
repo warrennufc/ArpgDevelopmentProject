@@ -99,7 +99,7 @@ Base rules: the core fundamentals, `docs/design/fundamentals/` in [PR #149](http
 | Mob Armor | One flat "physical taken" % per role | Armoured mob uses the Armor curve | Keep the flat % for ordinary roles and give the Armoured mob an Armor rating. A flat % treats every hit alike, so heavy skills would have no purpose |
 | Mob Dodge | Mobs never dodge | Nimble has 20% | Allow it for this one mob, plain roll, never against heavy hits or areas. If not, drop Nimble: no skill depends on it |
 | Block above the curve | 90% cap | Hold the Line blocks every front hit for 2 s | Treat it as a state a skill gives, not as Block points |
-| Off-hand Armor | Class survival tested with two-handed weapons only | With a targe a Warrior lasts 1.8 times as long as a staff Mage against Physical hits in average gear, and 1.5 times against act 4's mix, before any tree | Test the targe too, and stop the kit's Armor mods applying in full to it (spec 0005) |
+| Off-hand Armor | Class survival tested with two-handed weapons only | With a targe a Warrior lasts 1.60 times as long as a staff Mage in act 1 and 1.42 times in act 2, before any tree, over the limit of 1.4 | Test the targe too. In spec 0005 the targe gives Block and no Armor, base or mod; every act then meets 1.4. Weight of the Targe becomes full at 40% Armor reduction ([why](balance.md#why-the-targe-lasts-too-long)) |
 
 ## Damage budget
 
@@ -139,7 +139,8 @@ Buffs and passives have caps, because they multiply everything:
 | Pack damage per second between classes | within ±15% |
 | Weakest tree of a class against its strongest, on its better test | at least 85% |
 | A build of two half trees against the mean of the two builds that lead with those trees, level 60 | within 15% either way |
-| Hits survived, class against class | within 1.4 times in average gear, 1.6 in great gear (#149) |
+| Hits survived, safest build ÷ weakest: gear alone with off-hands (each act's own hits), and with a tree but no targe | within 1.4 times in average gear, 1.6 in great gear (#149) |
+| The same with a tree, targe builds too | within 2.0 times in average gear, 2.3 in great gear (PROPOSED). The price is less damage than the class's Sparth builds. Shield and Drum does not pay it on bosses yet |
 | Rotation ÷ plain basic attack on one target | #149's `skill` row, ±15% |
 | Seconds to kill a normal mob and a boss | #149's bands per act |
 | Skill that hits two or more, by act 4 | pressed at least every 6 s, every build |
