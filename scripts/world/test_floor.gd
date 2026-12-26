@@ -23,6 +23,8 @@ func _ready() -> void:
 	var spawn := get_spawn(PLAYER_SPAWN)
 	if player and spawn:
 		player.global_position = spawn.global_position
+		# A teleport, not a move: don't blend in from the scene origin.
+		player.reset_physics_interpolation()
 
 
 ## Returns the spawn marker with this name, or null if there is none.
