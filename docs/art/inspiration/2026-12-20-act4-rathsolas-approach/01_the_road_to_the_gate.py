@@ -7,7 +7,7 @@ Run:
   python ash_post.py out.png 01_the_road_to_the_gate.jpg
 Env: CAM=gate|breach, PCT=50 for half-size tests, GRASS=count, NORENDER=1 to build only.
 """
-import math, os, random, sys
+import importlib.util, math, os, random, sys
 import bpy, bmesh
 from mathutils import Vector, Matrix, Euler, noise
 
@@ -72,7 +72,11 @@ def H(x, y):
     return h
 
 
-exec(open(KIT).read())
+_spec = importlib.util.spec_from_file_location("scene_kit", KIT)
+kit = importlib.util.module_from_spec(_spec)
+kit.__dict__.update(sc=sc, COL=COL, CACHE=CACHE, H=H)
+_spec.loader.exec_module(kit)
+globals().update({k_: v_ for k_, v_ in vars(kit).items() if not k_.startswith("__")})
 nz, fbm, smooth = _nz, _fbm, _sm
 
 # ================================================================ materials
@@ -1558,6 +1562,7 @@ l.new(pi_.outputs["Random"], rr_.inputs[0])
 l.new(rr_.outputs[0], b.inputs["Base Color"])
 b.inputs["Roughness"].default_value = 0.6
 GRASS = m
+kit.GRASS = GRASS
 m, n, l = mat("Bracken")
 b = n["Principled BSDF"]
 pi_ = n.new("ShaderNodeParticleInfo")
