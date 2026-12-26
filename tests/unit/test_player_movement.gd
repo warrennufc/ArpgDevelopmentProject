@@ -2,7 +2,6 @@ extends "res://tests/test_case.gd"
 ## Spec 0001 (movement and camera feel): the "How to test" unit tests.
 
 const PlayerScene := preload("res://scenes/player/player.tscn")
-const DELTA := 1.0 / 60.0
 
 
 func _new_player() -> Player:
@@ -13,10 +12,10 @@ func _new_player() -> Player:
 
 func test_reaches_full_speed_in_expected_frames_without_overshoot() -> void:
 	var v := Vector3.ZERO
-	var expected_frames := ceili(6.0 / 60.0 / DELTA)
+	var expected_frames := ceili(6.0 / 60.0 / tick_delta)
 	var frames := 0
 	while v.length() < 6.0 - 0.0001 and frames < 100:
-		v = Player.compute_planar_velocity(v, Vector3.RIGHT, 6.0, 60.0, 80.0, DELTA)
+		v = Player.compute_planar_velocity(v, Vector3.RIGHT, 6.0, 60.0, 80.0, tick_delta)
 		frames += 1
 		assert_true(v.length() <= 6.0 + 0.0001, "overshot to %s" % v.length())
 	assert_eq(frames, expected_frames, "frames to full speed")
@@ -26,11 +25,13 @@ func test_stops_at_deceleration_rate_within_quarter_metre() -> void:
 	var v := Vector3(6, 0, 0)
 	var travelled := 0.0
 	var frames := 0
-	while v.length() > 0.0 and frames < 100:
-		v = Player.compute_planar_velocity(v, Vector3.ZERO, 6.0, 60.0, 80.0, DELTA)
-		travelled += v.length() * DELTA
+	# Below 0.1 mm/s counts as stopped: move_toward can leave a float residue
+	# for one extra tick when 6 / (80 * delta) is a whole number (9 at 120 Hz).
+	while v.length() > 0.0001 and frames < 100:
+		v = Player.compute_planar_velocity(v, Vector3.ZERO, 6.0, 60.0, 80.0, tick_delta)
+		travelled += v.length() * tick_delta
 		frames += 1
-	assert_eq(frames, ceili(6.0 / 80.0 / DELTA), "frames to stop")
+	assert_eq(frames, ticks_for(6.0 / 80.0), "frames to stop")
 	assert_true(travelled < 0.25, "slid %s m" % travelled)
 
 
@@ -38,9 +39,11 @@ func test_diagonal_input_is_not_faster() -> void:
 	var straight := Vector3.ZERO
 	var diagonal := Vector3.ZERO
 	for i in 30:
-		straight = Player.compute_planar_velocity(straight, Vector3.RIGHT, 6.0, 60.0, 80.0, DELTA)
+		straight = Player.compute_planar_velocity(
+			straight, Vector3.RIGHT, 6.0, 60.0, 80.0, tick_delta
+		)
 		diagonal = Player.compute_planar_velocity(
-			diagonal, Vector3(1, 0, 1), 6.0, 60.0, 80.0, DELTA
+			diagonal, Vector3(1, 0, 1), 6.0, 60.0, 80.0, tick_delta
 		)
 	assert_almost_eq(diagonal.length(), straight.length())
 
@@ -63,8 +66,9 @@ func _frames_to_full_speed(bonus: float) -> int:
 	player.stats.set_bonus(&"boots", bonus)
 	player.velocity = Vector3.ZERO
 	var frames := 0
-	while player.velocity.length() < player.get_effective_move_speed() - 0.0001 and frames < 200:
-		player._step(Vector3.RIGHT, DELTA)
+	# current_speed() is ground speed: velocity.length() would count falling.
+	while player.current_speed() < player.get_effective_move_speed() - 0.0001 and frames < 200:
+		player._step(Vector3.RIGHT, tick_delta)
 		frames += 1
 	player.free()
 	return frames
@@ -104,7 +108,7 @@ func test_click_mode_faces_movement_direction() -> void:
 func test_wasd_clears_click_destination() -> void:
 	var player := _new_player()
 	player.set_move_target(Vector3(5, 0, 0))
-	player._step(Vector3.FORWARD, DELTA)
+	player._step(Vector3.FORWARD, tick_delta)
 	assert_false(player.has_move_target())
 	player.free()
 
@@ -112,9 +116,9 @@ func test_wasd_clears_click_destination() -> void:
 func test_click_to_move_arrives_and_stops_without_jitter() -> void:
 	var player := _new_player()
 	player.set_move_target(Vector3(3, 0, 0))
-	for i in 120:
-		player._step(Vector3.ZERO, DELTA)
-		player.global_position += Vector3(player.velocity.x, 0, player.velocity.z) * DELTA
+	for i in ticks_for(2.0):
+		player._step(Vector3.ZERO, tick_delta)
+		player.global_position += Vector3(player.velocity.x, 0, player.velocity.z) * tick_delta
 	assert_false(player.has_move_target(), "should have arrived")
 	assert_almost_eq(Vector2(player.velocity.x, player.velocity.z).length(), 0.0)
 	var distance := player.global_position.distance_to(Vector3(3, 0, 0))
@@ -135,7 +139,7 @@ func test_focus_loss_releases_movement() -> void:
 func test_first_frame_with_move_input_has_velocity() -> void:
 	var player := _new_player()
 	Input.action_press("move_right")
-	player._physics_process(DELTA)
+	player._physics_process(tick_delta)
 	Input.action_release("move_right")
 	var planar := Vector2(player.velocity.x, player.velocity.z).length()
 	assert_true(planar > 0.0, "no velocity on the first input frame")
@@ -146,7 +150,7 @@ func test_first_frame_after_aim_change_turns_toward_cursor() -> void:
 	var player := _new_player()
 	player.rotation.y = 0.0
 	var target_yaw := Player.facing_yaw(Vector3.RIGHT)
-	player.update_facing(Vector3(3, 0, 0), DELTA)
+	player.update_facing(Vector3(3, 0, 0), tick_delta)
 	assert_true(player.rotation.y != 0.0, "facing did not move on the first frame")
 	assert_true(
 		absf(angle_difference(player.rotation.y, target_yaw)) < absf(target_yaw),
@@ -161,8 +165,8 @@ func test_shift_does_not_change_speed() -> void:
 	_send_shift(true)
 	assert_true(Input.is_key_pressed(KEY_SHIFT), "Shift should be held")
 	Input.action_press("move_right")
-	for i in 30:
-		player._physics_process(DELTA)
+	for i in ticks_for(0.5):
+		player._physics_process(tick_delta)
 	Input.action_release("move_right")
 	_send_shift(false)
 	assert_almost_eq(player.get_effective_move_speed(), player.move_speed)
@@ -201,7 +205,7 @@ func test_click_marker_progress() -> void:
 func test_eased_start_moves_on_first_frame_and_builds_up() -> void:
 	# M (2026-12-19): a short ramp up to top speed, like the slow-down at the end of a click.
 	var v := Player.compute_planar_velocity(
-		Vector3.ZERO, Vector3.RIGHT, 6.0, 30.0, 80.0, DELTA, 0.35
+		Vector3.ZERO, Vector3.RIGHT, 6.0, 30.0, 80.0, tick_delta, 0.35
 	)
 	assert_true(v.length() > 0.0, "the hero must move on the first frame of input")
 	var first_step := v.length()
@@ -209,19 +213,21 @@ func test_eased_start_moves_on_first_frame_and_builds_up() -> void:
 	var frames := 1
 	while v.length() < 6.0 - 0.0001 and frames < 200:
 		var before := v.length()
-		v = Player.compute_planar_velocity(v, Vector3.RIGHT, 6.0, 30.0, 80.0, DELTA, 0.35)
+		v = Player.compute_planar_velocity(v, Vector3.RIGHT, 6.0, 30.0, 80.0, tick_delta, 0.35)
 		last_step = v.length() - before
 		frames += 1
 		assert_true(v.length() <= 6.0 + 0.0001, "overshot to %s" % v.length())
 	assert_true(last_step < first_step * 0.5, "speed gain should taper near top speed")
-	var seconds := frames * DELTA
+	var seconds := frames * tick_delta
 	assert_true(seconds > 0.2 and seconds < 0.45, "full speed after %s s" % seconds)
 
 
 func test_ease_of_one_keeps_a_constant_push() -> void:
-	var a := Player.compute_planar_velocity(Vector3(3, 0, 0), Vector3.RIGHT, 6.0, 30.0, 80.0, DELTA)
+	var a := Player.compute_planar_velocity(
+		Vector3(3, 0, 0), Vector3.RIGHT, 6.0, 30.0, 80.0, tick_delta
+	)
 	var b := Player.compute_planar_velocity(
-		Vector3(3, 0, 0), Vector3.RIGHT, 6.0, 30.0, 80.0, DELTA, 1.0
+		Vector3(3, 0, 0), Vector3.RIGHT, 6.0, 30.0, 80.0, tick_delta, 1.0
 	)
 	assert_almost_eq(a, b)
 
@@ -230,8 +236,8 @@ func test_current_speed_follows_bonuses_and_ignores_falling() -> void:
 	var player := _new_player()
 	assert_almost_eq(player.current_speed(), 0.0)
 	player.stats.set_bonus(&"boots", 0.5)
-	for i in 120:
-		player._step(Vector3.RIGHT, DELTA)
+	for i in ticks_for(2.0):
+		player._step(Vector3.RIGHT, tick_delta)
 	assert_almost_eq(player.current_speed(), player.get_effective_move_speed(), 0.001)
 	assert_almost_eq(player.current_speed(), 9.0, 0.001)
 	player.velocity.y = -5.0
