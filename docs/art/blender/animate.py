@@ -397,7 +397,7 @@ M_GATHER_DEEP = merge(M_GATHER, {  # the spell is pulled in against the body bef
 MOCAP = {
     # Hold clips built to the weapon hold rules (rules doc section 5, castaway_weapon_holds.glb, PR 54).
     "warrior": {"idle": "idle_carry", "walk": "walk_heavy_carry", "run": "run_heavy_carry",
-                "attack_basic": "twohand_cut", "sundering_strike": "twohand_chop"},
+                "attack_basic": "twohand_cut", "sundering_strike": "twohand_chop"},  # swings: PLACEHOLDER #195
     "warrior_alt": {"idle": "idle_shieldready", "walk": "walk_shieldready", "run": "run_jog_100style_shieldready"},
     "ranger": {"idle": "idle_bowready", "walk": "walk_bowready", "run": "run_jog_100style_bowready"},
     "ranger_alt": {"idle": "idle_daggerready", "walk": "walk_daggerready", "run": "run_jog_100style_daggerready"},
@@ -425,6 +425,9 @@ def breathe(base, amount=0.03):
 
 
 # name -> [(time_s, pose)]; contact frames are listed in CONTACT
+# PLACEHOLDER (#195): every swing, skill and dodge below (attack_basic, sundering_strike,
+# blast_shot, fireball, dodge) predates the hold rules (wrist up to 84 deg) and is rebuilt
+# skill by skill within the rules doc's swing zones. Only idle/walk/run (HOLDS) meet them.
 ACTIONS = {
     "warrior": {
         "idle": [(0, W_READY), (1.0, breathe(W_READY)), (2.0, W_READY)],
@@ -1131,6 +1134,7 @@ def export(cls, path):
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=False, export_skins=True,
                               export_animations=True, export_animation_mode="NLA_TRACKS",
                               export_force_sampling=True, export_frame_range=False, export_apply=False,
+                              export_anim_slide_to_zero=True,  # first key at 0 s: clips move on frame one
                               export_image_format="JPEG", export_jpeg_quality=90)
     print("EXPORTED", cls, path, os.path.getsize(path))
 

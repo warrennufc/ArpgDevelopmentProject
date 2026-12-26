@@ -90,14 +90,15 @@ func set_model(scene: PackedScene) -> void:
 
 ## Crossfades into animation from whatever pose the actor is in now. A blend
 ## below zero uses the BLEND table. Replaying the clip that is already running
-## restarts it; the crossfade still starts from the pose it was in.
-func play(animation: StringName, blend := -1.0) -> void:
+## restarts it; the crossfade still starts from the pose it was in. speed
+## scales this clip only (the actor's status speed still applies on top).
+func play(animation: StringName, blend := -1.0, speed := 1.0) -> void:
 	if anim == null or not anim.has_animation(animation):
 		return
 	if blend < 0.0:
 		blend = blend_time(animation)
 	var replay := anim.is_playing() and anim.current_animation == animation
-	anim.play(animation, blend)
+	anim.play(animation, blend, speed)
 	if replay:
 		anim.seek(0.0, true)
 

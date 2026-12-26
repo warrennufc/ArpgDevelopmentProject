@@ -33,7 +33,7 @@ func perform(
 		skill_finished.emit(skill)
 		return
 	caster.face(aim)
-	caster.play(skill.animation)
+	caster.play(skill.animation, -1.0, skill.play_speed())
 	var color := HitFeel.damage_color(skill.damage_type)
 	var cast := _cast(skill, caster, color)
 	var nocked := _nock(skill, caster)

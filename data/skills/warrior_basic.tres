@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="SkillFx" format=3]
+[gd_resource type="Resource" script_class="SkillFx" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat/fx/skill_fx.gd" id="1_skillfx"]
+[ext_resource type="Resource" path="res://data/skills/warrior_axe_basic.tres" id="2_attack"]
 
 [resource]
 script = ExtResource("1_skillfx")
@@ -11,6 +12,8 @@ animation = &"attack_basic"
 delivery = 0
 damage_type = 0
 weight = 2
+attack_data = ExtResource("2_attack")
+clip_contact_time = 0.5
 contact_time = 0.5
 total_time = 1.08
 cast_socket = &"weapon_tip"

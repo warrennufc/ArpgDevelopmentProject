@@ -73,7 +73,8 @@ func test_every_skill_animation_is_keyed_on_its_character() -> void:
 			"%s needs animation %s on %s" % [skill_id, skill.animation, skill.character]
 		)
 		if anim != null and anim.has_animation(skill.animation):
-			var length := anim.get_animation(skill.animation).length
+			# Played at play_speed() so the clip's contact pose meets the contact frame.
+			var length := anim.get_animation(skill.animation).length / skill.play_speed()
 			assert_almost_eq(length, skill.total_time, 0.05, "%s animation length" % skill_id)
 		model.free()
 

@@ -24,10 +24,22 @@ enum Dodge { NONE, LEAP, DASH, BLINK }
 @export var is_spell := false
 
 @export_group("Timing")
+## The basic attack's gameplay numbers (Spec 0002). When set, its windup and
+## recovery are the timings here, so the look always lands on the gameplay
+## contact tick; contact_time and total_time below are then ignored.
+@export var attack_data: AttackData
 ## Windup: seconds from the start of the animation to the contact frame.
-@export var contact_time := 0.4
+@export var contact_time := 0.4:
+	get:
+		return attack_data.windup if attack_data != null else contact_time
 ## Seconds from the start of the animation until it ends (recovery included).
-@export var total_time := 0.8
+@export var total_time := 0.8:
+	get:
+		return attack_data.total_time() if attack_data != null else total_time
+## Seconds into the keyed animation where its contact pose sits, when that
+## differs from contact_time; the clip is then played faster or slower so the
+## pose lands on the contact frame. 0 = the clip is keyed to contact_time.
+@export var clip_contact_time := 0.0
 
 @export_group("A - Use")
 ## Where the cast glow sits: hand_l, hand_r or weapon_tip.
@@ -70,6 +82,11 @@ enum Dodge { NONE, LEAP, DASH, BLINK }
 @export var dodge_start := 0.0
 @export var dodge_time := 0.0
 @export var land_sound: StringName
+
+
+## Animation speed that puts the clip's contact pose on the contact frame.
+func play_speed() -> float:
+	return clip_contact_time / contact_time if clip_contact_time > 0.0 else 1.0
 
 
 ## Problems that would make this skill read badly or break the combat rules.
