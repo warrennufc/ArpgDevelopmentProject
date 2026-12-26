@@ -75,7 +75,7 @@ func _lantern_post() -> void:
 	KIT.beam(st, gp(0.0, 0, 2.55), gp(0.62, 0, 2.62), 0.09, TIMBER)
 	KIT.beam(st, gp(0.02, 0, 2.05), gp(0.45, 0, 2.55), 0.07, TIMBER)
 	for k in range(5):
-		KIT.rock(
+		KIT.rubble(
 			st,
 			gp(cos(k * 1.3) * 0.24, sin(k * 1.3) * 0.24, 0.04),
 			Vector3(0.14, 0.11, 0.12),
@@ -88,8 +88,8 @@ func _lantern_post() -> void:
 func _bundle(at: Vector3) -> void:
 	var col: Color = CLOTHS[rng.randi() % 4]
 	if rng.randf() < 0.6:
-		KIT.rock(st, at + Vector3(0, 0.17, 0), Vector3(0.24, 0.2, 0.22), col, rng)
-		KIT.rock(st, at + Vector3(0.02, 0.38, 0), Vector3(0.08, 0.08, 0.08), col * 0.8, rng)
+		KIT.rubble(st, at + Vector3(0, 0.17, 0), Vector3(0.24, 0.2, 0.22), col, rng)
+		KIT.rubble(st, at + Vector3(0.02, 0.38, 0), Vector3(0.08, 0.08, 0.08), col * 0.8, rng)
 	else:
 		var roll := Transform3D(
 			Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, PI * 0.5),
@@ -103,7 +103,7 @@ func _pallet(at: Vector3, yaw: float) -> void:
 	var xf := Transform3D(Basis(Vector3.UP, yaw), at)
 	KIT.box(st, xf, Vector3(0, 0.07, 0), Vector3(0.85, 0.14, 1.9), STRAW)
 	KIT.box(st, xf, Vector3(0.05, 0.17, 0.3), Vector3(0.8, 0.08, 1.15), CLOTHS[1 + rng.randi() % 3])
-	KIT.rock(st, xf * Vector3(0, 0.2, -0.75), Vector3(0.28, 0.09, 0.16), LINEN, rng)
+	KIT.rubble(st, xf * Vector3(0, 0.2, -0.75), Vector3(0.28, 0.09, 0.16), LINEN, rng)
 
 
 ## A ridge tent of old sailcloth on a pole frame, one flap thrown back.
@@ -167,7 +167,7 @@ func _tent(yaw: float, col: Color, patch: Color) -> void:
 func _hearth(r: float) -> void:
 	for k in range(12):
 		var a := TAU * k / 12.0
-		KIT.rock(st, gp(cos(a) * r, sin(a) * r, 0.06), Vector3(0.19, 0.14, 0.16), STONE_DARK, rng)
+		KIT.rubble(st, gp(cos(a) * r, sin(a) * r, 0.06), Vector3(0.19, 0.14, 0.16), STONE_DARK, rng)
 	# A pot on an iron tripod, and what a day's walking leaves round a fire.
 	for k in range(3):
 		var a := TAU * k / 3.0 + 0.5
@@ -211,7 +211,7 @@ func _lm_forge() -> void:
 	KIT.box(st, x, Vector3(0, 1.5, -0.45), Vector3(1.6, 1.4, 0.3), STONE_DARK)
 	KIT.column(st, x, -0.6, 0.6, -0.7, -0.1, 2.0, 3.0, 3.0, STONE_DARK, CHAR)
 	for k in range(16):
-		KIT.rock(
+		KIT.rubble(
 			_fire(),
 			gp(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.3, 0.3), 0.86),
 			Vector3(0.11, 0.07, 0.1),
@@ -345,7 +345,7 @@ func _lm_garth() -> void:
 	for m in [Vector2(-4.2, -3.6), Vector2(3.4, -3.9)]:
 		for k in range(22):
 			var q := Vector2(rng.randf_range(-0.42, 0.42), rng.randf_range(-0.9, 0.9))
-			KIT.rock(
+			KIT.rubble(
 				st,
 				gp(m.x + q.x, m.y + q.y, 0.08),
 				Vector3(0.24, 0.16, 0.24),

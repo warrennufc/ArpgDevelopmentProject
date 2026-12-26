@@ -10,6 +10,7 @@ uniform float hole_edge = 0.55;
 uniform float sway_strength = 0.06;
 uniform float sway_speed = 0.7;
 uniform float base_height = 1.6;
+#include "res://assets/shaders/world/cutaway.gdshaderinc"
 
 varying vec3 v_world;
 varying vec3 v_obj;
@@ -49,6 +50,12 @@ void vertex() {
 }
 
 void fragment() {
+	if (!IN_SHADOW_PASS) {
+		float cut = cutaway_amount(v_world, CAMERA_POSITION_WORLD, CAMERA_DIRECTION_WORLD, INV_VIEW_MATRIX);
+		if (cut > cutaway_bayer4(FRAGCOORD.xy)) {
+			discard;
+		}
+	}
 	float c = cells(v_world * leaf_scale);
 	// Facing the camera = middle of the mass, grazing = silhouette.
 	float facing = abs(dot(NORMAL, VIEW));

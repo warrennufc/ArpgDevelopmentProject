@@ -410,7 +410,7 @@ func _lm_kitchen() -> void:
 	for k in range(5):
 		KIT.prism(st, Transform3D(), gp(2.9, -0.3 + k * 0.3, 0.79), 0.07, 0.12, 0.07, 8, CLAY, CHAR)
 	for k in range(9):
-		KIT.rock(
+		KIT.rubble(
 			st,
 			gp(-1.5 + cos(k * 0.7) * 0.8, -0.3 + sin(k * 0.7) * 0.8, 0.06),
 			Vector3(0.18, 0.13, 0.15),
@@ -499,7 +499,7 @@ func _lm_broken_gate() -> void:
 			continue
 		var s := rng.randf_range(0.12, 0.38)
 		var lift := maxf(0.0, 1.5 * (1.0 - r / 4.0)) * rng.randf_range(0.4, 1.0)
-		KIT.rock(
+		KIT.rubble(
 			st,
 			gp(p.x, p.y, lift),
 			Vector3(s, s * 0.65, s * 0.8),
@@ -512,7 +512,9 @@ func _lm_broken_gate() -> void:
 		if walk < -0.9:
 			continue
 		var s := rng.randf_range(0.08, 0.22)
-		KIT.rock(st, gp(p.x, p.y, 0.03), Vector3(s, s * 0.6, s), Color(0.4, 0.37, 0.32, 0.25), rng)
+		KIT.rubble(
+			st, gp(p.x, p.y, 0.03), Vector3(s, s * 0.6, s), Color(0.4, 0.37, 0.32, 0.25), rng
+		)
 
 
 func _lm_dusk_gate() -> void:
@@ -635,6 +637,6 @@ func _lm_old_ward() -> void:
 	for k in range(60):
 		var at := Vector2(rng.randf_range(-9.5, 9.5), rng.randf_range(-5.0, 5.0))
 		var s := rng.randf_range(0.1, 0.3)
-		KIT.rock(
+		KIT.rubble(
 			st, gp(at.x, at.y, 0.04), Vector3(s, s * 0.6, s), Color(0.4, 0.37, 0.32, 0.25), rng
 		)

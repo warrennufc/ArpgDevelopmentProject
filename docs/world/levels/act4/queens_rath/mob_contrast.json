@@ -1,9 +1,9 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "9a2d1567f39965b5e7cc483209fb8bf6b31e1deb8188a4f4c0ddd581b371ab82",
+  "built_sha256": "104242e5cb88ddf9bd2abe963592c4c2bc49fefbb3d644e496305e1f019e709a",
   "packs": {
     "p01_causeway_hounds": {
-      "ground": 25.9,
+      "ground": 26.0,
       "mobs": 15.2,
       "shown": 0.67,
       "step": 10.7
@@ -21,20 +21,20 @@
       "step": 8.3
     },
     "p04_stable_lane": {
-      "ground": 27.9,
+      "ground": 28.2,
       "mobs": 15.6,
-      "shown": 0.79,
-      "step": 12.3
+      "shown": 0.8,
+      "step": 12.6
     },
     "p05_coach_yard": {
-      "ground": 27.6,
+      "ground": 27.7,
       "mobs": 18.5,
       "shown": 0.62,
-      "step": 9.1
+      "step": 9.2
     },
     "p06_farriers_row": {
       "ground": 27.5,
-      "mobs": 15.7,
+      "mobs": 15.8,
       "shown": 0.69,
       "step": 11.8
     },
@@ -47,7 +47,7 @@
     "p08_kings_seat_far": {
       "ground": 28.4,
       "mobs": 13.2,
-      "shown": 0.74,
+      "shown": 0.75,
       "step": 15.2
     },
     "p09_vigil_lane": {
@@ -78,18 +78,18 @@
       "ground": 34.7,
       "mobs": 19.7,
       "shown": 0.81,
-      "step": 14.9
+      "step": 15.0
     },
     "p14_pentice": {
       "ground": 37.6,
       "mobs": 20.6,
       "shown": 0.8,
-      "step": 17.0
+      "step": 16.9
     },
     "p15_pentice_end": {
       "ground": 35.0,
       "mobs": 18.3,
-      "shown": 0.84,
+      "shown": 0.83,
       "step": 16.7
     },
     "p16_kneeling_court": {
@@ -99,20 +99,20 @@
       "step": 12.2
     },
     "p17_lamplit_walk": {
-      "ground": 34.1,
+      "ground": 34.2,
       "mobs": 19.2,
-      "shown": 0.74,
-      "step": 14.9
+      "shown": 0.75,
+      "step": 15.0
     },
     "p18_lamplit_walk_south": {
       "ground": 34.6,
-      "mobs": 19.6,
-      "shown": 0.78,
-      "step": 15.0
+      "mobs": 19.7,
+      "shown": 0.79,
+      "step": 14.9
     },
     "p19_guard_court": {
       "ground": 32.5,
-      "mobs": 16.7,
+      "mobs": 16.8,
       "shown": 0.8,
       "step": 15.7
     },
@@ -123,10 +123,10 @@
       "step": 21.6
     },
     "p21_iseult": {
-      "ground": 44.3,
+      "ground": 44.2,
       "mobs": 26.9,
       "shown": 0.95,
-      "step": 17.3
+      "step": 17.2
     }
   },
   "zone": "res://scenes/zones/act4/queens_rath.tscn"

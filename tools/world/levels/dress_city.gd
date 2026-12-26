@@ -160,6 +160,8 @@ func tune_environment(
 	env.fog_density = 0.0022
 	env.volumetric_fog_density = 0.0075
 	env.volumetric_fog_albedo = Color(0.48, 0.51, 0.58)
+	env.volumetric_fog_emission = Color(0.04, 0.04, 0.07)
+	env.volumetric_fog_ambient_inject = 0.6
 	env.adjustment_saturation = 1.0
 	env.adjustment_contrast = 1.08
 	sun.rotation_degrees = Vector3(-17.0, -80.0, 0.0)
@@ -421,7 +423,7 @@ func _scatter_rubble() -> void:
 				var col := STONE_DARK.lerp(STONE, rng.randf())
 				if rng.randf() < 0.12:
 					col = RENDERS[rng.randi() % RENDERS.size()]
-				KIT.rock(st, c + o, Vector3(size, size * 0.6, size * 0.8), col, rng)
+				KIT.rubble(st, c + o, Vector3(size, size * 0.6, size * 0.8), col, rng)
 			if s > 0.4 and rng.randf() < 0.12:
 				var a := c + Vector3(rng.randf_range(-1, 1), 0.15, rng.randf_range(-1, 1))
 				var yaw := rng.randf() * TAU
@@ -472,7 +474,7 @@ func _scatter_street_debris() -> void:
 				Color(0.32, 0.24, 0.16, 0.0)
 			)
 		elif r < 0.6:
-			KIT.rock(
+			KIT.rubble(
 				st, c + Vector3(0, 0.2, 0), Vector3(0.32, 0.25, 0.28), cloth[rng.randi() % 4], rng
 			)
 		elif r < 0.8:

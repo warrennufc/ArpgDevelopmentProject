@@ -52,9 +52,12 @@ func test_mouse_wheel_leaves_ortho_size_unchanged() -> void:
 
 
 func test_follow_catches_up_within_point_three_seconds() -> void:
-	var position := Vector3.ZERO
-	var target := Vector3(10, 0, 0)
-	for i in 18:  # 0.3 s at 60 frames per second
-		position = IsometricCamera.follow_step(position, target, 10.0, 1.0 / 60.0)
-	assert_true(position.x >= 9.5, "camera only reached %s" % position.x)
-	assert_true(position.x < 10.0, "camera should lag, not snap")
+	# The rig follows per render frame, so check common refresh rates, not
+	# the physics tick.
+	for fps: int in [60, 120, 144]:
+		var position := Vector3.ZERO
+		var target := Vector3(10, 0, 0)
+		for i in ceili(0.3 * fps - 0.001):
+			position = IsometricCamera.follow_step(position, target, 10.0, 1.0 / fps)
+		assert_true(position.x >= 9.5, "%d fps: camera only reached %s" % [fps, position.x])
+		assert_true(position.x < 10.0, "%d fps: camera should lag, not snap" % fps)

@@ -168,32 +168,47 @@ static func beam(st: SurfaceTool, a: Vector3, b: Vector3, w: float, col: Color) 
 	quad(st, r[0], r[1], r[2], r[3], col, b - a)
 
 
-## A piece of rubble. Stone (alpha over 0.3) is a fallen block that broke along its
-## beds: flat faces, square arrises, most with one corner knocked off, lying down more
-## often than leaning. Anything else (sacks, coals, char) is a knocked-about lump.
-static func rock(
+## A piece of building rubble: a fallen block that broke along its beds, with flat
+## faces and square arrises, most with one corner knocked off, lying down more often
+## than leaning. Anything that is not stone (alpha 0.3 or less) is a rock().
+static func rubble(
 	st: SurfaceTool, c: Vector3, r: Vector3, col: Color, rng: RandomNumberGenerator
 ) -> void:
+	if col.a <= 0.3:
+		rock(st, c, r, col, rng)
+		return
 	var yaw := rng.randf() * TAU
 	var tilt := Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0))
 	var k: Array[Vector3] = []
 	for i in range(8):
 		k.append(Vector3(rng.randf(), rng.randf(), rng.randf()))
 	var shade := rng.randf_range(0.8, 1.15)
-	var cc := Color(col.r * shade, col.g * shade, col.b * shade, col.a)
-	if col.a > 0.3:
-		# One stone: its own bare face, not a wall pattern shrunk onto it.
-		cc.a = 0.25
-		_block(st, c, r, cc, yaw, tilt, k)
-		return
-	var basis := Basis(Vector3.UP, yaw)
-	basis = basis * Basis(Vector3.RIGHT, tilt.x * 0.55) * Basis(Vector3.BACK, tilt.y * 0.45)
+	# One stone: its own bare face, not a wall pattern shrunk onto it.
+	var cc := Color(col.r * shade, col.g * shade, col.b * shade, 0.25)
+	_block(st, c, r, cc, yaw, tilt, k)
+
+
+## A broken block of stone (rubble, heaved setts, sacks with a cloth colour): a
+## box with every corner knocked about, so it lies on a face like real rubble.
+static func rock(
+	st: SurfaceTool, c: Vector3, r: Vector3, col: Color, rng: RandomNumberGenerator
+) -> void:
+	var basis := Basis(Vector3.UP, rng.randf() * TAU)
+	basis = basis * Basis(Vector3.RIGHT, rng.randf_range(-0.55, 0.55))
+	basis = basis * Basis(Vector3.BACK, rng.randf_range(-0.45, 0.45))
 	var v := []
 	for i in range(8):
 		var corner := Vector3(
 			1.0 if i & 1 else -1.0, 1.0 if i & 2 else -1.0, 1.0 if i & 4 else -1.0
 		)
-		v.append(c + basis * (corner * (Vector3(0.45, 0.55, 0.45) + k[i] * 0.5) * r))
+		var k := Vector3(
+			rng.randf_range(0.45, 0.95), rng.randf_range(0.55, 1.0), rng.randf_range(0.45, 0.95)
+		)
+		v.append(c + basis * (corner * k * r))
+	var shade := rng.randf_range(0.8, 1.15)
+	# A block is one stone: its own bare face, not a wall pattern shrunk onto it.
+	var face := 0.25 if col.a > 0.3 else col.a
+	var cc := Color(col.r * shade, col.g * shade, col.b * shade, face)
 	for f in [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]:
 		var a: Vector3 = v[f[0]]
 		var b: Vector3 = v[f[1]]
@@ -203,7 +218,7 @@ static func rock(
 		tri(st, a, d, e, cc, (a + d + e) / 3.0 - c)
 
 
-## The block of rock(). Its underside is left out: the game camera never sees it.
+## The block of rubble(). Its underside is left out: the game camera never sees it.
 static func _block(
 	st: SurfaceTool,
 	c: Vector3,

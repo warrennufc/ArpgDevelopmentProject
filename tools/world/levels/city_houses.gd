@@ -354,7 +354,7 @@ func _build_house(h: Dictionary) -> void:
 				)
 			)
 		for v in inner:
-			KIT.rock(st, v, Vector3(0.45, 0.3, 0.4) * rng.randf_range(0.6, 1.6), STONE_DARK, rng)
+			KIT.rubble(st, v, Vector3(0.45, 0.3, 0.4) * rng.randf_range(0.6, 1.6), STONE_DARK, rng)
 		if h["burning"] == 2:
 			for k in range(6):
 				var v := (
@@ -363,7 +363,7 @@ func _build_house(h: Dictionary) -> void:
 						rng.randf_range(-w * 0.3, w * 0.3), 0.15, rng.randf_range(-d + 1.0, -1.0)
 					)
 				)
-				KIT.rock(glow, v, Vector3(0.35, 0.15, 0.3), FIRE_OUT, rng)
+				KIT.rubble(glow, v, Vector3(0.35, 0.15, 0.3), FIRE_OUT, rng)
 
 
 ## Front or back wall from z_front..z_back, rising to a gable at the middle.

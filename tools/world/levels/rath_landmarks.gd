@@ -92,7 +92,7 @@ func _drum(x: float, z: float, r: float, full: float) -> float:
 			var at := gp(x + cos(a) * rr, -z + sin(a) * rr, 0.15)
 			if b.lerp_field(b.sd_walk, origin.x + at.x, origin.y - at.z) > 0.3:
 				var s := rng.randf_range(0.25, 0.6)
-				KIT.rock(st, at, Vector3(s, s * 0.6, s * 0.8), STONE, rng)
+				KIT.rubble(st, at, Vector3(s, s * 0.6, s * 0.8), STONE, rng)
 	return h
 
 
@@ -247,7 +247,7 @@ func _lm_death_coach() -> void:
 	for k in range(6):
 		# Skulls along the roof rail.
 		var at := o * Vector3(-1.2 + k * 0.48, 2.76, 0.6)
-		KIT.rock(st, at, Vector3(0.12, 0.11, 0.13), Color(0.55, 0.52, 0.45, 0.0), rng)
+		KIT.rubble(st, at, Vector3(0.12, 0.11, 0.13), Color(0.55, 0.52, 0.45, 0.0), rng)
 
 
 func _lm_kings_seat() -> void:
@@ -324,7 +324,7 @@ func _lm_first_beacon() -> void:
 	for q in [[1.4, 0.05], [1.85, 1.15], [2.3, 1.95]]:
 		_hoop(Transform3D(flat, c + Vector3(0, q[1], 0)), q[0], 0.13, 28, IRON)
 	for k in range(26):
-		KIT.rock(
+		KIT.rubble(
 			st,
 			c + Vector3(rng.randf_range(-1.1, 1.1), 0.15, rng.randf_range(-1.1, 1.1)),
 			Vector3(0.36, 0.16, 0.2),

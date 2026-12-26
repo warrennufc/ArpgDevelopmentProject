@@ -296,7 +296,7 @@ func _lm_college() -> void:
 			KIT.beam(st, xf * a, xf * a.lerp(Vector3(x0, hh + 4.6, -4.5), t), 0.18, CHAR)
 	for k in range(30):
 		var at := xf * Vector3(rng.randf_range(-1, 9), 0.2, rng.randf_range(-7.5, -1.5))
-		KIT.rock(_fire(), at, Vector3(0.4, 0.2, 0.35), COAL, rng)
+		KIT.rubble(_fire(), at, Vector3(0.4, 0.2, 0.35), COAL, rng)
 	for k in range(40):
 		var at := xf * Vector3(rng.randf_range(-half, half), 0.1, rng.randf_range(0.6, 2.2))
 		_book(at, rng.randf() * TAU)

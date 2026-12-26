@@ -94,7 +94,7 @@ func _lm_glass_furnace() -> void:
 		# Coals raked out, and slag.
 		var p := stoke * Vector3(rng.randf_range(-1.4, 1.4), 0.05, rng.randf_range(3.9, 5.2))
 		var hot := rng.randf() < 0.4
-		KIT.rock(_fire() if hot else st, p, Vector3(0.16, 0.08, 0.14), COAL if hot else CHAR, rng)
+		KIT.rubble(_fire() if hot else st, p, Vector3(0.16, 0.08, 0.14), COAL if hot else CHAR, rng)
 	# Cullet bins either side, heaped with broken glass.
 	for sx in [-1.0, 1.0]:
 		var bin := Transform3D(stoke, stoke * Vector3(sx * 4.6, 0, 2.6))
@@ -102,12 +102,12 @@ func _lm_glass_furnace() -> void:
 		for k in range(22):
 			var col: Color = (d.get("BLOWN") as Array)[rng.randi() % 4]
 			var at := bin * Vector3(rng.randf_range(-0.7, 0.7), 0.92, rng.randf_range(-0.45, 0.45))
-			KIT.rock(st, at, Vector3(0.16, 0.12, 0.14), col, rng)
+			KIT.rubble(st, at, Vector3(0.16, 0.12, 0.14), col, rng)
 
 
 func _blowpipe(foot: Vector3, head: Vector3) -> void:
 	KIT.beam(st, foot, head, 0.045, IRON)
-	KIT.rock(
+	KIT.rubble(
 		st, foot + Vector3(0, 0.12, 0), Vector3(0.13, 0.16, 0.13), Color(0.3, 0.36, 0.46, 0.0), rng
 	)
 
@@ -120,7 +120,7 @@ func _marver_bench(xf: Transform3D, i: int) -> void:
 		var col: Color = (d.get("BLOWN") as Array)[(k + i) % 4]
 		var c := Vector3(-0.75 + k * 0.36, 0.86, rng.randf_range(-0.25, 0.25))
 		if rng.randf() < 0.25:
-			KIT.rock(st, xf * c, Vector3(0.12, 0.05, 0.1), col, rng)
+			KIT.rubble(st, xf * c, Vector3(0.12, 0.05, 0.1), col, rng)
 			continue
 		KIT.prism(st, xf, c, 0.06, 0.13, 0.16, 7, col, col)
 		KIT.prism(st, xf, c + Vector3(0, 0.16, 0), 0.13, 0.05, 0.17, 7, col, col)
@@ -237,7 +237,7 @@ func _lm_still_house() -> void:
 		KIT.box(st, Transform3D(), Vector3(x, 0.3, -2.6), Vector3(2.4, 1.0, 1.6), STONE)
 		for k in range(12):
 			var at := Vector3(x + rng.randf_range(-0.7, 0.7), 0.2, -1.6 + rng.randf_range(0, 0.6))
-			KIT.rock(_fire(), at, Vector3(0.22, 0.12, 0.2), FIRE_IN if k % 3 == 0 else COAL, rng)
+			KIT.rubble(_fire(), at, Vector3(0.22, 0.12, 0.2), FIRE_IN if k % 3 == 0 else COAL, rng)
 		for a in [[0.7, 0.8, 0.9], [0.75, 1.7, 0.4]]:
 			KIT.prism(
 				st, Transform3D(), Vector3(x, a[1], -2.6), a[0], a[2], 0.9, 12, COPPER, COPPER
@@ -307,7 +307,7 @@ func _lm_retort_wall() -> void:
 				continue
 			var at := xf * Vector3(x, 1.15 + row * 0.75, 0.0)
 			if rng.randf() < 0.16:
-				KIT.rock(st, xf * Vector3(x, 0.8, 0.5), Vector3(0.2, 0.14, 0.18), FIRECLAY, rng)
+				KIT.rubble(st, xf * Vector3(x, 0.8, 0.5), Vector3(0.2, 0.14, 0.18), FIRECLAY, rng)
 				KIT.beam(st, at - out * 0.1, at + out * 0.05, 0.34, CHAR)
 				continue
 			KIT.beam(
@@ -317,7 +317,7 @@ func _lm_retort_wall() -> void:
 	for k in range(14):
 		var p := xf * Vector3(rng.randf_range(-4.5, 4.5), 0.06, rng.randf_range(0.5, 1.6))
 		# Quicksilver lies in beads along the foot of the bank.
-		KIT.rock(st, p, Vector3(0.09, 0.04, 0.09), Color(0.62, 0.65, 0.7, 0.0), rng)
+		KIT.rubble(st, p, Vector3(0.09, 0.04, 0.09), Color(0.62, 0.65, 0.7, 0.0), rng)
 
 
 func _lm_leat_bridge() -> void:
@@ -366,7 +366,7 @@ func _lm_book_pyre() -> void:
 		var r := 1.6 * sqrt(rng.randf())
 		var h := (1.0 - r / 1.7) * 1.1 * rng.randf_range(0.6, 1.0)
 		if rng.randf() < 0.3:
-			KIT.rock(
+			KIT.rubble(
 				_fire() if rng.randf() < 0.5 else st,
 				Vector3(cos(a) * r, h, sin(a) * r),
 				Vector3(0.2, 0.08, 0.16),

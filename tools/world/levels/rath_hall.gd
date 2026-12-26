@@ -164,7 +164,7 @@ func _stumps(a: Vector2, e: Vector2) -> void:
 			var q := p + Vector2(-dir.y, dir.x) * rng.randf_range(-2.6, 2.6)
 			if b.lerp_field(b.sd_walk, origin.x + q.x, origin.y + q.y) > 0.3:
 				var r := rng.randf_range(0.2, 0.55)
-				KIT.rock(st, gp(q.x, q.y, 0.12), Vector3(r, r * 0.6, r * 0.8), ASHLAR, rng)
+				KIT.rubble(st, gp(q.x, q.y, 0.12), Vector3(r, r * 0.6, r * 0.8), ASHLAR, rng)
 
 
 ## Bronze let into the flags: rings and rays drawn to the dais.
@@ -215,7 +215,7 @@ func _lm_ember_heart() -> void:
 	for k in range(26):
 		var out := _dir()
 		var heat := Color(1.0, rng.randf_range(0.3, 0.6), 0.1, 0.0)
-		KIT.rock(_fire(), c + out * 0.42, Vector3(0.44, 0.44, 0.44), heat, rng)
+		KIT.rubble(_fire(), c + out * 0.42, Vector3(0.44, 0.44, 0.44), heat, rng)
 	var wound := Vector3(1.0, 0.45, 1.0).normalized()
 	for k in range(64):
 		var out := _dir()

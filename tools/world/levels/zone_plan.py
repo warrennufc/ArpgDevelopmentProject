@@ -6,7 +6,7 @@ Usage: python3 tools/world/levels/zone_plan.py data/world/levels/act3/doirewood.
 The walk mask uses the same rules as tools/world/levels/build_zone.gd: paths are
 capsules, clearings are ellipses, pools cut holes, togher planks bridge pools.
 Prints the checks (connectivity, path length, and the linear-route checks:
-detour depth, pack gaps along the route, mob density) so the plan's numbers
+detour depth, pack gaps along the route, mob density, widest open ground) so the plan's numbers
 come from the data, not from guesses. The linear-route rules are in
 docs/world/levels/README.md ("One way through"). Needs numpy and Pillow.
 """
@@ -132,6 +132,9 @@ LINEAR = {
     # Mobs per 100 m of route, as a band.
     "min_mobs_per_100m": 18.0,
     "max_mobs_per_100m": 40.0,
+    # Widest open ground: the diameter of the largest clear circle, in metres. Just
+    # over one 32 m screen, so no fight sprawls past what the player can see.
+    "max_open_width": 36.0,
 }
 SQRT2 = math.sqrt(2.0)
 
@@ -195,6 +198,25 @@ def place_name(z, x, y):
             if float(d) < best:
                 best, name = float(d), p.get("id", p.get("name", "path"))
     return name
+
+
+def widest_open(z, reach):
+    """Diameter in metres and centre of the largest circle of ground with nothing in it."""
+    ground = np.pad(reach, 1)
+    edge = np.zeros_like(ground)
+    for step, axis in ((1, 0), (-1, 0), (1, 1), (-1, 1)):
+        edge |= ~ground & np.roll(ground, step, axis)
+    ey, ex = np.nonzero(edge)
+    gy, gx = np.nonzero(ground)
+    best, at = 0, 0
+    for i in range(0, len(gy), 4000):
+        near = ((gy[i:i + 4000, None] - ey) ** 2 + (gx[i:i + 4000, None] - ex) ** 2).min(axis=1)
+        if near.max() > best:
+            best, at = near.max(), i + int(near.argmax())
+    c = z["cell"]
+    # The padding shifts cells by one; an edge cell's near side is half a cell closer.
+    width = max(2.0 * math.sqrt(best) - 1.0, 0.0) * c
+    return width, z["bounds"][0] + (gx[at] - 0.5) * c, z["bounds"][1] + (gy[at] - 0.5) * c
 
 
 def linear_route(z, floor, reach):
@@ -271,6 +293,11 @@ def linear_route(z, floor, reach):
     if not lim["min_mobs_per_100m"] <= per <= lim["max_mobs_per_100m"]:
         ok = False
         out.append("MOB DENSITY OUT OF BAND")
+    wide, x, y = widest_open(z, reach)
+    out.append(f"widest open ground: {wide:.0f} m at {place_name(z, x, y)} (limit {lim['max_open_width']:.0f})")
+    if wide > lim["max_open_width"]:
+        ok = False
+        out.append("SPRAWLING GROUND: break it up with cover, water or walls")
     return ok, out, detour
 
 
@@ -421,8 +448,8 @@ def draw(z, gx, gy, walk, pool, plank, floor, out_png, lines, detour=None):
     for tx, ty in city.get("towers", []):
         x, y = to_px(z, tx, ty)
         d.ellipse([x - 3.5 * PX, y - 3.5 * PX, x + 3.5 * PX, y + 3.5 * PX], fill=(150, 146, 140))
-    # cabins and field walls (Ballywrack)
-    clachan = z.get("ballywrack", {})
+    # houses and field walls (Ballywrack, Dunkeel)
+    clachan = z.get("ballywrack") or z.get("dunkeel") or z.get("kilfarrow", {})
     for cabin in clachan.get("cabins", []):
         cx, cy = cabin["pos"]
         fx, fy = cabin["face"][0] - cx, cabin["face"][1] - cy

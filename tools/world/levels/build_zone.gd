@@ -28,7 +28,9 @@ const CHUNK := 40
 const TERRAIN_SHADER := "res://assets/shaders/world/zone_terrain.gdshader"
 const WATER_SHADER := "res://assets/shaders/world/bog_water.gdshader"
 const FOLIAGE_SHADER := "res://assets/shaders/world/foliage.gdshader"
+const BARK_SHADER := "res://assets/shaders/world/bark.gdshader"
 const CLIMATE_ZONE_SCRIPT := "res://scripts/climate/climate_zone.gd"
+const CAMERA_SCRIPT := "res://scripts/camera/isometric_camera.gd"
 const LAYER_WORLD := 1
 
 var z: Dictionary
@@ -51,12 +53,16 @@ var road := PackedFloat32Array()
 var bog := PackedFloat32Array()
 ## Signed distance to the sea's shoreline (negative out at sea); 1e9 with no sea.
 var sd_sea := PackedFloat32Array()
+## Signed distances to the floor under a roof and to the open floor (layouts with
+## "underground", Act 2's Barrowdeep); 1e9 where a layout has none.
+var sd_under := PackedFloat32Array()
+var sd_open := PackedFloat32Array()
 ## Signed distance to the cliff's foot (negative on the clifftop); 1e9 with no cliff.
 var sd_cliff := PackedFloat32Array()
 var out_dir: String
 var zroot: Node3D
 var mats := {}
-## Optional act dresser (see the layout's "dresser"); null for the wood style.
+## Optional act dresser (see the layout's "dresser"); null for the plain wood style.
 var dresser: Object = null
 
 
@@ -141,7 +147,9 @@ static func seg_closest(p: Vector2, a: Vector2, b: Vector2) -> Vector2:
 
 func _compute_fields() -> void:
 	var n := gw * gh
-	for arr in [height, sd_walk, sd_pool, sd_plank, floor_h, road, bog, sd_sea, sd_cliff]:
+	for arr in [
+		height, sd_walk, sd_pool, sd_plank, floor_h, road, bog, sd_sea, sd_under, sd_open, sd_cliff
+	]:
 		arr.resize(n)
 	sd_sea.fill(1e9)
 	sd_cliff.fill(1e9)
@@ -149,14 +157,23 @@ func _compute_fields() -> void:
 		_compute_outline(sd_sea, z["sea"]["polygon"])
 	if z.has("cliff"):
 		_compute_outline(sd_cliff, z["cliff"]["polygon"])
-	var segs := []  # [a, b, ha, hb, wa, wb, main]
+	var segs := []  # [a, b, ha, hb, wa, wb, main, under]
 	for p in z["paths"]:
 		var pts: Array = p["points"]
 		for i in range(pts.size() - 1):
 			var a: Array = pts[i]
 			var c: Array = pts[i + 1]
 			segs.append(
-				[Vector2(a[0], a[1]), Vector2(c[0], c[1]), a[2], c[2], a[3], c[3], bool(p["main"])]
+				[
+					Vector2(a[0], a[1]),
+					Vector2(c[0], c[1]),
+					a[2],
+					c[2],
+					a[3],
+					c[3],
+					bool(p["main"]),
+					bool(p.get("under", false))
+				]
 			)
 	var circles := []
 	for pl in z["pools"]:
@@ -166,6 +183,8 @@ func _compute_fields() -> void:
 		for x in range(bx0, bx1 + 1):
 			var p := Vector2(x, y)
 			var best := 1e9
+			var under := 1e9
+			var open := 1e9
 			var wsum := 0.0
 			var hsum := 0.0
 			var road_v := 0.0
@@ -174,6 +193,10 @@ func _compute_fields() -> void:
 				var r: float = lerpf(s[4], s[5], dt.y) * 0.5
 				var score := dt.x - r
 				best = minf(best, score)
+				if s[7]:
+					under = minf(under, score)
+				else:
+					open = minf(open, score)
 				var w := exp(-maxf(score, -r) * 0.6)
 				wsum += w
 				hsum += w * lerpf(s[2], s[3], dt.y)
@@ -186,6 +209,10 @@ func _compute_fields() -> void:
 				var e := Vector2((p.x - cc.x) / rr.x, (p.y - cc.y) / rr.y).length()
 				var score := (e - 1.0) * minf(rr.x, rr.y)
 				best = minf(best, score)
+				if cl.get("under", false):
+					under = minf(under, score)
+				else:
+					open = minf(open, score)
 				var w := exp(-maxf(score, -6.0) * 0.6)
 				wsum += w
 				hsum += w * float(cl["height"])
@@ -202,6 +229,8 @@ func _compute_fields() -> void:
 				pk = minf(pk, dt.x - float(t["width"]) * 0.5)
 			var i := idx(x, y)
 			sd_walk[i] = best
+			sd_under[i] = under
+			sd_open[i] = open
 			sd_pool[i] = minf(ps, sd_sea[i])
 			sd_plank[i] = pk
 			floor_h[i] = hsum / maxf(wsum, 1e-6)
@@ -226,6 +255,35 @@ func _compute_fields() -> void:
 			elif s > 0.0:
 				var rise := smoothstep(0.0, 2.4, s) * 2.6 + clampf((s - 2.4) * 0.12, 0.0, 2.2)
 				rise += (nv * 0.5 + 0.5) * 1.6 * smoothstep(1.0, 5.0, s)
+				# Mountain shoulders (Act 2): opt-in "ridges" [x, y, height, sigma].
+				# A shoulder further than the bank rule looks (22 m) can still hide the
+				# floor, so its height is held under the line of sight to the nearest
+				# floor toward the camera's view direction (up to 90 m away).
+				var ridge := 0.0
+				for rg in z.get("ridges", []):
+					var dr := Vector2(x, y).distance_to(Vector2(rg[0], rg[1]))
+					var sg := float(rg[3])
+					ridge += (
+						float(rg[2]) * exp(-dr * dr / (2.0 * sg * sg)) * smoothstep(2.0, 10.0, s)
+					)
+				if ridge > 0.05:
+					var far := _view_clearance_far(x, y)
+					ridge = minf(ridge, maxf(0.0, (far - 3.0) * 0.6 - 2.0))
+					# The camera hangs 40 m back: 28 to 38 m behind the hero its near
+					# plane is only 16 m up, and a taller shoulder opens a hole in frame.
+					# The frame is 32 m wide, so look from 16 m to either side as well.
+					for off in [-16.0, -8.0, 8.0, 16.0]:
+						var side := Vector2(x + off * 0.7071, y + off * 0.7071)
+						far = minf(far, _view_clearance_far(side.x, side.y))
+					if far < 60.0:
+						ridge = minf(ridge, maxf(0.0, 12.5 - rise))
+				rise += ridge
+				if z.has("mounds"):
+					rise = _mound_rise(x, y, s, rise)
+				if z.has("underground"):
+					# Cave rock: a sheer face a stride back from the floor, then flat.
+					var cave := smoothstep(1.0, 2.1, s) * (float(z["underground"]["wall"]) + nv)
+					rise = lerpf(rise, cave, rock_over(x, y))
 				# Banks between the camera and the floor stay low so they never hide
 				# the fight; invisible edge walls (not the bank) stop the hero.
 				var clear := _view_clearance(x, y)
@@ -247,6 +305,31 @@ func _compute_fields() -> void:
 				# No sand bars poking through the surf in 1 m steps.
 				h = minf(h, lerpf(lvl + 0.25, lvl - 0.9, smoothstep(0.0, 1.2, -sd_sea[i])))
 			height[i] = h
+
+
+## How far (0..1) a plan point off the floor is solid rock above a cave (layouts
+## with "underground"). The ground is split between the open floor and the floor
+## under the roof, whichever is nearer; the "open_hill" circle [x, y, r] stays open.
+func rock_over(x: float, y: float) -> float:
+	if not z.has("underground"):
+		return 0.0
+	var i := idx(clampi(roundi(x), bx0, bx1), clampi(roundi(y), by0, by1))
+	var t := smoothstep(-3.0, 3.0, sd_open[i] - sd_under[i])
+	var hill: Array = z["underground"].get("open_hill", [])
+	if hill.size() == 3:
+		var d := Vector2(x, y).distance_to(Vector2(hill[0], hill[1]))
+		t *= smoothstep(float(hill[2]) - 4.0, float(hill[2]) + 4.0, d)
+	return t
+
+
+## Cairns and barrows: opt-in "mounds" [x, y, radius, height], domes heaped over
+## whatever runs through them (a passage stays open as a cut).
+func _mound_rise(x: int, y: int, s: float, rise: float) -> float:
+	for m in z["mounds"]:
+		var d := Vector2(x, y).distance_to(Vector2(m[0], m[1])) / float(m[2])
+		if d < 1.0:
+			return float(m[3]) * sqrt(1.0 - d * d) * smoothstep(0.3, 1.8, s)
+	return rise
 
 
 ## Fills `field` with the signed distance to a closed outline, negative inside.
@@ -332,6 +415,29 @@ func leaf_mat(key: String, base_height: float, sway: float) -> Material:
 	m.shader = load(FOLIAGE_SHADER) as Shader
 	m.set_shader_parameter("base_height", base_height)
 	m.set_shader_parameter("sway_strength", sway)
+	# The camera-side cutaway finds the hero at the camera's look-at distance.
+	m.set_shader_parameter("focus_distance", camera_distance())
+	mats[key] = m
+	return m
+
+
+static func camera_distance() -> float:
+	## The game camera's distance from the hero (isometric_camera.gd default).
+	var rig: Node3D = (load(CAMERA_SCRIPT) as GDScript).new()
+	var d: float = rig.get("distance")
+	rig.free()
+	return d
+
+
+func bark_mat(key: String, rough: float) -> Material:
+	## Trunks and limbs: vertex colour plus the camera-side cutaway above the foot.
+	if mats.has(key):
+		return mats[key]
+	var m := ShaderMaterial.new()
+	m.resource_name = key
+	m.shader = load(BARK_SHADER) as Shader
+	m.set_shader_parameter("roughness", rough)
+	m.set_shader_parameter("focus_distance", camera_distance())
 	mats[key] = m
 	return m
 
@@ -394,27 +500,27 @@ func _build_environment() -> void:
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_light_color = Color(0.42, 0.42, 0.55)
-	env.fog_density = 0.0015
+	env.fog_density = 0.0008
 	env.fog_sky_affect = 0.4
 	env.fog_height = 1.0
 	env.fog_height_density = 0.06
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.005
+	env.volumetric_fog_density = 0.0016
 	env.volumetric_fog_albedo = Color(0.62, 0.62, 0.72)
-	env.volumetric_fog_emission = Color(0.04, 0.04, 0.07)
+	env.volumetric_fog_emission = Color(0.02, 0.02, 0.035)
 	env.volumetric_fog_length = 48.0
-	env.volumetric_fog_ambient_inject = 0.6
+	env.volumetric_fog_ambient_inject = 0.3
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 0.88
-	env.adjustment_contrast = 1.06
+	env.adjustment_contrast = 1.12
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add(zroot, we, "WorldEnvironment")
 	var sun := DirectionalLight3D.new()
 	# Dusk: the sun is down behind the far wood, a low rose-grey light from the west.
-	sun.rotation_degrees = Vector3(-14.0, -78.0, 0.0)
+	sun.rotation_degrees = Vector3(-24.0, -78.0, 0.0)
 	sun.light_color = Color(0.78, 0.72, 0.8)
-	sun.light_energy = 0.5
+	sun.light_energy = 0.95
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 70.0
 	sun.light_volumetric_fog_energy = 0.6
@@ -461,6 +567,8 @@ func _build_terrain() -> void:
 		shader = dresser.call("terrain_shader")
 	var m := ShaderMaterial.new()
 	m.shader = shader
+	if dresser != null and dresser.has_method("tune_terrain_material"):
+		dresser.call("tune_terrain_material", m)
 	save_res(m, "terrain_material")
 	var cols := PackedColorArray()
 	cols.resize(gw * gh)
@@ -924,7 +1032,7 @@ func _oak_mesh(seed_i: int, tall: float, leaf: Color) -> Mesh:
 	st.index()
 	st.generate_normals()
 	var mesh := st.commit()
-	mesh.surface_set_material(0, mat("oak", Color.WHITE, 0.92))
+	mesh.surface_set_material(0, bark_mat("oak_bark", 0.92))
 	lv.index()
 	lv.generate_normals()
 	lv.commit(mesh)
@@ -953,7 +1061,7 @@ func _snag_mesh(seed_i: int, tall: float) -> Mesh:
 		var e := s + Vector3(cos(ang), 0.9, sin(ang)) * tall * rng.randf_range(0.2, 0.35)
 		var m := s.lerp(e, 0.5) + Vector3(0, 0.3, 0)
 		_tube(st, [s, m, e], [0.07, 0.045, 0.02], bone, bone, 4)
-	return _finish(st, mat("snag", Color.WHITE, 0.8), "mesh_snag_%d" % seed_i)
+	return _finish(st, bark_mat("snag_bark", 0.8), "mesh_snag_%d" % seed_i)
 
 
 func _bush_mesh(
@@ -1051,6 +1159,16 @@ func _view_clearance(x: float, y: float) -> float:
 	return 99.0
 
 
+func _view_clearance_far(x: float, y: float) -> float:
+	## Like _view_clearance, but looks up to 90 m (for mountain shoulders).
+	var d := 0.0
+	while d < 90.0:
+		if field_at(sd_walk, x - d * 0.7071, y + d * 0.7071) <= 0.0:
+			return d
+		d += 1.0
+	return 999.0
+
+
 func _ground_xf(x: float, y: float, s: float, yaw: float, sink := 0.05) -> Transform3D:
 	var b := Basis(Vector3.UP, yaw).scaled(Vector3(s, s, s))
 	return Transform3D(b, w3(x, y, h_at(x, y) - sink))
@@ -1080,6 +1198,10 @@ func _build_foliage() -> void:
 	)
 	var snags := [_snag_mesh(31, 7.0), _snag_mesh(32, 9.0), _snag_mesh(33, 5.5)]
 	var stump := _bush_mesh("bog_oak", Color(0.06, 0.05, 0.05), Vector3(0.9, 0.7, 0.9), 2, 27, 0.6)
+	var mossgrass := _blades_mesh(
+		"mossgrass", Color(0.2, 0.26, 0.1), Color(0.38, 0.36, 0.16), 24, 0.32, 0.3, 28
+	)
+	var moss_x := []
 	var tall_x := [[], [], [], []]
 	var holly_x := []
 	var scrub_x := []
@@ -1090,6 +1212,7 @@ func _build_foliage() -> void:
 	var snag_x := [[], [], []]
 	var stump_x := []
 	rng.seed = int(z["seed"]) + 100
+	var exit_at := Vector2(z["markers"]["exit"][0], z["markers"]["exit"][1])
 	# Wood: jittered 3.4 m grid over the banks within sight of the floor.
 	var step := 2.9
 	var yy := by0 + 1.0
@@ -1111,6 +1234,10 @@ func _build_foliage() -> void:
 				clear = minf(clear, _view_clearance(x + off * 0.7071, y + off * 0.7071))
 			var yaw := rng.randf() * TAU
 			var allowed := (clear - 2.5) * 0.65
+			# The road runs on past the exit, but the walk mask stops there, so the
+			# rule above can't see it: keep the ground round the exit to low scrub.
+			if Vector2(x, y).distance_to(exit_at) < 17.0:
+				allowed = minf(allowed, 2.5)
 			if allowed > 7.5 and s > 4.5:
 				var k := rng.randi_range(0, 2)
 				var sc := rng.randf_range(0.85, 1.15)
@@ -1157,6 +1284,26 @@ func _build_foliage() -> void:
 				boulder_x.append(
 					_ground_xf(jx, jy, rng.randf_range(0.4, 0.9), rng.randf() * TAU, 0.2)
 				)
+	# Open floor off the trodden road: drifts of low grass, fern and stones, so a
+	# clearing reads as ground and not as one flat colour. Nothing here is over
+	# knee height or collides, so it never hides or blocks the fight.
+	for y in range(by0, by1):
+		for x in range(bx0, bx1):
+			var i := idx(x, y)
+			if sd_walk[i] > -0.6 or sd_pool[i] < 1.0 or road[i] > 0.35 or bog[i] > 0.2:
+				continue
+			var drift := noise2.get_noise_2d(x * 0.7 + 90.0, y * 0.7) * 0.5 + 0.5
+			for k in range(3):
+				var fx := x + rng.randf()
+				var fy := y + rng.randf()
+				if rng.randf() < smoothstep(0.42, 0.72, drift) * 0.85:
+					moss_x.append(_ground_xf(fx, fy, rng.randf_range(0.7, 1.5), rng.randf() * TAU))
+			if drift > 0.5 and rng.randf() < 0.05:
+				bracken_x.append(_ground_xf(x, y, rng.randf_range(0.45, 0.7), rng.randf() * TAU))
+			if rng.randf() < 0.012:
+				boulder_x.append(
+					_ground_xf(x, y, rng.randf_range(0.12, 0.3), rng.randf() * TAU, 0.05)
+				)
 	# The bog: drowned snags on island edges and in pools, bog oak in the water.
 	for k in range(46):
 		var cl := _clearing("black_pools")
@@ -1189,6 +1336,7 @@ func _build_foliage() -> void:
 	_scatter(holder, "Bracken", bracken, bracken_x, false)
 	_scatter(holder, "Rushes", rushes, rush_x, false)
 	_scatter(holder, "MoorGrass", moorgrass, moor_x, false)
+	_scatter(holder, "MossGrass", mossgrass, moss_x, false)
 	for k in range(3):
 		_scatter(holder, "Snag%d" % k, snags[k], snag_x[k])
 	_scatter(holder, "BogOak", stump, stump_x)
@@ -1264,6 +1412,9 @@ func _build_props() -> void:
 		var y: float = lm["pos"][1]
 		var gy := h_at(x, y)
 		var kind: String = lm["kind"]
+		if dresser != null and dresser.has_method("build_landmark"):
+			if dresser.call("build_landmark", self, holder, lm):
+				continue
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var shape: Shape3D = null
@@ -1523,21 +1674,13 @@ func _build_props() -> void:
 				shape = _cyl(0.7, 0.8)
 				shape_xf.origin.y = 0.4
 			"fallen_oak":
+				# Windthrown oaks: trunk, broken limbs and a torn-up plate of roots.
 				for k in range(3):
-					var a := rng.randf() * PI
-					var off := Vector3(rng.randf_range(-6, 6), 0.4, rng.randf_range(-5, 5))
-					var d := Vector3(cos(a), 0, sin(a)) * 3.5
-					_tube(
-						st,
-						[off - d, off + d],
-						[0.45, 0.3],
-						Color(0.18, 0.16, 0.12),
-						Color(0.25, 0.22, 0.17),
-						7
-					)
-					_blob(
-						st, off - d * 1.15, Vector3(1.2, 1.0, 1.2), Color(0.17, 0.13, 0.09), 0.6, 1
-					)  # zroot plate
+					var a := 0.5 + k * 1.15 + rng.randf_range(-0.25, 0.25)
+					var ring := TAU * k / 3.0 + 0.6
+					var off := Vector3(cos(ring) * 6.0, 0.45, sin(ring) * 4.6)
+					var d := Vector3(cos(a), 0, sin(a)) * 3.8
+					_windthrown_oak(st, off, d)
 			"campfire":
 				for k in range(9):
 					var a := TAU * k / 9.0
@@ -1590,8 +1733,57 @@ func _build_props() -> void:
 		node.set_meta("landmark", lm["id"])
 		if kind == "plashing":
 			_plashing_walls(node, shape_xf)
-	_build_togher_planks(holder)
+	if dresser != null and dresser.has_method("build_toghers"):
+		dresser.build_toghers(holder)
+		_build_togher_lamps(holder)
+	else:
+		_build_togher_planks(holder)
 	_build_waypoint_stone(holder)
+
+
+func _windthrown_oak(st: SurfaceTool, mid: Vector3, d: Vector3) -> void:
+	var bark_a := Color(0.42, 0.34, 0.24)
+	var bark_b := Color(0.55, 0.46, 0.34)
+	var foot := mid - d
+	var dir := d.normalized()
+	var across := dir.cross(Vector3.UP)
+	_tube(
+		st,
+		[foot, mid + Vector3(0, 0.1, 0), mid + d + Vector3(0, 0.25, 0)],
+		[0.62, 0.48, 0.24],
+		bark_a,
+		bark_b,
+		9
+	)
+	# Moss along the upper side.
+	for k in range(5):
+		var t := lerpf(-0.8, 0.5, k / 4.0)
+		_blob(
+			st,
+			mid + d * t + Vector3(0, 0.42, 0),
+			Vector3(0.85, 0.2, 0.46),
+			Color(0.36, 0.4, 0.15),
+			0.5,
+			1
+		)
+	# Root plate: a disc of torn peat bristling with roots.
+	_blob(st, foot - dir * 0.2, Vector3(0.75, 1.0, 0.75), Color(0.24, 0.17, 0.11), 0.6, 1)
+	for k in range(13):
+		var a := TAU * k / 13.0 + rng.randf_range(-0.2, 0.2)
+		var out := across * cos(a) + Vector3.UP * sin(a)
+		var reach := rng.randf_range(1.2, 2.0)
+		var p1 := foot + out * reach * 0.6 - dir * rng.randf_range(0.0, 0.4)
+		var p2 := foot + out * reach - dir * rng.randf_range(0.2, 1.0)
+		p1.y = maxf(p1.y, 0.05)
+		p2.y = maxf(p2.y, 0.0)
+		_tube(st, [foot, p1, p2], [0.2, 0.11, 0.03], bark_a, bark_b, 5)
+	# Broken limbs toward the crown end.
+	for k in range(5):
+		var base := mid + d * rng.randf_range(0.25, 0.95) + Vector3(0, 0.25, 0)
+		var out := across * (1.0 if k % 2 else -1.0) + dir * rng.randf_range(0.3, 0.9)
+		out.y = rng.randf_range(0.1, 0.8)
+		var tip := base + out * rng.randf_range(0.9, 1.7)
+		_tube(st, [base, tip], [0.15, 0.03], bark_a, bark_b, 5)
 
 
 func _path_yaw(name: String) -> float:
@@ -1638,7 +1830,9 @@ func _build_togher_planks(holder: Node) -> void:
 			var half := float(t["width"]) * 0.5 * rng.randf_range(0.85, 1.1)
 			var skew := rng.randf_range(-0.12, 0.12)
 			var sag := -0.06 * sin(PI * float(k) / n) + rng.randf_range(-0.03, 0.02)
-			var col := Color(0.24, 0.2, 0.15).lerp(Color(0.34, 0.29, 0.22), rng.randf())
+			# Silvered, weathered oak: clearly lighter than the black water so the
+			# walkable line of a crossing reads at the game camera (QA on PR 126).
+			var col := Color(0.2, 0.17, 0.135).lerp(Color(0.37, 0.32, 0.26), rng.randf())
 			var p0 := c - side * half - dir * 0.15 + dir * skew
 			var p1 := c + side * half - dir * 0.15 - dir * skew
 			var p2 := c + side * half + dir * 0.15 - dir * skew
@@ -1649,15 +1843,33 @@ func _build_togher_planks(holder: Node) -> void:
 				w3(p2.x, p2.y, y + sag),
 				w3(p3.x, p3.y, y + sag)
 			]
-			for j in [0, 2, 1, 0, 3, 2]:
+			# Clockwise seen from above, or the deck's top faces are culled and
+			# only the plank edges show (the deck read as a ladder until this).
+			# Flat shaded: smoothed normals make sawn planks look like round logs.
+			st.set_smooth_group(-1)
+			for j in [0, 1, 2, 0, 2, 3]:
 				st.set_color(col)
 				st.add_vertex(v[j])
 			var down := Vector3(0, -0.08, 0)
 			for e in [[0, 1], [1, 2], [2, 3], [3, 0]]:
 				var q := [v[e[0]], v[e[1]], v[e[1]] + down, v[e[0]] + down]
-				for j in [0, 1, 2, 0, 2, 3]:
-					st.set_color(col * 0.7)
+				for j in [0, 2, 1, 0, 3, 2]:
+					st.set_color(col * 0.55)
 					st.add_vertex(q[j])
+		st.set_smooth_group(0)
+		# Two thin, darker side logs pin the deck and give its edge a value step.
+		for sgn in [-1.0, 1.0]:
+			var off: Vector2 = side * (float(t["width"]) * 0.5 + 0.06) * float(sgn)
+			var ra: Vector2 = a + off
+			var rb: Vector2 = b + off
+			_tube(
+				st,
+				[w3(ra.x, ra.y, y + 0.02), w3(rb.x, rb.y, y + 0.02)],
+				[0.045, 0.045],
+				Color(0.3, 0.27, 0.21),
+				Color(0.34, 0.3, 0.24),
+				5
+			)
 		# Leaning marker posts at each end.
 		for p in [a, b]:
 			var base := w3(p.x + side.x * 1.2, p.y + side.y * 1.2, h_at(p.x, p.y) - 0.2)
@@ -1673,6 +1885,44 @@ func _build_togher_planks(holder: Node) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	add(holder, mi, "TogherPlanks")
+	_build_togher_lamps(holder)
+
+
+func _build_togher_lamps(holder: Node) -> void:
+	## A rushlight in a horn lantern hung on each crossing's first post: a small,
+	## motivated warm light that pulls the eye to where the bog can be crossed.
+	var lamp := SphereMesh.new()
+	lamp.radius = 0.09
+	lamp.height = 0.2
+	lamp.radial_segments = 6
+	lamp.rings = 3
+	var lm := StandardMaterial3D.new()
+	lm.albedo_color = Color(1.0, 0.75, 0.45)
+	lm.emission_enabled = true
+	lm.emission = Color(1.0, 0.62, 0.3)
+	lm.emission_energy_multiplier = 3.0
+	lamp.material = lm
+	save_res(lamp, "mesh_togher_lamp")
+	for t in z["togher"]:
+		var a := Vector2(t["from"][0], t["from"][1])
+		var b := Vector2(t["to"][0], t["to"][1])
+		var dir := (b - a).normalized()
+		var post := a + Vector2(-dir.y, dir.x) * 1.2
+		var p := w3(post.x, post.y, h_at(a.x, a.y) + 1.2)
+		var bulb := MeshInstance3D.new()
+		bulb.mesh = lamp
+		bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bulb.position = p
+		add(holder, bulb, "Lamp_%s" % t["name"])
+		var o := OmniLight3D.new()
+		o.light_color = Color(1.0, 0.66, 0.36)
+		o.light_energy = 1.3
+		o.omni_range = 6.5
+		o.omni_attenuation = 1.6
+		o.light_volumetric_fog_energy = 1.0
+		o.position = p
+		o.set_meta("why", "togher rushlight: marks the bog crossing")
+		add(holder, o, "LampLight_%s" % t["name"])
 
 
 func _build_waypoint_stone(holder: Node) -> void:
@@ -1699,7 +1949,11 @@ func _build_waypoint_stone(holder: Node) -> void:
 		Color(0.38, 0.39, 0.38),
 		5
 	)
-	var mesh := _finish(st, mat("stone", Color.WHITE, 0.9), "mesh_waypoint_stone")
+	var mesh: Mesh = null
+	if dresser != null and dresser.has_method("waypoint_mesh"):
+		mesh = dresser.call("waypoint_mesh")
+	else:
+		mesh = _finish(st, mat("stone", Color.WHITE, 0.9), "mesh_waypoint_stone")
 	# The marker is where the hero arrives; the stone stands just north of it.
 	var sx: float = p[0]
 	var sy: float = p[1] + 3.4
@@ -1747,6 +2001,9 @@ func _build_lights() -> void:
 		)
 		o.set_meta("why", l["why"])
 		add(holder, o, "Light%02d_%s" % [i, String(l["why"]).split(" ")[0]])
+		# Act 2 also names the landmark a lamp comes from here; that draws its own flame.
+		if l.get("source", "") in ["rushlight", "fungus"]:
+			_light_source(holder, o, String(l["source"]))
 		i += 1
 	if dresser != null:
 		return
@@ -1808,6 +2065,37 @@ func _build_lights() -> void:
 	_scatter(fol, "DuskFungus", fungus, fx, false)
 
 
+func _light_source(holder: Node, light: OmniLight3D, kind: String) -> void:
+	## The thing that gives a layout light off: "rushlight" is a stub burning in a
+	## horn lantern, "fungus" a cluster of Dusk fungus.
+	var col := light.light_color
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.emission_enabled = true
+	m.emission = col
+	m.emission_energy_multiplier = 3.0 if kind == "rushlight" else 1.4
+	var n := 1 if kind == "rushlight" else 14
+	var dot := SphereMesh.new()
+	dot.radius = 0.09
+	dot.height = 0.2 if n == 1 else 0.09
+	dot.radial_segments = 6
+	dot.rings = 3
+	dot.material = m
+	for k in range(n):
+		var mi := MeshInstance3D.new()
+		mi.mesh = dot
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = light.position
+		if n > 1:
+			var a := rng.randf() * TAU
+			var r := sqrt(rng.randf()) * 1.1
+			var x := light.position.x + cos(a) * r
+			var y := -light.position.z + sin(a) * r
+			mi.position = w3(x, y, h_at(x, y) + 0.04)
+			mi.scale = Vector3.ONE * rng.randf_range(0.6, 1.4)
+		add(holder, mi, "%s_%s_%d" % [light.name, kind, k])
+
+
 func _build_atmosphere() -> void:
 	var holder := add(zroot, Node3D.new(), "Atmosphere")
 	# Knee-high mist lying on the black pools, thinning over the hummocks.
@@ -1828,6 +2116,27 @@ func _build_atmosphere() -> void:
 			fv.position = w3(c[0], c[1], wy + 0.2)
 			add(holder, fv, "Mist%02d" % i)
 			i += 1
+	# Clear the mist over each togher deck (negative density subtracts), so the
+	# planks, the bog's only walkable line, never sink into the haze.
+	var clear := FogMaterial.new()
+	clear.density = -0.3
+	clear.edge_fade = 0.3
+	var misty: Array = z["togher"].filter(
+		func(t: Dictionary) -> bool: return t.get("clear_mist", not t.has("kind"))
+	)
+	if not misty.is_empty():
+		save_res(clear, "mist_clear_material")
+	for t in misty:
+		var a := Vector2(t["from"][0], t["from"][1])
+		var b := Vector2(t["to"][0], t["to"][1])
+		var fv := FogVolume.new()
+		fv.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
+		fv.size = Vector3(float(t["width"]) + 1.6, 1.6, a.distance_to(b) + 1.0)
+		fv.material = clear
+		var mid := (a + b) * 0.5
+		var basis := Basis(Vector3.UP, atan2(-(b - a).x, (b - a).y))
+		fv.transform = Transform3D(basis, w3(mid.x, mid.y, togher_y(t) + 0.4))
+		add(holder, fv, "MistClear_%s" % t["name"])
 	if dresser != null:
 		dresser.call("build_atmosphere", self, holder)
 		return

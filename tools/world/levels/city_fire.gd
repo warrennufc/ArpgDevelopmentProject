@@ -101,8 +101,8 @@ func _timbers(p: Vector2, r: float, count: int) -> void:
 		var a := rng.randf() * TAU
 		var q := p + Vector2(cos(a), sin(a)) * r * sqrt(rng.randf()) * 0.75
 		var s := rng.randf_range(0.12, 0.26)
-		KIT.rock(glow, _at(q, 0.06), Vector3(s, s * 0.5, s), COAL, rng)
-		KIT.rock(st, _at(q + Vector2(0.2, 0.1), 0.06), Vector3(s, s * 0.5, s), CHAR, rng)
+		KIT.rubble(glow, _at(q, 0.06), Vector3(s, s * 0.5, s), COAL, rng)
+		KIT.rubble(st, _at(q + Vector2(0.2, 0.1), 0.06), Vector3(s, s * 0.5, s), CHAR, rng)
 
 
 func _layout_fire(l: Dictionary) -> void:

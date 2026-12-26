@@ -161,7 +161,7 @@ func _lm_shard_field() -> void:
 	for k in range(60):
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(1.0, 15.0)
-		KIT.rock(
+		KIT.rubble(
 			st,
 			gp(cos(a) * r, sin(a) * r * 0.75, 0.05),
 			Vector3(0.3, 0.12, 0.25),
@@ -188,7 +188,7 @@ func _lm_splinters() -> void:
 	for k in range(18):
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(0.4, 3.2)
-		KIT.rock(
+		KIT.rubble(
 			st,
 			gp(cos(a) * r, sin(a) * r, 0.05),
 			Vector3(0.18, 0.1, 0.14),

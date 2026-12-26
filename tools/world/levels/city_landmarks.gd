@@ -53,10 +53,10 @@ func _lm_cart() -> void:
 	KIT.beam(st, tilt * Vector3(0.5, 0, 1.4), gp(0.2, -3.0, 0.05), 0.1, TIMBER)
 	for k in range(9):
 		var v := tilt * Vector3(rng.randf_range(-0.6, 0.6), 0.15, rng.randf_range(-1.2, 1.2))
-		KIT.rock(_fire(), v, Vector3(0.22, 0.08, 0.2), FIRE_IN, rng)
-		KIT.rock(st, v + Vector3(0, 0.05, 0.2), Vector3(0.2, 0.08, 0.2), CHAR, rng)
+		KIT.rubble(_fire(), v, Vector3(0.22, 0.08, 0.2), FIRE_IN, rng)
+		KIT.rubble(st, v + Vector3(0, 0.05, 0.2), Vector3(0.2, 0.08, 0.2), CHAR, rng)
 	for k in range(4):
-		KIT.rock(
+		KIT.rubble(
 			st,
 			gp(rng.randf_range(1.0, 2.2), rng.randf_range(-1.5, 1.5), 0.2),
 			Vector3(0.32, 0.25, 0.3),
@@ -82,8 +82,8 @@ func _lm_biers() -> void:
 		var yaw := Transform3D(Basis(Vector3.UP, 0.3 + k * 0.2), o)
 		KIT.box(st, yaw, Vector3.ZERO, Vector3(0.95, 0.08, 2.0), TIMBER)
 		var size := Vector3(0.34, 0.22, 0.85) if k == 0 else Vector3(0.24, 0.17, 0.5)
-		KIT.rock(st, yaw * Vector3(0, 0.2, 0), size, LINEN, rng)
-		KIT.rock(st, yaw * Vector3(0, 0.28, -0.75 if k == 0 else -0.45), size * 0.38, LINEN, rng)
+		KIT.rubble(st, yaw * Vector3(0, 0.2, 0), size, LINEN, rng)
+		KIT.rubble(st, yaw * Vector3(0, 0.28, -0.75 if k == 0 else -0.45), size * 0.38, LINEN, rng)
 
 
 func _lm_gibbet() -> void:
@@ -101,7 +101,7 @@ func _lm_gibbet() -> void:
 		KIT.beam(st, c + o + Vector3(0, -0.9, 0), c + o2 + Vector3(0, -0.9, 0), 0.04, IRON)
 		KIT.beam(st, c + o + Vector3(0, 1.0, 0), c + o2 + Vector3(0, 1.0, 0), 0.04, IRON)
 	for k in range(4):
-		KIT.rock(
+		KIT.rubble(
 			st,
 			c + Vector3(rng.randf_range(-0.2, 0.2), -0.8 + k * 0.1, rng.randf_range(-0.2, 0.2)),
 			Vector3(0.12, 0.05, 0.08),
@@ -113,11 +113,11 @@ func _lm_gibbet() -> void:
 func _lm_burned_camp() -> void:
 	for k in range(14):
 		var a := TAU * k / 14.0
-		KIT.rock(
+		KIT.rubble(
 			st, gp(cos(a) * 1.1, sin(a) * 1.1, 0.05), Vector3(0.22, 0.12, 0.2), STONE_DARK, rng
 		)
 	for k in range(10):
-		KIT.rock(
+		KIT.rubble(
 			_fire(),
 			gp(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.6, 0.6), 0.04),
 			Vector3(0.18, 0.06, 0.16),
@@ -135,7 +135,7 @@ func _lm_burned_camp() -> void:
 		var p := Vector2(rng.randf_range(-4, 4), rng.randf_range(-3.5, 3.5))
 		if p.length() < 1.8:
 			continue
-		KIT.rock(st, gp(p.x, p.y, 0.15), Vector3(0.35, 0.18, 0.28), cloth[k % 3], rng)
+		KIT.rubble(st, gp(p.x, p.y, 0.15), Vector3(0.35, 0.18, 0.28), cloth[k % 3], rng)
 	KIT.prism(st, Transform3D(), gp(-0.2, 0.3, 0.0), 0.32, 0.4, 0.42, 9, IRON, IRON)
 	# Hooped shelters round the edge of the camp, burned to their ribs, and what
 	# the refugees carried this far. All of it stands off the floor of the fight.
@@ -152,7 +152,7 @@ func _lm_burned_camp() -> void:
 				var cask := Transform3D(Basis(Vector3.UP, a), gp(p.x, p.y))
 				KIT.prism(st, cask, Vector3.ZERO, 0.28, 0.26, 0.7, 8, TIMBER, CHAR)
 			1:
-				KIT.rock(st, gp(p.x, p.y, 0.18), Vector3(0.4, 0.26, 0.32), cloth[k % 3], rng)
+				KIT.rubble(st, gp(p.x, p.y, 0.18), Vector3(0.4, 0.26, 0.32), cloth[k % 3], rng)
 			2:
 				var e := p + Vector2(cos(a * 3.0), sin(a * 3.0)) * 1.6
 				KIT.beam(st, gp(p.x, p.y, 0.06), gp(e.x, e.y, 0.2), 0.12, CHAR)
@@ -191,7 +191,7 @@ func _burned_shelter(at: Vector2, yaw: float, cloth: Color) -> void:
 			)
 	for k in range(5):
 		var q := at + Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-0.8, 0.8))
-		KIT.rock(_fire(), gp(q.x, q.y, 0.05), Vector3(0.16, 0.07, 0.14), COAL, rng)
+		KIT.rubble(_fire(), gp(q.x, q.y, 0.05), Vector3(0.16, 0.07, 0.14), COAL, rng)
 
 
 # --- the walls ----------------------------------------------------------------
@@ -226,7 +226,7 @@ func _lm_barbican() -> void:
 	for k in range(26):
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(0.0, 2.6)
-		KIT.rock(
+		KIT.rubble(
 			st,
 			lp(east.x + cos(a) * r, east.y + sin(a) * r, 5.0 + rng.randf() * 0.6),
 			Vector3(0.5, 0.3, 0.45),
@@ -317,7 +317,7 @@ func _lm_breach() -> void:
 				STONE
 			)
 		else:
-			KIT.rock(st, gp(dx, dy, r * 0.25), Vector3(r, r * 0.6, r * 0.85), col, rng)
+			KIT.rubble(st, gp(dx, dy, r * 0.25), Vector3(r, r * 0.6, r * 0.85), col, rng)
 
 
 # --- the High Street and the square -------------------------------------------
@@ -360,7 +360,7 @@ func _lm_stall() -> void:
 		Color(0.5, 0.46, 0.36, 0.0)
 	]
 	for k in range(12):
-		KIT.rock(
+		KIT.rubble(
 			st,
 			yaw * Vector3(rng.randf_range(-1.1, 1.1), 1.0, rng.randf_range(-0.5, 0.5)),
 			Vector3(0.1, 0.08, 0.1),
@@ -392,7 +392,7 @@ func _lm_stall_smashed() -> void:
 	KIT.beam(st, gp(-1.2, 0.6), gp(-1.2, 0.6, 0.9), 0.1, TIMBER)
 	KIT.beam(st, gp(1.2, 0.6), gp(1.4, 0.9, 1.3), 0.1, TIMBER)
 	for k in range(10):
-		KIT.rock(
+		KIT.rubble(
 			st,
 			gp(rng.randf_range(-2.5, 2.5), rng.randf_range(-2, 2), 0.06),
 			Vector3(0.1, 0.08, 0.1),
@@ -612,7 +612,7 @@ func _lm_tholsel() -> void:
 		BRONZE
 	)
 	for k in range(8):
-		KIT.rock(
+		KIT.rubble(
 			_fire(),
 			Vector3(-4.0 + rng.randf_range(-0.7, 0.7), 0.1, -2.0 + rng.randf_range(-0.6, 0.6)),
 			Vector3(0.25, 0.1, 0.2),
@@ -667,7 +667,7 @@ func _lm_brazier() -> void:
 		)
 	KIT.prism(st, Transform3D(), Vector3(0, 0.85, 0), 0.22, 0.45, 0.32, 10, IRON, IRON)
 	for k in range(9):
-		KIT.rock(
+		KIT.rubble(
 			_fire(),
 			Vector3(rng.randf_range(-0.25, 0.25), 1.15, rng.randf_range(-0.25, 0.25)),
 			Vector3(0.13, 0.07, 0.11),
@@ -769,7 +769,7 @@ func _lm_alchemists_hall() -> void:
 			Color(0.08, 0.07, 0.06, 0.0)
 		)
 	var al := gp(-3.0, -10.0, 0.0)
-	KIT.rock(st, al + Vector3(0, 0.35, 0), Vector3(0.35, 0.35, 0.35), copper, rng)
+	KIT.rubble(st, al + Vector3(0, 0.35, 0), Vector3(0.35, 0.35, 0.35), copper, rng)
 	KIT.beam(st, al + Vector3(0, 0.6, 0), al + Vector3(0.9, 0.3, 0.2), 0.06, copper)
 	for k in range(14):
 		var p := gp(rng.randf_range(-7, 7), rng.randf_range(-19, -5), 0.0)
@@ -805,7 +805,7 @@ func _lm_bell_tower_ruin() -> void:
 	for k in range(60):
 		var p := gp(rng.randf_range(-5, 5), rng.randf_range(-7, -2), 0.0)
 		var r := rng.randf_range(0.2, 0.7)
-		KIT.rock(
+		KIT.rubble(
 			st,
 			p + Vector3(0, r * 0.25, 0),
 			Vector3(r, r * 0.6, r),
@@ -993,7 +993,7 @@ func _lm_cathedral() -> void:
 			rng.randf_range(-w * 0.45, w * 0.45), 0.0, rng.randf_range(-dd + 1.5, -1.5)
 		)
 		var r := rng.randf_range(0.3, 0.9)
-		KIT.rock(
+		KIT.rubble(
 			st,
 			p + Vector3(0, r * 0.2, 0),
 			Vector3(r, r * 0.55, r),
