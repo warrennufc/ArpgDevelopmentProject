@@ -11,9 +11,6 @@ const KNUCKLE_MAX := 27.0
 const WRIST_MAX := 10.0
 const TURN_MAX := 2.5
 const FINGER_GAP_MAX := 0.5
-## PLACEHOLDER (#169): the two-handed axe's left fingers do not close on the haft yet
-## (2.0 / 1.1 / 3.1 cm standing / walking / running). This stops them opening further.
-const OPEN_LEFT_FIST_MAX := 3.2
 const GAITS := ["idle", "walk", "run"]
 ## kit -> [hand, held item, knuckle check]. The wand is a pinch grip and the
 ## focus is not gripped, so neither is held to the knuckle line.
@@ -46,11 +43,10 @@ func _check_kit(kit: String) -> void:
 					k <= KNUCKLE_MAX,
 					"%s handle %.1f deg off the knuckle line > %.0f" % [tag, k, KNUCKLE_MAX]
 				)
-				var open_fist: bool = kit == "warrior" and hold[0] == "Left"
-				var limit := OPEN_LEFT_FIST_MAX if open_fist else FINGER_GAP_MAX
 				var gap: float = probe.finger_gap(gait, hold[0], hold[1])
 				assert_true(
-					gap <= limit, "%s fingers %.1f cm off the handle > %.1f" % [tag, gap, limit]
+					gap <= FINGER_GAP_MAX,
+					"%s fingers %.1f cm off the handle > %.1f" % [tag, gap, FINGER_GAP_MAX]
 				)
 			if gait != "run":
 				var t: float = Probe.turn_excess(m["turn"])

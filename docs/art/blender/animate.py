@@ -703,7 +703,9 @@ HOLD_TUNE = {
     # relax "move" keeps the re-rolled left hand smooth (one-frame turns under ~1 deg)
     "warrior": {"shift": {"MainHand_Sparth": [-0.0085, 0.0358, 0.009], "off_hand": [-0.0085, -0.0006, -0.0166]},
                 "relax": {"swing_cost": 0.3, "swing_move": 3, "swing_range": 60, "Left": {"move": 1.5}},
-                "run": {"relax": {"swing_cost": 0.3, "swing_move": 3, "swing_range": 60, "Left": {"move": 4}}}},
+                "run": {"relax": {"swing_cost": 0.3, "swing_move": 3, "swing_range": 60, "Left": {"move": 4}}},
+                # the left fingers close round the haft every frame (curl_fingers): closed fist, M's rule
+                "curl": {"Left": {"item": "MainHand_Sparth", "tip": 0.008, "max": 30}}},
     # one-handed axe: arm 10 deg out (M 21 Dec 12:00); carried forward, fist closed (M 26 Dec)
     "warrior_alt": {"open": {"right": {"abduct": 10}},
                   "straight": ["Right"],
@@ -924,6 +926,72 @@ def retarget(arm, data):
     return frames
 
 
+def curl_fingers(arm, frames, curl):
+    """Close a fist further round its handle, on top of the retargeted clip, every frame.
+
+    curl = {side: degrees} adds that much flexion to each finger joint (thumb untouched).
+    curl = {side: {"item": name, "tip": m, "max": deg}} instead curls each finger, frame by
+    frame, until the nearest point along its bones is `tip` metres from the item's surface (skin then
+    rests on the handle), never more than `max` degrees and never opening the clip's fist.
+    """
+    from mathutils.bvhtree import BVHTree
+
+    scene = bpy.context.scene
+    vl = bpy.context.view_layer
+    segs = ("Proximal", "Intermediate", "Distal")
+    for side, spec in curl.items():
+        fit = isinstance(spec, dict)
+        ob = bpy.data.objects[spec["item"]] if fit else None
+        tree = BVHTree.FromObject(ob, bpy.context.evaluated_depsgraph_get()) if fit else None
+        chains = [[arm.pose.bones.get(side + f + seg) for seg in segs] for f in FINGERS]
+        chains = [c for c in chains if all(c)]
+        for f in frames:
+            scene.frame_set(f)
+            base = [[pb.rotation_quaternion.copy() for pb in c] for c in chains]
+
+            def pose(angles):
+                for c, b, a in zip(chains, base, angles):
+                    rot = Matrix.Rotation(math.radians(a), 4, "X").to_quaternion()
+                    for pb, q in zip(c, b):
+                        pb.rotation_quaternion = q @ rot
+                vl.update()
+
+            if not fit:
+                angles = [float(spec)] * len(chains)
+            else:
+                lo = [0.0] * len(chains)
+                hi_max = float(spec.get("max", 30))
+                hi = [hi_max] * len(chains)
+                to_ob = ob.matrix_world.inverted()
+                for _ in range(12):
+                    mid = [(a + b) / 2 for a, b in zip(lo, hi)]
+                    pose(mid)
+                    to_ob = ob.matrix_world.inverted()
+                    for k, c in enumerate(chains):
+                        d = None
+                        joints = [pb.head.lerp(pb.tail, t) for pb in c for t in (0.5, 1.0)]
+                        joints.append(c[2].head.lerp(c[2].tail, 1.35))  # the pad runs past the bone end
+                        for q in joints:  # along each finger bone, knuckle to fingertip pad
+                            at = to_ob @ (arm.matrix_world @ q)
+                            loc, normal, _, dist = tree.find_nearest(at)
+                            if loc is not None:
+                                dist = dist if (at - loc).dot(normal) >= 0 else -dist  # inside: negative
+                                d = dist if d is None else min(d, dist)
+                        if d is not None and d > spec["tip"]:
+                            lo[k] = mid[k]
+                        else:
+                            hi[k] = mid[k]
+                # a finger past the end of the handle never touches it: give it its neighbours' curl
+                touched = [a for a in lo if a < hi_max - 0.5]
+                angles = [a if a < hi_max - 0.5 else (sum(touched) / len(touched) if touched else 0.0) for a in lo]
+            pose(angles)
+            for c in chains:
+                for pb in c:
+                    pb.keyframe_insert("rotation_quaternion", frame=f)
+            if os.environ.get("CURL_DEBUG"):
+                print("CURL", side, f, " ".join("%.1f" % a for a in angles))
+
+
 def bake(arm, cls):
     arm.animation_data_create()
     grips = add_grip_bones(arm)
@@ -961,6 +1029,8 @@ def bake(arm, cls):
                              straight_tune=(adj or {}).get("straight_tune"),
                              grip_shift=((adj or {}).get("shift") or {}).get(mechanics.TWO_HANDED.get(cls, "")),
                              off_shift=((adj or {}).get("shift") or {}).get("off_hand"))
+            if adj and adj.get("curl"):
+                curl_fingers(arm, frames, adj["curl"])
             if bow is not None:
                 mechanics.key_bow(bow[0], name, {frames[0]: 0.0, frames[-1]: 0.0})
             for t_ in tracks:
