@@ -49,6 +49,11 @@ jobs:
         run: gdlint scripts tests
       - name: gdformat --check
         run: gdformat --check scripts tests
+      - name: Generated gear tables match their generator (spec 0005)
+        run: |
+          python3 -I tools/design/gen_gear_tables.py > /dev/null
+          git diff --exit-code data/items
+          test -z "$(git status --porcelain --untracked-files=all data/items)"
 
   test:
     name: Import, unit tests and smoke run (headless)

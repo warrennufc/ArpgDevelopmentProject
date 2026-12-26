@@ -33,6 +33,9 @@ echo "== Running unit tests"
 [ "${PIPESTATUS[0]}" -eq 0 ] || status=1
 check_log "$LOG_DIR/tests.log" || status=1
 
+echo "== Checking the test runner catches script errors"
+tools/ci/check_test_runner.sh || status=1
+
 echo "== Smoke-running the main scene for 300 frames"
 "$GODOT" --headless --quit-after 300 2>&1 | tee "$LOG_DIR/smoke.log"
 [ "${PIPESTATUS[0]}" -eq 0 ] || status=1

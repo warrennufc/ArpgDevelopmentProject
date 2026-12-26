@@ -1,0 +1,111 @@
+class_name HitAudio
+extends Node3D
+## Plays combat sounds on the frame a hit lands.
+##
+## Feed it from Gameplay's hit signal through on_hit_landed(). Each hit is
+## built from layers: the weight layer ("hit_light", "hit_medium",
+## "hit_heavy") plus "hit_crit" and "hit_kill" when they apply. Each sound
+## key has a small pool of 3D players capped at max_voices_per_sound; when
+## the pool is full the voice that started longest ago is reused, so a crowd
+## never piles up and the newest impact is never the one cut.
+
+## Gameplay's AttackData.weight enum order (LIGHT, MEDIUM, HEAVY).
+const WEIGHTS: Array[StringName] = [&"light", &"medium", &"heavy"]
+
+## Sound key to stream, usually an AudioStreamRandomizer from AudioMix.
+@export var sounds: Dictionary = {}
+## Most voices one sound key may play at once.
+@export var max_voices_per_sound: int = 4
+## Bus the players send to.
+@export var bus: StringName = AudioMix.COMBAT
+## Distance in metres at which a voice plays at full volume. Kept large so a
+## hit 15-25 m from the isometric camera is not 6-9 dB quieter.
+@export var unit_size: float = 25.0
+## Beyond this distance a voice is silent (0 would mean never).
+@export var max_distance: float = 60.0
+## Distance low-pass cutoff. Godot's 5 kHz default strips the transient that
+## carries a hit with 0 ms hit-stop, so it stays fully open.
+@export var attenuation_cutoff_hz: float = 20500.0
+
+## Sound key to its players, kept in start order: the front started
+## longest ago, the back most recently.
+var _pools: Dictionary = {}
+
+
+## Weight name for an event weight given as Gameplay's int enum or as a
+## name. Unknown values fall back to light so a hit is never silent.
+static func weight_name(weight: Variant) -> StringName:
+	if weight is int:
+		return WEIGHTS[clampi(weight, 0, WEIGHTS.size() - 1)]
+	var named := StringName(str(weight).to_lower())
+	return named if named in WEIGHTS else WEIGHTS[0]
+
+
+## Sound keys for one hit, in play order.
+static func hit_layers(weight: StringName, is_crit: bool, is_kill: bool) -> Array[StringName]:
+	var layers: Array[StringName] = [StringName("hit_%s" % weight)]
+	if is_crit:
+		layers.append(&"hit_crit")
+	if is_kill:
+		layers.append(&"hit_kill")
+	return layers
+
+
+## Entry point for the hit signal. Reads "weight", "position", "crit" and
+## "kill" from the event. Returns how many layers started.
+func on_hit_landed(event: Dictionary) -> int:
+	var weight := weight_name(event.get("weight", &"light"))
+	var at: Vector3 = event.get("position", global_position if is_inside_tree() else Vector3.ZERO)
+	var started := 0
+	for key in hit_layers(weight, bool(event.get("crit", false)), bool(event.get("kill", false))):
+		if play(key, at) != null:
+			started += 1
+	return started
+
+
+## Plays one sound key at a world position. Returns the player used, or
+## null when the key has no stream.
+func play(key: StringName, at: Vector3) -> AudioStreamPlayer3D:
+	var stream: AudioStream = sounds.get(key)
+	if stream == null:
+		return null
+	var player := _take_voice(key, stream)
+	if player.is_inside_tree():
+		player.global_position = at
+	else:
+		player.position = at
+	player.play()
+	return player
+
+
+## Number of players created for a key (never above max_voices_per_sound).
+func voice_count(key: StringName) -> int:
+	return (_pools.get(key, []) as Array).size()
+
+
+func _take_voice(key: StringName, stream: AudioStream) -> AudioStreamPlayer3D:
+	var pool: Array = _pools.get(key, [])
+	_pools[key] = pool
+	var player: AudioStreamPlayer3D = null
+	for candidate: AudioStreamPlayer3D in pool:
+		if not candidate.playing:
+			player = candidate
+			break
+	if player == null and pool.size() < maxi(max_voices_per_sound, 1):
+		player = AudioStreamPlayer3D.new()
+		player.name = "%s_%d" % [key, pool.size()]
+		player.bus = bus
+		player.unit_size = unit_size
+		player.max_distance = max_distance
+		player.attenuation_filter_cutoff_hz = attenuation_cutoff_hz
+		add_child(player)
+	elif player == null:
+		# Pool full and all busy: steal the voice that started longest ago.
+		player = pool[0]
+		player.stop()
+	# Set every time so a swapped sounds[key] is heard on pooled voices too.
+	player.stream = stream
+	# Move the voice to the back so the pool stays in start order.
+	pool.erase(player)
+	pool.append(player)
+	return player

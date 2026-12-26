@@ -43,7 +43,7 @@ func test_pressing_up_walks_player_away_from_camera() -> void:
 	var start := player.global_position
 
 	Input.action_press("move_up")
-	for i in 30:
+	for i in ticks_for(0.5):
 		await tree.physics_frame
 	Input.action_release("move_up")
 
