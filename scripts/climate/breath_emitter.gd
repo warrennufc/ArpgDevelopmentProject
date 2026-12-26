@@ -155,7 +155,7 @@ func _effort(delta: float) -> float:
 		if body.has_method("get_effective_move_speed"):
 			top = body.call("get_effective_move_speed")
 	else:
-		var here := body.global_position
+		var here := drawn_transform(body).origin
 		if _has_body_last:
 			var moved := here - _body_last
 			speed = Vector2(moved.x, moved.z).length() / delta
@@ -164,8 +164,17 @@ func _effort(delta: float) -> float:
 	return run_effort * clampf(speed / maxf(top, 0.01), 0.0, 1.0)
 
 
+## Where a node is drawn this render frame. With physics interpolation on,
+## global_transform is the latest physics tick, up to one tick ahead of the
+## drawn hero, and above 120 fps it holds still on frames with no tick.
+static func drawn_transform(node: Node3D) -> Transform3D:
+	if node.is_inside_tree() and node.is_physics_interpolated_and_enabled():
+		return node.get_global_transform_interpolated()
+	return node.global_transform
+
+
 func _track_head(delta: float) -> void:
-	var here := global_position
+	var here := drawn_transform(self).origin
 	if _has_last_position:
 		var measured := (here - _last_position) / delta
 		_head_velocity = _head_velocity.lerp(measured, 1.0 - exp(-delta / 0.05))
@@ -202,7 +211,8 @@ func _spawn(delta: float) -> void:
 func _emit_puff(mouth: bool, flow: float) -> void:
 	if _puffs.size() >= max_puffs:
 		_puffs.pop_front()
-	var basis := global_transform.basis.orthonormalized()
+	var drawn := drawn_transform(self)
+	var basis := drawn.basis.orthonormalized()
 	var forward := -basis.z
 	var down := -basis.y
 	var angle := deg_to_rad(mouth_angle if mouth else nose_angle)
@@ -210,9 +220,9 @@ func _emit_puff(mouth: bool, flow: float) -> void:
 	var spread := deg_to_rad(14.0 if mouth else 10.0)
 	direction = direction.rotated(basis.x, _rng.randf_range(-spread, spread))
 	direction = direction.rotated(basis.y, _rng.randf_range(-spread, spread))
-	var origin := global_position
+	var origin := drawn.origin
 	if mouth:
-		origin = global_transform * mouth_offset
+		origin = drawn * mouth_offset
 	else:
 		var side := nostril_spread if _rng.randf() < 0.5 else -nostril_spread
 		origin += basis.x * side

@@ -27,7 +27,8 @@ thing, not like a sales pitch.
    Rathsolas, Sluagh, Gallowglass, Kern, Solasi). No accents (fadas) in UI
    names, so every font and future language can render them.
 3. **Short.** Skills: 1 to 3 words, at most 18 characters. Item base types:
-   1 to 2 words. Mob names: 1 to 3 words. Unique items: at most 4 words.
+   at most 4 words and 28 characters, so they fit one tooltip line (spec
+   0005's banded names need the room). Mob names: 1 to 3 words. Unique items: at most 4 words.
 4. **Concrete nouns and verbs.** Prefer things you could touch or hear (salt,
    ash, iron, bog, tide, bone, peat, rope, lantern) over abstract fantasy words
    (doom, chaos, ultimate, mega, supreme).
@@ -74,7 +75,7 @@ Examples that fit, as patterns only, not a skill list (the Skills tab of the
 combat doc stays the single source of skill names):
 - Warrior: Oathbreaker Swing, Targe Rush, Iron Toll, Gallows Hook
 - Ranger: Bogshot, Briar Volley, Gutter Skean, Smoke Snare
-- Mage: Cinderfall, Rime Lance, Storm Lantern, Ember Ward
+- Mage: Cinderfall, Rime Lance, Storm Lantern, Ember Veil
 
 Tree names are fixed: Warrior Bulwark, Ravager, Warcry; Ranger Hunter, Rogue,
 Saboteur; Mage Fire, Frost, Storm. Capstones get a two-word name ending in a
@@ -91,12 +92,19 @@ Plain, period-true names for what the thing is. Each class's weapons:
 
 | Class | Alpha base | Later bases (examples) |
 | --- | --- | --- |
-| Warrior | Rusted Bearded Axe (two-hander) | Gallowglass Axe, Hand Axe, Iron Targe |
+| Warrior | Rusted Sparth (two-hander) | Gallowglass Sparth, Bearded Axe (one-hander), Iron-Rimmed Targe |
 | Ranger | Wrack-Wood Bow | Yew Longbow, Kern Skean, Paired Skeans |
 | Mage | Driftwood Staff | Ash Wand, Lantern Focus, Solasi Staff |
 
+The **sparth** is the gallowglass's long-hafted two-handed axe; the **bearded
+axe** is the one-hander carried with the targe (spec 0004). Never call the
+two-hander a bearded axe. The tooltip's type line ("Two-Handed Axe") carries
+the plain meaning under a period name.
+
 Armour bases name the material and the piece: Salt-Stiff Jerkin, Mail Coif,
-Peat-Black Hood, Rope-Bound Boots.
+Peat-Black Hood, Rope-Bound Boots. Story's review of every banded base name in
+spec 0005, with the period sources behind each change, is in
+[gear-base-names-review.md](gear-base-names-review.md).
 
 ### Magic and Rare items (blue and yellow)
 
