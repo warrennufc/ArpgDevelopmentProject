@@ -1,0 +1,428 @@
+[
+ {
+  "name": "run_jog_100style",
+  "placeholder": "#73: hovers 3-4 cm; use run of assets/animation/hero_locomotion.glb",
+  "kind": "bvh",
+  "map": "100style",
+  "clip": "$STYLE100/Neutral/Neutral_FR.bvh",
+  "idle": "$STYLE100/Neutral/Neutral_ID.bvh",
+  "window": [
+   460,
+   620
+  ],
+  "period": [
+   30,
+   56
+  ],
+  "loop": true
+ },
+ {
+  "name": "run_heavy",
+  "placeholder": "#73: hovers 3-4 cm; use run_heavy of assets/animation/hero_locomotion.glb",
+  "kind": "bvh",
+  "map": "100style",
+  "clip": "$STYLE100/Heavyset/Heavyset_FR.bvh",
+  "idle": "$STYLE100/Neutral/Neutral_ID.bvh",
+  "window": [
+   782,
+   920
+  ],
+  "period": [
+   36,
+   90
+  ],
+  "loop": true
+ },
+ {
+  "name": "walk_heavy",
+  "placeholder": "#73: hovers 3-4 cm; use walk_heavy of assets/animation/hero_locomotion.glb",
+  "kind": "bvh",
+  "map": "100style",
+  "clip": "$STYLE100/Heavyset/Heavyset_FW.bvh",
+  "idle": "$STYLE100/Neutral/Neutral_ID.bvh",
+  "window": [
+   746,
+   940
+  ],
+  "period": [
+   50,
+   90
+  ],
+  "loop": true
+ },
+ {
+  "name": "idle",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Idle_Loop",
+  "loop": true
+ },
+ {
+  "name": "walk",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Walk_Loop",
+  "loop": true
+ },
+ {
+  "name": "jog",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Jog_Fwd_Loop",
+  "loop": true,
+  "placeholder": "#83: feet slide on our body (plant_consistent false); use run and run_fast of assets/animation/hero_locomotion.glb"
+ },
+ {
+  "name": "run",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Sprint_Loop",
+  "loop": true,
+  "placeholder": "#83: feet slide on our body (plant_consistent false); use run and run_fast of assets/animation/hero_locomotion.glb"
+ },
+ {
+  "name": "roll",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Roll_RM",
+  "loop": false
+ },
+ {
+  "name": "leap_start",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "NinjaJump_Start",
+  "loop": false
+ },
+ {
+  "name": "leap_land",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "NinjaJump_Land",
+  "loop": false
+ },
+ {
+  "name": "dash_sword",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Sword_Dash_RM",
+  "loop": false
+ },
+ {
+  "name": "dash_shield",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Shield_Dash_RM",
+  "loop": false
+ },
+ {
+  "name": "slide_start",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Slide_Start",
+  "loop": false
+ },
+ {
+  "name": "slide_exit",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Slide_Exit",
+  "loop": false
+ },
+ {
+  "name": "sword_idle",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Sword_Idle",
+  "loop": true
+ },
+ {
+  "name": "sword_attack",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Sword_Attack_RM",
+  "loop": false
+ },
+ {
+  "name": "sword_a",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Sword_Regular_A",
+  "loop": false
+ },
+ {
+  "name": "sword_a_rec",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Sword_Regular_A_Rec",
+  "loop": false
+ },
+ {
+  "name": "sword_b",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Sword_Regular_B",
+  "loop": false
+ },
+ {
+  "name": "sword_b_rec",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Sword_Regular_B_Rec",
+  "loop": false
+ },
+ {
+  "name": "sword_c",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Sword_Regular_C",
+  "loop": false
+ },
+ {
+  "name": "sword_combo",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Sword_Regular_Combo",
+  "loop": false
+ },
+ {
+  "name": "sword_block",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Sword_Block",
+  "loop": false
+ },
+ {
+  "name": "shield_idle",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Idle_Shield_Loop",
+  "loop": true
+ },
+ {
+  "name": "shield_bash",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Shield_OneShot",
+  "loop": false
+ },
+ {
+  "name": "spell_enter",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Spell_Simple_Enter",
+  "loop": false
+ },
+ {
+  "name": "spell_idle",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Spell_Simple_Idle_Loop",
+  "loop": true
+ },
+ {
+  "name": "spell_cast",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Spell_Simple_Shoot",
+  "loop": false
+ },
+ {
+  "name": "spell_exit",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Spell_Simple_Exit",
+  "loop": false
+ },
+ {
+  "name": "throw",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "OverhandThrow",
+  "loop": false
+ },
+ {
+  "name": "punch_jab",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Punch_Jab",
+  "loop": false
+ },
+ {
+  "name": "punch_cross",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Punch_Cross",
+  "loop": false
+ },
+ {
+  "name": "melee_hook",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Melee_Hook",
+  "loop": false
+ },
+ {
+  "name": "hit_chest",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Hit_Chest",
+  "loop": false
+ },
+ {
+  "name": "hit_head",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Hit_Head",
+  "loop": false
+ },
+ {
+  "name": "hit_knockback",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Hit_Knockback",
+  "loop": false
+ },
+ {
+  "name": "death",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Death01",
+  "loop": false
+ },
+ {
+  "name": "hit_stagger",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Idle_Shield_Break",
+  "loop": false
+ },
+ {
+  "name": "land_crouch",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Jump_Land",
+  "loop": false
+ },
+ {
+  "name": "swim_glide",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Swim_Fwd_Loop",
+  "loop": false
+ },
+ {
+  "name": "lay_to_idle",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "LayToIdle",
+  "loop": false
+ },
+ {
+  "name": "zombie_walk",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Zombie_Walk_Fwd_Loop",
+  "loop": true
+ },
+ {
+  "name": "zombie_idle",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Zombie_Idle_Loop",
+  "loop": true
+ },
+ {
+  "name": "zombie_scratch",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Zombie_Scratch",
+  "loop": false
+ },
+ {
+  "name": "sword_a_heavy",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Sword_Regular_A",
+  "loop": false,
+  "weight": 1.0
+ },
+ {
+  "name": "sword_b_heavy",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Sword_Regular_B",
+  "loop": false,
+  "weight": 1.0
+ },
+ {
+  "name": "sword_c_heavy",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Sword_Regular_C",
+  "loop": false,
+  "weight": 1.0
+ },
+ {
+  "name": "sword_attack_heavy",
+  "kind": "glb",
+  "map": "ual1",
+  "file": "$UAL1",
+  "action": "Sword_Attack_RM",
+  "loop": false,
+  "weight": 1.0
+ },
+ {
+  "name": "shield_bash_heavy",
+  "kind": "glb",
+  "map": "ual2",
+  "file": "$UAL2",
+  "action": "Shield_OneShot",
+  "loop": false,
+  "weight": 1.0
+ }
+]

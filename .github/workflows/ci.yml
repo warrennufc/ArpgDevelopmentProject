@@ -37,6 +37,21 @@ jobs:
           git diff --exit-code data/items
           test -z "$(git status --porcelain --untracked-files=all data/items)"
 
+  tools:
+    name: Animation tool tests (Python, no Blender)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          lfs: true # the tests measure the shipped clip libraries
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install pytest
+        run: pip install pytest
+      - name: pytest
+        run: python -m pytest -q tools/animation/tests
+
   test:
     name: Import, unit tests and smoke run (headless)
     runs-on: ubuntu-latest

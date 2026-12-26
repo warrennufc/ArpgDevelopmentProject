@@ -39,6 +39,9 @@ func step(delta: float, distance: float) -> State:
 		State.CHASE:
 			if distance <= attack_range:
 				_enter(State.WINDUP)
+			elif distance == INF:
+				# Nobody left to chase: the target died or is gone.
+				_enter(State.IDLE)
 		State.WINDUP:
 			_timer -= delta
 			if _timer <= 0.0:

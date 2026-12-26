@@ -4,16 +4,23 @@ extends CharacterBody3D
 ##
 ## Two control schemes: WASD with the hero facing the mouse cursor (default),
 ## or click to move. Movement maths lives in small static functions so it can
-## be unit tested without a running scene.
+## be unit tested without a running scene. Dodge rules are in [PlayerDodge],
+## swings in [PlayerAttack], hits and death in [PlayerVitals], and the drawn
+## body, which only watches, in [HeroModel].
 
 ## Emitted when the player starts or stops moving.
 signal moving_changed(is_moving: bool)
+## A dodge began on this tick.
+signal dodged(data: DodgeData)
 
 enum ControlScheme { WASD_MOUSE_AIM, CLICK_TO_MOVE }
 
 const MOVE_ACTIONS: Array[StringName] = [
-	&"move_up", &"move_down", &"move_left", &"move_right", &"move_to_cursor"
+	&"move_up", &"move_down", &"move_left", &"move_right", &"move_to_cursor", &"attack_primary"
 ]
+const KEY_ACTIONS: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right"]
+## Physics layer of enemies, which a dodge passes through.
+const ENEMY_LAYER := 3
 
 @export var control_scheme := ControlScheme.WASD_MOUSE_AIM
 ## Base run speed in m/s. Gear, passives and buffs add to it through [member stats].
@@ -38,16 +45,40 @@ const MOVE_ACTIONS: Array[StringName] = [
 @export var arrive_distance: float = 0.2
 ## Seconds the ground marker stays where the player clicked to move.
 @export var click_marker_time: float = 0.4
+## The class's dodge on Space.
+@export var dodge_data: DodgeData = preload("res://data/dodges/warrior_leap.tres")
 
 ## Movement speed bonuses and slows. Never write move_speed from outside.
 var stats := MovementStats.new()
+var dodge := PlayerDodge.new()
+## Velocity the player is asking for this tick; ZERO for none. The body reads it.
+var wish_velocity := Vector3.ZERO
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 var _move_target: Vector3
 var _has_move_target := false
 var _was_moving := false
 
+## Mob the cursor is on this tick.
+var _hovered: Node3D
+var _attack_held := false
+## The button went down on an enemy, so it won't walk until it is let go.
+var _clicked_enemy := false
+## The click on the locked enemy has not brought a swing yet.
+var _click_waits := false
+## A dodge ran since the enemy was locked, so its end decides about the click.
+var _locked_in_dodge := false
+
 @onready var health: Health = get_node_or_null("Health")
+@onready var model: HeroModel = $Hero
+@onready var attack: PlayerAttack = $Attack
+@onready var vitals: PlayerVitals = $Vitals
+
+
+func _ready() -> void:
+	# Input is read before anything can hit the hero, so a dodge pressed on the
+	# tick of a blow wins.
+	process_physics_priority = -10
 
 
 func _notification(what: int) -> void:
@@ -56,24 +87,246 @@ func _notification(what: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var cursor: Variant = _cursor_ground_point()
-	if control_scheme == ControlScheme.CLICK_TO_MOVE:
-		if cursor != null and Input.is_action_pressed("move_to_cursor"):
-			set_move_target(cursor)
-			if Input.is_action_just_pressed("move_to_cursor"):
-				# Mark where the hero will stop, which is the click unless it
-				# was off the walkable ground.
-				spawn_click_marker(_move_target)
+	dodge.advance(delta)
+	vitals.advance(delta)
+	wish_velocity = Vector3.ZERO
+	if vitals.is_down():
+		_step(Vector3.ZERO, delta)
+		move_and_slide()
+		return
 
+	var cursor: Variant = _cursor_ground_point()
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var direction := IsometricCamera.screen_to_world_direction(input, camera_yaw_degrees)
-	_step(direction, delta)
-	move_and_slide()
+	_hovered = _mob_under_cursor()
+	var aim := -global_basis.z
+	if cursor != null:
+		aim = _flat_direction((cursor as Vector3) - global_position, aim)
 
-	var aim := Vector3.ZERO
-	if control_scheme == ControlScheme.WASD_MOUSE_AIM and cursor != null:
-		aim = (cursor as Vector3) - global_position
-	update_facing(aim, delta)
+	if Input.is_action_just_pressed("dodge"):
+		start_dodge(_dodge_direction(direction, aim), delta)
+	var attacking := _read_attack(cursor, aim, delta)
+	if control_scheme == ControlScheme.CLICK_TO_MOVE:
+		_read_click(cursor, attacking)
+	if dodge.is_running():
+		_dodge_step(delta)
+		return
+
+	var walks := _may_walk(direction, delta)
+	attack.step(delta, _attack_held, attack.aim_toward(global_position + aim))
+	_step(direction if walks else Vector3.ZERO, delta, walks)
+	move_and_slide()
+	_stop_passing_through()
+	if walks and (direction != Vector3.ZERO or _has_move_target):
+		wish_velocity = _wish(direction)
+	if wish_velocity != Vector3.ZERO or attack.swing.is_busy():
+		model.reactions.cancel_stagger()
+	model.reactions.flinch_head_only = attack.is_winding_up()
+
+	if attack.is_winding_up():
+		# Attacks face their target at once, with no smoothing (spec 0003).
+		rotation.y = facing_yaw(attack.swing_aim)
+	else:
+		var look := control_scheme == ControlScheme.WASD_MOUSE_AIM and cursor != null
+		update_facing(aim if look else Vector3.ZERO, delta)
+
+
+## Dodges toward a ground direction. False while the last one still cools down.
+func start_dodge(direction: Vector3, delta: float) -> bool:
+	if not dodge.is_ready() or vitals.is_down():
+		return false
+	var path := model.play_dodge(dodge_data, direction)
+	if path == null:
+		return false
+	dodge.start(dodge_data, path, delta)
+	# The tick that reads the press is the dodge's first.
+	dodge.advance(delta)
+	# Swings may start again on the tick control returns, so not one later.
+	attack.swing.request_dodge(dodge.control_returns() - delta)
+	clear_move_target()
+	if not Input.is_action_pressed("move_to_cursor"):
+		attack.target = null
+	velocity = Vector3.ZERO
+	set_collision_mask_value(ENEMY_LAYER, false)
+	dodged.emit(dodge_data)
+	return true
+
+
+## Takes a blow from an attacker standing at from_position.
+func take_hit(amount: float, from_position: Vector3, heavy := false) -> bool:
+	return vitals.take_hit(amount, from_position, heavy)
+
+
+## True when no move, attack or dodge is running or asked for.
+func is_idle() -> bool:
+	return (
+		wish_velocity == Vector3.ZERO
+		and not _has_move_target
+		and not _attack_held
+		and not dodge.is_running()
+		and not attack.swing.is_busy()
+	)
+
+
+## One tick of a dodge: the rule moves the hero, walls still stop them.
+func _dodge_step(delta: float) -> void:
+	attack.step(delta, false, Vector3.ZERO)
+	rotation.y = facing_yaw(dodge.direction())
+	var step := dodge.direction() * dodge.step()
+	if dodge.teleports():
+		if step != Vector3.ZERO:
+			var goal := reachable_point(global_position + step)
+			move_and_collide(Vector3(goal.x, global_position.y, goal.z) - global_position)
+			reset_physics_interpolation()
+	else:
+		velocity = step / delta
+		move_and_slide()
+		# The run builds up again from nothing (spec 0001).
+		velocity = Vector3.ZERO
+	model.sound_dodge(dodge.tick * delta)
+	if dodge.lands_now() and dodge.data.landing_radius > 0.0:
+		_push_small_enemies()
+
+
+func _push_small_enemies() -> void:
+	for mob in MeleeAim.living(get_tree()):
+		var close := MeleeAim.edge_distance(global_position, mob) <= dodge.data.landing_radius
+		if close and mob.has_method(&"push_away"):
+			mob.call(&"push_away", global_position, dodge.data.landing_push)
+
+
+## Where a dodge goes: the held movement keys, or else the cursor. Click to
+## move always dodges to the cursor.
+func _dodge_direction(keys: Vector3, aim: Vector3) -> Vector3:
+	if control_scheme == ControlScheme.WASD_MOUSE_AIM and keys != Vector3.ZERO:
+		return keys.normalized()
+	return aim
+
+
+## Reads the attack button. True when this tick's click is meant for an enemy.
+func _read_attack(cursor: Variant, aim: Vector3, delta: float) -> bool:
+	var pressed := Input.is_action_just_pressed("attack_primary")
+	var down := Input.is_action_pressed("attack_primary")
+	if not MeleeAim.is_alive(attack.target):
+		attack.target = null
+	if control_scheme == ControlScheme.WASD_MOUSE_AIM:
+		_attack_held = down
+		var at: Vector3 = cursor if cursor != null else global_position + aim
+		if pressed or (down and not attack.is_winding_up()):
+			attack.target = MeleeAim.pick(
+				global_position, at, _hovered, attack.data.attack_range, MeleeAim.living(get_tree())
+			)
+		if pressed or (down and attack.wants_repeat()):
+			attack.swing.press(attack.aim_toward(at))
+		return false
+	return _read_enemy_click(pressed, down, delta)
+
+
+## Click to move: a click on an enemy walks into reach, then swings. Held, it
+## keeps to that enemy until they die or the button comes up.
+func _read_enemy_click(pressed: bool, down: bool, delta: float) -> bool:
+	if pressed:
+		attack.target = _hovered
+		_clicked_enemy = _hovered != null
+		_click_waits = _clicked_enemy
+	_attack_held = down and attack.target != null
+	if attack.target == null:
+		_locked_in_dodge = false
+		# Never stroll onto a corpse because the button is still down.
+		return _clicked_enemy and down
+	if dodge.is_running():
+		_locked_in_dodge = true
+		if pressed:
+			# The swing's own buffer decides if this click outlives the dodge.
+			attack.swing.press(attack.aim_toward(attack.target.global_position))
+		return true
+	if _locked_in_dodge:
+		_locked_in_dodge = false
+		_click_waits = pressed or not attack.swing.may_move(delta)
+		attack.swing.drop_presses()
+		if not _click_waits and not down:
+			attack.target = null
+			return false
+	if attack.in_reach(attack.target):
+		_has_move_target = false
+		if _click_waits or attack.wants_repeat():
+			attack.swing.press(attack.aim_toward(attack.target.global_position))
+			_click_waits = false
+		if not down and (attack.swing.is_busy() or attack.swing.has_buffered_press()):
+			# A single click is one swing, which keeps its own aim.
+			attack.target = null
+	else:
+		_attack_held = false
+		if not attack.is_winding_up():
+			set_move_target(attack.target.global_position)
+	return true
+
+
+## Forgets every order given: enemy, presses and destination (death).
+func forget_orders() -> void:
+	attack.target = null
+	attack.swing.reset()
+	_attack_held = false
+	_clicked_enemy = false
+	_click_waits = false
+	_locked_in_dodge = false
+	_has_move_target = false
+
+
+func _read_click(cursor: Variant, attacking: bool) -> void:
+	if attacking or cursor == null or not Input.is_action_pressed("move_to_cursor"):
+		return
+	set_move_target(cursor)
+	if Input.is_action_just_pressed("move_to_cursor"):
+		attack.swing.request_move(true)
+		# Mark where the hero will stop, which is the click unless it
+		# was off the walkable ground.
+		spawn_click_marker(_move_target)
+
+
+## Whether the hero walks this tick, once all input is read (spec 0002: rooted
+## in the wind-up; moving cuts recovery short unless the attack is held).
+func _may_walk(keys: Vector3, delta: float) -> bool:
+	var fresh := KEY_ACTIONS.any(
+		func(action: StringName) -> bool: return Input.is_action_just_pressed(action)
+	)
+	if fresh or ((keys != Vector3.ZERO or _has_move_target) and not _attack_held):
+		attack.swing.request_move(fresh)
+	elif attack.swing.is_busy():
+		return false
+	return attack.swing.may_move(delta)
+
+
+func _wish(keys: Vector3) -> Vector3:
+	var way := keys
+	if way == Vector3.ZERO:
+		way = direction_to_target(global_position, _move_target, arrive_distance)
+	return way * get_effective_move_speed()
+
+
+## Enemies are solid again once the hero stands clear of them.
+func _stop_passing_through() -> void:
+	if get_collision_mask_value(ENEMY_LAYER):
+		return
+	for mob in MeleeAim.living(get_tree()):
+		if MeleeAim.edge_distance(global_position, mob) < 0.42:
+			return
+	set_collision_mask_value(ENEMY_LAYER, true)
+
+
+func _mob_under_cursor() -> Node3D:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return null
+	var mouse := get_viewport().get_mouse_position()
+	return MeleeAim.hovered(
+		cam.project_ray_origin(mouse), cam.project_ray_normal(mouse), MeleeAim.living(get_tree())
+	)
+
+
+static func _flat_direction(to: Vector3, fallback: Vector3) -> Vector3:
+	var flat := Vector3(to.x, 0.0, to.z)
+	return flat.normalized() if flat.length() > 0.01 else fallback
 
 
 ## Turns the hero toward aim (WASD + aim) or its movement (click to move).
@@ -96,11 +349,12 @@ func spawn_click_marker(point: Vector3) -> ClickMarker:
 
 ## One movement step without move_and_slide, so tests can drive it.
 ## wasd_direction is the world-space keyboard direction (ZERO for none).
-func _step(wasd_direction: Vector3, delta: float) -> void:
+## walks is false while an attack roots the hero; a clicked destination waits.
+func _step(wasd_direction: Vector3, delta: float, walks := true) -> void:
 	var direction := wasd_direction
 	if direction != Vector3.ZERO:
 		_has_move_target = false
-	elif _has_move_target:
+	elif _has_move_target and walks:
 		direction = direction_to_target(global_position, _move_target, arrive_distance)
 		if direction == Vector3.ZERO:
 			_has_move_target = false
@@ -109,7 +363,7 @@ func _step(wasd_direction: Vector3, delta: float) -> void:
 
 	var speed := get_effective_move_speed()
 	var factor := speed / move_speed if move_speed > 0.0 else 1.0
-	if _has_move_target:
+	if _has_move_target and walks:
 		var remaining := global_position.distance_to(_move_target) - arrive_distance
 		speed = arrival_speed(speed, remaining, deceleration * factor)
 	var planar := compute_planar_velocity(
@@ -196,13 +450,16 @@ func clear_move_target() -> void:
 	_has_move_target = false
 
 
-## Lets go of every movement action and destination, so the hero stops.
+## Lets go of every movement and attack button, enemy and destination, so the
+## hero stops.
 ## Called when the window loses focus.
 func release_movement_input() -> void:
 	for action in MOVE_ACTIONS:
 		if InputMap.has_action(action):
 			Input.action_release(action)
 	_has_move_target = false
+	if attack != null:
+		attack.target = null
 
 
 func _cursor_ground_point() -> Variant:

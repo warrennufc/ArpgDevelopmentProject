@@ -14,7 +14,13 @@ Milestone 0, groundwork. The prototype has an isometric camera that follows a pl
 2. Clone this repository and open `project.godot` in Godot.
 3. Press **F5** to run the main scene.
 
-**Controls:** WASD or arrow keys to move; the hero always faces the mouse cursor. The other control scheme, click to move (hold left click to walk to the cursor), is picked with Player > Control Scheme in the inspector until the settings screen (#21) lands. The camera is fixed: no zoom or rotation.
+**Controls:** both schemes attack with the left mouse button and dodge with Space (3 s cooldown).
+
+- *WASD and mouse aim:* WASD or arrow keys move, the hero faces the cursor, left click or hold swings at it. Space dodges the way you move, or to the cursor when standing.
+- *Click to move:* left click or hold on the ground walks there; on an enemy the hero walks into reach and swings. Space dodges to the cursor.
+- *Prototype keys, until there are class and settings screens (#21):* Tab swaps the two schemes; 1, 2 and 3 pick the Warrior's Leap, the Ranger's Dash and the Mage's Blink.
+
+The camera is fixed: no zoom or rotation.
 
 ## Running the tests
 

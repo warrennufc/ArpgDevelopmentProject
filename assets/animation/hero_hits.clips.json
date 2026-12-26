@@ -1,0 +1,1447 @@
+{
+ "death_back": {
+  "additive": false,
+  "bones": [
+   "Chest",
+   "Head",
+   "Hips",
+   "LeftElbowHalf",
+   "LeftFoot",
+   "LeftHand",
+   "LeftIndexDistal",
+   "LeftIndexIntermediate",
+   "LeftIndexProximal",
+   "LeftKneeHalf",
+   "LeftLittleDistal",
+   "LeftLittleIntermediate",
+   "LeftLittleProximal",
+   "LeftLowerArm",
+   "LeftLowerLeg",
+   "LeftMiddleDistal",
+   "LeftMiddleIntermediate",
+   "LeftMiddleProximal",
+   "LeftRingDistal",
+   "LeftRingIntermediate",
+   "LeftRingProximal",
+   "LeftShoulder",
+   "LeftThumbDistal",
+   "LeftThumbMetacarpal",
+   "LeftThumbProximal",
+   "LeftToes",
+   "LeftUpperArm",
+   "LeftUpperLeg",
+   "LeftWristHalf",
+   "Neck",
+   "RightElbowHalf",
+   "RightFoot",
+   "RightHand",
+   "RightIndexDistal",
+   "RightIndexIntermediate",
+   "RightIndexProximal",
+   "RightKneeHalf",
+   "RightLittleDistal",
+   "RightLittleIntermediate",
+   "RightLittleProximal",
+   "RightLowerArm",
+   "RightLowerLeg",
+   "RightMiddleDistal",
+   "RightMiddleIntermediate",
+   "RightMiddleProximal",
+   "RightRingDistal",
+   "RightRingIntermediate",
+   "RightRingProximal",
+   "RightShoulder",
+   "RightThumbDistal",
+   "RightThumbMetacarpal",
+   "RightThumbProximal",
+   "RightToes",
+   "RightUpperArm",
+   "RightUpperLeg",
+   "RightWristHalf",
+   "Spine",
+   "UpperChest"
+  ],
+  "duration": 1.1,
+  "fps": 60,
+  "frame1_displacement": 0.1615,
+  "frames": 67,
+  "from": "back",
+  "kind": "death",
+  "largest_rest_gap": 0.0008,
+  "loop": false,
+  "max_floor_penetration": 0.0405,
+  "max_planted_slide": 0.0,
+  "native_speed": null,
+  "planted_frames": {
+   "l": [
+    [
+     0,
+     12
+    ]
+   ],
+   "r": [
+    [
+     0,
+     12
+    ]
+   ]
+  },
+  "rest_offset": [
+   -0.02,
+   0.0,
+   -0.86
+  ],
+  "sound_events": [
+   {
+    "frame": 1,
+    "marker": "effort",
+    "time": 0.0167
+   },
+   {
+    "frame": 22,
+    "marker": "land",
+    "time": 0.3667
+   },
+   {
+    "frame": 32,
+    "marker": "body:fall",
+    "time": 0.5333
+   }
+  ],
+  "source": "UAL1 Jump_Land + Hit_Chest + Swim_Fwd_Loop, UAL2 LayToIdle (arm); kneeling legs solved",
+  "start_frame": 1
+ },
+ "death_front": {
+  "additive": false,
+  "bones": [
+   "Chest",
+   "Head",
+   "Hips",
+   "LeftElbowHalf",
+   "LeftFoot",
+   "LeftHand",
+   "LeftIndexDistal",
+   "LeftIndexIntermediate",
+   "LeftIndexProximal",
+   "LeftKneeHalf",
+   "LeftLittleDistal",
+   "LeftLittleIntermediate",
+   "LeftLittleProximal",
+   "LeftLowerArm",
+   "LeftLowerLeg",
+   "LeftMiddleDistal",
+   "LeftMiddleIntermediate",
+   "LeftMiddleProximal",
+   "LeftRingDistal",
+   "LeftRingIntermediate",
+   "LeftRingProximal",
+   "LeftShoulder",
+   "LeftThumbDistal",
+   "LeftThumbMetacarpal",
+   "LeftThumbProximal",
+   "LeftToes",
+   "LeftUpperArm",
+   "LeftUpperLeg",
+   "LeftWristHalf",
+   "Neck",
+   "RightElbowHalf",
+   "RightFoot",
+   "RightHand",
+   "RightIndexDistal",
+   "RightIndexIntermediate",
+   "RightIndexProximal",
+   "RightKneeHalf",
+   "RightLittleDistal",
+   "RightLittleIntermediate",
+   "RightLittleProximal",
+   "RightLowerArm",
+   "RightLowerLeg",
+   "RightMiddleDistal",
+   "RightMiddleIntermediate",
+   "RightMiddleProximal",
+   "RightRingDistal",
+   "RightRingIntermediate",
+   "RightRingProximal",
+   "RightShoulder",
+   "RightThumbDistal",
+   "RightThumbMetacarpal",
+   "RightThumbProximal",
+   "RightToes",
+   "RightUpperArm",
+   "RightUpperLeg",
+   "RightWristHalf",
+   "Spine",
+   "UpperChest"
+  ],
+  "duration": 1.2,
+  "fps": 60,
+  "frame1_displacement": 0.1599,
+  "frames": 73,
+  "from": "front",
+  "kind": "death",
+  "largest_rest_gap": 0.0006,
+  "loop": false,
+  "max_floor_penetration": 0.0394,
+  "max_planted_slide": 0.0,
+  "native_speed": null,
+  "planted_frames": {
+   "l": [
+    [
+     0,
+     11
+    ]
+   ],
+   "r": [
+    [
+     0,
+     11
+    ]
+   ]
+  },
+  "rest_offset": [
+   -0.1294,
+   0.0,
+   0.4116
+  ],
+  "sound_events": [
+   {
+    "frame": 1,
+    "marker": "effort",
+    "time": 0.0167
+   },
+   {
+    "frame": 30,
+    "marker": "land",
+    "time": 0.5
+   },
+   {
+    "frame": 37,
+    "marker": "body:fall",
+    "time": 0.6167
+   }
+  ],
+  "source": "UAL1 Death01 + Hit_Chest, UAL2 LayToIdle (arm)",
+  "start_frame": 1
+ },
+ "death_left": {
+  "additive": false,
+  "bones": [
+   "Chest",
+   "Head",
+   "Hips",
+   "LeftElbowHalf",
+   "LeftFoot",
+   "LeftHand",
+   "LeftIndexDistal",
+   "LeftIndexIntermediate",
+   "LeftIndexProximal",
+   "LeftKneeHalf",
+   "LeftLittleDistal",
+   "LeftLittleIntermediate",
+   "LeftLittleProximal",
+   "LeftLowerArm",
+   "LeftLowerLeg",
+   "LeftMiddleDistal",
+   "LeftMiddleIntermediate",
+   "LeftMiddleProximal",
+   "LeftRingDistal",
+   "LeftRingIntermediate",
+   "LeftRingProximal",
+   "LeftShoulder",
+   "LeftThumbDistal",
+   "LeftThumbMetacarpal",
+   "LeftThumbProximal",
+   "LeftToes",
+   "LeftUpperArm",
+   "LeftUpperLeg",
+   "LeftWristHalf",
+   "Neck",
+   "RightElbowHalf",
+   "RightFoot",
+   "RightHand",
+   "RightIndexDistal",
+   "RightIndexIntermediate",
+   "RightIndexProximal",
+   "RightKneeHalf",
+   "RightLittleDistal",
+   "RightLittleIntermediate",
+   "RightLittleProximal",
+   "RightLowerArm",
+   "RightLowerLeg",
+   "RightMiddleDistal",
+   "RightMiddleIntermediate",
+   "RightMiddleProximal",
+   "RightRingDistal",
+   "RightRingIntermediate",
+   "RightRingProximal",
+   "RightShoulder",
+   "RightThumbDistal",
+   "RightThumbMetacarpal",
+   "RightThumbProximal",
+   "RightToes",
+   "RightUpperArm",
+   "RightUpperLeg",
+   "RightWristHalf",
+   "Spine",
+   "UpperChest"
+  ],
+  "duration": 1.2333,
+  "fps": 60,
+  "frame1_displacement": 0.1475,
+  "frames": 75,
+  "from": "left",
+  "kind": "death",
+  "largest_rest_gap": 0.0006,
+  "loop": false,
+  "max_floor_penetration": 0.0394,
+  "max_planted_slide": 0.0,
+  "native_speed": null,
+  "planted_frames": {
+   "l": [
+    [
+     0,
+     12
+    ]
+   ],
+   "r": [
+    [
+     0,
+     1
+    ],
+    [
+     11,
+     12
+    ]
+   ]
+  },
+  "rest_offset": [
+   0.4697,
+   0.0,
+   0.1857
+  ],
+  "sound_events": [
+   {
+    "frame": 1,
+    "marker": "effort",
+    "time": 0.0167
+   },
+   {
+    "frame": 11,
+    "marker": "foot:r",
+    "time": 0.1833
+   },
+   {
+    "frame": 31,
+    "marker": "land",
+    "time": 0.5167
+   },
+   {
+    "frame": 38,
+    "marker": "body:fall",
+    "time": 0.6333
+   }
+  ],
+  "source": "UAL1 Death01 + Hit_Chest, UAL2 LayToIdle (arm); steps 100STYLE Neutral_SR",
+  "start_frame": 1
+ },
+ "death_right": {
+  "additive": false,
+  "bones": [
+   "Chest",
+   "Head",
+   "Hips",
+   "LeftElbowHalf",
+   "LeftFoot",
+   "LeftHand",
+   "LeftIndexDistal",
+   "LeftIndexIntermediate",
+   "LeftIndexProximal",
+   "LeftKneeHalf",
+   "LeftLittleDistal",
+   "LeftLittleIntermediate",
+   "LeftLittleProximal",
+   "LeftLowerArm",
+   "LeftLowerLeg",
+   "LeftMiddleDistal",
+   "LeftMiddleIntermediate",
+   "LeftMiddleProximal",
+   "LeftRingDistal",
+   "LeftRingIntermediate",
+   "LeftRingProximal",
+   "LeftShoulder",
+   "LeftThumbDistal",
+   "LeftThumbMetacarpal",
+   "LeftThumbProximal",
+   "LeftToes",
+   "LeftUpperArm",
+   "LeftUpperLeg",
+   "LeftWristHalf",
+   "Neck",
+   "RightElbowHalf",
+   "RightFoot",
+   "RightHand",
+   "RightIndexDistal",
+   "RightIndexIntermediate",
+   "RightIndexProximal",
+   "RightKneeHalf",
+   "RightLittleDistal",
+   "RightLittleIntermediate",
+   "RightLittleProximal",
+   "RightLowerArm",
+   "RightLowerLeg",
+   "RightMiddleDistal",
+   "RightMiddleIntermediate",
+   "RightMiddleProximal",
+   "RightRingDistal",
+   "RightRingIntermediate",
+   "RightRingProximal",
+   "RightShoulder",
+   "RightThumbDistal",
+   "RightThumbMetacarpal",
+   "RightThumbProximal",
+   "RightToes",
+   "RightUpperArm",
+   "RightUpperLeg",
+   "RightWristHalf",
+   "Spine",
+   "UpperChest"
+  ],
+  "duration": 1.2333,
+  "fps": 60,
+  "frame1_displacement": 0.1506,
+  "frames": 75,
+  "from": "right",
+  "kind": "death",
+  "largest_rest_gap": 0.0006,
+  "loop": false,
+  "max_floor_penetration": 0.04,
+  "max_planted_slide": 0.0,
+  "native_speed": null,
+  "planted_frames": {
+   "l": [
+    [
+     0,
+     1
+    ],
+    [
+     11,
+     12
+    ]
+   ],
+   "r": [
+    [
+     0,
+     12
+    ]
+   ]
+  },
+  "rest_offset": [
+   -0.4814,
+   0.0,
+   0.1857
+  ],
+  "sound_events": [
+   {
+    "frame": 1,
+    "marker": "effort",
+    "time": 0.0167
+   },
+   {
+    "frame": 11,
+    "marker": "foot:l",
+    "time": 0.1833
+   },
+   {
+    "frame": 31,
+    "marker": "land",
+    "time": 0.5167
+   },
+   {
+    "frame": 38,
+    "marker": "body:fall",
+    "time": 0.6333
+   }
+  ],
+  "source": "UAL1 Death01 mirrored + Hit_Chest, UAL2 LayToIdle (arm); steps 100STYLE Neutral_SR",
+  "start_frame": 1
+ },
+ "flinch_back_a": {
+  "additive": true,
+  "bones": [
+   "Chest",
+   "Head",
+   "LeftElbowHalf",
+   "LeftHand",
+   "LeftLowerArm",
+   "LeftShoulder",
+   "LeftUpperArm",
+   "LeftWristHalf",
+   "Neck",
+   "RightElbowHalf",
+   "RightHand",
+   "RightLowerArm",
+   "RightShoulder",
+   "RightUpperArm",
+   "RightWristHalf",
+   "Spine",
+   "UpperChest"
+  ],
+  "duration": 0.4,
+  "fps": 60,
+  "frame1_displacement": 0.0987,
+  "frames": 25,
+  "from": "back",
+  "kind": "flinch",
+  "loop": false,
+  "native_speed": null,
+  "peak_frame": 4,
+  "peak_head_displacement": 0.2274,
+  "sound_events": [
+   {
+    "frame": 1,
+    "marker": "effort",
+    "time": 0.0167
+   }
+  ],
+  "source": "UAL1 Hit_Chest",
+  "start_frame": 1,
+  "variant": "a"
+ },
+ "flinch_back_b": {
+  "additive": true,
+  "bones": [
+   "Chest",
+   "Head",
+   "LeftElbowHalf",
+   "LeftHand",
+   "LeftLowerArm",
+   "LeftShoulder",
+   "LeftUpperArm",
+   "LeftWristHalf",
+   "Neck",
+   "RightElbowHalf",
+   "RightHand",
+   "RightLowerArm",
+   "RightShoulder",
+   "RightUpperArm",
+   "RightWristHalf",
+   "Spine",
+   "UpperChest"
+  ],
+  "duration": 0.3667,
+  "fps": 60,
+  "frame1_displacement": 0.1,
+  "frames": 23,
+  "from": "back",
+  "kind": "flinch",
+  "loop": false,
+  "native_speed": null,
+  "peak_frame": 4,
+  "peak_head_displacement": 0.2333,
+  "sound_events": [
+   {
+    "frame": 1,
+    "marker": "effort",
+    "time": 0.0167
+   }
+  ],
+  "source": "UAL1 Hit_Head + Hit_Chest",
+  "start_frame": 1,
+  "variant": "b"
+ },
+ "flinch_front_a": {
+  "additive": true,
+  "bones": [
+   "Chest",
+   "Head",
+   "LeftElbowHalf",
+   "LeftHand",
+   "LeftLowerArm",
+   "LeftShoulder",
+   "LeftUpperArm",
+   "LeftWristHalf",
+   "Neck",
+   "RightElbowHalf",
+   "RightHand",
+   "RightLowerArm",
+   "RightShoulder",
+   "RightUpperArm",
+   "RightWristHalf",
+   "Spine",
+   "UpperChest"
+  ],
+  "duration": 0.4,
+  "fps": 60,
+  "frame1_displacement": 0.0991,
+  "frames": 25,
+  "from": "front",
+  "kind": "flinch",
+  "loop": false,
+  "native_speed": null,
+  "peak_frame": 4,
+  "peak_head_displacement": 0.2296,
+  "sound_events": [
+   {
+    "frame": 1,
+    "marker": "effort",
+    "time": 0.0167
+   }
+  ],
+  "source": "UAL1 Hit_Chest",
+  "start_frame": 1,
+  "variant": "a"
+ },
+ "flinch_front_b": {
+  "additive": true,
+  "bones": [
+   "Chest",
+   "Head",
+   "LeftElbowHalf",
+   "LeftHand",
+   "LeftLowerArm",
+   "LeftShoulder",
+   "LeftUpperArm",
+   "LeftWristHalf",
+   "Neck",
+   "RightElbowHalf",
+   "RightHand",
+   "RightLowerArm",
+   "RightShoulder",
+   "RightUpperArm",
+   "RightWristHalf",
+   "Spine",
+   "UpperChest"
+  ],
+  "duration": 0.3667,
+  "fps": 60,
+  "frame1_displacement": 0.1004,
+  "frames": 23,
+  "from": "front",
+  "kind": "flinch",
+  "loop": false,
+  "native_speed": null,
+  "peak_frame": 4,
+  "peak_head_displacement": 0.2359,
+  "sound_events": [
+   {
+    "frame": 1,
+    "marker": "effort",
+    "time": 0.0167
+   }
+  ],
+  "source": "UAL1 Hit_Head + Hit_Chest",
+  "start_frame": 1,
+  "variant": "b"
+ },
+ "flinch_left_a": {
+  "additive": true,
+  "bones": [
+   "Chest",
+   "Head",
+   "LeftElbowHalf",
+   "LeftHand",
+   "LeftLowerArm",
+   "LeftShoulder",
+   "LeftUpperArm",
+   "LeftWristHalf",
+   "Neck",
+   "RightElbowHalf",
+   "RightHand",
+   "RightLowerArm",
+   "RightShoulder",
+   "RightUpperArm",
+   "RightWristHalf",
+   "Spine",
+   "UpperChest"
+  ],
+  "duration": 0.4,
+  "fps": 60,
+  "frame1_displacement": 0.0937,
+  "frames": 25,
+  "from": "left",
+  "kind": "flinch",
+  "loop": false,
+  "native_speed": null,
+  "peak_frame": 4,
+  "peak_head_displacement": 0.2161,
+  "sound_events": [
+   {
+    "frame": 1,
+    "marker": "effort",
+    "time": 0.0167
+   }
+  ],
+  "source": "UAL1 Hit_Chest",
+  "start_frame": 1,
+  "variant": "a"
+ },
+ "flinch_left_b": {
+  "additive": true,
+  "bones": [
+   "Chest",
+   "Head",
+   "LeftElbowHalf",
+   "LeftHand",
+   "LeftLowerArm",
+   "LeftShoulder",
+   "LeftUpperArm",
+   "LeftWristHalf",
+   "Neck",
+   "RightElbowHalf",
+   "RightHand",
+   "RightLowerArm",
+   "RightShoulder",
+   "RightUpperArm",
+   "RightWristHalf",
+   "Spine",
+   "UpperChest"
+  ],
+  "duration": 0.3667,
+  "fps": 60,
+  "frame1_displacement": 0.0949,
+  "frames": 23,
+  "from": "left",
+  "kind": "flinch",
+  "loop": false,
+  "native_speed": null,
+  "peak_frame": 4,
+  "peak_head_displacement": 0.2217,
+  "sound_events": [
+   {
+    "frame": 1,
+    "marker": "effort",
+    "time": 0.0167
+   }
+  ],
+  "source": "UAL1 Hit_Head + Hit_Chest",
+  "start_frame": 1,
+  "variant": "b"
+ },
+ "flinch_right_a": {
+  "additive": true,
+  "bones": [
+   "Chest",
+   "Head",
+   "LeftElbowHalf",
+   "LeftHand",
+   "LeftLowerArm",
+   "LeftShoulder",
+   "LeftUpperArm",
+   "LeftWristHalf",
+   "Neck",
+   "RightElbowHalf",
+   "RightHand",
+   "RightLowerArm",
+   "RightShoulder",
+   "RightUpperArm",
+   "RightWristHalf",
+   "Spine",
+   "UpperChest"
+  ],
+  "duration": 0.4,
+  "fps": 60,
+  "frame1_displacement": 0.094,
+  "frames": 25,
+  "from": "right",
+  "kind": "flinch",
+  "loop": false,
+  "native_speed": null,
+  "peak_frame": 4,
+  "peak_head_displacement": 0.2172,
+  "sound_events": [
+   {
+    "frame": 1,
+    "marker": "effort",
+    "time": 0.0167
+   }
+  ],
+  "source": "UAL1 Hit_Chest",
+  "start_frame": 1,
+  "variant": "a"
+ },
+ "flinch_right_b": {
+  "additive": true,
+  "bones": [
+   "Chest",
+   "Head",
+   "LeftElbowHalf",
+   "LeftHand",
+   "LeftLowerArm",
+   "LeftShoulder",
+   "LeftUpperArm",
+   "LeftWristHalf",
+   "Neck",
+   "RightElbowHalf",
+   "RightHand",
+   "RightLowerArm",
+   "RightShoulder",
+   "RightUpperArm",
+   "RightWristHalf",
+   "Spine",
+   "UpperChest"
+  ],
+  "duration": 0.3667,
+  "fps": 60,
+  "frame1_displacement": 0.0951,
+  "frames": 23,
+  "from": "right",
+  "kind": "flinch",
+  "loop": false,
+  "native_speed": null,
+  "peak_frame": 4,
+  "peak_head_displacement": 0.2228,
+  "sound_events": [
+   {
+    "frame": 1,
+    "marker": "effort",
+    "time": 0.0167
+   }
+  ],
+  "source": "UAL1 Hit_Head + Hit_Chest",
+  "start_frame": 1,
+  "variant": "b"
+ },
+ "stagger_back": {
+  "additive": false,
+  "bones": [
+   "Chest",
+   "Head",
+   "Hips",
+   "LeftElbowHalf",
+   "LeftFoot",
+   "LeftHand",
+   "LeftKneeHalf",
+   "LeftLowerArm",
+   "LeftLowerLeg",
+   "LeftShoulder",
+   "LeftToes",
+   "LeftUpperArm",
+   "LeftUpperLeg",
+   "LeftWristHalf",
+   "Neck",
+   "RightElbowHalf",
+   "RightFoot",
+   "RightHand",
+   "RightKneeHalf",
+   "RightLowerArm",
+   "RightLowerLeg",
+   "RightShoulder",
+   "RightToes",
+   "RightUpperArm",
+   "RightUpperLeg",
+   "RightWristHalf",
+   "Spine",
+   "UpperChest"
+  ],
+  "duration": 0.95,
+  "fps": 60,
+  "frame1_displacement": 0.1383,
+  "frames": 58,
+  "from": "back",
+  "kind": "stagger",
+  "loop": false,
+  "max_floor_penetration": 0.0408,
+  "max_planted_slide": 0.0,
+  "native_speed": null,
+  "peak_frame": 5,
+  "peak_head_displacement": 0.4744,
+  "planted_frames": {
+   "l": [
+    [
+     0,
+     13
+    ],
+    [
+     26,
+     57
+    ]
+   ],
+   "r": [
+    [
+     0,
+     1
+    ],
+    [
+     14,
+     57
+    ]
+   ]
+  },
+  "root_travel": {
+   "by_frame": [
+    0.0,
+    0.0352,
+    0.0696,
+    0.1033,
+    0.1361,
+    0.1681,
+    0.1992,
+    0.2296,
+    0.2592,
+    0.2879,
+    0.3158,
+    0.3429,
+    0.3692,
+    0.3946,
+    0.4192,
+    0.4429,
+    0.4658,
+    0.4879,
+    0.5091,
+    0.5295,
+    0.549,
+    0.5677,
+    0.5855,
+    0.6024,
+    0.6185,
+    0.6337,
+    0.648,
+    0.6614,
+    0.6739,
+    0.6855,
+    0.6962,
+    0.7059,
+    0.7148,
+    0.7227,
+    0.7296,
+    0.7356,
+    0.7406,
+    0.7445,
+    0.7475,
+    0.7493,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "distance": 0.75
+  },
+  "sound_events": [
+   {
+    "frame": 1,
+    "marker": "effort",
+    "time": 0.0167
+   },
+   {
+    "frame": 14,
+    "marker": "foot:r",
+    "time": 0.2333
+   },
+   {
+    "frame": 26,
+    "marker": "foot:l",
+    "time": 0.4333
+   }
+  ],
+  "source": "UAL2 Idle_Shield_Break, UAL1 Jump_Land (arms); steps 100STYLE Neutral_FR",
+  "start_frame": 1
+ },
+ "stagger_front": {
+  "additive": false,
+  "bones": [
+   "Chest",
+   "Head",
+   "Hips",
+   "LeftElbowHalf",
+   "LeftFoot",
+   "LeftHand",
+   "LeftKneeHalf",
+   "LeftLowerArm",
+   "LeftLowerLeg",
+   "LeftShoulder",
+   "LeftToes",
+   "LeftUpperArm",
+   "LeftUpperLeg",
+   "LeftWristHalf",
+   "Neck",
+   "RightElbowHalf",
+   "RightFoot",
+   "RightHand",
+   "RightKneeHalf",
+   "RightLowerArm",
+   "RightLowerLeg",
+   "RightShoulder",
+   "RightToes",
+   "RightUpperArm",
+   "RightUpperLeg",
+   "RightWristHalf",
+   "Spine",
+   "UpperChest"
+  ],
+  "duration": 0.95,
+  "fps": 60,
+  "frame1_displacement": 0.1357,
+  "frames": 58,
+  "from": "front",
+  "kind": "stagger",
+  "loop": false,
+  "max_floor_penetration": 0.0394,
+  "max_planted_slide": 0.0,
+  "native_speed": null,
+  "peak_frame": 11,
+  "peak_head_displacement": 0.502,
+  "planted_frames": {
+   "l": [
+    [
+     0,
+     11
+    ],
+    [
+     22,
+     57
+    ]
+   ],
+   "r": [
+    [
+     0,
+     1
+    ],
+    [
+     11,
+     23
+    ],
+    [
+     34,
+     57
+    ]
+   ]
+  },
+  "root_travel": {
+   "by_frame": [
+    0.0,
+    0.0329,
+    0.065,
+    0.0964,
+    0.127,
+    0.1569,
+    0.186,
+    0.2143,
+    0.2419,
+    0.2687,
+    0.2948,
+    0.32,
+    0.3445,
+    0.3683,
+    0.3912,
+    0.4134,
+    0.4348,
+    0.4554,
+    0.4752,
+    0.4942,
+    0.5124,
+    0.5299,
+    0.5465,
+    0.5623,
+    0.5773,
+    0.5914,
+    0.6048,
+    0.6173,
+    0.6289,
+    0.6398,
+    0.6497,
+    0.6589,
+    0.6671,
+    0.6745,
+    0.681,
+    0.6865,
+    0.6912,
+    0.6949,
+    0.6976,
+    0.6994,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "distance": 0.7
+  },
+  "sound_events": [
+   {
+    "frame": 1,
+    "marker": "effort",
+    "time": 0.0167
+   },
+   {
+    "frame": 11,
+    "marker": "foot:r",
+    "time": 0.1833
+   },
+   {
+    "frame": 22,
+    "marker": "foot:l",
+    "time": 0.3667
+   },
+   {
+    "frame": 34,
+    "marker": "foot:r",
+    "time": 0.5667
+   }
+  ],
+  "source": "UAL2 Idle_Shield_Break; steps 100STYLE Neutral_BR",
+  "start_frame": 1
+ },
+ "stagger_left": {
+  "additive": false,
+  "bones": [
+   "Chest",
+   "Head",
+   "Hips",
+   "LeftElbowHalf",
+   "LeftFoot",
+   "LeftHand",
+   "LeftKneeHalf",
+   "LeftLowerArm",
+   "LeftLowerLeg",
+   "LeftShoulder",
+   "LeftToes",
+   "LeftUpperArm",
+   "LeftUpperLeg",
+   "LeftWristHalf",
+   "Neck",
+   "RightElbowHalf",
+   "RightFoot",
+   "RightHand",
+   "RightKneeHalf",
+   "RightLowerArm",
+   "RightLowerLeg",
+   "RightShoulder",
+   "RightToes",
+   "RightUpperArm",
+   "RightUpperLeg",
+   "RightWristHalf",
+   "Spine",
+   "UpperChest"
+  ],
+  "duration": 0.95,
+  "fps": 60,
+  "frame1_displacement": 0.1321,
+  "frames": 58,
+  "from": "left",
+  "kind": "stagger",
+  "loop": false,
+  "max_floor_penetration": 0.0433,
+  "max_planted_slide": 0.0,
+  "native_speed": null,
+  "peak_frame": 11,
+  "peak_head_displacement": 0.4031,
+  "planted_frames": {
+   "l": [
+    [
+     0,
+     11
+    ],
+    [
+     22,
+     57
+    ]
+   ],
+   "r": [
+    [
+     0,
+     1
+    ],
+    [
+     11,
+     23
+    ],
+    [
+     33,
+     57
+    ]
+   ]
+  },
+  "root_travel": {
+   "by_frame": [
+    0.0,
+    0.0258,
+    0.0511,
+    0.0757,
+    0.0998,
+    0.1232,
+    0.1461,
+    0.1684,
+    0.1901,
+    0.2111,
+    0.2316,
+    0.2515,
+    0.2707,
+    0.2894,
+    0.3074,
+    0.3248,
+    0.3416,
+    0.3578,
+    0.3734,
+    0.3883,
+    0.4026,
+    0.4163,
+    0.4294,
+    0.4418,
+    0.4536,
+    0.4647,
+    0.4752,
+    0.485,
+    0.4942,
+    0.5027,
+    0.5105,
+    0.5177,
+    0.5242,
+    0.5299,
+    0.535,
+    0.5394,
+    0.5431,
+    0.546,
+    0.5481,
+    0.5495,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55
+   ],
+   "direction": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "distance": 0.55
+  },
+  "sound_events": [
+   {
+    "frame": 1,
+    "marker": "effort",
+    "time": 0.0167
+   },
+   {
+    "frame": 11,
+    "marker": "foot:r",
+    "time": 0.1833
+   },
+   {
+    "frame": 22,
+    "marker": "foot:l",
+    "time": 0.3667
+   },
+   {
+    "frame": 33,
+    "marker": "foot:r",
+    "time": 0.55
+   }
+  ],
+  "source": "UAL2 Idle_Shield_Break; steps 100STYLE Neutral_SR",
+  "start_frame": 1
+ },
+ "stagger_right": {
+  "additive": false,
+  "bones": [
+   "Chest",
+   "Head",
+   "Hips",
+   "LeftElbowHalf",
+   "LeftFoot",
+   "LeftHand",
+   "LeftKneeHalf",
+   "LeftLowerArm",
+   "LeftLowerLeg",
+   "LeftShoulder",
+   "LeftToes",
+   "LeftUpperArm",
+   "LeftUpperLeg",
+   "LeftWristHalf",
+   "Neck",
+   "RightElbowHalf",
+   "RightFoot",
+   "RightHand",
+   "RightKneeHalf",
+   "RightLowerArm",
+   "RightLowerLeg",
+   "RightShoulder",
+   "RightToes",
+   "RightUpperArm",
+   "RightUpperLeg",
+   "RightWristHalf",
+   "Spine",
+   "UpperChest"
+  ],
+  "duration": 0.95,
+  "fps": 60,
+  "frame1_displacement": 0.1309,
+  "frames": 58,
+  "from": "right",
+  "kind": "stagger",
+  "loop": false,
+  "max_floor_penetration": 0.0458,
+  "max_planted_slide": 0.0,
+  "native_speed": null,
+  "peak_frame": 5,
+  "peak_head_displacement": 0.4323,
+  "planted_frames": {
+   "l": [
+    [
+     0,
+     1
+    ],
+    [
+     11,
+     23
+    ],
+    [
+     33,
+     57
+    ]
+   ],
+   "r": [
+    [
+     0,
+     11
+    ],
+    [
+     22,
+     57
+    ]
+   ]
+  },
+  "root_travel": {
+   "by_frame": [
+    0.0,
+    0.0258,
+    0.0511,
+    0.0757,
+    0.0998,
+    0.1232,
+    0.1461,
+    0.1684,
+    0.1901,
+    0.2111,
+    0.2316,
+    0.2515,
+    0.2707,
+    0.2894,
+    0.3074,
+    0.3248,
+    0.3416,
+    0.3578,
+    0.3734,
+    0.3883,
+    0.4026,
+    0.4163,
+    0.4294,
+    0.4418,
+    0.4536,
+    0.4647,
+    0.4752,
+    0.485,
+    0.4942,
+    0.5027,
+    0.5105,
+    0.5177,
+    0.5242,
+    0.5299,
+    0.535,
+    0.5394,
+    0.5431,
+    0.546,
+    0.5481,
+    0.5495,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.55
+   ],
+   "direction": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "distance": 0.55
+  },
+  "sound_events": [
+   {
+    "frame": 1,
+    "marker": "effort",
+    "time": 0.0167
+   },
+   {
+    "frame": 11,
+    "marker": "foot:l",
+    "time": 0.1833
+   },
+   {
+    "frame": 22,
+    "marker": "foot:r",
+    "time": 0.3667
+   },
+   {
+    "frame": 33,
+    "marker": "foot:l",
+    "time": 0.55
+   }
+  ],
+  "source": "UAL2 Idle_Shield_Break; steps 100STYLE Neutral_SR",
+  "start_frame": 1
+ }
+}

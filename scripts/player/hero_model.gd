@@ -1,0 +1,159 @@
+class_name HeroModel
+extends Node3D
+## The hero's body in the game. Watches its Player and puts the drawn figure
+## where the player is this frame: walks, runs and turns, the class dodges, hits
+## and deaths, cloth and the sounds they make. Decides no rules.
+##
+## The body follows the player's interpolated place by itself (top level, with
+## engine interpolation off), so skeleton, eyes and planted feet share one clock.
+
+const BODY := preload("res://assets/models/castaway/castaway.glb")
+const LOCOMOTION := "res://assets/animation/hero_locomotion.glb"
+const DODGES := "res://assets/animation/hero_dodges.glb"
+const SETTINGS := preload("res://data/animation/hero_locomotion.tres")
+## A jump further than this between two frames is a teleport, not a run.
+const TELEPORT := 3.0
+## Tip of the nose on the rest pose: where breath leaves.
+const NOSE := Vector3(0.0, 1.69, 0.155)
+
+## Clips are read once and shared by every hero.
+static var _library: ClipLibrary
+
+var animator := HeroAnimator.new()
+var reactions := HitReactions.new()
+var bridge := AnimationSoundBridge.new()
+var skeleton: Skeleton3D
+
+var _player: Player
+var _body: Node3D
+var _clips := PosedClipSource.new()
+var _place := Vector3.ZERO
+var _nose_in_head := Vector3.ZERO
+var _breath: Node3D
+
+
+static func library() -> ClipLibrary:
+	if _library == null:
+		_library = ClipLibrary.open(LOCOMOTION)
+		_library.add(DODGES)
+		var sounds := SoundEventTable.from_clips(
+			ClipLibrary.read_json(DODGES.get_basename() + ".clips.json")
+		)
+		for clip: StringName in _library.clips:
+			sounds.install_clip(clip, _library.clip(clip).animation)
+	return _library
+
+
+func _ready() -> void:
+	_player = get_parent() as Player
+	top_level = true
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_body = BODY.instantiate()
+	add_child(_body)
+	PainterlyLook.apply(_body)
+	skeleton = _body.find_children("*", "Skeleton3D", true, false)[0]
+	# Hits first, so cloth swings with them.
+	skeleton.add_child(reactions)
+	skeleton.add_child(ClothRig.new())
+	animator.settings = SETTINGS
+	add_child(animator)
+	bridge.source = _clips
+	bridge.skeleton = skeleton
+	bridge.weapon = &"sparth"
+	add_child(bridge)
+	animator.foot_planted.connect(_on_foot_planted)
+	reactions.marker_reached.connect(_on_marker)
+	animator.setup(skeleton, library(), _player.global_position, _player.rotation.y)
+	_follow_nose()
+	snap()
+
+
+## Puts the body on the player at once, standing, with nothing left of before.
+func snap() -> void:
+	reactions.revive()
+	_place = _player.global_position
+	animator.reset(_place, _player.rotation.y)
+	_set_place(Transform3D(_player.global_basis, _place))
+
+
+func _process(delta: float) -> void:
+	var at := _player.global_transform
+	if _player.is_physics_interpolated_and_enabled():
+		at = _player.get_global_transform_interpolated()
+	var step := delta
+	var dodging := animator.state == HeroAnimator.State.DODGING
+	if dodging and _player.dodge.is_running():
+		# The drawn dodge follows the rule's ticks, so body and place agree.
+		var due := _player.dodge.drawn_seconds(Engine.get_physics_interpolation_fraction())
+		step = maxf(due - animator.dodge.seconds, 0.0)
+	elif not dodging and at.origin.distance_to(_place) > TELEPORT:
+		animator.reset(at.origin, at.basis.get_euler().y)
+	_place = at.origin
+	animator.advance(
+		step,
+		at.origin,
+		at.basis.get_euler().y,
+		_player.velocity,
+		_player.wish_velocity,
+		_player.control_scheme == Player.ControlScheme.WASD_MOUSE_AIM
+	)
+	_body.visible = not animator.is_hidden()
+	_set_place(at)
+	if _breath != null:
+		var head := skeleton.global_transform * skeleton.get_bone_global_pose(_head())
+		var forward := head.basis.z.normalized()
+		_breath.global_transform = Transform3D(Basis.looking_at(forward), head * _nose_in_head)
+
+
+## Starts the drawn dodge. The path it returns is what the rules count along.
+func play_dodge(data: DodgeData, direction: Vector3) -> HeroDodge:
+	reactions.cancel_stagger()
+	return animator.play_dodge(data.kind, direction, data.distance)
+
+
+## Tells the sounds which moment of a dodge or swing this tick is at.
+func show_clip(clip: StringName, animation: Animation, seconds: float) -> void:
+	_clips.show_clip(clip, animation, seconds)
+
+
+## The dodge's sounds for one tick, seconds after the press.
+func sound_dodge(seconds: float) -> void:
+	var start := 0.0
+	for part: StringName in HeroDodge.CLIPS[_player.dodge.data.kind]:
+		var clip := library().clip(part)
+		if seconds < start + clip.length:
+			show_clip(part, clip.animation, seconds - start)
+			return
+		start += clip.length
+
+
+func _set_place(at: Transform3D) -> void:
+	# Bodies face +Z and the player faces -Z. The bridge sits here too, and
+	# reads its walking speed from how this node moves.
+	global_transform = Transform3D(at.basis.orthonormalized().rotated(Vector3.UP, PI), at.origin)
+
+
+func _head() -> int:
+	return skeleton.find_bone("Head")
+
+
+## Moves the breath from its fixed point at mouth height onto the real head.
+func _follow_nose() -> void:
+	_breath = _player.get_node_or_null(^"BreathEmitter") as Node3D
+	if _breath != null:
+		_breath.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_nose_in_head = skeleton.get_bone_global_rest(_head()).affine_inverse() * NOSE
+
+
+func _on_foot_planted(side: int, at: Vector3) -> void:
+	if not reactions.is_full_body():
+		bridge.on_foot_planted(side, at)
+
+
+func _on_marker(marker: StringName) -> void:
+	# A stagger's catch-steps and a body's fall bring their own sounds.
+	if marker == &"foot:l" or marker == &"foot:r":
+		bridge.on_foot_planted(1 if marker == &"foot:r" else 0, _place)
+	elif marker == &"body:fall":
+		bridge.world_audio.play(&"body_fall", _place)
+		bridge.combat_audio.play(&"body_fall", _place)

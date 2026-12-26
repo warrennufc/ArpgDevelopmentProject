@@ -2,7 +2,8 @@ extends RefCounted
 ## Base class for unit tests. Test files live in tests/unit, are named
 ## test_*.gd, extend this script, and define methods starting with "test_".
 ## before_each()/after_each() run around every test. A test may use await
-## (for example `await tree.physics_frame`) to run the game for a few frames.
+## (for example `await tree.physics_frame`) to run the game for a few frames, and
+## so may before_each()/after_each().
 
 var tree: SceneTree
 ## One physics tick at the project rate (spec 0003: 120 Hz). Tests that step

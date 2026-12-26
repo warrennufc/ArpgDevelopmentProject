@@ -14,6 +14,8 @@ signal hit_taken(amount: float, from_position: Vector3)
 @export var reset_after: float = 4.0
 ## Rolling window for the DPS readout, in seconds.
 @export var dps_window: float = 5.0
+## Metres from its middle to its edge, for attacks aimed at it.
+@export var hit_radius: float = 0.35
 
 var meter := DamageMeter.new()
 var _clock: float = 0.0
@@ -35,12 +37,13 @@ func _physics_process(delta: float) -> void:
 
 
 ## Applies damage without ever killing the dummy.
-func take_hit(amount: float, from_position: Vector3 = Vector3.ZERO) -> void:
+func take_hit(amount: float, from_position := Vector3.ZERO, _heavy := false) -> void:
 	if amount <= 0.0:
 		return
 	meter.record(amount, _clock)
 	health.take_damage(minf(amount, health.life - 1.0))
 	hit_taken.emit(amount, from_position)
+	BodyFlash.on(self)
 
 
 ## Sustained damage per second over the last dps_window seconds.
