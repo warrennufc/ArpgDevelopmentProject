@@ -16,7 +16,7 @@ signal dodged(data: DodgeData)
 enum ControlScheme { WASD_MOUSE_AIM, CLICK_TO_MOVE }
 
 const MOVE_ACTIONS: Array[StringName] = [
-	&"move_up", &"move_down", &"move_left", &"move_right", &"move_to_cursor"
+	&"move_up", &"move_down", &"move_left", &"move_right", &"move_to_cursor", &"attack_primary"
 ]
 const KEY_ACTIONS: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right"]
 ## Physics layer of enemies, which a dodge passes through.
@@ -62,6 +62,8 @@ var _was_moving := false
 ## Mob the cursor is on this tick.
 var _hovered: Node3D
 var _attack_held := false
+## The button went down on an enemy, so it won't walk until it is let go.
+var _clicked_enemy := false
 
 @onready var health: Health = get_node_or_null("Health")
 @onready var model: HeroModel = $Hero
@@ -119,7 +121,7 @@ func _physics_process(delta: float) -> void:
 
 	if attack.is_winding_up():
 		# Attacks face their target at once, with no smoothing (spec 0003).
-		rotation.y = facing_yaw(attack.windup_aim())
+		rotation.y = facing_yaw(attack.swing_aim)
 	else:
 		var look := control_scheme == ControlScheme.WASD_MOUSE_AIM and cursor != null
 		update_facing(aim if look else Vector3.ZERO, delta)
@@ -217,18 +219,20 @@ func _read_attack(cursor: Variant, aim: Vector3) -> bool:
 	# keeps to that enemy until they die or the button comes up.
 	if pressed:
 		attack.target = _hovered
+		_clicked_enemy = _hovered != null
 	_attack_held = down and attack.target != null
 	if attack.target == null:
-		return false
+		# Never stroll onto a corpse because the button is still down.
+		return _clicked_enemy and down
 	if dodge.is_running():
 		return true
 	if attack.in_reach(attack.target):
 		_has_move_target = false
 		if pressed or attack.wants_repeat():
 			attack.swing.press(attack.aim_toward(attack.target.global_position))
-			if not down:
-				# A single click is one swing, which keeps its own aim.
-				attack.target = null
+		if not down and (attack.swing.is_busy() or attack.swing.has_buffered_press()):
+			# A single click is one swing, which keeps its own aim.
+			attack.target = null
 	else:
 		_attack_held = false
 		if not attack.is_winding_up():
@@ -413,13 +417,16 @@ func clear_move_target() -> void:
 	_has_move_target = false
 
 
-## Lets go of every movement action and destination, so the hero stops.
+## Lets go of every movement and attack button, enemy and destination, so the
+## hero stops.
 ## Called when the window loses focus.
 func release_movement_input() -> void:
 	for action in MOVE_ACTIONS:
 		if InputMap.has_action(action):
 			Input.action_release(action)
 	_has_move_target = false
+	if attack != null:
+		attack.target = null
 
 
 func _cursor_ground_point() -> Variant:

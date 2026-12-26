@@ -133,6 +133,8 @@ func test_death_finishes_once_in_a_long_frame() -> void:
 ## the usual one.
 func _over_ticks(scene: String, velocity: Vector3, rate: int) -> Array:
 	var mover := Node3D.new()
+	# The ticks here are made by hand, so the engine must not blend them too.
+	mover.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	tree.root.add_child(mover)
 	var creature: ProceduralCreature = (load(scene) as PackedScene).instantiate()
 	mover.add_child(creature)

@@ -32,5 +32,5 @@ static func _white() -> StandardMaterial3D:
 		_paint = StandardMaterial3D.new()
 		_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_paint.albedo_color = Color(1.0, 1.0, 1.0, 0.75)
+		_paint.albedo_color = Color(1.0, 1.0, 1.0, 0.45)
 	return _paint

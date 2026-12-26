@@ -18,7 +18,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if key.keycode == KEY_TAB:
 		player.release_movement_input()
-		player.attack.target = null
 		player.control_scheme = (1 - player.control_scheme) as Player.ControlScheme
 	elif key.keycode >= KEY_1 and key.keycode <= KEY_3:
 		player.dodge_data = DODGES[key.keycode - KEY_1]

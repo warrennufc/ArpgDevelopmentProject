@@ -5,17 +5,17 @@
 [ext_resource type="PackedScene" path="res://scenes/world/mobs/shellback_crab.tscn" id="3_body"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
-radius = 0.75
-height = 1.6
+radius = 0.9
+height = 1.9
 
 [node name="ShellbackCrabMob" type="CharacterBody3D" groups=["mobs"]]
 collision_layer = 4
 collision_mask = 7
 script = ExtResource("1_mob")
-hit_radius = 0.75
+hit_radius = 0.9
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
 shape = SubResource("CapsuleShape3D_body")
 
 [node name="Health" type="Node" parent="."]

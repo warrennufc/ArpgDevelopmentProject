@@ -18,11 +18,12 @@ const WHOOSH_LEAD := 0.07
 var swing: BasicAttack
 ## Enemy a swing or a click is locked on, while there is one.
 var target: Node3D
+## Direction of the last swing, which the hero keeps facing until it lands.
+var swing_aim := Vector3.FORWARD
 
 var _player: Player
 ## Seconds since the last swing began: holding never beats the full cadence.
 var _since_start := INF
-var _aim := Vector3.FORWARD
 var _sound := Animation.new()
 var _arc: MeshInstance3D
 var _arc_left := 0.0
@@ -56,11 +57,6 @@ func aim_toward(cursor: Vector3) -> Vector3:
 	return Vector3(to.x, 0.0, to.z).normalized()
 
 
-## Where the hero faces through a wind-up: the locked enemy, or as first aimed.
-func windup_aim() -> Vector3:
-	return aim_toward(_player.global_position + _aim)
-
-
 ## True when the locked enemy is close enough to strike from here.
 func in_reach(mob: Node3D) -> bool:
 	return MeleeAim.edge_distance(_player.global_position, mob) <= data.attack_range * 0.9
@@ -82,7 +78,7 @@ func _process(delta: float) -> void:
 
 func _on_started(aim: Vector3) -> void:
 	_since_start = 0.0
-	_aim = aim
+	swing_aim = aim
 
 
 func _on_contact(aim: Vector3) -> void:
