@@ -1,0 +1,455 @@
+{
+ "_doc": "Hold spec from 'Emberfall weapon hold rules' section 5 (https://claude.ai/artifact/W7zHzrVJiJyGv1KAHpXGgK). Heights are fractions of H; forward/right are metres for H = 1.85 m and are scaled to the rig's H. Right is positive to the hero's right. Pump limits are peak-to-peak shoulder flex in degrees (free arm baseline: walk 30, run 60).",
+ "ref_height": 1.85,
+ "hand_tolerance_m": 0.03,
+ "angle_tolerance_deg": 5,
+ "setups": {
+  "axe2h": {
+   "suffix": [
+    "_carry"
+   ],
+   "weapon": "MainHand_Sparth",
+   "stand": {
+    "hands": {
+     "left": {
+      "height": [
+       0.52,
+       0.62
+      ],
+      "forward": [
+       0.32,
+       0.5
+      ],
+      "right": [
+       -0.18,
+       0.04
+      ]
+     },
+     "right": {
+      "height": [
+       0.65,
+       0.75
+      ],
+      "forward": [
+       0.3,
+       0.5
+      ],
+      "right": [
+       0.0,
+       0.2
+      ]
+     }
+    },
+    "elbow": {
+     "left": [
+      35,
+      90
+     ],
+     "right": [
+      70,
+      110
+     ]
+    },
+    "weapon_elevation": [
+     50,
+     72
+    ],
+    "tip_from_shoulder": {
+     "side": "right",
+     "up": [
+      0.2,
+      0.4
+     ],
+     "forward": [
+      0.28,
+      0.45
+     ],
+     "right": [
+      -0.05,
+      0.2
+     ]
+    }
+   },
+   "walk": {
+    "inherit": "stand",
+    "widen_m": 0.05,
+    "pump_max": {
+     "left": 12,
+     "right": 8
+    }
+   },
+   "run": {
+    "inherit": "stand",
+    "widen_m": 0.06,
+    "elbow": {
+     "left": [
+      40,
+      90
+     ],
+     "right": [
+      85,
+      115
+     ]
+    },
+    "pump_max": {
+     "left": 20,
+     "right": 20
+    }
+   },
+   "_note": "M 21 Dec: Diablo 3 Barbarian still 2 (across the chest, card 10:58) made PROPORTIONATE (12:05): head level with the top of the head, beside it (tip 20-40 cm above and up to 20 cm right of the right shoulder), butt 15-25 cm off the floor, hands lower (0.52-0.75H) so it is not 'hoeing', haft 58-72 deg; right elbow clear of the body (12:00).",
+   "weapon_end": "upper"
+  },
+  "axe_targe": {
+   "suffix": [
+    "_shieldready"
+   ],
+   "weapon": "MainHand_BeardedAxe",
+   "offhand": "OffHand_Targe",
+   "stand": {
+    "hands": {
+     "right": {
+      "height": [
+       0.47,
+       0.52
+      ],
+      "forward": [
+       0.05,
+       0.15
+      ]
+     }
+    },
+    "offhand_centre": {
+     "height": [
+      0.6,
+      0.72
+     ],
+     "forward": [
+      0.2,
+      0.3
+     ],
+     "right": [
+      -0.1,
+      0.0
+     ]
+    },
+    "elbow": {
+     "left": [
+      80,
+      100
+     ],
+     "right": [
+      10,
+      25
+     ]
+    },
+    "weapon_elevation": [
+     -25,
+     0
+    ]
+   },
+   "walk": {
+    "inherit": "stand",
+    "widen_m": 0.04,
+    "pump_max": {
+     "left": 6,
+     "right": 16
+    }
+   },
+   "run": {
+    "elbow": {
+     "left": [
+      75,
+      100
+     ],
+     "right": [
+      60,
+      90
+     ]
+    },
+    "weapon_elevation": [
+     -25,
+     0
+    ],
+    "pump_max": {
+     "left": 6
+    }
+   }
+  },
+  "bow": {
+   "suffix": [
+    "_bowready"
+   ],
+   "weapon": "OffHand_Bow",
+   "weapon_holder": "left",
+   "stand": {
+    "hands": {
+     "left": {
+      "height": [
+       0.57,
+       0.6
+      ],
+      "forward": [
+       0.15,
+       0.34
+      ],
+      "right": [
+       -0.2,
+       -0.1
+      ]
+     }
+    },
+    "elbow": {
+     "left": [
+      70,
+      110
+     ]
+    },
+    "weapon_elevation": [
+     65,
+     90
+    ]
+   },
+   "walk": {
+    "inherit": "stand",
+    "widen_m": 0.04,
+    "pump_max": {
+     "left": 8
+    }
+   },
+   "run": {
+    "elbow": {
+     "left": [
+      70,
+      115
+     ]
+    },
+    "weapon_elevation": [
+     65,
+     90
+    ],
+    "pump_max": {
+     "left": 20
+    }
+   },
+   "weapon_end": "upper",
+   "_note": "M 20 Dec 22:50: bow read reversed. Fist on the stave, string toward the archer (tips behind the grip)."
+  },
+  "skeans": {
+   "suffix": [
+    "_daggerready"
+   ],
+   "weapon": "MainHand_Skean",
+   "offhand": "OffHand_Skean",
+   "stand": {
+    "hands": {
+     "left": {
+      "height": [
+       0.57,
+       0.6
+      ],
+      "forward": [
+       0.15,
+       0.25
+      ]
+     },
+     "right": {
+      "height": [
+       0.57,
+       0.6
+      ],
+      "forward": [
+       0.15,
+       0.25
+      ]
+     }
+    },
+    "hand_spacing": [
+     0.34,
+     0.46
+    ],
+    "elbow": {
+     "left": [
+      80,
+      100
+     ],
+     "right": [
+      80,
+      100
+     ]
+    },
+    "weapon_elevation": [
+     10,
+     30
+    ]
+   },
+   "walk": {
+    "inherit": "stand",
+    "widen_m": 0.04,
+    "pump_max": {
+     "left": 16,
+     "right": 16
+    }
+   },
+   "run": {
+    "elbow": {
+     "left": [
+      80,
+      130
+     ],
+     "right": [
+      80,
+      130
+     ]
+    },
+    "pump_min": {
+     "left": 20,
+     "right": 20
+    }
+   }
+  },
+  "staff": {
+   "suffix": [
+    "_staffready",
+    "_staff"
+   ],
+   "weapon": "MainHand_Staff",
+   "stand": {
+    "hands": {
+     "right": {
+      "height": [
+       0.58,
+       0.64
+      ],
+      "forward": [
+       0.05,
+       0.15
+      ],
+      "right": [
+       0.15,
+       0.25
+      ]
+     }
+    },
+    "elbow": {
+     "left": [
+      10,
+      45
+     ],
+     "right": [
+      80,
+      100
+     ]
+    },
+    "weapon_elevation": [
+     75,
+     85
+    ]
+   },
+   "walk": {
+    "inherit": "stand",
+    "widen_m": 0.06,
+    "weapon_elevation": [
+     65,
+     90
+    ]
+   },
+   "run": {
+    "weapon_elevation": [
+     40,
+     60
+    ],
+    "pump_max": {
+     "right": 20
+    }
+   },
+   "weapon_end": "upper"
+  },
+  "wand_focus": {
+   "suffix": [
+    "_wandready"
+   ],
+   "weapon": "MainHand_Wand",
+   "offhand": "OffHand_Focus",
+   "stand": {
+    "hands": {
+     "right": {
+      "height": [
+       0.48,
+       0.55
+      ],
+      "forward": [
+       0.05,
+       0.15
+      ]
+     }
+    },
+    "offhand_centre": {
+     "height": [
+      0.58,
+      0.62
+     ],
+     "forward": [
+      0.15,
+      0.25
+     ],
+     "right": [
+      -0.1,
+      0.0
+     ]
+    },
+    "elbow": {
+     "left": [
+      80,
+      100
+     ],
+     "right": [
+      10,
+      40
+     ]
+    },
+    "weapon_elevation": [
+     -60,
+     -30
+    ]
+   },
+   "walk": {
+    "inherit": "stand",
+    "widen_m": 0.04,
+    "pump_max": {
+     "left": 6,
+     "right": 20
+    },
+    "elbow": {
+     "left": [
+      70,
+      100
+     ],
+     "right": [
+      10,
+      40
+     ]
+    }
+   },
+   "run": {
+    "pump_max": {
+     "left": 20
+    }
+   }
+  }
+ },
+ "gaits": {
+  "stand": [
+   "idle",
+   "sword_idle",
+   "stand"
+  ],
+  "walk": [
+   "walk"
+  ],
+  "run": [
+   "run",
+   "jog"
+  ]
+ },
+ "_changes": "2026-12-20 22:15 UK: build feedback (spec_gaps_from_build.md) accepted: bow elbow 70-110 + string hand free, staff/bow measured to the upper end, staff free arm 10-45, knife run elbows 80-130 + pump >= 20 (our jog pumps ~26), sparth run boxes +5 cm + pump <= 13, wand hand >= 0.48 H + elbow 10-40, walk widens off-hand item boxes, targe run elbow 75-100. | 2026-12-21: axe2h rewritten for the across-the-chest Barbarian hold (M's card 10:58 UK). | 2026-12-21 12:30: axe2h proportionate (head at head top, butt near floor); skeans hand spacing 34-46 cm (M 12:00). | 21 Dec 12:40 UK: axe2h stand elevation 50-72 (weapon thread's proportionate bake PR 54 fc10aa5 holds the haft ~52-55 deg with hands 80 cm up it; head top meets the hero's head top, butt 24-33 cm off the floor). | 26 Dec 01:41 UK: axe_targe stand (and walk) weapon_elevation -80..-60 -> -25..0, PROPOSED by Design: M picked \"Point it forward, fist closed\" for the one-handed axe beside the shield on Design's card, so the hanging carry is dropped (kit measures -21 to -3, source -21 to -13). Run unchanged. | 26 Dec 10:30 UK: axe_targe run gets the same weapon_elevation -25..0 (PROPOSED, Design re-check on PR 54: spec 0004 has the axe forward in every move; the run had no angle limit). Source run measures -13 to -7."
+}
