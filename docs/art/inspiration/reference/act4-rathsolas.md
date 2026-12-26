@@ -29,3 +29,11 @@ Real-world anchor: the walled port towns and cathedral cities of late medieval I
 - **Tycho Brahe's armillaries** (published 1598): several great ringed instruments, the largest circle about 2.6 m across. The model for the armillary court and for the scale of the lens's ring. [Cambridge HPS](https://www.sites.hps.cam.ac.uk/starry/tychoarmill.html)
 - **Tycho's mural quadrant**: a quarter circle fixed to a wall and sighted through a slit. The model for Quadrant Lane. [Princeton](https://www.princeton.edu/~his291/Mural_Quadrant.html)
 - **Words to use**: *leat* (mill stream), *lehr* (annealing oven), *marver* (glassblower's slab), *cullet* (broken glass for melting), *glory hole* (furnace mouth), *worm tub*, *retort*, *armillary*, *quadrant*, *garth*.
+
+## The Queen's Rath (Act 4's last zone)
+
+- **Rath na Rí, the Fort of the Kings, at Tara, Co. Meath**: an Iron Age bank and ditch about 1 km round, with the ditch on the inside of the bank, so more a sacred boundary than a defence. The model for a royal seat inside great rings. Ours are stone walls, and the fosse is outside. [Meath County Council](https://www.meath.ie/discover/heritage/heritage-sites/hill-of-tara)
+- **Tullaghoge, Co. Tyrone, and the Leac na Rí**: the mound where the O'Neills were inaugurated. By the 16th century the flagstone of the kings was a chair of large slabs round a boulder; Lord Mountjoy smashed it in 1602. The model for the kings' seat: a low mound and a broken slab chair, here split by star-glass. [Wikipedia](https://en.wikipedia.org/wiki/Tullyhogue_Fort)
+- **The great hall of Dublin Castle**: a medieval hall of stone and timber, used as parliament, law court and banqueting hall, burned in 1673. The model for her hall as the place where all her power sat. The dais and window layout are ours. [Wikipedia](https://en.wikipedia.org/wiki/Dublin_Castle)
+- **The cóiste bodhar**, the silent black coach driven by a dullahan. To see it means a death, and once out it never goes back empty. The model for the coach yard; the gilt, the skulls and the dead lamps are ours. [Wikipedia](https://en.wikipedia.org/wiki/Death_coach)
+- **Words to use**: *rath*, *fosse*, *ward*, *causeway*, *pentice*, *dais*, *inauguration stone*, *sidhe mound*, *farrier*.

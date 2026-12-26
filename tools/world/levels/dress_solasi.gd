@@ -261,6 +261,11 @@ func _scatter_broken_glass() -> void:
 			)
 
 
+## How far the star-glass has taken a spot, 0 to 1: more the nearer the rath.
+func _glass_growth(p: Vector2) -> float:
+	return clampf((p.y - 60.0) / 190.0, 0.0, 1.0)
+
+
 ## Star-glass has come up between the houses, more and taller toward the north.
 func _grow_star_glass() -> void:
 	for k in range(9000):
@@ -269,7 +274,7 @@ func _grow_star_glass() -> void:
 			rng.randf_range(town.position.y, town.end.y)
 		)
 		var s: float = b.field_at(b.sd_walk, p.x, p.y)
-		var north := clampf((p.y - 60.0) / 190.0, 0.0, 1.0)
+		var north := _glass_growth(p)
 		if s < 0.5 or s > 4.0 or rng.randf() > 0.04 + 0.3 * north * north:
 			continue
 		if b.field_at(b.sd_pool, p.x, p.y) < 1.0:
@@ -290,7 +295,11 @@ func _grow_star_glass() -> void:
 
 func build_atmosphere(builder: Object, holder: Node) -> void:
 	super(builder, holder)
-	# Steam off the leat where the still-house drains into it, and by the bridges.
+	_leat_mist(holder)
+
+
+## Steam off the leat where the still-house drains into it, and by the bridges.
+func _leat_mist(holder: Node) -> void:
 	var lx: float = b.z["solasi"]["leat_x"]
 	for y in [66.0, 81.0, 100.0, 171.0, 186.0]:
 		_p(

@@ -18,6 +18,11 @@ uniform vec2 star_center = vec2(0.0, 0.0);
 uniform vec2 star_radii = vec2(0.0, 0.0);
 // How much of the hollows stays dry: higher means fewer, smaller puddles.
 uniform float puddle_level = 0.6;
+// A court laid in broad dressed flags instead of setts (the Queen's Rath): plan
+// centre (world x, z) and radius. 0 leaves the streets as they are.
+uniform vec2 flag_center = vec2(0.0, 0.0);
+uniform float flag_radius = 0.0;
+uniform vec2 flag_size = vec2(1.35, 0.9);
 uniform vec3 star_color : source_color = vec3(0.5, 0.68, 1.0);
 uniform float star_energy = 1.25;
 
@@ -88,6 +93,27 @@ void fragment() {
 	vec2 e = abs(f) * 2.0;
 	float edge = pow(pow(e.x, 4.0) + pow(e.y, 4.0), 0.25) + (fine - 0.5) * 0.22;
 	float joint = smoothstep(0.72, 0.96, edge);
+	float relief = 1.0;
+	float court = flag_radius > 0.0 ? step(length(p - flag_center), flag_radius) : 0.0;
+	if (court > 0.5) {
+		vec2 w = p / flag_size;
+		float course = floor(w.y);
+		w.x += course * 0.5 + (hash(vec2(course, 3.1)) - 0.5) * 0.3;
+		cell = floor(w);
+		f = fract(w) - 0.5;
+		id = hash(cell + vec2(course * 7.0, 1.3));
+		// Metres to the nearest joint, chipped by the fine noise.
+		vec2 m = (0.5 - abs(f)) * flag_size;
+		float gap = min(m.x, m.y) - (fine - 0.4) * 0.05;
+		// One flag in four is split across.
+		vec2 across = normalize(vec2(hash(cell + 4.0) - 0.5, hash(cell + 6.0) - 0.5) + 0.01);
+		float split = abs(dot(f * flag_size, across) + (fine - 0.5) * 0.16);
+		gap = mix(gap, min(gap, split + 0.012), step(0.75, hash(cell + 29.0)));
+		joint = 1.0 - smoothstep(0.012, 0.045, gap);
+		relief = 0.16;
+		// Beyond the walked line the paving is broken up and the ground shows.
+		paved = max(paved, smoothstep(0.42, 0.56, big + (hash(cell + 41.0) - 0.5) * 0.3) * 0.92);
+	}
 	vec3 stone = mix(vec3(0.2, 0.185, 0.17), vec3(0.34, 0.31, 0.27), id * id);
 	stone = mix(stone, vec3(0.3, 0.235, 0.17), step(0.86, hash(cell + 9.0)) * 0.6);
 	stone *= 0.82 + 0.36 * fine;
@@ -96,6 +122,8 @@ void fragment() {
 	float missing = step(0.94, hash(cell + 17.0)) * step(0.45, big);
 	paved *= 1.0 - missing;
 	col = mix(col, setts * (0.8 + 0.4 * big), paved);
+	// Unswept beside the walked line, so the way through reads at a glance.
+	col *= mix(1.0, mix(0.5, 1.12, smoothstep(0.25, 0.75, UV2.x)), court);
 	float scorch = clamp(UV2.y * (0.6 + big * 0.8), 0.0, 1.0);
 	col = mix(col, col * vec3(0.36, 0.33, 0.31), scorch);
 	float wet = clamp(COLOR.a + (big - 0.5) * 0.25 + joint * paved * 0.25, 0.0, 1.0);
@@ -106,8 +134,8 @@ void fragment() {
 	col = mix(col, col * wet_tint * 0.7, wet * 0.6);
 	col = mix(col, vec3(0.03, 0.03, 0.034), puddle * 0.8);
 	vec2 slope = vec2(fine - 0.5, big - 0.5) * 0.35;
-	slope += paved * f * (0.35 + 0.9 * edge) * 0.55 * (1.0 - joint);
-	slope += paved * (vec2(hash(cell + 2.0), hash(cell + 5.0)) - 0.5) * 0.22;
+	slope += paved * f * (0.35 + 0.9 * edge) * 0.55 * relief * (1.0 - joint);
+	slope += paved * (vec2(hash(cell + 2.0), hash(cell + 5.0)) - 0.5) * 0.22 * mix(1.0, 0.45, court);
 	slope *= 1.0 - puddle * 0.94;
 	float glow = 0.0;
 	if (star_radii.x > 0.0) {

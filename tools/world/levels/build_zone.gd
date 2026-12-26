@@ -14,6 +14,15 @@ extends SceneTree
 ## A layout may name a "dresser" script (Act 4's city: dress_city.gd). The dresser
 ## then owns the act's ground colour, set dressing, props and extra atmosphere;
 ## terrain, collision, navigation, water, lights and markers stay shared here.
+##
+## A layout may also have a "sea" (Act 1's coast): {"level": h, "polygon": [[x, y]...]}.
+## The polygon is open water: blocked like a pool (no walls of its own, the zone
+## edge follows the shoreline instead), and the ground falls away under it. The
+## dresser draws the sea surface itself.
+##
+## And a "cliff" (the Wrack Mother's lair): {"height": h, "ramp": m, "polygon": [...]}.
+## Off the walk mask the ground inside the polygon stands at h, climbing over the
+## first `ramp` metres behind its edge; the dresser hides that slope with rock.
 
 const CHUNK := 40
 const TERRAIN_SHADER := "res://assets/shaders/world/zone_terrain.gdshader"
@@ -40,6 +49,10 @@ var sd_plank := PackedFloat32Array()
 var floor_h := PackedFloat32Array()
 var road := PackedFloat32Array()
 var bog := PackedFloat32Array()
+## Signed distance to the sea's shoreline (negative out at sea); 1e9 with no sea.
+var sd_sea := PackedFloat32Array()
+## Signed distance to the cliff's foot (negative on the clifftop); 1e9 with no cliff.
+var sd_cliff := PackedFloat32Array()
 var out_dir: String
 var zroot: Node3D
 var mats := {}
@@ -128,8 +141,14 @@ static func seg_closest(p: Vector2, a: Vector2, b: Vector2) -> Vector2:
 
 func _compute_fields() -> void:
 	var n := gw * gh
-	for arr in [height, sd_walk, sd_pool, sd_plank, floor_h, road, bog]:
+	for arr in [height, sd_walk, sd_pool, sd_plank, floor_h, road, bog, sd_sea, sd_cliff]:
 		arr.resize(n)
+	sd_sea.fill(1e9)
+	sd_cliff.fill(1e9)
+	if z.has("sea"):
+		_compute_outline(sd_sea, z["sea"]["polygon"])
+	if z.has("cliff"):
+		_compute_outline(sd_cliff, z["cliff"]["polygon"])
 	var segs := []  # [a, b, ha, hb, wa, wb, main]
 	for p in z["paths"]:
 		var pts: Array = p["points"]
@@ -183,7 +202,7 @@ func _compute_fields() -> void:
 				pk = minf(pk, dt.x - float(t["width"]) * 0.5)
 			var i := idx(x, y)
 			sd_walk[i] = best
-			sd_pool[i] = ps
+			sd_pool[i] = minf(ps, sd_sea[i])
 			sd_plank[i] = pk
 			floor_h[i] = hsum / maxf(wsum, 1e-6)
 			road[i] = road_v
@@ -214,10 +233,35 @@ func _compute_fields() -> void:
 			if crag != Vector2.ZERO and s > 0.0:
 				var dc := Vector2(x, y).distance_to(crag)
 				h += 11.0 * exp(-dc * dc / (2.0 * 11.0 * 11.0)) * smoothstep(0.0, 3.0, s)
+			if sd_cliff[i] < 0.0 and s > 0.0:
+				var cf: Dictionary = z["cliff"]
+				var top := float(cf["height"]) + nv * 1.2
+				h = lerpf(h, top, smoothstep(0.0, float(cf["ramp"]), -sd_cliff[i]))
 			var pv := sd_pool[i]
 			if pv < 0.4:
 				h = lerpf(h, base - 1.3, smoothstep(0.4, -1.1, pv))
+			if sd_sea[i] < 0.0:
+				# The sea bed shelves away from the shore.
+				var lvl := float(z["sea"]["level"])
+				h = minf(h, lerpf(h, lvl - 3.0, smoothstep(0.0, 16.0, -sd_sea[i])))
+				# No sand bars poking through the surf in 1 m steps.
+				h = minf(h, lerpf(lvl + 0.25, lvl - 0.9, smoothstep(0.0, 1.2, -sd_sea[i])))
 			height[i] = h
+
+
+## Fills `field` with the signed distance to a closed outline, negative inside.
+func _compute_outline(field: PackedFloat32Array, outline: Array) -> void:
+	var poly := PackedVector2Array()
+	for q in outline:
+		poly.append(Vector2(q[0], q[1]))
+	for y in range(by0, by1 + 1):
+		for x in range(bx0, bx1 + 1):
+			var p := Vector2(x, y)
+			var d := 1e9
+			for k in range(poly.size()):
+				var dt := seg_closest(p, poly[k], poly[(k + 1) % poly.size()])
+				d = minf(d, dt.x)
+			field[idx(x, y)] = -d if Geometry2D.is_point_in_polygon(p, poly) else d
 
 
 func is_floor(x: int, y: int) -> bool:
@@ -252,6 +296,8 @@ func field_at(arr: PackedFloat32Array, x: float, y: float) -> float:
 
 
 func pool_water_y(pool: Dictionary) -> float:
+	if pool.has("level"):
+		return float(pool["level"])  # a sea channel sits at the sea's level
 	var s := 0.0
 	var c: Array = pool["circles"]
 	for cc in c:
@@ -489,7 +535,10 @@ func _build_water() -> void:
 			while x < x1:
 				var cx := x + step * 0.5
 				var cy := y + step * 0.5
-				if field_at(sd_pool, cx, cy) < 0.9 and h_at(cx, cy) < wy + 0.05:
+				# A sea channel ("level") is not clipped by height: the banks hide its
+				# edge, so the waterline follows the terrain instead of 0.5 m steps.
+				var under: bool = h_at(cx, cy) < wy + 0.05 or pl.has("level")
+				if field_at(sd_pool, cx, cy) < 0.9 and under:
 					var rim := clampf(1.0 + field_at(sd_pool, cx, cy), 0.0, 1.0)
 					var col := Color(rim, 0, 0)
 					var v := [
@@ -569,11 +618,12 @@ func _build_collision() -> void:
 	# signed distance), so the edge is smooth and never depends on bank height.
 	for y in range(by0, by1):
 		for x in range(bx0, bx1):
+			# With a sea, the shoreline is part of the zone edge.
 			var v := [
-				sd_walk[idx(x, y)],
-				sd_walk[idx(x + 1, y)],
-				sd_walk[idx(x + 1, y + 1)],
-				sd_walk[idx(x, y + 1)]
+				maxf(sd_walk[idx(x, y)], -sd_sea[idx(x, y)]),
+				maxf(sd_walk[idx(x + 1, y)], -sd_sea[idx(x + 1, y)]),
+				maxf(sd_walk[idx(x + 1, y + 1)], -sd_sea[idx(x + 1, y + 1)]),
+				maxf(sd_walk[idx(x, y + 1)], -sd_sea[idx(x, y + 1)])
 			]
 			var pc := [Vector2(x, y), Vector2(x + 1, y), Vector2(x + 1, y + 1), Vector2(x, y + 1)]
 			var cuts := []
@@ -637,10 +687,23 @@ func togher_y(t: Dictionary) -> float:
 	return maxf(field_at(floor_h, a[0], a[1]), field_at(floor_h, b[0], b[1])) + 0.06
 
 
+## Deck heights at the "from" and "to" ends. Flat at togher_y unless the layout
+## sets "slope": true (a crossing between banks of different height, such as
+## Act 1's fallen mast); then each end meets its own bank.
+func togher_ends(t: Dictionary) -> Vector2:
+	if not t.get("slope", false):
+		var y := togher_y(t)
+		return Vector2(y, y)
+	var a: Array = t["from"]
+	var b: Array = t["to"]
+	return Vector2(h_at(a[0], a[1]), h_at(b[0], b[1])) + Vector2(0.06, 0.06)
+
+
 func _togher_body(holder: Node, t: Dictionary) -> void:
 	var a := Vector2(t["from"][0], t["from"][1])
 	var b := Vector2(t["to"][0], t["to"][1])
-	var y := togher_y(t)
+	var ends := togher_ends(t)
+	var y := (ends.x + ends.y) * 0.5
 	var body := StaticBody3D.new()
 	body.collision_layer = LAYER_WORLD
 	body.collision_mask = 0
@@ -651,7 +714,9 @@ func _togher_body(holder: Node, t: Dictionary) -> void:
 	cs.shape = box
 	add(body, cs, "Deck")
 	var mid := (a + b) * 0.5
-	var basis := Basis(Vector3.UP, atan2(-(b - a).x, (b - a).y))
+	var pitch := atan2(ends.y - ends.x, a.distance_to(b))
+	box.size.z = Vector2(a.distance_to(b), ends.y - ends.x).length()
+	var basis := Basis(Vector3.UP, atan2(-(b - a).x, (b - a).y)) * Basis(Vector3.RIGHT, pitch)
 	body.transform = Transform3D(basis, w3(mid.x, mid.y, y - 0.15))
 
 
@@ -694,11 +759,11 @@ func _build_navigation() -> void:
 		var b := Vector2(t["to"][0], t["to"][1])
 		var dir := (b - a).normalized()
 		var side := Vector2(-dir.y, dir.x) * float(t["width"]) * 0.5
-		var y := togher_y(t)
-		var p0 := w3(a.x + side.x, a.y + side.y, y)
-		var p1 := w3(b.x + side.x, b.y + side.y, y)
-		var p2 := w3(b.x - side.x, b.y - side.y, y)
-		var p3 := w3(a.x - side.x, a.y - side.y, y)
+		var ends := togher_ends(t)
+		var p0 := w3(a.x + side.x, a.y + side.y, ends.x)
+		var p1 := w3(b.x + side.x, b.y + side.y, ends.y)
+		var p2 := w3(b.x - side.x, b.y - side.y, ends.y)
+		var p3 := w3(a.x - side.x, a.y - side.y, ends.x)
 		faces.append_array([p0, p2, p1, p0, p3, p2])
 		faces.append_array([p0, p1, p2, p0, p2, p3])
 	src.add_faces(faces, Transform3D.IDENTITY)
@@ -1882,6 +1947,8 @@ func _build_markers() -> void:
 	wp.set_meta("saves", true)
 	var ex := _marker(holder, "Exit", mk["exit"], "zone_exit")
 	ex.set_meta("next_zone", mk["exit_next_zone"])
+	if mk.has("exit_opens_after"):
+		ex.set_meta("opens_after", mk["exit_opens_after"])
 	var packs := add(holder, Node3D.new(), "Packs")
 	for p in z["packs"]:
 		var m := _marker(packs, String(p["id"]), p["pos"], "pack_spawn")
@@ -1896,6 +1963,11 @@ func _build_markers() -> void:
 		m.set_meta("note", lm["note"])
 	if z.has("town"):
 		_build_town_markers(holder, z["town"])
+	if z.has("boss_arena"):
+		var arena := _clearing(z["boss_arena"]["clearing"])
+		var m := _marker(holder, "BossArena", arena["center"], "zone_boss_arena")
+		m.set_meta("pack", z["boss_arena"]["pack"])
+		m.set_meta("radii", Vector2(arena["radii"][0], arena["radii"][1]))
 
 
 ## A town's services and people (docs/world/levels/README.md, "Towns"). Each

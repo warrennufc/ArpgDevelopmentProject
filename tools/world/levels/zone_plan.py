@@ -29,6 +29,7 @@ TIER_COL = {
     "elite": (180, 90, 230),
     "neutral": (150, 190, 150),
     "ambusher": (90, 170, 220),
+    "boss": (255, 120, 40),
 }
 
 
@@ -420,6 +421,38 @@ def draw(z, gx, gy, walk, pool, plank, floor, out_png, lines, detour=None):
     for tx, ty in city.get("towers", []):
         x, y = to_px(z, tx, ty)
         d.ellipse([x - 3.5 * PX, y - 3.5 * PX, x + 3.5 * PX, y + 3.5 * PX], fill=(150, 146, 140))
+    # cabins and field walls (Ballywrack)
+    clachan = z.get("ballywrack", {})
+    for cabin in clachan.get("cabins", []):
+        cx, cy = cabin["pos"]
+        fx, fy = cabin["face"][0] - cx, cabin["face"][1] - cy
+        far = math.hypot(fx, fy)
+        fx, fy = fx / far, fy / far
+        half_l, half_w = cabin["size"][0] / 2, cabin["size"][1] / 2
+        shape = [
+            to_px(z, cx - fy * half_l * i + fx * half_w * j, cy + fx * half_l * i + fy * half_w * j)
+            for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))
+        ]
+        lit = (196, 128, 70) if cabin["lit"] else (112, 104, 92)
+        d.polygon(shape, fill=lit, outline=(30, 28, 26))
+        d.text(to_px(z, cx - 2.5, cy + 0.6), cabin["id"].replace("_", " "), font=fs, fill=(245, 240, 230))
+    for wall in clachan.get("walls", []):
+        d.line([to_px(z, *wall[:2]), to_px(z, *wall[2:4])], fill=(150, 146, 140), width=4)
+    # big standing things a layout wants on its plan: a tower's ring, a cliff, a hull
+    for sh in z.get("plan_shapes", []):
+        if sh["kind"] == "ring":
+            x, y = to_px(z, *sh["pos"])
+            r = sh["r"] * PX
+            # gap_deg is measured anticlockwise from east; Pillow's arcs run clockwise
+            a0, a1 = sh.get("gap_deg", [0, 0])
+            d.arc([x - r, y - r, x + r, y + r], -a0, 360 - a1, fill=(150, 146, 140), width=int(sh["width"] * PX))
+            at = (x - r, y - r - 18)
+        else:
+            pts = [to_px(z, *q) for q in sh["points"]]
+            d.line(pts, fill=(150, 146, 140), width=int(sh["width"] * PX), joint="curve")
+            mid = pts[len(pts) // 2]
+            at = (mid[0] - 120, mid[1] - 24)
+        d.text(at, sh.get("label", ""), font=fs, fill=(200, 196, 188))
     # chokepoints: listed in the layout, or Doirewood's plashing gap
     chokes = z.get("chokepoints")
     if chokes is None:
@@ -484,7 +517,10 @@ def draw(z, gx, gy, walk, pool, plank, floor, out_png, lines, detour=None):
     d.rectangle([lx, ly, lx + 16, ly + 16], outline=(120, 230, 255), width=3)
     d.text((lx + 22, ly), "chokepoint", font=fs, fill=(220, 220, 220))
     ly += 22
+    tiers = {p["tier"] for p in z["packs"]}
     for tier, col in TIER_COL.items() if "town" not in z else ():
+        if tier == "boss" and tier not in tiers:
+            continue
         d.ellipse([lx, ly, lx + 16, ly + 16], outline=col, width=3)
         d.text((lx + 22, ly), f"pack: {tier}", font=fs, fill=(220, 220, 220))
         ly += 22
