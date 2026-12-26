@@ -51,15 +51,17 @@ one run on the target PC.
 | Item | Triangles | Textures |
 |---|---|---|
 | Hero, dressed | up to 30k (now 29k to 32k) | 2048 body + 2048 kit atlas |
-| Hero castaway (realistic body, hair cards) | 71.5k now, stop at 80k | + 512x1024 hair strand texture (alpha cut-out) |
+| Hero castaway (realistic body, hair cards) | 101k (no beard; hands at full finger detail; face sculpt + one smoothed face subdivision kept near full, body 24k, 21 Dec); ceiling 110k | 4096 skin albedo + 4096 skin detail normal + 4096 kit atlas (colour, normal, MR, emission) + 1024x2048 hair strands; about 113 MB of VRAM with BC7 compression and mipmaps, about 4x that if the glb is loaded at runtime uncompressed. So **import the hero through the editor with VRAM compression, never with GLTFDocument in the game** |
 | Common enemy | 8k to 12k | one 1024 atlas |
 | Elite / champion | 15k to 20k | 2048 atlas |
 | Act boss | 40k to 60k | two 2048 atlases |
 | Whole screen incl. world and shadow casters | 1.5M to 2M | VRAM under 2 GB |
 
 - One mesh per character (merge on export), at most 3 materials (the hero uses 4: skin, eyes, kit, hair cards).
-- Hair stop line (19 Dec): the hero is the only character this close to the player, so it can carry
-  about 80k. Past that, at the fixed isometric camera the head is roughly 25 px tall at 1080p and more
+  The hero's hair is a second mesh, `Head_Hair`, so a helmet can hide it. That is one extra surface to
+  draw (6 instead of 5 with the two eyes), and hiding it saves 52.5k of the hero's 101k triangles.
+- Hair stop line (19 Dec, raised 20 Dec at M's request to 110k): the hero is the only character this
+  close to the player, so it can carry the extra hair; 80k was the recommended point. Past that, at the fixed isometric camera the head is roughly 25 px tall at 1080p and more
   cards add overdraw (alpha cut-out layers) without visible detail. Realism from here comes from
   shading (hair shader, painterly pass), not triangles. Enemies stay at their budgets above.
 - Lights: one directional with shadows, up to 16 visible omni/spot lights,
