@@ -57,9 +57,26 @@ by `tests/unit/test_combat_sfx.gd`.
 | `land_*`, `body_fall` | -19, -18 | World, Combat |
 | `foot_*_run` / `foot_*_walk` / `scuff_*` | -21 / -24 / -25 | World (3 dB down) |
 | `cloth_rags_burst` / `_run` / `_walk` | -25 / -33 / -36 | Combat |
+| `mob_*_blow` | -13 | Combat |
+| `mob_*_tell` | -16.5 | Combat |
+| `mob_*_fall` (uisce / crab) | -14.5 / -15.5 | Combat |
+| `mob_*_stagger`, `_flinch`, `_death`, `_burst` | -16 / -16.5 / -17 / -17 | Combat |
+| `mob_*_hurt` (crab / uisce) | -18 / -20 | Combat |
+| `mob_uisce_step_*` (hard / soft), `mob_uisce_gear` | -20 / -21, -28 | World |
+| `mob_crab_step_*` (hard / soft), `mob_crab_gear` | -25 / -26, -31 | World |
 
 Swings, hits and dodges vary by 1 dB per play instead of the house 2 dB, so chance
 never lifts a swing over a hit.
+
+A creature's blow is the loudest thing it does and leads its own tell by 3.5 dB.
+Its hurt sounds sit 4 to 6 dB under the hero's hit, because they always play on top
+of one. Crab steps are quiet one by one because about 17 land each second.
+
+Warnings may use 8 voices at once instead of 4, so a pack never silences its own.
+Measured before the limiter with seven creatures attacking 0.1 s apart every
+2.15 s: the peak stays at -4.2 dBFS (crab) and -4.8 dBFS (Each-uisce), and the
+average level rises 0.6 and 0.8 dB. All seven crabs at once peak at -1.6 dBFS
+(2026-12-26, creatures standing still, no music).
 
 Two bus and distance values changed with this set (audio-mixer review,
 2026-12-25). The game camera sits 40 m back, where `HitAudio`'s old 25 m unit size
