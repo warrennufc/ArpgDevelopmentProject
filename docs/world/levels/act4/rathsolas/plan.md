@@ -86,7 +86,7 @@ Where the water lies is art-directed: `dress_city.gd` (`_light_hollows`) bakes w
 
 ## Readable fights (Rathsolas, the Solasi quarter, the Queen's Rath)
 
-Ten of the act's 65 packs stood dark on dark ground. `mob_contrast.gd` measures each one ([mob_contrast.json](mob_contrast.json) in every zone's folder; PROPOSED limits: ground at least 5 L* lighter than the dark stand-ins, 45% of their outline showing). `test_act4_readable_fights.gd` holds every pack to it.
+Eleven of the act's 65 packs stood dark on dark ground. `mob_contrast.gd` measures each one ([mob_contrast.json](mob_contrast.json) in every zone's folder; PROPOSED limits: ground at least 5 L* lighter than the dark stand-ins, 45% of their outline showing). `test_act4_readable_fights.gd` holds every pack to it.
 
 - **Ash fall** (layout `city.ash_fall`, pack id to amount 0 to 1): pale ash trodden into the paving round a pack, out to its radius plus 7 m. It fills the joints and soaks up the rain, so no dark puddle lies under that fight. Lighten the ground this way before reaching for more lamps, which light the mobs too.
 - After any rebuild, re-run `mob_contrast.gd` and `zone_load.gd`: both reports carry a hash of the built zone, and the tests fail when it is stale.
