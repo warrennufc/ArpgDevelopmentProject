@@ -1,0 +1,73 @@
+# Kilfarrow (Act 3, the main town): level plan
+
+Status: PROPOSED, first build. Townsfolk, services, the waypoint stone and parts of the look are PLACEHOLDER (see the end). Follows the shared zone contract and the "Towns" rules in [../../README.md](../../README.md), so it is a hub: nothing fights here, and the one-way rule for combat zones does not apply.
+
+![Kilfarrow top-down plan](plan_layout.png)
+
+The plan image is drawn by code (`python3 tools/world/levels/zone_plan.py data/world/levels/act3/kilfarrow.json docs/world/levels/act3/kilfarrow/plan_layout.png`). The layout is written by `tools/world/levels/layouts/act3_kilfarrow.py`; every house, stall, lamp and person in it is placed by hand.
+
+## References first
+
+- **Concept pack (the target look, PR 111):** `docs/art/inspiration/2026-12-21-act3-kilfarrow-abbey-town`: the gate from the Doirewood road, and the market street up to the abbey. M likes the market street most, so it gets the most room and the most detail.
+- **Look bar:** the act's own Doirewood oakwood pass, and Ballywrack's and Dunkeel's town centres.
+- **Story:** a walled abbey town at the head of the wood, holding out under the Thorn Abbess. Her briar already pours over the precinct wall.
+- **Real places:** Fethard's town wall; Blossom's Gate and the King's Castle at Kilmallock; Ross Errilly friary (transept, slender crossing tower); Irish stepped battlements; stepped market crosses; the keening and waking of the dead.
+- **M's rules:** eerie, swampy, very dusky; dense, placed detail; graphical ambience; every light from a source you can see; green only for the hostile.
+
+## Size and flow
+
+- Bounds 108 x 158 m. Walkable floor about 1,400 m².
+- 96 m from the entrance to the abbey's alms gate (limit 150). The furthest service is 13 m from the waypoint in the plan check (limit 40).
+- The street climbs 3 m from the gate to the abbey. Tall things stand west and north, at the top of the frame. East of the street there is only a burnt shell, yards and low walls, so nothing hides the market.
+
+| # | Space | Size | What the player finds |
+| --- | --- | --- | --- |
+| 1 | Wood road (entrance) | 5 m road | Doirewood's last oaks and bracken, two way lanterns, a high cross older than the abbey. |
+| 2 | Pasture | 30 x 19 m | Uncut grass, staked barriers, a cart nobody came back for, a gibbet, the pyre where the dead are burnt. |
+| 3 | The bridge | 8.8 x 3.4 m | Planks on tarred trestles over the town ditch, one rail broken. |
+| 4 | The gate | 3.9 m | A gate tower with a raised harrow, a cresset burning on its roof. It opens like a cutaway while the hero is behind or under it. |
+| 5 | Market street | 9 to 10 m wide | Lamplit fronts on the west, a jettied chandler's house. On the east a burnt house and its dead under linen. **Wax bench** and **physic bench** (waiting). |
+| 6 | Market place, waypoint and save | 33 x 18 m | The market cross with the **parish chest**, the **mercer** and two more stalls, the **forge**, the well, the **rag hawthorn**, refugees at a cooking fire. A cold **bread oven** (waiting). |
+| 7 | Alms way | 8 to 10 m wide | Two tall gables, briar hanging off the roofs, the old **almoner**. A **cold brazier** (waiting). |
+| 8 | The alms gate (exit) | 3.5 m arch | Barred, barricaded with carts, violet light in its cracks. Exit id `act3_thorn_abbey` (PROPOSED; Story names it). |
+
+## Services
+
+| Service | Who | Open on arrival? |
+| --- | --- | --- |
+| Story | The almoner, an old lay brother | Yes |
+| Stash | The parish chest, chained to the market cross | Yes |
+| Smith | The farrier | Yes |
+| Vendor | The mercer | Yes |
+| Respec | The keeper of the rag hawthorn, where a vow tied in rag may be untied | Yes |
+| Food buffs | Bread oven | After the cook is rescued |
+| Life regeneration | Physic bench | After the infirmarian is rescued |
+| Light radius | Wax bench | After the chandler is rescued |
+| Campfires in the abbey | Cold brazier | After the fire-keeper is rescued |
+
+Roles are PROPOSED: Story names them, Design sets the boons. Twenty townsfolk stand, sit and kneel about the town.
+
+## Look and light
+
+- **Mood:** dusk after sundown. Blue-violet shade that never goes black, drizzle, leaf fall, mist on the ditch and the road.
+- **Light:** warm light is people (horn lanterns, windows, candles, forge, pyre, cooking fire). Violet light is the Abbess (briar blooms, the alms gate, the church windows). Every lamp stands at something you can see.
+- **Ground:** pasture, mud, leaf litter and cobbles blend by weight (`town_ground.gdshader`). A stone gutter runs down the street, flagstones lie before the doors, and rain stands in the hollows and catches the lamps.
+- **Stone:** coursed limestone, limewash flaking off it, stone slate and thatch share one shader (`town_stone.gdshaderinc`). `town_stone_open.gdshader` is the same stone for buildings that open before the hero.
+- **Climate:** `data/climate/humid_heat.tres`, the act's own.
+
+## Self-review: what changed between passes
+
+![First build and now](before_after.jpg)
+
+![Concept and game](concept_vs_game.jpg)
+
+1. **First build:** violet light and a violet grade washed over everything; thatch read as wavy tiles; the rain was a downpour of white lines; lit panes hung in the air where the gate had been cut away; the market floor was one bare field of cobbles. All fixed. Gutter, flags, straw, leaf drifts, a third stall, hens, baskets and a trough were added.
+2. **Second build:** flags read as planks, the pasture was one even fern-like mat, a window lamp burnt a white hole in a roof, the ditch glinted white, and the wood road was too dark to read. All fixed. A new test then showed the forge and its smith were hidden behind the chandler's house, and that baskets closed off the cook's pitch. The forge moved to the north-west corner of the market, in full view.
+
+## PLACEHOLDER and open points (issue #179)
+
+- People are stand-in figures, and services do nothing yet (Gameplay and Animation).
+- The waypoint stone is the shared stand-in and reads too dark on the cobbles.
+- Frame rate is not measured: there is no GPU in the cloud. The heaviest view (the pasture) draws about 2.5 million triangles, the market about 1.5 million. The 60 fps target needs a run on real hardware.
+- Look gaps against the concept: puddles are fewer and duller than in the painting, the big thatch roofs are plain, lit limewash reads flat, and the violet church windows are only half in frame at the alms gate.
+- Service names, the exit id and the rag-tree respec need Story and Design.

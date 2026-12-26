@@ -10,6 +10,15 @@ extends SceneTree
 ## in docs/world/levels/README.md. The result is checked in as a fixed level: run
 ## it again only after editing the JSON, and review the diff. Every random choice
 ## comes from the layout's seed, so the same JSON always gives the same scene.
+##
+## A layout may name a "dresser" script (Act 4's city: dress_city.gd). The dresser
+## then owns the act's ground colour, set dressing, props and extra atmosphere;
+## terrain, collision, navigation, water, lights and markers stay shared here.
+##
+## A layout may also have a "sea" (Act 1's coast): {"level": h, "polygon": [[x, y]...]}.
+## The polygon is open water: blocked like a pool (no walls of its own, the zone
+## edge follows the shoreline instead), and the ground falls away under it. The
+## dresser draws the sea surface itself.
 
 const CHUNK := 40
 const TERRAIN_SHADER := "res://assets/shaders/world/zone_terrain.gdshader"
@@ -38,6 +47,12 @@ var sd_plank := PackedFloat32Array()
 var floor_h := PackedFloat32Array()
 var road := PackedFloat32Array()
 var bog := PackedFloat32Array()
+## Signed distance to the sea's shoreline (negative out at sea); 1e9 with no sea.
+var sd_sea := PackedFloat32Array()
+## Signed distances to the floor under a roof and to the open floor (layouts with
+## "underground", Act 2's Barrowdeep); 1e9 where a layout has none.
+var sd_under := PackedFloat32Array()
+var sd_open := PackedFloat32Array()
 var out_dir: String
 var zroot: Node3D
 var mats := {}
@@ -126,16 +141,28 @@ static func seg_closest(p: Vector2, a: Vector2, b: Vector2) -> Vector2:
 
 func _compute_fields() -> void:
 	var n := gw * gh
-	for arr in [height, sd_walk, sd_pool, sd_plank, floor_h, road, bog]:
+	for arr in [height, sd_walk, sd_pool, sd_plank, floor_h, road, bog, sd_sea, sd_under, sd_open]:
 		arr.resize(n)
-	var segs := []  # [a, b, ha, hb, wa, wb, main]
+	sd_sea.fill(1e9)
+	if z.has("sea"):
+		_compute_sea()
+	var segs := []  # [a, b, ha, hb, wa, wb, main, under]
 	for p in z["paths"]:
 		var pts: Array = p["points"]
 		for i in range(pts.size() - 1):
 			var a: Array = pts[i]
 			var c: Array = pts[i + 1]
 			segs.append(
-				[Vector2(a[0], a[1]), Vector2(c[0], c[1]), a[2], c[2], a[3], c[3], bool(p["main"])]
+				[
+					Vector2(a[0], a[1]),
+					Vector2(c[0], c[1]),
+					a[2],
+					c[2],
+					a[3],
+					c[3],
+					bool(p["main"]),
+					bool(p.get("under", false))
+				]
 			)
 	var circles := []
 	for pl in z["pools"]:
@@ -145,6 +172,8 @@ func _compute_fields() -> void:
 		for x in range(bx0, bx1 + 1):
 			var p := Vector2(x, y)
 			var best := 1e9
+			var under := 1e9
+			var open := 1e9
 			var wsum := 0.0
 			var hsum := 0.0
 			var road_v := 0.0
@@ -153,6 +182,10 @@ func _compute_fields() -> void:
 				var r: float = lerpf(s[4], s[5], dt.y) * 0.5
 				var score := dt.x - r
 				best = minf(best, score)
+				if s[7]:
+					under = minf(under, score)
+				else:
+					open = minf(open, score)
 				var w := exp(-maxf(score, -r) * 0.6)
 				wsum += w
 				hsum += w * lerpf(s[2], s[3], dt.y)
@@ -165,6 +198,10 @@ func _compute_fields() -> void:
 				var e := Vector2((p.x - cc.x) / rr.x, (p.y - cc.y) / rr.y).length()
 				var score := (e - 1.0) * minf(rr.x, rr.y)
 				best = minf(best, score)
+				if cl.get("under", false):
+					under = minf(under, score)
+				else:
+					open = minf(open, score)
 				var w := exp(-maxf(score, -6.0) * 0.6)
 				wsum += w
 				hsum += w * float(cl["height"])
@@ -181,7 +218,9 @@ func _compute_fields() -> void:
 				pk = minf(pk, dt.x - float(t["width"]) * 0.5)
 			var i := idx(x, y)
 			sd_walk[i] = best
-			sd_pool[i] = ps
+			sd_under[i] = under
+			sd_open[i] = open
+			sd_pool[i] = minf(ps, sd_sea[i])
 			sd_plank[i] = pk
 			floor_h[i] = hsum / maxf(wsum, 1e-6)
 			road[i] = road_v
@@ -198,9 +237,42 @@ func _compute_fields() -> void:
 			var s := sd_walk[i]
 			var nv := noise.get_noise_2d(x, y)
 			var h := base + nv * 0.18
-			if s > 0.0:
+			if s > 0.0 and z.has("bank"):
+				# Flat-ish plots (a city): houses and fields stand on low ground.
+				var bk: Dictionary = z["bank"]
+				h += minf(float(bk["max"]), smoothstep(0.0, 3.0, s) * float(bk["rise"]) + nv * 0.3)
+			elif s > 0.0:
 				var rise := smoothstep(0.0, 2.4, s) * 2.6 + clampf((s - 2.4) * 0.12, 0.0, 2.2)
 				rise += (nv * 0.5 + 0.5) * 1.6 * smoothstep(1.0, 5.0, s)
+				# Mountain shoulders (Act 2): opt-in "ridges" [x, y, height, sigma].
+				# A shoulder further than the bank rule looks (22 m) can still hide the
+				# floor, so its height is held under the line of sight to the nearest
+				# floor toward the camera's view direction (up to 90 m away).
+				var ridge := 0.0
+				for rg in z.get("ridges", []):
+					var dr := Vector2(x, y).distance_to(Vector2(rg[0], rg[1]))
+					var sg := float(rg[3])
+					ridge += (
+						float(rg[2]) * exp(-dr * dr / (2.0 * sg * sg)) * smoothstep(2.0, 10.0, s)
+					)
+				if ridge > 0.05:
+					var far := _view_clearance_far(x, y)
+					ridge = minf(ridge, maxf(0.0, (far - 3.0) * 0.6 - 2.0))
+					# The camera hangs 40 m back: 28 to 38 m behind the hero its near
+					# plane is only 16 m up, and a taller shoulder opens a hole in frame.
+					# The frame is 32 m wide, so look from 16 m to either side as well.
+					for off in [-16.0, -8.0, 8.0, 16.0]:
+						var side := Vector2(x + off * 0.7071, y + off * 0.7071)
+						far = minf(far, _view_clearance_far(side.x, side.y))
+					if far < 60.0:
+						ridge = minf(ridge, maxf(0.0, 12.5 - rise))
+				rise += ridge
+				if z.has("mounds"):
+					rise = _mound_rise(x, y, s, rise)
+				if z.has("underground"):
+					# Cave rock: a sheer face a stride back from the floor, then flat.
+					var cave := smoothstep(1.0, 2.1, s) * (float(z["underground"]["wall"]) + nv)
+					rise = lerpf(rise, cave, rock_over(x, y))
 				# Banks between the camera and the floor stay low so they never hide
 				# the fight; invisible edge walls (not the bank) stop the hero.
 				var clear := _view_clearance(x, y)
@@ -211,7 +283,52 @@ func _compute_fields() -> void:
 			var pv := sd_pool[i]
 			if pv < 0.4:
 				h = lerpf(h, base - 1.3, smoothstep(0.4, -1.1, pv))
+			if sd_sea[i] < 0.0:
+				# The sea bed shelves away from the shore.
+				var lvl := float(z["sea"]["level"])
+				h = minf(h, lerpf(h, lvl - 3.0, smoothstep(0.0, 16.0, -sd_sea[i])))
+				# No sand bars poking through the surf in 1 m steps.
+				h = minf(h, lerpf(lvl + 0.25, lvl - 0.9, smoothstep(0.0, 1.2, -sd_sea[i])))
 			height[i] = h
+
+
+## How far (0..1) a plan point off the floor is solid rock above a cave (layouts
+## with "underground"). The ground is split between the open floor and the floor
+## under the roof, whichever is nearer; the "open_hill" circle [x, y, r] stays open.
+func rock_over(x: float, y: float) -> float:
+	if not z.has("underground"):
+		return 0.0
+	var i := idx(clampi(roundi(x), bx0, bx1), clampi(roundi(y), by0, by1))
+	var t := smoothstep(-3.0, 3.0, sd_open[i] - sd_under[i])
+	var hill: Array = z["underground"].get("open_hill", [])
+	if hill.size() == 3:
+		var d := Vector2(x, y).distance_to(Vector2(hill[0], hill[1]))
+		t *= smoothstep(float(hill[2]) - 4.0, float(hill[2]) + 4.0, d)
+	return t
+
+
+## Cairns and barrows: opt-in "mounds" [x, y, radius, height], domes heaped over
+## whatever runs through them (a passage stays open as a cut).
+func _mound_rise(x: int, y: int, s: float, rise: float) -> float:
+	for m in z["mounds"]:
+		var d := Vector2(x, y).distance_to(Vector2(m[0], m[1])) / float(m[2])
+		if d < 1.0:
+			return float(m[3]) * sqrt(1.0 - d * d) * smoothstep(0.3, 1.8, s)
+	return rise
+
+
+func _compute_sea() -> void:
+	var poly := PackedVector2Array()
+	for q in z["sea"]["polygon"]:
+		poly.append(Vector2(q[0], q[1]))
+	for y in range(by0, by1 + 1):
+		for x in range(bx0, bx1 + 1):
+			var p := Vector2(x, y)
+			var d := 1e9
+			for k in range(poly.size()):
+				var dt := seg_closest(p, poly[k], poly[(k + 1) % poly.size()])
+				d = minf(d, dt.x)
+			sd_sea[idx(x, y)] = -d if Geometry2D.is_point_in_polygon(p, poly) else d
 
 
 func is_floor(x: int, y: int) -> bool:
@@ -246,6 +363,8 @@ func field_at(arr: PackedFloat32Array, x: float, y: float) -> float:
 
 
 func pool_water_y(pool: Dictionary) -> float:
+	if pool.has("level"):
+		return float(pool["level"])  # a sea channel sits at the sea's level
 	var s := 0.0
 	var c: Array = pool["circles"]
 	for cc in c:
@@ -484,6 +603,8 @@ func _build_water() -> void:
 	var holder := add(zroot, Node3D.new(), "Water")
 	var m := ShaderMaterial.new()
 	m.shader = load(WATER_SHADER) as Shader
+	if dresser != null and dresser.has_method("water_shader"):
+		m.shader = dresser.call("water_shader")
 	save_res(m, "water_material")
 	for pl in z["pools"]:
 		var wy := pool_water_y(pl)
@@ -506,7 +627,10 @@ func _build_water() -> void:
 			while x < x1:
 				var cx := x + step * 0.5
 				var cy := y + step * 0.5
-				if field_at(sd_pool, cx, cy) < 0.9 and h_at(cx, cy) < wy + 0.05:
+				# A sea channel ("level") is not clipped by height: the banks hide its
+				# edge, so the waterline follows the terrain instead of 0.5 m steps.
+				var under: bool = h_at(cx, cy) < wy + 0.05 or pl.has("level")
+				if field_at(sd_pool, cx, cy) < 0.9 and under:
 					var rim := clampf(1.0 + field_at(sd_pool, cx, cy), 0.0, 1.0)
 					var col := Color(rim, 0, 0)
 					var v := [
@@ -586,11 +710,12 @@ func _build_collision() -> void:
 	# signed distance), so the edge is smooth and never depends on bank height.
 	for y in range(by0, by1):
 		for x in range(bx0, bx1):
+			# With a sea, the shoreline is part of the zone edge.
 			var v := [
-				sd_walk[idx(x, y)],
-				sd_walk[idx(x + 1, y)],
-				sd_walk[idx(x + 1, y + 1)],
-				sd_walk[idx(x, y + 1)]
+				maxf(sd_walk[idx(x, y)], -sd_sea[idx(x, y)]),
+				maxf(sd_walk[idx(x + 1, y)], -sd_sea[idx(x + 1, y)]),
+				maxf(sd_walk[idx(x + 1, y + 1)], -sd_sea[idx(x + 1, y + 1)]),
+				maxf(sd_walk[idx(x, y + 1)], -sd_sea[idx(x, y + 1)])
 			]
 			var pc := [Vector2(x, y), Vector2(x + 1, y), Vector2(x + 1, y + 1), Vector2(x, y + 1)]
 			var cuts := []
@@ -654,10 +779,23 @@ func togher_y(t: Dictionary) -> float:
 	return maxf(field_at(floor_h, a[0], a[1]), field_at(floor_h, b[0], b[1])) + 0.06
 
 
+## Deck heights at the "from" and "to" ends. Flat at togher_y unless the layout
+## sets "slope": true (a crossing between banks of different height, such as
+## Act 1's fallen mast); then each end meets its own bank.
+func togher_ends(t: Dictionary) -> Vector2:
+	if not t.get("slope", false):
+		var y := togher_y(t)
+		return Vector2(y, y)
+	var a: Array = t["from"]
+	var b: Array = t["to"]
+	return Vector2(h_at(a[0], a[1]), h_at(b[0], b[1])) + Vector2(0.06, 0.06)
+
+
 func _togher_body(holder: Node, t: Dictionary) -> void:
 	var a := Vector2(t["from"][0], t["from"][1])
 	var b := Vector2(t["to"][0], t["to"][1])
-	var y := togher_y(t)
+	var ends := togher_ends(t)
+	var y := (ends.x + ends.y) * 0.5
 	var body := StaticBody3D.new()
 	body.collision_layer = LAYER_WORLD
 	body.collision_mask = 0
@@ -668,7 +806,9 @@ func _togher_body(holder: Node, t: Dictionary) -> void:
 	cs.shape = box
 	add(body, cs, "Deck")
 	var mid := (a + b) * 0.5
-	var basis := Basis(Vector3.UP, atan2(-(b - a).x, (b - a).y))
+	var pitch := atan2(ends.y - ends.x, a.distance_to(b))
+	box.size.z = Vector2(a.distance_to(b), ends.y - ends.x).length()
+	var basis := Basis(Vector3.UP, atan2(-(b - a).x, (b - a).y)) * Basis(Vector3.RIGHT, pitch)
 	body.transform = Transform3D(basis, w3(mid.x, mid.y, y - 0.15))
 
 
@@ -698,7 +838,7 @@ func _build_navigation() -> void:
 			var cy := yq + q * 0.5
 			var in_floor := lerp_field(sd_walk, cx, cy) <= 0.05
 			var in_pool := lerp_field(sd_pool, cx, cy) <= 0.3
-			if in_floor and not in_pool:
+			if in_floor and not in_pool and not _blocked(cx, cy):
 				var a := w3(xq, yq, h_at(xq, yq))
 				var b := w3(xq + q, yq, h_at(xq + q, yq))
 				var c := w3(xq + q, yq + q, h_at(xq + q, yq + q))
@@ -711,11 +851,11 @@ func _build_navigation() -> void:
 		var b := Vector2(t["to"][0], t["to"][1])
 		var dir := (b - a).normalized()
 		var side := Vector2(-dir.y, dir.x) * float(t["width"]) * 0.5
-		var y := togher_y(t)
-		var p0 := w3(a.x + side.x, a.y + side.y, y)
-		var p1 := w3(b.x + side.x, b.y + side.y, y)
-		var p2 := w3(b.x - side.x, b.y - side.y, y)
-		var p3 := w3(a.x - side.x, a.y - side.y, y)
+		var ends := togher_ends(t)
+		var p0 := w3(a.x + side.x, a.y + side.y, ends.x)
+		var p1 := w3(b.x + side.x, b.y + side.y, ends.y)
+		var p2 := w3(b.x - side.x, b.y - side.y, ends.y)
+		var p3 := w3(a.x - side.x, a.y - side.y, ends.x)
 		faces.append_array([p0, p2, p1, p0, p3, p2])
 		faces.append_array([p0, p1, p2, p0, p2, p3])
 	src.add_faces(faces, Transform3D.IDENTITY)
@@ -725,6 +865,29 @@ func _build_navigation() -> void:
 	var region := NavigationRegion3D.new()
 	region.navigation_mesh = nav
 	add(zroot, region, "NavigationRegion3D")
+
+
+## True where a landmark with a "block" radius, or a layout "obstacles" entry
+## [x, y, r], stands on the floor (market cross, well, cart, crater crystals):
+## the navmesh leaves a hole there so mobs path round it.
+func _blocked(x: float, y: float) -> bool:
+	for lm in z["landmarks"]:
+		if lm.has("block"):
+			var r := float(lm["block"]) + 0.25
+			if Vector2(x, y).distance_squared_to(Vector2(lm["pos"][0], lm["pos"][1])) < r * r:
+				return true
+	for o in z.get("obstacles", []):
+		var r := float(o[2]) + 0.25
+		if Vector2(x, y).distance_squared_to(Vector2(o[0], o[1])) < r * r:
+			return true
+	var town: Dictionary = z.get("town", {})
+	for f in town.get("folk", []) + town.get("services", []):
+		# A pitch still waiting for its keeper has nobody standing on it.
+		if not f.get("open", true) or f.get("service", "") == "stash":
+			continue
+		if Vector2(x, y).distance_squared_to(Vector2(f["pos"][0], f["pos"][1])) < 0.36:
+			return true
+	return false
 
 
 # --- foliage ---------------------------------------------------------------
@@ -974,6 +1137,16 @@ func _view_clearance(x: float, y: float) -> float:
 			return d
 		d += 1.0
 	return 99.0
+
+
+func _view_clearance_far(x: float, y: float) -> float:
+	## Like _view_clearance, but looks up to 90 m (for mountain shoulders).
+	var d := 0.0
+	while d < 90.0:
+		if field_at(sd_walk, x - d * 0.7071, y + d * 0.7071) <= 0.0:
+			return d
+		d += 1.0
+	return 999.0
 
 
 func _ground_xf(x: float, y: float, s: float, yaw: float, sink := 0.05) -> Transform3D:
@@ -2070,6 +2243,32 @@ func _build_markers() -> void:
 		var m := _marker(lms, String(lm["id"]), lm["pos"], "zone_landmark")
 		m.set_meta("kind", lm["kind"])
 		m.set_meta("note", lm["note"])
+	if z.has("town"):
+		_build_town_markers(holder, z["town"])
+
+
+## A town's services and people (docs/world/levels/README.md, "Towns"). Each
+## marker looks down -Z at the point the layout names.
+func _build_town_markers(holder: Node, town: Dictionary) -> void:
+	var services := add(holder, Node3D.new(), "Services")
+	for s in town["services"]:
+		var m := _marker(services, String(s["id"]), s["pos"], "town_service")
+		_face(m, s)
+		m.set_meta("service", s["service"])
+		m.set_meta("open", bool(s["open"]))
+		m.set_meta("unlocked_by", String(s.get("unlocked_by", "")))
+		m.set_meta("note", s["note"])
+	var folk := add(holder, Node3D.new(), "Folk")
+	for f in town["folk"]:
+		var m := _marker(folk, String(f["id"]), f["pos"], "town_folk")
+		_face(m, f)
+		m.set_meta("role", f["role"])
+		m.set_meta("pose", f["pose"])
+
+
+func _face(m: Node3D, entry: Dictionary) -> void:
+	var to := Vector2(entry["face"][0] - entry["pos"][0], entry["face"][1] - entry["pos"][1])
+	m.rotation.y = atan2(-to.x, to.y)
 
 
 func _build_climate() -> void:

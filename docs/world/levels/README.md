@@ -50,13 +50,27 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 | `dresser` | A script that owns the act's ground colour, set dressing, props and extra atmosphere (`terrain_color`, `tune_environment`, `build`, `build_atmosphere`, optionally `terrain_shader`, `water_shader`, `terrain_uv2`, `tune_terrain_material`, `build_landmark` and `waypoint_mesh`) | Doirewood (`dress_oakwood.gd`), Rathsolas (`dress_city.gd`), Drowned Strand (`dress_coast.gd`) |
 | `bank` | Low, flat plots off the walk mask instead of raised wooded banks | Rathsolas |
 | `obstacles`, landmark `block` | Holes in the navmesh round things standing on the floor | Rathsolas |
-| `thin_wood` | `[[x, y, r, share], ...]`: keeps only that share of the oaks inside the circle, for spots where camera-side crowns cover the fight. Chosen by position, so changing one circle does not move any other tree | Doirewood |
 | `sea` | `{"level": h, "polygon": [[x, y], ...]}`: open water, blocked like a pool; the ground shelves away under it and the zone edge follows the shoreline. The dresser draws the sea surface | Drowned Strand |
 | pool `level` | A channel's water height (one joined to the sea sits at its level); its surface is not clipped by height, so the waterline follows the terrain | Drowned Strand |
 | togher `slope` | The deck runs from one bank's height to the other's instead of lying flat (needed when the banks differ by more than the 0.25 m the navmesh can climb) | Drowned Strand (fallen mast) |
-| `ridges` | `[[x, y, height, sigma], ...]`: mountain shoulders, Gaussian rises added to the banks off the walk mask. Each is held under the line of sight to the nearest floor toward the camera's view direction (looked for up to 90 m), so a shoulder never hides the fight | Slieve Morne (`dress_mountain.gd`) |
+| `ridges` | `[[x, y, height, sigma], ...]`: mountain shoulders, Gaussian rises added to the banks off the walk mask. Each is held under the line of sight to the nearest floor toward the camera's view direction (looked for up to 90 m), so a shoulder never hides the fight, and within 60 m of the floor on the camera side under 12.5 m, or it pokes through the camera's near plane and leaves a hole in the frame | Slieve Morne (`dress_mountain.gd`) |
+| `standing_trees` | `[[x, y, kind], ...]`: bare winter trees on the walkable floor, each with a trunk collider; put `[x, y, 0.35]` in `obstacles` too | Slieve Morne |
 | `hags`, `erratics` | Dresser data for Act 2: peat hag centre lines `[x0, y0, x1, y1, half-width]` and boulders `[x, y, r]`; put their circles in `obstacles` too so the navmesh leaves holes | Slieve Morne |
 | `tall_grass` | `[[x, y, r], ...]`: chest-high grass beds. The mountain dresser plants them and adds an `Area3D` per bed under `SlowGround/` (group `zone_slow_ground`, meta `speed_scale`, `hides_mobs`). PLACEHOLDER: nothing reads them yet | Slieve Morne |
+| path or clearing `under` | `true` marks floor that lies inside a hill. The rock beside it rises as a steep bank to the `underground.wall` height instead of an open slope | Barrowdeep (`dress_barrow.gd`) |
+| `mounds` | `[[x, y, radius, height], ...]`: a round heap raised over the `under` floor inside it (a cairn over its chamber) | Barrowdeep |
+| `underground` | Cave settings: `wall` (bank height), `roof` (height of the shadow-only roof that keeps the sun out), `open_hill` `[x, y, r]` (where the hill over the `under` floor stays turf and stone, not black rock), `climate` and `ambient_boxes` `[[x0, y0, x1, y1], ...]` (one reflection probe and one climate box each) | Barrowdeep |
+| `daylight` | `[[x, y, height, half-angle, energy, "open" or "crack"], ...]`: shafts of daylight through the roof, with haze and dust | Barrowdeep |
+| `pavement`, `flags`, `pillars`, `dripstone`, `roof_fall`, `cage_racks`, `cage_heaps` | Dresser data for Barrowdeep. The layout script puts the solid ones in `obstacles` too | Barrowdeep |
+| `town` | Makes the zone a town: services and folk instead of packs (see "Towns" below) | Hospice of the Last Lantern |
+| `hospice` | Dresser data for the Hospice (`dress_hospice.gd`): the `precinct` people live in, `tents` `[x, y, yaw, cloth]`, `hearths` `[x, y, r]`, `lantern_posts` `[x, y]`, `candles` `[x, y, r, count]`. Put anything that stands on the floor in `obstacles` too | Hospice of the Last Lantern |
+| `plan_px` | Pixels per metre on the plan image (default 5; a small, dense zone reads better at 10) | Hospice of the Last Lantern |
+| `ballywrack` | Dresser data for Ballywrack (`dress_ballywrack.gd`): `cabins` (pos, face, size, roof `whole`/`patched`/`burnt`, lit, smoke), `walls` `[x0, y0, x1, y1, height]` (`wrack_walls`: which carry drying wrack), `props` `[kind, x, y, yaw, size]` (kinds are the `_p_` functions in `ballywrack_yard.gd`), `lazy_beds` `[x0, y0, x1, y1, yaw]`. Put anything solid near the walkable ground in `obstacles` too; the zone test fails if the path runs into it | Ballywrack |
+| `dunkeel` | Dresser data for Dunkeel (`dress_dunkeel.gd`): `frame` (the ledge's own axes: origin and heading), `cliff`, `lip`, `far_lip` (the lines the rock is lofted along), `cabins` (pos, face, size, eaves, `slits` = how many shutter slits show light, smoke), `dwellings` (rooms cut in the cliff), `walls` (the parapet), `props` (kinds are the `_` functions in `dunkeel_yard.gd`), `trees`. Put anything solid near the walkable ground in `obstacles` too; the zone test fails if the path runs into it. A gorge is a `sea` polygon with a sloping `togher` for its bridge | Dunkeel |
+| `kilfarrow` | Dresser data for Kilfarrow (`dress_kilfarrow.gd`): `gate` (the middle of the gate passage, the town's own zero), `cabins` (pos, face, size, eaves, front `eaves`/`gable`, roof `thatch`/`slate`, wash, `panes` = lit windows, `jetty`), `open_doors` (houses with a lit, open door), `town_wall`, `wall_towers`, `precinct_wall`, `walls` (low yard walls), `props` `[kind, x, y, yaw, size]` (kinds are the `_p_` functions in `kilfarrow_yard.gd`), `briar` `[x, y, dx, dy, reach, blooms]`. A building the road runs through uses the stone that opens before the hero (`opens = true` in `kilfarrow_works.gd`). Put anything solid near the walkable ground in `obstacles` too; the zone test fails if the path runs into it | Kilfarrow |
+| `field_walls` | `[[x0, y0, x1, y1], ...]`: waist-high drystone walls with a collider, built by the coast dresser, to split a fight into lanes or narrow a track. Put matching circles in `obstacles` so the navmesh leaves a hole | Drowned Strand |
+| pool `reeds`, path `turf`, `galley_ribs` landmark `solid` | Coast dresser flags: reeds in a pool's margin; grazed turf instead of beach sand along a track; wreck ribs with a collider, for cover | Drowned Strand |
+| `thin_wood` | `[[x, y, r, share], ...]`: keeps only that share of the oaks inside the circle, for spots where camera-side crowns cover the fight. Chosen by position, so changing one circle does not move any other tree | Doirewood |
 
 ## Coordinates
 
@@ -86,6 +100,8 @@ Plan coordinates are metres with x east and y north (north up on every plan). In
     Exit           group zone_exit           meta next_zone = "<zone id>"
     Packs/<id>     group pack_spawn          meta roster, count, tier, radius
     Landmarks/<id> group zone_landmark       meta kind, note
+    Services/<id>  group town_service        towns only: meta service, open, unlocked_by, note
+    Folk/<id>      group town_folk           towns only: meta role, pose
   ClimateZone                    the zone's hidden climate (scripts/climate)
   SlowGround/TallGrass_<n>       optional: Area3D, group zone_slow_ground (tall grass that slows)
 ```
@@ -147,10 +163,40 @@ A zone may set a different limit with a `"linear"` object in its layout (same ke
 
 CI lints `scripts` and `tests` only. `tools/world/levels/build_zone.gd` is over gdlint's 1,000-line `max-file-lines` limit (about 1,940 lines with the Act 3 dressing, more on the Act 4 and Act 1 branches), so `gdlint tools/world` fails on it. It is a level tool, not shipped game code, but the studio keeps it, so the plan is to split it by stage (terrain, water, collision and nav, foliage, props, lights and atmosphere, markers) into files under 1,000 lines once the three open zone PRs (126, 135, 137) have merged; splitting it now would make all three conflict. Tracked in issue #143. Everything else in `tools/world` passes `gdlint` and `gdformat --check`.
 
+## Towns
+
+Status: PROPOSED by the Act 4 level agent on 2026-12-25 (the Hospice of the Last Lantern is the first town to be built). Ballywrack, Dunkeel and Kilfarrow can use the same contract; change it by PR.
+
+A town is a hub: no packs, nothing hostile, and exempt from "One way through". A layout with a `town` object is checked as a town instead:
+
+```json
+"town": {
+  "services": [{"id": "smith", "service": "smith", "pos": [67.2, 49], "face": [73, 51], "open": true, "note": "..."}],
+  "folk": [{"id": "f03_pilgrim", "pos": [78.6, 60.4], "face": [81, 66], "pose": "kneel", "role": "pilgrim", "cloak": "madder"}]
+}
+```
+
+- **Services** are the people and things the hero comes to use: `stash`, `smith`, `vendor`, `respec` and `story` are open on arrival, beside the waypoint. Each marker looks (-Z) at the point in `face`.
+- **A town grows as the hero helps it** (story). A service with `"open": false` names who opens it in `unlocked_by`. Its pitch is already built, but cold and dark, so the player sees what is missing.
+- **Folk** are the people who make it a place. `pose` is `stand`, `sit` or `kneel`. Folk, and the keeper of each open service, stand in a hole in the navmesh.
+- **One centre.** The waypoint, the story NPC and the brightest light share one court of about one screen (32 x 31 m), so the hero sees most of the town on arriving.
+- **Tall buildings stand north and west** of the court, where they hide nothing.
+
+`zone_plan.py` fails a town that breaks one of these:
+
+| Check | Limit |
+| --- | --- |
+| Packs | none |
+| Walk from the waypoint to every service, open or not | 40 m |
+| Walk straight through, entrance to exit | 150 m |
+
+A town may set its own with `"limits"` inside `town` (same keys as `TOWN` in `zone_plan.py`), with the reason in its `_doc`.
+
 ## Shared systems still missing (PLACEHOLDER, issue #125)
 
 World & Levels owns these; until they exist, zones carry plain markers:
 
 - Waypoint travel and saving (the waypoint stone is a PLACEHOLDER look; the marker is where the hero arrives).
 - Pack spawner that reads `pack_spawn` markers (the preview shows PLACEHOLDER capsules).
+- Town services and townsfolk that read `town_service` and `town_folk` markers (the Hospice shows PLACEHOLDER figures, issue #171).
 - Zone loading and the entrance/exit transitions.
