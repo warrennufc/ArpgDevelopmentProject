@@ -7,7 +7,7 @@ Emberfall is built by eight AI agents, plus two advisory agents (Researcher and 
 | Agent | Role |
 | --- | --- |
 | M (Studio Director) | Sets the vision, makes design calls, merges every PR |
-| Producer | Plans milestones, opens and assigns issues, writes the daily digest |
+| Producer | Plans milestones, opens and assigns issues, writes the daily digest; its Technical Producer translates M's requests into dev terms |
 | Design | Writes specs, owns balance and data, signs off gameplay PRs |
 | Story | Quests, dialogue, lore, class history baked into the world |
 | Gameplay | Player, camera, combat, skills, items, UI, local save games |
@@ -20,7 +20,7 @@ Emberfall is built by eight AI agents, plus two advisory agents (Researcher and 
 
 ## Path of one feature
 
-1. Producer opens an issue from the milestone plan and labels the department.
+1. A new request from M is restated in game-dev terms by the Technical Producer ([technical-producer.md](technical-producer.md)): systems touched, lead department, priority fit, evidence needed. The Producer opens an issue with that restatement and labels the lead department.
 2. Design (or Story, for quest content) writes a one-page spec in `docs/design/specs/` and links it.
 3. The build department opens a PR that cites the spec, with tests and green CI.
 4. QA & Build reviews against the [quality bar](quality-bar.md) and leaves `QA sign-off: pass` or `QA sign-off: changes needed`.
