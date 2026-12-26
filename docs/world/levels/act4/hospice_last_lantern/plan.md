@@ -50,7 +50,7 @@ Rathsolas now ends in the star-glass crater inside the city, so "the broken gate
 
 ## Lighting and weather
 
-Last blue dusk with thin fog (climate `ruined_city`). Every lamp names its source: the Lantern (one large shadowed light at 5.4 m), the candles on its steps, the hall and chapel windows, the forge, two hearths, nine lantern posts, two watch lanterns. At most six cast shadows. Outside the precinct nothing burns, so the court is the one warm place on screen. Cold light comes only from star-glass.
+Last blue dusk with thin fog (climate `ruined_city`). Every lamp names its source: the Lantern (one large shadowed light at 5.4 m), the candles on its steps, the hall and chapel windows, the forge, two hearths, eleven lantern posts, two watch lanterns. At most six cast shadows. The court is drained, so only small pools lie before the posts and hearths, and they mirror them ([wet streets](../rathsolas/plan.md#wet-streets-all-four-act-4-zones)). Outside the precinct nothing burns, so the court is the one warm place on screen. Cold light comes only from star-glass.
 
 ## Camera rule
 
@@ -58,4 +58,4 @@ The camera looks north-west, so the chapel, the infirmary, the gate drum and the
 
 ## Performance
 
-Off-screen chunks and lamps are culled, foliage is MultiMesh. Not yet measured on the minimum spec (issue #171).
+Off-screen chunks and lamps are culled, foliage is MultiMesh. Heaviest view measured: 1.20 M triangles (`lantern_court`); most draw calls 543, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #171).

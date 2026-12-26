@@ -37,6 +37,13 @@ ZONE_SHOTS=1 ZONE_HOLD=0.4 xvfb-run -a godot --path . --rendering-driver vulkan 
   --write-movie out/f.png res://tools/world/levels/zone_preview.tscn
 ```
 
+```
+# how heavy each view is to draw (triangles and draw calls, shadows included)
+VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path . --rendering-driver vulkan \
+  --resolution 320x180 res://tools/world/levels/zone_load.tscn -- \
+  res://scenes/zones/act4/rathsolas.tscn docs/world/levels/act4/rathsolas/draw_load.json
+```
+
 `build_zone.gd` is written so other acts can reuse it: its terrain, edge walls, pools, togher planks, navmesh, markers, lighting and atmosphere all come from the JSON. Zone-specific dressing (oaks and bog for Act 3) lives in `_build_foliage` and `_build_props`; add your act's dressing beside it, keyed on the layout, rather than forking the script.
 
 ### Optional layout features

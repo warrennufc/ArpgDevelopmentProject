@@ -4,8 +4,10 @@ shader_type spatial;
 // the vertex colour and wetness into the vertex alpha. UV2.x says how paved the
 // ground is (0 earth, 1 setts) and UV2.y how scorched it is. Setts are worn and
 // rounded with dark joints; rain stands in the hollows between them and mirrors
-// the fires. Round the fallen star the ground is split by cold, glowing cracks.
+// the fires (city_mirror.gdshader, the pass drawn over this one). Round the fallen star the ground is split by cold, glowing cracks.
 // Original work.
+
+#include "res://assets/shaders/world/city_wet.gdshaderinc"
 
 uniform float breakup_scale = 0.35;
 uniform float detail_scale = 2.6;
@@ -28,21 +30,6 @@ uniform float star_energy = 1.25;
 
 varying vec3 v_world;
 varying vec3 v_normal_w;
-
-float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-float noise(vec2 x) {
-	vec2 i = floor(x);
-	vec2 f = fract(x);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
-
-float fbm(vec2 p) {
-	return noise(p) * 0.55 + noise(p * 2.1 + 3.7) * 0.28 + noise(p * 4.3 + 9.1) * 0.17;
-}
 
 // Distance to the nearest border of a jittered cell pattern, in cells.
 float crack_distance(vec2 x) {
@@ -126,13 +113,14 @@ void fragment() {
 	col *= mix(1.0, mix(0.5, 1.12, smoothstep(0.25, 0.75, UV2.x)), court);
 	float scorch = clamp(UV2.y * (0.6 + big * 0.8), 0.0, 1.0);
 	col = mix(col, col * vec3(0.36, 0.33, 0.31), scorch);
-	float wet = clamp(COLOR.a + (big - 0.5) * 0.25 + joint * paved * 0.25, 0.0, 1.0);
-	// Standing water in the street's hollows: dark, flat and mirror-bright.
-	float hollow = fbm(p * 0.16 + 51.0) + (fine - 0.5) * 0.08 + joint * 0.05;
-	float puddle = smoothstep(puddle_level, puddle_level + 0.04, hollow) * smoothstep(0.5, 0.9, UV2.x);
-	wet = max(wet, smoothstep(puddle_level - 0.08, puddle_level + 0.02, hollow) * paved * 0.75);
+	float wet = clamp(min(COLOR.a, 0.6) + (big - 0.5) * 0.25 + joint * paved * 0.25, 0.0, 1.0);
+	// Standing water in the street's hollows: dark and flat; the mirror pass over
+	// this one adds what it reflects.
+	vec2 water = standing_water(p, puddle_level, UV2.x, COLOR.a, fine);
+	float puddle = water.x;
+	wet = max(wet, water.y * 0.8);
 	col = mix(col, col * wet_tint * 0.7, wet * 0.6);
-	col = mix(col, vec3(0.03, 0.03, 0.034), puddle * 0.8);
+	col = mix(col, vec3(0.03, 0.03, 0.034), puddle * 0.85);
 	vec2 slope = vec2(fine - 0.5, big - 0.5) * 0.35;
 	slope += paved * f * (0.35 + 0.9 * edge) * 0.55 * relief * (1.0 - joint);
 	slope += paved * (vec2(hash(cell + 2.0), hash(cell + 5.0)) - 0.5) * 0.22 * mix(1.0, 0.45, court);
@@ -161,4 +149,22 @@ void fragment() {
 	ROUGHNESS = mix(mix(mix(0.95, 0.72, paved * (1.0 - joint)), mix(0.72, 0.42, UV2.x), wet), 0.3, puddle);
 	SPECULAR = mix(0.2, mix(0.22, 0.4, UV2.x), max(wet, puddle));
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(v_normal_w) + vec3(slope.x, 0.0, slope.y), 0.0)).xyz);
+}
+
+// The stock highlight takes VIEW, which fans out under the orthographic camera and
+// put bright patches where no fire was. The same highlight with the true eye, drawn
+// out toward the viewer as light is on wet stone.
+void light() {
+	float facing = max(dot(NORMAL, LIGHT), 0.0);
+	vec3 lit = LIGHT_COLOR * ATTENUATION * facing;
+	DIFFUSE_LIGHT += lit / PI;
+	vec3 eye = eye_dir(VIEW, PROJECTION_MATRIX);
+	vec3 half_way = normalize(LIGHT + eye);
+	vec3 along = normalize(eye - NORMAL * dot(eye, NORMAL) + 1e-4);
+	float ndh = max(dot(NORMAL, half_way), 0.0);
+	float t = dot(along, half_way) / 1.7;
+	float b2 = max(1.0 - ndh * ndh - t * t * 2.89, 0.0);
+	float a = max(ROUGHNESS * ROUGHNESS, 0.05);
+	float lobe = (t * t + b2) / (a * a) + ndh * ndh;
+	SPECULAR_LIGHT += lit * SPECULAR_AMOUNT * 0.045 * min(1.0 / (PI * a * a * 1.7 * lobe * lobe), 9.0);
 }

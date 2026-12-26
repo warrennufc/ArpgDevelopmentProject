@@ -16,6 +16,7 @@ const GLOW_SHADER := preload("res://assets/shaders/world/fire_glow.gdshader")
 ## Firelight near the flames, and the redder light that reaches down the street.
 const FIRE := Color(1.0, 0.5, 0.2)
 const FIRE_FAR := Color(1.0, 0.36, 0.1)
+const WET := preload("res://tools/world/levels/city_wet.gd")
 const EMBER := Color(1.0, 0.36, 0.08)
 const CHAR := Color(0.05, 0.042, 0.038, 0.0)
 const COAL := Color(1.0, 0.42, 0.1, 0.0)
@@ -34,12 +35,14 @@ var _lamps: Node
 var _disc: GradientTexture2D
 var _flicker := {}
 var _shadows := 0
+var _wet: RefCounted
 
 
 func _init(dresser: Object) -> void:
 	d = dresser
 	b = dresser.get("b")
 	rng.seed = int(b.z["seed"]) + 900
+	_wet = WET.new(dresser)
 
 
 ## Charred timbers and coals at every open fire; runs before the city meshes are
@@ -50,6 +53,11 @@ func build_fuel() -> void:
 			_timbers(Vector2(l["pos"][0], l["pos"][1]), 2.4, 12)
 	for f in b.z["city"].get("street_fires", []):
 		_timbers(Vector2(f[0], f[1]), f[2], 7)
+
+
+## Lets the paving mirror what stands on it; runs once the ground has its colours.
+func wet_streets() -> void:
+	_wet.call("lay")
 
 
 func build(holder: Node) -> void:
@@ -142,7 +150,17 @@ func _layout_fire(l: Dictionary) -> void:
 		lamp.position = _at(p, 2.1) + TO_CAMERA * 2.2
 		_tune(lamp, Color(1.0, 0.62, 0.32), 1.7, 8.0, 1.0, false)
 	elif why.contains("waypoint"):
-		lamp.shadow_enabled = false
+		_light_waypoint(lamp)
+
+
+## The ember burns in the stone, 3.4 m north of where the hero arrives (see
+## build_zone.gd), so its light stands before that face and not on bare ground.
+func _light_waypoint(lamp: OmniLight3D) -> void:
+	lamp.shadow_enabled = false
+	lamp.light_specular = 0.16
+	var stone := b.zroot.find_child("WaypointStone", true, false) as Node3D
+	if stone != null:
+		lamp.position = stone.position + Vector3(0, 1.6, 0) + TO_CAMERA * 1.1
 
 
 func _street_fire(p: Vector2, r: float) -> void:
@@ -290,6 +308,7 @@ func _flame(node_name: String, p: Vector3, size: Vector2, energy: float, push: f
 	m.set_shader_parameter("speed", 1.5 / sqrt(maxf(size.y, 0.6)))
 	m.render_priority = 1
 	_quad(node_name, p, size, size.y * 0.5, m)
+	_wet.call("flame_image", _fx, node_name, p, size, m)
 
 
 func _glow(node_name: String, p: Vector3, size: float, col: Color, strength: float) -> void:

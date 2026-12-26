@@ -162,7 +162,7 @@ ZONE = {
         clearing("glassblowers_yard", 72, 76, 15, 11, 1.4),
         clearing("still_yard", 137, 75, 14, 11, 1.5),
         clearing("armillary_court", 158, 114, 13, 11, 2.1),
-        clearing("lens_court", 156, 166, 14, 11.5, 2.6),
+        clearing("lens_court", 156, 165.5, 14.3, 11.3, 2.6),
         clearing("college_garth", 93, 178, 14, 12, 2.6),
         clearing("physic_close", 77, 214, 11, 9, 2.95),
         clearing("star_yard", 117, 231, 12.5, 9.5, 3.2),

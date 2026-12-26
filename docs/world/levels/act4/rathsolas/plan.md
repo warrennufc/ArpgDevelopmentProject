@@ -61,18 +61,29 @@ Cold, smoky dusk (climate `ruined_city`: fog, 7 °C). A low, cold sun comes from
 - **Smouldering houses** (one in five) give a low red light on the sill and the setts.
 - The brazier, tholsel arcade, cart, camp and cross candles keep their own small lamps.
 
-Every lamp names its source (`why`), flickers through one baked animation, and fades out off screen. At most 6 fire lamps cast shadows, plus the star-glass. Cold blue-white light comes only from the star-glass: the great mass, the shards, and the cracks that split the ground round the crater (`city_ground.gdshader`, `star_center` and `star_radii`). Falling ash covers every street, with star-glass motes and lantern moths near the crater.
+Every lamp names its source (`why`), flickers through one baked animation, and fades out off screen. At most 6 fire lamps cast shadows, plus the star-glass. Cold blue-white light comes only from the star-glass: the great mass, the shards, and the cracks that split the ground round the crater (`city_ground.gdshader`, `star_center` and `star_radii`). Rain lies in the streets before every fire and light, and mirrors it (see "Wet streets" below). Falling ash covers every street, with star-glass motes and lantern moths near the crater.
 
 ## Materials
 
 | Shader (`assets/shaders/world/`) | What it draws |
 | --- | --- |
 | `city_stone` | Rubble walls brought to uneven courses, lime render fallen off in patches, lapped slates with gaps, the bare face of a single fallen block |
-| `city_ground` | Worn setts, standing water in the hollows, scorched earth, the glowing cracks round the star |
-| `city_water` | The fosse: silty edge, ash scum, wind ripple, mirrored dusk |
+| `city_ground` | Worn setts, dark standing water in the hollows, scorched earth, the glowing cracks round the star, highlights with the true eye of the fixed camera |
+| `city_mirror` | A second, additive pass over the ground and open water: what the water reflects |
+| `city_flame_mirror` | The image of one flame in the wet street in front of it |
+| `city_water` | The fosse: silty edge, ash scum, wind ripple or a current (`flow`) |
 | `city_flame`, `city_fire`, `fire_glow` | Open flames, fire seen inside a house and coals, the halo in the smoke (`fire_glow` is shared with Act 1) |
 | `star_glass` | Dark crystal with thin cold veins |
 
+## Wet streets (all four Act 4 zones)
+
+M asked for water reflections in every zone (2026-12-21). `tools/world/levels/city_wet.gd` does it in two parts:
+
+- **What stands on the street** (windows, the Binding Lens, lamps, walls, the hero): `city_mirror` walks a mirrored ray up the screen. Godot's own screen-space reflections find next to nothing under the orthographic camera.
+- **Flames** are see-through, so they are missing from the picture that pass reads. Each low flame by a paved street gets its own image laid on the ground: the camera angle is fixed, so it always falls straight down the screen, 1.41 m of ground per metre of height.
+
+Where the water lies is art-directed: `dress_city.gd` (`_light_hollows`) bakes wetness into the ground at the spot where each fire, lamp or star-glass shows its image. `puddle_level` sets how dry the rest of a zone is.
+
 ## Performance
 
-City geometry is merged into one mesh per 40 m chunk (stone, fire, ember and glass materials), so a screen is a few draw calls and off-screen chunks are culled. Foliage is MultiMesh per chunk. Not yet measured on the minimum spec (issue #134); the added omni lights and transparent flame quads are the first things to check there.
+City geometry is merged into one mesh per 40 m chunk (stone, fire, ember and glass materials), so a screen is a few draw calls and off-screen chunks are culled. Foliage is MultiMesh per chunk. Heaviest view measured: 1.37 M triangles (`tanners_lane`); most draw calls 401, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate is not yet measured on the minimum spec (issue #134); the omni lights, transparent flame quads and the mirror pass are the first things to check there.

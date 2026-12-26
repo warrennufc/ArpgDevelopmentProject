@@ -11,7 +11,7 @@ const LAYOUT := "res://data/world/levels/act4/solasi_quarter.json"
 ## "One way through" limits (docs/world/levels/README.md), measured on the baked
 ## navmesh. Its corners are cut a little tighter than the plan grid's, so the
 ## detour limit has a metre to spare over the plan's 15 m.
-const MAX_DETOUR := 16.0
+const MAX_DETOUR := 15.0
 const MAX_PACK_GAP := 45.0
 const MAX_OPENING := 60.0
 const MOBS_PER_100M := Vector2(18.0, 40.0)

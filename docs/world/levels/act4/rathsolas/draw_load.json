@@ -1,0 +1,97 @@
+{
+  "layout_sha256": "91b4065b11c03fb0bf0a6ae9b7d12e7763296a8c7f26d64752ca789c5cd2bd24",
+  "shots": {
+    "abbey_street": {
+      "camera": 112027,
+      "draw_calls": 272,
+      "shadows": 750446,
+      "triangles": 862473
+    },
+    "alchemists_yard": {
+      "camera": 191156,
+      "draw_calls": 176,
+      "shadows": 474448,
+      "triangles": 665604
+    },
+    "bell_yard": {
+      "camera": 108988,
+      "draw_calls": 174,
+      "shadows": 471286,
+      "triangles": 580274
+    },
+    "breach": {
+      "camera": 349082,
+      "draw_calls": 221,
+      "shadows": 619999,
+      "triangles": 969081
+    },
+    "burned_camp": {
+      "camera": 1065603,
+      "draw_calls": 91,
+      "shadows": 94454,
+      "triangles": 1160057
+    },
+    "butter_slip": {
+      "camera": 127052,
+      "draw_calls": 245,
+      "shadows": 653264,
+      "triangles": 780316
+    },
+    "cathedral_close": {
+      "camera": 117123,
+      "draw_calls": 172,
+      "shadows": 349885,
+      "triangles": 467008
+    },
+    "causeway_gate": {
+      "camera": 402789,
+      "draw_calls": 157,
+      "shadows": 331146,
+      "triangles": 733935
+    },
+    "crater": {
+      "camera": 83804,
+      "draw_calls": 213,
+      "shadows": 507310,
+      "triangles": 591114
+    },
+    "entrance": {
+      "camera": 928875,
+      "draw_calls": 54,
+      "shadows": 72117,
+      "triangles": 1000992
+    },
+    "exit": {
+      "camera": 99183,
+      "draw_calls": 180,
+      "shadows": 409854,
+      "triangles": 509037
+    },
+    "gallows_field": {
+      "camera": 707317,
+      "draw_calls": 96,
+      "shadows": 104296,
+      "triangles": 811613
+    },
+    "high_street": {
+      "camera": 108617,
+      "draw_calls": 378,
+      "shadows": 1132137,
+      "triangles": 1240754
+    },
+    "market_square": {
+      "camera": 146239,
+      "draw_calls": 283,
+      "shadows": 771544,
+      "triangles": 917783
+    },
+    "tanners_lane": {
+      "camera": 161681,
+      "draw_calls": 401,
+      "shadows": 1212565,
+      "triangles": 1374246
+    }
+  },
+  "worst": "tanners_lane",
+  "zone": "res://scenes/zones/act4/rathsolas.tscn"
+}

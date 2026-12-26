@@ -19,7 +19,15 @@ extends "res://tools/world/levels/city_houses.gd"
 
 const FIRES := preload("res://tools/world/levels/city_fire.gd")
 
+## Level step on the plan from a thing toward the viewer, per metre of its height, to
+## the spot of ground that mirrors it (1 / tan of the camera's pitch).
+const MIRRORED_AT := Vector2(1.0, -1.0)
+
 var fires: RefCounted
+## How wet the ground was baked, per grid point.
+var rain := PackedFloat32Array()
+## Where rain gathers so that it has a light to mirror: [centre, radius].
+var _hollows := []
 var _sprite: Texture2D
 
 
@@ -73,8 +81,37 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 		var t := smoothstep(2.0, -0.2, pv)
 		c = c.lerp(Color(0.1, 0.085, 0.07), t)
 		wet = maxf(wet, t)
-	c.a = wet
+	c.a = maxf(wet, _hollow_at(p))
+	if rain.is_empty():
+		rain.resize(b.sd_walk.size())
+	rain[i] = c.a
 	return c
+
+
+## How wet the ground was baked at a spot, 0 to 1.
+func rain_at(p: Vector2) -> float:
+	return b.lerp_field(rain, p.x, p.y)
+
+
+## Water lies before every fire and light, where the game camera sees it mirrored.
+func _light_hollows() -> Array:
+	var out := []
+	for l in b.z["lights"]:
+		if not String(l["why"]).contains("waypoint"):
+			var h: float = l["height"]
+			out.append([Vector2(l["pos"][0], l["pos"][1]) + MIRRORED_AT * h, 2.2 + h * 0.45])
+	for f in b.z["city"].get("street_fires", []):
+		out.append([Vector2(f[0], f[1]) + MIRRORED_AT * float(f[2]) * 1.4, 1.2 + 1.5 * f[2]])
+	return out
+
+
+func _hollow_at(p: Vector2) -> float:
+	if _hollows.is_empty():
+		_hollows = _light_hollows()
+	var most := 0.0
+	for h in _hollows:
+		most = maxf(most, 1.0 - smoothstep(0.35, 1.0, p.distance_to(h[0]) / h[1]))
+	return most
 
 
 func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
@@ -525,6 +562,7 @@ func _build_foliage() -> void:
 func build_atmosphere(builder: Object, holder: Node) -> void:
 	if not prepared:
 		_prepare(builder)
+	fires.call("wet_streets")
 	fires.call("build", holder)
 	# Star-glass motes rising from the crater and round the great mass.
 	_p(
