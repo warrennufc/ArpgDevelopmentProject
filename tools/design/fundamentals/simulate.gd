@@ -290,14 +290,15 @@ static func time_to_die(
 ## The hero trades blows with the same pack without moving or dodging:
 ## {"won_pct", "life_left_pct" (average over wins and losses), "seconds"}.
 static func pack_fight(
-	t: Dictionary, hero: Dictionary, level: float, act: String, targets: int
+	t: Dictionary, hero: Dictionary, level: float, act: String, targets: int, hard := false
 ) -> Dictionary:
 	var rng := _rng()
 	var won := 0
 	var life := 0.0
 	var seconds := 0.0
 	for i in PACK_TRIALS:
-		var result := fight(t, hero, _pack(t, level, act, rng), _elemental(t, act), targets, rng)
+		var mobs := _hard_pack(t, level, rng) if hard else _pack(t, level, act, rng)
+		var result := fight(t, hero, mobs, _elemental(t, act), targets, rng)
 		won += int(result["won"])
 		life += result["life_left_pct"]
 		seconds += result["seconds"]
@@ -317,6 +318,17 @@ static func _pack(
 	var mobs: Array[Dictionary] = []
 	for i in count:
 		mobs.append(make_mob(t, level, "chaser", "normal", rng))
+	return mobs
+
+
+## A harder pack: the same mobs and hits, but more of them, with bruisers.
+static func _hard_pack(
+	t: Dictionary, level: float, rng: RandomNumberGenerator
+) -> Array[Dictionary]:
+	var mobs: Array[Dictionary] = []
+	for i in int(t["hard_pack"]["attackers"]):
+		var role := "bruiser" if i < t["hard_pack"]["bruisers"] else "chaser"
+		mobs.append(make_mob(t, level, role, "normal", rng))
 	return mobs
 
 
@@ -347,6 +359,7 @@ static func build_report(t: Dictionary) -> String:
 		_kill_table(t),
 		_die_table(t),
 		_pack_table(t),
+		_hard_pack_table(t),
 		_level_gap_table(t),
 		_naked_table(t),
 		_sensitivity_table(t),
@@ -521,6 +534,31 @@ static func _pack_table(t: Dictionary) -> String:
 		"Trading blows with a pack",
 		"Same pack, hero attacks but never moves or dodges. Share of fights won.",
 		["Act", "Class", "Hits 1 mob", "Hits 2 mobs", "Hits all"],
+		rows
+	)
+
+
+static func _hard_pack_table(t: Dictionary) -> String:
+	var rows := []
+	for act in ACTS:
+		var level := middle_level(t, act)
+		for hero_class in CLASSES:
+			var hero := build_hero(t, hero_class, level)
+			var row := [_act_name(t, act), hero_class.capitalize()]
+			for targets in [2, 3]:
+				var result := pack_fight(t, hero, level, act, targets, true)
+				row.append("%.0f%%" % result["won_pct"])
+			rows.append(row)
+	return _table(
+		"Trading blows with a harder pack",
+		(
+			(
+				"%d attackers, %d of them a bruiser. Every hit is the same size as before. "
+				% [t["hard_pack"]["attackers"], t["hard_pack"]["bruisers"]]
+			)
+			+ "Hero attacks but never moves or dodges. Share of fights won."
+		),
+		["Act", "Class", "Hits 2 mobs", "Hits 3 mobs"],
 		rows
 	)
 

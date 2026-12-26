@@ -105,7 +105,13 @@
     "3": {"levels": [30, 45], "attackers": 3.5, "elemental_share_pct": 35.0},
     "4": {"levels": [45, 60], "attackers": 4.0, "elemental_share_pct": 40.0}
   },
+  "hard_pack": {
+    "note": "Harder packs bring more attackers, not bigger hits. Attackers includes the bruisers.",
+    "attackers": 6,
+    "bruisers": 1
+  },
   "targets": {
+    "hard_pack_standing_win_pct_max": 10.0,
     "note": "Kill and die bands hold for every class at the middle level of each act; time_to_die_class_spread_max is the safest class over the weakest.",
     "story_hours": [9, 11],
     "time_to_die_class_spread_max": 1.4,
