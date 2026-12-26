@@ -13,13 +13,13 @@ func tune_environment(
 	# An hour later than in the town, and hers: slate-violet shade, a cold last light.
 	sky.sky_top_color = Color(0.12, 0.13, 0.22)
 	sky.sky_horizon_color = Color(0.33, 0.29, 0.42)
-	env.ambient_light_color = Color(0.42, 0.42, 0.56)
-	env.ambient_light_energy = 1.3
+	env.ambient_light_color = Color(0.45, 0.45, 0.55)
+	env.ambient_light_energy = 1.55
 	env.fog_light_color = Color(0.17, 0.15, 0.27)
 	env.volumetric_fog_albedo = Color(0.62, 0.58, 0.8)
 	env.volumetric_fog_density = 0.005
-	sun.light_color = Color(0.76, 0.74, 0.9)
-	sun.light_energy = 1.25
+	sun.light_color = Color(0.82, 0.78, 0.88)
+	sun.light_energy = 1.9
 
 
 func _source(kind: String, at: Vector3, i: int) -> void:

@@ -134,6 +134,15 @@ Plan coordinates are metres with x east and y north (north up on every plan). In
 - **Graphical ambience (M, 2026-12-21).** Water reflection (SSR), particle animation, ambient colour, grading and SSAO, and motivated lighting where every light has a visible source.
 - **Palette.** Orange only for fire, embers and beacons; hostile green only for the hostile; telegraph red reserved.
 - **Performance.** 60 fps at 1080p on an RTX 2060-class GPU with a screen full of mobs: chunked terrain and foliage so the camera culls what it cannot see; low-poly foliage; one shadowed fire light per area.
+- **Draw load is measured too.** There is no graphics card in the cloud, so `tools/world/levels/zone_load.gd` counts the triangles and draw calls at every preview shot, shadows included, and writes `docs/world/levels/actN/<zone>/draw_load.json`. PROPOSED limits for the zone alone, before any mobs (waiting on Technical Direction): 1.4 million triangles and 1,100 draw calls in the heaviest view, because the graphics budget allows 1.5 to 2 million for the whole screen. `ZoneLoadReport` (`tests/support/`) holds a zone to them in its smoke test. Re-run it after every rebuild; name a few shots to also get the heaviest groups of nodes:
+
+  ```
+  VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . \
+      --rendering-driver vulkan --resolution 320x180 res://tools/world/levels/zone_load.tscn -- \
+      res://scenes/zones/act3/thorn_abbey.tscn docs/world/levels/act3/thorn_abbey/draw_load.json
+  ```
+
+  What paid off in Act 3, biggest first: heavy plants in 14 m patches instead of 40 m (a patch is drawn whole if any of it is in view); no geometry thinner than a pixel, which is 1.7 cm on screen; a separate, barer mesh to cast the shadow (`_scatter_shaded`); sun shadows no further than the frame (57 m); fire lamps that leave the planting out of their shadows (`shadow_caster_mask`); nothing planted where the camera can never look.
 
 ## One way through: linear routes, detailed ground (M, 2026-12-21)
 

@@ -42,12 +42,16 @@ const OLIVE := [
 ## Leaves of the black briar, from and to; a dresser may change them.
 var bramble_from := Color(0.17, 0.1, 0.13)
 var bramble_to := Color(0.33, 0.12, 0.1)
+## Her flowers, heart and petals.
+var bloom_heart := Color(1.0, 0.85, 1.0)
+var bloom_petal := Color(0.5, 0.3, 0.85)
 
 
 func oak(name: String, seed_i: int, tall: float, o: Dictionary) -> Mesh:
 	## A crooked Atlantic sessile oak: a short leaning bole furred with moss, low
 	## wandering limbs, fine twigs, a thin autumn crown.
-	## o: tints, leaves (0..1), moss, ivy.
+	## o: tints, leaves (0..1), moss, ivy, and no_twigs for the copy that casts the
+	## shade: its twigs are thinner than a pixel of the shadow map.
 	rng.seed = seed_i
 	var wood := begin()
 	var leaves := begin()
@@ -144,20 +148,21 @@ func _limb(
 	for q in pts:
 		top = maxf(top, (q as Vector3).y)
 	var moss: float = o.get("moss", 0.8) * [0.15, 0.45, 0.8][depth]
-	tube(
-		o["wood"],
-		pts,
-		radii,
-		{
-			"moss": moss,
-			"moss_end": moss * 0.5,
-			"sides": [3, 4, 6][depth],
-			"twig": 1.0 if depth < 2 else 0.0,
-			"rand": rand,
-			"top": top,
-			"shade": 0.9
-		}
-	)
+	if depth > 0 or not o.get("no_twigs", false):
+		tube(
+			o["wood"],
+			pts,
+			radii,
+			{
+				"moss": moss,
+				"moss_end": moss * 0.5,
+				"sides": [3, 4, 6][depth],
+				"twig": 1.0 if depth < 2 else 0.0,
+				"rand": rand,
+				"top": top,
+				"shade": 0.9
+			}
+		)
 	if depth > 0:
 		var kids := 4 if depth == 2 else 3
 		for k in range(kids):
@@ -495,15 +500,11 @@ func cane(
 			)
 		)
 		radii.append(thick * lerpf(1.0, 0.3, t))
-	tube(wood, pts, radii, {"moss": -0.4, "sides": 5})
+	# A cane is two to four pixels wide on screen: three sides are plenty.
+	tube(wood, pts, radii, {"moss": -0.4, "sides": 3 if thick < 0.05 else 5})
 	for i in range(1, 7):
-		for j in range(2):  # barbs
-			var n := (
-				Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.2, 1), rng.randf_range(-1, 1))
-				. normalized()
-			)
-			var p: Vector3 = (pts[i] as Vector3).lerp(pts[i + 1] if i < 7 else pts[i], rng.randf())
-			tube(wood, [p, p + n * thick * 3.6], [thick * 0.55, 0.002], {"moss": -0.4, "sides": 3})
+		for j in range(2):
+			barb(wood, (pts[i] as Vector3).lerp(pts[i + 1], rng.randf()), thick)
 		if rng.randf() < 0.45:
 			var n := Vector3(rng.randf_range(-1, 1), 0.6, rng.randf_range(-1, 1)).normalized()
 			card(
@@ -523,6 +524,79 @@ func cane(
 			flower(glow, pts[i] as Vector3 + Vector3.UP * thick, rng.randf_range(0.05, 0.085))
 
 
+func barb(st: SurfaceTool, at: Vector3, thick: float) -> void:
+	## One hooked thorn: a single two-sided triangle, seen as a tick a few pixels long.
+	var out := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.2, 1), rng.randf_range(-1, 1))
+	out = out.normalized()
+	var wide := out.cross(Vector3(0.31, 0.2, 0.93)).normalized() * thick * 0.6
+	for p: Vector3 in [at - wide, at + wide, at + out * thick * 3.8]:
+		st.set_color(Color(-0.4, 1.0, 0.0, 0.5))
+		st.set_uv(Vector2(p.x + p.z, p.y))
+		st.set_uv2(Vector2.ZERO)
+		st.set_normal(out)
+		st.add_vertex(p)
+
+
+func thicket(name: String, seed_i: int, o: Dictionary) -> Array:
+	## A heap of the Abbess's briar as the fixed camera sees it, in two meshes: the heap,
+	## and a bare one that only casts its shade. Tall mother canes heave over a tangle
+	## of thin ones. o: canes, mothers, reach, and what it carries: barbs, leaves (0..1),
+	## blooms (how many). casts: false leaves out the second mesh.
+	rng.seed = seed_i
+	var wood := begin()
+	var leaves := begin()
+	var glow := begin()
+	var shade := begin()
+	var reach: float = o["reach"]
+	var mothers: int = o["mothers"]
+	var crowns := []
+	for k in range(int(o["canes"])):
+		var mother := k < mothers
+		var a := TAU * k / mothers + rng.randf_range(-0.5, 0.5) if mother else rng.randf() * TAU
+		var out := Vector3(cos(a), 0, sin(a))
+		var start := Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)) * reach * 0.35
+		var far := reach * (rng.randf_range(0.95, 1.25) if mother else rng.randf_range(0.5, 1.0))
+		var rise := far * (rng.randf_range(0.6, 0.85) if mother else rng.randf_range(0.3, 0.6))
+		var thick := rng.randf_range(0.05, 0.075) if mother else rng.randf_range(0.022, 0.034)
+		var bend := out.cross(Vector3.UP) * rng.randf_range(-0.5, 0.5) * far
+		var pts := []
+		var radii := []
+		var n := 9 if mother else 6
+		for i in range(n):
+			var t := i / (n - 1.0)
+			var knock := rng.randf_range(-0.022, 0.022) * far
+			var up := 4.0 * rise * t * (1.0 - t) - 0.08 + knock
+			pts.append(start + out * far * t + bend * t * t + Vector3.UP * up)
+			radii.append(thick * lerpf(1.0, 0.35, t))
+		tube(wood, pts, radii, {"moss": -0.4, "sides": 4 if mother else 3})
+		tube(shade, pts, radii, {"sides": 2})
+		for i in range(1, n - 1):
+			if bool(o.get("barbs", true)):
+				barb(wood, (pts[i] as Vector3).lerp(pts[i + 1], rng.randf()), thick)
+			if rng.randf() < float(o.get("leaves", 0.35)):
+				var up := Vector3(rng.randf_range(-1, 1), 0.6, rng.randf_range(-1, 1)).normalized()
+				var tint := bramble_from.lerp(bramble_to, rng.randf())
+				var card_o := {"cell": BRAMBLE, "w": 0.4, "h": 0.4, "tint": tint}
+				card_o["normal"] = Vector3.UP
+				card(leaves, pts[i], up, up.cross(Vector3(0.3, 0.2, 1)), card_o)
+		crowns.append((pts[n / 2] as Vector3) + Vector3.UP * thick)
+	for k in range(int(o.get("blooms", 0))):
+		# Two or three open together near the top of a cane, one of them large.
+		var at: Vector3 = crowns[k * 2 % crowns.size()]
+		flower(glow, at, rng.randf_range(0.13, 0.19))
+		for j in range(rng.randi_range(1, 2)):
+			var off := Vector3(
+				rng.randf_range(-1, 1), rng.randf_range(-0.6, 0.1), rng.randf_range(-1, 1)
+			)
+			flower(glow, at + off * 0.28, rng.randf_range(0.07, 0.11))
+	var parts := [[wood, thorn_mat()], [leaves, leaf_mat("frond_cards", 0.03, false, 0.85, 0.15)]]
+	if int(o.get("blooms", 0)) > 0:
+		parts.append([glow, bloom_mat()])
+	if not bool(o.get("casts", true)):
+		return [save(parts, name), null]
+	return [save(parts, name), save([[shade, thorn_mat()]], name + "_shade")]
+
+
 func flower(st: SurfaceTool, c: Vector3, r: float) -> void:
 	## Five cupped petals round a bright heart.
 	var turn := rng.randf() * TAU
@@ -534,7 +608,7 @@ func flower(st: SurfaceTool, c: Vector3, r: float) -> void:
 			c, c + out * r - side, c + out * r * 1.35, c, c + out * r * 1.35, c + out * r + side
 		]
 		for i in range(6):
-			st.set_color(Color(1.0, 0.85, 1.0) if i % 3 == 0 else Color(0.5, 0.3, 0.85))
+			st.set_color(bloom_heart if i % 3 == 0 else bloom_petal)
 			st.set_normal(Vector3.UP)
 			st.add_vertex(tri[i])
 

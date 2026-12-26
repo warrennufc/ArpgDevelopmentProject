@@ -15,6 +15,8 @@ uniform vec3 grass_tint : source_color = vec3(0.95, 0.92, 0.78);
 uniform vec3 stone_color : source_color = vec3(0.38, 0.355, 0.35);
 uniform vec3 joint_color : source_color = vec3(0.1, 0.085, 0.075);
 uniform float puddle_level = 0.575;
+// How much paler than the town's this ground is, so dark things stand out on it.
+uniform float lift = 1.0;
 
 varying vec3 v_world;
 varying vec3 v_nrm;
@@ -89,7 +91,7 @@ void fragment() {
 	// A cut bank (the ditch) shows its earth.
 	float steep = smoothstep(0.2, 0.42, 1.0 - normalize(v_nrm).y + (small - 0.5) * 0.15);
 	col = mix(col, mud.rgb * 0.6, steep * 0.8);
-	ALBEDO = col;
+	ALBEDO = col * mix(lift, 1.0, puddle);
 	ROUGHNESS = mix(mix(0.95, mix(0.7, 0.9, joint), laid), mix(0.42, 0.3, puddle), max(wet * 0.8, puddle));
 	SPECULAR = mix(0.2, 0.42, max(wet, puddle));
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(v_nrm) + vec3(slope.x, 0.0, slope.y), 0.0)).xyz);

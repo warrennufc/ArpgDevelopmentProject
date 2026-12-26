@@ -5,6 +5,7 @@ extends "res://tests/test_case.gd"
 
 const ZONE := "res://scenes/zones/act3/doirewood.tscn"
 const LAYOUT := "res://data/world/levels/act3/doirewood.json"
+const LOAD_REPORT := "res://docs/world/levels/act3/doirewood/draw_load.json"
 
 
 func _load_zone() -> Node3D:
@@ -267,3 +268,9 @@ func test_trees_stand_off_the_floor_and_know_what_they_hide() -> void:
 	assert_true(trees > 400, "a wood, not a park: %d oaks" % trees)
 	assert_true(carrying > 100, "%d camera-side oaks carry a cutaway height" % carrying)
 	zone.free()
+
+
+func test_the_zone_is_light_enough_to_draw() -> void:
+	# tools/world/levels/zone_load.gd writes the report; re-run it after a rebuild.
+	var wrong := ZoneLoadReport.problems(LOAD_REPORT, LAYOUT)
+	assert_true(wrong.is_empty(), "\n".join(wrong))

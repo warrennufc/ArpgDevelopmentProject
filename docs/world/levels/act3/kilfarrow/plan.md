@@ -68,6 +68,6 @@ Roles are PROPOSED: Story names them, Design sets the boons. Twenty townsfolk st
 
 - People are stand-in figures, and services do nothing yet (Gameplay and Animation).
 - The waypoint stone is the shared stand-in and reads too dark on the cobbles.
-- Frame rate is not measured: there is no GPU in the cloud. The heaviest view (the pasture) draws about 2.5 million triangles, the market about 1.5 million. The 60 fps target needs a run on real hardware.
+- Frame rate is not measured: there is no GPU in the cloud. The heaviest view (the market place) draws 0.99 million triangles, shadows included ([draw_load.json](draw_load.json)); the pasture was 2.5 million before its oaks were split into smaller patches. The 60 fps target needs a run on real hardware.
 - Look gaps against the concept: puddles are fewer and duller than in the painting, the big thatch roofs are plain, lit limewash reads flat, and the violet church windows are only half in frame at the alms gate.
 - Service names, the exit id and the rag-tree respec need Story and Design.

@@ -339,11 +339,11 @@ func _plant_wood(holder: Node) -> void:
 	## Doirewood's last trees, thinning to the pasture; thorns and saplings in the
 	## back plots and behind the abbey.
 	var oaks := [
-		kit.oak("oak_russet", 11, 9.5, {"tints": KIT.RUSSET, "leaves": 0.72, "moss": 0.9}),
-		kit.oak(
+		_oak_pair("oak_russet", 11, 9.5, {"tints": KIT.RUSSET, "leaves": 0.72, "moss": 0.9}),
+		_oak_pair(
 			"oak_olive", 12, 10.5, {"tints": KIT.OLIVE, "leaves": 0.8, "moss": 0.95, "ivy": 1.0}
 		),
-		kit.oak("oak_bare", 13, 9.0, {"tints": KIT.RUSSET, "leaves": 0.22, "moss": 0.8}),
+		_oak_pair("oak_bare", 13, 9.0, {"tints": KIT.RUSSET, "leaves": 0.22, "moss": 0.8}),
 	]
 	var saplings := [
 		kit.sapling("sapling_a", 31, 2.6, KIT.RUSSET), kit.sapling("sapling_b", 32, 3.6, KIT.OLIVE)
@@ -379,7 +379,7 @@ func _plant_wood(holder: Node) -> void:
 		if top > 0.8 and rng.randf() < 0.6:
 			_put(sap_x[rng.randi_range(0, 1)], p.x, p.y, rng.randf_range(0.7, 1.1), 0.05, top)
 	for k in range(3):
-		_scatter(holder, "Oak%d" % k, oaks[k], oak_x[k])
+		_scatter_shaded(holder, "Oak%d" % k, oaks[k][0], oaks[k][1], [oak_x[k], oak_x[k]])
 	for k in range(2):
 		_scatter(holder, "Sapling%d" % k, saplings[k], sap_x[k])
 	print("oaks %d, saplings %d" % [stood.size(), sap_x[0].size() + sap_x[1].size()])
