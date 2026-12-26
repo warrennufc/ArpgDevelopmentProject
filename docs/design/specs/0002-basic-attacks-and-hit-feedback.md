@@ -60,7 +60,7 @@ Values live in one `AttackData` resource per attack in `data/skills/`, which is 
 | Knockback | 1.0 m | 0.5 m | 0.5 m (burst 0.2 m) | Over 0.12 s, eased out; crit ×1.5 |
 | Camera kick | 4 px | none | none | Heavy only |
 | Hit flash | 60 ms white | 60 ms white | 60 ms white | Plus squash |
-| Windup sound | heavy swing | bow draw | staff hum (new; release plays fire launch) | Starts with windup |
+| Windup sound | heavy swing | bow draw | staff hum (new; release plays fire launch) | Bow draw and staff hum start with the windup. The axe whoosh starts as the blade enters its fastest arc, at least 50 ms before contact. All of them stop when a dodge cancels the windup |
 | Impact sound | axe hit | arrow hit | bolt hit | Transient, body and tail layers, 3 variants each |
 
 Why these numbers: range does not enter DPS, so cutting the axe from 3.0 m to 2.5 m leaves every DPS figure unchanged; the Warrior makes up the 0.5 m with melee magnetism (reach + 2.0 m, spec 0004 §2). The Warrior trades a slower swing for the highest single-target DPS and hits everything in its arc, because it must stand in melee. The Ranger's DPS is close behind at a safe range. The Mage hits the hardest groups (the burst) and has the lowest single-target DPS. Balance is tuned against the test mobs in #6; a standard test mob should take about 4 s of basic attacks to kill alone.
