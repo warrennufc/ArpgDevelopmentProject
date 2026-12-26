@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ClimateProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/climate/climate_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = &"frost"
+display_name = "Frost (Act 2 mountains)"
+temperature_c = -6.0
+humidity = 0.7
+wind = Vector3(0.9, 0, 0.4)
+weather = &"frost"

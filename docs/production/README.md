@@ -1,6 +1,6 @@
 # How the studio works
 
-Emberfall is built by AI department agents led by a Game Director and a Technical Director, plus two advisory agents (Researcher and Inspiration), directed by M. Read [quality-bar.md](quality-bar.md) first: it is the north star and the definition of done for all work. This page is the operating model; each agent's charter is in [docs/departments/](../departments/), and the roster, sub-agents and current groundwork tasks are in [agents.md](agents.md).
+Emberfall is built by nine AI agents led by a Game Director and a Technical Director, plus two advisory agents (Researcher and Inspiration), directed by M. Read [quality-bar.md](quality-bar.md) first: it is the north star and the definition of done for all work. This page is the operating model; each agent's charter is in [docs/departments/](../departments/), and the roster, sub-agents and current groundwork tasks are in [agents.md](agents.md).
 
 ## Who does what
 
@@ -17,6 +17,7 @@ The two directors sit between M and the departments; how they lead and review is
 | Gameplay | Player, camera, combat, skills, items, UI, local save games |
 | World & Levels | Zones, waypoints, map, mobs, towns, light, campfires, food buffs |
 | Art | Mock-ups, models, VFX, gore and death effects |
+| Animation & Motion | Hero and mob movement from open motion-capture libraries and procedural locomotion; blending, foot IK, attack responsiveness |
 | Audio | Sound effects, player grunts, zone and boss music, adaptive music, mix |
 | QA & Build | Tests, CI, PR test review, Windows builds, playtest notes |
 | Researcher | Why great ARPGs work, and how our progress measures up; advises, never builds |

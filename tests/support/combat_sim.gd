@@ -24,7 +24,7 @@ class Result:
 
 
 ## Length of one simulation step in seconds.
-var tick := 1.0 / 60.0
+var tick := 1.0 / Engine.physics_ticks_per_second
 ## Fights longer than this count as "never dies".
 var max_seconds := 600.0
 

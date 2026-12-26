@@ -3,7 +3,6 @@ extends "res://tests/test_case.gd"
 ## must move one way only while ramping up, braking into a click or coasting to a stop.
 
 const PlayerScene := preload("res://scenes/player/player.tscn")
-const DELTA := 1.0 / 60.0
 
 
 func _new_player() -> Player:
@@ -19,7 +18,7 @@ func test_current_speed_rises_steadily_during_the_ramp() -> void:
 	var previous := player.current_speed()
 	var frames := 0
 	while player.current_speed() < player.get_effective_move_speed() - 0.0001 and frames < 120:
-		player._step(Vector3.RIGHT, DELTA)
+		player._step(Vector3.RIGHT, tick_delta)
 		frames += 1
 		assert_true(
 			player.current_speed() > previous,
@@ -39,9 +38,9 @@ func test_current_speed_falls_steadily_while_braking_into_a_click() -> void:
 	var peak := 0.0
 	var previous := 0.0
 	var braking := false
-	for i in 240:
-		player._step(Vector3.ZERO, DELTA)
-		player.global_position += Vector3(player.velocity.x, 0, player.velocity.z) * DELTA
+	for i in ticks_for(4.0):
+		player._step(Vector3.ZERO, tick_delta)
+		player.global_position += Vector3(player.velocity.x, 0, player.velocity.z) * tick_delta
 		var speed := player.current_speed()
 		peak = maxf(peak, speed)
 		if braking:
@@ -62,11 +61,11 @@ func test_current_speed_falls_steadily_while_braking_into_a_click() -> void:
 
 func test_current_speed_falls_steadily_when_keys_are_released() -> void:
 	var player := _new_player()
-	for i in 60:
-		player._step(Vector3.RIGHT, DELTA)
+	for i in ticks_for(1.0):
+		player._step(Vector3.RIGHT, tick_delta)
 	var previous := player.current_speed()
-	for i in 60:
-		player._step(Vector3.ZERO, DELTA)
+	for i in ticks_for(1.0):
+		player._step(Vector3.ZERO, tick_delta)
 		assert_true(player.current_speed() <= previous + 0.0001, "speed rose after release")
 		previous = player.current_speed()
 	assert_almost_eq(player.current_speed(), 0.0)
