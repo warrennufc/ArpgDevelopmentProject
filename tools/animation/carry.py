@@ -979,8 +979,9 @@ def axeshield(rig, a):
         chest, fwd, right = frame()
         hf = hero_frame(pb)
         h = hold_spec.HOLDS["axe"][state.get("gait", "stand")]
-        # the axe hangs loose at the right side, head forward and down (rules doc 5.2), and
-        # swings with a share of the arm's captured swing
+        # the axe is posed at the right side, head forward and down (rules doc 5.2), and
+        # swings with a share of the arm's captured swing; straight_wrists.py then locks the
+        # wrist, which leaves it pointing forward in a closed fist (M's pick 2026-12-26)
         p, s_dir = spec_point(hf, h["hand"]), spec_dir(hf, h["haft"])
         if "pump" in state:
             p, s_dir = state["pump"].carry(pb, "Right", right, h["pump"], p, s_dir)

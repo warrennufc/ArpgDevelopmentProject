@@ -54,18 +54,28 @@ Directions are for a right-handed hero. "Main hand" is the right hand.
 
 ## Holds built from the hold rules (2026-12-20)
 
-M's redirection: holds first (stand, walk, run), swings later, one skill at a time. The rules are the hold rules doc, section 5; the numbers we build are in `tools/animation/hold_spec.py`. What the build taught us about this rig, measured:
+**PLACEHOLDER (#55): every swing, shot, cast and strike clip named in this document and in the reach table below.** M's redirection: holds first (stand, walk, run), swings later, one skill at a time. The keyed and captured attack clips (`twohand_cut`, `twohand_rising`, `twohand_chop`, `twohand_jab`, the `sword_*_targe` cuts, `shield_bash`, the `skean_*` strikes, the bow shot and the wand and staff casts) were built before the hold rules and before the straight-wrist rule. They start from older guards, have not been through the hold checks, and are not deliverables of this pass: the deliverable is the 18 stand, walk and run holds. Their measured reaches below stand as the approved ranges' evidence, and each skill gets rebuilt on the new holds, one at a time. The rules are the hold rules doc, section 5; the numbers we build are in `tools/animation/hold_spec.py`. What the build taught us about this rig, measured:
 
 - **A relaxed fist holds a shaft about 55 degrees to the forearm.** So an upright bow or staff needs a near-level forearm (elbow near a right angle), and a low straight arm tips the top far forward. The staff hand rides just above the elbow; the bow hand sits on a level forearm.
-- **A hanging tool is a hook grip, not a power grip.** The one-handed axe hangs head-down (elevation -61) from fingers hooked 40 degrees across the haft, 20 cm from the butt, on a straight arm. Held nearer the head, the butt runs into the forearm.
+- **The one-handed axe beside the shield points forward (M, 2026-12-26).** The arm is nearly straight, the haft 0 to 25° below level, 25° across the palm, and the fist closed. The earlier hanging carry (head down from hooked fingers) is dropped: with the wrist locked straight it left the haft lying along the fingers, not gripped.
 - **A carried shield hangs from the pelvis, not the chest.** In a hunched stance a guard fixed to the chest folds the forearm into the belly. The targe guard uses an upright frame, forward measured from the pelvis (from the shoulder in the run, where the whole trunk leans), following half the chest's heading.
 - **A two-handed block rides the chest.** Hands fixed to the travel line make both arms pump 9-12 degrees in the walk; riding the chest's heading fully brings that to 6-7.
 - **The string hand cannot rest on the string** of a bow held at the bow-hand side without the arm crossing through the belly, so the string arm stays free.
 - **In the run the knife arms are the captured arms.** Any hold laid over them pumps less than the capture does.
 
-Results on the castaway hero (18 clips): every clip inside the clipping check (weapon 1 cm, arm 1.5 cm; worst weapon 0.7, worst arm 1.5), every wrist inside its limit, 103 of 132 rule rows pass. The 29 that do not are listed with measured values and proposed spec changes in the project file `animation/hold_checks/spec_gaps_from_build.md`.
+Results on the castaway hero (18 hold clips, PR 54 on 2026-12-26):
+
+- **Wrists:** every weapon hand is straight (0 to 8° by any of the three measures in use), checked by `clip_checks.py` at a 10° limit.
+- **Grip:** every weapon hand's palm is on the handle and the handle lies within 25° of the knuckle line (the wand is a baton grip by design); `clip_checks.py` fails a clip otherwise.
+- **Rule rows:** `hold_checks.py` passes 127 of 138. The 11 that fail:
+  - six bow and staff angle rows, by design: the wrist is locked, so in these source clips the weapon turns with the hand, and the game kits (PR 32) seat it back in the fist;
+  - **PLACEHOLDER (#194):** three knife elbow rows (74 to 83°, wanted 80 to 100) and two `walk_shieldready` rows (left elbow 97 to 105°, targe 10 to 18 cm left of centre).
+- **Clipping** (`clip_clearance.py`, limits weapon 1 cm, arm 1.5 cm): 16 clips clear. Standing, the turned staff is 3.2 cm and the one-handed axe 1.6 cm inside the body proxy. **PLACEHOLDER (#194)** for the axe, which M has now chosen to carry forward; the staff is re-seated by the kit.
+- **PLACEHOLDER (#89):** the hand cupping the focus orb is not straightened (wrist 31 to 53°); the check prints it as a known miss.
 
 ## Measured reach at contact (attack ranges)
+
+PLACEHOLDER (#55): the clips in this table are the older swings, see the note above.
 
 M approved on 2026-12-20 cutting the two-handed axe's range from 3.0 m to 2.5 m and scaling every weapon's range to its real hold and swing. Measured on the castaway body of PR 61 (1e8d858) and the warrior kit. Reach is from the hero's root at the start of the clip to the weapon's farthest point at the clip's `contact` marker (the real point of contact, read off the baked clip). The proposed range follows spec 0004's rule, reach at contact >= range - 0.3 m.
 

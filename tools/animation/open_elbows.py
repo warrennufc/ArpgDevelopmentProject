@@ -20,9 +20,10 @@ import os
 import sys
 
 import bpy
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import grip_math  # noqa: E402
 import hold_spec  # noqa: E402
 
 
@@ -35,20 +36,14 @@ def args():
 
 
 def turn_for(shoulder, elbow, wrist, out, limit):
-    """Signed angle (radians) about the shoulder-to-wrist line that carries the elbow
-    toward `out`, no more than `limit` and never past straight out."""
-    axis = (wrist - shoulder).normalized()
-    e = (elbow - shoulder) - axis * (elbow - shoulder).dot(axis)
-    o = out - axis * out.dot(axis)
-    if e.length < 1e-4 or o.length < 0.2:  # arm straight, or reaching straight out to the side
-        return 0.0, axis
-    ang = math.atan2(axis.dot(e.cross(o)), e.dot(o))
-    return math.copysign(min(abs(ang), limit), ang), axis
+    """Signed angle (radians) and axis about the shoulder-to-wrist line that carries the
+    elbow toward `out` (grip_math.turn_for)."""
+    ang, axis = grip_math.turn_for(tuple(shoulder), tuple(elbow), tuple(wrist), tuple(out), limit)
+    return ang, Vector(axis)
 
 
 def abduction(shoulder, elbow, out):
-    """Degrees the upper arm leans out to the side (0 = hanging straight down or forward)."""
-    return math.degrees(math.asin(max(-1.0, min(1.0, (elbow - shoulder).normalized().dot(out)))))
+    return grip_math.abduction(tuple(shoulder), tuple(elbow), tuple(out))
 
 
 def main():
@@ -85,9 +80,7 @@ def main():
                 return tot / len(frames)
 
             before = mean_abduction(0.0)
-            limit = 0
-            while limit < hold_spec.OPEN_MAX and mean_abduction(math.radians(limit)) < target:
-                limit += 5
+            limit = grip_math.open_limit(lambda deg: mean_abduction(math.radians(deg)), target, hold_spec.OPEN_MAX)
             print(f"OPEN {act.name} {side}: abduction {before:.0f} -> {mean_abduction(math.radians(limit)):.0f} deg "
                   f"(turned up to {limit}, target {target})")
             if not limit:

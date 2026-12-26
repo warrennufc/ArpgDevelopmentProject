@@ -21,12 +21,35 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import carry  # noqa: E402
+import grip_math  # noqa: E402
+import regrip  # noqa: E402
 import straight_wrists  # noqa: E402
 
 WRIST_LIMIT = 70.0  # deg, flexion or deviation from rest
 # M 2026-12-21: a hand holding a weapon keeps its wrist in line with the forearm
 HOLD_WRIST_LIMIT = 10.0  # deg, for the hands straight_wrists.HELD names in each hold clip
-GRIP_LIMIT = 2.0  # cm, palm skin to the handle
+GRIP_LIMIT = grip_math.GRIP_LIMIT  # cm, palm skin to the handle
+GRIP_EVERY = 6  # the held grip is measured on every sixth frame (the weapon is rigid in its hand)
+# PLACEHOLDER (#89): hands that hold an item but are not straightened or re-gripped yet.
+# They are measured and printed as known misses and do not fail the run.
+KNOWN_MISS = {"_wandready": [("Left", "OffHand_Focus")]}
+# A thin wand is held like a baton, along the palm under the index finger (M approved the
+# wand hold 2026-12-21), so the hammer-grip angle limit does not apply to it.
+BATON = ("MainHand_Wand",)
+
+
+def held_grip(rig, side, wname):
+    """(palm gap in cm, handle angle to the knuckle line in degrees) of a held weapon on
+    this frame, read from the weapon's mesh beside the palm."""
+    pb = rig.pose.bones
+    weapon = bpy.data.objects.get(wname)
+    if weapon is None:
+        return None
+    palm = rig.matrix_world @ ((pb[side + "Hand"].head + pb[side + "MiddleProximal"].head) / 2)
+    c, axis, r = regrip.handle_near(weapon, palm)
+    gap = regrip.palm_gap(rig, side, ("cyl", c, axis, r))
+    diag = grip_math.handle_diag(tuple(axis), tuple(pb[side + "IndexProximal"].head), tuple(pb[side + "LittleProximal"].head))
+    return gap * 100, diag
 
 
 def palm_point(pb, side):
@@ -52,15 +75,24 @@ def main():
         bvh = BVHTree.FromPolygons([v.co for v in me.vertices], [p.vertices for p in me.polygons])
     names = opt.get("--clips")
     clips = names.split(",") if names else [a.name for a in bpy.data.actions if not a.name.startswith("grip_")]
-    report, bad = {}, []
+    report, bad, misses = {}, [], []
     for name in clips:
         act = bpy.data.actions[name]
         rig.animation_data.action = act
         f0, f1 = (int(x) for x in act.frame_range)
         r = {s: dict(flex=0.0, dev=0.0, grip=0.0, clavicle=0.0) for s in ("Left", "Right")}
+        held = next((v for k, v in straight_wrists.HELD.items() if name.endswith(k)), [])
+        known = next((v for k, v in KNOWN_MISS.items() if name.endswith(k)), [])
+        held_worst = {h: [-100.0, 0.0] for h in held}
         for f in range(f0, f1 + 1):
             bpy.context.scene.frame_set(f)
             dg = bpy.context.evaluated_depsgraph_get()
+            if (f - f0) % GRIP_EVERY == 0:
+                bpy.context.view_layer.update()
+                for h in held:
+                    g = held_grip(rig, *h)
+                    if g is not None:
+                        held_worst[h] = [max(held_worst[h][0], g[0]), max(held_worst[h][1], g[1])]
             for s in ("Left", "Right"):
                 w = carry.wrist_angles(pb, s)
                 fl, dv = ((a - b + 180) % 360 - 180 for a, b in zip(w[:2], rest[s][:2]))
@@ -75,14 +107,22 @@ def main():
                     r[s]["grip"] = max(r[s]["grip"], ((m @ loc) - p).length * 100)
         report[name] = {s: {k: round(v, 1) for k, v in d.items()} for s, d in r.items()}
         for s, d in r.items():
-            held = next((v for k, v in straight_wrists.HELD.items() if name.endswith(k)), [])
             limit = HOLD_WRIST_LIMIT if any(h == s for h, _ in held) else WRIST_LIMIT
             if max(d["flex"], d["dev"]) > limit:
                 bad.append(f"{name} {s} wrist {max(d['flex'], d['dev']):.0f} deg (limit {limit:.0f})")
+            for h, item in known:
+                if h == s and max(d["flex"], d["dev"]) > HOLD_WRIST_LIMIT:
+                    misses.append(f"{name} {s} hand on {item}: wrist {max(d['flex'], d['dev']):.0f} deg "
+                                  f"(limit {HOLD_WRIST_LIMIT:.0f}), not re-gripped")
+        for (s, item), (gap, diag) in held_worst.items():
+            report[name][s]["held_gap"], report[name][s]["held_diag"] = round(gap, 1), round(diag, 1)
+            bad.extend(f"{name} {s} {item}: {fault}" for fault in grip_math.grip_faults(gap, diag, baton=item in BATON))
         print(name, report[name])
     if "--json" in opt:
         json.dump(report, open(opt["--json"], "w"), indent=1)
-    print("WRIST OVER LIMIT:" if bad else "all wrists within limit", *bad, sep="\n  ")
+    if misses:
+        print("KNOWN MISS, PLACEHOLDER (#89):", *misses, sep="\n  ")
+    print("OVER LIMIT:" if bad else "all wrists and grips within limit", *bad, sep="\n  ")
     sys.exit(1 if bad else 0)
 
 

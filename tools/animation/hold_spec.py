@@ -73,7 +73,8 @@ HOLDS = {
         # the run leans the block forward: hands nearer the middle, head further ahead
         "run": dict(_SPARTH, left=(0.43, -0.08, 0.99), haft=direction(52, 90), pump=0.0, ride=1.0),
     },
-    # 5.2 the axe hangs loose in the right hand
+    # 5.2 the axe beside the shield points forward and a little down in a closed fist on a
+    # nearly straight arm (M's pick 2026-12-26; the hanging carry is dropped)
     "axe": {
         "stand": dict(_AXE, pump=0.0),
         # 3 cm wider than standing: with the haft 25 degrees across the palm the head

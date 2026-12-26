@@ -20,28 +20,18 @@ import math
 import sys
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Quaternion, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import grip_math  # noqa: E402
 
 FINGERS = {"Index": ("Proximal", "Intermediate", "Distal"), "Middle": ("Proximal", "Intermediate", "Distal"),
            "Ring": ("Proximal", "Intermediate", "Distal"), "Little": ("Proximal", "Intermediate", "Distal"),
            "Thumb": ("Metacarpal", "Proximal", "Distal")}
-SKIN = 0.0095  # finger half-thickness: bone line to skin
-PALM = 0.024  # knuckle line to palm skin (2.6 cm on the castaway hand, less 2 mm of give)
-# The steepest a handle can lie across the palm (degrees from the knuckle line) with all four
-# fingers still wrapping it, measured on the castaway hand for handles of 1.1 to 1.9 cm
-# radius: 25 closes evenly, 35 leaves the handle along the index finger.
-WRAP_MAX_DIAG = 25.0
-
-
-def seat_back(r):
-    """How far behind the knuckle line (toward the wrist) a handle of radius r sits in the
-    palm. 2.2 cm puts it in the hollow of the palm, where all four fingers wrap it evenly;
-    a thin wand held like a baton stays nearer the fingers, or the little finger loses it."""
-    return 0.022 if r >= 0.0125 else 0.012
-
-
-JOINT_MAX = (90, 110, 65)  # most a knuckle, middle and end joint bend in a grip (degrees)
-CURL = (0.75, 1.0, 0.6)  # proximal : intermediate : distal share of one finger curl
+SKIN, PALM, WRAP_MAX_DIAG = grip_math.SKIN, grip_math.PALM, grip_math.WRAP_MAX_DIAG
+JOINT_MAX, CURL = grip_math.JOINT_MAX, grip_math.CURL
+seat_back = grip_math.seat_back
 DEBUG = "--debug" in sys.argv or bool(os.environ.get("GRIP_DEBUG"))
 
 
@@ -56,91 +46,19 @@ def args():
     return p.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
 
 
+def _np(points):
+    return np.array([tuple(p) for p in points], dtype=float)
+
+
 def pca(points):
-    n = len(points)
-    c = sum(points, Vector()) / n
-    cov = [[0.0] * 3 for _ in range(3)]
-    for p in points:
-        d = p - c
-        for i in range(3):
-            for j in range(3):
-                cov[i][j] += d[i] * d[j] / n
-    # power iteration for the largest eigenvector, then the eigenvalue spread
-    v = Vector((1, 0.3, 0.2)).normalized()
-    for _ in range(60):
-        w = Vector([sum(cov[i][j] * v[j] for j in range(3)) for i in range(3)])
-        if w.length < 1e-12:
-            break
-        v = w.normalized()
-    lam1 = Vector([sum(cov[i][j] * v[j] for j in range(3)) for i in range(3)]).length
-    trace = cov[0][0] + cov[1][1] + cov[2][2]
-    return c, v, lam1, trace
+    c, v, lam1, trace = grip_math.pca(_np(points))
+    return Vector(c), Vector(v), lam1, trace
 
 
 def haft_line(points):
-    """(point, direction to the head, radius) of a hafted weapon's haft.
-
-    The main axis of the whole mesh is pulled off the haft by a one-sided head (2-3 cm at
-    the grip of an axe), which leaves the handle beside the fist instead of in it. The
-    haft is found as the cylinder through the middle of the butt end that the most
-    vertices lie on."""
-    import numpy as np
-    c, d, _, _ = pca(points)
-    P = np.array([tuple(p) for p in points])
-    c, d = np.array(c), np.array(d)
-    t = (P - c) @ d
-    rad = np.linalg.norm((P - c) - np.outer(t, d), axis=1)
-    lo, hi = t.min(), t.max()
-    third = (hi - lo) / 3
-    if rad[t > hi - third].max() < rad[t < lo + third].max():  # the wider end is the head
-        d, t = -d, -t
-        lo, hi = t.min(), t.max()
-    butt = P[t < lo + 0.03].mean(axis=0)
-    a = d / np.linalg.norm(d)
-    u = np.cross(a, [0.0, 0.0, 1.0] if abs(a[2]) < 0.9 else [1.0, 0.0, 0.0])
-    u /= np.linalg.norm(u)
-    w = np.cross(a, u)
-    best = (-1, a, 0.017)
-    rel = P - butt
-    for i in np.radians(np.arange(-8, 8.01, 0.5)):
-        for j in np.radians(np.arange(-8, 8.01, 0.5)):
-            ax = a + u * np.tan(i) + w * np.tan(j)
-            ax /= np.linalg.norm(ax)
-            rr = np.linalg.norm(rel - np.outer(rel @ ax, ax), axis=1)
-            for r0 in np.arange(0.008, 0.0261, 0.001):
-                n = int((np.abs(rr - r0) < 0.0015).sum())
-                if n > best[0]:
-                    best = (n, ax, float(r0))
-    # The search starts from the mesh's main axis, so its answer shifts a few millimetres
-    # with the weapon's pose. Settle it on the mesh itself: the line through the centres of
-    # the full rings of vertices that lie on that cylinder.
-    ax, r0 = best[1], best[2]
-    tt = rel @ ax
-    off = rel - np.outer(tt, ax)
-    on = np.abs(np.linalg.norm(off, axis=1) - r0) < 0.003
-    u2 = np.cross(ax, [0.0, 0.0, 1.0] if abs(ax[2]) < 0.9 else [1.0, 0.0, 0.0])
-    u2 /= np.linalg.norm(u2)
-    w2 = np.cross(ax, u2)
-    centres, order, start = [], np.argsort(tt), 0
-    idx = [k for k in order if on[k]]
-    for n in range(1, len(idx) + 1):
-        if n == len(idx) or tt[idx[n]] - tt[idx[n - 1]] > 0.005:
-            ring = idx[start:n]
-            start = n
-            ang = np.sort(np.arctan2(off[ring] @ w2, off[ring] @ u2))
-            gaps = np.diff(np.concatenate([ang, [ang[0] + 2 * np.pi]]))
-            if len(ring) >= 6 and gaps.max() < np.radians(100):  # all the way round
-                centres.append(P[ring].mean(axis=0))
-    if len(centres) >= 2:
-        C = np.array(centres)
-        mid = C.mean(axis=0)
-        line = np.linalg.svd(C - mid)[2][0]
-        if line @ ax < 0:
-            line = -line
-        butt = mid + line * ((butt - mid) @ line)
-        rr = np.linalg.norm((P[idx] - butt) - np.outer((P[idx] - butt) @ line, line), axis=1)
-        return Vector(butt), Vector(line), float(np.median(rr))
-    return Vector(butt), Vector(best[1]), best[2]
+    """(point, direction to the head, radius) of a hafted weapon's haft (grip_math.haft_line)."""
+    butt, line, r = grip_math.haft_line(_np(points))
+    return Vector(butt), Vector(line), r
 
 
 def remember_seat(rig, side, weapon, shape):
@@ -161,35 +79,11 @@ def recall_seat(rig, side, weapon):
 
 
 def handle_span(points, c, d, hand_t):
-    """A guarded weapon's handle along axis d through c: (t of its middle, radius), or None.
-
-    A knife's handle is the stretch between the guard (the nearest wide ring) and the
-    pommel end, on the side of the guard where the hand is (hand_t). A low-poly handle has
-    rings only at its two ends, so its radius is read from the vertices past the guard."""
-    t = [(p - c).dot(d) for p in points]
-    rad = [((p - c) - d * x).length for p, x in zip(points, t)]
-    wide = [x for x, r in zip(t, rad) if r > 0.022]
-    if not wide:
-        return None
-    if abs(hand_t - max(t)) < abs(hand_t - min(t)):
-        a, b = max(wide), max(t)
-    else:
-        a, b = min(t), min(wide)
-    if not 0.07 <= b - a <= 0.18:
-        return None
-    far = (lambda x: x >= a + 0.005) if b == max(t) else (lambda x: x <= b - 0.005)  # clear of the guard
-    rs = sorted(r for x, r in zip(t, rad) if 0.006 < r <= 0.022 and a <= x <= b and far(x))
-    if not rs:
-        return None
-    return (a + b) / 2, rs[len(rs) // 2]
+    """A guarded weapon's handle along axis d through c (grip_math.handle_span)."""
+    return grip_math.handle_span(_np(points), tuple(c), tuple(d), hand_t)
 
 
-def dist_to_shape(p, shape):
-    if shape[0] == "sphere":
-        return (p - shape[1]).length - shape[2]
-    _, c, d, r = shape
-    v = p - c
-    return (v - d * v.dot(d)).length - r
+dist_to_shape = grip_math.dist_to_shape
 
 
 def attach(rig, path, names):
