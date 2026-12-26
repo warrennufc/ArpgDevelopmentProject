@@ -29,6 +29,8 @@ signal died_at(where: Vector3)
 @export var corpse_time: float = 1.5
 ## Group searched for the target when target is not set.
 @export var target_group: StringName = &"player"
+## Metres from its middle to its edge, for attacks aimed at it.
+@export var hit_radius: float = 0.4
 
 var brain := ChaserBrain.new()
 var target: Node3D
@@ -37,6 +39,24 @@ var _knockback := Vector3.ZERO
 var _knockback_left: float = 0.0
 
 @onready var health: Health = $Health
+
+
+## Ground distance to a target, or INF when there is nobody alive to chase.
+static func distance_to_living(from: Node3D, prey: Node3D) -> float:
+	if prey == null:
+		return INF
+	var life := prey.get_node_or_null(^"Health") as Health
+	if life != null and not life.is_alive():
+		return INF
+	return planar_distance(from.global_position, prey.global_position)
+
+
+## Hits a target the way it wants to be hit: the hero may dodge it.
+static func strike_target(prey: Node3D, damage: float, from: Vector3, heavy: bool) -> void:
+	if prey.has_method(&"take_hit"):
+		prey.call(&"take_hit", damage, from, heavy)
+	elif prey.has_node(^"Health"):
+		(prey.get_node(^"Health") as Health).take_damage(damage)
 
 
 func _ready() -> void:
@@ -52,7 +72,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if target == null or not is_instance_valid(target):
 		target = get_tree().get_first_node_in_group(target_group) as Node3D
-	var distance := planar_distance(global_position, target.global_position) if target else INF
+	var distance := distance_to_living(self, target)
 	brain.step(delta, distance)
 
 	var planar := Vector3.ZERO
@@ -75,15 +95,24 @@ func _physics_process(delta: float) -> void:
 
 
 ## Takes damage from an attacker at from_position: flinches and is pushed away.
-func take_hit(amount: float, from_position: Vector3) -> void:
+## A weight makes no difference to something this small.
+func take_hit(amount: float, from_position: Vector3, _heavy := false) -> void:
 	if not health.is_alive() or amount <= 0.0:
 		return
 	health.take_damage(amount)
 	hit_taken.emit(amount, from_position)
+	BodyFlash.on(self)
 	if health.is_alive():
-		brain.flinch()
-		_knockback = knockback_offset(from_position, global_position, knockback_distance)
-		_knockback_left = knockback_time
+		push_away(from_position, knockback_distance)
+
+
+## Shoves it away from a point without hurting it, breaking off what it does.
+func push_away(from_position: Vector3, distance: float) -> void:
+	if not health.is_alive():
+		return
+	brain.flinch()
+	_knockback = knockback_offset(from_position, global_position, distance)
+	_knockback_left = knockback_time
 
 
 ## Ground-plane distance between two points.
@@ -98,11 +127,8 @@ static func knockback_offset(source: Vector3, victim: Vector3, distance: float) 
 
 
 func _on_strike() -> void:
-	if target == null or planar_distance(global_position, target.global_position) > attack_range:
-		return
-	var target_health := target.get_node_or_null("Health") as Health
-	if target_health:
-		target_health.take_damage(attack_damage)
+	if distance_to_living(self, target) <= attack_range:
+		strike_target(target, attack_damage, global_position, false)
 
 
 func _on_died() -> void:

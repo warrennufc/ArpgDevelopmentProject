@@ -15,7 +15,7 @@ const GAITS: Array[float] = [0.0, 2.0, 4.5]
 
 
 ## Loops of about the same speed, sorted by direction.
-class Gait:
+class SpeedBand:
 	var members: PackedInt32Array = []
 	## Direction of each, clockwise in radians from the middle of the family.
 	var angles: PackedFloat32Array = []
@@ -47,7 +47,7 @@ func _init(library: ClipLibrary, rig: HeroRig) -> void:
 	_goal.resize(loops.size())
 	for family in 2:
 		for _gait in GAITS:
-			_families[family].append(Gait.new())
+			_families[family].append(SpeedBand.new())
 	var pose := rig.new_pose()
 	var foot := HeroRig.FootPose.new()
 	for i in loops.size():
@@ -79,7 +79,7 @@ func _sort_in(index: int) -> void:
 		var place := GAITS.size() - 1
 		while loop.native_speed < GAITS[place]:
 			place -= 1
-		var gait: Gait = _families[family][place]
+		var gait: SpeedBand = _families[family][place]
 		var at := gait.angles.bsearch(angle)
 		gait.angles.insert(at, angle)
 		gait.members.insert(at, index)
@@ -104,9 +104,9 @@ func choose(speed: float, clockwise: float, keep: float) -> void:
 
 
 func _share_family(family: int, speed: float, angle: float, share: float) -> void:
-	var below: Gait = null
+	var below: SpeedBand = null
 	var below_speed := 0.0
-	for gait: Gait in _families[family]:
+	for gait: SpeedBand in _families[family]:
 		if gait.members.is_empty():
 			continue
 		var gait_speed := _speed_of(gait, angle)
@@ -123,14 +123,14 @@ func _share_family(family: int, speed: float, angle: float, share: float) -> voi
 		_share_gait(below, angle, share)
 
 
-func _speed_of(gait: Gait, angle: float) -> float:
+func _speed_of(gait: SpeedBand, angle: float) -> float:
 	var at := _place(gait, angle)
 	var low := loops[gait.members[int(at)]].native_speed
 	var high := loops[gait.members[mini(int(at) + 1, gait.members.size() - 1)]].native_speed
 	return lerpf(low, high, at - floorf(at))
 
 
-func _share_gait(gait: Gait, angle: float, share: float) -> void:
+func _share_gait(gait: SpeedBand, angle: float, share: float) -> void:
 	var at := _place(gait, angle)
 	_goal[gait.members[int(at)]] += share * (1.0 - at + floorf(at))
 	if at > floorf(at):
@@ -138,7 +138,7 @@ func _share_gait(gait: Gait, angle: float, share: float) -> void:
 
 
 ## Place of an angle among a gait's loops: 1.25 is a quarter past the second.
-static func _place(gait: Gait, angle: float) -> float:
+static func _place(gait: SpeedBand, angle: float) -> float:
 	for i in gait.angles.size():
 		if angle < gait.angles[i]:
 			if i == 0:

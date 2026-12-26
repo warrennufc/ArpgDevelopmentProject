@@ -89,8 +89,11 @@ static func _skeleton(body: Node) -> Skeleton3D:
 func _play() -> void:
 	_player = preload("res://scenes/player/player.tscn").instantiate()
 	add_child(_player)
-	_player.get_node("Body").hide()
-	_player.get_node("FacingMarker").hide()
+	# The lab drives its own body and dodges, so the game's stand aside.
+	_player.model.hide()
+	_player.model.set_process(false)
+	InputMap.action_erase_events("dodge")
+	InputMap.action_erase_events("attack_primary")
 	# Runs after the player's own tick, so the body never trails the capsule.
 	process_physics_priority = 1
 

@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/mobs/creature_mob.gd" id="1_mob"]
+[ext_resource type="Script" path="res://scripts/combat/health.gd" id="2_health"]
+[ext_resource type="PackedScene" path="res://scenes/world/mobs/each_uisce.tscn" id="3_body"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.55
+height = 1.8
+
+[node name="EachUisceMob" type="CharacterBody3D" groups=["mobs"]]
+collision_layer = 4
+collision_mask = 7
+script = ExtResource("1_mob")
+move_speed = 5.0
+turn_speed = 4.0
+attack_range = 1.7
+rest_time = 0.6
+attack_damage = 13.5
+heavy_attack = false
+hit_radius = 0.55
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2_health")
+base_life = 400.0
+stamina = 0
+life_regen_per_second = 0.0
+
+[node name="Creature" parent="." instance=ExtResource("3_body")]
