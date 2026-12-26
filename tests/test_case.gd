@@ -5,8 +5,17 @@ extends RefCounted
 ## (for example `await tree.physics_frame`) to run the game for a few frames.
 
 var tree: SceneTree
+## One physics tick at the project rate (spec 0003: 120 Hz). Tests that step
+## physics logic use this, or loop over TICK_RATES, never a literal 1/60.
+var tick_delta: float = 1.0 / Engine.physics_ticks_per_second
 var failures: PackedStringArray = []
 var assertions := 0
+
+
+## Physics ticks that cover `seconds` at the project rate (spec convention:
+## the first tick whose elapsed time reaches it, input tick counted as 1).
+func ticks_for(seconds: float) -> int:
+	return ceili(seconds * Engine.physics_ticks_per_second - 0.001)
 
 
 func before_each() -> void:

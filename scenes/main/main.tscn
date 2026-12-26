@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/climate/climate_zone.gd" id="6_climate"]
 [ext_resource type="Resource" path="res://data/climate/temperate.tres" id="7_temperate"]
 [ext_resource type="Resource" path="res://data/climate/frost.tres" id="8_frost"]
+[ext_resource type="Script" path="res://scripts/world/walk_area.gd" id="9_walk"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.36, 0.46, 0.62, 1)
@@ -53,6 +54,10 @@ shape = SubResource("BoxShape3D_ground")
 [node name="Mesh" type="MeshInstance3D" parent="Ground"]
 mesh = SubResource("BoxMesh_ground")
 surface_material_override/0 = SubResource("StandardMaterial3D_ground")
+
+[node name="WalkArea" type="NavigationRegion3D" parent="."]
+script = ExtResource("9_walk")
+half_extent = 40.0
 
 [node name="Props" type="Node3D" parent="."]
 
