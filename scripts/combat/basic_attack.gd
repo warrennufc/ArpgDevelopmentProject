@@ -100,6 +100,23 @@ func has_buffered_press() -> bool:
 	return _has_buffered_press
 
 
+## Forgets every press that has not started a swing yet.
+func drop_presses() -> void:
+	_has_pending_start = false
+	_has_buffered_press = false
+	_buffered_this_tick = false
+	_prev_had_buffer = false
+
+
+## Back to standing with nothing asked for (death, a respawn).
+func reset() -> void:
+	drop_presses()
+	_dodge_left = 0.0
+	_dodged_this_tick = false
+	if phase != Phase.IDLE:
+		_end()
+
+
 func is_dodging() -> bool:
 	return _dodge_left > EPSILON
 
