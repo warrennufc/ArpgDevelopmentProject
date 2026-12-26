@@ -17,6 +17,9 @@ var _material := StandardMaterial3D.new()
 
 
 func _ready() -> void:
+	# It never moves and shrinks in _process, so physics interpolation would
+	# only show the shrink a tick late (and slide it in from the origin).
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var disc := CylinderMesh.new()
 	disc.top_radius = radius
 	disc.bottom_radius = radius

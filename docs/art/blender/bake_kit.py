@@ -1,10 +1,10 @@
 """Bake a class kit's procedural materials into one textured atlas (glTF-ready).
 
-python bake_kit.py OUT_DIR warrior|ranger|mage [--alt]
+python bake_kit.py OUT_DIR castaway|warrior|ranger|mage [--alt]
 Reads OUT_DIR/<class>_kit.blend (or <class>_alt.blend), writes OUT_DIR/<class>_textured.blend,
 OUT_DIR/emberfall_<class>.glb and the atlas PNGs (<class>_basecolor/_mr/_emissive/_normal.png).
 
-Every gear object shares one 2048 atlas: base colour (colour x baked AO for a
+Every gear object shares one 2048 atlas (4096 for the castaway hero; emissive 1024): base colour (colour x baked AO for a
 hand-painted look), metallic-roughness (G roughness, B metal), emissive and a
 tangent normal map carrying the procedural bump (mail rings, quilting, grain).
 The body keeps its own painted skin material.
@@ -17,7 +17,8 @@ import numpy as np
 
 OUT, KIT = sys.argv[1], sys.argv[2]
 ALT = "--alt" in sys.argv
-TEX = 2048
+TEX = 4096 if KIT == "castaway" else 2048  # 4K is for the hero only (M, 20 Dec: 'a real good texture')
+EMISSIVE_TEX = 1024  # a few glowing details on black: 4K would cost 21 MB of VRAM for nothing
 SKIP = {"Body", "Body_EyeLeft", "Body_EyeRight"}
 
 bpy.ops.wm.open_mainfile(filepath=os.path.join(OUT, KIT + ("_alt" if ALT else "_kit") + ".blend"))
@@ -156,7 +157,67 @@ def field_bake():
     return res
 
 
+def detail_bake():
+    """Bake world-space material detail: R = linen weave (two thread sets ~2.5 mm apart with slub
+    noise), G = 1 on leather and 0.5 on hair materials, B = leather grain (fine cells)."""
+    saved = {}
+    for m in mats:
+        nt = m.node_tree
+        out = nt.nodes["Material Output"]
+        saved[m] = [lk.from_socket for lk in out.inputs["Surface"].links]
+        geo = nt.nodes.new("ShaderNodeNewGeometry")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(geo.outputs["Position"], sep.inputs["Vector"])
+        slub = nt.nodes.new("ShaderNodeTexNoise")
+        slub.inputs["Scale"].default_value = 60
+        nt.links.new(geo.outputs["Position"], slub.inputs["Vector"])
+        tmp = [geo, sep, slub]
+        waves = []
+        for axis in ("X", "Z"):
+            w = nt.nodes.new("ShaderNodeTexWave")
+            w.wave_type = "BANDS"
+            w.bands_direction = axis
+            w.inputs["Scale"].default_value = 125  # ~2.5 mm thread period: coarse, hand-loomed
+            w.inputs["Distortion"].default_value = 2.0
+            nt.links.new(geo.outputs["Position"], w.inputs["Vector"])
+            waves.append(w)
+            tmp.append(w)
+        mul = nt.nodes.new("ShaderNodeMath")
+        mul.operation = "MULTIPLY"
+        nt.links.new(waves[0].outputs["Fac"], mul.inputs[0])
+        nt.links.new(waves[1].outputs["Fac"], mul.inputs[1])
+        mix = nt.nodes.new("ShaderNodeMath")
+        mix.operation = "MULTIPLY_ADD"
+        nt.links.new(mul.outputs[0], mix.inputs[0])
+        mix.inputs[1].default_value = 0.8
+        nt.links.new(slub.outputs["Fac"], mix.inputs[2])
+        grain = nt.nodes.new("ShaderNodeTexVoronoi")
+        grain.inputs["Scale"].default_value = 350
+        grain.feature = "DISTANCE_TO_EDGE"
+        nt.links.new(geo.outputs["Position"], grain.inputs["Vector"])
+        comb = nt.nodes.new("ShaderNodeCombineColor")
+        nt.links.new(mix.outputs[0], comb.inputs[0])
+        comb.inputs[1].default_value = next((v for k, v in (("leather", 1.0), ("hair", 0.5)) if k in m.name.lower()), 0.0)
+        nt.links.new(grain.outputs["Distance"], comb.inputs[2])
+        e = nt.nodes.new("ShaderNodeEmission")
+        nt.links.new(comb.outputs["Color"], e.inputs["Color"])
+        nt.links.new(e.outputs["Emission"], out.inputs["Surface"])
+        tmp += [mul, mix, grain, comb, e]
+        for n in tmp:
+            n.label = "_detail"
+    res = bake("EMIT", new_img("detail"))
+    for m in mats:
+        nt = m.node_tree
+        out = nt.nodes["Material Output"]
+        for s_ in saved[m]:
+            nt.links.new(s_, out.inputs["Surface"])
+        for n in [n for n in nt.nodes if n.label == "_detail"]:
+            nt.nodes.remove(n)
+    return res
+
+
 sc.cycles.samples = 1
+detail = detail_bake()
 field = field_bake()
 col = emit_bake("Base Color", "col")
 rough = emit_bake("Roughness", "rough")
@@ -187,7 +248,9 @@ col = col * 0.7 + lum * 0.3  # faded dyes
 # hand-painted pass: occlusion is painted cool and dark (not neutral grey), colour drifts warm/cool
 # across a piece in broad patches, brush dabs vary the value, and exposed edges catch a warm light
 grime = np.array([0.022, 0.026, 0.045], dtype=np.float32)
-base = col * (0.4 + 0.6 * ao[..., None]) + grime * (1 - ao[..., None]) * 0.5  # cool dirt packed into folds
+leather, hair = (detail[..., 1] > 0.75).astype(np.float32), (np.abs(detail[..., 1] - 0.5) < 0.2).astype(np.float32)
+base = col * (0.4 + 0.6 * ao[..., None])
+base = base + (grime * (1 - ao[..., None]) * 0.5) * (1 - hair[..., None])  # cool dirt in folds; it turned hair navy
 drift = (stain - 0.5)[..., None] * np.array([0.16, 0.02, -0.12], dtype=np.float32)  # warm <-> cool patches
 base = base * (1.0 + drift)
 base = base * (0.86 + 0.28 * grit[..., None])  # brush dabs
@@ -203,6 +266,17 @@ edge = np.clip((ao - 0.93) / 0.07, 0, 1)
 base = base + (edge * metal * (1 - rust_m) * 0.04)[..., None]  # only exposed edges keep a dull shine
 warm_edge = np.array([0.05, 0.038, 0.026], dtype=np.float32)
 base = base + edge[..., None] * cloth[..., None] * warm_edge * (0.6 + 0.8 * grit[..., None])  # painted edge light
+# fine material detail at 4K: woven threads on cloth, pebbled grain on leather (colour + normals)
+weave, grain = detail[..., 0], np.clip(detail[..., 2] * 8.0, 0, 1)
+cloth_only = cloth * (1 - leather) * (1 - hair)
+dh = cloth_only * (weave - 0.5) * 0.9 + leather * (grain - 0.5) * 0.6
+base = base * (1 + (cloth_only * (weave - 0.45) * 0.22 + leather * (grain - 0.6) * 0.14))[..., None]
+gy, gx = np.gradient(dh)
+nrm = nrm * 2 - 1
+relief = 1.4 * TEX / 4096  # tuned at 4K; a 2K texel spans twice the distance, so its step is twice as big
+nrm[..., 0] -= gx * relief
+nrm[..., 1] -= gy * relief
+nrm = nrm / np.maximum(np.linalg.norm(nrm, axis=-1, keepdims=True), 1e-6) * 0.5 + 0.5
 base = np.clip(base, 0, 1)
 metal = metal * (1 - rust_m * 0.2)
 mr = np.zeros_like(col)
@@ -210,8 +284,16 @@ mr[..., 1] = np.clip(rough[..., 0] + (1 - ao) * 0.15 + rust_m * 0.4 + cloth * 0.
 mr[..., 2] = metal
 
 
-def save(arr, name, color):
+# an emission strength above 1 bakes to values far above 1, and clipping those per channel turned the
+# ember's orange white in the PNG (#71): scale by the brightest channel to keep the hue
+emit = emit / np.maximum(emit.max(-1, keepdims=True), 1.0)
+
+
+def save(arr, name, color, size=TEX):
     """Write a PNG (sRGB values for colour maps) and load it back as an image."""
+    if size < TEX:
+        k = TEX // size
+        arr = arr.reshape(size, k, size, k, -1).mean(axis=(1, 3))
     a = np.clip(arr, 0, 1)
     if color:  # Blender float pixels are linear; store sRGB
         a = np.where(a <= 0.0031308, a * 12.92, 1.055 * np.power(a, 1 / 2.4) - 0.055)
@@ -223,7 +305,7 @@ def save(arr, name, color):
     return img
 
 
-b_img, mr_img, e_img = save(base, "basecolor", True), save(mr, "mr", False), save(emit, "emissive", True)
+b_img, mr_img, e_img = save(base, "basecolor", True), save(mr, "mr", False), save(emit, "emissive", True, EMISSIVE_TEX)
 n_img = save(nrm, "normal", False)
 
 # ---- one atlas material for the whole kit
@@ -243,7 +325,7 @@ nt.links.new(sep.outputs["Blue"], p.inputs["Metallic"])
 te = nt.nodes.new("ShaderNodeTexImage")
 te.image = e_img
 nt.links.new(te.outputs["Color"], p.inputs["Emission Color"])
-p.inputs["Emission Strength"].default_value = 8.0
+p.inputs["Emission Strength"].default_value = 2.5  # 8 clipped the ember to yellow under Filmic (#71)
 tn = nt.nodes.new("ShaderNodeTexImage")
 tn.image = n_img
 nm = nt.nodes.new("ShaderNodeNormalMap")

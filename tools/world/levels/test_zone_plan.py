@@ -77,6 +77,12 @@ class LinearRouteTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("MOB DENSITY OUT OF BAND", out)
 
+    def test_sprawling_clearing_fails(self):
+        field = {"name": "field", "center": [100, 0], "radii": [30, 20]}
+        ok, out = run(corridor(EVEN, extra_clearings=[field]))
+        self.assertFalse(ok)
+        self.assertIn("SPRAWLING GROUND", out)
+
     def test_layout_can_override_a_limit(self):
         spur = {"id": "spur", "main": False, "points": [[100, 0, 0, 6], [100, 35, 0, 6]]}
         z = corridor(EVEN, [spur])

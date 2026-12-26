@@ -1,7 +1,8 @@
 extends "res://tests/test_case.gd"
 ## BreathEmitter: puffs only in cold air, from the right place, in world space.
 
-const DT := 1.0 / 60.0
+## One render frame at 60 fps: breath runs in _process, not on the physics tick.
+const FRAME_DT := 1.0 / 60.0
 
 var _nodes: Array[Node] = []
 
@@ -26,8 +27,8 @@ func _emitter(temp: float) -> BreathEmitter:
 
 func _run(emitter: BreathEmitter, seconds: float) -> int:
 	var most := 0
-	for i in int(seconds / DT):
-		emitter.tick(DT)
+	for i in int(seconds / FRAME_DT):
+		emitter.tick(FRAME_DT)
 		most = maxi(most, emitter.puff_count())
 	return most
 
@@ -51,8 +52,8 @@ func test_puffs_clear_between_resting_breaths() -> void:
 	emitter.cycle.phase = emitter.cycle.exhale_start() + 0.01
 	var seen := false
 	var cleared := false
-	for i in int(6.0 / DT):
-		emitter.tick(DT)
+	for i in int(6.0 / FRAME_DT):
+		emitter.tick(FRAME_DT)
 		if emitter.puff_count() > 0:
 			seen = true
 		elif seen:
@@ -66,7 +67,7 @@ func test_puffs_stay_behind_in_world_space() -> void:
 	var holder := emitter.get_parent() as Node3D
 	emitter.cycle.phase = emitter.cycle.exhale_start() + 0.05
 	for i in 60:
-		emitter.tick(DT)
+		emitter.tick(FRAME_DT)
 		if emitter.puff_count() > 0:
 			break
 	assert_true(emitter.puff_count() > 0, "a puff is out")
@@ -80,11 +81,11 @@ func test_nose_breath_leaves_downward_and_forward() -> void:
 	var emitter := _emitter(-5.0)
 	emitter.cycle.phase = emitter.cycle.exhale_start() + 0.1
 	for i in 60:
-		emitter.tick(DT)
+		emitter.tick(FRAME_DT)
 		if emitter.puff_count() > 0:
 			break
 	for i in 10:
-		emitter.tick(DT)
+		emitter.tick(FRAME_DT)
 	assert_true(emitter.puff_count() > 0, "a puff is out")
 	if emitter.puff_count() == 0:
 		return
@@ -98,8 +99,8 @@ func test_breath_fades_within_about_ten_centimetres() -> void:
 	var emitter := _emitter(-5.0)
 	emitter.climate_override.wind = Vector3.ZERO
 	var farthest := 0.0
-	for i in int(10.0 / DT):
-		emitter.tick(DT)
+	for i in int(10.0 / FRAME_DT):
+		emitter.tick(FRAME_DT)
 		for pos in emitter.puff_positions():
 			farthest = maxf(farthest, pos.length())
 	assert_true(farthest > 0.03, "breath should leave the nose, got %.3f m" % farthest)
@@ -107,8 +108,8 @@ func test_breath_fades_within_about_ten_centimetres() -> void:
 	emitter.cycle.exertion = 1.0
 	emitter.cycle.through_mouth = true
 	farthest = 0.0
-	for i in int(5.0 / DT):
-		emitter.tick(DT)
+	for i in int(5.0 / FRAME_DT):
+		emitter.tick(FRAME_DT)
 		for pos in emitter.puff_positions():
 			farthest = maxf(farthest, pos.length())
 	assert_true(farthest <= 0.16, "even hard mouth breaths fade by ~15 cm, got %.3f m" % farthest)

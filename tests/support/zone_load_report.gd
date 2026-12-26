@@ -18,6 +18,8 @@ static func problems(report_path: String, layout_path: String) -> Array[String]:
 	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(report_path))
 	if report.get("layout_sha256", "") != FileAccess.get_sha256(layout_path):
 		out.append("the layout changed since the draw load report: re-run zone_load.gd")
+	if report.get("built_sha256", "") != built_sha256(report.get("zone", "")):
+		out.append("the zone was rebuilt since the draw load report: re-run zone_load.gd")
 	var shots: Dictionary = report.get("shots", {})
 	if shots.size() < 10:
 		out.append("only %d views measured" % shots.size())
@@ -28,3 +30,18 @@ static func problems(report_path: String, layout_path: String) -> Array[String]:
 		if load_at["draw_calls"] > MAX_DRAW_CALLS:
 			out.append("%s needs %d draw calls" % [id, load_at["draw_calls"]])
 	return out
+
+
+static func built_sha256(scene_path: String) -> String:
+	## One hash for a built zone: its scene and every mesh and material beside it, so a
+	## changed dressing script cannot leave an old report looking valid.
+	if not FileAccess.file_exists(scene_path):
+		return ""
+	var sums := FileAccess.get_sha256(scene_path)
+	var pieces := scene_path.get_basename()
+	var names := Array(DirAccess.get_files_at(pieces))
+	names.sort()
+	for file: String in names:
+		if file.get_extension() == "res":
+			sums += FileAccess.get_sha256(pieces.path_join(file))
+	return sums.sha256_text()

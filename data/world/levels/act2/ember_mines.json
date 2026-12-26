@@ -402,7 +402,8 @@
     95.8
    ],
    "width": 2.8,
-   "slope": true
+   "slope": true,
+   "clear_mist": false
   }
  ],
  "markers": {

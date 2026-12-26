@@ -1,5 +1,6 @@
 {
-  "layout_sha256": "926e8620a1cdbacccf9cba8ce24ee45905b727f91f4e388082f2b71a7d422476",
+  "built_sha256": "6fce4940a2d3bbd2fc247a98680721723a69710d9499ebaaf59faf04ffb69923",
+  "layout_sha256": "63bf5cab344b7ff7b32585784e81ca358b79e4b58f815872ccc76a0f4ff992c8",
   "shots": {
     "bridge": {
       "camera": 149111,

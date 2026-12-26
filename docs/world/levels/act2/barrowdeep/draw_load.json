@@ -1,4 +1,5 @@
 {
+  "built_sha256": "d630916710f2bd9617f9c448c49a7fb6f9232e27ef8670cec900be8bcaccb939",
   "layout_sha256": "b6c097d00258eb45950951f183111e769af3a46e75bd01b0b8ceee99304b86de",
   "shots": {
     "barrow_passage": {
@@ -15,9 +16,9 @@
     },
     "burial_gallery": {
       "camera": 146449,
-      "draw_calls": 90,
-      "shadows": 137922,
-      "triangles": 284371
+      "draw_calls": 144,
+      "shadows": 523858,
+      "triangles": 670307
     },
     "cage_store": {
       "camera": 160456,
@@ -117,9 +118,9 @@
     },
     "squeeze": {
       "camera": 130446,
-      "draw_calls": 99,
-      "shadows": 229110,
-      "triangles": 359556
+      "draw_calls": 153,
+      "shadows": 615046,
+      "triangles": 745492
     },
     "valley_door": {
       "camera": 702249,

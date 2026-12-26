@@ -1,5 +1,6 @@
 {
-  "layout_sha256": "68fd231cf81255363b808705d1c72102e20f5dd6de5f330de0fb76cbf3b6f7bb",
+  "built_sha256": "2a8d9847e99f73ae3a15c16cd4162825601b9e8bcd0c56fb58ebb9dc383b2969",
+  "layout_sha256": "66c087f4ff2b52709c744f75e72844eee90ef79b2efea223b302ef2dc83d07b6",
   "shots": {
     "harvest_hall": {
       "camera": 124904,
@@ -21,9 +22,9 @@
     },
     "last_lamp_waypoint": {
       "camera": 82646,
-      "draw_calls": 55,
-      "shadows": 0,
-      "triangles": 82646
+      "draw_calls": 144,
+      "shadows": 159332,
+      "triangles": 241978
     },
     "last_landing": {
       "camera": 67354,
@@ -33,9 +34,9 @@
     },
     "miners_bridge": {
       "camera": 97300,
-      "draw_calls": 104,
-      "shadows": 207118,
-      "triangles": 304418
+      "draw_calls": 172,
+      "shadows": 411914,
+      "triangles": 509214
     },
     "miners_level": {
       "camera": 61100,
@@ -69,27 +70,27 @@
     },
     "sorting_floor": {
       "camera": 110806,
-      "draw_calls": 48,
-      "shadows": 0,
-      "triangles": 110806
+      "draw_calls": 116,
+      "shadows": 204796,
+      "triangles": 315602
     },
     "sorting_west": {
       "camera": 98346,
-      "draw_calls": 40,
-      "shadows": 0,
-      "triangles": 98346
+      "draw_calls": 108,
+      "shadows": 204796,
+      "triangles": 303142
     },
     "stope": {
       "camera": 93714,
-      "draw_calls": 42,
-      "shadows": 0,
-      "triangles": 93714
+      "draw_calls": 110,
+      "shadows": 204796,
+      "triangles": 298510
     },
     "sump_shore": {
       "camera": 89644,
-      "draw_calls": 95,
-      "shadows": 207118,
-      "triangles": 296762
+      "draw_calls": 163,
+      "shadows": 411914,
+      "triangles": 501558
     },
     "the_heart": {
       "camera": 78074,
@@ -99,9 +100,9 @@
     },
     "tub_road": {
       "camera": 60586,
-      "draw_calls": 32,
-      "shadows": 0,
-      "triangles": 60586
+      "draw_calls": 100,
+      "shadows": 204796,
+      "triangles": 265382
     },
     "wheel_road": {
       "camera": 101909,
@@ -110,6 +111,6 @@
       "triangles": 446765
     }
   },
-  "worst": "harvest_hall",
+  "worst": "miners_bridge",
   "zone": "res://scenes/zones/act2/ember_mines.tscn"
 }

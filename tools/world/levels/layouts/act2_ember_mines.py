@@ -166,7 +166,7 @@ z = {
     ],
     "togher": [
         {"name": "miners_bridge", "from": [77.5, 79.5], "to": [71, 95.8], "width": 2.8,
-         "slope": True},
+         "slope": True, "clear_mist": False},
     ],
     "markers": {
         "entrance": [150, 91],

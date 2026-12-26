@@ -198,6 +198,7 @@ func tune_environment(
 	env.volumetric_fog_density = 0.002
 	env.volumetric_fog_albedo = Color(0.78, 0.8, 0.85)
 	env.volumetric_fog_emission = Color(0.035, 0.04, 0.05)
+	env.volumetric_fog_ambient_inject = 0.6
 	env.adjustment_saturation = 0.86
 	env.adjustment_contrast = 1.16
 	sun.rotation_degrees = Vector3(-42.0, -135.0, 0.0)

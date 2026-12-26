@@ -218,7 +218,7 @@ z = {
         {"name": "mine_yard", "center": at(86.4, -1.4), "radii": [10, 10], "height": 11.4},
     ],
     "pools": [],
-    "togher": [{"name": "gate_bridge", "from": at(11, 31), "to": at(11, 12), "width": 3.4, "slope": True}],
+    "togher": [{"name": "gate_bridge", "from": at(11, 31), "to": at(11, 12), "width": 3.4, "slope": True, "clear_mist": False}],
     "markers": {
         "entrance": at(12.8, 43), "player_spawn": at(11.8, 38.5), "waypoint": at(49, -2.2),
         "exit": at(93.2, -13.2), "exit_next_zone": "act2_ember_mines",
