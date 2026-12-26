@@ -126,9 +126,9 @@
   0.062
  ],
  "hair_paint": [
+  118,
   96,
-  90,
-  86
+  84
  ],
  "brow_paint": [
   80,
@@ -159,5 +159,12 @@
  "beard_count": 36000,
  "brow_count": 900,
  "lash_count": 100,
- "marks": true
+ "marks": true,
+ "volume": 0.0,
+ "tousle": 0.0,
+ "short_sides": 0.55,
+ "no_hull": true,
+ "length_mul": 0.8,
+ "hairline_up": 0.018,
+ "fringe_z": 0.07
 }

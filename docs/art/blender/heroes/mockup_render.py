@@ -160,7 +160,8 @@ def hair_mat(name, melanin, redness, rand=0.12, rough=0.44):
     return m
 
 
-HUG_MIN, HUG = 0.007, 0.55
+NO_HULL = HERO.get("no_hull", False)  # short hair: hug the skin, not the hull (no overhang over the ears)
+HUG_MIN, HUG = 0.007, HERO.get("hug", 0.55)  # hug: share of the card stand-off kept (more = fuller)
 
 
 def cards_to_strands(ob, per_card, mat):
@@ -227,7 +228,7 @@ def cards_to_strands(ob, per_card, mat):
     flat = P.reshape(-1, 3)
     for i in range(len(flat)):
         q = Vector(flat[i].tolist())
-        t_ = hull if q.y > face_y and q.z > head_z - 0.03 else tree
+        t_ = hull if q.y > face_y and q.z > head_z - 0.03 and not NO_HULL else tree
         loc, nrm, _, d = t_.find_nearest(q)
         if loc is not None and t_ is hull and (q - loc).dot(nrm) < 0:  # inside the hull: push out
             flat[i] = np.array(loc + nrm * HUG_MIN)
@@ -237,6 +238,21 @@ def cards_to_strands(ob, per_card, mat):
         elif loc is not None and t_ is hull and d >= 0.06:  # a stray card flung off the crown
             flat[i] = np.array(loc + (q - loc) * (0.02 / d))
     P = flat.reshape(P.shape)
+    # volume (anti-cap): hair over the top of the head rises off the skull through the middle of each
+    # strand, so the outline is a head of hair with body rather than a painted shell
+    vol = HERO.get("volume", 0.0)
+    if vol > 0:
+        hc0 = np.array([0.0, head_y, head_z + 0.08])
+        s_ = np.sin(np.pi * np.clip(np.arange(nr) / (nr - 1) * 1.6, 0, 1))[None, :, None]
+        out = P - hc0
+        out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-6)
+        up = np.clip((P[..., 2:3] - (head_z + 0.02)) / 0.06, 0, 1)
+        P = P + out * vol * s_ * up * rng.uniform(0.5, 1.3, (len(P), 1, 1))
+    # tousle: each lock's tips go their own way (short hair that's been slept rough, not combed flat)
+    tou = HERO.get("tousle", 0.0)
+    if tou > 0:
+        grp = np.repeat(rng.normal(0, 1, (len(P) // per_card + 1, 1, 3)), per_card, axis=0)[:len(P)]
+        P = P + grp * tou * ((np.arange(nr) / (nr - 1)) ** 1.5)[None, :, None]
     # flyaways: a few strands lift and wander toward their tips, so the outline is hair, not a shell
     fly = rng.random(len(P)) < 0.012
     wob = rng.normal(0, 0.0025, (len(P), 1, 3)) * (np.arange(nr) / nr)[None, :, None] ** 1.5
@@ -275,11 +291,34 @@ def cards_to_strands(ob, per_card, mat):
                 kd.insert(q, i)
             kd.balance()
             edge_d = np.array([kd.find(Vector(P[i, 0].tolist()))[2] for i in range(len(P))])
-    ramp = np.clip(edge_d / 0.026, 0, 1)
+    hu = HERO.get("hairline_up", 0.0)
+    if hu > 0:  # a higher front hairline (a receding, older man's): the shell's front edge stays where
+        # the game cut it, so measure from it and count front roots that close as edge roots
+        front = P[:, 0, 1] < head_y - 0.04
+        edge_d = np.where(front, np.maximum(0.0, edge_d - hu), edge_d)
+    ramp = np.clip(edge_d / HERO.get("edge_soft", 0.026), 0, 1)
     alive = rng.random(len(P)) < 0.06 + 0.94 * ramp ** 0.9
     P, ramp = P[alive], ramp[alive]
     # at the hairline the surviving hairs are short and fine (baby hairs), not long strands along it
     keep = np.maximum(2, np.round(nr * rng.uniform(0.75, 1.0, len(P)) * (0.3 + 0.7 * ramp ** 0.7))).astype(int)
+    ss = HERO.get("short_sides", 0.0)
+    if ss > 0:  # soldier's cut: sides and back cropped close, the top left longer
+        side = P[:, 0, 2] < head_z + 0.075
+        keep = np.where(side, np.maximum(2, np.round(keep * (1 - ss))), keep).astype(int)
+    lm = HERO.get("length_mul", 1.0)
+    if lm != 1.0:  # a shorter cut overall
+        keep = np.maximum(2, np.round(keep * lm)).astype(int)
+    fz = HERO.get("fringe_z")
+    if fz is not None:  # brushed up off the brow: no strand reaches down over the forehead; it ends
+        # where it would cross below fringe_z (metres above the eyes) in front of the head
+        eye_z = (arm.matrix_world @ arm.pose.bones["LeftEye"].head).z
+        edge = eye_z + fz + rng.normal(0, 0.005, (len(P), 1))  # uneven ends, not a cut line
+        low = (P[:, :, 2] < edge) & (P[:, :, 1] < head_y - 0.05)
+        first = np.where(low.any(1), low.argmax(1), nr)
+        gone = first < 2
+        keep = np.minimum(keep, first).astype(int)
+        P, keep = P[~gone], keep[~gone]
+        ramp = ramp[~gone]
     hc = bpy.data.hair_curves.new(ob.name + "_Strands")
     hc.add_curves(keep.tolist())
     pos = np.concatenate([P[i, :keep[i]] for i in range(len(P))]).astype(np.float32)
@@ -295,15 +334,83 @@ def cards_to_strands(ob, per_card, mat):
     return co
 
 
+def tendrils(mat, count):
+    """Loose face-framing locks at the temples for tied-back hair: a few wavy strands that slipped
+    out of the tie and fall past the cheekbones. Grown on the rest-pose body, parented to Head."""
+    from mathutils import Matrix
+    from mathutils.bvhtree import BVHTree
+    body = bpy.data.objects["Body"]
+    me = body.data
+    hb = arm.data.bones["Head"]
+    eyes = [arm.data.bones[n].head_local for n in ("LeftEye", "RightEye")]
+    tree = BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [list(f.vertices) for f in me.polygons])
+    rng = np.random.default_rng(21)
+    strands = []
+    for e in eyes:
+        sg = 1 if e.x > 0 else -1
+        # temple roots: just in front of the ear, from brow height up to the hairline
+        roots = [v.co.copy() for v in me.vertices
+                 if 0.055 < v.co.x * sg < 0.08 and e.z + 0.005 < v.co.z < e.z + 0.05
+                 and e.y - 0.005 < v.co.y < e.y + 0.045]
+        if not roots:
+            continue
+        lock_n = 3
+        for lk in range(lock_n):  # a few locks, each a bundle of strands
+            r0 = roots[rng.integers(len(roots))]
+            L = rng.uniform(0.07, 0.1)
+            phase = rng.uniform(0, 6.3)
+            for _ in range(count // (2 * lock_n)):
+                q = r0 + Vector(rng.normal(0, 0.003, 3).tolist())
+                pts = []
+                for i in range(13):
+                    t = i / 12
+                    loc, nrm, _, d = tree.find_nearest(q)
+                    if loc is not None and (q - loc).dot(nrm) < 0.004:
+                        q = loc + nrm * 0.004
+                    elif loc is not None and d > 0.012:  # falls along the cheek, not out in the air
+                        q = loc + (q - loc) * (0.012 / d)
+                    pts.append(q.copy())
+                    wave = math.sin(phase + t * 9.0) * 0.35
+                    d_ = Vector((sg * (0.06 + wave * 0.3), 0.02 + 0.08 * t, -1)).normalized()
+                    q = q + d_ * (L / 12) + Vector(rng.normal(0, 0.0007, 3).tolist())
+                strands.append(pts)
+    if not strands:
+        return
+    hc = bpy.data.hair_curves.new("Tendrils")
+    hc.add_curves([len(st) for st in strands])
+    pos = np.array([list(q) for st in strands for q in st], dtype=np.float32)
+    rad = np.array([0.0001 * (1 - 0.8 * i / (len(st) - 1)) for st in strands for i in range(len(st))],
+                   dtype=np.float32)
+    hc.attributes["position"].data.foreach_set("vector", pos.ravel())
+    ra = hc.attributes.get("radius") or hc.attributes.new("radius", "FLOAT", "POINT")
+    ra.data.foreach_set("value", rad)
+    hc.materials.append(mat)
+    ob = bpy.data.objects.new("Tendrils", hc)
+    sc.collection.objects.link(ob)
+    ob.parent = arm
+    ob.parent_type = "BONE"
+    ob.parent_bone = "Head"
+    ob.matrix_parent_inverse = (arm.matrix_world @ hb.matrix_local @ Matrix.Translation((0, hb.length, 0))).inverted()
+
+
 head_z = (arm.matrix_world @ arm.pose.bones["Head"].head).z
 head_y = (arm.matrix_world @ arm.pose.bones["Head"].head).y
 hm = hair_mat("StrandHair", *HERO.get("melanin", (0.75, 0.45)), rand=HERO.get("hair_random", 0.12))
 for ob in list(bpy.data.objects):
     if ob.type == "MESH" and ob.name.startswith("Head_HairCards"):
         cards_to_strands(ob, HERO.get("strands_per_card", 24), hm)
+if HERO.get("tendrils"):
+    tendrils(hm, HERO["tendrils"])
+for ob in list(bpy.data.objects):
     if ob.type == "MESH" and ob.name.startswith("Head_Hair") and "Cards" not in ob.name:
-        if ob.name.startswith("Head_HairBase"):  # strands + the painted scalp do it; the shell's cut
-            ob.hide_render = True  # edge read as a hard cap line along the hairline
+        if ob.name.startswith("Head_HairBase") and not HERO.get("show_base"):  # strands + painted
+            ob.hide_render = True  # scalp do it; the shell's cut edge read as a hard cap line
+        elif ob.name.startswith("Head_HairBase"):  # short hair: a dark matte scalp under thin strands
+            for m in ob.data.materials:
+                if m and m.node_tree and m.node_tree.nodes.get("Principled BSDF"):
+                    bp = m.node_tree.nodes["Principled BSDF"]
+                    bp.inputs["Base Color"].default_value = (*[c * 0.45 for c in col], 1)
+                    bp.inputs["Roughness"].default_value = 0.9
         elif ob.name.startswith("Head_HairTie"):  # the tie: dark, matte
             for m in ob.data.materials:
                 if m and m.node_tree and m.node_tree.nodes.get("Principled BSDF"):
