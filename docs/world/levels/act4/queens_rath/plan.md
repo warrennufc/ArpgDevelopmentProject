@@ -52,7 +52,7 @@ Iseult, the Ember Heart, the cracking and the first dawn are confirmed story. Th
 
 ## Lighting and weather
 
-The darkest dusk of the act (climate `ruined_city`). Three steps: **red fire** in the outer ward, **cold star-light** in the inner ward, then **one warm ember**. The Heart is amber, not red, so red ground warnings stay readable on the hall floor. Off the walked line the paving is darker and broken, so the way reads at a glance. At most eight lamps cast shadows.
+The darkest dusk of the act (climate `ruined_city`). Three steps: **red fire** in the outer ward, **cold star-light** in the inner ward, then **one warm ember**. The Heart is amber, not red, so red ground warnings stay readable on the hall floor. Off the walked line the paving is darker and broken, so the way reads at a glance. The wet flags mirror the Heart, the fires and the lamps ([wet streets](../rathsolas/plan.md#wet-streets-all-four-act-4-zones)). The dawn terrace stays dark on purpose: the first dawn is the ending, and it is Story's to stage. At most eight lamps cast shadows.
 
 ## Camera rule
 
@@ -60,4 +60,4 @@ The camera looks north-west, so whatever is tall stands north or west of the fig
 
 ## Performance
 
-Heaviest view measured: 0.71 M triangles (throne hall); most draw calls 243 (vigil lane), shadow passes included. Not yet measured on the minimum spec (issue #189).
+Heaviest view measured: 1.24 M triangles (`first_beacon`); most draw calls 349, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #189).

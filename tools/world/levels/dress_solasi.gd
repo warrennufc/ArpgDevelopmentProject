@@ -57,6 +57,15 @@ func _to_kerb(p: Vector2) -> Vector2:
 	return p
 
 
+## The street lamps that still hold a spark lie mirrored at the kerb too.
+func _light_hollows() -> Array:
+	var out := super()
+	for p in lamp_posts:
+		if p[1]:
+			out.append([p[0] + MIRRORED_AT * GLOBE_H, 2.0])
+	return out
+
+
 func tune_environment(
 	env: Environment, sky: ProceduralSkyMaterial, sun: DirectionalLight3D
 ) -> void:
@@ -126,7 +135,9 @@ func _light_the_lens_court() -> void:
 	w.set_shader_parameter("scum_color", Color(0.13, 0.145, 0.17))
 	w.set_shader_parameter("sky_low", Color(0.42, 0.52, 0.74))
 	w.set_shader_parameter("sky_high", Color(0.1, 0.14, 0.25))
-	w.set_shader_parameter("sheen", 0.46)
+	w.set_shader_parameter("sheen", 0.2)
+	w.set_shader_parameter("ash", 0.0)
+	w.set_shader_parameter("flow", Vector2(0.0, 1.1))
 	b.save_res(w, "water_material")
 
 

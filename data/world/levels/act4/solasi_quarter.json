@@ -27,7 +27,7 @@
   {"name": "glassblowers_yard", "center": [72, 76], "radii": [15, 11], "height": 1.4},
   {"name": "still_yard", "center": [137, 75], "radii": [14, 11], "height": 1.5},
   {"name": "armillary_court", "center": [158, 114], "radii": [13, 11], "height": 2.1},
-  {"name": "lens_court", "center": [156, 166], "radii": [14, 11.5], "height": 2.6},
+  {"name": "lens_court", "center": [156, 165.5], "radii": [14.3, 11.3], "height": 2.6},
   {"name": "college_garth", "center": [93, 178], "radii": [14, 12], "height": 2.6},
   {"name": "physic_close", "center": [77, 214], "radii": [11, 9], "height": 2.95},
   {"name": "star_yard", "center": [117, 231], "radii": [12.5, 9.5], "height": 3.2}

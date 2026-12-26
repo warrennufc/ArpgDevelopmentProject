@@ -10,7 +10,11 @@ uniform vec3 silt_color : source_color = vec3(0.17, 0.13, 0.085);
 uniform vec3 scum_color : source_color = vec3(0.3, 0.28, 0.235);
 uniform vec3 sky_low : source_color = vec3(0.42, 0.37, 0.38);
 uniform vec3 sky_high : source_color = vec3(0.16, 0.18, 0.25);
-uniform float sheen = 0.42;
+uniform float sheen = 0.26;
+// How much ash floats on it: 0 none, 1 rafts against both banks.
+uniform float ash : hint_range(0.0, 1.0) = 1.0;
+// A current (metres a second, world x and z) that draws the ripple out along it.
+uniform vec2 flow = vec2(0.0, 0.0);
 
 varying vec3 v_world;
 
@@ -31,6 +35,12 @@ float fbm(vec2 p) {
 
 // Height of the wind ripple, drawn out across the wind.
 float ripple(vec2 p, float t) {
+	if (dot(flow, flow) > 0.0) {
+		vec2 f = normalize(flow);
+		vec2 r = vec2(dot(p, vec2(-f.y, f.x)) * 2.4, dot(p, f) * 0.55 - t * length(flow));
+		r.x += (noise(r * 0.7) - 0.5) * 1.6;
+		return noise(r) * 0.65 + noise(r * vec2(2.3, 2.9) + 9.0) * 0.35;
+	}
 	vec2 q = vec2(p.x * 0.8 + p.y * 0.6, (p.y * 0.8 - p.x * 0.6) * 2.6);
 	return noise(q * 0.7 + vec2(t * 0.2, t * 0.5)) * 0.8 + noise(q * 2.1 - vec2(t * 0.5, 0.0)) * 0.2;
 }
@@ -49,9 +59,9 @@ void fragment() {
 	float shore = COLOR.r;
 	// Ash gathers in rafts that drift against the banks.
 	float raft = fbm(p * 0.55 + vec2(t * 0.012, 0.0)) + shore * 0.2 + (fbm(p * 3.1) - 0.5) * 0.24;
-	float scum = smoothstep(0.56, 0.66, raft);
+	float scum = smoothstep(0.56, 0.66, raft) * ash;
 	vec3 col = mix(deep_color, silt_color, smoothstep(0.1, 1.0, shore));
-	col = mix(col, scum_color * (0.65 + 0.6 * noise(p * 9.0)), scum * 0.75);
+	col = mix(col, scum_color * (0.5 + 0.6 * noise(p * 9.0)), scum * 0.75);
 	// The camera sees the sky mirrored at a fixed angle; ripples tip it between
 	// the bright band over the horizon and the dark above.
 	float tip = clamp(0.42 + (slope.x + slope.y) * 0.3, 0.0, 1.0);

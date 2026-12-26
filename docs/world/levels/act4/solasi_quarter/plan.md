@@ -52,7 +52,7 @@ The binding of the star by the Queen and the Solasi is confirmed story. The lens
 
 ## Lighting and weather
 
-Deeper dusk than Rathsolas, colder and bluer (climate `ruined_city`). Two families of light, each from a source on screen: **red fire** (furnace, still hearths, library, house and street fires) and **cold star-light** (the lens, the armillary, the star tower, the arch, and the street lamps that still hold a spark). The route runs from red to cold, and star-glass grows thicker toward the north. Mist lies on the leat. At most eight lamps cast shadows.
+Deeper dusk than Rathsolas, colder and bluer (climate `ruined_city`). Two families of light, each from a source on screen: **red fire** (furnace, still hearths, library, house and street fires) and **cold star-light** (the lens, the armillary, the star tower, the arch, and the street lamps that still hold a spark). The route runs from red to cold, and star-glass grows thicker toward the north. Mist lies on the leat, which runs with a current. Rain stands before each light and mirrors it, the lens and the armillary included ([wet streets](../rathsolas/plan.md#wet-streets-all-four-act-4-zones)). At most eight lamps cast shadows.
 
 ## Camera rule
 
@@ -60,4 +60,4 @@ The camera looks north-west, so the furnace, still-house, lens, college and stai
 
 ## Performance
 
-Houses are merged per 40 m chunk. Heaviest view measured: 0.98 M triangles, 295 draw calls with shadow passes (lens court). Not yet measured on the minimum spec (issue #181).
+Houses are merged per 40 m chunk. Heaviest view measured: 1.09 M triangles (`scholars_bridge`); most draw calls 336, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #181).

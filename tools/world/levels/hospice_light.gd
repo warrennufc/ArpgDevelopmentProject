@@ -75,5 +75,7 @@ func _layout_fire(l: Dictionary) -> void:
 	elif why.begins_with("watch lantern"):
 		_glow("Halo_%s" % why.right(4).strip_edges(), lamp.position, 3.0, LAMP, 0.3)
 		_tune(lamp, LAMP, energy, reach, 1.0, false)
+	elif why.contains("waypoint"):
+		_light_waypoint(lamp)
 	else:
 		lamp.shadow_enabled = false

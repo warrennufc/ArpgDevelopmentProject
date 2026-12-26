@@ -28,6 +28,15 @@ func _prepare(builder: Object) -> void:
 			paved[b.idx(x, y)] *= 1.0 - _in_ellipse(Vector2(x, y), close_c, close_r)
 
 
+func _light_hollows() -> Array:
+	var out := super()
+	for p in b.z["hospice"]["lantern_posts"]:
+		out.append([Vector2(p[0] + 0.55, p[1]) + MIRRORED_AT * 2.02, 1.5])
+	for h in b.z["hospice"]["hearths"]:
+		out.append([Vector2(h[0], h[1]) + MIRRORED_AT * float(h[2]), 1.0 + float(h[2])])
+	return out
+
+
 func tune_environment(
 	env: Environment, sky: ProceduralSkyMaterial, sun: DirectionalLight3D
 ) -> void:
@@ -121,6 +130,7 @@ func _rubble_chance(p: Vector2, near_edge: bool) -> float:
 func build_atmosphere(builder: Object, holder: Node) -> void:
 	if not prepared:
 		_prepare(builder)
+	fires.call("wet_streets")
 	fires.call("build", holder)
 	for l in b.z["landmarks"]:
 		var at := w3(l["pos"][0], l["pos"][1], ground(l["pos"][0], l["pos"][1]))
