@@ -1,0 +1,55 @@
+# Ballywrack (Act 1 town): level plan
+
+A small fishing town on the clifftop above the Drowned Strand, living off wrecks. The hero climbs out of the storm through a gate in the headland's wall and finds lit doors, a fire of wreck timber and the first friendly faces in the game. It is a hub, not a combat zone (README, "Towns").
+
+- Layout data: [`data/world/levels/act1/ballywrack.json`](../../../../../data/world/levels/act1/ballywrack.json)
+- Scene: `scenes/zones/act1/ballywrack.tscn`, built by `tools/world/levels/build_zone.gd` with `dress_ballywrack.gd` (+ `ballywrack_buildings.gd`, `ballywrack_yard.gd`, `ballywrack_light.gd`, and the shared `hospice_folk.gd`), on top of the Act 1 coast dresser
+- Shared contract: [../../README.md](../../README.md)
+- Smoke test: `tests/unit/test_zone_ballywrack.gd`
+- PLACEHOLDER gaps: issue #175 (this town), #125 (shared waypoint and zone loading)
+
+![Ballywrack level plan](plan_layout.png)
+
+## References
+
+- **Concept pack**: Ballywrack, `docs/art/inspiration/2026-12-20-ballywrack` (PR 77): roped thatch, rubble walls, lit doors, fish racks, coloured washing, a puddled track, drystone walls, currachs, and the tower house with a fire on its roof.
+- **M's direction (20 Dec)**: "a little town you enter after the beach area", set on the cliffside, and less bare than the concept.
+- **Real places**: Rockfleet (a tower house standing in the tide), Dunbeg and the other promontory forts (a wall across the neck of a headland), clachan villages (cabins in a loose string along a lane, with lazy beds behind).
+
+## Size and flow
+
+| | |
+| --- | --- |
+| Bounds | 156 x 156 m; most of it is sea |
+| Straight through | 124 m entrance to exit, about 4 screens |
+| The green | 28 x 24 m, one screen: the fire, the waypoint, the smith, the stash, the stall, the well and the story NPC |
+| Services | 5 open, 4 waiting for a rescue; the furthest is 37 m from the waypoint |
+| People | 20, plus the keepers of the open services |
+| Packs | none |
+| Exit | the stair gate, to `act1_wrack_mothers_lair` (PROPOSED id) |
+
+## Areas, in order
+
+1. **The bawn gate.** Two stone drums across the headland's neck, a galley's carved stem built into the gate, one lantern and two watchmen.
+2. **The wet lane.** Cabins on the left with light under their doors, fish racks and a net-mender; a drystone wall and upturned currachs on the cliff side.
+3. **The green** (waypoint). Everyone sits round a fire of wreck timber. The smithy is an upturned galley hull on rubble walls. The wrack-wife (story) stands at the long house door, the stash is a sea chest under a propped currach, the salvor sells wreck goods from a striped stall, and the holy well and rag tree give the skill reset.
+4. **The beacon yard.** A working yard on the cliff edge: a derrick made from a galley's yard, sawn wreck ribs, stacked timber. The cold smokehouse, lamp bench and beacon pile wait here for their keepers.
+5. **The tower house.** The sea lord's tower stands on its own rock below the cliff, so the hero looks down on its roof and the watch fire. Its bridge is barred.
+6. **The way down.** Stone steps past a burnt cabin and grazing sheep, falling from 12 m to 6 m above the sea.
+7. **The stair gate.** A barricade of ship's timbers with two lanterns: beyond it is the dead lighthouse.
+
+## Town growth
+
+Four pitches are built cold and dark: the smokehouse (food buffs), the lamp bench (light radius), the herb cabin (life regeneration) and the beacon pile (campfires). Each `Markers/Services` marker carries `open = false` and `unlocked_by`. How a rescue happens and how the pitch lights up is for Story and Design (issue #175).
+
+## Lighting and weather
+
+The strand's storm (climate `cold_coast`), later in the same dusk. Every lamp names its source: the town fire, the forge, hearths through open doors and windows, lanterns, candles at the well and the watch fire. Three lamps cast shadows. The lit side of town leads the hero in; the yard is dim on purpose, because its keepers are missing.
+
+## Camera rule
+
+The camera looks north-west, so cabins stand on the north-west side and only low things stand on the cliff side. The one tall building is on the sea rock, 14 m lower. `test_nothing_hides_the_people` casts rays from every service, the waypoint, the spawn and the exit toward the camera.
+
+## Performance
+
+About 1.5 million triangles and 480 draw calls per frame on the green at the game camera (shadow passes included), 0.5 to 0.7 million elsewhere. Frame rate is not measured on the minimum spec (issue #175).
