@@ -257,6 +257,63 @@ func test_a_head_only_flinch_answers_at_once_and_never_bends_the_chest_late() ->
 			assert_true(now.is_equal_approx(chest), "the chest bends %d frames later" % i)
 
 
+## Where a point 1.9 m ahead of the chest is on each frame after a hit. With [param guarded] true,
+## a head-only flinch from the front came first, and its blow landed [param gap] frames later.
+func _throw_path(side: Vector3, variant: int, guarded: bool, gap: int) -> Array[Vector3]:
+	reactions.revive()
+	_pose_from(&"stagger_front")
+	var chest := skeleton.get_bone_global_pose(skeleton.find_bone("UpperChest"))
+	var ahead := chest.affine_inverse() * (chest.origin + Vector3.BACK * 1.9)
+	if guarded:
+		reactions.flinch_head_only = true
+		_hit(Vector3.FORWARD, HitReactions.Weight.LIGHT)
+		_advance(gap)
+	reactions.flinch_head_only = false
+	reactions._flinches = variant
+	_hit(side, HitReactions.Weight.LIGHT)
+	var path: Array[Vector3] = []
+	for i in 20:
+		_advance(1)
+		path.append((drawn["UpperChest"] as Transform3D) * ahead)
+	return path
+
+
+func test_a_flinch_after_a_head_only_one_bends_the_chest_like_any_other() -> void:
+	_setup_manual()
+	for side: Vector3 in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
+		for variant in 2:
+			var clean := _throw_path(side, variant, false, 0)
+			for gap: int in [1, 3, 6, 10]:
+				var path := _throw_path(side, variant, true, gap)
+				var worst := 0.0
+				for i in path.size():
+					worst = maxf(worst, path[i].distance_to(clean[i]))
+				assert_true(worst < 0.05, "%s, %d frames on: %.2f m off" % [side, gap, worst])
+
+
+func test_a_flinch_never_starts_from_turns_that_held_arms_did_not_show() -> void:
+	_setup_manual()
+	var hands: Array[Dictionary] = []
+	for held: bool in [false, true]:
+		reactions.revive()
+		_pose_from(&"stagger_front")
+		reactions.hold_arms = true
+		reactions.flinch_head_only = true  # so the arms are all that could differ
+		if held:
+			_hit(Vector3.FORWARD, HitReactions.Weight.LIGHT)
+			_advance(4)
+		reactions.hold_arms = false
+		reactions.flinch_head_only = false
+		reactions._flinches = 0
+		_hit(Vector3.BACK, HitReactions.Weight.LIGHT)
+		_advance(1)
+		var at := {}
+		for bone: String in ["LeftHand", "RightHand"]:
+			at[bone] = (drawn[bone] as Transform3D).origin
+		hands.append(at)
+	assert_true(_off(hands[0]) < 0.005, "the hands start %.3f m off" % _off(hands[0]))
+
+
 func test_switching_head_only_never_snaps_the_body() -> void:
 	_setup_manual()
 	for on: bool in [true, false]:
