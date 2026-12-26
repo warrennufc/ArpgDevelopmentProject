@@ -75,6 +75,9 @@ func test_camera_follows_interpolated_target_without_double_smoothing() -> void:
 	assert_eq(rig.physics_interpolation_mode, Node.PHYSICS_INTERPOLATION_MODE_OFF)
 	assert_true(player.is_physics_interpolated(), "the hero stays interpolated")
 	player.set_physics_process(false)
+	# The first frame builds the hero and the mobs, and runs several ticks.
+	for i in 10:
+		await tree.process_frame
 	await tree.physics_frame
 	# Two ticks apart, no reset: the drawn hero is somewhere between them.
 	var y := player.global_position.y
