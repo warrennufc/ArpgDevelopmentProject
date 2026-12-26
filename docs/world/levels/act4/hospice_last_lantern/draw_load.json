@@ -1,0 +1,62 @@
+{
+  "built_sha256": "69f8e06bfb31136d97f4f3a1f6f098d955b9436ddc4f6c796cae190463bbcd38",
+  "layout_sha256": "e5b188304e0f5a0f4d9b3cc8ebf74c4b72ed286b1c75d3cb0f32fd01a1244199",
+  "shots": {
+    "broken_gate": {
+      "camera": 94393,
+      "draw_calls": 367,
+      "shadows": 534602,
+      "triangles": 628995
+    },
+    "burial_garth": {
+      "camera": 115134,
+      "draw_calls": 485,
+      "shadows": 674567,
+      "triangles": 789701
+    },
+    "candle_road": {
+      "camera": 70492,
+      "draw_calls": 163,
+      "shadows": 217725,
+      "triangles": 288217
+    },
+    "chapel_steps": {
+      "camera": 107194,
+      "draw_calls": 435,
+      "shadows": 692209,
+      "triangles": 799403
+    },
+    "dusk_gate": {
+      "camera": 67140,
+      "draw_calls": 231,
+      "shadows": 357135,
+      "triangles": 424275
+    },
+    "infirmary_walk": {
+      "camera": 112878,
+      "draw_calls": 413,
+      "shadows": 608534,
+      "triangles": 721412
+    },
+    "kitchen_yard": {
+      "camera": 93525,
+      "draw_calls": 395,
+      "shadows": 498426,
+      "triangles": 591951
+    },
+    "lantern_court": {
+      "camera": 146668,
+      "draw_calls": 552,
+      "shadows": 768798,
+      "triangles": 915466
+    },
+    "smiths_corner": {
+      "camera": 116767,
+      "draw_calls": 448,
+      "shadows": 629651,
+      "triangles": 746418
+    }
+  },
+  "worst": "lantern_court",
+  "zone": "res://scenes/zones/act4/hospice_last_lantern.tscn"
+}

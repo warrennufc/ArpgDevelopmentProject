@@ -21,11 +21,13 @@
 - Before/after evidence: <!-- links to side-by-side clips, renders, test output or numbers -->
 - Department bar: <!-- how each line of your department's bar was checked -->
 - Placeholders: <!-- none, or PLACEHOLDER: what, tracked in issue # -->
+- Security review: pending <!-- QA fills in: pass or changes needed (docs/production/security.md) -->
 - QA sign-off: pending
 
 ## Checklist
 
-- [ ] `tools/ci/run_tests.sh` passes locally (or CI is green)
+- [ ] `tools/ci/run_tests.sh` passes locally (or CI is green), including the security scan
+- [ ] No secrets, binaries, runtime code loading, network code or `user://` resource loading ([security.md](../docs/production/security.md))
 - [ ] New logic has a unit test in `tests/unit/`
 - [ ] Stays inside my department's folders, or explains why not
 - [ ] All content is original (no names, art, music, text or levels from existing games)

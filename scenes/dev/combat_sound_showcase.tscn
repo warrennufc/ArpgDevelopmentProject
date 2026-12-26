@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/dev/combat_sound_showcase.gd" id="1_showcase"]
+
+[node name="CombatSoundShowcase" type="Node3D"]
+script = ExtResource("1_showcase")
