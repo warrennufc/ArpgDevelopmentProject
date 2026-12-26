@@ -83,18 +83,27 @@ void fragment() {
 		}
 	}
 #endif
+	// A face seen almost edge-on can be sampled far outside itself, where every
+	// number is wild; one such pixel blooms into a white disc.
+	vec3 off = abs(v_world - (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	if (!(max(off.x, max(off.y, off.z)) < 0.5) || !(dot(v_normal_w, v_normal_w) > 0.25) || !(abs(v_obj.y) < 200.0)) {
+		discard;
+	}
 	vec3 n = normalize(v_normal_w);
 	bool flat_top = abs(n.y) > 0.93;
 	vec3 along = flat_top ? vec3(1, 0, 0) : normalize(vec3(n.z, 0.0, -n.x));
 	vec3 up = flat_top ? vec3(0, 0, -1) : normalize(cross(n, along));
 	vec2 p = vec2(dot(v_world, along), dot(v_world, up));
-	float pattern = COLOR.a;
+	// Clamped: at a sliver's edge multisampling reads the colour outside the face, and
+	// one wild pixel blooms into a white disc.
+	vec4 paint = clamp(COLOR, 0.0, 1.0);
+	float pattern = paint.a;
 	bool thatch = pattern > 0.11 && pattern < 0.18;
 	if (thatch) {
 		// Straw runs down the slope on the building's own axes, never swirling.
 		p = abs(v_obj_n.x) > abs(v_obj_n.z) ? vec2(v_obj.z, v_obj.y * 1.35) : vec2(v_obj.x, v_obj.y * 1.35);
 	}
-	vec3 base = COLOR.rgb;
+	vec3 base = paint.rgb;
 	float grain = noise(p * 7.0) * 0.55 + noise(p * 21.0) * 0.45;
 	float broad = noise(p * 0.35 + 7.0) * 0.65 + noise(p * 1.0 + 3.0) * 0.35;
 	vec3 col = base * (0.86 + 0.28 * grain);
@@ -186,8 +195,8 @@ void fragment() {
 		n = -n;
 	}
 #endif
-	ALBEDO = col;
-	ROUGHNESS = rough;
+	ALBEDO = clamp(col, 0.0, 1.0);
+	ROUGHNESS = clamp(rough, 0.1, 1.0);
 	SPECULAR = 0.28;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n + along * slope.x + up * slope.y, 0.0)).xyz);
 }

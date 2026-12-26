@@ -68,6 +68,11 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 | `ballywrack` | Dresser data for Ballywrack (`dress_ballywrack.gd`): `cabins` (pos, face, size, roof `whole`/`patched`/`burnt`, lit, smoke), `walls` `[x0, y0, x1, y1, height]` (`wrack_walls`: which carry drying wrack), `props` `[kind, x, y, yaw, size]` (kinds are the `_p_` functions in `ballywrack_yard.gd`), `lazy_beds` `[x0, y0, x1, y1, yaw]`. Put anything solid near the walkable ground in `obstacles` too; the zone test fails if the path runs into it | Ballywrack |
 | `dunkeel` | Dresser data for Dunkeel (`dress_dunkeel.gd`): `frame` (the ledge's own axes: origin and heading), `cliff`, `lip`, `far_lip` (the lines the rock is lofted along), `cabins` (pos, face, size, eaves, `slits` = how many shutter slits show light, smoke), `dwellings` (rooms cut in the cliff), `walls` (the parapet), `props` (kinds are the `_` functions in `dunkeel_yard.gd`), `trees`. Put anything solid near the walkable ground in `obstacles` too; the zone test fails if the path runs into it. A gorge is a `sea` polygon with a sloping `togher` for its bridge | Dunkeel |
 | `kilfarrow` | Dresser data for Kilfarrow (`dress_kilfarrow.gd`): `gate` (the middle of the gate passage, the town's own zero), `cabins` (pos, face, size, eaves, front `eaves`/`gable`, roof `thatch`/`slate`, wash, `panes` = lit windows, `jetty`), `open_doors` (houses with a lit, open door), `town_wall`, `wall_towers`, `precinct_wall`, `walls` (low yard walls), `props` `[kind, x, y, yaw, size]` (kinds are the `_p_` functions in `kilfarrow_yard.gd`), `briar` `[x, y, dx, dy, reach, blooms]`. A building the road runs through uses the stone that opens before the hero (`opens = true` in `kilfarrow_works.gd`). Put anything solid near the walkable ground in `obstacles` too; the zone test fails if the path runs into it | Kilfarrow |
+| `abbey` | Dresser data for the Thorn Abbess's abbey (`dress_abbey.gd`): `walls` (`id`, `line` [x0, y0, x1, y1], `height`, `style` `ruin`/`slate`/`whole`, `cuts` = openings [metres along, half width, sill, head, kind]), `arcades` `[x0, y0, x1, y1, first broken bay or -1]`, `piers`, `props` `[kind, x, y, yaw, size]`, `stones` (grave markers), `briar` `[x, y, dx, dy, reach, height, blooms]`, `tower`, `survivors`. Walls that could hide the hero open by themselves | Thorn Abbey |
+| `cliff` | `{"height": h, "ramp": m, "polygon": [[x, y], ...]}`: off the walk mask, the ground inside the polygon stands at `h`; the dresser covers the ramp with rock | Wrack Mother's lair (`dress_lair.gd`) |
+| `boss_arena`, pack tier `boss`, `markers.exit_opens_after` | See "Boss zones" below | Wrack Mother's lair |
+| `plan_shapes` | Extra outlines on the plan image: `{"kind": "ring", "pos", "r", "width", "gap_deg"}` or `{"kind": "line", "points", "width"}`, each with a `label`. Drawing only | Wrack Mother's lair |
+| `lair` | Dresser data for the lair: `props` `[kind, x, y, yaw, size]` (kinds are the `_l_` functions in `lair_works.gd` and `_p_` in `ballywrack_yard.gd`), `hulls`, `wreck_beds`, `witch_lights`, `tower` | Wrack Mother's lair |
 | `field_walls` | `[[x0, y0, x1, y1], ...]`: waist-high drystone walls with a collider, built by the coast dresser, to split a fight into lanes or narrow a track. Put matching circles in `obstacles` so the navmesh leaves a hole | Drowned Strand |
 | pool `reeds`, path `turf`, `galley_ribs` landmark `solid` | Coast dresser flags: reeds in a pool's margin; grazed turf instead of beach sand along a track; wreck ribs with a collider, for cover | Drowned Strand |
 | `thin_wood` | `[[x, y, r, share], ...]`: keeps only that share of the oaks inside the circle, for spots where camera-side crowns cover the fight. Chosen by position, so changing one circle does not move any other tree | Doirewood |
@@ -100,6 +105,7 @@ Plan coordinates are metres with x east and y north (north up on every plan). In
     Exit           group zone_exit           meta next_zone = "<zone id>"
     Packs/<id>     group pack_spawn          meta roster, count, tier, radius
     Landmarks/<id> group zone_landmark       meta kind, note
+    BossArena      group zone_boss_arena     boss zones only: meta pack, radii
     Services/<id>  group town_service        towns only: meta service, open, unlocked_by, note
     Folk/<id>      group town_folk           towns only: meta role, pose
   ClimateZone                    the zone's hidden climate (scripts/climate)
@@ -192,6 +198,18 @@ A town is a hub: no packs, nothing hostile, and exempt from "One way through". A
 
 A town may set its own with `"limits"` inside `town` (same keys as `TOWN` in `zone_plan.py`), with the reason in its `_doc`.
 
+## Boss zones
+
+Status: PROPOSED by the Act 1 level agent on 2026-12-26 (the Wrack Mother's lair is the first). Change it by PR.
+
+A boss zone is a combat zone, so "One way through" applies. It adds:
+
+- **The arena is a clearing on the route**, named by `"boss_arena": {"pack": id, "clearing": name}`. The builder writes `Markers/BossArena` (group `zone_boss_arena`, meta `pack` and `radii`).
+- **The boss is a pack of one with tier `boss`.** No other pack stands inside the arena's radii.
+- **The way out opens when the boss dies**: `"exit_opens_after": id` in `markers` becomes the meta `opens_after` on `Markers/Exit`.
+- **At least 28 m across**, flat, with solid things only at the edge.
+- **The waypoint stands before the arena**, so a death costs a short walk over cleared ground.
+
 ## Shared systems still missing (PLACEHOLDER, issue #125)
 
 World & Levels owns these; until they exist, zones carry plain markers:
@@ -199,4 +217,5 @@ World & Levels owns these; until they exist, zones carry plain markers:
 - Waypoint travel and saving (the waypoint stone is a PLACEHOLDER look; the marker is where the hero arrives).
 - Pack spawner that reads `pack_spawn` markers (the preview shows PLACEHOLDER capsules).
 - Town services and townsfolk that read `town_service` and `town_folk` markers (the Hospice shows PLACEHOLDER figures, issue #171).
+- Boss arenas and locked exits that read `zone_boss_arena` and `opens_after`.
 - Zone loading and the entrance/exit transitions.

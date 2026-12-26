@@ -21,7 +21,10 @@ float cutaway_bayer4(vec2 frag) {
 
 // 0 = keep, 1 = fully cut. weight lets a caller keep part of a mesh (a trunk's
 // foot) solid.
-float cutaway_shaped(vec3 world, vec3 cam_pos, vec3 cam_dir, mat4 inv_view, vec2 radius) {
+float cutaway_shaped(vec3 world, vec3 cam_pos, vec3 _cam_dir, mat4 inv_view, vec2 radius) {
+	// Taken from the view matrix: CAMERA_DIRECTION_WORLD points back at the viewer in
+	// Forward+, which cut everything round the hero, behind as well as in front.
+	vec3 cam_dir = -normalize(inv_view[2].xyz);
 	vec3 d = world - (cam_pos + cam_dir * focus_distance);
 	vec2 s = vec2(dot(d, inv_view[0].xyz), dot(d, inv_view[1].xyz));
 	float e = length(s / radius);

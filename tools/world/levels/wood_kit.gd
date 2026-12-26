@@ -39,6 +39,10 @@ const OLIVE := [
 
 # --- trees ------------------------------------------------------------------
 
+## Leaves of the black briar, from and to; a dresser may change them.
+var bramble_from := Color(0.17, 0.1, 0.13)
+var bramble_to := Color(0.33, 0.12, 0.1)
+
 
 func oak(name: String, seed_i: int, tall: float, o: Dictionary) -> Mesh:
 	## A crooked Atlantic sessile oak: a short leaning bole furred with moss, low
@@ -511,7 +515,7 @@ func cane(
 					"cell": BRAMBLE,
 					"w": 0.34,
 					"h": 0.34,
-					"tint": Color(0.17, 0.1, 0.13).lerp(Color(0.33, 0.12, 0.1), rng.randf()),
+					"tint": bramble_from.lerp(bramble_to, rng.randf()),
 					"normal": Vector3.UP
 				}
 			)

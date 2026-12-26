@@ -25,5 +25,5 @@ void fragment() {
 			discard;
 		}
 	}
-	ALBEDO = COLOR.rgb * energy;
+	ALBEDO = clamp(COLOR.rgb, 0.0, 1.0) * energy;
 }

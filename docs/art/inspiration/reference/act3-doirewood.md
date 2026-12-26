@@ -14,3 +14,4 @@ Real-world anchor: the great Irish oak woods (*doire*, oak grove), largely felle
 ## How Emberfall bends it
 - The Long Dusk has made the wood grow wild and choking, with thorn everywhere (the Thorn Abbess). Kilfarrow is the abbey town.
 - Sources: to be added by the Inspiration agent as it researches this act.
+- Abbey and round tower (2026-12-26): [Irish round tower](https://en.wikipedia.org/wiki/Irish_round_tower), [Kilmacduagh](https://www.megalithicireland.com/Kilmacduagh%20Round%20Tower,%20Galway.html), [Ross Errilly Friary](https://heritageireland.ie/unguided-sites/ross-errilly-friary), [Ross Errilly cloister](https://edepositireland.ie/handle/2262/13746), [female monasticism in medieval Ireland](https://cora.ucc.ie/handle/10468/2655). Terms: *slype*, *garth*, *warming house*, *lavabo*, *pricket stand*, *stew pond*.
