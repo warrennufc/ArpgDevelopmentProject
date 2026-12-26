@@ -1,6 +1,6 @@
 ---
 name: animation-creature-motion
-description: Designs how a mob moves from its limb layout: retargeted animal clips where licensed, otherwise procedural IK locomotion (stepping by leg count and length), with keyed attacks, hit reactions and deaths. Use for mob and boss movement.
+description: Designs how a mob moves from its limb layout, using retargeted animal clips where licensed, otherwise procedural IK locomotion (stepping by leg count and length), with keyed attacks, hit reactions and deaths. Use for mob and boss movement.
 tools: Read, Write, Edit, Grep, Glob, Bash, WebSearch, WebFetch
 ---
 
