@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Checks and simulates the skill trees in docs/design/skills/ (see README.md there).
 
-    python3 tools/design/skill_sim.py --check     rules, builds, wording, and that balance.md is up to date
+    python3 tools/design/skill_sim.py --check     rules, builds, wording, and that balance.md is up to date,
+                                                  with the hand-written tables listed in check_hand()
     python3 tools/design/skill_sim.py --report    the tables of balance.md
     python3 tools/design/skill_sim.py --write     --report, written between balance.md's markers
 
@@ -53,16 +54,22 @@ Survival. Hits of an on-level chaser, one a second for 20 s, all Physical or wit
   hits come from the front, where Block works; a sure block waits for the next one that does. Table uptimes for tree defences; one full Barrier.
 Standing in a pack. The same toughness with life regen, against chasers that swing until the fight model kills them.
   Skills hit five enemies at most, and a defence works at its table uptime from the first second.
+Harder pack. #149's hard_pack: chasers and two bruisers, chasers killed first. Buffs and capstones start ready and are used,
+  unlike in a normal pack: this is the fight they are for. The hero's damage is an average, as above;
+  the mobs' swings, dodges, blocks and elements are rolled. A moving hero attacks and avoids swings as #149 assumes;
+  cooldowns and damage over time run on between attacks. Slams ignore Dodge. Freeze, Stagger, Root and slows hold back
+  no swing, the class dodge is only in the avoided share, and Steady Aim and Momentum keep the values above.
 """
 import ast
+import random
 import re
 import sys
 from pathlib import Path
 
 from skill_data import CLASSES, DOCS, POINT, REFERENCE, SETUP, WEAPON, WINDOW, expected, load
 from skill_fight import Fight
-from skill_rules import (ATTACKERS, BANDS, BOSS_LIFE, ELEMENTAL, HERO, HERO_LEVELS, HIT_SLOPE, LIFE_SLOPE, REGEN, RULES,
-                         SWING)
+from skill_rules import (ATTACKERS, BANDS, BOSS_LIFE, ELEMENTAL, HARD_PACK, HERO, HERO_LEVELS, HIT_SLOPE, LIFE_SLOPE,
+                         REFILL, REFILL_AFTER, REGEN, ROLES, RULES, SWING, UNHIT, UNHIT_REGEN)
 
 LEVELS = (10, 30, 60, 100)
 BUDGET_TIME = {"bulwark": 0.60, "rogue": 0.40, "ranger": 0.65, "hunter": 0.65, "saboteur": 0.65, "warrior": 0.85,
@@ -90,11 +97,12 @@ ACTS = {8: "1", 23: "2", 38: "3", 53: "4"}  # middle level of each act, #149
 FULL = {"opts": {"spell": 2}.items()}  # spell damage on Mage gear as spec 0005 has it today; #149 assumes half
 ONE_SKILL = {"blood_up", "called_stroke", "smoke_and_shadow", "first_frost"}  # bonuses that reach one skill, or basics only
 # Words of the simulation's code that are not talents; any other lower-case word there must be an id of a class file.
-VOCABULARY = set("""actives acts aim armoured average bar basic bleed boss build builds cancel chaos class condition defence design
-docs effects great heavy ignite kind level light lightning melee mob nimble no_momentum overload pack patience
+VOCABULARY = set("""actives acts aim all_in armoured at_most average bar basic bleed boss build builds cancel chaos class condition defence design
+docs effects great heavy ignite kind level light lightning melee mob moving nimble no_capstone no_momentum overload pack patience
 physical points poison ranged resistant rmax self setup shatter skills solo_basic solo_burst stat sun thunder
 trap up_boss up_pack walk whin wither""".split())
 WORDS = {"inc_damage": "bonus", "inc_dot": "bonus", "inc_skill": "bonus", "taken": "bonus", "more_damage": "multiplier"}
+TRIALS = 1000  # fights a cell of the harder-pack table: a share near 90% is then good to about 1 point
 MARK = ("<!-- report:start -->", "<!-- report:end -->")
 
 
@@ -595,12 +603,12 @@ class Report:
         taken, life, barrier, heal = self.toughness(b, level, quality, act, tree, front, **change)
         return (life * (1 + heal / 100) + barrier) / taken, heal
 
-    def toughness(self, b, level, quality, act, tree, front=FRONT, targe=1, kept=KEPT, line=1, no_block=False,
+    def defences(self, b, level, quality, act, tree, front=FRONT, targe=1, kept=KEPT, line=1, no_block=False,
                   points=BLOCK_POINTS):
-        """What one chaser hit takes, life and Barrier, all in reference hits, and the life healed in 20 s in %.
+        """Everything the hero sets against a hit, in reference hits; heal is the life healed in 20 s in %.
         act: its share of elemental hits, "" for Physical only. front: share of the hits that Block can stop.
         targe, kept, line, no_block, points: the changes targe() tries."""
-        (kind, factor), chaser = OWN[b["setup"]], 1 + HIT_SLOPE * (level - 1)
+        kind, factor = OWN[b["setup"]]
         if quality == "great":
             factor = GREAT_OFFHAND.get(b["setup"], 1)
         if b["setup"] == "axe_targe":
@@ -639,15 +647,28 @@ class Report:
             elif e["stat"] == "heal":
                 heal += v  # one cast in the 20 s
         blocked = 0 if no_block else blocked * front + sure
-        heal += per_block * 20 * blocked  # one hit a second for 20 s
-        # Armor after Block: K follows the smaller hit.
-        plain, small = (1 - (0.9 * rating / (rating + 5 * hit) if kind == "armor" else 0) for hit in (chaser, kept * chaser))
-        physical = blocked * kept * small + (1 - blocked) * plain
-        other = (blocked * kept + 1 - blocked) * (1 - resistance / 100)
-        taken = ((1 - element) * physical + element * other) * cut * chaser
-        if kind == "dodge":
-            taken *= 1 - 0.9 * rating * (1 + dodge_up) / (rating * (1 + dodge_up) + 6.5)
-        return taken, life, min(life, rating * (1 + barrier_up)) if kind == "barrier" else 0, heal
+        barrier = min(life, rating * (1 + barrier_up)) if kind == "barrier" else 0
+        dodge = rating * (1 + dodge_up) if kind == "dodge" else 0
+        return {"armor": rating if kind == "armor" else 0, "dodge": 0.9 * dodge / (dodge + 6.5), "blocked": blocked,
+                "kept": kept, "cut": cut, "resisted": resistance / 100, "element": element, "life": life,
+                "barrier": barrier, "heal": heal, "per_block": per_block}
+
+    def toughness(self, b, level, *case, **change):
+        """What one chaser hit takes, life and Barrier, all in reference hits, and the life healed in 20 s in %."""
+        d, chaser = self.defences(b, level, *case, **change), 1 + HIT_SLOPE * (level - 1)
+        taken = 0
+        for share, blocked in ((d["blocked"], True), (1 - d["blocked"], False)):
+            for part, elemental in ((1 - d["element"], False), (d["element"], True)):
+                taken += share * part * self.through(d, chaser, blocked, elemental)
+        heal = d["heal"] + d["per_block"] * 20 * d["blocked"]  # one hit a second for 20 s
+        return taken * (1 - d["dodge"]), d["life"], d["barrier"], heal
+
+    @staticmethod
+    def through(d, hit, blocked, elemental):
+        """What is left of one hit that was not dodged. Armor comes after Block, so K follows the smaller hit."""
+        hit *= d["kept"] if blocked else 1
+        rest = 1 - d["resisted"] if elemental else 1 - 0.9 * d["armor"] / (d["armor"] + 5 * hit)
+        return hit * rest * d["cut"]
 
     def stand(self):
         """Both halves of the fight together: the pack dies as the build kills it and hits back until then."""
@@ -684,6 +705,124 @@ class Report:
             now, count = died, count - 1
         return min(1, 1 - lost / life)
 
+    def hard(self):
+        """#149's harder pack against every build: standing in it, and moving with each attack hitting few."""
+        goals, rows, seen = RULES["targets"], [], {}
+        low = goals["hard_pack_moving_win_pct_min_by_mobs_hit"]
+        cases = {"stands": {}, "moves, 3": {"moves": True, "at_most": 3}, "moves, 2": {"moves": True, "at_most": 2},
+                 "clumsy, 3": {"moves": True, "at_most": 3, "clumsy": True}}
+        for name, cls in self.names():
+            row = [name]
+            for level, act in ACTS.items():
+                b, cell = build_at(self.data, cls, name, level), []
+                for case, how in cases.items():
+                    won, left = self.hard_fight(b, level, act, **how)
+                    seen.setdefault(case, []).append((won, f"{name} act {act}"))
+                    cell.append(f"{won:.0f}%" + (f" ({left:.0f}%)" if case == "moves, 3" else ""))
+                row.append(" / ".join(cell))
+            rows.append(row)
+        moving = HARD_PACK["moving_hero"]
+        self.table("The harder pack: fights won standing still / moving, 3 hit at most (life left) / moving, 2 at most / "
+                   "clumsy, 3 at most", ["Build"] + [f"Act {a}, level {lv}, {HARD_PACK['acts'][a]['attackers']} attackers"
+                   for lv, a in ACTS.items()], rows, f"#149's `hard_pack`, two of them bruisers, {TRIALS} fights a cell. "
+                   "Standing, a skill hits as many as its table says. The moving hero is #149's: attacks "
+                   f"{moving['attacking_time_pct']:.0f}% of the time, avoids {moving['slams_avoided_pct']:.0f}% of slams "
+                   f"(clumsy {moving['clumsy_slams_avoided_pct']:.0f}%) and "
+                   f"{moving['swings_avoided_pct']['warrior']:.0f}% (Warrior) or {moving['swings_avoided_pct']['mage']:.0f}% of "
+                   "other swings. Life left counts a loss as 0. "
+                   "#149 lets every attack hit three; here three is the most, and a shot still hits one.")
+        for case, what, limit in (("moves, 3", "won while moving, 3 hit at most", low["3"]),
+                                  ("moves, 2", "won while moving, 2 hit at most", low["2"]),
+                                  ("clumsy, 3", "won while clumsy, 3 hit at most", goals["hard_pack_clumsy_win_pct_min"])):
+            worst, missed = min(seen[case]), sum(won < limit for won, _ in seen[case])
+            self.verdict(f"Harder pack {what}: at least {limit:g}% (#149)", not missed,
+                         f"{worst[1]} {worst[0]:.0f}%; {missed} of {len(seen[case])} cases below")
+        limit = goals["hard_pack_standing_win_pct_max"]
+        worst, missed = max(seen["stands"]), sum(won > limit for won, _ in seen["stands"])
+        self.verdict(f"Harder pack won standing still: {limit:g}% at most (#149)", not missed,
+                     f"{worst[1]} {worst[0]:.0f}%; {missed} of {len(seen['stands'])} cases above")
+
+    def hard_rests(self):
+        """What the harder-pack results depend on, one change at a time."""
+        rows, goal = [], RULES["targets"]["hard_pack_moving_win_pct_min_by_mobs_hit"]["3"]
+        for name, change in (("As above", {}), ("Avoids 10 points fewer swings", {"swings": -0.1}),
+                             ("Avoids 10 points more swings", {"swings": 0.1}),
+                             ("A Frozen mob does not swing", {"ice": True}),
+                             ("Capstones still on cooldown", {"capstone": False})):
+            low = {cls: [] for cls in CLASSES}
+            for build, cls in self.names():
+                for level, act in ACTS.items():
+                    b = build_at(self.data, cls, build, level)
+                    low[cls].append((self.hard_fight(b, level, act, True, 3, **change)[0], f"{build} act {act}"))
+            rows.append([name] + [f"{sum(won < goal for won, _ in v)} of {len(v)}, {min(v)[1]} {min(v)[0]:.0f}%"
+                                  for v in low.values()])
+        self.table(f"What the moving result rests on: cases under {goal:g}%, and the lowest", ["Change"] +
+                   [c.capitalize() for c in CLASSES], rows, "Moving, 3 hit at most. Frozen seconds are taken off the end of "
+                   "a mob's life, so the last row flatters Frost a little.")
+        rows = []
+        for name, change in (("As written", {}), ("Targe with no Armor, Block only", {"targe": 0})):
+            for front in (1 / 3, FRONT, 1):
+                won = [self.hard_fight(build_at(self.data, "warrior", build, level), level, act, front=front, **change)[0]
+                       for build in ("Gatekeeper", "Shield and Drum") for level, act in ACTS.items()]
+                rows.append([f"{name}, {front:.0%} front"] + [" / ".join(f"{x:.0f}%" for x in v) for v in (won[:4], won[4:])])
+        self.table("Standing in the harder pack behind a targe: fights won in acts 1 / 2 / 3 / 4", ["Case", "Gatekeeper",
+                   "Shield and Drum"], rows, f"{FRONT:.0%} is the assumption used everywhere, 33% an even ring, 100% a "
+                   "doorway.")
+
+    def hard_fight(self, b, level, act, moves=False, at_most=None, clumsy=False, front=FRONT, swings=0, ice=False,
+                   capstone=True, **change):
+        """Share of fights won against the act's harder pack, and the average life left, both in %.
+        swings: added to the share of swings avoided. ice: Frozen mobs lose their time. capstone: it is ready. change: see defences()."""
+        pack, moving = HARD_PACK["acts"][act], HARD_PACK["moving_hero"]
+        roles = ["chaser"] * (pack["attackers"] - pack["bruisers"]) + ["bruiser"] * pack["bruisers"]
+        opts = {"at_most": at_most, "all_in": 1} | ({} if capstone else {"no_capstone": 1}) | ({"moving": moving["attacking_time_pct"] / 100} if moves else {})
+        f = Fight(self.data, b, n=len(roles), life=mob_life(level), opts=opts.items())
+        for x, role in zip(f.targets, roles):
+            x.life = x.full = mob_life(level) * ROLES[role]["life"]
+            x.physical = ROLES[role]["physical_taken_pct"] / 100
+        f.run()
+        slams = moving["clumsy_slams_avoided_pct" if clumsy else "slams_avoided_pct"]
+        avoided = {"chaser": moving["swings_avoided_pct"][b["class"]] / 100 + swings if moves else 0,
+                   "bruiser": slams / 100 if moves else 0}
+        d, dice = self.defences(b, level, "average", act, True, front, **change), random.Random(1)
+        fighting = [(r, x.died - (x.ice - max(0, x.frozen - x.died) if ice else 0)) for r, x in zip(roles, f.targets)]
+        life = [self.one_fight(d, level, fighting, avoided, dice) for _ in range(TRIALS)]
+        return 100 * sum(x > 0 for x in life) / TRIALS, 100 * sum(life) / TRIALS
+
+    def one_fight(self, d, level, pack, avoided, dice):
+        """Share of life left after every swing of (role, time it dies) that was not avoided, 0 if the hero dies."""
+        swings = []
+        for role, died in pack:
+            every, at = ROLES[role]["attack_interval"], dice.random() * ROLES[role]["attack_interval"]
+            while at < died:
+                swings.append((at, role))
+                at += every
+        life, barrier, now, meter = d["life"], d["barrier"], 0.0, dice.random()
+        hit_at, heals = 0.0, []  # last time a swing landed; times of the heals a block gave
+        for at, role in sorted(swings):
+            calm = max(0.0, at - max(now, hit_at + UNHIT))
+            life += d["life"] * ((at - now) * (REGEN + d["heal"] / 2000) + calm * REGEN * (UNHIT_REGEN - 1))
+            barrier += max(0.0, at - max(now, hit_at + REFILL_AFTER)) * d["barrier"] / REFILL
+            life, barrier, now = min(d["life"], life), min(d["barrier"], barrier), at
+            if dice.random() < avoided[role]:
+                continue
+            meter += d["dodge"] if role == "chaser" else 0  # #149's streak protection; slams ignore Dodge
+            if meter >= 1:
+                meter -= 1
+                continue
+            hit, blocks, hit_at = ROLES[role]["damage"] * (1 + HIT_SLOPE * (level - 1)), dice.random() < d["blocked"], at
+            hurt = self.through(d, hit, blocks, dice.random() < d["element"])
+            soaked = min(barrier, hurt)
+            barrier, life = barrier - soaked, life - hurt + soaked
+            if life <= 0:
+                return 0
+            if blocks and d["per_block"]:
+                heals = [x for x in heals if at - x < 1]
+                if len(heals) < 3:  # Paid in Iron: three a second at most
+                    heals.append(at)
+                    life = min(d["life"], life + d["life"] * d["per_block"] / 100)
+        return life / d["life"]
+
     def foes(self):
         rows = []
         for b in self.at(60):
@@ -691,7 +830,7 @@ class Report:
             row = [f"{Fight(self.data, b, foe=foe).run().dps / base:.0%}" for foe in ("armoured", "nimble", "resistant")]
             rows.append([b["build"]] + row + ["77%"])
         self.table("Damage left against special enemies, level 60, one target", ["Build", "Armoured",
-                   "Nimble", "Resistant to the build's main element", "Warded"], rows, "Warded: 30% more to "
+                   "Nimble", "Resistant to the build's main element", "Veiled"], rows, "Veiled: 30% more to "
                    "chew through. No rotation leaves the 4 s gap that refills the barrier, so it is the same for "
                    "all while in reach.")
 
@@ -746,13 +885,64 @@ class Report:
 
     def text(self):
         self.damage(), self.ratio(), self.kills(), self.groups(), self.life_in_sp(), self.survival(), self.targe()
-        self.stand(), self.foes(), self.basics(), self.core_slot(), self.sensitivity()
+        self.stand(), self.hard(), self.hard_rests(), self.foes(), self.basics(), self.core_slot(), self.sensitivity()
         body, self.lines = self.lines, []
         self.table("Class index by level", ["Class", "Fight"] + [f"Level {lv}" for lv in LEVELS], self.index, "100 = mean "
                    "of the three classes, average gear. First with spec 0005's spell damage on Mage gear as it is "
                    "written, then in bold with #149's hero, who has half of it, the case these trees are tuned for.")
         self.table("Targets", ["Target", "Result", "Worst case", "With spec 0005's Mage gear as written"], self.verdicts)
         return "\n".join(self.lines + body).rstrip()
+
+
+def cells(text, title):
+    """The rows of the first table after a line that starts with `title`, by their first cell, emphasis removed."""
+    rows, lines = {}, iter(text.split("\n"))
+    for line in lines:
+        if line.startswith(title):
+            break
+    for line in lines:
+        if line.startswith("|"):
+            row = [c.strip(" *") for c in line.strip("| ").split("|")]
+            rows[row[0]] = row[1:]
+        elif rows or line.startswith("#"):
+            break
+    return rows
+
+
+def check_hand(prose, report):
+    """The hand-written tables of balance.md that repeat numbers of the report."""
+    bad = []
+
+    def same(where, said, found):
+        if said != found:
+            bad.append(f"balance.md, {where}: the text says {said}, the report {found}")
+
+    boss, pack = cells(report, "### Boss damage"), cells(report, "### Pack damage")
+    ratio, hits = cells(report, "### Rotation against"), cells(report, "### Chaser hits survived")
+    trees = [line for line in prose.split("\n") if re.match(r"\| (Warrior|Ranger|Mage) \| \w+ \(", line)]
+    if len(trees) != 9:
+        bad.append(f"balance.md: {len(trees)} rows of nine trees")
+    for line in trees:
+        _, tree, _, one, five, budget_said, lasted, *_ = (c.strip() for c in line.strip("| ").split("|"))
+        name = next((k for k, v in LEADS.items() if v == tree.partition(" (")[0]), None)
+        if not name:
+            bad.append(f"balance.md, nine trees: no tree is called {tree}")
+            continue
+        for table, said in ((boss, one), (pack, five)):
+            same(tree, said, f"{table[name][3]} ({table[name][6]})")
+        same(tree, budget_said, ratio[name][4].partition(" / ")[0])
+        same(tree, lasted.partition(",")[0], hits[name][1].partition(" / ")[2])
+        if "," in lasted:
+            same(tree, "".join(re.findall(r"\d+", lasted.partition(",")[2])), hits[name][3].partition(" / ")[2])
+    budgets = cells(prose, "**What is measured.**")
+    for said, found in (("Warrior",) * 2, ("Ranger",) * 2, ("Mage",) * 2, ("Mean", "All three classes"),
+                        ("#149", "#149 `skill`")):
+        same(f"skill budget, {said}", budgets.get(said), [c.partition("** / ")[0] for c in ratio[found]])
+    lead, causes = cells(report, "### What narrows"), cells(prose, "**Two causes")
+    for said, found in (("Nothing", "As written"), ("The targe's Armor", "No Armor, Block only"),
+                        ("All Block, by chance and by skill", "No Block at all")):
+        same(f"targe, {said}", causes.get(said), lead[found][0].split(" / "))
+    return bad
 
 
 def data_core(data, cls):
@@ -776,8 +966,10 @@ def main():
     bad = check(data)
     if not bad:
         text = page.read_text() if page.exists() else ""
-        if f"{MARK[0]}\n{Report(data).text()}\n{MARK[1]}" not in text:
+        report = Report(data).text()
+        if f"{MARK[0]}\n{report}\n{MARK[1]}" not in text:
             bad.append("balance.md does not hold the current report: run skill_sim.py --write")
+        bad += check_hand(text.partition(MARK[0])[0], report)
     print("\n".join("FAIL " + b for b in bad) or "skill trees: all checks passed")
     return 1 if bad else 0
 

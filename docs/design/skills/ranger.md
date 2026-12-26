@@ -78,7 +78,7 @@ The order gives a new Saboteur a pack kill at level 2 (the Keg, although it is t
 - **Does:** Bow: an arrow, 12 m, 28 m/s. Skeans: one thrown skean, 10 m, 24 m/s. It stops at the first enemy and bursts in a 2 m circle; the struck enemy takes the hit once, not the burst as well. It bursts at full range if it meets nothing. **Rank 3 (level 20):** with an enemy or one of your armed traps under the cursor, it flies over everyone in front and strikes that. You can pick out the caster at the back, or a keg in the middle of a pack; the trap rules say why this skill may do that and no other. An enemy under the cursor always wins over a trap.
 - **Numbers:** bow windup 0.55 s, contact tick 33 / 66, recovery 0.45 s; skeans 0.45 s (27 / 54) and 0.35 s. Cooldown 5 s. 265 → 345% SP (a core skill grows 1.3 times, README). Budget (bow): (100 × 1.0 ÷ 0.65 + 125) × 1.0 = 279% (−5%); with skeans 323% (−18%). PR #32 shows 30 damage; this is 41 with a level 1 bow.
 - **Scaling:** standard. Attack speed shortens the draw, never the flight.
-- **Defences:** Armoured takes 21% off. Nimble can dodge the direct hit; the arrow then flies on. Warded: a good opener on the barrier. No defence for the hero.
+- **Defences:** Armoured takes 21% off. Nimble can dodge the direct hit; the arrow then flies on. Veiled: a good opener on the barrier. No defence for the hero.
 - **Crit, speed, DoT:** one crit roll for hit and burst. Medium weight. No DoT.
 - **Control:** standard.
 - **Reads as:** a single pale streak that ends in a flat silver ring.
@@ -92,7 +92,7 @@ The order gives a new Saboteur a pack kill at level 2 (the Keg, although it is t
 - **Does:** an arrow through every enemy in a line 14 m long and 0.8 m wide, 30 m/s, full damage to each. Walls stop it. **Rank 3:** passing through two or more enemies gives one step of Steady Aim (+10 points) at once, so a moving archer can line up a shot instead of stopping.
 - **Numbers:** windup 0.45 s, contact tick 27 / 54, recovery 0.35 s. Cooldown 6 s. 230 → 345% SP. Budget: (100 × 0.80 ÷ 0.65 + 150) × 0.75 = 205% (+12%): a bow's basics stop at the first body, so its lane shot is paid more.
 - **Scaling:** standard.
-- **Defences:** Armoured takes 23% off. Nimble rolls Dodge one by one; a dodge does not stop the arrow. Warded: strips the whole line at once.
+- **Defences:** Armoured takes 23% off. Nimble rolls Dodge one by one; a dodge does not stop the arrow. Veiled: strips the whole line at once.
 - **Crit, speed, DoT:** crit rolls per enemy. Medium weight. No DoT.
 - **Control:** standard. In click-to-move the arrow goes to the cursor and never walks you closer.
 - **Reads as:** one long, thin straight line across the screen that does not stop at a body.
@@ -104,7 +104,7 @@ The order gives a new Saboteur a pack kill at level 2 (the Keg, although it is t
 - **Does:** 12 m, 28 m/s, first enemy hit. Roots it for 2 s (boss 1 s), then slows it by 25% for 4 s. A rooted enemy can still turn and attack what is in reach. An enemy immune to Root still takes the damage and the slow. **Rank 3:** while this Root holds, moving does not drain Steady Aim, so you can pin, walk to a better angle and shoot from full aim.
 - **Numbers:** windup 0.50 s, contact tick 30 / 60, recovery 0.35 s. Cooldown 10 s. 170 → 255% SP. Budget: (100 × 0.85 ÷ 0.65 + 250) × 1.0 × (1 − 0.35 Root − 0.15 slow) = 190% (−11%): Hunter leads the class on a boss, and this pays for the lane shot.
 - **Scaling:** standard. Root and slow times never change with stats.
-- **Defences:** heavy, so Nimble cannot dodge it and Armoured takes only 29% off. Warded: the Root works through a barrier. For the hero: a rooted melee enemy is a melee enemy that does not reach you.
+- **Defences:** heavy, so Nimble cannot dodge it and Armoured takes only 29% off. Veiled: the Root works through a barrier. For the hero: a rooted melee enemy is a melee enemy that does not reach you.
 - **Crit, speed, DoT:** can crit. No DoT.
 - **Control:** standard. The rank 3 rule reads any movement, walk order or keys.
 - **Reads as:** a thick short arrow standing upright in the ground through the target's foot, visible for the whole Root.
@@ -128,7 +128,7 @@ The order gives a new Saboteur a pack kill at level 2 (the Keg, although it is t
 - **Does:** a volley on a 4 m circle, up to 14 m away, over walls lower than the hero and over enemies. First wave 0.4 s after release, then five waves in all over 2 s, each hitting everyone inside. **Rank 3:** when the first wave lands, the enemy nearest the centre is chosen, and waves two to five follow it at 2 m/s. Centre the first wave on the one that will run, and the rain goes with it. If it dies, the rain stays where it is.
 - **Numbers:** windup 0.60 s, release tick 36 / 72, recovery 0.40 s. Cooldown 12 s. 270 → 405% SP over five waves (54 → 81% each). Budget: (100 × 1.0 ÷ 0.65 + 300) × 0.55 = 250% (+8%, for packs).
 - **Scaling:** standard. Attack speed shortens the draw, not the fall.
-- **Defences:** its bad match is Armoured, which takes 54% off such small hits. Nimble cannot dodge a ground area. Warded: 2 s of steady hits also hold the barrier's refill back.
+- **Defences:** its bad match is Armoured, which takes 54% off such small hits. Nimble cannot dodge a ground area. Veiled: 2 s of steady hits also hold the barrier's refill back.
 - **Crit, speed, DoT:** each wave rolls crit per enemy with the Steady Aim you have at that moment, so keep standing. Medium weight, counted once per cast for stagger. Not a DoT.
 - **Control:** standard. The rank 3 rain follows the enemy, never the cursor, so it is the same in both schemes and leaves you free to aim or walk.
 - **Reads as:** a round patch of upright shafts with short straight shadows falling into it.
@@ -149,7 +149,7 @@ The order gives a new Saboteur a pack kill at level 2 (the Keg, although it is t
 
   With the burst, the capstone is worth 1,050 to 1,164% on a boss, inside the 1,285% that the formula gives a single-target skill. An archer who cancels each recovery into the next skill fits six basics (1,850% SP) and reaches 1,320%, 3% over. Standing still is worth three to four times as much as shooting on the run, so the mark never switches Steady Aim off.
 - **Scaling:** standard, plus every source of crit chance and crit damage. The 75% crit cap holds: 60% here leaves 15 points for gear.
-- **Defences:** Fire goes past Armor and meets Fire resistance. Heavy, and a ground area, so Nimble cannot dodge the burst; it can still dodge marked arrows. Warded: the best moment to break a barrier and kill before it refills.
+- **Defences:** Fire goes past Armor and meets Fire resistance. Heavy, and a ground area, so Nimble cannot dodge the burst; it can still dodge marked arrows. Veiled: the best moment to break a barrier and kill before it refills.
 - **Crit, speed, DoT:** the burst can crit but gains nothing from its own mark. Steady Aim and the mark are read when an arrow lands. It does not Ignite.
 - **Control:** standard.
 - **Reads as:** a low flame, under 1 m, on an arrow in the ground with a leaning trail of dark smoke, and a small flame mark above each marked enemy. It stays low on purpose: a tall one would look like the beam over a unique item.
@@ -163,7 +163,7 @@ The order gives a new Saboteur a pack kill at level 2 (the Keg, although it is t
 - **Does:** three cuts on the aim-lock target, reach 1.3 m, with the class's step-in (magnetism, reach + 2.0 m), then a crossing cut that hits everything in a 120° arc of the same reach, up to three enemies. If the target leaves reach, the remaining cuts still swing. **Rank 3:** if the target dies, the cuts left over go to the nearest enemy within 3 m, with a step to reach it.
 - **Numbers:** contacts at 0.20, 0.32, 0.44 and 0.60 s (ticks 12 / 24, 20 / 39, 27 / 53, 36 / 72), total 0.80 s. The dodge can cut it short at any moment; the cooldown is refunded only before the first contact. Cooldown 5 s. 325 → 488% SP: three cuts of 60 → 90% and a last crossing cut of 145 → 218%. Budget: (100 × 0.80 ÷ 0.40 + 125) × 1.0 = 325%; the arc counts as a small splash. It gives 45% of the damage to two more enemies, 1.9 full targets in the table.
 - **Scaling:** standard.
-- **Defences:** Armoured takes 51% off the first three cuts and 32% off the last, so poison an armoured enemy first. Nimble rolls against each cut, which evens out the luck. Warded: four fast hits are what a barrier fears.
+- **Defences:** Armoured takes 51% off the first three cuts and 32% off the last, so poison an armoured enemy first. Nimble rolls against each cut, which evens out the luck. Veiled: four fast hits are what a barrier fears.
 - **Crit, speed, DoT:** each cut rolls crit. Light weight, the last cut medium. Speed shortens the gaps between cuts too. With Envenom running, four cuts are four stacks on the main target and one on its neighbours.
 - **Control:** click-to-move walks into reach first; WASD does not.
 - **Reads as:** two crossed pale arcs over the target, twice.
@@ -175,7 +175,7 @@ The order gives a new Saboteur a pack kill at level 2 (the Keg, although it is t
 - **Does:** a gap-closer (spec 0004 §2): up to 6 m at 30 m/s, 0.20 s at most, past the target to 0.5 m behind its far edge, with a turning slash of 180° and 1.2 m radius back towards it that lands on the arrival tick (spec 0003). It hits everything in the arc, so stepping through the front of a pack cuts the pack. You can take damage on the way. If the landing point is blocked, you stop at the nearest free point beside the target. With no target in reach, you travel the full 6 m toward the cursor and slash in front. **Rank 3:** press again within 2 s of landing to go back to where you started, same speed, no strike, once per cast. It works only while you are within 9 m of that point, so the way back takes 0.30 s at most (18 / 36). A wall in between stops you at the wall.
 - **Numbers:** contact on arrival, 0.20 s at the full 6 m (12 / 24) and sooner on a shorter trip; recovery 0.40 s, which the next skill cancels. Cooldown 5 s. 150 → 225% SP. Budget: (100 × 0.60 ÷ 0.40 + 125) × 0.75 × (1 − 0.35 gap-closer) = 134% (+12%): the Rogue's only skill for a whole group before the capstone.
 - **Scaling:** standard. Attack speed shortens the recovery, never the travel.
-- **Defences:** Armoured takes 31% off. Nimble can dodge the slash, but you still count as having stepped past it (The Blind Side). Warded: small, only a start. For the hero: it ends a melee enemy's aim on you, because most must turn.
+- **Defences:** Armoured takes 31% off. Nimble can dodge the slash, but you still count as having stepped past it (The Blind Side). Veiled: small, only a start. For the hero: it ends a melee enemy's aim on you, because most must turn.
 - **Crit, speed, DoT:** crit rolls per enemy. Medium weight. No DoT of its own.
 - **Control:** both schemes use the aim-lock pick. It never walks first: with the enemy beyond 6 m you travel the full 6 m toward the cursor. The way back is a second press (README) and ignores the cursor; the slot icon shows it only while you are within 9 m.
 - **Reads as:** a low dark streak through the enemy, then a half-circle on its far side.
@@ -187,7 +187,7 @@ The order gives a new Saboteur a pack kill at level 2 (the Keg, although it is t
 - **Does:** for 10 s, each hit with the skeans adds a stack of Wither, 5 at most. Each stack lasts its own 5 s; a sixth replaces the one with least left. Every stack deals Chaos damage over time and gives 5% bonus Chaos damage taken, its own included. Thrown skeans count; traps do not. **Rank 3:** a hit on an enemy that already has 5 stacks throws one stack onto the nearest other enemy within 3 m, so a full target becomes the source for the rest.
 - **Numbers:** windup 0.20 s, tick 12 / 24, recovery 0.20 s. Cooldown 20 s. A stack deals 30 → 45% SP over 5 s, instead of Wither's default 15% of the hit; five stacks deal 37.5 → 56% SP per second, their own bonus counted. With a hit every 0.4 s for the full time on one target: 498 → 747% SP over 15 s. Budget: (100 × 0.40 ÷ 0.40 + 500) × 1.0 × (1 − 0.15 for the help to other Chaos damage) = 510% (−2%).
 - **Scaling:** standard, plus bonus damage over time. Fixed when each stack is applied.
-- **Defences:** ignores Armor and Dodge, although the hit that carries it can be dodged. This is the Rogue's answer to Armoured. Warded: the ticks stop the barrier from refilling.
+- **Defences:** ignores Armor and Dodge, although the hit that carries it can be dodged. This is the Rogue's answer to Armoured. Veiled: the ticks stop the barrier from refilling.
 - **Crit, speed, DoT:** cannot crit. Attack speed only shortens the climb to five stacks, 1.6 s at best without it.
 - **Control:** standard. No target needed.
 - **Reads as:** both blades run dark purple; poisoned enemies carry one to five purple beads in a row over their heads.
@@ -211,7 +211,7 @@ The order gives a new Saboteur a pack kill at level 2 (the Keg, although it is t
 - **Does:** hides you for 1.5 s at once and starts a 10 s window. During it, each kill and each Cutthroat Step (either way) hides you again for 1.5 s, but not within 1.5 s of the last hidden strike. On the way in, hiding starts after the Step's slash has landed, so the slash does not end it; on the way back, it starts on landing. The first attack out of hiding always crits, deals an extra Chaos hit to everyone within 4 m of its target, and copies the target's Wither stacks to them. Hiding follows Smoke and Shadow's rules.
 - **Numbers:** windup 0.20 s, tick 12 / 24, recovery 0.20 s. Cooldown 60 s. Extra hit 110% SP, counted for four hidden attacks: 440% SP. Six is the most the 1.5 s rule allows. Budget: (100 × 0.40 ÷ 0.40 + 500 + 600) × 0.55 × (1 − 0.15 hiding − 0.15 crits) = 462%.
 - **Scaling:** standard, plus crit damage. Cooldown recovery matters through Cutthroat Step.
-- **Defences:** the Chaos hit goes past Armor. Nimble can still dodge the strike, and then the hiding is spent. Warded: extra hit and strike land together. For the hero: hidden for up to half the window.
+- **Defences:** the Chaos hit goes past Armor. Nimble can still dodge the strike, and then the hiding is spent. Veiled: extra hit and strike land together. For the hero: hidden for up to half the window.
 - **Crit, speed, DoT:** the strike's crit is certain; the Chaos hit rolls on its own. Copied stacks keep their strength and start with a fresh 5 s.
 - **Control:** standard.
 - **Reads as:** the hero's outline blinking in and out, with a flat dark purple star on the ground at each strike.
@@ -225,7 +225,7 @@ The order gives a new Saboteur a pack kill at level 2 (the Keg, although it is t
 - **Does:** a trap (rules above): a cord of iron spikes that lands as a strip **7 m long and 2 m wide, across your line of aim** and centred on the cursor point. Once armed, the first enemy to touch the strip pulls the cord, or your shot cuts it, and the spikes lie open for 6 s. Enemies on them are slowed by 30%, and for 1.5 s after they leave, and take a 6 s Bleed, once per strip. **Rank 3:** aimed within 4 m of you, the strip lies along your line of aim instead, from your feet outwards. Across, it stops a rush for a moment; along, everyone who chases you down it runs all 7 m, slowed and bleeding double, in a line made for Piercing Shot.
 - **Numbers:** windup 0.30 s, release tick 18 / 36, recovery 0.25 s. Cooldown 10 s. Bleed 118 → 177% SP over 6 s standing still and double while moving. The table holds 177 → 266%, a target that moves half the time, and four of a pack of five, since a strip 2 m deep misses one that hangs back. Budget: bow (100 × 0.55 ÷ 0.65 + 250) × 0.55 × (1 − 0.15 slow) = 156% (+13%, Saboteur was last on packs); skeans 181% (−2%).
 - **Scaling:** standard, plus bonus damage over time.
-- **Defences:** ignores Armor, Dodge and Block: the opener against Armoured and Nimble. Warded: ticks keep the barrier from refilling. For the hero: slowed chasers arrive one by one.
+- **Defences:** ignores Armor, Dodge and Block: the opener against Armoured and Nimble. Veiled: ticks keep the barrier from refilling. For the hero: slowed chasers arrive one by one.
 - **Crit, speed, DoT:** cannot crit. One Bleed per target, the one with most damage left stays. It states its own % SP, so the default 60% of a hit does not apply.
 - **Control:** standard. The direction comes from the hero and the cursor point, so it is the same in both schemes; cast on release shows the strip before it is thrown.
 - **Reads as:** a long, straight band of small pale three-pointed spikes on the ground.
@@ -237,7 +237,7 @@ The order gives a new Saboteur a pack kill at level 2 (the Keg, although it is t
 - **Does:** a trap that explodes in 4 m, over low walls. An enemy within 1.5 m lights a match that burns 1.0 s; by hand it goes off at once. **Rank 3:** set off by hand, it throws enemies 2.5 m straight away from the keg, so where you put it decides where they go. Behind a pack, it throws them to you; in front, away. Bosses stay put.
 - **Numbers:** windup 0.40 s, release tick 24 / 48, recovery 0.30 s. Cooldown 14 s. 285 → 428% SP. Budget: bow (100 × 0.70 ÷ 0.65 + 350) × 0.55 = 252% (+13%, for packs); skeans 289% (−1%).
 - **Scaling:** standard.
-- **Defences:** Fire goes past Armor and meets Fire resistance. A heavy ground area, so Nimble cannot dodge it. Warded: a large bite, best followed at once.
+- **Defences:** Fire goes past Armor and meets Fire resistance. A heavy ground area, so Nimble cannot dodge it. Veiled: a large bite, best followed at once.
 - **Crit, speed, DoT:** crit rolls per enemy when it blows, with full Steady Aim if you stood still for the shot. Heavy weight. It does not Ignite.
 - **Control:** standard.
 - **Reads as:** a small squat barrel with one bright spark, then a round orange blast.
@@ -261,7 +261,7 @@ The order gives a new Saboteur a pack kill at level 2 (the Keg, although it is t
 - **Does:** a trap with a trigger circle of 1.0 m radius. It Roots the first enemy in for 3 s (boss 1.5 s), and for 5 s that enemy takes bonus damage from you, Root or no Root. By hand, it catches the nearest enemy within 1.5 m, or springs empty. **Rank 3:** the rod whips the line in: the caught enemy and all others within 2.5 m are dragged to the trap's centre. Bosses are not moved, but what stands round them is.
 - **Numbers:** windup 0.30 s, release tick 18 / 36, recovery 0.25 s. Cooldown 12 s. +14 → +28% bonus damage taken, added to Shock and Wither. No damage. Budget: (100 × 0.55 ÷ 0.65 + 300) × (1 − 0.35 Root) = 250% SP, 375% at rank 5, is paid as damage taken: at about 280% SP per second, 5 s of it is worth 196 → 392%.
 - **Scaling:** nothing of its own; it raises everything else you do.
-- **Defences:** cannot be dodged and works through a barrier. The bonus helps all damage, so it suits Armoured and Warded alike.
+- **Defences:** cannot be dodged and works through a barrier. The bonus helps all damage, so it suits Armoured and Veiled alike.
 - **Crit, speed, DoT:** crits and running DoTs both gain from it.
 - **Control:** standard.
 - **Reads as:** a bent rod that snaps upright with a taut line down to the enemy's leg.
@@ -273,7 +273,7 @@ The order gives a new Saboteur a pack kill at level 2 (the Keg, although it is t
 - **Does:** throws a tarred charge up to 10 m. When it lands it blows, and so does every trap you have out, armed or not, one each 0.15 s, nearest to the charge first. Each blast is a 4 m circle of Chaos damage with one stack of Wither, on top of what that trap does anyway. An enemy takes at most four blasts. With no traps out you get the charge's single blast, which is the gamble.
 - **Numbers:** windup 0.50 s, release tick 30 / 60, recovery 0.50 s. Cooldown 60 s. 145% SP per blast, 580% with four. It does not start or reset trap cooldowns and does not count towards the limit. Budget: bow (100 × 1.0 ÷ 0.65 + 500 + 600) × 0.55 × (1 − 0.15 Wither) = 586%; skeans 631%.
 - **Scaling:** standard. Each stack adds 5% to the blasts that follow, so four blasts are worth about 7% more than the figure above.
-- **Defences:** Chaos goes past Armor. A heavy ground area, so Nimble cannot dodge it. Warded: four hits in 0.45 s break most barriers.
+- **Defences:** Chaos goes past Armor. A heavy ground area, so Nimble cannot dodge it. Veiled: four hits in 0.45 s break most barriers.
 - **Crit, speed, DoT:** each blast rolls crit. The stacks last 5 s and deal no damage of their own.
 - **Control:** standard.
 - **Reads as:** dark purple rings going off one after another in a line across the floor.

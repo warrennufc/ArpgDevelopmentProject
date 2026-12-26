@@ -75,7 +75,7 @@ A boss is never knocked back or moved, and each Stagger adds 100 points to its b
 - **Does:** overhead chop. Hits everything in a 40° cone, 2.5 m long, and in a 2 m circle where the axe lands; an enemy in both is hit once. Works with both weapons at the same timing. Magnetism carries the hero up to 2 m. It costs no points and gains ranks at levels 10, 20, 30 and 40. *Rank 3 (level 20):* the shockwave runs on and hits a second 2 m circle, centred 2 m behind the first, for half damage. An enemy already hit is not hit again. Line up the one in front with those behind it.
 - **Numbers:** windup 0.43 s (26 / 52), recovery 0.73 s, cooldown 5 s. 256 → 333% SP (a core skill grows 1.3 times, README). The second circle deals half of the rank's value, 147% at rank 3 and 167% at rank 5, 0.10 s later (6 / 12). Budget: (100 × 1.16 ÷ 0.85 + 125) × 1.0 = 261. If the second circle is charged as area, halfway to a 3-target skill (0.875), the budget is 229 and 256 is 12% over, inside the tolerance. With the 0.60 s basic it would be 318, so the targe setup gets 20% less than its formula value; the figure is fixed by PR #32.
 - **Scaling:** Strength +0.5% damage a point. Stamina nothing.
-- **Defences:** Armoured takes 21%. Heavy, so Nimble cannot dodge it. Warded: opens the barrier but is too slow to keep it down. Hero: none during the windup.
+- **Defences:** Armoured takes 21%. Heavy, so Nimble cannot dodge it. Veiled: opens the barrier but is too slow to keep it down. Hero: none during the windup.
 - **Crit, speed, DoT:** one crit roll per enemy; speed shortens both phases; no DoT.
 - **Control:** standard.
 - **Reads as:** a vertical line that ends in a round ring on the floor, from rank 3 with a fainter ring behind it.
@@ -89,7 +89,7 @@ A boss is never knocked back or moved, and each Stagger adds 100 points to its b
 - **Does:** charges up to 7 m at 28 m/s, targe first, and stops at the target's edge. On arrival a 2 m circle takes the hit and is knocked back 1.5 m; the target itself is staggered for 1 s and not moved. Cannot be stopped on the way, still takes damage. With no enemy in the pick it runs the full 7 m and slams there. *Rank 3:* the targe is up during the run: frontal hits and projectiles are blocked, and each counts as a block for the passives. The charge can now be aimed into fire. The sure block on arrival comes at every rank.
 - **Numbers:** travel is the windup, 0.25 s (15 / 30), recovery 0.35 s, cooldown 6 s. 40 → 60% SP. Budget: (100 × 0.60 ÷ 0.60 + 150) × 1.0 × (1 − 0.85) = 38; riders gap-closer 35, Stagger 35, knockback and sure block 15 together, since both buy the same moment of room.
 - **Scaling:** Strength damage and, through Weight of the Targe, Armor. Stamina nothing.
-- **Defences:** Armoured takes 52%, so it is not a damage skill against armour. Nimble can dodge the hit and its Stagger; the hero still arrives. Warded: a small first scratch. Hero: one sure block on arrival, every frontal hit during the run from rank 3.
+- **Defences:** Armoured takes 52%, so it is not a damage skill against armour. Nimble can dodge the hit and its Stagger; the hero still arrives. Veiled: a small first scratch. Hero: one sure block on arrival, every frontal hit during the run from rank 3.
 - **Crit, speed, DoT:** can crit; speed shortens the recovery only, travel never changes; no DoT.
 - **Control:** never walks first in click-to-move: out of range it runs its full distance toward the cursor.
 - **Reads as:** a low disc driving forward, then bodies opening outward in a ring.
@@ -101,7 +101,7 @@ A boss is never knocked back or moved, and each Stagger adds 100 points to its b
 - **Does:** targe punch in a line 0.9 m long and 0.8 m wide, through everything in it. The aim-lock target is staggered for 1.5 s, which stops its attack; others in the line only take damage. A boss gets 100 points on its stagger bar instead. The next frontal hit within 2 s is surely blocked. *Rank 3:* a Bash that lands on an enemy in its windup gives back 2 s of its own cooldown, at most once per enemy every 8 s, bosses included. Waiting for the tell beats using it on cooldown, and turning to a second enemy pays the refund again. One enemy cannot be chain-staggered: after each Stagger a normal mob is immune for 1.5 s and a rare one for 4 s (README), whichever skill comes next, and a Bash in that time does damage but stops nothing.
 - **Numbers:** windup 0.22 s (14 / 27), recovery 0.40 s, cooldown 6 s. 172 → 258% SP. Budget: (100 × 0.62 ÷ 0.60 + 150) × 1.0 × (1 − 0.35) = 165 (+4%); rider Stagger. The sure block is left out: it belongs to the tree, like a passive. Charged as a minor rider it would hold Bash to 146%, see open point 6.
 - **Scaling:** Strength damage and Armor through Weight of the Targe. Stamina nothing.
-- **Defences:** Armoured takes 23%. Medium, so Nimble can dodge it, Stagger included: use Hold the Line there. Warded: the Stagger works through the barrier and buys the time to break it. Hero: normal Block stays up during it, then one sure block.
+- **Defences:** Armoured takes 23%. Medium, so Nimble can dodge it, Stagger included: use Hold the Line there. Veiled: the Stagger works through the barrier and buys the time to break it. Hero: normal Block stays up during it, then one sure block.
 - **Crit, speed, DoT:** can crit; speed shortens both phases, so the interrupt comes sooner; no DoT.
 - **Control:** standard. The 0.9 m reach leans on magnetism, 2.9 m in all.
 - **Reads as:** one short straight jab from the shield side, target snapping back.
@@ -113,7 +113,7 @@ A boss is never knocked back or moved, and each Stagger adds 100 points to its b
 - **Does:** raises the targe for up to 2 s, or until the key is released, and moves at 50% speed. Every blockable hit from the front 120° is blocked and 30% of its original damage goes back to the attacker. Ground areas, Damage over time and hits from behind get through. The guard ends in a shove, 120° and 2 m, that deals base damage plus a bonus for each hit blocked, three at most. Leap out of the guard forfeits the shove; the cooldown is refunded only if Leap came before the guard was up. *Rank 3:* a hit blocked in the first 0.3 s counts as three and staggers a melee attacker (100 bar points on a boss). A well-read attack can be answered at once instead of held for.
 - **Numbers:** guard up in 0.10 s (6 / 12); guard 2.0 s, shove 0.15 s after release, then 0.25 s of recovery: 2.50 s in all if held to the end. Cooldown 10 s. Rank 1: 110% SP + 70% per blocked hit; rank 5: 165% + 105%. Budget: (100 × 2.50 ÷ 0.60 + 250) × 0.75 × (1 − 0.50) = 250, met at two blocks; riders full Block 35, reflect 15. Three blocks give 320%, 28% over, as the reward for three hits taken or one well timed.
 - **Scaling:** Strength raises the shove and Armor feeds it (Weight of the Targe). The reflected part follows the enemy's hit only. Stamina gives room for what gets round the guard.
-- **Defences:** Armoured takes 16%, the lowest in the tree. The shove is heavy, so Nimble cannot dodge it. Warded: a strong opener. Hero: Block is certain for 2 s, and Armor then works on the 30% that is left.
+- **Defences:** Armoured takes 16%, the lowest in the tree. The shove is heavy, so Nimble cannot dodge it. Veiled: a strong opener. Hero: Block is certain for 2 s, and Armor then works on the 30% that is left.
 - **Crit, speed, DoT:** the shove can crit, the reflect cannot; speed shortens raising, shove and recovery, never the 2 s; no DoT.
 - **Control:** the guard faces the cursor. WASD walks any way, so backing off with the guard up is easy. In click-to-move the guard faces the cursor while the left button is up; pressing it locks the guard's facing and walks to the cursor, so backing off works there too.
 - **Reads as:** a planted, still shape behind a raised disc, then a short fan forward.
@@ -137,7 +137,7 @@ A boss is never knocked back or moved, and each Stagger adds 100 points to its b
 - **Does:** for 6 s life cannot fall below 1, whatever the source. Each blocked hit bursts for 100% SP in 3 m, at most once every 0.5 s and six times in all. Bursts not used by the end go off together at half value. When it ends, life below 20% is set to 20%. It adds no Block chance, so Hold the Line is the partner, and Bash or Shield Rush each add one sure block.
 - **Numbers:** windup 0.10 s (6 / 12), recovery 0.30 s, cooldown 90 s. 600% SP with six blocks, 300% with none. A pack gives six; a lone boss gives two or three, so 400 to 450%. Budget: (100 × 0.40 ÷ 0.60 + 500 + 1050) × 0.55 × (1 − 0.35) = 578; rider heal.
 - **Scaling:** Strength damage and Armor through Weight of the Targe. Stamina raises the 20% floor in real life.
-- **Defences:** Armoured takes 32% per burst. Bursts are heavy areas, so Nimble cannot dodge them. Warded: repeated bursts hold the barrier down. Hero: sits after every other defence.
+- **Defences:** Armoured takes 32% per burst. Bursts are heavy areas, so Nimble cannot dodge them. Veiled: repeated bursts hold the barrier down. Hero: sits after every other defence.
 - **Crit, speed, DoT:** each burst rolls crit; speed shortens the cast only; damage over time cannot kill during it.
 - **Control:** standard; needs no aim.
 - **Reads as:** a standing square of pale light round the hero that kicks outward in rings.
@@ -151,7 +151,7 @@ A boss is never knocked back or moved, and each Stagger adds 100 points to its b
 - **Does:** right-to-left sweep, 240° at 2.5 m; enemies are hit in the order the blade passes them over 0.12 s. Adds two Momentum if it hits anything. *Rank 3:* pressing the key again during recovery swings back left to right for half damage, without Momentum, with a new 0.45 s recovery. Stay for the second cut or walk away.
 - **Numbers:** windup 0.40 s (24 / 48), recovery 0.55 s, cooldown 6 s. 145 → 218% SP. Budget: (100 × 0.95 ÷ 0.85 + 150) × 0.75 × (1 − 0.15) = 167 (−13%); rider Momentum. Kept low on purpose: the Sparth's basic already hits everything in its arc.
 - **Scaling:** Strength damage. Stamina nothing.
-- **Defences:** Armoured takes 32%. Heavy, so Nimble cannot dodge it. Warded: good across a group, but follow it with basics. Hero: none.
+- **Defences:** Armoured takes 32%. Heavy, so Nimble cannot dodge it. Veiled: good across a group, but follow it with basics. Hero: none.
 - **Crit, speed, DoT:** crit rolled per enemy; speed shortens both phases and the sweep; no Bleed without Bloodrush.
 - **Control:** standard.
 - **Reads as:** a wide flat crescent open only at the hero's back.
@@ -163,7 +163,7 @@ A boss is never knocked back or moved, and each Stagger adds 100 points to its b
 - **Does:** rushes the full 8 m at 30 m/s through enemies along a 1.2 m wide path and ends in a 180° sweep at 2.5 m. Each enemy is struck once, by the path or by the sweep, Bleeds and loses 20% of its Armor for 6 s. Stops only at walls. *Rank 3:* an enemy that is already Bleeding takes what is left of that Bleed at once, then the new Bleed starts. Order matters: Bleed first, rush through second.
 - **Numbers:** travel 8 ÷ 30 = 0.267 s (16 / 32; the table has 0.266 so it rounds to spec 0004's ticks), recovery 0.45 s, cooldown 7 s. 55 → 83% SP hit + 40 → 60% SP Bleed over 4 s. Budget: (100 × 0.72 ÷ 0.85 + 175) × 0.75 × (1 − 0.50) = 97 against 95; riders gap-closer 35, Armor cut 15; the Bleed is counted as damage, not as a rider.
 - **Scaling:** Strength raises hit and Bleed. Stamina nothing.
-- **Defences:** Armoured takes 53% off the hit and nothing off the Bleed; afterwards the cut lowers a basic's loss from 40% to 35%. Heavy, so Nimble cannot dodge it. Warded: the Bleed keeps the barrier from refilling for 4 s. Hero: none beyond Shoulder First.
+- **Defences:** Armoured takes 53% off the hit and nothing off the Bleed; afterwards the cut lowers a basic's loss from 40% to 35%. Heavy, so Nimble cannot dodge it. Veiled: the Bleed keeps the barrier from refilling for 4 s. Hero: none beyond Shoulder First.
 - **Crit, speed, DoT:** the hit can crit, Bleed and the taken remainder cannot; speed shortens recovery only; the Bleed with most damage left stays.
 - **Control:** never walks first in click-to-move. In both schemes it leaves the hero past the target, so against a lone boss aim along its flank or keep it for the return.
 - **Reads as:** a long straight streak with a half-moon at its end.
@@ -175,7 +175,7 @@ A boss is never knocked back or moved, and each Stagger adds 100 points to its b
 - **Does:** spins for 3 s or until released, hitting a full circle at 2.5 m six times and walking at 60% speed. Each turn that hits adds a stack. *Rank 3:* Leap no longer ends it: if the key is still held on landing, the spin goes on for the time it had left, less the time in the air. The spin can now follow a pack or cross a red marker.
 - **Numbers:** first hit at 0.30 s (18 / 36), then every 0.50 s; the last hit is 0.80 s before the end; 3.60 s in all, cooldown 12 s. 6 × 50 → 6 × 75% SP. Budget: (100 × 3.60 ÷ 0.85 + 300) × 0.55 × (1 − 0.15) = 338 against 300 (−11%, for the same reason as Cleave); rider Momentum, six stacks, priced like Cleave's. On one target 3.6 s of basics give 424%, so it only pays from two enemies up.
 - **Scaling:** Strength damage. Stamina buys the 3 s in the crowd.
-- **Defences:** Armoured takes 55% of each small cut, its weak point. Heavy, so Nimble cannot dodge it. Warded: the best skill in the class, since hits never stop. Hero: none; long and exposed.
+- **Defences:** Armoured takes 55% of each small cut, its weak point. Heavy, so Nimble cannot dodge it. Veiled: the best skill in the class, since hits never stop. Hero: none; long and exposed.
 - **Crit, speed, DoT:** crit rolled per turn and enemy; speed shortens the whole spin and keeps six hits; with Bloodrush it only refreshes a Bleed.
 - **Control:** movement from the keys in WASD, from the held cursor in click-to-move.
 - **Reads as:** a full, moving circle with the hero as its hub.
@@ -187,7 +187,7 @@ A boss is never knocked back or moved, and each Stagger adds 100 points to its b
 - **Does:** for 8 s every direct hit, basics included, puts a Bleed on the enemy. Each kill takes 1 s off every other skill cooldown, five kills a cast; never off Bloodrush or the class dodge. *Rank 3:* the first kill also makes the last charge used (Headlong, Shield Rush or Gallowglass Charge) ready at once, once per cast. It tells you to finish something, then go.
 - **Numbers:** windup 0.25 s (15 / 30), recovery 0.30 s, cooldown 20 s. Bleed 67 → 100% SP over 4 s, renewed by hits, so up to 200 → 300% SP over 12 s. Budget: (100 × 0.55 ÷ 0.85 + 500) × 0.55 × (1 − 0.35) = 202; rider cooldown cut.
 - **Scaling:** Strength raises the Bleed. Stamina nothing.
-- **Defences:** Bleed ignores Armoured and Nimble (once a hit has landed) and keeps Warded barriers from refilling. Hero: sustain only through Red Wages.
+- **Defences:** Bleed ignores Armoured and Nimble (once a hit has landed) and keeps Veiled barriers from refilling. Hero: sustain only through Red Wages.
 - **Crit, speed, DoT:** Bleed cannot crit; faster attacks spread it sooner but do not make it stronger; doubled while the target moves.
 - **Control:** standard; needs no aim.
 - **Reads as:** a hunched forward lean with a dark, dripping axe edge.
@@ -199,7 +199,7 @@ A boss is never knocked back or moved, and each Stagger adds 100 points to its b
 - **Does:** for 12 s Momentum cannot fall and its limit rises to ten. Above five, a stack comes only from a kill or from every second basic attack that hits an elite or boss. Each of those kills or basics also adds 1 s, up to 20 s in all, so it lasts while the killing does. Each extra stack gives the usual +4% damage and +3% speed, and +3% cooldown recovery. At the end the hero drops to five. Works with either weapon.
 - **Numbers:** windup 0.30 s (18 / 36), recovery 0.30 s, cooldown 60 s. Up to +20% bonus damage, +15% speed and +15% cooldown recovery over a full normal Momentum. No damage of its own, so no damage budget. Goes over Momentum's limit of five on purpose, inside the README's caps for a tree.
 - **Scaling:** Strength adds to the same sum of bonuses. Stamina nothing.
-- **Defences:** adds nothing against any one type; more speed means steadier hits on Warded. Hero: none, so plan the defence first.
+- **Defences:** adds nothing against any one type; more speed means steadier hits on Veiled. Hero: none, so plan the defence first.
 - **Crit, speed, DoT:** no crit; its speed speeds up every skill and basic; the damage also raises Bleeds applied during it.
 - **Control:** standard; needs no aim.
 - **Reads as:** the axe held high for a beat, then a trail that grows longer with each kill.
@@ -215,7 +215,7 @@ All shouts are wordless efforts carried by a blow of the weapon. With the Sparth
 - **Does:** the butt of the Sparth is driven into the ground, or the axe beaten once on the targe. Enemies within 4 m are hit and the hero gets bonus damage for 8 s. *Rank 3:* each enemy hit adds 0.5 s, 2 s at most; a boss counts as four. Shout inside the crowd, not on the way to it.
 - **Numbers:** windup 0.35 s (21 / 42), recovery 0.30 s, cooldown 20 s. +15 → 23% bonus damage; 190 → 285% SP. Budget: (100 × 0.65 ÷ 0.85 + 500) × 0.55 × (1 − 0.35) = 206 (−8%); rider the damage buff, priced as major. **Changed from the Skills tab, which gives no damage:** the buff alone returns about 190% SP on one target for a 20 s cooldown, too little for a bar slot.
 - **Scaling:** Strength raises the blow and adds to the buff. Stamina nothing.
-- **Defences:** Armoured takes 27% with the Sparth, 20% with the hand axe. A heavy ground area, so Nimble cannot dodge it. Warded: opens every barrier around. Hero: none.
+- **Defences:** Armoured takes 27% with the Sparth, 20% with the hand axe. A heavy ground area, so Nimble cannot dodge it. Veiled: opens every barrier around. Hero: none.
 - **Crit, speed, DoT:** the blow can crit; speed shortens the cast; the buff raises Bleeds applied while it lasts.
 - **Control:** standard; centred on the hero.
 - **Reads as:** one downward stamp and one round ring at 4 m.
@@ -227,7 +227,7 @@ All shouts are wordless efforts carried by a blow of the weapon. With the Sparth
 - **Does:** charges up to 8 m at 30 m/s, stops at the target's edge and hits only that enemy, staggering it for 1 s. Works with both weapons. With no enemy in the pick it runs its full distance and hits nothing. *Rank 3:* a shout pressed within 3 s of arrival has no windup, once per charge. Charge and shout become one move.
 - **Numbers:** travel 0.267 s (16 / 32), recovery 0.40 s, cooldown 9 s. 90 → 135% SP. Budget: (100 × 0.67 ÷ 0.85 + 225) × 1.0 × (1 − 0.70) = 91; riders gap-closer 35, Stagger 35.
 - **Scaling:** Strength damage. Stamina nothing.
-- **Defences:** Armoured takes 42% (34% with the hand axe). Heavy, so Nimble cannot dodge the hit or the Stagger. Warded: arrives, does not break it. Hero: none beyond Shoulder First.
+- **Defences:** Armoured takes 42% (34% with the hand axe). Heavy, so Nimble cannot dodge the hit or the Stagger. Veiled: arrives, does not break it. Hero: none beyond Shoulder First.
 - **Crit, speed, DoT:** can crit; speed shortens recovery only; no DoT.
 - **Control:** never walks first in click-to-move. Hovering picks the enemy to reach behind a front line, but the hero still cannot pass through others: the first body in the way is hit instead.
 - **Reads as:** an upright, shoulder-led run that ends in one dead stop.
@@ -239,7 +239,7 @@ All shouts are wordless efforts carried by a blow of the weapon. With the Sparth
 - **Does:** the flat of the Sparth's blade is struck with the gauntlet, or the axe edge drawn down the targe's rim. Enemies within 6 m deal less damage for 6 s. For the first 2 s, normal enemies within 3 m cower on the spot and those from 3 to 6 m flee; both drop any attack they had begun. Elites and bosses do neither but do take the damage cut. Cast it inside the pack to hold it, at its edge to scatter it. *Rank 3:* your first hit on each cowering enemy Staggers it (1 s, from that hit). A hit late in the 2 s stretches the hold to almost 3 s; an early one adds nothing, so choose the order.
 - **Numbers:** windup 0.35 s (21 / 42), recovery 0.35 s, cooldown 18 s. 20 → 28% less damage dealt, up a third of the time or a little more. No damage, so no damage budget. The cut at rank 5 is above 25% under the short cooldown skill exception.
 - **Scaling:** Strength and Stamina both make each weakened hit matter less. No stat raises the cut.
-- **Defences:** needs no hit roll, so Armoured, Nimble and Warded are all affected; a Warded enemy's barrier can refill while it flees, so step within 3 m first. Its Stagger follows README's 1.5 s of immunity. Hero: smaller hits also make Armor work better, since K follows the hit.
+- **Defences:** needs no hit roll, so Armoured, Nimble and Veiled are all affected; a Veiled enemy's barrier can refill while it flees, so step within 3 m first. Its Stagger follows README's 1.5 s of immunity. Hero: smaller hits also make Armor work better, since K follows the hit.
 - **Crit, speed, DoT:** no crit; speed shortens the cast; fleeing enemies are moving, so Bleed on them doubles; cowering ones are not.
 - **Control:** standard; centred on the hero.
 - **Reads as:** a raised, ringing blade, the near bodies folded down and the far ones turned away.
@@ -263,7 +263,7 @@ All shouts are wordless efforts carried by a blow of the weapon. With the Sparth
 - **Does:** for 10 s, once in each second, the first weapon hit you land is answered 0.4 s later: a pale rank of gallowglass rises at the target, makes one axe cut together, 5 m wide and 2 m deep, and fades. The rank faces the way you faced. If you hit nothing in a second, no rank comes. Any other shout made during the song also calls a rank at once, in front of you; the shout's own blow is not answered as well. A rank is one cut, not a companion: it does not move, choose targets, block the way or get hit.
 - **Numbers:** windup 0.60 s (36 / 72), recovery 0.40 s, cooldown 90 s. The answer comes 0.40 s after the hit (24 / 48). 10 × 120% = 1200% SP on one target if every second has a hit; an extra rank from a shout is another 120% and is not in the table. Budget: (100 × 1.00 ÷ 0.85 + 500 + 1050) × 0.75 = 1251 (−4%).
 - **Scaling:** Strength: a cut uses the hero's SP and general bonuses at the moment it lands, Battle Shout and Momentum included, but not Blood Up or Called Stroke. Stamina nothing.
-- **Defences:** Armoured takes 36% of a cut. Medium, so Nimble can dodge it. Warded: a cut each second on top of your own hits keeps any barrier down. Hero: none.
+- **Defences:** Armoured takes 36% of a cut. Medium, so Nimble can dodge it. Veiled: a cut each second on top of your own hits keeps any barrier down. Hero: none.
 - **Crit, speed, DoT:** each cut rolls crit per enemy with the hero's chance; speed adds no ranks but makes a second without a hit rarer; no Bleed, no Momentum and no cooldown return from a cut.
 - **Control:** standard; needs no aim.
 - **Reads as:** a wide pale line of axes, shoulder to shoulder, falling once behind each of your blows.

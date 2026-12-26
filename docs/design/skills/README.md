@@ -89,7 +89,7 @@ Base rules: the core fundamentals, `docs/design/fundamentals/` in [PR #149](http
 | Less damage taken by the hero | Each skill's cut multiplies on its own at the "damage taken" step, like Leap's 50% |
 | Basic attack totals | Sparth 0.85 s, hand axe 0.60, bow 0.65, skeans 0.40, staff 0.70, wand 0.45 |
 
-**Enemies the skills are checked against.** Plain: none of the below. **Armoured:** Armor worth 4 of the hero's basic hits, so 40% off a basic hit. K follows the hit, so the same Armor takes only 21% off a 260% SP blow: heavy skills are the answer. **Resistant** (from act 2): 40% resistance to one element, shown by its colour; the answer is a second element, Shock or Brittle. **Nimble:** 20% Dodge; ground areas, damage over time and heavy hits ignore it. **Warded:** a barrier of 30% of its life that any damage drains and that refills after 4 s unhit, so steady damage is the answer.
+**Enemies the skills are checked against.** Plain: none of the below. **Armoured:** Armor worth 4 of the hero's basic hits, so 40% off a basic hit. K follows the hit, so the same Armor takes only 21% off a 260% SP blow: heavy skills are the answer. **Resistant** (from act 2): 40% resistance to one element, shown by its colour; the answer is a second element, Shock or Brittle. **Nimble:** 20% Dodge; ground areas, damage over time and heavy hits ignore it. **Veiled:** a barrier of 30% of its life that any damage drains and that refills after 4 s unhit, so steady damage is the answer.
 
 ## Where this differs from #149
 
@@ -145,6 +145,7 @@ Buffs and passives have caps, because they multiply everything:
 | The same with a tree, targe builds too | within 2.0 times in average gear, 2.3 in great gear (PROPOSED). The price is less damage than the class's Sparth builds. Shield and Drum does not pay it on bosses yet |
 | Rotation ÷ plain basic attack on one target | #149's `skill` row, ±15% |
 | Seconds to kill a normal mob and a boss | #149's bands per act |
+| #149's harder pack | standing still wins 10% at most; moving wins 90% with three hit at most, 50% with two, and 65% when clumsy, each build in each act |
 | Skill that hits two or more, by act 4 | pressed at least every 6 s, every build |
 
 Both class targets are met at levels 10, 30 and 60 with #149's average hero, whose Mage gear has half of spec 0005's spell damage. With spec 0005 as written they are missed. Met and missed targets are listed in [balance.md](balance.md).
@@ -189,7 +190,7 @@ Each class file ends with three tables that [`tools/design/skill_sim.py`](../../
 
 ## Acceptance criteria
 
-1. `python3 tools/design/skill_sim.py --check` passes: 16 actives and 15 passives per class, tier layout as above, budget and caps kept or excused, every talent the simulation names exists, "bonus" or "multiplier" named, heavy skills listed, every build legal, balance.md up to date.
+1. `python3 tools/design/skill_sim.py --check` passes: 16 actives and 15 passives per class, tier layout as above, budget and caps kept or excused, every talent the simulation names exists, "bonus" or "multiplier" named, heavy skills listed, every build legal, balance.md up to date, its three checked tables included.
 2. `python3 tools/design/skill_sim.py --report` prints the tables in balance.md, unchanged.
 3. For each skill: the damage at rank 1 and 5 equals the table with no gear or talents; the cooldown starts on the press and is refunded when the dodge cancels the windup; it hits what is inside its shape and nothing outside it.
 4. Each skill does the same thing in both control schemes from the same cursor point.

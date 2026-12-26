@@ -63,7 +63,25 @@ A hero climbs in a curve: one skill at level 1, four by level 10, five with a ca
    - The level 60 figures are for Physical hits, the harshest case. Range, Blink and Freeze are not in them, so the Mage is safer than they say.
 7. **Single trees, not covered by a target:** Reaper's 122 and Stormglass's 120 on packs, against 84 for Bulwark and Icebreaker. Stormglass is at 134 with spec 0005 as written. Hunter's level 10 pack is 76. Saboteur passes at level 30 by one point (86%).
 8. **Level 100** misses the class targets (Mage 122). #149 parks levels 61 to 100, and so do we.
-9. **Fighting without moving wins.** Every build beats the usual pack in every act from one spot, with 38% life or more left (#149, risk 9). It takes 5 to 8 chasers in act 1 and 6 to 9 in act 4 to kill the hero. Pack size is the lever, not these trees: #149 proposes at least 6 attackers in the harder packs.
+9. **Fighting without moving wins.** Every build beats the usual pack in every act from one spot, with 38% life or more left (#149, risk 9). It takes 5 to 8 chasers in act 1 and 6 to 9 in act 4 to kill the hero. Pack size is the lever, not these trees: M approved harder packs on 26 December, and #149 builds them (6 or 7 attackers, two of them bruisers). They [punish standing still](#the-harder-pack).
+10. **The harder pack, #149's targets for each build.**
+    - *Standing still:* 45 of 48 cases lose, as they should. Three targe cases win more than the 10% allowed: Gatekeeper in acts 3 and 4 (21 and 31%) and Shield and Drum in act 4 (14%).
+    - *Moving, three hit at most:* 6 of 48 cases win less than 90%, all between 82 and 90%: four Ranger builds, Icebreaker and Reaper. The lowest is Lane Warden in act 1.
+    - *Clumsy:* 2 of 48 are under 65%, both the Ranger's: Lane Warden in act 1 (57%) and In and Out in act 2 (63%).
+    - Moving with two hit at most is met everywhere.
+
+## The harder pack
+
+M's decision of 26 December: standing still must be punished. #149's `hard_pack` was tested there with one average hero per class. Here it meets the twelve builds, with their real kill order, defences, heals, buffs and capstones.
+
+1. **It works.** From one spot, no build without a targe wins more than 7% of its fights in any act.
+2. **The exception is the targe again.** With [Block and no Armor](#why-the-targe-lasts-too-long), Shield and Drum drops to 6% and Gatekeeper to 12% in act 3 and 18% in act 4. That is a second reason for the change, but it does not close the gap alone. What is left is The Last Gate, whose blow lands on a full pack: while it is on cooldown, Gatekeeper wins 1% in act 4 instead of 31%. With every hit in front, as in a doorway, Gatekeeper wins 84% in act 4 even after the change. A shield should shine there, so a zone should not put every harder pack behind a door.
+3. **Moving wins with every class.** Averaged over a class's four builds and act by act, the Warrior wins 96 to 99%, the Mage 95 to 99% and the Ranger 90 to 95%.
+4. **The Ranger has the least room.** Slams ignore Dodge (M's decision), so the two bruisers skip the Ranger's only defence, and with the capstone on cooldown 7 of 16 Ranger cases miss the goal instead of 4. Lane Warden in act 1 is the known weak spot of the Hunter: packs before level 30.
+
+**PROPOSED: change no number yet.** The Ranger's result rests on one guess, that a moving hero avoids 70% of ordinary swings. At 80% only 1 of 16 cases misses; at 60%, 12 do. QA can count it on the test floor: swings started within reach, against swings that land. If the 70% holds, raise the Hunter's early pack damage first, and leave the bruisers and Dodge alone.
+
+**Not in this model:** Freeze, Stagger, Root and slows stop no swing, which undersells Icebreaker, Muster and the Saboteur; with Freeze counted, no Mage case misses. The class dodge is only part of the avoided share, and The Last Gate's 6 s of not dying is left out. Heals are spread evenly over the fight. Every mob reaches the hero, bow or not. And mobs must keep swinging while they are hit, the "wind-up holds its ground" rule PROPOSED on #42; without it, standing still wins again.
 
 ## Why the targe lasts too long
 
@@ -156,6 +174,10 @@ With a tree, Block matters more than Armor. But Block is what a targe is for, an
 | Hits survived, great gear, with tree and bar, targe builds too: within 2.3 times | **missed** | 2.67 (Shield and Drum 72, icebreaker 27, Physical); 1.74 on the other mix |  |
 | Hits survived, average gear alone, off-hands included, middle of every act: within 1.4 times (#149) | **missed** | 1.60, 1.42, 1.31, 1.28 in acts 1 to 4 |  |
 | Fighting the usual pack without moving loses (#149, risk 9) | **missed** | 48 of 48 cases win; it takes 5 to 8 chasers in act 1, 6 to 9 in act 4 |  |
+| Harder pack won while moving, 3 hit at most: at least 90% (#149) | **missed** | lane_warden act 1 82%; 6 of 48 cases below |  |
+| Harder pack won while moving, 2 hit at most: at least 50% (#149) | met | icebreaker act 2 72%; 0 of 48 cases below |  |
+| Harder pack won while clumsy, 3 hit at most: at least 65% (#149) | **missed** | lane_warden act 1 57%; 2 of 48 cases below |  |
+| Harder pack won standing still: 10% at most (#149) | **missed** | Gatekeeper act 4 31%; 3 of 48 cases above |  |
 
 ### Boss damage per second, 100 = mean of the three classes
 
@@ -374,11 +396,55 @@ Chasers in reach from the start, each swinging every 1.6 s until it dies. Averag
 | stormglass | 100%, 6 | 100%, 7 | 81%, 7 | 76%, 7 |
 | flint_and_steel | 66%, 5 | 95%, 7 | 86%, 7 | 69%, 7 |
 
+### The harder pack: fights won standing still / moving, 3 hit at most (life left) / moving, 2 at most / clumsy, 3 at most
+
+#149's `hard_pack`, two of them bruisers, 1000 fights a cell. Standing, a skill hits as many as its table says. The moving hero is #149's: attacks 70% of the time, avoids 80% of slams (clumsy 70%) and 50% (Warrior) or 70% of other swings. Life left counts a loss as 0. #149 lets every attack hit three; here three is the most, and a shot still hits one.
+
+| Build | Act 1, level 8, 6 attackers | Act 2, level 23, 7 attackers | Act 3, level 38, 7 attackers | Act 4, level 53, 7 attackers |
+| --- | --- | --- | --- | --- |
+| Gatekeeper | 2% / 100% (69%) / 100% / 98% | 1% / 99% (61%) / 95% / 95% | 21% / 100% (74%) / 100% / 100% | 31% / 100% (72%) / 100% / 99% |
+| Reaper | 0% / 96% (48%) / 95% / 85% | 0% / 90% (42%) / 77% / 72% | 0% / 97% (50%) / 85% / 88% | 0% / 92% (41%) / 77% / 75% |
+| Muster | 0% / 99% (57%) / 98% / 94% | 0% / 98% (52%) / 92% / 90% | 1% / 99% (52%) / 98% / 96% | 0% / 99% (54%) / 94% / 94% |
+| Shield and Drum | 0% / 98% (56%) / 98% / 91% | 1% / 99% (61%) / 94% / 95% | 4% / 99% (62%) / 97% / 97% | 14% / 100% (74%) / 100% / 99% |
+| lane_warden | 0% / 82% (43%) / 79% / 57% | 0% / 87% (46%) / 77% / 66% | 0% / 94% (53%) / 84% / 78% | 0% / 97% (59%) / 91% / 88% |
+| in_and_out | 0% / 94% (51%) / 93% / 82% | 0% / 88% (41%) / 86% / 63% | 0% / 90% (45%) / 88% / 70% | 0% / 94% (51%) / 89% / 81% |
+| powder_and_wire | 0% / 90% (48%) / 79% / 67% | 0% / 92% (59%) / 86% / 72% | 0% / 92% (50%) / 72% / 68% | 0% / 97% (60%) / 84% / 87% |
+| bog_thief | 0% / 95% (53%) / 93% / 84% | 0% / 93% (50%) / 91% / 80% | 0% / 92% (46%) / 87% / 69% | 0% / 91% (48%) / 89% / 72% |
+| long_burn | 0% / 92% (61%) / 88% / 76% | 0% / 95% (79%) / 91% / 88% | 0% / 99% (86%) / 93% / 94% | 0% / 99% (88%) / 96% / 97% |
+| icebreaker | 0% / 94% (65%) / 88% / 81% | 0% / 88% (54%) / 72% / 68% | 1% / 98% (79%) / 94% / 94% | 6% / 99% (84%) / 96% / 97% |
+| stormglass | 0% / 99% (78%) / 97% / 94% | 0% / 100% (81%) / 96% / 96% | 0% / 99% (78%) / 95% / 96% | 4% / 100% (92%) / 99% / 99% |
+| flint_and_steel | 0% / 98% (76%) / 94% / 91% | 0% / 97% (70%) / 89% / 90% | 0% / 100% (89%) / 97% / 98% | 2% / 100% (93%) / 100% / 99% |
+
+### What the moving result rests on: cases under 90%, and the lowest
+
+Moving, 3 hit at most. Frozen seconds are taken off the end of a mob's life, so the last row flatters Frost a little.
+
+| Change | Warrior | Ranger | Mage |
+| --- | --- | --- | --- |
+| As above | 1 of 16, Reaper act 2 90% | 4 of 16, lane_warden act 1 82% | 1 of 16, icebreaker act 2 88% |
+| Avoids 10 points fewer swings | 2 of 16, Reaper act 2 81% | 12 of 16, lane_warden act 1 76% | 4 of 16, icebreaker act 2 73% |
+| Avoids 10 points more swings | 0 of 16, Reaper act 2 96% | 1 of 16, lane_warden act 1 89% | 0 of 16, long_burn act 1 97% |
+| A Frozen mob does not swing | 1 of 16, Reaper act 2 90% | 4 of 16, lane_warden act 1 82% | 0 of 16, icebreaker act 2 92% |
+| Capstones still on cooldown | 1 of 16, Reaper act 2 90% | 7 of 16, powder_and_wire act 3 79% | 1 of 16, icebreaker act 2 88% |
+
+### Standing in the harder pack behind a targe: fights won in acts 1 / 2 / 3 / 4
+
+50% is the assumption used everywhere, 33% an even ring, 100% a doorway.
+
+| Case | Gatekeeper | Shield and Drum |
+| --- | --- | --- |
+| As written, 33% front | 0% / 0% / 10% / 15% | 0% / 0% / 1% / 4% |
+| As written, 50% front | 2% / 1% / 21% / 31% | 0% / 1% / 4% / 14% |
+| As written, 100% front | 46% / 42% / 88% / 92% | 6% / 37% / 59% / 86% |
+| Targe with no Armor, Block only, 33% front | 0% / 0% / 4% / 5% | 0% / 0% / 0% / 1% |
+| Targe with no Armor, Block only, 50% front | 0% / 0% / 12% / 18% | 0% / 0% / 1% / 6% |
+| Targe with no Armor, Block only, 100% front | 21% / 23% / 78% / 84% | 2% / 20% / 44% / 72% |
+
 ### Damage left against special enemies, level 60, one target
 
-Warded: 30% more to chew through. No rotation leaves the 4 s gap that refills the barrier, so it is the same for all while in reach.
+Veiled: 30% more to chew through. No rotation leaves the 4 s gap that refills the barrier, so it is the same for all while in reach.
 
-| Build | Armoured | Nimble | Resistant to the build's main element | Warded |
+| Build | Armoured | Nimble | Resistant to the build's main element | Veiled |
 | --- | --- | --- | --- | --- |
 | Gatekeeper | 67% | 88% | 100% | 77% |
 | Reaper | 70% | 90% | 100% | 77% |
@@ -435,6 +501,8 @@ Largest first.
 | Great gear | -0 / +0 / -0 | -0 / +0 / -0 |
 <!-- report:end -->
 ## What the review changed
+
+The enemy type with a barrier is now called **Veiled** (PROPOSED). Its old name was the word M replaced with Ember-Lit on gear. Story has the last word on it.
 
 | Class | Weakness found | Fix |
 | --- | --- | --- |
@@ -509,7 +577,7 @@ python3 tools/design/skill_sim.py --report   # the tables above
 python3 tools/design/skill_sim.py --write    # puts them into this page
 ```
 
-Change a number in a class file's sim table and in its card, run `--write`, then `--check`. The assumptions are at the top of `skill_sim.py`; `skill_fight.py` holds the fight and `skill_data.py` the constants, and `skill_rules.py` reads #149's hero, mobs and targets from `data/balance/fundamentals.json`, so there is no second copy. The check does not compare the numbers in a card with its row, and the text above the report is written by hand.
+Change a number in a class file's sim table and in its card, run `--write`, then `--check`. The assumptions are at the top of `skill_sim.py`; `skill_fight.py` holds the fight and `skill_data.py` the constants, and `skill_rules.py` reads #149's hero, mobs and targets from `data/balance/fundamentals.json`, so there is no second copy. The check does not compare the numbers in a card with its row. The text above the report is written by hand; the check compares three of its tables with the report (the nine trees, the skill budget without its difference row, and what the targe's lead comes from), not the sentences.
 
 ## Where the model is weak
 
@@ -521,4 +589,4 @@ Change a number in a class file's sim table and in its card, run `--write`, then
 - Traps always catch their target, and Wrecker's Gambit always has three traps out.
 - The rotation is greedy. Small changes can flip its order and move a single build by a few points.
 - The survival table counts chaser hits only, one a second. The Armor of the targe and the Barrier of the focus are read from spec 0005. Half of a pack's hits come from the front 120°, an assumption (`FRONT` in `skill_sim.py`) until the test floor can count them. Bulwark's damage still assumes enough frontal hits to fill Hold the Line and keep Answering Edge up, so on a surrounded hero it reads a little high.
-- In the table on fighting without moving, a defence works at its average uptime from the first second, no skill hits more than five enemies, and every chaser reaches the hero, bow or not.
+- In the tables on fighting without moving and on the harder pack, a defence works at its average uptime from the first second, no skill hits more than five enemies, and every chaser reaches the hero, bow or not.

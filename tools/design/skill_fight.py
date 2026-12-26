@@ -14,12 +14,14 @@ class Target:
         self.life = self.full = life
         self.dots, self.limit = {}, {}  # kind -> [rate, end, start, skill]; burst kind -> last time
         self.chill = self.shock = 0
-        self.chill_end = self.shock_end = self.frozen = self.thaw = self.taken = self.sparks = 0.0
-        self.mark, self.hit_at, self.died = None, -9.0, None
+        self.chill_end = self.shock_end = self.frozen = self.thaw = self.taken = self.sparks = self.ice = 0.0  # ice: seconds spent Frozen
+        self.mark, self.hit_at, self.died, self.physical = None, -9.0, None, 1.0  # physical: share of Physical it takes
 
 
 class Fight:
-    """One build against n targets. life=None: they never die and the fight lasts `length` seconds."""
+    """One build against n targets. life=None: they never die and the fight lasts `length` seconds.
+    opts: at_most, the most enemies any attack hits; moving, the share of the time spent attacking; all_in, buffs and
+    capstones in a fight that ends, as on a boss; no_capstone, none of those."""
 
     def __init__(self, data, build, gear="average", n=1, life=None, length=120.0, foe="", opts=(), boss=None):
         self.b, self.acts, self.n, self.foe, self.opts = build, data[build["class"]]["acts"], n, foe, dict(opts)
@@ -100,7 +102,8 @@ class Fight:
         return "melee" if skill == "basic" else self.acts[skill]["tag"].split("_")[0]
 
     def alive(self):
-        return [x for x in self.targets if x.life > 0]
+        """The enemies the hero can hit: all of them, or the first `at_most`."""
+        return [x for x in self.targets if x.life > 0][:self.opts.get("at_most")]
 
     def focus(self):
         live = self.alive()
@@ -160,6 +163,8 @@ class Fight:
             m *= 1 + self.passive("deep_burn") / 100
         if x.frozen > self.t or (x.chill >= 30 and x.chill_end > self.t):
             m *= 1 + self.passive("brittle") / 100
+        if element in ("physical", "bleed"):
+            m *= x.physical
         taken = 5 * x.shock if x.shock_end > self.t else 0
         taken += self.passive("fear_feeds") * (1 if self.on("keening") else STAGGER_UP)
         taken += self.passive("snare_trap", "taken") if x.taken > self.t else 0
@@ -214,7 +219,8 @@ class Fight:
                     for kind, d in list(x.dots.items()):
                         span = min(step, d[1] - self.t)
                         if span > 0:
-                            el = {"ignite": "fire", "pyre": "fire", "sun": "fire", "wither": "chaos"}.get(kind, "bleed")
+                            el = {"ignite": "fire", "pyre": "fire", "sun": "fire", "wither": "chaos",
+                                  "poison": "chaos"}.get(kind, "bleed")
                             self.hurt(x, d[0] * span * self.victim(x, d[3], el), "ignite" if kind == "ignite" else d[3])
                             if kind == "ignite" and self.on("second_sun"):
                                 d[1] += step
@@ -243,6 +249,7 @@ class Fight:
                 gap = 6 if self.boss else (1 if self.on("long_winter") else 3)
                 x.frozen = self.t + (0.75 if gap == 6 else 1.5)
                 x.thaw, x.chill = x.frozen + gap, 0
+                x.ice += x.frozen - self.t
             elif self.rank("cold_patience") and self.t - x.limit.get("patience", -9) >= 2:
                 x.limit["patience"] = self.t
                 pct = self.passive("cold_patience")
@@ -256,6 +263,7 @@ class Fight:
         plain = mult / self.crit(self.chance(skill), skill)  # bursts do not crit
         if x.frozen > self.t and heavy:
             x.thaw -= x.frozen - self.t
+            x.ice -= x.frozen - self.t
             x.frozen, hit = self.t, True
             x.mark = None
             self.shatter(x, 1, plain, mult)
@@ -373,10 +381,10 @@ class Fight:
 
     def choose(self):
         ready = [k for k in self.cd if self.cd[k] <= self.t + 1e-9]
-        small = self.finite and not self.boss
-        if small:
+        small = self.finite and not self.boss and "all_in" not in self.opts
+        if small or "no_capstone" in self.opts:
             ready = [k for k in ready if self.acts[k]["tier"] < 5]
-        else:
+        if not small:
             for k in ready:
                 if k in BUFFS and not (k in SHOUTS and self.on(k)):
                     return k
@@ -518,7 +526,9 @@ class Fight:
         if self.rank("rooted_oak") and self.cls == "warrior":
             self.at(1.0, self.struck)
         while self.done is None and self.t < (600 if self.finite else self.length):
+            began = self.t
             self.press(self.choose())
+            self.advance(self.t + (self.t - began) * (1 / self.opts.get("moving", 1) - 1))
         self.total = sum(self.dealt.values())
         self.dps = self.total / max(self.t, 1e-9) * (self.opts.get("walk", 1) if self.cls == "warrior" else 1)
         return self

@@ -84,7 +84,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
 - **Does:** A ball of fire leaves the weapon at 20 m/s, flies up to 12 m along the aim line and bursts on the first enemy, a wall, or at the end. Staff: 2.5 m burst. Wand + focus: 2.1 m. Everything in the burst takes the full hit once; the enemy it struck is also Ignited for 4 s. **Rank 3 (level 20):** if the enemy it strikes was already burning or Frozen, the burst radius is 3.5 m (wand + focus 3.0 m), about twice the ground. It still Ignites only the enemy it struck. So light or Freeze one enemy in the middle of a pack, then throw at that one; a wider burst also Shatters more Frozen enemies.
 - **Numbers:** windup 0.52 s, recovery 0.48 s; contact tick 32 / 63 (staff), 27 / 54 (wand); cooldown 5 s. Hit 262 → 341% SP, burn 40 → 52% SP over 4 s (a core skill grows 1.3 times, README). Travel at 6 m: 0.30 s. **Budget:** (100 × 1.00 ÷ 0.70 + 25 × 5) × 1 × 1 = 268%; rank 1 total 302% (+13%): the Mage is behind until the trees fill up, and this is the skill he has from level 1. PR #32 shows 38 damage and no Ignite; with a level 1 staff (13.2 SP) this is 35 plus a burn of 5. Leaving 38 and adding the Ignite would be 328%, 22% over the budget. The wider burst is the rank 3 rule and is not priced: it changes how many are hit, not how hard.
 - **Scaling:** Intellect: hit and burn, +0.5% each per point. Stamina, Strength, Agility: nothing.
-- **Defences:** Armoured: Armor does not touch it (Fire). Nimble: heavy, cannot be dodged. Warded: the burn keeps draining and keeps the ward from refilling for 4 s. For the hero: nothing.
+- **Defences:** Armoured: Armor does not touch it (Fire). Nimble: heavy, cannot be dodged. Veiled: the burn keeps draining and keeps the veil from refilling for 4 s. For the hero: nothing.
 - **Crit, speed, DoT:** The hit crits, the burn does not. Speed shortens the cast, not the flight. Bonus damage over time helps only the burn.
 - **Control:** Standard. It never steers and never stops at the cursor.
 - **Reads as:** A round, tumbling ball with a ragged tail, then a round burst that leaves smoke. The wide burst throws a second, lower ring of flame.
@@ -96,7 +96,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
 - **Does:** A thin bolt, 28 m/s, 12 m, 0.4 m wide, stops at the first enemy and Ignites it for 4 s. The list says "a chance to Ignite"; here it is certain, because a combo cannot rest on a coin toss. If the enemy already carries an Ignite with more damage left, that one stays. Staff: as written. Wand + focus: same bolt and range, quicker. **Rank 3:** the bolt flies through enemies that are already burning, hitting up to 2 of them, and stops in the first that is not. Aim it through the fire to light the back row.
 - **Numbers:** windup 0.30 s, recovery 0.30 s; contact tick 18 / 36 (staff), 16 / 31 (wand); cooldown 3 s. Hit 110 → 165% SP, burn 50 → 75% SP over 4 s. **Budget:** (100 × 0.60 ÷ 0.70 + 25 × 3) × 1 × 1 = 161%; rank 1 total 160% (+0%).
 - **Scaling:** Intellect: hit and burn. Nothing else.
-- **Defences:** Armoured: Armor does not touch it. Nimble: can be dodged, and a dodged bolt does not Ignite; use Pyre. Warded: good, a cheap way to stop the ward refilling. For the hero: nothing.
+- **Defences:** Armoured: Armor does not touch it. Nimble: can be dodged, and a dodged bolt does not Ignite; use Pyre. Veiled: good, a cheap way to stop the veil refilling. For the hero: nothing.
 - **Crit, speed, DoT:** The hit crits. 30% of the damage is burn. Speed matters most here: it is a 0.6 s cast on a 3 s cooldown.
 - **Control:** Standard.
 - **Reads as:** A straight, needle-thin streak, no arc, no burst.
@@ -108,7 +108,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
 - **Does:** The staff butt strikes the floor and a line of fire runs to the cursor, up to 9 m, and opens into a burning patch for 5 s. Radius 3.5 m with a staff, 3.0 m with a wand + focus (the hero kneels and draws the ring with the wand tip). It burns every 0.5 s. On each pulse, if any enemy inside is Ignited, the strongest Ignite is copied, with its remaining time, to every enemy inside that is not burning. Pyre alone does not Ignite. One Pyre at a time. **Rank 3:** a Fireball that bursts inside stokes it: +2 s, once per Pyre.
 - **Numbers:** windup 0.45 s, recovery 0.35 s; contact tick 27 / 54 (staff), 23 / 46 (wand); cooldown 12 s. Burn 225 → 338% SP over 5 s. **Budget:** (100 × 0.80 ÷ 0.70 + 25 × 12) × 0.55 × 1 = 228%; rank 1 total 225% (-1%). Damage counts an enemy that stays the full 5 s.
 - **Scaling:** Intellect: the burn. Nothing else.
-- **Defences:** Armoured, Nimble: both ignored; the ground cannot be dodged. Warded: the best answer, it never lets the ward refill. For the hero: enemies do not avoid it, so it is no wall.
+- **Defences:** Armoured, Nimble: both ignored; the ground cannot be dodged. Veiled: the best answer, it never lets the veil refill. For the hero: enemies do not avoid it, so it is no wall.
 - **Crit, speed, DoT:** All damage over time: no crit. Speed only shortens the cast. Fire's burn talents apply in full.
 - **Control:** Standard. Aimed past 9 m it lands at 9 m.
 - **Reads as:** A flat, ragged pool of low flames, wider than it is high, with a dark centre.
@@ -132,7 +132,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
 - **Does:** The staff head, or the wand tip and the lantern focus, catches fire. For 8 s every spell hit Ignites (60 → 90% SP over 4 s), and your hits deal bonus damage to enemies that are burning. A hit always checks reactions first and Ignites second, so a Lightning spell under Firebrand Overloads the old fire and leaves a new one. **Rank 3:** basic attacks Ignite too, so standing and weaving basics becomes a way to keep a pack lit. Staff: bolts light their whole 1.5 m burst. Wand + focus: one target, more often.
 - **Numbers:** windup 0.20 s, recovery 0.20 s; contact tick 12 / 24 (staff), 11 / 21 (wand); cooldown 20 s. Bonus damage to burning enemies 12 → 25% for 8 s. **Budget:** no direct damage, so no damage budget; a 25% bonus at 55% uptime is worth 6 to 7% beside average level 60 gear; the Ignites add 15 to 22% SP per second on each target.
 - **Scaling:** Intellect: the Ignites. Nothing else.
-- **Defences:** Armoured: from rank 3 even Physical basics carry a burn that ignores Armor. Warded: every spell now holds the ward down. Nimble: a dodged hit does not Ignite. For the hero: nothing.
+- **Defences:** Armoured: from rank 3 even Physical basics carry a burn that ignores Armor. Veiled: every spell now holds the veil down. Nimble: a dodged hit does not Ignite. For the hero: nothing.
 - **Crit, speed, DoT:** Speed gives more hits inside the 8 s. Burn talents apply.
 - **Control:** Standard; needs no aim. Casting it does not interrupt walking for longer than its 0.4 s.
 - **Reads as:** The weapon itself is a torch for 8 s.
@@ -144,7 +144,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
 - **Does:** The hero throws the fire off the staff head, or out of the lantern, to a point up to 10 m away, where it hangs 3 m up for 10 s. Radius 5 m with a staff, 4.3 m with a wand + focus. Everything beneath burns every 0.5 s and is Ignited (40% SP over 4 s) if it is not already. **Beneath it an Ignite does not run down, and neither Overload nor Whin Fire uses it up.** The 2 s burst limit still holds. With Deep Burn, an Overload or Whin Fire beneath the Sun does not start its 3 s wait again, because the Ignite was not used up. When it goes out, normal rules return. It lights the area; the light changes nothing in combat.
 - **Numbers:** windup 0.60 s, recovery 0.50 s; contact tick 36 / 72 (staff), 31 / 62 (wand); cooldown 90 s. Burn 930% SP over 10 s. **Budget:** (100 × 1.10 ÷ 0.70 + 25 × 20 + 15 × 70) × 0.55 × 1 = 939%; rank 1 total 930% (-1%). Its Ignites add about 100% to a target that stays; still inside 15%.
 - **Scaling:** Intellect: all of it. Nothing else.
-- **Defences:** Armoured, Nimble: ignored. Warded: the ward goes down and stays down. For the hero: none, so stand at its edge.
+- **Defences:** Armoured, Nimble: ignored. Veiled: the veil goes down and stays down. For the hero: none, so stand at its edge.
 - **Crit, speed, DoT:** Damage over time: no crit. Speed helps by fitting more Lightning in.
 - **Control:** Standard. Fixed where it is cast.
 - **Reads as:** A disc of fire hanging above the fight with every shadow pointing away from it.
@@ -156,7 +156,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
 - **Does:** A spear of ice, 26 m/s, 12 m, 0.5 m wide, stops at the first enemy. Chills two steps instead of one. It is **heavy**, so on a Frozen enemy it Shatters, and then it flies on through up to two more Frozen enemies. **Rank 3:** it can Freeze. An enemy at 10% or more is taken to 30% and Frozen in the same hit, so Shard, Shard, Fireball is a full Freeze and Shatter on one target. A Shard never Shatters the Freeze it has just made. Staff: thrust from the head. Wand + focus: same shard, quicker cast, which makes the boss timing easier.
 - **Numbers:** windup 0.36 s, recovery 0.30 s; contact tick 22 / 44 (staff), 19 / 37 (wand); cooldown 3 s. Hit 145 → 218% SP. **Budget:** (100 × 0.66 ÷ 0.70 + 25 × 3) × 1 × 0.85 = 144%; rank 1 total 145% (+1%). The rider is the second Chill step.
 - **Scaling:** Intellect: hit and any Shatter. Nothing else.
-- **Defences:** Armoured: Armor does not touch it, and it fills a quarter of a stagger bar. Nimble: heavy, cannot be dodged. Warded: average, it is one hit every 3 s. For the hero: Chill slows enemy attacks by up to 30%.
+- **Defences:** Armoured: Armor does not touch it, and it fills a quarter of a stagger bar. Nimble: heavy, cannot be dodged. Veiled: average, it is one hit every 3 s. For the hero: Chill slows enemy attacks by up to 30%.
 - **Crit, speed, DoT:** Crits well; the Shatter does not crit. No damage over time.
 - **Control:** Standard.
 - **Reads as:** A long, straight, pale spike that sticks in the target and breaks.
@@ -177,7 +177,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
   An enemy that another Frost skill brings to 30% before the ring comes back is Frozen too, and one that walks out in those 0.4 s escapes. **Rank 3:** pressed within 1 s after a Blink, a second ring opens where the Blink began. An enemy is affected by one ring only, the one whose centre is nearer. Blink out of a crowd and Freeze it from 6 m away.
 - **Numbers:** windup 0.35 s, recovery 0.35 s; contact tick 21 / 42 (staff), 18 / 36 (wand); way back tick 45 / 90 (staff), 42 / 84 (wand); cast speed does not shorten the 0.4 s. Cooldown 12 s. Hit 145 → 218% SP. **Budget:** (100 × 0.70 ÷ 0.70 + 25 × 12) × 0.55 × 0.65 = 143%; rank 1 total 145% (+1%). Riders: Freeze (major). One Chill step belongs to every Frost hit; the second is not charged on top, because the Freeze needs it.
 - **Scaling:** Intellect: hit. Nothing else.
-- **Defences:** Armoured: Armor does not touch it. Nimble: ground area, cannot be dodged. Warded: average. For the hero: the strongest protection in the class; a Frozen pack deals nothing for up to 1.5 s. The 0.4 s wait is the price: enemies can still swing in it.
+- **Defences:** Armoured: Armor does not touch it. Nimble: ground area, cannot be dodged. Veiled: average. For the hero: the strongest protection in the class; a Frozen pack deals nothing for up to 1.5 s. The 0.4 s wait is the price: enemies can still swing in it.
 - **Crit, speed, DoT:** Crits; speed shortens the cast made next to enemies, not the ring.
 - **Control:** The rings do not depend on the cursor. Blink goes toward the movement keys in WASD and toward the cursor in click-to-move, so the rank 3 pattern is the same in both: Blink away, press the key.
 - **Reads as:** A thin ring that races out, halts, and snaps back, leaving enemies stiff behind it.
@@ -213,7 +213,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
 - **Does:** A heavy wave of cold leaves the planted weapon, radius 6 m with a staff, 5.1 m with a wand + focus (430% SP, two Chill steps; it Shatters what is already Frozen). Then for 12 s every Shatter throws 3 shards at other enemies within 6 m, 60% SP each, two Chill steps, able to Freeze. With no other enemy near, all three strike the one that Shattered. A Shatter from Black Ice throws them too. For those 12 s normal enemies need only 1 s between Freezes instead of 3 s; rare enemies keep their 4 s and bosses their 6 s.
 - **Numbers:** windup 0.45 s, recovery 0.35 s; contact tick 27 / 54 (staff), 23 / 46 (wand); cooldown 60 s. Hit 430% SP. **Budget:** (100 × 0.80 ÷ 0.70 + 25 × 20 + 15 × 40) × 0.55 × 0.65 = 434%; rank 1 total 430% (-1%). 430% is the wave alone. The shards come only from Shatters, which is what the 35% Freeze rider pays for.
 - **Scaling:** Intellect: wave, shards and Shatters. Nothing else.
-- **Defences:** Armoured: Armor does not touch it. Nimble: the wave cannot be dodged, the shards can. Warded: many small hits, very good. For the hero: a normal pack kept Frozen up to 60% of the time for 12 s.
+- **Defences:** Armoured: Armor does not touch it. Nimble: the wave cannot be dodged, the shards can. Veiled: many small hits, very good. For the hero: a normal pack kept Frozen up to 60% of the time for 12 s.
 - **Crit, speed, DoT:** Wave and shards crit; Shatter does not. Speed matters: more heavy hits in 12 s.
 - **Control:** Standard; centred on the hero.
 - **Reads as:** White ground around the hero, and frozen enemies bursting into flat stars of splinters.
@@ -225,7 +225,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
 - **Does:** A whip of Lightning jumps from the staff head or wand tip to the first enemy on the aim line within 9 m (1.0 m wide), then to up to three more, 4 m per jump, 0.05 s apart, never the same enemy twice. One Shock stack each. If nothing is in line it cracks at full range. Staff: as written. Wand + focus: jumps of 3.4 m. **Rank 3:** the Lash seeks fire: it prefers burning enemies and will jump up to 8 m to one. Light the ones you want hit.
 - **Numbers:** windup 0.30 s, recovery 0.30 s; contact tick 18 / 36 (staff), 16 / 31 (wand); cooldown 4 s. Hit 120 → 180% SP. **Budget:** (100 × 0.60 ÷ 0.70 + 25 × 4) × 0.65 × 1 = 121%; rank 1 total 120% (-1%). Area 0.65: four targets sits between the README's 0.75 for three and 0.55 for five. At 0.75 it would be allowed 139%, but Overload already pays it extra.
 - **Scaling:** Intellect: hit and Overloads. Nothing else.
-- **Defences:** Armoured: Armor does not touch it, small hits included. Nimble: each jump can be dodged; the chain carries on from where that enemy stands. Warded: good follow-up. For the hero: nothing.
+- **Defences:** Armoured: Armor does not touch it, small hits included. Nimble: each jump can be dodged; the chain carries on from where that enemy stands. Veiled: good follow-up. For the hero: nothing.
 - **Crit, speed, DoT:** Four chances to crit, so it feeds Struck Tinder. No travel time beyond the jumps.
 - **Control:** Standard.
 - **Reads as:** One bright crooked line joining enemies like knots on a string.
@@ -237,7 +237,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
 - **Does:** An orb rolls out of the starglass at 3 m/s along the aim line for 3 s (9 m), passing through enemies. Every 0.3 s it strikes everything within 2.0 m (1.7 m with a wand + focus) for a fifth of its damage and one Shock stack, at most 5 strikes per enemy. Walls stop it, and it stays there until its time is up. One Overload per enemy per 2 s, as for any burst. **Rank 3:** press the key again (README, "Second press") to stop it where it is; it then hangs there for the rest of its 3 s. Park it on a boss, in a doorway, or in a Pyre.
 - **Numbers:** windup 0.40 s, recovery 0.35 s; contact tick 24 / 48 (staff), 21 / 41 (wand); cooldown 12 s. Hit 205 → 308% SP. **Budget:** (100 × 0.75 ÷ 0.70 + 25 × 12) × 0.55 × 1 = 224%; rank 1 total 205% (-8%), because Storm led every tree on packs. Damage counts all 5 strikes.
 - **Scaling:** Intellect: hits and Overloads. Nothing else.
-- **Defences:** Armoured: Armor does not touch it. Nimble: strikes can be dodged one by one, so about 80% lands; Static Field is safer. Warded: very good, five hits over 1.5 s. For the hero: nothing, though enemies crossing it arrive Shocked.
+- **Defences:** Armoured: Armor does not touch it. Nimble: strikes can be dodged one by one, so about 80% lands; Static Field is safer. Veiled: very good, five hits over 1.5 s. For the hero: nothing, though enemies crossing it arrive Shocked.
 - **Crit, speed, DoT:** Five chances to crit per enemy: the best source for Struck Tinder. Speed does not change the orb, as with all travel.
 - **Control:** Second press needs no aim and never moves the hero, so in click-to-move it does not clear a held walk.
 - **Reads as:** A calm, round, white-violet orb with threads to everything near it.
@@ -261,7 +261,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
 - **Does:** The planted staff, or the wand tip, sends Lightning along the floor to a circle up to 9 m away: radius 4 m with a staff, 3.4 m with a wand + focus, 5 s. Every enemy inside is held at 3 Shock stacks (15% bonus damage taken, added to Wither and other such effects) and struck once per second, the first time at once. Stacks last their normal 3 s after leaving. **Rank 3:** an enemy that walks out while at 3 stacks is Stunned for 0.4 s, once per Field, so the edge works as a fence. Knockback out of it does not Stun.
 - **Numbers:** windup 0.40 s, recovery 0.30 s; contact tick 24 / 48 (staff), 21 / 41 (wand); cooldown 14 s. Hit 160 → 240% SP. **Budget:** (100 × 0.70 ÷ 0.70 + 25 × 14) × 0.55 × 0.65 = 161%; rank 1 total 160% (-1%). Rider: party-sized debuff. The damage is low because the Shock is the point.
 - **Scaling:** Intellect: hits. The Shock is fixed at 15%.
-- **Defences:** Armoured: Armor does not touch it, and Shock also raises the Physical basics that Armor does cut. Nimble: ground area, cannot be dodged, and the stacks are certain. Warded: five hits, good. For the hero: the fence buys distance.
+- **Defences:** Armoured: Armor does not touch it, and Shock also raises the Physical basics that Armor does cut. Nimble: ground area, cannot be dodged, and the stacks are certain. Veiled: five hits, good. For the hero: the fence buys distance.
 - **Crit, speed, DoT:** Hits crit, once a second. Shock multiplies crits and burns alike.
 - **Control:** Standard. Aimed past 9 m it lands at 9 m.
 - **Reads as:** A flat circle with a bright crackling rim and a nearly empty middle.
@@ -273,7 +273,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
 - **Does:** The starglass in the staff or lantern flares and calls down its kin. A white point marks the spot, up to 10 m away; the shard lands 0.6 s after the cast ends and hits everything in 4.5 m (3.8 m with a wand + focus). It is **heavy** Lightning: it Shatters Frozen enemies and Overloads burning ones. **Enemies at 3 Shock stacks count as burning for Starfall,** so a Storm Mage needs no fire. An enemy can take one Shatter and one Overload from it. Cancelling the windup with Blink refunds it; once released it falls even if the hero moves.
 - **Numbers:** windup 0.70 s, recovery 0.50 s; contact tick 42 / 84 (staff), 36 / 72 (wand); cooldown 90 s. Hit 850% SP. Lands 1.30 s after the press (staff), 1.20 s (wand). **Budget:** (100 × 1.20 ÷ 0.70 + 25 × 20 + 15 × 70) × 0.55 × 1 = 947%; rank 1 total 850% (-10%). Left 10% low on purpose: the Overload it is built to cause adds 150%.
 - **Scaling:** Intellect: everything. Nothing else.
-- **Defences:** Armoured: Armor does not touch it. Nimble: cannot be dodged. Warded: breaks any ward in one blow. For the hero: nothing; the 0.6 s fall is time to Blink away.
+- **Defences:** Armoured: Armor does not touch it. Nimble: cannot be dodged. Veiled: breaks any veil in one blow. For the hero: nothing; the 0.6 s fall is time to Blink away.
 - **Crit, speed, DoT:** One hit, so crit is all or nothing. Speed shortens the cast, not the fall.
 - **Control:** Standard. The spot is fixed at the press.
 - **Reads as:** A single vertical streak out of the dark, then a flat white flash.
