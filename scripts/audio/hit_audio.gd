@@ -4,7 +4,9 @@ extends Node3D
 ##
 ## Feed it from Gameplay's hit signal through on_hit_landed(). Each hit is
 ## built from layers: the weight layer ("hit_light", "hit_medium",
-## "hit_heavy") plus "hit_crit" and "hit_kill" when they apply. Each sound
+## "hit_heavy") plus "hit_crit" and "hit_kill" when they apply. A hit that
+## names its weapon plays "impact_<weapon>" instead of the weight layer, when
+## that sound exists. AnimationSoundBridge plays through the same pools. Each sound
 ## key has a small pool of 3D players capped at max_voices_per_sound; when
 ## the pool is full the voice that started longest ago is reused, so a crowd
 ## never piles up and the newest impact is never the one cut.
@@ -12,17 +14,27 @@ extends Node3D
 ## Gameplay's AttackData.weight enum order (LIGHT, MEDIUM, HEAVY).
 const WEIGHTS: Array[StringName] = [&"light", &"medium", &"heavy"]
 
+## Voices run after everything that may play a sound in a tick, so the sound
+## starts in that same tick instead of the next one.
+const VOICE_PRIORITY := 1000
+
+## Seconds in which a sound that is cut short fades out: too short to hear as
+## a tail, long enough not to click. PROPOSED (Design, PR 154).
+const CUT_FADE := 0.05
+
 ## Sound key to stream, usually an AudioStreamRandomizer from AudioMix.
 @export var sounds: Dictionary = {}
 ## Most voices one sound key may play at once.
 @export var max_voices_per_sound: int = 4
 ## Bus the players send to.
 @export var bus: StringName = AudioMix.COMBAT
-## Distance in metres at which a voice plays at full volume. Kept large so a
-## hit 15-25 m from the isometric camera is not 6-9 dB quieter.
-@export var unit_size: float = 25.0
-## Beyond this distance a voice is silent (0 would mean never).
-@export var max_distance: float = 60.0
+## Distance in metres at which a voice plays at full volume. The orthographic
+## game camera sits 40 m back at any zoom, so depth on screen must not turn a
+## sound down: this keeps 34 to 46 m within about 3 dB.
+@export var unit_size: float = 40.0
+## Beyond this distance a voice is silent. Godot also fades linearly towards
+## it, so it stays far beyond the camera (60 m cost 12 dB at 40 m).
+@export var max_distance: float = 400.0
 ## Distance low-pass cutoff. Godot's 5 kHz default strips the transient that
 ## carries a hit with 0 ms hit-stop, so it stays fully open.
 @export var attenuation_cutoff_hz: float = 20500.0
@@ -30,6 +42,8 @@ const WEIGHTS: Array[StringName] = [&"light", &"medium", &"heavy"]
 ## Sound key to its players, kept in start order: the front started
 ## longest ago, the back most recently.
 var _pools: Dictionary = {}
+## Voice to the tween that is fading it out.
+var _fades: Dictionary = {}
 
 
 ## Weight name for an event weight given as Gameplay's int enum or as a
@@ -51,21 +65,37 @@ static func hit_layers(weight: StringName, is_crit: bool, is_kill: bool) -> Arra
 	return layers
 
 
-## Entry point for the hit signal. Reads "weight", "position", "crit" and
-## "kill" from the event. Returns how many layers started.
+## Entry point for the hit signal. Reads "weight", "position", "crit", "kill"
+## and the optional "weapon" from the event. Returns how many layers started.
 func on_hit_landed(event: Dictionary) -> int:
 	var weight := weight_name(event.get("weight", &"light"))
 	var at: Vector3 = event.get("position", global_position if is_inside_tree() else Vector3.ZERO)
 	var started := 0
-	for key in hit_layers(weight, bool(event.get("crit", false)), bool(event.get("kill", false))):
+	var layers := hit_layers(weight, bool(event.get("crit", false)), bool(event.get("kill", false)))
+	var impact := StringName("impact_%s" % event.get("weapon", ""))
+	if sounds.get(impact) != null:
+		layers[0] = impact
+	for key in layers:
 		if play(key, at) != null:
 			started += 1
 	return started
 
 
+## Creates voices ahead of time for every key, so the first hit does not pay
+## for adding nodes to the scene.
+func prewarm(voices_per_sound: int = 2) -> void:
+	for key: StringName in sounds:
+		if sounds[key] == null:
+			continue
+		var pool: Array = _pools.get_or_add(key, [])
+		while pool.size() < clampi(voices_per_sound, 0, max_voices_per_sound):
+			pool.append(_add_voice(key, pool.size()))
+			pool[-1].stream = sounds[key]
+
+
 ## Plays one sound key at a world position. Returns the player used, or
 ## null when the key has no stream.
-func play(key: StringName, at: Vector3) -> AudioStreamPlayer3D:
+func play(key: StringName, at: Vector3, pitch: float = 1.0) -> AudioStreamPlayer3D:
 	var stream: AudioStream = sounds.get(key)
 	if stream == null:
 		return null
@@ -74,8 +104,22 @@ func play(key: StringName, at: Vector3) -> AudioStreamPlayer3D:
 		player.global_position = at
 	else:
 		player.position = at
+	player.pitch_scale = pitch
 	player.play()
 	return player
+
+
+## Fades a playing voice out and stops it. It is free for reuse at once.
+func fade_out(voice: AudioStreamPlayer3D, seconds: float = CUT_FADE) -> void:
+	if not voice.is_inside_tree():
+		voice.stop()
+		return
+	_end_fade(voice)
+	var fade := voice.create_tween()
+	fade.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	fade.tween_property(voice, ^"volume_linear", 0.0, seconds)
+	fade.tween_callback(voice.stop)
+	_fades[voice] = fade
 
 
 ## Number of players created for a key (never above max_voices_per_sound).
@@ -92,20 +136,37 @@ func _take_voice(key: StringName, stream: AudioStream) -> AudioStreamPlayer3D:
 			player = candidate
 			break
 	if player == null and pool.size() < maxi(max_voices_per_sound, 1):
-		player = AudioStreamPlayer3D.new()
-		player.name = "%s_%d" % [key, pool.size()]
-		player.bus = bus
-		player.unit_size = unit_size
-		player.max_distance = max_distance
-		player.attenuation_filter_cutoff_hz = attenuation_cutoff_hz
-		add_child(player)
+		player = _add_voice(key, pool.size())
 	elif player == null:
 		# Pool full and all busy: steal the voice that started longest ago.
 		player = pool[0]
 		player.stop()
+	_end_fade(player)
 	# Set every time so a swapped sounds[key] is heard on pooled voices too.
 	player.stream = stream
 	# Move the voice to the back so the pool stays in start order.
 	pool.erase(player)
 	pool.append(player)
+	return player
+
+
+func _end_fade(voice: AudioStreamPlayer3D) -> void:
+	if _fades.has(voice):
+		(_fades[voice] as Tween).kill()
+		_fades.erase(voice)
+		voice.volume_db = 0.0
+
+
+func _add_voice(key: StringName, index: int) -> AudioStreamPlayer3D:
+	var player := AudioStreamPlayer3D.new()
+	player.name = "%s_%d" % [key, index]
+	player.bus = bus
+	player.unit_size = unit_size
+	player.max_distance = max_distance
+	player.attenuation_filter_cutoff_hz = attenuation_cutoff_hz
+	# A 3D voice starts in its own physics step. Being in the tick already,
+	# and last in it, is what makes that the tick play() was called in.
+	player.process_physics_priority = VOICE_PRIORITY
+	player.set_physics_process(true)
+	add_child(player)
 	return player
