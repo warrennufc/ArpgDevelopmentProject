@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="KeyedMove" format=3]
+
+[ext_resource type="Script" path="res://scripts/animation/keyed_move.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/animation/move_track.gd" id="2"]
+
+[sub_resource type="Resource" id="shell_rot"]
+script = ExtResource("2")
+channel = 11
+times = PackedFloat32Array(0, 0.034, 0.085, 0.14, 0.2, 0.3)
+values = PackedVector3Array(0, 0, 0, 4.5, 1.5, 1, -2.6, -1, -0.6, 1.6, 0.5, 0.3, -0.7, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="shell_pos"]
+script = ExtResource("2")
+channel = 10
+times = PackedFloat32Array(0, 0.034, 0.085, 0.13, 0.18, 0.3)
+values = PackedVector3Array(0, 0, 0, 0, 0.022, 0.018, 0, 0, -0.006, 0, 0.008, 0.003, 0, 0, 0, 0, 0, 0)
+
+[resource]
+script = ExtResource("1")
+name = &"hit_light"
+duration = 0.3
+contact_time = -1
+directional = true
+tracks = Array[ExtResource("2")]([SubResource("shell_rot"), SubResource("shell_pos")])
