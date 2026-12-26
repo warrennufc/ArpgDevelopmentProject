@@ -14,7 +14,7 @@ light and sound:
 | Skill | A. Use | B. Motion | C. Landing and linger |
 | --- | --- | --- | --- |
 | Warrior axe swing | Diagonal chop, contact 0.40 s | Ember trail | Heavy hit, 1 m knockback, camera kick |
-| Sundering Strike | Overhead windup with axe-head glow, slam at 0.55 s | Ember trail | 2 m shockwave ring, cracked floor, Stagger 1.5 s |
+| Sundering Strike | Overhead windup with axe-head glow, slam at 0.43 s | Ember trail | 2 m shockwave ring, cracked floor, Stagger 1.5 s |
 | Leap | Crouch, air, slam landing | 5 m arc | Dust ring, cracked floor, 5 px kick |
 | Ranger bow shot | Nock, draw, loose at 0.35 s | Arrow, 28 m/s | Medium hit, thunk |
 | Blast Shot | Long draw with a glint, loose at 0.55 s | Glowing arrow with light | 2 m burst, Bleed 3 s (black ichor drips) |

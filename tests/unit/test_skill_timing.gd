@@ -11,6 +11,9 @@ const BASIC_ATTACKS := {
 	"mage_basic": "mage_staff_basic",
 }
 const DODGES := ["leap", "dash", "blink"]
+## Swing whooshes must peak on the blow: from 50 ms before contact to one frame after.
+const SWING_EARLY := 0.05
+const SWING_LATE := 1.0 / 60.0
 const KITS := ["warrior", "warrior_alt", "ranger", "ranger_alt", "mage", "mage_alt", "sluagh"]
 
 
@@ -50,3 +53,52 @@ func test_every_clip_starts_at_time_zero() -> void:
 					first = minf(first, anim.track_get_key_time(track, 0))
 			assert_true(first < 0.001, "%s %s first key at %.4f s" % [kit, clip, first])
 		model.free()
+
+
+func test_swing_whoosh_peaks_on_contact() -> void:
+	var dir := DirAccess.open(SKILL_DIR)
+	for file in dir.get_files():
+		var skill := load(SKILL_DIR + file) as SkillFx
+		if skill == null or not String(skill.windup_sound).begins_with("swing"):
+			continue
+		for take in range(1, 6):
+			var path := "res://assets/audio/sfx/%s_%d.wav" % [skill.windup_sound, take]
+			if not FileAccess.file_exists(path):
+				continue
+			var peak := skill.windup_sound_at + _loudest_at(path)
+			assert_true(
+				(
+					peak >= skill.contact_time - SWING_EARLY
+					and peak <= skill.contact_time + SWING_LATE
+				),
+				(
+					"%s: %s take %d peaks at %.3f s, contact %.3f s"
+					% [skill.id, skill.windup_sound, take, peak, skill.contact_time]
+				)
+			)
+
+
+## Seconds into a 16-bit PCM wav where its 10 ms loudness peaks.
+func _loudest_at(path: String) -> float:
+	var bytes := FileAccess.get_file_as_bytes(path)
+	var rate := bytes.decode_u32(24)
+	var channels := bytes.decode_u16(22)
+	var at := 12
+	while at + 8 <= bytes.size() and bytes.slice(at, at + 4).get_string_from_ascii() != "data":
+		at += 8 + bytes.decode_u32(at + 4)
+	var start := at + 8
+	var frames := int(bytes.decode_u32(at + 4) / (2 * channels))
+	var window := int(rate * 0.01)
+	var energy := 0.0
+	var best := 0.0
+	var best_frame := 0
+	for i in frames:
+		var v := float(bytes.decode_s16(start + i * 2 * channels))
+		energy += v * v
+		if i >= window:
+			var old := float(bytes.decode_s16(start + (i - window) * 2 * channels))
+			energy -= old * old
+		if energy > best:
+			best = energy
+			best_frame = i - window / 2
+	return float(best_frame) / rate
