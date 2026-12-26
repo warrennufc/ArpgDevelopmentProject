@@ -704,7 +704,7 @@ HOLD_TUNE = {
     "warrior": {"shift": {"MainHand_Sparth": [-0.0085, 0.0358, 0.009], "off_hand": [-0.0085, -0.0006, -0.0166]},
                 "relax": {"swing_cost": 0.3, "swing_move": 3, "swing_range": 60, "Left": {"move": 1.5}},
                 "run": {"relax": {"swing_cost": 0.3, "swing_move": 3, "swing_range": 60, "Left": {"move": 4}}}},
-    # one-handed axe: arm 10 deg out (M 21 Dec 12:00); hanging vs forward carry waits on M's choice
+    # one-handed axe: arm 10 deg out (M 21 Dec 12:00); carried forward, fist closed (M 26 Dec)
     "warrior_alt": {"open": {"right": {"abduct": 10}},
                   "straight": ["Right"],
                   "straight_tune": {"swing_cost": 1.0, "move": 1.0},
