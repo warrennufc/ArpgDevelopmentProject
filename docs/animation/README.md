@@ -107,7 +107,9 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [
 - `events()` gives each named moment in seconds from the press. `invulnerable_start` and `invulnerable_end` are 0 to 0.25 for Dash and 0 to 0.167 for Blink (its end is the `appear` moment). Leap has none.
 - A moment falls on tick `ceil(seconds x tick rate - 0.001)`, counting the tick that reads the press as tick 1. A plain `>=` on the seconds makes Blink one tick late, because its times are sixths of a second. At 60 / 120 Hz Blink vanishes on tick 9 / 18, appears on 10 / 20 and can move again on 16 / 32; the full list is on issue #17. `HeroDodge` allows 0.0001 s for the same reason, so the drawn hero keeps the same ticks.
 - From `cancel_from()` on, a held move key ends the dodge. The hero then builds up its run from zero speed (spec 0001).
+- On the tick Blink moves the capsule, call `reset_physics_interpolation()` on it, after setting the new position (PROPOSED by Design). With physics interpolation on (#107), Godot otherwise draws the hero, and a camera that follows him, sliding across the whole jump for one tick. Calling it before the move changes nothing: measured in Godot 4.8 with a 6 m jump at 60 Hz, the body was still drawn at 1.5, 3 and 4.5 m.
 - Use the `dodge_event` signal and `can_cancel()` for looks and sound only.
+- Start Blink's sound and effects from `dodge_event`, never by watching `is_hidden()` (PROPOSED by Design). He is hidden for only 1/60 s, so many Blinks never draw a hidden frame, while the signal comes once every time.
 
 ## Keyed clips on the captured base
 
