@@ -1,11 +1,13 @@
 # Agent roster and groundwork tasks
 
-The seven department agents run every 4 hours, staggered, and the Producer runs daily. Two advisory agents support them: the Researcher (twice a week) and Inspiration (daily). Each one can hand focused jobs to its own sub-agents, defined in [`.claude/agents/`](../../.claude/agents/) and named `<department>-<job>`. A department agent uses only its own sub-agents, except that any agent may use `qa-test-writer` for tests.
+The Game Director and Technical Director lead the departments and run twice a day (see [directors.md](directors.md)). The department agents run every 4 hours, staggered, and the Producer runs daily. Two advisory agents support them: the Researcher (twice a week) and Inspiration (daily). Each one can hand focused jobs to its own sub-agents, defined in [`.claude/agents/`](../../.claude/agents/) and named `<department>-<job>`. A department agent uses only its own sub-agents, except that any agent may use `qa-test-writer` for tests.
 
 ## Roster
 
 | Agent | Runs (Copenhagen) | Sub-agents | Groundwork tasks for the Alpha |
 | --- | --- | --- | --- |
+| Game Director | 09:29 and 21:29 daily | `game-director-reviewer` | Direction note for the current priority; review every Animation, Art, Design, Audio and Gameplay PR after QA's pass; rank the PR queue for M |
+| Technical Director | 10:11 and 22:11 daily | `technical-director-reviewer` | Technical standards and frame budget; review every code, tool, shader and pipeline PR after QA's pass; one cross-department technical risk per run |
 | Producer | 07:43 daily | `producer-issue-planner`, `producer-digest-writer` | Keep the Alpha issue list current; turn each merged spec into build issues; post the daily digest; cut scope if the 2027-01-01 date is at risk |
 | Design | every 4 h from 00:41 | `design-spec-writer`, `design-balance-analyst`, `design-spec-reviewer` | Specs #3 movement and camera, #4 basic attack and hit feedback, #5 one starter skill per class, #6 test mobs, #7 life, Stamina and regeneration, #8 loot and XP, #16 local save and load; sign off build PRs |
 | Story | every 4 h from 01:13 | `story-lore-writer`, `story-continuity-checker` | #15 naming and tone guide for skills and items; then one class history per run (Warrior, Ranger, Wizard) |
@@ -30,4 +32,4 @@ The seven department agents run every 4 hours, staggered, and the Producer runs 
 
 - A sub-agent does one job and returns a short summary; the department agent opens the PR and writes the status comment.
 - Sub-agents follow the same rules as their department: stay in its folders, never merge, never weaken tests, keep everything original.
-- Reviews (`design-spec-reviewer`, `qa-pr-reviewer`) only comment; they never approve or merge.
+- Reviews (`design-spec-reviewer`, `qa-pr-reviewer`, `game-director-reviewer`, `technical-director-reviewer`) only comment; they never approve or merge.

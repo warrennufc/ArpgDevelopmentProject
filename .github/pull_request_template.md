@@ -1,6 +1,6 @@
 ## Department
 
-<!-- One of: Producer, Design, Story, Gameplay, World & Levels, Art, Audio, QA & Build, Animation & Motion, Inspiration, Research -->
+<!-- One of: Game Director, Technical Director, Producer, Design, Story, Gameplay, World & Levels, Art, Audio, QA & Build, Animation & Motion, Inspiration, Research -->
 
 ## What this changes
 
@@ -22,6 +22,7 @@
 - Department bar: <!-- how each line of your department's bar was checked -->
 - Placeholders: <!-- none, or PLACEHOLDER: what, tracked in issue # -->
 - QA sign-off: pending
+- Director review: pending <!-- Game Director and/or Technical Director, see docs/production/directors.md -->
 
 ## Checklist
 

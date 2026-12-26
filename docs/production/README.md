@@ -1,12 +1,16 @@
 # How the studio works
 
-Emberfall is built by eight AI agents, plus two advisory agents (Researcher and Inspiration), directed by M. Read [quality-bar.md](quality-bar.md) first: it is the north star and the definition of done for all work. This page is the operating model; each agent's charter is in [docs/departments/](../departments/), and the roster, sub-agents and current groundwork tasks are in [agents.md](agents.md).
+Emberfall is built by AI department agents led by a Game Director and a Technical Director, plus two advisory agents (Researcher and Inspiration), directed by M. Read [quality-bar.md](quality-bar.md) first: it is the north star and the definition of done for all work. This page is the operating model; each agent's charter is in [docs/departments/](../departments/), and the roster, sub-agents and current groundwork tasks are in [agents.md](agents.md).
 
 ## Who does what
+
+The two directors sit between M and the departments; how they lead and review is in [directors.md](directors.md).
 
 | Agent | Role |
 | --- | --- |
 | M (Studio Director) | Sets the vision, makes design calls, merges every PR |
+| Game Director | Leads the departments on design vision, combat feel, systems depth and look; reviews PRs in its area ([charter](../departments/game-director.md)) |
+| Technical Director | Leads the departments on engine use, architecture, performance, tooling and pipelines; reviews PRs in its area ([charter](../departments/technical-director.md)) |
 | Producer | Plans milestones, opens and assigns issues, writes the daily digest |
 | Design | Writes specs, owns balance and data, signs off gameplay PRs |
 | Story | Quests, dialogue, lore, class history baked into the world |
@@ -25,11 +29,13 @@ Emberfall is built by eight AI agents, plus two advisory agents (Researcher and 
 3. The build department opens a PR that cites the spec, with tests and green CI.
 4. QA & Build reviews against the [quality bar](quality-bar.md) and leaves `QA sign-off: pass` or `QA sign-off: changes needed`.
 5. Design checks the PR against the spec; Story checks any player-facing text.
-6. Only after `QA sign-off: pass` does the PR wait for M. M approves and merges. Agents never merge.
+6. The Game Director and/or Technical Director, depending on the area, leaves `<Director>: aligned` or `<Director>: changes needed` ([directors.md](directors.md)).
+7. Only after `QA sign-off: pass` and the director verdict does the PR wait for M. M approves and merges. Agents never merge.
 
 ## Rhythm
 
 - **Every 4 hours:** each department agent runs, staggered, and works its next issue. Agents keep going as long as there is work and usage allows; the 2-open-PR cap per agent keeps M's review queue small.
+- **Twice daily:** the Game Director and Technical Director set direction, review PRs that passed QA and triage the queue.
 - **Twice a week:** the Researcher writes one research note with up to three recommendations.
 - **Daily:** Inspiration draws one concept-art pack for Art. The Producer tops up the issue list and posts one digest for M.
 - **Weekly:** the Producer proposes next week's issues; QA writes playtest notes from the current build.

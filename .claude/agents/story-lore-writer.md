@@ -10,4 +10,4 @@ Tone: dark, grim wasteland; the player washes ashore. Write short, concrete text
 
 - Store text as data (`.tres` or JSON under `story/`), never hard-coded in scripts, so it can be localised.
 - Every name, place and line is original. Do not echo names or phrasing from existing games.
-- Class lore (Warrior, Ranger, Wizard) should explain each class's look and its trees: Warrior (Bulwark, Ravager, Warcry), Ranger (classic ranger, rogue, saboteur with traps), Wizard (fire, arcane, frost).
+- Class lore (Warrior, Ranger, Mage; M renamed Wizard to Mage) should explain each class's look and its weapon-based skill trees as Design specs them. Story is on hold except for support work another department asks for.
