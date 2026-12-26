@@ -66,6 +66,36 @@ CAGE_HEAPS = [
 ]
 
 
+# What fills the cave floors (dress: tools/world/levels/barrow_look.gd).
+# Rimstone pools a hand high: [x, y, spread].
+GOURS = [
+    [110, 259.3, 2.9], [84, 255.5, 2.4], [125.5, 247.5, 2.6], [93, 228.8, 2.2],
+    [88, 232.5, 1.9], [98, 291, 2.2],
+]
+# Black heaps under the bats: [x, y, radius].
+ROOSTS = [[142, 183.5, 1.6], [133.5, 236, 1.9], [66, 273, 1.4], [79.5, 134.5, 1.3]]
+# Duckboards over the wet ground, along the route: [x0, y0, x1, y1].
+BOARDS = [
+    [148.5, 221, 140, 230.5], [133, 234.2, 122.5, 235], [115, 233.2, 101, 230.8],
+    [121, 250.8, 109, 254.4], [101, 254.6, 90, 253.8], [83, 251, 74, 259.5],
+    [89, 303.6, 100, 306.2],
+]
+# Things left lying: [kind, x, y, plan yaw]. Casks, jars and crates are solid.
+LITTER = [
+    ["pallet", 61.5, 160.5, 30], ["pallet", 60.3, 163.6, 15], ["pallet", 63, 173.5, 320],
+    ["pallet", 66, 175.8, 300], ["pot", 63.5, 168.5, 40], ["targes", 73.5, 175.8, 80],
+    ["targes", 79, 156, 10], ["cask", 88.5, 171.5, 0], ["cask", 89.4, 170, 40],
+    ["crates", 87, 173.6, 25], ["jars", 122, 189.5, 60], ["pallet", 104, 187.6, 280],
+    ["cask", 64.4, 295.6, 0], ["cask", 63.9, 297, 60], ["jars", 95.2, 307.4, 20],
+    ["jars", 93.6, 309.2, 110], ["crates", 97, 303.8, 330], ["crates", 71, 290, 60],
+    ["chain", 77.5, 305, 200], ["chain", 86.5, 296, 40], ["chain", 73, 301, 300],
+    ["cask", 127, 323, 0], ["cask", 125.9, 321.8, 30], ["targes", 128, 319.5, 0],
+    ["crates", 129.8, 308.8, 20], ["pallet", 133.5, 325.6, 280], ["pot", 147.5, 309.5, 90],
+]
+# Navmesh hole round each solid kind (the same radii as SOLID in barrow_look.gd).
+SOLID = {"cask": 0.42, "jars": 0.55, "crates": 0.75}
+
+
 def rack_circles():
     """Navmesh holes along each cage rack (0.75 m of beam per cage)."""
     out = []
@@ -155,6 +185,8 @@ z = {
         {"name": "spur_foot", "center": [170, 16], "radii": [13, 11], "height": 0.0},
         {"name": "the_pavement", "center": [146, 57], "radii": [20, 13], "height": 1.8},
         {"name": "forecourt", "center": [120, 88], "radii": [19, 12], "height": 3.6},
+        {"name": "beehive_chamber", "center": [79, 132], "radii": [4.2, 3.8], "height": 1.0,
+         "under": True},
         {"name": "robbed_chamber", "center": [91, 118], "radii": [8.5, 7.5], "height": 2.8,
          "under": True},
         {"name": "muster_hall", "center": [75, 165], "radii": [17, 13.5], "height": -3.0,
@@ -184,7 +216,7 @@ z = {
     },
     "chokepoints": [
         {"pos": [107, 103], "label": "barrow passage 2.8 m"},
-        {"pos": [76, 136], "label": "souterrain 2.6 m", "dx": -140},
+        {"pos": [73, 142], "label": "souterrain 2.6 m", "dx": -140},
         {"pos": [148.5, 187.5], "label": "the squeeze 2.4 m"},
         {"pos": [139, 334.5], "label": "lower gate 3.2 m"},
     ],
@@ -194,9 +226,9 @@ z = {
         {"id": "p03_pavement_peist", "pos": [137, 59], "roster": "barrow_peist", "count": 1, "tier": "ambusher", "radius": 1},
         {"id": "p04_lamp_road", "pos": [128, 75], "roster": "lamplighter+unlit_gallowglass", "count": 4, "tier": "normal", "radius": 2},
         {"id": "p05_forecourt", "pos": [114, 88], "roster": "unlit_gallowglass+cairn_kern", "count": 6, "tier": "rare", "radius": 3.5},
-        {"id": "p06_passage_eyes", "pos": [101, 109], "roster": "unlit_gallowglass", "count": 2, "tier": "ambusher", "radius": 0.8},
+        {"id": "p06_passage_eyes", "pos": [99.5, 110.5], "roster": "unlit_gallowglass", "count": 2, "tier": "ambusher", "radius": 0.8},
         {"id": "p07_chamber", "pos": [91, 119], "roster": "lamplighter+unlit_gallowglass", "count": 5, "tier": "normal", "radius": 3},
-        {"id": "p08_souterrain_bats", "pos": [73, 143], "roster": "tunnel_bats", "count": 8, "tier": "normal", "radius": 1},
+        {"id": "p08_souterrain_bats", "pos": [78.5, 132.5], "roster": "tunnel_bats", "count": 8, "tier": "normal", "radius": 2.2},
         {"id": "p09_hall_south", "pos": [70, 164], "roster": "unlit_gallowglass+cairn_kern", "count": 6, "tier": "normal", "radius": 3.5},
         {"id": "p10_constables_guard", "pos": [80, 164], "roster": "unlit_gallowglass", "count": 5, "tier": "rare", "radius": 3},
         {"id": "p11_gallery_dead", "pos": [102, 182], "roster": "unlit_gallowglass", "count": 3, "tier": "ambusher", "radius": 2.5},
@@ -255,6 +287,10 @@ z = {
          "note": "a rack of sparths, half of them taken"},
         {"id": "constable_banner", "pos": [83, 176], "kind": "banner", "block": 0.3,
          "note": "the constable's madder banner under a strip of the court's black"},
+        {"id": "hall_lamp", "pos": [88, 166.5], "kind": "lamp_post", "block": 0.2, "lit": True,
+         "note": "a caged light the constable's guard keep by them"},
+        {"id": "squeeze_lamp", "pos": [137.6, 184.6], "kind": "lamp_post", "block": 0.2, "lit": True,
+         "note": "the last caged light before the squeeze"},
         {"id": "gallery_bier_1", "pos": [98, 185.5], "kind": "bier", "block": 1.3,
          "note": "a dead gallowglass laid out in his mail, never buried"},
         {"id": "gallery_bier_2", "pos": [113, 190], "kind": "bier", "block": 1.3,
@@ -299,6 +335,7 @@ z = {
     "roof_fall": ROOF_FALL,
     "cage_racks": CAGE_RACKS,
     "cage_heaps": CAGE_HEAPS,
+    "cave": {"gours": GOURS, "roosts": ROOSTS, "boards": BOARDS, "litter": LITTER},
     # Spot lights of cold daylight under each hole in the roof:
     # [x, y, height above floor, cone degrees, energy, shape] ("open" is a fallen
     # roof, "crack" a split in it).
@@ -312,6 +349,10 @@ z = {
          "why": "the dying fire by the road"},
         {"pos": [60.5, 167], "height": 1.5, "color": [1.0, 0.5, 0.2], "energy": 3.4, "range": 16,
          "why": "the hold's fire basket in the muster hall"},
+        {"pos": [88.4, 166.1], "height": 1.85, "color": [1.0, 0.62, 0.3], "energy": 3.8, "range": 15,
+         "why": "a caged light by the constable's guard"},
+        {"pos": [138, 184.2], "height": 1.85, "color": [1.0, 0.62, 0.3], "energy": 3.8, "range": 14,
+         "why": "the last caged light before the squeeze"},
         {"pos": [111.4, 181.6], "height": 1.85, "color": [1.0, 0.62, 0.3], "energy": 4.4, "range": 17,
          "why": "a stolen light caged among the biers"},
         {"pos": [162, 210.4], "height": 1.6, "color": [1.0, 0.6, 0.3], "energy": 1.6, "range": 7,
@@ -340,6 +381,7 @@ z = {
         + rack_circles()
         + [[x, y, r] for x, y, _, r in CAGE_HEAPS]
         + [[x, y, 0.35] for x, y, _ in STANDING_TREES]
+        + [[x, y, SOLID[k]] for k, x, y, _ in LITTER if k in SOLID]
     ),
     "plan_blocked_rgb": [46, 44, 46],
     "plan_legend": [
@@ -350,7 +392,7 @@ z = {
     "preview_shots": [
         ["entrance", 171, 10], ["pavement", 147, 56], ["lamp_road", 128, 75],
         ["forecourt", 116, 91], ["barrow_passage", 104, 106], ["robbed_chamber", 91, 117],
-        ["souterrain", 76, 136], ["muster_hall", 73, 164], ["burial_gallery", 108, 185],
+        ["souterrain", 81, 129.5], ["souterrain_foot", 72, 149], ["muster_hall", 73, 164], ["burial_gallery", 108, 185],
         ["squeeze", 148, 187], ["sinkhole_waypoint", 159, 210], ["bat_gallery", 137, 233],
         ["south_shore", 106, 231], ["north_shore", 103, 255], ["flowstone_stair", 69, 270],
         ["cage_store", 82, 301], ["gate_ward", 140, 316], ["lower_gate", 141, 330],

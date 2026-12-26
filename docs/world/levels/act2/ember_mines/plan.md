@@ -49,7 +49,7 @@ The crystal by the door still burns. It fades with depth, and below the wheel ro
 | 4 | Sorting floor, east | cairn_kern + unlit_gallowglass | 6 | normal | Among the ore. |
 | 5 | Sorting floor, north | lamplighter + unlit_gallowglass | 5 | rare | Between the hero and the stope. |
 | 6 | Below the ore heap | barrow_peist | 1 | ambusher | Burrowed in the soft spoil. |
-| 7 | Mouth of the stope | tunnel_bats | 9 | normal | Tight place, nowhere to sidestep. |
+| 7 | Mouth of the stope | tunnel_bats | 9 | normal | Tight place, nowhere to sidestep. Lit by a lamp hung on the stull timbers. |
 | 8 | Sump, near shore | cairn_kern + unlit_gallowglass | 5 | normal | Holds the bridge foot. |
 | 9 | Bridge, far end | unlit_gallowglass | 4 | normal | Waits where the planks end. |
 | 10 | Wheel road | tunnel_bats | 8 | normal | The roost by the last living seam. |
@@ -85,4 +85,4 @@ Terrain, foliage and cave walls are in 40 m chunks, and at most five shadowed la
 
 ## Known gaps
 
-Tracked in issue #185. The main ones: Fergal is a grey shape and nothing runs the fight or locks the exit yet; the concept's light streaming into his mouth is not in the level; the kneelers are simple and the far file is hard to see; the stope and tub road are very dark; the sump is nearly black away from the lamps; the second beacon is not visible; frame rate is unmeasured.
+Tracked in issue #185. The main ones: Fergal is a grey shape and nothing runs the fight or locks the exit yet; the concept's light streaming into his mouth is not in the level; the kneelers are simple and the far file is hard to see; the tub road and the stope past its lamp are very dark; the sump is nearly black away from the lamps; the second beacon is not visible; frame rate is unmeasured.

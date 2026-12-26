@@ -49,21 +49,53 @@ void fragment() {
 	float bare = smoothstep(0.5, 0.62, fbm(p * 0.55 + 12.0)) * under;
 	col = mix(col, mix(rock_dark, rock_light, fine) * (0.7 + 0.5 * grit) * lit, bare * 0.6);
 	col = mix(col, calcite * (0.7 + 0.5 * fine) * lit, smoothstep(0.62, 0.72, fbm(p * 0.8 + 40.0)) * under * 0.45);
-	col *= 1.0 - 0.35 * smoothstep(0.55, 0.75, grit) * under;
+	// Trodden pebbles: small worn stones a shade off the clay, each with a lit
+	// crown and a dark seat, thick in drifts and absent where feet have passed.
+	vec2 cell = p * 3.1;
+	vec2 id = floor(cell);
+	vec2 at = fract(cell) - 0.5 - (vec2(hash(id), hash(id + 5.3)) - 0.5) * 0.5;
+	float size = 0.1 + 0.2 * hash(id + 9.7) + (fine - 0.5) * 0.12;
+	float drift = smoothstep(0.46, 0.66, fbm(p * 0.7 + 25.0)) * under;
+	float peb = (1.0 - smoothstep(size * 0.75, size, length(at))) * step(0.55, hash(id + 2.1)) * drift;
+	float seat = (1.0 - smoothstep(size, size + 0.16, length(at - vec2(0.0, 0.1)))) * step(0.55, hash(id + 2.1)) * drift;
+	col *= 1.0 - 0.18 * seat;
+	col = mix(col, col * (1.15 + 0.5 * hash(id + 4.4)) + rock_light * 0.05 * lit, peb * (1.0 - 1.2 * length(at)));
+	// Drying clay splits into plates beside the standing water.
+	vec2 mud = p * 1.5 + (big - 0.5) * 2.0;
+	vec2 mi = floor(mud);
+	float d1 = 9.0;
+	float d2 = 9.0;
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 g = mi + vec2(float(i), float(j));
+			float d = length(g + vec2(hash(g + 1.7), hash(g + 8.2)) - mud);
+			if (d < d1) {
+				d2 = d1;
+				d1 = d;
+			} else if (d < d2) {
+				d2 = d;
+			}
+		}
+	}
+	float dry = smoothstep(0.47, 0.6, fbm(p * 0.42 + 77.0)) * under * (1.0 - bare) * (1.0 - peb);
+	col *= 1.0 - 0.45 * (1.0 - smoothstep(0.02, 0.07, d2 - d1)) * dry;
 
 	float wet = clamp(COLOR.a + (big - 0.5) * 0.25, 0.0, 1.0);
 	// Standing water in the dips under the roof.
-	float dip = smoothstep(0.6, 0.7, fbm(p * 0.42 + 77.0)) * under * lit;
+	float dip = smoothstep(0.665, 0.715, fbm(p * 0.42 + 77.0) + (fine - 0.5) * 0.03);
+	dip *= under * lit * smoothstep(0.02, 0.15, COLOR.a);
 	wet = max(wet, dip);
 	col = mix(col, col * wet_tint * 0.7, wet * 0.6);
-	col = mix(col, col * 0.6, dip);
+	col = mix(col, vec3(0.03, 0.038, 0.045), dip * 0.75);
 
 	float steep = 1.0 - normalize(v_nrm).y;
 	float face = smoothstep(0.2, 0.4, steep + (big - 0.5) * 0.16) * lit * (1.0 - under * 0.5);
 	col = mix(col, mix(rock_dark, rock_light, fine), face * 0.6);
 
 	ALBEDO = col;
-	ROUGHNESS = mix(mix(0.95, 0.32, wet), 0.16, dip);
+	// So little sky is in frame that still water needs its cold sheen painted in.
+	EMISSION = vec3(0.007, 0.01, 0.015) * dip * (0.5 + big);
+	ROUGHNESS = mix(mix(0.95, 0.4, wet), 0.26, dip);
 	SPECULAR = mix(0.25, 0.5, wet);
 	NORMAL_MAP = normalize(vec3(0.5 + (fine - 0.5) * 0.35, 0.5 + (big - 0.5) * 0.35, 1.0));
 	NORMAL_MAP_DEPTH = 0.7 - 0.4 * dip;

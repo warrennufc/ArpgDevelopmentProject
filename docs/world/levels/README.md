@@ -37,6 +37,8 @@ ZONE_SHOTS=1 ZONE_HOLD=0.4 xvfb-run -a godot --path . --rendering-driver vulkan 
   --write-movie out/f.png res://tools/world/levels/zone_preview.tscn
 ```
 
+Name the stills you want in `ZONE_SHOTS` (`souterrain,muster_hall`, or `name@x@y` for any spot) and set `ZONE_SCALE=0.6` for quick drafts.
+
 `build_zone.gd` is written so other acts can reuse it: its terrain, edge walls, pools, togher planks, navmesh, markers, lighting and atmosphere all come from the JSON. Zone-specific dressing (oaks and bog for Act 3) lives in `_build_foliage` and `_build_props`; add your act's dressing beside it, keyed on the layout, rather than forking the script.
 
 ### Optional layout features
@@ -59,6 +61,7 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 | `mounds` | `[[x, y, radius, height], ...]`: a round heap raised over the `under` floor inside it (a cairn over its chamber) | Barrowdeep |
 | `underground` | Cave settings: `wall` (bank height), `roof` (height of the shadow-only roof that keeps the sun out), `open_hill` `[x, y, r]` (where the hill over the `under` floor stays turf and stone, not black rock), `climate` and `ambient_boxes` `[[x0, y0, x1, y1], ...]` (one reflection probe and one climate box each) | Barrowdeep |
 | `daylight` | `[[x, y, height, half-angle, energy, "open" or "crack"], ...]`: shafts of daylight through the roof, with haze and dust | Barrowdeep |
+| `cave` | Hand-placed cave dressing: `gours` `[x, y, r]` (rimstone pools), `roosts` `[x, y, r]` (bat droppings), `boards` `[x0, y0, x1, y1]` (duckboards), `litter` `[kind, x, y, yaw]` (`cask`, `jars`, `crates`, `pallet`, `targes`, `pot`, `chain`) | Barrowdeep (`barrow_look.gd`) |
 | `pavement`, `flags`, `pillars`, `dripstone`, `roof_fall`, `cage_racks`, `cage_heaps` | Dresser data for Barrowdeep. The layout script puts the solid ones in `obstacles` too | Barrowdeep |
 | `town` | Makes the zone a town: services and folk instead of packs (see "Towns" below) | Hospice of the Last Lantern |
 | `hospice` | Dresser data for the Hospice (`dress_hospice.gd`): the `precinct` people live in, `tents` `[x, y, yaw, cloth]`, `hearths` `[x, y, r]`, `lantern_posts` `[x, y]`, `candles` `[x, y, r, count]`. Put anything that stands on the floor in `obstacles` too | Hospice of the Last Lantern |
@@ -151,6 +154,8 @@ So a zone is **one route from the entrance to the exit**, and the richness goes 
 | Mob density | All mobs per 100 m of route | 18 to 40 |
 
 A zone may set a different limit with a `"linear"` object in its layout (same keys as `LINEAR` in `zone_plan.py`) only with the reason in its `_doc` and Design's sign-off in the PR. The audit of the first four zones against these rules is in [linear-audit.md](linear-audit.md).
+
+`tests/support/zone_route.gd` measures the same on the baked navmesh, where props can close off a pocket that the plan does not know about, and `tests/support/zone_sight.gd` checks that no prop hides a pack (15 % at most) or the hero (4 m of the way at most). Every combat zone's smoke test should call both; Barrowdeep, Slieve Morne and Ember Mines do.
 
 ## Towns
 

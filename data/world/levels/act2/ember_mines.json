@@ -529,13 +529,13 @@
   {
    "id": "p07_stope_bats",
    "pos": [
-    90.5,
-    50
+    90.3,
+    50.2
    ],
    "roster": "tunnel_bats",
    "count": 9,
    "tier": "normal",
-   "radius": 1.0
+   "radius": 1.4
   },
   {
    "id": "p08_sump_shore",
@@ -802,6 +802,16 @@
    "block": 0.2,
    "lit": false,
    "note": "the Lamplighters' stake: from here down, the lights are out"
+  },
+  {
+   "id": "stull_lamp",
+   "pos": [
+    91.2,
+    48.5
+   ],
+   "kind": "hung_lamp",
+   "lit": true,
+   "note": "a miner's cage lamp still burning, hooked on a stull where the stope closes in"
   },
   {
    "id": "stope_lamp",
@@ -1582,6 +1592,22 @@
    "range": 17,
    "why": "the sorters' fire basket",
    "source": "sorting_fire"
+  },
+  {
+   "pos": [
+    91.2,
+    48.5
+   ],
+   "height": 1.95,
+   "color": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "energy": 3.4,
+   "range": 13,
+   "why": "a cage lamp hooked on a stull in the stope",
+   "source": "stull_lamp"
   },
   {
    "pos": [

@@ -1,6 +1,6 @@
 # Barrowdeep (Act 2, zone 2): level plan
 
-Status: PROPOSED, first build. Mob stand-ins, the waypoint stone, slow ground and the interior look are PLACEHOLDER (see the end). Follows the shared zone contract in [../../README.md](../../README.md).
+Status: PROPOSED, second pass: QA fixes and a look pass on the first build (PR 166). Mob stand-ins, the waypoint stone, slow ground and the interior look are PLACEHOLDER (see the end). Follows the shared zone contract in [../../README.md](../../README.md).
 
 ![Barrowdeep top-down plan](plan_layout.png)
 
@@ -34,7 +34,7 @@ Caves are open-topped for the fixed camera: the rock above them is painted black
 | 4 | Forecourt | 38 x 24 m | 3.6 m | The great cairn, the court's gate in its mouth, the carved threshold stone dragged aside, a dying fire. A rare guard. |
 | 5 | Barrow passage | **2.8 m** | 3.6 to 3.0 m | Orthostats either side. Two pairs of eyes in the dark (ambush). |
 | 6 | Robbed chamber | 17 x 15 m | 2.8 m | The roof is gone, so daylight falls in. Two cells: a stone basin, and the old dead swept aside. |
-| 7 | Souterrain | **2.6 m** | 2.6 to -2.4 m | A dry-walled trench down through the hill. Bats. |
+| 7 | Souterrain | **2.6 m** | 2.6 to -2.4 m | A dry-walled trench down through the hill, past a small round beehive chamber where the bats roost. The chamber stands open to the camera, so the fight is in view. |
 | 8 | Muster hall | 34 x 27 m | -3 m | The hold's hall: pillars for cover, fire basket, thrown table, sparth rack, the constable's banner. Two packs. |
 | 9 | Burial gallery | 8 to 9.5 m wide | -3.2 to -5 m | Dead gallowglass on biers, one bier empty. An ambush, then Lamplighters round a stolen light. |
 | 10 | The squeeze | **2.4 m** | -5 to -7.5 m | The tightest place in the zone. Bats just before it. |
@@ -62,7 +62,7 @@ Barrow passage 2.8 m, souterrain 2.6 m, the squeeze 2.4 m, lower gate 3.2 m. All
 | 5 | Forecourt | unlit_gallowglass + cairn_kern | 6 | rare | The guard on the barrow mouth. |
 | 6 | Barrow passage | unlit_gallowglass | 2 | ambusher | Eyes in the dark. |
 | 7 | Robbed chamber | lamplighter + unlit_gallowglass | 5 | normal | Robbing what is left. |
-| 8 | Souterrain | tunnel_bats | 8 | normal | Tunnel habitat, nowhere to sidestep. |
+| 8 | Souterrain, beehive chamber | tunnel_bats | 8 | normal | The roost, in the one place the trench widens. |
 | 9 | Muster hall, west | unlit_gallowglass + cairn_kern | 6 | normal | Between the pillars. |
 | 10 | Muster hall, east | unlit_gallowglass | 5 | rare | The constable's own guard. |
 | 11 | Burial gallery | unlit_gallowglass | 3 | ambusher | They get up among the biers. |
@@ -86,9 +86,28 @@ Barrow passage 2.8 m, souterrain 2.6 m, the squeeze 2.4 m, lower gate 3.2 m. All
 
 Outside it is later than on Slieve Morne: snow, dusk, no fire but one. Frost climate (`data/climate/frost.tres`) covers the zone; the caves have their own boxes at a higher priority (`data/climate/cave.tres`).
 
-Underground there is no sky light. A shadow-only roof keeps the sun out, reflection probes give each cave a low, cold ambient colour, and daylight falls in five places: the robbed chamber and the sinkhole (open holes), and cracks over the muster hall, the north shore and the gate ward. Each shaft carries dust or drips. Every other light has a source on the spot: fire baskets, the Lamplighters' caged lights, the dying fire outside and the waypoint ember (PLACEHOLDER). The test fails if a light has no source near it. Orange appears only in flame.
+Underground there is no sky light. A shadow-only roof keeps the sun out, reflection probes give each cave a low, cold ambient colour, and daylight falls in five places: the robbed chamber and the sinkhole (open holes), and cracks over the muster hall, the north shore and the gate ward. Each shaft carries dust or drips. Every other light has a source on the spot: fire baskets, the Lamplighters' caged lights, the dying fire outside two hung lamps (muster hall, the squeeze) and the waypoint ember (PLACEHOLDER). The test fails if a light has no source near it. Orange appears only in flame.
+
+## Look pass
+
+What changed after QA's review and why, with the first build on the left:
+
+![Before and after](before_after.jpg)
+
+![Concept beside game](concept_vs_game.jpg)
+
+- **Fights in view.** The souterrain bats stood behind the trench wall (67 % of each body hidden) and part of pack 6 behind the passage stones (26 %). Both moved, and the uprights on the camera side are now kerb height. `tests/support/zone_sight.gd` measures every pack: the worst is now 10 % (limit 15 %).
+- **Cairn and pavement.** Rounded grey field stones and irregular limestone clints replace the pale sharp blocks and the square slabs.
+- **Cave floors.** Drying, cracked mud, pebbles, puddles, rimstone pools, duckboards, bat roosts and the garrison's litter break up the wide floors.
+- **Rock.** Flowstone on the walls, softer seepage, a proper brow where the hill meets the dark beside the souterrain, shore stones in clusters instead of a string.
+- **Air.** Snow falls only under open sky.
+
+The dressing is placed by hand in the layout's `cave` block (see the README table).
 
 ## Performance
+
+Draft triangle counts from `zone_preview.gd`, first build to now, before the last two lamps were added: pavement 7.0 to 6.5 million, entrance 4.7 to 4.6, souterrain 4.7 to 4.3, gate ward 2.0 to 1.9. The outdoor views are still heavy.
+
 
 Terrain in 40 m chunks, foliage as one MultiMesh per kind per chunk, cave walls in one mesh per chunk, six reflection probes captured once, five shadowed or projected daylight spots. Frame rate cannot be measured in the cloud renderer; a profiling pass on the minimum-spec PC is still needed.
 
@@ -104,8 +123,8 @@ Tracked in issue #165.
 - No concept art of any interior, so the caves have no agreed target look.
 - Mobs, hero and waypoint stone are the shared stand-ins.
 - 60 fps at 1080p on the minimum-spec PC is not measured.
-- Above ground the zone is lighter and flatter than the concept, and the cairn stones are paler and sharper than its rounded grey ones.
-- The wide cave floors (black water, cage store) are still plain between the props.
-- The dark edge of the rock beside the souterrain is saw-toothed where it meets the turf.
+- Above ground the light is still flatter than the concept, and the cairn stones are now a little rounder than its broken ones.
+- The muster hall paving is one even pattern, the cage heaps read as abstract tangles, and the flowstone stair has dark stretches.
+- The outdoor views draw 4 to 6.5 million triangles.
 - The dugout boat and the dripstone read as simple shapes up close; the small cairns are plainer than the great one.
 - Bats fly in the bestiary; here they are capsules on the ground like every other stand-in.

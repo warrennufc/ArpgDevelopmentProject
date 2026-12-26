@@ -14,6 +14,10 @@ const MAX_DETOUR := 15.0
 const MAX_PACK_GAP := 45.0
 const MAX_OPENING := 60.0
 const MOBS_PER_100M := Vector2(18.0, 40.0)
+## Most of a pack's ground that props may hide from the game camera.
+const MAX_FIGHT_HIDDEN := 0.15
+## Longest stretch of the way through on which something may hide the hero.
+const MAX_HERO_HIDDEN := 4.0
 
 
 func _load_zone() -> Node3D:
@@ -200,22 +204,10 @@ func test_navmesh_joins_spawn_to_waypoint_and_exit() -> void:
 	assert_true(on_mesh.distance_to(spawn) < 1.0, "spawn on the navmesh, got %s" % on_mesh)
 	for target_name in ["Markers/Waypoint", "Markers/Exit"]:
 		var target: Vector3 = zone.get_node(target_name).global_position
-		assert_true(_walk(map, spawn, target) > 0.0, "a path should reach %s" % target_name)
+		assert_true(
+			ZoneRoute.walk(map, spawn, target) > 0.0, "a path should reach %s" % target_name
+		)
 	zone.free()
-
-
-func _walk(map: RID, from: Vector3, to: Vector3) -> float:
-	## Walking distance over the navmesh, or -1 if the path does not reach `to`.
-	var path := NavigationServer3D.map_get_path(map, from, to, true)
-	if path.size() < 2:
-		return -1.0
-	var end := path[path.size() - 1]
-	if Vector2(end.x, end.z).distance_to(Vector2(to.x, to.z)) > 2.0:
-		return -1.0
-	var length := 0.0
-	for i in range(path.size() - 1):
-		length += path[i].distance_to(path[i + 1])
-	return length
 
 
 func test_zone_is_one_way_through() -> void:
@@ -225,14 +217,14 @@ func test_zone_is_one_way_through() -> void:
 	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
 	var exit: Vector3 = zone.get_node("Markers/Exit").global_position
 	var map: RID = await _ready_nav(zone, spawn)
-	var route := _walk(map, spawn, exit)
+	var route := ZoneRoute.walk(map, spawn, exit)
 	assert_true(route > 0.0, "the exit is reachable")
 	var along: Array[float] = []
 	var mobs := 0
 	for pack in zone.get_node("Markers/Packs").get_children():
 		var at: Vector3 = (pack as Node3D).global_position
-		var there := _walk(map, spawn, at)
-		var onward := _walk(map, at, exit)
+		var there := ZoneRoute.walk(map, spawn, at)
+		var onward := ZoneRoute.walk(map, at, exit)
 		assert_true(there > 0.0 and onward > 0.0, "%s is reachable" % pack.name)
 		var detour := (there + onward - route) * 0.5
 		assert_true(detour <= MAX_DETOUR, "%s is %.0f m off the route" % [pack.name, detour])
@@ -249,4 +241,36 @@ func test_zone_is_one_way_through() -> void:
 		density >= MOBS_PER_100M.x and density <= MOBS_PER_100M.y,
 		"%.0f mobs per 100 m of route" % density
 	)
+	var spur := ZoneRoute.deepest_dead_end(zone, map, spawn, exit)
+	assert_true(
+		spur[0] > 0.0 and spur[0] <= MAX_DETOUR, "dead end %.0f m deep at %s" % [spur[0], spur[1]]
+	)
+	zone.free()
+
+
+func test_no_prop_hides_a_fight() -> void:
+	## Rays from each pack's ground toward the camera (QA on PR 166: a wall hid
+	## two thirds of the bats in the souterrain).
+	var zone := _load_zone()
+	await tree.physics_frame  # until then a node has no global transform
+	var sight := ZoneSight.new(zone)
+	assert_true(sight.walls.size() > 20, "the props' meshes are there")
+	for pack in zone.get_node("Markers/Packs").get_children():
+		var radius: float = maxf(pack.get_meta("radius", 0.0), 1.0)
+		var share := sight.hidden_share((pack as Node3D).global_position, Vector2(radius, radius))
+		assert_true(
+			share <= MAX_FIGHT_HIDDEN, "props hide %.0f%% of %s" % [100.0 * share, pack.name]
+		)
+	zone.free()
+
+
+func test_the_hero_stays_in_view_on_the_way_through() -> void:
+	var zone := _load_zone()
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	var exit: Vector3 = zone.get_node("Markers/Exit").global_position
+	var map: RID = await _ready_nav(zone, spawn)
+	var path := NavigationServer3D.map_get_path(map, spawn, exit, true)
+	assert_true(path.size() > 2, "there is a way through to look along")
+	var loss := ZoneSight.new(zone).longest_loss(path)
+	assert_true(loss[0] <= MAX_HERO_HIDDEN, "the hero is lost from view for %.1f m at %s" % loss)
 	zone.free()

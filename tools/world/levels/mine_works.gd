@@ -49,6 +49,8 @@ func landmark(holder: Node, lm: Dictionary) -> bool:
 			_iron_door(holder, id, x, y)
 		"living_seam":
 			_living_seam(holder, id, x, y)
+		"hung_lamp":
+			_hung_lamp(holder, id, x, y)
 		"miners_bench":
 			_miners_bench(holder, id, x, y)
 		"windlass":
@@ -362,6 +364,19 @@ func _living_seam(holder: Node, id: String, x: float, y: float) -> void:
 
 
 # --- the shift's things --------------------------------------------------------------
+
+
+func _hung_lamp(holder: Node, id: String, x: float, y: float) -> void:
+	## A cage lamp on a short chain from the stull above it, clear of every head.
+	var iron: SurfaceTool = d._tool()
+	var glow: SurfaceTool = d._tool()
+	_tube(iron, [Vector3(0, 2.75, 0), Vector3(0, 2.4, 0)], [0.016, 0.016], d.IRON, 4)
+	d.bk.cage(iron, glow, Vector3(0, 2.4, 0), 1.0, Basis())
+	var node: Node3D = d._put(holder, id, iron, d._metal(), d._xf(x, y, 0.0))
+	var flame: MeshInstance3D = d._part(node, glow, d._ember_mat(), "%s_flame" % id, "Flame")
+	# The light sits inside the cage: its bars would stripe the whole stope.
+	for mi in [node.get_node("Mesh"), flame]:
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _miners_bench(holder: Node, id: String, x: float, y: float) -> void:
