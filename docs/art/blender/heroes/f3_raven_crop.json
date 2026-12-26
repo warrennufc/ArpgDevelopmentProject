@@ -1,0 +1,88 @@
+{
+ "sex": "female",
+ "name": "Raven-haired, cropped",
+ "targets": [
+  [
+   "macrodetails/caucasian-female-young",
+   1.0
+  ],
+  [
+   "macrodetails/universal-female-young-maxmuscle-minweight",
+   0.7
+  ],
+  [
+   "macrodetails/universal-female-young-averagemuscle-minweight",
+   0.3
+  ]
+ ],
+ "height": 1.76,
+ "face": [
+  [
+   "head/head-square",
+   0.1
+  ],
+  [
+   "cheek/l-cheek-bones-incr",
+   0.35
+  ],
+  [
+   "cheek/r-cheek-bones-incr",
+   0.35
+  ],
+  [
+   "cheek/l-cheek-inner-decr",
+   0.15
+  ],
+  [
+   "cheek/r-cheek-inner-decr",
+   0.15
+  ],
+  [
+   "chin/chin-prominent-incr",
+   0.2
+  ],
+  [
+   "eyebrows/eyebrows-angle-down",
+   0.15
+  ],
+  [
+   "nose/nose-hump-incr",
+   0.12
+  ]
+ ],
+ "hair": "crop",
+ "hairline": 0.02,
+ "hair_col": [
+  0.022,
+  0.018,
+  0.016
+ ],
+ "hair_paint": [
+  48,
+  38,
+  32
+ ],
+ "brow_paint": [
+  32,
+  24,
+  20
+ ],
+ "iris": [
+  0.28,
+  0.18,
+  0.1
+ ],
+ "skin_mul": [
+  0.93,
+  0.9,
+  0.86
+ ],
+ "stubble": 0.0,
+ "lip_tint": 0.1,
+ "marks": true,
+ "melanin": [
+  0.97,
+  0.2
+ ],
+ "sides": "low"
+}

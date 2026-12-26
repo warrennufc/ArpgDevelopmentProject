@@ -1,0 +1,93 @@
+{
+ "sex": "female",
+ "name": "Fair-haired, high tail",
+ "targets": [
+  [
+   "macrodetails/caucasian-female-young",
+   1.0
+  ],
+  [
+   "macrodetails/universal-female-young-averagemuscle-averageweight",
+   0.3
+  ],
+  [
+   "macrodetails/universal-female-young-maxmuscle-averageweight",
+   0.3
+  ],
+  [
+   "macrodetails/universal-female-young-maxmuscle-minweight",
+   0.4
+  ]
+ ],
+ "height": 1.71,
+ "face": [
+  [
+   "head/head-age-decr",
+   0.15
+  ],
+  [
+   "head/head-oval",
+   0.2
+  ],
+  [
+   "nose/nose-scale-vert-decr",
+   0.1
+  ],
+  [
+   "nose/nose-point-up",
+   0.1
+  ],
+  [
+   "mouth/mouth-cupidsbow-incr",
+   0.2
+  ],
+  [
+   "mouth/mouth-lowerlip-volume-incr",
+   0.15
+  ],
+  [
+   "eyes/l-eye-scale-incr",
+   0.1
+  ],
+  [
+   "eyes/r-eye-scale-incr",
+   0.1
+  ],
+  [
+   "chin/chin-width-decr",
+   0.1
+  ]
+ ],
+ "hair": "ponytail",
+ "tie_h": 0.62,
+ "tail": 0.3,
+ "hair_col": [
+  0.26,
+  0.18,
+  0.09
+ ],
+ "hair_paint": [
+  180,
+  146,
+  104
+ ],
+ "brow_paint": [
+  130,
+  98,
+  70
+ ],
+ "iris": [
+  0.36,
+  0.5,
+  0.66
+ ],
+ "stubble": 0.0,
+ "lip_tint": 0.2,
+ "marks": false,
+ "melanin": [
+  0.25,
+  0.4
+ ],
+ "sides": "low",
+ "hairline": 0.034
+}

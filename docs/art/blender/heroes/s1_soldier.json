@@ -1,0 +1,181 @@
+{
+ "sex": "male",
+ "name": "Rugged soldier A (30s, dark brown, collar-length)",
+ "height": 1.85,
+ "targets": [
+  [
+   "macrodetails/caucasian-male-young",
+   1.0
+  ],
+  [
+   "macrodetails/universal-male-young-maxmuscle-averageweight",
+   0.75
+  ],
+  [
+   "macrodetails/universal-male-young-averagemuscle-averageweight",
+   0.25
+  ]
+ ],
+ "face": [
+  [
+   "head/head-age-incr",
+   0.3
+  ],
+  [
+   "head/head-square",
+   0.4
+  ],
+  [
+   "head/head-scale-horiz-incr",
+   0.1
+  ],
+  [
+   "forehead/forehead-trans-forward",
+   0.15
+  ],
+  [
+   "eyebrows/eyebrows-trans-forward",
+   0.35
+  ],
+  [
+   "eyebrows/eyebrows-trans-down",
+   0.3
+  ],
+  [
+   "eyebrows/eyebrows-angle-down",
+   0.15
+  ],
+  [
+   "eyes/l-eye-height2-decr",
+   0.3
+  ],
+  [
+   "eyes/r-eye-height2-decr",
+   0.3
+  ],
+  [
+   "eyes/l-eye-eyefold-down",
+   0.25
+  ],
+  [
+   "eyes/r-eye-eyefold-down",
+   0.25
+  ],
+  [
+   "eyes/l-eye-scale-decr",
+   0.1
+  ],
+  [
+   "eyes/r-eye-scale-decr",
+   0.1
+  ],
+  [
+   "chin/chin-width-incr",
+   0.4
+  ],
+  [
+   "chin/chin-bones-incr",
+   0.35
+  ],
+  [
+   "chin/chin-prominent-incr",
+   0.2
+  ],
+  [
+   "chin/chin-height-incr",
+   0.1
+  ],
+  [
+   "nose/nose-hump-incr",
+   0.15
+  ],
+  [
+   "nose/nose-point-width-decr",
+   0.3
+  ],
+  [
+   "nose/nose-width2-decr",
+   0.15
+  ],
+  [
+   "nose/nose-scale-vert-incr",
+   0.1
+  ],
+  [
+   "cheek/l-cheek-bones-incr",
+   0.3
+  ],
+  [
+   "cheek/r-cheek-bones-incr",
+   0.3
+  ],
+  [
+   "cheek/l-cheek-inner-decr",
+   0.25
+  ],
+  [
+   "cheek/r-cheek-inner-decr",
+   0.25
+  ],
+  [
+   "mouth/mouth-upperlip-volume-decr",
+   0.15
+  ],
+  [
+   "mouth/mouth-angles-down",
+   0.06
+  ],
+  [
+   "neck/neck-scale-horiz-incr",
+   0.45
+  ],
+  [
+   "neck/neck-scale-depth-incr",
+   0.2
+  ]
+ ],
+ "hair": "loose",
+ "length": 0.18,
+ "part": 0.012,
+ "sides": "low",
+ "hair_col": [
+  0.045,
+  0.032,
+  0.023
+ ],
+ "hair_paint": [
+  66,
+  50,
+  40
+ ],
+ "brow_paint": [
+  72,
+  56,
+  46
+ ],
+ "melanin": [
+  0.8,
+  0.3
+ ],
+ "hair_random": 0.2,
+ "iris": [
+  0.3,
+  0.36,
+  0.4
+ ],
+ "skin_mul": [
+  0.93,
+  0.92,
+  0.92
+ ],
+ "stubble": 0.22,
+ "beard_strands": "stubble",
+ "beard_len": [
+  0.0025,
+  0.005
+ ],
+ "beard_count": 34000,
+ "brow_count": 800,
+ "lash_count": 110,
+ "marks": true
+}

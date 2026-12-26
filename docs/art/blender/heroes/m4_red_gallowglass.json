@@ -1,0 +1,77 @@
+{
+ "sex": "male",
+ "name": "Red-haired, long tail",
+ "targets": [
+  [
+   "macrodetails/caucasian-male-young",
+   1.0
+  ],
+  [
+   "macrodetails/universal-male-young-maxmuscle-averageweight",
+   0.8
+  ],
+  [
+   "macrodetails/universal-male-young-averagemuscle-averageweight",
+   0.2
+  ]
+ ],
+ "height": 1.88,
+ "face": [
+  [
+   "head/head-square",
+   0.25
+  ],
+  [
+   "chin/chin-width-incr",
+   0.25
+  ],
+  [
+   "chin/chin-bones-incr",
+   0.2
+  ],
+  [
+   "nose/nose-width1-incr",
+   0.15
+  ],
+  [
+   "neck/neck-scale-horiz-incr",
+   0.25
+  ],
+  [
+   "eyebrows/eyebrows-trans-forward",
+   0.12
+  ],
+  [
+   "mouth/mouth-angles-down",
+   -0.15
+  ]
+ ],
+ "hair": "ponytail",
+ "tail": 0.26,
+ "hair_col": [
+  0.17,
+  0.05,
+  0.018
+ ],
+ "hair_paint": [
+  150,
+  82,
+  50
+ ],
+ "brow_paint": [
+  118,
+  62,
+  38
+ ],
+ "iris": [
+  0.42,
+  0.52,
+  0.48
+ ],
+ "stubble": 0.18,
+ "melanin": [
+  0.45,
+  0.95
+ ],
+ "sides": "low"
+}

@@ -1,0 +1,86 @@
+{
+ "sex": "female",
+ "name": "Southern voyager",
+ "targets": [
+  [
+   "macrodetails/caucasian-female-young",
+   0.5
+  ],
+  [
+   "macrodetails/african-female-young",
+   0.5
+  ],
+  [
+   "macrodetails/universal-female-young-averagemuscle-averageweight",
+   0.3
+  ],
+  [
+   "macrodetails/universal-female-young-maxmuscle-averageweight",
+   0.3
+  ],
+  [
+   "macrodetails/universal-female-young-maxmuscle-minweight",
+   0.4
+  ]
+ ],
+ "height": 1.75,
+ "face": [
+  [
+   "cheek/l-cheek-bones-incr",
+   0.3
+  ],
+  [
+   "cheek/r-cheek-bones-incr",
+   0.3
+  ],
+  [
+   "chin/chin-prominent-incr",
+   0.1
+  ],
+  [
+   "mouth/mouth-cupidsbow-incr",
+   0.15
+  ],
+  [
+   "eyebrows/eyebrows-trans-forward",
+   0.05
+  ]
+ ],
+ "hair": "ponytail",
+ "tie_h": 0.5,
+ "tail": 0.18,
+ "hair_col": [
+  0.016,
+  0.013,
+  0.012
+ ],
+ "hair_paint": [
+  38,
+  30,
+  26
+ ],
+ "brow_paint": [
+  28,
+  20,
+  18
+ ],
+ "iris": [
+  0.22,
+  0.14,
+  0.08
+ ],
+ "skin_mul": [
+  0.6,
+  0.52,
+  0.46
+ ],
+ "stubble": 0.0,
+ "lip_tint": 0.1,
+ "marks": false,
+ "melanin": [
+  0.98,
+  0.2
+ ],
+ "sides": "low",
+ "hairline": 0.034
+}
