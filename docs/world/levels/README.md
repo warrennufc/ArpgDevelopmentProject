@@ -57,6 +57,10 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 | `town` | Makes the zone a town: services and folk instead of packs (see "Towns" below) | Hospice of the Last Lantern |
 | `hospice` | Dresser data for the Hospice (`dress_hospice.gd`): the `precinct` people live in, `tents` `[x, y, yaw, cloth]`, `hearths` `[x, y, r]`, `lantern_posts` `[x, y]`, `candles` `[x, y, r, count]`. Put anything that stands on the floor in `obstacles` too | Hospice of the Last Lantern |
 | `solasi` | Dresser data for the Solasi quarter (`dress_solasi.gd`): `stills` `[x, y]`, `benches` and `beds` `[x, y, yaw]` (solid cover, listed in `obstacles` in the same order), `lamps` `[x, y, lit]` (moved to the kerb by the builder), `leat_x` | The Solasi quarter |
+| `cliff` | `{"height": h, "ramp": m, "polygon": [[x, y], ...]}`: off the walk mask, the ground inside the polygon stands at `h`; the dresser covers the ramp with rock | Wrack Mother's lair (`dress_lair.gd`) |
+| `boss_arena`, pack tier `boss`, `markers.exit_opens_after` | See "Boss zones" below | Wrack Mother's lair |
+| `plan_shapes` | Extra outlines on the plan image: `{"kind": "ring", "pos", "r", "width", "gap_deg"}` or `{"kind": "line", "points", "width"}`, each with a `label`. Drawing only | Wrack Mother's lair |
+| `rath` | Dresser data for the Queen's Rath (`dress_rath.gd`): `center`, `inner_wall` and `outer_wall` radii, `hall` `[x0, y0, x1, y1]`, `trees` `[x, y]` and `kneelers` `[x, y, yaw, people]` (solid cover, listed in `obstacles` in the same order). Street lamps go in `solasi.lamps` | The Queen's Rath |
 | `plan_px` | Pixels per metre on the plan image (default 5; a small, dense zone reads better at 10) | Hospice of the Last Lantern |
 
 ## Coordinates
@@ -87,6 +91,7 @@ Plan coordinates are metres with x east and y north (north up on every plan). In
     Exit           group zone_exit           meta next_zone = "<zone id>"
     Packs/<id>     group pack_spawn          meta roster, count, tier, radius
     Landmarks/<id> group zone_landmark       meta kind, note
+    BossArena      group zone_boss_arena     boss zones only: meta pack, radii
     Services/<id>  group town_service        towns only: meta service, open, unlocked_by, note
     Folk/<id>      group town_folk           towns only: meta role, pose
   ClimateZone                    the zone's hidden climate (scripts/climate)
@@ -165,6 +170,18 @@ A town is a hub: no packs, nothing hostile, and exempt from "One way through". A
 
 A town may set its own with `"limits"` inside `town` (same keys as `TOWN` in `zone_plan.py`), with the reason in its `_doc`.
 
+## Boss zones
+
+Status: PROPOSED by the Act 1 level agent on 2026-12-26 (the Wrack Mother's lair is the first). Change it by PR.
+
+A boss zone is a combat zone, so "One way through" applies. It adds:
+
+- **The arena is a clearing on the route**, named by `"boss_arena": {"pack": id, "clearing": name}`. The builder writes `Markers/BossArena` (group `zone_boss_arena`, meta `pack` and `radii`).
+- **The boss is a pack of one with tier `boss`.** No other pack stands inside the arena's radii.
+- **The way out opens when the boss dies**: `"exit_opens_after": id` in `markers` becomes the meta `opens_after` on `Markers/Exit`.
+- **At least 28 m across**, flat, with solid things only at the edge.
+- **The waypoint stands before the arena**, so a death costs a short walk over cleared ground.
+
 ## Shared systems still missing (PLACEHOLDER, issue #125)
 
 World & Levels owns these; until they exist, zones carry plain markers:
@@ -172,4 +189,5 @@ World & Levels owns these; until they exist, zones carry plain markers:
 - Waypoint travel and saving (the waypoint stone is a PLACEHOLDER look; the marker is where the hero arrives).
 - Pack spawner that reads `pack_spawn` markers (the preview shows PLACEHOLDER capsules).
 - Town services and townsfolk that read `town_service` and `town_folk` markers (the Hospice shows PLACEHOLDER figures, issue #171).
+- Boss arenas and locked exits that read `zone_boss_arena` and `opens_after`.
 - Zone loading and the entrance/exit transitions.

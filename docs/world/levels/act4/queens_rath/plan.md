@@ -1,0 +1,63 @@
+# The Queen's Rath (Act 4, zone 4, boss zone): level plan
+
+The last walk of the game. The hero climbs out of the Solasi quarter to the royal ringfort, goes once round its burning outer ward, crosses into an inner ward that star-glass has taken, and climbs to the throne hall where Iseult guards the cracked Ember Heart. Past it is a terrace that faces the first dawn.
+
+- Layout: [`tools/world/levels/layouts/act4_queens_rath.py`](../../../../../tools/world/levels/layouts/act4_queens_rath.py) writes `data/world/levels/act4/queens_rath.json`. Edit the script, not the JSON.
+- Scene: `scenes/zones/act4/queens_rath.tscn`, built by `build_zone.gd` with `dress_rath.gd` (+ `rath_landmarks.gd`, `rath_hall.gd`, `rath_light.gd`) on top of the Solasi and city dressers
+- Shared contract: [../../README.md](../../README.md), "Boss zones"
+- Smoke test: `tests/unit/test_zone_queens_rath.gd`
+- PLACEHOLDER gaps: issue #189 (this zone), #125 (shared mobs and waypoint)
+
+![Queen's Rath level plan](plan_layout.png)
+
+## References
+
+- **Concept pack**: [the Ember Heart](../../../../art/inspiration/2026-12-26-act4-queens-rath/notes.md), made for this level because the zone had no reference view.
+- **Real things** ([act4-rathsolas.md](../../../../art/inspiration/reference/act4-rathsolas.md)): the ringed royal enclosure at Tara; the slab chair of the O'Neills at Tullaghoge, smashed in 1602; the great hall of Dublin Castle; the cóiste bodhar.
+- **What we match**: one ember in a burst of dark glass over an empty chair; a court turned to glass on its knees; a broken bronze cradle on chains; tall windows with night-blue banners.
+
+## Size and flow
+
+| | |
+| --- | --- |
+| Bounds | 250 x 250 m |
+| Route | 425 m entrance to exit, one way through, coiling inward |
+| Deepest ground off the route | 15 m (limit 15) |
+| Widest gap between packs | 34 m (limit 45) |
+| Packs | 21 packs, 103 mobs with the boss, 24 per 100 m (band 18 to 40) |
+| Rings | outer wall 86 m from the centre, inner wall 56 m |
+| Boss arena | the throne hall, 33 x 38 m, flat, solid things only at its edge and the dais |
+| Waypoint | the court of the First Beacon, just before the Kings' Gate |
+| Exit | the dawn terrace, opens when Iseult dies, to `act4_hospice_last_lantern` (PROPOSED) |
+
+## Areas, in order
+
+1. **Stair head and causeway.** Two lamp pillars, then a kerbed causeway over the fosse.
+2. **The broken outer gate and gate court.** One drum stands, one is a stump. First big pack.
+3. **Household lane.** Servants' ranges, fires in the street.
+4. **Coach yard** (elite). The Dullahan's black coach stands with its horses cut loose. It is the cover.
+5. **Farriers' row to the kings' seat.** The mound where the old kings were named, its slab chair split by star-glass.
+6. **Vigil lane, court of the First Beacon** (waypoint). The Beacon Road starts here. Its iron basket is cold.
+7. **The Kings' Gate.** Fire ends here and cold light begins; setts give way to dressed flags.
+8. **Glass garden.** Four bronze trees that bore emberlight for fruit. They are the cover.
+9. **Pentice walk, the kneeling court** (elite). Groups of courtiers turned to glass split the court into lanes.
+10. **Lamplit walk, guard court** (rare). More of the court kneels beside the way, all facing the hall.
+11. **The throne stair.** Four lamp pillars, two guards.
+12. **The throne hall** (boss). South and east walls are down to stumps, west and north still stand. The Heart hangs over the chair at the north end.
+13. **The west door and the dawn terrace.** A broken balustrade over the city, and the stone the Beacon Road was measured from.
+
+## Naming to confirm (Story)
+
+Iseult, the Ember Heart, the cracking and the first dawn are confirmed story. The names of the wards, gates, lanes and the First Beacon, the glass court, and where the exit leads are PROPOSED.
+
+## Lighting and weather
+
+The darkest dusk of the act (climate `ruined_city`). Three steps: **red fire** in the outer ward, **cold star-light** in the inner ward, then **one warm ember**. The Heart is amber, not red, so red ground warnings stay readable on the hall floor. Off the walked line the paving is darker and broken, so the way reads at a glance. At most eight lamps cast shadows.
+
+## Camera rule
+
+The camera looks north-west, so whatever is tall stands north or west of the fighting. The test checks that no more than 15% of any pack's ground or of the boss arena is hidden, and that the walking hero is never hidden for more than 3 m.
+
+## Performance
+
+Heaviest view measured: 0.71 M triangles (throne hall); most draw calls 243 (vigil lane), shadow passes included. Not yet measured on the minimum spec (issue #189).

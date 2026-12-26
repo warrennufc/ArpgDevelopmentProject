@@ -429,7 +429,11 @@ func _lm_queens_stair() -> void:
 
 
 func _banner(top: Vector3, w: float, h: float) -> void:
-	var o := Transform3D(Basis(), top)
+	_banner_on(Transform3D(Basis(), top), w, h)
+
+
+## One of the Queen's banners hung from o, its face toward o's +Z.
+func _banner_on(o: Transform3D, w: float, h: float) -> void:
 	KIT.beam(st, o * Vector3(-w * 0.6, 0, 0.3), o * Vector3(w * 0.6, 0, 0.3), 0.08, IRON)
 	var prev := [o * Vector3(-w * 0.5, 0, 0.3), o * Vector3(w * 0.5, 0, 0.3)]
 	for k in range(1, 7):
@@ -438,24 +442,25 @@ func _banner(top: Vector3, w: float, h: float) -> void:
 		var tear := 0.35 if k == 6 else 0.0
 		var l := o * Vector3(-w * 0.5, -h * t, z)
 		var r := o * Vector3(w * 0.5, -h * t + tear, z)
-		KIT.quad(st, prev[0], prev[1], r, l, NIGHT_BLUE, Vector3.BACK)
+		KIT.quad(st, prev[0], prev[1], r, l, NIGHT_BLUE, o.basis.z)
 		for e in [[0.0, 0.1], [0.9, 1.0]]:
 			KIT.quad(
 				st,
-				prev[0].lerp(prev[1], e[0]) + Vector3(0, 0, 0.02),
-				prev[0].lerp(prev[1], e[1]) + Vector3(0, 0, 0.02),
-				l.lerp(r, e[1]) + Vector3(0, 0, 0.02),
-				l.lerp(r, e[0]) + Vector3(0, 0, 0.02),
+				prev[0].lerp(prev[1], e[0]) + o.basis.z * 0.02,
+				prev[0].lerp(prev[1], e[1]) + o.basis.z * 0.02,
+				l.lerp(r, e[1]) + o.basis.z * 0.02,
+				l.lerp(r, e[0]) + o.basis.z * 0.02,
 				GILT,
-				Vector3.BACK
+				o.basis.z
 			)
 		prev = [l, r]
 	# Her device: a crown over a broken star.
 	for k in range(8):
 		var a := TAU * k / 8.0
 		var c := o * Vector3(0, -h * 0.42, 0.47)
-		var tip := c + Vector3(cos(a), sin(a), 0) * w * (0.32 if k % 2 == 0 else 0.18)
-		KIT.beam(st, c + Vector3(cos(a), sin(a), 0) * 0.08, tip, 0.06, GILT)
+		var out := o.basis * Vector3(cos(a), sin(a), 0)
+		var tip := c + out * w * (0.32 if k % 2 == 0 else 0.18)
+		KIT.beam(st, c + out * 0.08, tip, 0.06, GILT)
 
 
 func _lm_postern() -> void:
