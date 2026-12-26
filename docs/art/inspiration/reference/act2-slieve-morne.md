@@ -19,6 +19,13 @@ Real-world anchor: Irish uplands (granite mountains, blanket bog, glacial valley
 - **Phrasing**: *adit* (a level mine entrance), *launder* (a wooden water channel), *kibble* (an ore bucket), *hewer*, *reeve*, *constable*.
 - Search terms to expand: `Clonmines tower houses`, `Silvermines engine house`, `Agricola windlass woodcut`, `leac footprints inauguration stone`.
 
+## The Ember Mines: the mountain's heart (added 2026-12-26)
+- **Narrow worked-out veins**: the Bronze Age copper mines of the [Great Orme](https://resolve.cambridge.org/core/journals/proceedings-of-the-prehistoric-society/article/abs/prehistoric-copper-mining-on-the-great-orme-llandudno-gwynedd/F3D0352B0A78AE0EEB53E8AF1704DA57) and others in the [mining archaeology of the British Isles](https://en.wikipedia.org/wiki/Mining_archaeology_in_the_British_Isles). Take: a passage as wide as the vein was, timber wedged across it.
+- **Mine furniture**: [Agricola's *De re metallica* (1556)](https://en.wikipedia.org/wiki/De_re_metallica). Take: pit sets, windlass, sorting tables, tubs on wooden rails, a great wheel.
+- **Prisms bigger than people**: the [Cave of the Crystals at Naica](https://en.wikipedia.org/wiki/Cave_of_the_Crystals). Take: leaning six-sided beams crossing each other, rooted in the rock; ours are black glass, not white gypsum.
+- **The kneeling dead**: the armed figures on the [tomb at Roscommon's Dominican priory](https://www.tara.tcd.ie/items/226a0735-8c9c-4659-966f-4190db8256fd). Take: ranks of the same armed man, long coats, tall helmets.
+- **Phrasing**: *stope* (a worked-out vein), *stull* (a timber wedged across it), *sump* (where the water gathers), *pit set* (two props and a cap).
+
 ## How Emberfall bends it
 - The holds (Barrowdeep underground, Dunkeel on a crag) are fallen Gallowglass strongholds; the Lord Marshal's court occupies them.
 - Mist, sleet and frost as the act's weather hazard (cold leads to Frost, per M).

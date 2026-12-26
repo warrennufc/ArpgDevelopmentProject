@@ -1,0 +1,365 @@
+extends "res://tests/test_case.gd"
+## Smoke test for the Ember Mines (Act 2's boss zone): it loads on its own, carries
+## the shared zone markers (docs/world/levels/README.md) and the boss arena marker,
+## the hero can walk from the iron door to the sky, the zone is one way through,
+## the four squeezes are real, nothing hides a fight or the hero, every lamp has a
+## source, and the ember in the rock dies toward the boss.
+
+const ZONE := "res://scenes/zones/act2/ember_mines.tscn"
+const LAYOUT := "res://data/world/levels/act2/ember_mines.json"
+const BOSS := "p20_fergal"
+## The linear-route limits of tools/world/levels/zone_plan.py, on the navmesh.
+const MAX_DETOUR := 15.0
+const MAX_PACK_GAP := 45.0
+const MAX_OPENING := 60.0
+const MOBS_PER_100M := Vector2(18.0, 40.0)
+## Most of a pack's ground that props may hide from the game camera.
+const MAX_FIGHT_HIDDEN := 0.15
+## Longest stretch of the way through on which something may hide the hero.
+const MAX_HERO_HIDDEN := 4.0
+## Lamps and shafts that may cast shadows at once near one fight.
+const SHADOWS := 5
+const NEAR := 28.0
+## From the ground toward the fixed game camera (yaw 45, pitch 35.264 degrees).
+const TO_CAMERA := Vector3(0.57735, 0.57735, 0.57735)
+
+
+func _load_zone() -> Node3D:
+	var scene: PackedScene = load(ZONE)
+	assert_not_null(scene, "zone scene should load")
+	var zone: Node3D = scene.instantiate()
+	tree.root.add_child(zone)
+	return zone
+
+
+func _layout() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+
+
+func _marker(zone: Node3D, path: String) -> Vector3:
+	return (zone.get_node("Markers/" + path) as Node3D).global_position
+
+
+func _ready_nav(zone: Node3D) -> RID:
+	# The region joins the map a few iterations after it enters the tree.
+	var spawn := _marker(zone, "PlayerSpawn")
+	var map := zone.get_world_3d().navigation_map
+	var on_mesh := Vector3.ZERO
+	for i in range(300):
+		await tree.physics_frame
+		if NavigationServer3D.map_get_iteration_id(map) > 0:
+			on_mesh = NavigationServer3D.map_get_closest_point(map, spawn)
+			if on_mesh != Vector3.ZERO:
+				break
+	assert_true(on_mesh.distance_to(spawn) < 1.0, "spawn is on the navmesh, got %s" % on_mesh)
+	return map
+
+
+func _walk(map: RID, from: Vector3, to: Vector3) -> float:
+	## Walking distance over the navmesh, or -1 if the path does not reach `to`.
+	var path := NavigationServer3D.map_get_path(map, from, to, true)
+	if path.size() < 2:
+		return -1.0
+	var end := path[path.size() - 1]
+	if Vector2(end.x, end.z).distance_to(Vector2(to.x, to.z)) > 2.0:
+		return -1.0
+	var length := 0.0
+	for i in range(path.size() - 1):
+		length += path[i].distance_to(path[i + 1])
+	return length
+
+
+func test_zone_has_shared_layout_and_markers() -> void:
+	var zone := _load_zone()
+	for path in [
+		"WorldEnvironment",
+		"Terrain",
+		"Collision/Ground",
+		"NavigationRegion3D",
+		"Markers/Entrance",
+		"Markers/PlayerSpawn",
+		"Markers/Waypoint",
+		"Markers/Exit",
+		"Markers/Packs",
+		"Markers/BossArena",
+		"Props/LM_iron_door",
+		"Props/LM_drowned_wheel",
+		"Props/LM_oath_gate",
+		"Props/LM_marshals_seat",
+		"Props/CaveWalls",
+		"ClimateZone",
+	]:
+		assert_not_null(zone.get_node_or_null(path), "zone should have %s" % path)
+	assert_eq(zone.get_meta("zone_id", ""), "act2_ember_mines")
+	assert_eq(zone.get_meta("act", 0), 2)
+	assert_true(zone.get_node("Markers/Waypoint").get_meta("saves", false), "waypoint saves")
+	var next: String = zone.get_node("Markers/Exit").get_meta("next_zone", "")
+	assert_true(next.begins_with("act3_"), "the act's last zone leads to act 3, got %s" % next)
+	zone.free()
+
+
+func test_the_boss_holds_his_arena_and_the_way_out() -> void:
+	var zone := _load_zone()
+	var arena := zone.get_node("Markers/BossArena") as Marker3D
+	var boss := zone.get_node("Markers/Packs/" + BOSS) as Marker3D
+	assert_true(arena.is_in_group("zone_boss_arena"), "the arena is in its group")
+	assert_eq(arena.get_meta("pack", ""), BOSS)
+	assert_eq(boss.get_meta("tier", ""), "boss")
+	assert_eq(zone.get_node("Markers/Exit").get_meta("opens_after", ""), BOSS)
+	var radii: Vector2 = arena.get_meta("radii", Vector2.ZERO)
+	assert_true(minf(radii.x, radii.y) >= 14.0, "room to dodge a boss, got %s" % radii)
+	assert_true(boss.position.distance_to(arena.position) < radii.x, "he stands in his arena")
+	for pack in zone.get_node("Markers/Packs").get_children():
+		if pack != boss:
+			var off: Vector3 = (pack as Marker3D).position - arena.position
+			var reach := Vector2(off.x / radii.x, off.z / radii.y).length()
+			assert_true(reach > 1.0, "%s stays out of the boss fight" % pack.name)
+	zone.free()
+
+
+func test_every_layout_pack_has_a_marker_with_roster() -> void:
+	var layout := _layout()
+	var zone := _load_zone()
+	var packs := zone.get_node("Markers/Packs")
+	assert_eq(packs.get_child_count(), (layout["packs"] as Array).size(), "one marker per pack")
+	for p in layout["packs"]:
+		var marker := packs.get_node_or_null(String(p["id"]))
+		assert_not_null(marker, "pack marker %s" % p["id"])
+		if marker:
+			assert_true(marker.is_in_group("pack_spawn"), "%s in pack_spawn group" % p["id"])
+			assert_eq(marker.get_meta("roster", ""), p["roster"])
+	zone.free()
+
+
+func test_markers_stand_on_walkable_ground() -> void:
+	var zone := _load_zone()
+	await tree.physics_frame
+	await tree.physics_frame
+	var markers: Array[Node] = []
+	for path in ["Entrance", "PlayerSpawn", "Waypoint", "Exit", "BossArena"]:
+		markers.append(zone.get_node("Markers/" + path))
+	for m in zone.get_node("Markers/Packs").get_children():
+		markers.append(m)
+	var space := zone.get_world_3d().direct_space_state
+	for m in markers:
+		var p: Vector3 = (m as Node3D).global_position
+		var ray := PhysicsRayQueryParameters3D.create(
+			p + Vector3.UP * 30.0, p + Vector3.DOWN * 5.0, 1
+		)
+		var hit := space.intersect_ray(ray)
+		assert_true(not hit.is_empty(), "%s should have ground under it" % m.name)
+		if not hit.is_empty():
+			assert_eq(hit["collider"].name, &"Ground", "%s is inside a prop" % m.name)
+			assert_almost_eq(hit["position"].y, p.y, 0.6, "%s sits on the ground" % m.name)
+	zone.free()
+
+
+func test_zone_is_one_way_through() -> void:
+	## M, 2026-12-21: linear zones, no backtracking, enough mobs.
+	var zone := _load_zone()
+	var spawn := _marker(zone, "PlayerSpawn")
+	var exit := _marker(zone, "Exit")
+	var map: RID = await _ready_nav(zone)
+	assert_true(_walk(map, spawn, _marker(zone, "Waypoint")) > 0.0, "the waypoint is reachable")
+	var route := _walk(map, spawn, exit)
+	assert_true(route > 0.0, "the exit is reachable")
+	var along: Array[float] = []
+	var mobs := 0
+	for pack in zone.get_node("Markers/Packs").get_children():
+		var at: Vector3 = (pack as Node3D).global_position
+		var there := _walk(map, spawn, at)
+		var onward := _walk(map, at, exit)
+		assert_true(there > 0.0 and onward > 0.0, "%s is reachable" % pack.name)
+		var detour := (there + onward - route) * 0.5
+		assert_true(detour <= MAX_DETOUR, "%s is %.0f m off the route" % [pack.name, detour])
+		if pack.get_meta("tier", "") in ["elite", "boss"]:
+			assert_true(detour < 5.0, "%s holds the way on, not a side room" % pack.name)
+		along.append((there - onward + route) * 0.5)
+		mobs += int(pack.get_meta("count", 0))
+	along.sort()
+	assert_true(along[0] <= MAX_OPENING, "first pack at %.0f m" % along[0])
+	along.append(route)
+	for i in range(along.size() - 1):
+		var gap := along[i + 1] - along[i]
+		assert_true(gap <= MAX_PACK_GAP, "%.0f m with no pack after %.0f m" % [gap, along[i]])
+	var density := 100.0 * mobs / route
+	assert_true(
+		density >= MOBS_PER_100M.x and density <= MOBS_PER_100M.y,
+		"%.0f mobs per 100 m of route" % density
+	)
+	zone.free()
+
+
+func test_the_path_keeps_clear_of_solid_things() -> void:
+	## Click-to-move must go round a tub or a prop, never into it.
+	var zone := _load_zone()
+	var map: RID = await _ready_nav(zone)
+	var seen := 0
+	# The shape, not its body: a pit prop's body sits in the middle of the set.
+	for n in zone.get_node("Props").find_children("*", "CollisionShape3D", true, false):
+		if (n as CollisionShape3D).shape is ConcavePolygonShape3D:
+			continue
+		var at: Vector3 = (n as Node3D).global_position
+		var near := NavigationServer3D.map_get_closest_point(map, at)
+		var gap := Vector2(near.x - at.x, near.z - at.z).length()
+		seen += 1
+		assert_true(gap > 0.2, "the path runs %.1f m from %s" % [gap, zone.get_path_to(n)])
+	assert_true(seen > 30, "the mine's solid things are there, got %d" % seen)
+	zone.free()
+
+
+func _solids(zone: Node3D) -> Array:
+	var walls := []
+	for n in zone.get_node("Props").find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var triangles := mi.mesh.generate_triangle_mesh()
+		if triangles != null:
+			walls.append([mi.global_transform.affine_inverse(), mi.mesh.get_aabb(), triangles])
+	assert_true(walls.size() > 40, "the props' meshes are there, got %d" % walls.size())
+	return walls
+
+
+func _blocked(walls: Array, from: Vector3) -> bool:
+	var to := from + TO_CAMERA * 60.0
+	for w in walls:
+		var into: Transform3D = w[0]
+		var a := into * from
+		var b := into * to
+		if (w[1] as AABB).intersects_segment(a, b) == null:
+			continue
+		if not (w[2] as TriangleMesh).intersect_segment(a, b).is_empty():
+			return true
+	return false
+
+
+func test_no_prop_hides_a_fight() -> void:
+	## Rays from each pack's ground, and all over the boss arena, toward the camera.
+	var zone := _load_zone()
+	await tree.physics_frame  # until then a node has no global transform
+	var walls := _solids(zone)
+	var fights := []
+	for pack in zone.get_node("Markers/Packs").get_children():
+		var radius: float = maxf(pack.get_meta("radius", 0.0), 1.0)
+		fights.append([pack.name, (pack as Node3D).global_position, Vector2(radius, radius)])
+	var arena := zone.get_node("Markers/BossArena")
+	var radii: Vector2 = arena.get_meta("radii")
+	fights.append(["the arena", (arena as Node3D).global_position, radii * 0.9])
+	for f in fights:
+		var hidden := 0
+		var total := 0
+		for ring in range(5):
+			for k in range(maxi(1, ring * 8)):
+				var a := TAU * k / maxi(1, ring * 8)
+				var out: Vector2 = Vector2(cos(a), sin(a)) * (f[2] as Vector2) * ring / 4.0
+				total += 1
+				if _blocked(walls, (f[1] as Vector3) + Vector3(out.x, 0.2, out.y)):
+					hidden += 1
+		assert_true(
+			hidden <= total * MAX_FIGHT_HIDDEN,
+			"props hide %.0f%% of %s" % [100.0 * hidden / total, f[0]]
+		)
+	zone.free()
+
+
+func test_the_hero_stays_in_view_on_the_way_through() -> void:
+	var zone := _load_zone()
+	var map: RID = await _ready_nav(zone)
+	var walls := _solids(zone)
+	var path := NavigationServer3D.map_get_path(
+		map, _marker(zone, "PlayerSpawn"), _marker(zone, "Exit"), true
+	)
+	var hidden := 0.0
+	for i in range(path.size() - 1):
+		var steps := maxi(1, int(path[i].distance_to(path[i + 1]) / 0.5))
+		for k in range(steps):
+			var at := path[i].lerp(path[i + 1], float(k) / steps)
+			# Head height: the hero's upper body is what a player tracks.
+			hidden = hidden + 0.5 if _blocked(walls, at + Vector3.UP * 1.5) else 0.0
+			if hidden > MAX_HERO_HIDDEN:
+				assert_true(false, "the hero is lost from view for %.1f m at %s" % [hidden, at])
+				zone.free()
+				return
+	assert_true(path.size() > 2, "there is a way through to look along")
+	zone.free()
+
+
+func test_the_squeezes_are_chokepoints() -> void:
+	var zone := _load_zone()
+	await tree.physics_frame
+	await tree.physics_frame
+	var space := zone.get_world_3d().direct_space_state
+	var walls := [
+		# [x, y, plan direction across the way through, widest the gap may be].
+		[87.5, 54.5, Vector2(0.87, 0.49), 3.6],
+		[55.5, 168.5, Vector2(1, 0.1), 4.0],
+		[142.0, 283.0, Vector2(1, 0), 5.4],
+	]
+	for q in walls:
+		var sky := Vector3(q[0], 60.0, -float(q[1]))
+		var down := PhysicsRayQueryParameters3D.create(sky, sky + Vector3.DOWN * 90.0, 1)
+		var at: Vector3 = space.intersect_ray(down)["position"] + Vector3.UP
+		var across: Vector2 = (q[2] as Vector2).normalized() * 6.0
+		var width := 0.0
+		for side in [1.0, -1.0]:
+			var to: Vector3 = at + Vector3(across.x, 0.0, -across.y) * float(side)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, to, 1))
+			assert_true(not hit.is_empty(), "a wall should close %s, %s" % [q[0], q[1]])
+			if not hit.is_empty():
+				width += at.distance_to(hit["position"])
+		assert_true(width > 1.8 and width <= q[3], "gap at %s is %.1f m" % [at, width])
+	assert_eq((_layout()["chokepoints"] as Array).size(), walls.size() + 1, "and the bridge")
+	zone.free()
+
+
+func test_every_lamp_has_a_source() -> void:
+	## M, 2026-12-21: light comes from a source the player can see. No sun gets in,
+	## and green light would mean a creature, so no lamp may burn green.
+	var zone := _load_zone()
+	assert_true(not (zone.get_node("DuskLight") as Light3D).visible, "no sun under the mountain")
+	var landmarks := {"waypoint": Vector2(58, 191)}
+	for lm in _layout()["landmarks"]:
+		landmarks[lm["id"]] = Vector2(lm["pos"][0], lm["pos"][1])
+	for light in _layout()["lights"]:
+		assert_true(landmarks.has(light["source"]), "%s has a source" % light["why"])
+		var at := Vector2(light["pos"][0], light["pos"][1])
+		var off := at.distance_to(landmarks.get(light["source"], Vector2.ZERO))
+		assert_true(off < 4.0, "%s is %.1f m from its source" % [light["why"], off])
+	var casters: Array[Vector3] = []
+	for n in zone.get_node("Lights").get_children():
+		if not n is Light3D:
+			continue
+		var lamp := n as Light3D
+		assert_true(String(lamp.get_meta("why", "")) != "", "%s names its source" % lamp.name)
+		if lamp.shadow_enabled:
+			casters.append(lamp.global_position)
+		var c := lamp.light_color
+		assert_true(c.g <= maxf(c.r, c.b), "%s burns green" % lamp.name)
+	for pack in zone.get_node("Markers/Packs").get_children():
+		var at: Vector3 = (pack as Node3D).global_position
+		var near := 0
+		for c in casters:
+			near += 1 if Vector2(c.x - at.x, c.z - at.z).length() < NEAR else 0
+		assert_true(near <= SHADOWS, "%d lamps cast shadows at %s" % [near, pack.name])
+	zone.free()
+
+
+func test_the_ember_dies_toward_the_boss() -> void:
+	## The story in the rock: Fergal eats light, so the crystal is living at the
+	## door and dead glass by the oath road. Vertex alpha is the ember left in it.
+	var zone := _load_zone()
+	var crystals: Array = _layout()["crystals"]
+	var life := []
+	for i in range(crystals.size()):
+		var holder := zone.get_node_or_null("Props/LM_crystal_%02d" % i)
+		assert_not_null(holder, "crystal %d stands in the zone" % i)
+		if holder:
+			var mesh: Mesh = (holder.get_node("Mesh") as MeshInstance3D).mesh
+			var colors: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+			var most := 0.0
+			for c in colors:
+				most = maxf(most, c.a)
+			life.append(most)
+	if life.size() == crystals.size():
+		assert_true(life[0] > 0.5, "the first crystal still burns, got %.2f" % life[0])
+		assert_true(life[-1] < 0.05, "the heart's crystal is dead, got %.2f" % life[-1])
+	zone.free()
