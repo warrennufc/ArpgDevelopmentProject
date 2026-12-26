@@ -88,6 +88,8 @@ func _on_contact(aim: Vector3) -> void:
 			continue
 		var heavy := data.weight == AttackData.Weight.HEAVY
 		mob.call(&"take_hit", data.damage, origin, heavy)
+		if mob.has_method(&"push_away"):
+			mob.call(&"push_away", origin, data.knockback)
 		var event := {
 			"target": mob,
 			"damage": data.damage,

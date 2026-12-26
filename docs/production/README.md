@@ -27,11 +27,11 @@ The two directors sit between M and the departments; how they lead and review is
 
 1. Producer opens an issue from the milestone plan and labels the department.
 2. Design (or Story, for quest content) writes a one-page spec in `docs/design/specs/` and links it.
-3. The build department opens a PR that cites the spec, with tests and green CI.
-4. QA & Build reviews against the [quality bar](quality-bar.md) and leaves `QA sign-off: pass` or `QA sign-off: changes needed`.
+3. The build department opens a PR that cites the spec, with tests and green CI. The security scan runs before every commit (pre-commit hook) and on the PR (CI job **Security scan**).
+4. QA & Build runs the security review ([security.md](security.md)), then reviews against the [quality bar](quality-bar.md), and leaves `Security review: pass` plus `QA sign-off: pass`, or `changes needed` with reasons.
 5. Design checks the PR against the spec; Story checks any player-facing text.
 6. The Game Director and/or Technical Director, depending on the area, leaves `<Director>: aligned` or `<Director>: changes needed` ([directors.md](directors.md)).
-7. Only after `QA sign-off: pass` and the director verdict does the PR wait for M. M approves and merges. Agents never merge.
+7. Only after `Security review: pass`, `QA sign-off: pass` and the director verdict does the PR wait for M. M approves and merges. Agents never merge.
 
 ## Rhythm
 
@@ -53,6 +53,7 @@ This list is the current direction. Where an agent's scheduled prompt says somet
 - **No resource costs and no potions.** Abilities are meaningful and reactive; recovery comes from life regeneration, gear, passives, food buffs and campfires.
 - **Difficulty is fixed per zone.** Monsters don't scale to the player, so progression is forward.
 - **Keyboard and mouse only** for now.
+- **Security review before every commit (M, 2026-12-18).** Every change passes the security scan and the QA security review in [security.md](security.md), using Windows game practice as the reference.
 - **Keep working; don't wait on M.** When you need M's input, ask in your project thread as one question with a recommended option, then carry on with that option and move to the next task. M changes course by replying.
 
 ## Milestones

@@ -9,6 +9,7 @@ The main scene is a combat sandbox. Every number here that comes from a proposal
 | `PlayerAttack` | Presses to swings through `BasicAttack`, lands them on every enemy in the arc | Pick targets by itself (`MeleeAim` does) |
 | `PlayerVitals` | Hits taken, flinch or stagger, death, return to the zone's start | Take control away, except on death |
 | `HeroModel` | Draws the hero from the player's interpolated place, plays sounds | Decide a rule |
+| `MeleeChaser` + `ChaserBrain` | A normal mob: walks up, winds up, strikes; `ChaserFigure` tilts its body to show it | Let a plain hit stop its wind-up |
 | `CreatureMob` | Moves a `ProceduralCreature`, warns with `AttackRing`, strikes on the contact tick | Turn or walk during a warned attack |
 
 Rules worth knowing before changing anything:
@@ -17,6 +18,8 @@ Rules worth knowing before changing anything:
 - **Attack beats move** on the same tick: movement waits for `BasicAttack.may_move()`, asked after all input is read.
 - **The picture follows the rule.** A drawn dodge takes its time from `PlayerDodge.drawn_seconds()`. Moment times come from `hero_dodges.clips.json`, not from the `.tres`.
 - **Blink** sets the new place first and calls `reset_physics_interpolation()` after it. The other order draws the hero sliding across.
+- **A wind-up holds its ground** (PROPOSED by Design, PR 42). A plain hit on a normal mob in its wind-up flashes and rocks it, but doesn't stop or move it: call `brain.flinch()`. A dodge's landing push only rocks it. A chaser in the Leap's way has usually begun its wind-up before the hero lands, so the Leap rarely shoves it. Only a stagger, stun, freeze or death stops an attack: call `brain.stagger()`. `test_standing_still.gd` fails if holding attack keeps chasers off.
+- **The attacker pushes.** `PlayerAttack` calls `take_hit()`, then `push_away()` with `AttackData.knockback` on mobs that have it. Bruisers and elites don't.
 - **What you see is what hits.** A ring's blow lands on whoever stands inside it on the contact tick; the hero faces the locked aim until the swing lands.
 - **Tests** use `tests/support/combat_stage.gd`: the real player on real ticks at 60 or 120 Hz. Press keys after `await stage.ticks(n)`; the next tick reads them.
 
@@ -24,4 +27,5 @@ Rules worth knowing before changing anything:
 
 - No swing clip or weapon in the hand yet; a pale arc marks where and when the blow lands (#57).
 - Every class swings the Warrior's axe until bows and staffs shoot (#11).
+- The chaser's capsule body, its tilts, life and timings (#6).
 - Creature bodies, life and damage (#157, PR 149).
