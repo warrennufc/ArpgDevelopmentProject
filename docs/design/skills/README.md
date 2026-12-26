@@ -102,7 +102,7 @@ Base rules: the core fundamentals, `docs/design/fundamentals/` in [PR #149](http
 | Mob Armor | One flat "physical taken" % per role | Armoured mob uses the Armor curve | Keep the flat % for ordinary roles and give the Armoured mob an Armor rating. A flat % treats every hit alike, so heavy skills would have no purpose |
 | Mob Dodge | Mobs never dodge | Nimble has 20% | Allow it for this one mob, plain roll, never against heavy hits or areas. If not, drop Nimble: no skill depends on it |
 | Block above the curve | 90% cap | Hold the Line blocks every front hit for 2 s | Treat it as a state a skill gives, not as Block points |
-| Off-hands | Class survival tested with two-handed weapons only | The targe gives Block and no Armor (M, 26 Dec 2026). Gear alone then lasts at most 1.39 times as long as the weakest kit in every act, inside the limit of 1.4 | Test the targe too, without Armor. Spec 0005 drops the targe's base Armor and both Armor mods ([why](balance.md#why-the-targe-gives-no-armor)) |
+| Off-hands | Class survival tested with two-handed weapons only | The targe gives Block and no Armor (M, 26 Dec 2026). Gear alone then lasts at most 1.39 times as long as the weakest kit in every act, inside the limit of 1.4 | Test the targe too, without Armor. In spec 0005 the targe loses its base Armor and both Armor mods (PR #205; [why](balance.md#why-the-targe-gives-no-armor)) |
 
 ## Damage budget
 

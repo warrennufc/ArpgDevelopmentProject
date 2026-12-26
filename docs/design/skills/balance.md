@@ -85,7 +85,7 @@ M's decision of 26 December: standing still must be punished. #149's `hard_pack`
 
 ## Why the targe gives no Armor
 
-**Decided by M, 26 December 2026: the targe blocks hits and gives no Armor.** Every table in the report counts it that way, with the old Armor kept as a comparison. The gear side, spec 0005 and its tables, still has to follow.
+**Decided by M, 26 December 2026: the targe blocks hits and gives no Armor.** Every table in the report counts it that way, with the old Armor kept as a comparison. The gear side, spec 0005 and its tables, follows in PR #205.
 
 **What was wrong.** With Armor and Block together the targe hero lasted too long. Block only covers the front 120°. Three to five chasers evenly round the hero put 20 to 33% of their hits there; the same chasers side by side in front of the hero put 60 to 100% there. We count half. Level 60, average gear, Physical hits, starting from the old targe:
 
@@ -104,7 +104,7 @@ With a tree, Block matters more than Armor. But Block is what a targe is for, an
 3. The targe is still worth holding: 18.4 hits against the Sparth's 16.6 in act 1 before any skill, and 26 to 28 against 20 to 21 at level 60 with a tree.
 4. **Weight of the Targe moved with it** (its numbers stay PROPOSED): 0.25 / 0.5 / 0.75% bonus damage per 1% Armor reduction, still 30% at most, so it is full at 40% instead of 50%. An average hero has 41% at level 60 (4.2 reference hits). Bulwark's level 60 damage is unchanged.
 
-**What spec 0005 has to change:** the targe's base Armor goes, and so do both Armor mods on it, "+# Armor" and "% increased Armor (this item)". Otherwise a good-rare targe would still add 9% of a good-rare kit. Its other mods stay, "+#% Chance to Block" first of all.
+**What changes in spec 0005 (PR #205):** the targe's base Armor goes, and so do both Armor mods on it, "+# Armor" and "% increased Armor (this item)". Otherwise a good-rare targe would still add 9% of a good-rare kit. Its other mods stay, "+#% Chance to Block" first of all.
 
 **How sure this is.** It rests on the front share. Against Physical hits at level 60 the change holds while up to 60% of hits come from the front; at 70% it misses both goals (1.44 and 2.14). Pure Physical hits in acts 1 and 2 also miss slightly, at 1.43 and 1.45. QA can measure the share on the test floor by counting hits in the front 120° against three to five chasers.
 
