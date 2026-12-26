@@ -1,0 +1,332 @@
+#!/usr/bin/env python3
+"""Writes data/world/levels/act3/kilfarrow.json (World & Levels tool, not shipped).
+
+Kilfarrow is hand-laid here: every house, wall, stall, lamp and person is a placed
+number. A script only so the town can be laid out from its own gate (0, 0), as in
+the concept pack, and so solid things land in the navmesh's obstacle list too:
+
+    x  metres east of the gate passage
+    y  metres north of it: the road is at negative y, the abbey at positive y
+
+Run it, then zone_plan.py and build_zone.gd (docs/world/levels/README.md).
+
+References: docs/art/inspiration/2026-12-21-act3-kilfarrow-abbey-town (the gate,
+the market street) and docs/art/inspiration/reference/act3-doirewood.md.
+"""
+
+import json
+import sys
+
+OUT = sys.argv[1] if len(sys.argv) > 1 else "data/world/levels/act3/kilfarrow.json"
+GATE = (70.0, 75.0)
+
+
+def at(x, y):
+    """A place in the town as a plan point (x east, y north)."""
+    return [round(GATE[0] + x, 2), round(GATE[1] + y, 2)]
+
+
+def line(points):
+    """Path points [x, y, height, width] in plan metres."""
+    return [at(x, y) + [h, w] for x, y, h, w in points]
+
+
+# Houses: id, x, y of the floor's middle, the point the front looks at, [front, depth],
+# eaves, front ("eaves" or "gable" to the street), roof, limewash, lit windows, smoke.
+HOUSES = [
+    # The street's west side: whole fronts, lamplit.
+    ("gate_ward", -9.6, 9.4, (0, 9.4), 7.0, 6.6, 4.5, "eaves", "slate", "ochre", 3, True),
+    ("chandlers_house", -9.8, 16.9, (0, 16.9), 6.8, 6.4, 4.9, "gable", "thatch", "rose", 3, True),
+    # The market place, west and north.
+    ("long_thatch", -21.6, 27.2, (-10, 27.2), 9.0, 6.6, 4.6, "eaves", "thatch", "white", 3, True),
+    ("white_gable", -10.4, 44.0, (-10.4, 30), 6.8, 7.6, 4.8, "gable", "thatch", "ochre", 3, True),
+    ("grey_gable", 10.0, 44.0, (10.0, 30), 7.0, 7.6, 5.0, "gable", "slate", "white", 2, True),
+    ("corner_house", 19.4, 42.4, (14.0, 30), 7.4, 6.8, 4.4, "eaves", "thatch", "rubble", 1, False),
+    # East of the market: seen over the yards, from behind.
+    ("east_house", 28.0, 31.0, (40, 31.0), 8.4, 6.6, 3.7, "eaves", "slate", "grey", 1, True),
+    ("tanners_house", 28.6, 20.0, (28.6, 8), 7.8, 6.6, 3.6, "eaves", "thatch", "ochre", 2, True),
+    ("wall_house", 24.0, 8.0, (24.0, -4), 7.6, 6.0, 3.4, "eaves", "thatch", "rubble", 0, False),
+    # Back plots, only their roofs in view.
+    ("back_1", -22.0, 8.0, (-22.0, -4), 8.4, 6.2, 3.6, "eaves", "thatch", "grey", 1, True),
+    ("back_2", -22.6, 17.0, (-10, 17.0), 7.6, 6.0, 3.6, "eaves", "slate", "rubble", 0, False),
+    ("back_3", -33.0, 12.5, (-20, 12.5), 8.0, 6.2, 3.6, "eaves", "thatch", "ochre", 1, False),
+    ("back_4", -35.0, 24.0, (-20, 24.0), 8.4, 6.4, 3.8, "eaves", "slate", "white", 0, False),
+    ("back_5", 38.0, 11.0, (38.0, 0), 8.0, 6.2, 3.4, "eaves", "thatch", "white", 1, True),
+]
+
+SERVICES = [
+    # id, service, x, y, face x, y, open, note, unlocked_by
+    ("almoner", "story", -4.2, 39.6, -1, 31, True,
+     "the old lay brother who kept the abbey's alms gate and will not leave it; the act's story NPC", None),
+    ("parish_chest", "stash", 7.6, 29.6, 3, 28, True,
+     "the parish chest, iron-bound, chained to the market cross: the shared stash", None),
+    ("smith", "smith", -12.2, 33.4, -7, 30, True,
+     "a farrier's open forge at the corner of the market", None),
+    ("mercer", "vendor", 6.0, 36.2, 1, 31, True,
+     "a mercer under a woad awning: buys and sells", None),
+    ("rag_wife", "respec", 12.6, 24.6, 5, 27, True,
+     "the keeper of the old hawthorn, where a vow tied in rag may be untied: the respec keeper", None),
+    ("cook", "food_buffs", -12.8, 30.9, -7, 28, False,
+     "a cold bread oven and a scoured pot: food buffs", "a cook rescued from Doirewood"),
+    ("herbalist", "life_regen", 9.4, 18.8, 4, 20, False,
+     "a physic bench under bare drying lines: life regeneration", "the infirmarian rescued from Doirewood"),
+    ("lamp_maker", "light_radius", -4.6, 13.2, 1, 14, False,
+     "a wax chandler's bench with no candle on it: light radius", "the chandler rescued from the abbey"),
+    ("fire_keeper", "campfires", 4.4, 40.8, 1, 36, False,
+     "a cold brazier beside the barricade: campfires in the abbey", "the fire-keeper rescued from the abbey"),
+]
+
+FOLK = [
+    # id, x, y, face x, y, pose, role, cloak
+    ("f01_kern", 3.6, -15.6, -2, -20, "stand", "gate_watch", "undyed"),
+    ("f02_gate_watch", -3.4, 6.0, 0, 1, "stand", "gate_watch", "night"),
+    ("f03_pyre_keeper", 8.4, -20.4, 10.8, -23.4, "stand", "gate_watch", "russet"),
+    ("f04_carter", 3.4, 8.6, 1, 6, "stand", "carter", "russet"),
+    ("f05_wife", -4.4, 17.6, 1, 17, "stand", "townsfolk", "madder"),
+    ("f06_mourner", 5.0, 13.4, 7.4, 13.2, "kneel", "townsfolk", "night"),
+    ("f07_mourner", 6.2, 11.4, 7.4, 13.2, "stand", "townsfolk", "grey"),
+    ("f08_well_girl", -6.2, 25.2, -8.4, 26.6, "stand", "townsfolk", "woad"),
+    ("f09_child", -7.0, 28.6, -8.4, 26.6, "stand", "child", "saffron"),
+    ("f10_refugee", 13.6, 31.0, 15.4, 32.4, "sit", "refugee", "grey"),
+    ("f11_refugee", 17.2, 30.8, 15.4, 32.4, "sit", "refugee", "undyed"),
+    ("f12_refugee", 13.2, 33.6, 15.4, 32.4, "sit", "refugee", "russet"),
+    ("f13_refugee", 16.4, 35.0, 15.4, 32.4, "stand", "refugee", "madder"),
+    ("f14_child", 17.8, 32.8, 15.4, 32.4, "sit", "child", "undyed"),
+    ("f15_buyer", 2.6, 33.4, 5.0, 37.0, "stand", "townsfolk", "undyed"),
+    ("f16_pilgrim", 3.0, 27.2, 5.4, 30.6, "kneel", "pilgrim", "undyed"),
+    ("f17_kern", -2.8, 43.6, 0, 47, "stand", "gate_watch", "woad"),
+    ("f18_kern", 2.6, 43.2, 0, 47, "stand", "gate_watch", "russet"),
+    ("f19_old_man", -13.6, 26.2, -6, 27, "sit", "townsfolk", "grey"),
+    ("f20_stall_wife", -9.4, 37.4, -6, 32, "stand", "townsfolk", "woad"),
+]
+
+# Props: kind, x, y, yaw (degrees anticlockwise, 0 = along x), size, [x, y, r] holes
+# the navmesh leaves round it, relative to the prop (empty: it stands off the floor).
+ONE = [[0, 0, 0.9]]
+POST = [[0, 0, 0.35]]
+PROPS = [
+    # The pasture: the wood's edge to the bridge.
+    ("chevaux", -7.4, -17.6, 8, 4.6, [[-1.4, 0, 0.8], [0, 0, 0.8], [1.4, 0, 0.8]]),
+    ("chevaux", 7.4, -16.4, -14, 4.2, [[-1.3, 0, 0.8], [0, 0, 0.8], [1.3, 0, 0.8]]),
+    ("chevaux", -12.6, -21.0, 38, 4.0, [[-1, -0.8, 0.8], [0, 0, 0.8], [1, 0.8, 0.8]]),
+    ("pyre", 10.8, -23.4, 0, 0, [[0, 0, 2.2]]),
+    ("gibbet", -11.4, -15.6, 20, 0, []),
+    ("high_cross", -9.6, -28.4, 24, 0, ONE),
+    ("broken_cart", 5.6, -29.4, 152, 0, [[-0.8, 0, 1.1], [0.8, 0, 1.1]]),
+    ("lantern_post", 2.8, -14.6, 0, 0, POST),
+    ("sacks", 8.2, -28.0, 0, 0, [[0, 0, 0.8]]),
+    ("lantern_post", -10.4, -36.4, 0, 0, POST),
+    ("lantern_post", -6.6, -27.2, 0, 0, POST),
+    ("fallen_merlon", -14.6, -14.0, 0, 0, []),
+    ("fallen_merlon", 12.8, -14.6, 50, 0, []),
+    # The street.
+    ("turf_cart", 5.0, 7.4, 82, 0, [[0, -0.9, 0.9], [0, 0.6, 0.9]]),
+    ("casks", -5.2, 5.0, 0, 0, ONE),
+    ("casks", 6.4, 5.2, 40, 0, []),
+    ("biers", 7.6, 13.0, 90, 0, [[0, -0.9, 1.1], [0, 0.9, 1.1]]),
+    ("lantern_post", 4.9, 16.0, 180, 0, POST),
+    ("lantern_post", -5.3, 21.6, 0, 0, POST),
+    ("bench", -5.5, 9.6, 90, 0, [[0, -0.5, 0.45], [0, 0.5, 0.45]]),
+    ("wax_bench", -5.4, 13.2, 90, 0, []),
+    ("sign", -6.4, 16.9, 0, 0, []),
+    ("physic_bench", 10.6, 18.0, -20, 0, [[0, 0, 1.2]]),
+    ("herb_beds", 14.6, 17.6, 0, 0, []),
+    # The market place.
+    ("stall", 7.4, 38.0, 0, 0, [[-1.2, 0, 0.9], [0, 0, 0.9], [1.2, 0, 0.9]]),
+    ("stall", 11.6, 37.6, 0, 3, [[-1.2, 0, 0.9], [0, 0, 0.9], [1.2, 0, 0.9]]),
+    ("stall", -10.6, 38.6, 0, 1, [[-1.2, 0, 0.9], [0, 0, 0.9], [1.2, 0, 0.9]]),
+    ("well", -8.6, 27.4, 20, 0, [[0, 0, 1.4]]),
+    ("bench", -14.6, 25.4, 90, 0, [[0, -0.5, 0.45], [0, 0.5, 0.45]]),
+    ("bread_oven", -15.2, 32.4, 0, 0, [[0, 0, 1.4]]),
+    ("cook_fire", 15.4, 32.4, 0, 0, [[0, 0, 1.1]]),
+    ("lean_to", 19.6, 34.4, 0, 0, []),
+    ("bench", 15.0, 30.0, 8, 0, [[-0.5, 0, 0.45], [0.5, 0, 0.45]]),
+    ("lantern_post", -2.6, 37.6, 0, 0, POST),
+    ("lantern_post", 5.4, 23.6, 0, 0, POST),
+    ("lantern_post", -14.6, 28.4, 0, 0, POST),
+    ("handcart", -9.4, 33.4, 160, 0, [[-0.4, 0, 0.9], [0.6, 0, 0.9]]),
+    ("crates", 10.4, 34.6, 10, 0, ONE),
+    ("casks", 13.8, 38.2, 0, 0, []),
+    ("sacks", 5.0, 38.4, 30, 0, []),
+    ("turf_rick", 18.8, 24.6, 80, 0, []),
+    ("timber_stack", 19.6, 19.8, 14, 0, []),
+    ("wash_line", 17.6, 28.4, -45, 6.0, []),
+    ("wash_line", 17.0, 13.6, 45, 5.0, []),
+    ("sheep", 20.4, 27.0, 30, 0, []),
+    ("sheep", 21.6, 28.4, 100, 0, []),
+    ("stocks", -11.4, 23.6, 30, 0, [[0, 0, 0.9]]),
+    # Underfoot, and what a market leaves standing about.
+    ("gutter", 1.6, 13.4, 90, 19.0, []),
+    ("flags", -5.4, 9.4, 90, 6.6, []),
+    ("flags", -5.6, 17.0, 90, 6.4, []),
+    ("flags", -10.4, 39.3, 0, 6.4, []),
+    ("flags", 10.2, 39.2, 0, 7.0, []),
+    ("flags", 0.0, 41.2, 90, 7.6, []),
+    ("flags", -16.4, 27.6, 90, 8.6, []),
+    ("straw", 4.0, 9.8, 20, 1.7, []),
+    ("straw", -10.8, 21.6, 0, 2.0, []),
+    ("straw", 12.2, 29.0, 30, 1.8, []),
+    ("straw", -9.4, 34.4, 70, 1.6, []),
+    ("hens", -12.0, 29.8, 0, 0, []),
+    ("hens", 14.6, 22.2, 0, 0, []),
+    ("trough", -10.8, 25.0, 20, 0, [[-0.5, 0, 0.6], [0.5, 0, 0.6]]),
+    ("baskets", -7.6, 37.4, 0, 0, [[0, 0, 0.6]]),
+    ("baskets", -10.6, 35.9, 40, 0, [[0, 0, 0.6]]),
+    ("baskets", 4.4, 35.4, 80, 0, [[0, 0, 0.6]]),
+    ("crates", -6.6, 32.8, -20, 0, ONE),
+    ("timber_stack", -13.6, 21.4, 80, 0, []),
+    ("stall", -3.8, 33.0, 32, 1, [[-1.0, -0.6, 0.9], [0, 0, 0.9], [1.0, 0.6, 0.9]]),
+    # The alms gate and what holds it shut.
+    ("cart_on_side", -4.0, 45.4, 8, 0, [[0, 0, 1.3]]),
+    ("cart_on_side", 4.2, 45.2, 172, 0, [[0, 0, 1.3]]),
+    ("casks", 5.6, 42.6, 0, 0, ONE),
+    ("sacks", -2.6, 45.2, 0, 0, [[0, 0, 0.5]]),
+    ("cold_brazier", 5.4, 40.2, 0, 0, [[0, 0, 0.6]]),
+    ("lantern_post", -5.2, 42.2, 0, 0, POST),
+]
+
+# Low yard walls, [x0, y0, x1, y1, height]: they part the yards from the street and
+# never stand tall enough to hide it.
+YARD_WALLS = [
+    (13.4, 3.6, 13.4, 14.4, 1.1), (13.4, 14.8, 24.0, 14.8, 1.1), (12.6, 21.2, 23.4, 21.2, 1.0),
+    (22.6, 21.4, 22.6, 37.6, 1.1), (-15.8, 4.0, -15.8, 13.4, 1.4), (-27.6, 3.4, -27.6, 21.4, 1.3),
+    (-16.4, 21.8, -27.4, 21.8, 1.4),
+]
+
+# The Abbess's briar: x, y where a cane roots, the way it heaves (dx, dy), reach, blooms.
+BRIAR = [
+    (-15, 50.4, 0.6, -1, 8.5, 1), (-11.6, 51, -0.3, -1, 9.0, 1), (-7.6, 50.2, 0.4, -1, 8.0, 1),
+    (-4.6, 50.6, 0.1, -1, 7.4, 1), (-2.0, 50.4, 0.9, -0.6, 6.6, 1), (2.4, 50.4, -0.8, -0.7, 6.6, 1),
+    (4.8, 50.8, 0.0, -1, 7.6, 1), (7.8, 50.2, 0.5, -1, 8.6, 1), (12.0, 51.0, -0.2, -1, 9.4, 1),
+    (16.6, 50.4, 0.4, -1, 9.0, 1), (21.0, 51.0, -0.5, -1, 8.4, 1), (-19.4, 50.8, 0.2, -1, 8.4, 1),
+    (-24.0, 51.4, 0.4, -1, 9.2, 0), (26.0, 51.0, 0.2, -1, 8.0, 0),
+    # Up the town wall from the wood.
+    (-13.0, -4.6, 0.3, 1, 5.4, 1), (-19.0, -4.8, -0.4, 1, 6.0, 1), (12.4, -4.8, 0.5, 1, 5.8, 1),
+    (18.6, -4.6, -0.2, 1, 5.2, 0), (24.8, -5.0, 0.4, 1, 6.2, 1), (-26.0, -5.0, 0.1, 1, 5.8, 0),
+    # Crawling over the pasture.
+    (-16.8, -19.0, 0.9, 0.5, 4.6, 1), (16.4, -18.8, -0.7, 0.8, 4.8, 1), (17.4, -26.0, -0.6, 0.9, 4.0, 0),
+    (-17.6, -27.4, 0.5, 0.9, 4.4, 1),
+]
+
+LANDMARKS = [
+    ("town_gate", 0, 0, "town_gate", "the gate tower: ditch before it, town behind it"),
+    ("market_cross", 5.6, 31.0, "market_cross", "the stepped market cross; the parish chest is chained to it", 2.0),
+    ("chest_parish", 8.0, 30.4, "parish_chest", "the stash: the parish chest", 0.8),
+    ("farriers_forge", -14.4, 35.8, "forge", "the farrier's forge under a slate lean-to", 2.0),
+    ("rag_hawthorn", 14.0, 25.4, "rag_hawthorn", "the old hawthorn hung with vows tied in rag", 0.7),
+    ("burnt_house", 10.0, 9.6, "burnt_house", "burnt out in the first week; its dead lie outside"),
+    ("kings_tower", -20.4, 38.0, "urban_tower", "the townsmen's tower house on the market, their last hold"),
+    ("alms_gate", 0, 47.4, "alms_gate", "the abbey's alms gate, barred and barricaded: the way on"),
+    ("abbey_church", 0, 60.0, "abbey_church", "the abbey church, choked with thorn and lit from within"),
+]
+
+
+def lit(energy, reach, why, x, y, height, colour=(1.0, 0.6, 0.27)):
+    return {"pos": at(x, y), "height": height, "color": list(colour), "energy": energy, "range": reach, "why": why}
+
+
+DITCH = [at(x, -9.0 + 0.5 * ((x // 9) % 3 - 1)) + [3.5] for x in range(-60, 61, 3)]
+
+z = {
+    "_doc": "Kilfarrow (Act 3 main town) layout. A town hub, not a combat zone: no packs, exempt from the linear rule "
+            "(README 'Towns'). A walled abbey town at the head of Doirewood: the pasture and the bridge, the gate tower, "
+            "the market street, the market place (waypoint), and the barricaded alms gate under the Thorn Abbess's abbey. "
+            "Plan coordinates in metres: x east, y north; Godot is Vector3(x, h, -y). Path points are "
+            "[x, y, height, width]. Generated by tools/world/levels/layouts/act3_kilfarrow.py: edit that, not this. "
+            "docs/world/levels/act3/kilfarrow/plan.md explains every feature.",
+    "id": "act3_kilfarrow",
+    "display_name": "Kilfarrow",
+    "act": 3,
+    "bounds": [18, 0, 126, 158],
+    "cell": 1.0,
+    "plan_px": 8,
+    "seed": 1321,
+    "climate": "res://data/climate/humid_heat.tres",
+    "dresser": "res://tools/world/levels/dress_kilfarrow.gd",
+    "bank": {"rise": 0.25, "max": 0.6},
+    "paths": [
+        {"name": "wood_road", "main": True, "points": line(
+            [(-13, -52, 1.2, 5), (-9, -40, 1.3, 5), (-3, -28, 1.5, 5.4), (0, -14, 1.9, 4.4)])},
+        {"name": "bridge_and_gate", "main": True, "points": line(
+            [(0, -14, 1.9, 3.4), (0, -4, 2.1, 3.4), (0, 4, 2.2, 3.6)])},
+        {"name": "market_street", "main": True, "points": line(
+            [(0, 4, 2.2, 9), (0, 13, 3.0, 9.4), (0, 22, 3.9, 10)])},
+        {"name": "market_place", "main": True, "points": line([(-6.6, 29, 4.4, 18), (9.0, 29, 4.4, 18)])},
+        {"name": "alms_way", "main": True, "points": line([(0, 36, 4.7, 10), (0, 41, 5.1, 8), (0, 44.0, 5.35, 4)])},
+    ],
+    "clearings": [
+        {"name": "pasture", "center": at(-0.5, -22), "radii": [15, 9.5], "height": 1.6},
+    ],
+    "pools": [{"name": "town_ditch", "level": 0.75, "circles": DITCH}],
+    "togher": [{"name": "gate_bridge", "from": at(0, -13.4), "to": at(0, -4.6), "width": 3.4, "slope": True}],
+    "markers": {
+        "entrance": at(-11, -46), "player_spawn": at(-8.5, -39), "waypoint": at(-1.4, 27.6),
+        "exit": at(0, 45.0), "exit_next_zone": "act3_thorn_abbey",
+    },
+    "chokepoints": [
+        {"pos": at(0, -9), "label": "bridge 3.4 m"}, {"pos": at(0, 0), "label": "gate 3.6 m"},
+    ],
+    "packs": [],
+    "town": {
+        "_doc": "open = there on first arrival; false = a cold, dark pitch that lights up when that survivor is "
+                "rescued (story: 'the town grows as you help it'). PROPOSED roles; Story names them, Design sets the boons.",
+        "services": [
+            dict({"id": i, "service": s, "pos": at(x, y), "face": at(fx, fy), "open": o, "note": n},
+                 **({"unlocked_by": by} if by else {}))
+            for i, s, x, y, fx, fy, o, n, by in SERVICES
+        ],
+        "folk": [
+            {"id": i, "pos": at(x, y), "face": at(fx, fy), "pose": pose, "role": role, "cloak": cloak}
+            for i, x, y, fx, fy, pose, role, cloak in FOLK
+        ],
+    },
+    "kilfarrow": {
+        "_doc": "Dresser data (dress_kilfarrow.gd). gate: the middle of the gate passage. cabins: pos is the middle of "
+                "the floor, face a point its front looks at, size [front, depth], eaves height, front eaves | gable to "
+                "the street, roof thatch | slate, wash limewash colour, panes = lit windows. town_wall and "
+                "precinct_wall: [x0, y0, x1, y1, height]. walls: low yard walls. briar: [x, y, dx, dy, reach, blooms].",
+        "gate": at(0, 0),
+        "cabins": [
+            {"id": i, "pos": at(x, y), "face": at(*f), "size": [a, c], "eaves": e, "front": fr, "roof": r,
+             "wash": w, "panes": n, "lit": n > 0, "smoke": sm, "jetty": i == "chandlers_house"}
+            for i, x, y, f, a, c, e, fr, r, w, n, sm in HOUSES
+        ],
+        "open_doors": ["gate_ward", "grey_gable", "long_thatch"],
+        "town_wall": [at(-52, 0) + at(-4.1, 0) + [5.6], at(4.1, 0) + at(56, 0) + [5.6]],
+        "wall_towers": [at(-30, 0), at(31, 0)],
+        "precinct_wall": [at(-52, 48) + at(-2.6, 48) + [4.6], at(2.6, 48) + at(56, 48) + [4.6]],
+        "walls": [at(a, b) + at(c, d) + [h] for a, b, c, d, h in YARD_WALLS],
+        "props": [[k] + at(x, y) + [yaw, size] for k, x, y, yaw, size, _ in PROPS],
+        "briar": [at(x, y) + [dx, dy, reach, blooms] for x, y, dx, dy, reach, blooms in BRIAR],
+    },
+    "landmarks": [
+        dict({"id": q[0], "pos": at(q[1], q[2]), "kind": q[3], "note": q[4]}, **({"block": q[5]} if len(q) > 5 else {}))
+        for q in LANDMARKS
+    ],
+    "lights": [
+        lit(1.4, 6, "waypoint ember (PLACEHOLDER)", -1.4, 31.0, 1.6),
+    ],
+    "plan_blocked_rgb": [62, 66, 58],
+    "plan_legend": [
+        [[126, 110, 84], "walkable road, street and market"],
+        [[62, 66, 58], "pasture, plots and houses (blocked)"],
+        [[20, 26, 40], "the town ditch"],
+    ],
+    "preview_shots": [
+        ["wood_edge", *at(-7, -36)], ["pasture", *at(-1, -22)], ["bridge", *at(0, -10)], ["gate_passage", *at(0, 0)],
+        ["street_foot", *at(0, 9)], ["market_street", *at(0, 17)], ["market_west", *at(-7, 28)],
+        ["market_place", *at(1, 28.5)], ["market_east", *at(10, 28)], ["cross", *at(3, 34)],
+        ["alms_way", *at(0, 39.5)], ["alms_gate", *at(0, 44)],
+    ],
+}
+
+# The navmesh keeps clear of everything solid that stands on the floor.
+wx, wy = z["markers"]["waypoint"]
+z["obstacles"] = [[wx, round(wy + 3.4, 2), 0.5]] + [
+    at(p[1] + ox, p[2] + oy) + [r] for p in PROPS for ox, oy, r in p[5]
+]
+
+with open(OUT, "w") as f:
+    json.dump(z, f, indent=1)
+    f.write("\n")
+print("wrote", OUT, "houses", len(HOUSES), "services", len(SERVICES), "folk", len(FOLK), "props", len(PROPS))

@@ -1,0 +1,81 @@
+[gd_resource type="Resource" script_class="KeyedMove" format=3]
+
+[ext_resource type="Script" path="res://scripts/animation/keyed_move.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/animation/move_track.gd" id="2"]
+
+[sub_resource type="Resource" id="body_pos"]
+script = ExtResource("2")
+channel = 0
+times = PackedFloat32Array(0, 0.08, 0.3, 0.52, 0.62, 0.76, 1.15, 1.6)
+values = PackedVector3Array(0, 0, 0, 0, 0.06, 0.06, 0.05, -0.1, 0.06, 0.06, -0.3, 0.03, 0.06, -0.27, 0.03, 0.05, -0.345, 0.03, 0.05, -0.33, 0.03, 0.05, -0.345, 0.03)
+
+[sub_resource type="Resource" id="body_rot"]
+script = ExtResource("2")
+channel = 1
+times = PackedFloat32Array(0, 0.08, 0.3, 0.52, 0.62, 0.76, 1.15, 1.6)
+values = PackedVector3Array(0, 0, 0, 9, 0, 2, -4, -3, -12, -9, -6, -7, -3, -7, 5, 2, -7, -2, 3, -7, -3, 2, -7, -3)
+
+[sub_resource type="Resource" id="free"]
+script = ExtResource("2")
+channel = 12
+times = PackedFloat32Array(0, 0.24, 0.34, 0.9, 1.7)
+values = PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0.06, 0, 0, 0.66, 0, 0, 1)
+
+[sub_resource type="Resource" id="fade"]
+script = ExtResource("2")
+channel = 15
+times = PackedFloat32Array(0, 0.5, 1.5)
+values = PackedVector3Array(0, 0, 0, 0, 0, 0, 1, 0, 0)
+
+[sub_resource type="Resource" id="arm_l_pos"]
+script = ExtResource("2")
+channel = 5
+times = PackedFloat32Array(0, 0.1, 0.5, 0.8, 1.7)
+values = PackedVector3Array(0, 0, 0, -0.12, 0.25, -0.1, -0.02, 0.12, 0, 0.1, 0.3, 0.05, 0.16, 0.26, 0.16)
+
+[sub_resource type="Resource" id="arm_r_pos"]
+script = ExtResource("2")
+channel = 6
+times = PackedFloat32Array(0, 0.1, 0.5, 0.8, 1.7)
+values = PackedVector3Array(0, 0, 0, 0.12, 0.35, -0.1, 0.12, 0.1, -0.05, 0.12, 0.24, -0.05, 0.02, 0.2, 0.12)
+
+[sub_resource type="Resource" id="arm_l_rot"]
+script = ExtResource("2")
+channel = 7
+times = PackedFloat32Array(0, 0.1, 0.6, 1.7)
+values = PackedVector3Array(0, 0, 0, 30, 20, 0, -8, 0, 0, -4, -24, 0)
+
+[sub_resource type="Resource" id="arm_r_rot"]
+script = ExtResource("2")
+channel = 8
+times = PackedFloat32Array(0, 0.1, 0.6, 1.7)
+values = PackedVector3Array(0, 0, 0, 35, -20, 0, -10, 0, 0, -8, 26, 0)
+
+[sub_resource type="Resource" id="grip"]
+script = ExtResource("2")
+channel = 9
+times = PackedFloat32Array(0, 0.1, 0.8, 1.9)
+values = PackedVector3Array(0, 0, 0, 0.9, 0.9, 0, 0.4, 0.5, 0, 0.05, 0.2, 0)
+
+[sub_resource type="Resource" id="shell_rot"]
+script = ExtResource("2")
+channel = 11
+times = PackedFloat32Array(0, 0.08, 0.3, 0.56, 0.68, 0.8, 0.95, 1.1)
+values = PackedVector3Array(0, 0, 0, 7, 0, 2, -3, 0, -3, -6, 2, -9, 3, 4, 4, -2, 5, -4, 1, 5, -2.5, 0, 5, -3)
+
+[sub_resource type="Resource" id="shell_pos"]
+script = ExtResource("2")
+channel = 10
+times = PackedFloat32Array(0, 0.52, 0.62, 0.76, 0.84, 0.94)
+values = PackedVector3Array(0, 0, 0, 0, 0.02, 0, 0.03, 0.09, 0, 0.05, 0, 0, 0.05, 0.02, 0, 0.05, 0, 0)
+
+[resource]
+script = ExtResource("1")
+name = &"death"
+duration = 2.3
+contact_time = 0.54
+strike_point = Vector3(0, 0, 0)
+strike_radius = 0
+pivot = Vector3(0, 0.45, 0)
+hold = true
+tracks = Array[ExtResource("2")]([SubResource("body_pos"), SubResource("body_rot"), SubResource("free"), SubResource("fade"), SubResource("arm_l_pos"), SubResource("arm_r_pos"), SubResource("arm_l_rot"), SubResource("arm_r_rot"), SubResource("grip"), SubResource("shell_rot"), SubResource("shell_pos")])
