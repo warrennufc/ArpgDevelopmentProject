@@ -30,7 +30,7 @@ KEEP = {"Chest_Ember", "Chest_EmberSetting", "Head_HairCards"}  # hand-built / a
 # the castaway base outfit is what the hero wears most and is seen closest: a denser budget
 # (whole hero ~45k tris; see ../performance-budget.md)
 HERO_BUDGET = {"Chest": 10500, "Legs": 6000, "Feet": 4000, "Head": 12000}  # Head = hair/beard volumes + scalp/stubble shells (cards kept apart)
-HERO_BODY_BUDGET = 9000
+HERO_BODY_BUDGET = 24000  # hands keep finger loops (~2.5k each) + subdivided face kept (~15.6k), 21 Dec
 if WHAT.startswith("castaway"):
     SLOT_BUDGET = dict(SLOT_BUDGET, **HERO_BUDGET)
 
@@ -105,10 +105,19 @@ def decimate_to_budget():
 # when it lifts, whatever is under it must still be there.
 SWINGS = ("Chest_HauberkSkirt", "Chest_LeineSkirt", "Chest_RobeSkirt", "Belt_", "Back_", "Head_Cowl", "Head_Hood")
 
+# Pieces the game hides under a hood or helmet (merge_kit.py HAIR) never hide anything either: the
+# scalp shell and skin under them must be whole, or the bare head has see-through holes.
+HIDEABLE = ("Head_Hair", "Head_HairTie")
+
 
 def worn():
     return [o for o in bpy.data.objects if o.type == "MESH" and o.parent_type != "BONE"
             and o.name != "Body" and not o.name.startswith("Body_") and not o.name.endswith("Cards")]  # see-through
+
+
+def occluders():
+    """The worn pieces that always stay put over whatever they cover."""
+    return [o for o in worn() if not o.name.startswith(SWINGS) and o.name not in HIDEABLE]
 
 
 def mask_layers():
@@ -116,7 +125,7 @@ def mask_layers():
     so they cannot poke through after decimation."""
     out = []
     for o in worn():
-        occ = [g for g in worn() if g is not o and not g.name.startswith(SWINGS)]
+        occ = [g for g in occluders() if g is not o]
         if occ and o.name not in KEEP:
             # layers bend apart in motion (the arms come down from the rest pose): mask an inner
             # layer wherever the outer one is near, even if a tilted ray slips past a curve
@@ -130,7 +139,7 @@ def mask_body(body, gear=None, reach=0.06, margin=3, need=5):
     """Delete faces of `body` whose vertices are all covered by `gear` (rest pose)."""
     dg = bpy.context.evaluated_depsgraph_get()
     if gear is None:
-        gear = [o for o in worn() if not o.name.startswith(SWINGS)]
+        gear = occluders()
     trees = []
     for o in gear:
         bm = bmesh.new()
@@ -258,6 +267,9 @@ def seal_body(body):
 
 BODY_BUDGET = 9000  # visible skin after the mask (body v2 is 26.8k whole)
 DENSE_KEEP = ("Head", "Jaw", "Neck")  # face keeps its detail; boundaries of the mask stay clean
+# hands and fingers are fully protected: thinned, the finger loops collapsed into three- or four-sided
+# wedges and a closed fist read as claws (weapon thread, 21 Dec)
+HAND_KEEP = ("Hand", "Thumb", "Index", "Middle", "Ring", "Little")
 
 
 def decimate_body(body, budget=BODY_BUDGET):
@@ -267,13 +279,17 @@ def decimate_body(body, budget=BODY_BUDGET):
         return before, before
     g = body.vertex_groups[protect_hems(body)]
     names = [vg.name for vg in body.vertex_groups]
-    face = []
+    face, hand = [], []
     for v in body.data.vertices:
         if v.groups:
             best = max(v.groups, key=lambda x: x.weight if names[x.group] != "lod_keep" else -1)
-            if names[best.group] in DENSE_KEEP:
+            bn = names[best.group]
+            if bn in DENSE_KEEP:
                 face.append(v.index)
-    g.add(face, 0.4, "REPLACE")  # partly protected: the face thins less than the limbs
+            elif any(k in bn for k in HAND_KEEP) and "Half" not in bn:
+                hand.append(v.index)
+    g.add(face, 0.25, "REPLACE")  # face kept at near full detail (M, 21 Dec: much more face detail)
+    g.add(hand, 0.3, "REPLACE")  # weight = how much may collapse: 0 keeps, 1 thins fully
     activate(body)
     d = body.modifiers.new("lod0", "DECIMATE")
     d.ratio = budget / before

@@ -24,6 +24,8 @@ import sys
 import bpy
 from mathutils import Vector
 
+from merge_kit import export_merged
+
 OUT, KIT = sys.argv[1], sys.argv[2]
 bpy.ops.wm.open_mainfile(filepath=os.path.join(OUT, KIT + "_textured.blend"))
 ARM = bpy.data.objects["Skeleton"]
@@ -171,17 +173,5 @@ bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, KIT + "_cloth.blend"))
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "emberfall_%s.glb" % KIT), export_format="GLB",
                           use_selection=False, export_skins=True, export_apply=False)
-# one-mesh version (merge_kit.py logic)
-skinned = [o for o in bpy.data.objects if o.type == "MESH" and o.parent_type != "BONE"]
-for o in skinned:
-    o.data.uv_layers[0].name = "UVMap"
-bpy.ops.object.select_all(action="DESELECT")
-for o in skinned:
-    o.select_set(True)
-bpy.context.view_layer.objects.active = bpy.data.objects["Body"]
-bpy.ops.object.join()
-bpy.data.objects["Body"].name = "Character"
-bpy.ops.object.select_all(action="SELECT")
-bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "emberfall_%s_merged.glb" % KIT), export_format="GLB",
-                          use_selection=False, export_skins=True, export_apply=False)
+export_merged(OUT, KIT)  # few-mesh version: Character + Head_Hair
 print("BONES", len(ARM.data.bones))

@@ -95,6 +95,12 @@ that worn gear covers in the rest pose (a ray test along the normal and four
 tilted directions, then three rings of skin given back under hems and cuffs).
 Per-item masks for mix-and-match gear are the follow-up.
 
+Hair is a separate mesh, so head gear can hide it. In a merged export it is one mesh, `Head_Hair`
+(locks, strand cards and tie); in the unmerged export it is `Head_Hair`, `Head_HairCards` and
+`Head_HairTie`. Whether each hood or helmet hides it is Design's call per item (PROPOSED in the gear
+catalogue: all head gear does). `Head_HairBase`, the short scalp shell, always stays on, so an open
+hood never shows a bald head. `merge_kit.py` keeps this split on every rebuild.
+
 Never name a mesh after a bone (a mesh called `LeftEye` made Godot rename the
 `LeftEye` bone to `LeftEye_2`). Body meshes use the `Body_` prefix.
 
