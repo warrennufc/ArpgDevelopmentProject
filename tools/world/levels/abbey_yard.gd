@@ -505,12 +505,26 @@ func _p_drowned_cell() -> void:
 	for q in walls:
 		var t := frame(q[0], q[1])
 		var n := 6
-		var last := rng.randf_range(1.6, 2.4)
+		# The wall with the window still stands past its head; the others have slumped.
+		var least := 1.75 if q[1] == Vector3.BACK else 1.1
+		var last := rng.randf_range(1.75, 2.4)
 		for k in range(n):
 			var x0 := lerpf(-q[2] * 0.5, q[2] * 0.5, float(k) / n)
 			var x1 := lerpf(-q[2] * 0.5, q[2] * 0.5, float(k + 1) / n)
-			var next := rng.randf_range(1.1, 2.6)
-			KIT.column(st, t, x0, x1, -0.5, 0.0, y - 1.0, y + last, y + next, WASH["grey"], DRESSED)
+			var next := rng.randf_range(least, 2.6)
+			KIT.column(
+				st,
+				t,
+				x0,
+				x1,
+				-0.5,
+				0.0,
+				y - 1.0,
+				y + last,
+				y + next,
+				WASH["rubble"],
+				dim(DRESSED, 0.55)
+			)
 			last = next
 	for k in range(8):
 		var x := lerpf(-1.9, 1.9, k / 7.0)

@@ -20,6 +20,12 @@ const FLOORS := [
 ]
 ## Metres of thorn, dead oak and long grass past the edge of the walk.
 const REACH := 26.0
+## Half the game camera's frame laid on the ground, across and along, with room for a
+## heap's own spread and the camera's lag.
+const VIEW_HALF := Vector2(19.0, 18.5)
+
+## Where the hero can stand, on a 2 m grid turned with the camera.
+var _stands: Array[Vector2] = []
 
 
 func _init() -> void:
@@ -62,7 +68,7 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 		# Under the briar nothing green is left.
 		grass *= 0.45
 		litter += 0.5
-	var wet := 0.34 + 0.34 * n
+	var wet := 0.26 + 0.36 * n
 	if paved > 0.3:
 		grass *= 1.0 - paved * smoothstep(1.2, -0.8, walk)
 		mud = 0.7
@@ -84,6 +90,30 @@ func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
 		var far := Vector2(x, y).distance_to(Vector2(q[0], q[1]))
 		soot = maxf(soot, 1.0 - smoothstep(q[2] * 0.4, q[2], far))
 	return Vector2(_paved(x, y), soot)
+
+
+func tune_terrain_material(m: ShaderMaterial) -> void:
+	super(m)
+	# QA: dark mobs were lost on dark ground. Trodden earth and dead grass stay pale
+	# in the dusk, and the wet no longer turns whole yards black.
+	m.set_shader_parameter("lift", 1.45)
+	m.set_shader_parameter("grass_tint", Color(1.12, 0.93, 0.82))
+
+
+func _petal_picture() -> Texture2D:
+	## One fallen petal, soft-edged and notched, so what drifts down is not a square.
+	var img := Image.create(32, 32, true, Image.FORMAT_RGBA8)
+	for py in range(32):
+		for px in range(32):
+			var u := (px - 15.5) / 15.5
+			var v := (py - 15.5) / 15.5
+			var half := 0.62 * sqrt(maxf(1.0 - v * v, 0.0)) * (0.75 - 0.3 * v)
+			var notch := 0.3 * smoothstep(0.55, 1.0, -v) * smoothstep(0.35, 0.0, absf(u))
+			var inside := smoothstep(0.0, 0.16, half - absf(u) - notch)
+			var shade := 0.72 + 0.28 * smoothstep(-0.6, 0.6, u + v * 0.4)
+			img.set_pixel(px, py, Color(shade, shade, shade, inside))
+	img.generate_mipmaps()
+	return b.save_res(ImageTexture.create_from_image(img), "petal_picture")
 
 
 # --- materials ----------------------------------------------------------------------
@@ -115,6 +145,11 @@ func build(builder: Object) -> void:
 	drift.fractal_octaves = 2
 	kit.bramble_from = Color(0.1, 0.105, 0.115)
 	kit.bramble_to = Color(0.2, 0.15, 0.17)
+	kit.bloom_heart = Color(0.72, 0.5, 0.86)
+	kit.bloom_petal = Color(0.3, 0.17, 0.5)
+	var glow := kit.bloom_mat() as StandardMaterial3D
+	glow.emission = Color(0.34, 0.17, 0.78)
+	glow.emission_energy_multiplier = 0.75
 	marks = LANDMARKS.new(b, kit)
 	var abbey: Dictionary = b.z["abbey"]
 	var props: Node = b.add(b.zroot, Node3D.new(), "Props")
@@ -191,7 +226,16 @@ func _petals(holder: Node, id: String, c: Array, r: Array, floor_y: float, n: in
 	var box := Vector3(r[0], 2.6, r[1])
 	var way := Vector3(0.28, -0.5, 0.16)
 	var tone := Color(0.5, 0.36, 0.62)
-	b.call("_particles", holder, "Petals_%s" % id, at, box, n, tone, 0.35, 11.0, way, 0.1)
+	b.call("_particles", holder, "Petals_%s" % id, at, box, n, tone, 0.35, 11.0, way, 0.17)
+	var fall := holder.get_node("Petals_%s" % id) as GPUParticles3D
+	var turn := fall.process_material as ParticleProcessMaterial
+	turn.angle_max = 360.0
+	turn.angular_velocity_min = -70.0
+	turn.angular_velocity_max = 70.0
+	var m := (fall.draw_pass_1 as QuadMesh).material as StandardMaterial3D
+	m.albedo_texture = _petal_picture()
+	m.emission_texture = m.albedo_texture
+	m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 
 
 # --- briar ---------------------------------------------------------------------------------
@@ -471,12 +515,35 @@ func _solid_near(x: float, y: float, r: float) -> bool:
 	return p.distance_to(Vector2(t["pos"][0], t["pos"][1])) < float(t["r"]) + 0.8 + r
 
 
+func _in_any_view(x: float, y: float) -> bool:
+	## Whether the fixed camera can ever frame a plant here, from anywhere on the walk.
+	if _stands.is_empty():
+		for gy in range(b.by0, b.by1, 2):
+			for gx in range(b.bx0, b.bx1, 2):
+				if _floor_sd(gx, gy) <= 0.0:
+					_stands.append(Vector2(gx - gy, gx + gy) * 0.7071)
+	# Turned with the camera: x across the screen, y away along the ground. Half the
+	# frame is 16 m wide and 15.6 m deep; a tall plant shows from below.
+	var p := Vector2(x + y, y - x) * 0.7071
+	for stand in _stands:
+		var away := p.y + stand.x
+		if absf(p.x - stand.y) < VIEW_HALF.x and away < VIEW_HALF.y and away > -VIEW_HALF.y - 5.0:
+			return true
+	return false
+
+
 func _plant_thicket(holder: Node) -> void:
 	## What walls the way in: her briar in heaps, dead oaks standing in it.
+	# The last is what stands deep in, where nobody sees a barb.
 	var heaps := [
-		kit.briar("thicket_a", 51, 15, 2.5, false),
-		kit.briar("thicket_b", 52, 13, 2.0, true),
-		kit.briar("thicket_c", 53, 17, 3.0, false)
+		kit.thicket("thicket_a", 51, {"canes": 15, "mothers": 3, "reach": 2.5}),
+		kit.thicket("thicket_b", 52, {"canes": 13, "mothers": 3, "reach": 2.1, "blooms": 2}),
+		kit.thicket("thicket_c", 53, {"canes": 17, "mothers": 4, "reach": 3.0}),
+		kit.thicket(
+			"thicket_deep",
+			54,
+			{"canes": 11, "mothers": 4, "reach": 3.0, "barbs": false, "casts": false}
+		)
 	]
 	var dead := [
 		kit.oak("oak_dead", 13, 8.5, {"tints": KIT.RUSSET, "leaves": 0.1, "moss": 0.7}),
@@ -494,7 +561,8 @@ func _plant_thicket(holder: Node) -> void:
 			"flat": 0.5
 		}
 	)
-	var heap_x := [[], [], []]
+	var heap_x := [[], [], [], []]
+	var shade_x := [[], [], [], []]
 	var dead_x := [[], []]
 	var fern_x := []
 	var stood: Array[Vector2] = []
@@ -504,6 +572,8 @@ func _plant_thicket(holder: Node) -> void:
 		func(x: float, y: float) -> float:
 			var s := _floor_sd(x, y)
 			if s < 1.2 or s > REACH or not _dry(x, y, 0.6) or _solid_near(x, y, 0.9):
+				return 0.0
+			if not _in_any_view(x, y):
 				return 0.0
 			return 0.88 if s < 9.0 else 0.6
 	)
@@ -518,15 +588,22 @@ func _plant_thicket(holder: Node) -> void:
 		if size > 0.35:
 			# It flowers in drifts, not everywhere.
 			var flowering := drift.get_noise_2d(p.x * 0.9 + 300.0, p.y * 0.9) > 0.24
-			_put(heap_x[1 if flowering else rng.randi_range(0, 1) * 2], p.x, p.y, size)
+			var inland := _floor_sd(p.x, p.y)
+			var kind := 1 if flowering else (3 if inland > 7.0 else rng.randi_range(0, 1) * 2)
+			_put(heap_x[kind], p.x, p.y, size)
+			# Only what overhangs the floor needs to throw its shade there.
+			if inland < 4.0:
+				shade_x[kind].append(heap_x[kind][-1])
 		if rng.randf() < 0.4:
 			_put(fern_x, p.x + rng.randf(), p.y + rng.randf(), rng.randf_range(0.6, 1.1))
-	for k in range(3):
-		_scatter(holder, "Thicket%d" % k, heaps[k], heap_x[k], k == 2)
+	for k in range(heaps.size()):
+		var casts := [heap_x[k], shade_x[k]]
+		_scatter_shaded(holder, "Thicket%d" % k, heaps[k][0], heaps[k][1], casts)
 	for k in range(2):
 		_scatter(holder, "DeadOak%d" % k, dead[k], dead_x[k])
 	_scatter(holder, "Bracken", fern, fern_x, false)
-	print("thicket %d, dead oaks %d" % [heap_x[0].size() * 3, stood.size()])
+	var heaped := heap_x.map(func(list: Array) -> int: return list.size())
+	print("thicket %s, dead oaks %d" % [heaped, stood.size()])
 
 
 func _plant_ground(holder: Node) -> void:

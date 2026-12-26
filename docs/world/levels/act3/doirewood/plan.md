@@ -135,3 +135,14 @@ The re-lay left one big gap: the banks read as bare slopes with blobs on them, n
 - The bank beside the bog's west pools has a dark hole where a pool channel ends (about 125, 36).
 - The plashing sits low against its banks, so it reads as a hedge more than a barricade.
 - The Bog Elk's logs have no collision. Foliage limits still wait on Design.
+
+## Draw load, lamps and water (2026-12-26, after QA on PR 170)
+
+![Before and after](load_before_after.jpg)
+
+- **Rushlights:** brighter and wider, so each bog crossing has its warm pool on the bank again.
+- **Kern fire:** its lamp sat down among the logs, which shaded it. It now stands in the flames and lights the whole clearing.
+- **Bog water** mirrors the snags and toghers and carries duckweed (`still_water.gdshader`).
+- **Weight:** the heaviest view, the Kern fire, went from 4.1 to 1.3 million triangles, shadows included. All 19 views are in [draw_load.json](draw_load.json).
+- **Foliage cover**, measured again after the rebuild: worst fight 9.1% (limit 15%), bottom third 49.3% (50%), whole frame 30.9% (35%). No tree was moved.
+- Rebuilt with the generator Kilfarrow and the abbey use, as QA asked.

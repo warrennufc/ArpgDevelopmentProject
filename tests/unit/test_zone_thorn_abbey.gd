@@ -6,6 +6,7 @@ extends "res://tests/test_case.gd"
 
 const ZONE := "res://scenes/zones/act3/thorn_abbey.tscn"
 const LAYOUT := "res://data/world/levels/act3/thorn_abbey.json"
+const LOAD_REPORT := "res://docs/world/levels/act3/thorn_abbey/draw_load.json"
 const BOSS := "p25_thorn_abbess"
 ## Bodies longer than a doorway is wide: their middle says nothing.
 const LONG_PIECES := ["Wall", "LM", "Arcade"]
@@ -325,3 +326,20 @@ func test_every_lamp_has_a_source() -> void:
 	assert_true(lamps >= 20, "the abbey is lit, got %d lamps" % lamps)
 	assert_true(shadows <= 8, "at most 8 lamps cast shadows, got %d" % shadows)
 	zone.free()
+
+
+func test_no_ground_is_a_dead_end() -> void:
+	# Every scrap of walkable ground, not only where packs stand (QA on PR 188).
+	var zone := _load_zone()
+	var map: RID = await _ready_nav(zone)
+	var deepest := ZoneRoute.deepest_dead_end(
+		zone, map, _marker(zone, "PlayerSpawn"), _marker(zone, "Exit")
+	)
+	assert_true(deepest[0] <= MAX_DETOUR, "ground %.1f m off the way through at %s" % deepest)
+	zone.free()
+
+
+func test_the_zone_is_light_enough_to_draw() -> void:
+	# tools/world/levels/zone_load.gd writes the report; re-run it after a rebuild.
+	var wrong := ZoneLoadReport.problems(LOAD_REPORT, LAYOUT)
+	assert_true(wrong.is_empty(), "\n".join(wrong))

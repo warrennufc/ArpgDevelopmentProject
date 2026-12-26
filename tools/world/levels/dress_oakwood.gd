@@ -21,6 +21,11 @@ const SIGHT_SLOPE := 0.7071
 const SIGHT_REACH := 30.0
 ## Ground is dressed this far from the floor; the frame shows no further.
 const DRESS_REACH := 24.0
+## Side of the square patches plants are drawn in, by weight, metres.
+const HEAVY_CHUNK := 14.0
+const MIDDLE_CHUNK := 24.0
+const LIGHT_CHUNK := 40.0
+const FOLIAGE_LAYER := 2
 
 var b: Object
 var kit: RefCounted
@@ -35,6 +40,10 @@ var marks: RefCounted
 
 func terrain_shader() -> Shader:
 	return load(FLOOR_SHADER) as Shader
+
+
+func water_shader() -> Shader:
+	return load("res://assets/shaders/world/still_water.gdshader") as Shader
 
 
 func tune_terrain_material(m: ShaderMaterial) -> void:
@@ -105,6 +114,35 @@ func tune_environment(
 	# One shadow split: the fixed orthographic camera sees one depth band, so more
 	# splits only draw the wood again.
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	# The ground at the top of the frame is 53 m from the camera: shade no further.
+	sun.directional_shadow_max_distance = 57.0
+	sun.directional_shadow_fade_start = 0.95
+
+
+func _light_crossings() -> void:
+	## The oakwood's floor is darker than the bare banks the shared rushlights were set
+	## for: each crossing keeps a pool of warm light on its bank (QA on PR 170).
+	for n in (b.zroot as Node).find_children("LampLight_*", "OmniLight3D", true, false):
+		var lamp := n as OmniLight3D
+		lamp.light_energy = 3.4
+		lamp.omni_range = 8.0
+		lamp.omni_attenuation = 1.2
+
+
+func _light_kern_fire(holder: Node) -> void:
+	## The shared lamp sits down among the logs, which shade it: lift it into the flames,
+	## toward the camera, so the clearing is lit by the fire. The wood round it casts no
+	## shade from it, only the sun's: redrawing every oak for one fire doubled the frame.
+	for n in holder.get_parent().find_children("Light*", "OmniLight3D", true, false):
+		var lamp := n as OmniLight3D
+		if String(lamp.get_meta("why", "")) != "Kern fire":
+			continue
+		lamp.position += Vector3(0.6, 0.9, 0.6)
+		lamp.light_energy = 7.0
+		lamp.omni_range = 15.0
+		lamp.omni_attenuation = 1.5
+		lamp.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
+		lamp.shadow_caster_mask = 1
 
 
 # --- hooks: planting --------------------------------------------------------
@@ -126,6 +164,7 @@ func build(builder: Object) -> void:
 	_plant_bog(holder)
 	marks = LANDMARKS.new(b, kit)
 	b._build_props()
+	_light_crossings()
 
 
 func _floor_sd(x: float, y: float) -> float:
@@ -189,10 +228,15 @@ func _put(list: Array, x: float, y: float, s: float, sink := 0.05, keep := 99.0)
 
 func _scatter(holder: Node, name: String, mesh: Mesh, list: Array, shadows := true) -> void:
 	## Like build_zone's _scatter, plus each plant's own cutaway height.
+	if list.is_empty():
+		return
 	var by_chunk := {}
+	var size := _chunk_size(mesh)
+	# Decided for the whole kind: a patch without the numbers would never be cut away.
+	var cut := list.any(func(it: Array) -> bool: return it[1] < 90.0)
 	for item in list:
 		var o: Vector3 = (item[0] as Transform3D).origin
-		var key := Vector2i(int(o.x) / 40, int(-o.z) / 40)
+		var key := Vector2i(int(o.x / size), int(-o.z / size))
 		if not by_chunk.has(key):
 			by_chunk[key] = []
 		by_chunk[key].append(item)
@@ -200,7 +244,6 @@ func _scatter(holder: Node, name: String, mesh: Mesh, list: Array, shadows := tr
 		var items: Array = by_chunk[key]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		var cut := items.any(func(it: Array) -> bool: return it[1] < 90.0)
 		mm.use_custom_data = cut
 		mm.mesh = mesh
 		mm.instance_count = items.size()
@@ -210,18 +253,51 @@ func _scatter(holder: Node, name: String, mesh: Mesh, list: Array, shadows := tr
 				mm.set_instance_custom_data(i, Color(items[i][1], 0, 0, 0))
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
+		# A layer of its own, so a lamp can leave the planting out of its shadows.
+		mmi.layers = FOLIAGE_LAYER
 		if not shadows:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		b.add(holder, mmi, "%s_%d_%d" % [name, key.x, key.y])
 
 
+func _scatter_shaded(holder: Node, name: String, mesh: Mesh, shade: Mesh, lists: Array) -> void:
+	## Draws one mesh and casts the shadow of a lighter one. lists: the plants, and
+	## those of them whose shade can matter.
+	_scatter(holder, name, mesh, lists[0], false)
+	_scatter(holder, "Shade" + name, shade, lists[1])
+	for n in holder.get_children():
+		if String(n.name).begins_with("Shade" + name + "_"):
+			(n as GeometryInstance3D).cast_shadow = (
+				GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			)
+
+
+func _chunk_size(mesh: Mesh) -> float:
+	## A chunk is drawn whole if any of it is in view, so heavy plants go in patches
+	## smaller than the screen (32 m across) and grass in a few large ones.
+	var corners := 0
+	for i in range(mesh.get_surface_count()):
+		var arrays := mesh.surface_get_arrays(i)
+		var ids: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		corners += ids.size()
+	if corners > 1200:
+		return HEAVY_CHUNK
+	return MIDDLE_CHUNK if corners > 600 else LIGHT_CHUNK
+
+
+func _oak_pair(name: String, seed_i: int, tall: float, o: Dictionary) -> Array:
+	var bare := o.duplicate()
+	bare["no_twigs"] = true
+	return [kit.oak(name, seed_i, tall, o), kit.oak(name + "_shade", seed_i, tall, bare)]
+
+
 func _plant_trees(holder: Node) -> void:
 	var oaks := [
-		kit.oak("oak_russet", 11, 9.5, {"tints": KIT.RUSSET, "leaves": 0.72, "moss": 0.9}),
-		kit.oak(
+		_oak_pair("oak_russet", 11, 9.5, {"tints": KIT.RUSSET, "leaves": 0.72, "moss": 0.9}),
+		_oak_pair(
 			"oak_olive", 12, 10.5, {"tints": KIT.OLIVE, "leaves": 0.8, "moss": 0.95, "ivy": 1.0}
 		),
-		kit.oak("oak_bare", 13, 9.0, {"tints": KIT.RUSSET, "leaves": 0.22, "moss": 0.8}),
+		_oak_pair("oak_bare", 13, 9.0, {"tints": KIT.RUSSET, "leaves": 0.22, "moss": 0.8}),
 	]
 	var hollies := [kit.holly("holly_a", 21, 2.6), kit.holly("holly_b", 22, 3.8)]
 	var saplings := [
@@ -271,7 +347,7 @@ func _plant_trees(holder: Node) -> void:
 		elif top > 0.7 and rng.randf() < 0.6:
 			_put(sap_x[rng.randi_range(0, 1)], p.x, p.y, rng.randf_range(0.7, 1.15), 0.05, top)
 	for k in range(3):
-		_scatter(holder, "Oak%d" % k, oaks[k], oak_x[k])
+		_scatter_shaded(holder, "Oak%d" % k, oaks[k][0], oaks[k][1], [oak_x[k], oak_x[k]])
 	for k in range(2):
 		_scatter(holder, "Holly%d" % k, hollies[k], holly_x[k])
 		_scatter(holder, "Sapling%d" % k, saplings[k], sap_x[k])
@@ -402,8 +478,7 @@ func _plant_banks(holder: Node) -> void:
 	var total := 0
 	for k in out:
 		total += (out[k] as Array).size()
-		var solid := String(k).begins_with("Log") or String(k).begins_with("Boulder")
-		_scatter(holder, k, meshes[k], out[k], solid)
+		_scatter(holder, k, meshes[k], out[k], String(k).begins_with("Log"))
 	print("undergrowth %d" % total)
 
 
@@ -596,6 +671,7 @@ func waypoint_mesh() -> Mesh:
 
 func build_atmosphere(builder: Object, holder: Node) -> void:
 	b = builder
+	_light_kern_fire(holder)
 	var bog: Dictionary = b._clearing("black_pools")
 	b._particles(
 		holder,

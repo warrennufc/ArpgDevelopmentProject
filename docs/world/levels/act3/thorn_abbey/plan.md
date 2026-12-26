@@ -51,11 +51,29 @@ The chandler and the fire-keeper are the two people Kilfarrow's cold wax bench a
 1. **First build:** every wall was cut to waist height, even behind the hero, so the abbey read as foundations; white discs burned on the walls; the great blossoms were flat pink stars; the thicket was red confetti; the ground was too dark. The first came from a fault in the shared cutaway shader, which cut on both sides of the hero. It is fixed for every zone that uses it, so Kilfarrow's gate and houses now stand behind the hero too. The discs were single wild pixels at the edge of thin faces, now dropped. Blossoms, thicket and light were redone.
 2. **Second build:** the boss ground was a plain dark field, the tower stood out of frame, and rubble and dead lay in the path. The tower came 5 m nearer, with roots, a cobbled yard, a ring of graves and candles. The new zone test also caught a gravestone that sealed the way into the arena, and seven props the path ran through. All fixed.
 
+## Draw load and readability pass (2026-12-26, after QA on PR 188)
+
+![Before and after](load_before_after.jpg)
+
+QA's three notes were weight, dark mobs on dark ground, and a test that would miss an empty dead end.
+
+| Whole frame, shadows included | Before | After |
+| --- | --- | --- |
+| Heaviest view, triangles | 8.4 million (warming house) | 0.92 million (thorn gate) |
+| Lightest view, triangles | about 4 million | 0.56 million (alms gate) |
+| Most draw calls | not limited | 524 |
+
+- **Thicket:** three quarters of the load was thorn barbs a pixel wide, and heaps drawn off screen. The heaps are new (`thicket()` in `wood_kit.gd`): tall mother canes over a tangle of thin ones, a plainer kind deep in, and a bare copy that casts the shade.
+- **Readable fights:** trodden earth and dead grass are paler, the yards less black with wet, the last light a little stronger. Mob stand-ins now read as dark shapes on lighter ground in every fight.
+- **Water:** `still_water.gdshader` mirrors what stands over it (the drowned cells, the lit panes, the great blossoms), with duckweed and rain rings.
+- **Small things:** falling petals are petals, not squares; thorn flowers are larger, fewer and violet, not white dots; the drowned cells are built of rubble.
+- **Tests:** ground that is a dead end now fails even with no pack on it, and so does a view over the draw limits.
+
 ## PLACEHOLDER and open points (issue #187)
 
 - The Abbess is a grey hump in the preview; there is no fight, and the arena and the locked exit are markers only.
 - The survivors are stand-in figures and cannot be rescued yet. The waypoint stone is the shared stand-in.
-- Frame rate is not measured: there is no GPU in the cloud. The stills drew about 4 to 8.4 million triangles, shadows included, which is likely too heavy for 60 fps on an RTX 2060. The thicket needs a lower-detail version.
+- Frame rate is not measured: there is no GPU in the cloud. The triangle count is now inside the budget (see "Draw load and readability pass"), but only a run on real hardware proves 60 fps.
 - The fixed camera shows the tower's foot and first floors, not its height.
-- Look gaps against the concept: flat pond water, plain stone on the drowned cells, small thorn flowers that read as confetti in the thickest drifts.
+- Look gaps against the concept: no evening sky or long mist in the fixed camera, so the abbey reads flatter than the painting; the thicket's small leaves are still speckled.
 - In Kilfarrow the painted abbey church stands 13 m behind the alms gate; here it is about 80 m in. World should move or fade Kilfarrow's backdrop.

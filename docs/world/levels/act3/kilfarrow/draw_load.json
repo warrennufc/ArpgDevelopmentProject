@@ -1,0 +1,79 @@
+{
+  "layout_sha256": "18033703302a2d8e147302169f304e91050b854ae68cd0c096e25b8420e4185a",
+  "shots": {
+    "alms_gate": {
+      "camera": 220889,
+      "draw_calls": 705,
+      "shadows": 558345,
+      "triangles": 779234
+    },
+    "alms_way": {
+      "camera": 219453,
+      "draw_calls": 767,
+      "shadows": 583799,
+      "triangles": 803252
+    },
+    "bridge": {
+      "camera": 323640,
+      "draw_calls": 485,
+      "shadows": 359582,
+      "triangles": 683222
+    },
+    "cross": {
+      "camera": 224290,
+      "draw_calls": 851,
+      "shadows": 687504,
+      "triangles": 911794
+    },
+    "gate_passage": {
+      "camera": 276825,
+      "draw_calls": 384,
+      "shadows": 223949,
+      "triangles": 500774
+    },
+    "market_east": {
+      "camera": 183454,
+      "draw_calls": 791,
+      "shadows": 662153,
+      "triangles": 845607
+    },
+    "market_place": {
+      "camera": 268337,
+      "draw_calls": 898,
+      "shadows": 724027,
+      "triangles": 992364
+    },
+    "market_street": {
+      "camera": 177532,
+      "draw_calls": 622,
+      "shadows": 528000,
+      "triangles": 705532
+    },
+    "market_west": {
+      "camera": 205519,
+      "draw_calls": 731,
+      "shadows": 584495,
+      "triangles": 790014
+    },
+    "pasture": {
+      "camera": 420282,
+      "draw_calls": 516,
+      "shadows": 414704,
+      "triangles": 834986
+    },
+    "street_foot": {
+      "camera": 175192,
+      "draw_calls": 412,
+      "shadows": 309407,
+      "triangles": 484599
+    },
+    "wood_edge": {
+      "camera": 451752,
+      "draw_calls": 459,
+      "shadows": 415368,
+      "triangles": 867120
+    }
+  },
+  "worst": "market_place",
+  "zone": "res://scenes/zones/act3/kilfarrow.tscn"
+}

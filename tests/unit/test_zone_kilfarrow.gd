@@ -7,6 +7,7 @@ extends "res://tests/test_case.gd"
 
 const ZONE := "res://scenes/zones/act3/kilfarrow.tscn"
 const LAYOUT := "res://data/world/levels/act3/kilfarrow.json"
+const LOAD_REPORT := "res://docs/world/levels/act3/kilfarrow/draw_load.json"
 ## Longest walk from the waypoint to a service (README, "Towns", PROPOSED). The
 ## navmesh cuts corners, so the plan's own check is the stricter one.
 const MAX_SERVICE_WALK := 40.0
@@ -273,3 +274,9 @@ func _path_length(map: RID, from: Vector3, to: Vector3) -> float:
 	for i in range(path.size() - 1):
 		length += path[i].distance_to(path[i + 1])
 	return length
+
+
+func test_the_zone_is_light_enough_to_draw() -> void:
+	# tools/world/levels/zone_load.gd writes the report; re-run it after a rebuild.
+	var wrong := ZoneLoadReport.problems(LOAD_REPORT, LAYOUT)
+	assert_true(wrong.is_empty(), "\n".join(wrong))
