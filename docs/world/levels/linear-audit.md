@@ -22,6 +22,9 @@ Route lengths are geodesic walking distance from the player spawn to the exit, s
 - **Herald's inlet**: run the machair track past the channel head, so the Wrack Herald (elite) guards the foot of the cliff path; or shorten the inlet to an alcove of 15 m or less seen from the track.
 
 ### Act 2, Slieve Morne
+
+**Done (2026-12-25):** re-laid as described below; 546 m route, 0 dead ends, 27 packs all on the route, widest gap 39 m, 20 mobs per 100 m. See [act2/slieve_morne/plan.md](act2/slieve_morne/plan.md). The original findings stay below for the record.
+
 The zone with the most branching: three side pockets in the valley and a 103 m climb to the summit shoulder.
 - Thread the valley as one climb: road foot, **turf cutting**, booley green (waypoint), **erratic field** (the Púca's 20 m charge lane lies along the route), **birch grove**, then the col.
 - **Summit shoulder**: make the goat path the way on: up the shoulder to Cailleach's Daughter's arena, then down onto the col, so the elite fight is on the route. Or move her to the beacon knoll.
