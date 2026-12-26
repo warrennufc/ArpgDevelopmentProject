@@ -1522,6 +1522,14 @@
   }
  ],
  "city": {
+  "ash_fall": {
+   "p09_tanners_lane": 0.7,
+   "p14_alchemists_yard": 0.9,
+   "p16_bell_yard": 0.9,
+   "p19_glass_road": 0.6,
+   "p20_crater_shardbound": 0.8,
+   "p21_lantern_moths": 0.7
+  },
   "town": [
    64,
    101,

@@ -815,13 +815,55 @@ func _lm_bell_tower_ruin() -> void:
 
 
 func _lm_fallen_bell() -> void:
+	## On its side, mouth to the viewer, split from the lip up.
 	var xf := Transform3D(
-		Basis(Vector3.UP, 0.6) * Basis(Vector3(0, 0, 1), 1.35), Vector3(0, 0.95, 0)
+		Basis(Vector3.UP, -0.45) * Basis(Vector3(0, 0, 1), 1.32), Vector3(0, 1.02, 0)
 	)
-	KIT.prism(st, xf, Vector3(0, -0.8, 0), 1.15, 0.8, 0.45, 18, BRONZE, OPENING)
-	KIT.prism(st, xf, Vector3(0, -0.35, 0), 0.8, 0.55, 1.25, 18, BRONZE, BRONZE)
-	KIT.prism(st, xf, Vector3(0, 0.9, 0), 0.55, 0.3, 0.25, 10, BRONZE, BRONZE)
-	KIT.beam(st, xf * Vector3(1.14, -0.8, 0.1), xf * Vector3(0.75, 0.2, 0.08), 0.06, OPENING)
+	# Lip, sound bow, waist, shoulder, crown: [height, radius].
+	var rings := [
+		[-0.95, 1.2],
+		[-0.8, 1.17],
+		[-0.6, 0.98],
+		[-0.2, 0.82],
+		[0.4, 0.71],
+		[0.72, 0.62],
+		[0.86, 0.42]
+	]
+	for i in range(rings.size() - 1):
+		var foot := Vector3(0, rings[i][0], 0)
+		var tall: float = rings[i + 1][0] - rings[i][0]
+		var tone := BRONZE.lightened(0.07) if i in [1, 4] else BRONZE
+		KIT.prism(st, xf, foot, rings[i][1], rings[i + 1][1], tall, 24, tone, BRONZE)
+	for k in range(24):
+		# The rim's thickness, then the dark inside.
+		var a0 := TAU * k / 24.0
+		var a1 := TAU * (k + 1) / 24.0
+		var p0 := Vector3(cos(a0), 0, sin(a0))
+		var p1 := Vector3(cos(a1), 0, sin(a1))
+		var lip := Vector3(0, -0.95, 0)
+		var out := xf.basis * Vector3.DOWN
+		KIT.quad(
+			st,
+			xf * (lip + p0 * 1.2),
+			xf * (lip + p1 * 1.2),
+			xf * (lip + p1 * 1.05),
+			xf * (lip + p0 * 1.05),
+			BRONZE.lightened(0.12),
+			out
+		)
+		KIT.tri(
+			st,
+			xf * (lip + p0 * 1.05),
+			xf * (lip + p1 * 1.05),
+			xf * Vector3(0, 0.3, 0),
+			OPENING,
+			out
+		)
+	for x in [-0.16, 0.16]:
+		# The loops it hung by.
+		KIT.box(st, xf, Vector3(x, 1.0, 0), Vector3(0.1, 0.3, 0.34), BRONZE)
+	KIT.beam(st, xf * Vector3(0.1, 0.2, 0), xf * Vector3(0.5, -1.0, 0.1), 0.1, IRON)
+	KIT.beam(st, xf * Vector3(0.62, -0.96, 1.0), xf * Vector3(0.52, 0.1, 0.62), 0.05, OPENING)
 
 
 func _lm_round_tower() -> void:

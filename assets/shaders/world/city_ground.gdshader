@@ -2,7 +2,8 @@ shader_type spatial;
 // Emberfall city ground (World & Levels, Act 4). Like zone_terrain: the level
 // generator bakes the base colour (winter grass, trodden road, ash, rubble) into
 // the vertex colour and wetness into the vertex alpha. UV2.x says how paved the
-// ground is (0 earth, 1 setts) and UV2.y how scorched it is. Setts are worn and
+// ground is (0 earth, 1 setts) and UV2.y how scorched it is, or, below 0, how thick
+// pale ash lies on it (under the fights, so dark mobs stand out). Setts are worn and
 // rounded with dark joints; rain stands in the hollows between them and mirrors
 // the fires (city_mirror.gdshader, the pass drawn over this one). Round the fallen star the ground is split by cold, glowing cracks.
 // Original work.
@@ -25,6 +26,7 @@ uniform float puddle_level = 0.6;
 uniform vec2 flag_center = vec2(0.0, 0.0);
 uniform float flag_radius = 0.0;
 uniform vec2 flag_size = vec2(1.35, 0.9);
+uniform vec3 ash_color : source_color = vec3(0.52, 0.49, 0.46);
 uniform vec3 star_color : source_color = vec3(0.5, 0.68, 1.0);
 uniform float star_energy = 1.25;
 
@@ -107,16 +109,20 @@ void fragment() {
 	vec3 setts = mix(stone, joint_color, joint);
 	// Missing setts show the earth below.
 	float missing = step(0.94, hash(cell + 17.0)) * step(0.45, big);
+	missing *= 1.0 - smoothstep(0.78, 0.94, edge);  // its neighbours keep their own edges
 	paved *= 1.0 - missing;
 	col = mix(col, setts * (0.8 + 0.4 * big), paved);
 	// Unswept beside the walked line, so the way through reads at a glance.
 	col *= mix(1.0, mix(0.5, 1.12, smoothstep(0.25, 0.75, UV2.x)), court);
 	float scorch = clamp(UV2.y * (0.6 + big * 0.8), 0.0, 1.0);
 	col = mix(col, col * vec3(0.36, 0.33, 0.31), scorch);
+	// Ash trodden into the ground: it fills the joints and dulls every stone to one grey.
+	float ash = clamp(-UV2.y, 0.0, 1.0) * (0.72 + 0.5 * (big - 0.5) + 0.35 * (fine - 0.5));
+	col = mix(col, ash_color * (0.72 + 0.4 * fine + 0.25 * (1.0 - joint * paved)), clamp(ash, 0.0, 0.9));
 	float wet = clamp(min(COLOR.a, 0.6) + (big - 0.5) * 0.25 + joint * paved * 0.25, 0.0, 1.0);
 	// Standing water in the street's hollows: dark and flat; the mirror pass over
 	// this one adds what it reflects.
-	vec2 water = standing_water(p, puddle_level, UV2.x, COLOR.a, fine);
+	vec2 water = standing_water(p, puddle_level, rained_on(UV2), COLOR.a, fine);
 	float puddle = water.x;
 	wet = max(wet, water.y * 0.8);
 	col = mix(col, col * wet_tint * 0.7, wet * 0.6);

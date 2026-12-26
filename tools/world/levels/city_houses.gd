@@ -13,7 +13,9 @@ const CITY_STONE := "res://assets/shaders/world/city_stone.gdshader"
 const CITY_WATER := "res://assets/shaders/world/city_water.gdshader"
 const CITY_FIRE := "res://assets/shaders/world/city_fire.gdshader"
 const STAR_GLASS := "res://assets/shaders/world/star_glass.gdshader"
-const CHUNK := 40
+## Side of a merged piece of the city, in metres. Every lamp draws each piece it touches
+## again for its shadows, so 40 m pieces cost far more than the draws they saved.
+const CHUNK := 20
 const ARCH_STEPS := 4
 const TAN_PITCH := 0.7071  # tan(35.26): height a wall may have per metre of clearance
 
@@ -112,7 +114,7 @@ func _in_ellipse(p: Vector2, c: Vector2, r: Vector2) -> float:
 	return 1.0 - smoothstep(0.85, 1.0, e)
 
 
-## The SurfaceTool of the 40 m chunk that holds plan point p, for one material.
+## The SurfaceTool of the chunk that holds plan point p, for one material.
 func st_at(kind: String, p: Vector2) -> SurfaceTool:
 	var key := Vector2i(floori(p.x / CHUNK), floori(p.y / CHUNK))
 	if not chunks.has(key):

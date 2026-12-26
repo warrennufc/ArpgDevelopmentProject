@@ -23,7 +23,7 @@ uniform float sky_strength = 0.13;
 uniform float damp_strength = 0.24;
 
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
-uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear;
+uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 
 const int STEPS = 20;
 
@@ -43,8 +43,10 @@ vec2 to_screen(vec3 q, mat4 proj) {
 	return c.xy / c.w * 0.5 + 0.5;
 }
 
-// Walks the mirrored ray up the screen; a is 0 where it meets only sky.
-vec4 mirror(vec3 from, vec3 dir, mat4 proj, mat4 inv_proj) {
+// Walks the mirrored ray up the screen; a is 0 where it meets only sky. `calm` is 1 on
+// standing water and 0 on damp stone, whose rough skin only ever shows a soft, dim
+// picture: a lamp seen sharp and full in single stones sparkled as the hero walked.
+vec4 mirror(vec3 from, vec3 dir, float calm, mat4 proj, mat4 inv_proj) {
 	float s = 0.0;
 	float len = 0.15;
 	for (int i = 0; i < STEPS; i++) {
@@ -71,7 +73,8 @@ vec4 mirror(vec3 from, vec3 dir, mat4 proj, mat4 inv_proj) {
 			}
 			float edge = smoothstep(0.0, 0.05, min(min(uv.x, 1.0 - uv.x), 1.0 - uv.y));
 			// One wild pixel must not become a white disc in the bloom.
-			vec3 seen = min(textureLod(screen_tex, uv, 0.0).rgb, vec3(2.5));
+			float blur = mix(3.0, min(0.4 + hi * 0.25, 1.6), calm);
+			vec3 seen = min(textureLod(screen_tex, uv, blur).rgb, vec3(mix(0.32, 2.5, calm)));
 			return vec4(seen, edge * (1.0 - smoothstep(9.0, 14.0, hi)));
 		}
 		len *= 1.155;
@@ -84,7 +87,7 @@ void fragment() {
 	float t = TIME;
 	vec2 water = vec2(1.0 - smoothstep(0.75, 1.0, COLOR.r) * 0.6, 0.0);
 	if (flood < 0.5) {
-		water = standing_water(p, puddle_level, UV2.x, COLOR.a, fbm(p * 2.6));
+		water = standing_water(p, puddle_level, rained_on(UV2), COLOR.a, fbm(p * 2.6));
 	}
 	float keep = max(water.x, water.y * damp_strength);
 	if (keep < 0.01) {
@@ -99,7 +102,20 @@ void fragment() {
 	vec3 n = normalize(vec3(slope.x, 1.0, slope.y));
 	vec3 eye = eye_dir(VIEW, PROJECTION_MATRIX);
 	vec3 dir = reflect(-eye, normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz));
-	vec4 hit = mirror(VERTEX, dir, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+	float calm = max(smoothstep(0.2, 0.8, water.x), flood);
+	vec4 hit = mirror(VERTEX, dir, calm, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+	if (calm > 0.5 && flood < 0.5) {
+		// Three more rays inside the pixel, so thin things in the water have clean edges.
+		hit.rgb *= hit.a;
+		vec3 dx = dFdx(VERTEX) * 0.5;
+		vec3 dy = dFdy(VERTEX) * 0.5;
+		for (int i = 0; i < 3; i++) {
+			vec3 at = VERTEX + (i == 1 ? vec3(0.0) : dx) + (i == 0 ? vec3(0.0) : dy);
+			vec4 more = mirror(at, dir, calm, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+			hit += vec4(more.rgb * more.a, more.a);
+		}
+		hit = vec4(hit.rgb / max(hit.a, 0.001), hit.a * 0.25);
+	}
 	// Bands of smoke and cloud, so bare sky does not lie on the street as a flat sheet.
 	vec2 c = vec2(p.x - p.y, (p.x + p.y) * 0.4);
 	vec3 sky = sky_color * sky_strength * smoothstep(0.25, 0.75, fbm(c * 0.3 + t * 0.012)) * 1.7 * water.x;

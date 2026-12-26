@@ -182,6 +182,14 @@ ZONE = {
     "lights": LIGHTS,
     "obstacles": [[x, y, 1.35] for x, y in STILLS] + [[x, y, 0.95] for x, y, _ in BENCHES] + [[x, y, 1.25] for x, y, _ in BEDS],
     "city": {
+        # Pale ash under the fights that stood dark on dark (dress_city.ash_at).
+        "ash_fall": {
+            "p05_leat_bridge": 0.6,
+            "p06_still_yard": 0.8,
+            "p07_still_yard_back": 0.9,
+            "p16_scholars_bridge": 0.7,
+            "p17_college_garth": 0.7,
+        },
         "town": [1, 1, 214, 294],
         "walls": [
             {"name": "dusk_wall_w", "points": [[4, 17], [33, 17]], "height": 7.0, "thickness": 2.0},

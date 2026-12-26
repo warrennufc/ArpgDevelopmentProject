@@ -13,7 +13,7 @@ extends "res://tools/world/levels/city_houses.gd"
 ##   - landmarks from the concept packs (city_landmarks.gd) and star-glass;
 ##   - rubble, debris, winter grass outside the walls;
 ##   - fires that light the streets (city_fire.gd).
-## Houses live in city_houses.gd, which this extends. Geometry is merged per 40 m
+## Houses live in city_houses.gd, which this extends. Geometry is merged per 20 m
 ## chunk (one mesh, four materials) so the camera culls whole chunks and a screen
 ## costs a handful of draw calls.
 
@@ -22,6 +22,8 @@ const FIRES := preload("res://tools/world/levels/city_fire.gd")
 ## Level step on the plan from a thing toward the viewer, per metre of its height, to
 ## the spot of ground that mirrors it (1 / tan of the camera's pitch).
 const MIRRORED_AT := Vector2(1.0, -1.0)
+## How far round a pack its fall of ash reaches, in metres.
+const ASH_ROUND := 7.0
 
 var fires: RefCounted
 ## How wet the ground was baked, per grid point.
@@ -126,7 +128,21 @@ func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
 		for f in fire_pts:
 			scorch = maxf(scorch, (1.0 - smoothstep(3.0, 10.0, p.distance_to(f))) * 0.85)
 		scorch = maxf(scorch, _in_ellipse(p, crater_c, crater_r * 1.3) * 0.9)
-	return Vector2(paved[i], scorch)
+	return Vector2(paved[i], lerpf(scorch, -1.0, ash_at(p)))
+
+
+## How thick pale ash lies at a spot, 0 to 1. The layout's "ash_fall" names the packs
+## that stood dark on dark ground (mob_contrast.gd) and how much each one needs.
+func ash_at(p: Vector2) -> float:
+	var falls: Dictionary = city.get("ash_fall", {})
+	var most := 0.0
+	for pack in b.z["packs"]:
+		if falls.has(pack["id"]):
+			var reach: float = float(pack["radius"]) + ASH_ROUND
+			var away := p.distance_to(Vector2(pack["pos"][0], pack["pos"][1])) / reach
+			away += b.noise2.get_noise_2d(p.x * 4.0, p.y * 4.0) * 0.3
+			most = maxf(most, float(falls[pack["id"]]) * (1.0 - smoothstep(0.5, 1.0, away)))
+	return most
 
 
 func tune_environment(
@@ -466,6 +482,12 @@ func _scatter_street_debris() -> void:
 			var yaw := rng.randf() * TAU
 			var e := c + Vector3(cos(yaw), 0.05, sin(yaw)) * rng.randf_range(0.8, 1.8)
 			KIT.beam(st, c + Vector3(0, 0.05, 0), e, 0.12, TIMBER)
+
+
+## Side of a patch of one plant (build_zone._scatter): the winter grass is most of what
+## the camera draws outside the walls, so its patches are small enough to be left out.
+func chunk_size(_mesh: Mesh, count: int) -> float:
+	return 14.0 if count > 400 else 40.0
 
 
 func _build_foliage() -> void:

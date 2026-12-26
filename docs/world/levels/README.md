@@ -46,6 +46,14 @@ VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path .
 
 `build_zone.gd` is written so other acts can reuse it: its terrain, edge walls, pools, togher planks, navmesh, markers, lighting and atmosphere all come from the JSON. Zone-specific dressing (oaks and bog for Act 3) lives in `_build_foliage` and `_build_props`; add your act's dressing beside it, keyed on the layout, rather than forking the script.
 
+```
+# how well mobs stand out from the ground at every pack (dark stand-ins, so a worst
+# case). Slow: name a few packs as a third argument, or share them between processes.
+VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path . --rendering-driver vulkan \
+  --resolution 960x540 res://tools/world/levels/mob_contrast.tscn -- \
+  res://scenes/zones/act4/rathsolas.tscn docs/world/levels/act4/rathsolas/mob_contrast.json
+```
+
 ### Optional layout features
 
 These are opt-in keys in the layout JSON; a zone without them builds exactly as before.
@@ -58,6 +66,7 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 | `sea` | `{"level": h, "polygon": [[x, y], ...]}`: open water, blocked like a pool; the ground shelves away under it and the zone edge follows the shoreline. The dresser draws the sea surface | Drowned Strand |
 | pool `level` | A channel's water height (one joined to the sea sits at its level); its surface is not clipped by height, so the waterline follows the terrain | Drowned Strand |
 | togher `slope` | The deck runs from one bank's height to the other's instead of lying flat (needed when the banks differ by more than the 0.25 m the navmesh can climb) | Drowned Strand (fallen mast) |
+| `city.ash_fall` | `{pack id: 0 to 1}`: pale ash trodden into the ground round a pack that stood dark on dark, and no puddles there | Act 4 (`dress_city.gd`) |
 | `ridges` | `[[x, y, height, sigma], ...]`: mountain shoulders, Gaussian rises added to the banks off the walk mask. Each is held under the line of sight to the nearest floor toward the camera's view direction (looked for up to 90 m), so a shoulder never hides the fight | Slieve Morne (`dress_mountain.gd`) |
 | `hags`, `erratics` | Dresser data for Act 2: peat hag centre lines `[x0, y0, x1, y1, half-width]` and boulders `[x, y, r]`; put their circles in `obstacles` too so the navmesh leaves holes | Slieve Morne |
 | `tall_grass` | `[[x, y, r], ...]`: chest-high grass beds. The mountain dresser plants them and adds an `Area3D` per bed under `SlowGround/` (group `zone_slow_ground`, meta `speed_scale`, `hides_mobs`). PLACEHOLDER: nothing reads them yet | Slieve Morne |

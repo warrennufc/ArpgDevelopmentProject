@@ -84,6 +84,17 @@ M asked for water reflections in every zone (2026-12-21). `tools/world/levels/ci
 
 Where the water lies is art-directed: `dress_city.gd` (`_light_hollows`) bakes wetness into the ground at the spot where each fire, lamp or star-glass shows its image. `puddle_level` sets how dry the rest of a zone is.
 
+## Readable fights (Rathsolas, the Solasi quarter, the Queen's Rath)
+
+Ten of the act's 65 packs stood dark on dark ground. `mob_contrast.gd` measures each one ([mob_contrast.json](mob_contrast.json) in every zone's folder; PROPOSED limits: ground at least 5 L* lighter than the dark stand-ins, 45% of their outline showing). `test_act4_readable_fights.gd` holds every pack to it.
+
+- **Ash fall** (layout `city.ash_fall`, pack id to amount 0 to 1): pale ash trodden into the paving round a pack, out to its radius plus 7 m. It fills the joints and soaks up the rain, so no dark puddle lies under that fight. Lighten the ground this way before reaching for more lamps, which light the mobs too.
+- After any rebuild, re-run `mob_contrast.gd` and `zone_load.gd`: both reports carry a hash of the built zone, and the tests fail when it is stale.
+
+## Star-glass and rubble
+
+Crystals (`city_kit.gd` `crystal`, `star_glass.gdshader`) have six uneven faces that end at different heights and a point off centre, worn light along their edges, and straight fractures lit in runs. Plain glass (globes, the garden's fruit, the kneeling court) burns white only near full vertex red. Rubble is square-cut blocks, most with a corner knocked off.
+
 ## Performance
 
-City geometry is merged into one mesh per 40 m chunk (stone, fire, ember and glass materials), so a screen is a few draw calls and off-screen chunks are culled. Foliage is MultiMesh per chunk. Heaviest view measured: 1.37 M triangles (`tanners_lane`); most draw calls 401, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate is not yet measured on the minimum spec (issue #134); the omni lights, transparent flame quads and the mirror pass are the first things to check there.
+City geometry is merged into one mesh per 20 m chunk (stone, fire, ember and glass materials), so a screen is a few draw calls and off-screen chunks are culled. Foliage is MultiMesh per chunk. Heaviest view measured: 0.84 M triangles (`tanners_lane`); most draw calls 417, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate is not yet measured on the minimum spec (issue #134); the omni lights, transparent flame quads and the mirror pass are the first things to check there.

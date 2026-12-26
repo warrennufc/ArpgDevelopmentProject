@@ -196,6 +196,13 @@ ZONE = {
     "obstacles": [[x, y, 0.8] for x, y in TREES] + [[x, y, 1.5] for x, y, _, _ in KNEELERS]
     + [[round(WAYPOINT[0], 1), round(WAYPOINT[1] + 3.4, 1), 0.8]],
     "city": {
+        # Pale ash under the fights that stood dark on dark (dress_city.ash_at).
+        "ash_fall": {
+            "p01_causeway_hounds": 0.5,
+            "p02_gate_court": 0.5,
+            "p03_household_lane": 0.8,
+            "p07_kings_seat": 0.8,
+        },
         "town": [1, 1, 249, 249],
         "walls": [
             {"name": "outer_wall", "points": arc(270 + GAP_OUT, 630 - GAP_OUT, 86), "height": 8.0, "thickness": 2.4},

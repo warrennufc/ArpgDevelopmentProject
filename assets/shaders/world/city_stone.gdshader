@@ -138,6 +138,11 @@ void fragment() {
 		rough = 0.62 + 0.25 * id;
 		slope += vec2((id - 0.5) * 0.16, -0.12);
 	}
+	// A wall seen almost edge-on squeezes its stones under a pixel, where they turned to
+	// flickering stripes: it keeps its colour and lets the pattern go.
+	float squeezed = smoothstep(0.045, 0.13, max(length(dFdx(p)), length(dFdy(p))));
+	col = mix(col, base * 0.74, squeezed);
+	slope *= 1.0 - squeezed;
 	ALBEDO = col;
 	ROUGHNESS = rough;
 	SPECULAR = 0.35;

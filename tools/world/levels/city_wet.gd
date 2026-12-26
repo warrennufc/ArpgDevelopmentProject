@@ -85,6 +85,7 @@ func flame_image(
 			var q := p + RIGHT * (across - 0.5) * size.x
 			q += NEARER * (lift + up * size.y * LEAN) * REACH
 			var paved: float = b.lerp_field(d.get("paved"), q.x, q.y)
+			paved *= 1.0 - 0.8 * float(d.call("ash_at", q))  # as in city_wet.gdshaderinc
 			street = maxf(street, paved)
 			var rain: float = d.call("rain_at", q)
 			st.set_color(Color(clampf(paved, 0.0, 1.0), rain, 0))

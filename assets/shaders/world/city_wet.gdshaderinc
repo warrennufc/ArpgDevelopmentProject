@@ -24,6 +24,12 @@ vec3 eye_dir(vec3 view, mat4 proj) {
 	return proj[3][3] > 0.5 ? vec3(0.0, 0.0, 1.0) : view;
 }
 
+// How paved the ground is for the rain: ash (UV2.y below 0, city_ground.gdshader) soaks
+// it up, so no dark water lies under a fight that needs pale ground.
+float rained_on(vec2 paved_ash) {
+	return paved_ash.x * (1.0 - 0.8 * clamp(-paved_ash.y, 0.0, 1.0));
+}
+
 // x: standing water, y: the film of rain on the stones, both 0 to 1. `level` is how
 // much of the street stays dry and `paved` how paved the ground is. `rain` is the
 // ground's baked wetness: over a half it gathers water, so puddles lie where they

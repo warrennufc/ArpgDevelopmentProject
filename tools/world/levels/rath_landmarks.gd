@@ -369,7 +369,7 @@ func _glass_tree(i: int) -> void:
 		for p: Vector3 in [tip, elbow]:
 			if rng.randf() < 0.1:
 				continue
-			var vein := GLASS_VEIN
+			var vein := Color(0.955, 0.0, 0.0, 1.0)  # still a little light in it
 			var c := p - Vector3(0, 0.42, 0)
 			KIT.beam(st, p, c + Vector3(0, 0.26, 0), 0.025, IRON)
 			KIT.prism(_glass(), Transform3D(), c, 0.08, 0.2, 0.17, 7, vein, vein)

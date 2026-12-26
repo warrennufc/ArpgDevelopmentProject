@@ -68,6 +68,7 @@ func _run(zone_path: String, out_path: String) -> void:
 	var report := {
 		"zone": zone_path,
 		"layout_sha256": FileAccess.get_sha256(layout_path),
+		"built_sha256": ZoneLoadReport.built_sha256(zone_path),
 		"worst": worst,
 		"shots": shots
 	}

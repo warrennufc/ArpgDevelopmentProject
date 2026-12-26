@@ -60,4 +60,4 @@ The camera looks north-west, so the furnace, still-house, lens, college and stai
 
 ## Performance
 
-Houses are merged per 40 m chunk. Heaviest view measured: 1.09 M triangles (`scholars_bridge`); most draw calls 336, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #181).
+Houses are merged per 20 m chunk. Heaviest view measured: 0.73 M triangles (`armillary_court`); most draw calls 373, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #181).
