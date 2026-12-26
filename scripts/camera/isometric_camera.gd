@@ -25,31 +25,31 @@ var _target: Node3D
 
 
 func _ready() -> void:
-	# The rig moves every rendered frame in _process, so it must not be
-	# interpolated itself; it follows the target's interpolated transform.
-	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	apply_view_angles()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = ortho_size
 	camera.position = Vector3(0.0, 0.0, distance)
 	camera.far = distance * 4.0
+	# The rig moves every render frame in _process, so physics interpolation
+	# must not smooth it a second time (Godot docs, physics interpolation:
+	# cameras). It follows the target's interpolated position instead.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_target = get_node_or_null(target_path) as Node3D
 	if _target:
-		global_position = target_position()
+		global_position = _target.global_position
 
 
 func _process(delta: float) -> void:
 	if _target == null:
 		return
-	global_position = follow_step(global_position, target_position(), follow_speed, delta)
+	global_position = follow_step(global_position, follow_point(), follow_speed, delta)
 
 
-## Where the target is drawn this frame. The player moves on physics ticks
-## (60 Hz) while frames render at the monitor's rate; following the raw
-## physics position makes the camera step on some frames and not others,
-## which reads as jitter. The interpolated transform moves every frame.
-func target_position() -> Vector3:
-	if _target.is_physics_interpolated_and_enabled():
+## Where the rig is heading this render frame: the target's position blended
+## between the last two physics ticks, so 120 Hz movement shows smoothly at
+## any refresh rate. Off the tree or with interpolation off, the raw position.
+func follow_point() -> Vector3:
+	if _target.is_inside_tree() and _target.is_physics_interpolated_and_enabled():
 		return _target.get_global_transform_interpolated().origin
 	return _target.global_position
 
