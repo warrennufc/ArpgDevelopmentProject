@@ -134,7 +134,7 @@ Plan coordinates are metres with x east and y north (north up on every plan). In
 - **Graphical ambience (M, 2026-12-21).** Water reflection (SSR), particle animation, ambient colour, grading and SSAO, and motivated lighting where every light has a visible source.
 - **Palette.** Orange only for fire, embers and beacons; hostile green only for the hostile; telegraph red reserved.
 - **Performance.** 60 fps at 1080p on an RTX 2060-class GPU with a screen full of mobs: chunked terrain and foliage so the camera culls what it cannot see; low-poly foliage; one shadowed fire light per area.
-- **Draw load is measured too.** There is no graphics card in the cloud, so `tools/world/levels/zone_load.gd` counts the triangles and draw calls at every preview shot, shadows included, and writes `docs/world/levels/actN/<zone>/draw_load.json`. PROPOSED limits for the zone alone, before any mobs (waiting on Technical Direction): 1.4 million triangles and 1,100 draw calls in the heaviest view, because the graphics budget allows 1.5 to 2 million for the whole screen. `ZoneLoadReport` (`tests/support/`) holds a zone to them in its smoke test. Re-run it after every rebuild; name a few shots to also get the heaviest groups of nodes:
+- **Draw load is measured too.** There is no graphics card in the cloud, so `tools/world/levels/zone_load.gd` counts the triangles and draw calls at every preview shot, shadows included, and writes `docs/world/levels/actN/<zone>/draw_load.json`. PROPOSED limits for the zone alone, before any mobs (waiting on Technical Direction): 1.4 million triangles and 1,100 draw calls in the heaviest view, because the graphics budget allows 1.5 to 2 million for the whole screen. `ZoneLoadReport` (`tests/support/`) holds a zone to them in its smoke test. Name a few shots to also get the heaviest groups of nodes:
 
   ```
   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . \
@@ -143,6 +143,18 @@ Plan coordinates are metres with x east and y north (north up on every plan). In
   ```
 
   What paid off in Act 3, biggest first: heavy plants in 14 m patches instead of 40 m (a patch is drawn whole if any of it is in view); no geometry thinner than a pixel, which is 1.7 cm on screen; a separate, barer mesh to cast the shadow (`_scatter_shaded`); sun shadows no further than the frame (57 m); fire lamps that leave the planting out of their shadows (`shadow_caster_mask`); nothing planted where the camera can never look.
+
+- **Mobs must stand out, and that is measured.** `tools/world/levels/mob_contrast.gd` looks at every pack from the game camera and compares lightness (0 black to 100 white) just inside and just outside the mobs' outlines, with the preview's dark stand-ins as the worst case. PROPOSED limits, waiting on Art and Design (`MobContrastReport` in `tests/support/`): the ground is at least 5 lighter than the mobs, and at least 45% of their outline shows. Fights QA could not read stepped by 1 to 2. To fix a dark fight, lighten the ground under it first; more lamp or sky lights the mobs too, so it helps less.
+
+  ```
+  VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . \
+      --rendering-driver vulkan --resolution 960x540 res://tools/world/levels/mob_contrast.tscn -- \
+      res://scenes/zones/act3/doirewood.tscn docs/world/levels/act3/doirewood/mob_contrast.json
+  ```
+
+  It takes 10 to 15 seconds a pack. Add a comma list of pack ids to measure only those.
+- **Reports go stale on a rebuild.** The draw load and mob contrast reports store one hash of the built scene and its pieces. After any rebuild that changes them, run both tools again or the zone test fails.
+- **Walls that open leave clean masonry.** Stone built with `opens = true` uses `section.gdshaderinc`: in front of the hero a wall drops to 1.15 m, climbs back course by course past the opening, and shows a bed of core stone where it is cut. A gate the road runs through opens as one piece with a level cut; call `open_as_gate()` on it (`kilfarrow_works.gd`). Never hang a lamp or fire on a part that opens: stand it on its own foot.
 
 ## One way through: linear routes, detailed ground (M, 2026-12-21)
 

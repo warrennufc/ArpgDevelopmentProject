@@ -130,9 +130,7 @@ The re-lay left one big gap: the banks read as bare slopes with blobs on them, n
 **Known gaps** (PLACEHOLDER, #125)
 
 - Mob capsules, the waypoint pillar's look and the shared travel, spawn and loading systems.
-- Dark mob capsules are hard to see in tree shade, worst on the thicket road. Real creatures need a rim light or a value lift; this is for Art and Design.
 - Seen from above, the wood reads more even and busier than the concept: less mist between the trees and fewer clear trunk shapes.
-- The bank beside the bog's west pools has a dark hole where a pool channel ends (about 125, 36).
 - The plashing sits low against its banks, so it reads as a hedge more than a barricade.
 - The Bog Elk's logs have no collision. Foliage limits still wait on Design.
 
@@ -146,3 +144,29 @@ The re-lay left one big gap: the banks read as bare slopes with blobs on them, n
 - **Weight:** the heaviest view, the Kern fire, went from 4.1 to 1.3 million triangles, shadows included. All 19 views are in [draw_load.json](draw_load.json).
 - **Foliage cover**, measured again after the rebuild: worst fight 9.1% (limit 15%), bottom third 49.3% (50%), whole frame 30.9% (35%). No tree was moved.
 - Rebuilt with the generator Kilfarrow and the abbey use, as QA asked.
+
+## Readable fights and built things (2026-12-26, after QA on PR 199)
+
+![Before and after](readable_before_after.jpg)
+
+QA could not pick out mobs on the thicket road. It is now a number ([mob_contrast.json](mob_contrast.json), "Mobs must stand out" in the [README](../../README.md)), and the number showed four more fights that were worse still, two of them in the bog.
+
+| Fight | Ground lighter than mobs by, before | After |
+| --- | --- | --- |
+| Bog west | 1.0 | 7.1 |
+| Bog south | 1.3 | 7.4 |
+| Pilgrim bank | 1.9 | 8.0 |
+| Slope foot | 2.0 | 10.1 |
+| Thicket road | 2.1 | 9.6 |
+| Bog north | 3.2 | 9.6 |
+
+The weakest of all 20 fights is now 7.1 (PROPOSED limit 5).
+
+- **Ground:** the walkable floor is lighter, bog moss most of all; wet ground is less black; tree shade lets a fifth of the dusk light through. The wood off the road is as dark as before, so the route reads as the light way through it.
+- **Toghers:** rebuilt as split oak boards of uneven width and length on stakes, as in concept view 03. Each rushlight hangs from its own post.
+- **Holy well:** a higher ring, and a small corbelled well-house where the pilgrims' candles burn.
+- **Charcoal clamp:** stacked turf over charred cordwood, one side fallen in and smouldering, with thin smoke. The flat purple disc under it is gone.
+- **Bog bank:** the pool channel no longer runs on under the bank, which left a black hole in three views.
+- **Navmesh:** mobs now path round the clamp and the well-house.
+- **Foliage cover** after the rebuild: worst fight 8.4% (limit 15%), bottom third 45.0% (50%), whole frame 34.9% (35%, so almost no room left). Trees were thinned at three camera-side spots to keep the bottom third inside its limit.
+- **Draw load:** the heaviest view (kern fire) is 1.33 million triangles (limit 1.4), and no view needs more than 988 draw calls (limit 1,100).

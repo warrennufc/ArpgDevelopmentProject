@@ -4,9 +4,11 @@
 // off that rubble, 0.4 stone slates, 0.25 one dressed block, 0.14 thatch, 0 plain
 // (timber, cloth, iron). Laid in metres on the face's own plane.
 //
-// CUT_OPEN (town_stone_open.gdshader): a building the road runs through (the gate, the town wall) opens like
-// a cutaway drawing while it stands between the camera and the hero: everything
-// above cut_above goes, along a ragged line. Shadows keep the whole building.
+// CUT_OPEN (town_stone_open.gdshader): a wall the hero can stand behind, or a gate
+// the road runs through, opens like a drawn section while it stands between the
+// camera and the hero (section.gdshaderinc). What is left shows a level bed of core
+// stone, not its hollow inside. Vertex alpha 0.05 is that core. Shadows keep the
+// whole building.
 // Original work.
 
 #include "res://assets/shaders/world/coast_common.gdshaderinc"
@@ -16,8 +18,9 @@ uniform float course_height = 0.29;
 uniform float stone_width = 0.55;
 uniform vec3 joint_color : source_color = vec3(0.13, 0.12, 0.12);
 uniform vec3 moss_color : source_color = vec3(0.16, 0.18, 0.09);
-uniform float cut_above = 1.15;
-uniform vec2 open_radius = vec2(10.0, 7.5);
+#ifdef CUT_OPEN
+#include "res://assets/shaders/world/section.gdshaderinc"
+#endif
 
 varying vec3 v_world;
 varying vec3 v_normal_w;
@@ -76,9 +79,10 @@ void vertex() {
 
 void fragment() {
 #ifdef CUT_OPEN
-	if (!IN_SHADOW_PASS && v_obj.y > cut_above) {
-		float open = cutaway_shaped(v_world, CAMERA_POSITION_WORLD, CAMERA_DIRECTION_WORLD, INV_VIEW_MATRIX, open_radius);
-		if (open > 0.35 + 0.3 * noise(v_world.xz * 2.3 + v_world.y * 2.9)) {
+	float stands = 0.0;
+	if (!IN_SHADOW_PASS) {
+		stands = section_height(v_obj, CAMERA_POSITION_WORLD, INV_VIEW_MATRIX, MODEL_MATRIX);
+		if (v_obj.y > stands || (section_core(v_obj, stands) && COLOR.a > 0.08)) {
 			discard;
 		}
 	}
@@ -188,11 +192,21 @@ void fragment() {
 	col *= 1.0 - 0.16 * soak;
 	rough = mix(rough, rough * 0.74, soak);
 #ifdef CUT_OPEN
-	if (!FRONT_FACING) {
-		// The core of a cut wall: lime and rubble in shadow.
-		col = vec3(0.1, 0.095, 0.095) * (0.7 + 0.6 * grain);
+	bool core = paint.a > 0.03 && paint.a < 0.08;
+	if (!FRONT_FACING || core) {
+		// Looking into a cut wall: paint what the eye meets at the cut itself, a level
+		// bed of lime and rubble, and light it there.
+		vec3 eye = -normalize(INV_VIEW_MATRIX[2].xyz);
+		vec3 bed = v_world + eye * ((stands - v_obj.y) / eye.y);
+		vec4 s = rubble(bed.xz * vec2(1.0, 0.8));
+		float lime = 1.0 - smoothstep(0.01, 0.07, s.x);
+		float dust = noise(bed.xz * 9.0);
+		col = mix(vec3(0.15, 0.145, 0.145) * (0.6 + 0.7 * s.y), vec3(0.2, 0.19, 0.175), lime * 0.6);
+		col *= 0.75 + 0.5 * dust;
 		rough = 1.0;
-		n = -n;
+		n = vec3(0.0, 1.0, 0.0);
+		slope = vec2(0.0);
+		LIGHT_VERTEX = (VIEW_MATRIX * vec4(bed, 1.0)).xyz;
 	}
 #endif
 	ALBEDO = clamp(col, 0.0, 1.0);

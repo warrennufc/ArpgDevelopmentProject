@@ -69,11 +69,13 @@ func _source(kind: String, at: Vector3, i: int) -> void:
 			_big_fire(id, at, Vector2(2.6, 3.0), 4.2, 17.0, "the dead burning on the pyre")
 		"cook_fire":
 			_big_fire(id, at, Vector2(1.0, 1.15), 2.8, 9.5, "the refugees' cooking fire")
-		"roof_cresset":
-			_flame("Flame_" + id, at + Vector3(0, -0.2, 0), Vector2(1.2, 1.6), 1.5, 0.3)
-			_glow("Halo_" + id, at + Vector3(0, 0.3, 0), 6.0, FIRE_FAR, 0.2)
+		"gate_cresset":
+			_flame("Flame_" + id, at + Vector3(0, -0.15, 0), Vector2(0.95, 1.25), 1.5, 0.3)
+			_glow("Halo_" + id, at + Vector3(0, 0.3, 0), 4.5, FIRE_FAR, 0.2)
 			_sparks("Embers_" + id, at + Vector3(0, 0.4, 0), 0.2, 24, EMBER)
-			_one_lamp(id, "cresset on the gate's roof", at + Vector3(0, 0.8, 0), 2.4, 8.0)
+			_one_lamp(
+				id, "cresset before the gate", at + TO_CAMERA * 0.6 + Vector3(0, 0.7, 0), 3.0, 9.0
+			)
 		"forge":
 			_flame("Flame_" + id, at, Vector2(0.9, 0.75), 1.35, 0.3)
 			_glow("Halo_" + id, at + Vector3(0, 0.2, 0), 4.2, FIRE_FAR, 0.2)

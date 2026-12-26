@@ -13,7 +13,8 @@
  "seed": 3101,
  "climate": "res://data/climate/humid_heat.tres",
   "dresser": "res://tools/world/levels/dress_oakwood.gd",
- "thin_wood": [[58, 133, 18, 0.3], [85, 75, 13, 0.25]],
+ "obstacles": [[80.7, 112.3, 1.35], [100, 44, 2.2]],
+ "thin_wood": [[58, 133, 18, 0.3], [85, 75, 15, 0.06], [225, 23, 11, 0.3], [113, 25, 11, 0.4]],
  "paths": [
   {
    "name": "cave_descent",
@@ -489,11 +490,6 @@
     [
      130,
      41,
-     4.2
-    ],
-    [
-     125,
-     36,
      4.2
     ]
    ]
@@ -1068,18 +1064,33 @@
   },
   {
    "pos": [
-    100,
-    44
+    101.3,
+    41.7
    ],
-   "height": 0.5,
+   "height": 0.8,
    "color": [
     1.0,
     0.45,
     0.2
    ],
-   "energy": 0.9,
-   "range": 5,
+   "energy": 2.0,
+   "range": 6.5,
    "why": "smouldering charcoal"
+  },
+  {
+   "pos": [
+    81.9,
+    111.1
+   ],
+   "height": 0.7,
+   "color": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "energy": 1.8,
+   "range": 6.5,
+   "why": "pilgrims' candles in the well-house"
   },
   {
    "pos": [

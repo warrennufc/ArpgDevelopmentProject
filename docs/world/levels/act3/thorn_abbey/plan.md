@@ -69,6 +69,8 @@ QA's three notes were weight, dark mobs on dark ground, and a test that would mi
 - **Small things:** falling petals are petals, not squares; thorn flowers are larger, fewer and violet, not white dots; the drowned cells are built of rubble.
 - **Tests:** ground that is a dead end now fails even with no pack on it, and so does a view over the draw limits.
 
+- **Mob contrast** (2026-12-26): measured at all 26 packs ([mob_contrast.json](mob_contrast.json)); the ground is at least 6.1 lighter than the mobs in every fight (PROPOSED limit 5). The abbey's walls now open along whole stone courses instead of a torn edge.
+
 ## PLACEHOLDER and open points (issue #187)
 
 - The Abbess is a grey hump in the preview; there is no fight, and the arena and the locked exit are markers only.

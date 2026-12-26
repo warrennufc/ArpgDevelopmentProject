@@ -174,7 +174,8 @@ func test_the_hero_stays_in_view_on_the_way_through() -> void:
 
 func _walls(zone: Node3D) -> Array:
 	## Every solid mesh in the town: to its own space, bounds, triangles, and the
-	## height above which it opens before the hero (0: it never does).
+	## height above which it opens before the hero (0: it never does), then the gate's
+	## half size, height, half its way through and how high its far side stays.
 	var walls := []
 	for n in zone.get_node("Props").find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
@@ -187,7 +188,12 @@ func _walls(zone: Node3D) -> Array:
 		var m := mi.mesh.surface_get_material(0) as ShaderMaterial
 		if m != null and m.shader.resource_path.ends_with("town_stone_open.gdshader"):
 			opens = CUT_ABOVE
-		walls.append([mi.global_transform.affine_inverse(), mi.mesh.get_aabb(), triangles, opens])
+		var gate := []
+		for key in ["gate_half", "gate_height", "gate_way", "gate_far"]:
+			gate.append(mi.get_instance_shader_parameter(key))
+		walls.append(
+			[mi.global_transform.affine_inverse(), mi.mesh.get_aabb(), triangles, opens, gate]
+		)
 	return walls
 
 
@@ -204,11 +210,48 @@ func _blocked(walls: Array, from: Vector3, to: Vector3) -> bool:
 			if hit.is_empty():
 				break
 			var at: Vector3 = hit["position"]
-			# cutaway.gdshaderinc: gone once it is clear of the hero on the camera's side.
-			if w[3] == 0.0 or at.y < w[3] or at.distance_to(a) < CUT_CLEAR:
+			if w[3] == 0.0 or at.y < _stands(w, at, a, b):
 				return true
 			start = at + (b - a).normalized() * 0.02
 	return false
+
+
+## How high a wall that opens still stands at `at`: section.gdshaderinc in GDScript,
+## less the climb past the opening's sides, which no line to the camera crosses.
+func _stands(w: Array, at: Vector3, hero: Vector3, camera: Vector3) -> float:
+	var gate: Array = w[4]
+	var to_cam := camera - hero
+	if gate[0] == null:
+		var foot := Vector3(at.x, hero.y, at.z)
+		return CUT_ABOVE if (foot - hero).dot(to_cam.normalized()) > CUT_CLEAR else INF
+	var dir := Vector2(to_cam.x, to_cam.z).normalized()
+	var here := Vector2(hero.x, hero.z)
+	var off := (here + dir * clampf(-here.dot(dir), 0.0, gate[1] * 1.42)).length()
+	var wide: float = (gate[0] as Vector2).length()
+	var low := CUT_ABOVE
+	if at.x < 0.35 - gate[2]:
+		low = lerpf(gate[3], CUT_ABOVE, smoothstep(-0.25, 1.25, -gate[2] - hero.x))
+	return lerpf(gate[1], low, 1.0 - smoothstep(wide, wide + 3.0, off))
+
+
+func test_the_gate_opens_as_one_clean_section() -> void:
+	## Under the gate the hero is in full view, the passage wall behind him still
+	## stands, and from the bridge the tower is whole.
+	var zone := _load_zone()
+	var gate := zone.get_node("Props/LM_town_gate/Mesh") as MeshInstance3D
+	var numbers := []
+	for key in ["gate_half", "gate_height", "gate_way", "gate_far"]:
+		numbers.append(gate.get_instance_shader_parameter(key))
+		assert_not_null(numbers[-1], "the gate carries %s" % key)
+	var top := gate.mesh.get_aabb().end.y
+	assert_true(numbers[1] >= top, "the cut starts above the parapet at %.1f m" % top)
+	var w := [null, null, null, CUT_ABOVE, numbers]
+	var under := Vector3(0, 1.4, 0)
+	assert_almost_eq(_stands(w, Vector3(3, 0, 0), under, under + TO_CAMERA), CUT_ABOVE, 0.01)
+	assert_almost_eq(_stands(w, Vector3(-3, 0, 0), under, under + TO_CAMERA), numbers[3], 0.01)
+	var bridge := Vector3(0, 1.4, 10)
+	assert_almost_eq(_stands(w, Vector3(3, 0, 0), bridge, bridge + TO_CAMERA), numbers[1], 0.01)
+	zone.free()
 
 
 func test_every_lamp_has_a_source() -> void:

@@ -9,11 +9,15 @@ extends "res://tools/world/levels/kilfarrow_buildings.gd"
 
 const PALE := Color(0.36, 0.35, 0.345, 1.0)
 const DARK_WALL := Color(0.25, 0.245, 0.25, 1.0)
-const CORE := Color(0.14, 0.13, 0.13, 0.25)
+## Alpha 0.05: the shader paints it as the bed of a cut wall (town_stone.gdshaderinc).
+const CORE := Color(0.14, 0.13, 0.13, 0.05)
+const SECTION_TONE := Color(0.14, 0.13, 0.13, 0.25)
 ## Half width of the way through the gate, and where its arch springs.
 const GATE_HALF := 1.95
 const GATE_SPRING := 2.35
 const STUMP := 1.12
+## Where the cut stops on the far side of the gate's passage: over the vault's spring.
+const GATE_FAR := 3.9
 
 
 ## Irish stepped battlements along local x, standing on y.
@@ -112,7 +116,7 @@ func arch_tunnel(arch: Array, deep: float, tone: Color) -> void:
 		)
 
 
-## The stump a cut-open wall leaves: a bed of core stone just under the cut.
+## Closes a wall that opens, just under the lowest cut, so no ground shows inside it.
 func stump(x0: float, x1: float, z0: float, z1: float) -> void:
 	KIT.quad(
 		st,
@@ -123,14 +127,6 @@ func stump(x0: float, x1: float, z0: float, z1: float) -> void:
 		CORE,
 		Vector3.UP
 	)
-	for k in range(int((x1 - x0) * (z1 - z0) * 1.5)):
-		KIT.rock(
-			st,
-			Vector3(rng.randf_range(x0 + 0.2, x1 - 0.2), STUMP - 0.1, rng.randf_range(z0, z1)),
-			Vector3(0.24, 0.13, 0.2),
-			CORE * Color(1.5, 1.5, 1.5, 1.0),
-			rng
-		)
 
 
 func string_course(half: Vector2, y: float) -> void:
@@ -206,11 +202,6 @@ func town_gate(holder: Node, id: String, pos: Array) -> void:
 	box(south, Vector3(0, 5.75, 0.13), Vector3(0.14, 0.8, 0.06), DRESSED * Color(0.7, 0.7, 0.7, 1))
 	box(south, Vector3(0, 5.9, 0.13), Vector3(0.6, 0.14, 0.06), DRESSED * Color(0.7, 0.7, 0.7, 1))
 	_gate_leaves()
-	# A cresset burning on the roof, the first light a traveller sees.
-	var fire_at := Vector3(2.6, top + 1.7, 2.0)
-	KIT.prism(st, Transform3D(), fire_at - Vector3(0, 0.5, 0), 0.2, 0.42, 0.5, 8, IRON * 1.5, CHAR)
-	KIT.beam(st, fire_at - Vector3(0, 1.8, 0), fire_at - Vector3(0, 0.4, 0), 0.12, IRON)
-	source("roof_cresset", fire_at)
 	# The porter's lamp hangs low on the passage wall: it still burns in view when
 	# the tower opens above it.
 	var hook := Vector3(-GATE_HALF + 0.34, 1.5, 0.6)
@@ -223,6 +214,32 @@ func town_gate(holder: Node, id: String, pos: Array) -> void:
 		holder, "LM_" + id, slab(size), Transform3D(Basis(), centre * Vector3(-1, 1, 1))
 	)
 	block(node, "ShapeEast", centre, size)
+	open_as_gate(node, half, top + 1.5)
+	_gate_cresset(holder, pos, half.y)
+
+
+## The whole piece opens as one (section.gdshaderinc): a level cut sinks through it
+## as the hero comes near, and stops at GATE_FAR on the far side of the passage.
+func open_as_gate(node: Node, half: Vector2, height: float) -> void:
+	var mi := node.get_node("Mesh") as MeshInstance3D
+	mi.set_instance_shader_parameter("gate_half", half)
+	mi.set_instance_shader_parameter("gate_height", height)
+	mi.set_instance_shader_parameter("gate_way", GATE_HALF)
+	mi.set_instance_shader_parameter("gate_far", GATE_FAR)
+
+
+## The town's fire before its gate, the first light a traveller sees. It stands on
+## its own foot, so it never hangs in the air when the tower opens behind it.
+func _gate_cresset(holder: Node, pos: Array, front: float) -> void:
+	begin(pos[0] - 3.1, pos[1] - front - 0.75)
+	var fire_at := Vector3(0, 3.1, 0)
+	KIT.beam(st, Vector3(0, -0.4, 0), fire_at - Vector3(0, 0.45, 0), 0.13, OAK)
+	for a in [0.0, TAU / 3.0, TAU * 2.0 / 3.0]:
+		var foot := Vector3(cos(a), 0, sin(a)) * 0.5
+		KIT.beam(st, foot - Vector3(0, 0.2, 0), Vector3(0, 0.8, 0), 0.09, OAK)
+	KIT.prism(st, Transform3D(), fire_at - Vector3(0, 0.5, 0), 0.16, 0.36, 0.5, 8, IRON * 1.5, CHAR)
+	source("gate_cresset", fire_at)
+	finish(holder, "GateCresset")
 
 
 ## The oak leaves thrown back against the passage walls, and the raised harrow.
@@ -436,7 +453,7 @@ func burnt_house(holder: Node, id: String, pos: Array) -> void:
 			# The street door, its jambs still standing.
 			if r[1] == Vector3.LEFT and k in [5, 6]:
 				h1 = 0.1
-			KIT.column(st, t, x0, x1, -0.55, 0.0, -0.8, h0, h1, soot.lerp(WALL, 0.3), CORE)
+			KIT.column(st, t, x0, x1, -0.55, 0.0, -0.8, h0, h1, soot.lerp(WALL, 0.3), SECTION_TONE)
 			h0 = h1
 	for k in range(13):
 		var p := on_ground(rng.randf_range(-2.8, 2.8), rng.randf_range(-2.4, 2.4), 0.15)

@@ -1729,7 +1729,11 @@ func _build_props() -> void:
 		node.set_meta("landmark", lm["id"])
 		if kind == "plashing":
 			_plashing_walls(node, shape_xf)
-	_build_togher_planks(holder)
+	if dresser != null and dresser.has_method("build_toghers"):
+		dresser.build_toghers(holder)
+		_build_togher_lamps(holder)
+	else:
+		_build_togher_planks(holder)
 	_build_waypoint_stone(holder)
 
 

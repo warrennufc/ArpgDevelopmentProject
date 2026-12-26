@@ -11,9 +11,13 @@ const WOAD := Color(0.045, 0.054, 0.074)
 const WOOL := Color(0.34, 0.3, 0.25)
 const MADDER := Color(0.33, 0.11, 0.09)
 const WELD := Color(0.5, 0.42, 0.2)
+const WORKS := preload("res://tools/world/levels/oakwood_works.gd")
+## Where the well-house stands from the middle of the holy well.
+const WELL_HOUSE := Vector3(1.7, 0.0, -2.3)
 
 var b: Object
 var kit: RefCounted
+var works: RefCounted
 var rng := RandomNumberGenerator.new()
 ## Where the landmark being built stands.
 var place := Transform3D()
@@ -22,6 +26,7 @@ var place := Transform3D()
 func _init(builder: Object, wood_kit: RefCounted) -> void:
 	b = builder
 	kit = wood_kit
+	works = WORKS.new(builder, wood_kit)
 
 
 func build(holder: Node, lm: Dictionary) -> bool:
@@ -42,12 +47,17 @@ func build(holder: Node, lm: Dictionary) -> bool:
 		ground = b.field_at(b.floor_h, x, y)
 	var xf := Transform3D(Basis(Vector3.UP, yaw), b.w3(x, y, ground))
 	place = xf
-	var made: Array = maker.call()  # [parts, shape, shape offset]
+	var made: Array = maker.call()  # [parts, shape, shape offset, further [shape, offset]s]
 	var mesh: Mesh = kit.save(made[0], "lm_%s" % lm["id"])
 	var shape_xf := Transform3D(Basis(), made[2] if made.size() > 2 else Vector3.ZERO)
 	var shape: Shape3D = made[1] if made.size() > 1 else null
 	var node: Node3D = b._prop_body(holder, "LM_%s" % lm["id"], mesh, xf, shape, shape_xf)
 	node.set_meta("landmark", lm["id"])
+	for more: Array in made[3] if made.size() > 3 else []:  # further colliders
+		var cs := CollisionShape3D.new()
+		cs.shape = more[0]
+		cs.position = more[1]
+		b.add(node, cs, "Shape%d" % node.get_child_count())
 	if kind == "plashing":
 		b._plashing_walls(node, shape_xf)
 	return true
@@ -345,16 +355,17 @@ func _plashing() -> Array:
 func _holy_well() -> Array:
 	var st: SurfaceTool = kit.begin()
 	var cloth: SurfaceTool = kit.begin()
-	for course in range(2):
-		for k in range(13):
-			var a := TAU * (k + course * 0.5) / 13.0
-			if course == 1 and k in [2, 3, 4]:
+	var glow: SurfaceTool = kit.begin()
+	for course in range(3):
+		for k in range(15):
+			var a := TAU * (k + course * 0.5) / 15.0
+			if course > 0 and k in [2, 3, 4]:
 				continue  # the worn gap where pilgrims kneel
 			_stack(
 				st,
-				Vector3(cos(a) * 1.75, 0.08 + course * 0.24, sin(a) * 1.75),
-				Vector3(0.46, 0.17, 0.34) * rng.randf_range(0.85, 1.15),
-				0.5
+				Vector3(cos(a) * 1.8, 0.06 + course * 0.22, sin(a) * 1.8),
+				Vector3(0.45, 0.16, 0.33) * rng.randf_range(0.85, 1.15),
+				0.45
 			)
 	for k in range(5):  # kneeling flags
 		_stack(
@@ -368,12 +379,17 @@ func _holy_well() -> Array:
 	_stack(st, Vector3(-1.7, 0.7, -1.2), Vector3(0.5, 0.95, 0.24), 0.5)  # leaning head stone
 	for k in range(9):  # white votive pebbles
 		var a := rng.randf_range(0.6, 2.2)
-		_stack(
-			st, Vector3(cos(a) * 1.8, 0.43, sin(a) * 1.75), Vector3(0.05, 0.035, 0.05), -1.0, 2.1
-		)
+		_stack(st, Vector3(cos(a) * 1.85, 0.6, sin(a) * 1.8), Vector3(0.05, 0.035, 0.05), -1.0, 2.1)
 	for k in range(4):
 		_rag(cloth, Vector3(-1.85 + k * 0.12, 1.2 - k * 0.08, -0.98), [WELD, WOOL, MADDER, WOAD][k])
-	return [[[st, kit.stone_mat()], [cloth, kit.cloth_mat()]], b._cyl(2.1, 0.8), Vector3(0, 0.4, 0)]
+	works.rng.seed = rng.seed
+	works.well_house(st, glow, WELL_HOUSE)
+	return [
+		[[st, kit.stone_mat()], [cloth, kit.cloth_mat()], [glow, _candle_mat()]],
+		b._cyl(2.1, 0.8),
+		Vector3(0, 0.4, 0),
+		[[b._cyl(1.3, 2.0), WELL_HOUSE + Vector3(0, 1.0, 0)]]
+	]
 
 
 func _rag(st: SurfaceTool, at: Vector3, col: Color) -> void:
@@ -509,66 +525,21 @@ func _char_mat() -> Material:
 	)
 
 
+func _candle_mat() -> Material:
+	return b.mat("candle_flame", Color(1.0, 0.72, 0.36), 1.0, Color(1.0, 0.6, 0.24), 4.0)
+
+
 func _charcoal_platform() -> Array:
-	## A burner's clamp: billets stacked in a cone under turf, one side fallen in
-	## and still smouldering, on a level black hearth.
-	var turf: SurfaceTool = kit.begin()
-	var char: SurfaceTool = kit.begin()
-	var glow: SurfaceTool = kit.begin()
-	var wood: SurfaceTool = kit.begin()
-	var soot := Color(0.012, 0.011, 0.012)
-	var sod := Color(0.045, 0.04, 0.028)
-	kit.lathe(
-		turf,
-		Transform3D(),
-		[
-			[-0.08, 3.2, soot],
-			[0.03, 2.8, soot],
-			[0.05, 1.95, soot * 1.2],
-			[0.3, 1.75, sod],
-			[0.6, 1.5, sod * 1.5],
-			[0.85, 1.25, sod],
-			[1.1, 0.95, sod * 1.5],
-			[1.3, 0.6, sod],
-			[1.42, 0.3, sod * 1.3],
-			[1.46, 0.05, soot]
-		],
-		{"sides": 40, "rough": 0.35}
-	)
-	for k in range(13):
-		var a := 0.5 + k * 0.13 + rng.randf_range(-0.05, 0.05)
-		var foot := Vector3(cos(a) * 2.05, 0.08, sin(a) * 2.05)
-		kit.tube(
-			char,
-			[foot, Vector3(cos(a) * 0.55, 1.25 + rng.randf() * 0.2, sin(a) * 0.55)],
-			[0.1, 0.08],
-			{"sides": 6, "cap": true}
-		)
-	for k in range(26):
-		var a := rng.randf_range(0.5, 2.1)
-		var r := rng.randf_range(1.25, 2.1)
-		_stack(
-			glow,
-			Vector3(cos(a) * r, 0.12 + (2.1 - r) * 0.55, sin(a) * r),
-			Vector3(0.07, 0.04, 0.06),
-			0.0
-		)
-	for k in range(9):  # cut billets waiting beside it
-		_pole(
-			wood,
-			Vector3(-2.4 + rng.randf() * 0.2, 0.12 + (k / 4) * 0.2, -1.5 + (k % 4) * 0.24),
-			Vector3(-1.2, 0.12 + (k / 4) * 0.2, -2.0 + (k % 4) * 0.24),
-			0.1,
-			0.09
-		)
+	works.rng.seed = rng.seed
+	var parts: Array = works.clamp_parts()
 	return [
 		[
-			[turf, b.mat("burnt_turf", Color.WHITE, 1.0)],
-			[char, _char_mat()],
-			[glow, _ember_mat()],
-			[wood, kit.log_mat()]
+			[parts[0], kit.solid_mat("clamp_earth", works.CLAMP_EARTH)],
+			[parts[1], _char_mat()],
+			[parts[2], _ember_mat()],
+			[parts[3], kit.log_mat()]
 		],
-		b._cyl(1.6, 1.4),
+		b._cyl(2.0, 1.4),
 		Vector3(0, 0.6, 0)
 	]
 

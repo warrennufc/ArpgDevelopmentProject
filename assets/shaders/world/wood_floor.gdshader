@@ -68,7 +68,7 @@ void fragment() {
 	}
 	// Water lies in the low places of the mud first: puddles, not a glossy sheet.
 	float wet = smoothstep(0.35, 0.85, COLOR.a + (0.5 - h) * 0.7 + (0.5 - big) * 0.5);
-	col *= mix(1.0, 0.45, wet);
+	col *= mix(1.0, 0.55, wet);
 	col *= (0.72 + 0.56 * big) * UV2.y;
 	ALBEDO = col;
 	ROUGHNESS = mix(0.95, 0.3, wet);

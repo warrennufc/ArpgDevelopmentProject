@@ -250,9 +250,11 @@ func card(st: SurfaceTool, base: Vector3, up: Vector3, side: Vector3, o: Diction
 			st.add_vertex(p)
 
 
-func rock(st: SurfaceTool, c: Vector3, r: Vector3, moss: float, seed_i: int, shade := 1.0) -> void:
+func rock(
+	st: SurfaceTool, c: Vector3, r: Vector3, moss: float, seed_i: int, shade := 1.0, sides := 14
+) -> void:
 	## A split, weathered stone: a sphere cut by random planes, so it has faces
-	## and edges instead of a pillow's curve.
+	## and edges instead of a pillow's curve. Fewer sides for small pieces of a heap.
 	var r2 := RandomNumberGenerator.new()
 	r2.seed = seed_i
 	var planes := []
@@ -260,8 +262,8 @@ func rock(st: SurfaceTool, c: Vector3, r: Vector3, moss: float, seed_i: int, sha
 		var n := Vector3(r2.randf_range(-1, 1), r2.randf_range(-0.6, 1), r2.randf_range(-1, 1))
 		planes.append([n.normalized(), r2.randf_range(0.55, 0.88)])
 	var sphere := SphereMesh.new()
-	sphere.radial_segments = 14
-	sphere.rings = 8
+	sphere.radial_segments = sides
+	sphere.rings = sides / 2 + 1
 	sphere.radius = 1.0
 	sphere.height = 2.0
 	var arr := sphere.get_mesh_arrays()

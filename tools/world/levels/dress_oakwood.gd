@@ -80,12 +80,23 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 
 func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
 	## Sphagnum, then shade: the floor of the wood goes dark away from the road,
-	## so the way on is always the lightest ground in view.
+	## so the way on is always the lightest ground in view. It is lit well over the
+	## litter's own tone, because dark mobs have to stand out on it (mob_contrast.gd).
 	var i: int = builder.idx(x, y)
 	var s: float = builder.sd_walk[i]
 	var bog: float = builder.bog[i] * (1.0 - 0.7 * float(builder.road[i]))
 	bog *= smoothstep(0.2, 1.8, builder.sd_pool[i])
-	return Vector2(bog, lerpf(1.55, 0.55, smoothstep(-1.5, 6.0, s)))
+	# Bog moss is the darkest floor in the wood.
+	var open_ground := 2.4 + 0.7 * float(builder.bog[i])
+	var shade := lerpf(open_ground, 0.55, smoothstep(-1.5, 5.0, s))
+	# Years of fires have burnt the ground black round the charcoal clamp.
+	for lm in builder.z["landmarks"]:
+		if lm["kind"] == "charcoal_platform":
+			var far := Vector2(lm["pos"][0], lm["pos"][1]).distance_to(
+				Vector2(x, y) + Vector2(drift.get_noise_2d(x * 9.0, y * 9.0), 0.0) * 2.0
+			)
+			shade *= lerpf(0.25, 1.0, smoothstep(2.4, 5.0, far))
+	return Vector2(bog, shade)
 
 
 func tune_environment(
@@ -111,6 +122,8 @@ func tune_environment(
 	sun.light_energy = 1.35
 	sun.light_specular = 0.25
 	sun.shadow_blur = 1.6
+	# Dusk light creeps round the trunks: shade on the road is dim, never a hole.
+	sun.shadow_opacity = 0.8
 	# One shadow split: the fixed orthographic camera sees one depth band, so more
 	# splits only draw the wood again.
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -662,6 +675,10 @@ func build_landmark(_builder: Object, holder: Node, lm: Dictionary) -> bool:
 	return marks.build(holder, lm)
 
 
+func build_toghers(holder: Node) -> void:
+	marks.works.toghers(holder)
+
+
 func waypoint_mesh() -> Mesh:
 	return marks.waypoint()
 
@@ -709,6 +726,8 @@ func build_atmosphere(builder: Object, holder: Node) -> void:
 			Vector3(0, 1.2, 0),
 			0.035
 		)
+		if not big:
+			_clamp_smoke(holder, p + Vector3(0.3, 1.2, 0.5))
 		if big:
 			b._particles(
 				holder,
@@ -722,6 +741,36 @@ func build_atmosphere(builder: Object, holder: Node) -> void:
 				Vector3(0, 1.0, 0),
 				0.18
 			)
+
+
+func _clamp_smoke(holder: Node, at: Vector3) -> void:
+	## A thin blue reek off the smouldering side, drifting up and away from the fight.
+	b._particles(
+		holder,
+		"ClampSmoke",
+		at,
+		Vector3(0.35, 0.1, 0.35),
+		40,
+		Color(0.5, 0.53, 0.62, 0.022),
+		0.0,
+		6.0,
+		Vector3(-0.1, 0.8, -0.1),
+		1.5
+	)
+	var p := holder.get_node("ClampSmoke") as GPUParticles3D
+	(p.process_material as ParticleProcessMaterial).spread = 9.0
+	var m := (p.draw_pass_1 as QuadMesh).material as StandardMaterial3D
+	m.emission_enabled = false
+	var fade := Gradient.new()
+	fade.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	var disc := GradientTexture2D.new()
+	disc.gradient = fade
+	disc.fill = GradientTexture2D.FILL_RADIAL
+	disc.fill_from = Vector2(0.5, 0.5)
+	disc.fill_to = Vector2(0.5, 0.02)
+	disc.width = 64
+	disc.height = 64
+	m.albedo_texture = disc
 
 
 func _ground_mist(holder: Node) -> void:

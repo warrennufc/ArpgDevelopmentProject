@@ -7,6 +7,7 @@ extends "res://tests/test_case.gd"
 const ZONE := "res://scenes/zones/act3/thorn_abbey.tscn"
 const LAYOUT := "res://data/world/levels/act3/thorn_abbey.json"
 const LOAD_REPORT := "res://docs/world/levels/act3/thorn_abbey/draw_load.json"
+const CONTRAST_REPORT := "res://docs/world/levels/act3/thorn_abbey/mob_contrast.json"
 const BOSS := "p25_thorn_abbess"
 ## Bodies longer than a doorway is wide: their middle says nothing.
 const LONG_PIECES := ["Wall", "LM", "Arcade"]
@@ -336,6 +337,14 @@ func test_no_ground_is_a_dead_end() -> void:
 		zone, map, _marker(zone, "PlayerSpawn"), _marker(zone, "Exit")
 	)
 	assert_true(deepest[0] <= MAX_DETOUR, "ground %.1f m off the way through at %s" % deepest)
+	zone.free()
+
+
+func test_mobs_stand_out_at_every_pack() -> void:
+	# tools/world/levels/mob_contrast.gd writes the report; re-run it after a rebuild.
+	var zone := _load_zone()
+	var wrong := MobContrastReport.problems(CONTRAST_REPORT, zone)
+	assert_true(wrong.is_empty(), "\n".join(wrong))
 	zone.free()
 
 

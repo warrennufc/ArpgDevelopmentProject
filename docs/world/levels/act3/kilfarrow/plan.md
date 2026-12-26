@@ -25,7 +25,7 @@ The plan image is drawn by code (`python3 tools/world/levels/zone_plan.py data/w
 | 1 | Wood road (entrance) | 5 m road | Doirewood's last oaks and bracken, two way lanterns, a high cross older than the abbey. |
 | 2 | Pasture | 30 x 19 m | Uncut grass, staked barriers, a cart nobody came back for, a gibbet, the pyre where the dead are burnt. |
 | 3 | The bridge | 8.8 x 3.4 m | Planks on tarred trestles over the town ditch, one rail broken. |
-| 4 | The gate | 3.9 m | A gate tower with a raised harrow, a cresset burning on its roof. It opens like a cutaway while the hero is behind or under it. |
+| 4 | The gate | 3.9 m | A gate tower with a raised harrow, a cresset burning on a post before it. It opens as one level cut while the hero is behind or under it. |
 | 5 | Market street | 9 to 10 m wide | Lamplit fronts on the west, a jettied chandler's house. On the east a burnt house and its dead under linen. **Wax bench** and **physic bench** (waiting). |
 | 6 | Market place, waypoint and save | 33 x 18 m | The market cross with the **parish chest**, the **mercer** and two more stalls, the **forge**, the well, the **rag hawthorn**, refugees at a cooking fire. A cold **bread oven** (waiting). |
 | 7 | Alms way | 8 to 10 m wide | Two tall gables, briar hanging off the roofs, the old **almoner**. A **cold brazier** (waiting). |
@@ -63,6 +63,10 @@ Roles are PROPOSED: Story names them, Design sets the boons. Twenty townsfolk st
 
 1. **First build:** violet light and a violet grade washed over everything; thatch read as wavy tiles; the rain was a downpour of white lines; lit panes hung in the air where the gate had been cut away; the market floor was one bare field of cobbles. All fixed. Gutter, flags, straw, leaf drifts, a third stall, hens, baskets and a trough were added.
 2. **Second build:** flags read as planks, the pasture was one even fern-like mat, a window lamp burnt a white hole in a roof, the ditch glinted white, and the wood road was too dark to read. All fixed. A new test then showed the forge and its smith were hidden behind the chandler's house, and that baskets closed off the cook's pitch. The forge moved to the north-west corner of the market, in full view.
+
+3. **The gate (2026-12-26, QA on PR 180):** it opened along a torn oval that showed its hollow inside, with the roof fire hanging in the air. The whole tower now sinks to one level cut as the hero comes near. The near side drops to knee height; the passage wall behind the hero stays. The cut shows a bed of core stone, and the town wall steps down to it course by course. The fire moved to a post before the gate.
+
+![The gate before and after](gate_before_after.jpg)
 
 ## PLACEHOLDER and open points (issue #179)
 

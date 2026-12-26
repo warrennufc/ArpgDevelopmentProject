@@ -6,6 +6,7 @@ extends "res://tests/test_case.gd"
 const ZONE := "res://scenes/zones/act3/doirewood.tscn"
 const LAYOUT := "res://data/world/levels/act3/doirewood.json"
 const LOAD_REPORT := "res://docs/world/levels/act3/doirewood/draw_load.json"
+const CONTRAST_REPORT := "res://docs/world/levels/act3/doirewood/mob_contrast.json"
 
 
 func _load_zone() -> Node3D:
@@ -267,6 +268,14 @@ func test_trees_stand_off_the_floor_and_know_what_they_hide() -> void:
 				carrying += 1
 	assert_true(trees > 400, "a wood, not a park: %d oaks" % trees)
 	assert_true(carrying > 100, "%d camera-side oaks carry a cutaway height" % carrying)
+	zone.free()
+
+
+func test_mobs_stand_out_at_every_pack() -> void:
+	# tools/world/levels/mob_contrast.gd writes the report; re-run it after a rebuild.
+	var zone := _load_zone()
+	var wrong := MobContrastReport.problems(CONTRAST_REPORT, zone)
+	assert_true(wrong.is_empty(), "\n".join(wrong))
 	zone.free()
 
 
