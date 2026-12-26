@@ -99,7 +99,7 @@ Base rules: the core fundamentals, `docs/design/fundamentals/` in [PR #149](http
 | Mob Armor | One flat "physical taken" % per role | Armoured mob uses the Armor curve | Keep the flat % for ordinary roles and give the Armoured mob an Armor rating. A flat % treats every hit alike, so heavy skills would have no purpose |
 | Mob Dodge | Mobs never dodge | Nimble has 20% | Allow it for this one mob, plain roll, never against heavy hits or areas. If not, drop Nimble: no skill depends on it |
 | Block above the curve | 90% cap | Hold the Line blocks every front hit for 2 s | Treat it as a state a skill gives, not as Block points |
-| Off-hand Armor | Class survival tested with two-handed weapons only | With a targe a Warrior lasts 1.8 times as long as a staff Mage in average gear, before any tree | Test the targe too, and stop the kit's Armor mods applying in full to it (spec 0005) |
+| Off-hand Armor | Class survival tested with two-handed weapons only | With a targe a Warrior lasts 1.8 times as long as a staff Mage against Physical hits in average gear, and 1.5 times against act 4's mix, before any tree | Test the targe too, and stop the kit's Armor mods applying in full to it (spec 0005) |
 
 ## Damage budget
 

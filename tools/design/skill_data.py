@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from skill_rules import HERO, HERO_LEVELS
+
 DOCS = Path(__file__).resolve().parents[2] / "docs" / "design" / "skills"
 CLASSES = {"warrior": ("bulwark", "ravager", "warcry"), "ranger": ("hunter", "rogue", "saboteur"),
            "mage": ("fire", "frost", "storm")}
@@ -14,17 +16,6 @@ WEAPON = {"sparth": (18, 39.5, 128, 614.5), "axe_targe": (11, 24, 78, 375.5), "b
           "skeans": (6, 13, 42.5, 205), "staff": (12, 26, 85, 409.5), "wand_focus": (7, 15.5, 49.5, 239)}
 # Great gear is only used at level 60: 0005's good-rare weapon (264 against a plain 128) on the band 6 base.
 GREAT_BAND, GREAT_WEAPON, GREAT_ROLLS = 2, 2.06, 68  # five mid rolls of the main attribute
-# Copy of data/balance/fundamentals.json, PR #149, until it is on main. Its rows already hold what skill points give.
-HERO_LEVELS = (1, 15, 30, 45, 60, 100)
-HERO = {"weapon": (1.0, 1.1, 1.0, 1.0, 0.9, 1.1), "attribute": (0, 35, 55, 70, 90, 195),
-        "stamina": (0, 21, 30, 43, 54, 105), "crit_chance": (5, 6, 7, 8, 9, 12),
-        "crit_damage": (150, 155, 160, 170, 180, 200), "spell": (0, 14, 24, 28, 33, 70),
-        "speed": (0, 9, 12, 16, 22, 40), "skill": (1.3, 1.9, 2.45, 2.5, 2.6, 2.6),
-        "armor": (3.0, 4.5, 3.5, 3.7, 3.4, 4.6), "dodge": (1.9, 2.7, 2.5, 2.6, 2.5, 3.0),
-        "barrier": (2.3, 3.1, 2.6, 3.1, 2.8, 3.0)}
-CRIT_CAP, SPEED_CAP = 75, 75
-BOSS_LIFE, BOSS_TAKEN = 25, 0.85  # a boss takes 85% of every damage type
-LIFE_SLOPE = (0.05, 0.02, 0.16)  # extra mob life per level: up to level 30, to 60, and after
 REFERENCE = {"warrior": "sparth", "ranger": "bow", "mage": "staff"}  # the weapons #149's basic attacks use
 POINT = {"attribute": 0.5, "stamina": 0.33, "defence": 0.5}  # what every spent skill point also gives
 # hits: count, first after the windup, gap. Unlisted: one hit, 0.25 s of flight for ranged weapons.
