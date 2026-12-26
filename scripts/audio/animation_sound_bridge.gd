@@ -72,8 +72,8 @@ const WINDUPS := {
 	&"bow:draw": [&"bow:release"],
 	&"cast:charge": [&"cast"],
 }
-## Wind-ups that may be split over clips: going on to a clip whose name starts
-## like this is no cancel, and the sound stays held.
+## Wind-ups that may be split over clips: going on from one clip whose name
+## starts like this to another is no cancel, and the sound stays held.
 const HAND_OVER := {&"bow:draw": "bow_", &"cast:charge": "spell_", &"whoosh": "spell_"}
 ## Reported steps: ground speed from which they sound like a run, the speed
 ## above which the body was teleported, and seconds between steps of one foot.
@@ -317,7 +317,8 @@ func _leave_windup(next: int, ran_out: bool) -> void:
 	var cut: Array[Array] = []
 	for held in _windup:
 		var prefix: String = HAND_OVER.get(held[0], "")
-		if prefix != "" and next >= 0 and source.clip_name(next).begins_with(prefix):
+		var same_move := prefix != "" and _dominant_name.begins_with(prefix)
+		if same_move and next >= 0 and source.clip_name(next).begins_with(prefix):
 			going_on.append(held)
 		elif not ran_out:
 			cut.append(held)

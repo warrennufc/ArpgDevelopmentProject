@@ -129,6 +129,25 @@ func test_a_split_staff_windup_is_held_until_it_casts_or_is_cancelled() -> void:
 	assert_eq(bridge.combat_audio._fades.size(), 2, "the dodge still cuts hum and swing")
 
 
+func _check_swing_cut_by_spell(weapon: StringName) -> void:
+	bridge.weapon = weapon
+	_add_clip(&"attack", _clip(1.0, {"whoosh": 0.05, "contact": 0.6}, false))
+	_add_clip(&"spell_cast", _clip(1.0, {"cast": 0.5}, false))
+	player.play(&"attack")
+	_step(6)
+	player.play(&"spell_cast", 0.1)
+	_step()
+	assert_eq(bridge.combat_audio._fades.size(), 1, "only spell_* to spell_* hands over")
+
+
+func test_a_swing_cut_short_by_a_spell_fades_out() -> void:
+	_check_swing_cut_by_spell(&"axe")
+
+
+func test_a_staff_swing_cut_short_by_a_spell_fades_out() -> void:
+	_check_swing_cut_by_spell(&"staff")
+
+
 func test_a_released_attack_keeps_its_sound() -> void:
 	bridge.weapon = &"bow"
 	_attack_then_roll("bow:draw", "bow:release", 0.2, 14)
