@@ -267,6 +267,7 @@ def cards_to_strands(ob, per_card, mat):
                 if loc is not None and dd > 0.032:
                     off[k] = True
                     break
+    print("strand hair: %d strands, %d dropped floating off the skull" % (len(P), off.sum()))
     P = P[~off]
     # soft hairline: strands rooted near the edge of the scalp shell thin out and get finer, so the
     # hair grows out of the skin instead of starting at a hard line
@@ -299,6 +300,7 @@ def cards_to_strands(ob, per_card, mat):
     ramp = np.clip(edge_d / HERO.get("edge_soft", 0.026), 0, 1)
     alive = rng.random(len(P)) < 0.06 + 0.94 * ramp ** 0.9
     P, ramp = P[alive], ramp[alive]
+    print("strand hair: %d kept after the soft hairline" % len(P))
     # at the hairline the surviving hairs are short and fine (baby hairs), not long strands along it
     keep = np.maximum(2, np.round(nr * rng.uniform(0.75, 1.0, len(P)) * (0.3 + 0.7 * ramp ** 0.7))).astype(int)
     ss = HERO.get("short_sides", 0.0)
@@ -311,7 +313,9 @@ def cards_to_strands(ob, per_card, mat):
     fz = HERO.get("fringe_z")
     if fz is not None:  # brushed up off the brow: no strand reaches down over the forehead; it ends
         # where it would cross below fringe_z (metres above the eyes) in front of the head
-        eye_z = (arm.matrix_world @ arm.pose.bones["LeftEye"].head).z
+        eo = bpy.data.objects.get("Body_EyeLeft")  # the eyeball itself: the shared skeleton's eye bone
+        eye_z = ((eo.matrix_world.translation if eo else arm.matrix_world @ arm.pose.bones["LeftEye"].head).z
+                 if not eo else sum((eo.matrix_world @ Vector(c)).z for c in eo.bound_box) / 8)  # may sit off it
         edge = eye_z + fz + rng.normal(0, 0.005, (len(P), 1))  # uneven ends, not a cut line
         low = (P[:, :, 2] < edge) & (P[:, :, 1] < head_y - 0.05)
         first = np.where(low.any(1), low.argmax(1), nr)

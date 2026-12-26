@@ -165,6 +165,6 @@
  "short_sides": 0.55,
  "no_hull": true,
  "length_mul": 0.8,
- "hairline_up": 0.018,
- "fringe_z": 0.07
+ "fringe_z": 0.07,
+ "edge_soft": 0.012
 }

@@ -47,13 +47,20 @@ FACE_TARGETS = [
 FACE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mh_targets")
 
 # Hero variants (M, 21 Dec: the player picks a male or female hero at the start). EMBER_HERO = a
-# JSON file from heroes/ that swaps the macro targets, height, face shaping and skin/eye colours;
-# the skeleton, bone names, weights and UV layout stay the same, so all gear and clips fit both.
-# Without it the build is the default male hero exactly as before.
+# JSON file from heroes/ that swaps the macro targets, face shaping and skin/eye colours. The skeleton
+# is SHARED: every hero's body is fitted onto the default hero's joints and rest pose (fit_to_base), so
+# all gear and clips, reach and grips, are the same for every hero; the build fails if a bone's rest
+# differs from heroes/skeleton_rest.json. The hero's "height" is therefore not used for the skeleton:
+# every hero stands at the default height ("skeleton": "own" in the hero file opts out: the body keeps its
+# own joints and "height", for a second skeleton, which needs M's approval). Without EMBER_HERO the build is the default hero exactly as
+# before (and writes OUT/skeleton_rest.json, the reference the hero builds are checked against).
+BASE_TARGETS, BASE_FACE_TARGETS, BASE_HEIGHT = list(TARGETS), list(FACE_TARGETS), HEIGHT
+REST_REF = os.path.join(os.path.dirname(os.path.abspath(__file__)), "heroes", "skeleton_rest.json")
 HERO = json.load(open(os.environ["EMBER_HERO"])) if os.environ.get("EMBER_HERO") else {}
 if HERO:
     TARGETS = [tuple(t) for t in HERO["targets"]]
-    HEIGHT = HERO.get("height", HEIGHT)
+    if HERO.get("skeleton") == "own":
+        HEIGHT = HERO.get("height", HEIGHT)
     if not HERO.get("keep_face", False):
         FACE_TARGETS = []
 HERO_FACE = [tuple(t) for t in HERO.get("face", [])]  # MakeHuman targets by category path, e.g. nose/nose-hump-incr
@@ -693,28 +700,124 @@ def stylise(B, joint):
         _blend_scale(B, floor, wf, FOOT_SCALE)
 
 
-def main():
-    V, VT, F = read_obj(os.path.join(DATA, "3dobjs", "base.obj"))
-    for name, w in TARGETS:
+def morph(V0, F, targets, face_targets, hero_face, height, cubes):
+    """The MakeHuman base mesh with targets applied, in Blender metres, feet on the floor, scaled to
+    height; returns (vertices, joint helper centres)."""
+    V = V0.copy()
+    for name, w in targets:
         apply_target(V, name, w)
-    for name, w in FACE_TARGETS:
+    for name, w in face_targets:
         apply_face_target(V, name, w)
-    for name, w in HERO_FACE:
+    for name, w in hero_face:
         apply_target(V, name, w)
     B = np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1) * 0.1  # MakeHuman Y-up decimetres -> Blender Z-up metres
-    body_f = [f for f in F if f[2] == "body"]
-    used = sorted({i for f in body_f for i in f[0]})
+    used = sorted({i for f in F if f[2] == "body" for i in f[0]})
     lo, hi = B[used, 2].min(), B[used, 2].max()
     B[:, 2] -= lo
-    B *= HEIGHT / (hi - lo)
-    cubes = {}
-    for vi, _, g in F:
-        if g and g.startswith("joint-"):
-            cubes.setdefault(g, set()).update(vi)
+    B *= height / (hi - lo)
     joint = {g: B[sorted(ix)].mean(0) for g, ix in cubes.items()}
     if STYLISE:
         stylise(B, joint)
         joint = {g: B[sorted(ix)].mean(0) for g, ix in cubes.items()}
+    return B, joint
+
+
+def bone_ends(B, joint, rig):
+    def where(spec):
+        if spec["strategy"] == "CUBE":
+            return joint[spec["cube_name"]]
+        return B[spec["vertex_indices"]].mean(0)
+    return {mh: (where(spec["head"]), where(spec["tail"])) for mh, spec in rig.items()}
+
+
+def fit_to_base(B, ends, base_ends, W):
+    """Move the hero's body onto the default hero's skeleton (Technical Director, PR 145): each bone
+    carries its skin from the hero's own bone onto the default's (turned to the default's direction
+    and stretched along the bone to its length; never widened), blended by the MakeHuman weights. So
+    the hero keeps their own face, build and surface shape, while every joint, bone length and the
+    rest pose are the default hero's, and all clips, gear fits and reaches stay valid."""
+    n = len(B)
+    acc = np.zeros((n, 3))
+    tot = np.zeros(n)
+    for mh, pairs in W.items():
+        if not pairs or mh not in ends:
+            continue
+        (h, t), (h2, t2) = ends[mh], base_ends[mh]
+        u, u2 = t - h, t2 - h2
+        L, L2 = np.linalg.norm(u), np.linalg.norm(u2)
+        u, u2 = u / L, u2 / L2
+        S = np.eye(3) + (L2 / L - 1.0) * np.outer(u, u)
+        c, ax = float(u @ u2), np.cross(u, u2)
+        sn = np.linalg.norm(ax)
+        if sn < 1e-9:
+            R = np.eye(3)
+        else:
+            k = ax / sn
+            K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+            R = np.eye(3) + sn * K + (1 - c) * K @ K
+        A = R @ S
+        idx = np.array([int(i) for i, _ in pairs])
+        w = np.array([float(x) for _, x in pairs])
+        acc[idx] += w[:, None] * (h2 + (B[idx] - h) @ A.T)
+        tot[idx] += w
+    out = B.copy()
+    has = tot > 1e-6
+    out[has] = acc[has] / tot[has, None]
+    # verts no weight reaches (MakeHuman helpers) move with the nearest weighted vertex
+    hv, wv = np.nonzero(~has)[0], np.nonzero(has)[0]
+    for i0 in range(0, len(hv), 512):
+        blk = hv[i0:i0 + 512]
+        d = ((B[blk, None, :] - B[None, wv, :]) ** 2).sum(2)
+        near = wv[d.argmin(1)]
+        out[blk] = B[blk] + (out[near] - B[near])
+    return out
+
+
+def check_rest(arm_d):
+    """Every hero's skeleton must match the shared one exactly: fail the build otherwise."""
+    rest = {b.name: [list(b.head_local), list(b.tail_local), list(b.z_axis)] for b in arm_d.bones}
+    if HERO.get("_own"):
+        print("SKELETON CHECK skipped: this hero has its own skeleton (\"skeleton\": \"own\")")
+        return
+    if not HERO:
+        json.dump(rest, open(os.path.join(OUT, "skeleton_rest.json"), "w"), indent=0)
+        return
+    ref = json.load(open(REST_REF))
+    bad = []
+    for name in sorted(set(ref) | set(rest)):
+        if name not in ref or name not in rest:
+            bad.append((name, "missing"))
+            continue
+        d = max(np.abs(np.array(ref[name]) - np.array(rest[name])).max(1))
+        if d > 1e-4:
+            bad.append((name, "%.5f" % d))
+    if bad:
+        raise SystemExit("SKELETON CHECK FAILED: hero rest pose differs from heroes/skeleton_rest.json: %s"
+                         % bad)
+    print("SKELETON CHECK ok: %d bones match the shared rest pose" % len(rest))
+
+
+def main():
+    V0, VT, F = read_obj(os.path.join(DATA, "3dobjs", "base.obj"))
+    body_f = [f for f in F if f[2] == "body"]
+    cubes = {}
+    for vi, _, g in F:
+        if g and g.startswith("joint-"):
+            cubes.setdefault(g, set()).update(vi)
+    rig = json.load(open(os.path.join(DATA, "rigs", "standard", "rig.game_engine.json")))
+    B, joint = morph(V0, F, TARGETS, FACE_TARGETS, HERO_FACE, HEIGHT, cubes)
+    if HERO.get("skeleton") == "own":  # opt-out, only if M approves a second skeleton (PR 145)
+        HERO["_own"] = True
+    if HERO and not HERO.get("_own"):  # one shared skeleton: the body is fitted onto the default's joints
+        W0 = json.load(open(os.path.join(DATA, "rigs", "standard", "weights.game_engine.json")))["weights"]
+        Bb, jb = morph(V0, F, BASE_TARGETS, BASE_FACE_TARGETS, [], BASE_HEIGHT, cubes)
+        base_ends = bone_ends(Bb, jb, rig)
+        for _ in range(3):  # vertex-defined bone ends move with the fit: repeat until they settle
+            B = fit_to_base(B, bone_ends(B, joint, rig), base_ends, W0)
+            joint = {g: B[sorted(ix)].mean(0) for g, ix in cubes.items()}
+        BJ, joint_sk = Bb, jb  # the skeleton is built from the default hero
+    else:
+        BJ, joint_sk = B, joint
 
     # ---- mesh (all verts so weight indices match; only body faces)
     me = bpy.data.meshes.new("Body")
@@ -729,7 +832,6 @@ def main():
     bpy.context.scene.collection.objects.link(body)
 
     # ---- skeleton on the joint helpers
-    rig = json.load(open(os.path.join(DATA, "rigs", "standard", "rig.game_engine.json")))
     arm_d = bpy.data.armatures.new("Skeleton")
     arm = bpy.data.objects.new("Skeleton", arm_d)
     bpy.context.scene.collection.objects.link(arm)
@@ -737,14 +839,10 @@ def main():
     bpy.ops.object.mode_set(mode="EDIT")
     eb = arm_d.edit_bones
 
-    def where(spec):
-        if spec["strategy"] == "CUBE":
-            return joint[spec["cube_name"]]
-        return B[spec["vertex_indices"]].mean(0)
-
+    ends = bone_ends(BJ, joint_sk, rig)
     for mh, spec in rig.items():
         b = eb.new(NAMES[mh])
-        b.head, b.tail = where(spec["head"]), where(spec["tail"])
+        b.head, b.tail = ends[mh]
         b.roll = spec.get("roll", 0.0)
     for mh, spec in rig.items():
         if spec.get("parent"):
@@ -753,16 +851,17 @@ def main():
     # Root at the floor, Hips under it (as in v1)
     eb["Root"].head, eb["Root"].tail = (0, 0, 0), (0, 0, 0.2)
     jaw = eb.new("Jaw")
-    jaw.head, jaw.tail = joint["joint-jaw"], joint["joint-mouth"]
+    jaw.head, jaw.tail = joint_sk["joint-jaw"], joint_sk["joint-mouth"]
     jaw.parent = eb["Head"]
     for s, S in (("l", "Left"), ("r", "Right")):
         e = eb.new(S + "Eye")
-        c = joint["joint-%s-eye" % s]
+        c = joint_sk["joint-%s-eye" % s]
         e.head, e.tail = c, c + np.array([0, -0.03, 0])
         e.parent = eb["Head"]
     bpy.ops.object.mode_set(mode="OBJECT")
     for n in ("Root", "Jaw", "LeftEye", "RightEye"):
         arm_d.bones[n].use_deform = n == "Jaw"
+    check_rest(arm_d)
 
     # ---- painted weights from MakeHuman, renamed
     W = json.load(open(os.path.join(DATA, "rigs", "standard", "weights.game_engine.json")))["weights"]
