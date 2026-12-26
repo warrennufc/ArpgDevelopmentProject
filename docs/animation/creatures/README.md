@@ -27,6 +27,7 @@ Animals and monsters without a licensed animal clip walk by rule. You describe t
 - Two legs alternate, four walk in a lateral sequence, then trot, canter and gallop, six use tripods, eight use two rippling groups of four.
 - Nothing counts frames. Springs are solved exactly and the creature blends between physics ticks itself when the project's physics interpolation is off, so 60, 120, 144 and 240 fps move alike. That draws it up to one tick (17 ms at 60 Hz) behind its collision body, as the engine's own interpolation does.
 - A new move starts on the frame it is asked for. What it cut off fades underneath in 0.12 s, or up to 0.36 s for a body that was tipped far over, so a rearing horse comes down instead of jumping. Nothing ever pauses on a hit.
+- A hit during an attack moves the trunk by 40% of its keys, and a living body's hips never come below 36% of their standing height. Two moves together can't fold a leg or push the body into the ground.
 
 ## Using a creature
 

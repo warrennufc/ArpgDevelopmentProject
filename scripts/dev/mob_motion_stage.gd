@@ -54,6 +54,8 @@ const SHOTS := {
 		[0.72, 0.0, 0, 170, "attack"],
 		[2.3, 0.0, 0, 170, "die"],
 	],
+	"shellback_crab/slow_side_hit":
+	[[0.2, 0.0, 0, 170, ""], [0.74, 0.0, 0, 170, "attack"], [1.3, 0.0, 0, 170, "behind"]],
 	"shellback_crab/run_death":
 	[[0.2, 0.0, 120, 200, ""], [1.4, 3.2, 120, 200, ""], [3.0, 0.0, 120, 200, "die"]],
 	"each_uisce/move":
@@ -238,8 +240,11 @@ func _next_beat() -> void:
 			creature.die()
 		_:
 			var heavy := action != "light"
-			var from := _mover.position + _mover.basis * Vector3(0.6, 0.0, -2.5)
-			_spark.position = _mover.position + _mover.basis * Vector3(0.2, 1.0, -0.8)
+			# "behind" comes from over its shoulder, where it folded the legs most.
+			var turn := Basis(Vector3.UP, deg_to_rad(225.0) if action == "behind" else 0.0)
+			var toward := _mover.basis * turn
+			var from := _mover.position + toward * Vector3(0.6, 0.0, -2.5)
+			_spark.position = _mover.position + toward * Vector3(0.2, 1.0, -0.8)
 			_spark.scale = Vector3.ONE * (1.5 if heavy else 0.8)
 			_spark_left = 0.06
 			creature.take_hit(80.0 if action == "break" else 25.0 if heavy else 8.0, heavy, from)

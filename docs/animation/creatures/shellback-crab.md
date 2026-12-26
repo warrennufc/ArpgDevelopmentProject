@@ -34,7 +34,7 @@ Low, then tall, then down: the outline changes twice before the blow. All eight 
 ## Hits
 
 - **Light:** the hatch clicks. It kicks 4.5° and rattles out in 0.3 s; the body does not move.
-- **Heavy:** rocked back 20 cm over its feet, away from the blow, in 4 frames, hatch jumping 13°. Settled by 0.7 s. It does not stop an attack; one taken at the top of the rear tips the crab far enough to lift its front feet for a step.
+- **Heavy:** rocked back 20 cm over its feet, away from the blow, in 4 frames, hatch jumping 13°. Settled by 0.7 s. It does not stop an attack. A crab busy attacking takes only 40% of the rock, and the hatch and claws still jump in full, so no leg folds and no hip comes below 18 cm whatever side the hit comes from.
 
 ## Death
 
