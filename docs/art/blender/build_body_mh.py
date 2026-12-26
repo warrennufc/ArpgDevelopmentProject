@@ -47,20 +47,28 @@ FACE_TARGETS = [
 FACE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mh_targets")
 
 # Hero variants (M, 21 Dec: the player picks a male or female hero at the start). EMBER_HERO = a
-# JSON file from heroes/ that swaps the macro targets, face shaping and skin/eye colours. The skeleton
-# is SHARED: every hero's body is fitted onto the default hero's joints and rest pose (fit_to_base), so
-# all gear and clips, reach and grips, are the same for every hero; the build fails if a bone's rest
-# differs from heroes/skeleton_rest.json. The hero's "height" is therefore not used for the skeleton:
-# every hero stands at the default height ("skeleton": "own" in the hero file opts out: the body keeps its
-# own joints and "height", for a second skeleton, which needs M's approval). Without EMBER_HERO the build is the default hero exactly as
-# before (and writes OUT/skeleton_rest.json, the reference the hero builds are checked against).
-BASE_TARGETS, BASE_FACE_TARGETS, BASE_HEIGHT = list(TARGETS), list(FACE_TARGETS), HEIGHT
-REST_REF = os.path.join(os.path.dirname(os.path.abspath(__file__)), "heroes", "skeleton_rest.json")
+# JSON file from heroes/ that swaps the macro targets, face shaping and skin/eye colours. There are TWO
+# skeletons, one per sex (M chose a female skeleton, 26 Dec, PR 145): every hero's body is fitted onto the
+# joints and rest pose of its sex's base (fit_to_base), so within a sex all gear fits, clips, reach and
+# grips are the same; the build fails if a bone's rest differs from heroes/skeleton_rest.json (male) or
+# heroes/skeleton_rest_female.json. The hero's "height" is not used: the male base stands 1.84 m, the
+# female base 1.74 m. "skeleton": "male" | "female" overrides the hero's "sex". Without EMBER_HERO the
+# build is the default male hero exactly as before (and writes OUT/skeleton_rest.json).
+HERE = os.path.dirname(os.path.abspath(__file__))
+SKELETONS = {
+    "male": (list(TARGETS), list(FACE_TARGETS), HEIGHT, os.path.join(HERE, "heroes", "skeleton_rest.json")),
+    # the female base: a lean, fit young woman (the shieldmaiden E2's build), no face shaping
+    "female": ([("macrodetails/caucasian-female-young", 1.0),
+                ("macrodetails/universal-female-young-averagemuscle-minweight", 0.5),
+                ("macrodetails/universal-female-young-maxmuscle-minweight", 0.5)], [], 1.74,
+               os.path.join(HERE, "heroes", "skeleton_rest_female.json")),
+}
 HERO = json.load(open(os.environ["EMBER_HERO"])) if os.environ.get("EMBER_HERO") else {}
+SKEL = HERO.get("skeleton", HERO.get("sex", "male"))
+BASE_TARGETS, BASE_FACE_TARGETS, BASE_HEIGHT, REST_REF = SKELETONS[SKEL]
 if HERO:
     TARGETS = [tuple(t) for t in HERO["targets"]]
-    if HERO.get("skeleton") == "own":
-        HEIGHT = HERO.get("height", HEIGHT)
+    HEIGHT = BASE_HEIGHT
     if not HERO.get("keep_face", False):
         FACE_TARGETS = []
 HERO_FACE = [tuple(t) for t in HERO.get("face", [])]  # MakeHuman targets by category path, e.g. nose/nose-hump-incr
@@ -731,11 +739,11 @@ def bone_ends(B, joint, rig):
 
 
 def fit_to_base(B, ends, base_ends, W):
-    """Move the hero's body onto the default hero's skeleton (Technical Director, PR 145): each bone
-    carries its skin from the hero's own bone onto the default's (turned to the default's direction
+    """Move the hero's body onto its sex's base skeleton (Technical Director, PR 145): each bone
+    carries its skin from the hero's own bone onto the base's (turned to the base's direction
     and stretched along the bone to its length; never widened), blended by the MakeHuman weights. So
     the hero keeps their own face, build and surface shape, while every joint, bone length and the
-    rest pose are the default hero's, and all clips, gear fits and reaches stay valid."""
+    rest pose are the base's, and all clips, gear fits and reaches stay valid within a sex."""
     n = len(B)
     acc = np.zeros((n, 3))
     tot = np.zeros(n)
@@ -774,13 +782,14 @@ def fit_to_base(B, ends, base_ends, W):
 
 
 def check_rest(arm_d):
-    """Every hero's skeleton must match the shared one exactly: fail the build otherwise."""
+    """Every hero's skeleton must match its sex's base exactly: fail the build otherwise."""
     rest = {b.name: [list(b.head_local), list(b.tail_local), list(b.z_axis)] for b in arm_d.bones}
-    if HERO.get("_own"):
-        print("SKELETON CHECK skipped: this hero has its own skeleton (\"skeleton\": \"own\")")
-        return
     if not HERO:
         json.dump(rest, open(os.path.join(OUT, "skeleton_rest.json"), "w"), indent=0)
+        return
+    if not os.path.exists(REST_REF):  # first build on a new base: it becomes the reference (commit it)
+        json.dump(rest, open(REST_REF, "w"), indent=0)
+        print("SKELETON CHECK: wrote the new reference %s" % REST_REF)
         return
     ref = json.load(open(REST_REF))
     bad = []
@@ -792,9 +801,9 @@ def check_rest(arm_d):
         if d > 1e-4:
             bad.append((name, "%.5f" % d))
     if bad:
-        raise SystemExit("SKELETON CHECK FAILED: hero rest pose differs from heroes/skeleton_rest.json: %s"
-                         % bad)
-    print("SKELETON CHECK ok: %d bones match the shared rest pose" % len(rest))
+        raise SystemExit("SKELETON CHECK FAILED: hero rest pose differs from %s: %s"
+                         % (os.path.basename(REST_REF), bad))
+    print("SKELETON CHECK ok: %d bones match the %s rest pose" % (len(rest), SKEL))
 
 
 def main():
@@ -806,16 +815,14 @@ def main():
             cubes.setdefault(g, set()).update(vi)
     rig = json.load(open(os.path.join(DATA, "rigs", "standard", "rig.game_engine.json")))
     B, joint = morph(V0, F, TARGETS, FACE_TARGETS, HERO_FACE, HEIGHT, cubes)
-    if HERO.get("skeleton") == "own":  # opt-out, only if M approves a second skeleton (PR 145)
-        HERO["_own"] = True
-    if HERO and not HERO.get("_own"):  # one shared skeleton: the body is fitted onto the default's joints
+    if HERO:  # one skeleton per sex: the body is fitted onto its base's joints
         W0 = json.load(open(os.path.join(DATA, "rigs", "standard", "weights.game_engine.json")))["weights"]
         Bb, jb = morph(V0, F, BASE_TARGETS, BASE_FACE_TARGETS, [], BASE_HEIGHT, cubes)
         base_ends = bone_ends(Bb, jb, rig)
         for _ in range(3):  # vertex-defined bone ends move with the fit: repeat until they settle
             B = fit_to_base(B, bone_ends(B, joint, rig), base_ends, W0)
             joint = {g: B[sorted(ix)].mean(0) for g, ix in cubes.items()}
-        BJ, joint_sk = Bb, jb  # the skeleton is built from the default hero
+        BJ, joint_sk = Bb, jb  # the skeleton is built from the base
     else:
         BJ, joint_sk = B, joint
 
