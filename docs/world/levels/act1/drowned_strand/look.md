@@ -1,13 +1,15 @@
 # Drowned Strand: look
 
-How the zone's water, weather, light and grade are built. Layout, route, packs and markers are in [plan.md](plan.md); nothing here changes them.
+How the zone's dressing, water, weather, light and grade are built. Layout, route, packs and markers are in [plan.md](plan.md); nothing here changes them.
 
 ## Who owns what
 
-`dress_coast.gd` calls three look scripts while `build_zone.gd` builds the zone. Each finds what it needs by landmark, pool name or a lamp's `why`, so a new layout only needs a rebuild.
+`dress_strand.gd` owns the ground colour, the plants and the tide's leavings, and calls the scripts below while `build_zone.gd` builds the zone. Each finds what it needs by landmark, pool name or a lamp's `why`, so a new layout only needs a rebuild.
 
 | Script (`tools/world/levels/`) | Owns |
 | --- | --- |
+| `strand_works.gd` | The galley, camp, hulk, ribs, round tower, booley huts, field walls, gate, cairns and waypoint stone, on the kit shared with Ballywrack and the lair |
+| `strand_rock.gd` | Basalt: the reef, the banks of the cliff path, rock-cut channel sides, fallen drums |
 | `coast_water.gd` | Sea and channel surfaces, the swash film on the sand, the skirt and land apron past the bounds, mist sheets |
 | `coast_weather.gd` | Rain, splashes on ground and water, spray |
 | `coast_light.gd` | Sky, fog, grade, lamps, flames, halos, embers, smoke, grass tint |
@@ -21,6 +23,10 @@ Shaders are in `assets/shaders/world/`: `sea_water`, `coast_ground`, `coast_mist
 
 - **Reflections.** Engine SSR finds almost nothing under the orthographic game camera, so it is off here. The water shader walks its own short mirrored ray (at most 12 depth reads). `VIEW` also fans out from the camera's centre when orthographic; use `eye_dir()`.
 - **Every lamp has a visible source.** `coast_light.gd` moves each layout lamp onto the flame, ember or lantern its `why` names, and warns at build time if none matches. The one exception is `SkyFill`, a weak shadowless sky light that keeps form on characters.
+- **Highlights on water.** The stock light function takes `VIEW` too, which burnt one corner of the screen white over the channels. `sea_water` has its own `light()` with the true eye direction.
+- **Puddles** on pale sand need the sky to win over the dark, or they read as holes; a mud lane (Ballywrack) must not have that, so `coast_ground` keys it on how pale the ground is.
+- **Dunes** are thickets and blow-outs, not a carpet: `_bound()` in `dress_strand.gd` decides both where the marram grows and where the ground shows bare sand.
+- **Rock never hides the floor.** Each column is held under the line of sight from the camera to the walkable ground behind it.
 - **Contact shade.** SSAO is faint at this camera, so small shade quads ground the props.
 - **Flicker** is one looping animation, not a script.
 - **Colour.** Orange is only fire and ember, the one green is the Herald's witch-light, shadows are navy and never pure black.

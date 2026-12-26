@@ -74,7 +74,7 @@ The detail is along the route: two channel crossings and a wall gap as chokepoin
 
 ## How it was built
 
-`tools/world/levels/build_zone.gd` reads `data/world/levels/act1/drowned_strand.json` and writes `scenes/zones/act1/drowned_strand.tscn`, following the shared layout in [../../README.md](../../README.md). The layout names the coast dresser, `tools/world/levels/dress_coast.gd`, which owns the ground colour, the sea surface, the plants, the wrecks and props, the crossings, the rain and the spray. The shared builder gained two generic, opt-in features that leave other zones unchanged:
+`tools/world/levels/build_zone.gd` reads `data/world/levels/act1/drowned_strand.json` and writes `scenes/zones/act1/drowned_strand.tscn`, following the shared layout in [../../README.md](../../README.md). The layout names the strand dresser, `tools/world/levels/dress_strand.gd` (see [look.md](look.md)), which owns the ground colour, the sea surface, the plants, the wrecks and props, the crossings, the rain and the spray. The shared builder gained two generic, opt-in features that leave other zones unchanged:
 
 - **`sea`**: a shoreline polygon and a level. The polygon is blocked water, like a pool. The ground shelves away under it, and the zone-edge walls follow the shoreline. The dresser draws the sea itself, as a grid per 40 m chunk plus a skirt out to the horizon.
 - **`level` on a pool**: a channel joined to the sea sits at a level you choose. Its surface is not clipped by height, so the waterline follows the terrain instead of 0.5 m steps.
@@ -84,8 +84,9 @@ A dresser may also supply `water_shader()`.
 ## Known gaps (honest, PLACEHOLDER, issues #125 and #136)
 
 - **Shared systems** (World & Levels, issue #125): waypoint travel and saving, the pack spawner, zone loading and transitions. The markers are in place; the preview fills each pack with dark capsule stand-ins.
-- **Look** is a first blockout of the concept packs, not their photoreal finish. The galley is a simplified clinker hull with no carved stem or rudder. The sail is a heightfield sheet, not cloth. The round tower has no conical cap stub and no door ladder.
-- **Machair and dunes** still need more species, flowers and colour breaks to reach the packs' density. The cliff path has more basalt and gorse now, but its banks still read as dunes rather than a cliff.
+- **Look** is still short of the concept packs' photoreal finish. The galley has no carved stem or rudder, the sail is a heightfield sheet rather than cloth, and props are modelled in code without painted textures. The upturned currach on the strand is a plain dark hull.
+- **Machair** floor is kept short and quiet so fights read; it still wants flowers and more species. Dark stand-in mobs merge with shadow until the real models arrive.
+- **Basalt** columns share one mesh, so long runs repeat, and the sheer channel sides at the weir are rockier than the living-sea pack's sand banks.
 - **Ballywrack** shows only as a bawn wall, a gate and one cabin roof past the exit. The town is the next zone.
 - **No tide** yet (issue #47): the channels are fixed.
 - **Performance** is not measured on the minimum spec; this cloud has no GPU. The budget choices: terrain and every plant, wrack and stone scatter are chunked by 40 m so the camera culls them. Plants are low-poly blade tufts with shadows off. There are 2 shadowed lamps in the zone, and 1,400 rain streaks per chunk.

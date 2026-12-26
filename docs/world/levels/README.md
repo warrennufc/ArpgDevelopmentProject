@@ -45,7 +45,7 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 
 | Key | What it does | First used by |
 | --- | --- | --- |
-| `dresser` | A script that owns the act's ground colour, set dressing, props and extra atmosphere (`terrain_color`, `tune_environment`, `build`, `build_atmosphere`, optionally `terrain_shader` and `water_shader`) | Rathsolas (`dress_city.gd`), Drowned Strand (`dress_coast.gd`) |
+| `dresser` | A script that owns the act's ground colour, set dressing, props and extra atmosphere (`terrain_color`, `tune_environment`, `build`, `build_atmosphere`, optionally `terrain_shader` and `water_shader`) | Rathsolas (`dress_city.gd`), Drowned Strand (`dress_strand.gd`, on the shared coast pieces in `dress_coast.gd`) |
 | `bank` | Low, flat plots off the walk mask instead of raised wooded banks | Rathsolas |
 | `obstacles`, landmark `block` | Holes in the navmesh round things standing on the floor | Rathsolas |
 | `sea` | `{"level": h, "polygon": [[x, y], ...]}`: open water, blocked like a pool; the ground shelves away under it and the zone edge follows the shoreline. The dresser draws the sea surface | Drowned Strand |
@@ -62,7 +62,8 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 | `boss_arena`, pack tier `boss`, `markers.exit_opens_after` | See "Boss zones" below | Wrack Mother's lair |
 | `plan_shapes` | Extra outlines on the plan image: `{"kind": "ring", "pos", "r", "width", "gap_deg"}` or `{"kind": "line", "points", "width"}`, each with a `label`. Drawing only | Wrack Mother's lair |
 | `lair` | Dresser data for the lair: `props` `[kind, x, y, yaw, size]` (kinds are the `_l_` functions in `lair_works.gd` and `_p_` in `ballywrack_yard.gd`), `hulls`, `wreck_beds`, `witch_lights`, `tower` | Wrack Mother's lair |
-| `field_walls` | `[[x0, y0, x1, y1], ...]`: waist-high drystone walls with a collider, built by the coast dresser, to split a fight into lanes or narrow a track. Put matching circles in `obstacles` so the navmesh leaves a hole | Drowned Strand |
+| `strand` | Dresser data for the Drowned Strand (`dress_strand.gd`): `props` `[kind, x, y, yaw, size]` (kinds as for `lair`), `cabins` (as for `ballywrack`), `footprints` (trails of points, printed in the sand). Put anything solid near the walkable ground in `obstacles` too; the zone test fails if the path runs into it | Drowned Strand |
+| `field_walls` | `[[x0, y0, x1, y1], ...]`: waist-high drystone walls with a collider, built by the strand dresser, to split a fight into lanes or narrow a track. Put matching circles in `obstacles` so the navmesh leaves a hole | Drowned Strand |
 | pool `reeds`, path `turf`, `galley_ribs` landmark `solid` | Coast dresser flags: reeds in a pool's margin; grazed turf instead of beach sand along a track; wreck ribs with a collider, for cover | Drowned Strand |
 
 ## Coordinates

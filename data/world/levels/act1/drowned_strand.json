@@ -1,5 +1,5 @@
 {
- "_doc": "The Drowned Strand (Act 1, zone 1) layout, one way through (M 2026-12-21): the wreck where the hero washes ashore, the strand north along the surf, the dune slacks and the fish weir, the dune hollow, the second hulk's cove, the round tower knoll (waypoint), the fallen mast, the machair in two lanes round its reed pool, the Wrack Herald's inlet, the storm wall and the cliff path up to Ballywrack. Plan coordinates in metres: x east, y north. In Godot a plan point (x, y) at height h is Vector3(x, h, -y). Path points are [x, y, height, width]. field_walls are [x0, y0, x1, y1]; their nav holes are the matching circles in obstacles. Edited by hand; tools/world/levels/build_zone.gd with the coast dresser (tools/world/levels/dress_coast.gd) turns it into scenes/zones/act1/drowned_strand.tscn. See docs/world/levels/act1/drowned_strand/plan.md.",
+ "_doc": "The Drowned Strand (Act 1, zone 1) layout, one way through (M 2026-12-21): the wreck where the hero washes ashore, the strand north along the surf, the dune slacks and the fish weir, the dune hollow, the second hulk's cove, the round tower knoll (waypoint), the fallen mast, the machair in two lanes round its reed pool, the Wrack Herald's inlet, the storm wall and the cliff path up to Ballywrack. Plan coordinates in metres: x east, y north. In Godot a plan point (x, y) at height h is Vector3(x, h, -y). Path points are [x, y, height, width]. field_walls are [x0, y0, x1, y1]; their nav holes are the matching circles in obstacles. Edited by hand; tools/world/levels/build_zone.gd with the strand dresser (tools/world/levels/dress_strand.gd) turns it into scenes/zones/act1/drowned_strand.tscn. See docs/world/levels/act1/drowned_strand/plan.md.",
  "id": "act1_drowned_strand",
  "display_name": "Drowned Strand",
  "act": 1,
@@ -7,7 +7,7 @@
  "cell": 1.0,
  "seed": 1101,
  "climate": "res://data/climate/cold_coast.tres",
- "dresser": "res://tools/world/levels/dress_coast.gd",
+ "dresser": "res://tools/world/levels/dress_strand.gd",
  "sea": {"level": 0.0, "polygon": [[-90, -90], [44, -90], [47, 0], [46, 30], [42, 58], [44, 86], [50, 104], [58, 122], [70, 140], [76, 162], [82, 186], [92, 210], [110, 234], [138, 262], [160, 292], [-90, 292]]},
  "paths": [
   {"name": "wreck_strand", "main": true, "points": [[60, 8, 0.35, 12], [56, 34, 0.35, 15], [52, 58, 0.3, 16], [53, 80, 0.35, 14], [58, 92, 0.45, 9]]},
@@ -109,6 +109,7 @@
   {"pos": [238, 258], "height": 2.6, "color": [1.0, 0.55, 0.25], "energy": 3.0, "range": 14, "why": "Ballywrack gate lantern"}
  ],
  "obstacles": [
+  [59.5, 13.5, 0.7], [50.5, 10.5, 1], [57.14, 36.29, 0.6], [57.86, 36.71, 0.6], [60.5, 48.0, 0.8], [60.14, 64.51, 0.85], [61.0, 66.0, 0.85], [61.86, 67.49, 0.85], [59.0, 81.0, 1], [67.0, 99.0, 0.8], [99.69, 114.89, 1.2], [102.31, 116.11, 1.2], [121.5, 117.0, 0.7], [107.5, 143.8, 1], [92.0, 143.2, 0.7], [139.5, 135, 1.6], [163.5, 143.5, 1.2], [155.5, 147.5, 0.35], [157.3, 146.2, 0.35], [178, 173.5, 1.4], [207, 157, 1.5], [242.88, 162.59, 0.9], [244.12, 162.01, 0.9], [235.5, 173.5, 1.3], [220.08, 139.75, 1.2], [221.52, 142.25, 1.2], [224.5, 255.5, 1.4], [233.0, 257.8, 0.8], [223.26, 248.11, 1.1], [223.74, 249.89, 1.1],
   [44.6, 19.6, 1.9],
   [46.0, 22.2, 1.9],
   [47.3, 24.7, 1.9],
@@ -226,7 +227,7 @@
   ["hulk_cove", 102, 148],
   ["wreck_way", 121, 146],
   ["tower_knoll_waypoint", 150, 140],
-  ["fallen_mast", 164, 158],
+  ["fallen_mast", 163.6, 159.4],
   ["machair_west", 180, 167],
   ["machair_lanes", 196, 160],
   ["merrow_lane", 196, 175],
@@ -245,5 +246,44 @@
   [235.2, 165.8, 238, 166.2],
   [245.4, 167.2, 241, 166.4],
   [249.6, 169, 245.6, 167.4]
- ]
+ ],
+ "strand": {
+  "props": [
+   ["casks", 59.5, 13.5, 20],
+   ["salvage", 50.5, 10.5, -30],
+   ["net_heap", 61.5, 21.5, 0],
+   ["anchor", 57.5, 36.5, 30],
+   ["creels", 60.5, 48, 10],
+   ["wrack_heap", 46.8, 58, 0],
+   ["currach", 61, 66, 60],
+   ["salvage", 59, 81, 15],
+   ["creels", 67, 99, 0],
+   ["wreck_ribs", 101, 115.5, 25],
+   ["casks", 121.5, 117, 0],
+   ["salvage", 107.5, 143.8, 30],
+   ["casks", 92, 143.2, 0],
+   ["net_heap", 109.5, 151, 0],
+   ["outcrop", 139.5, 135, 20, 1.6],
+   ["outcrop", 163.5, 143.5, 70, 1.2],
+   ["cross_slab", 155.5, 147.5, -35, 1.0],
+   ["cross_slab", 157.3, 146.2, -50, 0.8],
+   ["outcrop", 178, 173.5, 10, 1.4],
+   ["outcrop", 207, 157, -20, 1.5],
+   ["cart", 243.5, 162.3, -25],
+   ["outcrop", 235.5, 173.5, 0, 1.3],
+   ["wrack_heap", 222, 135.5, 0],
+   ["wreck_ribs", 220.8, 141, 60],
+   ["outcrop", 224.5, 255.5, 20, 1.4],
+   ["creels", 233, 257.8, 0],
+   ["timber_stack", 223.5, 249, 75]
+  ],
+  "cabins": [
+   {"id": "over_the_wall", "pos": [235, 267], "face": [238, 255], "size": [7.0, 4.4], "roof": "whole", "lit": true}
+  ],
+  "footprints": [
+   [[51.8, 20], [55, 17], [60, 16.4], [65.2, 15.8]],
+   [[64.5, 12], [59, 24], [55.5, 34], [53.5, 47], [51.8, 58]],
+   [[69.8, 16.6], [66, 21], [57, 27], [54, 28]]
+  ]
+ }
 }

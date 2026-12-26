@@ -150,6 +150,27 @@ func test_markers_stand_on_walkable_ground() -> void:
 	zone.free()
 
 
+func _deepest_dead_end(zone: Node3D, map: RID, from: Vector3, to: Vector3) -> Array:
+	## Every scrap of walkable ground, packs or not: [metres off the route, where].
+	var route := _walk(map, from, to)
+	var nav := (zone.get_node("NavigationRegion3D") as NavigationRegion3D).navigation_mesh
+	var verts := nav.get_vertices()
+	var worst := [0.0, Vector3.ZERO]
+	for i in range(nav.get_polygon_count()):
+		var centre := Vector3.ZERO
+		var poly := nav.get_polygon(i)
+		for v in poly:
+			centre += verts[v] / poly.size()
+		var there := _walk(map, from, centre)
+		var onward := _walk(map, centre, to)
+		if there < 0.0 or onward < 0.0:
+			continue
+		var detour := (there + onward - route) * 0.5
+		if detour > worst[0]:
+			worst = [detour, centre]
+	return worst
+
+
 func test_zone_is_one_way_through() -> void:
 	## M, 2026-12-21: linear zones, no backtracking, enough mobs.
 	var zone := _load_zone()
@@ -186,6 +207,10 @@ func test_zone_is_one_way_through() -> void:
 	assert_true(
 		density >= MOBS_PER_100M.x and density <= MOBS_PER_100M.y,
 		"%.0f mobs per 100 m of route" % density
+	)
+	var spur := _deepest_dead_end(zone, map, spawn, exit)
+	assert_true(
+		spur[0] > 0.0 and spur[0] <= MAX_DETOUR, "dead end %.0f m deep at %s" % [spur[0], spur[1]]
 	)
 	zone.free()
 
