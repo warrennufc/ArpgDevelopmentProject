@@ -19,6 +19,9 @@ signal attack_cancelled(move: KeyedMove)
 ## The blow of an attack lands, or a dying body hits the ground.
 signal contact(move_name: StringName, position: Vector3)
 signal reacted(reaction: HitRules.Reaction, from_position: Vector3)
+## A moment the other signals don't cover, for sound and effects: &"death" on the
+## killing blow, and what a creature adds (the Each-uisce's &"burst").
+signal marker_reached(marker: StringName)
 ## The death has played out and the creature has stopped for good.
 signal death_finished
 
@@ -243,6 +246,7 @@ func die() -> void:
 	_break_off()
 	hit_move.play(null)
 	main_move.play(data.find_move(&"death"))
+	marker_reached.emit(&"death")
 
 
 func is_finished() -> bool:

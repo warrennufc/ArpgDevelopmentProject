@@ -2,7 +2,12 @@
 
 [ext_resource type="Script" path="res://scripts/animation/mobs/each_uisce.gd" id="1_creature"]
 [ext_resource type="Resource" path="res://data/animation/each_uisce.tres" id="2_motion"]
+[ext_resource type="Script" path="res://scripts/audio/creature_sounds.gd" id="3_sounds"]
 
 [node name="EachUisce" type="Node3D"]
 script = ExtResource("1_creature")
 data = ExtResource("2_motion")
+
+[node name="Sounds" type="Node3D" parent="."]
+script = ExtResource("3_sounds")
+voice = &"uisce"

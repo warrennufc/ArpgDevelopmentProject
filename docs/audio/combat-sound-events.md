@@ -53,9 +53,9 @@ Rules:
   fails Animation's clip checks once #84 lands.
 - Markers sit on the *frame of the event*, not a lead-in. Audio adds any
   pre-roll in the sound file, never by moving the marker.
-- Mob clips use the same names. Procedural mobs (Animation's IK legs) emit
-  `foot:<leg>` from the IK step code instead of from markers, through the same
-  bridge.
+- Mob clips use the same names. Procedural mobs (Animation's IK legs) have no
+  clips; `CreatureSounds` plays from the creature's own signals instead, see
+  "Creatures that walk on their own legs" below.
 
 ## Surfaces (the environment track)
 
@@ -150,6 +150,30 @@ kill layers still add.
 
 `CombatSfx` reads the keys, takes and buses from `data/audio/combat_sfx.json`.
 
+### Creatures that walk on their own legs
+
+Put a `CreatureSounds` node under the `ProceduralCreature` and set its `voice`
+(`crab`, `uisce`). It plays `mob_<voice>_<event>` when the body does the thing:
+
+| Creature signal | Event | Note |
+|---|---|---|
+| `foot` | `step_hard` or `step_soft` | Hard on stone and wet stone, soft on everything else |
+| `foot` of a front leg | `gear` | What the body wears: the crab's hatch, the Each-uisce's chain |
+| `attack_started` | `tell` | Rises through the wind-up and ends before the blow |
+| `attack_cancelled` | | The tell fades out in 50 ms |
+| `contact` of an attack | `blow` | Feet that land within 60 ms are part of it |
+| `reacted` | `hurt`, `flinch`, `stagger` | On top of the weapon's own hit. An elite that shows nothing is still heard |
+| `marker_reached` | `death`, `burst`, ... | `death` on the killing blow; a creature can add its own |
+| `contact` of a death | `fall` | |
+
+All creatures share one set of voices (`MobVoices`). Steps of one kind start at
+least 30 ms apart over the whole pack, so many feet are thinned out and never cut
+each other off. A new creature needs its rows in the manifest, its takes, and the
+node; an event without a recording is silent.
+
+A tell belongs to one wind-up length. If Animation changes an attack's
+`contact_time`, `test_creature_sounds.gd` fails and the takes need a rebuild.
+
 ### Marker data
 
 Godot 4.8's glTF import drops markers and clip extras. So the events also live in
@@ -181,9 +205,11 @@ with the game's own mix and prints how late each sound started after its marker.
 
 - No marker comes from Animation yet (#120); all are measured. Steps inside
   attacks are the least certain, because those clips hover and slide (#73).
-- Nothing in the game uses the bridge yet: the hero is still a capsule, with no
-  clips and no attack code.
-- `effort`, `breath`, `grip` and `vocal` have no recordings, so they are silent.
+- `effort`, `breath` and `grip` have no recordings, so they are silent.
+- Creatures: one loudness for walk and gallop, and no idle or first-sight sounds.
+  The melee chasers are still silent (#74).
+- Godot fades a 3D voice in over its first 10 ms or so, which takes 2 to 6 dB off
+  the first 6 ms of every hit, the hero's too (measured 2026-12-26, #103).
 - The sparth chop's `contact` follows Animation's rule (blade 0.3 m above the
   ground), about 5 frames after it passes chest height. Animation owns that rule.
 - No `ClipSource` for an `AnimationTree`, and the climate layer does not set
