@@ -80,6 +80,42 @@ func test_hit_plays_every_layer_that_has_a_sound() -> void:
 	assert_eq(hit_audio.voice_count(&"hit_medium"), 1)
 
 
+func test_weapon_impact_replaces_the_weight_layer_only() -> void:
+	for key: StringName in [&"hit_heavy", &"hit_crit", &"hit_kill", &"impact_axe"]:
+		hit_audio.sounds[key] = _tone()
+	var event := {"weight": &"heavy", "crit": true, "kill": true, "weapon": &"axe"}
+	assert_eq(hit_audio.on_hit_landed(event), 3)
+	assert_eq(hit_audio.voice_count(&"impact_axe"), 1)
+	assert_eq(hit_audio.voice_count(&"hit_heavy"), 0, "the weight layer stays out")
+	assert_eq(hit_audio.voice_count(&"hit_crit"), 1)
+	assert_eq(hit_audio.voice_count(&"hit_kill"), 1)
+
+
+func test_weapon_without_an_impact_sound_keeps_the_weight_layer() -> void:
+	hit_audio.sounds = {&"hit_heavy": _tone()}
+	assert_eq(hit_audio.on_hit_landed({"weight": &"heavy", "weapon": &"spade"}), 1)
+	assert_eq(hit_audio.voice_count(&"hit_heavy"), 1)
+
+
+func test_prewarm_makes_voices_within_the_cap() -> void:
+	hit_audio.max_voices_per_sound = 3
+	hit_audio.sounds = {&"hit_light": _tone(), &"hit_heavy": null}
+	hit_audio.prewarm()
+	assert_eq(hit_audio.voice_count(&"hit_light"), 2)
+	assert_eq(hit_audio.voice_count(&"hit_heavy"), 0)
+	hit_audio.prewarm(9)
+	assert_eq(hit_audio.voice_count(&"hit_light"), 3)
+	hit_audio.play(&"hit_light", Vector3.ZERO)
+	assert_eq(hit_audio.get_child_count(), 3)
+
+
+func test_pitch_applies_to_one_play_only() -> void:
+	hit_audio.max_voices_per_sound = 1
+	hit_audio.sounds = {&"hit_light": _tone()}
+	assert_almost_eq(hit_audio.play(&"hit_light", Vector3.ZERO, 0.9).pitch_scale, 0.9)
+	assert_almost_eq(hit_audio.play(&"hit_light", Vector3.ZERO).pitch_scale, 1.0)
+
+
 func test_voices_per_sound_are_capped() -> void:
 	hit_audio.max_voices_per_sound = 3
 	hit_audio.sounds = {&"hit_light": _tone()}
@@ -119,8 +155,11 @@ func test_voices_keep_hits_bright_at_camera_distance() -> void:
 	hit_audio.sounds = {&"hit_light": _tone()}
 	var player := hit_audio.play(&"hit_light", Vector3.ZERO)
 	assert_true(player.attenuation_filter_cutoff_hz > 20000.0)
-	assert_true(player.unit_size >= 20.0)
-	assert_true(player.max_distance > 0.0)
+	var camera := IsometricCamera.new()
+	var fade := 1.0 - camera.distance / player.max_distance
+	var level := linear_to_db(minf(player.unit_size / camera.distance, 1.0) * fade)
+	camera.free()
+	assert_true(level > -1.5, "%.1f dB lost between hero and camera" % level)
 
 
 func test_pooled_voice_picks_up_a_swapped_stream() -> void:

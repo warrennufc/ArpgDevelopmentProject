@@ -1,0 +1,357 @@
+{
+ "comment": "One row per combat-sound key: the only list of keys, takes, loudness and buses. tools/audio builds from it, CombatSfx loads from it, tests check against it. lufs = loudest 100 ms K-weighted window (docs/audio/sfx-loudness.md). instant = the attack starts within 2 ms. volume_spread_db = random level per play when tighter than the house 2 dB.",
+ "sounds": {
+  "foot_stone_walk": {
+   "variants": 5,
+   "lufs": -24.0,
+   "bus": "World",
+   "max_seconds": 0.45,
+   "instant": true
+  },
+  "foot_stone_run": {
+   "variants": 5,
+   "lufs": -21.0,
+   "bus": "World",
+   "max_seconds": 0.4,
+   "instant": true
+  },
+  "foot_wet_stone_walk": {
+   "variants": 5,
+   "lufs": -24.0,
+   "bus": "World",
+   "max_seconds": 0.45,
+   "instant": true
+  },
+  "foot_wet_stone_run": {
+   "variants": 5,
+   "lufs": -21.0,
+   "bus": "World",
+   "max_seconds": 0.4,
+   "instant": true
+  },
+  "foot_sand_walk": {
+   "variants": 5,
+   "lufs": -24.0,
+   "bus": "World",
+   "max_seconds": 0.45,
+   "instant": true
+  },
+  "foot_sand_run": {
+   "variants": 5,
+   "lufs": -21.0,
+   "bus": "World",
+   "max_seconds": 0.4,
+   "instant": true
+  },
+  "foot_mud_walk": {
+   "variants": 5,
+   "lufs": -24.0,
+   "bus": "World",
+   "max_seconds": 0.45,
+   "instant": true
+  },
+  "foot_mud_run": {
+   "variants": 5,
+   "lufs": -21.0,
+   "bus": "World",
+   "max_seconds": 0.4,
+   "instant": true
+  },
+  "foot_grass_walk": {
+   "variants": 5,
+   "lufs": -24.0,
+   "bus": "World",
+   "max_seconds": 0.45,
+   "instant": true
+  },
+  "foot_grass_run": {
+   "variants": 5,
+   "lufs": -21.0,
+   "bus": "World",
+   "max_seconds": 0.4,
+   "instant": true
+  },
+  "scuff_stone": {
+   "variants": 3,
+   "lufs": -25.0,
+   "bus": "World",
+   "max_seconds": 0.5,
+   "instant": false
+  },
+  "scuff_wet_stone": {
+   "variants": 3,
+   "lufs": -25.0,
+   "bus": "World",
+   "max_seconds": 0.5,
+   "instant": false
+  },
+  "scuff_sand": {
+   "variants": 3,
+   "lufs": -25.0,
+   "bus": "World",
+   "max_seconds": 0.5,
+   "instant": false
+  },
+  "scuff_mud": {
+   "variants": 3,
+   "lufs": -25.0,
+   "bus": "World",
+   "max_seconds": 0.5,
+   "instant": false
+  },
+  "scuff_grass": {
+   "variants": 3,
+   "lufs": -25.0,
+   "bus": "World",
+   "max_seconds": 0.5,
+   "instant": false
+  },
+  "land_stone": {
+   "variants": 3,
+   "lufs": -19.0,
+   "bus": "World",
+   "max_seconds": 0.7,
+   "instant": true
+  },
+  "land_wet_stone": {
+   "variants": 3,
+   "lufs": -19.0,
+   "bus": "World",
+   "max_seconds": 0.7,
+   "instant": true
+  },
+  "land_sand": {
+   "variants": 3,
+   "lufs": -19.0,
+   "bus": "World",
+   "max_seconds": 0.7,
+   "instant": true
+  },
+  "land_mud": {
+   "variants": 3,
+   "lufs": -19.0,
+   "bus": "World",
+   "max_seconds": 0.7,
+   "instant": true
+  },
+  "land_grass": {
+   "variants": 3,
+   "lufs": -19.0,
+   "bus": "World",
+   "max_seconds": 0.7,
+   "instant": true
+  },
+  "cloth_rags_walk": {
+   "variants": 5,
+   "lufs": -36.0,
+   "bus": "Combat",
+   "max_seconds": 0.4,
+   "instant": false
+  },
+  "cloth_rags_run": {
+   "variants": 5,
+   "lufs": -33.0,
+   "bus": "Combat",
+   "max_seconds": 0.35,
+   "instant": false
+  },
+  "cloth_rags_burst": {
+   "variants": 3,
+   "lufs": -25.0,
+   "bus": "Combat",
+   "max_seconds": 0.5,
+   "instant": false
+  },
+  "body_fall": {
+   "variants": 3,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.9,
+   "instant": true
+  },
+  "dodge_leap_push": {
+   "variants": 3,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.5,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "dodge_leap_land": {
+   "variants": 3,
+   "lufs": -17.0,
+   "bus": "Combat",
+   "max_seconds": 0.7,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "dodge_dash_rush": {
+   "variants": 3,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.5,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "dodge_dash_settle": {
+   "variants": 3,
+   "lufs": -22.0,
+   "bus": "Combat",
+   "max_seconds": 0.4,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "dodge_blink_out": {
+   "variants": 3,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.5,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "dodge_blink_in": {
+   "variants": 3,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.5,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "whoosh_axe": {
+   "variants": 4,
+   "lufs": -18.5,
+   "bus": "Combat",
+   "max_seconds": 0.55,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "impact_axe": {
+   "variants": 4,
+   "lufs": -14.5,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "whoosh_sparth": {
+   "variants": 4,
+   "lufs": -17.5,
+   "bus": "Combat",
+   "max_seconds": 0.55,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "whoosh_staff": {
+   "variants": 4,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.55,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "impact_sparth": {
+   "variants": 4,
+   "lufs": -14.0,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "whoosh_skean": {
+   "variants": 4,
+   "lufs": -20.0,
+   "bus": "Combat",
+   "max_seconds": 0.55,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "impact_skean": {
+   "variants": 4,
+   "lufs": -15.0,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "whoosh_targe": {
+   "variants": 4,
+   "lufs": -19.5,
+   "bus": "Combat",
+   "max_seconds": 0.55,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "impact_targe": {
+   "variants": 4,
+   "lufs": -14.5,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "bow_draw": {
+   "variants": 3,
+   "lufs": -24.0,
+   "bus": "Combat",
+   "max_seconds": 0.7,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "bow_release": {
+   "variants": 4,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.4,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "impact_arrow": {
+   "variants": 4,
+   "lufs": -15.0,
+   "bus": "Combat",
+   "max_seconds": 0.45,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "cast_wand": {
+   "variants": 4,
+   "lufs": -18.5,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "staff_hum": {
+   "variants": 4,
+   "lufs": -23.0,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "cast_staff": {
+   "variants": 4,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.7,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "impact_wand_bolt": {
+   "variants": 4,
+   "lufs": -15.0,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "impact_staff_bolt": {
+   "variants": 4,
+   "lufs": -14.5,
+   "bus": "Combat",
+   "max_seconds": 0.7,
+   "instant": true,
+   "volume_spread_db": 1.0
+  }
+ }
+}
