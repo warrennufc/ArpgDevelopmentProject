@@ -159,7 +159,7 @@ def field_bake():
 
 def detail_bake():
     """Bake world-space material detail: R = linen weave (two thread sets ~2.5 mm apart with slub
-    noise), G = 1 on leather materials, B = leather grain (fine cells)."""
+    noise), G = 1 on leather and 0.5 on hair materials, B = leather grain (fine cells)."""
     saved = {}
     for m in mats:
         nt = m.node_tree
@@ -197,7 +197,7 @@ def detail_bake():
         nt.links.new(geo.outputs["Position"], grain.inputs["Vector"])
         comb = nt.nodes.new("ShaderNodeCombineColor")
         nt.links.new(mix.outputs[0], comb.inputs[0])
-        comb.inputs[1].default_value = 1.0 if "leather" in m.name.lower() else 0.0
+        comb.inputs[1].default_value = next((v for k, v in (("leather", 1.0), ("hair", 0.5)) if k in m.name.lower()), 0.0)
         nt.links.new(grain.outputs["Distance"], comb.inputs[2])
         e = nt.nodes.new("ShaderNodeEmission")
         nt.links.new(comb.outputs["Color"], e.inputs["Color"])
@@ -248,7 +248,9 @@ col = col * 0.7 + lum * 0.3  # faded dyes
 # hand-painted pass: occlusion is painted cool and dark (not neutral grey), colour drifts warm/cool
 # across a piece in broad patches, brush dabs vary the value, and exposed edges catch a warm light
 grime = np.array([0.022, 0.026, 0.045], dtype=np.float32)
-base = col * (0.4 + 0.6 * ao[..., None]) + grime * (1 - ao[..., None]) * 0.5  # cool dirt packed into folds
+leather, hair = (detail[..., 1] > 0.75).astype(np.float32), (np.abs(detail[..., 1] - 0.5) < 0.2).astype(np.float32)
+base = col * (0.4 + 0.6 * ao[..., None])
+base = base + (grime * (1 - ao[..., None]) * 0.5) * (1 - hair[..., None])  # cool dirt in folds; it turned hair navy
 drift = (stain - 0.5)[..., None] * np.array([0.16, 0.02, -0.12], dtype=np.float32)  # warm <-> cool patches
 base = base * (1.0 + drift)
 base = base * (0.86 + 0.28 * grit[..., None])  # brush dabs
@@ -265,8 +267,8 @@ base = base + (edge * metal * (1 - rust_m) * 0.04)[..., None]  # only exposed ed
 warm_edge = np.array([0.05, 0.038, 0.026], dtype=np.float32)
 base = base + edge[..., None] * cloth[..., None] * warm_edge * (0.6 + 0.8 * grit[..., None])  # painted edge light
 # fine material detail at 4K: woven threads on cloth, pebbled grain on leather (colour + normals)
-weave, leather, grain = detail[..., 0], detail[..., 1], np.clip(detail[..., 2] * 8.0, 0, 1)
-cloth_only = cloth * (1 - leather)
+weave, grain = detail[..., 0], np.clip(detail[..., 2] * 8.0, 0, 1)
+cloth_only = cloth * (1 - leather) * (1 - hair)
 dh = cloth_only * (weave - 0.5) * 0.9 + leather * (grain - 0.5) * 0.6
 base = base * (1 + (cloth_only * (weave - 0.45) * 0.22 + leather * (grain - 0.6) * 0.14))[..., None]
 gy, gx = np.gradient(dh)
@@ -323,7 +325,7 @@ nt.links.new(sep.outputs["Blue"], p.inputs["Metallic"])
 te = nt.nodes.new("ShaderNodeTexImage")
 te.image = e_img
 nt.links.new(te.outputs["Color"], p.inputs["Emission Color"])
-p.inputs["Emission Strength"].default_value = 8.0
+p.inputs["Emission Strength"].default_value = 2.5  # 8 clipped the ember to yellow under Filmic (#71)
 tn = nt.nodes.new("ShaderNodeTexImage")
 tn.image = n_img
 nm = nt.nodes.new("ShaderNodeNormalMap")

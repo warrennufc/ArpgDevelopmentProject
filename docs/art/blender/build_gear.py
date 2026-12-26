@@ -122,7 +122,8 @@ M = {
     "wool": mat("Wool", (0.04, 0.045, 0.042), 0.95, 0.0, ("noise", 120, 0.2)),
     "oak": mat("Oak", (0.09, 0.06, 0.036), 0.7, 0.0, ("wood", 6, 0.15)),
     "bronze": mat("Bronze", (0.2, 0.14, 0.075), 0.6, 1.0),
-    "ember": mat("Ember", (1.0, 0.45, 0.12), 0.3, 0.0, None, ((1.0, 0.42, 0.1), 40)),
+    "ember": mat("Ember", (1.0, 0.45, 0.12), 0.3, 0.0, None, ((1.0, 0.115, 0.015), 40)),
+    # ^ glow redder than the target orange: Filmic lifts green, so (1, 0.42, 0.1) came out yellow (#71)
 }
 
 
@@ -1075,7 +1076,7 @@ def castaway_hair():
     (build_body_mh.brow_masks): cards that small read as black blocks in-engine."""
     # the volume under the cards: the cards' mid-tone, so gaps between cards read as hair, not holes
     # (a darker volume went near-black and navy under the painterly shadow tint)
-    M["hair"] = mat("Hair", tuple(c * 1.3 for c in HAIR_COL), 0.7, 0.0)  # 1.05 read navy at the parting
+    M["hair"] = mat("Hair", tuple(c * 1.85 for c in HAIR_COL), 0.7, 0.0)  # darker reads navy at the parting
     hb = ARM.data.bones["Head"]
     h0 = Vector(hb.head_local)
     top = max(v.co.z for v in BODY.data.vertices)
@@ -1161,6 +1162,16 @@ def castaway_hair():
     g.add(list(range(len(knot.data.vertices))), 1.0, "REPLACE")
     bind(knot)
     knot["onbody"] = 1
+    # the roots above are taken; now keep only the shell's outer layer. The snug fit presses both layers
+    # together, where they flicker against each other as soon as a hood hides the hair over them
+    bm = bmesh.new()
+    bm.from_mesh(base.data)
+    bm.normal_update()
+    mid = Vector((0, cy, h0.z + 0.4 * H))
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.dot(f.calc_center_median() - mid) <= 0],
+                     context="FACES")
+    bm.to_mesh(base.data)
+    bm.free()
     if not BEARD:  # clean-shaven (M, 20 Dec: "remove the beard entirely"); beard code kept below
         top_cards.name = "Head_HairCards"
         top_cards.data.name = "Head_HairCards"

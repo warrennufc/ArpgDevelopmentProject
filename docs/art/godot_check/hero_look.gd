@@ -9,6 +9,7 @@ extends SceneTree
 # rig for close-ups (soft warm key, cool fill, cool rim, neutral dark backdrop, no floor); its
 # lights turn with yaw, so every turntable view is lit the same way relative to the camera.
 # glb=/path/to.glb shows another export (default: the merged castaway).
+# hide=Head_Hair,Other hides meshes by node name (what a hood or helmet does to the hair).
 # clips=/path/castaway_mocap_clips_halfjoints.glb clip=roll t=0.35 poses the hero with a mocap clip
 # (same bone names); the camera then follows the head when follow=1.
 var frames := 0
@@ -21,6 +22,7 @@ var pitch := 35.264
 var ember_on := true
 var light := "game"
 var glb := "res://docs/art/blender/export/emberfall_castaway_merged.glb"
+var hidden := PackedStringArray()
 var clips_path := ""
 var clip := ""
 var clip_time := 0.0
@@ -51,6 +53,8 @@ func _init():
 				light = kv[1]
 			"glb":
 				glb = kv[1]
+			"hide":
+				hidden = kv[1].split(",")
 			"clips":
 				clips_path = kv[1]
 			"clip":
@@ -78,6 +82,12 @@ func _init():
 	doc.append_from_file(ProjectSettings.globalize_path(glb), state)
 	var hero: Node3D = doc.generate_scene(state)
 	root.add_child(hero)
+	for mesh_name in hidden:
+		var mesh := hero.find_child(mesh_name, true, false) as MeshInstance3D
+		if mesh == null:
+			push_error("hide: no mesh called %s in %s" % [mesh_name, glb])
+			continue
+		mesh.visible = false
 	if look == "painted":
 		print("RESTYLED ", PainterlyLook.apply(hero))
 	var cam := Camera3D.new()
