@@ -1,0 +1,188 @@
+# Animation & Motion notes
+
+How Emberfall's characters and mobs get their movement. The department charter is [docs/departments/animation.md](../departments/animation.md).
+
+## Pipeline
+
+1. **Fetch** a clip (BVH, FBX or GLB) from an allowed library and log it in `assets/animation/SOURCES.md`.
+2. **Retarget** in headless Blender onto the 56-bone humanoid, using the library's bone map in `bone-maps/`. Root motion goes on `_root`.
+3. **Clean up:** trim, loop, mark foot contacts, re-aim weapon grips with the existing hand IK, tune timing for the isometric camera.
+4. **Assemble** in an `AnimationTree`: locomotion blend space (idle, walk, run by speed and direction), start, stop and turn clips, upper-body layer for casts and shots, one-shot attacks that interrupt on the next frame.
+5. **Runtime polish:** foot IK, head look-at, cloth lag, QA input-to-motion timing test.
+
+## Mobs
+
+Each creature's movement comes from its body plan (see `creatures/`):
+
+| Body plan | Method |
+| --- | --- |
+| Humanoid | Retarget human clips plus a style (100STYLE zombie, old, crouched and others) and slower playback |
+| Real animal | Retarget a licensed animal clip; otherwise procedural |
+| Unusual limbs | Procedural IK locomotion; stride and step height from leg length, gait from leg count |
+
+Attacks, hit reactions and deaths are keyed on top of every method, because they carry the telegraphs.
+
+## First tasks
+
+1. Side-by-side clip: our current code-keyed run vs a retargeted captured run on the same body. **First pass done 2026-12-19:** `tools/animation/retarget_bvh.py` retargets the 100STYLE neutral run onto the Warrior (clip in the project files under `vfx/animation/`). Still to do: a weapon carry layer for 2H weapons, then the clip in Godot through an AnimationTree.
+2. Hero locomotion set from 100STYLE and Quaternius: idle, walk, run, starts, stops, turns.
+3. Warrior swing combo from Quaternius, adapted to Emberfall weapons.
+4. Motion sheets for the Act 1 creatures, then procedural legs for the Shellback Crab as the first non-human test.
+
+## Clip set (2026-12-19)
+
+M approved the captured look as the standard for every animation, weapon skills included, on the rags base outfit (`emberfall_castaway.glb`, gear appearance parked). One command rebuilds every clip:
+
+```
+eval "$(tools/animation/fetch_sources.sh /tmp/mocap)"
+python tools/animation/retarget.py --body emberfall_castaway.glb --jobs tools/animation/hero_jobs.json \
+    --blend /tmp/hero.blend --glb /tmp/castaway_mocap.glb
+```
+
+| Class | Kit | Clips (first pick) |
+| --- | --- | --- |
+| All | none | idle, walk, jog, run (sprint), hit_chest, hit_head, hit_knockback, death |
+| Warrior | bearded axe + targe | sword_idle, sword_a/b/c (basic combo), shield_bash, dash_shield or leap_start/leap_land (Leap) |
+| Ranger | twin skeans | idle, throw (Blast Shot skean throw), punch_jab and melee_hook (dagger stabs), slide_start/slide_exit (Dash) |
+| Mage | wand + focus | spell_enter, spell_idle, spell_cast, spell_exit; Blink = crouch, vanish, appear (to key) |
+
+Still missing: two-handed swings (the sparth uses the one-handed swings with a two-hand hold for now, see below).
+
+## Keyed clips on the captured base
+
+Where no open library has the move, it is keyed in code on top of a captured loop, so breathing and weight shift keep running underneath.
+
+- **Bow shot** (`tools/animation/key_bow.py`, base `idle`): the trunk turns side-on and the head turns back to the target. An analytic two-bone IK places the bow arm straight out at shoulder height, and the draw hand goes from the string to the jaw with the elbow behind. The bow hand closes on a vertical stave, and the draw fingers hook, then open on release. Clips: `bow_draw` (0.55 s), `bow_hold` (loop), `bow_release`, and `bow_shot` (all of them in one).
+- **Blink** (`tools/animation/key_blink.py`, base `spell_idle`): `blink_out` is 0.17 s: a dip and gather with the feet held planted by leg IK, then a small pop. Hide the mesh at its end. `blink_in` is 0.4 s: the hero appears low with the arms flung out, then rises past standing back into the idle. Gameplay moves the hero between the two clips, and VFX covers the gap.
+
+```
+python tools/animation/key_bow.py --blend /tmp/hero_grips.blend --out /tmp/hero_bow.blend
+python tools/animation/key_blink.py --blend /tmp/hero_bow.blend --out /tmp/hero_keyed.blend
+```
+
+## Hand grips
+
+`tools/animation/grip.py` closes each hand round the weapon it holds. It finds the handle near the knuckles, lays it along the knuckle line in the palm, then curls each finger (one curl value shared by the three joints, then each later joint closes on its own) until it touches the handle without going through. The thumb tries each way of crossing the palm and keeps the one that ends on the handle. A round weapon (the focus) is cupped as a ball, and a targe on the forearm gets a loose fist round its strap.
+
+```
+python tools/animation/grip.py --blend /tmp/hero.blend --weapons emberfall_weapons.glb \
+    --fit MainHand_BeardedAxe,OffHand_Targe,MainHand_Skean,OffHand_Skean,MainHand_Wand,OffHand_Focus \
+    --out /tmp/hero_grips.blend
+```
+
+Each weapon gets a `grip_<weapon>` action holding only that hand's finger bones. In Godot, layer it over every clip with a finger-bone filter, so a sword swing and a run both keep the grip. Weapons are moved to their fitted place in the hand; re-export the kit from that file.
+
+## Hand bones for holding weapons
+
+`tools/animation/hand_bones.py -- IN.glb OUT.glb` adds four bones (98 in all on the
+castaway) and is the last step, after Art's `half_joints.py`:
+
+- `LeftHandSocket` / `RightHandSocket`: a socket at the palm centre, no skin weights, Y along
+  the knuckle line. A weapon attached here can be re-seated per pose by keying the socket
+  alone. `--reparent` moves weapon objects from the Hand bone onto it.
+- `LeftPalm` / `RightPalm`: the little-finger side of the palm. The little finger hangs
+  from it and it is keyed from that finger's curl (up to 16 degrees), so the palm cups
+  round a haft when the fist closes and stays flat when the hand is open.
+
+The standard bones and their keys are untouched, so `hold_checks.py` gives the same table
+before and after. Skin influences stay at four per vertex. The maths is in
+`hand_bone_math.py` with tests in `tools/animation/tests`.
+
+## Two-handed hold
+
+`tools/animation/two_hand.py` puts the off hand on a long weapon's shaft (the sparth) after `grip.py` has seated it in the main hand. It finds the shaft and the head, places the off hand 30 cm down the shaft with the same thumb direction, pins it there with a two-bone IK while each clip plays, and bakes the arm into `<clip>_2h`. Both hands' fingers are saved as `grip_<weapon>_2h`.
+
+```
+python tools/animation/two_hand.py --blend /tmp/warrior_grips.blend --weapon MainHand_Sparth \
+    --clips run_heavy,walk_heavy,sword_idle,sword_a_heavy,sword_b_heavy --out /tmp/warrior_2h.blend
+```
+
+`--slide 0.45` first moves the sparth through the main hand toward its head, so both hands hold the lower half of the shaft.
+
+## Weapon-ready carry over locomotion
+
+`tools/animation/carry.py` replaces only the arms over a captured idle, walk or run, so the legs, hips and trunk keep the captured motion. Since M's redirection (2026-12-20: holds first, swings later, one skill at a time) every mode builds its hold from numbers:
+
+- **The rules**: the hold rules doc (section 5), written by the skill animations thread. Its ranges live in `hold_spec.json`; `hold_checks.py GLB` scores an exported glb against them (plain Python, no Blender).
+- **What we build**: `hold_spec.py`, the hand positions and weapon angles the rig can actually reach inside those ranges, per weapon and per gait. Each number that leaves a range says why in a comment.
+- **No clipping**: `clearance.py` fits a proxy of the body (trunk slices, head, limb capsules). The planners price any arm or weapon inside it, and `Push` walks a hold out until it clears by 3 cm. `clip_clearance.py -- BLEND --weapons A,B [--shield X] --clips ...` reports what is left, in cm.
+- **Human wrists**: `HandPlan` picks the hand's roll about the haft and the elbow's swing per frame so the wrist stays in its band; `clip_checks.py` reports them.
+
+Modes (each writes `<clip>_<suffix>` for every clip in `--clips`):
+
+- `--mode polearm`: `_carry`, both hands on the sparth, haft rising to the right. Rides the chest fully, so the arms do not pump. Writes `grip_<weapon>_2h`.
+- `--mode axeshield`: `_shieldready`, the axe in a closed fist beside the hip pointing forward and a little down (M's pick 2026-12-26: point it forward, fist closed; the hanging carry is dropped), the targe in front of the belly. The guard hangs in an upright frame measured from the pelvis (from the shoulder in the run). `--guard` clips get the shield arm only (`_targe`).
+- `--mode bow`: `_bowready`, the bow upright in the left hand on a near-level forearm, the string arm free. The bow is a PLACEHOLDER mesh.
+- `--mode daggers`: `_daggerready`, two knives loose in front of the belly; in the run the arms keep their captured pump.
+- `--mode wand`: `_wandready`, wand low by the right hip, focus cupped before the stomach (in the run the orb rides the damped captured arm). Also the mirrored casts `<clip>_wand`.
+- `--mode staff`: `_staff`, a walking staff upright in the right hand. PLACEHOLDER mesh (issue #78).
+- `--mode append --source BLEND --weapon NAME`: brings a weapon from another clips blend onto this rig.
+
+### How a handle sits in the hand
+
+M's rule (2026-12-21): the handle sits within the palm, the fingers wrap round it, the thumb lies over the fingers. Measured on the castaway hand, that needs four things, all in `grip.py`:
+
+- **Depth**: the palm skin is 2.6 cm from the knuckle line, so the handle's axis sits `r + PALM` (2.4 cm) off it. Closer and the handle is inside the flesh and blocks the finger bases.
+- **Place**: `seat_back(r)`, 2.2 cm behind the knuckle line toward the wrist, in the hollow of the palm. At 1.2 cm the handle rests on the base of the index finger, which then cannot close. A thin wand (under 1.25 cm radius) stays at 1.2 cm.
+- **Angle**: at most `WRAP_MAX_DIAG` (25 degrees) oblique across the palm. Steeper and the handle runs along the index finger; no fist closes on that.
+- **The real handle**: `haft_line` finds the haft from the mesh's own rings (the mesh's main axis is pulled 2-3 cm off by an axe head), and `handle_span` finds a knife's handle between guard and pommel so the fist is centred on it.
+
+`close_hand` curls each finger until its skin (not its bone line, which runs along the back of the finger) presses 2 mm into the handle, with joint limits `JOINT_MAX`, then brings the thumb over the index finger's middle segment, or onto its fingertip when it cannot reach.
+
+`regrip.py -- --blend HOLDS.blend --out OUT.blend` is the last Blender step before export. For every hold clip it closes each weapon hand again on the seat the carry mode remembered (`grip.remember_seat`), or on the handle read from the mesh beside the palm (the off hand of a two-handed hold), and keys that fist through the clip. It prints the handle radius, palm gap and knuckle curl per hand.
+
+`open_elbows.py -- --blend HOLDS.blend --out OUT.blend` runs before `regrip.py`. M (2026-12-21): elbows sat too close to the body. It turns each elbow outward round its own shoulder-to-wrist line, so the hand and weapon stay put, until the clip's mean abduction reaches the target in `hold_spec.OPEN` (at most `OPEN_MAX` degrees of turn). The targe arm is left alone: the shield is strapped to the forearm and would swing into the belly. The two-handed hold opens its elbows in the pose itself (`elbow_out` in `hold_spec.py`).
+
+The two-handed hold is M's approved one (card, 2026-12-21): haft across the chest rising to the hero's right at 45 degrees, and, after M's note the same day about proportion, gripped 80 cm up the 1.71 m haft so the head sits by the top of the hero's head and the butt at knee height: `--mode polearm --butt 0.80 --spacing 0.44`. Since 2026-12-25 it carries the hand positions of the game kits M saw when he said the arms were fine: both hands 12 cm lower, haft 52 degrees, right elbow further out. The haft lies 15 degrees off the knuckle line toward the fingers in the right palm and 20 the other way in the left (`hold_spec.SPARTH_DIAG`); with a swing's power grip in the right hand the carry needs a bent wrist.
+
+`straight_wrists.py -- --blend HOLDS.blend --out OUT.blend` runs after `open_elbows.py` and before `regrip.py`. M (2026-12-21): the wrist of a weapon hand is locked in line with the forearm, only the fingers angle round the handle, and the arm positions stay as approved. For each hold clip and weapon hand it picks one roll of the hand round the handle for the whole clip (plus an elbow swing for the two-handed hold only, never tucking the elbow toward the ribs) that brings the forearm nearest the hand's line, then removes the bend that is left exactly: the carrying hand turns about its wrist and the weapon turns with it; a second hand on a haft turns about its fist. A carrying arm's hand path, elbow swing, upper-arm roll and hand twist are smoothed round the loop, which takes out the builder's grid steps and the jump where a hold did not close its loop. The forearm bone then carries a steady half of the hand's roll about the arm's length (`wrist_math.forearm_share`): left wholly on the hand, a roll that crosses 60 degrees makes `half_joints.py` move it up the arm in a single frame, which showed as an 11 to 12 degree forearm step in the axe-and-shield holds. It prints the bend before and how far each weapon turned. The geometry is in `wrist_math.py` (unit tested). `clip_checks.py` fails any weapon hand in a hold clip that bends more than 10 degrees. It also fails a hold clip whose weapon hand is not a closed grip: the palm more than 2 cm off the handle, or the handle more than 25 degrees off the knuckle line, past which the fingers cannot wrap it (`grip_math.grip_faults`; the wand is exempt as a baton grip). The focus-orb hand is printed as `KNOWN MISS, PLACEHOLDER (#89)` and does not fail the run.
+
+`grip_math.py` holds the geometry of `grip.py`, `regrip.py`, `open_elbows.py` and that grip check with no Blender in it (haft line, knife handle span, distance to a handle, elbow turn and abduction), and `tests/test_grip_math.py` tests it. Known misses of the 18 holds are labelled PLACEHOLDER in `weapon-handling.md` under #194 (knife elbows, walking targe arm, standing axe 1.6 cm into the body) and #89 (focus hand).
+
+What that means per weapon. Two-handed axe and wand: the hold itself is posed nearly straight (`hold_spec.SPARTH_DIAG` lays the haft across the palms so the carry needs no wrist bend), so the weapon turns 2 to 12 degrees and stays on its approved line. Bow, staff, one-handed axe and knives: the arms stay where M approved them, so in these source clips the weapon turns with the straightened hand by up to 55 degrees (the axe points forward, the staff and bow lean) and can touch the body. The game kits (PR 32, `mechanics.straight_wrists`) turn each weapon back to its approved angle inside the fist, per gait; the source rig carries one rigid seat per weapon for all clips and the kit sampler reads that seat once, so the turn cannot be keyed here. Judge those four weapons' angle and clearance on the kits, not on this glb. The hand cupping the focus orb is not straightened in the source clips.
+
+A rebuild replaces a clip of the same name. Run `open_elbows.py`, `straight_wrists.py`, then `regrip.py` on the finished blend, then finish every exported glb with Art's `half_joints.py -- IN OUT` and `hand_bones.py`.
+
+Keyed attacks that start and end in those stances: `key_twohand.py` (sparth), `key_daggers.py` (skeans), `key_bow.py --base idle_bowready` (bow shot).
+
+```
+B=/tmp/anim_set
+python tools/animation/carry.py --mode polearm --blend $B/warrior_2h.blend --clips sword_idle,walk_heavy,run_heavy --out $B/warrior_carry.blend
+python tools/animation/key_twohand.py --blend $B/warrior_carry.blend --out $B/warrior_2h_attacks.blend
+python tools/animation/carry.py --mode bow --blend $B/keyed.blend --clips idle,walk,run_jog_100style --out $B/bowready.blend
+python tools/animation/carry.py --mode axeshield --blend $B/bowready.blend --weapon MainHand_BeardedAxe --butt 0.07 \
+    --clips idle,walk,run_jog_100style --guard sword_a,sword_b,sword_c,sword_a_heavy,sword_b_heavy,sword_c_heavy --out $B/axeshield.blend
+python tools/animation/carry.py --mode daggers --blend $B/axeshield.blend --weapon MainHand_Skean --shield OffHand_Skean \
+    --clips idle,walk,run_jog_100style --out $B/daggers.blend
+python tools/animation/key_bow.py --blend $B/daggers.blend --base idle_bowready --out $B/weapons_v3.blend
+python tools/animation/key_daggers.py --blend $B/weapons_v3.blend --out $B/weapons_v3b.blend
+python tools/animation/carry.py --mode wand --blend $B/weapons_v3b.blend --weapon MainHand_Wand --shield OffHand_Focus --tilt 60 \
+    --clips idle,walk,run_jog_100style --casts spell_enter,spell_idle,spell_cast,spell_exit --out $B/weapons_v3c.blend
+```
+
+The holds alone (all six setups on the castaway hero, about 17 minutes), then the checks:
+
+```
+C=idle,walk,run_jog_100style
+python tools/animation/carry.py --mode bow --blend $B/keyed.blend --clips $C --out $B/h1.blend
+python tools/animation/carry.py --mode axeshield --blend $B/h1.blend --weapon MainHand_BeardedAxe --butt 0.07 --clips $C --out $B/h2.blend
+python tools/animation/carry.py --mode daggers --blend $B/h2.blend --weapon MainHand_Skean --shield OffHand_Skean --clips $C --out $B/h3.blend
+python tools/animation/carry.py --mode wand --blend $B/h3.blend --weapon MainHand_Wand --shield OffHand_Focus --tilt 60 --clips $C --out $B/h4.blend
+python tools/animation/carry.py --mode staff --blend $B/h4.blend --clips $C --out $B/h5.blend
+python tools/animation/carry.py --mode append --blend $B/h5.blend --weapon MainHand_Sparth --source $B/warrior_2h.blend --out $B/h6.blend
+python tools/animation/carry.py --mode polearm --blend $B/h6.blend --weapon MainHand_Sparth --clips idle,walk_heavy,run_heavy --out $B/holds.blend
+python tools/animation/clip_clearance.py -- $B/holds.blend --weapons MainHand_Sparth --clips idle_carry,walk_heavy_carry,run_heavy_carry
+python tools/animation/clip_checks.py -- $B/holds.blend --clips idle_carry,walk_heavy_carry,run_heavy_carry
+python tools/animation/hold_checks.py holds.glb   # after the glb export
+```
+
+Godot: play the stance clip for the equipped weapon set and lay `grip_<weapon>` (fingers only) on top. The old `<clip>_2h` sparth attacks are gone; use `twohand_*`.
+
+## Heavy kit
+
+M wants heavier weapons and armour to feel heavy (2026-12-19). Two layers:
+
+- Locomotion: `run_heavy` and `walk_heavy` come from the 100STYLE Heavyset style (same actor as Neutral). The cycle is slower (59 frames per run stride against 48) and more planted.
+- Attacks: a job with `"weight": 0..1` is time-warped. `retarget.py` finds the hit (the frame where the weapon hand moves fastest), slows the wind-up by 1 + 0.6 w and the recovery by 1 + 0.4 w, and keeps the few frames round the hit at full speed. So the hit still lands at once, but the body has to haul the weapon up and is carried past by it. `sword_a_heavy`, `sword_b_heavy`, `sword_c_heavy`, `sword_attack_heavy` and `shield_bash_heavy` use w = 1.
+
+Gameplay picks the weight from gear later (two-handed weapon, mail and plate). Until then the heavy clips sit beside the light ones.
