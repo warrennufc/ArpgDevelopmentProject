@@ -93,6 +93,7 @@ static func build_hero(
 	var life := Rules.max_life(t, level, stamina)
 	var gear: float = Rules.reference_hit(t, level) * scale.get("defences", 1.0)
 	var hero := {
+		"class": hero_class,
 		"level": level,
 		"max_life": life,
 		"life": life,
@@ -177,9 +178,9 @@ static func make_mob(
 
 
 ## Plays one fight, one swing at a time, until a side is dead. The hero stands
-## still and never uses the class dodge. hero_targets is how many mobs each
-## attack hits (0: the hero never attacks). mobs_attack false gives a pure time
-## to kill. Returns {seconds, won, life_left_pct}.
+## still and avoids nothing, unless moving_hero() made them. hero_targets is how
+## many mobs each attack hits (0: the hero never attacks). mobs_attack false
+## gives a pure time to kill. Returns {seconds, won, life_left_pct}.
 static func fight(
 	t: Dictionary,
 	hero_template: Dictionary,
@@ -205,6 +206,11 @@ static func fight(
 			next_contact += hero["attack_time"]
 			continue
 		attacker["next_swing"] += attacker["interval"]
+		var avoided: float = hero.get(
+			"slams_avoided" if attacker["heavy"] else "swings_avoided", 0.0
+		)
+		if avoided > 0.0 and rng.randf() < avoided:
+			continue
 		var type := "physical" if rng.randf() * Rules.PERCENT >= elemental_pct else "fire"
 		var attack := {
 			"parts": {type: attacker["hit"]},
@@ -289,25 +295,18 @@ static func time_to_die(
 	return {"average": _average(times), "unlucky": times[TRIALS / 10]}
 
 
-## The hero trades blows with the same pack without moving or dodging:
+## The hero trades blows with the same pack without moving or dodging,
+## unless moving_hero() made them:
 ## {"won_pct", "life_left_pct" (average over wins and losses), "seconds"}.
 static func pack_fight(
-	t: Dictionary,
-	hero: Dictionary,
-	level: float,
-	act: String,
-	targets: int,
-	hard := false,
-	moving := false
+	t: Dictionary, hero: Dictionary, level: float, act: String, targets: int, hard := false
 ) -> Dictionary:
 	var rng := _rng()
 	var won := 0
 	var life := 0.0
 	var seconds := 0.0
 	for i in PACK_TRIALS:
-		var mobs := _hard_pack(t, level, rng) if hard else _pack(t, level, act, rng)
-		if moving:
-			_avoid_hits(t, mobs)
+		var mobs := hard_pack(t, level, act, rng) if hard else _pack(t, level, act, rng)
 		var result := fight(t, hero, mobs, _elemental(t, act), targets, rng)
 		won += int(result["won"])
 		life += result["life_left_pct"]
@@ -332,22 +331,31 @@ static func _pack(
 
 
 ## A harder pack: the same mobs and hits, but more of them, with bruisers.
-static func _hard_pack(
-	t: Dictionary, level: float, rng: RandomNumberGenerator
+## Bruisers come last because the hero hits the front of the list first: chasers
+## hurt more for the life they have, so a good player clears them first.
+static func hard_pack(
+	t: Dictionary, level: float, act: String, rng: RandomNumberGenerator
 ) -> Array[Dictionary]:
+	var pack: Dictionary = t["hard_pack"]["acts"][act]
 	var mobs: Array[Dictionary] = []
-	for i in int(t["hard_pack"]["attackers"]):
-		var role := "bruiser" if i < t["hard_pack"]["bruisers"] else "chaser"
+	var chasers: float = pack["attackers"] - pack["bruisers"]
+	for i in int(pack["attackers"]):
+		var role := "chaser" if i < chasers else "bruiser"
 		mobs.append(make_mob(t, level, role, "normal", rng))
 	return mobs
 
 
-## A hero who moves: steps out of every slam and a share of ordinary swings.
-## Avoided swings are averaged into smaller hits.
-static func _avoid_hits(t: Dictionary, mobs: Array[Dictionary]) -> void:
-	var avoided: float = t["hard_pack"]["moving_hero_swings_avoided_pct"] / Rules.PERCENT
-	for mob in mobs:
-		mob["hit"] *= 0.0 if mob["heavy"] else 1.0 - avoided
+## A hero who moves: steps out of most slams and some ordinary swings, and gives
+## up part of their attacking time to do it. A clumsy one is caught by more slams.
+static func moving_hero(t: Dictionary, hero: Dictionary, clumsy := false) -> Dictionary:
+	var moving: Dictionary = t["hard_pack"]["moving_hero"]
+	var result := hero.duplicate()
+	var swings: float = moving["swings_avoided_pct"][hero["class"]]
+	result["attack_time"] /= moving["attacking_time_pct"] / Rules.PERCENT
+	result["swings_avoided"] = swings / Rules.PERCENT
+	var slams: float = moving["clumsy_slams_avoided_pct" if clumsy else "slams_avoided_pct"]
+	result["slams_avoided"] = slams / Rules.PERCENT
+	return result
 
 
 static func _elemental(t: Dictionary, act: String) -> float:
@@ -562,26 +570,50 @@ static func _hard_pack_table(t: Dictionary) -> String:
 		var level := middle_level(t, act)
 		for hero_class in CLASSES:
 			var hero := build_hero(t, hero_class, level)
+			var mover := moving_hero(t, hero)
 			var row := [_act_name(t, act), hero_class.capitalize()]
-			for targets in [2, 3, 4, ALL_TARGETS]:
-				var result := pack_fight(t, hero, level, act, targets, true)
-				row.append("%.0f%%" % result["won_pct"])
-			row.append("%.0f%%" % pack_fight(t, hero, level, act, 4, true, true)["won_pct"])
+			for targets in [1, 2, 4, ALL_TARGETS]:
+				row.append("%.0f%%" % pack_fight(t, hero, level, act, targets, true)["won_pct"])
+			for targets in [1, 2, 3]:
+				var result := pack_fight(t, mover, level, act, targets, true)
+				row.append(
+					"%.0f%% (%.0f%% life left)" % [result["won_pct"], result["life_left_pct"]]
+				)
+			var clumsy := moving_hero(t, hero, true)
+			row.append("%.0f%%" % pack_fight(t, clumsy, level, act, 3, true)["won_pct"])
 			rows.append(row)
+	var packs: PackedStringArray = []
+	for act in ACTS:
+		var pack: Dictionary = t["hard_pack"]["acts"][act]
+		packs.append("%d in act %s (%d bruisers)" % [pack["attackers"], act, pack["bruisers"]])
+	var moving: Dictionary = t["hard_pack"]["moving_hero"]
+	var facts := [", ".join(packs), moving["attacking_time_pct"]]
+	facts += moving["swings_avoided_pct"].values() + [moving["slams_avoided_pct"]]
+	facts.append(moving["clumsy_slams_avoided_pct"])
 	return _table(
 		"Trading blows with a harder pack",
 		(
 			(
-				"%d attackers, %d of them bruisers. Every hit is the same size as before. "
-				% [t["hard_pack"]["attackers"], t["hard_pack"]["bruisers"]]
+				"Attackers: %s. Every hit is the same size as before. "
+				+ "Share of fights won, chasers killed first. **Stands** never moves or dodges. "
+				+ "**Moves** attacks %d%% of the time, avoids %d%% (Warrior), %d%% (Ranger) or "
+				+ "%d%% (Mage) of ordinary swings, and %d%% of slams. "
+				+ "**Clumsy** avoids only %d%% of slams."
 			)
-			+ "Share of fights won. The first four columns never move or dodge. The last one "
-			+ (
-				"steps out of every slam and %d%% of other swings."
-				% t["hard_pack"]["moving_hero_swings_avoided_pct"]
-			)
+			% facts
 		),
-		["Act", "Class", "Hits 2", "Hits 3", "Hits 4", "Hits all", "Moves, hits 4"],
+		[
+			"Act",
+			"Class",
+			"Stands, hits 1",
+			"Stands, hits 2",
+			"Stands, hits 4",
+			"Stands, hits all",
+			"Moves, hits 1",
+			"Moves, hits 2",
+			"Moves, hits 3",
+			"Clumsy, hits 3",
+		],
 		rows
 	)
 

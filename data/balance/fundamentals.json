@@ -106,14 +106,24 @@
     "4": {"levels": [45, 60], "attackers": 4.0, "elemental_share_pct": 40.0}
   },
   "hard_pack": {
-    "note": "Harder packs bring more attackers, not bigger hits. Attackers includes the bruisers.",
-    "attackers": 7,
-    "bruisers": 2,
-    "moving_hero_swings_avoided_pct": 30.0
+    "note": "Harder packs bring more attackers, not bigger hits. Attackers includes the bruisers. moving_hero is an ASSUMPTION about an average player, not measured: the Ranger and Mage avoid more swings because they fight from range.",
+    "acts": {
+      "1": {"attackers": 6, "bruisers": 2},
+      "2": {"attackers": 7, "bruisers": 2},
+      "3": {"attackers": 7, "bruisers": 2},
+      "4": {"attackers": 7, "bruisers": 2}
+    },
+    "moving_hero": {
+      "attacking_time_pct": 70.0,
+      "swings_avoided_pct": {"warrior": 50.0, "ranger": 70.0, "mage": 70.0},
+      "slams_avoided_pct": 80.0,
+      "clumsy_slams_avoided_pct": 70.0
+    }
   },
   "targets": {
     "hard_pack_standing_win_pct_max": 10.0,
-    "hard_pack_moving_win_pct_min": 90.0,
+    "hard_pack_moving_win_pct_min_by_mobs_hit": {"2": 50.0, "3": 90.0},
+    "hard_pack_clumsy_win_pct_min": 65.0,
     "note": "Kill and die bands hold for every class at the middle level of each act; time_to_die_class_spread_max is the safest class over the weakest.",
     "story_hours": [9, 11],
     "time_to_die_class_spread_max": 1.4,

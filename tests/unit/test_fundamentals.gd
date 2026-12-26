@@ -303,16 +303,50 @@ func test_mob_damage_over_time_counts_as_part_of_the_hit() -> void:
 ## one who hits every mob, and must be winnable for a hero who moves.
 func test_standing_still_loses_to_a_hard_pack() -> void:
 	var limit: float = t["targets"]["hard_pack_standing_win_pct_max"]
-	var least: float = t["targets"]["hard_pack_moving_win_pct_min"]
+	var least: Dictionary = t["targets"]["hard_pack_moving_win_pct_min_by_mobs_hit"]
 	for act in ACTS:
 		var level := Sim.middle_level(t, act)
 		for hero_class in CLASSES:
 			var hero := Sim.build_hero(t, hero_class, level)
-			for targets in [2, 3, 4, Sim.ALL_TARGETS]:
+			for targets in [1, 2, 3, 4, Sim.ALL_TARGETS]:
 				var won: float = Sim.pack_fight(t, hero, level, act, targets, true)["won_pct"]
 				assert_true(won <= limit, "act %s %s: %f%%" % [act, hero_class, won])
-			var moved: float = Sim.pack_fight(t, hero, level, act, 4, true, true)["won_pct"]
-			assert_true(moved >= least, "moving, act %s %s: %f%%" % [act, hero_class, moved])
+			var mover := Sim.moving_hero(t, hero)
+			for targets: String in least:
+				var moved: float = (
+					Sim.pack_fight(t, mover, level, act, int(targets), true)["won_pct"]
+				)
+				var what := [act, hero_class, targets, moved]
+				assert_true(moved >= least[targets], "moving, act %s %s, %s hit: %f%%" % what)
+			var clumsy := Sim.moving_hero(t, hero, true)
+			var luck: float = Sim.pack_fight(t, clumsy, level, act, 3, true)["won_pct"]
+			var floor_pct: float = t["targets"]["hard_pack_clumsy_win_pct_min"]
+			assert_true(luck >= floor_pct, "clumsy, act %s %s: %f%%" % [act, hero_class, luck])
+
+
+## The harder pack is only fair if avoiding a blow really avoids it, and only
+## for the hero who moves.
+func test_moving_hero_avoids_blows_and_attacks_less() -> void:
+	var hero := Sim.build_hero(t, "warrior", 8)
+	var mover := Sim.moving_hero(t, hero)
+	var share: float = t["hard_pack"]["moving_hero"]["attacking_time_pct"] / 100.0
+	assert_true(share < 1.0, "moving must cost attacking time")
+	assert_almost_eq(mover["attack_time"], hero["attack_time"] / share)
+	assert_false(hero.has("slams_avoided"), "the standing hero must not change")
+	mover["swings_avoided"] = 1.0
+	mover["slams_avoided"] = 1.0
+	assert_almost_eq(Sim.pack_fight(t, mover, 8, "1", 1, true)["life_left_pct"], 100.0)
+
+
+## A good player clears the chasers first, so the simulated one must too.
+func test_hard_pack_puts_bruisers_last() -> void:
+	for act in ACTS:
+		var pack: Dictionary = t["hard_pack"]["acts"][act]
+		var mobs := Sim.hard_pack(t, 8, act, RandomNumberGenerator.new())
+		assert_eq(mobs.size(), int(pack["attackers"]))
+		assert_true(mobs.size() >= 6, "M approved harder packs of six or more")
+		for i in mobs.size():
+			assert_eq(mobs[i]["heavy"], i >= mobs.size() - int(pack["bruisers"]))
 
 
 ## Great gear may pull the classes further apart than average gear, up to a limit.

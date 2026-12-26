@@ -23,7 +23,8 @@ A fight should feel the same length at level 5 and level 55, while the numbers g
 | Kill a boss, attacking without pause | 60-120 s, act 4 up to 150 s | Real fights run longer, because you stop to dodge. If you attack 70% of the time, 80 s becomes about 115 s. |
 | Die while doing nothing (no moving, no attacking) | 7-11 / 7-10 / 6-9 / 5-8 s | Time to read the fight and react. It tightens as players learn. |
 | Harder pack: win while fighting from one spot | 10% at most, however many mobs you hit | Standing still must lose somewhere, or moving is pointless. |
-| Harder pack: win while dodging the slams | 90% at least when hitting four | It must reward skill, not be unfair. |
+| Harder pack: win while moving | 90% at least when each attack hits three, 50% when it hits two | It must reward skill, not be unfair. |
+| Harder pack: win while moving clumsily | 65% at least when each attack hits three | One mistake more should hurt, not end every fight. |
 | Safest class over weakest | 1.4x at most in average gear, 1.6x in great gear | Keeps every class playable. |
 | Story length | 9 to 11 hours | M's target of about 10. |
 
@@ -146,22 +147,22 @@ Same pack, hero attacks but never moves or dodges. Share of fights won.
 
 ### Trading blows with a harder pack
 
-7 attackers, 2 of them bruisers. Every hit is the same size as before. Share of fights won. The first four columns never move or dodge. The last one steps out of every slam and 30% of other swings.
+Attackers: 6 in act 1 (2 bruisers), 7 in act 2 (2 bruisers), 7 in act 3 (2 bruisers), 7 in act 4 (2 bruisers). Every hit is the same size as before. Share of fights won, chasers killed first. **Stands** never moves or dodges. **Moves** attacks 70% of the time, avoids 50% (Warrior), 70% (Ranger) or 70% (Mage) of ordinary swings, and 80% of slams. **Clumsy** avoids only 70% of slams.
 
-| Act | Class | Hits 2 | Hits 3 | Hits 4 | Hits all | Moves, hits 4 |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 (level 8) | Warrior | 0% | 0% | 0% | 1% | 100% |
-| 1 (level 8) | Ranger | 0% | 0% | 0% | 0% | 100% |
-| 1 (level 8) | Mage | 0% | 0% | 0% | 0% | 100% |
-| 2 (level 23) | Warrior | 0% | 0% | 0% | 6% | 100% |
-| 2 (level 23) | Ranger | 0% | 0% | 0% | 0% | 100% |
-| 2 (level 23) | Mage | 0% | 0% | 0% | 0% | 100% |
-| 3 (level 38) | Warrior | 0% | 0% | 0% | 2% | 100% |
-| 3 (level 38) | Ranger | 0% | 0% | 0% | 0% | 100% |
-| 3 (level 38) | Mage | 0% | 0% | 0% | 2% | 100% |
-| 4 (level 53) | Warrior | 0% | 0% | 0% | 3% | 100% |
-| 4 (level 53) | Ranger | 0% | 0% | 0% | 0% | 100% |
-| 4 (level 53) | Mage | 0% | 0% | 0% | 6% | 100% |
+| Act | Class | Stands, hits 1 | Stands, hits 2 | Stands, hits 4 | Stands, hits all | Moves, hits 1 | Moves, hits 2 | Moves, hits 3 | Clumsy, hits 3 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 (level 8) | Warrior | 0% | 0% | 0% | 2% | 34% (13% life left) | 89% (40% life left) | 96% (52% life left) | 83% |
+| 1 (level 8) | Ranger | 0% | 0% | 0% | 0% | 38% (18% life left) | 85% (42% life left) | 94% (49% life left) | 71% |
+| 1 (level 8) | Mage | 0% | 0% | 0% | 0% | 55% (39% life left) | 91% (63% life left) | 95% (69% life left) | 85% |
+| 2 (level 23) | Warrior | 0% | 0% | 0% | 4% | 6% (2% life left) | 64% (24% life left) | 91% (41% life left) | 75% |
+| 2 (level 23) | Ranger | 0% | 0% | 0% | 0% | 25% (11% life left) | 78% (37% life left) | 91% (49% life left) | 72% |
+| 2 (level 23) | Mage | 0% | 0% | 0% | 0% | 36% (22% life left) | 90% (56% life left) | 98% (69% life left) | 84% |
+| 3 (level 38) | Warrior | 0% | 0% | 0% | 3% | 5% (2% life left) | 56% (20% life left) | 92% (42% life left) | 74% |
+| 3 (level 38) | Ranger | 0% | 0% | 0% | 0% | 30% (13% life left) | 79% (39% life left) | 94% (51% life left) | 79% |
+| 3 (level 38) | Mage | 0% | 0% | 0% | 3% | 43% (28% life left) | 92% (59% life left) | 96% (71% life left) | 89% |
+| 4 (level 53) | Warrior | 0% | 0% | 0% | 4% | 7% (2% life left) | 69% (25% life left) | 92% (42% life left) | 70% |
+| 4 (level 53) | Ranger | 0% | 0% | 0% | 0% | 27% (12% life left) | 83% (40% life left) | 93% (50% life left) | 72% |
+| 4 (level 53) | Mage | 0% | 0% | 0% | 4% | 52% (33% life left) | 95% (64% life left) | 97% (73% life left) | 93% |
 
 ### Too low or too high for the zone
 
@@ -333,12 +334,13 @@ How to read them: if the "quick" and simulated columns drift apart, whole hits a
 6. **Flat life regen is strong early and weak late.** In the loot runs it reached about 1.5 to 2% of life a second around level 10, and 0.3% at level 60. The tables leave gear regen out.
 7. **The Mage in act 4** loses most often when standing still and hitting one mob at a time. That suits a class built to hit groups and keep away, but playtests should watch it.
 8. **The average hero is an assumption** (PLACEHOLDER, #148). The targets are only as good as that row. It must be worked out again once spec 0005 and the skill trees are on `main`.
-9. **Attacking without ever moving beats an ordinary pack.** Principle 3 says it should lose. The target above covers a hero who does nothing at all; one who fights back thins the pack out first. With the simulated skill trees (#152), all twelve builds beat the act's usual pack of 3 to 4 chasers from one spot, with 38% life or more left. It takes 5 to 8 chasers in reach at once in act 1, and 6 to 9 in act 4, to kill them. **Answer (approved by M, 2026-12-26):** harder packs. Our build of it: 7 attackers, two of them bruisers (`hard_pack`), with every single hit unchanged (risk 2). A hero who fights from one spot loses, even if every swing hits all seven. A hero who steps out of the slams and avoids 3 in 10 other swings wins by hitting four at a time. It is a sharp fight: doing nothing gets you killed in about 3 to 4 seconds. Still open: how many packs in a zone are hard ones, which World & Levels sets. Not yet run against the twelve builds in #152.
+9. **Attacking without ever moving beats an ordinary pack.** Principle 3 says it should lose. The target above covers a hero who does nothing at all; one who fights back thins the pack out first. With the simulated skill trees (#152), all twelve builds beat the act's usual pack of 3 to 4 chasers from one spot, with 38% life or more left. It takes 5 to 8 chasers in reach at once in act 1, and 6 to 9 in act 4, to kill them. **Answer (approved by M, 2026-12-26):** harder packs. Our build of it (`hard_pack`): 6 attackers in act 1 and 7 from act 2, two of them bruisers, with every single hit unchanged (risk 2). Fighting from one spot wins 4% at most, even if every swing hits all of them. A hero who moves is no longer assumed to be perfect: they attack 70% of the time, and are caught by 1 slam in 5 and by 3 to 5 ordinary swings in 10. They win about 90% or more when each attack hits three (the act 3 Warrior sits right on that line), and 56% or more when it hits two. **Slams matter most:** caught by 3 in 10 instead of 2, the same hero drops to 70% at worst. Ordinary swings and attacking time count too, a little less. **Hitting one mob at a time loses more often than not** for almost everyone, so the first hard pack must come after the player's first group attack. Still open: how many packs in a zone are hard ones, which World & Levels sets. Not yet run against the twelve builds in #152.
 10. **Levels 61 to 100 are parked.** Those values are rough and have no targets.
 
 ## Edge cases
 
-- The simulated hero never moves, uses the class dodge, blocks, or gains life on hit. Real players do better.
+- The simulated hero never moves, uses the class dodge, blocks, or gains life on hit. Real players do better. The one exception is the "Moves" and "Clumsy" columns of the harder-pack table; their avoid rates are an ASSUMPTION until playtests count them, and range is not modelled.
+- Mobs here keep swinging while they are being hit. The first playable build (#191) breaks this: a chaser pushed or flinched by every axe swing never lands a blow (0 hits in 30 s from three chasers that never die, against 63 on a hero who does nothing; measured in the real player scene at 60 and 120 Hz). The tables only hold with the rule PROPOSED on #42 (Design's comment of 26 Dec): **a wind-up holds its ground**.
 - Skills are modelled as stronger basic attacks. Real skills come in bursts, so openers will feel faster.
 - Every class deals Physical damage here, as in the Alpha. Bosses take 85% of every damage type, so a staff that deals Fire later kills them just as fast.
 - Damage over time, Shock and Wither have formulas and tests but are not in the fight tables.
