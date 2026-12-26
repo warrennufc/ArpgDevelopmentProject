@@ -81,6 +81,9 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 | `field_walls` | `[[x0, y0, x1, y1], ...]`: waist-high drystone walls with a collider, built by the strand dresser, to split a fight into lanes or narrow a track. Put matching circles in `obstacles` so the navmesh leaves a hole | Drowned Strand |
 | pool `reeds`, path `turf`, `galley_ribs` landmark `solid` | Coast dresser flags: reeds in a pool's margin; grazed turf instead of beach sand along a track; wreck ribs with a collider, for cover | Drowned Strand |
 | `thin_wood` | `[[x, y, r, share], ...]`: keeps only that share of the oaks inside the circle, for spots where camera-side crowns cover the fight. Chosen by position, so changing one circle does not move any other tree | Doirewood |
+| `city.ash_fall` | `{pack id: 0 to 1}`: pale ash trodden into the ground round a pack that stood dark on dark, and no puddles there | Act 4 (`dress_city.gd`) |
+| `solasi` | Dresser data for the Solasi quarter (`dress_solasi.gd`): `stills` `[x, y]`, `benches` and `beds` `[x, y, yaw]` (solid cover, listed in `obstacles` in the same order), `lamps` `[x, y, lit]` (moved to the kerb by the builder), `leat_x` | The Solasi quarter |
+| `rath` | Dresser data for the Queen's Rath (`dress_rath.gd`): `center`, `inner_wall` and `outer_wall` radii, `hall` `[x0, y0, x1, y1]`, `trees` `[x, y]` and `kneelers` `[x, y, yaw, people]` (solid cover, listed in `obstacles` in the same order). Street lamps go in `solasi.lamps` | The Queen's Rath |
 
 ## Coordinates
 

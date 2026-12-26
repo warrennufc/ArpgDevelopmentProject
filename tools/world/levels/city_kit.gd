@@ -125,10 +125,11 @@ static func prism(
 		ring0.append(xf * (base + dir * r0))
 		ring1.append(xf * (base + dir * lerpf(r0, r1, th / maxf(h, 0.01)) + Vector3(0, th, 0)))
 	var axis0: Vector3 = xf * base
+	var along: Vector3 = (xf.basis * Vector3.UP).normalized()
 	for k in range(sides):
 		var mid: Vector3 = (ring0[k] + ring1[k + 1]) * 0.5
 		var out := mid - axis0
-		out.y = 0.0
+		out -= along * out.dot(along)  # a prism lying on its side has sides all round too
 		quad(st, ring0[k], ring0[k + 1], ring1[k + 1], ring1[k], col, out)
 	if tops.is_empty():
 		var top: Vector3 = xf * (base + Vector3(0, h, 0))
@@ -167,6 +168,26 @@ static func beam(st: SurfaceTool, a: Vector3, b: Vector3, w: float, col: Color) 
 	quad(st, r[0], r[1], r[2], r[3], col, b - a)
 
 
+## A piece of building rubble: a fallen block that broke along its beds, with flat
+## faces and square arrises, most with one corner knocked off, lying down more often
+## than leaning. Anything that is not stone (alpha 0.3 or less) is a rock().
+static func rubble(
+	st: SurfaceTool, c: Vector3, r: Vector3, col: Color, rng: RandomNumberGenerator
+) -> void:
+	if col.a <= 0.3:
+		rock(st, c, r, col, rng)
+		return
+	var yaw := rng.randf() * TAU
+	var tilt := Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0))
+	var k: Array[Vector3] = []
+	for i in range(8):
+		k.append(Vector3(rng.randf(), rng.randf(), rng.randf()))
+	var shade := rng.randf_range(0.8, 1.15)
+	# One stone: its own bare face, not a wall pattern shrunk onto it.
+	var cc := Color(col.r * shade, col.g * shade, col.b * shade, 0.25)
+	_block(st, c, r, cc, yaw, tilt, k)
+
+
 ## A broken block of stone (rubble, heaved setts, sacks with a cloth colour): a
 ## box with every corner knocked about, so it lies on a face like real rubble.
 static func rock(
@@ -197,7 +218,58 @@ static func rock(
 		tri(st, a, d, e, cc, (a + d + e) / 3.0 - c)
 
 
-## A crystal: hexagonal shaft with a pointed tip, standing on `base` along `dir`.
+## The block of rubble(). Its underside is left out: the game camera never sees it.
+static func _block(
+	st: SurfaceTool,
+	c: Vector3,
+	r: Vector3,
+	col: Color,
+	yaw: float,
+	tilt: Vector2,
+	k: Array[Vector3]
+) -> void:
+	var lean := Vector2(
+		pow(absf(tilt.x), 3.0) * signf(tilt.x), pow(absf(tilt.y), 3.0) * signf(tilt.y)
+	)
+	var basis := Basis(Vector3.UP, yaw)
+	basis = basis * Basis(Vector3.RIGHT, lean.x * 0.6) * Basis(Vector3.BACK, lean.y * 0.6)
+	var h := (Vector3(0.6, 0.62, 0.55) + k[0] * Vector3(0.38, 0.33, 0.35)) * r
+	# A block is a little out of square: its top slides over its bed.
+	var skew := Vector3((k[1].x - 0.5) * 0.3 * h.x, 0.0, (k[1].z - 0.5) * 0.3 * h.z)
+	var foot: Array[Vector3] = []
+	var top: Array[Vector3] = []
+	for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		foot.append(c + basis * Vector3(q.x * h.x, -h.y, q.y * h.z))
+		top.append(c + basis * (Vector3(q.x * h.x, h.y, q.y * h.z) * 0.96 + skew))
+	if k[2].x > 0.7:
+		for i in range(4):
+			var j := (i + 1) % 4
+			quad(st, foot[i], foot[j], top[j], top[i], col, (foot[i] + top[j]) * 0.5 - c)
+		quad(st, top[0], top[1], top[2], top[3], col, basis.y)
+		return
+	# Corner 0 is knocked off (the yaw decides which way that looks).
+	var cut := Vector3(0.25, 0.3, 0.25) + k[3] * Vector3(0.45, 0.5, 0.45)
+	var e1 := top[0].lerp(top[1], cut.x)
+	var e3 := top[0].lerp(top[3], cut.z)
+	var down := top[0].lerp(foot[0], cut.y)
+	for i in [1, 2]:
+		quad(st, foot[i], foot[i + 1], top[i + 1], top[i], col, (foot[i] + top[i + 1]) * 0.5 - c)
+	for q in [[1, e1], [3, e3]]:
+		var j: int = q[0]
+		var e: Vector3 = q[1]
+		var out := (foot[0] + top[j]) * 0.5 - c
+		quad(st, foot[0], foot[j], top[j], e, col, out)
+		tri(st, foot[0], e, down, col, out)
+	quad(st, e1, top[1], top[2], top[3], col, basis.y)
+	tri(st, e1, top[3], e3, col, basis.y)
+	tri(st, e1, e3, down, col * Color(1.12, 1.12, 1.12, 1.0), top[0] - c)
+
+
+## A crystal standing on `base` along `dir`: six uneven sides, each shaft face ending
+## at its own height, the point off centre, as quartz grows. The vertex colour carries
+## what star_glass.gdshader draws with: red the vein strength, and on a shaft face
+## (alpha 0.5) green runs across it and blue up it; on a point (alpha 0) green and
+## blue are the weights of its two foot corners, so the shader finds every arris.
 static func crystal(
 	st: SurfaceTool,
 	base: Vector3,
@@ -211,16 +283,49 @@ static func crystal(
 	var up := Vector3.UP if absf(dir.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
 	var s1 := dir.cross(up).normalized()
 	var s2 := dir.cross(s1).normalized()
-	var shaft := length * 0.78
-	var r0 := []
-	var r1 := []
-	for k in range(7):
-		var a := TAU * k / 6.0 + twist
-		var off := (s1 * cos(a) + s2 * sin(a)) * radius
-		r0.append(base + off - dir * radius * 0.6)
-		r1.append(base + off * 0.86 + dir * shaft)
-	var tip := base + dir * length
-	var axis := base + dir * shaft * 0.5
+	var grain := base.x * 3.7 + base.z * 5.3 + twist * 2.9
+	var r0: Array[Vector3] = []
+	var r1: Array[Vector3] = []
+	var rise: Array[float] = []
 	for k in range(6):
-		quad(st, r0[k], r0[k + 1], r1[k + 1], r1[k], col, (r0[k] + r1[k + 1]) * 0.5 - axis)
-		tri(st, r1[k], r1[k + 1], tip, col, (r1[k] + r1[k + 1] + tip) / 3.0 - axis)
+		var a := TAU * k / 6.0 + twist + (_grain(grain, k) - 0.5) * 0.5
+		var off := (s1 * cos(a) + s2 * sin(a)) * radius * lerpf(0.76, 1.14, _grain(grain, k + 6))
+		var h := lerpf(0.6, 0.86, _grain(grain, k + 12))
+		r0.append(base + off - dir * radius * 0.6)
+		r1.append(r0[k].lerp(base + off * 0.82 + dir * length, h))
+		rise.append(h)
+	var lean := (s1 * (_grain(grain, 20) - 0.5) + s2 * (_grain(grain, 21) - 0.5)) * radius
+	var tip := base + dir * length + lean * 0.9
+	var axis := base + dir * length * 0.4
+	for k in range(6):
+		var j := (k + 1) % 6
+		var out := (r0[k] + r1[j]) * 0.5 - axis
+		out -= dir * out.dot(dir)
+		var n := (r0[j] - r0[k]).cross(r1[k] - r0[k]).normalized()
+		n = n if n.dot(out) > 0.0 else -n
+		var left := Color(col.r, 0.0, 0.0, 0.5)
+		var right := Color(col.r, 1.0, 0.0, 0.5)
+		var left_up := Color(col.r, 0.0, rise[k], 0.5)
+		var right_up := Color(col.r, 1.0, rise[j], 0.5)
+		_facet(st, r0[k], r0[j], r1[j], [left, right, right_up], n)
+		_facet(st, r0[k], r1[j], r1[k], [left, right_up, left_up], n)
+		n = (r1[j] - r1[k]).cross(tip - r1[k]).normalized()
+		n = n if n.dot(out) > 0.0 else -n
+		var point := [Color(col.r, 1, 0, 0), Color(col.r, 0, 1, 0), Color(col.r, 0, 0, 0)]
+		_facet(st, r1[k], r1[j], tip, point, n)
+
+
+static func _grain(from: float, k: int) -> float:
+	return fposmod(sin(from + k * 12.9898) * 43758.5453, 1.0)
+
+
+## A triangle with a colour at each corner, turned to face along n.
+static func _facet(
+	st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, cols: Array, n: Vector3
+) -> void:
+	st.set_normal(n)
+	var order := [0, 2, 1] if (b - a).cross(c - a).dot(n) > 0.0 else [0, 1, 2]
+	var v := [a, b, c]
+	for i in order:
+		st.set_color(cols[i])
+		st.add_vertex(v[i])
