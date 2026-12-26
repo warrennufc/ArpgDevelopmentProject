@@ -6,7 +6,7 @@ Emberfall is a **single-player, offline Windows game**. That keeps the attack su
 
 ## How the review runs
 
-1. **Before every commit:** the pre-commit hook runs `tools/ci/security_scan.py --staged`. Install it once per clone with `git config core.hooksPath tools/git-hooks`. Never bypass it with `--no-verify`.
+1. **Before every commit:** the pre-commit hook runs `tools/ci/security_scan.py --staged`. Install it once per clone with `git config core.hooksPath tools/git-hooks`. Never bypass it with `--no-verify`. The same folder also holds the standard Git LFS hooks (`pre-push`, `post-checkout`, `post-commit`, `post-merge`), because setting `core.hooksPath` stops Git from using `.git/hooks`. Without them, pushes would skip uploading LFS models.
 2. **Before every push:** `tools/ci/run_tests.sh` runs the full scan first.
 3. **On every PR:** the CI job **Security scan** tests the scanner and scans every tracked file. An error fails the PR.
 4. **Human-style review:** the QA agent runs its `qa-security-reviewer` sub-agent on the PR diff against the checklist below, and puts one line in its QA review comment: **`Security review: pass`** or **`Security review: changes needed`**, with reasons. A PR is not ready for QA sign-off, the directors or M without `Security review: pass`.
