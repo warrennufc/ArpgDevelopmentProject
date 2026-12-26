@@ -68,6 +68,10 @@ static func particles(
 	options := {},
 ) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
+	# CPUParticles3D starts emitting the moment it enters the tree; with world
+	# coordinates the first particles would spawn wherever the node sits then
+	# (the parent's origin). Hold it until it stands where it was aimed.
+	p.emitting = false
 	var quad := QuadMesh.new()
 	var size: float = options.get("size", 0.12)
 	quad.size = Vector2(size, size)
@@ -101,7 +105,7 @@ static func particles(
 		p.emission_ring_height = 0.05
 	parent.add_child(p)
 	p.global_position = at
-	p.emitting = true
+	p.restart()
 	if p.one_shot:
 		free_after(p, p.lifetime + 0.2)
 	return p

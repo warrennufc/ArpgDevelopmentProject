@@ -55,13 +55,10 @@ func perform(
 	skill_finished.emit(skill)
 
 
-## Waits game time, counting hit-stop on the caster as frozen time.
-func _wait(seconds: float, caster: FxActor) -> void:
-	var left := seconds
-	while left > 0.0:
-		await get_tree().process_frame
-		if not caster.is_frozen():
-			left -= get_process_delta_time()
+## Waits game time (pauses with the tree).
+func _wait(seconds: float, _caster: FxActor) -> void:
+	if seconds > 0.0:
+		await get_tree().create_timer(seconds, false).timeout
 
 
 # --------------------------------------------------------------------- A: use
@@ -248,24 +245,19 @@ func _impact(
 	kill: bool,
 ) -> void:
 	var direction := (target.global_position - caster.global_position).normalized()
-	var hit_stop := HitFeel.hit_stop_seconds(skill.weight, crit, kill)
 	var event := {
 		"skill": skill.id,
 		"weight": skill.weight,
 		"damage_type": skill.damage_type,
 		"crit": crit,
 		"kill": kill,
-		"hit_stop": hit_stop,
 		"position": at,
 		"direction": direction,
 	}
 	hit_landed.emit(event)
-	# 1 hit-stop: attacker and target only
-	caster.hit_stop(hit_stop)
-	target.hit_stop(hit_stop)
-	# 2 flash and squash
+	# 1 flash and squash (no hit-stop: 0 ms on every hit, M 18 Dec)
 	target.flash()
-	# 3 body reaction
+	# 2 body reaction
 	if kill and target.has_animation(&"death"):
 		target.play(&"death")
 	elif skill.weight == HitFeel.Weight.HEAVY:
@@ -275,7 +267,7 @@ func _impact(
 	target.knockback(
 		direction, HitFeel.knockback_meters(skill.weight, crit) * (1.5 if kill else 1.0)
 	)
-	# 4 particles: element burst plus black ichor (Sluagh), sprayed away from the attacker
+	# 3 particles: element burst plus black ichor (Sluagh), sprayed away from the attacker
 	var chest := target.socket(&"chest")
 	(
 		FxFactory
@@ -346,9 +338,9 @@ func _impact(
 		FxFactory.floor_mark(
 			self, Vector3(at.x, 0.0, at.z), mark_color, maxf(skill.splash_radius, 1.0), 2.0
 		)
-	# 5 camera: directional kick on heavy hits only, never zoom
+	# 4 camera: directional kick on heavy hits only, never zoom
 	_kick(direction, HitFeel.kick_pixels(skill.weight, crit))
-	# 6 sound on the contact frame
+	# 5 sound on the contact frame
 	SfxBank.play_at(self, skill.impact_sound, chest)
 	if kill:
 		SfxBank.play_at(self, &"ash_death", chest, -3.0)

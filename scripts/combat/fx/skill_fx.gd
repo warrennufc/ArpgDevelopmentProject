@@ -6,7 +6,7 @@ extends Resource
 ##    recovery), with a cast glow, light and windup sound at cast_socket.
 ## B: the skill in motion: a melee swing trail or a travelling projectile
 ##    with its own light, trail and travel sound.
-## C: the landing: hit-stop, flash, knockback, burst, splash ring, impact
+## C: the landing: flash, knockback, burst, splash ring, impact
 ##    light and layered sound, then a lingering status on the enemy.
 ## Lives in data/skills/. Timings must match the keyed animation
 ## (docs/art/blender/animate.py) and the combat doc.

@@ -2,8 +2,8 @@ class_name FxActor
 extends Node3D
 ## Wraps an animated character model (assets/characters/*.glb) for combat
 ## presentation: plays its keyed actions, exposes sockets (hands, weapon tip,
-## chest, head), and takes hits: local hit-stop, white flash, squash and
-## knockback. Pure presentation; combat logic never needs this node.
+## chest, head), and takes hits: white flash, squash and knockback (no
+## hit-stop: 0 ms on every hit, M 18 Dec). Pure presentation; combat logic never needs this node.
 
 signal animation_done(anim: StringName)
 
@@ -44,8 +44,10 @@ var skeleton: Skeleton3D
 var weapon: MeshInstance3D
 var _flash_material: StandardMaterial3D
 var _meshes: Array[MeshInstance3D] = []
-var _frozen := 0.0
 var _speed := 1.0
+## The overlay colour between flashes: a status tint (Freeze, Wither) or clear.
+var _status_tint := Color(1, 1, 1, 0)
+var _flash: Tween
 var _turn: Tween
 
 
@@ -86,13 +88,6 @@ func set_model(scene: PackedScene) -> void:
 			anim.play(idle_animation)
 
 
-func _process(delta: float) -> void:
-	if _frozen > 0.0:
-		_frozen -= delta
-		if _frozen <= 0.0 and anim != null:
-			anim.speed_scale = _speed
-
-
 ## Crossfades into animation from whatever pose the actor is in now. A blend
 ## below zero uses the BLEND table. Replaying the clip that is already running
 ## restarts it; the crossfade still starts from the pose it was in.
@@ -115,40 +110,38 @@ func has_animation(animation: StringName) -> bool:
 	return anim != null and anim.has_animation(animation)
 
 
-## Animation speed outside hit-stop (Chill slows it, Freeze/Stun stop it).
+## Animation speed (Chill slows it, Freeze/Stun stop it).
 func set_speed(speed: float) -> void:
 	_speed = speed
-	if _frozen <= 0.0 and anim != null:
+	if anim != null:
 		anim.speed_scale = speed
 
 
-## Freeze this actor's animation only, so the rest of the world keeps moving.
-func hit_stop(seconds: float) -> void:
-	if anim == null or seconds <= 0.0:
-		return
-	_frozen = maxf(_frozen, seconds)
-	anim.speed_scale = 0.0
-
-
-func is_frozen() -> bool:
-	return _frozen > 0.0
-
-
 ## 60 ms white flash and a 5% squash along the hit direction.
+## Always settles back to the status tint, even when hits land on the same tick.
 func flash(color := Color.WHITE, seconds := HitFeel.FLASH_SECONDS) -> void:
-	var resting := _flash_material.albedo_color
+	if _flash != null:
+		_flash.kill()
 	_set_overlay(Color(color, 0.85))
-	var tween := create_tween()
-	tween.tween_property(_flash_material, "albedo_color", resting, seconds).set_delay(seconds * 0.5)
-	tween.tween_callback(func() -> void: _set_overlay(resting))
+	_flash = create_tween()
+	_flash.tween_property(_flash_material, "albedo_color", _status_tint, seconds).set_delay(
+		seconds * 0.5
+	)
+	_flash.tween_callback(func() -> void: _set_overlay(_status_tint))
 	var squash := Vector3(1.04, 0.95, 1.04)
 	model.scale = squash
-	tween.parallel().tween_property(model, "scale", Vector3.ONE, 0.12)
+	_flash.parallel().tween_property(model, "scale", Vector3.ONE, 0.12)
 
 
 ## Steady tint on the overlay (Freeze, Wither); alpha 0 clears it.
 func tint(color: Color) -> void:
-	_set_overlay(color)
+	_status_tint = color
+	if _flash == null or not _flash.is_running():
+		_set_overlay(color)
+
+
+func overlay_color() -> Color:
+	return _flash_material.albedo_color
 
 
 func _set_overlay(color: Color) -> void:

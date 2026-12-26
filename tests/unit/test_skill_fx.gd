@@ -106,16 +106,6 @@ func test_enemy_has_reaction_animations() -> void:
 	model.free()
 
 
-func test_no_hit_stop_on_any_hit() -> void:
-	# M, 18 Dec 16:01 UTC: hit-stop is 0 ms on every hit; impact is sold by
-	# flinch/stagger, flash, knockback, sound, ichor and overkill bursts.
-	for weight in [HitFeel.Weight.LIGHT, HitFeel.Weight.MEDIUM, HitFeel.Weight.HEAVY]:
-		for crit in [false, true]:
-			for kill in [false, true]:
-				assert_eq(HitFeel.hit_stop_seconds(weight, crit, kill), 0.0)
-	assert_eq(HitFeel.crowd_hit_stop([0.03, 0.09]), 0.0, "crowds never freeze either")
-
-
 func test_knockback_and_shake_by_weight() -> void:
 	assert_almost_eq(HitFeel.knockback_meters(HitFeel.Weight.LIGHT), 0.2)
 	assert_almost_eq(HitFeel.knockback_meters(HitFeel.Weight.MEDIUM), 0.5)
@@ -174,6 +164,10 @@ func test_showcase_plays_a_skill_without_errors() -> void:
 	assert_eq(landed.size(), 1, "the strike should land exactly once")
 	if landed.size() == 1:
 		assert_eq(landed[0]["weight"], HitFeel.Weight.HEAVY)
+		# M, 18 Dec 16:01 UTC: no hit-stop; neither body freezes on contact.
+		assert_false(landed[0].has("hit_stop"), "hits carry no hit-stop")
+	assert_eq(hero.anim.speed_scale, 1.0, "the attacker never freezes on contact")
+	assert_eq(target.anim.speed_scale, 1.0, "the target never freezes on contact")
 	# Stop sounds still ringing so the audio server lets go of their streams
 	# before the runner quits (otherwise they show as leaks at exit).
 	for player in stage.find_children("*", "AudioStreamPlayer3D", true, false):
