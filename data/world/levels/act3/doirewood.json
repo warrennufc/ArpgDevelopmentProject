@@ -1,0 +1,1044 @@
+{
+ "_doc": "Doirewood (Act 3, zone 1) layout. Plan coordinates in metres: x east, y north. In Godot a plan point (x, y) at height h is Vector3(x, h, -y). Path points are [x, y, height, width]; the width blends linearly between points. Edited by hand; tools/world/levels/build_zone.gd turns it into scenes/zones/act3/doirewood.tscn, and docs/world/levels/act3/doirewood/plan.md explains every feature.",
+ "id": "act3_doirewood",
+ "display_name": "Doirewood",
+ "act": 3,
+ "bounds": [
+  0,
+  -24,
+  300,
+  200
+ ],
+ "cell": 1.0,
+ "seed": 3101,
+ "climate": "res://data/climate/humid_heat.tres",
+ "paths": [
+  {
+   "name": "cave_descent",
+   "main": true,
+   "points": [
+    [
+     26,
+     184,
+     6.0,
+     9
+    ],
+    [
+     30,
+     172,
+     4.2,
+     10
+    ],
+    [
+     35,
+     160,
+     1.6,
+     9
+    ],
+    [
+     40,
+     152,
+     0.6,
+     8
+    ]
+   ]
+  },
+  {
+   "name": "hollow_way",
+   "main": true,
+   "points": [
+    [
+     40,
+     152,
+     0.6,
+     7
+    ],
+    [
+     48,
+     142,
+     0.3,
+     5.5
+    ],
+    [
+     56,
+     134,
+     0.2,
+     8
+    ],
+    [
+     63,
+     126,
+     0.2,
+     5
+    ]
+   ]
+  },
+  {
+   "name": "plashing_gap",
+   "main": true,
+   "points": [
+    [
+     63,
+     126,
+     0.2,
+     4
+    ],
+    [
+     67,
+     121,
+     0.2,
+     2.6
+    ],
+    [
+     71,
+     116,
+     0.2,
+     4
+    ]
+   ]
+  },
+  {
+   "name": "well_road",
+   "main": true,
+   "points": [
+    [
+     71,
+     116,
+     0.2,
+     6
+    ],
+    [
+     76,
+     111,
+     0.3,
+     7
+    ]
+   ]
+  },
+  {
+   "name": "thicket_road",
+   "main": true,
+   "points": [
+    [
+     76,
+     96,
+     0.3,
+     7
+    ],
+    [
+     72,
+     86,
+     0.2,
+     9
+    ],
+    [
+     66,
+     76,
+     0.1,
+     6
+    ],
+    [
+     58,
+     66,
+     0.0,
+     7
+    ]
+   ]
+  },
+  {
+   "name": "south_road",
+   "main": true,
+   "points": [
+    [
+     62,
+     52,
+     0.0,
+     7
+    ],
+    [
+     74,
+     46,
+     0.1,
+     6
+    ],
+    [
+     86,
+     43,
+     0.2,
+     9
+    ],
+    [
+     96,
+     41,
+     0.2,
+     7
+    ]
+   ]
+  },
+  {
+   "name": "hollow_to_bog",
+   "main": true,
+   "points": [
+    [
+     108,
+     42,
+     0.1,
+     7
+    ],
+    [
+     116,
+     46,
+     -0.1,
+     6
+    ],
+    [
+     124,
+     50,
+     -0.2,
+     7
+    ]
+   ]
+  },
+  {
+   "name": "bog_exit",
+   "main": true,
+   "points": [
+    [
+     176,
+     60,
+     -0.2,
+     7
+    ],
+    [
+     186,
+     65,
+     0.1,
+     9
+    ],
+    [
+     196,
+     70,
+     0.4,
+     6
+    ],
+    [
+     206,
+     75,
+     0.5,
+     7
+    ]
+   ]
+  },
+  {
+   "name": "onward_road",
+   "main": true,
+   "points": [
+    [
+     226,
+     80,
+     0.6,
+     6
+    ],
+    [
+     244,
+     83,
+     0.8,
+     7
+    ],
+    [
+     272,
+     86,
+     1.0,
+     6
+    ]
+   ]
+  },
+  {
+   "name": "glade_branch",
+   "main": false,
+   "points": [
+    [
+     92,
+     114,
+     0.4,
+     5
+    ],
+    [
+     102,
+     124,
+     0.7,
+     8
+    ],
+    [
+     110,
+     132,
+     0.9,
+     5
+    ],
+    [
+     118,
+     140,
+     1.0,
+     6
+    ]
+   ]
+  },
+  {
+   "name": "elk_branch",
+   "main": false,
+   "points": [
+    [
+     148,
+     38,
+     -0.2,
+     6
+    ],
+    [
+     156,
+     30,
+     -0.3,
+     5
+    ],
+    [
+     164,
+     24,
+     -0.3,
+     6
+    ]
+   ]
+  }
+ ],
+ "clearings": [
+  {
+   "name": "cave_terrace",
+   "center": [
+    26,
+    187
+   ],
+   "radii": [
+    9,
+    6
+   ],
+   "height": 6.0
+  },
+  {
+   "name": "slope_foot",
+   "center": [
+    42,
+    149
+   ],
+   "radii": [
+    9,
+    7
+   ],
+   "height": 0.5
+  },
+  {
+   "name": "holy_well",
+   "center": [
+    84,
+    105
+   ],
+   "radii": [
+    15,
+    12
+   ],
+   "height": 0.3
+  },
+  {
+   "name": "thorn_thicket",
+   "center": [
+    54,
+    58
+   ],
+   "radii": [
+    13,
+    11
+   ],
+   "height": 0.0
+  },
+  {
+   "name": "charcoal_hollow",
+   "center": [
+    102,
+    40
+   ],
+   "radii": [
+    11,
+    9
+   ],
+   "height": 0.2
+  },
+  {
+   "name": "black_pools",
+   "center": [
+    148,
+    58
+   ],
+   "radii": [
+    30,
+    22
+   ],
+   "height": -0.25
+  },
+  {
+   "name": "moss_glade",
+   "center": [
+    132,
+    148
+   ],
+   "radii": [
+    17,
+    14
+   ],
+   "height": 1.1
+  },
+  {
+   "name": "elk_arena",
+   "center": [
+    172,
+    16
+   ],
+   "radii": [
+    14,
+    12
+   ],
+   "height": -0.3
+  },
+  {
+   "name": "kern_fire",
+   "center": [
+    216,
+    78
+   ],
+   "radii": [
+    11,
+    8
+   ],
+   "height": 0.6
+  }
+ ],
+ "pools": [
+  {
+   "name": "central_pool",
+   "circles": [
+    [
+     148,
+     58,
+     8.5
+    ],
+    [
+     152,
+     56,
+     6
+    ]
+   ]
+  },
+  {
+   "name": "nw_channel",
+   "circles": [
+    [
+     139,
+     66,
+     4.2
+    ],
+    [
+     134,
+     71,
+     4.2
+    ],
+    [
+     129,
+     76,
+     4.2
+    ],
+    [
+     124,
+     81,
+     4.2
+    ]
+   ]
+  },
+  {
+   "name": "sw_channel",
+   "circles": [
+    [
+     140,
+     51,
+     4.2
+    ],
+    [
+     135,
+     46,
+     4.2
+    ],
+    [
+     130,
+     41,
+     4.2
+    ],
+    [
+     125,
+     36,
+     4.2
+    ]
+   ]
+  },
+  {
+   "name": "ne_channel",
+   "circles": [
+    [
+     157,
+     65,
+     4.2
+    ],
+    [
+     162,
+     70,
+     4.2
+    ],
+    [
+     167,
+     75,
+     4.2
+    ],
+    [
+     172,
+     80,
+     4.2
+    ]
+   ]
+  },
+  {
+   "name": "se_channel",
+   "circles": [
+    [
+     158,
+     51,
+     4.2
+    ],
+    [
+     163,
+     46,
+     4.2
+    ],
+    [
+     168,
+     41,
+     4.2
+    ],
+    [
+     173,
+     36,
+     4.2
+    ]
+   ]
+  },
+  {
+   "name": "elk_wallow",
+   "circles": [
+    [
+     179,
+     11,
+     3.0
+    ],
+    [
+     182,
+     14,
+     2.2
+    ]
+   ]
+  },
+  {
+   "name": "glade_wallow",
+   "circles": [
+    [
+     138,
+     142,
+     3.2
+    ]
+   ]
+  },
+  {
+   "name": "well_pool",
+   "circles": [
+    [
+     79,
+     110,
+     1.4
+    ]
+   ]
+  }
+ ],
+ "togher": [
+  {
+   "name": "togher_nw",
+   "from": [
+    129,
+    67
+   ],
+   "to": [
+    138,
+    76
+   ],
+   "width": 1.7
+  },
+  {
+   "name": "togher_sw",
+   "from": [
+    129,
+    50
+   ],
+   "to": [
+    137,
+    42
+   ],
+   "width": 1.6
+  },
+  {
+   "name": "togher_ne",
+   "from": [
+    157,
+    75
+   ],
+   "to": [
+    166,
+    66
+   ],
+   "width": 1.6
+  },
+  {
+   "name": "togher_se",
+   "from": [
+    158,
+    42
+   ],
+   "to": [
+    166,
+    50
+   ],
+   "width": 1.7
+  },
+  {
+   "name": "togher_central",
+   "from": [
+    137,
+    59
+   ],
+   "to": [
+    163,
+    58
+   ],
+   "width": 1.5
+  }
+ ],
+ "markers": {
+  "entrance": [
+   26,
+   189
+  ],
+  "player_spawn": [
+   27,
+   184
+  ],
+  "waypoint": [
+   88,
+   102
+  ],
+  "exit": [
+   272,
+   86
+  ],
+  "exit_next_zone": "act3_kilfarrow"
+ },
+ "packs": [
+  {
+   "id": "p01_slope_foot",
+   "pos": [
+    42,
+    148
+   ],
+   "roster": "briar_wretch",
+   "count": 6,
+   "tier": "normal",
+   "radius": 4
+  },
+  {
+   "id": "p02_pilgrim_bank",
+   "pos": [
+    56,
+    134
+   ],
+   "roster": "wild_boar",
+   "count": 2,
+   "tier": "normal",
+   "radius": 2
+  },
+  {
+   "id": "p03_past_plashing",
+   "pos": [
+    76,
+    112
+   ],
+   "roster": "briar_wretch",
+   "count": 5,
+   "tier": "normal",
+   "radius": 3
+  },
+  {
+   "id": "p04_glade_branch",
+   "pos": [
+    103,
+    124
+   ],
+   "roster": "wild_boar",
+   "count": 3,
+   "tier": "normal",
+   "radius": 2.5
+  },
+  {
+   "id": "p05_glade_far",
+   "pos": [
+    140,
+    152
+   ],
+   "roster": "briar_wretch",
+   "count": 5,
+   "tier": "normal",
+   "radius": 3
+  },
+  {
+   "id": "p06_glade_stags",
+   "pos": [
+    126,
+    146
+   ],
+   "roster": "moss_stag",
+   "count": 2,
+   "tier": "neutral",
+   "radius": 3
+  },
+  {
+   "id": "p07_thicket_road",
+   "pos": [
+    71,
+    85
+   ],
+   "roster": "briar_wretch",
+   "count": 5,
+   "tier": "normal",
+   "radius": 3
+  },
+  {
+   "id": "p08_thorn_thicket",
+   "pos": [
+    52,
+    58
+   ],
+   "roster": "briar_wretch",
+   "count": 7,
+   "tier": "rare",
+   "radius": 4
+  },
+  {
+   "id": "p09_south_road",
+   "pos": [
+    86,
+    43
+   ],
+   "roster": "wild_boar+briar_wretch",
+   "count": 5,
+   "tier": "normal",
+   "radius": 3
+  },
+  {
+   "id": "p10_charcoal_hollow",
+   "pos": [
+    103,
+    39
+   ],
+   "roster": "wild_boar",
+   "count": 3,
+   "tier": "normal",
+   "radius": 2.5
+  },
+  {
+   "id": "p11_bog_west",
+   "pos": [
+    127,
+    58
+   ],
+   "roster": "briar_wretch+grey_heron",
+   "count": 5,
+   "tier": "normal",
+   "radius": 3
+  },
+  {
+   "id": "p12_bog_north",
+   "pos": [
+    150,
+    73
+   ],
+   "roster": "bog_body",
+   "count": 2,
+   "tier": "normal",
+   "radius": 2.5
+  },
+  {
+   "id": "p13_bog_south",
+   "pos": [
+    147,
+    43
+   ],
+   "roster": "briar_wretch+grey_heron",
+   "count": 5,
+   "tier": "normal",
+   "radius": 3
+  },
+  {
+   "id": "p14_central_pool",
+   "pos": [
+    146,
+    55
+   ],
+   "roster": "dobhar_chu",
+   "count": 1,
+   "tier": "ambusher",
+   "radius": 0
+  },
+  {
+   "id": "p15_bog_east",
+   "pos": [
+    170,
+    58
+   ],
+   "roster": "bog_body+briar_wretch",
+   "count": 5,
+   "tier": "rare",
+   "radius": 3
+  },
+  {
+   "id": "p16_bog_exit",
+   "pos": [
+    187,
+    65
+   ],
+   "roster": "wild_boar+briar_wretch",
+   "count": 5,
+   "tier": "normal",
+   "radius": 3
+  },
+  {
+   "id": "p17_elk_arena",
+   "pos": [
+    172,
+    15
+   ],
+   "roster": "bog_elk",
+   "count": 1,
+   "tier": "elite",
+   "radius": 0
+  },
+  {
+   "id": "p18_before_fire",
+   "pos": [
+    204,
+    74
+   ],
+   "roster": "briar_wretch",
+   "count": 5,
+   "tier": "normal",
+   "radius": 3
+  }
+ ],
+ "landmarks": [
+  {
+   "id": "cave_mouth",
+   "pos": [
+    24,
+    193
+   ],
+   "kind": "cave_mouth",
+   "note": "pack 01: the cave the pilgrim road comes out of"
+  },
+  {
+   "id": "pilgrims_cairn",
+   "pos": [
+    33,
+    188
+   ],
+   "kind": "cairn",
+   "note": "pack 01: cairn with a driftwood cross"
+  },
+  {
+   "id": "ogham_stone",
+   "pos": [
+    36,
+    170
+   ],
+   "kind": "standing_stone",
+   "note": "ogham stone at the top of the road"
+  },
+  {
+   "id": "dead_pilgrim",
+   "pos": [
+    60,
+    137
+   ],
+   "kind": "dead_pilgrim",
+   "note": "pack 02: slumped against a boulder on the bank"
+  },
+  {
+   "id": "plashing",
+   "pos": [
+    67,
+    121
+   ],
+   "kind": "plashing",
+   "note": "pack 02: Kern barricade of laid young oaks, 2.6 m gap"
+  },
+  {
+   "id": "holy_well",
+   "pos": [
+    79,
+    110
+   ],
+   "kind": "holy_well",
+   "note": "pack 02: stone-ringed pool, bullaun stone"
+  },
+  {
+   "id": "rag_tree",
+   "pos": [
+    75,
+    106
+   ],
+   "kind": "rag_tree",
+   "note": "pack 02: hawthorn hung with rags"
+  },
+  {
+   "id": "thorn_mass",
+   "pos": [
+    50,
+    64
+   ],
+   "kind": "thorn",
+   "note": "the Thorn Abbess's growth, violet blooms"
+  },
+  {
+   "id": "charcoal_platform",
+   "pos": [
+    100,
+    44
+   ],
+   "kind": "charcoal_platform",
+   "note": "reference: charcoal burners' platform"
+  },
+  {
+   "id": "cross_slab",
+   "pos": [
+    123,
+    55
+   ],
+   "kind": "cross_slab",
+   "note": "pack 03: sinking beside the togher"
+  },
+  {
+   "id": "drowned_deer",
+   "pos": [
+    160,
+    60
+   ],
+   "kind": "carcass",
+   "note": "pack 03: at an island edge, ravens"
+  },
+  {
+   "id": "kern_cache",
+   "pos": [
+    143,
+    155
+   ],
+   "kind": "cache",
+   "note": "dead Kern's bundle: glade reward (PLACEHOLDER chest)"
+  },
+  {
+   "id": "uprooted_oaks",
+   "pos": [
+    166,
+    18
+   ],
+   "kind": "fallen_oak",
+   "note": "logs the Bog Elk charges through"
+  },
+  {
+   "id": "kern_fire",
+   "pos": [
+    217,
+    79
+   ],
+   "kind": "campfire",
+   "note": "pack 03: the far fire, the way onward"
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    217,
+    79
+   ],
+   "height": 0.8,
+   "color": [
+    1.0,
+    0.55,
+    0.25
+   ],
+   "energy": 3.0,
+   "range": 14,
+   "why": "Kern fire"
+  },
+  {
+   "pos": [
+    88,
+    105.4
+   ],
+   "height": 1.6,
+   "color": [
+    1.0,
+    0.6,
+    0.3
+   ],
+   "energy": 1.6,
+   "range": 7,
+   "why": "waypoint ember (PLACEHOLDER)"
+  },
+  {
+   "pos": [
+    50,
+    64
+   ],
+   "height": 1.2,
+   "color": [
+    0.62,
+    0.42,
+    1.0
+   ],
+   "energy": 0.8,
+   "range": 6,
+   "why": "thorn blooms"
+  },
+  {
+   "pos": [
+    100,
+    44
+   ],
+   "height": 0.5,
+   "color": [
+    1.0,
+    0.45,
+    0.2
+   ],
+   "energy": 0.9,
+   "range": 5,
+   "why": "smouldering charcoal"
+  }
+ ]
+}
