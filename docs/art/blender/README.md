@@ -14,7 +14,7 @@ cp /tmp/eb/base_body.blend /tmp/eb/raw/
 /tmp/bl/bin/python render.py /tmp/eb/warrior_heavy.blend game.png game --pose hero --floor dungeon --w 1600 --h 900
 /tmp/bl/bin/python game_ready.py /tmp/eb warrior  # eye names, slot budgets, body mask (~2 s); "body" fixes base_body.blend
 /tmp/bl/bin/python bake_kit.py /tmp/eb warrior    # bake a kit to one textured atlas -> game-ready emberfall_<class>.glb (~3 min)
-/tmp/bl/bin/python cloth_bones.py /tmp/eb warrior   # add the 32 cloth bones, hang skirts/capes -> final emberfall_<class>.glb + _merged.glb
+/tmp/bl/bin/python cloth_bones.py /tmp/eb warrior   # add the 32 cloth bones, hang skirts/capes -> final emberfall_<class>.glb + _merged.glb (merge_kit.py: Character, plus Head_Hair when the kit has hair)
 /tmp/bl/bin/python build_weapons.py /tmp/eb/raw   # second setups -> <class>_alt.blend; copy each to <class>_alt_kit.blend,
 /tmp/bl/bin/python retarget_kit.py /tmp/eb/raw /tmp/eb warrior_alt   # then the same chain (bake_kit ... --alt)
 /tmp/bl/bin/python export_weapons.py /tmp/eb       # v2 emberfall_weapons.glb from the three alt kits
