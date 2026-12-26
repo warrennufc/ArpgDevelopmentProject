@@ -96,6 +96,67 @@ func test_a_cut_off_move_does_not_throw_the_body() -> void:
 				course.free_creature()
 
 
+## Knees and hips over an attack with one heavy hit in it: the furthest a knee
+## moves in a frame, and the lowest hip and knee, in metres.
+func _legs_through(scene: String, when: float, side: int) -> Array:
+	var course := _course(scene)
+	var creature := course.creature
+	creature.attack()
+	var legs := creature.data.legs.size()
+	var knees := PackedVector3Array()
+	knees.resize(legs)
+	var jump := 0.0
+	var hip := INF
+	var low := INF
+	var hit_at := roundi(when * 60.0)
+	for i in hit_at + 50:
+		for leg in legs:
+			knees[leg] = creature.leg_joint(leg, 1)
+		if i == hit_at:
+			creature.take_hit(80.0, true, FRONT.rotated(Vector3.UP, side * PI / 4.0))
+		course.run(1.0 / 60.0, Vector3.ZERO, 0.0, 60)
+		for leg in legs:
+			var knee := creature.leg_joint(leg, 1)
+			jump = maxf(jump, knee.distance_to(knees[leg]))
+			low = minf(low, knee.y)
+			hip = minf(hip, creature.leg_joint(leg, 0).y)
+	course.free_creature()
+	return [jump, hip, low]
+
+
+func test_a_hit_in_an_attack_from_any_side_never_snaps_a_leg() -> void:
+	# The crab's slam alone moves a knee 22 cm in a frame and takes a hip down
+	# to 20 cm; the horse's rear 18 cm and 81 cm.
+	for want: Array in [[CRAB, 0.17, 0.5], [HORSE, 0.7, 0.4]]:
+		for step in 11:
+			var when := 0.02 + 0.16 * step if step < 4 else 0.1 * step + 0.24
+			for side in 8:
+				var got := _legs_through(want[0], when, side)
+				var label := "%s, side %d at %.2f s" % [want[0].get_file(), side, when]
+				assert_true(got[0] < 0.32, "%s: knee %.0f cm a frame" % [label, got[0] * 100.0])
+				assert_true(got[1] > want[1], "%s: hip at %.0f cm" % [label, got[1] * 100.0])
+				assert_true(got[2] > want[2], "%s: knee at %.0f cm" % [label, got[2] * 100.0])
+
+
+func test_the_trunk_sinks_before_a_planted_leg_is_straight() -> void:
+	# Straighter than this a knee snaps through its last few degrees.
+	for speed: float in [1.5, 3.2, 8.0]:
+		var course := _course(HORSE)
+		var creature := course.creature
+		var straightest := 0.0
+		for i in 240:
+			course.run_ahead(1.0 / 60.0, speed, 0.6, 60)
+			for leg in creature.data.legs.size():
+				if creature.rig.states[leg] != LegRig.State.DOWN:
+					continue
+				var spec := creature.data.legs[leg]
+				var hip := creature.leg_joint(leg, 0)
+				var ankle := creature.leg_joint(leg, spec.bone_count() - 1)
+				straightest = maxf(straightest, hip.distance_to(ankle) / spec.reach())
+		assert_true(straightest < 0.98, "%.1f m/s: %.3f of its reach" % [speed, straightest])
+		course.free_creature()
+
+
 func test_claws_stay_above_ground_facing_any_way() -> void:
 	for yaw: float in [0.0, 0.5]:
 		var course := _course(CRAB, yaw)
