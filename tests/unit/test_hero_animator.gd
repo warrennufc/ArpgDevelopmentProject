@@ -3,9 +3,12 @@ extends "res://tests/test_case.gd"
 ## clips and with no body, and measures the result.
 
 const Run := preload("res://tests/support/locomotion_run.gd")
+const RandomPlay := preload("res://tests/support/random_play.gd")
 const CLIPS := "res://assets/animation/hero_locomotion.glb"
 const DODGES := "res://assets/animation/hero_dodges.glb"
 const RATES: Array[int] = [60, 120]
+## Four-second runs of random keys and mouse at each rate.
+const RANDOM_RUNS := 40
 
 ## Shared by every test: reading the clips takes longer than running them.
 static var _library: ClipLibrary
@@ -25,6 +28,37 @@ func test_feet_on_the_floor_do_not_drag() -> void:
 				"%s slides %.1f cm, %s" % [name, run.worst_slide * 100.0, run.worst_slide_at]
 			)
 	)
+
+
+## The scripted scenarios turn and stop at moments someone picked. A player does not.
+func test_feet_hold_under_random_keys_and_aim() -> void:
+	for rate in RATES:
+		for dice in RANDOM_RUNS:
+			var run := Run.new(_clips(), CLIPS, _settings())
+			run.drive(RandomPlay.SECONDS, rate, RandomPlay.new(dice).inputs)
+			run.free_scene()
+			var name := "random run %d at %d Hz" % [dice, rate]
+			assert_true(
+				run.worst_skim <= 0.05,
+				"%s skims %.1f cm, %s" % [name, run.worst_skim * 100.0, run.worst_skim_at]
+			)
+			assert_true(
+				run.worst_slide <= 0.01,
+				"%s slides %.1f cm, %s" % [name, run.worst_slide * 100.0, run.worst_slide_at]
+			)
+			assert_true(
+				run.longest_low_skim <= 0.13,
+				(
+					"%s skims %.1f cm low, %s"
+					% [name, run.longest_low_skim * 100.0, run.longest_low_skim_at]
+				)
+			)
+			# A little over the 50 of the scenarios: a knee that is nearly straight as
+			# the keys reverse still snaps in by up to 71 (600 runs at each rate).
+			assert_true(
+				run.worst_jerk <= 75.0,
+				"%s jolts %.0f rad/s, %s" % [name, run.worst_jerk, run.worst_jerk_at]
+			)
 
 
 func test_travelling_feet_do_not_skim_low_over_the_floor() -> void:

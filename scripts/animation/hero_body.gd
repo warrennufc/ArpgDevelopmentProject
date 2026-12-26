@@ -153,6 +153,7 @@ func _place_leg(side: int, delta: float, yaw: float) -> void:
 		lift = _heel_lift(hip, ball, turn, foot.foot, leg)
 	var eased := LocomotionMath.damp(_heel_up[side], lift, 0.03, delta)
 	_heel_up[side] = maxf(eased, minf(lift, _heel_up[side] + settings.heel_rate * delta))
+	foot.heel_raised = _heel_up[side]
 	var heel_up := turn * Quaternion(Vector3.RIGHT, _heel_up[side]) * foot.foot
 	var line := ball - heel_up * leg.ball - hip
 	var short := line.length() - leg.length() * settings.max_reach

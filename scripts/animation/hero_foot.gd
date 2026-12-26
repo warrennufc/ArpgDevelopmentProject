@@ -32,6 +32,9 @@ var until_landing := INF
 ## False while the body flies too fast for a foot to stop dead, as in a dash.
 var lands_still := true
 
+## Extra heel lift the body gave the foot on the last tick, in radians.
+var heel_raised := 0.0
+
 var step_target := ZERO
 var step_yaw := 0.0
 var step_progress := 1.0
@@ -49,6 +52,10 @@ var _roll_velocity := ZERO
 var _toe_offset := ZERO
 var _toe_velocity := ZERO
 var _held_turn := 0.0
+## Turn over the ground that a fading pose still gives a planted foot.
+var _fading_turn := 0.0
+## Where the foot itself points, on top of yaw.
+var _own_turn := 0.0
 ## Where the clip had the foot a tick ago.
 var _last_clip := ZERO
 var _last_clip_height := 0.0
@@ -60,6 +67,7 @@ var _step_from := ZERO
 var _step_velocity := ZERO
 var _step_from_rise := 0.0
 var _step_from_yaw := 0.0
+var _step_turn := 0.0
 var _step_from_height := 0.0
 var _step_height := 0.0
 var _step_clear := 0.0
@@ -124,6 +132,8 @@ static func _turn_rate(from: Quaternion, to: Quaternion, delta: float) -> Vector
 func plant() -> void:
 	mode = Mode.PLANTED
 	_held_turn = INF
+	_fading_turn = 0.0
+	_own_turn = _heading_of(foot, 0.0)
 	velocity = ZERO
 
 
@@ -148,14 +158,19 @@ func _take_offset() -> void:
 
 
 ## Starts a step; step_target and step_yaw say where to, and may change on the way.
-func step_to(duration: float, lift: float) -> void:
+## about is the heading of the other foot: this one turns past that, never the long
+## way round behind it, which no hip can follow.
+func step_to(duration: float, lift: float, about: float) -> void:
 	mode = Mode.STEP
 	step_duration = duration
 	step_progress = 0.0
 	_step_from = position
 	_step_velocity = LocomotionMath.flat(velocity).limit_length(10.0)
-	_step_from_rise = _rise_speed
+	# A foot that was on its way down turns round above the floor instead of dragging
+	# along it; one that has only just landed does not carry on down at all.
+	_step_from_rise = maxf(_rise_speed, -3.0 * height / duration)
 	_step_from_yaw = yaw
+	_step_turn = wrapf(step_yaw - about, -PI, PI) - wrapf(yaw - about, -PI, PI)
 	_step_from_height = height
 	_step_clear = lift
 	# A foot that is up already need not go higher.
@@ -175,7 +190,6 @@ func advance(delta: float, body_yaw: float, clip: HeroRig.FootPose, ground: floa
 	match mode:
 		Mode.PLANTED:
 			height = LocomotionMath.damp(height, 0.0, 0.012, delta)
-			_pivot(delta, body_yaw)
 		Mode.FREE:
 			_fly(delta)
 			yaw = body_yaw + _yaw_offset
@@ -191,6 +205,7 @@ func advance(delta: float, body_yaw: float, clip: HeroRig.FootPose, ground: floa
 	if mode == Mode.PLANTED:
 		_keep_heading(old_foot)
 		_roll_over(old_foot, old_toes, old_yaw)
+		_pivot(delta, body_yaw, clip.foot)
 	position.y = ground + height + _leg.ball_over_floor(foot, toes)
 	_last_clip = clip_position
 	_last_clip_height = clip_height
@@ -202,25 +217,47 @@ func advance(delta: float, body_yaw: float, clip: HeroRig.FootPose, ground: floa
 
 
 ## Turns a planted foot on the spot once the hips are far enough round from it.
-func _pivot(delta: float, body_yaw: float) -> void:
-	var turned := wrapf(yaw - body_yaw, -PI, PI)
+func _pivot(delta: float, body_yaw: float, clip_foot: Quaternion) -> void:
+	_own_turn = _heading_of(foot, _own_turn)
+	_fading_turn = _turn_over_ground(clip_foot, foot, _fading_turn)
+	var turned := _turned(body_yaw)
 	# A foot that landed a little further round than the limit keeps its angle.
 	_held_turn = clampf(
 		minf(absf(turned), _held_turn), settings.foot_twist_limit, settings.foot_hold_limit
 	)
 	var excess := turned - clampf(turned, -_held_turn, _held_turn)
 	var most := settings.foot_pivot_speed * delta
+	var from := yaw
 	yaw = wrapf(yaw - clampf(excess, -most, most), -PI, PI)
+	# It turns on the ball, or on the toes or the heel while those carry it.
+	var ball_height := _leg.ball_over_floor(foot, toes) - _leg.ball_height
+	var on_toes := (toes * _leg.tip).y < (foot * (_leg.heel - _leg.ball)).y
+	var on_heel := not on_toes and heel_raised < 0.03
+	if (
+		(on_toes and ball_height > settings.pivot_on_toes_height)
+		or (on_heel and ball_height > settings.pivot_on_heel_height)
+	):
+		_roll_over(foot, toes, from)
 
 
 ## Takes back any turn over the ground that the clip gives a planted foot, as when
 ## loops with different headings blend into each other.
 func _keep_heading(old_foot: Quaternion) -> void:
-	var was := LocomotionMath.flat(old_foot * _leg.ball)
-	var now := LocomotionMath.flat(foot * _leg.ball)
-	var clear_view := _leg.ball.length() * 0.4
-	if was.length() > clear_view and now.length() > clear_view:
-		yaw -= wrapf(LocomotionMath.yaw_of(now) - LocomotionMath.yaw_of(was), -PI, PI)
+	yaw -= _turn_over_ground(old_foot, foot, 0.0)
+
+
+## How far round one foot points from another, seen from above, or otherwise if
+## one of them stands too steeply to tell.
+func _turn_over_ground(from: Quaternion, to: Quaternion, otherwise: float) -> float:
+	var was := _heading_of(from, INF)
+	var now := _heading_of(to, INF)
+	return wrapf(now - was, -PI, PI) if maxf(was, now) < INF else otherwise
+
+
+## Where a foot points in the hero's frame, seen from above: 0 is straight ahead.
+func _heading_of(turned: Quaternion, otherwise: float) -> float:
+	var along := LocomotionMath.flat(turned * _leg.ball)
+	return LocomotionMath.yaw_of(along) if along.length() > _leg.ball.length() * 0.4 else otherwise
 
 
 ## Keeps the part of the sole that is on the floor in place while the foot rolls
@@ -242,7 +279,16 @@ func _roll_over(old_foot: Quaternion, old_toes: Quaternion, old_yaw: float) -> v
 
 ## How far the hips have turned away from the foot, in radians.
 func turned_from(body_yaw: float) -> float:
-	return absf(wrapf(yaw - body_yaw, -PI, PI))
+	return absf(_turned(body_yaw))
+
+
+## yaw alone misleads while an old pose still fades out of the foot: what counts is
+## where the foot points. It is only wrung if that is off both from straight under
+## the hips and from where the clip would point it.
+func _turned(body_yaw: float) -> float:
+	var from_hips := wrapf(yaw + _own_turn - body_yaw, -PI, PI)
+	var from_clip := wrapf(yaw + _fading_turn - body_yaw, -PI, PI)
+	return from_hips if absf(from_hips) < absf(from_clip) else from_clip
 
 
 func is_stepping() -> bool:
@@ -306,8 +352,10 @@ func _advance_step() -> float:
 	var carried := _step_from_rise * step_duration * t * (1.0 - t) * (1.0 - t)
 	height = LocomotionMath.step_height(t, _step_from_height, _step_clear)
 	height = maxf(height + carried, 0.0)
-	var turn := wrapf(step_yaw - _step_from_yaw, -PI, PI)
-	yaw = _step_from_yaw + turn * smoothstep(0.0, 1.0, along)
+	# The target may move past half a turn on the way; the foot keeps going round the
+	# way it set off instead of flipping to the other.
+	_step_turn += wrapf(step_yaw - _step_from_yaw - _step_turn, -PI, PI)
+	yaw = _step_from_yaw + _step_turn * smoothstep(0.0, 1.0, along)
 	var rise := clampf(_step_height * 6.0, 0.0, 0.5)
 	if t >= 1.0:
 		plant()

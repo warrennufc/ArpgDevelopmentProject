@@ -42,6 +42,7 @@ extends Resource
 @export var pivot_turn_halflife := 0.11
 ## How much faster the free foot comes down for that, as a factor.
 @export var pivot_hurry := 1.4
+@export var pivot_hurry_halflife := 0.03
 ## How far the hips sink while the planted foot takes that load, in metres.
 @export var pivot_dip := 0.06
 @export var dodge_turn_halflife := 0.035
@@ -102,6 +103,10 @@ extends Resource
 ## How fast it turns there, in radians a second, and how far round it has to be
 ## before it lets go altogether.
 @export var foot_pivot_speed := 18.0
+## A planted foot pivots on its ball, or on the toes or the heel once the ball is
+## this far off the floor, in metres.
+@export var pivot_on_toes_height := 0.002
+@export var pivot_on_heel_height := 0.01
 @export_range(0, 180, 0.5, "radians_as_degrees") var foot_let_go := deg_to_rad(58.0)
 ## Straightest the leg may get, as a share of its full length.
 @export var max_reach := 0.992
