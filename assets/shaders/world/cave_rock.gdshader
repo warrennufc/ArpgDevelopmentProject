@@ -43,10 +43,10 @@ void fragment() {
 	float parting = 1.0 - smoothstep(0.0, 0.14, abs(fract(lay) - 0.5 + (fine - 0.5) * 0.16));
 	parting *= smoothstep(0.35, 0.6, noise(vec3(p.x * 0.7, floor(lay), p.z * 0.7)));
 	vec3 col = COLOR.rgb * (0.62 + 0.38 * fine + 0.3 * (grain - 0.5) + 0.35 * (bed - 0.4));
-	col *= 1.0 - 0.55 * parting * side;
+	col *= 1.0 - 0.4 * parting * side;
 	float run = noise(vec3(p.x * 1.7, p.y * 0.16, p.z * 1.7));
-	float wet = smoothstep(0.52, 0.72, run) * side * seep;
-	float flow = smoothstep(0.6, 0.74, noise(vec3(p.x * 0.3 + 9.0, p.y * 0.1, p.z * 0.3))) * side * seep;
+	float wet = smoothstep(0.46, 0.86, run) * side * seep;
+	float flow = smoothstep(0.42, 0.9, noise(vec3(p.x * 0.3 + 9.0, p.y * 0.1, p.z * 0.3)) * 0.7 + run * 0.3) * side * seep;
 	float lit = dot(COLOR.rgb, vec3(0.333));
 	vec3 stone = calcite * (0.6 + 0.4 * noise(vec3(p.x * 4.0, p.y * 0.5, p.z * 4.0))) * clamp(lit * 3.2, 0.0, 1.0);
 	col = mix(col, stone, flow * 0.7);

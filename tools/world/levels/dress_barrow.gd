@@ -15,15 +15,20 @@ extends "res://tools/world/levels/dress_mountain.gd"
 ## Original work.
 
 const BARROW_KIT := preload("res://tools/world/levels/barrow_kit.gd")
+const BARROW_LOOK := preload("res://tools/world/levels/barrow_look.gd")
 
+## Plan direction from the floor toward the fixed camera, and how high a stone
+## standing on that side of a narrow way may be.
+const TOWARD_CAMERA := Vector2(0.7071, -0.7071)
+const KERB := 0.6
 ## Visual layer of the unseen roof (kept out of the daylight spots' shadows).
 const ROOF_LAYER := 2
 const LIMESTONE := Color(0.4, 0.4, 0.385)
 const LIMESTONE_DARK := Color(0.23, 0.23, 0.235)
 const CAVE_WALL := Color(0.34, 0.335, 0.325)
 const ROOF_BLACK := Color(0.009, 0.01, 0.013)
-const CLAY := Color(0.17, 0.14, 0.115)
-const CLAY_PALE := Color(0.25, 0.22, 0.185)
+const CLAY := Color(0.225, 0.19, 0.155)
+const CLAY_PALE := Color(0.33, 0.295, 0.245)
 const OAK := Color(0.27, 0.24, 0.2)
 const COURT_BLACK := Color(0.025, 0.025, 0.03)
 const LINEN := Color(0.4, 0.37, 0.31)
@@ -57,7 +62,7 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	var open := super.terrain_color(builder, x, y)
 	# Dusk on limestone turf: greyer and lower than the mountain's straw.
 	var a := open.a
-	open = open.lerp(Color(0.2, 0.18, 0.11), 0.45) * 0.85
+	open = open.lerp(Color(0.19, 0.155, 0.09), 0.5) * 0.74
 	if float(b.sd_walk[b.idx(x, y)]) > 0.4 and _on_cairn(x, y, -0.6):
 		open = LIMESTONE_DARK * 0.55
 	open.a = a
@@ -84,7 +89,12 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 		c = c.lerp(Color(0.05, 0.05, 0.055), t)
 		wet = maxf(wet, t)
 	if s > 0.0:
-		c = c.lerp(ROOF_BLACK, smoothstep(0.6, 1.8, s) * over)
+		# Bare rock where the hill breaks off, fading to black over the caves.
+		var hill: Array = b.z["underground"]["open_hill"]
+		var out := Vector2(x, y).distance_to(Vector2(hill[0], hill[1])) - float(hill[2])
+		var brow := 1.0 - smoothstep(2.0, 15.0, out + n1 * 4.0)
+		var rock := ROOF_BLACK.lerp(LIMESTONE_DARK * (0.4 + 0.35 * n2), brow)
+		c = c.lerp(rock, smoothstep(0.6, 1.8, s) * over)
 		if over < 1.0 and s > 0.8:
 			c = c.lerp(open, (1.0 - over) * smoothstep(0.8, 1.6, s))
 	c.a = clampf(wet, 0.0, 1.0) * (1.0 - smoothstep(0.4, 1.6, s))
@@ -96,7 +106,7 @@ func tune_environment(
 ) -> void:
 	super.tune_environment(env, sky, sun)
 	# Later than Slieve Morne: dusk on the spur, and no haze to grey out the caves.
-	env.ambient_light_energy = 0.48
+	env.ambient_light_energy = 0.4
 	env.fog_density = 0.0003
 	env.fog_height_density = 0.0
 	env.volumetric_fog_density = 0.0012
@@ -106,9 +116,11 @@ func tune_environment(
 	env.ssao_intensity = 2.6
 	env.adjustment_contrast = 1.1
 	env.adjustment_saturation = 0.86
-	sun.light_energy = 0.5
+	sun.light_energy = 0.44
 	sun.light_color = Color(0.86, 0.85, 0.88)
 	sun.shadow_opacity = 0.95
+	# One split: the fixed camera never looks far enough to need four.
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 
 
 # --- the mountain dresser's hooks, kept off the rock over the caves -------------
@@ -152,18 +164,57 @@ func _near_fall(x: float, y: float) -> bool:
 
 func _build_snowfall(holder: Node) -> void:
 	super._build_snowfall(holder)
-	# No snow under the roof: drop every shower whose chunk holds no open floor.
+	# No snow under the roof: a shower whose 40 m square is partly rock is broken
+	# into 10 m ones, and only those with nothing but sky over them stay.
+	var small: ParticleProcessMaterial = null
 	for node in holder.get_children():
 		if not String(node.name).begins_with("Snow_"):
 			continue
-		var at: Vector3 = (node as Node3D).position
-		var open := false
-		for dy in range(-20, 21, 2):
-			for dx in range(-20, 21, 2):
-				open = open or float(b.field_at(b.sd_open, at.x + dx, -at.z + dy)) < 6.0
-		if not open:
+		var shower := node as GPUParticles3D
+		var at := shower.position
+		if _sky_over(at.x, -at.z, CHUNK * 0.5):
+			if _open_floor_near(at.x, -at.z, CHUNK * 0.5):
+				continue
 			holder.remove_child(node)
 			node.free()
+			continue
+		if small == null:
+			small = shower.process_material.duplicate() as ParticleProcessMaterial
+			small.emission_box_extents = Vector3(4.0, 0.5, 4.0)
+			b.save_res(small, "snow_process_small")
+		for k in range(16):
+			var x := at.x + (k % 4) * 10.0 - 15.0
+			var y := -at.z + (k / 4) * 10.0 - 15.0
+			if not _sky_over(x, y, 8.0) or float(b.field_at(b.sd_open, x, y)) > 14.0:
+				continue
+			var p := shower.duplicate() as GPUParticles3D
+			p.amount = 70
+			p.process_material = small
+			p.position = w3(x, y, float(b.h_at(x, y)) + 12.0)
+			p.visibility_aabb = AABB(Vector3(-10, -20, -10), Vector3(20, 22, 20))
+			b.add(holder, p, "%s_%d" % [node.name, k])
+		holder.remove_child(node)
+		node.free()
+
+
+func _open_floor_near(x: float, y: float, reach: float) -> bool:
+	var n := int(reach)
+	for dy in range(-n, n + 1, 4):
+		for dx in range(-n, n + 1, 4):
+			if float(b.field_at(b.sd_open, x + dx, y + dy)) < 10.0:
+				return true
+	return false
+
+
+func _sky_over(x: float, y: float, reach: float) -> bool:
+	## True where no floor within `reach` lies under the hill's rock.
+	var n := int(reach)
+	for dy in range(-n, n + 1, 2):
+		for dx in range(-n, n + 1, 2):
+			var under: float = b.field_at(b.sd_under, x + dx, y + dy)
+			if under < 1.0 and float(b.rock_over(x + dx, y + dy)) > 0.2:
+				return false
+	return true
 
 
 # --- build ----------------------------------------------------------------------
@@ -180,8 +231,15 @@ func build(builder: Object) -> void:
 	_build_pillars(props)
 	_build_roof_fall(props)
 	_build_cage_racks(props)
-	_build_cairn_stones(fol)
-	_build_pavement(fol)
+	var look := BARROW_LOOK.new(self)
+	look.cairn_stones(fol)
+	look.pavement(props)
+	look.hill_edge(fol)
+	look.flowstone(props)
+	look.gours(props)
+	look.roosts(props)
+	look.boards(props)
+	look.litter(props)
 	_build_flags(fol)
 	_tune_water()
 	_build_cave_litter(fol)
@@ -355,6 +413,10 @@ func _build_orthostats(holder: Node) -> void:
 			var w: float = bk.rng.randf_range(0.8, 1.35)
 			gap = w - 0.1
 			var tall := clampf(top + 0.3, 0.55, bk.rng.randf_range(1.8, 2.4))
+			if out.dot(TOWARD_CAMERA) > 0.15:
+				# Between the camera and the way down: a kerb, never a wall.
+				tall = minf(tall, KERB)
+				top = 0.0
 			var q := p + out * 0.22
 			var yaw := rad_to_deg(atan2(out.x, out.y))
 			var f := p - out * 0.5
@@ -443,92 +505,6 @@ func _build_roof_fall(holder: Node) -> void:
 		i += 1
 
 
-func _build_cairn_stones(holder: Node) -> void:
-	## The great cairn's skin: loose angular limestone, five stones to an instance.
-	var meshes := []
-	for k in range(3):
-		var st := _tool()
-		bk.rng.seed = 3500 + k
-		for j in range(5):
-			var a: float = TAU * j / 5.0 + bk.rng.randf()
-			var d := 0.0 if j == 0 else 0.5
-			var tip := Basis.from_euler(
-				Vector3(bk.rng.randf() - 0.5, bk.rng.randf() * TAU, bk.rng.randf() - 0.5)
-			)
-			bk.hewn(
-				st,
-				Transform3D(tip, Vector3(cos(a) * d, 0.08, sin(a) * d)),
-				Vector3(0.72, 0.55, 0.6) * bk.rng.randf_range(0.6, 1.25),
-				LIMESTONE.lerp(LIMESTONE_DARK, bk.rng.randf() * 0.8),
-				0.2,
-				SNOW_SHADE.lerp(LIMESTONE, 0.7)
-			)
-		meshes.append(b.call("_finish", st, _dry_rock(), "mesh_cairn_stones_%d" % k))
-	var xs := [[], [], []]
-	rng.seed = 3510
-	for m in b.z["mounds"]:
-		var r := float(m[2])
-		var n := int(PI * r * r * 1.9)
-		for k in range(n):
-			var a := rng.randf() * TAU
-			var d := sqrt(rng.randf()) * (r + 0.4)
-			var x: float = m[0] + cos(a) * d
-			var y: float = m[1] + sin(a) * d
-			if float(b.lerp_field(b.sd_walk, x, y)) < 0.75:
-				continue
-			var t: Transform3D = b.call(
-				"_ground_xf", x, y, rng.randf_range(0.8, 1.25), rng.randf() * TAU, 0.05
-			)
-			xs[rng.randi_range(0, 2)].append(t)
-	for k in range(3):
-		b.call("_scatter", holder, "CairnStones%d" % k, meshes[k], xs[k], true)
-
-
-func _build_pavement(holder: Node) -> void:
-	## Limestone pavement: flat clints split along two joint directions, bedded in
-	## the turf so the grass stands in the grikes (Burren).
-	var meshes := []
-	for k in range(3):
-		var st := _tool()
-		bk.rng.seed = 3600 + k
-		var col := LIMESTONE.lerp(LIMESTONE_DARK, 0.3 * k)
-		bk.clint(st, Vector3(1.5, 0.3, 1.08), col, col.lerp(LICHEN, 0.12))
-		meshes.append(b.call("_finish", st, _dry_rock(), "mesh_clint_%d" % k))
-	var xs := [[], [], []]
-	rng.seed = 3610
-	for e in b.z["pavement"]:
-		var c := Vector2(e[0], e[1])
-		var y: float = -float(e[2])
-		while y < float(e[2]):
-			var x: float = -float(e[2]) + rng.randf() * 1.5
-			while x < float(e[2]):
-				var w := rng.randf_range(0.65, 1.25)
-				x += 1.5 * w * 0.5
-				# The joints wander across the hill instead of ruling it.
-				var nx: float = b.noise.get_noise_2d(c.x + x * 0.8, c.y + y * 0.8)
-				var ny: float = b.noise.get_noise_2d(c.y + y * 0.8 + 300.0, c.x + x * 0.8)
-				var yaw := 0.35 + nx * 0.9
-				var p := c + Vector2(x, y).rotated(0.35) + Vector2(nx, ny) * 2.6
-				x += 1.5 * w * 0.5 + 0.03
-				var q := Vector2((p.x - c.x) / float(e[2]), (p.y - c.y) / float(e[3]))
-				var patch: float = b.noise.get_noise_2d(p.x * 1.9, p.y * 1.9 + 200.0)
-				if q.length() > 1.0 + patch * 0.6 or patch < -0.1:
-					continue
-				if float(b.lerp_field(b.road, p.x, p.y)) > 0.45 or _near_landmark(p.x, p.y, 0.6):
-					continue
-				yaw += PI * float(rng.randi_range(0, 1)) + rng.randf_range(-0.09, 0.09)
-				var sink := rng.randf_range(0.12, 0.26)
-				var at := w3(p.x, p.y, float(b.h_at(p.x, p.y)) - sink)
-				var tilt := Basis.from_euler(
-					Vector3(rng.randf_range(-0.05, 0.05), yaw, rng.randf_range(-0.05, 0.05))
-				)
-				var size := Vector3(w, 1.0, rng.randf_range(0.82, 1.06))
-				xs[rng.randi_range(0, 2)].append(Transform3D(tilt * Basis.from_scale(size), at))
-			y += 1.1
-	for k in range(3):
-		b.call("_scatter", holder, "Clints%d" % k, meshes[k], xs[k], true)
-
-
 func _build_flags(holder: Node) -> void:
 	## The hold's laid floor: worn flagstones, sunk and missing in patches.
 	var meshes := []
@@ -588,13 +564,19 @@ func _tune_water() -> void:
 	rng.seed = 3680
 	for pl in b.z["pools"]:
 		for c in pl["circles"]:
-			for k in range(int(float(c[2]) * 14.0)):
+			for k in range(int(float(c[2]) * 34.0)):
 				var a := rng.randf() * TAU
 				var x: float = c[0] + cos(a) * (float(c[2]) + 0.25)
 				var y: float = c[1] + sin(a) * (float(c[2]) + 0.25)
-				if absf(float(b.lerp_field(b.sd_pool, x, y)) - 0.2) > 0.4:
+				# Broken into falls of rock with bare silt between them, some of it
+				# out in the shallows, so the shore is not a string of beads.
+				var out := rng.randf_range(-0.9, 1.1)
+				x += cos(a) * out
+				y += sin(a) * out
+				var fall: float = b.noise.get_noise_2d(x * 2.6 + 70.0, y * 2.6)
+				if absf(float(b.lerp_field(b.sd_pool, x, y)) - 0.1) > 1.1 or fall < 0.06:
 					continue
-				var size := Vector3(0.6, 0.35, 0.45) * rng.randf_range(0.4, 1.3)
+				var size := Vector3(0.6, 0.35, 0.45) * rng.randf_range(0.25, 0.8 + fall * 2.2)
 				var xf := Transform3D(Basis(Vector3.UP, a), w3(x, y, float(b.h_at(x, y)) + 0.08))
 				bk.hewn(
 					st, xf, size, Color(0.42, 0.39, 0.33).lerp(LIMESTONE_DARK, rng.randf()), 0.2
@@ -720,7 +702,7 @@ func _build_ambient_boxes() -> void:
 		p.intensity = 0.15
 		p.ambient_mode = ReflectionProbe.AMBIENT_COLOR
 		p.ambient_color = Color(0.34, 0.41, 0.54)
-		p.ambient_color_energy = 0.85
+		p.ambient_color_energy = 1.2
 		p.blend_distance = 5.0
 		p.update_mode = ReflectionProbe.UPDATE_ONCE
 		b.add(holder, p, "Ambient_%02d" % i)
@@ -793,9 +775,9 @@ func build_atmosphere(builder: Object, holder: Node) -> void:
 			"Motes%02d" % i,
 			at + Vector3(0, tall * 0.35, 0),
 			Vector3(r * 0.6, tall * 0.35, r * 0.6),
-			50,
-			Color(0.8, 0.88, 1.0),
-			1.2,
+			28,
+			Color(0.7, 0.78, 0.9),
+			0.5,
 			6.0,
 			Vector3(0.1, -0.25, 0.05),
 			0.035
@@ -843,9 +825,9 @@ func build_atmosphere(builder: Object, holder: Node) -> void:
 		"LakeDrips",
 		w3(c[0], c[1], wy + 3.0),
 		Vector3(14.0, 0.5, 6.0),
-		30,
-		Color(0.7, 0.8, 0.95),
-		1.0,
+		14,
+		Color(0.45, 0.52, 0.62),
+		0.35,
 		1.1,
 		Vector3(0, -3.2, 0),
 		0.045
@@ -994,7 +976,7 @@ func _barrow_mouth(holder: Node, id: String, x: float, y: float) -> void:
 	var lintel := Transform3D(Basis(Vector3(1, 0, 0), 0.03), Vector3(0.45, 3.0, 0))
 	bk.hewn(st, lintel, Vector3(1.0, 0.6, 5.2), LIMESTONE, 0.1, SNOW_SHADE.lerp(LIMESTONE, 0.4))
 	# Two capstones still bridge the passage further in.
-	for q in [[4.6, 2.75], [8.4, 2.6]]:
+	for q in [[4.6, 2.75], [7.2, 2.6]]:
 		bk.hewn(
 			st,
 			Transform3D(Basis(Vector3.UP, 0.08), Vector3(q[0], q[1], 0)),

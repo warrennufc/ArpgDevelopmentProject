@@ -20,8 +20,6 @@ const MAX_HERO_HIDDEN := 4.0
 ## Lamps and shafts that may cast shadows at once near one fight.
 const SHADOWS := 5
 const NEAR := 28.0
-## From the ground toward the fixed game camera (yaw 45, pitch 35.264 degrees).
-const TO_CAMERA := Vector3(0.57735, 0.57735, 0.57735)
 
 
 func _load_zone() -> Node3D:
@@ -53,20 +51,6 @@ func _ready_nav(zone: Node3D) -> RID:
 				break
 	assert_true(on_mesh.distance_to(spawn) < 1.0, "spawn is on the navmesh, got %s" % on_mesh)
 	return map
-
-
-func _walk(map: RID, from: Vector3, to: Vector3) -> float:
-	## Walking distance over the navmesh, or -1 if the path does not reach `to`.
-	var path := NavigationServer3D.map_get_path(map, from, to, true)
-	if path.size() < 2:
-		return -1.0
-	var end := path[path.size() - 1]
-	if Vector2(end.x, end.z).distance_to(Vector2(to.x, to.z)) > 2.0:
-		return -1.0
-	var length := 0.0
-	for i in range(path.size() - 1):
-		length += path[i].distance_to(path[i + 1])
-	return length
 
 
 func test_zone_has_shared_layout_and_markers() -> void:
@@ -160,15 +144,17 @@ func test_zone_is_one_way_through() -> void:
 	var spawn := _marker(zone, "PlayerSpawn")
 	var exit := _marker(zone, "Exit")
 	var map: RID = await _ready_nav(zone)
-	assert_true(_walk(map, spawn, _marker(zone, "Waypoint")) > 0.0, "the waypoint is reachable")
-	var route := _walk(map, spawn, exit)
+	assert_true(
+		ZoneRoute.walk(map, spawn, _marker(zone, "Waypoint")) > 0.0, "the waypoint is reachable"
+	)
+	var route := ZoneRoute.walk(map, spawn, exit)
 	assert_true(route > 0.0, "the exit is reachable")
 	var along: Array[float] = []
 	var mobs := 0
 	for pack in zone.get_node("Markers/Packs").get_children():
 		var at: Vector3 = (pack as Node3D).global_position
-		var there := _walk(map, spawn, at)
-		var onward := _walk(map, at, exit)
+		var there := ZoneRoute.walk(map, spawn, at)
+		var onward := ZoneRoute.walk(map, at, exit)
 		assert_true(there > 0.0 and onward > 0.0, "%s is reachable" % pack.name)
 		var detour := (there + onward - route) * 0.5
 		assert_true(detour <= MAX_DETOUR, "%s is %.0f m off the route" % [pack.name, detour])
@@ -186,6 +172,10 @@ func test_zone_is_one_way_through() -> void:
 	assert_true(
 		density >= MOBS_PER_100M.x and density <= MOBS_PER_100M.y,
 		"%.0f mobs per 100 m of route" % density
+	)
+	var spur := ZoneRoute.deepest_dead_end(zone, map, spawn, exit)
+	assert_true(
+		spur[0] > 0.0 and spur[0] <= MAX_DETOUR, "dead end %.0f m deep at %s" % [spur[0], spur[1]]
 	)
 	zone.free()
 
@@ -208,35 +198,12 @@ func test_the_path_keeps_clear_of_solid_things() -> void:
 	zone.free()
 
 
-func _solids(zone: Node3D) -> Array:
-	var walls := []
-	for n in zone.get_node("Props").find_children("*", "MeshInstance3D", true, false):
-		var mi := n as MeshInstance3D
-		var triangles := mi.mesh.generate_triangle_mesh()
-		if triangles != null:
-			walls.append([mi.global_transform.affine_inverse(), mi.mesh.get_aabb(), triangles])
-	assert_true(walls.size() > 40, "the props' meshes are there, got %d" % walls.size())
-	return walls
-
-
-func _blocked(walls: Array, from: Vector3) -> bool:
-	var to := from + TO_CAMERA * 60.0
-	for w in walls:
-		var into: Transform3D = w[0]
-		var a := into * from
-		var b := into * to
-		if (w[1] as AABB).intersects_segment(a, b) == null:
-			continue
-		if not (w[2] as TriangleMesh).intersect_segment(a, b).is_empty():
-			return true
-	return false
-
-
 func test_no_prop_hides_a_fight() -> void:
 	## Rays from each pack's ground, and all over the boss arena, toward the camera.
 	var zone := _load_zone()
 	await tree.physics_frame  # until then a node has no global transform
-	var walls := _solids(zone)
+	var sight := ZoneSight.new(zone)
+	assert_true(sight.walls.size() > 40, "the props' meshes are there")
 	var fights := []
 	for pack in zone.get_node("Markers/Packs").get_children():
 		var radius: float = maxf(pack.get_meta("radius", 0.0), 1.0)
@@ -245,41 +212,20 @@ func test_no_prop_hides_a_fight() -> void:
 	var radii: Vector2 = arena.get_meta("radii")
 	fights.append(["the arena", (arena as Node3D).global_position, radii * 0.9])
 	for f in fights:
-		var hidden := 0
-		var total := 0
-		for ring in range(5):
-			for k in range(maxi(1, ring * 8)):
-				var a := TAU * k / maxi(1, ring * 8)
-				var out: Vector2 = Vector2(cos(a), sin(a)) * (f[2] as Vector2) * ring / 4.0
-				total += 1
-				if _blocked(walls, (f[1] as Vector3) + Vector3(out.x, 0.2, out.y)):
-					hidden += 1
-		assert_true(
-			hidden <= total * MAX_FIGHT_HIDDEN,
-			"props hide %.0f%% of %s" % [100.0 * hidden / total, f[0]]
-		)
+		var share := sight.hidden_share(f[1], f[2])
+		assert_true(share <= MAX_FIGHT_HIDDEN, "props hide %.0f%% of %s" % [100.0 * share, f[0]])
 	zone.free()
 
 
 func test_the_hero_stays_in_view_on_the_way_through() -> void:
 	var zone := _load_zone()
 	var map: RID = await _ready_nav(zone)
-	var walls := _solids(zone)
 	var path := NavigationServer3D.map_get_path(
 		map, _marker(zone, "PlayerSpawn"), _marker(zone, "Exit"), true
 	)
-	var hidden := 0.0
-	for i in range(path.size() - 1):
-		var steps := maxi(1, int(path[i].distance_to(path[i + 1]) / 0.5))
-		for k in range(steps):
-			var at := path[i].lerp(path[i + 1], float(k) / steps)
-			# Head height: the hero's upper body is what a player tracks.
-			hidden = hidden + 0.5 if _blocked(walls, at + Vector3.UP * 1.5) else 0.0
-			if hidden > MAX_HERO_HIDDEN:
-				assert_true(false, "the hero is lost from view for %.1f m at %s" % [hidden, at])
-				zone.free()
-				return
 	assert_true(path.size() > 2, "there is a way through to look along")
+	var loss := ZoneSight.new(zone).longest_loss(path)
+	assert_true(loss[0] <= MAX_HERO_HIDDEN, "the hero is lost from view for %.1f m at %s" % loss)
 	zone.free()
 
 

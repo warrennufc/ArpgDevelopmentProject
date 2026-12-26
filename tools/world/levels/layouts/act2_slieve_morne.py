@@ -24,7 +24,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else "data/world/levels/act2/slieve_morne
 # about 1.2 m high with a heather cap; the lanes between them hold the snow.
 HAGS = [
     [95, 199.5, 101, 204.5, 1.4],
-    [108, 193.5, 116, 196.5, 1.5],
+    [108.5, 191.6, 114, 193, 1.5],
     [108, 203, 113, 210, 1.6],
     [106, 218, 113, 221, 1.4],
     [121, 196.5, 125, 203, 1.4],
@@ -43,7 +43,7 @@ ERRATICS = [
     [136, 118.5, 2.0],
     [143, 102.5, 1.8],
     [153, 120, 2.2],
-    [160, 103.5, 1.5],
+    [161.5, 102, 1.5],
     [147, 106, 0.9],
     [167, 118, 1.4],
     [120, 27, 1.4],
@@ -188,7 +188,7 @@ z = {
         {"id": "p18_cailleachs_daughter", "pos": [50, 214], "roster": "cailleachs_daughter", "count": 1, "tier": "elite", "radius": 1},
         {"id": "p19_way_down", "pos": [78, 222], "roster": "grey_wolf", "count": 5, "tier": "normal", "radius": 2},
         {"id": "p20_hags_west", "pos": [103, 212], "roster": "grey_wolf", "count": 6, "tier": "normal", "radius": 3},
-        {"id": "p21_hags_south", "pos": [116, 199], "roster": "grey_wolf+cairn_kern", "count": 6, "tier": "normal", "radius": 3},
+        {"id": "p21_hags_south", "pos": [116, 203], "roster": "grey_wolf+cairn_kern", "count": 6, "tier": "normal", "radius": 3},
         {"id": "p22_hags_peist", "pos": [118, 215], "roster": "barrow_peist", "count": 1, "tier": "ambusher", "radius": 1},
         {"id": "p23_hags_east", "pos": [132, 203], "roster": "unlit_gallowglass+cairn_kern", "count": 6, "tier": "normal", "radius": 3},
         {"id": "p24_beacon_knoll", "pos": [149, 240], "roster": "lamplighter+unlit_gallowglass", "count": 5, "tier": "rare", "radius": 3.5},
