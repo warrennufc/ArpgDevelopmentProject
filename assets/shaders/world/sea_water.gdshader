@@ -237,3 +237,16 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(slope.x * 0.22 + rings.x * 0.3, 1.0, slope.y * 0.22 + rings.y * 0.3, 0.0)).xyz);
 	ALPHA = clamp(max(alpha, foam * step(0.02, alpha)), 0.0, 1.0);
 }
+
+// The stock highlight takes VIEW, which fans out under the orthographic camera
+// and burns one corner of the screen white. Same highlight, with the true eye.
+void light() {
+	float facing = max(dot(NORMAL, LIGHT), 0.0);
+	vec3 lit = LIGHT_COLOR * ATTENUATION * facing;
+	DIFFUSE_LIGHT += lit / PI;
+	vec3 half_way = normalize(LIGHT + eye_dir(VIEW, PROJECTION_MATRIX));
+	float a2 = pow(max(ROUGHNESS, 0.2), 4.0);
+	float ndh = max(dot(NORMAL, half_way), 0.0);
+	float lobe = ndh * ndh * (a2 - 1.0) + 1.0;
+	SPECULAR_LIGHT += lit * SPECULAR_AMOUNT * 0.02 * min(a2 / (PI * lobe * lobe), 8.0);
+}

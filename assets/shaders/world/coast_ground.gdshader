@@ -49,8 +49,12 @@ void fragment() {
 	hollow -= ridge * patches * 0.015;
 	// Water will not lie on a slope or in turf: tighten the pool instead of cutting it off.
 	hollow -= smoothstep(0.997, 0.955, normalize(v_up).y) * 0.4 + (1.0 - sand) * 0.35;
+	// The brim wanders: water creeps into every dint in the sand.
+	// Only on pale beach sand: a trodden lane's puddles are cut by feet and wheels.
+	float pale = sand * smoothstep(0.24, 0.36, base.g);
+	hollow += ((noise(p * 3.1 + 14.0) - 0.5) * 0.05 + (noise(p * 8.0) - 0.5) * 0.02) * pale;
 	float line = 0.79 - 0.05 * wet;
-	float pool = smoothstep(line, line + 0.012, hollow) * smoothstep(0.972, 0.9995, normalize(v_up).y);
+	float pool = smoothstep(line, line + mix(0.012, 0.045, pale), hollow) * smoothstep(0.972, 0.9995, normalize(v_up).y);
 	float damp = smoothstep(line - 0.13, line, hollow);
 
 	vec3 col = base * (1.0 - breakup_strength + 2.0 * breakup_strength * big);
@@ -91,14 +95,15 @@ void fragment() {
 		vec3 chop = vec3(noise(p * 4.0 + TIME) - 0.5, 0.0, noise(p * 4.0 + 9.0 - TIME) - 0.5);
 		tilt = mix(tilt, vec3(rings.x, 0.0, rings.y) * 0.35 + chop * 0.16, pool);
 		n = normalize(mix(n, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, pool));
-		col = mix(col, puddle_color, pool * 0.85);
+		col = mix(col, puddle_color, pool * mix(0.85, 0.6, pale));
 		rough = mix(rough, 0.2, pool);
 		spec = mix(spec, 0.4, pool);
 		// The sky lies in broken bands, and a thin bright lip shows at the brim.
 		float brim = smoothstep(line + 0.03, line + 0.008, hollow);
 		float sky = 0.22 + 0.75 * smoothstep(0.28, 0.78, noise(p * vec2(0.7, 1.6) + 4.0 + chop.xz * 0.5));
 		sky += rings.z * 0.7 + brim * 0.55;
-		glow = sky_color * sky * 0.36 * pool;
+		// Against pale sand the sky has to win, or a puddle reads as a hole.
+		glow = sky_color * sky * mix(0.36, 0.62, pale) * pool;
 	}
 	v_gloss = max(pool, soak * 0.12);
 	ALBEDO = col;

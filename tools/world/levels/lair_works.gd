@@ -26,6 +26,9 @@ const LAIR_SOLID := {
 	"cross_slab": Vector3(0.35, 1.5, 0.2),
 }
 
+## Tint on a hull's planks: how long she has lain in the weather.
+var timber := Color.WHITE
+
 
 func prop(holder: Node, p: Array, i: int) -> void:
 	var kind: String = p[0]
@@ -103,6 +106,7 @@ func hull(at: Transform3D, dim: Vector3, e0: float, e1: float, rot: float, paint
 			var board := (
 				OAK.lerp(GREY_OAK, rng.randf_range(0.15, 0.75)) * rng.randf_range(0.65, 1.0)
 			)
+			board *= timber
 			if k == strakes - 2:
 				board = paint * rng.randf_range(0.8, 1.1)
 			for j in range(stations):
