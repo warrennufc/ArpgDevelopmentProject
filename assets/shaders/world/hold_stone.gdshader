@@ -1,0 +1,110 @@
+shader_type spatial;
+// Emberfall hold stone (World & Levels, Act 2): the granite, slate and timber
+// of Dunkeel. The level generator bakes each face's colour into the vertex
+// colour; vertex alpha picks the pattern: 1 coursed granite rubble, 0.4 stone
+// slates, 0.25 living rock, 0.1 plain and swept of snow, 0 plain (timber, iron, cloth). Patterns are laid in
+// metres on each face's own plane. Snow lies on whatever looks up. Original work.
+
+#include "res://assets/shaders/world/hold_common.gdshaderinc"
+
+uniform vec3 joint_color : source_color = vec3(0.075, 0.07, 0.07);
+uniform vec3 snow_color : source_color = vec3(0.74, 0.79, 0.88);
+uniform vec3 ice_color : source_color = vec3(0.42, 0.53, 0.64);
+uniform float snow : hint_range(0.0, 1.0) = 1.0;
+
+varying vec3 v_world;
+varying vec3 v_normal_w;
+
+void vertex() {
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_normal_w = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+void fragment() {
+	vec3 n = normalize(v_normal_w);
+	bool flat_top = abs(n.y) > 0.93;
+	vec3 along = flat_top ? vec3(0.7071, 0, -0.7071) : normalize(vec3(n.z, 0.0, -n.x));
+	vec3 up = flat_top ? vec3(-0.7071, 0, -0.7071) : normalize(cross(n, along));
+	float pattern = COLOR.a;
+	vec2 p = vec2(dot(v_world, along), dot(v_world, up));
+	if (pattern > 0.18 && pattern < 0.32) {
+		// Rock faces turn; one shared axis keeps their beds running through.
+		p = vec2((v_world.x - v_world.z) * 0.7071, v_world.y + (v_world.x + v_world.z) * 0.35);
+	}
+	vec3 base = COLOR.rgb;
+	float grain = noise(p * 7.0) * 0.55 + noise(p * 21.0) * 0.45;
+	float broad = fbm(p * 0.35 + 7.0);
+	vec3 col = base * (0.86 + 0.28 * grain);
+	float rough = 0.85;
+	float hold = 0.0;
+	vec2 slope = vec2(grain - 0.5) * 0.2;
+	if (pattern > 0.5) {
+		vec4 s = masonry(p, 0.3, 0.6);
+		float joint = 1.0 - smoothstep(0.006, 0.045, s.x + (grain - 0.5) * 0.02);
+		vec3 stone = base * (0.58 + 0.66 * s.y) * (0.8 + 0.4 * grain);
+		// Pink feldspar in one block, blue shade in the next: granite is never grey.
+		stone *= mix(vec3(1.0), vec3(1.2, 0.97, 0.88), step(0.7, fract(s.y * 5.3)));
+		stone *= mix(vec3(1.0), vec3(0.72, 0.8, 0.95), step(0.76, fract(s.y * 9.1)));
+		stone = mix(stone, vec3(0.42, 0.42, 0.33), smoothstep(0.72, 0.84, noise(p * 4.3 + s.y * 9.0)) * 0.4);
+		col = mix(stone, mix(joint_color, base, 0.2), joint * 0.9);
+		rough = mix(0.74, 0.95, joint);
+		float bevel = 1.0 - smoothstep(0.02, 0.11, s.x);
+		slope += s.zw * bevel * 0.45;
+		slope += (vec2(hash(vec2(s.y, 1.0)), hash(vec2(s.y, 2.0))) - 0.5) * 0.3;
+		col *= 0.74 + 0.38 * noise(vec2(p.x * 2.6, p.y * 0.2));
+		// Rime caught on the upper edge of proud stones.
+		hold = smoothstep(0.55, 0.95, s.w) * smoothstep(0.5, 0.8, s.y) * 0.5;
+	} else if (pattern > 0.32) {
+		float row = floor(p.y / 0.36);
+		float x = p.x / 0.42 + hash(vec2(row, 2.0)) * 5.0;
+		vec2 f = vec2(fract(x), fract(p.y / 0.36));
+		float id = hash(vec2(floor(x), row));
+		float gap = 1.0 - smoothstep(0.0, 0.09, min(f.x, 1.0 - f.x));
+		float lap = 1.0 - smoothstep(0.0, 0.2, f.y);
+		col = base * (0.62 + 0.75 * id) * (0.82 + 0.36 * grain);
+		col *= 1.0 - 0.6 * max(gap * 0.8, lap);
+		rough = 0.5 + 0.25 * id;
+		slope += vec2((id - 0.5) * 0.2, -0.16);
+		hold = lap * 0.3 - 0.12;
+	} else if (pattern > 0.18) {
+		// Granite in place: tall joints, sloping beds, partings, ice in the seeps.
+		float warp = fbm(p * 0.16) * 3.0;
+		float lay = p.y * 1.0 + p.x * 0.2 + warp;
+		float beds = noise(vec2(p.x * 0.28, lay * 0.85));
+		float part = noise(vec2(p.x * 0.8 + 7.0, lay * 2.9));
+		float jx = p.x * 0.42 + warp * 0.35 + (noise(p * 0.8) - 0.5) * 0.5;
+		float joints = abs(fract(jx) - 0.5) * 2.0;
+		float relief = clamp((beds * 0.42 + part * 0.2 + grain * 0.18 + noise(vec2(jx * 1.0, p.y * 0.12)) * 0.3 - 0.2) * 1.5, 0.0, 1.0);
+		float crack = (1.0 - smoothstep(0.0, 0.1, joints)) * smoothstep(0.35, 0.6, noise(vec2(floor(jx), p.y * 0.35)));
+		crack = max(crack, 1.0 - smoothstep(0.08, 0.3, relief));
+		col = base * mix(0.5, 1.45, relief) * (0.8 + 0.4 * grain);
+		col *= mix(vec3(1.0), vec3(1.16, 0.97, 0.9), smoothstep(0.5, 0.75, noise(p * 0.5 + 60.0)));
+		col = mix(col, base * 0.34, crack * 0.75);
+		col = mix(col, vec3(0.36, 0.37, 0.27), smoothstep(0.66, 0.85, noise(p * 3.3 + 12.0) * 0.6 + noise(p * 11.0) * 0.4) * 0.35);
+		float seep = smoothstep(0.8, 0.9, noise(vec2(p.x * 0.5 + 3.0, p.y * 0.05)) + (noise(vec2(p.x * 3.0, p.y * 0.4)) - 0.5) * 0.2);
+		seep *= 1.0 - smoothstep(0.5, 0.8, n.y);
+		col = mix(col, ice_color * (0.6 + 0.6 * noise(vec2(p.x * 5.0, p.y * 0.7))), seep * 0.6);
+		rough = mix(0.88, 0.3, seep);
+		vec2 dr = vec2(dFdx(relief), dFdy(relief));
+		slope += clamp(-dr * 5.0, vec2(-0.6), vec2(0.6));
+		hold = (relief - 0.5) * 0.35 + (part - 0.5) * 0.25;
+	} else {
+		float fibre = noise(vec2(p.x * 3.0, p.y * 24.0)) * 0.5 + noise(vec2(p.x * 24.0, p.y * 3.0)) * 0.5;
+		col = base * (0.78 + 0.44 * fibre) * (0.86 + 0.28 * broad);
+		rough = 0.8;
+	}
+	// Snow: thick on flats, thinning out with slope, ragged at its edge.
+	float lies = n.y + hold + (broad - 0.5) * 0.7 + (grain - 0.5) * 0.16;
+	float cover = smoothstep(0.66, 0.76, lies) * snow;
+	if (pattern > 0.05 && pattern < 0.18) {
+		cover *= 0.06;
+	}
+	vec3 sn = snow_color * (0.86 + 0.18 * broad);
+	col = mix(col, sn, cover);
+	rough = mix(rough, 0.92, cover);
+	slope *= 1.0 - cover * 0.8;
+	ALBEDO = col;
+	ROUGHNESS = rough;
+	SPECULAR = 0.3;
+	NORMAL = normalize((VIEW_MATRIX * vec4(n + along * slope.x + up * slope.y, 0.0)).xyz);
+}
