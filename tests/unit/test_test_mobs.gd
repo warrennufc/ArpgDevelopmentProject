@@ -25,6 +25,7 @@ func after_each() -> void:
 
 
 func _spawn(path: String, at: Vector3) -> Node3D:
+	# security-ok: gd-dynamic-load callers pass res:// scene constants only
 	var node: Node3D = load(path).instantiate()
 	arena.add_child(node)
 	node.global_position = at
@@ -42,7 +43,7 @@ func test_dummy_never_dies_and_resets_when_left_alone() -> void:
 	assert_true(dummy.health.is_alive(), "the dummy must never die")
 	assert_eq(dummy.health.life, 1.0)
 	assert_true(dummy.current_dps() > 0.0)
-	for i in 20:
+	for i in ticks_for(1.0 / 3.0):  # well past reset_after (0.2 s)
 		await tree.physics_frame
 	assert_eq(dummy.health.life, dummy.health.max_life, "dummy resets after a quiet spell")
 	assert_eq(dummy.meter.total, 0.0)
@@ -55,7 +56,7 @@ func test_chaser_walks_to_player_and_hits_them() -> void:
 	chaser.windup_time = 0.1
 	chaser.brain.windup_time = 0.1
 	var start_life := player.health.life
-	for i in 150:
+	for i in ticks_for(2.5):
 		await tree.physics_frame
 		if player.health.life < start_life:
 			break
@@ -73,8 +74,9 @@ func test_chaser_flinches_is_knocked_back_and_dies_once() -> void:
 	chaser.died_at.connect(func(_w: Vector3) -> void: deaths[0] += 1)
 	await tree.physics_frame
 	chaser.take_hit(10.0, Vector3(-2, 0, 0))
+	chaser.push_away(Vector3(-2, 0, 0), 0.5)
 	assert_eq(chaser.brain.state, ChaserBrain.State.FLINCH)
-	for i in 10:
+	for i in ticks_for(1.0 / 6.0):
 		await tree.physics_frame
 	assert_true(chaser.global_position.x > 0.3, "knocked away from the attacker")
 	chaser.take_hit(1000.0, Vector3.ZERO)
@@ -82,7 +84,7 @@ func test_chaser_flinches_is_knocked_back_and_dies_once() -> void:
 	assert_eq(deaths[0], 1)
 	assert_eq(chaser.brain.state, ChaserBrain.State.DEAD)
 	assert_eq(chaser.collision_layer, 0, "corpses don't block")
-	for i in 10:
+	for i in ticks_for(1.0 / 6.0):  # well past corpse_time (0.05 s)
 		await tree.physics_frame
 	assert_false(is_instance_valid(chaser), "corpse is freed after corpse_time")
 

@@ -1,0 +1,134 @@
+# Barrowdeep (Act 2, zone 2): level plan
+
+Status: PROPOSED, second pass: QA fixes and a look pass on the first build (PR 166). Mob stand-ins, the waypoint stone, slow ground and the interior look are PLACEHOLDER (see the end). Follows the shared zone contract in [../../README.md](../../README.md).
+
+![Barrowdeep top-down plan](plan_layout.png)
+
+The plan image is drawn by code from the layout (`python3 tools/world/levels/zone_plan.py data/world/levels/act2/barrowdeep.json docs/world/levels/act2/barrowdeep/plan_layout.png`). The layout itself is written by `tools/world/levels/layouts/act2_barrowdeep.py`: every number in it is placed by hand.
+
+## References first
+
+- **Concept pack (the target look; it arrives on `main` with PR 129):** view 1, the barrow mouth: the great cairn on its limestone spur, the kerb of long low slabs, clint pavement, the Lamplighter's stakes with cold cages, the court's oak posts and torn black cloth on the portal, one dying fire. View 2, the threshold (PLACEHOLDER, issue #128): the carved stone and the drystone passage.
+- **No concept view shows the inside yet.** Everything past the passage is built from the pack's written brief and the real places below, so its look needs Art's eye most.
+- **Real places** ([reference file](../../../../art/inspiration/reference/act2-slieve-morne.md)): Loughcrew cairn T (a robbed cairn in a kerb, cells off a small chamber); Newgrange (the carved stone across the way in, stone basins); Drumena souterrain (a dry-walled trench a person can just walk); Dunmore Cave (the dead in the dark, big flowstone); the Burren (clints, a doline with hazel and ferns).
+- **Story and bestiary:** Fergal the Unlit's court took the tomb as the back door to Dunkeel, and its Lamplighters store stolen lights there. Roster from `docs/design/creatures/bestiary.md` (PR 50).
+- **M's rules:** one way through with no backtracking; dangerous, neither too open nor too small; graphical ambience in every zone, every light from a visible source; orange only for fire; hostile green only for the hostile; telegraph red reserved.
+
+## Size and flow
+
+- Bounds 190 x 436 m. Walkable floor about 8,300 m² (10 % of the bounds).
+- One route, 567 m from the entrance to the exit (walking distance on the plan's floor). About 125 m of it is under the open sky before the barrow and 45 m after the lower gate; the rest is underground.
+- Heights: 0 m at the spur foot, 3.6 m at the barrow mouth, down to -10 m at the black water, back up to -3.8 m at the valley door.
+
+### Why this shape
+
+The zone goes down, across and out, and never returns. Tight places (2.4 to 3.2 m) and halls (26 to 54 m) take turns, so the hero is never in a corridor for longer than one screen and never in a hall without knowing where it ends. `zone_plan.py` measures 0 dead ends, no ground more than 14 m off the route (limit 15), a widest gap of 41 m between packs (limit 45) and 23 mobs per 100 m (band 18 to 40). The only side spaces are the tomb's two cells, both in view from its chamber. The lake splits the way into two shores that meet again.
+
+Caves are open-topped for the fixed camera: the rock above them is painted black, walls stand only on the far side, and the camera side ends in low rubble.
+
+| # | Space | Size | Height | What happens |
+| --- | --- | --- | --- | --- |
+| 1 | Spur foot (entrance) | 26 x 22 m | 0 m | The old track from Slieve Morne, a slanting stone, the first cold cage. Wolves wait up the track. |
+| 2 | The pavement | 40 x 26 m | 1.8 m | Bare clints with thorn and rowan in the joints. Kerns and wolves, then a Péist from the grikes. |
+| 3 | The Lamplighter's road | 6 to 8 m wide | 2.2 to 3.4 m | Cold cages on stakes, one torn down. The first Lamplighters. |
+| 4 | Forecourt | 38 x 24 m | 3.6 m | The great cairn, the court's gate in its mouth, the carved threshold stone dragged aside, a dying fire. A rare guard. |
+| 5 | Barrow passage | **2.8 m** | 3.6 to 3.0 m | Orthostats either side. Two pairs of eyes in the dark (ambush). |
+| 6 | Robbed chamber | 17 x 15 m | 2.8 m | The roof is gone, so daylight falls in. Two cells: a stone basin, and the old dead swept aside. |
+| 7 | Souterrain | **2.6 m** | 2.6 to -2.4 m | A dry-walled trench down through the hill, past a small round beehive chamber where the bats roost. The chamber stands open to the camera, so the fight is in view. |
+| 8 | Muster hall | 34 x 27 m | -3 m | The hold's hall: pillars for cover, fire basket, thrown table, sparth rack, the constable's banner. Two packs. |
+| 9 | Burial gallery | 8 to 9.5 m wide | -3.2 to -5 m | Dead gallowglass on biers, one bier empty. An ambush, then Lamplighters round a stolen light. |
+| 10 | The squeeze | **2.4 m** | -5 to -7.5 m | The tightest place in the zone. Bats just before it. |
+| 11 | Sinkhole, waypoint and save | 28 x 26 m | -8 m | The roof has fallen in: daylight, snow, hazel and ferns. The one calm place, about 310 m in, with wolves only at its far side. |
+| 12 | Bat gallery | 6 to 8 m wide | -8 to -9.3 m | One caged light at the bend, ten bats. |
+| 13 | The black water | 54 x 36 m | -10 m | A lake with a shore either side; both hold a pack and meet at the far end, where a Péist waits. |
+| 14 | Flowstone stair | 4.5 to 7 m wide | -9.7 to -6.4 m | A climb past a caged light. Bats. |
+| 15 | Cage store | 38 x 26 m | -6 m | Racks and heaps of taken lights, nearly all dead. A rare pack of keepers. |
+| 16 | Gate ward | 32 x 24 m | -4.8 m | Two fire baskets, spiked barricades. The Dunkeel Warden (elite) holds the way out. |
+| 17 | Lower gate | **3.2 m** | -4.4 m | A drystone wall across the cave mouth, its portcullis jammed half up. |
+| 18 | Valley door and exit | 30 x 20 m | -4 to -3.8 m | Open sky again, a rare wolf pack, and the road down to **Dunkeel** (exit, `act2_dunkeel`). |
+
+### Chokepoints
+
+Barrow passage 2.8 m, souterrain 2.6 m, the squeeze 2.4 m, lower gate 3.2 m. All four are walked on the navmesh in `tests/unit/test_zone_barrowdeep.gd`.
+
+## Packs (26 packs, 130 mobs)
+
+| # | Where | Roster | Count | Tier | Why here |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Track above the spur foot | grey_wolf | 5 | normal | Followed the hero down from the pass. |
+| 2 | Pavement, near side | cairn_kern + grey_wolf | 6 | normal | Kerns throw across the open clints. |
+| 3 | Pavement, far side | barrow_peist | 1 | ambusher | Fixed burrow in a grike. |
+| 4 | Lamplighter's road | lamplighter + unlit_gallowglass | 4 | normal | They put these lights out. |
+| 5 | Forecourt | unlit_gallowglass + cairn_kern | 6 | rare | The guard on the barrow mouth. |
+| 6 | Barrow passage | unlit_gallowglass | 2 | ambusher | Eyes in the dark. |
+| 7 | Robbed chamber | lamplighter + unlit_gallowglass | 5 | normal | Robbing what is left. |
+| 8 | Souterrain, beehive chamber | tunnel_bats | 8 | normal | The roost, in the one place the trench widens. |
+| 9 | Muster hall, west | unlit_gallowglass + cairn_kern | 6 | normal | Between the pillars. |
+| 10 | Muster hall, east | unlit_gallowglass | 5 | rare | The constable's own guard. |
+| 11 | Burial gallery | unlit_gallowglass | 3 | ambusher | They get up among the biers. |
+| 12 | Burial gallery, far end | lamplighter + unlit_gallowglass | 5 | normal | Round the stolen light. |
+| 13 | Before the squeeze | tunnel_bats | 8 | normal | Drives the hero into the gap. |
+| 14 | Sinkhole, far side | grey_wolf + cairn_kern | 5 | normal | Came in by the fallen roof. |
+| 15 | Bat gallery | tunnel_bats | 10 | normal | The roost. |
+| 16 | South shore | unlit_gallowglass + cairn_kern | 6 | normal | Holds one way round the water. |
+| 17 | North shore | lamplighter + unlit_gallowglass | 5 | normal | Holds the other. |
+| 18 | Where the shores meet | barrow_peist | 1 | ambusher | Soft silt; no shore avoids it. |
+| 19 | Flowstone stair | tunnel_bats | 8 | normal | Above the climb. |
+| 20 | Cage store, near end | lamplighter | 4 | normal | Tending the racks. |
+| 21 | Cage store, far end | lamplighter + unlit_gallowglass | 6 | rare | The store's keepers. |
+| 22 | Gate road | unlit_gallowglass + cairn_kern | 5 | normal | Outer picket of the ward. |
+| 23 | Gate ward | unlit_gallowglass | 4 | normal | The ward's watch. |
+| 24 | Before the lower gate | dunkeel_warden | 1 | elite | Hold gates are the Warden's habitat. |
+| 25 | Past the lower gate | cairn_kern + unlit_gallowglass | 5 | normal | Holding the gate from the far side. |
+| 26 | Valley door | grey_wolf | 6 | rare | The last fight before the exit. |
+
+## Lighting and weather
+
+Outside it is later than on Slieve Morne: snow, dusk, no fire but one. Frost climate (`data/climate/frost.tres`) covers the zone; the caves have their own boxes at a higher priority (`data/climate/cave.tres`).
+
+Underground there is no sky light. A shadow-only roof keeps the sun out, reflection probes give each cave a low, cold ambient colour, and daylight falls in five places: the robbed chamber and the sinkhole (open holes), and cracks over the muster hall, the north shore and the gate ward. Each shaft carries dust or drips. Every other light has a source on the spot: fire baskets, the Lamplighters' caged lights, the dying fire outside two hung lamps (muster hall, the squeeze) and the waypoint ember (PLACEHOLDER). The test fails if a light has no source near it. Orange appears only in flame.
+
+## Look pass
+
+What changed after QA's review and why, with the first build on the left:
+
+![Before and after](before_after.jpg)
+
+![Concept beside game](concept_vs_game.jpg)
+
+- **Fights in view.** The souterrain bats stood behind the trench wall (67 % of each body hidden) and part of pack 6 behind the passage stones (26 %). Both moved, and the uprights on the camera side are now kerb height. `tests/support/zone_sight.gd` measures every pack: the worst is now 10 % (limit 15 %).
+- **Cairn and pavement.** Rounded grey field stones and irregular limestone clints replace the pale sharp blocks and the square slabs.
+- **Cave floors.** Drying, cracked mud, pebbles, puddles, rimstone pools, duckboards, bat roosts and the garrison's litter break up the wide floors.
+- **Rock.** Flowstone on the walls, softer seepage, a proper brow where the hill meets the dark beside the souterrain, shore stones in clusters instead of a string.
+- **Air.** Snow falls only under open sky.
+
+The dressing is placed by hand in the layout's `cave` block (see the README table).
+
+## Performance
+
+Measured with `zone_load.gd`, shadows included ([draw_load.json](draw_load.json), held by the zone test): the pavement went from 6.35 to 1.26 million triangles, the entrance from 4.52 to 1.28, and the heaviest view is now the forecourt at 1.38. The limit is 1.4 million (PROPOSED). How: grass and heather in 8 m patches, two triangles a blade, nothing planted that the camera never sees, one sun shadow split, and cairn stones that cast the shadow of a much lighter mesh.
+
+![Before and after: cairn, pavement, muster hall, north shore, gate ward](load_before_after.jpg)
+
+The daylight shafts must cast shadows. Godot aims a light projector with the shadow pass, so three of the five shafts used to wander or go out depending on which way the hero came. A test now guards this.
+
+Terrain in 40 m chunks, foliage as one MultiMesh per kind per patch, cave walls in one mesh per chunk, six reflection probes captured once, five shadowed or projected daylight spots. Frame rate cannot be measured in the cloud renderer; a profiling pass on the minimum-spec PC is still needed.
+
+## Shared systems still missing (PLACEHOLDER)
+
+- Waypoint travel and saving, pack spawner, zone loading: issue #125.
+- Slow tall grass: beds are placed outside only, and nothing reads them yet: issue #141.
+
+## Known gaps
+
+Tracked in issue #165.
+
+- No concept art of any interior, so the caves have no agreed target look.
+- Mobs, hero and waypoint stone are the shared stand-ins.
+- 60 fps at 1080p on the minimum-spec PC is not measured.
+- Above ground the light is still flatter than the concept.
+- The muster hall paving is one even pattern, the cage heaps read as abstract tangles, and the flowstone stair has dark stretches.
+- The forecourt is close to the 1.4 million triangle limit: measure again after any planting there.
+- Mobs outside the lamps and shafts are still hard to see on the dark cave floors.
+- The dugout boat and the dripstone read as simple shapes up close; the small cairns are plainer than the great one.
+- Bats fly in the bestiary; here they are capsules on the ground like every other stand-in.

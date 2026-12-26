@@ -21,14 +21,14 @@ signal died_at(where: Vector3)
 @export var recover_time: float = 0.8
 @export var flinch_time: float = 0.25
 @export var attack_damage: float = 8.0
-## Metres a hit pushes it away from the attacker.
-@export var knockback_distance: float = 0.5
 ## Seconds over which knockback plays out.
 @export var knockback_time: float = 0.12
 ## Seconds the body stays after death before it is freed.
 @export var corpse_time: float = 1.5
 ## Group searched for the target when target is not set.
 @export var target_group: StringName = &"player"
+## Metres from its middle to its edge, for attacks aimed at it.
+@export var hit_radius: float = 0.4
 
 var brain := ChaserBrain.new()
 var target: Node3D
@@ -37,6 +37,25 @@ var _knockback := Vector3.ZERO
 var _knockback_left: float = 0.0
 
 @onready var health: Health = $Health
+@onready var figure: ChaserFigure = $Figure
+
+
+## Ground distance to a target, or INF when there is nobody alive to chase.
+static func distance_to_living(from: Node3D, prey: Node3D) -> float:
+	if prey == null:
+		return INF
+	var life := prey.get_node_or_null(^"Health") as Health
+	if life != null and not life.is_alive():
+		return INF
+	return planar_distance(from.global_position, prey.global_position)
+
+
+## Hits a target the way it wants to be hit: the hero may dodge it.
+static func strike_target(prey: Node3D, damage: float, from: Vector3, heavy: bool) -> void:
+	if prey.has_method(&"take_hit"):
+		prey.call(&"take_hit", damage, from, heavy)
+	elif prey.has_node(^"Health"):
+		(prey.get_node(^"Health") as Health).take_damage(damage)
 
 
 func _ready() -> void:
@@ -52,16 +71,18 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if target == null or not is_instance_valid(target):
 		target = get_tree().get_first_node_in_group(target_group) as Node3D
-	var distance := planar_distance(global_position, target.global_position) if target else INF
+	var distance := distance_to_living(self, target)
 	brain.step(delta, distance)
 
 	var planar := Vector3.ZERO
 	if brain.wants_to_move() and target:
 		planar = Player.direction_to_target(global_position, target.global_position, 0.0)
 		planar *= move_speed
+	if brain.state == ChaserBrain.State.WINDUP:
+		# A push still running must not slide it through its wind-up.
+		_knockback_left = 0.0
 	if _knockback_left > 0.0:
-		planar += _knockback / knockback_time
-		_knockback_left -= delta
+		planar += _knockback_step(delta) / delta
 	if target and brain.state != ChaserBrain.State.DEAD:
 		var to_target := target.global_position - global_position
 		if Vector2(to_target.x, to_target.z).length() > 0.01:
@@ -72,18 +93,33 @@ func _physics_process(delta: float) -> void:
 	velocity.z = planar.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravity * delta
 	move_and_slide()
+	figure.pose(delta, brain.windup_share())
 
 
-## Takes damage from an attacker at from_position: flinches and is pushed away.
-func take_hit(amount: float, from_position: Vector3) -> void:
+## Takes damage from an attacker at from_position. It always flashes and rocks;
+## outside a wind-up it also stops what it does. The attacker pushes it with
+## [method push_away]. A weight makes no difference to something this small.
+func take_hit(amount: float, from_position: Vector3, _heavy := false) -> void:
 	if not health.is_alive() or amount <= 0.0:
 		return
 	health.take_damage(amount)
 	hit_taken.emit(amount, from_position)
-	if health.is_alive():
-		brain.flinch()
-		_knockback = knockback_offset(from_position, global_position, knockback_distance)
-		_knockback_left = knockback_time
+	BodyFlash.on(self)
+	figure.rock_away(from_position)
+	brain.flinch()
+
+
+## Shoves it away from a point without hurting it, breaking off what it does. In a
+## wind-up it only rocks and stands firm.
+func push_away(from_position: Vector3, distance: float) -> void:
+	if not health.is_alive():
+		return
+	figure.rock_away(from_position)
+	if not brain.gives_way():
+		return
+	brain.flinch()
+	_knockback = knockback_offset(from_position, global_position, distance)
+	_knockback_left = knockback_time
 
 
 ## Ground-plane distance between two points.
@@ -97,12 +133,19 @@ static func knockback_offset(source: Vector3, victim: Vector3, distance: float) 
 	return away.normalized() * distance if away.length() > 0.001 else Vector3.ZERO
 
 
+## The part of the push that falls in this tick: fast first, then easing out, and
+## the same distance at any tick rate.
+func _knockback_step(delta: float) -> Vector3:
+	var before := _knockback_left / knockback_time
+	_knockback_left = maxf(_knockback_left - delta, 0.0)
+	var after := _knockback_left / knockback_time
+	return _knockback * (before * before - after * after)
+
+
 func _on_strike() -> void:
-	if target == null or planar_distance(global_position, target.global_position) > attack_range:
-		return
-	var target_health := target.get_node_or_null("Health") as Health
-	if target_health:
-		target_health.take_damage(attack_damage)
+	figure.lunge()
+	if distance_to_living(self, target) <= attack_range:
+		strike_target(target, attack_damage, global_position, false)
 
 
 func _on_died() -> void:
