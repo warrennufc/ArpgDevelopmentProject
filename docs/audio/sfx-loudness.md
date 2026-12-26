@@ -72,6 +72,12 @@ A creature's blow is the loudest thing it does and leads its own tell by 3.5 dB.
 Its hurt sounds sit 4 to 6 dB under the hero's hit, because they always play on top
 of one. Crab steps are quiet one by one because about 17 land each second.
 
+Warnings may use 8 voices at once instead of 4, so a pack never silences its own.
+Measured before the limiter with seven creatures attacking 0.1 s apart every
+2.15 s: the peak stays at -4.2 dBFS (crab) and -4.8 dBFS (Each-uisce), and the
+average level rises 0.6 and 0.8 dB. All seven crabs at once peak at -1.6 dBFS
+(2026-12-26, creatures standing still, no music).
+
 Two bus and distance values changed with this set (audio-mixer review,
 2026-12-25). The game camera sits 40 m back, where `HitAudio`'s old 25 m unit size
 and 60 m limit cost about 12 dB and made level depend on screen depth. It now loses

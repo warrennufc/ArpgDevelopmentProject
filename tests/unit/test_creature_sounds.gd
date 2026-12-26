@@ -117,6 +117,48 @@ func test_every_take_of_a_warning_starts_at_once() -> void:
 			assert_true(onset <= 0.01, "%s is heard after %f s" % [path, onset])
 
 
+## Seven is the largest pack in the balance targets (#149). The first crab to wind
+## up strikes first, so its warning is the last one that may be lost.
+func test_a_pack_never_cuts_its_own_warnings() -> void:
+	const PACK := 7
+	for voice: StringName in BODIES:
+		await _open(voice)
+		var pack: Array[ProceduralCreature] = [creature]
+		for i in PACK - 1:
+			pack.append((load(BODIES[voice]) as PackedScene).instantiate())
+			tree.root.add_child(pack[-1])
+			pack[-1].set_process(false)
+		var players: Array[AudioStreamPlayer3D] = []
+		var playbacks: Array[AudioStreamPlayback] = []
+		for body in pack:
+			body.attack()
+			await tree.physics_frame
+			var own: CreatureSounds = body.get_node(^"Sounds")
+			players.append(own._tell)
+			playbacks.append(own._tell_playback)
+		for i in PACK:
+			var kept := players[i].playing and players[i].get_stream_playback() == playbacks[i]
+			assert_true(kept, "%s %d still warns" % [voice, i])
+		for body: ProceduralCreature in pack.slice(1):
+			body.free()
+
+
+func test_every_warning_has_a_voice_for_each_of_a_pack() -> void:
+	var sfx := CombatSfx.new()
+	for key in sfx.keys():
+		if key.begins_with("mob_") and "_tell" in key:
+			assert_eq(sfx.max_voices(key), 8, "%s voices" % key)
+
+
+func test_a_move_with_its_own_warning_uses_it() -> void:
+	await _open(&"crab")
+	var sfx := sounds._voices.sfx
+	assert_eq(sounds._tell_event(&"attack"), &"tell", "falls back to the shared one")
+	sfx._streams[&"mob_crab_tell_slam"] = sfx.stream(&"mob_crab_tell")
+	assert_eq(sounds._tell_event(&"slam"), &"tell_slam")
+	sfx._streams.erase(&"mob_crab_tell_slam")
+
+
 func test_a_stagger_silences_the_warning() -> void:
 	await _open(&"uisce")
 	creature.attack()

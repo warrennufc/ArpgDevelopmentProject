@@ -1,5 +1,5 @@
 {
- "comment": "One row per combat-sound key: the only list of keys, takes, loudness and buses. tools/audio builds from it, CombatSfx loads from it, tests check against it. lufs = loudest 100 ms K-weighted window (docs/audio/sfx-loudness.md). instant = the attack starts within 2 ms. volume_spread_db = random level per play when tighter than the house 2 dB.",
+ "comment": "One row per combat-sound key: the only list of keys, takes, loudness and buses. tools/audio builds from it, CombatSfx loads from it, tests check against it. lufs = loudest 100 ms K-weighted window (docs/audio/sfx-loudness.md). instant = the attack starts within 2 ms. max_voices = most at once when not the house 4. volume_spread_db = random level per play when tighter than the house 2 dB.",
  "sounds": {
   "foot_stone_walk": {
    "variants": 5,
@@ -376,6 +376,7 @@
   },
   "mob_crab_tell": {
    "variants": 3,
+   "max_voices": 8,
    "lufs": -16.5,
    "bus": "Combat",
    "max_seconds": 0.88,
@@ -445,6 +446,7 @@
   },
   "mob_uisce_tell": {
    "variants": 3,
+   "max_voices": 8,
    "lufs": -16.5,
    "bus": "Combat",
    "max_seconds": 0.98,

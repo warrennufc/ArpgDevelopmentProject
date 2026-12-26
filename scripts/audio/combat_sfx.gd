@@ -43,6 +43,11 @@ func variants(key: StringName) -> int:
 	return int(_row(key).get("variants", 0))
 
 
+## The key's own cap on voices at once, or 0 for the pool's house cap.
+func max_voices(key: StringName) -> int:
+	return int(_row(key).get("max_voices", 0))
+
+
 ## Resource paths of every take the manifest asks for, in order.
 func variant_paths(key: StringName) -> PackedStringArray:
 	var paths := PackedStringArray()

@@ -6,7 +6,7 @@ extends Node3D
 ## belongs to at any speed. An event without a recording stays silent.
 ##
 ## Events: step_hard, step_soft, gear (what the body carries, with each front
-## foot), tell (the wind-up of an attack), blow, hurt, flinch, stagger, death,
+## foot), tell_<move> or else tell (the wind-up of an attack), blow, hurt, flinch, stagger, death,
 ## fall, and any other marker the creature reports.
 
 ## Every sound started, for tests and tools.
@@ -76,9 +76,15 @@ func _on_foot(leg: int, at: Vector3) -> void:
 		_play(&"gear", at, GEAR_GAP)
 
 
-func _on_attack_started(_move: KeyedMove) -> void:
-	_tell = _play(&"tell", _body())
+func _on_attack_started(move: KeyedMove) -> void:
+	_tell = _play(_tell_event(move.name), _body())
 	_tell_playback = _tell.get_stream_playback() if _tell != null else null
+
+
+## A move's own warning when it has one, so a heavy attack can be told by ear.
+func _tell_event(move_name: StringName) -> StringName:
+	var own := StringName("tell_%s" % move_name)
+	return own if _voices.sfx.stream(key_for(own)) != null else &"tell"
 
 
 func _on_contact(move_name: StringName, at: Vector3) -> void:

@@ -5,7 +5,8 @@ extends Node3D
 ##
 ## One pool for each bus, made on the first creature's arrival and kept for the
 ## whole game, so later creatures cost nothing and a sound outlives the body that
-## made it. Each sound key keeps HitAudio's cap on voices.
+## made it. Each sound key keeps HitAudio's cap on voices, unless its manifest row
+## names a higher one: a warning must never be cut short by another warning.
 
 const GROUP_PREFIX := "mob_"
 
@@ -38,6 +39,8 @@ func _init() -> void:
 		for key: StringName in sfx.rows:
 			if key.begins_with(GROUP_PREFIX) and sfx.bus_for(key) == bus:
 				pool.sounds[key] = sfx.stream(key)
+				if sfx.max_voices(key) > 0:
+					pool.voice_limits[key] = sfx.max_voices(key)
 		add_child(pool)
 		pool.prewarm()
 		_pools[bus] = pool

@@ -159,7 +159,7 @@ Put a `CreatureSounds` node under the `ProceduralCreature` and set its `voice`
 |---|---|---|
 | `foot` | `step_hard` or `step_soft` | Hard on stone and wet stone, soft on everything else |
 | `foot` of a front leg | `gear` | What the body wears: the crab's hatch, the Each-uisce's chain |
-| `attack_started` | `tell` | Rises through the wind-up and ends before the blow |
+| `attack_started` | `tell_<move>`, else `tell` | Rises through the wind-up and ends before the blow. A creature with a heavy attack needs a `tell_<move>` for it, because only heavy attacks ignore Dodge |
 | `attack_cancelled` | | The tell fades out in 50 ms |
 | `contact` of an attack | `blow` | Feet that land within 60 ms are part of it |
 | `reacted` | `hurt`, `flinch`, `stagger` | On top of the weapon's own hit. An elite that shows nothing is still heard |
@@ -170,6 +170,11 @@ All creatures share one set of voices (`MobVoices`). Steps of one kind start at
 least 30 ms apart over the whole pack, so many feet are thinned out and never cut
 each other off. A new creature needs its rows in the manifest, its takes, and the
 node; an event without a recording is silent.
+
+A tell is never cut short by another tell. Its row sets `max_voices` to 8, one more
+than the largest pack in the balance targets (PR #149); other sounds keep 4, where
+the oldest voice gives way. With 4, the fifth crab silenced the first one just
+before its blow. Raise the number if packs grow.
 
 A tell belongs to one wind-up length. If Animation changes an attack's
 `contact_time`, `test_creature_sounds.gd` fails and the takes need a rebuild.
