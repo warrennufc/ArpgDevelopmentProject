@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Runs the security scan on staged files before every commit.
+# Install once per clone:  git config core.hooksPath tools/git-hooks
+# See docs/production/security.md. Never bypass it with --no-verify.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+exec python3 tools/ci/security_scan.py --staged

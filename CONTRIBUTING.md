@@ -24,10 +24,11 @@ Stay inside your department's folders (see the layout table in the README). If a
 1. **One task, one branch, one PR.** Branch names: `<department>/<short-topic>`, for example `gameplay/dodge-roll` or `world/day-night-cycle`.
 2. **Keep PRs small.** Aim for under about 400 changed lines of code (data and generated files excluded). Split bigger work.
 3. **Fill in the PR template**: department, what changes, why, how to test, and the quality-bar section ([docs/production/quality-bar.md](docs/production/quality-bar.md)). Link the issue and, for gameplay changes, Design's spec.
-4. **CI must be green** before review. Never disable, skip or delete a test to get green; fix the cause or ask.
-5. **Agents never merge**, including their own PRs. M approves and merges.
-6. **Answer review comments** with a fix or a short reason, then push again.
-7. **Don't wait on M.** If you need a decision, ask it in your project thread with a recommended option, go ahead on that option, and move to the next task.
+4. **Security review before every commit.** Install the hook once with `git config core.hooksPath tools/git-hooks`; it runs `tools/ci/security_scan.py` on staged files. Follow [docs/production/security.md](docs/production/security.md). QA adds `Security review: pass` before sign-off.
+5. **CI must be green** before review. Never disable, skip or delete a test to get green; fix the cause or ask.
+6. **Agents never merge**, including their own PRs. M approves and merges.
+7. **Answer review comments** with a fix or a short reason, then push again.
+8. **Don't wait on M.** If you need a decision, ask it in your project thread with a recommended option, go ahead on that option, and move to the next task.
 
 ## Code style
 
