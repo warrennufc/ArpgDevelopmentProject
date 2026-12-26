@@ -33,7 +33,7 @@ This spec sets the rules that every combat spec (0001, 0002, and the dodge, skil
 ### 2. Input buffer (changes spec 0002)
 
 - **Window: 0.3 s.** A press made while an action is busy fires on the first legal tick if that tick comes within 0.3 s. If it doesn't, the press is dropped. In ticks, with exactly 0.3 s counted as inside (PR #44, `basic_attack.gd`): a press up to **18 ticks at 60 Hz / 36 ticks at 120 Hz** before the first legal tick fires; a press **19 / 37 ticks** before it is dropped. This stops the "my character did three more swings after I let go" feeling. Spec 0002's "never dropped" becomes "never dropped inside the window".
-- **One slot, last press wins.** A new press replaces the buffered one, except that a buffered dodge can only be replaced by another dodge.
+- **One slot, last press wins.** A new press replaces the buffered one, except that a kept dodge has its own slot (spec 0006 rule 9) and only another dodge replaces it.
 - **A new move press takes the slot.** A move key pressed after a buffered attack or skill press throws that press away, so the hero walks instead of attacking again (in recovery, the move also cancels the rest of the recovery, as in the matrix). A move key already held when the attack was pressed is not a new intent and leaves the buffered press alone (attacking while strafing). If the attack press and a new move press land on the same tick, the attack press stays buffered. In windup the matrix still applies: the move waits for contact.
 - **Priority when two presses land on the same tick:** dodge, then skill, then basic attack, then movement.
 - **Holding is not buffering.** A held attack or skill repeats on the tick its recovery ends (0002). Releasing the button stops the repeat at once; nothing queued is left behind.
@@ -50,7 +50,7 @@ What each input does in each phase of the hero's current action:
 | Windup (before contact) | Waits; buffered move starts after contact | Buffered (0.3 s) | Buffered (0.3 s) | **Cancels at once** (M, 2026-12-19) |
 | Contact tick (input is read before the hit) | Waits one tick | Buffered | Buffered | **Cancels at once; no hit lands** |
 | Recovery | Cancels recovery; walking starts, blend out `recovery_blend_out` | Buffered, fires when recovery ends | Cancels recovery | Cancels recovery |
-| Dodge in progress | Buffered for the dodge's end | Buffered (0.3 s) | Buffered (0.3 s) | Ignored (on cooldown) |
+| Dodge in progress | Buffered for the dodge's end | Buffered (0.3 s) | Buffered (0.3 s) | Dropped with a "not ready" cue; kept only in the last 0.3 s of the cooldown (spec 0006) |
 | Hero flinch (hit by a mob) | Allowed; a flinch never roots | Allowed | Allowed | Allowed |
 
 - **A dodge that cancels a windup** throws away the attack: no damage, no `hit_landed`, and no cooldown reduction from basic hits. A cancelled skill windup refunds its cooldown in full. Ending the action is never punished. The contact tick counts as windup for this: input is read before the attack advances, so a dodge read on that tick wins and no hit lands (PR #44, `request_dodge()`). One tick later the hit has landed and the dodge cancels recovery.
@@ -84,7 +84,7 @@ M wants melee to "engage up close, with skills bringing you to the mobs". Every 
 ### 7. Reading the fight (World & Levels, Art, Audio)
 
 - **Enemy tells.** A mob attack that can take more than 15% of the hero's life has a windup of at least 0.5 s with a visible pose and a sound. A boss attack that can take more than 30% has at least 0.8 s and a ground marker that shows its exact area. A dodge pressed when the tell starts must always be in time.
-- **Hits on mobs always read.** Every hit makes a normal mob flinch visibly (#24). The flinch is visual only: it never interrupts the mob's attack unless a Stagger or Stun status says so (#22).
+- **Hits on mobs always read.** Every hit makes a normal mob flinch visibly (#24). The flinch is visual only: it never interrupts the mob's attack unless a Stagger or Stun status says so (#22) or a Warrior's Leap lands beside it (spec 0006).
 - **Kills feel big.** Overkill hits throw the body or burst it (approved gore direction). Diablo 3's designers note that exaggerated deaths were a big part of why its combat felt satisfying.
 - **Screen shake has a budget.** Shake only on heavy hits, the Leap landing and boss slams. Each shake is at most 6 px and dies out in 0.15 s, and overlapping shakes never add up past 8 px. The hero never shakes the screen with light attacks.
 - **The hero is always visible.** When a wall or tree hides the hero, an outline shows through.
@@ -155,7 +155,7 @@ Tempo (attack times, kill times, pack density), class skill lists and trees, gea
 
 - Project settings: physics ticks are 120 and physics interpolation is on. Pending #85: this check fails on `main` today and is added in the migration PR.
 - For attack, skill, dodge, move and facing: the state changes on the input tick or the next one.
-- Buffer: a press during recovery fires on the first legal tick; a press 18 ticks (60 Hz) / 36 ticks (120 Hz) before the first legal tick fires, and one 19 / 37 ticks before it never fires; two presses keep only the last; a buffered dodge isn't replaced by an attack press.
+- Buffer: a press during recovery fires on the first legal tick; a press 18 ticks (60 Hz) / 36 ticks (120 Hz) before the first legal tick fires, and one 19 / 37 ticks before it never fires; two presses keep only the last; a kept dodge isn't replaced by an attack press.
 - New move: a move press after a buffered attack press clears it and no attack starts; a move held from before the press keeps it and the attack fires on the first legal tick; press and new move on the same tick keep the press.
 - Same-tick priority: dodge, skill, attack and move pressed on one tick run the dodge.
 - Cancel matrix: one test per cell. A dodge cancelling a windup deals no damage, emits no `hit_landed` and refunds a skill's cooldown; a dodge read on the contact tick does the same, and one read a tick later cancels recovery after exactly one hit.

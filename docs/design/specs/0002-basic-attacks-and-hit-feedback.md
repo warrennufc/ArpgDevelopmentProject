@@ -34,6 +34,7 @@ Each class's basic attack for its Alpha weapon (Warrior two-handed axe, Ranger b
 - Crit: base 5% chance, 150% damage, larger yellow number. Crit and secondary stats come from #7 and #18 later.
 - Each attack that lands at least one hit takes 0.25 s off every skill cooldown, once per attack however many targets it hits.
 - Knockback pushes the target directly away from the hero; it never pulls and never pushes through walls. A dead target is not knocked back; it plays its death reaction (#24).
+- **A wind-up holds its ground** (PROPOSED; built in PR #210). A hit on a normal mob during its attack wind-up still flashes, sounds and rocks it, but does not interrupt the attack and does not push the mob. Outside a wind-up, knockback works as above. Only Stagger, Stun, Freeze, death or a Warrior's Leap landing (spec 0006) stops an attack. Without this rule a hero who stands still and holds attack is never hit by one or three chasers, because every swing breaks every wind-up; M decided on 2026-12-26 that standing still must be punished.
 
 **Projectiles.** Fly straight and level at chest height (1.2 m) from the weapon socket toward the aim point, continuing past it to max range. An arrow stops on the first enemy it touches and disappears at max range. A staff bolt bursts on the first enemy or at max range; the burst hits every enemy in its radius, and the struck enemy takes only the full hit, not both.
 
@@ -65,7 +66,7 @@ Values live in one `AttackData` resource per attack in `data/skills/`, which is 
 
 Why these numbers: range does not enter DPS, so cutting the axe from 3.0 m to 2.5 m leaves every DPS figure unchanged; the Warrior makes up the 0.5 m with melee magnetism (reach + 2.0 m, spec 0004 §2). The Warrior trades a slower swing for the highest single-target DPS and hits everything in its arc, because it must stand in melee. The Ranger's DPS is close behind at a safe range. The Mage hits the hardest groups (the burst) and has the lowest single-target DPS. Balance is tuned against the test mobs in #6; a standard test mob should take about 4 s of basic attacks to kill alone.
 
-**Time to kill, PLACEHOLDER (#6 sets the chaser's life, #67 the timings).** The chaser has no life value yet, so this table shows the 4 s target at an assumed 80 life, and at 100 life to show how sensitive it is. Time to kill = (hits − 1) × total + windup, with hits = ceil(life / damage), no crits and every hit landing. Spec #6 picks the life value so all three classes land between 3.5 and 5 s. With these damage numbers that window is **73 to 84 life**: below 73 the axe kills in 3 hits (2.95 s), and from 85 the staff needs 8 hits (7 × 0.70 + 0.32 = 5.22 s). At 100 life the staff misses 5 s by 0.92 s.
+**Time to kill, PLACEHOLDER (#6 sets the chaser's life, #67 the timings).** The chaser has no life value yet, so this table shows the 4 s target at an assumed 80 life, and at 100 life to show how sensitive it is. Time to kill = (hits − 1) × total + windup, with hits = ceil(life / damage), no crits and every hit landing. Spec #6 picks the life value so all three classes land between 3.5 and 5 s. With these damage numbers that window is **73 to 84 life**: below 73 the axe kills in 4 hits (2.95 s), and from 85 the staff needs 8 hits (7 × 0.70 + 0.32 = 5.22 s). At 100 life the staff misses 5 s by 0.92 s.
 
 | Test mob life | Warrior axe (18) | Ranger bow (13) | Mage staff (12) |
 | --- | --- | --- | --- |
@@ -91,6 +92,7 @@ The second weapon sets (one-hand + shield, daggers, wand + focus), skills (#5), 
 - An arrow stops at the first enemy; a bolt bursts at max range when it hits nothing; the struck enemy is not hit twice by its own burst.
 - One landed attack takes exactly 0.25 s off a skill cooldown, also when it hits five targets; a miss takes nothing.
 - No tick pauses on hit (`Engine.time_scale` stays 1.0, physics ticks keep advancing).
+- A hero stands still and holds the axe attack for 30 s on one, then three, chasers that cannot die. Each chaser lands at least 75% of the blows it lands on a hero who does nothing (measured: 17 of 21, 81%; `test_standing_still.gd`).
 
 **Which issue covers each test line.** Gameplay PR #44 (first slice of #11) covers phases and tick timing, holding, the buffered press, the 0.3 s buffer (#68), dodge and move cancels, the new-move rule and `Engine.time_scale`. Still open, so QA checks them in later PRs:
 
