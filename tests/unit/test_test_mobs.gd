@@ -25,6 +25,7 @@ func after_each() -> void:
 
 
 func _spawn(path: String, at: Vector3) -> Node3D:
+	# security-ok: gd-dynamic-load callers pass res:// scene constants only
 	var node: Node3D = load(path).instantiate()
 	arena.add_child(node)
 	node.global_position = at
