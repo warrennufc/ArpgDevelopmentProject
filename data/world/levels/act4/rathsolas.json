@@ -1,0 +1,1842 @@
+{
+ "_doc": "Rathsolas (Act 4, zone 1) layout: one way through (README 'One way through'): the old road through the burned camp, the gate or the breach (a fork that rejoins on the High Street), the market square, Butter Slip and the alchemists' yard, Abbey Street, the cathedral close, the bell yard and the star-glass crater. Plan coordinates in metres: x east, y north. In Godot a plan point (x, y) at height h is Vector3(x, h, -y). Path points are [x, y, height, width]. Edited by hand; tools/world/levels/build_zone.gd with the city dresser (tools/world/levels/dress_city.gd) turns it into scenes/zones/act4/rathsolas.tscn, and docs/world/levels/act4/rathsolas/plan.md explains every feature.",
+ "id": "act4_rathsolas",
+ "display_name": "Rathsolas",
+ "act": 4,
+ "bounds": [
+  -10,
+  -20,
+  300,
+  290
+ ],
+ "cell": 1.0,
+ "seed": 4101,
+ "climate": "res://data/climate/ruined_city.tres",
+ "dresser": "res://tools/world/levels/dress_city.gd",
+ "bank": {
+  "rise": 0.45,
+  "max": 1.1
+ },
+ "paths": [
+  {
+   "name": "old_road",
+   "main": true,
+   "points": [
+    [
+     40,
+     6,
+     3.2,
+     7
+    ],
+    [
+     44,
+     20,
+     2.8,
+     7
+    ],
+    [
+     48,
+     28,
+     2.5,
+     7
+    ]
+   ]
+  },
+  {
+   "name": "camp_road",
+   "main": true,
+   "points": [
+    [
+     58,
+     40,
+     2.0,
+     7
+    ],
+    [
+     66,
+     44,
+     1.8,
+     7
+    ]
+   ]
+  },
+  {
+   "name": "gibbet_road",
+   "main": true,
+   "points": [
+    [
+     92,
+     56,
+     1.0,
+     7
+    ],
+    [
+     100,
+     63,
+     0.7,
+     7
+    ],
+    [
+     106,
+     69,
+     0.5,
+     8
+    ]
+   ]
+  },
+  {
+   "name": "causeway",
+   "main": true,
+   "points": [
+    [
+     110,
+     72,
+     0.5,
+     7
+    ],
+    [
+     112,
+     80,
+     0.5,
+     5
+    ],
+    [
+     112,
+     90,
+     0.5,
+     5
+    ],
+    [
+     112,
+     96,
+     0.6,
+     4.2
+    ]
+   ]
+  },
+  {
+   "name": "gate_passage",
+   "main": true,
+   "points": [
+    [
+     112,
+     96,
+     0.6,
+     3.2
+    ],
+    [
+     112,
+     104,
+     0.6,
+     3.2
+    ]
+   ]
+  },
+  {
+   "name": "high_street",
+   "main": true,
+   "points": [
+    [
+     112,
+     104,
+     0.6,
+     7
+    ],
+    [
+     116,
+     120,
+     0.8,
+     9
+    ],
+    [
+     124,
+     138,
+     1.2,
+     9
+    ],
+    [
+     134,
+     158,
+     1.8,
+     9
+    ],
+    [
+     144,
+     176,
+     2.4,
+     9
+    ]
+   ]
+  },
+  {
+   "name": "fosse_bank",
+   "main": false,
+   "points": [
+    [
+     110,
+     72,
+     0.5,
+     7
+    ],
+    [
+     120,
+     75,
+     0.45,
+     7
+    ],
+    [
+     128,
+     75,
+     0.4,
+     7
+    ]
+   ]
+  },
+  {
+   "name": "breach",
+   "main": false,
+   "points": [
+    [
+     139,
+     78,
+     0.4,
+     7
+    ],
+    [
+     140,
+     85,
+     0.9,
+     7
+    ],
+    [
+     140,
+     93,
+     1.8,
+     6
+    ],
+    [
+     140,
+     102,
+     1.6,
+     6
+    ],
+    [
+     140,
+     110,
+     1.0,
+     6
+    ]
+   ]
+  },
+  {
+   "name": "tanners_lane",
+   "main": false,
+   "points": [
+    [
+     140,
+     110,
+     1.0,
+     6
+    ],
+    [
+     144,
+     124,
+     1.2,
+     6
+    ],
+    [
+     144,
+     138,
+     1.5,
+     6
+    ],
+    [
+     137,
+     153,
+     1.8,
+     6
+    ]
+   ]
+  },
+  {
+   "name": "butter_slip",
+   "main": true,
+   "points": [
+    [
+     138,
+     198,
+     2.6,
+     4
+    ],
+    [
+     127,
+     202,
+     2.4,
+     2.8
+    ],
+    [
+     118,
+     206,
+     2.3,
+     2.6
+    ],
+    [
+     110,
+     213,
+     2.1,
+     3.5
+    ]
+   ]
+  },
+  {
+   "name": "abbey_street",
+   "main": true,
+   "points": [
+    [
+     113,
+     225,
+     2.2,
+     6
+    ],
+    [
+     128,
+     230,
+     2.6,
+     6
+    ],
+    [
+     150,
+     234,
+     3.0,
+     7
+    ],
+    [
+     172,
+     238,
+     3.3,
+     7
+    ],
+    [
+     191,
+     243,
+     3.5,
+     7
+    ]
+   ]
+  },
+  {
+   "name": "bell_lane",
+   "main": true,
+   "points": [
+    [
+     213,
+     240,
+     3.3,
+     6
+    ],
+    [
+     220,
+     233,
+     3.0,
+     6
+    ]
+   ]
+  },
+  {
+   "name": "glass_road",
+   "main": true,
+   "points": [
+    [
+     233,
+     230,
+     2.6,
+     6
+    ],
+    [
+     239,
+     237,
+     2.1,
+     6
+    ],
+    [
+     244,
+     244,
+     1.6,
+     6
+    ]
+   ]
+  },
+  {
+   "name": "crater_way_out",
+   "main": true,
+   "points": [
+    [
+     266,
+     258,
+     1.6,
+     6
+    ],
+    [
+     270,
+     261,
+     2.6,
+     5
+    ],
+    [
+     274,
+     264,
+     3.2,
+     5
+    ]
+   ]
+  }
+ ],
+ "clearings": [
+  {
+   "name": "road_rise",
+   "center": [
+    40,
+    10
+   ],
+   "radii": [
+    9,
+    7
+   ],
+   "height": 3.2
+  },
+  {
+   "name": "burned_camp",
+   "center": [
+    52,
+    36
+   ],
+   "radii": [
+    10,
+    8
+   ],
+   "height": 2.2
+  },
+  {
+   "name": "gallows_field",
+   "center": [
+    80,
+    49
+   ],
+   "radii": [
+    14,
+    10
+   ],
+   "height": 1.4
+  },
+  {
+   "name": "causeway_foot",
+   "center": [
+    108,
+    70
+   ],
+   "radii": [
+    10,
+    6
+   ],
+   "height": 0.5
+  },
+  {
+   "name": "breach_field",
+   "center": [
+    134,
+    75
+   ],
+   "radii": [
+    8,
+    6
+   ],
+   "height": 0.4
+  },
+  {
+   "name": "gate_yard",
+   "center": [
+    114,
+    114
+   ],
+   "radii": [
+    11,
+    8
+   ],
+   "height": 0.7
+  },
+  {
+   "name": "market_square",
+   "center": [
+    150,
+    192
+   ],
+   "radii": [
+    12.8,
+    13.5
+   ],
+   "height": 2.6
+  },
+  {
+   "name": "alchemists_yard",
+   "center": [
+    104,
+    220
+   ],
+   "radii": [
+    10,
+    8
+   ],
+   "height": 2.1
+  },
+  {
+   "name": "cathedral_close",
+   "center": [
+    204,
+    244
+   ],
+   "radii": [
+    14,
+    10
+   ],
+   "height": 3.5
+  },
+  {
+   "name": "bell_yard",
+   "center": [
+    226,
+    224
+   ],
+   "radii": [
+    12,
+    10
+   ],
+   "height": 2.8
+  },
+  {
+   "name": "star_glass_crater",
+   "center": [
+    252,
+    254
+   ],
+   "radii": [
+    18,
+    14
+   ],
+   "height": 1.2
+  }
+ ],
+ "pools": [
+  {
+   "name": "fosse_west",
+   "circles": [
+    [
+     30,
+     87,
+     4.6
+    ],
+    [
+     36,
+     87,
+     4.6
+    ],
+    [
+     42,
+     87,
+     4.6
+    ],
+    [
+     48,
+     87,
+     4.6
+    ],
+    [
+     54,
+     87,
+     4.6
+    ],
+    [
+     60,
+     87,
+     4.6
+    ],
+    [
+     66,
+     87,
+     4.6
+    ],
+    [
+     72,
+     87,
+     4.6
+    ],
+    [
+     78,
+     87,
+     4.6
+    ],
+    [
+     84,
+     87,
+     4.6
+    ],
+    [
+     90,
+     87,
+     4.6
+    ],
+    [
+     96,
+     87,
+     4.6
+    ],
+    [
+     102,
+     87,
+     4.6
+    ]
+   ]
+  },
+  {
+   "name": "fosse_mid",
+   "circles": [
+    [
+     120,
+     87,
+     4.6
+    ],
+    [
+     126,
+     87,
+     4.6
+    ]
+   ]
+  },
+  {
+   "name": "fosse_east",
+   "circles": [
+    [
+     150,
+     87,
+     4.6
+    ],
+    [
+     156,
+     87,
+     4.6
+    ],
+    [
+     162,
+     87,
+     4.6
+    ],
+    [
+     168,
+     87,
+     4.6
+    ],
+    [
+     174,
+     87,
+     4.6
+    ],
+    [
+     180,
+     87,
+     4.6
+    ],
+    [
+     186,
+     87,
+     4.6
+    ],
+    [
+     192,
+     87,
+     4.6
+    ],
+    [
+     198,
+     87,
+     4.6
+    ],
+    [
+     204,
+     87,
+     4.6
+    ],
+    [
+     210,
+     87,
+     4.6
+    ],
+    [
+     216,
+     87,
+     4.6
+    ],
+    [
+     222,
+     87,
+     4.6
+    ],
+    [
+     228,
+     87,
+     4.6
+    ],
+    [
+     234,
+     87,
+     4.6
+    ],
+    [
+     240,
+     87,
+     4.6
+    ],
+    [
+     246,
+     87,
+     4.6
+    ],
+    [
+     252,
+     87,
+     4.6
+    ],
+    [
+     258,
+     87,
+     4.6
+    ],
+    [
+     264,
+     87,
+     4.6
+    ],
+    [
+     270,
+     87,
+     4.6
+    ],
+    [
+     276,
+     87,
+     4.6
+    ],
+    [
+     282,
+     87,
+     4.6
+    ],
+    [
+     288,
+     87,
+     4.6
+    ]
+   ]
+  }
+ ],
+ "togher": [],
+ "markers": {
+  "entrance": [
+   40,
+   4
+  ],
+  "player_spawn": [
+   40,
+   9
+  ],
+  "waypoint": [
+   154,
+   182
+  ],
+  "exit": [
+   273,
+   263
+  ],
+  "exit_next_zone": "act4_hospice_last_lantern"
+ },
+ "chokepoints": [
+  {
+   "pos": [
+    112,
+    100
+   ],
+   "label": "gate passage 3.2 m"
+  },
+  {
+   "pos": [
+    121,
+    204
+   ],
+   "label": "butter slip 2.6 m"
+  },
+  {
+   "pos": [
+    112,
+    85
+   ],
+   "label": "causeway 5 m"
+  },
+  {
+   "pos": [
+    140,
+    95
+   ],
+   "label": "breach rubble 6 m"
+  }
+ ],
+ "packs": [
+  {
+   "id": "p01_road_hounds",
+   "pos": [
+    45,
+    22
+   ],
+   "roster": "ash_hound",
+   "count": 3,
+   "tier": "normal",
+   "radius": 2.5
+  },
+  {
+   "id": "p02_gallows_field",
+   "pos": [
+    82,
+    49
+   ],
+   "roster": "ash_wretch",
+   "count": 7,
+   "tier": "normal",
+   "radius": 4
+  },
+  {
+   "id": "p03_burned_camp",
+   "pos": [
+    53,
+    36
+   ],
+   "roster": "ash_wretch+ash_hound",
+   "count": 5,
+   "tier": "rare",
+   "radius": 3
+  },
+  {
+   "id": "p04_causeway_foot",
+   "pos": [
+    104,
+    69
+   ],
+   "roster": "ash_wretch",
+   "count": 6,
+   "tier": "normal",
+   "radius": 3.5
+  },
+  {
+   "id": "p05_fosse_bank",
+   "pos": [
+    122,
+    75
+   ],
+   "roster": "ash_wretch",
+   "count": 4,
+   "tier": "normal",
+   "radius": 2.5
+  },
+  {
+   "id": "p06_breach_rats",
+   "pos": [
+    140,
+    95
+   ],
+   "roster": "gutter_rats",
+   "count": 6,
+   "tier": "ambusher",
+   "radius": 2.5
+  },
+  {
+   "id": "p07_gate_yard",
+   "pos": [
+    115,
+    114
+   ],
+   "roster": "ash_hound+ash_wretch",
+   "count": 6,
+   "tier": "normal",
+   "radius": 4
+  },
+  {
+   "id": "p08_high_street_low",
+   "pos": [
+    121,
+    132
+   ],
+   "roster": "ash_wretch",
+   "count": 6,
+   "tier": "normal",
+   "radius": 3.5
+  },
+  {
+   "id": "p09_tanners_lane",
+   "pos": [
+    144,
+    130
+   ],
+   "roster": "gutter_rats",
+   "count": 5,
+   "tier": "ambusher",
+   "radius": 2
+  },
+  {
+   "id": "p10_high_street_up",
+   "pos": [
+    138,
+    165
+   ],
+   "roster": "glass_alchemist+ash_wretch",
+   "count": 5,
+   "tier": "normal",
+   "radius": 3
+  },
+  {
+   "id": "p11_square_dullahan",
+   "pos": [
+    143,
+    192
+   ],
+   "roster": "dullahan",
+   "count": 1,
+   "tier": "elite",
+   "radius": 0
+  },
+  {
+   "id": "p12_tholsel_arcade",
+   "pos": [
+    155,
+    201
+   ],
+   "roster": "bean_si+ash_wretch",
+   "count": 5,
+   "tier": "normal",
+   "radius": 3
+  },
+  {
+   "id": "p13_butter_slip",
+   "pos": [
+    118,
+    206
+   ],
+   "roster": "gutter_rats",
+   "count": 5,
+   "tier": "ambusher",
+   "radius": 1.5
+  },
+  {
+   "id": "p14_alchemists_yard",
+   "pos": [
+    104,
+    220
+   ],
+   "roster": "glass_alchemist",
+   "count": 3,
+   "tier": "rare",
+   "radius": 3
+  },
+  {
+   "id": "p15_abbey_street_upper",
+   "pos": [
+    172,
+    238
+   ],
+   "roster": "ash_wretch",
+   "count": 6,
+   "tier": "normal",
+   "radius": 3
+  },
+  {
+   "id": "p16_bell_yard",
+   "pos": [
+    226,
+    223
+   ],
+   "roster": "bell_carrier+ash_wretch",
+   "count": 5,
+   "tier": "elite",
+   "radius": 4
+  },
+  {
+   "id": "p17_abbey_street",
+   "pos": [
+    134,
+    231
+   ],
+   "roster": "ash_hound",
+   "count": 4,
+   "tier": "normal",
+   "radius": 3
+  },
+  {
+   "id": "p18_cathedral_close",
+   "pos": [
+    205,
+    244
+   ],
+   "roster": "bean_si+ash_wretch",
+   "count": 6,
+   "tier": "normal",
+   "radius": 4
+  },
+  {
+   "id": "p19_glass_road",
+   "pos": [
+    239,
+    237
+   ],
+   "roster": "gutter_rats",
+   "count": 5,
+   "tier": "ambusher",
+   "radius": 2
+  },
+  {
+   "id": "p20_crater_shardbound",
+   "pos": [
+    255,
+    252
+   ],
+   "roster": "shardbound+gutter_rats",
+   "count": 5,
+   "tier": "elite",
+   "radius": 5
+  },
+  {
+   "id": "p21_lantern_moths",
+   "pos": [
+    244,
+    262
+   ],
+   "roster": "lantern_moths",
+   "count": 6,
+   "tier": "neutral",
+   "radius": 3
+  },
+  {
+   "id": "p22_abbey_street_mid",
+   "pos": [
+    153,
+    234
+   ],
+   "roster": "glass_alchemist+ash_wretch",
+   "count": 4,
+   "tier": "normal",
+   "radius": 3
+  }
+ ],
+ "landmarks": [
+  {
+   "id": "road_cross",
+   "pos": [
+    49,
+    16
+   ],
+   "kind": "wayside_cross",
+   "note": "leaning high cross where the old road comes off the rise (approach pack, 01)"
+  },
+  {
+   "id": "dropped_cart",
+   "pos": [
+    74,
+    45
+   ],
+   "kind": "cart",
+   "note": "pack 02: cart dropped on its axle, its load burned to embers",
+   "block": 2.2
+  },
+  {
+   "id": "biers",
+   "pos": [
+    86,
+    44
+   ],
+   "kind": "biers",
+   "note": "pack 02: two shrouded dead on a door used as a bier"
+  },
+  {
+   "id": "gibbet",
+   "pos": [
+    90,
+    64
+   ],
+   "kind": "gibbet",
+   "note": "gibbet with an iron cage and bones beside the road past the gallows field"
+  },
+  {
+   "id": "burned_camp",
+   "pos": [
+    50,
+    38
+   ],
+   "kind": "burned_camp",
+   "note": "pack 03 (rare): refugees' camp burned out across the old road, embers still alive; the road runs through it"
+  },
+  {
+   "id": "barbican",
+   "pos": [
+    112,
+    98
+   ],
+   "kind": "barbican",
+   "note": "the gate: two drum towers, east top broken, portcullis jammed half up, 3.2 m passage"
+  },
+  {
+   "id": "breach",
+   "pos": [
+    140,
+    100
+   ],
+   "kind": "breach",
+   "note": "pack 06: the curtain broken through, a rubble mound filling the fosse; the second way in, a fork that rejoins the High Street by Tanners' Lane"
+  },
+  {
+   "id": "street_stall_low",
+   "pos": [
+    113,
+    128
+   ],
+   "kind": "stall",
+   "note": "madder-awning stall left standing on the High Street",
+   "block": 1.6
+  },
+  {
+   "id": "street_stall_up",
+   "pos": [
+    140,
+    159
+   ],
+   "kind": "stall",
+   "note": "woad-awning stall, the alchemists' pack stands behind it",
+   "block": 1.6
+  },
+  {
+   "id": "market_cross",
+   "pos": [
+    148,
+    196
+   ],
+   "kind": "market_cross",
+   "note": "stepped market cross with votive candles; cover against the Dullahan's charge",
+   "block": 2.8
+  },
+  {
+   "id": "tholsel",
+   "pos": [
+    150,
+    214
+   ],
+   "kind": "tholsel",
+   "note": "tholsel arcade on the square's north side, fire in the arcade, Bean Si above"
+  },
+  {
+   "id": "town_well",
+   "pos": [
+    161,
+    199
+   ],
+   "kind": "well",
+   "note": "windlass well",
+   "block": 1.5
+  },
+  {
+   "id": "pillory",
+   "pos": [
+    138,
+    199
+   ],
+   "kind": "pillory",
+   "note": "pillory by the cross",
+   "block": 0.9
+  },
+  {
+   "id": "square_stall_west",
+   "pos": [
+    139,
+    186
+   ],
+   "kind": "stall",
+   "note": "square stall",
+   "block": 1.6
+  },
+  {
+   "id": "square_stall_smashed",
+   "pos": [
+    160,
+    188
+   ],
+   "kind": "stall_smashed",
+   "note": "stall smashed by the death coach"
+  },
+  {
+   "id": "brazier",
+   "pos": [
+    146,
+    181
+   ],
+   "kind": "brazier",
+   "note": "brazier still burning by the waypoint",
+   "block": 0.6
+  },
+  {
+   "id": "butter_slip",
+   "pos": [
+    121,
+    204
+   ],
+   "kind": "slip",
+   "note": "pack 13: the narrow slip west off the square, the only way on (Abbey Street's mouth is burned in); Gutter Rats pour from it"
+  },
+  {
+   "id": "alchemists_hall",
+   "pos": [
+    104,
+    233
+   ],
+   "kind": "alchemists_hall",
+   "note": "pack 14 (rare): Solasi alchemists' hall, spilled stills and crucibles in the yard; the route passes its door"
+  },
+  {
+   "id": "bell_tower_ruin",
+   "pos": [
+    228,
+    243
+   ],
+   "kind": "bell_tower_ruin",
+   "note": "pack 16 (elite): the bell tower fell; its stump stands at the back of the yard between Bell Lane and the glass road, and the Bell-carrier holds the way from the close to the crater"
+  },
+  {
+   "id": "fallen_bell",
+   "pos": [
+    221,
+    226
+   ],
+   "kind": "fallen_bell",
+   "note": "cracked bell lying in the yard, cover",
+   "block": 1.6
+  },
+  {
+   "id": "round_tower",
+   "pos": [
+    182,
+    252
+   ],
+   "kind": "round_tower",
+   "note": "round tower with a conical cap, seen from the square"
+  },
+  {
+   "id": "cathedral",
+   "pos": [
+    204,
+    262
+   ],
+   "kind": "cathedral",
+   "note": "pack 18: roofless cathedral, lancet front and crossing tower, north of the close"
+  },
+  {
+   "id": "graveyard",
+   "pos": [
+    200,
+    246
+   ],
+   "kind": "graveyard",
+   "note": "grave slabs in the close"
+  },
+  {
+   "id": "star_glass_heart",
+   "pos": [
+    256,
+    276
+   ],
+   "kind": "star_glass_mass",
+   "note": "the star-glass grown where the star fell; the act's landmark, seen from everywhere"
+  },
+  {
+   "id": "crater_shards",
+   "pos": [
+    253,
+    253
+   ],
+   "kind": "shard_field",
+   "note": "pack 20 (elite): Shardbound's shard field on the crater floor"
+  },
+  {
+   "id": "tholsel_splinters",
+   "pos": [
+    163,
+    207
+   ],
+   "kind": "splinters",
+   "note": "splinters breaking up through the setts by the tholsel, lantern moths"
+  },
+  {
+   "id": "lane_splinters",
+   "pos": [
+    146,
+    133
+   ],
+   "kind": "splinters",
+   "note": "splinters in Tanners' Lane, Gutter Rats' rubble"
+  },
+  {
+   "id": "close_splinters",
+   "pos": [
+    214,
+    236
+   ],
+   "kind": "splinters",
+   "note": "the splinters thicken past the close, toward the bell yard and the crater"
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    74,
+    45.5
+   ],
+   "height": 0.4,
+   "color": [
+    1.0,
+    0.45,
+    0.18
+   ],
+   "energy": 1.4,
+   "range": 6,
+   "why": "cart embers"
+  },
+  {
+   "pos": [
+    50,
+    38
+   ],
+   "height": 0.4,
+   "color": [
+    1.0,
+    0.45,
+    0.18
+   ],
+   "energy": 1.6,
+   "range": 7,
+   "why": "camp embers"
+  },
+  {
+   "pos": [
+    106,
+    124
+   ],
+   "height": 2.5,
+   "color": [
+    1.0,
+    0.42,
+    0.16
+   ],
+   "energy": 3.0,
+   "range": 15,
+   "why": "house fire, High Street west"
+  },
+  {
+   "pos": [
+    133,
+    128
+   ],
+   "height": 2.5,
+   "color": [
+    1.0,
+    0.42,
+    0.16
+   ],
+   "energy": 1.95,
+   "range": 15,
+   "why": "house fire, High Street east"
+  },
+  {
+   "pos": [
+    129,
+    169
+   ],
+   "height": 2.5,
+   "color": [
+    1.0,
+    0.42,
+    0.16
+   ],
+   "energy": 1.95,
+   "range": 15,
+   "why": "house fire, High Street top"
+  },
+  {
+   "pos": [
+    172,
+    182
+   ],
+   "height": 2.5,
+   "color": [
+    1.0,
+    0.42,
+    0.16
+   ],
+   "energy": 1.95,
+   "range": 15,
+   "why": "house fire, square east"
+  },
+  {
+   "pos": [
+    154,
+    118
+   ],
+   "height": 2.5,
+   "color": [
+    1.0,
+    0.42,
+    0.16
+   ],
+   "energy": 2.4,
+   "range": 15,
+   "why": "house fire seen through the breach"
+  },
+  {
+   "pos": [
+    166,
+    226
+   ],
+   "height": 2.5,
+   "color": [
+    1.0,
+    0.42,
+    0.16
+   ],
+   "energy": 1.95,
+   "range": 15,
+   "why": "house fire, Abbey Street"
+  },
+  {
+   "pos": [
+    146,
+    181
+   ],
+   "height": 1.2,
+   "color": [
+    1.0,
+    0.5,
+    0.2
+   ],
+   "energy": 2.4,
+   "range": 10,
+   "why": "brazier fire"
+  },
+  {
+   "pos": [
+    146,
+    210
+   ],
+   "height": 1.0,
+   "color": [
+    1.0,
+    0.45,
+    0.18
+   ],
+   "energy": 1.6,
+   "range": 8,
+   "why": "fire in the tholsel arcade"
+  },
+  {
+   "pos": [
+    148,
+    196
+   ],
+   "height": 1.0,
+   "color": [
+    1.0,
+    0.62,
+    0.32
+   ],
+   "energy": 0.8,
+   "range": 4,
+   "why": "votive candles"
+  },
+  {
+   "pos": [
+    256,
+    272
+   ],
+   "height": 9.0,
+   "color": [
+    0.6,
+    0.74,
+    1.0
+   ],
+   "energy": 3.2,
+   "range": 32,
+   "why": "star-glass glow"
+  },
+  {
+   "pos": [
+    112,
+    103
+   ],
+   "height": 2.5,
+   "color": [
+    0.6,
+    0.72,
+    1.0
+   ],
+   "energy": 1.0,
+   "range": 8,
+   "why": "star-glass light through the gate passage"
+  },
+  {
+   "pos": [
+    253,
+    253
+   ],
+   "height": 1.5,
+   "color": [
+    0.62,
+    0.76,
+    1.0
+   ],
+   "energy": 1.4,
+   "range": 14,
+   "why": "star-glass shard field"
+  },
+  {
+   "pos": [
+    154,
+    185.4
+   ],
+   "height": 1.6,
+   "color": [
+    1.0,
+    0.6,
+    0.3
+   ],
+   "energy": 1.4,
+   "range": 7,
+   "why": "waypoint ember (PLACEHOLDER)"
+  }
+ ],
+ "city": {
+  "ash_fall": {
+   "p09_tanners_lane": 0.7,
+   "p14_alchemists_yard": 0.9,
+   "p16_bell_yard": 0.9,
+   "p19_glass_road": 0.6,
+   "p20_crater_shardbound": 0.8,
+   "p21_lantern_moths": 0.7
+  },
+  "town": [
+   64,
+   101,
+   288,
+   290
+  ],
+  "walls": [
+   {
+    "name": "south_curtain_w",
+    "points": [
+     [
+      30,
+      100
+     ],
+     [
+      106,
+      100
+     ]
+    ],
+    "height": 8.0,
+    "thickness": 2.4
+   },
+   {
+    "name": "south_curtain_m",
+    "points": [
+     [
+      118,
+      100
+     ],
+     [
+      134,
+      100
+     ]
+    ],
+    "height": 8.0,
+    "thickness": 2.4
+   },
+   {
+    "name": "south_curtain_e",
+    "points": [
+     [
+      146,
+      100
+     ],
+     [
+      288,
+      100
+     ]
+    ],
+    "height": 8.0,
+    "thickness": 2.4
+   },
+   {
+    "name": "west_curtain",
+    "points": [
+     [
+      64,
+      100
+     ],
+     [
+      64,
+      262
+     ]
+    ],
+    "height": 8.0,
+    "thickness": 2.4
+   },
+   {
+    "name": "east_curtain",
+    "points": [
+     [
+      288,
+      100
+     ],
+     [
+      288,
+      236
+     ]
+    ],
+    "height": 8.0,
+    "thickness": 2.4
+   }
+  ],
+  "towers": [
+   [
+    30,
+    100
+   ],
+   [
+    64,
+    100
+   ],
+   [
+    162,
+    100
+   ],
+   [
+    240,
+    100
+   ],
+   [
+    288,
+    100
+   ],
+   [
+    64,
+    160
+   ],
+   [
+    64,
+    220
+   ],
+   [
+    288,
+    170
+   ]
+  ],
+  "street_fires": [[44.6, 44.4, 1.0], [61.4, 29.2, 0.9], [94.0, 45.0, 0.9], [101.0, 78.6, 0.9], [101.5, 115.0, 1.1], [114.5, 131.25, 1.2], [132.25, 142.25, 1.0], [128.0, 159.0, 1.2], [144.0, 164.75, 1.0], [147.0, 118.75, 1.1], [136.75, 144.25, 0.9], [144.0, 108.0, 1.0], [164.25, 190.0, 1.3], [139.0, 178.75, 1.0], [124.75, 205.75, 0.9], [94.5, 214.75, 1.0], [113.75, 215.25, 0.9], [124.0, 224.5, 1.0], [143.75, 237.75, 1.2], [162.75, 231.5, 1.0], [184.5, 246.25, 1.1], [216.5, 250.75, 1.0], [213.25, 220.75, 1.1], [238.0, 219.0, 1.0]],
+  "keep_clear": [
+   [
+    112,
+    98,
+    9
+   ],
+   [
+    140,
+    100,
+    8
+   ],
+   [
+    150,
+    214,
+    10
+   ],
+   [
+    104,
+    233,
+    9
+   ],
+   [
+    228,
+    243,
+    7
+   ],
+   [
+    182,
+    252,
+    4
+   ],
+   [
+    204,
+    262,
+    20
+   ],
+   [
+    256,
+    276,
+    22
+   ]
+  ],
+  "paved_paths": [
+   "old_road",
+   "causeway",
+   "gate_passage"
+  ]
+ },
+ "plan_blocked_rgb": [
+  46,
+  40,
+  38
+ ],
+ "plan_legend": [
+  [
+   [
+    126,
+    110,
+    84
+   ],
+   "walkable ground (streets, squares, road)"
+  ],
+  [
+   [
+    46,
+    40,
+    38
+   ],
+   "house plots, rubble, fields (blocked)"
+  ],
+  [
+   [
+    20,
+    26,
+    40
+   ],
+   "wet fosse (blocked)"
+  ],
+  [
+   [
+    150,
+    146,
+    140
+   ],
+   "town wall and mural towers"
+  ]
+ ],
+ "obstacles": [
+  [
+   246,
+   258,
+   1.0
+  ],
+  [
+   260,
+   249,
+   1.1
+  ],
+  [
+   249,
+   247,
+   0.9
+  ],
+  [
+   263,
+   259,
+   1.0
+  ],
+  [
+   242,
+   252,
+   0.8
+  ]
+ ],
+ "preview_shots": [
+  [
+   "entrance",
+   41,
+   12
+  ],
+  [
+   "burned_camp",
+   52,
+   34
+  ],
+  [
+   "gallows_field",
+   80,
+   48
+  ],
+  [
+   "causeway_gate",
+   112,
+   84
+  ],
+  [
+   "breach",
+   140,
+   90
+  ],
+  [
+   "tanners_lane",
+   143,
+   128
+  ],
+  [
+   "high_street",
+   124,
+   140
+  ],
+  [
+   "market_square",
+   150,
+   190
+  ],
+  [
+   "butter_slip",
+   118,
+   206
+  ],
+  [
+   "alchemists_yard",
+   104,
+   219
+  ],
+  [
+   "abbey_street",
+   152,
+   234
+  ],
+  [
+   "cathedral_close",
+   202,
+   244
+  ],
+  [
+   "bell_yard",
+   225,
+   223
+  ],
+  [
+   "crater",
+   252,
+   252
+  ],
+  [
+   "exit",
+   268,
+   259
+  ]
+ ]
+}

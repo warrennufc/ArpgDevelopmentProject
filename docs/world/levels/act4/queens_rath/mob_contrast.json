@@ -1,0 +1,133 @@
+{
+  "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
+  "built_sha256": "104242e5cb88ddf9bd2abe963592c4c2bc49fefbb3d644e496305e1f019e709a",
+  "packs": {
+    "p01_causeway_hounds": {
+      "ground": 26.0,
+      "mobs": 15.2,
+      "shown": 0.67,
+      "step": 10.7
+    },
+    "p02_gate_court": {
+      "ground": 27.3,
+      "mobs": 15.2,
+      "shown": 0.71,
+      "step": 12.0
+    },
+    "p03_household_lane": {
+      "ground": 23.7,
+      "mobs": 15.4,
+      "shown": 0.65,
+      "step": 8.3
+    },
+    "p04_stable_lane": {
+      "ground": 28.2,
+      "mobs": 15.6,
+      "shown": 0.8,
+      "step": 12.6
+    },
+    "p05_coach_yard": {
+      "ground": 27.7,
+      "mobs": 18.5,
+      "shown": 0.62,
+      "step": 9.2
+    },
+    "p06_farriers_row": {
+      "ground": 27.5,
+      "mobs": 15.8,
+      "shown": 0.69,
+      "step": 11.8
+    },
+    "p07_kings_seat": {
+      "ground": 30.7,
+      "mobs": 15.7,
+      "shown": 0.84,
+      "step": 15.0
+    },
+    "p08_kings_seat_far": {
+      "ground": 28.4,
+      "mobs": 13.2,
+      "shown": 0.75,
+      "step": 15.2
+    },
+    "p09_vigil_lane": {
+      "ground": 28.4,
+      "mobs": 16.5,
+      "shown": 0.73,
+      "step": 11.9
+    },
+    "p10_beacon_moths": {
+      "ground": 24.6,
+      "mobs": 14.8,
+      "shown": 0.72,
+      "step": 9.9
+    },
+    "p11_beacon_lane": {
+      "ground": 26.4,
+      "mobs": 15.7,
+      "shown": 0.73,
+      "step": 10.8
+    },
+    "p12_kings_gate": {
+      "ground": 26.8,
+      "mobs": 18.1,
+      "shown": 0.69,
+      "step": 8.7
+    },
+    "p13_glass_garden": {
+      "ground": 34.7,
+      "mobs": 19.7,
+      "shown": 0.81,
+      "step": 15.0
+    },
+    "p14_pentice": {
+      "ground": 37.6,
+      "mobs": 20.6,
+      "shown": 0.8,
+      "step": 16.9
+    },
+    "p15_pentice_end": {
+      "ground": 35.0,
+      "mobs": 18.3,
+      "shown": 0.83,
+      "step": 16.7
+    },
+    "p16_kneeling_court": {
+      "ground": 27.1,
+      "mobs": 14.9,
+      "shown": 0.81,
+      "step": 12.2
+    },
+    "p17_lamplit_walk": {
+      "ground": 34.2,
+      "mobs": 19.2,
+      "shown": 0.75,
+      "step": 15.0
+    },
+    "p18_lamplit_walk_south": {
+      "ground": 34.6,
+      "mobs": 19.7,
+      "shown": 0.79,
+      "step": 14.9
+    },
+    "p19_guard_court": {
+      "ground": 32.5,
+      "mobs": 16.8,
+      "shown": 0.8,
+      "step": 15.7
+    },
+    "p20_throne_stair": {
+      "ground": 39.4,
+      "mobs": 17.8,
+      "shown": 0.88,
+      "step": 21.6
+    },
+    "p21_iseult": {
+      "ground": 44.2,
+      "mobs": 26.9,
+      "shown": 0.95,
+      "step": 17.2
+    }
+  },
+  "zone": "res://scenes/zones/act4/queens_rath.tscn"
+}

@@ -1,0 +1,285 @@
+extends "res://tests/test_case.gd"
+## Smoke test for the Doirewood zone (Act 3): it loads on its own, carries the
+## shared zone markers (docs/world/levels/README.md), and every marker the hero
+## or a pack needs sits on ground the hero can stand on and path across.
+
+const ZONE := "res://scenes/zones/act3/doirewood.tscn"
+const LAYOUT := "res://data/world/levels/act3/doirewood.json"
+const LOAD_REPORT := "res://docs/world/levels/act3/doirewood/draw_load.json"
+const CONTRAST_REPORT := "res://docs/world/levels/act3/doirewood/mob_contrast.json"
+
+
+func _load_zone() -> Node3D:
+	var scene: PackedScene = load(ZONE)
+	assert_not_null(scene, "zone scene should load")
+	var zone: Node3D = scene.instantiate()
+	tree.root.add_child(zone)
+	return zone
+
+
+func test_zone_has_shared_layout_and_markers() -> void:
+	var zone := _load_zone()
+	for path in [
+		"WorldEnvironment",
+		"Terrain",
+		"Collision/Ground",
+		"NavigationRegion3D",
+		"Markers/Entrance",
+		"Markers/PlayerSpawn",
+		"Markers/Waypoint",
+		"Markers/Exit",
+		"Markers/Packs",
+		"ClimateZone",
+	]:
+		assert_not_null(zone.get_node_or_null(path), "zone should have %s" % path)
+	assert_eq(zone.get_meta("zone_id", ""), "act3_doirewood")
+	var exit_marker := zone.get_node("Markers/Exit")
+	assert_eq(exit_marker.get_meta("next_zone", ""), "act3_kilfarrow")
+	assert_true(zone.get_node("Markers/Waypoint").get_meta("saves", false), "waypoint saves")
+	zone.free()
+
+
+func test_every_layout_pack_has_a_marker_with_roster() -> void:
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	var zone := _load_zone()
+	var packs := zone.get_node("Markers/Packs")
+	assert_eq(packs.get_child_count(), (layout["packs"] as Array).size(), "one marker per pack")
+	var mobs := 0
+	for p in layout["packs"]:
+		var marker := packs.get_node_or_null(String(p["id"]))
+		assert_not_null(marker, "pack marker %s" % p["id"])
+		if marker:
+			assert_true(marker.is_in_group("pack_spawn"), "%s in pack_spawn group" % p["id"])
+			assert_eq(marker.get_meta("roster", ""), p["roster"])
+			mobs += int(marker.get_meta("count", 0))
+	# M wants dangerous zones with room for a good number of packs.
+	assert_true(packs.get_child_count() >= 12, "at least 12 packs")
+	assert_true(mobs >= 60, "at least 60 mobs in the zone")
+	zone.free()
+
+
+func test_markers_stand_on_walkable_ground() -> void:
+	var zone := _load_zone()
+	await tree.physics_frame
+	await tree.physics_frame
+	var space := zone.get_world_3d().direct_space_state
+	var markers: Array[Node] = [
+		zone.get_node("Markers/Entrance"),
+		zone.get_node("Markers/PlayerSpawn"),
+		zone.get_node("Markers/Waypoint"),
+		zone.get_node("Markers/Exit"),
+	]
+	for m in zone.get_node("Markers/Packs").get_children():
+		if m.get_meta("tier", "") != "ambusher":  # waits in its pool
+			markers.append(m)
+	for m in markers:
+		var p: Vector3 = (m as Node3D).global_position
+		var q := PhysicsRayQueryParameters3D.create(
+			p + Vector3.UP * 30.0, p + Vector3.DOWN * 5.0, 1
+		)
+		var hit := space.intersect_ray(q)
+		assert_true(not hit.is_empty(), "%s should have ground under it" % m.name)
+		if not hit.is_empty():
+			assert_almost_eq(hit["position"].y, p.y, 0.6, "%s sits on the ground" % m.name)
+	zone.free()
+
+
+## The region joins the map a few iterations after it enters the tree, built in
+## the background: wait until the spawn has navmesh under it.
+func _nav_map_when_ready(zone: Node3D) -> RID:
+	var map := zone.get_world_3d().navigation_map
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	var on_mesh := Vector3.ZERO
+	for i in range(300):
+		await tree.physics_frame
+		if NavigationServer3D.map_get_iteration_id(map) > 0:
+			on_mesh = NavigationServer3D.map_get_closest_point(map, spawn)
+			if on_mesh != Vector3.ZERO:
+				break
+	assert_true(
+		on_mesh.distance_to(spawn) < 1.0, "spawn should be on the navmesh, got %s" % on_mesh
+	)
+	return map
+
+
+## Walking distance over the navmesh, or INF when the path stops short.
+func _walk(map: RID, from: Vector3, to: Vector3) -> float:
+	var path := NavigationServer3D.map_get_path(map, from, to, true)
+	if path.size() < 1:
+		return INF
+	var end := path[path.size() - 1]
+	if Vector2(end.x, end.z).distance_to(Vector2(to.x, to.z)) > 2.0:
+		return INF
+	var length := 0.0
+	for i in range(path.size() - 1):
+		length += path[i].distance_to(path[i + 1])
+	return length
+
+
+func test_navmesh_joins_entrance_waypoint_and_exit() -> void:
+	var zone := _load_zone()
+	var region := zone.get_node("NavigationRegion3D") as NavigationRegion3D
+	assert_not_null(region.navigation_mesh, "zone has a baked navmesh")
+	var map := await _nav_map_when_ready(zone)
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	for target_name in ["Markers/Waypoint", "Markers/Exit", "Markers/Packs/p17_elk_arena"]:
+		var target: Vector3 = zone.get_node(target_name).global_position
+		assert_true(_walk(map, spawn, target) < INF, "a path should reach %s" % target_name)
+	zone.free()
+
+
+func test_zone_is_one_way_through() -> void:
+	# M, 2026-12-21: linear, no backtracking. The same limits as "One way
+	# through" in docs/world/levels/README.md, measured on the built navmesh, so
+	# a dead end or a starved stretch turns CI red. Detour is how far a place
+	# lies off the shortest route, as one-way walking.
+	var zone := _load_zone()
+	var map := await _nav_map_when_ready(zone)
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	var exit_pos: Vector3 = zone.get_node("Markers/Exit").global_position
+	var route := _walk(map, spawn, exit_pos)
+	assert_true(route > 300.0 and route < INF, "route length %.0f m" % route)
+
+	var nav := (zone.get_node("NavigationRegion3D") as NavigationRegion3D).navigation_mesh
+	var verts := nav.get_vertices()
+	var worst := 0.0
+	var worst_at := Vector3.ZERO
+	for i in range(nav.get_polygon_count()):
+		var centre := Vector3.ZERO
+		var poly := nav.get_polygon(i)
+		for v in poly:
+			centre += verts[v] / poly.size()
+		var detour := (_walk(map, spawn, centre) + _walk(map, centre, exit_pos) - route) / 2.0
+		if detour > worst:
+			worst = detour
+			worst_at = centre
+	assert_true(worst <= 15.0, "dead end: %.1f m off the route at %s" % [worst, worst_at])
+
+	var along: Array[float] = []
+	var mobs := 0
+	for m in zone.get_node("Markers/Packs").get_children():
+		mobs += int(m.get_meta("count", 0))
+		if m.get_meta("tier", "") == "ambusher":  # waits in its pool, off the navmesh
+			continue
+		var at: Vector3 = (m as Node3D).global_position
+		var there := _walk(map, spawn, at)
+		var onward := _walk(map, at, exit_pos)
+		assert_true((there + onward - route) / 2.0 <= 15.0, "%s is off the route" % m.name)
+		along.append((there - onward + route) / 2.0)
+	along.sort()
+	assert_true(along[0] <= 60.0, "first pack %.0f m from the spawn" % along[0])
+	along.append(route)
+	for i in range(along.size() - 1):
+		var gap := along[i + 1] - along[i]
+		assert_true(gap <= 45.0, "%.0f m with no pack after %.0f m" % [gap, along[i]])
+	var density := 100.0 * mobs / route
+	assert_true(density >= 18.0 and density <= 40.0, "%.0f mobs per 100 m" % density)
+
+	var share := _walk(map, spawn, zone.get_node("Markers/Waypoint").global_position) / route
+	assert_true(share > 0.4 and share < 0.65, "waypoint %.0f%% along the route" % (share * 100))
+	zone.free()
+
+
+func test_tree_cutaway_uses_the_game_camera_distance() -> void:
+	# The foliage and bark shaders find the hero at the camera's look-at
+	# distance; if the camera moves back, the cutaway must move with it.
+	var rig: Node3D = (load("res://scripts/camera/isometric_camera.gd") as GDScript).new()
+	var distance: float = rig.get("distance")
+	rig.free()
+	var zone := _load_zone()
+	var checked := 0
+	for mmi in zone.get_node("Foliage").get_children():
+		var name := String(mmi.name)
+		if not (name.begins_with("Oak") or name.begins_with("Holly") or name.begins_with("Snag")):
+			continue
+		var mesh: Mesh = (mmi as MultiMeshInstance3D).multimesh.mesh
+		for i in range(mesh.get_surface_count()):
+			var m := mesh.surface_get_material(i) as ShaderMaterial
+			assert_not_null(m, "%s surface %d should use a cutaway shader" % [name, i])
+			if m:
+				assert_almost_eq(float(m.get_shader_parameter("focus_distance")), distance, 0.01)
+				checked += 1
+	assert_true(checked > 0, "tall foliage should carry the cutaway")
+	zone.free()
+
+
+func test_foliage_cover_report_meets_its_limits() -> void:
+	# tools/world/levels/foliage_cover.gd writes this report; re-run it after any
+	# rebuild of the zone. Every pack must be measured and under the limits.
+	var path := "res://docs/world/levels/act3/doirewood/foliage_cover.json"
+	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	assert_eq(report.get("zone", ""), "act3_doirewood")
+	assert_eq(
+		report.get("layout_sha256", ""),
+		FileAccess.get_sha256(LAYOUT),
+		"layout changed since the cover report: rebuild the zone and re-run foliage_cover.gd"
+	)
+	var limits: Dictionary = report["limits"]
+	var names := {}
+	for s in report["samples"]:
+		names[s["name"]] = true
+		for k in limits:
+			assert_true(
+				float(s["on"][k]) <= float(limits[k]),
+				"%s %s cover %.3f over limit %.3f" % [s["name"], k, s["on"][k], limits[k]]
+			)
+	var zone := _load_zone()
+	for m in zone.get_node("Markers/Packs").get_children():
+		assert_true(names.has(String(m.name)), "pack %s should be in the cover report" % m.name)
+	for n in ["Entrance", "Waypoint", "Exit"]:
+		assert_true(names.has(n), "%s should be in the cover report" % n)
+	zone.free()
+
+
+func test_every_togher_has_a_rushlight_and_clear_air() -> void:
+	# The toghers are the bog's chokepoints: each gets a motivated light and a
+	# cleared pocket in the mist so the walkable line reads (QA on PR 126).
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	var zone := _load_zone()
+	for t in layout["togher"]:
+		var light := zone.find_child("LampLight_%s" % t["name"], true, false)
+		assert_true(light is OmniLight3D, "%s should have a rushlight" % t["name"])
+		var clear := zone.find_child("MistClear_%s" % t["name"], true, false) as FogVolume
+		assert_not_null(clear, "%s should clear the mist over its deck" % t["name"])
+		if clear:
+			assert_true((clear.material as FogMaterial).density < 0.0, "mist clear subtracts")
+	zone.free()
+
+
+func test_trees_stand_off_the_floor_and_know_what_they_hide() -> void:
+	# The wood is dense because each tree carries the height above which it would
+	# cover walkable ground (the cutaway's INSTANCE_CUSTOM.x); a tree that lost it
+	# would stand in front of the fight. No trunk may stand where the hero walks.
+	var zone := _load_zone()
+	var map := await _nav_map_when_ready(zone)
+	var trees := 0
+	var carrying := 0
+	for node in zone.get_node("Foliage").get_children():
+		if not String(node.name).begins_with("Oak"):
+			continue
+		var mm := (node as MultiMeshInstance3D).multimesh
+		for i in range(mm.instance_count):
+			trees += 1
+			var at := mm.get_instance_transform(i).origin
+			var near := NavigationServer3D.map_get_closest_point(map, at)
+			var gap := Vector2(at.x - near.x, at.z - near.z).length()
+			assert_true(gap > 1.5, "%s trunk %.1f m from the floor at %s" % [node.name, gap, at])
+			if mm.use_custom_data and mm.get_instance_custom_data(i).r < 90.0:
+				carrying += 1
+	assert_true(trees > 400, "a wood, not a park: %d oaks" % trees)
+	assert_true(carrying > 100, "%d camera-side oaks carry a cutaway height" % carrying)
+	zone.free()
+
+
+func test_mobs_stand_out_at_every_pack() -> void:
+	# tools/world/levels/mob_contrast.gd writes the report; re-run it after a rebuild.
+	var zone := _load_zone()
+	var wrong := MobContrastReport.problems(CONTRAST_REPORT, zone)
+	assert_true(wrong.is_empty(), "\n".join(wrong))
+	zone.free()
+
+
+func test_the_zone_is_light_enough_to_draw() -> void:
+	# tools/world/levels/zone_load.gd writes the report; re-run it after a rebuild.
+	var wrong := ZoneLoadReport.problems(LOAD_REPORT, LAYOUT)
+	assert_true(wrong.is_empty(), "\n".join(wrong))

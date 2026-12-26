@@ -703,7 +703,6 @@
     "chest",
     "gloves",
     "boots",
-    "shield",
     "belt"
    ],
    "class": null,
@@ -963,11 +962,10 @@
     "chest",
     "gloves",
     "boots",
-    "shield",
     "focus"
    ],
    "class": null,
-   "note": "Local: boosts the base's own defence.",
+   "note": "Local: boosts the base's own defence. Not on the targe, which has none.",
    "tiers": [
     {
      "tier": 1,

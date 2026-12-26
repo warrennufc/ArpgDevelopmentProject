@@ -102,3 +102,35 @@ func test_base_names_fit_one_tooltip_line() -> void:
 		assert_true(base_name.split(" ").size() <= 4, base_name + " is over 4 words")
 		assert_false(names.has(base_name), "duplicate name " + base_name)
 		names[base_name] = true
+
+
+## M, 2026-12-26: the targe blocks hits and gives no Armor, base or mod.
+func test_targe_blocks_and_gives_no_armor() -> void:
+	var targes := 0
+	for base: Dictionary in load_json(BASES_PATH).get("bases", []):
+		if base["slot"] != "shield":
+			continue
+		targes += 1
+		assert_eq(base["implicit"].keys(), ["block_chance"], str(base["id"]))
+	assert_eq(targes, 10, "one targe per band")
+	for mod: Dictionary in load_json(MODS_PATH).get("mods", []):
+		if mod["id"] in ["armor_flat", "defence_pct"]:
+			assert_false("shield" in mod["slots"], "%s rolls on a targe" % mod["id"])
+
+
+## A rare has at least three mods, with at most three of each type.
+func test_every_slot_can_roll_a_rare() -> void:
+	var mods: Array = load_json(MODS_PATH).get("mods", [])
+	var slots := {}
+	for mod: Dictionary in mods:
+		for slot: String in mod["slots"]:
+			slots[slot] = true
+	assert_true(slots.size() > 0, "no slots")
+	for item_level: int in TIER_ITEM_LEVELS:
+		for slot: String in slots:
+			var count := {"prefix": 0, "suffix": 0}
+			for mod: Dictionary in mods:
+				if slot in mod["slots"] and mod["tiers"][0]["item_level"] <= item_level:
+					count[mod["type"]] += 1
+			var most := mini(count["prefix"], 3) + mini(count["suffix"], 3)
+			assert_true(most >= 3, "%s at item level %d: %d mods" % [slot, item_level, most])

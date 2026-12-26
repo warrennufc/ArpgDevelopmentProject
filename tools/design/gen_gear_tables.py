@@ -147,7 +147,7 @@ def weapon_damage(kind: str, band: int) -> tuple[int, int]:
 def weapon_implicit(kind: str, band: int) -> dict:
     imp = WEAPONS[kind]["implicit"]
     if imp == "block_chance":
-        return {"block_chance": 20 + band, "armor": armour_value("plate", "chest", band)}
+        return {"block_chance": 20 + band}  # Block only, no Armor (M, 2026-12-26)
     if imp == "mana_barrier":
         return {"mana_barrier": armour_value("runecloth", "chest", band), "spell_damage_pct": 5 + 2 * band}
     if imp == "spell_damage":
@@ -207,10 +207,10 @@ MODS = [
     ("weapon_damage_pct", "prefix", "#% increased Damage (this weapon)", WEAPON_SLOTS, (10, 19), (150, 164), 1, 10, None, "Local: multiplies the weapon's own damage."),
     ("spell_damage_pct", "prefix", "#% increased Spell Damage", ["staff", "wand", "focus", "amulet"], (8, 12), (90, 99), 1, 10, "mage", "Staff doubles these values (two hands)."),
     ("stamina", "prefix", "+# Stamina", ALL_ARMOUR + JEWEL, (2, 4), (24, 27), 1, 10, None, "1 Stamina = 5 life (Health component). Chest and shield get +1 tier on top."),
-    ("armor_flat", "prefix", "+# Armor", ["head", "chest", "gloves", "boots", "shield", "belt"], (3, 8), (190, 230), 1, 10, None, "Rolls on Plate and hybrids with Plate only."),
+    ("armor_flat", "prefix", "+# Armor", ["head", "chest", "gloves", "boots", "belt"], (3, 8), (190, 230), 1, 10, None, "Rolls on Plate and hybrids with Plate only."),
     ("dodge_flat", "prefix", "+# Dodge rating", ["head", "chest", "gloves", "boots", "belt"], (2, 5), (120, 145), 1, 10, None, "Rolls on Leather and hybrids with Leather only."),
     ("mana_barrier_flat", "prefix", "+# Mana Barrier", ["head", "chest", "gloves", "boots", "focus", "belt"], (2, 6), (140, 170), 1, 10, None, "Rolls on Cloth, focus and hybrids with Cloth only."),
-    ("defence_pct", "prefix", "#% increased Armor / Dodge / Mana Barrier (this item)", ALL_ARMOUR, (15, 26), (101, 110), 1, 8, None, "Local: boosts the base's own defence."),
+    ("defence_pct", "prefix", "#% increased Armor / Dodge / Mana Barrier (this item)", ARMOUR + ["focus"], (15, 26), (101, 110), 1, 8, None, "Local: boosts the base's own defence. Not on the targe, which has none."),
     ("skill_level", "prefix", "+# to Level of all [Tree] Skills", ["two_hand_axe", "one_hand_axe", "shield", "bow", "dagger", "staff", "wand", "focus", "amulet"], (1, 1), (2, 2), 6, 9, None,
      "Tree is one of your class's three trees. +1 from item level 45, +2 from 75. Amulet: rare only."),
     # Suffixes: attributes, resistances, utility.
