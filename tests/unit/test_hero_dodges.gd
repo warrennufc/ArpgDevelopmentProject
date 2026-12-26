@@ -92,6 +92,79 @@ func test_dash_and_blink_name_the_time_nothing_can_hit() -> void:
 	assert_almost_eq(blink[&"invulnerable_end"], 1.0 / 6.0, 0.001)
 
 
+func test_every_moment_of_a_dodge_falls_on_its_own_tick() -> void:
+	# Ticks from the press at 60 and 120 Hz, as listed for Gameplay on issue #17.
+	var expected := {
+		&"leap": {&"takeoff": [7, 14], &"land": [33, 66], &"free": [38, 76]},
+		&"dash": {&"invulnerable_end": [15, 30], &"free": [21, 41]},
+		&"blink":
+		{
+			&"vanish": [9, 18],
+			&"moved": [9, 18],
+			&"hidden": [9, 18],
+			&"appear": [10, 20],
+			&"invulnerable_end": [10, 20],
+			&"shown": [10, 20],
+			&"free": [16, 32],
+		},
+	}
+	for kind in KINDS:
+		for column in RATES.size():
+			var ticks := _ticks_of_moments(kind, RATES[column])
+			for moment: StringName in expected[kind]:
+				assert_eq(
+					ticks.get(moment, -1),
+					expected[kind][moment][column],
+					"%s %s at %d Hz" % [kind, moment, RATES[column]]
+				)
+
+
+func test_a_held_move_key_takes_over_on_the_tick_a_dodge_allows_it() -> void:
+	var expected := {&"leap": [38, 76], &"dash": [21, 41], &"blink": [16, 32]}
+	for kind in KINDS:
+		for column in RATES.size():
+			var run := Run.new(_clips(), CLIPS, _settings())
+			var inputs := LocomotionScenarios.Inputs.new()
+			inputs.move = Vector3.RIGHT
+			inputs.dodge = kind
+			var free := 0
+			for tick in range(1, 200):
+				run.capsule.drive(run.animator, inputs, 1.0 / RATES[column])
+				inputs.dodge = &""
+				if run.animator.dodge.can_cancel():
+					free = tick
+					break
+			var name := "%s at %d Hz" % [kind, RATES[column]]
+			assert_eq(free, expected[kind][column], name)
+			run.capsule.drive(run.animator, inputs, 1.0 / RATES[column])
+			assert_true(run.capsule.velocity.length() > 0.0, name + " does not set off")
+			run.free_scene()
+
+
+## The tick each moment of a dodge comes on, counted from 1. moved is when travel()
+## jumps, hidden and shown are when the body goes and returns, free is can_cancel().
+func _ticks_of_moments(kind: StringName, rate: int) -> Dictionary:
+	var dodge := HeroDodge.create(_clips(), kind, Vector3.RIGHT, 6.0)
+	var ticks := {}
+	var now := [0]
+	var note := func(moment: StringName) -> void:
+		assert_true(not ticks.has(moment), "%s %s came twice" % [kind, moment])
+		ticks[moment] = now[0]
+	dodge.reached.connect(note)
+	while not dodge.is_over():
+		now[0] += 1
+		dodge.advance(1.0 / rate)
+		if dodge.teleports() and not ticks.has(&"moved") and dodge.travel(dodge.seconds) > 0.0:
+			note.call(&"moved")
+		if dodge.is_hidden() and not ticks.has(&"hidden"):
+			note.call(&"hidden")
+		if ticks.has(&"hidden") and not dodge.is_hidden() and not ticks.has(&"shown"):
+			note.call(&"shown")
+		if dodge.can_cancel() and not ticks.has(&"free"):
+			note.call(&"free")
+	return ticks
+
+
 ## A run to the right with a dodge at a chosen moment. step picks the aim and the
 ## way out of the dodge; 0 is straight on.
 func _dodge_mid_stride(kind: StringName, rate: int, at: float, step: int) -> Run:
