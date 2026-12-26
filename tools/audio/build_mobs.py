@@ -171,7 +171,7 @@ def crab_tell(n, rng):
     """0 to 0.46 s down behind the hatch, to 0.80 s up with the claw open, then a held breath."""
     creak = pick([1, 2, 1], n)
     parts = [
-        lay(cut(wood("falling", n, [4, 2, 1])), -9, 0, 200, 3000, 0.8, 0.05, 0.05),
+        lay(cut(wood("falling", n, [4, 2, 1]), sharp=10.0), -9, 0, 200, 3000, 0.8, 0.05, 0.05),
         lay(cut(wood("squeak", creak, [2, 1])), -6, 0.06, 200, 3500, 0.55, 0.3, 0.08, 0.05),
         lay(cut("mw_wood_misc_01"), -7, 0.42, 250, 3500, 0.62 + 0.05 * n, 0.2, 0.08, 0.05),
         # Claws clattering, faster and louder as it rears.

@@ -105,6 +105,18 @@ func test_tells_end_before_the_blow_and_peak_in_the_second_half() -> void:
 			assert_true(WavMeter.read(path)["length"] * 1.05 < blow + 0.05, "%s is too long" % path)
 
 
+## All takes of a warning must be heard as soon as the wind-up starts. One began
+## with 40 ms of faint creak, too quiet for the -30 dB onset check to notice.
+func test_every_take_of_a_warning_starts_at_once() -> void:
+	const HEARD_LEVEL := 0.126  # 18 dB under the take's peak
+	var sfx := CombatSfx.new()
+	for voice: StringName in BODIES:
+		for path in sfx.variant_paths(StringName("mob_%s_tell" % voice)):
+			var peak: float = WavMeter.read(path)["peak"]
+			var onset: float = WavMeter.read(path, HEARD_LEVEL * peak)["onset"]
+			assert_true(onset <= 0.01, "%s is heard after %f s" % [path, onset])
+
+
 func test_a_stagger_silences_the_warning() -> void:
 	await _open(&"uisce")
 	creature.attack()
