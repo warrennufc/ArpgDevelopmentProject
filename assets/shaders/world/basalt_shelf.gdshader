@@ -1,0 +1,137 @@
+shader_type spatial;
+// Emberfall basalt shelf (World & Levels, the Wrack Mother's lair): the floor of
+// a sea-cut lava shore. The tops of basalt columns fit together six-sided, some
+// dished and holding rain, weed and grit in the joints, with banks of shingle
+// and, on the monks' skerry, grazed turf. The paving uses the same grid as the
+// standing columns (HEX_PITCH in tools/world/levels/lair_rock.gd), so the floor
+// climbs into the broken columns round it without a seam.
+//
+// COLOR.rgb base tone, COLOR.a wetness; UV2.x how much bare paving (0 shingle),
+// UV2.y how much turf. Original work.
+
+#include "res://assets/shaders/world/coast_common.gdshaderinc"
+
+uniform float hex_pitch = 0.92;
+uniform vec3 sky_color : source_color = vec3(0.42, 0.47, 0.52);
+uniform vec3 weed_color : source_color = vec3(0.13, 0.115, 0.045);
+uniform vec3 lichen_color : source_color = vec3(0.4, 0.41, 0.35);
+
+varying vec3 v_world;
+varying vec3 v_up;
+varying float v_gloss;
+
+void vertex() {
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_up = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
+}
+
+// xy: offset from the centre of the nearest column, zw: that centre.
+vec4 hex_cell(vec2 p) {
+	const vec2 s = vec2(1.0, 1.7320508);
+	vec2 a = mod(p, s) - s * 0.5;
+	vec2 b = mod(p - s * 0.5, s) - s * 0.5;
+	vec2 g = dot(a, a) < dot(b, b) ? a : b;
+	return vec4(g, p - g);
+}
+
+// Barnacles and lime spots: small round marks of uneven size, 1 inside a spot.
+float spots(vec2 p, float share) {
+	vec2 c = floor(p);
+	vec2 o = fract(p) - 0.5 - (vec2(hash(c + 4.0), hash(c + 8.0)) - 0.5) * 0.5;
+	return step(1.0 - share, hash(c)) * smoothstep(0.4, 0.2, length(o) / (0.5 + 0.6 * hash(c + 15.0)));
+}
+
+void fragment() {
+	vec2 p = v_world.xz;
+	float broad = fbm(p * 0.16);
+	float mid = noise(p * 0.9 + 5.0);
+	float fine = noise(p * 9.0) * 0.6 + noise(p * 23.0) * 0.4;
+	float level = smoothstep(0.93, 0.995, normalize(v_up).y);
+	float wet = clamp(COLOR.a + (broad - 0.5) * 0.4, 0.0, 1.0);
+
+	// Paving: each column its own tone, tilt and height, joints of uneven width.
+	vec2 wobble = (vec2(noise(p * 2.3), noise(p * 2.3 + 19.0)) - 0.5) * 0.24;
+	vec4 hx = hex_cell(p / hex_pitch + wobble);
+	vec2 q = abs(hx.xy);
+	float rim = 0.5 - max(q.x, dot(q, vec2(0.5, 0.8660254)));
+	vec2 id = floor(hx.zw * 2.0 + 0.5);
+	float tone = hash(id + 3.0);
+	float dish = hash(id + 11.0);
+	float worn = 0.02 + 0.05 * noise(p * 1.4 + 8.0);
+	float joint = 1.0 - smoothstep(worn * 0.4, worn + 0.02, rim);
+	float bevel = 1.0 - smoothstep(worn, worn + 0.12, rim);
+	// The tide has planed some of the shelf smooth: there the columns only ghost through.
+	float planed = smoothstep(0.46, 0.68, noise(p * 0.28 + 71.0) * 0.7 + noise(p * 0.9 + 33.0) * 0.3);
+	float crack = 1.0 - smoothstep(0.0, 0.035, abs(noise(p * 0.8 + 90.0) - 0.5));
+	tone = mix(tone, 0.35 + 0.3 * noise(p * 1.7 + 55.0), planed * 0.8);
+	joint = max(joint * (1.0 - 0.8 * planed), crack * planed * 0.6);
+	bevel *= 1.0 - 0.8 * planed;
+	vec3 rock = COLOR.rgb * (0.62 + 0.62 * tone) * (0.8 + 0.4 * fine) * (0.8 + 0.4 * broad);
+	rock *= mix(vec3(1.0), vec3(1.16, 1.0, 0.82), step(0.8, hash(id + 23.0)) * 0.8);
+	rock = mix(rock, lichen_color * (0.7 + 0.5 * fine), smoothstep(0.66, 0.82, noise(p * 3.1 + 40.0)) * smoothstep(0.6, 1.4, v_world.y) * 0.5);
+	rock = mix(rock, vec3(0.5, 0.49, 0.44), spots(p * 13.0, 0.4) * smoothstep(0.56, 0.7, noise(p * 0.7 + 60.0)) * 0.35); // barnacles
+	rock *= 1.0 - 0.35 * bevel;
+	rock = mix(rock, mix(vec3(0.03), weed_color * 0.7, step(0.5, tone)), joint * 0.9);
+	vec2 lean = (vec2(hash(id + 5.0), hash(id + 7.0)) - 0.5) * 0.2;
+
+	// Shingle: rounded stones in two sizes.
+	vec2 g = p * 4.6 + (vec2(noise(p * 3.0), noise(p * 3.0 + 7.0)) - 0.5);
+	vec2 cell = floor(g);
+	vec2 off = fract(g) - 0.5 - (vec2(hash(cell + 2.0), hash(cell + 6.0)) - 0.5) * 0.4;
+	float stone = smoothstep(0.48, 0.3, length(off * vec2(1.0, 0.8 + 0.5 * hash(cell))));
+	vec3 grit = COLOR.rgb * mix(vec3(0.55), vec3(1.5, 1.42, 1.3) * (0.55 + 0.75 * hash(cell + 9.0)), stone);
+	grit *= 0.8 + 0.4 * fine;
+
+	float bare = smoothstep(0.32, 0.5, UV2.x + (noise(p * 0.55 + 13.0) - 0.5) * 0.7 + (tone - 0.5) * 0.3);
+	vec3 col = mix(grit, rock, bare);
+	vec2 tilt = mix(off * stone * 0.55, lean - hx.xy * bevel * 0.5, bare);
+
+	// Turf on the skerry, worn through to the rock along its edges.
+	float turf = smoothstep(0.4, 0.56, UV2.y * 0.8 + (noise(p * 0.35 + 3.0) - 0.5) * 0.75 + (noise(p * 1.3 + 3.0) - 0.5) * 0.4);
+	vec3 grass = mix(vec3(0.075, 0.095, 0.04), vec3(0.21, 0.175, 0.085), smoothstep(0.25, 0.75, noise(p * 0.45 + 9.0) * 0.6 + noise(p * 1.7) * 0.4)) * (0.5 + 1.0 * fine);
+	col = mix(col, grass, turf);
+	tilt *= 1.0 - turf * 0.7;
+
+	// Weed lies where the tide reaches.
+	float weedy = smoothstep(0.52, 0.7, noise(p * 0.42 + 27.0) + 0.16 * (1.0 - smoothstep(0.2, 1.1, v_world.y)));
+	float strands = noise(vec2(dot(p, vec2(0.8, 0.6)) * 3.0, dot(p, vec2(-0.6, 0.8)) * 13.0));
+	weedy *= (1.0 - turf) * smoothstep(0.3, 0.55, strands + weedy * 0.4) * (1.0 - smoothstep(1.2, 1.9, v_world.y));
+	col = mix(col, weed_color * (0.5 + 1.1 * strands), weedy * 0.8);
+
+	// A dished column top holds a six-sided pool of rain.
+	float fill = step(0.93, dish) * smoothstep(0.1, 0.14, rim + (fine - 0.5) * 0.04);
+	// Wider puddles lie across many columns.
+	fill = max(fill, smoothstep(0.66, 0.7, noise(p * 0.5 + 81.0) * 0.8 + noise(p * 1.9) * 0.2 + 0.05 * joint));
+	float pool = fill * bare * level * (1.0 - turf) * (1.0 - weedy);
+	float soak = smoothstep(0.3, 0.9, wet);
+	col *= mix(1.0, 0.62, soak * (1.0 - turf * 0.5));
+	float rough = mix(0.92, 0.5, soak * (1.0 - turf) * (1.0 - weedy * 0.4));
+	vec3 n = NORMAL;
+	vec3 lift = vec3(tilt.x, 0.0, tilt.y);
+	vec3 glow = vec3(0.0);
+	if (pool > 0.01) {
+		vec3 rings = rain_ring(p, 0.45, TIME) + rain_ring(p + 5.3, 0.6, TIME + 0.3);
+		lift = mix(lift, vec3(rings.x, 0.0, rings.y) * 0.35, pool);
+		col = mix(col, vec3(0.05, 0.06, 0.065), pool * 0.85);
+		rough = mix(rough, 0.3, pool);
+		glow = sky_color * (0.2 + 0.5 * noise(p * vec2(0.7, 1.6) + 4.0) + rings.z * 0.6) * 0.3 * pool;
+	}
+	// Broken faces drop away into their own shade.
+	col *= mix(0.38, 1.0, smoothstep(0.55, 0.88, normalize(v_up).y));
+	v_gloss = max(pool * 0.4, soak * 0.14 * (1.0 - turf)) * smoothstep(0.6, 0.9, normalize(v_up).y);
+	ALBEDO = col;
+	EMISSION = glow;
+	ROUGHNESS = rough;
+	SPECULAR = mix(0.2, 0.4, max(soak, pool) * (1.0 - turf));
+	NORMAL = normalize(n + (VIEW_MATRIX * vec4(lift, 0.0)).xyz);
+}
+
+void light() {
+	float facing = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
+	DIFFUSE_LIGHT += facing * ATTENUATION * LIGHT_COLOR / PI;
+	vec3 mirrored = reflect(-eye_dir(VIEW, PROJECTION_MATRIX), NORMAL);
+	float along = clamp(dot(mirrored, LIGHT), 0.0, 1.0);
+	// Lamps smear across the wet rock; the storm sun leaves only a glint.
+	float lobe = LIGHT_IS_DIRECTIONAL ? pow(along, 24.0) * 0.06 : pow(along, 7.0) * 0.9 + pow(along, 60.0) * 1.6;
+	SPECULAR_LIGHT += lobe * v_gloss * ATTENUATION * LIGHT_COLOR;
+}

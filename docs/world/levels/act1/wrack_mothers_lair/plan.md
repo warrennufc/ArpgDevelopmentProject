@@ -1,0 +1,72 @@
+# The Wrack Mother's lair (Act 1, zone 3): level plan
+
+![Wrack Mother's lair level plan](plan_layout.png)
+
+The image is drawn by code from the layout data (`python3 tools/world/levels/zone_plan.py data/world/levels/act1/wrack_mothers_lair.json plan_layout.png`), so every size and position here is the one the game uses. North is up, the grid is 10 m, and the blue diamond shows one screen at the game camera (32 x 31 m of ground). The layout is written by `tools/world/levels/layouts/act1_wrack_mothers_lair.py`; edit that, then run it.
+
+## What the zone is
+
+The act's last zone and its boss. The hero leaves Ballywrack by the cliff stair and follows a shelf of black basalt under the cliff, along a shore where a whole fleet died. The road runs through the broken back of a queen's ship, over a gully on the wreckers' plank, and through **the Muster**, where drowned Lady Aoife still draws up her ships and figureheads in ranks. A causeway leads out to the skerry of the monks who kept the light. The last warm fire of the act burns there. Then the ground goes under water, the lights turn green, and the hero wades up the gully into the torn foot of the dead lighthouse, where the Wrack Mother is.
+
+## References (named first)
+
+1. **Lair packs** `2026-12-20-act1-wrack-mothers-lair` (PR 108) and `2026-12-21-act1-wrack-mothers-lair-the-nest` (PR 117): the round tower on a basalt point with its seaward foot torn open, the flooded approach, the flooded vault, the hoard on a bank of wrack, skulls in rows, a ship cast off like a shell.
+2. **M on PR 108** (21 Dec): the environment "looks really cool", especially the water reflection, sky and rain; a looming landmark at the end of a long approach. Bosses are a minor element of zone work, so the Wrack Mother herself is a stand-in here.
+3. **Real places**: Hook Head (a squat medieval light tower kept by monks, vaulted inside), Fair Head and the Antrim shore (basalt columns), Streedagh (three ships of 1588 broken on one strand), Skellig (corbelled stone cells).
+4. **Bestiary, Act 1** (PR 50) for the rosters, and **story.md** for the Wrack Mother and Lady Aoife.
+5. **M's level rules** (21 Dec): one way through, no backtracking; every light has a visible source; water reflection, particles and ambient colour in every zone.
+
+## Size
+
+- Bounds are 276 x 244 m. Walkable ground is about 3,930 m² (6%); the rest is sea, cliff and broken columns.
+- One route, **316 m** from the spawn to the exit. No ground lies more than 12 m off it (limit 15).
+- **18 pack markers, 73 mobs** (23 per 100 m, inside the 18 to 40 band): 11 normal, 2 rare, 1 elite (Barnacle Hulk), 1 neutral (gulls), 2 ambushers (Grey Seals) and the boss. The widest stretch with no pack is 28 m.
+- It is shorter than the Drowned Strand (453 m) on purpose: it is a boss zone, and players will come back to it to farm.
+- At 6 m/s the run is about 53 seconds end to end. A first clear should take 6 to 8 minutes with the boss (an estimate; nobody has played it).
+
+## The route
+
+| # | Space | Size | What happens | From the references |
+| --- | --- | --- | --- | --- |
+| 1 | **Cliff stair** (entrance, player spawn) | 6 m wide, 6.6 m down to 1.5 m | A calm start under Ballywrack's stair gate and its two lanterns | Ballywrack's exit |
+| 2 | **Wreckers' landing** | 28 x 19 m | Ballywrack's salvage: a derrick, casks, a last lantern. 4 Sluagh Wretches (pack 1) | Ballywrack pack |
+| 3 | **Shelf way** | 6-7 m | 2 Shellback Crabs among cast shells (pack 2) | Fair Head |
+| 4 | **Tide pools** | 28 x 21 m | Two pools split the fight into lanes: Wretches and Oarsmen (pack 3), a Merrow (rare, pack 4) | pack 01: wet shelf |
+| 5 | **Broken ship** | **4.2 m gap** | The road runs through her back: the stern on the cliff side with its decks open, the bow going down into the surf. 4 Oarsmen hold the gap (pack 5), 5 Wretches wait behind (pack 6) | Streedagh |
+| 6 | **Wreckers' plank** | **2.0 m deck, 14.6 m long** | The only crossing of the sea-cave gully; a Grey Seal waits beside it (pack 7) | pack 01: flooded gully |
+| 7 | **The Muster** | 36 x 26 m | Ships drawn up keel-up, painted figureheads in two files, a ship's bell, the admiral's banner, green corpse-lights. Guard, crabs and rear ranks (packs 8, 10, 11) round the **Barnacle Hulk** (elite, pack 9) | Lady Aoife's fleet |
+| 8 | **Drowned causeway** | **4.2 m** | Sea on both sides; a Grey Seal (pack 12), 4 Oarsmen at the far end (pack 13) | long approach |
+| 9 | **Monks' skerry** (WAYPOINT and save) | 22 x 20 m | A corbelled cell with a rushlight inside, an iron cresset somebody still feeds, grass. Gulls lift off (neutral, pack 14) | Skellig, Hook Head's monks |
+| 10 | **Flooded gully** | 6-7.5 m, ankle deep | Wretches (pack 15), Crabs (pack 16), a mixed rare pack at the mouth (pack 17) | pack 01 |
+| 11 | **Breach arena** (BOSS) | **36 x 30 m**, ankle deep | The Wrack Mother (pack 18) in front of the torn tower | pack 02 |
+| 12 | **Flooded vault** | 13 m across | After her death: dusk falling through the broken vault, the hoard, the ship she outgrew | pack 03 |
+| 13 | **Mural stair** (EXIT) | 1.5 m door | Up inside the wall toward the beacon; leads to `act2_slieve_morne` | pack 03 |
+
+## The boss arena
+
+- `Markers/BossArena` (group `zone_boss_arena`) carries the boss's pack id and the arena's radii. `Markers/Exit` carries `opens_after: p18_wrack_mother`. Nothing reads them yet (PLACEHOLDER).
+- The floor is flat and clear in the middle; fallen masonry, guns and shells lie only at the edge, so nothing solid stands where she turns.
+- No other pack stands inside the arena, and the waypoint is about 70 m back down a cleared route.
+- She has no lair behind her to backtrack to: the vault is on the way out.
+
+## Camera rule
+
+The game camera looks north-west. The cliff, the ship's stern, the monks' cell and the lighthouse stand on the north and west side of the floor they belong to. On the south and east side the columns are held to about knee height near the route. The tower's breach faces the camera, so the player sees into the vault through the opening. The zone test sends rays from every fight, the arena and the whole route to the camera.
+
+## Mood and graphical ambience
+
+- **Light** has three kinds, each with a source in view. Warm: the stair's lanterns, a lantern at the landing, the cresset and the monks' rushlight. Green: six ship's stern lanterns burning corpse-light, only on hostile ground. Cold: dusk down the tower's throat.
+- **Water**: the Act 1 sea on both sides, still pools, and an ankle-deep sheet over the gully, arena and vault that mirrors the hero, the boss and the lamps, with rain rings.
+- **Ground** (new `basalt_shelf` shader): six-sided paving in places, planed smooth in others, with shingle, weed, rain puddles, and turf on the skerry. The standing columns (`basalt_column`) use the same grid, so the floor climbs into them.
+- **Weather**: the Act 1 storm with rain, low mist, embers, drips in the vault. Climate `cold_coast`.
+
+## Known gaps (PLACEHOLDER)
+
+Tracked in issue #183, and #125 for shared systems.
+
+- **The Wrack Mother** has no model, moves or arena logic; the preview shows a dark hump of her size. The arena size is a proposal for Design.
+- **The exit** does not lock, and the arena does not close behind the hero.
+- **Story**: the wreckers' landing, the Muster and the monks' skerry are proposals. The way from the beacon stair to Slieve Morne needs a line from Story.
+- **Look**: cast crab shells, figureheads and fallen masonry are simple shapes close up. The landing and shelf are plainer than the Muster. The sea's edge still shows rounded blocks.
+- **The tower cannot be seen from far off.** The fixed camera shows about 10 m of height, so the long view of the lighthouse in the concept pack does not happen in play.
+- **Frame rate** is not measured on the minimum spec; cloud machines have no GPU.
