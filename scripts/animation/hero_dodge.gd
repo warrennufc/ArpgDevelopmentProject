@@ -2,6 +2,10 @@ class_name HeroDodge
 extends RefCounted
 ## One dodge being played: which clip is on, where along its path the capsule
 ## should be, and when each named moment comes.
+##
+## Rules (travel, invulnerability, hits, cancelling) belong on physics ticks: read
+## travel(), events() and cancel_from() with a tick count of your own. seconds,
+## can_cancel() and reached follow the animator, which may run on drawn frames.
 
 ## A named moment of the clip was reached.
 signal reached(event: StringName)
@@ -12,6 +16,10 @@ const CLIPS := {
 	&"dash": [&"dash"],
 	&"blink": [&"blink_out", &"blink_in"],
 }
+
+## A moment this close, in seconds, counts as reached. Ticks do not add up to the
+## exact times of the clips, and a plain comparison would be one tick late.
+const TOLERANCE := 0.0001
 
 var kind: StringName
 ## Ground direction of the dodge.
@@ -58,18 +66,18 @@ func cancel_from() -> float:
 
 
 func can_cancel() -> bool:
-	return seconds >= cancel_from()
+	return _is_past(cancel_from(), seconds)
 
 
 func is_over() -> bool:
-	return seconds >= duration() - 0.0001
+	return _is_past(duration(), seconds)
 
 
 ## Metres covered along the direction this many seconds into the dodge. Move the
 ## capsule by travel(now) - travel(before) each tick.
 func travel(at: float) -> float:
 	if _teleports:
-		return distance if at >= float(_events.get(&"vanish", 0.0)) else 0.0
+		return distance if _is_past(float(_events.get(&"vanish", 0.0)), at) else 0.0
 	var covered := 0.0
 	var whole := 0.0
 	var start := 0.0
@@ -104,7 +112,7 @@ func _gather_events() -> void:
 func is_hidden() -> bool:
 	if not _teleports:
 		return false
-	return seconds >= float(_events[&"vanish"]) and seconds < float(_events[&"appear"])
+	return _is_past(_events[&"vanish"], seconds) and not _is_past(_events[&"appear"], seconds)
 
 
 func phase() -> float:
@@ -116,11 +124,17 @@ func advance(delta: float) -> void:
 	seconds += delta
 	var start := 0.0
 	for part in _parts:
-		if seconds >= start:
+		if _is_past(start, seconds):
 			clip = part
 			_clip_start = start
 		start += part.length
+	# Moments at 0 come with the first tick.
+	var first := before == 0.0 and delta > 0.0
 	for event: StringName in _events:
 		var at: float = _events[event]
-		if at < seconds and (at >= before or (before == 0.0 and at <= 0.0)):
+		if _is_past(at, seconds) and (first or not _is_past(at, before)):
 			reached.emit(event)
+
+
+static func _is_past(moment: float, now: float) -> bool:
+	return now >= moment - TOLERANCE

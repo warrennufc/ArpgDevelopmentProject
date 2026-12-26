@@ -21,7 +21,11 @@ var stretch: Array[float] = [0.0, 0.0]
 var overstretched: Array[bool] = [false, false]
 var reached: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 
+## Fastest the hips may come down in metres a second, all causes together.
+var fall_speed := INF
+
 var _hips_drop := 0.0
+var _last_height := 0.0
 var _drop_speed := 0.0
 var _heel_up: Array[float] = [0.0, 0.0]
 var _balls: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
@@ -139,7 +143,11 @@ func _sink(goal: float, delta: float) -> void:
 	var e := exp(-y * delta)
 	_hips_drop = goal + (gap + j * delta) * e
 	_drop_speed = (_drop_speed - j * (y * delta)) * e
+	if is_finite(fall_speed):
+		var most := maxf(out.hips.y - (_last_height - fall_speed * delta), 0.0)
+		_hips_drop = minf(_hips_drop, most)
 	out.hips.y -= _hips_drop
+	_last_height = out.hips.y
 
 
 func _place_leg(side: int, delta: float, yaw: float) -> void:

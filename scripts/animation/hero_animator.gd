@@ -633,13 +633,16 @@ func _plan_moving_foot(side: int, delta: float, path_yaw: float) -> void:
 ## comes too late. until is the time in seconds to the clip's next landing.
 func _follow_window(side: int, down: bool, progress: float, until: float, path_yaw: float) -> void:
 	var foot := feet[side]
-	foot.lands_still = state != State.DODGING
-	if not down:
+	# A blink gathers on the spot: its feet stop dead like any others, and stand
+	# wherever they come down until it vanishes.
+	var stays := state == State.DODGING and dodge.teleports()
+	foot.lands_still = stays or state != State.DODGING
+	if not down or stays:
 		_skip_contact[side] = false
 	if foot.mode == PLANTED:
 		var error := LocomotionMath.flat(foot.position - foot.clip_position).length()
 		var wrung := foot.turned_from(hips_yaw) > settings.foot_let_go
-		if not down or wrung or error > settings.max_lock_error:
+		if not down or (not stays and (wrung or error > settings.max_lock_error)):
 			_skip_contact[side] = down
 			foot.release(path_yaw)
 	elif foot.mode == HeroFoot.Mode.STEP:
@@ -727,6 +730,7 @@ func _splay() -> float:
 ## Puts hips, spine and legs together and writes the skeleton.
 func _compose(delta: float) -> void:
 	_body.dip = 0.0
+	_body.fall_speed = _blend.fall_speed if state == State.DODGING else INF
 	if state == State.MOVING and _is_reversing():
 		_body.dip = settings.pivot_dip
 	elif _brake_left > 0.0:
