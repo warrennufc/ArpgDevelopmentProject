@@ -58,6 +58,7 @@ creature.data.travel_yaw(velocity, facing)  # the yaw a crab wants, to go sidewa
 - **No knockback on bruisers and elites.** Being pushed 1.0 m in 0.12 s takes their feet off the ground and moves the blow off the ring it was announced with. Their own rock and stagger show the weight.
 - **Show the ring's full outline from the first frame** and let only its fill grow, so the player can see at once where safe ground is. The dev stage does this.
 - **Lock the mob's facing when an attack starts**, so the ring stays true.
+- **Stop the mob walking from the start of a ringed attack to its `contact`** (PROPOSED by Design). A locked facing alone still lets a moving mob carry the blow off its ring.
 - **Heavy** hits are the ones that ignore Dodge (PR 149). Damage over time and dodged hits call nothing.
 
 A staggered elite soaks hits without building up the next stagger. A mob killed at a run should be slowed by its mover, not stopped dead: the review clips use 14 m/s².

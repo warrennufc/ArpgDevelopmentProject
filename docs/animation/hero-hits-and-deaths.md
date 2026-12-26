@@ -75,10 +75,21 @@ python tools/animation/hit_reactions.py --body emberfall_castaway.glb
 4. While `is_full_body()` is true, don't also move the hero by its walk or run. A flinch never makes it true, so a flinch never slows, roots or locks the hero.
 5. Spec 0003 lets only stuns and freezes take control away. When the player dodges, attacks or moves during a stagger, call `cancel_stagger()`. From that call on `is_full_body()` is false, `take_travel()` is zero and no more markers fire; only the look of the pose melts into the tree's, over 0.15 s.
 6. Set `hold_arms` while both hands are on one weapon. The arms then keep the weapon pose and ride the chest.
-7. Set `flinch_head_only` from the start of every attack's wind-up to its contact, and clear it after. A light hit then shows on the neck and head alone. Without it, a flinch throws a point 1.9 m ahead of the chest (about where a long axe's head is at contact) up to 0.76 m off the arc that deals the damage; with it, that point doesn't move. It is read every frame: a flinch already playing leaves the body within 0.05 s, so a hit just before the wind-up is covered too.
+7. Set `flinch_head_only` from the start of every attack's wind-up to its contact, and clear it after. A light hit then shows on the neck and head alone. Without it, a flinch throws a point 1.9 m ahead of the chest (about where a long axe's head is at contact) up to 0.76 m off the arc that deals the damage; with it, that point doesn't move. It is read every frame: a flinch already playing leaves the body within 0.05 s, so a hit just before the wind-up is covered too. It then stays on the head to its end, so the chest never bends late, after the blow. The next hit after the blow bends the whole body from its first frame, exactly as if that head-only flinch had not come first (tested from all four sides). A heavy hit is not held back: it staggers the whole body.
 8. `marker_reached` fires `effort`, `foot:l`, `foot:r`, `land` and `body:fall` for Audio.
 9. `revive()` clears a death.
 10. Every `reaction_started` is answered once: by `reaction_finished` when the clip ran out, or by `reaction_interrupted` when a new hit, `cancel_stagger()` or `revive()` cut it short. Don't wait for `reaction_finished` alone.
+
+### A hit during the hero's own swing
+
+Measured on the long axe's `twohand_chop` and `twohand_cut` with `hold_arms` on, at the middle of the axe head:
+
+| Hit | Axe head off its path, without `flinch_head_only` | With it |
+| --- | --- | --- |
+| Chop, hit from the front 6 frames before contact | 0.38 m at worst, 0.20 m at contact | 0.00 m |
+| Cut, hit from behind 6 frames before contact | 0.28 m at worst, 0.21 m at contact | 0.00 m |
+
+The top of the head then moves 10-16 cm instead of 32-37 cm, 2-5 cm of it on the first frame.
 
 ### Which hits show what (PROPOSED by Design)
 
@@ -93,6 +104,8 @@ The rules for mobs are in [creatures/README.md](creatures/README.md).
 Rules it keeps: a new hit restarts at once from the pose on screen, without snapping back first; a flinch never interrupts a stagger; nothing interrupts a death. Flinches alternate a and b. Flinches in quick succession never bend a bone, or the whole trunk, further than 1.15 times one flinch from that side: 20 hits, 2 to 12 frames apart, tip the head 50-60 degrees at most (one hit: 38 or 51). When two hits land on one tick, the second starts from what is on screen, never from an older pose.
 
 ## Known gaps
+
+- **A hit during a swing is a small movement.** At the game camera the head moves 5 to 8 pixels, so the flash and the sound (#24) have to carry most of it.
 
 - **The falls are calculated, not captured.** No allowed library has a body that drops dead. The poses at the start and the end are captured; the path between them (hips, topple, legs) is computed. There is no bounce or roll after the landing.
 - **A death or stagger while running stops the hero dead.** The run's feet jump into the clip's stance over 0.12 s, and the body does not carry the run's speed into the fall.
