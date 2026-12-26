@@ -1,0 +1,205 @@
+# Track 2: Combat and world sound, fired from animation
+
+**Status:** runtime built, contract proposed 2026-12-21 (M: start work with the Animation team so
+mob, weapon, character and environment sounds all match the motion). Audio owns
+the sounds and the runtime bridge; Animation & Motion owns where the markers sit
+in each clip.
+
+## Why markers, not timers
+
+A sound that is timed in code drifts as soon as a clip is retimed, blended or
+retargeted. A sound that is fired from a marker *inside the clip* stays on the
+frame where the foot lands or the blade passes, whatever speed the clip plays at.
+That is how we meet the Audio bar: triggered by animation events within one frame.
+
+References and qualities matched:
+1. M's rule "input must match output at every layer" (QA #35): the sound, the
+   motion and the hit happen on the same frame. Hit-stop stays 0 ms.
+2. Genre principle for isometric ARPGs: the camera is far away, so the ear does
+   much of the work of reading weight. Heavy things sound heavy before they look
+   heavy; every footstep tells you what you are standing on.
+3. Our clips already carry foot-plant data (`planted_foot_frames`, Animation #84)
+   and a `contact` marker on attacks (#106), so the data mostly exists.
+
+## The marker names
+
+Markers are Godot animation markers (`Animation.add_marker`) on each clip, placed
+on the clip frame of the event and named `<event>` or `<event>:<side>`. The bridge
+fires on the first physics tick at or after the marker (ticks, not render frames,
+per the cross-spec rule; 120 Hz once #107 lands). Animation's tools
+also list them in the clip metadata JSON (`sound_events`) so Audio can test them
+without opening the glb.
+
+| Marker | Where it goes | Sound it fires (bus) |
+|---|---|---|
+| `foot:l`, `foot:r` | First frame the heel or forefoot is planted (from the foot-plant check) | Footstep for the surface under that foot, weight from the clip type (walk, run, heavy) (World) |
+| `scuff:l`, `scuff:r` | Foot drags or pivots without lifting (turns, stops) | Short scrape on the surface (World) |
+| `land` | Both feet take weight after a jump, Leap or fall | Heavy land plus surface splash or dust (World) |
+| `cloth` | Peaks of arm or hip swing in walk and run, about 2 per cycle | Rag cloth rustle, later leather or mail by armour weight (Combat) |
+| `breath` | Inhale/exhale points in idle and run (synced with the breath clock, #97) | Breath, louder at low stamina (Combat) |
+| `effort` | Start of a heavy wind-up, a dodge, a heavy landing | Hero grunt or effort, never words (Combat) |
+| `whoosh` | Blade or haft starts its fastest arc | Swing whoosh sized by weapon type and speed (Combat) |
+| `contact` | Weapon reaches its hit point (already the logic windup frame) | Nothing by itself; `hit_landed` plays the layered hit on this same frame (Combat) |
+| `grip` | Weapon drawn, re-gripped or sheathed | Leather and wood or metal handling (Combat) |
+| `dodge` | First moving frame of Warrior Leap, Ranger Dash, Mage Blink | Class dodge sound: Leap push-off, Dash cloth rush, Blink ember crack (Combat) |
+| `bow:draw`, `bow:release` | String starts to bend; string leaves the fingers | Creak of the draw; string snap and arrow hiss (Combat) |
+| `cast:charge` | First frame of a staff wind-up | Staff hum while it gathers; the wand has none (Combat) |
+| `cast` | Spell leaves the hand or staff | Spell sound per skill spec (Combat) |
+| `vocal` | Mobs only: snarl, screech or telegraph cry | Mob voice set for the creature (Combat) |
+| `body:fall` | Hero or mob body hits the ground in a death or knockdown | Body fall on the surface, ichor or bone for Sluagh (Combat) |
+
+Rules:
+- Every walk, run and turn clip has `foot:*` on every plant. A clip without them
+  fails Animation's clip checks once #84 lands.
+- Markers sit on the *frame of the event*, not a lead-in. Audio adds any
+  pre-roll in the sound file, never by moving the marker.
+- Mob clips use the same names. Procedural mobs (Animation's IK legs) emit
+  `foot:<leg>` from the IK step code instead of from markers, through the same
+  bridge.
+
+## Surfaces (the environment track)
+
+Footsteps, scuffs, lands and body falls pick their sound from the surface under
+the foot: `sand`, `wet_sand`, `shallow_water`, `stone`, `wet_stone`, `grass`,
+`brush`, `mud`, `wood`, `shingle`. The surface comes from a physics material tag
+on the ground (World & Levels and Art set it per zone; the test floor is `stone`).
+The climate layer (`scripts/climate/`) adds wetness: rain makes stone and sand play their
+wet variants. Surfaces change looks and sound only, never gameplay (M,
+2026-12-20).
+
+How it works in the build:
+
+- **Tag:** StringName metadata `surface` on the ground body's `PhysicsMaterial`,
+  or on the body itself. `SurfaceProbe` reads it with a short ray under the foot.
+  No tag means `stone`.
+- **Recordings:** five so far: `stone`, `wet_stone`, `sand`, `mud`, `grass`. The
+  other contract surfaces play the nearest one:
+
+| Contract surface | Plays |
+|---|---|
+| `wet_sand` | `sand` |
+| `shallow_water` | `wet_stone` |
+| `shingle`, `wood` | `stone` |
+| `brush` | `grass` |
+
+- **Rain:** the bridge's `wetness` (0 to 1) turns `stone` into `wet_stone` from
+  0.5 up. There is no wet variant of sand yet.
+
+Hero footwear for now is the castaway's torn boots on every surface; armour
+weight classes (light, medium, heavy) add a gear layer later (priority 3).
+
+## Sound sets per source
+
+| Source | Sets | Variations |
+|---|---|---|
+| Hero body | footsteps x surface x gait, scuffs, lands, cloth (rags), breath, efforts | at least 3 per key, 5 for footsteps |
+| Weapons | whoosh, grip and hit layers per weapon type (axe, sparth (the two-handed axe), skeans, bow, staff, wand, targe) | at least 3 per key |
+| Mobs | per creature family: footsteps (by size and foot type), vocal, attack whoosh, hurt, death, body fall | at least 3 per key |
+| Dodges | Leap, Dash, Blink start and land | at least 3 per key |
+
+## Runtime (as built)
+
+`AnimationSoundBridge` (`scripts/audio/`) sits under the character and watches
+its `AnimationPlayer`. Every physics tick, after the animation has moved, it
+fires each marker the clip crossed since the last tick, once, and starts the
+sound in that same tick.
+
+| Case | What happens |
+|---|---|
+| Loop wrap, any speed, backwards | Every crossed marker fires once per pass |
+| Seek | What it skipped stays silent; a marker it lands on exactly fires |
+| Clip change or restart | The old clip's unplayed markers are dropped; the new one fires from its start |
+| Clip ends inside a tick | Its last markers still fire |
+| Pause | Silent; resuming repeats nothing |
+| Blend | Only the clip with the larger weight is heard. During an `AnimationPlayer` cross-fade that is the clip fading in |
+| Same event twice within 60 ms | Heard once |
+| Same foot again in a loop | Heard once per 0.25 s, or per 40 % of the loop when it plays faster |
+| First 0.1 s of a walk or run | Steps stay silent while the pose blends in, so tapping move never clicks |
+| Attack cut short before its `contact`, `bow:release` or `cast` | The wind-up sound (swing, bow draw, staff hum) fades out in 50 ms (PROPOSED). `cancel_windup()` does the same when no other clip starts |
+| Wind-up split over two clips | `bow_*` to `bow_*` and `spell_*` to `spell_*` hand over (bow draw; staff hum and swing): the sound plays on, and a later cancel still fades it. If the second clip starts its own hum, draw or swing, that one takes over and the first fades out. Other names count as a cancel, so keep a staff attack in one clip or name its parts `spell_*` |
+| Step within 50 ms of a `land` in the same clip | Only the landing is heard; it has the feet in it |
+
+A swing's sound is pitched with its clip's speed (0.85 to 1.3), so attack speed
+keeps its peak ahead of the hit.
+
+The bridge switches the `AnimationPlayer` to physics ticks. A marker counts as
+reached 0.5 ms early, because rounded times would otherwise cost a whole tick.
+An `AnimationTree` needs its own `ClipSource` (`scripts/audio/clip_source.gd`);
+ping-pong loops and `AnimationPlayer` sections are not followed.
+
+### A body posed by code (`HeroAnimator`, PR 163)
+
+It has no `AnimationPlayer`, so it is hooked up in two places:
+
+- **Dodges** come from their clips. `SoundEventTable.from_clips()` reads the
+  `sound_events` of `hero_dodges.clips.json`; `install_clip()` puts them on each
+  clip once. Every tick of a dodge, call `PosedClipSource.show_clip(name,
+  animation, seconds)` before the bridge runs.
+- **Steps** come from the feet: connect `foot_planted(side, at)` to
+  `on_foot_planted`. That covers loops, starts, stops, turns and pivots, each with
+  its cloth. From 3 m/s they sound like a run. During a dodge the clip's own steps
+  are used instead, so nothing doubles.
+
+Do not give the loops to the source as well: it would then use their clip markers
+instead of the real feet.
+
+`contact` plays nothing by itself. The hit does, on the same tick:
+`HitAudio.on_hit_landed({"weight", "position", "crit", "kill", "weapon"})`. With
+`weapon` it plays `impact_<weapon>` in place of the plain weight layer; crit and
+kill layers still add.
+
+`CombatSfx` reads the keys, takes and buses from `data/audio/combat_sfx.json`.
+
+### Marker data
+
+Godot 4.8's glTF import drops markers and clip extras. So the events also live in
+`data/audio/sound_events/<rig>.json`, and `SoundEventTable.install(player)` puts
+them on the clips at load. A clip that already has sound markers keeps its own.
+
+```json
+{"rig": "castaway", "clips": {"walk": {
+  "length": 1.3333, "loop": true, "speed": 1.181, "source": "measured",
+  "events": [{"t": 0.0, "event": "foot:l"}, {"t": 0.6667, "event": "foot:r"}]}}}
+```
+
+- `t` is in clip seconds. `speed` (loops only) is the ground speed in m/s.
+- `source` is `clip` when Animation's own `sound_events` were used, which always
+  win (#120), or `measured` when `tools/audio/clip_sound_events.py` read them
+  from the motion.
+- `whoosh` starts at least 50 ms before its `contact`, and every swing sound peaks
+  at least 10 ms before the hit (`test_sound_event_table.gd` checks each take).
+- Marker names must be unique in a Godot clip, so repeats get a number: `foot:l`,
+  `foot:l#2`, `foot:l#3`. Two markers cannot share a time either, so simultaneous
+  events sit 0.2 ms apart.
+
+### Checking the sync
+
+`tools/audio/render_sync.sh <clips.glb> <rig> after|before` renders every clip
+with the game's own mix and prints how late each sound started after its marker.
+
+### Still open
+
+- No marker comes from Animation yet (#120); all are measured. Steps inside
+  attacks are the least certain, because those clips hover and slide (#73).
+- Nothing in the game uses the bridge yet: the hero is still a capsule, with no
+  clips and no attack code.
+- `effort`, `breath`, `grip` and `vocal` have no recordings, so they are silent.
+- The sparth chop's `contact` follows Animation's rule (blade 0.3 m above the
+  ground), about 5 frames after it passes chest height. Animation owns that rule.
+- No `ClipSource` for an `AnimationTree`, and the climate layer does not set
+  `wetness` yet.
+- The five surfaces above without their own recordings, and wet sand in rain.
+
+## Order of work
+
+1. Marker list agreed with Animation (this page) and added to Animation's clip
+   tools for the hero's idle, walk, run, turns and the class dodges.
+2. Audio builds `AnimationSoundBridge` with tests, plus the hero footstep and rag
+   cloth sets on stone and sand (#58).
+3. Dodge sounds for Leap, Dash, Blink as Animation's clips land (#92, #55).
+4. Weapon whoosh and grip per weapon as the hold and swing clips are approved.
+5. Mob sets per creature family as mob clips arrive.
+
+Evidence for each step: the clip rendered at game speed from the game camera
+with its sounds synced, before and after, with loudness numbers, in the project
+files under `audio/`.

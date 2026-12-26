@@ -1,0 +1,75 @@
+# Sound effect loudness targets
+
+Every sound effect take is normalised to a loudness target, not to a peak. The
+measure is the loudest 100 ms window (25 ms hop) of the signal after ITU-R
+BS.1770 K-weighting, in LUFS. A sound shorter than 100 ms counts as padded
+with silence.
+
+Why 100 ms and not the 400 ms BS.1770 momentary window: hearing integrates a
+short sound over roughly 100 to 200 ms. A 400 ms window rates a 60 ms click
+about 8 dB quieter than a held tone at the same level, so short sounds (clicks,
+grunts, hits) would be normalised too loud. 100 ms is a closer match for game
+sound effects. It is still a meter, not an ear: the levels need a listening
+check in game (see "Still to check").
+
+The targets live in `SfxLibrary.LOUDNESS_LUFS` (`scripts/audio/sfx_library.gd`)
+and `LOUDNESS_LUFS` in `tools/audio/synth_placeholder_sfx.py`, which must
+match. `tests/unit/test_sfx_library.gd` measures every take and fails if one is
+more than 0.5 dB off its target. It also checks that hits and the enemy wind-up
+sit at least 2 dB above swings, dodges, hero efforts and UI.
+
+## Order
+
+Impact comes from sound, flinch and flash (0 ms hit-stop, M 2026-12-18), so the
+hero's hits lead and enemy tells sit level with them, so a wind-up is never
+masked by the hero's own swing.
+
+| Group | Keys | LUFS (100 ms) |
+| --- | --- | --- |
+| Hits (base layer) | `hit_heavy` / `hit_medium` / `hit_light` | -14 / -14.5 / -15 |
+| Hit layers on top | `hit_kill` / `hit_crit` | -14 / -15 |
+| Enemy tells and hits | `chaser_windup`, `chaser_hit`, `dummy_hit` | -15 |
+| Enemy voice | `chaser_spot`, `chaser_death` | -17 |
+| Hero efforts | `hero_pain` / `hero_grunt` / `hero_breath` | -17 / -18 / -24 |
+| Swings and dodges | `axe_swing`, `bow_release`, `staff_cast`, `dodge_dash`, `dodge_blink` / `dodge_leap` | -18 / -17 |
+| Interface | `ui_click` / `ui_hover` | -22 / -26 |
+
+Hit weight comes from pitch and tail length (heavier = lower thud, longer
+tail), not only from level, which is why the three hit weights are close.
+
+Takes peak at or below -1 dBFS. Hits, enemy hits and hero efforts get a soft
+tanh saturation (drive 1.5 to 2) on their body only; the first 6 ms stay clean
+so the attack keeps its snap. Layered hits can sum above 0 dBFS; the Master
+limiter (-0.5 dB ceiling, PR #39) catches that in game.
+
+## Combat set, fired from animation
+
+The takes in `assets/audio/combat/` have their targets in
+`data/audio/combat_sfx.json` (one row per key), measured the same way and checked
+by `tests/unit/test_combat_sfx.gd`.
+
+| Group | LUFS (100 ms) | Bus |
+| --- | --- | --- |
+| `impact_*` (sparth / axe and targe / skean, arrow, wand bolt; the staff bolt is -14.5) | -14 / -14.5 / -15 | Combat |
+| `whoosh_staff`, `cast_staff` / `staff_hum` | -18 / -23 | Combat |
+| `dodge_*` (leap land / starts / dash settle) | -17 / -18 / -22 | Combat |
+| `whoosh_*` (sparth / axe / targe / skean), `cast_wand`, `bow_release` | -17.5 / -18.5 / -19.5 / -20, -18.5, -18 | Combat |
+| `land_*`, `body_fall` | -19, -18 | World, Combat |
+| `foot_*_run` / `foot_*_walk` / `scuff_*` | -21 / -24 / -25 | World (3 dB down) |
+| `cloth_rags_burst` / `_run` / `_walk` | -25 / -33 / -36 | Combat |
+
+Swings, hits and dodges vary by 1 dB per play instead of the house 2 dB, so chance
+never lifts a swing over a hit.
+
+Two bus and distance values changed with this set (audio-mixer review,
+2026-12-25). The game camera sits 40 m back, where `HitAudio`'s old 25 m unit size
+and 60 m limit cost about 12 dB and made level depend on screen depth. It now loses
+about 1 dB. The SFX bus went from 0 to -4 dB, because a simulated fight (8 enemies,
+hero at 1.2 attacks per second) then peaked about 6 dB over full scale and leaned
+on the Master limiter; it now peaks at +0.2 dB and touches the limiter 4 times in 30 s. Both are still PLACEHOLDER values to set by ear (#103).
+
+## Still to check
+
+- Listen in game through the bus layout once `HitAudio` is wired to
+  `HitFeedback`, and against the music once test-floor music is unparked.
+- Sync to animation events (#58) once Gameplay's AnimationTree hookup exists.
