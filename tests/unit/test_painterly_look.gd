@@ -84,8 +84,8 @@ func test_emission_strength_is_carried_over() -> void:
 	bright.emission_enabled = true
 	bright.emission_energy_multiplier = 2.0
 	var off := StandardMaterial3D.new()
-	assert_almost_eq(PainterlyLook.restyle(dim).get_shader_parameter("emission_energy"), 1.5)
-	assert_almost_eq(PainterlyLook.restyle(bright).get_shader_parameter("emission_energy"), 6.0)
+	assert_almost_eq(PainterlyLook.restyle(dim).get_shader_parameter("emission_energy"), 0.5)
+	assert_almost_eq(PainterlyLook.restyle(bright).get_shader_parameter("emission_energy"), 2.0)
 	assert_almost_eq(PainterlyLook.restyle(off).get_shader_parameter("emission_energy"), 0.0)
 
 

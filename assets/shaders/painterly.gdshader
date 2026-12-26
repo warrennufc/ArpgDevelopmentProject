@@ -25,8 +25,6 @@ uniform float normal_far = 0.35;
 uniform float normal_lod_bias = 0.0;
 uniform float albedo_lod_bias = 0.0;
 // Emission follows glTF: texture (white when absent) x emissive colour x strength.
-// PLACEHOLDER (#71): the ember's glow is white until the hero is rebuilt with the fixed emissive
-// bake, and too strong for Filmic to stay orange (see PainterlyLook.EMISSION_SCALE).
 // A colour-only glow (ember, rune) therefore still lights up; energy 0 keeps it dark.
 uniform sampler2D emission_tex : source_color, hint_default_white;
 uniform vec3 emission_color : source_color = vec3(1.0);
@@ -89,6 +87,10 @@ void fragment() {
 	float fine = smoothstep(1.5, 4.0, 1.0 / (brush_scale * 2.3 * px));
 	v_brush = noise(bp * vec3(1.0, 2.6, 1.0)) * 0.65 + (noise(bp * 2.3) - 0.5) * 0.35 * fine
 		+ 0.175 - 0.5;
+	vec3 glow = texture(emission_tex, UV).rgb * emission_color;
+	// a glowing thing makes its own light: warm key and fill on top would bleach the ember's orange
+	float glow_mask = min(emission_energy, 1.0) * clamp(max(glow.r, max(glow.g, glow.b)), 0.0, 1.0);
+	c *= 1.0 - glow_mask;
 	ALBEDO = c * mix(1.0, 0.62, v_metal);
 	if (use_normal) {
 		vec2 ts = vec2(textureSize(normal_tex, 0));
@@ -99,7 +101,7 @@ void fragment() {
 	}
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
-	EMISSION = texture(emission_tex, UV).rgb * emission_color * emission_energy;
+	EMISSION = glow * emission_energy;
 	// hemisphere fill in world space: cool sky above, warm bounce below
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 fill = mix(ground_fill, sky_fill, wn.y * 0.5 + 0.5);

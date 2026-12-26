@@ -67,11 +67,6 @@ const SKIN_PARAMS := {
 ## Skin albedo is multiplied by this cool tint: it moves weathered flesh away from salmon
 ## toward a paler, greyer beige before the warm key light lands on it.
 const SKIN_TINT := Color(0.9, 0.97, 0.95)
-## Painterly emission for an imported multiplier of 1.0 (keeps the ember bright).
-## PLACEHOLDER (#71): the chest ember renders white. Its exported emissive texture is itself white
-## (the bake clipped the orange; fixed in bake_kit.py, needs a hero rebuild), and with the glb's own
-## strength of 8 this makes 24, which still clips to yellow. Retune it on the rebuilt hero.
-const EMISSION_SCALE := 3.0
 ## Textures from a glb read at runtime (GLTFDocument) come without mipmaps, so 4K skin and strand
 ## textures alias into grain and sparkle at any distance. restyle() builds the missing mip chain
 ## once per texture; editor-imported textures already have one and are passed through.
@@ -188,7 +183,8 @@ static func restyle(src: BaseMaterial3D) -> ShaderMaterial:
 	sm.set_shader_parameter("albedo_color", src.albedo_color)
 	sm.set_shader_parameter("emission_tex", with_mipmaps(src.emission_texture))
 	sm.set_shader_parameter("emission_color", emission_tint(src))
-	var glow := EMISSION_SCALE * src.emission_energy_multiplier if src.emission_enabled else 0.0
+	# the glb's own strength, unscaled: 2.5 is what keeps the ember orange under Filmic (#71)
+	var glow := src.emission_energy_multiplier if src.emission_enabled else 0.0
 	sm.set_shader_parameter("emission_energy", glow)
 	var mr: Texture2D = src.metallic_texture if src.metallic_texture else src.roughness_texture
 	sm.set_shader_parameter("mr_tex", with_mipmaps(mr))

@@ -105,10 +105,19 @@ def decimate_to_budget():
 # when it lifts, whatever is under it must still be there.
 SWINGS = ("Chest_HauberkSkirt", "Chest_LeineSkirt", "Chest_RobeSkirt", "Belt_", "Back_", "Head_Cowl", "Head_Hood")
 
+# Pieces the game hides under a hood or helmet (merge_kit.py HAIR) never hide anything either: the
+# scalp shell and skin under them must be whole, or the bare head has see-through holes.
+HIDEABLE = ("Head_Hair", "Head_HairTie")
+
 
 def worn():
     return [o for o in bpy.data.objects if o.type == "MESH" and o.parent_type != "BONE"
             and o.name != "Body" and not o.name.startswith("Body_") and not o.name.endswith("Cards")]  # see-through
+
+
+def occluders():
+    """The worn pieces that always stay put over whatever they cover."""
+    return [o for o in worn() if not o.name.startswith(SWINGS) and o.name not in HIDEABLE]
 
 
 def mask_layers():
@@ -116,7 +125,7 @@ def mask_layers():
     so they cannot poke through after decimation."""
     out = []
     for o in worn():
-        occ = [g for g in worn() if g is not o and not g.name.startswith(SWINGS)]
+        occ = [g for g in occluders() if g is not o]
         if occ and o.name not in KEEP:
             # layers bend apart in motion (the arms come down from the rest pose): mask an inner
             # layer wherever the outer one is near, even if a tilted ray slips past a curve
@@ -130,7 +139,7 @@ def mask_body(body, gear=None, reach=0.06, margin=3, need=5):
     """Delete faces of `body` whose vertices are all covered by `gear` (rest pose)."""
     dg = bpy.context.evaluated_depsgraph_get()
     if gear is None:
-        gear = [o for o in worn() if not o.name.startswith(SWINGS)]
+        gear = occluders()
     trees = []
     for o in gear:
         bm = bmesh.new()
