@@ -49,8 +49,9 @@ Pack. A skill hits "targets" of the five; wand + focus hits 10% fewer with circl
 Special enemies. Armour takes 40% off a 100% SP hit (as on the cards), so small hits lose more.
 Survival. Hits of an on-level chaser, one a second for 20 s, all Physical or with act 4's share of elemental hits; no
   moving, no class dodge or regen. Average gear is expected_hero; great gear is 0005's good-rare ratings x what 59
-  skill points add. Targe and focus each hold a chest piece's rating: 1.6 and 1.2 hits, 47 and 41% of the average hero's
-  own; a good-rare one is 28 and 27% of a good-rare kit (0005's generator, band 6). 26 block points. Half of a pack's
+  skill points add. The targe gives Block and no Armor (M, 26 Dec 2026). The focus holds a chest piece's rating: 1.2
+  hits, 41% of the average hero's own; a good-rare one is 27% of a good-rare kit (0005's generator, band 6). The targe's
+  old Armor, 47 and 28%, is only a comparison. 26 block points. Half of a pack's
   hits come from the front, where Block works; a sure block waits for the next one that does. Table uptimes for tree defences; one full Barrier.
 Standing in a pack. The same toughness with life regen, against chasers that swing until the fight model kills them.
   Skills hit five enemies at most, and a defence works at its table uptime from the first second.
@@ -84,7 +85,8 @@ LEADS = {"Gatekeeper": "Bulwark", "Reaper": "Ravager", "Muster": "Warcry", "Shie
          "long_burn": "Fire", "icebreaker": "Frost", "stormglass": "Storm", "flint_and_steel": "Fire + Storm"}
 # Spec 0005's good-rare kits, in reference hits: Armor (67% of a reference hit), Dodge (61% at 0005's K of 5), Barrier.
 GREAT = {"armor": 14.6, "dodge": 10.5, "barrier": 12.0}
-# What the setup carries, and how much its off-hand adds to the class defence in average gear.
+# What the setup carries, and how much its off-hand adds to the class defence in average gear. The targe's share is its
+# old Armor, which M took away: defences() leaves it out unless `targe` says otherwise.
 OWN = {"sparth": ("armor", 1), "axe_targe": ("armor", 1.47), "bow": ("dodge", 1), "skeans": ("dodge", 1),
        "staff": ("barrier", 1), "wand_focus": ("barrier", 1.41)}
 GREAT_OFFHAND = {"axe_targe": 1.28, "wand_focus": 1.27}
@@ -564,9 +566,10 @@ class Report:
 
         level_60 = self.at(60)
         cases = [("average", "", FRONT), ("average", "4", FRONT), ("average", "", 1), ("great", "", FRONT)]
-        options = {"As written": {}, "Half of its Armor": {"targe": 0.5}, "No Armor, Block only": {"targe": 0},
+        now, before = "Block, no Armor (decided)", "With its old Armor"
+        options = {now: {}, before: {"targe": 1}, "Half of its old Armor": {"targe": 0.5},
                    "A blocked hit loses 50%, not 70%": {"kept": 0.5}, "Hold the Line up half as often": {"line": 0.5},
-                   "No Armor, and a blocked hit loses 50%": {"targe": 0, "kept": 0.5}, "No Block at all": {"no_block": True}}
+                   "Its old Armor and no Block at all": {"targe": 1, "no_block": True}}
         rows = [[name] + [" / ".join(f"{gap(level_60, 60, q, act, tree, front, **change):.2f}" for tree in (False, True))
                           for q, act, front in cases] for name, change in options.items()]
         self.table("What narrows the targe's lead: safest build ÷ weakest, level 60, gear alone / with tree and bar",
@@ -574,7 +577,7 @@ class Report:
                    "front" for q, act, front in cases], rows, "Goals: 1.4 / 2.0 in average gear, 1.6 / 2.3 in great gear.")
 
         rows, kits = [], list({b["setup"]: b for b in level_60}.values())
-        two = ("As written", "No Armor, Block only")
+        two = (now, before)
         for name in two:
             for mix in ("own", "Physical"):
                 row = [f"{name}, {'the act' + chr(39) + 's mix' if mix == 'own' else 'Physical only'}"]
@@ -603,7 +606,7 @@ class Report:
         taken, life, barrier, heal = self.toughness(b, level, quality, act, tree, front, **change)
         return (life * (1 + heal / 100) + barrier) / taken, heal
 
-    def defences(self, b, level, quality, act, tree, front=FRONT, targe=1, kept=KEPT, line=1, no_block=False,
+    def defences(self, b, level, quality, act, tree, front=FRONT, targe=0, kept=KEPT, line=1, no_block=False,
                   points=BLOCK_POINTS):
         """Everything the hero sets against a hit, in reference hits; heal is the life healed in 20 s in %.
         act: its share of elemental hits, "" for Physical only. front: share of the hits that Block can stop.
@@ -760,7 +763,7 @@ class Report:
                    [c.capitalize() for c in CLASSES], rows, "Moving, 3 hit at most. Frozen seconds are taken off the end of "
                    "a mob's life, so the last row flatters Frost a little.")
         rows = []
-        for name, change in (("As written", {}), ("Targe with no Armor, Block only", {"targe": 0})):
+        for name, change in (("Block, no Armor (decided)", {}), ("With its old Armor", {"targe": 1})):
             for front in (1 / 3, FRONT, 1):
                 won = [self.hard_fight(build_at(self.data, "warrior", build, level), level, act, front=front, **change)[0]
                        for build in ("Gatekeeper", "Shield and Drum") for level, act in ACTS.items()]
@@ -938,9 +941,9 @@ def check_hand(prose, report):
     for said, found in (("Warrior",) * 2, ("Ranger",) * 2, ("Mage",) * 2, ("Mean", "All three classes"),
                         ("#149", "#149 `skill`")):
         same(f"skill budget, {said}", budgets.get(said), [c.partition("** / ")[0] for c in ratio[found]])
-    lead, causes = cells(report, "### What narrows"), cells(prose, "**Two causes")
-    for said, found in (("Nothing", "As written"), ("The targe's Armor", "No Armor, Block only"),
-                        ("All Block, by chance and by skill", "No Block at all")):
+    lead, causes = cells(report, "### What narrows"), cells(prose, "**What was wrong")
+    for said, found in (("Nothing", "With its old Armor"), ("The targe's Armor", "Block, no Armor (decided)"),
+                        ("All Block, by chance and by skill", "Its old Armor and no Block at all")):
         same(f"targe, {said}", causes.get(said), lead[found][0].split(" / "))
     return bad
 

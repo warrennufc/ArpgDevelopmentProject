@@ -20,6 +20,7 @@ This page is the contract the three class files share: one tree shape, one damag
 - Classes are weapon-locked, and a skill must only make sense with its own class's weapon (spec 0004, PR #49).
 - WASD with mouse aim and click-to-move are both built to full quality.
 - **Five skill slots in both control schemes** (M, 26 Dec 2026).
+- **The targe blocks hits and gives no Armor** (M, 26 Dec 2026).
 - **The changes from the combat doc's Skills tab stay** (M, 26 Dec 2026). Each class file lists them under its open points. What the skills do is decided; their numbers stay PROPOSED until playtested.
 - Difficulty is fixed per zone. The world reacts to skills in looks and sound only.
 - Skill animation waits until the weapon holds pass (game direction, PR #95). The presentation lines in the class files are a shopping list for later, not a work order.
@@ -101,7 +102,7 @@ Base rules: the core fundamentals, `docs/design/fundamentals/` in [PR #149](http
 | Mob Armor | One flat "physical taken" % per role | Armoured mob uses the Armor curve | Keep the flat % for ordinary roles and give the Armoured mob an Armor rating. A flat % treats every hit alike, so heavy skills would have no purpose |
 | Mob Dodge | Mobs never dodge | Nimble has 20% | Allow it for this one mob, plain roll, never against heavy hits or areas. If not, drop Nimble: no skill depends on it |
 | Block above the curve | 90% cap | Hold the Line blocks every front hit for 2 s | Treat it as a state a skill gives, not as Block points |
-| Off-hand Armor | Class survival tested with two-handed weapons only | With a targe a Warrior lasts 1.60 times as long as a staff Mage in act 1 and 1.42 times in act 2, before any tree, over the limit of 1.4 | Test the targe too. In spec 0005 the targe gives Block and no Armor, base or mod; every act then meets 1.4. Weight of the Targe becomes full at 40% Armor reduction ([why](balance.md#why-the-targe-lasts-too-long)) |
+| Off-hands | Class survival tested with two-handed weapons only | The targe gives Block and no Armor (M, 26 Dec 2026). Gear alone then lasts at most 1.39 times as long as the weakest kit in every act, inside the limit of 1.4 | Test the targe too, without Armor. Spec 0005 drops the targe's base Armor and both Armor mods ([why](balance.md#why-the-targe-gives-no-armor)) |
 
 ## Damage budget
 
