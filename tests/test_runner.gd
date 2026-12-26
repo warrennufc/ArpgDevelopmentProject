@@ -59,9 +59,9 @@ func _run_test(script: GDScript, path: String, name: String) -> bool:
 	var errors_before := _errors.count()
 	var suite = script.new()
 	suite.tree = self
-	suite.before_each()
+	await suite.before_each()
 	await suite.call(name)
-	suite.after_each()
+	await suite.after_each()
 	# Let deferred calls the test queued run now, so their errors count here
 	# and not against the next test.
 	await process_frame

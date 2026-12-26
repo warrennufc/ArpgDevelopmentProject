@@ -22,10 +22,14 @@ How each bone is retargeted:
 """
 import argparse
 import math
+import os
 import sys
 
 import bpy
-from mathutils import Matrix, Quaternion, Vector
+from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import motion_metrics as mm  # noqa: E402
 
 # Emberfall (Godot SkeletonProfileHumanoid) bone <- 100STYLE bone.
 MAP = {"Hips": "Hips", "Spine": "Chest", "Chest": "Chest2", "UpperChest": "Chest4", "Neck": "Neck", "Head": "Head"}
@@ -88,14 +92,7 @@ def find_cycle(samples, pmin, pmax):
     def feat(i):
         return [samples[i][j].translation - hips[i] for j in LOOP_JOINTS]
 
-    best = None
-    for a in range(0, min(150, len(samples) - pmax - 1)):
-        fa = feat(a)
-        for period in range(pmin, pmax):
-            err = sum((x - y).length_squared for x, y in zip(fa, feat(a + period)))
-            if best is None or err < best[0]:
-                best = (err, a, period)
-    return best
+    return mm.best_cycle([[tuple(v) for v in feat(i)] for i in range(len(samples))], pmin, pmax)
 
 
 def idle_reference(idle, first, last):
@@ -122,21 +119,15 @@ def close_loop(act):
     for path, comps in groups.items():  # quaternion sign continuity
         if path.endswith("rotation_quaternion"):
             kps = [comps[k].keyframe_points for k in range(4)]
-            prev = None
-            for i in range(len(kps[0])):
-                q = Quaternion([kps[k][i].co[1] for k in range(4)])
-                if prev is not None and q.dot(prev) < 0:
-                    q = -q
-                    for k in range(4):
-                        kps[k][i].co[1] = q[k]
-                prev = q
+            quats = [tuple(kps[k][i].co[1] for k in range(4)) for i in range(len(kps[0]))]
+            for i, q in enumerate(mm.continuous_quats(quats)):
+                for k in range(4):
+                    kps[k][i].co[1] = q[k]
     for fc in fcurves(act):  # spread the end-to-start error across the cycle
         kp = fc.keyframe_points
-        m = len(kp) - 1
-        err = kp[0].co[1] - kp[m].co[1]
-        for i in range(m + 1):
-            kp[i].co[1] += err * i / m
-            kp[i].interpolation = "LINEAR"
+        for k, v in zip(kp, mm.close_loop_values([k.co[1] for k in kp])):
+            k.co[1] = v
+            k.interpolation = "LINEAR"
         fc.modifiers.new("CYCLES")
         fc.update()
 
@@ -186,6 +177,7 @@ def main():
     lean = sum((turn3 @ (s["Head"].translation - s["Hips"].translation) for s in samples), Vector())
     roll = Matrix.Rotation(-math.atan2(lean.x, lean.z), 4, "Y")
     roll_q, roll3 = roll.to_quaternion(), roll.to_3x3()
+    native_speed = mm.travel_speed(tuple(hip[0]), tuple(hip[-1]), n - 1, 60) * ratio
     print(f"leg ratio {ratio:.3f}, lean removed {math.degrees(math.atan2(lean.x, lean.z)):.1f} deg")
 
     carry_bones = set(filter(None, a.carry.split(",")))
@@ -236,6 +228,7 @@ def main():
             if name == "Hips":
                 p.keyframe_insert("location", frame=i, group=name)
     close_loop(act)
+    act["native_speed"] = round(native_speed, 3)
     for fc in fcurves(base):
         if not any(md.type == "CYCLES" for md in fc.modifiers):
             fc.modifiers.new("CYCLES")
@@ -249,8 +242,8 @@ def main():
             c.select_set(True)
         tgt.animation_data.action = act
         bpy.ops.export_scene.gltf(filepath=a.glb, export_format="GLB", use_selection=True,
-                                  export_animation_mode="ACTIONS", export_force_sampling=True)
-    print(f"wrote {a.action}: {n} keys, {period / 60:.3f} s cycle")
+                                  export_animation_mode="ACTIONS", export_force_sampling=True, export_extras=True)
+    print(f"wrote {a.action}: {n} keys, {period / 60:.3f} s cycle, native speed {native_speed:.3f} m/s on our body")
 
 
 main()
