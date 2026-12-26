@@ -118,6 +118,7 @@ SNUG = {"Legs_Trews": 0.006, "Legs_Hose": 0.005, "Hands_Gloves": 0.006, "Hands_W
         "Chest_Hauberk": 0.023, "Feet_Boots": 0.010, "Feet_Brogues": 0.008, "Feet_SoftBoots": 0.008}
 # belt centre-line gap to the skin: over a gambeson (starter) or over mail (full kit)
 BELT_GAP = {"starter": 0.026, "full": 0.04}
+ONE_BONE = {"Head_HairTie": "Head"}  # small hard pieces that must not bend: all weight on one bone
 KEEP_FOLDS = 0.35  # share of the small-scale shape (folds, quilting) kept around the new gap
 
 
@@ -464,6 +465,7 @@ def main():
             continue
         me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
         o.modifiers.clear()
+        me.transform(mw)  # a piece placed by its object transform (the hair tie) keeps its place
         old = o.data
         o.data = me
         bpy.data.meshes.remove(old)
@@ -539,6 +541,11 @@ def main():
             print("SNUG", o.name, "gap %.1f -> %.1f cm" % (before * 100, after * 100))
         o.vertex_groups.clear()
         autorig.transfer_weights(body2, o)
+        if o.name in ONE_BONE:
+            o.vertex_groups.clear()
+            o.vertex_groups.new(name=ONE_BONE[o.name]).add(range(len(o.data.vertices)), 1.0, "REPLACE")
+        if o.name.startswith("Head_") and min(v.co.z for v in o.data.vertices) < arm2.data.bones["Hips"].head_local.z:
+            raise SystemExit("%s sits below the hips: its place on the head was lost" % o.name)
         o.parent = arm2
         m = o.modifiers.new("Skeleton", "ARMATURE")
         m.object = arm2
