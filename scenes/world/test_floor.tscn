@@ -24,6 +24,9 @@ size = Vector3(60, 1, 60)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_grid"]
 shader = ExtResource("2_grid")
 
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_floor"]
+metadata/surface = &"stone"
+
 [node name="TestFloor" type="Node3D"]
 script = ExtResource("1_floor")
 
@@ -37,6 +40,7 @@ shadow_enabled = true
 
 [node name="Floor" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+physics_material_override = SubResource("PhysicsMaterial_floor")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Floor"]
 shape = SubResource("BoxShape3D_floor")
