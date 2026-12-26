@@ -14,10 +14,12 @@ M asked for directors who carry the publicly shared views of Grinding Gear Games
 
 ```
 M (Studio Director: vision, final calls, merges)
-├── Game Director   — design vision, combat feel, systems depth, itemisation, motion and look
-└── Technical Director — engine, architecture, performance, tooling, pipelines, build quality
-    └── Producer and the departments: Animation & Motion, Art, Gameplay, Design, Audio, QA & Build,
-        Story and World & Levels (on hold), Inspiration and Researcher (advisory)
+└── Game Director + Technical Director (peers; each leads in their own area, see the table below)
+    │     Game Director      — design vision, combat feel, systems depth, itemisation, motion and look
+    │     Technical Director — engine, architecture, performance, tooling, pipelines, build quality
+    └── Producer and the departments, who answer to both directors by area:
+        Animation & Motion, Art, Gameplay, Design, Audio, QA & Build, Story, World & Levels,
+        Inspiration and Researcher (advisory)
 ```
 
 - The Producer still plans issues and writes the digest, now taking direction from both directors on what matters most within M's priority order.
@@ -59,7 +61,7 @@ Every animation PR needs a verdict from both directors before it reaches M, chec
 
 The directors' principles are drawn from these public sources. Each charter says which principle comes from where.
 
-- Chris Wilson, "Designing *Path of Exile* to Be Played Forever", GDC 2019. [GDC Vault](https://gdcvault.com/play/1025784/contactUs), [80.lv summary](https://80.lv/articles/gdc-designing-path-of-exile).
+- Chris Wilson, "Designing *Path of Exile* to Be Played Forever", GDC 2019. [GDC Vault](https://gdcvault.com/play/1025784/Designing-Path-of-Exile-to), [GDC announcement](https://gdconf.com/news/see-how-path-exile-was-built-be-played-forever-gdc-2019), [80.lv summary](https://80.lv/articles/gdc-designing-path-of-exile).
 - "The making of Path of Exile", PC Gamer, 18 June 2019 (Chris Wilson on code over manpower, reusing assets, limiting power inflation, the networking lesson). [Link](https://pcgamer.com/the-making-of-path-of-exile)
 - Chris Wilson on manipulative design, covered by GamesRadar+, 19 November 2025. [Link](https://www.gamesradar.com/games/when-i-was-growing-up-games-were-designed-to-be-fun-not-manipulative-path-of-exile-co-creator-shines-a-blacklight-on-the-bulls-t-design-tricks-infesting-all-my-live-service-games)
 - Jonathan Rogers, PAX West 2023 interview, Maxroll (combat, bosses, dying, loot quality). [Link](https://maxroll.gg/poe/news/pax-west-path-of-exile-2-interview-with-jonathan-rogers)
