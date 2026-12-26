@@ -1,0 +1,116 @@
+{
+  "built_sha256": "2a8d9847e99f73ae3a15c16cd4162825601b9e8bcd0c56fb58ebb9dc383b2969",
+  "layout_sha256": "66c087f4ff2b52709c744f75e72844eee90ef79b2efea223b302ef2dc83d07b6",
+  "shots": {
+    "harvest_hall": {
+      "camera": 124904,
+      "draw_calls": 213,
+      "shadows": 344856,
+      "triangles": 469760
+    },
+    "heart_mouth": {
+      "camera": 66679,
+      "draw_calls": 43,
+      "shadows": 0,
+      "triangles": 66679
+    },
+    "iron_door": {
+      "camera": 47488,
+      "draw_calls": 119,
+      "shadows": 230460,
+      "triangles": 277948
+    },
+    "last_lamp_waypoint": {
+      "camera": 82646,
+      "draw_calls": 144,
+      "shadows": 159332,
+      "triangles": 241978
+    },
+    "last_landing": {
+      "camera": 67354,
+      "draw_calls": 40,
+      "shadows": 0,
+      "triangles": 67354
+    },
+    "miners_bridge": {
+      "camera": 97300,
+      "draw_calls": 172,
+      "shadows": 411914,
+      "triangles": 509214
+    },
+    "miners_level": {
+      "camera": 61100,
+      "draw_calls": 29,
+      "shadows": 0,
+      "triangles": 61100
+    },
+    "oath_gate": {
+      "camera": 88682,
+      "draw_calls": 131,
+      "shadows": 137738,
+      "triangles": 226420
+    },
+    "oath_road": {
+      "camera": 61035,
+      "draw_calls": 48,
+      "shadows": 0,
+      "triangles": 61035
+    },
+    "sky_shaft_exit": {
+      "camera": 51677,
+      "draw_calls": 33,
+      "shadows": 0,
+      "triangles": 51677
+    },
+    "sky_stair": {
+      "camera": 64633,
+      "draw_calls": 40,
+      "shadows": 0,
+      "triangles": 64633
+    },
+    "sorting_floor": {
+      "camera": 110806,
+      "draw_calls": 116,
+      "shadows": 204796,
+      "triangles": 315602
+    },
+    "sorting_west": {
+      "camera": 98346,
+      "draw_calls": 108,
+      "shadows": 204796,
+      "triangles": 303142
+    },
+    "stope": {
+      "camera": 93714,
+      "draw_calls": 110,
+      "shadows": 204796,
+      "triangles": 298510
+    },
+    "sump_shore": {
+      "camera": 89644,
+      "draw_calls": 163,
+      "shadows": 411914,
+      "triangles": 501558
+    },
+    "the_heart": {
+      "camera": 78074,
+      "draw_calls": 51,
+      "shadows": 0,
+      "triangles": 78074
+    },
+    "tub_road": {
+      "camera": 60586,
+      "draw_calls": 100,
+      "shadows": 204796,
+      "triangles": 265382
+    },
+    "wheel_road": {
+      "camera": 101909,
+      "draw_calls": 181,
+      "shadows": 344856,
+      "triangles": 446765
+    }
+  },
+  "worst": "miners_bridge",
+  "zone": "res://scenes/zones/act2/ember_mines.tscn"
+}

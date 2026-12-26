@@ -1,0 +1,116 @@
+{
+  "built_sha256": "2ab6dd1287e0e5f2ff8ffd553144956276505d2be73eed6245a7f9eaefb8214c",
+  "layout_sha256": "6f75e4c7c3ff6fddea64c9516f20c518f856d5c8e0cea2d0aed0b37b260d6fcd",
+  "shots": {
+    "beacon_knoll": {
+      "camera": 570758,
+      "draw_calls": 142,
+      "shadows": 77328,
+      "triangles": 648086
+    },
+    "birch_grove": {
+      "camera": 884827,
+      "draw_calls": 232,
+      "shadows": 119991,
+      "triangles": 1004818
+    },
+    "booley_green_waypoint": {
+      "camera": 1014886,
+      "draw_calls": 168,
+      "shadows": 102285,
+      "triangles": 1117171
+    },
+    "col_hags_east": {
+      "camera": 609187,
+      "draw_calls": 143,
+      "shadows": 78359,
+      "triangles": 687546
+    },
+    "col_hags_west": {
+      "camera": 696784,
+      "draw_calls": 177,
+      "shadows": 92977,
+      "triangles": 789761
+    },
+    "cutting_road": {
+      "camera": 991057,
+      "draw_calls": 134,
+      "shadows": 53455,
+      "triangles": 1044512
+    },
+    "entrance": {
+      "camera": 968871,
+      "draw_calls": 174,
+      "shadows": 85730,
+      "triangles": 1054601
+    },
+    "erratic_field": {
+      "camera": 891750,
+      "draw_calls": 261,
+      "shadows": 156259,
+      "triangles": 1048009
+    },
+    "exit": {
+      "camera": 307520,
+      "draw_calls": 147,
+      "shadows": 60785,
+      "triangles": 368305
+    },
+    "goat_path": {
+      "camera": 450300,
+      "draw_calls": 189,
+      "shadows": 83054,
+      "triangles": 533354
+    },
+    "moraine_neck": {
+      "camera": 1009416,
+      "draw_calls": 242,
+      "shadows": 142269,
+      "triangles": 1151685
+    },
+    "north_lip": {
+      "camera": 447360,
+      "draw_calls": 140,
+      "shadows": 56931,
+      "triangles": 504291
+    },
+    "road_foot": {
+      "camera": 994747,
+      "draw_calls": 175,
+      "shadows": 72341,
+      "triangles": 1067088
+    },
+    "summit_shoulder": {
+      "camera": 321026,
+      "draw_calls": 114,
+      "shadows": 44617,
+      "triangles": 365643
+    },
+    "toll_gate": {
+      "camera": 445070,
+      "draw_calls": 153,
+      "shadows": 71624,
+      "triangles": 516694
+    },
+    "turf_cutting": {
+      "camera": 1074177,
+      "draw_calls": 154,
+      "shadows": 50801,
+      "triangles": 1124978
+    },
+    "watch_hut": {
+      "camera": 564787,
+      "draw_calls": 164,
+      "shadows": 91606,
+      "triangles": 656393
+    },
+    "way_down": {
+      "camera": 541702,
+      "draw_calls": 145,
+      "shadows": 62566,
+      "triangles": 604268
+    }
+  },
+  "worst": "moraine_neck",
+  "zone": "res://scenes/zones/act2/slieve_morne.tscn"
+}

@@ -1,0 +1,227 @@
+extends "res://tools/world/levels/lair_works.gd"
+## The Wrack Mother's own ground (World & Levels tool, not shipped): what she has
+## grown out of and what she builds with. A cast claw as long as a boat, banks of
+## wrack and ships' timber raked up round the breach, and the beacon's iron
+## basket where it fell when she broke the tower. Called by dress_lair.gd.
+## References: the lair concept packs (the raised claw, the nest). Original work.
+
+const CLAW_TIP := Color(0.04, 0.034, 0.034, 0.0)
+const RUST := Color(0.2, 0.1, 0.055, 0.0)
+const SPAR := Color(0.36, 0.33, 0.28, 0.0)
+
+
+## A tube through `line` with an oval section [across, up] at each point. `tone`
+## gives each ring its colour.
+func _limb(line: Array, girth: Array, tone: Array, sides := 16) -> void:
+	# Three rings to a joint, eased, so the shell swells instead of kinking.
+	var fine := []
+	var wide := []
+	var hue := []
+	for i in range(line.size() - 1):
+		for j in range(3 if i < line.size() - 2 else 4):
+			var t := j / 3.0
+			var before := maxi(i - 1, 0)
+			var after := mini(i + 2, line.size() - 1)
+			fine.append(line[i].cubic_interpolate(line[i + 1], line[before], line[after], t))
+			wide.append(girth[i].lerp(girth[i + 1], smoothstep(0.0, 1.0, t)))
+			hue.append(tone[i].lerp(tone[i + 1], t))
+	line = fine
+	girth = wide
+	tone = hue
+	var rings := []
+	for i in range(line.size()):
+		var fwd: Vector3 = (line[mini(i + 1, line.size() - 1)] - line[maxi(i - 1, 0)]).normalized()
+		var across := fwd.cross(Vector3.UP).normalized()
+		var up := across.cross(fwd).normalized()
+		var ring := []
+		for k in range(sides + 1):
+			var a := TAU * k / sides
+			var knob := 1.0 + 0.05 * sin(k * 2.7 + i * 0.6)
+			ring.append(line[i] + (across * cos(a) * girth[i].x + up * sin(a) * girth[i].y) * knob)
+		rings.append(ring)
+	for i in range(line.size() - 1):
+		var core: Vector3 = (line[i] + line[i + 1]) * 0.5
+		for k in range(sides):
+			var q := [rings[i][k], rings[i][k + 1], rings[i + 1][k + 1], rings[i + 1][k]]
+			var c: Color = tone[i]
+			c = c.lerp(tone[i + 1], 0.5) * rng.randf_range(0.86, 1.12)
+			# Paler underneath, as a crab's shell is.
+			c = c.lerp(SHELL_PALE, 0.35 * clampf(-sin(TAU * (k + 0.5) / sides), 0.0, 1.0))
+			KIT.quad(st, q[0], q[1], q[2], q[3], c, (q[0] + q[2]) * 0.5 - core)
+
+
+func _l_claw(size: float) -> void:
+	## A cast claw lying on its side: wrist, swollen palm, and two hooked fingers,
+	## black at the tips, still half open.
+	var skin := SHELL * 1.35
+	var mid := SHELL.lerp(SHELL_PALE, 0.45)
+	var lift := Vector3(0, 0.55, 0)
+	var palm := [
+		Vector3(-2.5, 0.0, 0.5),
+		Vector3(-2.1, 0.05, 0.42),
+		Vector3(-1.7, 0.05, 0.25),
+		Vector3(-1.1, 0.12, 0.05),
+		Vector3(-0.4, 0.16, 0.0),
+		Vector3(0.25, 0.1, 0.05),
+		Vector3(0.6, 0.02, 0.1)
+	]
+	var palm_girth := [
+		Vector2(0.24, 0.2),
+		Vector2(0.42, 0.34),
+		Vector2(0.4, 0.32),
+		Vector2(0.78, 0.56),
+		Vector2(0.96, 0.66),
+		Vector2(0.82, 0.54),
+		Vector2(0.5, 0.34)
+	]
+	_grow(palm, palm_girth, [mid, skin, mid, skin, skin, skin, mid], lift, size)
+	# The fixed finger, then the thumb that shut on it.
+	var fixed := [
+		Vector3(0.1, 0.02, 0.45),
+		Vector3(0.8, 0.0, 0.72),
+		Vector3(1.4, 0.0, 0.78),
+		Vector3(1.95, 0.02, 0.62),
+		Vector3(2.3, 0.05, 0.36)
+	]
+	var thumb := [
+		Vector3(0.2, 0.12, -0.45),
+		Vector3(0.7, 0.3, -0.78),
+		Vector3(1.35, 0.42, -0.86),
+		Vector3(1.95, 0.38, -0.62),
+		Vector3(2.35, 0.26, -0.22)
+	]
+	var tones := [skin, skin, mid, CLAW_TIP * 1.6, CLAW_TIP]
+	var thin := [
+		Vector2(0.46, 0.42),
+		Vector2(0.38, 0.36),
+		Vector2(0.29, 0.28),
+		Vector2(0.18, 0.18),
+		Vector2(0.03, 0.03)
+	]
+	_grow(fixed, thin, tones, lift, size)
+	_grow(thumb, thin, tones, lift, size)
+	# Teeth along the bite, and barnacles where the sea has had it longest.
+	for k in range(5):
+		var f := 0.15 + 0.17 * k
+		for finger: Array in [fixed, thumb]:
+			var i := int(f * 4.0)
+			var at: Vector3 = (finger[i] as Vector3).lerp(finger[i + 1], f * 4.0 - i)
+			var inward := -signf(at.z) * Vector3(0, 0, 1)
+			var root := at + lift + inward * lerpf(0.36, 0.14, f)
+			KIT.beam(st, root * size, (root + inward * 0.15) * size, 0.13 * size, SHELL_PALE)
+	for k in range(34):
+		var a := rng.randf_range(0.2, PI - 0.2)
+		var u := rng.randf()
+		var i := 2 + int(u * 3.0)
+		var g: Vector2 = palm_girth[i]
+		var at: Vector3 = palm[i] + lift + Vector3(0, sin(a) * g.y, cos(a) * g.x) * 0.98
+		var r := rng.randf_range(0.03, 0.07) * size
+		KIT.cone(st, Transform3D(), at * size, r, r * 1.2, 6, SAIL * 1.15)
+	for k in range(7):
+		var x := rng.randf_range(-2.2, 2.0) * size
+		_strap(on_ground(x, rng.randf_range(-1.3, 1.3) * size, 0.03), rng.randf_range(0.5, 1.0))
+
+
+func _grow(line: Array, girth: Array, tone: Array, lift: Vector3, size: float) -> void:
+	_limb(
+		line.map(func(p: Vector3) -> Vector3: return (p + lift) * size),
+		girth.map(func(g: Vector2) -> Vector2: return g * size),
+		tone
+	)
+
+
+## One strap of wrack laid over the ground.
+func _strap(p: Vector3, length: float) -> void:
+	var a := rng.randf() * TAU
+	var wide := rng.randf_range(0.05, 0.1)
+	var tone := WRACK.lerp(Color(0.19, 0.145, 0.06, 0.0), rng.randf())
+	for k in range(4):
+		a += rng.randf_range(-0.6, 0.6)
+		var q := p + Vector3(cos(a), 0, sin(a)) * length * 0.3
+		q.y = maxf(ground(q.x, q.z) + 0.03, p.y + rng.randf_range(-0.12, 0.05))
+		var side := Vector3(-sin(a), 0, cos(a)) * wide
+		KIT.quad(st, p - side, p + side, q + side, q - side, tone, Vector3.UP)
+		p = q
+
+
+func _l_nest_bank(size: float) -> void:
+	## A bank she has raked together: weed over broken strakes and ribs, with
+	## what was in the ships still showing. `size` is half its length; it runs
+	## along local x and stands about hip high.
+	var paints := [
+		GREY_OAK, GREY_OAK, SPAR, OAK, Color(0.2, 0.1, 0.08, 0.0), Color(0.12, 0.14, 0.18, 0.0)
+	]
+	for k in range(int(size * 16.0)):
+		var x := rng.randf_range(-1.0, 1.0)
+		var body := sqrt(maxf(0.0, 1.0 - x * x))
+		var z := rng.randf_range(-0.8, 0.8) * (0.4 + 0.6 * body)
+		var high := 0.75 * body * (1.0 - absf(z)) + 0.05
+		var r := Vector3(rng.randf_range(0.35, 0.65), rng.randf_range(0.12, 0.24), 0.36)
+		var weed := WRACK.lerp(Color(0.15, 0.115, 0.055, 0.0), rng.randf()) * 0.8
+		KIT.rock(st, on_ground(x * size, z, high * rng.randf_range(0.4, 0.85)), r, weed, rng)
+	for k in range(int(size * 9.0)):
+		var x := rng.randf_range(-0.9, 0.9) * size
+		var foot := on_ground(x, rng.randf_range(-0.4, 0.5), 0.2)
+		var fan := (x / size) * 0.9 + rng.randf_range(-0.5, 0.5)
+		var way := Vector3(sin(fan), rng.randf_range(0.15, 0.9), cos(fan) * 0.7).normalized()
+		if rng.randf() < 0.4:
+			way.z = -way.z
+		var length := rng.randf_range(0.8, 2.1)
+		var tone: Color = paints[rng.randi() % paints.size()]
+		tone *= rng.randf_range(0.75, 1.15)
+		KIT.beam(st, foot - way * 0.3, foot + way * length, rng.randf_range(0.09, 0.2), tone)
+	for k in range(int(size * 7.0)):
+		var x := rng.randf_range(-1.0, 1.0) * size
+		_strap(on_ground(x, rng.randf_range(-0.9, 1.0), rng.randf_range(0.1, 0.6)), 1.2)
+	for k in range(int(size * 1.6)):
+		var x := rng.randf_range(-0.8, 0.8) * size
+		_skull(on_ground(x, rng.randf_range(0.3, 0.9), rng.randf_range(0.2, 0.45)), 1.0)
+	for k in range(int(size * 3.0)):
+		# Ribs, longer than a man's: whales, or hers.
+		var at := on_ground(rng.randf_range(-0.9, 0.9) * size, rng.randf_range(-0.6, 0.7), 0.25)
+		var turn := rng.randf() * TAU
+		var tip := at
+		for j in range(4):
+			var bend := 0.95 - 0.5 * j
+			var next := tip + Vector3(cos(turn) * 0.32, bend * 0.34, sin(turn) * 0.32)
+			KIT.beam(st, tip, next, 0.085 - 0.014 * j, BONE)
+			tip = next
+
+
+func _l_beacon_cage(size: float) -> void:
+	## The tower's own fire basket: an iron cage taller than a man, thrown down on
+	## its side with one flank stove in and the dead coals spilled out of it.
+	var tilt := Basis.from_euler(Vector3(1.12, 0.0, 0.22))
+	var base := on_ground(0, -0.75 * size, 0.85 * size)
+	var iron := func() -> Color: return (IRON * 1.7).lerp(RUST * 1.7, rng.randf())
+	var bars := 12
+	var rings := [[0.0, 0.55], [0.5, 0.95], [1.1, 1.12], [1.75, 1.08], [2.1, 1.16]]
+	var hoop := []
+	for ring: Array in rings:
+		var pts := []
+		for k in range(bars + 1):
+			var a := TAU * k / bars
+			var r: float = ring[1]
+			if k % bars in [2, 3, 4]:
+				r *= 0.72 + 0.06 * ring[0]  # stove in where it struck
+			pts.append(base + tilt * (Vector3(cos(a) * r, ring[0], sin(a) * r) * size))
+		hoop.append(pts)
+	for i in range(rings.size()):
+		for k in range(bars):
+			var wide := 0.2 if i in [0, 2, 4] else 0.11
+			KIT.beam(st, hoop[i][k], hoop[i][k + 1], wide * size, iron.call())
+			if i > 0 and not (k == 3 and i > 1):
+				KIT.beam(st, hoop[i - 1][k], hoop[i][k], 0.12 * size, iron.call())
+	for k in range(8):
+		var a := TAU * k / 8.0
+		var end: Vector3 = hoop[4][k * 12 / 8]
+		KIT.beam(
+			st, end, end + tilt * Vector3(cos(a) * 0.18, 0.42, sin(a) * 0.18) * size, 0.07, IRON
+		)
+	for k in range(46):
+		var far := sqrt(rng.randf()) * 1.5
+		var a := rng.randf_range(-0.9, 0.9) + PI * 0.5
+		var at := on_ground(cos(a) * far * size, (sin(a) * far + 0.7) * size, 0.05)
+		var r := rng.randf_range(0.07, 0.2)
+		var ash := CHAR.lerp(Color(0.24, 0.23, 0.22, 0.0), pow(rng.randf(), 3.0))
+		KIT.rock(st, at, Vector3(r, r * 0.8, r), ash, rng)
