@@ -150,6 +150,8 @@ func test_leap_lands_with_a_shove() -> void:
 		stage.spawn("res://scenes/world/mobs/melee_chaser.tscn", Vector3(6.2, 0, 0)) as MeleeChaser
 	)
 	chaser.move_speed = 0.0
+	# Too short of reach to be winding up when the hero lands: that holds firm.
+	chaser.brain.attack_range = 0.5
 	await stage.tap(&"dodge")
 	await stage.seconds(0.9)
 	assert_almost_eq(player.global_position.x, 5.0, 0.3)
