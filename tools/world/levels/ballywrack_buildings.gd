@@ -14,6 +14,9 @@ const LIMED := Color(0.36, 0.355, 0.33, 0.6)
 const TOWER := Color(0.3, 0.305, 0.305, 1.0)
 const SLATE := Color(0.2, 0.2, 0.2, 0.4)
 const BLOCK := Color(0.32, 0.32, 0.3, 0.25)
+const STONE := Color(0.31, 0.31, 0.295, 1.0)
+## Ogham cuts.
+const NOTCH := Color(0.09, 0.09, 0.085, 0.0)
 const BASALT := Color(0.15, 0.155, 0.17, 0.25)
 const THATCH := Color(0.36, 0.29, 0.17, 0.12)
 const ROPE := Color(0.33, 0.27, 0.16, 0.0)
@@ -990,82 +993,41 @@ func stair_gate(holder: Node, id: String, x: float, y: float) -> void:
 	finish(holder, "LM_%s" % id)
 
 
-## Columnar basalt under every stretch of edge the camera can see, with fallen
-## blocks at its foot. One mesh per 24 m so the camera culls the rest.
-func cliffs(holder: Node) -> void:
-	var poly: Array = b.z["sea"]["polygon"]
-	var run := 0.0
-	var chunk := -1
-	for i in range(poly.size() - 1):
-		var a := Vector2(poly[i][0], poly[i][1])
-		var c := Vector2(poly[i + 1][0], poly[i + 1][1])
-		var along := (c - a).normalized()
-		# The land is on this side; out points to sea.
-		var out := Vector2(-along.y, along.x)
-		var probe := (a + c) * 0.5 + out * 1.5
-		if float(b.field_at(b.sd_sea, probe.x, probe.y)) > 0.0:
-			out = -out
-		if out.dot(Vector2(0.7071, -0.7071)) < 0.2 or a.length() > 210.0 or c.length() > 210.0:
+## The waypoint: an ogham stone in a kerb of split field stones, trodden bare
+## in the middle. Replaces only the look of build_zone's stand-in stone.
+func waypoint(stone: MeshInstance3D) -> void:
+	var mark: Array = b.z["markers"]["waypoint"]
+	begin(mark[0], mark[1] + 3.4)
+	for k in range(17):
+		var a := TAU * k / 17.0 + rng.randf_range(-0.07, 0.07)
+		if absf(angle_difference(a, PI * 0.5)) < 0.42:
+			continue  # the way in, where the hero stands
+		var at := on_ground(cos(a) * 2.2, sin(a) * 2.2, rng.randf_range(-0.04, 0.05))
+		var tone := BLOCK.lerp(STONE, rng.randf()) * Color(1.1, 1.1, 1.1, 1.0)
+		var r := Vector3(rng.randf_range(0.3, 0.46), rng.randf_range(0.14, 0.3), 0.27)
+		KIT.rock(st, at, r, tone, rng)
+	for k in range(6):
+		var a := rng.randf() * TAU
+		var far := rng.randf_range(0.7, 1.5)
+		var at := on_ground(cos(a) * far, sin(a) * far, -0.03)
+		KIT.rock(st, at, Vector3(0.36, 0.08, 0.3), BLOCK, rng)
+	# Four-square, tapering, leaning a little; notches run up its near edges.
+	var y := -0.3
+	var lean := Transform3D(Basis.from_euler(Vector3(-0.03, 0.12, 0.05)), Vector3.ZERO)
+	for part: Vector3 in [
+		Vector3(0.6, 0.9, 0.46), Vector3(0.55, 0.9, 0.42), Vector3(0.47, 0.75, 0.36)
+	]:
+		KIT.box(
+			st, lean, Vector3(0, y + part.y * 0.5, 0), part, BLOCK * Color(1.25, 1.25, 1.2, 1.0)
+		)
+		y += part.y - 0.02
+	KIT.rock(st, lean * Vector3(0, y, 0), Vector3(0.22, 0.17, 0.17), BLOCK, rng)
+	for k in range(15):
+		if k % 5 == 4:
 			continue
-		var t := 0.0
-		while t < a.distance_to(c):
-			var p := a + along * t
-			t += 0.8
-			run += 0.8
-			if p.y < b.by0 or p.x > b.bx1:
-				continue
-			if int(run / 24.0) != chunk or st == null:
-				if chunk >= 0:
-					finish(holder, "Cliff_%02d" % chunk)
-				chunk = int(run / 24.0)
-				begin(p.x, p.y)
-				xf = Transform3D(Basis(), w3(p.x, p.y, 0.0))
-			_cliff_step(p, out)
-		# Round the corner to the next stretch, or a strip of bare slope shows.
-		if i + 2 < poly.size() and chunk >= 0 and st != null:
-			var c2 := (Vector2(poly[i + 2][0], poly[i + 2][1]) - c).normalized()
-			var out2 := Vector2(-c2.y, c2.x) * signf(out.dot(Vector2(-along.y, along.x)))
-			for f in [0.0, 0.25, 0.5, 0.75, 1.0]:
-				_cliff_step(c, out.lerp(out2, f).normalized())
-	finish(holder, "Cliff_%02d" % chunk)
-
-
-func _cliff_step(p: Vector2, out: Vector2) -> void:
-	var brow := 0.0
-	for back in [1.6, 2.4, 3.2]:
-		brow = maxf(brow, b.h_at(p.x - out.x * back, p.y - out.y * back))
-	# Only ever outward: pulled in, a column vanishes inside the ground's own slope.
-	var bulge: float = 0.2 + absf(b.noise.get_noise_2d(p.x * 3.0, p.y * 3.0)) * 1.2
-	# Whole stacks have slipped here and there, so the face steps and breaks.
-	var slip := clampf(float(b.noise2.get_noise_2d(p.x * 2.6 + 90.0, p.y * 2.6)) * 1.6, -0.35, 0.3)
-	for row in range(-1, 5):
-		var q := (
-			p
-			+ out * (-0.9 + row * 0.74 + bulge)
-			+ Vector2(rng.randf_range(-0.1, 0.1), rng.randf_range(-0.1, 0.1))
-		)
-		var share: float = [1.0, 0.985, 0.78 + slip, 0.42 + slip * 0.8, 0.16][maxi(row, 0)]
-		var h := (
-			brow * share * (1.0 - (0.0 if row < 2 else 0.24 * rng.randf()))
-			- (0.12 + 0.25 * rng.randf())
-		)
-		if row <= 0:
-			h = maxf(
-				float(b.h_at(q.x, q.y)) + 0.05,
-				brow - rng.randf_range(0.12, 0.5) - (0.25 if row == 0 else 0.0)
-			)
-		var top := Color(0.13, 0.135, 0.075, 0.25) if row < 2 else Color(0.27, 0.28, 0.25, 0.25)
-		var tone := BASALT * Color(1, 1, 1, 1)
-		tone = tone.lerp(Color(0.24, 0.22, 0.2, 0.25), rng.randf() * 0.45)
-		var at := w3(q.x, q.y, -1.6) - xf.origin
-		var turn := Transform3D(Basis(Vector3.UP, rng.randf() * 0.3), at)
-		KIT.prism(st, turn, Vector3.ZERO, 0.6, 0.56, h + 1.6, 6, tone, top)
-	if rng.randf() < 0.55:
-		var f := p + out * rng.randf_range(3.0, 6.0) + Vector2(rng.randf(), rng.randf())
-		KIT.rock(
-			st,
-			w3(f.x, f.y, rng.randf_range(-0.2, 0.25)) - xf.origin,
-			Vector3(0.9, 0.7, 0.8) * rng.randf_range(0.5, 1.3),
-			BASALT,
-			rng
-		)
+		var side := -1.0 if k < 8 else 1.0
+		var cut := lean * Vector3(side * 0.2, 0.3 + 0.115 * k, 0.215 - 0.002 * k)
+		KIT.box(st, Transform3D(lean.basis, cut), Vector3.ZERO, Vector3(0.13, 0.03, 0.03), NOTCH)
+	var mesh := st.commit()
+	mesh.surface_set_material(0, d.call("clachan_mat"))
+	stone.mesh = b.save_res(mesh, "mesh_waypoint_stone")

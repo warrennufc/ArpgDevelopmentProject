@@ -1,0 +1,160 @@
+extends "res://tools/world/levels/lair_rock.gd"
+## Basalt on the Drowned Strand (World & Levels tool, not shipped): the reef at
+## the tideline, the banks of the cliff path and wherever a channel has cut the
+## headland down to rock. The same columns as the Wrack Mother's lair, broken in
+## steps with turf between, so the climb to Ballywrack reads as a cliff and not a
+## dune. Reference: docs/art/inspiration/reference/act1-drowned-strand.md
+## (columnar dolerite). Original work.
+
+const PITCH := 0.92
+## How far off a landmark's centre its rock reaches, and how high it stands.
+const OUTCROPS := {"basalt_reef": [8.0, 1.5], "basalt_cliff": [13.0, 5.5]}
+
+var cells := {}
+
+
+func build(builder: Object, holder: Node) -> void:
+	b = builder
+	rng.seed = int(b.z["seed"]) + 40
+	var m := ShaderMaterial.new()
+	m.shader = COLUMN_SHADER
+	b.save_res(m, "basalt_column_material")
+	var out := []
+	for p in _cells(PITCH):
+		if _under_a_wreck(p):
+			continue
+		var top := _top_at(p)
+		if top > -900.0:
+			out.append(_at(p, top, 0.03, rng.randf_range(0.96, 1.02)))
+			cells[Vector2i(p.round())] = true
+	b.call(
+		"_scatter", holder, "BasaltColumns", _column("mesh_basalt_column", PITCH, 6.0, m), out, true
+	)
+	_talus(holder, m)
+	print("strand basalt: %d columns" % out.size())
+
+
+## Old wrecks lie on sand: no rock comes up through their ribs.
+func _under_a_wreck(p: Vector2) -> bool:
+	for lm in b.z["landmarks"]:
+		if lm["kind"] in ["galley_ribs", "hulk"]:
+			if p.distance_to(Vector2(lm["pos"][0], lm["pos"][1])) < 6.0:
+				return true
+	return false
+
+
+## What has fallen from the faces: broken drums lying along their feet.
+func _talus(holder: Node, m: Material) -> void:
+	var drum := _column("mesh_basalt_drum", 0.62, 0.55, m)
+	var fallen := []
+	for k in range(60000):
+		var p := Vector2(
+			rng.randf_range(b.bx0 + 1, b.bx1 - 1), rng.randf_range(b.by0 + 1, b.by1 - 1)
+		)
+		var walk: float = b.lerp_field(b.sd_walk, p.x, p.y)
+		if walk < -1.1 or walk > 2.5 or has(p.x, p.y) or rng.randf() > 0.4:
+			continue
+		var foot := false
+		for q: Vector2 in [Vector2(2, 0), Vector2(-2, 0), Vector2(0, 2), Vector2(0, -2)]:
+			foot = foot or has(p.x + q.x, p.y + q.y)
+		if not foot or b.call("_near_marker", p.x, p.y, 1.0):
+			continue
+		var lie := Basis.from_euler(
+			Vector3(rng.randf_range(-1.7, 1.7), rng.randf() * TAU, rng.randf_range(-0.5, 0.5))
+		)
+		var size := rng.randf_range(0.35, 1.0)
+		fallen.append(
+			Transform3D(
+				lie.scaled(Vector3.ONE * size), w3(p.x, p.y, b.h_at(p.x, p.y) + 0.16 * size)
+			)
+		)
+	b.call("_scatter", holder, "BasaltDrums", drum, fallen, true)
+
+
+## True where rock stands, so nothing is planted through it.
+func has(x: float, y: float) -> bool:
+	return cells.has(Vector2i(Vector2(x, y).round()))
+
+
+func _top_at(p: Vector2) -> float:
+	const NONE := -1000.0
+	var walk: float = b.lerp_field(b.sd_walk, p.x, p.y)
+	if walk < 0.35 or walk > 24.0 or float(b.lerp_field(b.sd_plank, p.x, p.y)) < 1.6:
+		return NONE
+	var ground: float = b.h_at(p.x, p.y)
+	var sea: float = b.lerp_field(b.sd_pool, p.x, p.y)
+	var broad: float = b.noise.get_noise_2d(p.x * 2.2 + 70.0, p.y * 2.2) * 0.5 + 0.5
+	var step := snappedf((b.noise.get_noise_2d(p.x * 5.0, p.y * 5.0 + 9.0) * 0.5 + 0.5) * 1.8, 0.36)
+	step += rng.randf_range(-0.08, 0.12)
+	var clear: float = b.call("_view_clearance", p.x, p.y)
+	# Never above the line of sight from the camera to the floor behind.
+	var most: float = (
+		float(b.lerp_field(b.floor_h, p.x, p.y)) + 0.25 + maxf(clear - 1.0, 0.0) * 0.55
+	)
+	var reef := _outcrop_at(p, broad, step)
+	if reef > 0.0:
+		return clampf(maxf(ground, -0.3) + reef, ground + 0.1, maxf(most, ground + 0.12))
+	var cliff := _cliff_path_at(p)
+	if sea < 5.0:
+		# Channel sides cut through the headland show the rock they are cut in.
+		if _fall(p) < (0.45 if p.x > 125.0 else 0.8 - 0.5 * broad):
+			return NONE
+		return ground + 0.15 + 0.35 * step + 0.45 * minf(_fall(p), 2.0)
+	# The face beside the path, then broken steps climbing away from it.
+	var face := smoothstep(4.2, 1.2, walk)
+	var hold := broad + face * 0.3 + cliff * 0.12 - 0.68
+	if hold < 0.0 or cliff <= 0.0:
+		return NONE
+	var brow := maxf(ground, float(b.h_at(p.x, p.y)))
+	var away := _outward(p)
+	brow = maxf(brow, float(b.h_at(p.x + away.x * 1.7, p.y + away.y * 1.7)))
+	var top := lerpf(ground, brow, 0.75 * face) + 0.1 + 0.55 * step * cliff
+	if clear > 12.0:
+		top += (
+			3.4
+			* smoothstep(0.42, 0.72, broad)
+			* smoothstep(0.4, 2.6, walk)
+			* smoothstep(0.0, 0.2, hold)
+		)
+	if rng.randf() < 0.16:
+		top -= rng.randf_range(0.4, 1.3)  # snapped off short, or slid
+	return clampf(top, ground + 0.08, maxf(most, ground + 0.12))
+
+
+## How far a named outcrop (reef, cliff) stands out of the ground here, or 0.
+func _outcrop_at(p: Vector2, broad: float, step: float) -> float:
+	for lm in b.z["landmarks"]:
+		if not OUTCROPS.has(lm["kind"]):
+			continue
+		var reach: Array = OUTCROPS[lm["kind"]]
+		var off := p.distance_to(Vector2(lm["pos"][0], lm["pos"][1])) / float(reach[0])
+		var fall := 1.0 - off - (broad - 0.5) * 0.7
+		if fall > 0.0:
+			return 0.15 + float(reach[1]) * smoothstep(0.0, 0.8, fall) * (0.45 + 0.4 * step)
+	return 0.0
+
+
+func _cliff_path_at(p: Vector2) -> float:
+	## 1 beside the climb, 0 more than 13 m from it.
+	var near := 1e9
+	for path in b.z["paths"]:
+		if not path["name"] in ["cliff_path"]:
+			continue
+		var pts: Array = path["points"]
+		for i in range(pts.size() - 1):
+			var a := Vector2(pts[i][0], pts[i][1])
+			var c := Vector2(pts[i + 1][0], pts[i + 1][1])
+			near = minf(near, b.seg_closest(p, a, c).x)
+	return 1.0 - smoothstep(6.0, 13.0, near)
+
+
+func _outward(p: Vector2) -> Vector2:
+	var dx: float = b.lerp_field(b.sd_walk, p.x + 1, p.y) - b.lerp_field(b.sd_walk, p.x - 1, p.y)
+	var dy: float = b.lerp_field(b.sd_walk, p.x, p.y + 1) - b.lerp_field(b.sd_walk, p.x, p.y - 1)
+	return Vector2(dx, dy).normalized()
+
+
+func _fall(p: Vector2) -> float:
+	var hx: float = b.h_at(p.x + 1, p.y) - b.h_at(p.x - 1, p.y)
+	var hy: float = b.h_at(p.x, p.y + 1) - b.h_at(p.x, p.y - 1)
+	return Vector2(hx, hy).length() * 0.5

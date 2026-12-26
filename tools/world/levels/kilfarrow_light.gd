@@ -58,7 +58,7 @@ func build_fires(builder: Object, holder: Node) -> void:
 		i += 1
 	_waypoint_ember()
 	_bake_flicker()
-	_sky_fill()
+	_sky_fill(Color(0.62, 0.72, 0.9), 0.24)
 	CoastContact.new().build(b)
 
 

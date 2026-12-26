@@ -47,7 +47,7 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 
 | Key | What it does | First used by |
 | --- | --- | --- |
-| `dresser` | A script that owns the act's ground colour, set dressing, props and extra atmosphere (`terrain_color`, `tune_environment`, `build`, `build_atmosphere`, optionally `terrain_shader`, `water_shader`, `terrain_uv2`, `tune_terrain_material`, `build_landmark`, `build_toghers`, `chunk_size` and `waypoint_mesh`) | Doirewood (`dress_oakwood.gd`), Rathsolas (`dress_city.gd`), Drowned Strand (`dress_coast.gd`) |
+| `dresser` | A script that owns the act's ground colour, set dressing, props and extra atmosphere (`terrain_color`, `tune_environment`, `build`, `build_atmosphere`, optionally `terrain_shader`, `water_shader`, `terrain_uv2`, `tune_terrain_material`, `build_landmark`, `build_toghers`, `chunk_size` and `waypoint_mesh`) | Doirewood (`dress_oakwood.gd`), Rathsolas (`dress_city.gd`), Drowned Strand (`dress_strand.gd`, on the shared coast pieces in `dress_coast.gd`) |
 | `bank` | Low, flat plots off the walk mask instead of raised wooded banks | Rathsolas |
 | `obstacles`, landmark `block` | Holes in the navmesh round things standing on the floor | Rathsolas |
 | `sea` | `{"level": h, "polygon": [[x, y], ...]}`: open water, blocked like a pool; the ground shelves away under it and the zone edge follows the shoreline. The dresser draws the sea surface | Drowned Strand |
@@ -73,11 +73,12 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 | `cliff` | `{"height": h, "ramp": m, "polygon": [[x, y], ...]}`: off the walk mask, the ground inside the polygon stands at `h`; the dresser covers the ramp with rock | Wrack Mother's lair (`dress_lair.gd`) |
 | `boss_arena`, pack tier `boss`, `markers.exit_opens_after` | See "Boss zones" below | Wrack Mother's lair |
 | `plan_shapes` | Extra outlines on the plan image: `{"kind": "ring", "pos", "r", "width", "gap_deg"}` or `{"kind": "line", "points", "width"}`, each with a `label`. Drawing only | Wrack Mother's lair |
-| `lair` | Dresser data for the lair: `props` `[kind, x, y, yaw, size]` (kinds are the `_l_` functions in `lair_works.gd` and `_p_` in `ballywrack_yard.gd`), `hulls`, `wreck_beds`, `witch_lights`, `tower` | Wrack Mother's lair |
+| `lair` | Dresser data for the lair: `props` `[kind, x, y, yaw, size]` (kinds are the `_l_` functions in `lair_works.gd` and `lair_nest.gd`, and `_p_` in `ballywrack_yard.gd`), `hulls`, `wreck_beds`, `witch_lights`, `tower` | Wrack Mother's lair |
 | light `source` | What gives the lamp off. `rushlight` or `fungus` also builds that small source (Doirewood). Any other value is the id of the landmark it comes from (`"waypoint"` for the waypoint stone), and the zone test measures the distance | Doirewood, The Ember Mines |
-| togher `clear_mist` | `false` leaves out the fog box that clears bog mist over a crossing, for a bridge with no mist under it | Dunkeel, The Ember Mines |
+| togher `clear_mist` | `false` leaves out the fog box that clears bog mist over a crossing, for a bridge with no mist under it. A togher with its own `kind` of deck has none unless this is `true` | Dunkeel, The Ember Mines |
 | `sets`, `stulls`, `frames`, `crystals`, `great_crystals`, `kneelers`, `ore`, `tubs`, `rails` | Dresser data for the Ember Mines (`dress_mine.gd`, `mine_works.gd`), written and explained in `layouts/act2_ember_mines.py`, which also puts the solid ones in `obstacles` | The Ember Mines |
-| `field_walls` | `[[x0, y0, x1, y1], ...]`: waist-high drystone walls with a collider, built by the coast dresser, to split a fight into lanes or narrow a track. Put matching circles in `obstacles` so the navmesh leaves a hole | Drowned Strand |
+| `strand` | Dresser data for the Drowned Strand (`dress_strand.gd`): `props` `[kind, x, y, yaw, size]` (kinds as for `lair`), `cabins` (as for `ballywrack`), `footprints` (trails of points, printed in the sand). Put anything solid near the walkable ground in `obstacles` too; the zone test fails if the path runs into it | Drowned Strand |
+| `field_walls` | `[[x0, y0, x1, y1], ...]`: waist-high drystone walls with a collider, built by the strand dresser, to split a fight into lanes or narrow a track. Put matching circles in `obstacles` so the navmesh leaves a hole | Drowned Strand |
 | pool `reeds`, path `turf`, `galley_ribs` landmark `solid` | Coast dresser flags: reeds in a pool's margin; grazed turf instead of beach sand along a track; wreck ribs with a collider, for cover | Drowned Strand |
 | `thin_wood` | `[[x, y, r, share], ...]`: keeps only that share of the oaks inside the circle, for spots where camera-side crowns cover the fight. Chosen by position, so changing one circle does not move any other tree | Doirewood |
 
@@ -160,6 +161,7 @@ Plan coordinates are metres with x east and y north (north up on every plan). In
 - **Reports go stale on a rebuild.** The draw load and mob contrast reports store one hash of the built scene and its pieces. After any rebuild that changes them, run both tools again or the zone test fails.
 - **Walls that open leave clean masonry.** Stone built with `opens = true` uses `section.gdshaderinc`: in front of the hero a wall drops to 1.15 m, climbs back course by course past the opening, and shows a bed of core stone where it is cut. A gate the road runs through opens as one piece with a level cut; call `open_as_gate()` on it (`kilfarrow_works.gd`). Never hang a lamp or fire on a part that opens: stand it on its own foot.
 - **A light with a projector must cast shadows.** Godot aims the projector with the shadow pass; without one the picture drifts or vanishes depending on what was drawn before.
+- **Rock counts in the view test.** Rock drawn with MultiMesh has no collider, so use `RockSight` (`tests/support/rock_sight.gd`) to test that it does not hide a fight.
 
 ## One way through: linear routes, detailed ground (M, 2026-12-21)
 

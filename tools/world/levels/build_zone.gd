@@ -2122,7 +2122,7 @@ func _build_atmosphere() -> void:
 	clear.density = -0.3
 	clear.edge_fade = 0.3
 	var misty: Array = z["togher"].filter(
-		func(t: Dictionary) -> bool: return t.get("clear_mist", true)
+		func(t: Dictionary) -> bool: return t.get("clear_mist", not t.has("kind"))
 	)
 	if not misty.is_empty():
 		save_res(clear, "mist_clear_material")
