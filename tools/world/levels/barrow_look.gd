@@ -81,25 +81,75 @@ func boulder(
 # --- the spur -----------------------------------------------------------------
 
 
+func split_stone(
+	st: SurfaceTool, xf: Transform3D, size: Vector3, col: Color, top: Color, shade: SurfaceTool
+) -> void:
+	## A field-gathered slab, broken, never rolled: an uneven five- to seven-sided
+	## outline, one waist and a smaller slanted top. 23 to 33 triangles, flat shaded.
+	## `shade` gets its waist alone, which casts the same shadow for a tenth of that.
+	var n := rng.randi_range(5, 7)
+	var rows := [[], [], []]
+	var slant := Vector2(rng.randf_range(-0.25, 0.25), rng.randf_range(-0.25, 0.25))
+	var off := Vector2(rng.randf_range(-0.12, 0.12), rng.randf_range(-0.12, 0.12))
+	for k in range(n):
+		var a := TAU * (k + rng.randf_range(-0.28, 0.28)) / n
+		var v := Vector2(cos(a), sin(a)) * rng.randf_range(0.42, 0.56)
+		var t := v * rng.randf_range(0.62, 0.86) + off
+		rows[0].append(xf * (Vector3(v.x * 0.72, -0.5, v.y * 0.72) * size))
+		rows[1].append(xf * (Vector3(v.x, rng.randf_range(-0.05, 0.12), v.y) * size))
+		rows[2].append(xf * (Vector3(t.x, 0.46 + t.dot(slant), t.y) * size))
+	st.set_smooth_group(-1)
+	for k in range(n):
+		var k2 := (k + 1) % n
+		for r in range(2):
+			var dark := (0.42 if r == 0 else 0.8) * rng.randf_range(0.8, 1.2)
+			st.set_color(col * Color(dark, dark, dark))
+			for v in [
+				rows[r][k],
+				rows[r][k2],
+				rows[r + 1][k2],
+				rows[r][k],
+				rows[r + 1][k2],
+				rows[r + 1][k]
+			]:
+				st.add_vertex(v)
+	st.set_color(top)
+	for k in range(1, n - 1):
+		for v in [rows[2][0], rows[2][k], rows[2][k + 1]]:
+			st.add_vertex(v)
+		for v in [rows[1][0], rows[1][k], rows[1][k + 1]]:
+			shade.add_vertex(v)
+
+
 func cairn_stones(holder: Node) -> void:
-	## The great cairn's skin: rounded grey fieldstones, five to an instance.
+	## The great cairn's skin: angular split stones tipped every way they were thrown,
+	## dark between, lichen and old snow on the faces that look up (packs 01 and 02).
 	var meshes := []
+	var shades := []
+	var plain: StandardMaterial3D = b.mat("cairn_shade", Color.BLACK)
+	plain.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for k in range(4):
 		var st: SurfaceTool = d._tool()
+		var shade: SurfaceTool = d._tool()
 		rng.seed = 3500 + k
-		for j in range(5):
-			var a := TAU * j / 5.0 + rng.randf()
-			var out := 0.0 if j == 0 else rng.randf_range(0.42, 0.62)
-			var size := Vector3(0.4, 0.27, 0.33) * rng.randf_range(0.7, 1.35)
-			var tone := LIMESTONE_DARK.lerp(LIMESTONE, rng.randf() * 0.65) * 0.9
-			var lichen := LIMESTONE.lerp(Color(0.5, 0.5, 0.43), rng.randf())
-			boulder(st, Vector3(cos(a) * out, 0.1, sin(a) * out), size, tone, lichen)
+		for j in range(7):
+			var a := TAU * j / 6.0 + rng.randf() * 0.7
+			var out := 0.0 if j == 0 else rng.randf_range(0.42, 0.72)
+			var size := Vector3(0.95, 0.42, 0.58) * rng.randf_range(0.55, 1.15)
+			var tip := Basis.from_euler(
+				Vector3(rng.randfn() * 0.38, rng.randf() * TAU, rng.randfn() * 0.38)
+			)
+			var tone := LIMESTONE_DARK.lerp(LIMESTONE, pow(rng.randf(), 1.3)) * 0.95
+			var face := tone.lerp(Color(0.47, 0.47, 0.42), rng.randf_range(0.25, 0.8))
+			var at := Vector3(cos(a) * out, rng.randf_range(0.0, 0.16), sin(a) * out)
+			split_stone(st, Transform3D(tip, at), size, tone, face, shade)
 		meshes.append(b.call("_finish", st, d._dry_rock(), "mesh_cairn_stones_%d" % k))
+		shades.append(b.call("_finish", shade, plain, "mesh_cairn_shade_%d" % k))
 	var xs := [[], [], [], []]
 	rng.seed = 3510
 	for m in b.z["mounds"]:
 		var r := float(m[2])
-		for k in range(int(PI * r * r * 2.1)):
+		for k in range(int(PI * r * r * 1.75)):
 			var a := rng.randf() * TAU
 			var out := sqrt(rng.randf()) * (r + 0.4)
 			var x: float = m[0] + cos(a) * out
@@ -111,7 +161,13 @@ func cairn_stones(holder: Node) -> void:
 			)
 			xs[rng.randi_range(0, 3)].append(t)
 	for k in range(4):
-		b.call("_scatter", holder, "CairnStones%d" % k, meshes[k], xs[k], true)
+		b.call("_scatter", holder, "CairnStones%d" % k, meshes[k], xs[k], false)
+		b.call("_scatter", holder, "CairnShade%d" % k, shades[k], xs[k], true)
+	for n in holder.get_children():
+		if String(n.name).begins_with("CairnShade"):
+			(n as GeometryInstance3D).cast_shadow = (
+				GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			)
 
 
 func pavement(holder: Node) -> void:
@@ -358,12 +414,26 @@ func gours(holder: Node) -> void:
 				level = maxf(level, float(b.h_at(p.x + v.x * 0.8, p.y + v.y * 0.8)))
 			_pan(stone, water, p, poly, level + 0.045)
 	d._part(holder, stone, d._cave_rock(), "gour_lips", "GourLips")
-	var m: StandardMaterial3D = b.mat(
-		"barrow_pan_water", Color(0.035, 0.045, 0.05), 0.2, Color(0.007, 0.01, 0.015), 1.0
-	)
-	m.metallic_specular = 0.7
-	var pans: MeshInstance3D = d._part(holder, water, m, "gour_water", "GourWater")
+	var pans: MeshInstance3D = d._part(holder, water, _pan_water(), "gour_water", "GourWater")
 	pans.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _pan_water() -> Material:
+	## Still water a hand deep over pale stone: the bed shows through at the lip and
+	## the lamp lies on it. As black as the lake it read as a hole (QA on PR 198).
+	if b.mats.has("barrow_pan_water"):
+		return b.mats["barrow_pan_water"]
+	var m := ShaderMaterial.new()
+	m.resource_name = "barrow_pan_water"
+	m.shader = load("res://assets/shaders/world/moor_water.gdshader") as Shader
+	m.set_shader_parameter("deep_color", Color(0.085, 0.14, 0.15))
+	m.set_shader_parameter("shallow_color", Color(0.5, 0.47, 0.36))
+	m.set_shader_parameter("sky_sheen", Color(0.2, 0.3, 0.38))
+	m.set_shader_parameter("sheen_strength", 0.07)
+	m.set_shader_parameter("ripple_strength", 0.05)
+	m.set_shader_parameter("water_roughness", 0.24)
+	b.mats["barrow_pan_water"] = m
+	return m
 
 
 func _pan(
@@ -406,9 +476,12 @@ func _pan(
 			]:
 				stone.set_color(v[1])
 				stone.add_vertex(v[0])
-		water.set_color(Color.WHITE)
-		for v in [rows[2][k2][0], rows[2][k][0], hub]:
-			water.add_vertex(Vector3(v.x, level - 0.02, v.z))
+		# Clear over pale calcite: COLOR.r is how shallow it is, 1 at the lip.
+		var a: Vector3 = rows[2][k][0]
+		var c: Vector3 = rows[2][k2][0]
+		for q in [[c, 1.0], [a, 1.0], [hub, 0.0]]:
+			water.set_color(Color(q[1], 0.0, 0.0))
+			water.add_vertex(Vector3(q[0].x, level - 0.02, q[0].z))
 
 
 func roosts(holder: Node) -> void:

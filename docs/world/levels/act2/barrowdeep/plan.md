@@ -106,10 +106,13 @@ The dressing is placed by hand in the layout's `cave` block (see the README tabl
 
 ## Performance
 
-Draft triangle counts from `zone_preview.gd`, first build to now, before the last two lamps were added: pavement 7.0 to 6.5 million, entrance 4.7 to 4.6, souterrain 4.7 to 4.3, gate ward 2.0 to 1.9. The outdoor views are still heavy.
+Measured with `zone_load.gd`, shadows included ([draw_load.json](draw_load.json), held by the zone test): the pavement went from 6.35 to 1.26 million triangles, the entrance from 4.52 to 1.28, and the heaviest view is now the forecourt at 1.38. The limit is 1.4 million (PROPOSED). How: grass and heather in 8 m patches, two triangles a blade, nothing planted that the camera never sees, one sun shadow split, and cairn stones that cast the shadow of a much lighter mesh.
 
+![Before and after: cairn, pavement, muster hall, north shore, gate ward](load_before_after.jpg)
 
-Terrain in 40 m chunks, foliage as one MultiMesh per kind per chunk, cave walls in one mesh per chunk, six reflection probes captured once, five shadowed or projected daylight spots. Frame rate cannot be measured in the cloud renderer; a profiling pass on the minimum-spec PC is still needed.
+The daylight shafts must cast shadows. Godot aims a light projector with the shadow pass, so three of the five shafts used to wander or go out depending on which way the hero came. A test now guards this.
+
+Terrain in 40 m chunks, foliage as one MultiMesh per kind per patch, cave walls in one mesh per chunk, six reflection probes captured once, five shadowed or projected daylight spots. Frame rate cannot be measured in the cloud renderer; a profiling pass on the minimum-spec PC is still needed.
 
 ## Shared systems still missing (PLACEHOLDER)
 
@@ -123,8 +126,9 @@ Tracked in issue #165.
 - No concept art of any interior, so the caves have no agreed target look.
 - Mobs, hero and waypoint stone are the shared stand-ins.
 - 60 fps at 1080p on the minimum-spec PC is not measured.
-- Above ground the light is still flatter than the concept, and the cairn stones are now a little rounder than its broken ones.
+- Above ground the light is still flatter than the concept.
 - The muster hall paving is one even pattern, the cage heaps read as abstract tangles, and the flowstone stair has dark stretches.
-- The outdoor views draw 4 to 6.5 million triangles.
+- The forecourt is close to the 1.4 million triangle limit: measure again after any planting there.
+- Mobs outside the lamps and shafts are still hard to see on the dark cave floors.
 - The dugout boat and the dripstone read as simple shapes up close; the small cairns are plainer than the great one.
 - Bats fly in the bestiary; here they are capsules on the ground like every other stand-in.

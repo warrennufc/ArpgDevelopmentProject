@@ -17,6 +17,8 @@ const MOBS_PER_100M := Vector2(18.0, 40.0)
 const MAX_FIGHT_HIDDEN := 0.15
 ## Longest stretch of the way through on which something may hide the hero.
 const MAX_HERO_HIDDEN := 4.0
+## Triangles and draw calls per view, measured by tools/world/levels/zone_load.gd.
+const LOAD_REPORT := "res://docs/world/levels/act2/barrowdeep/draw_load.json"
 
 
 func _load_zone() -> Node3D:
@@ -298,4 +300,24 @@ func test_the_hero_stays_in_view_on_the_way_through() -> void:
 	assert_true(path.size() > 2, "there is a way through to look along")
 	var loss := ZoneSight.new(zone).longest_loss(path)
 	assert_true(loss[0] <= MAX_HERO_HIDDEN, "the hero is lost from view for %.1f m at %s" % loss)
+	zone.free()
+
+
+func test_the_zone_is_light_enough_to_draw() -> void:
+	# Re-run zone_load.gd after every rebuild.
+	var wrong := ZoneLoadReport.problems(LOAD_REPORT, LAYOUT)
+	assert_true(wrong.is_empty(), "\n".join(wrong))
+
+
+func test_every_shaft_of_daylight_casts_shadows() -> void:
+	# A light projector takes its aim from the shadow pass: without one the shaft
+	# wanders or goes out, depending on which way the hero came.
+	var zone := _load_zone()
+	var shafts := 0
+	for n in zone.find_children("*", "SpotLight3D", true, false):
+		var lamp := n as SpotLight3D
+		if lamp.light_projector != null:
+			shafts += 1
+			assert_true(lamp.shadow_enabled, "%s projects without a shadow" % lamp.name)
+	assert_true(shafts >= 5, "the caves keep their daylight, found %d shafts" % shafts)
 	zone.free()

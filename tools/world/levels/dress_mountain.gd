@@ -17,11 +17,18 @@ extends RefCounted
 ## cols and peat hags, booleying, turf cutting). Original work.
 
 const CHUNK := 40
+## Side of the square patches plants and stones are drawn in, metres: small where a
+## whole patch is heavy, because it is drawn whole if any of it is in view.
+const HEAVY_CHUNK := 8.0
+const MIDDLE_CHUNK := 20.0
+## Half the game camera's frame in metres, with a margin for its lag and for shade.
+const FRAME_HALF := Vector2(17.5, 11.0)
 const KIT := preload("res://tools/world/levels/mountain_kit.gd")
 
 const STRAW := Color(0.37, 0.28, 0.14)
 const STRAW_PALE := Color(0.47, 0.38, 0.21)
 const HEATHER := Color(0.19, 0.13, 0.12)
+const LING_SHADE := Color(0.13, 0.075, 0.08)
 const BRACKEN := Color(0.4, 0.2, 0.09)
 const PEAT := Color(0.08, 0.065, 0.055)
 const MUD := Color(0.15, 0.115, 0.085)
@@ -46,6 +53,8 @@ var rng := RandomNumberGenerator.new()
 ## World-space spots on top of the peat hags, filled by _build_hags for planting.
 var hag_crowns: Array[Vector3] = []
 var plant_meshes := {}
+var _seen := PackedVector2Array()  # lowest and highest height in frame, per 2 m cell
+var _seen_w := 0
 
 
 static func w3(x: float, y: float, h: float) -> Vector3:
@@ -118,7 +127,11 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	c = c.lerp(BRACKEN, smoothstep(0.7, 0.9, n2) * 0.5 * (1.0 - smoothstep(6.0, 12.0, h)))
 	var wet := 0.12
 	if s > 0.0:
-		c = c.lerp(HEATHER, clampf(smoothstep(0.5, 4.0, s) * (0.3 + n2 * 0.4), 0.0, 0.7))
+		# The banks take the colour of what grows on them (same noise as _build_plants),
+		# so a gap between tussocks shows more of the same and not bare brown earth.
+		var ling := smoothstep(0.44, 0.58, n3)
+		var under := (STRAW * 0.62).lerp(LING_SHADE, ling)
+		c = c.lerp(under, smoothstep(0.3, 2.0, s) * (0.65 + n2 * 0.25))
 	# The drove road: two muddy ruts with a grass crown, puddles in the ruts.
 	var rd: float = b.road[i]
 	if rd > 0.0:
@@ -157,6 +170,10 @@ func terrain_shader() -> Shader:
 	return load("res://assets/shaders/world/mountain_terrain.gdshader") as Shader
 
 
+func water_shader() -> Shader:
+	return load("res://assets/shaders/world/moor_water.gdshader") as Shader
+
+
 func terrain_uv2(_builder: Object, _x: int, _y: int) -> Vector2:
 	return Vector2.ZERO
 
@@ -187,8 +204,13 @@ func tune_environment(
 	sun.light_color = Color(0.92, 0.88, 0.82)
 	sun.light_energy = 0.6
 	sun.shadow_opacity = 0.65
-	sun.shadow_blur = 3.0
+	sun.shadow_blur = 1.3
 	sun.light_specular = 0.2
+	# One shadow split: the fixed orthographic camera sees one depth band. The ground
+	# at the top of the frame is 53 m from it: shade no further.
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 57.0
+	sun.directional_shadow_fade_start = 0.95
 
 
 # --- build ----------------------------------------------------------------------
@@ -209,6 +231,16 @@ func build(builder: Object) -> void:
 		_build_landmark(props, lm)
 	b.call("_build_waypoint_stone", props)
 	_build_slow_ground()
+	_calm_water()
+
+
+func _calm_water() -> void:
+	## Turf pools: black peat water under a grey snow sky, hardly moving.
+	for mi in b.zroot.get_node("Water").get_children():
+		var m := (mi as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
+		m.set_shader_parameter("ripple_strength", 0.1)
+		m.set_shader_parameter("sheen_strength", 0.36)
+		b.save_res(m, "water_material")
 
 
 func _stone() -> Material:
@@ -306,6 +338,51 @@ func _near_landmark(x: float, y: float, r: float) -> bool:
 	return false
 
 
+func chunk_size(mesh: Mesh, count: int) -> float:
+	## build_zone's _scatter asks: patches sized by what a square of 40 m would draw.
+	var corners := 0
+	for i in range(mesh.get_surface_count()):
+		var made := mesh.surface_get_arrays(i)
+		var ids: Variant = made[Mesh.ARRAY_INDEX]
+		corners += (made[Mesh.ARRAY_VERTEX] if ids == null else ids).size()
+	if corners > 1500 or (corners > 400 and count > 900):
+		return HEAVY_CHUNK
+	return MIDDLE_CHUNK if corners > 400 else float(CHUNK)
+
+
+func _in_frame(x: float, y: float, foot: float, top: float) -> bool:
+	## True if anything from `foot` to `top` (heights) at (x, y) is on screen while the
+	## hero stands anywhere on the floor. What never is, is not planted.
+	if _seen.is_empty():
+		_find_frame()
+	var i := int((x - b.bx0) / 2.0) + int((y - b.by0) / 2.0) * _seen_w
+	return i >= 0 and i < _seen.size() and foot < _seen[i].y and top > _seen[i].x
+
+
+func _find_frame() -> void:
+	var spots := PackedVector3Array()
+	for y in range(b.by0, b.by1, 3):
+		for x in range(b.bx0, b.bx1, 3):
+			if b.is_floor(x, y):
+				# Along the screen, into the screen, up.
+				spots.append(Vector3((x + y) * 0.7071, (y - x) * 0.7071, b.h_at(x, y)))
+	_seen_w = int((b.bx1 - b.bx0) / 2.0) + 1
+	for y in range(b.by0, b.by1 + 1, 2):
+		for x in range(b.bx0, b.bx1 + 1, 2):
+			var across := (x + y) * 0.7071
+			var away := (y - x) * 0.7071
+			var low := INF
+			var high := -INF
+			for q in spots:
+				if absf(across - q.x) > FRAME_HALF.x or absf(away - q.y) > 40.0:
+					continue
+				# Height on screen = away * sin(pitch) + up * cos(pitch).
+				var mid := q.z - (away - q.y) * 0.7071
+				low = minf(low, mid - FRAME_HALF.y * 1.2247)
+				high = maxf(high, mid + FRAME_HALF.y * 1.2247)
+			_seen.append(Vector2(low, high))
+
+
 func _hides_floor(x: float, y: float, top: float) -> bool:
 	## True if something `top` m tall standing at (x, y) would hide walkable floor
 	## from the fixed camera (which looks north-west from the south-east). Looks up
@@ -357,7 +434,7 @@ func _plant_meshes() -> Dictionary:
 				"patch": 0.75,
 				"tall": 0.62,
 				"arch": 1.0,
-				"width": 0.026,
+				"width": 0.024,
 				"seed": 51
 			}
 		),
@@ -411,11 +488,11 @@ func _plant_meshes() -> Dictionary:
 			ling,
 			{
 				"clumps": 7,
-				"blades": 22,
+				"blades": 18,
 				"patch": 0.6,
 				"tall": 0.42,
 				"arch": 0.45,
-				"width": 0.03,
+				"width": 0.033,
 				"seed": 81,
 				"sway": 0.05,
 				"drift": 0.0
@@ -541,7 +618,9 @@ func _build_plants(holder: Node) -> void:
 
 
 func _plant(list: Array, x: float, y: float, s: float, yaw: float) -> void:
-	list.append(b.call("_ground_xf", x, y, s, yaw, 0.03))
+	var h: float = b.h_at(x, y)
+	if _in_frame(x, y, h, h + 1.5):
+		list.append(b.call("_ground_xf", x, y, s, yaw, 0.03))
 
 
 # --- trees ----------------------------------------------------------------------
@@ -709,7 +788,8 @@ func _build_trees(holder: Node) -> void:
 			var vi := rng.randi_range(0, arr.size() - 1)
 			var sc := rng.randf_range(0.85, 1.12)
 			var t: Transform3D = b.call("_ground_xf", x, y, sc, rng.randf_range(-0.4, 0.4), 0.25)
-			xs[kind][vi].append(t)
+			if _in_frame(x, y, h, h + th * 1.1):
+				xs[kind][vi].append(t)
 		yy += step
 	# Trees standing on the floor (layout "standing_trees"), each with a trunk to
 	# walk round.
@@ -759,7 +839,7 @@ func _build_rocks(holder: Node) -> void:
 			)
 			var size: float = 1.0 if j == 0 else kit.rng.randf_range(0.3, 0.55)
 			var col := GRANITE.lerp(GRANITE_DARK, kit.rng.randf() * 0.6)
-			kit.call("rock", st, c, Vector3(0.95, 0.75, 0.8) * size, col, SNOW, 0.75)
+			kit.call("rock", st, c, Vector3(0.95, 0.75, 0.8) * size, col, SNOW, 0.75, -0.2)
 		boulders.append(b.call("_finish", st, _stone(), "mesh_mtn_boulder_%d" % k))
 	var xs := [[], [], []]
 	rng.seed = int(b.z["seed"]) + 800
@@ -780,7 +860,9 @@ func _build_rocks(holder: Node) -> void:
 		if _hides_floor(x, y, sc * 1.1):
 			continue
 		var t: Transform3D = b.call("_ground_xf", x, y, sc, rng.randf() * TAU, 0.3 * sc)
-		xs[rng.randi_range(0, 2)].append(t)
+		var pick := rng.randi_range(0, 2)
+		if _in_frame(x, y, h, h + sc):
+			xs[pick].append(t)
 	for k in range(3):
 		b.call("_scatter", holder, "Boulders%d" % k, boulders[k], xs[k], true)
 	_build_road_stones(holder)
@@ -803,7 +885,8 @@ func _build_road_stones(holder: Node) -> void:
 			Vector3(1.0, 0.6, 0.8) * size,
 			GRANITE.lerp(GRANITE_DARK, kit.rng.randf()),
 			SNOW,
-			0.0
+			0.0,
+			-0.03
 		)
 	var mesh: Mesh = b.call("_finish", st, _stone(), "mesh_mtn_road_stones")
 	var xs := []

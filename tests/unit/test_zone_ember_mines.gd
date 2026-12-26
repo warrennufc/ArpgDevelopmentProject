@@ -20,6 +20,8 @@ const MAX_HERO_HIDDEN := 4.0
 ## Lamps and shafts that may cast shadows at once near one fight.
 const SHADOWS := 5
 const NEAR := 28.0
+## Triangles and draw calls per view, measured by tools/world/levels/zone_load.gd.
+const LOAD_REPORT := "res://docs/world/levels/act2/ember_mines/draw_load.json"
 
 
 func _load_zone() -> Node3D:
@@ -309,3 +311,9 @@ func test_the_ember_dies_toward_the_boss() -> void:
 		assert_true(life[0] > 0.5, "the first crystal still burns, got %.2f" % life[0])
 		assert_true(life[-1] < 0.05, "the heart's crystal is dead, got %.2f" % life[-1])
 	zone.free()
+
+
+func test_the_zone_is_light_enough_to_draw() -> void:
+	# Re-run zone_load.gd after every rebuild.
+	var wrong := ZoneLoadReport.problems(LOAD_REPORT, LAYOUT)
+	assert_true(wrong.is_empty(), "\n".join(wrong))

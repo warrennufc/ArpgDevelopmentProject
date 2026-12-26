@@ -1,0 +1,133 @@
+{
+  "layout_sha256": "b6c097d00258eb45950951f183111e769af3a46e75bd01b0b8ceee99304b86de",
+  "shots": {
+    "barrow_passage": {
+      "camera": 841872,
+      "draw_calls": 211,
+      "shadows": 261126,
+      "triangles": 1102998
+    },
+    "bat_gallery": {
+      "camera": 164782,
+      "draw_calls": 118,
+      "shadows": 260096,
+      "triangles": 424878
+    },
+    "burial_gallery": {
+      "camera": 146449,
+      "draw_calls": 90,
+      "shadows": 137922,
+      "triangles": 284371
+    },
+    "cage_store": {
+      "camera": 160456,
+      "draw_calls": 82,
+      "shadows": 158810,
+      "triangles": 319266
+    },
+    "entrance": {
+      "camera": 963816,
+      "draw_calls": 257,
+      "shadows": 311345,
+      "triangles": 1275161
+    },
+    "exit": {
+      "camera": 723833,
+      "draw_calls": 153,
+      "shadows": 79517,
+      "triangles": 803350
+    },
+    "flowstone_stair": {
+      "camera": 139603,
+      "draw_calls": 61,
+      "shadows": 149094,
+      "triangles": 288697
+    },
+    "forecourt": {
+      "camera": 1132323,
+      "draw_calls": 222,
+      "shadows": 245411,
+      "triangles": 1377734
+    },
+    "gate_ward": {
+      "camera": 166311,
+      "draw_calls": 137,
+      "shadows": 156363,
+      "triangles": 322674
+    },
+    "lamp_road": {
+      "camera": 897636,
+      "draw_calls": 212,
+      "shadows": 257565,
+      "triangles": 1155201
+    },
+    "lower_gate": {
+      "camera": 304922,
+      "draw_calls": 145,
+      "shadows": 129247,
+      "triangles": 434169
+    },
+    "muster_hall": {
+      "camera": 286037,
+      "draw_calls": 151,
+      "shadows": 170776,
+      "triangles": 456813
+    },
+    "north_shore": {
+      "camera": 106090,
+      "draw_calls": 156,
+      "shadows": 634124,
+      "triangles": 740214
+    },
+    "pavement": {
+      "camera": 976935,
+      "draw_calls": 218,
+      "shadows": 276348,
+      "triangles": 1253283
+    },
+    "robbed_chamber": {
+      "camera": 912716,
+      "draw_calls": 209,
+      "shadows": 227629,
+      "triangles": 1140345
+    },
+    "sinkhole_waypoint": {
+      "camera": 149950,
+      "draw_calls": 133,
+      "shadows": 301408,
+      "triangles": 451358
+    },
+    "souterrain": {
+      "camera": 723481,
+      "draw_calls": 203,
+      "shadows": 214102,
+      "triangles": 937583
+    },
+    "souterrain_foot": {
+      "camera": 504668,
+      "draw_calls": 186,
+      "shadows": 209228,
+      "triangles": 713896
+    },
+    "south_shore": {
+      "camera": 106773,
+      "draw_calls": 91,
+      "shadows": 220242,
+      "triangles": 327015
+    },
+    "squeeze": {
+      "camera": 130446,
+      "draw_calls": 99,
+      "shadows": 229110,
+      "triangles": 359556
+    },
+    "valley_door": {
+      "camera": 702249,
+      "draw_calls": 168,
+      "shadows": 115873,
+      "triangles": 818122
+    }
+  },
+  "worst": "forecourt",
+  "zone": "res://scenes/zones/act2/barrowdeep.tscn"
+}

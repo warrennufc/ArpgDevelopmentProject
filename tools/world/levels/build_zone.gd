@@ -1090,11 +1090,15 @@ func _blades_mesh(
 
 
 func _scatter(holder: Node, name: String, mesh: Mesh, xforms: Array, shadows := true) -> void:
-	## One MultiMesh per 40 m chunk so the camera culls what it cannot see.
+	## One MultiMesh per 40 m chunk so the camera culls what it cannot see. A dresser
+	## may ask for smaller ones (a chunk is drawn whole if any of it is in view).
 	var by_chunk := {}
+	var side := float(CHUNK)
+	if dresser != null and dresser.has_method("chunk_size"):
+		side = float(dresser.call("chunk_size", mesh, xforms.size()))
 	for t in xforms:
 		var tr: Transform3D = t
-		var key := Vector2i(int(tr.origin.x) / CHUNK, int(-tr.origin.z) / CHUNK)
+		var key := Vector2i(int(tr.origin.x / side), int(-tr.origin.z / side))
 		if not by_chunk.has(key):
 			by_chunk[key] = []
 		by_chunk[key].append(tr)

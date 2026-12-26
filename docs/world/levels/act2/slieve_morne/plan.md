@@ -95,7 +95,11 @@ Frost climate (`data/climate/frost.tres`, cold breath on). A late winter afterno
 
 ## Performance
 
-Terrain in 40 m chunks; foliage and trees as one MultiMesh per kind per 40 m chunk so the camera culls what it cannot see; tree crowns cast no shadows (trunks and limbs do); props are a few hundred triangles to a few thousand (the beacon tower is the largest: several hundred stone blocks in one mesh); one shadowed light per area. fps cannot be measured in the cloud renderer (lavapipe); a profiling pass on the minimum-spec PC is still needed (see gaps).
+Measured with `zone_load.gd`, shadows included ([draw_load.json](draw_load.json), held by the zone test): the heaviest view went from 5.58 to 1.15 million triangles, against a limit of 1.4 million (PROPOSED).
+
+![Before and after: turf cutting, booley green, birch grove, toll gate](load_before_after.jpg)
+
+Terrain in 40 m chunks; foliage and trees as one MultiMesh per kind, in 8 m patches for grass and other heavy plants, so the camera culls what it cannot see; tree crowns cast no shadows (trunks and limbs do); props are a few hundred triangles to a few thousand (the beacon tower is the largest: several hundred stone blocks in one mesh); one shadowed light per area. fps cannot be measured in the cloud renderer (lavapipe); a profiling pass on the minimum-spec PC is still needed (see gaps).
 
 ## Shared systems still missing (PLACEHOLDER)
 

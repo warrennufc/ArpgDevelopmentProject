@@ -119,8 +119,6 @@ func tune_environment(
 	sun.light_energy = 0.44
 	sun.light_color = Color(0.86, 0.85, 0.88)
 	sun.shadow_opacity = 0.95
-	# One split: the fixed camera never looks far enough to need four.
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 
 
 # --- the mountain dresser's hooks, kept off the rock over the caves -------------
@@ -555,8 +553,6 @@ func _tune_water() -> void:
 		m.set_shader_parameter("sky_sheen", Color(0.12, 0.2, 0.3))
 		m.set_shader_parameter("sheen_strength", 0.12)
 		m.set_shader_parameter("ripple_strength", 0.07)
-		# The daylight shafts broke into white squiggles on glassy ripples.
-		m.set_shader_parameter("water_roughness", 0.34)
 		b.save_res(m, "water_material")
 	# Broken calcite and boulders along the waterline, so the shore reads.
 	var st := _tool()
@@ -750,16 +746,18 @@ func build_atmosphere(builder: Object, holder: Node) -> void:
 		sp.position = at + Vector3(0, tall, 0)
 		sp.rotation_degrees = Vector3(-84.0, -135.0, 0.0)
 		sp.light_color = Color(0.72, 0.82, 1.0)
-		sp.light_energy = float(d[4])
+		sp.light_energy = float(d[4]) * (0.5 if String(d[5]) == "crack" else 1.0)
 		sp.spot_range = tall * 1.7
 		sp.spot_angle = float(d[3])
 		sp.spot_attenuation = 0.6
 		sp.spot_angle_attenuation = 0.7
-		sp.shadow_enabled = String(d[5]) == "open"
+		# Always: a projector without shadows is drawn with whatever matrix the last
+		# shadow left behind, so the shaft moved or vanished with the route walked.
+		sp.shadow_enabled = true
 		sp.shadow_caster_mask = 0xFFFFFFFF & ~ROOF_LAYER
 		sp.light_projector = _daylight_shape(String(d[5]), i)
 		sp.light_volumetric_fog_energy = 2.2
-		sp.light_specular = 0.12
+		sp.light_specular = 0.08
 		sp.set_meta("why", "daylight through a hole in the roof")
 		b.add(lights, sp, "Daylight%02d" % i)
 		var r := tall * tan(deg_to_rad(float(d[3]))) * (0.7 if String(d[5]) == "open" else 0.35)
@@ -848,7 +846,7 @@ func _daylight_shape(kind: String, i: int) -> Texture2D:
 			if kind == "crack":
 				var bend := u.x + 0.2 * sin(u.y * 3.0 + i) + rag * 0.35
 				d = Vector2(bend * 3.4, u.y * 1.1).length()
-			var v := 1.0 - smoothstep(0.35, 0.92, d + rag * 0.6 + fine * 0.18)
+			var v := 1.0 - smoothstep(0.1, 1.05, d + rag * 0.6 + fine * 0.18)
 			v *= 1.0 - smoothstep(0.85, 1.0, u.length())
 			img.set_pixel(px, py, Color(v, v, v))
 	var tex := ImageTexture.create_from_image(img)

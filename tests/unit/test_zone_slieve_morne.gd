@@ -18,6 +18,8 @@ const MOBS_PER_100M := Vector2(18.0, 40.0)
 const MAX_FIGHT_HIDDEN := 0.15
 ## Longest stretch of the way through on which something may hide the hero.
 const MAX_HERO_HIDDEN := 4.0
+## Triangles and draw calls per view, measured by tools/world/levels/zone_load.gd.
+const LOAD_REPORT := "res://docs/world/levels/act2/slieve_morne/draw_load.json"
 
 
 func _load_zone() -> Node3D:
@@ -274,3 +276,9 @@ func test_the_hero_stays_in_view_on_the_way_through() -> void:
 	var loss := ZoneSight.new(zone).longest_loss(path)
 	assert_true(loss[0] <= MAX_HERO_HIDDEN, "the hero is lost from view for %.1f m at %s" % loss)
 	zone.free()
+
+
+func test_the_zone_is_light_enough_to_draw() -> void:
+	# Re-run zone_load.gd after every rebuild.
+	var wrong := ZoneLoadReport.problems(LOAD_REPORT, LAYOUT)
+	assert_true(wrong.is_empty(), "\n".join(wrong))

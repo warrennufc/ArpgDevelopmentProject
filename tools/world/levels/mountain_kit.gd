@@ -50,22 +50,27 @@ func tuft(name: String, root: Color, tips: Array, o: Dictionary) -> Mesh:
 			var h := tall * size * rng.randf_range(0.6, 1.1)
 			var lean := h * arch * rng.randf_range(0.25, 1.1)
 			var p0 := heart + dir * 0.05
-			var p1 := p0 + dir * lean * 0.35 + Vector3.UP * h * 0.65
+			var p1 := p0 + dir * lean * 0.26 + Vector3.UP * h * 0.52
 			var p2 := p0 + dir * lean + Vector3.UP * h * rng.randf_range(0.75, 1.0)
 			var tip: Color = tips[rng.randi_range(0, tips.size() - 1)]
 			var mid := root.lerp(tip, 0.6)
-			var cols := [root, root, mid, mid, tip]
-			var pts := [p0 - side, p0 + side, p1 + side * 0.8, p1 - side * 0.8, p2]
-			for i in [0, 1, 2, 0, 2, 3, 3, 2, 4]:
+			# Two triangles, a leaf pinched at the root: the foot is lost in the
+			# tussock, so a third one there is drawn for nothing.
+			var cols := [root, mid, mid, tip]
+			var pts := [p0, p1 + side * 0.9, p1 - side * 0.9, p2]
+			for i in [0, 1, 2, 2, 1, 3]:
 				st.set_color(cols[i])
 				st.add_vertex(pts[i])
 	var m := grass_mat(name, float(o.get("sway", 0.16)), float(o.get("drift", 0.55)))
 	return b.call("_finish", st, m, "mesh_%s" % name)
 
 
-func rock(st: SurfaceTool, c: Vector3, r: Vector3, col: Color, snow: Color, cap: float) -> void:
+func rock(
+	st: SurfaceTool, c: Vector3, r: Vector3, col: Color, snow: Color, cap: float, bed := -INF
+) -> void:
 	## A split granite boulder: a sphere cut back by random planes, so it has flat
-	## faces and hard edges. Upward faces take `snow` when cap > 0.
+	## faces and hard edges. Upward faces take `snow` when cap > 0. Nothing is made of
+	## it below `bed`, the height it is sunk to.
 	var sphere := SphereMesh.new()
 	sphere.radial_segments = 14 if r.x > 0.3 else 7
 	sphere.rings = 8 if r.x > 0.3 else 4
@@ -91,7 +96,10 @@ func rock(st: SurfaceTool, c: Vector3, r: Vector3, col: Color, snow: Color, cap:
 		var p0 := pts[ids[i]]
 		var p1 := pts[ids[i + 1]]
 		var p2 := pts[ids[i + 2]]
-		var nrm := (p2 - p0).cross(p1 - p0).normalized()
+		var nrm := (p2 - p0).cross(p1 - p0)
+		if nrm.length_squared() < 1e-12 or maxf(p0.y, maxf(p1.y, p2.y)) < bed:
+			continue  # a pole's empty triangle, or a face under the ground
+		nrm = nrm.normalized()
 		var foot := clampf((((p0 + p1 + p2) / 3.0).y - c.y) / maxf(r.y, 0.01) * 0.5 + 0.5, 0.0, 1.0)
 		var shade := lerpf(0.6, 1.05, foot) * (0.92 + 0.12 * rng.randf())
 		var f := col * Color(shade, shade, shade)

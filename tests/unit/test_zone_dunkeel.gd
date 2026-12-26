@@ -12,6 +12,8 @@ const LAYOUT := "res://data/world/levels/act2/dunkeel.json"
 const MAX_SERVICE_WALK := 40.0
 ## From the ground toward the fixed game camera (yaw 45, pitch 35.264 degrees).
 const TO_CAMERA := Vector3(0.57735, 0.57735, 0.57735)
+## Triangles and draw calls per view, measured by tools/world/levels/zone_load.gd.
+const LOAD_REPORT := "res://docs/world/levels/act2/dunkeel/draw_load.json"
 
 
 func _load_zone() -> Node3D:
@@ -246,3 +248,9 @@ func _path_length(map: RID, from: Vector3, to: Vector3) -> float:
 	for i in range(path.size() - 1):
 		length += path[i].distance_to(path[i + 1])
 	return length
+
+
+func test_the_zone_is_light_enough_to_draw() -> void:
+	# Re-run zone_load.gd after every rebuild.
+	var wrong := ZoneLoadReport.problems(LOAD_REPORT, LAYOUT)
+	assert_true(wrong.is_empty(), "\n".join(wrong))
