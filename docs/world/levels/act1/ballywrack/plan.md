@@ -23,7 +23,7 @@ A small fishing town on the clifftop above the Drowned Strand, living off wrecks
 | Bounds | 156 x 156 m; most of it is sea |
 | Straight through | 124 m entrance to exit, about 4 screens |
 | The green | 28 x 24 m, one screen: the fire, the waypoint, the smith, the stash, the stall, the well and the story NPC |
-| Services | 5 open, 4 waiting for a rescue; the furthest is 37 m from the waypoint |
+| Services | 5 open, 4 waiting for a rescue; the furthest is 31 m from the waypoint |
 | People | 20, plus the keepers of the open services |
 | Packs | none |
 | Exit | the stair gate, to `act1_wrack_mothers_lair` (PROPOSED id) |
@@ -32,7 +32,7 @@ A small fishing town on the clifftop above the Drowned Strand, living off wrecks
 
 1. **The bawn gate.** Two stone drums across the headland's neck, a galley's carved stem built into the gate, one lantern and two watchmen.
 2. **The wet lane.** Cabins on the left with light under their doors, fish racks and a net-mender; a drystone wall and upturned currachs on the cliff side.
-3. **The green** (waypoint). Everyone sits round a fire of wreck timber. The smithy is an upturned galley hull on rubble walls. The wrack-wife (story) stands at the long house door, the stash is a sea chest under a propped currach, the salvor sells wreck goods from a striped stall, and the holy well and rag tree give the skill reset.
+3. **The green** (waypoint). The waypoint stone stands north-west of the way through, so it never covers the hero. Everyone sits round a fire of wreck timber. The smithy is an upturned galley hull on rubble walls. The wrack-wife (story) stands at the long house door, the stash is a sea chest under a propped currach, the salvor sells wreck goods from a striped stall, and the holy well and rag tree give the skill reset.
 4. **The beacon yard.** A working yard on the cliff edge: a derrick made from a galley's yard, sawn wreck ribs, stacked timber. The cold smokehouse, lamp bench and beacon pile wait here for their keepers.
 5. **The tower house.** The sea lord's tower stands on its own rock below the cliff, so the hero looks down on its roof and the watch fire. Its bridge is barred.
 6. **The way down.** Stone steps past a burnt cabin and grazing sheep, falling from 12 m to 6 m above the sea.
@@ -48,8 +48,8 @@ The strand's storm (climate `cold_coast`), later in the same dusk. Every lamp na
 
 ## Camera rule
 
-The camera looks north-west, so cabins stand on the north-west side and only low things stand on the cliff side. The one tall building is on the sea rock, 14 m lower. `test_nothing_hides_the_people` casts rays from every service, the waypoint, the spawn and the exit toward the camera.
+The camera looks north-west, so cabins stand on the north-west side and only low things stand on the cliff side. The one tall building is on the sea rock, 14 m lower. The cliff is standing basalt in broken tiers with slipped blocks (`ballywrack_rock.gd`), and never rises above the turf. `test_the_hero_stays_in_view_on_the_way_through` walks the whole route. `test_nothing_hides_the_people` casts rays from every service, the waypoint, the spawn and the exit toward the camera.
 
 ## Performance
 
-About 1.5 million triangles and 480 draw calls per frame on the green at the game camera (shadow passes included), 0.5 to 0.7 million elsewhere. Frame rate is not measured on the minimum spec (issue #175).
+About 1.08 million triangles on the green, the heaviest view (shadow passes included); at most 258 draw calls. Every view is in `draw_load.json`, and the zone test holds the limits (PROPOSED: 1.4 million, 1,100). Frame rate is not measured on the minimum spec (issue #175).

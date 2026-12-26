@@ -61,7 +61,7 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 | `cliff` | `{"height": h, "ramp": m, "polygon": [[x, y], ...]}`: off the walk mask, the ground inside the polygon stands at `h`; the dresser covers the ramp with rock | Wrack Mother's lair (`dress_lair.gd`) |
 | `boss_arena`, pack tier `boss`, `markers.exit_opens_after` | See "Boss zones" below | Wrack Mother's lair |
 | `plan_shapes` | Extra outlines on the plan image: `{"kind": "ring", "pos", "r", "width", "gap_deg"}` or `{"kind": "line", "points", "width"}`, each with a `label`. Drawing only | Wrack Mother's lair |
-| `lair` | Dresser data for the lair: `props` `[kind, x, y, yaw, size]` (kinds are the `_l_` functions in `lair_works.gd` and `_p_` in `ballywrack_yard.gd`), `hulls`, `wreck_beds`, `witch_lights`, `tower` | Wrack Mother's lair |
+| `lair` | Dresser data for the lair: `props` `[kind, x, y, yaw, size]` (kinds are the `_l_` functions in `lair_works.gd` and `lair_nest.gd`, and `_p_` in `ballywrack_yard.gd`), `hulls`, `wreck_beds`, `witch_lights`, `tower` | Wrack Mother's lair |
 | `strand` | Dresser data for the Drowned Strand (`dress_strand.gd`): `props` `[kind, x, y, yaw, size]` (kinds as for `lair`), `cabins` (as for `ballywrack`), `footprints` (trails of points, printed in the sand). Put anything solid near the walkable ground in `obstacles` too; the zone test fails if the path runs into it | Drowned Strand |
 | `field_walls` | `[[x0, y0, x1, y1], ...]`: waist-high drystone walls with a collider, built by the strand dresser, to split a fight into lanes or narrow a track. Put matching circles in `obstacles` so the navmesh leaves a hole | Drowned Strand |
 | pool `reeds`, path `turf`, `galley_ribs` landmark `solid` | Coast dresser flags: reeds in a pool's margin; grazed turf instead of beach sand along a track; wreck ribs with a collider, for cover | Drowned Strand |
@@ -113,6 +113,8 @@ Plan coordinates are metres with x east and y north (north up on every plan). In
 - **Graphical ambience (M, 2026-12-21).** Water reflection (SSR), particle animation, ambient colour, grading and SSAO, and motivated lighting where every light has a visible source.
 - **Palette.** Orange only for fire, embers and beacons; hostile green only for the hostile; telegraph red reserved.
 - **Performance.** 60 fps at 1080p on an RTX 2060-class GPU with a screen full of mobs: chunked terrain and foliage so the camera culls what it cannot see; low-poly foliage; one shadowed fire light per area.
+- **Measured load (Act 1).** `tools/world/levels/zone_load.tscn` writes each zone's triangles and draw calls per view to `docs/world/levels/act1/<zone>/draw_load.json`; run it again after any layout change, because the zone test fails on a stale report.
+- **Rock counts in the view test.** Rock drawn with MultiMesh has no collider, so use `RockSight` (`tests/support/rock_sight.gd`) to test that it does not hide a fight.
 
 ## One way through: linear routes, detailed ground (M, 2026-12-21)
 

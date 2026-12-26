@@ -12,12 +12,13 @@ func tune_environment(
 	env: Environment, sky: ProceduralSkyMaterial, sun: DirectionalLight3D
 ) -> void:
 	super(env, sky, sun)
-	# The strand's storm again, an hour on: lower, colder, the sea holding the light.
-	env.ambient_light_color = Color(0.4, 0.47, 0.57)
+	# The strand's storm again, paler, as in the lair packs: grey light off the sea
+	# all round, so black rock keeps its form and dark mobs stand out against it.
+	env.ambient_light_color = Color(0.48, 0.52, 0.57)
 	env.ambient_light_energy = 1.0
 	env.adjustment_saturation = 1.04
-	sun.light_color = Color(0.76, 0.82, 0.92)
-	sun.light_energy = 0.8
+	sun.light_color = Color(0.86, 0.88, 0.9)
+	sun.light_energy = 1.0
 
 
 func build_fires(builder: Object, holder: Node) -> void:

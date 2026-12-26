@@ -62,8 +62,6 @@ func landmark(holder: Node, l: Dictionary) -> void:
 			call(l["kind"], holder, id, x, y)
 		"town_rag_tree":
 			d.call("_rag_tree", holder, id, x, y)
-		"cliff":
-			cliffs(holder)
 		"stash_currach":
 			begin(x, y, [86.4, 62.0])
 			_stash_currach()

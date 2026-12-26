@@ -6,6 +6,9 @@ extends "res://tests/test_case.gd"
 
 const ZONE := "res://scenes/zones/act1/wrack_mothers_lair.tscn"
 const LAYOUT := "res://data/world/levels/act1/wrack_mothers_lair.json"
+const LOAD_REPORT := "res://docs/world/levels/act1/wrack_mothers_lair/draw_load.json"
+## Instanced rock tall enough to stand in front of something.
+const ROCK: Array[String] = ["ShelfColumns", "CliffColumns", "Boulders0", "Boulders1", "Boulders2"]
 const BOSS := "p18_wrack_mother"
 ## The linear-route limits of tools/world/levels/zone_plan.py, on the navmesh.
 const MAX_DETOUR := 15.0
@@ -16,8 +19,6 @@ const MOBS_PER_100M := Vector2(18.0, 40.0)
 const MAX_FIGHT_HIDDEN := 0.15
 ## Longest stretch of the way through on which something may hide the hero.
 const MAX_HERO_HIDDEN := 4.0
-## From the ground toward the fixed game camera (yaw 45, pitch 35.264 degrees).
-const TO_CAMERA := Vector3(0.57735, 0.57735, 0.57735)
 
 
 func _load_zone() -> Node3D:
@@ -49,20 +50,6 @@ func _ready_nav(zone: Node3D) -> RID:
 				break
 	assert_true(on_mesh.distance_to(spawn) < 1.0, "spawn is on the navmesh, got %s" % on_mesh)
 	return map
-
-
-func _walk(map: RID, from: Vector3, to: Vector3) -> float:
-	## Walking distance over the navmesh, or -1 if the path does not reach `to`.
-	var path := NavigationServer3D.map_get_path(map, from, to, true)
-	if path.size() < 2:
-		return -1.0
-	var end := path[path.size() - 1]
-	if Vector2(end.x, end.z).distance_to(Vector2(to.x, to.z)) > 2.0:
-		return -1.0
-	var length := 0.0
-	for i in range(path.size() - 1):
-		length += path[i].distance_to(path[i + 1])
-	return length
 
 
 func test_zone_has_shared_layout_and_markers() -> void:
@@ -150,35 +137,16 @@ func test_markers_stand_on_walkable_ground() -> void:
 	zone.free()
 
 
-func _deepest_dead_end(zone: Node3D, map: RID, from: Vector3, to: Vector3) -> Array:
-	## Every scrap of walkable ground, packs or not: [metres off the route, where].
-	var route := _walk(map, from, to)
-	var nav := (zone.get_node("NavigationRegion3D") as NavigationRegion3D).navigation_mesh
-	var verts := nav.get_vertices()
-	var worst := [0.0, Vector3.ZERO]
-	for i in range(nav.get_polygon_count()):
-		var centre := Vector3.ZERO
-		var poly := nav.get_polygon(i)
-		for v in poly:
-			centre += verts[v] / poly.size()
-		var there := _walk(map, from, centre)
-		var onward := _walk(map, centre, to)
-		if there < 0.0 or onward < 0.0:
-			continue
-		var detour := (there + onward - route) * 0.5
-		if detour > worst[0]:
-			worst = [detour, centre]
-	return worst
-
-
 func test_zone_is_one_way_through() -> void:
 	## M, 2026-12-21: linear zones, no backtracking, enough mobs.
 	var zone := _load_zone()
 	var spawn := _marker(zone, "PlayerSpawn")
 	var exit := _marker(zone, "Exit")
 	var map: RID = await _ready_nav(zone)
-	assert_true(_walk(map, spawn, _marker(zone, "Waypoint")) > 0.0, "the waypoint is reachable")
-	var route := _walk(map, spawn, exit)
+	assert_true(
+		ZoneRoute.walk(map, spawn, _marker(zone, "Waypoint")) > 0.0, "the waypoint is reachable"
+	)
+	var route := ZoneRoute.walk(map, spawn, exit)
 	assert_true(route > 0.0, "the exit is reachable")
 	var along: Array[float] = []
 	var mobs := 0
@@ -188,8 +156,8 @@ func test_zone_is_one_way_through() -> void:
 			var bank := NavigationServer3D.map_get_closest_point(map, at)
 			assert_true(bank.distance_to(at) < 6.0, "%s can reach the route" % pack.name)
 			at = bank
-		var there := _walk(map, spawn, at)
-		var onward := _walk(map, at, exit)
+		var there := ZoneRoute.walk(map, spawn, at)
+		var onward := ZoneRoute.walk(map, at, exit)
 		assert_true(there > 0.0 and onward > 0.0, "%s is reachable" % pack.name)
 		var detour := (there + onward - route) * 0.5
 		assert_true(detour <= MAX_DETOUR, "%s is %.0f m off the route" % [pack.name, detour])
@@ -208,7 +176,7 @@ func test_zone_is_one_way_through() -> void:
 		density >= MOBS_PER_100M.x and density <= MOBS_PER_100M.y,
 		"%.0f mobs per 100 m of route" % density
 	)
-	var spur := _deepest_dead_end(zone, map, spawn, exit)
+	var spur := ZoneRoute.deepest_dead_end(zone, map, spawn, exit)
 	assert_true(
 		spur[0] > 0.0 and spur[0] <= MAX_DETOUR, "dead end %.0f m deep at %s" % [spur[0], spur[1]]
 	)
@@ -232,81 +200,6 @@ func test_the_path_keeps_clear_of_solid_things() -> void:
 	zone.free()
 
 
-func _solids(zone: Node3D) -> Array:
-	var walls := []
-	for n in zone.get_node("Props").find_children("*", "MeshInstance3D", true, false):
-		var mi := n as MeshInstance3D
-		var triangles := mi.mesh.generate_triangle_mesh()
-		if triangles != null:
-			walls.append([mi.global_transform.affine_inverse(), mi.mesh.get_aabb(), triangles])
-	assert_true(walls.size() > 40, "the props' meshes are there, got %d" % walls.size())
-	return walls
-
-
-func _blocked(walls: Array, from: Vector3) -> bool:
-	var to := from + TO_CAMERA * 60.0
-	for w in walls:
-		var into: Transform3D = w[0]
-		var a := into * from
-		var b := into * to
-		if (w[1] as AABB).intersects_segment(a, b) == null:
-			continue
-		if not (w[2] as TriangleMesh).intersect_segment(a, b).is_empty():
-			return true
-	return false
-
-
-func test_no_prop_hides_a_fight() -> void:
-	## Rays from each pack's ground, and all over the boss arena, toward the camera.
-	var zone := _load_zone()
-	await tree.physics_frame  # until then a node has no global transform
-	var walls := _solids(zone)
-	var fights := []
-	for pack in zone.get_node("Markers/Packs").get_children():
-		var radius: float = maxf(pack.get_meta("radius", 0.0), 1.0)
-		fights.append([pack.name, (pack as Node3D).global_position, Vector2(radius, radius)])
-	var arena := zone.get_node("Markers/BossArena")
-	var radii: Vector2 = arena.get_meta("radii")
-	fights.append(["the arena", (arena as Node3D).global_position, radii * 0.9])
-	for f in fights:
-		var hidden := 0
-		var total := 0
-		for ring in range(5):
-			for k in range(maxi(1, ring * 8)):
-				var a := TAU * k / maxi(1, ring * 8)
-				var out: Vector2 = Vector2(cos(a), sin(a)) * (f[2] as Vector2) * ring / 4.0
-				total += 1
-				if _blocked(walls, (f[1] as Vector3) + Vector3(out.x, 0.2, out.y)):
-					hidden += 1
-		assert_true(
-			hidden <= total * MAX_FIGHT_HIDDEN,
-			"props hide %.0f%% of %s" % [100.0 * hidden / total, f[0]]
-		)
-	zone.free()
-
-
-func test_the_hero_stays_in_view_on_the_way_through() -> void:
-	var zone := _load_zone()
-	var map: RID = await _ready_nav(zone)
-	var walls := _solids(zone)
-	var path := NavigationServer3D.map_get_path(
-		map, _marker(zone, "PlayerSpawn"), _marker(zone, "Exit"), true
-	)
-	var hidden := 0.0
-	for i in range(path.size() - 1):
-		var steps := maxi(1, int(path[i].distance_to(path[i + 1]) / 0.5))
-		for k in range(steps):
-			var at := path[i].lerp(path[i + 1], float(k) / steps)
-			# Head height: the hero's upper body is what a player tracks.
-			hidden = hidden + 0.5 if _blocked(walls, at + Vector3.UP * 1.5) else 0.0
-			if hidden > MAX_HERO_HIDDEN:
-				assert_true(false, "the hero is lost from view for %.1f m at %s" % [hidden, at])
-				zone.free()
-				return
-	assert_true(path.size() > 2, "there is a way through to look along")
-	zone.free()
-
-
 func test_every_lamp_has_a_source() -> void:
 	## M, 2026-12-21: light comes from a source the player can see. Green belongs
 	## to the drowned fleet's corpse-lights and to nothing else.
@@ -327,3 +220,41 @@ func test_every_lamp_has_a_source() -> void:
 	assert_eq(green, (_layout()["lair"]["witch_lights"] as Array).size(), "one lamp a corpse-light")
 	assert_true(shadows <= 6, "at most 6 lamps cast shadows, got %d" % shadows)
 	zone.free()
+
+
+func test_nothing_hides_a_fight() -> void:
+	## Rays from each pack's ground, and all over the boss arena, toward the camera, against the
+	## props and the instanced rock.
+	var zone := _load_zone()
+	await tree.physics_frame  # until then a node has no global transform
+	var sight := RockSight.new(zone, "Foliage", ROCK)
+	assert_true(sight.walls.size() > 40, "the solid meshes are there, got %d" % sight.walls.size())
+	for pack in zone.get_node("Markers/Packs").get_children():
+		var radius: float = maxf(pack.get_meta("radius", 0.0), 1.0)
+		var hidden := sight.hidden_share((pack as Node3D).global_position, Vector2(radius, radius))
+		assert_true(
+			hidden <= MAX_FIGHT_HIDDEN, "%.0f%% of %s is hidden" % [hidden * 100, pack.name]
+		)
+	var arena := zone.get_node("Markers/BossArena") as Node3D
+	var over := sight.hidden_share(arena.global_position, arena.get_meta("radii") * 0.9)
+	assert_true(over <= MAX_FIGHT_HIDDEN, "%.0f%% of the arena is hidden" % [over * 100])
+	zone.free()
+
+
+func test_the_hero_stays_in_view_on_the_way_through() -> void:
+	var zone := _load_zone()
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	var exit: Vector3 = zone.get_node("Markers/Exit").global_position
+	var map: RID = await _ready_nav(zone)
+	var path := NavigationServer3D.map_get_path(map, spawn, exit, true)
+	assert_true(path.size() > 2, "there is a way through to look along")
+	var lost := RockSight.new(zone, "Foliage", ROCK).longest_loss(path)
+	assert_true(lost[0] <= MAX_HERO_HIDDEN, "hero hidden for %.1f m at %s" % lost)
+	zone.free()
+
+
+func test_the_zone_stays_inside_its_draw_load() -> void:
+	## Measured with tools/world/levels/zone_load.gd; re-run it after a rebuild.
+	for problem in ZoneLoadReport.problems(LOAD_REPORT, LAYOUT):
+		assert_true(false, problem)
+	assert_true(FileAccess.file_exists(LOAD_REPORT), "the draw load was measured")

@@ -1,0 +1,121 @@
+{
+  "layout_sha256": "31bff5fa295e76d23fa03ba8562d4e76f1791e912ebc33d98d5788c65948f249",
+  "shots": {
+    "cliff_foot": {
+      "camera": 905355,
+      "draw_calls": 131,
+      "shadows": 163584,
+      "triangles": 1068939
+    },
+    "cliff_path": {
+      "camera": 763347,
+      "draw_calls": 105,
+      "shadows": 166480,
+      "triangles": 929827
+    },
+    "clifftop_exit": {
+      "camera": 573364,
+      "draw_calls": 99,
+      "shadows": 104458,
+      "triangles": 677822
+    },
+    "dune_hollow": {
+      "camera": 397342,
+      "draw_calls": 94,
+      "shadows": 139590,
+      "triangles": 536932
+    },
+    "entrance": {
+      "camera": 250464,
+      "draw_calls": 107,
+      "shadows": 164694,
+      "triangles": 415158
+    },
+    "fallen_mast": {
+      "camera": 503403,
+      "draw_calls": 141,
+      "shadows": 161806,
+      "triangles": 665209
+    },
+    "herald_inlet": {
+      "camera": 687444,
+      "draw_calls": 126,
+      "shadows": 163274,
+      "triangles": 850718
+    },
+    "hulk_cove": {
+      "camera": 414152,
+      "draw_calls": 116,
+      "shadows": 98082,
+      "triangles": 512234
+    },
+    "hulk_track": {
+      "camera": 462656,
+      "draw_calls": 118,
+      "shadows": 127026,
+      "triangles": 589682
+    },
+    "machair_lanes": {
+      "camera": 714847,
+      "draw_calls": 136,
+      "shadows": 157146,
+      "triangles": 871993
+    },
+    "machair_west": {
+      "camera": 625933,
+      "draw_calls": 126,
+      "shadows": 148236,
+      "triangles": 774169
+    },
+    "merrow_lane": {
+      "camera": 740715,
+      "draw_calls": 134,
+      "shadows": 160156,
+      "triangles": 900871
+    },
+    "storm_wall": {
+      "camera": 731849,
+      "draw_calls": 127,
+      "shadows": 171746,
+      "triangles": 903595
+    },
+    "strand": {
+      "camera": 320037,
+      "draw_calls": 122,
+      "shadows": 115454,
+      "triangles": 435491
+    },
+    "strand_bight": {
+      "camera": 299718,
+      "draw_calls": 100,
+      "shadows": 70344,
+      "triangles": 370062
+    },
+    "tower_knoll_waypoint": {
+      "camera": 448058,
+      "draw_calls": 139,
+      "shadows": 168146,
+      "triangles": 616204
+    },
+    "weir": {
+      "camera": 424224,
+      "draw_calls": 113,
+      "shadows": 120750,
+      "triangles": 544974
+    },
+    "wreck": {
+      "camera": 289562,
+      "draw_calls": 105,
+      "shadows": 96041,
+      "triangles": 385603
+    },
+    "wreck_way": {
+      "camera": 484713,
+      "draw_calls": 119,
+      "shadows": 101150,
+      "triangles": 585863
+    }
+  },
+  "worst": "cliff_foot",
+  "zone": "res://scenes/zones/act1/drowned_strand.tscn"
+}

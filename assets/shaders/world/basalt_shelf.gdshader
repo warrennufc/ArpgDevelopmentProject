@@ -61,16 +61,26 @@ void fragment() {
 	float joint = 1.0 - smoothstep(worn * 0.4, worn + 0.02, rim);
 	float bevel = 1.0 - smoothstep(worn, worn + 0.12, rim);
 	// The tide has planed some of the shelf smooth: there the columns only ghost through.
-	float planed = smoothstep(0.46, 0.68, noise(p * 0.28 + 71.0) * 0.7 + noise(p * 0.9 + 33.0) * 0.3);
+	float planed = smoothstep(0.34, 0.52, noise(p * 0.17 + 71.0) * 0.7 + noise(p * 0.7 + 33.0) * 0.3);
 	float crack = 1.0 - smoothstep(0.0, 0.035, abs(noise(p * 0.8 + 90.0) - 0.5));
-	tone = mix(tone, 0.35 + 0.3 * noise(p * 1.7 + 55.0), planed * 0.8);
-	joint = max(joint * (1.0 - 0.8 * planed), crack * planed * 0.6);
-	bevel *= 1.0 - 0.8 * planed;
+	tone = mix(tone, 0.3 + 0.45 * noise(p * 0.8 + 55.0), planed * 0.9);
+	// Old flow tops lie one over another there: thin ledges, a pale lip and its shade.
+	float flow = noise(p * 0.21 + 14.0) * 5.0 + noise(p * 0.8 + 2.0) * 0.9 + noise(p * 3.1) * 0.18;
+	float ledge = fract(flow);
+	float runs = smoothstep(0.42, 0.6, noise(p * 0.55 + 66.0)) * planed; // each ledge dies out again
+	float lip = smoothstep(0.8, 0.94, ledge) * smoothstep(1.0, 0.97, ledge) * runs;
+	float under = smoothstep(0.16, 0.02, ledge) * smoothstep(0.0, 0.02, ledge) * runs;
+	joint = max(joint * (1.0 - 0.9 * planed), crack * planed * 0.45);
+	bevel *= 1.0 - 0.9 * planed;
 	vec3 rock = COLOR.rgb * (0.62 + 0.62 * tone) * (0.8 + 0.4 * fine) * (0.8 + 0.4 * broad);
 	rock *= mix(vec3(1.0), vec3(1.16, 1.0, 0.82), step(0.8, hash(id + 23.0)) * 0.8);
 	rock = mix(rock, lichen_color * (0.7 + 0.5 * fine), smoothstep(0.66, 0.82, noise(p * 3.1 + 40.0)) * smoothstep(0.6, 1.4, v_world.y) * 0.5);
-	rock = mix(rock, vec3(0.5, 0.49, 0.44), spots(p * 13.0, 0.4) * smoothstep(0.56, 0.7, noise(p * 0.7 + 60.0)) * 0.35); // barnacles
+	rock = mix(rock, vec3(0.5, 0.49, 0.44), spots(p * 13.0, 0.4) * smoothstep(0.56, 0.7, noise(p * 0.7 + 60.0)) * 0.2); // barnacles
 	rock *= 1.0 - 0.35 * bevel;
+	rock *= (1.0 + 0.4 * lip) * (1.0 - 0.5 * under) * (1.0 + 0.16 * (hash(vec2(floor(flow), 3.0)) - 0.5) * planed);
+	// Mussels bed blue-black along the ledges the tide covers.
+	float bed = smoothstep(0.6, 0.72, noise(p * 0.5 + 44.0) * 0.75 + noise(p * 2.2) * 0.25) * (1.0 - smoothstep(0.9, 1.5, v_world.y)) * level;
+	rock = mix(rock, mix(vec3(0.035, 0.04, 0.055), vec3(0.17, 0.18, 0.21), spots(p * 9.0, 0.75)), bed * 0.75);
 	rock = mix(rock, mix(vec3(0.03), weed_color * 0.7, step(0.5, tone)), joint * 0.9);
 	vec2 lean = (vec2(hash(id + 5.0), hash(id + 7.0)) - 0.5) * 0.2;
 
@@ -95,8 +105,9 @@ void fragment() {
 	// Weed lies where the tide reaches.
 	float weedy = smoothstep(0.52, 0.7, noise(p * 0.42 + 27.0) + 0.16 * (1.0 - smoothstep(0.2, 1.1, v_world.y)));
 	float strands = noise(vec2(dot(p, vec2(0.8, 0.6)) * 3.0, dot(p, vec2(-0.6, 0.8)) * 13.0));
-	weedy *= (1.0 - turf) * smoothstep(0.3, 0.55, strands + weedy * 0.4) * (1.0 - smoothstep(1.2, 1.9, v_world.y));
-	col = mix(col, weed_color * (0.5 + 1.1 * strands), weedy * 0.8);
+	weedy = smoothstep(0.5, 1.05, weedy * 0.9 + (noise(p * 2.6 + 6.0) - 0.5) * 0.8 + (strands - 0.5) * 0.7); // torn edges
+	weedy *= (1.0 - turf) * (1.0 - smoothstep(1.2, 1.9, v_world.y));
+	col = mix(col, weed_color * (0.6 + 1.5 * strands) * (0.7 + 0.6 * fine), weedy * 0.72);
 
 	// A dished column top holds a six-sided pool of rain.
 	float fill = step(0.93, dish) * smoothstep(0.1, 0.14, rim + (fine - 0.5) * 0.04);
@@ -117,7 +128,13 @@ void fragment() {
 		glow = sky_color * (0.2 + 0.5 * noise(p * vec2(0.7, 1.6) + 4.0) + rings.z * 0.6) * 0.3 * pool;
 	}
 	// Broken faces drop away into their own shade.
-	col *= mix(0.38, 1.0, smoothstep(0.55, 0.88, normalize(v_up).y));
+	float steep = smoothstep(0.88, 0.66, normalize(v_up).y);
+	vec3 side = normalize(vec3(v_up.z, 0.0, -v_up.x) + vec3(1e-4, 0.0, 0.0));
+	vec2 face = vec2(dot(v_world, side), v_world.y);
+	float stave = noise(vec2(face.x * 3.1, face.y * 0.3 + 3.0));
+	vec3 broken = COLOR.rgb * (0.22 + 0.6 * stave) * (0.75 + 0.5 * noise(face * vec2(6.0, 2.0)));
+	broken *= 1.0 - 0.6 * smoothstep(0.07, 0.0, abs(stave - 0.5));
+	col = mix(col, broken, steep);
 	v_gloss = max(pool * 0.4, soak * 0.14 * (1.0 - turf)) * smoothstep(0.6, 0.9, normalize(v_up).y);
 	ALBEDO = col;
 	EMISSION = glow;

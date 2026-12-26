@@ -12,6 +12,12 @@ const CLIFF_PITCH := 1.12
 ## Column meshes hang from their top face, this long.
 const SHORT := 3.0
 const TALL := 19.0
+## Basalt breaks in blocks of a few columns, about this far across, metres.
+const BLOCK_SIZE := 3.3
+## Share of the blocks beside the route that have fallen out, leaving a cove.
+const COVES := 0.2
+const KIT := preload("res://tools/world/levels/city_kit.gd")
+const BOULDER := Color(0.27, 0.27, 0.265, 0.25)
 
 var b: Object
 var rng := RandomNumberGenerator.new()
@@ -33,6 +39,7 @@ func build(builder: Object, holder: Node) -> void:
 	var cliff := _cliff()
 	b.call("_scatter", holder, "ShelfColumns", short_col, shelf, true)
 	b.call("_scatter", holder, "CliffColumns", tall_col, cliff, true)
+	_boulders(holder)
 	print("basalt: %d shelf columns, %d cliff columns" % [shelf.size(), cliff.size()])
 
 
@@ -48,7 +55,8 @@ func _column(id: String, pitch: float, length: float, m: Material) -> Mesh:
 		var a1 := TAU * (k + 1.5) / 6.0
 		var d0 := Vector3(cos(a0), 0, sin(a0))
 		var d1 := Vector3(cos(a1), 0, sin(a1))
-		_face(st, [Vector3.ZERO, d0 * rings[0][0], d1 * rings[0][0]], Vector3.UP, Vector3.UP, 1.0)
+		var cap := [Vector3.ZERO, d0 * rings[0][0], d1 * rings[0][0]]
+		_face(st, cap, Vector3.UP, Vector3.UP, 1.0, [0.0, 1.0, 1.0])
 		var out := (d0 + d1).normalized()
 		for j in range(2):
 			var up0 := Vector3(0, rings[j][1], 0)
@@ -60,21 +68,50 @@ func _column(id: String, pitch: float, length: float, m: Material) -> Mesh:
 				d0 * rings[j + 1][0] + up1
 			]
 			var n := (out + Vector3.UP * (0.6 if j == 0 else 0.0)).normalized()
-			_face(st, [quad[0], quad[1], quad[2]], out, n, 0.0)
-			_face(st, [quad[0], quad[2], quad[3]], out, n, 0.0)
+			_face(st, [quad[0], quad[1], quad[2]], out, n, 0.0, [0.0, 1.0, 1.0])
+			_face(st, [quad[0], quad[2], quad[3]], out, n, 0.0, [0.0, 1.0, 0.0])
 	var mesh := st.commit()
 	mesh.surface_set_material(0, m)
 	return b.save_res(mesh, id)
 
 
-func _face(st: SurfaceTool, v: Array, outward: Vector3, n: Vector3, cap: float) -> void:
+## `across` runs 0 to 1 from the cap's middle to its rim, or from one arris of a
+## side to the next, so the shader can wear the edges.
+func _face(
+	st: SurfaceTool, v: Array, outward: Vector3, n: Vector3, cap: float, across: Array
+) -> void:
 	# Godot's front faces wind clockwise as seen from the front.
+	var order := [0, 1, 2]
 	if (v[1] - v[0]).cross(v[2] - v[0]).dot(outward) > 0.0:
-		v = [v[0], v[2], v[1]]
-	for p: Vector3 in v:
+		order = [0, 2, 1]
+	for k: int in order:
 		st.set_color(Color(cap, 0, 0))
+		st.set_uv(Vector2(across[k], 0.0))
 		st.set_normal(n)
-		st.add_vertex(p)
+		st.add_vertex(v[k])
+
+
+## The block of columns a cell belongs to, as [centre, id 0..1, second id 0..1].
+## Blocks tile the plan unevenly, so ledges run in broken lines and not in rows.
+func _block(p: Vector2, size := BLOCK_SIZE) -> Array:
+	var home := Vector2i((p / size).floor())
+	var best := [Vector2.ZERO, 0.0, 0.0]
+	var near := 1e9
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var cell := home + Vector2i(dx, dy)
+			var h0 := _hash(cell, 1)
+			var h1 := _hash(cell, 2)
+			var c := (Vector2(cell) + Vector2(0.15 + 0.7 * h0, 0.15 + 0.7 * h1)) * size
+			var d := p.distance_squared_to(c)
+			if d < near:
+				near = d
+				best = [c, _hash(cell, 3), _hash(cell, 4)]
+	return best
+
+
+func _hash(cell: Vector2i, salt: int) -> float:
+	return float(posmod(hash(Vector3i(cell.x, cell.y, salt)), 10007)) / 10007.0
 
 
 ## Every honeycomb cell centre inside the bounds, as plan points.
@@ -98,8 +135,9 @@ func _at(p: Vector2, top: float, lean: float, wide := 1.0) -> Transform3D:
 
 
 func _shelf() -> Array:
-	## Broken columns beside the route. Toward the camera they stay under the
-	## line of sight to the floor behind them; behind the route they climb.
+	## Broken rock beside the route, in ledges a few columns across. Toward the
+	## camera they stay under the line of sight to the floor behind them; behind
+	## the route they climb. Here and there a block has gone and left a cove.
 	var out := []
 	for p in _cells(HEX_PITCH):
 		var walk: float = b.lerp_field(b.sd_walk, p.x, p.y)
@@ -113,24 +151,87 @@ func _shelf() -> Array:
 		if pool < 0.5 and sea > 1.0:
 			continue  # tide pools and the gully keep their water
 		var ground: float = b.h_at(p.x, p.y)
-		# Stacks break in groups: broad steps, then a little of each one's own.
-		var group: float = b.noise.get_noise_2d(p.x * 3.4 + 50.0, p.y * 3.4) * 0.5 + 0.5
-		var step := snappedf(group * 2.6, 0.34) + rng.randf_range(-0.09, 0.14)
+		var block := _block(p)
+		var c: Vector2 = block[0]
+		if _is_cove(c, block[1]) and sea > 4.0:
+			continue
+		var group: float = b.noise.get_noise_2d(c.x * 3.4 + 50.0, c.y * 3.4) * 0.5 + 0.5
+		var step := snappedf(group * 2.4 + float(block[2]) * 0.9, 0.42)
+		step += rng.randf_range(-0.035, 0.05)
+		if rng.randf() < 0.13:
+			step -= rng.randf_range(0.2, 0.6)  # snapped off below its neighbours
 		if sea < 0.8:
 			# Down into the surf: fewer and lower the further out they stand.
-			if rng.randf() > smoothstep(-5.5, -0.4, sea) * 0.85 + 0.05:
+			if rng.randf() > smoothstep(-5.5, -1.4, sea) * 0.95 + 0.05:
 				continue
-			out.append(_at(p, lerpf(0.75, -0.25, clampf(-sea / 4.0, 0.0, 1.0)) * step, 0.05))
+			if sea < -1.6 and float(block[1]) < 0.34:
+				continue  # the sea has taken whole blocks and stands in the gaps
+			var stand := lerpf(0.75, -0.2, clampf(-sea / 4.0, 0.0, 1.0))
+			out.append(_lean(_at(p, stand * (step * 1.3 - 0.25), 0.05), block, 0.16))
 			continue
 		var floor_y: float = b.lerp_field(b.floor_h, p.x, p.y)
 		var clear: float = b.call("_view_clearance", p.x, p.y)
 		var most := floor_y + 0.22 + maxf(clear - 0.8, 0.0) * 0.5
 		var rise := smoothstep(0.4, 5.0, walk) * step * 1.15
 		if clear > 90.0:
-			rise += smoothstep(1.0, 6.0, walk) * 0.9 * group
+			rise += smoothstep(1.0, 6.0, walk) * 1.1 * group
 		var top := minf(floor_y + 0.12 + rise, most)
-		out.append(_at(p, maxf(top, ground + 0.03), 0.03))
+		out.append(_lean(_at(p, maxf(top, ground + 0.03), 0.02), block, 0.13))
 	return out
+
+
+## Tips a column with the rest of its block, so each ledge takes the light its own
+## way and the shelf never reads as one laid floor.
+func _lean(at: Transform3D, block: Array, most: float) -> Transform3D:
+	var way := float(block[2]) * TAU
+	var tip := Basis(Vector3(cos(way), 0.0, sin(way)), most * (float(block[1]) - 0.2))
+	return Transform3D(tip * at.basis, at.origin)
+
+
+func _is_cove(c: Vector2, id: float) -> bool:
+	return id < COVES and float(b.lerp_field(b.sd_walk, c.x, c.y)) > 1.0
+
+
+## What fell out of the coves: a few big blocks each, bedded in shingle.
+func _boulders(holder: Node) -> void:
+	var meshes: Array[Mesh] = [_boulder_mesh(1), _boulder_mesh(2), _boulder_mesh(3)]
+	var lists := [[], [], []]
+	for k in range(26000):
+		var p := Vector2(
+			rng.randf_range(b.bx0 + 1, b.bx1 - 1), rng.randf_range(b.by0 + 1, b.by1 - 1)
+		)
+		var walk: float = b.lerp_field(b.sd_walk, p.x, p.y)
+		if walk < 1.0 or walk > 17.0 or float(b.lerp_field(b.sd_sea, p.x, p.y)) < 4.0:
+			continue
+		if float(b.lerp_field(b.sd_pool, p.x, p.y)) < 0.8 or _on_wreck(p):
+			continue
+		if float(b.lerp_field(b.sd_cliff, p.x, p.y)) < 0.8:
+			continue
+		var block := _block(p)
+		if not _is_cove(block[0], block[1]) or b.call("_near_marker", p.x, p.y, 1.6):
+			continue
+		var clear: float = b.call("_view_clearance", p.x, p.y)
+		var size := rng.randf_range(0.3, 1.0) * clampf(0.35 + clear * 0.2, 0.4, 1.0)
+		lists[k % 3].append(b.call("_ground_xf", p.x, p.y, size, rng.randf() * TAU, 0.08))
+	for i in range(3):
+		b.call("_scatter", holder, "Boulders%d" % i, meshes[i], lists[i], true)
+
+
+func _boulder_mesh(n: int) -> Mesh:
+	## One great block, split, with its splinters round it.
+	b.rng.seed = 940 + n
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	KIT.rock(st, Vector3(0, 0.34, 0), Vector3(0.95, 0.62, 0.7), BOULDER, b.rng)
+	KIT.rock(st, Vector3(0.75, 0.2, 0.5), Vector3(0.5, 0.42, 0.42), BOULDER * 0.9, b.rng)
+	for k in range(5):
+		var a: float = b.rng.randf() * TAU
+		var r: float = b.rng.randf_range(0.12, 0.3)
+		var at := Vector3(cos(a) * 1.15, r * 0.4, sin(a) * 1.05)
+		KIT.rock(st, at, Vector3(r * 1.2, r * 0.8, r), BOULDER * 1.1, b.rng)
+	var mesh := st.commit()
+	mesh.surface_set_material(0, b.dresser.clachan_mat())
+	return b.save_res(mesh, "mesh_boulder_%d" % n)
 
 
 func _on_wreck(p: Vector2) -> bool:
@@ -154,10 +255,13 @@ func _cliff() -> Array:
 			continue
 		if cave.x < 1e8 and p.distance_to(cave) < 3.3 and d > -2.0:
 			continue
-		var bay: float = b.noise.get_noise_2d(p.x * 1.5 + 11.0, p.y * 1.5) * 1.6
+		var block := _block(p, 4.6)
+		var c: Vector2 = block[0]
+		var bay: float = b.noise.get_noise_2d(c.x * 1.5 + 11.0, c.y * 1.5) * 1.9
 		var own := rng.randf()
 		var back := clampf((1.6 + bay * 1.5 - d) / 3.6, 0.0, 1.0)
-		var top := lerpf(0.9, top_h, pow(back, 1.35)) * lerpf(0.72 + 0.3 * own, 1.0, back * back)
+		var worn := lerpf(0.55 + 0.4 * float(block[1]) + 0.08 * own, 1.0, back * back)
+		var top := lerpf(0.9, top_h, pow(back, 1.35)) * worn
 		if d > 1.3 and own < 0.4:
 			continue
 		if d < -2.4:
