@@ -1,0 +1,278 @@
+extends "res://tools/world/levels/dress_barrow.gd"
+## Dresser for the Ember Mines, Act 2's last zone (World & Levels tool, not
+## shipped). It keeps Barrowdeep's cave walls, cages, fire baskets and daylight,
+## and brings its own ground, light and works: pit props, rails and tubs
+## (mine_works.gd), and the ember crystal, which is alive with fire near the town
+## and quite dead by the time the road reaches the mountain's heart.
+##
+## The whole zone is under the roof, so there is no sun and no sky: ambient is one
+## dim cold colour, and every lamp has a source you can see.
+## Concept view: docs/art/inspiration/2026-12-26-act2-ember-mines. Original work.
+
+const MINE_KIT := preload("res://tools/world/levels/mine_kit.gd")
+const WORKS := preload("res://tools/world/levels/mine_works.gd")
+
+const TRODDEN := Color(0.15, 0.13, 0.115)
+const TRODDEN_PALE := Color(0.235, 0.205, 0.175)
+const ORE_DUST := Color(0.06, 0.055, 0.07)
+## What is left of the light in the heart: a dry pale ash.
+const ASH := Color(0.265, 0.245, 0.24)
+const MINE_ROCK := Color(0.2, 0.195, 0.205)
+## Floor height where the last living seams give out, and where all is dead.
+const LAST_EMBER := Vector2(-6.0, -8.0)
+
+var mk: RefCounted
+var works: RefCounted
+
+
+func crystal_mat() -> Material:
+	if not b.mats.has("dead_crystal"):
+		var m := ShaderMaterial.new()
+		m.resource_name = "dead_crystal"
+		m.shader = load("res://assets/shaders/world/dead_crystal.gdshader") as Shader
+		b.mats["dead_crystal"] = m
+	return b.mats["dead_crystal"]
+
+
+func _cave_rock() -> Material:
+	var m := super._cave_rock() as ShaderMaterial
+	# Granite, not limestone: no pale flowstone, a rusty weep where ore bleeds.
+	m.set_shader_parameter("calcite", Color(0.33, 0.24, 0.2))
+	m.set_shader_parameter("bed_scale", 0.8)
+	m.set_shader_parameter("damp", Color(0.17, 0.165, 0.17))
+	m.set_shader_parameter("seep", 0.55)
+	return m
+
+
+func _metal() -> Material:
+	# Little to mirror down here: polished iron would go black.
+	var m := super._metal() as StandardMaterial3D
+	m.metallic = 0.25
+	m.roughness = 0.45
+	return m
+
+
+# --- ground -------------------------------------------------------------------
+
+
+func terrain_shader() -> Shader:
+	return load("res://assets/shaders/world/mine_ground.gdshader") as Shader
+
+
+func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
+	b = builder
+	return Vector2(1.0, 1.0 - smoothstep(0.75, 1.2, _in_clearing("the_heart", x, y)))
+
+
+func terrain_color(builder: Object, x: int, y: int) -> Color:
+	b = builder
+	var i: int = b.idx(x, y)
+	var s: float = b.sd_walk[i]
+	var n1: float = b.noise2.get_noise_2d(x, y) * 0.5 + 0.5
+	var n2: float = b.noise.get_noise_2d(x * 2.3 + 40.0, y * 2.3) * 0.5 + 0.5
+	var c := TRODDEN.lerp(TRODDEN_PALE, n1 * 0.8)
+	c = c.lerp(TRODDEN_PALE * 1.1, float(b.road[i]) * 0.45)
+	var dust := 0.35 * n2
+	for q in b.z["ore"]:
+		var d := Vector2(x, y).distance_to(Vector2(q[0], q[1]))
+		dust = maxf(dust, 1.0 - smoothstep(float(q[2]) * 0.8, float(q[2]) + 5.0, d + n1 * 2.0))
+	c = c.lerp(ORE_DUST, dust * 0.8)
+	var wet := 0.2 + 0.3 * n2
+	var heart := 1.0 - smoothstep(0.75, 1.25, _in_clearing("the_heart", x, y) + (n2 - 0.5) * 0.4)
+	if heart > 0.0:
+		# Ash over black glass, thickest where nobody walks.
+		var ash := ASH.lerp(ORE_DUST * 1.4, smoothstep(0.35, 0.9, n1) * 0.18)
+		c = c.lerp(ash, heart)
+		wet = lerpf(wet, 0.12, heart)
+	c = c.lerp(c * 0.5, smoothstep(-1.8, 0.0, s))
+	var pool: float = b.sd_pool[i]
+	if pool < 2.4:
+		var t := smoothstep(2.4, -0.2, pool)
+		c = c.lerp(Color(0.045, 0.042, 0.045), t)
+		wet = maxf(wet, t)
+	var sky := 1.0 - smoothstep(0.3, 1.0, _in_clearing("sky_landing", x, y) + (n1 - 0.5) * 0.5)
+	c = c.lerp(SNOW_SHADE.lerp(SNOW, n1), sky * 0.9)
+	if s > 0.0:
+		# Broken rock where the hill is cut open, going to black behind it.
+		var cut := MINE_ROCK * (0.12 + 0.3 * n1)
+		c = c.lerp(
+			cut.lerp(ROOF_BLACK, smoothstep(1.5, 5.0, s + n2 * 2.0)), smoothstep(0.4, 1.4, s)
+		)
+	c.a = clampf(wet, 0.0, 1.0) * (1.0 - smoothstep(0.4, 1.6, s))
+	return c
+
+
+func tune_environment(
+	env: Environment, sky: ProceduralSkyMaterial, sun: DirectionalLight3D
+) -> void:
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.008, 0.01, 0.014)
+	# Never seen: only what puddles, crystal and iron have to mirror.
+	sky.sky_top_color = Color(0.2, 0.26, 0.36)
+	sky.sky_horizon_color = Color(0.05, 0.06, 0.085)
+	sky.ground_horizon_color = Color(0.03, 0.035, 0.045)
+	sky.ground_bottom_color = Color(0.01, 0.01, 0.012)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.4, 0.45, 0.56)
+	env.ambient_light_energy = 1.0
+	env.ambient_light_sky_contribution = 0.0
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_exposure = 1.05
+	env.fog_enabled = false
+	env.volumetric_fog_density = 0.0015
+	env.volumetric_fog_albedo = Color(0.62, 0.66, 0.76)
+	env.volumetric_fog_emission = Color(0.004, 0.006, 0.01)
+	env.volumetric_fog_ambient_inject = 0.1
+	env.ssao_radius = 1.8
+	env.ssao_intensity = 2.8
+	env.adjustment_saturation = 0.95
+	env.adjustment_contrast = 1.1
+	# The contract keeps the node; under a mountain there is no dusk to light.
+	sun.visible = false
+	sun.light_energy = 0.0
+	sun.shadow_enabled = false
+
+
+# --- build ----------------------------------------------------------------------
+
+
+func build(builder: Object) -> void:
+	b = builder
+	kit = KIT.new(b)
+	bk = BARROW_KIT.new(b)
+	mk = MINE_KIT.new(b)
+	works = WORKS.new(self)
+	rng.seed = int(b.z["seed"]) + 500
+	var fol: Node = b.add(b.zroot, Node3D.new(), "Foliage")
+	var props: Node = b.add(b.zroot, Node3D.new(), "Props")
+	for lm in b.z["landmarks"]:
+		_build_landmark(props, lm)
+	b.call("_build_waypoint_stone", props)
+	_build_cave_walls(props)
+	works.build(props)
+	_build_flags(fol)
+	_tune_water()
+	_build_cave_litter(fol)
+
+
+func _build_landmark(holder: Node, lm: Dictionary) -> void:
+	var id: String = lm["id"]
+	rng.seed = hash(id)
+	bk.rng.seed = hash(id)
+	mk.rng.seed = hash(id)
+	if String(lm["kind"]) == "miner_lamp":
+		_lamp_post(holder, id, lm["pos"][0], lm["pos"][1], bool(lm["lit"]))
+	elif not works.landmark(holder, lm):
+		super._build_landmark(holder, lm)
+
+
+## 1 where the seams still hold fire, 0 where the marshal has eaten it.
+func ember_left(x: float, y: float) -> float:
+	return smoothstep(LAST_EMBER.y, LAST_EMBER.x, float(b.field_at(b.floor_h, x, y)))
+
+
+func _build_cave_litter(holder: Node) -> void:
+	## Broken rock along the foot of the walls, and ember crystal growing out of
+	## it: thicker the deeper the road goes, and darker.
+	var rubble := []
+	for k in range(2):
+		var st := _tool()
+		bk.rng.seed = 5200 + k
+		for j in range(9):
+			var a: float = bk.rng.randf() * TAU
+			var d: float = sqrt(bk.rng.randf()) * 0.8
+			var size: Vector3 = Vector3(0.5, 0.34, 0.42) * bk.rng.randf_range(0.35, 1.15)
+			var at := Transform3D(Basis(Vector3.UP, a), Vector3(cos(a) * d, 0.06, sin(a) * d))
+			bk.hewn(st, at, size, MINE_ROCK * bk.rng.randf_range(0.7, 1.25), 0.2)
+		rubble.append(b.call("_finish", st, _dry_rock(), "mesh_mine_rubble_%d" % k))
+	var glass := []
+	for k in range(4):
+		var st := _tool()
+		mk.rng.seed = 5300 + k
+		var life := 1.0 if k == 3 else 0.0
+		mk.cluster(st, Vector3(0, -0.1, 0), Vector3(0.1, 1, 0.05), 0.42, 0.95 + 0.25 * k, life)
+		glass.append(b.call("_finish", st, crystal_mat(), "mesh_mine_crystal_%d" % k))
+	var rx := [[], []]
+	var gx := [[], [], [], []]
+	rng.seed = 5400
+	for k in range(70000):
+		var x := rng.randf_range(b.bx0 + 1, b.bx1 - 1)
+		var y := rng.randf_range(b.by0 + 1, b.by1 - 1)
+		var s: float = b.lerp_field(b.sd_walk, x, y)
+		if s < -2.6 or s > 0.95 or float(b.field_at(b.sd_pool, x, y)) < 0.4:
+			continue
+		var deep := smoothstep(-3.0, -11.5, float(b.field_at(b.floor_h, x, y)))
+		var r := rng.randf() / maxf(0.04, 1.0 - smoothstep(-0.2, 2.4, -s))
+		var yaw := rng.randf() * TAU
+		if r < 0.2:
+			var size := rng.randf_range(0.45, 1.1)
+			rx[rng.randi_range(0, 1)].append(b.call("_ground_xf", x, y, size, yaw, 0.03))
+		elif r < 0.215 + 0.1 * deep and s > -0.9:
+			# Low on the camera's side, so nothing pokes up in front of a fight.
+			var size := rng.randf_range(0.35, 0.75 + 0.65 * deep)
+			if float(b.call("_view_clearance", x, y)) < 6.0:
+				size = minf(size, 0.5)
+			var living := ember_left(x, y) > 0.5 and rng.randf() < 0.45
+			var which := 3 if living else rng.randi_range(0, 2)
+			gx[which].append(b.call("_ground_xf", x, y, size, yaw, 0.05))
+	for k in range(2):
+		b.call("_scatter", holder, "MineRubble%d" % k, rubble[k], rx[k], true)
+	for k in range(4):
+		b.call("_scatter", holder, "EmberCrystal%d" % k, glass[k], gx[k], k != 3)
+
+
+# --- air --------------------------------------------------------------------------
+
+
+func _build_snowfall(_holder: Node) -> void:
+	pass  # under the mountain; the sky shaft's own flakes are below
+
+
+func build_atmosphere(builder: Object, holder: Node) -> void:
+	super.build_atmosphere(builder, holder)
+	var shaft: Array = b.call("_clearing", "sky_landing")["center"]
+	var foot := w3(shaft[0], shaft[1], float(b.h_at(shaft[0], shaft[1])))
+	_soft(
+		holder,
+		"ShaftSnow",
+		foot + Vector3(0, 5.0, 0),
+		Vector3(4.5, 1.0, 4.0),
+		90,
+		Color(0.86, 0.9, 1.0, 0.9),
+		6.0,
+		Vector3(0.12, -0.95, 0.05),
+		0.075
+	)
+	var heart: Dictionary = b.call("_clearing", "the_heart")
+	var hc: Array = heart["center"]
+	b.call(
+		"_particles",
+		holder,
+		"HeartAsh",
+		w3(hc[0], hc[1], float(b.h_at(hc[0], hc[1])) + 2.5),
+		Vector3(heart["radii"][0], 2.5, heart["radii"][1]),
+		260,
+		Color(0.6, 0.62, 0.72),
+		0.6,
+		9.0,
+		Vector3(0.1, -0.22, 0.06),
+		0.045
+	)
+	# Sparks lifting off the seams that still live, drawn down the mine.
+	for lm in b.z["landmarks"]:
+		if lm["kind"] != "living_seam":
+			continue
+		var at := w3(lm["pos"][0], lm["pos"][1], float(b.h_at(lm["pos"][0], lm["pos"][1])) + 1.2)
+		b.call(
+			"_particles",
+			holder,
+			"Sparks_%s" % lm["id"],
+			at,
+			Vector3(0.9, 0.7, 0.9),
+			26,
+			Color(1.0, 0.45, 0.14),
+			6.0,
+			3.4,
+			Vector3(-0.2, 0.3, -0.35),
+			0.028
+		)

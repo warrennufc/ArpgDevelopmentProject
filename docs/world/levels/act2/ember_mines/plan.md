@@ -1,0 +1,88 @@
+# The Ember Mines (Act 2, boss zone): level plan
+
+Status: PROPOSED, first build. The boss, mobs, waypoint stone and arena logic are PLACEHOLDER (issue #185). Follows the shared contract in [../../README.md](../../README.md), including "Boss zones".
+
+![The Ember Mines top-down plan](plan_layout.png)
+
+The image is drawn from the layout by `tools/world/levels/zone_plan.py`. The layout is written by `tools/world/levels/layouts/act2_ember_mines.py`: every number in it is placed by hand.
+
+## References first
+
+- **Story:** Dunkeel's miners dug into the empire's old ember mines and something woke. Fergal the Unlit, a gallowglass giant who eats light, sits in the mountain's heart; the second beacon burns on the summit.
+- **Concept view (the target look, PLACEHOLDER):** [the mountain's heart](../../../../art/inspiration/2026-12-26-act2-ember-mines/notes.md).
+- **Real places and pictures** ([reference file](../../../../art/inspiration/reference/act2-slieve-morne.md)): Agricola's woodcuts (pit sets, windlass, sorting tables, wheel); the Great Orme (narrow stopes); the Naica crystal cave (leaning prisms bigger than people); the gallowglass on the tomb at Roscommon (the kneeling dead).
+- **Bestiary:** `docs/design/creatures/bestiary.md` (PR 50).
+
+## The idea: the ember dies as you go down
+
+The crystal by the door still burns. It fades with depth, and below the wheel road it is black glass: Fergal has eaten it. Two seams at the edge of his hall are the last he has not finished. The living crystal therefore tells the player how close the boss is, without a word.
+
+## Size and flow
+
+- Bounds 194 x 334 m, walkable floor about 5,700 m². One route of 428 m, from 0 m down to -11.6 m and up to -7 m.
+- `zone_plan.py`: no dead ends, deepest ground 14 m off the route (limit 15), widest pack gap 35 m (limit 45), 24 mobs per 100 m (band 18 to 40).
+
+| # | Space | Size | Height | What happens |
+| --- | --- | --- | --- | --- |
+| 1 | Iron door (entrance) | 6 m wide | 0 m | Dunkeel's door shuts behind the hero. One lamp, rails, pit sets. |
+| 2 | Last landing | 26 x 20 m | -1.1 m | The miners' bench, windlass and barricade: where they stopped going down. |
+| 3 | Tub road | 5.6 to 8 m wide | -1.2 to -2.9 m | Rails, tipped tubs, a living seam. |
+| 4 | Sorting floor | 38 x 27 m | -3 m | A great ore heap splits the fight into two ways round. |
+| 5 | The stope | **2.8 m** | -3.3 to -6 m | A worked-out vein under stull timbers. Bats. |
+| 6 | The sump | 33 x 36 m | -6.1 m | Black water across the whole cave, a drowned wheel, one bridge (**2.8 m**). |
+| 7 | Wheel road | 6 to 7 m wide | -6.3 to -7.8 m | The last living crystal. |
+| 8 | Harvest hall | 38 x 30 m | -8.4 m | The empire's work: flagstones, six harvest frames, light channels in the floor. |
+| 9 | Oath Gate | **3.4 m** | -8.8 m | Squared stone, the Dunkeel Warden (elite) before it. |
+| 10 | Last lamp, waypoint and save | 26 x 22 m | -9.5 m | The only calm place, about two thirds in, right before the boss. |
+| 11 | Oath road | 6 to 9.5 m wide | -9.8 to -11.4 m | Gallowglass kneeling in two files, and one empty place. |
+| 12 | The heart (boss) | 36 x 31 m | -11.6 m | Flat ash over black glass, great dead prisms round the far rim, one shaft of daylight. Nothing solid in the middle. |
+| 13 | Sky stair | **4.4 m** | -11.4 to -7.2 m | Up, with bats coming down. |
+| 14 | Sky landing (exit) | 17 x 14 m | -7 m | Snow and daylight. Exit to `act3_doirewood`; opens after `p20_fergal`. |
+
+## Packs (21 packs, 101 mobs)
+
+| # | Where | Roster | Count | Tier | Why here |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Top of the last landing | tunnel_bats | 7 | normal | Roost over the first open floor. |
+| 2 | Last landing | unlit_gallowglass + cairn_kern | 5 | normal | The first dead guard. |
+| 3 | Tub road | lamplighter + unlit_gallowglass | 4 | normal | They put the road's lights out. |
+| 4 | Sorting floor, east | cairn_kern + unlit_gallowglass | 6 | normal | Among the ore. |
+| 5 | Sorting floor, north | lamplighter + unlit_gallowglass | 5 | rare | Between the hero and the stope. |
+| 6 | Below the ore heap | barrow_peist | 1 | ambusher | Burrowed in the soft spoil. |
+| 7 | Mouth of the stope | tunnel_bats | 9 | normal | Tight place, nowhere to sidestep. |
+| 8 | Sump, near shore | cairn_kern + unlit_gallowglass | 5 | normal | Holds the bridge foot. |
+| 9 | Bridge, far end | unlit_gallowglass | 4 | normal | Waits where the planks end. |
+| 10 | Wheel road | tunnel_bats | 8 | normal | The roost by the last living seam. |
+| 11 | Wheel road, top | lamplighter + unlit_gallowglass | 4 | normal | Picket for the hall. |
+| 12 | Harvest hall, middle | unlit_gallowglass + lamplighter | 6 | rare | Still minding the frames. |
+| 13 | Harvest hall, west | cairn_kern | 4 | normal | Throws across the floor. |
+| 14 | Harvest hall, east | unlit_gallowglass + cairn_kern | 5 | normal | Closes the other side. |
+| 15 | Before the Oath Gate | dunkeel_warden | 1 | elite | Hold gates are the Warden's habitat. |
+| 16 | Past the gate | unlit_gallowglass | 4 | normal | Last pack before the waypoint. |
+| 17 | Oath road, start | unlit_gallowglass | 5 | ambusher | They get up from among the kneelers. |
+| 18 | Oath road, middle | lamplighter + unlit_gallowglass | 6 | rare | Lights going down to be eaten. |
+| 19 | Mouth of the heart | unlit_gallowglass | 4 | normal | The marshal's door guard. |
+| 20 | The heart | fergal_the_unlit | 1 | boss | The boss. |
+| 21 | Sky stair | tunnel_bats | 7 | normal | The way out has a fight too. |
+
+## Lighting
+
+No sun. Every lamp in the layout names the landmark it comes from, and the test fails if it is more than 4 m from it. Fires and cages are warm, living crystal is amber, and daylight falls cold through five cracks with dust or snow in it. Orange stays with fire and ember; nothing burns green; the heart's floor seams are kept dim so they are not mistaken for a red attack telegraph.
+
+## Look-and-fix passes
+
+![Before and after](before_after.jpg)
+
+1. **First stills:** too dark to see the fight; the heart was an empty camouflage-patterned floor; living crystal read as lava; the wheel was off screen; the stair read as a ladder. Raised the ambient light, brought the prisms to the arena's rim, moved the wheel, overlapped the treads, hung two cages on the oath road.
+2. **Second stills:** prisms read as brown logs, the floor was blotchy, the gate was lost in the dark. Gave each crystal face its own tone, wrote a mine floor shader (chips, grit, combed ash), laid the seams as flush glass ribbons, lit the gate.
+3. **Third stills:** the seams glowed close to telegraph red and chips showed through the snow. Dimmed and warmed them; snow now covers the chips.
+
+![Concept beside game](concept_vs_game.jpg)
+
+## Performance
+
+Terrain, foliage and cave walls are in 40 m chunks, and at most five shadowed lamps stand near any fight (tested). Frame rate cannot be measured in the cloud; a pass on the minimum-spec PC is still needed.
+
+## Known gaps
+
+Tracked in issue #185. The main ones: Fergal is a grey shape and nothing runs the fight or locks the exit yet; the concept's light streaming into his mouth is not in the level; the kneelers are simple and the far file is hard to see; the stope and tub road are very dark; the sump is nearly black away from the lamps; the second beacon is not visible; frame rate is unmeasured.
