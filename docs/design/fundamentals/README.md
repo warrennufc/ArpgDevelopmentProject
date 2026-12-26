@@ -1,6 +1,6 @@
 # Core fundamentals: stats, defences and combat maths
 
-Status: **PROPOSED** by Design, waiting on M. Issues #7, #22, and parts of #6 and #8.
+Status: **PROPOSED** by Design, waiting on M's review. Decided by M on 2026-12-26: only heavy attacks ignore Dodge, and harder mob packs must punish standing still. Issues #7, #22, and parts of #6 and #8.
 
 **In one paragraph:** a normal mob takes about three seconds to kill in every act, a boss about 70 to 90 seconds of steady attacking, and a pack kills a hero who does nothing in about 6 to 10 seconds. The story reaches level 60 in about 10 hours. Zones never scale to the hero. Every number sits in one data file, and a simulation checks the targets on every pull request.
 
@@ -32,7 +32,7 @@ Numbers: [`data/balance/fundamentals.json`](../../../data/balance/fundamentals.j
 1. Attributes give a **percent** of a defence, not spec 0005's flat +2 per point, which was huge at level 1 and nearly nothing at level 60.
 2. Mob life grows **faster than 4% a level**, because gear and skills make the hero grow faster too.
 3. Dodge depends on the **attacker's level**, not on a fixed number per act (#22), so there is no jump at act borders.
-4. Every attack over 15% of base life shows a warning, but only attacks tagged **heavy** ignore Dodge.
+4. Every attack over 15% of base life shows a warning, but only attacks tagged **heavy** ignore Dodge. (Decided.)
 5. Spell damage on Mage gear is **half** of spec 0005's, so the three classes kill at the same pace.
 6. Block on shields becomes points on the shared curve, not a straight percent.
 

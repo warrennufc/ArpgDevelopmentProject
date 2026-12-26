@@ -103,9 +103,9 @@ M's rule (#6): any attack over 15% of hero life must be telegraphed. "Base life"
 
 **Damage over time counts too.** The check adds everything a Bleed, Ignite or Wither from that hit would deal to a moving hero. A mob's effects are a quarter as strong as a hero's (doc 02). A level 1 chaser with Ignite reaches 12.0%, which is fine. A level 60 chaser with Bleed reaches 19.1%, so it needs a warning.
 
-**Problem to settle.** M's rule says heavy telegraphed attacks ignore Dodge (#22). If every attack in bold did so, magic and rare chasers would slip past the Ranger's main defence in the later acts.
+**Why this needed a decision.** M's earlier rule said heavy telegraphed attacks ignore Dodge (#22). If every attack in bold did so, magic and rare chasers would slip past the Ranger's main defence in the later acts.
 
-**Decision for M:** Design recommends separating the two ideas (also in doc 01). Everything over the line shows a warning, but only attacks tagged "heavy" ignore Dodge: bruiser slams and boss heavies.
+**Decided by M, 2026-12-26:** the two ideas are separate (also in doc 01). Everything over the line shows a warning, but only attacks tagged "heavy" ignore Dodge: bruiser slams and boss heavies.
 
 ## Edge cases
 

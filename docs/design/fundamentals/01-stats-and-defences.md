@@ -148,9 +148,9 @@ Bonuses of one kind add together, so each new 10 points is a slightly smaller st
 10. Speed, crit, cooldown and resistance stats past their caps change nothing.
 11. Regen is 1% of max life a second, and 2% after 4 s without damage.
 
-## Decision for M: which attacks ignore Dodge?
+## Which attacks ignore Dodge (decided)
 
-Any attack over 15% of hero life must be telegraphed (M). Magic chasers cross that line at level 40 and rare chasers at level 15, even with ordinary swings. If every telegraphed attack also ignored Dodge, the Ranger would lose their defence against them. **Recommended:** telegraph everything over the line, but only attacks tagged "heavy" (bruiser slams, boss heavies) ignore Dodge.
+Any attack over 15% of hero life must be telegraphed (M). Magic chasers cross that line at level 40 and rare chasers at level 15, even with ordinary swings. If every telegraphed attack also ignored Dodge, the Ranger would lose their defence against them. **Decided by M, 2026-12-26:** everything over the line shows a warning, but only attacks tagged "heavy" (bruiser slams, boss heavies) ignore Dodge.
 
 ## What this changes elsewhere
 
