@@ -19,6 +19,10 @@ extends SceneTree
 ## The polygon is open water: blocked like a pool (no walls of its own, the zone
 ## edge follows the shoreline instead), and the ground falls away under it. The
 ## dresser draws the sea surface itself.
+##
+## And a "cliff" (the Wrack Mother's lair): {"height": h, "ramp": m, "polygon": [...]}.
+## Off the walk mask the ground inside the polygon stands at h, climbing over the
+## first `ramp` metres behind its edge; the dresser hides that slope with rock.
 
 const CHUNK := 40
 const TERRAIN_SHADER := "res://assets/shaders/world/zone_terrain.gdshader"
@@ -47,6 +51,8 @@ var road := PackedFloat32Array()
 var bog := PackedFloat32Array()
 ## Signed distance to the sea's shoreline (negative out at sea); 1e9 with no sea.
 var sd_sea := PackedFloat32Array()
+## Signed distance to the cliff's foot (negative on the clifftop); 1e9 with no cliff.
+var sd_cliff := PackedFloat32Array()
 var out_dir: String
 var zroot: Node3D
 var mats := {}
@@ -135,11 +141,14 @@ static func seg_closest(p: Vector2, a: Vector2, b: Vector2) -> Vector2:
 
 func _compute_fields() -> void:
 	var n := gw * gh
-	for arr in [height, sd_walk, sd_pool, sd_plank, floor_h, road, bog, sd_sea]:
+	for arr in [height, sd_walk, sd_pool, sd_plank, floor_h, road, bog, sd_sea, sd_cliff]:
 		arr.resize(n)
 	sd_sea.fill(1e9)
+	sd_cliff.fill(1e9)
 	if z.has("sea"):
-		_compute_sea()
+		_compute_outline(sd_sea, z["sea"]["polygon"])
+	if z.has("cliff"):
+		_compute_outline(sd_cliff, z["cliff"]["polygon"])
 	var segs := []  # [a, b, ha, hb, wa, wb, main]
 	for p in z["paths"]:
 		var pts: Array = p["points"]
@@ -224,6 +233,10 @@ func _compute_fields() -> void:
 			if crag != Vector2.ZERO and s > 0.0:
 				var dc := Vector2(x, y).distance_to(crag)
 				h += 11.0 * exp(-dc * dc / (2.0 * 11.0 * 11.0)) * smoothstep(0.0, 3.0, s)
+			if sd_cliff[i] < 0.0 and s > 0.0:
+				var cf: Dictionary = z["cliff"]
+				var top := float(cf["height"]) + nv * 1.2
+				h = lerpf(h, top, smoothstep(0.0, float(cf["ramp"]), -sd_cliff[i]))
 			var pv := sd_pool[i]
 			if pv < 0.4:
 				h = lerpf(h, base - 1.3, smoothstep(0.4, -1.1, pv))
@@ -236,9 +249,10 @@ func _compute_fields() -> void:
 			height[i] = h
 
 
-func _compute_sea() -> void:
+## Fills `field` with the signed distance to a closed outline, negative inside.
+func _compute_outline(field: PackedFloat32Array, outline: Array) -> void:
 	var poly := PackedVector2Array()
-	for q in z["sea"]["polygon"]:
+	for q in outline:
 		poly.append(Vector2(q[0], q[1]))
 	for y in range(by0, by1 + 1):
 		for x in range(bx0, bx1 + 1):
@@ -247,7 +261,7 @@ func _compute_sea() -> void:
 			for k in range(poly.size()):
 				var dt := seg_closest(p, poly[k], poly[(k + 1) % poly.size()])
 				d = minf(d, dt.x)
-			sd_sea[idx(x, y)] = -d if Geometry2D.is_point_in_polygon(p, poly) else d
+			field[idx(x, y)] = -d if Geometry2D.is_point_in_polygon(p, poly) else d
 
 
 func is_floor(x: int, y: int) -> bool:
@@ -1933,6 +1947,8 @@ func _build_markers() -> void:
 	wp.set_meta("saves", true)
 	var ex := _marker(holder, "Exit", mk["exit"], "zone_exit")
 	ex.set_meta("next_zone", mk["exit_next_zone"])
+	if mk.has("exit_opens_after"):
+		ex.set_meta("opens_after", mk["exit_opens_after"])
 	var packs := add(holder, Node3D.new(), "Packs")
 	for p in z["packs"]:
 		var m := _marker(packs, String(p["id"]), p["pos"], "pack_spawn")
@@ -1947,6 +1963,11 @@ func _build_markers() -> void:
 		m.set_meta("note", lm["note"])
 	if z.has("town"):
 		_build_town_markers(holder, z["town"])
+	if z.has("boss_arena"):
+		var arena := _clearing(z["boss_arena"]["clearing"])
+		var m := _marker(holder, "BossArena", arena["center"], "zone_boss_arena")
+		m.set_meta("pack", z["boss_arena"]["pack"])
+		m.set_meta("radii", Vector2(arena["radii"][0], arena["radii"][1]))
 
 
 ## A town's services and people (docs/world/levels/README.md, "Towns"). Each

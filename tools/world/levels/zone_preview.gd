@@ -97,6 +97,13 @@ func _add_standins(zone: Node) -> void:
 			if tier in ["rare", "elite"]:
 				mi.scale = Vector3.ONE * (1.25 if tier == "rare" else 1.8)
 				mi.position.y = marker.position.y + 0.85 * mi.scale.y
+			if tier == "boss":
+				# PLACEHOLDER boss: a hump about as broad as the fight allows for.
+				var hump := SphereMesh.new()
+				hump.material = m
+				mi.mesh = hump
+				mi.scale = Vector3(5.5, 4.4, 4.6)
+				mi.position.y = marker.position.y + 0.9
 			add_child(mi)
 
 
