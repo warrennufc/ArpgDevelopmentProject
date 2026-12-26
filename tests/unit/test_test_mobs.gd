@@ -74,6 +74,7 @@ func test_chaser_flinches_is_knocked_back_and_dies_once() -> void:
 	chaser.died_at.connect(func(_w: Vector3) -> void: deaths[0] += 1)
 	await tree.physics_frame
 	chaser.take_hit(10.0, Vector3(-2, 0, 0))
+	chaser.push_away(Vector3(-2, 0, 0), 0.5)
 	assert_eq(chaser.brain.state, ChaserBrain.State.FLINCH)
 	for i in ticks_for(1.0 / 6.0):
 		await tree.physics_frame

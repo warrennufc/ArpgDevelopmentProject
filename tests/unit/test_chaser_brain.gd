@@ -34,17 +34,39 @@ func test_winds_up_in_reach_then_strikes_once_and_recovers() -> void:
 	assert_eq(brain.step(0.3, 5.0), ChaserBrain.State.CHASE)
 
 
-func test_flinch_interrupts_windup_without_striking() -> void:
+func test_stagger_interrupts_windup_without_striking() -> void:
 	var strikes := [0]
 	brain.strike.connect(func() -> void: strikes[0] += 1)
 	brain.step(0.1, 5.0)
 	brain.step(0.1, 1.5)
 	brain.step(0.4, 1.5)
-	brain.flinch()
+	brain.stagger()
 	assert_eq(brain.state, ChaserBrain.State.FLINCH)
 	brain.step(0.3, 1.5)
-	assert_eq(strikes[0], 0, "a hit during the wind-up cancels the strike")
+	assert_eq(strikes[0], 0, "a stagger during the wind-up cancels the strike")
 	assert_eq(brain.state, ChaserBrain.State.CHASE)
+
+
+func test_plain_hits_never_delay_a_windup_but_stop_everything_else() -> void:
+	var strikes := [0]
+	brain.strike.connect(func() -> void: strikes[0] += 1)
+	brain.step(0.1, 5.0)
+	brain.flinch()
+	assert_eq(brain.state, ChaserBrain.State.FLINCH, "a hit stops a chase")
+	brain.step(0.3, 1.5)
+	brain.step(0.1, 1.5)
+	assert_eq(brain.state, ChaserBrain.State.WINDUP)
+	for i in 4:
+		brain.step(0.1, 1.5)
+		brain.flinch()
+		assert_eq(brain.state, ChaserBrain.State.WINDUP)
+	assert_almost_eq(brain.windup_share(), 0.8, 0.001)
+	assert_eq(strikes[0], 0)
+	brain.step(0.11, 1.5)
+	assert_eq(strikes[0], 1, "the strike comes on time, whatever hit it")
+	assert_eq(brain.windup_share(), 0.0)
+	brain.flinch()
+	assert_eq(brain.state, ChaserBrain.State.FLINCH, "a hit stops a recovery")
 
 
 func test_returns_to_idle_if_target_left_during_recovery() -> void:
@@ -57,5 +79,6 @@ func test_returns_to_idle_if_target_left_during_recovery() -> void:
 func test_dead_brain_ignores_everything() -> void:
 	brain.die()
 	brain.flinch()
+	brain.stagger()
 	assert_eq(brain.step(1.0, 1.0), ChaserBrain.State.DEAD)
 	assert_false(brain.wants_to_move())
