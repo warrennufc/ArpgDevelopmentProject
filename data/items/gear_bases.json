@@ -5820,8 +5820,7 @@
    "drop_level": 1,
    "level_req": 1,
    "implicit": {
-    "block_chance": 21,
-    "armor": 19
+    "block_chance": 21
    }
   },
   {
@@ -5833,8 +5832,7 @@
    "drop_level": 11,
    "level_req": 11,
    "implicit": {
-    "block_chance": 22,
-    "armor": 28
+    "block_chance": 22
    }
   },
   {
@@ -5846,8 +5844,7 @@
    "drop_level": 21,
    "level_req": 21,
    "implicit": {
-    "block_chance": 23,
-    "armor": 41
+    "block_chance": 23
    }
   },
   {
@@ -5859,8 +5856,7 @@
    "drop_level": 31,
    "level_req": 31,
    "implicit": {
-    "block_chance": 24,
-    "armor": 61
+    "block_chance": 24
    }
   },
   {
@@ -5872,8 +5868,7 @@
    "drop_level": 41,
    "level_req": 41,
    "implicit": {
-    "block_chance": 25,
-    "armor": 90
+    "block_chance": 25
    }
   },
   {
@@ -5885,8 +5880,7 @@
    "drop_level": 51,
    "level_req": 51,
    "implicit": {
-    "block_chance": 26,
-    "armor": 133
+    "block_chance": 26
    }
   },
   {
@@ -5898,8 +5892,7 @@
    "drop_level": 61,
    "level_req": 61,
    "implicit": {
-    "block_chance": 27,
-    "armor": 197
+    "block_chance": 27
    }
   },
   {
@@ -5911,8 +5904,7 @@
    "drop_level": 71,
    "level_req": 71,
    "implicit": {
-    "block_chance": 28,
-    "armor": 291
+    "block_chance": 28
    }
   },
   {
@@ -5924,8 +5916,7 @@
    "drop_level": 81,
    "level_req": 81,
    "implicit": {
-    "block_chance": 29,
-    "armor": 431
+    "block_chance": 29
    }
   },
   {
@@ -5937,8 +5928,7 @@
    "drop_level": 91,
    "level_req": 91,
    "implicit": {
-    "block_chance": 30,
-    "armor": 639
+    "block_chance": 30
    }
   },
   {
