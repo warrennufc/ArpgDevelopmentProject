@@ -12,7 +12,7 @@ A small fishing town on the clifftop above the Drowned Strand, living off wrecks
 
 ## References
 
-- **Concept pack**: [Ballywrack](../../../../art/inspiration/2026-12-20-ballywrack/notes.md): roped thatch, rubble walls, lit doors, fish racks, coloured washing, a puddled track, drystone walls, currachs, and the tower house with a fire on its roof.
+- **Concept pack**: Ballywrack, `docs/art/inspiration/2026-12-20-ballywrack` (PR 77): roped thatch, rubble walls, lit doors, fish racks, coloured washing, a puddled track, drystone walls, currachs, and the tower house with a fire on its roof.
 - **M's direction (20 Dec)**: "a little town you enter after the beach area", set on the cliffside, and less bare than the concept.
 - **Real places**: Rockfleet (a tower house standing in the tide), Dunbeg and the other promontory forts (a wall across the neck of a headland), clachan villages (cabins in a loose string along a lane, with lazy beds behind).
 
