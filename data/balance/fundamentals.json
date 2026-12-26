@@ -107,11 +107,13 @@
   },
   "hard_pack": {
     "note": "Harder packs bring more attackers, not bigger hits. Attackers includes the bruisers.",
-    "attackers": 6,
-    "bruisers": 1
+    "attackers": 7,
+    "bruisers": 2,
+    "moving_hero_swings_avoided_pct": 30.0
   },
   "targets": {
     "hard_pack_standing_win_pct_max": 10.0,
+    "hard_pack_moving_win_pct_min": 90.0,
     "note": "Kill and die bands hold for every class at the middle level of each act; time_to_die_class_spread_max is the safest class over the weakest.",
     "story_hours": [9, 11],
     "time_to_die_class_spread_max": 1.4,

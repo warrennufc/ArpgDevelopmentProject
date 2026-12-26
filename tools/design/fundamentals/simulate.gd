@@ -19,6 +19,8 @@ const PACK_TRIALS := 300
 const BOSS_TRIALS := 20
 const MAX_FIGHT_SECONDS := 600.0
 const LEVEL_GAP := 5
+## More targets than any pack holds: the hero hits every mob.
+const ALL_TARGETS := 99
 ## Roles whose swings are heavy telegraphed attacks, which ignore Dodge.
 const HEAVY_ROLES: Array[String] = ["bruiser", "boss"]
 
@@ -290,7 +292,13 @@ static func time_to_die(
 ## The hero trades blows with the same pack without moving or dodging:
 ## {"won_pct", "life_left_pct" (average over wins and losses), "seconds"}.
 static func pack_fight(
-	t: Dictionary, hero: Dictionary, level: float, act: String, targets: int, hard := false
+	t: Dictionary,
+	hero: Dictionary,
+	level: float,
+	act: String,
+	targets: int,
+	hard := false,
+	moving := false
 ) -> Dictionary:
 	var rng := _rng()
 	var won := 0
@@ -298,6 +306,8 @@ static func pack_fight(
 	var seconds := 0.0
 	for i in PACK_TRIALS:
 		var mobs := _hard_pack(t, level, rng) if hard else _pack(t, level, act, rng)
+		if moving:
+			_avoid_hits(t, mobs)
 		var result := fight(t, hero, mobs, _elemental(t, act), targets, rng)
 		won += int(result["won"])
 		life += result["life_left_pct"]
@@ -330,6 +340,14 @@ static func _hard_pack(
 		var role := "bruiser" if i < t["hard_pack"]["bruisers"] else "chaser"
 		mobs.append(make_mob(t, level, role, "normal", rng))
 	return mobs
+
+
+## A hero who moves: steps out of every slam and a share of ordinary swings.
+## Avoided swings are averaged into smaller hits.
+static func _avoid_hits(t: Dictionary, mobs: Array[Dictionary]) -> void:
+	var avoided: float = t["hard_pack"]["moving_hero_swings_avoided_pct"] / Rules.PERCENT
+	for mob in mobs:
+		mob["hit"] *= 0.0 if mob["heavy"] else 1.0 - avoided
 
 
 static func _elemental(t: Dictionary, act: String) -> float:
@@ -545,20 +563,25 @@ static func _hard_pack_table(t: Dictionary) -> String:
 		for hero_class in CLASSES:
 			var hero := build_hero(t, hero_class, level)
 			var row := [_act_name(t, act), hero_class.capitalize()]
-			for targets in [2, 3]:
+			for targets in [2, 3, 4, ALL_TARGETS]:
 				var result := pack_fight(t, hero, level, act, targets, true)
 				row.append("%.0f%%" % result["won_pct"])
+			row.append("%.0f%%" % pack_fight(t, hero, level, act, 4, true, true)["won_pct"])
 			rows.append(row)
 	return _table(
 		"Trading blows with a harder pack",
 		(
 			(
-				"%d attackers, %d of them a bruiser. Every hit is the same size as before. "
+				"%d attackers, %d of them bruisers. Every hit is the same size as before. "
 				% [t["hard_pack"]["attackers"], t["hard_pack"]["bruisers"]]
 			)
-			+ "Hero attacks but never moves or dodges. Share of fights won."
+			+ "Share of fights won. The first four columns never move or dodge. The last one "
+			+ (
+				"steps out of every slam and %d%% of other swings."
+				% t["hard_pack"]["moving_hero_swings_avoided_pct"]
+			)
 		),
-		["Act", "Class", "Hits 2 mobs", "Hits 3 mobs"],
+		["Act", "Class", "Hits 2", "Hits 3", "Hits 4", "Hits all", "Moves, hits 4"],
 		rows
 	)
 

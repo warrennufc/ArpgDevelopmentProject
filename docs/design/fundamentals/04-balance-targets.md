@@ -22,7 +22,8 @@ A fight should feel the same length at level 5 and level 55, while the numbers g
 | Kill a normal mob | 2.4-3.5 / 2.4-3.5 / 2.2-3.2 / 2-3 s | Three to six hits. Each hit matters, and a pack does not drag. |
 | Kill a boss, attacking without pause | 60-120 s, act 4 up to 150 s | Real fights run longer, because you stop to dodge. If you attack 70% of the time, 80 s becomes about 115 s. |
 | Die while doing nothing (no moving, no attacking) | 7-11 / 7-10 / 6-9 / 5-8 s | Time to read the fight and react. It tightens as players learn. |
-| Harder pack: win while fighting from one spot | 10% at most | Standing still must lose somewhere, or moving is pointless. |
+| Harder pack: win while fighting from one spot | 10% at most, however many mobs you hit | Standing still must lose somewhere, or moving is pointless. |
+| Harder pack: win while dodging the slams | 90% at least when hitting four | It must reward skill, not be unfair. |
 | Safest class over weakest | 1.4x at most in average gear, 1.6x in great gear | Keeps every class playable. |
 | Story length | 9 to 11 hours | M's target of about 10. |
 
@@ -145,22 +146,22 @@ Same pack, hero attacks but never moves or dodges. Share of fights won.
 
 ### Trading blows with a harder pack
 
-6 attackers, 1 of them a bruiser. Every hit is the same size as before. Hero attacks but never moves or dodges. Share of fights won.
+7 attackers, 2 of them bruisers. Every hit is the same size as before. Share of fights won. The first four columns never move or dodge. The last one steps out of every slam and 30% of other swings.
 
-| Act | Class | Hits 2 mobs | Hits 3 mobs |
-| --- | --- | --- | --- |
-| 1 (level 8) | Warrior | 0% | 0% |
-| 1 (level 8) | Ranger | 0% | 0% |
-| 1 (level 8) | Mage | 0% | 0% |
-| 2 (level 23) | Warrior | 0% | 1% |
-| 2 (level 23) | Ranger | 0% | 0% |
-| 2 (level 23) | Mage | 0% | 0% |
-| 3 (level 38) | Warrior | 0% | 0% |
-| 3 (level 38) | Ranger | 0% | 0% |
-| 3 (level 38) | Mage | 0% | 0% |
-| 4 (level 53) | Warrior | 0% | 2% |
-| 4 (level 53) | Ranger | 0% | 0% |
-| 4 (level 53) | Mage | 0% | 0% |
+| Act | Class | Hits 2 | Hits 3 | Hits 4 | Hits all | Moves, hits 4 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 (level 8) | Warrior | 0% | 0% | 0% | 1% | 100% |
+| 1 (level 8) | Ranger | 0% | 0% | 0% | 0% | 100% |
+| 1 (level 8) | Mage | 0% | 0% | 0% | 0% | 100% |
+| 2 (level 23) | Warrior | 0% | 0% | 0% | 6% | 100% |
+| 2 (level 23) | Ranger | 0% | 0% | 0% | 0% | 100% |
+| 2 (level 23) | Mage | 0% | 0% | 0% | 0% | 100% |
+| 3 (level 38) | Warrior | 0% | 0% | 0% | 2% | 100% |
+| 3 (level 38) | Ranger | 0% | 0% | 0% | 0% | 100% |
+| 3 (level 38) | Mage | 0% | 0% | 0% | 2% | 100% |
+| 4 (level 53) | Warrior | 0% | 0% | 0% | 3% | 100% |
+| 4 (level 53) | Ranger | 0% | 0% | 0% | 0% | 100% |
+| 4 (level 53) | Mage | 0% | 0% | 0% | 6% | 100% |
 
 ### Too low or too high for the zone
 
@@ -332,7 +333,7 @@ How to read them: if the "quick" and simulated columns drift apart, whole hits a
 6. **Flat life regen is strong early and weak late.** In the loot runs it reached about 1.5 to 2% of life a second around level 10, and 0.3% at level 60. The tables leave gear regen out.
 7. **The Mage in act 4** loses most often when standing still and hitting one mob at a time. That suits a class built to hit groups and keep away, but playtests should watch it.
 8. **The average hero is an assumption** (PLACEHOLDER, #148). The targets are only as good as that row. It must be worked out again once spec 0005 and the skill trees are on `main`.
-9. **Attacking without ever moving beats an ordinary pack.** Principle 3 says it should lose. The target above covers a hero who does nothing at all; one who fights back thins the pack out first. With the simulated skill trees (#152), all twelve builds beat the act's usual pack of 3 to 4 chasers from one spot, with 38% life or more left. It takes 5 to 8 chasers in reach at once in act 1, and 6 to 10 in act 4, to kill them. **Answer (approved by M, 2026-12-26):** harder packs. Our build of it: 6 attackers, one of them a bruiser (`hard_pack`), with every hit unchanged (risk 2). In the "harder pack" table, a hero who hits two or three mobs from one spot almost never wins. Still open: how many packs in a zone are hard ones, which World & Levels sets. Not yet run against the twelve builds in #152.
+9. **Attacking without ever moving beats an ordinary pack.** Principle 3 says it should lose. The target above covers a hero who does nothing at all; one who fights back thins the pack out first. With the simulated skill trees (#152), all twelve builds beat the act's usual pack of 3 to 4 chasers from one spot, with 38% life or more left. It takes 5 to 8 chasers in reach at once in act 1, and 6 to 9 in act 4, to kill them. **Answer (approved by M, 2026-12-26):** harder packs. Our build of it: 7 attackers, two of them bruisers (`hard_pack`), with every single hit unchanged (risk 2). A hero who fights from one spot loses, even if every swing hits all seven. A hero who steps out of the slams and avoids 3 in 10 other swings wins by hitting four at a time. It is a sharp fight: doing nothing gets you killed in about 3 to 4 seconds. Still open: how many packs in a zone are hard ones, which World & Levels sets. Not yet run against the twelve builds in #152.
 10. **Levels 61 to 100 are parked.** Those values are rough and have no targets.
 
 ## Edge cases

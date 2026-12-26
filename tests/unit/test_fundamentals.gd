@@ -299,16 +299,20 @@ func test_mob_damage_over_time_counts_as_part_of_the_hit() -> void:
 	assert_true(Rules.needs_telegraph(t, late + Rules.mob_dot_total(t, "ignite", late), 60))
 
 
-## M, 2026-12-26: harder packs must beat a hero who fights from one spot.
+## M, 2026-12-26: harder packs must beat a hero who fights from one spot, even
+## one who hits every mob, and must be winnable for a hero who moves.
 func test_standing_still_loses_to_a_hard_pack() -> void:
 	var limit: float = t["targets"]["hard_pack_standing_win_pct_max"]
+	var least: float = t["targets"]["hard_pack_moving_win_pct_min"]
 	for act in ACTS:
 		var level := Sim.middle_level(t, act)
 		for hero_class in CLASSES:
 			var hero := Sim.build_hero(t, hero_class, level)
-			for targets in [2, 3]:
+			for targets in [2, 3, 4, Sim.ALL_TARGETS]:
 				var won: float = Sim.pack_fight(t, hero, level, act, targets, true)["won_pct"]
 				assert_true(won <= limit, "act %s %s: %f%%" % [act, hero_class, won])
+			var moved: float = Sim.pack_fight(t, hero, level, act, 4, true, true)["won_pct"]
+			assert_true(moved >= least, "moving, act %s %s: %f%%" % [act, hero_class, moved])
 
 
 ## Great gear may pull the classes further apart than average gear, up to a limit.
