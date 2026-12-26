@@ -1,6 +1,6 @@
 # Skill trees: shared standard
 
-Owner: Design (rules, numbers), Gameplay (tree logic, skills), Animation, Art and Audio (later presentation) · Status: **PROPOSED**. Only the lines marked "M" are decided. Every timing and cooldown is PLACEHOLDER until the tempo pass (#67)
+Owner: Design (rules, numbers), Gameplay (tree logic, skills), Animation, Art and Audio (later presentation) · Status: **PROPOSED**. Only what is listed under "What M has decided" or marked "M" is decided. Every timing and cooldown is PLACEHOLDER until the tempo pass (#67)
 
 | File | What it holds |
 | --- | --- |
@@ -19,6 +19,8 @@ This page is the contract the three class files share: one tree shape, one damag
 - 0 ms hit-stop. The dodge cancels anything, windup included; a skill cancelled in windup refunds its cooldown.
 - Classes are weapon-locked, and a skill must only make sense with its own class's weapon (spec 0004, PR #49).
 - WASD with mouse aim and click-to-move are both built to full quality.
+- **Five skill slots in both control schemes** (M, 26 Dec 2026).
+- **The changes from the combat doc's Skills tab stay** (M, 26 Dec 2026). Each class file lists them under its open points. What the skills do is decided; their numbers stay PROPOSED until playtested.
 - Difficulty is fixed per zone. The world reacts to skills in looks and sound only.
 - Skill animation waits until the weapon holds pass (game direction, PR #95). The presentation lines in the class files are a shopping list for later, not a work order.
 
@@ -35,7 +37,7 @@ This page is the contract the three class files share: one tree shape, one damag
 A full tree is 36 points, so 99 points fill two trees and leave 27 for the third.
 
 - **Core skill.** Learned free at level 1, costs no points, sits outside the trees. PROPOSED: it gains a rank by itself at levels 10, 20, 30 and 40, so it stays useful without a point tax.
-- **Skill bar.** PROPOSED: five skill slots in both control schemes. WASD: right click, Q, E, R, C. Click-to-move: right click, Q, W, E, R. The combat doc gave WASD four and click-to-move five, which would make one scheme stronger.
+- **Skill bar.** Five skill slots in both control schemes (decided by M, 26 Dec 2026). WASD: right click, Q, E, R, C. Click-to-move: right click, Q, W, E, R. The combat doc gave WASD four and click-to-move five, which would make one scheme stronger.
 - **Ranks.** Damage grows in a straight line from the rank 1 to the rank 5 value; rank 5 is about 1.5 times rank 1, and 1.3 times for the core skill, whose ranks are free. Rank 3 of every active also adds one small rule change, so a point in the middle is worth taking.
 - **Gear ranks.** The +1 and +2 skill level mods (spec 0005) can take an active to rank 7. Ranks 6 and 7 continue the damage line and add nothing else. They never add ranks to a talent with no points in it, a passive or a capstone.
 - Every tree has at least one passive that strengthens another tree of the same class.

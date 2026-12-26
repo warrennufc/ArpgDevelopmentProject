@@ -1,6 +1,6 @@
 # Ranger skills: Hunter, Rogue, Saboteur
 
-Owner: Design · Status: **PROPOSED**, all of it. Built on the [shared standard](README.md); every timing and cooldown is PLACEHOLDER until the tempo pass (#67)
+Owner: Design · Status: **PROPOSED**, apart from the changes to the Skills tab (open point 6), which M approved. Built on the [shared standard](README.md); every timing and cooldown is PLACEHOLDER until the tempo pass (#67)
 
 ## The class in five lines
 
@@ -330,7 +330,7 @@ Damage, kill times and survival of every build are in [balance.md](balance.md).
 3. **Blind** is in the README. No skill here counts on it.
 4. **Points in the other weapon's tree.** At level 100, 27 points go to a third tree. A bow Kern gets only In and Away and Leave Them to It from Rogue. Letting the skills tagged Self (Evasive Stance, Smoke and Shadow) work with either weapon would fix most of that. Needs Design's ruling, since the trees are weapon-locked.
 5. **Ranges past 12 m.** Piercing Shot, Rain of Shafts and Beacon Arrow reach 14 m. Spec 0004 left longer bow ranges to this page; the camera has to show 14 m comfortably on every side.
-6. **Changes to the Skills tab.** Skills not listed do what the tab says; rank 3 changes and rank growth are new everywhere. M can take back any line by itself:
+6. **Changes to the Skills tab.** Skills not listed do what the tab says; rank 3 changes and rank growth are new everywhere. Approved by M on 26 Dec 2026. The numbers stay PROPOSED until playtested, and any line can still be taken back by itself:
 
    | Skill | The tab says | Here | Why |
    | --- | --- | --- | --- |

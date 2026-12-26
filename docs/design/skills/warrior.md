@@ -318,7 +318,7 @@ All values are % SP on one enemy, at the ranks named, before gear, crit and Mome
 
 ## Open points
 
-1. **Battle Shout deals damage.** The Skills tab says none. Without it Warcry has one attack of its own before the capstone. For M.
+1. **Battle Shout deals damage.** The Skills tab says none. Without it Warcry has one attack of its own before the capstone. M approved the change on 26 Dec 2026; the numbers wait for playtests.
 2. **Shield Rush hits for only 40% SP.** The budget charges a gap-closer, a Stagger and a knockback with the sure block. It may feel weak on arrival; leaving out that last 15% would allow 75%.
 3. **Red Harvest goes past five Momentum.** The README says five at most. The alternative, a Momentum that only stops decaying, does nothing for a player who already keeps it up, bosses above all.
 4. **Defiant Roar while Stunned or Frozen** is an exception to spec 0003, where those two take all control away.
@@ -331,7 +331,7 @@ All values are % SP on one enemy, at the ranks named, before gear, crit and Mome
 
 ### Changed from the Skills tab
 
-For M: each can be put back alone.
+Approved by M on 26 Dec 2026. The numbers stay PROPOSED until playtested, and each change can still be put back alone.
 
 | Talent | Skills tab | Here |
 | --- | --- | --- |

@@ -331,7 +331,7 @@ Damage, kill times and survival of every build are in [balance.md](balance.md).
 ## Open points
 
 1. **Fireball damage.** PR #32's 38 should become 35 plus a 5 damage Ignite. Needs Gameplay to change it there.
-2. **Changes to the Skills tab, for M.** Each can be put back by itself. Skills not listed do what the tab says; the rank 3 rules are additions everywhere, since the tab has none.
+2. **Changes to the Skills tab.** Approved by M on 26 Dec 2026. The numbers stay PROPOSED until playtested, and each change can still be put back by itself. Skills not listed do what the tab says; the rank 3 rules are additions everywhere, since the tab has none.
 
 | Skill | The tab says | Here |
 | --- | --- | --- |
