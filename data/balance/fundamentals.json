@@ -1,0 +1,133 @@
+{
+  "spec": "docs/design/fundamentals/README.md",
+  "status": "PROPOSED",
+  "reference_hit": {
+    "at_level_1": 10.0,
+    "growth_per_level": 1.04
+  },
+  "attributes": {
+    "start_value": 10,
+    "life_pct_per_stamina": 1.0,
+    "damage_pct_per_main_attribute": 0.5,
+    "defence_pct_per_attribute": 0.25,
+    "main_attribute": {"warrior": "strength", "ranger": "agility", "mage": "intellect"},
+    "defence_attribute": {"armor": "strength", "dodge": "agility", "mana_barrier": "intellect"}
+  },
+  "life": {
+    "base_in_reference_hits": 10.0,
+    "regen_pct_per_second": 1.0,
+    "regen_unhit_multiplier": 2.0,
+    "unhit_seconds": 4.0
+  },
+  "defences": {
+    "curve_cap_pct": 90.0,
+    "armor_k_per_hit": 5.0,
+    "dodge_k_per_reference_hit": 6.5,
+    "block_k": 60.0,
+    "block_damage_removed_pct": 70.0,
+    "block_arc_degrees": 120.0,
+    "dodge_streak_protection": true,
+    "resistance_cap_pct": 75.0,
+    "resistance_max_cap_pct": 90.0,
+    "mana_barrier_cap_pct_of_life": 100.0,
+    "mana_barrier_unhit_seconds": 4.0,
+    "mana_barrier_refill_seconds": 2.0
+  },
+  "offence": {
+    "crit_chance_base_pct": 5.0,
+    "crit_chance_cap_pct": 75.0,
+    "crit_damage_base_pct": 150.0,
+    "attack_speed_cap_pct": 75.0,
+    "cast_speed_cap_pct": 75.0,
+    "move_speed_cap_pct": 50.0,
+    "speed_floor_pct": -50.0,
+    "cooldown_recovery_cap_pct": 40.0,
+    "basic_hit_cooldown_reduction_seconds": 0.25
+  },
+  "basic_attacks": {
+    "note": "Copy of spec 0002 (damage, windup, recovery) and the band 1 weapon ranges in spec 0005, for the balance simulation only. The game reads AttackData.",
+    "warrior": {"damage": [15, 21], "windup_seconds": 0.40, "recovery_seconds": 0.45},
+    "ranger": {"damage": [11, 15], "windup_seconds": 0.35, "recovery_seconds": 0.30},
+    "mage": {"damage": [10, 14], "windup_seconds": 0.32, "recovery_seconds": 0.38}
+  },
+  "damage_over_time": {
+    "tick_seconds": 0.5,
+    "mob_dot_multiplier": 0.25,
+    "bleed": {"pct_of_hit": 60.0, "duration_seconds": 4.0, "moving_multiplier": 2.0, "max_stacks": 1},
+    "ignite": {"pct_of_hit": 80.0, "duration_seconds": 4.0, "max_stacks": 1},
+    "wither": {"pct_of_hit": 15.0, "duration_seconds": 5.0, "max_stacks": 5, "chaos_taken_pct_per_stack": 5.0}
+  },
+  "status": {
+    "shock_taken_pct_per_stack": 5.0,
+    "shock_max_stacks": 3,
+    "shock_duration_seconds": 3.0,
+    "boss_slow_cap_pct": 30.0
+  },
+  "mobs": {
+    "life_at_level_1": 80.0,
+    "life_extra_per_level": 0.05,
+    "life_slope_change_level": 30,
+    "life_extra_per_level_late": 0.02,
+    "life_extra_per_level_after_60": 0.16,
+    "damage_extra_per_level": 0.008,
+    "telegraph_above_pct_of_base_life": 15.0,
+    "roles": {
+      "swarmer": {"life": 0.4, "damage": 0.5, "attack_interval": 1.4, "physical_taken_pct": 100.0, "other_taken_pct": 100.0, "xp": 0.4},
+      "chaser": {"life": 1.0, "damage": 1.0, "attack_interval": 1.6, "physical_taken_pct": 100.0, "other_taken_pct": 100.0, "xp": 1.0},
+      "ranged": {"life": 0.8, "damage": 0.8, "attack_interval": 2.0, "physical_taken_pct": 100.0, "other_taken_pct": 100.0, "xp": 0.8},
+      "bruiser": {"life": 2.5, "damage": 2.0, "attack_interval": 2.8, "physical_taken_pct": 80.0, "other_taken_pct": 100.0, "xp": 2.5},
+      "boss": {"life": 25.0, "damage": 2.5, "attack_interval": 2.2, "physical_taken_pct": 85.0, "other_taken_pct": 85.0, "xp": 1.0}
+    },
+    "ranks": {
+      "normal": {"life": 1.0, "damage": 1.0, "xp": 1.0},
+      "magic": {"life": 2.0, "damage": 1.15, "xp": 2.0},
+      "rare": {"life": 5.0, "damage": 1.35, "xp": 6.0},
+      "boss": {"life": 1.0, "damage": 1.0, "xp": 25.0}
+    }
+  },
+  "levelling": {
+    "max_level": 100,
+    "story_end_level": 60,
+    "kill_xp_at_level_1": 10.0,
+    "kill_xp_growth": 1.04,
+    "kills_first_level": 20.0,
+    "kills_added_per_level": 15.0,
+    "kills_plateau": 140.0,
+    "endgame_kills_growth": 1.06,
+    "low_mob_grace_levels": 3,
+    "low_mob_xp_loss_per_level_pct": 15.0,
+    "low_mob_xp_floor_pct": 10.0,
+    "campaign_kills_per_minute": 13.0
+  },
+  "acts": {
+    "1": {"levels": [1, 15], "attackers": 3.0, "elemental_share_pct": 5.0},
+    "2": {"levels": [15, 30], "attackers": 3.0, "elemental_share_pct": 25.0},
+    "3": {"levels": [30, 45], "attackers": 3.5, "elemental_share_pct": 35.0},
+    "4": {"levels": [45, 60], "attackers": 4.0, "elemental_share_pct": 40.0}
+  },
+  "targets": {
+    "note": "Kill and die bands hold for every class at the middle level of each act; time_to_die_class_spread_max is the safest class over the weakest.",
+    "story_hours": [9, 11],
+    "time_to_die_class_spread_max": 1.4,
+    "great_gear_class_spread_max": 1.6,
+    "normal_time_to_kill_seconds": {"1": [2.4, 3.5], "2": [2.4, 3.5], "3": [2.2, 3.2], "4": [2.0, 3.0]},
+    "boss_time_to_kill_seconds": {"1": [60, 120], "2": [60, 120], "3": [60, 120], "4": [60, 150]},
+    "stand_still_time_to_die_seconds": {"1": [7, 11], "2": [7, 10], "3": [6, 9], "4": [5, 8]}
+  },
+  "expected_hero": {
+    "note": "ASSUMPTION: an average on-level hero, not a rule. From a loot simulation on spec 0005 (nine filled slots with a two-handed weapon; at level 60 about five carry the main attribute and four carry Stamina), plus passives worth, by level 60, about 30 main attribute, 20 Stamina and 30% more armor, dodge and mana_barrier. weapon is a multiple of the Band 1 weapon x 1.04 per level and dips at the end of a gear band; attributes are points above 10; armor, dodge and mana_barrier are in reference hits before attributes; mage_spell_damage_pct is a damage bonus only the Mage gets from gear, at half of what spec 0005 has today (PROPOSED); skill is rotation damage divided by basic-attack damage and follows the simulated skill trees in PR 152.",
+    "levels": [1, 15, 30, 45, 60, 100],
+    "weapon": [1.0, 1.1, 1.0, 1.0, 0.9, 1.1],
+    "main_attribute": [0, 35, 55, 70, 90, 195],
+    "stamina": [0, 21, 30, 43, 54, 105],
+    "crit_chance_pct": [5, 6, 7, 8, 9, 12],
+    "crit_damage_pct": [150, 155, 160, 170, 180, 200],
+    "mage_spell_damage_pct": [0, 14, 24, 28, 33, 70],
+    "speed_pct": [0, 9, 12, 16, 22, 40],
+    "skill": [1.3, 1.9, 2.45, 2.5, 2.6, 2.6],
+    "armor": [3.0, 4.5, 3.5, 3.7, 3.4, 4.6],
+    "dodge": [1.9, 2.7, 2.5, 2.6, 2.5, 3.0],
+    "mana_barrier": [2.3, 3.1, 2.6, 3.1, 2.8, 3.0],
+    "resistance_pct": [0, 15, 28, 33, 38, 50]
+  }
+}
