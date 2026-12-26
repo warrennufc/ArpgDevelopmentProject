@@ -21,7 +21,7 @@ A fight should feel the same length at level 5 and level 55, while the numbers g
 | --- | --- | --- |
 | Kill a normal mob | 2.4-3.5 / 2.4-3.5 / 2.2-3.2 / 2-3 s | Three to six hits. Each hit matters, and a pack does not drag. |
 | Kill a boss, attacking without pause | 60-120 s, act 4 up to 150 s | Real fights run longer, because you stop to dodge. If you attack 70% of the time, 80 s becomes about 115 s. |
-| Die while standing still | 7-11 / 7-10 / 6-9 / 5-8 s | Time to read the fight and react. It tightens as players learn. |
+| Die while doing nothing (no moving, no attacking) | 7-11 / 7-10 / 6-9 / 5-8 s | Time to read the fight and react. It tightens as players learn. |
 | Safest class over weakest | 1.4x at most in average gear, 1.6x in great gear | Keeps every class playable. |
 | Story length | 9 to 11 hours | M's target of about 10. |
 
@@ -312,7 +312,8 @@ How to read them: if the "quick" and simulated columns drift apart, whole hits a
 6. **Flat life regen is strong early and weak late.** In the loot runs it reached about 1.5 to 2% of life a second around level 10, and 0.3% at level 60. The tables leave gear regen out.
 7. **The Mage in act 4** loses most often when standing still and hitting one mob at a time. That suits a class built to hit groups and keep away, but playtests should watch it.
 8. **The average hero is an assumption** (PLACEHOLDER, #148). The targets are only as good as that row. It must be worked out again once spec 0005 and the skill trees are on `main`.
-9. **Levels 61 to 100 are parked.** Those values are rough and have no targets.
+9. **Attacking without ever moving still wins.** Principle 3 says it should lose. The target above covers a hero who does nothing at all; one who fights back thins the pack out first. With the simulated skill trees (#152), all twelve builds beat the act's usual pack of 3 to 4 chasers from one spot, with 38% life or more left. It takes 5 to 8 chasers in reach at once in act 1, and 6 to 10 in act 4, to kill them. PROPOSED: keep hits as they are (risk 2), and let the harder packs bring at least 6 attackers, or a bruiser whose slam must be dodged.
+10. **Levels 61 to 100 are parked.** Those values are rough and have no targets.
 
 ## Edge cases
 
@@ -326,7 +327,7 @@ How to read them: if the "quick" and simulated columns drift apart, whole hits a
 - `tests/unit/test_fundamentals.gd` passes. It checks the formulas, the targets and that the tables above match the data.
 - After any change to the JSON, run `godot --headless --script res://tools/design/fundamentals/simulate.gd -- --write` and commit the result.
 - Playtest: at level 1 with no gear, each class kills the test chaser with basic attacks in 3.5 to 5 seconds.
-- Playtest: at the middle of each act, a hero standing still in a normal pack dies inside the target band.
+- Playtest: at the middle of each act, a hero who neither moves nor attacks in a normal pack dies inside the target band.
 
 ## Changes to other specs
 

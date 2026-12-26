@@ -2,7 +2,7 @@
 
 Status: **PROPOSED** by Design, waiting on M. Issues #7, #22, and parts of #6 and #8.
 
-**In one paragraph:** a normal mob takes about three seconds to kill in every act, a boss about 70 to 90 seconds of steady attacking, and a pack kills a hero who just stands there in about 6 to 10 seconds. The story reaches level 60 in about 10 hours. Zones never scale to the hero. Every number sits in one data file, and a simulation checks the targets on every pull request.
+**In one paragraph:** a normal mob takes about three seconds to kill in every act, a boss about 70 to 90 seconds of steady attacking, and a pack kills a hero who does nothing in about 6 to 10 seconds. The story reaches level 60 in about 10 hours. Zones never scale to the hero. Every number sits in one data file, and a simulation checks the targets on every pull request.
 
 | Doc | What it answers |
 | --- | --- |

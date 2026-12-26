@@ -89,10 +89,10 @@ A damage over time effect (DoT) copies the hit as it stood **after step 4**. It 
 - **Each effect uses its own type.** Bleed reads the Physical part, Ignite the Fire part, Wither the Chaos part.
 - **It ticks every 0.5 s**, the first tick 0.5 s after it lands. Ticks run steps 8 to 11 only. They cannot crit, be dodged or be blocked.
 - **From a mob, it is a quarter as strong** and is based on the hit after Block. Without this, an ordinary chaser at level 60 could take a third of a hero's base life with one unwarned hit and its Bleed.
-- **Bleed skips step 8**, both hero Armor and a mob's "physical taken".
+- **Bleed skips Armor in step 8**: hero Armor, and a bruiser's cut to Physical damage. A boss's 85% covers every damage type, Bleed included.
 - **Strongest wins.** For Bleed and Ignite, a new one replaces the old only if it has more damage left to deal. A weaker one does nothing. Wither keeps 5 separate stacks; a sixth replaces the one with least left.
 
-**Bleed on a mob.** The Warrior above lands a basic attack: 56.1 x 1.275 = 71.6. Bleed deals 60%, or 42.9, in 8 ticks of 5.4. Each tick is 10.7 while the target is moving, so a mob that runs the whole time takes 85.9.
+**Bleed on a mob.** The Warrior above lands a basic attack: 56.1 x 1.275 = 71.6. Bleed deals 60%, or 42.9, in 8 ticks of 5.4. Each tick is 10.7 while the target is moving, so a mob that runs the whole time takes 85.9. A boss takes 85% of either figure: 36.5 standing, 73.0 moving.
 
 **Ignite on the hero.** A mob's 38.4 Fire hit adds 20% (a quarter of 80%), or 7.7, in 8 ticks of 0.96. With 30% Fire resistance each tick is 0.67, or 5.4 in total.
 
