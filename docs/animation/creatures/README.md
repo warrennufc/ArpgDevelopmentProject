@@ -50,6 +50,7 @@ creature.data.travel_yaw(velocity, facing)  # the yaw a crab wants, to go sidewa
 | `attack_cancelled(move)` | Clear the telegraph: a stagger, death or `snap()` broke the attack off |
 | `contact(move_name, position)` | Impact sound and effects of a blow, or of a dying body landing |
 | `reacted(reaction, from_position)` | Hatch click, stagger sound |
+| `marker_reached(marker)` | `death` on the killing blow, and a creature's own moments (`burst`). `CreatureSounds` plays from all of these |
 | `death_finished` | The body is still. Free it after the corpse time |
 
 **Telegraphs always end.** Each `attack_started` is followed by exactly one `contact` with that move's name, or one `attack_cancelled`. Remove the ring on either. An attack cut off after its blow has landed sends nothing more.

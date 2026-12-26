@@ -101,9 +101,9 @@ _cache = {}
 source_dir = pathlib.Path()
 
 
-def fetch(folder):
+def fetch(folder, sources=SOURCES):
     """Downloads each source into its own folder and decodes the used files to wav."""
-    for name, (_author, _page, download, used) in SOURCES.items():
+    for name, (_author, _page, download, used) in sources.items():
         raw = folder / name
         raw.mkdir(parents=True, exist_ok=True)
         target = raw / ("a.zip" if used else "a.audio")

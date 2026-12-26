@@ -1,5 +1,5 @@
 {
- "comment": "One row per combat-sound key: the only list of keys, takes, loudness and buses. tools/audio builds from it, CombatSfx loads from it, tests check against it. lufs = loudest 100 ms K-weighted window (docs/audio/sfx-loudness.md). instant = the attack starts within 2 ms. volume_spread_db = random level per play when tighter than the house 2 dB.",
+ "comment": "One row per combat-sound key: the only list of keys, takes, loudness and buses. tools/audio builds from it, CombatSfx loads from it, tests check against it. lufs = loudest 100 ms K-weighted window (docs/audio/sfx-loudness.md). instant = the attack starts within 2 ms. max_voices = most at once when not the house 4. volume_spread_db = random level per play when tighter than the house 2 dB.",
  "sounds": {
   "foot_stone_walk": {
    "variants": 5,
@@ -350,6 +350,154 @@
    "lufs": -14.5,
    "bus": "Combat",
    "max_seconds": 0.7,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "mob_crab_step_hard": {
+   "variants": 5,
+   "lufs": -25.0,
+   "bus": "World",
+   "max_seconds": 0.16,
+   "instant": true
+  },
+  "mob_crab_step_soft": {
+   "variants": 5,
+   "lufs": -26.0,
+   "bus": "World",
+   "max_seconds": 0.16,
+   "instant": true
+  },
+  "mob_crab_gear": {
+   "variants": 4,
+   "lufs": -31.0,
+   "bus": "World",
+   "max_seconds": 0.35,
+   "instant": false
+  },
+  "mob_crab_tell": {
+   "variants": 3,
+   "max_voices": 8,
+   "lufs": -16.5,
+   "bus": "Combat",
+   "max_seconds": 0.88,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "mob_crab_blow": {
+   "variants": 4,
+   "lufs": -13.0,
+   "bus": "Combat",
+   "max_seconds": 0.8,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "mob_crab_hurt": {
+   "variants": 4,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.4,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "mob_crab_flinch": {
+   "variants": 3,
+   "lufs": -16.5,
+   "bus": "Combat",
+   "max_seconds": 0.7,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "mob_crab_death": {
+   "variants": 3,
+   "lufs": -17.0,
+   "bus": "Combat",
+   "max_seconds": 0.55,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "mob_crab_fall": {
+   "variants": 3,
+   "lufs": -15.5,
+   "bus": "Combat",
+   "max_seconds": 1.1,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "mob_uisce_step_hard": {
+   "variants": 5,
+   "lufs": -20.0,
+   "bus": "World",
+   "max_seconds": 0.3,
+   "instant": true
+  },
+  "mob_uisce_step_soft": {
+   "variants": 5,
+   "lufs": -21.0,
+   "bus": "World",
+   "max_seconds": 0.3,
+   "instant": true
+  },
+  "mob_uisce_gear": {
+   "variants": 4,
+   "lufs": -28.0,
+   "bus": "World",
+   "max_seconds": 0.45,
+   "instant": false
+  },
+  "mob_uisce_tell": {
+   "variants": 3,
+   "max_voices": 8,
+   "lufs": -16.5,
+   "bus": "Combat",
+   "max_seconds": 0.98,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "mob_uisce_blow": {
+   "variants": 4,
+   "lufs": -13.0,
+   "bus": "Combat",
+   "max_seconds": 0.9,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "mob_uisce_hurt": {
+   "variants": 4,
+   "lufs": -20.0,
+   "bus": "Combat",
+   "max_seconds": 0.4,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "mob_uisce_stagger": {
+   "variants": 3,
+   "lufs": -16.0,
+   "bus": "Combat",
+   "max_seconds": 1.0,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "mob_uisce_death": {
+   "variants": 3,
+   "lufs": -17.0,
+   "bus": "Combat",
+   "max_seconds": 0.95,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "mob_uisce_fall": {
+   "variants": 3,
+   "lufs": -14.5,
+   "bus": "Combat",
+   "max_seconds": 1.0,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "mob_uisce_burst": {
+   "variants": 3,
+   "lufs": -17.0,
+   "bus": "Combat",
+   "max_seconds": 1.6,
    "instant": true,
    "volume_spread_db": 1.0
   }

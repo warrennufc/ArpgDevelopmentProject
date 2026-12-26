@@ -178,6 +178,7 @@ func _break_up(delta: float) -> void:
 			_water.burst(
 				ends * Vector3(0.0, 1.3, -0.6), ends * Vector3(0.0, 1.3, 0.7), rig.origin.y
 			)
+			marker_reached.emit(&"burst")
 		_fade = fade
 		eyes.visible = fade < 0.35
 		_flesh.set_shader_parameter(&"fade", fade)
