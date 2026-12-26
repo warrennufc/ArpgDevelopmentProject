@@ -56,6 +56,7 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 | `tall_grass` | `[[x, y, r], ...]`: chest-high grass beds. The mountain dresser plants them and adds an `Area3D` per bed under `SlowGround/` (group `zone_slow_ground`, meta `speed_scale`, `hides_mobs`). PLACEHOLDER: nothing reads them yet | Slieve Morne |
 | `town` | Makes the zone a town: services and folk instead of packs (see "Towns" below) | Hospice of the Last Lantern |
 | `hospice` | Dresser data for the Hospice (`dress_hospice.gd`): the `precinct` people live in, `tents` `[x, y, yaw, cloth]`, `hearths` `[x, y, r]`, `lantern_posts` `[x, y]`, `candles` `[x, y, r, count]`. Put anything that stands on the floor in `obstacles` too | Hospice of the Last Lantern |
+| `solasi` | Dresser data for the Solasi quarter (`dress_solasi.gd`): `stills` `[x, y]`, `benches` and `beds` `[x, y, yaw]` (solid cover, listed in `obstacles` in the same order), `lamps` `[x, y, lit]` (moved to the kerb by the builder), `leat_x` | The Solasi quarter |
 | `plan_px` | Pixels per metre on the plan image (default 5; a small, dense zone reads better at 10) | Hospice of the Last Lantern |
 
 ## Coordinates
