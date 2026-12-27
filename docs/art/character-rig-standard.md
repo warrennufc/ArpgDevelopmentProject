@@ -73,6 +73,13 @@ all; adding them at the end keeps animation tracks valid):
 - `Cape<Side>1..4`: 2 chains down the back from `UpperChest` (1.45 m to
   0.70 m). Mantles, cloaks, hood and cowl tails.
 
+- `Hair1..4`: only on a hero with a long tail of hair (the shieldmaiden), from
+  `Head` down the tail. The one exception to "every kit": hair belongs to the
+  hero and not to a kit, and clips never key these bones.
+
+Those heights are the male base's; on the female skeleton they come down with
+her height (`blender/skeleton_size.py`).
+
 `blender/cloth_bones.py` adds them and moves loose parts onto them: below the
 belt onto the skirt chains (blended by angle round the body and height), back
 panels below the shoulder blades onto the cape chains. 30% of the old leg
