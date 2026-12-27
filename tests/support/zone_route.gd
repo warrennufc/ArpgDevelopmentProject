@@ -5,6 +5,12 @@ extends RefCounted
 
 ## How near its goal a path must end to count as getting there, in metres.
 const REACHED := 0.1
+## The hero's collision capsule (scenes/player/player.tscn): radius and height.
+const BODY := Vector2(0.4, 1.8)
+## This far outside the layout's floor, or into its water, in metres, he has got out.
+const OUT := 0.7
+## Or this far below the walkable ground: off a ledge or a bridge.
+const FALL := 1.5
 
 
 static func walk(map: RID, from: Vector3, to: Vector3) -> float:
@@ -74,3 +80,250 @@ static func closed_in_ground(zone: Node3D, map: RID, from: Vector3) -> Array[Vec
 		if Vector2(end.x, end.z).distance_to(Vector2(centre.x, centre.z)) > REACHED:
 			out.append(centre)
 	return out
+
+
+static func hero_body(zone: Node3D) -> CharacterBody3D:
+	## A body the size of the hero, to walk about a zone in a test.
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = BODY.x
+	capsule.height = BODY.y
+	var shape := CollisionShape3D.new()
+	shape.shape = capsule
+	shape.position.y = BODY.y * 0.5
+	var body := CharacterBody3D.new()
+	body.add_child(shape)
+	zone.add_child(body)
+	return body
+
+
+static func where_he_sticks(zone: Node3D, map: RID, from: Vector3, to: Vector3) -> String:
+	## Walks a body along the shortest way, as click to move does. Says where it walks on
+	## the spot and against what, or "" if it arrives: a navmesh that ignores a prop or a
+	## rail sends the hero, and every mob, straight into it. Wait two physics frames after
+	## loading the zone, or nothing is solid yet.
+	var path := NavigationServer3D.map_get_path(map, from, to, true)
+	if path.size() < 2 or path[path.size() - 1].distance_to(to) > 2.0:
+		return "no path leads there"
+	var body := hero_body(zone)
+	body.global_position = from + Vector3.UP * 0.1
+	var still := 0
+	var left := int(walk(map, from, to) / 0.1 * 3.0) + 600  # or a jitter would never end
+	var corner := 1
+	var step := body.get_physics_process_delta_time()
+	while corner < path.size() and still < 60 and left > 0:
+		left -= 1
+		var ahead := (path[corner] - body.global_position) * Vector3(1, 0, 1)
+		if ahead.length() < 0.15:
+			corner += 1
+			continue
+		var was := body.global_position
+		# Down only off the floor, as the player does: pressed into the ground all the time,
+		# he wedges at the foot of a bank that the real hero slides along.
+		var down := 0.0 if body.is_on_floor() else 4.0
+		body.velocity = ahead.normalized() * minf(6.0, ahead.length() / step) + Vector3.DOWN * down
+		body.move_and_slide()
+		var moved := (body.global_position - was) * Vector3(1, 0, 1)
+		still = still + 1 if moved.length() < 0.01 else 0
+	var out := ""
+	if corner < path.size():
+		var hits := body.get_slide_collision_count()
+		var what := []
+		for i in range(hits):
+			what.append(String((body.get_slide_collision(i).get_collider() as Node).name))
+		out = "%s against %s" % [body.global_position.snapped(Vector3.ONE * 0.1), what]
+	elif absf(body.global_position.y - path[path.size() - 1].y) > 2.0:
+		out = "%s, through the ground" % body.global_position
+	body.free()
+	return out
+
+
+static func holes_in_the_rims(zone: Node3D, map: RID, layout: Dictionary) -> Array[Vector2]:
+	## Plan spots on the shore from which the hero can walk on into a pool, tried every
+	## quarter metre round each circle of water that has walkable ground beside it. Only
+	## Vector2.INF if there was no such shore to try, so an empty answer means it held.
+	var body := hero_body(zone)
+	body.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	var ground := zone.get_node("Collision/Ground") as CollisionObject3D
+	body.add_collision_exception_with(ground)
+	var out: Array[Vector2] = []
+	var tried := 0
+	var circles := []
+	for pool in layout["pools"]:
+		circles.append_array(pool["circles"])
+	for c: Array in circles:
+		var middle := Vector2(c[0], c[1])
+		for i in range(int(TAU * float(c[2]) / 0.25)):
+			var inward := -Vector2.from_angle(i * 0.25 / float(c[2]))
+			var at := middle - inward * (float(c[2]) + 0.45)
+			# Down a plumb line, as the floor may lie far above or below zero.
+			var shore := NavigationServer3D.map_get_closest_point_to_segment(
+				map, Vector3(at.x, 60, -at.y), Vector3(at.x, -60, -at.y)
+			)
+			var on_deck := _deck_gap(layout, at) < 0.0
+			if on_deck or Vector2(shore.x, -shore.z).distance_to(at) > 1.2:
+				continue
+			if circles.any(
+				func(o: Array) -> bool:
+					return o != c and at.distance_to(Vector2(o[0], o[1])) < float(o[2]) + 0.4
+			):
+				continue
+			tried += 1
+			body.global_position = Vector3(at.x, shore.y, -at.y)
+			body.velocity = Vector3(inward.x, 0, -inward.y) * 6.0
+			for k in range(36):
+				body.move_and_slide()
+				var now := Vector2(body.global_position.x, -body.global_position.z)
+				if now.distance_to(middle) < float(c[2]) - 0.7 and _deck_gap(layout, now) > 0.3:
+					out.append(at.snapped(Vector2.ONE * 0.1))
+					break
+	body.free()
+	if tried == 0:
+		out.append(Vector2.INF)
+	return out
+
+
+static func faults_underfoot(zone: Node3D, map: RID, layout: Dictionary) -> Array[String]:
+	## Everything wrong with the ground of a zone, in words: he sticks on the way to the
+	## exit or back, or to a pack, the waypoint or a keeper, he can walk into the water,
+	## or he can walk off the ground.
+	var spawn := (zone.get_node("Markers/PlayerSpawn") as Node3D).global_position
+	var region := (zone.get_node("NavigationRegion3D") as NavigationRegion3D).get_rid()
+	var ready := false
+	for i in range(300):  # the map may still hold the last test's zone for a frame or two
+		await zone.get_tree().physics_frame
+		if NavigationServer3D.map_get_iteration_id(map) == 0:
+			continue
+		ready = NavigationServer3D.map_get_closest_point_owner(map, spawn) == region
+		if ready:
+			break
+	if not ready:
+		return ["the zone's navmesh never joined the map"]
+	for i in range(2):
+		await zone.get_tree().physics_frame  # or nothing is solid yet
+	var way_out := (zone.get_node("Markers/Exit") as Node3D).global_position
+	var legs := [["exit", spawn, way_out], ["entrance", way_out, spawn]]
+	var stops: Array[Node] = [zone.get_node("Markers/Waypoint")]
+	for group in ["Markers/Packs", "Markers/Services"]:
+		if zone.has_node(group):
+			stops.append_array(zone.get_node(group).get_children())
+	var here := spawn
+	for stop: Node3D in stops:
+		# The ground beside it: an ambusher waits in the water, a keeper behind a stall.
+		var there := NavigationServer3D.map_get_closest_point(map, stop.global_position)
+		legs.append([stop.name, here, there])
+		here = there
+	var out: Array[String] = []
+	for leg: Array in legs:
+		var stuck := where_he_sticks(zone, map, leg[1], leg[2])
+		if stuck != "":
+			out.append("on the way to %s he sticks at %s" % [leg[0], stuck])
+	if not (layout["pools"] as Array).is_empty():
+		var holes := holes_in_the_rims(zone, map, layout)
+		if not holes.is_empty():
+			out.append(
+				"he can walk into the water at %d spots: %s" % [holes.size(), holes.slice(0, 5)]
+			)
+	var off := ways_off_the_ground(zone, map, layout)
+	if not off.is_empty():
+		out.append("he can leave the ground at %d spots: %s" % [off.size(), off.slice(0, 5)])
+	return out
+
+
+static func ways_off_the_ground(zone: Node3D, map: RID, layout: Dictionary) -> Array[Vector3]:
+	## Spots at the rim of the walkable ground from which the hero can push on out of it:
+	## into water, off a bridge, over a cliff or up a bank. Tried every half metre round the
+	## navmesh, out toward its far side, with gravity. Only Vector3.INF if there was no rim.
+	var nav := (zone.get_node("NavigationRegion3D") as NavigationRegion3D).navigation_mesh
+	var verts := nav.get_vertices()
+	var sides := {}  # an edge that only one polygon has is the rim
+	for i in range(nav.get_polygon_count()):
+		var poly := nav.get_polygon(i)
+		for k in range(poly.size()):
+			var a := poly[k]
+			var b := poly[(k + 1) % poly.size()]
+			var id := Vector2i(mini(a, b), maxi(a, b))
+			sides[id] = null if sides.has(id) else [a, b, poly]
+	var body := hero_body(zone)
+	var out: Array[Vector3] = []
+	var tried := 0
+	for id: Vector2i in sides:
+		if sides[id] == null:
+			continue
+		var from := verts[sides[id][0]]
+		var to := verts[sides[id][1]]
+		var middle := Vector3.ZERO
+		for v in sides[id][2]:
+			middle += verts[v] / (sides[id][2] as PackedInt32Array).size()
+		var away := ((to - from) * Vector3(1, 0, 1)).cross(Vector3.UP).normalized()
+		if away.dot(from - middle) < 0.0:
+			away = -away
+		var tries := maxi(1, roundi(from.distance_to(to) / 0.5))
+		for k in range(tries):
+			tried += 1
+			var at := from.lerp(to, (k + 0.5) / tries)
+			for turn: float in [0.0, -PI / 4.0, PI / 4.0]:
+				if _leaves(body, map, layout, at, away.rotated(Vector3.UP, turn)):
+					out.append(at.snapped(Vector3.ONE * 0.1))
+					break
+	body.free()
+	if tried == 0:
+		out.append(Vector3.INF)
+	return out
+
+
+static func _leaves(
+	body: CharacterBody3D, map: RID, layout: Dictionary, at: Vector3, away: Vector3
+) -> bool:
+	## True if a hero who pushes `away` from here ends up off the walkable ground.
+	var chest := at + Vector3.UP * 0.9
+	var look := PhysicsRayQueryParameters3D.create(chest, chest + away * 2.0, body.collision_mask)
+	var wall := body.get_world_3d().direct_space_state.intersect_ray(look)
+	if not wall.is_empty() and (wall["collider"] as Node).name == &"PoolWalls":
+		return false  # an edge wall right there: no need to walk into it, which is slow
+	body.global_position = at + Vector3.UP * 0.1
+	# In long strides: the move is swept, so he cannot jump through a wall.
+	for i in range(14):
+		var was := body.global_position
+		body.velocity = (away * 0.35 + Vector3.DOWN * 0.35) / body.get_physics_process_delta_time()
+		body.move_and_slide()
+		if body.global_position.distance_to(was) < 0.02:
+			break  # something holds him
+	var now := body.global_position
+	var near := NavigationServer3D.map_get_closest_point(map, now)
+	return now.y < near.y - FALL or _metres_out(layout, Vector2(now.x, -now.z)) > OUT
+
+
+static func _metres_out(layout: Dictionary, at: Vector2) -> float:
+	## How far a plan spot lies outside the floor that the layout draws, or into its
+	## water, the way build_zone.gd reckons it. Below zero on the floor and on planks.
+	var deck := _deck_gap(layout, at)
+	var land := deck
+	for path in layout["paths"]:
+		var points: Array = path["points"]
+		for i in range(points.size() - 1):
+			var from := Vector2(points[i][0], points[i][1])
+			var to := Vector2(points[i + 1][0], points[i + 1][1])
+			var near := Geometry2D.get_closest_point_to_segment(at, from, to)
+			var along := near.distance_to(from) / maxf(from.distance_to(to), 0.001)
+			var wide := lerpf(points[i][3], points[i + 1][3], along)
+			land = minf(land, near.distance_to(at) - wide * 0.5)
+	for clearing in layout["clearings"]:
+		var radii := Vector2(clearing["radii"][0], clearing["radii"][1])
+		var off := at - Vector2(clearing["center"][0], clearing["center"][1])
+		land = minf(land, ((off / radii).length() - 1.0) * minf(radii.x, radii.y))
+	var water := -INF
+	for pool in layout["pools"]:
+		for c: Array in pool["circles"]:
+			water = maxf(water, float(c[2]) - at.distance_to(Vector2(c[0], c[1])))
+	return maxf(land, minf(water, deck))
+
+
+static func _deck_gap(layout: Dictionary, at: Vector2) -> float:
+	## Metres from a plan spot to the nearest togher's edge; below zero on its planks.
+	var best := INF
+	for t in layout.get("togher", []):
+		var near := Geometry2D.get_closest_point_to_segment(
+			at, Vector2(t["from"][0], t["from"][1]), Vector2(t["to"][0], t["to"][1])
+		)
+		best = minf(best, near.distance_to(at) - float(t["width"]) * 0.5)
+	return best

@@ -212,6 +212,14 @@ A zone may set a different limit with a `"linear"` object in its layout (same ke
 
 `tests/support/zone_route.gd` measures the same on the baked navmesh, where props can close off a pocket that the plan does not know about, and `tests/support/zone_sight.gd` checks that no prop hides a pack (15 % at most) or the hero (4 m of the way at most). Every combat zone's smoke test should call both; Barrowdeep, Slieve Morne and Ember Mines do.
 
+A navmesh only knows what it was told, so walk the zone too. `ZoneRoute.faults_underfoot` does it with a body the size of the hero and says in words what is wrong:
+
+- **He sticks** on the shortest way through or back, or to a pack, the waypoint or a keeper (`where_he_sticks`): a solid prop with no `block` or `obstacles` circle, a rail across a bank, a wall across a bridge.
+- **He walks into a pool** from the shore (`holes_in_the_rims`).
+- **He leaves the ground** anywhere else round its rim (`ways_off_the_ground`): off a bridge, over a cliff, up a bank.
+
+All four Act 2 zones call it. PROPOSED for every zone. The invisible walls that hold him are measured from the ground beside them, never from zero: a zone may lie ten metres up or down.
+
 ## Linting the level tools
 
 CI lints `scripts` and `tests` only. `tools/world/levels/build_zone.gd` is over gdlint's 1,000-line `max-file-lines` limit (about 1,940 lines with the Act 3 dressing, more on the Act 4 and Act 1 branches), so `gdlint tools/world` fails on it. It is a level tool, not shipped game code, but the studio keeps it, so the plan is to split it by stage (terrain, water, collision and nav, foliage, props, lights and atmosphere, markers) into files under 1,000 lines once the three open zone PRs (126, 135, 137) have merged; splitting it now would make all three conflict. Tracked in issue #143. Everything else in `tools/world` passes `gdlint` and `gdformat --check`.

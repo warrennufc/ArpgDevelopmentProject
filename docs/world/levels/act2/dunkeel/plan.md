@@ -72,6 +72,8 @@ Roles are PROPOSED: Story names them, Design sets the boons. Eighteen townsfolk 
 
 ![Before and now: the rim](rim_before_after.jpg)
 
+6. **The bridge can be crossed (27 Dec, evening):** the invisible wall along the gorge's lip ran across both ends of the bridge, so the real hero stopped at (74.5, 52.1) and could not get into town, in or out (#262). The bridge's own rails hung nine metres under the deck, so he could also have walked off its side. The lip is now open where the planks cross it and the rails stand at the deck. The zone test now walks a body the size of the hero to the exit and back, to every keeper, and out at every half metre of the rim (`ZoneRoute.faults_underfoot`).
+
 ## PLACEHOLDER and open points (issue #177)
 
 - People are stand-in figures, and services do nothing yet (Gameplay and Animation).
