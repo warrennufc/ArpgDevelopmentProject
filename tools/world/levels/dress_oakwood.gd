@@ -107,7 +107,7 @@ func tune_environment(
 	sky.sky_horizon_color = Color(0.62, 0.48, 0.52)
 	env.ambient_light_color = Color(0.36, 0.44, 0.6)
 	env.ambient_light_sky_contribution = 0.3
-	env.ambient_light_energy = 1.3
+	env.ambient_light_energy = 1.5
 	env.tonemap_exposure = 1.3
 	env.ssao_radius = 1.0
 	env.ssao_intensity = 2.6
@@ -119,7 +119,9 @@ func tune_environment(
 	env.adjustment_contrast = 1.08
 	sun.rotation_degrees = Vector3(-30.0, -78.0, 0.0)
 	sun.light_color = Color(0.85, 0.72, 0.76)
-	sun.light_energy = 1.35
+	# Low sun rakes the floor but not the side of the hero the camera sees, so it is kept
+	# under the sky's own light: sunlit ground was as bright as he is.
+	sun.light_energy = 0.95
 	sun.light_specular = 0.25
 	sun.shadow_blur = 1.6
 	# Dusk light creeps round the trunks: shade on the road is dim, never a hole.
@@ -683,11 +685,23 @@ func waypoint_mesh() -> Mesh:
 	return marks.waypoint()
 
 
+## The ember burns in the hole of the waypoint pillar, and its light falls on the side
+## of the stone the camera sees.
+func _seat_waypoint_ember() -> void:
+	var stone: Node3D = b.zroot.get_node("Props/WaypointStone")
+	var ember := stone.get_node("Ember") as Node3D
+	ember.position = LANDMARKS.HOLE_AT
+	for n in b.zroot.get_node("Lights").get_children():
+		if String(n.get_meta("why", "")).contains("waypoint"):
+			(n as Node3D).position = stone.position + ember.position + Vector3(0.75, 0.0, 0.75)
+
+
 # --- hooks: atmosphere ------------------------------------------------------
 
 
 func build_atmosphere(builder: Object, holder: Node) -> void:
 	b = builder
+	_seat_waypoint_ember()
 	_light_kern_fire(holder)
 	var bog: Dictionary = b._clearing("black_pools")
 	b._particles(

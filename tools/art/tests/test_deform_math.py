@@ -44,10 +44,12 @@ class DeformMathTest(unittest.TestCase):
         self.assertEqual(m.tolist(), [True, False, False])
 
     def test_poke_only_for_covered_vertices(self):
-        rest_side = np.array([-0.01, -0.01, 0.01, -0.01])
-        posed = np.array([0.005, -0.005, 0.01, 0.005])
-        gap = np.array([0.01, 0.01, 0.01, 0.05])
-        self.assertEqual(dm.poke_mask(rest_side, posed, gap).tolist(), [True, False, False, False])
+        inf = np.inf
+        # through the cloth; still under it; bare at rest; cloth lifted off; between two layers
+        rest_out = np.array([0.01, 0.01, inf, 0.01, 0.01])
+        posed_out = np.array([inf, 0.01, inf, inf, 0.002])
+        posed_in = np.array([0.005, inf, 0.005, inf, 0.002])
+        self.assertEqual(dm.poke_mask(rest_out, posed_out, posed_in).tolist(), [True, False, False, False, False])
 
     def test_twist_about_bone_axis(self):
         h = math.radians(120) / 2

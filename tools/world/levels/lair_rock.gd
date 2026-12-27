@@ -146,11 +146,13 @@ func _shelf() -> Array:
 		var cliff: float = b.lerp_field(b.sd_cliff, p.x, p.y)
 		if walk < 0.5 or walk > 19.0 or cliff < 0.6 or sea < -5.0:
 			continue
+		var ground: float = b.h_at(p.x, p.y)
 		if _on_wreck(p):
+			if sea < 2.0:  # the bow lies on broken rock down to the surf
+				out.append(_at(p, ground + rng.randf_range(0.0, 0.14), 0.05))
 			continue
 		if pool < 0.5 and sea > 1.0:
 			continue  # tide pools and the gully keep their water
-		var ground: float = b.h_at(p.x, p.y)
 		var block := _block(p)
 		var c: Vector2 = block[0]
 		if _is_cove(c, block[1]) and sea > 4.0:
@@ -162,12 +164,16 @@ func _shelf() -> Array:
 			step -= rng.randf_range(0.2, 0.6)  # snapped off below its neighbours
 		if sea < 0.8:
 			# Down into the surf: fewer and lower the further out they stand.
-			if rng.randf() > smoothstep(-5.5, -1.4, sea) * 0.95 + 0.05:
+			if ground < -0.5 and rng.randf() > smoothstep(-5.5, -1.4, sea) * 0.95 + 0.05:
 				continue
-			if sea < -1.6 and float(block[1]) < 0.34:
+			if ground < -0.5 and sea < -1.6 and float(block[1]) < 0.34:
 				continue  # the sea has taken whole blocks and stands in the gaps
 			var stand := lerpf(0.75, -0.2, clampf(-sea / 4.0, 0.0, 1.0))
-			out.append(_lean(_at(p, stand * (step * 1.3 - 0.25), 0.05), block, 0.16))
+			# Where the bank still stands high it is faced with rock, never bare.
+			var top := stand * (step * 1.3 - 0.25)
+			if ground > -0.5:
+				top = maxf(top, _highest(p) + 0.03)
+			out.append(_lean(_at(p, top, 0.05), block, 0.16))
 			continue
 		var floor_y: float = b.lerp_field(b.floor_h, p.x, p.y)
 		var clear: float = b.call("_view_clearance", p.x, p.y)
@@ -175,8 +181,8 @@ func _shelf() -> Array:
 		var rise := smoothstep(0.4, 5.0, walk) * step * 1.15
 		if clear > 90.0:
 			rise += smoothstep(1.0, 6.0, walk) * 1.1 * group
-		var top := minf(floor_y + 0.12 + rise, most)
-		out.append(_lean(_at(p, maxf(top, ground + 0.03), 0.02), block, 0.13))
+		var high := minf(floor_y + 0.12 + rise, most)
+		out.append(_lean(_at(p, maxf(high, ground + 0.03), 0.02), block, 0.13))
 	return out
 
 
@@ -264,10 +270,20 @@ func _cliff() -> Array:
 		var top := lerpf(0.9, top_h, pow(back, 1.35)) * worn
 		if d > 1.3 and own < 0.4:
 			continue
-		if d < -2.4:
-			top = maxf(top, float(b.h_at(p.x, p.y)) + 0.05)
+		# The slope behind the pipes never shows bare between them.
+		top = maxf(top, _highest(p) + 0.05)
 		out.append(_at(p, top, 0.022, rng.randf_range(0.97, 1.03)))
 	return out
+
+
+## The highest ground under one column, so a steep slope never pokes out above it.
+func _highest(p: Vector2) -> float:
+	var most := -99.0
+	for q: Vector2 in [
+		Vector2.ZERO, Vector2(0.6, 0), Vector2(-0.6, 0), Vector2(0, 0.6), Vector2(0, -0.6)
+	]:
+		most = maxf(most, float(b.h_at(p.x + q.x, p.y + q.y)))
+	return most
 
 
 func _cave() -> Vector2:

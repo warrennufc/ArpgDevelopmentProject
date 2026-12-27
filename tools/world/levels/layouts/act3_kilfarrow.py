@@ -292,7 +292,9 @@ z = {
             for i, x, y, f, a, c, e, fr, r, w, n, sm in HOUSES
         ],
         "open_doors": ["gate_ward", "grey_gable", "long_thatch"],
-        "town_wall": [at(-52, 0) + at(-4.1, 0) + [5.6], at(4.1, 0) + at(56, 0) + [5.6]],
+        # Flush with the gate tower's sides (4.2 m out): a wall that ran on inside it
+        # stood there as a lone stub when the tower opened.
+        "town_wall": [at(-52, 0) + at(-4.22, 0) + [5.6], at(4.22, 0) + at(56, 0) + [5.6]],
         "wall_towers": [at(-30, 0), at(31, 0)],
         "precinct_wall": [at(-52, 48) + at(-2.6, 48) + [4.6], at(2.6, 48) + at(56, 48) + [4.6]],
         "walls": [at(a, b) + at(c, d) + [h] for a, b, c, d, h in YARD_WALLS],

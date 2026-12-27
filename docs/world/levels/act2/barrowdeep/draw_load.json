@@ -1,6 +1,6 @@
 {
-  "built_sha256": "d630916710f2bd9617f9c448c49a7fb6f9232e27ef8670cec900be8bcaccb939",
-  "layout_sha256": "b6c097d00258eb45950951f183111e769af3a46e75bd01b0b8ceee99304b86de",
+  "built_sha256": "ebdd067e6692df8d5508afa4c89060a4bfc58855755dcb14da7f2d5fe572c134",
+  "layout_sha256": "5dbe47b63c6106dfb3f15f8c91e904b5dea9b1f37d26a1f162830db01b8d4810",
   "shots": {
     "barrow_passage": {
       "camera": 841872,
@@ -10,9 +10,9 @@
     },
     "bat_gallery": {
       "camera": 164782,
-      "draw_calls": 118,
-      "shadows": 260096,
-      "triangles": 424878
+      "draw_calls": 195,
+      "shadows": 713594,
+      "triangles": 878376
     },
     "burial_gallery": {
       "camera": 146449,
@@ -22,9 +22,9 @@
     },
     "cage_store": {
       "camera": 160456,
-      "draw_calls": 82,
-      "shadows": 158810,
-      "triangles": 319266
+      "draw_calls": 159,
+      "shadows": 612308,
+      "triangles": 772764
     },
     "entrance": {
       "camera": 963816,
@@ -40,9 +40,9 @@
     },
     "flowstone_stair": {
       "camera": 139603,
-      "draw_calls": 61,
-      "shadows": 149094,
-      "triangles": 288697
+      "draw_calls": 138,
+      "shadows": 602592,
+      "triangles": 742195
     },
     "forecourt": {
       "camera": 1132323,
@@ -76,9 +76,9 @@
     },
     "north_shore": {
       "camera": 106090,
-      "draw_calls": 156,
-      "shadows": 634124,
-      "triangles": 740214
+      "draw_calls": 233,
+      "shadows": 1087622,
+      "triangles": 1193712
     },
     "pavement": {
       "camera": 976935,
@@ -112,9 +112,9 @@
     },
     "south_shore": {
       "camera": 106773,
-      "draw_calls": 91,
-      "shadows": 220242,
-      "triangles": 327015
+      "draw_calls": 168,
+      "shadows": 673740,
+      "triangles": 780513
     },
     "squeeze": {
       "camera": 130446,

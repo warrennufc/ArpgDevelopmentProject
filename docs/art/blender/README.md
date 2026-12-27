@@ -65,8 +65,10 @@ QuadriFlow refuses to run headless, so it is not used.
   (pinch or candy wrapper), p90 over 1.45 = ballooning. The shoulder ring also
   reads the shirt sleeve, so its numbers run lower than what you see; check the
   close-up before acting on a shoulder flag.
-- **Skin through rags**: body vertices that sit under cloth at rest and end up
-  outside it.
+- **Skin through rags**: body vertices with cloth over them at rest that have
+  none in front and some just behind when posed. Until 26 Dec this test read
+  thick cloth such as the shirt as "never covered", so older numbers are far too
+  low and can't be compared.
 - **Twist budget**: bone roll past `deform_math.TWIST_BUDGET` (see the rig
   standard). Our 56-bone skeleton has no twist bones, so too much roll on one
   bone pinches the skin at the joint above it.
@@ -102,9 +104,8 @@ flagged per side, with UpperArm roll up to 160 deg (`sword_b_heavy_targe`,
 gap, issue #101 (with the collar pokes, chest faceting, knee pinch and the
 `bow_release` forearm passing through the head).
 
-PLACEHOLDER (#101): the helpers are a partial fix. The shoulder roll, collar
-pokes, sleeve faceting, knee pinch and the `bow_release` forearm passing
-through the head are still wrong and are not covered by any helper yet.
+PLACEHOLDER (#101): the knee pinch, the `bow_release` forearm passing through the
+head and a few shoulder frames (see the rig standard) are still wrong.
 
 PLACEHOLDER (#109): the class gear kits (`warrior`, `ranger`, `mage` and their
 `_alt` / `_starter` versions) have no helper bones or weights yet; run
@@ -140,6 +141,27 @@ sides, `sword_a_rec` f6 and `dash_sword` f6, 220-298 frames flagged) and the
 `bow_release` forearm still passes through the hair at the back of the head
 (#101). Board: project files
 `art/joint_helpers_game_camera_before_after_beardless.png`.
+
+Shoulder helpers (26 Dec, #101): `half_joints.py` now also adds three helpers
+per shoulder (see the rig standard). Same clips glb (76 clips, 1,141 frames
+sampled; the six `grip_` clips are skipped), castaway of PR #61 before and after:
+
+| | Before | After |
+| --- | --- | --- |
+| Worst shoulder ring, left / right | 0.17 / 0.11 | 0.44 / 0.38 |
+| Shoulder frames flagged, left / right | 286 / 298 | 125 / 156 |
+| Worst elbow ring, left / right | 0.36 / 0.44 | 0.36 / 0.44 |
+| Elbow frames flagged, left / right | 108 / 100 | 108 / 102 |
+| Skin through rags, mean / worst vertices a frame | 17.4 / 62 | 12.8 / 30 |
+
+A few frames got worse: 18 or so left-shoulder frames are newly flagged (worst
+`sword_c_heavy_targe` f8), and see the open items in the rig standard. The ring
+also reads the inside of the shirt, which now sits 6 mm nearer the arm.
+
+At the game camera the difference is small; it shows close up and in the
+sleeve's outline. Board and films: project files `art/shoulder_helpers/`.
+After a new `emberfall_castaway.glb`, rebuild the merged one from it
+(`merge_kit.merge_skinned`) and copy that to `assets/models/castaway/castaway.glb`.
 
 `deform_check.py --show clip:frame:Joint,...` renders chosen frames for
 before/after pairs.

@@ -19,6 +19,8 @@ const MAX_FIGHT_HIDDEN := 0.15
 const MAX_HERO_HIDDEN := 4.0
 ## Triangles and draw calls per view, measured by tools/world/levels/zone_load.gd.
 const LOAD_REPORT := "res://docs/world/levels/act2/barrowdeep/draw_load.json"
+const MOB_REPORT := "res://docs/world/levels/act2/barrowdeep/mob_contrast.json"
+const HERO_REPORT := "res://docs/world/levels/act2/barrowdeep/hero_contrast.json"
 
 
 func _load_zone() -> Node3D:
@@ -320,4 +322,16 @@ func test_every_shaft_of_daylight_casts_shadows() -> void:
 			shafts += 1
 			assert_true(lamp.shadow_enabled, "%s projects without a shadow" % lamp.name)
 	assert_true(shafts >= 5, "the caves keep their daylight, found %d shafts" % shafts)
+	zone.free()
+
+
+func test_mobs_and_the_hero_stand_out() -> void:
+	## Measured with tools/world/levels/mob_contrast.gd (once more with --hero);
+	## re-run both after a rebuild.
+	var zone := _load_zone()
+	for problem in MobContrastReport.problems(MOB_REPORT, zone):
+		assert_true(false, problem)
+	for problem in MobContrastReport.hero_problems(HERO_REPORT, zone):
+		assert_true(false, "hero at " + problem)
+	assert_true(FileAccess.file_exists(HERO_REPORT), "the hero was measured")
 	zone.free()

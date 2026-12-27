@@ -807,8 +807,8 @@
   {
    "id": "stull_lamp",
    "pos": [
-    91.2,
-    48.5
+    88.4,
+    52.4
    ],
    "kind": "hung_lamp",
    "lit": true,
@@ -1087,16 +1087,10 @@
    3.6
   ],
   [
-   91.2,
-   48.5,
-   321,
-   3.0
-  ],
-  [
-   87.2,
-   55,
-   329,
-   2.6
+   88.3,
+   52.6,
+   324,
+   2.9
   ],
   [
    83.8,
@@ -1477,7 +1471,7 @@
    249,
    14,
    48,
-   30.0,
+   15.0,
    "crack"
   ],
   [
@@ -1485,7 +1479,7 @@
    298,
    11,
    46,
-   9.0,
+   6.0,
    "open"
   ],
   [
@@ -1493,7 +1487,7 @@
    80,
    11,
    40,
-   14.0,
+   7.0,
    "crack"
   ],
   [
@@ -1501,7 +1495,7 @@
    146,
    11,
    44,
-   14.0,
+   6.5,
    "crack"
   ],
   [
@@ -1509,7 +1503,7 @@
    30,
    11,
    44,
-   12.0,
+   6.5,
    "crack"
   ]
  ],
@@ -1596,16 +1590,16 @@
   },
   {
    "pos": [
-    91.2,
-    48.5
+    88.4,
+    52.4
    ],
-   "height": 1.95,
+   "height": 2.1,
    "color": [
     1.0,
     0.62,
     0.3
    ],
-   "energy": 3.4,
+   "energy": 1.9,
    "range": 13,
    "why": "a cage lamp hooked on a stull in the stope",
    "source": "stull_lamp"
@@ -1801,6 +1795,22 @@
    "range": 11,
    "why": "a dying seam, north of the heart",
    "source": "heart_seam_n"
+  },
+  {
+   "pos": [
+    119.5,
+    256.6
+   ],
+   "height": 3.4,
+   "color": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "energy": 1.9,
+   "range": 13,
+   "why": "the light Fergal drinks, gathered at his mouth",
+   "source": "marshals_seat"
   },
   {
    "pos": [

@@ -170,3 +170,14 @@ The weakest of all 20 fights is now 7.1 (PROPOSED limit 5).
 - **Navmesh:** mobs now path round the clamp and the well-house.
 - **Foliage cover** after the rebuild: worst fight 8.4% (limit 15%), bottom third 45.0% (50%), whole frame 34.9% (35%, so almost no room left). Trees were thinned at three camera-side spots to keep the bottom third inside its limit.
 - **Draw load:** the heaviest view (kern fire) is 1.33 million triangles (limit 1.4), and no view needs more than 988 draw calls (limit 1,100).
+
+## Calm ground (2026-12-27, for #214)
+
+![Before and after](clay_before_after.jpg)
+
+The road and the clearings were bright leaf litter and pebbles: a pattern as busy as a small figure standing on it. The concept paintings show a plain, dark track between busy banks, so the trodden floor is now packed clay with a few leaves on it (`clay_color`, `clay_bog` and `worn` in `wood_floor.gdshader`), and the leaves pile up at its edges.
+
+- **Tone.** A pale clay was tried first. It read as a beach and swallowed the hero's linen. A very dark one hid the mobs at 7 of 20 fights. The one kept lies between them.
+- **Light.** The low sun is weaker (0.95, was 1.35) and the sky's fill stronger (1.5, was 1.3). The sun rakes the floor but misses the side of the hero the camera sees, so sunlit ground was as bright as he is.
+- **Mobs** pass at all 20 fights ([mob_contrast.json](mob_contrast.json)). **The hero does not yet:** with the ground alone he is still close to its tone at most fights. Art lights the hero himself (#214).
+- **Waypoint.** The stone is a holed ogham pillar in a kerb of flags, its ember burning in the hole. Kilfarrow and the Thorn Abbey use the same one. Still PLACEHOLDER (#125) until there is one shared waypoint for all acts.

@@ -1,7 +1,7 @@
 extends RefCounted
 ## Reusable mine meshes for dress_mine.gd (World & Levels tool, not shipped):
-## ember-crystal prisms and clusters, pit props, tubs and rails, kneeling
-## gallowglass and squared masonry.
+## ember-crystal prisms and clusters, pit props, tubs and rails, and
+## squared masonry.
 ##
 ## References: docs/art/inspiration/2026-12-26-act2-ember-mines, Agricola's
 ## woodcuts of mine works. Original work.
@@ -12,8 +12,6 @@ const PITWOOD_DARK := Color(0.17, 0.13, 0.095)
 const PALE_CUT := Color(0.44, 0.35, 0.24)
 const RUST := Color(0.24, 0.13, 0.08)
 const IRON := Color(0.15, 0.145, 0.15)
-const MAIL := Color(0.17, 0.175, 0.19)
-const FROST := Color(0.5, 0.55, 0.63)
 
 var b: Object
 var rng := RandomNumberGenerator.new()
@@ -170,78 +168,6 @@ func wall(
 			ashlar(st, xf * Transform3D(Basis(), at), Vector3(x1 - x0, ch, thick), col)
 		y += ch
 		row += 1
-
-
-func rag_sheet(st: SurfaceTool, rows: Array, col: Color) -> void:
-	## Joins rows of points into cloth.
-	for r in range(rows.size() - 1):
-		var a: Array = rows[r]
-		var c: Array = rows[r + 1]
-		st.set_smooth_group(0)
-		for k in range(a.size() - 1):
-			var shade := 0.72 + 0.4 * absf(sin(k * 1.7))
-			st.set_color(col * shade)
-			for v in [a[k], c[k], c[k + 1], a[k], c[k + 1], a[k + 1]]:
-				st.add_vertex(v)
-
-
-func kneeler(iron: SurfaceTool, cloth: SurfaceTool, seed_i: int) -> void:
-	## A gallowglass on one knee, head bowed, hands on the haft of his planted
-	## sparth. Local +x is the way he faces. Mail and plate go to `iron`.
-	rng.seed = 700 + seed_i
-	var skirt := []
-	for q in [[0.02, 0.5, 0.42], [0.3, 0.4, 0.35], [0.62, 0.27, 0.25], [0.88, 0.2, 0.25]]:
-		skirt.append(q)
-	skirt.append_array([[1.12, 0.19, 0.29], [1.25, 0.13, 0.2]])
-	var prev := []
-	for q in skirt:
-		var ring := []
-		for k in range(18):
-			var a := TAU * k / 18.0
-			var fold := 1.0 + 0.06 * sin(a * 6.0 + seed_i) * (1.0 - float(q[0]))
-			ring.append(Vector3(cos(a) * q[1] * fold + q[0] * 0.07, q[0], sin(a) * q[2] * fold))
-		if not prev.is_empty():
-			iron.set_smooth_group(0)
-			for k in range(18):
-				iron.set_color(MAIL * (0.55 + 0.45 * float(q[0])))
-				var k2 := (k + 1) % 18
-				for v in [prev[k], ring[k2], ring[k], prev[k], prev[k2], ring[k2]]:
-					iron.add_vertex(v)
-		prev = ring
-	var shin := [Vector3(0.05, 0.42, 0.15), Vector3(0.48, 0.5, 0.17), Vector3(0.5, 0.02, 0.17)]
-	b.call("_tube", iron, shin, [0.14, 0.12, 0.07], MAIL * 0.7, IRON, 8)
-	for s in [-1.0, 1.0]:
-		var arm := [
-			Vector3(0.09, 1.16, s * 0.27),
-			Vector3(0.32, 0.95, s * 0.3),
-			Vector3(0.52, 0.98, s * 0.05)
-		]
-		b.call("_tube", iron, arm, [0.095, 0.085, 0.055], MAIL, MAIL * 0.8, 8)
-		b.call(
-			"_blob", iron, Vector3(0.08, 1.18, s * 0.27), Vector3(0.13, 0.09, 0.11), IRON, 0.05, 1
-		)
-	var neck := [Vector3(0.1, 1.16, 0), Vector3(0.16, 1.29, 0), Vector3(0.2, 1.4, 0)]
-	b.call("_tube", iron, neck, [0.24, 0.18, 0.13], MAIL * 0.9, MAIL * 1.1, 12)
-	var helm := [
-		Vector3(0.27, 1.33, 0),
-		Vector3(0.23, 1.46, 0),
-		Vector3(0.15, 1.58, 0),
-		Vector3(0.05, 1.68, 0)
-	]
-	b.call("_tube", iron, helm, [0.13, 0.145, 0.105, 0.005], IRON * 1.3, IRON * 2.2, 12)
-	var rows := []
-	for r in range(8):
-		var t := r / 7.0
-		var row := []
-		for k in range(11):
-			var u := k / 10.0 - 0.5
-			var drop := 1.27 - 1.22 * t
-			if r == 7:
-				drop += rng.randf_range(0.0, 0.2)
-			var bulge := 0.04 * sin(k * 1.4 + seed_i)
-			row.append(Vector3(-0.07 - 0.42 * pow(t, 0.8) + bulge, drop, u * (0.52 + 0.55 * t)))
-		rows.append(row)
-	rag_sheet(cloth, rows, Color(0.13, 0.07, 0.065))
 
 
 func tub(wood: SurfaceTool, iron: SurfaceTool, xf: Transform3D, full: bool) -> void:

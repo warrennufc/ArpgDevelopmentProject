@@ -89,15 +89,17 @@ func _loft(
 	var pts := []
 	for j in range(rows):
 		var row := []
-		for i in range(cols):
-			row.append(at.call(lerpf(u0, u1, float(i) / (cols - 1)), j))
+		# Two columns more at each end, so neighbouring sheets are lit as one.
+		for i in range(-2, cols + 2):
+			row.append(at.call(u0 + (u1 - u0) * float(i) / (cols - 1), j))
 		pts.append(row)
 	for j in range(rows - 1):
 		for i in range(cols - 1):
 			var u := lerpf(u0, u1, (i + 0.5) / (cols - 1))
 			if hole.is_valid() and hole.call(u, j):
 				continue
-			var v := [pts[j][i], pts[j][i + 1], pts[j + 1][i + 1], pts[j + 1][i]]
+			var c := i + 2
+			var v := [pts[j][c], pts[j][c + 1], pts[j + 1][c + 1], pts[j + 1][c]]
 			var tone := ROCK * Color(1, 1, 1, 1)
 			var k := 0.9 + 0.2 * _joint.get_noise_2d(u * 1.4, j * 0.8 + 70.0)
 			tone = Color(tone.r * k, tone.g * k, tone.b * k, tone.a)
@@ -109,14 +111,19 @@ func _loft(
 					continue
 				face = face.normalized()
 				for n in q:
-					var ii: int = i + (1 if n in [1, 2] else 0)
+					var ii: int = c + (1 if n in [1, 2] else 0)
 					var jj: int = j + (1 if n in [2, 3] else 0)
-					var du: Vector3 = pts[jj][mini(ii + 1, cols - 1)] - pts[jj][maxi(ii - 1, 0)]
+					var du: Vector3 = pts[jj][ii + 1] - pts[jj][ii - 1]
 					var dh: Vector3 = pts[mini(jj + 1, rows - 1)][ii] - pts[maxi(jj - 1, 0)][ii]
 					var smooth := du.cross(dh).normalized()
 					if smooth.dot(face) < 0.0:
 						smooth = -smooth
-					st.set_normal(smooth.lerp(face, 0.6).normalized())
+					# How much the rounded shape looks up, for the snow: read over a
+					# wider span than one face, or it is cut along the triangles.
+					var wu: Vector3 = pts[jj][ii + 2] - pts[jj][ii - 2]
+					var wh: Vector3 = pts[mini(jj + 2, rows - 1)][ii] - pts[maxi(jj - 2, 0)][ii]
+					st.set_uv(Vector2(2.0 + absf(wu.cross(wh).normalized().y), 0.0))
+					st.set_normal(smooth.lerp(face, 0.45).normalized())
 					st.set_color(tone)
 					st.add_vertex(v[n])
 	var mesh := st.commit()
@@ -165,9 +172,11 @@ func _cliff_at(u: float, j: int) -> Vector3:
 func _gorge_at(u: float, j: int) -> Vector3:
 	var edge := along(lip, u)
 	var top: float = d.ledge_height(u)
+	# Under the bridge's town end the rim keeps below the planks.
+	var under := 1.1 * smoothstep(2.6, 2.0, absf(u - d.to_ledge_of("gatehouse").x))
 	if j == 0:
 		var q: Vector2 = d.from_ledge(u, edge - 1.5)
-		return w3(q.x, q.y, float(b.h_at(q.x, q.y)) + 0.04)
+		return w3(q.x, q.y, float(b.h_at(q.x, q.y)) + 0.04 - under)
 	var h := top + 0.12 - (j - 1) * STEP_H
 	var down := top - h
 	var v := (
@@ -178,7 +187,7 @@ func _gorge_at(u: float, j: int) -> Vector3:
 	)
 	var p: Vector2 = d.from_ledge(u, v)
 	if j == 1:
-		h = top + 0.34 + _joint.get_noise_2d(u * 3.0, 5.0) * 0.3
+		h = top + 0.34 + _joint.get_noise_2d(u * 3.0, 5.0) * 0.3 - under
 	return w3(p.x, p.y, h)
 
 

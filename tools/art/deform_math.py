@@ -43,14 +43,16 @@ def joint_score(ratios):
     return float(np.percentile(ratios, 10)), float(np.percentile(ratios, 90))
 
 
-def poke_mask(rest_side, posed_side, rest_gap, cover=0.025, tol=0.0015):
-    """Body vertices covered by cloth at rest that end up outside it when posed.
+def poke_mask(rest_out, posed_out, posed_in, cover=0.025, deep=0.02):
+    """Skin vertices with cloth over them at rest that have come through it when posed.
 
-    *_side is the signed distance of the body vertex from the nearest garment
-    surface along that surface's normal (negative = under the cloth).
+    *_out is how far a line from the vertex along the skin's own normal goes
+    before it meets a garment (inf: never), posed_in the same going inward. Skin
+    is through the cloth when nothing covers it any more and cloth lies just
+    behind it. Cloth that has only lifted off is still in front, or is gone on
+    both sides. Works for a single sheet and for cloth with a thickness.
     """
-    covered = (rest_side < 0.0) & (rest_gap <= cover)
-    return covered & (posed_side > tol)
+    return (rest_out <= cover) & (posed_out > deep) & (posed_in <= deep)
 
 
 def flag(p10, p90, collapse=0.7, bulge=1.45):

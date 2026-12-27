@@ -536,7 +536,8 @@ func boards(holder: Node) -> void:
 				Vector3(rng.randf_range(-0.03, 0.03), yaw + rng.randf_range(-0.05, 0.05), 0.0)
 			)
 			var at := _ground(p.x, p.y) + Vector3(0, 0.07, 0)
-			var tone := OAK.lerp(DARK_OAK, rng.randf() * 0.7)
+			# Bleached and scuffed: the hero must not sink into them.
+			var tone := (OAK * 1.75).lerp(DARK_OAK, rng.randf() * 0.35)
 			var size := Vector3(w, 0.06, rng.randf_range(1.35, 1.7))
 			d._box(st, Transform3D(tip, at), size, tone)
 	d._part(holder, st, d._wood(), "duckboards", "Duckboards")

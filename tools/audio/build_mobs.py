@@ -1,4 +1,4 @@
-"""Builds the sounds of the first two creatures: Shellback Crab and Each-uisce.
+"""Builds the enemies' sounds: Shellback Crab, Each-uisce and Drowned Oarsman.
 
     python tools/audio/build_mobs.py SOURCE_DIR --fetch   # download, convert, build
     python tools/audio/build_mobs.py SOURCE_DIR           # build again from SOURCE_DIR
@@ -13,9 +13,11 @@ What each creature is made of, so the ear can tell them apart without looking:
          timber of the hatch it wears. It has no throat, so it never cries out.
   uisce  hollow and wet: hooves, an iron anchor chain, water in the lungs, and a
          whinny with two pitches at once, as real horses have.
+  oarsman  low and choked: a man's throat full of sea, an oar, wet rags and bone.
+         Lower than the hero, and never clean, so the two are not mistaken.
 
 A tell follows the body through its wind-up and ends a little before the blow
-(crab 0.90 s, uisce 1.00 s): the short gap makes the blow land harder.
+(crab 0.90 s, uisce 1.00 s, oarsman 0.60 s): the short gap makes the blow land harder.
 """
 
 import argparse
@@ -33,7 +35,9 @@ SOURCES = {
         "rubberduck",
         "80-cc0-creature-sfx",
         "80-CC0-creature-SFX_0.zip",
-        ["bug_01.ogg", "bug_04.ogg", "scream_01.ogg", "scream_02.ogg", "breath.ogg", "cough_01.ogg", "cough_02.ogg"],
+        ["bug_01.ogg", "bug_04.ogg", "scream_01.ogg", "scream_02.ogg", "breath.ogg", "cough_01.ogg", "cough_02.ogg"]
+        + ["grunt_01.ogg", "grunt_03.ogg", "hurt_05.ogg", "misc_09.ogg", "monster_06.ogg", "grunt_05.ogg", "troll_02.ogg"]
+        + ["burble_01.ogg", "burble_02.ogg", "hurt_01.ogg", "cough_03.ogg"],
     ),
     "mw": (
         "rubberduck",
@@ -58,7 +62,7 @@ SOURCES = {
         "rubberduck",
         "40-cc0-water-splash-slime-sfx",
         "water-splash-slime-sfx.zip",
-        [f"splash_{n:02d}.ogg" for n in (2, 5, 7, 11, 12, 13, 14)] + ["loop_bubbles_02.ogg", "loop_bubbles_1.ogg"],
+        [f"splash_{n:02d}.ogg" for n in (2, 5, 7, 11, 12, 13, 14)] + [f"slime_{n:02d}.ogg" for n in (1, 4, 8, 12)] + ["loop_bubbles_02.ogg", "loop_bubbles_1.ogg"],
     ),
 }
 TICKS = ["creature_bug_01", "rpg80_creature_misc_02", "rpg80_creature_misc_04", "creature_bug_04"]
@@ -376,6 +380,121 @@ def uisce_burst(n, rng):
     return soften(mix(*parts), 4.0)
 
 
+# Drowned Oarsman
+
+
+def slide(x, first, last):
+    """Bends pitch from first to last (1 = as recorded) over the length of x."""
+    speed = np.geomspace(first, last, int(len(x) * 2 / (first + last)))
+    return np.interp(np.cumsum(speed), np.arange(len(x)), x, right=0.0)
+
+
+def drowned(rng, name, first, last, water=0.7, drive=2.5):
+    """A man's voice with the sea in it: lowered, choked by bubbles, roughened.
+
+    The roughness also puts weight above 400 Hz, where a small speaker can play it.
+    """
+    x = slide(cut(f"creature_{name}"), first, last)
+    start = rng.uniform(0.2, 2.0)
+    bubbles = foley.envelope(cut("splash_loop_bubbles_02", (start, start + len(x) / RATE + 0.1)), 12.0)[: len(x)]
+    bubbles = np.pad(bubbles, (0, len(x) - len(bubbles)), mode="edge")
+    x = x * (1 - water + water * np.clip(bubbles / np.percentile(bubbles, 75), 0, 1.6))
+    x = np.tanh(drive * x / np.percentile(np.abs(x), 99))
+    x = band(x, low=110)  # deeper than this only muddies a pack
+    return x + 1.4 * band(x, 500, 2600, 1)
+
+
+def sweep(rng, start, length, f0, f1):
+    """The oar's blade through the air: noise that rises to its end."""
+    n = int(length * RATE)
+    noise = rng.standard_normal(n)
+    share = np.linspace(0, 1, n)
+    out = sum(np.clip(1 - np.abs(share * 3 - k), 0, 1) * band(noise, f / 1.5, f * 1.5) for k, f in enumerate(np.geomspace(f0, f1, 4)))
+    return np.concatenate([np.zeros(int(start * RATE)), out * share**1.5])
+
+
+def oar_knock(n):
+    return cut(wood("hit", n, [6, 3, 7, 4]))
+
+
+def oarsman_spot(n, rng):
+    """It smells the ember: water drains from the throat, then a long low groan."""
+    name = pick(["grunt_01", "monster_06", "troll_02"], n)
+    pitch = pick([0.85, 0.66, 0.68], n)
+    parts = [
+        lay(cut(f"creature_burble_{pick([2, 1, 2], n):02d}"), -7, 0, 200, 3500, 0.8, 0.12, 0.1),
+        lay(drowned(rng, name, pitch * 0.9, pitch), 0, 0.1, 90, 4500, hold=0.45, tau=0.1, rise=0.08),
+        lay(cut("creature_breath"), -12, 0.05, 400, 5000, 0.7, 0.4, 0.1, 0.05),
+    ]
+    return soften(mix(*parts), 3.4)
+
+
+def oarsman_tell(n, rng):
+    """Oar up with a creak and a filling growl to 0.42 s, then the blade comes round."""
+    name = pick(["misc_09", "grunt_01", "troll_02", "monster_06"], n)
+    pitch = pick([0.68, 0.78, 0.6, 0.62], n)
+    growl = drowned(rng, name, pitch * 0.85, pitch * 1.2, 0.5, 3.5)
+    parts = [
+        lay(oar_knock(n), -12, 0, 300, 3500, 0.8, 0.02, 0.03),
+        lay(cut(wood("squeak", n, [2, 1])), -13, 0.02, 250, 3500, 0.6 + 0.05 * n, 0.25, 0.06, 0.02),
+        shape(lay(growl, 0, 0.01, 90, 5000, hold=0.4, tau=0.03, rise=0.01), [(0, -10), (0.15, -8), (0.3, -3), (0.4, 0), (0.47, -4)]),
+        lay(sweep(rng, 0.0, 0.17, 500, 2200), -4, 0.4, hold=0.5),
+    ]
+    return soften(mix(*parts)[: int(0.57 * RATE)], 3.6)
+
+
+def oarsman_blow(n, rng):
+    """An oar's flat on a body: wet timber, a dull slap, no ring."""
+    p = rng.uniform(0.93, 1.06)
+    parts = [
+        lay(cut(wood("slam", n, [2, 3, 1, 4])), 0, 0, 90, 4500, p, 0.03, 0.045),
+        lay(oar_knock(n), -1, 0, 250, 5000, p, 0.015, 0.025),
+        lay(cut(f"splash_slime_{pick([1, 8, 4, 12], n):02d}"), -4, 0, 300, 5000, p, 0.04, 0.05),
+        lay(thump(rng, 135, 66, 0.06, 0.3), -1, 0, hold=0.15),
+        lay(cut("splash_splash_" + pick(["14", "12", "13", "02"], n)), -11, 0.03, 600, 5000, 0.9, 0.08, 0.08, 0.004),
+    ]
+    return soften(mix(*parts), 3.2)
+
+
+def oarsman_miss(n, rng):
+    """The blade digs into the ground beside him: earth and a tired creak."""
+    p = rng.uniform(0.9, 1.08)
+    parts = [
+        lay(oar_knock(n + 1), -3, 0, 150, 2200, p * 0.8, 0.012, 0.02),
+        lay(thump(rng, 150, 80, 0.03, 0.15), 0, 0, hold=0.08),
+        lay(grains(rng, 40, 0.0, 0.14, 500, 4000), -7, 0, None, None, 1, 0.03, 0.05),
+        lay(cut(wood("squeak", n, [1, 2])), -13, 0.05, 300, 3000, 0.7, 0.06, 0.05, 0.02),
+    ]
+    return soften(mix(*parts), 4.0)
+
+
+def oarsman_hurt(n, rng):
+    """Breath and water knocked out of it: short, because it plays under every hit."""
+    name = pick(["hurt_05", "grunt_03", "hurt_01", "grunt_05"], n)
+    pitch = pick([0.86, 0.95, 0.66, 0.5], n)
+    parts = [
+        lay(drowned(rng, name, pitch * 1.15, pitch * 0.8, 0.4), 0, 0, 120, 4500, hold=0.1, tau=0.05),
+        lay(cut(f"splash_slime_{pick([4, 12, 1, 8], n):02d}"), -5, 0, 400, 5000, 1.0, 0.03, 0.04),
+        lay(cut(f"creature_cough_{pick([2, 1, 3, 2], n):02d}"), -9, 0.02, 400, 4000, 0.75, 0.08, 0.05),
+    ]
+    return soften(mix(*parts), 3.8)
+
+
+def oarsman_death(n, rng):
+    """The cry sinks and drowns, bones let go, and the sea runs out of him."""
+    name = pick(["troll_02", "grunt_01", "monster_06", "misc_09"], n)
+    pitch = pick([0.78, 0.98, 0.62, 0.85], n)
+    parts = [
+        lay(drowned(rng, name, pitch * 1.25, pitch * 0.55, 0.45, 3.0), 0, 0, 100, 5000, hold=0.2, tau=0.16, rise=0.002),
+        lay(cut(pick(CRACKS, n)), -3, 0, 300, 6000, 0.95, 0.03, 0.05),
+        lay(cut(f"creature_burble_{pick([1, 2], n):02d}"), -9, 0.3, 200, 3500, 0.7, 0.4, 0.15, 0.08),
+        rattle(rng, CRACKS + CLACKS, 0.28 + 0.4 * np.sort(rng.random(7)), (-9, -18), 4, 1.1, 400, 6000, 0.02),
+        lay(cut("splash_splash_" + pick(["07", "11", "05", "07"], n)), -9, 0.42, 200, 5000, 0.7 + 0.05 * n, 0.25, 0.2, 0.02),
+        shape(gurgle(rng, 0.8, -13, 0.7), [(0, -30), (0.45, -30), (0.6, 0)]),
+    ]
+    return soften(mix(*parts), 3.4)
+
+
 MAKERS = {
     "mob_crab_step_hard": lambda n, r: crab_step(False, n, r),
     "mob_crab_step_soft": lambda n, r: crab_step(True, n, r),
@@ -396,6 +515,12 @@ MAKERS = {
     "mob_uisce_death": uisce_death,
     "mob_uisce_fall": uisce_fall,
     "mob_uisce_burst": uisce_burst,
+    "mob_oarsman_spot": oarsman_spot,
+    "mob_oarsman_tell": oarsman_tell,
+    "mob_oarsman_blow": oarsman_blow,
+    "mob_oarsman_miss": oarsman_miss,
+    "mob_oarsman_hurt": oarsman_hurt,
+    "mob_oarsman_death": oarsman_death,
 }
 
 

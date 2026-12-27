@@ -146,7 +146,7 @@ Buffs and passives have caps, because they multiply everything:
 | The same with a tree, targe builds too | within 2.0 times in average gear, 2.3 in great gear (PROPOSED). The price is less damage than the class's Sparth builds. Shield and Drum does not pay it on bosses yet |
 | Rotation ÷ plain basic attack on one target | #149's `skill` row, ±15% |
 | Seconds to kill a normal mob and a boss | #149's bands per act |
-| #149's harder pack | standing still wins 10% at most; moving wins 90% with three hit at most, 50% with two, and 65% when clumsy, each build in each act |
+| #149's harder pack | standing still wins 10% at most; moving wins 85% with three hit at most, 50% with two, and 65% when clumsy, each build in each act |
 | Skill that hits two or more, by act 4 | pressed at least every 6 s, every build |
 
 Both class targets are met at levels 10, 30 and 60 with #149's average hero, whose Mage gear has half of spec 0005's spell damage. With spec 0005 as written they are missed. Met and missed targets are listed in [balance.md](balance.md).

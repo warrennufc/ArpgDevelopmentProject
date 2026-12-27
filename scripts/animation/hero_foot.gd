@@ -256,8 +256,11 @@ func _turn_over_ground(from: Quaternion, to: Quaternion, otherwise: float) -> fl
 
 ## Where a foot points in the hero's frame, seen from above: 0 is straight ahead.
 func _heading_of(turned: Quaternion, otherwise: float) -> float:
-	var along := LocomotionMath.flat(turned * _leg.ball)
-	return LocomotionMath.yaw_of(along) if along.length() > _leg.ball.length() * 0.4 else otherwise
+	# Heel to ball, not ankle to ball: that one points straight down as the heel
+	# comes up to push off, and the foot would turn over the ground unseen.
+	var sole := _leg.ball - _leg.heel
+	var along := LocomotionMath.flat(turned * sole)
+	return LocomotionMath.yaw_of(along) if along.length() > sole.length() * 0.4 else otherwise
 
 
 ## Keeps the part of the sole that is on the floor in place while the foot rolls
@@ -280,6 +283,14 @@ func _roll_over(old_foot: Quaternion, old_toes: Quaternion, old_yaw: float) -> v
 ## How far the hips have turned away from the foot, in radians.
 func turned_from(body_yaw: float) -> float:
 	return absf(_turned(body_yaw))
+
+
+## The part of a turn of the hips that leaves this planted foot no further than
+## most from under them. A foot already past that may stay, but gets no worse.
+func limit_hips_turn(body_yaw: float, turn: float, most: float) -> float:
+	var now := _turned(body_yaw)
+	var limit := maxf(most, absf(now))
+	return now - clampf(now - turn, -limit, limit)
 
 
 ## yaw alone misleads while an old pose still fades out of the foot: what counts is

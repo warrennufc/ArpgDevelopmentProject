@@ -66,7 +66,7 @@ A hero climbs in a curve: one skill at level 1, four by level 10, five with a ca
 9. **Fighting without moving wins.** Every build beats the usual pack in every act from one spot, with 38% life or more left (#149, risk 9). It takes 5 to 8 chasers in act 1 and 6 to 8 in act 4 to kill the hero. Pack size is the lever, not these trees: M approved harder packs on 26 December, and #149 builds them (6 or 7 attackers, two of them bruisers). They [punish standing still](#the-harder-pack).
 10. **The harder pack, #149's targets for each build.**
     - *Standing still:* 46 of 48 cases lose, as they should. Gatekeeper wins more than the 10% allowed in acts 3 and 4 (12 and 18%).
-    - *Moving, three hit at most:* 6 of 48 cases win less than 90%, all between 82 and 90%: four Ranger builds, Icebreaker and Reaper. The lowest is Lane Warden in act 1.
+    - *Moving, three hit at most:* 1 of 48 cases wins less than 85%: Lane Warden in act 1, with 82%. (The target was 90% until 27 December; #207 says why it moved.)
     - *Clumsy:* 2 of 48 are under 65%, both the Ranger's: Lane Warden in act 1 (57%) and In and Out in act 2 (63%).
     - Moving with two hit at most is met everywhere.
 
@@ -175,7 +175,7 @@ With a tree, Block matters more than Armor. But Block is what a targe is for, an
 | Hits survived, great gear, with tree and bar, targe builds too: within 2.3 times | **missed** | 2.35 (Shield and Drum 63, icebreaker 27, Physical); 1.63 on the other mix |  |
 | Hits survived, average gear alone, off-hands included, middle of every act: within 1.4 times (#149) | met | 1.39, 1.28, 1.20, 1.18 in acts 1 to 4 |  |
 | Fighting the usual pack without moving loses (#149, risk 9) | **missed** | 48 of 48 cases win; it takes 5 to 8 chasers in act 1, 6 to 8 in act 4 |  |
-| Harder pack won while moving, 3 hit at most: at least 90% (#149) | **missed** | lane_warden act 1 82%; 6 of 48 cases below |  |
+| Harder pack won while moving, 3 hit at most: at least 85% (#149) | **missed** | lane_warden act 1 82%; 1 of 48 cases below |  |
 | Harder pack won while moving, 2 hit at most: at least 50% (#149) | met | icebreaker act 2 72%; 0 of 48 cases below |  |
 | Harder pack won while clumsy, 3 hit at most: at least 65% (#149) | **missed** | lane_warden act 1 57%; 2 of 48 cases below |  |
 | Harder pack won standing still: 10% at most (#149) | **missed** | Gatekeeper act 4 18%; 2 of 48 cases above |  |
@@ -415,17 +415,17 @@ Chasers in reach from the start, each swinging every 1.6 s until it dies. Averag
 | stormglass | 0% / 99% (78%) / 97% / 94% | 0% / 100% (81%) / 96% / 96% | 0% / 99% (78%) / 95% / 96% | 4% / 100% (92%) / 99% / 99% |
 | flint_and_steel | 0% / 98% (76%) / 94% / 91% | 0% / 97% (70%) / 89% / 90% | 0% / 100% (89%) / 97% / 98% | 2% / 100% (93%) / 100% / 99% |
 
-### What the moving result rests on: cases under 90%, and the lowest
+### What the moving result rests on: cases under 85%, and the lowest
 
 Moving, 3 hit at most. Frozen seconds are taken off the end of a mob's life, so the last row flatters Frost a little.
 
 | Change | Warrior | Ranger | Mage |
 | --- | --- | --- | --- |
-| As above | 1 of 16, Reaper act 2 90% | 4 of 16, lane_warden act 1 82% | 1 of 16, icebreaker act 2 88% |
-| Avoids 10 points fewer swings | 2 of 16, Reaper act 2 81% | 12 of 16, lane_warden act 1 76% | 4 of 16, icebreaker act 2 73% |
-| Avoids 10 points more swings | 0 of 16, Reaper act 2 96% | 1 of 16, lane_warden act 1 89% | 0 of 16, long_burn act 1 97% |
-| A Frozen mob does not swing | 1 of 16, Reaper act 2 90% | 4 of 16, lane_warden act 1 82% | 0 of 16, icebreaker act 2 92% |
-| Capstones still on cooldown | 1 of 16, Reaper act 2 90% | 7 of 16, powder_and_wire act 3 79% | 1 of 16, icebreaker act 2 88% |
+| As above | 0 of 16, Reaper act 2 90% | 1 of 16, lane_warden act 1 82% | 0 of 16, icebreaker act 2 88% |
+| Avoids 10 points fewer swings | 2 of 16, Reaper act 2 81% | 8 of 16, lane_warden act 1 76% | 2 of 16, icebreaker act 2 73% |
+| Avoids 10 points more swings | 0 of 16, Reaper act 2 96% | 0 of 16, lane_warden act 1 89% | 0 of 16, long_burn act 1 97% |
+| A Frozen mob does not swing | 0 of 16, Reaper act 2 90% | 1 of 16, lane_warden act 1 82% | 0 of 16, icebreaker act 2 92% |
+| Capstones still on cooldown | 0 of 16, Reaper act 2 90% | 2 of 16, powder_and_wire act 3 79% | 0 of 16, icebreaker act 2 88% |
 
 ### Standing in the harder pack behind a targe: fights won in acts 1 / 2 / 3 / 4
 

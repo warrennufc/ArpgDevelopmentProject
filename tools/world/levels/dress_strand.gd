@@ -15,6 +15,8 @@ const SAND_DRY := Color(0.47, 0.41, 0.31)
 const SAND_DUNE := Color(0.41, 0.36, 0.265)
 const MARRAM := Color(0.235, 0.225, 0.12)
 const TRACK := Color(0.3, 0.255, 0.185)
+## The climb is worn down to rotten rock and grit, pale between dark walls.
+const GRIT := Color(0.44, 0.405, 0.34)
 const WRACK := Color(0.17, 0.14, 0.07)
 const BASALT := Color(0.15, 0.15, 0.16)
 const TURF_CLEARINGS := ["tower_knoll", "machair", "herald_inlet", "clifftop"]
@@ -91,8 +93,12 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	c = c.lerp(green, turf * (0.86 + 0.14 * n1))
 	# Feet and hooves have worn the way through.
 	var worn := float(b.road[i]) * smoothstep(0.1, 0.75, float(b.road[i]) * 0.5 + n2 * 0.6)
-	c = c.lerp(TRACK.lerp(MUD, turf * 0.8), worn * (0.4 + 0.5 * turf))
-	wet = lerpf(wet, 0.62, worn * turf)
+	# Grass again on the clifftop.
+	var climb := smoothstep(1.8, 4.0, b.height[i]) * smoothstep(13.4, 11.8, b.height[i])
+	# Between the rock walls the grit has washed from side to side.
+	worn = maxf(worn, climb * smoothstep(0.2, -1.4, walk) * 0.85)
+	c = c.lerp(TRACK.lerp(MUD, turf * 0.8).lerp(GRIT, climb), worn * (0.4 + 0.5 * turf))
+	wet = lerpf(wet, lerpf(0.62, 0.3, climb), worn * turf)
 	# The strandline: a ragged band of wrack where the last tide stopped.
 	var strand := 1.0 - smoothstep(0.0, 1.2, absf(sea - (3.2 + n2 * 2.2)))
 	c = c.lerp(WRACK, strand * 0.75 * (1.0 - turf))

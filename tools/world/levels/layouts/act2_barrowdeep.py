@@ -340,9 +340,9 @@ z = {
     # [x, y, height above floor, cone degrees, energy, shape] ("open" is a fallen
     # roof, "crack" a split in it).
     "daylight": [
-        [90, 116, 9, 42, 5.5, "open"], [157, 211, 13, 48, 6.5, "open"],
-        [70, 166, 9, 42, 14.0, "crack"], [104, 249, 12, 44, 13.0, "crack"],
-        [139, 317, 9, 42, 13.0, "crack"],
+        [90, 116, 9, 42, 5.5, "open"], [157, 211, 13, 48, 4.8, "open"],
+        [70, 166, 9, 42, 7.5, "crack"], [104, 249, 12, 44, 8.5, "crack"],
+        [139, 317, 9, 42, 7.0, "crack"],
     ],
     "lights": [
         {"pos": [130, 84], "height": 0.6, "color": [1.0, 0.5, 0.2], "energy": 2.2, "range": 10,
@@ -351,7 +351,7 @@ z = {
          "why": "the hold's fire basket in the muster hall"},
         {"pos": [88.4, 166.1], "height": 1.85, "color": [1.0, 0.62, 0.3], "energy": 3.8, "range": 15,
          "why": "a caged light by the constable's guard"},
-        {"pos": [138, 184.2], "height": 1.85, "color": [1.0, 0.62, 0.3], "energy": 3.8, "range": 14,
+        {"pos": [138, 184.2], "height": 1.85, "color": [1.0, 0.62, 0.3], "energy": 4.4, "range": 14,
          "why": "the last caged light before the squeeze"},
         {"pos": [111.4, 181.6], "height": 1.85, "color": [1.0, 0.62, 0.3], "energy": 4.4, "range": 17,
          "why": "a stolen light caged among the biers"},
@@ -363,7 +363,7 @@ z = {
          "why": "a caged light on the south shore"},
         {"pos": [94.4, 252.6], "height": 1.85, "color": [1.0, 0.62, 0.3], "energy": 4.4, "range": 17,
          "why": "a caged light on the north shore"},
-        {"pos": [67.2, 268.1], "height": 1.85, "color": [1.0, 0.62, 0.3], "energy": 4.1, "range": 16,
+        {"pos": [67.2, 268.1], "height": 1.85, "color": [1.0, 0.62, 0.3], "energy": 2.4, "range": 16,
          "why": "a caged light on the flowstone stair"},
         {"pos": [72, 306], "height": 1.6, "color": [1.0, 0.62, 0.3], "energy": 3.6, "range": 15,
          "why": "the last live cage on the west rack"},

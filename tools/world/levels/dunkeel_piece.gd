@@ -59,6 +59,7 @@ func vary(col: Color, amount := 0.2) -> Color:
 func begin(pos: Array, face: Array, level: Variant = null) -> void:
 	st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_uv(Vector2.ZERO)  # boulder() uses it; see hold_stone.gdshader
 	fire = SurfaceTool.new()
 	fire.begin(Mesh.PRIMITIVE_TRIANGLES)
 	lit = false
@@ -137,8 +138,28 @@ func boulder(c: Vector3, r: Vector3, col: Color) -> void:
 	for i in range(7):
 		for j in range(12):
 			var mid: Vector3 = (ring[i][j] + ring[i + 1][j + 1]) * 0.5
-			KIT.tri(st, ring[i][j], ring[i][j + 1], ring[i + 1][j + 1], col, mid - c)
-			KIT.tri(st, ring[i][j], ring[i + 1][j + 1], ring[i + 1][j], col, mid - c)
+			_worn(ring[i][j], ring[i][j + 1], ring[i + 1][j + 1], col, c, mid - c)
+			_worn(ring[i][j], ring[i + 1][j + 1], ring[i + 1][j], col, c, mid - c)
+	st.set_uv(Vector2.ZERO)
+
+
+## One face of a boulder round `c`: half flat, half rounded off, and the snow on it
+## follows the round stone, not the face.
+func _worn(p: Vector3, q: Vector3, r: Vector3, col: Color, c: Vector3, out: Vector3) -> void:
+	var face := (q - p).cross(r - p)
+	if face.length_squared() < 1e-10:
+		return
+	var order := [p, r, q]
+	if face.dot(out) < 0.0:
+		face = -face
+		order = [p, q, r]
+	face = face.normalized()
+	st.set_color(col)
+	for v: Vector3 in order:
+		var radial := (v - c).normalized()
+		st.set_normal(face.lerp(radial, 0.5).normalized())
+		st.set_uv(Vector2(1.8 + clampf(radial.y, 0.0, 1.0), 0.0))
+		st.add_vertex(v)
 
 
 # --- parts --------------------------------------------------------------------

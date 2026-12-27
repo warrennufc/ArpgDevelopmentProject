@@ -1,5 +1,5 @@
 {
-  "built_sha256": "f37f38e812a608dc7ca78f33b9b193d399036a8d5d91d62ce05f845265f0636d",
+  "built_sha256": "f341eb4c47bc2a4b1765358efc68877f352ff96cf29887a4f3f146788b03f580",
   "layout_sha256": "19e3ef604b50e4eb8b692aa44fdd29fc41b65be3e15a504b69bb08ea5162496a",
   "shots": {
     "alms_court": {
@@ -27,52 +27,52 @@
       "triangles": 900191
     },
     "choir": {
-      "camera": 523263,
+      "camera": 523247,
       "draw_calls": 516,
       "shadows": 267291,
-      "triangles": 790554
+      "triangles": 790538
     },
     "church_door": {
-      "camera": 457667,
+      "camera": 457651,
       "draw_calls": 405,
       "shadows": 182490,
-      "triangles": 640157
+      "triangles": 640141
     },
     "cloister_east": {
-      "camera": 463565,
+      "camera": 463549,
       "draw_calls": 449,
-      "shadows": 280298,
-      "triangles": 743863
+      "shadows": 278838,
+      "triangles": 742387
     },
     "cloister_north": {
-      "camera": 478277,
+      "camera": 478259,
       "draw_calls": 435,
-      "shadows": 242160,
-      "triangles": 720437
+      "shadows": 240700,
+      "triangles": 718959
     },
     "cloister_south": {
-      "camera": 495505,
+      "camera": 495489,
       "draw_calls": 507,
       "shadows": 295326,
-      "triangles": 790831
+      "triangles": 790815
     },
     "cloister_west": {
-      "camera": 456713,
+      "camera": 456695,
       "draw_calls": 420,
       "shadows": 214550,
-      "triangles": 671263
+      "triangles": 671245
     },
     "garden_east": {
-      "camera": 535545,
+      "camera": 535543,
       "draw_calls": 413,
       "shadows": 200673,
-      "triangles": 736218
+      "triangles": 736216
     },
     "garden_west": {
-      "camera": 504618,
+      "camera": 504600,
       "draw_calls": 446,
-      "shadows": 277703,
-      "triangles": 782321
+      "shadows": 276243,
+      "triangles": 780843
     },
     "graves_east": {
       "camera": 501166,
@@ -93,10 +93,10 @@
       "triangles": 675791
     },
     "nave_west": {
-      "camera": 445554,
+      "camera": 445538,
       "draw_calls": 451,
       "shadows": 219420,
-      "triangles": 664974
+      "triangles": 664958
     },
     "pond_shore": {
       "camera": 462678,
@@ -129,10 +129,10 @@
       "triangles": 729488
     },
     "warming_house": {
-      "camera": 455017,
+      "camera": 453539,
       "draw_calls": 443,
-      "shadows": 269014,
-      "triangles": 724031
+      "shadows": 264634,
+      "triangles": 718173
     }
   },
   "worst": "thorn_gate",

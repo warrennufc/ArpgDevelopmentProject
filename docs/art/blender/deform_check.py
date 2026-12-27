@@ -33,11 +33,11 @@ JOINTS = {}
 for s in ("Left", "Right"):
     JOINTS[s + "Shoulder"] = (
         ((s + "Shoulder", "head"), (s + "UpperArm", "head"), (s + "UpperArm", "tail")),
-        (s + "Shoulder", s + "UpperArm"),
+        (s + "Shoulder", s + "UpperArm", s + "ShoulderHalf", s + "ArmUnrolled", s + "ArmHalfRolled"),
     )
     JOINTS[s + "Elbow"] = (
         ((s + "UpperArm", "head"), (s + "LowerArm", "head"), (s + "LowerArm", "tail")),
-        (s + "UpperArm", s + "LowerArm", s + "ElbowHalf"),
+        (s + "UpperArm", s + "LowerArm", s + "ElbowHalf", s + "ArmUnrolled", s + "ArmHalfRolled"),
     )
     JOINTS[s + "Wrist"] = (
         ((s + "LowerArm", "head"), (s + "Hand", "head"), (s + "Hand", "tail")),
@@ -93,21 +93,30 @@ def surface(objs, dg):
     return np.concatenate([world_coords(o, dg)[0] for o in objs])
 
 
-def signed_side(points, bvhs):
-    """Signed distance to the nearest garment along its normal, and the gap."""
-    side = np.full(len(points), 1e3)
-    gap = np.full(len(points), 1e3)
-    for i, p in enumerate(points):
-        best = None
-        for bvh in bvhs:
-            hit = bvh.find_nearest(Vector(p))
-            if hit[0] is not None and (best is None or hit[3] < best[3]):
-                best = hit
-        if best is not None:
-            loc, nrm, _, d = best
-            side[i] = (Vector(p) - loc).dot(nrm)
-            gap[i] = d
-    return side, gap
+def cloth_gaps(points, normals, bvhs, reach=0.05):
+    """How far each skin point is from cloth, straight outward and straight inward (inf: none within reach)."""
+    gaps = []
+    for sign in (1.0, -1.0):
+        gap = np.full(len(points), np.inf)
+        for i, (p, n) in enumerate(zip(points, normals)):
+            for bvh in bvhs:
+                hit = bvh.ray_cast(Vector(p), Vector(n * sign), reach)
+                if hit[0] is not None:
+                    gap[i] = min(gap[i], hit[3])
+        gaps.append(gap)
+    return gaps
+
+
+def skin_normals(co, faces):
+    """Smooth normals of the skin, also across the seams where a glb splits vertices."""
+    _, place = np.unique(np.round(co, 6), axis=0, return_inverse=True)
+    place = place.ravel()
+    n = np.cross(co[faces[:, 1]] - co[faces[:, 0]], co[faces[:, 2]] - co[faces[:, 0]])
+    total = np.zeros((place.max() + 1, 3))
+    for k in range(3):
+        np.add.at(total, place[faces[:, k]], n)
+    total /= np.maximum(np.linalg.norm(total, axis=1, keepdims=True), 1e-12)
+    return total[place]
 
 
 def set_frame(rig, action, frame):
@@ -131,13 +140,17 @@ def measure(path, step):
     rest_s = surface(surf, dg)
     rest, _ = world_coords(body, dg)
     rest_g = [world_coords(g, dg)[1] for g in garments]
-    rest_side, rest_gap = signed_side(rest, rest_g)
+    body.data.calc_loop_triangles()
+    faces = np.array([t.vertices for t in body.data.loop_triangles])
+    rest_out, _ = cloth_gaps(rest, skin_normals(rest, faces), rest_g)
     rest_j, masks = {}, {}
     for name, (spec, bones) in JOINTS.items():
         rest_j[name] = joint_points(rig, spec)
         masks[name] = dm.ring_mask(rest_s, *rest_j[name], group_weights(surf, bones))
+        if not masks[name].any():  # an empty ring would read as a perfect joint
+            raise SystemExit("no skin found round %s: weights on a bone that JOINTS doesn't list?" % name)
     rig.data.pose_position = "POSE"
-    covered = (rest_side < 0) & (rest_gap <= 0.025)
+    covered = rest_out <= 0.025
     report = []
     for act in bpy.data.actions:
         if act.name.startswith("grip_"):
@@ -161,8 +174,8 @@ def measure(path, step):
             if covered.any():
                 bvhs = [world_coords(g, dg)[1] for g in garments]
                 sub = np.flatnonzero(covered)
-                side, _ = signed_side(posed[sub], bvhs)
-                poke = dm.poke_mask(rest_side[sub], side, rest_gap[sub])
+                out, behind = cloth_gaps(posed[sub], skin_normals(posed, faces)[sub], bvhs)
+                poke = dm.poke_mask(rest_out[sub], out, behind)
                 row["poke"] = int(poke.sum())
                 row["poke_idx"] = sub[poke].tolist()
             report.append(row)

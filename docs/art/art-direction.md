@@ -162,7 +162,7 @@ The three peoples must be told apart by silhouette alone (see the silhouette tes
 | --- | --- | --- | --- | --- |
 | Warrior | Gallowglass | Wide and top-heavy: mail shirt over a padded coat, heavy shoulders, long two-handed axe (the mock-up still shows a hammer) | Iron, rust, fur brown, grey skin | Mass |
 | Ranger | Kern | Tall and cloaked: long fringed wool mantle, hood, bow across the back | Sea-green, sailcloth, leather | Vertical cloak plus bow arc |
-| Wizard | Solasi | Narrow and upright: pale robe, dark wraps, staff raised above the head | Pale robe, dark wraps, blue-violet knotwork glyph-scars | Staff line plus glowing forearms |
+| Mage | Solasi | Narrow and upright: pale robe, dark wraps, staff raised above the head | Pale robe, dark wraps, blue-violet knotwork glyph-scars | Staff line plus glowing forearms |
 
 - **All three carry the same ember at the chest**: a small orange core that also casts the player's light. It is the player's identity in every scene.
 - **Enemies (the Sluagh)** are hunched and horizontal, the opposite of the upright player: long arms, bone spines, green eyes. Revenants in Rathsolas are tall dark armour with green eye slits, spear upright.
@@ -178,7 +178,7 @@ The three peoples must be told apart by silhouette alone (see the silhouette tes
 | Enemy | Green ring under the feet only while in combat or targeted; green eyes always. |
 | Player attacks | Warm arcs and trails (flame gold), fast, gone within 0.2 s. |
 | Enemy telegraphs | Red ground decals: an outline that appears at wind-up and a fill that grows to the edge at the moment of impact. |
-| Hits | White and gold spark burst, plus hit-stop and knockback from Gameplay. Crits use a bigger burst and a gold number. |
+| Hits | White and gold spark burst, plus flinch and knockback from Gameplay (0 ms hit-stop, M 2026-12-18). Crits use a bigger burst and a gold number. |
 | Damage numbers | White normal, gold for crits, with a dark outline so they read on white floor and black ground. |
 | Loot | Short rarity-coloured beam plus a label in the same colour. |
 
