@@ -31,7 +31,7 @@ M (Studio Director: vision, final calls, merges)
 
 1. **Read the room.** The quality bar, M's priority order, project direction in [README.md](README.md) and the open PR queue.
 2. **Set direction.** Keep one short direction note each (`docs/production/direction/game.md`, `docs/production/direction/technical.md`) that says what "good" means for the current priority, with references. Departments cite it in their PRs.
-3. **Review.** Every PR in their area that has `QA sign-off: pass` gets one director comment that starts with exactly `Game Director: aligned`, `Game Director: changes needed`, `Technical Director: aligned` or `Technical Director: changes needed`, followed by numbered reasons. A PR is ready for M only after QA's pass and the director verdict(s) for its area.
+3. **Review.** Every PR in their area that has `QA sign-off: pass` gets one director comment that starts with exactly `Game Director: aligned`, `Game Director: changes needed`, `Technical Director: aligned` or `Technical Director: changes needed`, followed by numbered reasons. A PR is ready for M only after QA's pass and the director verdict(s) for its area. While the director agents are switched off, QA's pass (with `Security review: pass`) is enough, so no PR is held waiting for a verdict that can't come.
 4. **Triage the queue.** Name which open PRs are closest to M's priority order, which are stale or superseded, and which should be folded together, in a comment on the Producer's digest issue. Fewer, better PRs.
 5. **Escalate.** One question to M at a time, in the director's project thread, with a recommended option. Then carry on with that option.
 
