@@ -339,9 +339,9 @@ How to read them: if the "quick" and simulated columns drift apart, whole hits a
 
 ## Edge cases
 
-- The simulated hero never moves, uses the class dodge, blocks, or gains life on hit. Real players do better. The one exception is the "Moves" and "Clumsy" columns of the harder-pack table; their avoid rates are an ASSUMPTION until playtests count them, and range is not modelled. A scripted average player in the real game, with the chaser of spec 0007 and the axe, avoids more than assumed: 74% of the blows of three chasers and 87% of seven, with a Dash. So the assumption is on the careful side for ordinary swings; slams were not counted.
+- The simulated hero never moves, uses the class dodge, blocks, or gains life on hit. Real players do better. The one exception is the "Moves" and "Clumsy" columns of the harder-pack table; their avoid rates are an ASSUMPTION until playtests count them, and range is not modelled. A scripted average player in the real game, with the chaser of spec 0007 and the axe, avoids more than assumed: about 75% of the blows of three chasers and 87% of seven, with a dodge. So the assumption is on the careful side for ordinary swings; slams were not counted.
 - Every attacker here is always in reach. In today's build only 4 or 5 of 7 chasers get there; spec 0007's rule 5 fixes that.
-- Mobs here keep swinging while they are being hit. The game does the same since #210 (**a wind-up holds its ground**, spec 0002): a hero who holds attack still takes about 81% of the blows. They also assume one swing per attack time, which spec 0002's rule "Moving never makes him attack faster" keeps true.
+- Mobs here keep swinging while they are being hit. The game does the same since #210 (**a wind-up holds its ground**, spec 0002 with PR #219): a hero who holds attack still takes about 81% of the blows. They also assume one swing per attack time, which spec 0002's rule "Moving never makes him attack faster" keeps true.
 - Skills are modelled as stronger basic attacks. Real skills come in bursts, so openers will feel faster.
 - Every class deals Physical damage here, as in the Alpha. Bosses take 85% of every damage type, so a staff that deals Fire later kills them just as fast.
 - Damage over time, Shock and Wither have formulas and tests but are not in the fight tables.
