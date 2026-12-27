@@ -93,7 +93,7 @@ The top of the head then moves 10-16 cm instead of 32-37 cm, 2-5 cm of it on the
 
 ### Which hits show what (PROPOSED by Design)
 
-From Design's spec check on PR 158. The component doesn't enforce these; whoever hooks it up does, until spec #24 (hit feedback) takes them over.
+From Design's spec check on PR 158. The component doesn't enforce these; whoever hooks it up does, and [spec 0008](../design/specs/0008-hit-feedback-and-deaths.md) has since taken them over: where the two differ, the spec wins.
 
 - **Heavy** hits are the ones that ignore Dodge in the fundamentals (PR 149): bruiser slams and boss heavies. Everything else is light. Damage over time and dodged hits play nothing.
 - **A stagger never takes control** (spec 0003 section 3). Play it only when the hero is idle: no attack, skill or dodge running, and no move or attack key held. Otherwise a heavy hit plays the flinch. Any press during a stagger calls `cancel_stagger()` on that tick.

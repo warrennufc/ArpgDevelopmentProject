@@ -87,7 +87,7 @@ M wants melee to "engage up close, with skills bringing you to the mobs". Every 
 - **Enemy tells.** A mob attack that can take more than 15% of the hero's life has a windup of at least 0.5 s with a visible pose and a sound. A boss attack that can take more than 30% has at least 0.8 s and a ground marker that shows its exact area. A dodge pressed when the tell starts must always be in time.
 - **Hits on mobs always read.** Every hit makes a normal mob flinch visibly (#24). The flinch is visual only: it never interrupts the mob's attack unless a Stagger or Stun status says so (#22) or a Warrior's Leap lands beside it (spec 0006).
 - **Kills feel big.** Overkill hits throw the body or burst it (approved gore direction). Diablo 3's designers note that exaggerated deaths were a big part of why its combat felt satisfying.
-- **Screen shake has a budget.** Shake only on heavy hits, the Leap landing and boss slams. Each shake is at most 6 px and dies out in 0.15 s, and overlapping shakes never add up past 8 px. The hero never shakes the screen with light attacks.
+- **Screen shake has a budget.** Shake only on the events that have a kick in the hit feedback table (spec 0008): heavy hits, Stagger, Shatter, Overload, the Leap landing, big hits on the hero, and boss slams. Each shake is at most 6 px (Shatter alone 8 px, from the approved doc) and dies out in 0.15 s, and overlapping shakes never add up past 8 px. The hero never shakes the screen with light attacks.
 - **The hero is always visible.** When a wall or tree hides the hero, an outline shows through.
 
 ### 8. The world reacts (World & Levels, Art, Audio)
@@ -136,7 +136,7 @@ All values go in one `CombatFeel` resource in `data/` (or project settings where
 | `recovery_blend_out` | 0.08 s | `CombatFeel` (used by spec 0002) |
 | Mob tell (> 15% life) | ≥ 0.5 s | Mob specs |
 | Boss tell (> 30% life) | ≥ 0.8 s plus ground marker | Boss specs |
-| `shake_max_px` / `shake_stack_cap_px` / `shake_decay` | 6 px / 8 px / 0.15 s | `CombatFeel` (used by #24) |
+| `shake_max_px` / `shake_stack_cap_px` / `shake_decay` | 6 px (Shatter 8 px) / 8 px / 0.15 s | `CombatFeel` (used by spec 0008) |
 | `foot_slide_max` (idles) | 0.01 m spread of a planted foot over one stance, and 0.01 m per 0.1 s for sudden jumps | Owned by the animation tools: `DRIFT_DISTANCE` and `POP_DISTANCE` in `tools/animation/motion_metrics.py` (PR 84). This row quotes them and is updated when the tool changes |
 | `foot_slide_max` (walk and run) | 0.05 m per step. PLACEHOLDER (#89) until the animation tools assert a locomotion limit; then this row quotes it | Animation tools |
 | `steam_puff_time` | 2.0 s | `CombatFeel` (section 8) |

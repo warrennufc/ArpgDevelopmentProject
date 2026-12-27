@@ -1,0 +1,90 @@
+{
+  "spec": "docs/design/specs/0008-hit-feedback-and-deaths.md",
+  "note": "Design owns every number. Sizes are pixels at 1080p, metres and seconds. There is no hit-stop column on purpose: it is 0 ms on every hit (M, 2026-12-18). flash is the strength (alpha) of a white layer over the body; push_m is before the role's share; mark_m is the radius of the stain on the ground.",
+  "weights": {
+    "light": {"flash": 0.16, "flash_seconds": 0.06, "push_m": 0.2, "kick_px": 0.0, "kick_seconds": 0.12, "particles": 8, "dust": 0, "mark_m": 0.0, "sound": "weapon"},
+    "medium": {"flash": 0.28, "flash_seconds": 0.06, "push_m": 0.5, "kick_px": 0.0, "kick_seconds": 0.12, "particles": 13, "dust": 0, "mark_m": 0.0, "sound": "weapon"},
+    "heavy": {"flash": 0.45, "flash_seconds": 0.06, "push_m": 1.0, "kick_px": 4.0, "kick_seconds": 0.12, "particles": 18, "dust": 8, "mark_m": 0.25, "sound": "weapon"}
+  },
+  "crit": {"push_multiplier": 1.5, "kick_px_if_heavy": 6.0, "extra_particles": 8, "edge_seconds": 0.04, "edge_color": "#FFDB4D", "mark_m": 0.25, "number_scale": 1.5, "sound": "hit_crit"},
+  "events": {
+    "kill": {"flash": 0.0, "flash_seconds": 0.06, "push_m": 0.0, "kick_px": 0.0, "kick_seconds": 0.12, "particles": 0, "dust": 0, "mark_m": 0.6, "sound": "death"},
+    "stagger": {"flash": 0.45, "flash_seconds": 0.06, "push_m": 1.0, "kick_px": 2.0, "kick_seconds": 0.12, "particles": 0, "dust": 12, "mark_m": 0.0, "sound": "status_stagger"},
+    "freeze": {"flash": 0.28, "flash_seconds": 0.15, "push_m": 0.0, "kick_px": 0.0, "kick_seconds": 0.12, "particles": 12, "dust": 0, "mark_m": 0.0, "sound": "status_freeze", "flash_color": "#BFEAFF"},
+    "shatter": {"flash": 0.45, "flash_seconds": 0.06, "push_m": 0.0, "kick_px": 8.0, "kick_seconds": 0.12, "particles": 40, "dust": 0, "mark_m": 0.6, "sound": "status_shatter", "flash_color": "#CCF2FF"},
+    "overload": {"flash": 0.45, "flash_seconds": 0.033, "push_m": 1.5, "kick_px": 6.0, "kick_seconds": 0.12, "particles": 40, "dust": 0, "mark_m": 0.8, "sound": "status_overload", "flash_color": "#E6D9FF", "pulses": 2, "area_m": 3.0},
+    "ignite_spread": {"flash": 0.28, "flash_seconds": 0.06, "push_m": 0.0, "kick_px": 0.0, "kick_seconds": 0.12, "particles": 10, "dust": 0, "mark_m": 0.0, "sound": "status_ignite", "flash_color": "#FF731F"},
+    "dot_tick": {"flash": 0.0, "flash_seconds": 0.06, "push_m": 0.0, "kick_px": 0.0, "kick_seconds": 0.12, "particles": 0, "dust": 0, "mark_m": 0.0, "sound": "", "number_scale": 0.7},
+    "leap_land": {"flash": 0.0, "flash_seconds": 0.06, "push_m": 1.0, "kick_px": 5.0, "kick_seconds": 0.12, "particles": 0, "dust": 24, "mark_m": 1.3, "sound": "dodge_leap_land", "mark_seconds": 2.0, "area_m": 1.8},
+    "boss_slam": {"flash": 0.0, "flash_seconds": 0.06, "push_m": 0.0, "kick_px": 6.0, "kick_seconds": 0.12, "particles": 0, "dust": 24, "mark_m": 0.0, "sound": "blow"},
+    "overkill": {"flash": 0.0, "flash_seconds": 0.06, "push_m": 0.0, "kick_px": 0.0, "kick_seconds": 0.12, "particles": 40, "dust": 0, "mark_m": 0.9, "sound": "burst"},
+    "dash": {"flash": 0.0, "flash_seconds": 0.06, "push_m": 0.0, "kick_px": 0.0, "kick_seconds": 0.12, "particles": 0, "dust": 10, "mark_m": 0.0, "sound": "dodge_dash_rush"},
+    "blink_out": {"flash": 0.28, "flash_seconds": 0.15, "push_m": 0.0, "kick_px": 0.0, "kick_seconds": 0.12, "particles": 30, "dust": 0, "mark_m": 0.0, "sound": "dodge_blink_out", "flash_color": "#99CCFF"},
+    "blink_in": {"flash": 0.28, "flash_seconds": 0.15, "push_m": 0.0, "kick_px": 0.0, "kick_seconds": 0.12, "particles": 30, "dust": 0, "mark_m": 0.0, "sound": "dodge_blink_in", "flash_color": "#99CCFF"}
+  },
+  "states": {
+    "momentum_full": {"look": "embers trail the swing, the weapon glows ember orange", "from_stacks": 5, "particles_per_second": 20},
+    "steady_aim_full": {"look": "the string glints, a thin light line along the aim", "line_seconds": 0.15, "line_width_m": 0.03}
+  },
+  "hero_hits": {
+    "small": {"edge": 0.3, "edge_seconds": 0.15, "kick_px": 0.0, "push_m": 0.0, "blood": 0, "reaction": "flinch", "sound": "flinch"},
+    "big": {"edge": 0.55, "edge_seconds": 0.15, "kick_px": 3.0, "push_m": 0.0, "blood": 8, "reaction": "stagger_if_idle", "sound": "stagger"},
+    "dodged": {"edge": 0.0, "edge_seconds": 0.0, "kick_px": 0.0, "push_m": 0.0, "blood": 0, "reaction": "none", "sound": "hero_dodged"},
+    "killed": {"edge": 0.55, "edge_seconds": 0.15, "kick_px": 3.0, "push_m": 0.0, "blood": 8, "reaction": "death", "sound": "death"},
+    "blocked": {"edge": 0.0, "edge_seconds": 0.0, "kick_px": 0.0, "push_m": 0.0, "blood": 0, "reaction": "none", "sound": "hero_blocked", "sparks": 10},
+    "barrier": {"edge": 0.3, "edge_seconds": 0.15, "edge_color": "#7FB2E6", "kick_px": 0.0, "push_m": 0.0, "blood": 0, "reaction": "flinch", "sound": "hero_barrier"},
+    "dot": {"edge": 0.0, "edge_seconds": 0.0, "kick_px": 0.0, "push_m": 0.0, "blood": 0, "reaction": "none", "sound": ""},
+    "order": ["untouchable", "dodged", "killed", "blocked", "barrier", "dot", "big", "small"],
+    "big_from_max_life_share": 0.15,
+    "heavy_is_always_big": true,
+    "flinch_gap_seconds": 0.8,
+    "edge_gap_seconds": 0.34
+  },
+  "roles": {
+    "normal": {"push_share": 1.0, "light": "flinch", "medium": "flinch", "heavy": "flinch", "rock_degrees": 20, "rock_degrees_in_windup": 10},
+    "bruiser": {"push_share": 0.0, "light": "click", "medium": "click", "heavy": "flinch", "rock_degrees": 0, "rock_degrees_in_windup": 0},
+    "elite": {"push_share": 0.0, "light": "none", "medium": "none", "heavy": "none", "rock_degrees": 0, "rock_degrees_in_windup": 0, "stagger_life_share": 0.25, "stagger_recover_share_per_second": 0.02},
+    "boss": {"push_share": 0.0, "light": "none", "medium": "none", "heavy": "none", "rock_degrees": 0, "rock_degrees_in_windup": 0, "stagger_life_share": 0.25, "stagger_recover_share_per_second": 0.02}
+  },
+  "overkill": {"life_share": 0.5, "core_skill_or_capstone": true},
+  "deaths": {
+    "physical": {
+      "normal": {"look": "thrown back along the blow, collapses", "throw_share": 1.5, "down_seconds": 0.6, "sound": "death"},
+      "overkill": {"look": "bursts into bone and ash; a heavy blade splits it", "throw_share": 2.0, "down_seconds": 0.1, "sound": "burst_physical"}
+    },
+    "fire": {
+      "normal": {"look": "staggers half a step, burns to a black husk that crumbles", "throw_share": 0.5, "down_seconds": 0.8, "sound": "death"},
+      "overkill": {"look": "bursts into embers and falling ash", "throw_share": 1.5, "down_seconds": 0.1, "sound": "burst_fire"}
+    },
+    "frost": {
+      "normal": {"look": "freezes in its pose, topples, cracks", "throw_share": 0.0, "down_seconds": 0.8, "sound": "death"},
+      "overkill": {"look": "shatters into ice, as the Shatter event", "throw_share": 3.0, "down_seconds": 0.1, "sound": "burst_frost"}
+    },
+    "lightning": {
+      "normal": {"look": "one hard spasm, drops smoking", "throw_share": 0.5, "down_seconds": 0.7, "sound": "death"},
+      "overkill": {"look": "thrown up in a spray of sparks", "throw_share": 2.0, "down_seconds": 0.15, "sound": "burst_lightning"}
+    },
+    "chaos": {
+      "normal": {"look": "withers and sinks into a dark stain", "throw_share": 0.0, "down_seconds": 0.8, "sound": "death"},
+      "overkill": {"look": "dissolves into a dark purple cloud of flies", "throw_share": 0.0, "down_seconds": 0.15, "sound": "burst_chaos"}
+    }
+  },
+  "materials": {
+    "sluagh": {"spray": "ichor", "chips": "bone", "bursts": true, "crow_chance": 0.25, "crow_chance_overkill": 1.0, "crows": [2, 3]},
+    "wildlife": {"spray": "ichor", "chips": "shell or hide", "bursts": false, "crow_chance": 0.0},
+    "folklore": {"spray": "its element", "chips": "its element", "bursts": true, "crow_chance": 0.0},
+    "person": {"spray": "blood", "chips": "", "bursts": false, "crow_chance": 0.0},
+    "dummy": {"spray": "straw", "chips": "wood", "bursts": false, "crow_chance": 0.0}
+  },
+  "colors": {"ichor": "#141018", "blood": "#5E0B12"},
+  "limits": {"full_bursts_per_tick": 4, "rest_particle_share": 0.5, "kicks_per_tick": 1, "kick_stack_px": 8.0, "particles_max": 420, "particle_seconds": 0.4, "mark_seconds": 8.0, "mark_fade_seconds": 0.8, "marks_max": 30, "weapon_marks_per_tick": 1, "crows_max": 6, "body_seconds": 1.5, "crumble_seconds": 0.5, "throw_seconds": 0.4},
+  "settings": {
+    "gore": {
+      "full": {"bursts": true, "marks": true, "spray": true, "crows": true},
+      "reduced": {"bursts": false, "marks": false, "spray": true, "crows": true},
+      "off": {"bursts": false, "marks": false, "spray": false, "crows": false}
+    },
+    "flashing_reduced": {"flash_max": 0.16, "pulses_max": 1, "hero_edge_share": 0.5}
+  },
+  "missing_sounds": ["status_stagger", "status_freeze", "status_shatter", "status_overload", "status_ignite", "hero_dodged", "hero_blocked", "hero_barrier", "burst_physical", "burst_fire", "burst_frost", "burst_lightning", "burst_chaos"]
+}
