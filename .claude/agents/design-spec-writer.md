@@ -9,7 +9,7 @@ You are a sub-agent of the Design agent on Emberfall, a Godot 4.8 / GDScript iso
 Write `docs/design/specs/NNNN-short-title.md` (next free number) with these headings, one page at most:
 
 - **Goal:** what the player does or feels, in one or two sentences.
-- **Feel:** timings, responsiveness and feedback that make it satisfying (for combat: wind-up, active and recovery frames, hit-stop, knockback, sound and VFX cues).
+- **Feel:** timings, responsiveness and feedback that make it satisfying (for combat: wind-up, active and recovery frames, 0 ms hit-stop, flinch, knockback, sound and VFX cues).
 - **Rules:** the mechanics, including edge cases.
 - **Numbers:** every tunable value with a starting number and its unit, to live in `data/` or `@export` variables.
 - **Out of scope:** what this spec does not cover.

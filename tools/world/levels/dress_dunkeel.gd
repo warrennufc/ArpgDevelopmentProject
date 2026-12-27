@@ -2,12 +2,13 @@ extends "res://tools/world/levels/dress_mountain.gd"
 ## Dresser for Dunkeel, the Act 2 town (World & Levels tool, not shipped): a
 ## ledge in a mountain crack, cliff behind and gorge in front. It keeps Slieve
 ## Morne's snowfall and smoke and brings its own ground, rock (dunkeel_rock.gd),
-## buildings (dunkeel_buildings.gd), timberwork and clutter (dunkeel_yard.gd),
+## buildings (dunkeel_buildings.gd), timberwork and clutter (dunkeel_yard.gd,
+## dunkeel_mine.gd),
 ## lamps (dunkeel_light.gd) and stand-in people (hospice_folk.gd, shared).
 ## Concept pack: docs/art/inspiration/2026-12-26-act2-dunkeel. Original work.
 
 const BUILDINGS := preload("res://tools/world/levels/dunkeel_buildings.gd")
-const YARD := preload("res://tools/world/levels/dunkeel_yard.gd")
+const YARD := preload("res://tools/world/levels/dunkeel_mine.gd")
 const CRACK := preload("res://tools/world/levels/dunkeel_rock.gd")
 const LIGHT := preload("res://tools/world/levels/dunkeel_light.gd")
 const FOLK := preload("res://tools/world/levels/hospice_folk.gd")
@@ -70,9 +71,9 @@ func terrain_shader() -> Shader:
 ## soot, a wet.
 func terrain_color(builder: Object, x: int, y: int) -> Color:
 	_find_axes(builder)
-	var walk: float = b.sd_walk[b.idx(x, y)]
 	var n: float = b.noise2.get_noise_2d(x, y)
 	var at := to_ledge(x, y)
+	var walk := _walk_or_road(x, y, at)
 	var snow := smoothstep(-1.9, 0.9, walk + n * 1.6)
 	var slush := 1.0 - smoothstep(0.4, 2.6, absf(walk + 1.3 + n))
 	var wet := smoothstep(-0.6, -2.4, walk) * (0.5 + 0.5 * n)
@@ -104,18 +105,42 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 		var to := (Vector2(c["face"][0], c["face"][1]) - pos).normalized()
 		var door := pos + to * (float(c["size"][1]) * 0.5 + 1.0)
 		snow *= smoothstep(0.8, 2.8, door.distance_to(Vector2(x, y)) + n)
+	var gate := smoothstep(1.9, 1.1, absf(at.x - 11.0) + n * 0.5)
+	gate *= smoothstep(4.0, 6.0, at.y) * smoothstep(15.0, 13.5, at.y)
+	# In the passage it is trampled to thin snow and slush: he stands there in the
+	# drums' shade by a lamp, and bare flags were as dark as he is.
+	snow = lerpf(snow, 0.56, gate)
+	slush = maxf(slush, gate)
+	wet *= 1.0 - gate
 	return Color(snow, clampf(slush, 0.0, 1.0), dust, clampf(wet, 0.0, 1.0))
 
 
-## x: paving.
+## x: paving, y: the way people walk, spread with crushed spar (#214: he must
+## stand out against the ground wherever he can walk).
 func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
 	_find_axes(builder)
 	var at := to_ledge(x, y)
+	var way := smoothstep(0.5, -1.0, _walk_or_road(x, y, at))
 	if at.y > 12.5:
-		return Vector2.ZERO
+		return Vector2(0.0, way)
 	var court := 1.0 - smoothstep(9.0, 15.0, at.distance_to(Vector2(48.5, -2.0)))
 	var gate := 1.0 - smoothstep(4.0, 7.5, at.distance_to(Vector2(11.0, 5.0)))
-	return Vector2(clampf(maxf(maxf(court, gate), 0.44 if at.x < 80.0 else 0.12), 0.0, 1.0), 0.0)
+	return Vector2(clampf(maxf(maxf(court, gate), 0.44 if at.x < 80.0 else 0.12), 0.0, 1.0), way)
+
+
+## Metres outside the walkable ground (negative inside). Past the entrance the road
+## he came by runs on out of the picture; the invisible wall is where it always was.
+func _walk_or_road(x: float, y: float, at: Vector2) -> float:
+	var walk: float = b.sd_walk[b.idx(int(x), int(y))]
+	if at.y < 44.0:
+		return walk
+	var road := Vector2(17.0, 52.0)
+	for q in [Vector2(21.0, 58.0), Vector2(23.0, 66.0), Vector2(22.0, 80.0)]:
+		walk = minf(
+			walk, at.distance_to(Geometry2D.get_closest_point_to_segment(at, road, q)) - 2.3
+		)
+		road = q
+	return walk
 
 
 func tune_environment(
@@ -160,6 +185,7 @@ func build(builder: Object) -> void:
 	_build_bank_trees(foliage, town["trees"])
 	FOLK.new(b).build(b.add(b.zroot, Node3D.new(), "Folk"))
 	b.call("_build_waypoint_stone", props)
+	(props.get_node("WaypointStone/Ember") as Node3D).position = YARD.WAYPOINT_EMBER
 
 
 func build_atmosphere(builder: Object, holder: Node) -> void:
@@ -184,6 +210,11 @@ func _gorge_mist(holder: Node) -> void:
 			Vector3(0.3, 0.03, -0.25),
 			9.0
 		)
+
+
+## Asked for by build_zone.gd.
+func waypoint_mesh() -> Mesh:
+	return YARD.new(self).waypoint_stone()
 
 
 func stone_mat() -> Material:

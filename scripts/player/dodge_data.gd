@@ -12,7 +12,12 @@ extends Resource
 @export var cooldown: float = 3.0
 ## Share of damage taken between take-off and landing (0.5 = half).
 @export var airborne_damage: float = 1.0
-## PLACEHOLDER (#17): Leap's landing pushes small enemies this close (metres)...
+## Enemies up to this body radius (metres) are passed; bigger ones stop the dodge.
+## A dodge that teleports passes everything.
+@export var pass_radius_max: float = 1.0
+## A press this many seconds before the cooldown ends is kept and fires then.
+@export var cooldown_buffer: float = 0.3
+## Leap's landing pushes small enemies this close (metres, to their edge)...
 @export var landing_radius: float = 0.0
-## ...this far away. Bruisers and elites stand firm.
+## ...this far away, and breaks off their attack. Bruisers and elites stand firm.
 @export var landing_push: float = 0.0

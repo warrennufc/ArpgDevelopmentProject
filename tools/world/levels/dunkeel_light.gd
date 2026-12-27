@@ -13,7 +13,7 @@ const LAMPS := {
 	"post": ["lantern on a post", 2.1, 8.0, false],
 	"tower_lamp": ["lanterns at the tower door", 2.6, 9.0, true],
 	"small_cresset": ["cresset in the gate yard", 2.0, 7.5, false],
-	"gate lantern": ["lantern under the gate's gallery", 2.2, 8.0, false],
+	"gate lantern": ["lantern under the gate's gallery", 1.0, 7.0, false],
 	"loop": ["watcher's lamp behind a loop", 0.5, 2.6, false],
 	"slit": ["lamplight through a shutter slit", 0.5, 2.4, false],
 }
@@ -54,6 +54,10 @@ func build_fires(builder: Object, holder: Node) -> void:
 		_source(String(q[0]), q[1], i)
 		i += 1
 	_waypoint_ember()
+	# Its lamp stands close to pale granite: less of it, or the pillar burns white.
+	var ember := _lamp_at("waypoint", Vector3.ZERO)
+	if ember:
+		ember.light_energy = 0.75
 	_bake_flicker()
 	_sky_fill(Color(0.62, 0.72, 0.9), 0.24)
 	CoastContact.new().build(b)
