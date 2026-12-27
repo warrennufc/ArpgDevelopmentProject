@@ -82,6 +82,10 @@ No sun. Every lamp in the layout names the landmark it comes from, and the test 
 
 ![Before and after: last landing, wheel road, oath road, the heart](readable_before_after.jpg)
 
+6. **Finding the hero between the fights (2026-12-27).** He was measured every 10 m of the way with his own light held out: 17 of 42 spots were under the limit, and the Oath Gate hid him completely. The path hugs walls and cuts corners, so the pale spar now follows the line he really walks, and the rock beside it is rubbed pale to hand height. The gate opens before him and closes behind him. In the stope the near wall stood up in front of him; it is a kerb now. The daylight patches in the heart, hall and sump have soft edges. First tries that failed: the opened gate pier read as an empty box, and shadow at the wall's foot ate his legs, and with less daylight Fergal's arena got too dark until its ash was made paler.
+
+![Before and after: finding the hero](found_before_after.jpg)
+
 ![Concept beside game](concept_vs_game.jpg)
 
 ## Performance
@@ -90,4 +94,4 @@ Every fight is measured for the mobs ([mob_contrast.json](mob_contrast.json)) an
 
 ## Known gaps
 
-Tracked in issue #185. The main ones: Fergal is a grey shape and nothing runs the fight or locks the exit yet; the second beacon is not visible; frame rate is unmeasured. The threads of light run to the seat, not to Fergal himself: they are one mesh in group `zone_light_threads` with a `strength` setting, so Gameplay can put them out when he stands up. The kneeling dead share three bodies and are plain close up. The daylight crack over the heart lights the floor in a hard-edged patch.
+Tracked in issue #185. The main ones: Fergal is a grey shape and nothing runs the fight or locks the exit yet; the second beacon is not visible; frame rate is unmeasured. The threads of light run to the seat, not to Fergal himself: they are one mesh in group `zone_light_threads` with a `strength` setting, so Gameplay can put them out when he stands up. The kneeling dead share three bodies and are plain close up. On the miners' bridge over the black sump the hero is two-toned: pale shirt on pale deck, black legs on black water. His outline shows but his lightness does not differ, so that one spot misses the PROPOSED limit.

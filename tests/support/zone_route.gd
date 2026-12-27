@@ -3,6 +3,9 @@ extends RefCounted
 ## The way through a zone, measured on its baked navmesh, for the zone smoke tests
 ## (tests/unit/test_zone_*.gd).
 
+## How near its goal a path must end to count as getting there, in metres.
+const REACHED := 0.1
+
 
 static func walk(map: RID, from: Vector3, to: Vector3) -> float:
 	## Walking distance over the navmesh, or -1 if the path does not reach `to`.
@@ -53,3 +56,21 @@ static func deepest_dead_end(zone: Node3D, map: RID, from: Vector3, to: Vector3)
 		if detour > worst[0]:
 			worst = [detour, centre]
 	return worst
+
+
+static func closed_in_ground(zone: Node3D, map: RID, from: Vector3) -> Array[Vector3]:
+	## Scraps of navmesh that no path reaches: click-to-move can go to one from
+	## nowhere, and a prop has usually closed it in.
+	var nav := (zone.get_node("NavigationRegion3D") as NavigationRegion3D).navigation_mesh
+	var verts := nav.get_vertices()
+	var out: Array[Vector3] = []
+	for i in range(nav.get_polygon_count()):
+		var centre := Vector3.ZERO
+		var poly := nav.get_polygon(i)
+		for v in poly:
+			centre += verts[v] / poly.size()
+		var path := NavigationServer3D.map_get_path(map, from, centre, true)
+		var end := path[path.size() - 1] if path.size() > 0 else Vector3.INF
+		if Vector2(end.x, end.z).distance_to(Vector2(centre.x, centre.z)) > REACHED:
+			out.append(centre)
+	return out

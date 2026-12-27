@@ -15,6 +15,13 @@ const STONE_DARK := Color(0.2, 0.2, 0.205)
 const WORN_TREAD := Color(0.6, 0.55, 0.48)
 const BLANKET := Color(0.23, 0.17, 0.13)
 const TIN := Color(0.3, 0.29, 0.28)
+## The Oath Gate opens before the hero. In metres: how far to each side and how
+## deep it opens, how high, how far past him, and how much of its far side stays
+## standing behind him.
+const GATE_REACH := Vector2(3.0, 0.65)
+const GATE_TOP := 4.0
+const GATE_WAY := 1.7
+const GATE_FAR := 3.2
 
 var d: Object  ## the dresser
 var b: Object
@@ -688,11 +695,16 @@ func _oath_gate(holder: Node, id: String, x: float, y: float) -> void:
 		var long := 0.16 + 0.1 * (k % 3)
 		var at := Transform3D(Basis(Vector3.RIGHT, 0.25 * (k % 2)), Vector3(-0.585, 3.5, z0))
 		mk.ashlar(st, at, Vector3(0.03, long, 0.045), cut)
-	var node: Node3D = d._put(holder, id, st, d._dry_rock(), d._xf(x, y, 354.0))
+	# The gate opens before the hero, and section.gdshaderinc wants the way through
+	# along z with the far side at -x, so everything is turned a quarter.
+	var turn := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3.ZERO)
+	var at: Transform3D = d._xf(x, y, 354.0) * turn.inverse()
+	var node: Node3D = d._put(holder, id, _turned(st, turn), d.open_mat("stone"), at)
+	_opens(node.get_node("Mesh") as MeshInstance3D)
 	for s in [-1.0, 1.0]:
 		var box := BoxShape3D.new()
-		box.size = Vector3(1.1, 3.0, 4.6)
-		d._add_box(node, box, Vector3(0, 1.5, s * 4.05))
+		box.size = Vector3(4.6, 3.0, 1.1)
+		d._add_box(node, box, Vector3(s * 4.05, 1.5, 0))
 	var iron: SurfaceTool = d._tool()
 	for k in range(8):
 		var z0 := -1.55 + k * 0.443
@@ -705,14 +717,28 @@ func _oath_gate(holder: Node, id: String, x: float, y: float) -> void:
 		)
 	for h in [2.75, 3.1]:
 		_tube(iron, [Vector3(0.3, h, -1.7), Vector3(0.3, h, 1.7)], [0.035, 0.035], mk.IRON, 5)
-	d._part(node, iron, d._metal(), id + "_portcullis", "Portcullis")
+	_opens(d._part(node, _turned(iron, turn), d.open_mat("iron"), id + "_portcullis", "Portcullis"))
 	var cloth: SurfaceTool = d._tool()
 	d.rng.seed = 7210
 	for s in [-1.0, 1.0]:
 		for k in range(3):
 			var top := Vector3(-0.66, 3.0, s * (2.6 + k * 0.24))
 			d._rag(cloth, top, 0.26, rng.randf_range(1.5, 2.2), d.MADDER * 0.85)
-	d._part(node, cloth, d._cloth(), id + "_cloth", "Cloth")
+	_opens(d._part(node, _turned(cloth, turn), d.open_mat("cloth"), id + "_cloth", "Cloth"))
+
+
+func _turned(st: SurfaceTool, turn: Transform3D) -> SurfaceTool:
+	var out: SurfaceTool = d._tool()
+	out.append_from(st.commit(), 0, turn)
+	return out
+
+
+## The Oath Gate opens as one piece: it hid the hero for four metres.
+func _opens(mi: MeshInstance3D) -> void:
+	mi.set_instance_shader_parameter("gate_half", GATE_REACH)
+	mi.set_instance_shader_parameter("gate_height", GATE_TOP)
+	mi.set_instance_shader_parameter("gate_way", GATE_WAY)
+	mi.set_instance_shader_parameter("gate_far", GATE_FAR)
 
 
 func _kneelers(holder: Node) -> void:

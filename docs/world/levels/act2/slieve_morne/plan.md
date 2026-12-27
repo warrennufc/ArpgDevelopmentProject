@@ -97,9 +97,13 @@ Frost climate (`data/climate/frost.tres`, cold breath on). A late winter afterno
 
 The hero and the mobs are measured at every fight ([hero_contrast.json](hero_contrast.json), [mob_contrast.json](mob_contrast.json)) and the zone test holds both (#214). Only the turf cutting was under the limit for the hero. The crown of the drove road is now trodden grit between the ruts, and the cutting's floor is dry brown peat where people walk; the cut banks stay black.
 
+He is also measured every 10 m between the fights, with his own light held out: 7 of 53 spots were under the limit, where the path leaves the road to cut a bend. A line of dry grit now crosses those bends, clear of stones and tufts. A boulder fills the pocket of ground that no path reached (#236).
+
+![Before and after: finding the hero](found_before_after.jpg)
+
 ## Performance
 
-Measured with `zone_load.gd`, shadows included ([draw_load.json](draw_load.json), held by the zone test): the heaviest view went from 5.58 to 1.15 million triangles, against a limit of 1.4 million (PROPOSED).
+Measured with `zone_load.gd`, shadows included ([draw_load.json](draw_load.json), held by the zone test): the heaviest view went from 5.58 to 1.12 million triangles, against a limit of 1.4 million (PROPOSED).
 
 ![Before and after: turf cutting, booley green, birch grove, toll gate](load_before_after.jpg)
 
