@@ -43,6 +43,8 @@ uniform vec3 catch_color : source_color = vec3(0.88, 0.92, 1.0);
 uniform float catch_strength = 0.8;
 uniform float roughness = 0.12;
 
+#include "res://assets/shaders/hero_light.gdshaderinc"
+
 // texture coordinates of the point on the eye seen when the gaze is turned down by `gaze` radians
 vec2 gaze_uv(vec2 uv) {
 	float th = PI * uv.y;
@@ -69,4 +71,6 @@ void fragment() {
 	float catchlight = smoothstep(catch_size, catch_size + catch_soft, dot(NORMAL, normalize(catch_dir)));
 	// the lid shadow also hides the catchlight under the lid
 	EMISSION = ALBEDO * fill_strength + catch_color * catchlight * catch_strength * shade;
+	// lit with the face, but no edge light: a pale ring round a wet eye would read as a glow
+	EMISSION += ALBEDO * hero_key_color * hero_key * hero_light * 0.6;
 }

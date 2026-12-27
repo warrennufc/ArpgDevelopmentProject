@@ -22,6 +22,7 @@ static var _library: ClipLibrary
 var animator := HeroAnimator.new()
 var reactions := HitReactions.new()
 var bridge := AnimationSoundBridge.new()
+var light := HeroLight.new()
 var skeleton: Skeleton3D
 
 var _player: Player
@@ -51,6 +52,8 @@ func _ready() -> void:
 	_body = BODY.instantiate()
 	add_child(_body)
 	PainterlyLook.apply(_body)
+	add_child(light)
+	light.setup(_body)
 	skeleton = _body.find_children("*", "Skeleton3D", true, false)[0]
 	# Hits first, so cloth swings with them.
 	skeleton.add_child(reactions)
@@ -71,6 +74,7 @@ func _ready() -> void:
 ## Puts the body on the player at once, standing, with nothing left of before.
 func snap() -> void:
 	reactions.revive()
+	light.snap()
 	_place = _player.global_position
 	animator.reset(_place, _player.rotation.y)
 	_set_place(Transform3D(_player.global_basis, _place))
@@ -87,6 +91,7 @@ func _process(delta: float) -> void:
 		var due := _player.dodge.drawn_seconds(Engine.get_physics_interpolation_fraction())
 		step = maxf(due - animator.dodge.seconds, 0.0)
 	elif not dodging and at.origin.distance_to(_place) > TELEPORT:
+		light.snap()
 		animator.reset(at.origin, at.basis.get_euler().y)
 	_place = at.origin
 	animator.advance(
