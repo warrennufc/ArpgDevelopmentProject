@@ -18,7 +18,7 @@ Rules worth knowing before changing anything:
 - **Order in a tick:** the player runs before the mobs (`process_physics_priority` -10), so a dodge pressed on the tick of a blow wins.
 - **Attack beats move** on the same tick: movement waits for `BasicAttack.may_move()`, asked after all input is read.
 - **The picture follows the rule.** A drawn dodge takes its time from `PlayerDodge.drawn_seconds()`. Moment times come from `hero_dodges.clips.json`, not from the `.tres`.
-- **Blink** sets the new place first and calls `reset_physics_interpolation()` after it. The other order draws the hero sliding across.
+- **Blink** sets the new place first and calls `reset_physics_interpolation()` after it. The other order draws the hero sliding across. `GroundTravel` finds that place: up and down any ground he could walk on, to the first wall. A flat move stops at the first rise (#221).
 - **A wind-up holds its ground** (PROPOSED by Design, PR 42). A plain hit on a normal mob in its wind-up flashes and rocks it, but doesn't stop or move it: call `brain.flinch()`. Only a stagger, stun, freeze, death or a Leap's landing (`push_away(..., true)`) stops an attack: call `brain.stagger()`. `test_standing_still.gd` fails if holding attack keeps chasers off.
 - **The attacker pushes.** `PlayerAttack` calls `take_hit()`, then `push_away()` with `AttackData.knockback` on mobs that have it. Bruisers and elites don't.
 - **A dodge never drags an enemy or ends inside one** (PROPOSED, spec 0006). The hero and the enemy both ignore each other, through `DodgeRoom`; if only one does, the other is carried along. They are solid again once they stand apart. Release them before the hero moves: enemies still see last tick's place.
