@@ -14,6 +14,10 @@ extends Resource
 @export_range(0.0, 1.0) var pivot_anticipation := 0.8
 ## How quickly the choice of loop follows the speed.
 @export var loop_halflife := 0.045
+## The same while only a change of direction slows him down.
+@export var corner_halflife := 0.3
+## Least acceleration toward the wanted way that counts as that, in m/s squared.
+@export var corner_push := 4.0
 ## Longest stride stretch; past it the rate goes up after all.
 @export var max_stride := 1.6
 ## Most the path of the feet may be turned from where the loops run.
@@ -27,6 +31,8 @@ extends Resource
 @export_range(0, 90, 0.5, "radians_as_degrees") var twist_limit := deg_to_rad(46.0)
 ## Most it gets there with the swing of the stride on top.
 @export_range(0, 90, 0.5, "radians_as_degrees") var widest_twist := deg_to_rad(50.0)
+## How far the chest goes ahead of the hips when the whole body turns to a new way.
+@export_range(0, 90, 0.5, "radians_as_degrees") var chest_lead := deg_to_rad(30.0)
 ## Share of the stride's chest swing that is gone at the full twist.
 @export_range(0.0, 1.0) var twist_calm := 0.75
 ## Share of a sideways turn that the hips take at a walk and at a run; the legs
@@ -39,7 +45,7 @@ extends Resource
 @export_range(0, 180, 0.5, "radians_as_degrees") var backward_leave := deg_to_rad(75.0)
 @export var hips_turn_halflife := 0.07
 ## Slower while braking to run back the other way, so a foot plants first.
-@export var pivot_turn_halflife := 0.11
+@export var pivot_turn_halflife := 0.08
 ## How much faster the free foot comes down for that, as a factor.
 @export var pivot_hurry := 1.4
 @export var pivot_hurry_halflife := 0.03
@@ -103,6 +109,13 @@ extends Resource
 ## How fast it turns there, in radians a second, and how far round it has to be
 ## before it lets go altogether.
 @export var foot_pivot_speed := 18.0
+## How far round from a planted foot the hips may turn; they wait there until it
+## leaves the floor.
+@export_range(0, 90, 0.5, "radians_as_degrees") var stance_turn_limit := deg_to_rad(45.0)
+## How quickly a foot in the air turns ahead of the hips, to land the way they
+## are turning.
+@export var foot_lead_halflife := 0.05
+@export_range(0, 90, 0.5, "radians_as_degrees") var most_foot_lead := deg_to_rad(45.0)
 ## A planted foot pivots on its ball, or on the toes or the heel once the ball is
 ## this far off the floor, in metres.
 @export var pivot_on_toes_height := 0.002

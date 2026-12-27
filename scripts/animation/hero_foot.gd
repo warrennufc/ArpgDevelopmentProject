@@ -256,8 +256,11 @@ func _turn_over_ground(from: Quaternion, to: Quaternion, otherwise: float) -> fl
 
 ## Where a foot points in the hero's frame, seen from above: 0 is straight ahead.
 func _heading_of(turned: Quaternion, otherwise: float) -> float:
-	var along := LocomotionMath.flat(turned * _leg.ball)
-	return LocomotionMath.yaw_of(along) if along.length() > _leg.ball.length() * 0.4 else otherwise
+	# Heel to ball, not ankle to ball: that one points straight down as the heel
+	# comes up to push off, and the foot would turn over the ground unseen.
+	var sole := _leg.ball - _leg.heel
+	var along := LocomotionMath.flat(turned * sole)
+	return LocomotionMath.yaw_of(along) if along.length() > sole.length() * 0.4 else otherwise
 
 
 ## Keeps the part of the sole that is on the floor in place while the foot rolls
