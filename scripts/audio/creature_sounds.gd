@@ -1,16 +1,12 @@
 class_name CreatureSounds
-extends Node3D
+extends MobSounds
 ## Gives a [ProceduralCreature] its sounds. Put it under the creature and name its
-## voice; it plays "mob_<voice>_<event>" from data/audio/combat_sfx.json on the
-## creature's own signals, so every sound sits on the step, blow or fall it
-## belongs to at any speed. An event without a recording stays silent.
+## voice; it plays each event on the creature's own signals, so every sound sits on
+## the step, blow or fall it belongs to at any speed.
 ##
 ## Events: step_hard, step_soft, gear (what the body carries, with each front
 ## foot), tell_<move> or else tell (the wind-up of an attack), blow, hurt, flinch, stagger, death,
 ## fall, and any other marker the creature reports.
-
-## Every sound started, for tests and tools.
-signal sound_started(key: StringName)
 
 const REACTIONS := {
 	HitRules.Reaction.NONE: &"hurt",
@@ -26,18 +22,12 @@ const GEAR_GAP := 0.2
 ## Feet that land with a blow are part of its sound.
 const BLOW_HAS_FEET := 0.06
 
-@export var voice: StringName
-
-var _voices: MobVoices
 var _creature: ProceduralCreature
 var _since_blow := INF
-## The wind-up now sounding, and the playback that proves it is still ours.
-var _tell: AudioStreamPlayer3D
-var _tell_playback: AudioStreamPlayback
 
 
 func _ready() -> void:
-	_voices = MobVoices.shared(get_tree())
+	super()
 	_creature = get_parent() as ProceduralCreature
 	_creature.foot.connect(_on_foot)
 	_creature.attack_started.connect(_on_attack_started)
@@ -51,22 +41,6 @@ func _process(delta: float) -> void:
 	_since_blow += delta
 
 
-func _exit_tree() -> void:
-	_cut_tell()
-
-
-func key_for(event: StringName) -> StringName:
-	return StringName("mob_%s_%s" % [voice, event])
-
-
-func _play(event: StringName, at: Vector3, gap := 0.0) -> AudioStreamPlayer3D:
-	var key := key_for(event)
-	var player := _voices.play(key, at, gap)
-	if player != null:
-		sound_started.emit(key)
-	return player
-
-
 func _on_foot(leg: int, at: Vector3) -> void:
 	if _creature.dead or _since_blow < BLOW_HAS_FEET:
 		return
@@ -77,8 +51,7 @@ func _on_foot(leg: int, at: Vector3) -> void:
 
 
 func _on_attack_started(move: KeyedMove) -> void:
-	_tell = _play(_tell_event(move.name), _body())
-	_tell_playback = _tell.get_stream_playback() if _tell != null else null
+	_start_tell(_tell_event(move.name), _body())
 
 
 ## A move's own warning when it has one, so a heavy attack can be told by ear.
@@ -94,14 +67,6 @@ func _on_contact(move_name: StringName, at: Vector3) -> void:
 
 func _on_reacted(reaction: HitRules.Reaction, _from: Vector3) -> void:
 	_play(REACTIONS[reaction], _body())
-
-
-func _cut_tell() -> void:
-	# A voice that was handed to a newer sound is no longer ours to stop.
-	var ours := is_instance_valid(_tell) and _tell.playing
-	if ours and _tell.get_stream_playback() == _tell_playback:
-		_voices.fade_out(_tell)
-	_tell = null
 
 
 func _body() -> Vector3:
