@@ -1,0 +1,2635 @@
+{
+ "spec": "docs/design/specs/0005-gear-levels-and-stat-ranges.md",
+ "generated_by": "tools/design/gen_gear_tables.py",
+ "do_not_edit": "Generated file. Edit tools/design/gen_gear_tables.py, then run `python3 tools/design/gen_gear_tables.py` from the repo root and commit all three JSON files.",
+ "tier_item_levels": [
+  1,
+  8,
+  16,
+  25,
+  35,
+  45,
+  55,
+  65,
+  75,
+  85
+ ],
+ "mods": [
+  {
+   "id": "added_physical",
+   "type": "prefix",
+   "label": "Adds # Physical damage",
+   "slots": [
+    "two_hand_axe",
+    "one_hand_axe",
+    "bow",
+    "dagger",
+    "ring",
+    "gloves"
+   ],
+   "class": null,
+   "note": "Two-hand axe value. Bow x0.75, one-hand and dagger x0.6, ring and gloves x0.25.",
+   "tiers": [
+    {
+     "tier": 1,
+     "item_level": 1,
+     "min": 2,
+     "max": 4,
+     "weight": 1000
+    },
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 5,
+     "max": 6,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 7,
+     "max": 8,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 9,
+     "max": 11,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 12,
+     "max": 15,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 16,
+     "max": 21,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 22,
+     "max": 29,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 31,
+     "max": 41,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 46,
+     "max": 57,
+     "weight": 168
+    },
+    {
+     "tier": 10,
+     "item_level": 85,
+     "min": 68,
+     "max": 80,
+     "weight": 134
+    }
+   ]
+  },
+  {
+   "id": "added_fire",
+   "type": "prefix",
+   "label": "Adds # Fire damage",
+   "slots": [
+    "two_hand_axe",
+    "one_hand_axe",
+    "bow",
+    "dagger",
+    "staff",
+    "wand",
+    "ring",
+    "gloves"
+   ],
+   "class": null,
+   "note": "Same scaling as Physical.",
+   "tiers": [
+    {
+     "tier": 1,
+     "item_level": 1,
+     "min": 2,
+     "max": 4,
+     "weight": 1000
+    },
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 5,
+     "max": 6,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 7,
+     "max": 8,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 9,
+     "max": 11,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 12,
+     "max": 15,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 16,
+     "max": 21,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 22,
+     "max": 28,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 30,
+     "max": 40,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 44,
+     "max": 55,
+     "weight": 168
+    },
+    {
+     "tier": 10,
+     "item_level": 85,
+     "min": 64,
+     "max": 76,
+     "weight": 134
+    }
+   ]
+  },
+  {
+   "id": "added_frost",
+   "type": "prefix",
+   "label": "Adds # Frost damage",
+   "slots": [
+    "two_hand_axe",
+    "one_hand_axe",
+    "bow",
+    "dagger",
+    "staff",
+    "wand",
+    "ring",
+    "gloves"
+   ],
+   "class": null,
+   "note": "Same scaling as Physical.",
+   "tiers": [
+    {
+     "tier": 1,
+     "item_level": 1,
+     "min": 2,
+     "max": 4,
+     "weight": 1000
+    },
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 5,
+     "max": 6,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 7,
+     "max": 8,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 9,
+     "max": 10,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 11,
+     "max": 14,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 15,
+     "max": 20,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 21,
+     "max": 27,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 28,
+     "max": 38,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 41,
+     "max": 52,
+     "weight": 168
+    },
+    {
+     "tier": 10,
+     "item_level": 85,
+     "min": 60,
+     "max": 72,
+     "weight": 134
+    }
+   ]
+  },
+  {
+   "id": "added_lightning",
+   "type": "prefix",
+   "label": "Adds # Lightning damage",
+   "slots": [
+    "two_hand_axe",
+    "one_hand_axe",
+    "bow",
+    "dagger",
+    "staff",
+    "wand",
+    "ring",
+    "gloves"
+   ],
+   "class": null,
+   "note": "Wide roll: lightning is swingy.",
+   "tiers": [
+    {
+     "tier": 1,
+     "item_level": 1,
+     "min": 1,
+     "max": 6,
+     "weight": 1000
+    },
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 7,
+     "max": 8,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 9,
+     "max": 12,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 13,
+     "max": 16,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 17,
+     "max": 23,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 24,
+     "max": 32,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 33,
+     "max": 44,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 45,
+     "max": 62,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 63,
+     "max": 86,
+     "weight": 168
+    },
+    {
+     "tier": 10,
+     "item_level": 85,
+     "min": 87,
+     "max": 120,
+     "weight": 134
+    }
+   ]
+  },
+  {
+   "id": "added_chaos",
+   "type": "prefix",
+   "label": "Adds # Chaos damage",
+   "slots": [
+    "bow",
+    "dagger",
+    "ring"
+   ],
+   "class": "ranger",
+   "note": "Saboteur only; from item level 25.",
+   "tiers": [
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 5,
+     "max": 9,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 10,
+     "max": 13,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 14,
+     "max": 18,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 19,
+     "max": 25,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 26,
+     "max": 35,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 39,
+     "max": 50,
+     "weight": 168
+    },
+    {
+     "tier": 10,
+     "item_level": 85,
+     "min": 58,
+     "max": 70,
+     "weight": 134
+    }
+   ]
+  },
+  {
+   "id": "weapon_damage_pct",
+   "type": "prefix",
+   "label": "#% increased Damage (this weapon)",
+   "slots": [
+    "two_hand_axe",
+    "one_hand_axe",
+    "bow",
+    "dagger",
+    "staff",
+    "wand"
+   ],
+   "class": null,
+   "note": "Local: multiplies the weapon's own damage.",
+   "tiers": [
+    {
+     "tier": 1,
+     "item_level": 1,
+     "min": 10,
+     "max": 19,
+     "weight": 1000
+    },
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 20,
+     "max": 24,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 25,
+     "max": 31,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 32,
+     "max": 39,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 40,
+     "max": 50,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 51,
+     "max": 63,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 64,
+     "max": 80,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 82,
+     "max": 102,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 111,
+     "max": 129,
+     "weight": 168
+    },
+    {
+     "tier": 10,
+     "item_level": 85,
+     "min": 150,
+     "max": 164,
+     "weight": 134
+    }
+   ]
+  },
+  {
+   "id": "spell_damage_pct",
+   "type": "prefix",
+   "label": "#% increased Spell Damage",
+   "slots": [
+    "staff",
+    "wand",
+    "focus",
+    "amulet"
+   ],
+   "class": "mage",
+   "note": "Staff doubles these values (two hands).",
+   "tiers": [
+    {
+     "tier": 1,
+     "item_level": 1,
+     "min": 8,
+     "max": 12,
+     "weight": 1000
+    },
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 13,
+     "max": 15,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 16,
+     "max": 19,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 20,
+     "max": 24,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 25,
+     "max": 31,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 32,
+     "max": 39,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 40,
+     "max": 49,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 53,
+     "max": 62,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 69,
+     "max": 78,
+     "weight": 168
+    },
+    {
+     "tier": 10,
+     "item_level": 85,
+     "min": 90,
+     "max": 99,
+     "weight": 134
+    }
+   ]
+  },
+  {
+   "id": "stamina",
+   "type": "prefix",
+   "label": "+# Stamina",
+   "slots": [
+    "head",
+    "chest",
+    "gloves",
+    "boots",
+    "shield",
+    "focus",
+    "ring",
+    "amulet",
+    "belt"
+   ],
+   "class": null,
+   "note": "1 Stamina = 5 life (Health component). Chest and shield get +1 tier on top.",
+   "tiers": [
+    {
+     "tier": 1,
+     "item_level": 1,
+     "min": 2,
+     "max": 4,
+     "weight": 1000
+    },
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 5,
+     "max": 5,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 6,
+     "max": 6,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 7,
+     "max": 8,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 9,
+     "max": 9,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 10,
+     "max": 12,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 13,
+     "max": 14,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 15,
+     "max": 18,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 19,
+     "max": 22,
+     "weight": 168
+    },
+    {
+     "tier": 10,
+     "item_level": 85,
+     "min": 24,
+     "max": 27,
+     "weight": 134
+    }
+   ]
+  },
+  {
+   "id": "armor_flat",
+   "type": "prefix",
+   "label": "+# Armor",
+   "slots": [
+    "head",
+    "chest",
+    "gloves",
+    "boots",
+    "shield",
+    "belt"
+   ],
+   "class": null,
+   "note": "Rolls on Plate and hybrids with Plate only.",
+   "tiers": [
+    {
+     "tier": 1,
+     "item_level": 1,
+     "min": 3,
+     "max": 8,
+     "weight": 1000
+    },
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 9,
+     "max": 12,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 13,
+     "max": 17,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 18,
+     "max": 25,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 26,
+     "max": 36,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 37,
+     "max": 52,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 53,
+     "max": 75,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 76,
+     "max": 109,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 120,
+     "max": 158,
+     "weight": 168
+    },
+    {
+     "tier": 10,
+     "item_level": 85,
+     "min": 190,
+     "max": 230,
+     "weight": 134
+    }
+   ]
+  },
+  {
+   "id": "dodge_flat",
+   "type": "prefix",
+   "label": "+# Dodge rating",
+   "slots": [
+    "head",
+    "chest",
+    "gloves",
+    "boots",
+    "belt"
+   ],
+   "class": null,
+   "note": "Rolls on Leather and hybrids with Leather only.",
+   "tiers": [
+    {
+     "tier": 1,
+     "item_level": 1,
+     "min": 2,
+     "max": 5,
+     "weight": 1000
+    },
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 6,
+     "max": 7,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 8,
+     "max": 11,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 12,
+     "max": 15,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 16,
+     "max": 22,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 23,
+     "max": 32,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 33,
+     "max": 47,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 48,
+     "max": 69,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 76,
+     "max": 100,
+     "weight": 168
+    },
+    {
+     "tier": 10,
+     "item_level": 85,
+     "min": 120,
+     "max": 145,
+     "weight": 134
+    }
+   ]
+  },
+  {
+   "id": "mana_barrier_flat",
+   "type": "prefix",
+   "label": "+# Mana Barrier",
+   "slots": [
+    "head",
+    "chest",
+    "gloves",
+    "boots",
+    "focus",
+    "belt"
+   ],
+   "class": null,
+   "note": "Rolls on Cloth, focus and hybrids with Cloth only.",
+   "tiers": [
+    {
+     "tier": 1,
+     "item_level": 1,
+     "min": 2,
+     "max": 6,
+     "weight": 1000
+    },
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 7,
+     "max": 9,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 10,
+     "max": 13,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 14,
+     "max": 18,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 19,
+     "max": 27,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 28,
+     "max": 38,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 39,
+     "max": 56,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 57,
+     "max": 81,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 87,
+     "max": 117,
+     "weight": 168
+    },
+    {
+     "tier": 10,
+     "item_level": 85,
+     "min": 140,
+     "max": 170,
+     "weight": 134
+    }
+   ]
+  },
+  {
+   "id": "defence_pct",
+   "type": "prefix",
+   "label": "#% increased Armor / Dodge / Mana Barrier (this item)",
+   "slots": [
+    "head",
+    "chest",
+    "gloves",
+    "boots",
+    "shield",
+    "focus"
+   ],
+   "class": null,
+   "note": "Local: boosts the base's own defence.",
+   "tiers": [
+    {
+     "tier": 1,
+     "item_level": 1,
+     "min": 15,
+     "max": 26,
+     "weight": 1000
+    },
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 27,
+     "max": 32,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 33,
+     "max": 39,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 40,
+     "max": 48,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 49,
+     "max": 59,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 60,
+     "max": 73,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 77,
+     "max": 90,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 101,
+     "max": 110,
+     "weight": 210
+    }
+   ]
+  },
+  {
+   "id": "skill_level",
+   "type": "prefix",
+   "label": "+# to Level of all [Tree] Skills",
+   "slots": [
+    "two_hand_axe",
+    "one_hand_axe",
+    "shield",
+    "bow",
+    "dagger",
+    "staff",
+    "wand",
+    "focus",
+    "amulet"
+   ],
+   "class": null,
+   "note": "Tree is one of your class's three trees. +1 from item level 45, +2 from 75. Amulet: rare only.",
+   "tiers": [
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 1,
+     "max": 1,
+     "weight": 328
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 2,
+     "max": 2,
+     "weight": 168
+    }
+   ]
+  },
+  {
+   "id": "strength",
+   "type": "suffix",
+   "label": "+# Strength",
+   "slots": [
+    "head",
+    "chest",
+    "gloves",
+    "boots",
+    "shield",
+    "focus",
+    "two_hand_axe",
+    "one_hand_axe",
+    "bow",
+    "dagger",
+    "staff",
+    "wand",
+    "ring",
+    "amulet",
+    "belt"
+   ],
+   "class": null,
+   "note": "Triple weight on Plate and Warrior weapons.",
+   "tiers": [
+    {
+     "tier": 1,
+     "item_level": 1,
+     "min": 3,
+     "max": 7,
+     "weight": 1000
+    },
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 8,
+     "max": 9,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 10,
+     "max": 11,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 12,
+     "max": 14,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 15,
+     "max": 17,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 18,
+     "max": 22,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 23,
+     "max": 28,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 29,
+     "max": 35,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 37,
+     "max": 44,
+     "weight": 168
+    },
+    {
+     "tier": 10,
+     "item_level": 85,
+     "min": 51,
+     "max": 55,
+     "weight": 134
+    }
+   ]
+  },
+  {
+   "id": "agility",
+   "type": "suffix",
+   "label": "+# Agility",
+   "slots": [
+    "head",
+    "chest",
+    "gloves",
+    "boots",
+    "shield",
+    "focus",
+    "two_hand_axe",
+    "one_hand_axe",
+    "bow",
+    "dagger",
+    "staff",
+    "wand",
+    "ring",
+    "amulet",
+    "belt"
+   ],
+   "class": null,
+   "note": "Triple weight on Leather and Ranger weapons.",
+   "tiers": [
+    {
+     "tier": 1,
+     "item_level": 1,
+     "min": 3,
+     "max": 7,
+     "weight": 1000
+    },
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 8,
+     "max": 9,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 10,
+     "max": 11,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 12,
+     "max": 14,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 15,
+     "max": 17,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 18,
+     "max": 22,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 23,
+     "max": 28,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 29,
+     "max": 35,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 37,
+     "max": 44,
+     "weight": 168
+    },
+    {
+     "tier": 10,
+     "item_level": 85,
+     "min": 51,
+     "max": 55,
+     "weight": 134
+    }
+   ]
+  },
+  {
+   "id": "intellect",
+   "type": "suffix",
+   "label": "+# Intellect",
+   "slots": [
+    "head",
+    "chest",
+    "gloves",
+    "boots",
+    "shield",
+    "focus",
+    "two_hand_axe",
+    "one_hand_axe",
+    "bow",
+    "dagger",
+    "staff",
+    "wand",
+    "ring",
+    "amulet",
+    "belt"
+   ],
+   "class": null,
+   "note": "Triple weight on Cloth and Mage weapons.",
+   "tiers": [
+    {
+     "tier": 1,
+     "item_level": 1,
+     "min": 3,
+     "max": 7,
+     "weight": 1000
+    },
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 8,
+     "max": 9,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 10,
+     "max": 11,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 12,
+     "max": 14,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 15,
+     "max": 17,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 18,
+     "max": 22,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 23,
+     "max": 28,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 29,
+     "max": 35,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 37,
+     "max": 44,
+     "weight": 168
+    },
+    {
+     "tier": 10,
+     "item_level": 85,
+     "min": 51,
+     "max": 55,
+     "weight": 134
+    }
+   ]
+  },
+  {
+   "id": "fire_res",
+   "type": "suffix",
+   "label": "+#% Fire Resistance",
+   "slots": [
+    "head",
+    "chest",
+    "gloves",
+    "boots",
+    "shield",
+    "focus",
+    "ring",
+    "amulet",
+    "belt"
+   ],
+   "class": null,
+   "note": "From item level 8; resistances start to matter in Act 2.",
+   "tiers": [
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 6,
+     "max": 11,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 12,
+     "max": 14,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 15,
+     "max": 17,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 18,
+     "max": 21,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 22,
+     "max": 26,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 27,
+     "max": 32,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 34,
+     "max": 39,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 46,
+     "max": 48,
+     "weight": 168
+    }
+   ]
+  },
+  {
+   "id": "frost_res",
+   "type": "suffix",
+   "label": "+#% Frost Resistance",
+   "slots": [
+    "head",
+    "chest",
+    "gloves",
+    "boots",
+    "shield",
+    "focus",
+    "ring",
+    "amulet",
+    "belt"
+   ],
+   "class": null,
+   "note": "As Fire.",
+   "tiers": [
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 6,
+     "max": 11,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 12,
+     "max": 14,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 15,
+     "max": 17,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 18,
+     "max": 21,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 22,
+     "max": 26,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 27,
+     "max": 32,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 34,
+     "max": 39,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 46,
+     "max": 48,
+     "weight": 168
+    }
+   ]
+  },
+  {
+   "id": "lightning_res",
+   "type": "suffix",
+   "label": "+#% Lightning Resistance",
+   "slots": [
+    "head",
+    "chest",
+    "gloves",
+    "boots",
+    "shield",
+    "focus",
+    "ring",
+    "amulet",
+    "belt"
+   ],
+   "class": null,
+   "note": "As Fire.",
+   "tiers": [
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 6,
+     "max": 11,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 12,
+     "max": 14,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 15,
+     "max": 17,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 18,
+     "max": 21,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 22,
+     "max": 26,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 27,
+     "max": 32,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 34,
+     "max": 39,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 46,
+     "max": 48,
+     "weight": 168
+    }
+   ]
+  },
+  {
+   "id": "chaos_res",
+   "type": "suffix",
+   "label": "+#% Chaos Resistance",
+   "slots": [
+    "head",
+    "chest",
+    "gloves",
+    "boots",
+    "shield",
+    "focus",
+    "ring",
+    "amulet",
+    "belt"
+   ],
+   "class": null,
+   "note": "From item level 25 (late-act enemies use Chaos).",
+   "tiers": [
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 5,
+     "max": 10,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 11,
+     "max": 13,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 14,
+     "max": 17,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 18,
+     "max": 21,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 22,
+     "max": 27,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 31,
+     "max": 35,
+     "weight": 168
+    }
+   ]
+  },
+  {
+   "id": "crit_chance_pct",
+   "type": "suffix",
+   "label": "#% increased Critical Strike Chance",
+   "slots": [
+    "two_hand_axe",
+    "one_hand_axe",
+    "bow",
+    "dagger",
+    "staff",
+    "wand",
+    "amulet",
+    "head"
+   ],
+   "class": null,
+   "note": "Local on weapons, global on amulet and head.",
+   "tiers": [
+    {
+     "tier": 1,
+     "item_level": 1,
+     "min": 10,
+     "max": 14,
+     "weight": 1000
+    },
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 15,
+     "max": 16,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 17,
+     "max": 19,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 20,
+     "max": 21,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 22,
+     "max": 25,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 26,
+     "max": 29,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 30,
+     "max": 33,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 35,
+     "max": 38,
+     "weight": 210
+    }
+   ]
+  },
+  {
+   "id": "crit_damage",
+   "type": "suffix",
+   "label": "+#% Critical Strike Damage",
+   "slots": [
+    "two_hand_axe",
+    "one_hand_axe",
+    "bow",
+    "dagger",
+    "staff",
+    "wand",
+    "amulet",
+    "gloves"
+   ],
+   "class": null,
+   "note": "Adds to the 150% base.",
+   "tiers": [
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 8,
+     "max": 12,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 13,
+     "max": 15,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 16,
+     "max": 18,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 19,
+     "max": 21,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 22,
+     "max": 26,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 27,
+     "max": 31,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 35,
+     "max": 38,
+     "weight": 210
+    }
+   ]
+  },
+  {
+   "id": "attack_speed_pct",
+   "type": "suffix",
+   "label": "#% increased Attack Speed",
+   "slots": [
+    "two_hand_axe",
+    "one_hand_axe",
+    "bow",
+    "dagger",
+    "gloves",
+    "ring"
+   ],
+   "class": null,
+   "note": "Local on weapons. Gloves and rings max tier 5.",
+   "tiers": [
+    {
+     "tier": 1,
+     "item_level": 1,
+     "min": 5,
+     "max": 7,
+     "weight": 1000
+    },
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 8,
+     "max": 8,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 9,
+     "max": 10,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 11,
+     "max": 12,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 13,
+     "max": 15,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 16,
+     "max": 18,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 20,
+     "max": 22,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 25,
+     "max": 27,
+     "weight": 210
+    }
+   ]
+  },
+  {
+   "id": "cast_speed_pct",
+   "type": "suffix",
+   "label": "#% increased Cast Speed",
+   "slots": [
+    "staff",
+    "wand",
+    "focus",
+    "amulet",
+    "ring"
+   ],
+   "class": "mage",
+   "note": "Staff +1 tier.",
+   "tiers": [
+    {
+     "tier": 1,
+     "item_level": 1,
+     "min": 5,
+     "max": 8,
+     "weight": 1000
+    },
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 9,
+     "max": 10,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 11,
+     "max": 11,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 12,
+     "max": 14,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 15,
+     "max": 16,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 17,
+     "max": 20,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 21,
+     "max": 23,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 26,
+     "max": 28,
+     "weight": 210
+    }
+   ]
+  },
+  {
+   "id": "move_speed_pct",
+   "type": "suffix",
+   "label": "#% increased Movement Speed",
+   "slots": [
+    "boots"
+   ],
+   "class": null,
+   "note": "Boots only. 10 / 15 / 20 / 25%. Total cap +50% (spec 0001).",
+   "tiers": [
+    {
+     "tier": 1,
+     "item_level": 1,
+     "min": 10,
+     "max": 10,
+     "weight": 1000
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 15,
+     "max": 15,
+     "weight": 640
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 20,
+     "max": 20,
+     "weight": 410
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 25,
+     "max": 25,
+     "weight": 262
+    }
+   ]
+  },
+  {
+   "id": "life_regen",
+   "type": "suffix",
+   "label": "Regenerate # Life per second",
+   "slots": [
+    "head",
+    "chest",
+    "belt",
+    "amulet",
+    "ring"
+   ],
+   "class": null,
+   "note": "Main healing source: no potions (M).",
+   "tiers": [
+    {
+     "tier": 1,
+     "item_level": 1,
+     "min": 1,
+     "max": 2,
+     "weight": 1000
+    },
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 3,
+     "max": 3,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 4,
+     "max": 4,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 5,
+     "max": 5,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 6,
+     "max": 7,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 8,
+     "max": 10,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 11,
+     "max": 14,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 15,
+     "max": 19,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 21,
+     "max": 26,
+     "weight": 168
+    },
+    {
+     "tier": 10,
+     "item_level": 85,
+     "min": 30,
+     "max": 36,
+     "weight": 134
+    }
+   ]
+  },
+  {
+   "id": "life_on_hit",
+   "type": "suffix",
+   "label": "Gain # Life per enemy hit",
+   "slots": [
+    "two_hand_axe",
+    "one_hand_axe",
+    "bow",
+    "dagger",
+    "staff",
+    "wand",
+    "gloves",
+    "ring"
+   ],
+   "class": null,
+   "note": "Once per hit target; keeps melee in the fight.",
+   "tiers": [
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 1,
+     "max": 2,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 3,
+     "max": 3,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 4,
+     "max": 4,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 5,
+     "max": 5,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 6,
+     "max": 7,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 8,
+     "max": 10,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 11,
+     "max": 13,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 14,
+     "max": 18,
+     "weight": 168
+    }
+   ]
+  },
+  {
+   "id": "dot_damage_pct",
+   "type": "suffix",
+   "label": "#% increased Damage over Time",
+   "slots": [
+    "two_hand_axe",
+    "one_hand_axe",
+    "bow",
+    "dagger",
+    "staff",
+    "wand",
+    "gloves",
+    "amulet"
+   ],
+   "class": null,
+   "note": "Bleed, Ignite, Wither, traps.",
+   "tiers": [
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 8,
+     "max": 12,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 13,
+     "max": 15,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 16,
+     "max": 18,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 19,
+     "max": 23,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 24,
+     "max": 28,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 30,
+     "max": 35,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 38,
+     "max": 44,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 50,
+     "max": 54,
+     "weight": 168
+    }
+   ]
+  },
+  {
+   "id": "cooldown_recovery_pct",
+   "type": "suffix",
+   "label": "#% faster Cooldown Recovery",
+   "slots": [
+    "head",
+    "amulet",
+    "focus",
+    "shield"
+   ],
+   "class": null,
+   "note": "No mana: cooldowns are the limit, so this is kept small. Total cap 40%.",
+   "tiers": [
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 4,
+     "max": 6,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 7,
+     "max": 7,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 8,
+     "max": 9,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 10,
+     "max": 12,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 13,
+     "max": 14,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 16,
+     "max": 18,
+     "weight": 210
+    }
+   ]
+  },
+  {
+   "id": "block_chance",
+   "type": "suffix",
+   "label": "+#% Chance to Block",
+   "slots": [
+    "shield"
+   ],
+   "class": "warrior",
+   "note": "On top of the targe's base block.",
+   "tiers": [
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 2,
+     "max": 3,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 4,
+     "max": 4,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 5,
+     "max": 5,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 6,
+     "max": 6,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 7,
+     "max": 7,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 8,
+     "max": 8,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 9,
+     "max": 10,
+     "weight": 210
+    }
+   ]
+  },
+  {
+   "id": "mana_barrier_recharge_pct",
+   "type": "suffix",
+   "label": "#% faster Mana Barrier recharge",
+   "slots": [
+    "head",
+    "chest",
+    "focus",
+    "amulet"
+   ],
+   "class": null,
+   "note": "Cloth and focus only.",
+   "tiers": [
+    {
+     "tier": 2,
+     "item_level": 8,
+     "min": 10,
+     "max": 15,
+     "weight": 800
+    },
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 16,
+     "max": 18,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 19,
+     "max": 22,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 23,
+     "max": 27,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 28,
+     "max": 33,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 35,
+     "max": 41,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 45,
+     "max": 50,
+     "weight": 210
+    }
+   ]
+  },
+  {
+   "id": "item_rarity_pct",
+   "type": "suffix",
+   "label": "#% increased Item Rarity",
+   "slots": [
+    "head",
+    "boots",
+    "gloves",
+    "ring",
+    "amulet"
+   ],
+   "class": null,
+   "note": "Raises the magic/rare/unique share of drops.",
+   "tiers": [
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 6,
+     "max": 10,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 11,
+     "max": 12,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 13,
+     "max": 15,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 16,
+     "max": 19,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 20,
+     "max": 23,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 24,
+     "max": 28,
+     "weight": 210
+    }
+   ]
+  },
+  {
+   "id": "momentum",
+   "type": "suffix",
+   "label": "Momentum lasts #% longer",
+   "slots": [
+    "two_hand_axe",
+    "one_hand_axe",
+    "shield"
+   ],
+   "class": "warrior",
+   "note": "Warrior signature mechanic.",
+   "tiers": [
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 10,
+     "max": 15,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 16,
+     "max": 18,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 19,
+     "max": 22,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 23,
+     "max": 27,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 28,
+     "max": 33,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 35,
+     "max": 41,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 45,
+     "max": 50,
+     "weight": 168
+    }
+   ]
+  },
+  {
+   "id": "steady_aim",
+   "type": "suffix",
+   "label": "Steady Aim builds #% faster",
+   "slots": [
+    "bow",
+    "dagger"
+   ],
+   "class": "ranger",
+   "note": "Ranger signature mechanic.",
+   "tiers": [
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 10,
+     "max": 15,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 16,
+     "max": 18,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 19,
+     "max": 22,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 23,
+     "max": 27,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 28,
+     "max": 33,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 35,
+     "max": 41,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 45,
+     "max": 50,
+     "weight": 168
+    }
+   ]
+  },
+  {
+   "id": "reaction_damage_pct",
+   "type": "suffix",
+   "label": "#% increased Shatter and Overload Damage",
+   "slots": [
+    "staff",
+    "wand",
+    "focus"
+   ],
+   "class": "mage",
+   "note": "Mage elemental reactions.",
+   "tiers": [
+    {
+     "tier": 3,
+     "item_level": 16,
+     "min": 12,
+     "max": 18,
+     "weight": 640
+    },
+    {
+     "tier": 4,
+     "item_level": 25,
+     "min": 19,
+     "max": 23,
+     "weight": 512
+    },
+    {
+     "tier": 5,
+     "item_level": 35,
+     "min": 24,
+     "max": 28,
+     "weight": 410
+    },
+    {
+     "tier": 6,
+     "item_level": 45,
+     "min": 29,
+     "max": 35,
+     "weight": 328
+    },
+    {
+     "tier": 7,
+     "item_level": 55,
+     "min": 36,
+     "max": 45,
+     "weight": 262
+    },
+    {
+     "tier": 8,
+     "item_level": 65,
+     "min": 46,
+     "max": 56,
+     "weight": 210
+    },
+    {
+     "tier": 9,
+     "item_level": 75,
+     "min": 60,
+     "max": 70,
+     "weight": 168
+    }
+   ]
+  }
+ ]
+}

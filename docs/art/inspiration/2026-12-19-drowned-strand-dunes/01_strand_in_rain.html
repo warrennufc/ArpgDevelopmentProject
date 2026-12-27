@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c" width="1600" height="900"></canvas>
+<script>
+// Standalone illustration (not a game view): eye level across the Drowned Strand.
+const c = document.getElementById("c"), g = c.getContext("2d");
+const W = 1600, H = 900, HZ = 400;
+let seed = 21;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const rgb = (a, al = 1) => `rgba(${a[0]},${a[1]},${a[2]},${al})`;
+const FOG = [88, 100, 110];
+const depthFog = y => Math.max(0, Math.min(1, 1 - (y - HZ) / 420)) ** 1.4; // 1 at horizon
+
+// sky
+let gr = g.createLinearGradient(0, 0, 0, HZ + 40);
+gr.addColorStop(0, "#1b2331"); gr.addColorStop(0.6, "#3d4a59"); gr.addColorStop(1, rgb(FOG));
+g.fillStyle = gr; g.fillRect(0, 0, W, H);
+// cloud masses
+for (let k = 0; k < 40; k++) {
+  const x = rnd() * W, y = rnd() * 260, r = 80 + rnd() * 220;
+  const cg = g.createRadialGradient(x, y, 0, x, y, r);
+  cg.addColorStop(0, "rgba(20,26,36,0.35)"); cg.addColorStop(1, "rgba(20,26,36,0)");
+  g.fillStyle = cg; g.beginPath(); g.ellipse(x, y, r * 2, r * 0.6, 0, 0, 6.3); g.fill();
+}
+// round tower ghost on far headland
+g.fillStyle = rgb(mix([60, 70, 82], FOG, 0.6));
+g.beginPath(); g.moveTo(1180, HZ + 6); g.lineTo(1500, HZ - 6); g.lineTo(1600, HZ + 2); g.lineTo(1600, HZ + 30); g.lineTo(1180, HZ + 30); g.fill();
+g.beginPath(); g.moveTo(1384, HZ - 4); g.lineTo(1388, HZ - 120); g.lineTo(1398, HZ - 132); g.lineTo(1410, HZ - 112); g.lineTo(1414, HZ - 4); g.fill();
+// sea at horizon
+g.fillStyle = rgb(mix([40, 56, 60], FOG, 0.75)); g.fillRect(0, HZ, W, 30);
+
+// dune ridges, far -> near
+const ridges = [];
+for (let k = 0; k < 9; k++) {
+  const t = k / 8, y = HZ + 8 + 560 * t ** 1.7;
+  ridges.push({ y, t, a: 10 + 150 * t, f: 0.004 + rnd() * 0.004, p: rnd() * 6.3, a2: 3 + 25 * t, f2: 0.012 + rnd() * 0.01, p2: rnd() * 6.3 });
+}
+const ry = (r, x) => r.y - r.a * Math.abs(Math.sin(x * r.f + r.p)) - r.a2 * Math.sin(x * r.f2 + r.p2);
+ridges.forEach(r => {
+  const f = depthFog(r.y);
+  g.beginPath(); g.moveTo(0, H);
+  for (let x = 0; x <= W; x += 6) g.lineTo(x, ry(r, x));
+  g.lineTo(W, H); g.closePath();
+  const dg = g.createLinearGradient(0, r.y - r.a, 0, r.y + 60 + 200 * r.t);
+  dg.addColorStop(0, rgb(mix([104, 104, 98], FOG, f))); dg.addColorStop(1, rgb(mix([42, 46, 50], FOG, f)));
+  g.fillStyle = dg; g.fill();
+  // crest highlight and lee shadow
+  g.beginPath();
+  for (let x = 0; x <= W; x += 6) x ? g.lineTo(x, ry(r, x)) : g.moveTo(x, ry(r, x));
+  g.strokeStyle = rgb(mix([140, 140, 132], FOG, f), 0.5); g.lineWidth = 1 + 2 * r.t; g.stroke();
+  g.save(); g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 6) g.lineTo(x, ry(r, x)); g.lineTo(W, H); g.clip();
+  const sg = g.createLinearGradient(0, r.y - r.a, 0, r.y + 40 * r.t);
+  sg.addColorStop(0, "rgba(10,14,20,0)"); sg.addColorStop(1, rgb([10, 14, 20], 0.35 * r.t));
+  g.fillStyle = sg; g.fillRect(0, r.y - r.a, W, r.a + 40 * r.t); g.restore();
+  // flooded slack (sea) lying in the hollow in front of each ridge
+  if (r.t > 0.05 && r.t < 0.95) {
+    g.fillStyle = rgb(mix([26, 40, 44], FOG, f), 0.9);
+    for (let x = 0; x < W; x += 6) {
+      const top = ry(r, x);
+      if (Math.sin(x * r.f + r.p + 1.2) > 0.55) g.fillRect(x, top + 10 + 30 * r.t, 6, 6 + 22 * r.t);
+    }
+  }
+});
+
+// main sea channel winding from the foreground into the fog
+const cx = t => 820 + 260 * Math.sin(t * 3.1 + 0.6) * t + 80 * (1 - t);
+const cw = t => (8 + 560 * t ** 1.8) * (0.75 + 0.25 * Math.sin(t * 23) + 0.12 * Math.sin(t * 57));
+const cyy = t => HZ + 540 * t ** 1.7 + 10;
+function channelPath(grow = 0) {
+  g.beginPath();
+  for (let i = 0; i <= 100; i++) { const t = i / 100; g.lineTo(cx(t) - cw(t) / 2 - grow + 6 * t * Math.sin(i * 1.7), cyy(t)); }
+  for (let i = 100; i >= 0; i--) { const t = i / 100; g.lineTo(cx(t) + cw(t) / 2 + grow + 6 * t * Math.cos(i * 1.3), cyy(t)); }
+  g.closePath();
+}
+channelPath(4); g.fillStyle = "rgba(200,210,212,0.35)"; g.fill(); // foam rim
+channelPath();
+gr = g.createLinearGradient(0, HZ, 0, H);
+gr.addColorStop(0, rgb(mix([40, 56, 60], FOG, 0.7))); gr.addColorStop(1, "rgb(16,28,32)");
+g.fillStyle = gr; g.fill();
+g.save(); channelPath(); g.clip();
+for (let k = 0; k < 900; k++) { // swell and current streaks flowing toward the viewer
+  const t = rnd() ** 0.7, x = cx(t) + (rnd() - 0.5) * cw(t), y = cyy(t) + (rnd() - 0.5) * 10 * t;
+  const len = 6 + 80 * t * rnd();
+  g.strokeStyle = rgb(mix([170, 188, 192], FOG, depthFog(y)), 0.08 + 0.2 * rnd());
+  g.lineWidth = 0.5 + 2 * t;
+  g.beginPath(); g.moveTo(x - len / 2, y); g.quadraticCurveTo(x, y - 2 * t, x + len / 2, y + 1); g.stroke();
+}
+for (let k = 0; k < 500; k++) { // rain rings
+  const t = 0.3 + rnd() * 0.7, x = cx(t) + (rnd() - 0.5) * cw(t), y = cyy(t), r = 1 + 6 * t * rnd();
+  g.strokeStyle = "rgba(190,205,212,0.18)"; g.lineWidth = 1;
+  g.beginPath(); g.ellipse(x, y + (rnd() - 0.5) * 30 * t, r * 2.2, r * 0.5, 0, 0, 6.3); g.stroke();
+}
+g.restore();
+
+// fish-weir stakes across the channel (period detail)
+for (let i = 0; i < 26; i++) {
+  const t = 0.42 + i * 0.004, x = cx(t) - cw(t) / 2 + (i / 25) * cw(t) * 1.05, y = cyy(t) + Math.sin(i) * 3;
+  const h = 18 + 30 * t + rnd() * 10;
+  g.strokeStyle = rgb(mix([30, 26, 22], FOG, depthFog(y))); g.lineWidth = 2 + 2 * t;
+  g.beginPath(); g.moveTo(x, y + 4); g.lineTo(x + (rnd() - 0.5) * 4, y - h); g.stroke();
+}
+// galley wreck ribs on the right bank
+const wx = 1080, wy = 560;
+g.strokeStyle = rgb(mix([30, 26, 24], FOG, depthFog(wy))); g.lineCap = "round";
+for (let i = 0; i < 7; i++) {
+  const x = wx + i * 26; g.lineWidth = 7 - i * 0.5;
+  g.beginPath(); g.moveTo(x, wy); g.quadraticCurveTo(x - 30 + i * 4, wy - 70 - i * 4, x - 8 + i * 6, wy - 120 + i * 6); g.stroke();
+}
+g.lineWidth = 9; g.beginPath(); g.moveTo(wx - 20, wy + 4); g.lineTo(wx + 200, wy - 14); g.stroke();
+g.lineWidth = 6; g.beginPath(); g.moveTo(wx + 200, wy - 14); g.quadraticCurveTo(wx + 236, wy - 60, wx + 226, wy - 150); g.stroke(); // stem post
+
+// reeds on every ridge
+ridges.forEach(r => {
+  const f = depthFog(r.y), n = Math.round(400 + 2200 * r.t);
+  for (let k = 0; k < n; k++) {
+    const x = rnd() * W, by = ry(r, x) + rnd() * (8 + 60 * r.t);
+    const tt = Math.max(0, Math.min(1, ((by - HZ - 10) / 540) ** (1 / 1.7)));
+    if (Math.abs(x - cx(tt)) < cw(tt) / 2 + 6) continue; // not in the water
+    const h = (6 + 26 * rnd()) * (0.3 + 3.2 * r.t ** 1.5) * (rnd() < 0.1 ? 1.7 : 1);
+    const lean = 0.25 + rnd() * 0.3;
+    g.strokeStyle = rgb(mix(rnd() < 0.5 ? [54, 58, 46] : [92, 88, 68], FOG, f), 0.9);
+    g.lineWidth = 0.6 + 1.6 * r.t * rnd();
+    g.beginPath(); g.moveTo(x, by); g.quadraticCurveTo(x + h * lean * 0.2, by - h * 0.6, x + h * lean, by - h); g.stroke();
+  }
+});
+
+// the Stranger staggering up the bank, ember glowing through wet cloth
+const sx = 690, sy = 640;
+g.globalCompositeOperation = "lighter";
+let eg = g.createRadialGradient(sx, sy - 34, 2, sx, sy - 34, 170);
+eg.addColorStop(0, "rgba(255,170,80,0.5)"); eg.addColorStop(0.3, "rgba(200,96,40,0.18)"); eg.addColorStop(1, "rgba(120,50,20,0)");
+g.fillStyle = eg; g.beginPath(); g.arc(sx, sy - 34, 170, 0, 6.3); g.fill();
+g.globalCompositeOperation = "source-over";
+g.fillStyle = "#121820"; g.strokeStyle = "#121820"; g.lineCap = "round";
+g.beginPath(); g.ellipse(sx + 5, sy - 62, 5, 6, 0.4, 0, 6.3); g.fill(); // head bowed
+g.beginPath(); g.moveTo(sx - 6, sy - 64); g.quadraticCurveTo(sx + 6, sy - 76, sx + 12, sy - 60); g.lineTo(sx + 8, sy - 52); g.fill(); // hood
+g.beginPath(); g.moveTo(sx - 10, sy - 58); g.quadraticCurveTo(sx - 16, sy - 30, sx - 8, sy - 8); g.lineTo(sx + 12, sy - 8); g.quadraticCurveTo(sx + 16, sy - 34, sx + 10, sy - 58); g.fill(); // body, mantle
+g.beginPath(); g.moveTo(sx - 12, sy - 54); g.quadraticCurveTo(sx - 30, sy - 26, sx - 22, sy + 2); g.lineTo(sx - 12, sy - 6); g.fill(); // brat hanging
+g.lineWidth = 5; g.beginPath(); g.moveTo(sx - 4, sy - 10); g.lineTo(sx - 12, sy + 10); g.moveTo(sx + 6, sy - 10); g.lineTo(sx + 14, sy + 8); g.stroke();
+g.lineWidth = 4; g.beginPath(); g.moveTo(sx + 10, sy - 50); g.lineTo(sx + 26, sy - 22); g.stroke(); // arm
+g.globalCompositeOperation = "lighter";
+eg = g.createRadialGradient(sx + 1, sy - 42, 0, sx + 1, sy - 42, 16);
+eg.addColorStop(0, "rgba(255,214,150,1)"); eg.addColorStop(0.35, "rgba(255,140,50,0.8)"); eg.addColorStop(1, "rgba(255,100,30,0)");
+g.fillStyle = eg; g.beginPath(); g.arc(sx + 1, sy - 42, 16, 0, 6.3); g.fill();
+g.globalCompositeOperation = "source-over";
+
+// Sluagh eyes in the far reeds
+[[300, 520, 1.6], [318, 521, 1.6], [1020, 470, 1.1], [1032, 471, 1.1]].forEach(([x, y, r]) => {
+  g.fillStyle = "rgba(182,255,58,0.85)"; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill();
+});
+
+// fog banks rolling over the dunes, heavier with distance
+for (let k = 0; k < 60; k++) {
+  const y = HZ - 40 + rnd() ** 1.6 * 360, x = rnd() * W, r = 100 + rnd() * 300;
+  const a = 0.16 * depthFog(y) + 0.02;
+  const fg = g.createRadialGradient(x, y, 0, x, y, r);
+  fg.addColorStop(0, rgb([128, 140, 150], a)); fg.addColorStop(1, rgb([128, 140, 150], 0));
+  g.fillStyle = fg; g.beginPath(); g.ellipse(x, y, r * 2, r * 0.45, 0, 0, 6.3); g.fill();
+}
+
+// foreground: huge reeds left and right, close to the viewer, soft
+for (let k = 0; k < 420; k++) {
+  const left = rnd() < 0.55, x = left ? rnd() * 330 : 1330 + rnd() * 270;
+  const by = H + 20, h = 260 + rnd() * 520, lean = 0.12 + rnd() * 0.2;
+  g.strokeStyle = rgb(rnd() < 0.5 ? [22, 26, 22] : [40, 40, 32], 0.95);
+  g.lineWidth = 2 + rnd() * 4;
+  g.beginPath(); g.moveTo(x, by); g.quadraticCurveTo(x + h * lean * 0.25, by - h * 0.55, x + h * lean, by - h); g.stroke();
+  if (rnd() < 0.12) { g.fillStyle = "rgba(34,28,24,0.95)"; g.beginPath(); g.ellipse(x + h * lean, by - h, 4, 14, 0.25, 0, 6.3); g.fill(); }
+}
+
+// rain
+for (let k = 0; k < 2200; k++) {
+  const x = rnd() * (W + 200) - 100, y = rnd() * H, near = rnd() ** 2;
+  const len = 12 + near * 60;
+  g.strokeStyle = `rgba(195,208,218,${0.04 + near * 0.16})`; g.lineWidth = 0.6 + near * 1.6;
+  g.beginPath(); g.moveTo(x, y); g.lineTo(x - len * 0.18, y + len); g.stroke();
+}
+
+// vignette + grain
+const vg = g.createRadialGradient(W * 0.5, H * 0.55, H * 0.3, W * 0.5, H * 0.55, H * 1.05);
+vg.addColorStop(0, "rgba(8,12,22,0)"); vg.addColorStop(1, "rgba(8,12,22,0.85)");
+g.fillStyle = vg; g.fillRect(0, 0, W, H);
+const img = g.getImageData(0, 0, W, H), d = img.data;
+for (let p = 0; p < d.length; p += 4) { const n = (rnd() - 0.5) * 12; d[p] += n; d[p + 1] += n; d[p + 2] += n; }
+g.putImageData(img, 0, 0);
+</script></body></html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c" width="1600" height="900"></canvas>
+<script>
+// M's brief, 2026-12-19: an Irish beach in rain, yellow sand, huge reeds on the dunes,
+// grim cloud light, mist rolling in from the sea, igneous cliffs with intrusions behind.
+const c = document.getElementById("c"), g = c.getContext("2d");
+const W = 1600, H = 900, HZ = 430;
+let seed = 33;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const rgb = (a, al = 1) => `rgba(${a[0]},${a[1]},${a[2]},${al})`;
+const lerp = (a, b, t) => a + (b - a) * t;
+const MIST = [118, 128, 136];
+g.lineCap = "round";
+
+// ---------- sky
+let gr = g.createLinearGradient(0, 0, 0, HZ);
+gr.addColorStop(0, "#141a24"); gr.addColorStop(0.6, "#2a333f"); gr.addColorStop(0.92, "#59626a"); gr.addColorStop(1, "#6b7378");
+g.fillStyle = gr; g.fillRect(0, 0, W, HZ + 4);
+for (let k = 0; k < 140; k++) {
+  const x = rnd() * W, y = rnd() ** 1.4 * (HZ - 60), r = 50 + rnd() * 200, dark = rnd() < 0.72;
+  const cg = g.createRadialGradient(x, y, 0, x, y, r);
+  cg.addColorStop(0, dark ? "rgba(12,16,24,0.34)" : "rgba(118,126,132,0.14)"); cg.addColorStop(1, "rgba(12,16,24,0)");
+  g.fillStyle = cg; g.beginPath(); g.ellipse(x, y, r * 2.3, r * 0.5, 0, 0, 6.3); g.fill();
+}
+for (let k = 0; k < 10; k++) { // rain curtains
+  const x = rnd() * W, w = 50 + rnd() * 160;
+  const rg = g.createLinearGradient(0, 110, 0, HZ);
+  rg.addColorStop(0, "rgba(28,34,44,0)"); rg.addColorStop(1, "rgba(28,34,44,0.3)");
+  g.fillStyle = rg; g.beginPath(); g.moveTo(x, 110); g.lineTo(x + w, 110); g.lineTo(x + w - 70, HZ); g.lineTo(x - 70, HZ); g.fill();
+}
+
+// ---------- igneous cliffs across the bay (left), dykes cutting through
+const cliffTop = x => HZ - 190 + x * 0.2 + 16 * Math.sin(x * 0.025) + 9 * Math.sin(x * 0.09) + (x > 760 ? (x - 760) * 0.9 : 0);
+const cliffPath = () => { g.beginPath(); g.moveTo(0, HZ + 4); for (let x = 0; x <= 960; x += 4) g.lineTo(x, Math.min(HZ + 4, cliffTop(x))); g.lineTo(960, HZ + 4); g.closePath(); };
+cliffPath(); gr = g.createLinearGradient(0, 0, 960, 0); gr.addColorStop(0, "#1f252c"); gr.addColorStop(1, "#3c444c"); g.fillStyle = gr; g.fill();
+g.save(); cliffPath(); g.clip();
+for (let k = 0; k < 1500; k++) { // columnar jointing
+  const x = rnd() * 960, top = cliffTop(x), y0 = top + rnd() * 20, len = 20 + rnd() * (HZ - top);
+  g.strokeStyle = rnd() < 0.55 ? "rgba(10,13,17,0.4)" : "rgba(126,132,138,0.13)"; g.lineWidth = 1 + rnd() * 2.2;
+  g.beginPath(); g.moveTo(x, y0); g.lineTo(x + (rnd() - 0.5) * 3, y0 + len); g.stroke();
+}
+[[120, 0.22, 12], [300, -0.15, 18], [470, 0.35, 9], [610, 0.08, 22], [720, -0.3, 10]].forEach(([x, s, w]) => {
+  const y0 = 180, y1 = HZ + 6, dx = s * (y1 - y0);
+  g.fillStyle = "rgba(156,154,142,0.45)";
+  g.beginPath(); g.moveTo(x, y0); g.lineTo(x + w, y0); g.lineTo(x + w + dx, y1); g.lineTo(x + dx, y1); g.fill();
+  g.strokeStyle = "rgba(14,18,22,0.6)"; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(x, y0); g.lineTo(x + dx, y1); g.moveTo(x + w, y0); g.lineTo(x + w + dx, y1); g.stroke();
+});
+for (let x = 0; x < 960; x += 3) { g.fillStyle = "rgba(44,52,40,0.85)"; g.fillRect(x, cliffTop(x) - 2, 3, 5 + rnd() * 4); }
+g.restore();
+[[820, 24, 70], [872, 12, 38]].forEach(([x, w, h]) => { g.fillStyle = "#2a3037"; g.beginPath(); g.moveTo(x, HZ + 4); g.lineTo(x + 3, HZ - h); g.lineTo(x + w - 2, HZ - h + 8); g.lineTo(x + w, HZ + 4); g.fill(); });
+gr = g.createLinearGradient(0, 200, 0, HZ + 10); gr.addColorStop(0, rgb(MIST, 0)); gr.addColorStop(1, rgb(MIST, 0.3));
+g.fillStyle = gr; g.fillRect(0, 200, W, HZ - 190);
+
+// ---------- sea
+gr = g.createLinearGradient(0, HZ, 0, H); gr.addColorStop(0, "#5a646b"); gr.addColorStop(0.3, "#34404a"); gr.addColorStop(1, "#1a242b");
+g.fillStyle = gr; g.fillRect(0, HZ, W, H - HZ);
+for (let k = 0; k < 1800; k++) {
+  const y = HZ + rnd() ** 1.7 * (H - HZ), d = (y - HZ) / (H - HZ), x = rnd() * W, len = 8 + 120 * d * rnd();
+  g.strokeStyle = `rgba(150,164,170,${0.04 + 0.1 * rnd()})`; g.lineWidth = 0.5 + 2 * d;
+  g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + len / 2, y - 1.5 * d, x + len, y); g.stroke();
+}
+// shoreline: from bottom-left rising toward the dunes on the right
+const shore = s => [lerp(-60, 1180, s), lerp(800, 500, s) - 40 * Math.sin(s * 3.1)];
+const persp = y => Math.max(0.04, (y - HZ) / (H - HZ));
+// breaking waves: soft foam crests parallel to the shore, broken where the swell is weak
+g.shadowColor = "rgba(220,226,226,0.6)";
+for (let w = 6; w >= 0; w--) {
+  const off = 22 + w * 38 + w * w * 7;
+  let drawing = false;
+  g.beginPath();
+  for (let s = 0; s <= 1; s += 0.003) {
+    const [x, y0] = shore(s), p = persp(y0), y = y0 - off * p * 1.4 + (5 + 9 * p) * Math.sin(s * 14 + w * 2.1) + 3 * p * Math.sin(s * 47 + w), x2 = x - off * p * 0.45;
+    const on = Math.sin(s * 9 + w * 1.7) + 0.6 * Math.sin(s * 31 + w) > -0.9;
+    if (on && !drawing) { g.moveTo(x2, y); drawing = true; } else if (on) g.lineTo(x2, y); else drawing = false;
+  }
+  const a = 0.2 + 0.55 * (1 - w / 7);
+  g.shadowBlur = 0; g.save(); g.translate(0, 6); g.strokeStyle = `rgba(12,20,26,${0.35})`; g.lineWidth = 6 + 10 * (1 - w / 7); g.stroke(); g.restore();
+  g.shadowBlur = 14; g.strokeStyle = `rgba(214,220,220,${a})`; g.lineWidth = 2 + 7 * (1 - w / 7); g.stroke();
+}
+g.shadowBlur = 0;
+// whitewater between the first breaker and the sand
+for (let s = 0; s <= 1; s += 0.002) {
+  const [x, y] = shore(s), p = persp(y);
+  g.fillStyle = `rgba(200,208,210,${0.05 + 0.06 * rnd()})`;
+  g.beginPath(); g.ellipse(x - 6 * p, y - 14 * p, 20 + 30 * p, 10 * p + 2, -0.24, 0, 6.3); g.fill();
+}
+
+// ---------- beach (yellow sand, muted by the weather)
+const beachPath = () => { g.beginPath(); g.moveTo(-60, H + 10); for (let s = 0; s <= 1.0001; s += 0.01) { const [x, y] = shore(s); g.lineTo(x, y); } g.lineTo(W, 470); g.lineTo(W, H + 10); g.closePath(); };
+beachPath(); gr = g.createLinearGradient(0, 480, 0, H); gr.addColorStop(0, "#8c7f5c"); gr.addColorStop(0.6, "#a8945f"); gr.addColorStop(1, "#8e7d50");
+g.fillStyle = gr; g.fill();
+g.save(); beachPath(); g.clip();
+for (let s = 0; s <= 1; s += 0.003) { // wet band reflecting the sky + swash sheets
+  const [x, y] = shore(s), p = persp(y);
+  g.fillStyle = "rgba(78,86,92,0.5)"; g.beginPath(); g.ellipse(x + 10 * p, y + 30 * p, 30 + 40 * p, 34 * p + 3, -0.24, 0, 6.3); g.fill();
+  g.fillStyle = "rgba(150,158,162,0.22)"; g.beginPath(); g.ellipse(x + 6 * p, y + 12 * p, 22 + 30 * p, 12 * p + 2, -0.24, 0, 6.3); g.fill();
+}
+for (let lace = 0; lace < 3; lace++) {
+  g.beginPath();
+  for (let s = 0; s <= 1; s += 0.004) { const [x, y] = shore(s), p = persp(y); g.lineTo(x + 8 * p, y + (14 + lace * 22) * p + 4 * p * Math.sin(s * 30 + lace * 2)); }
+  g.strokeStyle = `rgba(222,226,224,${0.55 - lace * 0.15})`; g.lineWidth = 1 + lace * 0.4 + 0.5; g.stroke();
+}
+g.beginPath(); // wrack line of dark seaweed
+for (let s = 0; s <= 1; s += 0.005) { const [x, y] = shore(s), p = persp(y); g.lineTo(x + 20 * p, y + 120 * p + 6 * p * Math.sin(s * 25)); }
+g.strokeStyle = "rgba(36,40,28,0.45)"; g.lineWidth = 2 + 3; g.stroke();
+for (let k = 0; k < 1000; k++) { // ripples
+  const x = rnd() * W, y = 470 + rnd() * 430, p = persp(y);
+  g.strokeStyle = "rgba(62,54,36,0.16)"; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 10 * p, y + 2, x + 26 * p + 4, y - 1); g.stroke();
+}
+g.restore();
+
+// ---------- dunes on the right, crowned with massive reeds
+const duneTop = x => 470 - (x - 1080) * 0.42 + 26 * Math.sin(x * 0.013) + 12 * Math.sin(x * 0.045);
+const dunePath = () => { g.beginPath(); g.moveTo(960, H + 10); g.quadraticCurveTo(1040, 620, 1080, duneTop(1080)); for (let x = 1080; x <= W; x += 4) g.lineTo(x, duneTop(x)); g.lineTo(W, H + 10); g.closePath(); };
+dunePath(); gr = g.createLinearGradient(1080, 300, 1300, H); gr.addColorStop(0, "#a2915f"); gr.addColorStop(1, "#5c523e");
+g.fillStyle = gr; g.fill();
+const reed = (x, by, h, lean, col, wd) => { g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); g.moveTo(x, by); g.quadraticCurveTo(x - h * lean * 0.15, by - h * 0.6, x - h * lean, by - h); g.stroke(); };
+for (let k = 0; k < 2400; k++) {
+  const x = 1040 + rnd() * 580, top = duneTop(Math.max(1080, x)), by = top + 4 + rnd() * 160;
+  const near = Math.min(1, (by - 250) / 600), h = (50 + rnd() * 150) * (0.6 + near * 1.4);
+  reed(x, by, h, -0.2 - rnd() * 0.25, rgb(rnd() < 0.5 ? [128, 118, 72] : [78, 80, 54], 0.9), 1 + near * 2 * rnd());
+}
+for (let k = 0; k < 240; k++) { // giant reeds right next to the viewer
+  const x = 1220 + rnd() * 420, h = 380 + rnd() * 540;
+  reed(x, H + 10, h, -0.1 - rnd() * 0.2, rnd() < 0.5 ? "rgba(44,42,28,0.96)" : "rgba(82,76,46,0.96)", 2.5 + rnd() * 4.5);
+  if (rnd() < 0.14) { g.fillStyle = "rgba(52,44,30,0.96)"; g.beginPath(); g.ellipse(x + h * 0.18, H + 10 - h, 5, 18, -0.3, 0, 6.3); g.fill(); }
+}
+for (let k = 0; k < 110; k++) { const x = rnd() * 140, h = 180 + rnd() * 320; reed(x, H + 10, h, -0.08 - rnd() * 0.2, "rgba(28,30,24,0.96)", 2 + rnd() * 3); }
+
+// ---------- mist rolling in off the sea, low over the water and onto the sand
+for (let k = 0; k < 110; k++) {
+  const y = HZ - 5 + rnd() ** 1.4 * 300, x = rnd() * 1150, r = 70 + rnd() * 220;
+  const a = 0.05 + 0.15 * (1 - (y - HZ + 5) / 320);
+  const mg = g.createRadialGradient(x, y, 0, x, y, r);
+  mg.addColorStop(0, rgb(MIST, a)); mg.addColorStop(1, rgb(MIST, 0));
+  g.fillStyle = mg; g.beginPath(); g.ellipse(x, y, r * 2.6, r * 0.32, -0.04, 0, 6.3); g.fill();
+}
+
+// ---------- rain
+for (let k = 0; k < 2400; k++) {
+  const x = rnd() * (W + 300) - 100, y = rnd() * H, near = rnd() ** 2.2, len = 10 + near * 70;
+  g.strokeStyle = `rgba(200,210,218,${0.04 + near * 0.16})`; g.lineWidth = 0.5 + near * 1.5;
+  g.beginPath(); g.moveTo(x, y); g.lineTo(x - len * 0.22, y + len); g.stroke();
+}
+
+// ---------- grade
+g.fillStyle = "rgba(18,28,42,0.16)"; g.fillRect(0, 0, W, H);
+const vg = g.createRadialGradient(W * 0.45, H * 0.5, H * 0.32, W * 0.45, H * 0.5, H * 1.05);
+vg.addColorStop(0, "rgba(6,10,18,0)"); vg.addColorStop(1, "rgba(6,10,18,0.82)");
+g.fillStyle = vg; g.fillRect(0, 0, W, H);
+const img = g.getImageData(0, 0, W, H), dd = img.data;
+for (let p = 0; p < dd.length; p += 4) { const n = (rnd() - 0.5) * 12; dd[p] += n; dd[p + 1] += n; dd[p + 2] += n; }
+g.putImageData(img, 0, 0);
+</script></body></html>

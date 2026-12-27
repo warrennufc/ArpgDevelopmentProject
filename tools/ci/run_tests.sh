@@ -18,6 +18,9 @@ check_log() {
 
 status=0
 
+echo "== Checking test coverage (informational)"
+tools/ci/check_test_coverage.sh
+
 echo "== Importing project"
 "$GODOT" --headless --import 2>&1 | tee "$LOG_DIR/import.log"
 check_log "$LOG_DIR/import.log" || status=1
@@ -26,6 +29,9 @@ echo "== Running unit tests"
 "$GODOT" --headless --script res://tests/test_runner.gd 2>&1 | tee "$LOG_DIR/tests.log"
 [ "${PIPESTATUS[0]}" -eq 0 ] || status=1
 check_log "$LOG_DIR/tests.log" || status=1
+
+echo "== Checking the test runner catches script errors"
+tools/ci/check_test_runner.sh || status=1
 
 echo "== Smoke-running the main scene for 300 frames"
 "$GODOT" --headless --quit-after 300 2>&1 | tee "$LOG_DIR/smoke.log"

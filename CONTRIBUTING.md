@@ -12,6 +12,7 @@ This project is built by AI department agents working through pull requests, wit
 | Gameplay | Player, camera, combat, skills, inventory, UI | [gameplay.md](docs/departments/gameplay.md) |
 | World & Levels | Zones and instances, waypoints, map and minimap, mobs, light and darkness, campfires, food buffs, act hazards | [world-survival.md](docs/departments/world-survival.md) |
 | Art | Mock-ups, models, textures, VFX, art direction | [art.md](docs/departments/art.md) |
+| Animation & Motion | Hero and mob movement, retargeted clips, AnimationTrees, procedural locomotion | [animation.md](docs/departments/animation.md) |
 | Audio | Sound effects, player grunts, zone and boss music, adaptive music, mix | [audio.md](docs/departments/audio.md) |
 | QA & Build | Tests, CI, PR test review, Windows builds, playtest reports | [qa.md](docs/departments/qa.md) |
 
@@ -23,7 +24,7 @@ Stay inside your department's folders (see the layout table in the README). If a
 
 1. **One task, one branch, one PR.** Branch names: `<department>/<short-topic>`, for example `gameplay/dodge-roll` or `world/day-night-cycle`.
 2. **Keep PRs small.** Aim for under about 400 changed lines of code (data and generated files excluded). Split bigger work.
-3. **Fill in the PR template**: department, what changes, why, how to test. Link the issue and, for gameplay changes, Design's spec.
+3. **Fill in the PR template**: department, what changes, why, how to test, and the quality-bar section ([docs/production/quality-bar.md](docs/production/quality-bar.md)). Link the issue and, for gameplay changes, Design's spec.
 4. **CI must be green** before review. Never disable, skip or delete a test to get green; fix the cause or ask.
 5. **Agents never merge**, including their own PRs. M approves and merges.
 6. **Answer review comments** with a fix or a short reason, then push again.
@@ -44,13 +45,15 @@ Stay inside your department's folders (see the layout table in the README). If a
 
 - Every new piece of logic gets a test in `tests/unit/test_<topic>.gd`. Test files extend `res://tests/test_case.gd`; methods starting with `test_` run automatically.
 - Tests may `await tree.physics_frame` to run the game for a few frames (see `test_main_scene.gd`).
+- A test that hits a GDScript runtime error (including a failed built-in `assert()`) is reported as FAIL, even if it made assertions first. `push_error()` does not fail a test.
+- `tests/fixtures/` holds fixtures for the runner's own self-test (`tools/ci/check_test_runner.sh`); they are not part of the suite. To run one folder: `godot --headless --script res://tests/test_runner.gd -- --test-dir=res://tests/<folder>`.
 - Run `GODOT=/path/to/godot tools/ci/run_tests.sh` before pushing.
 
 ## Scenes and assets
 
 - Scenes (`.tscn`) and resources (`.tres`) are text: keep diffs readable and avoid unrelated re-saves.
 - Don't commit the `.godot/` folder or export presets with credentials.
-- Placeholder art is fine. Any asset added must be original or under a licence that allows commercial use, with the source noted in `assets/CREDITS.md`.
+- Placeholder art is allowed only when labelled `PLACEHOLDER` with an issue tracking the real version (see the quality bar). Any asset added must be original or under a licence that allows commercial use, with the source noted in `assets/CREDITS.md`.
 
 ## Originality
 
