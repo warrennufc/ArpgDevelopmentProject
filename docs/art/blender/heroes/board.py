@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PREFIX, OUT = sys.argv[1], sys.argv[2]
-GLOBS = sys.argv[3:5] if len(sys.argv) > 4 else ["m*_*.json", "f*_*.json"]  # hero files per board
+GLOBS = sys.argv[3:5] if len(sys.argv) > 4 else ["s*_*.json", "e*_*.json"]  # hero files per board
 TH = 560  # tile height
 BG = (14, 18, 28)
 

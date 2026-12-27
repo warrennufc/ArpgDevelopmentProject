@@ -19,6 +19,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 import bmesh  # noqa: E402  (bpy must load first)
+from skeleton_size import skeleton_size  # noqa: E402
 
 OUT, WHAT = sys.argv[1], sys.argv[2]
 EYES = {"LeftEye": "Body_EyeLeft", "RightEye": "Body_EyeRight"}
@@ -197,7 +198,7 @@ SEALS = {"Legs_Hose": ({"LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightL
          "Chest_Leine": (TORSO, 1.0, 1.47), "Chest_Robe": (TORSO, 1.0, 1.47),
          # castaway rags: torn edges only (no holes), so the skin under them can go; deep bends
          # in captured motion (knee ~120, shoulder ~160 deg) would push it through
-         "Chest_Shirt": (TORSO | {"Hips"}, 0.95, 1.47),
+         "Chest_Shirt": (TORSO | {"Hips"}, 0.95, 1.4),
          "Legs_Breeches": ({"Hips", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg"}, 0.52, 1.05)}
 # Arms raised overhead stretch the skin out of a sleeve or glove cuff: where a sleeve covers the
 # whole upper arm and a glove or wrap meets that sleeve on the forearm, the arm skin is removed too.
@@ -240,13 +241,16 @@ def seal_layers():
 
 
 def seal_body(body):
-    """Delete body faces whose vertices all lean on bones a sealing piece covers."""
+    """Delete body faces whose vertices all lean on bones a sealing piece covers. The heights in SEALS are
+    the male base's; on a shorter body they come down with it, or the skin in an open collar goes too."""
+    size = skeleton_size(bpy.data.objects["Skeleton"])
     before = len(body.data.polygons)
     entries = list(SEALS.items()) + [(need, (bones, 0.0, 9.0)) for need, bones in ARM_SEALS]
     for piece, (bones, zmin, zmax) in entries:
         need = (piece,) if isinstance(piece, str) else piece
         if not all(any(o.name.startswith(p) for o in worn()) for p in need):
             continue
+        zmin, zmax = zmin * size, zmax * size
         names = {g.index: g.name for g in body.vertex_groups}
         inside = set()
         for v in body.data.vertices:

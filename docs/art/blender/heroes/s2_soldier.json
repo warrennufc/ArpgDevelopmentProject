@@ -166,5 +166,18 @@
  "no_hull": true,
  "length_mul": 0.8,
  "fringe_z": 0.07,
- "edge_soft": 0.012
+ "edge_soft": 0.012,
+ "card_col": [
+  0.085,
+  0.075,
+  0.066
+ ],
+ "grey": 0.35,
+ "hairline": 0.036,
+ "stubble_paint": [
+  84,
+  75,
+  70
+ ],
+ "scalp_shade": 1.7
 }

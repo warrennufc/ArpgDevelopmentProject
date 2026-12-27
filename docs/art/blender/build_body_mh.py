@@ -154,7 +154,7 @@ def face_subdivide(body, arm_d):
     bm.free()
 
 
-TEX = 4096  # 4K hero skin (M, 20 Dec: 'a real good texture')
+TEX = int(os.environ.get("EMBER_TEX", 4096))  # 4K hero skin (M, 20 Dec: 'a real good texture')
 
 
 def _bake_self(ob, kind, name, float_buf=False, samples=1, emit_mat=None):
@@ -419,7 +419,8 @@ def paint_skin(body, joint):
     lip_top = (1 - smooth(0.04, 0.056, np.abs(x))) * smooth(joint["joint-jaw"][2] + 0.044, joint["joint-jaw"][2] + 0.05, z)
     jaw *= 1 - lip_top
     # clean-shaven castaway (M, 20 Dec): only a faint shadow of stubble, no beard shading
-    base = mix(base, hair, (STUBBLE if STUBBLE is not None else (0.45 if BEARD else 0.12)) * jaw)
+    if STUBBLE is None:  # a hero's own stubble is painted hair by hair, further down
+        base = mix(base, hair, (0.45 if BEARD else 0.12) * jaw)
     # beard shadow: the skin under the beard darkens up to the same rounded cheek line the beard cards
     # use (build_gear.castaway_hair), feathered over 1 cm, so the beard's outer edge blends into the skin
     mz = joint["joint-jaw"][2] + 0.048
@@ -433,7 +434,7 @@ def paint_skin(body, joint):
     brow_z = L["brow_l"][2]
     # 21 Dec redo: the painted hairline sits just under the hair shell's edge (build_gear HAIRLINE =
     # 0.052 above the brows) and fades in from about 1 cm below it, so the hair grows out of the skin softly
-    top, nape = brow_z + 0.04, L["mouth"][2] - 0.005
+    top, nape = brow_z + 0.04 + (HERO.get("hairline", 0.026) - 0.026), L["mouth"][2] - 0.005  # follows the cards
     line = top - (top - nape) * smooth(0.9, 2.9, theta) + 0.006 * np.exp(-((theta - 0.6) / 0.2) ** 2)  # temples
     line -= 0.035 * np.exp(-((theta - 1.3) / 0.16) ** 2)  # short sideburns in front of the ears
     scalp = smooth(line - 0.006, line + 0.016, z) * (z > L["chin"][2])
@@ -466,6 +467,16 @@ def paint_skin(body, joint):
         r = np.random.default_rng(seed).normal(0, 1, (cells, cells)).astype(np.float32)
         return np.asarray(Image.fromarray(r).resize((TEX, TEX), Image.BICUBIC))
 
+    if STUBBLE:  # a few days' growth: thick on the chin and jaw, thinning up the cheeks and over the lip,
+        # none below the jaw's turn into the neck; broken into single hairs so it never reads as a painted block
+        grow = (1 - smooth(cheek - 0.012, cheek + 0.022, z)) * smooth(L["chin"][2] - 0.045, L["chin"][2] - 0.005, z)
+        grow *= smooth(L["head_y"] + 0.015, L["head_y"] - 0.03, y)
+        lip = (1 - smooth(0.022, 0.034, np.abs(x))) * smooth(mz - 0.002, mz + 0.006, z)  # over the mouth
+        grow = np.maximum(grow * (1 - lip), 0.6 * lip * (1 - smooth(mz + 0.012, mz + 0.02, z)))
+        grow *= (1 - lips) * (1 - ell(P, L["nose"], (0.02, 0.03, 0.02)))
+        hairs = np.clip(field(TEX // 2, 41) * 0.55 + 0.55, 0, 1)
+        patch = np.clip(field(TEX // 40, 42) * 0.18 + 0.85, 0.5, 1)
+        base = mix(base, rgb(*HERO.get("stubble_paint", (88, 72, 64))), STUBBLE * grow * patch * (0.45 + 0.75 * hairs))
     noise = field(TEX // 8, 7)
     headm = smooth(L["chin"][2] - 0.06, L["chin"][2] - 0.02, z)  # the head keeps clean skin (see below)
     base *= (1 + 0.025 * (1 - 0.9 * headm) * noise)[..., None]
@@ -787,10 +798,13 @@ def check_rest(arm_d):
     if not HERO:
         json.dump(rest, open(os.path.join(OUT, "skeleton_rest.json"), "w"), indent=0)
         return
-    if not os.path.exists(REST_REF):  # first build on a new base: it becomes the reference (commit it)
+    if os.environ.get("EMBER_WRITE_REST") == "1":  # only on purpose, when a base itself changes (commit it)
         json.dump(rest, open(REST_REF, "w"), indent=0)
         print("SKELETON CHECK: wrote the new reference %s" % REST_REF)
         return
+    if not os.path.exists(REST_REF):
+        raise SystemExit("SKELETON CHECK FAILED: no reference %s. If this is a new base on purpose, build once with "
+                         "EMBER_WRITE_REST=1 and commit the file." % REST_REF)
     ref = json.load(open(REST_REF))
     bad = []
     for name in sorted(set(ref) | set(rest)):

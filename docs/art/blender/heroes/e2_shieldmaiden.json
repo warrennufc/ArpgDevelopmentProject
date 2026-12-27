@@ -1,6 +1,6 @@
 {
  "sex": "female",
- "name": "Noble shieldmaiden B (golden, long tail)",
+ "name": "Noble shieldmaiden (ash blonde, long tail)",
  "height": 1.74,
  "targets": [
   [
@@ -133,9 +133,9 @@
   0.21
  ],
  "hair_paint": [
-  186,
-  172,
-  150
+  168,
+  144,
+  112
  ],
  "brow_paint": [
   150,
@@ -168,5 +168,11 @@
  "hug": 0.75,
  "volume": 0.0,
  "edge_soft": 0.035,
- "tendrils": 200
+ "tendrils": 200,
+ "card_col": [
+  0.42,
+  0.28,
+  0.13
+ ],
+ "scalp_shade": 0.9
 }

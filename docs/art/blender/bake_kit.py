@@ -17,7 +17,7 @@ import numpy as np
 
 OUT, KIT = sys.argv[1], sys.argv[2]
 ALT = "--alt" in sys.argv
-TEX = 4096 if KIT == "castaway" else 2048  # 4K is for the hero only (M, 20 Dec: 'a real good texture')
+TEX = int(os.environ.get("EMBER_TEX", 4096)) if KIT == "castaway" else 2048  # 4K is for the hero only (M, 20 Dec: 'a real good texture')
 EMISSIVE_TEX = 1024  # a few glowing details on black: 4K would cost 21 MB of VRAM for nothing
 SKIP = {"Body", "Body_EyeLeft", "Body_EyeRight"}
 

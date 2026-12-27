@@ -88,6 +88,25 @@ func test_leg_and_body_colliders_are_added() -> void:
 	sk.free()
 
 
+func test_a_long_tail_of_hair_swings_clear_of_the_shoulders() -> void:
+	var sk := _make_skeleton(true)
+	for pair: Array in [["Neck", "UpperChest"], ["Head", "Neck"], ["LeftShoulder", "UpperChest"]]:
+		sk.set_bone_parent(sk.add_bone(pair[0]), sk.find_bone(pair[1]))
+	for i in 4:
+		var bone := sk.add_bone("Hair%d" % (i + 1))
+		sk.set_bone_parent(bone, sk.find_bone("Head" if i == 0 else "Hair%d" % i))
+		sk.set_bone_rest(bone, Transform3D(Basis(), Vector3(0, 0.1, 0)))
+	var rig := _attach_rig(sk)
+	assert_eq(rig.setting_count, 3, "skirt, cape and hair chains")
+	assert_eq(rig.get_root_bone_name(2), "Hair1")
+	assert_eq(rig.get_end_bone_name(2), "Hair4")
+	assert_almost_eq(rig.get_stiffness(2), rig.hair_stiffness)
+	var colliders := _collider_bones(rig)
+	assert_true(colliders.has("Neck") and colliders.has("LeftShoulder"), "neck and shoulder")
+	assert_eq(colliders.count("UpperChest"), 3, "a broad back, not one round post")
+	sk.free()
+
+
 func test_rig_without_skeleton_does_nothing() -> void:
 	var rig := ClothRig.new()
 	tree.root.add_child(rig)

@@ -47,6 +47,12 @@ const HAIR_PARAMS := {
 	"light_neutral": 0.7,
 	"ground_fill": Color(0.27, 0.27, 0.29),
 }
+## Cropped hair ("HairCardsCrop"): the locks are 1 to 3 cm long, so dark roots on every one would
+## draw them as rows of shingles.
+const CROP_PREFIX := "HairCardsCrop"
+const CROP_PARAMS := {
+	"root_dark": 0.06, "root_length": 0.03, "clump_shade": 0.12, "shell_blend": 0.8
+}
 const HEAD_BONE := "Head"
 const SKIN_PARAMS := {
 	"shadow_tint": Color(0.4, 0.42, 0.58),
@@ -170,6 +176,9 @@ static func restyle(src: BaseMaterial3D) -> ShaderMaterial:
 		sm.set_shader_parameter("alpha_cut", src.alpha_scissor_threshold)
 		for key in HAIR_PARAMS:
 			sm.set_shader_parameter(key, HAIR_PARAMS[key])
+		if src.resource_name.begins_with(CROP_PREFIX):
+			for key in CROP_PARAMS:
+				sm.set_shader_parameter(key, CROP_PARAMS[key])
 		return sm
 	if is_eye(src):
 		sm.shader = EYE
