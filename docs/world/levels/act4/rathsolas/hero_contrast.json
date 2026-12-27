@@ -3,28 +3,28 @@
   "built_sha256": "f32c0623085780ce4198d81345dd5e75c006882100a1a7a4a2c2ef2eb2b6c64b",
   "packs": {
     "p01_road_hounds": {
-      "ground": 41.8,
-      "mobs": 30.5,
-      "shown": 0.72,
-      "step": 11.3
+      "ground": 41.7,
+      "mobs": 31.9,
+      "shown": 0.76,
+      "step": 9.8
     },
     "p02_gallows_field": {
-      "ground": 43.2,
-      "mobs": 31.7,
-      "shown": 0.72,
-      "step": 11.5
+      "ground": 42.9,
+      "mobs": 26.9,
+      "shown": 0.82,
+      "step": 15.9
     },
     "p03_burned_camp": {
-      "ground": 50.3,
-      "mobs": 34.0,
-      "shown": 0.78,
-      "step": 16.4
+      "ground": 48.7,
+      "mobs": 35.2,
+      "shown": 0.8,
+      "step": 13.5
     },
     "p04_causeway_foot": {
-      "ground": 46.7,
-      "mobs": 29.1,
-      "shown": 0.84,
-      "step": 17.6
+      "ground": 46.2,
+      "mobs": 26.7,
+      "shown": 0.9,
+      "step": 19.4
     },
     "p05_fosse_bank": {
       "ground": 42.7,

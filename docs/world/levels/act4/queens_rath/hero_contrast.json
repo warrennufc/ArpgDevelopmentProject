@@ -3,28 +3,28 @@
   "built_sha256": "50a702664d66acffae3fc989f8121ea448977deda9020f1361f94b2f34ca5b87",
   "packs": {
     "p01_causeway_hounds": {
-      "ground": 49.3,
-      "mobs": 36.4,
-      "shown": 0.75,
-      "step": 12.9
+      "ground": 51.7,
+      "mobs": 36.9,
+      "shown": 0.76,
+      "step": 14.8
     },
     "p02_gate_court": {
-      "ground": 40.8,
-      "mobs": 29.9,
-      "shown": 0.69,
-      "step": 10.9
+      "ground": 39.6,
+      "mobs": 24.7,
+      "shown": 0.84,
+      "step": 14.9
     },
     "p03_household_lane": {
-      "ground": 45.3,
-      "mobs": 31.6,
-      "shown": 0.77,
-      "step": 13.7
+      "ground": 43.8,
+      "mobs": 31.3,
+      "shown": 0.8,
+      "step": 12.6
     },
     "p04_stable_lane": {
-      "ground": 45.7,
-      "mobs": 33.3,
-      "shown": 0.76,
-      "step": 12.4
+      "ground": 45.4,
+      "mobs": 26.4,
+      "shown": 0.84,
+      "step": 19.0
     },
     "p05_coach_yard": {
       "ground": 50.1,

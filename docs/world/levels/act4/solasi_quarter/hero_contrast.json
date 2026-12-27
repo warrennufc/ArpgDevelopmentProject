@@ -3,28 +3,28 @@
   "built_sha256": "2366910a0162f7b24fa27d20f229f158a4f5eefe8572573b48b0f127f1bd8b83",
   "packs": {
     "p01_lamp_row_hounds": {
-      "ground": 54.5,
-      "mobs": 27.6,
-      "shown": 0.93,
-      "step": 26.9
+      "ground": 53.8,
+      "mobs": 31.5,
+      "shown": 0.9,
+      "step": 22.3
     },
     "p02_lamp_row_top": {
-      "ground": 46.2,
-      "mobs": 29.0,
-      "shown": 0.82,
-      "step": 17.2
+      "ground": 45.8,
+      "mobs": 27.4,
+      "shown": 0.9,
+      "step": 18.4
     },
     "p03_glassblowers_yard": {
-      "ground": 36.4,
-      "mobs": 25.8,
+      "ground": 35.3,
+      "mobs": 26.7,
       "shown": 0.66,
-      "step": 10.6
+      "step": 8.6
     },
     "p04_kiln_lane_rats": {
-      "ground": 43.2,
-      "mobs": 30.9,
-      "shown": 0.83,
-      "step": 12.2
+      "ground": 43.4,
+      "mobs": 24.4,
+      "shown": 0.86,
+      "step": 19.0
     },
     "p05_leat_bridge": {
       "ground": 40.2,
