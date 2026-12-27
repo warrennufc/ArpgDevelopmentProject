@@ -199,7 +199,9 @@ func _burned_shelter(at: Vector2, yaw: float, cloth: Color) -> void:
 
 func _lm_barbican() -> void:
 	## Two drum towers (the east one broken), a gate block with the portcullis
-	## jammed half up, the Black Queen's banner rotting on the west drum.
+	## jammed half up, the Black Queen's banner rotting on the west drum. All but the
+	## west drum sinks out of sight while the hero is under it or just past it.
+	opens = true
 	var west := Vector2(-5.8, -2.5)
 	var east := Vector2(5.8, -2.5)
 	var cap_w: float = d.call("cap_at", origin.x + west.x - 3.4, origin.y + west.y + 3.4)
@@ -223,6 +225,11 @@ func _lm_barbican() -> void:
 	KIT.prism(
 		st, Transform3D(), lp(east.x, east.y, -1.5), 3.6, 3.4, 8.0, 14, STONE, STONE_DARK, tops
 	)
+	# Its rubble core and the pier's, met when the gate opens: just under the cut, so no
+	# floor or grass shows inside a wall.
+	KIT.prism(
+		st, Transform3D(), lp(east.x, east.y, -1.0), 3.0, 2.9, 1.9, 14, RUBBLE_CORE, RUBBLE_CORE
+	)
 	for k in range(26):
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(0.0, 2.6)
@@ -237,7 +244,8 @@ func _lm_barbican() -> void:
 	var gh := minf(hw - 1.5, 8.5)
 	KIT.column(st, Transform3D(), -3.5, -1.7, 4.4, -3.2, -1.5, gh, gh, STONE, STONE_DARK)
 	KIT.column(st, Transform3D(), 1.7, 3.5, 4.4, -3.2, -1.5, gh, gh, STONE, STONE_DARK)
-	KIT.column(st, Transform3D(), -1.7, 1.7, 4.4, 3.2, 4.5, gh, gh, STONE, STONE_DARK)
+	KIT.box(st, Transform3D(), lp(2.6, -0.6, 0.0), Vector3(1.7, 1.8, 7.4), RUBBLE_CORE)
+	KIT.column(st, Transform3D(), -1.68, 1.7, 4.4, 3.2, 4.5, gh, gh, STONE, STONE_DARK)
 	KIT.tri(st, lp(-1.7, 3.15, 4.5), lp(1.7, 3.15, 4.5), lp(0, 3.15, 3.6), OPENING, Vector3.BACK)
 	# Portcullis jammed at 2.7 m, one bar bent down.
 	for k in range(9):
@@ -277,14 +285,17 @@ func _lm_barbican() -> void:
 			GILT,
 			Vector3.BACK
 		)
-	# The torn-off gate leaf lying on the causeway.
-	KIT.box(
-		st,
-		Transform3D(Basis(Vector3.UP, 0.35), gp(1.6, -10.0, 0.08)),
-		Vector3.ZERO,
-		Vector3(1.7, 0.12, 3.0),
-		TIMBER
-	)
+	# The torn-off gate leaf lying on the causeway: six oak boards broken at one end, held
+	# by three iron straps.
+	var leaf := Transform3D(Basis(Vector3.UP, 0.35), gp(1.6, -10.0, 0.08))
+	var boards: Array[float] = [2.9, 3.0, 2.5, 2.75, 2.05, 1.6]
+	for k in range(boards.size()):
+		var at := Vector3(-0.725 + k * 0.29, 0.012 * (k % 3), (3.0 - boards[k]) * 0.5)
+		var shade := TIMBER * (0.78 + 0.16 * (k * 2 % 5) / 2.0)
+		shade.a = TIMBER.a
+		KIT.box(st, leaf, at, Vector3(0.26, 0.1, boards[k]), shade)
+	for z: float in [1.25, 0.35, -0.55]:
+		KIT.box(st, leaf, Vector3(0, 0.075, z), Vector3(1.75, 0.035, 0.11), IRON)
 
 
 func _lm_breach() -> void:
