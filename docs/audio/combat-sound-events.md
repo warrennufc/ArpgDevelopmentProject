@@ -196,6 +196,23 @@ before its blow. Raise the number if packs grow.
 A tell belongs to one wind-up length. If Animation changes an attack's
 `contact_time`, `test_creature_sounds.gd` fails and the takes need a rebuild.
 
+### The melee chaser
+
+`ChaserSounds` sits under the `MeleeChaser` and plays `mob_oarsman_<event>` (Story's
+Drowned Oarsman: a low, choked man's voice, an oar and wet rags) on the tick its
+brain or body does the thing:
+
+| Event | Fired by |
+|---|---|
+| `spot` | It notices the hero. A pack answers with one voice |
+| `tell` | Its wind-up starts. Growl to 0.42 s, then the oar comes round. Fades out if the blow never comes; a plain hit leaves it sounding, as it leaves the wind-up |
+| `blow` / `miss` | `struck`, on the tick of the damage. A blow that was dodged or fell short digs into the ground |
+| `hurt` | Every hit it lives through, under the weapon's own hit |
+| `death` | The killing blow, in place of `hurt` |
+
+It has no steps and no body fall, because its body is a capsule that glides and stays
+upright (PLACEHOLDER, #6). `ChaserSounds` and `CreatureSounds` share `MobSounds`.
+
 ### Marker data
 
 Godot 4.8's glTF import drops markers and clip extras. So the events also live in
@@ -230,7 +247,7 @@ with the game's own mix and prints how late each sound started after its marker.
 - `breath` and `grip` have no recordings, so they are silent.
 - The heroine has no voice yet.
 - Creatures: one loudness for walk and gallop, and no idle or first-sight sounds.
-  The melee chasers are still silent (#74).
+  The chaser has no steps or fall until it has a body (#6).
 - Godot fades a 3D voice in over its first 10 ms or so, which takes 2 to 6 dB off
   the first 6 ms of every hit, the hero's too (measured 2026-12-26, #103).
 - The sparth chop's `contact` follows Animation's rule (blade 0.3 m above the

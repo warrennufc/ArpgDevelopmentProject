@@ -64,6 +64,8 @@ by `tests/unit/test_combat_sfx.gd`.
 | `mob_*_fall` (uisce / crab) | -14.5 / -15.5 | Combat |
 | `mob_*_stagger`, `_flinch`, `_death`, `_burst` | -16 / -16.5 / -17 / -17 | Combat |
 | `mob_*_hurt` (crab / uisce) | -18 / -20 | Combat |
+| `mob_oarsman_blow` / `_death` / `_tell` | -14.5 / -16 / -16.5 | Combat |
+| `mob_oarsman_spot`, `_hurt` / `_miss` | -19 / -21 | Combat |
 | `mob_uisce_step_*` (hard / soft), `mob_uisce_gear` | -20 / -21, -28 | World |
 | `mob_crab_step_*` (hard / soft), `mob_crab_gear` | -25 / -26, -31 | World |
 
@@ -75,6 +77,8 @@ at least 3.5 dB under a creature's blow. An effort is over before its blow lands
 it never covers the hit.
 
 A creature's blow is the loudest thing it does and leads its own tell by 3.5 dB.
+The chaser is a small enemy, so its blow is 1.5 dB under theirs and leads its tell by
+2 dB; a miss is 6.5 dB under a blow, so the ear knows which it was.
 Its hurt sounds sit 4 to 6 dB under the hero's hit, because they always play on top
 of one. Crab steps are quiet one by one because about 17 land each second.
 
