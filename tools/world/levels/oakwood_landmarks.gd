@@ -14,6 +14,11 @@ const WELD := Color(0.5, 0.42, 0.2)
 const WORKS := preload("res://tools/world/levels/oakwood_works.gd")
 ## Where the well-house stands from the middle of the holy well.
 const WELL_HOUSE := Vector3(1.7, 0.0, -2.3)
+## The hole in the waypoint pillar: its middle above the ground, where the ember
+## burns, its radius, and half the pillar's thickness.
+const HOLE_AT := Vector3(0.0, 1.72, 0.0)
+const HOLE_R := 0.2
+const PILLAR_DEEP := 0.16
 
 var b: Object
 var kit: RefCounted
@@ -115,22 +120,163 @@ func _pole(st: SurfaceTool, a: Vector3, c: Vector3, r0: float, r1: float, moss :
 
 
 func waypoint() -> Mesh:
-	## PLACEHOLDER look (issue #125): an ogham pillar in a ring of set stones. The
-	## ember in it is build_zone.gd's.
+	## Act 3's waypoint: a holed ogham pillar, the ember burning in the hole, in a kerb
+	## of split flags trodden into the ground. It faces the fixed camera. PLACEHOLDER
+	## (issue #125) until World & Levels has a shared waypoint scene.
 	rng.seed = 77
 	var st: SurfaceTool = kit.begin()
-	_slab(
-		st, Transform3D(Basis(Vector3.UP, 0.3), Vector3(0, -0.3, 0)), Vector3(0.62, 2.5, 0.4), 0.2
-	)
-	for k in range(9):
-		var a := TAU * k / 9.0
-		_stack(
+	var xf := Transform3D(Basis(Vector3.UP, PI * 0.25 + 0.12), Vector3.ZERO)
+	_holed_pillar(st, xf)
+	_ogham(st, xf)
+	var flags := 11
+	for k in range(flags):
+		if k == 4:  # one is long gone
+			continue
+		var a0 := TAU * (k + rng.randf_range(0.03, 0.1)) / flags
+		var a1 := TAU * (k + rng.randf_range(0.9, 0.97)) / flags
+		var near := rng.randf_range(0.95, 1.08)
+		var far := rng.randf_range(1.5, 1.72)
+		var top := rng.randf_range(0.07, 0.13)
+		var ring := []
+		for q in [[a0, near], [a0, far], [(a0 + a1) * 0.5, far + 0.09], [a1, far], [a1, near]]:
+			ring.append(
+				Vector3(cos(q[0]) * q[1], top + rng.randf_range(-0.02, 0.02), sin(q[0]) * q[1])
+			)
+		_flag(st, ring, rng.randf_range(0.7, 0.95))
+	return kit.save([[st, kit.pale_stone_mat()]], "waypoint_stone")
+
+
+## One triangle of stone, wound to be seen from the side `out` points to.
+func _stone_tri(st: SurfaceTool, p: Array, uv: Array, out: Vector3, tone: Color) -> void:
+	var order := [0, 1, 2]
+	if (p[1] - p[0]).cross(p[2] - p[0]).dot(out) > 0.0:
+		order = [0, 2, 1]
+	for i: int in order:
+		st.set_color(tone)
+		st.set_uv(uv[i])
+		st.set_uv2(Vector2.ZERO)
+		st.set_normal(out)
+		st.add_vertex(p[i])
+
+
+func _stone_quad(st: SurfaceTool, p: Array, out: Vector3, tone: Color) -> void:
+	# Laid on the stone's own face, so the grain runs on from one piece to the next.
+	var along := Vector3.UP.cross(out).normalized()
+	var up := out.cross(along)
+	var uv := []
+	for q: Vector3 in p:
+		uv.append(Vector2(q.dot(along), q.dot(up)))
+	_stone_tri(st, [p[0], p[1], p[2]], [uv[0], uv[1], uv[2]], out, tone)
+	_stone_tri(st, [p[0], p[2], p[3]], [uv[0], uv[2], uv[3]], out, tone)
+
+
+## A flagstone lying in the ground: its top, and the edges that stand proud.
+func _flag(st: SurfaceTool, ring: Array, shade: float) -> void:
+	var tone := Color(0.16, shade, 0.0, 0.5)
+	var middle := Vector3.ZERO
+	for p: Vector3 in ring:
+		middle += p / ring.size()
+	for i in range(ring.size()):
+		var p: Vector3 = ring[i]
+		var q: Vector3 = ring[(i + 1) % ring.size()]
+		var uv := [Vector2(p.x, p.z), Vector2(q.x, q.z), Vector2(middle.x, middle.z)]
+		_stone_tri(st, [p, q, middle], uv, Vector3.UP, tone)
+		var out := (p + q) * 0.5 - middle
+		out = Vector3(out.x, 0.0, out.z).normalized()
+		_stone_quad(
 			st,
-			Vector3(cos(a) * 2.2, 0.1, sin(a) * 2.2),
-			Vector3(0.42, 0.3, 0.32) * rng.randf_range(0.8, 1.2),
-			0.4
+			[p, q, q + Vector3.DOWN * 0.4, p + Vector3.DOWN * 0.4],
+			out,
+			tone * Color(1, 0.7, 1, 1)
 		)
-	return kit.save([[st, kit.stone_mat()]], "waypoint_stone")
+
+
+## How far the pillar's outline lies from the middle of its hole, toward angle `a`.
+func _pillar_edge(a: float) -> float:
+	var dir := Vector2(cos(a), sin(a))
+	var reach := 9.0
+	for side in [
+		[1.0, 0.0, 0.4], [-1.0, 0.0, 0.38], [0.0, -1.0, HOLE_AT.y + 0.5], [0.0, 1.0, 0.86]
+	]:
+		var toward := dir.dot(Vector2(side[0], side[1]))
+		if toward > 0.01:
+			reach = minf(reach, side[2] / toward)
+	# Weathered shoulders, one more than the other.
+	for side in [[0.5, 0.87, 0.88], [-0.64, 0.77, 0.8]]:
+		var toward := dir.dot(Vector2(side[0], side[1]))
+		if toward > 0.01:
+			reach = minf(reach, side[2] / toward)
+	return reach * (1.0 + 0.05 * float(b.noise2.get_noise_2d(dir.x * 40.0, dir.y * 40.0)))
+
+
+func _holed_pillar(st: SurfaceTool, xf: Transform3D) -> void:
+	const SIDES := 48
+	const RINGS := 4
+	var tone := Color(0.2, 1.0, 0.0, 0.5)
+	for k in range(SIDES):
+		var a0 := TAU * k / SIDES
+		var a1 := TAU * (k + 1) / SIDES
+		var e0 := _pillar_edge(a0)
+		var e1 := _pillar_edge(a1)
+		var d0 := Vector3(cos(a0), sin(a0), 0)
+		var d1 := Vector3(cos(a1), sin(a1), 0)
+		for face in [1.0, -1.0]:
+			for j in range(RINGS):
+				var u0 := float(j) / RINGS
+				var u1 := float(j + 1) / RINGS
+				# The face swells a little and rounds off to its edge.
+				var z0: float = face * PILLAR_DEEP * (1.0 - 0.25 * u0 * u0 * u0)
+				var z1: float = face * PILLAR_DEEP * (1.0 - 0.25 * u1 * u1 * u1)
+				var q := [
+					HOLE_AT + d0 * lerpf(HOLE_R, e0, u0) + Vector3(0, 0, z0),
+					HOLE_AT + d0 * lerpf(HOLE_R, e0, u1) + Vector3(0, 0, z1),
+					HOLE_AT + d1 * lerpf(HOLE_R, e1, u1) + Vector3(0, 0, z1),
+					HOLE_AT + d1 * lerpf(HOLE_R, e1, u0) + Vector3(0, 0, z0)
+				]
+				_stone_quad(
+					st, q.map(func(p: Vector3) -> Vector3: return xf * p), xf.basis.z * face, tone
+				)
+		var out := xf.basis * (d0 + d1).normalized()
+		var rim := PILLAR_DEEP * 0.75
+		var edge := [
+			HOLE_AT + d0 * e0 + Vector3(0, 0, rim),
+			HOLE_AT + d1 * e1 + Vector3(0, 0, rim),
+			HOLE_AT + d1 * e1 - Vector3(0, 0, rim),
+			HOLE_AT + d0 * e0 - Vector3(0, 0, rim)
+		]
+		_stone_quad(st, edge.map(func(p: Vector3) -> Vector3: return xf * p), out, tone)
+		var bore := [
+			HOLE_AT + d0 * HOLE_R + Vector3(0, 0, PILLAR_DEEP),
+			HOLE_AT + d1 * HOLE_R + Vector3(0, 0, PILLAR_DEEP),
+			HOLE_AT + d1 * HOLE_R - Vector3(0, 0, PILLAR_DEEP),
+			HOLE_AT + d0 * HOLE_R - Vector3(0, 0, PILLAR_DEEP)
+		]
+		_stone_quad(
+			st,
+			bore.map(func(p: Vector3) -> Vector3: return xf * p),
+			-out,
+			tone * Color(0, 0.8, 1, 1)
+		)
+
+
+## Ogham down the stem line of the pillar's face: a name nobody left alive can read.
+func _ogham(st: SurfaceTool, xf: Transform3D) -> void:
+	var dark := Color(0.0, 0.2, 0.0, 0.5)
+	var front := PILLAR_DEEP + 0.004
+	var y := 1.28
+	for letter in [[3, 1], [5, -1], [2, 0], [4, 1], [1, 0]]:
+		for k in range(letter[0]):
+			var from := -0.15 if letter[1] <= 0 else 0.0
+			var to := 0.15 if letter[1] >= 0 else 0.0
+			var q := [
+				Vector3(from, y, front),
+				Vector3(to, y + 0.015, front),
+				Vector3(to, y - 0.02, front),
+				Vector3(from, y - 0.035, front)
+			]
+			_stone_quad(st, q.map(func(p: Vector3) -> Vector3: return xf * p), xf.basis.z, dark)
+			y -= 0.062
+		y -= 0.05
 
 
 func _cave_mouth() -> Array:
