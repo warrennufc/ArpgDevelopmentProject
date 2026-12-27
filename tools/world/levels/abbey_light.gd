@@ -29,6 +29,12 @@ func _source(kind: String, at: Vector3, i: int) -> void:
 			_glow("Halo_" + id, at, 2.2, FIRE_FAR, 0.26)
 			var lamp := _one_lamp(id, "candles left on a pricket stand", at, 1.7, 6.5)
 			lamp.light_color = HORN
+		"grave_candles":
+			_glow("Halo_" + id, at, 1.5, FIRE_FAR, 0.2)
+			var lamp := _one_lamp(
+				id, "candles the chandler lights at the graves", at + TO_CAMERA * 0.6, 0.75, 4.5
+			)
+			lamp.light_color = HORN
 		"hearth":
 			_flame("Flame_" + id, at, Vector2(1.5, 1.3), 1.4, 0.3)
 			_glow("Halo_" + id, at + Vector3(0, 0.5, 0), 5.0, FIRE_FAR, 0.18)

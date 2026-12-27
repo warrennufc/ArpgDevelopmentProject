@@ -179,8 +179,9 @@ func town_gate(holder: Node, id: String, pos: Array) -> void:
 	arch_tunnel(arch, half.y * 2.0, WALL)
 	for s in [-1.0, 1.0]:
 		var side := frame(Vector3(s * half.x, 0, 0), Vector3(s, 0, 0))
-		# Over the town wall only: the wall stands against the tower lower down.
-		var cuts := [[-0.18, 0.18, [[6.2, 7.3, "lit_loop"]]]]
+		# Over the town wall only: the wall stands against the tower lower down. None on
+		# the west side: nobody sees it, and its slot showed through the bed of the cut.
+		var cuts := [[-0.18, 0.18, [[6.2, 7.3, "lit_loop"]]]] if s > 0.0 else []
 		face(side, half.y * 2.0, -3.0, top, PALE, cuts)
 		stump(minf(s * GATE_HALF, s * half.x), maxf(s * GATE_HALF, s * half.x), -half.y, half.y)
 	for spec in [[-2.6, 5.4, "loop"], [2.3, 5.6, "lit_loop"], [0.0, 7.2, "loop"]]:

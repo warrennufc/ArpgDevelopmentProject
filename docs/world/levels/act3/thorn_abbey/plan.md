@@ -82,6 +82,16 @@ The hero was the hardest thing on the screen to find: he failed the PROPOSED lim
 - **Props that swallowed him:** the stone basin, a sluice post, a briar arch, a table tomb and a heap of books stood on or over the walk. All moved clear. The path hugged the jambs of the church door and the cloister door, where he is lost against the stone: it now keeps off both, and the cloister door is 1.2 m wider.
 - **Numbers:** all 26 fights and all 43 places between them, every 10 m, now pass ([hero_contrast.json](hero_contrast.json)): 8.9 or more at every fight, 9.5 or more on the way. The number moves by up to 10 with the way he happens to stand, so the weak spots were measured in more than one pose. The mobs stand further from the ground too ([mob_contrast.json](mob_contrast.json)). These are without his own light (#227), which landed afterwards.
 
+## Closed ponds and lit graves (2026-12-27, issue #262)
+
+![Before and after](grave_candles_before_after.jpg)
+
+- **The ponds:** at 39 places on the shore of the stew ponds the hero could walk through the rim into the water, where no path leads out. The rims are closed. Tests push a body his size at every shore, and walk it to every fight, the waypoint and the postern.
+- **The barred gate behind him:** the walking map ran up to its face, so a click there left him walking on the spot. It now stops short of it.
+- **Candles at the graves:** the concept view has them burning in the dark grass, and the nuns' graves had none. Clusters now burn at 18 graves (`grave_lights` in the layout). PROPOSED for Story: the chandler from the physic garden still lights them.
+- **The church door and the postern:** the ground there is a little paler, because in one pose he stood out by only 7.7 at the door and 7.6 at the way out. Measured again in the finished level: 9.9 or more at all 26 fights, 10.5 or more at all 43 places between them (PROPOSED limit 8), without his own light.
+- **Draw load:** the heaviest view is 0.91 million triangles and 530 draw calls, inside the budget.
+
 ## PLACEHOLDER and open points (issue #187)
 
 - The Abbess is a grey hump in the preview; there is no fight, and the arena and the locked exit are markers only.

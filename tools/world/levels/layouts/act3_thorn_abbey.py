@@ -156,6 +156,14 @@ for k in range(26):
         continue  # the way in from the thorn gate
     STONES.append([round(97 + 18.6 * math.cos(a), 1), round(231 + 15.0 * math.sin(a), 1), (k * 29) % 30 - 15])
 
+# Graves the chandler still lights a candle at, on the side the player sees (PROPOSED for
+# Story): [x, y, how many candles]. The concept view has them burning in the dark grass.
+GRAVE_LIGHTS = [
+    [87.6, 61.0, 5], [96.9, 61.3, 3], [103.1, 61.0, 7], [92.0, 58.5, 3], [116.8, 57.6, 4], [113.7, 58.3, 5], [121.7, 53.3, 6],
+    [92.0, 80.3, 4], [104.4, 79.8, 5], [113.7, 80.1, 4], [123.0, 80.3, 6],
+    [84.9, 219.6, 5], [90.2, 217.1, 3], [96.1, 216.0, 7], [102.1, 216.6, 4], [110.0, 220.2, 5], [111.5, 240.4, 5], [104.3, 244.8, 6],
+]
+
 # Where a convent's feet, and then the sick, have worn the ground pale: chains of
 # [x, y, half width, and how pale, 1 by default]. Limestone chippings trodden into the earth, rubbed flags where
 # there is paving. Every fight and the whole way through stands on it (#214).
@@ -164,7 +172,7 @@ WORN = [
     [[160, 15, 1.4], [160, 23, 2.4, 1.08], [157, 34, 4.2, 1.2], [150, 42.5, 4.6, 1.2], [143, 49, 3.4], [134, 56, 3.0, 1.8]],
     [[157, 36, 4.0], [162.5, 41.5, 3.4]],
     # Through the graves to the church door.
-    [[134, 56, 3.0, 1.8], [125.5, 61, 3.4], [115, 69, 4.4, 1.2], [103.5, 71.5, 4.6], [97, 77, 4.0], [95.4, 86, 3.4], [95, 93, 3.0, 2.2], [95, 97, 3.4, 2.4]],
+    [[134, 56, 3.0, 1.8], [125.5, 61, 3.4], [115, 69, 4.4, 1.2], [103.5, 71.5, 4.6], [97, 77, 4.0], [95.4, 86, 3.4], [95, 93, 3.0, 2.9], [95, 97, 3.4, 2.6]],
     [[121, 67, 3.0], [114, 74, 3.2, 1.3], [104, 77, 3.4], [97, 80, 3.0]],
     [[103.5, 71.5, 4.0], [90.5, 65.5, 3.6]],
     # Nave, transept and all four walks of the cloister.
@@ -178,7 +186,7 @@ WORN = [
      [151, 187, 4.0, 1.15], [150.6, 191, 3.2, 1.5], [151.7, 195, 2.8, 1.2], [151.2, 204, 3.2, 1.35], [150.6, 210, 3.6, 1.2], [143.5, 221, 3.0, 1.2], [136, 225, 2.8, 1.4], [126.4, 227.4, 1.6, 1.2]],
     # The round tower's garth, trodden by those who kneel to her, and the way out.
     [[126.4, 227.4, 1.6], [119, 229, 3.2], [109, 231, 5.6], [98, 232, 8.0], [88, 234, 6.0], [79, 239, 3.8, 1.2], [72, 244, 3.4, 1.35],
-     [63.4, 252, 3.8, 1.3], [61, 260, 2.0], [60.6, 273, 2.2]],
+     [63.4, 252, 3.8, 1.3], [61, 260, 2.0, 1.6], [60.6, 273, 2.2, 1.9]],
 ]
 
 # The Abbess's thorn. Canes: x, y where one roots, the way it heaves (dx, dy), reach,
@@ -328,6 +336,7 @@ z = {
         "piers": PIERS,
         "props": [[k, x, y, yaw, size] for k, x, y, yaw, size, _ in PROPS],
         "stones": STONES,
+        "grave_lights": GRAVE_LIGHTS,
         "briar": [list(q) for q in BRIAR],
         "worn": WORN,
         "tower": TOWER,
@@ -380,6 +389,8 @@ z["obstacles"] = (
     + [[s["pos"][0], s["pos"][1], 0.4] for s in z["abbey"]["survivors"]]
     + [[round(p[1] + ox, 2), round(p[2] + oy, 2), r] for p in PROPS for ox, oy, r in p[5]]
     + wall_holes()
+    # The barred gate behind him: a path up to its face would leave him walking on the spot.
+    + [[x, 13.4, 1.0] for x in (157.5, 159, 160, 161, 162.5)]
     # Round two door jambs (church, cloister) with room to spare: he is lost against them.
     + [[96.5, 94.2, 0.8], [127.9, 109.5, 1.2]]
 )
