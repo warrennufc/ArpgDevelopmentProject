@@ -52,6 +52,7 @@ one run on the target PC.
 |---|---|---|
 | Hero, dressed | up to 30k (now 29k to 32k) | 2048 body + 2048 kit atlas |
 | Hero castaway (realistic body, hair cards) | 101k (no beard; hands at full finger detail; face sculpt + one smoothed face subdivision kept near full, body 24k, 21 Dec); ceiling 110k | 4096 skin albedo + 4096 skin detail normal + 4096 kit atlas (colour, normal, MR, emission) + 1024x2048 hair strands; about 113 MB of VRAM with BC7 compression and mipmaps, about 4x that if the glb is loaded at runtime uncompressed. So **import the hero through the editor with VRAM compression, never with GLTFDocument in the game** |
+| Hero soldier / shieldmaiden (PR 145) | 102k / 108k (crop, long tied tail); same 110k ceiling. One is on screen at a time | same set as the castaway |
 | Common enemy | 8k to 12k | one 1024 atlas |
 | Elite / champion | 15k to 20k | 2048 atlas |
 | Act boss | 40k to 60k | two 2048 atlases |
