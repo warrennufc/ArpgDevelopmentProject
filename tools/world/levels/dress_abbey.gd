@@ -105,7 +105,7 @@ func tune_terrain_material(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("sett_size", Vector2(0.98, 0.66))
 	m.set_shader_parameter("sett_square", 14.0)
 	m.set_shader_parameter("worn_stone", Color(0.48, 0.46, 0.45))
-	m.set_shader_parameter("chippings", Color(0.42, 0.4, 0.365))
+	m.set_shader_parameter("chippings", Color(0.455, 0.432, 0.392))
 	m.set_shader_parameter("way_dry", 1.0)
 
 

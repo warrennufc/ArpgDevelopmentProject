@@ -76,6 +76,7 @@ void fragment() {
 	float bite = noise(p * 1.35 + 31.0);
 	// Here and there the green has crept back in over it.
 	float crept = 0.8 * smoothstep(0.66, 0.78, noise(p * 0.33 + 71.0) * 0.8 + bite * 0.2) * way_dry;
+	crept *= 1.0 - smoothstep(1.0, 1.12, -UV2.y);  // never where the layout asks for paler
 	float worn = smoothstep(0.3, 0.52, -UV2.y - crept + (big - 0.5) * 0.35 + (bite - 0.5) * 0.5 + (small - 0.5) * 0.3);
 	float limed = 1.0 + max(-UV2.y - 1.0, 0.0);
 	vec3 grit = chippings * limed * (0.84 + 0.2 * big + 0.12 * small) * (0.9 + 0.2 * fine);
@@ -88,7 +89,7 @@ void fragment() {
 	float earth = smoothstep(0.52, 0.64, noise(p * 0.42 + 63.0) * 0.5 + bite * 0.3 + small * 0.2);
 	float rut = 1.0 - smoothstep(0.05, 0.16, abs(-UV2.y - 0.78 + (big - 0.5) * 0.16));
 	rut *= smoothstep(0.25, 0.5, noise(p * 0.5 + 17.0));
-	grit = mix(grit, mud.rgb * 0.95 * lift, max(earth * 0.7, rut * 0.75));
+	grit = mix(grit, mud.rgb * 0.95 * lift, max(earth * 0.6, rut * 0.7));
 	// Field stones pressed in flush, a hand to a foot across.
 	vec2 bed = p * 2.1 + vec2(noise(p * 1.9 + 3.0), noise(p * 1.9 + 47.0)) * 1.1;
 	vec2 bed_id = floor(bed);
