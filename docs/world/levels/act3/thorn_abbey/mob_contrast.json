@@ -1,0 +1,163 @@
+{
+  "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
+  "built_sha256": "f37f38e812a608dc7ca78f33b9b193d399036a8d5d91d62ce05f845265f0636d",
+  "packs": {
+    "p01_alms_queue": {
+      "ground": 27.1,
+      "mobs": 17.0,
+      "shown": 0.69,
+      "step": 10.1
+    },
+    "p02_almonry": {
+      "ground": 27.4,
+      "mobs": 17.2,
+      "shown": 0.67,
+      "step": 10.2
+    },
+    "p03_court_west": {
+      "ground": 26.7,
+      "mobs": 16.4,
+      "shown": 0.69,
+      "step": 10.3
+    },
+    "p04_lych_way": {
+      "ground": 28.5,
+      "mobs": 17.7,
+      "shown": 0.71,
+      "step": 10.8
+    },
+    "p05_graves_east": {
+      "ground": 27.3,
+      "mobs": 17.5,
+      "shown": 0.66,
+      "step": 9.8
+    },
+    "p06_graves_middle": {
+      "ground": 26.0,
+      "mobs": 16.7,
+      "shown": 0.64,
+      "step": 9.3
+    },
+    "p07_graves_west": {
+      "ground": 25.4,
+      "mobs": 16.4,
+      "shown": 0.62,
+      "step": 8.9
+    },
+    "p08_church_door": {
+      "ground": 28.1,
+      "mobs": 17.9,
+      "shown": 0.71,
+      "step": 10.2
+    },
+    "p09_nave_west": {
+      "ground": 31.4,
+      "mobs": 16.1,
+      "shown": 0.77,
+      "step": 15.3
+    },
+    "p10_choir": {
+      "ground": 24.9,
+      "mobs": 16.6,
+      "shown": 0.6,
+      "step": 8.3
+    },
+    "p11_south_walk": {
+      "ground": 33.6,
+      "mobs": 16.4,
+      "shown": 0.88,
+      "step": 17.2
+    },
+    "p12_east_walk": {
+      "ground": 28.2,
+      "mobs": 15.4,
+      "shown": 0.73,
+      "step": 12.8
+    },
+    "p13_west_walk": {
+      "ground": 23.3,
+      "mobs": 15.3,
+      "shown": 0.56,
+      "step": 8.0
+    },
+    "p14_north_walk": {
+      "ground": 29.1,
+      "mobs": 17.6,
+      "shown": 0.7,
+      "step": 11.5
+    },
+    "p15_slype": {
+      "ground": 28.1,
+      "mobs": 15.0,
+      "shown": 0.7,
+      "step": 13.2
+    },
+    "p16_garden_boar": {
+      "ground": 25.3,
+      "mobs": 15.9,
+      "shown": 0.64,
+      "step": 9.4
+    },
+    "p17_garden_middle": {
+      "ground": 25.7,
+      "mobs": 16.7,
+      "shown": 0.62,
+      "step": 9.0
+    },
+    "p18_garden_east": {
+      "ground": 25.9,
+      "mobs": 16.7,
+      "shown": 0.6,
+      "step": 9.2
+    },
+    "p19_pond_shore": {
+      "ground": 25.6,
+      "mobs": 17.5,
+      "shown": 0.6,
+      "step": 8.0
+    },
+    "p20_pond_hound": {
+      "ground": 27.1,
+      "mobs": 19.0,
+      "shown": 0.63,
+      "step": 8.2
+    },
+    "p21_far_shore": {
+      "ground": 25.1,
+      "mobs": 17.7,
+      "shown": 0.56,
+      "step": 7.5
+    },
+    "p22_briar_way": {
+      "ground": 27.0,
+      "mobs": 17.8,
+      "shown": 0.65,
+      "step": 9.2
+    },
+    "p23_thorn_gate": {
+      "ground": 26.9,
+      "mobs": 17.5,
+      "shown": 0.65,
+      "step": 9.4
+    },
+    "p24_last_choir": {
+      "ground": 28.4,
+      "mobs": 16.5,
+      "shown": 0.75,
+      "step": 11.9
+    },
+    "p25_thorn_abbess": {
+      "ground": 22.6,
+      "mobs": 16.5,
+      "shown": 0.57,
+      "step": 6.1
+    },
+    "p26_postern": {
+      "ground": 25.5,
+      "mobs": 17.0,
+      "shown": 0.52,
+      "step": 8.4
+    }
+  },
+  "zone": "res://scenes/zones/act3/thorn_abbey.tscn"
+}

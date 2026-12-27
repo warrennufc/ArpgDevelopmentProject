@@ -1,0 +1,172 @@
+# Doirewood (Act 3, zone 1): level plan
+
+![Doirewood level plan](plan_layout.png)
+
+The image is drawn by code from the layout data (`python3 tools/world/levels/zone_plan.py data/world/levels/act3/doirewood.json plan_layout.png`), so every size and position here is the one the game uses. North is up, the grid is 10 m, and the blue diamond shows one screen at the game camera (32 x 31 m of ground).
+
+## What the zone is
+
+Doirewood is the old Atlantic oakwood the pilgrim road drops into after the caves under Slieve Morne: crooked moss-furred sessile oaks over holly, bracken and bilberry, bogs and black pools in the hollows, and the Thorn Abbess's black thorn creeping through all of it. It is eerie, swampy and dusky (M, 2026-12-20 21:06 UK): the sun is down, the light is rose-grey and cold blue, mist lies knee-high on the pools, and the only warm light is fire. The road leads on toward Kilfarrow, the abbey town.
+
+## References (named first)
+
+1. **Concept pack `2026-12-20-act3-doirewood-arrival` (PR 96)**: `01_doirewood_from_the_cave` (cave mouth over the canopy, pilgrims' cairn), `02_the_pilgrim_road_at_the_plashing` (sunken road, rag tree and holy well, dead pilgrim, Kern plashing, violet thorn blooms), `03_the_black_pools` (bog clearing about 45 x 35 m ringed by wood, four hummock islands, plank togher chokepoints, black pools with knee-high mist, bleached snags, bog oak, drowned deer, heron, Bog Body, a far Kern fire as the way on).
+2. **Bestiary (PR 50), Act 3 roster**: Briar Wretch (swarmer, pilgrim-road thickets), Wild Boar (chaser, root clearings and wallows, lane charges), Bog Body (bruiser, bogs, heals in bog water), Grey Heron (support, shallow bog edges), Dobhar-chú (ambusher, fixed black pools), Moss Stag (neutral, glades), Bog Elk (elite, its bog-edge arena, charges through fallen trees). Thorn Sister, Fear Gorta and Briar Knight belong to the abbey and Kilfarrow, so they are not here.
+3. **Story (story.md)**: Act 3 Doirewood, Kilfarrow, Thorn Abbess; Kern act; the Beacon Road.
+4. **Act 3 reference (docs/art/inspiration/reference/act3-doirewood.md)**: Atlantic oakwood, holly and yew understorey, bog cotton, charcoal burners' platforms, Kern plashing, holy well, ogham stone, high cross.
+5. **M's rules**: dangerous zones, neither too open nor too small, room for a good number of packs (20 Dec); graphical ambience with visible light sources (21 Dec); linear hand-built zones joined by waypoints; death respawns at the zone start; fixed difficulty.
+
+## Size
+
+- Bounds 300 x 228 m; walkable ground 6,480 m² (9%), the rest is wood on raised banks.
+- **One route, 490 m** from the player spawn to the exit (walking distance on the mask). Nothing walkable lies more than 14.7 m off it.
+- **20 pack markers, 95 mobs** (19 per 100 m of route): 16 normal packs, 2 rare packs, 1 elite (Bog Elk), 1 neutral (Moss Stags), 1 ambusher (Dobhar-chú). The longest stretch with no pack is 41 m; the first pack is 42 m from the spawn.
+- At 6 m/s that is about 80 seconds of running end to end.
+
+## The route
+
+| # | Space | Size | What happens | From the packs |
+| --- | --- | --- | --- | --- |
+| 1 | **Cave terrace** (entrance, player spawn) | 18 x 12 m at +6 m | The hero steps out of the cave; the crag closes the zone behind | pack 01: cave mouth, pilgrims' cairn with driftwood cross |
+| 2 | **The descent** | 9-10 m wide, 6 m drop over ~35 m | Scree road down; ogham stone at the top | pack 01 |
+| 3 | **Slope foot** | 18 x 14 m | First fight: 6 Briar Wretches (pack 1) | |
+| 4 | **Hollow-way** | 5.5-8 m between banks | The sunken pilgrim road; 3 Wild Boar charge down the lane at the pilgrim's bank (pack 2) | pack 02: dead pilgrim against a boulder |
+| 5 | **Plashing gap** | **2.6 m chokepoint** | Kern barricade of laid young oaks; 6 Briar Wretches wait just beyond (pack 3) | pack 02: the plashing |
+| 6 | **Holy well clearing** | 30 x 24 m | A breather once pack 3 is down: holy well, rag tree, a votive rushlight on the bullaun stone | pack 02: rag tree and holy well |
+| 7 | **Glade lane** | 5-8 m | Bends west and climbs 0.6 m to the glade; 3 Wild Boar (pack 4) | |
+| 8 | **Moss glade** | 32 x 24 m | The route crosses it. A wallow in the middle splits it into a north and a south lane: Moss Stags (neutral, pack 5) by the way in, 7 Briar Wretches (pack 6) across the way out, the dead Kern's bundle (reward) on the far edge behind them | |
+| 9 | **Thicket road** | 5.5-8 m | Drops south into thorn; 5 Briar Wretches (pack 7) | pack 02: thorn with violet blooms |
+| 10 | **Thorn thicket** | 26 x 22 m | Rare pack of 8 Briar Wretches (pack 8). The Abbess's thorn stands in the middle, so there is a way round either side | |
+| 11 | **South road** | 6-9 m | Mixed boar and wretches (pack 9) | |
+| 12 | **Charcoal hollow** (WAYPOINT and save) | 22 x 18 m | A charcoal burners' platform still smouldering, and the waypoint stone beside it, 275 m in (56% of the route); 4 Wild Boar hold it (pack 10) | Act 3 reference: charcoal platforms |
+| 13 | **The black pools** | 60 x 44 m | Four hummock islands split by black channels and a central pool, three ways across that all meet on the east island: the north togher pair (3 Bog Bodies, pack 12), the long central togher past the Dobhar-chú (pack 14), or the south togher pair (heron and wretches, pack 13). Pack 11 holds the west island, a rare Bog Body pack (15) the east one | pack 03 in full: togher, pools, snags, bog oak, cross slab, drowned deer, mist |
+| 14 | **Elk road** | 5.5-7 m | The only way out of the bog; 5 Briar Wretches (pack 16) | |
+| 15 | **Elk arena** | 30 x 24 m | The Bog Elk (elite, pack 17) holds the way on, among three windthrown oaks lit by Dusk fungus; a wallow on the south side | bestiary: Bog Elk arena |
+| 16 | **Fire road** | 5.5-8 m | Bends back north, the fire ahead; boar and wretches (pack 18), then 5 wretches (pack 19) | |
+| 17 | **Kern fire** | 20 x 16 m | The far fire of the concept pack: the way onward | pack 03: the Kern's fire |
+| 18 | **Onward road** (EXIT to Kilfarrow) | 6-7 m | One last fight (6 boar and wretches, pack 20), then east toward Kilfarrow | pack 01: Kilfarrow up the valley |
+
+## Why this shape
+
+M's rule (2026-12-21): linear zones, complexity in the detail, no backtracking ([../../README.md](../../README.md), "One way through"). The first layout had two dead-end branches, the moss glade (84 m deep) and the elk arena (51 m), and 77 m with no fight before the exit. Now:
+
+- The road folds instead of branching: south-east, west through the glade, south through the thorn, east across the bog, then an S-bend through the elk arena to the fire. Danger comes round every bend and the hero never walks back over cleared ground.
+- The choices are inside the spaces: two lanes round the glade wallow, two ways round the thorn, three ways across the bog. All of them lead forward.
+- The elite and the reward are on the way: the Bog Elk stands between the bog and the fire, the Kern's bundle at the far side of the glade fight.
+- The waypoint moved from the holy well to the charcoal hollow. On the longer route the well is only about a fifth of the way in, and the shared rule asks for a waypoint near the middle. The hollow is also the last quiet place before the bog, the zone's set piece.
+
+`zone_plan.py` checks the layout and `test_zone_is_one_way_through` checks the same limits on the built navmesh in CI.
+
+## Chokepoints and hazards
+
+- Plashing gap: 2.6 m (blocked either side by laid oaks with colliders).
+- Togher planks: NW 1.7 m, SW 1.6 m, NE 1.6 m, SE 1.7 m, central 1.5 m x 26 m. Rails stop the hero stepping off into the pools.
+- Black pools are blocked (Bog Body heals in them; the Dobhar-chú drags from them).
+- PROPOSED for Design: mist on the pools as a visibility hazard (darkness = more monsters, lower visibility, per M) and bog water slowing anything that wades. Not built: no shared hazard system yet.
+
+## Mood and graphical ambience
+
+- **Light**: dusk key light, low from the west, cold rose-grey; sky-blue ambient. Warm light only from fire: the Kern fire (shadowed omni), the charcoal platform, the waypoint ember. Violet light from the thorn blooms, blue-teal from Dusk fungus (the elk arena's logs, the dead Kern), a votive rushlight at the holy well, each with a visible source.
+- **Atmosphere**: exponential and volumetric fog, knee-high mist volumes on every pool, drifting teal spores over the bog, embers and flame particles at the fires.
+- **Water**: black peat water with screen-space reflection, slow wind ripples and a dusk sheen.
+- **Grading**: filmic tonemap, saturation 0.88, slight contrast, SSAO for contact shadow under the wood.
+- **Climate**: `humid_heat` (the Act 3 profile in `data/climate/`), so no breath shows. Note for World: an Irish bog at dusk might rather be cool and damp; the profile is World's call.
+
+## How it was built
+
+`tools/world/levels/build_zone.gd` reads `data/world/levels/act3/doirewood.json` and writes `scenes/zones/act3/doirewood.tscn` (scene layout in [../../README.md](../../README.md)). Terrain heights come from smooth signed distances to the paths and clearings: the floor follows each path's heights, banks rise into the wood (low on the camera side so they never hide the fight), pools sink 1.3 m. Collision is one height map plus invisible walls along the walk mask, pool rims and plank rails. The navmesh is baked from the floor only, sampled every 0.5 m. Trees, undergrowth, ground, light and landmarks come from the Act 3 dresser (`dress_oakwood.gd`, see "Oakwood look pass" below).
+
+## QA pass 1 (QA review on PR 126, 2026-12-21)
+
+QA asked for three changes. What was done:
+
+1. **Camera-side crowns covered the fight view.** Tall foliage and bark now use the camera-side cutaway (`assets/shaders/world/cutaway.gdshaderinc`, see the README rule): crowns and limbs between the camera and the hero dither to a 10% ghost inside a 15 x 10.5 m screen-plane ellipse; trunk feet and shadows stay, so the wood still reads as wood and its dapple still falls on the floor. Cover is measured at 50 samples (every pack, entrance, spawn, waypoint, exit and every 15 m of route) by `tools/world/levels/foliage_cover.gd`; the numbers are in [foliage_cover.json](foliage_cover.json):
+
+   | Cover of the game view | Median before | Median after | Worst before | Worst after | PROPOSED limit |
+   |---|---|---|---|---|---|
+   | Fight ellipse round the hero | 30.6% | 4.3% | 78.7% | 14.8% (exit) | 15% |
+   | Bottom third of the frame | 70.6% | 24.5% | 100% | 44.6% (exit) | 50% |
+   | Whole frame | 49.7% | 16.3% | 76.9% | 29.3% (exit) | 35% |
+
+   The limits are World & Levels' proposal and wait on Design. A full canopy left as the 10% ghost scores about 10% on its own, so the fight limit sits just above it. `test_foliage_cover_report_meets_its_limits` fails if a sample is over a limit or a pack is missing.
+2. **The togher chokepoints did not read.** Planks are now silvered weathered oak, a clear value step above the black water, with two thin darker side logs; each crossing has a rushlight in a horn lantern on its first post (small warm omni, a visible source); and a negative-density fog box clears the pool mist over every deck. Before/after: `doirewood_qa1_09_togher_before_after.jpg` in project files `world/levels/act3/`.
+3. **`gdlint tools/world` fails on `build_zone.gd` (max-file-lines).** Not split in this PR because #135 and #137 edit the same file; the README says why and issue #143 plans the split after the three zone PRs merge.
+
+Known gaps after this pass: with the cutaway the bank below the hero reads as open ground with stippled trunk feet, so the wood feels thinner in that band than in the concept packs; the pale drowned snags and bare oak limbs that the crowns used to hide now show and need a look pass; fps on the minimum spec is still owed (#125, M's PC is back on 28 Dec). The look is still PLACEHOLDER as listed in #125.
+
+## Linear re-lay (M's zone rule, QA review on PR 144)
+
+Besides the new route, two look-and-fix passes at the game camera found and fixed:
+
+1. **The togher planks had no tops.** Their top faces were wound the wrong way and culled, so only the plank edges drew. That is why QA saw a ladder. The deck is now solid weathered oak.
+2. **A milky haze flattened every space** (QA: "very murky"). Volumetric fog is a third of what it was, and the dusk key light is higher and stronger, so banks throw long shadows and the floor has light and dark.
+3. **Clearings were bare.** Drifts of low moss-grass, fern and small stones now break up the floor (knee height, no collision).
+4. **The elk arena's oaks were lumps on sticks.** They now have trunks, broken limbs, moss and torn root plates.
+5. **Crowns behind the exit covered 17.7% of the fight view** after the rebuild (limit 15%): the ground within 17 m of the exit is kept to low scrub.
+
+Foliage cover over 53 samples, worst with the cutaway: fight 11.1% (was 14.8%), bottom third 44.2%, whole frame 29.3%. The report now stores the layout's hash and the zone test fails if the layout has changed since.
+
+Known gaps: mob capsules, waypoint stone, landmarks and tree crowns are still PLACEHOLDER (#125). The Bog Elk's logs have no collision, because the charge that breaks them is not built. Foliage limits still wait on Design, and fps on the minimum spec is unmeasured until M's PC is back on 28 Dec.
+
+## Oakwood look pass (2026-12-25)
+
+The re-lay left one big gap: the banks read as bare slopes with blobs on them, not as an oakwood. This pass changes the look only. The route, the packs, the markers and the navmesh rules are the same.
+
+**References, and what was matched.** Concept pack PR 96, view 02 (pilgrim road: crooked moss-furred oaks over rust bracken, a grey road between dark banks, violet blooms on black thorn) and view 03 (black pools: bleached snags, plank toghers, tufted hummocks, low mist). The Act 3 reference notes gave the understorey (holly, bilberry, fern) and the landmark shapes (plashing, bullaun, charcoal mound, ogham stone).
+
+**What was built**
+
+- `wood_kit.gd` / `wood_shapes.gd`: branching oaks with root flare, moss and leaf sprays; bleached snags, holly, saplings, bracken, bilberry, briar, rushes, fallen logs and boulders. Leaves are thin cards from a texture atlas drawn by our own code (`oakwood_textures.py`), so there are no blobs left.
+- `wood_floor.gdshader`: leaf litter, moss, mud, sphagnum and puddles blended by height, with bedded rock on steep faces.
+- `oakwood_landmarks.gd`: 14 landmarks rebuilt, including the plashing, holy well, rag tree, thorn heart, charcoal hollow, Kern bothy and elk logs.
+- `dress_oakwood.gd`: planting (796 oaks, 778 hollies, 627 saplings), dusk light, leaves on the water, ground mist and falling leaves.
+
+**Foliage cover.** The first dense planting failed the limits (fight 34.1%, bottom third 82.2%, frame 51.2%). The limits were kept and the wood was changed: each tree now knows the height above which it hides floor, the shaders cut only wood above that height, and a few camera-side stands are thinner. Worst of 53 samples now: fight 13.1% (limit 15%), bottom third 49.3% (50%), frame 33.9% (35%). The bottom third has almost no room left, so any extra planting on the camera side needs a new measurement.
+
+**Flaws found and fixed over about six look-and-fix passes**: leaves too golden, neon moss, lanes too dark, sawn-off branch stubs, planks that read as round logs, white glints on wet mud, a flat bog, a bare cave mouth, the plashing buried in its bank, the holy well sunk in its pool, rock smeared on steep slopes, and the edge of the map showing at the entrance.
+
+**Render load.** Whole frame, shadow passes included, from the preview's `LOAD` line: 1.4 to 2.6M triangles and 290 to 590 draw calls in most views. The last stretch is the heaviest: Kern fire 4.1M / 837, fire road 3.5M / 785, onward road 3.4M / 727. Going from four shadow splits to one took the Kern fire down from 5.0M / 1,002 with no visible change. **Frame rate is not measured**: there is no GPU in the cloud, and M's PC is back on 28 Dec. If the RTX 2060 target is missed, start with the undergrowth's shadows and simpler distant oaks around the Kern fire.
+
+**Known gaps** (PLACEHOLDER, #125)
+
+- Mob capsules, the waypoint pillar's look and the shared travel, spawn and loading systems.
+- Seen from above, the wood reads more even and busier than the concept: less mist between the trees and fewer clear trunk shapes.
+- The plashing sits low against its banks, so it reads as a hedge more than a barricade.
+- The Bog Elk's logs have no collision. Foliage limits still wait on Design.
+
+## Draw load, lamps and water (2026-12-26, after QA on PR 170)
+
+![Before and after](load_before_after.jpg)
+
+- **Rushlights:** brighter and wider, so each bog crossing has its warm pool on the bank again.
+- **Kern fire:** its lamp sat down among the logs, which shaded it. It now stands in the flames and lights the whole clearing.
+- **Bog water** mirrors the snags and toghers and carries duckweed (`still_water.gdshader`).
+- **Weight:** the heaviest view, the Kern fire, went from 4.1 to 1.3 million triangles, shadows included. All 19 views are in [draw_load.json](draw_load.json).
+- **Foliage cover**, measured again after the rebuild: worst fight 9.1% (limit 15%), bottom third 49.3% (50%), whole frame 30.9% (35%). No tree was moved.
+- Rebuilt with the generator Kilfarrow and the abbey use, as QA asked.
+
+## Readable fights and built things (2026-12-26, after QA on PR 199)
+
+![Before and after](readable_before_after.jpg)
+
+QA could not pick out mobs on the thicket road. It is now a number ([mob_contrast.json](mob_contrast.json), "Mobs must stand out" in the [README](../../README.md)), and the number showed four more fights that were worse still, two of them in the bog.
+
+| Fight | Ground lighter than mobs by, before | After |
+| --- | --- | --- |
+| Bog west | 1.0 | 7.1 |
+| Bog south | 1.3 | 7.4 |
+| Pilgrim bank | 1.9 | 8.0 |
+| Slope foot | 2.0 | 10.1 |
+| Thicket road | 2.1 | 9.6 |
+| Bog north | 3.2 | 9.6 |
+
+The weakest of all 20 fights is now 7.1 (PROPOSED limit 5).
+
+- **Ground:** the walkable floor is lighter, bog moss most of all; wet ground is less black; tree shade lets a fifth of the dusk light through. The wood off the road is as dark as before, so the route reads as the light way through it.
+- **Toghers:** rebuilt as split oak boards of uneven width and length on stakes, as in concept view 03. Each rushlight hangs from its own post.
+- **Holy well:** a higher ring, and a small corbelled well-house where the pilgrims' candles burn.
+- **Charcoal clamp:** stacked turf over charred cordwood, one side fallen in and smouldering, with thin smoke. The flat purple disc under it is gone.
+- **Bog bank:** the pool channel no longer runs on under the bank, which left a black hole in three views.
+- **Navmesh:** mobs now path round the clamp and the well-house.
+- **Foliage cover** after the rebuild: worst fight 8.4% (limit 15%), bottom third 45.0% (50%), whole frame 34.9% (35%, so almost no room left). Trees were thinned at three camera-side spots to keep the bottom third inside its limit.
+- **Draw load:** the heaviest view (kern fire) is 1.33 million triangles (limit 1.4), and no view needs more than 988 draw calls (limit 1,100).
