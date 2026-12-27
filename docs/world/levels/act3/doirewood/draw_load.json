@@ -1,5 +1,5 @@
 {
-  "built_sha256": "f2533e412e1a851a29c9a898fb48b73d1c92f3ede9e0106690709e33c7638802",
+  "built_sha256": "93ac12a923b3c2e5106021cbc68e330713ae4820596202666bd52a84154f07e2",
   "layout_sha256": "eafe01927672cb8f2a8526197ec55120d5a543e24a0d8fab93d22af7ac3c921c",
   "shots": {
     "black_pools_centre": {
@@ -11,8 +11,8 @@
     "black_pools_west": {
       "camera": 281260,
       "draw_calls": 591,
-      "shadows": 401158,
-      "triangles": 682418
+      "shadows": 399698,
+      "triangles": 680958
     },
     "bog_east_rare": {
       "camera": 358102,
@@ -21,16 +21,16 @@
       "triangles": 900084
     },
     "charcoal_waypoint": {
-      "camera": 442146,
+      "camera": 440686,
       "draw_calls": 775,
-      "shadows": 549538,
-      "triangles": 991684
+      "shadows": 545158,
+      "triangles": 985844
     },
     "elk_arena": {
       "camera": 412674,
       "draw_calls": 892,
-      "shadows": 641438,
-      "triangles": 1054112
+      "shadows": 639978,
+      "triangles": 1052652
     },
     "elk_road": {
       "camera": 452290,
@@ -113,8 +113,8 @@
     "togher_chokepoint": {
       "camera": 307648,
       "draw_calls": 698,
-      "shadows": 475970,
-      "triangles": 783618
+      "shadows": 474510,
+      "triangles": 782158
     }
   },
   "worst": "kern_fire",

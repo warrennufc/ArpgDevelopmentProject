@@ -323,3 +323,31 @@ func test_the_zone_is_light_enough_to_draw() -> void:
 	# tools/world/levels/zone_load.gd writes the report; re-run it after a rebuild.
 	var wrong := ZoneLoadReport.problems(LOAD_REPORT, LAYOUT)
 	assert_true(wrong.is_empty(), "\n".join(wrong))
+
+
+func test_the_town_wall_stops_at_the_gate_tower() -> void:
+	## A wall end inside the tower stands there as a lone stub once the tower opens.
+	var zone := _load_zone()
+	var gate := zone.get_node("Props/LM_town_gate/Mesh") as MeshInstance3D
+	var half: float = (gate.get_instance_shader_parameter("gate_half") as Vector2).x
+	var gate_x := (gate.get_parent() as Node3D).position.x
+	for n in ["TownWall_0", "TownWall_1"]:
+		var wall := zone.get_node("Props/%s/Mesh" % n) as MeshInstance3D
+		var at := (wall.get_parent() as Node3D).position.x
+		# The run of the wall itself: fallen stones lie off to its side.
+		var box := (
+			(zone.get_node("Props/%s" % n).get_child(1) as CollisionShape3D).shape as BoxShape3D
+		)
+		var gap := absf(at - gate_x) - box.size.x * 0.5 - half
+		assert_true(gap >= 0.0 and gap < 0.1, "%s ends %.2f m from the tower's side" % [n, gap])
+	zone.free()
+
+
+func test_the_waypoint_ember_burns_inside_its_stone() -> void:
+	var zone := _load_zone()
+	var stone := zone.get_node("Props/WaypointStone") as Node3D
+	var ember := stone.get_node("Ember") as Node3D
+	var box := (stone.get_node("Mesh") as MeshInstance3D).mesh.get_aabb()
+	assert_true(box.has_point(ember.position), "the ember sits in the pillar")
+	assert_almost_eq(Vector2(ember.position.x, ember.position.z).length(), 0.0, 0.05)
+	zone.free()

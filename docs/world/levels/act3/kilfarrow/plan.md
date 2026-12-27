@@ -65,6 +65,7 @@ Roles are PROPOSED: Story names them, Design sets the boons. Twenty townsfolk st
 2. **Second build:** flags read as planks, the pasture was one even fern-like mat, a window lamp burnt a white hole in a roof, the ditch glinted white, and the wood road was too dark to read. All fixed. A new test then showed the forge and its smith were hidden behind the chandler's house, and that baskets closed off the cook's pitch. The forge moved to the north-west corner of the market, in full view.
 
 3. **The gate (2026-12-26, QA on PR 180):** it opened along a torn oval that showed its hollow inside, with the roof fire hanging in the air. The whole tower now sinks to one level cut as the hero comes near. The near side drops to knee height; the passage wall behind the hero stays. The cut shows a bed of core stone, and the town wall steps down to it course by course. The fire moved to a post before the gate.
+4. **The stub at the gate (2026-12-27, QA on PR 203):** the end of the town wall ran 0.1 m into the tower, so it stood there alone, with a loop from the tower's own wall in it, once the tower opened. Both walls now stop at the tower's side and that hidden loop is gone, as are most of the pale lines the corner stones drew on the cut. [Before and after](gate_stub_before_after.jpg).
 
 ![The gate before and after](gate_before_after.jpg)
 

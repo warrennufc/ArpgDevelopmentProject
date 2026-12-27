@@ -163,6 +163,7 @@ Plan coordinates are metres with x east and y north (north up on every plan). In
   It takes 10 to 15 seconds a pack. Add a comma list of pack ids to measure only those.
 - **Reports go stale on a rebuild.** The draw load and mob contrast reports store one hash of the built scene and its pieces. After any rebuild that changes them, run both tools again or the zone test fails.
 - **Walls that open leave clean masonry.** Stone built with `opens = true` uses `section.gdshaderinc`: in front of the hero a wall drops to 1.15 m, climbs back course by course past the opening, and shows a bed of core stone where it is cut. A gate the road runs through opens as one piece with a level cut; call `open_as_gate()` on it (`kilfarrow_works.gd`). Never hang a lamp or fire on a part that opens: stand it on its own foot.
+- **Rebuild after changing a shader's default values.** A built zone's `terrain_material.res` keeps its own copy of them, so an edited default does nothing in game until the zone is built again.
 - **A light with a projector must cast shadows.** Godot aims the projector with the shadow pass; without one the picture drifts or vanishes depending on what was drawn before.
 - **Rock counts in the view test.** Rock drawn with MultiMesh has no collider, so use `RockSight` (`tests/support/rock_sight.gd`) to test that it does not hide a fight.
 
