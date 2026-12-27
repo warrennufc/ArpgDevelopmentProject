@@ -42,6 +42,10 @@ tanh saturation (drive 1.5 to 2) on their body only; the first 6 ms stay clean
 so the attack keeps its snap. Layered hits can sum above 0 dBFS; the Master
 limiter (-0.5 dB ceiling, PR #39) catches that in game.
 
+Since 2026-12-27 voices start at full level instead of fading in over 12 ms. Seven
+crabs striking at once with an axe hit every 0.83 s now peak at +0.7 dBFS before the
+limiter (-0.4 before the change) at the same average level, within 0.2 dB.
+
 ## Combat set, fired from animation
 
 The takes in `assets/audio/combat/` have their targets in

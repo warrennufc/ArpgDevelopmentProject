@@ -119,6 +119,14 @@ sound in that same tick.
 | Wind-up split over two clips | `bow_*` to `bow_*` and `spell_*` to `spell_*` hand over (bow draw; staff hum and swing): the sound plays on, and a later cancel still fades it. If the second clip starts its own hum, draw or swing, that one takes over and the first fades out. Other names count as a cancel, so keep a staff attack in one clip or name its parts `spell_*` |
 | Step within 50 ms of a `land` in the same clip | Only the landing is heard; it has the feet in it |
 
+**Every voice starts at full level.** Godot 4.8 sends each 3D voice through a
+distance filter that starts from zero and opens over the first mix block (12 ms). It
+faded every sound in and took 4 to 6 dB off the first 3 ms of a hit. We don't use
+that filter, because the camera is always 40 m away, so
+`AudioMix.start_at_full_level()` turns it off. Call it on any `AudioStreamPlayer3D`
+made outside `HitAudio` and `SfxBank`. A take is now heard exactly as it is in its
+file, so it must start cleanly by itself: nothing hides a click at sample 0 any more.
+
 A swing's sound is pitched with its clip's speed (0.85 to 1.3), so attack speed
 keeps its peak ahead of the hit.
 
@@ -248,8 +256,6 @@ with the game's own mix and prints how late each sound started after its marker.
 - The heroine has no voice yet.
 - Creatures: one loudness for walk and gallop, and no idle or first-sight sounds.
   The chaser has no steps or fall until it has a body (#6).
-- Godot fades a 3D voice in over its first 10 ms or so, which takes 2 to 6 dB off
-  the first 6 ms of every hit, the hero's too (measured 2026-12-26, #103).
 - The sparth chop's `contact` follows Animation's rule (blade 0.3 m above the
   ground), about 5 frames after it passes chest height. Animation owns that rule.
 - No `ClipSource` for an `AnimationTree`, and the climate layer does not set
