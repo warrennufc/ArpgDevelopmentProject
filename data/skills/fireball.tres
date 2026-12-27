@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="SkillFx" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/fx/skill_fx.gd" id="1_skillfx"]
+
+[resource]
+script = ExtResource("1_skillfx")
+id = &"fireball"
+display_name = "Fireball"
+character = &"mage"
+animation = &"fireball"
+delivery = 1
+damage_type = 1
+weight = 1
+is_spell = true
+contact_time = 0.52
+total_time = 1.0
+cast_socket = &"hand_l"
+cast_glow = 0.6
+cast_light_energy = 3.0
+windup_sound = &"staff_hum"
+release_sound = &"fire_launch"
+projectile_speed = 14.0
+projectile_kind = &"fireball"
+projectile_light_energy = 3.0
+travel_sound = &"fire_loop"
+splash_radius = 2.5
+impact_light_energy = 6.0
+impact_particles = 30
+impact_sound = &"fire_impact"
+linger_status = &"ignite"
+linger_time = 3.0
+leaves_decal = true
+display_damage = 38

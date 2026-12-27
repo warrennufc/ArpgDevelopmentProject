@@ -3,7 +3,9 @@ shader_type spatial;
 // six-sided columns drawn as one instanced mesh. Every column takes its own
 // tone, drum joints and stains from where it stands, so a cliff of them never
 // repeats: weed and barnacles where the tide reaches, seep lines and pale
-// lichen above it, bird lime and thrift on the tops. COLOR.r is 1 on the top
+// lichen above it, bird lime and thrift on the tops. The tops are kept calm and
+// a step darker than the walkable floor, their growth in patches many columns
+// across, so a bank reads as one mass and never as camouflage. COLOR.r is 1 on the top
 // face; UV.x runs from a cap's middle to its rim, or across a side from arris to
 // arris, so edges wear pale. Original work.
 
@@ -13,6 +15,7 @@ uniform vec3 rock_color : source_color = vec3(0.31, 0.315, 0.32);
 uniform vec3 warm_color : source_color = vec3(0.4, 0.355, 0.295);
 uniform float tide = 1.1;
 uniform float moss_share = 0.42; // how much of the high tops carries thrift and moss
+uniform float cap_value = 0.68; // brightness of the tops beside the sides
 
 varying vec3 v_world;
 varying vec3 v_normal_w;
@@ -35,7 +38,8 @@ void fragment() {
 	float broad = fbm(v_world.xz * 0.12 + 3.0);
 	float up = v_world.y;
 	vec3 base = mix(rock_color, warm_color, smoothstep(0.55, 0.95, fract(v_id * 7.7)) * 0.8);
-	vec3 col = base * (0.72 + 0.5 * v_id) * (0.76 + 0.48 * grain) * (0.75 + 0.5 * broad);
+	float own = mix(0.72 + 0.5 * v_id, 0.88 + 0.22 * v_id, cap);
+	vec3 col = base * own * mix(0.76 + 0.48 * grain, 0.86 + 0.28 * grain, cap) * (0.7 + 0.6 * broad);
 	vec2 slope = vec2(noise(p * 3.7) - 0.5, noise(p * 3.7 + 9.0) - 0.5) * 0.35;
 	float rough = 0.78;
 	if (cap < 0.5) {
@@ -62,18 +66,20 @@ void fragment() {
 		float gold = smoothstep(0.68, 0.76, noise(p * 2.2 + 47.0) * 0.6 + noise(p * 8.0) * 0.4) * smoothstep(1.6, 2.2, up) * smoothstep(7.0, 4.0, up);
 		col = mix(col, vec3(0.4, 0.33, 0.13) * (0.6 + 0.6 * grain), gold * 0.35);
 	} else {
-		float lichen = smoothstep(0.48, 0.74, noise(p * 2.6 + 12.0) * 0.6 + noise(p * 9.0) * 0.4);
-		col = mix(col * 1.12, vec3(0.4, 0.41, 0.34) * (0.7 + 0.5 * grain), lichen * 0.6 * smoothstep(0.6, 1.8, v_top));
-		col *= 1.0 + 0.3 * smoothstep(0.86, 0.96, UV.x + (grain - 0.5) * 0.12);
-		float moss = smoothstep(1.0 - moss_share, 1.16 - moss_share, noise(p * 0.9 + 30.0)) * smoothstep(1.2, 2.6, v_top);
-		col = mix(col, vec3(0.15, 0.14, 0.075) * (0.6 + 0.9 * grain), moss * 0.8);
-		col *= 0.84;
+		// Few, wide patches with crumbling edges, each over many columns.
+		float crumble = (noise(p * 2.4 + 5.0) - 0.5) * 0.16 + (grain - 0.5) * 0.1;
+		float lichen = smoothstep(0.6, 0.74, noise(p * 0.3 + 12.0) + crumble) * smoothstep(0.9, 2.2, v_top);
+		col = mix(col, vec3(0.36, 0.365, 0.33) * (0.75 + 0.4 * grain), lichen * 0.4);
+		col *= 1.0 + 0.14 * smoothstep(0.86, 0.96, UV.x + (grain - 0.5) * 0.12);
+		float moss = smoothstep(1.06 - moss_share, 1.2 - moss_share, noise(p * 0.24 + 30.0) + crumble) * smoothstep(1.2, 2.6, v_top);
+		col = mix(col, vec3(0.17, 0.155, 0.085) * (0.7 + 0.6 * grain), moss * 0.75);
+		col *= cap_value;
 		rough = mix(0.5, 0.85, max(lichen, moss));
 	}
 	// Barnacle band over the weed line.
 	float line = up + (broad - 0.5) * 0.8 + (grain - 0.5) * 0.3;
 	float barn = smoothstep(tide - 0.45, tide, line) * smoothstep(tide + 0.75, tide + 0.2, line);
-	col = mix(col, vec3(0.44, 0.43, 0.38) * (0.6 + 0.7 * grain), barn * smoothstep(0.4, 0.62, noise(p * 11.0) * 0.6 + noise(p * 27.0) * 0.4) * 0.34);
+	col = mix(col, vec3(0.44, 0.43, 0.38) * (0.6 + 0.7 * grain), barn * smoothstep(0.4, 0.62, noise(p * 11.0) * 0.6 + noise(p * 27.0) * 0.4) * mix(0.34, 0.12, cap));
 	float weed = 1.0 - smoothstep(tide - 0.75, tide - 0.25, line);
 	col = mix(col, vec3(0.055, 0.05, 0.02) * (0.6 + 1.2 * grain), weed * 0.8);
 	rough = mix(rough, 0.42, weed);

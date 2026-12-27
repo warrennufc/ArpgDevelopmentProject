@@ -353,6 +353,46 @@
    "instant": true,
    "volume_spread_db": 1.0
   },
+  "hero_man_strike": {
+   "variants": 3,
+   "lufs": -20.0,
+   "bus": "Combat",
+   "max_seconds": 0.5,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "hero_man_dodge": {
+   "variants": 3,
+   "lufs": -20.0,
+   "bus": "Combat",
+   "max_seconds": 0.5,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "hero_man_flinch": {
+   "variants": 3,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "hero_man_stagger": {
+   "variants": 3,
+   "lufs": -17.0,
+   "bus": "Combat",
+   "max_seconds": 1.0,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "hero_man_death": {
+   "variants": 3,
+   "lufs": -16.5,
+   "bus": "Combat",
+   "max_seconds": 1.3,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
   "mob_crab_step_hard": {
    "variants": 5,
    "lufs": -25.0,
@@ -498,6 +538,55 @@
    "lufs": -17.0,
    "bus": "Combat",
    "max_seconds": 1.6,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "mob_oarsman_spot": {
+   "variants": 3,
+   "lufs": -19.0,
+   "bus": "Combat",
+   "max_seconds": 0.8,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "mob_oarsman_tell": {
+   "variants": 4,
+   "max_voices": 8,
+   "lufs": -16.5,
+   "bus": "Combat",
+   "max_seconds": 0.58,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "mob_oarsman_blow": {
+   "variants": 4,
+   "lufs": -14.5,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "mob_oarsman_miss": {
+   "variants": 4,
+   "lufs": -21.0,
+   "bus": "Combat",
+   "max_seconds": 0.45,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "mob_oarsman_hurt": {
+   "variants": 4,
+   "lufs": -19.0,
+   "bus": "Combat",
+   "max_seconds": 0.45,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "mob_oarsman_death": {
+   "variants": 4,
+   "lufs": -16.0,
+   "bus": "Combat",
+   "max_seconds": 1.4,
    "instant": true,
    "volume_spread_db": 1.0
   }

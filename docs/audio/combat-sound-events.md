@@ -37,7 +37,7 @@ without opening the glb.
 | `land` | Both feet take weight after a jump, Leap or fall | Heavy land plus surface splash or dust (World) |
 | `cloth` | Peaks of arm or hip swing in walk and run, about 2 per cycle | Rag cloth rustle, later leather or mail by armour weight (Combat) |
 | `breath` | Inhale/exhale points in idle and run (synced with the breath clock, #97) | Breath, louder at low stamina (Combat) |
-| `effort` | Start of a heavy wind-up, a dodge, a heavy landing | Hero grunt or effort, never words (Combat) |
+| `effort` | Start of a heavy wind-up, a dodge, a heavy landing | Hero grunt or effort, never words, through `HeroVoice` (Combat) |
 | `whoosh` | Blade or haft starts its fastest arc | Swing whoosh sized by weapon type and speed (Combat) |
 | `contact` | Weapon reaches its hit point (already the logic windup frame) | Nothing by itself; `hit_landed` plays the layered hit on this same frame (Combat) |
 | `grip` | Weapon drawn, re-gripped or sheathed | Leather and wood or metal handling (Combat) |
@@ -150,6 +150,23 @@ kill layers still add.
 
 `CombatSfx` reads the keys, takes and buses from `data/audio/combat_sfx.json`.
 
+### The hero's voice
+
+`HeroVoice` (`scripts/audio/hero_voice.gd`) is the hero's one mouth. It plays
+`hero_<voice>_<what>` and never a word (M, 2026-12-18).
+
+| Cry | Fired by | Rests at least (PROPOSED) |
+|---|---|---|
+| `strike` | `effort` in an attack clip | 2.2 s, so about every third axe swing |
+| `dodge` | `dodge` of Leap. A Dash is silent (Design, #17) and ends only the grunt of the swing it cancels; a Blink is silent and ends every cry | 1.2 s |
+| `flinch` | `effort` of a flinch, so only hits that show | 1.6 s |
+| `stagger` | `effort` of a stagger. A heavy blow taken while moving or swinging shows less, so it cries on the tick of the damage | 0.7 s |
+| `death` | `effort` of a death | never left out |
+
+The list runs from weakest to strongest. A stronger or equal cry cuts the one
+sounding (50 ms fade); a weaker one is not heard over it. Coming back to life ends
+every cry. `voice` is `man` for now; the heroine needs `hero_woman_*` takes and rows.
+
 ### Creatures that walk on their own legs
 
 Put a `CreatureSounds` node under the `ProceduralCreature` and set its `voice`
@@ -178,6 +195,23 @@ before its blow. Raise the number if packs grow.
 
 A tell belongs to one wind-up length. If Animation changes an attack's
 `contact_time`, `test_creature_sounds.gd` fails and the takes need a rebuild.
+
+### The melee chaser
+
+`ChaserSounds` sits under the `MeleeChaser` and plays `mob_oarsman_<event>` (Story's
+Drowned Oarsman: a low, choked man's voice, an oar and wet rags) on the tick its
+brain or body does the thing:
+
+| Event | Fired by |
+|---|---|
+| `spot` | It notices the hero. A pack answers with one voice |
+| `tell` | Its wind-up starts. Growl to 0.42 s, then the oar comes round. Fades out if the blow never comes; a plain hit leaves it sounding, as it leaves the wind-up |
+| `blow` / `miss` | `struck`, on the tick of the damage. A blow that was dodged or fell short digs into the ground |
+| `hurt` | Every hit it lives through, under the weapon's own hit |
+| `death` | The killing blow, in place of `hurt` |
+
+It has no steps and no body fall, because its body is a capsule that glides and stays
+upright (PLACEHOLDER, #6). `ChaserSounds` and `CreatureSounds` share `MobSounds`.
 
 ### Marker data
 
@@ -210,9 +244,10 @@ with the game's own mix and prints how late each sound started after its marker.
 
 - No marker comes from Animation yet (#120); all are measured. Steps inside
   attacks are the least certain, because those clips hover and slide (#73).
-- `effort`, `breath` and `grip` have no recordings, so they are silent.
+- `breath` and `grip` have no recordings, so they are silent.
+- The heroine has no voice yet.
 - Creatures: one loudness for walk and gallop, and no idle or first-sight sounds.
-  The melee chasers are still silent (#74).
+  The chaser has no steps or fall until it has a body (#6).
 - Godot fades a 3D voice in over its first 10 ms or so, which takes 2 to 6 dB off
   the first 6 ms of every hit, the hero's too (measured 2026-12-26, #103).
 - The sparth chop's `contact` follows Animation's rule (blade 0.3 m above the

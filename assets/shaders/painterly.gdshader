@@ -45,6 +45,8 @@ uniform float top_light = 0.12;
 uniform vec3 rim_color : source_color = vec3(0.62, 0.78, 1.0);
 uniform float rim_strength = 0.4;
 
+#include "res://assets/shaders/hero_light.gdshaderinc"
+
 varying float v_metal;
 varying float v_rough;
 varying vec3 v_world;
@@ -111,6 +113,7 @@ void fragment() {
 	// painted sheen on metal: a cool sky band on up-facing planes, cheap stand-in for reflections
 	float sky = smoothstep(0.15, 0.55, wn.y) - smoothstep(0.75, 0.95, wn.y) * 0.5;
 	EMISSION += c * v_metal * sky * vec3(0.55, 0.65, 0.85) * 0.5;
+	EMISSION += hero_glow(c, NORMAL, VIEW, wn.y, v_brush * brush_strength);
 }
 
 void light() {

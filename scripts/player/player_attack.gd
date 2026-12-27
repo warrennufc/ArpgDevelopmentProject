@@ -35,6 +35,7 @@ func _ready() -> void:
 	swing.started.connect(_on_started)
 	swing.contact.connect(_on_contact)
 	_sound.length = data.total_time()
+	_sound.add_marker(&"effort", 0.0)
 	_sound.add_marker(&"whoosh", maxf(data.windup - WHOOSH_LEAD, 0.0))
 	_sound.add_marker(&"contact", data.windup)
 	_make_arc()

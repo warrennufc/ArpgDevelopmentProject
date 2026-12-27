@@ -12,6 +12,8 @@ extends CharacterBody3D
 signal hit_taken(amount: float, from_position: Vector3)
 ## Emitted once when life reaches zero, with where it fell.
 signal died_at(where: Vector3)
+## Its blow came down, and hurt the target or not: out of reach, or dodged.
+signal struck(landed: bool)
 
 @export var move_speed: float = 3.5
 @export var turn_speed: float = 10.0
@@ -50,12 +52,15 @@ static func distance_to_living(from: Node3D, prey: Node3D) -> float:
 	return planar_distance(from.global_position, prey.global_position)
 
 
-## Hits a target the way it wants to be hit: the hero may dodge it.
-static func strike_target(prey: Node3D, damage: float, from: Vector3, heavy: bool) -> void:
+## Hits a target the way it wants to be hit: the hero may dodge it, and then it
+## returns false.
+static func strike_target(prey: Node3D, damage: float, from: Vector3, heavy: bool) -> bool:
 	if prey.has_method(&"take_hit"):
-		prey.call(&"take_hit", damage, from, heavy)
-	elif prey.has_node(^"Health"):
-		(prey.get_node(^"Health") as Health).take_damage(damage)
+		return prey.call(&"take_hit", damage, from, heavy) != false
+	if not prey.has_node(^"Health"):
+		return false
+	(prey.get_node(^"Health") as Health).take_damage(damage)
+	return true
 
 
 func _ready() -> void:
@@ -144,8 +149,8 @@ func _knockback_step(delta: float) -> Vector3:
 
 func _on_strike() -> void:
 	figure.lunge()
-	if distance_to_living(self, target) <= attack_range:
-		strike_target(target, attack_damage, global_position, false)
+	var in_reach := distance_to_living(self, target) <= attack_range
+	struck.emit(in_reach and strike_target(target, attack_damage, global_position, false))
 
 
 func _on_died() -> void:

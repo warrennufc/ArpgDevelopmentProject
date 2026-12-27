@@ -102,6 +102,10 @@ What changed after QA's review and why, with the first build on the left:
 - **Rock.** Flowstone on the walls, softer seepage, a proper brow where the hill meets the dark beside the souterrain, shore stones in clusters instead of a string.
 - **Air.** Snow falls only under open sky.
 
+- **Readable fights (2026-12-27).** The real hero was measured at every fight (#214): 18 of 26 were under the limit. The way through and the open middle of every hall are now trodden pale with limestone dust, the flagstones and duckboards are worn to match, the sinkhole has more lying snow, and the Lamplighter's road is dry grit. Corners, wall feet and shores stay dark. [mob_contrast.json](mob_contrast.json) and [hero_contrast.json](hero_contrast.json) hold every fight.
+
+![Before and after: lamp road, muster hall, north shore, cage store](readable_before_after.jpg)
+
 The dressing is placed by hand in the layout's `cave` block (see the README table).
 
 ## Performance
@@ -129,6 +133,5 @@ Tracked in issue #165.
 - Above ground the light is still flatter than the concept.
 - The muster hall paving is one even pattern, the cage heaps read as abstract tangles, and the flowstone stair has dark stretches.
 - The forecourt is close to the 1.4 million triangle limit: measure again after any planting there.
-- Mobs outside the lamps and shafts are still hard to see on the dark cave floors.
 - The dugout boat and the dripstone read as simple shapes up close; the small cairns are plainer than the great one.
 - Bats fly in the bestiary; here they are capsules on the ground like every other stand-in.

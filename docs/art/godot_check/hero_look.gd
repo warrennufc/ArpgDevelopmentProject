@@ -88,6 +88,7 @@ func _init():
 			push_error("hide: no mesh called %s in %s" % [mesh_name, glb])
 			continue
 		mesh.visible = false
+	hero.find_children("*", "Skeleton3D", true, false)[0].add_child(JointHelpers.new())
 	if look == "painted":
 		print("RESTYLED ", PainterlyLook.apply(hero))
 	var cam := Camera3D.new()

@@ -77,12 +77,17 @@ No sun. Every lamp in the layout names the landmark it comes from, and the test 
 2. **Second stills:** prisms read as brown logs, the floor was blotchy, the gate was lost in the dark. Gave each crystal face its own tone, wrote a mine floor shader (chips, grit, combed ash), laid the seams as flush glass ribbons, lit the gate.
 3. **Third stills:** the seams glowed close to telegraph red and chips showed through the snow. Dimmed and warmed them; snow now covers the chips.
 
+4. **Readable fights (2026-12-27).** The real hero was measured at every fight for the first time (#214): 19 of 21 were under the limit, because the floor was as dark as his clothes. The haul roads and halls now carry pale crushed spar, worn into the rock by the shifts, and the heart has dry pale ash. The first try read as snow, so the tint went warm; the daylight shafts then burned white, so they are weaker. In the narrow stope a pile of dark rock lay under the pack, a timber crossed it and the lamp lit the hero as brightly as the floor. The middle of the road is now clear of rock, one pair of timbers is gone and the lamp hangs further on, so he is dark against the light ahead.
+5. **The heart and the oath road (2026-12-27).** Threads of light now stream from the last crystal round the heart into the marshal's seat, as in the concept view. The first try crossed in front of the fight, so only the far rim gives light. The kneeling dead are rebuilt as gallowglass: long mail, pointed helm, cloak, broad axe. Their first blades stood edge-on beside the helms and read as rabbit ears, so the blades now lie out to the side.
+
+![Before and after: last landing, wheel road, oath road, the heart](readable_before_after.jpg)
+
 ![Concept beside game](concept_vs_game.jpg)
 
 ## Performance
 
-Terrain, foliage and cave walls are in 40 m chunks, and at most five shadowed lamps stand near any fight (tested). Frame rate cannot be measured in the cloud; a pass on the minimum-spec PC is still needed.
+Every fight is measured for the mobs ([mob_contrast.json](mob_contrast.json)) and for the hero ([hero_contrast.json](hero_contrast.json)), every view for draw load ([draw_load.json](draw_load.json)), and the zone test holds all three. Terrain, foliage and cave walls are in 40 m chunks, and at most five shadowed lamps stand near any fight (tested). Frame rate cannot be measured in the cloud; a pass on the minimum-spec PC is still needed.
 
 ## Known gaps
 
-Tracked in issue #185. The main ones: Fergal is a grey shape and nothing runs the fight or locks the exit yet; the concept's light streaming into his mouth is not in the level; the kneelers are simple and the far file is hard to see; the tub road and the stope past its lamp are very dark; the sump is nearly black away from the lamps; the second beacon is not visible; frame rate is unmeasured.
+Tracked in issue #185. The main ones: Fergal is a grey shape and nothing runs the fight or locks the exit yet; the second beacon is not visible; frame rate is unmeasured. The threads of light run to the seat, not to Fergal himself: they are one mesh in group `zone_light_threads` with a `strength` setting, so Gameplay can put them out when he stands up. The kneeling dead share three bodies and are plain close up. The daylight crack over the heart lights the floor in a hard-edged patch.

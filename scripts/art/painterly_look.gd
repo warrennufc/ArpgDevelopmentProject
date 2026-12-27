@@ -46,6 +46,8 @@ const HAIR_PARAMS := {
 	"shell_blend": 0.65,
 	"light_neutral": 0.7,
 	"ground_fill": Color(0.27, 0.27, 0.29),
+	# the shell normals turn away early, and a full edge made a grey cap of the crown
+	"hero_edge": 0.04,
 }
 const HEAD_BONE := "Head"
 const SKIN_PARAMS := {
@@ -63,6 +65,8 @@ const SKIN_PARAMS := {
 	"normal_lod_bias": 1.5,
 	"normal_strength": 0.4,
 	"normal_fade_texels": 1.5,
+	# pale already: the full key turned faces and arms to chalk
+	"hero_key": 0.55,
 }
 ## Skin albedo is multiplied by this cool tint: it moves weathered flesh away from salmon
 ## toward a paler, greyer beige before the warm key light lands on it.

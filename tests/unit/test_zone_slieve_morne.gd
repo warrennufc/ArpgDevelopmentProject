@@ -20,6 +20,8 @@ const MAX_FIGHT_HIDDEN := 0.15
 const MAX_HERO_HIDDEN := 4.0
 ## Triangles and draw calls per view, measured by tools/world/levels/zone_load.gd.
 const LOAD_REPORT := "res://docs/world/levels/act2/slieve_morne/draw_load.json"
+const MOB_REPORT := "res://docs/world/levels/act2/slieve_morne/mob_contrast.json"
+const HERO_REPORT := "res://docs/world/levels/act2/slieve_morne/hero_contrast.json"
 
 
 func _load_zone() -> Node3D:
@@ -282,3 +284,15 @@ func test_the_zone_is_light_enough_to_draw() -> void:
 	# Re-run zone_load.gd after every rebuild.
 	var wrong := ZoneLoadReport.problems(LOAD_REPORT, LAYOUT)
 	assert_true(wrong.is_empty(), "\n".join(wrong))
+
+
+func test_mobs_and_the_hero_stand_out() -> void:
+	## Measured with tools/world/levels/mob_contrast.gd (once more with --hero);
+	## re-run both after a rebuild.
+	var zone := _load_zone()
+	for problem in MobContrastReport.problems(MOB_REPORT, zone):
+		assert_true(false, problem)
+	for problem in MobContrastReport.hero_problems(HERO_REPORT, zone):
+		assert_true(false, "hero at " + problem)
+	assert_true(FileAccess.file_exists(HERO_REPORT), "the hero was measured")
+	zone.free()

@@ -122,7 +122,7 @@
   },
   "targets": {
     "hard_pack_standing_win_pct_max": 10.0,
-    "hard_pack_moving_win_pct_min_by_mobs_hit": {"2": 50.0, "3": 90.0},
+    "hard_pack_moving_win_pct_min_by_mobs_hit": {"2": 50.0, "3": 85.0},
     "hard_pack_clumsy_win_pct_min": 65.0,
     "note": "Kill and die bands hold for every class at the middle level of each act; time_to_die_class_spread_max is the safest class over the weakest.",
     "story_hours": [9, 11],

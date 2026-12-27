@@ -68,7 +68,7 @@ The detail is along the route: two channel crossings and a wall gap as chokepoin
 - **Light**: a cold, diffuse overcast key light from the west and neutral grey ambient. Warm light comes only from fire: the castaway's fire (a shadowed omni), the fire in the round tower's door, the waypoint ember and Ballywrack's gate lantern. Hostile green appears only on the Wrack Herald's witch-light.
 - **Weather**: constant rain (one GPU emitter per 40 m chunk with walkable ground, so the camera draws only what it sees), sea spray puffs along the surf, exponential and volumetric fog, and mist lying on the channels.
 - **Water**: a new `sea_water` shader for the sea and the channels. It has a slow swell, surf bands that travel shoreward and break into lace, rain rings, and a glassy finish with screen-space reflection.
-- **Ground**: wet and dry sand, a ragged strandline of wrack, marram-grey dune crests, machair turf, and basalt on the steep cliff faces. Steep wet banks are kept matt so they never mirror the pale sky.
+- **Ground**: wet and dry sand, a ragged strandline of wrack, marram-grey dune crests, machair turf, and basalt on the steep cliff faces. The climb from +2 m to +12 m is worn to pale grit between the rock walls, so the hero and dark mobs show on it; the clifftop is grass again. Every fight is measured for the mobs and the hero (`mob_contrast.json`, `hero_contrast.json`). Steep wet banks are kept matt so they never mirror the pale sky.
 - **Colour within the palette rules**: madder-red sail stripes, yellow gorse flowers, coloured rags on the rag tree. Orange is used only for fire.
 - **Climate**: `cold_coast` (the Act 1 profile in `data/climate/`), so the hero's breath shows.
 

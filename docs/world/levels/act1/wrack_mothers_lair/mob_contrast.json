@@ -1,0 +1,115 @@
+{
+  "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
+  "built_sha256": "a31295ac6af9857fd0eedf1beeba15a3f2128a3da230571a4b190eba3693329b",
+  "packs": {
+    "p01_landing_wretches": {
+      "ground": 46.6,
+      "mobs": 14.1,
+      "shown": 0.99,
+      "step": 32.5
+    },
+    "p02_shelf_crabs": {
+      "ground": 46.5,
+      "mobs": 13.0,
+      "shown": 0.98,
+      "step": 33.5
+    },
+    "p03_pool_wretches": {
+      "ground": 41.6,
+      "mobs": 11.8,
+      "shown": 0.96,
+      "step": 29.9
+    },
+    "p04_pool_merrow": {
+      "ground": 38.9,
+      "mobs": 13.0,
+      "shown": 0.96,
+      "step": 26.0
+    },
+    "p05_ship_gap": {
+      "ground": 41.2,
+      "mobs": 12.8,
+      "shown": 0.91,
+      "step": 28.4
+    },
+    "p06_ship_lee": {
+      "ground": 39.6,
+      "mobs": 13.8,
+      "shown": 0.91,
+      "step": 25.8
+    },
+    "p07_cave_seal": {
+      "ground": 42.5,
+      "mobs": 14.4,
+      "shown": 0.92,
+      "step": 28.1
+    },
+    "p08_muster_guard": {
+      "ground": 43.1,
+      "mobs": 11.8,
+      "shown": 0.96,
+      "step": 31.2
+    },
+    "p09_barnacle_hulk": {
+      "ground": 45.3,
+      "mobs": 11.7,
+      "shown": 0.98,
+      "step": 33.6
+    },
+    "p10_muster_crabs": {
+      "ground": 43.8,
+      "mobs": 12.1,
+      "shown": 0.98,
+      "step": 31.6
+    },
+    "p11_muster_rear": {
+      "ground": 44.0,
+      "mobs": 12.1,
+      "shown": 0.97,
+      "step": 31.9
+    },
+    "p12_causeway_seal": {
+      "ground": 47.5,
+      "mobs": 13.6,
+      "shown": 0.97,
+      "step": 34.0
+    },
+    "p13_causeway_head": {
+      "ground": 45.2,
+      "mobs": 14.4,
+      "shown": 0.97,
+      "step": 30.8
+    },
+    "p14_skerry_gulls": {
+      "ground": 49.8,
+      "mobs": 12.6,
+      "shown": 0.99,
+      "step": 37.2
+    },
+    "p15_gully_head": {
+      "ground": 48.5,
+      "mobs": 13.3,
+      "shown": 0.96,
+      "step": 35.3
+    },
+    "p16_gully_crabs": {
+      "ground": 48.6,
+      "mobs": 12.6,
+      "shown": 0.95,
+      "step": 36.0
+    },
+    "p17_gully_mouth": {
+      "ground": 42.6,
+      "mobs": 13.8,
+      "shown": 0.92,
+      "step": 28.8
+    },
+    "p18_wrack_mother": {
+      "ground": 45.9,
+      "mobs": 26.8,
+      "shown": 0.84,
+      "step": 19.1
+    }
+  },
+  "zone": "res://scenes/zones/act1/wrack_mothers_lair.tscn"
+}

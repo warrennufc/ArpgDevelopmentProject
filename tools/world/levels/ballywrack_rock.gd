@@ -16,6 +16,7 @@ func build(builder: Object, holder: Node) -> void:
 	var m := ShaderMaterial.new()
 	m.shader = COLUMN_SHADER
 	m.set_shader_parameter("moss_share", 0.62)
+	m.set_shader_parameter("cap_value", 0.84)
 	b.save_res(m, "basalt_column_material")
 	var column := _column("mesh_column_tall", HEX_PITCH, TALL, m)
 	var face := []

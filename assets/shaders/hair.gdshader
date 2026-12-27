@@ -68,6 +68,8 @@ uniform float shell_blend = 0.0; // 0 = card normals, 1 = head shell normals
 uniform vec3 rim_color : source_color = vec3(0.62, 0.78, 1.0);
 uniform float rim_strength = 0.2;
 
+#include "res://assets/shaders/hero_light.gdshaderinc"
+
 varying float v_jit;
 varying float v_clump;
 varying float v_root;
@@ -124,6 +126,7 @@ void fragment() {
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 fill = mix(ground_fill, sky_fill, abs(wn.y) * 0.5 + 0.5);
 	EMISSION = ALBEDO * fill * fill_strength * mix(0.6, 1.0, v_root);
+	EMISSION += hero_glow(ALBEDO, NORMAL, VIEW, wn.y, 0.0);
 }
 
 float strand_spec(vec3 tangent, vec3 n, vec3 h, float shift, float power) {
