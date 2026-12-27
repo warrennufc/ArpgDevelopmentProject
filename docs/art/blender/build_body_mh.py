@@ -46,6 +46,40 @@ FACE_TARGETS = [
     ("neck-scale-horiz-incr", 0.1)]
 FACE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mh_targets")
 
+# Hero variants (M, 21 Dec: the player picks a male or female hero at the start). EMBER_HERO = a
+# JSON file from heroes/ that swaps the macro targets, face shaping and skin/eye colours. There are TWO
+# skeletons, one per sex (M chose a female skeleton, 26 Dec, PR 145): every hero's body is fitted onto the
+# joints and rest pose of its sex's base (fit_to_base), so within a sex all gear fits, clips, reach and
+# grips are the same; the build fails if a bone's rest differs from heroes/skeleton_rest.json (male) or
+# heroes/skeleton_rest_female.json. The hero's "height" is not used: the male base stands 1.84 m, the
+# female base 1.74 m. "skeleton": "male" | "female" overrides the hero's "sex". Without EMBER_HERO the
+# build is the default male hero exactly as before (and writes OUT/skeleton_rest.json).
+HERE = os.path.dirname(os.path.abspath(__file__))
+SKELETONS = {
+    "male": (list(TARGETS), list(FACE_TARGETS), HEIGHT, os.path.join(HERE, "heroes", "skeleton_rest.json")),
+    # the female base: a lean, fit young woman (the shieldmaiden E2's build), no face shaping
+    "female": ([("macrodetails/caucasian-female-young", 1.0),
+                ("macrodetails/universal-female-young-averagemuscle-minweight", 0.5),
+                ("macrodetails/universal-female-young-maxmuscle-minweight", 0.5)], [], 1.74,
+               os.path.join(HERE, "heroes", "skeleton_rest_female.json")),
+}
+HERO = json.load(open(os.environ["EMBER_HERO"])) if os.environ.get("EMBER_HERO") else {}
+SKEL = HERO.get("skeleton", HERO.get("sex", "male"))
+BASE_TARGETS, BASE_FACE_TARGETS, BASE_HEIGHT, REST_REF = SKELETONS[SKEL]
+if HERO:
+    TARGETS = [tuple(t) for t in HERO["targets"]]
+    HEIGHT = BASE_HEIGHT
+    if not HERO.get("keep_face", False):
+        FACE_TARGETS = []
+HERO_FACE = [tuple(t) for t in HERO.get("face", [])]  # MakeHuman targets by category path, e.g. nose/nose-hump-incr
+SKIN_MUL = np.array(HERO.get("skin_mul", (1.0, 1.0, 1.0)), dtype=np.float32)  # tint over the painted skin
+STUBBLE = HERO.get("stubble", None)  # None = the default (0.12, or 0.45 with a beard)
+HAIR_PAINT = HERO.get("hair_paint", (96, 70, 54))  # hairline paint, matches the hair colour
+BROW_PAINT = HERO.get("brow_paint", (64, 45, 34))
+LIP_TINT = HERO.get("lip_tint", 0.0)  # extra natural rose on the lips (0 = default)
+FACE_MARKS = HERO.get("marks", True)  # the chin nick and cheek mole of the default hero
+IRIS = HERO.get("iris", (0.46, 0.52, 0.56))  # pale storm grey by default
+
 # MakeHuman game-engine rig -> Godot humanoid names
 NAMES = {"Root": "Root", "pelvis": "Hips", "spine_01": "Spine", "spine_02": "Chest", "spine_03": "UpperChest",
          "neck_01": "Neck", "head": "Head"}
@@ -120,7 +154,7 @@ def face_subdivide(body, arm_d):
     bm.free()
 
 
-TEX = 4096  # 4K hero skin (M, 20 Dec: 'a real good texture')
+TEX = int(os.environ.get("EMBER_TEX", 4096))  # 4K hero skin (M, 20 Dec: 'a real good texture')
 
 
 def _bake_self(ob, kind, name, float_buf=False, samples=1, emit_mat=None):
@@ -282,6 +316,8 @@ def paint_face(base, P, L, joint, mix, rgb, scalp):
     lower = ell(P, lip_c + np.array([0, 0.002, -0.0055]), (0.02, 0.01, 0.005), soft=0.8)
     base = mix(base, rgb(160, 98, 90), 0.25 * upper)
     base = mix(base, rgb(176, 108, 98), 0.3 * lower)
+    if LIP_TINT:
+        base = mix(base, rgb(178, 92, 92), LIP_TINT * np.maximum(upper, lower))
     base = mix(base, rgb(206, 146, 134), 0.15 * ell(P, lip_c + np.array([0, -0.002, -0.006]), (0.01, 0.01, 0.002)))
     mline = np.exp(-((z - (lip_c[2] - 0.0005)) / 0.0011) ** 2) * (1 - smooth(0.018, 0.025, np.abs(x))) * front
     base = mix(base, rgb(100, 60, 56), 0.4 * mline)
@@ -290,6 +326,8 @@ def paint_face(base, P, L, joint, mix, rgb, scalp):
     # gentle form shadow under the jaw
     jawl = smooth(L["chin"][2] + 0.005, L["chin"][2] - 0.012, z) * smooth(L["head_y"] + 0.02, L["head_y"] - 0.04, y)
     base = mix(base, rgb(140, 96, 82), 0.12 * jawl)
+    if not FACE_MARKS:
+        return base
     # one small healed nick on the chin: pale core, faint pink rim
     d = poly_xz(P, M["scar_chin"])
     base = mix(base, rgb(176, 120, 108), 0.1 * np.exp(-(d / 0.0016) ** 2) * front)
@@ -381,7 +419,8 @@ def paint_skin(body, joint):
     lip_top = (1 - smooth(0.04, 0.056, np.abs(x))) * smooth(joint["joint-jaw"][2] + 0.044, joint["joint-jaw"][2] + 0.05, z)
     jaw *= 1 - lip_top
     # clean-shaven castaway (M, 20 Dec): only a faint shadow of stubble, no beard shading
-    base = mix(base, hair, (0.45 if BEARD else 0.12) * jaw)
+    if STUBBLE is None:  # a hero's own stubble is painted hair by hair, further down
+        base = mix(base, hair, (0.45 if BEARD else 0.12) * jaw)
     # beard shadow: the skin under the beard darkens up to the same rounded cheek line the beard cards
     # use (build_gear.castaway_hair), feathered over 1 cm, so the beard's outer edge blends into the skin
     mz = joint["joint-jaw"][2] + 0.048
@@ -395,18 +434,22 @@ def paint_skin(body, joint):
     brow_z = L["brow_l"][2]
     # 21 Dec redo: the painted hairline sits just under the hair shell's edge (build_gear HAIRLINE =
     # 0.052 above the brows) and fades in from about 1 cm below it, so the hair grows out of the skin softly
-    top, nape = brow_z + 0.04, L["mouth"][2] - 0.005
+    top, nape = brow_z + 0.04 + (HERO.get("hairline", 0.026) - 0.026), L["mouth"][2] - 0.005  # follows the cards
     line = top - (top - nape) * smooth(0.9, 2.9, theta) + 0.006 * np.exp(-((theta - 0.6) / 0.2) ** 2)  # temples
     line -= 0.035 * np.exp(-((theta - 1.3) / 0.16) ** 2)  # short sideburns in front of the ears
+    if HERO.get("hair") == "crop":  # shows between the thinning short hairs, so it reaches past them
+        line += 0.002 - 0.016 * (1 - smooth(1.3, 2.2, theta))
+    elif HERO:  # combed-back hair: only a little of it shows, at the front between the first fine strands
+        line -= 0.01 * (1 - smooth(1.0, 1.6, theta))
     scalp = smooth(line - 0.006, line + 0.016, z) * (z > L["chin"][2])
     for s in "lr":
         scalp *= 1 - ell(P, L["ear_" + s] + np.array([0, 0, 0.01]), (0.03, 0.035, 0.045), soft=0.5)
-    base = mix(base, rgb(96, 70, 54), 0.7 * scalp)
+    base = mix(base, rgb(*HAIR_PAINT), 0.7 * scalp)
     # brows (21 Dec redo): painted as soft hair strokes rather than cards, so they never read as
     # black blocks. Natural shape: fuller at the inner end, a gentle arch two thirds out, tapering tail.
     brows, bstroke = brow_masks(P, L, joint)
     base = mix(base, rgb(150, 104, 86), 0.25 * np.clip(brows * 1.6, 0, 1))  # skin under the hairs
-    base = mix(base, rgb(64, 45, 34), 0.82 * brows * bstroke)
+    base = mix(base, rgb(*BROW_PAINT), 0.82 * brows * bstroke)
     # lash line: a soft dark rim along the upper lid (lashes are too small to model at game scale)
     for s in "lr":
         e = joint["joint-%s-eye" % s]
@@ -428,6 +471,16 @@ def paint_skin(body, joint):
         r = np.random.default_rng(seed).normal(0, 1, (cells, cells)).astype(np.float32)
         return np.asarray(Image.fromarray(r).resize((TEX, TEX), Image.BICUBIC))
 
+    if STUBBLE:  # a few days' growth: thick on the chin and jaw, thinning up the cheeks and over the lip,
+        # none below the jaw's turn into the neck; broken into single hairs so it never reads as a painted block
+        grow = (1 - smooth(cheek - 0.012, cheek + 0.022, z)) * smooth(L["chin"][2] - 0.045, L["chin"][2] - 0.005, z)
+        grow *= smooth(L["head_y"] + 0.015, L["head_y"] - 0.03, y)
+        lip = (1 - smooth(0.022, 0.034, np.abs(x))) * smooth(mz - 0.002, mz + 0.006, z)  # over the mouth
+        grow = np.maximum(grow * (1 - lip), 0.6 * lip * (1 - smooth(mz + 0.012, mz + 0.02, z)))
+        grow *= (1 - lips) * (1 - ell(P, L["nose"], (0.02, 0.03, 0.02)))
+        hairs = np.clip(field(TEX // 2, 41) * 0.55 + 0.55, 0, 1)
+        patch = np.clip(field(TEX // 40, 42) * 0.18 + 0.85, 0.5, 1)
+        base = mix(base, rgb(*HERO.get("stubble_paint", (88, 72, 64))), STUBBLE * grow * patch * (0.45 + 0.75 * hairs))
     noise = field(TEX // 8, 7)
     headm = smooth(L["chin"][2] - 0.06, L["chin"][2] - 0.02, z)  # the head keeps clean skin (see below)
     base *= (1 + 0.025 * (1 - 0.9 * headm) * noise)[..., None]
@@ -480,6 +533,9 @@ def paint_skin(body, joint):
     cav = (np.asarray(ao8).astype(np.float32) / 255) ** 1.3
     base = base * (0.5 + 0.5 * cav[..., None]) + rgb(90, 40, 35) * 0.12 * (1 - cav[..., None])
     base[~covered] = rgb(186, 138, 112)
+    if HERO:  # hero variant skin tone, kept off the painted hair (hairline, brows)
+        keep = np.clip(0.7 * scalp + 0.8 * brows, 0, 1)[..., None]
+        base = base * keep + base * SKIN_MUL * (1 - keep)
     out = (np.clip(base, 0, 1) * 255).astype(np.uint8)[::-1]
     path = os.path.join(OUT, "base_body_albedo.png")
     Image.fromarray(out).save(path)
@@ -600,7 +656,7 @@ def eye_texture():
               for k in (29, 47, 71, 113, 173, 263, 389))
     streak = np.asarray(Image.fromarray(rng.normal(0, 1, (24, 1400)).astype(np.float32)).resize((w, h), Image.BICUBIC))
     fib = 0.5 + 0.07 * fib + 0.22 * streak + 0.06 * rng.normal(0, 1, (h, w))
-    grey = np.array((0.46, 0.52, 0.56), dtype=np.float32)  # pale storm grey, a breath of blue
+    grey = np.array(IRIS, dtype=np.float32)  # default pale storm grey, a breath of blue
     iris = grey * (0.62 + 0.6 * np.clip(fib, 0, 1))[..., None]
     crypt = np.zeros((h, w), dtype=np.float32)  # dark pits in a ring between collarette and edge
     for _ in range(38):
@@ -667,26 +723,126 @@ def stylise(B, joint):
         _blend_scale(B, floor, wf, FOOT_SCALE)
 
 
-def main():
-    V, VT, F = read_obj(os.path.join(DATA, "3dobjs", "base.obj"))
-    for name, w in TARGETS:
+def morph(V0, F, targets, face_targets, hero_face, height, cubes):
+    """The MakeHuman base mesh with targets applied, in Blender metres, feet on the floor, scaled to
+    height; returns (vertices, joint helper centres)."""
+    V = V0.copy()
+    for name, w in targets:
         apply_target(V, name, w)
-    for name, w in FACE_TARGETS:
+    for name, w in face_targets:
         apply_face_target(V, name, w)
+    for name, w in hero_face:
+        apply_target(V, name, w)
     B = np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1) * 0.1  # MakeHuman Y-up decimetres -> Blender Z-up metres
-    body_f = [f for f in F if f[2] == "body"]
-    used = sorted({i for f in body_f for i in f[0]})
+    used = sorted({i for f in F if f[2] == "body" for i in f[0]})
     lo, hi = B[used, 2].min(), B[used, 2].max()
     B[:, 2] -= lo
-    B *= HEIGHT / (hi - lo)
-    cubes = {}
-    for vi, _, g in F:
-        if g and g.startswith("joint-"):
-            cubes.setdefault(g, set()).update(vi)
+    B *= height / (hi - lo)
     joint = {g: B[sorted(ix)].mean(0) for g, ix in cubes.items()}
     if STYLISE:
         stylise(B, joint)
         joint = {g: B[sorted(ix)].mean(0) for g, ix in cubes.items()}
+    return B, joint
+
+
+def bone_ends(B, joint, rig):
+    def where(spec):
+        if spec["strategy"] == "CUBE":
+            return joint[spec["cube_name"]]
+        return B[spec["vertex_indices"]].mean(0)
+    return {mh: (where(spec["head"]), where(spec["tail"])) for mh, spec in rig.items()}
+
+
+def fit_to_base(B, ends, base_ends, W):
+    """Move the hero's body onto its sex's base skeleton (Technical Director, PR 145): each bone
+    carries its skin from the hero's own bone onto the base's (turned to the base's direction
+    and stretched along the bone to its length; never widened), blended by the MakeHuman weights. So
+    the hero keeps their own face, build and surface shape, while every joint, bone length and the
+    rest pose are the base's, and all clips, gear fits and reaches stay valid within a sex."""
+    n = len(B)
+    acc = np.zeros((n, 3))
+    tot = np.zeros(n)
+    for mh, pairs in W.items():
+        if not pairs or mh not in ends:
+            continue
+        (h, t), (h2, t2) = ends[mh], base_ends[mh]
+        u, u2 = t - h, t2 - h2
+        L, L2 = np.linalg.norm(u), np.linalg.norm(u2)
+        u, u2 = u / L, u2 / L2
+        S = np.eye(3) + (L2 / L - 1.0) * np.outer(u, u)
+        c, ax = float(u @ u2), np.cross(u, u2)
+        sn = np.linalg.norm(ax)
+        if sn < 1e-9:
+            R = np.eye(3)
+        else:
+            k = ax / sn
+            K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+            R = np.eye(3) + sn * K + (1 - c) * K @ K
+        A = R @ S
+        idx = np.array([int(i) for i, _ in pairs])
+        w = np.array([float(x) for _, x in pairs])
+        acc[idx] += w[:, None] * (h2 + (B[idx] - h) @ A.T)
+        tot[idx] += w
+    out = B.copy()
+    has = tot > 1e-6
+    out[has] = acc[has] / tot[has, None]
+    # verts no weight reaches (MakeHuman helpers) move with the nearest weighted vertex
+    hv, wv = np.nonzero(~has)[0], np.nonzero(has)[0]
+    for i0 in range(0, len(hv), 512):
+        blk = hv[i0:i0 + 512]
+        d = ((B[blk, None, :] - B[None, wv, :]) ** 2).sum(2)
+        near = wv[d.argmin(1)]
+        out[blk] = B[blk] + (out[near] - B[near])
+    return out
+
+
+def check_rest(arm_d):
+    """Every hero's skeleton must match its sex's base exactly: fail the build otherwise."""
+    rest = {b.name: [list(b.head_local), list(b.tail_local), list(b.z_axis)] for b in arm_d.bones}
+    if not HERO:
+        json.dump(rest, open(os.path.join(OUT, "skeleton_rest.json"), "w"), indent=0)
+        return
+    if os.environ.get("EMBER_WRITE_REST") == "1":  # only on purpose, when a base itself changes (commit it)
+        json.dump(rest, open(REST_REF, "w"), indent=0)
+        print("SKELETON CHECK: wrote the new reference %s" % REST_REF)
+        return
+    if not os.path.exists(REST_REF):
+        raise SystemExit("SKELETON CHECK FAILED: no reference %s. If this is a new base on purpose, build once with "
+                         "EMBER_WRITE_REST=1 and commit the file." % REST_REF)
+    ref = json.load(open(REST_REF))
+    bad = []
+    for name in sorted(set(ref) | set(rest)):
+        if name not in ref or name not in rest:
+            bad.append((name, "missing"))
+            continue
+        d = max(np.abs(np.array(ref[name]) - np.array(rest[name])).max(1))
+        if d > 1e-4:
+            bad.append((name, "%.5f" % d))
+    if bad:
+        raise SystemExit("SKELETON CHECK FAILED: hero rest pose differs from %s: %s"
+                         % (os.path.basename(REST_REF), bad))
+    print("SKELETON CHECK ok: %d bones match the %s rest pose" % (len(rest), SKEL))
+
+
+def main():
+    V0, VT, F = read_obj(os.path.join(DATA, "3dobjs", "base.obj"))
+    body_f = [f for f in F if f[2] == "body"]
+    cubes = {}
+    for vi, _, g in F:
+        if g and g.startswith("joint-"):
+            cubes.setdefault(g, set()).update(vi)
+    rig = json.load(open(os.path.join(DATA, "rigs", "standard", "rig.game_engine.json")))
+    B, joint = morph(V0, F, TARGETS, FACE_TARGETS, HERO_FACE, HEIGHT, cubes)
+    if HERO:  # one skeleton per sex: the body is fitted onto its base's joints
+        W0 = json.load(open(os.path.join(DATA, "rigs", "standard", "weights.game_engine.json")))["weights"]
+        Bb, jb = morph(V0, F, BASE_TARGETS, BASE_FACE_TARGETS, [], BASE_HEIGHT, cubes)
+        base_ends = bone_ends(Bb, jb, rig)
+        for _ in range(3):  # vertex-defined bone ends move with the fit: repeat until they settle
+            B = fit_to_base(B, bone_ends(B, joint, rig), base_ends, W0)
+            joint = {g: B[sorted(ix)].mean(0) for g, ix in cubes.items()}
+        BJ, joint_sk = Bb, jb  # the skeleton is built from the base
+    else:
+        BJ, joint_sk = B, joint
 
     # ---- mesh (all verts so weight indices match; only body faces)
     me = bpy.data.meshes.new("Body")
@@ -701,7 +857,6 @@ def main():
     bpy.context.scene.collection.objects.link(body)
 
     # ---- skeleton on the joint helpers
-    rig = json.load(open(os.path.join(DATA, "rigs", "standard", "rig.game_engine.json")))
     arm_d = bpy.data.armatures.new("Skeleton")
     arm = bpy.data.objects.new("Skeleton", arm_d)
     bpy.context.scene.collection.objects.link(arm)
@@ -709,14 +864,10 @@ def main():
     bpy.ops.object.mode_set(mode="EDIT")
     eb = arm_d.edit_bones
 
-    def where(spec):
-        if spec["strategy"] == "CUBE":
-            return joint[spec["cube_name"]]
-        return B[spec["vertex_indices"]].mean(0)
-
+    ends = bone_ends(BJ, joint_sk, rig)
     for mh, spec in rig.items():
         b = eb.new(NAMES[mh])
-        b.head, b.tail = where(spec["head"]), where(spec["tail"])
+        b.head, b.tail = ends[mh]
         b.roll = spec.get("roll", 0.0)
     for mh, spec in rig.items():
         if spec.get("parent"):
@@ -725,16 +876,17 @@ def main():
     # Root at the floor, Hips under it (as in v1)
     eb["Root"].head, eb["Root"].tail = (0, 0, 0), (0, 0, 0.2)
     jaw = eb.new("Jaw")
-    jaw.head, jaw.tail = joint["joint-jaw"], joint["joint-mouth"]
+    jaw.head, jaw.tail = joint_sk["joint-jaw"], joint_sk["joint-mouth"]
     jaw.parent = eb["Head"]
     for s, S in (("l", "Left"), ("r", "Right")):
         e = eb.new(S + "Eye")
-        c = joint["joint-%s-eye" % s]
+        c = joint_sk["joint-%s-eye" % s]
         e.head, e.tail = c, c + np.array([0, -0.03, 0])
         e.parent = eb["Head"]
     bpy.ops.object.mode_set(mode="OBJECT")
     for n in ("Root", "Jaw", "LeftEye", "RightEye"):
         arm_d.bones[n].use_deform = n == "Jaw"
+    check_rest(arm_d)
 
     # ---- painted weights from MakeHuman, renamed
     W = json.load(open(os.path.join(DATA, "rigs", "standard", "weights.game_engine.json")))["weights"]

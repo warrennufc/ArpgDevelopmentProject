@@ -49,6 +49,24 @@ const HAIR_PARAMS := {
 	# the shell normals turn away early, and a full edge made a grey cap of the crown
 	"hero_edge": 0.04,
 }
+## Cropped hair ("HairCardsCrop"): the locks are 1 to 3 cm long, so dark roots on every one would
+## draw them as rows of shingles.
+const CROP_PREFIX := "HairCardsCrop"
+const CROP_PARAMS := {
+	"root_dark": 0.06,
+	"root_length": 0.03,
+	"clump_shade": 0.12,
+	"shell_blend": 0.8,
+	# greying hair has to stay grey under the dusk key: at the long hair's values it went black there
+	"value_scale": 0.52,
+	"shadow_floor": 0.52,
+	# short locks all run the same way over the shell-smoothed normals, so the highlight
+	# joined into one warm band across the back of the head (QA, PR 145): keep a faint,
+	# broken-up sheen only
+	"spec1_strength": 0.003,
+	"spec2_strength": 0.012,
+	"strand_jitter": 0.5,
+}
 const HEAD_BONE := "Head"
 const SKIN_PARAMS := {
 	"shadow_tint": Color(0.4, 0.42, 0.58),
@@ -174,6 +192,9 @@ static func restyle(src: BaseMaterial3D) -> ShaderMaterial:
 		sm.set_shader_parameter("alpha_cut", src.alpha_scissor_threshold)
 		for key in HAIR_PARAMS:
 			sm.set_shader_parameter(key, HAIR_PARAMS[key])
+		if src.resource_name.begins_with(CROP_PREFIX):
+			for key in CROP_PARAMS:
+				sm.set_shader_parameter(key, CROP_PARAMS[key])
 		return sm
 	if is_eye(src):
 		sm.shader = EYE

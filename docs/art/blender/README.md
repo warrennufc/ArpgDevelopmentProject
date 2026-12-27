@@ -54,6 +54,34 @@ no hand-made LODs are needed for now. The game mesh is a decimated triangle mesh
 hand retopology into edge loops, a painted skin texture and LODs come next.
 QuadriFlow refuses to run headless, so it is not used.
 
+## The male and female heroes
+
+`heroes/s2_soldier.json` and `heroes/e2_shieldmaiden.json` are the two looks M picked. One command builds
+one, body to finished glb (about 15 minutes at 4K, 4 minutes with `EMBER_TEX=1024` to check shapes):
+
+```
+git clone https://github.com/makehumancommunity/mpfb2 /tmp/mpfb2 && git -C /tmp/mpfb2 checkout 30c159e4632ce72a6c0c6ec9650987cf432608cc
+heroes/build_hero.sh /tmp/soldier /tmp/mpfb2/src/mpfb/data heroes/s2_soldier.json
+```
+
+That commit is the MakeHuman data (CC0) the faces were shaped with; other versions may move the targets.
+The hero file reaches both build scripts as `EMBER_HERO`. Its main keys:
+
+- `targets`, `face`: body build and face shape. `skin_mul`, `stubble`, `stubble_paint`, `lip_tint`, `iris`,
+  `hair_paint`, `brow_paint`, `marks`: skin and eyes.
+- `hair` (`tied`, `ponytail`, `loose`, `crop`), `sides`, `hairline`, `tie_h`, `tail`, `tendrils`: hair shape.
+- `card_col`, `grey`: the game's hair colour (linear, before `hair.gdshader` darkens it) and the share of
+  grey strands (a crop is greyest at the temples). `scalp_shade`: the scalp under the cards, tuned by eye in Godot to match them.
+  `hair_col` and `melanin` colour only the old Cycles mock-ups (`heroes/mockup_render.py`). Judge hair in the
+  game's own light as well as a neutral one: grey that looked right up close went black under the dusk key.
+
+The finished heroes are `export/emberfall_soldier_merged.glb` (101k triangles) and
+`export/emberfall_shieldmaiden_merged.glb` (108k); the game doesn't load them yet.
+
+There is one skeleton per sex. The build stops if a bone's rest pose differs from
+`heroes/skeleton_rest.json` (male) or `heroes/skeleton_rest_female.json`, or if that file is missing. Only
+when a base changes on purpose, build once with `EMBER_WRITE_REST=1` and commit the new file.
+
 ## Deformation check under mocap
 
 `deform_check.py` plays every clip in an all-clips glb (the Animation team's
