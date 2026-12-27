@@ -204,6 +204,13 @@ lights = [
     for _, x, y, why in witch_lights
 ]
 
+# Where she feeds: beds of crushed shell and bone [x, y, r], pale under the water, so
+# the boss, her mobs and the hero all stand out on the last leg.
+shell_beds = [
+    [222.5, 134.5, 4.5], [222, 146, 5.0], [216, 158, 5.5], [209, 166, 5.0],
+    [200, 174, 8.5], [194, 180, 8.5], [206, 178, 7.0], [190, 175, 6.0],
+]
+
 obstacles = []
 for kind, x, y, yaw, size in PROPS:
     if kind == "currach":
@@ -286,6 +293,7 @@ z = {
     "lair": {
         "props": PROPS,
         "hulls": HULLS,
+        "shell_beds": shell_beds,
         "wreck_beds": ship_stern + ship_bow,
         "witch_lights": [[i, x, y] for i, x, y, _ in witch_lights],
         "tower": {"outer": 10.5, "inner": 7.2, "height": 21.0, "gash_top": 14.0, "gash_half_angle": 62}},

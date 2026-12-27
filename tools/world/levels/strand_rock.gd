@@ -18,6 +18,10 @@ func build(builder: Object, holder: Node) -> void:
 	rng.seed = int(b.z["seed"]) + 40
 	var m := ShaderMaterial.new()
 	m.shader = COLUMN_SHADER
+	# Paler than the lair: here the rock stands right behind the fights.
+	m.set_shader_parameter("rock_color", Color(0.43, 0.43, 0.42))
+	m.set_shader_parameter("warm_color", Color(0.5, 0.45, 0.375))
+	m.set_shader_parameter("cap_value", 0.8)
 	b.save_res(m, "basalt_column_material")
 	var out := []
 	for p in _cells(PITCH):

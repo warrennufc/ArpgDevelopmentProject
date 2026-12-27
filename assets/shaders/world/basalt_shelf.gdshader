@@ -6,6 +6,9 @@ shader_type spatial;
 // standing columns (HEX_PITCH in tools/world/levels/lair_rock.gd), so the floor
 // climbs into the broken columns round it without a seam.
 //
+// It is the ground every fight stands on, so its own pattern is held quiet: pale,
+// low in contrast, a step lighter than the columns round it.
+//
 // COLOR.rgb base tone, COLOR.a wetness; UV2.x how much bare paving (0 shingle),
 // UV2.y how much turf. Original work.
 
@@ -72,8 +75,8 @@ void fragment() {
 	float under = smoothstep(0.16, 0.02, ledge) * smoothstep(0.0, 0.02, ledge) * runs;
 	joint = max(joint * (1.0 - 0.9 * planed), crack * planed * 0.45);
 	bevel *= 1.0 - 0.9 * planed;
-	vec3 rock = COLOR.rgb * (0.62 + 0.62 * tone) * (0.8 + 0.4 * fine) * (0.8 + 0.4 * broad);
-	rock *= mix(vec3(1.0), vec3(1.16, 1.0, 0.82), step(0.8, hash(id + 23.0)) * 0.8);
+	vec3 rock = COLOR.rgb * (0.82 + 0.34 * tone) * (0.86 + 0.28 * fine) * (0.84 + 0.32 * broad);
+	rock *= mix(vec3(1.0), vec3(1.12, 1.0, 0.86), step(0.8, hash(id + 23.0)) * 0.7);
 	rock = mix(rock, lichen_color * (0.7 + 0.5 * fine), smoothstep(0.66, 0.82, noise(p * 3.1 + 40.0)) * smoothstep(0.6, 1.4, v_world.y) * 0.5);
 	rock = mix(rock, vec3(0.5, 0.49, 0.44), spots(p * 13.0, 0.4) * smoothstep(0.56, 0.7, noise(p * 0.7 + 60.0)) * 0.2); // barnacles
 	rock *= 1.0 - 0.35 * bevel;
@@ -81,7 +84,7 @@ void fragment() {
 	// Mussels bed blue-black along the ledges the tide covers.
 	float bed = smoothstep(0.6, 0.72, noise(p * 0.5 + 44.0) * 0.75 + noise(p * 2.2) * 0.25) * (1.0 - smoothstep(0.9, 1.5, v_world.y)) * level;
 	rock = mix(rock, mix(vec3(0.035, 0.04, 0.055), vec3(0.17, 0.18, 0.21), spots(p * 9.0, 0.75)), bed * 0.75);
-	rock = mix(rock, mix(vec3(0.03), weed_color * 0.7, step(0.5, tone)), joint * 0.9);
+	rock = mix(rock, mix(vec3(0.03), weed_color * 0.7, step(0.5, tone)), joint * 0.62);
 	vec2 lean = (vec2(hash(id + 5.0), hash(id + 7.0)) - 0.5) * 0.2;
 
 	// Shingle: rounded stones in two sizes.
@@ -89,7 +92,7 @@ void fragment() {
 	vec2 cell = floor(g);
 	vec2 off = fract(g) - 0.5 - (vec2(hash(cell + 2.0), hash(cell + 6.0)) - 0.5) * 0.4;
 	float stone = smoothstep(0.48, 0.3, length(off * vec2(1.0, 0.8 + 0.5 * hash(cell))));
-	vec3 grit = COLOR.rgb * mix(vec3(0.55), vec3(1.5, 1.42, 1.3) * (0.55 + 0.75 * hash(cell + 9.0)), stone);
+	vec3 grit = COLOR.rgb * mix(vec3(0.72), vec3(1.3, 1.24, 1.14) * (0.72 + 0.42 * hash(cell + 9.0)), stone);
 	grit *= 0.8 + 0.4 * fine;
 
 	float bare = smoothstep(0.32, 0.5, UV2.x + (noise(p * 0.55 + 13.0) - 0.5) * 0.7 + (tone - 0.5) * 0.3);
@@ -107,7 +110,7 @@ void fragment() {
 	float strands = noise(vec2(dot(p, vec2(0.8, 0.6)) * 3.0, dot(p, vec2(-0.6, 0.8)) * 13.0));
 	weedy = smoothstep(0.5, 1.05, weedy * 0.9 + (noise(p * 2.6 + 6.0) - 0.5) * 0.8 + (strands - 0.5) * 0.7); // torn edges
 	weedy *= (1.0 - turf) * (1.0 - smoothstep(1.2, 1.9, v_world.y));
-	col = mix(col, weed_color * (0.6 + 1.5 * strands) * (0.7 + 0.6 * fine), weedy * 0.72);
+	col = mix(col, weed_color * (0.6 + 1.5 * strands) * (0.7 + 0.6 * fine), weedy * 0.55);
 
 	// A dished column top holds a six-sided pool of rain.
 	float fill = step(0.93, dish) * smoothstep(0.1, 0.14, rim + (fine - 0.5) * 0.04);
@@ -115,7 +118,7 @@ void fragment() {
 	fill = max(fill, smoothstep(0.66, 0.7, noise(p * 0.5 + 81.0) * 0.8 + noise(p * 1.9) * 0.2 + 0.05 * joint));
 	float pool = fill * bare * level * (1.0 - turf) * (1.0 - weedy);
 	float soak = smoothstep(0.3, 0.9, wet);
-	col *= mix(1.0, 0.62, soak * (1.0 - turf * 0.5));
+	col *= mix(1.0, 0.74, soak * (1.0 - turf * 0.5));
 	float rough = mix(0.92, 0.5, soak * (1.0 - turf) * (1.0 - weedy * 0.4));
 	vec3 n = NORMAL;
 	vec3 lift = vec3(tilt.x, 0.0, tilt.y);
