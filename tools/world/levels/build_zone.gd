@@ -1994,7 +1994,7 @@ func _build_lights() -> void:
 		o.light_energy = float(l["energy"])
 		o.omni_range = float(l["range"])
 		o.omni_attenuation = 1.4
-		o.shadow_enabled = float(l["energy"]) >= 2.0
+		o.shadow_enabled = l.get("shadow", float(l["energy"]) >= 2.0)
 		o.light_volumetric_fog_energy = 1.5
 		o.position = w3(
 			l["pos"][0], l["pos"][1], h_at(l["pos"][0], l["pos"][1]) + float(l["height"])

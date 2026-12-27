@@ -82,6 +82,9 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 | pool `reeds`, path `turf`, `galley_ribs` landmark `solid` | Coast dresser flags: reeds in a pool's margin; grazed turf instead of beach sand along a track; wreck ribs with a collider, for cover | Drowned Strand |
 | `thin_wood` | `[[x, y, r, share], ...]`: keeps only that share of the oaks inside the circle, for spots where camera-side crowns cover the fight. Chosen by position, so changing one circle does not move any other tree | Doirewood |
 | `city.ash_fall` | `{pack id: 0 to 1}`: pale ash trodden into the ground round a pack that stood dark on dark, and no puddles there | Act 4 (`dress_city.gd`) |
+| `city.trodden` | `{"way": 0 to 1, "fights": 0 to 1, "<pack id>": 0 to 2}`: how pale and dry the paving is worn down the middle of the path and round each pack, so the hero reads against it. A pack id overrides `fights`; above 1 adds paler grit, on bare earth only | Act 4 (`dress_city.gd`) |
+| `city.swept` | `[[x, y, r], ...]`: ground kept free of fallen stone and street litter, for a fight on a narrow deck | The Solasi quarter (`dress_city.gd`) |
+| light `shadow` | `true` or `false` overrides the rule that a lamp of energy 2 or more casts shadows; a zone may have at most 8 that do | Rathsolas |
 | `solasi` | Dresser data for the Solasi quarter (`dress_solasi.gd`): `stills` `[x, y]`, `benches` and `beds` `[x, y, yaw]` (solid cover, listed in `obstacles` in the same order), `lamps` `[x, y, lit]` (moved to the kerb by the builder), `leat_x` | The Solasi quarter |
 | `rath` | Dresser data for the Queen's Rath (`dress_rath.gd`): `center`, `inner_wall` and `outer_wall` radii, `hall` `[x0, y0, x1, y1]`, `trees` `[x, y]` and `kneelers` `[x, y, yaw, people]` (solid cover, listed in `obstacles` in the same order). Street lamps go in `solasi.lamps` | The Queen's Rath |
 

@@ -89,7 +89,9 @@ Where the water lies is art-directed: `dress_city.gd` (`_light_hollows`) bakes w
 Eleven of the act's 65 packs stood dark on dark ground. `mob_contrast.gd` measures each one ([mob_contrast.json](mob_contrast.json) in every zone's folder; PROPOSED limits: ground at least 5 L* lighter than the dark stand-ins, 45% of their outline showing). `test_act4_readable_fights.gd` holds every pack to it.
 
 - **Ash fall** (layout `city.ash_fall`, pack id to amount 0 to 1): pale ash trodden into the paving round a pack, out to its radius plus 7 m. It fills the joints and soaks up the rain, so no dark puddle lies under that fight. Lighten the ground this way before reaching for more lamps, which light the mobs too.
-- After any rebuild, re-run `mob_contrast.gd` and `zone_load.gd`: both reports carry a hash of the built zone, and the tests fail when it is stale.
+- **The worn way** (layout `city.trodden`): boots have worn the setts pale down the middle of the path and round every pack, and packed the joints with grit. Worn ground is flatter, drier and calmer than the paving beside it, so the hero's outline is not lost in stone joints or wet shine (issue #214). `mob_contrast.gd --hero` measures him at every pack ([hero_contrast.json](hero_contrast.json); PROPOSED limits: 8 L* apart from the ground, 60% of his outline showing). His number moves by up to about 7 L* between runs as the fires beside him flicker, and the first pack measured in a run is not reliable (the renderer is still settling), so aim well above the limit and put a throwaway pack first when checking one fight.
+- **Cold light behind the fight** is what lifts the last dark ones: it lights the ground, not his front. In Rathsolas that is star-glass splinters on the crater's west rim, in the alchemists' yard and behind the fallen bell (placement PROPOSED, for Story); in the Solasi quarter and the Queen's Rath it is mostly street lamps lit again.
+- After any rebuild, re-run `mob_contrast.gd` (with and without `--hero`) and `zone_load.gd`: the reports carry a hash of the built zone, and the tests fail when one is stale.
 
 ## Star-glass and rubble
 
