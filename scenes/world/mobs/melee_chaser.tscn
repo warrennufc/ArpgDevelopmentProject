@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/world/mobs/melee_chaser.gd" id="1_chaser"]
 [ext_resource type="Script" path="res://scripts/combat/health.gd" id="2_health"]
 [ext_resource type="Script" path="res://scripts/world/mobs/chaser_figure.gd" id="3_figure"]
+[ext_resource type="Script" path="res://scripts/audio/chaser_sounds.gd" id="4_sounds"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.4
@@ -48,3 +49,7 @@ script = ExtResource("2_health")
 base_life = 40.0
 stamina = 0
 life_regen_per_second = 0.0
+
+[node name="Sounds" type="Node3D" parent="."]
+script = ExtResource("4_sounds")
+voice = &"oarsman"

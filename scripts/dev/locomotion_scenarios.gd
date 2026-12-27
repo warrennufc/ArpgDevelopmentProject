@@ -27,6 +27,7 @@ const EXTRA: Array[StringName] = [
 	&"start_45",
 	&"strafe",
 	&"strafe_switch",
+	&"back_and_across",
 	&"strafe_spam",
 	&"start_stop_spam",
 	&"dodge_exits",
@@ -52,6 +53,7 @@ const LENGTHS := {
 	&"start_45": 2.0,
 	&"strafe": 3.4,
 	&"strafe_switch": 3.0,
+	&"back_and_across": 6.4,
 	&"strafe_spam": 4.0,
 	&"start_stop_spam": 3.4,
 	&"dodge_exits": 5.4,
@@ -207,6 +209,23 @@ static func inputs_at(scenario: StringName, t: float) -> Inputs:
 			# Over the edge between strafing and backpedalling, and back.
 			if t > 0.4 and t < 2.4:
 				i.move = _ground(3, -2) if fmod(t - 0.4, 1.0) > 0.5 else _ground(3, 1)
+		&"back_and_across":
+			# From running sideways to the far back diagonal and round again, each
+			# leg long enough to settle and of another length, so the keys change in
+			# another part of the stride.
+			var turns: Array[float] = [0.4, 1.1, 1.9, 2.75, 3.4, 4.3, 5.05, 5.8]
+			var ways: Array[Vector3] = [
+				_ground(0, -1),
+				_ground(1, 0),
+				_ground(-1, -1),
+				_ground(-1, 0),
+				_ground(1, -1),
+				_ground(-1, 0),
+				_ground(1, 1),
+			]
+			var leg := turns.bsearch(t, false) - 1
+			if leg >= 0 and leg < ways.size():
+				i.move = ways[leg]
 		&"strafe_spam":
 			if t > 0.4 and t < 3.4:
 				i.move = _ground(1, 0) if fmod(t - 0.4, 0.3) < 0.15 else _ground(-1, 0)

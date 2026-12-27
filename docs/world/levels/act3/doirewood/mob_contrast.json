@@ -1,126 +1,126 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "f2533e412e1a851a29c9a898fb48b73d1c92f3ede9e0106690709e33c7638802",
+  "built_sha256": "93ac12a923b3c2e5106021cbc68e330713ae4820596202666bd52a84154f07e2",
   "packs": {
     "p01_slope_foot": {
-      "ground": 25.2,
-      "mobs": 15.1,
-      "shown": 0.64,
-      "step": 10.1
+      "ground": 24.9,
+      "mobs": 15.4,
+      "shown": 0.69,
+      "step": 9.5
     },
     "p02_pilgrim_bank": {
-      "ground": 23.0,
+      "ground": 22.2,
       "mobs": 15.0,
-      "shown": 0.64,
-      "step": 8.0
+      "shown": 0.63,
+      "step": 7.2
     },
     "p03_past_plashing": {
-      "ground": 25.2,
-      "mobs": 15.8,
-      "shown": 0.68,
-      "step": 9.4
+      "ground": 23.6,
+      "mobs": 15.7,
+      "shown": 0.7,
+      "step": 7.9
     },
     "p04_glade_lane": {
-      "ground": 32.0,
-      "mobs": 18.1,
-      "shown": 0.84,
-      "step": 13.9
-    },
-    "p05_glade_stags": {
-      "ground": 28.8,
-      "mobs": 16.9,
-      "shown": 0.73,
-      "step": 11.9
-    },
-    "p06_glade_far": {
-      "ground": 26.8,
-      "mobs": 15.5,
-      "shown": 0.73,
-      "step": 11.2
-    },
-    "p07_thicket_road": {
-      "ground": 25.2,
-      "mobs": 15.6,
-      "shown": 0.69,
-      "step": 9.6
-    },
-    "p08_thorn_thicket": {
-      "ground": 26.8,
-      "mobs": 15.5,
-      "shown": 0.68,
-      "step": 11.3
-    },
-    "p09_south_road": {
-      "ground": 28.1,
-      "mobs": 15.6,
-      "shown": 0.78,
-      "step": 12.5
-    },
-    "p10_charcoal_hollow": {
-      "ground": 29.1,
-      "mobs": 16.9,
-      "shown": 0.78,
+      "ground": 29.7,
+      "mobs": 17.5,
+      "shown": 0.83,
       "step": 12.3
     },
+    "p05_glade_stags": {
+      "ground": 27.5,
+      "mobs": 16.6,
+      "shown": 0.79,
+      "step": 11.0
+    },
+    "p06_glade_far": {
+      "ground": 25.5,
+      "mobs": 15.5,
+      "shown": 0.77,
+      "step": 10.0
+    },
+    "p07_thicket_road": {
+      "ground": 23.7,
+      "mobs": 15.5,
+      "shown": 0.77,
+      "step": 8.2
+    },
+    "p08_thorn_thicket": {
+      "ground": 25.3,
+      "mobs": 15.5,
+      "shown": 0.79,
+      "step": 9.8
+    },
+    "p09_south_road": {
+      "ground": 26.2,
+      "mobs": 15.5,
+      "shown": 0.81,
+      "step": 10.7
+    },
+    "p10_charcoal_hollow": {
+      "ground": 27.3,
+      "mobs": 16.7,
+      "shown": 0.81,
+      "step": 10.6
+    },
     "p11_bog_west": {
-      "ground": 23.6,
-      "mobs": 16.4,
-      "shown": 0.59,
-      "step": 7.1
+      "ground": 23.5,
+      "mobs": 16.3,
+      "shown": 0.62,
+      "step": 7.2
     },
     "p12_bog_north": {
-      "ground": 28.4,
-      "mobs": 18.8,
-      "shown": 0.67,
-      "step": 9.6
+      "ground": 27.9,
+      "mobs": 18.1,
+      "shown": 0.71,
+      "step": 9.8
     },
     "p13_bog_south": {
-      "ground": 25.4,
-      "mobs": 18.0,
-      "shown": 0.6,
-      "step": 7.4
+      "ground": 26.2,
+      "mobs": 17.3,
+      "shown": 0.64,
+      "step": 8.9
     },
     "p14_central_pool": {
-      "ground": 26.8,
-      "mobs": 18.3,
-      "shown": 0.64,
-      "step": 8.5
+      "ground": 26.7,
+      "mobs": 17.7,
+      "shown": 0.68,
+      "step": 9.1
     },
     "p15_bog_east": {
-      "ground": 27.7,
-      "mobs": 16.3,
-      "shown": 0.69,
-      "step": 11.4
+      "ground": 27.5,
+      "mobs": 16.0,
+      "shown": 0.72,
+      "step": 11.5
     },
     "p16_elk_road": {
-      "ground": 30.3,
-      "mobs": 15.3,
-      "shown": 0.82,
-      "step": 15.0
+      "ground": 27.7,
+      "mobs": 15.4,
+      "shown": 0.83,
+      "step": 12.3
     },
     "p17_elk_arena": {
-      "ground": 33.5,
-      "mobs": 16.6,
-      "shown": 0.84,
-      "step": 16.9
+      "ground": 32.5,
+      "mobs": 16.4,
+      "shown": 0.91,
+      "step": 16.1
     },
     "p18_fire_road": {
-      "ground": 29.4,
+      "ground": 27.7,
       "mobs": 15.6,
       "shown": 0.75,
-      "step": 13.7
+      "step": 12.1
     },
     "p19_before_fire": {
-      "ground": 23.1,
-      "mobs": 15.1,
-      "shown": 0.62,
-      "step": 8.0
+      "ground": 22.9,
+      "mobs": 15.4,
+      "shown": 0.67,
+      "step": 7.5
     },
     "p20_onward_road": {
-      "ground": 29.7,
-      "mobs": 15.7,
-      "shown": 0.74,
-      "step": 13.9
+      "ground": 28.0,
+      "mobs": 15.6,
+      "shown": 0.77,
+      "step": 12.4
     }
   },
   "zone": "res://scenes/zones/act3/doirewood.tscn"

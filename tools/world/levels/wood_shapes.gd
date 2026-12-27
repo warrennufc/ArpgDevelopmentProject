@@ -69,6 +69,19 @@ func stone_mat() -> Material:
 	)
 
 
+func pale_stone_mat() -> Material:
+	## Limestone kept clean by many hands: the waypoint pillar, seen from across a town.
+	return solid_mat(
+		"pale_stone",
+		{
+			"dark_color": Color(0.37, 0.365, 0.36),
+			"light_color": Color(0.6, 0.59, 0.56),
+			"grain": Vector2(4.5, 4.5),
+			"moss_on_top": 0.6
+		}
+	)
+
+
 func dead_mat() -> Material:
 	return solid_mat(
 		"dead_wood",

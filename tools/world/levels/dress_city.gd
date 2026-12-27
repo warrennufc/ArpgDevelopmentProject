@@ -24,6 +24,12 @@ const FIRES := preload("res://tools/world/levels/city_fire.gd")
 const MIRRORED_AT := Vector2(1.0, -1.0)
 ## How far round a pack its fall of ash reaches, in metres.
 const ASH_ROUND := 7.0
+## How far round a pack its own trodden ground reaches, in metres.
+const FIGHT_ROUND := 6.0
+## Half the width and height of the view round the hero in which a thorn tree is cut
+## down to its foot: the fight's own ellipse, as in leaf_card.gdshader.
+const THORN_CUT := Vector2(9.5, 6.2)
+const GRIT := Color(0.44, 0.39, 0.33)
 
 var fires: RefCounted
 ## How wet the ground was baked, per grid point.
@@ -79,6 +85,8 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 		c = c.lerp(trodden, smoothstep(0.8, -0.8, s))
 		if s < 0.0:
 			wet = 0.2 + 0.2 * n1
+	var trodden := trodden_at(p)
+	c = c.lerp(GRIT.lerp(GRIT * 0.85, n2) * maxf(1.0, trodden), minf(trodden, 1.0) * 0.85)
 	if pv < 2.0:
 		var t := smoothstep(2.0, -0.2, pv)
 		c = c.lerp(Color(0.1, 0.085, 0.07), t)
@@ -128,7 +136,34 @@ func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
 		for f in fire_pts:
 			scorch = maxf(scorch, (1.0 - smoothstep(3.0, 10.0, p.distance_to(f))) * 0.85)
 		scorch = maxf(scorch, _in_ellipse(p, crater_c, crater_r * 1.3) * 0.9)
-	return Vector2(paved[i], lerpf(scorch, -1.0, ash_at(p)))
+	var trodden := minf(trodden_at(p), 1.0)
+	scorch *= 1.0 - trodden
+	# The shader reads what is over 1 as wear, so only paving has it; a few stray setts in
+	# trodden earth are buried in its grit instead.
+	var laid := smoothstep(0.5, 0.85, paved[i])
+	var worn := trodden * laid
+	var stones := lerpf(paved[i] * (1.0 - trodden), paved[i], laid)
+	return Vector2(minf(stones + worn, 1.0) + worn, lerpf(scorch, -1.0, ash_at(p)))
+
+
+## How worn and pale the ground is at a spot, 0 to 1, so that the hero in his dark rags
+## can be seen on it (mob_contrast.gd --hero). The layout's "trodden" says how much: "way"
+## down the middle of the route, "fights" round every pack, or a pack's own id. Over 1
+## lays paler grit, on bare earth only.
+func trodden_at(p: Vector2) -> float:
+	var how: Dictionary = city.get("trodden", {})
+	if how.is_empty():
+		return 0.0
+	var inside: float = -b.lerp_field(b.sd_walk, p.x, p.y)
+	inside += b.noise2.get_noise_2d(p.x * 3.0, p.y * 3.0) * 0.8
+	var most := float(how.get("way", 0.0)) * smoothstep(0.5, 2.4, inside)
+	for pack in b.z.get("packs", []):
+		var reach: float = float(pack["radius"]) + FIGHT_ROUND
+		var away := p.distance_to(Vector2(pack["pos"][0], pack["pos"][1])) / reach
+		if away < 1.0:
+			var held := (1.0 - smoothstep(0.6, 1.0, away)) * smoothstep(0.2, 1.4, inside)
+			most = maxf(most, held * float(how.get(pack["id"], how.get("fights", 0.0))))
+	return most
 
 
 ## How thick pale ash lies at a spot, 0 to 1. The layout's "ash_fall" names the packs
@@ -412,6 +447,8 @@ func _scatter_rubble() -> void:
 			var s: float = b.field_at(b.sd_walk, px, py)
 			if s < -0.6 or s > 6.0 or b.field_at(b.sd_pool, px, py) < 1.0:
 				continue
+			if _swept(Vector2(px, py)):
+				continue
 			var near_edge := s < 1.2
 			if rng.randf() > _rubble_chance(Vector2(px, py), near_edge):
 				continue
@@ -438,6 +475,15 @@ func _scatter_rubble() -> void:
 		y += step
 
 
+## Ground the layout keeps free of fallen stone and litter (`city.swept`): on a narrow
+## deck even a knee-high block at the edge hides part of the fight.
+func _swept(p: Vector2) -> bool:
+	for c in city.get("swept", []):
+		if p.distance_to(Vector2(c[0], c[1])) < float(c[2]):
+			return true
+	return false
+
+
 ## How likely a spot is to hold fallen stone; a dresser may thin it where people live.
 func _rubble_chance(_p: Vector2, near_edge: bool) -> float:
 	return 0.55 if near_edge else 0.25
@@ -456,7 +502,7 @@ func _scatter_street_debris() -> void:
 		var px := rng.randf_range(town.position.x, town.end.x)
 		var py := rng.randf_range(town.position.y, town.end.y)
 		var s: float = b.field_at(b.sd_walk, px, py)
-		if s < -1.4 or s > -0.2:
+		if s < -1.4 or s > -0.2 or _swept(Vector2(px, py)):
 			continue
 		var st := st_at("stone", Vector2(px, py))
 		var c := w3(px, py, ground(px, py))
@@ -526,6 +572,9 @@ func _build_foliage() -> void:
 		0.25,
 		4203
 	)
+	# The thorns stand far apart, so only one that is truly in the way needs cutting.
+	var bark := b.call("bark_mat", "snag_bark", 0.8) as ShaderMaterial
+	bark.set_shader_parameter("cutaway_radius", THORN_CUT)
 	var thorn: Mesh = b.call("_snag_mesh", 4204, 5.5)
 	var thorn2: Mesh = b.call("_snag_mesh", 4205, 4.0)
 	rng.seed = int(b.z["seed"]) + 600

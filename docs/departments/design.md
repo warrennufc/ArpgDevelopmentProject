@@ -1,6 +1,6 @@
 # Design department
 
-**Mission:** keep the game coherent and fun. Owns the vision and the numbers.
+**Mission:** keep the game coherent and fun. Owns the specs and the numbers; the [Game Director](game-director.md) sets the design vision they serve.
 
 **Owns:** the game design document, `docs/design/` (including specs and decisions), `data/` (items, enemies, loot tables, skill trees as `.tres`), balance values, XP curves.
 

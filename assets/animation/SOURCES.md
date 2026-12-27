@@ -24,6 +24,8 @@ Built by `tools/animation/build_locomotion.sh` from `tools/animation/locomotion_
 | `walk_back` | 100STYLE `Neutral_BW.bvh`, 6117 to 6187 | none |
 | `run_back` | 100STYLE `Neutral_BR.bvh`, 2472 to 2510 | stride lengthened from 1.18 to 3.5 m/s, left and right steps averaged, arm swing 5 times larger and moved 10 degrees back, elbows 22 degrees more open and pumping with the swing, forearms turned out 40 degrees, palms turned in |
 | `run_back_left`, `run_back_right` | made from `run_back` | legs turned 45 degrees under the pelvis |
+| `run_back_fast` | Quaternius UAL 1 `Sprint_Loop`, played backward in time | as `run_fast`, but trunk 34 degrees more upright, bob 60% smaller, chest swing 14 degrees, arm swing 1.2 times larger and moved 12 degrees back, and the foot roll keyed to land on the ball of the foot |
+| `run_back_fast_left`, `run_back_fast_right` | made from `run_back_fast` | legs turned 45 degrees under the pelvis |
 | `run_left45`, `run_right45` | made from `run_fast` | legs turned 45 degrees under the pelvis, chest swing 13 degrees, pelvis swing 5, elbows slightly wider |
 | `strafe_walk_left` | 100STYLE `Neutral_SR.bvh`, 1518 to 1558 | re-timed so the right foot lands half way, 36 frames, 1.25 m/s, bob 40% smaller, feet set further apart |
 | `strafe_walk_right` | 100STYLE `Neutral_SR.bvh`, 2720 to 2758 | re-timed so the right foot lands half way, 36 frames, 1.25 m/s, bob 70% smaller, feet set slightly further apart |

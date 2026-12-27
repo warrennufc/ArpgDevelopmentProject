@@ -1,72 +1,72 @@
 {
-  "built_sha256": "6fce4940a2d3bbd2fc247a98680721723a69710d9499ebaaf59faf04ffb69923",
-  "layout_sha256": "63bf5cab344b7ff7b32585784e81ca358b79e4b58f815872ccc76a0f4ff992c8",
+  "built_sha256": "50e7f465ddc838334f95a153ec431e7c958c8bf86c51a1103af76e4975886bce",
+  "layout_sha256": "404be76b1dfccaba2e6e71a86f4a243c31f45fcd284b54b55a49861a325a3249",
   "shots": {
     "bridge": {
-      "camera": 149111,
-      "draw_calls": 169,
-      "shadows": 386212,
-      "triangles": 535323
+      "camera": 149103,
+      "draw_calls": 171,
+      "shadows": 386572,
+      "triangles": 535675
     },
     "court": {
-      "camera": 153668,
+      "camera": 155553,
       "draw_calls": 261,
-      "shadows": 419341,
-      "triangles": 573009
+      "shadows": 425721,
+      "triangles": 581274
     },
     "court_east": {
-      "camera": 165428,
+      "camera": 167433,
       "draw_calls": 259,
-      "shadows": 421196,
-      "triangles": 586624
+      "shadows": 427576,
+      "triangles": 595009
     },
     "court_west": {
-      "camera": 150804,
+      "camera": 155071,
       "draw_calls": 247,
-      "shadows": 415340,
-      "triangles": 566144
+      "shadows": 424102,
+      "triangles": 579173
     },
     "entrance": {
       "camera": 152939,
-      "draw_calls": 127,
-      "shadows": 370308,
-      "triangles": 523247
+      "draw_calls": 128,
+      "shadows": 370488,
+      "triangles": 523427
     },
     "gate": {
-      "camera": 160012,
-      "draw_calls": 177,
-      "shadows": 378539,
-      "triangles": 538551
+      "camera": 159668,
+      "draw_calls": 178,
+      "shadows": 381101,
+      "triangles": 540769
     },
     "gate_yard": {
-      "camera": 152836,
-      "draw_calls": 170,
-      "shadows": 381873,
-      "triangles": 534709
+      "camera": 155390,
+      "draw_calls": 172,
+      "shadows": 384435,
+      "triangles": 539825
     },
     "mine_door": {
-      "camera": 122658,
-      "draw_calls": 196,
-      "shadows": 389861,
-      "triangles": 512519
+      "camera": 137830,
+      "draw_calls": 206,
+      "shadows": 419755,
+      "triangles": 557585
     },
     "mine_yard": {
-      "camera": 138784,
-      "draw_calls": 232,
-      "shadows": 404181,
-      "triangles": 542965
+      "camera": 153956,
+      "draw_calls": 239,
+      "shadows": 428099,
+      "triangles": 582055
     },
     "shutter_lane": {
-      "camera": 153858,
+      "camera": 156244,
       "draw_calls": 214,
-      "shadows": 394760,
-      "triangles": 548618
+      "shadows": 397142,
+      "triangles": 553386
     },
     "wheel_lane": {
-      "camera": 145065,
-      "draw_calls": 239,
-      "shadows": 402668,
-      "triangles": 547733
+      "camera": 154464,
+      "draw_calls": 243,
+      "shadows": 417046,
+      "triangles": 571510
     }
   },
   "worst": "court_east",

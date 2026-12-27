@@ -50,6 +50,14 @@ bool section_core(vec3 at, float stands) {
 			&& a.x < gate_half.x - 0.03 && a.y < gate_half.y - 0.03;
 }
 
+// The upper sides of corner stones that stand a finger proud of an open gate's walls:
+// seen through the cut they drew a ladder of pale lines on its core.
+bool section_ledge(vec3 at, vec3 facing, float stands) {
+	vec2 a = abs(at.xz);
+	return gate_half.x > 0.0 && stands < gate_height - 0.1 && facing.y > 0.9 && a.x > gate_way + 0.03
+			&& (a.x > gate_half.x - 0.04 || a.y > gate_half.y - 0.04);
+}
+
 float section_height(vec3 at, vec3 cam_pos, mat4 inv_view, mat4 model) {
 	vec3 cam_dir = -normalize(inv_view[2].xyz);
 	vec3 hero = cam_pos + cam_dir * focus_distance;

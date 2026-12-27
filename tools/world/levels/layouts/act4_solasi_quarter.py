@@ -49,15 +49,15 @@ BENCHES = [[67.0, 77.0, 20.0], [77.0, 72.0, -25.0], [80.0, 80.0, 70.0]]
 BEDS = [[82.0, 211.0, 15.0], [73.5, 208.6, -20.0]]
 # Dead emberlight lamps along the streets: [x, y, 1 if a cold spark still lives in it].
 LAMPS = [
-    [35.6, 36.0, 0], [45.2, 39.0, 1], [43.8, 50.5, 0], [54.6, 53.0, 0], [54.0, 65.0, 1],
+    [35.6, 36.0, 0], [45.2, 39.0, 1], [43.8, 50.5, 1], [54.6, 53.0, 0], [54.0, 65.0, 1],
     [94.0, 82.6, 0], [103.0, 73.2, 1], [109.0, 78.6, 0],
-    [125.6, 82.0, 1], [150.6, 78.4, 0], [150.6, 91.0, 0], [160.6, 98.4, 1],
+    [125.6, 82.0, 1], [150.6, 78.4, 1], [150.6, 91.0, 1], [160.6, 98.4, 1],
     [146.0, 108.5, 0], [170.0, 108.5, 1], [148.0, 121.5, 1],
-    [133.0, 131.0, 0], [139.6, 138.5, 1], [133.6, 150.0, 0],
-    [173.8, 131.5, 0], [182.8, 137.5, 0], [175.4, 148.5, 1],
-    [141.0, 160.0, 0], [172.6, 172.5, 1], [138.6, 178.0, 0], [128.0, 172.6, 1], [108.0, 183.4, 0],
+    [133.0, 131.0, 1], [139.6, 138.5, 1], [133.6, 150.0, 1],
+    [173.8, 131.5, 0], [182.8, 137.5, 0], [172.4, 153.6, 1],
+    [141.0, 160.0, 0], [172.6, 172.5, 1], [138.6, 178.0, 0], [128.0, 172.6, 1], [108.0, 183.4, 1],
     [82.0, 168.0, 1], [107.6, 170.0, 0], [80.0, 196.0, 0], [87.6, 204.0, 1],
-    [66.6, 207.0, 0], [90.4, 224.4, 1], [104.0, 223.6, 0], [127.0, 222.2, 1], [112.6, 243.0, 0], [118.0, 247.0, 1],
+    [66.6, 207.0, 0], [72.0, 223.5, 1], [66.5, 217.0, 1], [90.4, 224.4, 1], [104.0, 223.6, 0], [127.0, 222.2, 1], [109.6, 250.4, 1], [118.0, 247.0, 1],
 ]
 
 PACKS = [
@@ -110,6 +110,7 @@ LANDMARKS = [
          "wall-high bronze quadrant the lane is named for; it still points at where the star was"),
     mark("star_dial", 117, 231, "star_dial", "bronze star let into the yard's setts, the sighting mark for the tower"),
     mark("star_tower", 136, 250, "star_tower", "round star tower, its sighting ring bent, star-glass grown out through the top"),
+    mark("physic_splinters", 72, 220, "splinters", "star-glass come up through the physic beds, the only light in the close"),
     mark("tower_splinters", 126, 236, "splinters", "splinters round the tower's foot, lantern moths"),
     mark("queens_stair", 108, 263, "queens_stair", "the Queen's stair up to the palace, two dead lamp-pillars and her banners"),
 ]
@@ -125,6 +126,7 @@ LIGHTS = [
     light(153, 182, 5.0, COLD, 5.4, 26, "star-light caught in the Binding Lens"),
     light(154.5, 117, 2.9, COLD, 2.4, 10, "star-glass in the armillary's heart"),
     light(136, 250, 15.0, COLD, 2.6, 26, "star-glass at the star tower's head"),
+    light(73.5, 218, 2.4, COLD, 3.0, 13, "star-glass in the physic beds"),
     light(108, 263, 2.6, COLD, 3.4, 13, "cold light through the Queen's arch"),
     light(36.2, 27.5, 2.1, [1.0, 0.6, 0.28], 2.2, 9, "watch lantern by the postern"),
     light(163, 112.4, 1.6, [1.0, 0.6, 0.3], 1.4, 7, "waypoint ember (PLACEHOLDER)"),
@@ -182,6 +184,16 @@ ZONE = {
     "lights": LIGHTS,
     "obstacles": [[x, y, 1.35] for x, y in STILLS] + [[x, y, 0.95] for x, y, _ in BENCHES] + [[x, y, 1.25] for x, y, _ in BEDS],
     "city": {
+        # How pale the paving is worn: along the way, in a fight, and in the fights where
+        # that much would read as snow (mob_contrast.gd --hero measures it).
+        "trodden": {
+            "way": 0.6,
+            "fights": 1.0,
+            "p15_scholars_walk": 0.25,
+            "p17_college_garth": 0.75,
+            "p18_bindery_lane": 0.7,
+            "p19_physic_close": 1.9,
+        },
         # Pale ash under the fights that stood dark on dark (dress_city.ash_at).
         "ash_fall": {
             "p05_leat_bridge": 0.6,
@@ -203,6 +215,7 @@ ZONE = {
                          [92.0, 200.0, 1.0], [66.0, 222.0, 0.9], [103.5, 217.5, 0.9], [104.0, 251.0, 0.9]],
         "keep_clear": [[38, 19, 7], [62, 87, 7], [82, 92, 7], [131, 94, 9], [128, 143, 4.5], [154, 185, 9],
                        [70, 172, 9], [70, 184, 9], [136, 250, 7], [98, 231, 5], [108, 265, 8]],
+        "swept": [[111, 178, 4.5]],
         "paved_paths": [],
     },
     "solasi": {"stills": STILLS, "benches": BENCHES, "beds": BEDS, "lamps": LAMPS, "leat_x": LEAT_X},

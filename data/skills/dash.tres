@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillFx" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/fx/skill_fx.gd" id="1_skillfx"]
+
+[resource]
+script = ExtResource("1_skillfx")
+id = &"dash"
+display_name = "Dash"
+character = &"ranger"
+animation = &"dodge"
+delivery = 2
+dodge = 2
+dodge_distance = 5.0
+dodge_time = 0.25
+contact_time = 0.05
+total_time = 0.45
+windup_sound = &"dash"

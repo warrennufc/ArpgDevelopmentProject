@@ -1,0 +1,163 @@
+{
+  "_doc": "Lightness of the hero against the ground: see tools/world/levels/mob_contrast.gd",
+  "built_sha256": "3ecf7f583bec7c840f8172ed195241e1775d4c9e601156a62d14a36a500c912b",
+  "packs": {
+    "p01_wreck_debris": {
+      "ground": 55.0,
+      "mobs": 27.2,
+      "shown": 0.96,
+      "step": 27.8
+    },
+    "p02_tideline_crabs": {
+      "ground": 38.0,
+      "mobs": 24.5,
+      "shown": 0.85,
+      "step": 13.5
+    },
+    "p03_strand_north": {
+      "ground": 47.2,
+      "mobs": 25.8,
+      "shown": 0.88,
+      "step": 21.4
+    },
+    "p04_slack_way": {
+      "ground": 45.9,
+      "mobs": 25.8,
+      "shown": 0.94,
+      "step": 20.1
+    },
+    "p05_weir_seal": {
+      "ground": 36.4,
+      "mobs": 27.0,
+      "shown": 0.65,
+      "step": 9.4
+    },
+    "p06_past_the_weir": {
+      "ground": 57.8,
+      "mobs": 26.3,
+      "shown": 0.97,
+      "step": 31.5
+    },
+    "p07_dune_hollow": {
+      "ground": 58.6,
+      "mobs": 21.0,
+      "shown": 0.97,
+      "step": 37.6
+    },
+    "p08_hulk_track": {
+      "ground": 54.4,
+      "mobs": 24.4,
+      "shown": 0.95,
+      "step": 30.0
+    },
+    "p09_hulk_lee": {
+      "ground": 56.0,
+      "mobs": 18.6,
+      "shown": 0.97,
+      "step": 37.4
+    },
+    "p10_barnacle_hulk": {
+      "ground": 52.7,
+      "mobs": 18.7,
+      "shown": 0.98,
+      "step": 33.9
+    },
+    "p11_hulk_octopus": {
+      "ground": 49.1,
+      "mobs": 23.3,
+      "shown": 0.85,
+      "step": 25.8
+    },
+    "p12_wreck_way_crabs": {
+      "ground": 48.5,
+      "mobs": 18.3,
+      "shown": 0.96,
+      "step": 30.2
+    },
+    "p13_dune_crest": {
+      "ground": 47.3,
+      "mobs": 25.8,
+      "shown": 0.88,
+      "step": 21.5
+    },
+    "p14_tower_gulls": {
+      "ground": 40.0,
+      "mobs": 24.8,
+      "shown": 0.8,
+      "step": 15.2
+    },
+    "p15_mast_seal": {
+      "ground": 44.2,
+      "mobs": 18.4,
+      "shown": 0.95,
+      "step": 25.8
+    },
+    "p16_machair_west": {
+      "ground": 32.5,
+      "mobs": 23.1,
+      "shown": 0.68,
+      "step": 9.3
+    },
+    "p17_merrow_sandbar": {
+      "ground": 39.0,
+      "mobs": 20.4,
+      "shown": 0.9,
+      "step": 18.6
+    },
+    "p18_booley_lane": {
+      "ground": 38.5,
+      "mobs": 18.4,
+      "shown": 0.92,
+      "step": 20.1
+    },
+    "p19_machair_east": {
+      "ground": 38.3,
+      "mobs": 23.9,
+      "shown": 0.82,
+      "step": 14.4
+    },
+    "p20_wrack_herald": {
+      "ground": 39.6,
+      "mobs": 21.2,
+      "shown": 0.87,
+      "step": 18.4
+    },
+    "p21_storm_wall": {
+      "ground": 33.6,
+      "mobs": 24.1,
+      "shown": 0.7,
+      "step": 9.5
+    },
+    "p22_cliff_foot": {
+      "ground": 40.1,
+      "mobs": 22.2,
+      "shown": 0.78,
+      "step": 17.9
+    },
+    "p23_cliff_bend": {
+      "ground": 48.1,
+      "mobs": 18.7,
+      "shown": 0.94,
+      "step": 29.4
+    },
+    "p24_cliff_ledge": {
+      "ground": 49.7,
+      "mobs": 23.3,
+      "shown": 0.95,
+      "step": 26.4
+    },
+    "p25_cliff_turn": {
+      "ground": 32.5,
+      "mobs": 16.6,
+      "shown": 0.83,
+      "step": 15.9
+    },
+    "p26_clifftop": {
+      "ground": 40.3,
+      "mobs": 18.4,
+      "shown": 0.91,
+      "step": 21.8
+    }
+  },
+  "zone": "res://scenes/zones/act1/drowned_strand.tscn"
+}

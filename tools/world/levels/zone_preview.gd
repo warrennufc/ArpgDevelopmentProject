@@ -150,6 +150,8 @@ func _process(delta: float) -> void:
 			return
 		var s: Array = shots[_shot]
 		_player.global_position = Vector3(s[1], _ground_y(s[1], s[2]) + 0.3, -s[2])
+		# Or he, and the camera after him, glides over from the last shot.
+		_player.reset_physics_interpolation()
 		var rig := get_node("CameraRig") as Node3D
 		rig.global_position = _player.global_position
 

@@ -14,8 +14,11 @@ const KIT := preload("res://tools/world/levels/city_kit.gd")
 const TURF_BLADE := preload("res://assets/shaders/world/turf_blade.gdshader")
 const CLACHAN := preload("res://assets/shaders/world/clachan.gdshader")
 
-const MUD := Color(0.2, 0.155, 0.11)
-const TRODDEN := Color(0.25, 0.22, 0.14)
+const GROUND := preload("res://assets/shaders/world/clachan_ground.gdshader")
+
+## Mire at the doors and lane edges, and the crushed shell the ways are paved with.
+const MUD := Color(0.225, 0.18, 0.12)
+const SHELL_GRIT := Color(0.36, 0.305, 0.21)
 const GRASS := Color(0.105, 0.13, 0.055)
 const GRASS_PALE := Color(0.2, 0.2, 0.095)
 const ROCK := Color(0.17, 0.172, 0.18)
@@ -38,34 +41,85 @@ func _turfness(x: float, y: float) -> float:
 	return smoothstep(-0.4, 1.4, float(b.lerp_field(b.sd_walk, x, y)))
 
 
+func terrain_shader() -> Shader:
+	return GROUND
+
+
 func terrain_color(builder: Object, x: int, y: int) -> Color:
 	b = builder
 	var i: int = b.idx(x, y)
 	var n1: float = b.noise2.get_noise_2d(x, y) * 0.5 + 0.5
 	var n2: float = b.noise.get_noise_2d(x * 2.3 + 40.0, y * 2.3) * 0.5 + 0.5
-	var walk: float = b.sd_walk[i]
 	var c := GRASS.lerp(GRASS_PALE, clampf(n2 * 1.3 - 0.25, 0.0, 1.0))
-	var wet := 0.25
-	# Feet, hooves and rain have worn the lane to mud; the green keeps some grass.
-	var worn := 1.0 - smoothstep(-1.6, 0.9, walk + (n2 - 0.5) * 2.4)
-	var green := _in_green(x, y)
-	var mud := MUD.lerp(TRODDEN, clampf(n1 * 0.7 + green * 0.35, 0.0, 1.0))
-	mud = mud.lerp(GRASS.lerp(TRODDEN, 0.45), green * smoothstep(0.46, 0.66, n2) * 0.85)
-	for cabin in b.z["ballywrack"]["cabins"]:
-		# Every doorway is a mire.
-		var pos := Vector2(cabin["pos"][0], cabin["pos"][1])
-		var to := (Vector2(cabin["face"][0], cabin["face"][1]) - pos).normalized()
-		var door := pos + to * (float(cabin["size"][1]) * 0.5 + 1.2)
-		worn = maxf(worn, 1.0 - smoothstep(1.2, 3.4, door.distance_to(Vector2(x, y)) + n2))
-	c = c.lerp(mud, worn)
-	wet = lerpf(wet, 0.62 + 0.3 * n1 - green * 0.15, worn)
+	var worn := _worn(x, y)
+	# Shell lies thickest where most feet go; the edges have sunk into the mud.
+	var walk: float = b.sd_walk[i]
+	var shelled := 1.0 - smoothstep(-2.4, 0.6, walk + (n1 - 0.5) * 1.6)
+	# The green is too broad to pave: the shell there thins to mud in wide stretches.
+	shelled *= 1.0 - 0.7 * _in_green(x, y) * smoothstep(0.4, 0.62, n2)
+	shelled *= 1.0 - _under_steps(x, y)  # dark earth between the treads
+	c = c.lerp(MUD.lerp(SHELL_GRIT, shelled), worn)
+	var wet := lerpf(0.25, 0.3 + 0.3 * n1, worn)
 	# Bare rock where the headland breaks off, and down its face.
-	var sea: float = b.sd_sea[i]
-	var brink := 1.0 - smoothstep(0.1, 1.0, sea + n2 * 0.6)
+	var brink := 1.0 - smoothstep(0.1, 1.0, float(b.sd_sea[i]) + n2 * 0.6)
 	c = c.lerp(ROCK, brink * 0.9)
 	wet = lerpf(wet, 0.2, brink)
 	c.a = clampf(wet, 0.0, 1.0)
 	return c
+
+
+func terrain_uv2(_builder: Object, x: int, y: int) -> Vector2:
+	return Vector2(_worn(x, y), _cobbled(x, y))
+
+
+## 1 where feet, hooves and rain have worn the turf away.
+func _worn(x: float, y: float) -> float:
+	var n: float = b.noise.get_noise_2d(x * 2.3 + 40.0, y * 2.3) * 0.5 + 0.5
+	var walk: float = b.lerp_field(b.sd_walk, x, y)
+	var worn := 1.0 - smoothstep(-1.2, 0.9, walk + (n - 0.5) * 1.6)
+	for door in _doorsteps():
+		worn = maxf(worn, 1.0 - smoothstep(1.2, 3.4, door.distance_to(Vector2(x, y)) + n))
+	return worn
+
+
+## Where flat beach cobbles are set: a causeway down the lanes, the hearth ring on
+## the green and every doorstep.
+func _cobbled(x: float, y: float) -> float:
+	var p := Vector2(x, y)
+	var laid := 0.0
+	for path in b.z["paths"]:
+		var pts: Array = path["points"]
+		for i in range(pts.size() - 1):
+			var from := Vector2(pts[i][0], pts[i][1])
+			var to := Vector2(pts[i + 1][0], pts[i + 1][1])
+			laid = maxf(laid, 1.0 - smoothstep(0.7, 2.0, float(b.seg_closest(p, from, to).x)))
+	laid *= 1.0 - _under_steps(x, y)
+	for lm in b.z["landmarks"]:
+		if lm["kind"] == "town_fire":
+			var off := p.distance_to(Vector2(lm["pos"][0], lm["pos"][1]))
+			laid = maxf(laid, 1.0 - smoothstep(4.2, 6.0, off))
+	for door in _doorsteps():
+		laid = maxf(laid, 1.0 - smoothstep(0.8, 2.2, door.distance_to(p)))
+	return laid
+
+
+func _under_steps(x: float, y: float) -> float:
+	for q in b.z["ballywrack"]["props"]:
+		if q[0] == "steps":
+			var along := Vector2.from_angle(deg_to_rad(q[3])) * float(q[4]) * 0.5
+			var mid := Vector2(q[1], q[2])
+			var off: float = b.seg_closest(Vector2(x, y), mid - along, mid + along).x
+			return 1.0 - smoothstep(1.6, 2.4, off)
+	return 0.0
+
+
+func _doorsteps() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for cabin in b.z["ballywrack"]["cabins"]:
+		var pos := Vector2(cabin["pos"][0], cabin["pos"][1])
+		var to := (Vector2(cabin["face"][0], cabin["face"][1]) - pos).normalized()
+		out.append(pos + to * (float(cabin["size"][1]) * 0.5 + 1.2))
+	return out
 
 
 func _in_green(x: float, y: float) -> float:

@@ -22,6 +22,8 @@ static var _library: ClipLibrary
 var animator := HeroAnimator.new()
 var reactions := HitReactions.new()
 var bridge := AnimationSoundBridge.new()
+var voice := HeroVoice.new()
+var light := HeroLight.new()
 var skeleton: Skeleton3D
 
 var _player: Player
@@ -51,9 +53,12 @@ func _ready() -> void:
 	_body = BODY.instantiate()
 	add_child(_body)
 	PainterlyLook.apply(_body)
+	add_child(light)
+	light.setup(_body)
 	skeleton = _body.find_children("*", "Skeleton3D", true, false)[0]
-	# Hits first, so cloth swings with them.
+	# Hits first, so skin folds and cloth swings with them.
 	skeleton.add_child(reactions)
+	skeleton.add_child(JointHelpers.new())
 	skeleton.add_child(ClothRig.new())
 	animator.settings = SETTINGS
 	add_child(animator)
@@ -61,6 +66,8 @@ func _ready() -> void:
 	bridge.skeleton = skeleton
 	bridge.weapon = &"sparth"
 	add_child(bridge)
+	voice.bridge = bridge
+	add_child(voice)
 	animator.foot_planted.connect(_on_foot_planted)
 	reactions.marker_reached.connect(_on_marker)
 	animator.setup(skeleton, library(), _player.global_position, _player.rotation.y)
@@ -71,6 +78,8 @@ func _ready() -> void:
 ## Puts the body on the player at once, standing, with nothing left of before.
 func snap() -> void:
 	reactions.revive()
+	voice.hush()
+	light.snap()
 	_place = _player.global_position
 	animator.reset(_place, _player.rotation.y)
 	_set_place(Transform3D(_player.global_basis, _place))
@@ -87,6 +96,7 @@ func _process(delta: float) -> void:
 		var due := _player.dodge.drawn_seconds(Engine.get_physics_interpolation_fraction())
 		step = maxf(due - animator.dodge.seconds, 0.0)
 	elif not dodging and at.origin.distance_to(_place) > TELEPORT:
+		light.snap()
 		animator.reset(at.origin, at.basis.get_euler().y)
 	_place = at.origin
 	animator.advance(
@@ -154,6 +164,8 @@ func _on_marker(marker: StringName) -> void:
 	# A stagger's catch-steps and a body's fall bring their own sounds.
 	if marker == &"foot:l" or marker == &"foot:r":
 		bridge.on_foot_planted(1 if marker == &"foot:r" else 0, _place)
+	elif marker == &"effort":
+		voice.cry(reactions.current_kind())
 	elif marker == &"body:fall":
 		bridge.world_audio.play(&"body_fall", _place)
 		bridge.combat_audio.play(&"body_fall", _place)

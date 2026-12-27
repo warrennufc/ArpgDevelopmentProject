@@ -6,6 +6,7 @@ The main scene is a combat sandbox. Every number here that comes from a proposal
 | --- | --- | --- |
 | `Player` | Reads input once per physics tick, moves and turns the body | Draw |
 | `PlayerDodge` + `data/dodges/*.tres` | Dodge rules in ticks (#17): distance, safe window, when control returns, cooldown | Read input |
+| `DodgeRoom` | Which enemies a dodge passes, where it may end, and the step out of one ([spec 0006](https://github.com/warrennufc/ArpgDevelopmentProject/pull/219), rules 4 to 6) | Move an enemy |
 | `PlayerAttack` | Presses to swings through `BasicAttack`, lands them on every enemy in the arc | Pick targets by itself (`MeleeAim` does) |
 | `PlayerVitals` | Hits taken, flinch or stagger, death, return to the zone's start | Take control away, except on death |
 | `HeroModel` | Draws the hero from the player's interpolated place, plays sounds | Decide a rule |
@@ -17,14 +18,18 @@ Rules worth knowing before changing anything:
 - **Order in a tick:** the player runs before the mobs (`process_physics_priority` -10), so a dodge pressed on the tick of a blow wins.
 - **Attack beats move** on the same tick: movement waits for `BasicAttack.may_move()`, asked after all input is read.
 - **The picture follows the rule.** A drawn dodge takes its time from `PlayerDodge.drawn_seconds()`. Moment times come from `hero_dodges.clips.json`, not from the `.tres`.
-- **Blink** sets the new place first and calls `reset_physics_interpolation()` after it. The other order draws the hero sliding across.
-- **A wind-up holds its ground** (PROPOSED by Design, PR 42). A plain hit on a normal mob in its wind-up flashes and rocks it, but doesn't stop or move it: call `brain.flinch()`. A dodge's landing push only rocks it. A chaser in the Leap's way has usually begun its wind-up before the hero lands, so the Leap rarely shoves it. Only a stagger, stun, freeze or death stops an attack: call `brain.stagger()`. `test_standing_still.gd` fails if holding attack keeps chasers off.
+- **Blink** sets the new place first and calls `reset_physics_interpolation()` after it. The other order draws the hero sliding across. `GroundTravel` finds that place: up and down any ground he could walk on, to the first wall. A flat move stops at the first rise (#221).
+- **A wind-up holds its ground** (PROPOSED by Design, PR 42). A plain hit on a normal mob in its wind-up flashes and rocks it, but doesn't stop or move it: call `brain.flinch()`. Only a stagger, stun, freeze, death or a Leap's landing (`push_away(..., true)`) stops an attack: call `brain.stagger()`. `test_standing_still.gd` fails if holding attack keeps chasers off.
 - **The attacker pushes.** `PlayerAttack` calls `take_hit()`, then `push_away()` with `AttackData.knockback` on mobs that have it. Bruisers and elites don't.
+- **A dodge never drags an enemy or ends inside one** (PROPOSED, spec 0006). The hero and the enemy both ignore each other, through `DodgeRoom`; if only one does, the other is carried along. They are solid again once they stand apart. Release them before the hero moves: enemies still see last tick's place.
+- **An early Space is kept** for the last 0.3 s of the cooldown and aims on the tick it fires. `PlayerDodge.refused` says an earlier one was dropped.
 - **What you see is what hits.** A ring's blow lands on whoever stands inside it on the contact tick; the hero faces the locked aim until the swing lands.
+- **A stopped clock** (`Engine.time_scale` at 0) still sends ticks, each 0 s long. A mover that divides by `delta` or counts ticks must skip them, or its body is lost for good (`test_stopped_clock.gd`).
 - **Tests** use `tests/support/combat_stage.gd`: the real player on real ticks at 60 or 120 Hz. Press keys after `await stage.ticks(n)`; the next tick reads them.
 
 ## PLACEHOLDER
 
+- "NOT READY" in the debug readout stands in for the cooldown icon's flash and dull click (#217).
 - No swing clip or weapon in the hand yet; a pale arc marks where and when the blow lands (#57).
 - Every class swings the Warrior's axe until bows and staffs shoot (#11).
 - The chaser's capsule body, its tilts, life and timings (#6).

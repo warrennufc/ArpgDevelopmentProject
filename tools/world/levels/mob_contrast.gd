@@ -17,8 +17,16 @@ extends Node3D
 ##       res://tools/world/levels/mob_contrast.tscn -- \
 ##       res://scenes/zones/act3/doirewood.tscn docs/world/levels/act3/doirewood/mob_contrast.json
 ##
-## A third argument (a comma list of pack ids) measures only those, for quick tries.
+## A third argument measures only some spots: a comma list of ids for quick tries, or
+## a share like 2/4 (the second of four), to split a long run over processes.
+##
+## With --hero among the arguments it measures the player's own character instead (the
+## real model, alone, standing where each pack stands): "Can I find myself?" (#214).
+## The hero may be darker or lighter than the ground, so read step without its sign.
+## He is also measured on the way itself, every WAY_STEP metres from the entrance to the
+## exit, and before every keeper who is open for trade: a town has no packs to stand at.
 
+const HERO := preload("res://scenes/player/player.tscn")
 const CAMERA_SCRIPT := preload("res://scripts/camera/isometric_camera.gd")
 const PREVIEW := preload("res://tools/world/levels/zone_preview.gd")
 ## The picture is read at this size, so a report does not depend on the window.
@@ -27,9 +35,15 @@ const SIZE := Vector2i(960, 540)
 ## mobs change colour.
 const SETTLE := 5
 const REPAINT := 2
+## Metres of the way through between two looks at the hero.
+const WAY_STEP := 10.0
 ## How far inside and outside a mob's outline the picture is read, in pixels.
 const INSIDE := 3
 const OUTSIDE := 6
+## Frames the hero gets to fall into its standing pose before the clock stops.
+const POSE := 30
+## How far a foot reaches down the picture from the hero's own position, in pixels.
+const TOES := 8
 ## The lightness step taken as plain to see on the move. PROPOSED, for Art and Design.
 const SEEN := 6.0
 const AROUND: Array[Vector2i] = [
@@ -42,19 +56,25 @@ const AROUND: Array[Vector2i] = [
 var _zone: Node3D
 var _rig: Node3D
 var _mobs: Array[MeshInstance3D] = []
+## What each of them wears itself, if anything.
+var _own := {}
+var _hero: Node3D
 var _flat := StandardMaterial3D.new()
 
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
+	var hero := args.has("--hero")
+	if hero:
+		args.remove_at(args.find("--hero"))
 	if args.size() < 2:
-		push_error("usage: -- <zone.tscn> <out.json> [pack,pack]")
+		push_error("usage: -- <zone.tscn> <out.json> [pack,pack] [--hero]")
 		get_tree().quit(1)
 		return
-	_run.call_deferred(args)
+	_run.call_deferred(args, hero)
 
 
-func _run(args: PackedStringArray) -> void:
+func _run(args: PackedStringArray, hero: bool) -> void:
 	# Drawn at the size it is read at: a third of the pixels of a full frame.
 	get_window().content_scale_size = SIZE
 	_flat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -62,14 +82,13 @@ func _run(args: PackedStringArray) -> void:
 	_flat.disable_fog = true
 	_zone = load(args[0]).instantiate()
 	add_child(_zone)
+	if hero:
+		await _add_hero()
+	else:
+		_add_mobs()
+	for m in _mobs:
+		_own[m] = m.material_override
 	_stop_what_moves()
-	var preview: Node = PREVIEW.new()
-	preview.call("_add_standins", _zone)
-	for n in preview.get_children():
-		preview.remove_child(n)
-		add_child(n)
-		_mobs.append(n as MeshInstance3D)
-	preview.free()
 	_rig = Node3D.new()
 	_rig.set_script(CAMERA_SCRIPT)
 	var cam := Camera3D.new()
@@ -77,22 +96,118 @@ func _run(args: PackedStringArray) -> void:
 	cam.current = true
 	_rig.add_child(cam)
 	add_child(_rig)
-	var only := args[2].split(",") if args.size() > 2 else PackedStringArray()
 	var packs := {}
 	for marker in _zone.get_node("Markers/Packs").get_children():
-		if only.is_empty() or String(marker.name) in only:
-			packs[String(marker.name)] = await _measure((marker as Node3D).position)
-			print("%-24s %s" % [marker.name, packs[String(marker.name)]])
+		packs[String(marker.name)] = (marker as Node3D).position
+	var way := await _way() if hero else {}
+	var spots := packs.merged(way)
+	_keep_only(spots, args[2] if args.size() > 2 else "")
+	if hero and not spots.is_empty():
+		await _measure(spots.values()[0])  # he is still landing: this look is thrown away
+	var found := {}
+	for id: String in spots:
+		found[id] = await _measure(spots[id])
+		print("%-24s %s" % [id, found[id]])
 	var report := {
-		"_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
+		"_doc":
+		(
+			"Lightness of %s against the ground: see tools/world/levels/mob_contrast.gd"
+			% ("the hero" if hero else "mobs")
+		),
 		"zone": args[0],
 		"built_sha256": ZoneLoadReport.built_sha256(args[0]),
-		"packs": packs
+		"packs": _pick(found, packs)
 	}
+	if hero:
+		report["way"] = _pick(found, way)
 	var f := FileAccess.open(args[1], FileAccess.WRITE)
 	f.store_string(JSON.stringify(report, "  ") + "\n")
 	f.close()
 	get_tree().quit()
+
+
+## The spots along the way through and before the open keepers, by name.
+func _way() -> Dictionary:
+	var out := {}
+	var from: Vector3 = (_zone.get_node("Markers/PlayerSpawn") as Node3D).global_position
+	var to: Vector3 = (_zone.get_node("Markers/Exit") as Node3D).global_position
+	var map := get_world_3d().navigation_map
+	while NavigationServer3D.map_get_closest_point(map, from) == Vector3.ZERO:
+		await get_tree().physics_frame
+	var stations := ZoneRoute.stations(map, from, to, WAY_STEP)
+	for i in range(stations.size()):
+		out["way_%03dm" % roundi(i * WAY_STEP)] = stations[i]
+	var services := _zone.get_node_or_null("Markers/Services")
+	for s in services.get_children() if services else []:
+		if s.get_meta("open", false):
+			# A step before the keeper, where the hero stands to trade.
+			var keeper := s as Node3D
+			out["at_" + String(s.name)] = keeper.global_position - keeper.basis.z * 1.8
+	return out
+
+
+## Drops every spot not asked for: "" is all of them, "2/4" the second of four shares.
+func _keep_only(spots: Dictionary, only: String) -> void:
+	var share := only.split("/")
+	var ids := spots.keys()
+	for i in range(ids.size()):
+		if only.is_empty():
+			continue
+		if share.size() == 2 and i % int(share[1]) == int(share[0]) - 1:
+			continue
+		if share.size() != 2 and String(ids[i]) in only.split(","):
+			continue
+		spots.erase(ids[i])
+
+
+func _pick(found: Dictionary, wanted: Dictionary) -> Dictionary:
+	var out := {}
+	for id in wanted:
+		if found.has(id):
+			out[id] = found[id]
+	return out
+
+
+func _add_mobs() -> void:
+	var preview: Node = PREVIEW.new()
+	preview.call("_add_standins", _zone)
+	for n in preview.get_children():
+		preview.remove_child(n)
+		add_child(n)
+		_mobs.append(n as MeshInstance3D)
+	preview.free()
+
+
+func _add_hero() -> void:
+	_hero = HERO.instantiate()
+	add_child(_hero)
+	_hero.global_position = (_zone.get_node("Markers/PlayerSpawn") as Node3D).global_position
+	for i in range(POSE):
+		await get_tree().physics_frame
+	for n in _hero.find_children("*", "MeshInstance3D", true, false):
+		if (n as MeshInstance3D).is_visible_in_tree():
+			_mobs.append(n as MeshInstance3D)
+
+
+## The clock runs while the hero lands: its body follows on the physics tick.
+func _stand_hero(at: Vector3) -> void:
+	Engine.time_scale = 1.0
+	_hero.global_position = at + Vector3.UP * 0.05
+	_hero.reset_physics_interpolation()
+	_rig.global_position = at
+	# Nothing is read until he stands, so nothing is drawn: several times faster.
+	RenderingServer.render_loop_enabled = false
+	for i in range(POSE):
+		await get_tree().physics_frame
+	RenderingServer.render_loop_enabled = true
+	Engine.time_scale = 0.0
+
+
+## The nearest ground the hero can stand on: an ambusher waits out in the water.
+func _footing(at: Vector3) -> Vector3:
+	var map := get_world_3d().navigation_map
+	var foot := NavigationServer3D.map_get_closest_point(map, at)
+	return foot if foot != Vector3.ZERO else at
 
 
 ## Rain, falling leaves and flames would count as a difference between the two looks.
@@ -103,12 +218,20 @@ func _stop_what_moves() -> void:
 
 
 func _measure(at: Vector3) -> Dictionary:
-	_rig.global_position = at
+	if _hero:
+		await _stand_hero(_footing(at))
+	else:
+		_rig.global_position = at
 	var drawn := await _look(null, SETTLE)
 	var flat := await _look(_flat, REPAINT)
 	var mob := PackedByteArray()
 	mob.resize(SIZE.x * SIZE.y)
-	for i in range(mob.size()):
+	# Below his feet lies his reflection in wet ground, which is not him.
+	var last_row := SIZE.y
+	if _hero:
+		var feet := get_viewport().get_camera_3d().unproject_position(_hero.global_position)
+		last_row = mini(SIZE.y, int(feet.y) + TOES)
+	for i in range(last_row * SIZE.x):
 		if absi(flat[i * 3 + 2] - drawn[i * 3 + 2]) > 60:
 			mob[i] = 1
 	var inner: Array[float] = []
@@ -145,7 +268,7 @@ func _measure(at: Vector3) -> Dictionary:
 
 func _look(over: Material, frames: int) -> PackedByteArray:
 	for m in _mobs:
-		m.material_override = over
+		m.material_override = over if over else _own.get(m)
 	for i in range(frames):
 		await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()

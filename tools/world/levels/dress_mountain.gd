@@ -32,6 +32,8 @@ const LING_SHADE := Color(0.13, 0.075, 0.08)
 const BRACKEN := Color(0.4, 0.2, 0.09)
 const PEAT := Color(0.08, 0.065, 0.055)
 const MUD := Color(0.15, 0.115, 0.085)
+## Granite grit trodden dry on the crown of the road, between the ruts.
+const CROWN := Color(0.45, 0.375, 0.265)
 const SNOW := Color(0.8, 0.82, 0.86)
 const SNOW_SHADE := Color(0.6, 0.64, 0.72)
 const GRANITE := Color(0.42, 0.37, 0.36)
@@ -138,6 +140,7 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 		var rut := 1.0 - smoothstep(0.08, 0.2, absf(rd - 0.55))
 		c = c.lerp(MUD, smoothstep(0.0, 0.45, rd) * 0.62 + rut * 0.3)
 		c = c.lerp(MUD * 0.6, rut * smoothstep(0.55, 0.8, n2) * 0.6)
+		c = c.lerp(CROWN, smoothstep(0.6, 0.95, rd) * (1.0 - rut) * (0.45 + 0.25 * n1))
 		wet = maxf(wet, rut * (0.35 + 0.55 * n2))
 	# Peat pools and the turf cut: black wet peat.
 	if pv < 2.0:
@@ -146,8 +149,11 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 		wet = maxf(wet, t)
 	var tc := _in_clearing("turf_cutting", x, y)
 	if tc < 1.25:
-		# Cut-over: bared black peat with scraw strips.
-		c = c.lerp(PEAT.lerp(SOD, n1), (1.0 - smoothstep(0.7, 1.25, tc)) * 0.7)
+		# Cut-over: bared black peat with scraw strips, dry and brown where the
+		# cutters (and the hero) walk.
+		var bared := (1.0 - smoothstep(0.7, 1.25, tc)) * 0.7
+		bared *= 1.0 - 0.5 * smoothstep(-0.8, -3.0, s)
+		c = c.lerp(PEAT.lerp(SOD, n1), bared)
 	# Peat hags: black faces under a heather cap (the meshes add the faces).
 	var hd := _hag_dist(x, y)
 	if hd < 0.6:

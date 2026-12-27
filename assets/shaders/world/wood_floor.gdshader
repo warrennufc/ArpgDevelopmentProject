@@ -12,6 +12,12 @@ uniform float tile_metres = 7.0;
 uniform float relief = 1.0;
 uniform vec3 sphagnum_red : source_color = vec3(0.2, 0.1, 0.085);
 uniform vec3 sphagnum_ochre : source_color = vec3(0.26, 0.225, 0.13);
+// Trodden ground: feet have worn the leaves off the way on, down to damp, packed clay.
+// It is plainer than the wood beside it and a little darker than linen, so a small pale
+// figure shows on it and a dark mob still does.
+uniform vec3 clay_color : source_color = vec3(0.34, 0.319, 0.316);
+uniform vec3 clay_bog : source_color = vec3(0.325, 0.308, 0.23);
+uniform float worn = 0.9;
 
 varying vec3 v_world;
 varying vec3 v_face;
@@ -70,6 +76,14 @@ void fragment() {
 	float wet = smoothstep(0.35, 0.85, COLOR.a + (0.5 - h) * 0.7 + (0.5 - big) * 0.5);
 	col *= mix(1.0, 0.55, wet);
 	col *= (0.72 + 0.56 * big) * UV2.y;
+	// The shade weight is over 2 on open ground and under 1 beneath the trees.
+	float trod = smoothstep(1.1, 2.3, UV2.y) * mix(0.88, 1.0, smoothstep(0.2, 0.8, COLOR.b));
+	// The highest leaves still lie on top, one here and there.
+	float loose = smoothstep(0.62, 0.8, litter.a) * smoothstep(0.45, 0.7, noise(p * 1.3 + 31.0));
+	trod *= worn * (1.0 - crag) * (1.0 - 0.75 * loose);
+	vec3 clay = mix(clay_color, clay_bog, smoothstep(0.1, 0.6, UV2.x));
+	clay *= (0.84 + 0.2 * big + 0.12 * small) * (0.8 + 0.4 * mud.a) * mix(1.0, 0.62, wet);
+	col = mix(col, clay, trod);
 	ALBEDO = col;
 	ROUGHNESS = mix(0.95, 0.3, wet);
 	SPECULAR = mix(0.2, 0.5, wet);

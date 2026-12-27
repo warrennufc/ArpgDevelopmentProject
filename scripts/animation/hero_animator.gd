@@ -56,8 +56,22 @@ var _velocity := Vector3.ZERO
 ## Direction of the last movement, kept through a standstill.
 var _heading := Vector3.BACK
 var _wish := Vector3.ZERO
+## True while the capsule speeds up the way the player wants. Sliding along a wall
+## it does not, however far it falls short.
+var _gains := false
+## How much he hurries his steps through a corner, 0 to 1.
+var _cornering := 0.0
 var _travel_yaw := 0.0
 var _hips_velocity := 0.0
+## Where the hips are turning to, and how quickly.
+var _hips_goal := 0.0
+var _hips_halflife := 0.1
+## How far ahead of the hips each foot in the air points, for the turn that is
+## still to come once it stands.
+var _foot_lead: Array[float] = [0.0, 0.0]
+var _foot_lead_speed: Array[float] = [0.0, 0.0]
+## Turn of the feet along a bent path.
+var _path_turn := 0.0
 var _still := 0.0
 var _twist := 0.0
 var _lean_velocity := Vector3.ZERO
@@ -138,9 +152,15 @@ func reset(position: Vector3, facing: float) -> void:
 	_heading = LocomotionMath.direction_of(_look)
 	_loop_speed = 0.0
 	_hips_velocity = 0.0
+	_hips_goal = _look
+	_foot_lead = [0.0, 0.0]
+	_foot_lead_speed = [0.0, 0.0]
 	_twist = 0.0
 	_still = 0.0
 	_velocity = Vector3.ZERO
+	_gains = false
+	_cornering = 0.0
+	_path_turn = 0.0
 	_wish = Vector3.ZERO
 	lean = Vector3.ZERO
 	_lean_velocity = Vector3.ZERO
@@ -190,6 +210,7 @@ func advance(
 	_foresee_stop(planar, accel)
 	_choose_state(delta, planar, wish)
 	_velocity = planar
+	_gains = accel.dot(wish) > settings.corner_push * wish.length()
 	if planar.length() > 0.001:
 		_heading = planar.normalized()
 	_advance_dodge(delta)
@@ -201,6 +222,17 @@ func advance(
 	_compose(delta)
 	_switched = false
 	_cut = false
+
+
+## The heading nearest to goal that wrings no planted foot under the hips. A blink
+## gathers on feet that stay where they are, so out of a backpedal the hips cannot
+## come all the way round before he vanishes.
+func _within_reach_of_feet(goal: float, most: float) -> float:
+	var turn := wrapf(goal - hips_yaw, -PI, PI)
+	for side in SIDES:
+		if feet[side].mode == PLANTED:
+			turn = feet[side].limit_hips_turn(_path_yaw(), turn, most)
+	return hips_yaw + turn
 
 
 ## Starts a dodge on this tick: kind is leap, dash or blink. Move the capsule
@@ -425,6 +457,7 @@ func _advance_dodge(delta: float) -> void:
 
 func _advance_hips(delta: float, wish: Vector3, aims: bool) -> void:
 	var goal := hips_yaw
+	var most := INF
 	var halflife := settings.hips_turn_halflife
 	var twist_goal := 0.0
 	match state:
@@ -433,6 +466,7 @@ func _advance_hips(delta: float, wish: Vector3, aims: bool) -> void:
 			if _is_reversing():
 				halflife = settings.pivot_turn_halflife
 			goal = _travel_yaw
+			most = settings.stance_turn_limit
 			if aims or _shoved:
 				var travel := wrapf(_travel_yaw - _look, -PI, PI)
 				backward = LocomotionMath.is_backward(
@@ -450,6 +484,10 @@ func _advance_hips(delta: float, wish: Vector3, aims: bool) -> void:
 				twist_goal = wrapf(_look - hips_yaw, -PI, PI)
 			else:
 				backward = false
+				# The hips may have to wait for a foot; the chest and head do not.
+				twist_goal = clampf(
+					wrapf(goal - hips_yaw, -PI, PI), -settings.chest_lead, settings.chest_lead
+				)
 		State.STANDING:
 			var left := feet[0].yaw
 			var mean := left + wrapf(feet[1].yaw - left, -PI, PI) * 0.5 - _splay()
@@ -460,12 +498,23 @@ func _advance_hips(delta: float, wish: Vector3, aims: bool) -> void:
 		State.DODGING:
 			goal = LocomotionMath.yaw_of(dodge.direction)
 			halflife = settings.dodge_turn_halflife
+			if dodge.has_vanished():
+				# Out of sight he turns the rest of the way at once, even if a slow
+				# frame went past the moment he was hidden.
+				hips_yaw = goal
+				_hips_velocity = 0.0
+			elif dodge.teleports():
+				most = settings.foot_let_go
+	_hips_goal = goal
+	if is_finite(most):
+		goal = _within_reach_of_feet(goal, most)
 	var gap := wrapf(hips_yaw - goal, -PI, PI)
 	if absf(gap) > 2.8 and gap * _hips_velocity > 0.0:
 		# Nearly opposite: keep turning the way the hips already go.
 		gap -= signf(gap) * TAU
 	# Half a turn takes a little longer than a glance aside, so the feet keep up.
 	halflife *= 1.0 + 0.5 * smoothstep(1.2, 2.6, absf(gap))
+	_hips_halflife = halflife
 	var s := LocomotionMath.spring_decay(gap, _hips_velocity, halflife, delta)
 	hips_yaw = wrapf(goal + float(s[0]), -PI, PI)
 	_hips_velocity = s[1]
@@ -502,12 +551,20 @@ func _choose_loops(delta: float) -> void:
 	if _is_reversing():
 		look_ahead = settings.pivot_anticipation
 	var ahead := maxf(speed, lerpf(speed, _wish.length(), look_ahead))
-	_loop_speed = LocomotionMath.damp(_loop_speed, ahead, settings.loop_halflife, delta)
+	var halflife := settings.loop_halflife
+	if ahead < _loop_speed and _gains and _wish.length() > _loop_speed - 0.5:
+		# Only slow because the path bends: he keeps the arms and the stride of a run
+		# through the corner instead of easing into a trot and out again.
+		halflife = settings.corner_halflife
+	_loop_speed = LocomotionMath.damp(_loop_speed, ahead, halflife, delta)
 	# Eased too: at the standstill of a pivot the direction flips at once.
 	var keep := exp(-LocomotionMath.LN2 * delta / settings.loop_halflife)
 	_mixer.choose(_loop_speed, hips_yaw - LocomotionMath.yaw_of(_heading), keep)
 	var path_keep := exp(-LocomotionMath.LN2 * delta / 0.02)
-	var rates := Vector2(settings.min_rate, settings.max_rate)
+	# Short quick steps through a corner, not long slow ones.
+	var corner := smoothstep(0.5, 2.5, _loop_speed - speed) if _gains else 0.0
+	_cornering = LocomotionMath.damp(_cornering, corner, settings.loop_halflife, delta)
+	var rates := Vector2(lerpf(settings.min_rate, 1.0, _cornering), settings.max_rate)
 	var own := maxf(_mixer.stride.length(), 0.3)
 	var split := LocomotionMath.rate_and_stride(
 		speed, own, _mixer.cadence, rates, settings.max_stride
@@ -522,7 +579,14 @@ func _choose_loops(delta: float) -> void:
 	cycles *= _hurry
 	_phase_step = cycles * delta
 	var travel := Quaternion(Vector3.UP, -hips_yaw) * _velocity / maxf(cycles, 0.01)
-	_mixer.fit(travel, settings.max_stride, settings.max_path_turn, 0.0 if _switched else path_keep)
+	if _switched:
+		path_keep = 0.0
+	_mixer.fit(travel, settings.max_stride, settings.max_path_turn, path_keep)
+	# Slower than the path itself, which flips over at the standstill of a pivot.
+	var turned := _mixer.turn * 0.5
+	if not _switched:
+		turned = LocomotionMath.damp(_path_turn, turned, settings.foot_lead_halflife, delta)
+	_path_turn = turned
 
 
 ## True while the capsule still slides one way and the player wants the other.
@@ -570,9 +634,10 @@ func _sample(delta: float) -> void:
 
 
 func _advance_feet(delta: float, last_root: Vector3, last_yaw: float) -> void:
-	var path_yaw := _path_yaw()
 	for side in SIDES:
 		var foot := feet[side]
+		_lead_foot(side, delta)
+		var path_yaw := _path_yaw() + _foot_lead[side]
 		var old_foot := Quaternion.IDENTITY
 		var old_toes := Quaternion.IDENTITY
 		if _switched:
@@ -617,10 +682,41 @@ func _advance_feet(delta: float, last_root: Vector3, last_yaw: float) -> void:
 		_plan_standing_feet(delta)
 
 
+## Points a foot in the air the way it will have to point in the middle of its next
+## stance, as a runner does who puts his foot down already turned. It then has
+## little left to pivot while he stands on it.
+func _lead_foot(side: int, delta: float) -> void:
+	var foot := feet[side]
+	if state != State.MOVING or foot.mode == PLANTED:
+		_foot_lead[side] = 0.0
+		_foot_lead_speed[side] = 0.0
+		return
+	var seconds := foot.until_landing if is_finite(foot.until_landing) else 0.0
+	seconds += _mixer.window(side).y * 0.5 * delta / maxf(_phase_step, 0.0001)
+	var gap := wrapf(hips_yaw - _hips_goal, -PI, PI)
+	var left: float = LocomotionMath.spring_decay(gap, _hips_velocity, _hips_halflife, seconds)[0]
+	var turn := left - gap
+	# The legs come round against the hips in about the same time.
+	var speed := maxf(_wish.length(), _loop_speed)
+	var legs := _mixer.heading_to_come(side, speed, _hips_goal - _travel_yaw)
+	turn += legs * (1.0 - exp(-LocomotionMath.LN2 * seconds / _hips_halflife))
+	var now := _mixer.heading(side)
+	var most := maxf(settings.foot_twist_limit, absf(now))
+	var lead := clampf(now + turn, -most, most) - now
+	lead = clampf(lead, -settings.most_foot_lead, settings.most_foot_lead)
+	# Hardly while the sole is close to the floor: turning there scrapes the heel.
+	var time := delta * smoothstep(0.0, settings.fast_clearance, foot.height)
+	var s := LocomotionMath.spring_decay(
+		_foot_lead[side] - lead, _foot_lead_speed[side], settings.foot_lead_halflife, time
+	)
+	_foot_lead[side] = lead + float(s[0])
+	_foot_lead_speed[side] = s[1]
+
+
 ## Heading the clip's feet are laid on: they point some of the way along a path
 ## that was turned.
 func _path_yaw() -> float:
-	return hips_yaw + (_mixer.turn * 0.5 if state == State.MOVING else 0.0)
+	return hips_yaw + (_path_turn if state == State.MOVING else 0.0)
 
 
 ## Tells a foot where a clip pose has it, for a place and heading of the hips.
@@ -763,7 +859,7 @@ func _compose(delta: float) -> void:
 			if state == State.STANDING:
 				_step(side, settings.catch_times.y * 1.5, settings.step_height * 0.6)
 			else:
-				feet[side].release(_path_yaw())
+				feet[side].release(_path_yaw() + _foot_lead[side])
 				_skip_contact[side] = true
 	_body.face(wrapf(hips_yaw - _look, -PI, PI))
 	rig.write(_body.out)

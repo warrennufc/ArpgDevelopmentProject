@@ -195,6 +195,7 @@ func _survivors(holder: Node, people: Array) -> void:
 
 func build_atmosphere(builder: Object, holder: Node) -> void:
 	_find_gate(builder)
+	_seat_waypoint_ember()
 	light.build_fires(b, holder)
 	var rain := WEATHER.new()
 	rain.b = b

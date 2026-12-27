@@ -546,8 +546,9 @@ func _p_steps(length: float) -> void:
 			)
 			var at := Transform3D(tilt, on_ground(x + tread * 0.5, (z0 + z1) * 0.5, -0.02))
 			var tone := (
-				BLOCK.lerp(Color(0.2, 0.17, 0.13, 0.25), rng.randf_range(0.2, 0.7))
-				* Color(0.8, 0.8, 0.8, 1)
+				# Pale enough that the hero, in dark clothes, stands out on them.
+				BLOCK.lerp(Color(0.32, 0.29, 0.245, 0.25), rng.randf_range(0.2, 0.7))
+				* Color(1.3, 1.3, 1.3, 1)
 			)
 			KIT.box(st, at, Vector3.ZERO, Vector3(tread - 0.07, 0.2, z1 - z0 - 0.05), tone)
 		for s in [-1.0, 1.0]:

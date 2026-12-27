@@ -7,6 +7,8 @@ extends "res://tests/test_case.gd"
 const ZONE := "res://scenes/zones/act1/wrack_mothers_lair.tscn"
 const LAYOUT := "res://data/world/levels/act1/wrack_mothers_lair.json"
 const LOAD_REPORT := "res://docs/world/levels/act1/wrack_mothers_lair/draw_load.json"
+const MOB_REPORT := "res://docs/world/levels/act1/wrack_mothers_lair/mob_contrast.json"
+const HERO_REPORT := "res://docs/world/levels/act1/wrack_mothers_lair/hero_contrast.json"
 ## Instanced rock tall enough to stand in front of something.
 const ROCK: Array[String] = ["ShelfColumns", "CliffColumns", "Boulders0", "Boulders1", "Boulders2"]
 const BOSS := "p18_wrack_mother"
@@ -258,3 +260,18 @@ func test_the_zone_stays_inside_its_draw_load() -> void:
 	for problem in ZoneLoadReport.problems(LOAD_REPORT, LAYOUT):
 		assert_true(false, problem)
 	assert_true(FileAccess.file_exists(LOAD_REPORT), "the draw load was measured")
+
+
+func test_mobs_and_the_hero_stand_out() -> void:
+	## Measured with tools/world/levels/mob_contrast.gd (once more with --hero);
+	## re-run both after a rebuild.
+	var zone := _load_zone()
+	for problem in MobContrastReport.problems(MOB_REPORT, zone):
+		assert_true(false, problem)
+	for problem in MobContrastReport.hero_problems(HERO_REPORT, zone):
+		assert_true(false, "hero at " + problem)
+	# Between the packs too: every ten metres of the 316 m way.
+	for problem in MobContrastReport.way_problems(HERO_REPORT, 32):
+		assert_true(false, "hero at " + problem)
+	assert_true(FileAccess.file_exists(HERO_REPORT), "the hero was measured")
+	zone.free()

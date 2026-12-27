@@ -18,6 +18,21 @@ static func walk(map: RID, from: Vector3, to: Vector3) -> float:
 	return length
 
 
+static func stations(map: RID, from: Vector3, to: Vector3, step: float) -> PackedVector3Array:
+	## Points every `step` metres along the walk, the start and the end among them.
+	var path := NavigationServer3D.map_get_path(map, from, to, true)
+	var out := PackedVector3Array()
+	var gone := 0.0
+	for i in range(path.size() - 1):
+		var leg := path[i].distance_to(path[i + 1])
+		while out.size() * step < gone + leg:
+			out.append(path[i].move_toward(path[i + 1], out.size() * step - gone))
+		gone += leg
+	if path.size() > 1:
+		out.append(path[path.size() - 1])
+	return out
+
+
 static func deepest_dead_end(zone: Node3D, map: RID, from: Vector3, to: Vector3) -> Array:
 	## Every scrap of walkable ground, with or without a pack on it, so an empty
 	## side branch is caught as well: [metres off the route, where].

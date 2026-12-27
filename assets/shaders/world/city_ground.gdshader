@@ -2,10 +2,11 @@ shader_type spatial;
 // Emberfall city ground (World & Levels, Act 4). Like zone_terrain: the level
 // generator bakes the base colour (winter grass, trodden road, ash, rubble) into
 // the vertex colour and wetness into the vertex alpha. UV2.x says how paved the
-// ground is (0 earth, 1 setts) and UV2.y how scorched it is, or, below 0, how thick
-// pale ash lies on it (under the fights, so dark mobs stand out). Setts are worn and
-// rounded with dark joints; rain stands in the hollows between them and mirrors
-// the fires (city_mirror.gdshader, the pass drawn over this one). Round the fallen star the ground is split by cold, glowing cracks.
+// ground is (0 earth, 1 setts, up to 2 the more feet have worn it) and UV2.y how
+// scorched it is, or, below 0, how thick pale ash lies on it (under the fights, so dark
+// mobs stand out). Setts are worn and rounded with dark joints; rain stands in the
+// hollows between them and mirrors the fires (city_mirror.gdshader, the pass drawn over
+// this one). Round the fallen star the ground is split by cold, glowing cracks.
 // Original work.
 
 #include "res://assets/shaders/world/city_wet.gdshaderinc"
@@ -26,6 +27,9 @@ uniform float puddle_level = 0.6;
 uniform vec2 flag_center = vec2(0.0, 0.0);
 uniform float flag_radius = 0.0;
 uniform vec2 flag_size = vec2(1.35, 0.9);
+// Limestone worn pale and smooth down the middle of the way, its joints full of grit:
+// a calm, light floor between darker verges, so the hero and the mobs stand out on it.
+uniform vec3 trodden_color : source_color = vec3(0.75, 0.725, 0.69);
 uniform vec3 ash_color : source_color = vec3(0.52, 0.49, 0.46);
 uniform vec3 star_color : source_color = vec3(0.5, 0.68, 1.0);
 uniform float star_energy = 1.25;
@@ -70,7 +74,9 @@ void fragment() {
 	float fine = fbm(p * detail_scale);
 	vec3 col = COLOR.rgb * (1.0 - breakup_strength + 2.0 * breakup_strength * big);
 	col *= 0.86 + 0.28 * fine;
-	float paved = clamp(UV2.x + (big - 0.5) * 0.5, 0.0, 1.0);
+	float paved = clamp(min(UV2.x, 1.0) + (big - 0.5) * 0.5, 0.0, 1.0);
+	float trodden = clamp(UV2.x - 1.0, 0.0, 1.0);
+	trodden *= 0.8 + 0.4 * big;
 	// Courses of setts that wander a little, each row offset, each stone its own
 	// size and height.
 	vec2 q = (p + (vec2(noise(p * 0.5), noise(p * 0.5 + 23.0)) - 0.5) * 0.7) / sett_size;
@@ -106,7 +112,9 @@ void fragment() {
 	vec3 stone = mix(vec3(0.2, 0.185, 0.17), vec3(0.34, 0.31, 0.27), id * id);
 	stone = mix(stone, vec3(0.3, 0.235, 0.17), step(0.86, hash(cell + 9.0)) * 0.6);
 	stone *= 0.82 + 0.36 * fine;
-	vec3 setts = mix(stone, joint_color, joint);
+	vec3 worn = trodden_color * (0.84 + 0.22 * id) * (0.9 + 0.2 * fine);
+	stone = mix(stone, worn, clamp(trodden, 0.0, 1.0));
+	vec3 setts = mix(stone, mix(joint_color, trodden_color * 0.5, clamp(trodden, 0.0, 1.0)), joint);
 	// Missing setts show the earth below.
 	float missing = step(0.94, hash(cell + 17.0)) * step(0.45, big);
 	missing *= 1.0 - smoothstep(0.78, 0.94, edge);  // its neighbours keep their own edges
@@ -118,19 +126,23 @@ void fragment() {
 	col = mix(col, col * vec3(0.36, 0.33, 0.31), scorch);
 	// Ash trodden into the ground: it fills the joints and dulls every stone to one grey.
 	float ash = clamp(-UV2.y, 0.0, 1.0) * (0.72 + 0.5 * (big - 0.5) + 0.35 * (fine - 0.5));
-	col = mix(col, ash_color * (0.72 + 0.4 * fine + 0.25 * (1.0 - joint * paved)), clamp(ash, 0.0, 0.9));
+	// It never darkens ground that is paler already.
+	vec3 dust = mix(max(ash_color, COLOR.rgb), trodden_color, clamp(trodden, 0.0, 1.0));
+	col = mix(col, dust * (0.72 + 0.4 * fine + 0.25 * (1.0 - joint * paved)), clamp(ash, 0.0, 0.9));
 	float wet = clamp(min(COLOR.a, 0.6) + (big - 0.5) * 0.25 + joint * paved * 0.25, 0.0, 1.0);
 	// Standing water in the street's hollows: dark and flat; the mirror pass over
 	// this one adds what it reflects.
 	vec2 water = standing_water(p, puddle_level, rained_on(UV2), COLOR.a, fine);
 	float puddle = water.x;
 	wet = max(wet, water.y * 0.8);
+	// The crown of the way drains first.
+	wet *= 1.0 - 0.6 * clamp(trodden, 0.0, 1.0);
 	col = mix(col, col * wet_tint * 0.7, wet * 0.6);
 	col = mix(col, vec3(0.03, 0.03, 0.034), puddle * 0.85);
 	vec2 slope = vec2(fine - 0.5, big - 0.5) * 0.35;
 	slope += paved * f * (0.35 + 0.9 * edge) * 0.55 * relief * (1.0 - joint);
 	slope += paved * (vec2(hash(cell + 2.0), hash(cell + 5.0)) - 0.5) * 0.22 * mix(1.0, 0.45, court);
-	slope *= 1.0 - puddle * 0.94;
+	slope *= (1.0 - puddle * 0.94) * (1.0 - 0.45 * clamp(trodden, 0.0, 1.0));
 	float glow = 0.0;
 	if (star_radii.x > 0.0) {
 		vec2 s = (p - star_center) / star_radii;
@@ -152,8 +164,8 @@ void fragment() {
 	}
 	ALBEDO = col;
 	EMISSION = star_color * glow * star_energy;
-	ROUGHNESS = mix(mix(mix(0.95, 0.72, paved * (1.0 - joint)), mix(0.72, 0.42, UV2.x), wet), 0.3, puddle);
-	SPECULAR = mix(0.2, mix(0.22, 0.4, UV2.x), max(wet, puddle));
+	ROUGHNESS = mix(mix(mix(0.95, 0.72, paved * (1.0 - joint)), mix(0.72, 0.42, min(UV2.x, 1.0)), wet), 0.3, puddle);
+	SPECULAR = mix(0.2, mix(0.22, 0.4, min(UV2.x, 1.0)), max(wet, puddle));
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(v_normal_w) + vec3(slope.x, 0.0, slope.y), 0.0)).xyz);
 }
 

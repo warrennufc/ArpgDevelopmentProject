@@ -24,3 +24,7 @@
 *.kra filter=lfs diff=lfs merge=lfs -text
 assets/textures/**/*.png filter=lfs diff=lfs merge=lfs -text
 assets/models/**/*.png filter=lfs diff=lfs merge=lfs -text
+
+# Audio through Git LFS too (game sounds, placeholders included)
+assets/audio/**/*.wav filter=lfs diff=lfs merge=lfs -text
+assets/audio/**/*.ogg filter=lfs diff=lfs merge=lfs -text

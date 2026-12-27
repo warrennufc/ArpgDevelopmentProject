@@ -8,4 +8,6 @@ kind = &"blink"
 display_name = "Blink"
 distance = 6.0
 cooldown = 3.0
+cooldown_buffer = 0.3
+pass_radius_max = 1.0
 

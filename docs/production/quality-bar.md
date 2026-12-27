@@ -63,7 +63,8 @@ Meet the bar for your department in the table below. Write in the PR body how yo
 - Every commit passes the security scan (`tools/ci/security_scan.py`, run by the pre-commit hook, `run_tests.sh` and the CI job **Security scan**). Every PR gets a security review against [security.md](security.md): QA's comment says **`Security review: pass`** or **`Security review: changes needed`**. No `QA sign-off: pass` without `Security review: pass`.
 - QA & Build reviews every PR against this page and the department bar. Then it leaves a comment that starts with **`QA sign-off: pass`** or **`QA sign-off: changes needed`**, followed by the reasons.
 - Gameplay and data PRs also need Design's spec check.
-- A PR is ready for M only after `QA sign-off: pass`. Until then the PR body says `QA sign-off: pending`. Fix every "changes needed" point before asking again.
+- `QA sign-off: pass` is the first gate, not the last: the PR then needs its director verdict(s) below before it is ready for M. Until QA passes, the PR body says `QA sign-off: pending`. Fix every "changes needed" point before asking again.
+- After QA's pass, the Game Director and/or Technical Director (by area, see [directors.md](directors.md)) leaves `<Director>: aligned` or `<Director>: changes needed`. Animation PRs need a verdict from **both** directors, checked against [director-animation-review.md](director-animation-review.md). The PR waits for M only after both QA's pass and the director verdict(s). **While the director agents are not running** (their scheduled tasks are switched off), QA's pass, with `Security review: pass`, is enough, and the PR body says `Director review: not running`.
 - Nobody merges except M. Agents never approve or merge, and never push to `main`.
 
 ### 6. No placeholder work shipped as done
@@ -83,6 +84,7 @@ Meet the bar for your department in the table below. Write in the PR body how yo
 | Design | Every spec has numbers, worked examples, acceptance criteria a tester can check, and references to M's decisions. Balance claims come with a table or simulation. New ideas are marked PROPOSED until M decides. |
 | Audio | Sounds are triggered by animation events within one frame. At least three variations per repeated sound. Loudness is normalised to the mix target. Sources are licensed and credited. |
 | QA & Build | Enforces this page and [security.md](security.md): one review comment per PR with a security line and a sign-off line, tests for every logic change, CI green. Never skips or weakens a test. Checks before/after evidence exists and matches the claim. |
+| Game Director, Technical Director | Every verdict names the principle, quality-bar line or M decision behind it. Direction notes carry references and numbers. They never pass work their own principles would reject, and never speak as a real person. |
 | Producer | Issues are small and match the priority order, each with a "done means" line taken from this page. The digest reports honest status, including what is still placeholder. |
 | Inspiration, Researcher | Concept art is checked against real-world reference and fixed where it reads as fake. Research notes cite sources and give a principle, never a copy. |
 | World & Levels, Story | On hold except for support work another department asks for. The same bar applies to that work. |
@@ -100,4 +102,5 @@ Add this to every PR (it is also in the PR template):
 - Placeholders: none | PLACEHOLDER: <what> (issue #)
 - Security review: pending
 - QA sign-off: pending
+- Director review: pending
 ```

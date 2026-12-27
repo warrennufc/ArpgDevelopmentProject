@@ -170,7 +170,10 @@ def main():
     rig.animation_data.action = None
     print(f"  {a.name}: {n} frames ({period:.2f} s, {loops} x {a.base}), sway {a.sway * 100:.1f} cm, {meta}")
     if a.clips:
-        clips = json.load(open(a.clips)) if os.path.exists(a.clips) else {}
+        clips = {}
+        if os.path.exists(a.clips):
+            with open(a.clips) as fh:
+                clips = json.load(fh)
         clips[a.name] = meta
         with open(a.clips, "w") as fh:
             json.dump(clips, fh, indent=1, sort_keys=True)

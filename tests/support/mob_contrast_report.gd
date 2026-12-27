@@ -8,10 +8,50 @@ extends RefCounted
 ## fights that QA could not read stepped by 1 to 2, the abbey's readable ones by 8 to 15.
 const MIN_STEP := 5.0
 const MIN_SHOWN := 0.45
+## The same for the player's own character (hero_contrast.json, written with --hero).
+## PROPOSED too, a first value for #214: he is one small figure, so he needs more.
+const HERO_MIN_STEP := 8.0
+const HERO_MIN_SHOWN := 0.6
 
 
 static func problems(report_path: String, zone: Node) -> Array[String]:
-	## What is wrong with the report for this loaded zone, or nothing.
+	## What is wrong with the mobs' report for this loaded zone, or nothing.
+	return _check(report_path, zone, false)
+
+
+static func hero_problems(report_path: String, zone: Node) -> Array[String]:
+	## The same for the hero, standing alone where each pack stands.
+	return _check(report_path, zone, true)
+
+
+static func way_problems(report_path: String, spots: int) -> Array[String]:
+	## The hero on the way through and before the open keepers, `spots` places or more.
+	if not FileAccess.file_exists(report_path):
+		return ["no hero contrast report at %s" % report_path]
+	var out: Array[String] = []
+	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(report_path))
+	if report.get("built_sha256", "") != ZoneLoadReport.built_sha256(report.get("zone", "")):
+		out.append("the zone was rebuilt since the hero report: re-run mob_contrast.gd --hero")
+	var way: Dictionary = report.get("way", {})
+	if way.size() < spots:
+		out.append("the hero was measured at %d of %d spots on the way" % [way.size(), spots])
+	for id in way:
+		out.append_array(_too_close(id, way[id], true))
+	return out
+
+
+static func _too_close(id: String, at: Dictionary, hero: bool) -> Array[String]:
+	var out: Array[String] = []
+	var step: float = absf(at["step"]) if hero else at["step"]
+	if step < (HERO_MIN_STEP if hero else MIN_STEP):
+		var who := "the hero" if hero else "the mobs"
+		out.append("%s: ground only %.1f lighter than %s" % [id, step, who])
+	if at["shown"] < (HERO_MIN_SHOWN if hero else MIN_SHOWN):
+		out.append("%s: %.0f%% of the outlines show" % [id, at["shown"] * 100.0])
+	return out
+
+
+static func _check(report_path: String, zone: Node, hero: bool) -> Array[String]:
 	if not FileAccess.file_exists(report_path):
 		return ["no mob contrast report at %s" % report_path]
 	var out: Array[String] = []
@@ -21,14 +61,11 @@ static func problems(report_path: String, zone: Node) -> Array[String]:
 	var packs: Dictionary = report.get("packs", {})
 	for marker in zone.get_node("Markers/Packs").get_children():
 		var id := String(marker.name)
-		if marker.get_meta("tier", "") == "ambusher":  # hides under water until it strikes
+		# An ambusher hides under water until it strikes; the hero fights it from the bank.
+		if marker.get_meta("tier", "") == "ambusher" and not hero:
 			continue
 		if not packs.has(id):
 			out.append("%s was not measured" % id)
 			continue
-		var at: Dictionary = packs[id]
-		if at["step"] < MIN_STEP:
-			out.append("%s: ground only %.1f lighter than the mobs" % [id, at["step"]])
-		if at["shown"] < MIN_SHOWN:
-			out.append("%s: %.0f%% of the outlines show" % [id, at["shown"] * 100.0])
+		out.append_array(_too_close(id, packs[id], hero))
 	return out

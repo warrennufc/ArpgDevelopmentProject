@@ -23,6 +23,9 @@ class Contact:
 	var start := 0.0
 	## Metres the stillest point of the sole moved over the ground, every tick.
 	var moves := PackedFloat32Array()
+	## How far the foot turned over the ground since it landed, in radians.
+	var spin := 0.0
+	var heading := NAN
 
 
 var contacts: Array[Contact] = []
@@ -39,6 +42,9 @@ var low_skims: Array[float] = [0.0, 0.0]
 ## hips, in radians. (A resting foot points outward by itself.)
 var most_foot_twist := 0.0
 var most_foot_twist_at := ""
+## Furthest a foot turned over the ground while it stood there, in radians.
+var most_spin := 0.0
+var most_spin_at := ""
 ## Lowest point of heel, ball or toes, metres (negative is below the floor).
 var lowest := 1.0
 ## Least knee bend and most ankle bend, radians.
@@ -219,6 +225,7 @@ func _measure_feet(delta: float, t: float) -> void:
 				_open[side].start = t
 				_landed = t
 			_open[side].moves.append(slowest)
+			_measure_spin(_open[side], points[1] - points[0], t)
 		else:
 			_close(side, delta)
 		_points[side] = points
@@ -246,6 +253,19 @@ func _measure_foot_twist(side: int, t: float) -> void:
 	if foot.mode == HeroFoot.Mode.PLANTED and twist > most_foot_twist:
 		most_foot_twist = twist
 		most_foot_twist_at = "%s foot at %.2f s" % [SIDE_NAMES[side], t]
+
+
+## along is from the heel to the ball. A foot up on its toes has no clear heading.
+func _measure_spin(contact: Contact, along: Vector3, t: float) -> void:
+	if LocomotionMath.flat(along).length() < along.length() * 0.7:
+		return
+	var heading := LocomotionMath.yaw_of(along)
+	if not is_nan(contact.heading):
+		contact.spin += absf(wrapf(heading - contact.heading, -PI, PI))
+	contact.heading = heading
+	if contact.spin > most_spin:
+		most_spin = contact.spin
+		most_spin_at = "%s foot at %.2f s" % [SIDE_NAMES[contact.side], t]
 
 
 func _close(side: int, delta := 1.0 / 60.0) -> void:

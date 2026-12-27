@@ -54,6 +54,8 @@ by `tests/unit/test_combat_sfx.gd`.
 | `whoosh_staff`, `cast_staff` / `staff_hum` | -18 / -23 | Combat |
 | `dodge_*` (leap land / starts / dash settle) | -17 / -18 / -22 | Combat |
 | `whoosh_*` (sparth / axe / targe / skean), `cast_wand`, `bow_release` | -17.5 / -18.5 / -19.5 / -20, -18.5, -18 | Combat |
+| `hero_man_death` / `_stagger` / `_flinch` | -16.5 / -17 / -18 | Combat |
+| `hero_man_strike`, `hero_man_dodge` | -20 | Combat |
 | `land_*`, `body_fall` | -19, -18 | World, Combat |
 | `foot_*_run` / `foot_*_walk` / `scuff_*` | -21 / -24 / -25 | World (3 dB down) |
 | `cloth_rags_burst` / `_run` / `_walk` | -25 / -33 / -36 | Combat |
@@ -62,13 +64,21 @@ by `tests/unit/test_combat_sfx.gd`.
 | `mob_*_fall` (uisce / crab) | -14.5 / -15.5 | Combat |
 | `mob_*_stagger`, `_flinch`, `_death`, `_burst` | -16 / -16.5 / -17 / -17 | Combat |
 | `mob_*_hurt` (crab / uisce) | -18 / -20 | Combat |
+| `mob_oarsman_blow` / `_death` / `_tell` | -14.5 / -16 / -16.5 | Combat |
+| `mob_oarsman_spot`, `_hurt` / `_miss` | -19 / -21 | Combat |
 | `mob_uisce_step_*` (hard / soft), `mob_uisce_gear` | -20 / -21, -28 | World |
 | `mob_crab_step_*` (hard / soft), `mob_crab_gear` | -25 / -26, -31 | World |
 
 Swings, hits and dodges vary by 1 dB per play instead of the house 2 dB, so chance
 never lifts a swing over a hit.
 
+The hero's own voice stays under what causes it: 2.5 dB or more under every hit and
+at least 3.5 dB under a creature's blow. An effort is over before its blow lands, so
+it never covers the hit.
+
 A creature's blow is the loudest thing it does and leads its own tell by 3.5 dB.
+The chaser is a small enemy, so its blow is 1.5 dB under theirs and leads its tell by
+2 dB; a miss is 6.5 dB under a blow, so the ear knows which it was.
 Its hurt sounds sit 4 to 6 dB under the hero's hit, because they always play on top
 of one. Crab steps are quiet one by one because about 17 land each second.
 

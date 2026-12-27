@@ -108,11 +108,15 @@ func _gather_events() -> void:
 		start += part.length
 
 
+## True from the moment a blink vanishes to its end. A slow frame can step right
+## over the hidden moment, but not over this.
+func has_vanished() -> bool:
+	return _teleports and _is_past(_events[&"vanish"], seconds)
+
+
 ## True between vanishing and appearing, when the body should not be drawn.
 func is_hidden() -> bool:
-	if not _teleports:
-		return false
-	return _is_past(_events[&"vanish"], seconds) and not _is_past(_events[&"appear"], seconds)
+	return has_vanished() and not _is_past(_events[&"appear"], seconds)
 
 
 func phase() -> float:
