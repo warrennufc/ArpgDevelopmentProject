@@ -141,7 +141,8 @@ though the roll is under budget (`tools/art/tests/test_deform_math.py`).
 
 ## Half-joint helper bones (no pinching)
 
-After the cloth bones come 6 helpers (94 bones in all): `LeftElbowHalf`,
+After the cloth bones come 12 helpers (100 bones in all). Six sit at the
+shoulders (next section). The other six are `LeftElbowHalf`,
 `LeftWristHalf`, `LeftKneeHalf` and the `Right` ones. Each sits on its joint,
 is parented to the upper bone (UpperArm, LowerArm, UpperLeg) and always turns
 half as far as the lower bone; every clip carries baked keys for them. Up to
@@ -154,24 +155,49 @@ of folding at one line.
   are missing and always re-bakes the keys, so it is safe to run twice.
 - Worn gear must carry the helper weights too, or a bracer, greave or sleeve
   will fold while the arm under it doesn't.
-- Godot needs no runtime code while only the AnimationPlayer moves the arms
-  and legs: the helpers are plain keyed bones. Anything that turns `LowerArm`,
-  `Hand` or `LowerLeg` at runtime after the AnimationPlayer (two-hand IK carry
-  #56, foot IK on slopes, look-at) must also set the matching `*Half` bone to
-  half that rotation, or the pinch comes back. Port `half_rotation` from
-  `tools/art/half_joint_math.py` (slerp from identity by 0.5, short way round).
-- PLACEHOLDER (#101): the helpers are a partial fix. Shoulder roll (UpperArm
-  roll up to 160 deg has no bone above to share it), collar pokes, sleeve
-  faceting, the knee pinch and the `bow_release` forearm passing through the
-  head are still open.
+- In Godot, add `JointHelpers` (`scripts/art/joint_helpers.gd`) under the
+  skeleton, after hits and hand IK and before `ClothRig`. It sets all 12 helpers
+  from the final pose, so blends, flinches, IK and clips with no helper keys
+  need nothing more. A body with the helper weights but without `JointHelpers`
+  (or baked keys) tears at the shoulders.
+- PLACEHOLDER (#101): still open are the back-of-knee fold, the `bow_release`
+  forearm passing through the hair, and the shoulder gaps listed below.
 - PLACEHOLDER (#109): the class gear kits don't carry the helpers or their
   weights yet. Until they do, a worn bracer, greave or sleeve can still fold.
+
+## Shoulder helper bones
+
+The arm swings up to 135 deg and rolls up to 165 deg against the collarbone in
+our clips. Three helpers per side sit on the shoulder joint, are parented to
+`Shoulder`, and split that turn into steps the skin can follow:
+
+| Bone (`Left`, `Right`) | Turns with the upper arm | Skin it carries |
+| --- | --- | --- |
+| `ShoulderHalf` | half the swing, no roll | between chest and arm |
+| `ArmUnrolled` | all the swing, no roll | top of the arm |
+| `ArmHalfRolled` | all the swing, half the roll | middle of the arm |
+| `UpperArm` | everything | elbow end |
+
+- `half_joints.py` adds the bones and hands the chest and `UpperArm` weights on
+  to them (maths and numbers in `tools/art/shoulder_math.py`), at most four
+  weights a vertex. It evens the weights out within 16 cm of the joint, moves
+  the inside of `Chest_` garments in by 6 mm there (not at hems), gives skin close under a
+  garment the garment's weights, and tucks that skin in by 6 mm.
+- Roll is measured from an arm hanging forward and a little out. The one
+  direction where roll has no meaning is then up behind the back.
+- The game and the art tools run the same maths, checked on the same cases:
+  `tests/data/shoulder_helper_cases.json`.
+- PLACEHOLDER (#101), new with the helpers: at the start of `sword_b_targe` and
+  `sword_b_heavy_targe`, where the clip rolls the left arm about 165 deg, a patch
+  of skin shows in the front of that armpit; the idle has a step of about 5 mm in
+  the outline of the left sleeve; tiny dark specks can show by the back of the
+  collar when an arm is raised.
 
 ## Checks before an item is done
 
 - Pose test with `render.py --pose fist_test` and `--pose hero`: no skin
   through the item at elbows, knees, shoulders, fingers.
-- `godot_check/check.gd` reports `missing=[]` for the 56 humanoid bones (the 32 cloth bones and 6 half-joint helpers show as extra).
+- `godot_check/check.gd` reports `missing=[]` for the 56 humanoid bones (the 32 cloth bones and 12 joint helpers show as extra).
 - `blender/deform_check.py` on the all-clips glb shows no new red (skin
   through the item) in the worst-frames sheet.
 - Exports to glb with the item skinned to the master skeleton (no new bones).

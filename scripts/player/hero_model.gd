@@ -52,8 +52,9 @@ func _ready() -> void:
 	add_child(_body)
 	PainterlyLook.apply(_body)
 	skeleton = _body.find_children("*", "Skeleton3D", true, false)[0]
-	# Hits first, so cloth swings with them.
+	# Hits first, so skin folds and cloth swings with them.
 	skeleton.add_child(reactions)
+	skeleton.add_child(JointHelpers.new())
 	skeleton.add_child(ClothRig.new())
 	animator.settings = SETTINGS
 	add_child(animator)

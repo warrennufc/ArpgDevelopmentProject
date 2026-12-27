@@ -15,6 +15,8 @@ extends SceneTree
 
 const PITCH := -35.264
 const YAW := 45.0
+## The game's own script: this folder is a project of its own, so it is read from outside it.
+var joint_helpers := ProjectSettings.globalize_path("res://").path_join("../../../scripts/art/joint_helpers.gd")
 
 var lanes: Array[Dictionary] = []
 
@@ -111,6 +113,7 @@ func _lane(lane: Dictionary) -> Dictionary:
 	holder.add_child(body)
 	var player := AnimationPlayer.new()
 	var skeleton: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0]
+	skeleton.add_child(load(joint_helpers).new())
 	skeleton.get_parent().add_child(player)
 	player.root_node = player.get_path_to(skeleton.get_parent())
 	var library := AnimationLibrary.new()
