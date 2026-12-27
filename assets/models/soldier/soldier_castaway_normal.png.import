@@ -2,20 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b6mab7qgnuvbu"
-path.bptc="res://.godot/imported/castaway_castaway_mr.png-6540893f15e798fd07b5e10c5da09d87.bptc.ctex"
+uid="uid://detxgrwbcv0lc"
+path.bptc="res://.godot/imported/soldier_castaway_normal.png-619ce49e1fd5d037af43d938fdc94251.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
-generator_parameters={
-"md5": "1af05104ceb6fbcfa11ceced4e6a461f"
-}
 
 [deps]
 
-source_file="res://assets/models/castaway/castaway_castaway_mr.png"
-dest_files=["res://.godot/imported/castaway_castaway_mr.png-6540893f15e798fd07b5e10c5da09d87.bptc.ctex"]
+source_file="res://assets/models/soldier/soldier_castaway_normal.png"
+dest_files=["res://.godot/imported/soldier_castaway_normal.png-619ce49e1fd5d037af43d938fdc94251.bptc.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

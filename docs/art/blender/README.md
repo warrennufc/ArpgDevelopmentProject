@@ -76,7 +76,27 @@ The hero file reaches both build scripts as `EMBER_HERO`. Its main keys:
   game's own light as well as a neutral one: grey that looked right up close went black under the dusk key.
 
 The finished heroes are `export/emberfall_soldier_merged.glb` (101k triangles) and
-`export/emberfall_shieldmaiden_merged.glb` (108k); the game doesn't load them yet.
+`export/emberfall_shieldmaiden_merged.glb` (108k). **The soldier is the hero in the game**:
+`assets/models/soldier/soldier.glb` is a copy of his export, and a test fails if the two differ. PLACEHOLDER
+(#249): the shieldmaiden is not in the game until the clips fit her skeleton.
+
+### Last step: no skin through the shirt
+
+`half_joints.py` leaves small patches of skin showing behind the armpits, the soldier's right one all the time he
+stood idle. `drop_showing_skin.py` finds them in the game's own poses and removes them; the cloth has an inside,
+so a fold that opens shows cloth.
+
+```
+godot --headless -s res://docs/art/godot_check/dump_poses.gd -- body=res://assets/models/soldier/soldier.glb out=/tmp/poses.bin \
+  clips=res://assets/animation/hero_locomotion.glb,res://assets/animation/hero_dodges.glb,res://assets/animation/hero_hits.glb
+python drop_showing_skin.py hero_merged.glb export/emberfall_soldier_merged.glb /tmp/poses.bin
+```
+
+It takes a few seconds and changes only the skin's triangle list. Run it again when clips are added. On the
+soldier (27 Dec, 160 of 237 poses) it removed 66 triangles: points of skin that show go from 12.0 a pose to
+6.2 (worst 26 to 11). What still counts sits beside skin that is meant to show, at the cuffs. It leaves the open
+collar alone: skin belongs there, and a hole there would show.
+Thin dark slits in the cloth itself stay behind the right armpit: PLACEHOLDER (#101).
 
 There is one skeleton per sex. The build stops if a bone's rest pose differs from
 `heroes/skeleton_rest.json` (male) or `heroes/skeleton_rest_female.json`, or if that file is missing. Only
@@ -188,8 +208,7 @@ also reads the inside of the shirt, which now sits 6 mm nearer the arm.
 
 At the game camera the difference is small; it shows close up and in the
 sleeve's outline. Board and films: project files `art/shoulder_helpers/`.
-After a new `emberfall_castaway.glb`, rebuild the merged one from it
-(`merge_kit.merge_skinned`) and copy that to `assets/models/castaway/castaway.glb`.
+After a new `emberfall_castaway.glb`, rebuild the merged one from it (`merge_kit.merge_skinned`).
 
 `deform_check.py --show clip:frame:Joint,...` renders chosen frames for
 before/after pairs.

@@ -1,7 +1,7 @@
 extends "res://tests/test_case.gd"
 ## The bones that keep skin whole at the joints, on the hero's own skeleton.
 
-const BODY := preload("res://assets/models/castaway/castaway.glb")
+const BODY := preload("res://assets/models/soldier/soldier.glb")
 const CASES := "res://tests/data/shoulder_helper_cases.json"
 const HELPERS: Array[String] = ["ShoulderHalf", "ArmUnrolled", "ArmHalfRolled"]
 
