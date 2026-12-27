@@ -74,9 +74,16 @@ def target(img):
 def bake(kind, img, **kw):
     """Bake every gear object into the shared image, one object at a time."""
     target(img)
+    # hair (a long tail above all) is left out of every other piece's bake: it swings, so the shade it
+    # cast at rest would stay painted on the shirt as a dark stripe wherever the tail goes (QA, PR 145)
+    hair = [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("Head_Hair")]
     for i, o in enumerate(gear):
+        for h in hair:
+            h.hide_render = h is not o and o not in hair
         activate([o])
         bpy.ops.object.bake(type=kind, use_clear=(i == 0), margin=12, **kw)
+    for h in hair:
+        h.hide_render = False
     a = np.empty(TEX * TEX * 4, dtype=np.float32)
     img.pixels.foreach_get(a)
     return a.reshape(TEX, TEX, 4)[..., :3]

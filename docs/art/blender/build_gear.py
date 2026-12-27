@@ -1228,7 +1228,10 @@ def castaway_hair():
         _loc, n2, _, _dist = skin_tree.find_nearest(p)
         n2 = n2 if n2 is not None else nrm
         r = p - Vector((0, cy + 0.01, h0.z + 0.45 * H))
-        t = Vector((p.x * 1.2, r.z, -r.y)).normalized()  # round the skull from front to back
+        # round the skull from front to back. Spreading sideways only over the front and top: behind the
+        # crown the two sides meet, else they part down the middle and show a pale stripe (QA, PR 145)
+        fw = min(1.0, max(0.0, (cy + 0.02 - p.y) / 0.05))
+        t = Vector((p.x * (1.2 * fw - 0.4 * (1 - fw)), r.z, -r.y)).normalized()
         side_w = min(1.0, max(0.0, (abs(p.x) - 0.025) / 0.055))  # the sides are brushed down and back
         t = t * (1 - side_w) + Vector((0, 0.55, -0.85)) * side_w
         t = t + Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * 0.22

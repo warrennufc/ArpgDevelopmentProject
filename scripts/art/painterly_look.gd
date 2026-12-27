@@ -58,6 +58,12 @@ const CROP_PARAMS := {
 	# greying hair has to stay grey under the dusk key: at the long hair's values it went black there
 	"value_scale": 0.52,
 	"shadow_floor": 0.52,
+	# short locks all run the same way over the shell-smoothed normals, so the highlight
+	# joined into one warm band across the back of the head (QA, PR 145): keep a faint,
+	# broken-up sheen only
+	"spec1_strength": 0.003,
+	"spec2_strength": 0.012,
+	"strand_jitter": 0.5,
 }
 const HEAD_BONE := "Head"
 const SKIN_PARAMS := {
