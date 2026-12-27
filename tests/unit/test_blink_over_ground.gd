@@ -114,6 +114,17 @@ func test_steep_ground_beside_the_way_costs_few_strides() -> void:
 	assert_almost_eq(path[-1].x, 6.0, 0.02)
 
 
+func test_only_enemies_it_could_be_pushed_past_are_looked_at() -> void:
+	# From and to metres at which he would stand in an enemy, nearest first.
+	var far := Vector2(58.0, 61.0)
+	var at_end := Vector2(5.0, 7.0)
+	var touching := Vector2(6.5, 9.0)
+	assert_almost_eq(DodgeRoom.longest_way(6.0, [far]), 6.0)
+	assert_almost_eq(DodgeRoom.longest_way(6.0, [at_end, far]), 7.0)
+	assert_almost_eq(DodgeRoom.longest_way(6.0, [at_end, touching, far]), 9.0)
+	assert_almost_eq(DodgeRoom.longest_way(6.0, [Vector2(1.0, 3.0)]), 6.0)
+
+
 func test_beside_a_crab_on_a_slope() -> void:
 	# The worked examples of spec 0006, up and down hill.
 	for degrees: float in [15.0, -15.0, 30.0]:

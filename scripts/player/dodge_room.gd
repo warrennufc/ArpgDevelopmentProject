@@ -85,11 +85,7 @@ func clear_distance(direction: Vector3, wanted: float, teleports: bool) -> float
 	if taken.is_empty():
 		return wanted
 	taken.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
-	var longest := wanted
-	for stretch in taken:
-		# Enemies further on than he could be pushed don't matter.
-		if stretch.x < longest:
-			longest = maxf(longest, stretch.y)
+	var longest := longest_way(wanted, taken)
 	var from := _hero.global_position
 	var path := PackedVector3Array([from, from + direction * longest])
 	var free := longest
@@ -123,6 +119,17 @@ func clear_distance(direction: Vector3, wanted: float, teleports: bool) -> float
 		if stretch.x > best and stretch.x < end and _is_good_spot(stretch.x, path, taken):
 			best = stretch.x
 	return best
+
+
+## The most metres a dodge can grow to: past the enemies at its end and any that
+## touch those. Ones further on don't matter, and looking that far costs time.
+## The stretches come nearest first.
+static func longest_way(wanted: float, taken: Array[Vector2]) -> float:
+	var longest := wanted
+	for stretch in taken:
+		if stretch.x < longest:
+			longest = maxf(longest, stretch.y)
+	return longest
 
 
 ## Where a Blink of this many metres puts the hero: straight on over the ground,
