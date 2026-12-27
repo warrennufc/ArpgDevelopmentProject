@@ -82,7 +82,11 @@ func _show_hit(from: Vector3, heavy: bool) -> void:
 	# A blow only rocks the whole body when no key would be answered late.
 	if heavy and _player.is_idle():
 		reactions.react(_player.global_transform, from, HitReactions.Weight.HEAVY)
-	elif _since_flinch >= flinch_gap:
+		return
+	if heavy:
+		# The body shows less now, so the ear must tell it was a big one (Design).
+		_player.model.voice.cry(&"stagger")
+	if _since_flinch >= flinch_gap:
 		_since_flinch = 0.0
 		reactions.react(_player.global_transform, from, HitReactions.Weight.LIGHT)
 

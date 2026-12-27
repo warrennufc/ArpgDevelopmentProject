@@ -17,9 +17,10 @@ const RANK: Array[StringName] = [&"strike", &"dodge", &"flinch", &"stagger", &"d
 ## every third swing is heard. Two staggers close together share one cry, which
 ## would stutter if it began again. A death is never left out.
 const REST := {&"strike": 2.2, &"dodge": 1.2, &"flinch": 1.6, &"stagger": 0.7}
-## Dodges with a voice. Blink has none: the hero is not there to be heard, and
-## the ember crack must stay clean, so it also ends a cry still sounding.
-const VOICED_DODGES: Array[StringName] = [&"leap", &"dash"]
+## The Leap is a heave, so it has a voice. A Dash slips away with a swish of cloth
+## (Design, #17): it only cuts the effort of the swing it cancels. A Blink cuts
+## every cry: the hero is not there to be heard, and its crack must stay clean.
+const VOICED_DODGE := &"leap"
 ## Height of the mouth over the feet.
 const MOUTH := Vector3(0.0, 1.6, 0.0)
 
@@ -91,9 +92,11 @@ func _close() -> void:
 func _on_event(event: StringName, clip: StringName, _time: float, _late: float) -> void:
 	var dodge := AnimationSoundBridge.dodge_of(clip)
 	if dodge != &"":
-		if event == &"dodge" and dodge in VOICED_DODGES:
+		if event != &"dodge":
+			return
+		if dodge == VOICED_DODGE:
 			cry(&"dodge")
-		elif event == &"dodge":
+		elif dodge == &"blink" or _now == &"strike":
 			_close()
 	elif event == &"effort":
 		cry(&"strike")

@@ -158,9 +158,9 @@ kill layers still add.
 | Cry | Fired by | Rests at least (PROPOSED) |
 |---|---|---|
 | `strike` | `effort` in an attack clip | 2.2 s, so about every third axe swing |
-| `dodge` | `dodge` of Leap and Dash. A Blink has no cry and ends one still sounding | 1.2 s |
+| `dodge` | `dodge` of Leap. A Dash is silent (Design, #17) and ends only the grunt of the swing it cancels; a Blink is silent and ends every cry | 1.2 s |
 | `flinch` | `effort` of a flinch, so only hits that show | 1.6 s |
-| `stagger` | `effort` of a stagger | 0.7 s |
+| `stagger` | `effort` of a stagger. A heavy blow taken while moving or swinging shows less, so it cries on the tick of the damage | 0.7 s |
 | `death` | `effort` of a death | never left out |
 
 The list runs from weakest to strongest. A stronger or equal cry cuts the one
@@ -228,8 +228,7 @@ with the game's own mix and prints how late each sound started after its marker.
 - No marker comes from Animation yet (#120); all are measured. Steps inside
   attacks are the least certain, because those clips hover and slide (#73).
 - `breath` and `grip` have no recordings, so they are silent.
-- The heroine has no voice yet. A heavy blow taken while moving or swinging shows as
-  a flinch, or as nothing, and the voice follows what shows.
+- The heroine has no voice yet.
 - Creatures: one loudness for walk and gallop, and no idle or first-sight sounds.
   The melee chasers are still silent (#74).
 - Godot fades a 3D voice in over its first 10 ms or so, which takes 2 to 6 dB off
