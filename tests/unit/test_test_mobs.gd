@@ -53,7 +53,6 @@ func test_chaser_walks_to_player_and_hits_them() -> void:
 	var player := _spawn(PLAYER, Vector3(0, 0, 0)) as Player
 	player.set_physics_process(false)
 	var chaser := _spawn(CHASER, Vector3(6, 0, 0)) as MeleeChaser
-	chaser.windup_time = 0.1
 	chaser.brain.windup_time = 0.1
 	var start_life := player.health.life
 	for i in ticks_for(2.5):

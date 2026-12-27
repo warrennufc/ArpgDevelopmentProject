@@ -5,15 +5,18 @@ extends RefCounted
 ## Idle until the target comes within aggro range, then chase, stop in reach,
 ## telegraph a wind-up, strike once on the contact moment, recover and repeat.
 ## A wind-up holds its ground: a hit only makes it flinch outside one, and only a
-## stagger breaks it off (PROPOSED for spec 0002, PR 42).
+## stagger breaks it off (spec 0002).
 ## The node that owns the brain moves the body and applies damage; the brain
-## only says what to do. Numbers are placeholders until the test mobs spec (#6).
+## only says what to do.
 
 ## Emitted on the wind-up's last frame: the owner checks reach and deals damage.
 signal strike
 signal state_changed(state: State)
 
 enum State { IDLE, CHASE, WINDUP, RECOVER, FLINCH, DEAD }
+
+## Keeps rounding from adding a tick to a time that is a whole number of them.
+const EPSILON := 0.000001
 
 ## Distance at which an idle chaser notices the target, in metres.
 var aggro_range: float = 12.0
@@ -23,41 +26,50 @@ var attack_range: float = 1.6
 var windup_time: float = 0.6
 ## Seconds after a strike before it can move or attack again.
 var recover_time: float = 0.8
+## Least seconds from a strike to the next wind-up, also when a hit cuts the
+## recovery short. It may walk meanwhile (spec 0007, rule 4). 0 for no such wait.
+var rest_time: float = 0.0
 ## Seconds a hit stuns it for.
 var flinch_time: float = 0.25
 
 var state: State = State.IDLE
 var _timer: float = 0.0
+var _rest_left: float = 0.0
+var _in_reach := false
 
 
 ## Advances the brain by delta seconds given the target's distance (INF for
 ## no target). Returns the state after the step.
 func step(delta: float, distance: float) -> State:
+	_rest_left = maxf(_rest_left - delta, 0.0)
+	_in_reach = distance <= attack_range
 	match state:
 		State.IDLE:
 			if distance <= aggro_range:
 				_enter(State.CHASE)
 		State.CHASE:
-			if distance <= attack_range:
-				_enter(State.WINDUP)
+			if _in_reach:
+				if _rest_left <= EPSILON:
+					_enter(State.WINDUP)
 			elif distance == INF:
 				# Nobody left to chase: the target died or is gone.
 				_enter(State.IDLE)
 		State.WINDUP:
 			_timer -= delta
-			if _timer <= 0.0:
+			if _timer <= EPSILON:
+				_rest_left = rest_time
 				strike.emit()
 				_enter(State.RECOVER)
 		State.RECOVER, State.FLINCH:
 			_timer -= delta
-			if _timer <= 0.0:
+			if _timer <= EPSILON:
 				_enter(State.CHASE if distance <= aggro_range else State.IDLE)
 	return state
 
 
 ## True while the owner should walk toward the target.
 func wants_to_move() -> bool:
-	return state == State.CHASE
+	return state == State.CHASE and not _in_reach
 
 
 ## How much of the wind-up has gone by, 0 to 1; 0 outside a wind-up.
@@ -82,6 +94,12 @@ func flinch() -> void:
 func stagger() -> void:
 	if state != State.DEAD:
 		_enter(State.FLINCH)
+
+
+## Drops everything: whoever it was after is dead.
+func calm_down() -> void:
+	if state != State.DEAD:
+		_enter(State.IDLE)
 
 
 func die() -> void:
