@@ -69,6 +69,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if delta <= 0.0:
+		# The game's clock is stopped, and a step over no time has no speed.
+		return
 	if target == null or not is_instance_valid(target):
 		target = get_tree().get_first_node_in_group(target_group) as Node3D
 	var distance := distance_to_living(self, target)

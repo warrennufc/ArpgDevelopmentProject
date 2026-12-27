@@ -89,6 +89,9 @@ func _notification(what: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if delta <= 0.0:
+		# The game's clock is stopped, and a step over no time has no speed.
+		return
 	dodge.advance(delta)
 	vitals.advance(delta)
 	wish_velocity = Vector3.ZERO

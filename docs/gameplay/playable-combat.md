@@ -24,6 +24,7 @@ Rules worth knowing before changing anything:
 - **A dodge never drags an enemy or ends inside one** (PROPOSED, spec 0006). The hero and the enemy both ignore each other, through `DodgeRoom`; if only one does, the other is carried along. They are solid again once they stand apart. Release them before the hero moves: enemies still see last tick's place.
 - **An early Space is kept** for the last 0.3 s of the cooldown and aims on the tick it fires. `PlayerDodge.refused` says an earlier one was dropped.
 - **What you see is what hits.** A ring's blow lands on whoever stands inside it on the contact tick; the hero faces the locked aim until the swing lands.
+- **A stopped clock** (`Engine.time_scale` at 0) still sends ticks, each 0 s long. A mover that divides by `delta` or counts ticks must skip them, or its body is lost for good (`test_stopped_clock.gd`).
 - **Tests** use `tests/support/combat_stage.gd`: the real player on real ticks at 60 or 120 Hz. Press keys after `await stage.ticks(n)`; the next tick reads them.
 
 ## PLACEHOLDER
