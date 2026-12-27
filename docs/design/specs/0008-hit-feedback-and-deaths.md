@@ -74,8 +74,10 @@ On `main` at 9b3676a, in the playable fight.
 
 - **The first row that fits, from the top, is the one shown.** So a blocked slam is "blocked", although 30% of it still gets through, and a slam the Barrier only partly stops is "big". A hit halved by the Leap is judged on what it cost.
 - **Heavy counts as big whatever it costs.** The crab's slam costs a level 15 Warrior 28 of 210 life, 13%, because Armor works against it. The 15% line alone would call the biggest blow in the act small.
-- **What the pauses hold back.** *Edge:* at most one new pulse every 0.34 s, so never more than three in any second; each lasts 0.15 s. *Flinch:* at least 0.8 s apart. *Cries:* the voice's own rests ([combat-sound-events.md](../../audio/combat-sound-events.md)). **Never held back:** the attacker's own blow sound on the contact tick, the kick, and a stagger. So every blow that lands is heard.
-- **A big hit is never hidden by a small one.** If a small pulse is lit, it jumps to 0.55 at once and runs its 0.15 s from there. If it has gone out but the 0.34 s aren't over, the big pulse starts on the first tick that is allowed.
+- **What the pauses hold back.** *Edge:* see the next rule. *Flinch:* at least 0.8 s apart. *Cries:* the voice's own rests ([combat-sound-events.md](../../audio/combat-sound-events.md)). **Never held back:** the attacker's own blow sound on the contact tick, the kick, and a stagger. So every blow that lands is heard.
+- **The edge lights up at most three times in any 1 s, whatever the hits.** Every time it jumps up counts, in either colour, also when a pulse that is still fading jumps to a bigger one. A pulse fades over 0.15 s.
+  - *Small hits* (and a full Barrier) start a pulse only if the last one began at least 0.34 s ago and fewer than **two** began in the last second. Otherwise the edge skips them. This keeps the third place free for a big hit.
+  - *Big hits* (and the killing blow) don't wait for the 0.34 s: the edge goes to 0.55 at once, even if a small pulse is lit. If a big pulse is already lit, it answers this one too. If three have begun in the last second, the pulse starts on the first tick that has room, and one pulse answers every big hit that was waiting.
 - **During his own wind-up** a flinch moves only the neck and head, so the axe stays on the arc that deals the damage.
 - **A blow never pushes a hero who is doing something.** The stagger's own steps already carry an idle hero 0.55 to 0.75 m; a push in the middle of a swing or dodge would move the blow the player has just aimed.
 
@@ -107,7 +109,7 @@ On `main` at 9b3676a, in the playable fight.
 
 ## Numbers
 
-All in the data file; the ones people ask for are above. Three needed evidence.
+All in the data file; the ones people ask for are above. Four needed evidence.
 
 **Flash strength.** The white layer over a chaser, a crab and an Each-uisce, brightness of the body before and during (0 to 1, linear light). Picture: project files, `design/hit_feedback/flash_strength.jpg`.
 
@@ -131,6 +133,16 @@ All in the data file; the ones people ask for are above. Three needed evidence.
 | Bruiser | any | 0 | 9 to 71% |
 
 So from level 30 the approved rule bursts about 1 chaser in 20 and never a bruiser, because life grows faster than the size of one blow. Adding the core skill gives the choice to the player: save your big button for the finish and the body comes apart. Swarmers burst often either way, which is what makes a crowd feel thin. The other cure, a lower limit (30%), gives 9 to 59% at level 30 by itself, but it rewards luck instead of a choice. The Mage's 0% in the slower case is his opening Fireball never being the last hit.
+
+**Does a big hit show at once?** Seven chasers around a hero who stands still, 100 fights of a minute for each share of big hits. A chaser alone gives only small hits; bruisers bring the big ones. Every rule below keeps to three a second. Script: project files, `design/hit_feedback/red_big_hits.py`.
+
+| Big hits | Always wait 0.34 s | Three a second, first come first served | **Third place kept for big hits (chosen)** |
+| --- | --- | --- | --- |
+| 10% | 50% at once | 91% | **97%** |
+| 25% | 50% | 84% | **92%** |
+| 50% | 49% | 73% | **81%** |
+
+The price is that 38% of small hits light the edge instead of 47% (at 10% big hits). The longest wait is 0.55 s, and only when three have just been shown. Sound, kick and stagger never wait.
 
 **The worst tick.** Seven enemies, all critically hit and overkilled by one axe swing: 4 × 74 + 3 × 37 = **407 pieces** (limit 420), one 6 px kick and 7 pools. At the attack-speed cap (a swing every 0.49 s), with every swing leaving a stain and one pack of seven dying, 26 marks lie on the ground against the limit of 30. A second pack inside those 8.8 s would pass it, and then the oldest mark goes first. Each lasts 8 s and fades in 0.8 s. The sprays of two swings never overlap.
 
@@ -177,7 +189,7 @@ What the status effects do (#22), the Low life heartbeat, boss deaths, final sou
 - A killed chaser's body never tilts back toward upright. 0.25 s after a Physical death its head is at least 0.3 m from where it was; from 0.6 s until it crumbles, every part of it is below 0.6 m. It blocks nobody from the killing tick on.
 - Overkill: a chaser with 1 life left and 80 maximum bursts from a 41 damage blow and not from a 40 one; it bursts from any core skill's own hit but not from that skill's Ignite; a living person never does.
 - Damage over time for 5 s: numbers only, no flash or flinch.
-- Seven chasers on a hero who stands still for 20 s: never more than 3 red pulses in any 1 s window. A small hit and then a big one 0.1 s later: the edge reaches 0.55 on the big one's tick; 0.2 s later, 0.34 s after the first. Every landed blow plays the attacker's sound on its own tick.
+- Seven chasers on a hero who stands still for 20 s: never more than 3 red pulses in any 1 s window. A small hit and then a big one 0.1 s later: the edge reaches 0.55 on the big one's tick, and the same 0.2 s later. Small hits at 0 and 0.4 s, big ones at 0.5 and 0.7 s: the last pulse starts at 1.0 s, not before. The same twenty seconds with every fourth blow a slam: still never more than 3. Every landed blow plays the attacker's sound on its own tick.
 - A crab's slam that is not blocked, dodged or fully absorbed gives the big row at every level. Block, dodge chance and a full Barrier give their own rows and never the red edge, for a slam too.
 - Each row of "The other events" fires once per event, with its kick, on the tick the event starts. An axe crit that also Shatters shows one 8 px kick and one event spray.
 - Gore Off and Reduced flashing: the same damage, numbers and ticks as Full.

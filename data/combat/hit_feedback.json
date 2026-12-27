@@ -38,7 +38,9 @@
     "big_from_max_life_share": 0.15,
     "heavy_is_always_big": true,
     "flinch_gap_seconds": 0.8,
-    "edge_gap_seconds": 0.34
+    "edge_gap_seconds": 0.34,
+    "edge_pulses_per_second_max": 3,
+    "edge_pulses_per_second_small": 2
   },
   "roles": {
     "normal": {"push_share": 1.0, "light": "flinch", "medium": "flinch", "heavy": "flinch", "rock_degrees": 20, "rock_degrees_in_windup": 10},

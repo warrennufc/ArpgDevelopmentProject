@@ -148,11 +148,58 @@ func test_the_worst_fight_stays_inside_the_limits() -> void:
 
 
 ## Full-screen red more than three times in a second is a seizure risk (WCAG
-## 2.3.1). Seven chasers land up to seven blows a second.
+## 2.3.1). Seven chasers land up to seven blows a second, and a big hit may jump
+## over a small pulse, so every rise counts, not only the gap.
 func test_the_red_edge_never_strobes() -> void:
-	var gap: float = t["hero_hits"]["edge_gap_seconds"]
-	assert_true(ceili(1.0 / gap - 0.001) <= 3, "pulses that can start within one second")
-	assert_true(gap > t["hero_hits"]["big"]["edge_seconds"], "each pulse ends before the next")
+	var hits: Dictionary = t["hero_hits"]
+	assert_true(hits["edge_pulses_per_second_max"] <= 3.0, "three a second is the safe limit")
+	assert_true(hits["edge_pulses_per_second_small"] < hits["edge_pulses_per_second_max"])
+	assert_true(hits["edge_gap_seconds"] > hits["small"]["edge_seconds"], "pulses don't merge")
+	for ticks_apart: int in [18, 20, 27, 41]:
+		for big_every: int in [0, 1, 2, 3, 4, 10]:
+			var blows := {}
+			for i in 1200 / ticks_apart:
+				blows[i * ticks_apart] = big_every > 0 and i % big_every == big_every - 1
+			var rises := _edge_rises(blows)
+			for first: int in rises:
+				var near := rises.filter(
+					func(k: int) -> bool: return k >= first and k < first + 120
+				)
+				assert_true(near.size() <= 3, "%d rises, big every %d" % [near.size(), big_every])
+
+
+## The spec's own examples, in ticks of 1/120 s.
+func test_a_big_hit_shows_at_once_if_there_is_room() -> void:
+	assert_eq(_edge_rises({0: false, 12: true}), [0, 12], "jumps over a lit small pulse")
+	assert_eq(_edge_rises({0: false, 24: true}), [0, 24], "doesn't wait for the gap")
+	assert_eq(_edge_rises({0: true, 12: true}), [0], "a lit big pulse answers the next one")
+	assert_eq(_edge_rises({0: false, 48: false, 96: false}), [0, 48], "small hits leave room")
+	assert_eq(_edge_rises({0: false, 48: false, 60: true, 84: true}), [0, 48, 60, 120], "waits")
+
+
+## Rule 7 played with the table's numbers: the ticks on which the red edge jumps
+## up, at 120 Hz. `blows` maps a tick to whether that blow is a big hit.
+func _edge_rises(blows: Dictionary) -> Array:
+	var hits: Dictionary = t["hero_hits"]
+	var gap := ceili(hits["edge_gap_seconds"] * 120.0 - 0.001)
+	var lit := ceili(hits["big"]["edge_seconds"] * 120.0 - 0.001)
+	var rises := []
+	var last_was_big := false
+	var waiting := false
+	for tick: int in int(blows.keys().max()) + 121:
+		var recent := rises.filter(func(k: int) -> bool: return k > tick - 120).size()
+		var since: int = tick - rises[-1] if not rises.is_empty() else 1000
+		if blows.get(tick, false):
+			waiting = not (last_was_big and since < lit)
+		if waiting and recent < hits["edge_pulses_per_second_max"]:
+			rises.append(tick)
+			last_was_big = true
+			waiting = false
+		elif blows.has(tick) and not blows[tick] and not waiting:
+			if since >= gap and recent < hits["edge_pulses_per_second_small"]:
+				rises.append(tick)
+				last_was_big = false
+	return rises
 
 
 func test_the_gentle_settings_really_are_gentler() -> void:
