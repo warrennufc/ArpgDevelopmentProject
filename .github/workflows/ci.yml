@@ -14,7 +14,25 @@ env:
   # Bump this (and config/features in project.godot) to upgrade the engine.
   GODOT_VERSION: "4.8"
 
+# The workflow token only needs to read the code.
+permissions:
+  contents: read
+
 jobs:
+  security:
+    name: Security scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Test the scanner
+        run: python3 -m unittest tools/ci/test_security_scan.py
+      - name: Scan every tracked file
+        run: python3 tools/ci/security_scan.py
+
   lint:
     name: Lint GDScript
     runs-on: ubuntu-latest
@@ -47,8 +65,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Install pytest
-        run: pip install pytest
+      - name: Install pytest and numpy
+        run: pip install pytest numpy
       - name: pytest
         run: python -m pytest -q tools/animation/tests
 
@@ -61,9 +79,11 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install test deps
-        run: pip install numpy pytest
+        run: pip install numpy pytest pillow
       - name: pytest tools/art
         run: pytest -q tools/art
+      - name: Zone layout checks (one way through)
+        run: python3 -m unittest tools/world/levels/test_zone_plan.py
 
   test:
     name: Import, unit tests and smoke run (headless)

@@ -98,7 +98,7 @@ func take_hit(amount: float, from_position: Vector3, heavy := false) -> void:
 		return
 	if creature.take_hit(amount, heavy, from_position) == HitRules.Reaction.STAGGER:
 		_ring.hide()
-		brain.flinch()
+		brain.stagger()
 
 
 func _faces_target() -> bool:

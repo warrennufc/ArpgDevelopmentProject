@@ -27,6 +27,7 @@ func _run_all() -> void:
 	var passed := 0
 	var run_errors := 0
 	for path in _find_test_files(_test_dir()):
+		# security-ok: gd-dynamic-load test files under res://tests (CI --test-dir fixtures)
 		var script: GDScript = load(path)
 		# A script with a parse error loads as a broken, non-null GDScript.
 		if script == null or not script.can_instantiate():

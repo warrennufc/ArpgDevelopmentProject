@@ -22,6 +22,7 @@ var player: Player
 var camera := Camera3D.new()
 var hz := 120
 var _was_hz := Engine.physics_ticks_per_second
+var _was_scale := Engine.time_scale
 
 
 static func create(tree: SceneTree, scheme: Player.ControlScheme, ticks: int) -> CombatStage:
@@ -62,6 +63,13 @@ func settle() -> void:
 func ticks(count: int) -> void:
 	for i in count:
 		await ticked
+
+
+## Plays long fights this many times faster. More ticks a second and a faster clock
+## cancel out, so every tick is still exactly 1/hz s long.
+func hurry(times: int) -> void:
+	Engine.physics_ticks_per_second = hz * times
+	Engine.time_scale = times
 
 
 func seconds(time: float) -> void:
@@ -113,3 +121,4 @@ func _exit_tree() -> void:
 	for action in ACTIONS:
 		Input.action_release(action)
 	Engine.physics_ticks_per_second = _was_hz
+	Engine.time_scale = _was_scale
