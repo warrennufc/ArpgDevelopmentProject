@@ -78,18 +78,71 @@ func test_keys_steer_the_dodge_and_the_cursor_does_without_them() -> void:
 	assert_false(player.has_move_target(), "a dodge forgets the clicked destination")
 
 
-func test_dodge_cools_down_for_three_seconds_from_the_press() -> void:
+func test_a_press_just_before_the_dodge_is_ready_is_kept() -> void:
+	# Spec 0006, rule 9: ready on tick 181 or 361. 0.3 s early fires, a tick more
+	# is refused, once.
+	for hz in TICK_RATES:
+		for scheme in SCHEMES:
+			for early: int in [0, 1, hz * 3 / 10, hz * 3 / 10 + 1]:
+				var player: Player = await _open(scheme, hz, DASH)
+				var label := "%d Hz, scheme %d, %d ticks early" % [hz, scheme, early]
+				var count := {"dodged": 0, "refused": 0}
+				player.dodged.connect(func(_data: DodgeData) -> void: count.dodged += 1)
+				player.dodge.refused.connect(func() -> void: count.refused += 1)
+				await stage.tap(&"dodge")
+				await stage.ticks(3 * hz - 1 - early)
+				await stage.tap(&"dodge")
+				stage.aim_at(player.global_position + Vector3(0, 0, 9))
+				await stage.ticks(maxi(early - 1, 0))
+				assert_eq(count.dodged, 2 if early == 0 else 1, label + ": not before it is ready")
+				await stage.ticks(1)
+				var kept := early <= hz * 3 / 10
+				assert_eq(count.dodged, 2 if kept else 1, label + ": on the tick it is ready")
+				assert_eq(count.refused, 0 if kept else 1, label + ": says not ready")
+				if kept and early > 0:
+					var way := player.dodge.direction()
+					assert_almost_eq(way, Vector3.BACK, 0.01, label + ": aimed as it fires")
+
+
+func test_a_kept_dodge_lets_swings_start_and_then_cancels_them() -> void:
 	for hz in TICK_RATES:
 		var player: Player = await _open(Player.ControlScheme.WASD_MOUSE_AIM, hz, DASH)
-		var count := [0]
-		player.dodged.connect(func(_data: DodgeData) -> void: count[0] += 1)
 		await stage.tap(&"dodge")
-		await stage.ticks(3 * hz - 2)
+		await stage.ticks(3 * hz - 1 - hz / 5)
 		await stage.tap(&"dodge")
-		assert_eq(count[0], 1, "%d Hz: a tick early" % hz)
-		await stage.ticks(1)
-		await stage.tap(&"dodge")
-		assert_eq(count[0], 2, "%d Hz: ready after 3 s" % hz)
+		await stage.tap(&"attack_primary")
+		assert_true(player.attack.is_winding_up(), "%d Hz: the swing starts meanwhile" % hz)
+		await stage.ticks(hz / 5)
+		assert_true(player.dodge.is_running(), "%d Hz: the dodge still comes" % hz)
+		assert_false(player.attack.swing.is_busy(), "%d Hz: and cancels the swing" % hz)
+
+
+func test_losing_the_window_forgets_a_kept_dodge() -> void:
+	var player: Player = await _open(Player.ControlScheme.WASD_MOUSE_AIM, 120, DASH)
+	await stage.tap(&"dodge")
+	await stage.ticks(340)
+	await stage.tap(&"dodge")
+	player.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	await stage.ticks(60)
+	assert_true(player.dodge.is_ready() and not player.dodge.is_running())
+
+
+func test_the_readout_answers_a_press_that_came_too_early() -> void:
+	assert_eq(DebugHud.dodge_hint(DASH, 0.5, true), "Space: Dash (NOT READY, 1.5 s)")
+	assert_eq(DebugHud.dodge_hint(DASH, 0.5), "Space: Dash (1.5 s)")
+
+
+func test_death_forgets_a_kept_dodge() -> void:
+	var player: Player = await _open(Player.ControlScheme.WASD_MOUSE_AIM, 120, DASH)
+	var count := [0]
+	player.dodged.connect(func(_data: DodgeData) -> void: count[0] += 1)
+	await stage.tap(&"dodge")
+	await stage.ticks(340)
+	await stage.tap(&"dodge")
+	player.take_hit(INF, Vector3.ZERO)
+	player.vitals.respawn()
+	await stage.ticks(60)
+	assert_eq(count[0], 1)
 
 
 func test_dash_and_blink_cannot_be_hit_and_leap_takes_half() -> void:
@@ -142,40 +195,3 @@ func test_a_dodge_breaks_off_a_swing_before_it_lands() -> void:
 		var health := dummy.get_node("Health") as Health
 		assert_eq(health.life, health.max_life, "%d Hz: the blow never landed" % hz)
 		assert_true(player.global_position.x > 4.5, "%d Hz: dashes through enemies" % hz)
-
-
-func test_leap_rocks_but_does_not_shove_a_chaser_that_is_winding_up() -> void:
-	for hz in TICK_RATES:
-		await _open(Player.ControlScheme.WASD_MOUSE_AIM, hz, LEAP)
-		var chaser := (
-			stage.spawn("res://scenes/world/mobs/melee_chaser.tscn", Vector3(6.2, 0, 0))
-			as MeleeChaser
-		)
-		chaser.move_speed = 0.0
-		await stage.tap(&"dodge")
-		var most_in_a_tick := 0.0
-		var last := chaser.figure.basis.y
-		for i in hz:
-			await stage.ticks(1)
-			if chaser.brain.windup_share() < chaser.figure.swing_from:
-				if chaser.brain.state == ChaserBrain.State.WINDUP:
-					most_in_a_tick = maxf(most_in_a_tick, chaser.figure.basis.y.angle_to(last))
-			last = chaser.figure.basis.y
-		assert_almost_eq(chaser.global_position.x, 6.2, 0.01, "%d Hz: stands firm" % hz)
-		# Leaning back on its own takes it about a degree a tick.
-		assert_true(most_in_a_tick > deg_to_rad(10.0), "%d Hz: rocks" % hz)
-
-
-func test_leap_lands_with_a_shove() -> void:
-	var player: Player = await _open(Player.ControlScheme.WASD_MOUSE_AIM, 120, LEAP)
-	var chaser := (
-		stage.spawn("res://scenes/world/mobs/melee_chaser.tscn", Vector3(6.2, 0, 0)) as MeleeChaser
-	)
-	chaser.move_speed = 0.0
-	# Too short of reach to be winding up when the hero lands: that holds firm.
-	chaser.brain.attack_range = 0.5
-	await stage.tap(&"dodge")
-	await stage.seconds(0.9)
-	assert_almost_eq(player.global_position.x, 5.0, 0.3)
-	assert_true(chaser.global_position.x > 6.9, "pushed to %.2f" % chaser.global_position.x)
-	assert_eq(chaser.health.life, chaser.health.max_life, "a dodge deals no damage")

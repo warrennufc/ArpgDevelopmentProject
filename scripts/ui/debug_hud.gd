@@ -3,7 +3,12 @@ extends CanvasLayer
 ## Temporary on-screen readout for the prototype: controls and life.
 ## Replace with the real HUD once the Gameplay department builds it.
 
+## Seconds the dodge line shows that a press came too early (spec 0006, rule 9).
+## PLACEHOLDER: the cooldown icon's flash and dull click come with the real HUD.
+const REFUSED_SECONDS := 0.35
+
 var _label: Label
+var _refused_left := 0.0
 var _player: Player
 
 
@@ -13,6 +18,8 @@ func _ready() -> void:
 	_label.add_theme_font_size_override("font_size", 18)
 	add_child(_label)
 	_player = get_tree().get_first_node_in_group("player") as Player
+	if _player:
+		_player.dodge.refused.connect(func() -> void: _refused_left = REFUSED_SECONDS)
 
 
 ## The controls line for the active scheme; both schemes are first-class.
@@ -22,18 +29,22 @@ static func controls_hint(scheme: Player.ControlScheme) -> String:
 	return "WASD / arrows: move (hero faces the cursor). Left click or hold: attack"
 
 
-static func dodge_hint(dodge: DodgeData, cooldown_share: float) -> String:
+static func dodge_hint(dodge: DodgeData, cooldown_share: float, refused := false) -> String:
 	var state := "ready"
 	if cooldown_share > 0.0:
 		state = "%.1f s" % (cooldown_share * dodge.cooldown)
+		if refused:
+			state = "NOT READY, " + state
 	return "Space: %s (%s)" % [dodge.display_name, state]
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_refused_left -= delta
 	var scheme := _player.control_scheme if _player else Player.ControlScheme.WASD_MOUSE_AIM
 	var lines := PackedStringArray([controls_hint(scheme)])
 	if _player:
-		lines.append(dodge_hint(_player.dodge_data, _player.dodge.cooldown_share()))
+		var share := _player.dodge.cooldown_share()
+		lines.append(dodge_hint(_player.dodge_data, share, _refused_left > 0.0))
 	if _player and _player.health:
 		lines.append("Life %d / %d" % [_player.health.life, _player.health.max_life])
 	var breath := _player.get_node_or_null("BreathEmitter") as BreathEmitter if _player else null
