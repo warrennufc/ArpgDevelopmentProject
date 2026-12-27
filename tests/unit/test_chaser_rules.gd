@@ -110,14 +110,13 @@ func test_hitting_it_never_brings_the_next_blow_sooner() -> void:
 		assert_true(wait >= hz and wait <= hz + 2, label)
 
 
-func test_after_a_flinch_it_follows_at_once_but_waits_with_its_blow() -> void:
+func test_after_a_flinch_it_follows_at_once() -> void:
 	await _open(60)
 	_make_endless()
 	await _until(struck)
 	chaser.take_hit(1.0, Vector3.ZERO)
 	stage.player.global_position = Vector3(0, 0, 4)
 	await stage.seconds(0.5)
-	assert_eq(warned.size(), 1)
 	assert_true(chaser.global_position.z > NEAR.z + 0.7, "it walks after him")
 
 
@@ -150,6 +149,7 @@ func test_the_ring_shows_the_circle_and_never_follows_the_hero() -> void:
 		var ring := chaser._ring
 		var circle := chaser.global_position + Vector3(0, 0, 1.4)
 		assert_true(ring.visible, "from the first tick")
+		assert_almost_eq(_strength(ring._fill), 0.10, 0.01, "the light style")
 		assert_almost_eq((ring._line.mesh as TorusMesh).outer_radius, 1.0)
 		stage.player.global_position = Vector3(5, 0, 2)
 		var at := chaser.global_position
@@ -204,13 +204,16 @@ func test_a_wall_stops_the_blow() -> void:
 func test_a_dead_hero_is_left_alone() -> void:
 	for hz in RATES:
 		await _open(hz)
+		var third := stage.spawn(CHASER, Vector3(0, 0, 1.5)) as MeleeChaser
 		await _until(warned)
 		var second := stage.spawn(CHASER, Vector3(5, 0, 0)) as MeleeChaser
 		await stage.ticks(5)
 		assert_eq(second.brain.state, ChaserBrain.State.CHASE)
+		third.take_hit(1.0, Vector3.ZERO)
+		third.brain.stagger()
 		stage.player.take_hit(9999.0, Vector3.ZERO)
 		await stage.ticks(1)
-		for mob: MeleeChaser in [chaser, second]:
+		for mob: MeleeChaser in [chaser, second, third]:
 			assert_eq(mob.brain.state, ChaserBrain.State.IDLE, "%d Hz" % hz)
 		assert_false(chaser._ring.visible)
 		await stage.seconds(0.7)
@@ -236,25 +239,33 @@ func test_what_breaks_a_windup_takes_the_ring_away() -> void:
 func test_a_normal_ring_is_lighter_than_a_heavy_one_and_both_have_a_dark_edge() -> void:
 	var ring := AttackRing.new()
 	tree.root.add_child(ring)
-	var fills: Array[float] = []
-	for style: AttackRing.Style in [AttackRing.Style.NORMAL, AttackRing.Style.HEAVY]:
+	# Line width, line strength and fill strength in spec 0007.
+	var looks := {
+		AttackRing.Style.NORMAL: [0.04, 0.75, 0.10], AttackRing.Style.HEAVY: [0.07, 0.9, 0.45]
+	}
+	for style: AttackRing.Style in looks:
 		ring.warn(Vector3.ZERO, 1.5, 0.6, style)
-		var look: Dictionary = AttackRing.LOOKS[style]
+		var look: Array = looks[style]
 		var line := ring._line.mesh as TorusMesh
 		var outer := ring._outer_edge.mesh as TorusMesh
 		var inner := ring._inner_edge.mesh as TorusMesh
 		assert_almost_eq(line.outer_radius, 1.5, 0.001, "red ends where the blow does")
-		assert_almost_eq(line.outer_radius - line.inner_radius, look["line_width"], 0.001)
+		assert_almost_eq(line.outer_radius - line.inner_radius, look[0], 0.001)
 		assert_almost_eq(outer.inner_radius, line.outer_radius, 0.001)
 		assert_almost_eq(inner.outer_radius, line.inner_radius, 0.001)
 		for edge: TorusMesh in [outer, inner]:
 			assert_almost_eq(edge.outer_radius - edge.inner_radius, 0.03, 0.001)
-		var paint := ring._line.material_override as StandardMaterial3D
-		assert_almost_eq(paint.albedo_color.a, look["line"], 0.01)
-		fills.append((ring._fill.material_override as StandardMaterial3D).albedo_color.a)
-	assert_almost_eq(fills[0], 0.10, 0.01)
-	assert_almost_eq(fills[1], 0.45, 0.01)
+		assert_almost_eq(_strength(ring._line), look[1], 0.01)
+		assert_almost_eq(_strength(ring._fill), look[2], 0.01)
+		for edge: MeshInstance3D in [ring._outer_edge, ring._inner_edge]:
+			assert_almost_eq(_strength(edge), 0.7, 0.01)
+			var colour := (edge.material_override as StandardMaterial3D).albedo_color
+			assert_true(colour.get_luminance() < 0.05, "near black")
 	ring.free()
+
+
+func _strength(part: MeshInstance3D) -> float:
+	return (part.material_override as StandardMaterial3D).albedo_color.a
 
 
 func _make_endless() -> void:

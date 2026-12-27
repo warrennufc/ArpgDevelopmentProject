@@ -79,10 +79,10 @@ Measured in the game (`main` at c60b833, 27 Dec 2026; scripts in the project fil
 | Each-uisce ring (1.0 s, 2.0 m) | 9 / 18, 0.15 s | 16 / 31, 0.26 s | 4 / 7, 0.06 s | 8 / 15, 0.13 s | 16 / 32, 0.27 s | Same tick |
 | Crab ring (0.9 s, 1.9 m) | 15 / 30, 0.25 s | 17 / 34, 0.28 s | 7 / 14, 0.12 s | 8 / 16, 0.13 s | 12 / 23, 0.20 s | Same tick |
 
-Leaping over a mob costs half damage when pressed between 0.10 s before the blow and the number shown. The Leap and Dash over a chaser were measured with rule 4 fixed; today both are hit.
+Leaping over a mob costs half damage when pressed between 0.10 s before the blow and the number shown. The Leap and Dash over a chaser were measured with rule 4 fixed; today both are hit. The chaser's row is spec 0007's, for the circle it locks (#12).
 
 - **Spec 0003's promise holds.** With its shortest allowed warning, 0.5 s, a Leap away or sideways may be pressed 0.13 s before the blow, which leaves 0.37 s to react. A typical reaction to something you see is about 0.25 s.
-- **Leaping over is a choice, not an escape:** at 0.36 s it leaves too little time against the shortest warnings, so no attack may leave "over the mob" as the only way out.
+- **Leaping over is a choice, not an escape:** at up to 0.27 s it leaves too little time against the shortest warnings, so no attack may leave "over the mob" as the only way out.
 - **Dash and Blink forgive a late press, Leap does not.** In return the Warrior gets the shove, half damage in the air and the best Armor.
 
 ## What must change in the game

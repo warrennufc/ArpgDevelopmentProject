@@ -98,7 +98,7 @@ func stagger() -> void:
 
 ## Drops everything: whoever it was after is dead.
 func calm_down() -> void:
-	if state != State.DEAD:
+	if state != State.DEAD and state != State.IDLE:
 		_enter(State.IDLE)
 
 

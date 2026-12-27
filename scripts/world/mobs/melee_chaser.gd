@@ -23,7 +23,8 @@ const WALLS := 1
 const CHEST := 1.0
 
 @export var data: ChaserData = preload("res://data/enemies/chaser.tres")
-## Zones have a fixed level; mobs never scale to the hero.
+## Set before it enters the tree. Zones have a fixed level; mobs never scale to
+## the hero.
 @export var level: int = 1
 @export var turn_speed: float = 10.0
 ## Seconds over which knockback plays out.
@@ -101,8 +102,8 @@ func _physics_process(delta: float) -> void:
 	if target == null or not is_instance_valid(target):
 		target = get_tree().get_first_node_in_group(target_group) as Node3D
 	var distance := distance_to_living(self, target)
-	if distance == INF and brain.state == ChaserBrain.State.WINDUP:
-		# The hero died: no blow falls on the body.
+	if distance == INF:
+		# The hero died: no blow falls on the body, and nobody stays on guard.
 		brain.calm_down()
 	brain.step(delta, distance)
 
@@ -190,7 +191,7 @@ func _on_brain_changed(state: ChaserBrain.State) -> void:
 	_strike_yaw = Player.facing_yaw(way)
 	var turn := absf(angle_difference(rotation.y, _strike_yaw))
 	_strike_turn = turn / maxf(data.strike_turn_time, 0.001)
-	_ring.warn(_strike_at, data.strike_radius, data.windup_time, AttackRing.Style.NORMAL)
+	_ring.warn(_strike_at, data.strike_radius, brain.windup_time, AttackRing.Style.NORMAL)
 
 
 func _on_strike() -> void:

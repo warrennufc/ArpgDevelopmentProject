@@ -32,6 +32,11 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_paint(_outer_edge, EDGE_COLOUR, EDGE_STRENGTH)
 	_paint(_inner_edge, EDGE_COLOUR, EDGE_STRENGTH)
+	# See-through parts in one place have no order of their own: the fill goes
+	# under the edges, and the red line over everything.
+	_outer_edge.material_override.render_priority = 1
+	_inner_edge.material_override.render_priority = 1
+	_line.material_override.render_priority = 2
 	hide()
 
 
