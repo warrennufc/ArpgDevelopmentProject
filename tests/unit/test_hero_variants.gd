@@ -52,6 +52,10 @@ func test_cropped_hair_gets_no_dark_roots() -> void:
 	var long := PainterlyLook.restyle(src)
 	assert_eq(crop.shader, long.shader, "both are hair")
 	assert_true(crop.get_shader_parameter("root_dark") < 0.1, "a crop would show rows of shingles")
+	assert_true(
+		crop.get_shader_parameter("value_scale") > 0.45,
+		"greying hair goes black under the dusk key"
+	)
 	assert_eq(
 		long.get_shader_parameter("root_dark"), null, "long hair keeps the shader's own roots"
 	)

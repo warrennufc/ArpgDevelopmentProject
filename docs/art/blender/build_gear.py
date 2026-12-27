@@ -377,6 +377,9 @@ def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0, fill=
         sw.offset = 0.009
         apply_all(ob)
         drape(ob, pin)
+        if HERO:  # the tightest creases fold over themselves and open as pale slits when the body bends
+            so = ob.modifiers.new("ease", "SMOOTH")
+            so.factor, so.iterations = 0.5, 5
     s = ob.modifiers.new("thick", "SOLIDIFY")
     s.thickness = thick
     s.offset = 1.0
@@ -1050,7 +1053,7 @@ def strand_texture(path, base, seed=3, size=(1024, 2048), cols=4, grey=0.0):
             centre = 1.0 - 0.3 * abs(u0) ** 1.5  # lighter in the middle of the lock
             sh = rng.uniform(0.85, 1.15) * centre
             hue = base
-            if grey and rng.random() < grey * (0.5 + c / max(1, cols - 1)):
+            if grey and rng.random() < grey * (0.2 + 2.0 * c / max(1, cols - 1)):
                 hue = np.array(GREY_COL, np.float32)
             sc = hue * tone * sh
             sc = sc + (np.maximum(bleach, hue) * tone - sc) * (0.45 * np.clip((t - 0.55) / 0.45, 0, 1))[..., None]
@@ -1293,9 +1296,14 @@ def castaway_hair():
             deep = min(1.0, max(0.0, (ek.find(p)[2] - 0.015) / 0.02))  # single fine tufts along the hairline
             return rng.uniform(0.0008, 0.0015) * (1 - deep) + full * deep
 
+        def tone(p, rng):  # a man greys at the temples and sides first: they take the greyer columns
+            side = min(1.0, max(0.0, (abs(p.x) - 0.045) / 0.02)) * min(1.0, max(0.0, (cy + 0.05 - p.y) / 0.03))
+            return rng.choice((2, 3)) if rng.random() < 0.15 + 0.75 * side else rng.choice((0, 1))
+
         top_cards, = locks("Head_Hair", thin_hairline(top_roots, hair_edge), top_flow, count=7500, length=top_len,  # the scalp shell is it
                            width=clip_width, segs=3, lift=0.0032, seed=7, taper=0.3, kink=0.03, tip=1.6,
-                           card=(M["haircards"], 4), edge=(hair_edge, 0.016), root=0.5, clump=0.2, clump_n=700)
+                           card=(M["haircards"], 4), edge=(hair_edge, 0.016), root=0.5, clump=0.2, clump_n=700,
+                           column=tone)
         top_hair = None
     else:
         def long_width(p, rng):  # finer locks along the hairline
@@ -1514,7 +1522,7 @@ def hairline_wisps(roots, hair_edge, flow, h0, H, cy):
         def fall(p, nrm, d, i, rng):  # down in front of the ear, with a slack curve
             return Vector((math.copysign(0.05, p.x), 0.16 + 0.22 * math.sin(i * 1.1), -1)).normalized()
 
-        out += list(locks("Head_Tendrils", temple, fall, count=n, length=(0.06, 0.12), width=(0.0022, 0.004),
+        out += list(locks("Head_Tendrils", temple, fall, count=n, length=(0.06, 0.12), width=(0.0011, 0.002),
                           segs=8, lift=0.003, seed=5, taper=0.6, kink=0.05, tip=1.2, card=(M["haircards"], 4),
                           root=0.5, hug=True))
     return out
@@ -1656,7 +1664,7 @@ def eyebrows():
 
 def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, taper=0.85, flat=0.4,
           kink=0.18, tip=1.0, mass=None, card=None, edge=None, conform=0.0, hug=False, root=0.25,
-          inside=None, clump=0.0, clump_n=60, mass_stop=None, uv0=0.0):
+          inside=None, clump=0.0, clump_n=60, mass_stop=None, uv0=0.0, column=None):
     """Hair locks: tapered, flattened three-sided tubes grown from ROOTS (point, normal), each step
     steered by FLOW(p, n, d, i, rng) and kept just off the skin. LENGTH is a (min, max) range or a
     function (p, rng). Rigid on the Head bone.
@@ -1681,6 +1689,7 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
     UV0 starts the cards within EDGE that far down the strand texture: its roots fade in over the first
     tenth, which on a half-metre card would leave 5 cm of bare scalp behind the hairline. Cards further in
     keep most of the fade, or each one starts with a square end on top of the others.
+    COLUMN(p, rng) picks each card's column of the strand texture (random by default).
     MASS_STOP(q) -> bool ends the volume at the first point past which it is true, so loose hair (a
     hanging tail) is cards only and no solid slab shows between the strands."""
     from mathutils.bvhtree import BVHTree
@@ -1786,7 +1795,8 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
             jit += field(q, i) * kink * 0.65
             d = (flow(q, n2, d, i + 1, rng) * 0.75 + d * 0.25 + jit).normalized()
             q = q + d * (L / segs)
-        paths.append((pts, ups, w, fade, rng.randrange(card[1]) if card else 0))
+        col = 0 if not card else column(p, rng) if column else rng.randrange(card[1])
+        paths.append((pts, ups, w, fade, col))
     if clump > 0 and len(paths) > clump_n:
         # clumps: each lock bends toward the nearest of a few guide locks, more toward the tip, so the
         # hair gathers into coherent locks instead of separate strips

@@ -51,7 +51,13 @@ const HAIR_PARAMS := {
 ## draw them as rows of shingles.
 const CROP_PREFIX := "HairCardsCrop"
 const CROP_PARAMS := {
-	"root_dark": 0.06, "root_length": 0.03, "clump_shade": 0.12, "shell_blend": 0.8
+	"root_dark": 0.06,
+	"root_length": 0.03,
+	"clump_shade": 0.12,
+	"shell_blend": 0.8,
+	# greying hair has to stay grey under the dusk key: at the long hair's values it went black there
+	"value_scale": 0.52,
+	"shadow_floor": 0.52,
 }
 const HEAD_BONE := "Head"
 const SKIN_PARAMS := {

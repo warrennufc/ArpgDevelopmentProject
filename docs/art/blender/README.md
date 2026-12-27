@@ -71,7 +71,12 @@ The hero file reaches both build scripts as `EMBER_HERO`. Its main keys:
   `hair_paint`, `brow_paint`, `marks`: skin and eyes.
 - `hair` (`tied`, `ponytail`, `loose`, `crop`), `sides`, `hairline`, `tie_h`, `tail`, `tendrils`: hair shape.
 - `card_col`, `grey`: the game's hair colour (linear, before `hair.gdshader` darkens it) and the share of
-  grey strands. `scalp_shade`: the scalp under the cards, tuned by eye in Godot to match them. `hair_col` and `melanin` colour only the old Cycles mock-ups (`heroes/mockup_render.py`).
+  grey strands (a crop is greyest at the temples). `scalp_shade`: the scalp under the cards, tuned by eye in Godot to match them.
+  `hair_col` and `melanin` colour only the old Cycles mock-ups (`heroes/mockup_render.py`). Judge hair in the
+  game's own light as well as a neutral one: grey that looked right up close went black under the dusk key.
+
+The finished heroes are `export/emberfall_soldier_merged.glb` (101k triangles) and
+`export/emberfall_shieldmaiden_merged.glb` (108k); the game doesn't load them yet.
 
 There is one skeleton per sex. The build stops if a bone's rest pose differs from
 `heroes/skeleton_rest.json` (male) or `heroes/skeleton_rest_female.json`, or if that file is missing. Only
