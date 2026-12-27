@@ -62,6 +62,13 @@ func _trodden(x: int, y: int) -> float:
 	return worn * smoothstep(0.3, 1.6, float(b.sd_pool[i]))
 
 
+func _narrow(x: int, y: int) -> float:
+	## A squeeze is worn palest of all: every foot falls on the same strip, and the
+	## dark walls stand close on both sides.
+	var i: int = b.idx(x, y)
+	return 1.0 + 0.2 * smoothstep(-2.6, -1.0, float(b.sd_walk[i])) * float(b.road[i])
+
+
 func terrain_shader() -> Shader:
 	return load("res://assets/shaders/world/barrow_terrain.gdshader") as Shader
 
@@ -94,7 +101,7 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	# Dark gathers at the foot of the walls.
 	c = c.lerp(c * 0.55, smoothstep(-1.8, 0.0, s))
 	var trod := _trodden(x, y)
-	c = c.lerp(FLOUR * (0.88 + 0.2 * n1), trod * 0.92)
+	c = c.lerp(FLOUR * (0.88 + 0.2 * n1) * _narrow(x, y), trod * 0.92)
 	var wet := (0.2 + 0.35 * n2) * (1.0 - 0.8 * trod)
 	var hole := _in_sinkhole(x, y)
 	if hole > 0.0:

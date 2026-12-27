@@ -79,7 +79,7 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	var n2: float = b.noise.get_noise_2d(x * 2.3 + 40.0, y * 2.3) * 0.5 + 0.5
 	var c := TRODDEN.lerp(TRODDEN_PALE, n1 * 0.8)
 	var trod := _trodden(x, y)
-	c = c.lerp(TAILINGS * (0.88 + 0.2 * n1), trod * 0.92)
+	c = c.lerp(TAILINGS * (0.88 + 0.2 * n1) * _narrow(x, y), trod * 0.92)
 	var dust := 0.35 * n2
 	for q in b.z["ore"]:
 		var d := Vector2(x, y).distance_to(Vector2(q[0], q[1]))
@@ -92,7 +92,7 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 		var ash := ASH.lerp(ORE_DUST * 1.4, smoothstep(0.35, 0.9, n1) * 0.12)
 		c = c.lerp(ash, heart)
 		wet = lerpf(wet, 0.12, heart)
-	c = c.lerp(c * 0.5, smoothstep(-1.8, 0.0, s))
+	c = c.lerp(c * 0.5, smoothstep(-1.8, 0.0, s) * (1.0 - 0.7 * trod))
 	var pool: float = b.sd_pool[i]
 	if pool < 2.4:
 		var t := smoothstep(2.4, -0.2, pool)
@@ -228,7 +228,10 @@ func _build_cave_litter(holder: Node) -> void:
 		var yaw := rng.randf() * TAU
 		if r < 0.2:
 			var size := rng.randf_range(0.45, 1.1)
-			rx[rng.randi_range(0, 1)].append(b.call("_ground_xf", x, y, size, yaw, 0.03))
+			var which := rng.randi_range(0, 1)
+			if s < -0.9 and float(b.road[b.idx(roundi(x), roundi(y))]) > 0.3:
+				continue  # tubs and feet keep the middle of the road clear
+			rx[which].append(b.call("_ground_xf", x, y, size, yaw, 0.03))
 		elif r < 0.215 + 0.1 * deep and s > -0.9:
 			# Low on the camera's side, so nothing pokes up in front of a fight.
 			var size := rng.randf_range(0.35, 0.75 + 0.65 * deep)
