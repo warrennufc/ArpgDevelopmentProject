@@ -54,6 +54,7 @@ What each input does in each phase of the hero's current action:
 | Hero flinch (hit by a mob) | Allowed; a flinch never roots | Allowed | Allowed | Allowed |
 
 - **A dodge that cancels a windup** throws away the attack: no damage, no `hit_landed`, and no cooldown reduction from basic hits. A cancelled skill windup refunds its cooldown in full. Ending the action is never punished. The contact tick counts as windup for this: input is read before the attack advances, so a dodge read on that tick wins and no hit lands (PR #44, `request_dodge()`). One tick later the hit has landed and the dodge cancels recovery.
+- **Walking out of a recovery is free, a faster attack is not** (PROPOSED). After a move cancels recovery, "Idle or walking" starts a skill or a dodge at once, but the next basic attack keeps its rhythm (spec 0002, "Moving never makes him attack faster").
 - **Only stuns and freezes take control away** (#22: Stun 0.4 s, Freeze 1.5 s). A plain hit makes the hero flinch visually and never locks the controls.
 
 ### 4. Aim, facing and targeting
