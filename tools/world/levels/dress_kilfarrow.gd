@@ -109,8 +109,11 @@ func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
 
 func tune_terrain_material(m: ShaderMaterial) -> void:
 	super(m)
-	m.set_shader_parameter("worn_stone", Color(0.57, 0.55, 0.525))
-	m.set_shader_parameter("chippings", Color(0.47, 0.44, 0.39))
+	# Only a little paler than the rest and still wet: M likes this street dark (2026-12-21),
+	# and the hero's own light (#227) does the rest.
+	m.set_shader_parameter("worn_stone", Color(0.44, 0.42, 0.4))
+	m.set_shader_parameter("chippings", Color(0.4, 0.37, 0.32))
+	m.set_shader_parameter("way_dry", 0.35)
 
 
 func tune_environment(

@@ -389,12 +389,14 @@ func test_the_waypoint_ember_burns_inside_its_stone() -> void:
 
 
 func test_the_hero_stands_out_all_over_town() -> void:
-	# mob_contrast.gd --hero writes the report; re-run it after a rebuild (#214).
+	# mob_contrast.gd --hero --lit writes the report; re-run it after a rebuild (#214).
+	# The street stays wet and dark, so his own light (#227) does part of the work here.
 	# Ten stops on the 96 m way, and before each of the five open keepers.
 	var wrong := MobContrastReport.way_problems(HERO_REPORT, 15)
 	assert_true(wrong.is_empty(), "\n".join(wrong))
 	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HERO_REPORT))
 	assert_eq(report["zone"], ZONE, "the report is this town's")
+	assert_true(report.get("own_light", false), "measured with his own light on")
 	var zone := _load_zone()
 	for keeper in zone.get_node("Markers/Services").get_children():
 		if keeper.get_meta("open", false):

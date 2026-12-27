@@ -361,6 +361,9 @@ func test_the_hero_stands_out_all_the_way_through() -> void:
 	var wrong := MobContrastReport.hero_problems(HERO_REPORT, zone)
 	# Every ten metres of the 420 m the navmesh takes.
 	wrong.append_array(MobContrastReport.way_problems(HERO_REPORT, 43))
+	# At fights the ground alone must do it (Design on #214): his own light is held off.
+	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HERO_REPORT))
+	assert_false(report.get("own_light", true), "measured without his own light")
 	assert_true(wrong.is_empty(), "\n".join(wrong))
 	zone.free()
 

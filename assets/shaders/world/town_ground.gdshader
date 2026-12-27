@@ -25,6 +25,8 @@ uniform float sett_square = 2.8;
 // The worn ways. "lift" does not touch these two.
 uniform vec3 worn_stone : source_color = vec3(0.5, 0.475, 0.44);
 uniform vec3 chippings : source_color = vec3(0.42, 0.39, 0.34);
+// How far feet have filled the way's hollows: 1 sheds the rain, 0 stays as wet as the rest.
+uniform float way_dry : hint_range(0.0, 1.0) = 1.0;
 
 varying vec3 v_world;
 varying vec3 v_nrm;
@@ -71,7 +73,10 @@ void fragment() {
 	vec2 slope = clamp(vec2(dFdx(h), -dFdy(h)) * 1.4, vec2(-0.5), vec2(0.5));
 	// The worn way: pale grit pressed into the earth, a stone here and there, earth
 	// showing through toward its edges. Kept calm: the hero is read against it.
-	float worn = smoothstep(0.3, 0.62, -UV2.y + (big - 0.5) * 0.3 + (small - 0.5) * 0.16);
+	float bite = noise(p * 1.35 + 31.0);
+	// Here and there the green has crept back in over it.
+	float crept = 0.8 * smoothstep(0.66, 0.78, noise(p * 0.33 + 71.0) * 0.8 + bite * 0.2) * way_dry;
+	float worn = smoothstep(0.3, 0.52, -UV2.y - crept + (big - 0.5) * 0.35 + (bite - 0.5) * 0.5 + (small - 0.5) * 0.3);
 	float limed = 1.0 + max(-UV2.y - 1.0, 0.0);
 	vec3 grit = chippings * limed * (0.84 + 0.2 * big + 0.12 * small) * (0.9 + 0.2 * fine);
 	// Chips of stone, a few centimetres each, in loose drifts.
@@ -79,10 +84,28 @@ void fragment() {
 	float is_chip = step(0.62, hash(floor(chip)) * 0.75 + 0.4 * small);
 	is_chip *= 1.0 - smoothstep(0.36, 0.5, length(fract(chip) - 0.5));
 	grit *= mix(1.0, 0.86 + 0.6 * hash(floor(chip) + 5.0), is_chip);
+	// Earth trodden up through it in patches, and two cart ruts that follow its edges.
+	float earth = smoothstep(0.52, 0.64, noise(p * 0.42 + 63.0) * 0.5 + bite * 0.3 + small * 0.2);
+	float rut = 1.0 - smoothstep(0.05, 0.16, abs(-UV2.y - 0.78 + (big - 0.5) * 0.16));
+	rut *= smoothstep(0.25, 0.5, noise(p * 0.5 + 17.0));
+	grit = mix(grit, mud.rgb * 0.95 * lift, max(earth * 0.7, rut * 0.75));
+	// Field stones pressed in flush, a hand to a foot across.
+	vec2 bed = p * 2.1 + vec2(noise(p * 1.9 + 3.0), noise(p * 1.9 + 47.0)) * 1.1;
+	vec2 bed_id = floor(bed);
+	vec2 off = fract(bed) - 0.5 - (vec2(hash(bed_id), hash(bed_id + 7.0)) - 0.5) * 0.35;
+	off = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * off * vec2(1.0, 1.0 + 0.7 * hash(bed_id + 3.0));
+	float reach = 0.14 + 0.2 * hash(bed_id + 13.0);
+	float out_of = length(off) + (fine - 0.5) * 0.09;
+	float set_in = step(0.6, hash(bed_id + 29.0) * 0.8 + bite * 0.35);
+	float rim = set_in * (1.0 - smoothstep(reach, reach + 0.1, out_of));
+	float field_stone = set_in * (1.0 - smoothstep(reach - 0.05, reach, out_of));
+	grit *= 1.0 - 0.45 * rim;
+	grit = mix(grit, chippings * limed * (0.85 + 0.7 * hash(bed_id + 19.0)) * (0.85 + 0.3 * fine), field_stone);
+	slope = mix(slope, off * 0.9, field_stone * worn);
 	// Blown leaves catch at its edges.
 	grit = mix(grit, litter.rgb * lift, step(0.62, litter.a * (0.6 + 0.6 * big)) * (1.0 - 0.6 * worn));
 	col = mix(col, grit / lift, worn * (0.88 + 0.12 * small));
-	slope *= 1.0 - 0.6 * worn;
+	slope *= 1.0 - 0.6 * worn * (1.0 - field_stone);
 	// Cobbles, worn through to mud in places.
 	vec4 c = cobble(p);
 	float laid = smoothstep(0.4, 0.56, UV2.x + (big - 0.5) * 0.55 + (small - 0.5) * 0.35);
@@ -111,12 +134,15 @@ void fragment() {
 	col = mix(col, vec3(0.05, 0.047, 0.05) * (0.7 + fine), soot * 0.8);
 	// Rain: dark in the low places first, then standing water.
 	// Feet and lime have filled the hollows of a worn way: hardly any water stands there.
-	float hollow = -(0.09 + 0.4 * (limed - 1.0)) * worn + fbm(p * 0.17 + 51.0) + (small - 0.5) * 0.08 + joint * laid * 0.05;
+	float shed = worn * way_dry;
+	float hollow = fbm(p * 0.17 + 51.0) - (0.09 + 0.4 * (limed - 1.0)) * shed + (small - 0.5) * 0.08;
+	// Joints fill first, but not on the way: water in them alone drew black grids there.
+	hollow += joint * laid * 0.05 * (1.0 - worn);
 	float wet = smoothstep(0.35, 0.85, COLOR.a + (0.5 - big) * 0.5 + joint * laid * 0.25);
 	float puddle = smoothstep(puddle_level, puddle_level + 0.03, hollow) * smoothstep(0.35, 0.6, COLOR.a);
 	// Water lies level: none on the ditch's banks.
 	puddle *= (1.0 - smoothstep(0.7, 0.85, COLOR.a)) * smoothstep(0.93, 0.97, normalize(v_nrm).y);
-	col *= mix(1.0, mix(0.6, 0.86, worn), wet);
+	col *= mix(1.0, mix(0.6, 0.86, shed), wet);
 	col = mix(col, vec3(0.022, 0.023, 0.03), puddle * 0.85);
 	slope *= 1.0 - puddle * 0.95;
 	col *= mix(0.8 + 0.4 * big, 0.92 + 0.16 * big, worn);
