@@ -4,8 +4,20 @@ extends RefCounted
 ## has gone, when nothing can hurt them, and when control comes back. The tick
 ## that reads the press is tick 1. Drawn frames never decide anything here.
 
+## A press came too early to keep: show and sound that it was heard.
+signal refused
+
+## Small allowance so adding up ticks never makes the dodge ready one late.
+const EPSILON := 0.0001
+
 var data: DodgeData
 var tick := 0
+## Metres the dodge goes in all. Change it only before the first step.
+var distance: float:
+	get:
+		return _path.distance
+	set(metres):
+		_path.distance = metres
 
 var _path: HeroDodge
 var _hz := 120.0
@@ -13,6 +25,10 @@ var _running := false
 var _end := 0
 var _cooldown_left := 0.0
 var _cooldown_full := 1.0
+## Space was pressed and has not brought its dodge yet.
+var _kept_press := false
+## Something too big to pass stopped the hero: no further this dodge.
+var _halted := false
 
 
 ## Tick on which a moment this many seconds after the press falls. The small
@@ -22,7 +38,24 @@ static func tick_of(seconds: float, hz: float) -> int:
 
 
 func is_ready() -> bool:
-	return not _running and _cooldown_left <= 0.0
+	return not _running and _cooldown_left <= EPSILON
+
+
+## Space went down. Kept when the next dodge is at most this many seconds away
+## (spec 0006, rule 9), refused before that.
+func press(buffer: float) -> void:
+	_kept_press = is_ready() or (not _running and _cooldown_left <= buffer + EPSILON)
+	if not _kept_press:
+		refused.emit()
+
+
+## True on the tick a press, fresh or kept, should start its dodge.
+func wants_start() -> bool:
+	return _kept_press and is_ready()
+
+
+func forget_press() -> void:
+	_kept_press = false
 
 
 func is_running() -> bool:
@@ -31,7 +64,7 @@ func is_running() -> bool:
 
 ## 1 just after a dodge, 0 when the next one is ready.
 func cooldown_share() -> float:
-	return clampf(_cooldown_left / _cooldown_full, 0.0, 1.0)
+	return 0.0 if is_ready() else clampf(_cooldown_left / _cooldown_full, 0.0, 1.0)
 
 
 ## Seconds of the dodge until control returns.
@@ -45,8 +78,11 @@ func start(dodge_data: DodgeData, path: HeroDodge, delta: float) -> void:
 	_hz = 1.0 / delta
 	_end = tick_of(path.cancel_from(), _hz)
 	_running = true
+	_kept_press = false
+	_halted = false
 	_cooldown_full = maxf(data.cooldown, 0.001)
-	_cooldown_left = data.cooldown
+	# Counted from the press, which is tick 1, and that tick is advanced too.
+	_cooldown_left = data.cooldown + delta
 	tick = 0
 
 
@@ -60,6 +96,7 @@ func advance(delta: float) -> void:
 
 func stop() -> void:
 	_running = false
+	_kept_press = false
 
 
 ## Ends the cooldown too, for a respawn.
@@ -74,7 +111,12 @@ func direction() -> Vector3:
 
 ## Metres to move on this tick.
 func step() -> float:
-	return _travel(tick) - _travel(tick - 1)
+	return 0.0 if _halted else _travel(tick) - _travel(tick - 1)
+
+
+## Goes no further, but plays on: the time never changes.
+func halt() -> void:
+	_halted = true
 
 
 func teleports() -> bool:

@@ -19,8 +19,6 @@ const MOVE_ACTIONS: Array[StringName] = [
 	&"move_up", &"move_down", &"move_left", &"move_right", &"move_to_cursor", &"attack_primary"
 ]
 const KEY_ACTIONS: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right"]
-## Physics layer of enemies, which a dodge passes through.
-const ENEMY_LAYER := 3
 
 @export var control_scheme := ControlScheme.WASD_MOUSE_AIM
 ## Base run speed in m/s. Gear, passives and buffs add to it through [member stats].
@@ -58,6 +56,9 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 
 var _move_target: Vector3
 var _has_move_target := false
 var _was_moving := false
+## Part of velocity that only steps the hero out of an enemy, and the rest.
+var _way_out := Vector3.ZERO
+var _own_velocity := Vector3.ZERO
 
 ## Mob the cursor is on this tick.
 var _hovered: Node3D
@@ -73,6 +74,7 @@ var _locked_in_dodge := false
 @onready var model: HeroModel = $Hero
 @onready var attack: PlayerAttack = $Attack
 @onready var vitals: PlayerVitals = $Vitals
+@onready var room := DodgeRoom.new(self)
 
 
 func _ready() -> void:
@@ -87,9 +89,15 @@ func _notification(what: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if delta <= 0.0:
+		# The game's clock is stopped, and a step over no time has no speed.
+		return
 	dodge.advance(delta)
 	vitals.advance(delta)
 	wish_velocity = Vector3.ZERO
+	if _way_out != Vector3.ZERO:
+		velocity = _own_velocity
+		_way_out = Vector3.ZERO
 	if vitals.is_down():
 		_step(Vector3.ZERO, delta)
 		move_and_slide()
@@ -104,6 +112,8 @@ func _physics_process(delta: float) -> void:
 		aim = _flat_direction((cursor as Vector3) - global_position, aim)
 
 	if Input.is_action_just_pressed("dodge"):
+		dodge.press(dodge_data.cooldown_buffer)
+	if dodge.wants_start():
 		start_dodge(_dodge_direction(direction, aim), delta)
 	var attacking := _read_attack(cursor, aim, delta)
 	if control_scheme == ControlScheme.CLICK_TO_MOVE:
@@ -115,10 +125,18 @@ func _physics_process(delta: float) -> void:
 	var walks := _may_walk(direction, delta)
 	attack.step(delta, _attack_held, attack.aim_toward(global_position + aim))
 	_step(direction if walks else Vector3.ZERO, delta, walks)
+	room.close_behind()
+	_own_velocity = velocity
+	var walking := walks and (direction != Vector3.ZERO or _has_move_target)
+	if not walking:
+		# A hero who walks finds his own way out.
+		_way_out = room.step_out(move_speed * delta) / delta
+	velocity += _way_out
 	move_and_slide()
-	_stop_passing_through()
 	if walks and (direction != Vector3.ZERO or _has_move_target):
 		wish_velocity = _wish(direction)
+	elif _way_out != Vector3.ZERO:
+		wish_velocity = _way_out
 	if wish_velocity != Vector3.ZERO or attack.swing.is_busy():
 		model.reactions.cancel_stagger()
 	model.reactions.flinch_head_only = attack.is_winding_up()
@@ -147,7 +165,9 @@ func start_dodge(direction: Vector3, delta: float) -> bool:
 	if not Input.is_action_pressed("move_to_cursor"):
 		attack.target = null
 	velocity = Vector3.ZERO
-	set_collision_mask_value(ENEMY_LAYER, false)
+	_pass_enemies()
+	if not dodge.teleports():
+		_find_clear_end()
 	dodged.emit(dodge_data)
 	return true
 
@@ -172,6 +192,9 @@ func is_idle() -> bool:
 func _dodge_step(delta: float) -> void:
 	attack.step(delta, false, Vector3.ZERO)
 	rotation.y = facing_yaw(dodge.direction())
+	_pass_enemies()
+	if dodge.teleports() and dodge.step() > 0.0:
+		_find_clear_end()
 	var step := dodge.direction() * dodge.step()
 	if dodge.teleports():
 		if step != Vector3.ZERO:
@@ -181,6 +204,10 @@ func _dodge_step(delta: float) -> void:
 	else:
 		velocity = step / delta
 		move_and_slide()
+		for i in get_slide_collision_count():
+			var hit := get_slide_collision(i).get_collider() as Node
+			if hit != null and hit.is_in_group(&"mobs"):
+				dodge.halt()
 		# The run builds up again from nothing (spec 0001).
 		velocity = Vector3.ZERO
 	model.sound_dodge(dodge.tick * delta)
@@ -188,11 +215,27 @@ func _dodge_step(delta: float) -> void:
 		_push_small_enemies()
 
 
+func _pass_enemies() -> void:
+	var radius_max := INF if dodge.teleports() else dodge.data.pass_radius_max
+	room.pass_through(MeleeAim.living(get_tree()), radius_max)
+
+
+func _find_clear_end() -> void:
+	dodge.distance = room.clear_distance(dodge.direction(), dodge.distance, dodge.teleports())
+
+
+## A Leap's landing shoves small enemies away and breaks off their attacks, the
+## one exception to a wind-up holding its ground (spec 0006, rule 7).
 func _push_small_enemies() -> void:
 	for mob in MeleeAim.living(get_tree()):
 		var close := MeleeAim.edge_distance(global_position, mob) <= dodge.data.landing_radius
-		if close and mob.has_method(&"push_away"):
-			mob.call(&"push_away", global_position, dodge.data.landing_push)
+		if not close or not mob.has_method(&"push_away"):
+			continue
+		var from := global_position
+		if MeleeChaser.planar_distance(from, mob.global_position) < 0.05:
+			# Right under the hero: it goes along the Leap.
+			from = mob.global_position - dodge.direction()
+		mob.call(&"push_away", from, dodge.data.landing_push, true)
 
 
 ## Where a dodge goes: the held movement keys, or else the cursor. Click to
@@ -264,6 +307,7 @@ func _read_enemy_click(pressed: bool, down: bool, delta: float) -> bool:
 
 ## Forgets every order given: enemy, presses and destination (death).
 func forget_orders() -> void:
+	_way_out = Vector3.ZERO
 	attack.target = null
 	attack.swing.reset()
 	_attack_held = false
@@ -302,16 +346,6 @@ func _wish(keys: Vector3) -> Vector3:
 	if way == Vector3.ZERO:
 		way = direction_to_target(global_position, _move_target, arrive_distance)
 	return way * get_effective_move_speed()
-
-
-## Enemies are solid again once the hero stands clear of them.
-func _stop_passing_through() -> void:
-	if get_collision_mask_value(ENEMY_LAYER):
-		return
-	for mob in MeleeAim.living(get_tree()):
-		if MeleeAim.edge_distance(global_position, mob) < 0.42:
-			return
-	set_collision_mask_value(ENEMY_LAYER, true)
 
 
 func _mob_under_cursor() -> Node3D:
@@ -458,6 +492,7 @@ func release_movement_input() -> void:
 		if InputMap.has_action(action):
 			Input.action_release(action)
 	_has_move_target = false
+	dodge.forget_press()
 	if attack != null:
 		attack.target = null
 
