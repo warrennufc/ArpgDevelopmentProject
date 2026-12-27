@@ -8,6 +8,7 @@ Every kit gets the same 32 extra bones, appended after the 56 humanoid bones so
 existing animation keeps working:
   Skirt<Dir>1..3   8 chains round the hips (Front, FrontLeft, Left, BackLeft,
                    Back, BackRight, Right, FrontRight), hanging from Hips to the shins
+  Hair1..4         only heroes with a long tail of hair: down the tail from Head
   Cape<Side>1..4   2 chains down the back from UpperChest (Left, Right)
 Godot drives them with SpringBoneSimulator3D (scripts/art/cloth_rig.gd), so
 skirts, robes, mantles and hoods swing, trail and settle under gravity.
@@ -25,6 +26,7 @@ import bpy
 from mathutils import Vector
 
 from merge_kit import export_merged
+from skeleton_size import skeleton_size
 
 OUT, KIT = sys.argv[1], sys.argv[2]
 bpy.ops.wm.open_mainfile(filepath=os.path.join(OUT, KIT + "_textured.blend"))
@@ -35,6 +37,11 @@ SKIRT_TOP, SKIRT_BOTTOM, SKIRT_SEGS = 0.95, 0.10, 3
 SKIRT_RX, SKIRT_RY = 0.19, 0.16  # ellipse round the hips (front is -Y)
 CAPE_TOP, CAPE_BOTTOM, CAPE_SEGS = 1.45, 0.70, 4
 CAPE_X, CAPE_Y = 0.10, 0.18
+SIZE = skeleton_size(ARM)  # the heights above are the male base's: a shorter body's chains start lower
+SKIRT_TOP, SKIRT_BOTTOM, CAPE_TOP, CAPE_BOTTOM = (z * SIZE for z in (SKIRT_TOP, SKIRT_BOTTOM, CAPE_TOP, CAPE_BOTTOM))
+HAIR_SEGS = 4  # a long tail of hair hangs on Hair1..4 from Head (build_gear.py stores where it is tied)
+_cards = bpy.data.objects.get("Head_HairCards")
+HAIR_TAIL = list(_cards.get("hair_tail", [])) if _cards else None  # x, y, z of the tie, length
 KEEP_OLD = 0.3
 
 # which pieces hang on which chains: name prefix -> (skirt, cape)
@@ -70,6 +77,16 @@ def add_bones():
             b = eb.new("Cape%s%d" % (side, s + 1))
             b.head = (sx * CAPE_X, CAPE_Y, CAPE_TOP - seg * s)
             b.tail = (sx * CAPE_X, CAPE_Y + 0.01 * (s + 1), CAPE_TOP - seg * (s + 1))
+            b.parent = parent
+            b.use_connect = s > 0
+            parent = b
+    if HAIR_TAIL:
+        x, y, z, length = HAIR_TAIL
+        parent = eb["Head"]
+        for s in range(HAIR_SEGS):
+            b = eb.new("Hair%d" % (s + 1))
+            b.head = (x, y + 0.008 + 0.1 * length * s / HAIR_SEGS, z - length * s / HAIR_SEGS)
+            b.tail = (x, y + 0.008 + 0.1 * length * (s + 1) / HAIR_SEGS, z - length * (s + 1) / HAIR_SEGS)
             b.parent = parent
             b.use_connect = s > 0
             parent = b
@@ -118,6 +135,14 @@ def cape_weights(co):
     return out
 
 
+def hair_weights(co):
+    return chain_weights("Hair", (HAIR_TAIL[2] - co.z) / (HAIR_TAIL[3] / HAIR_SEGS), HAIR_SEGS)
+
+
+def hair_blend(co):  # only what hangs behind the tie: hair on the skull and nape stays on the head
+    return smoothstep(HAIR_TAIL[2] - 0.004, HAIR_TAIL[2] - 0.035, co.z) if co.y > HAIR_TAIL[1] - 0.02 else 0.0
+
+
 # Floor-length robes keep most of their leg weight all the way to the hem: in a wide lunge the front
 # panels must spread with the legs (the kick pleat parts) instead of the legs pushing through them.
 FOLLOW_LEGS = {"Chest_RobeSkirt": 0.65}
@@ -127,7 +152,7 @@ def keep_old(name, co):
     for prefix, k in FOLLOW_LEGS.items():
         if name.startswith(prefix):
             return k
-    return KEEP_OLD * smoothstep(0.35, 0.85, co.z)
+    return KEEP_OLD * smoothstep(0.35 * SIZE, 0.85 * SIZE, co.z)
 
 
 def reweight(ob, fn, blend):
@@ -162,12 +187,15 @@ def reweight(ob, fn, blend):
 add_bones()
 for ob in [o for o in bpy.data.objects if o.type == "MESH" and o.parent_type != "BONE"]:
     if ob.name.startswith(SKIRT_PIECES):
-        n = reweight(ob, skirt_weights, lambda c: smoothstep(0.99, 0.86, c.z))
+        n = reweight(ob, skirt_weights, lambda c: smoothstep(0.99 * SIZE, 0.86 * SIZE, c.z))
         print("SKIRT", ob.name, n)
     elif ob.name.startswith(CAPE_PIECES):
         n = reweight(ob, cape_weights,
                      lambda c: smoothstep(CAPE_TOP + 0.02, CAPE_TOP - 0.12, c.z) * smoothstep(-0.02, 0.06, c.y))
         print("CAPE", ob.name, n)
+
+    elif HAIR_TAIL and ob.name == "Head_HairCards":
+        print("HAIR", ob.name, reweight(ob, hair_weights, hair_blend))
 
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, KIT + "_cloth.blend"))
 bpy.ops.object.select_all(action="SELECT")
