@@ -570,6 +570,11 @@ def calm_hands(frames, keep=0.5):
             p[hand] = p[arm] @ mean.slerp(q if mean.dot(q) >= 0 else -q, keep)
 
 
+def spelled_out(job, named):
+    """A job with everything filled in that it takes over from the one it is `like` (which may be like another)."""
+    return {**spelled_out(named[job["like"]], named), **job} if "like" in job else dict(job)
+
+
 def main():
     p = argparse.ArgumentParser()
     here = os.path.dirname(os.path.abspath(__file__))
@@ -598,12 +603,14 @@ def main():
     jobs = json.load(open(a.jobs))
     named = {job["name"]: job for job in jobs}
     for job in jobs:
-        job = {**named[job["like"]], **job} if "like" in job else dict(job)
+        job = spelled_out(job, named)
         if only and job["name"] not in only:
             continue
         frames, hips, captured = capture(job, tb)
         frames, hips = close_cycle(frames, hips)
         frames, hips = smooth_step(frames, hips, job.get("key_step", 1))
+        if job.get("reverse"):
+            frames, hips = frames[::-1], hips[::-1]
         calm_hands(frames)
         if job.get("even"):
             frames, hips = even_out(frames, hips)
