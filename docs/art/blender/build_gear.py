@@ -1226,7 +1226,7 @@ def castaway_hair():
         n2 = n2 if n2 is not None else nrm
         r = p - Vector((0, cy + 0.01, h0.z + 0.45 * H))
         t = Vector((p.x * 1.2, r.z, -r.y)).normalized()  # round the skull from front to back
-        side_w = min(1.0, max(0.0, (abs(p.x) - 0.045) / 0.025))  # the sides are brushed down and back
+        side_w = min(1.0, max(0.0, (abs(p.x) - 0.025) / 0.055))  # the sides are brushed down and back
         t = t * (1 - side_w) + Vector((0, 0.55, -0.85)) * side_w
         t = t + Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * 0.22
         t = t - n2 * t.dot(n2)
@@ -1262,6 +1262,11 @@ def castaway_hair():
     hair_edge = [v.co.copy() for v in BODY.data.vertices
                  if v.co.z > h0.z + 0.2 * H and rk.find(v.co)[2] > (0.011 if HERO else 0.006)]  # roots sit on the shell, 5 mm out
 
+    ek = KDTree(len(hair_edge))
+    for k, q0 in enumerate(hair_edge):
+        ek.insert(q0, k)
+    ek.balance()
+
     def top_len(p, rng):  # every lock reaches the tie, then the same tail: the tail ends level
         if HAIR_STYLE == "loose":  # tips end on one soft line: crown-to-tip length, shorter at the face
             front = min(1.0, max(0.0, (cy - 0.04 - p.y) / 0.06))
@@ -1284,15 +1289,21 @@ def castaway_hair():
     if HAIR_STYLE == "crop":  # many small cards lying close: wide ones read as rows of shingles. No volume,
         def clip_width(p, rng):  # finer where it is clipped short, so the sides don't look like scales
             up = min(1.0, max(0.0, (p.z - (h0.z + 0.45 * H)) / 0.05))
-            return rng.uniform(0.002, 0.0032) * (1 - up) + rng.uniform(0.003, 0.0055) * up
+            full = rng.uniform(0.002, 0.0032) * (1 - up) + rng.uniform(0.003, 0.0055) * up
+            deep = min(1.0, max(0.0, (ek.find(p)[2] - 0.015) / 0.02))  # single fine tufts along the hairline
+            return rng.uniform(0.0008, 0.0015) * (1 - deep) + full * deep
 
-        top_cards, = locks("Head_Hair", top_roots, top_flow, count=7500, length=top_len,  # the scalp shell is it
+        top_cards, = locks("Head_Hair", thin_hairline(top_roots, hair_edge), top_flow, count=7500, length=top_len,  # the scalp shell is it
                            width=clip_width, segs=3, lift=0.0032, seed=7, taper=0.3, kink=0.03, tip=1.6,
                            card=(M["haircards"], 4), edge=(hair_edge, 0.016), root=0.5, clump=0.2, clump_n=700)
         top_hair = None
     else:
+        def long_width(p, rng):  # finer locks along the hairline
+            deep = min(1.0, max(0.0, (ek.find(p)[2] - 0.012) / 0.025))
+            return rng.uniform(0.008, 0.013) * (0.65 + 0.35 * deep)
+
         top_hair, top_cards = locks("Head_Hair", top_roots, top_flow, count=2100 if long_ else 3000, length=top_len,
-                                    width=(0.008, 0.013) if long_ else (0.01, 0.016), segs=12 if long_ else 8,
+                                    width=long_width if long_ else (0.01, 0.016), segs=12 if long_ else 8,
                                     lift=0.004 if long_ else 0.005,
                                     seed=7, taper=0.35, kink=0.012, tip=1.6, mass=(0.55, 3000) if long_ else (0.55, 4500),
                                     card=(M["haircards"], 4), edge=(hair_edge, 0.014 if long_ else 0.022), root=0.3,
@@ -1310,11 +1321,8 @@ def castaway_hair():
         top_cards = join("Head_HairCards", [top_cards] + hairline_wisps(top_roots, hair_edge, top_flow, h0, H, cy))
         bind(top_cards)
         # the shell's edge would show as a step along the hairline: keep it back from there
-        ek = KDTree(len(hair_edge))
-        for k, q0 in enumerate(hair_edge):
-            ek.insert(q0, k)
-        ek.balance()
-        drop_faces(base, lambda c: ek.find(c)[2] < 0.012)
+        back = 0.02 if HAIR_STYLE == "crop" else 0.012  # further on a crop, whose thin edge shows the skin
+        drop_faces(base, lambda c: ek.find(c)[2] < back)
     if HAIR_STYLE == "ponytail":  # cloth_bones.py hangs the tail on its own swinging bones
         top_cards["hair_tail"] = [tie.x, tie.y, tie.z, HAIR_TAIL]
     # a band wrapped round the gathered hair at the tie, along the tail's direction
@@ -1461,6 +1469,25 @@ def spread_roots(scalp, roots, middle, count=9000):
     return out
 
 
+def thin_hairline(roots, hair_edge):
+    """Fewer and fewer roots toward the hairline of a crop, with an uneven edge: at full density up to the
+    last row, short hair ends in a hard saw-tooth line, like a cap. The painted hairline shows between them."""
+    from mathutils import noise
+    from mathutils.kdtree import KDTree
+
+    rng = random.Random(29)
+    kd = KDTree(len(hair_edge))
+    for k, q in enumerate(hair_edge):
+        kd.insert(q, k)
+    kd.balance()
+    out = []
+    for p, n in roots:
+        depth = kd.find(p)[2] - 0.011 + 0.004 * noise.noise(p * 90.0)
+        if rng.random() < min(1.0, max(0.0, depth / 0.014)) + 0.06:
+            out.append((p, n))
+    return out
+
+
 def hairline_wisps(roots, hair_edge, flow, h0, H, cy):
     """Fine short hairs along the front hairline and temples, so hero hair grows out of the skin thin
     and uneven instead of starting as a row of full locks; plus, for long styles ("tendrils" in the hero
@@ -1473,8 +1500,12 @@ def hairline_wisps(roots, hair_edge, flow, h0, H, cy):
     kd.balance()
     front = [(p, n) for p, n in roots if p.y < cy + 0.01 and kd.find(p)[2] < 0.013]
     crop = HAIR_STYLE == "crop"
-    out = list(locks("Head_Wisps", front, flow, count=1300 if crop else 900, length=(0.008, 0.014) if crop else (0.035, 0.07),
-                     width=(0.0014, 0.003), segs=3, lift=0.0016, seed=21, taper=0.5, kink=0.04, tip=1.3,
+    if crop:  # a wider, sparser fringe than long hair needs
+        front = [(p, n) for p, n in roots if p.y < cy + 0.03 and kd.find(p)[2] < 0.02]
+    out = list(locks("Head_Wisps", front, flow, count=2000 if crop else 900,
+                     length=(0.008, 0.014) if crop else (0.035, 0.07),
+                     width=(0.0008, 0.0016) if crop else (0.0014, 0.003), segs=2 if crop else 3,
+                     lift=0.0016, seed=21, taper=0.5, kink=0.04, tip=1.3,
                      card=(M["haircards"], 4), root=0.4, hug=True))
     n = int(HERO.get("tendrils", 0) / 14)
     if n and not crop:
@@ -1647,8 +1678,9 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
     such as brows, follow the curve instead of leaving it on a tangent). ROOT is the card width at
     the root as a share of the full width (narrow roots soften a hairline; wider ones avoid a
     sawtooth along a beard's cheek line). INSIDE(q) -> bool rejects scattered roots outside a line.
-    UV0 starts the cards that far down the strand texture: its roots fade in over the first tenth, which
-    on a half-metre card would leave 5 cm of bare scalp behind the hairline.
+    UV0 starts the cards within EDGE that far down the strand texture: its roots fade in over the first
+    tenth, which on a half-metre card would leave 5 cm of bare scalp behind the hairline. Cards further in
+    keep most of the fade, or each one starts with a square end on top of the others.
     MASS_STOP(q) -> bool ends the volume at the first point past which it is true, so loose hair (a
     hanging tail) is cards only and no solid slab shows between the strands."""
     from mathutils.bvhtree import BVHTree
@@ -1705,7 +1737,7 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
 
     uvs = []
 
-    def strip(pts, ups, w, colm):  # flat textured card, up axis carried along like the tubes
+    def strip(pts, ups, w, colm, start, thin):  # flat textured card, up axis carried along like the tubes
         up, prev = ups[0], None
         for i, c in enumerate(pts):
             tg = (pts[min(i + 1, segs)] - pts[max(i - 1, 0)]).normalized()
@@ -1713,12 +1745,12 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
             up = up.normalized() if up.length > 1e-6 else ups[i]
             sd = tg.cross(up).normalized()
             r = w * (1 - taper * (i / segs) ** tip)
-            r *= min(1.0, root + 2.5 * i / segs)  # narrow at the root: soft hairline, no card edges
+            r *= min(1.0, thin + (2.5 if thin == root else 1.6) * i / segs)  # narrow at the root: soft hairline, no card edges
             ring = (bm.verts.new(c - sd * r), bm.verts.new(c + sd * r))
             if prev:
                 bm.faces.new((prev[0], prev[1], ring[1], ring[0]))
                 u0, u1 = colm / card[1], (colm + 1) / card[1]
-                v0, v1 = (1 - uv0 - (1 - uv0) * k / segs for k in (i - 1, i))
+                v0, v1 = (1 - start - (1 - start) * k / segs for k in (i - 1, i))
                 uvs.append(((u0, v0), (u1, v0), (u1, v1), (u0, v1)))
             prev = ring
 
@@ -1777,7 +1809,8 @@ def locks(name, roots, flow, count, length, width, segs=6, lift=0.006, seed=7, t
                     pts[i] = loc + n2 * lift
     for pts, ups, w, fade, col in paths:
         if card:
-            strip(pts, ups, w, col)
+            edge_card = uv0 and fade < 1  # long hair: one fine strand at the hairline, a full lock over the crown
+            strip(pts, ups, w, col, uv0 if edge_card else uv0 * 0.25, 0.1 if edge_card else root)
         else:
             tube(bm, pts, ups, w, sides, flat, 1.0)
         if mb is not None:  # the volume follows the lock but stops short of its tip

@@ -198,8 +198,15 @@ SEALS = {"Legs_Hose": ({"LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightL
          "Chest_Leine": (TORSO, 1.0, 1.47), "Chest_Robe": (TORSO, 1.0, 1.47),
          # castaway rags: torn edges only (no holes), so the skin under them can go; deep bends
          # in captured motion (knee ~120, shoulder ~160 deg) would push it through
-         "Chest_Shirt": (TORSO | {"Hips"}, 0.95, 1.4),
+         "Chest_Shirt": (TORSO | {"Hips"}, 0.95, 1.47),
          "Legs_Breeches": ({"Hips", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg"}, 0.52, 1.05)}
+# The torn V at the front of a shirt (build_gear.open_collar) shows skin that its seal must leave:
+# piece -> (half width, lowest z). Beside the V the seal still goes up to the shoulder seam.
+OPEN_COLLARS = {"Chest_Shirt": (0.075, 1.4)}
+# Between the neck and the shoulder seam the skin leans on the neck and the upper arm as much as on the
+# torso, and a broad shoulder comes through the cloth when the arm is raised, so it goes by place instead:
+# piece -> (from x, to x, lowest z, highest z at the first x, rising outward so the skin by the neck stays)
+SHOULDER_SEALS = {"Chest_Shirt": (0.075, 0.2, 1.35, 1.545)}
 # Arms raised overhead stretch the skin out of a sleeve or glove cuff: where a sleeve covers the
 # whole upper arm and a glove or wrap meets that sleeve on the forearm, the arm skin is removed too.
 UPPER_ARMS = {"LeftUpperArm", "RightUpperArm"}
@@ -251,12 +258,18 @@ def seal_body(body):
         if not all(any(o.name.startswith(p) for o in worn()) for p in need):
             continue
         zmin, zmax = zmin * size, zmax * size
+        half, collar_z = (k * size for k in OPEN_COLLARS.get(need[0], (0.0, 9.0)))
+        x0, x1, seam_z, seam_top = (k * size for k in SHOULDER_SEALS.get(need[0], (9.0, 9.0, 9.0, 0.0)))
         names = {g.index: g.name for g in body.vertex_groups}
         inside = set()
         for v in body.data.vertices:
+            at = body.matrix_world @ v.co
+            if at.y < 0 and abs(at.x) < half and at.z > collar_z:
+                continue
             ws = {names[g.group]: g.weight for g in v.groups if g.weight > 0}
             on = sum(w for n, w in ws.items() if n in bones)
-            if on >= 0.6 * (sum(ws.values()) or 1) and zmin < (body.matrix_world @ v.co).z < zmax:
+            seam = x0 < abs(at.x) < x1 and seam_z < at.z < seam_top + abs(at.x) - x0
+            if seam or (on >= 0.6 * (sum(ws.values()) or 1) and zmin < at.z < zmax):
                 inside.add(v.index)
         bm = bmesh.new()
         bm.from_mesh(body.data)

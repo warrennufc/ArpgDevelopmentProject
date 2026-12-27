@@ -437,6 +437,10 @@ def paint_skin(body, joint):
     top, nape = brow_z + 0.04 + (HERO.get("hairline", 0.026) - 0.026), L["mouth"][2] - 0.005  # follows the cards
     line = top - (top - nape) * smooth(0.9, 2.9, theta) + 0.006 * np.exp(-((theta - 0.6) / 0.2) ** 2)  # temples
     line -= 0.035 * np.exp(-((theta - 1.3) / 0.16) ** 2)  # short sideburns in front of the ears
+    if HERO.get("hair") == "crop":  # shows between the thinning short hairs, so it reaches past them
+        line += 0.002 - 0.016 * (1 - smooth(1.3, 2.2, theta))
+    elif HERO:  # combed-back hair: only a little of it shows, at the front between the first fine strands
+        line -= 0.01 * (1 - smooth(1.0, 1.6, theta))
     scalp = smooth(line - 0.006, line + 0.016, z) * (z > L["chin"][2])
     for s in "lr":
         scalp *= 1 - ell(P, L["ear_" + s] + np.array([0, 0, 0.01]), (0.03, 0.035, 0.045), soft=0.5)
