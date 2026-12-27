@@ -26,8 +26,11 @@ vec3 eye_dir(vec3 view, mat4 proj) {
 
 // How paved the ground is for the rain: ash (UV2.y below 0, city_ground.gdshader) soaks
 // it up, so no dark water lies under a fight that needs pale ground.
+// Over 1, x says how trodden the paving is; a fight's ground (over 0.75) sheds the rain
+// too. city_wet.gd has the same sum for the images of the flames.
 float rained_on(vec2 paved_ash) {
-	return paved_ash.x * (1.0 - 0.8 * clamp(-paved_ash.y, 0.0, 1.0));
+	float shed = 0.6 * smoothstep(0.75, 1.0, paved_ash.x - 1.0);
+	return min(paved_ash.x, 1.0) * (1.0 - 0.8 * clamp(-paved_ash.y, 0.0, 1.0)) * (1.0 - shed);
 }
 
 // x: standing water, y: the film of rain on the stones, both 0 to 1. `level` is how

@@ -60,4 +60,4 @@ The camera looks north-west, so whatever is tall stands north or west of the fig
 
 ## Performance
 
-Heaviest view measured: 0.87 M triangles (`vigil_lane`); most draw calls 393, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #189).
+Heaviest view measured: 0.88 M triangles (`vigil_lane`); most draw calls 417, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #189).

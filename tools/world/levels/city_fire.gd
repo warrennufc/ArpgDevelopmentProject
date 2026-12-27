@@ -148,7 +148,7 @@ func _layout_fire(l: Dictionary) -> void:
 	elif why.contains("candles"):
 		_glow("Halo_%s" % id, _at(p, 1.0), 6.5, Color(1.0, 0.5, 0.2), 0.2)
 		lamp.position = _at(p, 2.1) + TO_CAMERA * 2.2
-		_tune(lamp, Color(1.0, 0.62, 0.32), 1.7, 8.0, 1.0, false)
+		_tune(lamp, Color(1.0, 0.62, 0.32), 2.8, 12.0, 1.0, false)
 	elif why.contains("waypoint"):
 		_light_waypoint(lamp)
 

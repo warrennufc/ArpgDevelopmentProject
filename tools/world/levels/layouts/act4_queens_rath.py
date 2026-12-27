@@ -77,12 +77,14 @@ TREES = [[*at(104, 42)], [*at(97, 37.5)], [*at(94, 47)], [*at(87, 41.5)]]
 # The court that stayed: kneeling groups that split the court into lanes, [x, y, yaw, people].
 KNEELERS = [[*at(43, 38), 60, 4], [*at(40, 46), 60, 4], [*at(33.5, 47.5), 60, 5], [*at(26, 36.5), 60, 4], [*at(27, 47), 60, 3]]
 # Lamps of the Lantern Walk and the wards: [x, y, 1 if a cold spark still lives in it].
-LAMPS = [[121.0, 40.0, 1], [129.5, 40.0, 0]]
+LAMPS = [[121.0, 40.0, 1], [129.5, 47.0, 1]]
 for k, (deg, r) in enumerate([
         (262, 81), (249, 65), (240, 75), (229, 65), (199, 76), (193, 65), (186, 76), (160, 65), (154, 75), (147, 65),
         (127, 60), (118, 71), (108, 72), (80, 47), (72, 36), (64, 47), (56, 36), (15, 47), (7, 36), (-2, 47), (-11, 36), (-20, 47),
         (-30, 31), (-46, 50)]):
     LAMPS.append([*at(deg, r), 1 if k % 3 == 1 or deg < 90 and k % 2 else 0])
+# Four more that still burn, where a fight stood in the dark.
+LAMPS += [[88.5, 82.0, 1], [48.0, 161.5, 1], [62.0, 198.5, 1], [168.5, 172.0, 1]]
 
 PACKS = [
     pack("p01_causeway_hounds", (125, 47), "ash_hound", 3, radius=1.4),
@@ -123,6 +125,7 @@ LANDMARKS = [
          "the throne hall: two walls of tall windows still up, the other two and the roof gone the night the star broke"),
     mark("ember_heart", DAIS, "ember_heart",
          "the Ember Heart: the star's broken core hung over her chair in the cradle meant to bind it, one ember alive in it", block=4.3),
+    mark("court_splinters", (153, 170), "splinters", "star-glass come up among the kneeling court"),
     mark("dawn_terrace", TERRACE, "dawn_terrace", "the west terrace over the city, where the first dawn is seen"),
 ]
 
@@ -136,6 +139,7 @@ LIGHTS = [
     light(DAIS, 4.4, EMBER, 6.0, 24, "the Ember Heart"),
     light((112.5, 153.0), 2.0, COLD, 2.6, 12, "star-glass in the hall's west corner"),
     light((138.0, 156.0), 2.0, COLD, 2.6, 12, "star-glass in the hall's east corner"),
+    light((154.5, 168.5), 2.4, COLD, 2.0, 12, "star-glass in the kneeling court"),
     light((63.4, 104.6), 2.2, COLD, 2.2, 10, "star-glass in the coach lamps"),
     light((120.7, 183.0), 2.3, COLD, 2.0, 11, "glass fruit in the Queen's garden"),
     light(WAYPOINT, 1.6, [1.0, 0.6, 0.3], 1.4, 7, "waypoint ember (PLACEHOLDER)"),
@@ -196,6 +200,28 @@ ZONE = {
     "obstacles": [[x, y, 0.8] for x, y in TREES] + [[x, y, 1.5] for x, y, _, _ in KNEELERS]
     + [[round(WAYPOINT[0], 1), round(WAYPOINT[1] + 3.4, 1), 0.8]],
     "city": {
+        # How pale the paving is worn: along the way, in a fight, and in the fights where
+        # that much would read as snow (mob_contrast.gd --hero measures it).
+        "trodden": {
+            "way": 0.35,
+            "fights": 1.0,
+            "p02_gate_court": 0.25,
+            "p04_stable_lane": 0.35,
+            "p05_coach_yard": 0.85,
+            "p06_farriers_row": 0.85,
+            "p07_kings_seat": 0.65,
+            "p11_beacon_lane": 0.65,
+            "p12_kings_gate": 0.45,
+            "p13_glass_garden": 0.55,
+            "p14_pentice": 0.6,
+            "p15_pentice_end": 0.2,
+            "p16_kneeling_court": 0.45,
+            "p17_lamplit_walk": 0.15,
+            "p18_lamplit_walk_south": 0.4,
+            "p19_guard_court": 0.15,
+            "p20_throne_stair": 0.15,
+            "p21_iseult": 0.15,
+        },
         # Pale ash under the fights that stood dark on dark (dress_city.ash_at).
         "ash_fall": {
             "p01_causeway_hounds": 0.5,

@@ -18,7 +18,12 @@ extends Node3D
 ##       res://scenes/zones/act3/doirewood.tscn docs/world/levels/act3/doirewood/mob_contrast.json
 ##
 ## A third argument (a comma list of pack ids) measures only those, for quick tries.
+##
+## With --hero among the arguments it measures the player's own character instead (the
+## real model, alone, standing where each pack stands): "Can I find myself?" (#214).
+## The hero may be darker or lighter than the ground, so read step without its sign.
 
+const HERO := preload("res://scenes/player/player.tscn")
 const CAMERA_SCRIPT := preload("res://scripts/camera/isometric_camera.gd")
 const PREVIEW := preload("res://tools/world/levels/zone_preview.gd")
 ## The picture is read at this size, so a report does not depend on the window.
@@ -30,6 +35,10 @@ const REPAINT := 2
 ## How far inside and outside a mob's outline the picture is read, in pixels.
 const INSIDE := 3
 const OUTSIDE := 6
+## Frames the hero gets to fall into its standing pose before the clock stops.
+const POSE := 30
+## How far a foot reaches down the picture from the hero's own position, in pixels.
+const TOES := 8
 ## The lightness step taken as plain to see on the move. PROPOSED, for Art and Design.
 const SEEN := 6.0
 const AROUND: Array[Vector2i] = [
@@ -42,19 +51,25 @@ const AROUND: Array[Vector2i] = [
 var _zone: Node3D
 var _rig: Node3D
 var _mobs: Array[MeshInstance3D] = []
+## What each of them wears itself, if anything.
+var _own := {}
+var _hero: Node3D
 var _flat := StandardMaterial3D.new()
 
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
+	var hero := args.has("--hero")
+	if hero:
+		args.remove_at(args.find("--hero"))
 	if args.size() < 2:
-		push_error("usage: -- <zone.tscn> <out.json> [pack,pack]")
+		push_error("usage: -- <zone.tscn> <out.json> [pack,pack] [--hero]")
 		get_tree().quit(1)
 		return
-	_run.call_deferred(args)
+	_run.call_deferred(args, hero)
 
 
-func _run(args: PackedStringArray) -> void:
+func _run(args: PackedStringArray, hero: bool) -> void:
 	# Drawn at the size it is read at: a third of the pixels of a full frame.
 	get_window().content_scale_size = SIZE
 	_flat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -62,14 +77,13 @@ func _run(args: PackedStringArray) -> void:
 	_flat.disable_fog = true
 	_zone = load(args[0]).instantiate()
 	add_child(_zone)
+	if hero:
+		await _add_hero()
+	else:
+		_add_mobs()
+	for m in _mobs:
+		_own[m] = m.material_override
 	_stop_what_moves()
-	var preview: Node = PREVIEW.new()
-	preview.call("_add_standins", _zone)
-	for n in preview.get_children():
-		preview.remove_child(n)
-		add_child(n)
-		_mobs.append(n as MeshInstance3D)
-	preview.free()
 	_rig = Node3D.new()
 	_rig.set_script(CAMERA_SCRIPT)
 	var cam := Camera3D.new()
@@ -84,7 +98,11 @@ func _run(args: PackedStringArray) -> void:
 			packs[String(marker.name)] = await _measure((marker as Node3D).position)
 			print("%-24s %s" % [marker.name, packs[String(marker.name)]])
 	var report := {
-		"_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
+		"_doc":
+		(
+			"Lightness of %s against the ground: see tools/world/levels/mob_contrast.gd"
+			% ("the hero" if hero else "mobs")
+		),
 		"zone": args[0],
 		"built_sha256": ZoneLoadReport.built_sha256(args[0]),
 		"packs": packs
@@ -95,6 +113,45 @@ func _run(args: PackedStringArray) -> void:
 	get_tree().quit()
 
 
+func _add_mobs() -> void:
+	var preview: Node = PREVIEW.new()
+	preview.call("_add_standins", _zone)
+	for n in preview.get_children():
+		preview.remove_child(n)
+		add_child(n)
+		_mobs.append(n as MeshInstance3D)
+	preview.free()
+
+
+func _add_hero() -> void:
+	_hero = HERO.instantiate()
+	add_child(_hero)
+	_hero.global_position = (_zone.get_node("Markers/PlayerSpawn") as Node3D).global_position
+	for i in range(POSE):
+		await get_tree().physics_frame
+	for n in _hero.find_children("*", "MeshInstance3D", true, false):
+		if (n as MeshInstance3D).is_visible_in_tree():
+			_mobs.append(n as MeshInstance3D)
+
+
+## The clock runs while the hero lands: its body follows on the physics tick.
+func _stand_hero(at: Vector3) -> void:
+	Engine.time_scale = 1.0
+	_hero.global_position = at + Vector3.UP * 0.05
+	_hero.reset_physics_interpolation()
+	_rig.global_position = at
+	for i in range(POSE):
+		await get_tree().physics_frame
+	Engine.time_scale = 0.0
+
+
+## The nearest ground the hero can stand on: an ambusher waits out in the water.
+func _footing(at: Vector3) -> Vector3:
+	var map := get_world_3d().navigation_map
+	var foot := NavigationServer3D.map_get_closest_point(map, at)
+	return foot if foot != Vector3.ZERO else at
+
+
 ## Rain, falling leaves and flames would count as a difference between the two looks.
 func _stop_what_moves() -> void:
 	Engine.time_scale = 0.0
@@ -103,12 +160,20 @@ func _stop_what_moves() -> void:
 
 
 func _measure(at: Vector3) -> Dictionary:
-	_rig.global_position = at
+	if _hero:
+		await _stand_hero(_footing(at))
+	else:
+		_rig.global_position = at
 	var drawn := await _look(null, SETTLE)
 	var flat := await _look(_flat, REPAINT)
 	var mob := PackedByteArray()
 	mob.resize(SIZE.x * SIZE.y)
-	for i in range(mob.size()):
+	# Below his feet lies his reflection in wet ground, which is not him.
+	var last_row := SIZE.y
+	if _hero:
+		var feet := get_viewport().get_camera_3d().unproject_position(_hero.global_position)
+		last_row = mini(SIZE.y, int(feet.y) + TOES)
+	for i in range(last_row * SIZE.x):
 		if absi(flat[i * 3 + 2] - drawn[i * 3 + 2]) > 60:
 			mob[i] = 1
 	var inner: Array[float] = []
@@ -145,7 +210,7 @@ func _measure(at: Vector3) -> Dictionary:
 
 func _look(over: Material, frames: int) -> PackedByteArray:
 	for m in _mobs:
-		m.material_override = over
+		m.material_override = over if over else _own.get(m)
 	for i in range(frames):
 		await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
