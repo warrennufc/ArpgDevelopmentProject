@@ -74,6 +74,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if delta <= 0.0:
+		# The game's clock is stopped, and a step over no time has no speed.
+		return
 	if target == null or not is_instance_valid(target):
 		target = get_tree().get_first_node_in_group(target_group) as Node3D
 	var distance := distance_to_living(self, target)
@@ -115,11 +118,13 @@ func take_hit(amount: float, from_position: Vector3, _heavy := false) -> void:
 
 
 ## Shoves it away from a point without hurting it, breaking off what it does. In a
-## wind-up it only rocks and stands firm.
-func push_away(from_position: Vector3, distance: float) -> void:
+## wind-up it only rocks and stands firm, unless the shove breaks that off too.
+func push_away(from_position: Vector3, distance: float, breaks_windup := false) -> void:
 	if not health.is_alive():
 		return
 	figure.rock_away(from_position)
+	if breaks_windup:
+		brain.stagger()
 	if not brain.gives_way():
 		return
 	brain.flinch()

@@ -1,6 +1,6 @@
 # Dunkeel (Act 2, the town): level plan
 
-Status: PROPOSED, first build. Townsfolk, services, the waypoint stone and parts of the look are PLACEHOLDER (see the end). Follows the shared zone contract and the "Towns" rules in [../../README.md](../../README.md), so it is a hub: nothing fights here, and the one-way rule for combat zones does not apply.
+Status: PROPOSED, second look pass (readable hero). Townsfolk, services, the waypoint stone and parts of the look are PLACEHOLDER (see the end). Follows the shared zone contract and the "Towns" rules in [../../README.md](../../README.md), so it is a hub: nothing fights here, and the one-way rule for combat zones does not apply.
 
 ![Dunkeel top-down plan](plan_layout.png)
 
@@ -28,7 +28,7 @@ The plan image is drawn by code (`python3 tools/world/levels/zone_plan.py data/w
 | 5 | Shutter lane | 7 m wide | Shut houses with one amber line each. A loaded cart. The **herb house** (waits for the herbalist). |
 | 6 | The court, waypoint and save | 18 + 19 m | One caged fire for the whole town. The constable's tower with the **mine-reeve** at its door, the **strongbox**, the **forge**, the **chandlery** with its barred hatch, the **oath-stone**. |
 | 7 | Wheel lane | 6.6 m wide | Under the frozen launder to a waterwheel hung with ice. The **lamp house** (waits for the lamp-maker). |
-| 8 | Mine yard | 20 m across | Headframe and windlass, ore sorted by hand, dead ember crystal, a cart on rails. A **cold cresset** (waits for the fire-keeper). |
+| 8 | Mine yard | 20 m across | Headframe and windlass, a railed ore road from the iron door to a stop by the heap, a loaded tub, a plank floor where ore is sorted by hand, a round washing pit frozen in its rings, dead ember crystal. A **cold cresset** (waits for the fire-keeper). |
 | 9 | The iron door (exit) | 3.5 m | One leaf stands open on the dark. It bars from the town's side. Exit id `act2_ember_mines` (PROPOSED; Story names the next zone). |
 
 ## Services
@@ -51,7 +51,7 @@ Roles are PROPOSED: Story names them, Design sets the boons. Eighteen townsfolk 
 
 - **Mood:** last light at the bottom of a crack. Navy shade, snow that still glows, steady snowfall, mist in the gorge.
 - **Light:** 21 warm lamps, each at a lantern, a cresset, the forge or the caged fire. Three cast shadows. Shutter slits only glow; they light nothing, because the town wastes nothing.
-- **Ground:** snow, slush, frozen mud, worn flags and ore dust, each with its own edge (`hold_ground.gdshader`).
+- **Ground:** wherever people walk, crushed white spar from the mine's tips is trodden into the mud (PROPOSED for Story), so the hero stands out on it (#214). Worn flags, slush, snow and streaks of ore dust lie over it, each with its own edge (`hold_ground.gdshader`). Dark mud stays at the doors.
 - **Climate:** `data/climate/frost.tres`, the act's cold.
 
 ## Self-review: what changed between passes
@@ -63,10 +63,15 @@ Roles are PROPOSED: Story names them, Design sets the boons. Eighteen townsfolk 
 1. **First build:** the gorge wall was missing (its faces were wound backwards), the drying house hid the mine door, the gate's roof hid the hero for 4.5 m, lanes were almost black, and ledges on the cliff were ruled rectangles. All fixed. Pines, thorns and rooms cut into the cliff were added.
 2. **Second build:** the frozen wheel was buried in the rock, the mine yard was a flat black disc, and a new test showed the right-hand drum hid the hero for 8.4 m of the lane. The wheel moved out, the yard got rails, buckets and snow patches, and the drum lost its top. The test now allows 3 m.
 
+3. **Readable hero (27 Dec):** measured with `mob_contrast.gd --hero` every 10 m of the way and before the five open keepers ([hero_contrast.json](hero_contrast.json)). He was under the PROPOSED limit (a lightness step of 8, 60 % of his outline showing) at 7 of 19 spots; now he passes at all 19 and the weakest is 12.3. In the gateway a pale floor was not enough, because the lantern lit him as brightly as the ground: it now hangs behind him, on the town side, over trampled snow.
+4. **Same pass, look:** snow on the rock was cut along the triangles and now follows the stone; neighbouring stretches of cliff are lit as one; the ore road replaced loose rails that read as a ladder; the heaps are stones, not boxes; slates are split by hand; the waypoint is a pillar with the ember barred in a niche; the outer wall reaches the cliff and the road runs on out of the picture.
+
+![Before and now](readable_before_after.jpg)
+
 ## PLACEHOLDER and open points (issue #177)
 
 - People are stand-in figures, and services do nothing yet (Gameplay and Animation).
-- The waypoint stone is the shared stand-in.
-- Frame rate is not measured: there is no GPU in the cloud. The whole zone is about 295,000 triangles, 21 lamps, 3 of them casting shadows.
-- Look gaps against the concept: the mine yard floor is plain, snow on the cliff ledges is flat, folk are dark against the lane, and houses share one shape.
+- The waypoint stone is Dunkeel's own lamp-stone, until World & Levels has one shared waypoint scene.
+- Frame rate is not measured: there is no GPU in the cloud. The heaviest view is 595,009 triangles and 261 draw calls, shadows included (limits 1.4 million and 1,100, [draw_load.json](draw_load.json)).
+- Look gaps against the concept: houses share one shape, the seeps of ice on the gorge wall are soft blue bands, the boulders on the rim are evenly spread, and the town's ground is paler and drier than in the picture.
 - Service names, the exit id and the oath-stone respec need Story and Design.

@@ -1,0 +1,122 @@
+{
+  "_doc": "Lightness of the hero against the ground: see tools/world/levels/mob_contrast.gd",
+  "built_sha256": "50e7f465ddc838334f95a153ec431e7c958c8bf86c51a1103af76e4975886bce",
+  "packs": {},
+  "way": {
+    "at_chandler": {
+      "ground": 45.3,
+      "mobs": 24.3,
+      "shown": 0.87,
+      "step": 21.0
+    },
+    "at_mine_reeve": {
+      "ground": 43.1,
+      "mobs": 17.1,
+      "shown": 0.86,
+      "step": 26.0
+    },
+    "at_oath_stone": {
+      "ground": 35.0,
+      "mobs": 19.6,
+      "shown": 0.73,
+      "step": 15.3
+    },
+    "at_smith": {
+      "ground": 40.9,
+      "mobs": 25.5,
+      "shown": 0.74,
+      "step": 15.5
+    },
+    "at_strongbox": {
+      "ground": 56.6,
+      "mobs": 19.9,
+      "shown": 0.93,
+      "step": 36.8
+    },
+    "way_000m": {
+      "ground": 40.5,
+      "mobs": 21.7,
+      "shown": 0.91,
+      "step": 18.8
+    },
+    "way_010m": {
+      "ground": 38.8,
+      "mobs": 24.1,
+      "shown": 0.77,
+      "step": 14.8
+    },
+    "way_020m": {
+      "ground": 33.1,
+      "mobs": 20.0,
+      "shown": 0.78,
+      "step": 13.1
+    },
+    "way_030m": {
+      "ground": 39.4,
+      "mobs": 27.1,
+      "shown": 0.7,
+      "step": 12.3
+    },
+    "way_040m": {
+      "ground": 46.7,
+      "mobs": 16.0,
+      "shown": 0.98,
+      "step": 30.7
+    },
+    "way_050m": {
+      "ground": 36.8,
+      "mobs": 14.9,
+      "shown": 0.92,
+      "step": 21.8
+    },
+    "way_060m": {
+      "ground": 48.8,
+      "mobs": 18.4,
+      "shown": 0.96,
+      "step": 30.4
+    },
+    "way_070m": {
+      "ground": 45.8,
+      "mobs": 19.6,
+      "shown": 0.92,
+      "step": 26.2
+    },
+    "way_080m": {
+      "ground": 35.0,
+      "mobs": 21.8,
+      "shown": 0.72,
+      "step": 13.2
+    },
+    "way_090m": {
+      "ground": 58.3,
+      "mobs": 23.4,
+      "shown": 0.92,
+      "step": 34.8
+    },
+    "way_100m": {
+      "ground": 53.2,
+      "mobs": 23.6,
+      "shown": 0.88,
+      "step": 29.6
+    },
+    "way_110m": {
+      "ground": 36.2,
+      "mobs": 20.6,
+      "shown": 0.83,
+      "step": 15.6
+    },
+    "way_120m": {
+      "ground": 54.9,
+      "mobs": 16.7,
+      "shown": 0.98,
+      "step": 38.1
+    },
+    "way_130m": {
+      "ground": 32.9,
+      "mobs": 18.3,
+      "shown": 0.82,
+      "step": 14.7
+    }
+  },
+  "zone": "res://scenes/zones/act2/dunkeel.tscn"
+}

@@ -40,7 +40,11 @@ func _guarded_fire(holder: Node, id: String, pos: Array) -> void:
 	for k in range(12):
 		var a := TAU * k / 12.0
 		KIT.rock(
-			st, on_ground(cos(a) * 1.0, sin(a) * 1.0, 0.1), Vector3(0.32, 0.26, 0.26), BLOCK, rng
+			st,
+			on_ground(cos(a) * 1.0, sin(a) * 1.0, 0.1),
+			Vector3(0.32, 0.26, 0.26),
+			swept(BLOCK),
+			rng
 		)
 	KIT.prism(st, Transform3D(), Vector3(0, 0.0, 0), 0.85, 0.8, 0.3, 12, swept(TAR), swept(TAR))
 	for k in range(10):
@@ -389,23 +393,6 @@ func _cart(_s: float) -> Shape3D:
 	return box_shape(Vector3(1.9, 1.6, 2.5))
 
 
-func _ore_heap(s: float) -> Shape3D:
-	for k in range(int(90 * s)):
-		var a := rng.randf() * TAU
-		var r := sqrt(rng.randf()) * 1.7 * s
-		var y := (1.0 - r / (1.8 * s)) * 1.05 * s
-		var tone := ROCK * Color(0.7, 0.66, 0.72, 1) if k % 6 else DEAD_EMBER
-		KIT.rock(
-			st,
-			on_ground(cos(a) * r, sin(a) * r, y * 0.8),
-			Vector3(0.32, 0.25, 0.28) * rng.randf_range(0.6, 1.2),
-			vary(tone),
-			rng
-		)
-	KIT.beam(st, on_ground(1.2 * s, 0.6, 0.4), on_ground(1.9 * s, 1.1, 1.3), 0.06, GREY_OAK)
-	return b.call("_cyl", 1.4 * s, 1.4)
-
-
 func _ore_sorting(_s: float) -> Shape3D:
 	## A flat anvil stone and what has been picked on it.
 	KIT.prism(st, Transform3D(), on_ground(0, 0, -0.2), 0.62, 0.52, 0.6, 7, BLOCK, swept(ROCK))
@@ -433,23 +420,6 @@ func _ore_sorting(_s: float) -> Shape3D:
 			swept(TAR)
 		)
 	return b.call("_cyl", 0.6, 1.0)
-
-
-func _dead_ember(s: float) -> Shape3D:
-	## Ember crystal hauled out of the mountain with its fire gone: black glass.
-	box(on_ground(0, 0, 0.12), Vector3(2.0, 0.12, 1.3) * s, GREY_OAK)
-	for k in range(9):
-		var lean := Vector3(rng.randf_range(-0.8, 0.8), 1.0, rng.randf_range(-0.6, 0.6))
-		KIT.crystal(
-			st,
-			on_ground(rng.randf_range(-0.6, 0.6) * s, rng.randf_range(-0.35, 0.35) * s, 0.15),
-			lean,
-			rng.randf_range(0.7, 1.7) * s,
-			rng.randf_range(0.13, 0.27) * s,
-			vary(DEAD_EMBER, 0.4),
-			rng.randf() * TAU
-		)
-	return box_shape(Vector3(1.9, 1.6, 1.2) * s)
 
 
 func _bench(_s: float) -> Shape3D:
@@ -640,41 +610,6 @@ func _cog_stack(_s: float) -> Shape3D:
 	return box_shape(Vector3(1.8, 1.5, 0.8))
 
 
-func _ore_cart(_s: float) -> Shape3D:
-	for s in [-1.0, 1.0]:
-		KIT.beam(st, on_ground(s * 0.42, -2.6, 0.04), on_ground(s * 0.42, 2.6, 0.04), 0.1, GREY_OAK)
-	for k in range(9):
-		box(on_ground(0, -2.4 + k * 0.6, 0.0), Vector3(1.3, 0.08, 0.2), vary(OAK))
-	KIT.prism(
-		st,
-		Transform3D(
-			Basis(Vector3.UP, PI * 0.25).scaled(Vector3(1.0, 1, 1.35)), Vector3(0, 0.36, 0)
-		),
-		Vector3.ZERO,
-		0.62,
-		0.82,
-		0.72,
-		4,
-		vary(OAK),
-		TAR
-	)
-	for s in [-1.0, 1.0]:
-		for z in [-0.42, 0.42]:
-			var m := Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(s * 0.42 + 0.05, 0.24, z))
-			KIT.prism(st, m, Vector3.ZERO, 0.2, 0.2, 0.1, 10, RUST, RUST)
-	for k in range(16):
-		KIT.rock(
-			st,
-			Vector3(
-				rng.randf_range(-0.4, 0.4), 1.08 + rng.randf() * 0.14, rng.randf_range(-0.6, 0.6)
-			),
-			Vector3(0.2, 0.15, 0.18),
-			vary(DEAD_EMBER if k % 4 == 0 else ROCK),
-			rng
-		)
-	return box_shape(Vector3(1.3, 1.4, 1.8))
-
-
 func _pit_props(_s: float) -> Shape3D:
 	for k in range(9):
 		var x := -1.0 + k * 0.24
@@ -704,26 +639,6 @@ func _fallen_drum(_s: float) -> Shape3D:
 		)
 	KIT.beam(st, on_ground(-1.2, 0.9, 0.2), on_ground(1.4, -0.5, 1.1), 0.22, OAK)
 	return b.call("_cyl", 1.9, 1.2)
-
-
-func _tramway(s: float) -> Shape3D:
-	## Oak rails the ore carts run on, half sunk in the mud.
-	var z := -5.5 * s
-	while z < 5.5 * s:
-		box(
-			on_ground(rng.randf_range(-0.08, 0.08), z, 0.03),
-			Vector3(1.35, 0.09, 0.2),
-			swept(vary(GREY_OAK)),
-			rng.randf_range(-0.05, 0.05)
-		)
-		z += 0.62
-	for x in [-0.42, 0.42]:
-		var prev := on_ground(x, -5.7 * s, 0.13)
-		for k in range(1, 9):
-			var p := on_ground(x, lerpf(-5.7, 5.7, k / 8.0) * s, 0.13)
-			KIT.beam(st, prev, p, 0.09, swept(vary(GREY_OAK)))
-			prev = p
-	return null
 
 
 func _kibbles(_s: float) -> Shape3D:
