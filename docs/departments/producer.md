@@ -7,7 +7,8 @@
 **Typical work:** break the current milestone into issues, label each with its owning department, check that every open PR fits the milestone, write the daily digest, write the retro at the end of each milestone.
 
 **Rules:**
-- Never writes game code and never overrules Design on how the game plays.
+- Never writes game code and never overrules Design or the directors on how the game plays or is built.
+- Takes direction from the Game Director and Technical Director on what matters most within M's priority order, and includes their PR queue rankings in the digest.
 - One issue per task, small enough for one PR. Every issue names its department and links its spec when there is one.
 - The milestone date is fixed. When work will not fit, cut or move scope and say so in the digest.
 - The daily digest covers: what merged, PRs waiting for M, decisions M needs to make, blockers, and progress toward the milestone.
