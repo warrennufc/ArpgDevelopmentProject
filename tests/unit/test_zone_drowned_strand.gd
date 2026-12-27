@@ -11,8 +11,10 @@ const LAYOUT := "res://data/world/levels/act1/drowned_strand.json"
 const LOAD_REPORT := "res://docs/world/levels/act1/drowned_strand/draw_load.json"
 const MOB_REPORT := "res://docs/world/levels/act1/drowned_strand/mob_contrast.json"
 const HERO_REPORT := "res://docs/world/levels/act1/drowned_strand/hero_contrast.json"
-## Instanced rock tall enough to stand in front of something.
-const ROCK: Array[String] = ["BasaltColumns", "BasaltDrums"]
+## The way through, looked at every 10 m.
+const WAY_SPOTS := 44
+## Merged and instanced rock tall enough to stand in front of something.
+const ROCK: Array[String] = ["BasaltRock", "BasaltDrums"]
 ## The linear-route limits of tools/world/levels/zone_plan.py, on the navmesh.
 const MAX_DETOUR := 15.0
 const MAX_PACK_GAP := 45.0
@@ -244,6 +246,30 @@ func test_elites_hold_the_way_on() -> void:
 	zone.free()
 
 
+func test_basalt_columns_fit_together_and_differ() -> void:
+	## basalt_field.gd: neighbours never overlap, and no two outlines are alike.
+	var field: Object = load("res://tools/world/levels/basalt_field.gd").new(0.92)
+	var standing: Array = field.columns(Vector2(0, 0), Vector2(8, 8))
+	assert_true(standing.size() > 60, "the ground is covered, got %d" % standing.size())
+	var sides := {}
+	var covered := 0.0
+	var placed: Array[PackedVector2Array] = []
+	for column: Array in standing:
+		var p: Vector2 = column[0]
+		var ring: PackedVector2Array = field.outline(column[1])
+		sides[ring.size()] = true
+		var area := 0.0
+		for k in range(ring.size()):
+			area += ring[k].cross(ring[(k + 1) % ring.size()]) * 0.5
+			ring[k] += Vector2(p.x, -p.y)
+		covered += absf(area)
+		for other in placed:
+			assert_true(Geometry2D.intersect_polygons(ring, other).is_empty(), "overlap at %s" % p)
+		placed.append(ring)
+	assert_true(sides.size() >= 3, "columns have different numbers of sides: %s" % [sides.keys()])
+	assert_true(covered > 0.85 * 64.0 and covered < 1.15 * 64.0, "%.1f of 64 m2" % covered)
+
+
 func test_field_walls_split_the_machair_into_lanes() -> void:
 	var layout := _layout()
 	var zone := _load_zone()
@@ -319,6 +345,8 @@ func test_mobs_and_the_hero_stand_out() -> void:
 	for problem in MobContrastReport.problems(MOB_REPORT, zone):
 		assert_true(false, problem)
 	for problem in MobContrastReport.hero_problems(HERO_REPORT, zone):
+		assert_true(false, "hero at " + problem)
+	for problem in MobContrastReport.way_problems(HERO_REPORT, WAY_SPOTS):
 		assert_true(false, "hero at " + problem)
 	assert_true(FileAccess.file_exists(HERO_REPORT), "the hero was measured")
 	zone.free()

@@ -2,11 +2,12 @@ extends "res://tools/world/levels/dress_lair.gd"
 ## Dresser for the Drowned Strand, the start of the game (World & Levels tool,
 ## not shipped). Wet and dry sand, a ragged strandline, marram dunes, wet machair
 ## turf and the basalt climb (strand_rock.gd), with the wrecks, camp, tower and
-## walls of strand_works.gd. It grows the same grass, gorse, wrack and driftwood
-## as Ballywrack and the lair (its parents), so Act 1 is one coast. Concept packs:
-## starting-wreck, drowned-strand-living-sea, drowned-strand-dunes. Original work.
+## walls of strand_works.gd and strand_crossings.gd. It grows the same grass, gorse,
+## wrack and driftwood as Ballywrack and the lair (its parents), so Act 1 is one
+## coast. Concept packs: starting-wreck, drowned-strand-living-sea,
+## drowned-strand-dunes. Original work.
 
-const STRAND_WORKS := preload("res://tools/world/levels/strand_works.gd")
+const STRAND_WORKS := preload("res://tools/world/levels/strand_crossings.gd")
 const STRAND_ROCK := preload("res://tools/world/levels/strand_rock.gd")
 const SHADE_SHADER := preload("res://assets/shaders/world/contact_shade.gdshader")
 
@@ -17,6 +18,8 @@ const MARRAM := Color(0.235, 0.225, 0.12)
 const TRACK := Color(0.3, 0.255, 0.185)
 ## The climb is worn down to rotten rock and grit, pale between dark walls.
 const GRIT := Color(0.44, 0.405, 0.34)
+## Machair is blown shell: wherever feet break the turf, it lies bare and pale.
+const SHELL_SAND := Color(0.41, 0.388, 0.298)
 const WRACK := Color(0.17, 0.14, 0.07)
 const BASALT := Color(0.15, 0.15, 0.16)
 const TURF_CLEARINGS := ["tower_knoll", "machair", "herald_inlet", "clifftop"]
@@ -71,6 +74,25 @@ func _bound(x: float, y: float) -> float:
 	return broad * 0.6 + near * 0.4
 
 
+## The trodden way over the turf, 0 to 1: "worn" in the layout is chains of
+## [x, y, half width, (how pale)]. Its edges are ragged, with tufts left standing.
+func _worn(x: float, y: float) -> float:
+	var out := 0.0
+	var fray: float = b.noise2.get_noise_2d(x * 3.1 + 11.0, y * 3.1) * 2.6
+	fray += b.noise.get_noise_2d(x * 11.0, y * 11.0 + 5.0) * 1.6 + 0.35
+	for chain in b.z["strand"].get("worn", []):
+		for i in range(chain.size() - 1):
+			var a := Vector2(chain[i][0], chain[i][1])
+			var c := Vector2(chain[i + 1][0], chain[i + 1][1])
+			var near: Vector2 = b.seg_closest(Vector2(x, y), a, c)
+			var half := lerpf(chain[i][2], chain[i + 1][2], near.y)
+			var pale := 1.0
+			if chain[i].size() > 3 and chain[i + 1].size() > 3:
+				pale = lerpf(chain[i][3], chain[i + 1][3], near.y)
+			out = maxf(out, pale * smoothstep(0.6, -0.6, near.x + fray - half))
+	return out
+
+
 func _slope(x: float, y: float) -> float:
 	var hx: float = b.h_at(x + 1, y) - b.h_at(x - 1, y)
 	var hy: float = b.h_at(x, y + 1) - b.h_at(x, y - 1)
@@ -99,12 +121,18 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	worn = maxf(worn, climb * smoothstep(0.2, -1.4, walk) * 0.85)
 	c = c.lerp(TRACK.lerp(MUD, turf * 0.8).lerp(GRIT, climb), worn * (0.4 + 0.5 * turf))
 	wet = lerpf(wet, lerpf(0.62, 0.3, climb), worn * turf)
+	var shell := _worn(x, y) * (1.0 - climb)
+	c = c.lerp(SHELL_SAND.lerp(TRACK, 0.35 * n2), shell * 0.88)
+	wet = lerpf(wet, 0.3, shell)
 	# The strandline: a ragged band of wrack where the last tide stopped.
 	var strand := 1.0 - smoothstep(0.0, 1.2, absf(sea - (3.2 + n2 * 2.2)))
 	c = c.lerp(WRACK, strand * 0.75 * (1.0 - turf))
 	var tide := minf(b.sd_pool[i], sea)
 	if tide < 3.0:
-		var t := smoothstep(3.0, -0.4, tide)
+		# Turf holds its colour almost to the brim; only sand goes dark far back.
+		var t := smoothstep(lerpf(3.0, 1.1, turf), -0.4, tide)
+		# Shell drains: where the way skirts a pool it stays pale to the brim.
+		t *= 1.0 - 0.75 * shell * smoothstep(0.2, 1.2, tide)
 		c = c.lerp(SAND_WET, t)
 		wet = maxf(wet, 0.35 + 0.6 * t)
 	var slope := _slope(x, y)
@@ -146,7 +174,9 @@ func build(builder: Object) -> void:
 			_:
 				yard.landmark(props, lm)
 	for t in b.z["togher"]:
-		_build_crossing(props, t)
+		yard.crossing(props, t)
+	for i in range(strand["shoals"].size()):
+		_shoal(props, strand["shoals"][i], i)
 	for i in range(b.z["field_walls"].size()):
 		yard.field_wall(props, b.z["field_walls"][i], i)
 	for i in range(strand["props"].size()):
@@ -187,6 +217,90 @@ func _mark_ground(strand: Dictionary) -> void:
 				var a := Vector2(w[0], w[1])
 				used = used or b.seg_closest(Vector2(x, y), a, Vector2(w[2], w[3])).x < 0.8
 			_taken[b.idx(x, y)] = 1 if used else 0
+
+
+## A bar of shell and shingle the tide has left bare in a channel: [x, y, half
+## length, half width, heading]. The hero cannot reach it; it breaks the dark water
+## behind him where he crosses, so that he shows.
+func _shoal(holder: Node, s: Array, i: int) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows := 9
+	var around := 40
+	var turn := Basis(Vector3.UP, deg_to_rad(s[4]))
+	var level := -1000.0
+	for pool in b.z["pools"]:
+		for c in pool["circles"]:
+			if Vector2(c[0] - s[0], c[1] - s[1]).length() < float(c[2]):
+				level = pool["level"]
+	var spot := func(r: float, k: int) -> Vector3:
+		var way := Vector2.from_angle(TAU * k / around)
+		var f := float(r) / rows
+		var edge: float = 1.0 + 0.5 * b.noise2.get_noise_2d(way.x * 4.0 + i * 9.0, way.y * 4.0)
+		edge += 0.12 * b.noise2.get_noise_2d(way.x * 13.0, way.y * 13.0 + i * 5.0)
+		var on := turn * Vector3(way.x * s[2] * f * edge, 0.0, way.y * s[3] * f * edge)
+		var bump: float = b.noise2.get_noise_2d(on.x * 9.0 + s[0], on.z * 9.0) * 0.05
+		return on + Vector3(0, 0.13 - 0.75 * pow(f, 3.2) + bump, 0)
+	for r in range(rows):
+		for k in range(around):
+			var quad := [[r, k], [r + 1, k], [r + 1, k + 1], [r, k + 1]]
+			for q: int in [0, 1, 2, 0, 2, 3]:
+				var at: Vector3 = spot.call(quad[q][0], quad[q][1])
+				var under := smoothstep(0.075, 0.03, at.y)
+				var tone := (SHELL_SAND * 0.9).lerp(SAND_WET * 0.8, under)
+				tone.a = lerpf(0.3, 0.95, under)
+				st.set_color(tone)
+				st.add_vertex(at)
+	st.index()
+	st.generate_normals()
+	var mesh := st.commit()
+	# Shingle and a little weed along its spine.
+	var stones := SurfaceTool.new()
+	stones.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in range(26):
+		var at: Vector3 = spot.call(rng.randi_range(1, 6), rng.randi_range(0, around - 1))
+		var r := 0.05 + 0.16 * pow(rng.randf(), 2.0)
+		var tone := Color(0.3, 0.29, 0.275, 0).lerp(Color(WRACK, 0), rng.randf() * 0.8)
+		KIT.rock(stones, at, Vector3(r * 1.3, r * 0.6, r), tone, rng)
+	stones.set_material(clachan_mat())
+	stones.commit(mesh)
+	mesh.surface_set_material(0, load("%s/terrain_material.res" % b.out_dir))
+	_lap(mesh, spot, around)
+	b.save_res(mesh, "mesh_shoal_%d" % i)
+	var place := Transform3D(Basis(), w3(s[0], s[1], level))
+	b.call("_prop_body", holder, "Shoal_%d" % i, mesh, place)
+
+
+## Broken foam where the channel laps the bar: a thin ragged line on the water.
+func _lap(mesh: ArrayMesh, spot: Callable, around: int) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var line := []
+	for k in range(around + 1):
+		var brim := 0.62
+		for f: float in [0.62, 0.66, 0.7, 0.74, 0.78]:
+			if (spot.call(f * 9.0, k) as Vector3).y > 0.0:
+				brim = f
+		var on: Vector3 = spot.call(brim * 9.0, k)
+		var out := Vector3(on.x, 0.0, on.z)
+		var thick: float = 0.05 + 0.13 * absf(b.noise.get_noise_2d(out.x * 40.0, out.z * 40.0))
+		var there := smoothstep(-0.25, 0.25, float(b.noise2.get_noise_2d(out.x * 9.0, out.z * 9.0)))
+		var up := Vector3.UP * 0.025
+		line.append([out * 0.99 + up, out + out.normalized() * thick + up, 0.15 + 0.5 * there])
+	for k in range(around):
+		var a: Array = line[k]
+		var c: Array = line[k + 1]
+		for q: Array in [[a, 0], [c, 0], [c, 1], [a, 0], [c, 1], [a, 1]]:
+			st.set_normal(Vector3.UP)
+			st.set_color(Color(0.62, 0.66, 0.68, q[0][2]))
+			st.add_vertex(q[0][q[1]])
+	var foam := StandardMaterial3D.new()
+	foam.vertex_color_use_as_albedo = true
+	foam.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	foam.cull_mode = BaseMaterial3D.CULL_DISABLED
+	foam.render_priority = 2
+	st.set_material(foam)
+	st.commit(mesh)
 
 
 # --- growth -------------------------------------------------------------------
@@ -240,7 +354,11 @@ func _density(x: float, y: float, walk: float) -> float:
 		if walk > -1.4:
 			return 2.4
 		# Out on the floor the grass is cropped, and thins to nothing on the track.
-		return (1.5 + 2.2 * smoothstep(0.42, 0.62, patch)) * (1.0 - float(b.road[b.idx(x, y)]))
+		var worn := _worn(x, y)
+		var bare := maxf(float(b.road[b.idx(x, y)]) * (1.0 - worn), worn * 0.96)
+		# Coarse tufts hold on along the way's edges.
+		var edge := 4.0 * worn * (1.0 - worn) * smoothstep(0.4, 0.55, patch)
+		return (1.5 + 2.2 * smoothstep(0.42, 0.62, patch)) * (1.0 - bare) + 2.6 * edge
 	var bound := _bound(x, y)
 	if walk > 0.5:
 		return 0.12 + 3.0 * smoothstep(0.4, 0.58, bound)

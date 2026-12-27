@@ -23,12 +23,13 @@ var walls: Array = []
 func _init(zone: Node3D, holders: Array[String] = ["Props"]) -> void:
 	for holder in holders:
 		for n in zone.get_node(holder).find_children("*", "MeshInstance3D", true, false):
-			var mi := n as MeshInstance3D
-			var triangles := mi.mesh.generate_triangle_mesh()
-			if triangles != null:
-				walls.append(
-					[mi.global_transform.affine_inverse(), mi.mesh.get_aabb(), triangles, mi]
-				)
+			_add_wall(n as MeshInstance3D)
+
+
+func _add_wall(mi: MeshInstance3D) -> void:
+	var triangles := mi.mesh.generate_triangle_mesh()
+	if triangles != null:
+		walls.append([mi.global_transform.affine_inverse(), mi.mesh.get_aabb(), triangles, mi])
 
 
 func blocker(from: Vector3) -> MeshInstance3D:

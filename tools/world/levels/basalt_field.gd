@@ -1,0 +1,180 @@
+extends RefCounted
+## A field of basalt columns that never repeats (World & Levels tool, not shipped).
+## Real columnar basalt cracks into uneven cells: mostly five and six sides, some
+## wide, some thin. Here every column starts from a wandering point; some points are
+## left out, and each column takes the ground nearer to it than to its neighbours. So
+## columns fit each other everywhere and no two are alike. They are merged into one
+## mesh per chunk, for basalt_column.gdshader with its `merged` switch on.
+## Reference: docs/art/inspiration/reference/act1-drowned-strand.md. Original work.
+
+## How far a point wanders off the regular grid, as a share of the pitch.
+const WANDER := 0.33
+## Share of the points left out, so that their neighbours grow into the space.
+const LEFT_OUT := 0.15
+## Half the open crack between two columns, metres.
+const CRACK := 0.014
+## Corners closer together than this are one corner.
+const SAME := 0.09
+## Side of one merged piece, metres.
+const CHUNK := 16.0
+const NONE := Vector2(INF, INF)
+
+var pitch: float
+var row_h: float
+## One surface per chunk while building.
+var pieces := {}
+var count := 0
+
+
+func _init(column_pitch: float) -> void:
+	pitch = column_pitch
+	row_h = pitch * sqrt(3.0) * 0.5
+
+
+## Every column in the bounds (a plan rectangle), as [plan point, grid cell].
+func columns(from: Vector2, to: Vector2) -> Array:
+	var out := []
+	for j in range(floori(-to.y / row_h), ceili(-from.y / row_h)):
+		for i in range(floori(from.x / pitch), ceili(to.x / pitch)):
+			var at := point(i, j)
+			var p := Vector2(at.x, -at.y)  # world z runs south
+			if at != NONE and p.x > from.x and p.x < to.x and p.y > from.y and p.y < to.y:
+				out.append([p, Vector2i(i, j)])
+	return out
+
+
+## Where the column of this cell stands (world x, z), or NONE if it is left out.
+func point(i: int, j: int) -> Vector2:
+	if _chance(i, j, 1) < LEFT_OUT:
+		return NONE
+	var shift := 0.5 if posmod(j, 2) == 1 else 0.0
+	var off := Vector2.from_angle(_chance(i, j, 2) * TAU) * sqrt(_chance(i, j, 3)) * WANDER
+	return (Vector2(i + shift, 0.0) + off) * pitch + Vector2(0.0, j * row_h)
+
+
+## The column's outline round its own point, in world x and z.
+func outline(cell: Vector2i) -> PackedVector2Array:
+	var me := point(cell.x, cell.y)
+	var r := pitch * 1.5
+	var poly := PackedVector2Array([Vector2(-r, -r), Vector2(r, -r), Vector2(r, r), Vector2(-r, r)])
+	for dj in range(-3, 4):
+		for di in range(-3, 4):
+			var other := point(cell.x + di, cell.y + dj)
+			if (di == 0 and dj == 0) or other == NONE:
+				continue
+			poly = _cut(poly, (other - me).normalized(), me.distance_to(other) * 0.5 - CRACK)
+	var out := PackedVector2Array()
+	for k in range(poly.size()):
+		var last := out[out.size() - 1] if out.size() > 0 else poly[poly.size() - 1]
+		if poly[k].distance_to(last) > SAME:
+			out.append(poly[k])
+	return out
+
+
+## Adds one column. `top` and `foot` are heights at its point, `slant` is how much
+## its broken top falls per metre along x and z, `lean` how far the top hangs over.
+func add(cell: Vector2i, top: float, foot: float, slant: Vector2, lean: Vector2) -> void:
+	var me := point(cell.x, cell.y)
+	var ring := outline(cell)
+	if ring.size() < 3:
+		return
+	var id := _chance(cell.x, cell.y, 4)
+	var chip := 0.045 + 0.05 * _chance(cell.x, cell.y, 5)
+	var rim: Array[Vector3] = []
+	var brow: Array[Vector3] = []
+	var base: Array[Vector3] = []
+	for q in ring:
+		var on := me + q
+		var y := top + slant.dot(q)
+		rim.append(Vector3(on.x + lean.x - q.x * 0.07, y, on.y + lean.y - q.y * 0.07))
+		brow.append(Vector3(on.x + lean.x, y - chip, on.y + lean.y))
+		base.append(Vector3(on.x, foot, on.y))
+	var st := _piece(me)
+	var up := Vector3(-slant.x, 1.0, -slant.y).normalized()
+	var dish := 0.05 * (_chance(cell.x, cell.y, 6) - 0.5)
+	var middle := Vector3(me.x + lean.x, top + dish, me.y + lean.y)
+	for k in range(ring.size()):
+		var n := (k + 1) % ring.size()
+		_tri(st, [middle, rim[k], rim[n]], up, Color(1, id, 0), [0.0, 1.0, 1.0], top)
+		var along := ring[n] - ring[k]
+		var out := Vector3(along.y, 0.0, -along.x).normalized()
+		if out.dot(Vector3(ring[k].x + ring[n].x, 0.0, ring[k].y + ring[n].y)) < 0.0:
+			out = -out
+		var bevel := (out + Vector3.UP * 0.7).normalized()
+		_side(st, [rim[k], rim[n], brow[n], brow[k]], bevel, id, top)
+		_side(st, [brow[k], brow[n], base[n], base[k]], out, id, top)
+	count += 1
+
+
+## One loose length of column, broken off square at both ends, round its own middle.
+func drum(cell: Vector2i, length: float) -> SurfaceTool:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ring := outline(cell)
+	var up := Vector3.UP * length * 0.5
+	for k in range(ring.size()):
+		var a := Vector3(ring[k].x, 0.0, ring[k].y)
+		var q := ring[(k + 1) % ring.size()]
+		var c := Vector3(q.x, 0.0, q.y)
+		var out := (a + c).normalized()
+		_tri(st, [up * 1.06, a + up, c + up], Vector3.UP, Color(1, 0, 0), [0.0, 1.0, 1.0], 0.0)
+		_tri(st, [-up, a - up, c - up], Vector3.DOWN, Color(1, 0, 0), [0.0, 1.0, 1.0], 0.0)
+		_side(st, [a + up, c + up, c - up, a - up], out, 0.0, 0.0)
+	return st
+
+
+## Hands the finished pieces over: `keep` is called with (mesh, name) for each.
+func finish(material: Material, keep: Callable) -> void:
+	for key: Vector2i in pieces:
+		var st: SurfaceTool = pieces[key]
+		st.index()
+		var mesh := st.commit(null, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		mesh.surface_set_material(0, material)
+		keep.call(mesh, "%d_%d" % [key.x, key.y])
+
+
+func _piece(at: Vector2) -> SurfaceTool:
+	var key := Vector2i(floori(at.x / CHUNK), floori(-at.y / CHUNK))
+	if not pieces.has(key):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		pieces[key] = st
+	return pieces[key]
+
+
+func _side(st: SurfaceTool, v: Array, n: Vector3, id: float, top: float) -> void:
+	var tone := Color(0, id, 0)
+	_tri(st, [v[0], v[1], v[2]], n, tone, [0.0, 1.0, 1.0], top)
+	_tri(st, [v[0], v[2], v[3]], n, tone, [0.0, 1.0, 0.0], top)
+
+
+func _tri(st: SurfaceTool, v: Array, n: Vector3, tone: Color, across: Array, top: float) -> void:
+	# Godot's front faces wind clockwise as seen from the front.
+	var order := [0, 1, 2]
+	if (v[1] - v[0]).cross(v[2] - v[0]).dot(n) > 0.0:
+		order = [0, 2, 1]
+	for k: int in order:
+		st.set_normal(n)
+		st.set_color(tone)
+		st.set_uv(Vector2(across[k], top))
+		st.add_vertex(v[k])
+
+
+## Keeps the part of a convex outline within `reach` of the origin along `way`.
+func _cut(poly: PackedVector2Array, way: Vector2, reach: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for k in range(poly.size()):
+		var a := poly[k]
+		var c := poly[(k + 1) % poly.size()]
+		var da := a.dot(way) - reach
+		var dc := c.dot(way) - reach
+		if da <= 0.0:
+			out.append(a)
+		if da * dc < 0.0:
+			out.append(a.lerp(c, da / (da - dc)))
+	return out
+
+
+## A fixed number from 0 to 1 for a cell; `salt` picks which one.
+func _chance(i: int, j: int, salt: int) -> float:
+	return float(posmod(hash(Vector3i(i, j, salt * 131)), 10007)) / 10007.0
