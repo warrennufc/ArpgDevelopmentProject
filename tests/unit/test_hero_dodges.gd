@@ -77,6 +77,27 @@ func test_a_blink_out_of_a_backpedal_does_not_wring_a_planted_foot() -> void:
 				)
 
 
+func test_a_blink_ends_facing_its_way_on_slow_frames_too() -> void:
+	# He is hidden for 1/60 s, which a slower frame can step right over.
+	for rate: int in [24, 30, 45, 60, 120]:
+		for step in 8:
+			var at := 1.0 + step / 90.0
+			var run := Run.new(_clips(), CLIPS, _settings())
+			var worst := 0.0
+			for tick in int((at + 0.24) * rate):
+				var inputs := _backpedal_inputs(float(tick) / rate, 1.0 / rate, at, 180)
+				run.capsule.drive(run.animator, inputs, 1.0 / rate)
+				var dodge := run.animator.dodge
+				if dodge != null and dodge.has_vanished():
+					var way := LocomotionMath.yaw_of(dodge.direction)
+					worst = maxf(worst, absf(wrapf(run.animator.hips_yaw - way, -PI, PI)))
+			run.free_scene()
+			assert_true(
+				worst < 0.01,
+				"%d fps, step %d: %.0f degrees off its way" % [rate, step, rad_to_deg(worst)]
+			)
+
+
 func test_out_of_a_dodge_he_starts_again_from_zero() -> void:
 	# Spec 0001 and issue #88.
 	for kind in KINDS:

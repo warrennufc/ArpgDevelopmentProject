@@ -471,8 +471,9 @@ func _advance_hips(delta: float, wish: Vector3, aims: bool) -> void:
 		State.DODGING:
 			goal = LocomotionMath.yaw_of(dodge.direction)
 			halflife = settings.dodge_turn_halflife
-			if dodge.is_hidden():
-				# Out of sight he turns the rest of the way at once.
+			if dodge.has_vanished():
+				# Out of sight he turns the rest of the way at once, even if a slow
+				# frame went past the moment he was hidden.
 				hips_yaw = goal
 				_hips_velocity = 0.0
 			elif dodge.teleports():
