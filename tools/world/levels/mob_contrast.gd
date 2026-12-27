@@ -26,6 +26,8 @@ extends Node3D
 ## The hero may be darker or lighter than the ground, so read step without its sign.
 ## He is also measured on the way itself, every WAY_STEP metres from the entrance to the
 ## exit, and before every keeper who is open for trade: a town has no packs to stand at.
+## His own light (hero_light.gd) is held off, so the number is the ground's work alone;
+## add --lit to let it look, settle and stay on, as in play.
 
 const HERO := preload("res://scenes/player/player.tscn")
 const CAMERA_SCRIPT := preload("res://scripts/camera/isometric_camera.gd")
@@ -45,6 +47,8 @@ const OUTSIDE := 6
 const POSE := 30
 ## How far a foot reaches down the picture from the hero's own position, in pixels.
 const TOES := 8
+## Drawn frames for his own light to look at the picture and switch.
+const LIGHT_LOOKS := 16
 ## The lightness step taken as plain to see on the move. PROPOSED, for Art and Design.
 const SEEN := 6.0
 const AROUND: Array[Vector2i] = [
@@ -60,6 +64,8 @@ var _mobs: Array[MeshInstance3D] = []
 ## What each of them wears itself, if anything.
 var _own := {}
 var _hero: Node3D
+var _light: HeroLight
+var _lit := false
 var _flat := StandardMaterial3D.new()
 
 
@@ -68,8 +74,11 @@ func _ready() -> void:
 	var hero := args.has("--hero")
 	if hero:
 		args.remove_at(args.find("--hero"))
+	_lit = args.has("--lit")
+	if _lit:
+		args.remove_at(args.find("--lit"))
 	if args.size() < 2:
-		push_error("usage: -- <zone.tscn> <out.json> [pack,pack] [--hero]")
+		push_error("usage: -- <zone.tscn> <out.json> [pack,pack] [--hero [--lit]]")
 		get_tree().quit(1)
 		return
 	_run.call_deferred(args, hero)
@@ -121,6 +130,7 @@ func _run(args: PackedStringArray, hero: bool) -> void:
 	}
 	if hero:
 		report["way"] = _pick(found, way)
+		report["own_light"] = _lit
 	var f := FileAccess.open(args[1], FileAccess.WRITE)
 	f.store_string(JSON.stringify(report, "  ") + "\n")
 	f.close()
@@ -182,6 +192,8 @@ func _add_mobs() -> void:
 func _add_hero() -> void:
 	_hero = HERO.instantiate()
 	add_child(_hero)
+	_light = _hero.model.light
+	_light.set_process(false)
 	_hero.global_position = (_zone.get_node("Markers/PlayerSpawn") as Node3D).global_position
 	for i in range(POSE):
 		await get_tree().physics_frame
@@ -202,6 +214,12 @@ func _stand_hero(at: Vector3) -> void:
 		await get_tree().physics_frame
 	RenderingServer.render_loop_enabled = true
 	Engine.time_scale = 0.0
+	_wear(null)  # or his light would judge the blue of the last look
+	_light.snap()
+	for i in range(LIGHT_LOOKS if _lit else 0):
+		# One look a drawn frame, eased over half a second each time, as in play.
+		await RenderingServer.frame_post_draw
+		_light._process(HeroLight.LOOK_EVERY)
 
 
 ## The nearest ground the hero can stand on: an ambusher waits out in the water.
@@ -272,9 +290,14 @@ func _measure(at: Vector3) -> Dictionary:
 	}
 
 
-func _look(over: Material, frames: int) -> PackedByteArray:
+## Paints the bodies flat, or gives them their own colours back.
+func _wear(over: Material) -> void:
 	for m in _mobs:
 		m.material_override = over if over else _own.get(m)
+
+
+func _look(over: Material, frames: int) -> PackedByteArray:
+	_wear(over)
 	for i in range(frames):
 		await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()

@@ -144,6 +144,8 @@ func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
 	# The shader reads what is over 1 as wear, so only paving has it; a few stray setts in
 	# trodden earth are buried in its grit instead.
 	var laid := smoothstep(0.5, 0.85, paved[i])
+	if not _in_town(p):
+		laid = smoothstep(0.25, 0.8, paved[i])
 	var worn := trodden * laid
 	var stones := lerpf(paved[i] * (1.0 - trodden), paved[i], laid)
 	return Vector2(minf(stones + worn, 1.0) + worn, lerpf(scorch, -1.0, ash_at(p)))
@@ -164,6 +166,10 @@ func trodden_at(p: Vector2) -> float:
 	var off_line: float = b.lerp_field(_walked_field(), p.x, p.y)
 	var on_line := (1.0 - smoothstep(1.4, 3.2, off_line)) * smoothstep(-0.9, 0.3, inside)
 	worn = maxf(worn, on_line * float(how.get("way", 0.0)))
+	if not _in_town(p):
+		# An open road is worn right across; dark sides drew a black line round it.
+		var on_road := smoothstep(0.25, 0.8, float(b.lerp_field(paved, p.x, p.y)))
+		worn = maxf(worn, on_road * minf(float(how.get("way", 0.0)), 1.0))
 	for spot: Array in city.get("pale_spots", []):
 		worn = maxf(worn, float(spot[3]) * _in_spot(p, spot) * smoothstep(-0.9, 0.3, inside))
 	for pack in b.z.get("packs", []):
@@ -243,6 +249,9 @@ func tune_environment(
 	sun.rotation_degrees = Vector3(-17.0, -80.0, 0.0)
 	sun.light_color = Color(0.8, 0.79, 0.86)
 	sun.light_energy = 0.85
+	# Dusk comes through smoke from a broad piece of sky: far walls cast a soft edge. A hard
+	# one lay across the street like a cut-out sheet.
+	sun.light_angular_distance = 1.5
 
 
 # --- build ------------------------------------------------------------------
@@ -300,11 +309,12 @@ func _fire_mat(res_name: String, energy: float) -> Material:
 
 
 ## The cracks round the fallen star are drawn by the ground shader, which needs
-## to know where the crater is.
+## to know where the crater is, and where the town ends and the open road begins.
 func _light_crater() -> void:
 	var m := load("%s/terrain_material.res" % b.out_dir) as ShaderMaterial
 	m.set_shader_parameter("star_center", Vector2(crater_c.x, -crater_c.y))
 	m.set_shader_parameter("star_radii", crater_r)
+	m.set_shader_parameter("open_road_from", -(town.position.y + 0.3))
 	b.save_res(m, "terrain_material")
 
 

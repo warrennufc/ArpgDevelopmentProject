@@ -32,6 +32,8 @@ const BARK_SHADER := "res://assets/shaders/world/bark.gdshader"
 const CLIMATE_ZONE_SCRIPT := "res://scripts/climate/climate_zone.gd"
 const CAMERA_SCRIPT := "res://scripts/camera/isometric_camera.gd"
 const LAYER_WORLD := 1
+## Where a togher's rail looks for water: a little outside it, in half widths of the deck.
+const RAIL_LOOK := 1.3
 
 var z: Dictionary
 var rng := RandomNumberGenerator.new()
@@ -645,7 +647,10 @@ func _build_water() -> void:
 				var cy := y + step * 0.5
 				# A sea channel ("level") is not clipped by height: the banks hide its
 				# edge, so the waterline follows the terrain instead of 0.5 m steps.
-				var under: bool = h_at(cx, cy) < wy + 0.05 or pl.has("level")
+				# "overlap" runs the water that much further under a bank, so the ground
+				# draws the edge and not the cells.
+				var lap := float(pl.get("overlap", 0.05))
+				var under: bool = h_at(cx, cy) < wy + lap or pl.has("level")
 				if field_at(sd_pool, cx, cy) < 0.9 and under:
 					var rim := clampf(1.0 + field_at(sd_pool, cx, cy), 0.0, 1.0)
 					var col := Color(rim, 0, 0)
@@ -708,20 +713,21 @@ func _build_collision() -> void:
 	var faces := PackedVector3Array()
 	for pl in z["pools"]:
 		for c in pl["circles"]:
-			var segs := 28
+			# Short pieces: one left out for a togher must not open a gap a hero fits through.
+			var segs := maxi(28, ceili(TAU * float(c[2]) / 0.5))
 			for k in range(segs):
 				var a0 := TAU * k / segs
 				var a1 := TAU * (k + 1) / segs
 				var p0 := Vector2(c[0] + cos(a0) * c[2], c[1] + sin(a0) * c[2])
 				var p1 := Vector2(c[0] + cos(a1) * c[2], c[1] + sin(a1) * c[2])
 				var mid := (p0 + p1) * 0.5
-				if field_at(sd_pool, mid.x, mid.y) < -0.25:
-					continue  # inside another circle of the pool
-				if _plank_dist(mid) < 0.6:
+				if _in_other_pool(mid, c):
+					continue  # the water runs on here
+				if _plank_dist(mid) < 0.3:
 					continue  # a togher crosses here
 				if field_at(sd_walk, mid.x, mid.y) > 1.5:
 					continue  # deep in the wood already
-				_wall_quad(faces, p0, p1, -2.0, 2.5)
+				_rim_wall(faces, p0, p1, h_at(p0.x, p0.y), h_at(p1.x, p1.y))
 	# Zone edge: walls along the walk mask's outline (marching squares on the
 	# signed distance), so the edge is smooth and never depends on bank height.
 	for y in range(by0, by1):
@@ -735,7 +741,10 @@ func _build_collision() -> void:
 			]
 			var pc := [Vector2(x, y), Vector2(x + 1, y), Vector2(x + 1, y + 1), Vector2(x, y + 1)]
 			var cuts := []
+			var land := -1e9  # the highest floor in this square
 			for e in range(4):
+				if v[e] <= 0.0:
+					land = maxf(land, h_at(pc[e].x, pc[e].y))
 				var a: float = v[e]
 				var b: float = v[(e + 1) % 4]
 				if (a <= 0.0) != (b <= 0.0):
@@ -746,21 +755,28 @@ func _build_collision() -> void:
 					var lo := (
 						minf(h_at(cuts[k].x, cuts[k].y), h_at(cuts[k + 1].x, cuts[k + 1].y)) - 1.0
 					)
-					_wall_quad(faces, cuts[k], cuts[k + 1], lo, lo + 5.0)
+					# Over a cliff the ground falls metres in this one square: hold him by the
+					# floor he stands on, not by the foot of the drop.
+					_edge_wall(faces, cuts[k], cuts[k + 1], lo, maxf(lo + 5.0, land + 4.0))
 	# Side rails along every togher where it runs over water.
 	for t in z["togher"]:
 		var a := Vector2(t["from"][0], t["from"][1])
 		var b := Vector2(t["to"][0], t["to"][1])
 		var dir := (b - a).normalized()
 		var side := Vector2(-dir.y, dir.x) * (float(t["width"]) * 0.5 + 0.05)
+		var ends := togher_ends(t)
 		var n := int(a.distance_to(b) / 0.5)
 		for k in range(n):
+			var y0 := lerpf(ends.x, ends.y, float(k) / n)
+			var y1 := lerpf(ends.x, ends.y, float(k + 1) / n)
 			var q0 := a.lerp(b, float(k) / n)
 			var q1 := a.lerp(b, float(k + 1) / n)
 			var m := (q0 + q1) * 0.5
-			if field_at(sd_pool, m.x, m.y) < 0.3:
-				_wall_quad(faces, q0 + side, q1 + side, -2.0, 2.5)
-				_wall_quad(faces, q0 - side, q1 - side, -2.0, 2.5)
+			for out in [side, -side]:
+				# Water beside this board, by the navmesh's own measure: a rail over the bank
+				# would stop a hero whose path steps on from the side.
+				if field_at(sd_pool, m.x + out.x * RAIL_LOOK, m.y + out.y * RAIL_LOOK) < 0.3:
+					_rim_wall(faces, q0 + out, q1 + out, y0, y1)
 		_togher_body(holder, t)
 	var shape := ConcavePolygonShape3D.new()
 	shape.backface_collision = true
@@ -769,6 +785,47 @@ func _build_collision() -> void:
 	var wcs := CollisionShape3D.new()
 	wcs.shape = shape
 	add(walls, wcs, "Walls")
+
+
+## An invisible wall by the water, from below the ground there to over the hero's head.
+## Measured from that ground: a zone's floor may lie far above or below zero.
+func _rim_wall(faces: PackedVector3Array, p0: Vector2, p1: Vector2, y0: float, y1: float) -> void:
+	_wall_quad(faces, p0, p1, minf(y0, y1) - 2.0, maxf(y0, y1) + 2.5)
+
+
+## A piece of the zone's edge, left open where a togher's planks cross it: a bridge runs
+## out over the lip of a gorge or a shore, which is the edge of the ground.
+func _edge_wall(faces: PackedVector3Array, p0: Vector2, p1: Vector2, lo: float, hi: float) -> void:
+	var near := _plank_dist((p0 + p1) * 0.5) < p0.distance_to(p1)
+	var n := maxi(1, ceili(p0.distance_to(p1) / 0.2)) if near else 1
+	for k in range(n):
+		var q0 := p0.lerp(p1, float(k) / n)
+		var q1 := p0.lerp(p1, float(k + 1) / n)
+		if not _on_planks((q0 + q1) * 0.5):
+			_wall_quad(faces, q0, q1, lo, hi)
+
+
+## True well inside a togher's planks. Not at their sides or past their ends, where the
+## edge of the ground may run along the deck and still has to hold him.
+func _on_planks(p: Vector2) -> bool:
+	for t in z["togher"]:
+		var a := Vector2(t["from"][0], t["from"][1])
+		var b := Vector2(t["to"][0], t["to"][1])
+		var along := (p - a).dot((b - a).normalized())
+		var aside := absf((p - a).cross((b - a).normalized()))
+		if along > 0.0 and along < a.distance_to(b) and aside < float(t["width"]) * 0.5 - 0.1:
+			return true
+	return false
+
+
+## True where a spot on the rim of circle `own` lies inside another circle of water. Asked
+## of the circles themselves: the 1 m field is too coarse and left holes in the rim.
+func _in_other_pool(p: Vector2, own: Array) -> bool:
+	for pl in z["pools"]:
+		for c in pl["circles"]:
+			if c != own and p.distance_to(Vector2(c[0], c[1])) < float(c[2]) - 0.1:
+				return true
+	return false
 
 
 func _plank_dist(p: Vector2) -> float:
@@ -885,14 +942,15 @@ func _build_navigation() -> void:
 
 ## True where a landmark with a "block" radius, or a layout "obstacles" entry
 ## [x, y, r], stands on the floor (market cross, well, cart, crater crystals):
-## the navmesh leaves a hole there so mobs path round it.
+## the navmesh leaves a hole there so mobs path round it. "keep_off" does the same with
+## nothing standing there: a sharp corner of the edge wall that paths cut too close.
 func _blocked(x: float, y: float) -> bool:
 	for lm in z["landmarks"]:
 		if lm.has("block"):
 			var r := float(lm["block"]) + 0.25
 			if Vector2(x, y).distance_squared_to(Vector2(lm["pos"][0], lm["pos"][1])) < r * r:
 				return true
-	for o in z.get("obstacles", []):
+	for o in z.get("obstacles", []) + z.get("keep_off", []):
 		var r := float(o[2]) + 0.25
 		if Vector2(x, y).distance_squared_to(Vector2(o[0], o[1])) < r * r:
 			return true

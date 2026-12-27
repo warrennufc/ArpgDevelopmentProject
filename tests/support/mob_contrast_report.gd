@@ -36,6 +36,8 @@ static func way_problems(report_path: String, spots: int) -> Array[String]:
 	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(report_path))
 	if report.get("built_sha256", "") != ZoneLoadReport.built_sha256(report.get("zone", "")):
 		out.append("the zone was rebuilt since the hero report: re-run mob_contrast.gd --hero")
+	if report.get("own_light", false):
+		out.append("measured with --lit: his own light hides what the ground does not do")
 	var way: Dictionary = report.get("way", {})
 	if way.size() < spots:
 		out.append("the hero was measured at %d of %d spots on the way" % [way.size(), spots])
@@ -70,6 +72,8 @@ static func _check(report_path: String, zone: Node, hero: bool) -> Array[String]
 	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(report_path))
 	if report.get("built_sha256", "") != ZoneLoadReport.built_sha256(report.get("zone", "")):
 		out.append("the zone was rebuilt since the contrast report: re-run mob_contrast.gd")
+	if hero and report.get("own_light", false):
+		out.append("measured with --lit: his own light hides what the ground does not do")
 	var packs: Dictionary = report.get("packs", {})
 	for marker in zone.get_node("Markers/Packs").get_children():
 		var id := String(marker.name)

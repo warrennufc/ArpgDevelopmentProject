@@ -12,6 +12,8 @@ const LAYOUT := "res://data/world/levels/act4/hospice_last_lantern.json"
 const MAX_SERVICE_WALK := 40.0
 ## From the ground toward the fixed game camera (yaw 45, pitch 35.264 degrees).
 const TO_CAMERA := Vector3(0.57735, 0.57735, 0.57735)
+## The longest stretch of the way a roof or wall may hide the hero, in metres.
+const MAX_LOST := 1.5
 
 
 func _load_zone() -> Node3D:
@@ -177,6 +179,29 @@ func test_nothing_hides_the_people() -> void:
 		# Head height of someone standing there.
 		var from: Vector3 = (spot as Node3D).global_position + Vector3.UP * 1.5
 		assert_true(not _blocked(walls, from, from + TO_CAMERA * 60.0), "%s is in view" % spot.name)
+	zone.free()
+
+
+func test_nothing_hides_the_hero_on_the_way_through() -> void:
+	## Every half metre, there and to each keeper: the kitchen's roof hid him for 4 m, and
+	## the ten metre steps of hero_contrast.json walked past it.
+	var zone := _load_zone()
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	var waypoint: Vector3 = zone.get_node("Markers/Waypoint").global_position
+	var way_out: Vector3 = zone.get_node("Markers/Exit").global_position
+	var map: RID = await _ready_nav(zone, spawn)
+	var sight := ZoneSight.new(zone, ["City", "Props"])
+	assert_true(sight.walls.size() > 40, "the town's meshes are there")
+	var walks := [["the exit", spawn, way_out]]
+	for s in zone.get_node("Markers/Services").get_children():
+		walks.append([s.name, waypoint, (s as Node3D).global_position])
+	for walk: Array in walks:
+		var path := NavigationServer3D.map_get_path(map, walk[1], walk[2], true)
+		var lost := sight.longest_loss(path)
+		assert_true(
+			lost[0] <= MAX_LOST,
+			"he is out of sight for %.1f m at %s on the way to %s" % [lost[0], lost[1], walk[0]]
+		)
 	zone.free()
 
 

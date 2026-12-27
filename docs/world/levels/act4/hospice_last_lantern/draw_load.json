@@ -1,12 +1,12 @@
 {
-  "built_sha256": "d87ee84fdaa8976ca616e6dbcaa3bf4ecad5a8fc2027cd1065b97dae64546dfd",
-  "layout_sha256": "05a080f16f5ebe21bbdaf2eca83c74eb66c9b6cb0871f6bd33940bcee163b9ff",
+  "built_sha256": "fefc78bd30051e4e954b53555e0fbf7a634705780a1fb4af60c078606c873e8b",
+  "layout_sha256": "417e6d0a92354e0e7ca5323c6905d15e06ee4adf31a8aa4c4f39d6e40f4ebb97",
   "shots": {
     "broken_gate": {
       "camera": 119425,
-      "draw_calls": 382,
-      "shadows": 524476,
-      "triangles": 643901
+      "draw_calls": 383,
+      "shadows": 525570,
+      "triangles": 644995
     },
     "burial_garth": {
       "camera": 149304,
@@ -22,39 +22,39 @@
     },
     "chapel_steps": {
       "camera": 142958,
-      "draw_calls": 444,
-      "shadows": 630677,
-      "triangles": 773635
+      "draw_calls": 446,
+      "shadows": 631322,
+      "triangles": 774280
     },
     "dusk_gate": {
       "camera": 80950,
-      "draw_calls": 239,
-      "shadows": 347309,
-      "triangles": 428259
+      "draw_calls": 240,
+      "shadows": 347627,
+      "triangles": 428577
     },
     "infirmary_walk": {
       "camera": 147002,
-      "draw_calls": 438,
-      "shadows": 579644,
-      "triangles": 726646
+      "draw_calls": 440,
+      "shadows": 587398,
+      "triangles": 734400
     },
     "kitchen_yard": {
       "camera": 134309,
-      "draw_calls": 415,
-      "shadows": 497552,
-      "triangles": 631861
+      "draw_calls": 420,
+      "shadows": 506818,
+      "triangles": 641127
     },
     "lantern_court": {
       "camera": 189500,
-      "draw_calls": 566,
-      "shadows": 716017,
-      "triangles": 905517
+      "draw_calls": 567,
+      "shadows": 719807,
+      "triangles": 909307
     },
     "smiths_corner": {
       "camera": 143346,
-      "draw_calls": 471,
-      "shadows": 635637,
-      "triangles": 778983
+      "draw_calls": 472,
+      "shadows": 638637,
+      "triangles": 781983
     }
   },
   "worst": "lantern_court",
