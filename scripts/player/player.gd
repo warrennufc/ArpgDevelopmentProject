@@ -195,8 +195,7 @@ func _dodge_step(delta: float) -> void:
 	var step := dodge.direction() * dodge.step()
 	if dodge.teleports():
 		if step != Vector3.ZERO:
-			var goal := reachable_point(global_position + step)
-			move_and_collide(Vector3(goal.x, global_position.y, goal.z) - global_position)
+			global_position = room.blink_end(dodge.direction(), dodge.step())
 			reset_physics_interpolation()
 	else:
 		velocity = step / delta
