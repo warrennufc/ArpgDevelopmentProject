@@ -87,6 +87,8 @@ Leaping over a mob costs half damage when pressed between 0.10 s before the blow
 
 ## What must change in the game
 
+Tracked in #217 (Gameplay) and #218 (Animation, the Leap's height).
+
 | # | Today, measured | Rule | Fix |
 | --- | --- | --- | --- |
 | 1 | A Dash or Leap through a chaser **carries it along 4.4 m**, still winding up, and its blow lands on the hero. Only the hero ignores the mob; the mob still collides with the hero | 4 | Neither may collide with the other during a dodge |
