@@ -39,8 +39,7 @@ func _init() -> void:
 		for key: StringName in sfx.rows:
 			if key.begins_with(GROUP_PREFIX) and sfx.bus_for(key) == bus:
 				pool.sounds[key] = sfx.stream(key)
-				if sfx.max_voices(key) > 0:
-					pool.voice_limits[key] = sfx.max_voices(key)
+		pool.voice_limits = sfx.voice_limits_for_bus(bus)
 		add_child(pool)
 		pool.prewarm()
 		_pools[bus] = pool

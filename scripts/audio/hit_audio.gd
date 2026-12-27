@@ -6,7 +6,8 @@ extends Node3D
 ## built from layers: the weight layer ("hit_light", "hit_medium",
 ## "hit_heavy") plus "hit_crit" and "hit_kill" when they apply. A hit that
 ## names its weapon plays "impact_<weapon>" instead of the weight layer, when
-## that sound exists. AnimationSoundBridge plays through the same pools. Each sound
+## that sound exists. The combat set has no "hit_kill": the enemy's own death is
+## the kill's sound (spec 0008). AnimationSoundBridge plays through the same pools. Each sound
 ## key has a small pool of 3D players capped at voice_limit(); when
 ## the pool is full the voice that started longest ago is reused, so a crowd
 ## never piles up and the newest impact is never the one cut.
