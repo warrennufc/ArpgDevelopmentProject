@@ -14,9 +14,12 @@ const WORKS := preload("res://tools/world/levels/mine_works.gd")
 
 const TRODDEN := Color(0.15, 0.13, 0.115)
 const TRODDEN_PALE := Color(0.235, 0.205, 0.175)
+## Crushed pale spar the shifts spread on the haul roads, to see their feet by.
+const TAILINGS := Color(0.68, 0.565, 0.44)
 const ORE_DUST := Color(0.06, 0.055, 0.07)
 ## What is left of the light in the heart: a dry pale ash.
-const ASH := Color(0.265, 0.245, 0.24)
+const ASH := Color(0.44, 0.395, 0.355)
+const STONE_COLD := Color(0.31, 0.31, 0.32)
 const MINE_ROCK := Color(0.2, 0.195, 0.205)
 ## Floor height where the last living seams give out, and where all is dead.
 const LAST_EMBER := Vector2(-6.0, -8.0)
@@ -59,9 +62,13 @@ func terrain_shader() -> Shader:
 	return load("res://assets/shaders/world/mine_ground.gdshader") as Shader
 
 
+func flag_color(k: int) -> Color:
+	return STONE_COLD.lerp(TAILINGS, 0.55 + 0.1 * k)
+
+
 func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
 	b = builder
-	return Vector2(1.0, 1.0 - smoothstep(0.75, 1.2, _in_clearing("the_heart", x, y)))
+	return Vector2(_trodden(x, y), 1.0 - smoothstep(0.75, 1.2, _in_clearing("the_heart", x, y)))
 
 
 func terrain_color(builder: Object, x: int, y: int) -> Color:
@@ -71,17 +78,18 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	var n1: float = b.noise2.get_noise_2d(x, y) * 0.5 + 0.5
 	var n2: float = b.noise.get_noise_2d(x * 2.3 + 40.0, y * 2.3) * 0.5 + 0.5
 	var c := TRODDEN.lerp(TRODDEN_PALE, n1 * 0.8)
-	c = c.lerp(TRODDEN_PALE * 1.1, float(b.road[i]) * 0.45)
+	var trod := _trodden(x, y)
+	c = c.lerp(TAILINGS * (0.88 + 0.2 * n1), trod * 0.92)
 	var dust := 0.35 * n2
 	for q in b.z["ore"]:
 		var d := Vector2(x, y).distance_to(Vector2(q[0], q[1]))
 		dust = maxf(dust, 1.0 - smoothstep(float(q[2]) * 0.8, float(q[2]) + 5.0, d + n1 * 2.0))
-	c = c.lerp(ORE_DUST, dust * 0.8)
-	var wet := 0.2 + 0.3 * n2
+	c = c.lerp(ORE_DUST, dust * 0.8 * (1.0 - 0.8 * trod))
+	var wet := (0.2 + 0.3 * n2) * (1.0 - 0.8 * trod)
 	var heart := 1.0 - smoothstep(0.75, 1.25, _in_clearing("the_heart", x, y) + (n2 - 0.5) * 0.4)
 	if heart > 0.0:
 		# Ash over black glass, thickest where nobody walks.
-		var ash := ASH.lerp(ORE_DUST * 1.4, smoothstep(0.35, 0.9, n1) * 0.18)
+		var ash := ASH.lerp(ORE_DUST * 1.4, smoothstep(0.35, 0.9, n1) * 0.12)
 		c = c.lerp(ash, heart)
 		wet = lerpf(wet, 0.12, heart)
 	c = c.lerp(c * 0.5, smoothstep(-1.8, 0.0, s))
@@ -171,6 +179,20 @@ func ember_left(x: float, y: float) -> float:
 	return smoothstep(LAST_EMBER.y, LAST_EMBER.x, float(b.field_at(b.floor_h, x, y)))
 
 
+func _tune_water() -> void:
+	## The sump is deep and still, but not a hole in the picture: a cold green
+	## body, a wide sheen from the crack above, and the lamps drawn long across it.
+	super._tune_water()
+	for mi in b.zroot.get_node("Water").get_children():
+		var m := (mi as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
+		m.set_shader_parameter("deep_color", Color(0.03, 0.065, 0.075))
+		m.set_shader_parameter("shallow_color", Color(0.13, 0.14, 0.125))
+		m.set_shader_parameter("sky_sheen", Color(0.16, 0.24, 0.33))
+		m.set_shader_parameter("sheen_strength", 0.34)
+		m.set_shader_parameter("mirror_strength", 0.85)
+		b.save_res(m, "water_material")
+
+
 func _build_cave_litter(holder: Node) -> void:
 	## Broken rock along the foot of the walls, and ember crystal growing out of
 	## it: thicker the deeper the road goes, and darker.
@@ -258,6 +280,9 @@ func build_atmosphere(builder: Object, holder: Node) -> void:
 		Vector3(0.1, -0.22, 0.06),
 		0.045
 	)
+	for lm in b.z["landmarks"]:
+		if lm["kind"] == "marshals_seat":
+			works.legion.light_threads(holder, lm)
 	# Sparks lifting off the seams that still live, drawn down the mine.
 	for lm in b.z["landmarks"]:
 		if lm["kind"] != "living_seam":

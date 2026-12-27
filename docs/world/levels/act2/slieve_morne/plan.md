@@ -93,6 +93,10 @@ Tunnel Bats and the Dunkeel Warden are left for Barrowdeep and Dunkeel (their ha
 
 Frost climate (`data/climate/frost.tres`, cold breath on). A late winter afternoon in a snow shower: cold blue-grey overcast, a weak low sun from the south-west, low cloud on the shoulders. Snowfall is one GPU emitter per 40 m chunk that holds floor. Every light has a visible source: the booley hut's peat fire (in its door), the kern camp fire, the guttering lantern on the toll gate post, the waypoint ember (PLACEHOLDER) and the pale blue frost light in the Cailleach's Daughter's frozen stone. The beacon is cold on purpose: relighting it is the act's goal. Orange appears only in fires; hostile green only in the watch hut's Sluagh eyes.
 
+## Readable fights
+
+The hero and the mobs are measured at every fight ([hero_contrast.json](hero_contrast.json), [mob_contrast.json](mob_contrast.json)) and the zone test holds both (#214). Only the turf cutting was under the limit for the hero. The crown of the drove road is now trodden grit between the ruts, and the cutting's floor is dry brown peat where people walk; the cut banks stay black.
+
 ## Performance
 
 Measured with `zone_load.gd`, shadows included ([draw_load.json](draw_load.json), held by the zone test): the heaviest view went from 5.58 to 1.15 million triangles, against a limit of 1.4 million (PROPOSED).

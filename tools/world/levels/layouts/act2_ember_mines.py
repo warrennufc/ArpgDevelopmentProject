@@ -286,9 +286,9 @@ z = {
     "flags": [[57.5, 146, 16, 12], [58, 172, 5, 10], [90, 210, 24, 9], [138, 298, 7, 6]],
     # Cold light through the roof: [x, y, height, cone degrees, energy, shape].
     "daylight": [
-        [124, 249, 14, 48, 30.0, "crack"], [137.5, 298, 11, 46, 9.0, "open"],
-        [74, 80, 11, 40, 14.0, "crack"], [57, 146, 11, 44, 14.0, "crack"],
-        [112, 30, 11, 44, 12.0, "crack"],
+        [124, 249, 14, 48, 15.0, "crack"], [137.5, 298, 11, 46, 6.0, "open"],
+        [74, 80, 11, 40, 7.0, "crack"], [57, 146, 11, 44, 6.5, "crack"],
+        [112, 30, 11, 44, 6.5, "crack"],
     ],
     "lights": [],
     "plan_blocked_rgb": [40, 38, 42],
@@ -318,7 +318,7 @@ WARM = {
     "wheel_seam": (1.3, SEAM, 1.9, 11, "the last living seam"),
     "sorting_fire": (1.5, FIRE, 3.8, 17, "the sorters' fire basket"),
     "stope_lamp": (1.85, CAGED, 3.8, 15, "a stolen light at the stope's head"),
-    "stull_lamp": (1.95, CAGED, 3.4, 13, "a cage lamp hooked on a stull in the stope"),
+    "stull_lamp": (2.1, CAGED, 1.3, 13, "a cage lamp hooked on a stull in the stope"),
     "sump_lamp": (1.85, CAGED, 4.2, 16, "a caged light at the bridge foot"),
     "sump_far_lamp": (1.85, CAGED, 4.2, 16, "a caged light on the far shore"),
     "hall_brazier_w": (1.5, FIRE, 3.8, 17, "the overseers' fire, west"),
@@ -328,6 +328,7 @@ WARM = {
     "oath_lamp_2": (1.85, CAGED, 4.0, 16, "the last cage on the oath road"),
     "heart_seam_w": (1.3, SEAM, 1.3, 11, "a dying seam, west of the heart"),
     "heart_seam_n": (1.3, SEAM, 1.3, 11, "a dying seam, north of the heart"),
+    "marshals_seat": (3.4, [1.0, 0.62, 0.3], 1.9, 13, "the light Fergal drinks, gathered at his mouth"),
     "last_lamp_fire": (1.5, FIRE, 4.6, 18, "the last fire of the mines"),
 }
 for lm in z["landmarks"]:

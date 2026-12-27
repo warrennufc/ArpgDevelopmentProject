@@ -7,14 +7,19 @@ extends RefCounted
 ## References: Agricola's woodcuts (windlass, sorting stones, tubs), the Roman
 ## drainage wheels of Rio Tinto, Irish tower-house masonry. Original work.
 
+const LEGION := preload("res://tools/world/levels/mine_legion.gd")
+
 const STONE := Color(0.31, 0.305, 0.3)
 const STONE_DARK := Color(0.2, 0.2, 0.205)
+## Steps scuffed pale by the dead going up and down.
+const WORN_TREAD := Color(0.6, 0.55, 0.48)
 const BLANKET := Color(0.23, 0.17, 0.13)
 const TIN := Color(0.3, 0.29, 0.28)
 
 var d: Object  ## the dresser
 var b: Object
 var mk: RefCounted
+var legion: RefCounted
 var rng := RandomNumberGenerator.new()
 
 
@@ -22,6 +27,7 @@ func _init(dresser: Object) -> void:
 	d = dresser
 	b = dresser.b
 	mk = dresser.mk
+	legion = LEGION.new(dresser)
 
 
 func build(holder: Node) -> void:
@@ -714,7 +720,7 @@ func _kneelers(holder: Node) -> void:
 	for k in range(3):
 		var iron: SurfaceTool = d._tool()
 		var cloth: SurfaceTool = d._tool()
-		mk.kneeler(iron, cloth, k)
+		legion.kneeler(iron, cloth, k)
 		meshes.append(
 			[
 				b.call("_finish", iron, d._metal(), "mesh_kneeler_%d" % k),
@@ -722,7 +728,7 @@ func _kneelers(holder: Node) -> void:
 			]
 		)
 	var arm: SurfaceTool = d._tool()
-	d._sparth(arm, Transform3D(Basis(Vector3.UP, 1.4), Vector3(0.54, 0.0, 0.0)))
+	legion.sparth(arm, Vector3(0.54, 0.0, 0.0))
 	var sparth: Mesh = b.call("_finish", arm, d._metal(), "mesh_kneeler_sparth")
 	var i := 0
 	for q in b.z["kneelers"]:
@@ -854,7 +860,7 @@ func _stair_treads(holder: Node) -> void:
 				while x0 < wide * 0.5:
 					var w: float = mk.rng.randf_range(0.7, 1.3)
 					var tread := Transform3D(Basis(), Vector3(0, -0.02, x0 + w * 0.5))
-					mk.ashlar(st, xf * tread, Vector3(0.62, 0.17, w), STONE_DARK.lerp(STONE, 0.4))
+					mk.ashlar(st, xf * tread, Vector3(0.62, 0.17, w), WORN_TREAD)
 					x0 += w + 0.02
 	d._put(holder, "sky_stair", st, d._dry_rock(), Transform3D.IDENTITY)
 

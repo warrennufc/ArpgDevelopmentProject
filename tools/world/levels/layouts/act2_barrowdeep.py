@@ -340,9 +340,9 @@ z = {
     # [x, y, height above floor, cone degrees, energy, shape] ("open" is a fallen
     # roof, "crack" a split in it).
     "daylight": [
-        [90, 116, 9, 42, 5.5, "open"], [157, 211, 13, 48, 6.5, "open"],
-        [70, 166, 9, 42, 14.0, "crack"], [104, 249, 12, 44, 13.0, "crack"],
-        [139, 317, 9, 42, 13.0, "crack"],
+        [90, 116, 9, 42, 5.5, "open"], [157, 211, 13, 48, 4.8, "open"],
+        [70, 166, 9, 42, 7.5, "crack"], [104, 249, 12, 44, 8.5, "crack"],
+        [139, 317, 9, 42, 7.0, "crack"],
     ],
     "lights": [
         {"pos": [130, 84], "height": 0.6, "color": [1.0, 0.5, 0.2], "energy": 2.2, "range": 10,
