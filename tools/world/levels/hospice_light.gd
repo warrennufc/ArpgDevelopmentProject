@@ -27,6 +27,16 @@ func build(holder: Node) -> void:
 		_tune(lamp, LAMP, 2.3, 8.5, 1.1, false)
 		_glow("Halo_post_%02d" % i, at, 2.6, LAMP, 0.3)
 		i += 1
+	for s in b.z["town"]["services"]:
+		if s["service"] == "story":  # the Lantern-keeper carries one of his own
+			var ahead := (
+				Vector2(s["face"][0] - s["pos"][0], s["face"][1] - s["pos"][1]).normalized()
+			)
+			var hand := Vector2(s["pos"][0], s["pos"][1]) + ahead * 0.42 + ahead.orthogonal() * 0.24
+			var lamp := _lamp("Keeper", "the Lantern-keeper's hand lantern", _at(hand, 1.15))
+			lamp.position += Vector3(ahead.x, 0, -ahead.y) * 0.5
+			_tune(lamp, LAMP, 1.3, 5.0, 1.0, false)
+			_glow("Halo_keeper", _at(hand, 1.0), 1.5, LAMP, 0.3)
 	i = 0
 	for c in b.z["hospice"]["candles"]:
 		var lamp := _lamp("Candles_%02d" % i, "candles", _at(Vector2(c[0], c[1]), 0.8))
@@ -46,6 +56,9 @@ func _hearth(p: Vector2, r: float) -> void:
 	_sparks("Embers_%s" % id, _at(p, 0.7), 0.25, 20)
 	var lamp := _lamp("Fire_%s" % id, "camp hearth", _at(p, 1.3))
 	_tune(lamp, FIRE, 3.2, 11.0, 1.0, true)
+	# Low and close, it speckled round shapes with their own shadow.
+	lamp.shadow_bias = 0.18
+	lamp.shadow_normal_bias = 3.0
 
 
 func _layout_fire(l: Dictionary) -> void:
@@ -61,7 +74,7 @@ func _layout_fire(l: Dictionary) -> void:
 		var steps := _lamp("Candles_lantern", "candles on the Lantern's steps", _at(p, 1.5))
 		steps.position += TO_CAMERA * 2.3
 		_tune(steps, LAMP, 1.5, 5.5, 1.0, false)
-		_glow("Halo_last_lantern", lamp.position, 11.0, LAMP, 0.26)
+		_glow("Halo_last_lantern", lamp.position, 9.0, LAMP, 0.17)
 		_glow("Halo_last_lantern_heart", lamp.position, 3.2, Color(1.0, 0.74, 0.42), 0.55)
 	elif why.contains("windows") or why.contains("great window"):
 		_tune(lamp, LAMP, energy, reach, 1.0, false)

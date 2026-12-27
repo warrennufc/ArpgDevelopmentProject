@@ -570,9 +570,7 @@ func _scatter_street_debris() -> void:
 				Color(0.32, 0.24, 0.16, 0.0)
 			)
 		elif r < 0.6:
-			KIT.rubble(
-				st, c + Vector3(0, 0.2, 0), Vector3(0.32, 0.25, 0.28), cloth[rng.randi() % 4], rng
-			)
+			_dropped_bundle(st, c, cloth[rng.randi() % 4])
 		elif r < 0.8:
 			var crock := Color(0.42, 0.28, 0.18, 0.0)
 			KIT.prism(st, Transform3D(Basis(), c), Vector3.ZERO, 0.16, 0.12, 0.35, 7, crock, crock)
@@ -580,6 +578,10 @@ func _scatter_street_debris() -> void:
 			var yaw := rng.randf() * TAU
 			var e := c + Vector3(cos(yaw), 0.05, sin(yaw)) * rng.randf_range(0.8, 1.8)
 			KIT.beam(st, c + Vector3(0, 0.05, 0), e, 0.12, TIMBER)
+
+
+func _dropped_bundle(st: SurfaceTool, at: Vector3, col: Color) -> void:
+	KIT.rubble(st, at + Vector3(0, 0.2, 0), Vector3(0.32, 0.25, 0.28), col, rng)
 
 
 ## Side of a patch of one plant (build_zone._scatter): the winter grass is most of what

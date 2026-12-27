@@ -64,7 +64,7 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 | `cave` | Hand-placed cave dressing: `gours` `[x, y, r]` (rimstone pools), `roosts` `[x, y, r]` (bat droppings), `boards` `[x0, y0, x1, y1]` (duckboards), `litter` `[kind, x, y, yaw]` (`cask`, `jars`, `crates`, `pallet`, `targes`, `pot`, `chain`) | Barrowdeep (`barrow_look.gd`) |
 | `pavement`, `flags`, `pillars`, `dripstone`, `roof_fall`, `cage_racks`, `cage_heaps` | Dresser data for Barrowdeep. The layout script puts the solid ones in `obstacles` too | Barrowdeep |
 | `town` | Makes the zone a town: services and folk instead of packs (see "Towns" below) | Hospice of the Last Lantern |
-| `hospice` | Dresser data for the Hospice (`dress_hospice.gd`): the `precinct` people live in, `tents` `[x, y, yaw, cloth]`, `hearths` `[x, y, r]`, `lantern_posts` `[x, y]`, `candles` `[x, y, r, count]`. Put anything that stands on the floor in `obstacles` too | Hospice of the Last Lantern |
+| `hospice` | Dresser data for the Hospice (`dress_hospice.gd`): the `precinct` people live in, `tents` `[x, y, yaw, cloth]` (a fifth entry `"round"` pitches a pavilion on one pole), `hearths` `[x, y, r]`, `lantern_posts` `[x, y]` (add `"dry"` where its image in the puddle would read as a thing in the road), `yard` `[kind, x, y, yaw, solid radius]` (trestle, washing, firewood, casks, sleeper, pony, hound; `hospice_yard.gd`), `candles` `[x, y, r, count]`. Put anything that stands on the floor in `obstacles` too, or click-to-move walks him into it (`test_paths_go_round_everything_solid`) | Hospice of the Last Lantern |
 | `plan_px` | Pixels per metre on the plan image (default 5; a small, dense zone reads better at 10) | Hospice of the Last Lantern |
 | `ballywrack` | Dresser data for Ballywrack (`dress_ballywrack.gd`): `cabins` (pos, face, size, roof `whole`/`patched`/`burnt`, lit, smoke), `walls` `[x0, y0, x1, y1, height]` (`wrack_walls`: which carry drying wrack), `props` `[kind, x, y, yaw, size]` (kinds are the `_p_` functions in `ballywrack_yard.gd`), `lazy_beds` `[x0, y0, x1, y1, yaw]`. Put anything solid near the walkable ground in `obstacles` too; the zone test fails if the path runs into it | Ballywrack |
 | `dunkeel` | Dresser data for Dunkeel (`dress_dunkeel.gd`): `frame` (the ledge's own axes: origin and heading), `cliff`, `lip`, `far_lip` (the lines the rock is lofted along), `cabins` (pos, face, size, eaves, `slits` = how many shutter slits show light, smoke), `dwellings` (rooms cut in the cliff), `walls` (the parapet), `props` (kinds are the `_` functions in `dunkeel_yard.gd` and `dunkeel_mine.gd`), `trees`. Put anything solid near the walkable ground in `obstacles` too; the zone test fails if the path runs into it. A gorge is a `sea` polygon with a sloping `togher` for its bridge | Dunkeel |
@@ -225,7 +225,7 @@ A town is a hub: no packs, nothing hostile, and exempt from "One way through". A
 ```json
 "town": {
   "services": [{"id": "smith", "service": "smith", "pos": [67.2, 49], "face": [73, 51], "open": true, "note": "..."}],
-  "folk": [{"id": "f03_pilgrim", "pos": [78.6, 60.4], "face": [81, 66], "pose": "kneel", "role": "pilgrim", "cloak": "madder"}]
+  "folk": [{"id": "f03_pilgrim", "pos": [78.6, 60.4], "face": [81, 66], "pose": "kneel", "role": "pilgrim", "look": "praying_man"}]
 }
 ```
 
