@@ -22,6 +22,7 @@ static var _library: ClipLibrary
 var animator := HeroAnimator.new()
 var reactions := HitReactions.new()
 var bridge := AnimationSoundBridge.new()
+var voice := HeroVoice.new()
 var skeleton: Skeleton3D
 
 var _player: Player
@@ -62,6 +63,8 @@ func _ready() -> void:
 	bridge.skeleton = skeleton
 	bridge.weapon = &"sparth"
 	add_child(bridge)
+	voice.bridge = bridge
+	add_child(voice)
 	animator.foot_planted.connect(_on_foot_planted)
 	reactions.marker_reached.connect(_on_marker)
 	animator.setup(skeleton, library(), _player.global_position, _player.rotation.y)
@@ -72,6 +75,7 @@ func _ready() -> void:
 ## Puts the body on the player at once, standing, with nothing left of before.
 func snap() -> void:
 	reactions.revive()
+	voice.hush()
 	_place = _player.global_position
 	animator.reset(_place, _player.rotation.y)
 	_set_place(Transform3D(_player.global_basis, _place))
@@ -155,6 +159,8 @@ func _on_marker(marker: StringName) -> void:
 	# A stagger's catch-steps and a body's fall bring their own sounds.
 	if marker == &"foot:l" or marker == &"foot:r":
 		bridge.on_foot_planted(1 if marker == &"foot:r" else 0, _place)
+	elif marker == &"effort":
+		voice.cry(reactions.current_kind())
 	elif marker == &"body:fall":
 		bridge.world_audio.play(&"body_fall", _place)
 		bridge.combat_audio.play(&"body_fall", _place)

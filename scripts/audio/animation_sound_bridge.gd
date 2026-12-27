@@ -82,8 +82,8 @@ const TELEPORT_SPEED := 40.0
 const PLANT_REPEAT := 0.15
 ## Events with one sound whatever the clip, weapon or ground.
 ## Not listed because they play nothing here: contact, whose hit comes from
-## HitAudio.on_hit_landed on the same tick, and effort, breath, grip and vocal,
-## which have no recordings in the manifest yet.
+## HitAudio.on_hit_landed on the same tick, effort, which is HeroVoice's, and
+## breath, grip and vocal, which have no recordings in the manifest yet.
 const FIXED_KEYS := {
 	&"body:fall": &"body_fall",
 	&"bow:draw": &"bow_draw",
@@ -215,7 +215,7 @@ func _fade_held(cut: Array[Array]) -> void:
 ## walk or a run by how fast the bridge itself moves. Silent while the heard
 ## clip brings its own steps, such as a dodge.
 func on_foot_planted(side: int, at: Vector3) -> void:
-	var in_dodge := _by_prefix(CLIP_DODGE, _dominant_name, &"") != &""
+	var in_dodge := dodge_of(_dominant_name) != &""
 	if _dominant != null and (in_dodge or _has_steps(_track_for(_dominant))):
 		return
 	var event := &"foot:r" if side == 1 else &"foot:l"
@@ -229,7 +229,7 @@ func on_foot_planted(side: int, at: Vector3) -> void:
 
 ## Sound keys for an event, in play order. Empty when it has no sound.
 func keys_for(event: StringName, clip: StringName, surface: StringName) -> Array[StringName]:
-	var dodge := _by_prefix(CLIP_DODGE, clip, &"")
+	var dodge := dodge_of(clip)
 	var keys: Array[StringName] = []
 	if FIXED_KEYS.has(event):
 		keys.append(FIXED_KEYS[event])
@@ -259,6 +259,11 @@ func keys_for(event: StringName, clip: StringName, surface: StringName) -> Array
 		&"dodge":
 			keys.append(_dodge_key(dodge if dodge != &"" else dodge_type, clip))
 	return keys
+
+
+## The class dodge a clip belongs to: leap, dash, blink, or &"" for none.
+static func dodge_of(clip: StringName) -> StringName:
+	return _by_prefix(CLIP_DODGE, clip, &"")
 
 
 ## walk, run, heavy_walk or heavy_run.
