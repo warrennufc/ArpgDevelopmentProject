@@ -39,6 +39,8 @@ var _strides := PackedVector3Array()
 ## Ball of each foot at BINS phases of every loop, and in the middle of stance.
 var _balls: Array[PackedVector3Array] = [[], []]
 var _middles: Array[PackedVector3Array] = [[], []]
+## Where each foot points there, seen from above: yaw against the hips.
+var _headings: Array[PackedFloat32Array] = [[], []]
 
 
 func _init(library: ClipLibrary, rig: HeroRig) -> void:
@@ -66,8 +68,10 @@ func _init(library: ClipLibrary, rig: HeroRig) -> void:
 			_starts[side].append(window.x)
 			_lengths[side].append(window.y)
 			rig.sample(pose, alone, PackedFloat32Array([1.0]), fposmod(window.x + window.y / 2, 1))
-			var middle := rig.foot_pose(pose, side, foot).ball
-			_middles[side].append(LocomotionMath.flat(middle))
+			rig.foot_pose(pose, side, foot)
+			_middles[side].append(LocomotionMath.flat(foot.ball))
+			var sole := foot.foot * (rig.legs[side].ball - rig.legs[side].heel)
+			_headings[side].append(LocomotionMath.yaw_of(sole))
 
 
 func _sort_in(index: int) -> void:
@@ -89,18 +93,41 @@ func _sort_in(index: int) -> void:
 ## relative to the hips (radians clockwise). keep is the part of the old shares
 ## that stays this tick: 0 switches at once.
 func choose(speed: float, clockwise: float, keep: float) -> void:
-	_goal.fill(0.0)
-	var backward := smoothstep(PI / 3.0, PI * 2.0 / 3.0, absf(wrapf(clockwise, -PI, PI)))
-	if backward < 1.0:
-		_share_family(0, speed, wrapf(clockwise, -PI, PI), 1.0 - backward)
-	if backward > 0.0:
-		_share_family(1, speed, wrapf(clockwise - PI, -PI, PI), backward)
+	_set_goal(speed, clockwise)
 	stride = Vector3.ZERO
 	cadence = 0.0
 	for i in weights.size():
 		weights[i] = lerpf(_goal[i], weights[i], keep)
 		stride += _strides[i] * weights[i]
 		cadence += weights[i] / loops[i].length
+
+
+## Shares that a speed and a direction of the legs ask for in the end.
+func _set_goal(speed: float, clockwise: float) -> void:
+	_goal.fill(0.0)
+	var backward := smoothstep(PI / 3.0, PI * 2.0 / 3.0, absf(wrapf(clockwise, -PI, PI)))
+	if backward < 1.0:
+		_share_family(0, speed, wrapf(clockwise, -PI, PI), 1.0 - backward)
+	if backward > 0.0:
+		_share_family(1, speed, wrapf(clockwise - PI, -PI, PI), backward)
+
+
+## Where a foot points against the hips in the middle of its stance, as blended.
+func heading(side: int) -> float:
+	var turned := 0.0
+	for i in weights.size():
+		turned += _headings[side][i] * weights[i]
+	return turned
+
+
+## How much further round a foot will point against the hips, in the middle of its
+## stance, once the shares have settled on a speed and a direction of the legs.
+func heading_to_come(side: int, speed: float, clockwise: float) -> float:
+	_set_goal(speed, clockwise)
+	var turned := 0.0
+	for i in weights.size():
+		turned += _headings[side][i] * (_goal[i] - weights[i])
+	return turned
 
 
 func _share_family(family: int, speed: float, angle: float, share: float) -> void:

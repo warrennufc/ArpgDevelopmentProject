@@ -96,6 +96,12 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [
 
 **How the runtime uses it.** `clip_library.gd` reads the json. `hero_animator.gd` picks loops by speed and direction, plays them on one shared phase, and adjusts the playback rate and stride so that the ground share fits the capsule's real speed. When the hero moves sideways to the aim, the runtime turns the pelvis part of the way toward the travel, the legs do the rest, and the spine turns the chest back to the aim. It also pins planted feet with leg IK. The capsule always leads: animation never changes how the hero moves.
 
+**Changing direction in a run.** The feet and the hips share the turn, as a real runner's do, so a foot never spins under him while he stands on it (`tests/unit/test_hero_turns.gd`):
+
+- A foot in the air turns ahead of the hips, to where it will have to point in the middle of its next stance (`foot_lead_halflife`, at most `most_foot_lead`).
+- The hips turn up to `stance_turn_limit` (45 degrees) away from a foot on the floor, wait there, and come the rest of the way once it leaves. When the whole body turns, as in click to move, the chest goes ahead of them meanwhile (`chest_lead`).
+- While only the bend of the path slows him down, he keeps the loops and the step rate of a run (`corner_halflife`). Sliding along a wall does not count (`corner_push`).
+
 **Running backward at full speed.** No open capture does it: the fastest moment in all 100 backward runs of 100STYLE is 2.4 m/s. `run_back_fast` is therefore the captured sprint of `run_fast` played backward in time (`"reverse": true` in the jobs file), which carries the hero backward with a real sprint's leg swing, then planted again: he lands on the ball of the foot, rolls onto the heel and pushes off flat. The trunk is more upright than in the sprint and the chest swings less. With it every direction has a 6 m/s loop, so up to the 9 m/s speed cap no loop plays faster than 1.35 times (`tests/unit/test_locomotion_playback_window.gd`).
 
 **The planted-foot check.** `python tools/animation/check_locomotion.py assets/animation/hero_locomotion.glb` measures the finished file (plain Python, no Blender), and CI runs the same checks through pytest. A loop fails when:
