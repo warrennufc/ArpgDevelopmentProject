@@ -1,6 +1,6 @@
 shader_type spatial;
-// Emberfall basalt columns (World & Levels, the Wrack Mother's lair): standing
-// six-sided columns drawn as one instanced mesh. Every column takes its own
+// Emberfall basalt columns (World & Levels, Act 1): standing
+// uneven columns, many merged into one mesh (`merged`), and loose drums. Every column takes its own
 // tone, drum joints and stains from where it stands, so a cliff of them never
 // repeats: weed and barnacles where the tide reaches, seep lines and pale
 // lichen above it, bird lime and thrift on the tops. The tops are kept calm and

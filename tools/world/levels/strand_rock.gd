@@ -6,12 +6,8 @@ extends "res://tools/world/levels/lair_rock.gd"
 ## Reference: docs/art/inspiration/reference/act1-drowned-strand.md
 ## (columnar dolerite). Original work.
 
-const FIELD := preload("res://tools/world/levels/basalt_field.gd")
-const PITCH := 0.92
 ## How far off a landmark's centre its rock reaches, and how high it stands.
 const OUTCROPS := {"basalt_reef": [8.0, 1.5], "basalt_cliff": [13.0, 5.5]}
-
-var cells := {}
 
 
 func build(builder: Object, holder: Node) -> void:
@@ -24,45 +20,45 @@ func build(builder: Object, holder: Node) -> void:
 	m.set_shader_parameter("warm_color", Color(0.5, 0.45, 0.375))
 	m.set_shader_parameter("cap_value", 0.8)
 	b.save_res(m, "basalt_column_material")
-	var solid := m.duplicate() as ShaderMaterial
-	solid.set_shader_parameter("merged", true)
-	b.save_res(solid, "basalt_rock_material")
-	var field: Object = FIELD.new(PITCH)
-	for column: Array in field.columns(
-		Vector2(b.bx0 + 1, b.by0 + 1), Vector2(b.bx1 - 1, b.by1 - 1)
-	):
+	var solid := _merged(m)
+	var field: Object = FIELD.new(SHELF_PITCH)
+	var gaps := []
+	for column: Array in _columns(field):
 		var p: Vector2 = column[0]
 		if _under_a_wreck(p):
 			continue
 		var top := _top_at(p)
 		if top > -900.0:
 			_stand(field, p, column[1], top)
-	field.finish(
-		solid,
-		func(mesh: Mesh, key: String) -> void:
-			var rock := MeshInstance3D.new()
-			rock.mesh = b.save_res(mesh, "basalt_" + key)
-			b.add(holder, rock, "BasaltRock_" + key)
-	)
+		else:
+			gaps.append(column)
+	_close_gaps(field, gaps)
+	_raise(field, holder, solid)
 	_talus(holder, m)
 	print("strand basalt: %d columns in %d pieces" % [field.count, field.pieces.size()])
 
 
-## One column, tipped and broken off the way the rest of its block is.
-func _stand(field: Object, p: Vector2, cell: Vector2i, top: float) -> void:
-	var foot := top - 0.4
-	for q: Vector2 in [Vector2.ZERO, Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
-		foot = minf(foot, float(b.h_at(p.x + q.x, p.y + q.y)) - 0.25)
-	if minf(b.lerp_field(b.sd_pool, p.x, p.y), b.lerp_field(b.sd_sea, p.x, p.y)) < 2.0:
-		foot = minf(foot, -0.8)  # never short of the water it stands in
-	var block := _block(p)
-	var slant := Vector2.from_angle(float(block[2]) * TAU) * 0.13 * float(block[1])
-	slant += Vector2(rng.randf_range(-0.07, 0.07), rng.randf_range(-0.07, 0.07))
-	var lean := Vector2.from_angle(float(block[1]) * 40.0) * 0.045 * float(block[2])
-	field.add(cell, top, foot, slant, lean * (top - foot))
-	for q: Vector2 in field.outline(cell):
-		cells[Vector2i((p + Vector2(q.x, -q.y) * 0.8).round())] = true
-	cells[Vector2i(p.round())] = true
+## A pocket of bare bank with rock on most sides of it is rock too, worn down low:
+## left open it shows as a smooth wedge of sand between the columns.
+func _close_gaps(field: Object, gaps: Array) -> void:
+	var low := []
+	for column: Array in gaps:
+		var p: Vector2 = column[0]
+		if (
+			float(b.lerp_field(b.sd_walk, p.x, p.y)) < 0.3
+			or float(b.lerp_field(b.sd_plank, p.x, p.y)) < 0.4
+			or float(b.lerp_field(b.sd_pool, p.x, p.y)) > 6.0
+		):
+			continue
+		var beside := 0
+		for k in range(8):
+			var q := p + Vector2.from_angle(TAU * k / 8.0) * 2.0
+			beside += 1 if has(q.x, q.y) else 0
+		if beside >= 4:
+			low.append(column)
+	for column: Array in low:
+		var p: Vector2 = column[0]
+		_stand(field, p, column[1], _highest(p) + rng.randf_range(0.02, 0.4))
 
 
 ## Old wrecks lie on sand: no rock comes up through their ribs.
@@ -109,11 +105,6 @@ func _talus(holder: Node, m: Material) -> void:
 		b.call("_scatter", holder, "BasaltDrums_%d" % i, drums[i], fallen[i], true)
 
 
-## True where rock stands, so nothing is planted through it.
-func has(x: float, y: float) -> bool:
-	return cells.has(Vector2i(Vector2(x, y).round()))
-
-
 func _top_at(p: Vector2) -> float:
 	const NONE := -1000.0
 	var walk: float = b.lerp_field(b.sd_walk, p.x, p.y)
@@ -121,7 +112,7 @@ func _top_at(p: Vector2) -> float:
 	if walk < 0.35 or walk > 24.0 or plank < 1.6:
 		# Where the floor breaks off into a channel, and under the ends of a
 		# crossing, the edge is rock too, set flush.
-		var brink := walk > -0.7 and walk <= 24.0 and plank > 0.3 and _fall(p) > 0.4
+		var brink := walk > -0.7 and walk <= 24.0 and plank > 0.3 and _drop(p) > 0.4
 		brink = brink and float(b.lerp_field(b.sd_pool, p.x, p.y)) < 3.0
 		return float(b.h_at(p.x, p.y)) + 0.05 if brink else NONE
 	var ground: float = b.h_at(p.x, p.y)
@@ -143,9 +134,9 @@ func _top_at(p: Vector2) -> float:
 	var cliff := _cliff_path_at(p)
 	if sea < 5.0:
 		# Channel sides cut through the headland show the rock they are cut in.
-		if _fall(p) < (0.3 if p.x > 125.0 else 0.8 - 0.5 * broad):
+		if _drop(p) < (0.3 if p.x > 125.0 else 0.8 - 0.5 * broad):
 			return NONE
-		return lerpf(ground, _highest(p), 0.8) + 0.12 + 0.35 * step + 0.45 * minf(_fall(p), 2.0)
+		return lerpf(ground, _highest(p), 0.8) + 0.12 + 0.35 * step + 0.45 * minf(_drop(p), 2.0)
 	# The face beside the path, then broken steps climbing away from it.
 	var face := smoothstep(4.2, 1.2, walk)
 	var hold := broad + face * 0.3 + cliff * 0.12 - 0.68
@@ -198,9 +189,3 @@ func _outward(p: Vector2) -> Vector2:
 	var dx: float = b.lerp_field(b.sd_walk, p.x + 1, p.y) - b.lerp_field(b.sd_walk, p.x - 1, p.y)
 	var dy: float = b.lerp_field(b.sd_walk, p.x, p.y + 1) - b.lerp_field(b.sd_walk, p.x, p.y - 1)
 	return Vector2(dx, dy).normalized()
-
-
-func _fall(p: Vector2) -> float:
-	var hx: float = b.h_at(p.x + 1, p.y) - b.h_at(p.x - 1, p.y)
-	var hy: float = b.h_at(p.x, p.y + 1) - b.h_at(p.x, p.y - 1)
-	return Vector2(hx, hy).length() * 0.5

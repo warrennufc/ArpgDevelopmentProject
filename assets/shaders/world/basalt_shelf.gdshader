@@ -1,10 +1,10 @@
 shader_type spatial;
 // Emberfall basalt shelf (World & Levels, the Wrack Mother's lair): the floor of
-// a sea-cut lava shore. The tops of basalt columns fit together six-sided, some
+// a sea-cut lava shore. The tops of basalt columns fit together, no two alike, some
 // dished and holding rain, weed and grit in the joints, with banks of shingle
-// and, on the monks' skerry, grazed turf. The paving uses the same grid as the
-// standing columns (HEX_PITCH in tools/world/levels/lair_rock.gd), so the floor
-// climbs into the broken columns round it without a seam.
+// and, on the monks' skerry, grazed turf. The paving is the same field of columns as
+// the rock that stands round it (`columns`, written by tools/world/levels/lair_rock.gd),
+// so the floor climbs into the broken columns without a seam.
 //
 // It is the ground every fight stands on, so its own pattern is held quiet: pale,
 // low in contrast, a step lighter than the columns round it.
@@ -14,7 +14,9 @@ shader_type spatial;
 
 #include "res://assets/shaders/world/coast_common.gdshaderinc"
 
-uniform float hex_pitch = 0.92;
+uniform sampler2D columns : filter_nearest, repeat_disable; // per column: its shift off the grid
+uniform ivec2 columns_from; // the grid cell of the first texel
+uniform float pitch = 0.92; // metres between columns
 uniform vec3 sky_color : source_color = vec3(0.42, 0.47, 0.52);
 uniform vec3 weed_color : source_color = vec3(0.13, 0.115, 0.045);
 uniform vec3 lichen_color : source_color = vec3(0.4, 0.41, 0.35);
@@ -28,13 +30,40 @@ void vertex() {
 	v_up = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
 }
 
-// xy: offset from the centre of the nearest column, zw: that centre.
-vec4 hex_cell(vec2 p) {
-	const vec2 s = vec2(1.0, 1.7320508);
-	vec2 a = mod(p, s) - s * 0.5;
-	vec2 b = mod(p - s * 0.5, s) - s * 0.5;
-	vec2 g = dot(a, a) < dot(b, b) ? a : b;
-	return vec4(g, p - g);
+// The column under a point (in pitches): xy the point from the column's own middle, zw
+// which column it is, and `rim` how far it is to the crack round it.
+vec4 column_at(vec2 p, out float rim) {
+	const float ROW = 0.8660254;
+	vec2 near[25];
+	int row = int(floor(p.y / ROW + 0.5));
+	float best = 1e9;
+	int own = 0;
+	vec2 own_id = vec2(0.0);
+	for (int dj = -2; dj <= 2; dj++) {
+		int j = row + dj;
+		float shift = (j & 1) == 1 ? 0.5 : 0.0;
+		int mid = int(floor(p.x - shift + 0.5));
+		for (int di = -2; di <= 2; di++) {
+			ivec2 id = ivec2(mid + di, j);
+			vec2 off = texelFetch(columns, id - columns_from, 0).rg;
+			int k = (dj + 2) * 5 + di + 2;
+			near[k] = vec2(float(id.x) + shift, float(j) * ROW) + off - p;
+			float d = off.x > 5.0 ? 1e8 : dot(near[k], near[k]);
+			if (d < best) {
+				best = d;
+				own = k;
+				own_id = vec2(id);
+			}
+		}
+	}
+	rim = 0.5;
+	for (int k = 0; k < 25; k++) {
+		vec2 way = near[k] - near[own];
+		if (k != own && dot(way, way) < 30.0) {
+			rim = min(rim, dot((near[k] + near[own]) * 0.5, normalize(way)));
+		}
+	}
+	return vec4(-near[own], own_id);
 }
 
 // Barnacles and lime spots: small round marks of uneven size, 1 inside a spot.
@@ -53,11 +82,10 @@ void fragment() {
 	float wet = clamp(COLOR.a + (broad - 0.5) * 0.4, 0.0, 1.0);
 
 	// Paving: each column its own tone, tilt and height, joints of uneven width.
-	vec2 wobble = (vec2(noise(p * 2.3), noise(p * 2.3 + 19.0)) - 0.5) * 0.24;
-	vec4 hx = hex_cell(p / hex_pitch + wobble);
-	vec2 q = abs(hx.xy);
-	float rim = 0.5 - max(q.x, dot(q, vec2(0.5, 0.8660254)));
-	vec2 id = floor(hx.zw * 2.0 + 0.5);
+	vec2 wobble = (vec2(noise(p * 2.3), noise(p * 2.3 + 19.0)) - 0.5) * 0.1;
+	float rim;
+	vec4 hx = column_at(p / pitch + wobble, rim);
+	vec2 id = hx.zw;
 	float tone = hash(id + 3.0);
 	float dish = hash(id + 11.0);
 	float worn = 0.02 + 0.05 * noise(p * 1.4 + 8.0);
@@ -84,7 +112,7 @@ void fragment() {
 	// Mussels bed blue-black along the ledges the tide covers.
 	float bed = smoothstep(0.6, 0.72, noise(p * 0.5 + 44.0) * 0.75 + noise(p * 2.2) * 0.25) * (1.0 - smoothstep(0.9, 1.5, v_world.y)) * level;
 	rock = mix(rock, mix(vec3(0.035, 0.04, 0.055), vec3(0.17, 0.18, 0.21), spots(p * 9.0, 0.75)), bed * 0.75);
-	rock = mix(rock, mix(vec3(0.03), weed_color * 0.7, step(0.5, tone)), joint * 0.62);
+	rock = mix(rock, mix(vec3(0.03), weed_color * 0.7, step(0.5, tone)), joint * 0.48);
 	vec2 lean = (vec2(hash(id + 5.0), hash(id + 7.0)) - 0.5) * 0.2;
 
 	// Shingle: rounded stones in two sizes.
@@ -122,7 +150,7 @@ void fragment() {
 	weedy *= (1.0 - turf) * (1.0 - smoothstep(1.2, 1.9, v_world.y));
 	col = mix(col, weed_color * (0.6 + 1.5 * strands) * (0.7 + 0.6 * fine), weedy * 0.55);
 
-	// A dished column top holds a six-sided pool of rain.
+	// A dished column top holds a pool of rain its own shape.
 	float fill = step(0.93, dish) * smoothstep(0.1, 0.14, rim + (fine - 0.5) * 0.04);
 	// Wider puddles lie across many columns.
 	fill = max(fill, smoothstep(0.66, 0.7, noise(p * 0.5 + 81.0) * 0.8 + noise(p * 1.9) * 0.2 + 0.05 * joint));

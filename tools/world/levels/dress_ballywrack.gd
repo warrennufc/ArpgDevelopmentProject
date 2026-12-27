@@ -8,6 +8,7 @@ extends "res://tools/world/levels/dress_coast.gd"
 
 const YARD := preload("res://tools/world/levels/ballywrack_yard.gd")
 const LIGHT := preload("res://tools/world/levels/ballywrack_light.gd")
+const WAYSTONE := preload("res://tools/world/levels/coast_waystone.gd")
 const ROCK_WORKS := preload("res://tools/world/levels/ballywrack_rock.gd")
 const FOLK := preload("res://tools/world/levels/hospice_folk.gd")
 const KIT := preload("res://tools/world/levels/city_kit.gd")
@@ -62,6 +63,8 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	var wet := lerpf(0.25, 0.3 + 0.3 * n1, worn)
 	# Bare rock where the headland breaks off, and down its face.
 	var brink := 1.0 - smoothstep(0.1, 1.0, float(b.sd_sea[i]) + n2 * 0.6)
+	var fall := Vector2(b.h_at(x + 1, y) - b.h_at(x - 1, y), b.h_at(x, y + 1) - b.h_at(x, y - 1))
+	brink = maxf(brink, smoothstep(1.4, 2.4, fall.length()))
 	c = c.lerp(ROCK, brink * 0.9)
 	wet = lerpf(wet, 0.2, brink)
 	c.a = clampf(wet, 0.0, 1.0)
@@ -69,7 +72,18 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 
 
 func terrain_uv2(_builder: Object, x: int, y: int) -> Vector2:
-	return Vector2(_worn(x, y), _cobbled(x, y))
+	var sunk := _puddle(x, y)
+	return Vector2(maxf(_worn(x, y), minf(sunk, 1.0)) + sunk, _cobbled(x, y) * (1.0 - sunk))
+
+
+## The layout's "puddles" [x, y, r]: hollows off the lanes where carts turn and rain
+## stands, 0 outside to 1 in the middle, their edges wandering.
+func _puddle(x: float, y: float) -> float:
+	var most := 0.0
+	for q in b.z["ballywrack"].get("puddles", []):
+		var off := Vector2(x - q[0], y - q[1]).length() / float(q[2])
+		most = maxf(most, 1.0 - smoothstep(0.5, 2.0, off))
+	return most
 
 
 ## 1 where feet, hooves and rain have worn the turf away.
@@ -161,7 +175,7 @@ func build(builder: Object) -> void:
 	_build_growth(b.add(b.zroot, Node3D.new(), "Foliage"))
 	FOLK.new(b).call("build", b.add(b.zroot, Node3D.new(), "Folk"))
 	b.call("_build_waypoint_stone", props)
-	yard.call("waypoint", props.get_node("WaypointStone/Mesh"))
+	WAYSTONE.new().build(b, clachan_mat(), props.get_node("WaypointStone/Mesh"))
 
 
 ## Broken rock along every other edge of the headland, so the land never ends in
