@@ -50,12 +50,20 @@ bool section_core(vec3 at, float stands) {
 			&& a.x < gate_half.x - 0.03 && a.y < gate_half.y - 0.03;
 }
 
-// The upper sides of corner stones that stand a finger proud of an open gate's walls:
-// seen through the cut they drew a ladder of pale lines on its core.
-bool section_ledge(vec3 at, vec3 facing, float stands) {
-	vec2 a = abs(at.xz);
-	return gate_half.x > 0.0 && stands < gate_height - 0.1 && facing.y > 0.9 && a.x > gate_way + 0.03
-			&& (a.x > gate_half.x - 0.04 || a.y > gate_half.y - 0.04);
+// Corner stones stand a finger proud of an open gate's walls. Those on its far sides
+// drew pale lines on the core, so follow the line of sight from the stone up to the
+// cut: where it comes out through the bed, the stone is behind the gate, not on it.
+bool section_seen_through(vec3 at, float stands, mat4 inv_view, mat4 model) {
+	// The passage's own walls stay: the cut is lower on their near side than this counts.
+	if (gate_half.x <= 0.0 || stands > gate_height - 0.1 || abs(at.x) < gate_way + 0.03) {
+		return false;
+	}
+	vec3 to_cam = transpose(mat3(model)) * normalize(inv_view[2].xyz);
+	vec2 out_at = at.xz + to_cam.xz * (stands - at.y) / to_cam.y;
+	// Counted toward the camera, so the far sides are the negative ones.
+	vec2 near = out_at * sign(to_cam.xz);
+	return abs(out_at.x) > gate_way + 0.03 && all(lessThan(near, gate_half))
+			&& all(greaterThan(near, -gate_half - 0.5));
 }
 
 float section_height(vec3 at, vec3 cam_pos, mat4 inv_view, mat4 model) {

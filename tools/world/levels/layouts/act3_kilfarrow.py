@@ -107,7 +107,7 @@ POST = [[0, 0, 0.35]]
 PROPS = [
     # The pasture: the wood's edge to the bridge.
     ("chevaux", -7.4, -17.6, 8, 4.6, [[-1.4, 0, 0.8], [0, 0, 0.8], [1.4, 0, 0.8]]),
-    ("chevaux", 7.4, -16.4, -14, 4.2, [[-1.3, 0, 0.8], [0, 0, 0.8], [1.3, 0, 0.8]]),
+    ("chevaux", 7.4, -15.1, -14, 4.2, [[-1.3, 0, 0.8], [0, 0, 0.8], [1.3, 0, 0.8]]),
     ("chevaux", -12.6, -21.0, 38, 4.0, [[-1, -0.8, 0.8], [0, 0, 0.8], [1, 0.8, 0.8]]),
     ("pyre", 10.8, -23.4, 0, 0, [[0, 0, 2.2]]),
     ("gibbet", -11.4, -15.6, 20, 0, []),
@@ -141,7 +141,7 @@ PROPS = [
     ("cook_fire", 15.4, 32.4, 0, 0, [[0, 0, 1.1]]),
     ("lean_to", 19.6, 34.4, 0, 0, []),
     ("bench", 15.0, 30.0, 8, 0, [[-0.5, 0, 0.45], [0.5, 0, 0.45]]),
-    ("lantern_post", -2.6, 37.6, 0, 0, POST),
+    ("lantern_post", -6.2, 39.0, 0, 0, POST),
     ("lantern_post", 5.4, 23.6, 0, 0, POST),
     ("lantern_post", -14.6, 28.4, 0, 0, POST),
     ("handcart", -9.4, 33.4, 160, 0, [[-0.4, 0, 0.9], [0.6, 0, 0.9]]),
@@ -183,6 +183,8 @@ PROPS = [
     ("sacks", -2.6, 45.2, 0, 0, [[0, 0, 0.5]]),
     ("cold_brazier", 5.4, 40.2, 0, 0, [[0, 0, 0.6]]),
     ("lantern_post", -5.2, 42.2, 0, 0, POST),
+    # Fills a scrap of floor the fire and the stalls had closed in: no path led there.
+    ("handcart", 13.5, 34.9, 14, 0, [[-0.7, 0, 0.9], [0.7, 0, 0.9]]),
 ]
 
 # Low yard walls, [x0, y0, x1, y1, height]: they part the yards from the street and
@@ -224,6 +226,18 @@ LANDMARKS = [
 def lit(energy, reach, why, x, y, height, colour=(1.0, 0.6, 0.27)):
     return {"pos": at(x, y), "height": height, "color": list(colour), "energy": energy, "range": reach, "why": why}
 
+
+# The worn ways, town coordinates: chains of [x, y, half width, and how pale, 1 by
+# default: more under the gate, where the vault's limewash has come down]. Limestone chippings
+# on the road in, rubbed setts along the crown of the street and before each open
+# keeper. Pale ground is what shows the hero in this dusk (#214).
+WORN = [
+    [[-13, -52, 1.8], [-9, -40, 2.4], [-4.6, -29, 3.2], [-1.7, -20.5, 3.4, 1.65], [-0.3, -14, 2.5, 1.4], [0, -10, 2.2]],
+    [[0, -6, 2.0, 1.75], [0, 4, 2.6, 1.75], [0, 12, 3.2, 1.55], [0, 17, 3.2, 1.2], [0, 22, 3.2], [0, 29, 5.4], [0, 36, 3.6], [0, 41, 2.8, 1.5], [0, 47, 2.2, 1.6]],
+    [[-11.2, 32.8, 2.6], [-9, 31.5, 3.0], [-6, 29, 4.2], [9, 29, 4.2], [10.5, 26.5, 2.4]],
+    [[1, 31, 4.0], [5.2, 34, 2.8, 1.25], [5.6, 35.6, 2.6, 1.25]],
+    [[0, 36, 3.0], [-2.8, 37.6, 2.2]],
+]
 
 DITCH = [at(x, -9.0 + 0.5 * ((x // 9) % 3 - 1)) + [3.5] for x in range(-60, 61, 3)]
 
@@ -299,6 +313,7 @@ z = {
         "precinct_wall": [at(-52, 48) + at(-2.6, 48) + [4.6], at(2.6, 48) + at(56, 48) + [4.6]],
         "walls": [at(a, b) + at(c, d) + [h] for a, b, c, d, h in YARD_WALLS],
         "props": [[k] + at(x, y) + [yaw, size] for k, x, y, yaw, size, _ in PROPS],
+        "worn": [[at(q[0], q[1]) + q[2:] for q in chain] for chain in WORN],
         "briar": [at(x, y) + [dx, dy, reach, blooms] for x, y, dx, dy, reach, blooms in BRIAR],
     },
     "landmarks": [

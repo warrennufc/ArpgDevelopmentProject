@@ -7,6 +7,7 @@ extends "res://tests/test_case.gd"
 const ZONE := "res://scenes/zones/act3/thorn_abbey.tscn"
 const LAYOUT := "res://data/world/levels/act3/thorn_abbey.json"
 const LOAD_REPORT := "res://docs/world/levels/act3/thorn_abbey/draw_load.json"
+const HERO_REPORT := "res://docs/world/levels/act3/thorn_abbey/hero_contrast.json"
 const CONTRAST_REPORT := "res://docs/world/levels/act3/thorn_abbey/mob_contrast.json"
 const BOSS := "p25_thorn_abbess"
 ## Bodies longer than a doorway is wide: their middle says nothing.
@@ -352,3 +353,23 @@ func test_the_zone_is_light_enough_to_draw() -> void:
 	# tools/world/levels/zone_load.gd writes the report; re-run it after a rebuild.
 	var wrong := ZoneLoadReport.problems(LOAD_REPORT, LAYOUT)
 	assert_true(wrong.is_empty(), "\n".join(wrong))
+
+
+func test_the_hero_stands_out_all_the_way_through() -> void:
+	# mob_contrast.gd --hero writes the report; re-run it after a rebuild (#214).
+	var zone := _load_zone()
+	var wrong := MobContrastReport.hero_problems(HERO_REPORT, zone)
+	# Every ten metres of the 420 m the navmesh takes.
+	wrong.append_array(MobContrastReport.way_problems(HERO_REPORT, 43))
+	assert_true(wrong.is_empty(), "\n".join(wrong))
+	zone.free()
+
+
+func test_every_scrap_of_ground_can_be_reached() -> void:
+	# QA on PR 226: props had closed in floor that click-to-move could not path to.
+	var zone := _load_zone()
+	var spawn: Vector3 = (zone.get_node("Markers/PlayerSpawn") as Node3D).global_position
+	var map: RID = await _ready_nav(zone)
+	var closed := ZoneRoute.closed_in_ground(zone, map, spawn)
+	assert_true(closed.is_empty(), "no path leads to %s" % [closed])
+	zone.free()

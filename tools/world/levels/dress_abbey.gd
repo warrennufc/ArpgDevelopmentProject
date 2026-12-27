@@ -83,13 +83,16 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 
 
 func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
-	## Paving, then soot.
 	_find_gate(builder)
 	var soot := 0.0
 	for q in [[80.4, 163.6, 3.0], [106.8, 240.0, 4.6], [156.6, 27.6, 1.6]]:
 		var far := Vector2(x, y).distance_to(Vector2(q[0], q[1]))
 		soot = maxf(soot, 1.0 - smoothstep(q[2] * 0.4, q[2], far))
-	return Vector2(_paved(x, y), soot)
+	return _pack_uv2(_paved(x, y), soot, _worn(x, y))
+
+
+func _chains() -> Array:
+	return b.z["abbey"]["worn"]
 
 
 func tune_terrain_material(m: ShaderMaterial) -> void:
@@ -98,22 +101,11 @@ func tune_terrain_material(m: ShaderMaterial) -> void:
 	# in the dusk, and the wet no longer turns whole yards black.
 	m.set_shader_parameter("lift", 1.45)
 	m.set_shader_parameter("grass_tint", Color(1.12, 0.93, 0.82))
-
-
-func _petal_picture() -> Texture2D:
-	## One fallen petal, soft-edged and notched, so what drifts down is not a square.
-	var img := Image.create(32, 32, true, Image.FORMAT_RGBA8)
-	for py in range(32):
-		for px in range(32):
-			var u := (px - 15.5) / 15.5
-			var v := (py - 15.5) / 15.5
-			var half := 0.62 * sqrt(maxf(1.0 - v * v, 0.0)) * (0.75 - 0.3 * v)
-			var notch := 0.3 * smoothstep(0.55, 1.0, -v) * smoothstep(0.35, 0.0, absf(u))
-			var inside := smoothstep(0.0, 0.16, half - absf(u) - notch)
-			var shade := 0.72 + 0.28 * smoothstep(-0.6, 0.6, u + v * 0.4)
-			img.set_pixel(px, py, Color(shade, shade, shade, inside))
-	img.generate_mipmaps()
-	return b.save_res(ImageTexture.create_from_image(img), "petal_picture")
+	# Floors of big limestone flags, not street cobbles, rubbed paler down the middle.
+	m.set_shader_parameter("sett_size", Vector2(0.98, 0.66))
+	m.set_shader_parameter("sett_square", 14.0)
+	m.set_shader_parameter("worn_stone", Color(0.48, 0.46, 0.45))
+	m.set_shader_parameter("chippings", Color(0.42, 0.4, 0.365))
 
 
 # --- materials ----------------------------------------------------------------------
@@ -646,6 +638,8 @@ func _plant_ground(holder: Node) -> void:
 	for p in spots:
 		var pool: float = b.field_at(b.sd_pool, p.x, p.y)
 		var roll := rng.randf()
+		if _worn(p.x, p.y) > 0.3 + 0.5 * roll:
+			continue
 		if pool < 1.1:
 			if roll < 0.6:
 				_put(out["Rushes"], p.x, p.y, rng.randf_range(0.5, 1.15))

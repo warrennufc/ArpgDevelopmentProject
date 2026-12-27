@@ -66,8 +66,36 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	return Color(grass, mud, litter, clampf(wet, 0.0, 1.0))
 
 
+func _worn(x: float, y: float) -> float:
+	## 1 on the crown of the worn ways (the layout's "worn" chains; a fourth number
+	## there makes it paler), 0 off them, with a wandering edge. It keeps the ground
+	## under the hero and the fights pale (#214).
+	var p := Vector2(x, y)
+	var out := 0.0
+	var wander: float = b.noise.get_noise_2d(x * 2.6 + 90.0, y * 2.6) * 1.3
+	for chain in _chains():
+		for i in range(chain.size() - 1):
+			var from: Array = chain[i]
+			var to: Array = chain[i + 1]
+			var near: Vector2 = b.seg_closest(p, Vector2(from[0], from[1]), Vector2(to[0], to[1]))
+			var past := near.x + wander - lerpf(from[2], to[2], near.y)
+			var pale := lerpf(
+				from[3] if from.size() > 3 else 1.0, to[3] if to.size() > 3 else 1.0, near.y
+			)
+			out = maxf(out, smoothstep(1.3, -1.1, past) * pale)
+	return out
+
+
+func _chains() -> Array:
+	return b.z["kilfarrow"]["worn"]
+
+
+func _pack_uv2(paved: float, soot: float, worn: float) -> Vector2:
+	## Paving, then soot above zero and wear below it (town_ground.gdshader).
+	return Vector2(paved, soot - worn * (1.0 - soot))
+
+
 func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
-	## Paving, then soot.
 	_find_gate(builder)
 	var walk: float = b.sd_walk[b.idx(x, y)]
 	var at := _town(x, y)
@@ -76,7 +104,13 @@ func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
 	var soot := 0.0
 	for q in [[10.8, -23.4, 4.0], [10.0, 9.6, 5.6], [-14.4, 35.8, 3.2], [15.4, 32.4, 2.0]]:
 		soot = maxf(soot, 1.0 - smoothstep(q[2] * 0.4, q[2], at.distance_to(Vector2(q[0], q[1]))))
-	return Vector2(paved, soot)
+	return _pack_uv2(paved, soot, _worn(x, y))
+
+
+func tune_terrain_material(m: ShaderMaterial) -> void:
+	super(m)
+	m.set_shader_parameter("worn_stone", Color(0.57, 0.55, 0.525))
+	m.set_shader_parameter("chippings", Color(0.47, 0.44, 0.39))
 
 
 func tune_environment(
@@ -195,10 +229,33 @@ func _leaf_fall(holder: Node) -> void:
 			Vector3(0.35, -0.6, 0.15),
 			0.1
 		)
-		var quad := (holder.get_node(name) as GPUParticles3D).draw_pass_1 as QuadMesh
+		var fall := holder.get_node(name) as GPUParticles3D
+		var turn := fall.process_material as ParticleProcessMaterial
+		turn.angle_max = 360.0
+		turn.angular_velocity_min = -90.0
+		turn.angular_velocity_max = 90.0
+		var quad := fall.draw_pass_1 as QuadMesh
 		var m := quad.material as StandardMaterial3D
 		m.emission_enabled = false
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+		m.albedo_texture = _petal_picture()
+
+
+func _petal_picture() -> Texture2D:
+	## One fallen petal or leaf, soft-edged and notched, so what drifts down is not a
+	## square.
+	var img := Image.create(32, 32, true, Image.FORMAT_RGBA8)
+	for py in range(32):
+		for px in range(32):
+			var u := (px - 15.5) / 15.5
+			var v := (py - 15.5) / 15.5
+			var half := 0.62 * sqrt(maxf(1.0 - v * v, 0.0)) * (0.75 - 0.3 * v)
+			var notch := 0.3 * smoothstep(0.55, 1.0, -v) * smoothstep(0.35, 0.0, absf(u))
+			var inside := smoothstep(0.0, 0.16, half - absf(u) - notch)
+			var shade := 0.72 + 0.28 * smoothstep(-0.6, 0.6, u + v * 0.4)
+			img.set_pixel(px, py, Color(shade, shade, shade, inside))
+	img.generate_mipmaps()
+	return b.save_res(ImageTexture.create_from_image(img), "petal_picture")
 
 
 func _moths(holder: Node) -> void:
@@ -447,6 +504,8 @@ func _plant_field(holder: Node) -> void:
 		var at := _town(p.x, p.y)
 		var pool: float = b.field_at(b.sd_pool, p.x, p.y)
 		var roll := rng.randf()
+		if _worn(p.x, p.y) > 0.3 + 0.5 * roll:
+			continue
 		if pool < 1.2:
 			if roll < 0.45:
 				_put(out["Rushes"], p.x, p.y, rng.randf_range(0.6, 1.2))
