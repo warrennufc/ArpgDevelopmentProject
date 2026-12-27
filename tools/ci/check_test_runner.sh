@@ -6,6 +6,8 @@
 # 2. On tests/fixtures/runner_clean, a clean run (including a push_error, which
 #    is not a script error) must pass and exit 0, so a runner that always fails
 #    can't pass this check either.
+# 3. Split over two parts (run_unit_tests.sh), three clean files must pass and all be
+#    counted; a failing test, or a Godot that dies half way, must fail the run.
 # Usage: GODOT=/path/to/godot tools/ci/check_test_runner.sh
 set -uo pipefail
 
@@ -61,8 +63,22 @@ if [ "$code" -ne 0 ]; then
   status=1
 fi
 
+expect_parts() { # <fixture dir> <exit code> <text the output must hold>
+  local out="$LOG_DIR/runner_parts_$1.log" code=0
+  LOG_DIR="$LOG_DIR/$1" TEST_PARTS=2 tools/ci/run_unit_tests.sh "res://tests/fixtures/$1" \
+    >"$out" 2>&1 || code=$?
+  if [ "$code" -ne "$2" ] || ! grep -qF -- "$3" "$out"; then
+    echo "::error::runner self-test: $1 in two parts gave exit code $code, expected $2 and '$3'"
+    status=1
+  fi
+}
+
+expect_parts runner_parts 0 "All 2 parts: 3 tests, 3 passed, 0 failed"
+expect_parts runner_selftest 1 "All 2 parts: 5 tests, 1 passed, 4 failed"
+expect_parts runner_killed 1 "< test_part_killed.gd"
+
 if [ "$status" -eq 0 ]; then
-  echo "Runner self-test passed: script errors fail their test and the run."
+  echo "Runner self-test passed: script errors fail their test and the run, in one part or two."
 else
   grep -hE "^(PASS|FAIL)|tests," "$bad" "$good"
 fi

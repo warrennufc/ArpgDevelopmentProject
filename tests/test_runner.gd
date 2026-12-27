@@ -2,12 +2,16 @@ extends SceneTree
 ## Minimal headless test runner.
 ##
 ## Usage: godot --headless --script res://tests/test_runner.gd
-##        [-- --test-dir=res://some/dir]
+##        [-- --test-dir=res://some/dir --claims=/some/empty/dir]
+## With --claims, runs started together share the files out through that folder, and each
+## names the files it ran ("RAN test_x.gd 1.2 s"), so that tools/ci/run_unit_tests.sh can
+## check that none is missing.
 ## Exits with code 1 if any test fails or no tests are found. A test that hits
 ## a GDScript runtime error fails, even if it made assertions before the error.
 
 const DEFAULT_TEST_DIR := "res://tests/unit"
 const ScriptErrorCounter := preload("res://tests/support/script_error_counter.gd")
+const TestParts := preload("res://tests/support/test_parts.gd")
 
 var _errors: ScriptErrorCounter
 var _errors_in_tests := 0
@@ -26,7 +30,14 @@ func _run_all() -> void:
 	var total := 0
 	var passed := 0
 	var run_errors := 0
-	for path in _find_test_files(_test_dir()):
+	var files := _find_test_files(_test_dir())
+	var claims := _argument("--claims=", "")
+	if claims != "":
+		files = TestParts.in_order(files)
+	for path in files:
+		if claims != "" and not TestParts.claim(claims, path):
+			continue
+		var started := Time.get_ticks_msec()
 		# security-ok: gd-dynamic-load test files under res://tests (CI --test-dir fixtures)
 		var script: GDScript = load(path)
 		# A script with a parse error loads as a broken, non-null GDScript.
@@ -41,6 +52,8 @@ func _run_all() -> void:
 			total += 1
 			if await _run_test(script, path, name):
 				passed += 1
+		if claims != "":
+			print("RAN %s %.1f s" % [path.get_file(), (Time.get_ticks_msec() - started) / 1000.0])
 	# One more frame, so late errors from the last test are not missed.
 	await process_frame
 	var stray := _errors.count() - _errors_in_tests
@@ -53,7 +66,9 @@ func _run_all() -> void:
 	if run_errors > 0:
 		printerr("%d run error(s) outside the tests" % run_errors)
 	OS.remove_logger(_errors)
-	quit(1 if passed < total or run_errors > 0 or total == 0 else 0)
+	# With claims, the others may have been quicker and left this one nothing.
+	var empty := total == 0 and claims == ""
+	quit(1 if passed < total or run_errors > 0 or empty else 0)
 
 
 func _run_test(script: GDScript, path: String, name: String) -> bool:
@@ -82,10 +97,14 @@ func _run_test(script: GDScript, path: String, name: String) -> bool:
 
 
 func _test_dir() -> String:
+	return _argument("--test-dir=", DEFAULT_TEST_DIR)
+
+
+func _argument(prefix: String, fallback: String) -> String:
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--test-dir="):
-			return arg.trim_prefix("--test-dir=")
-	return DEFAULT_TEST_DIR
+		if arg.begins_with(prefix):
+			return arg.trim_prefix(prefix)
+	return fallback
 
 
 func _find_test_files(test_dir: String) -> PackedStringArray:
