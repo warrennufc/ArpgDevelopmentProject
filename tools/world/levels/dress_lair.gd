@@ -12,9 +12,11 @@ const LAIR_WATER := preload("res://tools/world/levels/lair_water.gd")
 const LAIR_ROCK := preload("res://tools/world/levels/lair_rock.gd")
 const SHELF_SHADER := preload("res://assets/shaders/world/basalt_shelf.gdshader")
 
-const SHELF_ROCK := Color(0.29, 0.285, 0.275)
+const SHELF_ROCK := Color(0.33, 0.325, 0.31)
 const SHELF_WET := Color(0.185, 0.18, 0.165)
 const SHINGLE := Color(0.3, 0.275, 0.235)
+## Crushed shell and bone, ground pale under her where she feeds.
+const SHELL := Color(0.49, 0.47, 0.415)
 const SEA_BED := Color(0.07, 0.072, 0.066)
 const SKERRY := "monks_skerry"
 
@@ -42,12 +44,14 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	c = c.lerp(SHELF_WET, low * 0.75)
 	var under := 1.0 - smoothstep(-0.7, -0.15, h)
 	c = c.lerp(SEA_BED, under)
-	c.a = clampf(0.45 + 0.45 * low - 0.15 * n, 0.0, 1.0)
+	var shell := _shell(x, y)
+	c = c.lerp(SHELL, shell * 0.85)
+	c.a = clampf(0.45 + 0.45 * low - 0.15 * n, 0.0, 1.0) * (1.0 - 0.7 * shell)
 	return c
 
 
 func terrain_uv2(_builder: Object, x: int, y: int) -> Vector2:
-	return Vector2(1.0 - _loose(x, y), _skerry_turf(x, y))
+	return Vector2(1.0 - maxf(_loose(x, y), _shell(x, y)), _skerry_turf(x, y))
 
 
 func _loose(x: float, y: float) -> float:
@@ -55,6 +59,16 @@ func _loose(x: float, y: float) -> float:
 	var n: float = b.noise.get_noise_2d(x * 1.7 + 200.0, y * 1.7) * 0.5 + 0.5
 	var foot := 1.0 - smoothstep(2.0, 9.0, b.field_at(b.sd_cliff, x, y))
 	return clampf(smoothstep(0.52, 0.72, n) * 0.85 + foot * 0.5, 0.0, 1.0)
+
+
+func _shell(x: float, y: float) -> float:
+	## The layout's beds of crushed shell, their edges broken up by the tide.
+	var most := 0.0
+	var n: float = b.noise.get_noise_2d(x * 3.1 + 90.0, y * 3.1) * 0.5 + 0.5
+	for bed in b.z["lair"].get("shell_beds", []):
+		var off := Vector2(x - bed[0], y - bed[1]).length() / float(bed[2])
+		most = maxf(most, 1.0 - smoothstep(0.62, 1.0, off + (n - 0.5) * 0.5))
+	return most
 
 
 func _skerry_turf(x: float, y: float) -> float:
