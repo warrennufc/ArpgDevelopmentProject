@@ -25,7 +25,7 @@ In `assets/animation/hero_hits.glb` (skeleton and clips, no body mesh), numbers 
 | `stagger_left` | 0.95 s | 13 cm | 40 cm | 0.55 m to the right | `foot:r` 11, `foot:l` 22, `foot:r` 33 |
 | `stagger_right` | 0.95 s | 13 cm | 43 cm | 0.55 m to the left | `foot:l` 11, `foot:r` 22, `foot:l` 33 |
 | `death_front` | 1.20 s | 16 cm | | twists, falls backward | `land` (seat) 30, `body:fall` 37 |
-| `death_back` | 1.10 s | 16 cm | | falls forward over the knees, face down | `land` (knees) 22, `body:fall` 32 |
+| `death_back` | 1.10 s | 16 cm | | falls forward over the knees, face down | `land` (knees) 22, `body:fall` 31 |
 | `death_left` | 1.23 s | 15 cm | | turns toward the hit, falls away to the right | `foot:r` 11, `land` 31, `body:fall` 38 |
 | `death_right` | 1.23 s | 15 cm | | turns toward the hit, falls away to the left | `foot:l` 11, `land` 31, `body:fall` 38 |
 

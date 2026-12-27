@@ -6,7 +6,8 @@ Prints one line per moving loop: native speed, ground share, worst slide of a pl
 stance, how deep or high the sole gets in stance, the straightest knee, the sharpest change of
 turning speed of any joint, the step at the loop seam, how high the swinging foot clears the floor,
 how far the chest twists against the pelvis, the pelvis' average heading, the phase at which the
-right foot lands, and how far behind and ahead of the pelvis the hands swing.
+right foot lands, how far behind and ahead of the pelvis the hands swing, and how far a collarbone
+turns from rest. The standing loop is measured for its collarbones only.
 Exits with 1 when a loop fails and says why.
 """
 import json
@@ -16,6 +17,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import collarbones  # noqa: E402
 import glb_clips  # noqa: E402
 import motion_metrics as mm  # noqa: E402
 import plant_feet as pf  # noqa: E402
@@ -179,10 +181,24 @@ def measure(path):
         row.update(clearance=min(c[0] for c in clear), skim=min(c[1] for c in clear),
                    twist=max(abs(c - p) for c, p in zip(chest, pelvis)), pelvis_swing=max(map(abs, pelvis)),
                    pelvis_mean=sum(pelvis) / len(pelvis), right_lands=m["contacts"]["right"][0][0])
+        row["collarbone"] = collarbone(clip)
         row["problems"] = problems(row)
         row["ok"] = not row["problems"]
         out[name] = row
     return out
+
+
+def collarbone(clip):
+    """The furthest either collarbone turns from its rest on the chest, in degrees."""
+    return max(max(collarbones.turns(clip, side)) for side in collarbones.SIDES)
+
+
+def measure_standing(path, name="idle_sway"):
+    """The standing loop's furthest collarbone turn in degrees, None for a library without that loop."""
+    doc, buffer = glb_clips.read_glb(path)
+    if all(a["name"] != name for a in doc["animations"]):
+        return None
+    return collarbone(Clip(doc, buffer, name))
 
 
 def problems(row):
@@ -201,6 +217,7 @@ def problems(row):
         "hands stay in front of the hips": not pumping or row["hand_back"] <= HAND_BACK,
         "arms hardly swing": not pumping or row["hand_ahead"] - row["hand_back"] >= HAND_TRAVEL,
         "hands cross the body": not pumping or row["hand_aside"] >= HAND_ASIDE,
+        "shoulders are hunched": bool(row.get("style")) or row["collarbone"] <= collarbones.MAX_TURN,
     }
     return [text for text, fine in checks.items() if not fine]
 
@@ -208,7 +225,7 @@ def problems(row):
 def main():
     rows = measure(sys.argv[1])
     print(f"{'clip':18} {'m/s':>5} {'share':>5} {'slide':>7} {'deepest':>7} {'hover':>7} {'knee':>5} {'clear':>6} "
-          f"{'skim':>6} {'twist':>5} {'pelvis':>6} {'mean':>4} {'right':>5} {'hands':>11} {'aside':>5} "
+          f"{'skim':>6} {'twist':>5} {'pelvis':>6} {'mean':>4} {'right':>5} {'hands':>11} {'aside':>5} {'collar':>6} "
           "spike, at the seam")
     for name, r in rows.items():
         print(f"{name:18} {r['native_speed']:5.2f} {r['ground_share']:5.2f} {r['max_stance_slide'] * 100:5.2f}cm"
@@ -216,9 +233,13 @@ def main():
               f" {r['clearance'] * 100:4.1f}cm {r['skim'] * 100:4.1f}cm {r['twist']:5.1f} {r['pelvis_swing']:6.1f}"
               f" {r['pelvis_mean']:4.1f} {r['right_lands']:5.2f}"
               f" {r['hand_back'] * 100:4.0f}..{r['hand_ahead'] * 100:3.0f}cm {r['hand_aside'] * 100:3.0f}cm"
-              f" {r['spike']:4.1f} {r['spike_at']}, {r['seam']:.1f}"
+              f" {r['collarbone']:6.1f} {r['spike']:4.1f} {r['spike_at']}, {r['seam']:.1f}"
               f"{'' if r['ok'] else '  FAILS: ' + ', '.join(r['problems'])}")
-    sys.exit(0 if all(r["ok"] for r in rows.values()) else 1)
+    standing = measure_standing(sys.argv[1]) or 0.0
+    hunched = standing > collarbones.MAX_TURN
+    print(f"idle_sway: collarbones up to {standing:.1f} degrees from rest"
+          f"{'  FAILS: shoulders are hunched' if hunched else ''}")
+    sys.exit(0 if all(r["ok"] for r in rows.values()) and not hunched else 1)
 
 
 if __name__ == "__main__":
