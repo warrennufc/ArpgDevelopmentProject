@@ -207,8 +207,12 @@ lights = [
 # Where she feeds: beds of crushed shell and bone [x, y, r], pale under the water, so
 # the boss, her mobs and the hero all stand out on the last leg.
 shell_beds = [
-    [222.5, 134.5, 4.5], [222, 146, 5.0], [216, 158, 5.5], [209, 166, 5.0],
+    [222.5, 134.5, 4.5], [222, 146, 5.0], [220, 152, 5.0], [216, 158, 5.5], [209, 166, 5.0],
     [200, 174, 8.5], [194, 180, 8.5], [206, 178, 7.0], [190, 175, 6.0],
+    [189, 186, 5.0], [218.5, 129.5, 4.0],
+    # Trodden on through the breach to her nest: a trail, not a floor.
+    [185.6, 188.6, 3.2], [182.6, 190.4, 2.6], [181.4, 193.4, 3.1], [178.6, 194.6, 2.5],
+    [176.8, 197.2, 2.9],
 ]
 
 obstacles = []

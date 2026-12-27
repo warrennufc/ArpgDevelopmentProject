@@ -46,6 +46,10 @@ Four pitches are built cold and dark: the smokehouse (food buffs), the lamp benc
 
 The strand's storm (climate `cold_coast`), later in the same dusk. Every lamp names its source: the town fire, the forge, hearths through open doors and windows, lanterns, candles at the well and the watch fire. Three lamps cast shadows. The lit side of town leads the hero in; the yard is dim on purpose, because its keepers are missing.
 
+## Ground
+
+The shader is `clachan_ground`. A shore town paves with what it throws away: crushed cockle and limpet shell trodden into the mud (PROPOSED for Story), with flat beach cobbles set in a causeway down the lanes, round the salvage fire and at every door. The turf stays dark, so the paved way leads the eye through town and the hero reads against it. `hero_contrast.json` measures him every 10 m and before each open keeper, and `test_the_hero_stands_out_all_over_town` holds it.
+
 ## Camera rule
 
 The camera looks north-west, so cabins stand on the north-west side and only low things stand on the cliff side. The one tall building is on the sea rock, 14 m lower. The cliff is standing basalt in broken tiers with slipped blocks (`ballywrack_rock.gd`), and never rises above the turf. `test_the_hero_stays_in_view_on_the_way_through` walks the whole route. `test_nothing_hides_the_people` casts rays from every service, the waypoint, the spawn and the exit toward the camera.

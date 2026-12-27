@@ -9,8 +9,8 @@ shader_type spatial;
 // It is the ground every fight stands on, so its own pattern is held quiet: pale,
 // low in contrast, a step lighter than the columns round it.
 //
-// COLOR.rgb base tone, COLOR.a wetness; UV2.x how much bare paving (0 shingle),
-// UV2.y how much turf. Original work.
+// COLOR.rgb base tone, COLOR.a wetness; UV2.x how much bare paving (1 paving, 0
+// shingle, -1 crushed shell), UV2.y how much turf. Original work.
 
 #include "res://assets/shaders/world/coast_common.gdshaderinc"
 
@@ -95,9 +95,18 @@ void fragment() {
 	vec3 grit = COLOR.rgb * mix(vec3(0.72), vec3(1.3, 1.24, 1.14) * (0.72 + 0.42 * hash(cell + 9.0)), stone);
 	grit *= 0.8 + 0.4 * fine;
 
+	// Crushed shell: trodden to grit too fine to see, so what shows is where the tide
+	// left it thick or thin, in patches wider than the hero is tall. A few whole shells.
+	float shell = smoothstep(0.1, 0.6, -UV2.x + (noise(p * 0.75 + 35.0) - 0.5) * 0.7 + (noise(p * 2.6 + 51.0) - 0.5) * 0.35);
+	float drift = noise(p * 0.3 + 17.0) * 0.75 + noise(p * 0.8 + 47.0) * 0.25;
+	vec3 crushed = COLOR.rgb * mix(vec3(0.68, 0.66, 0.63), vec3(0.95, 0.9, 0.81), smoothstep(0.28, 0.72, drift));
+	crushed *= 0.95 + 0.1 * fine;
+	crushed = mix(crushed, vec3(0.6, 0.58, 0.52), stone * step(0.96, hash(cell + 31.0)) * 0.4);
+	grit = mix(grit, crushed, shell);
+
 	float bare = smoothstep(0.32, 0.5, UV2.x + (noise(p * 0.55 + 13.0) - 0.5) * 0.7 + (tone - 0.5) * 0.3);
 	vec3 col = mix(grit, rock, bare);
-	vec2 tilt = mix(off * stone * 0.55, lean - hx.xy * bevel * 0.5, bare);
+	vec2 tilt = mix(off * stone * 0.55 * (1.0 - 0.85 * shell), lean - hx.xy * bevel * 0.5, bare);
 
 	// Turf on the skerry, worn through to the rock along its edges.
 	float turf = smoothstep(0.4, 0.56, UV2.y * 0.8 + (noise(p * 0.35 + 3.0) - 0.5) * 0.75 + (noise(p * 1.3 + 3.0) - 0.5) * 0.4);
@@ -109,6 +118,7 @@ void fragment() {
 	float weedy = smoothstep(0.52, 0.7, noise(p * 0.42 + 27.0) + 0.16 * (1.0 - smoothstep(0.2, 1.1, v_world.y)));
 	float strands = noise(vec2(dot(p, vec2(0.8, 0.6)) * 3.0, dot(p, vec2(-0.6, 0.8)) * 13.0));
 	weedy = smoothstep(0.5, 1.05, weedy * 0.9 + (noise(p * 2.6 + 6.0) - 0.5) * 0.8 + (strands - 0.5) * 0.7); // torn edges
+	weedy *= 1.0 - 0.8 * shell; // she has trodden it out
 	weedy *= (1.0 - turf) * (1.0 - smoothstep(1.2, 1.9, v_world.y));
 	col = mix(col, weed_color * (0.6 + 1.5 * strands) * (0.7 + 0.6 * fine), weedy * 0.55);
 

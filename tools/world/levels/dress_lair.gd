@@ -51,7 +51,9 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 
 
 func terrain_uv2(_builder: Object, x: int, y: int) -> Vector2:
-	return Vector2(1.0 - maxf(_loose(x, y), _shell(x, y)), _skerry_turf(x, y))
+	# x: 1 bare paving, 0 shingle, down to -1 crushed shell.
+	var shell := _shell(x, y)
+	return Vector2(1.0 - maxf(_loose(x, y), shell) - shell, _skerry_turf(x, y))
 
 
 func _loose(x: float, y: float) -> float:

@@ -8,6 +8,7 @@ extends "res://tests/test_case.gd"
 const ZONE := "res://scenes/zones/act1/ballywrack.tscn"
 const LAYOUT := "res://data/world/levels/act1/ballywrack.json"
 const LOAD_REPORT := "res://docs/world/levels/act1/ballywrack/draw_load.json"
+const HERO_REPORT := "res://docs/world/levels/act1/ballywrack/hero_contrast.json"
 ## Instanced rock tall enough to stand in front of something.
 const ROCK: Array[String] = ["CliffColumns"]
 ## Longest walk from the waypoint to a service (README, "Towns", PROPOSED). The
@@ -161,6 +162,14 @@ func test_the_zone_stays_inside_its_draw_load() -> void:
 	for problem in ZoneLoadReport.problems(LOAD_REPORT, LAYOUT):
 		assert_true(false, problem)
 	assert_true(FileAccess.file_exists(LOAD_REPORT), "the draw load was measured")
+
+
+func test_the_hero_stands_out_all_over_town() -> void:
+	## Measured with tools/world/levels/mob_contrast.gd --hero, every ten metres of
+	## the 124 m way and before the five open keepers; re-run it after a rebuild.
+	for problem in MobContrastReport.way_problems(HERO_REPORT, 18):
+		assert_true(false, "hero at " + problem)
+	assert_true(FileAccess.file_exists(HERO_REPORT), "the hero was measured")
 
 
 func test_every_lamp_has_a_source() -> void:
