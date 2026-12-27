@@ -106,6 +106,7 @@ Plan coordinates are metres with x east and y north (north up on every plan). In
   Props/LM_<landmark>            landmarks, with simple colliders where they block
   Lights/                        every light has a visible source (fire, ember, bloom)
   Atmosphere/                    FogVolumes (mist), GPUParticles3D (spores, embers, flame)
+    LightThreads   group zone_light_threads  Ember Mines only: meta pack = the boss that drinks them
   Markers/
     Entrance       group zone_entrance
     PlayerSpawn    group zone_player_spawn   (where the hero appears on entering)
@@ -166,6 +167,8 @@ Plan coordinates are metres with x east and y north (north up on every plan). In
 - **Reports go stale on a rebuild.** The draw load and mob contrast reports store one hash of the built scene and its pieces. After any rebuild that changes them, run both tools again or the zone test fails.
 - **Walls that open leave clean masonry.** Stone built with `opens = true` uses `section.gdshaderinc`: in front of the hero a wall drops to 1.15 m, climbs back course by course past the opening, and shows a bed of core stone where it is cut. A gate the road runs through opens as one piece with a level cut; call `open_as_gate()` on it (`kilfarrow_works.gd`). Never hang a lamp or fire on a part that opens: stand it on its own foot.
 - **A light with a projector must cast shadows.** Godot aims the projector with the shadow pass; without one the picture drifts or vanishes depending on what was drawn before.
+- **Feet wear a floor pale.** Under a roof there is little light to lift the hero off the floor, and more lamp lifts him too. In Barrowdeep and the Ember Mines `_trodden()` (`dress_barrow.gd`) marks the way through and the open middle of every hall; there the ground goes pale, dry and calm (`UV2` in the ground shader), while wall feet, corners and shores stay dark and patterned. Keep the tint warm: the same lightness in grey reads as snow. A pale floor also needs weaker daylight shafts, or they burn white.
+- **No lamp right over a fight.** A lamp a metre from the hero lights him as much as the floor behind him, and he vanishes into it.
 - **Rock counts in the view test.** Rock drawn with MultiMesh has no collider, so use `RockSight` (`tests/support/rock_sight.gd`) to test that it does not hide a fight.
 
 ## One way through: linear routes, detailed ground (M, 2026-12-21)

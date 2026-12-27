@@ -29,6 +29,10 @@ const CAVE_WALL := Color(0.34, 0.335, 0.325)
 const ROOF_BLACK := Color(0.009, 0.01, 0.013)
 const CLAY := Color(0.225, 0.19, 0.155)
 const CLAY_PALE := Color(0.33, 0.295, 0.245)
+## Limestone flour and dried silt, trodden pale where the dead walk their rounds.
+const FLOUR := Color(0.64, 0.56, 0.445)
+## The grit of the drove road above, in the open.
+const ROAD_GRIT := Color(0.43, 0.385, 0.3)
 const OAK := Color(0.27, 0.24, 0.2)
 const COURT_BLACK := Color(0.025, 0.025, 0.03)
 const LINEN := Color(0.4, 0.37, 0.31)
@@ -47,6 +51,24 @@ func _in_sinkhole(x: float, y: float) -> float:
 	return 1.0 - smoothstep(0.55, 1.0, _in_clearing("sinkhole", x, y))
 
 
+func _trodden(x: int, y: int) -> float:
+	## 0 to 1 where feet have worn the floor pale and even: the way through and the
+	## open middle of every hall, not the wall's foot or the water's edge. Without it
+	## the hero and the dead are lost against the dark (#214).
+	var i: int = b.idx(x, y)
+	var worn := smoothstep(-0.5, -2.2, float(b.sd_walk[i]))
+	worn = maxf(worn, smoothstep(0.02, 0.3, float(b.road[i])))
+	worn *= 0.84 + 0.16 * smoothstep(0.25, 0.6, b.noise2.get_noise_2d(x * 1.6, y * 1.6) + 0.5)
+	return worn * smoothstep(0.3, 1.6, float(b.sd_pool[i]))
+
+
+func _narrow(x: int, y: int) -> float:
+	## A squeeze is worn palest of all: every foot falls on the same strip, and the
+	## dark walls stand close on both sides.
+	var i: int = b.idx(x, y)
+	return 1.0 + 0.2 * smoothstep(-2.6, -1.0, float(b.sd_walk[i])) * float(b.road[i])
+
+
 func terrain_shader() -> Shader:
 	return load("res://assets/shaders/world/barrow_terrain.gdshader") as Shader
 
@@ -55,7 +77,7 @@ func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
 	b = builder
 	if not _roofed(x, y):
 		return Vector2.ZERO
-	return Vector2(1.0 - _in_sinkhole(x, y) * 0.6, 0.0)
+	return Vector2(1.0 - _in_sinkhole(x, y) * 0.6, _trodden(x, y))
 
 
 func terrain_color(builder: Object, x: int, y: int) -> Color:
@@ -63,6 +85,7 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	# Dusk on limestone turf: greyer and lower than the mountain's straw.
 	var a := open.a
 	open = open.lerp(Color(0.19, 0.155, 0.09), 0.5) * 0.74
+	open = open.lerp(ROAD_GRIT, smoothstep(0.1, 0.45, float(b.road[b.idx(x, y)])) * 0.75)
 	if float(b.sd_walk[b.idx(x, y)]) > 0.4 and _on_cairn(x, y, -0.6):
 		open = LIMESTONE_DARK * 0.55
 	open.a = a
@@ -77,12 +100,15 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	c = c.lerp(CLAY_PALE * 1.1, float(b.road[i]) * 0.4)
 	# Dark gathers at the foot of the walls.
 	c = c.lerp(c * 0.55, smoothstep(-1.8, 0.0, s))
-	var wet := 0.2 + 0.35 * n2
+	var trod := _trodden(x, y)
+	c = c.lerp(FLOUR * (0.88 + 0.2 * n1) * _narrow(x, y), trod * 0.92)
+	var wet := (0.2 + 0.35 * n2) * (1.0 - 0.8 * trod)
 	var hole := _in_sinkhole(x, y)
 	if hole > 0.0:
 		# Soil, moss and thin snow where the sky gets in.
 		var ground := Color(0.2, 0.19, 0.1).lerp(STRAW, n1 * 0.5)
-		ground = ground.lerp(SNOW_SHADE.lerp(SNOW, n1), smoothstep(0.5, 0.72, n2) * 0.8)
+		var lying := maxf(smoothstep(0.5, 0.72, n2) * 0.8, 0.72 * trod)
+		ground = ground.lerp(SNOW_SHADE.lerp(SNOW, n1), lying)
 		c = c.lerp(ground, hole)
 	if float(b.sd_pool[i]) < 2.0:
 		var t := smoothstep(2.0, -0.2, float(b.sd_pool[i]))
@@ -503,13 +529,18 @@ func _build_roof_fall(holder: Node) -> void:
 		i += 1
 
 
+func flag_color(k: int) -> Color:
+	## Four stones, a shade apart: worn pale by the same feet as the floor.
+	return LIMESTONE_DARK.lerp(FLOUR, 0.72 + 0.08 * k)
+
+
 func _build_flags(holder: Node) -> void:
 	## The hold's laid floor: worn flagstones, sunk and missing in patches.
 	var meshes := []
 	for k in range(4):
 		var st := _tool()
 		bk.rng.seed = 3650 + k
-		var col := LIMESTONE_DARK.lerp(CLAY_PALE, 0.15 + 0.15 * k) * 0.85
+		var col := flag_color(k)
 		bk.clint(st, Vector3([1.3, 0.9, 1.6, 1.1][k], 0.2, 0.86), col, col)
 		meshes.append(b.call("_finish", st, _dry_rock(), "mesh_flag_%d" % k))
 	var xs := [[], [], [], []]

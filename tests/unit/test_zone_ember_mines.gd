@@ -22,6 +22,8 @@ const SHADOWS := 5
 const NEAR := 28.0
 ## Triangles and draw calls per view, measured by tools/world/levels/zone_load.gd.
 const LOAD_REPORT := "res://docs/world/levels/act2/ember_mines/draw_load.json"
+const MOB_REPORT := "res://docs/world/levels/act2/ember_mines/mob_contrast.json"
+const HERO_REPORT := "res://docs/world/levels/act2/ember_mines/hero_contrast.json"
 
 
 func _load_zone() -> Node3D:
@@ -317,3 +319,36 @@ func test_the_zone_is_light_enough_to_draw() -> void:
 	# Re-run zone_load.gd after every rebuild.
 	var wrong := ZoneLoadReport.problems(LOAD_REPORT, LAYOUT)
 	assert_true(wrong.is_empty(), "\n".join(wrong))
+
+
+func test_mobs_and_the_hero_stand_out() -> void:
+	## Measured with tools/world/levels/mob_contrast.gd (once more with --hero);
+	## re-run both after a rebuild.
+	var zone := _load_zone()
+	for problem in MobContrastReport.problems(MOB_REPORT, zone):
+		assert_true(false, problem)
+	for problem in MobContrastReport.hero_problems(HERO_REPORT, zone):
+		assert_true(false, "hero at " + problem)
+	assert_true(FileAccess.file_exists(HERO_REPORT), "the hero was measured")
+	zone.free()
+
+
+func test_the_light_he_drinks_stays_out_of_the_fight() -> void:
+	## The threads run to the seat behind the arena, and Gameplay can find them to
+	## put them out when Fergal stands up.
+	var zone := _load_zone()
+	var threads := zone.get_node_or_null("Atmosphere/LightThreads") as MeshInstance3D
+	assert_not_null(threads, "light streams to the marshal's seat")
+	if threads:
+		assert_true(threads.is_in_group("zone_light_threads"), "Gameplay can find them")
+		assert_eq(threads.get_meta("pack", ""), BOSS)
+		var boss := _marker(zone, "Packs/" + BOSS)
+		var seat := (zone.get_node("Props/LM_marshals_seat") as Node3D).global_position
+		var from_boss := INF
+		var from_seat := INF
+		for v in threads.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array:
+			from_boss = minf(from_boss, Vector2(v.x - boss.x, v.z - boss.z).length())
+			from_seat = minf(from_seat, Vector2(v.x - seat.x, v.z - seat.z).length())
+		assert_true(from_boss > 4.0, "a thread passes %.1f m from the boss" % from_boss)
+		assert_true(from_seat < 0.5, "the threads end %.1f m from the seat" % from_seat)
+	zone.free()
