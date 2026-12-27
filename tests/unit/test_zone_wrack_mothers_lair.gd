@@ -270,5 +270,8 @@ func test_mobs_and_the_hero_stand_out() -> void:
 		assert_true(false, problem)
 	for problem in MobContrastReport.hero_problems(HERO_REPORT, zone):
 		assert_true(false, "hero at " + problem)
+	# Between the packs too: every ten metres of the 316 m way.
+	for problem in MobContrastReport.way_problems(HERO_REPORT, 32):
+		assert_true(false, "hero at " + problem)
 	assert_true(FileAccess.file_exists(HERO_REPORT), "the hero was measured")
 	zone.free()
