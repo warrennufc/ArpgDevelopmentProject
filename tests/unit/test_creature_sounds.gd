@@ -17,6 +17,8 @@ var clock := 0.0
 
 func after_each() -> void:
 	_close()
+	# Every creature shares these voices: left stopped, the next test file's chasers go mute.
+	MobVoices.shared(tree).set_process(true)
 
 
 func _close() -> void:

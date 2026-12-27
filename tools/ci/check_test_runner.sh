@@ -7,7 +7,7 @@
 #    is not a script error) must pass and exit 0, so a runner that always fails
 #    can't pass this check either.
 # 3. Split over two parts (run_unit_tests.sh), three clean files must pass and all be
-#    counted; a failing test, or a Godot that dies half way, must fail the run.
+#    counted; a failing test, or a Godot that stops half way, must fail the run.
 # Usage: GODOT=/path/to/godot tools/ci/check_test_runner.sh
 set -uo pipefail
 
@@ -75,7 +75,7 @@ expect_parts() { # <fixture dir> <exit code> <text the output must hold>
 
 expect_parts runner_parts 0 "All 2 parts: 3 tests, 3 passed, 0 failed"
 expect_parts runner_selftest 1 "All 2 parts: 5 tests, 1 passed, 4 failed"
-expect_parts runner_killed 1 "< test_part_killed.gd"
+expect_parts runner_stopped 1 "< test_part_stopped.gd"
 
 if [ "$status" -eq 0 ]; then
   echo "Runner self-test passed: script errors fail their test and the run, in one part or two."
