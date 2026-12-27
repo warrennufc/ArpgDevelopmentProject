@@ -42,6 +42,9 @@ var _lives := {}
 
 var _started_at := -1
 var _contact_due := -1
+## First tick on which the last swing's whole time is surely over (spec 0002: moving
+## never makes him attack faster). A dodge clears it.
+var _rested_from := 0
 var _struck: Array[Dictionary] = []
 
 
@@ -84,6 +87,7 @@ func _fight(scheme: Player.ControlScheme, hz: int, dodge: DodgeData) -> void:
 	dice.seed = 35
 	_started_at = -1
 	_contact_due = -1
+	_rested_from = 0
 	for i in int(SECONDS * hz):
 		tick = i
 		var pressed := _mash()
@@ -147,6 +151,7 @@ func _check(pressed: Array[StringName]) -> void:
 		_keep("dodge", not player.attack.is_winding_up(), "the dodge does not end the swing")
 	if dodged:
 		_contact_due = -1
+		_rested_from = 0
 	elif _was_free and not _was_busy:
 		_check_fresh_press(pressed)
 	_check_blow(dodged)
@@ -157,7 +162,8 @@ func _check(pressed: Array[StringName]) -> void:
 func _check_fresh_press(pressed: Array[StringName]) -> void:
 	var player := stage.player
 	if pressed.has(&"attack_primary"):
-		if player.control_scheme == WASD or _target_in_reach:
+		var in_reach := player.control_scheme == WASD or _target_in_reach
+		if in_reach and tick >= _rested_from:
 			_keep("swing", _started_at == tick, "a free hero does not swing on the press")
 	elif not player.attack.swing.is_busy() and pressed.any(KEYS.has):
 		if Input.get_vector(KEYS[2], KEYS[3], KEYS[0], KEYS[1]) != Vector2.ZERO:
@@ -174,6 +180,7 @@ func _check_blow(dodged: bool) -> void:
 		var off := angle_difference(player.rotation.y, Player.facing_yaw(player.attack.swing_aim))
 		_keep("swing", absf(off) < 0.001, "he swings one way and faces another")
 	if _started_at == tick:
+		_rested_from = tick + PlayerDodge.tick_of(player.attack.data.total_time(), stage.hz)
 		# Out of standing, this tick is the swing's first. Straight after another
 		# swing it is still that one's last.
 		var first := tick if swing.elapsed > 0.0 else tick + 1
