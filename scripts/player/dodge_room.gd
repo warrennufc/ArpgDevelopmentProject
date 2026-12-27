@@ -82,17 +82,26 @@ func _let_go(body: PhysicsBody3D) -> void:
 ## spot back, else nowhere.
 func clear_distance(direction: Vector3, wanted: float, teleports: bool) -> float:
 	var taken := _taken_stretches(direction)
-	var longest := wanted
-	for stretch in taken:
-		longest = maxf(longest, stretch.y)
-	var wall := _first_wall(direction, longest)
+	if taken.is_empty():
+		return wanted
+	taken.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	var longest := longest_way(wanted, taken)
+	var from := _hero.global_position
+	var path := PackedVector3Array([from, from + direction * longest])
 	var free := longest
-	if wall != null and (teleports or not _is_floor(wall)):
-		free = wall.get_travel().length()
-		if free < wanted and not teleports and _slides_along(wall, direction):
-			# Nobody knows where the slide ends; step_out() mends it.
-			return wanted
-	var end := minf(wanted, free)
+	var end := wanted
+	if teleports:
+		path = GroundTravel.path(_hero, direction, longest)
+		free = _length(path)
+		end = _walkable_metres(path, minf(wanted, free))
+	else:
+		var wall := _first_wall(direction, longest)
+		if wall != null and not _is_floor(wall):
+			free = wall.get_travel().length()
+			if free < wanted and _slides_along(wall, direction):
+				# Nobody knows where the slide ends; step_out() mends it.
+				return wanted
+		end = minf(wanted, free)
 	if not _is_taken(end, taken):
 		return wanted
 	var best := INF
@@ -101,15 +110,74 @@ func clear_distance(direction: Vector3, wanted: float, teleports: bool) -> float
 			continue
 		for spot: float in [stretch.y, stretch.x]:
 			var closer := absf(spot - end) < absf(best - end) - EPSILON
-			if closer and spot <= free and _is_good_spot(spot, direction, taken):
+			if closer and spot <= free + GAP and _is_good_spot(spot, path, taken):
 				best = spot
 	if best != INF:
 		return best
 	best = 0.0
 	for stretch in taken:
-		if stretch.x > best and stretch.x < end and _is_good_spot(stretch.x, direction, taken):
+		if stretch.x > best and stretch.x < end and _is_good_spot(stretch.x, path, taken):
 			best = stretch.x
 	return best
+
+
+## The most metres a dodge can grow to: past the enemies at its end and any that
+## touch those. Ones further on don't matter, and looking that far costs time.
+## The stretches come nearest first.
+static func longest_way(wanted: float, taken: Array[Vector2]) -> float:
+	var longest := wanted
+	for stretch in taken:
+		if stretch.x < longest:
+			longest = maxf(longest, stretch.y)
+	return longest
+
+
+## Where a Blink of this many metres puts the hero: straight on over the ground,
+## however it rises and falls, up to the first wall or the end of walkable ground.
+func blink_end(direction: Vector3, metres: float) -> Vector3:
+	var path := GroundTravel.path(_hero, direction, metres)
+	var length := _length(path)
+	var walkable := _walkable_metres(path, length)
+	if walkable < length:
+		path = GroundTravel.path(_hero, direction, walkable)
+	return path[-1]
+
+
+## This many metres along a path, or fewer: back to the last spot the hero could
+## walk on. All of them where he stands off the walkable ground already.
+func _walkable_metres(path: PackedVector3Array, metres: float) -> float:
+	if _is_walkable(_place_on(path, metres)):
+		return metres
+	var bad := metres
+	for i in range(path.size() - 1, -1, -1):
+		var good := _flat(path[i] - path[0]).length()
+		if good >= bad:
+			continue
+		if not _is_walkable(path[i]):
+			bad = good
+			continue
+		while bad - good > GAP:
+			var middle := (good + bad) * 0.5
+			if _is_walkable(_place_on(path, middle)):
+				good = middle
+			else:
+				bad = middle
+		return good
+	return metres
+
+
+static func _length(path: PackedVector3Array) -> float:
+	return _flat(path[-1] - path[0]).length()
+
+
+## The place this many metres (measured flat) along a straight path.
+static func _place_on(path: PackedVector3Array, metres: float) -> Vector3:
+	for i in range(1, path.size()):
+		var before := _flat(path[i - 1] - path[0]).length()
+		var after := _flat(path[i] - path[0]).length()
+		if metres <= after and after > before:
+			return path[i - 1].lerp(path[i], (metres - before) / (after - before))
+	return path[-1]
 
 
 ## For each passed enemy near the path, the metres (from, to) at which the hero
@@ -147,21 +215,26 @@ static func _first_clear(taken: Array[Vector2]) -> float:
 	return at
 
 
-func _is_good_spot(at: float, direction: Vector3, taken: Array[Vector2]) -> bool:
+func _is_good_spot(at: float, path: PackedVector3Array, taken: Array[Vector2]) -> bool:
 	if at < 0.0 or _is_taken(at, taken):
 		return false
-	return _is_walkable(_hero.global_position + direction * at)
+	return _is_walkable(_place_on(path, at))
 
 
 ## Whether there is ground to stand on here, up or down a slope too. True where
 ## the world has no navigation map to ask.
 func _is_walkable(spot: Vector3) -> bool:
+	return _flat(_walkable_near(spot) - spot).length() <= GROUND_SLACK
+
+
+## The walkable ground above, below or else nearest to a spot, or the spot itself
+## where the world has no navigation map to ask.
+func _walkable_near(spot: Vector3) -> Vector3:
 	if _hero.reachable_point(spot) == spot:
-		return true
-	var ground := NavigationServer3D.map_get_closest_point_to_segment(
+		return spot
+	return NavigationServer3D.map_get_closest_point_to_segment(
 		_hero.get_world_3d().navigation_map, spot + Vector3.UP * 3.0, spot + Vector3.DOWN * 3.0
 	)
-	return _flat(ground - spot).length() <= GROUND_SLACK
 
 
 ## What first stops the hero's body on a straight way, or null.
