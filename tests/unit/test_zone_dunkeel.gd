@@ -14,6 +14,8 @@ const MAX_SERVICE_WALK := 40.0
 const TO_CAMERA := Vector3(0.57735, 0.57735, 0.57735)
 ## Triangles and draw calls per view, measured by tools/world/levels/zone_load.gd.
 const LOAD_REPORT := "res://docs/world/levels/act2/dunkeel/draw_load.json"
+## The hero against the ground, by tools/world/levels/mob_contrast.gd --hero.
+const HERO_REPORT := "res://docs/world/levels/act2/dunkeel/hero_contrast.json"
 
 
 func _load_zone() -> Node3D:
@@ -187,6 +189,29 @@ func _blocked(walls: Array, from: Vector3, to: Vector3) -> bool:
 		if not (w[2] as TriangleMesh).intersect_segment(a, b).is_empty():
 			return true
 	return false
+
+
+func test_the_hero_stands_out_all_over_town() -> void:
+	## Every ten metres of the way through and before the five open keepers (#214).
+	for problem in MobContrastReport.way_problems(HERO_REPORT, 19):
+		assert_true(false, "hero at " + problem)
+	assert_true(FileAccess.file_exists(HERO_REPORT), "the hero was measured")
+
+
+func test_the_waypoint_ember_burns_in_its_niche() -> void:
+	## The ember sits in a hole cut through the stone, in front of the back slab and
+	## facing the camera; a rebuild with the shared stand-in would leave it floating.
+	var zone := _load_zone()
+	var stone := zone.get_node("Props/WaypointStone") as Node3D
+	var ember := stone.get_node("Ember") as Node3D
+	var toward := ember.position * Vector3(1, 0, 1)
+	assert_true(
+		toward.normalized().dot(Vector3(1, 0, 1).normalized()) > 0.99, "it faces the camera"
+	)
+	assert_true(toward.length() < 0.3, "it is inside the stone, not before it")
+	var box: AABB = (stone.get_node("Mesh") as MeshInstance3D).mesh.get_aabb()
+	assert_true(box.end.y > ember.position.y + 0.5, "the stone closes over it")
+	zone.free()
 
 
 func test_every_lamp_has_a_source() -> void:

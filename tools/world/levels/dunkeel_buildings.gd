@@ -215,8 +215,9 @@ func gatehouse(holder: Node, id: String, pos: Array) -> void:
 		KIT.cone(st, Transform3D(), Vector3(x, 3.3, 0.2), 0.08, -0.24, 4, IRON)
 	for y in [3.55, 3.95]:
 		KIT.beam(st, Vector3(-1.75, y, 0.2), Vector3(1.75, y, 0.2), 0.09, IRON)
-	lantern(Vector3(1.55, 3.0, 1.15), "gate lantern")
-	KIT.beam(st, Vector3(1.55, 3.0, 0.6), Vector3(1.55, 3.0, 1.2), 0.06, IRON)
+	# On the town side: hung before him it lit the hero as brightly as the ground.
+	lantern(Vector3(1.6, 2.66, -1.3), "gate lantern")
+	KIT.beam(st, Vector3(1.6, 2.66, -0.6), Vector3(1.6, 2.66, -1.35), 0.06, IRON)
 	for s in [-1.0, 1.0]:
 		_chain(Vector3(s * 1.8, 4.3, 0.95), Vector3(s * 1.65, 1.05, 5.6), 0.5)
 	# The gate's cresset stands on the taller drum.
@@ -236,7 +237,7 @@ func gatehouse(holder: Node, id: String, pos: Array) -> void:
 
 func _drum(x: float, r: float, tall: float, seed_i: int) -> void:
 	var t := Transform3D()
-	KIT.prism(st, t, Vector3(x, -7.0, 0), r + 0.75, r + 0.25, 5.8, 18, TOWER, BLOCK)
+	KIT.prism(st, t, Vector3(x, -7.0, 0), r + 0.3, r + 0.25, 5.8, 18, TOWER, BLOCK)
 	KIT.prism(st, t, Vector3(x, -1.2, 0), r + 0.25, r, tall + 1.2, 18, TOWER, BLOCK)
 	KIT.prism(st, t, Vector3(x, tall - 0.35, 0), r + 0.02, r + 0.24, 0.35, 18, BLOCK, BLOCK)
 	for k in range(18):

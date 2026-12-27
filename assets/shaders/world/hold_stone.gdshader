@@ -3,7 +3,9 @@ shader_type spatial;
 // of Dunkeel. The level generator bakes each face's colour into the vertex
 // colour; vertex alpha picks the pattern: 1 coursed granite rubble, 0.4 stone
 // slates, 0.25 living rock, 0.1 plain and swept of snow, 0 plain (timber, iron, cloth). Patterns are laid in
-// metres on each face's own plane. Snow lies on whatever looks up. Original work.
+// metres on each face's own plane. Snow lies on whatever looks up. A lofted rock
+// face gives UV.x = 2 + how much its rounded shape looks up, so snow follows the
+// rock and not its triangles. Original work.
 
 #include "res://assets/shaders/world/hold_common.gdshaderinc"
 
@@ -55,9 +57,12 @@ void fragment() {
 		// Rime caught on the upper edge of proud stones.
 		hold = smoothstep(0.55, 0.95, s.w) * smoothstep(0.5, 0.8, s.y) * 0.5;
 	} else if (pattern > 0.32) {
-		float row = floor(p.y / 0.36);
-		float x = p.x / 0.42 + hash(vec2(row, 2.0)) * 5.0;
-		vec2 f = vec2(fract(x), fract(p.y / 0.36));
+		// Split by hand: courses waver and no two slates are one width.
+		p.y += (noise(p * vec2(1.1, 0.5)) - 0.5) * 0.12;
+		float row = floor(p.y / 0.27);
+		float x = p.x / (0.3 + 0.14 * hash(vec2(row, 8.0))) + hash(vec2(row, 2.0)) * 5.0;
+		x += (noise(vec2(x * 0.9, row * 3.0)) - 0.5) * 0.7;
+		vec2 f = vec2(fract(x), fract(p.y / 0.27 + (hash(vec2(floor(x), row + 0.5)) - 0.5) * 0.16));
 		float id = hash(vec2(floor(x), row));
 		float gap = 1.0 - smoothstep(0.0, 0.09, min(f.x, 1.0 - f.x));
 		float lap = 1.0 - smoothstep(0.0, 0.2, f.y);
@@ -94,8 +99,20 @@ void fragment() {
 		rough = 0.8;
 	}
 	// Snow: thick on flats, thinning out with slope, ragged at its edge.
-	float lies = n.y + hold + (broad - 0.5) * 0.7 + (grain - 0.5) * 0.16;
+	float looks_up = UV.x > 1.0 ? UV.x - 2.0 : n.y;
+	float lies = looks_up + hold + (broad - 0.5) * 0.7 + (grain - 0.5) * 0.16;
 	float cover = smoothstep(0.66, 0.76, lies) * snow;
+	if (pattern > 0.18 && pattern < 0.32) {
+		// On living rock it is blown thin: ragged at the rim, broken by the stone.
+		// The rock's own beds are laid for walls and smear on a ledge, so there the
+		// noise is laid as if from above.
+		vec2 q = vec2(p.x, v_world.y + (v_world.x + v_world.z) * 0.7071);
+		lies = looks_up + hold * (1.0 - looks_up * 0.8) + (fbm(q * 0.5 + 7.0) - 0.5) * 0.5;
+		lies += (fbm(q * 2.1 + 17.0) - 0.5) * 0.5 + (noise(q * 9.0) - 0.5) * 0.12;
+		// A cliff is all steep: its narrow beds hold what little lies.
+		float thin = UV.x > 1.0 ? 0.17 : 0.0;
+		cover = smoothstep(0.62 - thin, 0.86 - thin, lies) * snow * 0.94;
+	}
 	if (pattern > 0.05 && pattern < 0.18) {
 		cover *= 0.06;
 	}
