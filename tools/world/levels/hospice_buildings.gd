@@ -410,12 +410,13 @@ func _lm_kitchen() -> void:
 		)
 
 
-## Four posts and a slate lean-to over the oven keep the ash out of the bread.
+## Four posts and a slate lean-to over the oven keep the ash out of the bread. Its low
+## side is the far one, or it would hide whoever walks past behind it.
 func _kitchen_roof() -> void:
-	for q in [Vector2(-0.9, 2.3), Vector2(2.3, 2.3), Vector2(-0.9, 0.0), Vector2(2.3, 0.0)]:
-		KIT.beam(st, gp(q.x, q.y), gp(q.x, q.y, 3.0 if q.y > 1.0 else 2.4), 0.15, TIMBER)
+	for q in [Vector2(-0.9, 1.8), Vector2(2.3, 1.8), Vector2(-0.9, -0.5), Vector2(2.3, -0.5)]:
+		KIT.beam(st, gp(q.x, q.y), gp(q.x, q.y, 2.1 if q.y > 1.0 else 2.9), 0.15, TIMBER)
 	var gone := func(i: int, j: int) -> bool: return i == 2 and j == 0
-	_slope(-1.2, 2.6, Vector2(2.35, 0.3), Vector2(3.1, -2.6), Vector3(0, 1, 0.3), gone)
+	_slope(-1.2, 2.6, Vector2(2.15, -2.1), Vector2(3.0, 0.8), Vector3(0, 1, -0.3), gone)
 
 
 func _lm_broken_gate() -> void:
