@@ -61,6 +61,7 @@ by `tests/unit/test_combat_sfx.gd`.
 | `whoosh_*` (sparth / axe / targe / skean), `cast_wand`, `bow_release` | -17.5 / -18.5 / -19.5 / -20, -18.5, -18 | Combat |
 | `hero_man_death` / `_stagger` / `_flinch` | -16.5 / -17 / -18 | Combat |
 | `hero_man_strike`, `hero_man_dodge` | -20 | Combat |
+| `hero_man_breath_out` / `_in` / `_nose_out` / `_nose_in`, then 0 to 12 dB down by exertion | -26.5 / -28.5 / -28.5 / -30.5 | Combat |
 | `land_*`, `body_fall` | -19, -18 | World, Combat |
 | `foot_*_run` / `foot_*_walk` / `scuff_*` | -21 / -24 / -25 | World (3 dB down) |
 | `cloth_rags_burst` / `_run` / `_walk` | -25 / -33 / -36 | Combat |
@@ -80,6 +81,10 @@ never lifts a swing over a hit.
 The hero's own voice stays under what causes it: 2.5 dB or more under every hit and
 at least 3.5 dB under a creature's blow. An effort is over before its blow lands, so
 it never covers the hit.
+
+His breath is the quietest thing his mouth does. At a run it sits 5 to 13 dB under his
+own steps, and every swing leads it by 11 dB or more (measured 2026-12-28),
+so it is only clear when the fight stops.
 
 A creature's blow is the loudest thing it does and leads its own tell by 3.5 dB.
 The chaser is a small enemy, so its blow is 1.5 dB under theirs and leads its tell by
