@@ -94,7 +94,7 @@ FOLK = [
     ("f10_refugee", 13.6, 31.0, 15.4, 32.4, "sit", "refugee", "warmer"),
     ("f11_refugee", 15.7, 34.2, 15.4, 32.4, "sit", "refugee", "nurse"),
     ("f12_refugee", 13.2, 33.4, 16.0, 31.4, "sit", "refugee", "harper"),
-    ("f13_refugee", 17.2, 31.6, 15.4, 32.4, "stand", "refugee", "supper"),
+    ("f13_refugee", 17.8, 31.3, 15.4, 32.4, "stand", "refugee", "supper"),
     ("f14_child", 14.4, 33.9, 15.4, 32.4, "sit", "child", "sitting_child"),
     ("f15_buyer", 3.4, 35.0, 6.0, 36.2, "stand", "townsfolk", "buyer"),
     ("f16_pilgrim", 3.0, 29.4, 5.6, 31.0, "kneel", "pilgrim", "pilgrim"),
@@ -149,7 +149,8 @@ PROPS = [
     ("bread_oven", -15.2, 32.4, 0, 0, [[0, 0, 1.4]]),
     ("cook_fire", 15.4, 32.4, 0, 0, [[0, 0, 1.1]]),
     ("lean_to", 19.6, 34.4, 0, 0, []),
-    ("bench", 15.0, 30.0, 8, 0, [[-0.5, 0, 0.45], [0.5, 0, 0.45]]),
+    # A body's width and more between it and the fire: a hero who leaps in can walk out.
+    ("bench", 15.4, 29.3, 8, 0, [[-0.5, 0, 0.45], [0.5, 0, 0.45]]),
     ("lantern_post", -6.2, 39.0, 0, 0, POST),
     ("lantern_post", 5.4, 23.6, 0, 0, POST),
     ("lantern_post", -14.6, 28.4, 0, 0, POST),
