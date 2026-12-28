@@ -22,8 +22,6 @@ var target: Node3D
 var swing_aim := Vector3.FORWARD
 
 var _player: Player
-## Seconds since the last swing began: holding never beats the full cadence.
-var _since_start := INF
 var _sound := Animation.new()
 var _arc: MeshInstance3D
 var _arc_left := 0.0
@@ -45,12 +43,6 @@ func is_winding_up() -> bool:
 	return swing.phase == BasicAttack.Phase.WINDUP
 
 
-## Holding the button swings again once the last swing's full time is over.
-func wants_repeat() -> bool:
-	var rested := _since_start >= data.total_time() - BasicAttack.EPSILON
-	return not swing.is_busy() and not swing.is_dodging() and rested
-
-
 ## Direction from the hero to the locked enemy, or to the cursor.
 func aim_toward(cursor: Vector3) -> Vector3:
 	var at: Vector3 = target.global_position if MeleeAim.is_alive(target) else cursor
@@ -65,7 +57,6 @@ func in_reach(mob: Node3D) -> bool:
 
 ## One tick, after all input has been read.
 func step(delta: float, held: bool, aim: Vector3) -> void:
-	_since_start += delta
 	swing.step(delta, held, aim)
 	if swing.is_busy():
 		_player.model.show_clip(&"stand_in_swing", _sound, swing.elapsed)
@@ -78,7 +69,6 @@ func _process(delta: float) -> void:
 
 
 func _on_started(aim: Vector3) -> void:
-	_since_start = 0.0
 	swing_aim = aim
 
 
