@@ -401,24 +401,34 @@ func _skin(rings: Array, tones: Array, col: Color) -> void:
 ## The net of straw rope that holds the roof down in a gale, a stone on each end.
 func _rope_net(a: float, c: float, tall: float) -> void:
 	var over := func(x: float, z: float) -> Vector3:
-		return Vector3(x, _roof_y(x, z, a, c, tall) + 0.03, z)
+		return Vector3(x, _roof_y(x, z, a, c, tall) + 0.045, z)
 	var n := int(a * 2.0 / 0.95)
 	for k in range(1, n):
 		var x := lerpf(-a, a, float(k) / n) + rng.randf_range(-0.08, 0.08)
-		var reach := minf(c, a - absf(x) + 0.05)
-		if reach < 0.8:
-			continue
+		if a - absf(x) < c * 0.75:
+			continue  # the hips are roped down their own slope, below
 		var prev: Vector3 = over.call(x, -c + 0.02)
 		for j in range(1, 15):
 			var z := lerpf(-c + 0.02, c - 0.02, j / 14.0)
 			var p: Vector3 = over.call(x, z)
-			KIT.beam(st, prev, p, 0.035, ROPE)
+			_rope(prev, p, 0.042)
 			prev = p
 		for s in [-1.0, 1.0]:
 			var e := Vector3(x, EAVES + 0.22, s * (c + 0.02))
 			var low := e - Vector3(0, rng.randf_range(0.42, 0.6), 0)
-			KIT.beam(st, e, low, 0.03, ROPE)
+			KIT.beam(st, e, low, 0.045, ROPE)
 			KIT.rock(st, low, Vector3(0.15, 0.12, 0.13), BLOCK, rng)
+	for s: float in [-1.0, 1.0]:
+		for foot: float in [-0.55, 0.0, 0.55]:
+			var prev: Vector3 = over.call(s * (a - c), 0.0)
+			for j in range(1, 9):
+				var p: Vector3 = over.call(s * (a - c + (c - 0.02) * j / 8.0), foot * c * j / 8.0)
+				_rope(prev, p, 0.042)
+				prev = p
+			var e := Vector3(s * (a + 0.02), EAVES + 0.22, foot * c)
+			var low := e - Vector3(0, rng.randf_range(0.42, 0.6), 0)
+			KIT.beam(st, e, low, 0.045, ROPE)
+			KIT.rock(st, low, Vector3(0.13, 0.12, 0.15), BLOCK, rng)
 	for s in [-1.0, 1.0]:
 		for frac in [0.3, 0.62]:
 			var z: float = s * c * (1.0 - frac)
@@ -426,8 +436,21 @@ func _rope_net(a: float, c: float, tall: float) -> void:
 			var prev: Vector3 = over.call(-half, z)
 			for j in range(1, 13):
 				var p: Vector3 = over.call(lerpf(-half, half, j / 12.0), z)
-				KIT.beam(st, prev, p, 0.03, ROPE)
+				_rope(prev, p, 0.036)
 				prev = p
+			# And round the hip, so the line girdles the whole roof.
+			prev = over.call(s * half, -absf(z))
+			for j in range(1, 7):
+				var p: Vector3 = over.call(s * half, lerpf(-absf(z), absf(z), j / 6.0))
+				_rope(prev, p, 0.036)
+				prev = p
+
+
+## A length of the net: it has bitten into the straw, so a dark bed shows on either side.
+func _rope(from: Vector3, to: Vector3, thick: float) -> void:
+	KIT.beam(st, from, to, thick, ROPE)
+	var sunk := Vector3(0, -0.045, 0)
+	KIT.beam(st, from + sunk, to + sunk, thick * 1.8, ROPE * Color(0.5, 0.5, 0.5, 1.0))
 
 
 ## Old sailcloth over a hole in the front slope, weighted with stones.

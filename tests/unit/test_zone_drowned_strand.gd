@@ -413,3 +413,35 @@ func test_the_shore_dressing_is_there_and_the_chest_is_solid() -> void:
 			tall = maxf(tall, (n as MeshInstance3D).get_aabb().size.y)
 		assert_true(tall > 0.5 and tall < 3.0, "the bones hide nobody, %.1f m" % tall)
 	zone.free()
+
+
+func test_the_machair_is_grass_and_its_way_is_bare() -> void:
+	## The turf is grown, not painted: a lawn on the grazed floor and tufts along its torn
+	## edge. The worn way through it stays bare, for the hero is read against that sand.
+	var zone := _load_zone()
+	var counts := {"Lawn": 0, "SodLip": 0}
+	var on_the_way := 0
+	var chain: Array = _layout()["strand"]["worn"][3]
+	for n in zone.get_node("Foliage").get_children():
+		var kind := String(n.name).get_slice("_", 0)
+		if kind == "LawnPale":
+			kind = "Lawn"
+		if not counts.has(kind):
+			continue
+		# Headless, instance transforms read as identity; the raw buffer does not.
+		var mm := (n as MultiMeshInstance3D).multimesh
+		var raw := mm.buffer
+		assert_eq(raw.size(), mm.instance_count * 12, "%s has its places" % n.name)
+		counts[kind] += mm.instance_count
+		for i in range(raw.size() / 12):
+			var at := Vector2(raw[i * 12 + 3], -raw[i * 12 + 11])
+			for k in range(chain.size() - 1):
+				var a := Vector2(chain[k][0], chain[k][1])
+				var c := Vector2(chain[k + 1][0], chain[k + 1][1])
+				if Geometry2D.get_closest_point_to_segment(at, a, c).distance_to(at) < 0.6:
+					on_the_way += 1
+					break
+	assert_true(counts["Lawn"] > 6000, "the floor is grown over, %d tufts" % counts["Lawn"])
+	assert_true(counts["SodLip"] > 500, "the edge is tufted, %d tufts" % counts["SodLip"])
+	assert_true(on_the_way < 40, "the middle of the way is bare, %d tufts" % on_the_way)
+	zone.free()

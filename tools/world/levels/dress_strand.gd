@@ -18,7 +18,7 @@ const SAND_DUNE := Color(0.41, 0.36, 0.265)
 const MARRAM := Color(0.235, 0.225, 0.12)
 const TRACK := Color(0.3, 0.255, 0.185)
 ## The climb is worn down to rotten rock and grit, pale between dark walls.
-const GRIT := Color(0.44, 0.405, 0.34)
+const GRIT := Color(0.465, 0.43, 0.36)
 ## Machair is blown shell: wherever feet break the turf, it lies bare and pale.
 const SHELL_SAND := Color(0.41, 0.388, 0.298)
 const WRACK := Color(0.17, 0.14, 0.07)
@@ -28,6 +28,8 @@ const TURF_CLEARINGS := ["tower_knoll", "machair", "herald_inlet", "clifftop"]
 const PLANTED := 21.0
 
 var rock := STRAND_ROCK.new()
+## _worn() at every metre, as the ground's vertices hold it.
+var _way := PackedFloat32Array()
 
 
 func _init() -> void:
@@ -131,7 +133,7 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	var climb := _climb(i)
 	# Between the rock walls the grit has washed from side to side.
 	worn = maxf(worn, climb * smoothstep(0.2, -1.4, walk) * 0.85)
-	c = c.lerp(TRACK.lerp(MUD, turf * 0.8).lerp(GRIT, climb), worn * (0.4 + 0.5 * turf))
+	c = c.lerp(TRACK.lerp(MUD, turf * 0.35).lerp(GRIT, climb), worn * (0.4 + 0.5 * turf))
 	wet = lerpf(wet, lerpf(0.62, 0.3, climb), worn * turf)
 	var shell := _worn(x, y) * (1.0 - climb)
 	c = c.lerp(SHELL_SAND.lerp(TRACK, 0.35 * n2), shell * 0.88)
@@ -198,6 +200,7 @@ func build(builder: Object) -> void:
 	_dunes_and_turf(fol)
 	_strandline(fol)
 	_small_things(fol)
+	_lawn(fol)
 	_footprints(fol, strand["footprints"])
 	b.call("_build_waypoint_stone", props)
 	WAYSTONE.new().build(b, clachan_mat(), props.get_node("WaypointStone/Mesh"))
@@ -654,6 +657,68 @@ func _small_things(holder: Node) -> void:
 		"strand small things: ",
 		lists.keys().map(func(k: String) -> String: return "%s %d" % [k, lists[k].size()])
 	)
+
+
+## The grazed floor of the machair, seen from above as grass and not as green paint: a
+## close lawn, and longer tufts leaning out over the sand along the torn edge of the turf,
+## with a few islands of it left standing on the way. All of it is under the knee and has
+## its own dice, so nothing sown before it moves.
+func _lawn(holder: Node) -> void:
+	var meshes := {
+		"Lawn":
+		_tuft_mesh("lawn", 30, 0.17, 0.55, Color(0.12, 0.16, 0.055), Color(0.27, 0.285, 0.12)),
+		"LawnPale":
+		_tuft_mesh("lawn_pale", 26, 0.21, 0.5, Color(0.2, 0.2, 0.085), Color(0.37, 0.34, 0.18)),
+		"SodLip":
+		_tuft_mesh("sod_lip", 26, 0.34, 0.27, Color(0.13, 0.155, 0.06), Color(0.33, 0.31, 0.15)),
+	}
+	var lists := {"Lawn": [], "LawnPale": [], "SodLip": []}
+	_way.resize(b.gw * b.gh)
+	for y in range(b.by0, b.by1 + 1):
+		for x in range(b.bx0, b.bx1 + 1):
+			_way[b.idx(x, y)] = _worn(x, y) if _turfness(x, y) > 0.3 else 0.0
+	rng.seed = int(b.z["seed"]) + 650
+	for y in range(b.by0 + 1, b.by1):
+		for x in range(b.bx0 + 1, b.bx1):
+			var walk: float = b.field_at(b.sd_walk, x, y)
+			if walk > 1.6 or _turfness(x, y) < 0.5 or _climb(b.idx(x, y)) > 0.5:
+				continue
+			for k in range(9):
+				_sow_lawn(
+					lists,
+					x + rng.randf_range(-0.5, 0.5),
+					y + rng.randf_range(-0.5, 0.5),
+					rng.randf()
+				)
+	for k: String in meshes:
+		b.call("_scatter", holder, k, meshes[k], lists[k], false)
+	print(
+		"strand lawn: ",
+		lists.keys().map(func(k: String) -> String: return "%s %d" % [k, lists[k].size()])
+	)
+
+
+func _sow_lawn(lists: Dictionary, x: float, y: float, pick: float) -> void:
+	if float(b.lerp_field(b.sd_pool, x, y)) < 0.5 or taken(x, y) or rock.has(x, y):
+		return
+	var bare: float = b.lerp_field(_way, x, y)
+	var track: float = b.lerp_field(b.road, x, y) * (1.0 - bare)
+	var drift: float = b.noise2.get_noise_2d(x * 6.0 + 9.0, y * 6.0) * 0.5 + 0.5
+	var size := rng.randf_range(0.75, 1.25)
+	var yaw := rng.randf() * 0.8 - 0.1
+	var kind := ""
+	if bare > 0.3 and bare < 0.62:
+		# Tufts hold the lip in clumps, with gaps where the sand has run through.
+		if pick < 0.9 * smoothstep(0.3, 0.5, drift):
+			kind = "SodLip"
+	elif bare <= 0.3:
+		if pick < (0.45 + 0.5 * smoothstep(0.3, 0.6, drift)) * (1.0 - 0.8 * track):
+			kind = "LawnPale" if drift > 0.56 and pick < 0.4 else "Lawn"
+	elif pick < 0.035 * smoothstep(0.55, 0.7, drift):
+		kind = "SodLip"
+		size *= 0.8
+	if kind != "":
+		lists[kind].append(b.call("_ground_xf", x, y, size, yaw, 0.01))
 
 
 func _shell_mesh() -> Mesh:
