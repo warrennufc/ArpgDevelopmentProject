@@ -92,6 +92,34 @@ func test_a_hit_from_afar_wakes_it_and_it_calls_the_near_ones() -> void:
 		assert_eq(next_to_near.brain.state, ChaserBrain.State.IDLE, "one call, no chain")
 
 
+func test_one_killed_from_afar_by_a_single_hit_still_calls_the_near_ones() -> void:
+	for hz in RATES:
+		await _open(hz)
+		var hit := _spawn(Vector3(0, 0, -14))
+		var near := _spawn(Vector3(5, 0, -14))
+		var far := _spawn(Vector3(-7, 0, -14))
+		await stage.seconds(0.3)
+		hit.take_hit(INF, Vector3.ZERO)
+		assert_eq(hit.brain.state, ChaserBrain.State.DEAD)
+		await stage.seconds(0.15)
+		assert_eq(near.brain.state, ChaserBrain.State.IDLE, "%d Hz: not at once" % hz)
+		await stage.seconds(0.1)
+		assert_eq(near.brain.state, ChaserBrain.State.CHASE, "%d Hz: it joins" % hz)
+		assert_eq(far.brain.state, ChaserBrain.State.IDLE, "7 m is too far to hear")
+
+
+func test_one_that_was_already_awake_does_not_call_as_it_dies() -> void:
+	await _open(60)
+	var awake := _spawn(Vector3(0, 0, -14))
+	awake.brain.hear_call(0.0)
+	var beside := _spawn(Vector3(5, 0, -14))
+	await stage.ticks(2)
+	assert_eq(awake.brain.state, ChaserBrain.State.CHASE)
+	awake.take_hit(INF, Vector3.ZERO)
+	await stage.seconds(0.4)
+	assert_eq(beside.brain.state, ChaserBrain.State.IDLE)
+
+
 func test_noticing_him_calls_too_but_not_through_a_wall() -> void:
 	await _open(60)
 	var wall := _wall(Vector3(0, 1.5, -5), Vector3(6, 3, 0.2))

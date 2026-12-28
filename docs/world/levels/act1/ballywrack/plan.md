@@ -54,10 +54,14 @@ The strand's storm (climate `cold_coast`), later in the same dusk. Every lamp na
 
 The shader is `clachan_ground`. A shore town paves with what it throws away: crushed cockle and limpet shell trodden into the mud (PROPOSED for Story), with flat beach cobbles set in a causeway down the lanes, round the salvage fire and at every door. The turf stays dark, so the paved way leads the eye through town and the hero reads against it. `hero_contrast.json` measures him every 10 m and before each open keeper, and `test_the_hero_stands_out_all_over_town` holds it.
 
+## Thatch
+
+`clachan`'s thatch is one thick coat of straw combed down the slope: rain runs, moss, and only broken traces of the coats beneath. Even rows of laps read as slates from the game camera. `_rope_net` ties it down with crossing ropes that girdle the whole roof and run down each hip to weight stones, as in the concept pack.
+
 ## Camera rule
 
-The camera looks north-west, so cabins stand on the north-west side and only low things stand on the cliff side. The one tall building is on the sea rock, 14 m lower. The cliff is standing basalt in broken tiers with slipped blocks (`ballywrack_rock.gd`), and never rises above the turf. `test_the_hero_stays_in_view_on_the_way_through` walks the whole route. `test_nothing_hides_the_people` casts rays from every service, the waypoint, the spawn and the exit toward the camera.
+The camera looks north-west, so cabins stand on the north-west side and only low things stand on the cliff side. The one tall building is on the sea rock, 14 m lower. The cliff is standing basalt in broken tiers with slipped blocks (`ballywrack_rock.gd`), and never rises above the turf. `test_the_hero_stays_in_view_on_the_way_through` walks the whole route. `test_nobody_works_in_front_of_the_way` keeps people and washing off the ground just south-east of the lanes, where they would cover the hero in the middle three metres. `test_nothing_hides_the_people` casts rays from every service, the waypoint, the spawn and the exit toward the camera.
 
 ## Performance
 
-About 1.01 million triangles on the green, the heaviest view (shadow passes included); at most 280 draw calls. Every view is in `draw_load.json`, and the zone test holds the limits (PROPOSED: 1.4 million, 1,100). Frame rate is not measured on the minimum spec (issue #175).
+About 1.03 million triangles on the green, the heaviest view (shadow passes included); at most 283 draw calls. Every view is in `draw_load.json`, and the zone test holds the limits (PROPOSED: 1.4 million, 1,100). Frame rate is not measured on the minimum spec (issue #175).
