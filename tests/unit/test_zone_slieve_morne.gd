@@ -314,3 +314,13 @@ func test_the_worn_ground_lies_where_the_hero_walks() -> void:
 	)
 	assert_true(closed.is_empty(), "no path reaches the ground at %s" % [closed])
 	zone.free()
+
+
+func test_the_hero_can_walk_it_all_and_never_off_it() -> void:
+	## The rims of the bog pool stood at sea level, metres under his feet.
+	var zone := _load_zone()
+	var map := zone.get_world_3d().navigation_map
+	var layout: Dictionary = _layout()
+	var faults := await ZoneRoute.faults_underfoot(zone, map, layout)
+	assert_true(faults.is_empty(), "\n".join(faults))
+	zone.free()

@@ -86,6 +86,10 @@ No sun. Every lamp in the layout names the landmark it comes from, and the test 
 
 ![Before and after: finding the hero](found_before_after.jpg)
 
+7. **The bridge and the sump (2026-12-27).** The rim of the sump and the rails of the bridge stood at sea level, six metres over the hero, so he could walk into the water at 219 of the spots tried (#262). They now stand at the shore and the deck. On the bridge he was two-toned: pale shirt on a pale deck, black legs on black water. The spar of the haul road is now trodden into the boards along the line he walks. The first try laid pale tiles on the planks and read as piano keys, so the dust now fades across each board; the second read as snow, so it is warmer.
+
+![Before and after: the miners' bridge](bridge_before_after.jpg)
+
 ![Concept beside game](concept_vs_game.jpg)
 
 ## Performance
@@ -94,4 +98,4 @@ Every fight is measured for the mobs ([mob_contrast.json](mob_contrast.json)) an
 
 ## Known gaps
 
-Tracked in issue #185. The main ones: Fergal is a grey shape and nothing runs the fight or locks the exit yet; the second beacon is not visible; frame rate is unmeasured. The threads of light run to the seat, not to Fergal himself: they are one mesh in group `zone_light_threads` with a `strength` setting, so Gameplay can put them out when he stands up. The kneeling dead share three bodies and are plain close up. On the miners' bridge over the black sump the hero is two-toned: pale shirt on pale deck, black legs on black water. His outline shows but his lightness does not differ, so that one spot misses the PROPOSED limit.
+Tracked in issue #185. The main ones: Fergal is a grey shape and nothing runs the fight or locks the exit yet; the second beacon is not visible; frame rate is unmeasured. The threads of light run to the seat, not to Fergal himself: they are one mesh in group `zone_light_threads` with a `strength` setting, so Gameplay can put them out when he stands up. The kneeling dead share three bodies and are plain close up.
