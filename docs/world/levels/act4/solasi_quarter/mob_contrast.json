@@ -1,138 +1,160 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "2366910a0162f7b24fa27d20f229f158a4f5eefe8572573b48b0f127f1bd8b83",
+  "built_sha256": "f8d2a7e403bbed31978840fc8f6261d89cabace25e8b537f85258ea395988252",
   "packs": {
     "p01_lamp_row_hounds": {
-      "ground": 46.0,
-      "mobs": 14.7,
-      "shown": 0.98,
-      "step": 31.3
+      "colour": 31.5,
+      "ground": 45.7,
+      "mobs": 14.6,
+      "shown": 0.97,
+      "step": 31.1
     },
     "p02_lamp_row_top": {
-      "ground": 40.7,
+      "colour": 26.1,
+      "ground": 41.3,
       "mobs": 15.5,
       "shown": 0.96,
-      "step": 25.2
+      "step": 25.8
     },
     "p03_glassblowers_yard": {
-      "ground": 33.4,
+      "colour": 20.8,
+      "ground": 33.1,
       "mobs": 13.7,
-      "shown": 0.97,
-      "step": 19.7
+      "shown": 0.96,
+      "step": 19.4
     },
     "p04_kiln_lane_rats": {
-      "ground": 36.2,
+      "colour": 19.8,
+      "ground": 35.8,
       "mobs": 17.2,
-      "shown": 0.92,
-      "step": 19.0
+      "shown": 0.91,
+      "step": 18.7
     },
     "p05_leat_bridge": {
-      "ground": 39.6,
+      "colour": 26.2,
+      "ground": 39.2,
       "mobs": 13.9,
       "shown": 0.98,
-      "step": 25.7
+      "step": 25.3
     },
     "p06_still_yard": {
-      "ground": 41.8,
+      "colour": 25.5,
+      "ground": 41.2,
       "mobs": 16.7,
       "shown": 0.98,
-      "step": 25.1
+      "step": 24.6
     },
     "p07_still_yard_back": {
-      "ground": 44.5,
-      "mobs": 18.2,
+      "colour": 26.8,
+      "ground": 43.8,
+      "mobs": 17.8,
       "shown": 0.99,
-      "step": 26.3
+      "step": 26.0
     },
     "p08_retort_row": {
-      "ground": 39.2,
-      "mobs": 16.6,
-      "shown": 0.97,
-      "step": 22.6
+      "colour": 40.6,
+      "ground": 57.6,
+      "mobs": 17.8,
+      "shown": 0.99,
+      "step": 39.8
     },
     "p09_mercury_lane": {
-      "ground": 46.4,
-      "mobs": 19.9,
-      "shown": 0.91,
-      "step": 26.6
+      "colour": 29.5,
+      "ground": 48.7,
+      "mobs": 19.4,
+      "shown": 0.94,
+      "step": 29.3
     },
     "p10_mercury_lane_top": {
-      "ground": 48.4,
-      "mobs": 19.5,
-      "shown": 0.93,
-      "step": 29.0
+      "colour": 30.9,
+      "ground": 49.7,
+      "mobs": 19.0,
+      "shown": 0.95,
+      "step": 30.7
     },
     "p11_chandlers_stair": {
-      "ground": 53.9,
-      "mobs": 37.1,
-      "shown": 0.83,
-      "step": 16.8
+      "colour": 17.9,
+      "ground": 54.1,
+      "mobs": 37.2,
+      "shown": 0.87,
+      "step": 16.9
     },
     "p12_chandlers_stair_top": {
-      "ground": 45.5,
-      "mobs": 21.2,
-      "shown": 0.84,
-      "step": 24.3
-    },
-    "p13_lens_court": {
-      "ground": 44.3,
-      "mobs": 18.6,
-      "shown": 0.99,
+      "colour": 26.0,
+      "ground": 47.1,
+      "mobs": 21.4,
+      "shown": 0.86,
       "step": 25.7
     },
+    "p13_lens_court": {
+      "colour": 26.6,
+      "ground": 43.9,
+      "mobs": 18.5,
+      "shown": 0.98,
+      "step": 25.4
+    },
     "p14_lens_moths": {
+      "colour": 28.6,
       "ground": 44.7,
       "mobs": 17.1,
-      "shown": 0.99,
+      "shown": 0.98,
       "step": 27.6
     },
     "p15_scholars_walk": {
-      "ground": 43.0,
-      "mobs": 18.0,
+      "colour": 27.1,
+      "ground": 44.2,
+      "mobs": 18.1,
       "shown": 0.97,
-      "step": 25.1
+      "step": 26.1
     },
     "p16_scholars_bridge": {
-      "ground": 39.6,
+      "colour": 24.9,
+      "ground": 39.5,
       "mobs": 15.7,
-      "shown": 0.98,
-      "step": 23.9
+      "shown": 0.99,
+      "step": 23.8
     },
     "p17_college_garth": {
-      "ground": 39.5,
+      "colour": 32.9,
+      "ground": 39.9,
       "mobs": 14.0,
       "shown": 0.99,
-      "step": 25.6
+      "step": 25.9
     },
     "p18_bindery_lane": {
-      "ground": 37.2,
+      "colour": 24.2,
+      "ground": 38.2,
       "mobs": 14.6,
-      "shown": 0.97,
-      "step": 22.6
+      "shown": 0.95,
+      "step": 23.6
     },
     "p19_physic_close": {
-      "ground": 38.4,
+      "colour": 24.9,
+      "ground": 38.3,
       "mobs": 13.6,
       "shown": 0.97,
       "step": 24.7
     },
     "p20_quadrant_lane": {
-      "ground": 36.8,
-      "mobs": 16.0,
-      "shown": 0.96,
-      "step": 20.9
+      "colour": 32.4,
+      "ground": 50.4,
+      "mobs": 18.7,
+      "shown": 0.99,
+      "step": 31.7
     },
     "p21_star_yard": {
-      "ground": 31.5,
+      "colour": 17.5,
+      "ground": 31.2,
       "mobs": 15.2,
-      "shown": 0.89,
-      "step": 16.3
+      "shown": 0.9,
+      "step": 16.1
     },
     "p22_queens_stair": {
-      "ground": 37.3,
-      "mobs": 16.6,
-      "shown": 0.93,
-      "step": 20.7
+      "colour": 25.0,
+      "ground": 43.0,
+      "mobs": 19.4,
+      "shown": 0.94,
+      "step": 23.6
     }
   },
   "zone": "res://scenes/zones/act4/solasi_quarter.tscn"

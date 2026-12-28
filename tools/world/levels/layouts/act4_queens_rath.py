@@ -82,9 +82,13 @@ for k, (deg, r) in enumerate([
         (262, 81), (249, 65), (240, 75), (229, 65), (199, 76), (193, 65), (186, 76), (160, 65), (154, 75), (147, 65),
         (127, 60), (118, 71), (108, 72), (80, 47), (72, 36), (64, 47), (56, 36), (15, 47), (7, 36), (-2, 47), (-11, 36), (-20, 47),
         (-30, 31), (-46, 50)]):
-    LAMPS.append([*at(deg, r), 1 if k % 3 == 1 or deg < 90 and k % 2 else 0])
+    LAMPS.append([*at(deg, r), 1 if k == 0 or k % 3 == 1 or deg < 90 and k % 2 else 0])
+LAMPS[10][2] = 1  # (57.6, 172.9): over the vigil lane
+LAMPS[11][2] = 1  # (70.5, 175.4): dead, it left the hero dark at its own foot
 # Four more that still burn, where a fight stood in the dark.
 LAMPS += [[88.5, 82.0, 1], [48.0, 161.5, 1], [62.0, 198.5, 1], [168.5, 172.0, 1]]
+# And where he was lost between two fights, each one up the way from him.
+LAMPS += [[119.8, 52.0, 1], [112.6, 70.6, 1], [79.0, 91.6, 1], [60.7, 115.3, 1], [105.4, 193.9, 1], [160.0, 144.4, 1], [159.2, 134.4, 1], [74.4, 181.4, 1]]
 
 PACKS = [
     pack("p01_causeway_hounds", (125, 47), "ash_hound", 3, radius=1.4),
@@ -202,10 +206,18 @@ ZONE = {
     "city": {
         # How pale the paving is worn: along the way, in a fight, and in the fights where
         # that much would read as snow (mob_contrast.gd --hero measures it).
+        # Where the feet go, corner to corner: worn pale even hard by a wall.
+        "walked": [
+            [[125.0, 38.0], [123.0, 54.2], [121.2, 61.0], [83.8, 87.0], [77.0, 93.5], [63.9, 112.4], [59.7, 123.3], [58.5, 133.0],
+             [60.5, 159.5], [63.5, 167.8], [68.5, 176.8], [85.1, 192.3], [88.2, 194.5], [96.8, 198.0], [103.0, 195.5], [112.1, 188.2],
+             [128.2, 183.0], [146.8, 173.0], [154.2, 168.0], [163.0, 150.2], [164.0, 145.2], [164.0, 134.8], [161.8, 126.5], [145.8, 114.5],
+             [142.2, 114.0], [111.0, 143.2], [104.2, 143.5], [86.5, 142.0]],
+        ],
+        "pale_spots": [[62.6, 171.8, 5.0, 2.0, 1.1], [123.8, 47.9, 5.0, 2.0, 0.75], [122.1, 57.7, 5.0, 1.5, 0.85], [115.8, 64.8, 5.0, 2.5, 1.2], [83.0, 87.6, 5.0, 2.0, 0.75], [64.7, 111.3, 5.0, 2.0, 1.1], [60.6, 120.3, 5.0, 1.5, 0.5], [69.5, 177.7, 5.0, 2.0, 1.1], [101.8, 196.1, 5.0, 1.5, 0.5], [109.5, 189.8, 5.0, 2.0, 1.1], [118.6, 186.1, 5.0, 1.5, 0.5], [163.0, 150.2, 5.0, 2.0, 0.75], [164.0, 140.4, 5.0, 2.0, 0.75], [163.2, 130.4, 5.0, 2.0, 1.1], [118.7, 135.8, 5.0, 1.5, 0.85], [64.8, 102.4, 5.0, 1.5, 0.5], [70.4, 103.0, 5.0, 1.5, 0.5], [158.9, 159.4, 5.0, 1.5, 0.5], [125.9, 128.9, 5.0, 1.5, 0.5]],
         "trodden": {
-            "way": 0.35,
+            "way": 0.8,
             "fights": 1.0,
-            "p02_gate_court": 0.25,
+            "p02_gate_court": 0.8,
             "p04_stable_lane": 0.35,
             "p05_coach_yard": 0.85,
             "p06_farriers_row": 0.85,
@@ -214,18 +226,18 @@ ZONE = {
             "p12_kings_gate": 0.45,
             "p13_glass_garden": 0.55,
             "p14_pentice": 0.6,
-            "p15_pentice_end": 0.2,
+            "p15_pentice_end": 0.35,
             "p16_kneeling_court": 0.45,
-            "p17_lamplit_walk": 0.15,
+            "p17_lamplit_walk": 0.35,
             "p18_lamplit_walk_south": 0.4,
-            "p19_guard_court": 0.15,
-            "p20_throne_stair": 0.15,
-            "p21_iseult": 0.15,
+            "p19_guard_court": 0.35,
+            "p20_throne_stair": 0.35,
+            "p21_iseult": 0.35,
         },
         # Pale ash under the fights that stood dark on dark (dress_city.ash_at).
         "ash_fall": {
             "p01_causeway_hounds": 0.5,
-            "p02_gate_court": 0.5,
+            "p02_gate_court": 0.75,
             "p03_household_lane": 0.8,
             "p07_kings_seat": 0.8,
         },
