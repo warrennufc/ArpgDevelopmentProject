@@ -51,7 +51,19 @@ extends Resource
 @export var pivot_hurry_halflife := 0.03
 ## How far the hips sink while the planted foot takes that load, in metres.
 @export var pivot_dip := 0.06
-@export var dodge_turn_halflife := 0.035
+## How the hips come round to the way of a dodge: they ease into the turn, and
+## never go faster than this, in radians a second. A real jump with half a turn in
+## it spins at about that.
+@export var dodge_turn_halflife := 0.06
+@export var dodge_turn_speed := 10.0
+## A dash is over sooner, so he turns more sharply.
+@export var dash_turn_speed := 14.0
+## For this many seconds after a dodge he turns no faster than this, so he does not
+## whip back to his aim while he is still rising from the crouch.
+@export var dodge_exit_seconds := 0.5
+@export var dodge_exit_turn_speed := 7.0
+## How much faster than the hips the chest may turn over the ground meanwhile.
+@export var dodge_chest_share := 1.5
 ## Share of the twist reached at Spine, Chest, UpperChest, Neck and Head.
 @export var twist_shares: PackedFloat32Array = [0.22, 0.5, 0.78, 0.9, 1.0]
 
