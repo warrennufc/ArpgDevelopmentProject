@@ -45,7 +45,7 @@ WALLS = [
     ("chancel_north", 134.4, 106.7, 137, 106.7, 5.6, "ruin", []),
     ("transept_west", 125.8, 110, 125.8, 106.7, 5.4, "ruin", []),
     ("transept_east", 134.4, 106.7, 134.4, 110, 5.0, "ruin", []),
-    ("transept_north", 125.8, 110, 134.4, 110, 5.2, "ruin", [[4.2, 1.5, 0.0, 3.3, "arch"]]),
+    ("transept_north", 125.8, 110, 134.4, 110, 5.2, "ruin", [[3.9, 2.1, 0.0, 3.3, "arch"]]),
     # The cloister's outer walls: chapter house to the west, dormitory stair to the north.
     ("cloister_west", 97.8, 138.4, 97.8, 112, 5.2, "slate", [
         [8, 1.0, 0.0, 2.6, "dark"], [13, 1.3, 0.0, 3.0, "violet"], [18, 1.0, 0.0, 2.6, "dark"]]),
@@ -88,7 +88,7 @@ PROPS = [
     ("well", 155.4, 45.0, 0, 0, [[0, 0, 1.5]]),
     ("cold_brazier", 156.6, 27.6, 0, 0, SMALL), ("lantern_post", 163.6, 26.2, 180, 0, SMALL),
     ("sacks", 165.2, 44.6, 0, 0, SMALL), ("bench", 150.8, 52.0, 0, 0, [[-0.5, 0, 0.45], [0.5, 0, 0.45]]),
-    ("straw", 158, 38, 0, 2.2, NONE), ("straw", 150.5, 42, 0, 1.8, NONE), ("flags", 159.6, 20, 90, 9.0, NONE),
+    ("straw", 158, 38, 0, 2.2, NONE), ("straw", 150.5, 42, 0, 1.8, NONE),
     ("handcart", 168.8, 46.8, 70, 0, ONE), ("fallen_merlon", 140.6, 37.4, 0, 0, ONE),
     ("candle_stand", 134.6, 60.0, 0, 0, SMALL), ("lych_gate", 134, 56, 111, 3.6, NONE),
     # --- the monks' graves: crosses and table tombs break the ground into lanes.
@@ -99,7 +99,6 @@ PROPS = [
     ("open_grave", 101.0, 75.6, -6, 0, [[-0.7, 0, 0.9], [0.7, 0, 0.9]]),
     ("lantern_post", 121.4, 62.6, 200, 0, SMALL), ("candle_stand", 91.2, 86.6, 0, 0, SMALL),
     ("candle_stand", 98.8, 88.2, 0, 0, SMALL), ("dead_heap", 99.6, 84.0, 40, 0, ONE),
-    ("flags", 95.2, 88.0, 84, 7.4, NONE),
     # --- the church.
     ("ledger_slabs", 104, 98.0, 0, 9.0, NONE), ("ledger_slabs", 118, 98.4, 0, 8.0, NONE),
     ("roof_fall", 112.4, 97.4, 28, 0, [[-1.6, -0.8, 0.7], [-0.5, -0.3, 0.8], [0.7, 0.3, 0.8], [1.7, 0.8, 0.7]]),
@@ -109,12 +108,10 @@ PROPS = [
     ("candle_stand", 133.6, 103.4, 0, 0, SMALL), ("candle_stand", 101.4, 95.6, 0, 0, SMALL),
     ("candle_stand", 113.6, 105.2, 0, 0, SMALL), ("dead_heap", 107.4, 95.6, 0, 0, ONE),
     # --- the cloister.
-    ("lavabo", 128.4, 128.6, 0, 0, NONE), ("candle_stand", 99.4, 126.6, 0, 0, SMALL),
+    ("lavabo", 131.9, 127.4, 0, 0, ONE), ("candle_stand", 99.4, 126.6, 0, 0, SMALL),
     ("candle_stand", 122.6, 113.4, 0, 0, SMALL), ("candle_stand", 113.4, 144.6, 0, 0, SMALL),
     ("bench", 99.2, 118.0, 90, 0, [[0, -0.5, 0.45], [0, 0.5, 0.45]]), ("bench", 120.6, 144.9, 0, 0, [[-0.5, 0, 0.45], [0.5, 0, 0.45]]),
-    ("dead_heap", 109.0, 113.8, 10, 0, ONE), ("book_drift", 100.6, 132.6, 0, 0, NONE),
-    ("flags", 116, 116, 0, 24.0, NONE), ("flags", 102, 129, 90, 22.0, NONE),
-    ("flags", 116, 142, 0, 24.0, NONE), ("flags", 130, 129, 90, 22.0, NONE),
+    ("dead_heap", 109.0, 113.8, 10, 0, ONE), ("book_drift", 99.8, 133.8, 0, 0, NONE),
     # --- the warming house, where the last living sisters' fire is kept.
     ("hearth", 80.4, 164.9, 0, 0, [[-1.4, 0, 0.9], [0, 0, 0.9], [1.4, 0, 0.9]]),
     ("bench", 76.8, 160.0, 60, 0, [[-0.3, -0.5, 0.45], [0.3, 0.5, 0.45]]), ("bench", 84.8, 161.6, -30, 0, [[-0.4, 0.3, 0.45], [0.4, -0.3, 0.45]]),
@@ -130,7 +127,7 @@ PROPS = [
     ("wattle", 129.0, 168.2, -12, 6.0, NONE), ("candle_stand", 129.6, 186.0, 0, 0, SMALL),
     ("lantern_post", 105.4, 171.0, 0, 0, SMALL), ("dead_heap", 134.0, 176.4, 0, 0, ONE),
     # --- the stew ponds.
-    ("sluice", 151.7, 191.4, 0, 0, NONE), ("eel_traps", 142.8, 187.6, 30, 0, ONE), ("eel_traps", 160.2, 209.8, 80, 0, ONE),
+    ("sluice", 151.7, 191.4, 0, 0, [[-3.3, 0, 0.9], [3.3, 0, 0.9]]), ("eel_traps", 142.8, 187.6, 30, 0, ONE), ("eel_traps", 160.2, 209.8, 80, 0, ONE),
     ("drowned_cell", 139.4, 201.6, -12, 0, NONE), ("drowned_cell", 142.6, 193.6, 9, 0, NONE),
     ("currach_wreck", 158.8, 187.4, 40, 0, NONE), ("lantern_post", 146.0, 185.8, 180, 0, SMALL), ("candle_stand", 154.6, 211.0, 0, 0, SMALL),
     # --- the briar way and the round tower's garth.
@@ -139,7 +136,7 @@ PROPS = [
     ("candle_stand", 87.0, 220.8, 0, 0, SMALL), ("candle_stand", 111.2, 221.0, 0, 0, SMALL), ("candle_stand", 80.6, 230.0, 0, 0, SMALL),
     ("table_tomb", 97.8, 217.2, 4, 0, LONG), ("table_tomb", 113.0, 226.6, 78, 0, LONG),
     ("beacon_wreck", 106.8, 240.0, 20, 0, [[-0.8, 0, 0.9], [0.8, 0, 0.9]]),
-    ("table_tomb", 84.6, 222.2, 30, 0, LONG), ("table_tomb", 108.8, 219.2, -20, 0, LONG),
+    ("table_tomb", 84.5, 221.3, 30, 0, LONG), ("table_tomb", 108.8, 219.2, -20, 0, LONG),
     ("lantern_post", 66.6, 259.0, 180, 0, SMALL), ("cart_on_side", 57.4, 256.6, 80, 0, NONE),
 ]
 
@@ -159,6 +156,31 @@ for k in range(26):
         continue  # the way in from the thorn gate
     STONES.append([round(97 + 18.6 * math.cos(a), 1), round(231 + 15.0 * math.sin(a), 1), (k * 29) % 30 - 15])
 
+# Where a convent's feet, and then the sick, have worn the ground pale: chains of
+# [x, y, half width, and how pale, 1 by default]. Limestone chippings trodden into the earth, rubbed flags where
+# there is paving. Every fight and the whole way through stands on it (#214).
+WORN = [
+    # Alms lane and court, with the almonry and the queue on it, to the lych gate.
+    [[160, 15, 1.4], [160, 23, 2.4, 1.08], [157, 34, 4.2, 1.2], [150, 42.5, 4.6, 1.2], [143, 49, 3.4], [134, 56, 3.0, 1.8]],
+    [[157, 36, 4.0], [162.5, 41.5, 3.4]],
+    # Through the graves to the church door.
+    [[134, 56, 3.0, 1.8], [125.5, 61, 3.4], [115, 69, 4.4, 1.2], [103.5, 71.5, 4.6], [97, 77, 4.0], [95.4, 86, 3.4], [95, 93, 3.0, 2.2], [95, 97, 3.4, 2.4]],
+    [[121, 67, 3.0], [114, 74, 3.2, 1.3], [104, 77, 3.4], [97, 80, 3.0]],
+    [[103.5, 71.5, 4.0], [90.5, 65.5, 3.6]],
+    # Nave, transept and all four walks of the cloister.
+    [[95, 97, 3.4, 2.4], [101, 99.5, 4.6], [118, 99.5, 4.6], [127.5, 99.5, 4.8, 1.2], [130, 99.5, 4.6, 1.2], [130, 108, 3.4, 2.2], [130, 116, 3.0, 1.2]],
+    [[117, 102, 2.4, 1.2], [124, 105, 2.8, 1.5], [129.5, 107.5, 3.0, 2.2]],
+    [[130, 116, 3.0, 1.2], [118, 116, 3.0], [102, 116, 3.2, 1.35], [104, 121, 3.8, 2.3], [102, 125, 3.4, 1.6], [102, 131, 3.4, 2.0], [102, 137, 3.2, 1.3], [102, 142, 3.4, 1.25], [129, 142, 3.4], [128.6, 133, 3.8, 1.1], [128, 128, 3.6, 1.55], [129, 116, 3.4, 1.2]],
+    # The slype, the warming house, out by the garden gate.
+    [[101, 143, 2.6], [98, 148, 1.6], [94, 151.4, 2.2], [87, 155.4, 6.2], [92, 159.4, 4.4, 1.2], [95, 166.4, 2.0, 1.25]],
+    # Garden, pond lane and the causeway.
+    [[95, 166.4, 2.0, 1.25], [101, 171, 2.8, 1.1], [109.5, 176.5, 4.0], [121.5, 178, 4.4, 1.15], [135, 180, 4.0, 1.15], [143, 184.5, 3.4, 1.25],
+     [151, 187, 4.0, 1.15], [150.6, 191, 3.2, 1.5], [151.7, 195, 2.8, 1.2], [151.2, 204, 3.2, 1.35], [150.6, 210, 3.6, 1.2], [143.5, 221, 3.0, 1.2], [136, 225, 2.8, 1.4], [126.4, 227.4, 1.6, 1.2]],
+    # The round tower's garth, trodden by those who kneel to her, and the way out.
+    [[126.4, 227.4, 1.6], [119, 229, 3.2], [109, 231, 5.6], [98, 232, 8.0], [88, 234, 6.0], [79, 239, 3.8, 1.2], [72, 244, 3.4, 1.35],
+     [63.4, 252, 3.8, 1.3], [61, 260, 2.0], [60.6, 273, 2.2]],
+]
+
 # The Abbess's thorn. Canes: x, y where one roots, the way it heaves (dx, dy), reach,
 # height, blooms. They spring from walls and corners, off the fighting ground.
 BRIAR = [
@@ -172,7 +194,7 @@ BRIAR = [
     (102.4, 185.6, 1, -0.4, 5, 3.0, 1), (136, 188.6, -0.6, -1, 6, 3.4, 1), (111, 188.8, 0.4, -1, 5, 3.0, 1),
     (164.6, 188, -1, 0.5, 4, 2.4, 1), (137, 210, 1, 0.2, 5, 2.6, 1), (164, 212, -1, 0.1, 5, 2.4, 1),
     # The briar way: arch after arch heaving in from both sides.
-    (155, 217.6, -1, 0.5, 5, 3.4, 1), (140, 215, 0.3, 1, 5, 3.6, 1), (149.4, 226.6, -0.6, -1, 5, 3.8, 1), (134.4, 219.4, 0.4, 1, 5, 3.6, 1),
+    (155, 217.6, -1, 0.5, 5, 3.4, 1), (140, 215, 0.3, 1, 5, 3.6, 1), (149.4, 226.6, -0.6, -1, 5, 3.8, 1), (134.4, 219.4, 0.4, 1, 3.2, 3.6, 1),
     (139, 230.6, -0.4, -1, 5, 3.8, 1), (127.6, 221.4, 0.2, 1, 5, 3.8, 1), (127.4, 233.4, -0.4, -1, 5, 4.0, 1), (119.6, 220.4, 0.5, 1, 5, 3.4, 1),
     # Round the rim of the tower garth.
     (117.6, 236, -0.6, 0.7, 5, 3.2, 1), (112, 243.4, -0.9, 0.3, 6, 3.6, 1), (103, 248.6, -0.4, -0.3, 5, 4.0, 1), (76.6, 229, 0.3, -0.6, 5, 2.6, 1),
@@ -307,6 +329,7 @@ z = {
         "props": [[k, x, y, yaw, size] for k, x, y, yaw, size, _ in PROPS],
         "stones": STONES,
         "briar": [list(q) for q in BRIAR],
+        "worn": WORN,
         "tower": TOWER,
         "survivors": [
             {"id": "fire_keeper", "pos": [78.4, 161.6], "face": [80.4, 164.8], "pose": "kneel", "role": "survivor", "cloak": "russet"},
@@ -357,6 +380,8 @@ z["obstacles"] = (
     + [[s["pos"][0], s["pos"][1], 0.4] for s in z["abbey"]["survivors"]]
     + [[round(p[1] + ox, 2), round(p[2] + oy, 2), r] for p in PROPS for ox, oy, r in p[5]]
     + wall_holes()
+    # Round two door jambs (church, cloister) with room to spare: he is lost against them.
+    + [[96.5, 94.2, 0.8], [127.9, 109.5, 1.2]]
 )
 
 with open(OUT, "w") as f:

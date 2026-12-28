@@ -1,0 +1,424 @@
+{
+  "_doc": "Lightness of the hero against the ground: see tools/world/levels/mob_contrast.gd",
+  "built_sha256": "a08408db078c724b1e189f64fe843ada175d0ecf44506c550221e9b9c7f4999b",
+  "own_light": false,
+  "packs": {
+    "p01_alms_queue": {
+      "ground": 50.9,
+      "mobs": 32.2,
+      "shown": 0.83,
+      "step": 18.8
+    },
+    "p02_almonry": {
+      "ground": 48.7,
+      "mobs": 29.8,
+      "shown": 0.78,
+      "step": 18.9
+    },
+    "p03_court_west": {
+      "ground": 48.5,
+      "mobs": 30.2,
+      "shown": 0.79,
+      "step": 18.3
+    },
+    "p04_lych_way": {
+      "ground": 45.0,
+      "mobs": 32.2,
+      "shown": 0.76,
+      "step": 12.8
+    },
+    "p05_graves_east": {
+      "ground": 48.6,
+      "mobs": 25.1,
+      "shown": 0.92,
+      "step": 23.4
+    },
+    "p06_graves_middle": {
+      "ground": 49.1,
+      "mobs": 24.0,
+      "shown": 0.93,
+      "step": 25.1
+    },
+    "p07_graves_west": {
+      "ground": 46.0,
+      "mobs": 24.0,
+      "shown": 0.91,
+      "step": 22.0
+    },
+    "p08_church_door": {
+      "ground": 54.4,
+      "mobs": 27.2,
+      "shown": 0.91,
+      "step": 27.2
+    },
+    "p09_nave_west": {
+      "ground": 53.1,
+      "mobs": 33.9,
+      "shown": 0.9,
+      "step": 19.2
+    },
+    "p10_choir": {
+      "ground": 55.6,
+      "mobs": 35.1,
+      "shown": 0.9,
+      "step": 20.5
+    },
+    "p11_south_walk": {
+      "ground": 57.8,
+      "mobs": 32.8,
+      "shown": 0.89,
+      "step": 25.0
+    },
+    "p12_east_walk": {
+      "ground": 54.1,
+      "mobs": 32.0,
+      "shown": 0.85,
+      "step": 22.1
+    },
+    "p13_west_walk": {
+      "ground": 40.1,
+      "mobs": 22.1,
+      "shown": 0.85,
+      "step": 18.0
+    },
+    "p14_north_walk": {
+      "ground": 56.3,
+      "mobs": 26.6,
+      "shown": 0.92,
+      "step": 29.8
+    },
+    "p15_slype": {
+      "ground": 51.3,
+      "mobs": 24.6,
+      "shown": 0.95,
+      "step": 26.7
+    },
+    "p16_garden_boar": {
+      "ground": 47.5,
+      "mobs": 24.9,
+      "shown": 0.89,
+      "step": 22.5
+    },
+    "p17_garden_middle": {
+      "ground": 54.6,
+      "mobs": 30.8,
+      "shown": 0.91,
+      "step": 23.7
+    },
+    "p18_garden_east": {
+      "ground": 43.9,
+      "mobs": 32.7,
+      "shown": 0.77,
+      "step": 11.1
+    },
+    "p19_pond_shore": {
+      "ground": 48.6,
+      "mobs": 32.7,
+      "shown": 0.86,
+      "step": 15.9
+    },
+    "p20_pond_hound": {
+      "ground": 52.7,
+      "mobs": 32.4,
+      "shown": 0.88,
+      "step": 20.3
+    },
+    "p21_far_shore": {
+      "ground": 51.4,
+      "mobs": 26.8,
+      "shown": 0.89,
+      "step": 24.6
+    },
+    "p22_briar_way": {
+      "ground": 53.2,
+      "mobs": 25.1,
+      "shown": 0.94,
+      "step": 28.1
+    },
+    "p23_thorn_gate": {
+      "ground": 52.1,
+      "mobs": 25.9,
+      "shown": 0.95,
+      "step": 26.2
+    },
+    "p24_last_choir": {
+      "ground": 48.3,
+      "mobs": 25.0,
+      "shown": 0.93,
+      "step": 23.2
+    },
+    "p25_thorn_abbess": {
+      "ground": 40.7,
+      "mobs": 31.8,
+      "shown": 0.78,
+      "step": 8.9
+    },
+    "p26_postern": {
+      "ground": 53.2,
+      "mobs": 34.0,
+      "shown": 0.83,
+      "step": 19.1
+    }
+  },
+  "way": {
+    "way_000m": {
+      "ground": 46.8,
+      "mobs": 34.3,
+      "shown": 0.8,
+      "step": 12.5
+    },
+    "way_010m": {
+      "ground": 49.5,
+      "mobs": 34.6,
+      "shown": 0.84,
+      "step": 14.8
+    },
+    "way_020m": {
+      "ground": 53.0,
+      "mobs": 24.6,
+      "shown": 0.92,
+      "step": 28.5
+    },
+    "way_030m": {
+      "ground": 45.2,
+      "mobs": 23.8,
+      "shown": 0.87,
+      "step": 21.4
+    },
+    "way_040m": {
+      "ground": 34.4,
+      "mobs": 23.8,
+      "shown": 0.64,
+      "step": 10.6
+    },
+    "way_050m": {
+      "ground": 48.9,
+      "mobs": 25.3,
+      "shown": 0.87,
+      "step": 23.6
+    },
+    "way_060m": {
+      "ground": 51.2,
+      "mobs": 34.1,
+      "shown": 0.83,
+      "step": 17.0
+    },
+    "way_070m": {
+      "ground": 46.0,
+      "mobs": 31.0,
+      "shown": 0.88,
+      "step": 15.0
+    },
+    "way_080m": {
+      "ground": 45.6,
+      "mobs": 31.1,
+      "shown": 0.83,
+      "step": 14.6
+    },
+    "way_090m": {
+      "ground": 50.0,
+      "mobs": 32.1,
+      "shown": 0.92,
+      "step": 17.9
+    },
+    "way_100m": {
+      "ground": 41.1,
+      "mobs": 23.7,
+      "shown": 0.79,
+      "step": 17.4
+    },
+    "way_110m": {
+      "ground": 58.4,
+      "mobs": 25.9,
+      "shown": 0.96,
+      "step": 32.4
+    },
+    "way_120m": {
+      "ground": 45.6,
+      "mobs": 24.7,
+      "shown": 0.91,
+      "step": 20.9
+    },
+    "way_130m": {
+      "ground": 39.1,
+      "mobs": 22.9,
+      "shown": 0.85,
+      "step": 16.2
+    },
+    "way_140m": {
+      "ground": 40.0,
+      "mobs": 30.3,
+      "shown": 0.76,
+      "step": 9.7
+    },
+    "way_150m": {
+      "ground": 56.5,
+      "mobs": 36.8,
+      "shown": 0.84,
+      "step": 19.8
+    },
+    "way_160m": {
+      "ground": 52.9,
+      "mobs": 33.5,
+      "shown": 0.82,
+      "step": 19.4
+    },
+    "way_170m": {
+      "ground": 47.5,
+      "mobs": 31.4,
+      "shown": 0.81,
+      "step": 16.1
+    },
+    "way_180m": {
+      "ground": 42.7,
+      "mobs": 22.9,
+      "shown": 0.84,
+      "step": 19.8
+    },
+    "way_190m": {
+      "ground": 39.2,
+      "mobs": 22.6,
+      "shown": 0.84,
+      "step": 16.7
+    },
+    "way_200m": {
+      "ground": 52.5,
+      "mobs": 23.5,
+      "shown": 0.93,
+      "step": 29.0
+    },
+    "way_210m": {
+      "ground": 55.7,
+      "mobs": 26.6,
+      "shown": 0.93,
+      "step": 29.1
+    },
+    "way_220m": {
+      "ground": 49.4,
+      "mobs": 33.0,
+      "shown": 0.78,
+      "step": 16.4
+    },
+    "way_230m": {
+      "ground": 56.3,
+      "mobs": 46.1,
+      "shown": 0.78,
+      "step": 10.2
+    },
+    "way_240m": {
+      "ground": 51.1,
+      "mobs": 33.2,
+      "shown": 0.84,
+      "step": 17.9
+    },
+    "way_250m": {
+      "ground": 53.7,
+      "mobs": 34.0,
+      "shown": 0.91,
+      "step": 19.7
+    },
+    "way_260m": {
+      "ground": 47.9,
+      "mobs": 25.9,
+      "shown": 0.92,
+      "step": 22.0
+    },
+    "way_270m": {
+      "ground": 43.5,
+      "mobs": 28.6,
+      "shown": 0.76,
+      "step": 14.9
+    },
+    "way_280m": {
+      "ground": 50.7,
+      "mobs": 24.8,
+      "shown": 0.84,
+      "step": 25.9
+    },
+    "way_290m": {
+      "ground": 42.7,
+      "mobs": 25.5,
+      "shown": 0.78,
+      "step": 17.2
+    },
+    "way_300m": {
+      "ground": 50.6,
+      "mobs": 31.1,
+      "shown": 0.81,
+      "step": 19.5
+    },
+    "way_310m": {
+      "ground": 48.4,
+      "mobs": 30.3,
+      "shown": 0.83,
+      "step": 18.1
+    },
+    "way_320m": {
+      "ground": 42.8,
+      "mobs": 30.6,
+      "shown": 0.81,
+      "step": 12.2
+    },
+    "way_330m": {
+      "ground": 46.5,
+      "mobs": 32.5,
+      "shown": 0.77,
+      "step": 14.0
+    },
+    "way_340m": {
+      "ground": 43.0,
+      "mobs": 24.2,
+      "shown": 0.91,
+      "step": 18.8
+    },
+    "way_350m": {
+      "ground": 43.8,
+      "mobs": 24.0,
+      "shown": 0.91,
+      "step": 19.8
+    },
+    "way_360m": {
+      "ground": 49.7,
+      "mobs": 23.6,
+      "shown": 0.92,
+      "step": 26.1
+    },
+    "way_370m": {
+      "ground": 61.1,
+      "mobs": 24.2,
+      "shown": 0.94,
+      "step": 36.9
+    },
+    "way_380m": {
+      "ground": 55.9,
+      "mobs": 31.3,
+      "shown": 0.88,
+      "step": 24.6
+    },
+    "way_390m": {
+      "ground": 45.5,
+      "mobs": 32.1,
+      "shown": 0.79,
+      "step": 13.4
+    },
+    "way_400m": {
+      "ground": 50.2,
+      "mobs": 33.6,
+      "shown": 0.84,
+      "step": 16.7
+    },
+    "way_410m": {
+      "ground": 47.2,
+      "mobs": 32.9,
+      "shown": 0.79,
+      "step": 14.3
+    },
+    "way_420m": {
+      "ground": 39.0,
+      "mobs": 24.8,
+      "shown": 0.87,
+      "step": 14.2
+    }
+  },
+  "zone": "res://scenes/zones/act3/thorn_abbey.tscn"
+}

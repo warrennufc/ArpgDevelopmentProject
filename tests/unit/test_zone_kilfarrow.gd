@@ -8,6 +8,7 @@ extends "res://tests/test_case.gd"
 const ZONE := "res://scenes/zones/act3/kilfarrow.tscn"
 const LAYOUT := "res://data/world/levels/act3/kilfarrow.json"
 const LOAD_REPORT := "res://docs/world/levels/act3/kilfarrow/draw_load.json"
+const HERO_REPORT := "res://docs/world/levels/act3/kilfarrow/hero_contrast.json"
 ## Longest walk from the waypoint to a service (README, "Towns", PROPOSED). The
 ## navmesh cuts corners, so the plan's own check is the stricter one.
 const MAX_SERVICE_WALK := 40.0
@@ -254,6 +255,40 @@ func test_the_gate_opens_as_one_clean_section() -> void:
 	zone.free()
 
 
+func test_the_open_gate_keeps_its_passage_wall() -> void:
+	## The far corner stones no longer draw pale lines on the cut, and dropping them
+	## leaves no hole in the wall behind the hero, wherever he stands (#226).
+	var zone := _load_zone()
+	var gate := zone.get_node("Props/LM_town_gate/Mesh") as MeshInstance3D
+	var numbers := []
+	for key in ["gate_half", "gate_height", "gate_way", "gate_far"]:
+		numbers.append(gate.get_instance_shader_parameter(key))
+	var w := [null, null, null, CUT_ABOVE, numbers]
+	var half: Vector2 = numbers[0]
+	var passage := Vector3(-numbers[2] - 0.02, 0.5, -2.0)
+	for z: float in [-9.0, 0.0, 6.0, 6.4]:
+		var hero := Vector3(0, 1.4, z)
+		assert_false(_seen_through(w, passage, hero), "the passage wall stands, hero at %s" % z)
+	var corner := Vector3(-half.x - 0.04, 2.5, -half.y - 0.04)
+	assert_true(_seen_through(w, corner, Vector3(0, 1.4, 0)), "the far corner is dropped")
+	zone.free()
+
+
+## section_seen_through() of section.gdshaderinc: a stone behind the open gate, seen
+## through the bed of its cut.
+func _seen_through(w: Array, at: Vector3, hero: Vector3) -> bool:
+	var gate: Array = w[4]
+	var half: Vector2 = gate[0]
+	var stands := _stands(w, at, hero, hero + TO_CAMERA)
+	if stands > gate[1] - 0.1 or absf(at.x) < gate[2] + 0.03:
+		return false
+	var out_at := at + TO_CAMERA * (stands - at.y) / TO_CAMERA.y
+	var near := Vector2(out_at.x * signf(TO_CAMERA.x), out_at.z * signf(TO_CAMERA.z))
+	var inside := near.x < half.x and near.y < half.y
+	inside = inside and near.x > -half.x - 0.5 and near.y > -half.y - 0.5
+	return absf(out_at.x) > gate[2] + 0.03 and inside
+
+
 func test_every_lamp_has_a_source() -> void:
 	## M, 2026-12-21: light comes from a source the player can see. Warm light is
 	## fire, hearths and lanterns; violet is the Abbess's thorn; nothing is green.
@@ -350,4 +385,30 @@ func test_the_waypoint_ember_burns_inside_its_stone() -> void:
 	var box := (stone.get_node("Mesh") as MeshInstance3D).mesh.get_aabb()
 	assert_true(box.has_point(ember.position), "the ember sits in the pillar")
 	assert_almost_eq(Vector2(ember.position.x, ember.position.z).length(), 0.0, 0.05)
+	zone.free()
+
+
+func test_the_hero_stands_out_all_over_town() -> void:
+	# mob_contrast.gd --hero --lit writes the report; re-run it after a rebuild (#214).
+	# The street stays wet and dark, so his own light (#227) does part of the work here.
+	# Ten stops on the 96 m way, and before each of the five open keepers.
+	var wrong := MobContrastReport.way_problems(HERO_REPORT, 15)
+	assert_true(wrong.is_empty(), "\n".join(wrong))
+	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HERO_REPORT))
+	assert_eq(report["zone"], ZONE, "the report is this town's")
+	assert_true(report.get("own_light", false), "measured with his own light on")
+	var zone := _load_zone()
+	for keeper in zone.get_node("Markers/Services").get_children():
+		if keeper.get_meta("open", false):
+			assert_true(report["way"].has("at_%s" % keeper.name), "measured at %s" % keeper.name)
+	zone.free()
+
+
+func test_every_scrap_of_ground_can_be_reached() -> void:
+	# QA on PR 226: props had closed in floor that click-to-move could not path to.
+	var zone := _load_zone()
+	var spawn: Vector3 = (zone.get_node("Markers/PlayerSpawn") as Node3D).global_position
+	var map: RID = await _ready_nav(zone, spawn)
+	var closed := ZoneRoute.closed_in_ground(zone, map, spawn)
+	assert_true(closed.is_empty(), "no path leads to %s" % [closed])
 	zone.free()

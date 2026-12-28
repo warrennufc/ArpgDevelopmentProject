@@ -82,7 +82,8 @@ void fragment() {
 	float stands = 0.0;
 	if (!IN_SHADOW_PASS) {
 		stands = section_height(v_obj, CAMERA_POSITION_WORLD, INV_VIEW_MATRIX, MODEL_MATRIX);
-		if (v_obj.y > stands || (section_core(v_obj, stands) && COLOR.a > 0.08) || section_ledge(v_obj, v_obj_n, stands)) {
+		bool core = section_core(v_obj, stands) || section_seen_through(v_obj, stands, INV_VIEW_MATRIX, MODEL_MATRIX);
+		if (v_obj.y > stands || (core && COLOR.a > 0.08)) {
 			discard;
 		}
 	}

@@ -71,6 +71,17 @@ QA's three notes were weight, dark mobs on dark ground, and a test that would mi
 
 - **Mob contrast** (2026-12-26): measured at all 26 packs ([mob_contrast.json](mob_contrast.json)); the ground is at least 6.1 lighter than the mobs in every fight (PROPOSED limit 5). The abbey's walls now open along whole stone courses instead of a torn edge.
 
+## Finding the hero (2026-12-27, issue #214)
+
+![Before and after](worn_way_before_after.jpg)
+
+The hero was the hardest thing on the screen to find: he failed the PROPOSED limit (a lightness step of 8, 60% of his outline showing) at 22 of 26 fights.
+
+- **The worn way:** pale limestone chippings trodden into the earth, with field stones, bare earth, cart ruts and moss creeping back, from the alms gate to the postern and under every fight, with the rank grass and dark leaf fall kept to both sides (`worn` in the layout, PROPOSED for Story: the way the sick were carried).
+- **Flagstones:** every paved floor (church, cloister, warming house, the alms lane and the round tower's yard) is now big flat flags, rubbed pale down the middle. They were street cobbles before, a pattern as busy as the hero.
+- **Props that swallowed him:** the stone basin, a sluice post, a briar arch, a table tomb and a heap of books stood on or over the walk. All moved clear. The path hugged the jambs of the church door and the cloister door, where he is lost against the stone: it now keeps off both, and the cloister door is 1.2 m wider.
+- **Numbers:** all 26 fights and all 43 places between them, every 10 m, now pass ([hero_contrast.json](hero_contrast.json)): 8.9 or more at every fight, 9.5 or more on the way. The number moves by up to 10 with the way he happens to stand, so the weak spots were measured in more than one pose. The mobs stand further from the ground too ([mob_contrast.json](mob_contrast.json)). These are without his own light (#227), which landed afterwards.
+
 ## PLACEHOLDER and open points (issue #187)
 
 - The Abbess is a grey hump in the preview; there is no fight, and the arena and the locked exit are markers only.
