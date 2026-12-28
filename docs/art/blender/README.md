@@ -77,7 +77,10 @@ The hero file reaches both build scripts as `EMBER_HERO`. Its main keys:
 
 The finished heroes are `export/emberfall_soldier_merged.glb` (106k triangles) and
 `export/emberfall_shieldmaiden_merged.glb` (109k). **The soldier is the hero in the game**:
-`assets/models/soldier/soldier.glb` is a copy of his export, and a test fails if the two differ. PLACEHOLDER
+`assets/models/soldier/soldier.glb` is a copy of his export, and a test fails if the two differ. **After copying
+him, run `python docs/art/blender/unpack_textures.py assets/models/soldier/soldier.glb`**, then the import, and commit
+the pictures too: the game draws the ones beside the model, and Godot never replaces them by itself. Judge the
+result from `res://assets/`, not from the export, which carries its own pictures. PLACEHOLDER
 (#249): the shieldmaiden is not in the game until the clips fit her skeleton.
 
 ### Last step: no skin or lining through the shirt
