@@ -3,9 +3,9 @@
 The alchemists' streets behind the Hospice, where "the truth of the fall" is kept. The hero leaves the last friendly fire by the Dusk Gate, crosses the quarter that made Rathsolas's light, and learns from the ground itself what the Queen did: she tried to bind the star through a lens her alchemists built, and it cracked. It ends at her stair.
 
 - Layout: [`tools/world/levels/layouts/act4_solasi_quarter.py`](../../../../../tools/world/levels/layouts/act4_solasi_quarter.py) writes `data/world/levels/act4/solasi_quarter.json`. Edit the script, not the JSON.
-- Scene: `scenes/zones/act4/solasi_quarter.tscn`, built by `build_zone.gd` with `dress_solasi.gd` (+ `solasi_landmarks.gd`, `solasi_works.gd`, `solasi_light.gd`) on top of the Act 4 city dresser
+- Scene: `scenes/zones/act4/solasi_quarter.tscn`, built by `build_zone.gd` with `dress_solasi.gd` (+ `solasi_landmarks.gd`, `solasi_works.gd`, `solasi_light.gd`, `solasi_yards.gd`, `solasi_goods.gd`) on top of the Act 4 city dresser
 - Shared contract: [../../README.md](../../README.md)
-- Smoke test: `tests/unit/test_zone_solasi_quarter.gd`
+- Tests: `tests/unit/test_zone_solasi_quarter.gd`, `tests/unit/test_solasi_yards.gd`
 - PLACEHOLDER gaps: issue #181 (this zone), #125 (shared mobs and waypoint)
 
 ![Solasi quarter level plan](plan_layout.png)
@@ -46,9 +46,28 @@ The alchemists' streets behind the Hospice, where "the truth of the fall" is kep
 12. **Quadrant Lane, star yard** (25 x 19 m, rare). A wall-high bronze quadrant still points at where the star was. A bronze star in the setts marks the sighting tower.
 13. **The Queen's stair.** Her lamps are dead, her banners are not. Cold light through the arch.
 
+## The ground beside the way
+
+Nobody walks here, and nothing here is in the layout: `solasi_yards.gd` finds the room left between the houses, the landmarks and the street, and `solasi_goods.gd` holds the pieces.
+
+- **Kerb and footway.** Long stones sunk almost level with the setts, only along paved streets, and worn flags between them and the houses.
+- **Yards.** Low broken party walls, small brown flags trodden into the earth, a lean-to where there is height for one, goods along the walls. Corners too small for a yard get one lot of goods.
+- **One trade to a street**, in the order the hero meets them: lamp globes and furnace wood (Lamp Row), sand, cullet and blowpipes (glassblowers), carboys, casks and straining cloths (still yard), crucibles and clay (Retort Row, the fork), lenses, books and charts (the scholars), herbs and beds (physic close).
+- **Houses.** A trade sign where no glass already hangs, shutters on the upper windows, a hearth in the ones that lost their roof.
+- **What has grown.** Ash-dulled weeds, tussock, dock and bramble off the walkable ground, ivy at the corners past the doors.
+
+What the look passes taught, so that it stays fixed:
+
+- Big coloured bottles read as potions to pick up: still-house glass is sooty brown and grey, and stands by walls.
+- A bronze ring on edge reads as a portal: rings lie on the ground, at least 26 m apart.
+- Large square flags read as a fallen roof: yard paving is small, brown and gappy.
+- A proud kerb throws a dark line behind the hero and costs him contrast: it stands at most 13 cm high.
+
+`test_solasi_yards.gd` holds that nothing stands on the way, that a sign leaves 2.2 m of head room, and that every fight has goods in view.
+
 ## Naming to confirm (Story)
 
-The binding of the star by the Queen and the Solasi is confirmed story. The lens as the tool that did it, the college fire, the street names, "the Queen's stair" and the next zone id are PROPOSED.
+The binding of the star by the Queen and the Solasi is confirmed story. The lens as the tool that did it, the college fire, the street names, "the Queen's stair", the next zone id, and which trade worked in which street are PROPOSED.
 
 ## Lighting and weather
 
@@ -60,4 +79,4 @@ The camera looks north-west, so the furnace, still-house, lens, college and stai
 
 ## Performance
 
-Houses are merged per 20 m chunk. Heaviest view measured: 0.74 M triangles (`armillary_court`); most draw calls 372, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #181).
+Houses are merged per 20 m chunk, and so are the yards' goods, on render layer 2: the sun draws their shadows and the lamps leave them out (`shadow_caster_mask`), or every shadow lamp would draw them again. Heaviest view measured: 1.02 M triangles (`armillary_court`); most draw calls 436, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #181).

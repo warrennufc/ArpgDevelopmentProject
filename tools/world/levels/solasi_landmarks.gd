@@ -374,14 +374,7 @@ func _lm_star_tower() -> void:
 func _lm_queens_stair() -> void:
 	## Steps climb to an arch in the rath wall between two drums. The Queen's
 	## banners still hang. Beyond it there is only cold light.
-	for k in range(9):
-		KIT.box(
-			st,
-			Transform3D(),
-			Vector3(0, 0.02 + k * 0.17 - 0.5, 1.6 - k * 0.45),
-			Vector3(5.4 + 0.12 * k, 1.0, 0.5),
-			PAVING.lerp(STONE_DARK, 0.1 * (k % 3))
-		)
+	_worn_steps()
 	for sx in [-1.0, 1.0]:
 		KIT.prism(
 			st, Transform3D(), Vector3(sx * 5.6, -1.5, -2.6), 2.7, 2.45, 13.0, 16, STONE, STONE_DARK
@@ -426,6 +419,28 @@ func _lm_queens_stair() -> void:
 	for x in [-1.9, -0.95, 0.0, 0.95, 1.9]:
 		# The portcullis is drawn up; its teeth show under the arch.
 		KIT.beam(st, Vector3(x, 6.1, -2.4), Vector3(x, 4.5, -2.4), 0.13, IRON)
+
+
+## Nine steps of long stones, hollowed down the middle by feet. The risers are turned from
+## the light: laid as dark as the treads they read as planks.
+func _worn_steps() -> void:
+	var dice := RandomNumberGenerator.new()  # its own, so nothing after it moves
+	dice.seed = 77
+	for k in range(9):
+		var half := 2.7 + 0.06 * k
+		var x := -half
+		while x < half - 0.05:
+			var x1 := minf(x + dice.randf_range(0.8, 1.5), half)
+			if half - x1 < 0.4:
+				x1 = half
+			var worn := 0.05 * (1.0 - smoothstep(0.4, 2.0, absf((x + x1) * 0.5)))
+			var top := 0.52 + k * 0.17 - worn - dice.randf_range(0.0, 0.02)
+			var z := 1.85 - k * 0.45 + dice.randf_range(-0.03, 0.03)
+			var tone := dice.randf_range(0.82, 1.12)
+			var riser := Color(0.62 * tone, 0.6 * tone, 0.56 * tone, 0.25)
+			var tread := Color(0.4 * tone, 0.385 * tone, 0.35 * tone, 0.25)
+			KIT.column(st, Transform3D(), x, x1 - 0.025, z - 0.55, z, -0.5, top, top, riser, tread)
+			x = x1
 
 
 func _banner(top: Vector3, w: float, h: float) -> void:
