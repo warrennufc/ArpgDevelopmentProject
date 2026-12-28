@@ -4,7 +4,7 @@ extends "res://tests/test_case.gd"
 ## hero must match the male one, and the female one must be the same bones. And
 ## the look their hair gets.
 
-const BODY := preload("res://assets/models/castaway/castaway.glb")
+const BODY := preload("res://assets/models/soldier/soldier.glb")
 const MALE := "res://docs/art/blender/heroes/skeleton_rest.json"
 const FEMALE := "res://docs/art/blender/heroes/skeleton_rest_female.json"
 
@@ -31,6 +31,11 @@ func test_the_games_hero_stands_on_the_male_reference() -> void:
 			var off := skeleton.get_bone_global_rest(index).origin.distance_to(_head(rest, bone))
 			assert_true(off < 0.001, "%s is %.4f m off" % [bone, off])
 	body.free()
+
+
+func test_the_game_and_the_art_tools_have_the_same_soldier() -> void:
+	var made := "res://docs/art/blender/export/emberfall_soldier_merged.glb"
+	assert_eq(FileAccess.get_sha256(BODY.resource_path), FileAccess.get_sha256(made))
 
 
 func test_both_references_hold_the_same_bones() -> void:

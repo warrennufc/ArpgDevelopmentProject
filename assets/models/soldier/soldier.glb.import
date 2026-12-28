@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b0c2v3cbkkd6s"
-path="res://.godot/imported/castaway.glb-afd2cdb3325662e311fe7b653e7d1795.scn"
+uid="uid://8ow2meqff4x2"
+path="res://.godot/imported/soldier.glb-d64dc364131103349948e303291ccecf.scn"
 
 [deps]
 
-source_file="res://assets/models/castaway/castaway.glb"
-dest_files=["res://.godot/imported/castaway.glb-afd2cdb3325662e311fe7b653e7d1795.scn"]
+source_file="res://assets/models/soldier/soldier.glb"
+dest_files=["res://.godot/imported/soldier.glb-d64dc364131103349948e303291ccecf.scn"]
 
 [params]
 
