@@ -122,6 +122,12 @@ The daylight shafts must cast shadows. Godot aims a light projector with the sha
 
 Terrain in 40 m chunks, foliage as one MultiMesh per kind per patch, cave walls in one mesh per chunk, six reflection probes captured once, five shadowed or projected daylight spots. Frame rate cannot be measured in the cloud renderer; a profiling pass on the minimum-spec PC is still needed.
 
+## The ground holds the hero (2026-12-27)
+
+The invisible wall round the black water stood at sea level, ten metres over the hero's head, so he could walk into the lake at 319 of the spots tried round its shore (#262). The wall now stands on the shore itself. The zone test now walks a body the size of the hero to the exit and back, to every pack, and out at every half metre of the rim (`ZoneRoute.faults_underfoot`).
+
+![Before and after: the shore of the black water](shore_before_after.jpg)
+
 ## Shared systems still missing (PLACEHOLDER)
 
 - Waypoint travel and saving, pack spawner, zone loading: issue #125.

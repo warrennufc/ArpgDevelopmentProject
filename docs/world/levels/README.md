@@ -219,7 +219,15 @@ A zone may set a different limit with a `"linear"` object in its layout (same ke
 
 `tests/support/zone_route.gd` measures the same on the baked navmesh, where props can close off a pocket that the plan does not know about, and `tests/support/zone_sight.gd` checks that no prop hides a pack (15 % at most) or the hero (4 m of the way at most). Every combat zone's smoke test should call both; Barrowdeep, Slieve Morne and Ember Mines do.
 
-A navmesh only knows what it was told, so walk it too. `ZoneRoute.where_he_sticks` moves a body the size of the hero along the shortest way and says what stops it (a solid prop with no `block` or `obstacles` circle, a rail across a bank), and `ZoneRoute.holes_in_the_rims` tries to walk him into every pool from the shore. The three Act 3 zones call both. `ZoneRoute.ground_inside_solids` finds navmesh that runs on inside a solid prop, which can let a dodge carry him out the far side; Kilfarrow calls it. PROPOSED for every zone.
+A navmesh only knows what it was told, so walk the zone too. `ZoneRoute.faults_underfoot` does it with a body the size of the hero and says in words what is wrong:
+
+- **He sticks** on the shortest way through or back, or to a pack, the waypoint or a keeper (`where_he_sticks`): a solid prop with no `block` or `obstacles` circle, a rail across a bank, a wall across a bridge.
+- **He walks into a pool** from the shore (`holes_in_the_rims`).
+- **He leaves the ground** anywhere else round its rim (`ways_off_the_ground`): off a bridge, over a cliff, up a bank.
+
+All four Act 2 zones call it; the three Act 3 zones call the first two checks by themselves. PROPOSED for every zone. The invisible walls that hold him are measured from the ground beside them, never from zero: a zone may lie ten metres up or down.
+
+`ZoneRoute.ground_inside_solids` finds navmesh that runs on inside a solid prop, which can let a dodge carry him out the far side; Kilfarrow and Dunkeel call it. PROPOSED for every zone.
 
 ## Linting the level tools
 
