@@ -217,17 +217,61 @@ func _plan(zone: Node3D, x: float, y: float) -> Vector3:
 	return hit["position"] if not hit.is_empty() else Vector3(x, 0, -y)
 
 
-func test_the_hero_walks_the_whole_way() -> void:
-	## Click to move follows the navmesh; a deck's edge or a prop it does not know
-	## about would leave him walking on the spot (#262). Both ways, as he may turn back.
+func test_the_ground_holds_the_hero() -> void:
+	## Click to move follows the navmesh, so nothing may stop him on it: to the exit and
+	## back, to the waypoint and every keeper, and no way off the cliff (#262).
 	var zone := _load_zone()
 	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
-	var exit: Vector3 = zone.get_node("Markers/Exit").global_position
-	var map: RID = await _ready_nav(zone, spawn)
-	for i in range(2):
-		await tree.physics_frame  # or nothing is solid yet
-	assert_eq(ZoneRoute.where_he_sticks(zone, map, spawn, exit), "", "he sticks on the way")
-	assert_eq(ZoneRoute.where_he_sticks(zone, map, exit, spawn), "", "he sticks going back")
+	var map := zone.get_world_3d().navigation_map
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	for fault in await ZoneRoute.faults_underfoot(zone, map, layout):
+		assert_true(false, fault)
 	var pockets := ZoneRoute.closed_in_ground(zone, map, spawn)
 	assert_true(pockets.is_empty(), "no path leads to the ground at %s" % [pockets])
+	zone.free()
+
+
+func test_the_people_have_bodies() -> void:
+	## Not cones: as tall as the pose says, a cheap copy that casts the shadow, and a
+	## mantle the wind can lift (vertex alpha below 1, folk_cloth.gdshader).
+	var tall := {"stand": 1.45, "kneel": 0.95, "sit": 0.9}
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	var zone := _load_zone()
+	var blown := 0
+	for f in layout["town"]["folk"]:
+		var body := zone.get_node("Folk/%s/Mesh" % f["id"]) as MeshInstance3D
+		var box := body.mesh.get_aabb()
+		assert_true(box.end.y > tall[f["pose"]], "%s is too short" % f["id"])
+		assert_true(absf(box.position.y) < 0.06, "%s stands on the ground" % f["id"])
+		if f.get("on_settle", false):
+			var seat := body.position.y + 0.34 * body.scale.y
+			assert_almost_eq(seat, 0.41, 0.02, "%s sits on the settle" % f["id"])
+		assert_eq(body.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		var shade := zone.get_node("Folk/%s/Shadow" % f["id"]) as MeshInstance3D
+		var full := body.mesh.get_faces().size() / 3
+		var plain := shade.mesh.get_faces().size() / 3
+		assert_true(full > 1500 and full < 4500, "%s has %d triangles" % [f["id"], full])
+		assert_true(plain < full * 0.45, "%s casts with %d triangles" % [f["id"], plain])
+		var tones: PackedColorArray = body.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		for c in tones:
+			if c.a < 0.9:
+				blown += 1
+				break
+	assert_true(blown >= 12, "the wind has something to lift on %d people" % blown)
+	zone.free()
+
+
+func test_every_person_is_in_view() -> void:
+	## A figure behind a post or a wall is work the player never sees.
+	var zone := _load_zone()
+	await tree.physics_frame
+	var sight := RockSight.new(zone, "Sea", ROCK)
+	for n in zone.get_node("Folk").get_children():
+		var body := n.get_node("Mesh") as MeshInstance3D
+		var head := body.global_position + Vector3.UP * (body.mesh.get_aabb().end.y * body.scale.y)
+		var chest := body.global_position + Vector3.UP * 0.8
+		var hidden := (
+			sight.blocker(head - Vector3.UP * 0.15) != null and sight.blocker(chest) != null
+		)
+		assert_true(not hidden, "something stands before %s" % n.name)
 	zone.free()

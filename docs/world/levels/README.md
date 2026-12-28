@@ -246,7 +246,7 @@ A town is a hub: no packs, nothing hostile, and exempt from "One way through". A
 
 - **Services** are the people and things the hero comes to use: `stash`, `smith`, `vendor`, `respec` and `story` are open on arrival, beside the waypoint. Each marker looks (-Z) at the point in `face`.
 - **A town grows as the hero helps it** (story). A service with `"open": false` names who opens it in `unlocked_by`. Its pitch is already built, but cold and dark, so the player sees what is missing.
-- **Folk** are the people who make it a place. `pose` is `stand`, `sit` or `kneel`. Folk, and the keeper of each open service, stand in a hole in the navmesh.
+- **Folk** are the people who make it a place. `pose` is `stand`, `sit` or `kneel`. `cloak` names a wool colour. Where the act has its own people script (Ballywrack: `ballywrack_folk.gd`), `look` picks who it is and what is in their hands, `mantle` changes the colour of their mantle, `"on_settle": true` lifts a seated figure on to a bench, and `rope_to` is where a hauled rope ends. Folk, and the keeper of each open service, stand in a hole in the navmesh.
 - **One centre.** The waypoint, the story NPC and the brightest light share one court of about one screen (32 x 31 m), so the hero sees most of the town on arriving.
 - **Tall buildings stand north and west** of the court, where they hide nothing.
 
