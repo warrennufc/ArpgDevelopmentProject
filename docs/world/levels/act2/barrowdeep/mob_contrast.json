@@ -1,6 +1,6 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "ab511eae3036eea94f4162353685dff6b3f05869f101a4a2015bf8d2c322e508",
+  "built_sha256": "f6ddba470e59d412392a30543598d8a4e85166530bf572bbf0d508459399eb62",
   "packs": {
     "p01_spur_wolves": {
       "ground": 49.0,
@@ -9,16 +9,16 @@
       "step": 38.3
     },
     "p02_pavement_kerns": {
-      "ground": 41.7,
+      "ground": 41.6,
       "mobs": 10.4,
       "shown": 0.99,
-      "step": 31.3
+      "step": 31.2
     },
     "p03_pavement_peist": {
-      "ground": 42.9,
+      "ground": 43.1,
       "mobs": 10.0,
       "shown": 1.0,
-      "step": 32.8
+      "step": 33.1
     },
     "p04_lamp_road": {
       "ground": 52.8,
@@ -27,10 +27,10 @@
       "step": 42.1
     },
     "p05_forecourt": {
-      "ground": 35.7,
+      "ground": 35.6,
       "mobs": 10.2,
       "shown": 0.99,
-      "step": 25.5
+      "step": 25.4
     },
     "p06_passage_eyes": {
       "ground": 62.3,
@@ -149,7 +149,7 @@
     "p25_gate_far_side": {
       "ground": 44.5,
       "mobs": 11.1,
-      "shown": 0.98,
+      "shown": 0.99,
       "step": 33.4
     },
     "p26_valley_wolves": {
