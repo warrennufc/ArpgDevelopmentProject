@@ -149,8 +149,10 @@ pools = [
         [147, 92, 4.2], [143.5, 96.5, 4.0], [140, 101, 3.8], [136.5, 105.3, 3.6], [133, 109.6, 3.4],
         [129.5, 114, 3.2], [126.5, 118.5, 2.8]]},
 ]
-togher = [{"name": "wreckers_plank", "from": [131.4, 100.6], "to": [141.4, 111.2], "width": 2.0,
-           "kind": "weir_catwalk"}]
+# The deck starts at the water and beds into each bank: any longer and he meets its raised
+# side on dry ground, and snags there.
+togher = [{"name": "wreckers_plank", "from": [132.9, 102.2], "to": [140.0, 109.7], "width": 2.0,
+           "kind": "weir_catwalk", "slope": True}]
 packs = [
     ["p01_landing_wretches", 69, 57, "sluagh_wretch", 4, "normal", 3],
     ["p02_shelf_crabs", 82, 66, "shellback_crab", 2, "normal", 1.6],
@@ -218,6 +220,12 @@ shell_beds = [
     [185.2, 121.5, 2.1], [188.2, 119.6, 1.7], [191.0, 119.5, 1.9], [193.8, 118.0, 1.7],
     [196.8, 118.0, 2.0], [199.8, 117.6, 1.7],
     [202.6, 117.8, 2.1], [205.2, 118.4, 2.1], [208.3, 119.6, 1.6],
+    # The monks' own path over the skerry, worn through the turf: he was lost in it.
+    [209.4, 118.4, 1.5], [211.4, 117.9, 1.4], [213.4, 118.3, 1.5], [215.2, 119.7, 1.4],
+    [216.5, 121.6, 1.5], [217.6, 123.8, 1.5], [218.3, 126.4, 1.7],
+    # A ship's ballast is beach shingle from wherever she last lay: hers spilled through the
+    # break in her back, pale in the shade of the stern.
+    [118.6, 91.6, 2.7], [120.8, 93.8, 2.8], [123.2, 95.6, 2.2],
 ]
 
 obstacles = []

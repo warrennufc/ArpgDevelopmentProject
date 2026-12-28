@@ -17,7 +17,8 @@ const BLOCK_SIZE := 3.3
 ## Share of the blocks beside the route that have fallen out, leaving a cove.
 const COVES := 0.2
 const KIT := preload("res://tools/world/levels/city_kit.gd")
-const BOULDER := Color(0.27, 0.27, 0.265, 0.25)
+const SHORE_KIT := preload("res://tools/world/levels/shore_kit.gd")
+const BOULDER := Color(0.165, 0.165, 0.16, 0.0)
 
 var b: Object
 var rng := RandomNumberGenerator.new()
@@ -237,17 +238,18 @@ func _boulders(holder: Node) -> void:
 
 
 func _boulder_mesh(n: int) -> Mesh:
-	## One great block, split, with its splinters round it.
+	## Blocks the sea has fallen on for a few hundred years: corners gone, a hollow or
+	## two, the small ones rolled in round the great one.
 	b.rng.seed = 940 + n
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	KIT.rock(st, Vector3(0, 0.34, 0), Vector3(0.95, 0.62, 0.7), BOULDER, b.rng)
-	KIT.rock(st, Vector3(0.75, 0.2, 0.5), Vector3(0.5, 0.42, 0.42), BOULDER * 0.9, b.rng)
-	for k in range(5):
+	SHORE_KIT.stone(st, Vector3(0, 0.26, 0), Vector3(0.95, 0.62, 0.72), BOULDER, b.rng, 6, 0.22)
+	SHORE_KIT.stone(st, Vector3(0.85, 0.14, 0.5), Vector3(0.5, 0.4, 0.42), BOULDER, b.rng, 4, 0.15)
+	for k in range(7):
 		var a: float = b.rng.randf() * TAU
-		var r: float = b.rng.randf_range(0.12, 0.3)
-		var at := Vector3(cos(a) * 1.15, r * 0.4, sin(a) * 1.05)
-		KIT.rock(st, at, Vector3(r * 1.2, r * 0.8, r), BOULDER * 1.1, b.rng)
+		var r: float = b.rng.randf_range(0.1, 0.27)
+		var at := Vector3(cos(a) * 1.25, r * 0.25, sin(a) * 1.1)
+		SHORE_KIT.stone(st, at, Vector3(r * 1.2, r * 0.8, r), BOULDER * 1.1, b.rng, 3)
 	var mesh := st.commit()
 	mesh.surface_set_material(0, b.dresser.clachan_mat())
 	return b.save_res(mesh, "mesh_boulder_%d" % n)
