@@ -7,8 +7,6 @@ extends "res://tools/world/levels/lair_works.gd"
 ## References: the starting-wreck, living-sea and Ballywrack concept packs in
 ## docs/art/inspiration/. Original work.
 
-const SHORE := preload("res://tools/world/levels/shore_kit.gd")
-
 const WOOL := Color(0.43, 0.4, 0.33, 0.0)
 const SALT_OAK := Color(0.4, 0.375, 0.33, 0.0)
 const BARNACLE := Color(0.5, 0.49, 0.43, 0.0)

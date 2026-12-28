@@ -208,3 +208,38 @@ With his own light off, the hero passes Design's PROPOSED limit at only 3 of the
 His light lifts him clear of dark ground, and lifts him *into* pale ground. The pale road also cost the zone its dusk. So the zone keeps the dark road and is measured with his light on, at every fight and every 10 m of the way ([hero_contrast_lit.json](hero_contrast_lit.json)). **It does not meet the limit with his light off.** That is Design's rule 1 on #214, and Design should say whether it still stands for dark zones.
 
 The mobs are still stand-in capsules and the waypoint stone is still a stand-in: PLACEHOLDER (#125).
+
+## Mist, banks and barrier (2026-12-28)
+
+![Before and after](mist_and_road_before_after.jpg)
+
+This pass changes the look only. The route, the packs, the markers and the fights stay where they were.
+
+**References, and what was matched.** Concept pack PR 96: view 02 (a sunken road between dark undercut banks, a woven Kern barrier with a lantern, old paving showing through the clay, thorn coming down the banks) and view 01 (blue mist lying between the trunks, so the wood has depth). `docs/art/inspiration/reference/act3-doirewood.md` for the plashing: living trunks cut half through, laid over and woven between stakes.
+
+**What was wrong, and what was done**
+
+- **The wood was flat.** The game camera is orthographic, so ordinary distance fog lies evenly over the whole picture and gives no depth. Each plant now carries how deep in the wood it stands (`INSTANCE_CUSTOM.y`), the ground carries the same in `UV2`, and `wood_haze.gdshaderinc` lays low, patchy mist by it. The road and the fights stay clear.
+- **The road had no edge.** It is now cut into the ground: `oakwood_road.gd` follows the edge of the walkable floor and builds a dark, broken earth bank under a lip of turf. It wears the terrain's own material, because with its own it looked like a strip of cloth.
+- **The plashing was two low heaps.** It is now stakes, laid trunks and hazel binding, with sharpened poles on the side the player comes from and the watch lantern of the Kern who built it.
+- **The road was plain clay.** Broken old flags of many shapes now lie along it, and shallow puddles in the ruts.
+- **The abbess was hardly there.** Her thorn climbs the banks in five places (`thorn_banks`) and thickens toward the thicket.
+- **Smaller things.** Two pilgrims' stations stand by the holy well, one thrown down (PROPOSED for Story). Glowing discs of fungus became small clumps of mushrooms, and dimmer. Boulders lost their stripes, cut trunks are dark inside, and a rushlight at the cairn lights a dark entrance.
+
+An independent reviewer looked at the first full set of stills and named eight faults. Seven were fixed. The eighth is still open: the three fallen oaks in the elk's arena look alike.
+
+**Measured after the rebuild**
+
+| | Before | Now | Limit |
+| --- | --- | --- | --- |
+| Heaviest view (kern fire), triangles | 1.33 million | 1.30 million | 1.4 million |
+| Most draw calls | 988 | 1,003 | 1,100 |
+| Trees over the worst fight | 8.4% | 8.4% | 15% |
+| Trees over the bottom third | 45.0% | 44.8% | 50% |
+| Trees over the whole frame | 34.9% | 31.3% | 35% |
+| Weakest mob step, 20 fights | 7.2 | 7.1 | 5 |
+| Weakest hero step, 68 spots, his light on | 13.4 | 13.1 | 8 |
+
+**Tests.** The test that no trunk stands where the hero walks had been checking nothing: without a renderer Godot answers zero for every plant's position. It now reads the saved positions, and passes. Two tests are new: the mist stays off the road, and nothing built hides the hero on the way.
+
+**Still open.** The mobs and the waypoint are stand-ins: PLACEHOLDER (#125). Frame rate is not measured, because there is no graphics card in the cloud. The three fallen oaks look alike.

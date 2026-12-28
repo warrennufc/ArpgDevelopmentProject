@@ -26,6 +26,7 @@ const HEAVY_CHUNK := 14.0
 const MIDDLE_CHUNK := 24.0
 const LIGHT_CHUNK := 40.0
 const FOLIAGE_LAYER := 2
+const ROAD := preload("res://tools/world/levels/oakwood_road.gd")
 
 var b: Object
 var kit: RefCounted
@@ -34,6 +35,9 @@ var drift := FastNoiseLite.new()
 ## Road past the exit, which the walk mask does not know about.
 var road_on: Array[Vector2] = []
 var marks: RefCounted
+var road: RefCounted
+## Whether the dusk mist stands between this zone's trees (wood_haze.gdshaderinc).
+var misty := false
 
 # --- hooks: ground and light ------------------------------------------------
 
@@ -96,7 +100,8 @@ func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
 				Vector2(x, y) + Vector2(drift.get_noise_2d(x * 9.0, y * 9.0), 0.0) * 2.0
 			)
 			shade *= lerpf(0.25, 1.0, smoothstep(2.4, 5.0, far))
-	return Vector2(bog, shade)
+	# Below 0 the same number says how deep in the misty wood this is.
+	return Vector2(bog if bog > 0.0 else -_deep_in(s), shade)
 
 
 func tune_environment(
@@ -166,6 +171,8 @@ func _light_kern_fire(holder: Node) -> void:
 func build(builder: Object) -> void:
 	b = builder
 	kit = KIT.new(b)
+	road = ROAD.new(b, kit)
+	misty = true
 	drift.seed = int(b.z["seed"]) + 55
 	drift.frequency = 0.075
 	drift.fractal_octaves = 2
@@ -177,9 +184,17 @@ func build(builder: Object) -> void:
 	_plant_banks(holder)
 	_plant_floor(holder)
 	_plant_bog(holder)
+	_cut_banks(holder)
+	_pave_road(holder)
+	_plant_thorn(holder)
 	marks = LANDMARKS.new(b, kit)
 	b._build_props()
 	_light_crossings()
+
+
+func _deep_in(s: float) -> float:
+	## 0 at the road's edge, 1 where the mist between the trees is at its thickest.
+	return smoothstep(1.6, 8.5, s)
 
 
 func _floor_sd(x: float, y: float) -> float:
@@ -238,17 +253,23 @@ func _landmark_near(x: float, y: float, r: float) -> bool:
 
 
 func _put(list: Array, x: float, y: float, s: float, sink := 0.05, keep := 99.0) -> void:
-	list.append([b._ground_xf(x, y, s, rng.randf() * TAU, sink), keep])
+	var deep := 0.0
+	if misty:
+		deep = _deep_in(_floor_sd(x, y)) * (1.0 - float(b.field_at(b.bog, x, y)))
+	list.append([b._ground_xf(x, y, s, rng.randf() * TAU, sink), keep, deep])
 
 
 func _scatter(holder: Node, name: String, mesh: Mesh, list: Array, shadows := true) -> void:
-	## Like build_zone's _scatter, plus each plant's own cutaway height.
+	## Like build_zone's _scatter, plus each plant's own cutaway height and how deep it
+	## stands in the mist.
 	if list.is_empty():
 		return
 	var by_chunk := {}
 	var size := _chunk_size(mesh)
 	# Decided for the whole kind: a patch without the numbers would never be cut away.
-	var cut := list.any(func(it: Array) -> bool: return it[1] < 90.0)
+	var cut := list.any(
+		func(it: Array) -> bool: return it[1] < 90.0 or (it.size() > 2 and it[2] > 0.01)
+	)
 	for item in list:
 		var o: Vector3 = (item[0] as Transform3D).origin
 		var key := Vector2i(int(o.x / size), int(-o.z / size))
@@ -265,7 +286,9 @@ func _scatter(holder: Node, name: String, mesh: Mesh, list: Array, shadows := tr
 		for i in range(items.size()):
 			mm.set_instance_transform(i, items[i][0])
 			if cut:
-				mm.set_instance_custom_data(i, Color(items[i][1], 0, 0, 0))
+				mm.set_instance_custom_data(
+					i, Color(items[i][1], items[i][2] if items[i].size() > 2 else 0.0, 0, 0)
+				)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		# A layer of its own, so a lamp can leave the planting out of its shadows.
@@ -332,6 +355,8 @@ func _plant_trees(holder: Node) -> void:
 			return 0.85
 	)
 	for p in spots:
+		if road.off_the_fence(p.x, p.y) < 3.0:
+			continue
 		var top := _sight_top(p.x, p.y, 3.0)
 		var s := _floor_sd(p.x, p.y)
 		var crowded := trunks.any(func(q: Vector2) -> bool: return q.distance_to(p) < 3.6)
@@ -452,10 +477,11 @@ func _plant_banks(holder: Node) -> void:
 			var s := _floor_sd(x, y)
 			if s < 0.15 or s > DRESS_REACH or not _dry(x, y, 0.8):
 				return 0.0
-			return lerpf(0.95, 0.5, smoothstep(8.0, 20.0, s))
+			# Deep in, the mist has it: half as much there is as good as all of it.
+			return lerpf(0.95, 0.4, smoothstep(6.0, 13.0, s))
 	)
 	for p in spots:
-		if _landmark_near(p.x, p.y, 1.8):
+		if _landmark_near(p.x, p.y, 1.8) or road.off_the_fence(p.x, p.y) < 1.9:
 			continue
 		var s := _floor_sd(p.x, p.y)
 		var d := drift.get_noise_2d(p.x, p.y)
@@ -465,7 +491,7 @@ func _plant_banks(holder: Node) -> void:
 		if top < 0.9:
 			size *= 0.6
 		var roll := rng.randf()
-		if roll < 0.022 and s > 1.2:
+		if roll < 0.022 and s > 1.2 and road.off_the_fence(p.x, p.y) > 4.0:
 			_put(out["Log%d" % rng.randi_range(0, 1)], p.x, p.y, rng.randf_range(0.8, 1.2), 0.05)
 		elif roll < 0.06:
 			_put(out["Boulder%d" % rng.randi_range(0, 1)], p.x, p.y, size * 1.1, 0.12)
@@ -495,6 +521,111 @@ func _plant_banks(holder: Node) -> void:
 		total += (out[k] as Array).size()
 		_scatter(holder, k, meshes[k], out[k], String(k).begins_with("Log"))
 	print("undergrowth %d" % total)
+
+
+func _cut_banks(holder: Node) -> void:
+	## The road's far side, all the way: a worn face of earth and roots. Not on the side
+	## toward the camera, where it would show its back.
+	var skip := func(x: float, y: float) -> bool:
+		return not _dry(x, y, 1.6) or _landmark_near(x, y, 2.4) or road.off_the_fence(x, y) < 1.2
+	var banks: Array = road.cut_banks(_floor_sd, skip)
+	for k in range(banks.size()):
+		var mi := MeshInstance3D.new()
+		mi.mesh = banks[k][1]
+		mi.position = banks[k][0]
+		mi.layers = FOLIAGE_LAYER
+		# It faces away from the low sun, in its own shade already.
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.add(holder, mi, "CutBank%d" % k)
+	print("cut bank %d stretches" % banks.size())
+
+
+func _pave_road(holder: Node) -> void:
+	## Flags of the old pilgrim road, in the stretches nobody has robbed of them.
+	const KINDS := 3
+	var lists := []
+	for k in range(KINDS):
+		lists.append([])
+	var way: Array[Vector2] = []
+	for p in b.z["paths"]:
+		if p["main"]:
+			for q in p["points"]:
+				way.append(Vector2(q[0], q[1]))
+	rng.seed = int(b.z["seed"]) + 700
+	var gone := 0.0
+	var laid: Array[Vector3] = []  # x, y and size
+	for i in range(way.size() - 1):
+		var a := way[i]
+		var c := way[i + 1]
+		var dir := (c - a).normalized()
+		var steps := int(a.distance_to(c) / 0.62)
+		for k in range(steps):
+			gone += 0.62
+			var whole := drift.get_noise_2d(gone * 2.1, 900.0)
+			for lane in [-1.35, -0.45, 0.45, 1.35]:
+				# Whole stretches, and between them a stray to every few steps.
+				var chance := maxf(smoothstep(-0.12, 0.32, whole) * (1.0 - 0.3 * absf(lane)), 0.07)
+				if rng.randf() > chance:
+					continue
+				var p := a + dir * (k + rng.randf_range(-0.2, 0.2)) * 0.62
+				p += dir.orthogonal() * (float(lane) + rng.randf_range(-0.12, 0.12))
+				if _floor_sd(p.x, p.y) > -0.5 or not _dry(p.x, p.y, 1.4):
+					continue
+				if b.field_at(b.bog, p.x, p.y) > 0.15 or _landmark_near(p.x, p.y, 1.6):
+					continue
+				var size := rng.randf_range(0.55, 1.2)
+				var close := func(q: Vector3) -> bool:
+					return Vector2(q.x, q.y).distance_to(p) < 0.5 * (size + q.z)
+				if laid.any(close):
+					continue
+				laid.append(Vector3(p.x, p.y, size))
+				var turn := dir.angle() + rng.randf_range(-0.5, 0.5)
+				lists[rng.randi_range(0, KINDS - 1)].append(
+					[road.lies_on_ground(p.x, p.y, turn, size), 99.0]
+				)
+	for k in range(KINDS):
+		_scatter(
+			holder, "RoadFlag%d" % k, road.flag_mesh("road_flag_%d" % k, 111 + k), lists[k], false
+		)
+	print("road flags %d" % laid.size())
+
+
+func _plant_thorn(holder: Node) -> void:
+	## Her briar comes down to the road where the layout says ("thorn_banks", [x, y,
+	## radius]): heaps on the banks, never where they would stand before the fight.
+	var heaps := [
+		kit.thicket("thorn_a", 121, {"canes": 14, "mothers": 4, "reach": 2.3}),
+		kit.thicket(
+			"thorn_b",
+			122,
+			{"canes": 13, "mothers": 3, "reach": 1.8, "blooms": 2, "bloom_size": 0.6}
+		)
+	]
+	# Her flowers are a glimmer in the dusk here, not lamps as they are round her abbey.
+	(kit.bloom_mat() as StandardMaterial3D).emission_energy_multiplier = 0.7
+	var lists := [[], []]
+	var stood: Array[Vector2] = []
+	rng.seed = int(b.z["seed"]) + 800
+	var spots := _spread(
+		1.0,
+		func(x: float, y: float) -> float:
+			var s := _floor_sd(x, y)
+			if s < 0.7 or s > 6.0 or not _dry(x, y, 1.0):
+				return 0.0
+			for t in b.z.get("thorn_banks", []):
+				if Vector2(x, y).distance_to(Vector2(t[0], t[1])) < t[2]:
+					return lerpf(0.9, 0.3, smoothstep(1.5, 6.0, s))
+			return 0.0
+	)
+	for p in spots:
+		var crowded := stood.any(func(q: Vector2) -> bool: return q.distance_to(p) < 2.1)
+		if crowded or _landmark_near(p.x, p.y, 2.5) or _sight_top(p.x, p.y, 1.6) < 1.7:
+			continue
+		stood.append(p)
+		_put(lists[rng.randi_range(0, 1)], p.x, p.y, rng.randf_range(0.75, 1.1), 0.05)
+	for k in range(2):
+		_scatter_shaded(holder, "ThornHeap%d" % k, heaps[k][0], heaps[k][1], [lists[k], lists[k]])
+	print("thorn heaps %d" % stood.size())
 
 
 func _plant_floor(holder: Node) -> void:
@@ -535,7 +666,7 @@ func _plant_floor(holder: Node) -> void:
 				return 0.0
 			var road: float = b.field_at(b.road, x, y)
 			var edge := smoothstep(-2.6, 0.2, s) * 0.5
-			var patch := smoothstep(-0.05, 0.35, drift.get_noise_2d(x * 2.2, y * 2.2)) * 0.55
+			var patch := smoothstep(-0.05, 0.35, drift.get_noise_2d(x * 2.2, y * 2.2)) * 0.3
 			return (edge + patch) * (1.0 - smoothstep(0.1, 0.45, road))
 	)
 	for p in spots:
@@ -703,6 +834,7 @@ func build_atmosphere(builder: Object, holder: Node) -> void:
 	b = builder
 	_seat_waypoint_ember()
 	_light_kern_fire(holder)
+	_grow_fungus(b.zroot.get_node("Lights"))
 	var bog: Dictionary = b._clearing("black_pools")
 	b._particles(
 		holder,
@@ -755,6 +887,17 @@ func build_atmosphere(builder: Object, holder: Node) -> void:
 				Vector3(0, 1.0, 0),
 				0.18
 			)
+
+
+func _grow_fungus(lights: Node) -> void:
+	## Dusk fungus as what it is: little clumps of caps on stems, their gills alight.
+	rng.seed = int(b.z["seed"]) + 900
+	kit.rng.seed = rng.seed
+	var clump: Mesh = marks.fungus_clump(rng)
+	for n in lights.get_children():
+		if n is MeshInstance3D and String(n.name).contains("_fungus_"):
+			(n as MeshInstance3D).mesh = clump
+			(n as MeshInstance3D).rotation.y = rng.randf() * TAU
 
 
 func _clamp_smoke(holder: Node, at: Vector3) -> void:

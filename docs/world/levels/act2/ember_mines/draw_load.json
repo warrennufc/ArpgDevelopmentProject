@@ -1,114 +1,114 @@
 {
-  "built_sha256": "3decb641444b9de593144878f740a20fb268dc2b945a57b4ccf6369569ba4d32",
-  "layout_sha256": "f17e1ac2058108be8c0733c88f294fa4007e6d01a152d17aaff770f8b52fe84e",
+  "built_sha256": "b27b8e6ed30f4b9d377b3c322c57f0c8a49f88581e46163d2b92765ab60e535e",
+  "layout_sha256": "f18ea6d584550fb8534383633106d4f30c9d41d56d958f847949181eca7b3a16",
   "shots": {
     "harvest_hall": {
-      "camera": 116415,
-      "draw_calls": 216,
-      "shadows": 327488,
-      "triangles": 443903
+      "camera": 144873,
+      "draw_calls": 218,
+      "shadows": 476745,
+      "triangles": 621618
     },
     "heart_mouth": {
-      "camera": 69511,
-      "draw_calls": 42,
-      "shadows": 0,
-      "triangles": 69511
-    },
-    "iron_door": {
-      "camera": 43194,
-      "draw_calls": 115,
-      "shadows": 209258,
-      "triangles": 252452
-    },
-    "last_lamp_waypoint": {
-      "camera": 73491,
-      "draw_calls": 146,
-      "shadows": 170238,
-      "triangles": 243729
-    },
-    "last_landing": {
-      "camera": 62138,
-      "draw_calls": 39,
-      "shadows": 0,
-      "triangles": 62138
-    },
-    "miners_bridge": {
-      "camera": 92474,
-      "draw_calls": 104,
-      "shadows": 202878,
-      "triangles": 295352
-    },
-    "miners_level": {
-      "camera": 56624,
-      "draw_calls": 29,
-      "shadows": 0,
-      "triangles": 56624
-    },
-    "oath_gate": {
-      "camera": 78180,
-      "draw_calls": 136,
-      "shadows": 124610,
-      "triangles": 202790
-    },
-    "oath_road": {
-      "camera": 72369,
-      "draw_calls": 55,
-      "shadows": 0,
-      "triangles": 72369
-    },
-    "sky_shaft_exit": {
-      "camera": 42333,
-      "draw_calls": 35,
-      "shadows": 0,
-      "triangles": 42333
-    },
-    "sky_stair": {
-      "camera": 64245,
-      "draw_calls": 43,
-      "shadows": 0,
-      "triangles": 64245
-    },
-    "sorting_floor": {
-      "camera": 97082,
-      "draw_calls": 46,
-      "shadows": 0,
-      "triangles": 97082
-    },
-    "sorting_west": {
-      "camera": 88942,
-      "draw_calls": 40,
-      "shadows": 0,
-      "triangles": 88942
-    },
-    "stope": {
-      "camera": 81216,
+      "camera": 80191,
       "draw_calls": 41,
       "shadows": 0,
-      "triangles": 81216
+      "triangles": 80191
+    },
+    "iron_door": {
+      "camera": 61780,
+      "draw_calls": 115,
+      "shadows": 321577,
+      "triangles": 383357
+    },
+    "last_lamp_waypoint": {
+      "camera": 90714,
+      "draw_calls": 58,
+      "shadows": 0,
+      "triangles": 90714
+    },
+    "last_landing": {
+      "camera": 98779,
+      "draw_calls": 39,
+      "shadows": 0,
+      "triangles": 98779
+    },
+    "miners_bridge": {
+      "camera": 136100,
+      "draw_calls": 105,
+      "shadows": 296881,
+      "triangles": 432981
+    },
+    "miners_level": {
+      "camera": 78042,
+      "draw_calls": 29,
+      "shadows": 0,
+      "triangles": 78042
+    },
+    "oath_gate": {
+      "camera": 105254,
+      "draw_calls": 137,
+      "shadows": 179864,
+      "triangles": 285118
+    },
+    "oath_road": {
+      "camera": 82355,
+      "draw_calls": 55,
+      "shadows": 0,
+      "triangles": 82355
+    },
+    "sky_shaft_exit": {
+      "camera": 51885,
+      "draw_calls": 35,
+      "shadows": 0,
+      "triangles": 51885
+    },
+    "sky_stair": {
+      "camera": 71331,
+      "draw_calls": 42,
+      "shadows": 0,
+      "triangles": 71331
+    },
+    "sorting_floor": {
+      "camera": 135621,
+      "draw_calls": 47,
+      "shadows": 0,
+      "triangles": 135621
+    },
+    "sorting_west": {
+      "camera": 122146,
+      "draw_calls": 40,
+      "shadows": 0,
+      "triangles": 122146
+    },
+    "stope": {
+      "camera": 118350,
+      "draw_calls": 41,
+      "shadows": 0,
+      "triangles": 118350
     },
     "sump_shore": {
-      "camera": 79816,
-      "draw_calls": 97,
-      "shadows": 202878,
-      "triangles": 282694
+      "camera": 128554,
+      "draw_calls": 98,
+      "shadows": 296881,
+      "triangles": 425435
     },
     "the_heart": {
-      "camera": 78468,
-      "draw_calls": 51,
+      "camera": 89148,
+      "draw_calls": 50,
       "shadows": 0,
-      "triangles": 78468
+      "triangles": 89148
     },
     "tub_road": {
-      "camera": 56242,
+      "camera": 90023,
       "draw_calls": 31,
       "shadows": 0,
-      "triangles": 56242
+      "triangles": 90023
     },
     "wheel_road": {
-      "camera": 96097,
-      "draw_calls": 184,
-      "shadows": 327488,
-      "triangles": 423585
+      "camera": 124538,
+      "draw_calls": 186,
+      "shadows": 476745,
+      "triangles": 601283
     }
   },
   "worst": "harvest_hall",

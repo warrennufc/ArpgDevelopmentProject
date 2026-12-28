@@ -10,6 +10,7 @@ const LAIR_WORKS := preload("res://tools/world/levels/lair_nest.gd")
 const CROSSINGS := preload("res://tools/world/levels/strand_crossings.gd")
 const LAIR_LIGHT := preload("res://tools/world/levels/lair_light.gd")
 const LAIR_WATER := preload("res://tools/world/levels/lair_water.gd")
+const SHORE := preload("res://tools/world/levels/shore_kit.gd")
 const LAIR_ROCK := preload("res://tools/world/levels/lair_rock.gd")
 const SHELF_SHADER := preload("res://assets/shaders/world/basalt_shelf.gdshader")
 
@@ -65,13 +66,16 @@ func _loose(x: float, y: float) -> float:
 
 
 func _shell(x: float, y: float) -> float:
-	## The layout's beds of crushed shell, their edges broken up by the tide.
-	var most := 0.0
+	## The layout's beds of crushed shell run into one another, and the tide has broken
+	## up their edges.
+	var near := 0.0
 	var n: float = b.noise.get_noise_2d(x * 3.1 + 90.0, y * 3.1) * 0.5 + 0.5
 	for bed in b.z["lair"].get("shell_beds", []):
 		var off := Vector2(x - bed[0], y - bed[1]).length() / float(bed[2])
-		most = maxf(most, 1.0 - smoothstep(0.62, 1.0, off + (n - 0.5) * 0.5))
-	return most
+		near += exp(-5.0 * off)
+	if near < 1e-4:
+		return 0.0
+	return 1.0 - smoothstep(0.55, 1.0, -log(near) / 5.0 + (n - 0.5) * 0.5)
 
 
 func _skerry_turf(x: float, y: float) -> float:
@@ -80,7 +84,9 @@ func _skerry_turf(x: float, y: float) -> float:
 			var e := Vector2(
 				(x - cl["center"][0]) / cl["radii"][0], (y - cl["center"][1]) / cl["radii"][1]
 			)
-			return 1.0 - smoothstep(0.55, 1.2, e.length())
+			# Feet have worn it through along the path.
+			var worn := smoothstep(0.15, 0.6, _shell(x, y))
+			return (1.0 - smoothstep(0.55, 1.2, e.length())) * (1.0 - worn)
 	return 0.0
 
 
@@ -124,6 +130,7 @@ func _shore_litter(holder: Node) -> void:
 	## Wrack, cobbles and driftwood along every edge the tide leaves, and winter
 	## grass on the skerry.
 	var wrack: Array[Mesh] = [_wrack_mesh(1), _wrack_mesh(2)]
+	var strap: Array[Mesh] = [_kelp_strap_mesh(1), _kelp_strap_mesh(2)]
 	var cobble := _cobble_mesh()
 	var drift := _drift_mesh()
 	var sward := _tuft_mesh(
@@ -131,7 +138,14 @@ func _shore_litter(holder: Node) -> void:
 	)
 	var bent := _tuft_mesh("bent", 34, 0.55, 0.4, Color(0.17, 0.17, 0.07), Color(0.38, 0.33, 0.17))
 	var lists := {
-		"Wrack": [], "Wrack_B": [], "Cobbles": [], "Driftwood": [], "Sward": [], "Bent": []
+		"Wrack": [],
+		"Wrack_B": [],
+		"Kelp": [],
+		"Kelp_B": [],
+		"Cobbles": [],
+		"Driftwood": [],
+		"Sward": [],
+		"Bent": []
 	}
 	rng.seed = int(b.z["seed"]) + 620
 	var skerry := _skerry_area()
@@ -162,6 +176,9 @@ func _shore_litter(holder: Node) -> void:
 		var chance := (0.05 + 0.5 * edge) * smoothstep(0.42, 0.66, patch)
 		if pick < chance * 0.62:
 			var kind := "Wrack" if rng.randf() < 0.5 else "Wrack_B"
+			# Whole plants of oarweed among it, thickest where the tide turns.
+			if hash(Vector2i(roundi(x * 10.0), roundi(y * 10.0))) % 100 < int(18 + 30 * edge):
+				kind = kind.replace("Wrack", "Kelp")
 			lists[kind].append(b.call("_ground_xf", x, y, rng.randf_range(0.6, 1.25), yaw, 0.02))
 		elif pick < chance * 0.62 + 0.13 * edge + 0.02:
 			lists["Cobbles"].append(
@@ -173,10 +190,12 @@ func _shore_litter(holder: Node) -> void:
 			)
 	# Her trail is trodden clear, so the hero shows on it.
 	var off_trail := func(at: Transform3D) -> bool: return _shell(at.origin.x, -at.origin.z) < 0.5
-	for kind: String in ["Wrack", "Wrack_B", "Cobbles"]:
+	for kind: String in ["Wrack", "Wrack_B", "Kelp", "Kelp_B", "Cobbles"]:
 		lists[kind] = lists[kind].filter(off_trail)
 	b.call("_scatter", holder, "Wrack", wrack[0], lists["Wrack"], false)
 	b.call("_scatter", holder, "WrackB", wrack[1], lists["Wrack_B"], false)
+	b.call("_scatter", holder, "Kelp", strap[0], lists["Kelp"], false)
+	b.call("_scatter", holder, "KelpB", strap[1], lists["Kelp_B"], false)
 	b.call("_scatter", holder, "Cobbles", cobble, lists["Cobbles"], false)
 	b.call("_scatter", holder, "Driftwood", drift, lists["Driftwood"], true)
 	b.call("_scatter", holder, "Sward", sward, lists["Sward"], false)
@@ -201,44 +220,68 @@ func _piece() -> SurfaceTool:
 
 
 func _wrack_mesh(n: int) -> Mesh:
-	## A tangle of bladder wrack: flat forking straps from a few holdfasts.
+	## Bladder wrack as the ebb leaves it: forking straps combed over one another, not a
+	## star. Dark where it is thick, amber where a frond lies single on the sand.
 	b.rng.seed = 900 + n
 	var st := _piece()
-	for k in range(30):
-		var a: float = b.rng.randf() * TAU
-		var p := Vector3(b.rng.randf_range(-0.3, 0.3), 0.03, b.rng.randf_range(-0.3, 0.3))
-		var tone := Color(0.13, 0.095, 0.035, 0).lerp(Color(0.24, 0.19, 0.065, 0), b.rng.randf())
-		var wide: float = b.rng.randf_range(0.03, 0.055)
-		for j in range(3):
-			a += b.rng.randf_range(-0.7, 0.7)
-			var q: Vector3 = (
-				p
-				+ Vector3(cos(a), 0, sin(a)) * b.rng.randf_range(0.14, 0.26)
-				+ Vector3(0, b.rng.randf_range(-0.05, 0.05), 0)
-			)
-			q.y = clampf(q.y, 0.015, 0.14)
-			var side := Vector3(-sin(a), 0, cos(a)) * wide
-			KIT.quad(
-				st, p - side, p + side, q + side, q - side, tone * (0.75 + 0.2 * j), Vector3.UP
-			)
-			p = q
-			wide *= 0.85
+	var combed := 0.4 * n
+	for k in range(17):
+		var at := Vector3(b.rng.randfn(0.0, 0.34), 0.02, b.rng.randfn(0.0, 0.2))
+		var way: float = combed + b.rng.randfn(0.0, 0.35) + (PI if k % 4 == 0 else 0.0)
+		var tone := Color(0.1, 0.075, 0.03, 0).lerp(Color(0.21, 0.155, 0.055, 0), b.rng.randf())
+		var fork := [[at, way, 0.0]]
+		for limb in range(3):
+			var from: Array = fork[limb / 2]
+			var bend: float = b.rng.randf_range(-0.3, 0.3)
+			var p: Vector3 = from[0]
+			var a: float = from[1] + (0.0 if limb == 0 else (0.35 if limb == 1 else -0.3))
+			var pts := [p]
+			for q in range(5):
+				a += bend
+				p += Vector3(cos(a), 0, sin(a)) * b.rng.randf_range(0.07, 0.12)
+				p.y = 0.02 + 0.05 * absf(sin(q * 1.9 + k))
+				pts.append(p)
+			fork.append([pts[3], a, 0.0])
+			SHORE.strap(st, pts, b.rng.randf_range(0.08, 0.13), tone * 0.75, tone * 1.1)
 	return _litter(st, "mesh_wrack_%d" % n)
 
 
+func _kelp_strap_mesh(n: int) -> Mesh:
+	## One plant of oarweed torn up whole: holdfast, stalk, and the blade split into
+	## fingers that all trail the way the wave ran out.
+	b.rng.seed = 930 + n
+	var st := _piece()
+	var dark := Color(0.12, 0.085, 0.03, 0)
+	var pale := Color(0.24, 0.175, 0.06, 0)
+	var stalk := [Vector3(-0.95, 0.05, 0.1), Vector3(-0.6, 0.05, -0.05), Vector3(-0.2, 0.04, 0.0)]
+	SHORE.tube(st, stalk, [0.035, 0.03, 0.022], pale * 1.15, 5)
+	SHORE.stone(st, stalk[0], Vector3(0.09, 0.07, 0.09), dark * 1.3, b.rng)
+	var bend: float = [0.05, -0.07][n % 2]
+	for k in range(9):
+		var off := k / 8.0 - 0.5
+		var a := off * 0.9
+		var own: float = b.rng.randf_range(-0.035, 0.035)
+		var p := Vector3(-0.22, 0.03, 0.0)
+		var pts := [p]
+		for q in range(b.rng.randi_range(7, 11)):
+			# They leave the palm fanned out, then the backwash lays them side by side.
+			a = lerpf(a, off * 0.25 + bend * q, 0.4) + own
+			p += Vector3(cos(a), 0, sin(a)) * 0.13
+			p.y = 0.015 + 0.03 * absf(sin(q * 1.4 + k))
+			pts.append(p)
+		SHORE.strap(st, pts, b.rng.randf_range(0.1, 0.15), dark, dark.lerp(pale, b.rng.randf()))
+	return _litter(st, "mesh_kelp_strap_%d" % n)
+
+
 func _cobble_mesh() -> Mesh:
+	## Rolled basalt and a few paler stones the sea has carried in, thrown wide.
 	b.rng.seed = 911
 	var st := _piece()
-	for k in range(9):
-		var r: float = b.rng.randf_range(0.08, 0.22)
-		var tone := Color(0.2, 0.2, 0.2, 0.0).lerp(Color(0.36, 0.34, 0.3, 0.0), b.rng.randf())
-		KIT.rock(
-			st,
-			Vector3(b.rng.randf_range(-0.6, 0.6), r * 0.25, b.rng.randf_range(-0.6, 0.6)),
-			Vector3(r, r * 0.6, r * 0.85),
-			tone,
-			b.rng
-		)
+	for k in range(11):
+		var at: Vector2 = Vector2.from_angle(b.rng.randf() * TAU) * b.rng.randf_range(0.05, 1.1)
+		var r: float = 0.05 + 0.16 * pow(b.rng.randf(), 2.0)
+		var tone := Color(0.2, 0.2, 0.205, 0.0).lerp(Color(0.38, 0.35, 0.3, 0.0), b.rng.randf())
+		SHORE.stone(st, Vector3(at.x, r * 0.15, at.y), Vector3(r * 1.2, r * 0.65, r), tone, b.rng)
 	return _litter(st, "mesh_cobbles")
 
 
