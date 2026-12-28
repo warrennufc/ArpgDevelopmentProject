@@ -46,6 +46,7 @@ func test_it_stays_out_where_he_is_a_dark_figure_already() -> void:
 	var light := HeroLight.new()
 	assert_eq(light.strength_for(55.0, 37.0, false), 0.0, "pale grass")
 	assert_eq(light.strength_for(34.0, 24.0, false), 0.0, "middling ground in a dim zone")
+	assert_eq(light.strength_for(46.0, 38.0, false), 0.0, "pale paving, where light hid him")
 	assert_true(light.strength_for(34.0, 34.0, false) > 0.0, "the same ground, him as light")
 	light.free()
 
@@ -56,7 +57,7 @@ func test_it_lights_him_only_as_much_as_it_takes() -> void:
 	var close_match := light.strength_for(33.0, 34.0, false)
 	assert_true(dark_road > 0.0 and close_match > dark_road)
 	assert_almost_eq(light.strength_for(5.0, 40.0, false), light.weakest)
-	assert_almost_eq(light.strength_for(38.0, 30.0, false), light.strongest)
+	assert_almost_eq(light.strength_for(34.5, 30.0, false), light.strongest)
 	light.free()
 
 
@@ -104,10 +105,22 @@ func test_he_walks_lit_into_a_darker_zone() -> void:
 	var light := HeroLight.new()
 	light._on_seen(_seen(45.0, 45.0), 0.0, 0)
 	light._on_seen(_seen(45.0, 58.0), light.strength, 0)
-	# the zone's light drops: lit, he falls from 58 to 43; unlit he would be near 24
-	light._on_seen(_seen(22.0, 43.0), light.strength, 0)
-	assert_almost_eq(light._unlit, 24.0)
-	assert_almost_eq(light._wanted, light.strength_for(22.0, 24.0, true))
+	# the zone's light drops: lit, he falls from 58 to 44; unlit he would be near 25
+	light._on_seen(_seen(22.0, 44.0), light.strength, 0)
+	assert_almost_eq(light._unlit, 25.4)
+	assert_almost_eq(light._wanted, light.strength_for(22.0, 25.4, true))
+	light.free()
+
+
+func test_he_runs_lit_onto_pale_ground_and_the_light_goes_out() -> void:
+	var light := HeroLight.new()
+	light._on_seen(_seen(28.0, 28.0), 0.0, 0)
+	# a pose with more shirt in view, then an eased strength: once this left him lit for good
+	light._on_seen(_seen(49.0, 36.0), light.strength, 0)
+	light._on_seen(_seen(49.0, 47.0), light.strength, 0)
+	for look in 2:
+		light._on_seen(_seen(49.0, 38.0), 2.0, 0)
+	assert_almost_eq(light._wanted, 0.0)
 	light.free()
 
 
@@ -192,3 +205,74 @@ func test_the_real_hero_is_lit_all_over() -> void:
 			assert_almost_eq(shown, light.strength)
 	assert_true(lit >= 5, "skin, eyes, kit and hair")
 	player.free()
+
+
+## He once came out of this light as a white statue: hair, skin and cloth all one pale tone.
+func test_his_hair_takes_far_less_of_the_light_than_his_skin() -> void:
+	var hero := HeroModel.BODY.instantiate() as Node3D
+	PainterlyLook.apply(hero)
+	var most_on_hair := 0.0
+	var least_on_skin := INF
+	for node in hero.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		for surface in mesh.mesh.get_surface_count():
+			var source := mesh.mesh.surface_get_material(surface) as BaseMaterial3D
+			var shown := mesh.get_surface_override_material(surface) as ShaderMaterial
+			if PainterlyLook.is_hair(source):
+				most_on_hair = maxf(most_on_hair, float(shown.get_shader_parameter(&"hero_key")))
+			elif PainterlyLook.is_skin(source):
+				least_on_skin = minf(least_on_skin, float(shown.get_shader_parameter(&"hero_key")))
+				assert_true(
+					float(shown.get_shader_parameter(&"hero_color")) > 1.0,
+					"lit skin keeps its colour"
+				)
+	assert_true(least_on_skin < INF, "he has skin, and it is lit")
+	assert_true(most_on_hair > 0.0, "he has hair, and it is lit")
+	assert_true(most_on_hair < least_on_skin * 0.5)
+	hero.free()
+
+
+## The scalp under the hair is part of the rags' surface. From the game camera it shows between
+## the locks, so the hero light has to know it from the shirt, in every pose: by bone, not place.
+func test_the_rags_know_the_scalp_from_the_collar() -> void:
+	var hero := HeroModel.BODY.instantiate() as Node3D
+	PainterlyLook.apply(hero)
+	var body := hero.find_child("Character", true, false) as MeshInstance3D
+	var rags := -1
+	for surface in body.mesh.get_surface_count():
+		var source := body.mesh.surface_get_material(surface)
+		if source.resource_name.begins_with(PainterlyLook.SCALP_PREFIX):
+			rags = surface
+	assert_true(rags >= 0, "the rags are on the body")
+	var shown := body.get_surface_override_material(rags) as ShaderMaterial
+	var head := int(shown.get_shader_parameter("scalp_bone"))
+	assert_true(head >= 0, "the head is found")
+	var arrays := body.mesh.surface_get_arrays(rags)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	assert_eq(bones.size(), points.size() * 4, "the shader sees four bones a vertex")
+	var scalp := 0
+	var unsure := 0
+	for i in points.size():
+		var on_head := 0.0
+		for k in range(i * 4, i * 4 + 4):
+			on_head += weights[k] if bones[k] == head else 0.0
+		if on_head >= 0.6:
+			scalp += 1
+			assert_true(points[i].y > 1.65, "no shirt is taken for scalp")
+		elif on_head > 0.3:
+			unsure += 1
+	assert_true(scalp > 100, "the scalp is found")
+	assert_eq(unsure, 0, "with room to spare")
+	hero.free()
+
+
+func test_the_light_comes_on_at_the_first_look_and_faster_than_it_goes() -> void:
+	var light := HeroLight.new()
+	light._on_seen(_seen(60.0, 30.0), 0.0, 0)
+	assert_almost_eq(light._wanted, 0.0)
+	light._on_seen(_seen(30.0, 30.0), 0.0, 0)
+	assert_true(light._wanted > 0.0, "hidden: no second look")
+	assert_true(light.brighten_rate > light.ease_rate)
+	light.free()

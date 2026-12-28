@@ -52,6 +52,14 @@ uniform float rim_tint_far = 0.35;
 
 #include "res://assets/shaders/hero_light.gdshaderinc"
 
+// The scalp under the hair is part of the clothes' surface, and from the game camera it shows between
+// the locks. So it takes this share of the hero light, which leaves it as much as the hair gets.
+// The scalp is what hangs on this bone of the skin (the collar hangs on the neck and chest);
+// PainterlyLook sets it, -1 = this surface has no scalp.
+uniform int scalp_bone = -1;
+uniform float scalp_share = 0.15;
+varying float v_scalp;
+
 varying float v_metal;
 varying float v_rough;
 varying vec3 v_world;
@@ -78,6 +86,11 @@ float noise(vec3 x) {
 
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_scalp = 0.0;
+	if (scalp_bone >= 0) {
+		vec4 on_head = vec4(equal(ivec4(BONE_INDICES), ivec4(scalp_bone)));
+		v_scalp = smoothstep(0.3, 0.6, dot(on_head, BONE_WEIGHTS));
+	}
 }
 
 void fragment() {
@@ -120,7 +133,8 @@ void fragment() {
 	// painted sheen on metal: a cool sky band on up-facing planes, cheap stand-in for reflections
 	float sky = smoothstep(0.15, 0.55, wn.y) - smoothstep(0.75, 0.95, wn.y) * 0.5;
 	EMISSION += c * v_metal * sky * vec3(0.55, 0.65, 0.85) * 0.5;
-	EMISSION += hero_glow(c, NORMAL, VIEW, wn.y, v_brush * brush_strength);
+	EMISSION += hero_glow(c, NORMAL, VIEW, wn.y, v_brush * brush_strength)
+		* mix(1.0, scalp_share, v_scalp);
 }
 
 void light() {
