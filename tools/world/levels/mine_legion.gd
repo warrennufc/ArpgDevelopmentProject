@@ -11,7 +11,7 @@ extends RefCounted
 const MAIL := Color(0.15, 0.155, 0.17)
 const HELM := Color(0.23, 0.235, 0.255)
 const LEATHER := Color(0.16, 0.11, 0.075)
-const BRAT := Color(0.215, 0.105, 0.09)
+const BRAT := Color(0.185, 0.1, 0.085)
 ## The dust of an age, settled on whatever faces up.
 const DUST := Color(0.44, 0.43, 0.42)
 const HAFT := Color(0.33, 0.27, 0.2)
@@ -123,7 +123,9 @@ func _brat(st: SurfaceTool, seed_i: int) -> void:
 				deep -= rng.randf_range(0.0, 0.16)
 			row.append(Vector3(0.08 + cos(a) * deep, maxf(up, 0.03), sin(a) * wide))
 			var col := BRAT * (0.72 + 0.34 * wave * fall + 0.2 * rng.randf())
-			var laid := maxf(1.0 - t * 4.0, 0.0) * 0.55 + trail * 0.4 * (0.5 + 0.5 * wave)
+			# Dust keeps to the tops of the folds: a smooth fade reads as a painted cone.
+			var held := smoothstep(0.1, 0.9, 0.5 + 0.5 * wave) * rng.randf_range(0.5, 1.0)
+			var laid := maxf(1.0 - t * 3.0, 0.0) * 0.34 * held + trail * 0.42 * held
 			tone.append(col.lerp(DUST, clampf(laid, 0.0, 1.0)))
 		rows.append(row)
 		tones.append(tone)

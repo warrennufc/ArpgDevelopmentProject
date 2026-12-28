@@ -1,6 +1,6 @@
 {
-  "built_sha256": "f6ddba470e59d412392a30543598d8a4e85166530bf572bbf0d508459399eb62",
-  "layout_sha256": "0df0ae5491f4c8f84457e686bf5aec8ae597d3a424e29a535d9b0b2c3af68976",
+  "built_sha256": "eb34d9f4f5f0f904f986c5696f1a0f968524682877c7977bd30c838d4dc3408d",
+  "layout_sha256": "c24542c50ffa332552df73c157ea79729d5737bfd06c5eaa2e210e05910b97b5",
   "shots": {
     "barrow_passage": {
       "camera": 818610,
@@ -10,21 +10,21 @@
     },
     "bat_gallery": {
       "camera": 143328,
-      "draw_calls": 188,
-      "shadows": 667220,
-      "triangles": 810548
+      "draw_calls": 113,
+      "shadows": 242888,
+      "triangles": 386216
     },
     "burial_gallery": {
       "camera": 128699,
-      "draw_calls": 156,
-      "shadows": 513448,
-      "triangles": 642147
+      "draw_calls": 97,
+      "shadows": 130786,
+      "triangles": 259485
     },
     "cage_store": {
       "camera": 151202,
-      "draw_calls": 157,
-      "shadows": 578658,
-      "triangles": 729860
+      "draw_calls": 82,
+      "shadows": 154326,
+      "triangles": 305528
     },
     "entrance": {
       "camera": 958421,
@@ -40,9 +40,9 @@
     },
     "flowstone_stair": {
       "camera": 117865,
-      "draw_calls": 132,
-      "shadows": 564090,
-      "triangles": 681955
+      "draw_calls": 57,
+      "shadows": 139758,
+      "triangles": 257623
     },
     "forecourt": {
       "camera": 1098380,
@@ -76,9 +76,9 @@
     },
     "north_shore": {
       "camera": 86512,
-      "draw_calls": 221,
-      "shadows": 1005910,
-      "triangles": 1092422
+      "draw_calls": 146,
+      "shadows": 581578,
+      "triangles": 668090
     },
     "pavement": {
       "camera": 953863,
@@ -112,15 +112,15 @@
     },
     "south_shore": {
       "camera": 95990,
-      "draw_calls": 164,
-      "shadows": 628918,
-      "triangles": 724908
+      "draw_calls": 89,
+      "shadows": 204586,
+      "triangles": 300576
     },
     "squeeze": {
       "camera": 112252,
-      "draw_calls": 157,
-      "shadows": 593684,
-      "triangles": 705936
+      "draw_calls": 98,
+      "shadows": 211022,
+      "triangles": 323274
     },
     "valley_door": {
       "camera": 695506,

@@ -21,17 +21,18 @@ func _init(builder: Object) -> void:
 	b = builder
 
 
-func face(st: SurfaceTool, pts: Array, col: Color, centre: Vector3) -> void:
-	## A flat convex polygon turned to face away from `centre`.
+func face(st: SurfaceTool, pts: Array, col: Color, centre: Vector3, uvs := []) -> void:
+	## A flat convex polygon turned to face away from `centre`. `uvs`, one a point,
+	## tell the crystal shader where a prism's edges run.
 	var out: Vector3 = ((pts[0] as Vector3) + pts[1] + pts[2]) / 3.0 - centre
 	var up: Vector3 = ((pts[2] as Vector3) - pts[0]).cross((pts[1] as Vector3) - pts[0])
 	var turn: bool = up.dot(out) < 0.0
 	st.set_smooth_group(-1)
 	st.set_color(col)
 	for k in range(1, pts.size() - 1):
-		var tri := [pts[0], pts[k + 1], pts[k]] if turn else [pts[0], pts[k], pts[k + 1]]
-		for p in tri:
-			st.add_vertex(p)
+		for i: int in [0, k + 1, k] if turn else [0, k, k + 1]:
+			st.set_uv(uvs[i] if uvs else Vector2(0.5, 0.0))
+			st.add_vertex(pts[i])
 
 
 func prism(
@@ -72,7 +73,9 @@ func prism(
 			var quad := [lo + p * c0[1], lo + q * c0[1], hi + q * c1[1], hi + p * c1[1]]
 			var side: Color = col * float(facet[k])
 			side.a = col.a
-			face(st, quad, side, mid)
+			var y0 := long * float(c0[0])
+			var y1 := long * float(c1[0])
+			face(st, quad, side, mid, _strip(y0, y1))
 	var top := []
 	for k in range(6):
 		var p: Vector3 = ring[k]
@@ -87,10 +90,15 @@ func prism(
 		var quad := [shoulder + ring[k] * 0.84, shoulder + ring[k2] * 0.84, top[k2], top[k]]
 		var side: Color = tip * float(facet[k])
 		side.a = tip.a
-		face(st, quad, side, shoulder)
+		face(st, quad, side, shoulder, _strip(long * 0.8, long))
 	var cap := root + up * long * (0.9 if snapped else 1.0)
 	for k in range(6):
 		face(st, [top[k], top[(k + 1) % 6], cap], tip * 1.2, shoulder)
+
+
+func _strip(from: float, to: float) -> Array:
+	## Across a prism's face and along it, for the crystal shader.
+	return [Vector2(0, from), Vector2(1, from), Vector2(1, to), Vector2(0, to)]
 
 
 func cluster(
