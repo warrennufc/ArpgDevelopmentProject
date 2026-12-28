@@ -371,6 +371,7 @@ def brow_masks(P, L, joint):
 def paint_skin(body, joint):
     """Hand-painted-style skin albedo: baked AO + masks around joints and face landmarks."""
     from PIL import Image, ImageFilter
+    from scipy.ndimage import map_coordinates
 
     V = np.array([v.co for v in body.data.vertices])
     ao = _bake_self(body, "AO", "ao", samples=48)[..., 0]
@@ -471,6 +472,16 @@ def paint_skin(body, joint):
         r = np.random.default_rng(seed).normal(0, 1, (cells, cells)).astype(np.float32)
         return np.asarray(Image.fromarray(r).resize((TEX, TEX), Image.BICUBIC))
 
+    def patches(size, seed):
+        """Like field, but in the room instead of on the UV sheet (SIZE = metres across a patch), so what it
+        paints runs on over a seam. Dirt laid out in UV stopped dead at the wrist, like the cuff of a glove."""
+        low = P[covered].min(axis=0) - 2 * size
+        cells = np.ceil((P[covered].max(axis=0) + 2 * size - low) / size).astype(int) + 1
+        grid = np.random.default_rng(seed).normal(0, 1, cells).astype(np.float32)
+        out = np.zeros(P.shape[:2], np.float32)
+        out[covered] = map_coordinates(grid, ((P[covered] - low) / size).T, order=3, mode="nearest")
+        return out
+
     if STUBBLE:  # a few days' growth: thick on the chin and jaw, thinning up the cheeks and over the lip,
         # none below the jaw's turn into the neck; broken into single hairs so it never reads as a painted block
         grow = (1 - smooth(cheek - 0.012, cheek + 0.022, z)) * smooth(L["chin"][2] - 0.045, L["chin"][2] - 0.005, z)
@@ -494,7 +505,7 @@ def paint_skin(body, joint):
         el, wr = joint["joint-%s-elbow" % s], joint["joint-%s-hand" % s]
         d = np.linalg.norm(P - wr, axis=-1) / max(1e-3, np.linalg.norm(el - wr))
         sun = np.maximum(sun, 0.8 * (1 - smooth(0.7, 1.15, d)))
-    blotch = np.clip(field(TEX // 48, 11) * 0.5 + 0.5, 0, 1)
+    blotch = np.clip((field(TEX // 48, 11) * headm + patches(0.016, 11) * (1 - headm)) * 0.5 + 0.5, 0, 1)
     base = mix(base, rgb(168, 96, 74), (0.32 - 0.14 * headm) * sun * (0.6 + 0.4 * blotch))
     freck = np.clip(field(TEX // 3, 12) - 1.6, 0, 1)
     base = mix(base, rgb(132, 82, 62), 0.45 * freck * (0.3 + 0.7 * sun) * (1 - headm))
@@ -506,9 +517,9 @@ def paint_skin(body, joint):
             grime = np.maximum(grime, ell(P, joint["joint-%s-finger-%d-3" % (s, f)], (0.03,) * 3))
         grime = np.maximum(grime, ell(P, joint["joint-%s-ankle" % s], (0.07, 0.09, 0.12), soft=0.7))
         grime = np.maximum(grime, 0.7 * ell(P, joint["joint-%s-knee" % s], (0.06, 0.06, 0.08)))
-    dirt = np.clip(field(TEX // 24, 14) * 0.7 + 0.2, 0, 1)
+    dirt = np.clip(patches(0.022, 14) * 0.45 + patches(0.008, 17) * 0.2 + 0.4, 0, 1)
     base = mix(base, rgb(74, 58, 44), 0.42 * grime * dirt)
-    salt = np.clip(field(TEX // 20, 15) - 0.9, 0, 1) * np.clip(field(TEX // 2, 16) + 0.3, 0, 1)
+    salt = np.clip(patches(0.008, 15) - 0.9, 0, 1) * np.clip(field(TEX // 2, 16) + 0.3, 0, 1)
     base = mix(base, rgb(196, 190, 178), 0.22 * salt * (1 - scalp) * (1 - headm))
     # painted form: convex surfaces (shins, knuckles, collarbones, cheekbones, muscle bellies) catch a
     # little light, concave ones (between muscles, under the pecs) go a touch darker and warmer

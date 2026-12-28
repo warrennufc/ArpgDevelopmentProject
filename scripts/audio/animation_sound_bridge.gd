@@ -491,6 +491,7 @@ func _make_pool(bus: StringName) -> HitAudio:
 	pool.name = "%sVoices" % bus
 	pool.bus = bus
 	pool.sounds = sfx.sounds_for_bus(bus)
+	pool.voice_limits = sfx.voice_limits_for_bus(bus)
 	add_child(pool)
 	pool.prewarm()
 	return pool

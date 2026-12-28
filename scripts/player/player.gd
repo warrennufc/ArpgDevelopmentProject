@@ -258,7 +258,7 @@ func _read_attack(cursor: Variant, aim: Vector3, delta: float) -> bool:
 			attack.target = MeleeAim.pick(
 				global_position, at, _hovered, attack.data.attack_range, MeleeAim.living(get_tree())
 			)
-		if pressed or (down and attack.wants_repeat()):
+		if pressed or (down and attack.swing.can_start(delta)):
 			attack.swing.press(attack.aim_toward(at))
 		return false
 	return _read_enemy_click(pressed, down, delta)
@@ -286,17 +286,18 @@ func _read_enemy_click(pressed: bool, down: bool, delta: float) -> bool:
 		_locked_in_dodge = false
 		_click_waits = pressed or not attack.swing.may_move(delta)
 		attack.swing.drop_presses()
-		if not _click_waits and not down:
-			attack.target = null
-			return false
+	if not down and not _click_waits:
+		# The button is up and its click was answered: no more to do for it. A
+		# swing already begun keeps its own aim.
+		attack.target = null
+		_has_move_target = false
+		return false
 	if attack.in_reach(attack.target):
 		_has_move_target = false
-		if _click_waits or attack.wants_repeat():
+		# A click he walked for waits here, aim and all, until the swing can start.
+		if pressed or attack.swing.can_start(delta):
 			attack.swing.press(attack.aim_toward(attack.target.global_position))
 			_click_waits = false
-		if not down and (attack.swing.is_busy() or attack.swing.has_buffered_press()):
-			# A single click is one swing, which keeps its own aim.
-			attack.target = null
 	else:
 		_attack_held = false
 		if not attack.is_winding_up():
