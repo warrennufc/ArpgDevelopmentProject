@@ -112,6 +112,8 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [
 - in a run without a `style`, a hand does not get back level with the pelvis, swings less than 30 cm fore and aft, or comes within 8 cm of the body's middle line;
 - the chest twists more than 50 degrees against the pelvis, the pelvis is off straight ahead by more than 1 degree on average, or the right foot lands outside phase 0.44 to 0.56.
 
+**The Leap's height (#218).** A real jump that lasts 0.435 s lifts the hips 0.2 m, which is 10 pixels at the game camera. So the Leap's recipe in `dodge_jobs.json` sets `"gravity": 20.0` (m/s2, about twice the real pull): he rises 0.44 m and comes down harder in the same time, over the same 5 m. To change the height, change that number and rebuild with `build_dodges.sh`. `test_dodge_math.py` holds the hips, feet and head to spec 0006.
+
 **Dodge timing for Gameplay (#57).** Where the hero is, when it can be hit, when Leap lands its hit and when control comes back are rules, so they run on physics ticks. Keep a tick count of your own from the press, and read the `HeroDodge` that `play_dodge()` returns with it:
 
 - Move the capsule by `travel(now) - travel(before)` each tick. `now` is ticks since the press times the tick length, never `dodge.seconds`: once `advance` runs from `_process`, that clock follows drawn frames.
