@@ -314,9 +314,29 @@ func _init(builder: Object) -> void:
 	b = builder
 
 
-func build(holder: Node) -> void:
+## Who lives here, who models them, and the dyes a "mantle" may name: another town with
+## its own people overrides these (kilfarrow_folk.gd).
+func looks() -> Dictionary:
+	return LOOKS
+
+
+func figures() -> GDScript:
+	return PEOPLE
+
+
+func wools() -> Dictionary:
+	return get_script().get_script_constant_map()
+
+
+## The cloth they all wear. The shader's own "flight" is the wind off the sea.
+func cloth_mat() -> ShaderMaterial:
 	var cloth := ShaderMaterial.new()
 	cloth.shader = CLOTH
+	return cloth
+
+
+func build(holder: Node) -> void:
+	var cloth := cloth_mat()
 	b.save_res(cloth, "folk_cloth")
 	for f in b.z["town"]["folk"]:
 		_person(holder, f, cloth)
@@ -327,11 +347,11 @@ func build(holder: Node) -> void:
 
 func _person(holder: Node, entry: Dictionary, cloth: Material) -> void:
 	var id := String(entry["id"])
-	var look: Dictionary = LOOKS[entry["look"]].duplicate()
+	var look: Dictionary = looks()[entry["look"]].duplicate()
 	if entry.has("pose") and entry["pose"] != look["pose"]:
 		push_error("%s: the look %s does not %s" % [id, entry["look"], entry["pose"]])
 	if entry.has("mantle"):  # the same kind of person in another colour
-		look["mantle"] = get_script().get_script_constant_map()[String(entry["mantle"]).to_upper()]
+		look["mantle"] = wools()[String(entry["mantle"]).to_upper()]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(id)
 	var seed_value := rng.randi()
@@ -355,7 +375,7 @@ func _person(holder: Node, entry: Dictionary, cloth: Material) -> void:
 	var body := node.get_node("Mesh") as MeshInstance3D
 	body.scale = Vector3.ONE * size
 	if on_settle:  # a child's feet hang clear of the ground
-		body.position.y = SETTLE_TOP - HAUNCH * size
+		body.position.y = float(entry.get("seat_top", SETTLE_TOP)) - HAUNCH * size
 	# Every shadow lamp redraws what it reaches, so a plain figure casts the shadow.
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var caster := MeshInstance3D.new()
@@ -372,7 +392,7 @@ func _on_ground(p: Array, lift: float) -> Vector3:
 func _figure(look: Dictionary, seed_value: int, coarse: bool, on_settle: bool) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var people: RefCounted = PEOPLE.new()
+	var people: RefCounted = figures().new()
 	people.set("coarse", coarse)
 	people.call("draw", st, look, seed_value)
 	if look["pose"] == "sit" and not on_settle:
