@@ -7,9 +7,11 @@ render_mode cull_disabled;
 //
 // Cutaway: as in leaf_card.gdshader, only wood above INSTANCE_CUSTOM.x (the
 // height at which this tree would start to cover walkable ground) can go, twigs
-// whole and trunks along a ragged edge. Original work.
+// whole and trunks along a ragged edge. INSTANCE_CUSTOM.y: how deep in the wood it
+// stands (wood_haze.gdshaderinc). Original work.
 
 #include "res://assets/shaders/world/cutaway.gdshaderinc"
+#include "res://assets/shaders/world/wood_haze.gdshaderinc"
 
 uniform vec3 dark_color : source_color = vec3(0.13, 0.112, 0.1);
 uniform vec3 light_color : source_color = vec3(0.4, 0.36, 0.32);
@@ -26,6 +28,8 @@ varying vec3 v_world;
 varying float v_over;
 varying float v_tall;
 varying vec3 v_up;
+varying float v_deep;
+varying float v_rise;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -41,6 +45,8 @@ float noise(vec2 x) {
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_up = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	v_deep = INSTANCE_CUSTOM.y;
+	v_rise = VERTEX.y * length(MODEL_MATRIX[1].xyz);
 	// UV2.x: a limb answers for its own highest point, so it goes or stays whole.
 	float tall = (UV2.x > 0.0 ? UV2.x : VERTEX.y) * length(MODEL_MATRIX[1].xyz);
 	// No height given (0) means nothing behind this tree needs clearing.
@@ -70,8 +76,13 @@ void fragment() {
 	ALBEDO = col * COLOR.g;
 	if (!FRONT_FACING) {
 		// Looking into a cut trunk: broken heartwood, not a black hole.
-		ALBEDO = mix(vec3(0.07, 0.05, 0.035), vec3(0.24, 0.17, 0.11), furrow);
+		ALBEDO = mix(vec3(0.03, 0.026, 0.022), vec3(0.1, 0.082, 0.062), furrow);
 		NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	}
+	if (v_deep > 0.0) {
+		float haze = wood_haze(v_world, v_rise, v_deep, TIME);
+		ALBEDO *= (1.0 - haze);
+		EMISSION = haze_color * haze;
 	}
 	ROUGHNESS = mix(roughness, 1.0, moss);
 	SPECULAR = 0.25;

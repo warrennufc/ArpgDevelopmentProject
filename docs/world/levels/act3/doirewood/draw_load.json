@@ -1,120 +1,120 @@
 {
-  "built_sha256": "c1d52e99d732c99a73e989f6303c3536f8670f91db0b6c7734cd7a71ae4e89cf",
-  "layout_sha256": "bab51bc80e5ae241248eacf04c6392dd2dba1cc179370ee67a9a3c3535c102a3",
+  "built_sha256": "b3a9271421a55f755bbe9fc9b95af2ed2224142be791cefcedf0fd8c64f04245",
+  "layout_sha256": "dbfb72ba1f36f2e31efe15192cdb02bd426c79d10d53b4eaeaf31016c89e664c",
   "shots": {
     "black_pools_centre": {
-      "camera": 270448,
+      "camera": 248724,
       "draw_calls": 579,
-      "shadows": 446644,
-      "triangles": 717092
+      "shadows": 460676,
+      "triangles": 709400
     },
     "black_pools_west": {
-      "camera": 281260,
-      "draw_calls": 591,
-      "shadows": 399698,
-      "triangles": 680958
+      "camera": 265244,
+      "draw_calls": 611,
+      "shadows": 417732,
+      "triangles": 682976
     },
     "bog_east_rare": {
-      "camera": 358102,
-      "draw_calls": 752,
-      "shadows": 541982,
-      "triangles": 900084
+      "camera": 346117,
+      "draw_calls": 791,
+      "shadows": 559154,
+      "triangles": 905271
     },
     "charcoal_waypoint": {
-      "camera": 440686,
-      "draw_calls": 775,
-      "shadows": 545158,
-      "triangles": 985844
+      "camera": 417404,
+      "draw_calls": 792,
+      "shadows": 557082,
+      "triangles": 974486
     },
     "elk_arena": {
-      "camera": 412674,
-      "draw_calls": 892,
-      "shadows": 639978,
-      "triangles": 1052652
+      "camera": 397038,
+      "draw_calls": 901,
+      "shadows": 656206,
+      "triangles": 1053244
     },
     "elk_road": {
-      "camera": 452290,
-      "draw_calls": 850,
-      "shadows": 621248,
-      "triangles": 1073538
+      "camera": 425384,
+      "draw_calls": 879,
+      "shadows": 637006,
+      "triangles": 1062390
     },
     "entrance": {
-      "camera": 440636,
-      "draw_calls": 458,
-      "shadows": 237178,
-      "triangles": 677814
+      "camera": 422831,
+      "draw_calls": 491,
+      "shadows": 240702,
+      "triangles": 663533
     },
     "exit": {
-      "camera": 363234,
-      "draw_calls": 887,
-      "shadows": 716308,
-      "triangles": 1079542
+      "camera": 335157,
+      "draw_calls": 882,
+      "shadows": 725880,
+      "triangles": 1061037
     },
     "fire_road": {
-      "camera": 368514,
-      "draw_calls": 869,
-      "shadows": 643522,
-      "triangles": 1012036
+      "camera": 328473,
+      "draw_calls": 881,
+      "shadows": 661574,
+      "triangles": 990047
     },
     "glade_lane": {
-      "camera": 417236,
-      "draw_calls": 569,
-      "shadows": 290574,
-      "triangles": 707810
+      "camera": 406859,
+      "draw_calls": 623,
+      "shadows": 308696,
+      "triangles": 715555
     },
     "holy_well": {
-      "camera": 526180,
-      "draw_calls": 675,
-      "shadows": 390680,
-      "triangles": 916860
+      "camera": 491375,
+      "draw_calls": 690,
+      "shadows": 393202,
+      "triangles": 884577
     },
     "kern_fire": {
-      "camera": 506770,
-      "draw_calls": 988,
-      "shadows": 826460,
-      "triangles": 1333230
+      "camera": 470514,
+      "draw_calls": 1003,
+      "shadows": 826212,
+      "triangles": 1296726
     },
     "moss_glade": {
-      "camera": 309622,
-      "draw_calls": 437,
-      "shadows": 202758,
-      "triangles": 512380
+      "camera": 310719,
+      "draw_calls": 484,
+      "shadows": 217344,
+      "triangles": 528063
     },
     "onward_road": {
-      "camera": 394772,
-      "draw_calls": 895,
-      "shadows": 775870,
-      "triangles": 1170642
+      "camera": 362348,
+      "draw_calls": 931,
+      "shadows": 785566,
+      "triangles": 1147914
     },
     "plashing": {
-      "camera": 418606,
-      "draw_calls": 592,
-      "shadows": 357028,
-      "triangles": 775634
+      "camera": 435145,
+      "draw_calls": 627,
+      "shadows": 356014,
+      "triangles": 791159
     },
     "slope_foot_pack": {
-      "camera": 477420,
-      "draw_calls": 544,
-      "shadows": 296204,
-      "triangles": 773624
+      "camera": 463718,
+      "draw_calls": 599,
+      "shadows": 295802,
+      "triangles": 759520
     },
     "thicket_road": {
-      "camera": 404850,
-      "draw_calls": 477,
-      "shadows": 194052,
-      "triangles": 598902
+      "camera": 422149,
+      "draw_calls": 549,
+      "shadows": 209650,
+      "triangles": 631799
     },
     "thorn_thicket": {
-      "camera": 413650,
-      "draw_calls": 568,
-      "shadows": 258088,
-      "triangles": 671738
+      "camera": 419779,
+      "draw_calls": 654,
+      "shadows": 276250,
+      "triangles": 696029
     },
     "togher_chokepoint": {
-      "camera": 307648,
-      "draw_calls": 698,
-      "shadows": 474510,
-      "triangles": 782158
+      "camera": 271152,
+      "draw_calls": 676,
+      "shadows": 490480,
+      "triangles": 761632
     }
   },
   "worst": "kern_fire",
