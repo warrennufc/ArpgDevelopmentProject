@@ -183,28 +183,16 @@ func test_zone_is_one_way_through() -> void:
 	zone.free()
 
 
-func test_the_hero_can_walk_the_whole_way() -> void:
-	# The shortest way used to run into the thorn in the thicket, and past it into the
-	# rail of a togher, so click to move left the hero walking on the spot.
-	var zone := _load_zone()
-	var map := await _nav_map_when_ready(zone)
-	for i in range(2):
-		await tree.physics_frame  # or nothing is solid yet
-	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
-	var exit_pos: Vector3 = zone.get_node("Markers/Exit").global_position
-	assert_eq(ZoneRoute.where_he_sticks(zone, map, spawn, exit_pos), "", "he sticks on the way")
-	zone.free()
-
-
-func test_the_black_pools_keep_the_hero_out() -> void:
-	# Holes in the rims let him walk down into the water, where no path leads out.
+func test_nothing_underfoot_catches_the_hero() -> void:
+	# To the exit and back, to every fight and the waypoint, at the black pools and round
+	# every edge: he stuck on a thorn, then on the rails at both ends of the south-east
+	# togher, and holes in the rims let him down into the water (#262).
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
 	var zone := _load_zone()
-	var map := await _nav_map_when_ready(zone)
-	for i in range(2):
-		await tree.physics_frame  # or nothing is solid yet
-	var holes := ZoneRoute.holes_in_the_rims(zone, map, layout)
-	assert_true(holes.is_empty(), "he can walk into a pool at %s" % [holes])
+	var faults := await ZoneRoute.faults_underfoot(zone, zone.get_world_3d().navigation_map, layout)
+	assert_true(faults.is_empty(), "\n".join(faults))
+	var inside := ZoneRoute.ground_inside_solids(zone)
+	assert_true(inside.is_empty(), "walkable ground inside stone at %s" % [inside.slice(0, 5)])
 	zone.free()
 
 

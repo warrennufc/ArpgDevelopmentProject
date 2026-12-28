@@ -1,8 +1,8 @@
 extends RefCounted
 ## PLACEHOLDER people for zones whose layout does not yet say how each one looks
 ## (World & Levels tool, not shipped): hooded figures in rough cloaks, standing, sitting
-## or kneeling. hospice_folk.gd falls back to them for a town without any "look", and the
-## Thorn Abbey's survivors are drawn with them. A town moves on by giving its folk and
+## or kneeling. hospice_folk.gd falls back to them for a town without any "look".
+## A town moves on by giving its folk and
 ## keepers a "look" (see hospice_folk.gd). Original work.
 
 const RINGS := {

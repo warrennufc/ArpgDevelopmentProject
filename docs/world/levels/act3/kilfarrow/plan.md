@@ -71,6 +71,8 @@ Roles are PROPOSED: Story names them, Design sets the boons. Twenty-five townsfo
 
 7. **People, and the gate trap (2026-12-28, issues #179 and #273):** the hooded cones are now modelled people whose job reads from the game camera. A handcart made way for a pony at the farrier's, and a hound lies by the fire. Three look passes, one by an independent reviewer, moved the pyre keeper out from behind his flames, the elders from behind a roof to the bench by the lit door, and the supper woman clear of an awning; turned the nurse to the camera; darkened pale tunics so the hero stays the palest figure; and threw the keener's arms up. The trap: the navmesh ran on inside the gate tower's west pier, so a hero put on that ground stood inside stone and could dodge out behind the houses. That ground is gone and a yard wall closes the gap behind it: 6 of 60 dodges escaped before for each class, none do now. `tests/unit/test_kilfarrow_life.gd` holds all this. The hero now steps out by 12.0 or more at all 15 places. [Before and after](people_before_after.jpg).
 
+8. **Room at the fire (2026-12-28, QA on PR 281):** a hero dodging round the cooking fire could end up in a pocket between the bench, the refugees and the wall. The bench and the refugee behind it moved half a metre, so the way round the fire is open. Of 24 leaps at the fire, 7 went over the bench and all 7 came back out.
+
 ![The gate before and after](gate_before_after.jpg)
 
 ## PLACEHOLDER and open points (issue #179)

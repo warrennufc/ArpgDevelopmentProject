@@ -1,6 +1,6 @@
 # The Thorn Abbess's abbey (Act 3, the boss zone): level plan
 
-Status: PROPOSED, first build. The boss, the survivors, the waypoint stone and parts of the look are PLACEHOLDER (see the end). Follows the shared zone contract, "One way through" and "Boss zones" in [../../README.md](../../README.md).
+Status: PROPOSED, first build. The boss, the survivors' motion and rescue, the waypoint stone and parts of the look are PLACEHOLDER (see the end). Follows the shared zone contract, "One way through" and "Boss zones" in [../../README.md](../../README.md).
 
 ![The abbey's top-down plan](plan_layout.png)
 
@@ -92,10 +92,22 @@ The hero was the hardest thing on the screen to find: he failed the PROPOSED lim
 - **The church door and the postern:** the ground there is a little paler, because in one pose he stood out by only 7.7 at the door and 7.6 at the way out. Measured again in the finished level: 9.9 or more at all 26 fights, 10.5 or more at all 43 places between them (PROPOSED limit 8), without his own light.
 - **Draw load:** the heaviest view is 0.91 million triangles and 530 draw calls, inside the budget.
 
+## Survivors, and ground that holds (2026-12-28, issues #187 and #262)
+
+![Before and after](survivors_before_after.jpg)
+
+- **The people:** the two hooded cones are now five modelled people, each at a job you can read from the game camera. A lay sister kneels at the hearth and feeds it a turf. The chandler dips a rod of wicks in a tallow vat beside his bench. An infirmarian spoons broth to a sick sister on a pallet, and an old sister sits by the warmth with her beads. Clothes follow Ireland about 1500: white wimples, dark veils, undyed wool. They share Kilfarrow's figure builder (`abbey_people.gd`, `abbey_folk.gd`).
+- **The warming house:** the sick bed moved to the corner where the hearth and a new stand of candles light it, with an empty bed beside it, the blanket thrown back. The washing line now hangs across the view, where before it was seen edge on.
+- **False lights:** a hot spot lay on bare flags in the middle of the floor, well away from the fire, because a wet floor mirrors a lamp from the wrong place under this camera. The hearth and the candle stands no longer shine that way.
+- **The exit:** the navmesh ran on inside both piers of the postern, and the stack of turf had walkable ground in its heart. Both are gone. A new test looks at all the ground in the zone and fails if any of it lies inside something solid, or if a body his size catches on it.
+- **Finding the hero:** he was measured from more sides than before, and two places were weak. At the lych gate, 40 m in, the way hugged the gate's low wall, and facing south he was lost against it (a step of 1.5 where the PROPOSED limit is 8). The way now keeps to the middle of the gate, and he steps out by 28 or more from the four sides tried. The ground at the Abbess, at the lych way and at the start is a little paler.
+- **Look passes:** several of mine and one by an independent reviewer. Fixed: skirts through the blanket, a black corner at the sick bed, the nurse's back to the camera, her spoon short of the mouth, candles dipped over grass, the fire keeper out of reach of her fire, beads too small to see.
+- PROPOSED for Story: three sisters who stay behind and are not rescued (sick, nurse, old), and the chandler as a man.
+
 ## PLACEHOLDER and open points (issue #187)
 
 - The Abbess is a grey hump in the preview; there is no fight, and the arena and the locked exit are markers only.
-- The survivors are stand-in figures and cannot be rescued yet. The waypoint stone is the shared stand-in.
+- The survivors cannot be rescued yet. They stand still and silent, with simple faces, until Art's townsfolk and Animation's idles exist. A small white corner of the old sister's wimple shows through the back of her veil. The waypoint stone is the shared stand-in.
 - Frame rate is not measured: there is no GPU in the cloud. The triangle count is now inside the budget (see "Draw load and readability pass"), but only a run on real hardware proves 60 fps.
 - The fixed camera shows the tower's foot and first floors, not its height.
 - Look gaps against the concept: no evening sky or long mist in the fixed camera, so the abbey reads flatter than the painting; the thicket's small leaves are still speckled.
