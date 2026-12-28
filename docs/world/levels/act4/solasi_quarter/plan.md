@@ -81,4 +81,4 @@ The camera looks north-west, so the furnace, still-house, lens, college and stai
 
 ## Performance
 
-Houses are merged per 20 m chunk, and so are the yards' goods, on render layer 2: the sun draws their shadows and the lamps leave them out (`shadow_caster_mask`), or every shadow lamp would draw them again. Heaviest view measured: 1.02 M triangles (`armillary_court`); most draw calls 436, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #181).
+Houses are merged per 20 m chunk, and so are the yards' goods, on render layer 2: the sun draws their shadows and the lamps leave them out (`shadow_caster_mask`), or every shadow lamp would draw them again. Heaviest view measured: 1.04 M triangles (`armillary_court`); most draw calls 466, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #181).

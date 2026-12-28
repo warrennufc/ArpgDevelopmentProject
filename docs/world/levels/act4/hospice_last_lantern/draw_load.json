@@ -1,60 +1,60 @@
 {
-  "built_sha256": "2b48ac9123066af1384c2a3c202d5e4fa73c0d7c5459e9197ee3f5c98a278b42",
-  "layout_sha256": "62a441053c07fea8e30f2924ea235349a42809610c7b4d1e544badcbe16f4cc5",
+  "built_sha256": "645b3802786d86b33b6ca8a0e1821aa5a0cb57f8a73c98c40d7492d79b00142e",
+  "layout_sha256": "5ec54b7535afd9158db3f67358a9dc74bd62f4aca04da9070ccc49082d4fad84",
   "shots": {
     "broken_gate": {
-      "camera": 119425,
-      "draw_calls": 379,
-      "shadows": 525210,
-      "triangles": 644635
+      "camera": 119797,
+      "draw_calls": 391,
+      "shadows": 525126,
+      "triangles": 644923
     },
     "burial_garth": {
-      "camera": 149302,
-      "draw_calls": 504,
-      "shadows": 662578,
-      "triangles": 811880
+      "camera": 149702,
+      "draw_calls": 507,
+      "shadows": 665988,
+      "triangles": 815690
     },
     "candle_road": {
-      "camera": 75698,
-      "draw_calls": 168,
-      "shadows": 228236,
-      "triangles": 303934
+      "camera": 75754,
+      "draw_calls": 169,
+      "shadows": 228438,
+      "triangles": 304192
     },
     "chapel_steps": {
-      "camera": 142958,
-      "draw_calls": 444,
-      "shadows": 631142,
-      "triangles": 774100
+      "camera": 143298,
+      "draw_calls": 447,
+      "shadows": 632638,
+      "triangles": 775936
     },
     "dusk_gate": {
-      "camera": 80950,
+      "camera": 81172,
       "draw_calls": 240,
-      "shadows": 347627,
-      "triangles": 428577
+      "shadows": 348641,
+      "triangles": 429813
     },
     "infirmary_walk": {
-      "camera": 147002,
-      "draw_calls": 440,
-      "shadows": 587398,
-      "triangles": 734400
+      "camera": 147312,
+      "draw_calls": 437,
+      "shadows": 588042,
+      "triangles": 735354
     },
     "kitchen_yard": {
-      "camera": 134309,
+      "camera": 134617,
       "draw_calls": 420,
-      "shadows": 506818,
-      "triangles": 641127
+      "shadows": 508188,
+      "triangles": 642805
     },
     "lantern_court": {
-      "camera": 189500,
-      "draw_calls": 567,
-      "shadows": 719807,
-      "triangles": 909307
+      "camera": 189882,
+      "draw_calls": 570,
+      "shadows": 721369,
+      "triangles": 911251
     },
     "smiths_corner": {
-      "camera": 143346,
-      "draw_calls": 470,
-      "shadows": 638457,
-      "triangles": 781803
+      "camera": 143746,
+      "draw_calls": 480,
+      "shadows": 640183,
+      "triangles": 783929
     }
   },
   "worst": "lantern_court",
