@@ -42,6 +42,10 @@ func test_every_row_is_whole() -> void:
 	for role: String in t["roles"]:
 		for field: String in ["push_share", "light", "medium", "heavy"]:
 			assert_true(t["roles"][role].has(field), "%s has no %s" % [role, field])
+		for field: String in t["roles"][role]:
+			assert_false(
+				field.begins_with("stagger"), "the Stagger bar lives in status_effects.json"
+			)
 	for case: String in t["hero_hits"]["order"]:
 		if case == "untouchable":
 			continue
