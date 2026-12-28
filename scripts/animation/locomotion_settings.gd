@@ -171,6 +171,17 @@ extends Resource
 ## Aim further round than this and a standing hero steps round to face it.
 @export_range(0, 90, 0.5, "radians_as_degrees") var turn_angle := deg_to_rad(44.0)
 
+@export_group("Breathing")
+## How deep the captured breath is played when rested, and when spent.
+@export var breath_rested := 1.0
+@export var breath_spent := 3.0
+## Share of it that shows while he walks or runs.
+@export_range(0.0, 1.0) var breath_on_the_move := 0.6
+## How quickly the depth follows, and how quickly he comes round to a clock that was
+## set, as when a cry pushes the air out.
+@export var breath_size_halflife := 0.2
+@export var breath_jump_halflife := 0.15
+
 @export_group("Shoves")
 ## Pushed faster than this with no input for shove_delay seconds, the hero runs
 ## with the push instead of standing on it.

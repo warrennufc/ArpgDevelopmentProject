@@ -22,6 +22,7 @@ import glb_clips  # noqa: E402
 import motion_metrics as mm  # noqa: E402
 import plant_feet as pf  # noqa: E402
 import retarget as rt  # noqa: E402
+import split_breath  # noqa: E402
 
 FPS = 60
 SIDES = ("Left", "Right")
@@ -594,6 +595,8 @@ def main():
     idle = glb_clips.read_glb(a.idle_glb)  # before the export: it may be the very file being replaced
     if not any(x["name"] == "idle_sway" for x in idle[0]["animations"]):
         sys.exit(f"no idle_sway in {a.idle_glb}")
+    with open(os.path.splitext(a.idle_glb)[0] + ".clips.json") as fh:
+        breath = json.load(fh)[split_breath.BREATH]  # what it says about the bones is not in the glb
     body_objs = rt.new_objects(lambda: bpy.ops.import_scene.gltf(filepath=a.body))
     tgt = next(o for o in body_objs if o.type == "ARMATURE")
     anchor = skeleton_only(tgt, body_objs)
@@ -670,6 +673,8 @@ def main():
                               export_force_sampling=True, export_optimize_animation_size=True,
                               export_optimize_animation_keep_anim_armature=False)
     meta["idle_sway"] = add_idle(part, idle)
+    add_idle(part, idle, split_breath.BREATH)
+    meta[split_breath.BREATH] = breath
     os.replace(part, a.out)
     with open(os.path.splitext(a.out)[0] + ".clips.json", "w") as fh:
         json.dump(meta, fh, indent=1, sort_keys=True)

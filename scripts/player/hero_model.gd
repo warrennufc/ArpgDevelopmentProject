@@ -168,6 +168,7 @@ func _follow_nose() -> void:
 	_breath = _player.get_node_or_null(^"BreathEmitter") as BreathEmitter
 	if _breath != null:
 		_breath.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		animator.breath = _breath.cycle
 	_nose_in_head = skeleton.get_bone_global_rest(_head()).affine_inverse() * NOSE
 
 

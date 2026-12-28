@@ -40,6 +40,9 @@ var backward := false
 ## Lean as a ground vector: direction and radians.
 var lean := Vector3.ZERO
 var dodge: HeroDodge
+## The clock his chest breathes by. Whoever owns it runs it; without one the chest
+## is still.
+var breath: BreathCycle
 
 var _library: ClipLibrary
 var _mixer: LoopMixer
@@ -132,6 +135,7 @@ func setup(
 	feet = [HeroFoot.new(rig.legs[0], settings), HeroFoot.new(rig.legs[1], settings)]
 	_blend = PoseBlend.new(rig)
 	_body = HeroBody.new(rig, feet, settings)
+	_body.breathing = BreathLayer.new(rig, library, settings)
 	rig.sample(_scratch, _idle, _alone, 0.0)
 	_idle_balls.clear()
 	for side in SIDES:
@@ -185,6 +189,7 @@ func reset(position: Vector3, facing: float) -> void:
 	_switched = false
 	_cut = false
 	_body.reset()
+	_body.breathing.reset(breath)
 	rig.sample(_clip_pose, _idle, _alone, 0.0)
 	_blend.reset(_clip_pose)
 	for side in SIDES:
@@ -892,6 +897,7 @@ func _compose(delta: float) -> void:
 	elif _brake_left > 0.0:
 		_brake_left -= delta
 		_body.dip = settings.brake_dip * _brake_load
+	_body.breathing.advance(breath, delta, _room_to_breathe(), state == State.STANDING)
 	_body.pose(delta, _blend.pose, _root, hips_yaw, _twist, lean, _carry)
 	for side in SIDES:
 		if _body.overstretched[side]:
@@ -905,6 +911,17 @@ func _compose(delta: float) -> void:
 				_skip_contact[side] = true
 	_body.face(wrapf(hips_yaw - _look, -PI, PI))
 	rig.write(_body.out)
+
+
+## Share of a breath that shows: the stride has the trunk busy, and a dodge
+## leaves no room for one.
+func _room_to_breathe() -> float:
+	match state:
+		State.MOVING:
+			return settings.breath_on_the_move
+		State.DODGING:
+			return 0.0
+	return 1.0
 
 
 func _to_world(local: Vector3) -> Vector3:
