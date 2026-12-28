@@ -750,6 +750,11 @@ func _tree_mesh(kind: String, seed_i: int, tall: float) -> Array:
 	return [trunk, crown]
 
 
+func _kind_by_lens(kind: String, _x: float, _y: float, _foot: float, _tall: float) -> String:
+	## A zone may plant another kind where a tall one would reach the camera itself.
+	return kind
+
+
 func _build_trees(holder: Node) -> void:
 	var meshes := {
 		"birch": [_tree_mesh("birch", 401, 8.5), _tree_mesh("birch", 402, 7.0)],
@@ -819,6 +824,7 @@ func _build_trees(holder: Node) -> void:
 					hidden = hidden or _hides_floor(x + off * 0.7071, y + off * 0.7071, 3.2)
 				if hidden:
 					continue
+			kind = _kind_by_lens(kind, x, y, h, th * 1.1)
 			var arr: Array = meshes[kind]
 			var vi := rng.randi_range(0, arr.size() - 1)
 			var sc := rng.randf_range(0.85, 1.12)
@@ -864,18 +870,7 @@ func _build_rocks(holder: Node) -> void:
 	## Granite boulders and tors over the shoulders and moraine banks (snow-capped).
 	var boulders := []
 	for k in range(3):
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		b.rng.seed = 90 + k
-		kit.rng.seed = 90 + k
-		for j in range(2 + k):
-			var c := Vector3(
-				kit.rng.randf_range(-0.7, 0.7) * float(j > 0), 0.22, kit.rng.randf_range(-0.7, 0.7)
-			)
-			var size: float = 1.0 if j == 0 else kit.rng.randf_range(0.3, 0.55)
-			var col := GRANITE.lerp(GRANITE_DARK, kit.rng.randf() * 0.6)
-			kit.call("rock", st, c, Vector3(0.95, 0.75, 0.8) * size, col, SNOW, 0.75, -0.2)
-		boulders.append(b.call("_finish", st, _stone(), "mesh_mtn_boulder_%d" % k))
+		boulders.append(_boulder_mesh(k))
 	var xs := [[], [], []]
 	rng.seed = int(b.z["seed"]) + 800
 	for k in range(5200):
@@ -901,6 +896,21 @@ func _build_rocks(holder: Node) -> void:
 	for k in range(3):
 		b.call("_scatter", holder, "Boulders%d" % k, boulders[k], xs[k], true)
 	_build_road_stones(holder)
+
+
+func _boulder_mesh(k: int) -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	b.rng.seed = 90 + k
+	kit.rng.seed = 90 + k
+	for j in range(2 + k):
+		var c := Vector3(
+			kit.rng.randf_range(-0.7, 0.7) * float(j > 0), 0.22, kit.rng.randf_range(-0.7, 0.7)
+		)
+		var size: float = 1.0 if j == 0 else kit.rng.randf_range(0.3, 0.55)
+		var col := GRANITE.lerp(GRANITE_DARK, kit.rng.randf() * 0.6)
+		kit.call("rock", st, c, Vector3(0.95, 0.75, 0.8) * size, col, SNOW, 0.75, -0.2)
+	return b.call("_finish", st, _stone(), "mesh_mtn_boulder_%d" % k)
 
 
 func _build_road_stones(holder: Node) -> void:
@@ -945,12 +955,6 @@ func _build_hags(holder: Node) -> void:
 	## Each hag: one eroded peat bank ~1.3 m high, wet black cut face, torn turf
 	## lip, rough crown, with a box collider along it (mountain_kit.gd `hag`).
 	var i := 0
-	var cols := {
-		"peat": Color(0.05, 0.04, 0.035),
-		"peat_lit": Color(0.12, 0.085, 0.06),
-		"root": Color(0.17, 0.12, 0.08),
-		"turf": Color(0.27, 0.2, 0.11)
-	}
 	for hg in b.z.get("hags", []):
 		var a := Vector2(hg[0], hg[1])
 		var c := Vector2(hg[2], hg[3])
@@ -958,8 +962,8 @@ func _build_hags(holder: Node) -> void:
 		var mid := (a + c) * 0.5
 		var length := a.distance_to(c) + hw * 2.0
 		var yaw := _yaw_to(a.x, a.y, c.x, c.y)
-		var made: Dictionary = kit.call("hag", length, hw, 1300 + i, cols)
-		var mesh: Mesh = b.call("_finish", made["st"], _wet_peat(), "mesh_hag_%02d" % i)
+		var made := _hag_mesh(i, length, hw)
+		var mesh: Mesh = made["mesh"]
 		var box := BoxShape3D.new()
 		box.size = Vector3(length - 0.4, 2.0, hw * 1.7)
 		var xf := Transform3D(
@@ -979,21 +983,25 @@ func _build_hags(holder: Node) -> void:
 		i += 1
 
 
+func _hag_mesh(i: int, length: float, half: float) -> Dictionary:
+	var cols := {
+		"peat": Color(0.05, 0.04, 0.035),
+		"peat_lit": Color(0.12, 0.085, 0.06),
+		"root": Color(0.17, 0.12, 0.08),
+		"turf": Color(0.27, 0.2, 0.11)
+	}
+	var made: Dictionary = kit.call("hag", length, half, 1300 + i, cols)
+	made["mesh"] = b.call("_finish", made["st"], _wet_peat(), "mesh_hag_%02d" % i)
+	return made
+
+
 func _build_erratics(holder: Node) -> void:
 	var i := 0
 	for e in b.z.get("erratics", []):
 		var r := float(e[2])
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		rng.seed = 1400 + i
-		kit.rng.seed = 1400 + i
 		var col := GRANITE.lerp(GRANITE_DARK, rng.randf() * 0.5)
-		kit.call(
-			"rock", st, Vector3(0, r * 0.5, 0), Vector3(r, r * 0.9, r * 0.85) * 1.1, col, SNOW, 0.7
-		)
-		var side := Vector3(r * 0.85, r * 0.15, r * 0.4)
-		kit.call("rock", st, side, Vector3(0.45, 0.35, 0.4) * r, col.lerp(LICHEN, 0.25), SNOW, 0.0)
-		var mesh: Mesh = b.call("_finish", st, _stone(), "mesh_erratic_%02d" % i)
+		var mesh := _erratic_mesh(i, r, col)
 		b.call(
 			"_prop_body",
 			holder,
@@ -1004,6 +1012,18 @@ func _build_erratics(holder: Node) -> void:
 			Transform3D(Basis(), Vector3(0, r * 0.6, 0))
 		)
 		i += 1
+
+
+func _erratic_mesh(i: int, r: float, col: Color) -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	kit.rng.seed = 1400 + i
+	kit.call(
+		"rock", st, Vector3(0, r * 0.5, 0), Vector3(r, r * 0.9, r * 0.85) * 1.1, col, SNOW, 0.7
+	)
+	var side := Vector3(r * 0.85, r * 0.15, r * 0.4)
+	kit.call("rock", st, side, Vector3(0.45, 0.35, 0.4) * r, col.lerp(LICHEN, 0.25), SNOW, 0.0)
+	return b.call("_finish", st, _stone(), "mesh_erratic_%02d" % i)
 
 
 # --- landmarks ------------------------------------------------------------------
@@ -1050,6 +1070,19 @@ func _build_landmark(holder: Node, lm: Dictionary) -> void:
 
 
 func _road_cairn(holder: Node, id: String, x: float, y: float) -> void:
+	var mesh := _road_cairn_mesh(id)
+	b.call(
+		"_prop_body",
+		holder,
+		"LM_%s" % id,
+		mesh,
+		_xf(x, y, rng.randf() * 360.0, 0.05),
+		b.call("_cyl", 0.85, 1.5),
+		Transform3D(Basis(), Vector3(0, 0.75, 0))
+	)
+
+
+func _road_cairn_mesh(id: String) -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var layers := 6
@@ -1066,16 +1099,7 @@ func _road_cairn(holder: Node, id: String, x: float, y: float) -> void:
 				GRANITE.lerp(GRANITE_DARK, rng.randf() * 0.7),
 				0.7 if l >= layers - 2 else 0.0
 			)
-	var mesh: Mesh = b.call("_finish", st, _stone(), "mesh_%s" % id)
-	b.call(
-		"_prop_body",
-		holder,
-		"LM_%s" % id,
-		mesh,
-		_xf(x, y, rng.randf() * 360.0, 0.05),
-		b.call("_cyl", 0.85, 1.5),
-		Transform3D(Basis(), Vector3(0, 0.75, 0))
-	)
+	return b.call("_finish", st, _stone(), "mesh_%s" % id)
 
 
 func _turf_bank(holder: Node, id: String) -> void:
@@ -1298,10 +1322,40 @@ func _booley_hut(holder: Node, id: String, x: float, y: float) -> void:
 	## the green, a sod roof weighted with ropes and stones, peat smoke out of it.
 	var door_to: Array = b.z["markers"]["waypoint"]
 	var yaw := _yaw_to(x, y, door_to[0], door_to[1])
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rx := 3.0
 	var rz := 2.2
+	var mesh := _hut_mesh(id, rx, rz)
+	var box := BoxShape3D.new()
+	box.size = Vector3(rx * 2.0, 2.4, rz * 2.0)
+	b.call(
+		"_prop_body",
+		holder,
+		"LM_%s" % id,
+		mesh,
+		_xf(x, y, yaw, 0.05),
+		box,
+		Transform3D(Basis(), Vector3(0, 1.2, 0))
+	)
+	var fst := SurfaceTool.new()
+	fst.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in range(5):
+		b.call(
+			"_blob",
+			fst,
+			Vector3(rx - 0.8 + rng.randf_range(-0.15, 0.15), 0.12, rng.randf_range(-0.2, 0.2)),
+			Vector3(0.12, 0.1, 0.12),
+			Color(1.0, 0.45, 0.15),
+			0.3,
+			0
+		)
+	var fm: Material = b.mat("mtn_peat_fire", Color.WHITE, 1.0, Color(1.0, 0.42, 0.12), 4.0)
+	var fmesh: Mesh = b.call("_finish", fst, fm, "mesh_%s_fire" % id)
+	b.call("_prop_body", holder, "LM_%s_fire" % id, fmesh, _xf(x, y, yaw, 0.05))
+
+
+func _hut_mesh(id: String, rx: float, rz: float) -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var courses := 6
 	for c in range(courses):
 		var n := 26
@@ -1353,33 +1407,7 @@ func _booley_hut(holder: Node, id: String, x: float, y: float) -> void:
 		)
 	# Dark interior behind the door, then the peat fire glimpsed inside.
 	_box(st, Transform3D(Basis(), Vector3(rx - 0.35, 0.5, 0)), Vector3(0.1, 0.95, 0.85), CHAR)
-	var mesh: Mesh = b.call("_finish", st, _stone(), "mesh_%s" % id)
-	var box := BoxShape3D.new()
-	box.size = Vector3(rx * 2.0, 2.4, rz * 2.0)
-	b.call(
-		"_prop_body",
-		holder,
-		"LM_%s" % id,
-		mesh,
-		_xf(x, y, yaw, 0.05),
-		box,
-		Transform3D(Basis(), Vector3(0, 1.2, 0))
-	)
-	var fst := SurfaceTool.new()
-	fst.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in range(5):
-		b.call(
-			"_blob",
-			fst,
-			Vector3(rx - 0.8 + rng.randf_range(-0.15, 0.15), 0.12, rng.randf_range(-0.2, 0.2)),
-			Vector3(0.12, 0.1, 0.12),
-			Color(1.0, 0.45, 0.15),
-			0.3,
-			0
-		)
-	var fm: Material = b.mat("mtn_peat_fire", Color.WHITE, 1.0, Color(1.0, 0.42, 0.12), 4.0)
-	var fmesh: Mesh = b.call("_finish", fst, fm, "mesh_%s_fire" % id)
-	b.call("_prop_body", holder, "LM_%s_fire" % id, fmesh, _xf(x, y, yaw, 0.05))
+	return b.call("_finish", st, _stone(), "mesh_%s" % id)
 
 
 func _grave_cairn(holder: Node, id: String, x: float, y: float) -> void:
@@ -1388,24 +1416,7 @@ func _grave_cairn(holder: Node, id: String, x: float, y: float) -> void:
 	## tied under the head, his bascinet laid on the stones, two ravens.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for l in range(6):
-		var rr := 1.25 * (1.0 - float(l) / 6.0) + 0.1
-		var n := maxi(1, int(rr * 8))
-		for k in range(n):
-			var a := TAU * k / n + l * 0.5
-			var p := Vector3(cos(a) * rr * 0.7, 0.1 + l * 0.19, sin(a) * rr * 0.7)
-			var col := GRANITE_DARK.lerp(GRANITE, rng.randf() * 0.6)
-			_stone_blob(
-				st,
-				p,
-				Vector3(0.3, 0.13, 0.24) * rng.randf_range(0.8, 1.25),
-				col,
-				0.5 if l > 3 else 0.0
-			)
-			if rng.randf() < 0.25:
-				b.call(
-					"_blob", st, p + Vector3(0, 0.12, 0), Vector3(0.1, 0.02, 0.1), LICHEN, 0.2, 0
-				)
+	_grave_heap(st)
 	var mesh: Mesh = b.call("_finish", st, _stone(), "mesh_%s" % id)
 	var node: Node3D = b.call(
 		"_prop_body",
@@ -1514,6 +1525,27 @@ func _grave_cairn(holder: Node, id: String, x: float, y: float) -> void:
 	var smi := MeshInstance3D.new()
 	smi.mesh = strip
 	b.add(node, smi, "MadderStrip")
+
+
+func _grave_heap(st: SurfaceTool) -> void:
+	for l in range(6):
+		var rr := 1.25 * (1.0 - float(l) / 6.0) + 0.1
+		var n := maxi(1, int(rr * 8))
+		for k in range(n):
+			var a := TAU * k / n + l * 0.5
+			var p := Vector3(cos(a) * rr * 0.7, 0.1 + l * 0.19, sin(a) * rr * 0.7)
+			var col := GRANITE_DARK.lerp(GRANITE, rng.randf() * 0.6)
+			_stone_blob(
+				st,
+				p,
+				Vector3(0.3, 0.13, 0.24) * rng.randf_range(0.8, 1.25),
+				col,
+				0.5 if l > 3 else 0.0
+			)
+			if rng.randf() < 0.25:
+				b.call(
+					"_blob", st, p + Vector3(0, 0.12, 0), Vector3(0.1, 0.02, 0.1), LICHEN, 0.2, 0
+				)
 
 
 func _standing_stone(holder: Node, id: String, x: float, y: float, frost: bool) -> void:
@@ -1875,40 +1907,10 @@ func _toll_wall(holder: Node, id: String, gx: float, gy: float) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var origin := w3(gx, gy, float(b.h_at(gx, gy)))
-	var x := gx - 44.0
-	while x < gx + 50.0:
-		var w := rng.randf_range(0.5, 1.0)
-		if absf(x + w * 0.5 - gx) < 1.9:
-			x += w
-			continue
-		var yy := gy + sin((x - gx) * 0.07) * 1.2
-		var g: float = b.h_at(x + w * 0.5, yy)
-		var tumble: float = 0.55 + 0.45 * (b.noise.get_noise_2d(x * 3.0, 9.0) * 0.5 + 0.5)
-		var courses := int(6 * tumble)
-		for c in range(courses):
-			var col := GRANITE.lerp(GRANITE_DARK, rng.randf() * 0.6)
-			var p := (
-				w3(x + w * 0.5 + rng.randf_range(-0.05, 0.05), yy, g + 0.12 + c * 0.26) - origin
-			)
-			_box(
-				st,
-				Transform3D(Basis(Vector3.UP, rng.randf_range(-0.06, 0.06)), p),
-				Vector3(w - 0.04, 0.25, 0.7 - c * 0.04),
-				col,
-				0.6 if c == courses - 1 else 0.0
-			)
-		x += w
+	_toll_courses(st, origin, gx, gy)
 	# Gate posts, then the broken gate lying on the road just north of the gap.
 	for px in [gx - 2.1, gx + 2.1]:
-		var g2: float = b.h_at(px, gy)
-		for c in range(9):
-			_box(
-				st,
-				Transform3D(Basis(), w3(px, gy, g2 + 0.13 + c * 0.26) - origin),
-				Vector3(0.8, 0.25, 0.8),
-				GRANITE_DARK.lerp(GRANITE, rng.randf() * 0.4),
-				0.7 if c == 8 else 0.0
-			)
+		_toll_post(st, w3(px, gy, float(b.h_at(px, gy))) - origin)
 	var gate_c := w3(gx + 1.2, gy + 4.2, float(b.h_at(gx + 1.2, gy + 4.2)) + 0.06) - origin
 	var gb := Basis(Vector3.UP, 0.5)
 	for k in range(5):
@@ -1957,6 +1959,43 @@ func _toll_wall(holder: Node, id: String, gx: float, gy: float) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = lmesh
 	b.add(node, mi, "Lantern")
+
+
+func _toll_post(st: SurfaceTool, at: Vector3) -> void:
+	for c in range(9):
+		_box(
+			st,
+			Transform3D(Basis(), at + Vector3(0, 0.13 + c * 0.26, 0)),
+			Vector3(0.8, 0.25, 0.8),
+			GRANITE_DARK.lerp(GRANITE, rng.randf() * 0.4),
+			0.7 if c == 8 else 0.0
+		)
+
+
+func _toll_courses(st: SurfaceTool, origin: Vector3, gx: float, gy: float) -> void:
+	var x := gx - 44.0
+	while x < gx + 50.0:
+		var w := rng.randf_range(0.5, 1.0)
+		if absf(x + w * 0.5 - gx) < 1.9:
+			x += w
+			continue
+		var yy := gy + sin((x - gx) * 0.07) * 1.2
+		var g: float = b.h_at(x + w * 0.5, yy)
+		var tumble: float = 0.55 + 0.45 * (b.noise.get_noise_2d(x * 3.0, 9.0) * 0.5 + 0.5)
+		var courses := int(6 * tumble)
+		for c in range(courses):
+			var col := GRANITE.lerp(GRANITE_DARK, rng.randf() * 0.6)
+			var p := (
+				w3(x + w * 0.5 + rng.randf_range(-0.05, 0.05), yy, g + 0.12 + c * 0.26) - origin
+			)
+			_box(
+				st,
+				Transform3D(Basis(Vector3.UP, rng.randf_range(-0.06, 0.06)), p),
+				Vector3(w - 0.04, 0.25, 0.7 - c * 0.04),
+				col,
+				0.6 if c == courses - 1 else 0.0
+			)
+		x += w
 
 
 func _dead_pony(holder: Node, id: String, x: float, y: float) -> void:

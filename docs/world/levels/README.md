@@ -227,7 +227,9 @@ A navmesh only knows what it was told, so walk the zone too. `ZoneRoute.faults_u
 - **He walks into a pool** from the shore (`holes_in_the_rims`).
 - **He leaves the ground** anywhere else round its rim (`ways_off_the_ground`): off a bridge, over a cliff, up a bank.
 
-The Act 2 and Act 3 zones call it. `ZoneRoute.ground_inside_solids` finds navmesh that runs on inside a solid prop, which can let a dodge carry him out the far side; the Act 3 zones call it too. Both are PROPOSED for every zone. The invisible walls that hold him are measured from the ground beside them, never from zero: a zone may lie ten metres up or down.
+`ZoneRoute.ground_inside_solids` finds navmesh that runs on inside a solid prop, which can let a dodge carry him out the far side.
+
+Every zone's tests call the first; the three Act 3 zones, Dunkeel, the Drowned Strand and the Wrack Mother's lair call both. PROPOSED for every zone. The invisible walls that hold him are measured from the ground beside them, never from zero: a zone may lie ten metres up or down.
 
 ## Linting the level tools
 

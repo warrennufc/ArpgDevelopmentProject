@@ -96,6 +96,7 @@ func _init(library: ClipLibrary, body: String, settings: LocomotionSettings) -> 
 	_skeleton = _scene.find_children("*", "Skeleton3D", true, false)[0]
 	animator = HeroAnimator.new()
 	animator.settings = settings
+	animator.breath = BreathCycle.new()
 	animator.setup(_skeleton, library)
 	_body = HeroBody.new(animator.rig, animator.feet, settings)
 	_pose = animator.rig.new_pose()
@@ -126,6 +127,9 @@ func drive(length: float, rate: int, ask: Callable) -> void:
 	for tick in int(length * rate):
 		var t := tick * delta
 		var inputs: LocomotionScenarios.Inputs = ask.call(t, delta)
+		# Out of breath all the way: the deepest and fastest his chest ever moves.
+		animator.breath.exertion = 1.0
+		animator.breath.step(delta, 1.0)
 		var start := Time.get_ticks_usec()
 		capsule.drive(animator, inputs, delta)
 		microseconds += Time.get_ticks_usec() - start

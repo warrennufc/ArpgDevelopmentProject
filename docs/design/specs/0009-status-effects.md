@@ -2,7 +2,7 @@
 
 Issue: #22 · Owner: Gameplay (rules), Animation and Art (bodies, effects), Audio (sounds), QA (tests) · Status: PROPOSED by Design, except what M decided (listed next). Numbers: [`data/combat/status_effects.json`](../../../data/combat/status_effects.json). Working rules to port: [`status_rules.gd`](../../../tools/design/status/status_rules.gd).
 
-**Decided by M (2026-12-18, issue #22):** what each damage type does (next table), Freeze 1.5 s at full Chill, Stun 0.4 s on a Lightning crit (from talents and gear), a full Stagger bar = 1 s, Shatter and Overload, half-length Freeze and Stun on bosses with a brief immunity after, slows on bosses at most 30%. **Three proposals change that table:** M wrote "on every hit", rule 1 asks for 20% of the hit; M gave one Freeze time, the hero's is half (rule 7); on the hero, Blind works differently (rule 7).
+**Decided by M (2026-12-18, issue #22):** what each damage type does (next table), Freeze 1.5 s at full Chill, Stun 0.4 s on a Lightning crit (from talents and gear), a full Stagger bar = 1 s, Shatter and Overload, half-length Freeze and Stun on bosses with a brief immunity after, slows on bosses at most 30%. **Three changes to that table, confirmed by M on 2026-12-28:** a type must be at least 20% of the hit to trigger its effect, not "on every hit" (rule 1); only heavy attacks Freeze the hero, for 0.75 s (rule 7); Blind makes the hero deal 20% less damage instead of missing (rule 7).
 
 The rest of #22 is already written down: Dodge, Block, Armor, resistances and Mana Barrier in [fundamentals 01](../fundamentals/01-stats-and-defences.md), the order of a hit, Bleed, Ignite and Wither in [02](../fundamentals/02-damage-pipeline.md). This page adds the part nobody had: how the effects work on one body, together, and on the hero.
 
@@ -69,7 +69,7 @@ Each damage type should feel like a different way to win a fight, and you should
    - A held enemy still blocks the way and can't be pushed, except that a normal mob stumbles back as its Stagger starts.
    - **Shatter:** a heavy hit on a Frozen enemy ends the Freeze and deals 200% Skill Power as Frost within 2.5 m. **Overload:** Lightning on a burning enemy uses up the Ignite and deals 150% as Fire within 3 m.
    - Two limits for each kind, both 2 s: one enemy **sets off** at most one, and one enemy is **hurt** by at most one. One Fireball on three Frozen enemies side by side: all three Shatter, and each takes the damage once. An enemy that can't set one off yet keeps its Freeze or its Ignite.
-9. **You can read it on the body.** The body moves at its true speed: 90, 80 or 70% in Chill, still in a Freeze or Stun, normal otherwise. Only one tint and two particle effects show at once, the first ones on this list: Freeze, Stun, Stagger, Ignite, Bleed, Wither, Chill, Shock, Blind. The hero's own effects also show as small icons above his life, with stacks and time left. Flashes, kicks and sounds of the big moments are in spec 0008 (PR #246).
+9. **You can read it on the body.** The body moves at its true speed: 90, 80 or 70% in Chill, still in a Freeze or Stun, normal otherwise. Only one tint and two particle effects show at once, the first ones on this list: Freeze, Stun, Stagger, Ignite, Bleed, Wither, Chill, Shock, Blind. The hero's own effects also show as small icons above his life, with stacks and time left. Flashes, kicks and sounds of the big moments are in [spec 0008](0008-hit-feedback-and-deaths.md).
 
 ### Skills that keep their own rule
 
@@ -160,7 +160,7 @@ This is a unit test, together with every rule above that has a number.
 
 - **0003:** Freeze on the hero is 0.75 s, not 1.5 s (changed here).
 - **Skill trees README:** points to this page (changed here). New against it: the 20% line, one fill per cast, rare bars of 200, the drain, the 1.0 s rest between kinds. The skill simulation has not been run again with the new rests; it holds enemies less, never more.
-- **0008 (PR #246):** its rule 4 describes elites and bosses by the 25% rule. It changes to the bar at its next edit, with `stagger_life_share` and `stagger_recover_share_per_second` in its table.
+- **0008:** its rule 4 and its table no longer hold the 25% rule; they point to the bar here (changed).
 - **Creatures:** `HitRules`, `stagger_share` and `poise_regen_share` make way for the bar in step 1.
 - **0001 and `Player.min_speed_bonus`:** the slowest speed is −70% there and −50% in the fundamentals. The fundamentals win; the change goes with step 2, code and spec together.
 - **`StatusFx`:** Chill plays at 0.6 and Wither at 0.85 of normal speed. They become 0.9 / 0.8 / 0.7 and 1.0.

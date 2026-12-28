@@ -9,6 +9,8 @@ render_mode cull_disabled;
 
 /// Furthest a hem flies in a gust, in metres.
 uniform float flight = 0.15;
+/// Snow lying on shoulders, hoods and laps, 0 to 1. Off where it only rains.
+uniform float snow = 0.0;
 
 varying vec3 v_obj;
 
@@ -31,6 +33,8 @@ void fragment() {
 	vec3 up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	float soak = smoothstep(0.2, 0.9, up.y);
 	ALBEDO = COLOR.rgb * (0.78 + 0.44 * patchy) * (1.0 - 0.16 * soak);
+	float lies = snow * smoothstep(0.62, 0.88, up.y + patchy * 0.25 - 0.12);
+	ALBEDO = mix(ALBEDO, vec3(0.5, 0.54, 0.6), lies);
 	ROUGHNESS = mix(0.95, 0.68, soak);
 	SPECULAR = 0.25;
 }

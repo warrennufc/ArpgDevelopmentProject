@@ -50,6 +50,14 @@ func _material(name: String, level: float, channel: bool, film: bool) -> ShaderM
 	return m
 
 
+## An inland pool ("reeds" in the layout) has no tide to whip its rim into foam.
+func _calm(pl: Dictionary, m: ShaderMaterial) -> ShaderMaterial:
+	if pl.get("reeds", false):
+		m.set_shader_parameter("still", 1.0)
+		b.save_res(m, m.resource_path.get_file().get_basename())
+	return m
+
+
 func _sea_d(x: float, y: float) -> float:
 	return float(b.lerp_field(b.sd_sea, x, y))
 
@@ -319,14 +327,18 @@ func _build_channel(holder: Node, pl: Dictionary) -> void:
 	var mesh := water.commit()
 	if mesh.get_surface_count() == 0:
 		return
-	mesh.surface_set_material(0, _material("water_%s_material" % pl["name"], lvl, true, false))
+	mesh.surface_set_material(
+		0, _calm(pl, _material("water_%s_material" % pl["name"], lvl, true, false))
+	)
 	b.save_res(mesh, "water_%s" % pl["name"])
 	node.mesh = mesh
 	film.index()
 	var fmesh := film.commit()
 	if fmesh.get_surface_count() == 0:
 		return
-	fmesh.surface_set_material(0, _material("film_%s_material" % pl["name"], lvl, true, true))
+	fmesh.surface_set_material(
+		0, _calm(pl, _material("film_%s_material" % pl["name"], lvl, true, true))
+	)
 	b.save_res(fmesh, "film_%s" % pl["name"])
 	var mi := MeshInstance3D.new()
 	mi.mesh = fmesh

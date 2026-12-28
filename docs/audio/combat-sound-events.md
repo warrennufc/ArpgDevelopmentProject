@@ -36,7 +36,7 @@ without opening the glb.
 | `scuff:l`, `scuff:r` | Foot drags or pivots without lifting (turns, stops) | Short scrape on the surface (World) |
 | `land` | Both feet take weight after a jump, Leap or fall | Heavy land plus surface splash or dust (World) |
 | `cloth` | Peaks of arm or hip swing in walk and run, about 2 per cycle | Rag cloth rustle, later leather or mail by armour weight (Combat) |
-| `breath` | Inhale/exhale points in idle and run (synced with the breath clock, #97) | Breath, louder at low stamina (Combat) |
+| `breath` | Not needed in clips: `HeroBreath` follows the breath clock (#97), because effort sets the pace, not the clip | Breath, louder with effort (Combat) |
 | `effort` | Start of a heavy wind-up, a dodge, a heavy landing | Hero grunt or effort, never words, through `HeroVoice` (Combat) |
 | `whoosh` | Blade or haft starts its fastest arc | Swing whoosh sized by weapon type and speed (Combat) |
 | `contact` | Weapon reaches its hit point (already the logic windup frame) | Nothing by itself; `hit_landed` plays the layered hit on this same frame (Combat) |
@@ -148,6 +148,21 @@ It has no `AnimationPlayer`, so it is hooked up in two places:
   its cloth. From 3 m/s they sound like a run. During a dodge the clip's own steps
   are used instead, so nothing doubles.
 
+**How heavy a step is** follows what the foot does (numbers PROPOSED, constants in
+`AnimationSoundBridge`):
+
+| The foot | Sounds like |
+|---|---|
+| Stops the body or turns it back | A running step, up to 2 dB louder and a little lower, with the surface's `scuff` as grit under it. Starts at 2 m/s lost against the old direction, full from 6 m/s (a run), counted over 0.25 s or since the last step |
+| Catches a stumble (a stagger's steps) | The same at half load |
+| Carries a run (3 m/s and up), or less | `foot_*_run`, or `foot_*_walk` |
+| Shuffles: moved less than 0.7 m while he turns or settles on the spot | A walking step, up to 9 dB softer |
+
+Set the bridge's `mover` to the character's `CharacterBody3D`. A body drawn once a
+frame stands still in every second tick at 120 Hz and 60 fps, so without it a run is
+heard as a walk. His feet hardly ever turn on the ground in play (Animation keeps
+them planted), so there is no separate sound for that.
+
 Do not give the loops to the source as well: it would then use their clip markers
 instead of the real feet.
 
@@ -190,6 +205,27 @@ layer of its own, because the enemy's death is its sound.
 The list runs from weakest to strongest. A stronger or equal cry cuts the one
 sounding (50 ms fade); a weaker one is not heard over it. Coming back to life ends
 every cry. `voice` is `man` for now; the heroine needs `hero_woman_*` takes and rows.
+
+### The hero's breath
+
+`HeroBreath` (`scripts/audio/hero_breath.gd`) plays one take for every in- and out-breath
+of `BreathCycle`, the clock that also makes the cloud in cold air. What you hear and what
+you see leave on the same frame.
+
+| Exertion | What you hear (PROPOSED) |
+|---|---|
+| Below 0.12: rested | Nothing |
+| To 0.45 on the way up, down to 0.32 when recovering | Nose, `hero_<voice>_breath_nose_in` / `_out` |
+| Above that | Mouth, `hero_<voice>_breath_in` / `_out` |
+
+It grows from -12 dB to 0 dB at exertion 0.7. A plain run and swinging on the spot both
+settle at about 0.5; dodges and running between swings take him higher. Each swing adds
+`AttackData.exertion` (0.06) and each dodge `DodgeData.exertion` (0.08), both PROPOSED
+(#98). It is looks and sound only, never a rule. After a fight he is silent again in
+about 10 s.
+
+A cry is the out-breath: it cuts the breath sounding and the clock goes on from there. The
+dead do not breathe, nor does a hero hidden in a Blink (`BreathCycle.held`).
 
 ### Creatures that walk on their own legs
 
@@ -270,7 +306,10 @@ with the game's own mix and prints how late each sound started after its marker.
   attacks are the least certain, because those clips hover and slide (#73).
 - The ten other hit-event sounds of spec 0008 (four bursts, five status effects, the
   Mana Barrier) come with their effects (#247).
-- `breath` and `grip` have no recordings, so they are silent.
+- `grip` has no recordings, so it is silent. `breath` markers in clips play nothing: the
+  breath follows its own clock ("The hero's breath" above).
+- The in-breaths are shaped from two faint in-breaths, close to that recording's room
+  noise. A cleaner CC0 recording would be better.
 - The heroine has no voice yet.
 - Creatures: one loudness for walk and gallop, and no idle or first-sight sounds.
   The chaser has no steps or fall until it has a body (#6).

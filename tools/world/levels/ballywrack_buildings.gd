@@ -542,12 +542,9 @@ func wall(holder: Node, w: Array, wrack: bool, i: int) -> void:
 		)
 		var cope := minf(y0, y1) + tall * dip
 		for q in range(2):
-			KIT.rock(
-				st,
+			_cope_stone(
 				Vector3(lerpf(x0, x1, (q + 0.5) / 2.0), cope + 0.07, rng.randf_range(-0.06, 0.06)),
-				Vector3(0.2, 0.15, 0.3),
-				BLOCK.lerp(RUBBLE, 0.5) * Color(0.9, 0.9, 0.9, 1),
-				rng
+				Vector3(0.2, 0.15, 0.3)
 			)
 		if rng.randf() < 0.3:
 			var s := 1.0 if rng.randf() < 0.5 else -1.0
@@ -588,6 +585,11 @@ func wall(holder: Node, w: Array, wrack: bool, i: int) -> void:
 	var box := BoxShape3D.new()
 	box.size = Vector3(len_m, tall + 1.2, 0.6)
 	finish(holder, "Wall_%02d" % i, box, Transform3D(Basis(), Vector3(0, tall * 0.4, 0)))
+
+
+## One stone of the cope along a wall's top; a zone may lay its own kind.
+func _cope_stone(at: Vector3, half: Vector3) -> void:
+	KIT.rock(st, at, half, BLOCK.lerp(RUBBLE, 0.5) * Color(0.9, 0.9, 0.9, 1), rng)
 
 
 # --- landmarks ----------------------------------------------------------------

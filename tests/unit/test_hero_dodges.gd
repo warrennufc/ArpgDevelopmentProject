@@ -32,6 +32,63 @@ func test_a_dodge_from_any_point_of_the_stride_keeps_the_feet_true() -> void:
 				)
 
 
+func test_a_dodge_out_of_a_run_turns_him_no_faster_than_a_body_can() -> void:
+	# He runs and dodges aside or back, then runs on as before, with another aim each
+	# time: the chest and head turn from there, not from the way he runs. The hips
+	# used to whip round at 1700 degrees a second, going in and again coming out
+	# (#275). A real jump with a turn in it spins at about 500 to 700. A dash is over
+	# in a third of a second, so it may turn a little harder.
+	var limits := {&"leap": 600.0, &"dash": 800.0, &"blink": 600.0}
+	for kind in KINDS:
+		for turn: int in [90, 180, -90]:
+			for step in 12:
+				var at := 1.0 + step * 0.05
+				var rate := RATES[step % 2]
+				var fastest := {&"hips": 0.0, &"chest": 0.0, &"first": 0.0, &"after": 0.0}
+				fastest[&"landed"] = 0.0
+				var run := Run.new(_clips(), CLIPS, _settings())
+				for tick in int((at + 1.2) * rate):
+					var inputs := _turned_inputs(float(tick) / rate, 1.0 / rate, kind, at, turn)
+					inputs.aim = inputs.aim.rotated(Vector3.UP, step * 0.85)
+					_note_turn(run, inputs, 1.0 / rate, fastest)
+				run.free_scene()
+				var name := "%s at %d degrees, %d Hz, step %d" % [kind, turn, rate, step]
+				for part: StringName in [&"hips", &"chest"]:
+					var most: float = limits[kind] * (1.0 if part == &"hips" else 1.6)
+					assert_true(
+						fastest[part] <= most,
+						"%s: %s turn at %.0f degrees a second" % [name, part, fastest[part]]
+					)
+				assert_true(
+					fastest[&"after"] <= 500.0,
+					"%s: comes out at %.0f degrees a second" % [name, fastest[&"after"]]
+				)
+				assert_true(fastest[&"first"] > 60.0, name + " does not answer on the first tick")
+				assert_true(
+					fastest[&"landed"] <= 5.0 or kind != &"leap",
+					"%s lands %.0f degrees off its way" % [name, fastest[&"landed"]]
+				)
+
+
+func test_a_dodge_aside_or_back_does_not_spin_a_planted_foot() -> void:
+	for kind in KINDS:
+		for turn: int in [90, 180, -90]:
+			for step in 8:
+				var at := 1.0 + step * 0.08
+				var run := Run.new(_clips(), CLIPS, _settings())
+				run.drive(at + 1.2, 60, _turned_inputs.bind(kind, at, turn))
+				run.free_scene()
+				var spin := rad_to_deg(run.most_spin)
+				var name := "%s at %d degrees, step %d" % [kind, turn, step]
+				assert_true(
+					spin <= 25.0, "%s spins %.0f degrees, %s" % [name, spin, run.most_spin_at]
+				)
+				assert_true(
+					run.worst_slide <= 0.01,
+					"%s slides %.1f cm, %s" % [name, run.worst_slide * 100.0, run.worst_slide_at]
+				)
+
+
 func test_a_blink_has_a_foot_on_the_floor_when_it_vanishes() -> void:
 	# From every tick of a stride: straight on, to the side and back.
 	const DELTA := 1.0 / 60.0
@@ -179,6 +236,37 @@ func test_a_held_move_key_takes_over_on_the_tick_a_dodge_allows_it() -> void:
 			run.free_scene()
 
 
+## Runs one tick and keeps the fastest turns, in degrees a second: first is that of
+## the chest on the first tick of the dodge, after that of the hips once it is over,
+## landed how far off its way he lands.
+func _note_turn(
+	run: Run, inputs: LocomotionScenarios.Inputs, delta: float, fastest: Dictionary
+) -> void:
+	var animator := run.animator
+	var hips := animator.hips_yaw
+	var twist := animator.twist()
+	var was_gone := animator.dodge != null and animator.dodge.has_vanished()
+	run.capsule.drive(animator, inputs, delta)
+	var dodge := animator.dodge
+	if dodge != null and dodge.has_vanished() and not was_gone:
+		# Out of sight he turns at once.
+		return
+	if inputs.dodge == &"" and fastest[&"first"] == 0.0:
+		# Still on the run before it.
+		return
+	var turned := wrapf(animator.hips_yaw - hips, -PI, PI)
+	var chest := rad_to_deg(absf(turned + animator.twist() - twist)) / delta
+	fastest[&"hips"] = maxf(fastest[&"hips"], rad_to_deg(absf(turned)) / delta)
+	fastest[&"chest"] = maxf(fastest[&"chest"], chest)
+	if inputs.dodge != &"":
+		fastest[&"first"] = chest
+	if dodge == null and fastest[&"first"] > 0.0:
+		fastest[&"after"] = maxf(fastest[&"after"], rad_to_deg(absf(turned)) / delta)
+	if dodge != null and dodge.has_landed():
+		var off := wrapf(animator.hips_yaw - LocomotionMath.yaw_of(dodge.direction), -PI, PI)
+		fastest[&"landed"] = maxf(fastest[&"landed"], rad_to_deg(absf(off)))
+
+
 ## The tick each moment of a dodge comes on, counted from 1. moved is when travel()
 ## jumps, hidden and shown are when the body goes and returns, free is can_cancel().
 func _ticks_of_moments(kind: StringName, rate: int) -> Dictionary:
@@ -210,6 +298,20 @@ func _dodge_mid_stride(kind: StringName, rate: int, at: float, step: int) -> Run
 	run.drive(at + 1.2, rate, _mid_stride_inputs.bind(kind, at, step))
 	run.free_scene()
 	return run
+
+
+## A run to the right at the aim, with a dodge turn degrees off it.
+static func _turned_inputs(
+	t: float, delta: float, kind: StringName, at: float, turn: int
+) -> LocomotionScenarios.Inputs:
+	var inputs := LocomotionScenarios.Inputs.new()
+	inputs.aim = Vector3.RIGHT
+	inputs.move = Vector3.RIGHT
+	if t + 0.0001 >= at and t < at + 0.1:
+		inputs.move = Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(turn))
+	if t + 0.0001 >= at and t - delta + 0.0001 < at:
+		inputs.dodge = kind
+	return inputs
 
 
 static func _mid_stride_inputs(

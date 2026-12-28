@@ -2,7 +2,7 @@ shader_type spatial;
 // Emberfall hold stone (World & Levels, Act 2): the granite, slate and timber
 // of Dunkeel. The level generator bakes each face's colour into the vertex
 // colour; vertex alpha picks the pattern: 1 coursed granite rubble, 0.4 stone
-// slates, 0.25 living rock, 0.1 plain and swept of snow, 0 plain (timber, iron, cloth). Patterns are laid in
+// slates, 0.25 living rock, 0.15 ice, 0.1 plain and swept of snow, 0 plain (timber, iron, cloth). Patterns are laid in
 // metres on each face's own plane. Snow lies on whatever looks up. A lofted rock
 // face gives UV.x = 2 + how much its rounded shape looks up, so snow follows the
 // rock and not its triangles. Original work.
@@ -86,13 +86,25 @@ void fragment() {
 		col *= mix(vec3(1.0), vec3(1.16, 0.97, 0.9), smoothstep(0.5, 0.75, noise(p * 0.5 + 60.0)));
 		col = mix(col, base * 0.34, crack * 0.75);
 		col = mix(col, vec3(0.36, 0.37, 0.27), smoothstep(0.66, 0.85, noise(p * 3.3 + 12.0) * 0.6 + noise(p * 11.0) * 0.4) * 0.35);
-		float seep = smoothstep(0.8, 0.9, noise(vec2(p.x * 0.5 + 3.0, p.y * 0.05)) + (noise(vec2(p.x * 3.0, p.y * 0.4)) - 0.5) * 0.2);
+		float run = p.x + noise(vec2(p.x * 0.3, p.y * 0.45)) * 1.6;
+		float seep = smoothstep(0.78, 0.92, noise(vec2(run * 0.5 + 3.0, p.y * 0.05)) + (noise(vec2(p.x * 3.0, p.y * 0.4)) - 0.5) * 0.2);
 		seep *= 1.0 - smoothstep(0.5, 0.8, n.y);
-		col = mix(col, ice_color * (0.6 + 0.6 * noise(vec2(p.x * 5.0, p.y * 0.7))), seep * 0.6);
+		// It hangs in ropes that run together lower down, with wet rock between them.
+		float ropes = noise(vec2(p.x * 4.2 + 0.25 * sin(p.y * 0.9), p.y * 0.12));
+		float rope = smoothstep(0.4, 0.56, ropes + (noise(vec2(p.x * 9.0, p.y * 0.3)) - 0.5) * 0.22);
+		col = mix(col, base * 0.4, seep * 0.7);
+		vec3 ice = ice_color * mix(0.42, 1.25, smoothstep(0.45, 0.85, ropes)) * (0.85 + 0.3 * grain);
+		col = mix(col, ice, seep * rope * 0.85);
 		rough = mix(0.88, 0.3, seep);
 		vec2 dr = vec2(dFdx(relief), dFdy(relief));
 		slope += clamp(-dr * 5.0, vec2(-0.6), vec2(0.6));
 		hold = (relief - 0.5) * 0.35 + (part - 0.5) * 0.25;
+	} else if (pattern > 0.14) {
+		// Ice: milky where it froze in a hurry, dark and clear in between, wet all over.
+		float milk = noise(vec2(p.x * 5.0, p.y * 0.5)) * 0.65 + noise(p * vec2(13.0, 2.0)) * 0.35;
+		col = base * mix(0.42, 1.2, smoothstep(0.3, 0.75, milk));
+		rough = 0.24;
+		slope = vec2(milk - 0.5, 0.0) * 0.5;
 	} else {
 		float fibre = noise(vec2(p.x * 3.0, p.y * 24.0)) * 0.5 + noise(vec2(p.x * 24.0, p.y * 3.0)) * 0.5;
 		col = base * (0.78 + 0.44 * fibre) * (0.86 + 0.28 * broad);
@@ -111,6 +123,11 @@ void fragment() {
 		lies += (fbm(q * 2.1 + 17.0) - 0.5) * 0.5 + (noise(q * 9.0) - 0.5) * 0.12;
 		// A cliff is all steep: its narrow beds hold what little lies.
 		float thin = UV.x > 1.0 ? 0.17 : 0.0;
+		// So there it lies in broken lines along the beds, never in sheets.
+		float ledge = v_world.y + p.x * 0.14 + fbm(p * 0.22) * 1.1;
+		ledge = noise(vec2(p.x * 0.4 + 31.0, ledge * 1.7)) * 0.65 + noise(vec2(p.x * 1.6, ledge * 4.0)) * 0.35;
+		float steep = UV.x > 1.0 ? 1.0 - smoothstep(0.66, 0.86, looks_up) : 0.0;
+		lies += (smoothstep(0.46, 0.66, ledge) - 0.78) * 1.1 * steep;
 		cover = smoothstep(0.62 - thin, 0.86 - thin, lies) * snow * 0.94;
 	}
 	if (pattern > 0.05 && pattern < 0.18) {
