@@ -113,6 +113,14 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [
 - the chest twists more than 50 degrees against the pelvis, the pelvis is off straight ahead by more than 1 degree on average, or the right foot lands outside phase 0.44 to 0.56;
 - a collarbone turns more than 15 degrees from rest in a loop without a `style`, `idle_sway` included.
 
+**The two-legged Sluagh (#113).** `assets/animation/sluagh_locomotion.glb` holds `sluagh_walk` (1.1 m/s) and `sluagh_chase` (3.5 m/s, the chaser's `move_speed`), under the same contract and the same check as the hero's loops. `tools/animation/build_sluagh.sh` rebuilds it from `sluagh_jobs.json`.
+
+- They carry `"style": "sluagh"`. A mob asks for them with `library.loops(&"sluagh")`, and no hero ever blends one in.
+- Both start on the left foot's landing with the right one near half way, so they blend in step. Start every mob of a pack at a phase of its own, or they march.
+- They are made on the hero's body. PLACEHOLDER: no mob plays them until the chaser has a body of its own (#12); rebuild them on it with `build_sluagh.sh its_body.glb`. The side steps for walking round the hero (spec 0007) are still to do.
+- The old `zombie_walk` is gone from `hero_jobs.json`. Its source drags one leg on a tall pelvis, and `retarget.py` copies the hip height without looking at the feet, so on our body one sole stood 3 to 4 cm and the other 7 to 9 cm above the floor.
+- Settings that only these loops use: `calm` (blurs the trunk and hips round the loop, in frames), `sway` (metres over the standing foot), `gaze` (pitch of the face), `width` for each foot, `even` under 1 (keeps some limp), and `beat` under `arms` (keys the arm swing against the legs, for a source that hardly moves its arms: made larger, its small swing turned out to be mostly bounce, and both hands went forward together).
+
 **The breath (#97).** The captured idle breathed 48 times a minute, whatever the hero's breath in the air and in the sound did (14 times at rest). `split_breath.py` took that breathing out of `idle_sway` and made it a clip of its own, `breath`. `BreathLayer` lays it on every pose, by the same `BreathCycle` that the cold breath follows: chest and shoulders are up when the out-breath starts and sink while it leaves.
 
 - `breath` is not a pose. Its tracks hold a change, put before each bone's own rotation. `additive` in the json marks it, and `lags` names the bones it moves. Read the bones from there: Godot's import gives every other bone a track with its rest pose.

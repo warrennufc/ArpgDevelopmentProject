@@ -196,8 +196,29 @@ def smooth_step(frames, hips, step):
     return frames, hips
 
 
-def even_out(frames, hips):
-    """Average a loop with its own mirror image half a cycle later, so left and right steps match."""
+def calm_trunk(frames, hips, radius):
+    """Blur the trunk and the hips round the loop (radius in frames): what is left is the sway, not the tremble."""
+    n, r = len(frames), int(math.ceil(radius * 2.5))
+    share = [math.exp(-0.5 * (k / radius) ** 2) for k in range(-r, r + 1)]
+    share = [x / sum(share) for x in share]
+    turns = {}
+    for bone in rt.TRUNK:
+        for i in range(n):
+            q = Quaternion((0, 0, 0, 0))
+            for k, x in enumerate(share):
+                near = frames[(i + k - r) % n][bone]
+                q += (near if near.dot(frames[i][bone]) >= 0 else -near) * x
+            turns[bone, i] = q.normalized()
+    for (bone, i), q in turns.items():
+        frames[i][bone] = q
+    return frames, [Vector(p) for p in zip(*(pf.smooth_periodic(axis, radius) for axis in zip(*hips)))]
+
+
+def even_out(frames, hips, share=1.0):
+    """Average a loop with its own mirror image half a cycle later, so left and right steps match.
+
+    A share under 1 keeps some of the capture's limp: 0 leaves it all.
+    """
     n = len(frames)
     swap = {b: b.replace("Left", "Right") if b.startswith("Left") else b.replace("Right", "Left") for b in BODY_BONES}
     poses, places = [], []
@@ -210,10 +231,10 @@ def even_out(frames, hips):
             p, q = far[swap[b]], next_far[swap[b]]
             q = p.slerp(q if p.dot(q) >= 0 else -q, u)
             q = Quaternion((q.w, q.x, -q.y, -q.z))
-            pose[b] = frames[i][b].slerp(q if frames[i][b].dot(q) >= 0 else -q, 0.5)
+            pose[b] = frames[i][b].slerp(q if frames[i][b].dot(q) >= 0 else -q, 0.5 * share)
         h = hips[k].lerp(hips[(k + 1) % n], u)
         poses.append(pose)
-        places.append(hips[i].lerp(Vector((-h.x, h.y, h.z)), 0.5))
+        places.append(hips[i].lerp(Vector((-h.x, h.y, h.z)), 0.5 * share))
     return poses, places
 
 
@@ -310,13 +331,15 @@ def palm_of(tb, side):
 
 
 def shape_arms(frames, tb, swing=1.0, elbow=1.0, bend=0.0, tuck=0.0, forward=0.0, out=0.0, palms=0.0,
-               pump=0.0):
+               pump=0.0, beat=0.0, lands=(0, 0)):
     """Resize the arm swing about its own average and move that average (degrees, seen from the chest).
 
     swing and elbow resize the fore-and-aft swing of the upper arm and the pumping of the forearm; bend
     closes the elbows (negative opens them), tuck brings them to the ribs, forward moves the whole swing
     to the front, out turns the forearms outward, palms (0 to 1) rolls the hands until the palms face in.
     pump closes the elbow by this much at the front of the swing and opens it as much at the back.
+    beat keys the fore-and-aft swing, this many degrees each way, for a source that hardly swings its arms: a
+    hand is furthest ahead when the other side's foot lands (lands: the frames of the left and right touch-down).
     """
     def grown(track, gain):
         """The average, and per frame the turn away from it (after the average, in the chest's axes)."""
@@ -330,6 +353,11 @@ def shape_arms(frames, tb, swing=1.0, elbow=1.0, bend=0.0, tuck=0.0, forward=0.0
         wrist = [p[low].inverted() @ p[hand] for p in frames]
         up_mean, up_swing = grown([c.inverted() @ p[up] for c, p in zip(chest, frames)], swing)
         low_mean, low_swing = grown([p[up].inverted() @ p[low] for p in frames], elbow)
+        if beat:
+            n, land = len(frames), lands[1 if side == "Left" else 0]
+            for i, q in enumerate(up_swing):
+                goal = -math.radians(beat) * math.cos(2 * math.pi * (i - land) / n)
+                up_swing[i] = Quaternion(pf.from_rotation_vector((goal, *pf.rotation_vector(tuple(q))[1:])))
         upper_dir = (tb[low].head_local - tb[up].head_local).normalized()
         fore_dir = (tb[hand].head_local - tb[low].head_local).normalized()
         upper = Quaternion((0, 1, 0), math.radians(sign * tuck)) @ up_mean
@@ -416,9 +444,11 @@ def plant(job, tb, frames, hips, speed, captured=None):
         roll = job.get("roll")
         if roll:
             roll = (math.radians(roll["strike"]), math.radians(roll["off"]), roll["flat"])
-        # footprints: `trail` metres back from under the hips, `width` metres further apart
+        # footprints: `trail` metres back from under the hips, `width` metres further apart (or one for each foot)
+        width = job.get("width", 0)
+        width = width[side.lower()] if isinstance(width, dict) else width
         outward = Quaternion((0, 0, 1), -math.radians(job.get("legs", 0))) @ Vector((1 if side == "Left" else -1, 0, 0))
-        place = pf.add(pf.mul(pf.unit(back), job.get("trail", 0)), pf.mul(tuple(outward), job.get("width", 0)))
+        place = pf.add(pf.mul(pf.unit(back), job.get("trail", 0)), pf.mul(tuple(outward), width))
         planted[side] = pf.plant_foot(foot, ankles, turns, stance, back, clearance=job.get("clearance", 0.056),
                                       fall=job.get("fall", 0.42), place=place, roll=roll,
                                       rise=job.get("rise", 0.3), land=job.get("land", 0.4))
@@ -584,7 +614,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     p.add_argument("--body", required=True)
     p.add_argument("--jobs", default=os.path.join(here, "locomotion_jobs.json"))
-    p.add_argument("--idle-glb", required=True, help="glb that holds the approved idle_sway")
+    p.add_argument("--idle-glb", help="glb that holds the approved idle_sway; leave it out for a mob's library")
     p.add_argument("--out", required=True)
     p.add_argument("--blend")
     p.add_argument("--only", default="")
@@ -592,11 +622,12 @@ def main():
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
     bpy.context.scene.render.fps = FPS
-    idle = glb_clips.read_glb(a.idle_glb)  # before the export: it may be the very file being replaced
-    if not any(x["name"] == "idle_sway" for x in idle[0]["animations"]):
-        sys.exit(f"no idle_sway in {a.idle_glb}")
-    with open(os.path.splitext(a.idle_glb)[0] + ".clips.json") as fh:
-        breath = json.load(fh)[split_breath.BREATH]  # what it says about the bones is not in the glb
+    if a.idle_glb:
+        idle = glb_clips.read_glb(a.idle_glb)  # before the export: it may be the very file being replaced
+        if not any(x["name"] == "idle_sway" for x in idle[0]["animations"]):
+            sys.exit(f"no idle_sway in {a.idle_glb}")
+        with open(os.path.splitext(a.idle_glb)[0] + ".clips.json") as fh:
+            breath = json.load(fh)[split_breath.BREATH]  # what it says about the bones is not in the glb
     body_objs = rt.new_objects(lambda: bpy.ops.import_scene.gltf(filepath=a.body))
     tgt = next(o for o in body_objs if o.type == "ARMATURE")
     anchor = skeleton_only(tgt, body_objs)
@@ -618,19 +649,27 @@ def main():
         if job.get("reverse"):
             frames, hips = frames[::-1], hips[::-1]
         calm_hands(frames)
+        if "calm" in job:
+            frames, hips = calm_trunk(frames, hips, job["calm"])
         if job.get("even"):
-            frames, hips = even_out(frames, hips)
+            frames, hips = even_out(frames, hips, float(job["even"]))
         if "steps" in job:
             frames, hips = warp_steps(frames, hips, *job["steps"])
         lean_back(frames, job.get("upright", 0))
         open_arms(frames, job.get("open_arms", 0))
         square_up(frames, job.get("stance", {}).get("left", [0])[0], job.get("chest_swing"), job.get("pelvis_swing"))
         if "arms" in job:
-            shape_arms(frames, tb, **job["arms"])
-        level_head(frames)
+            scale = len(frames) / job.get("frames", len(frames))
+            lands = [job["stance"][side.lower()][0] * scale for side in SIDES] if "beat" in job["arms"] else (0, 0)
+            shape_arms(frames, tb, **job["arms"], lands=lands)
+        level_head(frames, job.get("gaze", -4.0))
         bob = sum(h.z for h in hips) / len(hips)
         for h in hips:
             h.z = bob + (h.z - bob) * job.get("bob", 1.0)
+        if "sway" in job:  # metres further over the foot that stands
+            middle = sum(job["stance"]["left"]) / 2
+            for i, h in enumerate(hips):
+                h.x += job["sway"] * math.cos(2 * math.pi * (i - middle) / len(hips))
         if "travel" in job:
             job["legs"] = (job["travel"] - job["direction"] + 180) % 360 - 180
             turn_run(frames, hips, job["legs"])
@@ -672,9 +711,10 @@ def main():
     bpy.ops.export_scene.gltf(filepath=part, export_format="GLB", use_selection=True, export_animation_mode="ACTIONS",
                               export_force_sampling=True, export_optimize_animation_size=True,
                               export_optimize_animation_keep_anim_armature=False)
-    meta["idle_sway"] = add_idle(part, idle)
-    add_idle(part, idle, split_breath.BREATH)
-    meta[split_breath.BREATH] = breath
+    if a.idle_glb:
+        meta["idle_sway"] = add_idle(part, idle)
+        add_idle(part, idle, split_breath.BREATH)
+        meta[split_breath.BREATH] = breath
     os.replace(part, a.out)
     with open(os.path.splitext(a.out)[0] + ".clips.json", "w") as fh:
         json.dump(meta, fh, indent=1, sort_keys=True)

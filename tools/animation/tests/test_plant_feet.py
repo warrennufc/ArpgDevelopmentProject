@@ -18,6 +18,7 @@ import plant_feet as pf  # noqa: E402
 
 FPS = 60
 LIBRARY = os.path.join(HERE, "..", "..", "..", "assets", "animation", "hero_locomotion.glb")
+SLUAGH = os.path.join(os.path.dirname(LIBRARY), "sluagh_locomotion.glb")
 FOOT = pf.Foot(ankle=(0.2, -0.02, 0.076), ball=(0.2, -0.155, 0.009), heel=(0.2, 0.05, 0.0), tip=(0.2, -0.245, 0.0))
 FLAT = (1.0, 0.0, 0.0, 0.0)
 
@@ -194,6 +195,15 @@ def test_every_shipped_loop_holds_its_feet():
     assert not bad
     assert rows["run_fast"]["native_speed"] >= 5.0
     assert 6.0 <= rows["run_fast"]["pelvis_swing"] <= 8.0
+
+
+def test_the_sluagh_hold_the_ground_too():
+    rows = check_locomotion.measure(SLUAGH)
+    assert set(rows) == {"sluagh_walk", "sluagh_chase"}
+    assert not {name: row["problems"] for name, row in rows.items() if not row["ok"]}
+    for name, row in rows.items():
+        assert row["max_stance_slide"] < 0.01 and row["max_stance_hover"] < 0.01, name
+        assert row["style"] == "sluagh", name  # so that no hero ever blends one in
 
 
 def test_the_check_names_each_new_problem():

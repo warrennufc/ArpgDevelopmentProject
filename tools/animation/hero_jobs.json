@@ -357,15 +357,6 @@
   "loop": false
  },
  {
-  "name": "zombie_walk",
-  "kind": "glb",
-  "map": "ual2",
-  "file": "$UAL2",
-  "action": "Zombie_Walk_Fwd_Loop",
-  "loop": true,
-  "placeholder": "#113: only 5 planted foot-frames on our body (plant_consistent false); never use for locomotion until checked"
- },
- {
   "name": "zombie_idle",
   "kind": "glb",
   "map": "ual2",
