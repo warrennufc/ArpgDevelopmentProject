@@ -107,23 +107,41 @@ func _launder(holder: Node, id: String, pos: Array) -> void:
 	begin_out(pos)
 	var y := 4.6
 	var z1 := 21.2
-	for s in [-1.0, 1.0]:
-		KIT.beam(
-			st, Vector3(s * 0.38, y, -2.0), Vector3(s * 0.38, y - 0.25, z1 + 0.4), 0.1, GREY_OAK
+	var at := func(x: float, up: float, z: float) -> Vector3:
+		return Vector3(x, y + up - 0.25 * (z + 2.0) / (z1 + 2.4), z)
+	KIT.beam(st, at.call(0.0, -0.1, -2.0), at.call(0.0, -0.1, z1), 0.34, swept(OAK))
+	# Its sides are boards, none quite in line, with the snow fallen off half of them.
+	for s: float in [-1.0, 1.0]:
+		var z0 := -2.0
+		while z0 < z1:
+			var z2 := minf(z0 + rng.randf_range(1.5, 2.4), z1 + 0.4)
+			var x := s * (0.38 + rng.randf_range(-0.02, 0.03))
+			var wood := vary(OAK.lerp(GREY_OAK, rng.randf()), 0.25)
+			for up: float in [0.0, 0.16]:
+				var col := wood if up > 0.1 and rng.randf() < 0.4 else swept(wood)
+				KIT.beam(st, at.call(x, up, z0), at.call(x, up, z2 - 0.04), 0.1, col)
+			z0 = z2
+	# Dark ice in the trough, swollen in places, and drifts lying on it.
+	var ice_z := -2.0
+	while ice_z < z1:
+		var next := minf(ice_z + rng.randf_range(0.5, 1.1), z1)
+		var level := rng.randf_range(0.04, 0.1)
+		var tone := ICE * rng.randf_range(0.26, 0.5)
+		tone.a = ICE.a
+		var col := swept(SNOW * 0.8) if rng.randf() < 0.22 else tone
+		KIT.quad(
+			st,
+			at.call(-0.34, level, ice_z),
+			at.call(0.34, level, ice_z),
+			at.call(0.34, level, next),
+			at.call(-0.34, level, next),
+			col,
+			Vector3.UP
 		)
-		KIT.beam(
-			st, Vector3(s * 0.38, y + 0.16, -2.0), Vector3(s * 0.38, y - 0.09, z1 + 0.4), 0.1, OAK
-		)
-	KIT.beam(st, Vector3(0, y - 0.1, -2.0), Vector3(0, y - 0.35, z1), 0.34, OAK)
-	KIT.quad(
-		st,
-		Vector3(-0.35, y + 0.08, -2.0),
-		Vector3(0.35, y + 0.08, -2.0),
-		Vector3(0.35, y - 0.17, z1),
-		Vector3(-0.35, y - 0.17, z1),
-		ICE,
-		Vector3.UP
-	)
+		ice_z = next
+	for k in range(13):  # ties across the top
+		var z := lerpf(-1.4, z1 - 0.4, k / 12.0)
+		KIT.beam(st, at.call(-0.5, 0.25, z), at.call(0.5, 0.25, z), 0.1, vary(GREY_OAK))
 	for q in [[1.2, 1.3], [7.4, 1.5], [15.4, 1.5]]:
 		var z: float = q[0]
 		for s in [-1.0, 1.0]:
@@ -189,15 +207,7 @@ func _water_wheel(holder: Node, id: String, pos: Array) -> void:
 		var top := Vector3(
 			x, 2.2 - absf(x + 2.0) * 0.9 + rng.randf_range(-0.5, 0.3), rng.randf_range(-0.3, 0.7)
 		)
-		KIT.cone(
-			st,
-			Transform3D(),
-			top,
-			rng.randf_range(0.14, 0.34),
-			-rng.randf_range(3.0, 8.5),
-			6,
-			vary(ICE, 0.25)
-		)
+		ice_rope(top, rng.randf_range(0.16, 0.36), rng.randf_range(3.0, 8.5), vary(ICE, 0.25))
 	finish(holder, "LM_%s" % id)
 
 

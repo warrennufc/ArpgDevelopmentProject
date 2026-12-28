@@ -1,74 +1,80 @@
 {
-  "built_sha256": "c0cf54d20b9c0ddfb822f7c9b680ab7fdc4535060695fb0eaf21de512b0d1749",
-  "layout_sha256": "404be76b1dfccaba2e6e71a86f4a243c31f45fcd284b54b55a49861a325a3249",
+  "built_sha256": "116f37a4fcd180666ba37b88738059acbf73ce525d3fe7ec77c6dd624f346205",
+  "layout_sha256": "14b6326f565be7ddfcdd425660907e61daefe28914e3720760e1d9eb8e694554",
   "shots": {
     "bridge": {
-      "camera": 146452,
-      "draw_calls": 171,
-      "shadows": 375968,
-      "triangles": 522420
+      "camera": 146444,
+      "draw_calls": 172,
+      "shadows": 370686,
+      "triangles": 517130
     },
     "court": {
-      "camera": 152902,
-      "draw_calls": 261,
-      "shadows": 415117,
-      "triangles": 568019
+      "camera": 176106,
+      "draw_calls": 266,
+      "shadows": 402819,
+      "triangles": 578925
     },
     "court_east": {
-      "camera": 164782,
-      "draw_calls": 259,
-      "shadows": 416972,
-      "triangles": 581754
+      "camera": 181078,
+      "draw_calls": 260,
+      "shadows": 406082,
+      "triangles": 587160
     },
     "court_west": {
-      "camera": 152420,
-      "draw_calls": 247,
-      "shadows": 413498,
-      "triangles": 565918
+      "camera": 170460,
+      "draw_calls": 256,
+      "shadows": 401272,
+      "triangles": 571732
     },
     "entrance": {
-      "camera": 150288,
-      "draw_calls": 128,
-      "shadows": 359884,
-      "triangles": 510172
+      "camera": 148128,
+      "draw_calls": 124,
+      "shadows": 353368,
+      "triangles": 501496
     },
     "gate": {
-      "camera": 157017,
-      "draw_calls": 178,
-      "shadows": 370497,
-      "triangles": 527514
+      "camera": 164121,
+      "draw_calls": 179,
+      "shadows": 362865,
+      "triangles": 526986
     },
     "gate_yard": {
-      "camera": 152739,
+      "camera": 156945,
       "draw_calls": 172,
-      "shadows": 373831,
-      "triangles": 526570
+      "shadows": 366199,
+      "triangles": 523144
     },
     "mine_door": {
-      "camera": 135179,
-      "draw_calls": 206,
-      "shadows": 409151,
-      "triangles": 544330
+      "camera": 153399,
+      "draw_calls": 220,
+      "shadows": 406955,
+      "triangles": 560354
     },
     "mine_yard": {
-      "camera": 151305,
-      "draw_calls": 239,
-      "shadows": 417495,
-      "triangles": 568800
+      "camera": 173099,
+      "draw_calls": 250,
+      "shadows": 417939,
+      "triangles": 591038
+    },
+    "ore_floor": {
+      "camera": 176617,
+      "draw_calls": 246,
+      "shadows": 406206,
+      "triangles": 582823
     },
     "shutter_lane": {
-      "camera": 153593,
-      "draw_calls": 214,
-      "shadows": 386538,
-      "triangles": 540131
+      "camera": 169137,
+      "draw_calls": 220,
+      "shadows": 374018,
+      "triangles": 543155
     },
     "wheel_lane": {
-      "camera": 151813,
-      "draw_calls": 243,
-      "shadows": 406442,
-      "triangles": 558255
+      "camera": 168021,
+      "draw_calls": 247,
+      "shadows": 396002,
+      "triangles": 564023
     }
   },
-  "worst": "court_east",
+  "worst": "mine_yard",
   "zone": "res://scenes/zones/act2/dunkeel.tscn"
 }

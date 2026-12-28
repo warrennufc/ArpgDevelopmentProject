@@ -370,7 +370,8 @@
      102.83
     ],
     "open": true,
-    "note": "the mine-reeve who holds the tower's keys and trusts no stranger; the act's story NPC"
+    "note": "the mine-reeve who holds the tower's keys and trusts no stranger; the act's story NPC",
+    "look": "mine_reeve"
    },
    {
     "id": "strongbox",
@@ -398,7 +399,8 @@
      97.17
     ],
     "open": true,
-    "note": "the pick-smith, forge open to the court: mends and sharpens"
+    "note": "the pick-smith, forge open to the court: mends and sharpens",
+    "look": "pick_smith"
    },
    {
     "id": "chandler",
@@ -412,21 +414,23 @@
      107.43
     ],
     "open": true,
-    "note": "the oil-chandler behind a barred hatch: buys and sells, and counts every drop"
+    "note": "the oil-chandler behind a barred hatch: buys and sells, and counts every drop",
+    "look": "oil_chandler"
    },
    {
     "id": "oath_stone",
     "service": "respec",
     "pos": [
-     89.55,
+     89.26,
      103.04
     ],
     "face": [
-     83.54,
-     102.83
+     86.72,
+     99.65
     ],
     "open": true,
-    "note": "the gallowglass oath-stone, where an oath may be unsworn: the respec keeper"
+    "note": "the gallowglass oath-stone, where an oath may be unsworn: the respec keeper",
+    "look": "oath_keeper"
    },
    {
     "id": "cook",
@@ -491,256 +495,362 @@
   ],
   "folk": [
    {
-    "id": "f01_gate_watch",
+    "id": "f01_gate_axe",
     "pos": [
-     56.03,
-     65.57
+     51.43,
+     72.57
     ],
     "face": [
-     60.98,
-     64.01
+     56.6,
+     69.53
     ],
-    "pose": "stand",
-    "role": "gallowglass",
-    "cloak": "grey"
+    "look": "gate_axe",
+    "role": "gate_axe",
+    "pose": "stand"
    },
    {
-    "id": "f02_gate_watch",
+    "id": "f02_bow_watch",
     "pos": [
-     59.71,
-     68.68
+     53.34,
+     78.15
     ],
     "face": [
-     61.26,
-     64.29
+     55.89,
+     71.65
     ],
-    "pose": "stand",
-    "role": "gate_watch",
-    "cloak": "night"
+    "look": "bow_watch",
+    "role": "bow_watch",
+    "pose": "stand"
    },
    {
-    "id": "f03_watcher",
+    "id": "f03_shift_miner",
     "pos": [
-     49.38,
-     68.54
+     55.11,
+     79.35
     ],
     "face": [
-     54.9,
-     69.24
+     53.91,
+     74.48
     ],
-    "pose": "stand",
-    "role": "miner",
-    "cloak": "russet"
+    "look": "shift_miner",
+    "role": "shift_miner",
+    "pose": "stand"
    },
    {
     "id": "f04_carter",
     "pos": [
-     62.75,
-     80.06
+     62.61,
+     78.51
     ],
     "face": [
-     60.27,
-     80.27
+     65.93,
+     80.84
     ],
-    "pose": "stand",
-    "role": "carter",
-    "cloak": "undyed"
+    "look": "meal_carter",
+    "role": "meal_carter",
+    "pose": "stand"
    },
    {
-    "id": "f05_wary_wife",
+    "id": "f05_sweeper",
     "pos": [
-     59.99,
-     84.8
+     60.2,
+     85.44
     ],
     "face": [
-     64.09,
-     81.26
+     63.38,
+     85.36
     ],
-    "pose": "stand",
-    "role": "townsfolk",
-    "cloak": "madder"
+    "look": "sweeper",
+    "role": "sweeper",
+    "pose": "stand"
    },
    {
-    "id": "f06_miner",
+    "id": "f06_off_shift",
     "pos": [
-     70.46,
-     86.78
+     70.95,
+     86.28
     ],
     "face": [
-     70.03,
-     89.47
+     73.92,
+     88.41
     ],
+    "look": "off_shift",
+    "role": "off_shift",
     "pose": "sit",
-    "role": "miner",
-    "cloak": "grey"
+    "on_settle": true,
+    "seat_top": 0.505
    },
    {
     "id": "f07_miner",
     "pos": [
-     72.79,
-     93.64
+     73.07,
+     99.44
     ],
     "face": [
      73.28,
      96.68
     ],
-    "pose": "stand",
-    "role": "miner",
-    "cloak": "russet"
+    "look": "cold_miner",
+    "role": "cold_miner",
+    "pose": "stand"
    },
    {
     "id": "f08_miner",
     "pos": [
-     76.4,
-     96.82
+     74.91,
+     99.01
     ],
     "face": [
      73.43,
-     96.82
+     96.54
     ],
+    "look": "fire_miner",
+    "role": "fire_miner",
     "pose": "sit",
-    "role": "miner",
-    "cloak": "undyed"
+    "on_settle": true,
+    "seat_top": 0.505
    },
    {
     "id": "f09_old_hewer",
     "pos": [
-     73.64,
-     99.86
+     70.63,
+     95.3
     ],
     "face": [
-     73.28,
-     97.24
+     73.35,
+     96.61
     ],
+    "look": "old_hewer",
+    "role": "old_hewer",
     "pose": "sit",
-    "role": "miner",
-    "cloak": "grey"
+    "on_settle": true,
+    "seat_top": 0.505
    },
    {
     "id": "f10_child",
     "pos": [
-     70.53,
-     97.03
+     71.34,
+     94.88
     ],
     "face": [
-     72.86,
-     97.1
+     73.57,
+     96.4
     ],
-    "pose": "stand",
+    "look": "sitting_child",
     "role": "child",
-    "cloak": "woad"
+    "pose": "sit",
+    "on_settle": true,
+    "seat_top": 0.505
    },
    {
     "id": "f11_oil_warden",
     "pos": [
-     79.79,
+     79.51,
      111.95
     ],
     "face": [
-     81.06,
-     106.72
+     81.77,
+     106.01
     ],
-    "pose": "stand",
-    "role": "gate_watch",
-    "cloak": "night"
+    "look": "oil_warden",
+    "role": "oil_warden",
+    "pose": "stand"
    },
    {
     "id": "f12_mourner",
     "pos": [
-     89.12,
+     89.41,
      100.64
     ],
     "face": [
-     89.69,
-     102.62
+     90.96,
+     102.48
     ],
-    "pose": "kneel",
-    "role": "townsfolk",
-    "cloak": "woad"
+    "look": "widow",
+    "role": "widow",
+    "pose": "kneel"
    },
    {
     "id": "f13_washer",
     "pos": [
-     83.18,
-     95.26
+     83.89,
+     95.83
     ],
     "face": [
-     86.72,
-     93.99
+     86.37,
+     93.64
     ],
-    "pose": "stand",
-    "role": "townsfolk",
-    "cloak": "madder"
+    "look": "washer",
+    "role": "washer",
+    "pose": "stand"
    },
    {
     "id": "f14_wheelwright",
     "pos": [
-     96.48,
-     114.21
+     99.52,
+     113.15
     ],
     "face": [
-     100.44,
-     109.12
+     101.14,
+     113.79
     ],
-    "pose": "stand",
-    "role": "miner",
-    "cloak": "undyed"
+    "look": "wheelwright",
+    "role": "wheelwright",
+    "pose": "stand"
    },
    {
-    "id": "f15_ore_dresser",
+    "id": "f15_ore_breaker",
     "pos": [
-     104.82,
-     120.01
+     106.24,
+     120.3
     ],
     "face": [
-     106.8,
-     120.01
+     107.3,
+     120.37
     ],
-    "pose": "kneel",
-    "role": "miner",
-    "cloak": "russet"
+    "look": "ore_breaker",
+    "role": "ore_breaker",
+    "pose": "kneel"
    },
    {
-    "id": "f16_ore_dresser",
+    "id": "f16_ore_sorter",
     "pos": [
-     109.77,
-     120.44
+     107.37,
+     121.85
     ],
     "face": [
-     107.79,
-     120.15
+     107.86,
+     120.51
     ],
-    "pose": "kneel",
-    "role": "miner",
-    "cloak": "grey"
+    "look": "ore_sorter",
+    "role": "ore_sorter",
+    "pose": "kneel"
    },
    {
     "id": "f17_windlass_hand",
     "pos": [
-     102.56,
-     133.02
+     102.93,
+     133.69
     ],
     "face": [
-     100.15,
-     132.88
+     102.06,
+     133.19
     ],
-    "pose": "stand",
-    "role": "miner",
-    "cloak": "undyed"
+    "look": "windlass_hand",
+    "role": "windlass_hand",
+    "pose": "stand"
    },
    {
     "id": "f18_adit_guard",
     "pos": [
-     105.95,
-     138.4
+     106.24,
+     138.68
     ],
     "face": [
      109.35,
      132.18
     ],
-    "pose": "stand",
-    "role": "gallowglass",
-    "cloak": "grey"
+    "look": "adit_guard",
+    "role": "adit_guard",
+    "pose": "stand"
+   },
+   {
+    "id": "f19_windlass_mate",
+    "pos": [
+     101.78,
+     135.68
+    ],
+    "face": [
+     100.92,
+     135.19
+    ],
+    "look": "windlass_mate",
+    "role": "windlass_mate",
+    "pose": "stand"
+   },
+   {
+    "id": "f20_buddler",
+    "pos": [
+     107.01,
+     126.87
+    ],
+    "face": [
+     105.88,
+     125.17
+    ],
+    "look": "buddler",
+    "role": "buddler",
+    "pose": "stand"
+   },
+   {
+    "id": "f21_tub_pusher",
+    "pos": [
+     110.94,
+     128.87
+    ],
+    "face": [
+     110.55,
+     127.58
+    ],
+    "look": "tub_pusher",
+    "role": "tub_pusher",
+    "pose": "stand"
+   },
+   {
+    "id": "f22_ore_carrier",
+    "pos": [
+     103.69,
+     120.01
+    ],
+    "face": [
+     106.24,
+     120.58
+    ],
+    "look": "ore_carrier",
+    "role": "ore_carrier",
+    "pose": "stand"
+   },
+   {
+    "id": "f23_oil_buyer",
+    "pos": [
+     86.01,
+     110.82
+    ],
+    "face": [
+     85.31,
+     109.55
+    ],
+    "look": "oil_buyer",
+    "role": "oil_buyer",
+    "pose": "stand"
+   },
+   {
+    "id": "f24_water_carrier",
+    "pos": [
+     74.13,
+     87.91
+    ],
+    "face": [
+     73.28,
+     85.36
+    ],
+    "look": "water_carrier",
+    "role": "water_carrier",
+    "pose": "stand"
+   },
+   {
+    "id": "f25_tub_boy",
+    "pos": [
+     113.73,
+     129.49
+    ],
+    "face": [
+     113.59,
+     126.52
+    ],
+    "look": "tub_boy",
+    "role": "child",
+    "pose": "stand"
    }
   ]
  },
@@ -1397,12 +1507,12 @@
    {
     "kind": "bench",
     "pos": [
-     70.81,
-     86.43
+     70.95,
+     86.28
     ],
     "face": [
-     66.57,
-     90.67
+     74.39,
+     91.2
     ],
     "size": 1.0
    },
@@ -1493,36 +1603,36 @@
    {
     "kind": "tool_rack",
     "pos": [
-     65.72,
-     93.35
+     64.37,
+     93.14
     ],
     "face": [
-     69.96,
-     89.11
+     68.62,
+     88.9
     ],
     "size": 1.0
    },
    {
     "kind": "bench",
     "pos": [
-     76.96,
-     96.54
+     74.91,
+     99.01
     ],
     "face": [
-     74.43,
-     101.97
+     71.82,
+     93.87
     ],
     "size": 1.0
    },
    {
     "kind": "bench",
     "pos": [
-     73.64,
-     100.57
+     70.95,
+     95.05
     ],
     "face": [
-     79.43,
-     102.12
+     75.98,
+     98.32
     ],
     "size": 1.0
    },
@@ -2203,6 +2313,11 @@
    125.1
   ],
   [
+   "ore_floor",
+   107.65,
+   123.97
+  ],
+  [
    "mine_door",
    105.1,
    136.42
@@ -2240,9 +2355,9 @@
    1.2
   ],
   [
-   70.81,
-   86.43,
-   0.6
+   70.95,
+   86.28,
+   0.9
   ],
   [
    56.6,
@@ -2265,14 +2380,24 @@
    0.7
   ],
   [
-   76.96,
-   96.54,
-   0.6
+   64.37,
+   93.14,
+   0.9
   ],
   [
-   73.64,
-   100.57,
-   0.6
+   74.91,
+   99.01,
+   0.9
+  ],
+  [
+   70.95,
+   95.05,
+   0.9
+  ],
+  [
+   78.09,
+   112.52,
+   1.0
   ],
   [
    84.6,
@@ -2315,6 +2440,16 @@
    0.8
   ],
   [
+   113.59,
+   132.74,
+   1.2
+  ],
+  [
+   113.59,
+   121.71,
+   0.8
+  ],
+  [
    95.49,
    127.08,
    1.0
@@ -2338,6 +2473,13 @@
    109.49,
    136.56,
    1.0
+  ]
+ ],
+ "keep_off": [
+  [
+   59.5,
+   68.75,
+   0.45
   ]
  ]
 }

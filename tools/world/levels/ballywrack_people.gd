@@ -147,9 +147,9 @@ func _hip_basket(c: Vector3) -> Array[Vector3]:
 	]
 
 
-## A creel of wet wrack on the back, its rope across the breast.
-func _back_creel(c: Vector3) -> Array[Vector3]:
-	_basket(c + Vector3(0, -0.36, 0.31), 0.2, 0.44, WRACK)
+## A creel on the back, of wet wrack unless told otherwise, its rope across the breast.
+func _back_creel(c: Vector3, load_col := WRACK) -> Array[Vector3]:
+	_basket(c + Vector3(0, -0.36, 0.31), 0.2, 0.44, load_col)
 	for side: float in [-1.0, 1.0]:
 		_limb(
 			[
