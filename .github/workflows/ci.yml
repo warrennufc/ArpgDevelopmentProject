@@ -32,6 +32,10 @@ jobs:
         run: python3 -m unittest tools/ci/test_security_scan.py
       - name: Scan every tracked file
         run: python3 tools/ci/security_scan.py
+      # A plain file that .gitattributes sends to Git LFS warns in every clone and shows
+      # as modified (#241). Fix: git add --renormalize <file>, then commit.
+      - name: Files that belong in Git LFS are stored there
+        run: git lfs fsck --pointers HEAD
 
   lint:
     name: Lint GDScript
