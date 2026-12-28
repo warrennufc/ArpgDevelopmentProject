@@ -82,6 +82,40 @@ static func closed_in_ground(zone: Node3D, map: RID, from: Vector3) -> Array[Vec
 	return out
 
 
+static func ground_inside_solids(zone: Node3D) -> Array[String]:
+	## Spots, half a metre apart, where the navmesh runs on inside something solid: a path
+	## there leads the hero into the stone, and whoever is put there may come out on the
+	## wrong side of it (#273). The thin edge walls don't count, nor does
+	## anything lower than 0.7 m, such as a bench. Wait two physics frames
+	## after loading the zone.
+	var nav := (zone.get_node("NavigationRegion3D") as NavigationRegion3D).navigation_mesh
+	var verts := nav.get_vertices()
+	var slim := CylinderShape3D.new()  # well inside the hero: a brush with a corner is no fault
+	slim.radius = 0.1
+	slim.height = 0.8
+	var look := PhysicsShapeQueryParameters3D.new()
+	look.shape = slim
+	var space := zone.get_world_3d().direct_space_state
+	var out: Array[String] = []
+	for i in range(nav.get_polygon_count()):
+		var poly := nav.get_polygon(i)
+		for k in range(1, poly.size() - 1):
+			var a := verts[poly[0]]
+			var b := verts[poly[k]]
+			var c := verts[poly[k + 1]]
+			var n := maxi(1, ceili(maxf(a.distance_to(b), a.distance_to(c)) / 0.5))
+			for u in range(n + 1):
+				for v in range(n + 1 - u):
+					var at := a + (b - a) * u / n + (c - a) * v / n
+					# From 0.7 m up: clear of a kerb, a step and the slope of the ground.
+					look.transform.origin = at + Vector3.UP * 1.1
+					for hit in space.intersect_shape(look, 4):
+						var solid := hit["collider"] as Node
+						if not solid.name in [&"Ground", &"PoolWalls"]:
+							out.append("%s in %s" % [at.snapped(Vector3.ONE * 0.1), solid.name])
+	return out
+
+
 static func hero_body(zone: Node3D) -> CharacterBody3D:
 	## A body the size of the hero, to walk about a zone in a test.
 	var capsule := CapsuleShape3D.new()

@@ -32,7 +32,7 @@ The Drowned Strand is where the game starts. The hero wakes beside the wreck of 
 | --- | --- | --- | --- | --- |
 | 1 | **Wreck strand** (entrance, player spawn) | 32 x 26 m | The hero starts at the castaway's camp beside the galley; the sea is behind | starting-wreck 01: galley, camp, cargo trail, reef |
 | 2 | **The strand** | 12-16 m wide | North along the surf; first fight: 4 Sluagh Wretches in the wreck debris (pack 1) | starting-wreck 01: basalt reef, strandline |
-| 3 | **Strand bight** | 26 x 24 m | 2 Shellback Crabs on the tideline (pack 2), then Wretches and Oarsmen where the strand turns inland (pack 3) | wrack heaps (Ballywrack's name) |
+| 3 | **Strand bight** | 26 x 24 m | 2 Shellback Crabs on the tideline (pack 2), then Wretches and Oarsmen where the strand turns inland (pack 3) | wrack heaps (Ballywrack's name); the bones of a stranded whale lie at the dune foot (PROPOSED for Story) |
 | 4 | **Slack way** | 6-8 m | Into the dunes; 3 Wretches hold the track to the weir (pack 4) | dunes pack |
 | 5 | **Fish weir** | **1.8 m catwalk, 8.5 m long** | The only crossing of the weir channel; a Grey Seal waits in its seal hole beside it (pack 5); 6 Wretches wait just beyond (pack 6) | living-sea 01/02: torn weir, ribs on the far bank |
 | 6 | **Dune hollow** | 26 x 20 m | Rare pack: Wretches and Oarsmen (pack 7). Half-buried boat ribs lie across the hollow as cover, and storm wrack chokes its mouth | dunes pack, living-sea ribs |
@@ -84,8 +84,9 @@ A dresser may also supply `water_shader()`.
 ## Known gaps (honest, PLACEHOLDER, issues #125 and #136)
 
 - **Shared systems** (World & Levels, issue #125): waypoint travel and saving, the pack spawner, zone loading and transitions. The markers are in place; the preview fills each pack with dark capsule stand-ins.
-- **Look** is still short of the concept packs' photoreal finish. The galley has no carved stem or rudder, the sail is a heightfield sheet rather than cloth, and props are modelled in code without painted textures. The upturned currach on the strand is a plain dark hull.
-- **Machair** floor is kept short and quiet so fights read; it still wants flowers and more species. Dark stand-in mobs merge with shadow until the real models arrive.
+- **Look** is still short of the concept packs' photoreal finish. The galley has no carved stem or rudder, the sail is a heightfield sheet rather than cloth, and props are modelled in code without painted textures.
+- **Machair** floor is kept short and quiet so fights read. It has daisies, silverweed and ragwort, but the plants are small and simple. Dark stand-in mobs merge with shadow until the real models arrive.
+- **Whale bones** on the strand bight are PROPOSED: Story has not confirmed them. They sit off the way and nothing depends on them.
 - **Basalt** columns share one mesh, so long runs still repeat (the stone is now the paler, lichened basalt used by all three Act 1 zones), and the sheer channel sides at the weir are rockier than the living-sea pack's sand banks.
 - **Ballywrack** shows only as a bawn wall, a gate and one cabin roof past the exit. The town is the next zone.
 - **No tide** yet (issue #47): the channels are fixed.

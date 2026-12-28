@@ -12,6 +12,10 @@ uniform float breakup_scale = 0.16;
 uniform float breakup_strength = 0.2;
 uniform vec3 wet_tint : source_color = vec3(0.72, 0.78, 0.86);
 uniform vec3 puddle_color : source_color = vec3(0.12, 0.125, 0.13);
+// Where bare sand meets turf or marram, how sharply the grass ends (0 = the soft blend
+// of the 1 m vertex colours; UV2.x = 1 keeps that blend), and the step in colour from the one to the other.
+uniform float sod_edge = 0.0;
+uniform vec3 sod_step = vec3(0.24, 0.215, 0.185);
 uniform vec3 sky_color : source_color = vec3(0.42, 0.47, 0.52);
 
 varying vec3 v_world;
@@ -26,6 +30,21 @@ void vertex() {
 void fragment() {
 	vec2 p = v_world.xz;
 	vec3 base = COLOR.rgb;
+	// Grass ends in tongues and tufts a hand across, never in a smear a metre wide.
+	if (sod_edge > 0.0) {
+		float bare = smoothstep(0.15, 0.36, dot(base, vec3(0.3, 0.55, 0.15)));
+		vec2 laid = vec2(dot(p, vec2(0.94, -0.34)) * 0.55, dot(p, vec2(0.34, 0.94)));
+		float torn = noise(p * 1.3 + 3.0) * 0.26 + noise(p * 4.3 + 19.0) * 0.26 + noise(laid * 11.0) * 0.26 + noise(laid * 27.0) * 0.22;
+		float into = bare - 0.1 - torn * 0.8;
+		float cut = smoothstep(-0.13, 0.13, into);
+		// Wet sand is dark too, and has no edge to cut.
+		float dry = sod_edge * smoothstep(0.55, 0.4, COLOR.a) * smoothstep(0.8, 0.94, normalize(v_up).y) * (1.0 - UV2.x);
+		// Nor has the brown stain the tide's wrack leaves: redder than any sod.
+		dry *= smoothstep(0.185, 0.155, (base.r - base.g) / max(dot(base, vec3(0.3, 0.55, 0.15)), 0.01));
+		base = max(base + (cut - bare) * sod_step * dry, base * 0.45);
+		// The sod stands a finger proud of the sand and shades its own edge.
+		base *= 1.0 - 0.2 * dry * smoothstep(0.09, 0.0, abs(into - 0.02)) * smoothstep(0.02, 0.2, bare) * smoothstep(1.0, 0.85, bare);
+	}
 	// Sand is redder than it is green; marram and turf are not.
 	float sand = smoothstep(0.0, 0.035, base.r - base.g);
 	float flat_ground = smoothstep(0.93, 0.985, normalize(v_up).y);

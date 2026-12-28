@@ -303,3 +303,19 @@ func test_no_water_lets_the_hero_in() -> void:
 	var holes := ZoneRoute.holes_in_the_rims(zone, map, layout)
 	assert_true(holes.is_empty(), "he can walk into the water at %s" % [holes])
 	zone.free()
+
+
+func test_nothing_traps_the_hero_underfoot() -> void:
+	var zone := _load_zone()
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	var map := zone.get_world_3d().navigation_map
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	for fault in await ZoneRoute.faults_underfoot(zone, map, layout):
+		assert_true(false, fault)
+	var pockets := ZoneRoute.closed_in_ground(zone, map, spawn)
+	assert_true(pockets.is_empty(), "no path leads to the ground at %s" % [pockets])
+	var inside := ZoneRoute.ground_inside_solids(zone)
+	assert_true(
+		inside.is_empty(), "%d spots inside solids: %s" % [inside.size(), inside.slice(0, 3)]
+	)
+	zone.free()
