@@ -141,7 +141,7 @@ jobs:
       # Only main saves: a pull request cannot change what others start from, and one
       # copy (about 360 MB before packing) stays well inside GitHub's 10 GB.
       - name: Save the imported files
-        if: github.ref == 'refs/heads/main' && steps.imported.outputs.cache-hit != 'true'
+        if: steps.imported.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
         with:
           path: .godot/imported
