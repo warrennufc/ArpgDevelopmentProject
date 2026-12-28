@@ -942,14 +942,15 @@ func _build_navigation() -> void:
 
 ## True where a landmark with a "block" radius, or a layout "obstacles" entry
 ## [x, y, r], stands on the floor (market cross, well, cart, crater crystals):
-## the navmesh leaves a hole there so mobs path round it.
+## the navmesh leaves a hole there so mobs path round it. "keep_off" does the same with
+## nothing standing there: a sharp corner of the edge wall that paths cut too close.
 func _blocked(x: float, y: float) -> bool:
 	for lm in z["landmarks"]:
 		if lm.has("block"):
 			var r := float(lm["block"]) + 0.25
 			if Vector2(x, y).distance_squared_to(Vector2(lm["pos"][0], lm["pos"][1])) < r * r:
 				return true
-	for o in z.get("obstacles", []):
+	for o in z.get("obstacles", []) + z.get("keep_off", []):
 		var r := float(o[2]) + 0.25
 		if Vector2(x, y).distance_squared_to(Vector2(o[0], o[1])) < r * r:
 			return true

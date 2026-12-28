@@ -11,6 +11,7 @@ extends "res://tools/world/levels/dress_barrow.gd"
 
 const MINE_KIT := preload("res://tools/world/levels/mine_kit.gd")
 const WORKS := preload("res://tools/world/levels/mine_works.gd")
+const ROCK := preload("res://tools/world/levels/mine_rock.gd")
 
 const TRODDEN := Color(0.15, 0.13, 0.115)
 const TRODDEN_PALE := Color(0.235, 0.205, 0.175)
@@ -35,6 +36,20 @@ func crystal_mat() -> Material:
 		m.shader = load("res://assets/shaders/world/dead_crystal.gdshader") as Shader
 		b.mats["dead_crystal"] = m
 	return b.mats["dead_crystal"]
+
+
+## The jointed granite of the walls.
+func wall_mat() -> Material:
+	if not b.mats.has("mine_rock"):
+		var m := ShaderMaterial.new()
+		m.resource_name = "mine_rock"
+		m.shader = load("res://assets/shaders/world/mine_rock.gdshader") as Shader
+		b.mats["mine_rock"] = m
+	return b.mats["mine_rock"]
+
+
+func _build_cave_walls(holder: Node) -> void:
+	ROCK.new(self).build(holder)
 
 
 func _cave_rock() -> Material:
@@ -90,7 +105,12 @@ func flag_color(k: int) -> Color:
 
 func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
 	b = builder
-	return Vector2(_trodden(x, y), 1.0 - smoothstep(0.75, 1.2, _in_clearing("the_heart", x, y)))
+	var heart := 1.0 - smoothstep(0.75, 1.2, _in_clearing("the_heart", x, y))
+	# Bare glass lies in sheets where the heart begins, but not across the way in: he
+	# is as dark as it is. There the ash starts at one stride.
+	heart = lerpf(heart, roundf(heart), _feet(x, y))
+	# In the heart only his own line counts as trodden: the splits close under it.
+	return Vector2(lerpf(_trodden(x, y), _feet(x, y), heart), heart)
 
 
 func terrain_color(builder: Object, x: int, y: int) -> Color:
@@ -278,8 +298,34 @@ func _build_snowfall(_holder: Node) -> void:
 	pass  # under the mountain; the sky shaft's own flakes are below
 
 
+func _daylight_shape(kind: String, i: int) -> Texture2D:
+	## Cracks in this mountain are long: daylight falls in a band, broken where the
+	## rock pinches it, and dies away softly on every side.
+	if kind != "crack":
+		return super._daylight_shape(kind, i)
+	var n := 192
+	var img := Image.create_empty(n, n, false, Image.FORMAT_RGB8)
+	for py in range(n):
+		for px in range(n):
+			var u := Vector2(px + 0.5, py + 0.5) / n * 2.0 - Vector2.ONE
+			var along := u.y
+			var bend := 0.22 * sin(along * 2.6 + i * 1.7)
+			bend += 0.3 * b.noise.get_noise_2d(along * 14.0 + i * 50.0, 5.0)
+			var wide: float = 0.34 + 0.4 * b.noise.get_noise_2d(along * 22.0 + i * 90.0, 40.0)
+			var off := absf(u.x - bend) / maxf(wide, 0.05)
+			var v := pow(1.0 - smoothstep(0.0, 1.0, off), 1.3)
+			v *= 1.0 - smoothstep(0.35, 0.95, u.length())
+			img.set_pixel(px, py, Color(v, v, v))
+	return b.save_res(ImageTexture.create_from_image(img), "daylight_shape_%d" % i)
+
+
 func build_atmosphere(builder: Object, holder: Node) -> void:
 	super.build_atmosphere(builder, holder)
+	# The one shaft of day over Fergal's floor hangs in his ash, as in the concept.
+	var shaft_air := (holder.get_node("Beam00") as FogVolume).material.duplicate() as FogMaterial
+	shaft_air.density = 0.085
+	b.save_res(shaft_air, "heart_beam_material")
+	(holder.get_node("Beam00") as FogVolume).material = shaft_air
 	var shaft: Array = b.call("_clearing", "sky_landing")["center"]
 	var foot := w3(shaft[0], shaft[1], float(b.h_at(shaft[0], shaft[1])))
 	_soft(
@@ -301,8 +347,8 @@ func build_atmosphere(builder: Object, holder: Node) -> void:
 		"HeartAsh",
 		w3(hc[0], hc[1], float(b.h_at(hc[0], hc[1])) + 2.5),
 		Vector3(heart["radii"][0], 2.5, heart["radii"][1]),
-		260,
-		Color(0.6, 0.62, 0.72),
+		170,
+		Color(0.34, 0.35, 0.4),
 		0.6,
 		9.0,
 		Vector3(0.1, -0.22, 0.06),
