@@ -8,6 +8,8 @@ const CITY := preload("res://tools/world/levels/dress_city.gd")
 const FIRE := preload("res://tools/world/levels/city_fire.gd")
 ## The feet are read a metre apart here, so a small lamp's halo may measure a little over.
 const SLACK := 1.5
+## A brazier may burn right in the middle of a fight, and its own small halo with it.
+const FIGHT_SLACK := 1.7
 const ZONES: Array[String] = ["rathsolas", "solasi_quarter", "queens_rath", "hospice_last_lantern"]
 
 
@@ -15,6 +17,7 @@ const ZONES: Array[String] = ["rathsolas", "solasi_quarter", "queens_rath", "hos
 class FlatBuilder:
 	var z := {"packs": [], "city": {}}
 	var sd_walk := PackedFloat32Array([0.0])
+	var sd_pool := PackedFloat32Array([1.0])
 	var noise := FastNoiseLite.new()
 	var noise2 := FastNoiseLite.new()
 	var bx0 := 0
@@ -24,6 +27,12 @@ class FlatBuilder:
 
 	func idx(_x: int, _y: int) -> int:
 		return 0
+
+	func h_at(_x: float, _y: float) -> float:
+		return 0.0
+
+	func field_at(field: Variant, x: float, y: float) -> float:
+		return lerp_field(field, x, y)
 
 	func lerp_field(field: Variant, _x: float, y: float) -> float:
 		return absf(y) - 5.0 if field == sd_walk else 100.0
@@ -50,6 +59,45 @@ func test_no_halo_greys_the_hero_on_the_way_through() -> void:
 			)
 		assert_true(halos > 10, "%s: its halos were found" % id)
 		zone.free()
+
+
+func test_no_halo_greys_a_fight() -> void:
+	## The packs stand on both arms of a fork, and only one arm is the shortest way.
+	for id in ZONES:
+		var zone: Node3D = load("res://scenes/zones/act4/%s.tscn" % id).instantiate()
+		var fights := _fights(zone)
+		for n in zone.find_children("Halo_*", "MeshInstance3D", true, false):
+			var halo := n as MeshInstance3D
+			var quad := halo.mesh as QuadMesh
+			var strength: float = (quad.material as ShaderMaterial).get_shader_parameter("strength")
+			for pack: String in fights:
+				var most := (
+					strength * _falloff(fights[pack] + Vector3.UP, halo.position, quad.size.x)
+				)
+				assert_true(
+					most <= FIRE.HAZE_ON_HIM * FIGHT_SLACK,
+					"%s: %s lays %.3f on %s" % [id, n.name, most, pack]
+				)
+		zone.free()
+
+
+func test_the_big_fires_burn_behind_the_fights() -> void:
+	## A burning house right before a pack turned the mobs orange on orange (#313).
+	for id in ZONES:
+		var path := "res://data/world/levels/act4/%s.json" % id
+		var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		for l: Dictionary in layout["lights"]:
+			if not String(l["why"]).begins_with("house fire"):
+				continue
+			for pack: Dictionary in layout["packs"]:
+				var off := Vector2(l["pos"][0], l["pos"][1])
+				off -= Vector2(pack["pos"][0], pack["pos"][1])
+				var nearer := (off.x - off.y) * 0.7071
+				var aside := absf(off.x + off.y) * 0.7071
+				assert_true(
+					nearer < 2.0 or nearer > 10.0 or aside > 5.0,
+					"%s: %s burns before %s" % [id, l["why"], pack["id"]]
+				)
 
 
 func test_no_smoke_glows_in_front_of_him() -> void:
@@ -111,6 +159,21 @@ func test_cleared_ground_moves_no_stone_elsewhere() -> void:
 	assert_true(kept != dresser._stones_at(Vector2(11, 10)), "stones inside go nowhere")
 
 
+func test_a_fallen_beam_lies_on_the_ground_beside_the_way() -> void:
+	## They used to stand up at a slant with nothing under them, or lie under his feet.
+	var dresser: RefCounted = _dresser({})
+	for k in range(24):
+		var along := Vector2.from_angle(TAU * k / 24.0) * 3.0
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		dresser._fallen_beam(st, Vector2(0, 5.8), along, 0.36)
+		var points: PackedVector3Array = st.commit_to_arrays()[Mesh.ARRAY_VERTEX]
+		assert_true(points.size() > 0, "a beam always finds room on the open side")
+		for at in points:
+			assert_true(at.y < 0.7, "nothing of it stands up, %.2f" % at.y)
+			assert_true(-at.z > 4.9, "it keeps off the street, %.2f" % -at.z)
+
+
 func _dresser(city: Dictionary) -> RefCounted:
 	var dresser: RefCounted = CITY.new()
 	var builder := FlatBuilder.new()
@@ -119,6 +182,14 @@ func _dresser(city: Dictionary) -> RefCounted:
 	dresser.set("b", builder)
 	dresser.set("city", city)
 	return dresser
+
+
+## Where each pack stands, by its name.
+func _fights(zone: Node3D) -> Dictionary:
+	var out := {}
+	for marker in zone.get_node("Markers/Packs").get_children():
+		out[String(marker.name)] = (marker as Node3D).position
+	return out
 
 
 ## Points along the layout's walked lines, on the ground, a metre apart.
