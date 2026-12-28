@@ -75,9 +75,12 @@ The hero file reaches both build scripts as `EMBER_HERO`. Its main keys:
   `hair_col` and `melanin` colour only the old Cycles mock-ups (`heroes/mockup_render.py`). Judge hair in the
   game's own light as well as a neutral one: grey that looked right up close went black under the dusk key.
 
-The finished heroes are `export/emberfall_soldier_merged.glb` (104k triangles) and
+The finished heroes are `export/emberfall_soldier_merged.glb` (106k triangles) and
 `export/emberfall_shieldmaiden_merged.glb` (109k). **The soldier is the hero in the game**:
-`assets/models/soldier/soldier.glb` is a copy of his export, and a test fails if the two differ. PLACEHOLDER
+`assets/models/soldier/soldier.glb` is a copy of his export, and a test fails if the two differ. **After copying
+him, run `python docs/art/blender/unpack_textures.py assets/models/soldier/soldier.glb`**, then the import, and commit
+the pictures too: the game draws the ones beside the model, and Godot never replaces them by itself. Judge the
+result from `res://assets/`, not from the export, which carries its own pictures. PLACEHOLDER
 (#249): the shieldmaiden is not in the game until the clips fit her skeleton.
 
 ### Last step: no skin or lining through the shirt
@@ -98,8 +101,27 @@ still counts is mostly skin that is meant to show, at the cuffs; whole arms have
 ones did (6.2 a pose). It leaves the open collar and the arm inside the sleeve's mouth alone: a hole there would show.
 
 It also closes thin dark slits in the shirt. The cloth is thick, and where it folds the lining cuts out through
-the outside. Round the shoulders the lining that ever does that goes too (405 triangles). PLACEHOLDER (#101): a
-small dark gap low in the armpit, and slits in the shirt's back and the trousers in Leap, Blink and hard runs.
+the outside. On the trunk and shoulders the lining that ever does that goes too (404 triangles).
+
+### Torn cloth
+
+- **`rip` cuts torn edges, `tear` drops faces.** `tear` works on the thin cloth before the drape and is fine for a
+  collar, but it can only remove whole squares, which left hems with square teeth, and the smoothing after it
+  rounded the sleeves and trouser legs off to clean tubes. `rip` runs last, makes the cloth fine near the edge
+  and cuts through the faces along one worn line, with narrow rips every 4 to 12 cm. `thin_edges` tapers the
+  cloth there.
+- **The shirt's loose tail is its own piece, but must not look like one** (`sew` in `retarget_kit.py`). Its top
+  lies flush with the outside of the shirt, and the shirt ends just under it. It used to stand 2 cm proud all
+  round, like a short skirt with a belt.
+- **The tail goes with the thighs in front and swings behind** (`LIES_ON_LEGS` in `cloth_bones.py`), and is slit at
+  both hips and in front. Held by the cloth chains, the thighs came through it; without the front slit it
+  stretched from one thigh to the other.
+- **`even_trunk` eases the shirt once it is thinned** (`game_ready.py`): a dent across one long triangle baked as a
+  dark smudge with straight edges. The lining is drawn in behind it, or a full chest shows it through. Don't lift faint shade in the bake instead; that washes the dirt out of the cloth.
+- **The tail hides nothing** (`SWINGS` and `LINED` in `game_ready.py`): the cloth under it and its own inside stay.
+- PLACEHOLDER (#101), close up only: small angular gaps under the sleeve's mouth when an arm is raised, and in a deep
+  bend the front of the tail stands up at the hip like a stiff fold. The trousers' lining is not checked, so thin
+  slits may still open there in the hardest runs.
 
 ### Close up: what keeps the hero from looking like plastic
 

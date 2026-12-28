@@ -286,6 +286,125 @@ def tear(bm, depth, holes=0.0, seed=0, band=(-9.0, 9.0), rip=1.0):
             bmesh.ops.delete(bm, geom=isl, context="FACES")
 
 
+def reach_from_edge(bm, where, limit):
+    """For each vertex up to LIMIT m from the open edges WHERE(co) picks: how far it is, along the cloth,
+    and which vertex of the edge it hangs from."""
+    import heapq
+
+    found = {v: (0.0, v) for v in bm.verts if v.is_boundary and where(v.co)}
+    heap = [(0.0, n, v) for n, v in enumerate(found)]
+    count = len(heap)
+    while heap:
+        d, _, v = heapq.heappop(heap)
+        if d > found[v][0] or d > limit:
+            continue
+        for e in v.link_edges:
+            w = e.other_vert(v)
+            away = d + e.calc_length()
+            if w not in found or away < found[w][0]:
+                found[w] = (away, found[v][1])
+                count += 1
+                heapq.heappush(heap, (away, count, w))
+    return found
+
+
+def along_edge(verts):
+    """How far along its hem each of these edge vertices is, in m; a new hem starts a metre further on."""
+    left, at, start = dict.fromkeys(verts), {}, 0.0
+    while left:
+        v = next(iter(left))
+        s = start
+        while v is not None:
+            del left[v]
+            at[v] = s
+            step = next((e for e in v.link_edges if e.is_boundary and e.other_vert(v) in left), None)
+            if step:
+                s += step.calc_length()
+            v = step.other_vert(v) if step else None
+        start = s + 1.0
+    return at
+
+
+def rip(bm, depth, seed=0, where=lambda co: True, rips=1.0, slit=None, cell=0.004):
+    """Ragged cloth: cut the open edges WHERE(co) picks back along one uneven torn line. The cut runs
+    through the faces, so shreds taper to points; tear() drops whole faces, which left square teeth.
+    DEPTH m is the usual loss, RIPS scales the narrow rips that run further up the cloth, SLIT(co) is an
+    extra cut (negative = gone) and CELL m how fine the cloth is made along the edge first."""
+    from mathutils import noise
+
+    rng = random.Random(seed)
+    off = Vector((seed * 3.7, seed * 1.3, seed * 2.1))
+    limit = depth * 3.5
+    for _ in range(4):
+        near = reach_from_edge(bm, where, limit)
+        coarse = [e for e in bm.edges if e.calc_length() > cell and any(v in near for v in e.verts)]
+        if not coarse:
+            break
+        bmesh.ops.subdivide_edges(bm, edges=coarse, cuts=1, use_grid_fill=True)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    near = reach_from_edge(bm, where, limit)
+    along = along_edge([v for v, (d, _) in near.items() if d == 0.0])
+    cuts, s = [], 0.02
+    while s < max(along.values()):  # a rip every 4 to 12 cm: place, half width, how far up
+        cuts.append((s, rng.uniform(0.003, 0.008), depth * rips * rng.uniform(0.7, 2.4)))
+        s += rng.uniform(0.04, 0.12)
+
+    def loss(co, s):
+        wear = 0.5 + 0.45 * noise.noise(co * 16 + off) + 0.3 * noise.noise(co * 55 + off)
+        thread = 0.16 * noise.noise(Vector((s * 210, seed, 0.0)))
+        deep = max(up * (1.0 - abs(s - at) / half) for at, half, up in cuts)
+        return depth * max(0.12, wear + thread) + max(0.0, deep)
+
+    left = {}
+    for v in bm.verts:
+        left[v] = near[v][0] - loss(v.co, along[near[v][1]]) if v in near else depth
+        if slit:
+            left[v] = min(left[v], slit(v.co))
+        if abs(left[v]) < 1e-5:
+            left[v] = 1e-5
+    cut = []
+    for e in [e for e in bm.edges if left[e.verts[0]] * left[e.verts[1]] < 0]:
+        a, b = e.verts
+        _, v = bmesh.utils.edge_split(e, a, min(0.92, max(0.08, left[a] / (left[a] - left[b]))))
+        left[v] = 0.0
+        cut.append(v)
+    bmesh.ops.connect_verts(bm, verts=cut)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if min(left[v] for v in f.verts) < 0], context="FACES")
+    # drop crumbs: scraps the rips cut loose
+    todo, scraps = set(bm.faces), []
+    whole = len(todo)
+    while todo:
+        piece, stack = [], [todo.pop()]
+        while stack:
+            f = stack.pop()
+            piece.append(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g in todo:
+                        todo.discard(g)
+                        stack.append(g)
+        if len(piece) < whole * 0.05:
+            scraps += piece
+    bmesh.ops.delete(bm, geom=scraps, context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=2e-4)
+
+
+def thin_edges(ob, solid, where=lambda co: True, over=0.014, least=0.3):
+    """Worn cloth is thinnest where it frays: SOLID, a Solidify modifier, tapers to LEAST of its
+    thickness over the last OVER m before the open edges WHERE(co) picks."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    near = {v.index: d for v, (d, _) in reach_from_edge(bm, where, over).items() if d < over}
+    bm.free()
+    g = ob.vertex_groups.new(name="thick")
+    g.add(range(len(ob.data.vertices)), 1.0, "REPLACE")
+    for i, d in near.items():
+        g.add([i], d / over, "REPLACE")
+    solid.vertex_group = "thick"
+    solid.thickness_vertex_group = least
+
+
 def wrinkles(ob, strength, scale, name="wrinkle", depth=3, stretch=(1.0, 1.0, 1.0)):
     """Cloth/leather creases: a soft noise displacement along the normals. STRETCH > 1 on an axis
     draws the noise out along it, so hanging cloth gets long drape folds instead of blobs."""
@@ -358,7 +477,7 @@ def drape(ob, pin, frames=48, stiff=12.0, bend=0.4, slack=0.09):
 
 
 def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0, fill=0.0, rag=None,
-          dense=0, wrinkle=None, hem=0.0, pin=None):
+          dense=0, wrinkle=None, hem=0.0, pin=None, ragged=None):
     """Clone the body surface for keep_bones, trim with planes, push out, thicken."""
     me = BODY.data.copy()
     ob = bpy.data.objects.new(name, me)
@@ -418,11 +537,20 @@ def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0, fill=
         drape(ob, pin)
         if HERO:  # the tightest creases fold over themselves and open as pale slits when the body bends
             so = ob.modifiers.new("ease", "SMOOTH")
-            so.factor, so.iterations = 0.5, 5
+            so.factor, so.iterations = 0.5, 12
+    if ragged:  # (depth, seed, where): torn last, or the smoothing above rounds the shreds off again
+        apply_all(ob)
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        rip(bm, *ragged)
+        bm.to_mesh(me)
+        bm.free()
     s = ob.modifiers.new("thick", "SOLIDIFY")
     s.thickness = thick
     s.offset = 1.0
     s.use_rim = True
+    if ragged:
+        thin_edges(ob, s, ragged[2])
     if fill:  # footwear: voxel-fill the gaps between toes, then soften (a boot is one shape)
         rm = ob.modifiers.new("fill", "REMESH")
         rm.mode = "VOXEL"
@@ -439,6 +567,8 @@ def shell(name, keep_bones, cuts, offset, thick, material, sub=0, relax=0, fill=
         bv.limit_method = "ANGLE"
         bv.angle_limit = math.radians(50)
     apply_all(ob)
+    if ragged:
+        ob.vertex_groups.remove(ob.vertex_groups["thick"])
     finish(ob, material)
     if fill:
         rig_by_transfer(ob)
@@ -1009,27 +1139,40 @@ def kit_castaway():
     M["oldleather"] = mat("OldLeather", (0.055, 0.04, 0.03), 0.8, 0.0, ("noise", 50, 0.3))
     shirt_bones = TORSO_ALL
     # sleeves torn off at different lengths, untucked hem over the hips, open neck
-    sleeves = [c for c in arm_cut(0.38) if c[2] is ARM_L] + [c for c in arm_cut(0.27) if c[2] is ARM_R]
+    sleeves = [c for c in arm_cut(0.37) if c[2] is ARM_L] + [c for c in arm_cut(0.31) if c[2] is ARM_R]
     shirt = shell("Chest_Shirt", shirt_bones, sleeves + [((0, 0, 1.585), (0, 0, 1), ALL),
                   ((0, 0, 0.97), (0, 0, -1), ALL)], 0.018, 0.005, M["sailcloth"], relax=90,
-                  rag=(0.03, 0.0, 1, (1.1, 9.0)), dense=1, wrinkle=(0.006, 0.035), hem=0.0018,
-                  pin=lambda c: c.z > FIT.z(1.45) and abs(c.x) < FIT.x(0.2))
+                  rag=(0.03, 0.0, 1, (1.48, 9.0)), dense=1, wrinkle=(0.006, 0.035),
+                  pin=lambda c: c.z > FIT.z(1.45) and abs(c.x) < FIT.x(0.2),
+                  ragged=(0.012, 5, lambda c: abs(c.x) > FIT.x(0.2) and c.z > FIT.z(1.1)))
     neck = FIT.z(1.5)
     open_collar(shirt, neck)
     P.append(shirt)
     # untucked shirt tail hanging loose over the waistband, hem torn (swings on the Skirt chains)
-    tail = lathe("Chest_ShirtTail", [(1.04, 0.19), (1.0, 0.2), (0.96, 0.212), (0.92, 0.22), (0.88, 0.228),
-                                     (0.84, 0.233), (0.8, 0.238)], seg=120, sy=0.74, folds=0.011)
-    drop_faces(tail, lambda c: abs(c.x) > 0.19 and c.z < 0.9)  # side splits
+    rings = [(1.04, 0.19), (1.0, 0.2), (0.96, 0.208), (0.92, 0.214), (0.88, 0.219), (0.84, 0.223), (0.8, 0.227)]
+    rings = [(z0 + (z1 - z0) * k / 3, r0 + (r1 - r0) * k / 3)
+             for (z0, r0), (z1, r1) in zip(rings, rings[1:]) for k in range(3)] + rings[-1:]
+    tail = lathe("Chest_ShirtTail", rings, seg=120, sy=0.74, folds=0.011)
+
+    def slits(co):  # open at the hips and in front for the stride, each wider toward the hem
+        wave = 0.004 * math.sin(co.z * 170)
+        if abs(co.x) > 0.1:
+            lean = 0.008 * math.sin(co.z * 70) + (0.015 if co.x > 0 else -0.02)
+            return abs(co.y - lean) - ((0.93 if co.x > 0 else 0.9) - co.z) * 0.45
+        # each thigh lifts its own half of the front: whole, the cloth stretched from one to the other
+        return abs(co.x - 0.004 - wave) - (0.945 - co.z) * 0.2 if co.y < 0 else 1.0
+
     bm = bmesh.new()
     bm.from_mesh(tail.data)
-    for _ in range(2):
-        bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1, use_grid_fill=True)
-    tear(bm, 0.035, 0.0, 4, (-9.0, 0.9))  # ragged, uneven hem
+    rip(bm, 0.02, 4, lambda c: c.z < 0.9, slit=slits)
     bm.to_mesh(tail.data)
     bm.free()
     wrinkles(tail, 0.02, 0.05, "folds", 2, (1.0, 1.0, 6.0))
-    thicken(tail, 0.005, sub=0)
+    solid = tail.modifiers.new("thick", "SOLIDIFY")
+    solid.thickness, solid.offset = 0.005, 0
+    thin_edges(tail, solid, lambda c: c.z < 1.0)
+    apply_all(tail)
+    tail.vertex_groups.remove(tail.vertex_groups["thick"])
     finish(tail, M["sailcloth"])
     rig_by_transfer(tail)
     P.append(tail)
@@ -1038,7 +1181,7 @@ def kit_castaway():
     breeches = shell("Legs_Breeches", LEGS, [(FIT.p(p), n, r) for p, n, r in legs], 0.009, 0.005, M["breeches"],
                      relax=30, rag=(0.035, 0.0, 2, (-9.0, 0.8), 0.35), dense=1, wrinkle=(0.006, 0.03),
                      pin=lambda c: c.z > FIT.z(0.86),
-                     hem=0.0018)
+                     ragged=(0.016, 6, lambda c: c.z < FIT.z(0.7)))
     P.append(breeches)
     boots = shell("Feet_Boots", FEET, leg_cut(0.27, keep_lower=True), 0.013, 0.011, M["oldleather"],
                   relax=20, fill=0.006, rag=(0.025, 0.0, 3), dense=1, wrinkle=(0.008, 0.018))
