@@ -109,8 +109,8 @@ func tick(delta: float) -> void:
 	_write_mesh()
 
 
-## Extra effort from an action, e.g. 0.06 per swing, 0.08 per dodge.
-## PLACEHOLDER: nothing calls this yet; swings and dodges hook in with issue #98.
+## Extra effort from an action. Each attack and dodge has its own in its data
+## (AttackData.exertion, DodgeData.exertion).
 func add_exertion(amount: float) -> void:
 	cycle.add_burst(amount)
 
