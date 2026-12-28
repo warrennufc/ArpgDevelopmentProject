@@ -125,7 +125,46 @@ M = {
     "bronze": mat("Bronze", (0.2, 0.14, 0.075), 0.6, 1.0),
     "ember": mat("Ember", (1.0, 0.45, 0.12), 0.3, 0.0, None, ((1.0, 0.115, 0.015), 40)),
     # ^ glow redder than the target orange: Filmic lifts green, so (1, 0.42, 0.1) came out yellow (#71)
+    "ember_stone": mat("EmberStone", (0.05, 0.02, 0.012), 0.3, 0.0, None, ((1.0, 0.115, 0.015), 1.0)),
 }
+
+
+def light_from_within(m, centre, half):
+    """The ember as a coal, not a lamp: hottest in the heart, deep red at the rim, with cooler crust between
+    glowing cracks. CENTRE and HALF (world) place the stone. The glow stays at or below 1, because
+    bake_kit.py cuts brighter ones flat; the glb's own strength lifts it."""
+    nt = m.node_tree
+    p = nt.nodes["Principled BSDF"]
+
+    def math_node(op, a, b=0.0):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = op
+        n.use_clamp = True
+        for socket, value in zip(n.inputs, (a, b)):
+            if isinstance(value, float):
+                socket.default_value = value
+            else:
+                nt.links.new(value, socket)
+        return n.outputs[0]
+
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    place = nt.nodes.new("ShaderNodeMapping")  # the stone's own frame: 0 in the middle, 1 at the rim
+    place.vector_type = "TEXTURE"
+    place.inputs["Location"].default_value = centre
+    place.inputs["Scale"].default_value = (half[0], 1000.0, half[2])  # seen from the front
+    nt.links.new(geo.outputs["Position"], place.inputs["Vector"])
+    out = nt.nodes.new("ShaderNodeVectorMath")
+    out.operation = "LENGTH"
+    nt.links.new(place.outputs["Vector"], out.inputs[0])
+    cells = nt.nodes.new("ShaderNodeTexVoronoi")
+    cells.feature = "DISTANCE_TO_EDGE"
+    cells.inputs["Scale"].default_value = 1.9
+    nt.links.new(place.outputs["Vector"], cells.inputs["Vector"])
+    crack = math_node("SUBTRACT", 1.0, math_node("MULTIPLY", cells.outputs["Distance"], 3.2))
+    heart = math_node("SUBTRACT", 1.0, math_node("POWER", out.outputs["Value"], 2.2))
+    glow = math_node("ADD", math_node("MULTIPLY", heart, 0.75), math_node("MULTIPLY", crack, 0.45))
+    glow = math_node("ADD", math_node("MULTIPLY", glow, math_node("ADD", heart, 0.35)), 0.06)
+    nt.links.new(glow, p.inputs["Emission Strength"])
 
 
 # ---------------------------------------------------------------- helpers
@@ -724,12 +763,23 @@ def add_ember(chest_ob, z=1.39):
     out = []
     hit, loc, _, _ = chest_ob.ray_cast(Vector((0, -1.0, FIT.z(z))), Vector((0, 1, 0)))
     loc = loc if hit else Vector((0, -0.2, z))
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.022, location=loc + Vector((0, -0.004, 0)))
+    middle = loc + Vector((0, -0.004, 0))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1.0, location=middle,
+                                         rotation=(math.pi / 2, 0, 0))
     e = bpy.context.object
     e.name = "Chest_Ember"
-    e.scale = (1, 0.55, 1.3)
-    bpy.ops.object.transform_apply(scale=True)
-    finish(e, M["ember"], smooth=False)
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+    half = (0.024, 0.0125, 0.0275)  # fills the setting: the old one left a dark gap either side
+    e.scale = half
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    bm = bmesh.new()
+    bm.from_mesh(e.data)
+    behind = [v for v in bm.verts if v.co.y > 0.001]  # inside the shirt, never seen
+    bmesh.ops.delete(bm, geom=behind, context="VERTS")
+    bm.to_mesh(e.data)
+    bm.free()
+    finish(e, M["ember_stone"])
+    light_from_within(M["ember_stone"], middle, half)
     rig_by_transfer(e)
     out.append(e)
     bpy.ops.mesh.primitive_torus_add(major_radius=0.03, minor_radius=0.006, location=loc + Vector((0, -0.002, 0)),

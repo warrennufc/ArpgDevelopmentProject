@@ -3,7 +3,7 @@
 The act's town: pilgrims camped in the court of a ruined hospital inside the rath's broken inner gate, round a stone lantern whose light never went out. The hero climbs a candle-lit road out of the star-glass crater, comes in through the gate, and finds the first friendly faces in Rathsolas. It is a hub, not a combat zone (README, "Towns").
 
 - Layout data: [`data/world/levels/act4/hospice_last_lantern.json`](../../../../../data/world/levels/act4/hospice_last_lantern.json)
-- Scene: `scenes/zones/act4/hospice_last_lantern.tscn`, built by `tools/world/levels/build_zone.gd` with `dress_hospice.gd` (+ `hospice_buildings.gd`, `hospice_camp.gd`, `hospice_light.gd`, `hospice_folk.gd`), on top of the Act 4 city dresser
+- Scene: `scenes/zones/act4/hospice_last_lantern.tscn`, built by `tools/world/levels/build_zone.gd` with `dress_hospice.gd` (+ `hospice_buildings.gd`, `hospice_camp.gd`, `hospice_light.gd`, `hospice_folk.gd`, `hospice_people.gd`, `hospice_canvas.gd`, `hospice_stone.gd`, `hospice_yard.gd`), on top of the Act 4 city dresser
 - Shared contract: [../../README.md](../../README.md)
 - Smoke test: `tests/unit/test_zone_hospice_last_lantern.gd`
 - PLACEHOLDER gaps: issue #171 (this town), #125 (shared waypoint and zone loading)
@@ -40,6 +40,13 @@ The act's town: pilgrims camped in the court of a ruined hospital inside the rat
 7. **The kitchen yard.** A cold bread oven and cauldron, the unlit beacon pile, the camp's outer tents in the footings of an older ward.
 8. **The Dusk Gate** (3.4 m). A barricaded arch with two watch lanterns and cold star-glass light beyond.
 
+## People and camp
+
+- **People** (`hospice_people.gd`): each one is a posed body with a face, hands, layered late-medieval Irish dress (léine, brat, cotte, hood, coif, veil, aketon) and something to do. `look` in the layout picks the dress from the `LOOKS` table in `hospice_folk.gd`; `mantle` overrides its cloth. They cast their shadow from a coarse copy, which keeps the court inside its draw load. PLACEHOLDER: they are still, they do not move or speak (issue #171).
+- **Camp** (`hospice_canvas.gd`, `hospice_yard.gd`): sagging ridge tents and round pavilions, a pack pony, a hound, washing, firewood, casks, a trestle table and sleepers.
+- **Stone** (`hospice_stone.gd`): the Lantern's worn steps and clustered shaft with candle wax on them, and the waypoint, a gabled pillar with an ember behind bars (PLACEHOLDER, issue #125).
+- Everything solid has a hole in the walking map, so a click behind a tent walks round it. Keep props off the line between the Lantern keeper, the well and the hearth: a cask there sends the way through round the wrong side of the Lantern.
+
 ## Town growth
 
 Four pitches are built cold and dark: the kitchen (cook, food buffs), the lamp bench (lamp-maker, light radius), the physic beds (herbalist, life regeneration) and the beacon pile (fire-keeper, campfires). Each `Markers/Services` marker carries `open = false` and `unlocked_by`. How a rescue happens and how the pitch lights up is for Story and Design (issue #171).
@@ -50,7 +57,7 @@ Rathsolas now ends in the star-glass crater inside the city, so "the broken gate
 
 ## Lighting and weather
 
-Last blue dusk with thin fog (climate `ruined_city`). Every lamp names its source: the Lantern (one large shadowed light at 5.4 m), the candles on its steps, the hall and chapel windows, the forge, two hearths, eleven lantern posts, two watch lanterns. At most six cast shadows. The court is drained, so only small pools lie before the posts and hearths, and they mirror them ([wet streets](../rathsolas/plan.md#wet-streets-all-four-act-4-zones)). Outside the precinct nothing burns, so the court is the one warm place on screen. Cold light comes only from star-glass.
+Last blue dusk with thin fog (climate `ruined_city`). Every lamp names its source: the Lantern (one large shadowed light at 5.4 m), the candles on its steps, the hall and chapel windows, the forge, two hearths, eleven lantern posts, two watch lanterns. At most six cast shadows. The court is drained, so only small pools lie before the posts and hearths, and they mirror them ([wet streets](../rathsolas/plan.md#wet-streets-all-four-act-4-zones)). The way through and the way to each keeper are worn pale, and the hero is measured every 10 m of them and before each open keeper ([hero_contrast.json](hero_contrast.json), issue #214). Outside the precinct nothing burns, so the court is the one warm place on screen. Cold light comes only from star-glass.
 
 ## Camera rule
 
@@ -58,4 +65,4 @@ The camera looks north-west, so the chapel, the infirmary, the gate drum and the
 
 ## Performance
 
-Off-screen chunks and lamps are culled, foliage is MultiMesh. Heaviest view measured: 0.92 M triangles (`lantern_court`); most draw calls 552, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #171).
+Off-screen chunks and lamps are culled, foliage is MultiMesh. Heaviest view measured: 0.91 M triangles (`lantern_court`); most draw calls 566, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #171).

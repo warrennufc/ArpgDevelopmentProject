@@ -7,14 +7,14 @@ extends Node3D
 ## The body follows the player's interpolated place by itself (top level, with
 ## engine interpolation off), so skeleton, eyes and planted feet share one clock.
 
-const BODY := preload("res://assets/models/castaway/castaway.glb")
+const BODY := preload("res://assets/models/soldier/soldier.glb")
 const LOCOMOTION := "res://assets/animation/hero_locomotion.glb"
 const DODGES := "res://assets/animation/hero_dodges.glb"
 const SETTINGS := preload("res://data/animation/hero_locomotion.tres")
 ## A jump further than this between two frames is a teleport, not a run.
 const TELEPORT := 3.0
 ## Tip of the nose on the rest pose: where breath leaves.
-const NOSE := Vector3(0.0, 1.69, 0.155)
+const NOSE := Vector3(0.0, 1.68, 0.185)
 
 ## Clips are read once and shared by every hero.
 static var _library: ClipLibrary

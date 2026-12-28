@@ -9,8 +9,8 @@ const ZONE := "res://scenes/zones/act1/ballywrack.tscn"
 const LAYOUT := "res://data/world/levels/act1/ballywrack.json"
 const LOAD_REPORT := "res://docs/world/levels/act1/ballywrack/draw_load.json"
 const HERO_REPORT := "res://docs/world/levels/act1/ballywrack/hero_contrast.json"
-## Instanced rock tall enough to stand in front of something.
-const ROCK: Array[String] = ["CliffColumns"]
+## Merged rock tall enough to stand in front of something.
+const ROCK: Array[String] = ["BasaltRock"]
 ## Longest walk from the waypoint to a service (README, "Towns", PROPOSED). The
 ## navmesh cuts corners, so the plan's own check is the stricter one.
 const MAX_SERVICE_WALK := 40.0
@@ -195,19 +195,17 @@ func test_every_lamp_has_a_source() -> void:
 
 
 func _ready_nav(zone: Node3D, spawn: Vector3) -> RID:
-	# The region joins the map a few iterations after it enters the tree, built
-	# in the background: wait until the spawn has navmesh under it.
+	## This zone's region joins the map a few iterations after it enters the tree;
+	## until then the map may still hold the last test's.
 	var map := zone.get_world_3d().navigation_map
-	var on_mesh := Vector3.ZERO
+	var region := (zone.get_node("NavigationRegion3D") as NavigationRegion3D).get_rid()
 	for i in range(300):
 		await tree.physics_frame
 		if NavigationServer3D.map_get_iteration_id(map) > 0:
-			on_mesh = NavigationServer3D.map_get_closest_point(map, spawn)
-			if on_mesh != Vector3.ZERO:
+			if NavigationServer3D.map_get_closest_point_owner(map, spawn) == region:
 				break
-	assert_true(
-		on_mesh.distance_to(spawn) < 1.0, "spawn should be on the navmesh, got %s" % on_mesh
-	)
+	var on_mesh := NavigationServer3D.map_get_closest_point(map, spawn)
+	assert_true(on_mesh.distance_to(spawn) < 1.0, "spawn is on the navmesh, got %s" % on_mesh)
 	return map
 
 
@@ -217,3 +215,19 @@ func _plan(zone: Node3D, x: float, y: float) -> Vector3:
 	var q := PhysicsRayQueryParameters3D.create(Vector3(x, 40, -y), Vector3(x, -20, -y), 1)
 	var hit := space.intersect_ray(q)
 	return hit["position"] if not hit.is_empty() else Vector3(x, 0, -y)
+
+
+func test_the_hero_walks_the_whole_way() -> void:
+	## Click to move follows the navmesh; a deck's edge or a prop it does not know
+	## about would leave him walking on the spot (#262). Both ways, as he may turn back.
+	var zone := _load_zone()
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	var exit: Vector3 = zone.get_node("Markers/Exit").global_position
+	var map: RID = await _ready_nav(zone, spawn)
+	for i in range(2):
+		await tree.physics_frame  # or nothing is solid yet
+	assert_eq(ZoneRoute.where_he_sticks(zone, map, spawn, exit), "", "he sticks on the way")
+	assert_eq(ZoneRoute.where_he_sticks(zone, map, exit, spawn), "", "he sticks going back")
+	var pockets := ZoneRoute.closed_in_ground(zone, map, spawn)
+	assert_true(pockets.is_empty(), "no path leads to the ground at %s" % [pockets])
+	zone.free()

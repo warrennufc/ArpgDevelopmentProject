@@ -10,16 +10,20 @@ The main scene is a combat sandbox. Every number here that comes from a proposal
 | `PlayerAttack` | Presses to swings through `BasicAttack`, lands them on every enemy in the arc | Pick targets by itself (`MeleeAim` does) |
 | `PlayerVitals` | Hits taken, flinch or stagger, death, return to the zone's start | Take control away, except on death |
 | `HeroModel` | Draws the hero from the player's interpolated place, plays sounds | Decide a rule |
-| `MeleeChaser` + `ChaserBrain` | A normal mob: walks up, winds up, strikes; `ChaserFigure` tilts its body to show it | Let a plain hit stop its wind-up |
+| `MeleeChaser` + `ChaserBrain` + `data/enemies/chaser.tres` | A normal mob: walks up, locks a circle in front of it, warns with `AttackRing`, strikes; `ChaserFigure` tilts its body to show it | Let a plain hit stop its wind-up, or strike outside its circle |
+| `MobNumbers` | Life and damage by role and level, from `data/balance/fundamentals.json` | Hold a number itself |
 | `CreatureMob` | Moves a `ProceduralCreature`, warns with `AttackRing`, strikes on the contact tick | Turn or walk during a warned attack |
 
 Rules worth knowing before changing anything:
 
 - **Order in a tick:** the player runs before the mobs (`process_physics_priority` -10), so a dodge pressed on the tick of a blow wins.
 - **Attack beats move** on the same tick: movement waits for `BasicAttack.may_move()`, asked after all input is read.
+- **Moving never makes him attack faster** (PROPOSED, spec 0002). A move ends the recovery for his feet, not for the next swing: that starts on the tick it would have without the move. `BasicAttack` keeps this one clock; ask `can_start()` before pressing for a held button. A dodge clears it, and skills will not ask it.
+- **Click to move lets go with the button.** Once a click has brought its swing, releasing the button forgets the enemy, even halfway through a chase. A click he still has to walk for is kept until it has brought one.
 - **The picture follows the rule.** A drawn dodge takes its time from `PlayerDodge.drawn_seconds()`. Moment times come from `hero_dodges.clips.json`, not from the `.tres`.
 - **Blink** sets the new place first and calls `reset_physics_interpolation()` after it. The other order draws the hero sliding across. `GroundTravel` finds that place: up and down any ground he could walk on, to the first wall. A flat move stops at the first rise (#221).
-- **A wind-up holds its ground** (PROPOSED by Design, PR 42). A plain hit on a normal mob in its wind-up flashes and rocks it, but doesn't stop or move it: call `brain.flinch()`. Only a stagger, stun, freeze, death or a Leap's landing (`push_away(..., true)`) stops an attack: call `brain.stagger()`. `test_standing_still.gd` fails if holding attack keeps chasers off.
+- **A wind-up holds its ground** (PROPOSED, spec 0002). A plain hit on a normal mob in its wind-up flashes and rocks it, but doesn't stop or move it: call `brain.flinch()`. Only a stagger, stun, freeze, death or a Leap's landing (`push_away(..., true)`) stops an attack: call `brain.stagger()`. `test_standing_still.gd` fails if holding attack keeps chasers off.
+- **A chaser strikes at most once every 1.6 s**, whatever hits it (PROPOSED, spec 0007). After a flinch it walks at once, but `rest_time` keeps the next wind-up until 1.0 s after its last blow.
 - **The attacker pushes.** `PlayerAttack` calls `take_hit()`, then `push_away()` with `AttackData.knockback` on mobs that have it. Bruisers and elites don't.
 - **A dodge never drags an enemy or ends inside one** (PROPOSED, spec 0006). The hero and the enemy both ignore each other, through `DodgeRoom`; if only one does, the other is carried along. They are solid again once they stand apart. Release them before the hero moves: enemies still see last tick's place.
 - **An early Space is kept** for the last 0.3 s of the cooldown and aims on the tick it fires. `PlayerDodge.refused` says an earlier one was dropped.
@@ -32,5 +36,5 @@ Rules worth knowing before changing anything:
 - "NOT READY" in the debug readout stands in for the cooldown icon's flash and dull click (#217).
 - No swing clip or weapon in the hand yet; a pale arc marks where and when the blow lands (#57).
 - Every class swings the Warrior's axe until bows and staffs shoot (#11).
-- The chaser's capsule body, its tilts, life and timings (#6).
+- The chaser's capsule body and its tilts (#12).
 - Creature bodies, life and damage (#157, PR 149).

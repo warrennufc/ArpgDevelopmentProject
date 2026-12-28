@@ -34,6 +34,8 @@ const PEAT := Color(0.08, 0.065, 0.055)
 const MUD := Color(0.15, 0.115, 0.085)
 ## Granite grit trodden dry on the crown of the road, between the ruts.
 const CROWN := Color(0.45, 0.375, 0.265)
+## The dry grit of the desire line that feet cut across the bends ("walked").
+const FOOT_GRIT := Color(0.4, 0.335, 0.24)
 const SNOW := Color(0.8, 0.82, 0.86)
 const SNOW_SHADE := Color(0.6, 0.64, 0.72)
 const GRANITE := Color(0.42, 0.37, 0.36)
@@ -57,6 +59,7 @@ var hag_crowns: Array[Vector3] = []
 var plant_meshes := {}
 var _seen := PackedVector2Array()  # lowest and highest height in frame, per 2 m cell
 var _seen_w := 0
+var _foot := PackedFloat32Array()  # metres to the walked line, per cell
 
 
 static func w3(x: float, y: float, h: float) -> Vector3:
@@ -64,6 +67,26 @@ static func w3(x: float, y: float, h: float) -> Vector3:
 
 
 # --- ground -------------------------------------------------------------------
+
+
+## Metres from a spot to the line the hero really walks (layout key "walked"): the
+## shortest way cuts every corner and hugs the walls, where the middle of the road says
+## nothing. 99 where the layout has no such line.
+func _off_walked(x: float, y: float) -> float:
+	if _foot.is_empty():
+		_foot.resize(b.sd_walk.size())
+		_foot.fill(99.0)
+		var line: Array = b.z.get("walked", [])
+		for k in range(line.size() - 1):
+			var p := Vector2(line[k][0], line[k][1])
+			var q := Vector2(line[k + 1][0], line[k + 1][1])
+			var lo := p.min(q).floor() - Vector2(5, 5)
+			var hi := p.max(q).ceil() + Vector2(5, 5)
+			for j in range(maxi(int(lo.y), b.by0), mini(int(hi.y), b.by1) + 1):
+				for i in range(maxi(int(lo.x), b.bx0), mini(int(hi.x), b.bx1) + 1):
+					var off: float = b.seg_closest(Vector2(i, j), p, q).x
+					_foot[b.idx(i, j)] = minf(_foot[b.idx(i, j)], off)
+	return b.lerp_field(_foot, x, y)
 
 
 func _slope(x: int, y: int) -> float:
@@ -142,6 +165,9 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 		c = c.lerp(MUD * 0.6, rut * smoothstep(0.55, 0.8, n2) * 0.6)
 		c = c.lerp(CROWN, smoothstep(0.6, 0.95, rd) * (1.0 - rut) * (0.45 + 0.25 * n1))
 		wet = maxf(wet, rut * (0.35 + 0.55 * n2))
+	var feet := 1.0 - smoothstep(0.7, 2.0, _off_walked(x, y))
+	c = c.lerp(FOOT_GRIT * (0.94 + 0.12 * n1), feet * 0.65)
+	wet *= 1.0 - 0.85 * feet
 	# Peat pools and the turf cut: black wet peat.
 	if pv < 2.0:
 		var t := smoothstep(2.0, -0.2, pv)
@@ -569,6 +595,8 @@ func _build_plants(holder: Node) -> void:
 			continue
 		if rd > 0.3 or _near_landmark(x, y, 0.3) or _hag_dist(x, y) < 0.2:
 			continue
+		if _off_walked(x, y) < 1.1:
+			continue  # trodden out
 		if s > -2.2:
 			# The verge: knee-high tussocks break the floor's edge into the banks.
 			if rng.randf() < 0.75:
@@ -904,6 +932,8 @@ func _build_road_stones(holder: Node) -> void:
 		var rd: float = b.lerp_field(b.road, x, y)
 		if rd < 0.08 or rng.randf() > 0.75 - rd * 0.6 or _near_landmark(x, y, 0.3):
 			continue
+		if _off_walked(x, y) < 0.9:
+			continue  # kicked aside: dark cobbles at his feet break up his outline
 		xs.append(b.call("_ground_xf", x, y, rng.randf_range(0.7, 1.4), rng.randf() * TAU, 0.0))
 	b.call("_scatter", holder, "RoadStones", mesh, xs, false)
 

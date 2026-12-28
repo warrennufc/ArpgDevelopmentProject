@@ -16,7 +16,8 @@ Sources (licences in assets/animation/SOURCES.md):
 Rotation transfer: each bone gets the source bone's world-space rotation change
 from rest. Limbs and fingers first match their rest direction to the source's
 (T-pose vs our A-pose); the trunk keeps its own rest. Hips height scales by
-leg length. Bones the source lacks keep the body's rest or a grip pose.
+leg length. --own-collarbones treats the collarbones like the trunk: the hero's own
+idle, dodges and hits are built that way. Bones the source lacks keep the body's rest or a grip pose.
 """
 import argparse
 import json
@@ -28,6 +29,7 @@ import bpy
 from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import collarbones  # noqa: E402
 import motion_metrics as mm  # noqa: E402
 
 FPS = 60  # every clip is keyed one source sample per frame at 60 fps
@@ -237,12 +239,12 @@ def glb_source(job, mapping):
     return s
 
 
-def retarget(tgt, s, name, loop, grip=None, inplace=False):
+def retarget(tgt, s, name, loop, grip=None, inplace=False, own_collarbones=False):
     tb = tgt.data.bones
     mapping = {t: v for t, v in s.mapping.items() if t in tb and v in s.rest}
     align = {}
     for t, v in mapping.items():
-        if t in TRUNK:
+        if t in TRUNK or (own_collarbones and t.endswith("Shoulder")):
             align[t] = Quaternion()
         else:
             tdir = (tb[t].tail_local - tb[t].head_local).normalized()
@@ -341,6 +343,8 @@ def main():
     p.add_argument("--blend", required=True)
     p.add_argument("--glb")
     p.add_argument("--only", default="")
+    p.add_argument("--own-collarbones", action="store_true",
+                   help="Quaternius clips: do not copy the sweep of their collarbones (collarbones.py)")
     p.add_argument("--keep-old", action="store_true", help="also import the body again as old_rig with its own actions")
     a = p.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
     for o in list(bpy.data.objects):
@@ -371,7 +375,8 @@ def main():
                 job[k] = os.path.expandvars(job[k])
         mapping = MAPS[job["map"]]()
         s = bvh_source(job, mapping) if job["kind"] == "bvh" else glb_source(job, mapping)
-        act, speed, contacts = retarget(tgt, s, job["name"], job.get("loop", False), grip, job.get("inplace", False))
+        act, speed, contacts = retarget(tgt, s, job["name"], job.get("loop", False), grip, job.get("inplace", False),
+                                        a.own_collarbones and job["map"] in collarbones.SOURCES)
         act.use_fake_user = True
         if speed is not None:
             act["native_speed"] = round(speed, 3)

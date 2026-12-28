@@ -78,6 +78,16 @@ func sounds_for_bus(bus: StringName) -> Dictionary:
 	return sounds
 
 
+## Key to its own cap for every key on one bus that has one: what
+## HitAudio.voice_limits wants.
+func voice_limits_for_bus(bus: StringName) -> Dictionary:
+	var limits := {}
+	for key: StringName in rows:
+		if bus_for(key) == bus and max_voices(key) > 0:
+			limits[key] = max_voices(key)
+	return limits
+
+
 ## Swings, hits and dodges name a tight volume spread in the manifest, so chance
 ## never lifts a swing over a hit. The rest take the house spread.
 func _randomizer(key: StringName, takes: Array[AudioStream]) -> AudioStreamRandomizer:

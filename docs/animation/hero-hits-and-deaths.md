@@ -25,7 +25,7 @@ In `assets/animation/hero_hits.glb` (skeleton and clips, no body mesh), numbers 
 | `stagger_left` | 0.95 s | 13 cm | 40 cm | 0.55 m to the right | `foot:r` 11, `foot:l` 22, `foot:r` 33 |
 | `stagger_right` | 0.95 s | 13 cm | 43 cm | 0.55 m to the left | `foot:l` 11, `foot:r` 22, `foot:l` 33 |
 | `death_front` | 1.20 s | 16 cm | | twists, falls backward | `land` (seat) 30, `body:fall` 37 |
-| `death_back` | 1.10 s | 16 cm | | falls forward over the knees, face down | `land` (knees) 22, `body:fall` 32 |
+| `death_back` | 1.10 s | 16 cm | | falls forward over the knees, face down | `land` (knees) 22, `body:fall` 31 |
 | `death_left` | 1.23 s | 15 cm | | turns toward the hit, falls away to the right | `foot:r` 11, `land` 31, `body:fall` 38 |
 | `death_right` | 1.23 s | 15 cm | | turns toward the hit, falls away to the left | `foot:l` 11, `land` 31, `body:fall` 38 |
 
@@ -57,6 +57,7 @@ python tools/animation/hit_reactions.py --body emberfall_castaway.glb
 
 `hit_reactions.py` runs `retarget.py` for the captures, reads the poses out of Blender, hands them to `hit_recipes.py` and exports the result. The recipes and their maths (`hit_motion.py`) are plain Python, so `python -m pytest tools/animation/tests` rebuilds every clip from stored captures and measures it. After changing which captures are read, refresh those with `--save-capture tools/animation/tests/data/hero_hits_capture.json.gz`.
 
+- **Hands.** After the body is posed, `clear_thighs` swings an arm about its shoulder wherever the hand would come within 11 cm of a thigh's middle line, and spreads the push over the frames around it so the hand does not jump. In a death it lets go before he lies down.
 - **Flinch.** The change from the actor's normal stance to the hit is taken bone by bone, its axis is turned about the vertical to face the attacker, and it is stored as an additive layer for the trunk and arms. The captures begin at their peak, so the first four frames ramp into it; the neck, head and hands run 1-2.5 frames behind the chest. Variation a is `Hit_Chest`; b is `Hit_Head` over a smaller `Hit_Chest`.
 - **Stagger.** Trunk, pelvis and arms are `Idle_Shield_Break`, re-aimed the same way (a hit from behind takes its flung arms from `Jump_Land`). The capture stands still, so the feet are planned: each step's path, lift and foot roll is the average of about 60 swings per foot from 100STYLE Neutral backward, sideways and forward runs. A planted foot never moves; when the leg can't reach it the heel comes up over the toes, and only then does the pelvis drop. The arms are thrown up by the blow with bent elbows, one a few frames before the other, start to drop by frame 10 and then swing on a little each time a foot catches.
 - **Deaths, in general.** The actor of `Death01` lowers himself: he squats, waits, sits down and rolls back with his legs in the air. So the clips take his poses, but the path is a falling body's. The hips drop along a free-fall curve (`FALL` in `hit_recipes.py` holds the frame each part lands), the trunk topples over them, the head hangs onto the chest and one shoulder until the floor takes it, and the arms arrive last. The feet stay planted for the first 11-12 frames. After that the legs are limp: both knees tip over to one side as hinges, and the feet trail along the ground.
@@ -93,7 +94,7 @@ The top of the head then moves 10-16 cm instead of 32-37 cm, 2-5 cm of it on the
 
 ### Which hits show what (PROPOSED by Design)
 
-From Design's spec check on PR 158. The component doesn't enforce these; whoever hooks it up does, until spec #24 (hit feedback) takes them over.
+From Design's spec check on PR 158. The component doesn't enforce these; whoever hooks it up does, and [spec 0008](../design/specs/0008-hit-feedback-and-deaths.md) has since taken them over: where the two differ, the spec wins.
 
 - **Heavy** hits are the ones that ignore Dodge in the fundamentals (PR 149): bruiser slams and boss heavies. Everything else is light. Damage over time and dodged hits play nothing.
 - **A stagger never takes control** (spec 0003 section 3). Play it only when the hero is idle: no attack, skill or dodge running, and no move or attack key held. Otherwise a heavy hit plays the flinch. Any press during a stagger calls `cancel_stagger()` on that tick.

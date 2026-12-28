@@ -40,13 +40,15 @@ HAGS = [
 ERRATICS = [
     [128, 112, 1.2],
     [132, 104, 1.6],
-    [136, 118.5, 2.0],
+    [135.2, 119.7, 2.0],
     [143, 102.5, 1.8],
     [153, 120, 2.2],
     [161.5, 102, 1.5],
     [147, 106, 0.9],
     [167, 118, 1.4],
     [120, 27, 1.4],
+    # Closes the scrap of ground between the last hag and the bank (#236).
+    [138.3, 196.6, 1.2],
 ]
 
 
@@ -72,6 +74,20 @@ def hag_circles():
             t = k / (n - 1)
             out.append([round(x0 + (x1 - x0) * t, 2), round(y0 + (y1 - y0) * t, 2), r])
     return out
+
+
+# The line the hero really walks: the shortest way over the navmesh, which cuts every
+# corner. The ground (and a cave wall beside it) is worn pale along it, so he is seen.
+# Measured on the built zone; measure it again if the route or an obstacle moves.
+WALKED = [
+    [129, 8], [122, 28], [118, 33.8], [110.5, 42], [108.8, 43.5], [77.3, 67.5], [76.5, 68.8],
+    [75, 72.8], [75, 76.3], [76.5, 81.3], [77.3, 82.5], [83.5, 88], [84.3, 88.5], [85.8, 88.5],
+    [91.5, 87], [93, 87.3], [154, 126.3], [154, 130], [153.5, 133.3], [150.5, 137.3],
+    [144.3, 144], [141.8, 145.5], [83.9, 164.3], [82.8, 165], [58, 190.3], [55, 193.8], [53, 200],
+    [53.3, 203], [62.5, 218], [63.3, 219], [67.5, 221], [72.3, 221], [78.8, 220], [96, 215],
+    [99.3, 214.5], [111, 216.3], [128.3, 216], [140.3, 220], [143, 223.8], [159, 261.8],
+    [159, 263.8], [156.5, 283.9], [153, 308.5], [154, 310],
+]
 
 
 z = {
@@ -263,6 +279,7 @@ z = {
          "why": "frost light in the summit's frozen stone"},
     ],
     "standing_trees": STANDING_TREES,
+    "walked": WALKED,
     "obstacles": hag_circles() + ERRATICS + [[x, y, 0.35] for x, y, _ in STANDING_TREES],
     "plan_blocked_rgb": [62, 58, 52],
     "plan_legend": [

@@ -1,36 +1,36 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "93ac12a923b3c2e5106021cbc68e330713ae4820596202666bd52a84154f07e2",
+  "built_sha256": "2daef0d6628615dda22a7f8ace573dfb080a63bd48b7f7f66f18aef00d1cafb9",
   "packs": {
     "p01_slope_foot": {
-      "ground": 24.9,
+      "ground": 25.0,
       "mobs": 15.4,
       "shown": 0.69,
-      "step": 9.5
+      "step": 9.6
     },
     "p02_pilgrim_bank": {
       "ground": 22.2,
       "mobs": 15.0,
-      "shown": 0.63,
+      "shown": 0.64,
       "step": 7.2
     },
     "p03_past_plashing": {
       "ground": 23.6,
       "mobs": 15.7,
-      "shown": 0.7,
+      "shown": 0.71,
       "step": 7.9
     },
     "p04_glade_lane": {
       "ground": 29.7,
-      "mobs": 17.5,
+      "mobs": 17.6,
       "shown": 0.83,
-      "step": 12.3
+      "step": 12.2
     },
     "p05_glade_stags": {
       "ground": 27.5,
       "mobs": 16.6,
       "shown": 0.79,
-      "step": 11.0
+      "step": 10.9
     },
     "p06_glade_far": {
       "ground": 25.5,
@@ -39,57 +39,57 @@
       "step": 10.0
     },
     "p07_thicket_road": {
-      "ground": 23.7,
-      "mobs": 15.5,
+      "ground": 23.9,
+      "mobs": 15.7,
       "shown": 0.77,
       "step": 8.2
     },
     "p08_thorn_thicket": {
-      "ground": 25.3,
+      "ground": 25.4,
       "mobs": 15.5,
       "shown": 0.79,
-      "step": 9.8
+      "step": 9.9
     },
     "p09_south_road": {
-      "ground": 26.2,
+      "ground": 26.1,
       "mobs": 15.5,
       "shown": 0.81,
-      "step": 10.7
+      "step": 10.6
     },
     "p10_charcoal_hollow": {
       "ground": 27.3,
-      "mobs": 16.7,
-      "shown": 0.81,
+      "mobs": 16.8,
+      "shown": 0.82,
       "step": 10.6
     },
     "p11_bog_west": {
       "ground": 23.5,
       "mobs": 16.3,
-      "shown": 0.62,
+      "shown": 0.61,
       "step": 7.2
     },
     "p12_bog_north": {
-      "ground": 27.9,
+      "ground": 27.8,
       "mobs": 18.1,
-      "shown": 0.71,
+      "shown": 0.7,
       "step": 9.8
     },
     "p13_bog_south": {
       "ground": 26.2,
-      "mobs": 17.3,
+      "mobs": 17.4,
       "shown": 0.64,
-      "step": 8.9
+      "step": 8.8
     },
     "p14_central_pool": {
-      "ground": 26.7,
+      "ground": 26.8,
       "mobs": 17.7,
       "shown": 0.68,
-      "step": 9.1
+      "step": 9.2
     },
     "p15_bog_east": {
       "ground": 27.5,
       "mobs": 16.0,
-      "shown": 0.72,
+      "shown": 0.73,
       "step": 11.5
     },
     "p16_elk_road": {
@@ -100,9 +100,9 @@
     },
     "p17_elk_arena": {
       "ground": 32.5,
-      "mobs": 16.4,
+      "mobs": 16.5,
       "shown": 0.91,
-      "step": 16.1
+      "step": 16.0
     },
     "p18_fire_road": {
       "ground": 27.7,
@@ -119,7 +119,7 @@
     "p20_onward_road": {
       "ground": 28.0,
       "mobs": 15.6,
-      "shown": 0.77,
+      "shown": 0.76,
       "step": 12.4
     }
   },

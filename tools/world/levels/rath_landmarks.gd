@@ -4,6 +4,7 @@ extends "res://tools/world/levels/solasi_landmarks.gd"
 ## garden, the pentice, the court turned to glass, the stair and the terrace.
 ## The hall itself is in rath_hall.gd, which extends this. Original work.
 
+const COURT := preload("res://tools/world/levels/glass_court.gd")
 const LACQUER := Color(0.1, 0.085, 0.12, 0.0)
 const TURF := Color(0.2, 0.2, 0.12, 0.0)
 const COURT_GLASS := Color(0.3, 0.0, 0.0, 1.0)
@@ -45,8 +46,9 @@ func _verge_court(props: Node, crown: Vector2) -> void:
 		_begin(p)
 		for k in range(rng.randi_range(2, 5)):
 			var q := Vector2(rng.randf_range(-1.1, 1.1), 1.15 * k - 2.0).rotated(a)
-			if b.lerp_field(b.sd_walk, p.x + q.x, p.y + q.y) > 0.6:
-				_kneeler(gp(q.x, q.y), a + PI)
+			var away: float = b.lerp_field(b.sd_walk, p.x + q.x, p.y + q.y)
+			if away > 0.6:
+				_kneeler(gp(q.x, q.y), a + PI, away > 1.4)
 		_end(props, "court_%02d" % made, 0.0)
 		made += 1
 
@@ -112,22 +114,11 @@ func _lamp_pillar(at: Vector3, h: float, lit: bool) -> void:
 
 ## One of the Queen's people, turned to dark glass on their knees. They face
 ## along `yaw`, in plan radians anticlockwise from east.
-func _kneeler(at: Vector3, yaw: float) -> void:
+func _kneeler(at: Vector3, yaw: float, may_bow := false) -> void:
 	var g := _glass()
 	var s := rng.randf_range(0.92, 1.1)
 	var o := Transform3D(Basis(Vector3.UP, yaw - PI * 0.5).scaled(Vector3.ONE * s), at)
-	# Skirts spread on the floor behind, body, shoulders; -Z is the way they face.
-	KIT.prism(g, o, Vector3(0, -0.05, 0.16), 0.52, 0.4, 0.22, 9, COURT_GLASS, COURT_GLASS)
-	KIT.prism(g, o, Vector3(0, 0.15, 0.05), 0.4, 0.25, 0.5, 9, COURT_GLASS, COURT_GLASS)
-	KIT.prism(g, o, Vector3(0, 0.63, 0.0), 0.25, 0.3, 0.28, 9, COURT_GLASS, COURT_GLASS)
-	KIT.prism(g, o, Vector3(0, 0.9, -0.02), 0.3, 0.12, 0.14, 9, COURT_GLASS, COURT_GLASS)
-	var bow := Vector3(0, 1.02, -0.09)
-	KIT.prism(g, o, bow, 0.13, 0.17, 0.15, 8, COURT_GLASS, COURT_GLASS)
-	KIT.prism(g, o, bow + Vector3(0, 0.15, 0.01), 0.17, 0.05, 0.16, 8, COURT_GLASS, COURT_GLASS)
-	for sx in [-1.0, 1.0]:
-		var elbow := Vector3(sx * 0.27, 0.58, -0.2)
-		KIT.beam(g, o * Vector3(sx * 0.27, 0.86, 0.0), o * elbow, 0.13, COURT_GLASS)
-		KIT.beam(g, o * elbow, o * Vector3(sx * 0.03, 0.78, -0.4), 0.1, COURT_GLASS)
+	COURT.courtier(g, o, hash((origin + Vector2(at.x, -at.z)).snappedf(0.05)), may_bow)
 	if rng.randf() < 0.45:
 		# The glass kept growing: splinters out through the back.
 		for k in range(rng.randi_range(2, 4)):

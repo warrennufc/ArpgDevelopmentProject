@@ -22,6 +22,8 @@ const MAX_HERO_HIDDEN := 4.0
 const LOAD_REPORT := "res://docs/world/levels/act2/slieve_morne/draw_load.json"
 const MOB_REPORT := "res://docs/world/levels/act2/slieve_morne/mob_contrast.json"
 const HERO_REPORT := "res://docs/world/levels/act2/slieve_morne/hero_contrast.json"
+## Looks at the hero along the way through, one every 10 m.
+const WAY_SPOTS := 53
 
 
 func _load_zone() -> Node3D:
@@ -294,5 +296,21 @@ func test_mobs_and_the_hero_stand_out() -> void:
 		assert_true(false, problem)
 	for problem in MobContrastReport.hero_problems(HERO_REPORT, zone):
 		assert_true(false, "hero at " + problem)
+	for problem in MobContrastReport.way_problems(HERO_REPORT, WAY_SPOTS):
+		assert_true(false, "hero at " + problem)
 	assert_true(FileAccess.file_exists(HERO_REPORT), "the hero was measured")
+	zone.free()
+
+
+func test_the_worn_ground_lies_where_the_hero_walks() -> void:
+	var zone := _load_zone()
+	var map: RID = await _ready_nav(zone, zone.get_node("Markers/PlayerSpawn").global_position)
+	var way := ZoneWay.path(zone, map)
+	assert_true(way.size() > 2, "there is a way through")
+	var strays := ZoneWay.strays(way, _layout()["walked"])
+	assert_true(strays.is_empty(), "\n".join(strays.slice(0, 5)))
+	var closed := ZoneRoute.closed_in_ground(
+		zone, map, zone.get_node("Markers/PlayerSpawn").global_position
+	)
+	assert_true(closed.is_empty(), "no path reaches the ground at %s" % [closed])
 	zone.free()

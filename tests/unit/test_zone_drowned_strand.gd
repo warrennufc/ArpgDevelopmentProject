@@ -11,8 +11,10 @@ const LAYOUT := "res://data/world/levels/act1/drowned_strand.json"
 const LOAD_REPORT := "res://docs/world/levels/act1/drowned_strand/draw_load.json"
 const MOB_REPORT := "res://docs/world/levels/act1/drowned_strand/mob_contrast.json"
 const HERO_REPORT := "res://docs/world/levels/act1/drowned_strand/hero_contrast.json"
-## Instanced rock tall enough to stand in front of something.
-const ROCK: Array[String] = ["BasaltColumns", "BasaltDrums"]
+## The way through, looked at every 10 m.
+const WAY_SPOTS := 44
+## Merged and instanced rock tall enough to stand in front of something.
+const ROCK: Array[String] = ["BasaltRock", "BasaltDrums"]
 ## The linear-route limits of tools/world/levels/zone_plan.py, on the navmesh.
 const MAX_DETOUR := 15.0
 const MAX_PACK_GAP := 45.0
@@ -42,12 +44,14 @@ func _ray(zone: Node3D, from: Vector3, to: Vector3) -> Dictionary:
 
 
 func _ready_nav(zone: Node3D, at: Vector3) -> RID:
-	## The region joins the map a few iterations after it enters the tree.
+	## This zone's region joins the map a few iterations after it enters the tree;
+	## until then the map may still hold the last test's.
 	var map := zone.get_world_3d().navigation_map
+	var region := (zone.get_node("NavigationRegion3D") as NavigationRegion3D).get_rid()
 	for i in range(300):
 		await tree.physics_frame
 		if NavigationServer3D.map_get_iteration_id(map) > 0:
-			if NavigationServer3D.map_get_closest_point(map, at) != Vector3.ZERO:
+			if NavigationServer3D.map_get_closest_point_owner(map, at) == region:
 				break
 	return map
 
@@ -244,6 +248,30 @@ func test_elites_hold_the_way_on() -> void:
 	zone.free()
 
 
+func test_basalt_columns_fit_together_and_differ() -> void:
+	## basalt_field.gd: neighbours never overlap, and no two outlines are alike.
+	var field: Object = load("res://tools/world/levels/basalt_field.gd").new(0.92)
+	var standing: Array = field.columns(Vector2(0, 0), Vector2(8, 8))
+	assert_true(standing.size() > 60, "the ground is covered, got %d" % standing.size())
+	var sides := {}
+	var covered := 0.0
+	var placed: Array[PackedVector2Array] = []
+	for column: Array in standing:
+		var p: Vector2 = column[0]
+		var ring: PackedVector2Array = field.outline(column[1])
+		sides[ring.size()] = true
+		var area := 0.0
+		for k in range(ring.size()):
+			area += ring[k].cross(ring[(k + 1) % ring.size()]) * 0.5
+			ring[k] += Vector2(p.x, -p.y)
+		covered += absf(area)
+		for other in placed:
+			assert_true(Geometry2D.intersect_polygons(ring, other).is_empty(), "overlap at %s" % p)
+		placed.append(ring)
+	assert_true(sides.size() >= 3, "columns have different numbers of sides: %s" % [sides.keys()])
+	assert_true(covered > 0.85 * 64.0 and covered < 1.15 * 64.0, "%.1f of 64 m2" % covered)
+
+
 func test_field_walls_split_the_machair_into_lanes() -> void:
 	var layout := _layout()
 	var zone := _load_zone()
@@ -320,5 +348,34 @@ func test_mobs_and_the_hero_stand_out() -> void:
 		assert_true(false, problem)
 	for problem in MobContrastReport.hero_problems(HERO_REPORT, zone):
 		assert_true(false, "hero at " + problem)
+	for problem in MobContrastReport.way_problems(HERO_REPORT, WAY_SPOTS):
+		assert_true(false, "hero at " + problem)
 	assert_true(FileAccess.file_exists(HERO_REPORT), "the hero was measured")
+	zone.free()
+
+
+func test_the_hero_walks_the_whole_way() -> void:
+	## Click to move follows the navmesh; a deck's edge or a prop it does not know
+	## about would leave him walking on the spot (#262). Both ways, as he may turn back.
+	var zone := _load_zone()
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	var exit: Vector3 = zone.get_node("Markers/Exit").global_position
+	var map: RID = await _ready_nav(zone, spawn)
+	for i in range(2):
+		await tree.physics_frame  # or nothing is solid yet
+	assert_eq(ZoneRoute.where_he_sticks(zone, map, spawn, exit), "", "he sticks on the way")
+	assert_eq(ZoneRoute.where_he_sticks(zone, map, exit, spawn), "", "he sticks going back")
+	var pockets := ZoneRoute.closed_in_ground(zone, map, spawn)
+	assert_true(pockets.is_empty(), "no path leads to the ground at %s" % [pockets])
+	zone.free()
+
+
+func test_no_water_lets_the_hero_in() -> void:
+	var zone := _load_zone()
+	var map: RID = await _ready_nav(zone, zone.get_node("Markers/PlayerSpawn").global_position)
+	for i in range(2):
+		await tree.physics_frame
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	var holes := ZoneRoute.holes_in_the_rims(zone, map, layout)
+	assert_true(holes.is_empty(), "he can walk into the water at %s" % [holes])
 	zone.free()

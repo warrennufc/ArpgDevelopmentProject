@@ -59,14 +59,25 @@ func _trodden(x: int, y: int) -> float:
 	var worn := smoothstep(-0.5, -2.2, float(b.sd_walk[i]))
 	worn = maxf(worn, smoothstep(0.02, 0.3, float(b.road[i])))
 	worn *= 0.84 + 0.16 * smoothstep(0.25, 0.6, b.noise2.get_noise_2d(x * 1.6, y * 1.6) + 0.5)
-	return worn * smoothstep(0.3, 1.6, float(b.sd_pool[i]))
+	worn *= smoothstep(0.3, 1.6, float(b.sd_pool[i]))
+	return maxf(worn, _feet(x, y))
+
+
+## 1 on the line the hero really walks, hard by the wall or the water as it may be.
+func _feet(x: float, y: float) -> float:
+	return 1.0 - smoothstep(1.0, 2.4, _off_walked(x, y))
+
+
+## What feet, hands and shoulders have rubbed the rock to, in the caves.
+func rubbed_color() -> Color:
+	return FLOUR * 1.4  # a wall gets less of the light than the floor
 
 
 func _narrow(x: int, y: int) -> float:
 	## A squeeze is worn palest of all: every foot falls on the same strip, and the
 	## dark walls stand close on both sides.
 	var i: int = b.idx(x, y)
-	return 1.0 + 0.2 * smoothstep(-2.6, -1.0, float(b.sd_walk[i])) * float(b.road[i])
+	return 1.0 + 0.35 * smoothstep(-2.6, -1.0, float(b.sd_walk[i])) * float(b.road[i])
 
 
 func terrain_shader() -> Shader:
@@ -86,6 +97,7 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	var a := open.a
 	open = open.lerp(Color(0.19, 0.155, 0.09), 0.5) * 0.74
 	open = open.lerp(ROAD_GRIT, smoothstep(0.1, 0.45, float(b.road[b.idx(x, y)])) * 0.75)
+	open = open.lerp(ROAD_GRIT * 1.2, _feet(x, y) * 0.85)
 	if float(b.sd_walk[b.idx(x, y)]) > 0.4 and _on_cairn(x, y, -0.6):
 		open = LIMESTONE_DARK * 0.55
 	open.a = a
@@ -102,6 +114,7 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	c = c.lerp(c * 0.55, smoothstep(-1.8, 0.0, s))
 	var trod := _trodden(x, y)
 	c = c.lerp(FLOUR * (0.88 + 0.2 * n1) * _narrow(x, y), trod * 0.92)
+	c = c.lerp(FLOUR * 1.28 * lerpf(1.0, _narrow(x, y), 0.6), _feet(x, y) * 0.85)
 	var wet := (0.2 + 0.35 * n2) * (1.0 - 0.8 * trod)
 	var hole := _in_sinkhole(x, y)
 	if hole > 0.0:
@@ -111,7 +124,7 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 		ground = ground.lerp(SNOW_SHADE.lerp(SNOW, n1), lying)
 		c = c.lerp(ground, hole)
 	if float(b.sd_pool[i]) < 2.0:
-		var t := smoothstep(2.0, -0.2, float(b.sd_pool[i]))
+		var t := smoothstep(2.0, -0.2, float(b.sd_pool[i])) * (1.0 - 0.85 * _feet(x, y))
 		c = c.lerp(Color(0.05, 0.05, 0.055), t)
 		wet = maxf(wet, t)
 	if s > 0.0:
@@ -396,7 +409,10 @@ func _build_cave_walls(holder: Node) -> void:
 				continue
 			var cap := ROOF_BLACK.lerp(Color(0.1, 0.09, 0.065), 1.0 - float(b.rock_over(p.x, p.y)))
 			var col := CAVE_WALL.lerp(LIMESTONE_DARK, b.noise.get_noise_2d(p.x, p.y) * 0.5 + 0.5)
-			var ring: Array = bk.wall_column(p, bk.outward(p), tall, col, cap)
+			# Where the way runs hard by the wall the rock stands behind the hero, so
+			# it is rubbed as pale as the floor, no higher than a hand reaches.
+			var rub := 1.0 - smoothstep(2.2, 3.6, _off_walked(p.x, p.y))
+			var ring: Array = bk.wall_column(p, bk.outward(p), tall, col, cap, rub, rubbed_color())
 			if not prev.is_empty():
 				var key := Vector2i(int(p.x) / CHUNK, int(p.y) / CHUNK)
 				if not chunks.has(key):
@@ -405,6 +421,7 @@ func _build_cave_walls(holder: Node) -> void:
 				for r in range(ring.size() - 1):
 					for v in [prev[r], ring[r + 1], ring[r], prev[r], prev[r + 1], ring[r + 1]]:
 						st.set_color(v[1])
+						st.set_uv(Vector2(v[2], 0.0))
 						st.add_vertex(v[0])
 				length += 0.5
 			prev = ring
@@ -537,13 +554,13 @@ func flag_color(k: int) -> Color:
 func _build_flags(holder: Node) -> void:
 	## The hold's laid floor: worn flagstones, sunk and missing in patches.
 	var meshes := []
-	for k in range(4):
+	for k in range(8):  # the four stones again, palest, for where every foot falls
 		var st := _tool()
-		bk.rng.seed = 3650 + k
-		var col := flag_color(k)
-		bk.clint(st, Vector3([1.3, 0.9, 1.6, 1.1][k], 0.2, 0.86), col, col)
+		bk.rng.seed = 3650 + k % 4
+		var col := flag_color(k if k < 4 else 5)
+		bk.clint(st, Vector3([1.3, 0.9, 1.6, 1.1][k % 4], 0.2, 0.86), col, col)
 		meshes.append(b.call("_finish", st, _dry_rock(), "mesh_flag_%d" % k))
-	var xs := [[], [], [], []]
+	var xs := [[], [], [], [], [], [], [], []]
 	rng.seed = 3660
 	for e in b.z["flags"]:
 		var row := 0
@@ -553,6 +570,8 @@ func _build_flags(holder: Node) -> void:
 			while x < e[0] + e[2]:
 				var k := rng.randi_range(0, 3)
 				var w: float = [1.3, 0.9, 1.6, 1.1][k]
+				if _off_walked(x + w * 0.5, y) < 1.8:
+					k += 4
 				var cx := x + w * 0.5
 				x += w + 0.04
 				var q := Vector2((cx - e[0]) / float(e[2]), (y - e[1]) / float(e[3])).length()
@@ -571,7 +590,7 @@ func _build_flags(holder: Node) -> void:
 				xs[k].append(t)
 			row += 1
 			y += 0.9
-	for k in range(4):
+	for k in range(8):
 		b.call("_scatter", holder, "Flags%d" % k, meshes[k], xs[k], false)
 
 
@@ -585,6 +604,8 @@ func _tune_water() -> void:
 		m.set_shader_parameter("sheen_strength", 0.12)
 		m.set_shader_parameter("ripple_strength", 0.07)
 		b.save_res(m, "water_material")
+	if b.z["underground"].get("shelf", false):
+		_limestone_shelf()
 	# Broken calcite and boulders along the waterline, so the shore reads.
 	var st := _tool()
 	bk.rng.seed = 3680
@@ -603,12 +624,38 @@ func _tune_water() -> void:
 				var fall: float = b.noise.get_noise_2d(x * 2.6 + 70.0, y * 2.6)
 				if absf(float(b.lerp_field(b.sd_pool, x, y)) - 0.1) > 1.1 or fall < 0.06:
 					continue
+				if _off_walked(x, y) < 1.8:
+					continue
 				var size := Vector3(0.6, 0.35, 0.45) * rng.randf_range(0.25, 0.8 + fall * 2.2)
 				var xf := Transform3D(Basis(Vector3.UP, a), w3(x, y, float(b.h_at(x, y)) + 0.08))
 				bk.hewn(
 					st, xf, size, Color(0.42, 0.39, 0.33).lerp(LIMESTONE_DARK, rng.randf()), 0.2
 				)
 	_part(b.zroot.get_node("Props"), st, _cave_rock(), "shore_stones", "ShoreStones")
+
+
+## Under clear water the limestone goes on as a pale shelf before it drops: whoever
+## walks the water's edge stands against that and not against the black.
+func _limestone_shelf() -> void:
+	for mi: MeshInstance3D in b.zroot.get_node("Water").get_children():
+		var old := mi.mesh as ArrayMesh
+		var parts := old.surface_get_arrays(0)
+		var at: PackedVector3Array = parts[Mesh.ARRAY_VERTEX]
+		var rim: PackedColorArray = parts[Mesh.ARRAY_COLOR]
+		for i in range(at.size()):
+			var p := Vector2(at[i].x, -at[i].z)
+			var ragged: float = b.noise.get_noise_2d(p.x * 3.0, p.y * 3.0) * 2.6
+			ragged += float(b.noise2.get_noise_2d(p.x * 6.0, p.y * 6.0)) * 0.5
+			var out: float = -b.lerp_field(b.sd_pool, p.x, p.y) + ragged
+			rim[i] = Color(1.0 - smoothstep(0.3, 4.2, out), 0.0, 0.0)
+		parts[Mesh.ARRAY_COLOR] = rim
+		var shelf := ArrayMesh.new()
+		shelf.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, parts)
+		var m := old.surface_get_material(0) as ShaderMaterial
+		m.set_shader_parameter("shallow_color", Color(0.74, 0.76, 0.68))
+		b.save_res(m, "water_material")
+		shelf.surface_set_material(0, m)
+		mi.mesh = b.save_res(shelf, old.resource_path.get_file().get_basename())
 
 
 func _build_cave_litter(holder: Node) -> void:
@@ -645,6 +692,8 @@ func _build_cave_litter(holder: Node) -> void:
 		r /= maxf(0.04, 1.0 - smoothstep(-0.2, 2.6, -s))
 		if s > 0.1:
 			r *= 0.45  # the camera's side has no wall: a bank of rubble ends the floor
+		if _off_walked(x, y) < 1.3:
+			continue  # kicked aside, where everybody walks hard by the wall
 		if r < 0.14:
 			var sc := rng.randf_range(0.4, 1.0)
 			rx.append(b.call("_ground_xf", x, y, sc, rng.randf() * TAU, 0.03))
@@ -878,7 +927,10 @@ func _daylight_shape(kind: String, i: int) -> Texture2D:
 				var bend := u.x + 0.2 * sin(u.y * 3.0 + i) + rag * 0.35
 				d = Vector2(bend * 3.4, u.y * 1.1).length()
 			var v := 1.0 - smoothstep(0.1, 1.05, d + rag * 0.6 + fine * 0.18)
-			v *= 1.0 - smoothstep(0.85, 1.0, u.length())
+			v *= 1.0 - smoothstep(0.7, 1.0, u.length())
+			# Squared: on a pale floor the middle burns out, and a straight ramp then
+			# ends in a rim as hard as paint.
+			v *= v
 			img.set_pixel(px, py, Color(v, v, v))
 	var tex := ImageTexture.create_from_image(img)
 	return b.save_res(tex, "daylight_shape_%d" % i)

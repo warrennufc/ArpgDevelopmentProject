@@ -196,7 +196,7 @@ func _court() -> void:
 			var p := Vector2(x, y) + Vector2(rng.randf_range(-0.2, 0.2), rng.randf_range(-0.2, 0.2))
 			var s: float = b.lerp_field(b.sd_walk, p.x, p.y)
 			if s > 0.55 and s < 4.0 and absf(p.y - 145.4) > 2.6 and rng.randf() > 0.18:
-				_kneeler(gp(p.x - origin.x, p.y - origin.y), (heart - p).angle())
+				_kneeler(gp(p.x - origin.x, p.y - origin.y), (heart - p).angle(), s > 1.4)
 			x += 1.35
 		y += 1.45
 

@@ -106,11 +106,15 @@ What changed after QA's review and why, with the first build on the left:
 
 ![Before and after: lamp road, muster hall, north shore, cage store](readable_before_after.jpg)
 
+- **Finding the hero between the fights (2026-12-27).** Measured every 10 m of the way with his own light held out, 17 of 57 spots were under the limit: along the walls, in the squeeze and beside the black lake. The line he really walks is now worn pale, the wall beside it is rubbed to hand height, and pale limestone shows under the lake's edge. The first shelf was a white glare with torn edges, and the second showed the water's square cells as a sawtooth; now the ground draws the shoreline. A dark crust in the floor shader also lay across the trodden line; it is worn off there.
+
+![Before and after: finding the hero](found_before_after.jpg)
+
 The dressing is placed by hand in the layout's `cave` block (see the README table).
 
 ## Performance
 
-Measured with `zone_load.gd`, shadows included ([draw_load.json](draw_load.json), held by the zone test): the pavement went from 6.35 to 1.26 million triangles, the entrance from 4.52 to 1.28, and the heaviest view is now the forecourt at 1.38. The limit is 1.4 million (PROPOSED). How: grass and heather in 8 m patches, two triangles a blade, nothing planted that the camera never sees, one sun shadow split, and cairn stones that cast the shadow of a much lighter mesh.
+Measured with `zone_load.gd`, shadows included ([draw_load.json](draw_load.json), held by the zone test): the pavement went from 6.35 to 1.26 million triangles, the entrance from 4.52 to 1.28, and the heaviest view is now the forecourt at 1.33. The limit is 1.4 million (PROPOSED). How: grass and heather in 8 m patches, two triangles a blade, nothing planted that the camera never sees, one sun shadow split, and cairn stones that cast the shadow of a much lighter mesh.
 
 ![Before and after: cairn, pavement, muster hall, north shore, gate ward](load_before_after.jpg)
 

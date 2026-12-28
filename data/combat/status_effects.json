@@ -1,0 +1,52 @@
+{
+  "spec": "docs/design/specs/0009-status-effects.md",
+  "status": "PROPOSED",
+  "note": "Design owns every number. Seconds, percent and points. Bleed, Ignite, Wither, Shock's size, the boss's slow cap and the slowest speed stay in data/balance/fundamentals.json; looks and sounds stay in data/combat/hit_feedback.json.",
+  "type_counts_from_pct_of_average_hit": 20.0,
+  "stagger": {
+    "points": {"light": 5.0, "medium": 12.0, "heavy": 25.0},
+    "drain_after_seconds": 4.0,
+    "drain_pct_per_second": 25.0
+  },
+  "chill": {"slow_pct_per_step": 10.0, "max_steps": 3, "seconds": 4.0},
+  "blind": {"seconds": 4.0, "mob_miss_pct": 20.0, "hero_damage_lost_pct": 20.0},
+  "burst": {
+    "same_kind_rest_seconds": 2.0,
+    "shatter": {"skill_power_pct": 200.0, "type": "frost", "radius_m": 2.5},
+    "overload": {"skill_power_pct": 150.0, "type": "fire", "radius_m": 3.0}
+  },
+  "targets": {
+    "normal": {
+      "stagger_bar": 100.0,
+      "stagger_skill_points": 100.0,
+      "seconds": {"stagger": 1.0, "freeze": 1.5, "stun": 0.4},
+      "same_rest": {"stagger": 1.5, "freeze": 3.0, "stun": 1.5},
+      "any_rest": 1.0,
+      "only_heavy_attacks_hold": false
+    },
+    "rare": {
+      "stagger_bar": 200.0,
+      "stagger_skill_points": 200.0,
+      "seconds": {"stagger": 1.0, "freeze": 1.5, "stun": 0.4},
+      "same_rest": {"stagger": 4.0, "freeze": 4.0, "stun": 4.0},
+      "any_rest": 1.0,
+      "only_heavy_attacks_hold": false
+    },
+    "boss": {
+      "stagger_bar": 400.0,
+      "stagger_skill_points": 100.0,
+      "seconds": {"stagger": 0.5, "freeze": 0.75, "stun": 0.2},
+      "same_rest": {"stagger": 6.0, "freeze": 6.0, "stun": 6.0},
+      "any_rest": 1.0,
+      "only_heavy_attacks_hold": false
+    },
+    "hero": {
+      "stagger_bar": 0.0,
+      "stagger_skill_points": 0.0,
+      "seconds": {"freeze": 0.75, "stun": 0.4},
+      "same_rest": {"freeze": 6.0, "stun": 6.0},
+      "any_rest": 6.0,
+      "only_heavy_attacks_hold": true
+    }
+  }
+}

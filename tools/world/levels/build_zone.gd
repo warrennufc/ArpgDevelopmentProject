@@ -32,6 +32,8 @@ const BARK_SHADER := "res://assets/shaders/world/bark.gdshader"
 const CLIMATE_ZONE_SCRIPT := "res://scripts/climate/climate_zone.gd"
 const CAMERA_SCRIPT := "res://scripts/camera/isometric_camera.gd"
 const LAYER_WORLD := 1
+## Where a togher's rail looks for water: a little outside it, in half widths of the deck.
+const RAIL_LOOK := 1.3
 
 var z: Dictionary
 var rng := RandomNumberGenerator.new()
@@ -645,7 +647,10 @@ func _build_water() -> void:
 				var cy := y + step * 0.5
 				# A sea channel ("level") is not clipped by height: the banks hide its
 				# edge, so the waterline follows the terrain instead of 0.5 m steps.
-				var under: bool = h_at(cx, cy) < wy + 0.05 or pl.has("level")
+				# "overlap" runs the water that much further under a bank, so the ground
+				# draws the edge and not the cells.
+				var lap := float(pl.get("overlap", 0.05))
+				var under: bool = h_at(cx, cy) < wy + lap or pl.has("level")
 				if field_at(sd_pool, cx, cy) < 0.9 and under:
 					var rim := clampf(1.0 + field_at(sd_pool, cx, cy), 0.0, 1.0)
 					var col := Color(rim, 0, 0)
@@ -708,16 +713,17 @@ func _build_collision() -> void:
 	var faces := PackedVector3Array()
 	for pl in z["pools"]:
 		for c in pl["circles"]:
-			var segs := 28
+			# Short pieces: one left out for a togher must not open a gap a hero fits through.
+			var segs := maxi(28, ceili(TAU * float(c[2]) / 0.5))
 			for k in range(segs):
 				var a0 := TAU * k / segs
 				var a1 := TAU * (k + 1) / segs
 				var p0 := Vector2(c[0] + cos(a0) * c[2], c[1] + sin(a0) * c[2])
 				var p1 := Vector2(c[0] + cos(a1) * c[2], c[1] + sin(a1) * c[2])
 				var mid := (p0 + p1) * 0.5
-				if field_at(sd_pool, mid.x, mid.y) < -0.25:
-					continue  # inside another circle of the pool
-				if _plank_dist(mid) < 0.6:
+				if _in_other_pool(mid, c):
+					continue  # the water runs on here
+				if _plank_dist(mid) < 0.3:
 					continue  # a togher crosses here
 				if field_at(sd_walk, mid.x, mid.y) > 1.5:
 					continue  # deep in the wood already
@@ -758,9 +764,11 @@ func _build_collision() -> void:
 			var q0 := a.lerp(b, float(k) / n)
 			var q1 := a.lerp(b, float(k + 1) / n)
 			var m := (q0 + q1) * 0.5
-			if field_at(sd_pool, m.x, m.y) < 0.3:
-				_wall_quad(faces, q0 + side, q1 + side, -2.0, 2.5)
-				_wall_quad(faces, q0 - side, q1 - side, -2.0, 2.5)
+			for out in [side, -side]:
+				# Water beside this board, by the navmesh's own measure: a rail over the bank
+				# would stop a hero whose path steps on from the side.
+				if field_at(sd_pool, m.x + out.x * RAIL_LOOK, m.y + out.y * RAIL_LOOK) < 0.3:
+					_wall_quad(faces, q0 + out, q1 + out, -2.0, 2.5)
 		_togher_body(holder, t)
 	var shape := ConcavePolygonShape3D.new()
 	shape.backface_collision = true
@@ -769,6 +777,16 @@ func _build_collision() -> void:
 	var wcs := CollisionShape3D.new()
 	wcs.shape = shape
 	add(walls, wcs, "Walls")
+
+
+## True where a spot on the rim of circle `own` lies inside another circle of water. Asked
+## of the circles themselves: the 1 m field is too coarse and left holes in the rim.
+func _in_other_pool(p: Vector2, own: Array) -> bool:
+	for pl in z["pools"]:
+		for c in pl["circles"]:
+			if c != own and p.distance_to(Vector2(c[0], c[1])) < float(c[2]) - 0.1:
+				return true
+	return false
 
 
 func _plank_dist(p: Vector2) -> float:
