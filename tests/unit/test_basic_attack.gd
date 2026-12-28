@@ -168,10 +168,15 @@ func test_buffered_press_survives_a_cancel() -> void:
 	attack.press(Vector3.FORWARD)
 	_run(attack, 25)
 	attack.press(Vector3.BACK)
-	assert_false(attack.request_move(), "the move cancels recovery, but the attack wins the tick")
+	assert_true(attack.request_move(), "the move cancels recovery and frees his feet")
 	assert_eq(attack.phase, BasicAttack.Phase.IDLE, "recovery is cancelled")
+	# Spec 0002 (#230): the press waits until the bow's 0.65 s (39 ticks) are up.
+	_run(attack, 13)
+	assert_eq(attack.phase, BasicAttack.Phase.IDLE, "not a tick sooner for having moved")
+	assert_true(attack.has_buffered_press(), "but it is kept")
+	assert_false(attack.request_move(), "attack beats move on the tick it starts")
 	_run(attack, 1)
-	assert_eq(attack.phase, BasicAttack.Phase.WINDUP, "buffered press fires next frame")
+	assert_eq(attack.phase, BasicAttack.Phase.WINDUP, "buffered press fires on tick 39")
 	assert_false(attack.has_buffered_press())
 
 
@@ -239,15 +244,17 @@ func test_buffered_press_from_idle_lands_contact_like_a_fresh_press() -> void:
 	_run(fresh, 60)
 	var fresh_delay := _contact_delay(0)
 	assert_eq(fresh_delay, roundi(0.40 / DELTA) - 1, "fresh: start tick counts")
-	# Buffered in recovery, freed by a move cancel: starts from idle next step.
+	# Buffered in recovery, then a move: exactly like a chained attack, which
+	# starts on tick 51 and lands on tick 75 (spec 0002).
 	before_each()
 	var after_cancel := _attack(&"warrior_axe_basic")
 	after_cancel.press(Vector3.FORWARD)
-	_run(after_cancel, 30)
+	_run(after_cancel, 40)
 	after_cancel.press(Vector3.BACK)
 	after_cancel.request_move()
 	_run(after_cancel, 60)
-	assert_eq(_contact_delay(1), fresh_delay, "after a cancel: %s" % [events])
+	assert_eq(_frame_of("start", 1), 51, "after a cancel: %s" % [events])
+	assert_eq(_frame_of("contact", 1), 75, "after a cancel: %s" % [events])
 	# Buffered during a dodge: starts from idle once the dodge ends.
 	before_each()
 	var after_dodge := _attack(&"warrior_axe_basic")

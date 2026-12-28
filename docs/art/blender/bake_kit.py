@@ -49,6 +49,16 @@ bpy.ops.mesh.select_all(action="SELECT")
 # wide gaps between islands: at the game camera distance the atlas is read from small mips, and
 # narrow gaps let one piece's colour (brown gambeson) bleed onto another (grey mail) in patches
 bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.008, area_weight=0.0)
+bpy.ops.object.mode_set(mode="OBJECT")
+for o in gear:  # the ember is 5 cm across and the thing people look at: true to size it got 11 emissive texels
+    if o.name.startswith("Chest_Ember") and KIT == "castaway":
+        uv = o.data.uv_layers["Atlas"].data
+        grow = 7.0 if o.name == "Chest_Ember" else 3.0
+        for corner in uv:
+            corner.uv = corner.uv * grow
+activate(gear)
+bpy.ops.object.mode_set(mode="EDIT")
+bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.uv.pack_islands(margin=0.008)
 bpy.ops.object.mode_set(mode="OBJECT")
 
@@ -276,8 +286,11 @@ base = base + edge[..., None] * cloth[..., None] * warm_edge * (0.6 + 0.8 * grit
 # fine material detail at 4K: woven threads on cloth, pebbled grain on leather (colour + normals)
 weave, grain = detail[..., 0], np.clip(detail[..., 2] * 8.0, 0, 1)
 cloth_only = cloth * (1 - leather) * (1 - hair)
-dh = cloth_only * (weave - 0.5) * 0.9 + leather * (grain - 0.5) * 0.6
-base = base * (1 + (cloth_only * (weave - 0.45) * 0.22 + leather * (grain - 0.6) * 0.14))[..., None]
+# the weave is barely raised: any deeper and the painted light's hard steps catch on every thread, which
+# turned the shirt into ribbed plastic with saw-toothed shadows. Its colour is faint too: threads run straight through the room, so on a chest or a
+# shoulder they draw rings like wood grain (27 Dec)
+dh = cloth_only * (weave - 0.5) * 0.15 + leather * (grain - 0.5) * 0.6
+base = base * (1 + (cloth_only * (weave - 0.45) * 0.09 + leather * (grain - 0.6) * 0.14))[..., None]
 gy, gx = np.gradient(dh)
 nrm = nrm * 2 - 1
 relief = 1.4 * TEX / 4096  # tuned at 4K; a 2K texel spans twice the distance, so its step is twice as big

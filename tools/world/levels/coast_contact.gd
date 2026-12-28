@@ -10,6 +10,8 @@ const SCATTER := ["FieldStones", "Cobbles", "Driftwood", "Wrack", "BasaltColumns
 ## Metres above the ground within which a prop counts as touching it.
 const TOUCH := 0.45
 const CELL := 0.9
+## Basalt columns merged into one mesh run on down into the ground, further on a slope.
+const ROCK_FOOT := 1.2
 
 var b: Object
 
@@ -21,10 +23,15 @@ func build(builder: Object) -> void:
 		var mmi := node as MultiMeshInstance3D
 		if mmi != null and String(mmi.name).get_slice("_", 0) in SCATTER:
 			_under_scatter(mmi.multimesh, spots)
+		var rock := node as MeshInstance3D
+		if rock != null and String(rock.name).begins_with("BasaltRock"):
+			_under_mesh(rock.mesh, rock.transform, ROCK_FOOT, spots)
 	for node in b.zroot.get_node("Props").get_children():
 		var prop := node as Node3D
 		if prop != null and prop.visible and prop.has_node("Mesh"):
-			_under_prop(prop, spots)
+			_under_mesh(
+				(prop.get_node("Mesh") as MeshInstance3D).mesh, prop.transform, TOUCH, spots
+			)
 	var m := ShaderMaterial.new()
 	m.shader = SHADE_SHADER
 	m.render_priority = -1
@@ -48,15 +55,14 @@ func _under_scatter(mm: MultiMesh, spots: Array[Transform3D]) -> void:
 		_add(spots, mid.x, mid.z, t.basis.x, Vector2(sx, sz) * 1.35)
 
 
-func _under_prop(prop: Node3D, spots: Array[Transform3D]) -> void:
+func _under_mesh(mesh: Mesh, place: Transform3D, touch: float, spots: Array[Transform3D]) -> void:
 	## One disc per grid cell in which the mesh comes down to the ground.
-	var mesh := (prop.get_node("Mesh") as MeshInstance3D).mesh
 	var cells := {}
 	for s in range(mesh.get_surface_count()):
 		var verts: PackedVector3Array = mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
 		for v in verts:
-			var p := prop.transform * v
-			if absf(p.y - float(b.h_at(p.x, -p.z))) > TOUCH:
+			var p := place * v
+			if absf(p.y - float(b.h_at(p.x, -p.z))) > touch:
 				continue
 			var key := Vector2i(floori(p.x / CELL), floori(p.z / CELL))
 			var at := Vector2(p.x, p.z)

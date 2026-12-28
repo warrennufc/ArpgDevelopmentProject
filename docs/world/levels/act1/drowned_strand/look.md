@@ -9,7 +9,8 @@ How the zone's dressing, water, weather, light and grade are built. Layout, rout
 | Script (`tools/world/levels/`) | Owns |
 | --- | --- |
 | `strand_works.gd` | The galley, camp, hulk, ribs, round tower, booley huts, field walls, gate, cairns and waypoint stone, on the kit shared with Ballywrack and the lair |
-| `strand_rock.gd` | Basalt: the reef, the banks of the cliff path, rock-cut channel sides, fallen drums |
+| `strand_rock.gd` | Basalt: the reef, the banks of the cliff path, rock-cut channel sides, fallen drums, on the uneven columns of `basalt_field.gd` |
+| `strand_crossings.gd` | The two crossings: strakes on trestles at the weir, the fallen mast with its boards |
 | `coast_water.gd` | Sea and channel surfaces, the swash film on the sand, the skirt and land apron past the bounds, mist sheets |
 | `coast_weather.gd` | Rain, splashes on ground and water, spray |
 | `coast_light.gd` | Sky, fog, grade, lamps, flames, halos, embers, smoke, grass tint |
@@ -27,6 +28,7 @@ Shaders are in `assets/shaders/world/`: `sea_water`, `coast_ground`, `coast_mist
 - **Puddles** on pale sand need the sky to win over the dark, or they read as holes; a mud lane (Ballywrack) must not have that, so `coast_ground` keys it on how pale the ground is.
 - **Dunes** are thickets and blow-outs, not a carpet: `_bound()` in `dress_strand.gd` decides both where the marram grows and where the ground shows bare sand.
 - **Rock never hides the floor.** Each column is held under the line of sight from the camera to the walkable ground behind it.
+- **The way is pale on purpose.** The hero is dark, so the worn way (layout key `strand.worn`) and the shell bars in the channel (`strand.shoals`) keep light ground behind him between fights. `hero_contrast.json` checks it every 10 m, with the hero's own light off.
 - **Contact shade.** SSAO is faint at this camera, so small shade quads ground the props.
 - **Flicker** is one looping animation, not a script.
 - **Colour.** Orange is only fire and ember, the one green is the Herald's witch-light, shadows are navy and never pure black.

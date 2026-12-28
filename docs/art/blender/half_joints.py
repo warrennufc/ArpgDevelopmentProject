@@ -38,6 +38,8 @@ sys.path.insert(0, os.path.join(_REPO, "tools", "art"))
 import half_joint_math as hj  # noqa: E402
 import shoulder_math as sh  # noqa: E402
 
+ELBOW = (0.07, 0.12)  # metres from the elbow: the arm's weights are evened out in full, then not at all
+ELBOW_PASSES = 3  # more takes the arm's roundness at a hard bend
 ALL_HELPERS = {**hj.HELPERS, **sh.HELPERS}
 
 
@@ -146,6 +148,25 @@ def join_layers(values, co):
         tree.insert(p, i)
     tree.balance()
     return np.array([values[[i for _, i, _ in tree.find_range(p, sh.LAYER_GAP)]].mean(axis=0) for p in co])
+
+
+def even_elbows(rig, body):
+    """Even out the bare arm's own weights round the elbow before the helper takes its share. They step from
+    ring to ring, which a thinned arm hid and a whole one shows as a dent on the inside of the bend."""
+    names = [b.name for b in rig.data.bones]
+    w = read_weights(body, names)
+    old = w.copy()
+    co = np.array([rig.matrix_world.inverted() @ body.matrix_world @ v.co for v in body.data.vertices])
+    edges, place = welded_edges(body)
+    even = np.zeros((place.max() + 1, len(names)))
+    even[place] = w
+    even = sh.smooth(even, edges, ELBOW_PASSES)[place]
+    for side in sh.SIDES:
+        away = np.linalg.norm(co - np.array(rig.data.bones[side + "LowerArm"].head_local), axis=1)
+        near = 1.0 - hj.smoothstep((away - ELBOW[0]) / (ELBOW[1] - ELBOW[0]))
+        w += (even - w) * near[:, None]
+    for i in np.flatnonzero(np.abs(w - old).max(axis=0) > 1e-6):
+        write_group(body, names[i], w[:, i])
 
 
 def shoulder_weights(rig, obj, names):
@@ -322,6 +343,8 @@ def main():
     meshes = skinned_meshes(rig)
     added = add_bones(rig)
     if added:
+        for body in [o for o in meshes if any(m.name.startswith("Skin") for m in o.data.materials if m)]:
+            even_elbows(rig, body)
         reweight(rig, meshes, [h for h in added if h in hj.HELPERS])
     if any(h in sh.HELPERS for h in added):
         reweight_shoulders(rig, meshes)

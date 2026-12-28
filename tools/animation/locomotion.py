@@ -17,6 +17,7 @@ import bpy
 from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import collarbones  # noqa: E402
 import glb_clips  # noqa: E402
 import motion_metrics as mm  # noqa: E402
 import plant_feet as pf  # noqa: E402
@@ -139,6 +140,8 @@ def capture(job, tb):
                 q = q @ rt.qrot(s.rest[v]).inverted()
                 if ref and t.endswith("Foot"):
                     q = q @ ref[t].inverted()
+            elif t.endswith("Shoulder") and job["map"] in collarbones.SOURCES:
+                q = q @ rt.qrot(s.rest[v]).inverted()
             else:
                 q = q @ rt.qrot(s.rest[v]).inverted()
                 ours = (tb[t].tail_local - tb[t].head_local).normalized()

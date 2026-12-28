@@ -10,7 +10,8 @@ How a dodge is made (every number is in dodge_jobs.json):
 1. "layers": captured clips laid over each other in time. Each has a time warp (clip frame at each moment) and
    a weight curve, so the body always moves from one real pose to the next.
 2. "travel": the metres the game moves the capsule. "hips" places the hips around it: up and down, and how far
-   they run ahead of or lag behind the capsule. In the air the height is a true ballistic arc.
+   they run ahead of or lag behind the capsule. In the air the height is a ballistic arc under "gravity" (m/s2):
+   real gravity unless the recipe asks for more, which jumps higher in the same time.
 3. "chest": {"keep", "spread"} calms the turning of the chest against the hips: it keeps that share of the
    captured twist and spreads each turn over that many frames to either side. The head keeps its own heading.
    "lean": extra trunk pitch in degrees, for the weight going into the start and the stop.
@@ -175,6 +176,7 @@ class Dodge:
         self.stand = {s: world[s + "Toes"][0] for s in SIDES}
         self.frames = round(spec["seconds"] * FPS) + 1
         self.air = spec.get("air")
+        self.gravity = self.air.get("gravity", dm.GRAVITY) if self.air else dm.GRAVITY
         self.hips_y = self._height_keys()
         rest = self.rest = rig.place({}, rig.offset["Hips"])
         self.twists = []
@@ -196,14 +198,14 @@ class Dodge:
         out = keys(self.spec["hips"]["height"])
         if self.air:
             (t0, h0), (t1, h1) = self.air["takeoff"], self.air["land"]
-            up = dm.launch_speed(t0, h0, t1, h1)
-            down = up - dm.GRAVITY * (t1 - t0)
+            up = dm.launch_speed(t0, h0, t1, h1, self.gravity)
+            down = up - self.gravity * (t1 - t0)
             out = [k for k in out if k[0] < t0] + [(t0, h0, up), (t1, h1, down)] + [k for k in out if k[0] > t1]
         return out
 
     def hips(self, t):
         if self.air and self.air["takeoff"][0] <= t <= self.air["land"][0]:
-            y = dm.ballistic(t, *self.air["takeoff"], *self.air["land"])
+            y = dm.ballistic(t, *self.air["takeoff"], *self.air["land"], self.gravity)
         else:
             y = dm.hermite(self.hips_y, t)
         h = self.spec["hips"]

@@ -5,8 +5,8 @@ shader_type spatial;
 // ground is warm and pale so the hero, whose clothes are dark, is easy to find
 // (#214); the turf beside it stays dark. Its pattern is held quiet on purpose.
 //
-// COLOR.rgb base tone, COLOR.a wetness; UV2.x how trodden (0 turf, 1 lane),
-// UV2.y how much set cobble. Original work.
+// COLOR.rgb base tone, COLOR.a wetness; UV2.x how trodden (0 turf, 1 lane,
+// up to 2 a hollow that holds rain), UV2.y how much set cobble. Original work.
 
 #include "res://assets/shaders/world/coast_common.gdshaderinc"
 
@@ -87,9 +87,11 @@ void fragment() {
 	// Puddles stand where the way is worn hollow, never on turf or a slope.
 	float hollow = noise(p * vec2(0.42, 0.5) + 3.0) * 0.66 + noise(p * 1.1 + 8.0) * 0.26 + noise(p * 4.2) * 0.08;
 	hollow -= smoothstep(0.997, 0.955, normalize(v_up).y) * 0.4 + (1.0 - trod) * 0.4 + 0.05 * top * laid;
+	// A set hollow: the noise decides its outline, the layout only where it lies.
+	hollow += clamp(UV2.x - 1.0, 0.0, 1.0) * 0.3 + smoothstep(0.1, 0.6, UV2.x - 1.0) * (noise(p * 1.9 + 30.0) - 0.4) * 0.3;
 	float line = 0.7;
-	float pool = smoothstep(line, line + 0.035, hollow);
-	float damp = smoothstep(line - 0.12, line, hollow);
+	float pool = smoothstep(line, line + 0.06, hollow);
+	float damp = smoothstep(line - 0.17, line, hollow);
 	float soak = clamp(max(smoothstep(0.4, 1.0, wet) * 0.6, damp * 0.7), 0.0, 1.0);
 	col *= mix(1.0, 0.74, soak);
 

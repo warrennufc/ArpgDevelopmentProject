@@ -32,7 +32,7 @@ Measured in the running game (`main` at c60b833, 27 Dec 2026, real player scene,
 6. **One after another.** Two chasers never begin a wind-up at the same hero within **0.15 s** of each other. When several are ready, the one that has waited longest goes first. So at most two blows land in any 0.25 s, and ten chasers is the most that can keep one hero busy. Heavy attacks (bruisers, bosses) neither wait nor make others wait.
 7. **Waking up and giving up.** It wakes when the hero is within 12 m with no wall between them, or when it takes damage from any distance. A chaser that wakes this way calls once: every idle chaser within 6 m of it joins 0.2 s later, walls or not. One woken by a call doesn't call. While the hero is within 20 m it never forgets him, also after a flinch. Farther than 20 m for 3 s, it stops where it is. It doesn't heal.
 8. **When the hero dies,** a wind-up in progress ends with no blow, and every chaser goes idle and has to notice him again.
-9. **When it dies,** it stops blocking and being a target on the killing tick, and a wind-up in progress ends with no blow. The body stays 1.5 s. Which death it plays (normal or overkill, by damage type) is #24's table.
+9. **When it dies,** it stops blocking and being a target on the killing tick, and a wind-up in progress ends with no blow. The body stays 1.5 s after it has come to rest. Which death it plays (normal or overkill, by damage type) is in spec 0008.
 10. **Respawn (test floor).** A spawner waits until its spot is clear of every body.
 
 ## Rules for the dummy
@@ -105,7 +105,7 @@ The camera shows 60 px per metre at 1080p, and a metre of height is 49 px. The b
 | Hit in the wind-up | It takes the blow and keeps coming | The trunk rocks at least 10° from the hit tick; the weapon stays up |
 | Hit outside it | It gives way | The trunk rocks at least 20° and a foot steps back |
 
-- **Marker (M: red).** The full outline shows on the first tick and only the fill grows, as `AttackRing` does. A normal mob's ring is lighter than a heavy one: line 0.04 m wide at 75%, fill at 10%, against 0.07 m, 90% and 45%. With the heavy style, five chasers' fills add up to one solid red patch in which a bruiser's ring no longer stands out (checked at the game camera: project files, `design/chaser_probe/rings.jpg`, heavy style above, light below).
+- **Marker (M: red).** The full outline shows on the first tick and only the fill grows, as `AttackRing` does. A normal mob's ring is lighter than a heavy one: line 0.04 m wide at 75%, fill at 10%, against 0.07 m, 90% and 45%. With the heavy style, five chasers' fills add up to one solid red patch in which a bruiser's ring no longer stands out (checked at the game camera: project files, `design/chaser_probe/rings.jpg`, heavy style above, light below). PROPOSED: both styles get a near-black edge 0.03 m wide at 70% on each side of the line, because red on Act 4's fire-lit streets nearly vanishes (measured at 105 fights, #235).
 - **Sound.** One each for notice, wind-up, hit and death; the wind-up starts on its first tick and stops if the wind-up is broken. PR #223 builds these.
 
 ## What this changes elsewhere

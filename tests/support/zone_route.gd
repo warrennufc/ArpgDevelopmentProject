@@ -113,7 +113,7 @@ static func where_he_sticks(zone: Node3D, map: RID, from: Vector3, to: Vector3) 
 	while corner < path.size() and still < 60 and left > 0:
 		left -= 1
 		var ahead := (path[corner] - body.global_position) * Vector3(1, 0, 1)
-		if ahead.length() < 0.15:
+		if ahead.length() < (0.25 if corner == path.size() - 1 else 0.15):
 			corner += 1
 			continue
 		var was := body.global_position
@@ -168,9 +168,12 @@ static func holes_in_the_rims(zone: Node3D, map: RID, layout: Dictionary) -> Arr
 			):
 				continue
 			tried += 1
-			body.global_position = Vector3(at.x, shore.y, -at.y)
-			body.velocity = Vector3(inward.x, 0, -inward.y) * 6.0
-			for k in range(36):
+			# From where he can stand: a spot by the water may lie past the zone's own edge.
+			body.global_position = shore
+			var ahead := middle - Vector2(shore.x, -shore.z)
+			ahead = ahead.normalized() * 6.0
+			body.velocity = Vector3(ahead.x, 0, -ahead.y)
+			for k in range(60):
 				body.move_and_slide()
 				var now := Vector2(body.global_position.x, -body.global_position.z)
 				if now.distance_to(middle) < float(c[2]) - 0.7 and _deck_gap(layout, now) > 0.3:

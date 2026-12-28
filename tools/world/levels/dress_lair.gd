@@ -7,6 +7,7 @@ extends "res://tools/world/levels/dress_ballywrack.gd"
 ## 2026-12-21-act1-wrack-mothers-lair-the-nest. Original work.
 
 const LAIR_WORKS := preload("res://tools/world/levels/lair_nest.gd")
+const CROSSINGS := preload("res://tools/world/levels/strand_crossings.gd")
 const LAIR_LIGHT := preload("res://tools/world/levels/lair_light.gd")
 const LAIR_WATER := preload("res://tools/world/levels/lair_water.gd")
 const LAIR_ROCK := preload("res://tools/world/levels/lair_rock.gd")
@@ -111,11 +112,12 @@ func build(builder: Object) -> void:
 		yard.prop(props, lair["props"][i], i)
 	for q in lair["witch_lights"]:
 		yard.corpse_post(props, q)
+	var ways := CROSSINGS.new(self)
 	for t in b.z["togher"]:
-		_build_crossing(props, t)
+		ways.crossing(props, t)
 	_shore_litter(fol)
 	b.call("_build_waypoint_stone", props)
-	yard.waypoint(props.get_node("WaypointStone/Mesh"))
+	WAYSTONE.new().build(b, clachan_mat(), props.get_node("WaypointStone/Mesh"))
 
 
 func _shore_litter(holder: Node) -> void:
@@ -169,6 +171,10 @@ func _shore_litter(holder: Node) -> void:
 			lists["Driftwood"].append(
 				b.call("_ground_xf", x, y, rng.randf_range(0.6, 1.1), yaw, 0.03)
 			)
+	# Her trail is trodden clear, so the hero shows on it.
+	var off_trail := func(at: Transform3D) -> bool: return _shell(at.origin.x, -at.origin.z) < 0.5
+	for kind: String in ["Wrack", "Wrack_B", "Cobbles"]:
+		lists[kind] = lists[kind].filter(off_trail)
 	b.call("_scatter", holder, "Wrack", wrack[0], lists["Wrack"], false)
 	b.call("_scatter", holder, "WrackB", wrack[1], lists["Wrack_B"], false)
 	b.call("_scatter", holder, "Cobbles", cobble, lists["Cobbles"], false)

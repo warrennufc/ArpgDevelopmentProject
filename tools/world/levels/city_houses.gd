@@ -10,6 +10,7 @@ const KIT := preload("res://tools/world/levels/city_kit.gd")
 const LANDMARKS := preload("res://tools/world/levels/city_landmarks.gd")
 const CITY_GROUND := "res://assets/shaders/world/city_ground.gdshader"
 const CITY_STONE := "res://assets/shaders/world/city_stone.gdshader"
+const CITY_STONE_GATE := "res://assets/shaders/world/city_stone_gate.gdshader"
 const CITY_WATER := "res://assets/shaders/world/city_water.gdshader"
 const CITY_FIRE := "res://assets/shaders/world/city_fire.gdshader"
 const STAR_GLASS := "res://assets/shaders/world/star_glass.gdshader"

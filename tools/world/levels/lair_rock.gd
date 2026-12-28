@@ -1,17 +1,17 @@
 extends RefCounted
-## The rock of the Wrack Mother's lair (World & Levels tool, not shipped): one
-## honeycomb of basalt columns, instanced. Low broken columns shelve up from the
-## walkable floor and down into the sea, and the organ-pipe cliff stands behind
-## them. The floor shader (basalt_shelf.gdshader) draws the same honeycomb, so
-## paving and columns are one rock. Reference: the lair concept pack (Fair Head,
-## the Causeway coast). Original work.
+## The rock of the Wrack Mother's lair (World & Levels tool, not shipped): uneven
+## basalt columns that fit each other (basalt_field.gd). Low broken ones shelve up
+## from the walkable floor and down into the sea, and the organ-pipe cliff stands
+## behind them. The floor shader (basalt_shelf.gdshader) reads the same field from a
+## small picture of where each column stands, so paving and columns are one rock.
+## Ballywrack and the Drowned Strand raise their rock with the same steps.
+## Reference: the lair concept pack (Fair Head, the Causeway coast). Original work.
 
 const COLUMN_SHADER := preload("res://assets/shaders/world/basalt_column.gdshader")
-const HEX_PITCH := 0.92
+const FIELD := preload("res://tools/world/levels/basalt_field.gd")
+## Metres between columns, about.
+const SHELF_PITCH := 0.92
 const CLIFF_PITCH := 1.12
-## Column meshes hang from their top face, this long.
-const SHORT := 3.0
-const TALL := 19.0
 ## Basalt breaks in blocks of a few columns, about this far across, metres.
 const BLOCK_SIZE := 3.3
 ## Share of the blocks beside the route that have fallen out, leaving a cove.
@@ -21,6 +21,8 @@ const BOULDER := Color(0.27, 0.27, 0.265, 0.25)
 
 var b: Object
 var rng := RandomNumberGenerator.new()
+## Every square metre of the plan that rock stands on.
+var cells := {}
 
 
 static func w3(x: float, y: float, h: float) -> Vector3:
@@ -33,62 +35,93 @@ func build(builder: Object, holder: Node) -> void:
 	var m := ShaderMaterial.new()
 	m.shader = COLUMN_SHADER
 	b.save_res(m, "basalt_column_material")
-	var short_col := _column("mesh_column_short", HEX_PITCH, SHORT, m)
-	var tall_col := _column("mesh_column_tall", CLIFF_PITCH, TALL, m)
-	var shelf := _shelf()
-	var cliff := _cliff()
-	b.call("_scatter", holder, "ShelfColumns", short_col, shelf, true)
-	b.call("_scatter", holder, "CliffColumns", tall_col, cliff, true)
+	var solid := _merged(m)
+	var shelf: Object = FIELD.new(SHELF_PITCH)
+	_shelf(shelf)
+	_raise(shelf, holder, solid, "BasaltRock_Shelf")
+	var cliff: Object = FIELD.new(CLIFF_PITCH)
+	_cliff(cliff)
+	_raise(cliff, holder, solid, "BasaltRock_Cliff")
+	_pave(shelf)
 	_boulders(holder)
-	print("basalt: %d shelf columns, %d cliff columns" % [shelf.size(), cliff.size()])
+	print("basalt: %d shelf columns, %d cliff columns" % [shelf.count, cliff.count])
 
 
-## One six-sided column with a chipped rim, its top face at the origin.
-func _column(id: String, pitch: float, length: float, m: Material) -> Mesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var r := pitch / sqrt(3.0)
-	var rings := [[r * 0.93, 0.0], [r * 1.0, -0.07], [r * 1.0, -length]]
-	for k in range(6):
-		# Flat sides face the neighbours along x, as in the shader.
-		var a0 := TAU * (k + 0.5) / 6.0
-		var a1 := TAU * (k + 1.5) / 6.0
-		var d0 := Vector3(cos(a0), 0, sin(a0))
-		var d1 := Vector3(cos(a1), 0, sin(a1))
-		var cap := [Vector3.ZERO, d0 * rings[0][0], d1 * rings[0][0]]
-		_face(st, cap, Vector3.UP, Vector3.UP, 1.0, [0.0, 1.0, 1.0])
-		var out := (d0 + d1).normalized()
-		for j in range(2):
-			var up0 := Vector3(0, rings[j][1], 0)
-			var up1 := Vector3(0, rings[j + 1][1], 0)
-			var quad := [
-				d0 * rings[j][0] + up0,
-				d1 * rings[j][0] + up0,
-				d1 * rings[j + 1][0] + up1,
-				d0 * rings[j + 1][0] + up1
-			]
-			var n := (out + Vector3.UP * (0.6 if j == 0 else 0.0)).normalized()
-			_face(st, [quad[0], quad[1], quad[2]], out, n, 0.0, [0.0, 1.0, 1.0])
-			_face(st, [quad[0], quad[2], quad[3]], out, n, 0.0, [0.0, 1.0, 0.0])
-	var mesh := st.commit()
-	mesh.surface_set_material(0, m)
-	return b.save_res(mesh, id)
+## The column material for rock merged into one mesh.
+func _merged(m: ShaderMaterial) -> ShaderMaterial:
+	var solid := m.duplicate() as ShaderMaterial
+	solid.set_shader_parameter("merged", true)
+	return b.save_res(solid, "basalt_rock_material")
 
 
-## `across` runs 0 to 1 from the cap's middle to its rim, or from one arris of a
-## side to the next, so the shader can wear the edges.
-func _face(
-	st: SurfaceTool, v: Array, outward: Vector3, n: Vector3, cap: float, across: Array
-) -> void:
-	# Godot's front faces wind clockwise as seen from the front.
-	var order := [0, 1, 2]
-	if (v[1] - v[0]).cross(v[2] - v[0]).dot(outward) > 0.0:
-		order = [0, 2, 1]
-	for k: int in order:
-		st.set_color(Color(cap, 0, 0))
-		st.set_uv(Vector2(across[k], 0.0))
-		st.set_normal(n)
-		st.add_vertex(v[k])
+## Every column of the field inside the zone, as [plan point, grid cell].
+func _columns(field: Object) -> Array:
+	return field.columns(Vector2(b.bx0 + 1, b.by0 + 1), Vector2(b.bx1 - 1, b.by1 - 1))
+
+
+## Hands the finished field over to the scene, one mesh per chunk.
+func _raise(field: Object, holder: Node, m: Material, id := "BasaltRock") -> void:
+	field.finish(
+		m,
+		func(mesh: Mesh, key: String) -> void:
+			var rock := MeshInstance3D.new()
+			rock.mesh = b.save_res(mesh, "%s_%s" % [id.replace("Rock", "").to_snake_case(), key])
+			b.add(holder, rock, "%s_%s" % [id, key])
+	)
+
+
+## One column, tipped and broken off the way the rest of its block is.
+func _stand(field: Object, p: Vector2, cell: Vector2i, top: float, block := []) -> void:
+	if block.is_empty():
+		block = _block(p)
+	if _drop(p) > 0.25:  # or the slope shows through its top
+		for q: Vector2 in field.outline(cell):
+			top = maxf(top, float(b.h_at(p.x + q.x, p.y - q.y)) + 0.04)
+	var foot := top - 0.4
+	for q: Vector2 in [Vector2.ZERO, Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+		foot = minf(foot, float(b.h_at(p.x + q.x, p.y + q.y)) - 0.25)
+	if minf(b.lerp_field(b.sd_pool, p.x, p.y), b.lerp_field(b.sd_sea, p.x, p.y)) < 2.0:
+		foot = minf(foot, -0.8)  # never short of the water it stands in
+	var slant := Vector2.from_angle(float(block[2]) * TAU) * 0.13 * float(block[1])
+	slant += Vector2(rng.randf_range(-0.07, 0.07), rng.randf_range(-0.07, 0.07))
+	var lean := Vector2.from_angle(float(block[1]) * 40.0) * 0.045 * float(block[2])
+	field.add(cell, top, foot, slant, lean * minf(top - foot, 6.0))
+	for q: Vector2 in field.outline(cell):
+		cells[Vector2i((p + Vector2(q.x, -q.y) * 0.8).round())] = true
+	cells[Vector2i(p.round())] = true
+
+
+## True where rock stands, so nothing is planted through it.
+func has(x: float, y: float) -> bool:
+	return cells.has(Vector2i(Vector2(x, y).round()))
+
+
+## How steeply the ground falls here, metres a metre.
+func _drop(p: Vector2) -> float:
+	var hx: float = b.h_at(p.x + 1, p.y) - b.h_at(p.x - 1, p.y)
+	var hy: float = b.h_at(p.x, p.y + 1) - b.h_at(p.x, p.y - 1)
+	return Vector2(hx, hy).length() * 0.5
+
+
+## Gives the floor shader the field: one texel per column, how far it stands off the
+## even grid as a share of the pitch (9 where a column is left out).
+func _pave(field: Object) -> void:
+	var from := Vector2i(floori(b.bx0 / field.pitch) - 4, floori(-b.by1 / field.row_h) - 4)
+	var to := Vector2i(ceili(b.bx1 / field.pitch) + 4, ceili(-b.by0 / field.row_h) + 4)
+	var image := Image.create(to.x - from.x, to.y - from.y, false, Image.FORMAT_RGH)
+	for j in range(from.y, to.y):
+		for i in range(from.x, to.x):
+			var at: Vector2 = field.point(i, j)
+			var off := Vector2(9, 9)
+			if at != FIELD.NONE:
+				off = at / field.pitch - Vector2(i + (0.5 if posmod(j, 2) == 1 else 0.0), 0.0)
+				off.y -= j * field.row_h / field.pitch
+			image.set_pixel(i - from.x, j - from.y, Color(off.x, off.y, 0))
+	var floor_m := load("%s/terrain_material.res" % b.out_dir) as ShaderMaterial
+	floor_m.set_shader_parameter("columns", ImageTexture.create_from_image(image))
+	floor_m.set_shader_parameter("columns_from", from)
+	floor_m.set_shader_parameter("pitch", field.pitch)
+	b.save_res(floor_m, "terrain_material")
 
 
 ## The block of columns a cell belongs to, as [centre, id 0..1, second id 0..1].
@@ -114,42 +147,26 @@ func _hash(cell: Vector2i, salt: int) -> float:
 	return float(posmod(hash(Vector3i(cell.x, cell.y, salt)), 10007)) / 10007.0
 
 
-## Every honeycomb cell centre inside the bounds, as plan points.
-func _cells(pitch: float) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	var row_h := pitch * sqrt(3.0) * 0.5
-	for j in range(floori(-float(b.by1) / row_h), ceili(-float(b.by0) / row_h)):
-		var shift := 0.5 if j % 2 != 0 else 0.0
-		for i in range(floori(b.bx0 / pitch), ceili(b.bx1 / pitch)):
-			var p := Vector2((i + shift) * pitch, -j * row_h)  # world z runs south
-			if p.x > b.bx0 + 1 and p.x < b.bx1 - 1 and p.y > b.by0 + 1 and p.y < b.by1 - 1:
-				out.append(p)
-	return out
-
-
-func _at(p: Vector2, top: float, lean: float, wide := 1.0) -> Transform3D:
-	var basis := Basis.from_euler(
-		Vector3(rng.randf_range(-lean, lean), 0.0, rng.randf_range(-lean, lean))
-	)
-	return Transform3D(basis.scaled_local(Vector3(wide, 1.0, wide)), w3(p.x, p.y, top))
-
-
-func _shelf() -> Array:
+func _shelf(field: Object) -> void:
 	## Broken rock beside the route, in ledges a few columns across. Toward the
 	## camera they stay under the line of sight to the floor behind them; behind
 	## the route they climb. Here and there a block has gone and left a cove.
-	var out := []
-	for p in _cells(HEX_PITCH):
+	for column: Array in _columns(field):
+		var p: Vector2 = column[0]
 		var walk: float = b.lerp_field(b.sd_walk, p.x, p.y)
 		var sea: float = b.lerp_field(b.sd_sea, p.x, p.y)
 		var pool: float = b.lerp_field(b.sd_pool, p.x, p.y)
 		var cliff: float = b.lerp_field(b.sd_cliff, p.x, p.y)
+		if pool < 0.9 and sea > 1.0 and _is_gully_side(p):
+			# The gully is cut in the same rock: ledges down its sides.
+			_stand(field, p, column[1], float(b.h_at(p.x, p.y)) + rng.randf_range(0.0, 0.12))
+			continue
 		if walk < 0.5 or walk > 19.0 or cliff < 0.6 or sea < -5.0:
 			continue
 		var ground: float = b.h_at(p.x, p.y)
 		if _on_wreck(p):
 			if sea < 2.0:  # the bow lies on broken rock down to the surf
-				out.append(_at(p, ground + rng.randf_range(0.0, 0.14), 0.05))
+				_stand(field, p, column[1], ground + rng.randf_range(0.0, 0.14))
 			continue
 		if pool < 0.5 and sea > 1.0:
 			continue  # tide pools and the gully keep their water
@@ -173,7 +190,7 @@ func _shelf() -> Array:
 			var top := stand * (step * 1.3 - 0.25)
 			if ground > -0.5:
 				top = maxf(top, _highest(p) + 0.03)
-			out.append(_lean(_at(p, top, 0.05), block, 0.16))
+			_stand(field, p, column[1], top, block)
 			continue
 		var floor_y: float = b.lerp_field(b.floor_h, p.x, p.y)
 		var clear: float = b.call("_view_clearance", p.x, p.y)
@@ -182,16 +199,12 @@ func _shelf() -> Array:
 		if clear > 90.0:
 			rise += smoothstep(1.0, 6.0, walk) * 1.1 * group
 		var high := minf(floor_y + 0.12 + rise, most)
-		out.append(_lean(_at(p, maxf(high, ground + 0.03), 0.02), block, 0.13))
-	return out
+		_stand(field, p, column[1], maxf(high, ground + 0.03), block)
 
 
-## Tips a column with the rest of its block, so each ledge takes the light its own
-## way and the shelf never reads as one laid floor.
-func _lean(at: Transform3D, block: Array, most: float) -> Transform3D:
-	var way := float(block[2]) * TAU
-	var tip := Basis(Vector3(cos(way), 0.0, sin(way)), most * (float(block[1]) - 0.2))
-	return Transform3D(tip * at.basis, at.origin)
+## A steep bank of a channel, clear of any crossing's deck.
+func _is_gully_side(p: Vector2) -> bool:
+	return _drop(p) > 0.4 and float(b.lerp_field(b.sd_plank, p.x, p.y)) > 0.5
 
 
 func _is_cove(c: Vector2, id: float) -> bool:
@@ -247,13 +260,13 @@ func _on_wreck(p: Vector2) -> bool:
 	return false
 
 
-func _cliff() -> Array:
+func _cliff(field: Object) -> void:
 	## Ranks of organ pipes: the front ones snapped off short, the back ones
 	## carrying the clifftop, with slipped bays so the face never runs even.
-	var out := []
 	var cave := _cave()
 	var top_h := float(b.z["cliff"]["height"])
-	for p in _cells(CLIFF_PITCH):
+	for column: Array in _columns(field):
+		var p: Vector2 = column[0]
 		var d: float = b.lerp_field(b.sd_cliff, p.x, p.y)
 		if d < -5.0 or d > 2.6 or float(b.lerp_field(b.sd_walk, p.x, p.y)) < 1.2:
 			continue
@@ -272,8 +285,7 @@ func _cliff() -> Array:
 			continue
 		# The slope behind the pipes never shows bare between them.
 		top = maxf(top, _highest(p) + 0.05)
-		out.append(_at(p, top, 0.022, rng.randf_range(0.97, 1.03)))
-	return out
+		_stand(field, p, column[1], top, block)
 
 
 ## The highest ground under one column, so a steep slope never pokes out above it.

@@ -76,16 +76,19 @@ func test_held_move_keeps_a_buffered_press() -> void:
 	_run(attack, 40)
 	attack.press(Vector3.LEFT)
 	_run(attack, 2)
-	assert_false(attack.request_move(false), "no step of walking before the attack roots")
+	assert_true(attack.request_move(false), "he walks until the attack may start (#230)")
+	_run(attack, 8)
+	assert_false(attack.request_move(false), "no step of walking on the tick it roots him")
 	_run(attack, 1)
-	assert_eq(_frame_of("start", 1), frame, "buffered attack fires next tick: %s" % [events])
+	assert_eq(_frame_of("start", 1), 51, "fires on the first legal tick: %s" % [events])
 
 
 func test_new_move_on_the_press_tick_keeps_the_press() -> void:
 	# The order of reads within one tick must not decide it: the press stays.
+	# Tick 51 is the axe's first legal one, so the attack starts on it.
 	var attack := _attack(&"warrior_axe_basic")
 	attack.press(Vector3.FORWARD)
-	_run(attack, 40)
+	_run(attack, 50)
 	attack.press(Vector3.LEFT)
 	assert_false(attack.request_move(true), "press then move: attack beats move (QA, #35)")
 	assert_true(attack.has_buffered_press(), "press then move: still buffered")
@@ -95,7 +98,7 @@ func test_new_move_on_the_press_tick_keeps_the_press() -> void:
 	before_each()
 	attack = _attack(&"warrior_axe_basic")
 	attack.press(Vector3.FORWARD)
-	_run(attack, 40)
+	_run(attack, 50)
 	assert_true(attack.request_move(true), "move then press: advisory true before the press")
 	attack.press(Vector3.LEFT)
 	assert_false(attack.may_move(), "move then press: no walking this tick")
@@ -182,6 +185,7 @@ func test_may_move_is_true_when_nothing_starts() -> void:
 	_run(attack, 30)
 	assert_false(attack.has_buffered_press(), "a press 0.5 s early has expired")
 	assert_true(attack.may_move(), "recovery with a stale press: the move walks")
+	_run(attack, 19)
 	attack.press(Vector3.BACK)
 	assert_false(attack.may_move(), "a move would cancel recovery and the fresh press wins")
 	assert_true(attack.may_move(0.31), "a step longer than the window lets the press expire")

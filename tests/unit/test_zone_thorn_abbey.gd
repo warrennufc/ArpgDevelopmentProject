@@ -7,6 +7,7 @@ extends "res://tests/test_case.gd"
 const ZONE := "res://scenes/zones/act3/thorn_abbey.tscn"
 const LAYOUT := "res://data/world/levels/act3/thorn_abbey.json"
 const LOAD_REPORT := "res://docs/world/levels/act3/thorn_abbey/draw_load.json"
+const HERO_REPORT := "res://docs/world/levels/act3/thorn_abbey/hero_contrast.json"
 const CONTRAST_REPORT := "res://docs/world/levels/act3/thorn_abbey/mob_contrast.json"
 const BOSS := "p25_thorn_abbess"
 ## Bodies longer than a doorway is wide: their middle says nothing.
@@ -48,12 +49,14 @@ func _ready_nav(zone: Node3D) -> RID:
 	# The region joins the map a few iterations after it enters the tree.
 	var spawn := _marker(zone, "PlayerSpawn")
 	var map := zone.get_world_3d().navigation_map
+	var ground := (zone.get_node("NavigationRegion3D") as NavigationRegion3D).get_rid()
 	var on_mesh := Vector3.ZERO
 	for i in range(300):
 		await tree.physics_frame
 		if NavigationServer3D.map_get_iteration_id(map) > 0:
-			on_mesh = NavigationServer3D.map_get_closest_point(map, spawn)
-			if on_mesh != Vector3.ZERO:
+			# The map may still hold the last test's zone for a frame or two.
+			if NavigationServer3D.map_get_closest_point_owner(map, spawn) == ground:
+				on_mesh = NavigationServer3D.map_get_closest_point(map, spawn)
 				break
 	assert_true(on_mesh.distance_to(spawn) < 1.0, "spawn is on the navmesh, got %s" % on_mesh)
 	return map
@@ -352,3 +355,84 @@ func test_the_zone_is_light_enough_to_draw() -> void:
 	# tools/world/levels/zone_load.gd writes the report; re-run it after a rebuild.
 	var wrong := ZoneLoadReport.problems(LOAD_REPORT, LAYOUT)
 	assert_true(wrong.is_empty(), "\n".join(wrong))
+
+
+func test_the_hero_stands_out_all_the_way_through() -> void:
+	# mob_contrast.gd --hero writes the report; re-run it after a rebuild (#214).
+	var zone := _load_zone()
+	var wrong := MobContrastReport.hero_problems(HERO_REPORT, zone)
+	# Every ten metres of the 420 m the navmesh takes.
+	wrong.append_array(MobContrastReport.way_problems(HERO_REPORT, 43))
+	# At fights the ground alone must do it (Design on #214): his own light is held off.
+	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HERO_REPORT))
+	assert_false(report.get("own_light", true), "measured without his own light")
+	assert_true(wrong.is_empty(), "\n".join(wrong))
+	zone.free()
+
+
+func test_every_scrap_of_ground_can_be_reached() -> void:
+	# QA on PR 226: props had closed in floor that click-to-move could not path to.
+	var zone := _load_zone()
+	var spawn: Vector3 = (zone.get_node("Markers/PlayerSpawn") as Node3D).global_position
+	var map: RID = await _ready_nav(zone)
+	var closed := ZoneRoute.closed_in_ground(zone, map, spawn)
+	assert_true(closed.is_empty(), "no path leads to %s" % [closed])
+	zone.free()
+
+
+func test_the_hero_can_walk_to_every_fight_and_out() -> void:
+	# As click to move walks him: against the barred alms gate he used to walk on the spot.
+	var zone := _load_zone()
+	var map: RID = await _ready_nav(zone)
+	for i in range(2):
+		await tree.physics_frame  # or nothing is solid yet
+	var spawn := _marker(zone, "PlayerSpawn")
+	var goals: Array[Node] = zone.get_node("Markers/Packs").get_children()
+	goals.append(zone.get_node("Markers/Waypoint"))
+	goals.append(zone.get_node("Markers/Exit"))
+	goals.append(zone.get_node("Props/LM_alms_gate"))
+	assert_true(goals.size() >= 29, "there is somewhere to go, got %d" % goals.size())
+	for goal in goals:
+		var to := NavigationServer3D.map_get_closest_point(map, (goal as Node3D).global_position)
+		assert_eq(ZoneRoute.where_he_sticks(zone, map, spawn, to), "", "to %s" % goal.name)
+	zone.free()
+
+
+func test_the_black_water_keeps_the_hero_out() -> void:
+	# The stew ponds' rims had gaps: he could walk down into the water at 39 places (#262).
+	var zone := _load_zone()
+	var map: RID = await _ready_nav(zone)
+	for i in range(2):
+		await tree.physics_frame  # or nothing is solid yet
+	var holes := ZoneRoute.holes_in_the_rims(zone, map, _layout())
+	assert_true(holes.is_empty(), "he can walk into a pond at %s" % [holes])
+	zone.free()
+
+
+func test_candles_burn_at_the_graves() -> void:
+	# The concept view's candles in the dark grass: each lamp sits over its own cluster.
+	var zone := _load_zone()
+	var lit := 0
+	var candles := zone.get_node("Props/GraveCandles") as Node3D
+	var home := candles.position
+	var mesh := (candles.get_node("Mesh") as MeshInstance3D).mesh
+	var flames: Array = Array(mesh.surface_get_arrays(1)[Mesh.ARRAY_VERTEX])  # the lit panes
+	var lamps := zone.get_node("Lights").get_children().filter(
+		func(n: Node) -> bool:
+			return n is OmniLight3D and String(n.get_meta("why", "")).contains("graves")
+	)
+	for q in _layout()["abbey"]["grave_lights"]:
+		var near := lamps.filter(
+			func(n: Node) -> bool:
+				var at: Vector3 = (n as Node3D).position
+				return Vector2(at.x, -at.z).distance_to(Vector2(q[0], q[1])) < 1.5
+		)
+		assert_eq(near.size(), 1, "one lamp at the grave at %s, %s" % [q[0], q[1]])
+		lit += near.size()
+		var flame := flames.any(
+			func(v: Vector3) -> bool:
+				return Vector2(home.x + v.x, -home.z - v.z).distance_to(Vector2(q[0], q[1])) < 1.5
+		)
+		assert_true(flame, "candles burn at the grave at %s, %s" % [q[0], q[1]])
+	assert_true(lit >= 12, "the graves are lit, got %d" % lit)
+	zone.free()

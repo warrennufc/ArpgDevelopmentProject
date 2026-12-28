@@ -218,6 +218,11 @@ func _street_colour(st: SurfaceTool, xf: Transform3D, w: float, hw: float) -> vo
 	if r < 0.42:
 		var x0 := w * 0.02
 		var x1 := x0 + 1.5
+		var foot := xf * Vector3(x1, 0.0, 0.6)
+		if _swept(Vector2(foot.x, -foot.z)):
+			# Built into thin air, so the houses after this one keep their looks.
+			st = SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for y in [0.35, 0.95, 1.55]:
 			KIT.box(st, xf, Vector3((x0 + x1) * 0.5, y, 0.3), Vector3(1.5, 0.05, 0.4), TIMBER)
 			for k in range(5):

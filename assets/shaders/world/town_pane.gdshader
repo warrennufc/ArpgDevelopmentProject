@@ -17,8 +17,11 @@ void vertex() {
 }
 
 void fragment() {
-	if (cut_open && v_obj.y > section_height(v_obj, CAMERA_POSITION_WORLD, INV_VIEW_MATRIX, MODEL_MATRIX)) {
-		discard;
+	if (cut_open) {
+		float stands = section_height(v_obj, CAMERA_POSITION_WORLD, INV_VIEW_MATRIX, MODEL_MATRIX);
+		if (v_obj.y > stands || section_under_bed(v_obj, stands, CAMERA_POSITION_WORLD, INV_VIEW_MATRIX, MODEL_MATRIX)) {
+			discard;
+		}
 	}
 	ALBEDO = clamp(COLOR.rgb, 0.0, 1.0) * energy;
 }

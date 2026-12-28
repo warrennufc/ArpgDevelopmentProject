@@ -52,20 +52,25 @@ func build(holder: Node, lm: Dictionary) -> bool:
 		ground = b.field_at(b.floor_h, x, y)
 	var xf := Transform3D(Basis(Vector3.UP, yaw), b.w3(x, y, ground))
 	place = xf
-	var made: Array = maker.call()  # [parts, shape, shape offset, further [shape, offset]s]
+	# [parts, shape, where, further [shape, where]s], "where" an offset or a transform.
+	var made: Array = maker.call()
 	var mesh: Mesh = kit.save(made[0], "lm_%s" % lm["id"])
-	var shape_xf := Transform3D(Basis(), made[2] if made.size() > 2 else Vector3.ZERO)
+	var shape_xf := _where(made[2]) if made.size() > 2 else Transform3D()
 	var shape: Shape3D = made[1] if made.size() > 1 else null
 	var node: Node3D = b._prop_body(holder, "LM_%s" % lm["id"], mesh, xf, shape, shape_xf)
 	node.set_meta("landmark", lm["id"])
 	for more: Array in made[3] if made.size() > 3 else []:  # further colliders
 		var cs := CollisionShape3D.new()
 		cs.shape = more[0]
-		cs.position = more[1]
+		cs.transform = _where(more[1])
 		b.add(node, cs, "Shape%d" % node.get_child_count())
 	if kind == "plashing":
 		b._plashing_walls(node, shape_xf)
 	return true
+
+
+func _where(at: Variant) -> Transform3D:
+	return at if at is Transform3D else Transform3D(Basis(), at)
 
 
 func _on_ground(p: Vector3) -> Vector3:
@@ -813,6 +818,7 @@ func _fallen_oak() -> Array:
 	## Three windthrown oaks round the arena, root plates torn up on edge.
 	var wood: SurfaceTool = kit.begin()
 	var earth: SurfaceTool = kit.begin()
+	var solid := []
 	for k in range(3):
 		var a := 0.5 + k * 1.15 + rng.randf_range(-0.25, 0.25)
 		var ring := TAU * k / 3.0 + 0.6
@@ -860,7 +866,17 @@ func _fallen_oak() -> Array:
 				[0.15, 0.1, 0.03],
 				{"moss": 0.3, "sides": 6}
 			)
-	return [[[wood, kit.log_mat()], [earth, kit.stone_mat()]]]
+		# Too thick to walk through: the layout's "obstacles" lead paths round them.
+		var lie := Basis(dir, Vector3.UP, across)
+		var trunk := BoxShape3D.new()
+		trunk.size = Vector3(7.6, 1.8, 0.9)
+		solid.append([trunk, Transform3D(lie, mid)])
+		var plate := BoxShape3D.new()
+		plate.size = Vector3(0.7, 2.6, 2.6)
+		solid.append([plate, Transform3D(lie, foot - dir * 0.2)])
+	return [
+		[[wood, kit.log_mat()], [earth, kit.stone_mat()]], solid[0][0], solid[0][1], solid.slice(1)
+	]
 
 
 func _campfire() -> Array:
