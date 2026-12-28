@@ -38,6 +38,37 @@ func test_the_game_and_the_art_tools_have_the_same_soldier() -> void:
 	assert_eq(FileAccess.get_sha256(BODY.resource_path), FileAccess.get_sha256(made))
 
 
+func test_the_games_hero_keeps_real_arms_within_the_triangle_budget() -> void:
+	var body := BODY.instantiate()
+	var total := 0
+	var forearm := {"LeftLowerArm": 0, "RightLowerArm": 0}
+	for node in body.find_children("*", "MeshInstance3D", true, false):
+		var drawn := node as MeshInstance3D
+		for surface in drawn.mesh.get_surface_count():
+			var arrays := drawn.mesh.surface_get_arrays(surface)
+			var corners: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			total += corners.size() / 3
+			if not drawn.mesh.surface_get_material(surface).resource_name.begins_with("Skin"):
+				continue
+			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			var each := bones.size() / (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+			for i in range(0, corners.size(), 3):
+				var first := corners[i] * each
+				var most := first
+				for k in range(first, first + each):
+					if weights[k] > weights[most]:
+						most = k
+				var bone := String(drawn.skin.get_bind_name(bones[most]))
+				if bone in forearm:
+					forearm[bone] += 1
+	assert_true(total <= 110000, "%d triangles, docs/art/performance-budget.md allows 110k" % total)
+	for bone: String in forearm:
+		# thinned to 60 or so they were straight tubes with a corner for an elbow
+		assert_true(forearm[bone] > 250, "%s has only %d triangles" % [bone, forearm[bone]])
+	body.free()
+
+
 func test_both_references_hold_the_same_bones() -> void:
 	var male := _read(MALE)
 	var female := _read(FEMALE)

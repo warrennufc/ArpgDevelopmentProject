@@ -75,12 +75,12 @@ The hero file reaches both build scripts as `EMBER_HERO`. Its main keys:
   `hair_col` and `melanin` colour only the old Cycles mock-ups (`heroes/mockup_render.py`). Judge hair in the
   game's own light as well as a neutral one: grey that looked right up close went black under the dusk key.
 
-The finished heroes are `export/emberfall_soldier_merged.glb` (101k triangles) and
-`export/emberfall_shieldmaiden_merged.glb` (108k). **The soldier is the hero in the game**:
+The finished heroes are `export/emberfall_soldier_merged.glb` (104k triangles) and
+`export/emberfall_shieldmaiden_merged.glb` (109k). **The soldier is the hero in the game**:
 `assets/models/soldier/soldier.glb` is a copy of his export, and a test fails if the two differ. PLACEHOLDER
 (#249): the shieldmaiden is not in the game until the clips fit her skeleton.
 
-### Last step: no skin through the shirt
+### Last step: no skin or lining through the shirt
 
 `half_joints.py` leaves small patches of skin showing behind the armpits, the soldier's right one all the time he
 stood idle. `drop_showing_skin.py` finds them in the game's own poses and removes them; the cloth has an inside,
@@ -92,11 +92,27 @@ godot --headless -s res://docs/art/godot_check/dump_poses.gd -- body=res://asset
 python drop_showing_skin.py hero_merged.glb export/emberfall_soldier_merged.glb /tmp/poses.bin
 ```
 
-It takes a few seconds and changes only the skin's triangle list. Run it again when clips are added. On the
-soldier (27 Dec, 160 of 237 poses) it removed 66 triangles: points of skin that show go from 12.0 a pose to
-6.2 (worst 26 to 11). What still counts sits beside skin that is meant to show, at the cuffs. It leaves the open
-collar alone: skin belongs there, and a hole there would show.
-Thin dark slits in the cloth itself stay behind the right armpit: PLACEHOLDER (#101).
+It takes half a minute and changes only triangle lists. Run it again when clips are added. On the soldier
+(27 Dec) it removed 64 triangles of skin: points that show go from 13.5 a pose to 10.6 (worst 28 to 17). What
+still counts is mostly skin that is meant to show, at the cuffs; whole arms have more points there than the thin
+ones did (6.2 a pose). It leaves the open collar and the arm inside the sleeve's mouth alone: a hole there would show.
+
+It also closes thin dark slits in the shirt. The cloth is thick, and where it folds the lining cuts out through
+the outside. Round the shoulders the lining that ever does that goes too (405 triangles). PLACEHOLDER (#101): a
+small dark gap low in the armpit, and slits in the shirt's back and the trousers in Leap, Blink and hard runs.
+
+### Close up: what keeps the hero from looking like plastic
+
+- **Bare limbs keep every triangle** (`LIMB_KEEP` in `game_ready.py`). Thinned with the covered skin, a forearm
+  was left with about 20 triangles: a straight tube with a corner for an elbow. A test counts them.
+  With whole arms the weights' steps showed as a dent inside the bend, so `even_elbows` in `half_joints.py`
+  smooths them. Three passes only: ten looked the same and pinched the elbow more at hard bends.
+- **The weave is in the colour, hardly in the normals** (`bake_kit.py`). The painted light has hard steps, and a
+  deep weave made them catch on every thread: ribbed cloth with saw-toothed shadows. Folds keep their full relief.
+- **Dirt and blotches are laid out on the body, not on the UV sheet** (`patches` in `build_body_mh.py`), or they
+  stop dead at a seam. The face still uses the sheet, so an approved face does not change.
+- **The ember glows from its heart** (`light_from_within` in `build_gear.py`) and gets 7 times its share of the
+  sheet. Only the heart reaches full strength: lit all over, Filmic turned it a flat yellow disc.
 
 There is one skeleton per sex. The build stops if a bone's rest pose differs from
 `heroes/skeleton_rest.json` (male) or `heroes/skeleton_rest_female.json`, or if that file is missing. Only
