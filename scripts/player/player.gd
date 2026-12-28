@@ -100,7 +100,7 @@ func _physics_process(delta: float) -> void:
 		_way_out = Vector3.ZERO
 	if vitals.is_down():
 		_step(Vector3.ZERO, delta)
-		move_and_slide()
+		GroundSlide.move(self)
 		return
 
 	var cursor: Variant = _cursor_ground_point()
@@ -132,7 +132,7 @@ func _physics_process(delta: float) -> void:
 		# A hero who walks finds his own way out.
 		_way_out = room.step_out(move_speed * delta) / delta
 	velocity += _way_out
-	move_and_slide()
+	GroundSlide.move(self)
 	if walks and (direction != Vector3.ZERO or _has_move_target):
 		wish_velocity = _wish(direction)
 	elif _way_out != Vector3.ZERO:
@@ -202,7 +202,7 @@ func _dodge_step(delta: float) -> void:
 			reset_physics_interpolation()
 	else:
 		velocity = step / delta
-		move_and_slide()
+		GroundSlide.move(self)
 		for i in get_slide_collision_count():
 			var hit := get_slide_collision(i).get_collider() as Node
 			if hit != null and hit.is_in_group(&"mobs"):
