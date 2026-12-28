@@ -119,9 +119,10 @@ func _on_strike() -> void:
 	_ring.hide()
 	if MeleeChaser.distance_to_living(self, target) == INF:
 		return
-	# What you see is what hits: standing inside the ring.
+	# What you see is what hits: standing inside the ring, with no wall in between.
 	var gap := MeleeChaser.planar_distance(_strike_at, target.global_position)
-	if gap <= creature.data.find_move(&"attack").strike_radius:
+	var radius := creature.data.find_move(&"attack").strike_radius
+	if gap <= radius and MeleeChaser.no_wall_between(self, target):
 		MeleeChaser.strike_target(target, attack_damage, global_position, heavy_attack)
 
 

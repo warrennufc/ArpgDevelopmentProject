@@ -2,7 +2,7 @@
 
 Issue: #24 · Owner: Gameplay (the `HitFeedback` dispatcher, #11), Animation and Art (bodies, sprays), Audio (sounds), QA (tests) · Status: PROPOSED by Design, except what M decided, marked **M**. Every number is in [`data/combat/hit_feedback.json`](../../../data/combat/hit_feedback.json), which is their only home. This page says what they mean.
 
-**Decided by M:** hit-stop is 0 ms on every hit. The five layers on one frame, black ichor, ash and crows for the Sluagh, red blood only for living people, bursting bodies when the killing blow is over half the enemy's life, and a Gore setting (2026-12-18, [approved doc](https://claude.ai/artifact/2QK6WcvYMtAASD1NYJE7QB)). Heavy attacks are the ones that ignore Dodge (2026-12-26). The doc's event values are approved as **starting values**; what this spec changes in them is listed under "What this changes elsewhere".
+**Decided by M:** hit-stop is 0 ms on every hit. The five layers on one frame, black ichor, ash and crows for the Sluagh, red blood only for living people, bursting bodies when the killing blow is over half the enemy's life, and a Gore setting (2026-12-18, [approved doc](https://claude.ai/artifact/2QK6WcvYMtAASD1NYJE7QB)). Bodies also burst on a kill by the core skill or a capstone (2026-12-28). Heavy attacks are the ones that ignore Dodge (2026-12-26). The doc's event values are approved as **starting values**; what this spec changes in them is listed under "What this changes elsewhere".
 
 ## Goal
 
@@ -20,7 +20,7 @@ On `main` at 9b3676a, in the playable fight.
 | 2 | Every hit flashes at the same strength, 0.45: the body becomes a **flat white cut-out** for 4 frames | A dagger would look like an axe | 2 |
 | 3 | No spray, camera kick, damage number or crit in the fight (they exist only in the skill showcase) | Three of the five layers are missing | 1 |
 | 4 | Every blow on the hero starts a full red pulse at the screen's edge. Seven chasers can land **seven in one second** (three make three) | More than three red flashes a second over a large area is a known seizure risk ([WCAG 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html)), and a strobe says nothing about how bad each blow was | 7 |
-| 5 | Under the approved rule alone, bodies burst **less often as the hero grows**: see "How often does a body burst?" | The reward fades over the game | 9 |
+| 5 | Under the half-life rule alone, bodies burst **less often as the hero grows**: see "How often does a body burst?" | The reward fades over the game | 9 |
 
 ## Rules for hits
 
@@ -84,7 +84,7 @@ On `main` at 9b3676a, in the playable fight.
 ## Rules for deaths
 
 8. **Dead at a glance.** On the killing tick the eyes go dark, the enemy's ring, outline and life bar go out, it stops blocking and being a target, and the death starts from the pose it is in. It never returns to standing. Within 0.15 s the type can be seen: thrown (Physical), alight (Fire), pale blue (Frost), arcs and flung arms (Lightning), purple and shrinking (Chaos). It lies still by the time in the table, stays **1.5 s after that**, then crumbles for 0.5 s.
-9. **The killing blow's damage type picks the death.** A tick of Ignite kills with fire, a tick of Bleed with Physical. **Overkill** bursts the body: the killing blow, counted in full, is over 50% of the enemy's maximum life (**M**), **or** it is damage dealt by the class's core skill or a capstone itself (PROPOSED). A tick never bursts a body and never throws it, and a capstone that only strengthens other attacks doesn't count. If a blow has several damage types, the one that took most life picks the death; on a tie, the skill's own type.
+9. **The killing blow's damage type picks the death.** A tick of Ignite kills with fire, a tick of Bleed with Physical. **Overkill** bursts the body: the killing blow, counted in full, is over 50% of the enemy's maximum life (**M**), **or** it is damage dealt by the class's core skill or a capstone itself (**M**). A tick never bursts a body and never throws it, and a capstone that only strengthens other attacks doesn't count. If a blow has several damage types, the one that took most life picks the death; on a tie, the skill's own type.
 
 | Killing blow | Normal death | Lies still by | Overkill: comes apart within 0.15 s |
 | --- | --- | --- | --- |
@@ -124,7 +124,7 @@ All in the data file; the ones people ask for are above. Four needed evidence.
 
 **How often does a body burst?** Share of kills that burst, 8,000 single fights a cell, with the skill trees' numbers (PROPOSED), average gear, crits and damage rolls. The two numbers are the two assumptions tried about the time between fights (0.2 to 1 s, and 1 to 4 s). They differ a lot, so read this as a direction, not a forecast. Script: project files, `design/hit_feedback/`.
 
-| Enemy | Level | Half its life alone (**M**): Warrior / Ranger / Mage | With the core skill too: Warrior / Ranger / Mage |
+| Enemy | Level | Half its life alone (**M**): Warrior / Ranger / Mage | With the core skill too (**M**): Warrior / Ranger / Mage |
 | --- | --- | --- | --- |
 | Chaser | 1 | 78, 7 / 45, 2 / 8, 0% | 86, 7 / 73, 3 / 86, 0% |
 | Chaser | 30 | 4, 3 / 5, 3 / 5, 0% | 26, 33 / 27, 4 / 58, 0% |
@@ -132,7 +132,7 @@ All in the data file; the ones people ask for are above. Four needed evidence.
 | Swarmer | 60 | 48, 79 / 64, 76 / 34, 54% | the same |
 | Bruiser | any | 0 | 9 to 71% |
 
-So from level 30 the approved rule bursts about 1 chaser in 20 and never a bruiser, because life grows faster than the size of one blow. Adding the core skill gives the choice to the player: save your big button for the finish and the body comes apart. Swarmers burst often either way, which is what makes a crowd feel thin. The other cure, a lower limit (30%), gives 9 to 59% at level 30 by itself, but it rewards luck instead of a choice. The Mage's 0% in the slower case is his opening Fireball never being the last hit.
+So from level 30 the half-life rule alone bursts about 1 chaser in 20 and never a bruiser, because life grows faster than the size of one blow. Adding the core skill gives the choice to the player: save your big button for the finish and the body comes apart. Swarmers burst often either way, which is what makes a crowd feel thin. The other cure, a lower limit (30%), gives 9 to 59% at level 30 by itself, but it rewards luck instead of a choice. The Mage's 0% in the slower case is his opening Fireball never being the last hit.
 
 **Does a big hit show at once?** Seven chasers around a hero who stands still, 100 fights of a minute for each share of big hits. A chaser alone gives only small hits; bruisers bring the big ones. Every rule below keeps to three a second. Script: project files, `design/hit_feedback/red_big_hits.py`.
 
@@ -170,7 +170,7 @@ Dust, shield sparks, flash, flinch and kick are not gore and always stay. Damage
 
 - **0002:** knockback and kick have their home in the table's weight rows; `AttackData.weight` picks the row. A test holds the copies equal until #11 removes them.
 - **0003:** the shake limit is 6 px, and 8 px for Shatter alone, as the approved doc has it.
-- **The approved doc, all PROPOSED:** no push on a busy hero (it had 0.3 m on every big hit); living people, wildlife and hand-made deaths don't burst (it named nobody); core skills and capstones burst too; the Leap's push is spec 0006's 1.0 m (it had 1.5 m); flash strength by weight.
+- **The approved doc:** core skills and capstones burst bodies too (**M**, 2026-12-28). The rest is PROPOSED: no push on a busy hero (it had 0.3 m on every big hit); living people, wildlife and hand-made deaths don't burst (it named nobody); the Leap's push is spec 0006's 1.0 m (it had 1.5 m); flash strength by weight.
 - **`BodyFlash`** ran for 0.07 s; it now runs for the table's 0.06 s. Its strength still waits for #11.
 - **`HitReactions`' hookup rules** (hero-hits-and-deaths.md, "Which hits show what") are now this spec.
 
@@ -187,7 +187,7 @@ What the status effects do (#22), the Low life heartbeat, boss deaths, final sou
 - One axe contact on three chasers that survive: flash, spray, number and sound for each start on the contact tick, and exactly one kick. `Engine.time_scale` stays 1.
 - On 7 enemies in one tick: 4 full sprays, 3 halves, one kick of 4 px, one stain (nobody dying, no crit).
 - A killed chaser's body never tilts back toward upright. 0.25 s after a Physical death its head is at least 0.3 m from where it was; from 0.6 s until it crumbles, every part of it is below 0.6 m. It blocks nobody from the killing tick on.
-- Overkill: a chaser with 1 life left and 80 maximum bursts from a 41 damage blow and not from a 40 one; it bursts from any core skill's own hit but not from that skill's Ignite; a living person never does.
+- Overkill: a chaser with 1 life left and 80 maximum bursts from a 41 damage blow and not from a 40 one; it bursts from any core skill's or capstone's own hit, but not from that skill's Ignite or from an attack a capstone only strengthens; a living person never does.
 - Damage over time for 5 s: numbers only, no flash or flinch.
 - Seven chasers on a hero who stands still for 20 s: never more than 3 red pulses in any 1 s window. A small hit and then a big one 0.1 s later: the edge reaches 0.55 on the big one's tick, and the same 0.2 s later. Small hits at 0 and 0.4 s, big ones at 0.5 and 0.7 s: the last pulse starts at 1.0 s, not before. The same twenty seconds with every fourth blow a slam: still never more than 3. Every landed blow plays the attacker's sound on its own tick.
 - A crab's slam that is not blocked, dodged or fully absorbed gives the big row at every level. Block, dodge chance and a full Barrier give their own rows and never the red edge, for a slam too.

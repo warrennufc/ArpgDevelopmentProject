@@ -58,6 +58,25 @@ func test_stepping_out_of_the_ring_saves_the_hero() -> void:
 	assert_eq(stage.player.health.life, life)
 
 
+func test_a_wall_between_them_stops_the_blow() -> void:
+	for path: String in [CRAB, HORSE]:
+		for hz in TICK_RATES:
+			var mob: CreatureMob = await _open(path, Vector3(4, 0, 0), hz)
+			await _until(ChaserBrain.State.WINDUP, mob)
+			var life := stage.player.health.life
+			var wall := StaticBody3D.new()
+			var shape := CollisionShape3D.new()
+			shape.shape = BoxShape3D.new()
+			(shape.shape as BoxShape3D).size = Vector3(0.1, 3.0, 6.0)
+			wall.add_child(shape)
+			var hero := stage.player.global_position
+			wall.position = hero.lerp(mob.global_position, 0.4) + Vector3.UP * 1.5
+			wall.rotation.y = Player.facing_yaw(mob.global_position - hero) + PI / 2
+			stage.add_child(wall)
+			await stage.seconds(mob.creature.contact_time() + 0.1)
+			assert_eq(stage.player.health.life, life, "%s %d Hz" % [path.get_file(), hz])
+
+
 func test_crab_shrugs_off_hits_and_elite_staggers() -> void:
 	var crab: CreatureMob = await _open(CRAB, Vector3(2.5, 0, 0))
 	await _until(ChaserBrain.State.WINDUP, crab)

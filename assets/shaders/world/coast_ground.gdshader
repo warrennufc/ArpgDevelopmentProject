@@ -36,14 +36,19 @@ void fragment() {
 		vec2 laid = vec2(dot(p, vec2(0.94, -0.34)) * 0.55, dot(p, vec2(0.34, 0.94)));
 		float torn = noise(p * 1.3 + 3.0) * 0.26 + noise(p * 4.3 + 19.0) * 0.26 + noise(laid * 11.0) * 0.26 + noise(laid * 27.0) * 0.22;
 		float into = bare - 0.1 - torn * 0.8;
-		float cut = smoothstep(-0.13, 0.13, into);
+		// Along some stretches the wind has blown sand in over the grass: there the edge is
+		// a wide, streaked thinning and not a lip.
+		float blown = smoothstep(0.42, 0.66, noise(p * 0.19 + 50.0));
+		into += blown * (0.05 + (noise(laid * vec2(5.0, 12.0)) - 0.5) * 0.28 + (noise(p * 13.0) - 0.5) * 0.24 + (noise(p * 31.0) - 0.5) * 0.3);
+		float feather = mix(0.13, 0.34, blown);
+		float cut = smoothstep(-feather, feather, into);
 		// Wet sand is dark too, and has no edge to cut.
 		float dry = sod_edge * smoothstep(0.55, 0.4, COLOR.a) * smoothstep(0.8, 0.94, normalize(v_up).y) * (1.0 - UV2.x);
 		// Nor has the brown stain the tide's wrack leaves: redder than any sod.
 		dry *= smoothstep(0.185, 0.155, (base.r - base.g) / max(dot(base, vec3(0.3, 0.55, 0.15)), 0.01));
 		base = max(base + (cut - bare) * sod_step * dry, base * 0.45);
 		// The sod stands a finger proud of the sand and shades its own edge.
-		base *= 1.0 - 0.2 * dry * smoothstep(0.09, 0.0, abs(into - 0.02)) * smoothstep(0.02, 0.2, bare) * smoothstep(1.0, 0.85, bare);
+		base *= 1.0 - 0.26 * (1.0 - blown) * dry * smoothstep(0.09, 0.0, abs(into - 0.02)) * smoothstep(0.02, 0.2, bare) * smoothstep(1.0, 0.85, bare);
 	}
 	// Sand is redder than it is green; marram and turf are not.
 	float sand = smoothstep(0.0, 0.035, base.r - base.g);
@@ -100,6 +105,17 @@ void fragment() {
 	col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * vec3(0.98, 1.0, 1.03), 0.1 * sand) * mix(1.0, 0.86, sand);
 	// Winter turf: keep it dull so the only strong green is the hostile one.
 	col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * vec3(1.06, 1.0, 0.88), 0.45 * (1.0 - sand));
+	if (sod_edge > 0.0) {
+		// Grazed turf is never one green: moss in the hollows, straw where it has died back,
+		// and the sand it grows on showing through where it is thin.
+		float turf = (1.0 - sand) * flat_ground;
+		float moss = smoothstep(0.5, 0.74, noise(p * 0.62 + 71.0));
+		float dead = smoothstep(0.54, 0.78, noise(p * 0.85 + 90.0) * 0.7 + noise(p * 3.4 + 7.0) * 0.3);
+		col = mix(col, col * vec3(0.7, 0.8, 0.66), moss * turf * 0.8);
+		col = mix(col, col * vec3(1.62, 1.4, 1.05), dead * turf * 0.75);
+		float thin = smoothstep(0.7, 0.8, noise(p * 1.7 + 33.0) * 0.6 + noise(p * 7.0 + 2.0) * 0.4);
+		col = mix(col, vec3(0.27, 0.25, 0.19), thin * turf * 0.5);
+	}
 	float ripple_n = cos(phase) * ridge * patches * (1.0 - pool);
 
 	vec3 n = NORMAL;

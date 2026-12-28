@@ -275,3 +275,45 @@ func test_every_person_is_in_view() -> void:
 		)
 		assert_true(not hidden, "something stands before %s" % n.name)
 	zone.free()
+
+
+func test_nobody_works_in_front_of_the_way() -> void:
+	## The camera looks from the south-east, so whoever stands just down-screen of the
+	## lane covers the hero as he walks it. The washing line hung across it once. The hero
+	## is taken at five places across the middle three metres of every lane, half a metre
+	## apart along it; at the very edge a passer-by may still cross him.
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	var spots: Array[Vector2] = []
+	for path in layout["paths"]:
+		var pts: Array = path["points"]
+		for i in range(pts.size() - 1):
+			var a := Vector2(pts[i][0], pts[i][1])
+			var c := Vector2(pts[i + 1][0], pts[i + 1][1])
+			var side := (c - a).orthogonal().normalized()
+			for k in range(int(a.distance_to(c) / 0.5) + 1):
+				for off: float in [-1.5, -0.75, 0.0, 0.75, 1.5]:
+					spots.append(a.move_toward(c, k * 0.5) + side * off)
+	assert_true(spots.size() > 500, "the lanes were walked, got %d spots" % spots.size())
+	var stands := {}
+	for f in layout["town"]["folk"]:
+		stands[String(f["id"])] = [Vector2(f["pos"][0], f["pos"][1])]
+	var lines := 0
+	for q in layout["ballywrack"]["props"]:
+		if q[0] != "wash_line":
+			continue
+		lines += 1
+		var hung: Array[Vector2] = []
+		for k in range(-4, 5):
+			var along := Vector2.from_angle(deg_to_rad(q[3])) * float(q[4]) * k / 8.0
+			hung.append(Vector2(q[1], q[2]) + along)
+		stands["washing line %d" % lines] = hung
+	assert_eq(lines, 2, "two lines of washing")
+	for id: String in stands:
+		var covers := false
+		for at: Vector2 in stands[id]:
+			for p in spots:
+				# Down the screen is south-east; across it is north-east.
+				var down := (at - p).dot(Vector2(1, -1).normalized())
+				var across := (at - p).dot(Vector2(1, 1).normalized())
+				covers = covers or (down > 0.3 and down < 1.8 and absf(across) < 0.5)
+		assert_false(covers, "%s stands in front of the hero on the lane" % id)
