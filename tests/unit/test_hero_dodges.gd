@@ -32,6 +32,22 @@ func test_a_dodge_from_any_point_of_the_stride_keeps_the_feet_true() -> void:
 				)
 
 
+func test_a_dodge_straight_back_from_any_point_of_the_stride_does_not_jerk() -> void:
+	for kind: StringName in [&"leap", &"dash"]:
+		for rate in RATES:
+			for step in range(0, 40, 5):
+				var run := Run.new(_clips(), CLIPS, _settings())
+				var at := 1.0 + step / 60.0
+				run.drive(at + 1.2, rate, _turned_inputs.bind(kind, at, 180))
+				run.free_scene()
+				var name := "%s back at %d Hz, step %d" % [kind, rate, step]
+				assert_true(run.worst_slide <= 0.01, name + " slides, " + run.worst_slide_at)
+				assert_true(
+					run.worst_jerk <= 80.0,
+					"%s jerks by %.0f rad/s, %s" % [name, run.worst_jerk, run.worst_jerk_at]
+				)
+
+
 func test_a_dodge_out_of_a_run_turns_him_no_faster_than_a_body_can() -> void:
 	# He runs and dodges aside or back, then runs on as before, with another aim each
 	# time: the chest and head turn from there, not from the way he runs. The hips
