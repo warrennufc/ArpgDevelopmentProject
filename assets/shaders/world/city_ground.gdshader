@@ -33,6 +33,9 @@ uniform vec3 trodden_color : source_color = vec3(0.77, 0.715, 0.62);
 // South of this world z the road runs through open country: its outer setts are buried in
 // the earth there, where a street's verge is dark stone.
 uniform float open_road_from = 100000.0;
+// Clods, pebbles, heel marks and trodden straw on ground that is not paved. 0 leaves a
+// zone's bare earth as smooth as it was.
+uniform float earth_detail : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 ash_color : source_color = vec3(0.52, 0.49, 0.46);
 uniform vec3 star_color : source_color = vec3(0.5, 0.68, 1.0);
 uniform float star_energy = 1.25;
@@ -64,6 +67,31 @@ float crack_distance(vec2 x) {
 		}
 	}
 	return md;
+}
+
+// Small stones half sunk in the earth, one to a cell at most. Returns how much of the spot
+// is stone (x), the slope of its back (yz) and an id (w).
+vec4 pebbles(vec2 p, float cell_size, float share) {
+	vec2 q = p / cell_size;
+	vec2 cell = floor(q);
+	float id = hash(cell + 71.0);
+	vec2 c = vec2(hash(cell + 3.0), hash(cell + 8.0)) * 0.44 + 0.28;
+	vec2 d = fract(q) - c;
+	float turn = id * 40.0;
+	d = vec2(d.x * cos(turn) - d.y * sin(turn), (d.x * sin(turn) + d.y * cos(turn)) * 1.45);
+	float r = mix(0.1, 0.27, hash(cell + 15.0));
+	float inside = 1.0 - smoothstep(r * 0.72, r, length(d) * (0.86 + 0.28 * noise(p * 14.0)));
+	return vec4(inside * step(id, share), d / r, fract(id * 91.7));
+}
+
+// Broken straw lying flat: a thin stroke a cell, each at its own angle.
+float straw(vec2 p) {
+	vec2 cell = floor(p / 0.3);
+	float turn = hash(cell + 27.0) * 6.283;
+	vec2 d = fract(p / 0.3) - 0.5 - (vec2(hash(cell + 31.0), hash(cell + 37.0)) - 0.5) * 0.35;
+	float along = abs(d.x * cos(turn) + d.y * sin(turn));
+	float across = abs(d.y * cos(turn) - d.x * sin(turn));
+	return (1.0 - smoothstep(0.018, 0.05, across)) * (1.0 - smoothstep(0.2, 0.32, along));
 }
 
 void vertex() {
@@ -141,6 +169,24 @@ void fragment() {
 	// It never darkens ground that is paler already.
 	vec3 dust = mix(max(ash_color, COLOR.rgb), trodden_color, clamp(trodden, 0.0, 1.0));
 	col = mix(col, dust * (0.72 + 0.4 * fine + 0.25 * (1.0 - joint * paved)), clamp(ash, 0.0, 0.9));
+	vec2 clod = vec2(0.0);
+	float bare = earth_detail * (1.0 - paved);
+	if (bare > 0.01) {
+		// Dents where feet and hooves went in, darker and damp; crumbs between them.
+		float dent = noise(p * 4.6 + 11.0) * 0.55 + noise(p * 8.7 + 40.0) * 0.45;
+		float crumb = noise(p * 13.0) * 0.6 + noise(p * 27.0 + 5.0) * 0.4;
+		col *= mix(1.0, (0.86 + 0.18 * smoothstep(0.25, 0.55, dent)) * (0.84 + 0.32 * crumb), bare);
+		clod = (vec2(dent - noise(p * 4.6 + vec2(11.12, 11.0)), crumb - 0.5) * 0.3) * bare;
+		float stony = smoothstep(0.35, 0.7, noise(p * 0.55 + 80.0));
+		vec4 small = pebbles(p, 0.24, 0.16 + 0.4 * stony);
+		vec4 large = pebbles(p + 5.0, 0.62, 0.05 + 0.25 * stony);
+		vec4 s = large.x > 0.02 ? large : small;
+		vec3 pebble = max(col, vec3(0.2)) * mix(vec3(0.78, 0.8, 0.85), vec3(1.4, 1.34, 1.24), s.w);
+		col = mix(col, pebble, s.x * bare);
+		clod = mix(clod, s.yz * 0.4, s.x * bare);
+		float litter = straw(p) * smoothstep(0.45, 0.65, noise(p * 0.8 + 17.0));
+		col = mix(col, max(col * 1.25, vec3(0.34, 0.27, 0.15)), litter * 0.55 * bare);
+	}
 	float wet = clamp(min(COLOR.a, 0.6) + (big - 0.5) * 0.25 + joint * paved * 0.25, 0.0, 1.0);
 	// Standing water in the street's hollows: dark and flat; the mirror pass over
 	// this one adds what it reflects.
@@ -154,6 +200,7 @@ void fragment() {
 	vec2 slope = vec2(fine - 0.5, big - 0.5) * 0.35;
 	slope += paved * f * (0.35 + 0.9 * edge) * 0.55 * relief * (1.0 - joint);
 	slope += paved * (vec2(hash(cell + 2.0), hash(cell + 5.0)) - 0.5) * 0.22 * mix(1.0, 0.45, court);
+	slope += clod;
 	slope *= (1.0 - puddle * 0.94) * (1.0 - 0.45 * clamp(trodden, 0.0, 1.0));
 	float glow = 0.0;
 	if (star_radii.x > 0.0) {

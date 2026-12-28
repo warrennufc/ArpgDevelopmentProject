@@ -268,7 +268,7 @@ func build(builder: Object) -> void:
 		"glass": _shader_mat(STAR_GLASS, "star_glass"),
 	}
 	mats["stone_gate"] = _gate_mat()
-	lm = LANDMARKS.new(self, mats)
+	lm = _landmarks(mats)
 	var holder: Node = b.add(b.zroot, Node3D.new(), "City")
 	var props: Node = b.add(b.zroot, Node3D.new(), "Props")
 	_light_crater()
@@ -285,6 +285,11 @@ func build(builder: Object) -> void:
 	_flush_chunks(holder, mats)
 	_build_foliage()
 	b.call("_build_waypoint_stone", props)
+
+
+## Who builds the layout's landmarks; a zone's own dresser may bring its own.
+func _landmarks(mats: Dictionary) -> RefCounted:
+	return LANDMARKS.new(self, mats)
 
 
 func _shader_mat(path: String, res_name: String) -> Material:
