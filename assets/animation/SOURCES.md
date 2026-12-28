@@ -38,12 +38,12 @@ Every loop also has its pelvis, chest and head facing straight ahead on average,
 
 ## hero_dodges.glb
 
-Built by `tools/animation/build_dodges.sh` from `tools/animation/dodge_jobs.json` (Warrior `leap`, Ranger `dash`, Mage `blink_out` and `blink_in`).
+Built by `tools/animation/build_dodges.sh` from `tools/animation/dodge_jobs.json` (Warrior `leap` and `leap_back`, Ranger `dash` and `dash_back`, Mage `blink_out` and `blink_in`). The two backward clips are made the same way: `dash_back` runs the sprint backward in time and keeps 45% of its chest turn.
 
 | Part | Source | Licence |
 | --- | --- | --- |
-| `leap`, `dash`, `blink_out`, `blink_in` | Quaternius UAL 1 `Sprint_Loop` and `Jump_Loop` | CC0 |
-| `leap`, `dash`, `blink_out`, `blink_in` | Quaternius UAL 2 `NinjaJump_Start`, `NinjaJump_Idle_Loop` and `NinjaJump_Land` | CC0 |
-| `dash`, arms only | our bow-ready carry (`run_jog_100style_bowready`), keyed over the 100STYLE Neutral run | CC BY 4.0, The 100STYLE Dataset - Ian Mason |
+| `leap`, `dash`, `leap_back`, `dash_back`, `blink_out`, `blink_in` | Quaternius UAL 1 `Sprint_Loop` and `Jump_Loop` | CC0 |
+| `leap`, `dash`, `leap_back`, `dash_back`, `blink_out`, `blink_in` | Quaternius UAL 2 `NinjaJump_Start`, `NinjaJump_Idle_Loop` and `NinjaJump_Land` | CC0 |
+| `dash` and `dash_back`, arms only | our bow-ready carry (`run_jog_100style_bowready`), keyed over the 100STYLE Neutral run | CC BY 4.0, The 100STYLE Dataset - Ian Mason |
 
 The four clips draw on that shared pool of captures. Timing, travel, arm swings, foot plants and landings are keyed on top, and the chest turn of `dash` is cut to 60% and smoothed, so they are changed from the originals.
