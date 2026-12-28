@@ -5,7 +5,8 @@ extends Node3D
 ##
 ## A wind-up leans it back, its last part swings it forward into the blow, and a
 ## hit rocks it away from the attacker on the same tick, also in a wind-up it
-## doesn't break. PLACEHOLDER motion for a PLACEHOLDER body (#6).
+## doesn't break. Once dead, [BodyFall] says how it lies.
+## PLACEHOLDER motion for a PLACEHOLDER body (#6).
 
 ## Degrees it leans back in its wind-up.
 @export var windup_lean: float = 16.0
@@ -20,6 +21,9 @@ extends Node3D
 ## Seconds in which it straightens up after a hit.
 @export var hit_settle: float = 0.25
 
+## Its face once it is dead.
+@export var dead_color := Color(0.1, 0.09, 0.11)
+
 var _strike_left := 0.0
 var _hit_left := 0.0
 ## Way the last hit pushes, in the world.
@@ -29,6 +33,24 @@ var _hit_way := Vector3.ZERO
 func rock_away(from_position: Vector3) -> void:
 	_hit_way = MeleeChaser.knockback_offset(from_position, global_position, 1.0)
 	_hit_left = hit_settle
+
+
+## The eyes go out.
+func darken() -> void:
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = dead_color
+	($FacingMarker as MeshInstance3D).material_override = dark
+
+
+## Puts a dead body in its place in the world, fading as it crumbles.
+func lie(at: Transform3D, crumbled: float) -> void:
+	global_transform = at
+	if crumbled <= 0.0:
+		return
+	for part: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+		part.transparency = crumbled
+		# Its own shadow would draw stripes through the fading body.
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func lunge() -> void:
