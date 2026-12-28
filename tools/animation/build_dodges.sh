@@ -16,5 +16,7 @@ trap 'rm -rf "$work"' EXIT
 python3 -c 'import json, sys; json.dump(json.load(open(sys.argv[1]))["sources"], open(sys.argv[2], "w"))' \
     "$here/dodge_jobs.json" "$work/sources.json"
 "${PYTHON:-python}" "$here/retarget.py" --body "$body" --jobs "$work/sources.json" \
-    --blend "$work/sources.blend" --glb "$work/sources.glb" >"$work/log" 2>&1 || { tail -20 "$work/log"; exit 1; }
-python3 "$here/key_dodges.py" --sources "$work/sources.glb" --base "$base" --out "$out"
+    --own-collarbones --blend "$work/sources.blend" --glb "$work/sources.glb" >"$work/log" 2>&1 || { tail -20 "$work/log"; exit 1; }
+# the base file's idle_sway is from before issue #252
+python3 "$here/collarbones.py" "$base" "$work/base.glb" --clips idle_sway
+python3 "$here/key_dodges.py" --sources "$work/sources.glb" --base "$work/base.glb" --out "$out"

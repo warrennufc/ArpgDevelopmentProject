@@ -103,9 +103,9 @@
     "time": 0.3667
    },
    {
-    "frame": 32,
+    "frame": 31,
     "marker": "body:fall",
-    "time": 0.5333
+    "time": 0.5167
    }
   ],
   "source": "UAL1 Jump_Land + Hit_Chest + Swim_Fwd_Loop, UAL2 LayToIdle (arm); kneeling legs solved",
@@ -175,7 +175,7 @@
   ],
   "duration": 1.2,
   "fps": 60,
-  "frame1_displacement": 0.1599,
+  "frame1_displacement": 0.1598,
   "frames": 73,
   "from": "front",
   "kind": "death",
@@ -287,7 +287,7 @@
   ],
   "duration": 1.2333,
   "fps": 60,
-  "frame1_displacement": 0.1475,
+  "frame1_displacement": 0.1474,
   "frames": 75,
   "from": "left",
   "kind": "death",
@@ -408,7 +408,7 @@
   ],
   "duration": 1.2333,
   "fps": 60,
-  "frame1_displacement": 0.1506,
+  "frame1_displacement": 0.1508,
   "frames": 75,
   "from": "right",
   "kind": "death",
