@@ -9,6 +9,7 @@ extends "res://tools/world/levels/dress_city.gd"
 
 const SOLASI_LANDMARKS := preload("res://tools/world/levels/solasi_landmarks.gd")
 const SOLASI_LIGHT := preload("res://tools/world/levels/solasi_light.gd")
+const YARDS := preload("res://tools/world/levels/solasi_yards.gd")
 const IRON := Color(0.1, 0.095, 0.09, 0.0)
 const KERB := Color(0.46, 0.44, 0.4, 1.0)
 const DEAD_GLASS := Color(0.12, 0.0, 0.0, 1.0)
@@ -25,9 +26,14 @@ const BLOWN := [
 const GLOBE_H := 3.35
 ## Half the leat's width from its middle to the inside of the kerb wall.
 const LEAT_HALF := 2.75
+## Render layer of the yards' small goods: the sun casts their shadows, the lamps do not
+## (each shadow lamp would draw every one of them again).
+const SMALL_GOODS_LAYER := 2
 
 ## Street lamps moved to the edge of the walkable ground: [Vector2, lit].
 var lamp_posts := []
+var yards: RefCounted
+var _pane_fronts := []
 
 
 func _prepare(builder: Object) -> void:
@@ -106,6 +112,8 @@ func build(builder: Object) -> void:
 		if h["burning"] == 1 and rng.randf() < 0.5:
 			h["burning"] = 0
 		_build_house(h)
+	yards = YARDS.new(self)
+	yards.call("plan", props)
 	_build_leat()
 	for p in lamp_posts:
 		_street_lamp(p[0], p[1])
@@ -115,9 +123,48 @@ func build(builder: Object) -> void:
 	_scatter_broken_glass()
 	_grow_star_glass()
 	_scatter_rubble()
+	yards.call("build")
 	_flush_chunks(holder, mats)
 	_build_foliage()
 	b.call("_build_waypoint_stone", props)
+
+
+func _build_foliage() -> void:
+	super()
+	yards.call("grow", b.zroot.get_node("Foliage"))
+
+
+## The yards' goods are pieces of their own, apart from the walls, so that only the sun
+## and not every lamp draws them a second time.
+func _flush_chunks(holder: Node, mats: Dictionary) -> void:
+	super(holder, mats)
+	for key: Vector2i in chunks:
+		if not chunks[key].has("yard"):
+			continue
+		var mesh := ArrayMesh.new()
+		(chunks[key]["yard"] as SurfaceTool).commit(mesh)
+		mesh.surface_set_material(0, mats["stone"])
+		b.save_res(mesh, "yard_%d_%d" % [key.x, key.y])
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.layers = SMALL_GOODS_LAYER
+		b.add(holder, mi, "Yard_%d_%d" % [key.x, key.y])
+
+
+## Loose stone lies in drifts by the broken walls, not evenly over every yard. It is still
+## rolled where it was, so that nothing else in the zone moves.
+func _stones_at(p: Vector2) -> SurfaceTool:
+	var off_street: bool = b.field_at(b.sd_walk, p.x, p.y) > 0.8
+	var drift: float = b.noise2.get_noise_2d(p.x * 1.7 + 410.0, p.y * 1.7)
+	if yards.call("holds", p) or (off_street and drift < 0.02):
+		return _nowhere()
+	return super(p)
+
+
+func _nowhere() -> SurfaceTool:
+	var never_drawn := SurfaceTool.new()
+	never_drawn.begin(Mesh.PRIMITIVE_TRIANGLES)
+	return never_drawn
 
 
 ## Cold cracks run out through the setts from the foot of the Binding Lens.
@@ -127,6 +174,7 @@ func _light_the_lens_court() -> void:
 	m.set_shader_parameter("star_radii", Vector2(9.0, 9.0))
 	m.set_shader_parameter("star_energy", 1.8)
 	m.set_shader_parameter("puddle_level", 0.66)
+	m.set_shader_parameter("earth_detail", 1.0)
 	b.save_res(m, "terrain_material")
 	# The leat runs clear and cold off the hill, not silted like the city ditch.
 	var w := load("%s/water_material.res" % b.out_dir) as ShaderMaterial
@@ -239,6 +287,7 @@ func _street_colour(st: SurfaceTool, xf: Transform3D, w: float, hw: float) -> vo
 			KIT.box(st, xf, Vector3(x, 0.95, 0.3), Vector3(0.07, 1.9, 0.42), TIMBER)
 	elif r < 0.75 and hw > 3.6:
 		# Bull's-eye panes strung on a bracket over the street.
+		_pane_fronts.append(Vector2(xf.origin.x, xf.origin.z))
 		var y := 3.1
 		KIT.beam(st, xf * Vector3(-0.9, y, 0.05), xf * Vector3(-0.9, y, 1.3), 0.07, IRON)
 		for k in range(4):
@@ -247,6 +296,14 @@ func _street_colour(st: SurfaceTool, xf: Transform3D, w: float, hw: float) -> vo
 			KIT.box(
 				st, xf, Vector3(-0.9, y - 0.35 - 0.12 * (k % 2), z), Vector3(0.03, 0.4, 0.22), col
 			)
+
+
+## Whether glass panes already hang over the street from the house front at `at`.
+func has_panes(at: Vector3) -> bool:
+	for p: Vector2 in _pane_fronts:
+		if p.distance_to(Vector2(at.x, at.z)) < 0.6:
+			return true
+	return false
 
 
 ## Shattered lamps and slag along the edges of the ground, never in the middle.
@@ -298,7 +355,7 @@ func _grow_star_glass() -> void:
 		var cap := cap_at(p.x, p.y)
 		if cap < 0.4:
 			continue
-		var glass := st_at("glass", p)
+		var glass := _nowhere() if yards.call("holds", p) else st_at("glass", p)
 		var base := w3(p.x, p.y, ground(p.x, p.y) - 0.1)
 		for j in range(rng.randi_range(2, 5)):
 			var a := rng.randf() * TAU
@@ -312,6 +369,9 @@ func _grow_star_glass() -> void:
 func build_atmosphere(builder: Object, holder: Node) -> void:
 	super(builder, holder)
 	_leat_mist(holder)
+	for lamp in b.zroot.get_node("Lights").get_children():
+		if lamp is OmniLight3D:
+			lamp.shadow_caster_mask &= ~SMALL_GOODS_LAYER
 
 
 ## Steam off the leat where the still-house drains into it, and by the bridges.
