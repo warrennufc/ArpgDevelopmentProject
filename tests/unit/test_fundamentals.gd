@@ -160,24 +160,24 @@ func test_shock_wither_and_damage_over_time() -> void:
 
 ## Doc 02, worked example 1: hero hits a shocked bruiser, crit, mixed damage.
 func test_worked_example_hero_hits_mob() -> void:
-	var physical := Rules.hit_before_crit(56.13, 190, 27.5) * 1.6
-	var fire := Rules.hit_before_crit(10, 190, 27.5) * 1.6
-	assert_almost_eq(physical, 217.6, 0.1)
+	var physical := Rules.hit_before_crit(53.33, 190, 27) * 1.535
+	var fire := Rules.hit_before_crit(10, 190, 27) * 1.535
+	assert_almost_eq(physical, 197.5, 0.1)
 	var shock := Rules.taken_multiplier(t, 2, 0, false)
 	var taken: float = t["mobs"]["roles"]["bruiser"]["physical_taken_pct"] / 100.0
-	assert_almost_eq((physical * taken + fire) * shock, 234.1, 0.1)
+	assert_almost_eq((physical * taken + fire) * shock, 214.6, 0.1)
 
 
 ## Doc 02, worked example 2 and its mixed-hit edge case.
 func test_worked_example_mob_hits_hero() -> void:
-	var hero := {"life": 405.0, "armor": 124.2, "block_points": 22.0}
+	var hero := {"life": 412.0, "armor": 134.2, "block_points": 22.0}
 	var hit := Rules.mob_hit(t, 30, "chaser")
 	var attack := {"parts": {"physical": hit}, "attacker_level": 30, "shock_stacks": 2}
-	assert_almost_eq(Rules.resolve_hit(t, hero, attack)["damage"], 27.3, 0.1)
+	assert_almost_eq(Rules.resolve_hit(t, hero, attack)["damage"], 26.6, 0.1)
 	attack["block_roll"] = 0.0
-	assert_almost_eq(Rules.resolve_hit(t, hero, attack)["damage"], 4.9, 0.1)
+	assert_almost_eq(Rules.resolve_hit(t, hero, attack)["damage"], 4.7, 0.1)
 	var mixed := {"parts": {"physical": hit / 2, "fire": hit / 2}, "attacker_level": 30}
-	assert_almost_eq(Rules.resolve_hit(t, hero, mixed)["damage"], hit / 2 * (1 + 0.493), 0.1)
+	assert_almost_eq(Rules.resolve_hit(t, hero, mixed)["damage"], hit / 2 * (1 + 0.475), 0.1)
 
 
 ## Doc 02, worked example 4: three hits on a 92.2 Mana Barrier.
@@ -209,8 +209,8 @@ func test_bad_inputs_never_heal_or_break() -> void:
 func test_mob_values() -> void:
 	assert_almost_eq(Rules.mob_life(t, 1, "chaser"), 80.0, 0.001, "spec 0002 test mob")
 	assert_almost_eq(Rules.mob_life(t, 1, "bruiser", "magic"), 400.0)
-	assert_almost_eq(Rules.mob_life(t, 11, "chaser"), 177.63, 0.01)
-	assert_almost_eq(Rules.mob_life(t, 45, "chaser"), 1235.6, 0.1, "slower growth after 30")
+	assert_almost_eq(Rules.mob_life(t, 11, "chaser"), 183.55, 0.01)
+	assert_almost_eq(Rules.mob_life(t, 45, "chaser"), 1210.5, 0.1, "slower growth after 23")
 	assert_almost_eq(Rules.mob_taken(t, "boss", "fire"), 0.85)
 	assert_almost_eq(Rules.mob_taken(t, "bruiser", "fire"), 1.0)
 	assert_almost_eq(Rules.mob_taken(t, "boss", "bleed"), 0.85, 0.001, "a boss resists Bleed too")

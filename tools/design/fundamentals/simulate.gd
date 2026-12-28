@@ -15,7 +15,8 @@ const CLASSES: Array[String] = ["warrior", "ranger", "mage"]
 const ACTS: Array[String] = ["1", "2", "3", "4"]
 const SEED := 20261225
 const TRIALS := 100
-const PACK_TRIALS := 300
+## A share near 70% is then good to about 1.5 points; with 300 one bad draw cost 5.
+const PACK_TRIALS := 1000
 const BOSS_TRIALS := 20
 const MAX_FIGHT_SECONDS := 600.0
 const LEVEL_GAP := 5

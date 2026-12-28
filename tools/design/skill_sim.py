@@ -69,8 +69,8 @@ from pathlib import Path
 
 from skill_data import CLASSES, DOCS, POINT, REFERENCE, SETUP, WEAPON, WINDOW, expected, load
 from skill_fight import Fight
-from skill_rules import (ATTACKERS, BANDS, BOSS_LIFE, ELEMENTAL, HARD_PACK, HERO, HERO_LEVELS, HIT_SLOPE, LIFE_SLOPE,
-                         REFILL, REFILL_AFTER, REGEN, ROLES, RULES, SWING, UNHIT, UNHIT_REGEN)
+from skill_rules import (ATTACKERS, BANDS, BOSS_LIFE, ELEMENTAL, HARD_PACK, HERO, HERO_LEVELS, HIT_SLOPE, LIFE_BEND,
+                         LIFE_SLOPE, REFILL, REFILL_AFTER, REGEN, ROLES, RULES, SWING, UNHIT, UNHIT_REGEN)
 
 LEVELS = (10, 30, 60, 100)
 BUDGET_TIME = {"bulwark": 0.60, "rogue": 0.40, "ranger": 0.65, "hunter": 0.65, "saboteur": 0.65, "warrior": 0.85,
@@ -110,7 +110,7 @@ MARK = ("<!-- report:start -->", "<!-- report:end -->")
 
 def mob_life(level):
     """A normal chaser of PR #149."""
-    extra = (LIFE_SLOPE[0] * min(level - 1, 29) + LIFE_SLOPE[1] * min(max(0, level - 30), 30) +
+    extra = (LIFE_SLOPE[0] * (min(level, LIFE_BEND) - 1) + LIFE_SLOPE[1] * max(0, min(level, 60) - LIFE_BEND) +
              LIFE_SLOPE[2] * max(0, level - 60))
     return 80 * 1.04 ** (level - 1) * (1 + extra)
 
@@ -933,7 +933,7 @@ def check_hand(prose, report):
             continue
         for table, said in ((boss, one), (pack, five)):
             same(tree, said, f"{table[name][3]} ({table[name][6]})")
-        same(tree, budget_said, ratio[name][4].partition(" / ")[0])
+        same(tree, budget_said, ratio[name][HERO_LEVELS.index(60)].partition(" / ")[0])
         same(tree, lasted.partition(",")[0], hits[name][1].partition(" / ")[2])
         if "," in lasted:
             same(tree, "".join(re.findall(r"\d+", lasted.partition(",")[2])), hits[name][3].partition(" / ")[2])

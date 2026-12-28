@@ -40,4 +40,5 @@ Numbers: [`data/balance/fundamentals.json`](../../../data/balance/fundamentals.j
 
 - **Skill trees:** a normal rotation should deal about 1.3x basic-attack damage at level 1, 2.45x at 30 and 2.6x at 60 (`expected_hero.skill`, matched to the trees in #152). By level 60, passives should add about 30 main attribute, 20 Stamina and 30% more defences. Every build needs a group attack by act 4.
 - **Gameplay:** port `combat_math.gd` into `scripts/` and keep reading the numbers from the JSON.
+- **The average hero** (`expected_hero`) is worked out from the gear files, not typed in: run `python3 tools/design/loot_sim.py --write` after a change to gear, drops or skill-point bonuses.
 - **Changing a number:** edit the JSON, run `godot --headless --script res://tools/design/fundamentals/simulate.gd -- --write`, and commit both.
