@@ -47,3 +47,12 @@ Built by `tools/animation/build_dodges.sh` from `tools/animation/dodge_jobs.json
 | `dash`, arms only | our bow-ready carry (`run_jog_100style_bowready`), keyed over the 100STYLE Neutral run | CC BY 4.0, The 100STYLE Dataset - Ian Mason |
 
 The four clips draw on that shared pool of captures. Timing, travel, arm swings, foot plants and landings are keyed on top, and the chest turn of `dash` is cut to 60% and smoothed, so they are changed from the originals.
+
+## hero_axe.glb
+
+Built by `tools/animation/key_axe.py`.
+
+| Clip | Source | Licence |
+| --- | --- | --- |
+| `axe_idle`, `axe_walk`, `axe_run` (arms and fingers) | our own two-handed hold, keyed over Quaternius UAL 1 `Idle_Loop` and the 100STYLE Heavyset walk and run | CC0; CC BY 4.0, The 100STYLE Dataset - Ian Mason |
+| `axe_cut` | keyed by the Animation department, no capture; starts and ends in `idle_sway` and the hold | made for this project |

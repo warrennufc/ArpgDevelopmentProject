@@ -69,7 +69,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	if _animator == null:
 		return
 	var skeleton := get_skeleton()
-	var wanted_grip := _animator.grip_along(_seat_grip)
+	var swing := _animator.swing
+	var wanted_grip := swing.grip_along(_seat_grip) if swing != null else _seat_grip
 	var wanted := _clip_fist(wanted_grip)
 	var wanted_turn := wanted.basis.get_rotation_quaternion()
 	if _fresh:
@@ -90,7 +91,7 @@ func _process_modification_with_delta(delta: float) -> void:
 
 	var right := skeleton.get_bone_global_pose(_bones[1][3]).orthonormalized()
 	axe.transform = right * _in_hand(grip)
-	_reach(skeleton, axe.transform * _fist)
+	_reach(skeleton, _within_reach(skeleton, axe.transform * _fist))
 
 
 ## Left hand against the axe in the clip itself.
@@ -104,6 +105,25 @@ func _clip_fist(along: float) -> Transform3D:
 			at *= Transform3D(Basis(pose.rotations[_in_rig[side][i]]), place)
 		hands.append(at)
 	return (hands[1] * _in_hand(along)).affine_inverse() * hands[0]
+
+
+## Between two clips the haft may pass out of the left hand's reach. The fist then
+## slides along it to the nearest spot he can hold, instead of letting go.
+func _within_reach(skeleton: Skeleton3D, goal: Transform3D) -> Transform3D:
+	var arm := _bones[0]
+	var shoulder := skeleton.get_bone_global_pose(arm[1]).origin
+	var most := skeleton.get_bone_rest(arm[2]).origin.length()
+	most = (most + skeleton.get_bone_rest(arm[3]).origin.length()) * REACH
+	var haft := axe.transform.basis.y.normalized()
+	var to := goal.origin - shoulder
+	if to.length() <= most:
+		return goal
+	var along := to.dot(haft)
+	var room := most * most - (to - haft * along).length_squared()
+	# Of the stretch of haft within reach, its nearer end.
+	var spot := signf(along) * sqrt(maxf(room, 0.0))
+	goal.origin += haft * (spot - along)
+	return goal
 
 
 ## Bends the left arm so its hand is at goal, keeping the way the elbow points.

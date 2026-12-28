@@ -17,7 +17,7 @@ const SETTINGS := preload("res://data/animation/hero_locomotion.tres")
 const TELEPORT := 3.0
 ## Seconds round the blow in which the blade is fast enough to leave a streak, and
 ## the two ends of that streak on the axe.
-const TRAIL_TIME := Vector2(-0.12, 0.13)
+const TRAIL_TIME := Vector2(-0.12, 0.17)
 const BLADE_TIP := Vector3(0.0, 1.66, 0.12)
 const BLADE_HEEL := Vector3(0.0, 1.2, 0.0)
 ## Tip of the nose on the rest pose: where breath leaves.
@@ -63,7 +63,8 @@ static func _hold_axe(with: ClipLibrary) -> void:
 	with.add(AXE)
 	for clip: StringName in with.clips.keys():
 		var kind := String(clip)
-		if kind.begins_with("axe_"):
+		# A clip with lags is a change laid on other poses (the breath), not a pose.
+		if kind.begins_with("axe_") or not with.clip(clip).lags.is_empty():
 			continue
 		if kind.begins_with("run") and not kind.contains("back"):
 			with.lay_over(clip, &"axe_run")
@@ -81,7 +82,6 @@ func _ready() -> void:
 	add_child(_body)
 	PainterlyLook.apply(_body)
 	add_child(light)
-	light.setup(_body)
 	skeleton = _body.find_children("*", "Skeleton3D", true, false)[0]
 	# Hits first, so skin folds and cloth swings with them.
 	skeleton.add_child(reactions)
@@ -105,6 +105,7 @@ func _ready() -> void:
 	var axe := SPARTH.instantiate() as Node3D
 	held.setup(animator, axe, ClipLibrary.read_json(AXE.get_basename() + ".clips.json")["axe"])
 	PainterlyLook.apply(axe)
+	light.setup(_body)
 	add_child(trail)
 	held.modification_processed.connect(_follow_blade)
 	_follow_nose()
@@ -186,19 +187,20 @@ func _time_swing(delta: float) -> void:
 		return
 	if _player.attack.swing.is_busy():
 		var due := _player.attack.drawn_seconds(Engine.get_physics_interpolation_fraction())
-		animator.set_swing_time(_player.attack.clip_seconds(due, animator.swing))
+		animator.swing.seconds = _player.attack.clip_seconds(due, animator.swing.clip)
 	elif _player.wish_velocity != Vector3.ZERO:
 		animator.end_swing()
 	else:
-		animator.set_swing_time(animator.swing_seconds + delta)
+		animator.swing.seconds += delta
 
 
 ## Draws the streak behind the blade in the fast part of a swing.
 func _follow_blade() -> void:
-	var cuts := animator.state == HeroAnimator.State.SWINGING
-	if cuts:
-		var from_blow := animator.swing_seconds - animator.swing.contact
-		cuts = from_blow > TRAIL_TIME.x and from_blow < TRAIL_TIME.y
+	var cuts := 0.0
+	if animator.state == HeroAnimator.State.SWINGING:
+		var from_blow := animator.swing.since_contact()
+		cuts = smoothstep(TRAIL_TIME.x, TRAIL_TIME.x * 0.4, from_blow)
+		cuts *= smoothstep(TRAIL_TIME.y, TRAIL_TIME.y * 0.3, from_blow)
 	var at := held.axe.global_transform
 	trail.follow(get_process_delta_time(), cuts, at * BLADE_TIP, at * BLADE_HEEL)
 

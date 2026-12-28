@@ -27,3 +27,4 @@ List every asset that was not created for this project: file path, author, sourc
 | Files | Made by |
 | --- | --- |
 | `assets/characters/*.glb` | `docs/art/blender/` scripts (body, gear, `animate.py`), original |
+| `assets/models/weapons/sparth*` | Emberfall Art department | The two-handed axe of our Warrior kit, on its own; textures cut to the part it uses | made for this project |

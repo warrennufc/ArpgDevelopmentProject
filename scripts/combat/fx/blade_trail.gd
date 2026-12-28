@@ -14,6 +14,8 @@ var _mesh := ImmediateMesh.new()
 var _outer := PackedVector3Array()
 var _inner := PackedVector3Array()
 var _ages := PackedFloat32Array()
+## How strong the streak was made at each point, 0 to 1.
+var _made := PackedFloat32Array()
 
 
 func _ready() -> void:
@@ -34,21 +36,25 @@ func clear() -> void:
 	_outer.clear()
 	_inner.clear()
 	_ages.clear()
+	_made.clear()
 	_mesh.clear_surfaces()
 
 
-## Moves on by one drawn frame. While cutting, the blade's two ends join the streak.
-func follow(delta: float, cutting: bool, outer: Vector3, inner: Vector3) -> void:
+## Moves on by one drawn frame. The blade's two ends join the streak as strongly as it
+## cuts now, 0 (not at all) to 1.
+func follow(delta: float, cuts: float, outer: Vector3, inner: Vector3) -> void:
 	for i in _ages.size():
 		_ages[i] += delta
 	while not _ages.is_empty() and _ages[0] > lasts:
 		_ages.remove_at(0)
+		_made.remove_at(0)
 		_outer.remove_at(0)
 		_inner.remove_at(0)
-	if cutting:
+	if cuts > 0.0:
 		_outer.append(outer)
 		_inner.append(inner)
 		_ages.append(0.0)
+		_made.append(cuts)
 	_draw()
 
 
@@ -62,7 +68,7 @@ func _draw() -> void:
 		for step in between + int(i == last - 1):
 			var t := float(step) / between
 			var fresh := 1.0 - lerpf(_ages[i], _ages[i + 1], t) / lasts
-			var alpha := clampf(fresh, 0.0, 1.0) * strength
+			var alpha := clampf(fresh, 0.0, 1.0) * lerpf(_made[i], _made[i + 1], t) * strength
 			_mesh.surface_set_color(Color(1, 1, 1, alpha))
 			_mesh.surface_add_vertex(_curve(_outer, i, t))
 			_mesh.surface_set_color(Color(1, 1, 1, 0.0))
