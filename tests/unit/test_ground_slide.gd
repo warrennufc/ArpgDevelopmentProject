@@ -62,16 +62,47 @@ func test_no_height_or_heading_freezes_a_body_for_two_ticks() -> void:
 	var ahead := Vector3(-1.0, 0.0, -1.0).normalized()
 	var corner := _past_a_corner(ahead)
 	await stage.ticks(2)
+	var outward := ahead.cross(Vector3.UP) * -1.0
 	var frozen := 0
-	for micrometres in range(-900, 300, 25):
-		for degrees: float in [-30.0, -5.0, 0.0, 5.0, 30.0]:
-			var way := ahead.rotated(Vector3.UP, deg_to_rad(degrees))
-			hero.global_position = corner + Vector3.UP * micrometres * 1e-6
-			for i in 2:
-				hero.velocity = way * hero.move_speed
-				GroundSlide.move(hero)
-			frozen += int(hero.global_position.distance_to(corner) < 0.03)
-	assert_eq(frozen, 0, "of 240 starts")
+	var starts := 0
+	# A little into the box, touching it and a little clear of it: where a body rests
+	# differs by that much from one machine to the next.
+	for micrometres_out: int in [-200, 0, 50]:
+		for micrometres_up in range(-900, 1300, 10):
+			for degrees: float in [-30.0, -5.0, 0.0, 5.0, 30.0]:
+				var way := ahead.rotated(Vector3.UP, deg_to_rad(degrees))
+				var start := corner + outward * micrometres_out * 1e-6
+				start += Vector3.UP * micrometres_up * 1e-6
+				hero.global_position = start
+				for i in 2:
+					hero.velocity = way * hero.move_speed
+					GroundSlide.move(hero)
+				frozen += int(hero.global_position.distance_to(start) < 0.03)
+				starts += 1
+	assert_eq(frozen, 0, "of %d starts" % starts)
+
+
+func test_two_walls_hold_him_in_the_nook_between_them() -> void:
+	await _open(120)
+	var hero := stage.player
+	hero.set_physics_process(false)
+	var stood := _past_a_corner(Vector3.FORWARD) + Vector3.BACK * 0.5
+	var across := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	(shape.shape as BoxShape3D).size = Vector3(4.0, 1.0, 1.0)
+	across.add_child(shape)
+	across.position = Vector3(stood.x, 0.5, stood.z - RADIUS - 0.5)
+	stage.add_child(across)
+	hero.global_position = stood
+	await stage.ticks(2)
+	var furthest := 0.0
+	for i in 120:
+		hero.velocity = Vector3(1.0, 0.0, -1.0).normalized() * hero.move_speed
+		await stage.ticks(1)
+		GroundSlide.move(hero)
+		furthest = maxf(furthest, hero.global_position.distance_to(stood))
+	assert_true(furthest < 0.005, "moved %.4f m" % furthest)
 
 
 func test_a_wall_still_stops_him_and_nothing_lifts_him() -> void:
