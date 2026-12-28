@@ -25,6 +25,10 @@ class Clip:
 	var teleport := 0.0
 	var events: Dictionary = {}
 	var cancel_from := 0.0
+	## Seconds to the blow of an attack, and where along the haft the right fist is
+	## in every frame (60 a second). Empty when it never slides.
+	var contact := 0.0
+	var grip := PackedFloat32Array()
 	var tracks: Dictionary = {}
 
 	## Planted window of one foot as (start, length); length 0 if there is none.
@@ -91,6 +95,33 @@ func loops() -> Array[Clip]:
 	return found
 
 
+## Lays the arms of one clip over another, in step: phase for phase. Every bone the
+## arms clip moves is replaced, the rest stays as it was.
+func lay_over(clip_name: StringName, arms_name: StringName) -> void:
+	var under: Clip = clips[clip_name]
+	var arms: Clip = clips[arms_name]
+	# Imported animations are shared, so the change goes into a copy.
+	under.animation = under.animation.duplicate(true)
+	var frames := maxi(roundi(under.length * 60.0), 1)
+	for bone: String in arms.tracks:
+		if arms.animation.track_get_type(arms.tracks[bone]) != Animation.TYPE_ROTATION_3D:
+			continue
+		var track: int = under.tracks.get(bone, -1)
+		if track < 0:
+			track = under.animation.add_track(Animation.TYPE_ROTATION_3D)
+			var path := arms.animation.track_get_path(arms.tracks[bone])
+			under.animation.track_set_path(track, path)
+			under.tracks[bone] = track
+		for key in range(under.animation.track_get_key_count(track) - 1, -1, -1):
+			under.animation.track_remove_key(track, key)
+		for i in frames + 1:
+			var share := float(i) / frames
+			var turn := arms.animation.rotation_track_interpolate(
+				arms.tracks[bone], share * arms.length
+			)
+			under.animation.rotation_track_insert_key(track, share * under.length, turn)
+
+
 static func load_scene(path: String) -> Node:
 	if path.begins_with("res://") and ResourceLoader.exists(path):
 		return (load(path) as PackedScene).instantiate()
@@ -129,6 +160,8 @@ static func _clip(clip_name: String, animation: Animation, info: Dictionary) -> 
 	c.teleport = _number(info.get("teleport"), 0.0)
 	c.events = info.get("events", {})
 	c.cancel_from = _number(info.get("cancel_from"), c.length)
+	c.contact = _number(info.get("contact"), 0.0)
+	c.grip = PackedFloat32Array(info.get("grip_right", []))
 	for track in animation.get_track_count():
 		var type := animation.track_get_type(track)
 		var bone := animation.track_get_path(track).get_concatenated_subnames()

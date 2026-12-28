@@ -3,14 +3,13 @@ extends Node
 ## The hero's basic attack in the game: turns presses into swings with
 ## [BasicAttack]'s timing, and lands each one on every enemy in its arc.
 ##
-## PLACEHOLDER (#57): there is no approved swing clip yet, so the hero stands and
-## a pale arc shows the exact area and moment of the hit. Every class swings the
+## DRAFT for M (#57): one swing for the two-handed axe. PLACEHOLDER: every class swings the
 ## Warrior's axe until bows and staffs shoot (#11).
 
 ## One per enemy struck, in HitAudio's shape plus "target" and "damage".
 signal hit_landed(event: Dictionary)
 
-const ARC_SECONDS := 0.12
+const CLIP := &"axe_cut"
 const WHOOSH_LEAD := 0.07
 
 @export var data: AttackData = preload("res://data/skills/warrior_axe_basic.tres")
@@ -23,8 +22,6 @@ var swing_aim := Vector3.FORWARD
 
 var _player: Player
 var _sound := Animation.new()
-var _arc: MeshInstance3D
-var _arc_left := 0.0
 
 
 func _ready() -> void:
@@ -36,7 +33,6 @@ func _ready() -> void:
 	_sound.add_marker(&"effort", 0.0)
 	_sound.add_marker(&"whoosh", maxf(data.windup - WHOOSH_LEAD, 0.0))
 	_sound.add_marker(&"contact", data.windup)
-	_make_arc()
 
 
 func is_winding_up() -> bool:
@@ -62,14 +58,25 @@ func step(delta: float, held: bool, aim: Vector3) -> void:
 		_player.model.show_clip(&"stand_in_swing", _sound, swing.elapsed)
 
 
-func _process(delta: float) -> void:
-	_arc_left -= delta
-	_arc.visible = _arc_left > 0.0
-	_arc.transparency = 1.0 - clampf(_arc_left / ARC_SECONDS, 0.0, 1.0)
+## Seconds into the attack that match the hero's interpolated place, for drawing.
+## fraction is how far the frame is between the last two ticks.
+func drawn_seconds(fraction: float) -> float:
+	return maxf(swing.elapsed - (1.0 - fraction) * get_physics_process_delta_time(), 0.0)
+
+
+## Where a clip has to be this far into the attack, so that its blow falls on the
+## contact tick and its arms are free again when the recovery is over (spec 0004, 5a).
+func clip_seconds(seconds: float, clip: ClipLibrary.Clip) -> float:
+	var windup := swing.windup_time()
+	if seconds < windup:
+		return seconds * clip.contact / windup
+	var recovery := swing.total_time() - windup
+	return clip.contact + (seconds - windup) * (clip.cancel_from - clip.contact) / recovery
 
 
 func _on_started(aim: Vector3) -> void:
 	swing_aim = aim
+	_player.model.play_swing(CLIP)
 
 
 func _on_contact(aim: Vector3) -> void:
@@ -91,47 +98,3 @@ func _on_contact(aim: Vector3) -> void:
 		}
 		_player.model.bridge.combat_audio.on_hit_landed(event)
 		hit_landed.emit(event)
-	_show_arc(aim)
-
-
-func _show_arc(aim: Vector3) -> void:
-	_arc.global_transform = Transform3D(
-		Basis(Vector3.UP, Player.facing_yaw(aim)), _player.global_position + Vector3.UP * 0.9
-	)
-	_arc_left = ARC_SECONDS
-	_arc.visible = true
-
-
-## A flat fan the size and shape of the damage.
-func _make_arc() -> void:
-	var fan := SurfaceTool.new()
-	fan.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var half := deg_to_rad(data.arc_degrees * 0.5)
-	const PARTS := 24
-	for i in PARTS:
-		var corners: Array[Vector2] = [
-			Vector2(0.0, 0.55),
-			Vector2(0.0, 1.0),
-			Vector2(1.0, 1.0),
-			Vector2(0.0, 0.55),
-			Vector2(1.0, 1.0),
-			Vector2(1.0, 0.55),
-		]
-		for corner in corners:
-			var angle := lerpf(-half, half, (i + corner.x) / PARTS)
-			fan.add_vertex(
-				Vector3.FORWARD.rotated(Vector3.UP, angle) * data.attack_range * corner.y
-			)
-	_arc = MeshInstance3D.new()
-	_arc.mesh = fan.commit()
-	_arc.top_level = true
-	_arc.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var paint := StandardMaterial3D.new()
-	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-	paint.albedo_color = Color(0.86, 0.9, 0.95, 0.55)
-	_arc.material_override = paint
-	_arc.visible = false
-	add_child(_arc)
