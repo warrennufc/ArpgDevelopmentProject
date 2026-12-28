@@ -1,12 +1,12 @@
 {
-  "built_sha256": "96f2a5c20a5738e33393187250a6a68bfa51eb1389e30ec3b186178d36da4e87",
+  "built_sha256": "3decb641444b9de593144878f740a20fb268dc2b945a57b4ccf6369569ba4d32",
   "layout_sha256": "f17e1ac2058108be8c0733c88f294fa4007e6d01a152d17aaff770f8b52fe84e",
   "shots": {
     "harvest_hall": {
       "camera": 116415,
       "draw_calls": 216,
-      "shadows": 324240,
-      "triangles": 440655
+      "shadows": 327488,
+      "triangles": 443903
     },
     "heart_mouth": {
       "camera": 69511,
@@ -16,9 +16,9 @@
     },
     "iron_door": {
       "camera": 43194,
-      "draw_calls": 140,
-      "shadows": 244988,
-      "triangles": 288182
+      "draw_calls": 115,
+      "shadows": 209258,
+      "triangles": 252452
     },
     "last_lamp_waypoint": {
       "camera": 73491,
@@ -33,10 +33,10 @@
       "triangles": 62138
     },
     "miners_bridge": {
-      "camera": 90850,
+      "camera": 92474,
       "draw_calls": 104,
-      "shadows": 199630,
-      "triangles": 290480
+      "shadows": 202878,
+      "triangles": 295352
     },
     "miners_level": {
       "camera": 56624,
@@ -87,10 +87,10 @@
       "triangles": 81216
     },
     "sump_shore": {
-      "camera": 78192,
+      "camera": 79816,
       "draw_calls": 97,
-      "shadows": 199630,
-      "triangles": 277822
+      "shadows": 202878,
+      "triangles": 282694
     },
     "the_heart": {
       "camera": 78468,
@@ -107,8 +107,8 @@
     "wheel_road": {
       "camera": 96097,
       "draw_calls": 184,
-      "shadows": 324240,
-      "triangles": 420337
+      "shadows": 327488,
+      "triangles": 423585
     }
   },
   "worst": "harvest_hall",

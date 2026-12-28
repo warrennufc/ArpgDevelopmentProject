@@ -351,3 +351,13 @@ func test_the_worn_ground_lies_where_the_hero_walks() -> void:
 	var lost := ZoneWay.metres_behind_rock(zone, way)
 	assert_true(lost <= MAX_HERO_HIDDEN, "the cave walls cover him for %.1f m" % lost)
 	zone.free()
+
+
+func test_the_hero_can_walk_it_all_and_never_off_it() -> void:
+	## The rim of the black water stood at sea level, ten metres over his head.
+	var zone := _load_zone()
+	var map := zone.get_world_3d().navigation_map
+	var layout: Dictionary = _layout()
+	var faults := await ZoneRoute.faults_underfoot(zone, map, layout)
+	assert_true(faults.is_empty(), "\n".join(faults))
+	zone.free()

@@ -279,3 +279,14 @@ func test_the_zone_is_light_enough_to_draw() -> void:
 	# Re-run zone_load.gd after every rebuild.
 	var wrong := ZoneLoadReport.problems(LOAD_REPORT, LAYOUT)
 	assert_true(wrong.is_empty(), "\n".join(wrong))
+
+
+func test_the_hero_can_walk_it_all_and_never_off_it() -> void:
+	## The edge of the gorge used to wall off both ends of the bridge, so nobody could get
+	## into town, and the bridge's rails hung nine metres under its deck.
+	var zone := _load_zone()
+	var map := zone.get_world_3d().navigation_map
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	var faults := await ZoneRoute.faults_underfoot(zone, map, layout)
+	assert_true(faults.is_empty(), "\n".join(faults))
+	zone.free()
