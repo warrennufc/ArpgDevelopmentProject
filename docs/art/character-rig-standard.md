@@ -197,7 +197,7 @@ our clips. Three helpers per side sit on the shoulder joint, are parented to
 - PLACEHOLDER (#101), new with the helpers: at the start of `sword_b_targe` and
   `sword_b_heavy_targe`, where the clip rolls the left arm about 165 deg, a patch
   of skin shows in the front of that armpit on the castaway (removed on the soldier by
-  `drop_showing_skin.py`); thin dark slits can show in the cloth behind the right armpit; tiny
+  `drop_showing_skin.py`); tiny
   dark specks can show by the back of the collar when an arm is raised. The step in the castaway's
   left sleeve at idle is not on the soldier, whose shirt was draped anew.
 

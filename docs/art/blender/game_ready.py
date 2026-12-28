@@ -103,9 +103,42 @@ def decimate_to_budget(budgets):
     return report
 
 
+def even_trunk(ob, size, passes=4, clear=0.003):
+    """Thinning a shirt leaves long triangles that dent it across shallow folds, and each dent bakes as a dark
+    smudge with straight edges. Even out its outside between the hem and the collar, then draw the lining in
+    behind it: on a full chest the lining showed through the evened cloth."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.normal_update()
+    middle = sum(v.co.y for v in bm.verts) / len(bm.verts)
+
+    def away(co):
+        return Vector((co.x, co.y - middle, 0.0)).normalized()
+
+    trunk = [v for v in bm.verts if 1.07 * size < v.co.z < 1.38 * size and abs(v.co.x) < 0.16 * size]
+    outside = [v for v in trunk if v.normal.dot(away(v.co)) > 0.3]
+    lining = [v for v in trunk if v.normal.dot(away(v.co)) < -0.3]
+    for _ in range(passes):
+        bmesh.ops.smooth_vert(bm, verts=outside, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bm.normal_update()
+    faces = [f for f in bm.faces if f.normal.dot(away(f.calc_center_median())) > 0.0]
+    cloth = BVHTree.FromPolygons([v.co for v in bm.verts], [[v.index for v in f.verts] for f in faces])
+    back = 0.03 * size
+    for v in lining:
+        way = away(v.co)
+        depth = cloth.ray_cast(v.co - way * back, way, back + clear * size)[3]
+        if depth is not None:
+            v.co -= way * (back + clear * size - depth)
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
 # Cloth that swings on the cloth bones (see cloth_bones.py) never hides anything:
 # when it lifts, whatever is under it must still be there.
-SWINGS = ("Chest_HauberkSkirt", "Chest_LeineSkirt", "Chest_RobeSkirt", "Belt_", "Back_", "Head_Cowl", "Head_Hood")
+SWINGS = ("Chest_HauberkSkirt", "Chest_LeineSkirt", "Chest_RobeSkirt", "Chest_ShirtTail", "Belt_", "Back_", "Head_Cowl", "Head_Hood")
+
+# ...and this one swings far enough to show its own inside, so that stays too.
+LINED = ("Chest_ShirtTail",)
 
 # Pieces the game hides under a hood or helmet (merge_kit.py HAIR) never hide anything either: the
 # scalp shell and skin under them must be whole, or the bare head has see-through holes.
@@ -128,7 +161,7 @@ def mask_layers():
     out = []
     for o in worn():
         occ = [g for g in occluders() if g is not o]
-        if occ and o.name not in KEEP:
+        if occ and o.name not in KEEP and o.name not in LINED:
             # layers bend apart in motion (the arms come down from the rest pose): mask an inner
             # layer wherever the outer one is near, even if a tilted ray slips past a curve
             a, b = mask_body(o, occ, reach=0.05, margin=1, need=0)
@@ -358,6 +391,8 @@ else:
     body = bpy.data.objects["Body"]
     for name, a, b in decimate_to_budget(SLOT_BUDGET):
         print("DECIMATE", name, a, "->", b)
+    if WHAT.startswith("castaway"):
+        even_trunk(bpy.data.objects["Chest_Shirt"], skeleton_size(bpy.data.objects["Skeleton"]))
     for name, a, b in mask_layers():
         print("MASK layer", name, a, "->", b)
     for name, a, b in seal_layers():

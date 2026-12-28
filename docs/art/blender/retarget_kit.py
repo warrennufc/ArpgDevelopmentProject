@@ -259,6 +259,9 @@ def snug(o, bvh, target, radius=0.02, smooth=True):
 GATHER = {"Chest_HauberkSkirt": 0.026, "Chest_LeineSkirt": 0.016, "Chest_RobeSkirt": 0.02, "Chest_ShirtTail": 0.022}
 
 
+SEWN = {"Chest_ShirtTail": "Chest_Shirt"}  # loose parts of a garment and the part they belong to
+
+
 def gather(o, bvh, target, band=0.12):
     """Pull the top BAND metres of a hanging skirt in to TARGET from the skin, fading to no
     change at the bottom of the band. Only ever pulls in; the local mean gap is used so the
@@ -284,6 +287,56 @@ def gather(o, bvh, target, band=0.12):
     o.data.update()
     top = w > 0.9
     return float(np.median(Ds[top] - pull[top])) if top.any() else 0.0
+
+
+def sew(tail, shirt, legs, band=0.07, tuck=0.035, clear=0.006):
+    """Make a shirt and its loose tail read as one garment. The tail's top edge comes to lie flush with
+    the shirt's outside and leaves it again over BAND m; the shirt under it ends TUCK m further down,
+    CLEAR m further in, so the two can't cut through each other. The waistband of LEGS stops lower than the
+    seam, and the tail stays outside it all the way down: wide hips came through."""
+    import bmesh
+
+    out = BVHTree.FromObject(shirt, bpy.context.evaluated_depsgraph_get())
+    top = max(v.co.z for v in tail.data.vertices)
+    mid = Vector((0.0, sum(v.co.y for v in tail.data.vertices) / len(tail.data.vertices), 0.0))
+    end = min(v.co.z for v in shirt.data.vertices) + 0.012  # no shirt to follow below this
+    normals = [v.normal.copy() for v in tail.data.vertices]
+    for v, n in zip(tail.data.vertices, normals):
+        w = max(0.0, 1.0 - (top - v.co.z) / band)
+        if w <= 0:
+            continue
+        w = w * w * (3 - 2 * w)
+        away = Vector((v.co.x, v.co.y - mid.y, 0.0)).normalized()
+        hit = out.ray_cast(Vector((v.co.x, v.co.y, max(end, v.co.z))) + away * 0.03, -away, 0.09)[0]
+        if hit is not None:
+            hit.z = v.co.z
+            v.co = v.co.lerp(hit - away * (0.0 if n.dot(away) > 0 else 0.004), w)
+    bm = bmesh.new()
+    bm.from_mesh(legs.data)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, top - tuck * 0.6),
+                           plane_no=(0, 0, 1), clear_outer=True)
+    bm.to_mesh(legs.data)
+    bm.free()
+    under = BVHTree.FromObject(legs, bpy.context.evaluated_depsgraph_get())
+    for v, n in zip(tail.data.vertices, normals):
+        away = Vector((v.co.x, v.co.y - mid.y, 0.0)).normalized()
+        hit = under.ray_cast(v.co + away * 0.05, -away, 0.1)[0]
+        if hit is not None:
+            short = (0.007 if n.dot(away) > 0 else 0.003) - (v.co - hit).dot(away)
+            v.co += away * max(0.0, short)
+    bm = bmesh.new()
+    bm.from_mesh(shirt.data)
+    for z, below in ((top - 0.001, False), (top - tuck, True)):
+        faces = [f for f in bm.faces if any(v.co.z < top + 0.03 for v in f.verts)
+                 and all(abs(v.co.x) < 0.3 for v in f.verts)]
+        geom = faces + list({e for f in faces for e in f.edges}) + list({v for f in faces for v in f.verts})
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, z), plane_no=(0, 0, -1), clear_outer=below)
+    for v in bm.verts:
+        if v.co.z < top - 0.0005 and abs(v.co.x) < 0.3:
+            away = Vector((v.co.x, v.co.y - mid.y, 0.0)).normalized()
+            v.co -= away * clear * min(1.0, 0.4 + (top - v.co.z) / 0.01)
+    bm.to_mesh(shirt.data)
+    bm.free()
 
 
 def belts_over_layers(worn, clear=0.004, reach=0.05):
@@ -495,6 +548,7 @@ def main():
         EYE_Z = (arm2.matrix_world @ arm2.data.bones["LeftEye"].head_local).z
     pushed = 0
     belt_move = None
+    worn.sort(key=lambda o: o.name in SEWN)  # what is sewn on comes after what it is sewn to
     for o in worn:
         if o.name in box1 and len(rest1[o.name]) == len(o.data.vertices):
             fit_hard(o, rest1[o.name], box1[o.name], region_box(body2, hard_keys(o.name)), bvh)
@@ -535,6 +589,8 @@ def main():
                 v.co += shift
         if o.name in GATHER:
             print("GATHER", o.name, "gap %.1f cm" % (gather(o, trunk_bvh(body2), GATHER[o.name]) * 100))
+        if o.name in SEWN:
+            sew(o, bpy.data.objects[SEWN[o.name]], bpy.data.objects["Legs_Breeches"])
         key = next((k for k in SNUG if o.name.startswith(k)), None)
         if key and o.name not in box1 and "Skirt" not in o.name and "Tail" not in o.name:  # skirts hang
             before, after = snug(o, bvh, SNUG[key], radius=0.008 if o.name.startswith("Hands_") else 0.02)

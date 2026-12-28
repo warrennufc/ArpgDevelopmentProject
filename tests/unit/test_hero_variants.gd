@@ -69,6 +69,35 @@ func test_the_games_hero_keeps_real_arms_within_the_triangle_budget() -> void:
 	body.free()
 
 
+## The shirt tail hangs on the skirt chains. Loose in front, the thighs came through it in a run, a
+## landing and even standing; stiff behind, it would stop swinging.
+func test_the_shirt_tail_goes_with_the_thighs_in_front_and_swings_behind() -> void:
+	var body := BODY.instantiate()
+	var loose := {"front": [], "behind": []}
+	for node in body.find_children("*", "MeshInstance3D", true, false):
+		var drawn := node as MeshInstance3D
+		if drawn.skin == null:
+			continue
+		for surface in drawn.mesh.get_surface_count():
+			var arrays := drawn.mesh.surface_get_arrays(surface)
+			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			var each := bones.size() / points.size()
+			for i in points.size():
+				var chains := 0.0
+				for k in range(i * each, i * each + each):
+					if String(drawn.skin.get_bind_name(bones[k])).begins_with("Skirt"):
+						chains += weights[k]
+				if chains > 0.005 and points[i].y < 0.86 and absf(points[i].z) > 0.09:
+					loose["front" if points[i].z > 0.0 else "behind"].append(chains)
+	for side: String in loose:
+		assert_true(loose[side].size() > 50, "%s: %d points" % [side, loose[side].size()])
+	assert_true(loose["front"].max() < 0.1, "in front the chains hold %.2f" % loose["front"].max())
+	assert_true(loose["behind"].min() > 0.15, "behind only %.2f" % loose["behind"].min())
+	body.free()
+
+
 func test_both_references_hold_the_same_bones() -> void:
 	var male := _read(MALE)
 	var female := _read(FEMALE)
