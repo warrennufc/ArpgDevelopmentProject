@@ -47,6 +47,8 @@ func _process(delta: float) -> void:
 		lines.append(dodge_hint(_player.dodge_data, share, _refused_left > 0.0))
 	if _player and _player.health:
 		lines.append("Life %d / %d" % [_player.health.life, _player.health.max_life])
+	if get_tree().has_group(SandboxControls.GROUP):
+		lines.append(SandboxControls.HINT)
 	var breath := _player.get_node_or_null("BreathEmitter") as BreathEmitter if _player else null
 	if breath and breath.current_profile():
 		var climate := breath.current_profile()

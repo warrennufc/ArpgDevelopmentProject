@@ -4,6 +4,7 @@ extends RefCounted
 ##
 ## Idle until the target comes within aggro range, then chase, stop in reach,
 ## telegraph a wind-up, strike once on the contact moment, recover and repeat.
+## Once awake it stays after its target until he has been far away for a while.
 ## A wind-up holds its ground: a hit only makes it flinch outside one, and only a
 ## stagger breaks it off (spec 0002).
 ## The node that owns the brain moves the body and applies damage; the brain
@@ -12,6 +13,9 @@ extends RefCounted
 ## Emitted on the wind-up's last frame: the owner checks reach and deals damage.
 signal strike
 signal state_changed(state: State)
+## It noticed the target by itself or was hit, and may call the others. Not
+## emitted when a call woke it.
+signal woke
 
 enum State { IDLE, CHASE, WINDUP, RECOVER, FLINCH, DEAD }
 
@@ -31,28 +35,46 @@ var recover_time: float = 0.8
 var rest_time: float = 0.0
 ## Seconds a hit stuns it for.
 var flinch_time: float = 0.25
+## It gives up once the target has been farther away than this, in metres, for
+## forget_time seconds. 0: it never gives up a chase, but looks after each
+## recovery and flinch whether the target is still within aggro_range.
+var forget_range: float = 0.0
+var forget_time: float = 0.0
+
+## Asked on every tick it is ready to wind up; it waits while this returns false.
+## Left empty, it never waits.
+var take_turn: Callable
 
 var state: State = State.IDLE
 var _timer: float = 0.0
 var _rest_left: float = 0.0
 var _in_reach := false
+var _away_for: float = 0.0
+## Seconds until it answers a call, INF when nobody called.
+var _joins_in: float = INF
 
 
 ## Advances the brain by delta seconds given the target's distance (INF for
-## no target). Returns the state after the step.
-func step(delta: float, distance: float) -> State:
+## no target). An idle one doesn't notice a target it can't see. Returns the
+## state after the step.
+func step(delta: float, distance: float, sees_target := true) -> State:
 	_rest_left = maxf(_rest_left - delta, 0.0)
 	_in_reach = distance <= attack_range
+	_away_for = _away_for + delta if distance > forget_range else 0.0
 	match state:
 		State.IDLE:
-			if distance <= aggro_range:
+			_joins_in -= delta
+			if distance <= aggro_range and sees_target:
+				_wake(State.CHASE)
+			elif _joins_in <= EPSILON:
+				_away_for = 0.0
 				_enter(State.CHASE)
 		State.CHASE:
 			if _in_reach:
-				if _rest_left <= EPSILON:
+				if _rest_left <= EPSILON and (not take_turn.is_valid() or take_turn.call()):
 					_enter(State.WINDUP)
-			elif distance == INF:
-				# Nobody left to chase: the target died or is gone.
+			elif distance == INF or _has_forgotten():
+				# Nobody left to chase: the target died, is gone or got away.
 				_enter(State.IDLE)
 		State.WINDUP:
 			_timer -= delta
@@ -63,7 +85,10 @@ func step(delta: float, distance: float) -> State:
 		State.RECOVER, State.FLINCH:
 			_timer -= delta
 			if _timer <= EPSILON:
-				_enter(State.CHASE if distance <= aggro_range else State.IDLE)
+				var stays := distance <= aggro_range
+				if forget_range > 0.0:
+					stays = distance != INF and not _has_forgotten()
+				_enter(State.CHASE if stays else State.IDLE)
 	return state
 
 
@@ -84,20 +109,28 @@ func gives_way() -> bool:
 	return state != State.WINDUP and state != State.DEAD
 
 
-## Reacts to a plain hit: restarts the stun, but never breaks off a wind-up.
+## Another one called: an idle one joins the chase after delay seconds.
+func hear_call(delay: float) -> void:
+	if state == State.IDLE:
+		_joins_in = minf(_joins_in, delay)
+
+
+## Reacts to a plain hit: restarts the stun, but never breaks off a wind-up. It
+## also wakes it, from any distance.
 func flinch() -> void:
 	if gives_way():
-		_enter(State.FLINCH)
+		_stun()
 
 
 ## Breaks off whatever it does, a wind-up too. For Stagger, Stun and Freeze.
 func stagger() -> void:
 	if state != State.DEAD:
-		_enter(State.FLINCH)
+		_stun()
 
 
 ## Drops everything: whoever it was after is dead.
 func calm_down() -> void:
+	_joins_in = INF
 	if state != State.DEAD and state != State.IDLE:
 		_enter(State.IDLE)
 
@@ -106,8 +139,26 @@ func die() -> void:
 	_enter(State.DEAD)
 
 
+func _has_forgotten() -> bool:
+	return forget_range > 0.0 and _away_for >= forget_time - EPSILON
+
+
+func _stun() -> void:
+	if state == State.IDLE:
+		_wake(State.FLINCH)
+	else:
+		_enter(State.FLINCH)
+
+
+func _wake(into: State) -> void:
+	_away_for = 0.0
+	_enter(into)
+	woke.emit()
+
+
 func _enter(next: State) -> void:
 	state = next
+	_joins_in = INF
 	match next:
 		State.WINDUP:
 			_timer = windup_time
