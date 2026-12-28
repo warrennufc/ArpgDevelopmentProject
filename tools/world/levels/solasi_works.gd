@@ -329,12 +329,16 @@ func _lm_leat_bridge() -> void:
 			half = i * 0.25
 	for sz in [-1.0, 1.0]:
 		var z: float = sz * (half + 0.32)
+		# The far parapet stands right behind whoever crosses: pale stone, rubbed by hands.
+		var pale := 1.45 if sz < 0.0 else 1.0
+		var wall := Color(ASHLAR.r * pale, ASHLAR.g * pale, ASHLAR.b * pale, ASHLAR.a)
+		var coping := Color(KERB.r * pale, KERB.g * pale, KERB.b * pale, KERB.a)
 		for k in range(9):
 			var x0 := -4.5 + k
 			var gone: bool = k == 5 and sz > 0.0
 			var h := 0.32 if gone else 0.86
 			KIT.column(
-				st, Transform3D(), x0, x0 + 0.97, z - 0.24, z + 0.24, -0.9, h, h, ASHLAR, KERB
+				st, Transform3D(), x0, x0 + 0.97, z - 0.24, z + 0.24, -0.9, h, h, wall, coping
 			)
 		for x in [-4.8, 4.8]:
 			KIT.box(st, Transform3D(), Vector3(x, 0.5, z), Vector3(0.62, 1.5, 0.7), ASHLAR)

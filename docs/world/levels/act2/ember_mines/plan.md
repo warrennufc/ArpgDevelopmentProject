@@ -74,7 +74,7 @@ No sun. Every lamp in the layout names the landmark it comes from, and the test 
 ![Before and after](before_after.jpg)
 
 1. **First stills:** too dark to see the fight; the heart was an empty camouflage-patterned floor; living crystal read as lava; the wheel was off screen; the stair read as a ladder. Raised the ambient light, brought the prisms to the arena's rim, moved the wheel, overlapped the treads, hung two cages on the oath road.
-2. **Second stills:** prisms read as brown logs, the floor was blotchy, the gate was lost in the dark. Gave each crystal face its own tone, wrote a mine floor shader (chips, grit, combed ash), laid the seams as flush glass ribbons, lit the gate.
+2. **Second stills:** prisms read as brown logs, the floor was blotchy, the gate was lost in the dark. Gave each crystal face its own tone, wrote a mine floor shader (chips, grit, combed ash), laid the seams as flush glass ribbons (replaced in pass 8), lit the gate.
 3. **Third stills:** the seams glowed close to telegraph red and chips showed through the snow. Dimmed and warmed them; snow now covers the chips.
 
 4. **Readable fights (2026-12-27).** The real hero was measured at every fight for the first time (#214): 19 of 21 were under the limit, because the floor was as dark as his clothes. The haul roads and halls now carry pale crushed spar, worn into the rock by the shifts, and the heart has dry pale ash. The first try read as snow, so the tint went warm; the daylight shafts then burned white, so they are weaker. In the narrow stope a pile of dark rock lay under the pack, a timber crossed it and the lamp lit the hero as brightly as the floor. The middle of the road is now clear of rock, one pair of timbers is gone and the lamp hangs further on, so he is dark against the light ahead.
@@ -90,6 +90,17 @@ No sun. Every lamp in the layout names the landmark it comes from, and the test 
 
 ![Before and after: the miners' bridge](bridge_before_after.jpg)
 
+8. **Rock, crystal and the boss's floor (2026-12-28).** References: the concept view, Agricola's timbered levels, the Great Orme's stopes, Naica's prisms and the granite of the Mournes. Flaws found and fixed over three passes:
+   - The cave walls were one smooth sheet with stains painted on it. They are now blocks (`mine_rock.gd`, `mine_rock.gdshader`). The first try was laid in courses all through and read as brickwork, so in the town's workings the rock now splits on two sets of slanting joints. Below the harvest hall the squared courses stay, because that is the empire's work. The walls now say whose tunnel you are in.
+   - In the stope, seen end-on, the lowest blocks overhung the floor and looked like scraps of paper. The foot of the wall is worn back to one line and follows the slope.
+   - Crystal had stripes across it and read as painted wood. It now has pale worn edges, lines running its length and veils inside.
+   - Fergal's floor had seven black ribbons laid on it like tar. Now the glass under the ash has split: long broken cracks, and bare sheets toward the rim. No split opens under the line the hero walks in on, because he was lost against it.
+   - Daylight fell as a white blob. It is a long soft band now, and over Fergal's floor the shaft hangs in the ash as in the concept view.
+   - The timbers in the stope hung in the air on the camera's side, and the pit sets looked like telegraph poles. They now stand on props, with braces and roof boards. The rails run on with fewer gaps, half sunk in the spoil.
+   - The kneeling dead wore cloaks that faded smoothly from white to red. The dust now lies only on the folds.
+
+![Before and after: tub road, sorting floor, stope, miners' bridge, oath road, the heart](rock_before_after.jpg)
+
 ![Concept beside game](concept_vs_game.jpg)
 
 ## Performance
@@ -98,4 +109,4 @@ Every fight is measured for the mobs ([mob_contrast.json](mob_contrast.json)) an
 
 ## Known gaps
 
-Tracked in issue #185. The main ones: Fergal is a grey shape and nothing runs the fight or locks the exit yet; the second beacon is not visible; frame rate is unmeasured. The threads of light run to the seat, not to Fergal himself: they are one mesh in group `zone_light_threads` with a `strength` setting, so Gameplay can put them out when he stands up. The kneeling dead share three bodies and are plain close up.
+Tracked in issue #185. The main ones: Fergal is a grey shape and nothing runs the fight or locks the exit yet; the second beacon is not visible; frame rate is unmeasured. The threads of light run to the seat, not to Fergal himself: they are one mesh in group `zone_light_threads` with a `strength` setting, so Gameplay can put them out when he stands up. The kneeling dead share three bodies and are plain close up. The splits in Fergal's floor are darker and flatter than the glossy sheets in the concept view, the floors away from them still read as plain spoil, and the squared masonry of the halls is very regular. Two spots of the way are close to the hero limit of 8 (8.8 at 370 m, 8.9 at 220 m).

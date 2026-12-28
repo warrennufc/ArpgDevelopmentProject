@@ -1,160 +1,160 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "221df89cd6e43de5301f57510f2e7379a494e96d0028fb01054a6ea9a9bd5d32",
+  "built_sha256": "f52f807f453451b8319aa9a714a55d8f667cc35202603ea02b8bf356c96b9dab",
   "packs": {
     "p01_road_hounds": {
-      "colour": 32.4,
-      "ground": 45.4,
-      "mobs": 20.0,
+      "colour": 34.3,
+      "ground": 48.3,
+      "mobs": 20.1,
       "shown": 0.96,
-      "step": 25.5
+      "step": 28.2
     },
     "p02_gallows_field": {
-      "colour": 25.1,
-      "ground": 42.0,
-      "mobs": 18.3,
-      "shown": 0.96,
-      "step": 23.6
-    },
-    "p03_burned_camp": {
-      "colour": 35.7,
-      "ground": 47.4,
-      "mobs": 20.2,
-      "shown": 0.95,
-      "step": 27.2
-    },
-    "p04_causeway_foot": {
-      "colour": 26.5,
-      "ground": 43.4,
+      "colour": 30.0,
+      "ground": 47.2,
       "mobs": 18.2,
       "shown": 0.98,
-      "step": 25.2
+      "step": 29.0
+    },
+    "p03_burned_camp": {
+      "colour": 39.1,
+      "ground": 50.7,
+      "mobs": 19.1,
+      "shown": 0.96,
+      "step": 31.6
+    },
+    "p04_causeway_foot": {
+      "colour": 26.4,
+      "ground": 43.1,
+      "mobs": 18.1,
+      "shown": 0.98,
+      "step": 25.0
     },
     "p05_fosse_bank": {
-      "colour": 23.0,
-      "ground": 42.0,
+      "colour": 22.4,
+      "ground": 41.3,
       "mobs": 20.1,
       "shown": 0.97,
-      "step": 21.9
+      "step": 21.2
     },
     "p06_breach_rats": {
-      "colour": 14.8,
-      "ground": 30.6,
-      "mobs": 16.8,
-      "shown": 0.85,
-      "step": 13.8
+      "colour": 18.0,
+      "ground": 34.3,
+      "mobs": 17.1,
+      "shown": 0.9,
+      "step": 17.2
     },
     "p07_gate_yard": {
-      "colour": 51.9,
-      "ground": 59.3,
-      "mobs": 22.0,
+      "colour": 53.3,
+      "ground": 60.8,
+      "mobs": 22.2,
       "shown": 0.98,
-      "step": 37.3
+      "step": 38.6
     },
     "p08_high_street_low": {
-      "colour": 37.6,
-      "ground": 47.1,
-      "mobs": 19.6,
+      "colour": 42.6,
+      "ground": 50.8,
+      "mobs": 19.5,
       "shown": 0.99,
-      "step": 27.6
+      "step": 31.2
     },
     "p09_tanners_lane": {
-      "colour": 37.0,
-      "ground": 53.1,
-      "mobs": 25.4,
-      "shown": 0.97,
-      "step": 27.6
+      "colour": 37.7,
+      "ground": 53.3,
+      "mobs": 25.3,
+      "shown": 0.95,
+      "step": 28.0
     },
     "p10_high_street_up": {
-      "colour": 48.3,
-      "ground": 58.6,
-      "mobs": 24.3,
+      "colour": 51.1,
+      "ground": 60.5,
+      "mobs": 24.0,
       "shown": 1.0,
-      "step": 34.2
+      "step": 36.5
     },
     "p11_square_dullahan": {
-      "colour": 32.7,
+      "colour": 33.1,
       "ground": 48.2,
-      "mobs": 19.3,
+      "mobs": 19.0,
       "shown": 0.99,
-      "step": 28.9
+      "step": 29.2
     },
     "p12_tholsel_arcade": {
-      "colour": 30.0,
+      "colour": 30.3,
       "ground": 47.1,
-      "mobs": 20.8,
+      "mobs": 20.5,
       "shown": 0.98,
-      "step": 26.3
+      "step": 26.5
     },
     "p13_butter_slip": {
-      "colour": 26.5,
-      "ground": 47.0,
-      "mobs": 24.3,
+      "colour": 31.3,
+      "ground": 46.6,
+      "mobs": 20.7,
       "shown": 0.98,
-      "step": 22.7
+      "step": 25.9
     },
     "p14_alchemists_yard": {
-      "colour": 24.8,
-      "ground": 43.4,
-      "mobs": 18.9,
-      "shown": 0.98,
-      "step": 24.5
+      "colour": 28.0,
+      "ground": 47.6,
+      "mobs": 20.7,
+      "shown": 0.97,
+      "step": 26.8
     },
     "p15_abbey_street_upper": {
-      "colour": 30.2,
-      "ground": 50.0,
-      "mobs": 25.3,
+      "colour": 32.0,
+      "ground": 49.2,
+      "mobs": 24.2,
       "shown": 0.92,
-      "step": 24.7
+      "step": 25.1
     },
     "p16_bell_yard": {
-      "colour": 30.1,
-      "ground": 47.2,
-      "mobs": 18.6,
+      "colour": 30.2,
+      "ground": 47.0,
+      "mobs": 18.4,
       "shown": 0.96,
       "step": 28.6
     },
     "p17_abbey_street": {
-      "colour": 25.2,
-      "ground": 43.3,
-      "mobs": 19.7,
+      "colour": 25.9,
+      "ground": 43.2,
+      "mobs": 18.9,
       "shown": 0.92,
-      "step": 23.6
+      "step": 24.3
     },
     "p18_cathedral_close": {
-      "colour": 23.0,
-      "ground": 39.6,
-      "mobs": 18.0,
-      "shown": 0.97,
-      "step": 21.6
+      "colour": 26.9,
+      "ground": 44.1,
+      "mobs": 18.1,
+      "shown": 0.98,
+      "step": 26.0
     },
     "p19_glass_road": {
-      "colour": 23.4,
-      "ground": 39.3,
-      "mobs": 17.7,
-      "shown": 0.95,
-      "step": 21.6
+      "colour": 31.0,
+      "ground": 48.2,
+      "mobs": 18.6,
+      "shown": 0.97,
+      "step": 29.5
     },
     "p20_crater_shardbound": {
-      "colour": 19.0,
-      "ground": 38.6,
-      "mobs": 19.7,
-      "shown": 0.94,
-      "step": 18.9
+      "colour": 32.3,
+      "ground": 52.7,
+      "mobs": 20.5,
+      "shown": 0.95,
+      "step": 32.3
     },
     "p21_lantern_moths": {
-      "colour": 24.7,
-      "ground": 45.3,
-      "mobs": 20.7,
-      "shown": 0.96,
-      "step": 24.6
+      "colour": 35.3,
+      "ground": 56.2,
+      "mobs": 21.1,
+      "shown": 0.95,
+      "step": 35.1
     },
     "p22_abbey_street_mid": {
-      "colour": 28.7,
-      "ground": 49.6,
-      "mobs": 24.1,
+      "colour": 30.3,
+      "ground": 49.3,
+      "mobs": 22.7,
       "shown": 0.92,
-      "step": 25.5
+      "step": 26.6
     }
   },
   "zone": "res://scenes/zones/act4/rathsolas.tscn"

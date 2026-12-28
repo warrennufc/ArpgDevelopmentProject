@@ -128,6 +128,8 @@ The invisible wall round the black water stood at sea level, ten metres over the
 
 ![Before and after: the shore of the black water](shore_before_after.jpg)
 
+The path also ran on inside the waypoint stone (seven spots), where a dodge could have left him stuck. It now goes round, and the test looks for any walkable ground inside something solid (2026-12-28).
+
 ## Shared systems still missing (PLACEHOLDER)
 
 - Waypoint travel and saving, pack spawner, zone loading: issue #125.

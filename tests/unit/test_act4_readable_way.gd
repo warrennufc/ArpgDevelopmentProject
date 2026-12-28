@@ -10,7 +10,7 @@ const LAYOUT := "res://data/world/levels/act4/%s.json"
 const HERO := "res://docs/world/levels/act4/%s/hero_contrast.json"
 ## Spots on the way (every ten metres) and before open keepers, per zone.
 const SPOTS := {
-	"rathsolas": 46, "solasi_quarter": 38, "queens_rath": 42, "hospice_last_lantern": 17
+	"rathsolas": 45, "solasi_quarter": 38, "queens_rath": 42, "hospice_last_lantern": 17
 }
 ## The worn line may miss the shortest walk by this much, in metres.
 const OFF_LINE := 1.5

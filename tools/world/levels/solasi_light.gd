@@ -78,6 +78,12 @@ func _layout_fire(l: Dictionary) -> void:
 		lamp.position = _at(p, float(l["height"])) + TO_CAMERA * 4.0
 		_tune(lamp, COLD, energy, reach, 0.8, false)
 		_glow("Halo_tower", _at(p, 18.0), 13.0, COLD, 0.16)
+	elif why.contains("glassblower's bench"):
+		# The one lamp in the yard that still works: it stands among the unsold ones.
+		_glow("Halo_bench", _at(p, 1.1), 2.8, COLD, 0.2)
+		_glow("Heart_bench", _at(p, 1.1), 0.7, COLD, 0.6)
+		lamp.position = _at(p, 1.7)
+		_tune(lamp, COLD, energy, reach, 1.0, false)
 	elif why.begins_with("watch lantern"):
 		_glow("Halo_watch", lamp.position, 3.0, LAMP, 0.3)
 		_tune(lamp, LAMP, energy, reach, 1.0, false)

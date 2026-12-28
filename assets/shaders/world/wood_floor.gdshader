@@ -2,7 +2,8 @@ shader_type spatial;
 // Emberfall oakwood floor (World & Levels): leaf litter, moss and trodden mud,
 // blended by height so leaves lie on the mud and moss creeps between them. The
 // level generator bakes the weights: COLOR = litter, moss, mud, wetness;
-// UV2 = sphagnum (bog red and ochre), shade (darker deep under the trees).
+// UV2 = sphagnum (bog red and ochre; below 0, how deep in the misty wood this is),
+// shade (darker deep under the trees).
 // Textures are drawn by tools/world/levels/oakwood_textures.py. Original work.
 
 uniform sampler2D litter_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -18,6 +19,13 @@ uniform vec3 sphagnum_ochre : source_color = vec3(0.26, 0.225, 0.13);
 uniform vec3 clay_color : source_color = vec3(0.34, 0.319, 0.316);
 uniform vec3 clay_bog : source_color = vec3(0.325, 0.308, 0.23);
 uniform float worn = 0.9;
+// What the steep faces are: grey crag as they are, or warmer for a cut bank of earth.
+uniform vec3 crag_tint : source_color = vec3(1.0);
+// Rain standing in the ruts holds the last of the sky.
+uniform vec3 puddle_sky : source_color = vec3(0.4, 0.36, 0.45);
+uniform float puddle_shine = 0.2;
+
+#include "res://assets/shaders/world/wood_haze.gdshaderinc"
 
 varying vec3 v_world;
 varying vec3 v_face;
@@ -42,7 +50,8 @@ void fragment() {
 	vec2 p = v_world.xz;
 	// Turned off the plan grid, so the 7 m repeat never lines up with the camera.
 	vec2 uv = mat2(vec2(0.921, 0.391), vec2(-0.391, 0.921)) * p / tile_metres;
-	vec4 litter = texture(litter_tex, uv);
+	// Half of it from a far coarser copy: a leaf bed, not a leaf by leaf pattern.
+	vec4 litter = mix(texture(litter_tex, uv), textureLod(litter_tex, uv, 5.0), vec4(vec3(0.5), 0.0));
 	vec4 moss = texture(moss_tex, uv * 1.13 + 0.37);
 	vec4 mud = texture(mud_tex, uv * 0.91 + 0.71);
 	float big = noise(p * 0.31) * 0.6 + noise(p * 0.83 + 5.0) * 0.4;
@@ -66,7 +75,7 @@ void fragment() {
 		// Bedding: ledges about half a metre deep, broken along their length.
 		float ledge = fract(v_world.y * 1.7 + noise(p * 0.8) * 0.9);
 		float bed = face.a * 0.5 + smoothstep(0.0, 0.25, ledge) * 0.5;
-		vec3 rock = vec3(dot(face.rgb, vec3(0.33))) * vec3(0.92, 0.95, 1.0) * (0.3 + 0.75 * bed);
+		vec3 rock = vec3(dot(face.rgb, vec3(0.33))) * vec3(0.92, 0.95, 1.0) * (0.3 + 0.75 * bed) * crag_tint;
 		float creep = noise(v_world.xy * 0.9) * side.y + noise(v_world.zy * 0.9) * side.x;
 		rock = mix(rock, moss.rgb * 0.8, smoothstep(0.5, 0.72, creep + (1.0 - ledge) * 0.15));
 		col = mix(col, rock, crag);
@@ -80,11 +89,19 @@ void fragment() {
 	float trod = smoothstep(1.1, 2.3, UV2.y) * mix(0.88, 1.0, smoothstep(0.2, 0.8, COLOR.b));
 	// The highest leaves still lie on top, one here and there.
 	float loose = smoothstep(0.62, 0.8, litter.a) * smoothstep(0.45, 0.7, noise(p * 1.3 + 31.0));
-	trod *= worn * (1.0 - crag) * (1.0 - 0.75 * loose);
+	trod *= worn * (1.0 - crag) * (1.0 - 0.5 * loose);
 	vec3 clay = mix(clay_color, clay_bog, smoothstep(0.1, 0.6, UV2.x));
 	clay *= (0.84 + 0.2 * big + 0.12 * small) * (0.8 + 0.4 * mud.a) * mix(1.0, 0.62, wet);
 	col = mix(col, clay, trod);
-	ALBEDO = col;
+	// A true puddle only where the rut is deepest: flat, dark, with the sky in it.
+	float puddle = smoothstep(0.9, 1.0, COLOR.a + (0.5 - big) * 0.5 + (0.5 - h) * 0.12) * smoothstep(0.75, 1.0, COLOR.b) * (1.0 - crag);
+	// Not at the pools: their rims are the wettest ground of all, and have their own water.
+	puddle *= (1.0 - smoothstep(0.02, 0.2, UV2.x)) * (1.0 - smoothstep(0.88, 0.94, COLOR.a));
+	col = mix(col, vec3(0.02, 0.02, 0.024), puddle);
+	vec3 shine = puddle_sky * puddle_shine * puddle * (0.55 + 0.9 * noise(p * vec2(0.5, 1.1) + 3.0));
+	float haze = wood_haze(v_world, 0.0, max(-UV2.x, 0.0), TIME);
+	ALBEDO = col * (1.0 - haze);
+	EMISSION = shine + haze_color * haze;
 	ROUGHNESS = mix(0.95, 0.3, wet);
 	SPECULAR = mix(0.2, 0.5, wet);
 	vec2 slope = vec2(dFdx(h), dFdy(h)) * relief * (1.0 - wet);

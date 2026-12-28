@@ -146,12 +146,18 @@ def hair_blend(co):  # only what hangs behind the tie: hair on the skull and nap
 # Floor-length robes keep most of their leg weight all the way to the hem: in a wide lunge the front
 # panels must spread with the legs (the kick pleat parts) instead of the legs pushing through them.
 FOLLOW_LEGS = {"Chest_RobeSkirt": 0.65}
+# A short shirt tail lies on the thighs: in front it goes with them, or they come through it in a run and
+# even standing, and behind it is freer to swing. (in front, behind)
+LIES_ON_LEGS = {"Chest_ShirtTail": (0.97, 0.7)}
 
 
 def keep_old(name, co):
     for prefix, k in FOLLOW_LEGS.items():
         if name.startswith(prefix):
             return k
+    for prefix, (front, behind) in LIES_ON_LEGS.items():
+        if name.startswith(prefix):
+            return front + (behind - front) * smoothstep(-0.02, 0.07, co.y)
     return KEEP_OLD * smoothstep(0.35 * SIZE, 0.85 * SIZE, co.z)
 
 

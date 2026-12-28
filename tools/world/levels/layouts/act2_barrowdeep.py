@@ -398,6 +398,7 @@ z = {
         + [[x, y, r] for x, y, _, r in CAGE_HEAPS]
         + [[x, y, 0.35] for x, y, _ in STANDING_TREES]
         + [[x, y, SOLID[k]] for k, x, y, _ in LITTER if k in SOLID]
+        + [[162, 210.4, 0.6]]  # the waypoint stone
     ),
     "plan_blocked_rgb": [46, 44, 46],
     "plan_legend": [
