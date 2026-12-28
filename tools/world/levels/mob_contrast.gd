@@ -23,6 +23,7 @@ extends Node3D
 ## With --hero among the arguments it measures the player's own character instead (the
 ## real model, alone, standing where each pack stands): "Can I find myself?" (#214).
 ## The hero may be darker or lighter than the ground, so read step without its sign.
+## His own light (#227) is kept out: these numbers are for the ground.
 ## He is also measured on the way itself, every WAY_STEP metres from the entrance to the
 ## exit, and before every keeper who is open for trade: a town has no packs to stand at.
 
@@ -182,6 +183,12 @@ func _add_hero() -> void:
 	_hero = HERO.instantiate()
 	add_child(_hero)
 	_hero.global_position = (_zone.get_node("Markers/PlayerSpawn") as Node3D).global_position
+	# Measured without the light he carries (hero_light.gd): the ground must do it alone.
+	for n in _hero.find_children("*", "Node", true, false):
+		if n is HeroLight:
+			(n as HeroLight).blind_strength = 0.0
+			(n as HeroLight).snap()
+			n.process_mode = Node.PROCESS_MODE_DISABLED
 	for i in range(POSE):
 		await get_tree().physics_frame
 	for n in _hero.find_children("*", "MeshInstance3D", true, false):
