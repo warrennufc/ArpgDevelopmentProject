@@ -246,6 +246,11 @@ func _fade_held(cut: Array[Array]) -> void:
 			(held[1] as HitAudio).fade_out(voice)
 
 
+## The body hit the ground outside any clip, such as in a fall made by HitReactions.
+func on_body_fell(at: Vector3) -> void:
+	_play(&"body:fall", &"", at, 1.0)
+
+
 ## A foot came down outside any clip: side is 0 for left, 1 for right. Connect
 ## HeroAnimator.foot_planted. Plays the step and the cloth moving with it, as heavy
 ## as what the foot does: a walk or a run by how fast the bridge itself moves, hard
@@ -272,11 +277,6 @@ func on_foot_planted(side: int, at: Vector3, stumbles: bool = false) -> void:
 	if load > 0.0:
 		var grit := &"scuff:r" if side == 1 else &"scuff:l"
 		_play(grit, gait, at, 1.0, lerpf(GRIT_DB, 0.0, load))
-
-
-## The body hit the ground outside any clip, such as in a fall made by HitReactions.
-func on_body_fell(at: Vector3) -> void:
-	_play(&"body:fall", &"", at, 1.0)
 
 
 ## How much of a full stop the next step has to catch, 0 to 1.
@@ -499,6 +499,29 @@ func _fire(track: Track, index: int, clip: StringName, late: float) -> void:
 	_play(event, clip, position_of(event), pitch)
 
 
+## The armour moving with an event, on top of the event's own sounds.
+func _play_gear(event: StringName, clip: StringName, at: Vector3, volume_db: float) -> void:
+	var moves := ArmourSounds.movement(event, _cloth_key(clip))
+	var keys := _gear.keys_for(event, moves)
+	if keys.is_empty():
+		return
+	var level := volume_db + float(ArmourSounds.BURSTS.get(event, 0.0))
+	var last: Array = _jolts.get(moves, [-INF, 0.0, []])
+	if _clock - float(last[0]) < ArmourSounds.REPEAT:
+		if level <= float(last[1]):
+			return
+		var softer: Array[Array] = []
+		softer.assign(last[2])
+		_fade_held(softer)
+	var voices: Array[Array] = []
+	for key: StringName in keys:
+		var voice := combat_audio.play(key, at, 1.0, volume_db + float(keys[key]))
+		if voice != null:
+			voices.append([event, combat_audio, voice, voice.get_stream_playback()])
+			sound_started.emit(key, event)
+	_jolts[moves] = [_clock, level, voices]
+
+
 func _play(
 	event: StringName, clip: StringName, at: Vector3, pitch: float, volume_db: float = 0.0
 ) -> void:
@@ -522,29 +545,6 @@ func _play(
 		if WINDUPS.has(event):
 			_windup.append([event, pool, voice, voice.get_stream_playback()])
 	_play_gear(event, clip, at, volume_db)
-
-
-## The armour moving with an event, on top of the event's own sounds.
-func _play_gear(event: StringName, clip: StringName, at: Vector3, volume_db: float) -> void:
-	var moves := ArmourSounds.movement(event, _cloth_key(clip))
-	var keys := _gear.keys_for(event, moves)
-	if keys.is_empty():
-		return
-	var level := volume_db + float(ArmourSounds.BURSTS.get(event, 0.0))
-	var last: Array = _jolts.get(moves, [-INF, 0.0, []])
-	if _clock - float(last[0]) < ArmourSounds.REPEAT:
-		if level <= float(last[1]):
-			return
-		var softer: Array[Array] = []
-		softer.assign(last[2])
-		_fade_held(softer)
-	var voices: Array[Array] = []
-	for key: StringName in keys:
-		var voice := combat_audio.play(key, at, 1.0, volume_db + float(keys[key]))
-		if voice != null:
-			voices.append([event, combat_audio, voice, voice.get_stream_playback()])
-			sound_started.emit(key, event)
-	_jolts[moves] = [_clock, level, voices]
 
 
 func _measure_speed(delta: float) -> void:
