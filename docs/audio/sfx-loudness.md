@@ -55,6 +55,7 @@ by `tests/unit/test_combat_sfx.gd`.
 | Group | LUFS (100 ms) | Bus |
 | --- | --- | --- |
 | `impact_*` (sparth / axe and targe / skean, arrow, wand bolt; the staff bolt is -14.5) | -14 / -14.5 / -15 | Combat |
+| `burst_physical` / `hero_blocked` / `hit_crit` / `hero_dodged` | -14 / -15 / -15.5 / -20 | Combat |
 | `whoosh_staff`, `cast_staff` / `staff_hum` | -18 / -23 | Combat |
 | `dodge_*` (leap land / starts / dash settle) | -17 / -18 / -22 | Combat |
 | `whoosh_*` (sparth / axe / targe / skean), `cast_wand`, `bow_release` | -17.5 / -18.5 / -19.5 / -20, -18.5, -18 | Combat |
@@ -91,6 +92,15 @@ Measured before the limiter with seven creatures attacking 0.1 s apart every
 2.15 s: the peak stays at -4.2 dBFS (crab) and -4.8 dBFS (Each-uisce), and the
 average level rises 0.6 and 0.8 dB. All seven crabs at once peak at -1.6 dBFS
 (2026-12-26, creatures standing still, no music).
+
+The four hit events (#247) always play with something else on the same tick, so each
+is set against its partner. The crit's ring is 0.5 to 1.5 dB under every weapon's hit and
+sits from 2 kHz up, where the hit is thin. The block is iron and board, over the
+attacker's own blow. A dodged blow is a whisk 5 dB or more under any blow that lands
+and 1 dB over the chaser's miss. A burst takes the place of the enemy's death cry. A crit or
+burst uses 2 voices at most: seven enemies bursting on one tick then peak about as high
+before the limiter as seven plain deaths (median 5.4 against 4.2 dB over full scale,
+worst 7.1 against 6.7; with 4 voices, measured on an earlier mix, 7.3 and 10.2).
 
 Two bus and distance values changed with this set (audio-mixer review,
 2026-12-25). The game camera sits 40 m back, where `HitAudio`'s old 25 m unit size

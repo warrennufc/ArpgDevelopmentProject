@@ -204,9 +204,9 @@ def read_7z(path):
     return zip(names, blobs, strict=True)
 
 
-def fetch():
+def fetch(folders=tuple(SOURCES)):
     """Downloads each source into its own folder and unpacks it flat (audio files only)."""
-    for folder, name in SOURCES.items():
+    for folder, name in ((f, SOURCES[f]) for f in SOURCES if f in folders):
         target = source_dir / folder
         target.mkdir(parents=True, exist_ok=True)
         path = target / name
@@ -790,6 +790,14 @@ BUILDERS |= {
 }
 
 
+def build(key, make):
+    """Makes and writes every take of one key, and prints their numbers."""
+    for take in range(MANIFEST[key]["variants"]):
+        rng = np.random.default_rng([ord(c) for c in key] + [take])
+        row = finish(key, take + 1, make(take, rng))
+        print("{key:18s} {take} {lufs:6.1f} LUFS {peak_dbfs:5.1f} dBFS {seconds:.2f} s, peaks rounded {clip_db:.1f} dB".format(**row))
+
+
 def main():
     global source_dir
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -801,10 +809,7 @@ def main():
     if args.fetch:
         fetch()
     for key in args.only or BUILDERS:
-        for take in range(MANIFEST[key]["variants"]):
-            rng = np.random.default_rng([ord(c) for c in key] + [take])
-            row = finish(key, take + 1, BUILDERS[key](take, rng))
-            print("{key:18s} {take} {lufs:6.1f} LUFS {peak_dbfs:5.1f} dBFS {seconds:.2f} s, peaks rounded {clip_db:.1f} dB".format(**row))
+        build(key, BUILDERS[key])
 
 
 if __name__ == "__main__":

@@ -156,6 +156,22 @@ instead of the real feet.
 `weapon` it plays `impact_<weapon>` in place of the plain weight layer; crit and
 kill layers still add.
 
+### When a hit is more than a hit
+
+Spec 0008 (PR #246) decides when these happen; `HitFeedback` (#11) will start them. The
+sounds are ready and loaded, but **nothing in the game plays them yet**, because crits,
+dodge chance, blocking and bursting bodies are not rules in the game yet.
+
+| Key | When | What it is |
+|---|---|---|
+| `hit_crit` | `"crit": true` in the `hit_landed` event | A short steel ring on top of the weapon's hit |
+| `burst_physical` | Overkill by a Physical blow | The body cracks open, bone rains down, ash settles. Plays *in place of* the enemy's `death`, and only together with the burst itself |
+| `hero_dodged` | His Dodge chance saved him. Not for a Dash or Blink, which are silent here | A whisk of air past the ear |
+| `hero_blocked` | The targe stopped the blow | Board and iron. The attacker's own `blow` still plays |
+
+All but the crit are one call: `bridge.combat_audio.play(key, position)`. A kill has no
+layer of its own, because the enemy's death is its sound.
+
 `CombatSfx` reads the keys, takes and buses from `data/audio/combat_sfx.json`.
 
 ### The hero's voice
@@ -252,6 +268,8 @@ with the game's own mix and prints how late each sound started after its marker.
 
 - No marker comes from Animation yet (#120); all are measured. Steps inside
   attacks are the least certain, because those clips hover and slide (#73).
+- The ten other hit-event sounds of spec 0008 (four bursts, five status effects, the
+  Mana Barrier) come with their effects (#247).
 - `breath` and `grip` have no recordings, so they are silent.
 - The heroine has no voice yet.
 - Creatures: one loudness for walk and gallop, and no idle or first-sight sounds.
