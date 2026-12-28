@@ -11,6 +11,8 @@ The main scene is a combat sandbox. Every number here that comes from a proposal
 | `PlayerVitals` | Hits taken, flinch or stagger, death, return to the zone's start | Take control away, except on death |
 | `HeroModel` | Draws the hero from the player's interpolated place, plays sounds | Decide a rule |
 | `MeleeChaser` + `ChaserBrain` + `data/enemies/chaser.tres` | A normal mob: walks up, locks a circle in front of it, warns with `AttackRing`, strikes; `ChaserFigure` tilts its body to show it | Let a plain hit stop its wind-up, or strike outside its circle |
+| `WalkRound` | One chaser's way to the hero past the other mobs | Move anyone |
+| `AttackTurns` | Which chaser may begin its wind-up now. The hero carries it | Hold up a heavy attacker (`CreatureMob` doesn't ask) |
 | `MobNumbers` | Life and damage by role and level, from `data/balance/fundamentals.json` | Hold a number itself |
 | `CreatureMob` | Moves a `ProceduralCreature`, warns with `AttackRing`, strikes on the contact tick | Turn or walk during a warned attack |
 
@@ -24,6 +26,9 @@ Rules worth knowing before changing anything:
 - **Blink** sets the new place first and calls `reset_physics_interpolation()` after it. The other order draws the hero sliding across. `GroundTravel` finds that place: up and down any ground he could walk on, to the first wall. A flat move stops at the first rise (#221).
 - **A wind-up holds its ground** (PROPOSED, spec 0002). A plain hit on a normal mob in its wind-up flashes and rocks it, but doesn't stop or move it: call `brain.flinch()`. Only a stagger, stun, freeze, death or a Leap's landing (`push_away(..., true)`) stops an attack: call `brain.stagger()`. `test_standing_still.gd` fails if holding attack keeps chasers off.
 - **A chaser strikes at most once every 1.6 s**, whatever hits it (PROPOSED, spec 0007). After a flinch it walks at once, but `rest_time` keeps the next wind-up until 1.0 s after its last blow.
+- **Chasers surround him** (PROPOSED, spec 0007). One with another mob in its path circles him at the distance it has. It keeps its way round until its path has been free for 0.5 s (`keep_side_time`, not in the spec): choosing afresh at every narrow gap sent it back and forth behind the others. It bends its way at most 600 degrees a second (`bend_speed`), or it would zigzag along another mob's edge.
+- **They strike one after another**, 0.15 s apart at least, and the one that has been ready longest goes first. A chaser asks `AttackTurns.take()` on every tick it is ready; one that stops asking loses its place.
+- **Waking:** within 12 m with no wall between, or hit from anywhere. `ChaserBrain.woke` then calls the idle ones within 6 m, who join 0.2 s later and don't call. Killed by one hit while idle, it calls nobody. It gives up when the hero has been over 20 m away for 3 s.
 - **The attacker pushes.** `PlayerAttack` calls `take_hit()`, then `push_away()` with `AttackData.knockback` on mobs that have it. Bruisers and elites don't.
 - **A dodge never drags an enemy or ends inside one** (PROPOSED, spec 0006). The hero and the enemy both ignore each other, through `DodgeRoom`; if only one does, the other is carried along. They are solid again once they stand apart. Release them before the hero moves: enemies still see last tick's place.
 - **An early Space is kept** for the last 0.3 s of the cooldown and aims on the tick it fires. `PlayerDodge.refused` says an earlier one was dropped.

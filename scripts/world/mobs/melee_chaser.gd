@@ -101,6 +101,7 @@ func _ready() -> void:
 	_path.stuck_distance = data.stuck_distance
 	_path.stuck_time = data.stuck_time
 	_path.keep_side_time = data.keep_side_time
+	_path.bend_speed = data.bend_speed
 	brain.woke.connect(_call_others)
 	brain.state_changed.connect(_on_brain_changed)
 	brain.strike.connect(_on_strike)
@@ -130,7 +131,7 @@ func _physics_process(delta: float) -> void:
 		)
 		planar *= move_speed
 	else:
-		_path.side = 0.0
+		_path.stop()
 	if brain.state == ChaserBrain.State.WINDUP:
 		# A push still running must not slide it through its wind-up.
 		_knockback_left = 0.0

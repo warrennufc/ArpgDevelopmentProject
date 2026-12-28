@@ -44,3 +44,5 @@ extends Resource
 @export var stuck_time: float = 1.0
 ## Seconds its path must be free before it forgets which way round it went.
 @export var keep_side_time: float = 0.5
+## Fastest it bends its way as it walks, in degrees a second.
+@export var bend_speed: float = 600.0

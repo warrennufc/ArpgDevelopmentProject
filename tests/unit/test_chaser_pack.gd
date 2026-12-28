@@ -36,6 +36,7 @@ func test_the_data_holds_the_pack_numbers_of_the_spec() -> void:
 	assert_almost_eq(DATA.stuck_distance, 0.6)
 	assert_almost_eq(DATA.stuck_time, 1.0)
 	assert_almost_eq(DATA.keep_side_time, 0.5)
+	assert_almost_eq(DATA.bend_speed, 600.0)
 
 
 func test_seven_from_one_side_all_reach_him_and_strike_in_turn() -> void:
@@ -64,6 +65,7 @@ func test_nobody_waits_behind_a_body() -> void:
 	var front: MeleeChaser = chasers.pop_front()
 	front.corpse_time = 1000.0
 	front.take_hit(INF, Vector3.ZERO)
+	assert_eq(front.collision_layer, 0, "nobody bumps into it")
 	await _fight()
 	_check_everyone_strikes("with one dead in front")
 
@@ -114,6 +116,12 @@ func test_it_remembers_him_within_20_metres_and_gives_up_beyond() -> void:
 		mob.take_hit(1.0, Vector3.ZERO)
 		await stage.seconds(4.0)
 		assert_eq(mob.brain.state, ChaserBrain.State.CHASE, "%d Hz: 15 m, after a flinch" % hz)
+		for trip in 2:
+			stage.player.global_position = Vector3(0, 0, 16)
+			await stage.seconds(2.0)
+			stage.player.global_position = Vector3(0, 0, 10)
+			await stage.seconds(0.5)
+			assert_eq(mob.brain.state, ChaserBrain.State.CHASE, "%d Hz: he came back" % hz)
 		stage.player.global_position = Vector3(0, 0, 16)
 		await stage.seconds(2.9)
 		assert_eq(mob.brain.state, ChaserBrain.State.CHASE, "%d Hz: not yet" % hz)
@@ -171,6 +179,7 @@ func test_whoever_waited_longest_goes_first() -> void:
 
 func test_it_goes_round_the_emptier_side_and_left_on_a_tie() -> void:
 	var path := WalkRound.new()
+	path.bend_speed = 100000.0
 	var other := Node3D.new()
 	tree.root.add_child(other)
 	var ways := {
@@ -184,12 +193,12 @@ func test_it_goes_round_the_emptier_side_and_left_on_a_tie() -> void:
 	}
 	var others: Array[Node3D] = [other]
 	for at: Vector3 in ways:
-		path.side = 0.0
+		path.stop()
 		other.global_position = at
 		var way := path.way(0.1, Vector3.ZERO, Vector3(0, 0, -5), 0.4, others)
 		assert_almost_eq(way, ways[at], 0.001, "with one at %s" % at)
 	other.global_position = Vector3(0, 0, -1)
-	path.side = 0.0
+	path.stop()
 	for i in 12:
 		var way := path.way(0.125, Vector3.ZERO, Vector3(0, 0, -5), 0.4, others)
 		assert_almost_eq(way, Vector3.LEFT if i < 7 else Vector3.RIGHT, 0.001, "step %d" % i)
@@ -204,6 +213,27 @@ func test_it_goes_round_the_emptier_side_and_left_on_a_tie() -> void:
 	other.free()
 
 
+func test_a_pack_walks_in_smooth_lines() -> void:
+	for hz in RATES:
+		await _open(hz)
+		_spawn_arc(7, 1)
+		stage.player.health.base_life = 1000000.0
+		stage.player.health.stamina = 0
+		stage.player.health.restore_full()
+		var last: Dictionary[MeleeChaser, Vector3] = {}
+		var sharpest := 0.0
+		for i in 5 * hz:
+			await stage.ticks(1)
+			for mob in chasers:
+				var heading := mob._path._heading
+				if last.has(mob) and last[mob] != Vector3.ZERO and heading != Vector3.ZERO:
+					sharpest = maxf(sharpest, last[mob].angle_to(heading))
+				last[mob] = heading
+		var most := deg_to_rad(DATA.bend_speed) / hz
+		assert_true(sharpest > 0.0, "they do walk round")
+		assert_true(sharpest <= most + 0.01, "%d Hz: %.2f rad in a tick" % [hz, sharpest])
+
+
 func test_a_spawner_waits_until_its_place_is_clear() -> void:
 	await _open(60)
 	var spawner := MobSpawner.new()
@@ -211,6 +241,10 @@ func test_a_spawner_waits_until_its_place_is_clear() -> void:
 	stage.add_child(spawner)
 	await stage.seconds(1.0)
 	assert_true(spawner.mob == null, "the hero stands on it")
+	var orphans := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
+	await stage.seconds(3.0)
+	var more := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) - orphans
+	assert_true(more <= 0, "waiting leaves nothing behind")
 	stage.player.global_position = Vector3(3, 0, 0)
 	await stage.seconds(0.4)
 	assert_not_null(spawner.mob)
@@ -222,7 +256,12 @@ func test_the_test_keys_put_out_one_three_or_seven() -> void:
 	for i in 5:
 		await tree.physics_frame
 	var player := main.get_node(^"Player") as Player
-	for turn in 3:
+	for turn in 4:
+		if turn == 3:
+			# In a corner of the map, looking out.
+			player.global_position = Vector3(38, 0, 38)
+			player.look_at(Vector3(50, 0, 50))
+			await tree.physics_frame
 		for key: int in [KEY_4, KEY_5, KEY_6]:
 			var count: int = {KEY_4: 1, KEY_5: 3, KEY_6: 7}[key]
 			var event := InputEventKey.new()
@@ -237,6 +276,7 @@ func test_the_test_keys_put_out_one_three_or_seven() -> void:
 			assert_eq(out.size(), count, "only the new ones")
 			for mob: MeleeChaser in out:
 				var gap := MeleeChaser.planar_distance(mob.global_position, player.global_position)
+				assert_true(absf(mob.global_position.y) < 0.2, "on the ground, not on a rock")
 				assert_true(gap > 4.0 and gap < 10.0, "near, but not on top of him")
 		player.rotation.y += TAU / 3.0
 	main.free()

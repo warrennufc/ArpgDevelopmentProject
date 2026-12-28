@@ -8,6 +8,7 @@ const GROUP := &"mob_spawners"
 ## World, player and enemies: whatever a new mob must not be put into.
 const BODIES := 7
 const HEIGHT := 1.7
+const DEFAULT_RADIUS := 0.4
 ## Seconds until it looks again whether its place is clear.
 const LOOK_AGAIN := 0.25
 
@@ -17,6 +18,8 @@ const LOOK_AGAIN := 0.25
 
 var mob: Node3D
 var _left := 0.0
+## Metres of room its mob needs around it, read once.
+var _radius := 0.0
 
 
 ## True when a body this wide can stand at a spot without touching another.
@@ -50,13 +53,22 @@ func _physics_process(delta: float) -> void:
 func spawn() -> void:
 	if mob_scene == null or is_instance_valid(mob):
 		return
-	var next := mob_scene.instantiate() as Node3D
-	if not is_clear(self, global_position, MeleeAim.radius_of(next)):
-		next.free()
+	if _radius == 0.0:
+		_radius = _radius_of(mob_scene)
+	if not is_clear(self, global_position, _radius):
 		_left = LOOK_AGAIN
 		return
-	mob = next
+	mob = mob_scene.instantiate()
 	# Placed before it enters the tree: overlapping bodies would be flung (#123).
 	mob.transform = transform
 	get_parent().add_child(mob)
 	_left = respawn_after
+
+
+## The width of a mob, from its scene and without building one.
+static func _radius_of(scene: PackedScene) -> float:
+	var parts := scene.get_state()
+	for i in parts.get_node_property_count(0):
+		if parts.get_node_property_name(0, i) == &"hit_radius":
+			return parts.get_node_property_value(0, i)
+	return DEFAULT_RADIUS

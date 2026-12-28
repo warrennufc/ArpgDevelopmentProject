@@ -20,16 +20,39 @@ var stuck_time: float = 1.0
 ## After this many seconds with its path free it forgets which way round it went.
 ## Sooner, a gap too narrow for it would send it back and forth in front of it.
 var keep_side_time: float = 0.5
+## Fastest it bends its way, in degrees a second. At the edge of another mob the
+## path is free on one tick and not on the next, and it would zigzag.
+var bend_speed: float = 600.0
 
 ## The way round it goes now: LEFT or RIGHT as it sees it, 0 for straight on.
 var side := 0.0
 var _free_for := 0.0
+## The way it walked last, or zero when it stood.
+var _heading := Vector3.ZERO
 var _stuck_for := 0.0
 var _stuck_at := Vector3.ZERO
 
 
+## It stands: the next step may go any way.
+func stop() -> void:
+	side = 0.0
+	_heading = Vector3.ZERO
+
+
 ## Direction to walk in this tick, on the ground, for a mob at from.
 func way(
+	delta: float, from: Vector3, goal: Vector3, radius: float, others: Array[Node3D]
+) -> Vector3:
+	var wanted := _wanted(delta, from, goal, radius, others)
+	if _heading == Vector3.ZERO:
+		_heading = wanted
+	var turn := _heading.signed_angle_to(wanted, Vector3.UP)
+	var most := deg_to_rad(bend_speed) * delta
+	_heading = _heading.rotated(Vector3.UP, clampf(turn, -most, most))
+	return _heading
+
+
+func _wanted(
 	delta: float, from: Vector3, goal: Vector3, radius: float, others: Array[Node3D]
 ) -> Vector3:
 	var ahead := Player.direction_to_target(from, goal, 0.0)

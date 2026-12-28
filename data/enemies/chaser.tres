@@ -24,3 +24,4 @@ block_degrees = 70.0
 stuck_distance = 0.6
 stuck_time = 1.0
 keep_side_time = 0.5
+bend_speed = 600.0
