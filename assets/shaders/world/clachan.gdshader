@@ -3,7 +3,7 @@ shader_type spatial;
 // Ballywrack. The level generator bakes each face's colour into the vertex
 // colour; vertex alpha picks the pattern: 1 drystone and coursed rubble, 0.6
 // limewash worn off the rubble, 0.4 stone slates, 0.25 one bare block, 0.12
-// thatch, 0 plain (timber, cloth, iron). Everything is laid in metres on the
+// thatch, 0.035 a boulder or cobble worn round, 0 plain (timber, cloth, iron). Everything is laid in metres on the
 // face's own plane, so a wall at any angle keeps the same size of stone. All of
 // it is wet: the rain never stops here. Original work.
 
@@ -154,6 +154,14 @@ void fragment() {
 		col = mix(col, col * vec3(1.5, 1.42, 1.2), smoothstep(0.7, 0.78, noise(p * 0.7 + 60.0)) * 0.6);
 		rough = 0.9;
 		slope += vec2((strands - 0.5) * 0.7, -lap * 0.3);
+	} else if (pattern > 0.02) {
+		// Sea-worn stone: speckled, with no grain, beds or joints to give it a side.
+		float speck = noise(p * 38.0);
+		float crust = smoothstep(0.6, 0.78, noise(p * 6.1 + 12.0) * 0.7 + noise(p * 15.0) * 0.3);
+		col = base * (0.84 + 0.28 * noise(p * 9.0) + 0.05 * speck) * (0.86 + 0.28 * broad);
+		col = mix(col, vec3(0.42, 0.42, 0.34), crust * 0.4 * smoothstep(0.1, 0.7, n.y));
+		rough = 0.68;
+		slope = vec2(noise(p * 11.0) - 0.5, noise(p * 11.0 + 5.0) - 0.5) * 0.25;
 	} else {
 		// Timber, cloth, iron: a little grain along the piece, nothing more.
 		float fibre = noise(vec2(p.x * 3.0, p.y * 24.0)) * 0.5 + noise(vec2(p.x * 24.0, p.y * 3.0)) * 0.5;

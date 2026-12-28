@@ -149,8 +149,8 @@ func test_the_ring_shows_the_circle_and_never_follows_the_hero() -> void:
 		var ring := chaser._ring
 		var circle := chaser.global_position + Vector3(0, 0, 1.4)
 		assert_true(ring.visible, "from the first tick")
-		assert_almost_eq(_strength(ring._fill), 0.10, 0.01, "the light style")
-		assert_almost_eq((ring._line.mesh as TorusMesh).outer_radius, 1.0)
+		assert_almost_eq(_paint(ring, &"fill_strength"), 0.10, 0.01, "the light style")
+		assert_almost_eq(_paint(ring, &"radius"), 1.0)
 		stage.player.global_position = Vector3(5, 0, 2)
 		var at := chaser.global_position
 		var facing := 0.0
@@ -244,28 +244,21 @@ func test_a_normal_ring_is_lighter_than_a_heavy_one_and_both_have_a_dark_edge() 
 		AttackRing.Style.NORMAL: [0.04, 0.75, 0.10], AttackRing.Style.HEAVY: [0.07, 0.9, 0.45]
 	}
 	for style: AttackRing.Style in looks:
-		ring.warn(Vector3.ZERO, 1.5, 0.6, style)
+		ring.warn(Vector3.ZERO, Vector3.ZERO, 1.5, 0.6, style)
 		var look: Array = looks[style]
-		var line := ring._line.mesh as TorusMesh
-		var outer := ring._outer_edge.mesh as TorusMesh
-		var inner := ring._inner_edge.mesh as TorusMesh
-		assert_almost_eq(line.outer_radius, 1.5, 0.001, "red ends where the blow does")
-		assert_almost_eq(line.outer_radius - line.inner_radius, look[0], 0.001)
-		assert_almost_eq(outer.inner_radius, line.outer_radius, 0.001)
-		assert_almost_eq(inner.outer_radius, line.inner_radius, 0.001)
-		for edge: TorusMesh in [outer, inner]:
-			assert_almost_eq(edge.outer_radius - edge.inner_radius, 0.03, 0.001)
-		assert_almost_eq(_strength(ring._line), look[1], 0.01)
-		assert_almost_eq(_strength(ring._fill), look[2], 0.01)
-		for edge: MeshInstance3D in [ring._outer_edge, ring._inner_edge]:
-			assert_almost_eq(_strength(edge), 0.7, 0.01)
-			var colour := (edge.material_override as StandardMaterial3D).albedo_color
-			assert_true(colour.get_luminance() < 0.05, "near black")
+		assert_almost_eq(_paint(ring, &"radius"), 1.5, 0.001, "red ends where the blow does")
+		assert_almost_eq(_paint(ring, &"line_width"), look[0], 0.001)
+		assert_almost_eq(_paint(ring, &"edge_width"), 0.03, 0.001)
+		assert_almost_eq(_paint(ring, &"line_strength"), look[1], 0.01)
+		assert_almost_eq(_paint(ring, &"fill_strength"), look[2], 0.01)
+		assert_almost_eq(_paint(ring, &"edge_strength"), 0.7, 0.01)
+		var edge: Color = _paint(ring, &"edge_colour")
+		assert_true(edge.get_luminance() < 0.05, "near black")
 	ring.free()
 
 
-func _strength(part: MeshInstance3D) -> float:
-	return (part.material_override as StandardMaterial3D).albedo_color.a
+func _paint(ring: AttackRing, parameter: StringName) -> Variant:
+	return (ring.material_override as ShaderMaterial).get_shader_parameter(parameter)
 
 
 func _make_endless() -> void:

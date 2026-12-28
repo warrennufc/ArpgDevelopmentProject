@@ -3,7 +3,7 @@
 A small fishing town on the clifftop above the Drowned Strand, living off wrecks. The hero climbs out of the storm through a gate in the headland's wall and finds lit doors, a fire of wreck timber and the first friendly faces in the game. It is a hub, not a combat zone (README, "Towns").
 
 - Layout data: [`data/world/levels/act1/ballywrack.json`](../../../../../data/world/levels/act1/ballywrack.json)
-- Scene: `scenes/zones/act1/ballywrack.tscn`, built by `tools/world/levels/build_zone.gd` with `dress_ballywrack.gd` (+ `ballywrack_buildings.gd`, `ballywrack_yard.gd`, `ballywrack_light.gd`, and the shared `hospice_folk.gd`), on top of the Act 1 coast dresser
+- Scene: `scenes/zones/act1/ballywrack.tscn`, built by `tools/world/levels/build_zone.gd` with `dress_ballywrack.gd` (+ `ballywrack_buildings.gd`, `ballywrack_yard.gd`, `ballywrack_light.gd`, `ballywrack_rock.gd`, `ballywrack_folk.gd` and `ballywrack_people.gd`), on top of the Act 1 coast dresser
 - Shared contract: [../../README.md](../../README.md)
 - Smoke test: `tests/unit/test_zone_ballywrack.gd`
 - PLACEHOLDER gaps: issue #175 (this town), #125 (shared waypoint and zone loading)
@@ -24,16 +24,16 @@ A small fishing town on the clifftop above the Drowned Strand, living off wrecks
 | Straight through | 124 m entrance to exit, about 4 screens |
 | The green | 28 x 24 m, one screen: the fire, the waypoint, the smith, the stash, the stall, the well and the story NPC |
 | Services | 5 open, 4 waiting for a rescue; the furthest is 31 m from the waypoint |
-| People | 20, plus the keepers of the open services |
+| People | 24, plus the 4 keepers of the open services |
 | Packs | none |
 | Exit | the stair gate, to `act1_wrack_mothers_lair` (PROPOSED id) |
 
 ## Areas, in order
 
 1. **The bawn gate.** Two stone drums across the headland's neck, a galley's carved stem built into the gate, one lantern and two watchmen.
-2. **The wet lane.** Cabins on the left with light under their doors, fish racks and a net-mender; a drystone wall and upturned currachs on the cliff side.
-3. **The green** (waypoint). The waypoint stone stands north-west of the way through, so it never covers the hero. Everyone sits round a fire of wreck timber. The smithy is an upturned galley hull on rubble walls. The wrack-wife (story) stands at the long house door, the stash is a sea chest under a propped currach, the salvor sells wreck goods from a striped stall, and the holy well and rag tree give the skill reset.
-4. **The beacon yard.** A working yard on the cliff edge: a derrick made from a galley's yard, sawn wreck ribs, stacked timber. The cold smokehouse, lamp bench and beacon pile wait here for their keepers.
+2. **The wet lane.** Cabins on the left with light under their doors, fish racks, a woman gutting the catch and a net-mender; a drystone wall and upturned currachs on the cliff side.
+3. **The green** (waypoint). The waypoint stone stands north-west of the way through, so it never covers the hero. The town sits on settles round a fire of wreck timber: two drinkers, a nurse and a child, an old man telling a story, and a dog. The smithy is an upturned galley hull on rubble walls. The wrack-wife (story) stands at the long house door, the stash is a sea chest under a propped currach, the salvor sells wreck goods from a striped stall, and the holy well and rag tree give the skill reset.
+4. **The beacon yard.** A working yard on the cliff edge: a derrick made from a galley's yard with two men on its rope, sawn wreck ribs, stacked timber. The cold smokehouse, lamp bench and beacon pile wait here for their keepers.
 5. **The tower house.** The sea lord's tower stands on its own rock below the cliff, so the hero looks down on its roof and the watch fire. Its bridge is barred.
 6. **The way down.** Stone steps past a burnt cabin and grazing sheep, falling from 12 m to 6 m above the sea.
 7. **The stair gate.** A barricade of ship's timbers with two lanterns: beyond it is the dead lighthouse.
@@ -41,6 +41,10 @@ A small fishing town on the clifftop above the Drowned Strand, living off wrecks
 ## Town growth
 
 Four pitches are built cold and dark: the smokehouse (food buffs), the lamp bench (light radius), the herb cabin (life regeneration) and the beacon pile (campfires). Each `Markers/Services` marker carries `open = false` and `unlocked_by`. How a rescue happens and how the pitch lights up is for Story and Design (issue #175).
+
+## People
+
+PLACEHOLDER until Art's townsfolk and Animation's idles exist (issue #175): each is a still, modelled figure at a job that reads from the game camera, on Act 4's shared body kit (`hospice_people.gd`). `ballywrack_people.gd` adds this town's trades (net, gutting knife, creel, derrick rope, balance, mether, tongs) and `ballywrack_folk.gd` says who wears what. A layout entry's `look` names the figure, `mantle` recolours it, `on_settle` seats it on a fireside bench and `rope_to` `[x, y, height]` says what its rope is made fast to. Only their mantles move: `folk_cloth.gdshader` lets the storm lift the loose cloth.
 
 ## Lighting and weather
 
@@ -56,4 +60,4 @@ The camera looks north-west, so cabins stand on the north-west side and only low
 
 ## Performance
 
-About 1.08 million triangles on the green, the heaviest view (shadow passes included); at most 258 draw calls. Every view is in `draw_load.json`, and the zone test holds the limits (PROPOSED: 1.4 million, 1,100). Frame rate is not measured on the minimum spec (issue #175).
+About 1.01 million triangles on the green, the heaviest view (shadow passes included); at most 280 draw calls. Every view is in `draw_load.json`, and the zone test holds the limits (PROPOSED: 1.4 million, 1,100). Frame rate is not measured on the minimum spec (issue #175).

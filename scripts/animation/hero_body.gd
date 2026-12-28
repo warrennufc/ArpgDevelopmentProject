@@ -13,6 +13,8 @@ var feet: Array[HeroFoot]
 var settings: LocomotionSettings
 ## The finished pose.
 var out: HeroRig.Pose
+## Breathing on top of every pose.
+var breathing: BreathLayer
 ## Extra sink of the hips asked for from outside, in metres.
 var dip := 0.0
 ## How far each foot was out of the leg's reach (negative is within it).
@@ -68,6 +70,8 @@ func pose(
 	var pitch := to_hips * LocomotionMath.flat(carry) * settings.carry_pitch
 	out.hips += tip * settings.lean_shift + to_hips * carry
 	_bend_trunk(shown, twist, tip, pitch)
+	if breathing != null:
+		breathing.apply(out)
 	_plant_legs(delta, root, hips_yaw)
 
 

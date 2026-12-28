@@ -51,7 +51,19 @@ extends Resource
 @export var pivot_hurry_halflife := 0.03
 ## How far the hips sink while the planted foot takes that load, in metres.
 @export var pivot_dip := 0.06
-@export var dodge_turn_halflife := 0.035
+## How the hips come round to the way of a dodge: they ease into the turn, and
+## never go faster than this, in radians a second. A real jump with half a turn in
+## it spins at about that.
+@export var dodge_turn_halflife := 0.06
+@export var dodge_turn_speed := 10.0
+## A dash is over sooner, so he turns more sharply.
+@export var dash_turn_speed := 14.0
+## For this many seconds after a dodge he turns no faster than this, so he does not
+## whip back to his aim while he is still rising from the crouch.
+@export var dodge_exit_seconds := 0.5
+@export var dodge_exit_turn_speed := 7.0
+## How much faster than the hips the chest may turn over the ground meanwhile.
+@export var dodge_chest_share := 1.5
 ## Share of the twist reached at Spine, Chest, UpperChest, Neck and Head.
 @export var twist_shares: PackedFloat32Array = [0.22, 0.5, 0.78, 0.9, 1.0]
 
@@ -158,6 +170,17 @@ extends Resource
 @export_range(0, 120, 0.5, "radians_as_degrees") var widest_step_turn := deg_to_rad(75.0)
 ## Aim further round than this and a standing hero steps round to face it.
 @export_range(0, 90, 0.5, "radians_as_degrees") var turn_angle := deg_to_rad(44.0)
+
+@export_group("Breathing")
+## How deep the captured breath is played when rested, and when spent.
+@export var breath_rested := 1.0
+@export var breath_spent := 3.0
+## Share of it that shows while he walks or runs.
+@export_range(0.0, 1.0) var breath_on_the_move := 0.6
+## How quickly the depth follows, and how quickly he comes round to a clock that was
+## set, as when a cry pushes the air out.
+@export var breath_size_halflife := 0.2
+@export var breath_jump_halflife := 0.15
 
 @export_group("Shoves")
 ## Pushed faster than this with no input for shove_delay seconds, the hero runs

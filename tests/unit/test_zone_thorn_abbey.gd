@@ -398,14 +398,15 @@ func test_the_hero_can_walk_to_every_fight_and_out() -> void:
 	zone.free()
 
 
-func test_the_black_water_keeps_the_hero_out() -> void:
-	# The stew ponds' rims had gaps: he could walk down into the water at 39 places (#262).
+func test_nothing_underfoot_catches_the_hero() -> void:
+	# The stew ponds' rims had gaps (#262), and the postern's piers and a turf rick had
+	# walkable ground inside them: a path there left him pushing against the stone.
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
 	var zone := _load_zone()
-	var map: RID = await _ready_nav(zone)
-	for i in range(2):
-		await tree.physics_frame  # or nothing is solid yet
-	var holes := ZoneRoute.holes_in_the_rims(zone, map, _layout())
-	assert_true(holes.is_empty(), "he can walk into a pond at %s" % [holes])
+	var faults := await ZoneRoute.faults_underfoot(zone, zone.get_world_3d().navigation_map, layout)
+	assert_true(faults.is_empty(), "\n".join(faults))
+	var inside := ZoneRoute.ground_inside_solids(zone)
+	assert_true(inside.is_empty(), "walkable ground inside stone at %s" % [inside.slice(0, 5)])
 	zone.free()
 
 

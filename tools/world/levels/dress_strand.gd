@@ -2,13 +2,14 @@ extends "res://tools/world/levels/dress_lair.gd"
 ## Dresser for the Drowned Strand, the start of the game (World & Levels tool,
 ## not shipped). Wet and dry sand, a ragged strandline, marram dunes, wet machair
 ## turf and the basalt climb (strand_rock.gd), with the wrecks, camp, tower and
-## walls of strand_works.gd and strand_crossings.gd. It grows the same grass, gorse,
+## walls of strand_works.gd, strand_crossings.gd and strand_shore.gd. It grows the same grass, gorse,
 ## wrack and driftwood as Ballywrack and the lair (its parents), so Act 1 is one
 ## coast. Concept packs: starting-wreck, drowned-strand-living-sea,
 ## drowned-strand-dunes. Original work.
 
-const STRAND_WORKS := preload("res://tools/world/levels/strand_crossings.gd")
+const STRAND_WORKS := preload("res://tools/world/levels/strand_shore.gd")
 const STRAND_ROCK := preload("res://tools/world/levels/strand_rock.gd")
+const SHORE := preload("res://tools/world/levels/shore_kit.gd")
 const SHADE_SHADER := preload("res://assets/shaders/world/contact_shade.gdshader")
 
 const SAND_WET := Color(0.24, 0.21, 0.17)
@@ -38,8 +39,19 @@ func terrain_shader() -> Shader:
 	return load(GROUND_SHADER) as Shader
 
 
-func terrain_uv2(_builder: Object, _x: int, _y: int) -> Vector2:
-	return Vector2.ZERO
+func tune_terrain_material(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("sod_edge", 1.0)
+
+
+## x: 1 on the climb, where the ground is rotten rock and grit and has no sod to cut.
+func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
+	b = builder
+	return Vector2(_climb(b.idx(x, y)), 0.0)
+
+
+## 1 on the cliff path between the machair and the clifftop's grass.
+func _climb(i: int) -> float:
+	return smoothstep(1.8, 4.0, b.height[i]) * smoothstep(13.4, 11.8, b.height[i])
 
 
 # --- ground -------------------------------------------------------------------
@@ -116,7 +128,7 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	# Feet and hooves have worn the way through.
 	var worn := float(b.road[i]) * smoothstep(0.1, 0.75, float(b.road[i]) * 0.5 + n2 * 0.6)
 	# Grass again on the clifftop.
-	var climb := smoothstep(1.8, 4.0, b.height[i]) * smoothstep(13.4, 11.8, b.height[i])
+	var climb := _climb(i)
 	# Between the rock walls the grit has washed from side to side.
 	worn = maxf(worn, climb * smoothstep(0.2, -1.4, walk) * 0.85)
 	c = c.lerp(TRACK.lerp(MUD, turf * 0.8).lerp(GRIT, climb), worn * (0.4 + 0.5 * turf))
@@ -185,6 +197,7 @@ func build(builder: Object) -> void:
 		yard.cabin(props, c)
 	_dunes_and_turf(fol)
 	_strandline(fol)
+	_small_things(fol)
 	_footprints(fol, strand["footprints"])
 	b.call("_build_waypoint_stone", props)
 	WAYSTONE.new().build(b, clachan_mat(), props.get_node("WaypointStone/Mesh"))
@@ -199,10 +212,18 @@ func _mark_ground(strand: Dictionary) -> void:
 			rounds.append(Vector3(q[1], q[2], 1.5))
 	for lm in b.z["landmarks"]:
 		var kind := String(lm["kind"])
-		var r: float = {"campfire": 4.2, "round_tower": 3.6, "booley_ruin": 2.7}.get(kind, 1.2)
+		var r: float = (
+			{"campfire": 4.2, "round_tower": 3.6, "booley_ruin": 2.7, "whale_bones": 2.0}
+			. get(kind, 1.2)
+		)
 		if kind in ["cargo_trail", "basalt_cliff", "basalt_reef", "fish_weir", "sandbar"]:
 			continue
 		rounds.append(Vector3(lm["pos"][0], lm["pos"][1], r))
+		if kind == "whale_bones":
+			var along := Vector2.from_angle(deg_to_rad(90.0 - float(lm["yaw"])))
+			for k in range(-2, 3):
+				var p := Vector2(lm["pos"][0], lm["pos"][1]) + along * k * 2.0
+				rounds.append(Vector3(p.x, p.y, 1.8))
 		if kind in ["galley_wreck", "hulk"]:
 			var bow := Vector2.from_angle(deg_to_rad(90.0 - float(lm["yaw"])))
 			for k in range(-4, 5):
@@ -529,17 +550,265 @@ func _beach_stone_mesh() -> Mesh:
 		var at: Vector2 = Vector2.from_angle(b.rng.randf() * TAU) * b.rng.randf_range(0.1, 1.5)
 		var r: float = 0.05 + 0.17 * pow(b.rng.randf(), 2.2)
 		var tone: Color = Color(0.27, 0.265, 0.26, 0).lerp(Color(0.44, 0.4, 0.33, 0), b.rng.randf())
-		KIT.rock(st, Vector3(at.x, r * 0.1, at.y), Vector3(r * 1.2, r * 0.55, r), tone, b.rng)
+		SHORE.stone(st, Vector3(at.x, r * 0.1, at.y), Vector3(r * 1.2, r * 0.6, r), tone, b.rng)
 	return _litter(st, "mesh_beach_stones")
 
 
 func _field_stone_mesh() -> Mesh:
+	## Stones the frost has lifted out of the machair: sunk, rounded, crusted with lichen.
 	b.rng.seed = 913
 	var st := _piece()
-	var tone := Color(0.3, 0.3, 0.28, 0.25)
-	KIT.rock(st, Vector3(0, 0.08, 0), Vector3(0.5, 0.24, 0.38), tone, b.rng)
-	KIT.rock(st, Vector3(0.52, 0.03, 0.2), Vector3(0.2, 0.12, 0.17), tone, b.rng)
+	var tone := Color(0.32, 0.315, 0.29, 0.0)
+	SHORE.stone(st, Vector3(0, 0.02, 0), Vector3(0.46, 0.27, 0.36), tone, b.rng, 4, 0.8)
+	SHORE.stone(st, Vector3(0.56, 0.0, 0.2), Vector3(0.2, 0.13, 0.17), tone, b.rng, 3, 0.6)
+	SHORE.stone(st, Vector3(-0.35, 0.0, 0.42), Vector3(0.13, 0.08, 0.1), tone * 0.9, b.rng)
 	return _litter(st, "mesh_fieldstone")
+
+
+func _wrack_mesh(n: int) -> Mesh:
+	## Bladder wrack as the ebb leaves it: forking straps combed over one another, not a
+	## star. Dark where it is thick, amber where a frond lies single on the sand.
+	b.rng.seed = 900 + n
+	var st := _piece()
+	var combed := 0.4 * n
+	for k in range(17):
+		var at := Vector3(b.rng.randfn(0.0, 0.34), 0.02, b.rng.randfn(0.0, 0.2))
+		var way: float = combed + b.rng.randfn(0.0, 0.35) + (PI if k % 4 == 0 else 0.0)
+		var tone := Color(0.1, 0.075, 0.03, 0).lerp(Color(0.25, 0.185, 0.06, 0), b.rng.randf())
+		var fork := [[at, way, 0.0]]
+		for limb in range(3):
+			var from: Array = fork[limb / 2]
+			var bend: float = b.rng.randf_range(-0.3, 0.3)
+			var p: Vector3 = from[0]
+			var a: float = from[1] + (0.0 if limb == 0 else (0.35 if limb == 1 else -0.3))
+			var pts := [p]
+			for q in range(5):
+				a += bend
+				p += Vector3(cos(a), 0, sin(a)) * b.rng.randf_range(0.07, 0.12)
+				p.y = 0.02 + 0.05 * absf(sin(q * 1.9 + k))
+				pts.append(p)
+			fork.append([pts[3], a, 0.0])
+			SHORE.strap(st, pts, b.rng.randf_range(0.08, 0.13), tone * 0.75, tone * 1.1)
+	return _litter(st, "mesh_wrack_%d" % n)
+
+
+# --- small things under foot ----------------------------------------------------
+
+
+## Flecks a player sees without looking for them: shells and single straps of kelp on the
+## sand, and on the machair silverweed, late daisies and the dry stalks of ragwort. All
+## lie flat or thin, so nothing here can hide a fight. It has its own dice, so the dunes
+## and the tide marks stay where they were.
+func _small_things(holder: Node) -> void:
+	var meshes := {
+		"Shells": _shell_mesh(),
+		"KelpStrap": _kelp_strap_mesh(1),
+		"KelpStrapB": _kelp_strap_mesh(2),
+		"Shingle": _shingle_mesh(),
+		"Silverweed": _silverweed_mesh(),
+		"Daisies": _daisy_mesh(),
+		"Ragwort": _ragwort_mesh(),
+	}
+	var lists := {}
+	for k in meshes:
+		lists[k] = []
+	rng.seed = int(b.z["seed"]) + 640
+	for k in range(60000):
+		var x := rng.randf_range(b.bx0 + 1, b.bx1 - 1)
+		var y := rng.randf_range(b.by0 + 1, b.by1 - 1)
+		var pick := rng.randf()
+		var yaw := rng.randf() * TAU
+		var size := rng.randf_range(0.7, 1.25)
+		var walk: float = b.lerp_field(b.sd_walk, x, y)
+		if walk > 7.0 or float(b.lerp_field(b.sd_pool, x, y)) < 0.4:
+			continue
+		if taken(x, y) or rock.has(x, y) or b.call("_near_marker", x, y, 0.7):
+			continue
+		var kind := ""
+		var turf := _turfness(x, y)
+		# Drifts and bare ground between them, never an even sprinkle.
+		var drift: float = b.noise.get_noise_2d(x * 5.0 + 60.0, y * 5.0) * 0.5 + 0.5
+		if turf > 0.6:
+			var worn := maxf(_worn(x, y), float(b.road[b.idx(roundi(x), roundi(y))]))
+			var edge := smoothstep(0.75, 0.2, worn)
+			if pick < 0.17 * edge * smoothstep(0.45, 0.6, drift):
+				kind = "Silverweed"
+			elif pick < 0.3 * edge * smoothstep(0.55, 0.4, drift):
+				kind = "Daisies"
+			elif pick > 0.965 and worn < 0.15 and walk > -2.5:
+				kind = "Ragwort"
+		elif turf < 0.3 and float(b.height[b.idx(roundi(x), roundi(y))]) < 2.2:
+			var sea: float = b.lerp_field(b.sd_sea, x, y)
+			var shore := smoothstep(19.0, 6.0, sea) * smoothstep(1.2, 2.6, sea)
+			if walk > 0.6 and shore < 0.2:
+				continue
+			if pick < 0.1 + 0.3 * shore * smoothstep(0.42, 0.6, drift):
+				kind = "Shells" if pick < 0.07 + 0.2 * shore else "Shingle"
+			elif pick > 1.0 - 0.035 * shore - 0.003:
+				kind = "KelpStrap" if rng.randf() < 0.5 else "KelpStrapB"
+		if kind != "":
+			lists[kind].append(b.call("_ground_xf", x, y, size, yaw, 0.01))
+	for k: String in meshes:
+		b.call("_scatter", holder, k, meshes[k], lists[k], false)
+	print(
+		"strand small things: ",
+		lists.keys().map(func(k: String) -> String: return "%s %d" % [k, lists[k].size()])
+	)
+
+
+func _shell_mesh() -> Mesh:
+	## Scallop, cockle, limpet and razor, a loose handful across a couple of metres.
+	b.rng.seed = 921
+	var st := _piece()
+	for k in range(15):
+		var at := Vector3(b.rng.randfn(0.0, 0.6), 0.0, b.rng.randfn(0.0, 0.45))
+		var tone: Color = [
+			Color(0.6, 0.57, 0.5, 0), Color(0.55, 0.42, 0.36, 0), Color(0.36, 0.37, 0.43, 0)
+		][k % 3]
+		var a: float = b.rng.randf() * TAU
+		var way := Vector3(cos(a), 0, sin(a))
+		if k % 4 == 3:
+			# Razor: a long narrow blade of a shell.
+			var end: Vector3 = at + way * b.rng.randf_range(0.14, 0.2) + Vector3(0, 0.02, 0)
+			SHORE.strap(st, [at + Vector3(0, 0.02, 0), (at + end) * 0.5, end], 0.045, tone, tone)
+			continue
+		var r: float = b.rng.randf_range(0.04, 0.075)
+		var peak := at + Vector3(0, r * 0.75, 0)
+		for q in range(7):
+			var d0 := Vector3(cos(TAU * q / 7.0), 0, sin(TAU * q / 7.0))
+			var d1 := Vector3(cos(TAU * (q + 1) / 7.0), 0, sin(TAU * (q + 1) / 7.0))
+			var rib := tone * (1.05 if q % 2 else 0.82)
+			KIT.tri(st, at + d0 * r, at + d1 * r, peak, rib, d0 + d1 + Vector3.UP)
+	return _litter(st, "mesh_shells")
+
+
+func _shingle_mesh() -> Mesh:
+	## A scatter of small smooth stones, the sort that gathers in a hollow.
+	b.rng.seed = 922
+	var st := _piece()
+	for k in range(12):
+		var at := Vector3(b.rng.randfn(0.0, 0.42), 0.0, b.rng.randfn(0.0, 0.3))
+		var r: float = b.rng.randf_range(0.03, 0.085)
+		var tone: Color = Color(0.2, 0.2, 0.205, 0).lerp(Color(0.46, 0.41, 0.34, 0), b.rng.randf())
+		SHORE.stone(st, at, Vector3(r * 1.2, r * 0.6, r), tone, b.rng)
+	return _litter(st, "mesh_shingle")
+
+
+func _kelp_strap_mesh(n: int) -> Mesh:
+	## One plant of oarweed torn up whole: holdfast, stalk, and the blade split into
+	## fingers that all trail the way the wave ran out.
+	b.rng.seed = 930 + n
+	var st := _piece()
+	var dark := Color(0.12, 0.085, 0.03, 0)
+	var pale := Color(0.3, 0.215, 0.07, 0)
+	var stalk := [Vector3(-0.95, 0.05, 0.1), Vector3(-0.6, 0.05, -0.05), Vector3(-0.2, 0.04, 0.0)]
+	SHORE.tube(st, stalk, [0.035, 0.03, 0.022], pale * 1.15, 5)
+	SHORE.stone(st, stalk[0], Vector3(0.09, 0.07, 0.09), dark * 1.3, b.rng)
+	var bend: float = [0.05, -0.07][n % 2]
+	for k in range(9):
+		var off := k / 8.0 - 0.5
+		var a := off * 0.9
+		var own: float = b.rng.randf_range(-0.035, 0.035)
+		var p := Vector3(-0.22, 0.03, 0.0)
+		var pts := [p]
+		for q in range(b.rng.randi_range(7, 11)):
+			# They leave the palm fanned out, then the backwash lays them side by side.
+			a = lerpf(a, off * 0.25 + bend * q, 0.4) + own
+			p += Vector3(cos(a), 0, sin(a)) * 0.13
+			p.y = 0.015 + 0.03 * absf(sin(q * 1.4 + k))
+			pts.append(p)
+		SHORE.strap(st, pts, b.rng.randf_range(0.1, 0.15), dark, dark.lerp(pale, b.rng.randf()))
+	return _litter(st, "mesh_kelp_strap_%d" % n)
+
+
+func _silverweed_mesh() -> Mesh:
+	## Mats of silverweed: feathered grey-green leaves flat on the ground, joined by rust
+	## red runners, turning yellow where the frost has been.
+	b.rng.seed = 941
+	var st := _piece()
+	var knots := []
+	for k in range(6):
+		knots.append(Vector3(b.rng.randfn(0.0, 0.4), 0.02, b.rng.randfn(0.0, 0.35)))
+	for at: Vector3 in knots:
+		for q in range(2):
+			# A runner bends as it feels its way over the ground.
+			var a: float = b.rng.randf() * TAU
+			var red := Color(0.17, 0.075, 0.04)
+			for w in range(3):
+				var way := Vector3(cos(a), 0, sin(a))
+				var next: Vector3 = at + way * 0.12
+				_blade(st, at, next, way.cross(Vector3.UP) * 0.008, red, red, Vector3.UP, 0.0)
+				at = next
+				a += b.rng.randf_range(-0.7, 0.7)
+	for at: Vector3 in knots:
+		for q in range(7):
+			var a: float = TAU * q / 7.0 + b.rng.randf_range(-0.3, 0.3)
+			var out := Vector3(cos(a), 0, sin(a))
+			var long: float = b.rng.randf_range(0.13, 0.24)
+			var tone := Color(0.19, 0.215, 0.135).lerp(Color(0.33, 0.35, 0.27), b.rng.randf())
+			if b.rng.randf() < 0.16:
+				tone = Color(0.4, 0.29, 0.08)
+			# Each leaf is a midrib with pairs of leaflets.
+			for w in range(4):
+				var on := at + out * long * (0.3 + 0.23 * w)
+				var across := out.cross(Vector3.UP) * (0.05 - 0.006 * w)
+				for s: float in [-1.0, 1.0]:
+					var tip := on + across * s + out * 0.03 + Vector3(0, 0.025, 0)
+					_blade(st, on, tip, out * 0.016, tone * 0.7, tone, Vector3.UP, 0.0)
+	return _grown(st, "mesh_silverweed")
+
+
+func _daisy_mesh() -> Mesh:
+	## Daisies hold on through the winter here: white flecks, wide apart, some shut.
+	b.rng.seed = 942
+	var st := _piece()
+	for k in range(9):
+		var at := Vector3(b.rng.randfn(0.0, 0.5), 0.0, b.rng.randfn(0.0, 0.5))
+		var up: Vector3 = at + Vector3(0.02, b.rng.randf_range(0.06, 0.11), 0.0)
+		var green := Color(0.1, 0.13, 0.05)
+		_blade(st, at, up, Vector3(0.008, 0, 0), green, green, Vector3.UP, 0.02)
+		var r: float = b.rng.randf_range(0.022, 0.038)
+		for q in range(3):
+			var d := Vector3(cos(q * 1.05), 0, sin(q * 1.05))
+			var white := Color(0.56, 0.56, 0.52)
+			_blade(
+				st, up, up + d * r, d.cross(Vector3.UP) * r * 0.6, white, white, Vector3.UP, 0.02
+			)
+			_blade(
+				st, up, up - d * r, d.cross(Vector3.UP) * r * 0.6, white, white, Vector3.UP, 0.02
+			)
+	return _grown(st, "mesh_daisies")
+
+
+func _ragwort_mesh() -> Mesh:
+	## Ragwort gone over: stiff brown stalks to the knee, seed heads, a last few in flower.
+	b.rng.seed = 943
+	var st := _piece()
+	for k in range(6):
+		var at := Vector3(b.rng.randfn(0.0, 0.16), -0.02, b.rng.randfn(0.0, 0.16))
+		var tall: float = b.rng.randf_range(0.35, 0.62)
+		var top := at + Vector3(0.14 * tall + b.rng.randfn(0.0, 0.05), tall, 0.05)
+		var brown := Color(0.17, 0.12, 0.06)
+		_blade(st, at, top, Vector3(0.014, 0, 0), brown, brown * 1.3, Vector3.UP, tall * 0.4)
+		_blade(st, at, top, Vector3(0, 0, 0.014), brown, brown * 1.3, Vector3.UP, tall * 0.4)
+		for q in range(9):
+			var a: float = b.rng.randf() * TAU
+			var head: Vector3 = top + Vector3(cos(a), 0.0, sin(a)) * b.rng.randf_range(0.02, 0.13)
+			head.y += b.rng.randf_range(-0.05, 0.05)
+			var tone := Color(0.46, 0.34, 0.06) if k < 2 else Color(0.36, 0.31, 0.22)
+			var side := Vector3(cos(a + 1.2), 0, sin(a + 1.2)) * 0.022
+			_blade(st, top, head, side * 0.3, brown, tone, Vector3.UP, tall * 0.4)
+			_blade(
+				st,
+				head,
+				head + Vector3(0.0, 0.045, 0.0),
+				side,
+				tone * 0.8,
+				tone,
+				Vector3.UP,
+				tall * 0.4
+			)
+	return _grown(st, "mesh_ragwort")
 
 
 func _footprints(holder: Node, trails: Array) -> void:

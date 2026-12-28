@@ -70,6 +70,7 @@ func _process(delta: float) -> void:
 
 func _on_started(aim: Vector3) -> void:
 	swing_aim = aim
+	_player.model.exert(data.exertion)
 
 
 func _on_contact(aim: Vector3) -> void:

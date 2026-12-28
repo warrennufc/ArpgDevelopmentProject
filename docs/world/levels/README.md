@@ -50,7 +50,7 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 | `dresser` | A script that owns the act's ground colour, set dressing, props and extra atmosphere (`terrain_color`, `tune_environment`, `build`, `build_atmosphere`, optionally `terrain_shader`, `water_shader`, `terrain_uv2`, `tune_terrain_material`, `build_landmark`, `build_toghers`, `chunk_size` and `waypoint_mesh`) | Doirewood (`dress_oakwood.gd`), Rathsolas (`dress_city.gd`), Drowned Strand (`dress_strand.gd`, on the shared coast pieces in `dress_coast.gd`) |
 | `bank` | Low, flat plots off the walk mask instead of raised wooded banks | Rathsolas |
 | `obstacles`, landmark `block` | Holes in the navmesh round things standing on the floor | Rathsolas |
-| `keep_off` | `[[x, y, r], ...]`: a hole in the navmesh with nothing standing in it, for a sharp corner of the invisible edge wall that the shortest way cuts too close, or a nook no hero fits into. Unlike `obstacles`, no dresser builds a prop there. It takes out the 0.5 m squares whose middle lies within `r` + 0.25 m, so check that the way really moved; 0.1 at a good spot moves it about 0.4 m | Rathsolas, Hospice, Solasi quarter |
+| `keep_off` | `[[x, y, r], ...]`: a hole in the navmesh with nothing standing in it, for a sharp corner of the invisible edge wall that the shortest way cuts too close, or a nook no hero fits into. Unlike `obstacles`, no dresser builds a prop there. It takes out the 0.5 m squares whose middle lies within `r` + 0.25 m, so check that the way really moved; 0.1 at a good spot moves it about 0.4 m | Rathsolas, Hospice, Solasi quarter, Kilfarrow, Doirewood |
 | `sea` | `{"level": h, "polygon": [[x, y], ...]}`: open water, blocked like a pool; the ground shelves away under it and the zone edge follows the shoreline. The dresser draws the sea surface | Drowned Strand |
 | pool `level` | A channel's water height (one joined to the sea sits at its level); its surface is not clipped by height, so the waterline follows the terrain | Drowned Strand |
 | togher `slope` | The deck runs from one bank's height to the other's instead of lying flat (needed when the banks differ by more than the 0.25 m the navmesh can climb) | Drowned Strand (fallen mast) |
@@ -222,7 +222,15 @@ A zone may set a different limit with a `"linear"` object in its layout (same ke
 
 `tests/support/zone_route.gd` measures the same on the baked navmesh, where props can close off a pocket that the plan does not know about, and `tests/support/zone_sight.gd` checks that no prop hides a pack (15 % at most) or the hero (4 m of the way at most). Every combat zone's smoke test should call both; Barrowdeep, Slieve Morne and Ember Mines do.
 
-A navmesh only knows what it was told, so walk it too. `ZoneRoute.where_he_sticks` moves a body the size of the hero along the shortest way and says what stops it (a solid prop with no `block` or `obstacles` circle, a rail across a bank), and `ZoneRoute.holes_in_the_rims` tries to walk him into every pool from the shore. The three Act 3 zones call both. PROPOSED for every zone.
+A navmesh only knows what it was told, so walk the zone too. `ZoneRoute.faults_underfoot` does it with a body the size of the hero and says in words what is wrong:
+
+- **He sticks** on the shortest way through or back, or to a pack, the waypoint or a keeper (`where_he_sticks`): a solid prop with no `block` or `obstacles` circle, a rail across a bank, a wall across a bridge.
+- **He walks into a pool** from the shore (`holes_in_the_rims`).
+- **He leaves the ground** anywhere else round its rim (`ways_off_the_ground`): off a bridge, over a cliff, up a bank.
+
+`ZoneRoute.ground_inside_solids` finds navmesh that runs on inside a solid prop, which can let a dodge carry him out the far side.
+
+Every zone's tests call the first; the three Act 3 zones, Dunkeel, the Drowned Strand and the Wrack Mother's lair call both. PROPOSED for every zone. The invisible walls that hold him are measured from the ground beside them, never from zero: a zone may lie ten metres up or down.
 
 ## Linting the level tools
 
@@ -243,7 +251,7 @@ A town is a hub: no packs, nothing hostile, and exempt from "One way through". A
 
 - **Services** are the people and things the hero comes to use: `stash`, `smith`, `vendor`, `respec` and `story` are open on arrival, beside the waypoint. Each marker looks (-Z) at the point in `face`.
 - **A town grows as the hero helps it** (story). A service with `"open": false` names who opens it in `unlocked_by`. Its pitch is already built, but cold and dark, so the player sees what is missing.
-- **Folk** are the people who make it a place. `pose` is `stand`, `sit` or `kneel`. Folk, and the keeper of each open service, stand in a hole in the navmesh.
+- **Folk** are the people who make it a place. `pose` is `stand`, `sit` or `kneel`. `cloak` names a wool colour. Where the act has its own people script (Ballywrack: `ballywrack_folk.gd`; Kilfarrow: `kilfarrow_folk.gd`, which adds its own trades to it), `look` picks who it is and what is in their hands, `mantle` changes the colour of their mantle, `"on_settle": true` lifts a seated figure on to a bench (`seat_top` gives another height), and `rope_to` is where a hauled rope ends. Folk, and the keeper of each open service, stand in a hole in the navmesh.
 - **One centre.** The waypoint, the story NPC and the brightest light share one court of about one screen (32 x 31 m), so the hero sees most of the town on arriving.
 - **Tall buildings stand north and west** of the court, where they hide nothing.
 

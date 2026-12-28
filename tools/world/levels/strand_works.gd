@@ -7,6 +7,8 @@ extends "res://tools/world/levels/lair_works.gd"
 ## References: the starting-wreck, living-sea and Ballywrack concept packs in
 ## docs/art/inspiration/. Original work.
 
+const SHORE := preload("res://tools/world/levels/shore_kit.gd")
+
 const WOOL := Color(0.43, 0.4, 0.33, 0.0)
 const SALT_OAK := Color(0.4, 0.375, 0.33, 0.0)
 const BARNACLE := Color(0.5, 0.49, 0.43, 0.0)
@@ -33,16 +35,6 @@ func landmark(holder: Node, l: Dictionary) -> void:
 			begin(x, y)
 			_cargo()
 			finish(holder, "LM_" + id)
-		"wrack_heap":
-			begin(x, y, null, 20.0)
-			_fronds(420, 3.0, 0.55)
-			for k in range(22):
-				var at := Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * 2.4
-				var big := rng.randf_range(0.3, 0.6)
-				KIT.rock(
-					st, on_ground(at.x, at.y * 0.6, 0.08), Vector3(big, 0.16, big), WRACK * 0.6, rng
-				)
-			finish(holder, "LM_" + id)
 		"galley_ribs":
 			_ribs(holder, id, x, y, l.get("solid", false))
 		"round_tower":
@@ -59,16 +51,19 @@ func landmark(holder: Node, l: Dictionary) -> void:
 			_gate(holder, id, x, y)
 
 
-## The yard's props; here a boulder is also solid.
+## The yard's props; here a boulder and the burst sea chest are also solid.
 func prop(holder: Node, p: Array, i: int) -> void:
-	if p[0] != "outcrop":
-		super(holder, p, i)
-		return
-	var size: float = p[4]
-	begin(p[1], p[2], null, p[3])
-	_p_outcrop(size)
 	var lift := Transform3D(Basis(), Vector3(0, 0.5, 0))
-	finish(holder, "P%02d_outcrop" % i, b.call("_cyl", 0.9 * size, 1.0), lift)
+	begin(p[1], p[2], null, p[3])
+	match String(p[0]):
+		"outcrop":
+			_p_outcrop(p[4])
+			finish(holder, "P%02d_outcrop" % i, b.call("_cyl", 0.9 * float(p[4]), 1.0), lift)
+		"sea_chest":
+			call("_p_sea_chest")
+			finish(holder, "P%02d_sea_chest" % i, b.call("_cyl", 0.6, 1.0), lift)
+		_:
+			super(holder, p, i)
 
 
 ## A waist-high field wall ("field_walls" in the layout); it splits a fight into
@@ -76,6 +71,11 @@ func prop(holder: Node, p: Array, i: int) -> void:
 func field_wall(holder: Node, w: Array, i: int) -> void:
 	wall(holder, [w[0], w[1], w[2], w[3], 0.95], false, i)
 	holder.get_child(-1).name = "Field_wall_%02d" % i
+
+
+## Copes here are gathered field stones set on edge, rounded and lichened.
+func _cope_stone(at: Vector3, half: Vector3) -> void:
+	SHORE.stone(st, at, half * Vector3(1.05, 1.0, 0.95), BLOCK.lerp(RUBBLE, 0.4), rng, 3, 0.7)
 
 
 # --- pieces -------------------------------------------------------------------
@@ -361,12 +361,13 @@ func _camp() -> void:
 	## lean-to of sail over oars, an open sea chest, a keg and a rolled net.
 	for k in range(11):
 		var a := TAU * k / 11.0
-		KIT.rock(
+		SHORE.stone(
 			st,
 			on_ground(cos(a) * 0.68, sin(a) * 0.68, 0.06),
-			Vector3(0.2, 0.15, 0.17),
-			BASALT.lerp(BLOCK, rng.randf()),
-			rng
+			Vector3(0.21, 0.16, 0.17),
+			BASALT.lerp(BLOCK, rng.randf()) * 0.9,
+			rng,
+			3
 		)
 	KIT.prism(st, Transform3D(), on_ground(0, 0, 0.0), 0.55, 0.5, 0.05, 11, CHAR, CHAR * 2.0)
 	for k in range(6):
@@ -738,8 +739,14 @@ func _round_tower(holder: Node, id: String, x: float, y: float) -> void:
 		if p.normalized().dot(out) > 0.72:
 			continue  # the way to the ladder is clear
 		var big := rng.randf_range(0.18, 0.5)
-		KIT.rock(
-			st, on_ground(p.x, p.z, big * 0.2), Vector3(big * 1.2, big * 0.75, big), BLOCK, rng
+		SHORE.stone(
+			st,
+			on_ground(p.x, p.z, big * 0.1),
+			Vector3(big * 1.2, big * 0.75, big),
+			BLOCK,
+			rng,
+			3,
+			0.6
 		)
 	finish(holder, "LM_" + id, b.call("_cyl", 2.8, 8.0), _lift(4.0))
 	# coast_light.gd finds the fire by this mesh, then draws its own flames.
@@ -759,12 +766,12 @@ func _cairn() -> void:
 			var at := on_ground(0, 0) + Vector3(cos(a) * r * 0.72, y + 0.05, sin(a) * r * 0.72)
 			var big := rng.randf_range(0.22, 0.36)
 			var tone := BLOCK.lerp(BASALT, rng.randf() * 0.7)
-			KIT.rock(st, at, Vector3(big * 1.2, 0.12, big), tone, rng)
+			SHORE.stone(st, at, Vector3(big * 1.2, 0.13, big), tone, rng, 3, 0.5)
 		y += 0.15
 		r *= 0.82
 	for k in range(7):
 		var a := rng.randf() * TAU
-		KIT.rock(
+		SHORE.stone(
 			st, on_ground(cos(a) * 1.2, sin(a) * 1.2, 0.03), Vector3(0.2, 0.1, 0.17), BLOCK, rng
 		)
 
@@ -789,22 +796,26 @@ func _booley() -> void:
 		var a := deg_to_rad(a0 + step * 0.5)
 		for q in range(2):
 			var r := 1.66 + 0.4 * q
-			KIT.rock(
+			SHORE.stone(
 				st,
-				Vector3(cos(a) * r, hi + 0.06, -sin(a) * r),
-				Vector3(0.28, 0.13, 0.24),
-				[TURF * 1.6, BLOCK, BLOCK][rng.randi() % 3],
-				rng
+				Vector3(cos(a) * r, hi + 0.04, -sin(a) * r),
+				Vector3(0.3, 0.14, 0.24),
+				[Color(0.13, 0.15, 0.065, 0.0), BLOCK, BLOCK][rng.randi() % 3],
+				rng,
+				3,
+				0.6
 			)
 		if hi < 0.75:
 			for q in range(3):
 				var r := rng.randf_range(2.3, 3.1)
-				KIT.rock(
+				SHORE.stone(
 					st,
-					on_ground(cos(a) * r, -sin(a) * r, 0.05),
+					on_ground(cos(a) * r, -sin(a) * r, 0.03),
 					Vector3(0.26, 0.16, 0.22),
 					BLOCK,
-					rng
+					rng,
+					3,
+					0.6
 				)
 	# Couples and wattles fallen in, and the hearthstone nobody has lit.
 	spar(Vector3(-1.5, 0.75, 0.7), on_ground(1.1, -0.5, 0.1), 0.09, 0.07, SALT_OAK * 0.8)
@@ -849,30 +860,30 @@ func _gate(holder: Node, id: String, x: float, y: float) -> void:
 				BLOCK
 			)
 			for q in range(2):
-				KIT.rock(
-					st,
-					Vector3(lerpf(x0, x1, q * 0.5 + 0.25), h + 0.08, bow),
-					Vector3(0.22, 0.17, 0.4),
-					BLOCK,
-					rng
+				_cope_stone(
+					Vector3(lerpf(x0, x1, q * 0.5 + 0.25), h + 0.06, bow), Vector3(0.22, 0.17, 0.4)
 				)
 			if rng.randf() < 0.35:
-				KIT.rock(
+				SHORE.stone(
 					st,
-					on_ground(x0, bow + rng.randf_range(0.6, 1.1), 0.06),
+					on_ground(x0, bow + rng.randf_range(0.6, 1.1), 0.04),
 					Vector3(0.25, 0.18, 0.2),
 					BLOCK,
-					rng
+					rng,
+					3,
+					0.6
 				)
 		KIT.prism(st, Transform3D(), on_ground(s * 2.1, 0, -0.8), 0.75, 0.62, 3.2, 9, RUBBLE, BLOCK)
 		for k in range(7):
 			var a := TAU * k / 7.0
-			KIT.rock(
+			SHORE.stone(
 				st,
 				on_ground(s * 2.1, 0, 2.45) + Vector3(cos(a) * 0.44, 0, sin(a) * 0.44),
-				Vector3(0.26, 0.2, 0.22),
+				Vector3(0.28, 0.21, 0.24),
 				BLOCK,
-				rng
+				rng,
+				3,
+				0.7
 			)
 		stem_post(s * 1.25, 0.3, 3.2, s)
 		# Leaves of hull plank, thrown back inside.

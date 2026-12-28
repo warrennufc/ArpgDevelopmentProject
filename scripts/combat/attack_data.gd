@@ -36,6 +36,9 @@ enum Weight { LIGHT, MEDIUM, HEAVY }
 @export var knockback: float = 0.5
 ## Metres the burst pushes enemies it hits.
 @export var burst_knockback: float = 0.0
+## How much one swing tires the hero, 0..1 (PROPOSED). Only seen and heard in the
+## breath, never a rule: 0.06 has him panting after about 16 swings on the spot.
+@export var exertion: float = 0.06
 ## Screen pixels; heavy attacks only.
 @export var camera_kick_px: float = 0.0
 

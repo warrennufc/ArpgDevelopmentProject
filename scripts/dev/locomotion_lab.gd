@@ -93,6 +93,7 @@ func _play() -> void:
 	# The lab drives its own body and dodges, so the game's stand aside.
 	_player.model.hide()
 	_player.model.set_process(false)
+	_animator.breath = (_player.get_node(^"BreathEmitter") as BreathEmitter).cycle
 	InputMap.action_erase_events("dodge")
 	InputMap.action_erase_events("attack_primary")
 	# Runs after the player's own tick, so the body never trails the capsule.

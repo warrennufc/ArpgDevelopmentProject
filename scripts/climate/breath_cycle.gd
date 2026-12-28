@@ -16,6 +16,8 @@ extends RefCounted
 ## Emitted on the first frame of every out-breath. [param through_mouth] says
 ## which way it leaves; [param depth] (0..1) is how big the breath is.
 signal exhale_started(through_mouth: bool, depth: float)
+## Emitted on the first frame of every in-breath, with the same meaning.
+signal inhale_started(through_mouth: bool, depth: float)
 
 ## Breaths a minute fully rested.
 var rest_rate_bpm := 14.0
@@ -38,6 +40,9 @@ var exertion := 0.0
 var phase := 0.0
 ## True while breathing through the mouth (exertion high), else the nose.
 var through_mouth := false
+## True while the hero does not breathe at all: dead, or gone in a Blink. The
+## clock stands still and no air flows.
+var held := false
 
 var _was_exhaling := false
 
@@ -45,7 +50,7 @@ var _was_exhaling := false
 ## Advances the clock. [param effort] (0..1) is how hard the hero is working
 ## right now: the exertion eases toward it.
 func step(delta: float, effort: float) -> void:
-	if delta <= 0.0:
+	if delta <= 0.0 or held:
 		return
 	var target := clampf(effort, 0.0, 1.0)
 	var time_constant := rise_time if target > exertion else recover_time
@@ -58,6 +63,7 @@ func step(delta: float, effort: float) -> void:
 	if phase >= 1.0:
 		phase = fmod(phase, 1.0)
 		_was_exhaling = false
+		inhale_started.emit(through_mouth, depth())
 	var exhaling := is_exhaling()
 	if exhaling and not _was_exhaling:
 		exhale_started.emit(through_mouth, depth())
@@ -68,6 +74,22 @@ func step(delta: float, effort: float) -> void:
 ## (0.05-0.1) or a dodge (0.08). Capped at 1.
 func add_burst(amount: float) -> void:
 	exertion = clampf(exertion + maxf(amount, 0.0), 0.0, 1.0)
+
+
+## Rested at once and at the start of an in-breath, for a hero who stands up again.
+func rest() -> void:
+	exertion = 0.0
+	phase = 0.0
+	through_mouth = false
+	held = false
+	_was_exhaling = false
+
+
+## Starts an out-breath now, for air that leaves with a grunt or a cry.
+## [signal exhale_started] is not sent: whatever pushed the air out is the sound.
+func breathe_out() -> void:
+	phase = exhale_start()
+	_was_exhaling = true
 
 
 ## Breaths a minute at the current exertion.
@@ -98,7 +120,7 @@ func depth() -> float:
 ## Strength of the out-flow this frame, 0..1: rises fast at the start of the
 ## out-breath and tails off, like air pushed out and then let go.
 func exhale_flow() -> float:
-	if not is_exhaling():
+	if held or not is_exhaling():
 		return 0.0
 	var t := (phase - exhale_start()) / (1.0 - exhale_start())
 	return sin(PI * pow(t, 0.6)) * depth()
