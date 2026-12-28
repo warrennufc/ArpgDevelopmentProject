@@ -82,7 +82,11 @@ func test_each_breath_uses_the_way_the_air_goes() -> void:
 		)
 	)
 	assert_true(breath.is_sounding())
-	assert_almost_eq(breath._player.volume_db, HeroBreath.level_db(cycle.exertion), 0.2)
+	# Half tired, so that a take left at its own level is caught.
+	await _breathe(&"out", 0.3)
+	var level := HeroBreath.level_db(cycle.exertion)
+	assert_true(level < -3.0, "%.1f dB" % level)
+	assert_almost_eq(breath._player.volume_db, level, 0.2)
 
 
 func test_the_out_breath_is_heard_on_the_frame_the_air_leaves() -> void:
@@ -103,8 +107,9 @@ func test_the_out_breath_is_heard_on_the_frame_the_air_leaves() -> void:
 
 func test_a_cry_takes_the_mouth_from_the_breath() -> void:
 	var player := await _open()
-	await _breathe(&"out", 0.9)
+	await _breathe(&"in", 0.9)
 	assert_true(breath.is_sounding())
+	assert_false(cycle.is_exhaling(), "he is still drawing breath")
 	player.model.voice.cry(&"stagger")
 	assert_false(breath.is_sounding())
 	assert_true(cycle.is_exhaling(), "the cry is the out-breath")
