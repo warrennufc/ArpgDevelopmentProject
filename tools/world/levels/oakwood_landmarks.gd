@@ -2,7 +2,7 @@ extends RefCounted
 ## Doirewood's landmarks (World & Levels tool, not shipped), built from wood_kit
 ## pieces: the cave, cairn, ogham stone, dead pilgrim, Kern plashing, holy well,
 ## rag tree, the Abbess's thorn, charcoal clamp, cross slab, drowned deer, Kern
-## cache, windthrown oaks and the far Kern fire.
+## cache and the far Kern fire. The elk's windthrown oaks are in oakwood_elk.gd.
 ##
 ## References: concept pack 2026-12-20-act3-doirewood-arrival (views 01 to 03);
 ## docs/art/inspiration/reference/act3-doirewood.md. Original work.
@@ -13,6 +13,7 @@ const MADDER := Color(0.33, 0.11, 0.09)
 const WELD := Color(0.5, 0.42, 0.2)
 const WORKS := preload("res://tools/world/levels/oakwood_works.gd")
 const ROAD := preload("res://tools/world/levels/oakwood_road.gd")
+const ELK := preload("res://tools/world/levels/oakwood_elk.gd")
 ## Where the well-house stands from the middle of the holy well.
 const WELL_HOUSE := Vector3(1.7, 0.0, -2.3)
 ## The hole in the waypoint pillar: its middle above the ground, where the ember
@@ -25,6 +26,7 @@ var b: Object
 var kit: RefCounted
 var works: RefCounted
 var road: RefCounted
+var elk: RefCounted
 var rng := RandomNumberGenerator.new()
 ## Where the landmark being built stands.
 var place := Transform3D()
@@ -37,6 +39,7 @@ func _init(builder: Object, wood_kit: RefCounted) -> void:
 	kit = wood_kit
 	works = WORKS.new(builder, wood_kit)
 	road = ROAD.new(builder, wood_kit)
+	elk = ELK.new(builder, wood_kit)
 
 
 func build(holder: Node, lm: Dictionary) -> bool:
@@ -764,69 +767,12 @@ func _cache() -> Array:
 	]
 
 
-func _fallen_oak() -> Array:
-	## Three windthrown oaks round the arena, root plates torn up on edge.
-	var wood: SurfaceTool = kit.begin()
-	var earth: SurfaceTool = kit.begin()
-	var solid := []
-	for k in range(3):
-		var a := 0.5 + k * 1.15 + rng.randf_range(-0.25, 0.25)
-		var ring := TAU * k / 3.0 + 0.6
-		var mid := Vector3(cos(ring) * 6.0, 0.45, sin(ring) * 4.6)
-		var dir := Vector3(cos(a), 0, sin(a))
-		var foot := mid - dir * 3.8
-		var across := dir.cross(Vector3.UP)
-		var pts := []
-		var radii := []
-		for i in range(8):
-			var t := i / 7.0
-			pts.append(
-				foot + dir * 7.6 * t + Vector3(0, 0.12 * t, 0) + across * sin(t * 5.0 + k) * 0.18
-			)
-			radii.append(lerpf(0.6, 0.22, t) * rng.randf_range(0.94, 1.06))
-		kit.tube(wood, pts, radii, {"moss": 0.55, "moss_end": 0.3, "sides": 11, "cap": true})
-		for j in range(20):  # root plate
-			var ra := TAU * j / 20.0 + rng.randf_range(-0.15, 0.15)
-			var out := across * cos(ra) + Vector3.UP * sin(ra)
-			var reach := rng.randf_range(1.0, 1.75)
-			var p1 := foot + out * reach * 0.55 - dir * rng.randf_range(0.0, 0.3)
-			var p2 := foot + out * reach - dir * rng.randf_range(0.1, 0.8) + _any(-1.0) * 0.2
-			p1.y = maxf(p1.y, 0.04)
-			p2.y = maxf(p2.y, -0.05)
-			kit.tube(
-				wood, [foot + out * 0.25, p1, p2], [0.17, 0.09, 0.015], {"moss": 0.15, "sides": 5}
-			)
-		for j in range(16):  # peat and stones held in the roots
-			var ra := rng.randf() * TAU
-			var at := (
-				foot
-				+ (across * cos(ra) + Vector3.UP * sin(ra)) * rng.randf_range(0.2, 0.95)
-				- dir * 0.1
-			)
-			if at.y > 0.0:
-				_stack(earth, at, Vector3(0.36, 0.34, 0.36) * rng.randf_range(0.6, 1.1), 0.25, 0.42)
-		for j in range(6):  # broken limbs
-			var base: Vector3 = pts[rng.randi_range(3, 7)]
-			var out := across * (1.0 if j % 2 else -1.0) + dir * rng.randf_range(0.2, 0.9)
-			out.y = rng.randf_range(0.2, 0.9)
-			var len := rng.randf_range(0.7, 1.7)
-			kit.tube(
-				wood,
-				[base, base + out * len * 0.5 + _any() * 0.1, base + out * len],
-				[0.15, 0.1, 0.03],
-				{"moss": 0.3, "sides": 6}
-			)
-		# Too thick to walk through: the layout's "obstacles" lead paths round them.
-		var lie := Basis(dir, Vector3.UP, across)
-		var trunk := BoxShape3D.new()
-		trunk.size = Vector3(7.6, 1.8, 0.9)
-		solid.append([trunk, Transform3D(lie, mid)])
-		var plate := BoxShape3D.new()
-		plate.size = Vector3(0.7, 2.6, 2.6)
-		solid.append([plate, Transform3D(lie, foot - dir * 0.2)])
-	return [
-		[[wood, kit.log_mat()], [earth, kit.stone_mat()]], solid[0][0], solid[0][1], solid.slice(1)
-	]
+func _windthrow() -> Array:
+	return elk.windthrow(entry, _on_ground)
+
+
+func _elk_signs() -> Array:
+	return elk.signs(entry, _on_ground)
 
 
 func _campfire() -> Array:

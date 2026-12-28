@@ -378,3 +378,33 @@ func test_the_hero_stays_in_view_on_the_way_through() -> void:
 	var loss := ZoneSight.new(zone, ["Props", "Foliage"]).longest_loss(path)
 	assert_true(loss[0] <= 1.5, "he is out of sight for %.1f m at %s" % loss)
 	zone.free()
+
+
+func test_the_elk_has_broken_a_way_through_its_log() -> void:
+	# The smashed oak lies in two halves with a lane between them, the other two are whole,
+	# and each is a body of its own, so a charge can break one and leave the rest (#125).
+	var zone := _load_zone()
+	var map := await _nav_map_when_ready(zone)
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	var oaks := {}
+	for lm: Dictionary in layout["landmarks"]:
+		if lm["kind"] == "windthrow":
+			oaks[lm["how"]] = lm
+	assert_eq(oaks.size(), 3, "three oaks, each down in its own way")
+	for how: String in oaks:
+		var lm: Dictionary = oaks[how]
+		assert_true(zone.has_node("Props/LM_" + String(lm["id"])), "%s stands alone" % lm["id"])
+		var a := Vector2(lm["pos"][0], lm["pos"][1])
+		var c := Vector2(lm["to"][0], lm["to"][1])
+		var along := (c - a).normalized()
+		# Halfway along the broken one; well up the bole of the others.
+		var mid := a.lerp(c, 0.5) if how == "smashed" else a + along * 3.2
+		var over := along.orthogonal() * 1.8
+		var from := Vector3(mid.x - over.x, 0.0, -(mid.y - over.y))
+		var to := Vector3(mid.x + over.x, 0.0, -(mid.y + over.y))
+		var there := _walk(map, from, to)
+		if how == "smashed":
+			assert_true(there < 5.0, "straight through the gap, took %.1f m" % there)
+		else:
+			assert_true(there > 6.0, "round the %s oak, took %.1f m" % [how, there])
+	zone.free()

@@ -41,7 +41,7 @@ Doirewood is the old Atlantic oakwood the pilgrim road drops into after the cave
 | 12 | **Charcoal hollow** (WAYPOINT and save) | 22 x 18 m | A charcoal burners' platform still smouldering, and the waypoint stone beside it, 275 m in (56% of the route); 4 Wild Boar hold it (pack 10) | Act 3 reference: charcoal platforms |
 | 13 | **The black pools** | 60 x 44 m | Four hummock islands split by black channels and a central pool, three ways across that all meet on the east island: the north togher pair (3 Bog Bodies, pack 12), the long central togher past the Dobhar-chú (pack 14), or the south togher pair (heron and wretches, pack 13). Pack 11 holds the west island, a rare Bog Body pack (15) the east one | pack 03 in full: togher, pools, snags, bog oak, cross slab, drowned deer, mist |
 | 14 | **Elk road** | 5.5-7 m | The only way out of the bog; 5 Briar Wretches (pack 16) | |
-| 15 | **Elk arena** | 30 x 24 m | The Bog Elk (elite, pack 17) holds the way on, among three windthrown oaks lit by Dusk fungus; a wallow on the south side | bestiary: Bog Elk arena |
+| 15 | **Elk arena** | 30 x 24 m | The Bog Elk (elite, pack 17) holds the way on, among three windthrown oaks: one hollow, one it has smashed a lane through, one torn up by the roots; a wallow on the south side | bestiary: Bog Elk arena |
 | 16 | **Fire road** | 5.5-8 m | Bends back north, the fire ahead; boar and wretches (pack 18), then 5 wretches (pack 19) | |
 | 17 | **Kern fire** | 20 x 16 m | The far fire of the concept pack: the way onward | pack 03: the Kern's fire |
 | 18 | **Onward road** (EXIT to Kilfarrow) | 6-7 m | One last fight (6 boar and wretches, pack 20), then east toward Kilfarrow | pack 01: Kilfarrow up the valley |
@@ -243,3 +243,39 @@ An independent reviewer looked at the first full set of stills and named eight f
 **Tests.** The test that no trunk stands where the hero walks had been checking nothing: without a renderer Godot answers zero for every plant's position. It now reads the saved positions, and passes. Two tests are new: the mist stays off the road, and nothing built hides the hero on the way.
 
 **Still open.** The mobs and the waypoint are stand-ins: PLACEHOLDER (#125). Frame rate is not measured, because there is no graphics card in the cloud. The three fallen oaks look alike.
+
+## The elk's ground (2026-12-28)
+
+![Before and after](elk_ground_before_after.jpg)
+
+The three fallen oaks in the Bog Elk's arena were one log drawn three times, and nothing said that a beast lives there. The route, the packs and every other space stay as they were.
+
+**References, and what was matched.** Concept pack PR 96: view 02 (moss-furred oaks, rust leaves still on) and view 03 (bleached timber beside black water). How wind really throws oaks: the roots lift a plate of soil three to four metres across and leave a wet pit; hollow boles snap and leave a torn stump. How deer mark ground: bark stripped by antlers, one line paced to mud, antlers cast.
+
+**What was built** (`oakwood_elk.gd`)
+
+- **The hollow oak** snapped off its stump. Its open end faces the player, dark inside, with Dusk fungus in its mouth. The elk has stripped its bark in long strips.
+- **The smashed oak** lies in two halves with fresh, pale splinters. The lane between them is new and walkable, so there is one more way round the elk.
+- **The uprooted oak** has its root plate on edge, clods and stones still in it, and its crown lying up the bank.
+- **The elk itself** is told by hoof prints from the wallow round the arena, by mire where it paces most, and by one cast antler.
+
+Each oak is now a body of its own. *For Design and Gameplay:* a charge can break one and leave the other two standing. Nothing breaks yet; that part of #125 is still open.
+
+**Flaws found and fixed over eight looks**: the hollow's mouth faced away from the camera; the root plate was wound inside out and looked like bare ground; hoof prints as black as ink; bark spotted like a leopard, then zigzag on the stump; burrs that looked like eyes; an antler as small as a twig. A test found that the lane through the smashed oak was only drawn and could not be walked, so it was widened.
+
+**Measured after the rebuild**
+
+| | Before | Now | Limit |
+| --- | --- | --- | --- |
+| Heaviest view (kern fire), triangles | 1.30 million | 1.30 million | 1.4 million |
+| Most draw calls | 1,003 | 1,003 | 1,100 |
+| Trees over the worst fight | 8.4% | 8.4% | 15% |
+| Trees over the bottom third | 44.8% | 44.6% | 50% |
+| Trees over the whole frame | 31.3% | 31.3% | 35% |
+| Weakest mob step, 20 fights | 7.1 | 7.1 | 5 |
+| Bog Elk's own step | 16.2 | 14.5 | 5 |
+| Weakest hero step, 68 spots, his light on | 13.1 (one side) | 9.2 (worst of four sides) | 8 |
+
+The hero's numbers now come from four sides per spot, the worst kept (#291), so they are stricter than the ones above. They were read in a 480 x 270 window at the same scale round him, to save time; the two weakest spots read again at full size gave 9.0 and 12.3 (9.2 and 10.6 in the small window).
+
+**Still open.** The mobs, the elk and the waypoint are stand-ins: PLACEHOLDER (#125). Frame rate is not measured, because there is no graphics card in the cloud. The cast antler and the tracks are PROPOSED for Story.
