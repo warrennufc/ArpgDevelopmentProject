@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Imports the project, runs the unit tests and a short smoke run of the main
 # scene, all headless. Usage: GODOT=/path/to/godot tools/ci/run_tests.sh
+# TEST_PARTS=1 runs the unit tests in one process (default: one per core, at most 4).
 set -uo pipefail
 
 GODOT="${GODOT:-godot}"
@@ -29,8 +30,7 @@ echo "== Importing project"
 check_log "$LOG_DIR/import.log" || status=1
 
 echo "== Running unit tests"
-"$GODOT" --headless --script res://tests/test_runner.gd 2>&1 | tee "$LOG_DIR/tests.log"
-[ "${PIPESTATUS[0]}" -eq 0 ] || status=1
+tools/ci/run_unit_tests.sh || status=1
 check_log "$LOG_DIR/tests.log" || status=1
 
 echo "== Checking the test runner catches script errors"

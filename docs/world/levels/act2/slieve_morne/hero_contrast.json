@@ -1,488 +1,488 @@
 {
   "_doc": "Lightness of the hero against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "d684bc6d362229b543344fbb10d3b29ee6f9f73822c9d94136a2f0904e035197",
+  "built_sha256": "27916c4a586f5b65ffd927b379b0f1aed32ac4bbec17d23345b7f0c0c7f08016",
   "packs": {
     "p01_road_wolves": {
       "ground": 48.0,
-      "mobs": 34.0,
-      "shown": 0.83,
-      "step": 14.0
+      "mobs": 32.9,
+      "shown": 0.85,
+      "step": 15.1
     },
     "p02_turf_kerns": {
       "ground": 43.1,
-      "mobs": 33.1,
-      "shown": 0.69,
-      "step": 10.0
+      "mobs": 33.2,
+      "shown": 0.68,
+      "step": 9.9
     },
     "p03_turf_peist": {
       "ground": 45.0,
-      "mobs": 34.8,
-      "shown": 0.71,
-      "step": 10.2
+      "mobs": 32.5,
+      "shown": 0.76,
+      "step": 12.5
     },
     "p04_slide_car_leader": {
-      "ground": 49.8,
-      "mobs": 34.5,
-      "shown": 0.83,
-      "step": 15.3
+      "ground": 49.7,
+      "mobs": 34.7,
+      "shown": 0.8,
+      "step": 15.0
     },
     "p05_road_kerns": {
-      "ground": 43.3,
-      "mobs": 34.7,
-      "shown": 0.66,
-      "step": 8.6
+      "ground": 44.7,
+      "mobs": 33.4,
+      "shown": 0.65,
+      "step": 11.3
     },
     "p06_booley_north": {
-      "ground": 55.4,
-      "mobs": 36.2,
-      "shown": 0.92,
-      "step": 19.2
+      "ground": 55.9,
+      "mobs": 28.9,
+      "shown": 0.95,
+      "step": 27.0
     },
     "p07_green_east": {
-      "ground": 54.6,
-      "mobs": 35.5,
-      "shown": 0.87,
-      "step": 19.1
+      "ground": 55.4,
+      "mobs": 28.7,
+      "shown": 0.93,
+      "step": 26.6
     },
     "p08_erratic_goats": {
-      "ground": 58.8,
-      "mobs": 36.0,
-      "shown": 0.95,
-      "step": 22.9
+      "ground": 58.2,
+      "mobs": 29.4,
+      "shown": 0.96,
+      "step": 28.7
     },
     "p09_erratic_wolves": {
-      "ground": 57.7,
-      "mobs": 34.6,
-      "shown": 0.94,
-      "step": 23.1
+      "ground": 57.3,
+      "mobs": 30.0,
+      "shown": 0.96,
+      "step": 27.3
     },
     "p10_puca": {
-      "ground": 55.9,
-      "mobs": 34.9,
+      "ground": 56.2,
+      "mobs": 28.8,
       "shown": 0.96,
-      "step": 21.0
+      "step": 27.4
     },
     "p11_moraine_kerns": {
-      "ground": 49.5,
+      "ground": 49.1,
       "mobs": 33.8,
-      "shown": 0.86,
-      "step": 15.7
+      "shown": 0.85,
+      "step": 15.3
     },
     "p12_moraine_neck": {
-      "ground": 46.6,
-      "mobs": 32.8,
+      "ground": 46.4,
+      "mobs": 33.1,
       "shown": 0.81,
-      "step": 13.8
+      "step": 13.3
     },
     "p13_grove_road": {
-      "ground": 56.6,
-      "mobs": 35.6,
+      "ground": 56.8,
+      "mobs": 35.3,
       "shown": 0.92,
-      "step": 20.9
+      "step": 21.5
     },
     "p14_grove_wolves": {
-      "ground": 59.3,
-      "mobs": 36.6,
-      "shown": 0.93,
-      "step": 22.6
+      "ground": 59.2,
+      "mobs": 36.0,
+      "shown": 0.92,
+      "step": 23.2
     },
     "p15_grove_peist": {
-      "ground": 42.7,
-      "mobs": 31.7,
-      "shown": 0.71,
-      "step": 11.0
+      "ground": 41.2,
+      "mobs": 31.6,
+      "shown": 0.63,
+      "step": 9.6
     },
     "p16_goat_path": {
-      "ground": 56.4,
-      "mobs": 35.6,
-      "shown": 0.93,
-      "step": 20.7
+      "ground": 56.1,
+      "mobs": 28.1,
+      "shown": 0.96,
+      "step": 28.0
     },
     "p17_shoulder_kerns": {
-      "ground": 43.1,
-      "mobs": 32.1,
-      "shown": 0.71,
-      "step": 11.0
+      "ground": 41.9,
+      "mobs": 27.3,
+      "shown": 0.79,
+      "step": 14.6
     },
     "p18_cailleachs_daughter": {
-      "ground": 58.1,
-      "mobs": 35.6,
-      "shown": 0.95,
-      "step": 22.5
+      "ground": 58.0,
+      "mobs": 28.3,
+      "shown": 0.98,
+      "step": 29.7
     },
     "p19_way_down": {
-      "ground": 43.1,
-      "mobs": 32.6,
-      "shown": 0.69,
-      "step": 10.5
+      "ground": 42.7,
+      "mobs": 27.7,
+      "shown": 0.81,
+      "step": 15.1
     },
     "p20_hags_west": {
-      "ground": 62.9,
-      "mobs": 35.7,
-      "shown": 0.95,
-      "step": 27.2
+      "ground": 63.3,
+      "mobs": 31.3,
+      "shown": 0.96,
+      "step": 31.9
     },
     "p21_hags_south": {
-      "ground": 63.6,
-      "mobs": 36.4,
-      "shown": 0.96,
-      "step": 27.2
+      "ground": 63.7,
+      "mobs": 35.6,
+      "shown": 0.98,
+      "step": 28.1
     },
     "p22_hags_peist": {
-      "ground": 65.1,
-      "mobs": 36.8,
+      "ground": 64.8,
+      "mobs": 35.6,
       "shown": 0.97,
-      "step": 28.3
+      "step": 29.2
     },
     "p23_hags_east": {
-      "ground": 64.2,
-      "mobs": 36.4,
-      "shown": 0.96,
-      "step": 27.9
+      "ground": 64.0,
+      "mobs": 35.1,
+      "shown": 0.99,
+      "step": 28.9
     },
     "p24_beacon_knoll": {
-      "ground": 55.0,
-      "mobs": 35.4,
-      "shown": 0.92,
-      "step": 19.6
+      "ground": 55.4,
+      "mobs": 33.4,
+      "shown": 0.99,
+      "step": 22.0
     },
     "p25_watch_hut": {
-      "ground": 64.8,
-      "mobs": 35.4,
-      "shown": 0.96,
+      "ground": 65.1,
+      "mobs": 35.7,
+      "shown": 0.95,
       "step": 29.4
     },
     "p26_toll_gate": {
-      "ground": 60.3,
-      "mobs": 33.6,
+      "ground": 60.7,
+      "mobs": 30.4,
       "shown": 0.96,
-      "step": 26.8
+      "step": 30.3
     },
     "p27_north_lip": {
-      "ground": 51.8,
-      "mobs": 34.2,
-      "shown": 0.87,
-      "step": 17.7
+      "ground": 56.0,
+      "mobs": 28.7,
+      "shown": 0.93,
+      "step": 27.3
     }
   },
   "way": {
     "way_000m": {
-      "ground": 53.7,
-      "mobs": 34.9,
-      "shown": 0.84,
-      "step": 18.8
+      "ground": 54.1,
+      "mobs": 28.3,
+      "shown": 0.93,
+      "step": 25.8
     },
     "way_010m": {
-      "ground": 53.8,
-      "mobs": 35.5,
-      "shown": 0.89,
-      "step": 18.4
+      "ground": 55.0,
+      "mobs": 28.1,
+      "shown": 0.95,
+      "step": 26.8
     },
     "way_020m": {
-      "ground": 55.5,
-      "mobs": 35.1,
-      "shown": 0.92,
-      "step": 20.4
+      "ground": 54.6,
+      "mobs": 28.6,
+      "shown": 0.93,
+      "step": 26.0
     },
     "way_030m": {
-      "ground": 53.8,
-      "mobs": 35.4,
+      "ground": 53.0,
+      "mobs": 34.7,
       "shown": 0.91,
-      "step": 18.4
+      "step": 18.3
     },
     "way_040m": {
       "ground": 58.4,
-      "mobs": 35.1,
+      "mobs": 34.7,
       "shown": 0.93,
-      "step": 23.3
+      "step": 23.7
     },
     "way_050m": {
       "ground": 53.1,
-      "mobs": 33.4,
-      "shown": 0.89,
-      "step": 19.6
+      "mobs": 34.2,
+      "shown": 0.9,
+      "step": 18.8
     },
     "way_060m": {
       "ground": 50.3,
-      "mobs": 33.6,
-      "shown": 0.86,
-      "step": 16.8
+      "mobs": 33.9,
+      "shown": 0.87,
+      "step": 16.5
     },
     "way_070m": {
       "ground": 53.5,
-      "mobs": 34.0,
-      "shown": 0.9,
-      "step": 19.5
+      "mobs": 34.2,
+      "shown": 0.89,
+      "step": 19.2
     },
     "way_080m": {
-      "ground": 52.7,
-      "mobs": 34.3,
-      "shown": 0.88,
-      "step": 18.4
+      "ground": 53.4,
+      "mobs": 28.5,
+      "shown": 0.94,
+      "step": 24.9
     },
     "way_090m": {
-      "ground": 51.4,
-      "mobs": 36.8,
-      "shown": 0.74,
-      "step": 14.6
+      "ground": 50.3,
+      "mobs": 36.0,
+      "shown": 0.83,
+      "step": 14.3
     },
     "way_100m": {
-      "ground": 52.2,
-      "mobs": 38.8,
-      "shown": 0.85,
-      "step": 13.4
+      "ground": 51.8,
+      "mobs": 33.2,
+      "shown": 0.83,
+      "step": 18.6
     },
     "way_110m": {
-      "ground": 56.2,
-      "mobs": 41.1,
-      "shown": 0.81,
-      "step": 15.1
+      "ground": 57.7,
+      "mobs": 36.0,
+      "shown": 0.86,
+      "step": 21.7
     },
     "way_120m": {
-      "ground": 59.3,
-      "mobs": 36.0,
-      "shown": 0.93,
-      "step": 23.3
+      "ground": 59.5,
+      "mobs": 29.4,
+      "shown": 0.96,
+      "step": 30.1
     },
     "way_130m": {
-      "ground": 58.2,
-      "mobs": 36.0,
-      "shown": 0.88,
-      "step": 22.2
+      "ground": 58.3,
+      "mobs": 36.2,
+      "shown": 0.83,
+      "step": 22.0
     },
     "way_140m": {
       "ground": 51.5,
-      "mobs": 33.5,
+      "mobs": 33.8,
       "shown": 0.82,
-      "step": 18.0
+      "step": 17.6
     },
     "way_150m": {
-      "ground": 51.1,
-      "mobs": 33.3,
-      "shown": 0.79,
-      "step": 17.7
+      "ground": 51.5,
+      "mobs": 33.5,
+      "shown": 0.76,
+      "step": 18.0
     },
     "way_160m": {
-      "ground": 55.4,
-      "mobs": 34.9,
+      "ground": 55.8,
+      "mobs": 34.7,
       "shown": 0.9,
-      "step": 20.5
+      "step": 21.1
     },
     "way_170m": {
-      "ground": 54.5,
-      "mobs": 35.5,
-      "shown": 0.82,
-      "step": 19.0
+      "ground": 57.3,
+      "mobs": 34.9,
+      "shown": 0.86,
+      "step": 22.4
     },
     "way_180m": {
-      "ground": 58.1,
-      "mobs": 36.2,
-      "shown": 0.93,
-      "step": 21.9
+      "ground": 58.5,
+      "mobs": 29.3,
+      "shown": 0.96,
+      "step": 29.1
     },
     "way_190m": {
-      "ground": 45.8,
-      "mobs": 35.0,
-      "shown": 0.73,
-      "step": 10.8
+      "ground": 46.0,
+      "mobs": 34.3,
+      "shown": 0.71,
+      "step": 11.7
     },
     "way_200m": {
-      "ground": 53.9,
-      "mobs": 35.6,
-      "shown": 0.89,
-      "step": 18.3
+      "ground": 53.7,
+      "mobs": 30.2,
+      "shown": 0.88,
+      "step": 23.6
     },
     "way_210m": {
-      "ground": 55.4,
-      "mobs": 35.1,
-      "shown": 0.93,
-      "step": 20.3
+      "ground": 54.7,
+      "mobs": 28.3,
+      "shown": 0.96,
+      "step": 26.4
     },
     "way_220m": {
-      "ground": 51.8,
-      "mobs": 34.7,
-      "shown": 0.8,
-      "step": 17.2
+      "ground": 52.6,
+      "mobs": 30.4,
+      "shown": 0.93,
+      "step": 22.3
     },
     "way_230m": {
       "ground": 56.5,
-      "mobs": 33.5,
-      "shown": 0.91,
-      "step": 23.0
+      "mobs": 34.2,
+      "shown": 0.92,
+      "step": 22.3
     },
     "way_240m": {
-      "ground": 53.8,
-      "mobs": 34.6,
+      "ground": 53.5,
+      "mobs": 33.9,
       "shown": 0.9,
-      "step": 19.1
+      "step": 19.6
     },
     "way_250m": {
-      "ground": 55.7,
-      "mobs": 35.5,
-      "shown": 0.92,
-      "step": 20.2
+      "ground": 55.0,
+      "mobs": 34.4,
+      "shown": 0.91,
+      "step": 20.6
     },
     "way_260m": {
       "ground": 58.1,
-      "mobs": 35.8,
-      "shown": 0.85,
-      "step": 22.3
+      "mobs": 34.4,
+      "shown": 0.9,
+      "step": 23.7
     },
     "way_270m": {
-      "ground": 63.5,
-      "mobs": 36.1,
-      "shown": 0.92,
-      "step": 27.3
+      "ground": 63.4,
+      "mobs": 36.5,
+      "shown": 0.93,
+      "step": 26.9
     },
     "way_280m": {
-      "ground": 46.4,
-      "mobs": 31.2,
-      "shown": 0.72,
-      "step": 15.2
+      "ground": 46.1,
+      "mobs": 29.5,
+      "shown": 0.78,
+      "step": 16.7
     },
     "way_290m": {
-      "ground": 57.7,
-      "mobs": 34.7,
+      "ground": 58.4,
+      "mobs": 34.9,
       "shown": 0.93,
-      "step": 22.9
+      "step": 23.5
     },
     "way_300m": {
       "ground": 56.8,
-      "mobs": 34.0,
-      "shown": 0.93,
-      "step": 22.8
+      "mobs": 29.6,
+      "shown": 0.96,
+      "step": 27.2
     },
     "way_310m": {
-      "ground": 48.7,
-      "mobs": 33.0,
-      "shown": 0.89,
-      "step": 15.7
+      "ground": 48.8,
+      "mobs": 27.1,
+      "shown": 0.96,
+      "step": 21.7
     },
     "way_320m": {
-      "ground": 48.3,
-      "mobs": 33.3,
-      "shown": 0.84,
-      "step": 15.0
+      "ground": 47.9,
+      "mobs": 28.2,
+      "shown": 0.92,
+      "step": 19.8
     },
     "way_330m": {
-      "ground": 55.7,
-      "mobs": 35.1,
-      "shown": 0.97,
-      "step": 20.6
+      "ground": 55.6,
+      "mobs": 34.6,
+      "shown": 0.95,
+      "step": 21.0
     },
     "way_340m": {
-      "ground": 53.9,
-      "mobs": 34.3,
-      "shown": 0.91,
-      "step": 19.5
+      "ground": 54.2,
+      "mobs": 34.2,
+      "shown": 0.9,
+      "step": 20.0
     },
     "way_350m": {
-      "ground": 49.7,
-      "mobs": 33.9,
-      "shown": 0.88,
-      "step": 15.8
+      "ground": 49.5,
+      "mobs": 32.5,
+      "shown": 0.77,
+      "step": 17.0
     },
     "way_360m": {
-      "ground": 51.1,
-      "mobs": 35.0,
-      "shown": 0.87,
-      "step": 16.1
+      "ground": 51.4,
+      "mobs": 34.3,
+      "shown": 0.92,
+      "step": 17.2
     },
     "way_370m": {
       "ground": 49.9,
-      "mobs": 33.6,
-      "shown": 0.85,
-      "step": 16.3
+      "mobs": 34.2,
+      "shown": 0.83,
+      "step": 15.7
     },
     "way_380m": {
-      "ground": 57.6,
-      "mobs": 34.8,
+      "ground": 57.8,
+      "mobs": 33.0,
       "shown": 0.94,
-      "step": 22.8
+      "step": 24.8
     },
     "way_390m": {
-      "ground": 56.0,
-      "mobs": 33.0,
-      "shown": 0.87,
-      "step": 23.0
+      "ground": 50.7,
+      "mobs": 31.2,
+      "shown": 0.78,
+      "step": 19.5
     },
     "way_400m": {
-      "ground": 64.4,
-      "mobs": 35.0,
-      "shown": 0.97,
-      "step": 29.3
+      "ground": 64.7,
+      "mobs": 31.8,
+      "shown": 0.98,
+      "step": 32.9
     },
     "way_410m": {
-      "ground": 46.6,
-      "mobs": 33.8,
-      "shown": 0.84,
-      "step": 12.8
+      "ground": 47.9,
+      "mobs": 30.2,
+      "shown": 0.82,
+      "step": 17.6
     },
     "way_420m": {
-      "ground": 59.0,
-      "mobs": 36.0,
-      "shown": 0.91,
-      "step": 22.9
+      "ground": 60.7,
+      "mobs": 30.5,
+      "shown": 0.96,
+      "step": 30.2
     },
     "way_430m": {
-      "ground": 51.5,
-      "mobs": 34.6,
-      "shown": 0.85,
-      "step": 16.9
+      "ground": 51.1,
+      "mobs": 33.6,
+      "shown": 0.86,
+      "step": 17.5
     },
     "way_440m": {
-      "ground": 63.0,
-      "mobs": 35.9,
-      "shown": 0.95,
-      "step": 27.1
+      "ground": 62.1,
+      "mobs": 34.7,
+      "shown": 0.97,
+      "step": 27.5
     },
     "way_450m": {
       "ground": 68.1,
-      "mobs": 35.5,
-      "shown": 0.97,
-      "step": 32.6
+      "mobs": 35.4,
+      "shown": 0.99,
+      "step": 32.7
     },
     "way_460m": {
-      "ground": 47.9,
-      "mobs": 33.5,
-      "shown": 0.79,
-      "step": 14.4
+      "ground": 47.6,
+      "mobs": 33.1,
+      "shown": 0.81,
+      "step": 14.5
     },
     "way_470m": {
-      "ground": 53.5,
-      "mobs": 33.6,
-      "shown": 0.82,
-      "step": 19.9
+      "ground": 53.8,
+      "mobs": 32.7,
+      "shown": 0.8,
+      "step": 21.1
     },
     "way_480m": {
-      "ground": 63.2,
-      "mobs": 35.5,
-      "shown": 0.94,
-      "step": 27.7
+      "ground": 64.0,
+      "mobs": 30.2,
+      "shown": 0.96,
+      "step": 33.8
     },
     "way_490m": {
-      "ground": 58.3,
-      "mobs": 35.5,
-      "shown": 0.94,
-      "step": 22.8
+      "ground": 58.8,
+      "mobs": 31.6,
+      "shown": 0.95,
+      "step": 27.1
     },
     "way_500m": {
-      "ground": 56.0,
-      "mobs": 34.0,
-      "shown": 0.85,
-      "step": 22.0
+      "ground": 56.3,
+      "mobs": 29.6,
+      "shown": 0.94,
+      "step": 26.7
     },
     "way_510m": {
-      "ground": 47.2,
-      "mobs": 35.0,
-      "shown": 0.78,
-      "step": 12.2
+      "ground": 46.8,
+      "mobs": 28.5,
+      "shown": 0.88,
+      "step": 18.4
     },
     "way_520m": {
-      "ground": 45.5,
-      "mobs": 33.6,
-      "shown": 0.64,
-      "step": 11.9
+      "ground": 46.2,
+      "mobs": 28.7,
+      "shown": 0.85,
+      "step": 17.5
     }
   },
   "zone": "res://scenes/zones/act2/slieve_morne.tscn"
