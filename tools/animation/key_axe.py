@@ -93,12 +93,15 @@ AXE = [
     aimed(.53, (.42, .95, .78), 92, -8, .39, .13, -32),
     aimed(.62, (.48, .99, .58), 118, 2, .47, .17, -60),
     aimed(.72, (.46, 1.06, .49), 122, 22, .62, .26, -95),
-    dict(t=.92, at=(.14, 1.26, .45), haft=(.16, .97, .10), edge=(.45, 0, .9), right=1.0, left=.56),
+    dict(t=.92, at=(.14, 1.26, .50), haft=(.16, .97, .10), edge=(.45, 0, .9), right=1.0, left=.56),
     None,
 ]
 # Steps of each foot: when it leaves, when it lands, and where that is from the stance.
 FEET = {"Left": [(.10, .31, (.03, .52), -6), (.80, 1.04, (0, 0), 0)], "Right": []}
 FOOT_LIFT = 0.09
+# Metres from the middle of the haft to the middle of a thigh or shin. The game plants his feet
+# where he stands, so there a leg can be some 5 cm nearer.
+LEG_ROOM = 0.15
 # How far the back heel comes up as the hips go forward (seconds, degrees).
 HEEL = {"Right": [(0, 0), (.18, 0), (.40, 38), (.62, 40), (.95, 6), (1.05, 0), (END, 0)],
         "Left": [(0, 0), (END, 0)]}
@@ -234,6 +237,7 @@ class Swing:
         self.n = int(round(end * FPS)) + 1
         self.at = np.arange(self.n) / FPS
         self.trunk = trunk_path(hold, trunk, self.at)
+        self.legs = legs_path(hold, self.trunk["Hips"], self.at)
         up = {s: hold.grip[s][0][1] for s in SIDES}
         rest = dict(at=hold.butt + rotate(hold.axe, Y) * up["Right"], haft=rotate(hold.axe, Y),
                     edge=rotate(hold.axe, Z), right=up["Right"], left=up["Left"])
@@ -302,13 +306,17 @@ class Swing:
         return bend, roll, room
 
     def haft_room(self, pose):
-        """Room between points of the haft and the trunk, the head and the floor (m)."""
+        """Room between points of the haft and the trunk, the head, the floor and the legs (m)."""
         low, high = self.trunk["Hips"][0], self.trunk["UpperChest"][0] + along(self.trunk["UpperChest"][1], Y) * .18
         skull = self.trunk["Head"][0] + along(self.trunk["Head"][1], Y) * .09
         room = []
         for up in np.linspace(.02, AXE_LENGTH - .03, 12):
             p = pose["butt"] + pose["haft"] * up
             room += [capsule(p, low, high) - .185, np.linalg.norm(p - skull, axis=1) - .17, p[:, 1] - .10]
+        # Closer together, as a shin that crosses the haft would slip between those.
+        for up in np.linspace(.02, 1.3, 20):
+            p = pose["butt"] + pose["haft"] * up
+            room += [capsule(p, top, end) - LEG_ROOM for top, end in self.legs]
         return np.stack(room, 1)
 
     def cost(self, x):
@@ -418,6 +426,19 @@ def leg_turns(hold, side, hips, ankle, foot, toes):
     lower = mul(shortest(along(carried, Y), end - knee_at), carried)
     return {side + "UpperLeg": mul(inverse(turn), upper), side + "LowerLeg": mul(inverse(upper), lower),
             side + "Foot": mul(inverse(lower), foot), side + "Toes": mul(inverse(foot), toes)}
+
+
+def legs_path(hold, hips, at):
+    """Both ends of each thigh and shin in every frame."""
+    out = []
+    for side, (ankle, foot, toes) in feet_path(hold, at)[0].items():
+        turns = leg_turns(hold, side, hips, ankle, foot, toes)
+        joint = hips[0] + along(hips[1], hold.offset[side + "UpperLeg"])
+        upper = mul(hips[1], turns[side + "UpperLeg"])
+        knee = joint + along(upper, hold.offset[side + "LowerLeg"])
+        end = knee + along(mul(upper, turns[side + "LowerLeg"]), hold.offset[side + "Foot"])
+        out += [(joint, knee), (knee, end)]
+    return out
 
 
 def swing_tracks(swing):

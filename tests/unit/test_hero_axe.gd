@@ -347,26 +347,74 @@ func test_the_axe_leaves_legs_and_trunk_their_own_motion() -> void:
 func test_the_haft_stays_clear_of_his_legs_and_the_ground() -> void:
 	for dodge: String in ["warrior_leap", "ranger_dash"]:
 		await _open()
-		stage.player.dodge_data = load("res://data/dodges/%s.tres" % dodge)
-		var nearest := [INF]
-		var lowest := [INF]
-		stage.player.model.held.modification_processed.connect(
-			func() -> void:
-				nearest[0] = minf(nearest[0], _gap_to_legs())
-				lowest[0] = minf(lowest[0], stage.player.model.held.axe.transform.origin.y)
-		)
-		for way: StringName in [&"move_up", &"move_down"]:
-			Input.action_press(way)
-			await stage.seconds(0.9)
-			await stage.tap(&"dodge")
-			await stage.seconds(0.9)
-			Input.action_release(way)
-			await stage.seconds(0.3)
-			stage.player.dodge.reset()
-		assert_true(nearest[0] > 0.045, "%s: %.3f m from a leg bone" % [dodge, nearest[0]])
-		assert_true(lowest[0] > 0.0, "%s: butt at %.2f m" % [dodge, lowest[0]])
+		var gaps := _watch_gaps()
+		await _run_and_dodge(dodge, [&"move_up", &"move_down"])
+		assert_true(gaps[0] > 0.045, "%s: %.3f m from a leg bone" % [dodge, gaps[0]])
+		assert_true(gaps[1] > 0.0, "%s: butt at %.2f m" % [dodge, gaps[1]])
 		await CombatStage.close(stage)
 		stage = null
+
+
+func test_the_haft_stays_clear_of_his_legs_in_a_swing() -> void:
+	await _open()
+	var gaps := _watch_gaps()
+	for off: float in [0.0, 180.0]:
+		stage.aim_at(Vector3(0, 0, -5).rotated(Vector3.UP, deg_to_rad(off)))
+		await stage.tap(&"attack_primary")
+		await stage.seconds(1.3)
+	assert_true(gaps[0] > 0.06, "%.3f m from a leg bone" % gaps[0])
+	assert_true(gaps[1] > 0.0, "butt at %.2f m" % gaps[1])
+
+
+## Straight arms are a stick figure's, and one that locks also snaps open again.
+func test_his_left_elbow_stays_bent_and_never_snaps() -> void:
+	for dodge: String in ["warrior_leap", "ranger_dash", "mage_blink"]:
+		await _open(Player.ControlScheme.WASD_MOUSE_AIM, 120)
+		# Least bend, fastest change in degrees a 120th of a second, bend last frame.
+		var seen := [INF, 0.0, -1.0]
+		var model := stage.player.model
+		model.held.modification_processed.connect(
+			func() -> void:
+				var joints := ["UpperArm", "LowerArm", "Hand"].map(
+					func(part: String) -> Vector3:
+						var bone := model.skeleton.find_bone("Left" + part)
+						return model.skeleton.get_bone_global_pose(bone).origin
+				)
+				var bend := rad_to_deg((joints[1] - joints[0]).angle_to(joints[2] - joints[1]))
+				if seen[2] >= 0.0:
+					var ticks := maxf(model.get_process_delta_time() * 120.0, 1.0)
+					seen[1] = maxf(seen[1], absf(bend - seen[2]) / ticks)
+				seen[0] = minf(seen[0], bend)
+				seen[2] = bend
+		)
+		await _run_and_dodge(dodge, [&"move_up", &"move_down", &"move_left"])
+		assert_true(seen[0] >= 25.0, "%s: elbow bent %.0f degrees" % [dodge, seen[0]])
+		assert_true(seen[1] <= 6.0, "%s: elbow turns %.1f degrees a tick" % [dodge, seen[1]])
+		await CombatStage.close(stage)
+		stage = null
+
+
+func _run_and_dodge(dodge: String, ways: Array[StringName]) -> void:
+	stage.player.dodge_data = load("res://data/dodges/%s.tres" % dodge)
+	for way in ways:
+		Input.action_press(way)
+		await stage.seconds(0.9)
+		await stage.tap(&"dodge")
+		await stage.seconds(0.9)
+		Input.action_release(way)
+		await stage.seconds(0.3)
+		stage.player.dodge.reset()
+
+
+## From now on: the haft's nearest to a leg bone, and its butt's lowest above the ground.
+func _watch_gaps() -> Array[float]:
+	var gaps: Array[float] = [INF, INF]
+	stage.player.model.held.modification_processed.connect(
+		func() -> void:
+			gaps[0] = minf(gaps[0], _gap_to_legs())
+			gaps[1] = minf(gaps[1], stage.player.model.held.axe.transform.origin.y)
+	)
+	return gaps
 
 
 ## Metres from the haft to the nearest thigh or shin bone.

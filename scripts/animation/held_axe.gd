@@ -11,6 +11,14 @@ const SIDES: Array[String] = ["Left", "Right"]
 const CHAIN: Array[String] = ["Shoulder", "UpperArm", "LowerArm", "Hand"]
 ## Share of the arm's full length the left fist may reach for, so it never locks.
 const REACH := 0.998
+## Of the left arm's length: how far steadying the axe may stretch it, and where the
+## fist begins to slide along the haft instead.
+const EASY_REACH := 0.94
+const FAR_REACH := 0.95
+const REACH_SOFT := 0.02
+const SHARE_SOFT := 0.08
+## Radians a second the left elbow opens or closes at most.
+const ELBOW_SPEED := 10.5
 ## Lean of the chest, in radians, at which the arm starts to give it back, and from which
 ## it gives back all of it.
 const STANDING_LEAN := Vector2(0.25, 0.4)
@@ -18,7 +26,7 @@ const STANDING_LEAN := Vector2(0.25, 0.4)
 const CLEAR := 0.05
 const SOFT := 0.05
 ## Metres from the haft to the middle of a knee behind it, and how softly.
-const KNEE := 0.08
+const KNEE := 0.10
 const KNEE_SOFT := 0.012
 ## Metres from the right shoulder to the fist in the hold, about.
 const ARM := 0.45
@@ -45,6 +53,8 @@ var _fist_turn := Quaternion.IDENTITY
 var _slide_left := 0.0
 var _place_left := Vector3.ZERO
 var _turn_left := Quaternion.IDENTITY
+## Bend of the left elbow in radians as last shown, -1 for none.
+var _bend := -1.0
 var _halflife := 0.05
 var _changed := false
 var _fresh := true
@@ -98,6 +108,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var wanted_turn := wanted.basis.get_rotation_quaternion()
 	if _fresh:
 		_fresh = false
+		_bend = -1.0
 		_changed = false
 	elif _changed:
 		_changed = false
@@ -122,7 +133,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	_off_the_ground(skeleton)
 	right = skeleton.get_bone_global_pose(_bones[1][3]).orthonormalized()
 	axe.transform = right * _in_hand(grip)
-	_reach(skeleton, _within_reach(skeleton, axe.transform * _fist))
+	_reach(skeleton, _within_reach(skeleton, axe.transform * _fist, delta))
 
 
 ## Left hand against the axe in the clip itself.
@@ -148,8 +159,32 @@ func _steady(skeleton: Skeleton3D) -> void:
 	var back := lean * smoothstep(STANDING_LEAN.x, STANDING_LEAN.y, lean) * _carries
 	if back < 0.001:
 		return
-	var turn := Quaternion(up.cross(Vector3.UP).normalized(), back)
-	_turn_bone(skeleton, _bones[1][1], turn)
+	var about := up.cross(Vector3.UP).normalized()
+	back *= _share_in_reach(skeleton, about, back)
+	_turn_bone(skeleton, _bones[1][1], Quaternion(about, back))
+
+
+## How much of that turn of the right arm leaves the left elbow bent (0 to 1).
+func _share_in_reach(skeleton: Skeleton3D, about: Vector3, back: float) -> float:
+	var pivot := skeleton.get_bone_global_pose(_bones[1][1]).origin
+	var right := skeleton.get_bone_global_pose(_bones[1][3]).orthonormalized()
+	var fist := (right * _in_hand(grip) * _fist).origin - pivot
+	var to := skeleton.get_bone_global_pose(_bones[0][1]).origin - pivot
+	var most := _arm_length(skeleton) * EASY_REACH
+	var low := 0.0
+	var high := 2.0
+	for i in 12:
+		var middle := (low + high) * 0.5
+		if (Quaternion(about, back * middle) * fist).distance_to(to) <= most:
+			low = middle
+		else:
+			high = middle
+	return low - SHARE_SOFT * _soft((low - 1.0) / SHARE_SOFT)
+
+
+func _arm_length(skeleton: Skeleton3D) -> float:
+	var upper := skeleton.get_bone_rest(_bones[0][2]).origin.length()
+	return upper + skeleton.get_bone_rest(_bones[0][3]).origin.length()
 
 
 ## A knee that comes up high pushes the axe ahead of it, instead of going through.
@@ -196,20 +231,25 @@ func _turn_bone(skeleton: Skeleton3D, bone: int, turn: Quaternion) -> void:
 
 ## Between two clips the haft may pass out of the left hand's reach. The fist then
 ## slides along it to the nearest spot he can hold, instead of letting go.
-func _within_reach(skeleton: Skeleton3D, goal: Transform3D) -> Transform3D:
-	var arm := _bones[0]
-	var shoulder := skeleton.get_bone_global_pose(arm[1]).origin
-	var most := skeleton.get_bone_rest(arm[2]).origin.length()
-	most = (most + skeleton.get_bone_rest(arm[3]).origin.length()) * REACH
+func _within_reach(skeleton: Skeleton3D, goal: Transform3D, delta: float) -> Transform3D:
+	var shoulder := skeleton.get_bone_global_pose(_bones[0][1]).origin
+	var arm := _arm_length(skeleton)
 	var haft := axe.transform.basis.y.normalized()
 	var to := goal.origin - shoulder
-	if to.length() <= most:
-		return goal
+	var far := to.length() / arm
+	# A soft limit: the elbow never locks, and never snaps open again.
+	far -= _soft((far - FAR_REACH) / REACH_SOFT) * REACH_SOFT
+	# When clip and body part too fast for the elbow, the fist slides instead.
+	var bend := 2.0 * acos(clampf(far, 0.0, 1.0))
+	if _bend >= 0.0:
+		bend = clampf(bend, _bend - ELBOW_SPEED * delta, _bend + ELBOW_SPEED * delta)
+	var most := cos(bend * 0.5) * arm
 	var along := to.dot(haft)
 	var room := most * most - (to - haft * along).length_squared()
 	# Of the stretch of haft within reach, its nearer end.
 	var spot := signf(along) * sqrt(maxf(room, 0.0))
 	goal.origin += haft * (spot - along)
+	_bend = 2.0 * acos(clampf(goal.origin.distance_to(shoulder) / arm, 0.0, 1.0))
 	return goal
 
 

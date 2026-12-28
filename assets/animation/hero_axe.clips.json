@@ -156,21 +156,21 @@
   },
   "fps": 60,
   "measured": {
-   "tip_turn_at_contact_deg": 2.74,
-   "tip_reach_at_contact_m": 2.227,
+   "tip_turn_at_contact_deg": 2.797,
+   "tip_reach_at_contact_m": 2.228,
    "tip_height_over_arc_m": [
-    0.918,
-    1.676
+    0.914,
+    1.677
    ],
-   "tip_speed_at_contact_m_s": 24.534,
-   "tip_speed_peak_m_s": 26.644,
-   "haft_room_m": -0.005,
-   "right_wrist_bend_deg": 32.567,
-   "right_forearm_roll_deg": 52.066,
+   "tip_speed_at_contact_m_s": 24.345,
+   "tip_speed_peak_m_s": 26.423,
+   "haft_room_m": -0.006,
+   "right_wrist_bend_deg": 32.637,
+   "right_forearm_roll_deg": 51.708,
    "right_fist_off_haft_m": 0,
-   "right_arm_room_m": 0.024,
-   "left_wrist_bend_deg": 34.96,
-   "left_forearm_roll_deg": 86.146,
+   "right_arm_room_m": 0.042,
+   "left_wrist_bend_deg": 34.806,
+   "left_forearm_roll_deg": 86.262,
    "left_fist_off_haft_m": 0,
    "left_arm_room_m": -0.004
   },
