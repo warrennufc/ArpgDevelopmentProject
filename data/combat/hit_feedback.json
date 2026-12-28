@@ -45,8 +45,8 @@
   "roles": {
     "normal": {"push_share": 1.0, "light": "flinch", "medium": "flinch", "heavy": "flinch", "rock_degrees": 20, "rock_degrees_in_windup": 10},
     "bruiser": {"push_share": 0.0, "light": "click", "medium": "click", "heavy": "flinch", "rock_degrees": 0, "rock_degrees_in_windup": 0},
-    "elite": {"push_share": 0.0, "light": "none", "medium": "none", "heavy": "none", "rock_degrees": 0, "rock_degrees_in_windup": 0, "stagger_life_share": 0.25, "stagger_recover_share_per_second": 0.02},
-    "boss": {"push_share": 0.0, "light": "none", "medium": "none", "heavy": "none", "rock_degrees": 0, "rock_degrees_in_windup": 0, "stagger_life_share": 0.25, "stagger_recover_share_per_second": 0.02}
+    "elite": {"push_share": 0.0, "light": "none", "medium": "none", "heavy": "none", "rock_degrees": 0, "rock_degrees_in_windup": 0},
+    "boss": {"push_share": 0.0, "light": "none", "medium": "none", "heavy": "none", "rock_degrees": 0, "rock_degrees_in_windup": 0}
   },
   "overkill": {"life_share": 0.5, "core_skill_or_capstone": true},
   "deaths": {
