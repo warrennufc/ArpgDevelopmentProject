@@ -326,19 +326,69 @@ func test_the_hero_can_walk_it_all_and_never_off_it() -> void:
 	zone.free()
 
 
+func test_no_ground_runs_on_inside_a_solid() -> void:
+	## The navmesh went on inside the waypoint's pillar and under the booley hut's wall.
+	var zone := _load_zone()
+	await tree.physics_frame
+	await tree.physics_frame
+	var inside := ZoneRoute.ground_inside_solids(zone)
+	assert_true(inside.is_empty(), "he can stand at " + "\n".join(inside.slice(0, 6)))
+	zone.free()
+
+
+func _where_each_stands(many: MultiMesh) -> PackedVector3Array:
+	## Read from the buffer: headless, get_instance_transform() answers with zeros.
+	var out := PackedVector3Array()
+	var each := many.buffer.size() / maxi(many.instance_count, 1)
+	for i in range(many.instance_count):
+		var k := i * each
+		out.append(Vector3(many.buffer[k + 3], many.buffer[k + 7], many.buffer[k + 11]))
+	return out
+
+
+func _stands(zone: Node3D, pattern: String) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for n in zone.find_children(pattern, "MultiMeshInstance3D", true, false):
+		var frame := (n as Node3D).global_transform
+		for at in _where_each_stands((n as MultiMeshInstance3D).multimesh):
+			out.append(frame * at)
+	return out
+
+
+func test_no_tree_covers_a_pack() -> void:
+	## Game Director on PR 284: keep the birches off the line to any pack. A tall tree
+	## between a pack and the camera (which looks from the south-east) draws its crown
+	## over the fight.
+	var zone := _load_zone()
+	await tree.physics_frame
+	var trees := _stands(zone, "Birch*Crown*")
+	assert_true(trees.size() >= 60, "the birches were found, got %d" % trees.size())
+	for pack in zone.get_node("Markers/Packs").get_children():
+		var at: Vector3 = (pack as Node3D).global_position
+		var reach: float = pack.get_meta("radius", 0.0) + 0.6  # to the outermost fighter's side
+		for foot in trees:
+			var off := at - foot
+			var across := (off.x - off.z) * 0.7071
+			var away := (-off.x - off.z) * 0.7071 + (at.y - foot.y) * 1.4142
+			# The crown hangs from a third of the way up; the camera looks down at 35 degrees.
+			var covered := away > 3.0 * 1.4142 - reach and away < 8.0 * 1.4142 + reach
+			assert_true(
+				not covered or absf(across) > reach,
+				"the birch at (%.0f, %.0f) covers %s" % [foot.x, -foot.z, pack.name]
+			)
+	zone.free()
+
+
 func test_the_crags_stand_off_the_walk() -> void:
 	## Tors have no colliders of their own, so none may stand where the hero can go.
 	var zone := _load_zone()
 	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
 	var map: RID = await _ready_nav(zone, spawn)
-	var crags := 0
-	for n in zone.find_children("Crags*", "MultiMeshInstance3D", true, false):
-		var many := (n as MultiMeshInstance3D).multimesh
-		for i in range(many.instance_count):
-			var at := (n as Node3D).global_transform * many.get_instance_transform(i).origin
-			var floor_at := NavigationServer3D.map_get_closest_point(map, at)
-			var off := Vector2(at.x - floor_at.x, at.z - floor_at.z).length()
-			assert_true(off > 1.5, "a crag at %s stands %.1f m off the walk" % [at, off])
-			crags += 1
-	assert_true(crags >= 40, "the steep faces carry crags, got %d" % crags)
+	var crags := _stands(zone, "Crags*")
+	assert_true(crags.size() >= 40, "the steep faces carry crags, got %d" % crags.size())
+	for at in crags:
+		assert_true(at.length() > 10.0, "a crag's place was read, got %s" % at)
+		var floor_at := NavigationServer3D.map_get_closest_point(map, at)
+		var off := Vector2(at.x - floor_at.x, at.z - floor_at.z).length()
+		assert_true(off > 1.5, "a crag at %s stands %.1f m off the walk" % [at, off])
 	zone.free()

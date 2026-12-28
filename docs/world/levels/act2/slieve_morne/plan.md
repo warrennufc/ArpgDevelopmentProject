@@ -91,7 +91,7 @@ Tunnel Bats and the Dunkeel Warden are left for Barrowdeep and Dunkeel (their ha
 
 ## Lighting and weather
 
-Frost climate (`data/climate/frost.tres`, cold breath on). A late winter afternoon in a snow shower: cold blue-grey overcast, a weak low sun from the south-west, low cloud on the shoulders. Snowfall is one GPU emitter per 40 m chunk that holds floor. Every light has a visible source: the booley hut's peat fire (in its door), the kern camp fire, the guttering lantern on the toll gate post, the waypoint ember (PLACEHOLDER) and the pale blue frost light in the Cailleach's Daughter's frozen stone. The beacon is cold on purpose: relighting it is the act's goal. Orange appears only in fires; hostile green only in the watch hut's Sluagh eyes.
+Frost climate (`data/climate/frost.tres`, cold breath on). A late winter afternoon in a snow shower: cold blue-grey overcast, a weak low sun from the south-west, low cloud on the shoulders. Snowfall is one GPU emitter per 40 m chunk that holds floor. Every light has a visible source: the booley hut's peat fire (in its door), the kern camp fire, the kerns' watch fire at the head of the goat path (PROPOSED for Story), the guttering lantern on the toll gate post, the waypoint ember (PLACEHOLDER) and the pale blue frost light in the Cailleach's Daughter's frozen stone. The beacon is cold on purpose: relighting it is the act's goal. Orange appears only in fires; hostile green only in the watch hut's Sluagh eyes.
 
 ## Readable fights
 
@@ -119,7 +119,7 @@ The route, the packs and the walk mask are unchanged. `dress_slieve.gd` (on top 
 
 | What | From the references | How |
 | --- | --- | --- |
-| Rock faces | Mournes granite: big blocks split along joints, a few open cracks, seeps, lichen, snow only on the level tops | `moor_ground.gdshader`, worked out in three dimensions so a cliff never smears |
+| Rock faces | Mournes granite: big blocks split along joints, a few open cracks, seeps, lichen, snow only on the level tops | `moor_ground.gdshader`, blocks cut along the camera's own axes so no face squeezes them into strokes |
 | Tors and boulders | Rounded, stacked granite blocks standing out of the steep ground, snow laid from above | `slieve_kit.gd` `crag`, `boulder`; `moor_rock.gdshader` |
 | Ground | Matted dead grass, moss, bare peat, a gritty road with iced puddles in the ruts, snow lying in patches with a melted edge | `moor_ground.gdshader`; the mesh carries colour, wet, snow and tread |
 | Trees | Wind-bent birches with black-scarred bark and fine hanging twigs, rowans, open-crowned Scots pines | `broadleaf`, `pine`; `birch_bark`, `pine_spray` shaders |
@@ -131,6 +131,25 @@ High on the mountain the trodden line, and the ground a pack has paced on, is gr
 
 ![Before and after: goat path, way down, booley green, birch grove, toll gate](look_before_after.jpg)
 
+## Second look pass: rock in blocks, soft snow (2026-12-28, evening)
+
+QA and both Directors left notes on the last pass. The road, the packs and the walk mask are unchanged; the ground round three solid things is closed off and seven standing trees moved.
+
+| Note | What was wrong | Now |
+| --- | --- | --- |
+| Snow slopes look like folded cloth | Wind ripples were drawn as long lines, and the relief was read from the screen in 2-pixel steps | Broad soft swells and a dry grain, with the slope worked out from the ground itself |
+| Rock beside the goat path pulls into strokes | Blocks were cut along the world's axes; the camera sees that face nearly edge-on and squeezed them about three to one | Blocks are cut along the fixed camera's axes, so they look as wide as they are tall on every face; worn edges, and snow along the tops of the blocks that lean back |
+| The hero is hard to find on the shaded goat path | Grey on grey | A kerns' watch fire lights the head of the path behind him |
+| Birches stand in front of a fight | A birch stood on the camera's side of the grove's wolves, another by the north lip | Seven trees moved beside or behind; `test_no_tree_covers_a_pack` holds it |
+| He could stand inside the waypoint stone and the hut's wall (#236, #273) | The navmesh ran on under them | Closed; `test_no_ground_runs_on_inside_a_solid` holds it. The hut's collider is now as round as its wall |
+| The crag test checked nothing | Headless, Godot answers zeros for where a MultiMesh piece stands | It reads the buffer now |
+
+The road's flat dark marks are small lit stones now. The ground shader takes its random numbers from a 256 x 256 table (`moor_grain.res`) instead of working eight hashes out per read, as the Technical Director asked. **That is not a proven saving:** on the cloud's software renderer the ground alone takes the same time as before (383 against 388 ms at the goat path, 326 against 291 ms in the grove, where the road's stones are new). Only a real card can tell (#242).
+
+The hero was measured again at all 27 fights and 53 spots on the way, now at four facings each with the worst one kept (the tool of PR 307), his own light held out. All pass: the weakest is 8.6 L* at 410 m, by the col, against a limit of 8; the spot that measured 9.1 before (190 m) is 11.7.
+
+![Before and after: goat path, way down, birch grove, summit shoulder](blocks_before_after.jpg)
+
 ## Shared systems still missing (PLACEHOLDER)
 
 - Waypoint travel and saving, pack spawner, zone loading: issue #125 (World & Levels), same as every zone.
@@ -141,6 +160,6 @@ High on the mountain the trodden line, and the ground a pack has paced on, is gr
 - Mobs are capsule stand-ins and the hero is the placeholder capsule; the waypoint stone is the shared PLACEHOLDER (#125).
 - Tall grass does not slow anyone yet (#141, Gameplay).
 - 60 fps at 1080p on the minimum-spec PC is not measured (#141). The grass is the part to watch: about 40,000 tufts in the zone, culled per 40 m chunk.
-- Ravens do not move. The grass strokes on the open greens still read a little like brush marks close up.
+- Ravens do not move. The rock blocks are all of one family of sizes, so a wide wall can read as laid stone.
 - There is no far view: the fixed camera never shows the valley, the Gap or the sky that the concept packs are built on.
 - Trees do not fade when the hero walks behind them: the camera-side cutaway from PR 144 is not in this branch.

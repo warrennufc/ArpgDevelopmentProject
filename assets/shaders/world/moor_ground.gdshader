@@ -2,8 +2,11 @@ shader_type spatial;
 // Emberfall moor ground (World & Levels, Slieve Morne). Winter bog and mountain:
 // a matted thatch of dead grass with moss and bare peat in it, a gritty trodden
 // road, lying snow with a crisp melted edge, and jointed granite on the steep
-// faces. Everything is worked out per pixel from the world position (in three
-// dimensions on the rock, so a face never smears downhill).
+// faces. Everything is worked out per pixel from the world position.
+//
+// The rock's blocks are cut along the game camera's own axes, and run deep into the
+// screen. The camera never turns, so a block looks as wide as it is tall on every
+// face; cut along the world's axes, a face seen edge-on squeezed them into strokes.
 //
 // The mesh carries: COLOR.rgb the ground's own colour without snow, COLOR.a how
 // wet it is, UV2.x how much snow lies there (0 to 1), UV2.y how trodden it is.
@@ -21,53 +24,57 @@ uniform float rock_amount = 1.0;
 uniform vec3 snow_lit : source_color = vec3(0.8, 0.82, 0.86);
 uniform vec3 snow_deep : source_color = vec3(0.57, 0.62, 0.71);
 
+// Random numbers, 256 x 256 (dress_slieve.gd _grain): r for noise, g the same shifted
+// by GRAIN_STEP so that one read gives two layers, b and a two more. One read costs far
+// less than working eight hashes out, and this shader covers most of the screen.
+uniform sampler2D grain : filter_linear, repeat_enable, hint_default_white;
+
+const float GRAIN_SIZE = 256.0;
+const vec2 GRAIN_STEP = vec2(37.0, 17.0);
+// The game camera's right, up and away-from-the-screen (yaw 45, pitch 35.26).
+const vec3 CAM_RIGHT = vec3(0.70711, 0.0, -0.70711);
+const vec3 CAM_UP = vec3(-0.40825, 0.8165, -0.40825);
+const vec3 CAM_BACK = vec3(0.57735);
+
 varying vec3 v_world;
 varying vec3 v_nrm;
-
-float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-float hash3(vec3 p) {
-	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
-}
 
 float noise(vec2 x) {
 	vec2 i = floor(x);
 	vec2 f = fract(x);
 	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+	return textureLod(grain, (i + f + 0.5) / GRAIN_SIZE, 0.0).r;
 }
 
 float noise3(vec3 x) {
 	vec3 i = floor(x);
 	vec3 f = fract(x);
 	f = f * f * (3.0 - 2.0 * f);
-	float a = mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y);
-	float c = mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y);
-	return mix(a, c, f.z);
+	vec2 two = textureLod(grain, (i.xy + GRAIN_STEP * i.z + f.xy + 0.5) / GRAIN_SIZE, 0.0).rg;
+	return mix(two.x, two.y, f.z);
 }
 
 vec3 hash33(vec3 p) {
-	p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)));
-	return fract(sin(p) * 43758.5453);
+	return texelFetch(grain, ivec2(p.xy + GRAIN_STEP * p.z) & ivec2(255), 0).rba;
 }
 
 // Rock broken into blocks: which block this is (its number), and how far in from the
-// nearest joint it lies.
-vec4 blocks(vec3 x) {
+// nearest joint it lies. `from` is where in the block this is, from its middle.
+vec4 blocks(vec3 x, out vec3 from) {
 	vec3 base = floor(x - 0.5);
 	float near = 9.0;
 	float next = 9.0;
 	vec3 id = base;
 	for (int i = 0; i < 8; i++) {
 		vec3 c = base + vec3(float(i & 1), float((i >> 1) & 1), float(i >> 2));
-		vec3 q = abs(c + 0.5 + (hash33(c) - 0.5) * 0.62 - x);
+		vec3 to = x - (c + 0.5 + (hash33(c) - 0.5) * 0.62);
+		vec3 q = abs(to);
 		float d = max(q.x, max(q.y, q.z)) * 0.65 + dot(q, vec3(0.21));
 		if (d < near) {
 			next = near;
 			near = d;
 			id = c;
+			from = to;
 		} else {
 			next = min(next, d);
 		}
@@ -81,7 +88,7 @@ float fbm(vec2 p) {
 
 float comb(vec2 p, float turn) {
 	vec2 d = vec2(cos(turn), sin(turn));
-	return noise(vec2(dot(p, d), dot(p, vec2(-d.y, d.x))) * vec2(1.9, 9.0) + turn * 9.0);
+	return noise(vec2(dot(p, d), dot(p, vec2(-d.y, d.x))) * vec2(2.6, 10.0) + turn * 9.0);
 }
 
 // Dead grass combed flat: short strokes that lie one way here and another there. Each
@@ -90,14 +97,39 @@ float strokes(vec2 p) {
 	float a = noise(p * 0.8 + 40.0);
 	float c = noise(p * 0.9 + 8.0);
 	float m = mix(comb(p, 0.4), comb(p, 1.5), smoothstep(0.35, 0.65, a));
-	return mix(m, comb(p, 2.6), smoothstep(0.4, 0.7, c));
+	m = mix(m, comb(p, 2.6), smoothstep(0.4, 0.7, c));
+	return mix(m, noise(p * 7.0 + 21.0), 0.35);
+}
+
+// How high the ground stands in small: clods, and the soft swells of drifted snow.
+float swell(vec2 p, float snow) {
+	float clod = noise(p * 1.1 + 13.0) * 0.1 + noise(p * 2.7 + 5.0) * 0.05;
+	float drift = noise(p * 0.55 + 70.0) * 0.3 + noise(p * 1.5 + 33.0) * 0.07;
+	return mix(clod, drift, snow);
+}
+
+// Small stones trodden into the road: x how much of one is here, y how lit it is.
+vec2 pebbles(vec2 p) {
+	vec2 base = floor(p - 0.5);
+	vec2 best = vec2(0.0);
+	for (int i = 0; i < 4; i++) {
+		vec2 c = base + vec2(float(i & 1), float(i >> 1));
+		vec4 r = texelFetch(grain, ivec2(c) & ivec2(255), 0);
+		vec2 to = p - (c + 0.5 + (r.rb - 0.5) * 0.6);
+		to = vec2(to.x * r.a + to.y * (1.0 - r.a), to.y * r.a - to.x * (1.0 - r.a)) * vec2(1.0, 1.45);
+		float size = 0.08 + 0.36 * r.g * r.g * r.g;
+		float in_it = 1.0 - smoothstep(size * 0.72, size, length(to));
+		if (r.g > 0.35 && in_it > best.x) {
+			best = vec2(in_it, 0.5 + 0.5 * (to.x * 0.7 - to.y * 0.7) / size + (r.b - 0.5) * 0.4);
+		}
+	}
+	return best;
 }
 
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_nrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
-
 void fragment() {
 	vec2 p = v_world.xz;
 	float big = fbm(p * 0.33);
@@ -119,8 +151,8 @@ void fragment() {
 	turf *= 0.86 + 0.3 * big;
 	// The road: earth with grit and small stones pressed into it.
 	vec3 track = col * (0.8 + 0.34 * mid);
-	float stones = smoothstep(0.7, 0.82, noise(p * 6.5 + 3.0)) * smoothstep(0.35, 0.6, mid);
-	track = mix(track, grit * (0.45 + 1.3 * lum) * (0.75 + 0.5 * fine), stones * 0.7);
+	vec2 stone = pebbles(p * 4.2) * vec2(smoothstep(0.42, 0.62, mid * 0.6 + big * 0.4), 1.0);
+	track = mix(track, grit * (0.45 + 1.35 * lum) * (0.55 + 0.95 * stone.y), stone.x * 0.62);
 	track *= 0.9 + 0.2 * fine;
 	col = mix(turf, track, trodden);
 
@@ -142,27 +174,34 @@ void fragment() {
 		// Granite broken along its joints into big blocks, each split into smaller ones.
 		// Every block has its own lean, so the light picks them out; only the odd joint
 		// has opened into a dark crack.
-		vec3 q = v_world + (vec3(noise3(v_world * 0.5), noise3(v_world * 0.5 + 7.0), noise3(v_world * 0.5 + 15.0)) - 0.5) * 1.5;
-		q = vec3(q.x * 0.89 - q.z * 0.45, q.y + q.x * 0.2 - q.z * 0.12, q.x * 0.45 + q.z * 0.89);
-		vec4 large = blocks(q * vec3(0.3, 0.42, 0.36));
-		vec4 small = blocks(q * vec3(0.95, 1.35, 1.05) + large.xyz * 3.3);
+		vec3 warp = vec3(noise3(v_world * 0.5), noise3(v_world * 0.5 + 7.0), noise3(v_world * 0.5 + 15.0)) - 0.5;
+		vec3 q = vec3(dot(v_world, CAM_RIGHT), dot(v_world, CAM_UP), dot(v_world, CAM_BACK)) + warp * 0.65;
+		q.y += q.x * 0.16;
+		vec3 in_large;
+		vec3 in_small;
+		vec4 large = blocks(q * vec3(0.36, 0.52, 0.16), in_large);
+		vec4 small = blocks(q * vec3(1.0, 1.5, 0.4) + large.xyz * 3.3, in_small);
 		vec3 lean = hash33(large.xyz + 3.0) - 0.5;
 		vec3 chip = hash33(small.xyz + 11.0) - 0.5;
 		float skin = noise3(v_world * 4.0) * 0.6 + noise3(v_world * 9.0) * 0.4;
 		float open = smoothstep(0.45, 0.75, noise3(v_world * 0.45 + 60.0));
-		joint = (1.0 - smoothstep(0.0, 0.025 + 0.035 * open, large.w)) * (0.15 + 0.7 * open);
-		joint = max(joint, (1.0 - smoothstep(0.0, 0.06, small.w)) * (0.06 + 0.3 * open));
-		float tone = 0.5 + 0.55 * lean.x + 0.4 * chip.x + 0.6 * (skin - 0.5);
+		joint = (1.0 - smoothstep(0.0, 0.03 + 0.05 * open, large.w)) * (0.3 + 0.6 * open);
+		joint = max(joint, (1.0 - smoothstep(0.0, 0.07, small.w)) * (0.08 + 0.3 * open));
+		// A block is palest along its top edge and darkest under its foot.
+		float top = clamp(0.5 + in_large.y * 0.75 + in_small.y * 0.35, 0.0, 1.0);
+		float tone = 0.5 + 0.4 * lean.x + 0.3 * chip.x + 0.5 * (skin - 0.5) + 0.5 * (top - 0.5);
 		vec3 rock = mix(rock_dark, rock_light, clamp(tone, 0.0, 1.0));
-		rock = mix(rock, lichen * (0.6 + 0.6 * skin), smoothstep(0.58, 0.72, noise3(v_world * 1.4 + 9.0)) * 0.45);
-		rock = mix(rock, rock_dark * 0.5, joint * 0.55);
-		// Dark seeps running down from the ledges.
-		float seep = smoothstep(0.6, 0.8, noise(vec2((p.x + p.y) * 0.9, v_world.y * 0.12)));
-		rock *= 1.0 - seep * 0.3;
+		rock = mix(rock, lichen * (0.6 + 0.6 * skin), smoothstep(0.58, 0.72, noise3(v_world * 1.4 + 9.0)) * 0.4);
+		rock = mix(rock, rock_dark * 0.5, joint * 0.6);
 		col = mix(col, rock, face);
-		bump = lean * vec3(1.0, 0.9, 1.0) + chip * 0.7 + (skin - 0.5) * 0.35;
-		// Snow keeps to the blocks whose tops lie level.
-		ledge = clamp(0.5 - lean.y * 1.3 - chip.y * 0.8, 0.0, 1.0);
+		// Worn edges: near a joint the face turns away from the block's middle.
+		vec3 out_of = CAM_RIGHT * in_large.x + CAM_UP * in_large.y;
+		vec3 off = CAM_RIGHT * in_small.x + CAM_UP * in_small.y;
+		bump = out_of * (1.0 - smoothstep(0.0, 0.2, large.w)) * 1.05;
+		bump += off * (1.0 - smoothstep(0.0, 0.18, small.w)) * 0.5;
+		bump += lean * 0.8 + chip * 0.5 + (skin - 0.5) * 0.3;
+		// Snow lies along the tops of the blocks that lean back.
+		ledge = smoothstep(0.52, 0.85, top + (skin - 0.5) * 0.3 - lean.y * 0.35 - chip.y * 0.15);
 		wet *= 1.0 - face;
 		pool *= 1.0 - face;
 	}
@@ -174,15 +213,14 @@ void fragment() {
 	// Lying snow. The edge follows small hollows and the lie of the grass, so it
 	// breaks into patches and tongues; near the edge stalks stand through it.
 	float lie = UV2.x + (fbm(p * 0.7 + 90.0) - 0.5) * 0.75 + (noise(p * 2.6) - 0.5) * 0.16 + (mat - 0.5) * 0.07;
-	lie -= face * (0.3 + 0.75 * smoothstep(0.25, 0.5, steep)) - face * (ledge - 0.3) * 0.7;
+	lie -= face * (0.3 + 0.75 * smoothstep(0.25, 0.5, steep)) - face * ledge * 0.75;
 	lie -= joint * face * 0.3;
-	float snow = smoothstep(0.46, 0.55, lie);
+	float snow = smoothstep(0.475, 0.525, lie);
 	float depth = smoothstep(0.5, 0.95, lie);
-	// Wind-packed ripples across the south-west wind.
-	vec2 wind = vec2(0.7071, -0.7071);
-	float across = dot(p, wind) + (fbm(p * 0.6) - 0.5) * 2.4;
-	float ripple = noise(vec2(across * 3.1, dot(p, vec2(0.7071, 0.7071)) * 0.75));
-	vec3 white = mix(snow_deep, snow_lit, clamp(0.28 + 0.5 * ripple + 0.4 * (big - 0.35), 0.0, 1.0));
+	// Drifted, not combed: broad soft swells and a fine dry grain, with no lines in it.
+	float drift = noise(p * 0.55 + 70.0) * 0.7 + noise(p * 1.5 + 33.0) * 0.3;
+	float grains = noise(p * 13.0) * 0.5 + noise(p * 29.0 + 4.0) * 0.5;
+	vec3 white = mix(snow_deep, snow_lit, clamp(0.3 + 0.55 * drift + 0.3 * (big - 0.35) + 0.2 * (grains - 0.5), 0.0, 1.0));
 	white = mix(white * vec3(0.84, 0.83, 0.82), white, depth);
 	white = mix(white, col * 0.6 + vec3(0.2), trodden * 0.55);
 	white = mix(white, col, smoothstep(0.62, 0.82, mat) * (1.0 - smoothstep(0.1, 0.6, depth)) * 0.35);
@@ -193,21 +231,13 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = mix(mix(0.95, 0.6, wet), 0.3, pool);
 	SPECULAR = mix(0.2, 0.45, pool);
-	// Relief: height as a grey field, tilted into the normal by its screen slope.
-	float relief = mix(mid * 0.12, mid * 0.08, trodden) * (1.0 - pool);
-	relief = mix(relief, ripple * 0.12 + depth * 0.1, snow);
-	vec3 pos = v_world;
-	vec3 dx = dFdx(pos);
-	vec3 dy = dFdy(pos);
-	vec3 r1 = cross(dy, up);
-	vec3 r2 = cross(up, dx);
-	float det = dot(dx, r1);
-	vec3 grad = sign(det) * (dFdx(relief) * r1 + dFdy(relief) * r2) / max(abs(det), 1e-7);
-	grad = clamp(grad, vec3(-1.2), vec3(1.2));
-	// The slope is read two pixels at a time, so it steps along a hard edge: let it go
-	// flat at the rim of the water and of the snow.
-	grad *= (1.0 - face) * (1.0 - smoothstep(0.52, 0.62, wet)) * (1.0 - 3.6 * snow * (1.0 - snow));
-	vec3 n = normalize(up - grad * 0.8 + bump * face * (1.0 - snow * 0.7));
+	// Relief: how the small swells of the ground slope, read a hand's breadth apart.
+	const float APART = 0.16;
+	float here = swell(p, snow);
+	vec2 tilt = vec2(swell(p + vec2(APART, 0.0), snow), swell(p + vec2(0.0, APART), snow)) - here;
+	tilt *= (1.0 - face) * (1.0 - pool) / APART;
+	vec3 grad = vec3(tilt.x, 0.0, tilt.y);
+	vec3 n = normalize(up - grad * 0.9 + bump * face * (1.0 - snow * 0.7));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	AO = 1.0 - joint * face * 0.5 * (1.0 - snow);
 }

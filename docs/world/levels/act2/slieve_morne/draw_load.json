@@ -1,78 +1,78 @@
 {
-  "built_sha256": "fb9c46856e93b3d173b70132e800c51160e422f0da8009f97ecbbde2a7e2106a",
-  "layout_sha256": "a2d5934a558b207edd29f896b4c8498c04c3723bd39ff6f41d0b2c6024f1b834",
+  "built_sha256": "556e2f00266dcecb0b320bb6c8cc1084fd3613c751f519554cacb20b45bb55e2",
+  "layout_sha256": "5c7f7320b55d9287d2cd5dcbdfbc4308ddcb04587097b769afd9935caa75e487",
   "shots": {
     "beacon_knoll": {
-      "camera": 570018,
-      "draw_calls": 154,
+      "camera": 564858,
+      "draw_calls": 153,
       "shadows": 115914,
-      "triangles": 685932
+      "triangles": 680772
     },
     "birch_grove": {
-      "camera": 876417,
-      "draw_calls": 234,
-      "shadows": 153725,
-      "triangles": 1030142
+      "camera": 876191,
+      "draw_calls": 232,
+      "shadows": 155395,
+      "triangles": 1031586
     },
     "booley_green_waypoint": {
-      "camera": 1013504,
+      "camera": 1011638,
       "draw_calls": 180,
       "shadows": 128993,
-      "triangles": 1142497
+      "triangles": 1140631
     },
     "col_hags_east": {
-      "camera": 729345,
+      "camera": 736967,
       "draw_calls": 166,
       "shadows": 119402,
-      "triangles": 848747
+      "triangles": 856369
     },
     "col_hags_west": {
-      "camera": 847596,
+      "camera": 848206,
       "draw_calls": 195,
-      "shadows": 126248,
-      "triangles": 973844
+      "shadows": 126568,
+      "triangles": 974774
     },
     "cutting_road": {
-      "camera": 917628,
-      "draw_calls": 130,
+      "camera": 922194,
+      "draw_calls": 131,
       "shadows": 53416,
-      "triangles": 971044
+      "triangles": 975610
     },
     "entrance": {
-      "camera": 976413,
+      "camera": 977145,
       "draw_calls": 173,
       "shadows": 89760,
-      "triangles": 1066173
+      "triangles": 1066905
     },
     "erratic_field": {
-      "camera": 879165,
+      "camera": 879775,
       "draw_calls": 257,
-      "shadows": 205781,
-      "triangles": 1084946
+      "shadows": 207451,
+      "triangles": 1087226
     },
     "exit": {
-      "camera": 320712,
+      "camera": 321466,
       "draw_calls": 162,
       "shadows": 105958,
-      "triangles": 426670
+      "triangles": 427424
     },
     "goat_path": {
-      "camera": 446131,
-      "draw_calls": 196,
-      "shadows": 118661,
-      "triangles": 564792
+      "camera": 445699,
+      "draw_calls": 198,
+      "shadows": 120331,
+      "triangles": 566030
     },
     "moraine_neck": {
-      "camera": 983896,
-      "draw_calls": 250,
-      "shadows": 180222,
-      "triangles": 1164118
+      "camera": 979802,
+      "draw_calls": 249,
+      "shadows": 180542,
+      "triangles": 1160344
     },
     "north_lip": {
-      "camera": 475636,
+      "camera": 475298,
       "draw_calls": 155,
       "shadows": 107066,
-      "triangles": 582702
+      "triangles": 582364
     },
     "road_foot": {
       "camera": 978630,
@@ -81,34 +81,34 @@
       "triangles": 1057202
     },
     "summit_shoulder": {
-      "camera": 310268,
-      "draw_calls": 136,
-      "shadows": 76313,
-      "triangles": 386581
+      "camera": 311408,
+      "draw_calls": 141,
+      "shadows": 77983,
+      "triangles": 389391
     },
     "toll_gate": {
-      "camera": 458024,
+      "camera": 456966,
       "draw_calls": 165,
       "shadows": 118356,
-      "triangles": 576380
+      "triangles": 575322
     },
     "turf_cutting": {
-      "camera": 1016639,
+      "camera": 1015919,
       "draw_calls": 145,
       "shadows": 50022,
-      "triangles": 1066661
+      "triangles": 1065941
     },
     "watch_hut": {
-      "camera": 566344,
+      "camera": 561100,
       "draw_calls": 164,
       "shadows": 132220,
-      "triangles": 698564
+      "triangles": 693320
     },
     "way_down": {
-      "camera": 559856,
+      "camera": 556812,
       "draw_calls": 153,
       "shadows": 84936,
-      "triangles": 644792
+      "triangles": 641748
     }
   },
   "worst": "moraine_neck",
