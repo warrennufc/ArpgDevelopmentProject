@@ -34,12 +34,12 @@ Each class's basic attack for its Alpha weapon (Warrior two-handed axe, Ranger b
 - Damage type is Physical for all three Alpha basics (Fire for the staff waits for the Mage trees). Damage then goes through Armor and Dodge (#22).
 - Crit: base 5% chance, 150% damage, larger yellow number. Crit and secondary stats come from #7 and #18 later.
 - Each attack that lands at least one hit takes 0.25 s off every skill cooldown, once per attack however many targets it hits.
-- Knockback pushes the target directly away from the hero; it never pulls and never pushes through walls. A dead target is not knocked back; it plays its death reaction (#24).
+- Knockback pushes the target directly away from the hero; it never pulls and never pushes through walls. A dead target is not knocked back; it plays its death reaction (spec 0008), which may throw the picture of the body but moves nothing that collides.
 - **A wind-up holds its ground** (PROPOSED; built in PR #210). A hit on a normal mob during its attack wind-up still flashes, sounds and rocks it, but does not interrupt the attack and does not push the mob. Outside a wind-up, knockback works as above. Only Stagger, Stun, Freeze, death or a Warrior's Leap landing (spec 0006) stops an attack. Without this rule a hero who stands still and holds attack is never hit by one or three chasers, because every swing breaks every wind-up; M decided on 2026-12-26 that standing still must be punished.
 
 **Projectiles.** Fly straight and level at chest height (1.2 m) from the weapon socket toward the aim point, continuing past it to max range. An arrow stops on the first enemy it touches and disappears at max range. A staff bolt bursts on the first enemy or at max range; the burst hits every enemy in its radius, and the struck enemy takes only the full hit, not both.
 
-**Player hit.** When a mob hits the hero: red screen-edge flash for 0.15 s, the hero flinches, no damage number.
+**Player hit.** When a mob hits the hero: red screen-edge flash for 0.15 s, the hero flinches, no damage number. Spec 0008 rule 7 has the full table: small, big, dodged, blocked and absorbed hits, and at most three flashes in any second.
 
 ## Numbers
 
@@ -61,7 +61,7 @@ Values live in one `AttackData` resource per attack in `data/skills/`, which is 
 | Weight | Heavy | Medium | Medium | Picks the #24 feedback row |
 | Knockback | 1.0 m | 0.5 m | 0.5 m (burst 0.2 m) | Over 0.12 s, eased out; crit ×1.5 |
 | Camera kick | 4 px | none | none | Heavy only |
-| Hit flash | 60 ms white | 60 ms white | 60 ms white | Plus squash |
+| Hit flash | 60 ms white, 0.45 | 60 ms white, 0.28 | 60 ms white, 0.28 | Strength by weight (spec 0008). Plus squash |
 | Windup sound | heavy swing | bow draw | staff hum (new; release plays fire launch) | Bow draw and staff hum start with the windup. The axe whoosh starts as the blade enters its fastest arc, at least 50 ms before contact. All of them stop when a dodge cancels the windup |
 | Impact sound | axe hit | arrow hit | bolt hit | Transient, body and tail layers, 3 variants each |
 
@@ -74,7 +74,7 @@ Why these numbers: range does not enter DPS, so cutting the axe from 3.0 m to 2.
 | 80 | 5 hits: 4 × 0.85 + 0.40 = **3.80 s** | 7 hits: 6 × 0.65 + 0.35 = **4.25 s** | 7 hits: 6 × 0.70 + 0.32 = **4.52 s** |
 | 100 | 6 hits: 5 × 0.85 + 0.40 = **4.65 s** | 8 hits: 7 × 0.65 + 0.35 = **4.90 s** | 9 hits: 8 × 0.70 + 0.32 = **5.92 s** |
 
-Exact particle counts, flash curves and death reactions are in the hit feedback table (#24); this spec only picks the row.
+Particle counts, flash strengths and death reactions are in the hit feedback table ([spec 0008](0008-hit-feedback-and-deaths.md), `data/combat/hit_feedback.json`); this spec only picks the row. The table is also the home of knockback and camera kick by weight; the two rows above repeat it.
 
 ## Out of scope
 

@@ -10,7 +10,8 @@ extends Node3D
 ## L*, 0 black to 100 white, even steps for the eye), just inside and just outside.
 ##
 ## Per pack: mobs and ground (median L* inside and outside the outlines), step (ground
-## less mobs) and shown (the share of the outline where the two differ by SEEN or more).
+## less mobs), shown (the share of the outline where the two differ by SEEN or more) and
+## colour (how far apart they are in CIELAB, lightness and hue together).
 ##
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . \
 ##       --rendering-driver vulkan --resolution 960x540 \
@@ -23,8 +24,11 @@ extends Node3D
 ## With --hero among the arguments it measures the player's own character instead (the
 ## real model, alone, standing where each pack stands): "Can I find myself?" (#214).
 ## The hero may be darker or lighter than the ground, so read step without its sign.
+## His own light (#227) is kept out: these numbers are for the ground.
 ## He is also measured on the way itself, every WAY_STEP metres from the entrance to the
 ## exit, and before every keeper who is open for trade: a town has no packs to stand at.
+## His own light (hero_light.gd) is held off, so the number is the ground's work alone;
+## add --lit to let it look, settle and stay on, as in play.
 
 const HERO := preload("res://scenes/player/player.tscn")
 const CAMERA_SCRIPT := preload("res://scripts/camera/isometric_camera.gd")
@@ -44,6 +48,8 @@ const OUTSIDE := 6
 const POSE := 30
 ## How far a foot reaches down the picture from the hero's own position, in pixels.
 const TOES := 8
+## Drawn frames for his own light to look at the picture and switch.
+const LIGHT_LOOKS := 16
 ## The lightness step taken as plain to see on the move. PROPOSED, for Art and Design.
 const SEEN := 6.0
 const AROUND: Array[Vector2i] = [
@@ -59,6 +65,8 @@ var _mobs: Array[MeshInstance3D] = []
 ## What each of them wears itself, if anything.
 var _own := {}
 var _hero: Node3D
+var _light: HeroLight
+var _lit := false
 var _flat := StandardMaterial3D.new()
 
 
@@ -67,6 +75,9 @@ func _ready() -> void:
 	var hero := args.has("--hero")
 	if hero:
 		args.remove_at(args.find("--hero"))
+	_lit = args.has("--lit")
+	if _lit:
+		args.remove_at(args.find("--lit"))
 	if args.size() < 2:
 		push_error("usage: -- <zone.tscn> <out.json> [pack,pack] [--hero]")
 		get_tree().quit(1)
@@ -120,6 +131,7 @@ func _run(args: PackedStringArray, hero: bool) -> void:
 	}
 	if hero:
 		report["way"] = _pick(found, way)
+		report["own_light"] = _lit
 	var f := FileAccess.open(args[1], FileAccess.WRITE)
 	f.store_string(JSON.stringify(report, "  ") + "\n")
 	f.close()
@@ -181,7 +193,15 @@ func _add_mobs() -> void:
 func _add_hero() -> void:
 	_hero = HERO.instantiate()
 	add_child(_hero)
+	_light = _hero.model.light
+	_light.set_process(false)
 	_hero.global_position = (_zone.get_node("Markers/PlayerSpawn") as Node3D).global_position
+	# Measured without the light he carries (hero_light.gd): the ground must do it alone.
+	for n in _hero.find_children("*", "Node", true, false):
+		if n is HeroLight:
+			(n as HeroLight).blind_strength = 0.0
+			(n as HeroLight).snap()
+			n.process_mode = Node.PROCESS_MODE_DISABLED
 	for i in range(POSE):
 		await get_tree().physics_frame
 	for n in _hero.find_children("*", "MeshInstance3D", true, false):
@@ -201,6 +221,12 @@ func _stand_hero(at: Vector3) -> void:
 		await get_tree().physics_frame
 	RenderingServer.render_loop_enabled = true
 	Engine.time_scale = 0.0
+	_wear(null)  # or his light would judge the blue of the last look
+	_light.snap()
+	for i in range(LIGHT_LOOKS if _lit else 0):
+		# One look a drawn frame, eased over half a second each time, as in play.
+		await RenderingServer.frame_post_draw
+		_light._process(HeroLight.LOOK_EVERY)
 
 
 ## The nearest ground the hero can stand on: an ambusher waits out in the water.
@@ -236,6 +262,8 @@ func _measure(at: Vector3) -> Dictionary:
 			mob[i] = 1
 	var inner: Array[float] = []
 	var outer: Array[float] = []
+	var inner_at := PackedInt32Array()
+	var outer_at := PackedInt32Array()
 	var shown := 0
 	for y in range(OUTSIDE, SIZE.y - OUTSIDE):
 		for x in range(OUTSIDE, SIZE.x - OUTSIDE):
@@ -251,9 +279,11 @@ func _measure(at: Vector3) -> Dictionary:
 				var ground := _lightness(drawn, i + step * OUTSIDE)
 				inner.append(body)
 				outer.append(ground)
+				inner_at.append(i - step * INSIDE)
+				outer_at.append(i + step * OUTSIDE)
 				shown += 1 if absf(ground - body) >= SEEN else 0
 	if inner.is_empty():
-		return {"mobs": 0.0, "ground": 0.0, "step": 0.0, "shown": 0.0}
+		return {"mobs": 0.0, "ground": 0.0, "step": 0.0, "shown": 0.0, "colour": 0.0}
 	inner.sort()
 	outer.sort()
 	var dark := inner[inner.size() / 2]
@@ -262,13 +292,19 @@ func _measure(at: Vector3) -> Dictionary:
 		"mobs": snappedf(dark, 0.1),
 		"ground": snappedf(light, 0.1),
 		"step": snappedf(light - dark, 0.1),
-		"shown": snappedf(float(shown) / inner.size(), 0.01)
+		"shown": snappedf(float(shown) / inner.size(), 0.01),
+		"colour": snappedf(_lab(drawn, inner_at).distance_to(_lab(drawn, outer_at)), 0.1)
 	}
 
 
-func _look(over: Material, frames: int) -> PackedByteArray:
+## Paints the bodies flat, or gives them their own colours back.
+func _wear(over: Material) -> void:
 	for m in _mobs:
 		m.material_override = over if over else _own.get(m)
+
+
+func _look(over: Material, frames: int) -> PackedByteArray:
+	_wear(over)
 	for i in range(frames):
 		await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
@@ -276,6 +312,30 @@ func _look(over: Material, frames: int) -> PackedByteArray:
 	if img.get_size() != SIZE:
 		img.resize(SIZE.x, SIZE.y, Image.INTERPOLATE_BILINEAR)
 	return img.get_data()
+
+
+## The median CIELAB colour of some pixels: how far apart two of these are says whether
+## hue tells them apart where lightness alone does not (Design's rule for the way, #214).
+func _lab(rgb: PackedByteArray, pixels: PackedInt32Array) -> Vector3:
+	var axes := [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
+	for i in pixels:
+		var c := Color8(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]).srgb_to_linear()
+		var x := _cube(c.r * 0.4339 + c.g * 0.3762 + c.b * 0.1899)
+		var y := _cube(c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722)
+		var z := _cube(c.r * 0.0178 + c.g * 0.1095 + c.b * 0.8727)
+		axes[0].append(116.0 * y - 16.0)
+		axes[1].append(500.0 * (x - y))
+		axes[2].append(200.0 * (y - z))
+	var out := Vector3.ZERO
+	for k in range(3):
+		var axis: PackedFloat32Array = axes[k]
+		axis.sort()
+		out[k] = axis[axis.size() / 2]
+	return out
+
+
+func _cube(t: float) -> float:
+	return pow(t, 1.0 / 3.0) if t > 0.008856 else 7.787 * t + 16.0 / 116.0
 
 
 ## CIE L* of one sRGB pixel.

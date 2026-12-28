@@ -1,27 +1,20 @@
-extends "res://tools/world/levels/city_landmarks.gd"
+extends "res://tools/world/levels/hospice_yard.gd"
 ## The pilgrims' camp in the Hospice of the Last Lantern (World & Levels tool, not
 ## shipped): tents, lanterns, candles, hearths, the garth, and the pitches of the
 ## people who serve the town. hospice_buildings.gd extends this with the hospice's
 ## own buildings and gates. Concept pack:
 ## docs/art/inspiration/2026-12-25-act4-hospice-last-lantern. Original work.
 
+const CANVAS_WORK := preload("res://tools/world/levels/hospice_canvas.gd")
+const STONEWORK := preload("res://tools/world/levels/hospice_stone.gd")
 const ASHLAR := Color(0.52, 0.49, 0.43, 1.0)
 const LIMED := Color(0.6, 0.56, 0.47, 0.5)
 const SLATE := Color(0.13, 0.135, 0.155, 0.12)
 const CANVAS := Color(0.27, 0.23, 0.17, 0.0)
 const PANE := Color(1.0, 0.52, 0.19, 0.0)
 const PANE_HOT := Color(1.0, 0.72, 0.38, 0.0)
-const TALLOW := Color(0.62, 0.57, 0.45, 0.0)
 const BRASS := Color(0.45, 0.33, 0.13, 0.0)
-const CLAY := Color(0.36, 0.22, 0.14, 0.0)
-const STRAW := Color(0.42, 0.35, 0.19, 0.0)
 const HERB := Color(0.19, 0.2, 0.12, 0.0)
-const CLOTHS := [
-	Color(0.36, 0.31, 0.23, 0.0),
-	Color(0.26, 0.21, 0.15, 0.0),
-	Color(0.23, 0.12, 0.07, 0.0),
-	Color(0.17, 0.18, 0.19, 0.0)
-]
 
 
 func _candle(at: Vector3) -> void:
@@ -87,15 +80,17 @@ func _lantern_post() -> void:
 
 func _bundle(at: Vector3) -> void:
 	var col: Color = CLOTHS[rng.randi() % 4]
-	if rng.randf() < 0.6:
-		KIT.rubble(st, at + Vector3(0, 0.17, 0), Vector3(0.24, 0.2, 0.22), col, rng)
-		KIT.rubble(st, at + Vector3(0.02, 0.38, 0), Vector3(0.08, 0.08, 0.08), col * 0.8, rng)
+	if rng.randf() < 0.6:  # a sack, tied at the neck and slumped to one side
+		var soft := _soft(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), at))
+		sack(soft, rng.randf_range(0.17, 0.23), col * 1.15)
 	else:
 		var roll := Transform3D(
 			Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, PI * 0.5),
 			at + Vector3(0, 0.13, 0)
 		)
-		KIT.prism(st, roll, Vector3(0, -0.35, 0), 0.14, 0.14, 0.7, 8, col, col * 0.7)
+		KIT.prism(st, roll, Vector3(0, -0.35, 0), 0.14, 0.14, 0.7, 10, col, col * 0.7)
+		for y: float in [-0.2, 0.16]:  # tied with cord
+			KIT.prism(st, roll, Vector3(0, y, 0), 0.146, 0.146, 0.035, 10, STRAW, STRAW)
 
 
 ## Straw pallet with a blanket thrown back.
@@ -106,62 +101,18 @@ func _pallet(at: Vector3, yaw: float) -> void:
 	KIT.rubble(st, xf * Vector3(0, 0.2, -0.75), Vector3(0.28, 0.09, 0.16), LINEN, rng)
 
 
-## A ridge tent of old sailcloth on a pole frame, one flap thrown back.
-func _tent(yaw: float, col: Color, patch: Color) -> void:
+## A tent of old sailcloth (hospice_canvas.gd), with a traveller's bundles before it.
+func _tent(yaw: float, col: Color, patch: Color, round_one: bool) -> void:
 	var xf := Transform3D(Basis(Vector3.UP, yaw), gp(0, 0))
-	var h := 1.95
-	var w := 1.35
-	var l := 1.7
-	for s in [-1.0, 1.0]:
-		var out: Vector3 = xf.basis * Vector3(s, 0.7, 0)
-		var a := xf * Vector3(s * w, 0.0, l)
-		var c := xf * Vector3(s * w, 0.0, -l)
-		var r0 := xf * Vector3(0, h, l)
-		var r1 := xf * Vector3(0, h, -l)
-		_sag(a, c, r1, r0, col, out, 0.13)
-		# A sewn patch, and pegs with their ropes.
-		var u := rng.randf_range(0.15, 0.55)
-		var lift := out.normalized() * 0.02
-		var p0 := a.lerp(c, u).lerp(r0.lerp(r1, u), 0.25) + lift
-		var p1 := a.lerp(c, u + 0.25).lerp(r0.lerp(r1, u + 0.25), 0.25) + lift
-		var p2 := a.lerp(c, u + 0.25).lerp(r0.lerp(r1, u + 0.25), 0.62) + lift
-		var p3 := a.lerp(c, u).lerp(r0.lerp(r1, u), 0.6) + lift
-		KIT.quad(st, p0, p1, p2, p3, patch, out)
-		for e in [-l, l]:
-			KIT.beam(
-				st, xf * Vector3(s * w, 0.02, e), xf * Vector3(-s * 0.18, h + 0.3, e), 0.08, TIMBER
-			)
-			KIT.beam(
-				st,
-				xf * Vector3(0, h, e),
-				xf * Vector3(s * 0.7, 0, e + signf(e) * 1.3),
-				0.025,
-				STRAW
-			)
-		# Front flap folded out.
-		_cloth(
-			xf * Vector3(s * w, 0, l),
-			xf * Vector3(s * 0.75, 0, l + 0.7),
-			xf * Vector3(s * 0.12, h * 0.86, l + 0.12),
-			xf * Vector3(0, h, l),
-			col * 0.9,
-			xf.basis * Vector3(0, 0.2, 1)
-		)
-	KIT.beam(
-		st, xf * Vector3(0, h + 0.04, -l - 0.2), xf * Vector3(0, h + 0.04, l + 0.2), 0.08, TIMBER
-	)
-	_cloth(
-		xf * Vector3(-w, 0, -l),
-		xf * Vector3(w, 0, -l),
-		xf * Vector3(0, h, -l),
-		xf * Vector3(0, h, -l),
-		col * 0.8,
-		xf.basis * Vector3(0, 0, -1)
-	)
-	KIT.box(st, xf, Vector3(0, 0.06, -0.2), Vector3(1.5, 0.1, 2.4), STRAW * 0.8)
-	KIT.box(st, xf, Vector3(0.3, 0.15, -0.3), Vector3(0.7, 0.1, 1.5), patch)
+	if round_one:
+		CANVAS_WORK.pavilion(st, xf, col, patch, rng)
+	else:
+		CANVAS_WORK.ridge(st, xf, col, patch, rng)
 	for k in range(3):
-		_bundle(xf * Vector3(rng.randf_range(-1.9, 1.9), 0.0, l + rng.randf_range(0.5, 1.3)))
+		var side := -1.0 if k == 0 else 1.0
+		_bundle(
+			xf * Vector3(side * rng.randf_range(0.9, 1.6), 0.0, 1.7 + rng.randf_range(0.5, 1.2))
+		)
 
 
 func _hearth(r: float) -> void:
@@ -191,17 +142,33 @@ func _hearth(r: float) -> void:
 
 ## A line of prayer rags, sagging from the Lantern to a post across the court.
 func _rag_line(from: Vector3, to: Vector3) -> void:
-	var cloth := [LINEN, CLOTHS[2], LINEN, Color(0.42, 0.11, 0.08, 0.0), CLOTHS[1]]
+	var cloth := [LINEN * 0.75, CLOTHS[2], CLOTHS[0], Color(0.27, 0.085, 0.06, 0.0), CLOTHS[1]]
 	var prev := from
-	for k in range(1, 29):
-		var t := k / 28.0
+	var gap := 0
+	for k in range(1, 57):
+		var t := k / 56.0
 		var p := from.lerp(to, t) - Vector3(0, 1.1 * sin(PI * t), 0)
 		KIT.beam(st, prev, p, 0.02, STRAW)
-		if k % 2 == 0 and k < 27:
-			var w := (p - prev) * rng.randf_range(0.55, 0.85)
-			var drop := Vector3(rng.randf_range(-0.08, 0.02), -rng.randf_range(0.45, 0.85), 0.05)
+		gap -= 1
+		if gap < 1 and k < 54:
+			gap = rng.randi_range(1, 5)  # each tied where someone stood, not at even steps
+			var along := (p - prev).normalized() * rng.randf_range(0.07, 0.17)
 			var col: Color = cloth[rng.randi() % 5]
-			_cloth(p, p + w, p + w * 0.85 + drop, p + drop * 0.85, col, Vector3(0.7, 0.2, 0.7))
+			var drop := Vector3(rng.randf_range(-0.06, 0.06), -rng.randf_range(0.2, 0.55), 0.04)
+			var knot := p - Vector3(0, 0.07, 0)
+			var out := Vector3(0.7, 0.2, 0.7)
+			# Gathered at the knot, two folds of different tone, a torn slanting end.
+			_cloth(p, p + along * 0.5, knot + along * 0.7, knot, col, out)
+			_cloth(knot, knot + along * 0.5, knot + along * 0.7 + drop, knot + drop * 0.8, col, out)
+			var fold := col * 0.78
+			_cloth(
+				knot + along * 0.5,
+				knot + along,
+				knot + along * 1.5 + drop * 0.7,
+				knot + along * 0.7 + drop,
+				fold,
+				out
+			)
 		prev = p
 
 
@@ -419,11 +386,11 @@ func _lm_rag_tree() -> void:
 					rng.randf_range(-1, 1.3), rng.randf_range(0.1, 0.9), rng.randf_range(-1, 1)
 				)
 				next.append([to, dir * 0.6 + spread, float(tip[2]) * 0.72, float(tip[3]) * 0.55])
-			if level > 1 and rng.randf() < 0.7:
+			if level > 1 and rng.randf() < 0.35:
 				var col: Color = [LINEN * 0.7, CLOTHS[2], CLOTHS[0], Color(0.22, 0.06, 0.04, 0.0)][
 					rng.randi() % 4
 				]
-				var side := Vector3(0.16, 0, -0.1)
+				var side := Vector3(0.07, 0, -0.05)
 				var drop := Vector3(0.05, -rng.randf_range(0.35, 0.7), 0.05)
 				_cloth(to, to + side, to + side + drop, to + drop, col, Vector3(0.7, 0, 0.7))
 		tips = next

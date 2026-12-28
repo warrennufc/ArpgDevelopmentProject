@@ -107,6 +107,55 @@ func test_everything_is_a_short_walk_from_the_waypoint() -> void:
 	zone.free()
 
 
+func test_paths_go_round_everything_solid() -> void:
+	## A tent, table or person that stops the hero needs a hole in the navmesh, or
+	## click to move walks him into it and leaves him there.
+	var zone := _load_zone()
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	var map: RID = await _ready_nav(zone, spawn)
+	var solid := 0
+	for holder in ["Props", "Folk"]:
+		for n in zone.get_node(holder).find_children("*", "CollisionShape3D", true, false):
+			var c := n as CollisionShape3D
+			var round_one := c.shape as CylinderShape3D
+			if round_one == null:
+				continue
+			solid += 1
+			var at := c.global_position
+			var near := NavigationServer3D.map_get_closest_point(map, at)
+			var gap := Vector2(near.x - at.x, near.z - at.z).length()
+			assert_true(
+				gap > round_one.radius - 0.15,
+				(
+					"paths come %.1f m from the middle of %s, which is %.1f m wide"
+					% [gap, c.get_parent().name, round_one.radius]
+				)
+			)
+	assert_true(solid > 45, "the town has solid things in it, got %d" % solid)
+	zone.free()
+
+
+func test_the_people_have_bodies() -> void:
+	## Not cones: a neck narrower than the head and the shoulders, at the height the
+	## pose gives, and a cheap copy that casts the shadow.
+	var tall := {"stand": 1.45, "kneel": 0.95, "sit": 0.9}
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	var zone := _load_zone()
+	for f in layout["town"]["folk"]:
+		var body := zone.get_node("Folk/%s/Mesh" % f["id"]) as MeshInstance3D
+		var box := body.mesh.get_aabb()
+		var least: float = tall[f["pose"]]
+		assert_true(box.position.y + box.size.y > least, "%s is too short" % f["id"])
+		assert_true(absf(box.position.y) < 0.06, "%s stands on the ground" % f["id"])
+		assert_eq(body.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		var shade := zone.get_node("Folk/%s/Shadow" % f["id"]) as MeshInstance3D
+		var full := body.mesh.get_faces().size() / 3
+		var plain := shade.mesh.get_faces().size() / 3
+		assert_true(full > 1500 and full < 4500, "%s has %d triangles" % [f["id"], full])
+		assert_true(plain < full * 0.45, "%s casts with %d triangles" % [f["id"], plain])
+	zone.free()
+
+
 func test_nothing_hides_the_people() -> void:
 	## Rays from the waypoint, the way out and each service toward the game camera
 	## must not meet a wall, roof or tent.

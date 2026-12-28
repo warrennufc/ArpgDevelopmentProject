@@ -11,7 +11,7 @@ const THORN := Color(0.52, 0.3, 1.0)
 ## Kinds of source that light the ground: why, energy, reach, shadow, halo size.
 const LAMPS := {
 	"lantern": ["horn lantern", 2.3, 8.5, false, 3.4],
-	"gate_lantern": ["lantern under the gate's vault", 2.6, 8.5, true, 3.0],
+	"gate_lantern": ["lantern under the gate's vault", 1.6, 8.5, true, 3.0],
 	"window": ["candlelight through a leaded window", 1.25, 4.6, false, 2.0],
 	"hall": ["hearth light through an open door", 2.4, 7.0, true, 2.6],
 	"loop": ["watcher's lamp behind a loop", 0.0, 0.0, false, 1.4],

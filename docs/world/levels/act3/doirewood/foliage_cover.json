@@ -1,7 +1,7 @@
 {
  "_doc": "Tall-foliage cover of the game camera view per sample, cutaway on/off. Written by tools/world/levels/foliage_cover.gd; limits PROPOSED.",
  "zone": "act3_doirewood",
- "layout_sha256": "eafe01927672cb8f2a8526197ec55120d5a543e24a0d8fab93d22af7ac3c921c",
+ "layout_sha256": "c1cff4a51fd5eff73165960601cfd43471deb7314e0cc11db5554403b1ad4948",
  "limits": {
   "fight": 0.15,
   "bottom_third": 0.5,
@@ -10,20 +10,20 @@
  "worst": {
   "fight": 0.084,
   "bottom_third": 0.45,
-  "frame": 0.349
+  "frame": 0.348
  },
  "samples": [
   {
    "name": "Entrance",
    "kind": "marker",
    "on": {
-    "frame": 0.22,
+    "frame": 0.221,
     "bottom_third": 0.223,
     "fight": 0.007
    },
    "off": {
-    "frame": 0.285,
-    "bottom_third": 0.343,
+    "frame": 0.284,
+    "bottom_third": 0.344,
     "fight": 0.114
    }
   },
@@ -31,7 +31,7 @@
    "name": "PlayerSpawn",
    "kind": "marker",
    "on": {
-    "frame": 0.191,
+    "frame": 0.192,
     "bottom_third": 0.212,
     "fight": 0.006
    },
@@ -45,14 +45,14 @@
    "name": "Waypoint",
    "kind": "marker",
    "on": {
-    "frame": 0.245,
-    "bottom_third": 0.375,
+    "frame": 0.246,
+    "bottom_third": 0.376,
     "fight": 0.064
    },
    "off": {
     "frame": 0.365,
     "bottom_third": 0.502,
-    "fight": 0.281
+    "fight": 0.282
    }
   },
   {
@@ -65,8 +65,8 @@
    },
    "off": {
     "frame": 0.327,
-    "bottom_third": 0.448,
-    "fight": 0.307
+    "bottom_third": 0.447,
+    "fight": 0.306
    }
   },
   {
@@ -79,7 +79,7 @@
    },
    "off": {
     "frame": 0.259,
-    "bottom_third": 0.299,
+    "bottom_third": 0.298,
     "fight": 0.039
    }
   },
@@ -93,7 +93,7 @@
    },
    "off": {
     "frame": 0.434,
-    "bottom_third": 0.525,
+    "bottom_third": 0.524,
     "fight": 0.206
    }
   },
@@ -106,8 +106,8 @@
     "fight": 0.0
    },
    "off": {
-    "frame": 0.14,
-    "bottom_third": 0.025,
+    "frame": 0.139,
+    "bottom_third": 0.024,
     "fight": 0.0
    }
   },
@@ -116,12 +116,12 @@
    "kind": "pack",
    "on": {
     "frame": 0.187,
-    "bottom_third": 0.356,
+    "bottom_third": 0.357,
     "fight": 0.041
    },
    "off": {
     "frame": 0.262,
-    "bottom_third": 0.444,
+    "bottom_third": 0.445,
     "fight": 0.182
    }
   },
@@ -130,7 +130,7 @@
    "kind": "pack",
    "on": {
     "frame": 0.177,
-    "bottom_third": 0.212,
+    "bottom_third": 0.213,
     "fight": 0.017
    },
    "off": {
@@ -158,13 +158,13 @@
    "kind": "pack",
    "on": {
     "frame": 0.235,
-    "bottom_third": 0.27,
+    "bottom_third": 0.269,
     "fight": 0.013
    },
    "off": {
     "frame": 0.331,
     "bottom_third": 0.32,
-    "fight": 0.128
+    "fight": 0.127
    }
   },
   {
@@ -173,11 +173,11 @@
    "on": {
     "frame": 0.185,
     "bottom_third": 0.301,
-    "fight": 0.01
+    "fight": 0.011
    },
    "off": {
     "frame": 0.271,
-    "bottom_third": 0.467,
+    "bottom_third": 0.466,
     "fight": 0.172
    }
   },
@@ -186,12 +186,12 @@
    "kind": "pack",
    "on": {
     "frame": 0.206,
-    "bottom_third": 0.233,
+    "bottom_third": 0.234,
     "fight": 0.039
    },
    "off": {
     "frame": 0.269,
-    "bottom_third": 0.29,
+    "bottom_third": 0.291,
     "fight": 0.144
    }
   },
@@ -204,7 +204,7 @@
     "fight": 0.044
    },
    "off": {
-    "frame": 0.3,
+    "frame": 0.299,
     "bottom_third": 0.554,
     "fight": 0.124
    }
@@ -242,13 +242,13 @@
    "kind": "pack",
    "on": {
     "frame": 0.167,
-    "bottom_third": 0.304,
+    "bottom_third": 0.303,
     "fight": 0.052
    },
    "off": {
-    "frame": 0.254,
+    "frame": 0.253,
     "bottom_third": 0.466,
-    "fight": 0.192
+    "fight": 0.191
    }
   },
   {
@@ -270,12 +270,12 @@
    "kind": "pack",
    "on": {
     "frame": 0.196,
-    "bottom_third": 0.348,
+    "bottom_third": 0.349,
     "fight": 0.02
    },
    "off": {
     "frame": 0.248,
-    "bottom_third": 0.408,
+    "bottom_third": 0.409,
     "fight": 0.068
    }
   },
@@ -290,7 +290,7 @@
    "off": {
     "frame": 0.263,
     "bottom_third": 0.121,
-    "fight": 0.146
+    "fight": 0.148
    }
   },
   {
@@ -298,7 +298,7 @@
    "kind": "pack",
    "on": {
     "frame": 0.139,
-    "bottom_third": 0.25,
+    "bottom_third": 0.251,
     "fight": 0.0
    },
    "off": {
@@ -312,13 +312,13 @@
    "kind": "pack",
    "on": {
     "frame": 0.202,
-    "bottom_third": 0.392,
+    "bottom_third": 0.391,
     "fight": 0.064
    },
    "off": {
-    "frame": 0.326,
+    "frame": 0.327,
     "bottom_third": 0.536,
-    "fight": 0.33
+    "fight": 0.332
    }
   },
   {
@@ -331,8 +331,8 @@
    },
    "off": {
     "frame": 0.411,
-    "bottom_third": 0.47,
-    "fight": 0.249
+    "bottom_third": 0.471,
+    "fight": 0.25
    }
   },
   {
@@ -340,13 +340,13 @@
    "kind": "pack",
    "on": {
     "frame": 0.261,
-    "bottom_third": 0.381,
+    "bottom_third": 0.382,
     "fight": 0.033
    },
    "off": {
     "frame": 0.381,
     "bottom_third": 0.544,
-    "fight": 0.241
+    "fight": 0.24
    }
   },
   {
@@ -359,7 +359,7 @@
    },
    "off": {
     "frame": 0.253,
-    "bottom_third": 0.31,
+    "bottom_third": 0.309,
     "fight": 0.107
    }
   },
@@ -368,13 +368,13 @@
    "kind": "route",
    "on": {
     "frame": 0.203,
-    "bottom_third": 0.184,
-    "fight": 0.03
+    "bottom_third": 0.183,
+    "fight": 0.031
    },
    "off": {
     "frame": 0.253,
-    "bottom_third": 0.197,
-    "fight": 0.101
+    "bottom_third": 0.196,
+    "fight": 0.102
    }
   },
   {
@@ -382,12 +382,12 @@
    "kind": "route",
    "on": {
     "frame": 0.225,
-    "bottom_third": 0.246,
+    "bottom_third": 0.245,
     "fight": 0.009
    },
    "off": {
-    "frame": 0.249,
-    "bottom_third": 0.283,
+    "frame": 0.248,
+    "bottom_third": 0.281,
     "fight": 0.02
    }
   },
@@ -396,11 +396,11 @@
    "kind": "route",
    "on": {
     "frame": 0.229,
-    "bottom_third": 0.264,
+    "bottom_third": 0.265,
     "fight": 0.003
    },
    "off": {
-    "frame": 0.252,
+    "frame": 0.251,
     "bottom_third": 0.302,
     "fight": 0.016
    }
@@ -415,7 +415,7 @@
    },
    "off": {
     "frame": 0.357,
-    "bottom_third": 0.497,
+    "bottom_third": 0.496,
     "fight": 0.11
    }
   },
@@ -423,7 +423,7 @@
    "name": "hollow_way@60,130",
    "kind": "route",
    "on": {
-    "frame": 0.349,
+    "frame": 0.348,
     "bottom_third": 0.364,
     "fight": 0.068
    },
@@ -439,11 +439,11 @@
    "on": {
     "frame": 0.329,
     "bottom_third": 0.255,
-    "fight": 0.084
+    "fight": 0.083
    },
    "off": {
     "frame": 0.422,
-    "bottom_third": 0.261,
+    "bottom_third": 0.26,
     "fight": 0.231
    }
   },
@@ -457,8 +457,8 @@
    },
    "off": {
     "frame": 0.245,
-    "bottom_third": 0.041,
-    "fight": 0.044
+    "bottom_third": 0.042,
+    "fight": 0.045
    }
   },
   {
@@ -471,7 +471,7 @@
    },
    "off": {
     "frame": 0.274,
-    "bottom_third": 0.561,
+    "bottom_third": 0.562,
     "fight": 0.22
    }
   },
@@ -494,12 +494,12 @@
    "kind": "route",
    "on": {
     "frame": 0.137,
-    "bottom_third": 0.113,
+    "bottom_third": 0.112,
     "fight": 0.045
    },
    "off": {
     "frame": 0.203,
-    "bottom_third": 0.222,
+    "bottom_third": 0.221,
     "fight": 0.147
    }
   },
@@ -508,26 +508,26 @@
    "kind": "route",
    "on": {
     "frame": 0.126,
-    "bottom_third": 0.097,
+    "bottom_third": 0.096,
     "fight": 0.02
    },
    "off": {
     "frame": 0.196,
     "bottom_third": 0.269,
-    "fight": 0.152
+    "fight": 0.154
    }
   },
   {
    "name": "thicket_road@29,75",
    "kind": "route",
    "on": {
-    "frame": 0.239,
+    "frame": 0.24,
     "bottom_third": 0.226,
     "fight": 0.028
    },
    "off": {
-    "frame": 0.344,
-    "bottom_third": 0.232,
+    "frame": 0.345,
+    "bottom_third": 0.233,
     "fight": 0.167
    }
   },
@@ -542,7 +542,7 @@
    "off": {
     "frame": 0.258,
     "bottom_third": 0.183,
-    "fight": 0.056
+    "fight": 0.055
    }
   },
   {
@@ -556,7 +556,7 @@
    "off": {
     "frame": 0.34,
     "bottom_third": 0.394,
-    "fight": 0.157
+    "fight": 0.156
    }
   },
   {
@@ -596,9 +596,9 @@
     "fight": 0.05
    },
    "off": {
-    "frame": 0.262,
+    "frame": 0.261,
     "bottom_third": 0.486,
-    "fight": 0.248
+    "fight": 0.247
    }
   },
   {
@@ -639,7 +639,7 @@
    },
    "off": {
     "frame": 0.256,
-    "bottom_third": 0.11,
+    "bottom_third": 0.111,
     "fight": 0.125
    }
   },
@@ -648,7 +648,7 @@
    "kind": "route",
    "on": {
     "frame": 0.185,
-    "bottom_third": 0.418,
+    "bottom_third": 0.417,
     "fight": 0.03
    },
    "off": {
@@ -661,14 +661,14 @@
    "name": "fire_road@227,42",
    "kind": "route",
    "on": {
-    "frame": 0.215,
+    "frame": 0.216,
     "bottom_third": 0.405,
     "fight": 0.067
    },
    "off": {
     "frame": 0.344,
-    "bottom_third": 0.547,
-    "fight": 0.343
+    "bottom_third": 0.548,
+    "fight": 0.341
    }
   },
   {
@@ -676,12 +676,12 @@
    "kind": "route",
    "on": {
     "frame": 0.312,
-    "bottom_third": 0.371,
+    "bottom_third": 0.373,
     "fight": 0.059
    },
    "off": {
     "frame": 0.451,
-    "bottom_third": 0.605,
+    "bottom_third": 0.606,
     "fight": 0.292
    }
   },
@@ -689,21 +689,21 @@
    "name": "fire_road@223,70",
    "kind": "route",
    "on": {
-    "frame": 0.225,
-    "bottom_third": 0.299,
-    "fight": 0.028
+    "frame": 0.224,
+    "bottom_third": 0.298,
+    "fight": 0.027
    },
    "off": {
-    "frame": 0.32,
-    "bottom_third": 0.406,
-    "fight": 0.159
+    "frame": 0.319,
+    "bottom_third": 0.405,
+    "fight": 0.158
    }
   },
   {
    "name": "onward_road@226,80",
    "kind": "route",
    "on": {
-    "frame": 0.15,
+    "frame": 0.149,
     "bottom_third": 0.192,
     "fight": 0.033
    },
@@ -719,11 +719,11 @@
    "on": {
     "frame": 0.283,
     "bottom_third": 0.406,
-    "fight": 0.045
+    "fight": 0.044
    },
    "off": {
-    "frame": 0.414,
-    "bottom_third": 0.587,
+    "frame": 0.415,
+    "bottom_third": 0.588,
     "fight": 0.284
    }
   },
@@ -731,7 +731,7 @@
    "name": "onward_road@256,84",
    "kind": "route",
    "on": {
-    "frame": 0.234,
+    "frame": 0.235,
     "bottom_third": 0.351,
     "fight": 0.029
    },
@@ -745,7 +745,7 @@
    "name": "onward_road@271,86",
    "kind": "route",
    "on": {
-    "frame": 0.203,
+    "frame": 0.204,
     "bottom_third": 0.278,
     "fight": 0.047
    },

@@ -64,6 +64,29 @@ func gravestones(holder: Node, stones: Array) -> void:
 	finish(holder, "Gravestones")
 
 
+## Candles burning at the foot of some graves, thick and thin, in the wax of the last
+## ones. One mesh for them all; its dice are its own, so nothing else in the yard moves.
+func grave_lights(holder: Node, graves: Array) -> void:
+	var dice := rng.state
+	begin(103, 68)
+	var home := xf
+	for q in graves:
+		rng.seed = hash(Vector2(q[0], q[1]))
+		var foot := Vector2(q[0] - 103.0 + 0.3, 68.0 - float(q[1]) + 0.3)
+		for k in range(int(q[2])):
+			var a := TAU * k / float(q[2]) + rng.randf_range(-0.4, 0.4)
+			var out := rng.randf_range(0.08, 0.34)
+			var at := on_ground(foot.x + cos(a) * out, foot.y + sin(a) * out * 0.8, -0.02)
+			KIT.prism(st, Transform3D(), at, 0.11, 0.05, 0.05, 7, WAX, WAX)
+			var tall := rng.randf_range(0.1, 0.34)
+			KIT.prism(st, Transform3D(), at, 0.05, 0.04, tall, 6, WAX, WAX)
+			KIT.cone(glow(), Transform3D(), at + Vector3(0, tall, 0), 0.034, 0.15, 5, PANE_HOT)
+		source("grave_candles", on_ground(foot.x, foot.y, 0.42))
+	xf = home
+	finish(holder, "GraveCandles")
+	rng.state = dice
+
+
 func _headstone(t: Transform3D, w: float, tall: float, tone: Color) -> void:
 	box(t, Vector3(0, tall * 0.5 - 0.3, 0), Vector3(w, tall, 0.17), tone)
 	var y := tall - 0.3

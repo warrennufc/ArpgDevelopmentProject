@@ -5,13 +5,15 @@ shader_type spatial;
 // Never green (hostile colour) and never orange (fire only).
 //
 // Vertex colour red is the light in the piece. Alpha says what the rest means (see
-// city_kit.gd): 1 plain glass (globes, the kneeling court), 0.5 a crystal's shaft
+// city_kit.gd): 1 plain glass (globes), down to 0.76 the more frosted (the kneeling
+// court: glass_court.gd), 0.5 a crystal's shaft
 // (green across the face, blue up it), 0 its point (green and blue the weights of its
 // two foot corners). Original work.
 
 uniform vec3 glass_color : source_color = vec3(0.075, 0.09, 0.125);
 uniform vec3 deep_color : source_color = vec3(0.3, 0.42, 0.62);
 uniform vec3 vein_color : source_color = vec3(0.62, 0.76, 1.0);
+uniform vec3 frost_color : source_color = vec3(0.7, 0.76, 0.86);
 uniform float vein_energy = 2.2;
 // Fractures per metre.
 uniform float vein_scale = 0.8;
@@ -92,6 +94,11 @@ void fragment() {
 	float held = mix(0.9, 0.25, up) * smoothstep(0.3, 0.8, cloud) * (0.4 + facet);
 	float skim = pow(1.0 - clamp(dot(NORMAL, eye), 0.0, 1.0), 3.0);
 	ALBEDO = glass_color * (0.25 + 2.1 * facet * facet) * (0.8 + 0.4 * cloud) + deep_color * arris * 0.35;
+	// Frost: the pale bloom that lets a face, a hand or a fold be read in black glass. It
+	// lies thickest on what looks up.
+	float frost = shaft || point ? 0.0 : clamp((1.0 - COLOR.a) * 4.2, 0.0, 1.0);
+	float skyward = 0.35 + 0.65 * smoothstep(-0.2, 0.8, normalize(v_normal_w).y);
+	ALBEDO = mix(ALBEDO, frost_color * (0.8 + 0.4 * cloud), frost * skyward);
 	METALLIC = 0.0;
 	ROUGHNESS = mix(0.24 + 0.16 * facet, 0.5, arris);
 	SPECULAR = 0.42;

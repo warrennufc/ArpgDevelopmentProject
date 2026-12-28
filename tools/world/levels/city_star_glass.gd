@@ -7,6 +7,7 @@ const KIT := preload("res://tools/world/levels/city_kit.gd")
 
 const STONE := Color(0.4, 0.38, 0.35, 1.0)
 const STONE_DARK := Color(0.27, 0.25, 0.23, 1.0)
+const RUBBLE_CORE := Color(0.17, 0.155, 0.145, 1.0)
 const CROSS_STONE := Color(0.44, 0.43, 0.39, 1.0)
 const IRON := Color(0.1, 0.095, 0.09, 0.0)
 const TIMBER := Color(0.2, 0.14, 0.09, 0.0)
@@ -32,6 +33,8 @@ var fire: SurfaceTool
 var glass: SurfaceTool
 var origin := Vector2.ZERO
 var g0 := 0.0
+## This landmark's stone opens before the hero (city_stone_gate.gdshader).
+var opens := false
 
 
 func _init(dresser: RefCounted, materials: Dictionary) -> void:
@@ -58,6 +61,7 @@ func _begin(at: Vector2) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	fire = null
 	glass = null
+	opens = false
 
 
 func _fire() -> SurfaceTool:
@@ -76,7 +80,7 @@ func _glass() -> SurfaceTool:
 
 func _end(props: Node, name: String, block: float) -> void:
 	var mesh := ArrayMesh.new()
-	var parts := [[st, "stone"], [fire, "fire"], [glass, "glass"]]
+	var parts := [[st, "stone_gate" if opens else "stone"], [fire, "fire"], [glass, "glass"]]
 	for pr in parts:
 		if pr[0] != null:
 			(pr[0] as SurfaceTool).commit(mesh)

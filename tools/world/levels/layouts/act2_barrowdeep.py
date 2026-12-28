@@ -73,7 +73,7 @@ GOURS = [
     [88, 232.5, 1.9], [98, 291, 2.2],
 ]
 # Black heaps under the bats: [x, y, radius].
-ROOSTS = [[142, 183.5, 1.6], [133.5, 236, 1.9], [66, 273, 1.4], [79.5, 134.5, 1.3]]
+ROOSTS = [[142, 183.5, 1.6], [133.2, 236.6, 1.7], [66, 273, 1.4], [79.5, 134.5, 1.3]]
 # Duckboards over the wet ground, along the route: [x0, y0, x1, y1].
 BOARDS = [
     [148.5, 221, 140, 230.5], [133, 234.2, 122.5, 235], [115, 233.2, 101, 230.8],
@@ -90,7 +90,7 @@ LITTER = [
     ["jars", 93.6, 309.2, 110], ["crates", 97, 303.8, 330], ["crates", 71, 290, 60],
     ["chain", 77.5, 305, 200], ["chain", 86.5, 296, 40], ["chain", 73, 301, 300],
     ["cask", 127, 323, 0], ["cask", 125.9, 321.8, 30], ["targes", 128, 319.5, 0],
-    ["crates", 129.8, 308.8, 20], ["pallet", 133.5, 325.6, 280], ["pot", 147.5, 309.5, 90],
+    ["crates", 129.8, 308.8, 20], ["pallet", 131.6, 326.4, 280], ["pot", 147.5, 309.5, 90],
 ]
 # Navmesh hole round each solid kind (the same radii as SOLID in barrow_look.gd).
 SOLID = {"cask": 0.42, "jars": 0.55, "crates": 0.75}
@@ -105,6 +105,20 @@ def rack_circles():
         for k in (-1, 0, 1):
             out.append([round(x + ux * half * k, 2), round(y + uy * half * k, 2), 0.6])
     return out
+
+
+# The line the hero really walks: the shortest way over the navmesh, which cuts every
+# corner. The ground (and a cave wall beside it) is worn pale along it, so he is seen.
+# Measured on the built zone; measure it again if the route or an obstacle moves.
+WALKED = [
+    [171, 8], [160, 39.8], [134.5, 64.5], [109.5, 99.3], [81.6, 129.9], [80.5, 132],
+    [77.2, 135.5], [74, 140.3], [73.5, 142.8], [73.5, 151.8], [75.3, 156.5], [85.8, 175],
+    [96.3, 182], [114.3, 183.1], [138.3, 183.5], [145.3, 184.5], [147.5, 186.8], [150, 190.3],
+    [150.5, 192.5], [150.5, 199.8], [148.3, 210.5], [145.5, 220.5], [137.8, 229.5], [136.3, 231],
+    [122.8, 235], [104, 235], [89.3, 237], [87.5, 237.5], [84.5, 240.3], [71.2, 266.8],
+    [68, 274.3], [68, 276.3], [72.8, 288.5], [79.3, 297.5], [96, 305.3], [121.8, 316],
+    [139.5, 327.8], [139, 332.3], [121.5, 371],
+]
 
 
 z = {
@@ -134,6 +148,7 @@ z = {
     # it the open hilltop reaches before the rock closes over the way down.
     "mounds": [[96, 113, 20, 6.0]],
     "underground": {
+        "shelf": True,  # the black water has a pale limestone shelf under its rim
         "wall": 5.2,
         "roof": 6.5,
         "open_hill": [96, 113, 32],
@@ -202,7 +217,7 @@ z = {
         {"name": "valley_door", "center": [133, 350], "radii": [15, 10], "height": -4.0},
     ],
     "pools": [
-        {"name": "black_water", "circles": [
+        {"name": "black_water", "overlap": 0.4, "circles": [
             [90, 243, 5], [96, 244, 6.5], [103, 243.5, 7.5], [110, 244.5, 6.5],
             [116, 243.5, 4.5]]},
     ],
@@ -341,8 +356,8 @@ z = {
     # roof, "crack" a split in it).
     "daylight": [
         [90, 116, 9, 42, 5.5, "open"], [157, 211, 13, 48, 4.8, "open"],
-        [70, 166, 9, 42, 7.5, "crack"], [104, 249, 12, 44, 8.5, "crack"],
-        [139, 317, 9, 42, 7.0, "crack"],
+        [70, 166, 9, 42, 7.5, "crack"], [104, 249, 12, 44, 5.0, "crack"],
+        [139, 317, 9, 42, 5.0, "crack"],
     ],
     "lights": [
         {"pos": [130, 84], "height": 0.6, "color": [1.0, 0.5, 0.2], "energy": 2.2, "range": 10,
@@ -351,13 +366,13 @@ z = {
          "why": "the hold's fire basket in the muster hall"},
         {"pos": [88.4, 166.1], "height": 1.85, "color": [1.0, 0.62, 0.3], "energy": 3.8, "range": 15,
          "why": "a caged light by the constable's guard"},
-        {"pos": [138, 184.2], "height": 1.85, "color": [1.0, 0.62, 0.3], "energy": 4.4, "range": 14,
+        {"pos": [138, 184.2], "height": 1.85, "color": [1.0, 0.62, 0.3], "energy": 4.8, "range": 18,
          "why": "the last caged light before the squeeze"},
         {"pos": [111.4, 181.6], "height": 1.85, "color": [1.0, 0.62, 0.3], "energy": 4.4, "range": 17,
          "why": "a stolen light caged among the biers"},
         {"pos": [162, 210.4], "height": 1.6, "color": [1.0, 0.6, 0.3], "energy": 1.6, "range": 7,
          "why": "waypoint ember (PLACEHOLDER)"},
-        {"pos": [141.4, 233.1], "height": 1.85, "color": [1.0, 0.62, 0.3], "energy": 4.1, "range": 16,
+        {"pos": [141.4, 233.1], "height": 1.85, "color": [1.0, 0.62, 0.3], "energy": 4.8, "range": 16,
          "why": "a caged light at the bend of the bat gallery"},
         {"pos": [118.4, 235.6], "height": 1.85, "color": [1.0, 0.62, 0.3], "energy": 4.4, "range": 17,
          "why": "a caged light on the south shore"},
@@ -375,6 +390,7 @@ z = {
          "why": "the fire basket beside the gate road"},
     ],
     "standing_trees": STANDING_TREES,
+    "walked": WALKED,
     "obstacles": (
         [[x, y, r] for x, y, r, _ in PILLARS + DRIPSTONE]
         + ROOF_FALL

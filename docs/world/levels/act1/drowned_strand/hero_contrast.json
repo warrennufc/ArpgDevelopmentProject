@@ -1,162 +1,434 @@
 {
   "_doc": "Lightness of the hero against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "3ecf7f583bec7c840f8172ed195241e1775d4c9e601156a62d14a36a500c912b",
+  "built_sha256": "4005918bdf78b029bbe6034aa7bb75d12eaa67cdf95948ad690d710bddc0078f",
   "packs": {
     "p01_wreck_debris": {
       "ground": 55.0,
-      "mobs": 27.2,
-      "shown": 0.96,
-      "step": 27.8
-    },
-    "p02_tideline_crabs": {
-      "ground": 38.0,
-      "mobs": 24.5,
-      "shown": 0.85,
-      "step": 13.5
-    },
-    "p03_strand_north": {
-      "ground": 47.2,
-      "mobs": 25.8,
-      "shown": 0.88,
-      "step": 21.4
-    },
-    "p04_slack_way": {
-      "ground": 45.9,
-      "mobs": 25.8,
-      "shown": 0.94,
-      "step": 20.1
+      "mobs": 27.8,
+      "shown": 0.98,
+      "step": 27.2
     },
     "p05_weir_seal": {
-      "ground": 36.4,
-      "mobs": 27.0,
-      "shown": 0.65,
-      "step": 9.4
-    },
-    "p06_past_the_weir": {
-      "ground": 57.8,
-      "mobs": 26.3,
-      "shown": 0.97,
-      "step": 31.5
-    },
-    "p07_dune_hollow": {
-      "ground": 58.6,
-      "mobs": 21.0,
-      "shown": 0.97,
-      "step": 37.6
-    },
-    "p08_hulk_track": {
-      "ground": 54.4,
-      "mobs": 24.4,
-      "shown": 0.95,
-      "step": 30.0
+      "ground": 50.7,
+      "mobs": 32.7,
+      "shown": 0.85,
+      "step": 18.0
     },
     "p09_hulk_lee": {
-      "ground": 56.0,
-      "mobs": 18.6,
-      "shown": 0.97,
+      "ground": 52.7,
+      "mobs": 24.4,
+      "shown": 0.89,
+      "step": 28.4
+    },
+    "p13_dune_crest": {
+      "ground": 47.2,
+      "mobs": 19.3,
+      "shown": 0.93,
+      "step": 27.9
+    },
+    "p17_merrow_sandbar": {
+      "ground": 53.0,
+      "mobs": 23.5,
+      "shown": 0.94,
+      "step": 29.4
+    },
+    "p21_storm_wall": {
+      "ground": 49.3,
+      "mobs": 19.6,
+      "shown": 0.98,
+      "step": 29.7
+    },
+    "p25_cliff_turn": {
+      "ground": 32.5,
+      "mobs": 20.9,
+      "shown": 0.71,
+      "step": 11.6
+    },
+    "p02_tideline_crabs": {
+      "ground": 43.9,
+      "mobs": 27.9,
+      "shown": 0.81,
+      "step": 16.0
+    },
+    "p06_past_the_weir": {
+      "ground": 57.3,
+      "mobs": 19.8,
+      "shown": 0.98,
       "step": 37.4
     },
     "p10_barnacle_hulk": {
       "ground": 52.7,
-      "mobs": 18.7,
-      "shown": 0.98,
-      "step": 33.9
-    },
-    "p11_hulk_octopus": {
-      "ground": 49.1,
-      "mobs": 23.3,
-      "shown": 0.85,
-      "step": 25.8
-    },
-    "p12_wreck_way_crabs": {
-      "ground": 48.5,
-      "mobs": 18.3,
-      "shown": 0.96,
-      "step": 30.2
-    },
-    "p13_dune_crest": {
-      "ground": 47.3,
-      "mobs": 25.8,
-      "shown": 0.88,
-      "step": 21.5
+      "mobs": 25.7,
+      "shown": 0.92,
+      "step": 27.0
     },
     "p14_tower_gulls": {
-      "ground": 40.0,
-      "mobs": 24.8,
-      "shown": 0.8,
-      "step": 15.2
-    },
-    "p15_mast_seal": {
-      "ground": 44.2,
-      "mobs": 18.4,
-      "shown": 0.95,
-      "step": 25.8
-    },
-    "p16_machair_west": {
-      "ground": 32.5,
-      "mobs": 23.1,
-      "shown": 0.68,
-      "step": 9.3
-    },
-    "p17_merrow_sandbar": {
-      "ground": 39.0,
-      "mobs": 20.4,
-      "shown": 0.9,
-      "step": 18.6
+      "ground": 39.9,
+      "mobs": 20.2,
+      "shown": 0.84,
+      "step": 19.8
     },
     "p18_booley_lane": {
-      "ground": 38.5,
-      "mobs": 18.4,
-      "shown": 0.92,
-      "step": 20.1
-    },
-    "p19_machair_east": {
-      "ground": 38.3,
-      "mobs": 23.9,
-      "shown": 0.82,
-      "step": 14.4
-    },
-    "p20_wrack_herald": {
-      "ground": 39.6,
-      "mobs": 21.2,
-      "shown": 0.87,
-      "step": 18.4
-    },
-    "p21_storm_wall": {
-      "ground": 33.6,
-      "mobs": 24.1,
-      "shown": 0.7,
-      "step": 9.5
+      "ground": 40.6,
+      "mobs": 23.6,
+      "shown": 0.81,
+      "step": 16.9
     },
     "p22_cliff_foot": {
-      "ground": 40.1,
-      "mobs": 22.2,
-      "shown": 0.78,
-      "step": 17.9
+      "ground": 40.4,
+      "mobs": 19.3,
+      "shown": 0.86,
+      "step": 21.2
+    },
+    "p26_clifftop": {
+      "ground": 49.5,
+      "mobs": 23.8,
+      "shown": 0.9,
+      "step": 25.6
+    },
+    "p03_strand_north": {
+      "ground": 47.9,
+      "mobs": 23.3,
+      "shown": 0.91,
+      "step": 24.6
+    },
+    "p07_dune_hollow": {
+      "ground": 58.5,
+      "mobs": 19.9,
+      "shown": 0.98,
+      "step": 38.6
+    },
+    "p11_hulk_octopus": {
+      "ground": 48.3,
+      "mobs": 26.8,
+      "shown": 0.89,
+      "step": 21.5
+    },
+    "p15_mast_seal": {
+      "ground": 44.1,
+      "mobs": 22.1,
+      "shown": 0.83,
+      "step": 22.1
+    },
+    "p19_machair_east": {
+      "ground": 50.0,
+      "mobs": 23.4,
+      "shown": 0.9,
+      "step": 26.7
     },
     "p23_cliff_bend": {
       "ground": 48.1,
-      "mobs": 18.7,
-      "shown": 0.94,
-      "step": 29.4
+      "mobs": 18.3,
+      "shown": 0.96,
+      "step": 29.8
+    },
+    "p04_slack_way": {
+      "ground": 45.2,
+      "mobs": 23.5,
+      "shown": 0.89,
+      "step": 21.6
+    },
+    "p08_hulk_track": {
+      "ground": 54.6,
+      "mobs": 18.4,
+      "shown": 0.96,
+      "step": 36.3
+    },
+    "p12_wreck_way_crabs": {
+      "ground": 47.6,
+      "mobs": 25.0,
+      "shown": 0.88,
+      "step": 22.6
+    },
+    "p16_machair_west": {
+      "ground": 53.2,
+      "mobs": 21.3,
+      "shown": 0.98,
+      "step": 32.0
+    },
+    "p20_wrack_herald": {
+      "ground": 50.4,
+      "mobs": 26.6,
+      "shown": 0.9,
+      "step": 23.8
     },
     "p24_cliff_ledge": {
-      "ground": 49.7,
-      "mobs": 23.3,
+      "ground": 48.9,
+      "mobs": 17.6,
+      "shown": 0.97,
+      "step": 31.3
+    }
+  },
+  "way": {
+    "way_020m": {
+      "ground": 55.0,
+      "mobs": 18.7,
       "shown": 0.95,
-      "step": 26.4
+      "step": 36.3
     },
-    "p25_cliff_turn": {
-      "ground": 32.5,
-      "mobs": 16.6,
-      "shown": 0.83,
-      "step": 15.9
+    "way_060m": {
+      "ground": 59.3,
+      "mobs": 25.4,
+      "shown": 0.97,
+      "step": 33.9
     },
-    "p26_clifftop": {
-      "ground": 40.3,
-      "mobs": 18.4,
+    "way_100m": {
+      "ground": 52.7,
+      "mobs": 22.3,
+      "shown": 0.97,
+      "step": 30.4
+    },
+    "way_140m": {
+      "ground": 56.5,
+      "mobs": 24.9,
+      "shown": 0.94,
+      "step": 31.6
+    },
+    "way_180m": {
+      "ground": 52.4,
+      "mobs": 18.7,
+      "shown": 0.97,
+      "step": 33.7
+    },
+    "way_220m": {
+      "ground": 41.7,
+      "mobs": 23.3,
+      "shown": 0.82,
+      "step": 18.4
+    },
+    "way_260m": {
+      "ground": 50.3,
+      "mobs": 19.1,
+      "shown": 0.95,
+      "step": 31.2
+    },
+    "way_300m": {
+      "ground": 49.0,
+      "mobs": 22.7,
+      "shown": 0.93,
+      "step": 26.2
+    },
+    "way_340m": {
+      "ground": 43.3,
+      "mobs": 18.1,
+      "shown": 0.93,
+      "step": 25.3
+    },
+    "way_380m": {
+      "ground": 50.1,
+      "mobs": 24.0,
+      "shown": 0.92,
+      "step": 26.1
+    },
+    "way_420m": {
+      "ground": 45.8,
+      "mobs": 19.4,
       "shown": 0.91,
-      "step": 21.8
+      "step": 26.3
+    },
+    "way_030m": {
+      "ground": 58.9,
+      "mobs": 20.9,
+      "shown": 0.98,
+      "step": 38.0
+    },
+    "way_070m": {
+      "ground": 48.8,
+      "mobs": 23.3,
+      "shown": 0.89,
+      "step": 25.5
+    },
+    "way_110m": {
+      "ground": 46.4,
+      "mobs": 26.9,
+      "shown": 0.8,
+      "step": 19.5
+    },
+    "way_150m": {
+      "ground": 55.4,
+      "mobs": 23.6,
+      "shown": 0.95,
+      "step": 31.8
+    },
+    "way_190m": {
+      "ground": 49.2,
+      "mobs": 18.8,
+      "shown": 0.98,
+      "step": 30.4
+    },
+    "way_230m": {
+      "ground": 42.2,
+      "mobs": 26.5,
+      "shown": 0.8,
+      "step": 15.7
+    },
+    "way_270m": {
+      "ground": 43.1,
+      "mobs": 19.6,
+      "shown": 0.86,
+      "step": 23.6
+    },
+    "way_310m": {
+      "ground": 40.8,
+      "mobs": 23.3,
+      "shown": 0.85,
+      "step": 17.6
+    },
+    "way_350m": {
+      "ground": 39.9,
+      "mobs": 19.0,
+      "shown": 0.89,
+      "step": 20.9
+    },
+    "way_390m": {
+      "ground": 45.6,
+      "mobs": 21.9,
+      "shown": 0.9,
+      "step": 23.7
+    },
+    "way_430m": {
+      "ground": 49.2,
+      "mobs": 20.0,
+      "shown": 0.96,
+      "step": 29.2
+    },
+    "way_000m": {
+      "ground": 55.3,
+      "mobs": 27.6,
+      "shown": 0.93,
+      "step": 27.7
+    },
+    "way_040m": {
+      "ground": 61.7,
+      "mobs": 18.8,
+      "shown": 0.99,
+      "step": 42.9
+    },
+    "way_080m": {
+      "ground": 49.2,
+      "mobs": 32.0,
+      "shown": 0.86,
+      "step": 17.2
+    },
+    "way_120m": {
+      "ground": 52.3,
+      "mobs": 18.7,
+      "shown": 0.95,
+      "step": 33.7
+    },
+    "way_160m": {
+      "ground": 53.9,
+      "mobs": 22.7,
+      "shown": 0.99,
+      "step": 31.2
+    },
+    "way_200m": {
+      "ground": 41.7,
+      "mobs": 19.1,
+      "shown": 0.93,
+      "step": 22.6
+    },
+    "way_240m": {
+      "ground": 36.0,
+      "mobs": 21.9,
+      "shown": 0.89,
+      "step": 14.1
+    },
+    "way_280m": {
+      "ground": 50.4,
+      "mobs": 21.6,
+      "shown": 0.94,
+      "step": 28.8
+    },
+    "way_320m": {
+      "ground": 47.7,
+      "mobs": 25.0,
+      "shown": 0.79,
+      "step": 22.7
+    },
+    "way_360m": {
+      "ground": 31.3,
+      "mobs": 19.7,
+      "shown": 0.73,
+      "step": 11.5
+    },
+    "way_400m": {
+      "ground": 46.6,
+      "mobs": 23.1,
+      "shown": 0.84,
+      "step": 23.5
+    },
+    "way_440m": {
+      "ground": 46.8,
+      "mobs": 26.7,
+      "shown": 0.84,
+      "step": 20.1
+    },
+    "way_010m": {
+      "ground": 56.0,
+      "mobs": 26.5,
+      "shown": 0.89,
+      "step": 29.5
+    },
+    "way_050m": {
+      "ground": 61.0,
+      "mobs": 18.3,
+      "shown": 0.99,
+      "step": 42.7
+    },
+    "way_090m": {
+      "ground": 48.4,
+      "mobs": 25.8,
+      "shown": 0.92,
+      "step": 22.5
+    },
+    "way_130m": {
+      "ground": 47.1,
+      "mobs": 18.2,
+      "shown": 0.92,
+      "step": 28.8
+    },
+    "way_170m": {
+      "ground": 52.7,
+      "mobs": 26.0,
+      "shown": 0.9,
+      "step": 26.7
+    },
+    "way_210m": {
+      "ground": 33.4,
+      "mobs": 18.2,
+      "shown": 0.85,
+      "step": 15.1
+    },
+    "way_250m": {
+      "ground": 53.9,
+      "mobs": 24.9,
+      "shown": 0.93,
+      "step": 29.0
+    },
+    "way_290m": {
+      "ground": 46.2,
+      "mobs": 18.3,
+      "shown": 0.95,
+      "step": 27.8
+    },
+    "way_330m": {
+      "ground": 38.2,
+      "mobs": 23.3,
+      "shown": 0.78,
+      "step": 15.0
+    },
+    "way_370m": {
+      "ground": 35.2,
+      "mobs": 17.6,
+      "shown": 0.82,
+      "step": 17.6
+    },
+    "way_410m": {
+      "ground": 41.2,
+      "mobs": 26.4,
+      "shown": 0.76,
+      "step": 14.8
     }
   },
   "zone": "res://scenes/zones/act1/drowned_strand.tscn"

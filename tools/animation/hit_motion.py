@@ -570,6 +570,55 @@ def turn_world(sk, pose, name, turn, world=None):
     return out
 
 
+def hand_to_thigh(world, side):
+    """(gap, away): how near the hand's bones come to a thigh's middle line, and the way from it to them."""
+    best = None
+    for thigh in SIDES:
+        hip, knee = world[thigh + "UpperLeg"][0], world[thigh + "LowerLeg"][0]
+        line = sub(knee, hip)
+        for part in ("Hand", "IndexProximal", "MiddleProximal", "LittleProximal"):
+            at = world[side + part][0]
+            off = sub(at, lerp(hip, knee, min(1.0, max(0.0, dot(sub(at, hip), line) / dot(line, line)))))
+            if best is None or length(off) < best[0]:
+                best = (length(off), off)
+    return best
+
+
+def clear_thighs(sk, poses, side, weight=lambda f: 1.0, gap=0.11, rounds=24):
+    """Swing the arm about its shoulder so the hand stays `gap` from the thighs' middle lines: the thigh is
+    about 8 cm thick there and the fist 3.
+
+    Clearing each frame by itself makes the hand jump, so the push is spread over the frames around it: add
+    what is missing, smooth, and go round again. The first frame, which follows another clip, stays as it is.
+    """
+    arm = side + "UpperArm"
+    push = [(0.0, 0.0, 0.0)] * len(poses)
+    out = list(poses)
+    for _ in range(rounds):
+        want = []
+        for f, p in enumerate(out):
+            w = sk.fk(p)
+            near, off = hand_to_thigh(w, side)
+            short = max(0.0, gap - near) * weight(f)
+            # a hand right on the line has no way out of its own: it goes to its own side of the body
+            aside = rot(w["Hips"][1], (0.03 if side == "Left" else -0.03, 0.0, 0.0))
+            want.append(add(push[f], mul(unit(add(off, aside)), short)))
+        if want == push:
+            break
+        last = len(want) - 1
+        push = [
+            add(mul(want[f], 0.5), mul(add(want[max(0, f - 1)], want[min(last, f + 1)]), 0.25)) if f else want[0]
+            for f in range(len(want))
+        ]
+        push[0] = (0.0, 0.0, 0.0)
+        for f, p in enumerate(poses):
+            if length(push[f]) > 1e-4:
+                w = sk.fk(p)
+                reach = sub(w[side + "Hand"][0], w[arm][0])
+                out[f] = turn_world(sk, p, arm, between(reach, add(reach, push[f])), w)
+    return out
+
+
 def lay_limb(sk, pose, name, points, target=0.0, only_up=False, limit=math.radians(60)):
     """Swing a limb about its joint until its lowest skin point is at `target` height.
 

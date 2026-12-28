@@ -29,7 +29,7 @@ uniform float flag_radius = 0.0;
 uniform vec2 flag_size = vec2(1.35, 0.9);
 // Limestone worn pale and smooth down the middle of the way, its joints full of grit:
 // a calm, light floor between darker verges, so the hero and the mobs stand out on it.
-uniform vec3 trodden_color : source_color = vec3(0.75, 0.725, 0.69);
+uniform vec3 trodden_color : source_color = vec3(0.77, 0.715, 0.62);
 uniform vec3 ash_color : source_color = vec3(0.52, 0.49, 0.46);
 uniform vec3 star_color : source_color = vec3(0.5, 0.68, 1.0);
 uniform float star_energy = 1.25;

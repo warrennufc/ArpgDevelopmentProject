@@ -1,138 +1,138 @@
 {
-  "built_sha256": "f341eb4c47bc2a4b1765358efc68877f352ff96cf29887a4f3f146788b03f580",
-  "layout_sha256": "19e3ef604b50e4eb8b692aa44fdd29fc41b65be3e15a504b69bb08ea5162496a",
+  "built_sha256": "d6e789cc76a8eebeaa55f71c71cc897bc8d5012698ac620bd492fd4484176529",
+  "layout_sha256": "410b8a888e84788a2e211d18fd337e5d57840ed1f557fb83bb07d3fd0f97d28b",
   "shots": {
     "alms_court": {
-      "camera": 561174,
+      "camera": 551400,
       "draw_calls": 457,
-      "shadows": 254237,
-      "triangles": 815411
+      "shadows": 257765,
+      "triangles": 809165
     },
     "alms_gate": {
-      "camera": 383360,
+      "camera": 373586,
       "draw_calls": 311,
-      "shadows": 172873,
-      "triangles": 556233
+      "shadows": 176401,
+      "triangles": 549987
     },
     "briar_way": {
-      "camera": 489875,
-      "draw_calls": 512,
-      "shadows": 382600,
-      "triangles": 872475
+      "camera": 475577,
+      "draw_calls": 514,
+      "shadows": 386428,
+      "triangles": 862005
     },
     "causeway": {
-      "camera": 541592,
-      "draw_calls": 505,
-      "shadows": 358599,
-      "triangles": 900191
+      "camera": 535544,
+      "draw_calls": 509,
+      "shadows": 362427,
+      "triangles": 897971
     },
     "choir": {
-      "camera": 523247,
-      "draw_calls": 516,
-      "shadows": 267291,
-      "triangles": 790538
+      "camera": 502945,
+      "draw_calls": 518,
+      "shadows": 269097,
+      "triangles": 772042
     },
     "church_door": {
-      "camera": 457651,
-      "draw_calls": 405,
-      "shadows": 182490,
-      "triangles": 640141
+      "camera": 444881,
+      "draw_calls": 409,
+      "shadows": 186048,
+      "triangles": 630929
     },
     "cloister_east": {
-      "camera": 463549,
-      "draw_calls": 449,
-      "shadows": 278838,
-      "triangles": 742387
+      "camera": 450461,
+      "draw_calls": 445,
+      "shadows": 279374,
+      "triangles": 729835
     },
     "cloister_north": {
-      "camera": 478259,
-      "draw_calls": 435,
-      "shadows": 240700,
-      "triangles": 718959
+      "camera": 462341,
+      "draw_calls": 430,
+      "shadows": 242106,
+      "triangles": 704447
     },
     "cloister_south": {
-      "camera": 495489,
-      "draw_calls": 507,
-      "shadows": 295326,
-      "triangles": 790815
+      "camera": 487909,
+      "draw_calls": 501,
+      "shadows": 295790,
+      "triangles": 783699
     },
     "cloister_west": {
-      "camera": 456695,
-      "draw_calls": 420,
-      "shadows": 214550,
-      "triangles": 671245
+      "camera": 446429,
+      "draw_calls": 416,
+      "shadows": 215178,
+      "triangles": 661607
     },
     "garden_east": {
-      "camera": 535543,
-      "draw_calls": 413,
-      "shadows": 200673,
-      "triangles": 736216
+      "camera": 524297,
+      "draw_calls": 417,
+      "shadows": 204501,
+      "triangles": 728798
     },
     "garden_west": {
-      "camera": 504600,
-      "draw_calls": 446,
-      "shadows": 276243,
-      "triangles": 780843
+      "camera": 486246,
+      "draw_calls": 454,
+      "shadows": 291555,
+      "triangles": 777801
     },
     "graves_east": {
-      "camera": 501166,
-      "draw_calls": 411,
-      "shadows": 196196,
-      "triangles": 697362
+      "camera": 485404,
+      "draw_calls": 422,
+      "shadows": 199754,
+      "triangles": 685158
     },
     "graves_middle": {
-      "camera": 496847,
-      "draw_calls": 391,
-      "shadows": 172130,
-      "triangles": 668977
+      "camera": 482131,
+      "draw_calls": 402,
+      "shadows": 175688,
+      "triangles": 657819
     },
     "lych_gate": {
-      "camera": 477633,
-      "draw_calls": 388,
-      "shadows": 198158,
-      "triangles": 675791
+      "camera": 463237,
+      "draw_calls": 398,
+      "shadows": 201716,
+      "triangles": 664953
     },
     "nave_west": {
-      "camera": 445538,
-      "draw_calls": 451,
-      "shadows": 219420,
-      "triangles": 664958
+      "camera": 431418,
+      "draw_calls": 452,
+      "shadows": 221318,
+      "triangles": 652736
     },
     "pond_shore": {
-      "camera": 462678,
-      "draw_calls": 409,
-      "shadows": 269179,
-      "triangles": 731857
+      "camera": 452480,
+      "draw_calls": 413,
+      "shadows": 273007,
+      "triangles": 725487
     },
     "postern": {
-      "camera": 500025,
+      "camera": 496375,
       "draw_calls": 380,
       "shadows": 151858,
-      "triangles": 651883
+      "triangles": 648233
     },
     "the_abbess": {
-      "camera": 519325,
-      "draw_calls": 473,
-      "shadows": 281826,
-      "triangles": 801151
+      "camera": 506941,
+      "draw_calls": 484,
+      "shadows": 285654,
+      "triangles": 792595
     },
     "thorn_gate": {
-      "camera": 557074,
-      "draw_calls": 524,
-      "shadows": 364516,
-      "triangles": 921590
+      "camera": 543484,
+      "draw_calls": 530,
+      "shadows": 368344,
+      "triangles": 911828
     },
     "tower_garth": {
-      "camera": 483502,
-      "draw_calls": 431,
-      "shadows": 245986,
-      "triangles": 729488
+      "camera": 471118,
+      "draw_calls": 442,
+      "shadows": 249814,
+      "triangles": 720932
     },
     "warming_house": {
-      "camera": 453539,
-      "draw_calls": 443,
-      "shadows": 264634,
-      "triangles": 718173
+      "camera": 450909,
+      "draw_calls": 453,
+      "shadows": 279946,
+      "triangles": 730855
     }
   },
   "worst": "thorn_gate",
