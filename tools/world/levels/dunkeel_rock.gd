@@ -283,7 +283,7 @@ func _brink(holder: Node) -> void:
 			var t := (float(q[1]) - along(lip, q[0]) + 1.5) / 2.5
 			var inner: Vector2 = d.from_ledge(q[0], along(lip, q[0]) - 1.5)
 			var brow := lerpf(b.h_at(inner.x, inner.y), d.ledge_height(q[0]) + 0.34, t)
-			h = maxf(h, brow) + 0.2 * s
+			h = maxf(h, brow) + 0.3 * s + 0.06
 		boulder(
 			w3(p.x, p.y, h + 0.05),
 			Vector3(s * 1.3, s * 0.85, s * 1.1),
