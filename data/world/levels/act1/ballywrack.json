@@ -22,7 +22,8 @@
  ],
  "clearings": [
   {"name": "green", "center": [76, 60], "radii": [14, 12], "height": 13.0},
-  {"name": "beacon_yard", "center": [100, 80], "radii": [9, 8], "height": 12.0}
+  {"name": "beacon_yard", "center": [100, 80], "radii": [9, 8], "height": 12.0},
+  {"name": "lamp_corner", "center": [91.6, 76.4], "radii": [3.6, 3.2], "height": 12.3}
  ],
  "pools": [],
  "togher": [],
@@ -32,37 +33,41 @@
  "town": {
   "_doc": "open = there on first arrival; false = a cold, dark pitch that lights up when that survivor is rescued (story: 'the town grows as you help it'). PROPOSED roles; Story names them, Design sets the boons.",
   "services": [
-   {"id": "wrack_wife", "service": "story", "pos": [70.8, 67.6], "face": [75, 61], "open": true, "note": "the old wrack-wife who speaks for the town, at the door of the long house; the act's story NPC"},
+   {"id": "wrack_wife", "service": "story", "pos": [70.8, 67.6], "face": [75, 61], "open": true, "look": "wrack_wife", "note": "the old wrack-wife who speaks for the town, at the door of the long house; the act's story NPC"},
    {"id": "wreck_chest", "service": "stash", "pos": [83.4, 68.0], "face": [80, 62], "open": true, "note": "an iron-bound sea chest under a propped currach: the shared stash"},
-   {"id": "smith", "service": "smith", "pos": [64.8, 60.6], "face": [71, 59.5], "open": true, "note": "a ship's smith, forge in the mouth of an upturned hull"},
-   {"id": "salvor", "service": "vendor", "pos": [86.8, 53.6], "face": [81, 57], "open": true, "note": "a salvor's stall of wreck goods: buys and sells gear"},
-   {"id": "well_keeper", "service": "respec", "pos": [77.4, 70.2], "face": [77, 64], "open": true, "note": "the keeper of the holy well and its rag tree: skill reset"},
+   {"id": "smith", "service": "smith", "pos": [64.8, 60.6], "face": [71, 59.5], "open": true, "look": "smith", "note": "a ship's smith, forge in the mouth of an upturned hull"},
+   {"id": "salvor", "service": "vendor", "pos": [86.8, 53.6], "face": [81, 57], "open": true, "look": "salvor", "note": "a salvor's stall of wreck goods: buys and sells gear"},
+   {"id": "well_keeper", "service": "respec", "pos": [77.4, 70.2], "face": [77, 64], "open": true, "look": "well_keeper", "note": "the keeper of the holy well and its rag tree: skill reset"},
    {"id": "smoker", "service": "food_buffs", "pos": [94.6, 85.6], "face": [99, 81], "open": false, "note": "cold smokehouse, empty racks", "unlocked_by": "rescued fish-smoker"},
-   {"id": "lamp_maker", "service": "light_radius", "pos": [91.4, 75.8], "face": [94, 74], "open": false, "note": "unlit lamp bench, seal-oil crocks", "unlocked_by": "rescued lamp-maker"},
+   {"id": "lamp_maker", "service": "light_radius", "pos": [92.0, 75.3], "face": [94, 74], "open": false, "note": "unlit lamp bench, seal-oil crocks", "unlocked_by": "rescued lamp-maker"},
    {"id": "herbalist", "service": "life_regen", "pos": [61.8, 44.6], "face": [64, 44], "open": false, "note": "dulse and carrageen racks, shuttered cabin", "unlocked_by": "rescued herbalist"},
    {"id": "beacon_keeper", "service": "campfires", "pos": [103.6, 85.0], "face": [100, 80], "open": false, "note": "a stacked, unlit driftwood beacon", "unlocked_by": "rescued beacon-keeper"}
   ],
   "folk": [
-   {"id": "f01_gate_kern", "pos": [53.6, 18.4], "face": [58, 20], "pose": "stand", "role": "gate_watch", "cloak": "woad"},
-   {"id": "f02_gate_kern", "pos": [58.6, 14.6], "face": [57, 21], "pose": "stand", "role": "gate_watch", "cloak": "grey"},
-   {"id": "f03_net_mender", "pos": [55.8, 31.2], "face": [59, 28], "pose": "sit", "role": "net_mender", "cloak": "undyed"},
-   {"id": "f04_fishwife", "pos": [58.8, 37.4], "face": [54.6, 37.0], "pose": "stand", "role": "fisher", "cloak": "madder"},
-   {"id": "f05_child", "pos": [64.6, 46.8], "face": [70, 55], "pose": "stand", "role": "child", "cloak": "russet"},
-   {"id": "f06_wrecker", "pos": [70.0, 56.6], "face": [72.6, 58.4], "pose": "sit", "role": "wrecker", "cloak": "grey"},
-   {"id": "f07_wrecker", "pos": [73.2, 55.2], "face": [72.6, 58.4], "pose": "sit", "role": "wrecker", "cloak": "russet"},
-   {"id": "f08_child", "pos": [69.6, 60.2], "face": [72.6, 58.4], "pose": "sit", "role": "child", "cloak": "saffron"},
-   {"id": "f09_wrecker", "pos": [74.6, 61.0], "face": [72.6, 58.4], "pose": "sit", "role": "wrecker", "cloak": "madder"},
-   {"id": "f10_castaway", "pos": [84.0, 58.6], "face": [78, 60], "pose": "sit", "role": "castaway", "cloak": "undyed"},
-   {"id": "f11_buyer", "pos": [82.4, 57.6], "face": [85.6, 55.0], "pose": "stand", "role": "wrecker", "cloak": "woad"},
-   {"id": "f12_at_the_well", "pos": [80.2, 69.4], "face": [79.0, 71.6], "pose": "kneel", "role": "mourner", "cloak": "russet"},
-   {"id": "f13_apprentice", "pos": [66.6, 63.4], "face": [63.6, 62.8], "pose": "stand", "role": "smith", "cloak": "undyed"},
-   {"id": "f14_wrack_carrier", "pos": [89.6, 66.6], "face": [94, 72], "pose": "stand", "role": "wrack_gatherer", "cloak": "russet"},
-   {"id": "f15_lookout", "pos": [106.0, 77.8], "face": [113, 70], "pose": "stand", "role": "lookout", "cloak": "grey"},
-   {"id": "f16_lookout", "pos": [104.4, 76.0], "face": [113, 68], "pose": "stand", "role": "lookout", "cloak": "undyed"},
-   {"id": "f17_derrick_hand", "pos": [95.6, 73.6], "face": [98.0, 71.2], "pose": "stand", "role": "wrecker", "cloak": "madder"},
-   {"id": "f18_stair_kern", "pos": [117.6, 97.8], "face": [112, 91], "pose": "stand", "role": "gate_watch", "cloak": "grey"},
-   {"id": "f19_stair_kern", "pos": [127.6, 101.8], "face": [122, 99], "pose": "stand", "role": "gate_watch", "cloak": "russet"},
-   {"id": "f20_wrack_gatherer", "pos": [62.0, 29.0], "face": [65, 28], "pose": "stand", "role": "wrack_gatherer", "cloak": "undyed"}
+   {"id": "f01_gate_kern", "pos": [53.6, 18.4], "face": [58, 20], "pose": "stand", "role": "gate_watch", "look": "watchman"},
+   {"id": "f02_gate_kern", "pos": [58.6, 14.6], "face": [57, 21], "pose": "stand", "role": "gate_watch", "look": "kern"},
+   {"id": "f03_net_mender", "pos": [55.8, 31.2], "face": [59.4, 29.6], "pose": "sit", "role": "net_mender", "look": "net_mender"},
+   {"id": "f04_fishwife", "pos": [58.8, 37.4], "face": [61.4, 35.0], "pose": "stand", "role": "fisher", "look": "fishwife"},
+   {"id": "f05_child", "pos": [68.4, 45.6], "face": [67.2, 47.4], "pose": "stand", "role": "child", "look": "child"},
+   {"id": "f06_wrecker", "pos": [71.04, 56.56], "face": [72.6, 58.4], "pose": "sit", "role": "wrecker", "look": "drinker", "on_settle": true},
+   {"id": "f07_wrecker", "pos": [71.76, 56.14], "face": [72.6, 58.4], "pose": "sit", "role": "wrecker", "look": "warmer", "on_settle": true},
+   {"id": "f08_child", "pos": [70.11, 58.93], "face": [72.6, 58.4], "pose": "sit", "role": "child", "look": "sitting_child", "on_settle": true},
+   {"id": "f09_wrecker", "pos": [73.93, 60.46], "face": [72.6, 58.4], "pose": "sit", "role": "wrecker", "look": "storyteller", "on_settle": true},
+   {"id": "f10_castaway", "pos": [84.0, 58.6], "face": [78, 60], "pose": "sit", "role": "castaway", "look": "castaway"},
+   {"id": "f11_buyer", "pos": [82.4, 57.6], "face": [85.6, 55.0], "pose": "stand", "role": "wrecker", "look": "buyer"},
+   {"id": "f12_at_the_well", "pos": [81.3, 72.8], "face": [79.6, 71.6], "pose": "kneel", "role": "mourner", "look": "praying_widow"},
+   {"id": "f13_apprentice", "pos": [65.0, 62.6], "face": [63.4, 63.2], "pose": "stand", "role": "smith", "look": "apprentice"},
+   {"id": "f14_wrack_carrier", "pos": [89.6, 66.6], "face": [94, 72], "pose": "stand", "role": "wrack_gatherer", "look": "wrack_carrier"},
+   {"id": "f15_lookout", "pos": [106.0, 77.8], "face": [113, 70], "pose": "stand", "role": "lookout", "look": "lookout"},
+   {"id": "f16_lookout", "pos": [104.4, 76.0], "face": [112, 81], "pose": "stand", "role": "lookout", "look": "pointer"},
+   {"id": "f17_derrick_hand", "pos": [96.2, 71.7], "face": [98.2, 71.0], "pose": "stand", "role": "wrecker", "look": "hauler", "rope_to": [98.18, 71.02, 0.8]},
+   {"id": "f18_stair_kern", "pos": [117.6, 97.8], "face": [112, 91], "pose": "stand", "role": "gate_watch", "look": "watchwoman"},
+   {"id": "f19_stair_kern", "pos": [127.6, 101.8], "face": [122, 99], "pose": "stand", "role": "gate_watch", "look": "kern", "mantle": "russet"},
+   {"id": "f20_wrack_gatherer", "pos": [62.0, 29.0], "face": [60, 24], "pose": "stand", "role": "wrack_gatherer", "look": "wrack_woman"},
+   {"id": "f21_nurse", "pos": [70.39, 59.64], "face": [72.6, 58.4], "pose": "sit", "role": "wrecker", "look": "nurse", "on_settle": true},
+   {"id": "f22_fish_gutter", "pos": [58.6, 40.6], "face": [62.4, 38.4], "pose": "sit", "role": "fisher", "look": "gutter"},
+   {"id": "f23_washerwoman", "pos": [67.6, 46.6], "face": [66.4, 47.8], "pose": "stand", "role": "townsfolk", "look": "washerwoman"},
+   {"id": "f24_derrick_hand", "pos": [95.25, 72.05], "face": [98.2, 71.0], "pose": "stand", "role": "wrecker", "look": "old_hauler", "rope_to": [98.18, 71.02, 0.8]}
   ]
  },
  "ballywrack": {
@@ -109,13 +114,13 @@
    ["outcrop", 136.0, 103.4, 60, 1.8], ["outcrop", 89.4, 96.6, 20, 2.2], ["outcrop", 63.4, 16.6, 80, 1.4], ["outcrop", 93.4, 62.2, 50, 1.2],
    ["outcrop", 135.0, 112.4, 10, 2.2], ["net_heap", 120.0, 101.6, 0], ["creels", 122.2, 97.6, 0], ["sheep", 121.0, 107.0, 30],
    ["sheep", 123.4, 108.6, 190], ["sheep", 117.0, 106.4, 100], ["wrack_heap", 106.0, 91.4, 30], ["lantern_post", 120.6, 96.8, 0],
-   ["turf_rick", 99.0, 92.6, 30]
+   ["turf_rick", 99.0, 92.6, 30], ["dog", 75.2, 58.3, 130], ["hens", 69.0, 69.4, 0], ["hens", 57.0, 25.6, 0]
   ],
   "lazy_beds": [[46, 32.6, 53, 41.6, 8], [60, 78.6, 71, 87, 42], [74, 86, 81, 92, 20]]
  },
  "landmarks": [
   {"id": "town_gate", "pos": [55.0, 12.4], "kind": "bawn_gate", "note": "the bawn gate across the headland's neck: the way in from the Drowned Strand"},
-  {"id": "salvage_fire", "pos": [72.6, 58.4], "kind": "town_fire", "note": "the town's fire of wreck timber on the green, pot and settles round it", "block": 1.0},
+  {"id": "salvage_fire", "pos": [72.6, 58.4], "kind": "town_fire", "note": "the town's fire of wreck timber on the green, pot and settles round it", "block": 2.9},
   {"id": "hull_forge", "pos": [58.8, 63.4], "kind": "hull_forge", "note": "an upturned galley hull on rubble walls: the smithy", "block": 1.0},
   {"id": "forge", "pos": [63.4, 63.2], "kind": "forge", "note": "forge hearth, anvil and trough at the hull's mouth", "block": 1.0},
   {"id": "holy_well", "pos": [79.4, 72.4], "kind": "holy_well", "note": "the holy well under its corbelled hood", "block": 1.1},
