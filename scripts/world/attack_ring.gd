@@ -1,14 +1,19 @@
 class_name AttackRing
-extends Node3D
+extends MeshInstance3D
 ## Red ground warning of a blow: the full outline from the first frame and a fill
 ## that grows to meet it on the tick the blow lands. The red line's outer edge is
 ## the edge of the blow. A thin dark edge on both sides of the line keeps it
 ## readable on red, fire-lit ground (#235).
+##
+## It lies over the ground like a cloth, so that no part of it is lost in a slope
+## (#267). It takes the ground's heights once, when the warning starts, because the
+## circle never moves after that. Seen from above it is always the exact circle.
 
 ## A normal mob's ring is lighter than a heavy one, so that a bruiser's still
 ## stands out among a pack's (spec 0007).
 enum Style { NORMAL, HEAVY }
 
+const SHADER := preload("res://assets/shaders/attack_ring.gdshader")
 const COLOUR := Color(0.878, 0.208, 0.169)
 ## Metres the line is wide, and how strong the line and the fill are.
 const LOOKS := {
@@ -19,39 +24,75 @@ const EDGE_COLOUR := Color(0.02, 0.015, 0.015)
 const EDGE_WIDTH := 0.03
 const EDGE_STRENGTH := 0.7
 
-var _line := _add_part(_torus())
-var _outer_edge := _add_part(_torus())
-var _inner_edge := _add_part(_torus())
-var _fill := _add_part(_disc())
+const WORLD := 1
+## Metres it floats above the ground.
+const LIFT := 0.03
+## Metres of mesh past the outer edge, for that edge's soft pixel.
+const MARGIN := 0.02
+## The most metres between two measured heights: along the line, and in the fill.
+const LINE_STEP := 0.1
+const FILL_STEP := 0.25
+## Ground steeper than anyone can stand on, or further up or down from the point
+## before it than a 45 degree slope plus a stair, is a wall, a cliff or a ledge.
+## The cloth runs on level there instead of climbing it or hanging down it.
+const STEEPEST := 50.0
+const STAIR := 0.15
+## Metres in which the ground under the mob's feet is looked for. A round body rests
+## above a slope: the crab's feet are 0.37 m off the ground at 45 degrees.
+const FEET_REACH := 1.0
+
+static var _level_enough := cos(deg_to_rad(STEEPEST))
+static var _known_ways := {}
+static var _known_corners := {}
+
+## The fill, the dark edges and the line, painted in that order on the one mesh.
+## Being passes of their own, every ring's line lies over every other ring's fill.
+var _passes: Array[ShaderMaterial] = []
+var _ray := PhysicsRayQueryParameters3D.new()
+var _space: PhysicsDirectSpaceState3D
+var _middle := Vector3.ZERO
 var _total := 1.0
 var _left := 0.0
+
+
+func _init() -> void:
+	mesh = ArrayMesh.new()
+	for part in 3:
+		var paint := ShaderMaterial.new()
+		paint.shader = SHADER
+		paint.render_priority = part
+		paint.set_shader_parameter(&"part", part)
+		if part:
+			_passes[part - 1].next_pass = paint
+		_passes.append(paint)
+	_set_paint(&"line_colour", COLOUR)
+	_set_paint(&"edge_colour", EDGE_COLOUR)
+	_set_paint(&"edge_width", EDGE_WIDTH)
+	_set_paint(&"edge_strength", EDGE_STRENGTH)
+	material_override = _passes[0]
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_to_group(&"no_flash")
+	_ray.collision_mask = WORLD
 
 
 func _ready() -> void:
 	top_level = true
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_paint(_outer_edge, EDGE_COLOUR, EDGE_STRENGTH)
-	_paint(_inner_edge, EDGE_COLOUR, EDGE_STRENGTH)
-	# See-through parts in one place have no order of their own: the fill goes
-	# under the edges, and the red line over everything.
-	_outer_edge.material_override.render_priority = 1
-	_inner_edge.material_override.render_priority = 1
-	_line.material_override.render_priority = 2
 	hide()
 
 
-func warn(at: Vector3, radius: float, seconds: float, style := Style.HEAVY) -> void:
-	global_transform = Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.02)
+## Warns of a blow round [param at], from a mob with its feet at [param feet]. Call
+## it in a physics tick: it asks the physics world where the ground is.
+func warn(feet: Vector3, at: Vector3, radius: float, seconds: float, style := Style.HEAVY) -> void:
+	_space = get_world_3d().direct_space_state
+	_middle = _walk(_ground(feet, feet.y, FEET_REACH), at)
+	global_transform = Transform3D(Basis.IDENTITY, _middle)
 	var look: Dictionary = LOOKS[style]
-	var inside: float = radius - look["line_width"]
-	_band(_line, inside, radius)
-	_band(_outer_edge, radius, radius + EDGE_WIDTH)
-	_band(_inner_edge, inside - EDGE_WIDTH, inside)
-	_paint(_line, COLOUR, look["line"])
-	_paint(_fill, COLOUR, look["fill"])
-	var disc := _fill.mesh as CylinderMesh
-	disc.top_radius = radius
-	disc.bottom_radius = radius
+	_set_paint(&"radius", radius)
+	_set_paint(&"line_width", look["line_width"])
+	_set_paint(&"line_strength", look["line"])
+	_set_paint(&"fill_strength", look["fill"])
+	_lay(radius, radius - look["line_width"] - EDGE_WIDTH)
 	_total = maxf(seconds, 0.001)
 	_left = seconds
 	_grow()
@@ -65,54 +106,117 @@ func _process(delta: float) -> void:
 
 
 func _grow() -> void:
-	var share := maxf(1.0 - _left / _total, 0.001)
-	_fill.scale = Vector3(share, 1.0, share)
+	_set_paint(&"share", 1.0 - _left / _total)
 
 
-func _add_part(mesh: Mesh) -> MeshInstance3D:
-	var part := MeshInstance3D.new()
-	part.mesh = mesh
-	part.material_override = _flat(1.0)
-	part.add_to_group(&"no_flash")
-	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(part)
-	return part
+func _set_paint(parameter: StringName, value: Variant) -> void:
+	for paint in _passes:
+		paint.set_shader_parameter(parameter, value)
 
 
-static func _torus() -> TorusMesh:
-	var ring := TorusMesh.new()
-	ring.rings = 64
-	ring.ring_segments = 8
+## Builds the cloth: rings of points round the middle, each at the ground's height.
+## The line and its edges lie between the last two rings, [param inside] and just
+## past [param radius].
+func _lay(radius: float, inside: float) -> void:
+	var spokes := ceili(TAU * radius / LINE_STEP / 8.0) * 8
+	var fills := maxi(ceili(inside / FILL_STEP), 1)
+	var points := PackedVector3Array([Vector3.UP * LIFT])
+	var last := PackedVector3Array()
+	last.resize(spokes)
+	last.fill(Vector3.ZERO)
+	var last_out := 0.0
+	var from_middle := PackedVector2Array([Vector2.ZERO])
+	var ways := _ways(spokes)
+	for ring in fills + 1:
+		var out := inside * (ring + 1) / fills if ring < fills else radius + EDGE_WIDTH + MARGIN
+		last = _ring_points(out, ways, last, out - last_out + STAIR, ring >= fills - 1)
+		last_out = out
+		points.append_array(Transform3D(Basis.IDENTITY, Vector3.UP * LIFT) * last)
+		var outs := PackedVector2Array()
+		outs.resize(spokes)
+		outs.fill(Vector2(out, 0.0))
+		from_middle.append_array(outs)
+	_space = null
+	var parts := []
+	parts.resize(Mesh.ARRAY_MAX)
+	parts[Mesh.ARRAY_VERTEX] = points
+	parts[Mesh.ARRAY_TEX_UV] = from_middle
+	parts[Mesh.ARRAY_INDEX] = _corners(spokes, fills + 1)
+	var cloth := mesh as ArrayMesh
+	cloth.clear_surfaces()
+	cloth.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, parts)
+
+
+## The ground at [param to], found by feeling the way there from [param from].
+func _walk(from: Vector3, to: Vector3) -> Vector3:
+	var way := Vector3(to.x - from.x, 0.0, to.z - from.z)
+	var steps := maxi(ceili(way.length() / FILL_STEP), 1)
+	var here := from
+	for i in steps:
+		here = _ground(from + way * (i + 1) / steps, here.y, way.length() / steps + STAIR)
+	return here
+
+
+## One ring of points, each no more than [param climb] above or below its neighbour
+## in the [param last] ring. Under the line every point is measured; in the fill
+## only as many as [constant FILL_STEP] asks for, with the rest in between.
+func _ring_points(
+	out: float, ways: PackedVector3Array, last: PackedVector3Array, climb: float, exact: bool
+) -> PackedVector3Array:
+	var spokes := ways.size()
+	var skip := 1
+	while not exact and skip < 8 and TAU * out / spokes * skip * 2 <= FILL_STEP:
+		skip *= 2
+	var ring := PackedVector3Array()
+	ring.resize(spokes)
+	for i in range(0, spokes, skip):
+		var level := last[i].y + _middle.y
+		ring[i] = _ground(_middle + ways[i] * out, level, climb) - _middle
+	if skip == 1:
+		return ring
+	for i in spokes:
+		if i % skip:
+			var before := i - i % skip
+			var point := ways[i] * out
+			var after := ring[(before + skip) % spokes].y
+			point.y = lerpf(ring[before].y, after, float(i % skip) / skip)
+			ring[i] = point
 	return ring
 
 
-static func _disc() -> CylinderMesh:
-	var disc := CylinderMesh.new()
-	disc.height = 0.01
-	disc.radial_segments = 48
-	return disc
+## The ground over or under [param place], no more than [param climb] from
+## [param level]. Where there is none to stand on, it stays at that level.
+func _ground(place: Vector3, level: float, climb: float) -> Vector3:
+	_ray.from = Vector3(place.x, level + climb, place.z)
+	_ray.to = Vector3(place.x, level - climb, place.z)
+	var ground := _space.intersect_ray(_ray)
+	if ground and ground["normal"].y >= _level_enough:
+		return ground["position"]
+	return Vector3(place.x, level, place.z)
 
 
-static func _band(part: MeshInstance3D, inner: float, outer: float) -> void:
-	var ring := part.mesh as TorusMesh
-	# In this order the two never meet, which the mesh refuses.
-	if outer > ring.inner_radius + 0.001:
-		ring.outer_radius = outer
-		ring.inner_radius = inner
-	else:
-		ring.inner_radius = inner
-		ring.outer_radius = outer
-	# As good as flat on the ground.
-	part.scale.y = 0.15
+## The direction of every spoke, kept for the next ring of the same size.
+static func _ways(spokes: int) -> PackedVector3Array:
+	if not _known_ways.has(spokes):
+		var ways := PackedVector3Array()
+		for i in spokes:
+			ways.append(Vector3.RIGHT.rotated(Vector3.UP, i * TAU / spokes))
+		_known_ways[spokes] = ways
+	return _known_ways[spokes]
 
 
-static func _paint(part: MeshInstance3D, colour: Color, strength: float) -> void:
-	(part.material_override as StandardMaterial3D).albedo_color = Color(colour, strength)
-
-
-static func _flat(alpha: float) -> StandardMaterial3D:
-	var paint := StandardMaterial3D.new()
-	paint.albedo_color = Color(COLOUR, alpha)
-	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	return paint
+## Which points make the triangles, kept for the next ring of the same size.
+static func _corners(spokes: int, rings: int) -> PackedInt32Array:
+	var key := Vector2i(spokes, rings)
+	if not _known_corners.has(key):
+		var corners := PackedInt32Array()
+		for i in rings * spokes:
+			var next := i + 1 if (i + 1) % spokes else i + 1 - spokes
+			var a := 1 + i
+			var b := 1 + next
+			if i < spokes:
+				corners.append_array([0, a, b])
+			else:
+				corners.append_array([a - spokes, a, b, a - spokes, b, b - spokes])
+		_known_corners[key] = corners
+	return _known_corners[key]

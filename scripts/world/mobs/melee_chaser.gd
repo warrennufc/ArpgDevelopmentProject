@@ -212,7 +212,9 @@ func _on_brain_changed(state: ChaserBrain.State) -> void:
 	_strike_yaw = Player.facing_yaw(way)
 	var turn := absf(angle_difference(rotation.y, _strike_yaw))
 	_strike_turn = turn / maxf(data.strike_turn_time, 0.001)
-	_ring.warn(_strike_at, data.strike_radius, brain.windup_time, AttackRing.Style.NORMAL)
+	_ring.warn(
+		global_position, _strike_at, data.strike_radius, brain.windup_time, AttackRing.Style.NORMAL
+	)
 
 
 func _on_strike() -> void:

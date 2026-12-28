@@ -112,7 +112,7 @@ func _on_brain_changed(state: ChaserBrain.State) -> void:
 	creature.attack()
 	var blow := creature.data.find_move(&"attack")
 	_strike_at = global_transform * blow.strike_point
-	_ring.warn(_strike_at, blow.strike_radius, blow.contact_time)
+	_ring.warn(global_position, _strike_at, blow.strike_radius, blow.contact_time)
 
 
 func _on_strike() -> void:
