@@ -21,6 +21,13 @@ const EMBER := Color(1.0, 0.36, 0.08)
 const CHAR := Color(0.05, 0.042, 0.038, 0.0)
 const COAL := Color(1.0, 0.42, 0.1, 0.0)
 ## Unit vector from the ground toward the fixed game camera, level.
+## The most glow a halo may lay over the hero on the walked line. A halo hangs before
+## the ground (fire_glow.gdshader), so it greys the hero as much as what is behind him.
+const HAZE_ON_HIM := 0.018
+## The middle of his body over the ground, in metres.
+const CHEST := 1.0
+## How much of its smoke a fire keeps where the column would drift across the hero.
+const THIN_SMOKE := 0.3
 const TO_CAMERA := Vector3(0.7071, 0.0, 0.7071)
 ## Seconds in the looping flicker; every key track is this long.
 const FLICKER_LOOP := 6.4
@@ -242,6 +249,8 @@ func _tune(
 	o.light_specular = 0.16
 	o.light_size = 0.35
 	o.light_volumetric_fog_energy = 0.7
+	if _before_the_way(o.position):
+		o.light_volumetric_fog_energy = 0.25
 	o.shadow_enabled = shadow and _shadows < MAX_SHADOWS
 	if o.shadow_enabled:
 		_shadows += 1
@@ -315,9 +324,45 @@ func _glow(node_name: String, p: Vector3, size: float, col: Color, strength: flo
 	var m := ShaderMaterial.new()
 	m.shader = GLOW_SHADER
 	m.set_shader_parameter("color", col)
-	m.set_shader_parameter("strength", strength)
+	var over_him := _halo_over_the_way(p, size)
+	m.set_shader_parameter("strength", minf(strength, HAZE_ON_HIM / maxf(over_him, 0.001)))
 	m.set_shader_parameter("push", minf(size * 0.5, 7.0))
 	_quad(node_name, p, Vector2(size, size), 0.0, m)
+
+
+## How much of a halo's middle strength lies over the hero, at worst, as he walks the
+## layout's "walked" lines: the falloff of fire_glow.gdshader at his chest on screen.
+func _halo_over_the_way(p: Vector3, size: float) -> float:
+	var nearest := INF
+	for line: Array in b.z["city"].get("walked", []):
+		for i in range(line.size() - 1):
+			var from := Vector2(line[i][0], line[i][1])
+			var to := Vector2(line[i + 1][0], line[i + 1][1])
+			var steps := maxi(1, ceili(from.distance_to(to)))
+			for k in range(steps + 1):
+				var q := from.lerp(to, float(k) / steps)
+				var off := _at(q, CHEST) - p
+				# Right and up on the screen of the fixed camera (yaw 45, pitch 35.264).
+				var right := (off.x - off.z) * 0.7071
+				var up := (-off.x - off.z) * 0.4082 + off.y * 0.8165
+				nearest = minf(nearest, Vector2(right, up).length())
+	return pow(maxf(0.0, 1.0 - nearest / (size * 0.5)), 2.6)
+
+
+## Whether a lamp burns between the camera and the walked line, close enough that the
+## smoke it lights hangs in front of the hero. Its light on the ground stays as it is.
+func _before_the_way(p: Vector3) -> bool:
+	for line: Array in b.z["city"].get("walked", []):
+		for i in range(line.size() - 1):
+			var from := Vector2(line[i][0], line[i][1])
+			var to := Vector2(line[i + 1][0], line[i + 1][1])
+			var steps := maxi(1, ceili(from.distance_to(to)))
+			for k in range(steps + 1):
+				var off := Vector2(p.x, -p.z) - from.lerp(to, float(k) / steps)
+				var nearer := (off.x - off.y) * 0.7071
+				if nearer > 1.0 and nearer < 14.0 and absf(off.x + off.y) * 0.7071 < 6.0:
+					return true
+	return false
 
 
 func _soft_disc() -> GradientTexture2D:
@@ -405,7 +450,9 @@ func _sparks(node_name: String, p: Vector3, radius: float, amount: int) -> void:
 
 
 func _smoke(node_name: String, p: Vector3, radius: float, amount: int, size: float) -> void:
-	## A column that leans with the wind, its foot lit red by the fire below.
+	## A column that leans with the wind, its foot lit red by the fire below. It rises up
+	## the screen, so one that starts nearer the camera than the way is kept thin.
+	var thick := THIN_SMOKE if _before_the_way(p) else 1.0
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	pm.emission_sphere_radius = radius
@@ -426,9 +473,9 @@ func _smoke(node_name: String, p: Vector3, radius: float, amount: int, size: flo
 	pm.color_ramp = _ramp(
 		{
 			0.0: Color(0.42, 0.07, 0.012, 0.0),
-			0.1: Color(0.34, 0.06, 0.014, 0.24),
-			0.34: Color(0.12, 0.042, 0.026, 0.26),
-			0.6: Color(0.04, 0.034, 0.036, 0.2),
+			0.1: Color(0.34, 0.06, 0.014, 0.24 * thick),
+			0.34: Color(0.12, 0.042, 0.026, 0.26 * thick),
+			0.6: Color(0.04, 0.034, 0.036, 0.2 * thick),
 			1.0: Color(0.03, 0.03, 0.036, 0.0),
 		}
 	)

@@ -299,7 +299,9 @@ func _compute_fields() -> void:
 				h = lerpf(h, top, smoothstep(0.0, float(cf["ramp"]), -sd_cliff[i]))
 			var pv := sd_pool[i]
 			if pv < 0.4:
-				h = lerpf(h, base - 1.3, smoothstep(0.4, -1.1, pv))
+				# "pool_bed" (a height) keeps a long ditch wet where the floor beside it climbs.
+				var bed := minf(base - 1.3, float(z.get("pool_bed", 1e9)))
+				h = lerpf(h, bed, smoothstep(0.4, -1.1, pv))
 			if sd_sea[i] < 0.0:
 				# The sea bed shelves away from the shore.
 				var lvl := float(z["sea"]["level"])
