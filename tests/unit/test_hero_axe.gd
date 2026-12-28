@@ -236,7 +236,7 @@ func test_the_streak_fades_and_goes() -> void:
 	trail.free()
 
 
-func test_key_7_is_slow_motion_and_back() -> void:
+func test_keys_7_and_8_are_slow_and_close_and_back() -> void:
 	var controls := SandboxControls.new()
 	tree.root.add_child(controls)
 	var player := preload("res://scenes/player/player.tscn").instantiate()
@@ -248,6 +248,16 @@ func test_key_7_is_slow_motion_and_back() -> void:
 	assert_almost_eq(Engine.time_scale, SandboxControls.SLOW)
 	controls._unhandled_key_input(event)
 	assert_almost_eq(Engine.time_scale, 1.0)
+	var camera := Camera3D.new()
+	camera.size = 18.0
+	tree.root.add_child(camera)
+	camera.make_current()
+	event.keycode = KEY_8
+	controls._unhandled_key_input(event)
+	assert_almost_eq(camera.size, SandboxControls.CLOSE)
+	controls._unhandled_key_input(event)
+	assert_almost_eq(camera.size, 18.0)
+	camera.free()
 	player.free()
 	controls.free()
 
