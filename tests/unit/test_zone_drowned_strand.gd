@@ -44,12 +44,14 @@ func _ray(zone: Node3D, from: Vector3, to: Vector3) -> Dictionary:
 
 
 func _ready_nav(zone: Node3D, at: Vector3) -> RID:
-	## The region joins the map a few iterations after it enters the tree.
+	## This zone's region joins the map a few iterations after it enters the tree;
+	## until then the map may still hold the last test's.
 	var map := zone.get_world_3d().navigation_map
+	var region := (zone.get_node("NavigationRegion3D") as NavigationRegion3D).get_rid()
 	for i in range(300):
 		await tree.physics_frame
 		if NavigationServer3D.map_get_iteration_id(map) > 0:
-			if NavigationServer3D.map_get_closest_point(map, at) != Vector3.ZERO:
+			if NavigationServer3D.map_get_closest_point_owner(map, at) == region:
 				break
 	return map
 
@@ -349,4 +351,31 @@ func test_mobs_and_the_hero_stand_out() -> void:
 	for problem in MobContrastReport.way_problems(HERO_REPORT, WAY_SPOTS):
 		assert_true(false, "hero at " + problem)
 	assert_true(FileAccess.file_exists(HERO_REPORT), "the hero was measured")
+	zone.free()
+
+
+func test_the_hero_walks_the_whole_way() -> void:
+	## Click to move follows the navmesh; a deck's edge or a prop it does not know
+	## about would leave him walking on the spot (#262). Both ways, as he may turn back.
+	var zone := _load_zone()
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	var exit: Vector3 = zone.get_node("Markers/Exit").global_position
+	var map: RID = await _ready_nav(zone, spawn)
+	for i in range(2):
+		await tree.physics_frame  # or nothing is solid yet
+	assert_eq(ZoneRoute.where_he_sticks(zone, map, spawn, exit), "", "he sticks on the way")
+	assert_eq(ZoneRoute.where_he_sticks(zone, map, exit, spawn), "", "he sticks going back")
+	var pockets := ZoneRoute.closed_in_ground(zone, map, spawn)
+	assert_true(pockets.is_empty(), "no path leads to the ground at %s" % [pockets])
+	zone.free()
+
+
+func test_no_water_lets_the_hero_in() -> void:
+	var zone := _load_zone()
+	var map: RID = await _ready_nav(zone, zone.get_node("Markers/PlayerSpawn").global_position)
+	for i in range(2):
+		await tree.physics_frame
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	var holes := ZoneRoute.holes_in_the_rims(zone, map, layout)
+	assert_true(holes.is_empty(), "he can walk into the water at %s" % [holes])
 	zone.free()

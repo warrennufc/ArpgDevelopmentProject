@@ -187,7 +187,7 @@ func build(builder: Object) -> void:
 	_strandline(fol)
 	_footprints(fol, strand["footprints"])
 	b.call("_build_waypoint_stone", props)
-	yard.waypoint(props.get_node("WaypointStone/Mesh"))
+	WAYSTONE.new().build(b, clachan_mat(), props.get_node("WaypointStone/Mesh"))
 
 
 ## Ground that props stand on, so nothing grows through them.
@@ -219,88 +219,112 @@ func _mark_ground(strand: Dictionary) -> void:
 			_taken[b.idx(x, y)] = 1 if used else 0
 
 
-## A bar of shell and shingle the tide has left bare in a channel: [x, y, half
+## A bar of shingle and broken shell the tide has left bare in a channel: [x, y, half
 ## length, half width, heading]. The hero cannot reach it; it breaks the dark water
-## behind him where he crosses, so that he shows.
+## behind him where he crosses, so that he shows. It lies low and lumpy, so the water
+## cuts its outline into spits and wet hollows, and stones gather where the ebb drops them.
 func _shoal(holder: Node, s: Array, i: int) -> void:
+	const GRID := 0.16
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rows := 9
-	var around := 40
-	var turn := Basis(Vector3.UP, deg_to_rad(s[4]))
+	var foam := SurfaceTool.new()
+	foam.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var reach := Vector2(s[2], s[3]) * 1.35
+	var span := Vector2i((reach / GRID).ceil())
+	for zi in range(-span.y, span.y):
+		for xi in range(-span.x, span.x):
+			var quad: Array[Vector3] = []
+			for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				quad.append(_bar_at(Vector2(xi + q.x, zi + q.y) * GRID, s))
+			if maxf(maxf(quad[0].y, quad[1].y), maxf(quad[2].y, quad[3].y)) < -0.45:
+				continue
+			for tri: Array in [[0, 1, 2], [0, 2, 3]]:
+				for q: int in tri:
+					st.set_color(_bar_tone(quad[q], s))
+					st.add_vertex(quad[q])
+				_lap(foam, quad[tri[0]], quad[tri[1]], quad[tri[2]])
+	st.index()
+	st.generate_normals()
+	var mesh := st.commit()
+	# Stones in drifts, thickest along the water, and weed the ebb combed over them.
+	var stones := SurfaceTool.new()
+	stones.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in range(int(130.0 * s[2] * s[3])):
+		var at := _bar_at(reach * Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)), s)
+		var drift: float = b.noise2.get_noise_2d(at.x * 14.0 + 40.0, at.z * 14.0) * 0.5 + 0.5
+		if at.y < -0.14 or rng.randf() > smoothstep(0.38, 0.62, drift):
+			continue
+		var r := 0.04 + 0.15 * pow(rng.randf(), 3.0)
+		var tone := Color(0.21, 0.21, 0.205, 0).lerp(Color(0.34, 0.31, 0.26, 0), rng.randf())
+		if rng.randf() < 0.18:
+			tone = Color(WRACK * 0.9, 0)
+		KIT.rock(stones, at, Vector3(r * 1.15, r * 0.8, r), tone, rng)
+	stones.set_material(clachan_mat())
+	stones.commit(mesh)
+	mesh.surface_set_material(0, load("%s/terrain_material.res" % b.out_dir))
+	var white := StandardMaterial3D.new()
+	white.vertex_color_use_as_albedo = true
+	white.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	white.cull_mode = BaseMaterial3D.CULL_DISABLED
+	white.render_priority = 2
+	foam.set_material(white)
+	foam.commit(mesh)
+	b.save_res(mesh, "mesh_shoal_%d" % i)
 	var level := -1000.0
 	for pool in b.z["pools"]:
 		for c in pool["circles"]:
 			if Vector2(c[0] - s[0], c[1] - s[1]).length() < float(c[2]):
 				level = pool["level"]
-	var spot := func(r: float, k: int) -> Vector3:
-		var way := Vector2.from_angle(TAU * k / around)
-		var f := float(r) / rows
-		var edge: float = 1.0 + 0.5 * b.noise2.get_noise_2d(way.x * 4.0 + i * 9.0, way.y * 4.0)
-		edge += 0.12 * b.noise2.get_noise_2d(way.x * 13.0, way.y * 13.0 + i * 5.0)
-		var on := turn * Vector3(way.x * s[2] * f * edge, 0.0, way.y * s[3] * f * edge)
-		var bump: float = b.noise2.get_noise_2d(on.x * 9.0 + s[0], on.z * 9.0) * 0.05
-		return on + Vector3(0, 0.13 - 0.75 * pow(f, 3.2) + bump, 0)
-	for r in range(rows):
-		for k in range(around):
-			var quad := [[r, k], [r + 1, k], [r + 1, k + 1], [r, k + 1]]
-			for q: int in [0, 1, 2, 0, 2, 3]:
-				var at: Vector3 = spot.call(quad[q][0], quad[q][1])
-				var under := smoothstep(0.075, 0.03, at.y)
-				var tone := (SHELL_SAND * 0.9).lerp(SAND_WET * 0.8, under)
-				tone.a = lerpf(0.3, 0.95, under)
-				st.set_color(tone)
-				st.add_vertex(at)
-	st.index()
-	st.generate_normals()
-	var mesh := st.commit()
-	# Shingle and a little weed along its spine.
-	var stones := SurfaceTool.new()
-	stones.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in range(26):
-		var at: Vector3 = spot.call(rng.randi_range(1, 6), rng.randi_range(0, around - 1))
-		var r := 0.05 + 0.16 * pow(rng.randf(), 2.0)
-		var tone := Color(0.3, 0.29, 0.275, 0).lerp(Color(WRACK, 0), rng.randf() * 0.8)
-		KIT.rock(stones, at, Vector3(r * 1.3, r * 0.6, r), tone, rng)
-	stones.set_material(clachan_mat())
-	stones.commit(mesh)
-	mesh.surface_set_material(0, load("%s/terrain_material.res" % b.out_dir))
-	_lap(mesh, spot, around)
-	b.save_res(mesh, "mesh_shoal_%d" % i)
-	var place := Transform3D(Basis(), w3(s[0], s[1], level))
-	b.call("_prop_body", holder, "Shoal_%d" % i, mesh, place)
+	b.call("_prop_body", holder, "Shoal_%d" % i, mesh, Transform3D(Basis(), w3(s[0], s[1], level)))
 
 
-## Broken foam where the channel laps the bar: a thin ragged line on the water.
-func _lap(mesh: ArrayMesh, spot: Callable, around: int) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var line := []
-	for k in range(around + 1):
-		var brim := 0.62
-		for f: float in [0.62, 0.66, 0.7, 0.74, 0.78]:
-			if (spot.call(f * 9.0, k) as Vector3).y > 0.0:
-				brim = f
-		var on: Vector3 = spot.call(brim * 9.0, k)
-		var out := Vector3(on.x, 0.0, on.z)
-		var thick: float = 0.05 + 0.13 * absf(b.noise.get_noise_2d(out.x * 40.0, out.z * 40.0))
-		var there := smoothstep(-0.25, 0.25, float(b.noise2.get_noise_2d(out.x * 9.0, out.z * 9.0)))
-		var up := Vector3.UP * 0.025
-		line.append([out * 0.99 + up, out + out.normalized() * thick + up, 0.15 + 0.5 * there])
-	for k in range(around):
-		var a: Array = line[k]
-		var c: Array = line[k + 1]
-		for q: Array in [[a, 0], [c, 0], [c, 1], [a, 0], [c, 1], [a, 1]]:
-			st.set_normal(Vector3.UP)
-			st.set_color(Color(0.62, 0.66, 0.68, q[0][2]))
-			st.add_vertex(q[0][q[1]])
-	var foam := StandardMaterial3D.new()
-	foam.vertex_color_use_as_albedo = true
-	foam.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	foam.cull_mode = BaseMaterial3D.CULL_DISABLED
-	foam.render_priority = 2
-	st.set_material(foam)
-	st.commit(mesh)
+## A point of the bar's surface: `q` runs along and across it in metres; the height is
+## above the channel's water.
+func _bar_at(q: Vector2, s: Array) -> Vector3:
+	var on := Basis(Vector3.UP, deg_to_rad(s[4])) * Vector3(q.x, 0.0, q.y)
+	var x := on.x + float(s[0])
+	var z := on.z - float(s[1])
+	var out := Vector2(q.x / float(s[2]), q.y / float(s[3])).length()
+	var broad: float = b.noise2.get_noise_2d(x * 5.0, z * 5.0)
+	var small: float = b.noise.get_noise_2d(x * 17.0, z * 17.0)
+	return on + Vector3(0, 0.2 - 0.27 * out * out + broad * 0.2 + small * 0.03, 0)
+
+
+## The bar's ground: grey shingle with streaks of broken shell on the crests, soaked
+## dark in a narrow band along the water. Alpha is how wet it is.
+func _bar_tone(at: Vector3, s: Array) -> Color:
+	var streak: float = b.noise.get_noise_2d(at.x * 14.0 + s[1], at.z * 14.0) * 0.5 + 0.5
+	var dry := Color(0.2, 0.19, 0.165).lerp(SHELL_SAND * 0.72, smoothstep(0.42, 0.66, streak))
+	var soaked := smoothstep(0.08, 0.035, at.y + (streak - 0.5) * 0.05)
+	var tone := dry.lerp(SAND_WET * 0.62, soaked)
+	tone.a = lerpf(0.35, 0.95, soaked)
+	return tone
+
+
+## Broken foam where the channel laps the bar: a thin ragged strip along the line on
+## which this triangle of the bar goes under.
+func _lap(st: SurfaceTool, p: Vector3, q: Vector3, r: Vector3) -> void:
+	var cut: Array[Vector3] = []
+	for e: Array in [[p, q], [q, r], [r, p]]:
+		if (e[0].y > 0.0) != (e[1].y > 0.0):
+			cut.append((e[0] as Vector3).lerp(e[1], e[0].y / (e[0].y - e[1].y)))
+	if cut.size() < 2:
+		return
+	var low := p if p.y < minf(q.y, r.y) else (q if q.y < r.y else r)
+	var out := Vector3.UP.cross(cut[1] - cut[0]).normalized()
+	if out.dot(low - cut[0]) < 0.0:
+		out = -out
+	var strip := []
+	for at in cut:
+		var there: float = smoothstep(-0.05, 0.3, b.noise2.get_noise_2d(at.x * 30.0, at.z * 30.0))
+		var thick: float = 0.04 + 0.1 * absf(b.noise.get_noise_2d(at.x * 60.0, at.z * 60.0))
+		var tone := Color(0.55, 0.6, 0.62, 0.45 * there)
+		strip.append([at - out * 0.02 + Vector3.UP * 0.02, tone])
+		strip.append([at + out * thick + Vector3.UP * 0.02, tone])
+	for k: int in [0, 2, 3, 0, 3, 1]:
+		st.set_normal(Vector3.UP)
+		st.set_color(strip[k][1])
+		st.add_vertex(strip[k][0])
 
 
 # --- growth -------------------------------------------------------------------
