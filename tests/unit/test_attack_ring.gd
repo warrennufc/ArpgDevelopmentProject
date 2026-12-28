@@ -179,9 +179,10 @@ func _check_level() -> void:
 func test_bodies_never_lift_it() -> void:
 	_box(Vector3(20, 1, 20)).position = MIDDLE + Vector3.DOWN * 0.5
 	for layer: int in [2, 4]:
-		var body := _box(Vector3.ONE)
+		# Low enough that the circle would climb it if it were ground.
+		var body := _box(Vector3(1.0, 0.2, 1.0))
 		body.collision_layer = layer
-		body.position = MIDDLE + Vector3(0.5, 0.5, 0.0)
+		body.position = MIDDLE + Vector3(0.5, 0.1, 0.0)
 	await _settle()
 	ring.warn(MIDDLE, MIDDLE, RADIUS, 0.6)
 	for face in _faces():

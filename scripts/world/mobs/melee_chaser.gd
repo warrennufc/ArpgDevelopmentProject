@@ -80,6 +80,15 @@ static func strike_target(prey: Node3D, damage: float, from: Vector3, heavy: boo
 	return true
 
 
+## True with no wall between the two, at chest height.
+static func no_wall_between(from: Node3D, prey: Node3D) -> bool:
+	var chest := Vector3.UP * CHEST
+	var sight := PhysicsRayQueryParameters3D.create(
+		from.global_position + chest, prey.global_position + chest, WALLS
+	)
+	return from.get_world_3d().direct_space_state.intersect_ray(sight).is_empty()
+
+
 func _ready() -> void:
 	move_speed = data.move_speed
 	attack_damage = MobNumbers.damage(data.role, level)
@@ -125,10 +134,13 @@ func _physics_process(delta: float) -> void:
 	brain.step(delta, distance, not idle or (distance <= brain.aggro_range and _sees(target)))
 
 	var planar := Vector3.ZERO
+	# Everyone it may walk round or be pushed into on this tick.
+	var gap := (
+		maxf(data.block_gap, _knockback.length()) if _knockback_left > 0.0 else data.block_gap
+	)
+	var others := MobCrowd.of(get_tree()).within(global_position, hit_radius + gap, self)
 	if brain.wants_to_move() and target:
-		planar = _path.way(
-			delta, global_position, target.global_position, hit_radius, _other_mobs()
-		)
+		planar = _path.way(delta, global_position, target.global_position, hit_radius, others)
 		planar *= move_speed
 	else:
 		_path.stop()
@@ -143,11 +155,21 @@ func _physics_process(delta: float) -> void:
 			rotation.y = lerp_angle(rotation.y, yaw, 1.0 - exp(-turn_speed * delta))
 	if _knockback_left > 0.0:
 		planar += _knockback_step(delta) / delta
+	if brain.gives_way():
+		# In a wind-up nobody shoves it off its circle.
+		var step := MobCrowd.step_past(others, global_position, planar * delta, hit_radius, delta)
+		planar = step / delta
 
 	velocity.x = planar.x
 	velocity.z = planar.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravity * delta
+	var before := global_position
 	move_and_slide()
+	if is_on_wall() and brain.gives_way():
+		# A wall or the hero may have turned it into one of the others.
+		var was := MobCrowd.overlap(others, before, hit_radius)
+		if MobCrowd.overlap(others, global_position, hit_radius) > was + MobCrowd.TOUCH:
+			global_position = before
 	figure.pose(delta, brain.windup_share())
 
 
@@ -231,34 +253,27 @@ func _blow_reaches(prey: Node3D) -> bool:
 	return planar_distance(_strike_at, prey.global_position) <= data.strike_radius and _sees(prey)
 
 
-## True with no wall between the two.
 func _sees(prey: Node3D) -> bool:
-	var chest := Vector3.UP * CHEST
-	var sight := PhysicsRayQueryParameters3D.create(
-		global_position + chest, prey.global_position + chest, WALLS
-	)
-	return get_world_3d().direct_space_state.intersect_ray(sight).is_empty()
+	return no_wall_between(self, prey)
 
 
 func _take_turn() -> bool:
 	return AttackTurns.around(target).take(get_instance_id(), data.turn_gap)
 
 
-func _other_mobs() -> Array[Node3D]:
-	var others := MeleeAim.living(get_tree())
-	others.erase(self)
-	return others
-
-
 ## Wakes the idle ones near it, walls or not. They don't call in their turn.
 func _call_others() -> void:
-	for mob in _other_mobs():
+	for mob in MobCrowd.of(get_tree()).within(global_position, data.call_range, self):
 		var other := mob as MeleeChaser
 		if other and planar_distance(global_position, other.global_position) <= data.call_range:
 			other.brain.hear_call(data.call_delay)
 
 
 func _on_died() -> void:
+	if brain.state == ChaserBrain.State.IDLE:
+		# The hit that woke it killed it. The others still hear it, or a strong hero
+		# could pick a pack off one by one from afar.
+		_call_others()
 	brain.die()
 	_knockback_left = 0.0
 	collision_layer = 0
