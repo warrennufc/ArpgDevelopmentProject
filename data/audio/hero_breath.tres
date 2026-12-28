@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="BreathSoundSettings" format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/breath_sound_settings.gd" id="1_breath"]
+
+[resource]
+script = ExtResource("1_breath")
+heard_from = 0.12
+loudest_from = 0.7
+quietest_db = -12.0

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="StepSettings" format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/step_settings.gd" id="1_steps"]
+
+[resource]
+script = ExtResource("1_steps")
+run_from = 2.95
+walk_below = 2.8
+brake_memory = 0.25
+brake_loss = Vector2(2, 6)
+brake_db = 2.0
+brake_pitch = 0.92
+grit_db = -10.0
+catch_load = 0.5
+shuffle_below = 1.0
+shuffle_reach = Vector2(0.1, 0.7)
+shuffle_db = -9.0

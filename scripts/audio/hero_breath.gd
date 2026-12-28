@@ -3,21 +3,15 @@ extends Node
 ## The breath you hear, on the same clock as the breath you see.
 ##
 ## Every in- and out-breath of the [BreathCycle] starts one take, through the nose
-## or the mouth as the clock says. A rested hero is silent; he is heard from
-## [constant HEARD_FROM] on, louder the more spent he is, and fades back to silence
-## as he recovers. He has one mouth, so a cry of [HeroVoice] is the out-breath: it
+## or the mouth as the clock says. A rested hero is silent; the more spent he is, the
+## louder he is heard (data/audio/hero_breath.tres), and he fades back to silence as he
+## recovers. He has one mouth, so a cry of [HeroVoice] is the out-breath: it
 ## cuts the breath sounding, and the clock and its cloud go on from there. Takes
 ## are "hero_<voice>_breath_<way>" in data/audio/combat_sfx.json.
 
 signal breathed(key: StringName)
 
-## Exertion (0 to 1) below which he is not heard (PROPOSED).
-const HEARD_FROM := 0.12
-## Exertion from which he is as loud as he gets: dodging, running and swinging in one
-## fight (PROPOSED). A plain run, or swinging on the spot, settles at about 0.5.
-const LOUDEST_FROM := 0.7
-## dB under the takes' own level when only just heard, rising evenly to 0 (PROPOSED).
-const QUIETEST_DB := -12.0
+const SETTINGS := preload("res://data/audio/hero_breath.tres")
 
 ## The breathing clock, from the hero's [BreathEmitter]. Set before this enters the tree.
 var cycle: BreathCycle
@@ -39,15 +33,6 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if cycle.held:
 		hush()
-
-
-## dB to turn a take by at this exertion, or -INF when he is not heard at all.
-static func level_db(exertion: float) -> float:
-	if exertion < HEARD_FROM:
-		return -INF
-	return lerpf(
-		QUIETEST_DB, 0.0, inverse_lerp(HEARD_FROM, LOUDEST_FROM, minf(exertion, LOUDEST_FROM))
-	)
 
 
 func key_for(way: StringName, through_mouth: bool) -> StringName:
@@ -73,7 +58,7 @@ func _on_cried(_what: StringName) -> void:
 
 
 func _on_breath(through_mouth: bool, _depth: float, way: StringName) -> void:
-	var level := level_db(cycle.exertion)
+	var level := SETTINGS.level_db(cycle.exertion)
 	if level == -INF or mouth.is_sounding():
 		return
 	hush()
