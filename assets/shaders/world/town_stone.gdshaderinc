@@ -80,12 +80,13 @@ void vertex() {
 void fragment() {
 #ifdef CUT_OPEN
 	float stands = 0.0;
+	bool under_bed = false;
 	if (!IN_SHADOW_PASS) {
 		stands = section_height(v_obj, CAMERA_POSITION_WORLD, INV_VIEW_MATRIX, MODEL_MATRIX);
-		bool core = section_core(v_obj, stands) || section_seen_through(v_obj, stands, INV_VIEW_MATRIX, MODEL_MATRIX);
-		if (v_obj.y > stands || (core && COLOR.a > 0.08)) {
+		if (v_obj.y > stands || (section_core(v_obj, stands) && COLOR.a > 0.08)) {
 			discard;
 		}
+		under_bed = section_under_bed(v_obj, stands, CAMERA_POSITION_WORLD, INV_VIEW_MATRIX, MODEL_MATRIX);
 	}
 #endif
 	// A face seen almost edge-on can be sampled far outside itself, where every
@@ -194,7 +195,7 @@ void fragment() {
 	rough = mix(rough, rough * 0.74, soak);
 #ifdef CUT_OPEN
 	bool core = paint.a > 0.03 && paint.a < 0.08;
-	if (!FRONT_FACING || core) {
+	if (!FRONT_FACING || core || under_bed) {
 		// Looking into a cut wall: paint what the eye meets at the cut itself, a level
 		// bed of lime and rubble, and light it there.
 		vec3 eye = -normalize(INV_VIEW_MATRIX[2].xyz);
@@ -203,6 +204,20 @@ void fragment() {
 		float lime = 1.0 - smoothstep(0.01, 0.07, s.x);
 		float dust = noise(bed.xz * 9.0);
 		col = mix(vec3(0.15, 0.145, 0.145) * (0.6 + 0.7 * s.y), vec3(0.2, 0.19, 0.175), lime * 0.6);
+		if (gate_half.x > 0.0) {
+			// A tower's wall is two skins of laid stone with rubble and lime thrown between.
+			vec3 there = v_obj + (transpose(mat3(MODEL_MATRIX)) * eye) * ((stands - v_obj.y) / eye.y);
+			vec2 in_from = gate_half - abs(there.xz);
+			float skin = min(in_from.x, in_from.y);
+			float laid = 1.0 - smoothstep(0.5, 0.56, skin + (noise(bed.xz * 5.0) - 0.5) * 0.12);
+			vec2 q = in_from.x < in_from.y ? there.zx : there.xz;
+			q = vec2(q.x / 0.62 + hash(vec2(sign(q.y), 3.0)), skin);
+			float block = hash(vec2(floor(q.x), sign(there.x) + sign(there.z) * 2.0));
+			float seam = 1.0 - smoothstep(0.02, 0.07, min(fract(q.x), 1.0 - fract(q.x)));
+			vec3 dressed = vec3(0.27, 0.255, 0.24) * (0.75 + 0.5 * block) * (1.0 - 0.45 * seam);
+			float gap = smoothstep(0.42, 0.5, skin) * laid;
+			col = mix(col, dressed * (1.0 - 0.5 * gap), laid);
+		}
 		col *= 0.75 + 0.5 * dust;
 		rough = 1.0;
 		n = vec3(0.0, 1.0, 0.0);

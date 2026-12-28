@@ -27,14 +27,19 @@ float section_hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
 
-float gate_section(vec3 at, vec3 hero, vec3 to_cam) {
+// How far the gate has opened for the hero: 0 whole, 1 down to its lowest.
+float gate_open(vec3 hero, vec3 to_cam) {
 	// The tower hides whatever stands within its shadow line, away from the camera.
 	vec2 dir = normalize(to_cam.xz);
 	float reach = gate_height * 1.42;
 	float along = clamp(dot(-hero.xz, dir), 0.0, reach);
 	float off = length(hero.xz + dir * along);
 	float wide = length(gate_half);
-	float open = 1.0 - smoothstep(wide, wide + 3.0, off);
+	return 1.0 - smoothstep(wide, wide + 3.0, off);
+}
+
+float gate_section(vec3 at, vec3 hero, vec3 to_cam) {
+	float open = gate_open(hero, to_cam);
 	float low = cut_above;
 	if (at.x < 0.35 - gate_way) {
 		low = mix(gate_far, cut_above, smoothstep(-0.25, 1.25, -gate_way - hero.x));
@@ -50,20 +55,28 @@ bool section_core(vec3 at, float stands) {
 			&& a.x < gate_half.x - 0.03 && a.y < gate_half.y - 0.03;
 }
 
-// Corner stones stand a finger proud of an open gate's walls. Those on its far sides
-// drew pale lines on the core, so follow the line of sight from the stone up to the
-// cut: where it comes out through the bed, the stone is behind the gate, not on it.
-bool section_seen_through(vec3 at, float stands, mat4 inv_view, mat4 model) {
-	// The passage's own walls stay: the cut is lower on their near side than this counts.
-	if (gate_half.x <= 0.0 || stands > gate_height - 0.1 || abs(at.x) < gate_way + 0.03) {
+// The far walls and corner stones of an open gate stand behind the bed of its cut. The
+// line of sight from such a stone up to the cut comes out through the bed, so the eye
+// meets the bed there and the stone is painted as bed. Drawn as stones they made pale
+// lines on the cut; left out altogether they tore a hole in it.
+bool section_under_bed(vec3 at, float stands, vec3 cam_pos, mat4 inv_view, mat4 model) {
+	if (gate_half.x <= 0.0 || stands > gate_height - 0.1) {
 		return false;
 	}
-	vec3 to_cam = transpose(mat3(model)) * normalize(inv_view[2].xyz);
+	mat3 to_gate = transpose(mat3(model));
+	vec3 to_cam = to_gate * normalize(inv_view[2].xyz);
+	vec3 hero = to_gate * (cam_pos - model[3].xyz) - to_cam * focus_distance;
+	// The near side sinks faster than the far one. Until it drops past the vault's crown
+	// the way is still roofed over, and the bed runs right across it.
+	bool roofed = mix(gate_height, cut_above, gate_open(hero, to_cam)) > gate_far;
+	if (!roofed && abs(at.x) < gate_way + 0.03) {
+		return false;  // the passage's own walls
+	}
 	vec2 out_at = at.xz + to_cam.xz * (stands - at.y) / to_cam.y;
-	// Counted toward the camera, so the far sides are the negative ones.
-	vec2 near = out_at * sign(to_cam.xz);
-	return abs(out_at.x) > gate_way + 0.03 && all(lessThan(near, gate_half))
-			&& all(greaterThan(near, -gate_half - 0.5));
+	// Once the way is open, the far bed ends 0.35 out from the passage wall (gate_section)
+	// and the eye meets the back of the vault's haunch, 0.72 below gate_far, beyond that.
+	bool on_bed = roofed || at.x > 0.0 || out_at.x < 0.35 - gate_way + max(stands - gate_far + 0.72, 0.0);
+	return on_bed && all(lessThan(abs(out_at), gate_half + 0.02));
 }
 
 float section_height(vec3 at, vec3 cam_pos, mat4 inv_view, mat4 model) {

@@ -161,6 +161,7 @@ func build(builder: Object) -> void:
 	for i in range(abbey["props"].size()):
 		yard.prop(props, abbey["props"][i], i)
 	yard.gravestones(props, abbey["stones"])
+	yard.grave_lights(props, abbey["grave_lights"])
 	_briar(props, abbey["briar"])
 	_garth_thorn(props)
 	_tower_thorn(props, abbey["tower"])

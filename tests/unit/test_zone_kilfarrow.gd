@@ -255,9 +255,10 @@ func test_the_gate_opens_as_one_clean_section() -> void:
 	zone.free()
 
 
-func test_the_open_gate_keeps_its_passage_wall() -> void:
-	## The far corner stones no longer draw pale lines on the cut, and dropping them
-	## leaves no hole in the wall behind the hero, wherever he stands (#226).
+func test_the_open_gate_shows_a_whole_bed() -> void:
+	## The gate's far walls stand behind the bed of its cut, and are painted as bed. Left
+	## out they tore a hole through the west pier (QA on PR 238); drawn as stones they
+	## made pale lines on it (#226). The passage's own wall stays a wall.
 	var zone := _load_zone()
 	var gate := zone.get_node("Props/LM_town_gate/Mesh") as MeshInstance3D
 	var numbers := []
@@ -265,28 +266,46 @@ func test_the_open_gate_keeps_its_passage_wall() -> void:
 		numbers.append(gate.get_instance_shader_parameter(key))
 	var w := [null, null, null, CUT_ABOVE, numbers]
 	var half: Vector2 = numbers[0]
-	var passage := Vector3(-numbers[2] - 0.02, 0.5, -2.0)
-	for z: float in [-9.0, 0.0, 6.0, 6.4]:
+	var way: float = numbers[2]
+	var opened := 0
+	var shader := FileAccess.get_file_as_string("res://assets/shaders/world/section.gdshaderinc")
+	assert_true(shader.contains("0.35 - gate_way + max(stands - gate_far + 0.72, 0.0)"))
+	# On the bridge, under the gate, just past it, and further on while it rises again.
+	for z: float in [6.4, 6.0, 0.0, -4.0, -6.0, -8.0, -8.4, -9.0, -10.0]:
 		var hero := Vector3(0, 1.4, z)
-		assert_false(_seen_through(w, passage, hero), "the passage wall stands, hero at %s" % z)
-	var corner := Vector3(-half.x - 0.04, 2.5, -half.y - 0.04)
-	assert_true(_seen_through(w, corner, Vector3(0, 1.4, 0)), "the far corner is dropped")
+		var wall := Vector3(-way - 0.02, 0.5, -2.0)
+		if _stands(w, Vector3(way, 0, 0), hero, hero + TO_CAMERA) < numbers[3]:
+			opened += 1
+			assert_false(_under_bed(w, wall, hero), "the passage wall stands, hero at %s" % z)
+		# Follow the eye down through the bed of the west pier to the walls behind it.
+		for x: float in [-3.9, -3.0, -2.2]:
+			for deep: float in [-3.2, -1.0, 2.0]:
+				var top := _stands(w, Vector3(x, 0, deep), hero, hero + TO_CAMERA)
+				if top > numbers[1] - 0.2:
+					continue
+				var back := minf(x + half.x, deep + half.y)
+				var stone := Vector3(x, top, deep) - Vector3.ONE * back
+				assert_true(_under_bed(w, stone, hero), "bed at %s %s, hero at %s" % [x, deep, z])
+	assert_true(opened >= 7, "the way was open to view, got %d times" % opened)
 	zone.free()
 
 
-## section_seen_through() of section.gdshaderinc: a stone behind the open gate, seen
-## through the bed of its cut.
-func _seen_through(w: Array, at: Vector3, hero: Vector3) -> bool:
+## section_under_bed() of section.gdshaderinc: a stone behind the open gate, which the
+## eye meets as the bed of its cut.
+func _under_bed(w: Array, at: Vector3, hero: Vector3) -> bool:
 	var gate: Array = w[4]
 	var half: Vector2 = gate[0]
 	var stands := _stands(w, at, hero, hero + TO_CAMERA)
-	if stands > gate[1] - 0.1 or absf(at.x) < gate[2] + 0.03:
+	if stands > gate[1] - 0.1:
+		return false
+	# The near side sinks faster: the way is roofed until it is below the vault's crown.
+	var roofed: bool = _stands(w, Vector3(gate[2], 0, 0), hero, hero + TO_CAMERA) > gate[3]
+	if not roofed and absf(at.x) < gate[2] + 0.03:
 		return false
 	var out_at := at + TO_CAMERA * (stands - at.y) / TO_CAMERA.y
-	var near := Vector2(out_at.x * signf(TO_CAMERA.x), out_at.z * signf(TO_CAMERA.z))
-	var inside := near.x < half.x and near.y < half.y
-	inside = inside and near.x > -half.x - 0.5 and near.y > -half.y - 0.5
-	return absf(out_at.x) > gate[2] + 0.03 and inside
+	var bed_end: float = 0.35 - gate[2] + maxf(stands - gate[3] + 0.72, 0.0)
+	var on_bed: bool = roofed or at.x > 0.0 or out_at.x < bed_end
+	return on_bed and absf(out_at.x) < half.x + 0.02 and absf(out_at.z) < half.y + 0.02
 
 
 func test_every_lamp_has_a_source() -> void:
@@ -319,12 +338,14 @@ func _ready_nav(zone: Node3D, spawn: Vector3) -> RID:
 	# The region joins the map a few iterations after it enters the tree, built
 	# in the background: wait until the spawn has navmesh under it.
 	var map := zone.get_world_3d().navigation_map
+	var ground := (zone.get_node("NavigationRegion3D") as NavigationRegion3D).get_rid()
 	var on_mesh := Vector3.ZERO
 	for i in range(300):
 		await tree.physics_frame
 		if NavigationServer3D.map_get_iteration_id(map) > 0:
-			on_mesh = NavigationServer3D.map_get_closest_point(map, spawn)
-			if on_mesh != Vector3.ZERO:
+			# The map may still hold the last test's zone for a frame or two.
+			if NavigationServer3D.map_get_closest_point_owner(map, spawn) == ground:
+				on_mesh = NavigationServer3D.map_get_closest_point(map, spawn)
 				break
 	assert_true(
 		on_mesh.distance_to(spawn) < 1.0, "spawn should be on the navmesh, got %s" % on_mesh
@@ -411,4 +432,50 @@ func test_every_scrap_of_ground_can_be_reached() -> void:
 	var map: RID = await _ready_nav(zone, spawn)
 	var closed := ZoneRoute.closed_in_ground(zone, map, spawn)
 	assert_true(closed.is_empty(), "no path leads to %s" % [closed])
+	zone.free()
+
+
+func test_the_hero_can_walk_to_everyone() -> void:
+	# Past the gate he used to walk on the spot beside its wall, on the way to the lamp
+	# maker's pitch and to the watchman (#262).
+	var zone := _load_zone()
+	var spawn: Vector3 = (zone.get_node("Markers/PlayerSpawn") as Node3D).global_position
+	var map: RID = await _ready_nav(zone, spawn)
+	for i in range(2):
+		await tree.physics_frame  # or nothing is solid yet
+	var goals: Array[Node] = zone.get_node("Markers/Services").get_children()
+	goals.append(zone.get_node("Markers/Folk/f02_gate_watch"))
+	goals.append(zone.get_node("Markers/Exit"))
+	for goal in goals:
+		var to := NavigationServer3D.map_get_closest_point(map, (goal as Node3D).global_position)
+		assert_eq(ZoneRoute.where_he_sticks(zone, map, spawn, to), "", "to %s" % goal.name)
+	zone.free()
+
+
+func test_the_town_ditch_keeps_the_hero_out() -> void:
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	var zone := _load_zone()
+	var spawn: Vector3 = (zone.get_node("Markers/PlayerSpawn") as Node3D).global_position
+	var map: RID = await _ready_nav(zone, spawn)
+	for i in range(2):
+		await tree.physics_frame  # or nothing is solid yet
+	var holes := ZoneRoute.holes_in_the_rims(zone, map, layout)
+	assert_true(holes.is_empty(), "he can walk into the ditch at %s" % [holes])
+	zone.free()
+
+
+func test_the_gate_has_no_slot_nobody_sees() -> void:
+	## A loop cut through the tower's west wall showed the yard through the bed of the cut
+	## while the tower sank. The wall behind the bed is whole from corner to corner.
+	var zone := _load_zone()
+	var gate := zone.get_node("Props/LM_town_gate/Mesh") as MeshInstance3D
+	var half: Vector2 = gate.get_instance_shader_parameter("gate_half")
+	var stone := ArrayMesh.new()
+	stone.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, gate.mesh.surface_get_arrays(0))
+	var triangles := stone.generate_triangle_mesh()
+	for y: float in [5.2, 6.4, 6.8, 7.2, 8.0]:
+		for z: float in [-3.0, -1.5, 0.0, 1.5, 3.0]:
+			var from := Vector3(-half.x + 0.05, y, z)
+			var hit := triangles.intersect_ray(from, Vector3.LEFT)
+			assert_false(hit.is_empty(), "the west wall is whole at %s, %s" % [y, z])
 	zone.free()
