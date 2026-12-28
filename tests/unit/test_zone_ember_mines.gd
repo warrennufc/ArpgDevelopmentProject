@@ -26,9 +26,6 @@ const MOB_REPORT := "res://docs/world/levels/act2/ember_mines/mob_contrast.json"
 const HERO_REPORT := "res://docs/world/levels/act2/ember_mines/hero_contrast.json"
 ## Looks at the hero along the way through, one every 10 m.
 const WAY_SPOTS := 42
-## The miners' bridge over the black sump: his shirt is the pale of the deck and his
-## legs the black of the water, so the two halves cancel out. His outline still shows.
-const TWO_TONED := "way_150m: ground only"
 
 
 func _load_zone() -> Node3D:
@@ -335,7 +332,7 @@ func test_mobs_and_the_hero_stand_out() -> void:
 	for problem in MobContrastReport.hero_problems(HERO_REPORT, zone):
 		assert_true(false, "hero at " + problem)
 	for problem in MobContrastReport.way_problems(HERO_REPORT, WAY_SPOTS):
-		assert_true(problem.begins_with(TWO_TONED), "hero at " + problem)
+		assert_true(false, "hero at " + problem)
 	assert_true(FileAccess.file_exists(HERO_REPORT), "the hero was measured")
 	zone.free()
 
@@ -385,4 +382,14 @@ func test_the_oath_gate_opens_before_the_hero() -> void:
 		assert_true(tall > part.mesh.get_aabb().end.y - 0.3, "%s sinks from its top" % part.name)
 		var m := part.mesh.surface_get_material(0) as ShaderMaterial
 		assert_true(m.shader.code.contains("section") or m.shader.code.contains("CUT_OPEN"))
+	zone.free()
+
+
+func test_the_hero_can_walk_it_all_and_never_off_it() -> void:
+	## The rim of the sump and the bridge's rails stood at sea level, six metres over him.
+	var zone := _load_zone()
+	var map := zone.get_world_3d().navigation_map
+	var layout: Dictionary = _layout()
+	var faults := await ZoneRoute.faults_underfoot(zone, map, layout)
+	assert_true(faults.is_empty(), "\n".join(faults))
 	zone.free()

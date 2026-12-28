@@ -13,6 +13,8 @@ const STONE := Color(0.31, 0.305, 0.3)
 const STONE_DARK := Color(0.2, 0.2, 0.205)
 ## Steps scuffed pale by the dead going up and down.
 const WORN_TREAD := Color(0.6, 0.55, 0.48)
+## Crushed spar from the haul road, trodden into the bridge's boards.
+const SPAR_DUST := Color(0.62, 0.53, 0.42)
 const BLANKET := Color(0.23, 0.17, 0.13)
 const TIN := Color(0.3, 0.29, 0.28)
 ## The Oath Gate opens before the hero. In metres: how far to each side and how
@@ -28,6 +30,7 @@ var b: Object
 var mk: RefCounted
 var legion: RefCounted
 var rng := RandomNumberGenerator.new()
+var dust_rng := RandomNumberGenerator.new()  ## its own, so paint moves no board
 
 
 func _init(dresser: Object) -> void:
@@ -219,6 +222,7 @@ func _bridge(holder: Node) -> void:
 	## with a few gone, a rope rail on the camera's far side.
 	var st: SurfaceTool = d._tool()
 	rng.seed = 6500
+	dust_rng.seed = 6501
 	mk.rng.seed = 6500
 	for t in b.z["togher"]:
 		var a := Vector2(t["from"][0], t["from"][1])
@@ -241,6 +245,7 @@ func _bridge(holder: Node) -> void:
 			var wide := half * 2.0 * rng.randf_range(0.95, 1.08)
 			var tone: Color = mk.PITWOOD.lerp(Color(0.25, 0.235, 0.21), rng.randf())
 			mk.ashlar(st, xf, Vector3(wide, 0.09, 0.265), tone)
+			_spar_on_board(st, xf, Vector2(wide - 0.07, 0.195), tone)
 		for s in [-1.0, 1.0]:
 			var q0: Vector2 = a + side * half * 0.75 * s
 			var q1: Vector2 = c + side * half * 0.75 * s
@@ -270,6 +275,26 @@ func _bridge(holder: Node) -> void:
 		girth.fill(0.028)
 		_tube(st, sag, girth, Color(0.38, 0.31, 0.21), 5)
 	d._put(holder, "miners_bridge", st, d._wood(), Transform3D.IDENTITY)
+
+
+## The crushed spar of the haul road comes over on their boots: a board is pale where
+## they tread, along the rail that the walked line follows, and dark wood on the open side.
+func _spar_on_board(st: SurfaceTool, xf: Transform3D, top: Vector2, tone: Color) -> void:
+	var cuts := 14
+	var carried := dust_rng.randf_range(-0.22, 0.16)  # some boards hold more than others
+	var ends := []
+	for k in range(cuts + 1):
+		var x := (float(k) / cuts - 0.5) * top.x
+		var at := xf * Vector3(x, 0, 0)
+		var off: float = d._off_walked(at.x, -at.z) + dust_rng.randf_range(-0.14, 0.14)
+		var dust := SPAR_DUST * dust_rng.randf_range(0.86, 1.06)
+		ends.append([x, tone.lerp(dust, 1.0 - smoothstep(0.75, 1.75, off - carried))])
+	st.set_smooth_group(-1)
+	for k in range(cuts):
+		for q: Array in [[0, -1], [1, -1], [1, 1], [0, -1], [1, 1], [0, 1]]:
+			var end: Array = ends[k + int(q[0])]
+			st.set_color(end[1])
+			st.add_vertex(xf * Vector3(end[0], 0.049, q[1] * top.y * 0.5))
 
 
 # --- ore and crystal --------------------------------------------------------------

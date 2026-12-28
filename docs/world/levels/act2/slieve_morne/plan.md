@@ -109,6 +109,10 @@ Measured with `zone_load.gd`, shadows included ([draw_load.json](draw_load.json)
 
 Terrain in 40 m chunks; foliage and trees as one MultiMesh per kind, in 8 m patches for grass and other heavy plants, so the camera culls what it cannot see; tree crowns cast no shadows (trunks and limbs do); props are a few hundred triangles to a few thousand (the beacon tower is the largest: several hundred stone blocks in one mesh); one shadowed light per area. fps cannot be measured in the cloud renderer (lavapipe); a profiling pass on the minimum-spec PC is still needed (see gaps).
 
+## The ground holds the hero (2026-12-27)
+
+The rim of the col's bog pool stood at sea level, metres under the hero's feet, so he could walk into it at 62 of the spots tried (#262). The wall now stands on the shore itself. The zone test now walks a body the size of the hero to the exit and back, to every pack, and out at every half metre of the rim (`ZoneRoute.faults_underfoot`).
+
 ## Shared systems still missing (PLACEHOLDER)
 
 - Waypoint travel and saving, pack spawner, zone loading: issue #125 (World & Levels), same as every zone.
