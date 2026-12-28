@@ -1,132 +1,132 @@
 {
-  "built_sha256": "ebdd067e6692df8d5508afa4c89060a4bfc58855755dcb14da7f2d5fe572c134",
-  "layout_sha256": "5dbe47b63c6106dfb3f15f8c91e904b5dea9b1f37d26a1f162830db01b8d4810",
+  "built_sha256": "ab511eae3036eea94f4162353685dff6b3f05869f101a4a2015bf8d2c322e508",
+  "layout_sha256": "0df0ae5491f4c8f84457e686bf5aec8ae597d3a424e29a535d9b0b2c3af68976",
   "shots": {
     "barrow_passage": {
-      "camera": 841872,
-      "draw_calls": 211,
-      "shadows": 261126,
-      "triangles": 1102998
+      "camera": 818610,
+      "draw_calls": 214,
+      "shadows": 250044,
+      "triangles": 1068654
     },
     "bat_gallery": {
-      "camera": 164782,
-      "draw_calls": 195,
-      "shadows": 713594,
-      "triangles": 878376
+      "camera": 143328,
+      "draw_calls": 188,
+      "shadows": 667220,
+      "triangles": 810548
     },
     "burial_gallery": {
-      "camera": 146449,
-      "draw_calls": 144,
-      "shadows": 523858,
-      "triangles": 670307
+      "camera": 128699,
+      "draw_calls": 156,
+      "shadows": 513448,
+      "triangles": 642147
     },
     "cage_store": {
-      "camera": 160456,
-      "draw_calls": 159,
-      "shadows": 612308,
-      "triangles": 772764
+      "camera": 151202,
+      "draw_calls": 157,
+      "shadows": 578658,
+      "triangles": 729860
     },
     "entrance": {
-      "camera": 963816,
+      "camera": 958421,
       "draw_calls": 257,
-      "shadows": 311345,
-      "triangles": 1275161
+      "shadows": 299399,
+      "triangles": 1257820
     },
     "exit": {
-      "camera": 723833,
+      "camera": 722801,
       "draw_calls": 153,
-      "shadows": 79517,
-      "triangles": 803350
+      "shadows": 79209,
+      "triangles": 802010
     },
     "flowstone_stair": {
-      "camera": 139603,
-      "draw_calls": 138,
-      "shadows": 602592,
-      "triangles": 742195
+      "camera": 117865,
+      "draw_calls": 132,
+      "shadows": 564090,
+      "triangles": 681955
     },
     "forecourt": {
-      "camera": 1132323,
-      "draw_calls": 222,
-      "shadows": 245411,
-      "triangles": 1377734
+      "camera": 1098380,
+      "draw_calls": 223,
+      "shadows": 234329,
+      "triangles": 1332709
     },
     "gate_ward": {
-      "camera": 166311,
-      "draw_calls": 137,
-      "shadows": 156363,
-      "triangles": 322674
+      "camera": 149132,
+      "draw_calls": 139,
+      "shadows": 147155,
+      "triangles": 296287
     },
     "lamp_road": {
-      "camera": 897636,
-      "draw_calls": 212,
-      "shadows": 257565,
-      "triangles": 1155201
+      "camera": 857670,
+      "draw_calls": 211,
+      "shadows": 246483,
+      "triangles": 1104153
     },
     "lower_gate": {
-      "camera": 304922,
+      "camera": 298108,
       "draw_calls": 145,
-      "shadows": 129247,
-      "triangles": 434169
+      "shadows": 121619,
+      "triangles": 419727
     },
     "muster_hall": {
-      "camera": 286037,
-      "draw_calls": 151,
-      "shadows": 170776,
-      "triangles": 456813
+      "camera": 269918,
+      "draw_calls": 163,
+      "shadows": 163106,
+      "triangles": 433024
     },
     "north_shore": {
-      "camera": 106090,
-      "draw_calls": 233,
-      "shadows": 1087622,
-      "triangles": 1193712
+      "camera": 86512,
+      "draw_calls": 221,
+      "shadows": 1005910,
+      "triangles": 1092422
     },
     "pavement": {
-      "camera": 976935,
+      "camera": 953863,
       "draw_calls": 218,
-      "shadows": 276348,
-      "triangles": 1253283
+      "shadows": 265266,
+      "triangles": 1219129
     },
     "robbed_chamber": {
-      "camera": 912716,
-      "draw_calls": 209,
-      "shadows": 227629,
-      "triangles": 1140345
+      "camera": 895146,
+      "draw_calls": 213,
+      "shadows": 216979,
+      "triangles": 1112125
     },
     "sinkhole_waypoint": {
-      "camera": 149950,
-      "draw_calls": 133,
-      "shadows": 301408,
-      "triangles": 451358
+      "camera": 131524,
+      "draw_calls": 130,
+      "shadows": 280592,
+      "triangles": 412116
     },
     "souterrain": {
-      "camera": 723481,
-      "draw_calls": 203,
-      "shadows": 214102,
-      "triangles": 937583
+      "camera": 712380,
+      "draw_calls": 208,
+      "shadows": 206044,
+      "triangles": 918424
     },
     "souterrain_foot": {
-      "camera": 504668,
-      "draw_calls": 186,
-      "shadows": 209228,
-      "triangles": 713896
+      "camera": 490247,
+      "draw_calls": 193,
+      "shadows": 198948,
+      "triangles": 689195
     },
     "south_shore": {
-      "camera": 106773,
-      "draw_calls": 168,
-      "shadows": 673740,
-      "triangles": 780513
+      "camera": 95990,
+      "draw_calls": 164,
+      "shadows": 628918,
+      "triangles": 724908
     },
     "squeeze": {
-      "camera": 130446,
-      "draw_calls": 153,
-      "shadows": 615046,
-      "triangles": 745492
+      "camera": 112252,
+      "draw_calls": 157,
+      "shadows": 593684,
+      "triangles": 705936
     },
     "valley_door": {
-      "camera": 702249,
-      "draw_calls": 168,
-      "shadows": 115873,
-      "triangles": 818122
+      "camera": 695506,
+      "draw_calls": 167,
+      "shadows": 109225,
+      "triangles": 804731
     }
   },
   "worst": "forecourt",

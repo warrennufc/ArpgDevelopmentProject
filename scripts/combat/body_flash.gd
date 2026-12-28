@@ -4,7 +4,7 @@ extends RefCounted
 ## over every mesh for a few frames. Nothing pauses and nothing is allocated
 ## per hit beyond the timer.
 
-const SECONDS := 0.07
+const SECONDS := 0.06
 
 static var _paint: StandardMaterial3D
 

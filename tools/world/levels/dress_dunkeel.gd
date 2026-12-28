@@ -121,6 +121,8 @@ func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
 	_find_axes(builder)
 	var at := to_ledge(x, y)
 	var way := smoothstep(0.5, -1.0, _walk_or_road(x, y, at))
+	# Boots carry it right up to the mine door, where he stood dark on dark.
+	way = maxf(way, 1.0 - smoothstep(2.0, 3.6, at.distance_to(to_ledge_of("adit"))))
 	if at.y > 12.5:
 		return Vector2(0.0, way)
 	var court := 1.0 - smoothstep(9.0, 15.0, at.distance_to(Vector2(48.5, -2.0)))

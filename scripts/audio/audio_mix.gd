@@ -22,6 +22,8 @@ const UI := &"UI"
 const MUFFLE_EFFECT_INDEX := 0
 ## Cutoff with no muffle: the full audible range.
 const OPEN_CUTOFF_HZ := 20000.0
+## So far down that the gain rounds to exactly 0, see start_at_full_level().
+const FILTER_OFF_DB := -10000.0
 
 
 ## Low-pass cutoff for the given life ratio (0 to 1). Above threshold the
@@ -62,3 +64,19 @@ static func make_randomizer(
 		if variant != null:
 			randomizer.add_stream(-1, variant)
 	return randomizer
+
+
+## Makes a 3D voice start every sound at its full level.
+##
+## Godot 4.8 runs each 3D voice through a distance filter whose settings glide up
+## from zero during the voice's first mix block, 12 ms. That fades the sound in and
+## took 4 to 6 dB off the first 3 ms of every hit (#103). The engine leaves the
+## filter out only when its gain is exactly 0. The distance gain never gets there
+## for a sound nearer than unit_size, but the gain for a voice that faces away from
+## the listener does, so every voice counts as facing away. Nothing else is lost:
+## the fixed game camera has no use for a filter that dulls far sounds.
+## test_voice_attack.gd fails if a new Godot version changes any of this.
+static func start_at_full_level(voice: AudioStreamPlayer3D) -> void:
+	voice.emission_angle_enabled = true
+	voice.emission_angle_degrees = 0.0
+	voice.emission_angle_filter_attenuation_db = FILTER_OFF_DB

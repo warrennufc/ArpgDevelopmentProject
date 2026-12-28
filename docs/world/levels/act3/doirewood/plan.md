@@ -181,3 +181,29 @@ The road and the clearings were bright leaf litter and pebbles: a pattern as bus
 - **Light.** The low sun is weaker (0.95, was 1.35) and the sky's fill stronger (1.5, was 1.3). The sun rakes the floor but misses the side of the hero the camera sees, so sunlit ground was as bright as he is.
 - **Mobs** pass at all 20 fights ([mob_contrast.json](mob_contrast.json)). **The hero does not yet:** with the ground alone he is still close to its tone at most fights. Art lights the hero himself (#214).
 - **Waypoint.** The stone is a holed ogham pillar in a kerb of flags, its ember burning in the hole. Kilfarrow and the Thorn Abbey use the same one. Still PLACEHOLDER (#125) until there is one shared waypoint for all acts.
+
+## Walking the whole way (2026-12-27)
+
+![Before and after](crossings_before_after.jpg)
+
+A body the size of the hero now walks the whole route in the zone's test, as click to move does. It found faults that the navmesh alone cannot show:
+
+- **Stuck on the route.** The shortest way ran into the thorn in the thicket (54, 61), and behind that into a crossing's rail (130, 47). Landmarks the hero can touch now leave a hole in the navmesh (`block`), and a crossing has a rail only beside water.
+- **Walking into the pools.** At 78 of 909 places tried on the shore he could step through the rim and down into black water. Now at none. The rims are built in short pieces and close exactly at the crossings.
+- **Ghost logs.** He walked through the fallen oaks in the elk's arena. Their trunks and root plates are solid now, and the group moved by 0.7 m so that it closes off no corner. *For Design:* the Bog Elk is meant to charge through these logs, so it will need logs that break.
+- **Crossings.** The boards were built inside out, so the sky never lit their tops and they looked brown and flat. They are the weathered split oak of concept view 03 again.
+
+### A paler road was tried and dropped (for #214)
+
+![Dark road kept, left; pale road dropped, right](pale_road_tried.jpg)
+
+With his own light off, the hero passes Design's PROPOSED limit at only 3 of the 57 spots measured here. So the road was painted as a worn, pale pilgrims' way, tuned until 65 of 68 spots passed with his light off. Then both roads were measured as the game shows them, with his light on, at the same 14 spots:
+
+| Road | Spots that pass | Mean lightness step | Outline shown |
+| --- | --- | --- | --- |
+| Dark (kept) | 14 of 14 | 18.5 | 82% |
+| Pale (dropped) | 13 of 14 | 12.8 | 76% |
+
+His light lifts him clear of dark ground, and lifts him *into* pale ground. The pale road also cost the zone its dusk. So the zone keeps the dark road and is measured with his light on, at every fight and every 10 m of the way ([hero_contrast_lit.json](hero_contrast_lit.json)). **It does not meet the limit with his light off.** That is Design's rule 1 on #214, and Design should say whether it still stands for dark zones.
+
+The mobs are still stand-in capsules and the waypoint stone is still a stand-in: PLACEHOLDER (#125).

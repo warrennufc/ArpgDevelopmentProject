@@ -76,6 +76,8 @@ Base rules: the core fundamentals, `docs/design/fundamentals/` in [PR #149](http
 
 **What #149 does not have, added here (PROPOSED):**
 
+The effects themselves (Chill, Freeze, Stun, Blind, Stagger, rests, Shatter, Overload) now live in [spec 0009](../specs/0009-status-effects.md) and `data/combat/status_effects.json`, which win over this table. A skill card that names its own number still wins. New there: a damage type needs 20% of the hit to have its effect, one cast fills a Stagger bar once, a rare's bar is 200 (a skill that staggers still fills it), an unused bar drains, and no hold starts within 1 s of another.
+
 | Rule | Value |
 | --- | --- |
 | **Skill Power (SP)** | Average weapon damage × a setup factor: Sparth 1.00, hand axe + targe 1.55, bow 1.20, skeans 2.40, staff 1.10, wand + focus 1.47. Every skill's damage is a % of SP. The factor keeps a fast light weapon's skills level with a slow heavy one's; at item level 1 the six give 18, 17.1, 15.6, 14.4, 13.2 and 10.3 |

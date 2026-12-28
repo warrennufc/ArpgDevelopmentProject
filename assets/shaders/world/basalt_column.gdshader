@@ -1,6 +1,6 @@
 shader_type spatial;
-// Emberfall basalt columns (World & Levels, the Wrack Mother's lair): standing
-// six-sided columns drawn as one instanced mesh. Every column takes its own
+// Emberfall basalt columns (World & Levels, Act 1): standing
+// uneven columns, many merged into one mesh (`merged`), and loose drums. Every column takes its own
 // tone, drum joints and stains from where it stands, so a cliff of them never
 // repeats: weed and barnacles where the tide reaches, seep lines and pale
 // lichen above it, bird lime and thrift on the tops. The tops are kept calm and
@@ -15,6 +15,7 @@ uniform vec3 rock_color : source_color = vec3(0.31, 0.315, 0.32);
 uniform vec3 warm_color : source_color = vec3(0.4, 0.355, 0.295);
 uniform float tide = 1.1;
 uniform float moss_share = 0.42; // how much of the high tops carries thrift and moss
+uniform bool merged = false; // many columns in one mesh: COLOR.g is each one's id, UV.y its top
 uniform float cap_value = 0.68; // brightness of the tops beside the sides
 
 varying vec3 v_world;
@@ -27,6 +28,10 @@ void vertex() {
 	v_normal_w = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	v_id = hash(floor(MODEL_MATRIX[3].xz * 7.0));
 	v_top = MODEL_MATRIX[3].y;
+	if (merged) {
+		v_id = COLOR.g;
+		v_top = UV.y;
+	}
 }
 
 void fragment() {

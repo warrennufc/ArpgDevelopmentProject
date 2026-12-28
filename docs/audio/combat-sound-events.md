@@ -119,6 +119,14 @@ sound in that same tick.
 | Wind-up split over two clips | `bow_*` to `bow_*` and `spell_*` to `spell_*` hand over (bow draw; staff hum and swing): the sound plays on, and a later cancel still fades it. If the second clip starts its own hum, draw or swing, that one takes over and the first fades out. Other names count as a cancel, so keep a staff attack in one clip or name its parts `spell_*` |
 | Step within 50 ms of a `land` in the same clip | Only the landing is heard; it has the feet in it |
 
+**Every voice starts at full level.** Godot 4.8 sends each 3D voice through a
+distance filter that starts from zero and opens over the first mix block (12 ms). It
+faded every sound in and took 4 to 6 dB off the first 3 ms of a hit. We don't use
+that filter, because the camera is always 40 m away, so
+`AudioMix.start_at_full_level()` turns it off. Call it on any `AudioStreamPlayer3D`
+made outside `HitAudio` and `SfxBank`. A take is now heard exactly as it is in its
+file, so it must start cleanly by itself: nothing hides a click at sample 0 any more.
+
 A swing's sound is pitched with its clip's speed (0.85 to 1.3), so attack speed
 keeps its peak ahead of the hit.
 
@@ -147,6 +155,22 @@ instead of the real feet.
 `HitAudio.on_hit_landed({"weight", "position", "crit", "kill", "weapon"})`. With
 `weapon` it plays `impact_<weapon>` in place of the plain weight layer; crit and
 kill layers still add.
+
+### When a hit is more than a hit
+
+Spec 0008 (PR #246) decides when these happen; `HitFeedback` (#11) will start them. The
+sounds are ready and loaded, but **nothing in the game plays them yet**, because crits,
+dodge chance, blocking and bursting bodies are not rules in the game yet.
+
+| Key | When | What it is |
+|---|---|---|
+| `hit_crit` | `"crit": true` in the `hit_landed` event | A short steel ring on top of the weapon's hit |
+| `burst_physical` | Overkill by a Physical blow | The body cracks open, bone rains down, ash settles. Plays *in place of* the enemy's `death`, and only together with the burst itself |
+| `hero_dodged` | His Dodge chance saved him. Not for a Dash or Blink, which are silent here | A whisk of air past the ear |
+| `hero_blocked` | The targe stopped the blow | Board and iron. The attacker's own `blow` still plays |
+
+All but the crit are one call: `bridge.combat_audio.play(key, position)`. A kill has no
+layer of its own, because the enemy's death is its sound.
 
 `CombatSfx` reads the keys, takes and buses from `data/audio/combat_sfx.json`.
 
@@ -244,12 +268,12 @@ with the game's own mix and prints how late each sound started after its marker.
 
 - No marker comes from Animation yet (#120); all are measured. Steps inside
   attacks are the least certain, because those clips hover and slide (#73).
+- The ten other hit-event sounds of spec 0008 (four bursts, five status effects, the
+  Mana Barrier) come with their effects (#247).
 - `breath` and `grip` have no recordings, so they are silent.
 - The heroine has no voice yet.
 - Creatures: one loudness for walk and gallop, and no idle or first-sight sounds.
   The chaser has no steps or fall until it has a body (#6).
-- Godot fades a 3D voice in over its first 10 ms or so, which takes 2 to 6 dB off
-  the first 6 ms of every hit, the hero's too (measured 2026-12-26, #103).
 - The sparth chop's `contact` follows Animation's rule (blade 0.3 m above the
   ground), about 5 frames after it passes chest height. Animation owns that rule.
 - No `ClipSource` for an `AnimationTree`, and the climate layer does not set

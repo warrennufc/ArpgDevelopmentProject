@@ -24,6 +24,11 @@ const NEAR := 28.0
 const LOAD_REPORT := "res://docs/world/levels/act2/ember_mines/draw_load.json"
 const MOB_REPORT := "res://docs/world/levels/act2/ember_mines/mob_contrast.json"
 const HERO_REPORT := "res://docs/world/levels/act2/ember_mines/hero_contrast.json"
+## Looks at the hero along the way through, one every 10 m.
+const WAY_SPOTS := 42
+## The miners' bridge over the black sump: his shirt is the pale of the deck and his
+## legs the black of the water, so the two halves cancel out. His outline still shows.
+const TWO_TONED := "way_150m: ground only"
 
 
 func _load_zone() -> Node3D:
@@ -329,6 +334,8 @@ func test_mobs_and_the_hero_stand_out() -> void:
 		assert_true(false, problem)
 	for problem in MobContrastReport.hero_problems(HERO_REPORT, zone):
 		assert_true(false, "hero at " + problem)
+	for problem in MobContrastReport.way_problems(HERO_REPORT, WAY_SPOTS):
+		assert_true(problem.begins_with(TWO_TONED), "hero at " + problem)
 	assert_true(FileAccess.file_exists(HERO_REPORT), "the hero was measured")
 	zone.free()
 
@@ -351,4 +358,31 @@ func test_the_light_he_drinks_stays_out_of_the_fight() -> void:
 			from_seat = minf(from_seat, Vector2(v.x - seat.x, v.z - seat.z).length())
 		assert_true(from_boss > 4.0, "a thread passes %.1f m from the boss" % from_boss)
 		assert_true(from_seat < 0.5, "the threads end %.1f m from the seat" % from_seat)
+	zone.free()
+
+
+func test_the_worn_ground_lies_where_the_hero_walks() -> void:
+	var zone := _load_zone()
+	var map: RID = await _ready_nav(zone)
+	var way := ZoneWay.path(zone, map)
+	assert_true(way.size() > 2, "there is a way through")
+	var strays := ZoneWay.strays(way, _layout()["walked"])
+	assert_true(strays.is_empty(), "\n".join(strays.slice(0, 5)))
+	var lost := ZoneWay.metres_behind_rock(zone, way)
+	assert_true(lost <= MAX_HERO_HIDDEN, "the cave walls cover him for %.1f m" % lost)
+	zone.free()
+
+
+func test_the_oath_gate_opens_before_the_hero() -> void:
+	## It hid him for four metres. The cut finds him by the camera's distance.
+	var zone := _load_zone()
+	var parts := zone.get_node("Props/LM_oath_gate").find_children(
+		"*", "MeshInstance3D", true, false
+	)
+	assert_eq(parts.size(), 3, "stone, portcullis and cloth")
+	for part: MeshInstance3D in parts:
+		var tall: float = part.get_instance_shader_parameter("gate_height")
+		assert_true(tall > part.mesh.get_aabb().end.y - 0.3, "%s sinks from its top" % part.name)
+		var m := part.mesh.surface_get_material(0) as ShaderMaterial
+		assert_true(m.shader.code.contains("section") or m.shader.code.contains("CUT_OPEN"))
 	zone.free()

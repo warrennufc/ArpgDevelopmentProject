@@ -30,8 +30,9 @@ SLOT_BUDGET = {"Head": 2600, "Shoulders": 2400, "Chest": 7000, "Hands": 1600, "B
 KEEP = {"Chest_Ember", "Chest_EmberSetting", "Head_HairCards"}  # hand-built / alpha cards: keep exact
 # the castaway base outfit is what the hero wears most and is seen closest: a denser budget
 # (whole hero ~45k tris; see ../performance-budget.md)
-HERO_BUDGET = {"Chest": 10500, "Legs": 6000, "Feet": 4000, "Head": 12000}  # Head = hair/beard volumes + scalp/stubble shells (cards kept apart)
-HERO_BODY_BUDGET = 24000  # hands keep finger loops (~2.5k each) + subdivided face kept (~15.6k), 21 Dec
+HERO_BUDGET = {"Chest": 12000, "Legs": 6000, "Feet": 3200, "Head": 12000}  # Head = hair/beard volumes + scalp/stubble shells (cards kept apart)
+HERO_BODY_BUDGET = 25800  # hands keep finger loops (~2.5k each) + subdivided face (~15.6k) + whole bare limbs (~2k)
+HERO_CEILING = 109500  # just under the 110k of performance-budget.md; long hair can take a hero over it
 if WHAT.startswith("castaway"):
     SLOT_BUDGET = dict(SLOT_BUDGET, **HERO_BUDGET)
 
@@ -70,11 +71,11 @@ def protect_hems(ob, rings=2):
     return g.name
 
 
-def decimate_to_budget():
+def decimate_to_budget(budgets):
     worn = [o for o in bpy.data.objects if o.type == "MESH" and o.parent_type != "BONE"
             and "_" in o.name and o.name.split("_")[0] in SLOT_BUDGET and o.name not in KEEP]
     report = []
-    for slot, budget in SLOT_BUDGET.items():
+    for slot, budget in budgets.items():
         pieces = [o for o in worn if o.name.startswith(slot + "_")]
         total = sum(tris(o) for o in pieces)
         if total <= budget:
@@ -287,16 +288,19 @@ DENSE_KEEP = ("Head", "Jaw", "Neck")  # face keeps its detail; boundaries of the
 # hands and fingers are fully protected: thinned, the finger loops collapsed into three- or four-sided
 # wedges and a closed fist read as claws (weapon thread, 21 Dec)
 HAND_KEEP = ("Hand", "Thumb", "Index", "Middle", "Ring", "Little")
+# the hero's bare arms and shins keep every loop: thinned like covered skin, a forearm came down to some
+# 60 triangles, a straight tube with a corner for an elbow (27 Dec)
+LIMB_KEEP = ("UpperArm", "LowerArm", "LowerLeg")
 
 
-def decimate_body(body, budget=BODY_BUDGET):
-    """Thin out the masked body to its budget, sparing the face and the mask edges."""
+def decimate_body(body, budget=BODY_BUDGET, limbs=()):
+    """Thin out the masked body to its budget, sparing the face, hands, LIMBS and the mask edges."""
     before = tris(body)
     if before <= budget:
         return before, before
     g = body.vertex_groups[protect_hems(body)]
     names = [vg.name for vg in body.vertex_groups]
-    face, hand = [], []
+    face, hand, limb = [], [], []
     for v in body.data.vertices:
         if v.groups:
             best = max(v.groups, key=lambda x: x.weight if names[x.group] != "lod_keep" else -1)
@@ -305,8 +309,11 @@ def decimate_body(body, budget=BODY_BUDGET):
                 face.append(v.index)
             elif any(k in bn for k in HAND_KEEP) and "Half" not in bn:
                 hand.append(v.index)
+            elif any(k in bn for k in limbs):
+                limb.append(v.index)
     g.add(face, 0.25, "REPLACE")  # face kept at near full detail (M, 21 Dec: much more face detail)
     g.add(hand, 0.3, "REPLACE")  # weight = how much may collapse: 0 keeps, 1 thins fully
+    g.add(limb, 0.0, "REPLACE")
     activate(body)
     d = body.modifiers.new("lod0", "DECIMATE")
     d.ratio = budget / before
@@ -320,6 +327,19 @@ def decimate_body(body, budget=BODY_BUDGET):
     for p in body.data.polygons:
         p.use_smooth = True
     return before, tris(body)
+
+
+def total_tris():
+    return sum(tris(o) for o in bpy.data.objects if o.type == "MESH")
+
+
+def spare_the_ceiling():
+    """A hero with more hair than most pays for it with the shirt, which has the most to spare."""
+    over = total_tris() - HERO_CEILING
+    if over > 0:
+        shirt = sum(tris(o) for o in worn() if o.name.startswith("Chest_") and o.name not in KEEP)
+        for name, a, b in decimate_to_budget({"Chest": shirt - over}):
+            print("DECIMATE for the hair", name, a, "->", b)
 
 
 if WHAT == "body":
@@ -336,7 +356,7 @@ else:
     bpy.ops.wm.open_mainfile(filepath=path)
     rename_eyes()
     body = bpy.data.objects["Body"]
-    for name, a, b in decimate_to_budget():
+    for name, a, b in decimate_to_budget(SLOT_BUDGET):
         print("DECIMATE", name, a, "->", b)
     for name, a, b in mask_layers():
         print("MASK layer", name, a, "->", b)
@@ -345,7 +365,9 @@ else:
     f0, f1 = mask_body(body)
     print("MASK body faces", f0, "->", f1)
     print("SEAL body faces", *seal_body(body))
-    print("DECIMATE body", *decimate_body(body, HERO_BODY_BUDGET if WHAT.startswith("castaway") else BODY_BUDGET))
-    total = sum(tris(o) for o in bpy.data.objects if o.type == "MESH")
-    print("TOTAL_TRIS", total)
+    hero = WHAT.startswith("castaway")
+    print("DECIMATE body", *(decimate_body(body, HERO_BODY_BUDGET, LIMB_KEEP) if hero else decimate_body(body)))
+    if hero:
+        spare_the_ceiling()
+    print("TOTAL_TRIS", total_tris())
     bpy.ops.wm.save_as_mainfile(filepath=path)

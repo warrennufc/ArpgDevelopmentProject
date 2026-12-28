@@ -18,23 +18,27 @@ func build(builder: Object, holder: Node) -> void:
 	m.set_shader_parameter("moss_share", 0.62)
 	m.set_shader_parameter("cap_value", 0.84)
 	b.save_res(m, "basalt_column_material")
-	var column := _column("mesh_column_tall", HEX_PITCH, TALL, m)
-	var face := []
-	for p in _cells(HEX_PITCH):
+	var field: Object = FIELD.new(SHELF_PITCH)
+	for column: Array in _columns(field):
+		var p: Vector2 = column[0]
 		var out: float = -float(b.lerp_field(b.sd_sea, p.x, p.y))
-		if out < -1.4 or out > FOOT:
+		var steep := _drop(p) > 0.7
+		if out > FOOT or (out < -1.4 and not steep):
 			continue
 		var away := _seaward(p)
-		if away.dot(DOWN_SCREEN) < 0.1:
+		if away.dot(DOWN_SCREEN) < 0.1 and not steep:
 			continue
-		var at := _tier(p, out, away)
-		if at != Transform3D():
-			face.append(at)
-	b.call("_scatter", holder, "CliffColumns", column, face, true)
-	print("ballywrack basalt: %d columns" % face.size())
+		var top := _tier(p, out, away)
+		if top < -900.0 and steep:
+			top = _highest(p)  # never a gap with the bare slope behind it
+		if top > -900.0:
+			_stand(field, p, column[1], top, _block(p, 3.0))
+	_raise(field, holder, _merged(m))
+	print("ballywrack basalt: %d columns" % field.count)
 
 
-func _tier(p: Vector2, out: float, away: Vector2) -> Transform3D:
+## How high the column here stands, or -1000 where there is none.
+func _tier(p: Vector2, out: float, away: Vector2) -> float:
 	var block := _block(p, 3.0)
 	var c: Vector2 = block[0]
 	var brow := 0.0
@@ -44,7 +48,7 @@ func _tier(p: Vector2, out: float, away: Vector2) -> Transform3D:
 	var ground: float = b.h_at(p.x, p.y)
 	if out < 0.0:
 		# The brink itself: a kerb of column heads under the coarse grass.
-		return _at(p, maxf(ground + 0.04, brow - 0.1 - 0.4 * rng.randf()), 0.02)
+		return maxf(ground + 0.04, brow - 0.1 - 0.4 * rng.randf())
 	# Bays and buttresses: whole blocks stand further out or further back.
 	var bay: float = b.noise.get_noise_2d(c.x * 2.4 + 31.0, c.y * 2.4) * 2.6
 	# The first rank stays up: behind it is only bare slope.
@@ -54,16 +58,11 @@ func _tier(p: Vector2, out: float, away: Vector2) -> Transform3D:
 	if float(block[1]) < 0.22:
 		left *= 0.72  # a stack that has slipped
 	if t > 0.7 and rng.randf() < 0.45:
-		return Transform3D()
+		return -1000.0
 	var top := brow * left - rng.randf_range(0.05, 0.4)
 	if rng.randf() < 0.1:
 		top -= rng.randf_range(0.5, 1.8)
-	top = maxf(top, rng.randf_range(-0.2, 0.9))
-	# A block leans as one piece, so its columns fan and never read as a fence.
-	var lean := (float(block[2]) - 0.35) * 0.13
-	var tip := Basis(Vector3(away.x, 0.0, -away.y).cross(Vector3.UP).normalized(), -lean)
-	var at := _at(p, top, 0.012, rng.randf_range(0.97, 1.03))
-	return Transform3D(tip * at.basis, at.origin)
+	return maxf(top, rng.randf_range(-0.2, 0.9))
 
 
 ## The way the ground falls to the sea here, as a plan direction.

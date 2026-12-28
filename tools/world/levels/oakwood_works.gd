@@ -92,7 +92,8 @@ func _crossing(st: SurfaceTool, t: Dictionary) -> void:
 		var mid := from + ahead * (walk + board * 0.5)
 		mid.y -= 0.05 * sin(PI * walk / long) + rng.randf_range(0.03, 0.055)
 		mid += across * rng.randf_range(-0.13, 0.13)
-		var turn := Basis(ahead, Vector3.UP, across)
+		# Right-handed, or the boards turn inside out and the sky never lights their tops.
+		var turn := Basis(ahead, Vector3.UP, -across)
 		turn = Basis(Vector3.UP, rng.randf_range(-0.05, 0.05)) * turn
 		turn = Basis(ahead, rng.randf_range(-0.025, 0.025)) * turn
 		# Mostly silvered, here and there a dark sodden board or a newer pale one.

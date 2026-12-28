@@ -1,48 +1,48 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "306d7e4a53f0904c52e67d8fcb713f9a5d375b9f581b2d6d352593a39b160c78",
+  "built_sha256": "96f2a5c20a5738e33393187250a6a68bfa51eb1389e30ec3b186178d36da4e87",
   "packs": {
     "p01_landing_bats": {
-      "ground": 35.1,
-      "mobs": 3.9,
+      "ground": 36.8,
+      "mobs": 4.1,
       "shown": 0.99,
-      "step": 31.2
+      "step": 32.7
     },
     "p02_landing_dead": {
-      "ground": 34.6,
-      "mobs": 3.9,
-      "shown": 0.98,
-      "step": 30.7
+      "ground": 36.5,
+      "mobs": 4.1,
+      "shown": 0.99,
+      "step": 32.4
     },
     "p03_tub_road": {
-      "ground": 32.0,
-      "mobs": 3.0,
-      "shown": 0.99,
-      "step": 29.0
+      "ground": 34.0,
+      "mobs": 3.2,
+      "shown": 1.0,
+      "step": 30.8
     },
     "p04_sorting_east": {
-      "ground": 34.6,
-      "mobs": 3.2,
+      "ground": 37.4,
+      "mobs": 3.3,
       "shown": 0.99,
-      "step": 31.4
+      "step": 34.0
     },
     "p05_sorting_north": {
-      "ground": 36.0,
+      "ground": 38.3,
       "mobs": 3.5,
       "shown": 0.99,
-      "step": 32.6
+      "step": 34.8
     },
     "p06_ore_peist": {
-      "ground": 35.7,
+      "ground": 37.9,
       "mobs": 3.5,
       "shown": 0.99,
-      "step": 32.2
+      "step": 34.4
     },
     "p07_stope_bats": {
-      "ground": 41.2,
-      "mobs": 4.2,
-      "shown": 0.99,
-      "step": 37.0
+      "ground": 38.5,
+      "mobs": 4.0,
+      "shown": 0.96,
+      "step": 34.4
     },
     "p08_sump_shore": {
       "ground": 48.2,
@@ -51,82 +51,82 @@
       "step": 43.3
     },
     "p09_bridge_far_end": {
-      "ground": 38.4,
-      "mobs": 3.9,
+      "ground": 43.3,
+      "mobs": 4.2,
       "shown": 1.0,
-      "step": 34.5
+      "step": 39.1
     },
     "p10_wheel_bats": {
-      "ground": 34.6,
-      "mobs": 3.3,
+      "ground": 37.3,
+      "mobs": 3.4,
       "shown": 0.95,
-      "step": 31.3
+      "step": 33.9
     },
     "p11_wheel_lamps": {
-      "ground": 35.2,
+      "ground": 37.6,
       "mobs": 3.5,
       "shown": 0.97,
-      "step": 31.7
+      "step": 34.1
     },
     "p12_hall_overseers": {
-      "ground": 36.4,
+      "ground": 37.1,
       "mobs": 4.2,
-      "shown": 0.97,
-      "step": 32.2
+      "shown": 0.98,
+      "step": 33.0
     },
     "p13_hall_west": {
-      "ground": 37.1,
-      "mobs": 3.9,
-      "shown": 0.98,
-      "step": 33.2
+      "ground": 38.0,
+      "mobs": 3.8,
+      "shown": 0.97,
+      "step": 34.2
     },
     "p14_hall_east": {
-      "ground": 36.7,
-      "mobs": 4.5,
-      "shown": 0.99,
-      "step": 32.2
+      "ground": 37.4,
+      "mobs": 4.4,
+      "shown": 0.98,
+      "step": 33.0
     },
     "p15_oath_warden": {
-      "ground": 39.2,
+      "ground": 40.2,
       "mobs": 4.4,
       "shown": 0.99,
-      "step": 34.8
+      "step": 35.8
     },
     "p16_gate_far_side": {
-      "ground": 38.5,
-      "mobs": 3.5,
+      "ground": 39.6,
+      "mobs": 3.6,
       "shown": 0.99,
-      "step": 35.0
+      "step": 36.0
     },
     "p17_oath_road_first": {
-      "ground": 36.4,
-      "mobs": 4.6,
+      "ground": 39.2,
+      "mobs": 4.7,
       "shown": 0.96,
-      "step": 31.8
+      "step": 34.4
     },
     "p18_oath_road_lamps": {
-      "ground": 35.8,
-      "mobs": 3.8,
-      "shown": 0.98,
-      "step": 32.0
+      "ground": 38.8,
+      "mobs": 4.1,
+      "shown": 0.99,
+      "step": 34.7
     },
     "p19_heart_guard": {
-      "ground": 35.0,
-      "mobs": 3.6,
-      "shown": 0.97,
-      "step": 31.5
+      "ground": 39.2,
+      "mobs": 3.8,
+      "shown": 0.99,
+      "step": 35.4
     },
     "p20_fergal": {
-      "ground": 39.4,
-      "mobs": 9.7,
-      "shown": 0.97,
-      "step": 29.7
+      "ground": 42.8,
+      "mobs": 7.5,
+      "shown": 0.98,
+      "step": 35.3
     },
     "p21_stair_bats": {
-      "ground": 26.1,
-      "mobs": 2.7,
-      "shown": 0.86,
-      "step": 23.5
+      "ground": 36.7,
+      "mobs": 3.2,
+      "shown": 0.99,
+      "step": 33.5
     }
   },
   "zone": "res://scenes/zones/act2/ember_mines.tscn"

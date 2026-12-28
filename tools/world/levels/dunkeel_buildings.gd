@@ -711,10 +711,11 @@ func adit(holder: Node, id: String, pos: Array) -> void:
 		b.add(body, cs, "Shape")
 
 
+## Iron worn grey by hands and rime: black iron swallowed the hero on the threshold.
 func _leaf(m: Transform3D, wide: float) -> void:
 	var c := wide * 0.5
 	var w := absf(wide)
-	KIT.box(st, m, Vector3(c, 1.5, 0), Vector3(w, 3.1, 0.12), vary(Color(0.115, 0.1, 0.1, 0.0)))
+	KIT.box(st, m, Vector3(c, 1.5, 0), Vector3(w, 3.1, 0.12), vary(Color(0.26, 0.235, 0.23, 0.0)))
 	for y in [0.35, 1.5, 2.65]:
 		KIT.box(st, m, Vector3(c, y, 0.08), Vector3(w, 0.18, 0.06), RUST)
 		for k in range(5):

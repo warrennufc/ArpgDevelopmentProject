@@ -245,14 +245,15 @@ func _waypoint_ember() -> void:
 	var ember := stone.get_node("Ember") as MeshInstance3D
 	var p := stone.transform * ember.position
 	ember.material_override = _coal(EMBER, 1.1)
-	_glow("Halo_waypoint", p, 2.4, FIRE_FAR, 0.45)
-	_glow("Heart_waypoint", p, 0.6, FIRE, 0.8)
+	_glow("Halo_waypoint", p, 1.8, FIRE_FAR, 0.16)
+	_glow("Heart_waypoint", p, 0.45, FIRE, 0.7)
 	_sparks("Embers_waypoint", p, 0.12, 8, EMBER)
 	var lamp := _lamp_at("waypoint", p)
 	if lamp == null:
 		return
-	lamp.position = p + TO_CAMERA * 0.7
-	_tune(lamp, FIRE, 1.3, 6.5, 1.0)
+	# Far enough off that the stone's own face keeps its grey.
+	lamp.position = p + TO_CAMERA * 1.1
+	_tune(lamp, FIRE, 0.45, 6.5, 1.0)
 	lamp.shadow_enabled = false
 
 

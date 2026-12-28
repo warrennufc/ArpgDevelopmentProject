@@ -16,6 +16,11 @@ extends RefCounted
 ## tick is dropped too. Attack beats move on the same tick (spec 0003): once
 ## all input is read, ask may_move() whether the hero may walk this frame, so
 ## the answer is the same whichever of press() and request_move() ran first.
+##
+## Moving never makes him attack faster (PROPOSED, spec 0002): a move ends the
+## recovery for his feet only. The next attack still waits until one total_time()
+## after the last began, and starts on the same tick it would have without the
+## move. Only a dodge, or reset(), clears that wait.
 
 ## The windup began; the hero should turn to aim on this frame.
 signal started(aim: Vector3)
@@ -33,9 +38,14 @@ var data: AttackData
 ## Scales every phase together; gear will raise it later.
 var attack_speed: float = 1.0
 var phase := Phase.IDLE
-## Seconds since the current attack started.
-var elapsed := 0.0
+## Seconds since the current attack started, 0 between attacks.
+var elapsed: float:
+	get:
+		return _since_start if is_busy() else 0.0
 
+## Seconds since the last attack started, also once a move cut it short. INF
+## when there is nothing to wait for.
+var _since_start := INF
 var _aim := Vector3.ZERO
 var _has_buffered_press := false
 var _buffered_aim := Vector3.ZERO
@@ -75,14 +85,25 @@ func is_busy() -> bool:
 	return phase != Phase.IDLE
 
 
+## Whether the last attack was cut short by a move and its time is not up yet.
+func is_waiting() -> bool:
+	return phase == Phase.IDLE and _time_left() > EPSILON
+
+
+## Whether an attack asked for now would start on the coming step().
+func can_start(delta: float) -> bool:
+	return phase != Phase.WINDUP and not is_dodging() and _time_left() <= delta + EPSILON
+
+
 ## The attack action was pressed this frame, aimed at a ground point.
-## When idle it starts on this tick's step(); otherwise one press is
+## When free it starts on this tick's step(); otherwise one press is
 ## buffered, and a later press replaces the earlier one. A press on the
 ## tick a dodge started is dropped, whichever was called first.
 func press(aim: Vector3) -> void:
 	if _dodged_this_tick:
 		return
-	if phase == Phase.IDLE and not _has_pending_start and not is_dodging():
+	var free := phase == Phase.IDLE and not is_dodging() and not is_waiting()
+	if free and not _has_pending_start:
 		_has_pending_start = true
 		_pending_aim = aim
 	else:
@@ -113,6 +134,7 @@ func reset() -> void:
 	drop_presses()
 	_dodge_left = 0.0
 	_dodged_this_tick = false
+	_since_start = INF
 	if phase != Phase.IDLE:
 		_end()
 
@@ -123,13 +145,21 @@ func is_dodging() -> bool:
 
 ## Advances one physics frame. held is whether the attack action is down;
 ## hold_aim is the current aim, used when holding repeats the attack.
+## An attack that follows another starts on the old one's last tick and counts
+## from the next, moved or not, so the cadence stays exactly total_time().
 func step(delta: float, held: bool = false, hold_aim: Vector3 = Vector3.ZERO) -> void:
 	_buffered_this_tick = false
 	_dodged_this_tick = false
 	_last_delta = delta
 	_age_buffer(delta)
+	var waited := is_waiting()
+	_since_start += delta
 	if is_dodging():
 		_dodge_left = maxf(_dodge_left - delta, 0.0)
+		return
+	if waited:
+		if not is_waiting():
+			_start_next(held, hold_aim)
 		return
 	if phase == Phase.IDLE:
 		# Whether fresh or buffered, an attack that starts from idle counts
@@ -143,19 +173,13 @@ func step(delta: float, held: bool = false, hold_aim: Vector3 = Vector3.ZERO) ->
 			_start(_buffered_aim)
 		else:
 			return
-	elapsed += delta
+		_since_start += delta
 	if phase == Phase.WINDUP and elapsed + EPSILON >= windup_time():
 		phase = Phase.RECOVERY
 		contact.emit(_aim)
 	if phase == Phase.RECOVERY and elapsed + EPSILON >= total_time():
-		# This tick was the old attack's last, so a chained attack starts
-		# counting next tick; the repeat cadence stays exactly total_time().
 		_end()
-		if _has_buffered_press:
-			_has_buffered_press = false
-			_start(_buffered_aim)
-		elif held:
-			_start(hold_aim)
+		_start_next(held, hold_aim)
 
 
 ## Whether the hero may walk this frame. Movement during recovery cancels
@@ -195,7 +219,8 @@ func may_move(delta: float = -1.0) -> bool:
 
 
 ## A dodge was pressed. It always fires now (Spec 0003 cancel matrix, M
-## 2026-12-19): a windup is thrown away with no contact, and recovery ends.
+## 2026-12-19): a windup is thrown away with no contact, and recovery ends,
+## with nothing left to wait for (spec 0002).
 ## An attack pressed on the same tick loses to the dodge and is dropped;
 ## a press buffered on an earlier tick is kept. For dodge_time seconds no
 ## attack starts (an attack never cancels a dodge); presses made then are
@@ -212,13 +237,15 @@ func request_dodge(dodge_time: float = 0.0) -> bool:
 	if _has_pending_start:
 		_has_pending_start = false
 	_dodge_left = maxf(dodge_time, 0.0)
+	_since_start = INF
 	if phase != Phase.IDLE:
 		_end()
 	return true
 
 
 ## Ends recovery early (dodge, movement or a skill). Does nothing in windup.
-## A buffered press is kept and fires on the next frame, so it is never lost.
+## The next attack still waits for the old one's time to be up; a press
+## buffered inside its window fires then. A skill never asks, so never waits.
 func cancel_recovery() -> void:
 	if phase == Phase.RECOVERY:
 		_end()
@@ -238,10 +265,10 @@ func _age_buffer(delta: float) -> void:
 
 
 ## Whether an attack starts on the next step() once movement has cancelled
-## any recovery: no dodge is running, and a press is pending or a buffered
-## press is still inside its window.
+## any recovery: no dodge is running, the last attack's time is up by then, and
+## a press is pending or a buffered press is still inside its window.
 func _starts_this_step(delta: float) -> bool:
-	if phase == Phase.WINDUP or is_dodging():
+	if not can_start(delta):
 		return false
 	if _has_pending_start:
 		return true
@@ -250,14 +277,26 @@ func _starts_this_step(delta: float) -> bool:
 	return _buffer_age + delta <= data.input_buffer_time + EPSILON
 
 
+## Seconds until one total time has passed since the last attack started.
+func _time_left() -> float:
+	return maxf(total_time() - _since_start, 0.0)
+
+
+func _start_next(held: bool, hold_aim: Vector3) -> void:
+	if _has_buffered_press:
+		_has_buffered_press = false
+		_start(_buffered_aim)
+	elif held:
+		_start(hold_aim)
+
+
 func _start(aim: Vector3) -> void:
 	phase = Phase.WINDUP
-	elapsed = 0.0
+	_since_start = 0.0
 	_aim = aim
 	started.emit(aim)
 
 
 func _end() -> void:
 	phase = Phase.IDLE
-	elapsed = 0.0
 	finished.emit()

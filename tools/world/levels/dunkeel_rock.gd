@@ -9,6 +9,9 @@ extends "res://tools/world/levels/dunkeel_piece.gd"
 const REACH := 26.0
 const STEP_U := 0.6
 const STEP_H := 0.45
+## Sizes of the stones along the ledge's lip.
+const LIP_BIG := 0.8
+const LIP_SMALL := 0.4
 
 var cliff: Array[Vector2] = []
 var lip: Array[Vector2] = []
@@ -258,17 +261,29 @@ func _brink(holder: Node) -> void:
 	u = -20.0
 	while u < 118.0:
 		# Stones along the lip, outside the parapet; the bridge and wheel keep clear.
-		if absf(u - 11.0) > 7.6 and absf(u - 70.4) > 4.4:
-			spots.append([u, along(lip, u) + rng.randf_range(0.2, 1.0), 0.6])
-		u += rng.randf_range(0.7, 1.8)
+		# They lie in falls with bare rim between, one big stone among small ones: an even
+		# row looks placed.
+		var fall := _joint.get_noise_2d(u * 1.7, 140.0)
+		if fall > -0.04 and absf(u - 11.0) > 7.6 and absf(u - 70.4) > 4.4:
+			var big := rng.randf() < 0.22
+			spots.append(
+				[u, along(lip, u) + rng.randf_range(0.0, 1.0), LIP_BIG if big else LIP_SMALL]
+			)
+			u += 0.6 if big else 0.0
+		u += rng.randf_range(0.35, 1.5)
 	for q in spots:
 		var p: Vector2 = d.from_ledge(q[0], q[1])
 		if float(b.field_at(b.sd_walk, p.x, p.y)) < 0.9:
 			continue
 		var s: float = rng.randf_range(0.5, 1.15) * float(q[2])
-		var h := maxf(
-			float(b.h_at(p.x, p.y)), d.ledge_height(q[0]) + 0.1 if float(q[2]) == 0.6 else 0.0
-		)
+		var h: float = b.h_at(p.x, p.y)
+		if float(q[2]) in [LIP_BIG, LIP_SMALL]:
+			# On the snow of the brow, which climbs from the ledge to the rim
+			# (_gorge_at), and clear of it: a slope through a stone cuts it in shards.
+			var t := (float(q[1]) - along(lip, q[0]) + 1.5) / 2.5
+			var inner: Vector2 = d.from_ledge(q[0], along(lip, q[0]) - 1.5)
+			var brow := lerpf(b.h_at(inner.x, inner.y), d.ledge_height(q[0]) + 0.34, t)
+			h = maxf(h, brow) + 0.2 * s
 		boulder(
 			w3(p.x, p.y, h + 0.05),
 			Vector3(s * 1.3, s * 0.85, s * 1.1),

@@ -72,7 +72,7 @@ Still missing: two-handed swings (the sparth uses the one-handed swings with a t
 PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [out.glb]
 ```
 
-`tools/animation/locomotion_jobs.json` lists the source, cycle and settings of each loop, `locomotion.py` does the work in Blender, and `plant_feet.py` holds the foot maths. The approved `idle_sway` is copied key for key and never rebuilt.
+`tools/animation/locomotion_jobs.json` lists the source, cycle and settings of each loop, `locomotion.py` does the work in Blender, and `plant_feet.py` holds the foot maths. The approved `idle_sway` is copied key for key and never rebuilt; only its shoulders were corrected (#252).
 
 | Loops | Speed (m/s) | Direction (degrees) |
 | --- | --- | --- |
@@ -110,7 +110,15 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [
 - a knee locks (leg over 99.5% of its length) or a joint jerks (turning speed changes by more than 15 degrees per frame from one frame to the next);
 - the swinging foot's lowest sole point is under 4 cm (walk) or 8 cm (from 1.6 m/s) in the middle half of the swing, or under 2 cm anywhere from 15% to 85% of it;
 - in a run without a `style`, a hand does not get back level with the pelvis, swings less than 30 cm fore and aft, or comes within 8 cm of the body's middle line;
-- the chest twists more than 50 degrees against the pelvis, the pelvis is off straight ahead by more than 1 degree on average, or the right foot lands outside phase 0.44 to 0.56.
+- the chest twists more than 50 degrees against the pelvis, the pelvis is off straight ahead by more than 1 degree on average, or the right foot lands outside phase 0.44 to 0.56;
+- a collarbone turns more than 15 degrees from rest in a loop without a `style`, `idle_sway` included.
+
+**The shoulders (#252).** Quaternius' skeletons have collarbones that start in front of the neck and sweep 30 degrees back at rest; ours start beside the neck and point straight out. A retarget that matches bone directions gives our hero those 30 degrees, and he goes about with his shoulders 9 cm too far back and 5 cm too high. So a collarbone takes over only its change from rest, as the spine does, and the arm keeps its direction and hangs from the shoulder where it now is. `locomotion.py` always does this, and `retarget.py` does it with `--own-collarbones`, which `build_dodges.sh` and `hit_reactions.py` pass. 100STYLE's collarbones already point like ours and are left alone.
+
+- `python tools/animation/collarbones.py old.glb new.glb --clips idle_sway` corrects a finished clip key by key. The shipped `idle_sway` was corrected this way, once; the tool refuses a clip that has been done.
+- The weapon clips from `hero_jobs.json` still have the old shoulders, because their grips were tuned on them. They need the flag, and a new look at the hands, when they are next built.
+
+**The Leap's height (#218).** A real jump that lasts 0.435 s lifts the hips 0.2 m, which is 10 pixels at the game camera. So the Leap's recipe in `dodge_jobs.json` sets `"gravity": 20.0` (m/s2, about twice the real pull): he rises 0.44 m and comes down harder in the same time, over the same 5 m. To change the height, change that number and rebuild with `build_dodges.sh`. `test_dodge_math.py` holds the hips, feet and head to spec 0006.
 
 **Dodge timing for Gameplay (#57).** Where the hero is, when it can be hit, when Leap lands its hit and when control comes back are rules, so they run on physics ticks. Keep a tick count of your own from the press, and read the `HeroDodge` that `play_dodge()` returns with it:
 
