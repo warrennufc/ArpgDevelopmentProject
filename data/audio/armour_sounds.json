@@ -1,0 +1,14 @@
+{
+ "comment": "What each armour material (data/items/gear_bases.json) adds to the hero's movements. layers = gear_<set>_walk, _run and _burst with a level in dB. step_pitch = how much lower his steps sound under the weight. All PROPOSED.",
+ "materials": {
+  "plate": {"layers": {"mail": 0}, "step_pitch": 0.95},
+  "leather": {"layers": {"leather": 0}, "step_pitch": 1.0},
+  "runecloth": {"layers": {}, "step_pitch": 1.0},
+  "plate_leather": {"layers": {"mail": -5, "leather": -2}, "step_pitch": 0.95},
+  "plate_runecloth": {"layers": {"mail": -1.5}, "step_pitch": 0.95},
+  "leather_plate": {"layers": {"leather": 0, "mail": -8}, "step_pitch": 1.0},
+  "leather_runecloth": {"layers": {"leather": -2}, "step_pitch": 1.0},
+  "runecloth_plate": {"layers": {"mail": -6}, "step_pitch": 1.0},
+  "runecloth_leather": {"layers": {"leather": -6}, "step_pitch": 1.0}
+ }
+}
