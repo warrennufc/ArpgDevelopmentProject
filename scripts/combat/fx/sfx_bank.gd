@@ -66,6 +66,7 @@ static func play_at(
 	# Ortho camera sits far away: keep stereo panning, drop distance fall-off.
 	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
 	player.max_polyphony = 4
+	AudioMix.start_at_full_level(player)
 	parent.add_child(player)
 	player.global_position = at
 	player.play()

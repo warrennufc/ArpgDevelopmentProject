@@ -171,6 +171,7 @@ func _add_voice(key: StringName, index: int) -> AudioStreamPlayer3D:
 	player.unit_size = unit_size
 	player.max_distance = max_distance
 	player.attenuation_filter_cutoff_hz = attenuation_cutoff_hz
+	AudioMix.start_at_full_level(player)
 	# A 3D voice starts in its own physics step. Being in the tick already,
 	# and last in it, is what makes that the tick play() was called in.
 	player.process_physics_priority = VOICE_PRIORITY
