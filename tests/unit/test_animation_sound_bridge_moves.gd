@@ -273,4 +273,4 @@ func test_reported_steps_follow_the_ground_speed() -> void:
 	assert_eq(heard, _keys([&"foot_stone_run", &"cloth_rags_run"]))
 	root.position.x += 6.0
 	_step()
-	assert_almost_eq(bridge._ground_speed, 6.0, 0.01, "a blink is not running")
+	assert_almost_eq(bridge.step_weight.speed, 6.0, 0.01, "a blink is not running")

@@ -75,29 +75,11 @@ const WINDUPS := {
 ## Wind-ups that may be split over clips: going on from one clip whose name
 ## starts like this to another is no cancel, and the sound stays held.
 const HAND_OVER := {&"bow:draw": "bow_", &"cast:charge": "spell_", &"whoosh": "spell_"}
-## Reported steps: ground speed from which they sound like a run, the speed
-## above which the body was teleported, and seconds between steps of one foot.
-const RUN_SPEED := 3.0
+## Reported steps: the speed above which the body was teleported, and seconds between
+## steps of one foot. How heavy they sound is in data/audio/hero_steps.tres.
 const TELEPORT_SPEED := 40.0
 const PLANT_REPEAT := 0.15
-## How hard a reported step lands (all PROPOSED). The foot that stops or turns the
-## body carries what the body lost: metres a second, against the way it went, within
-## BRAKE_MEMORY seconds or since the last step. It is heard from the first speed on,
-## and digs in fully at the second.
-const BRAKE_MEMORY := 0.25
-const BRAKE_LOSS := Vector2(2.0, 6.0)
-## The step of a full stop is this much louder and lower than one of the run, and
-## the grit under it goes from this much under its takes up to their own level.
-const BRAKE_DB := 2.0
-const BRAKE_PITCH := 0.92
-const GRIT_DB := -10.0
-## Load of a step that catches a stumble.
-const CATCH_LOAD := 0.5
-## While the body goes no faster than SHUFFLE_SPEED, a foot that was only moved the
-## first distance is SHUFFLE_DB softer; from the second on it is a step like any other.
-const SHUFFLE_SPEED := 1.0
-const SHUFFLE_REACH := Vector2(0.1, 0.7)
-const SHUFFLE_DB := -9.0
+const STEPS := preload("res://data/audio/hero_steps.tres")
 ## Events with one sound whatever the clip, weapon or ground.
 ## Not listed because they play nothing here: contact, whose hit comes from
 ## HitAudio.on_hit_landed on the same tick, effort, which is HeroVoice's, and
@@ -154,6 +136,8 @@ var sfx: CombatSfx
 ## walk and half of a hard stop would be missed. Without it the bridge's own motion
 ## counts.
 var mover: CharacterBody3D
+## Weighs the reported steps.
+var step_weight := StepWeight.new(STEPS)
 
 var _tracks: Dictionary = {}
 var _tick := 0
@@ -164,12 +148,7 @@ var _dominant_since := 0.0
 var _last_heard: Dictionary = {}
 ## Wind-up sounds that a cancel would cut: [event, pool, voice, playback].
 var _windup: Array[Array] = []
-var _ground_speed := 0.0
 var _last_place := Vector3.INF
-## Velocities over the ground no step has caught yet: [clock, velocity].
-var _uncaught: Array[Array] = []
-## Where each foot last came down.
-var _planted: Array[Vector3] = [Vector3.INF, Vector3.INF]
 
 
 func _ready() -> void:
@@ -251,38 +230,12 @@ func on_foot_planted(side: int, at: Vector3, stumbles: bool = false) -> void:
 	if _clock - float(_last_heard.get(event, -INF)) < PLANT_REPEAT:
 		return
 	_last_heard[event] = _clock
-	var load := maxf(brake_load(), CATCH_LOAD if stumbles else 0.0)
-	_uncaught.clear()
-	var level := BRAKE_DB * load
-	if load == 0.0 and _ground_speed < SHUFFLE_SPEED:
-		level = shuffle_db(at.distance_to(_planted[side]))
-	_planted[side] = at
-	var gait := &"run" if _ground_speed >= RUN_SPEED or load > 0.0 else &"walk"
-	_play(event, gait, at, lerpf(1.0, BRAKE_PITCH, load), level)
-	_play(&"cloth", gait, position_of(&"cloth"), 1.0, minf(level, 0.0))
-	if load > 0.0:
+	var step := step_weight.weigh(side, at, stumbles)
+	_play(event, step.gait, at, step.pitch, step.volume_db)
+	_play(&"cloth", step.gait, position_of(&"cloth"), 1.0, minf(step.volume_db, 0.0))
+	if step.load > 0.0:
 		var grit := &"scuff:r" if side == 1 else &"scuff:l"
-		_play(grit, gait, at, 1.0, lerpf(GRIT_DB, 0.0, load))
-
-
-## How much of a full stop the next step has to catch, 0 to 1.
-func brake_load() -> float:
-	if _uncaught.is_empty():
-		return 0.0
-	var now: Vector2 = _uncaught[-1][1]
-	var most := 0.0
-	for old in _uncaught:
-		var before: Vector2 = old[1]
-		# Speed gained the other way is a push-off, not a load.
-		var kept := maxf(now.dot(before.normalized()), 0.0)
-		most = maxf(most, before.length() - kept)
-	return clampf(inverse_lerp(BRAKE_LOSS.x, BRAKE_LOSS.y, most), 0.0, 1.0)
-
-
-## dB of a step by how far the foot was moved, in metres.
-static func shuffle_db(reach: float) -> float:
-	var share := inverse_lerp(SHUFFLE_REACH.x, SHUFFLE_REACH.y, minf(reach, SHUFFLE_REACH.y))
-	return lerpf(SHUFFLE_DB, 0.0, maxf(share, 0.0))
+		_play(grit, step.gait, at, 1.0, step.grit_db)
 
 
 ## Sound keys for an event, in play order. Empty when it has no sound.
@@ -515,13 +468,8 @@ func _measure_speed(delta: float) -> void:
 		velocity = Vector2(mover.velocity.x, mover.velocity.z)
 	elif velocity.length() >= TELEPORT_SPEED:
 		return
-	_ground_speed = velocity.length()
-	if dodge_of(_dominant_name) != &"":
-		# A dodge lands on its own feet.
-		_uncaught.clear()
-	_uncaught.append([_clock, velocity])
-	while _clock - float(_uncaught[0][0]) > BRAKE_MEMORY:
-		_uncaught.pop_front()
+	# A dodge lands on its own feet.
+	step_weight.track(delta, velocity, dodge_of(_dominant_name) != &"")
 
 
 static func _has_steps(track: Track) -> bool:
