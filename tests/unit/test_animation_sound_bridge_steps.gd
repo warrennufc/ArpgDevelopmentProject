@@ -82,14 +82,14 @@ func test_a_run_does_not_flicker_into_a_walk() -> void:
 	var weight := StepWeight.new(STEPS)
 	# Speed, then whether his steps sound like a run.
 	var course: Array[Array] = [
-		[2.9, false], [2.999999, true], [2.9, true], [2.81, true], [2.7, false], [2.9, false]
+		[2.1, false], [2.3, true], [2.1, true], [1.75, true], [1.6, false], [2.1, false]
 	]
 	for case in course:
 		weight.track(TICK, Vector2(case[0], 0.0))
 		assert_eq(weight.running, case[1], "at %.2f m/s" % case[0])
 
 
-## Half speed is the slowest the rules make him: the same step every way he heads.
+## Half speed is the slowest the approved rules make him: the same step every way he heads.
 func test_a_hero_slowed_to_half_speed_always_runs() -> void:
 	for degrees in 360:
 		var weight := StepWeight.new(STEPS)

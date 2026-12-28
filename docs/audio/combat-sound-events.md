@@ -145,7 +145,7 @@ It has no `AnimationPlayer`, so it is hooked up in two places:
   animation, seconds)` before the bridge runs.
 - **Steps** come from the feet: connect `foot_planted(side, at)` to
   `on_foot_planted`. That covers loops, starts, stops, turns and pivots, each with
-  its cloth. From 3 m/s they sound like a run. During a dodge the clip's own steps
+  its cloth. From 2.2 m/s they sound like a run. During a dodge the clip's own steps
   are used instead, so nothing doubles.
 
 **How heavy a step is** follows what the foot does (numbers PROPOSED, in
@@ -155,7 +155,7 @@ It has no `AnimationPlayer`, so it is hooked up in two places:
 |---|---|
 | Stops the body or turns it back | A running step, up to 2 dB louder and a little lower, with the surface's `scuff` as grit under it. Starts at 2 m/s lost against the old direction, full from 6 m/s (a run), counted over 0.25 s or since the last step |
 | Catches a stumble (a stagger's steps) | The same at half load |
-| Carries a run (from 2.95 m/s until he drops below 2.8), or less | `foot_*_run`, or `foot_*_walk`. The gap keeps a hero slowed to half speed (3.0 m/s) from flickering between the two |
+| Carries a run (from 2.2 m/s until he drops below 1.7), or less | `foot_*_run`, or `foot_*_walk`. His drawn body goes from walk to run in the same place, and the gap keeps a slowed hero from flickering between the two |
 | Shuffles: moved less than 0.7 m while he turns or settles on the spot | A walking step, up to 9 dB softer |
 
 Set the bridge's `mover` to the character's `CharacterBody3D`. A body drawn once a

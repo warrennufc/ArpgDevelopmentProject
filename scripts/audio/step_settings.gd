@@ -4,11 +4,12 @@ extends Resource
 ## "How heavy a step is"). The hero's numbers are in data/audio/hero_steps.tres.
 
 @export_group("Gait")
-## Metres a second from which a step sounds like a run. Under 3.0, so that a hero slowed
-## to half speed, which rounds to 2.9999998, still runs.
-@export var run_from: float = 2.95
-## A runner's steps sound like a walk again below this speed.
-@export var walk_below: float = 2.8
+## Metres a second from which a step sounds like a run, and below which a runner's steps
+## sound like a walk again. The drawn body is half walk, half run at about 1.8 forward
+## and 2.1 backward. Never put either exactly on a speed the rules give him: a hero
+## slowed to 3.0 moves at 2.9999998.
+@export var run_from: float = 2.2
+@export var walk_below: float = 1.7
 
 @export_group("Stop or turn")
 ## The foot that stops or turns the body carries what the body lost: metres a second,
