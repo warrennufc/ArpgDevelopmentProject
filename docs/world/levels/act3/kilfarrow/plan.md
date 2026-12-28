@@ -1,6 +1,6 @@
 # Kilfarrow (Act 3, the main town): level plan
 
-Status: PROPOSED, first build. Townsfolk, services, the waypoint stone and parts of the look are PLACEHOLDER (see the end). Follows the shared zone contract and the "Towns" rules in [../../README.md](../../README.md), so it is a hub: nothing fights here, and the one-way rule for combat zones does not apply.
+Status: PROPOSED. Townsfolk (still and silent), services, the waypoint stone and parts of the look are PLACEHOLDER (see the end). Follows the shared zone contract and the "Towns" rules in [../../README.md](../../README.md), so it is a hub: nothing fights here, and the one-way rule for combat zones does not apply.
 
 ![Kilfarrow top-down plan](plan_layout.png)
 
@@ -45,7 +45,7 @@ The plan image is drawn by code (`python3 tools/world/levels/zone_plan.py data/w
 | Light radius | Wax bench | After the chandler is rescued |
 | Campfires in the abbey | Cold brazier | After the fire-keeper is rescued |
 
-Roles are PROPOSED: Story names them, Design sets the boons. Twenty townsfolk stand, sit and kneel about the town.
+Roles are PROPOSED: Story names them, Design sets the boons. Twenty-five townsfolk and four keepers are at work about the town (`FOLK` and `KEEPERS` in the layout script): a cooking fire with a harper and a nurse, a keening at the bier, a pyre keeper with his rake, a water carrier at the well, a farrier with a horseshoe and a pony waiting.
 
 ## Look and light
 
@@ -69,12 +69,16 @@ Roles are PROPOSED: Story names them, Design sets the boons. Twenty townsfolk st
 5. **Finding the hero (2026-12-27, issue #214):** he was lost at 12 of 15 places in town: dark clothes on dark wet cobbles. A worn way now runs through the town, chippings on the road in, rubbed setts up the street, over the market and before each open keeper (`worn` in the layout, PROPOSED for Story). QA found the first version too pale and dry for the street M likes, so it is now only a little lighter than the rest and just as wet, and the hero's own light (#227) does the rest: all 15 places pass with it on ([hero_contrast.json](hero_contrast.json)). Ground close to the lightness where his light switches makes his number jump, so the gate and the alms gate are darker, not paler. The bridge's planks are silvered, the lantern under the gate is dimmer, and the lantern beside the almoner stands behind him. No scrap of floor is closed in any more. [Before and after](worn_way_before_after.jpg).
 6. **A whole cut and a closed ditch (2026-12-27, QA on PR 238, issue #262):** taking the pale lines off the cut had torn a hole through the west pier: grass and barrels showed where solid stone stands. The stones behind the cut are now painted as the cut itself, so it is whole at every step of the opening, with no lines left. It shows how such a tower is built: two skins of laid stone with rubble and lime between. A loop in the west wall that nobody sees, and that showed as a slot while the tower sank, is gone. The ditch's rim has no gaps, and he no longer walks on the spot beside the gate on the way to the watchman. The road in is a little darker, because it lay where his own light switches on and off: he now steps out by 10.7 or more at all 15 places. [Before and after](gate_whole_before_after.jpg).
 
+7. **People, and the gate trap (2026-12-28, issues #179 and #273):** the hooded cones are now modelled people whose job reads from the game camera. A handcart made way for a pony at the farrier's, and a hound lies by the fire. Three look passes, one by an independent reviewer, moved the pyre keeper out from behind his flames, the elders from behind a roof to the bench by the lit door, and the supper woman clear of an awning; turned the nurse to the camera; darkened pale tunics so the hero stays the palest figure; and threw the keener's arms up. The trap: the navmesh ran on inside the gate tower's west pier, so a hero put on that ground stood inside stone and could dodge out behind the houses. That ground is gone and a yard wall closes the gap behind it: 6 of 60 dodges escaped before for each class, none do now. `tests/unit/test_kilfarrow_life.gd` holds all this. The hero now steps out by 12.0 or more at all 15 places. [Before and after](people_before_after.jpg).
+
+8. **Room at the fire (2026-12-28, QA on PR 281):** a hero dodging round the cooking fire could end up in a pocket between the bench, the refugees and the wall. The bench and the refugee behind it moved half a metre, so the way round the fire is open. Of 24 leaps at the fire, 7 went over the bench and all 7 came back out.
+
 ![The gate before and after](gate_before_after.jpg)
 
 ## PLACEHOLDER and open points (issue #179)
 
-- People are stand-in figures, and services do nothing yet (Gameplay and Animation).
+- People stand still and silent, with simple faces, until Art's townsfolk and Animation's idles exist. The peat carrier's creel looks leafy. Services do nothing yet (Gameplay and Animation).
 - The waypoint stone is the shared stand-in and reads too dark on the cobbles.
-- Frame rate is not measured: there is no GPU in the cloud. The heaviest view (the market place) draws 0.99 million triangles, shadows included ([draw_load.json](draw_load.json)); the pasture was 2.5 million before its oaks were split into smaller patches. The 60 fps target needs a run on real hardware.
+- Frame rate is not measured: there is no GPU in the cloud. The heaviest view (the market place) draws 0.98 million triangles, shadows included ([draw_load.json](draw_load.json)); the pasture was 2.5 million before its oaks were split into smaller patches. The 60 fps target needs a run on real hardware.
 - Look gaps against the concept: puddles are fewer and duller than in the painting, the big thatch roofs are plain, lit limewash reads flat, and the violet church windows are only half in frame at the alms gate.
 - Service names, the exit id and the rag-tree respec need Story and Design.

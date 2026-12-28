@@ -1,5 +1,5 @@
 {
- "_doc": "Slieve Morne (Act 2, zone 1) layout, one way through (README, M 2026-12-21): the old drove road climbs a glacial valley from the lowlands, straight through the turf cutting, round to the booley green (gallowglass grave cairn, waypoint), across the erratic field and the Puca's lane, through the moraine neck and the birch grove, up the goat path to the summit shoulder where Cailleach's Daughter holds the way on, down into the col of peat hags and snow lanes, over the cold beacon knoll past the court's watch hut (a roadside alcove), through the toll gate and out over the north lip toward Barrowdeep. Every clearing is on the route; there are no side branches. Plan coordinates in metres: x east, y north. In Godot a plan point (x, y) at height h is Vector3(x, h, -y). Path points are [x, y, height, width]. Written by tools/world/levels/layouts/act2_slieve_morne.py; build_zone.gd with the mountain dresser (tools/world/levels/dress_mountain.gd) turns it into scenes/zones/act2/slieve_morne.tscn.",
+ "_doc": "Slieve Morne (Act 2, zone 1) layout, one way through (README, M 2026-12-21): the old drove road climbs a glacial valley from the lowlands, straight through the turf cutting, round to the booley green (gallowglass grave cairn, waypoint), across the erratic field and the Puca's lane, through the moraine neck and the birch grove, up the goat path to the summit shoulder where Cailleach's Daughter holds the way on, down into the col of peat hags and snow lanes, over the cold beacon knoll past the court's watch hut (a roadside alcove), through the toll gate and out over the north lip toward Barrowdeep. Every clearing is on the route; there are no side branches. Plan coordinates in metres: x east, y north. In Godot a plan point (x, y) at height h is Vector3(x, h, -y). Path points are [x, y, height, width]. Written by tools/world/levels/layouts/act2_slieve_morne.py; build_zone.gd with the mountain dresser (tools/world/levels/dress_slieve.gd) turns it into scenes/zones/act2/slieve_morne.tscn.",
  "id": "act2_slieve_morne",
  "display_name": "Slieve Morne",
  "act": 2,
@@ -12,7 +12,7 @@
  "cell": 1.0,
  "seed": 2101,
  "climate": "res://data/climate/frost.tres",
- "dresser": "res://tools/world/levels/dress_mountain.gd",
+ "dresser": "res://tools/world/levels/dress_slieve.gd",
  "ridges": [
   [
    10,

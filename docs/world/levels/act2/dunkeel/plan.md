@@ -1,6 +1,6 @@
 # Dunkeel (Act 2, the town): level plan
 
-Status: PROPOSED, second look pass (readable hero). Townsfolk, services, the waypoint stone and parts of the look are PLACEHOLDER (see the end). Follows the shared zone contract and the "Towns" rules in [../../README.md](../../README.md), so it is a hub: nothing fights here, and the one-way rule for combat zones does not apply.
+Status: PROPOSED, people pass (townsfolk at their trades, no ground inside props). The townsfolk stand still and silent, and with the services, the waypoint stone and parts of the look they are PLACEHOLDER (see the end). Follows the shared zone contract and the "Towns" rules in [../../README.md](../../README.md), so it is a hub: nothing fights here, and the one-way rule for combat zones does not apply.
 
 ![Dunkeel top-down plan](plan_layout.png)
 
@@ -11,6 +11,7 @@ The plan image is drawn by code (`python3 tools/world/levels/zone_plan.py data/w
 - **Concept view (the target look, PLACEHOLDER):** [the town in the crack](../../../../art/inspiration/2026-12-26-act2-dunkeel/notes.md). The bridge is the only way in; cliff behind, gorge in front; tall things at the back; amber only where something burns.
 - **Story:** "a mining town that hoards lamp oil and trusts no one". The gallowglass garrison is dead or sealed in below. The miners dug into the empire's old ember mines, and something woke.
 - **Real places** ([reference file](../../../../art/inspiration/reference/act2-slieve-morne.md)): Silvermines and Clonmines (mining towns of strong stone houses and towers), Agricola's woodcuts (launder, overshot wheel, windlass, hand sorting), Irish tower houses, Gaelic inauguration stones with footprints.
+- **For the people** (looked at for dress, tools and how a job is held, never copied): the woodcuts of Agricola's *De re metallica* (Basel, 1556) for windlass hands, breaking, hand sorting, buddling and the miner's hood and leather seat; the illuminated title page of the Kutná Hora hymnal (about 1490) for a whole mining town at work, in pale hooded smocks; the concept view for the colours.
 - **M's rules:** a town with the pace of Kilfarrow's market street; dense, placed detail; graphical ambience; every light from a source you can see.
 
 ## Size and flow
@@ -45,7 +46,11 @@ The plan image is drawn by code (`python3 tools/world/levels/zone_plan.py data/w
 | Light radius | Lamp bench | After the lamp-maker is rescued |
 | Campfires in the mines | Cold cresset | After the fire-keeper is rescued |
 
-Roles are PROPOSED: Story names them, Design sets the boons. Eighteen townsfolk stand, sit and kneel about the lanes.
+Roles are PROPOSED: Story names them, Design sets the boons. Twenty-five townsfolk and four keepers are about the lanes, in 18 or more different trades, no more than three people to one.
+
+![The townsfolk, close up, in plain light](people_close_up.jpg)
+
+The figures come from `dunkeel_people.gd` (trades and hats) and `dunkeel_folk.gd` (who wears what), on top of the shared figure builder. The layout's `look` names the person.
 
 ## Look and light
 
@@ -72,10 +77,18 @@ Roles are PROPOSED: Story names them, Design sets the boons. Eighteen townsfolk 
 
 ![Before and now: the rim](rim_before_after.jpg)
 
+6. **The bridge can be crossed (27 Dec, evening):** the invisible wall along the gorge's lip ran across both ends of the bridge, so the real hero stopped at (74.5, 52.1) and could not get into town, in or out (#262). The bridge's own rails hung nine metres under the deck, so he could also have walked off its side. The lip is now open where the planks cross it and the rails stand at the deck. The zone test now walks a body the size of the hero to the exit and back, to every keeper, and out at every half metre of the rim (`ZoneRoute.faults_underfoot`).
+
+7. **People at their trades (28 Dec):** every townsperson was a hooded cone. They are now people with a face, hands, a trade and a tool. The first set stood about with empty hands and the sorters floated over their floor; the benches faced away from the fire, two people sat inside theirs, and the pale smocks vanished against snow. All fixed, and each person was checked to be in view from the game camera.
+8. **No ground inside a prop:** 27 spots of walkable ground lay inside the tool rack, the oil jars and two dead ember crystals, where a dodge could leave the hero stuck. There are none now, and `test_dunkeel_life.gd` fails if one comes back. Moving the rack also closed off a pocket at the forge that cut the smith off, which the same test now looks for.
+9. **Same pass, look:** the launder was a flat pale strip and is now boards with dark ice between them; the fall on the wheel is ropes of ice; the pale blobs on the gorge wall turned out to be snow, which now mostly lies in broken lines along the ledges. The gate drum hid the hero for 3.2 m; the way there is moved off it, and he is hidden for about 2.5 m at most (limit 3). He passes the contrast check at all 19 spots, the weakest 9.2 on the bridge (limit 8).
+
+![Before and now: the people](people_before_after.jpg)
+
 ## PLACEHOLDER and open points (issue #177)
 
-- People are stand-in figures, and services do nothing yet (Gameplay and Animation).
+- People stand still and make no sound, their faces are plain, and services do nothing yet (Gameplay and Animation).
 - The waypoint stone is Dunkeel's own lamp-stone, until World & Levels has one shared waypoint scene.
-- Frame rate is not measured: there is no GPU in the cloud. The heaviest view is 581,754 triangles and 261 draw calls, shadows included (limits 1.4 million and 1,100, [draw_load.json](draw_load.json)).
-- Look gaps against the concept: houses share one shape, the seeps of ice on the gorge wall are soft blue bands, and the town's ground is paler and drier than in the picture.
+- Frame rate is not measured: there is no GPU in the cloud. The heaviest view is 587,160 triangles and 266 draw calls at most, shadows included and measured without the hero (limits 1.4 million and 1,100, [draw_load.json](draw_load.json)).
+- Look gaps against the concept: houses share one shape, patches of snow on the gorge wall still have soft, rounded edges close to the gate, and the town's ground is paler and drier than in the picture.
 - Service names, the exit id and the oath-stone respec need Story and Design.

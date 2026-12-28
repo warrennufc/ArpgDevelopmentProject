@@ -314,3 +314,31 @@ func test_the_worn_ground_lies_where_the_hero_walks() -> void:
 	)
 	assert_true(closed.is_empty(), "no path reaches the ground at %s" % [closed])
 	zone.free()
+
+
+func test_the_hero_can_walk_it_all_and_never_off_it() -> void:
+	## The rims of the bog pool stood at sea level, metres under his feet.
+	var zone := _load_zone()
+	var map := zone.get_world_3d().navigation_map
+	var layout: Dictionary = _layout()
+	var faults := await ZoneRoute.faults_underfoot(zone, map, layout)
+	assert_true(faults.is_empty(), "\n".join(faults))
+	zone.free()
+
+
+func test_the_crags_stand_off_the_walk() -> void:
+	## Tors have no colliders of their own, so none may stand where the hero can go.
+	var zone := _load_zone()
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	var map: RID = await _ready_nav(zone, spawn)
+	var crags := 0
+	for n in zone.find_children("Crags*", "MultiMeshInstance3D", true, false):
+		var many := (n as MultiMeshInstance3D).multimesh
+		for i in range(many.instance_count):
+			var at := (n as Node3D).global_transform * many.get_instance_transform(i).origin
+			var floor_at := NavigationServer3D.map_get_closest_point(map, at)
+			var off := Vector2(at.x - floor_at.x, at.z - floor_at.z).length()
+			assert_true(off > 1.5, "a crag at %s stands %.1f m off the walk" % [at, off])
+			crags += 1
+	assert_true(crags >= 40, "the steep faces carry crags, got %d" % crags)
+	zone.free()

@@ -109,6 +109,10 @@ small dark gap low in the armpit, and slits in the shirt's back and the trousers
   smooths them. Three passes only: ten looked the same and pinched the elbow more at hard bends.
 - **The weave is in the colour, hardly in the normals** (`bake_kit.py`). The painted light has hard steps, and a
   deep weave made them catch on every thread: ribbed cloth with saw-toothed shadows. Folds keep their full relief.
+- **The cold edge light takes most of its colour from the cloth** (`rim_tint` in `painterly.gdshader`) and is full
+  only at the very edge. It used to be near white with a hard inner side, so any surface seen at a slant turned
+  into a white band: a stripe down the back in runs, a white thigh in the Leap, a pale spot in the armpit's fold.
+  From the game camera it stays colder (`rim_tint_far`), or dark trousers sink into dark ground.
 - **Dirt and blotches are laid out on the body, not on the UV sheet** (`patches` in `build_body_mh.py`), or they
   stop dead at a seam. The face still uses the sheet, so an approved face does not change.
 - **The ember glows from its heart** (`light_from_within` in `build_gear.py`) and gets 7 times its share of the

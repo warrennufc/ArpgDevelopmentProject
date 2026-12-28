@@ -6,6 +6,7 @@ extends RefCounted
 ## open service that has a keeper. hospice_people.gd models them. Original work.
 
 const PEOPLE := preload("res://tools/world/levels/hospice_people.gd")
+const HOODED := preload("res://tools/world/levels/hooded_folk.gd")
 
 const WOAD := Color(0.1, 0.165, 0.3)
 const GREY := Color(0.2, 0.205, 0.215)
@@ -252,6 +253,10 @@ func _init(builder: Object) -> void:
 
 
 func build(holder: Node) -> void:
+	var folk: Array = b.z["town"]["folk"]
+	if not folk.any(func(f: Dictionary) -> bool: return f.has("look")):
+		HOODED.new(b).build(holder)  # Dunkeel and Kilfarrow have no looks yet
+		return
 	var cloth := StandardMaterial3D.new()
 	cloth.vertex_color_use_as_albedo = true
 	cloth.roughness = 0.95
@@ -259,7 +264,7 @@ func build(holder: Node) -> void:
 	# A mantle is one sheet, seen from the inside where it falls open.
 	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
 	b.save_res(cloth, "folk_cloth")
-	for f in b.z["town"]["folk"]:
+	for f in folk:
 		_person(holder, f, String(f["look"]), cloth)
 	for s in b.z["town"]["services"]:
 		if s["open"] and s.has("look"):

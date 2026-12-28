@@ -76,28 +76,37 @@ SERVICES = [
      "a cold brazier beside the barricade: campfires in the abbey", "the fire-keeper rescued from the abbey"),
 ]
 
+# Who each open service's keeper is (kilfarrow_folk.gd). The parish chest keeps itself.
+KEEPERS = {"almoner": "almoner", "smith": "farrier", "mercer": "mercer", "rag_wife": "rag_wife"}
+
 FOLK = [
-    # id, x, y, face x, y, pose, role, cloak
-    ("f01_kern", 3.6, -15.6, -2, -20, "stand", "gate_watch", "undyed"),
-    ("f02_gate_watch", -3.4, 6.0, 0, 1, "stand", "gate_watch", "night"),
-    ("f03_pyre_keeper", 8.4, -20.4, 10.8, -23.4, "stand", "gate_watch", "russet"),
-    ("f04_carter", 3.4, 8.6, 1, 6, "stand", "carter", "russet"),
-    ("f05_wife", -4.4, 17.6, 1, 17, "stand", "townsfolk", "madder"),
-    ("f06_mourner", 5.0, 13.4, 7.4, 13.2, "kneel", "townsfolk", "night"),
-    ("f07_mourner", 6.2, 11.4, 7.4, 13.2, "stand", "townsfolk", "grey"),
-    ("f08_well_girl", -6.2, 25.2, -8.4, 26.6, "stand", "townsfolk", "woad"),
-    ("f09_child", -7.0, 28.6, -8.4, 26.6, "stand", "child", "saffron"),
-    ("f10_refugee", 13.6, 31.0, 15.4, 32.4, "sit", "refugee", "grey"),
-    ("f11_refugee", 17.2, 30.8, 15.4, 32.4, "sit", "refugee", "undyed"),
-    ("f12_refugee", 13.2, 33.6, 15.4, 32.4, "sit", "refugee", "russet"),
-    ("f13_refugee", 16.4, 35.0, 15.4, 32.4, "stand", "refugee", "madder"),
-    ("f14_child", 17.8, 32.8, 15.4, 32.4, "sit", "child", "undyed"),
-    ("f15_buyer", 2.6, 33.4, 5.0, 37.0, "stand", "townsfolk", "undyed"),
-    ("f16_pilgrim", 3.0, 27.2, 5.4, 30.6, "kneel", "pilgrim", "undyed"),
-    ("f17_kern", -2.8, 43.6, 0, 47, "stand", "gate_watch", "woad"),
-    ("f18_kern", 2.6, 43.2, 0, 47, "stand", "gate_watch", "russet"),
-    ("f19_old_man", -13.6, 26.2, -6, 27, "sit", "townsfolk", "grey"),
-    ("f20_stall_wife", -9.4, 37.4, -6, 32, "stand", "townsfolk", "woad"),
+    # id, x, y, face x, y, pose, role, look (kilfarrow_folk.gd), then what is special:
+    # another "mantle", or a bench they sit on ("on_settle", its top "seat_top").
+    ("f01_kern", 4.2, -14.4, 0, -24, "stand", "gate_watch", "road_kern"),
+    ("f02_gate_watch", -3.4, 6.0, 2, 3, "stand", "gate_watch", "gate_guard"),
+    ("f03_pyre_keeper", 8.1, -23.6, 10.8, -23.2, "stand", "pyre_keeper", "pyre_keeper"),
+    ("f04_carter", 3.4, 9.4, 1, 4, "stand", "carter", "turf_carrier"),
+    ("f05_wife", -4.4, 17.6, 1, 15, "stand", "townsfolk", "sweeper"),
+    ("f06_mourner", 6.8, 15.0, 7.6, 13.2, "kneel", "mourner", "widow"),
+    ("f07_mourner", 8.4, 15.8, 8.0, 12.6, "stand", "mourner", "keener"),
+    ("f08_well_girl", -6.2, 25.2, 0, 21, "stand", "townsfolk", "water_carrier"),
+    ("f09_child", -6.2, 28.9, -9.6, 33.4, "stand", "child", "child"),
+    ("f10_refugee", 13.6, 31.0, 15.4, 32.4, "sit", "refugee", "warmer"),
+    ("f11_refugee", 15.7, 34.2, 15.4, 32.4, "sit", "refugee", "nurse"),
+    ("f12_refugee", 13.2, 33.4, 16.0, 31.4, "sit", "refugee", "harper"),
+    ("f13_refugee", 17.8, 31.3, 15.4, 32.4, "stand", "refugee", "supper"),
+    ("f14_child", 14.4, 33.9, 15.4, 32.4, "sit", "child", "sitting_child"),
+    ("f15_buyer", 3.4, 35.0, 6.0, 36.2, "stand", "townsfolk", "buyer"),
+    ("f16_pilgrim", 3.0, 29.4, 5.6, 31.0, "kneel", "pilgrim", "pilgrim"),
+    ("f17_kern", -2.8, 43.6, 0, 40, "stand", "gate_watch", "axeman"),
+    ("f18_kern", 2.6, 43.2, 0, 47, "stand", "gate_watch", "alms_guard"),
+    ("f19_old_man", -5.5, 10.0, 0, 8, "sit", "townsfolk", "bench_elder", {"on_settle": True, "seat_top": 0.485}),
+    ("f20_stall_wife", -9.0, 36.7, -4, 32, "stand", "townsfolk", "greens_wife"),
+    ("f21_gravedigger", 10.3, 15.3, 6, 10, "stand", "gravedigger", "gravedigger"),
+    ("f22_mother", 3.4, 20.8, 2.6, 12, "stand", "townsfolk", "mother"),
+    ("f23_child", 4.02, 20.75, 3.2, 12, "stand", "child", "led_child"),
+    ("f24_gossip", -5.5, 9.1, -1, 9.6, "sit", "townsfolk", "gossip", {"on_settle": True, "seat_top": 0.485}),
+    ("f25_pewterer", 9.6, 36.3, 7, 30, "stand", "townsfolk", "pewterer"),
 ]
 
 # Props: kind, x, y, yaw (degrees anticlockwise, 0 = along x), size, [x, y, r] holes
@@ -110,7 +119,7 @@ PROPS = [
     ("chevaux", 7.4, -15.1, -14, 4.2, [[-1.3, 0, 0.8], [0, 0, 0.8], [1.3, 0, 0.8]]),
     ("chevaux", -12.6, -21.0, 38, 4.0, [[-1, -0.8, 0.8], [0, 0, 0.8], [1, 0.8, 0.8]]),
     ("pyre", 10.8, -23.4, 0, 0, [[0, 0, 2.2]]),
-    ("gibbet", -11.4, -15.6, 20, 0, []),
+    ("gibbet", -11.4, -15.6, 20, 0, [[0, 0, 0.6]]),
     ("high_cross", -9.6, -28.4, 24, 0, ONE),
     ("broken_cart", 5.6, -29.4, 152, 0, [[-0.8, 0, 1.1], [0.8, 0, 1.1]]),
     ("lantern_post", 2.8, -14.6, 0, 0, POST),
@@ -124,7 +133,7 @@ PROPS = [
     ("casks", -5.2, 5.0, 0, 0, ONE),
     ("casks", 6.4, 5.2, 40, 0, []),
     ("biers", 7.6, 13.0, 90, 0, [[0, -0.9, 1.1], [0, 0.9, 1.1]]),
-    ("lantern_post", 4.9, 16.0, 180, 0, POST),
+    ("lantern_post", 4.7, 15.4, 180, 0, POST),
     ("lantern_post", -5.3, 21.6, 0, 0, POST),
     ("bench", -5.5, 9.6, 90, 0, [[0, -0.5, 0.45], [0, 0.5, 0.45]]),
     ("wax_bench", -5.4, 13.2, 90, 0, []),
@@ -140,11 +149,13 @@ PROPS = [
     ("bread_oven", -15.2, 32.4, 0, 0, [[0, 0, 1.4]]),
     ("cook_fire", 15.4, 32.4, 0, 0, [[0, 0, 1.1]]),
     ("lean_to", 19.6, 34.4, 0, 0, []),
-    ("bench", 15.0, 30.0, 8, 0, [[-0.5, 0, 0.45], [0.5, 0, 0.45]]),
+    # A body's width and more between it and the fire: a hero who leaps in can walk out.
+    ("bench", 15.4, 29.3, 8, 0, [[-0.5, 0, 0.45], [0.5, 0, 0.45]]),
     ("lantern_post", -6.2, 39.0, 0, 0, POST),
     ("lantern_post", 5.4, 23.6, 0, 0, POST),
     ("lantern_post", -14.6, 28.4, 0, 0, POST),
-    ("handcart", -9.4, 33.4, 160, 0, [[-0.4, 0, 0.9], [0.6, 0, 0.9]]),
+    # Waiting to be shod: it was a handcart here.
+    ("pony", -9.4, 33.4, 100, 0, [[-0.8, 0, 0.8], [0, 0, 0.8], [0.8, 0, 0.8]]),
     ("crates", 10.4, 34.6, 10, 0, ONE),
     ("casks", 13.8, 38.2, 0, 0, []),
     ("sacks", 5.0, 38.4, 30, 0, []),
@@ -182,6 +193,7 @@ PROPS = [
     ("sacks", -2.6, 45.2, 0, 0, [[0, 0, 0.5]]),
     ("cold_brazier", 5.4, 40.2, 0, 0, [[0, 0, 0.6]]),
     ("lantern_post", -5.2, 42.2, 0, 0, POST),
+    ("hound", 12.3, 31.7, 60, 0, [[0, 0, 0.5]]),
     # Fills a scrap of floor the fire and the stalls had closed in: no path led there.
     ("handcart", 13.5, 34.9, 14, 0, [[-0.7, 0, 0.9], [0.7, 0, 0.9]]),
 ]
@@ -189,9 +201,12 @@ PROPS = [
 # Low yard walls, [x0, y0, x1, y1, height]: they part the yards from the street and
 # never stand tall enough to hide it.
 YARD_WALLS = [
-    (13.4, 3.6, 13.4, 14.4, 1.1), (13.4, 14.8, 24.0, 14.8, 1.1), (12.6, 21.2, 23.4, 21.2, 1.0),
+    (13.4, 3.6, 13.4, 14.4, 1.1), (13.4, 14.8, 24.0, 14.8, 1.1), (13.4, 21.2, 23.4, 21.2, 1.0),
     (22.6, 21.4, 22.6, 37.6, 1.1), (-15.8, 4.0, -15.8, 13.4, 1.4), (-27.6, 3.4, -27.6, 21.4, 1.3),
     (-16.4, 21.8, -27.4, 21.8, 1.4),
+    # Shuts the gap between the gate tower and the first house: the yards behind have no
+    # way back to the street (#273). Too tall to see over.
+    (-5.5, 1.0, -6.3, 5.95, 2.3),
 ]
 
 # The Abbess's briar: x, y where a cane roots, the way it heaves (dx, dy), reach, blooms.
@@ -285,12 +300,13 @@ z = {
                 "rescued (story: 'the town grows as you help it'). PROPOSED roles; Story names them, Design sets the boons.",
         "services": [
             dict({"id": i, "service": s, "pos": at(x, y), "face": at(fx, fy), "open": o, "note": n},
-                 **({"unlocked_by": by} if by else {}))
+                 **({"unlocked_by": by} if by else {}), **({"look": KEEPERS[i]} if i in KEEPERS else {}))
             for i, s, x, y, fx, fy, o, n, by in SERVICES
         ],
         "folk": [
-            {"id": i, "pos": at(x, y), "face": at(fx, fy), "pose": pose, "role": role, "cloak": cloak}
-            for i, x, y, fx, fy, pose, role, cloak in FOLK
+            dict({"id": i, "pos": at(x, y), "face": at(fx, fy), "pose": pose, "role": role, "look": look},
+                 **(more[0] if more else {}))
+            for i, x, y, fx, fy, pose, role, look, *more in FOLK
         ],
     },
     "kilfarrow": {
@@ -335,6 +351,10 @@ z = {
         ["alms_way", *at(0, 39.5)], ["alms_gate", *at(0, 44)],
     ],
 }
+
+# The gate tower's piers stand in the street's round end: without these the navmesh ran
+# on inside the stone, and a path could lead a hero into it (#273).
+z["keep_off"] = [at(s * x, y) + [r] for s in (-1, 1) for x, y, r in ((2.75, 2.5, 1.05), (3.9, 2.8, 0.9), (4.3, 1.6, 0.9), (3.3, 1.2, 1.3), (2.75, -2.6, 1.0), (3.9, -2.8, 0.9), (3.3, -1.2, 1.3))]
 
 # The navmesh keeps clear of everything solid that stands on the floor.
 wx, wy = z["markers"]["waypoint"]

@@ -72,7 +72,7 @@ Still missing: two-handed swings (the sparth uses the one-handed swings with a t
 PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [out.glb]
 ```
 
-`tools/animation/locomotion_jobs.json` lists the source, cycle and settings of each loop, `locomotion.py` does the work in Blender, and `plant_feet.py` holds the foot maths. The approved `idle_sway` is copied key for key and never rebuilt; only its shoulders were corrected (#252).
+`tools/animation/locomotion_jobs.json` lists the source, cycle and settings of each loop, `locomotion.py` does the work in Blender, and `plant_feet.py` holds the foot maths. The approved `idle_sway` is copied key for key and never rebuilt; only its shoulders were corrected (#252) and its breathing taken out (#97, see **The breath** below).
 
 | Loops | Speed (m/s) | Direction (degrees) |
 | --- | --- | --- |
@@ -113,12 +113,22 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [
 - the chest twists more than 50 degrees against the pelvis, the pelvis is off straight ahead by more than 1 degree on average, or the right foot lands outside phase 0.44 to 0.56;
 - a collarbone turns more than 15 degrees from rest in a loop without a `style`, `idle_sway` included.
 
+**The breath (#97).** The captured idle breathed 48 times a minute, whatever the hero's breath in the air and in the sound did (14 times at rest). `split_breath.py` took that breathing out of `idle_sway` and made it a clip of its own, `breath`. `BreathLayer` lays it on every pose, by the same `BreathCycle` that the cold breath follows: chest and shoulders are up when the out-breath starts and sink while it leaves.
+
+- `breath` is not a pose. Its tracks hold a change, put before each bone's own rotation. `additive` in the json marks it, and `lags` names the bones it moves. Read the bones from there: Godot's import gives every other bone a track with its rest pose.
+- How deep: `breath_rested` and `breath_spent` in `LocomotionSettings`, by exertion. The shoulders travel 2.4 cm at rest, 4.5 cm after a long run and 6.6 cm when he is spent. Walking and running show 60% of it, without the lift of the hips, and it fades out during a dodge.
+- The shoulders go before the chest by a time, not by a share of the breath, so in a slow breath that lead is shortened (`lags`).
+- A clock that is set, as when a cry empties the lungs, moves the chest quickly but never in one frame (`breath_jump_halflife`).
+- For the weapon holds: it moves both arms a little. A two-handed grip has to be put back on the haft after it, by IK.
+
 **The shoulders (#252).** Quaternius' skeletons have collarbones that start in front of the neck and sweep 30 degrees back at rest; ours start beside the neck and point straight out. A retarget that matches bone directions gives our hero those 30 degrees, and he goes about with his shoulders 9 cm too far back and 5 cm too high. So a collarbone takes over only its change from rest, as the spine does, and the arm keeps its direction and hangs from the shoulder where it now is. `locomotion.py` always does this, and `retarget.py` does it with `--own-collarbones`, which `build_dodges.sh` and `hit_reactions.py` pass. 100STYLE's collarbones already point like ours and are left alone.
 
 - `python tools/animation/collarbones.py old.glb new.glb --clips idle_sway` corrects a finished clip key by key. The shipped `idle_sway` was corrected this way, once; the tool refuses a clip that has been done.
 - The weapon clips from `hero_jobs.json` still have the old shoulders, because their grips were tuned on them. They need the flag, and a new look at the hands, when they are next built.
 
 **The Leap's height (#218).** A real jump that lasts 0.435 s lifts the hips 0.2 m, which is 10 pixels at the game camera. So the Leap's recipe in `dodge_jobs.json` sets `"gravity": 20.0` (m/s2, about twice the real pull): he rises 0.44 m and comes down harder in the same time, over the same 5 m. To change the height, change that number and rebuild with `build_dodges.sh`. `test_dodge_math.py` holds the hips, feet and head to spec 0006.
+
+**Turning into and out of a dodge (#275).** A dodge aside or back used to whip the hips round at up to 1735 degrees a second. Now they ease into the turn and stay under a limit in `LocomotionSettings`: `dodge_turn_speed` for Leap and Blink (570 degrees a second, about a real jump with half a turn in it), `dash_turn_speed` for Dash (800), and `dodge_exit_turn_speed` (400) for `dodge_exit_seconds` after any dodge. The chest turns at most one and a half times as fast (`dodge_chest_share`) and leads the hips by up to `chest_lead`, so he looks where he goes at once, and the hips wait for a foot that is still on the ground. The path, the timing and the tick control returns on are the same as before. While he is still more than 45 degrees from the way of a Dash or Leap, no foot comes down before the landing: the stride in the middle of a Dash would push off sideways.
 
 **Dodge timing for Gameplay (#57).** Where the hero is, when it can be hit, when Leap lands its hit and when control comes back are rules, so they run on physics ticks. Keep a tick count of your own from the press, and read the `HeroDodge` that `play_dodge()` returns with it:
 

@@ -23,19 +23,23 @@ static func problems(report_path: String, zone: Node) -> Array[String]:
 	return _check(report_path, zone, false)
 
 
-static func hero_problems(report_path: String, zone: Node) -> Array[String]:
-	## The same for the hero, standing alone where each pack stands.
-	return _check(report_path, zone, true)
+static func hero_problems(report_path: String, zone: Node, unlit := false) -> Array[String]:
+	## The same for the hero, standing alone where each pack stands. With `unlit` the zone
+	## asks its ground to do the work: a report made with his own light on (--lit) fails.
+	return _check(report_path, zone, true, unlit)
 
 
-static func way_problems(report_path: String, spots: int) -> Array[String]:
+static func way_problems(report_path: String, spots: int, unlit := false) -> Array[String]:
 	## The hero on the way through and before the open keepers, `spots` places or more.
+	## `unlit` as in hero_problems.
 	if not FileAccess.file_exists(report_path):
 		return ["no hero contrast report at %s" % report_path]
 	var out: Array[String] = []
 	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(report_path))
 	if report.get("built_sha256", "") != ZoneLoadReport.built_sha256(report.get("zone", "")):
 		out.append("the zone was rebuilt since the hero report: re-run mob_contrast.gd --hero")
+	if unlit and report.get("own_light", true):
+		out.append("measured with --lit: his own light hides what the ground does not do")
 	var way: Dictionary = report.get("way", {})
 	if way.size() < spots:
 		out.append("the hero was measured at %d of %d spots on the way" % [way.size(), spots])
@@ -63,13 +67,15 @@ static func _too_close(id: String, at: Dictionary, hero: bool) -> Array[String]:
 	return out
 
 
-static func _check(report_path: String, zone: Node, hero: bool) -> Array[String]:
+static func _check(report_path: String, zone: Node, hero: bool, unlit := false) -> Array[String]:
 	if not FileAccess.file_exists(report_path):
 		return ["no mob contrast report at %s" % report_path]
 	var out: Array[String] = []
 	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(report_path))
 	if report.get("built_sha256", "") != ZoneLoadReport.built_sha256(report.get("zone", "")):
 		out.append("the zone was rebuilt since the contrast report: re-run mob_contrast.gd")
+	if unlit and report.get("own_light", true):
+		out.append("measured with --lit: his own light hides what the ground does not do")
 	var packs: Dictionary = report.get("packs", {})
 	for marker in zone.get_node("Markers/Packs").get_children():
 		var id := String(marker.name)

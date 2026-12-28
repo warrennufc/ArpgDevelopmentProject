@@ -101,9 +101,11 @@ func prewarm(voices_per_sound: int = 2) -> void:
 			pool[-1].stream = sounds[key]
 
 
-## Plays one sound key at a world position. Returns the player used, or
-## null when the key has no stream.
-func play(key: StringName, at: Vector3, pitch: float = 1.0) -> AudioStreamPlayer3D:
+## Plays one sound key at a world position, volume_db louder or softer than its
+## takes. Returns the player used, or null when the key has no stream.
+func play(
+	key: StringName, at: Vector3, pitch: float = 1.0, volume_db: float = 0.0
+) -> AudioStreamPlayer3D:
 	var stream: AudioStream = sounds.get(key)
 	if stream == null:
 		return null
@@ -113,6 +115,7 @@ func play(key: StringName, at: Vector3, pitch: float = 1.0) -> AudioStreamPlayer
 	else:
 		player.position = at
 	player.pitch_scale = pitch
+	player.volume_db = volume_db
 	player.play()
 	return player
 

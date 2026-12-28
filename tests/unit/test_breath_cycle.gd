@@ -71,3 +71,30 @@ func test_bursts_add_exertion_and_cap_at_one() -> void:
 	assert_almost_eq(cycle.exertion, 1.0)
 	cycle.add_burst(-1.0)
 	assert_almost_eq(cycle.exertion, 1.0, 0.001, "negative bursts are ignored")
+
+
+func test_one_inhale_signal_between_two_exhales() -> void:
+	var cycle := BreathCycle.new()
+	var order: Array[String] = []
+	cycle.exhale_started.connect(func(_m: bool, _d: float) -> void: order.append("out"))
+	cycle.inhale_started.connect(func(_m: bool, _d: float) -> void: order.append("in"))
+	_run(cycle, 20.0, 0.5)
+	assert_true(order.size() > 10)
+	for i in order.size():
+		assert_eq(order[i], "out" if i % 2 == 0 else "in", "breath %d" % i)
+
+
+func test_a_held_breath_stands_still_and_rest_starts_afresh() -> void:
+	var cycle := BreathCycle.new()
+	_run(cycle, 6.0, 0.9)
+	cycle.phase = cycle.exhale_start() + 0.1
+	var before := cycle.exertion
+	cycle.held = true
+	_run(cycle, 3.0, 0.0)
+	assert_eq(cycle.exertion, before)
+	assert_eq(cycle.exhale_flow(), 0.0, "no air flows")
+	cycle.rest()
+	assert_false(cycle.held)
+	assert_false(cycle.through_mouth)
+	assert_eq(cycle.exertion, 0.0)
+	assert_eq(cycle.phase, 0.0)

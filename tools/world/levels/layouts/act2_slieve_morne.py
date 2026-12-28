@@ -103,7 +103,7 @@ z = {
         "route; there are no side branches. Plan coordinates in metres: x east, y north. "
         "In Godot a plan point (x, y) at height h is Vector3(x, h, -y). Path points are "
         "[x, y, height, width]. Written by tools/world/levels/layouts/act2_slieve_morne.py; "
-        "build_zone.gd with the mountain dresser (tools/world/levels/dress_mountain.gd) "
+        "build_zone.gd with the mountain dresser (tools/world/levels/dress_slieve.gd) "
         "turns it into scenes/zones/act2/slieve_morne.tscn."
     ),
     "id": "act2_slieve_morne",
@@ -113,7 +113,7 @@ z = {
     "cell": 1.0,
     "seed": 2101,
     "climate": "res://data/climate/frost.tres",
-    "dresser": "res://tools/world/levels/dress_mountain.gd",
+    "dresser": "res://tools/world/levels/dress_slieve.gd",
     # Opt-in (README): granite shoulders rising off the walk mask, [x, y, height, sigma].
     "ridges": [
         [10, 236, 30, 32],

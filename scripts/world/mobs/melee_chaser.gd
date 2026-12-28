@@ -2,6 +2,9 @@ class_name MeleeChaser
 extends CharacterBody3D
 ## The ordinary melee enemy (spec 0007): walks at the player, warns, strikes, rests.
 ##
+## Several of them surround him: they walk round each other ([WalkRound]), strike
+## one after another ([AttackTurns]) and wake each other up.
+##
 ## Decisions live in [ChaserBrain]; this node moves the body and takes hits. As a
 ## wind-up begins it locks a circle on the ground in front of it, and only who
 ## stands in that circle when the blow lands is hurt. On death it stops, emits
@@ -50,6 +53,7 @@ var _strike_at := Vector3.ZERO
 ## Facing it turns to in its wind-up, and how fast, in radians a second.
 var _strike_yaw := 0.0
 var _strike_turn := 0.0
+var _path := WalkRound.new()
 
 @onready var health: Health = $Health
 @onready var figure: ChaserFigure = $Figure
@@ -89,6 +93,16 @@ func _ready() -> void:
 	brain.recover_time = data.rest_time
 	brain.rest_time = data.rest_time
 	brain.flinch_time = data.flinch_time
+	brain.forget_range = data.forget_range
+	brain.forget_time = data.forget_time
+	brain.take_turn = _take_turn
+	_path.block_gap = data.block_gap
+	_path.block_degrees = data.block_degrees
+	_path.stuck_distance = data.stuck_distance
+	_path.stuck_time = data.stuck_time
+	_path.keep_side_time = data.keep_side_time
+	_path.bend_speed = data.bend_speed
+	brain.woke.connect(_call_others)
 	brain.state_changed.connect(_on_brain_changed)
 	brain.strike.connect(_on_strike)
 	health.died.connect(_on_died)
@@ -105,17 +119,24 @@ func _physics_process(delta: float) -> void:
 	if distance == INF:
 		# The hero died: no blow falls on the body, and nobody stays on guard.
 		brain.calm_down()
-	brain.step(delta, distance)
+	else:
+		AttackTurns.around(target).advance(Engine.get_physics_frames(), delta)
+	var idle := brain.state == ChaserBrain.State.IDLE
+	brain.step(delta, distance, not idle or (distance <= brain.aggro_range and _sees(target)))
 
 	var planar := Vector3.ZERO
 	if brain.wants_to_move() and target:
-		planar = Player.direction_to_target(global_position, target.global_position, 0.0)
+		planar = _path.way(
+			delta, global_position, target.global_position, hit_radius, _other_mobs()
+		)
 		planar *= move_speed
+	else:
+		_path.stop()
 	if brain.state == ChaserBrain.State.WINDUP:
 		# A push still running must not slide it through its wind-up.
 		_knockback_left = 0.0
 		rotation.y = rotate_toward(rotation.y, _strike_yaw, _strike_turn * delta)
-	elif target and brain.state != ChaserBrain.State.DEAD:
+	elif target and brain.state != ChaserBrain.State.DEAD and brain.state != ChaserBrain.State.IDLE:
 		var to_target := target.global_position - global_position
 		if Vector2(to_target.x, to_target.z).length() > 0.01:
 			var yaw := Player.facing_yaw(to_target)
@@ -191,7 +212,9 @@ func _on_brain_changed(state: ChaserBrain.State) -> void:
 	_strike_yaw = Player.facing_yaw(way)
 	var turn := absf(angle_difference(rotation.y, _strike_yaw))
 	_strike_turn = turn / maxf(data.strike_turn_time, 0.001)
-	_ring.warn(_strike_at, data.strike_radius, brain.windup_time, AttackRing.Style.NORMAL)
+	_ring.warn(
+		global_position, _strike_at, data.strike_radius, brain.windup_time, AttackRing.Style.NORMAL
+	)
 
 
 func _on_strike() -> void:
@@ -205,13 +228,34 @@ func _on_strike() -> void:
 func _blow_reaches(prey: Node3D) -> bool:
 	if distance_to_living(self, prey) == INF:
 		return false
-	if planar_distance(_strike_at, prey.global_position) > data.strike_radius:
-		return false
+	return planar_distance(_strike_at, prey.global_position) <= data.strike_radius and _sees(prey)
+
+
+## True with no wall between the two.
+func _sees(prey: Node3D) -> bool:
 	var chest := Vector3.UP * CHEST
 	var sight := PhysicsRayQueryParameters3D.create(
 		global_position + chest, prey.global_position + chest, WALLS
 	)
 	return get_world_3d().direct_space_state.intersect_ray(sight).is_empty()
+
+
+func _take_turn() -> bool:
+	return AttackTurns.around(target).take(get_instance_id(), data.turn_gap)
+
+
+func _other_mobs() -> Array[Node3D]:
+	var others := MeleeAim.living(get_tree())
+	others.erase(self)
+	return others
+
+
+## Wakes the idle ones near it, walls or not. They don't call in their turn.
+func _call_others() -> void:
+	for mob in _other_mobs():
+		var other := mob as MeleeChaser
+		if other and planar_distance(global_position, other.global_position) <= data.call_range:
+			other.brain.hear_call(data.call_delay)
 
 
 func _on_died() -> void:

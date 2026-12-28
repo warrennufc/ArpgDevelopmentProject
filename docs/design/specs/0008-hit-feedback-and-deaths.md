@@ -27,7 +27,7 @@ On `main` at 9b3676a, in the playable fight.
 1. **One event, one tick.** Combat sends one `hit_landed` per enemy per blow, with weight, damage type, material, crit and kill. `HitFeedback` looks up the row and starts flash, body, spray, camera and sound on that tick. Combat code starts none of them itself. Nothing ever waits: no hit-stop, no slow motion (**M**).
 2. **Weight sets the size of every layer.** Flash 0.16 / 0.28 / 0.45, push 0.2 / 0.5 / 1.0 m, spray 8 / 13 / 18 pieces, and a camera kick and ground dust for heavy hits only. The flash steps were chosen on real bodies at the game camera (table below). The body also squashes 5% along the blow and is back in 0.12 s.
 3. **A crit adds, it doesn't replace:** push × 1.5, 8 more pieces, a 40 ms yellow edge after the white, a yellow number 1.5 times as large, a bright ring in the sound, and 6 px instead of 4 if the hit is heavy.
-4. **The body answers by role.** *Normal* mobs flinch on every hit and are pushed. *Bruisers* click on a light or medium hit, flinch on a heavy one, and are never pushed. *Elites and bosses* show nothing until they have lost 25% of their life in a short time (it recovers at 2% a second), then stagger; they are never pushed, by any event. A mob in its wind-up rocks half as far (10°) and is not pushed (spec 0002).
+4. **The body answers by role.** *Normal* mobs flinch on every hit and are pushed. *Bruisers* click on a light or medium hit, flinch on a heavy one, and are never pushed. *Elites and bosses* show nothing on a plain hit and are never pushed, by any event. **A full Stagger bar** staggers a mob of any role; [spec 0009](0009-status-effects.md) rule 4 says what fills it, and its table holds the numbers. A mob in its wind-up rocks half as far (10°) and is not pushed (spec 0002).
 5. **When several things happen to one enemy at once, each layer has its own rule.** "Biggest" goes in this order: Shatter, Overload, overkill, kill, Stagger, Freeze, Ignite spread, plain hit.
 
 | Layer | What is shown |
@@ -45,7 +45,7 @@ On `main` at 9b3676a, in the playable fight.
 
 | Event | Look and body | Camera | Pieces | Sound |
 | --- | --- | --- | --- | --- |
-| Stagger (bar full) | White flash; a normal mob stumbles back 1.0 m, an elite staggers on the spot | 2 px | 12 dust, a ring at the feet | A deep stumble |
+| Stagger (bar full) | White flash; a normal mob stumbles back 1.0 m, a bruiser, elite or boss staggers on the spot | 2 px | 12 dust, a ring at the feet | A deep stumble |
 | Freeze | Blue-white frost over the body in 0.15 s; it locks in its pose | none | 12 ice | A hard crack |
 | Shatter | Bright ice-white flash; the ice bursts off | **8 px, the biggest** | 40 ice | Glass burst, the loudest hit |
 | Overload | Two violet-white pulses of 2 frames; enemies within 3 m pushed 1.5 m | 6 px | 40, a ring of fire | Thunderclap |

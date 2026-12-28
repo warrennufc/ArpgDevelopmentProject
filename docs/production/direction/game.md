@@ -1,6 +1,6 @@
 # Game direction
 
-Owner: Game Director ([charter](../../departments/game-director.md)). Updated 2026-12-27. Any idea here that M has not decided is marked PROPOSED. M's direction always wins.
+Owner: Game Director ([charter](../../departments/game-director.md)). Updated 2026-12-28. Any idea here that M has not decided is marked PROPOSED. M's direction always wins.
 
 ## Current priority
 
@@ -11,10 +11,15 @@ How we got here:
 2. 2026-12-21: M chose the two-handed axe carried across the chest, rising to the hero's right (10:58 UK card), in proportion to the hero (12:05), with wrists locked straight in line with the forearm and only the fingers angled (15:09).
 3. 2026-12-26: M chose the one-handed axe beside the targe pointing forward with a closed fist (01:41 UK card), approved everything waiting on M including the holds (09:04), and kept the two-handed axe's edge forward (21:09). The holds landed on `main` with PR 54 (source clips and tools) and PR 32 (game kits, grip and timing tests).
 
+Where it stands on 2026-12-28: the unarmed hero runs, stops, turns, dodges and takes hits well, but he still has no swing. The holds were approved two days ago and no skill has been started. So the next Animation runs go to the swing and not to more polish on running and breathing.
+
 Next, in order:
-1. Each skill rebuilt on the approved holds, one at a time, inside the swing zones of the hold rules. Every swing, shot, cast and dodge clip on `main` is PLACEHOLDER until then (#55, #195).
-2. Known hold gaps: knife elbows, walking targe rows, standing one-handed axe overlap and targe-arm counter-roll (#194), and the focus hand not yet straightened (#89).
-3. Every skill passes the [director animation review](../director-animation-review.md) before M sees it.
+1. **A swing faces its enemy (#294).** After a dodge back he swings with his back to what follows him. Fix the turn first, or the best swing clip will still look wrong.
+2. **One swing, finished: the two-handed axe's basic attack** (PROPOSED as the first, because it is the only attack in the playable fight). It starts and ends in the approved hold, stays inside the swing zones of the hold rules, lands on its contact tick, and passes the [director animation review](../director-animation-review.md). The breath moves both arms once #295 is in, so the hands are put back on the haft after it. Then the other skills, one at a time. Until then every swing, shot and cast clip, and the dodge clips on the class kits, are PLACEHOLDER (#55, #195).
+3. Known hold gaps: knife elbows, walking targe rows, standing one-handed axe overlap and targe-arm counter-roll (#194), and the focus hand not yet straightened (#89).
+4. A take-off clip for dodges straight back (#275).
+
+Every skill passes the director animation review before M sees it.
 
 ## What "good" looks like
 
@@ -24,7 +29,7 @@ A clip is good when someone who has never played sees a person using a real weap
 - **M's approved idle:** `idle_sway` (PR 84; M called it "perfect"). The sway pivots at the ankles, the hips lead, the chest lags, and the feet don't move. Every stance should feel this alive.
 - **M's approved holds (2026-12-26):** the six weapon setups in stand, walk and run, as built on `main` (`tools/animation/hold_spec.py` and the kits). Skills start from these poses and come back to them.
 - **The two-handed axe:** across the chest, rising to the hero's right at about 45°. The head sits above and outside the right shoulder, level with the top of the hero's head. The butt is near the ground and the edge faces forward. It is two-handed on every frame.
-- **The staff is a one-handed carry.** When moving it is held upright in the main hand by the side (`docs/animation/weapon-handling.md`). It is not one of the two-handed weapons that director-animation-review line 3 covers. If a skill uses the two-handed quarterstaff guard, that skill must keep both hands on the staff for its whole guard.
+- **The staff is a one-handed carry.** It takes two hands only when casting (M, 2026-12-26). When moving it is held upright in the main hand by the side (`docs/animation/weapon-handling.md`). It is not one of the two-handed weapons that director-animation-review line 3 covers. If a skill uses the two-handed quarterstaff guard, that skill must keep both hands on the staff for its whole guard.
 - **M's grip rule (2026-12-21, 08:20 and 15:09 UK):** the handle sits in the palm, the fingers wrap round it, and the thumb closes over the fingers. The wrist stays locked in line with the forearm, and the weapon turns with the hand.
 - **Real-world motion:** a person carrying a long axe or a polearm keeps both hands on it and lets the hips and shoulders counter-rotate when walking. Nobody carries a long pole flat through their own hip.
 - **Shipped-game principle, described in words:** in the best ARPGs the stance alone tells you the weapon and the class from across the screen, at a tiny size and from above. So the silhouette at the game camera matters more than close-up detail (charter principle 2: players react to what they see).
@@ -54,8 +59,12 @@ A clip is good when someone who has never played sees a person using a real weap
 - Two PRs building different versions of the same hold.
 - Judging by eye alone. Measure first, then look at the game camera with the hero turned 90°.
 
+- Polishing what already works while the main gap stays open.
+- Gear pictures that show the two-handed axe in one hand. Use the approved hold in every render, also when the picture is about something else.
+
 ## Open questions for M
 
 - PROPOSED, not decided: bosses tuned so a new player wins in about three tries.
 - Still with M: switching the repo's default branch to `main`, so "Closes #N" closes issues.
+- Decided 2026-12-28 (#259): a damage type needs 20% of a hit to trigger its effect; only heavy attacks freeze the hero, for 0.75 s; Blind means 20% less damage dealt.
 - Decided 2026-12-20: minimum spec RTX 2060-class, 16 GB, 60 fps at 1080p with a screen full of mobs (#86).

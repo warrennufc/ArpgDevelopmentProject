@@ -24,7 +24,7 @@ const TO_CAMERA := Vector3(0.57735, 0.57735, 0.57735)
 func test_the_hero_stands_out_all_along_the_way() -> void:
 	## Measured with tools/world/levels/mob_contrast.gd --hero; re-run it after a rebuild.
 	for id: String in SPOTS:
-		var problems := MobContrastReport.way_problems(HERO % id, SPOTS[id])
+		var problems := MobContrastReport.way_problems(HERO % id, SPOTS[id], true)
 		assert_true(problems.is_empty(), "%s: %s" % [id, "; ".join(problems)])
 
 
@@ -129,3 +129,10 @@ func _gate_opens_for(gate: MeshInstance3D, hero: Vector3) -> bool:
 func _stays_in_front(gate: MeshInstance3D, head: Vector3) -> bool:
 	var from := head - gate.global_position
 	return from.x < -1.69
+
+
+func test_a_lit_report_fails_only_where_a_zone_asks_for_an_unlit_one() -> void:
+	# Kilfarrow is dark and wet on purpose, so its report has his own light on.
+	var lit := "res://docs/world/levels/act3/kilfarrow/hero_contrast.json"
+	assert_eq(MobContrastReport.way_problems(lit, 1).size(), 0, "Kilfarrow may")
+	assert_eq(MobContrastReport.way_problems(lit, 1, true).size(), 1, "Act 4 may not")

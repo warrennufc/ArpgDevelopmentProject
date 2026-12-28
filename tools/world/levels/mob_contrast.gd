@@ -79,7 +79,7 @@ func _ready() -> void:
 	if _lit:
 		args.remove_at(args.find("--lit"))
 	if args.size() < 2:
-		push_error("usage: -- <zone.tscn> <out.json> [pack,pack] [--hero]")
+		push_error("usage: -- <zone.tscn> <out.json> [pack,pack] [--hero [--lit]]")
 		get_tree().quit(1)
 		return
 	_run.call_deferred(args, hero)

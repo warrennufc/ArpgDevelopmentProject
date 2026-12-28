@@ -1,6 +1,6 @@
 {
   "spec": "docs/design/specs/0009-status-effects.md",
-  "status": "PROPOSED",
+  "status": "PROPOSED, except what the spec lists as decided or confirmed by M",
   "note": "Design owns every number. Seconds, percent and points. Bleed, Ignite, Wither, Shock's size, the boss's slow cap and the slowest speed stay in data/balance/fundamentals.json; looks and sounds stay in data/combat/hit_feedback.json.",
   "type_counts_from_pct_of_average_hit": 20.0,
   "stagger": {
