@@ -51,7 +51,10 @@ void fragment() {
 	// Cave floor: bare rock coming through the clay, grit, and calcite crusts.
 	float bare = smoothstep(0.5, 0.62, fbm(p * 0.55 + 12.0)) * under * (1.0 - 0.85 * trod);
 	col = mix(col, mix(rock_dark, rock_light, fine) * (0.7 + 0.5 * grit) * lit, bare * 0.6);
-	col = mix(col, calcite * (0.7 + 0.5 * fine) * lit, smoothstep(0.62, 0.72, fbm(p * 0.8 + 40.0)) * under * 0.45);
+	// The crust is darker than trodden flour: on the line people walk it is worn off, or
+	// the hero stands on a patch of his own tone.
+	float crust = smoothstep(0.62, 0.72, fbm(p * 0.8 + 40.0)) * under * 0.45 * (1.0 - smoothstep(0.8, 1.0, trod));
+	col = mix(col, calcite * (0.7 + 0.5 * fine) * lit, crust);
 	// Trodden pebbles: small worn stones a shade off the clay, each with a lit
 	// crown and a dark seat, thick in drifts and absent where feet have passed.
 	vec2 cell = p * 3.1;

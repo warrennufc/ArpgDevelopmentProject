@@ -1,162 +1,162 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "ebdd067e6692df8d5508afa4c89060a4bfc58855755dcb14da7f2d5fe572c134",
+  "built_sha256": "ab511eae3036eea94f4162353685dff6b3f05869f101a4a2015bf8d2c322e508",
   "packs": {
     "p01_spur_wolves": {
-      "ground": 42.6,
-      "mobs": 10.2,
+      "ground": 49.0,
+      "mobs": 10.7,
       "shown": 0.99,
-      "step": 32.4
+      "step": 38.3
     },
     "p02_pavement_kerns": {
-      "ground": 36.6,
-      "mobs": 10.2,
-      "shown": 0.99,
-      "step": 26.4
-    },
-    "p03_pavement_peist": {
-      "ground": 37.5,
-      "mobs": 10.1,
-      "shown": 0.99,
-      "step": 27.4
-    },
-    "p04_lamp_road": {
-      "ground": 43.9,
-      "mobs": 10.2,
-      "shown": 0.99,
-      "step": 33.7
-    },
-    "p05_forecourt": {
-      "ground": 34.0,
-      "mobs": 10.0,
-      "shown": 0.98,
-      "step": 23.9
-    },
-    "p06_passage_eyes": {
-      "ground": 55.8,
-      "mobs": 13.5,
-      "shown": 0.99,
-      "step": 42.3
-    },
-    "p07_chamber": {
-      "ground": 54.0,
-      "mobs": 12.5,
-      "shown": 0.99,
-      "step": 41.5
-    },
-    "p08_souterrain_bats": {
-      "ground": 32.9,
-      "mobs": 10.0,
-      "shown": 0.93,
-      "step": 22.9
-    },
-    "p09_hall_south": {
-      "ground": 38.2,
-      "mobs": 10.1,
-      "shown": 1.0,
-      "step": 28.0
-    },
-    "p10_constables_guard": {
-      "ground": 38.3,
-      "mobs": 10.9,
-      "shown": 0.99,
-      "step": 27.4
-    },
-    "p11_gallery_dead": {
-      "ground": 35.9,
-      "mobs": 10.5,
-      "shown": 0.99,
-      "step": 25.4
-    },
-    "p12_gallery_lamps": {
-      "ground": 36.2,
-      "mobs": 10.6,
-      "shown": 0.99,
-      "step": 25.6
-    },
-    "p13_squeeze_bats": {
-      "ground": 30.6,
-      "mobs": 9.2,
-      "shown": 0.87,
-      "step": 21.4
-    },
-    "p14_sinkhole_wolves": {
-      "ground": 42.6,
-      "mobs": 21.8,
-      "shown": 0.99,
-      "step": 20.8
-    },
-    "p15_bat_gallery": {
-      "ground": 35.4,
-      "mobs": 10.7,
-      "shown": 0.96,
-      "step": 24.7
-    },
-    "p16_south_shore": {
-      "ground": 36.2,
-      "mobs": 9.6,
-      "shown": 0.99,
-      "step": 26.6
-    },
-    "p17_north_shore": {
-      "ground": 37.1,
-      "mobs": 9.6,
-      "shown": 0.99,
-      "step": 27.5
-    },
-    "p18_shore_peist": {
-      "ground": 40.5,
-      "mobs": 9.7,
-      "shown": 0.99,
-      "step": 30.8
-    },
-    "p19_stair_bats": {
-      "ground": 35.5,
-      "mobs": 10.2,
-      "shown": 0.86,
-      "step": 25.3
-    },
-    "p20_store_door": {
-      "ground": 40.5,
-      "mobs": 9.7,
-      "shown": 0.99,
-      "step": 30.8
-    },
-    "p21_store_keepers": {
-      "ground": 41.2,
+      "ground": 41.7,
       "mobs": 10.4,
       "shown": 0.99,
-      "step": 30.8
+      "step": 31.3
     },
-    "p22_gate_road": {
-      "ground": 34.9,
-      "mobs": 8.6,
-      "shown": 0.96,
-      "step": 26.3
+    "p03_pavement_peist": {
+      "ground": 42.9,
+      "mobs": 10.0,
+      "shown": 1.0,
+      "step": 32.8
     },
-    "p23_ward_guard": {
-      "ground": 38.1,
-      "mobs": 9.7,
+    "p04_lamp_road": {
+      "ground": 52.8,
+      "mobs": 10.7,
       "shown": 0.99,
-      "step": 28.4
+      "step": 42.1
     },
-    "p24_dunkeel_warden": {
-      "ground": 38.8,
+    "p05_forecourt": {
+      "ground": 35.7,
+      "mobs": 10.2,
+      "shown": 0.99,
+      "step": 25.5
+    },
+    "p06_passage_eyes": {
+      "ground": 62.3,
+      "mobs": 14.0,
+      "shown": 0.99,
+      "step": 48.3
+    },
+    "p07_chamber": {
+      "ground": 61.3,
+      "mobs": 12.6,
+      "shown": 0.99,
+      "step": 48.7
+    },
+    "p08_souterrain_bats": {
+      "ground": 41.6,
       "mobs": 10.1,
       "shown": 0.99,
-      "step": 28.7
+      "step": 31.5
+    },
+    "p09_hall_south": {
+      "ground": 39.2,
+      "mobs": 10.1,
+      "shown": 1.0,
+      "step": 29.0
+    },
+    "p10_constables_guard": {
+      "ground": 39.3,
+      "mobs": 11.0,
+      "shown": 0.99,
+      "step": 28.2
+    },
+    "p11_gallery_dead": {
+      "ground": 38.5,
+      "mobs": 10.5,
+      "shown": 0.99,
+      "step": 27.9
+    },
+    "p12_gallery_lamps": {
+      "ground": 38.4,
+      "mobs": 10.8,
+      "shown": 0.99,
+      "step": 27.6
+    },
+    "p13_squeeze_bats": {
+      "ground": 47.4,
+      "mobs": 10.2,
+      "shown": 0.99,
+      "step": 37.3
+    },
+    "p14_sinkhole_wolves": {
+      "ground": 42.8,
+      "mobs": 22.2,
+      "shown": 0.99,
+      "step": 20.5
+    },
+    "p15_bat_gallery": {
+      "ground": 38.8,
+      "mobs": 11.2,
+      "shown": 0.92,
+      "step": 27.5
+    },
+    "p16_south_shore": {
+      "ground": 38.4,
+      "mobs": 9.6,
+      "shown": 0.99,
+      "step": 28.8
+    },
+    "p17_north_shore": {
+      "ground": 37.9,
+      "mobs": 9.6,
+      "shown": 0.99,
+      "step": 28.3
+    },
+    "p18_shore_peist": {
+      "ground": 47.4,
+      "mobs": 10.2,
+      "shown": 0.99,
+      "step": 37.2
+    },
+    "p19_stair_bats": {
+      "ground": 38.2,
+      "mobs": 10.5,
+      "shown": 0.86,
+      "step": 27.7
+    },
+    "p20_store_door": {
+      "ground": 42.6,
+      "mobs": 9.7,
+      "shown": 0.99,
+      "step": 32.8
+    },
+    "p21_store_keepers": {
+      "ground": 43.5,
+      "mobs": 10.6,
+      "shown": 0.99,
+      "step": 32.9
+    },
+    "p22_gate_road": {
+      "ground": 40.0,
+      "mobs": 9.1,
+      "shown": 0.97,
+      "step": 30.9
+    },
+    "p23_ward_guard": {
+      "ground": 39.4,
+      "mobs": 9.7,
+      "shown": 0.99,
+      "step": 29.7
+    },
+    "p24_dunkeel_warden": {
+      "ground": 39.5,
+      "mobs": 10.2,
+      "shown": 0.99,
+      "step": 29.4
     },
     "p25_gate_far_side": {
-      "ground": 35.8,
-      "mobs": 10.7,
-      "shown": 0.97,
-      "step": 25.1
+      "ground": 44.5,
+      "mobs": 11.1,
+      "shown": 0.98,
+      "step": 33.4
     },
     "p26_valley_wolves": {
-      "ground": 35.5,
-      "mobs": 10.0,
-      "shown": 0.98,
-      "step": 25.5
+      "ground": 44.2,
+      "mobs": 10.2,
+      "shown": 0.99,
+      "step": 34.0
     }
   },
   "zone": "res://scenes/zones/act2/barrowdeep.tscn"

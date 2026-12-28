@@ -647,7 +647,10 @@ func _build_water() -> void:
 				var cy := y + step * 0.5
 				# A sea channel ("level") is not clipped by height: the banks hide its
 				# edge, so the waterline follows the terrain instead of 0.5 m steps.
-				var under: bool = h_at(cx, cy) < wy + 0.05 or pl.has("level")
+				# "overlap" runs the water that much further under a bank, so the ground
+				# draws the edge and not the cells.
+				var lap := float(pl.get("overlap", 0.05))
+				var under: bool = h_at(cx, cy) < wy + lap or pl.has("level")
 				if field_at(sd_pool, cx, cy) < 0.9 and under:
 					var rim := clampf(1.0 + field_at(sd_pool, cx, cy), 0.0, 1.0)
 					var col := Color(rim, 0, 0)

@@ -326,7 +326,7 @@ func flowstone(holder: Node) -> void:
 				continue
 			var out: Vector2 = bk.outward(p)
 			var tall: float = bk.wall_top(p, out)
-			if tall < 3.4 or d._near_landmark(p.x, p.y, 2.0):
+			if tall < 3.4 or d._near_landmark(p.x, p.y, 2.0) or d._off_walked(p.x, p.y) < 2.2:
 				continue
 			since = 0.0
 			next = rng.randf_range(7.0, 15.0)
@@ -497,6 +497,8 @@ func roosts(holder: Node) -> void:
 			var size := (
 				Vector3(0.55, 0.1 + 0.12 * (1.0 - out / r), 0.45) * rng.randf_range(0.6, 1.2)
 			)
+			if d._off_walked(g[0] + cos(a) * out, g[1] + sin(a) * out) < 1.7:
+				continue  # kicked aside
 			var at := _ground(g[0] + cos(a) * out, g[1] + sin(a) * out)
 			var streak := Color(0.42, 0.4, 0.35) if rng.randf() < 0.3 else GUANO * 1.7
 			boulder(heap, at, size, GUANO, streak, 9)

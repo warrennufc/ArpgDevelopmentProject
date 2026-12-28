@@ -1,114 +1,114 @@
 {
-  "built_sha256": "306d7e4a53f0904c52e67d8fcb713f9a5d375b9f581b2d6d352593a39b160c78",
-  "layout_sha256": "1e8a4b0f9c41963f0b89d99e1e5fdb90d14167a8b74fa1a9dc5ed763378afab4",
+  "built_sha256": "96f2a5c20a5738e33393187250a6a68bfa51eb1389e30ec3b186178d36da4e87",
+  "layout_sha256": "f17e1ac2058108be8c0733c88f294fa4007e6d01a152d17aaff770f8b52fe84e",
   "shots": {
     "harvest_hall": {
-      "camera": 124040,
-      "draw_calls": 212,
-      "shadows": 341400,
-      "triangles": 465440
+      "camera": 116415,
+      "draw_calls": 216,
+      "shadows": 324240,
+      "triangles": 440655
     },
     "heart_mouth": {
-      "camera": 72631,
-      "draw_calls": 43,
+      "camera": 69511,
+      "draw_calls": 42,
       "shadows": 0,
-      "triangles": 72631
+      "triangles": 69511
     },
     "iron_door": {
-      "camera": 46192,
-      "draw_calls": 119,
-      "shadows": 225276,
-      "triangles": 271468
+      "camera": 43194,
+      "draw_calls": 140,
+      "shadows": 244988,
+      "triangles": 288182
     },
     "last_lamp_waypoint": {
-      "camera": 81782,
-      "draw_calls": 145,
-      "shadows": 178710,
-      "triangles": 260492
+      "camera": 73491,
+      "draw_calls": 146,
+      "shadows": 170238,
+      "triangles": 243729
     },
     "last_landing": {
-      "camera": 66058,
-      "draw_calls": 40,
+      "camera": 62138,
+      "draw_calls": 39,
       "shadows": 0,
-      "triangles": 66058
+      "triangles": 62138
     },
     "miners_bridge": {
-      "camera": 96004,
+      "camera": 90850,
       "draw_calls": 104,
-      "shadows": 206254,
-      "triangles": 302258
+      "shadows": 199630,
+      "triangles": 290480
     },
     "miners_level": {
-      "camera": 59804,
+      "camera": 56624,
       "draw_calls": 29,
       "shadows": 0,
-      "triangles": 59804
+      "triangles": 56624
     },
     "oath_gate": {
-      "camera": 87386,
-      "draw_calls": 130,
-      "shadows": 135146,
-      "triangles": 222532
+      "camera": 78180,
+      "draw_calls": 136,
+      "shadows": 124610,
+      "triangles": 202790
     },
     "oath_road": {
-      "camera": 76605,
-      "draw_calls": 48,
+      "camera": 72369,
+      "draw_calls": 55,
       "shadows": 0,
-      "triangles": 76605
+      "triangles": 72369
     },
     "sky_shaft_exit": {
-      "camera": 51245,
-      "draw_calls": 33,
+      "camera": 42333,
+      "draw_calls": 35,
       "shadows": 0,
-      "triangles": 51245
+      "triangles": 42333
     },
     "sky_stair": {
-      "camera": 72313,
-      "draw_calls": 41,
+      "camera": 64245,
+      "draw_calls": 43,
       "shadows": 0,
-      "triangles": 72313
+      "triangles": 64245
     },
     "sorting_floor": {
-      "camera": 103894,
-      "draw_calls": 47,
+      "camera": 97082,
+      "draw_calls": 46,
       "shadows": 0,
-      "triangles": 103894
+      "triangles": 97082
     },
     "sorting_west": {
-      "camera": 95754,
+      "camera": 88942,
       "draw_calls": 40,
       "shadows": 0,
-      "triangles": 95754
+      "triangles": 88942
     },
     "stope": {
-      "camera": 90602,
+      "camera": 81216,
       "draw_calls": 41,
       "shadows": 0,
-      "triangles": 90602
+      "triangles": 81216
     },
     "sump_shore": {
-      "camera": 86620,
-      "draw_calls": 95,
-      "shadows": 206254,
-      "triangles": 292874
+      "camera": 78192,
+      "draw_calls": 97,
+      "shadows": 199630,
+      "triangles": 277822
     },
     "the_heart": {
-      "camera": 84458,
-      "draw_calls": 52,
+      "camera": 78468,
+      "draw_calls": 51,
       "shadows": 0,
-      "triangles": 84458
+      "triangles": 78468
     },
     "tub_road": {
-      "camera": 59722,
-      "draw_calls": 32,
+      "camera": 56242,
+      "draw_calls": 31,
       "shadows": 0,
-      "triangles": 59722
+      "triangles": 56242
     },
     "wheel_road": {
-      "camera": 101477,
-      "draw_calls": 180,
-      "shadows": 341400,
-      "triangles": 442877
+      "camera": 96097,
+      "draw_calls": 184,
+      "shadows": 324240,
+      "triangles": 420337
     }
   },
   "worst": "harvest_hall",

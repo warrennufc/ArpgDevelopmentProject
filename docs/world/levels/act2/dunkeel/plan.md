@@ -63,15 +63,19 @@ Roles are PROPOSED: Story names them, Design sets the boons. Eighteen townsfolk 
 1. **First build:** the gorge wall was missing (its faces were wound backwards), the drying house hid the mine door, the gate's roof hid the hero for 4.5 m, lanes were almost black, and ledges on the cliff were ruled rectangles. All fixed. Pines, thorns and rooms cut into the cliff were added.
 2. **Second build:** the frozen wheel was buried in the rock, the mine yard was a flat black disc, and a new test showed the right-hand drum hid the hero for 8.4 m of the lane. The wheel moved out, the yard got rails, buckets and snow patches, and the drum lost its top. The test now allows 3 m.
 
-3. **Readable hero (27 Dec):** measured with `mob_contrast.gd --hero` every 10 m of the way and before the five open keepers ([hero_contrast.json](hero_contrast.json)). He was under the PROPOSED limit (a lightness step of 8, 60 % of his outline showing) at 7 of 19 spots; now he passes at all 19 and the weakest is 12.3. In the gateway a pale floor was not enough, because the lantern lit him as brightly as the ground: it now hangs behind him, on the town side, over trampled snow.
+3. **Readable hero (27 Dec):** measured with `mob_contrast.gd --hero` every 10 m of the way and before the five open keepers ([hero_contrast.json](hero_contrast.json)). He was under the PROPOSED limit (a lightness step of 8, 60 % of his outline showing) at 7 of 19 spots; now he passes at all 19 and the weakest was 12.3 (10.1 since his own light is held out of the measuring). In the gateway a pale floor was not enough, because the lantern lit him as brightly as the ground: it now hangs behind him, on the town side, over trampled snow.
 4. **Same pass, look:** snow on the rock was cut along the triangles and now follows the stone; neighbouring stretches of cliff are lit as one; the ore road replaced loose rails that read as a ladder; the heaps are stones, not boxes; slates are split by hand; the waypoint is a pillar with the ember barred in a niche; the outer wall reaches the cliff and the road runs on out of the picture.
 
 ![Before and now](readable_before_after.jpg)
+
+5. **Rim stones (27 Dec, later):** the boulders outside the parapet stood in an even row. They now lie in loose falls with bare snow between, a few big ones among small ones. The first try used stones so big that the snow slope cut them into shards; they are smaller now and sit on the snow. The mine door is iron worn grey now, because black iron swallowed the hero on the threshold.
+
+![Before and now: the rim](rim_before_after.jpg)
 
 ## PLACEHOLDER and open points (issue #177)
 
 - People are stand-in figures, and services do nothing yet (Gameplay and Animation).
 - The waypoint stone is Dunkeel's own lamp-stone, until World & Levels has one shared waypoint scene.
-- Frame rate is not measured: there is no GPU in the cloud. The heaviest view is 595,009 triangles and 261 draw calls, shadows included (limits 1.4 million and 1,100, [draw_load.json](draw_load.json)).
-- Look gaps against the concept: houses share one shape, the seeps of ice on the gorge wall are soft blue bands, the boulders on the rim are evenly spread, and the town's ground is paler and drier than in the picture.
+- Frame rate is not measured: there is no GPU in the cloud. The heaviest view is 581,754 triangles and 261 draw calls, shadows included (limits 1.4 million and 1,100, [draw_load.json](draw_load.json)).
+- Look gaps against the concept: houses share one shape, the seeps of ice on the gorge wall are soft blue bands, and the town's ground is paler and drier than in the picture.
 - Service names, the exit id and the oath-stone respec need Story and Design.

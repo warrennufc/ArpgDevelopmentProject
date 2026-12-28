@@ -99,6 +99,18 @@ def frame_circles():
     return out
 
 
+# The line the hero really walks: the shortest way over the navmesh, which cuts every
+# corner. The ground (and a cave wall beside it) is worn pale along it, so he is seen.
+# Measured on the built zone; measure it again if the route or an obstacle moves.
+WALKED = [
+    [151, 84.5], [156.5, 61], [156.5, 59.3], [154.5, 51.5], [151, 43.8], [149.5, 41.4],
+    [142.3, 34.5], [133.8, 33.5], [132, 33.5], [102.5, 40], [99.3, 42], [94, 46.8], [88.5, 54.3],
+    [71, 93.3], [58.8, 115.5], [55.8, 122.5], [55.5, 123.8], [56.5, 173.8], [59, 181.3],
+    [70, 196.5], [79.5, 205.8], [102.5, 216.5], [110.5, 222.3], [132, 262.3], [138, 274.5],
+    [140, 281.3], [140, 284.8], [138.5, 300],
+]
+
+
 z = {
     "_doc": (
         "The Ember Mines (Act 2, the last zone) layout, one way through (README, M 2026-12-21): "
@@ -229,7 +241,7 @@ z = {
          "note": "the sorters' fire basket, burnt low"},
         {"id": "dead_lamps", "pos": [126.5, 37.6], "kind": "lamp_post", "block": 0.2, "lit": False,
          "note": "the Lamplighters' stake: from here down, the lights are out"},
-        {"id": "stull_lamp", "pos": [88.4, 52.4], "kind": "hung_lamp", "lit": True,
+        {"id": "stull_lamp", "pos": [84.0, 60.4], "kind": "hung_lamp", "lit": True,
          "note": "a miner's cage lamp still burning, hooked on a stull where the stope closes in"},
         {"id": "stope_lamp", "pos": [96.4, 47.2], "kind": "lamp_post", "block": 0.2, "lit": True,
          "note": "a stolen light in its cage at the stope's head"},
@@ -286,8 +298,8 @@ z = {
     "flags": [[57.5, 146, 16, 12], [58, 172, 5, 10], [90, 210, 24, 9], [138, 298, 7, 6]],
     # Cold light through the roof: [x, y, height, cone degrees, energy, shape].
     "daylight": [
-        [124, 249, 14, 48, 15.0, "crack"], [137.5, 298, 11, 46, 6.0, "open"],
-        [74, 80, 11, 40, 7.0, "crack"], [57, 146, 11, 44, 6.5, "crack"],
+        [124, 249, 14, 48, 10.0, "crack"], [137.5, 298, 11, 46, 6.0, "open"],
+        [74, 80, 11, 40, 4.5, "crack"], [57, 146, 11, 44, 4.5, "crack"],
         [112, 30, 11, 44, 6.5, "crack"],
     ],
     "lights": [],
@@ -297,6 +309,7 @@ z = {
         [[40, 38, 42], "rock (blocked)"],
         [[20, 26, 40], "the drowned sump (blocked)"],
     ],
+    "walked": WALKED,
     "preview_shots": [
         ["iron_door", 151.5, 85], ["miners_level", 156, 69], ["last_landing", 160, 49],
         ["tub_road", 143, 35], ["sorting_floor", 116, 34], ["sorting_west", 104, 34],
