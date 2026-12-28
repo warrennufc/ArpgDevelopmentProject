@@ -1,4 +1,26 @@
 {
+ "breath": {
+  "additive": true,
+  "fps": 24.0,
+  "frames": 31,
+  "lags": {
+   "Chest": 0.103,
+   "Head": -0.151,
+   "Hips": -0.03,
+   "Hips:position": -0.125,
+   "LeftLowerArm": -0.122,
+   "LeftShoulder": -0.12,
+   "LeftUpperArm": -0.12,
+   "Neck": 0.103,
+   "RightLowerArm": -0.031,
+   "RightShoulder": -0.12,
+   "RightUpperArm": -0.031,
+   "UpperChest": 0.103
+  },
+  "loop": true,
+  "native_speed": 0.0,
+  "sound_events": []
+ },
  "idle_sway": {
   "fps": 24.0,
   "frames": 241,

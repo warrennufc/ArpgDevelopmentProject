@@ -61,8 +61,7 @@ const CLIMATE_CHECK_INTERVAL := 0.25
 ## Mouth position relative to the nose tip (this node), in its local space.
 @export var mouth_offset := Vector3(0.0, -0.045, 0.012)
 
-## The breathing clock. Read it to sync a chest breathing layer.
-## PLACEHOLDER: no chest breathing layer reads it yet (issue #97).
+## The breathing clock. The hero's chest rises and falls by it too (BreathLayer).
 var cycle := BreathCycle.new()
 ## How much breath shows in the current climate, 0..1 (smoothed).
 var visibility := 0.0

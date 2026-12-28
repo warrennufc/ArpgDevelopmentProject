@@ -11,6 +11,7 @@ import check_locomotion  # noqa: E402
 import collarbones as cb  # noqa: E402
 import glb_clips  # noqa: E402
 import plant_feet as pf  # noqa: E402
+import split_breath  # noqa: E402
 
 SHIPPED = os.path.join(HERE, "..", "..", "..", "assets", "animation")
 # Furthest mean turn from rest. A dodge, a stagger or a fall may shrug for a moment, but no clip may live there.
@@ -41,6 +42,8 @@ def angle(a, b):
 def test_no_shipped_clip_holds_the_shoulders_hunched(name):
     doc, buffer = library(name)
     for animation in doc["animations"]:
+        if animation["name"] == split_breath.BREATH:
+            continue  # not a pose: what a breath changes on one
         clip = check_locomotion.Clip(doc, buffer, animation["name"])
         for side in cb.SIDES:
             turned = cb.turns(clip, side, 3)
