@@ -294,6 +294,27 @@ func test_the_hero_walks_the_whole_way() -> void:
 	zone.free()
 
 
+func test_the_hero_gets_onto_the_plank_from_any_side() -> void:
+	# One straight way over is not enough: he caught on the deck's raised side and on the end
+	# of its rail only when he came at them on a slant.
+	var zone := _load_zone()
+	for i in range(30):
+		await zone.get_tree().physics_frame
+	var map := zone.get_world_3d().navigation_map
+	var snags := []
+	for i in range(8):
+		var west := Vector3(121.0 + 1.1 * i, 1.5, -94.0 - 0.5 * i)
+		var east := Vector3(150.0 + 0.5 * i, 1.5, -112.0 - 0.3 * i)
+		west = NavigationServer3D.map_get_closest_point(map, west)
+		east = NavigationServer3D.map_get_closest_point(map, east)
+		for way: Array in [[west, east], [east, west]]:
+			var stuck := ZoneRoute.where_he_sticks(zone, map, way[0], way[1])
+			if stuck != "":
+				snags.append(stuck)
+	assert_true(snags.is_empty(), "he snags crossing the plank: %s" % [snags])
+	zone.free()
+
+
 func test_no_water_lets_the_hero_in() -> void:
 	var zone := _load_zone()
 	var map: RID = await _ready_nav(zone)

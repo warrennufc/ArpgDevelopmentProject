@@ -9,7 +9,6 @@ extends "res://tools/world/levels/dress_lair.gd"
 
 const STRAND_WORKS := preload("res://tools/world/levels/strand_shore.gd")
 const STRAND_ROCK := preload("res://tools/world/levels/strand_rock.gd")
-const SHORE := preload("res://tools/world/levels/shore_kit.gd")
 const SHADE_SHADER := preload("res://assets/shaders/world/contact_shade.gdshader")
 
 const SAND_WET := Color(0.24, 0.21, 0.17)
@@ -565,33 +564,6 @@ func _field_stone_mesh() -> Mesh:
 	return _litter(st, "mesh_fieldstone")
 
 
-func _wrack_mesh(n: int) -> Mesh:
-	## Bladder wrack as the ebb leaves it: forking straps combed over one another, not a
-	## star. Dark where it is thick, amber where a frond lies single on the sand.
-	b.rng.seed = 900 + n
-	var st := _piece()
-	var combed := 0.4 * n
-	for k in range(17):
-		var at := Vector3(b.rng.randfn(0.0, 0.34), 0.02, b.rng.randfn(0.0, 0.2))
-		var way: float = combed + b.rng.randfn(0.0, 0.35) + (PI if k % 4 == 0 else 0.0)
-		var tone := Color(0.1, 0.075, 0.03, 0).lerp(Color(0.25, 0.185, 0.06, 0), b.rng.randf())
-		var fork := [[at, way, 0.0]]
-		for limb in range(3):
-			var from: Array = fork[limb / 2]
-			var bend: float = b.rng.randf_range(-0.3, 0.3)
-			var p: Vector3 = from[0]
-			var a: float = from[1] + (0.0 if limb == 0 else (0.35 if limb == 1 else -0.3))
-			var pts := [p]
-			for q in range(5):
-				a += bend
-				p += Vector3(cos(a), 0, sin(a)) * b.rng.randf_range(0.07, 0.12)
-				p.y = 0.02 + 0.05 * absf(sin(q * 1.9 + k))
-				pts.append(p)
-			fork.append([pts[3], a, 0.0])
-			SHORE.strap(st, pts, b.rng.randf_range(0.08, 0.13), tone * 0.75, tone * 1.1)
-	return _litter(st, "mesh_wrack_%d" % n)
-
-
 # --- small things under foot ----------------------------------------------------
 
 
@@ -692,33 +664,6 @@ func _shingle_mesh() -> Mesh:
 		var tone: Color = Color(0.2, 0.2, 0.205, 0).lerp(Color(0.46, 0.41, 0.34, 0), b.rng.randf())
 		SHORE.stone(st, at, Vector3(r * 1.2, r * 0.6, r), tone, b.rng)
 	return _litter(st, "mesh_shingle")
-
-
-func _kelp_strap_mesh(n: int) -> Mesh:
-	## One plant of oarweed torn up whole: holdfast, stalk, and the blade split into
-	## fingers that all trail the way the wave ran out.
-	b.rng.seed = 930 + n
-	var st := _piece()
-	var dark := Color(0.12, 0.085, 0.03, 0)
-	var pale := Color(0.3, 0.215, 0.07, 0)
-	var stalk := [Vector3(-0.95, 0.05, 0.1), Vector3(-0.6, 0.05, -0.05), Vector3(-0.2, 0.04, 0.0)]
-	SHORE.tube(st, stalk, [0.035, 0.03, 0.022], pale * 1.15, 5)
-	SHORE.stone(st, stalk[0], Vector3(0.09, 0.07, 0.09), dark * 1.3, b.rng)
-	var bend: float = [0.05, -0.07][n % 2]
-	for k in range(9):
-		var off := k / 8.0 - 0.5
-		var a := off * 0.9
-		var own: float = b.rng.randf_range(-0.035, 0.035)
-		var p := Vector3(-0.22, 0.03, 0.0)
-		var pts := [p]
-		for q in range(b.rng.randi_range(7, 11)):
-			# They leave the palm fanned out, then the backwash lays them side by side.
-			a = lerpf(a, off * 0.25 + bend * q, 0.4) + own
-			p += Vector3(cos(a), 0, sin(a)) * 0.13
-			p.y = 0.015 + 0.03 * absf(sin(q * 1.4 + k))
-			pts.append(p)
-		SHORE.strap(st, pts, b.rng.randf_range(0.1, 0.15), dark, dark.lerp(pale, b.rng.randf()))
-	return _litter(st, "mesh_kelp_strap_%d" % n)
 
 
 func _silverweed_mesh() -> Mesh:

@@ -1,4 +1,4 @@
-extends "res://tools/world/levels/lair_works.gd"
+extends "res://tools/world/levels/strand_shore.gd"
 ## The Wrack Mother's own ground (World & Levels tool, not shipped): what she has
 ## grown out of and what she builds with. A cast claw as long as a boat, banks of
 ## wrack and ships' timber raked up round the breach, and the beacon's iron
@@ -10,9 +10,15 @@ const RUST := Color(0.2, 0.1, 0.055, 0.0)
 const SPAR := Color(0.36, 0.33, 0.28, 0.0)
 
 
+## The strand's works sit between this file and lair_works.gd and know only their own
+## landmarks, so the lair's go straight home.
+func landmark(holder: Node, l: Dictionary) -> void:
+	lair_landmark(holder, l)
+
+
 ## A tube through `line` with an oval section [across, up] at each point. `tone`
 ## gives each ring its colour.
-func _limb(line: Array, girth: Array, tone: Array, sides := 16) -> void:
+func _limb(line: Array, girth: Array, tone: Array, sides := 22) -> void:
 	# Three rings to a joint, eased, so the shell swells instead of kinking.
 	var fine := []
 	var wide := []
@@ -36,18 +42,26 @@ func _limb(line: Array, girth: Array, tone: Array, sides := 16) -> void:
 		var ring := []
 		for k in range(sides + 1):
 			var a := TAU * k / sides
-			var knob := 1.0 + 0.05 * sin(k * 2.7 + i * 0.6)
-			ring.append(line[i] + (across * cos(a) * girth[i].x + up * sin(a) * girth[i].y) * knob)
+			var knob := 1.0 + 0.025 * sin(a * 3.0 + i * 0.6) + 0.018 * sin(a * 7.0 - i * 1.1)
+			var out: Vector3 = (
+				(across * cos(a) / girth[i].x + up * sin(a) / girth[i].y).normalized()
+			)
+			# Paler underneath, as a crab's shell is, and mottled over the back.
+			var c: Color = hue_at(tone[i], a, i)
+			ring.append(
+				[line[i] + (across * cos(a) * girth[i].x + up * sin(a) * girth[i].y) * knob, out, c]
+			)
 		rings.append(ring)
 	for i in range(line.size() - 1):
-		var core: Vector3 = (line[i] + line[i + 1]) * 0.5
 		for k in range(sides):
-			var q := [rings[i][k], rings[i][k + 1], rings[i + 1][k + 1], rings[i + 1][k]]
-			var c: Color = tone[i]
-			c = c.lerp(tone[i + 1], 0.5) * rng.randf_range(0.86, 1.12)
-			# Paler underneath, as a crab's shell is.
-			c = c.lerp(SHELL_PALE, 0.35 * clampf(-sin(TAU * (k + 0.5) / sides), 0.0, 1.0))
-			KIT.quad(st, q[0], q[1], q[2], q[3], c, (q[0] + q[2]) * 0.5 - core)
+			SHORE.face(st, [rings[i][k], rings[i][k + 1], rings[i + 1][k + 1], rings[i + 1][k]])
+
+
+func hue_at(tone: Color, a: float, i: int) -> Color:
+	var c := tone * (1.0 + 0.16 * sin(a * 2.0 + i * 0.45) * sin(i * 0.8 + 1.0))
+	c = c.lerp(SHELL_PALE, 0.4 * clampf(-sin(a), 0.0, 1.0))
+	c.a = SHORE.WORN
+	return c
 
 
 func _l_claw(size: float) -> void:
@@ -108,7 +122,9 @@ func _l_claw(size: float) -> void:
 			var at: Vector3 = (finger[i] as Vector3).lerp(finger[i + 1], f * 4.0 - i)
 			var inward := -signf(at.z) * Vector3(0, 0, 1)
 			var root := at + lift + inward * lerpf(0.36, 0.14, f)
-			KIT.beam(st, root * size, (root + inward * 0.15) * size, 0.13 * size, SHELL_PALE)
+			SHORE.stone(
+				st, (root - inward * 0.05) * size, Vector3.ONE * 0.09 * size, SHELL_PALE, rng, 2
+			)
 	for k in range(34):
 		var a := rng.randf_range(0.2, PI - 0.2)
 		var u := rng.randf()
@@ -133,15 +149,16 @@ func _grow(line: Array, girth: Array, tone: Array, lift: Vector3, size: float) -
 ## One strap of wrack laid over the ground.
 func _strap(p: Vector3, length: float) -> void:
 	var a := rng.randf() * TAU
-	var wide := rng.randf_range(0.05, 0.1)
-	var tone := WRACK.lerp(Color(0.19, 0.145, 0.06, 0.0), rng.randf())
-	for k in range(4):
-		a += rng.randf_range(-0.6, 0.6)
-		var q := p + Vector3(cos(a), 0, sin(a)) * length * 0.3
-		q.y = maxf(ground(q.x, q.z) + 0.03, p.y + rng.randf_range(-0.12, 0.05))
-		var side := Vector3(-sin(a), 0, cos(a)) * wide
-		KIT.quad(st, p - side, p + side, q + side, q - side, tone, Vector3.UP)
+	var bend := rng.randf_range(-0.3, 0.3)
+	var tone := KELP_DARK.lerp(KELP * 0.8, rng.randf())
+	var pts := []
+	for k in range(7):
+		pts.append(p)
+		a += bend
+		var q := p + Vector3(cos(a), 0, sin(a)) * length * 0.19
+		q.y = maxf(ground(q.x, q.z) + 0.03, p.y - rng.randf_range(0.0, 0.1))
 		p = q
+	SHORE.strap(st, pts, rng.randf_range(0.09, 0.17), tone * 0.7, tone)
 
 
 func _l_nest_bank(size: float) -> void:
@@ -158,7 +175,7 @@ func _l_nest_bank(size: float) -> void:
 		var high := 0.75 * body * (1.0 - absf(z)) + 0.05
 		var r := Vector3(rng.randf_range(0.35, 0.65), rng.randf_range(0.12, 0.24), 0.36)
 		var weed := WRACK.lerp(Color(0.15, 0.115, 0.055, 0.0), rng.randf()) * 0.8
-		KIT.rock(st, on_ground(x * size, z, high * rng.randf_range(0.4, 0.85)), r, weed, rng)
+		SHORE.stone(st, on_ground(x * size, z, high * rng.randf_range(0.3, 0.7)), r, weed, rng)
 	for k in range(int(size * 9.0)):
 		var x := rng.randf_range(-0.9, 0.9) * size
 		var foot := on_ground(x, rng.randf_range(-0.4, 0.5), 0.2)
@@ -170,9 +187,9 @@ func _l_nest_bank(size: float) -> void:
 		var tone: Color = paints[rng.randi() % paints.size()]
 		tone *= rng.randf_range(0.75, 1.15)
 		KIT.beam(st, foot - way * 0.3, foot + way * length, rng.randf_range(0.09, 0.2), tone)
-	for k in range(int(size * 7.0)):
+	for k in range(int(size * 17.0)):
 		var x := rng.randf_range(-1.0, 1.0) * size
-		_strap(on_ground(x, rng.randf_range(-0.9, 1.0), rng.randf_range(0.1, 0.6)), 1.2)
+		_strap(on_ground(x, rng.randf_range(-0.9, 1.0), rng.randf_range(0.2, 0.8)), 1.2)
 	for k in range(int(size * 1.6)):
 		var x := rng.randf_range(-0.8, 0.8) * size
 		_skull(on_ground(x, rng.randf_range(0.3, 0.9), rng.randf_range(0.2, 0.45)), 1.0)
@@ -180,12 +197,11 @@ func _l_nest_bank(size: float) -> void:
 		# Ribs, longer than a man's: whales, or hers.
 		var at := on_ground(rng.randf_range(-0.9, 0.9) * size, rng.randf_range(-0.6, 0.7), 0.25)
 		var turn := rng.randf() * TAU
-		var tip := at
-		for j in range(4):
-			var bend := 0.95 - 0.5 * j
-			var next := tip + Vector3(cos(turn) * 0.32, bend * 0.34, sin(turn) * 0.32)
-			KIT.beam(st, tip, next, 0.085 - 0.014 * j, BONE)
-			tip = next
+		var rib := [at]
+		for j in range(6):
+			var bend := 0.95 - 0.3 * j
+			rib.append(rib[j] + Vector3(cos(turn) * 0.22, bend * 0.24, sin(turn) * 0.22))
+		SHORE.tube(st, rib, [0.05, 0.048, 0.045, 0.04, 0.034, 0.026, 0.012], BONE, 6)
 
 
 func _l_beacon_cage(size: float) -> void:
@@ -224,4 +240,4 @@ func _l_beacon_cage(size: float) -> void:
 		var at := on_ground(cos(a) * far * size, (sin(a) * far + 0.7) * size, 0.05)
 		var r := rng.randf_range(0.07, 0.2)
 		var ash := CHAR.lerp(Color(0.24, 0.23, 0.22, 0.0), pow(rng.randf(), 3.0))
-		KIT.rock(st, at, Vector3(r, r * 0.8, r), ash, rng)
+		SHORE.stone(st, at, Vector3(r, r * 0.8, r), ash, rng)
