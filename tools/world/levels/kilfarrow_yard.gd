@@ -4,6 +4,7 @@ extends "res://tools/world/levels/kilfarrow_buildings.gd"
 ## and the pitches of the people who serve the town. Each prop in the layout's
 ## "kilfarrow" object is one [kind, x, y, yaw, size] entry. Original work.
 
+const HOSPICE_YARD := preload("res://tools/world/levels/hospice_yard.gd")
 const LINEN := Color(0.46, 0.43, 0.36, 0.0)
 const DYES := [
 	Color(0.115, 0.17, 0.3, 0.0),
@@ -49,6 +50,8 @@ const BUMPS := {
 	"baskets": Vector3(0.5, 0.5, 0.5),
 	"trough": Vector3(1.0, 0.6, 0.4),
 	"cold_brazier": Vector3(0.4, 1.0, 0.4),
+	"pony": Vector3(0.6, 1.5, 1.3),
+	"hound": Vector3(0.3, 0.6, 0.6),
 }
 
 
@@ -587,6 +590,23 @@ func _p_handcart() -> void:
 	for k in range(5):
 		var p := t * Vector3(-0.7 + k * 0.32, 0.03, rng.randf_range(-0.25, 0.25))
 		_sack(p, [LINEN, ROPE, LINEN * 0.8][k % 3])
+
+
+## A pack pony waiting at the farrier's, looking along local -z.
+func _p_pony() -> void:
+	_beast("_y_pony")
+
+
+func _p_hound() -> void:
+	_beast("_y_hound")
+
+
+## One of the animals that the towns share (hospice_yard.gd).
+func _beast(kind: String) -> void:
+	var yard: RefCounted = HOSPICE_YARD.new(d, {})
+	yard.set("st", st)
+	yard.set("rng", rng)
+	yard.call(kind, Transform3D(Basis(), on_ground(0, 0)))
 
 
 func _p_crates() -> void:

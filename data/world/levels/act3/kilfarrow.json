@@ -433,7 +433,8 @@
      106.0
     ],
     "open": true,
-    "note": "the old lay brother who kept the abbey's alms gate and will not leave it; the act's story NPC"
+    "note": "the old lay brother who kept the abbey's alms gate and will not leave it; the act's story NPC",
+    "look": "almoner"
    },
    {
     "id": "parish_chest",
@@ -461,7 +462,8 @@
      105.0
     ],
     "open": true,
-    "note": "a farrier's open forge at the corner of the market"
+    "note": "a farrier's open forge at the corner of the market",
+    "look": "farrier"
    },
    {
     "id": "mercer",
@@ -475,7 +477,8 @@
      106.0
     ],
     "open": true,
-    "note": "a mercer under a woad awning: buys and sells"
+    "note": "a mercer under a woad awning: buys and sells",
+    "look": "mercer"
    },
    {
     "id": "rag_wife",
@@ -489,7 +492,8 @@
      102.0
     ],
     "open": true,
-    "note": "the keeper of the old hawthorn, where a vow tied in rag may be untied: the respec keeper"
+    "note": "the keeper of the old hawthorn, where a vow tied in rag may be untied: the respec keeper",
+    "look": "rag_wife"
    },
    {
     "id": "cook",
@@ -556,16 +560,16 @@
    {
     "id": "f01_kern",
     "pos": [
-     73.6,
-     59.4
+     74.2,
+     60.6
     ],
     "face": [
-     68.0,
-     55.0
+     70.0,
+     51.0
     ],
     "pose": "stand",
     "role": "gate_watch",
-    "cloak": "undyed"
+    "look": "road_kern"
    },
    {
     "id": "f02_gate_watch",
@@ -574,40 +578,40 @@
      81.0
     ],
     "face": [
-     70.0,
-     76.0
+     72.0,
+     78.0
     ],
     "pose": "stand",
     "role": "gate_watch",
-    "cloak": "night"
+    "look": "gate_guard"
    },
    {
     "id": "f03_pyre_keeper",
     "pos": [
-     78.4,
-     54.6
+     78.1,
+     51.4
     ],
     "face": [
      80.8,
-     51.6
+     51.8
     ],
     "pose": "stand",
-    "role": "gate_watch",
-    "cloak": "russet"
+    "role": "pyre_keeper",
+    "look": "pyre_keeper"
    },
    {
     "id": "f04_carter",
     "pos": [
      73.4,
-     83.6
+     84.4
     ],
     "face": [
      71.0,
-     81.0
+     79.0
     ],
     "pose": "stand",
     "role": "carter",
-    "cloak": "russet"
+    "look": "turf_carrier"
    },
    {
     "id": "f05_wife",
@@ -617,39 +621,39 @@
     ],
     "face": [
      71.0,
-     92.0
+     90.0
     ],
     "pose": "stand",
     "role": "townsfolk",
-    "cloak": "madder"
+    "look": "sweeper"
    },
    {
     "id": "f06_mourner",
     "pos": [
-     75.0,
-     88.4
+     76.8,
+     90.0
     ],
     "face": [
-     77.4,
+     77.6,
      88.2
     ],
     "pose": "kneel",
-    "role": "townsfolk",
-    "cloak": "night"
+    "role": "mourner",
+    "look": "widow"
    },
    {
     "id": "f07_mourner",
     "pos": [
-     76.2,
-     86.4
+     78.4,
+     90.8
     ],
     "face": [
-     77.4,
-     88.2
+     78.0,
+     87.6
     ],
     "pose": "stand",
-    "role": "townsfolk",
-    "cloak": "grey"
+    "role": "mourner",
+    "look": "keener"
    },
    {
     "id": "f08_well_girl",
@@ -658,26 +662,26 @@
      100.2
     ],
     "face": [
-     61.6,
-     101.6
+     70.0,
+     96.0
     ],
     "pose": "stand",
     "role": "townsfolk",
-    "cloak": "woad"
+    "look": "water_carrier"
    },
    {
     "id": "f09_child",
     "pos": [
-     63.0,
-     103.6
+     63.8,
+     103.9
     ],
     "face": [
-     61.6,
-     101.6
+     60.4,
+     108.4
     ],
     "pose": "stand",
     "role": "child",
-    "cloak": "saffron"
+    "look": "child"
    },
    {
     "id": "f10_refugee",
@@ -691,13 +695,13 @@
     ],
     "pose": "sit",
     "role": "refugee",
-    "cloak": "grey"
+    "look": "warmer"
    },
    {
     "id": "f11_refugee",
     "pos": [
-     87.2,
-     105.8
+     85.7,
+     109.2
     ],
     "face": [
      85.4,
@@ -705,27 +709,27 @@
     ],
     "pose": "sit",
     "role": "refugee",
-    "cloak": "undyed"
+    "look": "nurse"
    },
    {
     "id": "f12_refugee",
     "pos": [
      83.2,
-     108.6
+     108.4
     ],
     "face": [
-     85.4,
-     107.4
+     86.0,
+     106.4
     ],
     "pose": "sit",
     "role": "refugee",
-    "cloak": "russet"
+    "look": "harper"
    },
    {
     "id": "f13_refugee",
     "pos": [
-     86.4,
-     110.0
+     87.2,
+     106.6
     ],
     "face": [
      85.4,
@@ -733,13 +737,13 @@
     ],
     "pose": "stand",
     "role": "refugee",
-    "cloak": "madder"
+    "look": "supper"
    },
    {
     "id": "f14_child",
     "pos": [
-     87.8,
-     107.8
+     84.4,
+     108.9
     ],
     "face": [
      85.4,
@@ -747,35 +751,35 @@
     ],
     "pose": "sit",
     "role": "child",
-    "cloak": "undyed"
+    "look": "sitting_child"
    },
    {
     "id": "f15_buyer",
     "pos": [
-     72.6,
-     108.4
+     73.4,
+     110.0
     ],
     "face": [
-     75.0,
-     112.0
+     76.0,
+     111.2
     ],
     "pose": "stand",
     "role": "townsfolk",
-    "cloak": "undyed"
+    "look": "buyer"
    },
    {
     "id": "f16_pilgrim",
     "pos": [
      73.0,
-     102.2
+     104.4
     ],
     "face": [
-     75.4,
-     105.6
+     75.6,
+     106.0
     ],
     "pose": "kneel",
     "role": "pilgrim",
-    "cloak": "undyed"
+    "look": "pilgrim"
    },
    {
     "id": "f17_kern",
@@ -785,11 +789,11 @@
     ],
     "face": [
      70.0,
-     122.0
+     115.0
     ],
     "pose": "stand",
     "role": "gate_watch",
-    "cloak": "woad"
+    "look": "axeman"
    },
    {
     "id": "f18_kern",
@@ -803,35 +807,109 @@
     ],
     "pose": "stand",
     "role": "gate_watch",
-    "cloak": "russet"
+    "look": "alms_guard"
    },
    {
     "id": "f19_old_man",
     "pos": [
-     56.4,
-     101.2
+     64.5,
+     85.0
     ],
     "face": [
-     64.0,
-     102.0
+     70.0,
+     83.0
     ],
     "pose": "sit",
     "role": "townsfolk",
-    "cloak": "grey"
+    "look": "bench_elder",
+    "on_settle": true,
+    "seat_top": 0.485
    },
    {
     "id": "f20_stall_wife",
     "pos": [
-     60.6,
-     112.4
+     61.0,
+     111.7
     ],
     "face": [
-     64.0,
+     66.0,
      107.0
     ],
     "pose": "stand",
     "role": "townsfolk",
-    "cloak": "woad"
+    "look": "greens_wife"
+   },
+   {
+    "id": "f21_gravedigger",
+    "pos": [
+     80.3,
+     90.3
+    ],
+    "face": [
+     76.0,
+     85.0
+    ],
+    "pose": "stand",
+    "role": "gravedigger",
+    "look": "gravedigger"
+   },
+   {
+    "id": "f22_mother",
+    "pos": [
+     73.4,
+     95.8
+    ],
+    "face": [
+     72.6,
+     87.0
+    ],
+    "pose": "stand",
+    "role": "townsfolk",
+    "look": "mother"
+   },
+   {
+    "id": "f23_child",
+    "pos": [
+     74.02,
+     95.75
+    ],
+    "face": [
+     73.2,
+     87.0
+    ],
+    "pose": "stand",
+    "role": "child",
+    "look": "led_child"
+   },
+   {
+    "id": "f24_gossip",
+    "pos": [
+     64.5,
+     84.1
+    ],
+    "face": [
+     69.0,
+     84.6
+    ],
+    "pose": "sit",
+    "role": "townsfolk",
+    "look": "gossip",
+    "on_settle": true,
+    "seat_top": 0.485
+   },
+   {
+    "id": "f25_pewterer",
+    "pos": [
+     79.6,
+     111.3
+    ],
+    "face": [
+     77.0,
+     105.0
+    ],
+    "pose": "stand",
+    "role": "townsfolk",
+    "look": "pewterer"
    }
   ]
  },
@@ -1228,7 +1306,7 @@
     1.1
    ],
    [
-    82.6,
+    83.4,
     96.2,
     93.4,
     96.2,
@@ -1261,6 +1339,13 @@
     42.6,
     96.8,
     1.4
+   ],
+   [
+    64.5,
+    76.0,
+    63.7,
+    80.95,
+    2.3
    ]
   ],
   "props": [
@@ -1385,8 +1470,8 @@
    ],
    [
     "lantern_post",
-    74.9,
-    91.0,
+    74.7,
+    90.4,
     180,
     0
    ],
@@ -1517,10 +1602,10 @@
     0
    ],
    [
-    "handcart",
+    "pony",
     60.6,
     108.4,
-    160,
+    100,
     0
    ],
    [
@@ -1766,6 +1851,13 @@
     64.8,
     117.2,
     0,
+    0
+   ],
+   [
+    "hound",
+    82.3,
+    106.7,
+    60,
     0
    ],
    [
@@ -2313,6 +2405,78 @@
    119.0
   ]
  ],
+ "keep_off": [
+  [
+   67.25,
+   77.5,
+   1.05
+  ],
+  [
+   66.1,
+   77.8,
+   0.9
+  ],
+  [
+   65.7,
+   76.6,
+   0.9
+  ],
+  [
+   66.7,
+   76.2,
+   1.3
+  ],
+  [
+   67.25,
+   72.4,
+   1.0
+  ],
+  [
+   66.1,
+   72.2,
+   0.9
+  ],
+  [
+   66.7,
+   73.8,
+   1.3
+  ],
+  [
+   72.75,
+   77.5,
+   1.05
+  ],
+  [
+   73.9,
+   77.8,
+   0.9
+  ],
+  [
+   74.3,
+   76.6,
+   0.9
+  ],
+  [
+   73.3,
+   76.2,
+   1.3
+  ],
+  [
+   72.75,
+   72.4,
+   1.0
+  ],
+  [
+   73.9,
+   72.2,
+   0.9
+  ],
+  [
+   73.3,
+   73.8,
+   1.3
+  ]
+ ],
  "obstacles": [
   [
    68.6,
@@ -2368,6 +2532,11 @@
    80.8,
    51.6,
    2.2
+  ],
+  [
+   58.6,
+   59.4,
+   0.6
   ],
   [
    60.4,
@@ -2430,8 +2599,8 @@
    1.1
   ],
   [
-   74.9,
-   91.0,
+   74.7,
+   90.4,
    0.35
   ],
   [
@@ -2550,14 +2719,19 @@
    0.35
   ],
   [
-   60.2,
+   59.8,
    108.4,
-   0.9
+   0.8
   ],
   [
-   61.2,
+   60.6,
    108.4,
-   0.9
+   0.8
+  ],
+  [
+   61.4,
+   108.4,
+   0.8
   ],
   [
    80.4,
@@ -2643,6 +2817,11 @@
    64.8,
    117.2,
    0.35
+  ],
+  [
+   82.3,
+   106.7,
+   0.5
   ],
   [
    82.8,
