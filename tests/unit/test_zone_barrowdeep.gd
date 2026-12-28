@@ -361,3 +361,13 @@ func test_the_hero_can_walk_it_all_and_never_off_it() -> void:
 	var faults := await ZoneRoute.faults_underfoot(zone, map, layout)
 	assert_true(faults.is_empty(), "\n".join(faults))
 	zone.free()
+
+
+func test_no_path_runs_through_anything_solid() -> void:
+	## Ground that can be walked inside a stone or a tub traps whoever lands there (#273).
+	var zone := _load_zone()
+	await tree.physics_frame
+	await tree.physics_frame
+	var inside := ZoneRoute.ground_inside_solids(zone)
+	assert_true(inside.is_empty(), "\n".join(inside.slice(0, 8)))
+	zone.free()

@@ -287,6 +287,19 @@ func test_every_togher_has_a_rushlight_and_clear_air() -> void:
 	zone.free()
 
 
+## Where a plant of a MultiMesh stands. Read from the saved buffer: without a renderer
+## (the tests run headless) get_instance_transform() answers zero for every plant.
+func _where(mm: MultiMesh, i: int) -> Vector3:
+	var at := i * mm.buffer.size() / mm.instance_count
+	return Vector3(mm.buffer[at + 3], mm.buffer[at + 7], mm.buffer[at + 11])
+
+
+## Its INSTANCE_CUSTOM: the height it is cut at, and how deep in the mist it stands.
+func _wood_data(mm: MultiMesh, i: int) -> Vector2:
+	var at := (i + 1) * mm.buffer.size() / mm.instance_count - 4
+	return Vector2(mm.buffer[at], mm.buffer[at + 1])
+
+
 func test_trees_stand_off_the_floor_and_know_what_they_hide() -> void:
 	# The wood is dense because each tree carries the height above which it would
 	# cover walkable ground (the cutaway's INSTANCE_CUSTOM.x); a tree that lost it
@@ -301,11 +314,11 @@ func test_trees_stand_off_the_floor_and_know_what_they_hide() -> void:
 		var mm := (node as MultiMeshInstance3D).multimesh
 		for i in range(mm.instance_count):
 			trees += 1
-			var at := mm.get_instance_transform(i).origin
+			var at := _where(mm, i)
 			var near := NavigationServer3D.map_get_closest_point(map, at)
 			var gap := Vector2(at.x - near.x, at.z - near.z).length()
 			assert_true(gap > 1.5, "%s trunk %.1f m from the floor at %s" % [node.name, gap, at])
-			if mm.use_custom_data and mm.get_instance_custom_data(i).r < 90.0:
+			if mm.use_custom_data and _wood_data(mm, i).x < 90.0:
 				carrying += 1
 	assert_true(trees > 400, "a wood, not a park: %d oaks" % trees)
 	assert_true(carrying > 100, "%d camera-side oaks carry a cutaway height" % carrying)
@@ -324,3 +337,44 @@ func test_the_zone_is_light_enough_to_draw() -> void:
 	# tools/world/levels/zone_load.gd writes the report; re-run it after a rebuild.
 	var wrong := ZoneLoadReport.problems(LOAD_REPORT, LAYOUT)
 	assert_true(wrong.is_empty(), "\n".join(wrong))
+
+
+func test_the_deep_wood_stands_in_mist_and_the_road_does_not() -> void:
+	# The camera is orthographic, so ordinary fog lies evenly over the whole picture. Each
+	# tree instead carries how deep in the wood it stands (INSTANCE_CUSTOM.y, read by
+	# wood_haze.gdshaderinc): without it the wood goes flat, or the mist covers the road.
+	var zone := _load_zone()
+	var map := await _nav_map_when_ready(zone)
+	var misty := 0
+	var wrong: Array[String] = []
+	for node in zone.get_node("Foliage").get_children():
+		if not String(node.name).begins_with("Oak"):
+			continue
+		var mm := (node as MultiMeshInstance3D).multimesh
+		for i in range(mm.instance_count):
+			var deep := _wood_data(mm, i).y
+			var at := _where(mm, i)
+			var near := NavigationServer3D.map_get_closest_point(map, at)
+			var gap := Vector2(at.x - near.x, at.z - near.z).length()
+			if deep > 0.5:
+				misty += 1
+				if gap < 4.0:
+					wrong.append("mist %.2f only %.1f m from the floor at %s" % [deep, gap, at])
+	assert_true(misty > 150, "only %d oaks stand in the mist" % misty)
+	assert_true(wrong.is_empty(), "\n".join(wrong.slice(0, 5)))
+	zone.free()
+
+
+func test_the_hero_stays_in_view_on_the_way_through() -> void:
+	# Neither the woven barrier, the stations nor the cut banks may come between him and
+	# the camera. The banks are under Foliage because the wood's dresser builds them.
+	var zone := _load_zone()
+	var map := await _nav_map_when_ready(zone)
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	var exit_pos: Vector3 = zone.get_node("Markers/Exit").global_position
+	var path := NavigationServer3D.map_get_path(map, spawn, exit_pos, true)
+	var banks := zone.get_node("Foliage").find_children("CutBank*", "MeshInstance3D", true, false)
+	assert_true(banks.size() > 20, "the road runs between cut banks, found %d" % banks.size())
+	var loss := ZoneSight.new(zone, ["Props", "Foliage"]).longest_loss(path)
+	assert_true(loss[0] <= 1.5, "he is out of sight for %.1f m at %s" % loss)
+	zone.free()

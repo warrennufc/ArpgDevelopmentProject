@@ -393,3 +393,35 @@ func test_the_hero_can_walk_it_all_and_never_off_it() -> void:
 	var faults := await ZoneRoute.faults_underfoot(zone, map, layout)
 	assert_true(faults.is_empty(), "\n".join(faults))
 	zone.free()
+
+
+func test_no_path_runs_through_anything_solid() -> void:
+	## Ground that can be walked inside a stone or a tub traps whoever lands there (#273).
+	var zone := _load_zone()
+	await tree.physics_frame
+	await tree.physics_frame
+	var inside := ZoneRoute.ground_inside_solids(zone)
+	assert_true(inside.is_empty(), "\n".join(inside.slice(0, 8)))
+	zone.free()
+
+
+func test_the_walls_are_rock_in_the_workings_and_masonry_in_the_halls() -> void:
+	## The story in the walls: the town follows the joints, the empire squared its stone.
+	## UV.y marks the squared blocks for the shader.
+	var zone := _load_zone()
+	await tree.physics_frame
+	var natural := 0
+	var squared := 0
+	for mi: MeshInstance3D in zone.get_node("Props/CaveWalls").get_children():
+		var arrays := mi.mesh.surface_get_arrays(0)
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		for i in range(0, at.size(), 60):
+			# The stope and the sump, well above the empire's halls; the last lamp below.
+			if at[i].z > -90.0:
+				natural += 1 if uv[i].y < 0.5 else -1000000
+			elif at[i].z < -150.0 and at[i].z > -260.0:
+				squared += 1 if uv[i].y > 0.5 else -1000000
+	assert_true(natural > 100, "the town's workings are natural rock")
+	assert_true(squared > 100, "the empire's halls are squared stone")
+	zone.free()

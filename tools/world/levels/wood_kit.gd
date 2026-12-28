@@ -541,7 +541,7 @@ func thicket(name: String, seed_i: int, o: Dictionary) -> Array:
 	## A heap of the Abbess's briar as the fixed camera sees it, in two meshes: the heap,
 	## and a bare one that only casts its shade. Tall mother canes heave over a tangle
 	## of thin ones. o: canes, mothers, reach, and what it carries: barbs, leaves (0..1),
-	## blooms (how many). casts: false leaves out the second mesh.
+	## blooms (how many), bloom_size. casts: false leaves out the second mesh.
 	rng.seed = seed_i
 	var wood := begin()
 	var leaves := begin()
@@ -583,12 +583,13 @@ func thicket(name: String, seed_i: int, o: Dictionary) -> Array:
 	for k in range(int(o.get("blooms", 0))):
 		# Two or three open together near the top of a cane, one of them large.
 		var at: Vector3 = crowns[k * 2 % crowns.size()]
-		flower(glow, at, rng.randf_range(0.13, 0.19))
+		var size: float = o.get("bloom_size", 1.0)
+		flower(glow, at, rng.randf_range(0.13, 0.19) * size)
 		for j in range(rng.randi_range(1, 2)):
 			var off := Vector3(
 				rng.randf_range(-1, 1), rng.randf_range(-0.6, 0.1), rng.randf_range(-1, 1)
 			)
-			flower(glow, at + off * 0.28, rng.randf_range(0.07, 0.11))
+			flower(glow, at + off * 0.28, rng.randf_range(0.07, 0.11) * size)
 	var parts := [[wood, thorn_mat()], [leaves, leaf_mat("frond_cards", 0.03, false, 0.85, 0.15)]]
 	if int(o.get("blooms", 0)) > 0:
 		parts.append([glow, bloom_mat()])
@@ -670,6 +671,6 @@ func fallen_log(name: String, seed_i: int, length: float, r: float) -> Mesh:
 
 func boulder(name: String, seed_i: int, r: Vector3) -> Mesh:
 	var st := begin()
-	rock(st, Vector3(0, r.y * 0.35, 0), r, 0.45, seed_i)
-	rock(st, Vector3(r.x * 0.9, r.y * 0.1, r.z * 0.4), r * 0.45, 0.4, seed_i + 1)
-	return save([[st, stone_mat()]], name)
+	rock(st, Vector3(0, r.y * 0.35, 0), r, 0.36, seed_i, 1.0, 14, true)
+	rock(st, Vector3(r.x * 0.9, r.y * 0.1, r.z * 0.4), r * 0.45, 0.3, seed_i + 1, 1.0, 14, true)
+	return save([[st, boulder_mat()]], name)

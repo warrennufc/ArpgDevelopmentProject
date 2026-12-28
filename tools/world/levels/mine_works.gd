@@ -14,7 +14,7 @@ const STONE_DARK := Color(0.2, 0.2, 0.205)
 ## Steps scuffed pale by the dead going up and down.
 const WORN_TREAD := Color(0.6, 0.55, 0.48)
 ## Crushed spar from the haul road, trodden into the bridge's boards.
-const SPAR_DUST := Color(0.62, 0.53, 0.42)
+const SPAR_DUST := Color(0.86, 0.73, 0.575)
 const BLANKET := Color(0.23, 0.17, 0.13)
 const TIN := Color(0.3, 0.29, 0.28)
 ## The Oath Gate opens before the hero. In metres: how far to each side and how
@@ -51,7 +51,6 @@ func build(holder: Node) -> void:
 	_frames(holder)
 	_kneelers(holder)
 	_stair_treads(holder)
-	_seam_star(holder)
 
 
 func landmark(holder: Node, lm: Dictionary) -> bool:
@@ -104,56 +103,91 @@ func _ground(x: float, y: float) -> Vector3:
 
 
 func _pit_props(holder: Node) -> void:
-	## Two posts and a cap, foot-wedged, with laggings over the cap where the rock
-	## is bad. Stulls are single timbers jammed across the stope.
+	## Two posts and a cap, foot-wedged and braced, with boards packed between the
+	## cap and the bad rock at its far end.
 	var i := 0
 	for q in b.z["sets"]:
 		var st: SurfaceTool = d._tool()
 		rng.seed = 6100 + i
 		mk.rng.seed = 6100 + i
 		var half := float(q[3]) * 0.5
+		var xf: Transform3D = d._xf(q[0], q[1], q[2])
+		var far := -_near_side(xf)
 		var tops := []
 		for s in [-1.0, 1.0]:
 			var foot := Vector3(0, -0.2, s * half)
 			var head := Vector3(rng.randf_range(-0.07, 0.07), 2.95, s * (half - 0.22))
-			mk.beam(st, foot, head, 0.15)
+			mk.beam(st, foot, head, 0.17)
 			tops.append(head)
 			mk.ashlar(
 				st,
 				Transform3D(Basis(), foot + Vector3(0, 0.24, 0)),
-				Vector3(0.5, 0.1, 0.45),
+				Vector3(0.55, 0.12, 0.5),
 				mk.PITWOOD_DARK
 			)
-		var over := Vector3(0, 0.14, 0.4)
-		mk.beam(st, tops[0] + Vector3(0, 0.14, -0.4), tops[1] + over, 0.16)
-		for k in range(4):
-			var z0 := lerpf(-half * 0.85, half * 0.85, k / 3.0) + rng.randf_range(-0.15, 0.15)
-			var a := Vector3(-rng.randf_range(0.5, 0.9), 3.3, z0)
-			mk.beam(
-				st, a, Vector3(rng.randf_range(0.5, 0.9), 3.34, z0 + 0.1), 0.055, mk.PITWOOD_DARK
+			var knee := foot.lerp(head, 0.66)
+			mk.beam(st, knee, Vector3(head.x, 3.0, s * (half - 1.15)), 0.085, mk.PITWOOD_DARK)
+		var over := Vector3(0, 0.15, 0.4)
+		mk.beam(st, tops[0] + Vector3(0, 0.15, -0.4), tops[1] + over, 0.19)
+		for k in range(5):
+			var z0 := far * (half * 0.95 - k * 0.3)
+			var turn := Basis(Vector3.UP, rng.randf_range(-0.12, 0.12))
+			var tone: Color = mk.PITWOOD_DARK * rng.randf_range(0.9, 1.5)
+			mk.ashlar(
+				st,
+				Transform3D(turn, Vector3(rng.randf_range(-0.15, 0.15), 3.33, z0)),
+				Vector3(rng.randf_range(1.0, 1.7), 0.055, 0.25),
+				tone
 			)
-		var node: Node3D = d._put(
-			holder, "pit_set_%02d" % i, st, d._wood(), d._xf(q[0], q[1], q[2])
-		)
+		var node: Node3D = d._put(holder, "pit_set_%02d" % i, st, d._wood(), xf)
 		for s in [-1.0, 1.0]:
 			var box := BoxShape3D.new()
 			box.size = Vector3(0.32, 3.0, 0.32)
 			d._add_box(node, box, Vector3(0, 1.5, s * half))
 		i += 1
-	i = 0
+	_stulls(holder)
+
+
+## Which end of a timber laid along local z is the camera's: 1 or -1.
+func _near_side(xf: Transform3D) -> float:
+	return 1.0 if (xf.basis.z).dot(Vector3(0.7071, 0, 0.7071)) > 0.0 else -1.0
+
+
+func _stulls(holder: Node) -> void:
+	## Round timbers jammed across the stope. The camera's side of the rock is cut
+	## away, so there each one is seen to stand on a prop.
+	var i := 0
 	for q in b.z["stulls"]:
 		var st: SurfaceTool = d._tool()
 		mk.rng.seed = 6200 + i
-		var half := float(q[3]) * 0.5 + 0.5
-		var tilt := 0.35 * (1.0 if i % 2 == 0 else -1.0)
-		mk.beam(st, Vector3(0, 2.75 - tilt, -half), Vector3(0.15, 2.75 + tilt, half), 0.14)
-		mk.beam(st, Vector3(0.7, 3.2, -half), Vector3(0.6, 3.05, half), 0.11, mk.PITWOOD_DARK)
-		d._put(holder, "stull_%02d" % i, st, d._wood(), d._xf(q[0], q[1], q[2]))
+		var half := float(q[3]) * 0.5 + 0.35
+		var xf: Transform3D = d._xf(q[0], q[1], q[2])
+		var near := _near_side(xf)
+		var tilt := 0.18 * near
+		var into := Vector3(0, 0, -near * 0.5)
+		var end := Vector3(0.1, 2.72 - tilt * near, near * half)
+		mk.beam(st, Vector3(0, 2.72 + tilt * near, -near * half) + into, end, 0.16)
+		var deck := Vector3(0.62, 2.95, near * half)
+		mk.beam(st, Vector3(0.62, 3.05, -near * half) + into, deck, 0.12, mk.PITWOOD_DARK)
+		for top: Vector3 in [end, deck]:
+			mk.beam(st, Vector3(top.x, -0.6, top.z + near * 0.12), top, 0.11, mk.PITWOOD_DARK)
+		# Boards laid over the pair hold the loose rock off the road.
+		for k in range(4):
+			var at := Vector3(0.33, 3.08, -near * (half * 0.9 - k * 0.31))
+			var turn := Basis(Vector3.UP, rng.randf_range(-0.15, 0.15))
+			mk.ashlar(
+				st,
+				Transform3D(turn, at),
+				Vector3(rng.randf_range(1.0, 1.3), 0.05, 0.25),
+				mk.PITWOOD_DARK * rng.randf_range(0.9, 1.5)
+			)
+		d._put(holder, "stull_%02d" % i, st, d._wood(), xf)
 		i += 1
 
 
 func _rails(holder: Node) -> void:
-	## Oak rails strapped with iron on split sleepers, sunk in the mud, with gaps.
+	## Oak rails strapped with iron on split sleepers, half sunk in the spoil, with
+	## a length torn up here and there.
 	var wood: SurfaceTool = d._tool()
 	var iron: SurfaceTool = d._tool()
 	rng.seed = 6300
@@ -174,12 +208,19 @@ func _rails(holder: Node) -> void:
 			at += 0.8
 			var n: float = b.noise.get_noise_2d(a.x * 2.2, a.y * 2.2)
 			var side := (c - a).normalized().orthogonal()
-			if n < 0.26:
+			if n < 0.36:
 				var tie := a + side * rng.randf_range(-0.08, 0.08)
 				var yaw := rad_to_deg(atan2(side.x, side.y)) + rng.randf_range(-5, 5)
-				var xf: Transform3D = d._xf(tie.x, tie.y, yaw, -0.02)
-				mk.ashlar(wood, xf, Vector3(rng.randf_range(1.15, 1.4), 0.1, 0.2), mk.PITWOOD_DARK)
-			if n > 0.2:
+				# Dusted by the road, more or less.
+				var tie_tone: Color = mk.PITWOOD_DARK.lerp(SPAR_DUST, rng.randf() * 0.28)
+				var xf: Transform3D = d._xf(tie.x, tie.y, yaw, rng.randf_range(-0.05, 0.0))
+				mk.ashlar(
+					wood,
+					xf,
+					Vector3(rng.randf_range(1.05, 1.5), 0.1, rng.randf_range(0.17, 0.26)),
+					tie_tone
+				)
+			if n > 0.3:
 				continue  # torn up, or under the mud
 			for s in [-1.0, 1.0]:
 				var p0: Vector2 = a + side * 0.36 * s
@@ -244,8 +285,8 @@ func _bridge(holder: Node) -> void:
 			var xf := Transform3D(Basis(Vector3.UP, turn), d.w3(p.x, p.y, up))
 			var wide := half * 2.0 * rng.randf_range(0.95, 1.08)
 			var tone: Color = mk.PITWOOD.lerp(Color(0.25, 0.235, 0.21), rng.randf())
-			mk.ashlar(st, xf, Vector3(wide, 0.09, 0.265), tone)
-			_spar_on_board(st, xf, Vector2(wide - 0.07, 0.195), tone)
+			mk.ashlar(st, xf, Vector3(wide, 0.09, 0.288), tone)
+			_spar_on_board(st, xf, Vector2(wide - 0.07, 0.232), tone)
 		for s in [-1.0, 1.0]:
 			var q0: Vector2 = a + side * half * 0.75 * s
 			var q1: Vector2 = c + side * half * 0.75 * s
@@ -560,51 +601,6 @@ func _drowned_wheel(holder: Node, id: String, x: float, y: float) -> void:
 		var foot := Transform3D(Basis(), Vector3(-0.6, -1.4, s * 1.5))
 		mk.wall(stone, foot, 1.2, 3.15, 0.8, STONE_DARK)
 	d._part(node, stone, d._dry_rock(), id + "_piers", "Piers")
-
-
-func _seam_star(holder: Node) -> void:
-	## The seams of the whole mountain run together under the heart: jagged ribbons
-	## of dead glass laid bare in the ash, flush so nothing trips the fight.
-	var st: SurfaceTool = d._tool()
-	mk.rng.seed = 7050
-	var heart: Dictionary = b.call("_clearing", "the_heart")
-	var c := Vector2(heart["center"][0], heart["center"][1])
-	var reach := Vector2(heart["radii"][0], heart["radii"][1])
-	for k in range(7):
-		_ribbon(st, c, reach, TAU * k / 7.0 + mk.rng.randf_range(-0.2, 0.2))
-	d._put(holder, "seam_star", st, d.crystal_mat(), Transform3D.IDENTITY)
-
-
-func _ribbon(st: SurfaceTool, c: Vector2, reach: Vector2, angle: float) -> void:
-	## One seam from the middle to the rim: wide and narrow by turns, with a few
-	## splinters standing off its edge.
-	var a := angle
-	var p := c + Vector2(cos(a), sin(a)) * 1.4
-	var last := []
-	var n := 0
-	while Vector2((p.x - c.x) / reach.x, (p.y - c.y) / reach.y).length() < 1.04:
-		var dir := Vector2(cos(a), sin(a))
-		var side := Vector2(-dir.y, dir.x)
-		var wide: float = mk.rng.randf_range(0.1, 0.34) if n > 0 else 0.03
-		var l: Vector2 = p + side * wide
-		var r: Vector2 = p - side * wide * mk.rng.randf_range(0.6, 1.3)
-		var row := [_ground(l.x, l.y), _ground(p.x, p.y), _ground(r.x, r.y)]
-		for i in range(3):
-			row[i] += Vector3(0, [0.03, 0.07, 0.03][i], 0)
-		if n > 0:
-			var below: Vector3 = row[1] - Vector3(0, 3, 0)
-			for i in range(2):
-				var tone: Color = mk.GLASS * mk.rng.randf_range(0.5, 1.7)
-				tone.a = 0.035 * mk.rng.randf()
-				mk.face(st, [last[i], last[i + 1], row[i + 1]], tone, below)
-				mk.face(st, [last[i], row[i + 1], row[i]], tone * 1.15, below)
-		if n % 5 == 3:
-			var up := Vector3(side.x, mk.rng.randf_range(0.5, 1.2), -side.y)
-			mk.prism(st, row[0], up, mk.rng.randf_range(0.2, 0.45), 0.07, 0.1)
-		last = row
-		n += 1
-		a = angle + clampf(a - angle + mk.rng.randf_range(-0.42, 0.42), -0.5, 0.5)
-		p += Vector2(cos(a), sin(a)) * mk.rng.randf_range(0.5, 1.0)
 
 
 func _frames(holder: Node) -> void:

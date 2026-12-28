@@ -3,9 +3,9 @@
 The walled capital where the star fell. This zone runs one way through (README, "One way through"): the old road outside the walls through a burned camp, in by the gate or the breach (a fork that rejoins on the High Street), up the burned High Street to the market square, west through the Butter Slip and the alchemists' yard, along Abbey Street to the cathedral close, through the bell yard and into the star-glass crater. It is the Solasi (Mage) people's act, ruled by Iseult the Black Queen's court.
 
 - Layout data: [`data/world/levels/act4/rathsolas.json`](../../../../../data/world/levels/act4/rathsolas.json) (hand-written)
-- Scene: `scenes/zones/act4/rathsolas.tscn`, built by `tools/world/levels/build_zone.gd` with the city dresser `tools/world/levels/dress_city.gd` (+ `city_houses.gd`, `city_landmarks.gd`, `city_star_glass.gd`, `city_fire.gd`, `city_kit.gd`)
+- Scene: `scenes/zones/act4/rathsolas.tscn`, built by `tools/world/levels/build_zone.gd` with its own dresser `tools/world/levels/dress_rathsolas.gd` (+ `rathsolas_field.gd`, `field_kit.gd`) on top of the Act 4 city dresser `dress_city.gd` (+ `city_houses.gd`, `city_landmarks.gd`, `city_star_glass.gd`, `city_fire.gd`, `city_kit.gd`)
 - Shared contract: [../../README.md](../../README.md)
-- Smoke test: `tests/unit/test_zone_rathsolas.gd`
+- Smoke tests: `tests/unit/test_zone_rathsolas.gd`, `tests/unit/test_rathsolas_approach.gd`
 - PLACEHOLDER gaps: issue #134 (this zone), #125 (shared waypoint, spawner, zone loading, mob stand-ins)
 
 ![Rathsolas level plan](plan_layout.png)
@@ -36,7 +36,7 @@ One screen at the game camera shows about 32 x 31 m of ground. Streets are 6 to 
 ## Areas, in order
 
 1. **The road rise and the burned camp** (packs 1, 3). The old cobbled road comes down off a rise past a leaning high cross into the refugees' camp, burned out across the road with its embers still alive (rare pack). The road runs straight through it, so the rare fight is on the way.
-2. **The gallows field** (pack 2). A cart dropped on its axle with its load burned to embers, the shrouded dead on a door used as a bier, and past the field a gibbet with its cage beside the road. Winter grass, dead bracken and bare thorn trees.
+2. **The gallows field** (pack 2). A cart dropped on its axle with its load burned to embers, the shrouded dead on a door used as a bier, and past the field a gibbet with its cage beside the road. Winter grass, dead bracken and bare thorn trees. The city's three-legged gallows stands on its mound on the west side of the fight, as cover.
 3. **The causeway foot: the fork** (pack 4). The wet fosse runs in front of the whole south wall. Two ways in, both leading forward:
    - **The gate**: the causeway (5 m) to the barbican, two drum towers (the east one broken), the portcullis jammed half up and a 3.2 m passage, the Black Queen's banner on the west drum. Then the **gate yard** (pack 7) and the lower High Street (pack 8).
    - **The breach**: along the **fosse bank** (pack 5) to the breach field, over the rubble mound that fills the ditch where the curtain is broken through (pack 6, Gutter Rats pour from the rubble), and up **Tanners' Lane** (pack 9), a parallel lane that rejoins the High Street below the woad stall.
@@ -47,6 +47,22 @@ One screen at the game camera shows about 32 x 31 m of ground. Streets are 6 to 
 8. **The cathedral close** (pack 18). Grass and grave slabs, the roofless cathedral with lancets, buttresses and a crossing tower on the north side, and the round tower with its conical cap to the west. Star-glass splinters thicken toward the bell yard.
 9. **Bell Lane and the bell yard** (pack 16). A short lane off the close's east side drops into the yard under the fallen bell tower, its stump standing at the back of the yard (behind the fight, so it never hides it) and the cracked bell lying in it as cover. The elite Bell-carrier holds the way to the star-glass.
 10. **The glass road and the star-glass crater** (packs 19, 20, 21). Gutter Rats ambush on the glass road, then the sunken, scorched bowl, about 36 x 28 m with a shard field. Five cover crystals have colliders and navmesh holes, and the elite Shardbound fights here. The great star-glass mass rises behind it on the north side and is the act's landmark. The exit climbs out of the north-east lip.
+
+## The country before the gate
+
+Before this pass the fields were bare ground with a few props. They are now a farmed and fled-from suburb (layout `city.approach`; every placement PROPOSED, for Story):
+
+- **Field walls** in uneven dry stone, fallen in places, that frame the road without closing it.
+- **Seven burnt cabins** of the "Irishtown" kind that stood outside medieval Irish town walls: rendered clay on a stone footing, cruck couples, a fallen straw roof.
+- **The gallows** (`gallows`, on the floor: a hole in the navmesh and a collider), the cart, the shrouded dead on their biers, the leaning wayside cross and the refugees' burnt shelters, all remodelled.
+- **What was dropped** on the verge: sacks, a chest, a blanket roll, casks.
+- **The wet ditch** has a stone lining on the town side and round its ends. It is one straight ditch now, and holds water to its end by the breach (`pool_bed`).
+- **The breach** is a mound: earth and lime from the wall's core, stones from gravel up to half a metre, and a few lumps still mortared.
+- **Planting**: two grasses, tussocks, rushes by the water, bracken, seed stalks, bramble, ivy on the curtain wall, thorn trees and pollard willows. In town, ash weeds and dock on the empty plots, with kale beds, low walls and wrecked sheds behind the houses.
+- **Bare earth** has pebbles, straw and hoof dents (`earth_detail` in `city_ground.gdshader`, 0 in every other zone, so they look as they did).
+- **The old road** thins out stone by stone at its edges and ends, instead of stopping like a mat.
+
+Nothing without a collider may stand on the walked floor: `test_rathsolas_approach.gd` measures each piece against the navmesh. It also holds the waypoint stone, which the navmesh used to run through.
 
 ## Camera rule
 
@@ -95,6 +111,9 @@ Eleven of the act's 65 packs stood dark on dark ground. `mob_contrast.gd` measur
 - **The gate opens.** The hero used to vanish under the barbican. All of it but the west drum and pier now sinks to a broken edge about 1 m high while he is under it or just past it, with its rubble core showing where it is cut, and it keeps its whole shadow.
 - **The upper high street is clear.** What read as a pale, half see-through wall was a house mirrored in a puddle under the fight. Ash now soaks that puddle up, and one fire's haze is lower.
 - **Cold light behind the fight** is what lifts the last dark ones: it lights the ground, not his front. In Rathsolas that is star-glass splinters on the crater's west rim, in the alchemists' yard and behind the fallen bell (placement PROPOSED, for Story); in the Solasi quarter and the Queen's Rath it is mostly street lamps lit again.
+- **Measured again for the soldier hero.** He measures about 2 L* lighter than the hero the earlier reports were made with, so several places had slipped under the limit without any report going stale (the hash covers the zone, not the hero). The gallows, the breach, the close, the glass road and the crater floor are paler for it, two star-glass lights stand behind him by the glass road and the crater's way out, and the splinters he used to walk through at the close's exit moved off the way.
+- **Whichever way he faces** (all four Act 4 zones, #291). His front is pale and his back is dark, so one picture of him says little. Every spot is now measured with him facing 0, 90, 180 and 270 degrees, and the reports keep the worst of the four (`by_facing` lists all). One spot reads 1 to 2 L* apart from run to run (his idle pose, the flicker of the fires), so aim for 10, not 8. Most spots were read at half the frame round him at the same scale, which agrees with the full frame to about that much.
+- **Nothing that glows hangs in front of him.** A halo, lit fog or smoke between the camera and the street lightens him as much as the ground, and no paler ground wins that back. `city_fire.gd` now caps each halo where it crosses the walked line, lets fires nearer the camera than the way light the ground but hardly the fog, and thins their smoke. Fires that must light him stand north-west of him, behind him on screen. `test_act4_hero_not_in_the_haze.gd` holds all three.
 - After any rebuild, re-run `mob_contrast.gd` (with and without `--hero`) and `zone_load.gd`: the reports carry a hash of the built zone, and the tests fail when one is stale.
 
 ## Star-glass and rubble
@@ -103,4 +122,4 @@ Crystals (`city_kit.gd` `crystal`, `star_glass.gdshader`) have six uneven faces 
 
 ## Performance
 
-City geometry is merged into one mesh per 20 m chunk (stone, fire, ember and glass materials), so a screen is a few draw calls and off-screen chunks are culled. Foliage is MultiMesh per chunk. Heaviest view measured: 0.86 M triangles (`tanners_lane`); most draw calls 427, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate is not yet measured on the minimum spec (issue #134); the omni lights, transparent flame quads and the mirror pass are the first things to check there.
+City geometry is merged into one mesh per 20 m chunk (stone, fire, ember and glass materials), so a screen is a few draw calls and off-screen chunks are culled. Foliage is MultiMesh per chunk. Heaviest view measured: 0.95 M triangles (`tanners_lane`); most draw calls 433, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate is not yet measured on the minimum spec (issue #134); the omni lights, transparent flame quads and the mirror pass are the first things to check there.

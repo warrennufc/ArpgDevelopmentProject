@@ -69,6 +69,20 @@ func stone_mat() -> Material:
 	)
 
 
+func boulder_mat() -> Material:
+	## Loose stones on the wood's floor: plain weathered grey under their moss.
+	return solid_mat(
+		"wood_boulder",
+		{
+			"dark_color": Color(0.22, 0.218, 0.22),
+			"light_color": Color(0.36, 0.355, 0.35),
+			"moss_light": Color(0.24, 0.26, 0.13),
+			"grain": Vector2(8.0, 7.9),
+			"moss_on_top": 1.0
+		}
+	)
+
+
 func pale_stone_mat() -> Material:
 	## Limestone kept clean by many hands: the waypoint pillar, seen from across a town.
 	return solid_mat(
@@ -264,10 +278,18 @@ func card(st: SurfaceTool, base: Vector3, up: Vector3, side: Vector3, o: Diction
 
 
 func rock(
-	st: SurfaceTool, c: Vector3, r: Vector3, moss: float, seed_i: int, shade := 1.0, sides := 14
+	st: SurfaceTool,
+	c: Vector3,
+	r: Vector3,
+	moss: float,
+	seed_i: int,
+	shade := 1.0,
+	sides := 14,
+	by_face := false
 ) -> void:
 	## A split, weathered stone: a sphere cut by random planes, so it has faces
 	## and edges instead of a pillow's curve. Fewer sides for small pieces of a heap.
+	## by_face lays the grain flat on each face, for a stone big enough to show it smear.
 	var r2 := RandomNumberGenerator.new()
 	r2.seed = seed_i
 	var planes := []
@@ -298,7 +320,14 @@ func rock(
 		n = n.normalized()
 		for v in t:
 			st.set_color(Color(moss, shade, 0.0, 0.5))
-			st.set_uv(Vector2(v.x + v.z * 0.6, v.y * 0.8 + v.z * 0.7))
+			var uv := Vector2(v.x + v.z * 0.6, v.y * 0.8 + v.z * 0.7)
+			if by_face:
+				var side := n.abs()
+				if side.y > maxf(side.x, side.z):
+					uv = Vector2(v.x, v.z)
+				else:
+					uv = Vector2(v.z if side.x > side.z else v.x, v.y)
+			st.set_uv(uv)
 			st.set_uv2(Vector2.ZERO)
 			st.set_normal(n)
 			st.add_vertex(v)

@@ -1,142 +1,142 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "c1d52e99d732c99a73e989f6303c3536f8670f91db0b6c7734cd7a71ae4e89cf",
+  "built_sha256": "b3a9271421a55f755bbe9fc9b95af2ed2224142be791cefcedf0fd8c64f04245",
   "packs": {
     "p01_slope_foot": {
-      "colour": 11.0,
+      "colour": 10.8,
       "ground": 24.9,
       "mobs": 15.4,
-      "shown": 0.69,
+      "shown": 0.74,
       "step": 9.5
     },
     "p02_pilgrim_bank": {
-      "colour": 8.1,
-      "ground": 22.2,
-      "mobs": 15.0,
-      "shown": 0.65,
-      "step": 7.2
+      "colour": 8.9,
+      "ground": 23.2,
+      "mobs": 15.1,
+      "shown": 0.73,
+      "step": 8.2
     },
     "p03_past_plashing": {
       "colour": 9.2,
-      "ground": 23.7,
+      "ground": 23.8,
       "mobs": 15.7,
-      "shown": 0.71,
+      "shown": 0.69,
       "step": 8.0
     },
     "p04_glade_lane": {
-      "colour": 12.9,
-      "ground": 29.8,
-      "mobs": 17.6,
-      "shown": 0.84,
-      "step": 12.2
+      "colour": 13.0,
+      "ground": 29.7,
+      "mobs": 17.5,
+      "shown": 0.83,
+      "step": 12.3
     },
     "p05_glade_stags": {
-      "colour": 13.3,
-      "ground": 27.5,
+      "colour": 12.8,
+      "ground": 27.2,
       "mobs": 16.6,
-      "shown": 0.78,
-      "step": 10.9
+      "shown": 0.8,
+      "step": 10.6
     },
     "p06_glade_far": {
-      "colour": 12.3,
-      "ground": 25.5,
+      "colour": 11.8,
+      "ground": 25.2,
       "mobs": 15.5,
-      "shown": 0.77,
-      "step": 10.0
+      "shown": 0.78,
+      "step": 9.7
     },
     "p07_thicket_road": {
       "colour": 9.6,
-      "ground": 23.9,
-      "mobs": 15.7,
-      "shown": 0.77,
+      "ground": 23.7,
+      "mobs": 15.5,
+      "shown": 0.78,
       "step": 8.2
     },
     "p08_thorn_thicket": {
-      "colour": 11.8,
-      "ground": 25.5,
+      "colour": 11.2,
+      "ground": 25.1,
       "mobs": 15.5,
-      "shown": 0.78,
-      "step": 10.0
+      "shown": 0.79,
+      "step": 9.6
     },
     "p09_south_road": {
-      "colour": 12.1,
-      "ground": 26.3,
+      "colour": 11.8,
+      "ground": 26.1,
       "mobs": 15.5,
       "shown": 0.82,
-      "step": 10.8
+      "step": 10.7
     },
     "p10_charcoal_hollow": {
-      "colour": 11.7,
-      "ground": 27.4,
-      "mobs": 16.9,
-      "shown": 0.82,
-      "step": 10.5
+      "colour": 11.5,
+      "ground": 27.3,
+      "mobs": 16.8,
+      "shown": 0.83,
+      "step": 10.4
     },
     "p11_bog_west": {
       "colour": 14.3,
       "ground": 23.4,
       "mobs": 16.3,
-      "shown": 0.6,
-      "step": 7.2
+      "shown": 0.61,
+      "step": 7.1
     },
     "p12_bog_north": {
-      "colour": 17.4,
-      "ground": 27.8,
+      "colour": 17.5,
+      "ground": 27.9,
       "mobs": 18.1,
       "shown": 0.7,
-      "step": 9.7
+      "step": 9.8
     },
     "p13_bog_south": {
-      "colour": 15.9,
-      "ground": 26.1,
-      "mobs": 17.4,
-      "shown": 0.64,
+      "colour": 16.1,
+      "ground": 26.0,
+      "mobs": 17.3,
+      "shown": 0.63,
       "step": 8.8
     },
     "p14_central_pool": {
-      "colour": 16.4,
-      "ground": 26.8,
+      "colour": 16.5,
+      "ground": 26.6,
       "mobs": 17.7,
-      "shown": 0.68,
-      "step": 9.2
+      "shown": 0.67,
+      "step": 8.9
     },
     "p15_bog_east": {
-      "colour": 17.7,
+      "colour": 17.6,
       "ground": 27.5,
       "mobs": 16.0,
       "shown": 0.73,
       "step": 11.5
     },
     "p16_elk_road": {
-      "colour": 13.3,
-      "ground": 27.6,
+      "colour": 13.0,
+      "ground": 27.3,
       "mobs": 15.4,
       "shown": 0.83,
-      "step": 12.2
+      "step": 11.9
     },
     "p17_elk_arena": {
-      "colour": 17.7,
-      "ground": 32.5,
+      "colour": 17.6,
+      "ground": 32.7,
       "mobs": 16.5,
-      "shown": 0.91,
-      "step": 16.0
+      "shown": 0.9,
+      "step": 16.2
     },
     "p18_fire_road": {
-      "colour": 13.4,
-      "ground": 27.7,
+      "colour": 12.9,
+      "ground": 27.1,
       "mobs": 15.6,
       "shown": 0.75,
-      "step": 12.0
+      "step": 11.6
     },
     "p19_before_fire": {
-      "colour": 8.6,
-      "ground": 22.9,
+      "colour": 9.1,
+      "ground": 23.4,
       "mobs": 15.4,
-      "shown": 0.67,
-      "step": 7.5
+      "shown": 0.7,
+      "step": 8.0
     },
     "p20_onward_road": {
-      "colour": 13.8,
+      "colour": 13.7,
       "ground": 28.0,
       "mobs": 15.6,
       "shown": 0.77,
