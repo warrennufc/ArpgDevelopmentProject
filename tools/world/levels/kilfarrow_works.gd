@@ -7,6 +7,7 @@ extends "res://tools/world/levels/kilfarrow_buildings.gd"
 ## References: Fethard's town wall, Blossom's Gate and the King's Castle at
 ## Kilmallock, Ross Errilly friary. Original work.
 
+const SILVER_OAK := Color(0.5, 0.47, 0.43, 0.0)
 const PALE := Color(0.36, 0.35, 0.345, 1.0)
 const DARK_WALL := Color(0.25, 0.245, 0.25, 1.0)
 ## Alpha 0.05: the shader paints it as the bed of a cut wall (town_stone.gdshaderinc).
@@ -178,8 +179,9 @@ func town_gate(holder: Node, id: String, pos: Array) -> void:
 	arch_tunnel(arch, half.y * 2.0, WALL)
 	for s in [-1.0, 1.0]:
 		var side := frame(Vector3(s * half.x, 0, 0), Vector3(s, 0, 0))
-		# Over the town wall only: the wall stands against the tower lower down.
-		var cuts := [[-0.18, 0.18, [[6.2, 7.3, "lit_loop"]]]]
+		# Over the town wall only: the wall stands against the tower lower down. None on
+		# the west side: nobody sees it, and its slot showed through the bed of the cut.
+		var cuts := [[-0.18, 0.18, [[6.2, 7.3, "lit_loop"]]]] if s > 0.0 else []
 		face(side, half.y * 2.0, -3.0, top, PALE, cuts)
 		stump(minf(s * GATE_HALF, s * half.x), maxf(s * GATE_HALF, s * half.x), -half.y, half.y)
 	for spec in [[-2.6, 5.4, "loop"], [2.3, 5.6, "lit_loop"], [0.0, 7.2, "loop"]]:
@@ -353,7 +355,8 @@ func bridge(holder: Node, t: Dictionary) -> void:
 		var turn := Basis(Vector3.UP, rng.randf_range(-0.02, 0.02))
 		turn = turn * Basis(Vector3.BACK, rng.randf_range(-0.01, 0.01))
 		var at := Transform3D(turn, Vector3(rng.randf_range(-0.07, 0.07), y_at.call(z) - 0.04, z))
-		var tone := GREY_OAK.lerp(OAK, rng.randf() * 0.6)
+		# Silvered by weather and scuffed pale, so the hero shows on it (#214).
+		var tone := SILVER_OAK.lerp(GREY_OAK, rng.randf() * 0.7)
 		box(
 			at,
 			Vector3.ZERO,

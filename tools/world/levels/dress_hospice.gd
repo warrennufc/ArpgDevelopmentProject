@@ -8,10 +8,14 @@ extends "res://tools/world/levels/dress_city.gd"
 ## Original work.
 
 const HOSPICE_LANDMARKS := preload("res://tools/world/levels/hospice_buildings.gd")
+const HOSPICE_STONE := preload("res://tools/world/levels/hospice_stone.gd")
 const HOSPICE_LIGHT := preload("res://tools/world/levels/hospice_light.gd")
+const HOSPICE_PEOPLE := preload("res://tools/world/levels/hospice_people.gd")
+const HOSPICE_YARD := preload("res://tools/world/levels/hospice_yard.gd")
 const HOSPICE_FOLK := preload("res://tools/world/levels/hospice_folk.gd")
 
 var precinct: Rect2
+var stone_mat: Material
 
 
 func _prepare(builder: Object) -> void:
@@ -31,6 +35,8 @@ func _prepare(builder: Object) -> void:
 func _light_hollows() -> Array:
 	var out := super()
 	for p in b.z["hospice"]["lantern_posts"]:
+		if p.size() > 2:  # "dry": its image in a puddle read as a thing in the road
+			continue
 		out.append([Vector2(p[0] + 0.55, p[1]) + MIRRORED_AT * 2.02, 1.5])
 	for h in b.z["hospice"]["hearths"]:
 		out.append([Vector2(h[0], h[1]) + MIRRORED_AT * float(h[2]), 1.0 + float(h[2])])
@@ -62,6 +68,7 @@ func build(builder: Object) -> void:
 		"ember": _fire_mat("city_ember", 0.7),
 		"glass": _shader_mat(STAR_GLASS, "star_glass"),
 	}
+	stone_mat = mats["stone"]
 	# Landmarks show steady lamplight in their panes, not the flicker of a house fire.
 	var lit := mats.duplicate()
 	lit["fire"] = _pane_mat()
@@ -88,6 +95,30 @@ func build(builder: Object) -> void:
 	_build_foliage()
 	HOSPICE_FOLK.new(b).call("build", b.add(b.zroot, Node3D.new(), "Folk"))
 	b.call("_build_waypoint_stone", props)
+	_seat_waypoint_ember(props)
+
+
+## Asked for by build_zone.gd.
+func waypoint_mesh() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var own := RandomNumberGenerator.new()
+	own.seed = 171
+	HOSPICE_STONE.waypoint(st, own)
+	var mesh := st.commit()
+	mesh.surface_set_material(0, stone_mat)
+	return b.save_res(mesh, "mesh_waypoint_stone")
+
+
+## The ember lies in the opening of the pillar, behind the bars.
+func _seat_waypoint_ember(props: Node) -> void:
+	var ember := props.get_node("WaypointStone/Ember") as MeshInstance3D
+	var deep := Vector3(sin(PI * 0.25), 0.0, cos(PI * 0.25)) * 0.03
+	ember.position = Vector3(0, HOSPICE_STONE.NICHE_Y - 0.1, 0) + deep
+	ember.scale = Vector3(0.85, 1.1, 0.85)
+	var glow := (ember.mesh as SphereMesh).material as StandardMaterial3D
+	glow.emission_energy_multiplier = 1.8
+	b.save_res(ember.mesh, "mesh_waypoint_ember")
 
 
 ## The court is swept and drained: small puddles between the setts, not pools.
@@ -110,6 +141,16 @@ func _open_the_yard() -> void:
 ## No cloth is left on the looted streets outside.
 func _street_colour(_st: SurfaceTool, _xf: Transform3D, _w: float, _hw: float) -> void:
 	pass
+
+
+## A dropped bundle is a tied sack here, close to people who would see it as one.
+func _dropped_bundle(st: SurfaceTool, at: Vector3, col: Color) -> void:
+	var soft: RefCounted = HOSPICE_PEOPLE.new()
+	(soft.get("rng") as RandomNumberGenerator).seed = rng.randi()
+	soft.set("st", st)
+	soft.set("alpha", 0.0)
+	soft.set("frame", Transform3D(Basis(Vector3.UP, rng.randf() * TAU), at))
+	HOSPICE_YARD.sack(soft, 0.21, col * 0.7)
 
 
 func _pane_mat() -> Material:

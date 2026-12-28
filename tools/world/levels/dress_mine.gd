@@ -47,6 +47,24 @@ func _cave_rock() -> Material:
 	return m
 
 
+## Dry rock, iron and cloth for a gate that opens before the hero.
+func open_mat(kind: String) -> Material:
+	var key := "mine_open_" + kind
+	if not b.mats.has(key):
+		var m := ShaderMaterial.new()
+		m.resource_name = key
+		if kind == "stone":
+			m.shader = load("res://assets/shaders/world/cave_rock_open.gdshader") as Shader
+			m.set_shader_parameter("seep", 0.25)
+		else:
+			m.shader = load("res://assets/shaders/world/section_plain.gdshader") as Shader
+			m.set_shader_parameter("roughness", 0.45 if kind == "iron" else 0.95)
+			m.set_shader_parameter("metallic", 0.25 if kind == "iron" else 0.0)
+		m.set_shader_parameter("focus_distance", b.call("camera_distance"))
+		b.mats[key] = m
+	return b.mats[key]
+
+
 func _metal() -> Material:
 	# Little to mirror down here: polished iron would go black.
 	var m := super._metal() as StandardMaterial3D
@@ -60,6 +78,10 @@ func _metal() -> Material:
 
 func terrain_shader() -> Shader:
 	return load("res://assets/shaders/world/mine_ground.gdshader") as Shader
+
+
+func rubbed_color() -> Color:
+	return TAILINGS
 
 
 func flag_color(k: int) -> Color:
@@ -80,6 +102,7 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	var c := TRODDEN.lerp(TRODDEN_PALE, n1 * 0.8)
 	var trod := _trodden(x, y)
 	c = c.lerp(TAILINGS * (0.88 + 0.2 * n1) * _narrow(x, y), trod * 0.92)
+	c = c.lerp(TAILINGS * 1.2, _feet(x, y) * 0.85)
 	var dust := 0.35 * n2
 	for q in b.z["ore"]:
 		var d := Vector2(x, y).distance_to(Vector2(q[0], q[1]))
@@ -90,9 +113,9 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	if heart > 0.0:
 		# Ash over black glass, thickest where nobody walks.
 		var ash := ASH.lerp(ORE_DUST * 1.4, smoothstep(0.35, 0.9, n1) * 0.12)
-		c = c.lerp(ash, heart)
+		c = c.lerp((ash * 1.25).lerp(ASH * 1.35, _feet(x, y) * 0.8), heart)
 		wet = lerpf(wet, 0.12, heart)
-	c = c.lerp(c * 0.5, smoothstep(-1.8, 0.0, s) * (1.0 - 0.7 * trod))
+	c = c.lerp(c * 0.5, smoothstep(-1.8, 0.0, s) * (1.0 - 0.7 * trod) * (1.0 - _feet(x, y)))
 	var pool: float = b.sd_pool[i]
 	if pool < 2.4:
 		var t := smoothstep(2.4, -0.2, pool)
@@ -231,6 +254,8 @@ func _build_cave_litter(holder: Node) -> void:
 			var which := rng.randi_range(0, 1)
 			if s < -0.9 and float(b.road[b.idx(roundi(x), roundi(y))]) > 0.3:
 				continue  # tubs and feet keep the middle of the road clear
+			if _off_walked(x, y) < 1.3:
+				continue  # and the line everybody walks, hard by the wall
 			rx[which].append(b.call("_ground_xf", x, y, size, yaw, 0.03))
 		elif r < 0.215 + 0.1 * deep and s > -0.9:
 			# Low on the camera's side, so nothing pokes up in front of a fight.

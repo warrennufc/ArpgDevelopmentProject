@@ -8,6 +8,8 @@ extends RefCounted
 
 const WALL_STEP := 0.5
 const WALL_ROWS := 11
+## Plan direction the camera looks in.
+const AWAY := Vector2(-0.7071, 0.7071)
 
 var b: Object
 var rng := RandomNumberGenerator.new()
@@ -172,12 +174,24 @@ func wall_top(p: Vector2, n: Vector2) -> float:
 	## builder already keeps the camera side low, so walls there are only a kerb).
 	var q := p + n * 2.4
 	var f := p - n * 0.6
-	return maxf(0.2, float(b.h_at(q.x, q.y)) - float(b.h_at(f.x, f.y)))
+	var top := maxf(0.2, float(b.h_at(q.x, q.y)) - float(b.h_at(f.x, f.y)))
+	if n.dot(AWAY) >= 0.0:
+		return top
+	# A wall that slants past the camera's view: the rock is measured well behind its
+	# face, so the face itself could still stand up in front of the floor.
+	var back := 0.0
+	while back < 8.0 and float(b.lerp_field(b.sd_walk, q.x, q.y)) > 0.0:
+		back += 0.25
+		q = p + n * 0.6 + AWAY * back
+	return minf(top, 0.3 + back * 0.6)
 
 
-func wall_column(p: Vector2, n: Vector2, tall: float, col: Color, cap: Color) -> Array:
-	## One vertical strip of cave wall: [position, colour] from below the floor to
+func wall_column(
+	p: Vector2, n: Vector2, tall: float, col: Color, cap: Color, rub := 0.0, rubbed := Color.WHITE
+) -> Array:
+	## One vertical strip of cave wall: [position, colour, rub] from below the floor to
 	## the rock behind, with bedding ledges, hollows and a lean away from the room.
+	## `rub` (0..1) is how far passing hands and shoulders have worn its foot pale.
 	var nz: FastNoiseLite = b.noise
 	var n2: FastNoiseLite = b.noise2
 	var f := p - n * 0.4
@@ -197,9 +211,15 @@ func wall_column(p: Vector2, n: Vector2, tall: float, col: Color, cap: Color) ->
 		var c := col * Color(g, g, g)
 		c = c.lerp(cap, smoothstep(0.72, 1.0, t) * body * 0.75)
 		var q := p + n * o
-		out.append([Vector3(q.x, base + y, -q.y), c])
+		# Ragged on top, and fading out along the wall, like any handled stone.
+		var reach := 2.2 + 0.9 * n2.get_noise_2d(p.x * 2.0, p.y * 2.0)
+		var worn := rub * (1.0 - smoothstep(reach - 0.6, reach + 0.7, y))
+		c = c.lerp(rubbed * (0.84 + 0.26 * g), worn * 0.92)
+		out.append([Vector3(q.x, base + y, -q.y), c, worn])
 	var back := p + n * 3.0
-	out.append([Vector3(back.x, maxf(base + tall, b.h_at(back.x, back.y)) + 0.05, -back.y), cap])
+	out.append(
+		[Vector3(back.x, maxf(base + tall, b.h_at(back.x, back.y)) + 0.05, -back.y), cap, 0.0]
+	)
 	return out
 
 

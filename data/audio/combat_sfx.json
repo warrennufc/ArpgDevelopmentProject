@@ -589,6 +589,40 @@
    "max_seconds": 1.4,
    "instant": true,
    "volume_spread_db": 1.0
+  },
+  "hit_crit": {
+   "variants": 4,
+   "lufs": -15.5,
+   "bus": "Combat",
+   "max_seconds": 0.45,
+   "instant": true,
+   "max_voices": 2,
+   "volume_spread_db": 1.0
+  },
+  "burst_physical": {
+   "variants": 4,
+   "lufs": -14.0,
+   "bus": "Combat",
+   "max_seconds": 1.0,
+   "instant": true,
+   "max_voices": 2,
+   "volume_spread_db": 1.0
+  },
+  "hero_dodged": {
+   "variants": 4,
+   "lufs": -20.0,
+   "bus": "Combat",
+   "max_seconds": 0.2,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "hero_blocked": {
+   "variants": 4,
+   "lufs": -15.0,
+   "bus": "Combat",
+   "max_seconds": 0.45,
+   "instant": true,
+   "volume_spread_db": 1.0
   }
  }
 }

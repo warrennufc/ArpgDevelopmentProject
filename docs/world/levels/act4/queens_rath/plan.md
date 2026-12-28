@@ -40,7 +40,7 @@ The last walk of the game. The hero climbs out of the Solasi quarter to the roya
 6. **Vigil lane, court of the First Beacon** (waypoint). The Beacon Road starts here. Its iron basket is cold.
 7. **The Kings' Gate.** Fire ends here and cold light begins; setts give way to dressed flags.
 8. **Glass garden.** Four bronze trees that bore emberlight for fruit. They are the cover.
-9. **Pentice walk, the kneeling court** (elite). Groups of courtiers turned to glass split the court into lanes.
+9. **Pentice walk, the kneeling court** (elite). Groups of courtiers turned to glass split the court into lanes. Each is a person in frosted star-glass (`glass_court.gd`): a veiled lady at prayer, a lord sat back on his heels, one with an arm thrown up against the light, one bowed to the floor.
 10. **Lamplit walk, guard court** (rare). More of the court kneels beside the way, all facing the hall.
 11. **The throne stair.** Four lamp pillars, two guards.
 12. **The throne hall** (boss). South and east walls are down to stumps, west and north still stand. The Heart hangs over the chair at the north end.
@@ -52,7 +52,7 @@ Iseult, the Ember Heart, the cracking and the first dawn are confirmed story. Th
 
 ## Lighting and weather
 
-The darkest dusk of the act (climate `ruined_city`). Three steps: **red fire** in the outer ward, **cold star-light** in the inner ward, then **one warm ember**. The Heart is amber, not red, so red ground warnings stay readable on the hall floor. Off the walked line the paving is darker and broken, so the way reads at a glance. The wet flags mirror the Heart, the fires and the lamps ([wet streets](../rathsolas/plan.md#wet-streets-all-four-act-4-zones)). The dawn terrace stays dark on purpose: the first dawn is the ending, and it is Story's to stage. At most eight lamps cast shadows.
+The darkest dusk of the act (climate `ruined_city`). Three steps: **red fire** in the outer ward, **cold star-light** in the inner ward, then **one warm ember**. The Heart is amber, not red, so red ground warnings stay readable on the hall floor. Off the walked line the paving is darker and broken, so the way reads at a glance, and the hero is measured every 10 m of it ([readable fights](../rathsolas/plan.md#readable-fights-rathsolas-the-solasi-quarter-the-queens-rath)). The wet flags mirror the Heart, the fires and the lamps ([wet streets](../rathsolas/plan.md#wet-streets-all-four-act-4-zones)). The dawn terrace stays dark on purpose: the first dawn is the ending, and it is Story's to stage. At most eight lamps cast shadows.
 
 ## Camera rule
 
@@ -60,4 +60,4 @@ The camera looks north-west, so whatever is tall stands north or west of the fig
 
 ## Performance
 
-Heaviest view measured: 0.88 M triangles (`vigil_lane`); most draw calls 417, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #189).
+Heaviest view measured: 1.24 M triangles (`vigil_lane`); most draw calls 414, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #189).

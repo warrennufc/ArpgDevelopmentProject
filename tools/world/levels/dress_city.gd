@@ -29,6 +29,8 @@ const FIGHT_ROUND := 6.0
 ## Half the width and height of the view round the hero in which a thorn tree is cut
 ## down to its foot: the fight's own ellipse, as in leaf_card.gdshader.
 const THORN_CUT := Vector2(9.5, 6.2)
+## Past this many metres a line of feet leaves no mark.
+const WALKED_FAR := 5.0
 const GRIT := Color(0.44, 0.39, 0.33)
 
 var fires: RefCounted
@@ -36,6 +38,7 @@ var fires: RefCounted
 var rain := PackedFloat32Array()
 ## Where rain gathers so that it has a light to mirror: [centre, radius].
 var _hollows := []
+var _walked := PackedFloat32Array()
 var _sprite: Texture2D
 
 
@@ -148,22 +151,58 @@ func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
 
 ## How worn and pale the ground is at a spot, 0 to 1, so that the hero in his dark rags
 ## can be seen on it (mob_contrast.gd --hero). The layout's "trodden" says how much: "way"
-## down the middle of the route, "fights" round every pack, or a pack's own id. Over 1
-## lays paler grit, on bare earth only.
+## down the middle of the route, "fights" round every pack, or a pack's own id, which
+## then holds on its ground instead of the way's. Over 1 lays paler grit, on bare earth
+## only.
 func trodden_at(p: Vector2) -> float:
 	var how: Dictionary = city.get("trodden", {})
 	if how.is_empty():
 		return 0.0
 	var inside: float = -b.lerp_field(b.sd_walk, p.x, p.y)
 	inside += b.noise2.get_noise_2d(p.x * 3.0, p.y * 3.0) * 0.8
-	var most := float(how.get("way", 0.0)) * smoothstep(0.5, 2.4, inside)
+	var worn := float(how.get("way", 0.0)) * smoothstep(0.5, 2.4, inside)
+	var off_line: float = b.lerp_field(_walked_field(), p.x, p.y)
+	var on_line := (1.0 - smoothstep(1.4, 3.2, off_line)) * smoothstep(-0.9, 0.3, inside)
+	worn = maxf(worn, on_line * float(how.get("way", 0.0)))
+	for spot: Array in city.get("pale_spots", []):
+		worn = maxf(worn, float(spot[3]) * _in_spot(p, spot) * smoothstep(-0.9, 0.3, inside))
 	for pack in b.z.get("packs", []):
 		var reach: float = float(pack["radius"]) + FIGHT_ROUND
 		var away := p.distance_to(Vector2(pack["pos"][0], pack["pos"][1])) / reach
 		if away < 1.0:
-			var held := (1.0 - smoothstep(0.6, 1.0, away)) * smoothstep(0.2, 1.4, inside)
-			most = maxf(most, held * float(how.get(pack["id"], how.get("fights", 0.0))))
-	return most
+			# A fight's own ground takes over from the way that runs through it.
+			var own := float(how.get(pack["id"], how.get("fights", 0.0)))
+			own *= smoothstep(0.2, 1.4, inside)
+			worn = lerpf(worn, own, 1.0 - smoothstep(0.6, 1.0, away))
+	return worn
+
+
+## Weight of a layout "pale_spots" entry [x, y, radius, worn, ash] at p: dark ground off
+## the fights (the scorched crater rim, a gate's shade) that a walking hero sank into.
+func _in_spot(p: Vector2, spot: Array) -> float:
+	return 1.0 - smoothstep(0.6, 1.0, p.distance_to(Vector2(spot[0], spot[1])) / float(spot[2]))
+
+
+## Metres from each grid point to the nearest line of feet: the layout's "walked", the
+## shortest way through and from the waypoint to each keeper. It cuts every corner, so it
+## runs hard by the walls, where the middle of the street says nothing about it.
+func _walked_field() -> PackedFloat32Array:
+	if not _walked.is_empty():
+		return _walked
+	_walked.resize(b.sd_walk.size())
+	_walked.fill(WALKED_FAR)
+	for line: Array in city.get("walked", []):
+		for i in range(line.size() - 1):
+			var from := Vector2(line[i][0], line[i][1])
+			var to := Vector2(line[i + 1][0], line[i + 1][1])
+			var box := Rect2(from, Vector2.ZERO).expand(to).grow(WALKED_FAR)
+			for y in range(maxi(b.by0, int(box.position.y)), mini(b.by1, int(box.end.y)) + 1):
+				for x in range(maxi(b.bx0, int(box.position.x)), mini(b.bx1, int(box.end.x)) + 1):
+					var p := Vector2(x, y)
+					var near := p.distance_to(Geometry2D.get_closest_point_to_segment(p, from, to))
+					var k: int = b.idx(x, y)
+					_walked[k] = minf(_walked[k], near)
+	return _walked
 
 
 ## How thick pale ash lies at a spot, 0 to 1. The layout's "ash_fall" names the packs
@@ -171,6 +210,8 @@ func trodden_at(p: Vector2) -> float:
 func ash_at(p: Vector2) -> float:
 	var falls: Dictionary = city.get("ash_fall", {})
 	var most := 0.0
+	for spot: Array in city.get("pale_spots", []):
+		most = maxf(most, float(spot[4]) * _in_spot(p, spot))
 	for pack in b.z["packs"]:
 		if falls.has(pack["id"]):
 			var reach: float = float(pack["radius"]) + ASH_ROUND
@@ -217,6 +258,7 @@ func build(builder: Object) -> void:
 		"ember": _fire_mat("city_ember", 0.7),
 		"glass": _shader_mat(STAR_GLASS, "star_glass"),
 	}
+	mats["stone_gate"] = _gate_mat()
 	lm = LANDMARKS.new(self, mats)
 	var holder: Node = b.add(b.zroot, Node3D.new(), "City")
 	var props: Node = b.add(b.zroot, Node3D.new(), "Props")
@@ -240,6 +282,14 @@ func _shader_mat(path: String, res_name: String) -> Material:
 	var m := ShaderMaterial.new()
 	m.shader = load(path) as Shader
 	return b.save_res(m, res_name)
+
+
+## The stone of the town gate, which opens while the hero stands behind it.
+func _gate_mat() -> Material:
+	var m := ShaderMaterial.new()
+	m.shader = load(CITY_STONE_GATE) as Shader
+	m.set_shader_parameter("focus_distance", b.camera_distance())
+	return b.save_res(m, "city_stone_gate")
 
 
 func _fire_mat(res_name: String, energy: float) -> Material:
@@ -520,9 +570,7 @@ func _scatter_street_debris() -> void:
 				Color(0.32, 0.24, 0.16, 0.0)
 			)
 		elif r < 0.6:
-			KIT.rubble(
-				st, c + Vector3(0, 0.2, 0), Vector3(0.32, 0.25, 0.28), cloth[rng.randi() % 4], rng
-			)
+			_dropped_bundle(st, c, cloth[rng.randi() % 4])
 		elif r < 0.8:
 			var crock := Color(0.42, 0.28, 0.18, 0.0)
 			KIT.prism(st, Transform3D(Basis(), c), Vector3.ZERO, 0.16, 0.12, 0.35, 7, crock, crock)
@@ -530,6 +578,10 @@ func _scatter_street_debris() -> void:
 			var yaw := rng.randf() * TAU
 			var e := c + Vector3(cos(yaw), 0.05, sin(yaw)) * rng.randf_range(0.8, 1.8)
 			KIT.beam(st, c + Vector3(0, 0.05, 0), e, 0.12, TIMBER)
+
+
+func _dropped_bundle(st: SurfaceTool, at: Vector3, col: Color) -> void:
+	KIT.rubble(st, at + Vector3(0, 0.2, 0), Vector3(0.32, 0.25, 0.28), col, rng)
 
 
 ## Side of a patch of one plant (build_zone._scatter): the winter grass is most of what

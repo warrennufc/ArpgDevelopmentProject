@@ -189,6 +189,15 @@ def test_joints_stay_inside_their_limits(kit, built):
             assert not hm.over_limit(p), f"{name} frame {f}"
 
 
+def test_no_hand_sinks_into_a_thigh(kit, built):
+    """The thigh is about 8 cm from its middle line to the cloth. On the ground a hand may lie against it."""
+    for name in STAGGERS + DEATHS:
+        for f, p in enumerate(built[0][name][0][:24]):
+            for side in hm.SIDES:
+                gap, _ = hm.hand_to_thigh(kit.sk.fk(p), side)
+                assert gap > 0.095, f"{name} frame {f} {side}: {gap * 100:.1f} cm"
+
+
 def test_no_joint_snaps(built):
     """The fastest real move here is a knee whipping through a catch-step (36 degrees a frame)."""
     for name in STAGGERS + DEATHS:

@@ -34,7 +34,7 @@ A real jump that stays up 0.435 s rises about 0.23 m (g × t² ÷ 8), so today's
 2. **Direction.** WASD: the held movement keys, or the cursor when none is held. Click to move: the cursor. The full distance, except where rules 4 to 6 change it, and never "as far as the cursor", so the same press gives the same move.
 3. **Being hit.** Dash and Blink: a hit in the untouchable time does nothing at all. Leap: hits between take-off and landing do half damage; in the 0.115 s before take-off they do full damage. A hit never stops a dodge; only death does. A Bleed or Ignite already on the hero keeps ticking unchanged through all three.
 4. **Passing through.** Dash and Leap pass enemies whose body radius is at most 1.0 m (chaser 0.4, Each-uisce 0.55, Shellback Crab 0.9) and stop at the edge of anything bigger, such as a boss. Blink passes everything. **No enemy is pushed, carried or lifted because a hero went through it.** It may still turn to face him. (**M**: Dash passes small enemies, Blink passes enemies. That Leap passes them too, and the 1.0 m line, are PROPOSED, so that a crab never boxes a hero in.)
-5. **Walls** stop all three. A Dash or Leap that meets one at an angle slides along it. A Blink stops where it meets the wall.
+5. **Walls** stop all three. A Dash or Leap that meets one at an angle slides along it. A Blink stops where it meets the wall. Past a ledge, a Blink lands on the lower ground if a walk that steep could lead there; otherwise it goes its full distance level with the ledge, and the hero falls.
 6. **Never ends inside an enemy.** If the end point would overlap a body, the dodge is made longer or shorter, whichever is the smaller change (longer if equal), until the two just touch. A spot counts only if it is clear of every body and wall and no wall stands on the way. If neither spot counts, use the nearest clear spot back along the path, or the start. Only the distance changes, never the time. Blink decides on the tick it jumps, Dash and Leap on the press. If a wall slide or a moving enemy still leaves him overlapping, he steps out the shortest way at 6 m/s once control is back, and the enemy is not moved.
 7. **Leap's landing.** On the landing tick, every normal mob whose edge is within 1.8 m of the hero is pushed 1.0 m straight away from him and **breaks off its attack**, wind-up included. A mob exactly under him is pushed along the Leap. The hero is 4.8 m into a 5 m Leap at that moment. The mob flinches for its normal flinch time. This is the one exception to "a wind-up holds its ground" (spec 0002). No damage, no Stagger points. Bruisers (the crab), elites (the Each-uisce) and bosses stand firm.
 8. **Afterwards.** Control returns on the tick in the table. Held keys move the hero from that tick, starting from zero speed. An attack or skill pressed in the last 0.3 s of the dodge fires then (spec 0003 §2).
@@ -75,14 +75,14 @@ Measured in the game (`main` at c60b833, 27 Dec 2026; scripts in the project fil
 
 | Attack (warning, distance between middles) | Walk away | Walk sideways | Leap away | Leap sideways | Leap over it | Dash or Blink, any way |
 | --- | --- | --- | --- | --- | --- | --- |
-| Chaser swing (0.6 s, 1.5 m) | 5 / 11, 0.09 s | 13 / 26, 0.22 s | 2 / 4, 0.03 s | 6 / 12, 0.10 s | 21 / 43, 0.36 s | Same tick |
+| Chaser swing (0.6 s, 1.5 m) | 17 / 34, 0.28 s | 18 / 36, 0.30 s | 9 / 17, 0.15 s | 9 / 18, 0.15 s | 9 / 19, 0.16 s | Same tick |
 | Each-uisce ring (1.0 s, 2.0 m) | 9 / 18, 0.15 s | 16 / 31, 0.26 s | 4 / 7, 0.06 s | 8 / 15, 0.13 s | 16 / 32, 0.27 s | Same tick |
 | Crab ring (0.9 s, 1.9 m) | 15 / 30, 0.25 s | 17 / 34, 0.28 s | 7 / 14, 0.12 s | 8 / 16, 0.13 s | 12 / 23, 0.20 s | Same tick |
 
-Leaping over a mob costs half damage when pressed between 0.10 s before the blow and the number shown. The Leap and Dash over a chaser were measured with rule 4 fixed; today both are hit.
+Leaping over a mob costs half damage when pressed between 0.10 s before the blow and the number shown. The Leap and Dash over a chaser were measured with rule 4 fixed; today both are hit. The chaser's row is spec 0007's, for the circle it locks (#12).
 
 - **Spec 0003's promise holds.** With its shortest allowed warning, 0.5 s, a Leap away or sideways may be pressed 0.13 s before the blow, which leaves 0.37 s to react. A typical reaction to something you see is about 0.25 s.
-- **Leaping over is a choice, not an escape:** at 0.36 s it leaves too little time against the shortest warnings, so no attack may leave "over the mob" as the only way out.
+- **Leaping over is a choice, not an escape:** at up to 0.27 s it leaves too little time against the shortest warnings, so no attack may leave "over the mob" as the only way out.
 - **Dash and Blink forgive a late press, Leap does not.** In return the Warrior gets the shove, half damage in the air and the best Armor.
 
 ## What must change in the game

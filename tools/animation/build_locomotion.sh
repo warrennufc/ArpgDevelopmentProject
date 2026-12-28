@@ -5,7 +5,7 @@
 #
 # body.glb defaults to $BODY: Art's newest castaway (docs/art/blender/export/emberfall_castaway.glb if unset).
 # PYTHON is a Python with bpy 5.3.1 (default python3). MOCAP is where the captures are kept (default /tmp/mocap).
-# idle_sway is M-approved and is never rebuilt: its keys are copied from IDLE_GLB, by default the library in the repo.
+# idle_sway is M-approved and is never rebuilt (its shoulders were corrected once, #252): its keys are copied from IDLE_GLB, by default the library in the repo.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"

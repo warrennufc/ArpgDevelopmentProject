@@ -31,6 +31,9 @@ CAPTURES = {"idle": (0, 1), "hit_chest": None, "hit_head": None, "hit_stagger": 
             "death": (0, 111), "swim_glide": (18, 19), "lay_to_idle": (0, 1)}
 SWINGS = {"back_run": "Neutral_BR", "side_run": "Neutral_SR", "forward_run": "Neutral_FR"}
 SWING_WINDOW = (300, 3300)
+# Art's helper bones that carry the skin of the upper arm (docs/art/character-rig-standard.md)
+ARM_HELPERS = {side + part: side + "UpperArm" for side in hm.SIDES
+               for part in ("ShoulderHalf", "ArmUnrolled", "ArmHalfRolled")}
 
 
 def args():
@@ -119,7 +122,7 @@ def read_skin(rig, bones):
                 continue
             g = max(v.groups, key=lambda x: x.weight)
             name = groups[g.group]
-            name = hm.HALF.get(name, name)
+            name = hm.HALF.get(name) or ARM_HELPERS.get(name, name)
             if g.weight >= 0.5 and name in names:
                 cloud.setdefault(name, []).append(rig.data.bones[name].matrix_local.inverted() @ (to_rig @ v.co))
     dirs = [Vector((x, y, z)).normalized() for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if x or y or z]
@@ -138,7 +141,7 @@ def capture(a):
     os.makedirs(a.work, exist_ok=True)
     raw = os.path.join(a.work, "raw.blend")
     subprocess.run([sys.executable, "-I", os.path.join(HERE, "retarget.py"), "--body", a.body, "--jobs", a.jobs,
-                    "--only", ",".join(CAPTURES), "--blend", raw], check=True)
+                    "--only", ",".join(CAPTURES), "--blend", raw, "--own-collarbones"], check=True)
     swings = read_swings()
     bpy.ops.wm.open_mainfile(filepath=raw)
     rig = bpy.data.objects["mocap_rig"]

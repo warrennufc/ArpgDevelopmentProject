@@ -7,6 +7,7 @@ const ZONE := "res://scenes/zones/act3/doirewood.tscn"
 const LAYOUT := "res://data/world/levels/act3/doirewood.json"
 const LOAD_REPORT := "res://docs/world/levels/act3/doirewood/draw_load.json"
 const CONTRAST_REPORT := "res://docs/world/levels/act3/doirewood/mob_contrast.json"
+const HERO_REPORT := "res://docs/world/levels/act3/doirewood/hero_contrast_lit.json"
 
 
 func _load_zone() -> Node3D:
@@ -89,12 +90,14 @@ func test_markers_stand_on_walkable_ground() -> void:
 func _nav_map_when_ready(zone: Node3D) -> RID:
 	var map := zone.get_world_3d().navigation_map
 	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	var ground := (zone.get_node("NavigationRegion3D") as NavigationRegion3D).get_rid()
 	var on_mesh := Vector3.ZERO
 	for i in range(300):
 		await tree.physics_frame
 		if NavigationServer3D.map_get_iteration_id(map) > 0:
-			on_mesh = NavigationServer3D.map_get_closest_point(map, spawn)
-			if on_mesh != Vector3.ZERO:
+			# The map may still hold the last test's zone for a frame or two.
+			if NavigationServer3D.map_get_closest_point_owner(map, spawn) == ground:
+				on_mesh = NavigationServer3D.map_get_closest_point(map, spawn)
 				break
 	assert_true(
 		on_mesh.distance_to(spawn) < 1.0, "spawn should be on the navmesh, got %s" % on_mesh
@@ -177,6 +180,56 @@ func test_zone_is_one_way_through() -> void:
 
 	var share := _walk(map, spawn, zone.get_node("Markers/Waypoint").global_position) / route
 	assert_true(share > 0.4 and share < 0.65, "waypoint %.0f%% along the route" % (share * 100))
+	zone.free()
+
+
+func test_the_hero_can_walk_the_whole_way() -> void:
+	# The shortest way used to run into the thorn in the thicket, and past it into the
+	# rail of a togher, so click to move left the hero walking on the spot.
+	var zone := _load_zone()
+	var map := await _nav_map_when_ready(zone)
+	for i in range(2):
+		await tree.physics_frame  # or nothing is solid yet
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	var exit_pos: Vector3 = zone.get_node("Markers/Exit").global_position
+	assert_eq(ZoneRoute.where_he_sticks(zone, map, spawn, exit_pos), "", "he sticks on the way")
+	zone.free()
+
+
+func test_the_black_pools_keep_the_hero_out() -> void:
+	# Holes in the rims let him walk down into the water, where no path leads out.
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	var zone := _load_zone()
+	var map := await _nav_map_when_ready(zone)
+	for i in range(2):
+		await tree.physics_frame  # or nothing is solid yet
+	var holes := ZoneRoute.holes_in_the_rims(zone, map, layout)
+	assert_true(holes.is_empty(), "he can walk into a pool at %s" % [holes])
+	zone.free()
+
+
+func test_every_scrap_of_ground_can_be_reached() -> void:
+	# A Mage can Blink into a closed-in pocket, and click to move finds no way out (#236).
+	var zone := _load_zone()
+	var map := await _nav_map_when_ready(zone)
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	var pockets := ZoneRoute.closed_in_ground(zone, map, spawn)
+	assert_true(pockets.is_empty(), "no path reaches %s" % [pockets])
+	zone.free()
+
+
+func test_the_hero_stands_out_all_the_way() -> void:
+	# At every fight and every 10 m of the way, as in play, with his own light on: re-run
+	# mob_contrast.gd --hero --lit after a rebuild. On this dark ground he does not stand
+	# out without his light; paler ground was tried and hid him in play (plan.md, #214).
+	var zone := _load_zone()
+	var map := await _nav_map_when_ready(zone)
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	var exit_pos: Vector3 = zone.get_node("Markers/Exit").global_position
+	var spots := int(ZoneRoute.walk(map, spawn, exit_pos) / 10.0)
+	var wrong := MobContrastReport.hero_problems(HERO_REPORT, zone)
+	wrong.append_array(MobContrastReport.way_problems(HERO_REPORT, spots))
+	assert_true(wrong.is_empty(), "\n".join(wrong))
 	zone.free()
 
 

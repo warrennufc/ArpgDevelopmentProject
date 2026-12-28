@@ -204,14 +204,30 @@ def test_first_frame_already_moves(shipped, name):
 
 
 def test_the_jump_really_falls(shipped):
-    """Between take-off and landing the hips follow gravity to within a millimetre."""
+    """Between take-off and landing the hips follow one steady pull, the recipe's own, to within a millimetre."""
     meta, glb, _ = shipped
     clips = kd.Clips(glb)
     first = math.ceil(JOBS["leap"]["air"]["takeoff"][0] * kd.FPS)
     last = math.floor(JOBS["leap"]["air"]["land"][0] * kd.FPS)
     y = [clips.pose("leap", i)[1][1] for i in range(first, last + 1)]
     for a, b, c in zip(y, y[1:], y[2:]):
-        assert (c - 2 * b + a) * kd.FPS**2 == pytest.approx(-dm.GRAVITY, abs=0.1)
+        assert (c - 2 * b + a) * kd.FPS**2 == pytest.approx(-JOBS["leap"]["air"]["gravity"], abs=0.1)
+
+
+def test_the_leap_reads_as_a_jump_from_the_game_camera(shipped):
+    """Spec 0006: hips 0.40 m above standing and both feet 0.5 m up at once. The head rises too, not just the legs."""
+    meta, glb, _ = shipped
+    clips, rig = kd.Clips(glb), kd.Rig(glb)
+    worlds = [rig.place(*clips.pose("leap", i)) for i in range(meta["leap"]["frames"])]
+    stand = worlds[meta["leap"]["stand_frame"]]
+
+    def rise(world, bone):
+        return world[bone][0][1] - stand[bone][0][1]
+
+    top = max(worlds, key=lambda w: rise(w, "Hips"))
+    assert rise(top, "Hips") >= 0.40
+    assert min(rise(top, "LeftFoot"), rise(top, "RightFoot")) >= 0.5
+    assert rise(top, "Head") >= 0.25  # the flat leap folded as it rose, so its head never got higher than 0.04
 
 
 @pytest.mark.parametrize("name", NAMES)

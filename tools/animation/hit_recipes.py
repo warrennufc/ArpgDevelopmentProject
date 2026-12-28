@@ -216,7 +216,10 @@ def stagger(kit, side):
         dip = sum(0.045 * math.exp(-(((f - b - 3) / 5.0) ** 2)) for b, _ in feet.landings())
         p["hips"] = hm.sub(p["hips"], (0.0, 0.0, dip * out))
         poses.append(p)
-    return stand(kit, poses, feet), travel, feet
+    out = stand(kit, poses, feet)
+    for s in hm.SIDES:
+        out = hm.clear_thighs(sk, out, s)
+    return out, travel, feet
 
 
 # --- deaths ------------------------------------------------------------------------------------
@@ -327,8 +330,10 @@ def fall(kit, n, body, final, feet, release, legs, close):
         for s in hm.SIDES:
             p = hm.lay_arm(sk, p, s, kit.skin)
         p = hm.mix(p, final, hm.ramp(f, close - 12, close))
-        out.append(hm.within_limits(p))
-    return out
+        out.append(p)
+    for s in hm.SIDES:
+        out = hm.clear_thighs(sk, out, s, lambda f: 1 - hm.ramp(f, close - 18, close - 12))
+    return [hm.within_limits(p) for p in out]
 
 
 def yawed(sk, p, yaw, pivot, shift=(0.0, 0.0, 0.0)):
