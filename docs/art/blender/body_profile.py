@@ -81,8 +81,11 @@ class Fit:
 
     @staticmethod
     def row(rows, z):
-        i = min(len(rows) - 1, max(0, int(round(z / STEP))))
-        return rows[i]
+        """The cross-section at height z, blended between the two measured rows round it: taking the
+        nearest one put a small step in hanging cloth every centimetre."""
+        at = min(len(rows) - 1.0, max(0.0, z / STEP))
+        i = min(len(rows) - 2, int(at))
+        return rows[i] + (rows[i + 1] - rows[i]) * (at - i)
 
     def x(self, x):
         """A width threshold (e.g. where the arm starts) on the current body."""
