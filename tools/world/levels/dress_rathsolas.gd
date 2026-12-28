@@ -151,6 +151,8 @@ func _plant_at(p: Vector2) -> String:
 	if s > OUT_OF_FRAME or pool < 0.5:
 		return ""
 	var roll := rng.randf()
+	if _trampled(p):
+		return ""
 	var patch: float = b.noise2.get_noise_2d(p.x * 0.7, p.y * 0.7 + 60.0) * 0.5 + 0.5
 	if _in_ellipse(p, close_c, close_r * 1.08) > 0.25:
 		return _close_grass_at(s, roll)

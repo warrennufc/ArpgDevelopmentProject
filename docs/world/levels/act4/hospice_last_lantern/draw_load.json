@@ -1,18 +1,18 @@
 {
-  "built_sha256": "fefc78bd30051e4e954b53555e0fbf7a634705780a1fb4af60c078606c873e8b",
-  "layout_sha256": "417e6d0a92354e0e7ca5323c6905d15e06ee4adf31a8aa4c4f39d6e40f4ebb97",
+  "built_sha256": "2b48ac9123066af1384c2a3c202d5e4fa73c0d7c5459e9197ee3f5c98a278b42",
+  "layout_sha256": "62a441053c07fea8e30f2924ea235349a42809610c7b4d1e544badcbe16f4cc5",
   "shots": {
     "broken_gate": {
       "camera": 119425,
-      "draw_calls": 383,
-      "shadows": 525570,
-      "triangles": 644995
+      "draw_calls": 379,
+      "shadows": 525210,
+      "triangles": 644635
     },
     "burial_garth": {
-      "camera": 149304,
-      "draw_calls": 505,
+      "camera": 149302,
+      "draw_calls": 504,
       "shadows": 662578,
-      "triangles": 811882
+      "triangles": 811880
     },
     "candle_road": {
       "camera": 75698,
@@ -22,9 +22,9 @@
     },
     "chapel_steps": {
       "camera": 142958,
-      "draw_calls": 446,
-      "shadows": 631322,
-      "triangles": 774280
+      "draw_calls": 444,
+      "shadows": 631142,
+      "triangles": 774100
     },
     "dusk_gate": {
       "camera": 80950,
@@ -52,9 +52,9 @@
     },
     "smiths_corner": {
       "camera": 143346,
-      "draw_calls": 472,
-      "shadows": 638637,
-      "triangles": 781983
+      "draw_calls": 470,
+      "shadows": 638457,
+      "triangles": 781803
     }
   },
   "worst": "lantern_court",

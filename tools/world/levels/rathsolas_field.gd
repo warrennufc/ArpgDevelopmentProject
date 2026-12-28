@@ -258,13 +258,14 @@ func _lm_gallows() -> void:
 	var cut: Vector3 = under.call(1, 0.5)
 	KIT.beam(st, cut, cut - Vector3(0.03, 0.62, 0), 0.035, ROPE)
 	KIT.beam(st, cut - Vector3(0.03, 0.62, 0), cut - Vector3(-0.05, 0.78, 0.04), 0.05, ROPE)
-	# The hangman's ladder, let fall against the mound.
-	var rail := Vector3(2.9, 0, 2.2).normalized()
+	# The hangman's ladder, let fall against the mound on the side away from the road:
+	# on the near side its rungs stood against the hero's back.
+	var rail := Vector3(-2.2, 0, 1.7).normalized()
 	for s: float in [-0.21, 0.21]:
 		var off := Vector3(-rail.z, 0, rail.x) * s
-		KIT.beam(st, gp(1.2, -0.9, 0.42) + off, gp(3.4, -2.6, 0.1) + off, 0.075, TIMBER * 1.2)
+		KIT.beam(st, gp(-1.2, -0.9, 0.42) + off, gp(-3.4, -2.6, 0.1) + off, 0.075, TIMBER * 1.2)
 	for k in range(8):
-		var c := gp(1.2, -0.9, 0.42).lerp(gp(3.4, -2.6, 0.1), (k + 0.5) / 8.0)
+		var c := gp(-1.2, -0.9, 0.42).lerp(gp(-3.4, -2.6, 0.1), (k + 0.5) / 8.0)
 		var off := Vector3(-rail.z, 0, rail.x) * 0.23
 		KIT.beam(st, c - off, c + off, 0.045, TIMBER * 1.4)
 	_raven((tops[0] as Vector3) + Vector3.UP * 0.4, 0.7)

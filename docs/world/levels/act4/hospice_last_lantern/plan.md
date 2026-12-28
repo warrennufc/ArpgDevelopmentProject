@@ -65,4 +65,4 @@ The camera looks north-west, so the chapel, the infirmary, the gate drum and the
 
 ## Performance
 
-Off-screen chunks and lamps are culled, foliage is MultiMesh. Heaviest view measured: 0.91 M triangles (`lantern_court`); most draw calls 566, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #171).
+Off-screen chunks and lamps are culled, foliage is MultiMesh. Heaviest view measured: 0.91 M triangles (`lantern_court`); most draw calls 567, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #171).

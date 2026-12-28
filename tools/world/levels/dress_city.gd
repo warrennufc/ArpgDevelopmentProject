@@ -171,7 +171,8 @@ func trodden_at(p: Vector2) -> float:
 		var on_road := smoothstep(0.25, 0.8, float(b.lerp_field(paved, p.x, p.y)))
 		worn = maxf(worn, on_road * minf(float(how.get("way", 0.0)), 1.0))
 	for spot: Array in city.get("pale_spots", []):
-		worn = maxf(worn, float(spot[3]) * _in_spot(p, spot) * smoothstep(-0.9, 0.3, inside))
+		if _spills(spot) == 0.0:
+			worn = maxf(worn, float(spot[3]) * _in_spot(p, spot) * smoothstep(-0.9, 0.3, inside))
 	for pack in b.z.get("packs", []):
 		var reach: float = float(pack["radius"]) + FIGHT_ROUND
 		var away := p.distance_to(Vector2(pack["pos"][0], pack["pos"][1])) / reach
@@ -180,13 +181,38 @@ func trodden_at(p: Vector2) -> float:
 			var own := float(how.get(pack["id"], how.get("fights", 0.0)))
 			own *= smoothstep(0.2, 1.4, inside)
 			worn = lerpf(worn, own, 1.0 - smoothstep(0.6, 1.0, away))
+	# A pack's ground ends at the edge of the floor, so what spills over it comes last.
+	for spot: Array in city.get("pale_spots", []):
+		var out := _spills(spot)
+		if out > 0.0:
+			var there := _in_spot(p, spot) * smoothstep(-0.9 - out, 0.3 - out, inside)
+			worn = maxf(worn, float(spot[3]) * there)
 	return worn
+
+
+## How far past the edge of the floor a pale spot runs on, in metres (its sixth value).
+## The hero stands two metres tall on a slanted picture, so where he walks along an edge
+## he is seen against the verge behind him, not against the way.
+func _spills(spot: Array) -> float:
+	return float(spot[5]) if spot.size() > 5 else 0.0
+
+
+## Whether feet have worn the verge itself away here, so that nothing grows.
+func _trampled(p: Vector2) -> bool:
+	for spot: Array in city.get("pale_spots", []):
+		if _spills(spot) > 0.0 and _in_spot(p, spot) > 0.4:
+			return trodden_at(p) > 0.7
+	return false
 
 
 ## Weight of a layout "pale_spots" entry [x, y, radius, worn, ash] at p: dark ground off
 ## the fights (the scorched crater rim, a gate's shade) that a walking hero sank into.
 func _in_spot(p: Vector2, spot: Array) -> float:
-	return 1.0 - smoothstep(0.6, 1.0, p.distance_to(Vector2(spot[0], spot[1])) / float(spot[2]))
+	var away := p.distance_to(Vector2(spot[0], spot[1])) / float(spot[2])
+	if _spills(spot) > 0.0:
+		# On grass a round patch reads as a spotlight, so its rim is trodden out unevenly.
+		away += b.noise2.get_noise_2d(p.x * 3.0, p.y * 3.0) * 0.55
+	return 1.0 - smoothstep(0.6, 1.0, away)
 
 
 ## Metres from each grid point to the nearest line of feet: the layout's "walked", the
@@ -512,12 +538,13 @@ func _scatter_rubble() -> void:
 			var s: float = b.field_at(b.sd_walk, px, py)
 			if s < -0.6 or s > 6.0 or b.field_at(b.sd_pool, px, py) < 1.0:
 				continue
-			if _swept(Vector2(px, py)):
+			var here := Vector2(px, py)
+			if _swept(here):
 				continue
 			var near_edge := s < 1.2
-			if rng.randf() > _rubble_chance(Vector2(px, py), near_edge):
+			if rng.randf() > _rubble_chance(here, near_edge):
 				continue
-			var st := st_at("stone", Vector2(px, py))
+			var st := _stones_at(here)
 			var c := w3(px, py, ground(px, py))
 			var size := rng.randf_range(0.15, 0.45) if s < 0.2 else rng.randf_range(0.25, 0.8)
 			for k in range(rng.randi_range(1, 4)):
@@ -549,6 +576,24 @@ func _swept(p: Vector2) -> bool:
 	return false
 
 
+## Ground cleared later (`city.cleared`): its stones are rolled like all the others and
+## then thrown away, so that no stone elsewhere in the zone moves.
+func _cleared(p: Vector2) -> bool:
+	for c in city.get("cleared", []):
+		if p.distance_to(Vector2(c[0], c[1])) < float(c[2]):
+			return true
+	return false
+
+
+## Where a spot's fallen stones and litter are built; from cleared ground they go nowhere.
+func _stones_at(p: Vector2) -> SurfaceTool:
+	if not _cleared(p):
+		return st_at("stone", p)
+	var never_drawn := SurfaceTool.new()
+	never_drawn.begin(Mesh.PRIMITIVE_TRIANGLES)
+	return never_drawn
+
+
 ## How likely a spot is to hold fallen stone; a dresser may thin it where people live.
 func _rubble_chance(_p: Vector2, near_edge: bool) -> float:
 	return 0.55 if near_edge else 0.25
@@ -569,7 +614,8 @@ func _scatter_street_debris() -> void:
 		var s: float = b.field_at(b.sd_walk, px, py)
 		if s < -1.4 or s > -0.2 or _swept(Vector2(px, py)):
 			continue
-		var st := st_at("stone", Vector2(px, py))
+		var here := Vector2(px, py)
+		var st := _stones_at(here)
 		var c := w3(px, py, ground(px, py))
 		var r := rng.randf()
 		if r < 0.35:
