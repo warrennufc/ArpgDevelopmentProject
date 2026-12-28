@@ -137,23 +137,26 @@ void fragment() {
 		rough = mix(0.7, 0.45, tide);
 		slope += vec2(noise(p * 3.7) - 0.5, beds - 0.5) * 0.4;
 	} else if (pattern > 0.05) {
-		// Oat-straw thatch: combed strands in lapped coats, wet and darkening
-		// toward the eaves, moss where the roof never dries.
-		float coat_y = p.y + (noise(vec2(p.x * 0.9, 3.0)) - 0.5) * 0.3 + (noise(vec2(p.x * 5.0, 9.0)) - 0.5) * 0.12;
-		float coat = fract(coat_y / 0.62);
-		float row = floor(coat_y / 0.62);
-		vec2 q = vec2(p.x + (noise(p * 1.7 + row) - 0.5) * 0.25, p.y);
-		float strands = noise(vec2(q.x * 34.0, q.y * 2.2 + row * 7.0)) * 0.6 + noise(vec2(q.x * 80.0, q.y * 4.0)) * 0.4;
-		float lap = smoothstep(0.24, 0.0, coat);
-		col = base * (0.52 + 0.95 * strands) * (0.8 + 0.4 * broad);
-		col *= 1.0 - 0.42 * lap;
-		col *= 0.92 + 0.16 * hash(vec2(row, floor(p.x * 1.3)));
-		float wear = smoothstep(0.56, 0.72, noise(p * 0.55 + 14.0));
-		col = mix(col, moss_color * (0.55 + 0.8 * strands), wear * 0.62);
-		// Newer straw laid into old holes.
-		col = mix(col, col * vec3(1.5, 1.42, 1.2), smoothstep(0.7, 0.78, noise(p * 0.7 + 60.0)) * 0.6);
-		rough = 0.9;
-		slope += vec2((strands - 0.5) * 0.7, -lap * 0.3);
+		// Oat-straw thatch: one thick coat combed down the slope. Rain runs down it in dark
+		// streaks, moss sits where it never dries, and the coats under it show only as
+		// broken, uneven lines: straw is laid by the armful, not in rows like slates.
+		vec2 q = vec2(p.x + (noise(p * vec2(1.7, 0.8)) - 0.5) * 0.3, p.y);
+		float strands = noise(vec2(q.x * 26.0, q.y * 3.4)) * 0.45 + noise(vec2(q.x * 62.0, q.y * 7.0)) * 0.55;
+		float locks = noise(vec2(q.x * 6.5, q.y * 2.3 + 17.0));
+		float coat_y = p.y + (noise(vec2(p.x * 0.55, 3.0)) - 0.5) * 0.7 + (locks - 0.5) * 0.34 + (strands - 0.5) * 0.1;
+		float coat = fract(coat_y / 0.74);
+		float broken = smoothstep(0.42, 0.66, noise(vec2(p.x * 0.9, floor(coat_y / 0.74) * 3.7)));
+		float lap = smoothstep(0.13, 0.0, coat) * broken;
+		col = base * vec3(1.12, 1.03, 0.86) * (0.52 + 0.8 * strands + 0.34 * locks) * (0.8 + 0.44 * broad);
+		col *= 1.0 - 0.24 * lap;
+		float run = smoothstep(0.55, 0.82, noise(vec2(p.x * 2.1 + 4.0, p.y * 0.22)));
+		col *= 1.0 - 0.2 * run;
+		float wear = smoothstep(0.5, 0.74, noise(p * vec2(0.62, 0.8) + 14.0) * 0.75 + noise(p * 4.0) * 0.25);
+		col = mix(col, moss_color * (0.42 + 0.75 * strands), wear * 0.55);
+		// Newer straw drawn into old holes.
+		col = mix(col, col * vec3(1.42, 1.34, 1.15), smoothstep(0.68, 0.84, noise(p * vec2(0.9, 0.6) + 60.0)) * 0.5);
+		rough = 0.92;
+		slope += vec2((strands - 0.5) * 0.6 + (locks - 0.5) * 0.4, -lap * 0.18);
 	} else if (pattern > 0.02) {
 		// Sea-worn stone: speckled, with no grain, beds or joints to give it a side.
 		float speck = noise(p * 38.0);

@@ -300,6 +300,11 @@ func _mark_taken(town: Dictionary) -> void:
 				if b.seg_closest(p, Vector2(w[0], w[1]), Vector2(w[2], w[3])).x < 0.8:
 					used = true
 			for q in town["props"]:
+				if q[0] == "wash_line":
+					# No furze in the clean washing.
+					var line := Vector2.from_angle(deg_to_rad(q[3])) * float(q[4]) * 0.5
+					var mid := Vector2(q[1], q[2])
+					used = used or b.seg_closest(p, mid - line, mid + line).x < 1.4
 				if not q[0] in ["steps", "outcrop"] and p.distance_to(Vector2(q[1], q[2])) < 1.5:
 					used = true
 			for lm in b.z["landmarks"]:
