@@ -12,6 +12,7 @@ const WOOL := Color(0.34, 0.3, 0.25)
 const MADDER := Color(0.33, 0.11, 0.09)
 const WELD := Color(0.5, 0.42, 0.2)
 const WORKS := preload("res://tools/world/levels/oakwood_works.gd")
+const ROAD := preload("res://tools/world/levels/oakwood_road.gd")
 ## Where the well-house stands from the middle of the holy well.
 const WELL_HOUSE := Vector3(1.7, 0.0, -2.3)
 ## The hole in the waypoint pillar: its middle above the ground, where the ember
@@ -23,15 +24,19 @@ const PILLAR_DEEP := 0.16
 var b: Object
 var kit: RefCounted
 var works: RefCounted
+var road: RefCounted
 var rng := RandomNumberGenerator.new()
 ## Where the landmark being built stands.
 var place := Transform3D()
+## The layout's own words on the landmark being built.
+var entry := {}
 
 
 func _init(builder: Object, wood_kit: RefCounted) -> void:
 	b = builder
 	kit = wood_kit
 	works = WORKS.new(builder, wood_kit)
+	road = ROAD.new(builder, wood_kit)
 
 
 func build(holder: Node, lm: Dictionary) -> bool:
@@ -40,6 +45,7 @@ func build(holder: Node, lm: Dictionary) -> bool:
 	var maker := Callable(self, "_" + kind)
 	if not has_method("_" + kind):
 		return false
+	entry = lm
 	rng.seed = hash(String(lm["id"]))
 	kit.rng.seed = rng.seed
 	var x: float = lm["pos"][0]
@@ -439,68 +445,12 @@ func _dead_pilgrim() -> Array:
 
 
 func _plashing() -> Array:
-	## Young oaks half cut and laid from both banks, woven through stakes, with
-	## sharpened poles toward whoever comes up the road.
-	var wood: SurfaceTool = kit.begin()
-	var pale: SurfaceTool = kit.begin()
-	var leaves: SurfaceTool = kit.begin()
-	for side in [-1.0, 1.0]:
-		for k in range(7):
-			var z := rng.randf_range(-0.6, 0.6)
-			var h := 0.25 + 0.2 * k
-			var root := _on_ground(Vector3(side * rng.randf_range(4.6, 5.8), h * 0.4, z * 2.6))
-			var tip := _on_ground(Vector3(side * rng.randf_range(1.4, 1.75), h, z))
-			var mid := _on_ground(Vector3(side * 3.4, h * 0.8, z - 0.1))
-			mid.y = maxf(mid.y, root.lerp(tip, 0.5).y + 0.15)
-			kit.tube(
-				wood,
-				[root, mid, tip],
-				[0.2, 0.15, 0.08],
-				{"moss": 0.5, "moss_end": 0.1, "sides": 7, "cap": true}
-			)
-			var o := {
-				"heart": Vector3(side * 3.4, 0.2, 0),
-				"tall": 5.0,
-				"wood": wood,
-				"cards": leaves,
-				"tints": kit.RUSSET,
-				"leaves": 0.6,
-				"moss": 0.3
-			}
-			for j in range(3):
-				var p := root.lerp(tip, rng.randf_range(0.3, 0.95)) + Vector3(0, 0.12, 0)
-				var d := (
-					Vector3(-side * 0.7, rng.randf_range(0.2, 0.9), rng.randf_range(-0.7, 0.7))
-					. normalized()
-				)
-				kit._limb(o, p, d, rng.randf_range(0.7, 1.3), 0.045, 1)
-		for k in range(5):  # upright stakes the stems are woven through
-			var x: float = side * (1.55 + k * 0.85)
-			var foot := _on_ground(Vector3(x, -0.2, rng.randf_range(-0.25, 0.25)))
-			_pole(
-				pale,
-				foot,
-				foot + Vector3(rng.randf_range(-0.1, 0.1), rng.randf_range(1.5, 1.95), 0.1),
-				0.06,
-				0.05
-			)
-		for k in range(6):  # sharpened poles
-			var x: float = side * (1.6 + k * 0.62)
-			for way in [1.0, -1.0]:
-				if way < 0.0 and k % 2:
-					continue
-				var foot := _on_ground(Vector3(x, 0.0, way * 0.35))
-				var point := _on_ground(Vector3(x + rng.randf_range(-0.15, 0.15), 1.05, way * 1.45))
-				kit.tube(
-					pale, [foot, foot.lerp(point, 0.86), point], [0.055, 0.048, 0.004], {"sides": 6}
-				)
-	return [
-		[
-			[wood, kit.log_mat()],
-			[pale, kit.cut_wood_mat()],
-			[leaves, kit.leaf_mat("frond_cards", 0.03, false, 0.85, 0.15)]
-		]
-	]
+	return road.plashing(_on_ground)
+
+
+func _station() -> Array:
+	road.rng.seed = rng.seed
+	return road.station(bool(entry.get("ruined", false)))
 
 
 func _holy_well() -> Array:
@@ -976,3 +926,36 @@ func _campfire() -> Array:
 		b._cyl(0.9, 0.6),
 		Vector3(0, 0.3, 0)
 	]
+
+
+func fungus_clump(dice: RandomNumberGenerator) -> Mesh:
+	## Five caps on stems, their gills alight.
+	var stem: SurfaceTool = kit.begin()
+	for k in range(5):
+		var a := dice.randf() * TAU
+		var at := Vector3(cos(a), 0, sin(a)) * dice.randf_range(0.03, 0.16)
+		var r := dice.randf_range(0.04, 0.085)
+		var tall := r * dice.randf_range(1.6, 2.6)
+		var turn := Basis(Vector3(cos(a), 0, sin(a)).cross(Vector3.UP), -0.3)
+		var dim := Color(0.05, 0.1, 0.15)
+		var lit := Color(0.1, 0.24, 0.32)
+		kit.lathe(
+			stem,
+			Transform3D(turn, at),
+			[
+				[0.0, r * 0.25, dim],
+				[tall * 0.8, r * 0.2, lit],
+				[tall * 0.72, r, lit],
+				[tall, r * 0.72, dim],
+				[tall * 1.12, r * 0.05, dim]
+			],
+			{"sides": 9}
+		)
+	var m := StandardMaterial3D.new()
+	m.resource_name = "dusk_fungus"
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.emission_enabled = true
+	m.emission = Color(0.1, 0.27, 0.42)
+	m.emission_energy_multiplier = 0.55
+	return kit.save([[stem, m]], "dusk_fungus")
