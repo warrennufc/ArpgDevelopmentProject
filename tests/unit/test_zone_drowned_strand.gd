@@ -379,3 +379,37 @@ func test_no_water_lets_the_hero_in() -> void:
 	var holes := ZoneRoute.holes_in_the_rims(zone, map, layout)
 	assert_true(holes.is_empty(), "he can walk into the water at %s" % [holes])
 	zone.free()
+
+
+func test_nothing_traps_the_hero_underfoot() -> void:
+	## The navmesh used to run on inside the piers and wall of Ballywrack's gate, as it
+	## did in Kilfarrow, where a dodge put the hero behind the houses for good (#273).
+	var zone := _load_zone()
+	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
+	var map := zone.get_world_3d().navigation_map
+	for fault in await ZoneRoute.faults_underfoot(zone, map, _layout()):
+		assert_true(false, fault)
+	var pockets := ZoneRoute.closed_in_ground(zone, map, spawn)
+	assert_true(pockets.is_empty(), "no path leads to the ground at %s" % [pockets])
+	var inside := ZoneRoute.ground_inside_solids(zone)
+	assert_true(
+		inside.is_empty(), "%d spots inside solids: %s" % [inside.size(), inside.slice(0, 3)]
+	)
+	zone.free()
+
+
+func test_the_shore_dressing_is_there_and_the_chest_is_solid() -> void:
+	var zone := _load_zone()
+	var chest := zone.get_node("Props").find_children("P*_sea_chest", "", true, false)
+	assert_eq(chest.size(), 1, "one burst sea chest")
+	if chest.size() == 1:
+		var bodies := chest[0].find_children("*", "CollisionShape3D", true, false)
+		assert_true(bodies.size() == 1, "the hero walks round the chest")
+	var bones := zone.get_node_or_null("Props/LM_whale_bones") as Node3D
+	assert_not_null(bones, "the whale's bones")
+	if bones != null:
+		var tall := 0.0
+		for n in bones.find_children("*", "MeshInstance3D", true, false):
+			tall = maxf(tall, (n as MeshInstance3D).get_aabb().size.y)
+		assert_true(tall > 0.5 and tall < 3.0, "the bones hide nobody, %.1f m" % tall)
+	zone.free()

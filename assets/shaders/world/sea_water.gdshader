@@ -18,6 +18,7 @@ render_mode blend_mix, depth_draw_never, cull_back;
 
 uniform bool channel = false;
 uniform bool film = false;
+uniform float still = 0.0; // 1 = an inland pool: no tide, so no foam at its rim
 uniform float level = 0.0;
 uniform vec3 deep_color : source_color = vec3(0.075, 0.105, 0.125);
 uniform vec3 shallow_color : source_color = vec3(0.17, 0.2, 0.195);
@@ -145,7 +146,7 @@ void fragment() {
 		// The ragged waterline, kept clear of the terrain's own 1 m steps.
 		float line = -0.05 + (noise(p * 0.6) - 0.5) * 0.7 + (noise(p * 2.2) - 0.5) * 0.25 + sin(t * 0.7 + s.x * 0.4) * 0.05;
 		float edge = sd - line;
-		float rim = smoothstep(0.16, 0.0, abs(edge + 0.14)) * smoothstep(0.25, 0.6, noise(p * 1.4 + t * 0.06));
+		float rim = smoothstep(0.16, 0.0, abs(edge + 0.14)) * smoothstep(0.25, 0.6, noise(p * 1.4 + t * 0.06)) * (1.0 - 0.93 * still);
 		if (film) {
 			float climb = v_world.y - level;
 			float under = smoothstep(0.1, -0.02, edge);
