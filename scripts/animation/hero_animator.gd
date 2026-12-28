@@ -290,11 +290,12 @@ func end_dodge() -> void:
 
 
 ## Starts an attack clip on this tick, from whatever he is doing. Then set
-## swing.seconds before every advance(): the attack's rule owns the clock.
-func play_swing(clip_name: StringName) -> void:
+## swing.seconds before every advance(): the attack's rule owns the clock. aim is the
+## yaw of the blow.
+func play_swing(clip_name: StringName, aim: float) -> void:
 	var was_dodging := state == State.DODGING
 	dodge = null
-	swing = HeroSwing.new(rig, _library.clip(clip_name))
+	swing = HeroSwing.new(rig, _library.clip(clip_name), aim)
 	_brake_side = -1
 	_brake_left = 0.0
 	_shoved = false
@@ -580,7 +581,8 @@ func _advance_hips(delta: float, wish: Vector3, aims: bool) -> void:
 				_twist = 0.0
 		State.SWINGING:
 			# The clip turns pelvis and chest by itself, from the aim.
-			goal = _look
+			swing.turn_to(_look, settings, delta)
+			goal = swing.yaw
 			halflife = settings.swing_turn_halflife
 			fastest = settings.swing_turn_speed
 	_hips_goal = goal
@@ -765,7 +767,7 @@ func _advance_feet(delta: float, last_root: Vector3, last_yaw: float) -> void:
 					# Out of sight on the way to where a blink ends: nothing to land on.
 					foot.until_landing = INF
 			State.SWINGING:
-				swing.plan_foot(side, feet, _root, _look, settings, delta)
+				swing.plan_foot(side, feet, _root, settings, delta)
 		if _cut:
 			foot.reset(foot.clip_position, hips_yaw, clip)
 		if foot.mode == HeroFoot.Mode.STEP and foot.step_progress < 0.6:

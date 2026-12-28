@@ -175,9 +175,9 @@ func exert(amount: float) -> void:
 
 
 ## Starts the drawn swing. From here it follows the attack's own clock.
-func play_swing(clip: StringName) -> void:
+func play_swing(clip: StringName, aim: Vector3) -> void:
 	reactions.cancel_stagger()
-	animator.play_swing(clip)
+	animator.play_swing(clip, LocomotionMath.yaw_of(aim))
 
 
 ## The blow falls on the rule's contact tick, whatever the wind-up is tuned to; after

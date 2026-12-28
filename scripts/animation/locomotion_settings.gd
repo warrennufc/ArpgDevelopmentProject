@@ -98,6 +98,10 @@ extends Resource
 @export var swing_turn_halflife := 0.035
 ## Fastest the hips turn to the aim of a swing, in radians per second.
 @export var swing_turn_speed := 16.0
+## Seconds after the blow he stays on its aim, until the axe has lost its speed, and how
+## fast he may then turn to the cursor, in radians per second.
+@export var swing_aim_hold := 0.17
+@export var swing_recover_turn_speed := 5.0
 ## Seconds of a step into the stance of a swing, and how far a foot may be off it.
 @export var swing_step_time := 0.15
 @export var swing_step_distance := 0.12

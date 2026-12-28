@@ -140,6 +140,42 @@ func test_the_swing_lands_ahead_from_a_stand_a_turn_a_run_and_a_dodge() -> void:
 			stage = null
 
 
+func test_the_cursor_does_not_turn_him_while_the_axe_cuts() -> void:
+	for scheme: Player.ControlScheme in Player.ControlScheme.values():
+		for to: Vector3 in [Vector3(5, 0, 0), Vector3(0.5, 0, 5)]:
+			await _open(scheme)
+			_doing = "cursor moved on"
+			var model := stage.player.model
+			var hold := model.animator.settings.swing_aim_hold
+			if scheme == Player.ControlScheme.CLICK_TO_MOVE:
+				stage.player.attack.swing.press(Vector3.FORWARD)
+				await stage.ticks(1)
+			else:
+				await stage.tap(&"attack_primary")
+			var aim := LocomotionMath.yaw_of(stage.player.attack.swing_aim)
+			await stage.seconds(0.15)
+			stage.aim_at(to)
+			var most := 0.0
+			var fastest := 0.0
+			var last := INF
+			while model.animator.state == HeroAnimator.State.SWINGING:
+				await model.held.modification_processed
+				var animator := model.animator
+				if animator.state != HeroAnimator.State.SWINGING or animator.swing.seconds < 0.2:
+					continue
+				if animator.swing.since_contact() < hold:
+					most = maxf(most, absf(wrapf(animator.hips_yaw - aim, -PI, PI)))
+				if last != INF:
+					var turned := absf(wrapf(animator.hips_yaw - last, -PI, PI))
+					fastest = maxf(fastest, turned / model.get_process_delta_time())
+				last = animator.hips_yaw
+			assert_true(most < deg_to_rad(15.0), "turned %.0f degrees" % rad_to_deg(most))
+			assert_true(fastest < 7.0, "then at %.1f radians a second" % fastest)
+			_check_fists()
+			await CombatStage.close(stage)
+			stage = null
+
+
 func test_the_drawn_blow_falls_on_the_contact_tick() -> void:
 	await _open()
 	var struck := [false]
