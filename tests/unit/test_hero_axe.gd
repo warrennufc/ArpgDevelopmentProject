@@ -316,3 +316,73 @@ func test_a_short_frame_after_a_long_one_does_not_throw_the_arms() -> void:
 		most = maxf(most, blend.pose.rotations[0].angle_to(turned.rotations[0]))
 	assert_true(most < 0.3, "thrown %.1f radians past the pose" % most)
 	skeleton.free()
+
+
+func test_the_axe_leaves_legs_and_trunk_their_own_motion() -> void:
+	# Godot's import fills the arms-only clips up with rest poses. Laid on too, they
+	# froze his legs in every run and dodge.
+	var plain := ClipLibrary.open(HeroModel.LOCOMOTION)
+	plain.add(HeroModel.DODGES)
+	for clip: ClipLibrary.Clip in plain.clips.values():
+		var with_axe := HeroModel.library().clip(clip.name)
+		for bone: String in clip.tracks:
+			if HeroModel.library().clip(&"axe_idle").bones.has(bone):
+				continue
+			for part in 5:
+				var at := clip.length * part / 5.0
+				if bone == "Hips:position":
+					var was := clip.animation.position_track_interpolate(clip.tracks[bone], at)
+					var now := with_axe.animation.position_track_interpolate(
+						with_axe.tracks[bone], at
+					)
+					assert_almost_eq(now, was, 0.0001, "%s %s" % [clip.name, bone])
+					continue
+				var before := clip.animation.rotation_track_interpolate(clip.tracks[bone], at)
+				var after := with_axe.animation.rotation_track_interpolate(
+					with_axe.tracks[bone], at
+				)
+				assert_true(before.angle_to(after) < 0.01, "%s %s" % [clip.name, bone])
+
+
+func test_the_haft_stays_clear_of_his_legs_and_the_ground() -> void:
+	for dodge: String in ["warrior_leap", "ranger_dash"]:
+		await _open()
+		stage.player.dodge_data = load("res://data/dodges/%s.tres" % dodge)
+		var nearest := [INF]
+		var lowest := [INF]
+		stage.player.model.held.modification_processed.connect(
+			func() -> void:
+				nearest[0] = minf(nearest[0], _gap_to_legs())
+				lowest[0] = minf(lowest[0], stage.player.model.held.axe.transform.origin.y)
+		)
+		for way: StringName in [&"move_up", &"move_down"]:
+			Input.action_press(way)
+			await stage.seconds(0.9)
+			await stage.tap(&"dodge")
+			await stage.seconds(0.9)
+			Input.action_release(way)
+			await stage.seconds(0.3)
+			stage.player.dodge.reset()
+		assert_true(nearest[0] > 0.045, "%s: %.3f m from a leg bone" % [dodge, nearest[0]])
+		assert_true(lowest[0] > 0.0, "%s: butt at %.2f m" % [dodge, lowest[0]])
+		await CombatStage.close(stage)
+		stage = null
+
+
+## Metres from the haft to the nearest thigh or shin bone.
+func _gap_to_legs() -> float:
+	var model := stage.player.model
+	var axe := model.held.axe.transform
+	var gap := INF
+	for side: String in ["Left", "Right"]:
+		var joints := ["UpperLeg", "LowerLeg", "Foot"].map(
+			func(part: String) -> Vector3:
+				var bone := model.skeleton.find_bone(side + part)
+				return model.skeleton.get_bone_global_pose(bone).origin
+		)
+		for i in 2:
+			var near := Geometry3D.get_closest_points_between_segments(
+				axe.origin, axe * Vector3(0, 1.6, 0), joints[i], joints[i + 1]
+			)
+			gap = minf(gap, near[0].distance_to(near[1]))
+	return gap

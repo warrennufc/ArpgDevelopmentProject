@@ -529,7 +529,8 @@ def main():
     holds, body = Glb(a.holds), Glb(os.path.join(CLIPS, "hero_locomotion.glb"))
     hold = Hold(holds, body)
     clips = {name: arm_loop(holds, body, *how) for name, how in LOOPS.items()}
-    info = {name: dict(loop=True, arms_only=True) for name in LOOPS}
+    # Named, because Godot's import gives every other bone a track that holds its rest pose.
+    info = {name: dict(loop=True, bones=sorted(bone for bone, _ in clips[name])) for name in LOOPS}
     swing = Swing(hold, TRUNK, AXE, END).solve(a.rounds)
     clips["axe_cut"], plants = swing_tracks(swing)
     measured = swing.report()

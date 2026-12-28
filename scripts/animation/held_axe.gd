@@ -11,6 +11,17 @@ const SIDES: Array[String] = ["Left", "Right"]
 const CHAIN: Array[String] = ["Shoulder", "UpperArm", "LowerArm", "Hand"]
 ## Share of the arm's full length the left fist may reach for, so it never locks.
 const REACH := 0.998
+## Lean of the chest, in radians, at which the arm starts to give it back, and from which
+## it gives back all of it.
+const STANDING_LEAN := Vector2(0.25, 0.4)
+## Metres the butt of the haft stays above the ground, and how softly, in radians.
+const CLEAR := 0.05
+const SOFT := 0.05
+## Metres from the haft to the middle of a knee behind it, and how softly.
+const KNEE := 0.08
+const KNEE_SOFT := 0.012
+## Metres from the right shoulder to the fist in the hold, about.
+const ARM := 0.45
 
 ## The axe, its butt at the origin, haft along +Y and edge along +Z.
 var axe: Node3D
@@ -18,6 +29,11 @@ var axe: Node3D
 var grip := 0.0
 
 var _animator: HeroAnimator
+var _chest := -1
+var _chest_rest := Quaternion.IDENTITY
+var _hips := -1
+var _hips_rest := Quaternion.IDENTITY
+var _knees := PackedInt32Array()
 var _seat: Transform3D
 var _seat_grip := 0.0
 var _bones: Array[PackedInt32Array] = [[], []]
@@ -32,6 +48,8 @@ var _turn_left := Quaternion.IDENTITY
 var _halflife := 0.05
 var _changed := false
 var _fresh := true
+## How much of the carry shows: 1, but 0 in a swing, which moves the axe by itself.
+var _carries := 1.0
 
 
 ## info is the "axe" entry of hero_axe.clips.json.
@@ -48,7 +66,12 @@ func setup(animator: HeroAnimator, model: Node3D, info: Dictionary) -> void:
 	grip = _seat_grip
 	var skeleton := get_skeleton()
 	skeleton.add_child(axe)
+	_chest = skeleton.find_bone("UpperChest")
+	_chest_rest = skeleton.get_bone_global_rest(_chest).basis.get_rotation_quaternion()
+	_hips = skeleton.find_bone("Hips")
+	_hips_rest = skeleton.get_bone_global_rest(_hips).basis.get_rotation_quaternion()
 	for side in 2:
+		_knees.append(skeleton.find_bone(SIDES[side] + "LowerLeg"))
 		for part in CHAIN:
 			_bones[side].append(skeleton.find_bone(SIDES[side] + part))
 			_in_rig[side].append(animator.rig.names.find(SIDES[side] + part))
@@ -89,7 +112,15 @@ func _process_modification_with_delta(delta: float) -> void:
 	_fist_turn = (_turn_left * wanted_turn).normalized()
 	_fist = Transform3D(Basis(_fist_turn), wanted.origin + _place_left)
 
+	_carries = LocomotionMath.damp(_carries, 1.0 if swing == null else 0.0, _halflife, delta)
+	_steady(skeleton)
 	var right := skeleton.get_bone_global_pose(_bones[1][3]).orthonormalized()
+	axe.transform = right * _in_hand(grip)
+	_over_the_knees(skeleton)
+	right = skeleton.get_bone_global_pose(_bones[1][3]).orthonormalized()
+	axe.transform = right * _in_hand(grip)
+	_off_the_ground(skeleton)
+	right = skeleton.get_bone_global_pose(_bones[1][3]).orthonormalized()
 	axe.transform = right * _in_hand(grip)
 	_reach(skeleton, _within_reach(skeleton, axe.transform * _fist))
 
@@ -105,6 +136,62 @@ func _clip_fist(along: float) -> Transform3D:
 			at *= Transform3D(Basis(pose.rotations[_in_rig[side][i]]), place)
 		hands.append(at)
 	return (hands[1] * _in_hand(along)).affine_inverse() * hands[0]
+
+
+## He carries the axe upright as he leans into a run or a dodge: the right arm gives back
+## what the chest leans, or the haft would swing down between his legs.
+func _steady(skeleton: Skeleton3D) -> void:
+	var chest := skeleton.get_bone_global_pose(_chest).basis.get_rotation_quaternion()
+	var up := chest * _chest_rest.inverse() * Vector3.UP
+	var lean := up.angle_to(Vector3.UP)
+	# Standing he leans too, and the hold M approved has that in it.
+	var back := lean * smoothstep(STANDING_LEAN.x, STANDING_LEAN.y, lean) * _carries
+	if back < 0.001:
+		return
+	var turn := Quaternion(up.cross(Vector3.UP).normalized(), back)
+	_turn_bone(skeleton, _bones[1][1], turn)
+
+
+## A knee that comes up high pushes the axe ahead of it, instead of going through.
+func _over_the_knees(skeleton: Skeleton3D) -> void:
+	var haft := axe.transform.basis.y.normalized()
+	var hips := skeleton.get_bone_global_pose(_hips).basis.get_rotation_quaternion()
+	var ahead := LocomotionMath.flat(hips * _hips_rest.inverse() * Vector3.BACK).normalized()
+	var out := (ahead - haft * ahead.dot(haft)).normalized()
+	var near := INF
+	for knee in _knees:
+		var to := axe.transform.origin - skeleton.get_bone_global_pose(knee).origin
+		near = minf(near, to.dot(out))
+	var push := _soft((KNEE - near) / KNEE_SOFT) * KNEE_SOFT * _carries
+	var aside := Vector3.UP.cross(ahead)
+	_turn_bone(skeleton, _bones[1][1], Quaternion(aside, -minf(push / ARM, 0.6)))
+
+
+## Zero well below 0, the number itself well above it, and a smooth bend between.
+static func _soft(x: float) -> float:
+	return x if x > 20.0 else log(1.0 + exp(x))
+
+
+## Low in a crouch he lays the axe flatter, so its butt stays out of the ground.
+func _off_the_ground(skeleton: Skeleton3D) -> void:
+	var haft := axe.transform.basis.y.normalized()
+	var fist := axe.transform.origin.y + haft.y * grip
+	var steep := asin(clampf(haft.y, -1.0, 1.0))
+	var most := asin(clampf((fist - CLEAR) / grip, -1.0, 1.0))
+	# A soft limit: it starts to give a little before the butt is down.
+	var over := (steep - most) / SOFT
+	var less := SOFT * _soft(over) * _carries
+	var aside := haft.cross(Vector3.UP)
+	if less < 0.001 or aside.length() < 0.05:
+		return
+	_turn_bone(skeleton, _bones[1][3], Quaternion(aside.normalized(), -less))
+
+
+func _turn_bone(skeleton: Skeleton3D, bone: int, turn: Quaternion) -> void:
+	var above := skeleton.get_bone_global_pose(skeleton.get_bone_parent(bone))
+	var now := skeleton.get_bone_global_pose(bone).basis.get_rotation_quaternion()
+	var local := above.basis.get_rotation_quaternion().inverse() * turn * now
+	skeleton.set_bone_pose_rotation(bone, local.normalized())
 
 
 ## Between two clips the haft may pass out of the left hand's reach. The fist then

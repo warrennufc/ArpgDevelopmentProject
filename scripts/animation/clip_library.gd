@@ -30,6 +30,9 @@ class Clip:
 	var contact := 0.0
 	var grip := PackedFloat32Array()
 	var tracks: Dictionary = {}
+	## For arms laid over other clips: the bones it moves. Godot's import gives every other
+	## bone a track too, which holds its rest pose.
+	var bones := PackedStringArray()
 	## For a breath laid on other poses: the bones it moves, and how much later than
 	## the lungs each of them is full, in phase.
 	var lags: Dictionary = {}
@@ -98,17 +101,15 @@ func loops() -> Array[Clip]:
 	return found
 
 
-## Lays the arms of one clip over another, in step: phase for phase. Every bone the
-## arms clip moves is replaced, the rest stays as it was.
+## Lays the arms of one clip over another, in step: phase for phase. The bones the
+## arms clip names are replaced, the rest stays as it was.
 func lay_over(clip_name: StringName, arms_name: StringName) -> void:
 	var under: Clip = clips[clip_name]
 	var arms: Clip = clips[arms_name]
 	# Imported animations are shared, so the change goes into a copy.
 	under.animation = under.animation.duplicate(true)
 	var frames := maxi(roundi(under.length * 60.0), 1)
-	for bone: String in arms.tracks:
-		if arms.animation.track_get_type(arms.tracks[bone]) != Animation.TYPE_ROTATION_3D:
-			continue
+	for bone in arms.bones:
 		var track: int = under.tracks.get(bone, -1)
 		if track < 0:
 			track = under.animation.add_track(Animation.TYPE_ROTATION_3D)
@@ -152,6 +153,7 @@ static func _clip(clip_name: String, animation: Animation, info: Dictionary) -> 
 	animation.loop_mode = Animation.LOOP_LINEAR if c.loop else Animation.LOOP_NONE
 	c.native_speed = _number(info.get("native_speed"), 0.0)
 	c.direction = _number(info.get("direction"), NAN)
+	c.bones = PackedStringArray(info.get("bones", []))
 	c.lags = info.get("lags", {})
 	c.style = StringName(str(info.get("style", "")))
 	var contacts: Dictionary = info.get("contacts", {})

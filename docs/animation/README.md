@@ -151,7 +151,9 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [
 python tools/animation/key_axe.py --holds castaway_weapon_holds_handbones.glb   # needs scipy; the holds are in the project files
 ```
 
-`HeldAxe` runs on the skeleton after the hit reactions. The right hand carries the axe and slides along the haft as `grip_right` in the clips json says; the left arm is then bent so its fist is on the haft. `test_hero_axe.gd` measures both palms while he stands, runs, dodges, is hit and swings: 2 cm at most.
+The clips json names the bones each arms clip moves. Godot's import gives every other bone a track with its rest pose, and laid on too those froze his legs in every run and dodge.
+
+`HeldAxe` runs on the skeleton after the hit reactions. The right hand carries the axe and slides along the haft as `grip_right` in the clips json says; the left arm is then bent so its fist is on the haft. Outside a swing the right arm gives back what the chest leans, so the axe stays about 54 degrees up in the run as in the stand and its butt never swings between his legs, and a knee that comes up high pushes it ahead; low in a crouch he lays it flatter to keep the butt off the ground. `test_hero_axe.gd` measures both palms while he stands, runs, dodges, is hit and swings: 2 cm at most.
 
 ## Keyed clips on the captured base
 
