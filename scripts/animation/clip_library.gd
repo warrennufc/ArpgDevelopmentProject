@@ -30,6 +30,9 @@ class Clip:
 	var contact := 0.0
 	var grip := PackedFloat32Array()
 	var tracks: Dictionary = {}
+	## For a breath laid on other poses: the bones it moves, and how much later than
+	## the lungs each of them is full, in phase.
+	var lags: Dictionary = {}
 
 	## Planted window of one foot as (start, length); length 0 if there is none.
 	func window(foot: int) -> Vector2:
@@ -149,6 +152,7 @@ static func _clip(clip_name: String, animation: Animation, info: Dictionary) -> 
 	animation.loop_mode = Animation.LOOP_LINEAR if c.loop else Animation.LOOP_NONE
 	c.native_speed = _number(info.get("native_speed"), 0.0)
 	c.direction = _number(info.get("direction"), NAN)
+	c.lags = info.get("lags", {})
 	c.style = StringName(str(info.get("style", "")))
 	var contacts: Dictionary = info.get("contacts", {})
 	c.contacts = [contacts.get("left", []), contacts.get("right", [])]

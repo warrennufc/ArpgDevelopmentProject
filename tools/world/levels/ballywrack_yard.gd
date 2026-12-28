@@ -4,12 +4,13 @@ extends "res://tools/world/levels/ballywrack_buildings.gd"
 ## who serve the town. Each prop in the layout's "ballywrack" object is one
 ## [kind, x, y, yaw, size] entry. Original work.
 
+const PEOPLE := preload("res://tools/world/levels/ballywrack_people.gd")
 const CLOTHS := [
-	Color(0.42, 0.13, 0.09, 0.0),
-	Color(0.14, 0.2, 0.33, 0.0),
+	Color(0.29, 0.095, 0.065, 0.0),
 	Color(0.5, 0.47, 0.39, 0.0),
-	Color(0.5, 0.37, 0.12, 0.0),
-	Color(0.24, 0.25, 0.27, 0.0)
+	Color(0.13, 0.155, 0.2, 0.0),
+	Color(0.44, 0.4, 0.31, 0.0),
+	Color(0.4, 0.27, 0.1, 0.0)
 ]
 const WRACK := Color(0.14, 0.1, 0.04, 0.0)
 const TURF := Color(0.075, 0.052, 0.036, 0.0)
@@ -162,35 +163,57 @@ func _p_wash_line(span: float) -> void:
 	var i := 0
 	while k < n - 4:
 		var wide := rng.randi_range(3, 5)
-		_hung_cloth(line[k], line[mini(k + wide, n)], rng.randf_range(0.7, 1.15), CLOTHS[i % 5])
+		var drop := rng.randf_range(0.75, 1.15)
+		_hung_cloth(line[k], line[mini(k + wide, n)], drop, CLOTHS[i % 5], i % 2 == 1)
 		k += wide + 1
 		i += 1
 
 
-func _hung_cloth(p: Vector3, q: Vector3, drop: float, col: Color) -> void:
-	var nx := 7
-	var ny := 4
+## A sheet pegged at both corners, or a shirt: the same with its sleeves hanging out.
+func _hung_cloth(p: Vector3, q: Vector3, drop: float, col: Color, shirt := false) -> void:
 	var phase := rng.randf() * TAU
+	if not shirt:
+		_hung_panel(p, q, 0.06, drop, col, phase)
+		return
+	var side := (q - p).normalized()
+	var chest := (p + q) * 0.5
+	var half := minf(p.distance_to(q) * 0.36, 0.34)
+	_hung_panel(chest - side * half, chest + side * half, -0.2, drop, col, phase)
+	for s: float in [-1.0, 1.0]:
+		var top := chest + side * s * half
+		var cuff := top + side * s * 0.24 - Vector3(0, 0.52, 0)
+		var wide := Vector3(0, -0.17, 0) + side * s * -0.05
+		for out: float in [1.0, -1.0]:
+			var tone := col * (0.9 if out > 0.0 else 0.62)
+			var o := Vector3(0, 0, out)
+			KIT.quad(st, top, cuff, cuff + side * s * -0.13, top + wide, tone, o)
+
+
+## Cloth from the line between `p` and `q`, narrowing by `taper` toward a wandering hem.
+func _hung_panel(
+	p: Vector3, q: Vector3, taper: float, drop: float, col: Color, phase: float
+) -> void:
+	var nx := 9
+	var ny := 5
 	var at := func(i: int, j: int) -> Vector3:
 		var u := float(i) / nx
 		var v := float(j) / ny
-		var c: Vector3 = p.lerp(q, u * (1.0 - 0.06 * v) + 0.03 * v)
-		var fold := sin(u * 15.0 + phase) * 0.05 * (0.3 + v)
-		return (
-			c
-			+ Vector3(0.05 * v, -drop * v * (1.0 + 0.06 * sin(u * 5.0 + phase)), fold + 0.1 * v * v)
-		)
+		var c: Vector3 = p.lerp(q, 0.5 + (u - 0.5) * (1.0 - taper * v))
+		var fold := sin(u * 13.0 + phase) * 0.055 * (0.25 + v)
+		var hem := 1.0 + 0.05 * sin(u * 5.0 + phase) + 0.03 * sin(u * 17.0)
+		# The wind off the sea holds the foot of it out from the line.
+		return c + Vector3(0.05 * v, -drop * v * hem, fold + 0.2 * v * v)
 	for i in range(nx):
 		for j in range(ny):
-			var tone := col * (0.78 + 0.3 * (0.5 + 0.5 * sin(float(i) / nx * 15.0 + phase)))
-			for s in [1.0, -1.0]:
+			var tone := col * (0.72 + 0.34 * (0.5 + 0.5 * sin(float(i) / nx * 13.0 + phase)))
+			for s: float in [1.0, -1.0]:
 				KIT.quad(
 					st,
 					at.call(i, j),
 					at.call(i + 1, j),
 					at.call(i + 1, j + 1),
 					at.call(i, j + 1),
-					tone * (1.0 if s > 0 else 0.7),
+					tone * (1.0 if s > 0.0 else 0.7),
 					Vector3(0, 0, s)
 				)
 
@@ -279,26 +302,44 @@ func _p_currach() -> void:
 
 
 func _p_net_heap() -> void:
-	for k in range(26):
-		var ang := rng.randf() * TAU
-		var r := rng.randf_range(0.0, 0.8)
-		var h := 0.42 * (1.0 - r / 0.95)
-		var p := on_ground(cos(ang) * r, sin(ang) * r, h * 0.5 + 0.05)
-		KIT.rock(
-			st,
-			p,
-			Vector3(0.24, 0.08 + h * 0.4, 0.2),
-			Color(0.19, 0.155, 0.1, 0) * rng.randf_range(0.7, 1.2),
-			rng
+	## A herring net thrown down in a heap, its corked head rope trailing off it.
+	var soft := _soft()
+	soft.set("frame", Transform3D(Basis(), on_ground(0, 0)))
+	var tan_net := Color(0.2, 0.155, 0.095, 0)
+	for k in range(15):  # armfuls let fall across each other, the first ones widest
+		var low := k < 9
+		var ang := k * 2.4 + rng.randf_range(-0.3, 0.3)
+		var off := 0.42 if low else 0.16
+		var mid := Vector3(cos(ang) * off, 0.1 if low else 0.27, sin(ang) * off * 0.8)
+		var turn := ang + rng.randf_range(0.9, 2.2)
+		var half := Vector3(cos(turn), 0, sin(turn)) * rng.randf_range(0.24, 0.42)
+		var fat := rng.randf_range(0.12, 0.17)
+		var sag := Vector3(0, -0.06, 0)
+		soft.call(
+			"_tube",
+			[
+				[mid - half + sag, fat * 0.35, fat * 0.3],
+				[mid - half * 0.7 + sag * 0.5, fat * 0.9, fat * 0.75],
+				[mid, fat * 1.1, fat],
+				[mid + half * 0.7 + sag * 0.4, fat * 0.95, fat * 0.8],
+				[mid + half + sag, fat * 0.3, fat * 0.3]
+			],
+			tan_net * rng.randf_range(0.7, 1.35),
+			{"fold": 0.12, "beat": 5.0, "sides": 9}
 		)
-	var prev := on_ground(0.8, 0.0, 0.05)
-	for k in range(1, 22):
-		var ang := k * 0.5
-		var p := on_ground(cos(ang) * (0.9 + 0.03 * k), sin(ang) * (0.8 + 0.02 * k), 0.05)
-		KIT.beam(st, prev, p, 0.05, ROPE)
-		if k % 3 == 0:
-			KIT.rock(st, p, Vector3(0.09, 0.08, 0.09), Color(0.42, 0.34, 0.24, 0), rng)
-		prev = p
+	var rope := []
+	var thick := []
+	for k in range(26):
+		var ang := k * 0.33 + 0.4
+		var off := 0.72 + 0.022 * k
+		rope.append(on_ground(cos(ang) * off, sin(ang) * off * 0.8, 0.035))
+		thick.append(0.02)
+	soft.set("frame", Transform3D())
+	soft.call("_limb", rope, thick, ROPE, 5)
+	for k in range(1, 25, 2):
+		var p: Vector3 = rope[k]
+		var along := ((rope[k + 1] as Vector3) - p).normalized() * 0.07
+		soft.call("_limb", [p - along, p + along], [0.055, 0.055], Color(0.4, 0.3, 0.19, 0), 6)
 
 
 func _p_creels() -> void:
@@ -405,17 +446,44 @@ func _p_salvage() -> void:
 
 
 func _p_anchor() -> void:
-	## A great iron-bound anchor nobody could use and nobody would leave.
-	var t := Transform3D(Basis(Vector3.BACK, 0.32), on_ground(0, 0, 0.45))
-	KIT.beam(st, t * Vector3(-1.4, 0, 0), t * Vector3(1.2, 0, 0), 0.16, IRON * 1.6)
-	var prev := t * Vector3(1.2, 0, -0.85)
-	for k in range(1, 9):
-		var ang := lerpf(-0.95, 0.95, k / 8.0)
-		var p := t * Vector3(1.2 - (1.0 - cos(ang)) * 1.3, 0, sin(ang) * 1.05)
-		if k > 0:
-			KIT.beam(st, prev, p, 0.15, IRON * 1.6)
-		prev = p
-	KIT.beam(st, t * Vector3(-1.1, -0.45, 0.35), t * Vector3(-1.1, 0.9, -0.3), 0.2, OAK)
+	## A great iron anchor nobody could use and nobody would leave, lying as it
+	## held: the oak stock flat, one fluke in the ground and the other in the air.
+	var iron := IRON * 2.0
+	var ring := on_ground(-1.45, 0.0, 0.17)
+	var crown := on_ground(1.25, 0.0, 0.36)
+	var soft := _soft()
+	soft.call("_limb", [ring, crown], [0.07, 0.105], iron, 8)
+	var side := Vector3(0.0, 0.98, -0.17).normalized()
+	var back := (ring - crown).normalized()
+	for s: float in [-1.0, 1.0]:
+		var pts: Array[Vector3] = []
+		for k in range(7):
+			var a := k / 6.0 * 1.15
+			pts.append(crown + side * s * sin(a) * 1.05 + back * (1.0 - cos(a)) * 1.05)
+		soft.call("_limb", pts, [0.11, 0.1, 0.095, 0.085, 0.075, 0.06, 0.03], iron, 7)
+		# The palm: a broad leaf of iron near the tip.
+		var palm := pts[5]
+		var up := (pts[6] - pts[4]).normalized()
+		var wide := up.cross(side).normalized() * 0.2
+		for o: float in [1.0, -1.0]:
+			var out := up.cross(wide).normalized() * o
+			KIT.quad(
+				st, palm - up * 0.22, palm + wide, palm + up * 0.26, palm - wide, iron * 0.9, out
+			)
+	var hold := ring.lerp(crown, 0.12)
+	var stock := side.cross(back).normalized() * 0.95
+	for s: float in [-1.0, 1.0]:
+		soft.call("_limb", [hold, hold + stock * s], [0.13, 0.08], OAK * 1.3, 6)
+		soft.call(
+			"_limb", [hold + stock * s * 0.45, hold + stock * s * 0.52], [0.125, 0.12], iron, 6
+		)
+	var loop := []
+	var thick := []
+	for k in range(13):
+		var a := TAU * k / 12.0
+		loop.append(ring + back * 0.17 + (back * cos(a) + side * sin(a)) * 0.17)
+		thick.append(0.03)
+	soft.call("_limb", loop, thick, iron, 5)
 
 
 func _p_figurehead() -> void:
@@ -505,29 +573,143 @@ func _p_lantern_post() -> void:
 	lantern(on_ground(0.55, 0, 2.55))
 
 
+## Smooth round shapes for animals and forgings, drawn into this piece.
+func _soft() -> RefCounted:
+	var soft: RefCounted = PEOPLE.new()
+	(soft.get("rng") as RandomNumberGenerator).seed = rng.randi()
+	soft.set("st", st)
+	soft.set("alpha", 0.0)  # plain wool, hide or iron in the clachan material
+	return soft
+
+
 func _p_sheep() -> void:
-	## Small, wet, long-woolled hill sheep with dark faces.
-	var wool := Color(0.4, 0.385, 0.34, 0) * rng.randf_range(0.8, 1.05)
-	for sx in [-0.28, 0.26]:
-		for sz in [-0.12, 0.12]:
-			KIT.beam(st, on_ground(sx, sz), on_ground(sx, sz, 0.4), 0.06, TAR)
-	for k in range(22):
-		var u := rng.randf_range(-0.42, 0.42)
-		var ang := rng.randf_range(-0.5, PI + 0.5)
-		var r := 0.2 * sqrt(1.0 - pow(u / 0.55, 2.0))
-		KIT.rock(
-			st,
-			on_ground(u, 0, 0.55) + Vector3(0, sin(ang) * r, cos(ang) * r),
-			Vector3(0.17, 0.14, 0.14),
-			wool * rng.randf_range(0.85, 1.1),
-			rng
-		)
+	## Small, wet, long-woolled hill sheep with dark faces, the fleece hanging in locks.
+	var wool := Color(0.36, 0.345, 0.3, 0) * rng.randf_range(0.8, 1.05)
 	var grazing := rng.randf() < 0.6
-	var head := on_ground(0.68 if grazing else 0.62, 0.0, 0.2 if grazing else 0.85)
-	KIT.beam(st, on_ground(0.4, 0, 0.62), head, 0.16, wool * 0.9)
-	KIT.beam(st, head, head + Vector3(0.18, -0.1, 0.0), 0.12, TAR)
-	for s in [-1.0, 1.0]:
-		KIT.beam(st, head, head + Vector3(-0.06, 0.02, 0.15 * s), 0.05, TAR)
+	var soft := _soft()
+	var h := ground(0, 0)
+	var fleece := [
+		[Vector3(-0.56, h + 0.55, 0), 0.05, 0.06],
+		[Vector3(-0.47, h + 0.55, 0), 0.19, 0.2],
+		[Vector3(-0.2, h + 0.54, 0), 0.27, 0.27],
+		[Vector3(0.12, h + 0.54, 0), 0.265, 0.265],
+		[Vector3(0.36, h + 0.58, 0), 0.2, 0.22],
+		[Vector3(0.5, h + (0.5 if grazing else 0.76), 0), 0.12, 0.13]
+	]
+	soft.call("_tube", fleece, wool, {"fold": 0.09, "beat": 9.0, "sides": 16})
+	for k in range(46):  # locks, parted along the back
+		var along := rng.randf_range(-0.45, 0.4)
+		var s := 1.0 if k % 2 else -1.0
+		var a := rng.randf_range(0.15, 1.5)
+		var r := 0.265 * sqrt(1.0 - pow(along / 0.62, 2.0))
+		var root := Vector3(along, h + 0.55 + cos(a) * r, s * sin(a) * r)
+		var tip := root + Vector3(rng.randf_range(-0.05, 0.03), -0.17, s * 0.03 * cos(a))
+		var lock := [root, root.lerp(tip, 0.5) + Vector3(0, 0, s * 0.02), tip]
+		soft.call("_limb", lock, [0.035, 0.04, 0.012], wool * rng.randf_range(0.78, 1.18), 4)
+	for x: float in [-0.33, 0.27]:
+		for z: float in [-0.12, 0.12]:
+			var foot := on_ground(x + rng.randf_range(-0.05, 0.05), z)
+			soft.call("_limb", [Vector3(x, h + 0.42, z), foot], [0.05, 0.03], TAR, 5)
+	var poll := Vector3(0.58, h + (0.4 if grazing else 0.87), 0)
+	var nose := poll + (Vector3(0.12, -0.27, 0) if grazing else Vector3(0.24, -0.1, 0))
+	soft.call("_limb", [poll, poll.lerp(nose, 0.55), nose], [0.085, 0.075, 0.045], TAR * 1.4, 8)
+	for s: float in [-1.0, 1.0]:
+		var ear := poll + Vector3(-0.02, 0.03, s * 0.07)
+		soft.call("_limb", [ear, ear + Vector3(-0.03, -0.03, s * 0.12)], [0.03, 0.014], TAR, 4)
+
+
+## A rough-coated dog sitting up before the fire, looking along local -z.
+func _p_dog() -> void:
+	var soft := _soft()
+	soft.set("frame", Transform3D(Basis().scaled(Vector3.ONE * 1.12), on_ground(0, 0)))
+	var coat := Color(0.5, 0.27, 0.13, 0)
+	soft.call(
+		"_tube",
+		[
+			[Vector3(0, 0.04, 0.27), 0.08, 0.05],
+			[Vector3(0, 0.14, 0.22), 0.17, 0.15],
+			[Vector3(0, 0.29, 0.1), 0.16, 0.16],
+			[Vector3(0, 0.44, -0.03), 0.135, 0.15],
+			[Vector3(0, 0.57, -0.1), 0.1, 0.115],
+			[Vector3(0, 0.72, -0.14), 0.085, 0.09]
+		],
+		coat,
+		{"fold": 0.07, "beat": 9.0}
+	)
+	(
+		soft
+		. call(
+			"_limb",
+			# from the nose back: a skin turned about where a level limb dips would pinch
+			[
+				Vector3(0, 0.68, -0.47),
+				Vector3(0, 0.71, -0.33),
+				Vector3(0, 0.77, -0.22),
+				Vector3(0, 0.78, -0.12)
+			],
+			[0.045, 0.06, 0.105, 0.1],
+			coat * 1.15,
+			8
+		)
+	)
+	for s: float in [-1.0, 1.0]:
+		var ear := Vector3(s * 0.085, 0.85, -0.13)
+		soft.call(
+			"_limb", [ear, ear + Vector3(s * 0.06, -0.13, 0.03)], [0.045, 0.025], coat * 0.5, 5
+		)
+		var fore := [
+			Vector3(s * 0.08, 0.38, -0.1),
+			Vector3(s * 0.085, 0.05, -0.17),
+			Vector3(s * 0.085, 0.03, -0.25)
+		]
+		soft.call("_limb", fore, [0.06, 0.036, 0.034], coat * 1.1)
+		var hind := [
+			Vector3(s * 0.13, 0.13, 0.19),
+			Vector3(s * 0.17, 0.15, 0.02),
+			Vector3(s * 0.16, 0.035, -0.08)
+		]
+		soft.call("_limb", hind, [0.12, 0.08, 0.036], coat)
+	var tail := [Vector3(-0.02, 0.06, 0.32), Vector3(0.2, 0.05, 0.4), Vector3(0.38, 0.045, 0.37)]
+	soft.call("_limb", tail, [0.045, 0.05, 0.02], coat * 0.8)
+
+
+## Four small hens picking over the ground before a door.
+func _p_hens() -> void:
+	for k in range(4):
+		var a := k * 1.7 + rng.randf()
+		var soft := _soft()
+		var turn := Basis(Vector3.UP, rng.randf() * TAU)
+		soft.set("frame", Transform3D(turn, on_ground(cos(a) * 0.8, sin(a) * 0.7)))
+		var coat: Color = [
+			Color(0.2, 0.09, 0.045, 0), Color(0.07, 0.06, 0.055, 0), Color(0.36, 0.31, 0.23, 0)
+		][k % 3]
+		var picking := k % 2 == 0
+		soft.call(
+			"_limb",
+			[Vector3(0, 0.2, -0.08), Vector3(0, 0.205, 0.04), Vector3(0, 0.27, 0.17)],
+			[0.075, 0.1, 0.035],
+			coat,
+			8
+		)
+		for s: float in [-1.0, 0.0, 1.0]:  # tail
+			soft.call(
+				"_limb",
+				[Vector3(0, 0.25, 0.12), Vector3(s * 0.04, 0.36, 0.23)],
+				[0.035, 0.018],
+				coat * 0.7,
+				4
+			)
+		var head := Vector3(0, 0.09, -0.2) if picking else Vector3(0, 0.36, -0.15)
+		soft.call("_limb", [Vector3(0, 0.23, -0.1), head], [0.055, 0.034], coat * 1.2, 6)
+		var beak := head + Vector3(0, -0.045 if picking else -0.005, -0.05)
+		soft.call("_limb", [head, beak], [0.02, 0.006], Color(0.4, 0.28, 0.1, 0), 4)
+		var comb := head + Vector3(0, 0.035, 0.0)
+		soft.call("_limb", [comb, comb + Vector3(0, 0.0, 0.03)], [0.016, 0.012], CLOTHS[0], 4)
+		for s: float in [-1.0, 1.0]:
+			var leg := Vector3(s * 0.035, 0.13, 0.0)
+			soft.call(
+				"_limb", [leg, leg * Vector3(1, 0, 1)], [0.012, 0.01], Color(0.36, 0.25, 0.1, 0), 4
+			)
 
 
 func _p_steps(length: float) -> void:
@@ -744,19 +926,26 @@ func _lm_town_fire() -> void:
 			rng
 		)
 	# Settles made of thwarts and a snapped yard, drawn up round it.
-	for q in [[-2.3, 0.6, 1.25], [0.6, 2.4, 0.15], [2.3, -0.8, 1.9], [-1.0, -2.3, 2.9]]:
-		var t := Transform3D(Basis(Vector3.UP, q[2]), on_ground(q[0], q[1]))
+	for q: Vector2 in [
+		Vector2(-2.3, 0.6), Vector2(0.6, 2.4), Vector2(2.3, -0.8), Vector2(-1, -2.3)
+	]:
+		# Broadside to the fire, near enough: the layout seats people on them.
+		var turn := atan2(q.x, q.y) + rng.randf_range(-0.06, 0.06)
+		var t := Transform3D(Basis(Vector3.UP, turn), on_ground(q.x, q.y))
 		KIT.box(st, t, Vector3(0, 0.36, 0), Vector3(1.7, 0.1, 0.36), GREY_OAK)
 		for e in [-0.6, 0.6]:
 			KIT.box(st, t, Vector3(e, 0.16, 0), Vector3(0.16, 0.34, 0.3), OAK)
-	for k in range(12):
-		KIT.beam(
-			st,
-			on_ground(-1.9 + 0.13 * (k % 4), -1.4 - 0.5, 0.08 + 0.13 * (k / 4)),
-			on_ground(-1.8 + 0.13 * (k % 4), -0.7, 0.08 + 0.13 * (k / 4)),
-			0.12,
-			GREY_OAK
-		)
+	# Split wreck timber to feed it.
+	var soft := _soft()
+	for k in range(14):
+		var row: int = k if k < 6 else (k - 6 if k < 11 else k - 11)
+		var layer := 0 if k < 6 else (1 if k < 11 else 2)
+		var x := -2.75 + 0.15 * row + 0.075 * layer
+		var z := -1.35 + rng.randf_range(-0.07, 0.07)
+		var half := Vector3(rng.randf_range(-0.05, 0.05), 0, rng.randf_range(0.3, 0.42))
+		var mid := on_ground(x, z, 0.075 + 0.13 * layer)
+		var tone := OAK.lerp(GREY_OAK, rng.randf())
+		soft.call("_limb", [mid - half, mid + half], [0.075, 0.07], tone, 6)
 
 
 func _lm_forge() -> void:
@@ -800,32 +989,56 @@ func _lm_forge() -> void:
 
 
 func _lm_holy_well() -> void:
-	## A corbelled drystone hood over the spring, open to the green; offerings.
-	var n := 13
-	for layer in range(7):
-		var r := 1.0 * sqrt(maxf(1.0 - pow(layer / 7.4, 2.0), 0.05))
+	## A beehive of drystone over the spring, each course stepped in on the last, with
+	## a lintelled mouth toward the green; offerings on its sill.
+	var tall := 0.19
+	for layer in range(9):
+		var r := 1.12 * sqrt(1.0 - pow(layer / 9.4, 2.1))
+		var n := maxi(5, roundi(TAU * r / 0.44))
+		var from := rng.randf() * TAU
 		for k in range(n):
-			var a := TAU * (k + 0.5 * (layer % 2)) / n
-			if layer < 4 and sin(a) > 0.72:
-				continue
-			KIT.rock(
-				st,
-				on_ground(cos(a) * r, sin(a) * r, 0.12 + layer * 0.23),
-				Vector3(0.3, 0.17, 0.26),
-				BLOCK * rng.randf_range(0.85, 1.2),
-				rng
+			var a := from + TAU * k / n
+			var wide := TAU * r / n * rng.randf_range(0.82, 1.12)
+			var mid := Vector3(cos(a), 0, sin(a))
+			if layer < 5 and mid.z > 0.3 and absf(mid.x * r) < 0.42 + wide * 0.45:
+				continue  # the mouth
+			var out := mid * (r - 0.17 + rng.randf_range(-0.08, 0.08))
+			out.y = rng.randf_range(-0.03, 0.03)
+			var skew := Vector3(
+				rng.randf_range(-0.12, 0.12),
+				PI * 0.5 - a + rng.randf_range(-0.14, 0.14),
+				rng.randf_range(-0.1, 0.1)
 			)
-	KIT.box(st, Transform3D(), on_ground(0, 0.85, 1.05), Vector3(1.3, 0.2, 0.4), BLOCK * 1.2)
+			var t := Transform3D(Basis.from_euler(skew), on_ground(0, 0, 0.09 + layer * tall) + out)
+			# Moss creeps down it from the crown, where the rain sits.
+			var moss := clampf(layer / 9.0 + rng.randf_range(-0.6, 0.2), 0.0, 0.55)
+			var tone := (BLOCK * rng.randf_range(0.65, 1.0)).lerp(Color(0.13, 0.15, 0.065), moss)
+			tone.a = BLOCK.a
+			KIT.box(
+				st, t, Vector3.ZERO, Vector3(wide, tall * rng.randf_range(0.85, 1.25), 0.36), tone
+			)
+	KIT.rock(
+		st,
+		on_ground(0, 0, 9 * tall + 0.02),
+		Vector3(0.44, 0.13, 0.4),
+		Color(0.13, 0.15, 0.065, BLOCK.a),
+		rng
+	)
+	# Dark within, two jambs and a lintel at the mouth.
+	KIT.box(st, Transform3D(), on_ground(0, 0.1, 0.5), Vector3(1.1, 0.9, 0.9), DARK)
+	for s: float in [-1.0, 1.0]:
+		KIT.box(st, Transform3D(), on_ground(s * 0.5, 0.86, 0.45), Vector3(0.2, 0.95, 0.4), BLOCK)
+	KIT.box(st, Transform3D(), on_ground(0, 0.84, 1.03), Vector3(1.45, 0.22, 0.46), BLOCK * 1.15)
 	KIT.quad(
 		st,
-		on_ground(-0.75, -0.6, 0.16),
-		on_ground(0.75, -0.6, 0.16),
-		on_ground(0.75, 0.95, 0.16),
-		on_ground(-0.75, 0.95, 0.16),
-		Color(0.03, 0.045, 0.06, 0),
+		on_ground(-0.4, 0.52, 0.33),
+		on_ground(0.4, 0.52, 0.33),
+		on_ground(0.4, 1.02, 0.33),
+		on_ground(-0.4, 1.02, 0.33),
+		Color(0.2, 0.28, 0.33, 0),
 		Vector3.UP
 	)
-	KIT.box(st, Transform3D(), on_ground(0, 1.12, 0.1), Vector3(1.5, 0.3, 0.25), BLOCK)
+	KIT.box(st, Transform3D(), on_ground(0, 1.12, 0.15), Vector3(1.5, 0.42, 0.25), BLOCK)
 	for k in range(7):
 		var p := on_ground(rng.randf_range(-1.0, 1.0), rng.randf_range(1.35, 1.75))
 		if k % 2:

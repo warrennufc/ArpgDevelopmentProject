@@ -58,10 +58,10 @@ TRUNK = [
     dict(t=0),
     dict(t=.10, hips=(-.03, -.015, -.04), hip_yaw=-17, yaw=-30, pitch=-2, roll=-3, look=(-3, 0)),
     dict(t=.20, hips=(-.05, -.035, -.02), hip_yaw=-24, hip_pitch=2, yaw=-57, pitch=-3, roll=-6, look=(-6, 2)),
-    dict(t=.30, hips=(-.01, -.075, .17), hip_yaw=6, hip_pitch=8, yaw=-26, pitch=12, roll=-2, look=(-3, 4)),
-    dict(t=.40, hips=(.02, -.11, .34), hip_yaw=26, hip_pitch=14, yaw=24, pitch=27, roll=2, look=(4, 7)),
-    dict(t=.50, hips=(.04, -.115, .39), hip_yaw=36, hip_pitch=14, yaw=56, pitch=28, roll=4, look=(10, 8)),
-    dict(t=.62, hips=(.04, -.10, .37), hip_yaw=38, hip_pitch=11, yaw=68, pitch=21, roll=4, look=(14, 6)),
+    dict(t=.30, hips=(-.01, -.075, .20), hip_yaw=6, hip_pitch=8, yaw=-26, pitch=12, roll=-2, look=(-3, 4)),
+    dict(t=.40, hips=(.02, -.115, .40), hip_yaw=26, hip_pitch=14, yaw=24, pitch=27, roll=2, look=(4, 7)),
+    dict(t=.50, hips=(.04, -.12, .44), hip_yaw=36, hip_pitch=14, yaw=56, pitch=28, roll=4, look=(10, 8)),
+    dict(t=.62, hips=(.04, -.105, .41), hip_yaw=38, hip_pitch=11, yaw=68, pitch=21, roll=4, look=(14, 6)),
     dict(t=.76, hips=(.03, -.065, .28), hip_yaw=30, hip_pitch=7, yaw=50, pitch=12, roll=3, look=(9, 3)),
     dict(t=.96, hips=(.01, -.02, .10), hip_yaw=8, hip_pitch=2, yaw=12, pitch=3, roll=1, look=(2, 1)),
     dict(t=END),
@@ -88,8 +88,8 @@ AXE = [
     aimed(.20, (-.36, 1.42, -.08), -148, 38, .88, .38, 25),
     aimed(.28, (-.34, 1.29, .17), -112, 24, .70, .25, 14),
     aimed(.34, (-.17, 1.15, .62), -58, 6, .50, .17, 4),
-    aimed(.40, (.05, 1.02, 1.05), 0, -6, .36, .13, -2),
-    aimed(.46, (.27, .96, 1.02), 52, -10, .36, .12, -12),
+    aimed(.40, (.05, 1.02, 1.12), 0, -6, .35, .12, -2),
+    aimed(.46, (.28, .96, 1.08), 52, -10, .36, .12, -12),
     aimed(.53, (.42, .95, .78), 92, -8, .39, .13, -32),
     aimed(.62, (.48, .99, .58), 118, 2, .47, .17, -60),
     aimed(.72, (.46, 1.06, .49), 122, 22, .62, .26, -95),
@@ -97,7 +97,7 @@ AXE = [
     None,
 ]
 # Steps of each foot: when it leaves, when it lands, and where that is from the stance.
-FEET = {"Left": [(.10, .31, (.03, .46), -6), (.80, 1.04, (0, 0), 0)], "Right": []}
+FEET = {"Left": [(.10, .31, (.03, .52), -6), (.80, 1.04, (0, 0), 0)], "Right": []}
 FOOT_LIFT = 0.09
 # How far the back heel comes up as the hips go forward (seconds, degrees).
 HEEL = {"Right": [(0, 0), (.18, 0), (.40, 38), (.62, 40), (.95, 6), (1.05, 0), (END, 0)],

@@ -30,6 +30,9 @@ uniform vec2 flag_size = vec2(1.35, 0.9);
 // Limestone worn pale and smooth down the middle of the way, its joints full of grit:
 // a calm, light floor between darker verges, so the hero and the mobs stand out on it.
 uniform vec3 trodden_color : source_color = vec3(0.77, 0.715, 0.62);
+// South of this world z the road runs through open country: its outer setts are buried in
+// the earth there, where a street's verge is dark stone.
+uniform float open_road_from = 100000.0;
 uniform vec3 ash_color : source_color = vec3(0.52, 0.49, 0.46);
 uniform vec3 star_color : source_color = vec3(0.5, 0.68, 1.0);
 uniform float star_energy = 1.25;
@@ -89,7 +92,13 @@ void fragment() {
 	float edge = pow(pow(e.x, 4.0) + pow(e.y, 4.0), 0.25) + (fine - 0.5) * 0.22;
 	float joint = smoothstep(0.72, 0.96, edge);
 	float relief = 1.0;
+	// The paving ends stone by stone, not along a line: the outer setts have gone or lie
+	// sunk in the earth, which fills their joints.
+	float loose = hash(cell + 53.0) * 0.5;
+	float sunk = 1.0 - smoothstep(0.3, 0.9, paved);
+	sunk = max(sunk, step(open_road_from, p.y) * (1.0 - smoothstep(0.1, 0.5, trodden)));
 	float court = flag_radius > 0.0 ? step(length(p - flag_center), flag_radius) : 0.0;
+	paved *= mix(smoothstep(loose, loose + 0.3, paved), 1.0, court);  // flags are far larger
 	if (court > 0.5) {
 		vec2 w = p / flag_size;
 		float course = floor(w.y);
@@ -105,6 +114,8 @@ void fragment() {
 		float split = abs(dot(f * flag_size, across) + (fine - 0.5) * 0.16);
 		gap = mix(gap, min(gap, split + 0.012), step(0.75, hash(cell + 29.0)));
 		joint = 1.0 - smoothstep(0.012, 0.045, gap);
+		sunk = 0.0;
+		edge = joint;  // or a missing flag shows the setts that are not there
 		relief = 0.16;
 		// Beyond the walked line the paving is broken up and the ground shows.
 		paved = max(paved, smoothstep(0.42, 0.56, big + (hash(cell + 41.0) - 0.5) * 0.3) * 0.92);
@@ -115,6 +126,7 @@ void fragment() {
 	vec3 worn = trodden_color * (0.84 + 0.22 * id) * (0.9 + 0.2 * fine);
 	stone = mix(stone, worn, clamp(trodden, 0.0, 1.0));
 	vec3 setts = mix(stone, mix(joint_color, trodden_color * 0.5, clamp(trodden, 0.0, 1.0)), joint);
+	setts = mix(setts, COLOR.rgb * (0.95 + 0.3 * id) * (1.0 - 0.3 * joint), sunk * 0.8);
 	// Missing setts show the earth below.
 	float missing = step(0.94, hash(cell + 17.0)) * step(0.45, big);
 	missing *= 1.0 - smoothstep(0.78, 0.94, edge);  // its neighbours keep their own edges

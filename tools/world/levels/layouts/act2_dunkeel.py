@@ -77,7 +77,7 @@ SERVICES = [
      "the pick-smith, forge open to the court: mends and sharpens", None),
     ("chandler", "vendor", 60.8, -6.8, 56, -4, True,
      "the oil-chandler behind a barred hatch: buys and sells, and counts every drop", None),
-    ("oath_stone", "respec", 58.4, 4.6, 54.0, 0.5, True,
+    ("oath_stone", "respec", 58.2, 4.4, 54.0, 5.0, True,
      "the gallowglass oath-stone, where an oath may be unsworn: the respec keeper", None),
     ("cook", "food_buffs", 13.6, -2.4, 12, 3, False,
      "the cold kitchen by the gate: food buffs", "a cook rescued from Barrowdeep"),
@@ -91,39 +91,54 @@ SERVICES = [
 ]
 
 FOLK = [
-    # id, u, v, face u, v, pose, role, cloak
-    ("f01_gate_watch", 8.2, 7.4, 10.6, 12, "stand", "gallowglass", "grey"),
-    ("f02_gate_watch", 13.0, 7.8, 11.0, 12, "stand", "gate_watch", "night"),
-    ("f03_watcher", 5.6, 0.6, 10, 4, "stand", "miner", "russet"),
-    ("f04_carter", 23.2, 1.9, 21.6, 0, "stand", "carter", "undyed"),
-    ("f05_wary_wife", 24.6, -3.4, 25, 2, "stand", "townsfolk", "madder"),
-    ("f06_miner", 33.4, 2.6, 35, 0.4, "sit", "miner", "grey"),
-    ("f07_miner", 39.9, -0.6, 42.4, -2.4, "stand", "miner", "russet"),
-    ("f08_miner", 44.7, -0.3, 42.6, -2.4, "sit", "miner", "undyed"),
-    ("f09_old_hewer", 44.9, -4.4, 42.8, -2.8, "sit", "miner", "grey"),
-    ("f10_child", 40.7, -4.6, 42.4, -3, "stand", "child", "woad"),
-    ("f11_oil_warden", 57.8, -8.6, 55, -4, "stand", "gate_watch", "night"),
-    ("f12_mourner", 56.4, 6.0, 58.2, 5.0, "kneel", "townsfolk", "woad"),
-    ("f13_washer", 48.4, 5.6, 50, 9, "stand", "townsfolk", "madder"),
-    ("f14_wheelwright", 71.2, 1.6, 70.4, 8, "stand", "miner", "undyed"),
-    ("f15_ore_dresser", 81.2, 3.4, 82.6, 4.8, "kneel", "miner", "russet"),
-    ("f16_ore_dresser", 85.0, 6.6, 83.4, 5.4, "kneel", "miner", "grey"),
-    ("f17_windlass_hand", 88.8, -7.4, 87.0, -9, "stand", "miner", "undyed"),
-    ("f18_adit_guard", 95.0, -8.8, 93, -2, "stand", "gallowglass", "grey"),
+    # id, u, v, face u, v, look (dunkeel_folk.gd), more keys. They face the camera (+v) or
+    # stand side-on to it: from behind, a figure is only a cone of cloth.
+    ("f01_gate_axe", 9.9, -0.8, 11.4, 5, "gate_axe"),
+    ("f02_bow_watch", 15.2, -3.4, 12.4, 3, "bow_watch"),
+    ("f03_shift_miner", 17.3, -3.0, 13, -0.4, "shift_miner"),
+    ("f04_carter", 22.0, 2.9, 26, 3.6, "meal_carter"),
+    ("f05_sweeper", 25.2, -3.7, 27.4, -1.4, "sweeper"),
+    ("f06_off_shift", 33.4, 3.3, 37, 3.9, "off_shift", {"on_settle": True, "seat_top": 0.505}),
+    ("f07_miner", 44.2, -4.5, 42.4, -2.4, "cold_miner"),
+    ("f08_miner", 45.2, -2.9, 42.4, -2.2, "fire_miner", {"on_settle": True, "seat_top": 0.505}),
+    ("f09_old_hewer", 39.55, -3.3, 42.4, -2.3, "old_hewer", {"on_settle": True, "seat_top": 0.505}),
+    ("f10_child", 39.75, -2.5, 42.4, -2.0, "sitting_child", {"on_settle": True, "seat_top": 0.505, "role": "child"}),
+    ("f11_oil_warden", 57.6, -8.8, 55, -3, "oil_warden"),
+    ("f12_mourner", 56.6, 6.2, 59.0, 6.0, "widow"),
+    ("f13_washer", 49.3, 5.7, 49.5, 9, "washer"),
+    ("f14_wheelwright", 72.6, 4.5, 74.2, 5.2, "wheelwright"),
+    ("f15_ore_breaker", 82.4, 4.2, 83.2, 4.9, "ore_breaker"),
+    ("f16_ore_sorter", 84.3, 3.9, 83.7, 5.2, "ore_sorter"),
+    ("f17_windlass_hand", 89.53, -7.61, 88.57, -7.87, "windlass_hand"),
+    ("f18_adit_guard", 95.4, -8.8, 93, -2, "adit_guard"),
+    ("f19_windlass_mate", 90.13, -9.83, 89.17, -10.09, "windlass_mate"),
+    ("f20_buddler", 87.6, 0.1, 85.6, 0.5, "buddler"),
+    ("f21_tub_pusher", 91.79, 1.47, 90.6, 2.1, "tub_pusher"),
+    ("f22_ore_carrier", 80.4, 2.6, 82.6, 4.0, "ore_carrier"),
+    ("f23_oil_buyer", 61.4, -3.4, 60.0, -3.0, "oil_buyer"),
+    ("f24_water_carrier", 36.8, 4.4, 34.4, 5.6, "water_carrier"),
+    ("f25_tub_boy", 94.2, 3.0, 92, 5.0, "tub_boy", {"role": "child"}),
 ]
+
+SIT = ("off_shift", "fire_miner", "old_hewer", "sitting_child")
+KNEEL = ("widow", "ore_breaker", "ore_sorter")
+
+# Who keeps each open pitch (dunkeel_folk.gd). The strongbox keeps itself.
+KEEPERS = {"mine_reeve": "mine_reeve", "smith": "pick_smith", "chandler": "oil_chandler",
+           "oath_stone": "oath_keeper"}
 
 # Props: kind, u, v, turn, size, radius it blocks (0 = off the floor or flat).
 PROPS = [
     ("fallen_drum", 15.8, 5.7, 0, 1.0, 2.3), ("cresset_post", 6.4, 4.8, 0, 1.0, 0.4), ("barrels", 6.6, -1.6, 0, 1.0, 0.9),
     ("sled", 17.4, 4.6, 70, 1.0, 1.0), ("timber_stack", 21.6, 5.2, 90, 1.0, 0.0),
     ("cart", 25.8, 2.6, 84, 1.0, 1.2), ("ore_heap", 29.4, 5.0, 0, 0.8, 0.0),
-    ("bench", 33.4, 3.1, 180, 1.0, 0.6), ("dry_rack", 31.8, -3.8, 10, 1.0, 0.0),
+    ("bench", 33.4, 3.3, 260, 1.0, 0.9), ("dry_rack", 31.8, -3.8, 10, 1.0, 0.0),
     ("woodpile", 24.8, -5.6, 0, 1.0, 0.0), ("barrels", 16.4, -4.8, 0, 1.0, 0.0),
     ("lamp_post", 19.0, -2.6, 0, 1.0, 0.35), ("lamp_post", 34.8, 3.4, 0, 1.0, 0.35),
     ("anvil", 37.6, -6.4, 20, 1.0, 0.5), ("trough", 40.8, -9.4, 15, 1.0, 0.7),
-    ("tool_rack", 34.7, -5.4, 0, 1.0, 0.0),
-    ("bench", 44.9, 0.3, 200, 1.0, 0.6), ("bench", 45.4, -4.9, 300, 1.0, 0.6),
-    ("crate_stack", 48.4, -11.6, 0, 1.0, 0.0), ("oil_jars", 57.0, -10.2, 0, 1.0, 0.0),
+    ("tool_rack", 33.6, -6.2, 0, 1.0, 0.9),
+    ("bench", 45.2, -2.9, 76, 1.0, 0.9), ("bench", 39.6, -2.9, 282, 1.0, 0.9),
+    ("crate_stack", 48.4, -11.6, 0, 1.0, 0.0), ("oil_jars", 57.0, -10.2, 0, 1.0, 1.0),
     ("oil_jars", 62.4, -6.4, 30, 0.8, 0.0), ("wash_line", 48.6, 8.2, 0, 1.0, 0.0),
     ("tub", 49.4, 6.6, 0, 1.0, 0.6), ("lamp_post", 52.6, 6.6, 0, 1.0, 0.35),
     ("well", 39.2, 5.0, 0, 1.0, 1.1), ("woodpile", 53.6, 8.6, 180, 1.0, 0.0),
@@ -132,8 +147,8 @@ PROPS = [
     ("barrels", 74.4, -5.2, 0, 1.0, 0.0), ("cog_stack", 74.2, 4.8, 0, 1.0, 0.0),
     ("cold_cresset", 81.8, -9.2, 0, 1.0, 0.5), ("buffer_stop", 88.4, 3.5, 60, 1.0, 0.9), ("ore_cart", 90.6, 2.1, 62, 1.0, 1.0),
     ("ore_heap", 92.6, 5.4, 0, 1.3, 2.0), ("ore_heap", 79.0, 7.0, 0, 1.0, 0.0),
-    ("ore_sorting", 83.2, 4.9, 0, 1.0, 0.8), ("dead_ember", 96.4, 0.6, 0, 1.0, 0.0),
-    ("dead_ember", 88.6, 8.4, 40, 0.7, 0.0), ("timber_stack", 96.8, 3.6, 70, 1.0, 0.0),
+    ("ore_sorting", 83.2, 4.9, 0, 1.0, 0.8), ("dead_ember", 96.4, 0.6, 0, 1.0, 1.2),
+    ("dead_ember", 88.6, 8.4, 40, 0.7, 0.8), ("timber_stack", 96.8, 3.6, 70, 1.0, 0.0),
     ("pit_props", 79.6, -8.2, 0, 1.0, 1.0), ("lamp_post", 77.4, 3.4, 0, 1.0, 0.35),
     ("lamp_post", 97.6, -3.2, 0, 1.0, 0.0), ("timber_stack", 3.4, 6.2, 20, 0.8, 0.0),
     ("road_cairn", 14.4, 37.0, 0, 1.0, 0.0), ("lamp_post", 13.4, 31.6, 0, 1.0, 0.0),
@@ -231,12 +246,14 @@ z = {
                 "rescued (story: 'the town grows as you help it'). PROPOSED roles; Story names them, Design sets the boons.",
         "services": [
             dict({"id": i, "service": s, "pos": at(u, v), "face": at(fu, fv), "open": o, "note": n},
-                 **({"unlocked_by": by} if by else {}))
+                 **({"unlocked_by": by} if by else {}),
+                 **({"look": KEEPERS[i]} if i in KEEPERS else {}))
             for i, s, u, v, fu, fv, o, n, by in SERVICES
         ],
         "folk": [
-            {"id": i, "pos": at(u, v), "face": at(fu, fv), "pose": pose, "role": role, "cloak": cloak}
-            for i, u, v, fu, fv, pose, role, cloak in FOLK
+            dict({"id": i, "pos": at(u, v), "face": at(fu, fv), "look": look, "role": look,
+                  "pose": "sit" if look in SIT else "kneel" if look in KNEEL else "stand"}, **(more[0] if more else {}))
+            for i, u, v, fu, fv, look, *more in FOLK
         ],
     },
     "dunkeel": {
@@ -281,13 +298,16 @@ z = {
         ["entrance", *at(12, 40)], ["bridge", *at(11, 24)], ["gate", *at(11, 9)],
         ["gate_yard", *at(12, 2)], ["shutter_lane", *at(26, 0.4)], ["court_west", *at(41, -5.4)],
         ["court", *at(50, -4)], ["court_east", *at(56, 0)], ["wheel_lane", *at(69, 0.6)],
-        ["mine_yard", *at(84, -1)], ["mine_door", *at(93, -8)],
+        ["mine_yard", *at(84, -1)], ["ore_floor", *at(86, 2.6)], ["mine_door", *at(93, -8)],
     ],
 }
 
 # The navmesh keeps clear of everything solid that stands on the floor.
 wx, wy = z["markers"]["waypoint"]
 z["obstacles"] = [[wx, round(wy + 3.4, 2), 0.5]] + [at(u, v) + [r] for _, u, v, _, _, r in PROPS if r > 0]
+
+# The shortest way hugs the gate's right-hand drum, whose top would hide him: off its corner.
+z["keep_off"] = [at(12.9, 7.6) + [0.45]]
 
 with open(OUT, "w") as f:
     json.dump(z, f, indent=1)

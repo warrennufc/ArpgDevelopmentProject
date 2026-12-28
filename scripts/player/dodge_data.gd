@@ -17,6 +17,9 @@ extends Resource
 @export var pass_radius_max: float = 1.0
 ## A press this many seconds before the cooldown ends is kept and fires then.
 @export var cooldown_buffer: float = 0.3
+## How much one dodge tires the hero, 0..1 (PROPOSED). Only seen and heard in the
+## breath, never a rule.
+@export var exertion: float = 0.08
 ## Leap's landing pushes small enemies this close (metres, to their edge)...
 @export var landing_radius: float = 0.0
 ## ...this far away, and breaks off their attack. Bruisers and elites stand firm.

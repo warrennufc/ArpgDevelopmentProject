@@ -30,6 +30,7 @@ var animator := HeroAnimator.new()
 var reactions := HitReactions.new()
 var bridge := AnimationSoundBridge.new()
 var voice := HeroVoice.new()
+var breath := HeroBreath.new()
 var light := HeroLight.new()
 var held := HeldAxe.new()
 var trail := BladeTrail.new()
@@ -40,7 +41,7 @@ var _body: Node3D
 var _clips := PosedClipSource.new()
 var _place := Vector3.ZERO
 var _nose_in_head := Vector3.ZERO
-var _breath: Node3D
+var _breath: BreathEmitter
 
 
 static func library() -> ClipLibrary:
@@ -94,6 +95,7 @@ func _ready() -> void:
 	bridge.source = _clips
 	bridge.skeleton = skeleton
 	bridge.weapon = &"sparth"
+	bridge.mover = _player
 	add_child(bridge)
 	voice.bridge = bridge
 	add_child(voice)
@@ -106,6 +108,7 @@ func _ready() -> void:
 	add_child(trail)
 	held.modification_processed.connect(_follow_blade)
 	_follow_nose()
+	_add_breath_sound()
 	snap()
 
 
@@ -114,6 +117,9 @@ func snap() -> void:
 	reactions.revive()
 	voice.hush()
 	trail.clear()
+	breath.hush()
+	if _breath != null:
+		_breath.cycle.rest()
 	light.snap()
 	_place = _player.global_position
 	animator.reset(_place, _player.rotation.y)
@@ -146,6 +152,7 @@ func _process(delta: float) -> void:
 	_body.visible = not animator.is_hidden()
 	_set_place(at)
 	if _breath != null:
+		_breath.cycle.held = animator.is_hidden() or _player.vitals.is_down()
 		var head := skeleton.global_transform * skeleton.get_bone_global_pose(_head())
 		var forward := head.basis.z.normalized()
 		_breath.global_transform = Transform3D(Basis.looking_at(forward), head * _nose_in_head)
@@ -154,7 +161,16 @@ func _process(delta: float) -> void:
 ## Starts the drawn dodge. The path it returns is what the rules count along.
 func play_dodge(data: DodgeData, direction: Vector3) -> HeroDodge:
 	reactions.cancel_stagger()
-	return animator.play_dodge(data.kind, direction, data.distance)
+	var path := animator.play_dodge(data.kind, direction, data.distance)
+	if path != null:
+		exert(data.exertion)
+	return path
+
+
+## Tires the hero by a share of being fully spent. Shown in the breath only.
+func exert(amount: float) -> void:
+	if _breath != null:
+		_breath.add_exertion(amount)
 
 
 ## Starts the drawn swing. From here it follows the attack's own clock.
@@ -215,10 +231,19 @@ func _head() -> int:
 
 ## Moves the breath from its fixed point at mouth height onto the real head.
 func _follow_nose() -> void:
-	_breath = _player.get_node_or_null(^"BreathEmitter") as Node3D
+	_breath = _player.get_node_or_null(^"BreathEmitter") as BreathEmitter
 	if _breath != null:
 		_breath.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		animator.breath = _breath.cycle
 	_nose_in_head = skeleton.get_bone_global_rest(_head()).affine_inverse() * NOSE
+
+
+func _add_breath_sound() -> void:
+	if _breath == null:
+		return
+	breath.cycle = _breath.cycle
+	breath.mouth = voice
+	add_child(breath)
 
 
 func _on_foot_planted(side: int, at: Vector3) -> void:
@@ -229,7 +254,7 @@ func _on_foot_planted(side: int, at: Vector3) -> void:
 func _on_marker(marker: StringName) -> void:
 	# A stagger's catch-steps and a body's fall bring their own sounds.
 	if marker == &"foot:l" or marker == &"foot:r":
-		bridge.on_foot_planted(1 if marker == &"foot:r" else 0, _place)
+		bridge.on_foot_planted(1 if marker == &"foot:r" else 0, _place, true)
 	elif marker == &"effort":
 		voice.cry(reactions.current_kind())
 	elif marker == &"body:fall":

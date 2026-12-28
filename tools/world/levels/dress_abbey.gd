@@ -8,6 +8,7 @@ extends "res://tools/world/levels/dress_kilfarrow.gd"
 const ABBEY_WORKS := preload("res://tools/world/levels/abbey_works.gd")
 const ABBEY_YARD := preload("res://tools/world/levels/abbey_yard.gd")
 const ABBEY_LIGHT := preload("res://tools/world/levels/abbey_light.gd")
+const ABBEY_FOLK := preload("res://tools/world/levels/abbey_folk.gd")
 ## Floors under a roof once: x0, y0, x1, y1, how whole the paving is.
 const FLOORS := [
 	[93.0, 93.0, 137.0, 107.0, 1.0],
@@ -171,20 +172,9 @@ func build(builder: Object) -> void:
 	_plant_ground(foliage)
 	_plant_ivy(foliage)
 	_float_leaves(foliage)
-	_survivors(b.add(b.zroot, Node3D.new(), "Folk"), abbey["survivors"])
+	# PLACEHOLDER figures: the two the town is waiting for, and those they live with.
+	ABBEY_FOLK.new(b).build(b.add(b.zroot, Node3D.new(), "Folk"))
 	b.call("_build_waypoint_stone", props)
-
-
-func _survivors(holder: Node, people: Array) -> void:
-	## PLACEHOLDER figures: the two the town is waiting for (issue in plan.md).
-	var folk := FOLK.new(b)
-	var cloth := StandardMaterial3D.new()
-	cloth.vertex_color_use_as_albedo = true
-	cloth.roughness = 0.95
-	cloth.metallic_specular = 0.2
-	b.save_res(cloth, "folk_cloth")
-	for p in people:
-		folk.call("_person", holder, p, String(p["cloak"]), String(p["pose"]), cloth, false)
 
 
 func build_atmosphere(builder: Object, holder: Node) -> void:

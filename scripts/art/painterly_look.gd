@@ -77,7 +77,7 @@ const SKIN_PARAMS := {
 	"brush_strength": 0.1,
 	"saturation": 0.5,
 	"value_lift": 1.0,
-	"rim_strength": 0.22,
+	"rim_strength": 0.35,
 	"ground_fill": Color(0.3, 0.28, 0.28),
 	"albedo_lod_bias": 1.0,
 	"normal_lod_bias": 1.5,

@@ -114,6 +114,11 @@ func has_vanished() -> bool:
 	return _teleports and _is_past(_events[&"vanish"], seconds)
 
 
+## True from the moment a leap or a dash comes down at its end.
+func has_landed() -> bool:
+	return _is_past(float(_events.get(&"land", 0.0)), seconds)
+
+
 ## True between vanishing and appearing, when the body should not be drawn.
 func is_hidden() -> bool:
 	return has_vanished() and not _is_past(_events[&"appear"], seconds)

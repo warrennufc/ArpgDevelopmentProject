@@ -114,10 +114,10 @@ PROPS = [
     ("dead_heap", 109.0, 113.8, 10, 0, ONE), ("book_drift", 99.8, 133.8, 0, 0, NONE),
     # --- the warming house, where the last living sisters' fire is kept.
     ("hearth", 80.4, 164.9, 0, 0, [[-1.4, 0, 0.9], [0, 0, 0.9], [1.4, 0, 0.9]]),
-    ("bench", 76.8, 160.0, 60, 0, [[-0.3, -0.5, 0.45], [0.3, 0.5, 0.45]]), ("bench", 84.8, 161.6, -30, 0, [[-0.4, 0.3, 0.45], [0.4, -0.3, 0.45]]),
-    ("pallets", 76.2, 152.8, 90, 0, [[0, -1, 0.8], [0, 0.4, 0.8]]), ("casks", 74.4, 164.4, 0, 0, ONE),
-    ("sacks", 88.4, 148.8, 0, 0, SMALL), ("wash_line", 77.6, 150.4, -45, 5.0, NONE), ("crates", 91.4, 152.4, 20, 0, ONE),
-    ("turf_rick", 85.8, 147.6, 0, 0, ONE), ("book_drift", 78.2, 156.4, 0, 0, NONE),
+    ("bench", 74.0, 154.2, 90, 0, [[0, -0.5, 0.45], [0, 0.5, 0.45]]), ("bench", 84.8, 161.6, -30, 0, [[-0.4, 0.3, 0.45], [0.4, -0.3, 0.45]]),
+    ("pallets", 75.4, 158.4, 90, 0, [[0, -1, 0.8], [0, 0.4, 0.8]]), ("casks", 74.4, 164.4, 0, 0, ONE),
+    ("sacks", 88.4, 148.8, 0, 0, SMALL), ("wash_line", 76.6, 149.8, 45, 5.0, NONE), ("crates", 91.4, 152.4, 20, 0, ONE),
+    ("turf_rick", 85.8, 147.6, 0, 0, [[-0.9, 0, 0.8], [0, 0, 0.8], [0.9, 0, 0.8]]), ("book_drift", 78.2, 156.4, 0, 0, NONE),
     # --- the physic garden.
     ("herb_beds", 113.6, 181.2, 0, 0, [[-1.2, 0, 1.0], [0, 0, 1.0], [1.2, 0, 1.0]]),
     ("herb_beds", 121.2, 172.4, 0, 0, [[-1.2, 0, 1.0], [0, 0, 1.0], [1.2, 0, 1.0]]),
@@ -138,6 +138,8 @@ PROPS = [
     ("beacon_wreck", 106.8, 240.0, 20, 0, [[-0.8, 0, 0.9], [0.8, 0, 0.9]]),
     ("table_tomb", 84.5, 221.3, 30, 0, LONG), ("table_tomb", 108.8, 219.2, -20, 0, LONG),
     ("lantern_post", 66.6, 259.0, 180, 0, SMALL), ("cart_on_side", 57.4, 256.6, 80, 0, NONE),
+    # --- added since: at the end, so that no older piece changes its number.
+    ("candle_stand", 74.6, 160.9, 0, 0, SMALL), ("dip_vat", 125.0, 184.75, 0, 0, [[0, 0, 0.5]]),
 ]
 
 # Leaning grave markers: rows across the graveyard, [x, y, yaw]; those in the
@@ -169,10 +171,10 @@ GRAVE_LIGHTS = [
 # there is paving. Every fight and the whole way through stands on it (#214).
 WORN = [
     # Alms lane and court, with the almonry and the queue on it, to the lych gate.
-    [[160, 15, 1.4], [160, 23, 2.4, 1.08], [157, 34, 4.2, 1.2], [150, 42.5, 4.6, 1.2], [143, 49, 3.4], [134, 56, 3.0, 1.8]],
+    [[160, 15, 1.4, 1.1], [160, 23, 2.4, 1.2], [157, 34, 4.2, 1.2], [150, 42.5, 4.6, 1.2], [143, 49, 3.4], [134, 56, 3.0, 1.8]],
     [[157, 36, 4.0], [162.5, 41.5, 3.4]],
     # Through the graves to the church door.
-    [[134, 56, 3.0, 1.8], [125.5, 61, 3.4], [115, 69, 4.4, 1.2], [103.5, 71.5, 4.6], [97, 77, 4.0], [95.4, 86, 3.4], [95, 93, 3.0, 2.9], [95, 97, 3.4, 2.6]],
+    [[134, 56, 3.0, 1.8], [125.5, 61, 3.4, 1.25], [115, 69, 4.4, 1.2], [103.5, 71.5, 4.6], [97, 77, 4.0], [95.4, 86, 3.4], [95, 93, 3.0, 2.9], [95, 97, 3.4, 2.6]],
     [[121, 67, 3.0], [114, 74, 3.2, 1.3], [104, 77, 3.4], [97, 80, 3.0]],
     [[103.5, 71.5, 4.0], [90.5, 65.5, 3.6]],
     # Nave, transept and all four walks of the cloister.
@@ -185,7 +187,7 @@ WORN = [
     [[95, 166.4, 2.0, 1.25], [101, 171, 2.8, 1.1], [109.5, 176.5, 4.0], [121.5, 178, 4.4, 1.15], [135, 180, 4.0, 1.15], [143, 184.5, 3.4, 1.25],
      [151, 187, 4.0, 1.15], [150.6, 191, 3.2, 1.5], [151.7, 195, 2.8, 1.2], [151.2, 204, 3.2, 1.35], [150.6, 210, 3.6, 1.2], [143.5, 221, 3.0, 1.2], [136, 225, 2.8, 1.4], [126.4, 227.4, 1.6, 1.2]],
     # The round tower's garth, trodden by those who kneel to her, and the way out.
-    [[126.4, 227.4, 1.6], [119, 229, 3.2], [109, 231, 5.6], [98, 232, 8.0], [88, 234, 6.0], [79, 239, 3.8, 1.2], [72, 244, 3.4, 1.35],
+    [[126.4, 227.4, 1.6], [119, 229, 3.2], [109, 231, 5.6], [98, 232, 8.0, 1.2], [88, 234, 6.0, 1.1], [79, 239, 3.8, 1.2], [72, 244, 3.4, 1.35],
      [63.4, 252, 3.8, 1.3], [61, 260, 2.0, 1.6], [60.6, 273, 2.2, 1.9]],
 ]
 
@@ -330,7 +332,7 @@ z = {
     "abbey": {
         "_doc": "Dresser data (dress_abbey.gd), written and explained in layouts/act3_thorn_abbey.py. walls: id, line, height, "
                 "style, cuts. arcades: [x0, y0, x1, y1, broken bay]. piers: [x, y, height, arch]. props: [kind, x, y, yaw, size]. "
-                "stones: [x, y, yaw]. briar: [x, y, dx, dy, reach, height, blooms]. survivors: people to rescue.",
+                "stones: [x, y, yaw]. briar: [x, y, dx, dy, reach, height, blooms]. survivors: people to rescue (role survivor) and the sisters who stay; look: abbey_folk.gd.",
         "walls": [{"id": i, "line": [a, b, c, d], "height": h, "style": s, "cuts": q} for i, a, b, c, d, h, s, q in WALLS],
         "arcades": ARCADES,
         "piers": PIERS,
@@ -341,8 +343,13 @@ z = {
         "worn": WORN,
         "tower": TOWER,
         "survivors": [
-            {"id": "fire_keeper", "pos": [78.4, 161.6], "face": [80.4, 164.8], "pose": "kneel", "role": "survivor", "cloak": "russet"},
-            {"id": "chandler", "pos": [125.8, 185.4], "face": [122, 180], "pose": "sit", "role": "survivor", "cloak": "undyed"},
+            {"id": "fire_keeper", "pos": [79.1, 163.0], "face": [80.4, 164.3], "pose": "kneel", "role": "survivor", "look": "fire_keeper"},
+            {"id": "chandler", "pos": [125.45, 185.35], "face": [125.0, 184.75], "pose": "stand", "role": "survivor", "look": "chandler"},
+            # The last living sisters, who stay by the fire (PROPOSED for Story).
+            {"id": "sick_sister", "pos": [75.95, 157.55], "face": [75.95, 155], "pose": "lie", "role": "sister", "look": "sick_sister"},
+            {"id": "infirmarian", "pos": [76.4, 159.75], "face": [75.95, 158.95], "pose": "kneel", "role": "sister", "look": "infirmarian"},
+            {"id": "old_sister", "pos": [84.7, 161.55], "face": [84.0, 160.0], "pose": "sit", "role": "sister", "look": "old_sister",
+             "on_settle": True, "seat_top": 0.485},
         ],
     },
     "lights": [
@@ -391,8 +398,10 @@ z["obstacles"] = (
     + wall_holes()
     # The barred gate behind him: a path up to its face would leave him walking on the spot.
     + [[x, 13.4, 1.0] for x in (157.5, 159, 160, 161, 162.5)]
-    # Round two door jambs (church, cloister) with room to spare: he is lost against them.
-    + [[96.5, 94.2, 0.8], [127.9, 109.5, 1.2]]
+    # The postern's two piers: paths ran on inside the stone.
+    + [[61 + s * 2.35, y, 0.75] for s in (-1, 1) for y in (261.2, 262, 262.8)]
+    # Round three jambs (lych gate, church, cloister) with room to spare: he is lost against them.
+    + [[134.84, 54.62, 0.4], [96.5, 94.2, 0.8], [127.9, 109.5, 1.2]]
 )
 
 with open(OUT, "w") as f:

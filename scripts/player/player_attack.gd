@@ -77,6 +77,7 @@ func clip_seconds(seconds: float, clip: ClipLibrary.Clip) -> float:
 func _on_started(aim: Vector3) -> void:
 	swing_aim = aim
 	_player.model.play_swing(CLIP)
+	_player.model.exert(data.exertion)
 
 
 func _on_contact(aim: Vector3) -> void:

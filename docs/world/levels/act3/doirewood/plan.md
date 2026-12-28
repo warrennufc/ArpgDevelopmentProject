@@ -191,6 +191,7 @@ A body the size of the hero now walks the whole route in the zone's test, as cli
 - **Stuck on the route.** The shortest way ran into the thorn in the thicket (54, 61), and behind that into a crossing's rail (130, 47). Landmarks the hero can touch now leave a hole in the navmesh (`block`), and a crossing has a rail only beside water.
 - **Walking into the pools.** At 78 of 909 places tried on the shore he could step through the rim and down into black water. Now at none. The rims are built in short pieces and close exactly at the crossings.
 - **Ghost logs.** He walked through the fallen oaks in the elk's arena. Their trunks and root plates are solid now, and the group moved by 0.7 m so that it closes off no corner. *For Design:* the Bog Elk is meant to charge through these logs, so it will need logs that break.
+- **The south-east crossing (2026-12-28).** At its two ends, (165, 51) and (158, 44), the shortest way cut the corner of the pool's edge so close that he stopped dead. Two small holes in the navmesh (`keep_off`) lead him round. The real player now completes all 16 walks tried over the bog, both ways, and the zone's test covers the whole floor.
 - **Crossings.** The boards were built inside out, so the sky never lit their tops and they looked brown and flat. They are the weathered split oak of concept view 03 again.
 
 ### A paler road was tried and dropped (for #214)

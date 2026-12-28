@@ -19,7 +19,7 @@ const TAR := Color(0.07, 0.06, 0.055, 0.0)
 const IRON := Color(0.1, 0.095, 0.1, 0.0)
 const RUST := Color(0.2, 0.11, 0.07, 0.0)
 const DARK := Color(0.012, 0.012, 0.016, 0.1)
-const ICE := Color(0.5, 0.62, 0.74, 0.1)
+const ICE := Color(0.5, 0.62, 0.74, 0.15)
 const SNOW := Color(0.74, 0.79, 0.88, 0.1)
 const DEAD_EMBER := Color(0.085, 0.07, 0.09, 0.1)
 const PANE := Color(1.0, 0.42, 0.1, 0.0)
@@ -104,6 +104,33 @@ func finish(holder: Node, id: String, shape: Shape3D = null, shape_xf := Transfo
 		mesh.surface_set_material(1, d.call("pane_mat"))
 	b.save_res(mesh, "mesh_%s" % id.to_lower())
 	return b.call("_prop_body", holder, id, mesh, xf, shape, shape_xf)
+
+
+## A rope of ice hanging from `top`: a rounded shoulder, swellings where it ran and froze
+## again, and a point.
+func ice_rope(top: Vector3, r: float, tall: float, col: Color) -> void:
+	var rows := [Vector2(0.0, 0.1), Vector2(0.012, 0.7), Vector2(0.035, 1.0)]
+	for t: float in [0.2, 0.4, 0.6, 0.8]:
+		rows.append(
+			Vector2(t + rng.randf_range(-0.05, 0.05), (1.1 - t) * rng.randf_range(0.8, 1.15))
+		)
+	rows.append(Vector2(1.0, 0.02))
+	var sway := Vector3(rng.randf_range(-0.12, 0.12), 0, rng.randf_range(-0.06, 0.06))
+	for i in range(rows.size() - 1):
+		var a := top + Vector3(0, -rows[i].x * tall, 0) + sway * sin(rows[i].x * 5.0)
+		var c := top + Vector3(0, -rows[i + 1].x * tall, 0) + sway * sin(rows[i + 1].x * 5.0)
+		for k in range(7):
+			var o0 := Vector3(cos(TAU * k / 7.0), 0, sin(TAU * k / 7.0)) * r
+			var o1 := Vector3(cos(TAU * (k + 1) / 7.0), 0, sin(TAU * (k + 1) / 7.0)) * r
+			KIT.quad(
+				st,
+				a + o0 * rows[i].y,
+				a + o1 * rows[i].y,
+				c + o1 * rows[i + 1].y,
+				c + o0 * rows[i + 1].y,
+				col,
+				o0 + o1 + (Vector3.UP * r * 2.0 if i < 2 else Vector3.ZERO)
+			)
 
 
 static func box_shape(size: Vector3) -> BoxShape3D:

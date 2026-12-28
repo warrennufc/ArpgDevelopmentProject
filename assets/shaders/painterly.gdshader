@@ -43,7 +43,12 @@ uniform vec3 ground_fill : source_color = vec3(0.36, 0.28, 0.22);
 uniform float fill_strength = 0.32;
 uniform float top_light = 0.12;
 uniform vec3 rim_color : source_color = vec3(0.62, 0.78, 1.0);
-uniform float rim_strength = 0.4;
+uniform float rim_strength = 0.6;
+// How much of the surface's own colour the rim takes, close up. It used to be plain near-white with a hard
+// inner side, and any surface seen at a slant turned into a white band (a leaning back, a thigh in the Leap).
+uniform float rim_tint = 0.7;
+// The same from far away, where the rim is a pixel wide and has to part dark cloth from dark ground.
+uniform float rim_tint_far = 0.35;
 
 #include "res://assets/shaders/hero_light.gdshaderinc"
 
@@ -51,6 +56,7 @@ varying float v_metal;
 varying float v_rough;
 varying vec3 v_world;
 varying float v_brush;
+varying float v_far; // 0 close up, 1 where a pixel covers 8 mm or more (the game camera)
 
 float hash(vec3 p) {
 	p = fract(p * 0.3183099 + 0.1);
@@ -89,6 +95,7 @@ void fragment() {
 	float fine = smoothstep(1.5, 4.0, 1.0 / (brush_scale * 2.3 * px));
 	v_brush = noise(bp * vec3(1.0, 2.6, 1.0)) * 0.65 + (noise(bp * 2.3) - 0.5) * 0.35 * fine
 		+ 0.175 - 0.5;
+	v_far = smoothstep(0.002, 0.008, length(vec2(dFdx(VERTEX.x), dFdy(VERTEX.x))));
 	vec3 glow = texture(emission_tex, UV).rgb * emission_color;
 	// a glowing thing makes its own light: warm key and fill on top would bleach the ember's orange
 	float glow_mask = min(emission_energy, 1.0) * clamp(max(glow.r, max(glow.g, glow.b)), 0.0, 1.0);
@@ -135,8 +142,13 @@ void light() {
 	float spec = smoothstep(0.35, 0.8, pow(max(dot(NORMAL, h), 0.0), spec_pow)) * ATTENUATION * 0.6;
 	SPECULAR_LIGHT += mix(vec3(0.04), ALBEDO * 2.5, v_metal) * spec * LIGHT_COLOR
 		* mix(0.2, 1.1, v_metal) * (1.0 - v_rough * 0.7);
-	// broad soft rim on the edge facing the light
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
+	// soft rim on the edge facing the light: full only at the very edge, so a slanted flat gets a faint
+	// lift and not a band with hard sides. In a tight fold (an armpit) the smoothed normals point away from
+	// the eye: that is no edge, and lit as one it glowed
+	float to_eye = dot(NORMAL, VIEW);
+	float rim = pow(1.0 - clamp(to_eye, 0.0, 1.0), 2.5) * smoothstep(-0.12, 0.03, to_eye);
 	float facing = smoothstep(-0.3, 0.4, ndl);
-	DIFFUSE_LIGHT += rim_color * smoothstep(0.25, 0.5, rim) * facing * rim_strength * ATTENUATION * LIGHT_COLOR;
+	vec3 own = min(ALBEDO / mix(1.0, 0.62, v_metal) * 2.0, vec3(1.0)); // metal's own colour, not its dark body
+	vec3 rim_light = rim_color * mix(vec3(1.0), own, mix(rim_tint, rim_tint_far, v_far));
+	DIFFUSE_LIGHT += rim_light * smoothstep(0.25, mix(1.0, 0.75, v_far), rim) * facing * rim_strength * ATTENUATION * LIGHT_COLOR;
 }

@@ -37,7 +37,7 @@ The act's town: pilgrims camped in the court of a ruined hospital inside the rat
 4. **The west side.** The alms chest (stash) and straw beds under a pentice against the rath wall; the smith's forge in the lee of the fallen drum.
 5. **The chapel and the infirmary.** Along the north side: the chapel gable with its great window still glazed, the star-reader (skill reset) at a table on its steps, and the 30 m infirmary with lit windows and a roof patched with sailcloth.
 6. **The burial garth and physic beds.** South of the court: grave slabs, two fresh mounds, a ringed cross, herb beds gone to weed.
-7. **The kitchen yard.** A cold bread oven and cauldron, the unlit beacon pile, the camp's outer tents in the footings of an older ward.
+7. **The kitchen yard.** A cold bread oven and cauldron under a slate lean-to, set back from the way through with its low side to the north, so that its roof hides nobody who walks past; the unlit beacon pile, the camp's outer tents in the footings of an older ward.
 8. **The Dusk Gate** (3.4 m). A barricaded arch with two watch lanterns and cold star-glass light beyond.
 
 ## People and camp
@@ -61,7 +61,7 @@ Last blue dusk with thin fog (climate `ruined_city`). Every lamp names its sourc
 
 ## Camera rule
 
-The camera looks north-west, so the chapel, the infirmary, the gate drum and the rath wall stand on the north and west sides, and the south and east sides hold only tents, footings and capped walls. `test_nothing_hides_the_people` casts rays from every service, the waypoint and both ends of the road toward the camera.
+The camera looks north-west, so the chapel, the infirmary, the gate drum and the rath wall stand on the north and west sides, and the south and east sides hold only tents, footings and capped walls. `test_nothing_hides_the_people` casts rays from every service, the waypoint and both ends of the road toward the camera, and `test_nothing_hides_the_hero_on_the_way_through` does the same every half metre of the way through and of the walk to each keeper (at most 1.5 m out of sight).
 
 ## Performance
 

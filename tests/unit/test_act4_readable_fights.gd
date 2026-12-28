@@ -22,7 +22,7 @@ func test_mobs_stand_out_in_every_fight() -> void:
 func test_the_hero_stands_out_in_every_fight() -> void:
 	for id: String in ZONES:
 		var zone: Node3D = (load(SCENE % id) as PackedScene).instantiate()
-		var problems := MobContrastReport.hero_problems(HERO % id, zone)
+		var problems := MobContrastReport.hero_problems(HERO % id, zone, true)
 		assert_true(problems.is_empty(), "%s: %s" % [id, "; ".join(problems)])
 		zone.free()
 

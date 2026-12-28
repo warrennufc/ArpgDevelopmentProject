@@ -3,14 +3,14 @@ extends "res://tools/world/levels/dress_coast.gd"
 ## same storm-dusk coast as the Drowned Strand (its sea, rain, mist, sky and
 ## flame), but up on the headland: rough winter turf, a wet trodden lane, cabins
 ## (ballywrack_buildings.gd), the town's clutter (ballywrack_yard.gd), its fires
-## (ballywrack_light.gd) and stand-in people (hospice_folk.gd, shared). Concept
+## (ballywrack_light.gd) and stand-in people (ballywrack_folk.gd). Concept
 ## pack: docs/art/inspiration/2026-12-20-ballywrack. Original work.
 
 const YARD := preload("res://tools/world/levels/ballywrack_yard.gd")
 const LIGHT := preload("res://tools/world/levels/ballywrack_light.gd")
 const WAYSTONE := preload("res://tools/world/levels/coast_waystone.gd")
 const ROCK_WORKS := preload("res://tools/world/levels/ballywrack_rock.gd")
-const FOLK := preload("res://tools/world/levels/hospice_folk.gd")
+const FOLK := preload("res://tools/world/levels/ballywrack_folk.gd")
 const KIT := preload("res://tools/world/levels/city_kit.gd")
 const TURF_BLADE := preload("res://assets/shaders/world/turf_blade.gdshader")
 const CLACHAN := preload("res://assets/shaders/world/clachan.gdshader")

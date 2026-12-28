@@ -51,7 +51,7 @@ The first build (PR 142) had one main road and four dead ends, the deepest 103 m
 
 ### Density (M: Act 2 denser, more trees, tall grass)
 
-- 689 trees, 272 of them within 12 m of the walk: about 50 per 100 m of route. 30 stand on the floor itself with a trunk to walk round (`standing_trees` in the layout); 12 of those make the birch grove.
+- 380 trees, 236 of them within 12 m of the walk: about 43 per 100 m of route. 30 stand on the floor itself with a trunk to walk round (`standing_trees` in the layout); 12 of those make the birch grove.
 - 16 beds of chest-high purple moor grass (`tall_grass`, slow ground, #141), knee-high tussocks along every verge, shin-high grass on the fighting floor so a mob is never hidden by it.
 - Trees stand on the far side and the flanks of the route: the builder drops any tree whose crown would cover walkable floor from the camera. Measured with Doirewood's cover tool (`foliage_cover.gd`, PR 144) at 50 points along the route: worst 14 % of the fight ellipse, 18 % of the bottom third and 16 % of the frame; medians 1 %, 3 % and 4 %. The PROPOSED limits there are 15, 50 and 35 %.
 
@@ -103,15 +103,33 @@ He is also measured every 10 m between the fights, with his own light held out: 
 
 ## Performance
 
-Measured with `zone_load.gd`, shadows included ([draw_load.json](draw_load.json), held by the zone test): the heaviest view went from 5.58 to 1.12 million triangles, against a limit of 1.4 million (PROPOSED).
+Measured with `zone_load.gd`, shadows included ([draw_load.json](draw_load.json), held by the zone test): the heaviest view is the moraine neck at 1.16 million triangles and 250 draw calls, against limits of 1.4 million and 1,100 (PROPOSED). The pictures below are from the pass that brought it down from 5.58 million; the look pass after it kept it there.
 
-![Before and after: turf cutting, booley green, birch grove, toll gate](load_before_after.jpg)
+![Before and after the drawing-load pass: turf cutting, booley green, birch grove, toll gate](load_before_after.jpg)
 
 Terrain in 40 m chunks; foliage and trees as one MultiMesh per kind, in 8 m patches for grass and other heavy plants, so the camera culls what it cannot see; tree crowns cast no shadows (trunks and limbs do); props are a few hundred triangles to a few thousand (the beacon tower is the largest: several hundred stone blocks in one mesh); one shadowed light per area. fps cannot be measured in the cloud renderer (lavapipe); a profiling pass on the minimum-spec PC is still needed (see gaps).
 
 ## The ground holds the hero (2026-12-27)
 
 The rim of the col's bog pool stood at sea level, metres under the hero's feet, so he could walk into it at 62 of the spots tried (#262). The wall now stands on the shore itself. The zone test now walks a body the size of the hero to the exit and back, to every pack, and out at every half metre of the rim (`ZoneRoute.faults_underfoot`).
+
+## The look: granite, turf and weather (2026-12-28)
+
+The route, the packs and the walk mask are unchanged. `dress_slieve.gd` (on top of `dress_mountain.gd`, which Barrowdeep, Dunkeel and the Ember Mines share and which draws them as before) and `slieve_kit.gd` build the pieces; four shaders in `assets/shaders/world/` draw the surfaces. All of it is made in code.
+
+| What | From the references | How |
+| --- | --- | --- |
+| Rock faces | Mournes granite: big blocks split along joints, a few open cracks, seeps, lichen, snow only on the level tops | `moor_ground.gdshader`, worked out in three dimensions so a cliff never smears |
+| Tors and boulders | Rounded, stacked granite blocks standing out of the steep ground, snow laid from above | `slieve_kit.gd` `crag`, `boulder`; `moor_rock.gdshader` |
+| Ground | Matted dead grass, moss, bare peat, a gritty road with iced puddles in the ruts, snow lying in patches with a melted edge | `moor_ground.gdshader`; the mesh carries colour, wet, snow and tread |
+| Trees | Wind-bent birches with black-scarred bark and fine hanging twigs, rowans, open-crowned Scots pines | `broadleaf`, `pine`; `birch_bark`, `pine_spray` shaders |
+| Booley hut | The concept's shaggy thatch, roped down over a drystone wall | `_hut_mesh`, `thatch` |
+| Toll wall | Drystone in level courses that step up the slope under a cope set on edge | `_toll_courses`, `_toll_post` |
+| Peat hags | Undercut black faces, slumped feet, a torn turf crown | `hag` |
+
+High on the mountain the trodden line, and the ground a pack has paced on, is grey with rime. That is how the hero stays easy to find there now that the snow no longer covers the path: his lowest step is 9.1 L* (the limit is 8; three spots fell under it before the rime).
+
+![Before and after: goat path, way down, booley green, birch grove, toll gate](look_before_after.jpg)
 
 ## Shared systems still missing (PLACEHOLDER)
 
@@ -123,6 +141,6 @@ The rim of the col's bog pool stood at sea level, metres under the hero's feet, 
 - Mobs are capsule stand-ins and the hero is the placeholder capsule; the waypoint stone is the shared PLACEHOLDER (#125).
 - Tall grass does not slow anyone yet (#141, Gameplay).
 - 60 fps at 1080p on the minimum-spec PC is not measured (#141). The grass is the part to watch: about 40,000 tufts in the zone, culled per 40 m chunk.
-- Boulders are faceted with clean snow caps, and the toll wall steps down the slope in stacks; both read simpler than the concept packs.
-- The booley hut keeps its sod roof; the concept's is shaggy thatch. Ravens do not move.
+- Ravens do not move. The grass strokes on the open greens still read a little like brush marks close up.
+- There is no far view: the fixed camera never shows the valley, the Gap or the sky that the concept packs are built on.
 - Trees do not fade when the hero walks behind them: the camera-side cutaway from PR 144 is not in this branch.
