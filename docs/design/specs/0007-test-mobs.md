@@ -1,6 +1,6 @@
 # Spec 0007: Test mobs (training dummy and melee chaser)
 
-Issue: #6 · Owner: Gameplay (rules), Animation and Art (body and motion), Audio (sound), QA (tests) · Status: PROPOSED by Design, except what M decided, marked **M**. Both mobs already stand in the main scene; this spec sets their real numbers and the rules the chaser needs. It builds on spec 0006 (the dodge, PR #219) and the wind-up rule that PR adds to spec 0002, so #219 merges first.
+Issue: #6 · Owner: Gameplay (rules), Animation and Art (body and motion), Audio (sound), QA (tests) · Status: PROPOSED by Design, except what M decided, marked **M**. Both mobs already stand in the main scene; this spec sets their real numbers and the rules the chaser needs. It builds on spec 0006 (the dodge) and the wind-up rule in spec 0002.
 
 **Decided by M:** the chaser warns with a wind-up of at least 0.4 s and a red ground marker, and its wind-up has its own sound; the dummy wobbles with a dry wood and straw thud; Sluagh bleed black ichor, never red (2026-12-18). Zones have a fixed level, so mobs never scale to the hero. Standing still must be punished (2026-12-26).
 
@@ -10,11 +10,11 @@ The chaser is the ordinary enemy that every other enemy is measured against. One
 
 **References and the qualities matched.** (1) M's rules above. (2) Spec 0003: what you see is what hits; a dodge pressed when the warning starts is always in time. (3) Doc 04 of the fundamentals: skill beats stats. (4) Genre principle: in the best isometric ARPGs a basic mob is simple alone, and the danger comes from how several of them arrive and surround you.
 
-## What is wrong today
+## What was wrong before
 
-Measured in the running game (`main` at c60b833, 27 Dec 2026, real player scene, 60 Hz) with nobody able to die, and with PR #222's dodge fixes added. A scripted hero with the axe plays four ways: **stands** and swings; an **average player**, who sees 7 wind-ups in 10 and reacts after 0.35 s; a **sharp player**, who sees all and reacts after 0.25 s. The two players step out of a swing they have seen, and swing when it is safe. Scripts: project files, `design/chaser_probe/`.
+This is the chaser before this spec was built. Measured in the running game (`main` at c60b833, 27 Dec 2026, real player scene, 60 Hz) with nobody able to die, and with PR #222's dodge fixes added. A scripted hero with the axe plays four ways: **stands** and swings; an **average player**, who sees 7 wind-ups in 10 and reacts after 0.35 s; a **sharp player**, who sees all and reacts after 0.25 s. The two players step out of a swing they have seen, and swing when it is safe. Scripts: project files, `design/chaser_probe/`.
 
-| # | Today | Why it matters | Rule |
+| # | Before | Why it matters | Rule |
 | --- | --- | --- | --- |
 | 1 | A sharp player who only walks takes **0 blows a minute** from three chasers and 2 from seven | One step always beats the swing, so the dodge has no job | 3 |
 | 2 | Of seven chasers sent from one side, **2 or 3 never strike once** in 20 s. They push against the backs of the others | Harder packs, which M approved, are only half there | 5 |
@@ -26,11 +26,11 @@ Measured in the running game (`main` at c60b833, 27 Dec 2026, real player scene,
 
 1. **States.** Idle, chase, wind-up, recover, flinch, dead, as built in `ChaserBrain`.
 2. **Chase.** It walks straight at the hero. When their middles are 1.6 m apart or less it stops, faces him, and starts its wind-up as soon as rules 4 and 6 allow.
-3. **The place is locked, and it is where the blow lands.** On the wind-up's first tick it picks a circle of radius **1.0 m**, its centre **1.4 m** from its own middle, straight toward the hero. The circle never moves after that, and the chaser doesn't walk. Its body turns to face the circle at a constant speed and is done within 0.15 s. On the contact tick, a hero whose middle is inside the circle is hit; anywhere else he is not. A blow never lands through a wall.
-4. **Hits on it.** In the wind-up, a hit rocks it and flashes, but doesn't stop or push it. Only Stagger, Stun, Freeze, death or a Warrior's Leap landing (spec 0006 rule 7) breaks a wind-up: the marker and the sound stop on that tick and no blow lands. Outside a wind-up, a hit makes it flinch for 0.25 s and the weapon's knockback moves it. After a flinch it may walk at once, but **the next wind-up never starts sooner than 1.0 s after its last blow**. Today a hit cuts that wait short, so hitting a chaser makes it attack faster.
-5. **Walk round, don't queue.** This holds only while it is farther than 1.6 m from the hero. When a living mob stands in its way (edges less than 0.3 m apart, within 70° of its path), it walks round the hero at the distance it has, facing him, until its path is free. It goes to the side with less in the way; on a tie, left. If it has moved less than 0.6 m in 1.0 s, it tries the other way round.
-6. **One after another.** Two chasers never begin a wind-up at the same hero within **0.15 s** of each other. When several are ready, the one that has waited longest goes first. So at most two blows land in any 0.25 s, and ten chasers is the most that can keep one hero busy. Heavy attacks (bruisers, bosses) neither wait nor make others wait.
-7. **Waking up and giving up.** It wakes when the hero is within 12 m with no wall between them, or when it takes damage from any distance. A chaser that wakes this way calls once: every idle chaser within 6 m of it joins 0.2 s later, walls or not. One woken by a call doesn't call. While the hero is within 20 m it never forgets him, also after a flinch. Farther than 20 m for 3 s, it stops where it is. It doesn't heal.
+3. **The place is locked, and it is where the blow lands.** On the wind-up's first tick it picks a circle of radius **1.0 m**, its centre **1.4 m** from its own middle, straight toward the hero. The circle never moves after that, and the chaser doesn't walk. Its body turns to face the circle at a constant speed and is done within 0.15 s. On the contact tick, a hero whose middle is inside the circle is hit; anywhere else he is not. A blow never lands through a wall. The drawn circle lies over the ground, slopes and steps included, so its whole line shows. Height doesn't count: a hero on a low ledge inside the circle is hit, as the hero's own swing hits a mob there. A ledge that stopped blows would become the best place to fight from. So zones have no walkable ledge higher than **0.25 m** where mobs fight: that is what a mob can climb, and as high as the drawn line follows. Of 56,000 circles tried in 14 zones, 6 had one, all in Doirewood (both rules PROPOSED).
+4. **Hits on it.** In the wind-up, a hit rocks it and flashes, but doesn't stop or push it. Only Stagger, Stun, Freeze, death or a Warrior's Leap landing (spec 0006 rule 7) breaks a wind-up: the marker and the sound stop on that tick and no blow lands. Outside a wind-up, a hit makes it flinch for 0.25 s and the weapon's knockback moves it. After a flinch it may walk at once, but **the next wind-up never starts sooner than 1.0 s after its last blow**. Before, a hit cut that wait short, so hitting a chaser made it attack faster.
+5. **Walk round, don't queue.** This holds only while it is farther than 1.6 m from the hero. When a living mob stands in its way (edges less than 0.3 m apart, within 70° of its path), it walks round the hero at the distance it has, facing him, until its path is free. It goes to the side with less in the way; on a tie, left. If it has moved less than 0.6 m in 1.0 s, it tries the other way round. It forgets its side only once its path has been free for 0.5 s, and it changes direction by at most 600° a second, so it never dithers. Eight chasers fit around a hero who stands still; a ninth waits outside.
+6. **One after another.** Two chasers never begin a wind-up at the same hero within **0.15 s** of each other. When several are ready, the one that has waited longest goes first. So at most two blows land in any 0.25 s, and with blows 1.6 s apart no more than ten chasers can take turns. Heavy attacks (bruisers, bosses) neither wait nor make others wait.
+7. **Waking up and giving up.** It wakes when the hero is within 12 m with no wall between them, or when it takes damage from any distance. A chaser that wakes this way calls once: every idle chaser within 6 m of it joins 0.2 s later, walls or not. It also calls when the hit that wakes it kills it (PROPOSED, not built yet), or a strong hero could pick a pack off one by one from afar while the rest look on. One woken by a call doesn't call. While the hero is within 20 m it never forgets him, also after a flinch. Farther than 20 m for 3 s, it stops where it is. It doesn't heal.
 8. **When the hero dies,** a wind-up in progress ends with no blow, and every chaser goes idle and has to notice him again.
 9. **When it dies,** it stops blocking and being a target on the killing tick, and a wind-up in progress ends with no blow. The body stays 1.5 s after it has come to rest. Which death it plays (normal or overkill, by damage type) is in spec 0008.
 10. **Respawn (test floor).** A spawner waits until its spot is clear of every body.
@@ -43,7 +43,7 @@ It never moves, never dies (damage stops at 1 life), and is not pushed. Every hi
 
 Life and damage come from `data/balance/fundamentals.json` (mob level 1 on the test floor); nothing else may hold a copy of those two. The rest goes in one resource, `data/enemies/chaser.tres`.
 
-| Value | Today | New | Why |
+| Value | Before | New | Why |
 | --- | --- | --- | --- |
 | Life, level 1 | 40 | **80** | 3.8 to 4.5 s of basic attacks to kill, for every class (spec 0002) |
 | Damage, level 1 | 8 | **10** | 10% of a level 1 hero's life |
@@ -55,37 +55,39 @@ Life and damage come from `data/balance/fundamentals.json` (mob level 1 on the t
 | Body radius | 0.4 m | same | |
 | Notice / call / forget | 12 m / none / unclear | **12 m / 6 m / 20 m for 3 s** | Rule 7 |
 | Time between two wind-ups | none | **0.15 s**, 9 / 18 ticks | Rule 6 |
+| Keeps to a side / bends its path | none | **0.5 s** / **600° a second** | Rule 5 |
 | Dummy life, reset, meter | 1,000, 4 s, 5 s | same | |
 
 Ticks are given at 60 / 120 Hz.
 
 ### What it does to a fight
 
-Blows that land on the hero in a minute. "New" has rules 3 to 6; both columns already have spec 0002's attack-speed fix, so that only the chaser differs. Six fights of 20 s a cell. Every hero swings the axe, because no other weapon is playable yet.
+Blows that land on the hero in a minute. "New" is the chaser as built (PR #280, rules 3 to 7 but for the call on a killing hit), measured on 28 December. Both columns have spec 0002's attack-speed fix. Fights of 20 s: 6 a cell for "before", 24 for "new" (12 for "stands" and "sharp"). Every hero swings the axe, because no other weapon is playable yet. In "new", the reaction time varies from blow to blow as a person's does (standard deviation 0.05 s, an assumption); "before" used one fixed time, so compare the two columns loosely, except for "stands", where nobody reacts. How much it matters: a walk out of the circle must begin 0.28 s before the blow, and an average player who always takes exactly 0.35 s is one or two ticks late every time. One tick faster, and three chasers land 21 blows on him instead of 55.
 
-| Hero | 3 chasers: today | new | 7 chasers: today | new |
+| Hero | 3 chasers: before | new | 7 chasers: before | new |
 | --- | --- | --- | --- | --- |
-| Stands and swings | 93 | 91 | 129 | **186** |
-| Average player, walking only | 19 | 52 | 20 | 72 |
-| Average player, with Leap / Dash / Blink | 19 / 19 / 19 | 28 / 29 / 30 | 17 / 17 / 15 | 34 / 36 / 32 |
-| Sharp player, walking only | 0 | 7 | 2 | 11 |
-| Sharp player, with Leap / Dash / Blink | not run | 3 / 1 / 1 | not run | 4 / 4 / 1 |
+| Stands and swings | 93 | 92 | 129 | **204** |
+| Average player, walking only | 19 | 46 | 20 | 76 |
+| Average player, with Leap / Dash / Blink | 19 / 19 / 19 | 27 / 26 / 25 | 17 / 17 / 15 | 35 / 34 / 33 |
+| Sharp player, walking only | 0 | 6 | 2 | 20 |
+| Sharp player, with Leap | not run | 7 | not run | 5 |
 
-- **The dodge gets its job.** Today it saves the average player nothing against three chasers. Now each class's dodge saves more than 4 blows in 10, and half or more against seven.
-- **Playing well still wins.** A sharp player avoids nearly everything.
-- **Standing still in a big pack costs 44% more**, because all seven now reach him. Against a hero who does nothing, each of the seven landed 9 to 12 blows in 20 s, in all six fights.
+- **The dodge gets its job.** Before, it saved the average player nothing against three chasers. Now each class's dodge saves 4 blows in 10, and more than half against seven.
+- **Playing well still wins.** A sharp player avoids most blows on foot and nearly all with the dodge. Against three, 6 and 7 are the same result: the difference is noise.
+- **Standing still in a big pack costs 58% more**, because all seven now reach him.
+- **A longer gap than 0.15 s would help the wrong player.** At 0.25 s, seven chasers land 85 a minute on the average walker, no fewer than at 0.15 s. Only the one who stands still gains, and M wants him punished.
 
-**Worked example.** A level 1 Warrior (100 life, 34% of Physical damage removed, so 6.6 a blow) fights three chasers of 80 life with basic attacks and Leap. Measured with mobs that die: the average player needs 6 to 8 s and takes 2 or 3 blows, **about 16 life** (12 fights). Standing still he takes 4 to 10 blows, **about 37 life** (6 fights). So three chasers are a warm-up. Seven are not.
+**Worked example.** A level 1 Warrior (100 life, 34% of Physical damage removed, so 6.6 a blow) fights three chasers of 80 life with basic attacks and Leap. Measured with mobs that die: the average player needs 6 to 8 s and takes 2 or 3 blows, **about 16 life** (12 fights). Standing still he takes 4 to 10 blows, **about 37 life** (6 fights). So three chasers are a warm-up. Seven are not: with the chaser as built, a level 1 hero who stands still among seven wins 19 fights of 40, and the average player wins all 40, with 61 life left on foot and 77 with Leap. **Open:** 19 of 40 may be too kind for M's rule that standing still is punished. The playtest decides before any number moves.
 
 ### Can you always get out?
 
-The latest press that takes no damage, in ticks before the blow at 60 / 120 Hz, then in seconds. Measured with the hero passing cleanly through mobs in a dodge (spec 0006 rule 4, PR #222). The first "New" row replaces the chaser's row in spec 0006 once rule 3 is built.
+The latest press that takes no damage, in ticks before the blow at 60 / 120 Hz, then in seconds. Measured with the hero passing cleanly through mobs in a dodge (spec 0006 rule 4, PR #222). The first "New" row is also the chaser's row in spec 0006.
 
 | Distance between middles | Walk away | Walk sideways | Leap away | Leap sideways | Leap over it | Dash or Blink, any way |
 | --- | --- | --- | --- | --- | --- | --- |
-| Today, 1.5 m | 5 / 11, 0.09 s | 13 / 26, 0.22 s | 2 / 4, 0.03 s | 6 / 12, 0.10 s | 21 / 43, 0.36 s | Same tick |
+| Before, 1.5 m | 5 / 11, 0.09 s | 13 / 26, 0.22 s | 2 / 4, 0.03 s | 6 / 12, 0.10 s | 21 / 43, 0.36 s | Same tick |
 | New, 1.5 m | 17 / 34, 0.28 s | 18 / 36, 0.30 s | 9 / 17, 0.15 s | 9 / 18, 0.15 s | 9 / 19, 0.16 s | Same tick |
-| New, touching (0.85 m) | 24 / 47, 0.40 s | 16 / 32, 0.27 s | 13 / 25, 0.21 s | 8 / 16, 0.13 s | 5 / 11, 0.09 s | Same tick |
+| New, touching (0.85 m) | 22 / 46, 0.38 s | 16 / 32, 0.27 s | 13 / 25, 0.21 s | 8 / 16, 0.13 s | 5 / 11, 0.09 s | Same tick |
 
 - **From 1.5 m,** a walk must begin within 0.3 s of the warning: possible, if you are watching. A Leap leaves at least 0.44 s, and a Dash or Blink all of it, against a typical reaction of 0.25 s.
 - **Pressed against it,** walking straight away leaves only 0.2 s, on purpose: step sideways, or dodge any way you like (0.38 s or more).
@@ -105,7 +107,7 @@ The camera shows 60 px per metre at 1080p, and a metre of height is 49 px. The b
 | Hit in the wind-up | It takes the blow and keeps coming | The trunk rocks at least 10° from the hit tick; the weapon stays up |
 | Hit outside it | It gives way | The trunk rocks at least 20° and a foot steps back |
 
-- **Marker (M: red).** The full outline shows on the first tick and only the fill grows, as `AttackRing` does. A normal mob's ring is lighter than a heavy one: line 0.04 m wide at 75%, fill at 10%, against 0.07 m, 90% and 45%. With the heavy style, five chasers' fills add up to one solid red patch in which a bruiser's ring no longer stands out (checked at the game camera: project files, `design/chaser_probe/rings.jpg`, heavy style above, light below). PROPOSED: both styles get a near-black edge 0.03 m wide at 70% on each side of the line, because red on Act 4's fire-lit streets nearly vanishes (measured at 105 fights, #235).
+- **Marker (M: red).** The full outline shows on the first tick and only the fill grows, as `AttackRing` does. A normal mob's ring is lighter than a heavy one: line 0.04 m wide at 75%, fill at 10%, against 0.07 m, 90% and 45%. With the heavy style, five chasers' fills add up to one solid red patch in which a bruiser's ring no longer stands out (checked at the game camera: project files, `design/chaser_probe/rings.jpg`, heavy style above, light below). Both styles have a near-black edge 0.03 m wide at 70% on each side of the line, because red on Act 4's fire-lit streets nearly vanishes (measured at 105 fights, #235; built in PR #263).
 - **Sound.** One each for notice, wind-up, hit and death; the wind-up starts on its first tick and stops if the wind-up is broken. PR #223 builds these.
 
 ## What this changes elsewhere
@@ -124,14 +126,14 @@ Automatic, with the real player scene, at 60 and 120 Hz unless noted. Values are
 
 - **Data:** one test asserts that `chaser.tres` matches the rows from Wind-up down, that wind-up plus the 1.0 s wait equals the chaser's `attack_interval` in the fundamentals (1.6 s), and that a level 1 chaser in the game has their life and damage (80 and 10).
 - **Rhythm:** against an idle hero in reach, blows land every 1.6 s (± 2 ticks). Hit 0.1 s after its blow, it still starts its next wind-up no sooner than 1.0 s after that blow.
-- **What you see is what hits:** on the contact tick a hero 0.95 m from the circle's centre is hit and one 1.05 m away is not, in the seven of eight directions that don't point at the chaser. A wall between them stops the blow. Moving the hero during the wind-up never moves the circle.
+- **What you see is what hits:** on the contact tick a hero 0.95 m from the circle's centre is hit and one 1.05 m away is not, in the seven of eight directions that don't point at the chaser. A wall between them stops the blow. Moving the hero during the wind-up never moves the circle. A hero inside it on a 0.2 m ledge is hit, and the line lies on top of the ledge there.
 - **Escape:** every cell of the two "New" rows, from the stated distance (needs #222): pressed 2 ticks earlier, no damage; for Walk and Leap, 2 ticks later, he is hit.
-- **Surround:** seven chasers spawned 4 to 6 m away inside a 100° arc, an idle hero, 20 s, six seeds, 60 Hz. Each chaser lands at least 8 blows. Today 2 or 3 of them land none. Then the same with a crab in the way, and with one chaser killed in front: nobody waits behind the body.
+- **Surround:** seven chasers spawned 4 to 6 m away inside a 100° arc, an idle hero, 20 s, six seeds, 60 Hz. Each chaser lands at least 8 blows. Before, 2 or 3 of them landed none. Then the same with a crab in the way, and with one chaser killed in front: nobody waits behind the body.
 - **One after another:** in the same fights, no more than 2 blows land in any 0.25 s, and no two wind-ups begin less than 9 ticks apart.
-- **Waking:** a chaser hit from 14 m chases. An idle one 5 m from it joins and one 7 m from it doesn't (both placed 14 m or more from the hero). A chaser hit while the hero is 15 m away still chases. With the hero 21 m away for 3 s it stops.
+- **Waking:** a chaser hit from 14 m chases. An idle one 5 m from it joins and one 7 m from it doesn't (both placed 14 m or more from the hero). The same when the hit kills it (not built yet). A chaser hit while the hero is 15 m away still chases. With the hero 21 m away for 3 s it stops.
 - **Hero dies in a wind-up:** no blow, all chasers idle; a hero who returns 15 m away is left alone.
 - **Standing still:** `test_standing_still.gd` still passes (measured with these rules: 85% of the blows on an idle hero, limit 75%).
 - **Dummy:** 2,000 damage leaves it at 1 life; it has not moved; it tilts away from the attacker on the hit tick and is upright 0.5 s later.
 - **Clip check (Animation):** the "Must be true" column, measured on the bones in the game.
 
-**Playtest (five minutes):** the main scene needs a key that puts out one, three or seven chasers (part of this spec; keys 1 to 3 already pick the dodge). Fight each number with each dodge. After each blow you take, say where it came from. If you can't, the warning has failed. Then stand in the pack and hold attack: you should lose.
+**Playtest (five minutes):** the main scene needs a key that puts out one, three or seven chasers (part of this spec; keys 1 to 3 already pick the dodge). Fight each number with each dodge. After each blow you take, say where it came from. If you can't, the warning has failed. Then stand in the pack of seven and hold attack, five times: you should lose at least twice.

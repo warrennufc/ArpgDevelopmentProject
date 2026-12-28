@@ -143,6 +143,7 @@ Other rules for every class:
 - Gear and cloth follow the body (M, 2026-12-18), and no weapon clips through the body or cape in idle.
 - Clip timing equals the `AttackData` timing exactly: the game retimes the clip so its contact marker lands on the `AttackData` contact tick (section 5a, rule 5), as already required for PR 32.
 - Grips are held to measurable limits (section 5b).
+- **The chest's breathing pauses for a blow** (PROPOSED, not built). The motion fades from the windup's first tick, as it does in a dodge, is down to a third or less on the contact tick at base attack speed, and returns in the recovery. The sound and the cold breath go on. In a standing, unarmed hero it changes the gap between the hands by up to 1.7 cm rested, 3.3 cm in a long fight and 5.2 cm when he is spent, against the 2.0 cm grip limit; in a long fight it would also swing an axe head about 7 cm off its path. In the holds, where he does breathe, hand IK runs after the breath, so the grip stays shut.
 
 ## 5a. Strike readability and clip match (PROPOSED, 2026-12-20)
 
@@ -248,6 +249,7 @@ Exact timings and speeds (tempo pass), passive numbers, gear and stats (Gear thr
 - Each `HitShape` kind includes targets inside and excludes targets outside (arc edge, cone edge, line width, capsule ends).
 - **Shape matches swing (one test per melee `AttackData`).** Step the attack's clip frame by frame through its contact window and read the `WeaponTip` position, flattened to the ground and taken relative to the hero. Every sample lies inside the `HitShape` within 0.15 m; the samples cover the shape's sweep within 10° at each end; for a sweep, the tip passes the shape's sides in its `sweep direction` order. This turns "hits what the weapon passed through" into a CI check.
 - A sweep hits enemies in blade order across its contact window and each enemy once; a thrust hits all targets on one frame.
+- The chest's breathing (not built): at exertion 0, 0.5 and 1, on the contact tick of the axe, bow and staff basics, the breath layer turns and moves each hand by at most a third of its largest effect in a standing hero. At least 95% of it is back 1 s after the recovery ends.
 - Magnetism: a target 1.9 m beyond reach in the cone is reached by contact; 2.1 m is not; a wall between stops it; windup time is the same with or without the lunge.
 - Gap-closers: every row's distance / speed is at most 0.3 s (≤ 18 ticks at 60 Hz, ≤ 36 at 120 Hz), and travel ends on the tick count in the table ± 1 physics tick; from 8 m the Warrior is in melee reach of the target in under 1.0 s, counting from the press; Shield Rush and Gallowglass Charge stop at the target's edge; Headlong ends at full distance past the target; Cutthroat Step ends 0.5 m past the target's far edge; the target is the spec 0003 §4 pick, cone fallback included; input buffered during travel fires on arrival; knockback does not move the hero during travel.
 - Combo: three attacks in a row play hits 1, 2, 3; a gap of 36 ticks at 60 Hz (72 at 120 Hz) after the last hit's end tick resets to hit 1, and 35 / 71 does not; chain DPS equals the per-hit table in section 4 (axe 21.18, staff 17.14) and spec 0002 within 1%.
