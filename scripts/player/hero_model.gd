@@ -66,6 +66,7 @@ func _ready() -> void:
 	bridge.source = _clips
 	bridge.skeleton = skeleton
 	bridge.weapon = &"sparth"
+	bridge.mover = _player
 	add_child(bridge)
 	voice.bridge = bridge
 	add_child(voice)
@@ -186,7 +187,7 @@ func _on_foot_planted(side: int, at: Vector3) -> void:
 func _on_marker(marker: StringName) -> void:
 	# A stagger's catch-steps and a body's fall bring their own sounds.
 	if marker == &"foot:l" or marker == &"foot:r":
-		bridge.on_foot_planted(1 if marker == &"foot:r" else 0, _place)
+		bridge.on_foot_planted(1 if marker == &"foot:r" else 0, _place, true)
 	elif marker == &"effort":
 		voice.cry(reactions.current_kind())
 	elif marker == &"body:fall":

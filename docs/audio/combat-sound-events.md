@@ -148,6 +148,21 @@ It has no `AnimationPlayer`, so it is hooked up in two places:
   its cloth. From 3 m/s they sound like a run. During a dodge the clip's own steps
   are used instead, so nothing doubles.
 
+**How heavy a step is** follows what the foot does (numbers PROPOSED, constants in
+`AnimationSoundBridge`):
+
+| The foot | Sounds like |
+|---|---|
+| Stops the body or turns it back | A running step, up to 2 dB louder and a little lower, with the surface's `scuff` as grit under it. Starts at 2 m/s lost against the old direction, full from 6 m/s (a run), counted over 0.25 s or since the last step |
+| Catches a stumble (a stagger's steps) | The same at half load |
+| Carries a run (3 m/s and up), or less | `foot_*_run`, or `foot_*_walk` |
+| Shuffles: moved less than 0.7 m while he turns or settles on the spot | A walking step, up to 9 dB softer |
+
+Set the bridge's `mover` to the character's `CharacterBody3D`. A body drawn once a
+frame stands still in every second tick at 120 Hz and 60 fps, so without it a run is
+heard as a walk. His feet hardly ever turn on the ground in play (Animation keeps
+them planted), so there is no separate sound for that.
+
 Do not give the loops to the source as well: it would then use their clip markers
 instead of the real feet.
 
