@@ -109,7 +109,7 @@ static func where_he_sticks(zone: Node3D, map: RID, from: Vector3, to: Vector3) 
 	while corner < path.size() and still < 60 and left > 0:
 		left -= 1
 		var ahead := (path[corner] - body.global_position) * Vector3(1, 0, 1)
-		if ahead.length() < 0.15:
+		if ahead.length() < (0.25 if corner == path.size() - 1 else 0.15):
 			corner += 1
 			continue
 		var was := body.global_position

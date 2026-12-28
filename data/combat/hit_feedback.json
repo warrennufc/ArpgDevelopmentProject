@@ -88,5 +88,5 @@
     },
     "flashing_reduced": {"flash_max": 0.16, "pulses_max": 1, "hero_edge_share": 0.5}
   },
-  "missing_sounds": ["status_stagger", "status_freeze", "status_shatter", "status_overload", "status_ignite", "hero_dodged", "hero_blocked", "hero_barrier", "burst_physical", "burst_fire", "burst_frost", "burst_lightning", "burst_chaos"]
+  "missing_sounds": ["status_stagger", "status_freeze", "status_shatter", "status_overload", "status_ignite", "hero_barrier", "burst_fire", "burst_frost", "burst_lightning", "burst_chaos"]
 }
