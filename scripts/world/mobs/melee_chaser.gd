@@ -1,12 +1,14 @@
 class_name MeleeChaser
 extends CharacterBody3D
-## Basic melee test mob: walks at the player, telegraphs, swings, recovers.
+## The ordinary melee enemy (spec 0007): walks at the player, warns, strikes, rests.
 ##
-## Decisions live in [ChaserBrain]; this node moves the body, deals damage on
-## the brain's strike and takes hits. On death it stops, emits
+## Decisions live in [ChaserBrain]; this node moves the body and takes hits. As a
+## wind-up begins it locks a circle on the ground in front of it, and only who
+## stands in that circle when the blow lands is hurt. On death it stops, emits
 ## [signal died_at] so Art can spray black ichor (Sluagh never bleed red),
-## and frees itself after [member corpse_time]. Numbers are placeholders until
-## the test mobs spec (#6).
+## and frees itself after [member corpse_time].
+##
+## PLACEHOLDER (#12): the capsule body.
 
 ## Emitted for every hit taken, after damage is applied.
 signal hit_taken(amount: float, from_position: Vector3)
@@ -15,14 +17,16 @@ signal died_at(where: Vector3)
 ## Its blow came down, and hurt the target or not: out of reach, or dodged.
 signal struck(landed: bool)
 
-@export var move_speed: float = 3.5
+## World layer: what a blow can't pass through.
+const WALLS := 1
+## Metres above the ground at which a wall between the two is looked for.
+const CHEST := 1.0
+
+@export var data: ChaserData = preload("res://data/enemies/chaser.tres")
+## Set before it enters the tree. Zones have a fixed level; mobs never scale to
+## the hero.
+@export var level: int = 1
 @export var turn_speed: float = 10.0
-@export var aggro_range: float = 12.0
-@export var attack_range: float = 1.6
-@export var windup_time: float = 0.6
-@export var recover_time: float = 0.8
-@export var flinch_time: float = 0.25
-@export var attack_damage: float = 8.0
 ## Seconds over which knockback plays out.
 @export var knockback_time: float = 0.12
 ## Seconds the body stays after death before it is freed.
@@ -34,9 +38,18 @@ signal struck(landed: bool)
 
 var brain := ChaserBrain.new()
 var target: Node3D
+## Copies from the data that one mob may change for itself.
+var move_speed: float
+var attack_damage: float
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 var _knockback := Vector3.ZERO
 var _knockback_left: float = 0.0
+var _ring := AttackRing.new()
+## Middle of the circle its blow lands in, locked as the wind-up begins.
+var _strike_at := Vector3.ZERO
+## Facing it turns to in its wind-up, and how fast, in radians a second.
+var _strike_yaw := 0.0
+var _strike_turn := 0.0
 
 @onready var health: Health = $Health
 @onready var figure: ChaserFigure = $Figure
@@ -64,13 +77,22 @@ static func strike_target(prey: Node3D, damage: float, from: Vector3, heavy: boo
 
 
 func _ready() -> void:
-	brain.aggro_range = aggro_range
-	brain.attack_range = attack_range
-	brain.windup_time = windup_time
-	brain.recover_time = recover_time
-	brain.flinch_time = flinch_time
+	move_speed = data.move_speed
+	attack_damage = MobNumbers.damage(data.role, level)
+	health.base_life = MobNumbers.life(data.role, level)
+	# Setting Stamina is what makes the new base count.
+	health.stamina = 0
+	health.restore_full()
+	brain.aggro_range = data.notice_range
+	brain.attack_range = data.attack_range
+	brain.windup_time = data.windup_time
+	brain.recover_time = data.rest_time
+	brain.rest_time = data.rest_time
+	brain.flinch_time = data.flinch_time
+	brain.state_changed.connect(_on_brain_changed)
 	brain.strike.connect(_on_strike)
 	health.died.connect(_on_died)
+	add_child(_ring)
 
 
 func _physics_process(delta: float) -> void:
@@ -80,6 +102,9 @@ func _physics_process(delta: float) -> void:
 	if target == null or not is_instance_valid(target):
 		target = get_tree().get_first_node_in_group(target_group) as Node3D
 	var distance := distance_to_living(self, target)
+	if distance == INF:
+		# The hero died: no blow falls on the body, and nobody stays on guard.
+		brain.calm_down()
 	brain.step(delta, distance)
 
 	var planar := Vector3.ZERO
@@ -89,13 +114,14 @@ func _physics_process(delta: float) -> void:
 	if brain.state == ChaserBrain.State.WINDUP:
 		# A push still running must not slide it through its wind-up.
 		_knockback_left = 0.0
-	if _knockback_left > 0.0:
-		planar += _knockback_step(delta) / delta
-	if target and brain.state != ChaserBrain.State.DEAD:
+		rotation.y = rotate_toward(rotation.y, _strike_yaw, _strike_turn * delta)
+	elif target and brain.state != ChaserBrain.State.DEAD:
 		var to_target := target.global_position - global_position
 		if Vector2(to_target.x, to_target.z).length() > 0.01:
 			var yaw := Player.facing_yaw(to_target)
 			rotation.y = lerp_angle(rotation.y, yaw, 1.0 - exp(-turn_speed * delta))
+	if _knockback_left > 0.0:
+		planar += _knockback_step(delta) / delta
 
 	velocity.x = planar.x
 	velocity.z = planar.z
@@ -152,10 +178,40 @@ func _knockback_step(delta: float) -> Vector3:
 	return _knockback * (before * before - after * after)
 
 
+func _on_brain_changed(state: ChaserBrain.State) -> void:
+	if state != ChaserBrain.State.WINDUP:
+		_ring.hide()
+		return
+	var way := -global_basis.z
+	if target:
+		var to_target := Player.direction_to_target(global_position, target.global_position, 0.0)
+		if to_target != Vector3.ZERO:
+			way = to_target
+	_strike_at = global_position + way * data.strike_ahead
+	_strike_yaw = Player.facing_yaw(way)
+	var turn := absf(angle_difference(rotation.y, _strike_yaw))
+	_strike_turn = turn / maxf(data.strike_turn_time, 0.001)
+	_ring.warn(_strike_at, data.strike_radius, brain.windup_time, AttackRing.Style.NORMAL)
+
+
 func _on_strike() -> void:
 	figure.lunge()
-	var in_reach := distance_to_living(self, target) <= attack_range
-	struck.emit(in_reach and strike_target(target, attack_damage, global_position, false))
+	struck.emit(
+		_blow_reaches(target) and strike_target(target, attack_damage, global_position, false)
+	)
+
+
+## What you see is what hits: inside the circle, with no wall in between.
+func _blow_reaches(prey: Node3D) -> bool:
+	if distance_to_living(self, prey) == INF:
+		return false
+	if planar_distance(_strike_at, prey.global_position) > data.strike_radius:
+		return false
+	var chest := Vector3.UP * CHEST
+	var sight := PhysicsRayQueryParameters3D.create(
+		global_position + chest, prey.global_position + chest, WALLS
+	)
+	return get_world_3d().direct_space_state.intersect_ray(sight).is_empty()
 
 
 func _on_died() -> void:

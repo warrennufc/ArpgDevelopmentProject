@@ -213,7 +213,6 @@ func test_leap_lands_with_a_shove_that_breaks_a_windup() -> void:
 			var chaser := stage.spawn(CHASER, at) as MeleeChaser
 			chaser.move_speed = 0.0
 			var label := "%d Hz, chaser at %s" % [hz, at]
-			chaser.recover_time = 10.0
 			await stage.tap(&"dodge")
 			while not player.dodge.lands_now():
 				if chaser.brain.state == ChaserBrain.State.IDLE:

@@ -1,6 +1,7 @@
 extends "res://tests/test_case.gd"
 ## How late a hero may still get out of a blow: the table "Can you always get
-## out?" of spec 0006, for every mob, way and dodge at 60 and 120 ticks a second.
+## out?" of specs 0006 and 0007, for every mob, way and dodge at 60 and 120 ticks
+## a second.
 
 const DODGES := {
 	&"leap": preload("res://data/dodges/warrior_leap.tres"),
@@ -12,8 +13,14 @@ const WAYS := {&"away": Vector3.BACK, &"sideways": Vector3.RIGHT, &"over": Vecto
 const LATEST := {
 	"melee_chaser":
 	{
-		&"walk": {&"away": [5, 11], &"sideways": [13, 26]},
-		&"leap": {&"away": [2, 4], &"sideways": [6, 12], &"over": [21, 43]},
+		&"walk": {&"away": [17, 34], &"sideways": [18, 36]},
+		&"leap": {&"away": [9, 17], &"sideways": [9, 18], &"over": [9, 19]},
+	},
+	"melee_chaser touching":
+	{
+		# The spec says 24 for the first: at 60 Hz the game is a tick kinder.
+		&"walk": {&"away": [23, 47], &"sideways": [16, 32]},
+		&"leap": {&"away": [13, 25], &"sideways": [8, 16], &"over": [5, 11]},
 	},
 	"each_uisce_mob":
 	{
@@ -27,7 +34,12 @@ const LATEST := {
 	},
 }
 ## Metres between the two middles when the attack begins.
-const APART := {"melee_chaser": 1.5, "each_uisce_mob": 2.0, "shellback_crab_mob": 1.9}
+const APART := {
+	"melee_chaser": 1.5,
+	"melee_chaser touching": 0.85,
+	"each_uisce_mob": 2.0,
+	"shellback_crab_mob": 1.9
+}
 const RATES: Array[int] = [60, 120]
 ## Leeway in ticks either side of the table.
 const LEEWAY := 2
@@ -79,7 +91,7 @@ func _damage(kind: String, move: StringName, way: StringName, ticks_before: int)
 	player.vitals.respawn()
 	stage.aim_at(WAYS[way] * 9.0)
 	var place := Vector3(0, 0, -APART[kind])
-	var mob := stage.spawn("res://scenes/world/mobs/%s.tscn" % kind, place)
+	var mob := stage.spawn("res://scenes/world/mobs/%s.tscn" % kind.get_slice(" ", 0), place)
 	mob.rotation.y = PI
 	while mob.brain.state != ChaserBrain.State.WINDUP:
 		await stage.ticks(1)
