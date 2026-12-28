@@ -25,6 +25,7 @@ const SOLIDS := {
 	"pallets": Vector3(1.4, 0.35, 0.8),
 	"eel_traps": Vector3(0.8, 0.8, 0.6),
 	"beacon_wreck": Vector3(1.4, 1.0, 0.8),
+	"dip_vat": Vector3(0.38, 0.8, 0.38),
 }
 
 
@@ -430,8 +431,19 @@ func _p_pallets() -> void:
 	for k in range(2):
 		var c := on_ground(0, -0.6 + k * 1.15, 0.1)
 		box(Transform3D(), c, Vector3(2.0, 0.2, 0.85), STRAW * 0.75)
-		var tone: Color = DYES[1 if k == 0 else 4] * 0.8
-		box(Transform3D(), c + Vector3(-0.3, 0.13, 0), Vector3(1.35, 0.1, 0.9), tone)
+		if k == 0:  # left empty: the wool thrown back off it, the hollow of a sleeper
+			var wool := dim(DYES[1], 0.42)
+			box(
+				Transform3D(Basis(Vector3.UP, 0.09), c),
+				Vector3(-0.42, 0.13, 0),
+				Vector3(1.0, 0.1, 0.92),
+				wool
+			)
+			var fold := Transform3D(Basis(Vector3.UP, 0.2), c + Vector3(0.14, 0.18, 0.03))
+			box(fold, Vector3.ZERO, Vector3(0.34, 0.13, 0.9), dim(wool, 1.25))
+			box(fold, Vector3(0.18, -0.02, 0), Vector3(0.07, 0.08, 0.86), dim(LINEN, 0.7))
+		else:
+			box(Transform3D(), c + Vector3(-0.3, 0.1, 0), Vector3(1.35, 0.05, 0.84), DYES[4] * 0.6)
 		KIT.rock(st, c + Vector3(0.78, 0.16, 0), Vector3(0.2, 0.09, 0.3), LINEN, rng)
 
 
@@ -459,6 +471,23 @@ func _p_skeps() -> void:
 				STRAW
 			)
 		box(Transform3D(), c + Vector3(0, 0.05, 0.3), Vector3(0.12, 0.08, 0.06), DARK)
+
+
+func _p_dip_vat() -> void:
+	## The chandler's coopered vat of tallow, kept soft over a pan of coals.
+	for a in [0.4, 2.5, 4.6]:
+		var foot := on_ground(cos(a) * 0.26, sin(a) * 0.26)
+		KIT.beam(st, foot, foot + Vector3(0, 0.24, 0), 0.05, IRON)
+	KIT.prism(st, Transform3D(), on_ground(0, 0, 0.02), 0.2, 0.24, 0.08, 10, IRON * 1.4, DARK)
+	for k in range(9):
+		var p := on_ground(rng.randf_range(-0.14, 0.14), rng.randf_range(-0.14, 0.14), 0.1)
+		KIT.rock(glow(), p, Vector3(0.05, 0.035, 0.05), COAL * rng.randf_range(0.4, 0.9), rng)
+	KIT.prism(st, Transform3D(), on_ground(0, 0, 0.24), 0.3, 0.35, 0.52, 14, OAK, OAK)
+	for y in [0.32, 0.64]:
+		var r: float = 0.31 + y * 0.06
+		KIT.prism(st, Transform3D(), on_ground(0, 0, y), r, r + 0.004, 0.045, 14, IRON * 1.5, OAK)
+	KIT.prism(st, Transform3D(), on_ground(0, 0, 0.76), 0.35, 0.35, 0.015, 14, OAK, OAK)
+	KIT.prism(st, Transform3D(), on_ground(0, 0, 0.77), 0.3, 0.3, 0.008, 14, WAX, dim(WAX, 0.8))
 
 
 func _p_wattle(long: float) -> void:

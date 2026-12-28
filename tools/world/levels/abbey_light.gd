@@ -5,6 +5,10 @@ extends "res://tools/world/levels/kilfarrow_light.gd"
 ## stands at something the player can see; a pane in a wall that opens gets a lamp but
 ## no halo, because the halo would hang in the air. Original work.
 
+## The engine takes its highlights from an eye that fans out, which the fixed camera does
+## not: on wet flags a lamp shone up from bare floor metres away from its flame.
+const TRUE_SHINE := 0.0
+
 
 func tune_environment(
 	env: Environment, sky: ProceduralSkyMaterial, sun: DirectionalLight3D
@@ -29,6 +33,7 @@ func _source(kind: String, at: Vector3, i: int) -> void:
 			_glow("Halo_" + id, at, 2.2, FIRE_FAR, 0.26)
 			var lamp := _one_lamp(id, "candles left on a pricket stand", at, 1.7, 6.5)
 			lamp.light_color = HORN
+			lamp.light_specular = TRUE_SHINE
 		"grave_candles":
 			_glow("Halo_" + id, at, 1.5, FIRE_FAR, 0.2)
 			var lamp := _one_lamp(
@@ -42,6 +47,7 @@ func _source(kind: String, at: Vector3, i: int) -> void:
 			var from := at + TO_CAMERA * 1.7 + Vector3(0, 0.9, 0)
 			var lamp := _one_lamp(id, "the last hearth, kept by the fire-keeper", from, 3.6, 13.0)
 			lamp.shadow_enabled = true
+			lamp.light_specular = TRUE_SHINE
 		"last_ember":
 			_glow("Halo_" + id, at, 1.6, EMBER, 0.2)
 			_one_lamp(id, "embers of the thrown-down beacon", at + Vector3(0, 0.3, 0), 0.9, 4.0)

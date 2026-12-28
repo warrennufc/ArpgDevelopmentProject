@@ -1018,7 +1018,7 @@
   }
  ],
  "abbey": {
-  "_doc": "Dresser data (dress_abbey.gd), written and explained in layouts/act3_thorn_abbey.py. walls: id, line, height, style, cuts. arcades: [x0, y0, x1, y1, broken bay]. piers: [x, y, height, arch]. props: [kind, x, y, yaw, size]. stones: [x, y, yaw]. briar: [x, y, dx, dy, reach, height, blooms]. survivors: people to rescue.",
+  "_doc": "Dresser data (dress_abbey.gd), written and explained in layouts/act3_thorn_abbey.py. walls: id, line, height, style, cuts. arcades: [x0, y0, x1, y1, broken bay]. piers: [x, y, height, arch]. props: [kind, x, y, yaw, size]. stones: [x, y, yaw]. briar: [x, y, dx, dy, reach, height, blooms]. survivors: people to rescue (role survivor) and the sisters who stay; look: abbey_folk.gd.",
   "walls": [
    {
     "id": "precinct_w",
@@ -1888,9 +1888,9 @@
    ],
    [
     "bench",
-    76.8,
-    160.0,
-    60,
+    74.0,
+    154.2,
+    90,
     0
    ],
    [
@@ -1902,8 +1902,8 @@
    ],
    [
     "pallets",
-    76.2,
-    152.8,
+    75.4,
+    158.4,
     90,
     0
    ],
@@ -1923,9 +1923,9 @@
    ],
    [
     "wash_line",
-    77.6,
-    150.4,
-    -45,
+    76.6,
+    149.8,
+    45,
     5.0
    ],
    [
@@ -2178,6 +2178,20 @@
     57.4,
     256.6,
     80,
+    0
+   ],
+   [
+    "candle_stand",
+    74.6,
+    160.9,
+    0,
+    0
+   ],
+   [
+    "dip_vat",
+    125.0,
+    184.75,
+    0,
     0
    ]
   ],
@@ -3094,13 +3108,14 @@
     [
      160,
      15,
-     1.4
+     1.4,
+     1.1
     ],
     [
      160,
      23,
      2.4,
-     1.08
+     1.2
     ],
     [
      157,
@@ -3148,7 +3163,8 @@
     [
      125.5,
      61,
-     3.4
+     3.4,
+     1.25
     ],
     [
      115,
@@ -3491,12 +3507,14 @@
     [
      98,
      232,
-     8.0
+     8.0,
+     1.2
     ],
     [
      88,
      234,
-     6.0
+     6.0,
+     1.1
     ],
     [
      79,
@@ -3542,30 +3560,74 @@
    {
     "id": "fire_keeper",
     "pos": [
-     78.4,
-     161.6
+     79.1,
+     163.0
     ],
     "face": [
      80.4,
-     164.8
+     164.3
     ],
     "pose": "kneel",
     "role": "survivor",
-    "cloak": "russet"
+    "look": "fire_keeper"
    },
    {
     "id": "chandler",
     "pos": [
-     125.8,
-     185.4
+     125.45,
+     185.35
     ],
     "face": [
-     122,
-     180
+     125.0,
+     184.75
+    ],
+    "pose": "stand",
+    "role": "survivor",
+    "look": "chandler"
+   },
+   {
+    "id": "sick_sister",
+    "pos": [
+     75.95,
+     157.55
+    ],
+    "face": [
+     75.95,
+     155
+    ],
+    "pose": "lie",
+    "role": "sister",
+    "look": "sick_sister"
+   },
+   {
+    "id": "infirmarian",
+    "pos": [
+     76.4,
+     159.75
+    ],
+    "face": [
+     75.95,
+     158.95
+    ],
+    "pose": "kneel",
+    "role": "sister",
+    "look": "infirmarian"
+   },
+   {
+    "id": "old_sister",
+    "pos": [
+     84.7,
+     161.55
+    ],
+    "face": [
+     84.0,
+     160.0
     ],
     "pose": "sit",
-    "role": "survivor",
-    "cloak": "undyed"
+    "role": "sister",
+    "look": "old_sister",
+    "on_settle": true,
+    "seat_top": 0.485
    }
   ]
  },
@@ -4541,13 +4603,28 @@
    0.4
   ],
   [
-   78.4,
-   161.6,
+   79.1,
+   163.0,
    0.4
   ],
   [
-   125.8,
-   185.4,
+   125.45,
+   185.35,
+   0.4
+  ],
+  [
+   75.95,
+   157.55,
+   0.4
+  ],
+  [
+   76.4,
+   159.75,
+   0.4
+  ],
+  [
+   84.7,
+   161.55,
    0.4
   ],
   [
@@ -4901,13 +4978,13 @@
    0.9
   ],
   [
-   76.5,
-   159.5,
+   74.0,
+   153.7,
    0.45
   ],
   [
-   77.1,
-   160.5,
+   74.0,
+   154.7,
    0.45
   ],
   [
@@ -4921,13 +4998,13 @@
    0.45
   ],
   [
-   76.2,
-   151.8,
+   75.4,
+   157.4,
    0.8
   ],
   [
-   76.2,
-   153.2,
+   75.4,
+   158.8,
    0.8
   ],
   [
@@ -4946,9 +5023,19 @@
    0.9
   ],
   [
+   84.9,
+   147.6,
+   0.8
+  ],
+  [
    85.8,
    147.6,
-   0.9
+   0.8
+  ],
+  [
+   86.7,
+   147.6,
+   0.8
   ],
   [
    112.4,
@@ -5158,6 +5245,16 @@
   [
    66.6,
    259.0,
+   0.5
+  ],
+  [
+   74.6,
+   160.9,
+   0.5
+  ],
+  [
+   125.0,
+   184.75,
    0.5
   ],
   [
@@ -8444,6 +8541,41 @@
    162.5,
    13.4,
    1.0
+  ],
+  [
+   58.65,
+   261.2,
+   0.75
+  ],
+  [
+   58.65,
+   262,
+   0.75
+  ],
+  [
+   58.65,
+   262.8,
+   0.75
+  ],
+  [
+   63.35,
+   261.2,
+   0.75
+  ],
+  [
+   63.35,
+   262,
+   0.75
+  ],
+  [
+   63.35,
+   262.8,
+   0.75
+  ],
+  [
+   134.84,
+   54.62,
+   0.4
   ],
   [
    96.5,

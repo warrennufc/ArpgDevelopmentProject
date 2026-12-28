@@ -2,7 +2,7 @@ extends "res://tests/test_case.gd"
 ## The people of every town must come out when the zone is built again. A script error in
 ## a dresser does not stop build_zone.gd: it saves the town, only without its people.
 
-const ABBEY := preload("res://tools/world/levels/dress_abbey.gd")
+const ABBEY := preload("res://tools/world/levels/dress_abbey.gd").ABBEY_FOLK
 const LAYOUTS := "res://data/world/levels/%s.json"
 ## Each town's layout, and the script its own dresser draws people with.
 const TOWNS := {
@@ -32,13 +32,16 @@ class Builder:
 		return CylinderShape3D.new()
 
 	func _prop_body(
-		parent: Node, id: String, mesh: Mesh, xf: Transform3D, _shape: Shape3D, _lift: Transform3D
+		parent: Node, id: String, mesh: Mesh, xf: Transform3D, shape: Shape3D, _lift: Transform3D
 	) -> Node3D:
 		var node := add(parent, Node3D.new(), id) as Node3D
 		node.transform = xf
 		var body := MeshInstance3D.new()
 		body.mesh = mesh
 		add(node, body, "Mesh")
+		var solid := CollisionShape3D.new()
+		solid.shape = shape
+		add(node, solid, "Shape")
 		return node
 
 
@@ -61,12 +64,13 @@ func test_every_town_builds_all_its_people() -> void:
 
 func test_the_abbey_builds_its_survivors() -> void:
 	var b := _builder("act3/thorn_abbey")
-	var dresser := ABBEY.new()
-	dresser.b = b
 	var holder := Node.new()
-	dresser.call("_survivors", holder, b.z["abbey"]["survivors"])
+	ABBEY.new(b).call("build", holder)
 	for person in b.z["abbey"]["survivors"]:
 		_assert_drawn(holder, person["id"], "the abbey")
+		var solid := holder.get_node(person["id"] + "/Shape") as CollisionShape3D
+		# Whoever lies on a pallet is no taller than it; the rest stop him like a post.
+		assert_eq(solid.shape is BoxShape3D, person["pose"] == "lie", person["id"] + "'s solid")
 	holder.free()
 
 

@@ -4,14 +4,14 @@ extends "res://tools/world/levels/dress_mountain.gd"
 ## Morne's snowfall and smoke and brings its own ground, rock (dunkeel_rock.gd),
 ## buildings (dunkeel_buildings.gd), timberwork and clutter (dunkeel_yard.gd,
 ## dunkeel_mine.gd),
-## lamps (dunkeel_light.gd) and stand-in people (hospice_folk.gd, shared).
+## lamps (dunkeel_light.gd) and stand-in people (dunkeel_folk.gd).
 ## Concept pack: docs/art/inspiration/2026-12-26-act2-dunkeel. Original work.
 
 const BUILDINGS := preload("res://tools/world/levels/dunkeel_buildings.gd")
 const YARD := preload("res://tools/world/levels/dunkeel_mine.gd")
 const CRACK := preload("res://tools/world/levels/dunkeel_rock.gd")
 const LIGHT := preload("res://tools/world/levels/dunkeel_light.gd")
-const FOLK := preload("res://tools/world/levels/hospice_folk.gd")
+const FOLK := preload("res://tools/world/levels/dunkeel_folk.gd")
 
 ## Plan direction from the cliff out over the gorge, toward the fixed camera.
 const OUT := Vector2(0.70711, -0.70711)

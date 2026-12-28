@@ -3,7 +3,7 @@ extends "res://tools/world/levels/dress_oakwood.gd"
 ## walled abbey town at the head of Doirewood. It keeps the oakwood's trees, grass
 ## and leaf fall and brings its own ground, houses (kilfarrow_buildings.gd), stone
 ## works (kilfarrow_works.gd), market (kilfarrow_yard.gd), lamps
-## (kilfarrow_light.gd), the Abbess's briar and stand-in people (hospice_folk.gd).
+## (kilfarrow_light.gd), the Abbess's briar and stand-in people (kilfarrow_folk.gd).
 ## Concept pack: docs/art/inspiration/2026-12-21-act3-kilfarrow-abbey-town.
 ## Original work.
 
@@ -12,7 +12,7 @@ const WORKS := preload("res://tools/world/levels/kilfarrow_works.gd")
 const YARD := preload("res://tools/world/levels/kilfarrow_yard.gd")
 const LIGHT := preload("res://tools/world/levels/kilfarrow_light.gd")
 const WEATHER := preload("res://tools/world/levels/coast_weather.gd")
-const FOLK := preload("res://tools/world/levels/hospice_folk.gd")
+const FOLK := preload("res://tools/world/levels/kilfarrow_folk.gd")
 
 ## What burns, filled by the pieces as they are built: [kind, place].
 var sources := []
