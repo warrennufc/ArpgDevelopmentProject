@@ -7,9 +7,9 @@ extends CharacterBody3D
 ##
 ## Decisions live in [ChaserBrain]; this node moves the body and takes hits. As a
 ## wind-up begins it locks a circle on the ground in front of it, and only who
-## stands in that circle when the blow lands is hurt. On death it stops, emits
-## [signal died_at] so Art can spray black ichor (Sluagh never bleed red),
-## and frees itself after [member corpse_time].
+## stands in that circle when the blow lands is hurt. On death it emits
+## [signal died_at] so Art can spray black ichor (Sluagh never bleed red), is
+## thrown along the blow ([BodyFall]), lies there and crumbles.
 ##
 ## PLACEHOLDER (#12): the capsule body.
 
@@ -24,6 +24,8 @@ signal struck(landed: bool)
 const WALLS := 1
 ## Metres above the ground at which a wall between the two is looked for.
 const CHEST := 1.0
+## Row of the feedback table its death comes from, until blows have a type (#11).
+const DEATH := &"physical"
 
 @export var data: ChaserData = preload("res://data/enemies/chaser.tres")
 ## Set before it enters the tree. Zones have a fixed level; mobs never scale to
@@ -32,8 +34,8 @@ const CHEST := 1.0
 @export var turn_speed: float = 10.0
 ## Seconds over which knockback plays out.
 @export var knockback_time: float = 0.12
-## Seconds the body stays after death before it is freed.
-@export var corpse_time: float = 1.5
+## Seconds from death until the body is freed. 0: as the feedback table says.
+@export var corpse_time: float = 0.0
 ## Group searched for the target when target is not set.
 @export var target_group: StringName = &"player"
 ## Metres from its middle to its edge, for attacks aimed at it.
@@ -54,6 +56,10 @@ var _strike_at := Vector3.ZERO
 var _strike_yaw := 0.0
 var _strike_turn := 0.0
 var _path := WalkRound.new()
+var _fall: BodyFall
+## Way and metres the killing blow throws it. No way: it died of something else.
+var _thrown_way := Vector3.ZERO
+var _thrown := 0.0
 
 @onready var health: Health = $Health
 @onready var figure: ChaserFigure = $Figure
@@ -96,6 +102,8 @@ func _ready() -> void:
 	# Setting Stamina is what makes the new base count.
 	health.stamina = 0
 	health.restore_full()
+	if corpse_time <= 0.0:
+		corpse_time = HitTable.corpse_seconds(DEATH)
 	brain.aggro_range = data.notice_range
 	brain.attack_range = data.attack_range
 	brain.windup_time = data.windup_time
@@ -121,6 +129,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if delta <= 0.0:
 		# The game's clock is stopped, and a step over no time has no speed.
+		return
+	if brain.state == ChaserBrain.State.DEAD:
+		_fall_down(delta)
 		return
 	if target == null or not is_instance_valid(target):
 		target = get_tree().get_first_node_in_group(target_group) as Node3D
@@ -148,7 +159,7 @@ func _physics_process(delta: float) -> void:
 		# A push still running must not slide it through its wind-up.
 		_knockback_left = 0.0
 		rotation.y = rotate_toward(rotation.y, _strike_yaw, _strike_turn * delta)
-	elif target and brain.state != ChaserBrain.State.DEAD and brain.state != ChaserBrain.State.IDLE:
+	elif target and brain.state != ChaserBrain.State.IDLE:
 		var to_target := target.global_position - global_position
 		if Vector2(to_target.x, to_target.z).length() > 0.01:
 			var yaw := Player.facing_yaw(to_target)
@@ -181,15 +192,22 @@ func take_hit(amount: float, from_position: Vector3, _heavy := false) -> void:
 		return
 	health.take_damage(amount)
 	hit_taken.emit(amount, from_position)
+	if not health.is_alive():
+		# No flash: the death is the answer (spec 0008, rule 5).
+		_thrown_way = knockback_offset(from_position, global_position, 1.0)
+		return
 	BodyFlash.on(self)
 	figure.rock_away(from_position)
 	brain.flinch()
 
 
 ## Shoves it away from a point without hurting it, breaking off what it does. In a
-## wind-up it only rocks and stands firm, unless the shove breaks that off too.
+## wind-up it only rocks and stands firm, unless the shove breaks that off too. The
+## push of the blow that kills it throws the body.
 func push_away(from_position: Vector3, distance: float, breaks_windup := false) -> void:
 	if not health.is_alive():
+		if _fall == null and _thrown_way != Vector3.ZERO:
+			_thrown = maxf(_thrown, distance)
 		return
 	figure.rock_away(from_position)
 	if breaks_windup:
@@ -278,4 +296,24 @@ func _on_died() -> void:
 	_knockback_left = 0.0
 	collision_layer = 0
 	died_at.emit(global_position)
-	get_tree().create_timer(corpse_time).timeout.connect(queue_free)
+	BodyFlash.off(self)
+	figure.darken()
+
+
+## The body's part of a tick once it is dead. Every blow on it has been counted by
+## the first one, because the hero strikes before the mobs move.
+func _fall_down(delta: float) -> void:
+	if _fall == null:
+		var death := HitTable.death(DEATH)
+		var way := _thrown_way if _thrown_way != Vector3.ZERO else global_basis.z
+		collision_mask = WALLS
+		_fall = BodyFall.new(
+			self, figure, way, _thrown * float(death["throw_share"]), hit_radius, death
+		)
+	_fall.age += delta
+	var crumble := HitTable.limit(&"crumble_seconds")
+	var crumbled := clampf((_fall.age - corpse_time + crumble) / crumble, 0.0, 1.0)
+	global_position = _fall.place()
+	figure.lie(_fall.pose(crumbled), crumbled)
+	if _fall.age >= corpse_time:
+		queue_free()

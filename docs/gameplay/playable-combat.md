@@ -11,6 +11,7 @@ The main scene is a combat sandbox. Every number here that comes from a proposal
 | `PlayerVitals` | Hits taken, flinch or stagger, death, return to the zone's start | Take control away, except on death |
 | `HeroModel` | Draws the hero from the player's interpolated place, plays sounds | Decide a rule |
 | `MeleeChaser` + `ChaserBrain` + `data/enemies/chaser.tres` | A normal mob: walks up, locks a circle in front of it, warns with `AttackRing`, strikes; `ChaserFigure` tilts its body to show it | Let a plain hit stop its wind-up, or strike outside its circle |
+| `BodyFall` | A killed chaser's body: thrown along the blow, down, still, crumbling. `HitTable` reads the numbers from `data/combat/hit_feedback.json` | Collide with anyone, or tilt back toward upright |
 | `WalkRound` | One chaser's way to the hero past the other mobs | Move anyone |
 | `MobCrowd` | Who is near a mob, from squares filled once a tick, and how a chaser slides past them | Decide where anyone wants to go |
 | `AttackTurns` | Which chaser may begin its wind-up now. The hero carries it | Hold up a heavy attacker (`CreatureMob` doesn't ask) |
@@ -34,6 +35,7 @@ Rules worth knowing before changing anything:
 - **They strike one after another**, 0.15 s apart at least, and the one that has been ready longest goes first. A chaser asks `AttackTurns.take()` on every tick it is ready; one that stops asking loses its place.
 - **Waking:** within 12 m with no wall between, or hit from anywhere. `ChaserBrain.woke` then calls the idle ones within 6 m, who join 0.2 s later and don't call. The hit that kills an idle one makes it call too. It gives up when the hero has been over 20 m away for 3 s.
 - **The attacker pushes.** `PlayerAttack` calls `take_hit()`, then `push_away()` with `AttackData.knockback` on mobs that have it. Bruisers and elites don't.
+- **A kill throws the body** 1.5 times the push of the blow (spec 0008, rule 8), so `push_away()` still counts on the tick that killed it, and only then. A death without a blow drops it where it stood. The fall is planned once, on the killing tick: how far to the first wall, and which way has room and ground to lie on. A kill doesn't flash.
 - **A dodge never drags an enemy or ends inside one** (PROPOSED, spec 0006). The hero and the enemy both ignore each other, through `DodgeRoom`; if only one does, the other is carried along. They are solid again once they stand apart. Release them before the hero moves: enemies still see last tick's place.
 - **An early Space is kept** for the last 0.3 s of the cooldown and aims on the tick it fires. `PlayerDodge.refused` says an earlier one was dropped.
 - **What you see is what hits.** A ring's blow lands on whoever stands inside it on the contact tick; the hero faces the locked aim until the swing lands.
@@ -46,5 +48,5 @@ Rules worth knowing before changing anything:
 - "NOT READY" in the debug readout stands in for the cooldown icon's flash and dull click (#217).
 - No swing clip or weapon in the hand yet; a pale arc marks where and when the blow lands (#57).
 - Every class swings the Warrior's axe until bows and staffs shoot (#11).
-- The chaser's capsule body and its tilts (#12).
+- The chaser's capsule body, its tilts and its fall (#12). Every blow kills as Physical, without a burst, until blows have a damage type (#11).
 - Creature bodies, life and damage (#157, PR 149).
