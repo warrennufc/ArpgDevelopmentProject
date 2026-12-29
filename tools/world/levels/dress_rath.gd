@@ -2,11 +2,11 @@ extends "res://tools/world/levels/dress_solasi.gd"
 ## Dresser for the Queen's Rath, Act 4's last zone (World & Levels tool, not
 ## shipped). A ringfort palace: the household's burned ranges fill the outer ward,
 ## the inner ward was kept clear and star-glass has taken it, and the throne hall
-## stands open on the crown. Landmarks are in rath_landmarks.gd (wards) and
-## rath_hall.gd (hall and Heart), light in rath_light.gd. Concept:
+## stands open on the crown. Landmarks are in rath_landmarks.gd (wards),
+## rath_hall.gd (hall) and rath_heart.gd (stair, mound, Heart), light in rath_light.gd. Concept:
 ## docs/art/inspiration/2026-12-26-act4-queens-rath. Original work.
 
-const RATH_HALL := preload("res://tools/world/levels/rath_hall.gd")
+const RATH_LANDMARKS := preload("res://tools/world/levels/rath_heart.gd")
 const RATH_LIGHT := preload("res://tools/world/levels/rath_light.gd")
 
 var crown := Vector2.ZERO
@@ -38,6 +38,11 @@ func tune_environment(
 	env.fog_light_color = Color(0.16, 0.19, 0.28)
 	sun.light_color = Color(0.64, 0.71, 0.92)
 	sun.light_energy = 1.2
+	# One split: under this camera everything is about as far away, so four only drew each
+	# wall four times over.
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 62.0
+	sun.directional_shadow_fade_start = 0.95
 
 
 func build(builder: Object) -> void:
@@ -50,7 +55,7 @@ func build(builder: Object) -> void:
 		"ember": _fire_mat("city_ember", 0.7),
 		"glass": _shader_mat(STAR_GLASS, "star_glass"),
 	}
-	lm = RATH_HALL.new(self, mats)
+	lm = RATH_LANDMARKS.new(self, mats)
 	var holder: Node = b.add(b.zroot, Node3D.new(), "City")
 	var props: Node = b.add(b.zroot, Node3D.new(), "Props")
 	_crack_the_floor()
@@ -73,7 +78,7 @@ func build(builder: Object) -> void:
 	_scatter_rubble()
 	_flush_chunks(holder, mats)
 	_build_foliage()
-	b.call("_build_waypoint_stone", props)
+	_stand_waypoint(props, mats["stone"])
 
 
 ## The rath is laid in broad flags, and the cold cracks run out from the dais.

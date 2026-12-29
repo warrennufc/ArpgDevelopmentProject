@@ -95,30 +95,12 @@ func build(builder: Object) -> void:
 	_build_foliage()
 	HOSPICE_FOLK.new(b).call("build", b.add(b.zroot, Node3D.new(), "Folk"))
 	b.call("_build_waypoint_stone", props)
-	_seat_waypoint_ember(props)
+	HOSPICE_STONE.seat_ember(b, props)
 
 
 ## Asked for by build_zone.gd.
 func waypoint_mesh() -> Mesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var own := RandomNumberGenerator.new()
-	own.seed = 171
-	HOSPICE_STONE.waypoint(st, own)
-	var mesh := st.commit()
-	mesh.surface_set_material(0, stone_mat)
-	return b.save_res(mesh, "mesh_waypoint_stone")
-
-
-## The ember lies in the opening of the pillar, behind the bars.
-func _seat_waypoint_ember(props: Node) -> void:
-	var ember := props.get_node("WaypointStone/Ember") as MeshInstance3D
-	var deep := Vector3(sin(PI * 0.25), 0.0, cos(PI * 0.25)) * 0.03
-	ember.position = Vector3(0, HOSPICE_STONE.NICHE_Y - 0.1, 0) + deep
-	ember.scale = Vector3(0.85, 1.1, 0.85)
-	var glow := (ember.mesh as SphereMesh).material as StandardMaterial3D
-	glow.emission_energy_multiplier = 1.8
-	b.save_res(ember.mesh, "mesh_waypoint_ember")
+	return HOSPICE_STONE.waypoint_mesh(b, stone_mat)
 
 
 ## The court is swept and drained: small puddles between the setts, not pools.

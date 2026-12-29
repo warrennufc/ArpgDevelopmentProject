@@ -16,8 +16,6 @@ const ONE_FACING: Array[String] = [
 	"act2/slieve_morne",
 	"act3/kilfarrow",
 	"act4/hospice_last_lantern",
-	"act4/queens_rath",
-	"act4/rathsolas",
 	"act4/solasi_quarter",
 ]
 

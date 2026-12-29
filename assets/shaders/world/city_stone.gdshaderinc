@@ -188,7 +188,8 @@ void fragment() {
 	// A wall seen almost edge-on squeezes its stones under a pixel, where they turned to
 	// flickering stripes: it keeps its colour and lets the pattern go.
 	float squeezed = smoothstep(0.045, 0.13, max(length(dFdx(p)), length(dFdy(p))));
-	col = mix(col, base * 0.74, squeezed);
+	// Dark: such a face rakes the light, so a sunlit strip of it stood on the wall like a sheet.
+	col = mix(col, base * (pattern > 0.3 ? 0.2 : 0.74), squeezed);
 	slope *= 1.0 - squeezed;
 #ifdef GATE_OPEN
 	if (!FRONT_FACING) {
@@ -207,6 +208,8 @@ void fragment() {
 #endif
 	ALBEDO = col;
 	ROUGHNESS = rough;
-	SPECULAR = 0.35;
+	// Edge-on, even rough stone mirrors the sky: with no pattern left, that read as a pale
+	// flat sheet standing on the wall.
+	SPECULAR = 0.35 * (1.0 - squeezed);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n + along * slope.x + up * slope.y, 0.0)).xyz);
 }
