@@ -145,17 +145,17 @@ It has no `AnimationPlayer`, so it is hooked up in two places:
   animation, seconds)` before the bridge runs.
 - **Steps** come from the feet: connect `foot_planted(side, at)` to
   `on_foot_planted`. That covers loops, starts, stops, turns and pivots, each with
-  its cloth. From 3 m/s they sound like a run. During a dodge the clip's own steps
+  its cloth. From 2.2 m/s they sound like a run. During a dodge the clip's own steps
   are used instead, so nothing doubles.
 
-**How heavy a step is** follows what the foot does (numbers PROPOSED, constants in
-`AnimationSoundBridge`):
+**How heavy a step is** follows what the foot does (numbers PROPOSED, in
+`data/audio/hero_steps.tres`; `StepWeight` does the weighing):
 
 | The foot | Sounds like |
 |---|---|
 | Stops the body or turns it back | A running step, up to 2 dB louder and a little lower, with the surface's `scuff` as grit under it. Starts at 2 m/s lost against the old direction, full from 6 m/s (a run), counted over 0.25 s or since the last step |
 | Catches a stumble (a stagger's steps) | The same at half load |
-| Carries a run (3 m/s and up), or less | `foot_*_run`, or `foot_*_walk` |
+| Carries a run (from 2.2 m/s until he drops below 1.7), or less | `foot_*_run`, or `foot_*_walk`. His drawn body goes from walk to run in the same place, and the gap keeps a slowed hero from flickering between the two |
 | Shuffles: moved less than 0.7 m while he turns or settles on the spot | A walking step, up to 9 dB softer |
 
 Set the bridge's `mover` to the character's `CharacterBody3D`. A body drawn once a
@@ -218,7 +218,7 @@ you see leave on the same frame.
 | To 0.45 on the way up, down to 0.32 when recovering | Nose, `hero_<voice>_breath_nose_in` / `_out` |
 | Above that | Mouth, `hero_<voice>_breath_in` / `_out` |
 
-It grows from -12 dB to 0 dB at exertion 0.7. A plain run and swinging on the spot both
+It grows from -12 dB to 0 dB at exertion 0.7 (`data/audio/hero_breath.tres`). A plain run and swinging on the spot both
 settle at about 0.5; dodges and running between swings take him higher. Each swing adds
 `AttackData.exertion` (0.06) and each dodge `DodgeData.exertion` (0.08), both PROPOSED
 (#98). It is looks and sound only, never a rule. After a fight he is silent again in
