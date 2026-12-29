@@ -11,7 +11,7 @@ HERO = {"weapon": _hero["weapon"], "attribute": _hero["main_attribute"], "stamin
         "crit_chance": _hero["crit_chance_pct"], "crit_damage": _hero["crit_damage_pct"],
         "spell": _hero["mage_spell_damage_pct"], "speed": _hero["speed_pct"], "skill": _hero["skill"],
         "armor": _hero["armor"], "dodge": _hero["dodge"], "barrier": _hero["mana_barrier"],
-        "resistance": _hero["resistance_pct"]}
+        "resistance": _hero["resistance_pct"], "regen": _hero["life_regen_pct"]}
 CRIT_CAP, SPEED_CAP = RULES["offence"]["crit_chance_cap_pct"], RULES["offence"]["attack_speed_cap_pct"]
 BOSS_LIFE, BOSS_TAKEN = _boss["life"], _boss["physical_taken_pct"] / 100
 LIFE_BEND = _mobs["life_slope_change_level"]

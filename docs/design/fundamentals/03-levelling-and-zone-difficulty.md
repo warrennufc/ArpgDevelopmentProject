@@ -65,19 +65,19 @@ Kill time is the Warrior's (0.85 s swing). The Mage column counts one full barri
 
 ## Mob life and damage
 
-Mob life = 80 x 1.04^(level - 1) x (1 + 5.5% per level from 1 to 23, then + 2.2% per level to 60). Mob hit = 10 x 1.04^(level - 1) x (1 + 0.8% per level after 1). The extra slopes match the power heroes gain from gear, crit, speed and skills. Life climbs faster until level 23, because that is when gear slots and the skill trees (#152) fill in. Until 28 December 2026 it was 5% to level 30 and 2% after. The average hero worked out from real gear is strongest for his level around 15 to 23, so mobs there have about 5% more life now, and those from 30 to 45 2 to 4% less.
+Mob life = 80 x 1.04^(level - 1) x (1 + 5.8% per level from 1 to 23, then + 2.15% per level to 60). Mob hit = 10 x 1.04^(level - 1) x (1 + 0.8% per level after 1). The extra slopes match the power heroes gain from gear, crit, speed and skills. Life climbs faster until level 23, because that is when gear slots and the skill trees (#152) fill in. Until 28 December 2026 it was 5% to level 30 and 2% after. The average hero worked out from real gear is strongest for his level around 15 to 23, so mobs there have 7 to 8% more life now; from level 30 on they are within 1% of the old line. About 2% of it answers the crit and life regen he now finds on gear (#323, #324).
 
 **Normal rank, life / damage per hit:**
 
 | Role | Level 1 | Level 15 | Level 30 | Level 45 | Level 60 |
 | --- | --- | --- | --- | --- | --- |
-| Swarmer | 32 / 5.0 | 98 / 9.6 | 236 / 19.2 | 484 / 38.0 | 979 / 74.4 |
-| Chaser | 80 / 10.0 | 245 / 19.3 | 590 / 38.4 | 1,210 / 75.9 | 2,447 / 148.9 |
-| Ranged | 64 / 8.0 | 196 / 15.4 | 472 / 30.7 | 968 / 60.7 | 1,958 / 119.1 |
-| Bruiser | 200 / 20.0 | 613 / 38.5 | 1,474 / 76.8 | 3,026 / 151.9 | 6,118 / 297.8 |
-| Boss | 2,000 / 25.0 | 6,130 / 48.1 | 14,745 / 96.1 | 30,262 / 189.8 | 61,176 / 372.2 |
+| Swarmer | 32 / 5.0 | 100 / 9.6 | 242 / 19.2 | 494 / 38.0 | 994 / 74.4 |
+| Chaser | 80 / 10.0 | 251 / 19.3 | 605 / 38.4 | 1,235 / 75.9 | 2,485 / 148.9 |
+| Ranged | 64 / 8.0 | 201 / 15.4 | 484 / 30.7 | 988 / 60.7 | 1,988 / 119.1 |
+| Bruiser | 200 / 20.0 | 628 / 38.5 | 1,513 / 76.8 | 3,088 / 151.9 | 6,214 / 297.8 |
+| Boss | 2,000 / 25.0 | 6,276 / 48.1 | 15,135 / 96.1 | 30,880 / 189.8 | 62,137 / 372.2 |
 
-**Rank multiplies that:** magic x2 life and x1.15 damage; rare x5 life and x1.35 damage. **Example:** a level 30 rare chaser has 590 x 5 = 2,949 life and hits for 38.4 x 1.35 = 51.9. (Table values are rounded; the maths is not.)
+**Rank multiplies that:** magic x2 life and x1.15 damage; rare x5 life and x1.35 damage. **Example:** a level 30 rare chaser has 605.4 x 5 = 3,027 life and hits for 38.4 x 1.35 = 51.9. (Table values are rounded; the maths is not.)
 
 ## Telegraph check
 

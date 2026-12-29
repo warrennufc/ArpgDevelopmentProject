@@ -54,7 +54,7 @@ Survival. Hits of an on-level chaser, one a second for 20 s, all Physical or wit
   old Armor, 47 and 28%, is only a comparison. 26 block points. Half of a pack's
   hits come from the front, where Block works; a sure block waits for the next one that does. Table uptimes for tree defences; one full Barrier.
 Standing in a pack. The same toughness with life regen, against chasers that swing until the fight model kills them.
-  Skills hit five enemies at most, and a defence works at its table uptime from the first second.
+  Life regen is the 1% plus the average hero's gear. Skills hit five enemies at most, and a defence works at its table uptime from the first second.
 Harder pack. #149's hard_pack: chasers and two bruisers, chasers killed first. Buffs and capstones start ready and are used,
   unlike in a normal pack: this is the fight they are for. The hero's damage is an average, as above;
   the mobs' swings, dodges, blocks and elements are rolled. A moving hero attacks and avoids swings as #149 assumes;
@@ -67,6 +67,7 @@ import re
 import sys
 from pathlib import Path
 
+from loot_sim import best_roll
 from skill_data import CLASSES, DOCS, POINT, REFERENCE, SETUP, WEAPON, WINDOW, expected, load
 from skill_fight import Fight
 from skill_rules import (ATTACKERS, BANDS, BOSS_LIFE, ELEMENTAL, HARD_PACK, HERO, HERO_LEVELS, HIT_SLOPE, LIFE_BEND,
@@ -106,6 +107,11 @@ trap up_boss up_pack walk whin wither""".split())
 WORDS = {"inc_damage": "bonus", "inc_dot": "bonus", "inc_skill": "bonus", "taken": "bonus", "more_damage": "multiplier"}
 TRIALS = 1000  # fights a cell of the harder-pack table: a share near 90% is then good to about 1 point
 MARK = ("<!-- report:start -->", "<!-- report:end -->")
+
+
+def regen_at(level):
+    """Life regen a second as a share of life: the 1% everybody has, plus the average hero's gear."""
+    return REGEN + expected("regen", level) / 100
 
 
 def mob_life(level):
@@ -345,6 +351,53 @@ class Report:
         mean = {c: sum(v) / len(v) for c, v in mean.items()}
         unit = sum(mean.values()) / 3 / 100
         return {k: v / unit for k, v in dps.items()}, {k: v / unit for k, v in mean.items()}
+
+    def gear_rolls(self):
+        """What the damage suffixes of spec 0005 are worth to a whole rotation, and a full set of either kind."""
+        rows = []
+        for level in (15, 30, 60):
+            speed, attribute, chance, more = (best_roll(m, level) for m in ("attack_speed_pct", "strength", "crit_chance", "crit_damage"))
+            gloves = best_roll("attack_speed_pct", level, 5)
+            builds = [build_at(self.data, cls, name, level) for name, cls in self.names()]
+            for n in (1, 5):
+                def damage(b, plain=False, **more_of):
+                    f = Fight(self.data, b, n=n)
+                    if plain:
+                        f.gear |= {"crit_chance": RULES["offence"]["crit_chance_base_pct"], "crit_damage": RULES["offence"]["crit_damage_base_pct"] - 100}
+                    f.inc += more_of.pop("attribute", 0) * RULES["attributes"]["damage_pct_per_main_attribute"]
+                    for stat, value in more_of.items():
+                        f.gear[stat] += value
+                    return f.run().dps
+
+                one, sets = [[], [], [], [], []], []
+                for b in builds:
+                    now, sharp = damage(b), damage(b, crit_chance=chance)
+                    gains = (damage(b, speed=speed) / now, damage(b, attribute=attribute) / now, sharp / now,
+                             damage(b, crit_damage=more) / now, damage(b, crit_chance=chance, crit_damage=more) / sharp)
+                    for seen, gain in zip(one, gains):
+                        seen.append(100 * (gain - 1))
+                    crit = damage(b, True, crit_chance=3 * chance, crit_damage=3 * more)
+                    sets.append((crit / damage(b, True, speed=speed + gloves, attribute=4 * attribute), b["class"], crit))
+                worth, ratio = [sum(x) / len(x) for x in one], [x[0] for x in sets]
+                mean, what = sum(ratio) / len(ratio), "boss" if n == 1 else "pack"
+                rows.append([str(level), what] + [f"+{x:.1f}%" for x in worth] + [f"{mean:.2f} ({min(ratio):.2f} to {max(ratio):.2f})"])
+                low = min(worth[:4]) / max(worth[:4])
+                self.verdict(f"Damage rolls on a weapon, level {level}, {what}: the least is worth a third of the best (#323)",
+                             low >= 1 / 3, f"{low:.2f} of it")
+                self.verdict(f"Full crit set ÷ full speed and attribute set, level {level}, {what}: 0.9 to 1.1 (#323)",
+                             0.9 <= mean <= 1.1, f"{mean:.2f}")
+                if level == 60:
+                    of = {c: sum(x for _, cls, x in sets if cls == c) / sum(cls == c for _, cls, _ in sets) for c in CLASSES}
+                    of = {c: 300 * x / sum(of.values()) for c, x in of.items()}
+                    limit, (cls, worst) = 10 if n == 1 else 15, max(of.items(), key=lambda kv: abs(kv[1] - 100))
+                    self.verdict(f"All in a full crit set, level 60, {what}: classes within ±{limit}%",
+                                 abs(worst - 100) <= limit, f"{cls} {worst:.0f}")
+        self.table("What damage rolls on gear are worth", ["Level", "Fight", "Attack speed", "Main attribute", "Crit chance",
+                   "Crit damage", "Crit damage, after one crit chance roll", "Full crit set ÷ full speed and attribute set"], rows,
+                   "The first five: more damage from the best roll of spec 0005 on a weapon, for the average hero's gear, mean of "
+                   "the twelve builds over a whole rotation. Speed adds less than its number, because cooldowns don't get shorter. The "
+                   "sets put six best rolls on weapon, amulet, head and gloves of a hero with no other crit: 3 crit chance and 3 crit "
+                   "damage, or 2 attack speed and 4 main attribute. Mean, lowest and highest build.")
 
     def damage(self):
         out, index = {}, []
@@ -700,7 +753,7 @@ class Report:
         """Share of life left when the last of the pack dies, 0 or less if the hero dies first."""
         taken, life, barrier, heal = self.toughness(b, level, "average", act, True)
         f = Fight(self.data, b, n=count, life=mob_life(level)).run()
-        now, lost, back = 0.0, -barrier, life * (REGEN + heal / 2000)
+        now, lost, back = 0.0, -barrier, life * (regen_at(level) + heal / 2000)
         for died in sorted(x.died for x in f.targets):  # between two deaths the damage a second is steady
             lost = max(lost, lost + (died - now) * (count * taken / SWING - (back if lost > 0 else 0)))
             if lost >= life:
@@ -801,10 +854,10 @@ class Report:
                 swings.append((at, role))
                 at += every
         life, barrier, now, meter = d["life"], d["barrier"], 0.0, dice.random()
-        hit_at, heals = 0.0, []  # last time a swing landed; times of the heals a block gave
+        regen, hit_at, heals = regen_at(level), 0.0, []  # last time a swing landed; times of the heals a block gave
         for at, role in sorted(swings):
             calm = max(0.0, at - max(now, hit_at + UNHIT))
-            life += d["life"] * ((at - now) * (REGEN + d["heal"] / 2000) + calm * REGEN * (UNHIT_REGEN - 1))
+            life += d["life"] * ((at - now) * (regen + d["heal"] / 2000) + calm * regen * (UNHIT_REGEN - 1))
             barrier += max(0.0, at - max(now, hit_at + REFILL_AFTER)) * d["barrier"] / REFILL
             life, barrier, now = min(d["life"], life), min(d["barrier"], barrier), at
             if dice.random() < avoided[role]:
@@ -887,7 +940,7 @@ class Report:
                    "The same in SP a second"], rows)
 
     def text(self):
-        self.damage(), self.ratio(), self.kills(), self.groups(), self.life_in_sp(), self.survival(), self.targe()
+        self.damage(), self.gear_rolls(), self.ratio(), self.kills(), self.groups(), self.life_in_sp(), self.survival(), self.targe()
         self.stand(), self.hard(), self.hard_rests(), self.foes(), self.basics(), self.core_slot(), self.sensitivity()
         body, self.lines = self.lines, []
         self.table("Class index by level", ["Class", "Fight"] + [f"Level {lv}" for lv in LEVELS], self.index, "100 = mean "

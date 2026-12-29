@@ -295,7 +295,7 @@ For Two Voices, a shout's effect is Battle Shout's 8 s (10 s at most from rank 3
 
 ## What works together
 
-All values are % SP on one enemy, at the ranks named, before gear, crit and Momentum. For comparison, a normal on-level mob's life is worth 444% SP with the Sparth at level 1, 871% at level 30 and 1,107% at level 60, with average gear already counted; with the hand axe 469, 919 and 1,169% ([table](balance.md)).
+All values are % SP on one enemy, at the ranks named, before gear, crit and Momentum. For comparison, a normal on-level mob's life is worth 444% SP with the Sparth at level 1, 897% at level 30 and 1,129% at level 60, with average gear already counted; with the hand axe 469, 947 and 1,191% ([table](balance.md)).
 
 1. **Bleed, then cash in (Ravager).** Bloodrush rank 5, then a Cleave rank 5: 218% and a 100% Bleed over 4 s. One second later 25% has ticked and 75% is left. Headlong rank 3 deals its 69% hit, takes the 75% at once and starts a new 100% Bleed (Bloodrush's is stronger than its own 50%). The rush is worth 144% on contact instead of 69%, on everyone in the path. If one dies, the next charge is ready.
 2. **Pull, guard, answer (Bulwark).** Iron Oath drags the pack to 1.5 m, then Hold the Line rank 5. A hit blocked in the first 0.3 s counts as three: 165 + 3 × 105 = 480%. Weight of the Targe at 30% and Answering Edge at 30%, lit by that same block, make it 480 × 1.60 = 768%, 84% of an on-level mob's life at level 30, on everyone in the 120° front. Mistimed, with one block, it is 270 × 1.60 = 432%, a little under half.

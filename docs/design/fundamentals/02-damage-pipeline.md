@@ -50,32 +50,32 @@ Gameplay builds all twelve as one function. Design owns the numbers.
 
 ## Worked example 1: hero hits mob
 
-A level 30 Warrior with average gear (`expected_hero`) uses an example skill of 190% on a level 30 bruiser. The bruiser has 1,474 life, takes 80% Physical, and has 2 stacks of Shock. The axe carries +10 Fire.
+A level 30 Warrior with average gear (`expected_hero`) uses an example skill of 190% on a level 30 bruiser. The bruiser has 1,513 life, takes 80% Physical, and has 2 stacks of Shock. The axe carries +10 Fire.
 
 | Step | Physical | Fire | Working |
 | --- | --- | --- | --- |
 | 1 Weapon | 53.3 | 10.0 | Average roll: 18 x 1.04^29 x 0.95, the average hero's weapon |
 | 2 Skill | 101.3 | 19.0 | x 1.9 |
-| 3 Bonuses | 128.7 | 24.1 | 54 Strength above 10 = +27% |
-| 4 Multipliers | 128.7 | 24.1 | None |
-| 5 Crit | 197.5 | 37.0 | Crit, x 1.535 |
-| 6, 7 | 197.5 | 37.0 | Mobs have no Dodge or Block |
-| 8 Mitigation | 158.0 | 37.0 | Physical x 0.8; no Fire resistance |
-| 9 Taken | 173.8 | 40.7 | 2 Shock = x 1.10 |
-| 10, 11 | **214.6 total** | | 1,474 to 1,260 life |
+| 3 Bonuses | 128.2 | 24.0 | 53 Strength above 10 = +26.5% |
+| 4 Multipliers | 128.2 | 24.0 | None |
+| 5 Crit | 208.8 | 39.2 | Crit, x 1.629 |
+| 6, 7 | 208.8 | 39.2 | Mobs have no Dodge or Block |
+| 8 Mitigation | 167.0 | 39.2 | Physical x 0.8; no Fire resistance |
+| 9 Taken | 183.7 | 43.1 | 2 Shock = x 1.10 |
+| 10, 11 | **226.8 total** | | 1,513 to 1,287 life |
 
-The same hit without the crit deals 139.8.
+The same hit without the crit deals 139.2.
 
 ## Worked example 2: mob hits hero
 
-A level 30 chaser hits a level 30 Warrior with 412 life, 134.2 Armor, no Dodge rating, no Mana Barrier, a targe worth 22 block points, and 2 stacks of Shock.
+A level 30 chaser hits a level 30 Warrior with 412 life, 134.6 Armor, no Dodge rating, no Mana Barrier, a targe worth 22 block points, and 2 stacks of Shock.
 
 | Step | Not blocked | Blocked | Working |
 | --- | --- | --- | --- |
 | 1 to 5 | 38.4 | 38.4 | 31.2 x 1.232, chaser x 1.0, normal x 1.0 |
 | 6 Dodge | 38.4 | 38.4 | 0% chance |
 | 7 Block | 38.4 | 11.5 | Chance 90% x 22 / 82 = 24.1%; blocked x 0.3 |
-| 8 Armor | 24.2 | 4.3 | Cuts 37.0%, or 63.0% of the smaller blocked hit |
+| 8 Armor | 24.2 | 4.3 | Cuts 37.1%, or 63.0% of the smaller blocked hit |
 | 9 Taken | 26.6 | 4.7 | x 1.10 |
 | 10 Barrier | 26.6 | 4.7 | None |
 | 11 Life | **412 to 385** | **412 to 407** | 6.5% or 1.1% of life |
