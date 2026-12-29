@@ -51,10 +51,13 @@ func _process(delta: float) -> void:
 
 ## Starts a sound. Null when the key has none, or when it last started less than
 ## gap seconds ago: a rush of feet is thinned out, never cut off in mid-step.
-func play(key: StringName, at: Vector3, gap := 0.0) -> AudioStreamPlayer3D:
+## in_crowd is for a sound that answers the hero's swing, which lands on a whole
+## pack in one tick: see HitAudio.play_in_crowd().
+func play(key: StringName, at: Vector3, gap := 0.0, in_crowd := false) -> AudioStreamPlayer3D:
 	if not is_inside_tree() or _clock - float(_last.get(key, -INF)) < gap:
 		return null
-	var voice := (_pools[sfx.bus_for(key)] as HitAudio).play(key, at)
+	var pool := _pools[sfx.bus_for(key)] as HitAudio
+	var voice := pool.play_in_crowd(key, at) if in_crowd else pool.play(key, at)
 	if voice != null:
 		_last[key] = _clock
 	return voice

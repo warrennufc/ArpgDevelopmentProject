@@ -114,8 +114,20 @@ about 1 dB. The SFX bus went from 0 to -4 dB, because a simulated fight (8 enemi
 hero at 1.2 attacks per second) then peaked about 6 dB over full scale and leaned
 on the Master limiter; it now peaks at +0.2 dB and touches the limiter 4 times in 30 s. Both are still PLACEHOLDER values to set by ear (#103).
 
+One swing through a crowd (2026-12-29). The hero's swing lands on every enemy in its
+arc on one tick, usually 4 to 6 of a pack of 8. Each started the weapon's hit and its
+own cry at full level: four were 7 dB louder than one (loudest 100 ms) and peaked up
+to 1.9 dB over full scale. In three fights of 38 s against a pack kept at 8, measured
+before the limiter, the mix went over the limiter's -0.5 dB 26, 24 and 20 times and
+peaked at +1.7, +1.5 and +2.7 dBFS. Now each further start of the same sound in a tick
+is 4 dB softer and nobody's voice is cut (`HitAudio.play_in_crowd()`): four enemies
+are 2.8 dB louder than one, the same three fights never reach the limiter and peak at
+-2.0, -1.5 and -2.1 dBFS. The whole fight is 1.6 dB quieter. The 4 dB is PROPOSED,
+to set by ear (#103). Recordings and tools: project files `audio/crowd_swing/`.
+
 ## Still to check
 
-- Listen in game through the bus layout once `HitAudio` is wired to
-  `HitFeedback`, and against the music once test-floor music is unparked.
-- Sync to animation events (#58) once Gameplay's AnimationTree hookup exists.
+- Listen in game (#103): the hero's hits reach `HitAudio` from `PlayerAttack`, and
+  his steps, cloth, voice and breath follow the clips, so the game can be judged by
+  ear now. Nobody has yet.
+- Against the music, once test-floor music is unparked.
