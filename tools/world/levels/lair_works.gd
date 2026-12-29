@@ -1,8 +1,8 @@
 extends "res://tools/world/levels/ballywrack_yard.gd"
 ## What stands in the Wrack Mother's lair (World & Levels tool, not shipped): the
-## dead lighthouse, the ships she broke, the figureheads she mustered, her cast
-## shells and her hoard, and the monks' skerry. Called by dress_lair.gd; wreck
-## salvage, casks and lanterns come from Ballywrack's yard. References: the lair
+## dead lighthouse, the figureheads she mustered, her cast shells and the monks'
+## skerry. Called by dress_lair.gd; the ships and the hoard are in lair_fleet.gd, and
+## wreck salvage, casks and lanterns come from Ballywrack's yard. References: the lair
 ## concept packs (Hook Head, Streedagh, Rockfleet). Original work.
 
 const SHORE := preload("res://tools/world/levels/shore_kit.gd")
@@ -32,6 +32,8 @@ const LAIR_SOLID := {
 	"cross_slab": Vector3(0.35, 1.5, 0.2),
 	"claw": Vector3(3.0, 1.8, 1.0),
 	"beacon_cage": Vector3(1.3, 1.8, 1.3),
+	"saw_horse": Vector3(1.7, 1.1, 0.5),
+	"sledge": Vector3(1.4, 1.0, 0.6),
 }
 
 ## Tint on a hull's planks: how long she has lain in the weather.
@@ -108,243 +110,6 @@ func _skin_pt(dim: Vector3, e: float, th: float, side: float, push := 1.0) -> Ve
 	return Vector3(e * dim.x * 0.5, rise * (0.35 + 0.65 * th) - down, side * across)
 
 
-## Clinker planking over frames, for the part of a ship between e0 and e1.
-## dim: length, beam, depth. rot: how many planks the sea has had (0 to 1).
-func hull(at: Transform3D, dim: Vector3, e0: float, e1: float, rot: float, paint: Color) -> void:
-	var strakes := int(clampf(dim.z * 4.2, 6.0, 14.0))
-	var stations := maxi(4, int((e1 - e0) * dim.x * 0.5 / 0.75))
-	for side: float in [-1.0, 1.0]:
-		for k in range(strakes):
-			var th0 := float(k) / strakes
-			var th1 := float(k + 1) / strakes
-			var board := (
-				OAK.lerp(GREY_OAK, rng.randf_range(0.15, 0.75)) * rng.randf_range(0.65, 1.0)
-			)
-			board *= timber
-			if k == strakes - 2:
-				board = paint * rng.randf_range(0.8, 1.1)
-			for j in range(stations):
-				var a := lerpf(e0, e1, float(j) / stations)
-				var c := lerpf(e0, e1, float(j + 1) / stations)
-				var edge := minf(a - e0, e1 - c) * dim.x * 0.5
-				var lost := rot * (1.0 if edge > 1.8 else 2.2)
-				if rng.randf() < lost:
-					continue
-				if (j + k * 3) % 7 == 0:
-					board = board * rng.randf_range(0.82, 1.18)
-				var p := [
-					at * _skin_pt(dim, a, th0, side, 1.02),
-					at * _skin_pt(dim, c, th0, side, 1.02),
-					at * _skin_pt(dim, c, th1, side, 0.985),
-					at * _skin_pt(dim, a, th1, side, 0.985),
-				]
-				var mid: Vector3 = at * Vector3((a + c) * dim.x * 0.25, 0.0, 0.0)
-				var out: Vector3 = (p[0] + p[2]) * 0.5 - mid
-				KIT.quad(st, p[0], p[1], p[2], p[3], board, out)
-				# The lap: each board's lower edge stands proud of the one below.
-				var under: Vector3 = at * _skin_pt(dim, a, th0, side, 0.95)
-				var under2: Vector3 = at * _skin_pt(dim, c, th0, side, 0.95)
-				KIT.quad(st, p[0], p[1], under2, under, board * 0.35, at.basis * Vector3.DOWN)
-				KIT.quad(st, p[0], p[1], p[2], p[3], board * 0.5, -out)
-	for j in range(stations + 1):
-		var e := lerpf(e0, e1, float(j) / stations)
-		for side: float in [-1.0, 1.0]:
-			var prev := at * _skin_pt(dim, e, 0.0, side, 0.94)
-			var ends := 9 if rng.randf() > 0.3 else rng.randi_range(5, 8)
-			for k in range(1, ends):
-				var q := at * _skin_pt(dim, e, k / 8.0, side, 0.94)
-				KIT.beam(st, prev, q, 0.15, OAK * rng.randf_range(0.8, 1.2))
-				prev = q
-	# Keel, and the stem or stern post where that end survives.
-	var keel := at * _skin_pt(dim, e0, 0.0, 1.0, 1.04)
-	for j in range(1, 9):
-		var q := at * _skin_pt(dim, lerpf(e0, e1, j / 8.0), 0.0, 1.0, 1.04)
-		KIT.beam(st, keel, q, 0.26, TAR * 1.6)
-		keel = q
-	for e: float in [-1.0, 1.0]:
-		if (e < 0.0 and e0 > -0.99) or (e > 0.0 and e1 < 0.99):
-			continue
-		var foot := _skin_pt(dim, e, 0.0, 1.0)
-		KIT.beam(
-			st,
-			at * (foot - Vector3(e * 0.4, 0.2, 0)),
-			at * (foot + Vector3(e * 0.3, dim.z * 1.5, 0)),
-			0.24,
-			OAK
-		)
-
-
-## A galley drawn up keel-up on the shelf, as crews stored them for winter.
-func boat(holder: Node, h: Array) -> void:
-	begin(h[1], h[2], null, h[3])
-	var dim := Vector3(h[4], h[5], h[6])
-	var tip := Basis(Vector3.RIGHT, PI + rng.randf_range(-0.08, 0.08))
-	hull(
-		Transform3D(tip, Vector3(0, 0.02, 0)),
-		dim,
-		-1.0,
-		1.0,
-		0.05,
-		[MADDER, INDIGO, SAIL][hash(h[0]) % 3]
-	)
-	for k in range(9):
-		SHORE.stone(
-			st,
-			on_ground(
-				rng.randf_range(-0.5, 0.5) * dim.x, (1 if k % 2 else -1) * dim.y * 0.55, 0.05
-			),
-			Vector3(0.28, 0.2, 0.24),
-			BOULDER * rng.randf_range(0.8, 1.15),
-			rng,
-			3
-		)
-	# A net thrown over her, weighted with stones.
-	for k in range(7):
-		var x := lerpf(-0.3, 0.32, k / 6.0) * dim.x
-		var prev := on_ground(x, -dim.y * 0.5, 0.05)
-		for j in range(1, 7):
-			var u := j / 6.0
-			var arch := sin(u * PI)
-			var q := Vector3(x + 0.1 * sin(u * 9.0 + k), arch * dim.z * 0.98 + 0.05, 0.0)
-			q.z = lerpf(-0.5, 0.5, u) * dim.y * 1.02
-			KIT.beam(st, prev, q, 0.03, ROPE * 0.7)
-			prev = q
-	var box := BoxShape3D.new()
-	box.size = Vector3(dim.x * 0.86, 1.4, dim.y * 0.8)
-	finish(holder, "Hull_%s" % h[0], box, _lift(0.7))
-
-
-func _lm_broken_ship() -> void:
-	## Local +x runs from the sea to the cliff along her keel. The stern half lies
-	## against the cliff with its broken end open to the road; the bow half has
-	## gone down into the surf, stripped to her frames.
-	var dim := Vector3(25.0, 7.0, 3.3)
-	var slew := Transform3D(Basis(Vector3.UP, deg_to_rad(22.0)), Vector3.ZERO)
-	var stern := slew * Transform3D(Basis(Vector3.RIGHT, 0.2), Vector3(0.4, 2.7, 0.0))
-	hull(stern, dim, 0.17, 1.0, 0.035, MADDER)
-	# Decks seen end-on through the break, with a black hold under them.
-	for q in [[-0.35, 0.18, 0.86], [1.0, 0.24, 0.9]]:
-		var y: float = q[0]
-		for k in range(27):
-			var z := lerpf(-0.46, 0.46, k / 26.0) * dim.y
-			var x0: float = q[1] * dim.x * 0.5 + rng.randf_range(-0.7, 0.9)
-			var room := 0.92 * dim.y * 0.5 * (0.86 if y < 0.0 else 1.0)
-			if absf(z) > room:
-				continue
-			KIT.beam(
-				st,
-				stern * Vector3(x0, y, z),
-				stern * Vector3(q[2] * dim.x * 0.4, y + 0.1, z * 0.72),
-				0.255,
-				GREY_OAK * rng.randf_range(0.45, 0.8)
-			)
-		for x in [3.2, 5.2, 7.2]:
-			KIT.beam(
-				st, stern * Vector3(x, y - 0.16, -2.9), stern * Vector3(x, y - 0.16, 2.9), 0.26, OAK
-			)
-	KIT.quad(
-		st,
-		stern * Vector3(4.6, -2.9, -2.6),
-		stern * Vector3(4.6, -2.9, 2.6),
-		stern * Vector3(4.6, 0.95, 3.1),
-		stern * Vector3(4.6, 0.95, -3.1),
-		DARK,
-		stern.basis * Vector3.LEFT
-	)
-	# The stern castle: a railed fighting deck, half its boards gone.
-	for z: float in [-2.4, 2.4]:
-		for x in [7.4, 9.0, 10.6]:
-			KIT.beam(
-				st, stern * Vector3(x, 0.9, z * 0.9), stern * Vector3(x, 3.6, z * 0.86), 0.2, OAK
-			)
-		for h in [2.4, 3.0, 3.55]:
-			if z > 0.0 and h == 3.0:
-				continue
-			KIT.beam(
-				st,
-				stern * Vector3(7.2, h, z * 0.88),
-				stern * Vector3(11.0, h + 0.15, z * 0.8),
-				0.18,
-				[GREY_OAK, MADDER, GREY_OAK][int(h * 2.0) % 3]
-			)
-	for k in range(9):
-		if k in [2, 5]:
-			continue
-		KIT.beam(
-			st,
-			stern * Vector3(7.3 + k * 0.42, 2.25, -2.2),
-			stern * Vector3(7.3 + k * 0.42, 2.25, 2.2),
-			0.3,
-			GREY_OAK * rng.randf_range(0.6, 1.0)
-		)
-	# Her mainmast went over the side, down across the shelf toward the cliff.
-	var step := stern * Vector3(3.0, 1.2, 0.4)
-	var truck := on_ground(5.6, 8.6, 0.5)
-	var mast := range(9).map(func(k: int) -> Vector3: return step.lerp(truck, k / 8.0))
-	SHORE.tube(
-		st, mast, range(9).map(func(k: int) -> float: return 0.27 - 0.013 * k), OAK * 1.6, 12
-	)
-	for k: int in [1, 3, 5, 7]:
-		var at: Vector3 = mast[k]
-		var on := (truck - step).normalized()
-		SHORE.tube(st, [at, at + on * 0.16], [0.28 - 0.013 * k, 0.28 - 0.013 * k], ROPE * 0.6, 12)
-	SHORE.tube(
-		st,
-		[on_ground(2.2, 6.6, 0.4), on_ground(5.3, 6.1, 0.62), on_ground(8.4, 5.6, 0.9)],
-		[0.08, 0.14, 0.08],
-		GREY_OAK,
-		9
-	)
-	# The bow half: keel and frames only, heeled and going under.
-	var bow := Transform3D(
-		Basis(Vector3.RIGHT, 0.3), Vector3(-0.6, on_ground(-6.5, 0.0, 1.45).y, 0.0)
-	)
-	bow = bow * Transform3D(Basis(Vector3.BACK, 0.07), Vector3.ZERO)
-	hull(bow, Vector3(25.0, 5.6, 2.2), -1.0, -0.26, 0.4, MADDER)
-	# What the sea has packed into her: her ballast of rolled stones, kelp combed over
-	# it, and her own fallen beams.
-	for k in range(78):
-		var x := rng.randf_range(-11.5, -3.6)
-		var half := 2.4 * sqrt(1.0 - pow(absf(x) / 13.0, 2.7))
-		var big := 0.12 + 0.34 * pow(rng.randf(), 1.8)
-		SHORE.stone(
-			st,
-			on_ground(x, rng.randf_range(-half, half), big * 0.2),
-			Vector3(big * 1.2, big * 0.7, big),
-			BOULDER.lerp(BLOCK, rng.randf() * 0.6),
-			rng,
-			3 if big > 0.25 else 2
-		)
-	for k in range(64):
-		var x := rng.randf_range(-11.0, -3.4)
-		var half := 2.3 * sqrt(1.0 - pow(absf(x) / 13.0, 2.7))
-		_ribbon(x, rng.randf_range(-half, half), rng.randfn(0.2, 0.5), 0.16)
-	for k in range(13):
-		var x := rng.randf_range(-11.0, -3.6)
-		var p := on_ground(x, rng.randf_range(-1.6, 1.6), 0.1)
-		KIT.beam(
-			st,
-			p,
-			p + Vector3(rng.randf_range(-1.9, 1.9), 0.25, rng.randf_range(-1.0, 1.0)),
-			rng.randf_range(0.13, 0.24),
-			GREY_OAK * rng.randf_range(0.5, 1.0)
-		)
-	# Splinters and strakes sprung out round the break.
-	for k in range(16):
-		var from := on_ground(rng.randf_range(1.6, 3.0), rng.randf_range(-3.0, 3.0), 0.1)
-		var turn := rng.randf_range(2.2, 4.0)
-		KIT.beam(
-			st,
-			from,
-			(
-				on_ground(from.x + cos(turn) * 1.3, from.z + sin(turn) * 1.2, 0.0)
-				+ Vector3(0, rng.randf_range(0.05, 0.5), 0)
-			),
-			0.14,
-			GREY_OAK * rng.randf_range(0.6, 1.0)
-		)
-
-
 ## One strap of kelp lying over the ground from (x, z), trailing off along `way`.
 func _ribbon(x: float, z: float, way: float, lift := 0.03) -> void:
 	var bend := rng.randf_range(-0.22, 0.22)
@@ -356,16 +121,6 @@ func _ribbon(x: float, z: float, way: float, lift := 0.03) -> void:
 		z += sin(way) * 0.17
 	var tone := Color(0.1, 0.075, 0.03, 0.0).lerp(Color(0.21, 0.15, 0.05, 0.0), rng.randf())
 	SHORE.strap(st, pts, rng.randf_range(0.09, 0.17), tone * 0.7, tone)
-
-
-func _lm_moulted_hull() -> void:
-	## The smaller ship she wore before the flagship, rolled on its side against
-	## the wall, its open deck to the chamber.
-	var at := Transform3D(Basis(Vector3.RIGHT, 1.02), Vector3(0, 0.95, 0.0))
-	hull(at, Vector3(7.4, 3.0, 1.45), -1.0, 1.0, 0.1, INDIGO)
-	for x in [-1.8, 0.0, 1.8]:
-		KIT.beam(st, at * Vector3(x, -0.2, -1.3), at * Vector3(x, -0.2, 1.3), 0.2, GREY_OAK)
-	_fronds(60, 2.2, 0.35)
 
 
 # --- the lighthouse -----------------------------------------------------------
@@ -593,51 +348,8 @@ func _lm_mural_stair() -> void:
 			face,
 			Vector3(0, 0.1 + k * 0.21, 1.15 - k * 0.27),
 			Vector3(1.5 + 0.1 * (4 - k), 0.24 + k * 0.02, 0.34),
-			BLOCK * Color(1.1, 1.08, 1.0, 1.0)
+			BLOCK * Color(2.8, 2.7, 2.45, 1.0)  # worn pale by the monks, or he is lost on them
 		)
-
-
-func _lm_hoard() -> void:
-	## A bank of wrack against the wall: chests burst open, gold run down it,
-	## bronze guns, a bell, the drowned set round its rim.
-	for k in range(50):
-		var p := on_ground(rng.randf_range(-1.3, 1.6), rng.randf_range(-2.0, 2.3), 0.0)
-		var h := maxf(0.0, 0.95 - p.length() * 0.4)
-		KIT.rock(
-			st, p + Vector3(0, h * 0.6, 0), Vector3(0.45, 0.16 + h * 0.3, 0.36), WRACK * 0.7, rng
-		)
-	crate(on_ground(-0.4, -0.5, 0.75), Vector3(1.0, 0.55, 0.62), 0.6)
-	crate(on_ground(0.5, 0.6, 0.4), Vector3(0.8, 0.45, 0.55), -0.3)
-	KIT.box(
-		st,
-		Transform3D(
-			Basis(Vector3.UP, 0.6) * Basis(Vector3.RIGHT, -1.1), on_ground(-0.65, -0.85, 1.55)
-		),
-		Vector3.ZERO,
-		Vector3(1.0, 0.07, 0.6),
-		OAK
-	)
-	for k in range(150):
-		var u := rng.randf()
-		var p := on_ground(
-			-0.2 + u * 1.7 + rng.randf_range(-0.3, 0.3), -0.2 + u * 0.9 + rng.randf_range(-0.5, 0.5)
-		)
-		p.y += maxf(0.05, 1.32 - u * 1.25) + rng.randf_range(-0.04, 0.05)
-		KIT.box(
-			st,
-			Transform3D(Basis.from_euler(Vector3(rng.randf(), rng.randf() * 3.0, rng.randf())), p),
-			Vector3.ZERO,
-			Vector3(0.11, 0.03, 0.11),
-			GOLD * rng.randf_range(0.6, 1.25)
-		)
-	_barrel(on_ground(1.4, -0.9, 0.35), Vector3(0.75, 0.24, 0.62).normalized(), 1.7)
-	_bell_at(on_ground(0.7, 1.6, 0.35), 0.5)
-	cask(on_ground(-0.8, 1.5, 0.2))
-	cask(on_ground(-0.3, 2.2, 0.1), true, 0.7)
-	for k in range(9):
-		var a := lerpf(-1.3, 1.5, k / 8.0)
-		_skull(on_ground(0.2 + cos(a) * 1.75, sin(a) * 2.5, 0.22), 1.0)
-	_cloth_over(on_ground(-0.6, -1.7, 0.5), 1.5, INDIGO * 0.75)
 
 
 # --- her leavings ---------------------------------------------------------------
@@ -1019,27 +731,6 @@ func _l_figure_post(tall: float) -> void:
 			0.05,
 			ROPE
 		)
-
-
-func _cloth_over(p: Vector3, wide: float, col: Color) -> void:
-	var n := 9
-	var grid := []
-	for i in range(n + 1):
-		var line := []
-		for j in range(n + 1):
-			var u := (i / float(n) - 0.5) * wide * 1.4
-			var v := (j / float(n) - 0.5) * wide
-			var fold := 0.1 * sin(u * 7.0 + v * 2.0) + 0.06 * sin(v * 11.0 - u * 3.0)
-			line.append(p + Vector3(u, 0.12 + fold - 0.35 * (u * u + v * v), v))
-		grid.append(line)
-	for i in range(n):
-		for j in range(n):
-			var tone := col * (0.8 + 0.5 * rng.randf())
-			if j in [2, 6]:
-				tone = SAIL * 0.8
-			KIT.quad(
-				st, grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1], tone, Vector3.UP
-			)
 
 
 func _lm_admiral_mast() -> void:

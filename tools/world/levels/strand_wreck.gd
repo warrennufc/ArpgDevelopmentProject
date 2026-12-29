@@ -559,6 +559,10 @@ func _lean_to() -> void:
 		]
 		var tone := STRAW.lerp(MARRAM, rng.randf() * 0.6) * rng.randf_range(0.5, 0.95)
 		SHORE.strap(st, pts, 0.035, tone, tone * 1.1)
+	_bed_cloak()
+
+
+func _bed_cloak() -> void:
 	_thrown_cloak(Vector2(-2.55, -0.25))
 
 

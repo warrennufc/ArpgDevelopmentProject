@@ -89,6 +89,9 @@ vec4 mirror(vec3 from, vec3 dir, mat4 proj, mat4 inv_proj) {
 				}
 			}
 			float edge = smoothstep(0.0, 0.06, min(min(uv.x, 1.0 - uv.x), 1.0 - uv.y));
+			// Passing well behind a thing is not meeting it: such hits come and go from
+			// pixel to pixel along the thing's rim, so they fade out instead.
+			edge *= 1.0 - smoothstep(0.2, 0.7, view_at(uv, inv_proj).z - (from + dir * hi).z);
 			return vec4(textureLod(screen_tex, uv, 0.0).rgb, edge * (1.0 - smoothstep(3.0, 6.5, hi)));
 		}
 	}

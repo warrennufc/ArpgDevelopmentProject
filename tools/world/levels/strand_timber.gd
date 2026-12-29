@@ -14,6 +14,9 @@ const PAYED := Color(0.062, 0.05, 0.042, 0.0)
 const WITHY := Color(0.235, 0.18, 0.105, 0.0)
 const SACKING := Color(0.3, 0.255, 0.175, 0.0)
 
+## What she is payed with under the waterline: tar, until the weather has had it off.
+var bottom := PAYED
+
 
 func begin(x: float, y: float, face: Variant = null, yaw := 0.0) -> void:
 	super(x, y, face, yaw)
@@ -26,8 +29,18 @@ func finish(holder: Node, id: String, shape: Shape3D = null, shape_xf := Transfo
 	return super(holder, id, shape, shape_xf)
 
 
-## One more shape for a prop that one box would not fit.
+## One more shape for a prop that one box would not fit. A prop finished without a shape
+## is a plain node, where a shape would stop nobody, so it gets a body of its own.
 func _solid(node: Node3D, shape: Shape3D, at: Transform3D) -> void:
+	if not node is CollisionObject3D:
+		if not node.has_node("Body"):
+			var body := StaticBody3D.new()
+			body.collision_layer = b.LAYER_WORLD
+			body.collision_mask = 0
+			body.position = at.origin
+			b.call("add", node, body, "Body")
+		node = node.get_node("Body")
+		at.origin -= node.position
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
 	cs.transform = at
@@ -236,7 +249,7 @@ func _strake(
 		var col := WET_OAK.lerp(GREY_OAK * 0.62, 0.12 + 0.22 * luck) * lerpf(0.98, 1.16, luck)
 		col *= timber
 		if th1 < 0.5:
-			col = PAYED * lerpf(1.1, 1.35, luck)
+			col = bottom * lerpf(1.1, 1.35, luck)
 		var from := col
 		var to := col
 		if th1 >= 0.5 and k.x == k.y - 2:
