@@ -39,3 +39,7 @@ node tools/art/inspiration/render.cjs --all
 ```
 
 Uses the pre-installed Chromium through Playwright. Each `.svg` or `.html` becomes a `.jpg` of the same name (the SVG's viewBox size, at most 1600 px wide).
+
+## Packs with open picture flaws
+
+Eleven packs drawn between 19 and 21 December 2026 carry a PLACEHOLDER line at the top of their `notes.md`. Their research and briefs passed review, but parts of the pictures did not reach the photoreal bar, and they were kept as reference instead of being redrawn. Issue #349 lists the open flaws for each pack.
