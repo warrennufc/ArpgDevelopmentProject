@@ -39,6 +39,30 @@ static func courtier(st: SurfaceTool, o: Transform3D, who: int, may_bow: bool) -
 		_lady(st, o, rng, WARDING)
 
 
+## What a courtier's shadow is cast by: a plain body inside the glass one.
+static func shade(st: SurfaceTool, o: Transform3D, who: int, may_bow: bool) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = who
+	if may_bow and rng.randf() < 0.2:
+		KIT.box(st, o, Vector3(0, 0.17, 0.0), Vector3(0.42, 0.3, 1.0), GOWN)
+		return
+	KIT.prism(st, o, Vector3(0, 0, 0.12), 0.44, 0.17, 0.72, 6, GOWN, GOWN)
+	KIT.prism(st, o, Vector3(0, 0.7, 0.0), 0.17, 0.1, 0.6, 6, GOWN, GOWN)
+
+
+## The dark glass that ran out round their knees and set on the floor.
+static func pool(st: SurfaceTool, o: Transform3D, who: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = who + 1
+	var rim: Array[Vector3] = []
+	for k in range(9):
+		var a := TAU * k / 9.0
+		var r := rng.randf_range(0.42, 0.74)
+		rim.append(o * Vector3(cos(a) * r * 0.85, 0.03, 0.14 + sin(a) * r))
+	for k in range(9):
+		KIT.tri(st, o * Vector3(0, 0.045, 0.14), rim[k], rim[(k + 1) % 9], GOWN, Vector3.UP)
+
+
 ## Upright on both knees in a long gown that pools behind her.
 static func _lady(st: SurfaceTool, o: Transform3D, rng: RandomNumberGenerator, how: int) -> void:
 	var lean := rng.randf_range(-0.03, 0.03)

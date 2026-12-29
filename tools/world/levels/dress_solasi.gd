@@ -126,12 +126,13 @@ func build(builder: Object) -> void:
 	yards.call("build")
 	_flush_chunks(holder, mats)
 	_build_foliage()
-	b.call("_build_waypoint_stone", props)
+	_stand_waypoint(props, mats["stone"])
 
 
 func _build_foliage() -> void:
 	super()
-	yards.call("grow", b.zroot.get_node("Foliage"))
+	if yards != null:
+		yards.call("grow", b.zroot.get_node("Foliage"))
 
 
 ## The yards' goods are pieces of their own, apart from the walls, so that only the sun
@@ -156,9 +157,14 @@ func _flush_chunks(holder: Node, mats: Dictionary) -> void:
 func _stones_at(p: Vector2) -> SurfaceTool:
 	var off_street: bool = b.field_at(b.sd_walk, p.x, p.y) > 0.8
 	var drift: float = b.noise2.get_noise_2d(p.x * 1.7 + 410.0, p.y * 1.7)
-	if yards.call("holds", p) or (off_street and drift < 0.02):
+	if _in_a_yard(p) or (off_street and drift < 0.02):
 		return _nowhere()
 	return super(p)
+
+
+## The Queen's Rath is built on this dresser and has no yards.
+func _in_a_yard(p: Vector2) -> bool:
+	return yards != null and yards.call("holds", p)
 
 
 func _nowhere() -> SurfaceTool:
@@ -355,7 +361,7 @@ func _grow_star_glass() -> void:
 		var cap := cap_at(p.x, p.y)
 		if cap < 0.4:
 			continue
-		var glass := _nowhere() if yards.call("holds", p) else st_at("glass", p)
+		var glass := _nowhere() if _in_a_yard(p) else st_at("glass", p)
 		var base := w3(p.x, p.y, ground(p.x, p.y) - 0.1)
 		for j in range(rng.randi_range(2, 5)):
 			var a := rng.randf() * TAU

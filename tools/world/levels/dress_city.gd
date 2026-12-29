@@ -17,6 +17,7 @@ extends "res://tools/world/levels/city_houses.gd"
 ## chunk (one mesh, four materials) so the camera culls whole chunks and a screen
 ## costs a handful of draw calls.
 
+const PILLAR := preload("res://tools/world/levels/hospice_stone.gd")
 const FIRES := preload("res://tools/world/levels/city_fire.gd")
 
 ## Level step on the plan from a thing toward the viewer, per metre of its height, to
@@ -42,6 +43,7 @@ var rain := PackedFloat32Array()
 var _hollows := []
 var _walked := PackedFloat32Array()
 var _sprite: Texture2D
+var _waypoint_stone: Material
 
 
 func terrain_shader() -> Shader:
@@ -312,7 +314,20 @@ func build(builder: Object) -> void:
 	_scatter_rubble()
 	_flush_chunks(holder, mats)
 	_build_foliage()
+	_stand_waypoint(props, mats["stone"])
+
+
+## Act 4's waypoint pillar, an ember behind iron bars (hospice_stone.gd), in the place of
+## the builder's plain one.
+func _stand_waypoint(props: Node, stone: Material) -> void:
+	_waypoint_stone = stone
 	b.call("_build_waypoint_stone", props)
+	PILLAR.seat_ember(b, props)
+
+
+## Asked for by build_zone.gd.
+func waypoint_mesh() -> Mesh:
+	return PILLAR.waypoint_mesh(b, _waypoint_stone)
 
 
 ## Who builds the layout's landmarks; a zone's own dresser may bring its own.

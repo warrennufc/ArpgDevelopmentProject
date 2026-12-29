@@ -97,7 +97,7 @@ These are opt-in keys in the layout JSON; a zone without them builds exactly as 
 | `pool_bed` | The highest the bed of any pool may lie. A long ditch stays wet to its end where the floor beside it climbs | Rathsolas |
 | light `shadow` | `true` or `false` overrides the rule that a lamp of energy 2 or more casts shadows; a zone may have at most 8 that do | Rathsolas |
 | `solasi` | Dresser data for the Solasi quarter (`dress_solasi.gd`): `stills` `[x, y]`, `benches` and `beds` `[x, y, yaw]` (solid cover, listed in `obstacles` in the same order), `lamps` `[x, y, lit]` (moved to the kerb by the builder; `lit` 2 is lit with no puddle before it), `leat_x` | The Solasi quarter |
-| `rath` | Dresser data for the Queen's Rath (`dress_rath.gd`): `center`, `inner_wall` and `outer_wall` radii, `hall` `[x0, y0, x1, y1]`, `trees` `[x, y]` and `kneelers` `[x, y, yaw, people]` (solid cover, listed in `obstacles` in the same order). Street lamps go in `solasi.lamps` | The Queen's Rath |
+| `rath` | Dresser data for the Queen's Rath (`dress_rath.gd`): `center`, `inner_wall` and `outer_wall` radii, `hall` `[x0, y0, x1, y1]`, `stair` `[foot, head]` of the throne stair, `trees` `[x, y]` and `kneelers` `[x, y, yaw, people]` (solid cover, listed in `obstacles` in the same order). Street lamps go in `solasi.lamps` | The Queen's Rath |
 
 ## Coordinates
 

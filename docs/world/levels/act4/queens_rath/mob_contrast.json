@@ -1,153 +1,153 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "6ded3037217487d5f4ffdd848a55ebca68b25185bcffb512ca7c7b1dd4e484b2",
+  "built_sha256": "2220a93cb053c6b6a8a5c9ef80c79504caa3f45d05b77b0d6e21c648f04ae7eb",
   "packs": {
     "p01_causeway_hounds": {
-      "colour": 35.5,
-      "ground": 55.3,
-      "mobs": 21.2,
-      "shown": 0.98,
-      "step": 34.1
+      "colour": 36.6,
+      "ground": 56.7,
+      "mobs": 21.6,
+      "shown": 0.99,
+      "step": 35.1
     },
     "p02_gate_court": {
-      "colour": 27.6,
-      "ground": 42.7,
+      "colour": 26.1,
+      "ground": 41.1,
       "mobs": 15.8,
-      "shown": 0.98,
-      "step": 27.0
+      "shown": 0.97,
+      "step": 25.3
     },
     "p03_household_lane": {
-      "colour": 27.4,
-      "ground": 42.8,
+      "colour": 27.9,
+      "ground": 43.5,
       "mobs": 16.2,
       "shown": 0.99,
-      "step": 26.6
+      "step": 27.2
     },
     "p04_stable_lane": {
-      "colour": 42.8,
-      "ground": 51.8,
-      "mobs": 17.0,
+      "colour": 38.9,
+      "ground": 54.2,
+      "mobs": 21.9,
       "shown": 0.99,
-      "step": 34.8
+      "step": 32.3
     },
     "p05_coach_yard": {
-      "colour": 28.6,
-      "ground": 44.4,
+      "colour": 28.4,
+      "ground": 44.2,
       "mobs": 16.5,
-      "shown": 0.93,
-      "step": 27.9
+      "shown": 0.92,
+      "step": 27.7
     },
     "p06_farriers_row": {
-      "colour": 26.9,
-      "ground": 43.8,
-      "mobs": 17.8,
+      "colour": 26.6,
+      "ground": 43.5,
+      "mobs": 17.7,
       "shown": 0.93,
-      "step": 25.9
+      "step": 25.8
     },
     "p07_kings_seat": {
-      "colour": 27.3,
-      "ground": 42.5,
-      "mobs": 15.8,
+      "colour": 26.5,
+      "ground": 41.6,
+      "mobs": 15.6,
       "shown": 0.99,
-      "step": 26.8
+      "step": 26.0
     },
     "p08_kings_seat_far": {
-      "colour": 30.6,
-      "ground": 43.9,
-      "mobs": 13.8,
+      "colour": 30.1,
+      "ground": 42.8,
+      "mobs": 13.2,
       "shown": 0.99,
-      "step": 30.1
+      "step": 29.7
     },
     "p09_vigil_lane": {
-      "colour": 39.4,
-      "ground": 57.0,
-      "mobs": 18.6,
+      "colour": 42.3,
+      "ground": 59.8,
+      "mobs": 19.6,
       "shown": 0.97,
-      "step": 38.5
+      "step": 40.2
     },
     "p10_beacon_moths": {
-      "colour": 28.9,
-      "ground": 44.5,
-      "mobs": 16.1,
-      "shown": 0.96,
-      "step": 28.5
-    },
-    "p11_beacon_lane": {
-      "colour": 27.9,
-      "ground": 44.0,
-      "mobs": 16.6,
-      "shown": 0.95,
-      "step": 27.3
-    },
-    "p12_kings_gate": {
-      "colour": 29.8,
-      "ground": 46.8,
-      "mobs": 17.9,
-      "shown": 0.97,
-      "step": 28.9
-    },
-    "p13_glass_garden": {
-      "colour": 28.6,
-      "ground": 47.1,
-      "mobs": 19.3,
-      "shown": 0.94,
-      "step": 27.8
-    },
-    "p14_pentice": {
-      "colour": 27.7,
-      "ground": 47.5,
-      "mobs": 20.6,
-      "shown": 0.93,
-      "step": 26.9
-    },
-    "p15_pentice_end": {
-      "colour": 30.6,
-      "ground": 47.3,
-      "mobs": 17.3,
-      "shown": 0.94,
-      "step": 30.1
-    },
-    "p16_kneeling_court": {
-      "colour": 31.7,
-      "ground": 48.3,
-      "mobs": 17.1,
-      "shown": 0.97,
-      "step": 31.2
-    },
-    "p17_lamplit_walk": {
-      "colour": 31.5,
-      "ground": 51.1,
-      "mobs": 20.3,
-      "shown": 0.94,
-      "step": 30.7
-    },
-    "p18_lamplit_walk_south": {
-      "colour": 29.7,
-      "ground": 49.9,
-      "mobs": 21.0,
-      "shown": 0.93,
-      "step": 28.9
-    },
-    "p19_guard_court": {
-      "colour": 21.1,
-      "ground": 38.2,
-      "mobs": 17.5,
-      "shown": 0.89,
-      "step": 20.7
-    },
-    "p20_throne_stair": {
-      "colour": 24.2,
-      "ground": 41.4,
-      "mobs": 17.9,
-      "shown": 0.92,
-      "step": 23.5
-    },
-    "p21_iseult": {
-      "colour": 34.3,
-      "ground": 55.3,
-      "mobs": 27.3,
+      "colour": 28.4,
+      "ground": 43.2,
+      "mobs": 15.3,
       "shown": 0.99,
       "step": 28.0
+    },
+    "p11_beacon_lane": {
+      "colour": 26.0,
+      "ground": 42.5,
+      "mobs": 17.3,
+      "shown": 0.98,
+      "step": 25.2
+    },
+    "p12_kings_gate": {
+      "colour": 28.0,
+      "ground": 45.7,
+      "mobs": 18.7,
+      "shown": 0.97,
+      "step": 27.0
+    },
+    "p13_glass_garden": {
+      "colour": 31.2,
+      "ground": 49.1,
+      "mobs": 18.7,
+      "shown": 0.95,
+      "step": 30.4
+    },
+    "p14_pentice": {
+      "colour": 30.0,
+      "ground": 49.6,
+      "mobs": 20.5,
+      "shown": 0.94,
+      "step": 29.2
+    },
+    "p15_pentice_end": {
+      "colour": 31.6,
+      "ground": 49.6,
+      "mobs": 18.6,
+      "shown": 0.95,
+      "step": 31.0
+    },
+    "p16_kneeling_court": {
+      "colour": 31.1,
+      "ground": 47.9,
+      "mobs": 17.3,
+      "shown": 0.97,
+      "step": 30.6
+    },
+    "p17_lamplit_walk": {
+      "colour": 31.3,
+      "ground": 50.7,
+      "mobs": 20.2,
+      "shown": 0.93,
+      "step": 30.5
+    },
+    "p18_lamplit_walk_south": {
+      "colour": 29.6,
+      "ground": 49.4,
+      "mobs": 20.6,
+      "shown": 0.93,
+      "step": 28.8
+    },
+    "p19_guard_court": {
+      "colour": 21.5,
+      "ground": 38.3,
+      "mobs": 17.2,
+      "shown": 0.89,
+      "step": 21.1
+    },
+    "p20_throne_stair": {
+      "colour": 26.1,
+      "ground": 42.9,
+      "mobs": 17.5,
+      "shown": 0.96,
+      "step": 25.4
+    },
+    "p21_iseult": {
+      "colour": 32.5,
+      "ground": 55.5,
+      "mobs": 29.1,
+      "shown": 0.96,
+      "step": 26.3
     }
   },
   "zone": "res://scenes/zones/act4/queens_rath.tscn"

@@ -8,9 +8,6 @@ const CITY := preload("res://tools/world/levels/dress_city.gd")
 const FIRE := preload("res://tools/world/levels/city_fire.gd")
 ## The feet are read a metre apart here, so a small lamp's halo may measure a little over.
 const SLACK := 1.5
-## The halos that still lie over a pack, in zones not rebuilt since city_fire.gd learned to
-## hold them down there. The next rebuild of the zone clears its line.
-const NOT_REBUILT := {"rathsolas": ["Halo_street_113_113"]}
 const ZONES: Array[String] = ["rathsolas", "solasi_quarter", "queens_rath", "hospice_last_lantern"]
 
 
@@ -69,8 +66,6 @@ func test_no_halo_greys_a_fight() -> void:
 		var zone: Node3D = load("res://scenes/zones/act4/%s.tscn" % id).instantiate()
 		var fights := _fights(zone)
 		for n in zone.find_children("Halo_*", "MeshInstance3D", true, false):
-			if String(n.name) in NOT_REBUILT.get(id, []):
-				continue
 			var halo := n as MeshInstance3D
 			var quad := halo.mesh as QuadMesh
 			var strength: float = (quad.material as ShaderMaterial).get_shader_parameter("strength")
@@ -109,8 +104,7 @@ func test_no_smoke_glows_in_front_of_him() -> void:
 	for id in ZONES:
 		var zone: Node3D = load("res://scenes/zones/act4/%s.tscn" % id).instantiate()
 		var feet := _feet(id, zone)
-		if not NOT_REBUILT.has(id):
-			feet.append_array(PackedVector3Array(_fights(zone).values()))
+		feet.append_array(PackedVector3Array(_fights(zone).values()))
 		var in_front := 0
 		for n in zone.find_children("Fire_street_*", "OmniLight3D", true, false):
 			var lamp := n as OmniLight3D
@@ -131,8 +125,7 @@ func test_no_thick_smoke_drifts_across_him() -> void:
 	for id in ZONES:
 		var zone: Node3D = load("res://scenes/zones/act4/%s.tscn" % id).instantiate()
 		var feet := _feet(id, zone)
-		if not NOT_REBUILT.has(id):
-			feet.append_array(PackedVector3Array(_fights(zone).values()))
+		feet.append_array(PackedVector3Array(_fights(zone).values()))
 		for n in zone.find_children("Smoke_*", "GPUParticles3D", true, false):
 			var smoke := n as GPUParticles3D
 			var ramp := (smoke.process_material as ParticleProcessMaterial).color_ramp

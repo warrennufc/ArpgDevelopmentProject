@@ -28,7 +28,7 @@ Re-laid on 2026-12-21 for M's linear-layout rule (no backtracking, no dead-end s
 | Side branches | none. One fork that rejoins: gate arm ~92 m, breach arm ~109 m (18% longer, limit about a third) |
 | Deepest ground off the route | 14 m (the far corners of the big clearings; limit 15) |
 | Packs | 22 packs, 108 mobs (incl. 6 neutral Lantern Moths): 3 elite, 2 rare, 4 ambusher. 23 mobs per 100 m (band 18-40), widest gap between packs 35 m (limit 45) |
-| Waypoint + save | market square, by the brazier (about 230 m along the route, near the middle) |
+| Waypoint + save | market square, by the brazier: Act 4's stone lantern pillar, the same one as in the Hospice (about 230 m along the route, near the middle) |
 | Exit | the crater's north-east lip, to the Hospice of the Last Lantern (`act4_hospice_last_lantern`) |
 
 One screen at the game camera shows about 32 x 31 m of ground. Streets are 6 to 9 m wide and the squares and yards are 16 to 36 m across, about one screen each. The chokepoints are where packs bunch up: the gate passage (3.2 m), the causeway (5 m), the breach rubble (6 m) and the Butter Slip (2.6 m).
