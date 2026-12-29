@@ -8,9 +8,9 @@ render_mode cull_disabled;
 
 #include "res://assets/shaders/world/coast_common.gdshaderinc"
 
-uniform vec3 pale : source_color = vec3(0.72, 0.6, 0.86);
+uniform vec3 pale : source_color = vec3(0.6, 0.5, 0.66);
 uniform vec3 deep : source_color = vec3(0.3, 0.12, 0.62);
-uniform float energy = 1.0;
+uniform float energy = 0.72;
 
 void fragment() {
 	float u = UV.x * 2.0 - 1.0;
@@ -24,6 +24,8 @@ void fragment() {
 	vec3 col = mix(deep, pale, smoothstep(0.1, 0.85, v));
 	col *= 1.0 - 0.5 * vein;
 	col = mix(col, deep * 0.8, bruise * 0.4);
+	// Dusky toward the rim, so whoever stands before a flower is what shows.
+	col *= 1.0 - 0.45 * smoothstep(0.45, 1.0, v);
 	col = mix(col, vec3(0.16, 0.1, 0.14), rim * 0.55);
 	ALBEDO = col;
 	ROUGHNESS = 0.7;

@@ -303,13 +303,23 @@ func _p_ledger_slabs(long: float) -> void:
 func _p_roof_fall() -> void:
 	## A pair of rafters and their slates, as they came down.
 	for k in range(6):
-		var z := rng.randf_range(-0.9, 0.9)
-		var p := on_ground(-2.2 + rng.randf(), z, 0.12)
-		var q := on_ground(
-			2.0 + rng.randf(), z + rng.randf_range(-0.8, 0.8), rng.randf_range(0.1, 0.9)
-		)
-		KIT.beam(st, p, q, rng.randf_range(0.14, 0.24), vary(OAK, 0.4))
-	KIT.beam(st, on_ground(-0.6, -1.0, 0.2), on_ground(0.9, 0.9, 1.0), 0.2, OAK)
+		# Some lie flat, some stand with one end buried and one against the sky.
+		var way := Basis(Vector3.UP, rng.randfn(0.0, 0.42))
+		var half := rng.randf_range(0.8, 2.3)
+		var middle := on_ground(rng.randfn(0, 0.55), rng.randf_range(-0.6, 0.6), 0.1)
+		var p := middle + way * Vector3(-half, -0.16, 0)
+		var q := middle + way * Vector3(half, rng.randf_range(-0.05, 0.75), 0)
+		var tone := vary(dim(OAK, 0.6), 0.3)
+		var wide := rng.randf_range(0.13, 0.2)
+		# Snapped along the way: the far half dips and swings off the near one.
+		var mid := p.lerp(q, rng.randf_range(0.35, 0.65))
+		var kink := Vector3(0, -0.1, rng.randf_range(-0.3, 0.3))
+		KIT.beam(st, p, mid, wide, tone)
+		KIT.beam(st, mid + Vector3(0.06, 0.03, 0), q + kink, wide * 0.92, dim(tone, 0.85))
+		for i in range(5):  # splinters at the break
+			var tip := (q - p).normalized() * rng.randf_range(0.12, 0.34)
+			var off := Vector3(0, rng.randfn(0, 0.05), rng.randfn(0, 0.05))
+			KIT.beam(st, mid + off, mid + off * 1.6 + tip, 0.03, dim(tone, 1.25))
 	for k in range(90):
 		var p := on_ground(rng.randfn(0, 1.1), rng.randfn(0, 0.65), rng.randf_range(0.02, 0.3))
 		var tilt := Basis.from_euler(
@@ -327,17 +337,45 @@ func _p_roof_fall() -> void:
 
 
 func _p_choir_stalls() -> void:
+	## A back row of seven under carved gables, tip-up seats, a desk before them.
+	var dark := dim(OAK, 0.9)
+	box(Transform3D(), on_ground(0, 0.05, 0.06), Vector3(5.2, 0.14, 1.5), dim(OAK, 0.6))
 	for k in range(7):
 		var x := -2.1 + k * 0.7
-		box(Transform3D(), on_ground(x, -0.35, 0.75), Vector3(0.66, 1.5, 0.08), vary(OAK, 0.25))
-		KIT.prism(st, Transform3D(), on_ground(x, -0.35, 1.5), 0.16, 0.05, 0.28, 6, OAK, OAK)
-		box(Transform3D(), on_ground(x, 0.0, 0.45), Vector3(0.6, 0.07, 0.5), vary(OAK, 0.25))
+		box(Transform3D(), on_ground(x, -0.38, 0.95), Vector3(0.6, 1.7, 0.06), dim(OAK, 0.62))
+		for s in [-0.15, 0.15]:
+			box(
+				Transform3D(),
+				on_ground(x + s, -0.33, 1.3),
+				Vector3(0.24, 0.8, 0.05),
+				vary(dark, 0.2)
+			)
+		var peak := on_ground(x, -0.36, 2.34)
+		for s in [-1.0, 1.0]:
+			KIT.beam(st, on_ground(x + s * 0.34, -0.36, 1.84), peak, 0.09, vary(dark, 0.15))
+		KIT.tri(
+			st,
+			on_ground(x - 0.32, -0.36, 1.82),
+			on_ground(x + 0.32, -0.36, 1.82),
+			peak,
+			dim(OAK, 0.7),
+			Vector3.BACK
+		)
+		KIT.prism(st, Transform3D(), peak, 0.07, 0.02, 0.2, 6, dark, dark)
+		if k in [1, 4, 5]:  # tipped up
+			box(Transform3D(), on_ground(x, -0.24, 0.78), Vector3(0.56, 0.44, 0.07), vary(OAK, 0.2))
+			KIT.prism(st, Transform3D(), on_ground(x, -0.17, 0.72), 0.1, 0.13, 0.12, 7, dark, OAK)
+		else:
+			box(Transform3D(), on_ground(x, -0.05, 0.56), Vector3(0.58, 0.07, 0.44), vary(OAK, 0.2))
 	for k in range(8):
 		var x := -2.45 + k * 0.7
-		box(Transform3D(), on_ground(x, -0.05, 0.5), Vector3(0.09, 1.05, 0.62), OAK)
+		box(Transform3D(), on_ground(x, -0.12, 0.62), Vector3(0.08, 1.0, 0.56), vary(dark, 0.15))
+		box(Transform3D(), on_ground(x, -0.04, 1.12), Vector3(0.12, 0.07, 0.74), OAK)
+		KIT.prism(st, Transform3D(), on_ground(x, 0.3, 1.12), 0.07, 0.05, 0.11, 7, OAK, OAK)
+		KIT.prism(st, Transform3D(), on_ground(x, -0.33, 1.1), 0.05, 0.045, 0.78, 6, dark, dark)
 	# One sister never left her seat.
 	var t := Transform3D(
-		Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.BACK, 1.15), on_ground(0.72, 0.1, 0.75)
+		Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.BACK, 1.15), on_ground(0.72, 0.1, 0.85)
 	)
 	shrouded(t, dim(SHROUD, 0.4))
 
@@ -353,12 +391,43 @@ func _p_lectern() -> void:
 
 func _p_high_altar() -> void:
 	## Where the binding was blessed. Her cloth, her candles, her flowers.
-	box(Transform3D(), on_ground(0, 0.5, 0.0), Vector3(4.2, 0.3, 2.4), dim(DRESSED, 0.7))
-	box(Transform3D(), on_ground(0, 0, 0.6), Vector3(2.6, 1.0, 1.0), DRESSED)
-	box(Transform3D(), on_ground(0, 0, 1.13), Vector3(2.9, 0.14, 1.2), dim(DRESSED, 1.1))
-	box(Transform3D(), on_ground(0, 0, 1.215), Vector3(1.5, 0.03, 1.24), SHROUD)
-	box(Transform3D(), on_ground(0, 0.62, 0.95), Vector3(1.5, 0.5, 0.03), SHROUD)
-	box(Transform3D(), on_ground(0, 0.64, 0.85), Vector3(1.5, 0.05, 0.03), GILT)
+	for q in [[4.2, 2.4, 0.5, 0.0], [3.5, 1.7, 0.32, 0.17]]:  # two worn steps, laid in blocks
+		for i in range(int(q[0] / 0.7)):
+			for j in range(int(q[1] / 0.6)):
+				var at := on_ground(
+					(i + 0.5) * 0.7 - q[0] * 0.5, (j + 0.5) * 0.6 - q[1] * 0.5 + q[2], q[3]
+				)
+				_sett(
+					Transform3D(Basis(), at),
+					Vector3(0.72, 0.3, 0.64),
+					vary(dim(DRESSED, 0.6), 0.14)
+				)
+	box(Transform3D(), on_ground(0, 0, 0.62), Vector3(2.4, 0.9, 0.82), dim(DRESSED, 0.5))
+	for s in [-1.0, 1.0]:
+		for k in range(5):
+			var x := lerpf(-1.18, 1.18, k / 4.0)
+			box(
+				Transform3D(),
+				on_ground(x, s * 0.42, 0.62),
+				Vector3(0.16, 0.92, 0.16),
+				dim(DRESSED, 0.85)
+			)
+		box(Transform3D(), on_ground(0, s * 0.42, 0.3), Vector3(2.5, 0.14, 0.2), dim(DRESSED, 0.8))
+		box(Transform3D(), on_ground(0, s * 0.42, 1.0), Vector3(2.5, 0.12, 0.18), dim(DRESSED, 0.8))
+	box(Transform3D(), on_ground(0, 0, 1.13), Vector3(2.9, 0.14, 1.2), dim(DRESSED, 0.92))
+	# Her frontal, gone in holes along its hem.
+	box(Transform3D(), on_ground(0, 0, 1.215), Vector3(1.5, 0.03, 1.24), dim(SHROUD, 0.8))
+	for k in range(15):
+		var x := -0.7 + k * 0.1
+		var hang := 0.52 + 0.1 * sin(k * 1.9) - (0.22 if k in [4, 5, 11] else 0.0)
+		var fold := 0.635 + 0.02 * (k % 2)
+		box(
+			Transform3D(),
+			on_ground(x, fold, 1.22 - hang * 0.5),
+			Vector3(0.102, hang, 0.03),
+			vary(dim(SHROUD, 0.72), 0.12)
+		)
+	box(Transform3D(), on_ground(0, 0.665, 1.05), Vector3(1.5, 0.05, 0.03), GILT)
 	KIT.prism(st, Transform3D(), on_ground(0, -0.1, 1.23), 0.08, 0.03, 0.12, 8, GILT, GILT)
 	KIT.prism(st, Transform3D(), on_ground(0, -0.1, 1.35), 0.04, 0.12, 0.16, 9, GILT, DARK)
 	for x in [-1.2, -0.95, 0.95, 1.2]:
@@ -456,21 +525,76 @@ func _p_skeps() -> void:
 	for x in [-1.9, 0.0, 1.9]:
 		box(Transform3D(), on_ground(x, 0, 0.18), Vector3(0.16, 0.45, 0.5), DRESSED)
 	for k in range(4):
-		var c := on_ground(-1.5 + k, 0, 0.45)
-		var rings := [[0.3, 0.0], [0.32, 0.14], [0.29, 0.28], [0.21, 0.4], [0.1, 0.48]]
-		for i in range(rings.size() - 1):
-			KIT.prism(
+		var stand := Transform3D(Basis(), on_ground(-1.5 + k, 0, 0.45))
+		if k == 2:  # knocked off the bench, its mouth to the camera
+			var tip := Basis(Vector3.UP, 0.5) * Basis(Vector3.RIGHT, -1.75)
+			stand = Transform3D(tip, on_ground(0.7, 1.05, 0.3))
+		_skep(stand, rng.randf_range(0.88, 1.08))
+
+
+func _skep(t: Transform3D, size: float) -> void:
+	## Ropes of straw coiled up into a dome, each a little proud of the last.
+	var n := 9
+	for i in range(n):
+		var u := float(i) / n
+		var r := 0.33 * size * sqrt(maxf(1.0 - pow(u, 2.3), 0.04))
+		var up := 0.52 * size * u
+		var tone := vary(dim(STRAW, 0.62), 0.16)
+		for k in range(16):
+			var a := TAU * k / 16.0
+			var c := TAU * (k + 1) / 16.0
+			KIT.beam(
 				st,
-				Transform3D(),
-				c + Vector3(0, rings[i][1], 0),
-				rings[i][0],
-				rings[i + 1][0],
-				rings[i + 1][1] - rings[i][1],
-				12,
-				vary(STRAW * 0.95, 0.1),
-				STRAW
+				t * Vector3(cos(a) * r, up, sin(a) * r),
+				t * Vector3(cos(c) * r, up, sin(c) * r),
+				0.07,
+				vary(tone, 0.08)
 			)
-		box(Transform3D(), c + Vector3(0, 0.05, 0.3), Vector3(0.12, 0.08, 0.06), DARK)
+	KIT.prism(st, t, Vector3(0, 0, 0), 0.3 * size, 0.3 * size, 0.02, 16, DARK, DARK)
+	KIT.prism(st, t, Vector3(0, 0.5 * size, 0), 0.08, 0.03, 0.08, 8, STRAW, dim(STRAW, 0.7))
+	box(t, Vector3(0, 0.06, 0.31 * size), Vector3(0.12, 0.08, 0.1), DARK)
+
+
+func _p_herb_beds() -> void:
+	## The physic garden let go: no two beds alike. Boards sprung, one bed bare, one
+	## run to seed, one with a cane of hers through it.
+	var soil := Color(0.07, 0.052, 0.038, 0.0)
+	var first := rng.randi_range(0, 3)
+	for n in range(4):
+		var way: Array = [[-1.5, -0.9], [0.6, -0.9], [-1.5, 0.9], [0.6, 0.9]][n]
+		var kind := (n + first) % 4
+		var c := on_ground(way[0], way[1], 0.06)
+		for k in range(9):  # earth slumped out of true, not a brick of it
+			var at := c + Vector3(rng.randfn(0, 0.45), -0.03, rng.randfn(0, 0.26))
+			KIT.rock(st, at, Vector3(0.52, 0.13, 0.42), vary(soil, 0.25), rng)
+		for e in range(4):
+			var s := -1.0 if e % 2 else 1.0
+			var long := e < 2
+			if kind == 1 and e == 2:
+				continue  # rotted away
+			var mid := c + (Vector3(0, 0.05, s * 0.62) if long else Vector3(s * 0.92, 0.05, 0))
+			var sprung := rng.randfn(0.0, 0.05) + (0.32 if kind == 2 and e == 0 else 0.0)
+			var turn := Basis(Vector3.UP, sprung) * Basis(Vector3.RIGHT, rng.randfn(0, 0.12))
+			var size := Vector3(1.86, 0.22, 0.05) if long else Vector3(0.05, 0.22, 1.2)
+			box(Transform3D(turn, mid), Vector3.ZERO, size, vary(dim(GREY_OAK, 0.8), 0.2))
+		var plants: int = [13, 2, 9, 22][kind]
+		for k in range(plants):
+			var p := c + Vector3(rng.randf_range(-0.78, 0.78), 0.06, rng.randf_range(-0.46, 0.46))
+			var tone := vary(KALE.lerp(STRAW * 0.55, rng.randf()), 0.2)
+			tone.a = 0.0
+			var tall := rng.randf_range(0.12, 0.26) * (2.6 if kind == 3 else 1.0)
+			for i in range(6):
+				var a := TAU * i / 6.0 + rng.randf()
+				var out := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.06, 0.2)
+				KIT.beam(st, p, p + out + Vector3(0, tall * rng.randf_range(0.5, 1), 0), 0.03, tone)
+		if kind == 2:
+			var from := c + Vector3(-1.2, -0.1, 0.5)
+			for k in range(8):
+				var u := (k + 1) / 8.0
+				var to := c + Vector3(lerpf(-1.2, 1.1, u), 0.75 * sin(PI * u) - 0.1, 0.5 - 0.8 * u)
+				KIT.beam(st, from, to, 0.075 - 0.04 * u, dim(OAK, 0.3))
+				KIT.beam(st, to, to + Vector3(0.05, 0.16, 0.06), 0.02, dim(OAK, 0.3))
+				from = to
 
 
 func _p_dip_vat() -> void:
@@ -546,51 +670,124 @@ func _p_eel_traps() -> void:
 
 
 func _p_drowned_cell() -> void:
-	## A nun's cell to its window sills in the pond, thatch gone in.
+	## A nun's cell to its window sill in the pond: thick rubble walls, the gables still
+	## up, half the thatch slid off its rafters into the water.
 	var y := ground(0, 0)
 	var walls := [
-		[Vector3(0, 0, 1.6), Vector3.BACK, 4.0],
-		[Vector3(2.0, 0, 0), Vector3.RIGHT, 3.2],
-		[Vector3(-2.0, 0, 0), Vector3.LEFT, 3.2],
-		[Vector3(0, 0, -1.6), Vector3.FORWARD, 4.0]
+		[Vector3(0, 0, 1.6), Vector3.BACK, 4.0, 1.75, 0.0],
+		[Vector3(2.0, 0, 0), Vector3.RIGHT, 3.2, 1.7, 1.55],
+		[Vector3(-2.0, 0, 0), Vector3.LEFT, 3.2, 1.7, 1.75],
+		[Vector3(0, 0, -1.6), Vector3.FORWARD, 4.0, 1.5, 0.0]
 	]
 	for q in walls:
-		var t := frame(q[0], q[1])
-		var n := 6
-		# The wall with the window still stands past its head; the others have slumped.
-		var least := 1.75 if q[1] == Vector3.BACK else 1.1
-		var last := rng.randf_range(1.75, 2.4)
-		for k in range(n):
-			var x0 := lerpf(-q[2] * 0.5, q[2] * 0.5, float(k) / n)
-			var x1 := lerpf(-q[2] * 0.5, q[2] * 0.5, float(k + 1) / n)
-			var next := rng.randf_range(least, 2.6)
-			KIT.column(
-				st,
-				t,
-				x0,
-				x1,
-				-0.5,
-				0.0,
-				y - 1.0,
-				y + last,
-				y + next,
-				WASH["rubble"],
-				dim(DRESSED, 0.55)
-			)
-			last = next
-	for k in range(8):
-		var x := lerpf(-1.9, 1.9, k / 7.0)
-		if k in [2, 5]:
-			continue
-		KIT.beam(st, Vector3(x, y + 1.9, 1.5), Vector3(x + 0.2, y + 3.3, 0), 0.11, OAK)
-		KIT.beam(st, Vector3(x, y + 1.9, -1.5), Vector3(x + 0.2, y + 3.3, 0), 0.11, OAK)
-	KIT.beam(st, Vector3(-1.9, y + 3.3, 0), Vector3(2.2, y + 3.1, 0), 0.14, OAK)
+		_cell_wall(frame(q[0], q[1]), q[2], [y, q[3], q[4]], q[1] == Vector3.BACK)
+	for k in range(7):
+		var x := lerpf(-1.75, 1.75, k / 6.0)
+		KIT.beam(st, Vector3(x, y + 1.85, -1.75), Vector3(x, y + 3.35, 0), 0.1, vary(OAK, 0.3))
+		if k == 4:
+			# One rafter snapped, its foot in the pond.
+			KIT.beam(st, Vector3(x, y + 0.05, 2.7), Vector3(x + 0.3, y + 2.3, 1.1), 0.1, OAK)
+		else:
+			KIT.beam(st, Vector3(x, y + 1.85, 1.75), Vector3(x, y + 3.35, 0), 0.1, vary(OAK, 0.3))
+	for s in [-1.0, 1.0]:
+		for h in [0.28, 0.62]:
+			var at := Vector3(0, y + lerpf(1.85, 3.35, h) + 0.07, s * 1.75 * (1.0 - h))
+			KIT.beam(st, at - Vector3(1.9, 0, 0), at + Vector3(1.9, 0, 0), 0.055, GREY_OAK)
+	KIT.beam(st, Vector3(-2.0, y + 3.36, 0), Vector3(2.05, y + 3.3, 0), 0.13, OAK)
+	_torn_thatch(y, -1.0, 0.2)
+	_torn_thatch(y, 1.0, 0.62)
+	# What slid off floats against the wall, sodden.
+	for k in range(26):
+		var at := Vector3(rng.randf_range(-1.9, 2.2), y + 0.02, 1.75 + absf(rng.randfn(0.0, 0.42)))
+		var out := Vector3(rng.randfn(0, 0.5), 0.02, 1.0).normalized() * rng.randf_range(0.2, 0.5)
+		KIT.beam(st, at, at + out, 0.06, vary(dim(STRAW, 0.5), 0.3))
 	# A light still burns in it, violet now.
 	var pane := frame(Vector3(0.6, 0, 1.62), Vector3.BACK)
 	opening(
 		pane * Transform3D(Basis(), Vector3(0, y, 0.3)), [-0.3, 0.3, 0.75, 1.45], DRESSED, "violet"
 	)
 	source("violet_pane", pane * Vector3(0, y + 1.0, 0.8))
+
+
+func _cell_wall(t: Transform3D, long: float, q: Array, whole: bool) -> void:
+	## Half a metre of rubble. q: the ground, the height at the eaves, how far the gable
+	## rises over that. A `whole` wall keeps its height; others lost stones off the top.
+	var n := int(long / 0.4)
+	var tops := []
+	for k in range(n + 1):
+		var u := absf(2.0 * k / n - 1.0)
+		var h: float = q[1] + q[2] * (1.0 - u)
+		if not whole:
+			h -= snappedf(rng.randf() * (0.5 if q[2] > 0.0 else 0.35), 0.15)
+		tops.append(q[0] + maxf(h, 1.2))
+	var tone: Color = WASH["rubble"]
+	for k in range(n):
+		var x0 := lerpf(-long * 0.5, long * 0.5, float(k) / n)
+		var x1 := lerpf(-long * 0.5, long * 0.5, float(k + 1) / n)
+		KIT.column(
+			st, t, x0, x1, -0.5, 0.0, q[0] - 1.0, tops[k], tops[k + 1], tone, dim(DRESSED, 0.4)
+		)
+		if whole:
+			continue
+		var lean := Basis(Vector3.BACK, atan2(tops[k + 1] - tops[k], x1 - x0) * 0.7)
+		for z in [-0.36, -0.12]:
+			var high := rng.randf_range(0.1, 0.22)
+			var at := Vector3((x0 + x1) * 0.5, (tops[k] + tops[k + 1]) * 0.5 + high * 0.3, z)
+			var size := Vector3((x1 - x0) * rng.randf_range(0.7, 1.05), high, 0.27)
+			_sett(t * Transform3D(lean, at), size, vary(dim(DRESSED, 0.62), 0.24))
+
+
+func _torn_thatch(y: float, s: float, gone: float) -> void:
+	## One slope of old straw a hand and a half thick, torn away over a share of it.
+	var nx := 14
+	var nz := 8
+	var off := rng.randf() * 90.0
+	var at := func(i: int, j: int) -> Vector3:
+		var v := float(j) / nz
+		var x := lerpf(-2.1, 2.1, float(i) / nx)
+		if i > 0 and i < nx:  # no two torn edges run square
+			x += b.noise.get_noise_2d(i * 31.0 + off, j * 47.0) * 0.26
+			v += b.noise.get_noise_2d(j * 53.0, i * 29.0 + off) * 0.09 * float(j > 0)
+		var sag: float = b.noise2.get_noise_2d(x * 5.0 + off, v * 9.0) * 0.12
+		var drop := 0.14 * sin(PI * float(i) / nx) * (1.0 - v)
+		return Vector3(x, y + lerpf(3.58, 1.86, v) + sag - drop, s * (2.12 * v + 0.02))
+	var stays := func(i: int, j: int) -> bool:
+		if i < 0 or j < 0 or i >= nx or j >= nz:
+			return false
+		var n: float = b.noise.get_noise_2d(i * 7.0 + off * 3.0, j * 5.0) * 0.5 + 0.5
+		# It slid from the eaves up, so the ridge keeps its coat longest.
+		return n + 0.5 * (1.0 - float(j) / nz) > gone + 0.24
+	for i in range(nx):
+		for j in range(nz):
+			if not stays.call(i, j):
+				continue
+			var p := [at.call(i, j), at.call(i + 1, j), at.call(i + 1, j + 1), at.call(i, j + 1)]
+			var up := Vector3(0, 1.0, s * 0.8)
+			var straw := vary(dim(STRAW_ROOF, 0.4).lerp(MOSSED * 0.35, rng.randf() * 0.4), 0.2)
+			straw.a = 0.0
+			for k in range(5):  # rotted straw, laid down the slope
+				var u := rng.randf()
+				var from: Vector3 = (p[0] as Vector3).lerp(p[1], u)
+				var to: Vector3 = (p[3] as Vector3).lerp(p[2], u + rng.randfn(0.0, 0.12))
+				var lift := Vector3(0, rng.randf_range(0.0, 0.035), 0)
+				var on := (to - from) * rng.randf_range(0.0, 0.35)
+				var wisp := vary(straw.lerp(dim(STRAW, 0.42), rng.randf() * 0.7), 0.3)
+				wisp.a = 0.0
+				KIT.beam(st, from + lift, to + on + lift, 0.035, wisp)
+			KIT.quad(st, p[0], p[1], p[2], p[3], straw, up)
+			var deep := Vector3(0, -0.24, 0)
+			for e in [[0, -1, 0, 1], [1, 0, 1, 2], [0, 1, 2, 3], [-1, 0, 3, 0]]:
+				if stays.call(i + e[0], j + e[1]):
+					continue
+				var a: Vector3 = p[e[2]]
+				var c: Vector3 = p[e[3]]
+				var out := Vector3(e[0], 0.1, s * float(e[1]))
+				KIT.quad(st, a, c, c + deep, a + deep, dim(straw, 0.55), out)
+				# Loose ends hang over every torn edge.
+				for k in range(2):
+					var from := a.lerp(c, rng.randf()) + deep * rng.randf()
+					var to := from + (out * 0.7 + Vector3(0, -0.9, 0)) * rng.randf_range(0.1, 0.3)
+					KIT.beam(st, from, to, 0.035, vary(dim(STRAW, 0.6), 0.25))
 
 
 func _p_currach_wreck() -> void:

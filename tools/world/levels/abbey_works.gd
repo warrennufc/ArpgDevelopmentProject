@@ -58,6 +58,7 @@ func abbey_wall(holder: Node, w: Dictionary) -> void:
 			source("violet_pane", front * Vector3(q[0] * s, minf(q[2] + 0.6, 2.2), 0.9))
 	_beds(xs, cuts)
 	if ruin:
+		_ragged_top(xs, tops)
 		_rubble_fall(long, s)
 	else:
 		_coping(long, top)
@@ -143,7 +144,7 @@ func _strip(x0: float, x1: float, h0: float, h1: float, cuts: Array, s: float) -
 		Vector3(x1, h1, HALF_THICK),
 		Vector3(x1, h1, -HALF_THICK),
 		Vector3(x0, h0, -HALF_THICK),
-		dim(DRESSED, 0.66),
+		dim(DRESSED, 0.42),
 		Vector3.UP
 	)
 
@@ -315,6 +316,30 @@ func _range_roof(long: float, top: float, s: float) -> void:
 		)
 
 
+## What the roof left along a broken top: loose stones of both skins, some gone, bedded
+## in the core.
+func _ragged_top(xs: Array, tops: Array) -> void:
+	for i in range(xs.size() - 1):
+		var wide: float = xs[i + 1] - xs[i]
+		if wide < 0.2:
+			continue
+		var slope := Basis(Vector3.BACK, atan2(tops[i + 1] - tops[i], wide) * 0.6)
+		for z in [-0.3, 0.02, 0.32]:
+			if rng.randf() < 0.24:
+				continue
+			var high := rng.randf_range(0.12, 0.3)
+			var size := Vector3(
+				wide * rng.randf_range(0.6, 1.02), high, rng.randf_range(0.26, 0.42)
+			)
+			var turn := slope * Basis(Vector3.UP, rng.randf_range(-0.3, 0.3))
+			var at := Vector3(
+				(xs[i] + xs[i + 1]) * 0.5 + rng.randf_range(-0.06, 0.06),
+				(float(tops[i]) + float(tops[i + 1])) * 0.5 + high * 0.28,
+				z + rng.randf_range(-0.05, 0.05)
+			)
+			_sett(Transform3D(turn, at), size, vary(dim(DRESSED, 0.68), 0.24))
+
+
 ## Colliders between the ways through.
 func _wall_body(holder: Node, id: String, long: float, top: float, cuts: Array) -> void:
 	var spans := []
@@ -405,17 +430,30 @@ func pier(holder: Node, p: Array, i: int) -> void:
 	box(Transform3D(), Vector3(0, 0.12, 0), Vector3(1.5, 0.5, 1.5), DRESSED)
 	KIT.prism(st, Transform3D(), Vector3(0, 0.36, 0), 0.72, 0.56, 0.24, 8, DRESSED, DRESSED)
 	var top := minf(tall, 4.0)
-	var jag := []
-	for k in range(8):
-		jag.append(top + (rng.randf_range(-0.35, 0.3) if broken else 0.0))
-	KIT.prism(st, Transform3D(), Vector3(0, 0.5, 0), 0.46, 0.46, top, 8, OLD, DRESSED, jag)
-	for k in range(4):
-		var out := Vector3.RIGHT.rotated(Vector3.UP, PI * 0.5 * k) * 0.44
-		KIT.prism(
-			st, Transform3D(), out + Vector3(0, 0.5, 0), 0.17, 0.17, top - 0.1, 7, DRESSED, DRESSED
-		)
+	# Drum on drum, each a hair out of true with the last; four shafts stand against it.
+	var y := 0.5
+	while y < top + 0.45:
+		var high := minf(rng.randf_range(0.36, 0.5), top + 0.5 - y)
+		var turn := Transform3D(Basis(Vector3.UP, rng.randf_range(-0.05, 0.05)), Vector3.ZERO)
+		var tone := vary(OLD if rng.randf() < 0.5 else DRESSED, 0.14)
+		tone.a = 0.25
+		KIT.prism(st, turn, Vector3(0, y, 0), 0.45, 0.45, high - 0.02, 8, tone, dim(tone, 0.6))
+		for k in range(4):
+			var out := Vector3.RIGHT.rotated(Vector3.UP, PI * 0.5 * k) * 0.44
+			if not (broken and y > top - 0.4 and rng.randf() < 0.6):
+				KIT.prism(
+					st, turn, out + Vector3(0, y, 0), 0.165, 0.165, high - 0.02, 7, tone, tone
+				)
+		y += high
+	KIT.prism(st, Transform3D(), Vector3(0, 0.6, 0), 0.62, 0.52, 0.1, 12, DRESSED, DRESSED)
 	if broken:
-		KIT.rock(st, Vector3(0, top + 0.35, 0), Vector3(0.42, 0.22, 0.4), dim(DRESSED, 0.7), rng)
+		for k in range(5):
+			var at := Vector3(rng.randfn(0, 0.16), top + 0.5 + 0.09 * (k % 3), rng.randfn(0, 0.16))
+			var tip := Basis.from_euler(
+				Vector3(rng.randfn(0, 0.2), rng.randf() * TAU, rng.randfn(0, 0.2))
+			)
+			var size := Vector3(0.42, 0.24, 0.32) * rng.randf_range(0.7, 1.1)
+			_sett(Transform3D(tip, at), size, vary(dim(DRESSED, 0.65), 0.2))
 		for k in range(9):
 			var at := on_ground(rng.randfn(0, 0.9), rng.randfn(0, 0.7), 0.05)
 			KIT.rock(st, at, Vector3(0.3, 0.2, 0.25), dim(DRESSED, 0.8), rng)

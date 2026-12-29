@@ -437,3 +437,79 @@ func test_candles_burn_at_the_graves() -> void:
 		assert_true(flame, "candles burn at the grave at %s, %s" % [q[0], q[1]])
 	assert_true(lit >= 12, "the graves are lit, got %d" % lit)
 	zone.free()
+
+
+func test_the_crown_bloom_hides_none_of_the_fight() -> void:
+	# The great bloom behind the Abbess is as solid as a wall to the camera, and the
+	# prop test above skips briars: look past it from all over her fighting ground.
+	var zone := _load_zone()
+	await tree.physics_frame
+	var crown := zone.get_node("Props/Briar_crown").find_children(
+		"*", "MeshInstance3D", true, false
+	)
+	assert_true(not crown.is_empty(), "the crown has grown")
+	var solid := []
+	for n in crown:
+		var mi := n as MeshInstance3D
+		solid.append(
+			[
+				mi.global_transform.affine_inverse(),
+				mi.mesh.get_aabb(),
+				mi.mesh.generate_triangle_mesh(),
+				0.0
+			]
+		)
+	var arena := zone.get_node("Markers/BossArena") as Node3D
+	var radii: Vector2 = arena.get_meta("radii")
+	var hidden := 0
+	var total := 0
+	for ring in range(1, 9):
+		for k in range(ring * 8):
+			var a := TAU * k / (ring * 8.0)
+			var out := Vector2(cos(a), sin(a)) * radii * ring / 8.0
+			var from := arena.global_position + Vector3(out.x, 1.0, out.y)
+			total += 1
+			hidden += int(_blocked(solid, from, from + TO_CAMERA * 60.0))
+	assert_true(hidden <= total * 0.05, "the crown hides %d of %d spots" % [hidden, total])
+	zone.free()
+
+
+func test_petals_lie_thin_where_people_walk() -> void:
+	# Violet petals under a fight are noise: they are swept to the sides.
+	var zone := _load_zone()
+	var map: RID = await _ready_nav(zone)
+	var path := NavigationServer3D.map_get_path(
+		map, _marker(zone, "PlayerSpawn"), _marker(zone, "Exit"), true
+	)
+	var fallen := 0
+	var under := 0
+	for n in zone.get_node("Props").get_children():
+		if not String(n.name).begins_with("Petals_"):
+			continue
+		var mesh := (n.get_node("Mesh") as MeshInstance3D).mesh
+		var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for i in range(0, points.size(), 97):  # a sample; a petal is far more points than that
+			var at := (n as Node3D).position + points[i]
+			fallen += 1
+			for k in range(path.size() - 1):
+				var near := Geometry3D.get_closest_point_to_segment(at, path[k], path[k + 1])
+				if Vector2(near.x - at.x, near.z - at.z).length() < 1.0:
+					under += 1
+					break
+	assert_true(fallen > 200, "petals have fallen, sampled %d" % fallen)
+	assert_true(under <= fallen * 0.1, "%d of %d petals lie on the way" % [under, fallen])
+	zone.free()
+
+
+func test_the_worn_way_has_no_ruled_edge() -> void:
+	# The edge is roughened in the shared ground shader, off unless a zone asks for it.
+	var zone := _load_zone()
+	var frayed := 0.0
+	for n in zone.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for m in [mi.material_override, mi.mesh.surface_get_material(0) if mi.mesh else null]:
+			if m is ShaderMaterial:
+				var value: Variant = (m as ShaderMaterial).get_shader_parameter("frayed")
+				frayed = maxf(frayed, float(value) if value != null else 0.0)
+	assert_true(frayed > 0.3, "the built ground is frayed, got %.2f" % frayed)
+	zone.free()
