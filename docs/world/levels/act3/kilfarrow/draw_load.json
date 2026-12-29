@@ -1,72 +1,72 @@
 {
-  "built_sha256": "f65e030ecb217203267ad3ee213f96606d1c78f0ba7ca131c4c341d48fcddfd7",
-  "layout_sha256": "fa418b81c7233da9443e41a08f9a21c11391c3ff3afad97c62b2e95761185f65",
+  "built_sha256": "e97abd28db50f019513ec24cc2a2ee0db333bcd3eea4cf582fc0c9c72112de44",
+  "layout_sha256": "1829b0b481fda9610617961759d1ad3e70f45f5f13d99bac0f059c55cfce62e3",
   "shots": {
     "alms_gate": {
-      "camera": 245887,
+      "camera": 245891,
       "draw_calls": 547,
       "shadows": 554989,
-      "triangles": 800876
+      "triangles": 800880
     },
     "alms_way": {
-      "camera": 257855,
+      "camera": 257859,
       "draw_calls": 592,
       "shadows": 582724,
-      "triangles": 840579
+      "triangles": 840583
     },
     "bridge": {
-      "camera": 343241,
+      "camera": 343243,
       "draw_calls": 440,
       "shadows": 300446,
-      "triangles": 643687
+      "triangles": 643689
     },
     "cross": {
-      "camera": 286442,
+      "camera": 286446,
       "draw_calls": 654,
       "shadows": 665525,
-      "triangles": 951967
+      "triangles": 951971
     },
     "gate_passage": {
-      "camera": 218204,
+      "camera": 218208,
       "draw_calls": 334,
       "shadows": 178236,
-      "triangles": 396440
+      "triangles": 396444
     },
     "market_east": {
-      "camera": 232458,
+      "camera": 232462,
       "draw_calls": 586,
       "shadows": 632934,
-      "triangles": 865392
+      "triangles": 865396
     },
     "market_place": {
-      "camera": 322492,
+      "camera": 322496,
       "draw_calls": 680,
       "shadows": 663374,
-      "triangles": 985866
+      "triangles": 985870
     },
     "market_street": {
-      "camera": 218917,
+      "camera": 218921,
       "draw_calls": 494,
       "shadows": 481871,
-      "triangles": 700788
+      "triangles": 700792
     },
     "market_west": {
-      "camera": 251176,
-      "draw_calls": 578,
+      "camera": 250670,
+      "draw_calls": 577,
       "shadows": 583994,
-      "triangles": 835170
+      "triangles": 834664
     },
     "pasture": {
-      "camera": 435113,
+      "camera": 435115,
       "draw_calls": 474,
       "shadows": 357917,
-      "triangles": 793030
+      "triangles": 793032
     },
     "street_foot": {
-      "camera": 209535,
+      "camera": 209539,
       "draw_calls": 349,
       "shadows": 227590,
-      "triangles": 437125
+      "triangles": 437129
     },
     "wood_edge": {
       "camera": 461398,

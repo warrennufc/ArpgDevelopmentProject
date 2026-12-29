@@ -43,9 +43,11 @@ func tune_environment(
 	sun.light_color = Color(0.66, 0.77, 1.0)
 	sun.light_energy = 0.5
 	sun.shadow_opacity = 0.75
-	# One shadow picture over the frame instead of four: the camera never moves in or
-	# out, so the far ones were drawn for nothing.
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	# Two shadow pictures over the frame instead of four: the camera never moves in or
+	# out, so the far ones were drawn for nothing. One alone was too coarse for the bridge
+	# rail, whose soft edge broke up into dots; with two and half the blur it is smooth.
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.shadow_blur = 1.0
 	sun.directional_shadow_max_distance = 57.0
 	sun.directional_shadow_fade_start = 0.95
 
