@@ -98,6 +98,28 @@ func test_the_shirt_tail_goes_with_the_thighs_in_front_and_swings_behind() -> vo
 	body.free()
 
 
+## The tail moves with the thighs, so a tail that flares out in front turns with them and stands out
+## like a shelf when he lunges into a blow. It stood 7.5 cm further out than the trousers under it.
+func test_the_shirt_tail_hangs_down_onto_the_thighs() -> void:
+	var body := BODY.instantiate()
+	var tail := 0.0
+	var trousers := 0.0
+	for node in body.find_children("*", "MeshInstance3D", true, false):
+		var drawn := node as MeshInstance3D
+		for surface in drawn.mesh.get_surface_count():
+			if not drawn.mesh.surface_get_material(surface).resource_name.begins_with("Kit"):
+				continue
+			for point: Vector3 in drawn.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+				if point.y > 0.83 and point.y < 0.86:
+					tail = maxf(tail, point.z)
+				elif point.y > 0.77 and point.y < 0.81:
+					trousers = maxf(trousers, point.z)
+	assert_true(trousers > 0.1, "the trousers' front is at %.3f" % trousers)
+	assert_true(tail > trousers, "the tail is outside them")
+	assert_true(tail - trousers < 0.035, "it stands %.3f m further out" % (tail - trousers))
+	body.free()
+
+
 func test_both_references_hold_the_same_bones() -> void:
 	var male := _read(MALE)
 	var female := _read(FEMALE)
