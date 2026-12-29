@@ -36,6 +36,15 @@ Built by `tools/animation/build_locomotion.sh` from `tools/animation/locomotion_
 Every loop also has its pelvis, chest and head facing straight ahead on average, lifts the swinging foot clear of the floor, has half the captured wrist swing, and has loose half-curled fingers (keyed).
 100STYLE is by Ian Mason, CC BY 4.0, and these clips are changed from the original.
 
+## sluagh_locomotion.glb
+
+Built by `tools/animation/build_sluagh.sh` from `tools/animation/sluagh_jobs.json`.
+
+| Clip | Source | Changes besides retargeting and foot planting |
+| --- | --- | --- |
+| `sluagh_walk` | Quaternius UAL 2 `Zombie_Walk_Fwd_Loop` (CC0) | set to 1.1 m/s, feet 21 cm closer together, hips 3.5 cm further over the standing foot, bob 20% smaller, trunk smoothed, face hanging, elbows 22 degrees more open and pumping, arms further forward, the right heel lifts before the foot leaves and its toes hang after it |
+| `sluagh_chase` | 100STYLE `BentForward_FR.bvh`, 3515 to 3566 (CC BY 4.0, The 100STYLE Dataset - Ian Mason) | stride lengthened from 1.6 to 3.5 m/s, a third more steps a second, left and right steps partly averaged, trunk smoothed and 4 degrees lower, bob 1.8 times larger, foot roll, arm swing and pelvis swing keyed, arms further forward and out, feet set further apart |
+
 ## hero_dodges.glb
 
 Built by `tools/animation/build_dodges.sh` from `tools/animation/dodge_jobs.json` (Warrior `leap` and `leap_back`, Ranger `dash` and `dash_back`, Mage `blink_out` and `blink_in`). The two backward clips are made the same way: `dash_back` runs the sprint backward in time and keeps 45% of its chest turn.
