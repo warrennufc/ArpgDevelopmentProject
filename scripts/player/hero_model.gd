@@ -124,6 +124,7 @@ func show_at(at: Transform3D, delta: float, fraction: float) -> void:
 		_player.control_scheme == Player.ControlScheme.WASD_MOUSE_AIM
 	)
 	_body.visible = not animator.is_hidden()
+	light.held = reactions.is_full_body()
 	_set_place(at)
 	if _breath != null:
 		_breath.cycle.held = animator.is_hidden() or _player.vitals.is_down()

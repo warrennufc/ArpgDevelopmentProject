@@ -226,7 +226,7 @@ func _stand_hero(at: Vector3, facing: int) -> void:
 			_own[n] = (n as MeshInstance3D).material_override
 	_light.snap()
 	for i in range(LIGHT_LOOKS if _lit else 0):
-		# One look a drawn frame, eased over half a second each time, as in play.
+		# One look a drawn frame, eased for as long as in play.
 		await RenderingServer.frame_post_draw
 		_light._process(HeroLight.LOOK_EVERY)
 
