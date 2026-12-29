@@ -8,11 +8,14 @@ extends Node
 signal hurt(amount: float, from_position: Vector3)
 signal respawned
 
+## Metres above and below his feet in which he looks for ground after a long drop.
+const GROUND_REACH := 0.5
+
 ## Light hits closer together than this show only one flinch (PROPOSED, Design).
 @export var flinch_gap: float = 0.8
 ## Seconds the hero lies dead before standing up at the zone's start.
 @export var respawn_delay: float = 2.5
-## Falling this far below the start counts as leaving the world.
+## Falling this far below the last ground he stood on counts as leaving the world.
 @export var fall_limit: float = 12.0
 
 ## Where death puts the hero: the zone's start. The first place they stand.
@@ -22,6 +25,8 @@ var _player: Player
 var _since_flinch := INF
 var _down_left := 0.0
 var _last_from := Vector3.ZERO
+## Height of the last ground the hero stood on. INF until the first tick.
+var _ground_height := INF
 
 
 func _ready() -> void:
@@ -56,17 +61,25 @@ func advance(delta: float) -> void:
 		_down_left -= delta
 		if _down_left <= 0.0:
 			respawn()
-	elif _player.global_position.y < respawn_point.y - fall_limit:
+		return
+	var height := _player.global_position.y
+	if _ground_height == INF:
+		_ground_height = height
+	if height < _ground_height - fall_limit and not _has_ground_below():
 		respawn()
-	else:
-		var travel := _player.model.reactions.take_travel()
-		if travel != Vector3.ZERO:
-			_player.move_and_collide(travel)
+		return
+	if _player.is_on_floor():
+		# Zones go down further than any fall, so only the drop itself counts.
+		_ground_height = height
+	var travel := _player.model.reactions.take_travel()
+	if travel != Vector3.ZERO:
+		_player.move_and_collide(travel)
 
 
 ## Alive again at the zone's start, standing, with every timer cleared.
 func respawn() -> void:
 	_player.global_position = respawn_point
+	_ground_height = respawn_point.y
 	_player.velocity = Vector3.ZERO
 	_player.reset_physics_interpolation()
 	_player.forget_orders()
@@ -75,6 +88,15 @@ func respawn() -> void:
 	_player.model.snap()
 	_since_flinch = INF
 	respawned.emit()
+
+
+## Whether he is on or just above ground: put down there on purpose, not falling.
+func _has_ground_below() -> bool:
+	var at := _player.global_position
+	var down := PhysicsRayQueryParameters3D.create(
+		at + Vector3.UP * GROUND_REACH, at + Vector3.DOWN * GROUND_REACH, MeleeChaser.WALLS
+	)
+	return not _player.get_world_3d().direct_space_state.intersect_ray(down).is_empty()
 
 
 func _show_hit(from: Vector3, heavy: bool) -> void:

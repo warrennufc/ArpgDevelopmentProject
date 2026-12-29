@@ -83,7 +83,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = slowed.x
 		velocity.z = slowed.y
 	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravity * delta
-	move_and_slide()
+	GroundSlide.move(self)
 
 
 ## Takes damage from an attacker standing at from_position. The body answers by
