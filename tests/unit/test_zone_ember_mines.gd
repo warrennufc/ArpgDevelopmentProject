@@ -1,3 +1,4 @@
+# gdlint: disable=max-public-methods
 extends "res://tests/test_case.gd"
 ## Smoke test for the Ember Mines (Act 2's boss zone): it loads on its own, carries
 ## the shared zone markers (docs/world/levels/README.md) and the boss arena marker,
@@ -15,6 +16,8 @@ const MAX_OPENING := 60.0
 const MOBS_PER_100M := Vector2(18.0, 40.0)
 ## Most of a pack's ground that props may hide from the game camera.
 const MAX_FIGHT_HIDDEN := 0.15
+## How deep a stair tread may cover his boots, in metres: a sole, not a boot.
+const MAX_BOOT_SUNK := 0.1
 ## Longest stretch of the way through on which something may hide the hero.
 const MAX_HERO_HIDDEN := 4.0
 ## Lamps and shafts that may cast shadows at once near one fight.
@@ -210,6 +213,10 @@ func test_no_prop_hides_a_fight() -> void:
 	await tree.physics_frame  # until then a node has no global transform
 	var sight := ZoneSight.new(zone)
 	assert_true(sight.walls.size() > 40, "the props' meshes are there")
+	# The stair's treads are the floor on a climb: a ray that starts at the marker's own
+	# height begins inside the next step up. test_the_sky_stair_has_steps keeps them low.
+	var treads := zone.get_node("Props/LM_sky_stair/Mesh")
+	sight.walls = sight.walls.filter(func(w: Array) -> bool: return w[3] != treads)
 	var fights := []
 	for pack in zone.get_node("Markers/Packs").get_children():
 		var radius: float = maxf(pack.get_meta("radius", 0.0), 1.0)
@@ -424,4 +431,85 @@ func test_the_walls_are_rock_in_the_workings_and_masonry_in_the_halls() -> void:
 				squared += 1 if uv[i].y > 0.5 else -1000000
 	assert_true(natural > 100, "the town's workings are natural rock")
 	assert_true(squared > 100, "the empire's halls are squared stone")
+	zone.free()
+
+
+func test_a_leap_leaves_no_trap_behind_the_gear() -> void:
+	## Every place he can land in has a way out wider than he is (tight_pockets).
+	var zone := _load_zone()
+	await tree.physics_frame
+	await tree.physics_frame
+	var pockets := ZoneRoute.tight_pockets(zone, _layout())
+	assert_true(pockets.is_empty(), "\n".join(pockets))
+	zone.free()
+
+
+func test_the_floors_end_in_broken_rock() -> void:
+	## The camera's side used to end like cut paper. Every 40 m of floor has its stones,
+	## they need no colliders, and none stands high enough to hide a fight behind it.
+	var zone := _load_zone()
+	await tree.physics_frame
+	var edges := zone.get_node_or_null("Props/FloorEdges")
+	assert_not_null(edges, "the cut edge is built")
+	if edges:
+		var stones := 0
+		for mi: MeshInstance3D in edges.get_children():
+			stones += mi.mesh.get_faces().size() / 54  # 18 triangles a stone
+			assert_eq(mi.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		assert_true(stones > 1000, "along every floor, got %d stones" % stones)
+		assert_true(edges.get_child_count() >= 15, "%d stretches" % edges.get_child_count())
+		assert_true(edges.find_children("*", "CollisionShape3D", true, false).is_empty())
+	zone.free()
+
+
+func test_the_shifts_left_their_gear() -> void:
+	## Every piece in the layout is in the zone, and all but the ladders are solid.
+	var zone := _load_zone()
+	var i := 0
+	for q: Array in _layout()["gear"]:
+		var id := "%s_%02d" % [q[0], i]
+		var piece := zone.get_node_or_null("Props/LM_" + id)
+		assert_not_null(piece, id + " is built")
+		if piece and q[0] != "ladder":
+			var solid := piece.find_children("*", "CollisionShape3D", true, false)
+			assert_true(not solid.is_empty(), id + " is solid")
+		i += 1
+	assert_true(i > 10, "got %d pieces" % i)
+	zone.free()
+
+
+func test_the_sky_stair_has_steps() -> void:
+	## Its treads were slabs lying on a ramp. On three lines up the stair the drawn stone
+	## must climb in steps, the ramp must not show through, and no step may bury his feet.
+	var zone := _load_zone()
+	await tree.physics_frame
+	var stair := (zone.get_node("Props/LM_sky_stair/Mesh") as MeshInstance3D).mesh
+	var stone := stair.generate_triangle_mesh()
+	var space := zone.get_world_3d().direct_space_state
+	var a := Vector2(139.0, 272.0)
+	var c := Vector2(142.0, 283.0)
+	for side: float in [-1.2, 0.0, 1.2]:
+		var over := (c - a).normalized().orthogonal() * side
+		var risers := 0
+		var bare := 0
+		var last := INF
+		for i in range(200):  # 5 cm at a time
+			var p := a.lerp(c, i / 200.0) + over
+			var hit := stone.intersect_ray(Vector3(p.x, 5, -p.y), Vector3.DOWN)
+			if hit.is_empty():  # in the 2 cm joint between two stones: look beside it
+				hit = stone.intersect_ray(Vector3(p.x + 0.05, 5, -p.y), Vector3.DOWN)
+			var from := Vector3(p.x, 5, -p.y)
+			var ray := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 25.0)
+			var ground: float = space.intersect_ray(ray)["position"].y
+			var up: float = (hit["position"] as Vector3).y if not hit.is_empty() else -INF
+			if up < ground - 0.01:
+				bare += 1
+				continue
+			if up - last > 0.025:
+				risers += 1
+			last = up
+			var deep := up - ground
+			assert_true(deep < MAX_BOOT_SUNK, "his boots sink %.2f m at %s" % [deep, p])
+		assert_true(risers >= 16, "a flight of steps, got %d risers in 11 m" % risers)
+		assert_true(bare <= 10, "the ramp shows through on %d of 200 spots" % bare)
 	zone.free()

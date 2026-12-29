@@ -12,6 +12,8 @@ extends "res://tools/world/levels/dress_barrow.gd"
 const MINE_KIT := preload("res://tools/world/levels/mine_kit.gd")
 const WORKS := preload("res://tools/world/levels/mine_works.gd")
 const ROCK := preload("res://tools/world/levels/mine_rock.gd")
+const EDGE := preload("res://tools/world/levels/mine_edge.gd")
+const GEAR := preload("res://tools/world/levels/mine_gear.gd")
 
 const TRODDEN := Color(0.15, 0.13, 0.115)
 const TRODDEN_PALE := Color(0.235, 0.205, 0.175)
@@ -50,6 +52,26 @@ func wall_mat() -> Material:
 
 func _build_cave_walls(holder: Node) -> void:
 	ROCK.new(self).build(holder)
+	EDGE.new(self).build(holder)
+
+
+func _tool() -> SurfaceTool:
+	# Every vertex carries UV and UV2 (the grain of timber): a mesh needs them on all of
+	# its vertices or on none.
+	var st := super._tool()
+	st.set_uv(Vector2.ZERO)
+	st.set_uv2(Vector2.ZERO)
+	return st
+
+
+## Sawn and hewn oak: grain, splits and the road's dust on whatever faces up.
+func _wood() -> Material:
+	if not b.mats.has("mine_timber"):
+		var m := ShaderMaterial.new()
+		m.resource_name = "mine_timber"
+		m.shader = load("res://assets/shaders/world/mine_timber.gdshader") as Shader
+		b.mats["mine_timber"] = m
+	return b.mats["mine_timber"]
 
 
 func _cave_rock() -> Material:
@@ -201,6 +223,7 @@ func build(builder: Object) -> void:
 	b.call("_build_waypoint_stone", props)
 	_build_cave_walls(props)
 	works.build(props)
+	GEAR.new(self).build(props)
 	_build_flags(fol)
 	_tune_water()
 	_build_cave_litter(fol)
@@ -229,6 +252,8 @@ func _build_flags(holder: Node) -> void:
 		var st := _tool()
 		bk.rng.seed = 3650 + k % 4
 		var col := flag_color(k if k < 4 else 5)
+		if k >= 4:  # feet have kept these clean: the hall was where he showed least
+			col = Color(col.r * 1.16, col.g * 1.16, col.b * 1.16, col.a)
 		bk.clint(st, Vector3([1.3, 0.9, 1.6, 1.1][k % 4], 0.2, 0.86), col, col)
 		meshes.append(b.call("_finish", st, _dry_rock(), "mesh_flag_%d" % k))
 	var xs := [[], [], [], [], [], [], [], []]

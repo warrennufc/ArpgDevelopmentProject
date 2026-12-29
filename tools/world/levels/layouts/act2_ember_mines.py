@@ -75,6 +75,37 @@ RAILS = [
 ]
 
 
+# The working gear, all of it at the far walls: [kind, x, y, plan yaw]. A ladder, a rack
+# of jars and the shelter face away from the wall their yaw points to; a stack's yaw is
+# the way its props lie (tools/world/levels/mine_gear.gd).
+GEAR = [
+    ["timber_stack", 168.9, 56.3, 127], ["ladder", 152.1, 57.0, 320], ["kibbles", 163.6, 42.6, 20],
+    ["ladder", 94.2, 36.3, 285], ["kibbles", 106.6, 43.4, 40], ["barrow", 100.4, 30.4, 280],
+    ["kibbles", 87.4, 76.0, 100], ["timber_stack", 78.7, 103.0, 107], ["ladder", 73.6, 104.9, 0],
+    ["jars", 41.75, 152.1, 306], ["jars", 67.9, 156.3, 29],
+    ["shelter", 46.0, 192.6, 275], ["ladder", 47.5, 198.0, 305], ["candles", 48.6, 197.2, 20],
+]
+
+# A plank trough on trestles with a tub at its lower end: [x, y, x, y].
+LAUNDERS = [[119.5, 43.5, 110.5, 44.9]]
+
+# Boards laid for the barrows, flat on the floor: point lists.
+RUNS = [
+    [[107.0, 31.4], [101.6, 30.3], [96.4, 31.4]],
+    [[155.8, 48.0], [159.2, 44.0]],
+    [[83.4, 70.6], [80.9, 75.4], [79.0, 79.2]],
+]
+
+# Spoil banked against a wall: [x, y, metres along it, out from it, height, yaw to the wall].
+SPOIL = [[93.0, 31.8, 6.0, 1.6, 1.5, 270], [173.2, 53.0, 5.0, 1.5, 1.3, 78]]
+
+# Where no pier of squared stone may stand against the empire's walls: [x, y, radius].
+NO_PIERS = [
+    [55.5, 167, 9], [138, 298, 12], [126, 246, 28], [41.75, 152.1, 2.7], [67.9, 156.3, 2.7],
+    [47.4, 156, 1.6], [46, 192.6, 2.9], [47.5, 198, 1.6], [139, 275, 14],
+]
+
+
 def yaw_vec(deg):
     """Plan unit vector of a plan yaw (0 north, 90 east)."""
     return math.sin(math.radians(deg)), math.cos(math.radians(deg))
@@ -96,6 +127,41 @@ def frame_circles():
         ux, uy = yaw_vec(yaw + 90)
         for k in (-0.8, 0, 0.8):
             out.append([round(x + ux * k, 2), round(y + uy * k, 2), 0.95])
+    return out
+
+
+def gear_circles():
+    """The solid gear as navmesh holes; each piece's shape is in mine_gear.gd."""
+    # Per kind: [along its yaw, to the right of it, radius].
+    shapes = {
+        "timber_stack": [[-1.1, 0.25, 1.35], [0, 0.25, 1.35], [1.1, 0.25, 1.35]],
+        "kibbles": [[0, 0, 0.95]],
+        "barrow": [[-0.75, 0, 0.6], [0, 0, 0.6], [0.6, 0, 0.6]],
+        "jars": [[0, -1.3, 0.85], [0, 0, 0.85], [0, 1.3, 0.85]],
+        "shelter": [[0, -1.3, 1.1], [0, 0, 1.1], [0, 1.3, 1.1]],
+        "candles": [[0, 0, 0.65]],
+        "ladder": [],
+    }
+    out = []
+    for kind, x, y, yaw in GEAR:
+        fx, fy = yaw_vec(yaw)
+        for along, right, r in shapes[kind]:
+            out.append([round(x + fx * along + fy * right, 2),
+                        round(y + fy * along - fx * right, 2), r])
+    for x0, y0, x1, y1 in LAUNDERS:
+        long = math.hypot(x1 - x0, y1 - y0)
+        n = math.ceil(long / 0.9)
+        for k in range(n + 2):  # past the end: the tub
+            f = min(k / n, 1 + 0.55 / long)
+            out.append([round(x0 + (x1 - x0) * f, 2), round(y0 + (y1 - y0) * f, 2), 0.8])
+    for x, y, long, deep, _, yaw in SPOIL:
+        nx, ny = yaw_vec(yaw)
+        r = deep * 0.5
+        steps = max(1, round((long - 1.2) / 1.2))
+        for k in range(steps + 1):
+            u = (k / steps - 0.5) * (long - 1.6)
+            out.append([round(x - ny * u - nx * (r - 0.35), 2),
+                        round(y + nx * u - ny * (r - 0.35), 2), round(r + 0.25, 2)])
     return out
 
 
@@ -261,6 +327,10 @@ z = {
          "note": "the overseers' fire basket"},
         {"id": "hall_banner", "pos": [47.4, 156], "kind": "banner", "block": 0.3,
          "note": "the legion's madder banner under a strip of the court's black"},
+        {"id": "hall_brazier_n", "pos": [51.0, 157.0], "kind": "fire_basket", "block": 0.6,
+         "note": "the third of the overseers' fires, by the way out of the hall"},
+        {"id": "refuge_candles", "pos": [48.6, 197.2], "kind": "candles",
+         "note": "tallow stubs run together on a stone: the trapped shift counted the days by them"},
         {"id": "gate_lamp", "pos": [54.7, 161.2], "kind": "lamp_post", "block": 0.2, "lit": True,
          "note": "the warden's own lamp, left of the gate"},
         {"id": "oath_gate", "pos": [55.5, 168.5], "kind": "oath_gate",
@@ -295,6 +365,11 @@ z = {
     "ore": ORE,
     "tubs": TUBS,
     "rails": RAILS,
+    "gear": GEAR,
+    "launders": LAUNDERS,
+    "runs": RUNS,
+    "spoil": SPOIL,
+    "no_piers": NO_PIERS,
     "flags": [[57.5, 146, 16, 12], [58, 172, 5, 10], [90, 210, 24, 9], [138, 298, 7, 6]],
     # Cold light through the roof: [x, y, height, cone degrees, energy, shape].
     "daylight": [
@@ -336,6 +411,8 @@ WARM = {
     "sump_far_lamp": (1.85, CAGED, 4.2, 16, "a caged light on the far shore"),
     "hall_brazier_w": (1.5, FIRE, 3.8, 17, "the overseers' fire, west"),
     "hall_brazier_e": (1.5, FIRE, 3.8, 17, "the overseers' fire, east"),
+    "hall_brazier_n": (1.5, FIRE, 3.8, 12, "the overseers' fire, north"),
+    "refuge_candles": (0.95, [1.0, 0.66, 0.34], 0.9, 8, "tallow candles in the refuge"),
     "gate_lamp": (1.85, CAGED, 4.6, 15, "the warden's lamp before the Oath Gate"),
     "oath_lamp_1": (1.85, CAGED, 4.0, 16, "a cage among the kneeling dead"),
     "oath_lamp_2": (1.85, CAGED, 4.0, 16, "the last cage on the oath road"),
@@ -358,6 +435,7 @@ z["obstacles"] = (
     + [[x, y, 0.55] for x, y, _ in KNEELERS]
     + [[x, y, 0.95] for x, y, _, _ in TUBS]
     + [[58, 194.4, 0.6]]
+    + gear_circles()
     # Nobody paths through the shut iron door.
     + [[145.5 + 1.5 * k, 95.2, 0.9] for k in range(7)]
 )
