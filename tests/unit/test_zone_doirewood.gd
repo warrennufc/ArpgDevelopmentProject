@@ -11,7 +11,7 @@ const HERO_REPORT := "res://docs/world/levels/act3/doirewood/hero_contrast_lit.j
 
 
 func _load_zone() -> Node3D:
-	var scene: PackedScene = load(ZONE)
+	var scene: PackedScene = load_once(ZONE)
 	assert_not_null(scene, "zone scene should load")
 	var zone: Node3D = scene.instantiate()
 	tree.root.add_child(zone)
@@ -287,16 +287,9 @@ func test_every_togher_has_a_rushlight_and_clear_air() -> void:
 	zone.free()
 
 
-## Where a plant of a MultiMesh stands. Read from the saved buffer: without a renderer
-## (the tests run headless) get_instance_transform() answers zero for every plant.
-func _where(mm: MultiMesh, i: int) -> Vector3:
-	var at := i * mm.buffer.size() / mm.instance_count
-	return Vector3(mm.buffer[at + 3], mm.buffer[at + 7], mm.buffer[at + 11])
-
-
 ## Its INSTANCE_CUSTOM: the height it is cut at, and how deep in the mist it stands.
 func _wood_data(mm: MultiMesh, i: int) -> Vector2:
-	var at := (i + 1) * mm.buffer.size() / mm.instance_count - 4
+	var at := (i + 1) * MultiMeshPlaces.stride(mm) - 4
 	return Vector2(mm.buffer[at], mm.buffer[at + 1])
 
 
@@ -314,7 +307,7 @@ func test_trees_stand_off_the_floor_and_know_what_they_hide() -> void:
 		var mm := (node as MultiMeshInstance3D).multimesh
 		for i in range(mm.instance_count):
 			trees += 1
-			var at := _where(mm, i)
+			var at := MultiMeshPlaces.place_of(mm, i)
 			var near := NavigationServer3D.map_get_closest_point(map, at)
 			var gap := Vector2(at.x - near.x, at.z - near.z).length()
 			assert_true(gap > 1.5, "%s trunk %.1f m from the floor at %s" % [node.name, gap, at])
@@ -353,7 +346,7 @@ func test_the_deep_wood_stands_in_mist_and_the_road_does_not() -> void:
 		var mm := (node as MultiMeshInstance3D).multimesh
 		for i in range(mm.instance_count):
 			var deep := _wood_data(mm, i).y
-			var at := _where(mm, i)
+			var at := MultiMeshPlaces.place_of(mm, i)
 			var near := NavigationServer3D.map_get_closest_point(map, at)
 			var gap := Vector2(at.x - near.x, at.z - near.z).length()
 			if deep > 0.5:

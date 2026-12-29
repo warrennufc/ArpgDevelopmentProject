@@ -31,7 +31,7 @@ class FlatBuilder:
 
 func test_no_halo_greys_the_hero_on_the_way_through() -> void:
 	for id in ZONES:
-		var zone: Node3D = load("res://scenes/zones/act4/%s.tscn" % id).instantiate()
+		var zone: Node3D = load_once("res://scenes/zones/act4/%s.tscn" % id).instantiate()
 		var feet := _feet(id, zone)
 		assert_true(feet.size() > 80, "%s: the walked line was read" % id)
 		var halos := 0
@@ -55,7 +55,7 @@ func test_no_halo_greys_the_hero_on_the_way_through() -> void:
 func test_no_smoke_glows_in_front_of_him() -> void:
 	## A fire down the screen from the way still lights the ground, but not the smoke.
 	for id in ZONES:
-		var zone: Node3D = load("res://scenes/zones/act4/%s.tscn" % id).instantiate()
+		var zone: Node3D = load_once("res://scenes/zones/act4/%s.tscn" % id).instantiate()
 		var feet := _feet(id, zone)
 		var in_front := 0
 		for n in zone.find_children("Fire_street_*", "OmniLight3D", true, false):
@@ -75,7 +75,7 @@ func test_no_smoke_glows_in_front_of_him() -> void:
 func test_no_thick_smoke_drifts_across_him() -> void:
 	var thin := 0
 	for id in ZONES:
-		var zone: Node3D = load("res://scenes/zones/act4/%s.tscn" % id).instantiate()
+		var zone: Node3D = load_once("res://scenes/zones/act4/%s.tscn" % id).instantiate()
 		var feet := _feet(id, zone)
 		for n in zone.find_children("Smoke_*", "GPUParticles3D", true, false):
 			var smoke := n as GPUParticles3D

@@ -27,7 +27,7 @@ const WAY_SPOTS := 53
 
 
 func _load_zone() -> Node3D:
-	var scene: PackedScene = load(ZONE)
+	var scene: PackedScene = load_once(ZONE)
 	assert_not_null(scene, "zone scene should load")
 	var zone: Node3D = scene.instantiate()
 	tree.root.add_child(zone)
@@ -331,14 +331,11 @@ func test_the_crags_stand_off_the_walk() -> void:
 	var zone := _load_zone()
 	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
 	var map: RID = await _ready_nav(zone, spawn)
-	var crags := 0
-	for n in zone.find_children("Crags*", "MultiMeshInstance3D", true, false):
-		var many := (n as MultiMeshInstance3D).multimesh
-		for i in range(many.instance_count):
-			var at := (n as Node3D).global_transform * many.get_instance_transform(i).origin
-			var floor_at := NavigationServer3D.map_get_closest_point(map, at)
-			var off := Vector2(at.x - floor_at.x, at.z - floor_at.z).length()
-			assert_true(off > 1.5, "a crag at %s stands %.1f m off the walk" % [at, off])
-			crags += 1
-	assert_true(crags >= 40, "the steep faces carry crags, got %d" % crags)
+	var crags := MultiMeshPlaces.in_world(zone, "Crags*")
+	assert_true(crags.size() >= 40, "the steep faces carry crags, got %d" % crags.size())
+	for at in crags:
+		assert_true(at.length() > 10.0, "a crag's place was read, got %s" % at)
+		var floor_at := NavigationServer3D.map_get_closest_point(map, at)
+		var off := Vector2(at.x - floor_at.x, at.z - floor_at.z).length()
+		assert_true(off > 1.5, "a crag at %s stands %.1f m off the walk" % [at, off])
 	zone.free()

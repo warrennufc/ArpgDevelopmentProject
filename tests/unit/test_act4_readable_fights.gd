@@ -13,7 +13,7 @@ const HERO := "res://docs/world/levels/act4/%s/hero_contrast.json"
 
 func test_mobs_stand_out_in_every_fight() -> void:
 	for id: String in ZONES:
-		var zone: Node3D = (load(SCENE % id) as PackedScene).instantiate()
+		var zone: Node3D = (load_once(SCENE % id) as PackedScene).instantiate()
 		var problems := MobContrastReport.problems(CONTRAST % id, zone)
 		assert_true(problems.is_empty(), "%s: %s" % [id, "; ".join(problems)])
 		zone.free()
@@ -21,7 +21,7 @@ func test_mobs_stand_out_in_every_fight() -> void:
 
 func test_the_hero_stands_out_in_every_fight() -> void:
 	for id: String in ZONES:
-		var zone: Node3D = (load(SCENE % id) as PackedScene).instantiate()
+		var zone: Node3D = (load_once(SCENE % id) as PackedScene).instantiate()
 		var problems := MobContrastReport.hero_problems(HERO % id, zone, true)
 		assert_true(problems.is_empty(), "%s: %s" % [id, "; ".join(problems)])
 		zone.free()
@@ -35,7 +35,7 @@ func test_the_way_is_worn_pale_down_its_middle() -> void:
 		var known: Array = layout["packs"].map(func(p: Dictionary) -> String: return p["id"])
 		for key: String in layout["city"]["trodden"]:
 			assert_true(key in ["way", "fights"] or key in known, "%s names a pack" % key)
-		var zone: Node3D = (load(SCENE % id) as PackedScene).instantiate()
+		var zone: Node3D = (load_once(SCENE % id) as PackedScene).instantiate()
 		var paved := 0
 		var worn := 0
 		for chunk in zone.get_node("Terrain").get_children():
@@ -59,7 +59,7 @@ func test_ash_lies_under_the_fights_that_need_it() -> void:
 			if falls.has(pack["id"]):
 				left[pack["id"]] = Vector2(pack["pos"][0], pack["pos"][1])
 		assert_eq(left.size(), falls.size(), "%s: every ash fall names a pack" % id)
-		var zone: Node3D = (load(SCENE % id) as PackedScene).instantiate()
+		var zone: Node3D = (load_once(SCENE % id) as PackedScene).instantiate()
 		for chunk in zone.get_node("Terrain").get_children():
 			if not chunk is MeshInstance3D:
 				continue
