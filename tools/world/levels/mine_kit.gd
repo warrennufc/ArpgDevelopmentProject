@@ -12,6 +12,7 @@ const PITWOOD_DARK := Color(0.17, 0.13, 0.095)
 const PALE_CUT := Color(0.44, 0.35, 0.24)
 const RUST := Color(0.24, 0.13, 0.08)
 const IRON := Color(0.15, 0.145, 0.15)
+const BEAM_SIDES := 10
 
 var b: Object
 var rng := RandomNumberGenerator.new()
@@ -21,9 +22,10 @@ func _init(builder: Object) -> void:
 	b = builder
 
 
-func face(st: SurfaceTool, pts: Array, col: Color, centre: Vector3, uvs := []) -> void:
+func face(st: SurfaceTool, pts: Array, col: Color, centre: Vector3, uvs := [], grain := []) -> void:
 	## A flat convex polygon turned to face away from `centre`. `uvs`, one a point,
-	## tell the crystal shader where a prism's edges run.
+	## tell the crystal shader where a prism's edges run; `grain` (metres across and
+	## along the wood) does the same for mine_timber.gdshader.
 	var out: Vector3 = ((pts[0] as Vector3) + pts[1] + pts[2]) / 3.0 - centre
 	var up: Vector3 = ((pts[2] as Vector3) - pts[0]).cross((pts[1] as Vector3) - pts[0])
 	var turn: bool = up.dot(out) < 0.0
@@ -32,6 +34,7 @@ func face(st: SurfaceTool, pts: Array, col: Color, centre: Vector3, uvs := []) -
 	for k in range(1, pts.size() - 1):
 		for i: int in [0, k + 1, k] if turn else [0, k, k + 1]:
 			st.set_uv(uvs[i] if uvs else Vector2(0.5, 0.0))
+			st.set_uv2(grain[i] if grain else Vector2.ZERO)
 			st.add_vertex(pts[i])
 
 
@@ -117,12 +120,29 @@ func cluster(
 
 func beam(st: SurfaceTool, a: Vector3, c: Vector3, r: float, col := PITWOOD) -> void:
 	## A round pit timber with pale sawn ends.
-	b.call("_tube", st, [a, a.lerp(c, 0.5), c], [r * 1.05, r, r * 0.94], col * 0.8, col, 8)
 	var d := (c - a).normalized()
+	var s := d.cross(Vector3.UP if absf(d.y) < 0.95 else Vector3.RIGHT).normalized()
+	var t := d.cross(s).normalized()
+	var long := a.distance_to(c)
+	var piece := _own_grain(a)
+	var last := []
+	for i in range(3):
+		var ring := []
+		var thick: float = r * [1.05, 1.0, 0.94][i]
+		for k in range(BEAM_SIDES + 1):
+			var ang := TAU * k / BEAM_SIDES
+			var at := a.lerp(c, i * 0.5) + (s * cos(ang) + t * sin(ang)) * thick
+			ring.append([at, piece + Vector2(ang * r, long * i * 0.5)])
+		if last:
+			st.set_smooth_group(0)
+			for k in range(BEAM_SIDES):
+				for v: Array in [last[k], last[k + 1], ring[k + 1], last[k], ring[k + 1], ring[k]]:
+					st.set_color(col * (0.85 + 0.075 * i))
+					st.set_uv2(v[1])
+					st.add_vertex(v[0])
+		last = ring
 	for q in [[a, -1.0], [c, 1.0]]:
 		var n: Vector3 = d * float(q[1])
-		var s := n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized()
-		var t := s.cross(n)
 		var disc := []
 		for k in range(8):
 			var ang := TAU * k / 8.0
@@ -130,24 +150,59 @@ func beam(st: SurfaceTool, a: Vector3, c: Vector3, r: float, col := PITWOOD) -> 
 		face(st, disc, PALE_CUT, (q[0] as Vector3) - n)
 
 
+## Where a piece of timber was cut from: no two show the same grain.
+func _own_grain(at: Vector3) -> Vector2:
+	var h := at.dot(Vector3(12.9898, 78.233, 37.719))
+	return Vector2(1.0 + fposmod(h, 41.0), 1.0 + fposmod(h * 1.7, 53.0))
+
+
 func ashlar(st: SurfaceTool, xf: Transform3D, size: Vector3, col: Color) -> void:
-	## One squared block with a worn chamfer, for the legion's and empire's work.
+	## One squared block with a worn chamfer, for the legion's and empire's work, and
+	## every sawn board: the grain runs along its longest side.
 	var h := size * 0.5
-	var e := 0.035
+	# A board keeps its thickness; only a real block has its edges knocked off.
+	var thin := minf(h.x, minf(h.y, h.z))
+	var e := 0.035 if thin > 0.08 else thin * 0.12
 	var tone := col * rng.randf_range(0.82, 1.12)
+	var piece := _own_grain(xf.origin)
+	var length := size.max_axis_index()
 	for ax in range(3):
 		for side in [-1.0, 1.0]:
 			var u := (ax + 1) % 3
 			var v := (ax + 2) % 3
 			var quad := []
+			var grain := []
 			for q in [[-1, -1], [1, -1], [1, 1], [-1, 1]]:
 				var p := Vector3.ZERO
 				p[ax] = side * h[ax]
 				p[u] = q[0] * (h[u] - e)
 				p[v] = q[1] * (h[v] - e)
 				quad.append(xf * p)
+				grain.append(piece + (Vector2(p[v], p[u]) if u == length else Vector2(p[u], p[v])))
 			var lit := tone * (1.12 if ax == 1 and side > 0 else 0.92)
-			face(st, quad, lit, xf.origin)
+			face(st, quad, lit, xf.origin, [], grain)
+	if thin > 0.08:
+		_chamfers(st, xf, h, e, tone, piece)
+
+
+func _chamfers(
+	st: SurfaceTool, xf: Transform3D, h: Vector3, e: float, tone: Color, piece: Vector2
+) -> void:
+	## The twelve worn edges of a block; the upper ones catch the light.
+	for ax in range(3):
+		var u := (ax + 1) % 3
+		var v := (ax + 2) % 3
+		for q: Array in [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]]:
+			var strip := []
+			for w: Array in [[-1.0, 0.0], [1.0, 0.0], [1.0, 1.0], [-1.0, 1.0]]:
+				var p := Vector3.ZERO
+				p[ax] = w[0] * (h[ax] - e)
+				p[u] = q[0] * (h[u] - e * w[1])
+				p[v] = q[1] * (h[v] - e * (1.0 - w[1]))
+				strip.append(xf * p)
+			var up: bool = (u == 1 and q[0] > 0.0) or (v == 1 and q[1] > 0.0)
+			var grain := [piece, piece, piece, piece]
+			face(st, strip, tone * (1.3 if up else 0.7), xf.origin, [], grain)
 
 
 func wall(

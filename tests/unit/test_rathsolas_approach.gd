@@ -15,7 +15,7 @@ const WALL_OFF_THE_FLOOR := 0.6
 func test_the_fields_are_dressed_and_off_the_way() -> void:
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
 	var approach: Dictionary = layout["city"]["approach"]
-	var zone := (load(ZONE) as PackedScene).instantiate() as Node3D
+	var zone := (load_once(ZONE) as PackedScene).instantiate() as Node3D
 	tree.root.add_child(zone)
 	var map: RID = await _ready_map(zone)
 
@@ -45,7 +45,7 @@ func test_the_fields_are_dressed_and_off_the_way() -> void:
 func test_the_gallows_and_the_waypoint_stone_are_not_floor() -> void:
 	## The navmesh ran through the waypoint stone, so a click past it led into the stone.
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
-	var zone := (load(ZONE) as PackedScene).instantiate() as Node3D
+	var zone := (load_once(ZONE) as PackedScene).instantiate() as Node3D
 	tree.root.add_child(zone)
 	var map: RID = await _ready_map(zone)
 	for lm: Dictionary in layout["landmarks"]:

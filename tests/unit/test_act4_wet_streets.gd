@@ -13,7 +13,7 @@ const NEARER := Vector3(0.7071, 0.0, 0.7071)
 
 
 func _zone(id: String) -> Node3D:
-	var zone: Node3D = (load(SCENE % id) as PackedScene).instantiate()
+	var zone: Node3D = (load_once(SCENE % id) as PackedScene).instantiate()
 	tree.root.add_child(zone)
 	return zone
 

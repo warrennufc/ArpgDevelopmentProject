@@ -650,25 +650,53 @@ func _p_cold_brazier() -> void:
 		)
 
 
-func _p_gutter(long: float) -> void:
-	## The street's kennel: a shallow channel of set slabs, running with rain.
-	var n := int(long / 0.55)
-	for k in range(n):
-		var x := lerpf(-long * 0.5, long * 0.5, (k + 0.5) / n)
-		var fall := ground(x + 0.3, 0) - ground(x - 0.3, 0)
-		for s in [-1.0, 1.0]:
-			var tilt := Basis(Vector3.BACK, atan2(fall, 0.6)) * Basis(Vector3.RIGHT, s * -0.16)
-			var at := Transform3D(tilt, on_ground(x, s * 0.3, 0.0))
-			box(at, Vector3(), Vector3(long / n - 0.04, 0.1, 0.42), vary(dim(DRESSED, 0.46), 0.25))
-		KIT.quad(
-			st,
-			on_ground(x - 0.29, -0.13, 0.035),
-			on_ground(x + 0.29, -0.13, 0.035),
-			on_ground(x + 0.29, 0.13, 0.035),
-			on_ground(x - 0.29, 0.13, 0.035),
-			Color(0.035, 0.04, 0.05, 0.0),
-			Vector3.UP
-		)
+func _p_gutter() -> void:
+	## The street's kennel: two loose rows of setts, tipped inward, winding down to a
+	## barred drain in the town wall. The rain between them is the ground's own
+	## (dress_kilfarrow._gathers), so it mirrors the lamps like any puddle.
+	var here := Vector2(xf.origin.x, -xf.origin.z)
+	var line := Curve2D.new()
+	for p in b.z["kilfarrow"]["gutter"]:
+		line.add_point(Vector2(p[0] - here.x, here.y - p[1]))
+	for i in range(1, line.point_count - 1):
+		var lean := (line.get_point_position(i + 1) - line.get_point_position(i - 1)) * 0.17
+		line.set_point_in(i, -lean)
+		line.set_point_out(i, lean)
+	var long := line.get_baked_length()
+	for side: float in [-1.0, 1.0]:
+		var at := 0.0
+		while at < long - 0.3:
+			var size := Vector3(rng.randf_range(0.2, 0.52), 0.12, rng.randf_range(0.17, 0.29))
+			var mid := at + size.x * 0.5
+			at += size.x + 0.012
+			if rng.randf() < 0.07:
+				continue
+			var c := line.sample_baked(mid)
+			var along := (
+				(line.sample_baked(mid + 0.15) - line.sample_baked(mid - 0.15)).normalized()
+			)
+			var out := Vector2(-along.y, along.x) * side
+			c += out * (0.36 + rng.randf_range(-0.035, 0.035))
+			var ahead := c + along * 0.3
+			var fall := ground(ahead.x, ahead.y) - ground(c.x, c.y)
+			var t := Transform3D(
+				(
+					Basis(Vector3.UP, -along.angle() + rng.randf_range(-0.07, 0.07))
+					* Basis(Vector3.BACK, atan2(fall, 0.3))
+					* Basis(Vector3.RIGHT, side * -0.17 + rng.randf_range(-0.05, 0.05))
+				),
+				on_ground(c.x, c.y, -0.024 + rng.randf_range(-0.022, 0.018))
+			)
+			_sett(t, size, vary(dim(DRESSED, 0.56), 0.34))
+	# Where it leaves: a barred mouth under two stones in the foot of the wall.
+	var mouth := line.sample_baked(long)
+	var t := Transform3D(Basis(), on_ground(mouth.x, mouth.y, 0.0))
+	box(t, Vector3(0, 0.18, -0.12), Vector3(0.62, 0.42, 0.1), NIGHT)
+	for x: float in [-0.44, 0.44]:
+		box(t, Vector3(x, 0.2, 0), Vector3(0.3, 0.5, 0.34), vary(DRESSED, 0.15))
+	box(t, Vector3(0, 0.5, 0), Vector3(1.3, 0.24, 0.36), vary(DRESSED, 0.1))
+	for k in range(4):
+		box(t, Vector3(-0.21 + k * 0.14, 0.2, 0.05), Vector3(0.035, 0.42, 0.035), IRON)
 
 
 func _p_flags(long: float) -> void:

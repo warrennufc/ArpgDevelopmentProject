@@ -79,7 +79,7 @@ func test_cancelling_a_stagger_frees_the_hero_at_once() -> void:
 	var before := _joints()
 	_hit(Vector3.FORWARD, HitReactions.Weight.HEAVY)
 	_advance(6)
-	reactions.take_travel()
+	reactions.take_travel(FRAME)
 	var seen := {"Head": _head()}
 	await tree.process_frame
 	markers.clear()
@@ -89,7 +89,7 @@ func test_cancelling_a_stagger_frees_the_hero_at_once() -> void:
 	_advance(1)
 	assert_true(_off(seen) < 0.06, "the pose melts, it does not snap (%.3f m)" % _off(seen))
 	for i in 10:
-		assert_eq(reactions.take_travel(), Vector3.ZERO, "no push after the cancel")
+		assert_eq(reactions.take_travel(FRAME), Vector3.ZERO, "no push after the cancel")
 		_advance(1)
 	assert_true(_off(before) < 0.005, "back on the animation below")
 	_advance(60)
@@ -132,7 +132,7 @@ func _worst_slide(clip: StringName, rate: int) -> float:
 		owed += 60.0 / rate
 		while owed >= 0.999:
 			owed -= 1.0
-			root += reactions.take_travel()
+			root += reactions.take_travel(FRAME)
 		skeleton.advance(1.0 / rate)
 		skeleton.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
 		var frame := 1.0 + i * 60.0 / rate

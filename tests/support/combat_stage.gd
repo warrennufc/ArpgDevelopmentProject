@@ -52,11 +52,16 @@ func _physics_process(_delta: float) -> void:
 	ticked.emit()
 
 
-## Lets the hero land and the first slow frame pass.
+## Lets the hero land and the first slow frames pass, and leaves him facing the
+## cursor. How many ticks fall into those frames depends on the machine, so a hero
+## still turning would begin every play of a test facing a little differently (#333).
 func settle() -> void:
 	for i in 6:
 		await get_tree().process_frame
+	var turn_speed := player.turn_speed
+	player.turn_speed = 1000000.0
 	await ticks(4)
+	player.turn_speed = turn_speed
 
 
 ## Runs this many whole ticks.

@@ -39,6 +39,8 @@ func test_a_crit_rings_on_top_of_every_weapon() -> void:
 		var hit := {"weight": &"heavy", "weapon": weapon}
 		assert_eq(bridge.combat_audio.on_hit_landed(hit), 1, "%s: a plain hit" % weapon)
 		hit["crit"] = true
+		# Its own tick, or it would be one more enemy of the same swing.
+		await tree.physics_frame
 		assert_eq(bridge.combat_audio.on_hit_landed(hit), 2, "%s: and its ring" % weapon)
 		var under := _lufs(StringName("impact_%s" % weapon)) - _lufs(&"hit_crit")
 		assert_true(under >= 0.5, "the ring stays under the %s" % weapon)

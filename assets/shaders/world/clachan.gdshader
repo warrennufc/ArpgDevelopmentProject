@@ -169,10 +169,15 @@ void fragment() {
 		// Timber, cloth, iron: a little grain along the piece, nothing more.
 		float fibre = noise(vec2(p.x * 3.0, p.y * 24.0)) * 0.5 + noise(vec2(p.x * 24.0, p.y * 3.0)) * 0.5;
 		float split = 0.0;
-		if (dot(UV, UV) > 0.5) {
-			// A sawn board that says which way it runs (UV, world x and z): long
-			// fibres, and drying checks opened along them.
-			vec2 q = vec2(dot(v_world.xz, UV), dot(v_world.xz, vec2(-UV.y, UV.x)));
+		if (dot(UV, UV) > 0.004) {
+			// A timber that says which way it runs (UV: world x and z of a unit
+			// direction, y the rest of it): long fibres, and drying checks along them.
+			vec3 run = vec3(UV.x, sqrt(max(1.0 - dot(UV, UV), 0.0)), UV.y);
+			vec3 across = normalize(cross(run, abs(run.y) < 0.9 ? vec3(0, 1, 0) : vec3(1, 0, 0)));
+			vec3 through = cross(run, across);
+			// Fixed axes, so a round spar's grain does not spin with its normal.
+			across = abs(dot(n, across)) > abs(dot(n, through)) ? through : across;
+			vec2 q = vec2(dot(v_world, run), dot(v_world, across));
 			fibre = noise(vec2(q.x * 1.1, q.y * 20.0)) * 0.6 + noise(vec2(q.x * 2.4, q.y * 55.0)) * 0.4;
 			split = smoothstep(0.84, 0.92, noise(vec2(q.x * 0.9 + 5.0, q.y * 15.0)));
 			fibre = mix(fibre * 0.8 + 0.1, 0.0, split);

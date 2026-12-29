@@ -142,7 +142,7 @@ func test_beside_a_crab_on_a_slope() -> void:
 
 func test_up_and_down_the_old_road_in_slieve_morne() -> void:
 	# Real ground: a height map in 1 m cells with the zone's own walls and navmesh.
-	var zone: Node3D = (load(ZONE) as PackedScene).instantiate()
+	var zone: Node3D = (load_once(ZONE) as PackedScene).instantiate()
 	var low := Vector3(57.67, 9.81, -190.33)
 	var up := Vector3.RIGHT.rotated(Vector3.UP, TAU * 3 / 8)
 	for hz in TICK_RATES:
@@ -170,7 +170,7 @@ func test_up_and_down_the_old_road_in_slieve_morne() -> void:
 
 func test_a_mob_far_down_the_line_changes_nothing_in_ballywrack() -> void:
 	# Two crabs where the end was once picked from ground 60 m away.
-	var zone: Node3D = (load(COAST) as PackedScene).instantiate()
+	var zone: Node3D = (load_once(COAST) as PackedScene).instantiate()
 	var player := await _open(120, 0.0)
 	_floor().queue_free()
 	stage.add_child(zone)

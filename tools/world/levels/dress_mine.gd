@@ -12,6 +12,8 @@ extends "res://tools/world/levels/dress_barrow.gd"
 const MINE_KIT := preload("res://tools/world/levels/mine_kit.gd")
 const WORKS := preload("res://tools/world/levels/mine_works.gd")
 const ROCK := preload("res://tools/world/levels/mine_rock.gd")
+const EDGE := preload("res://tools/world/levels/mine_edge.gd")
+const GEAR := preload("res://tools/world/levels/mine_gear.gd")
 
 const TRODDEN := Color(0.15, 0.13, 0.115)
 const TRODDEN_PALE := Color(0.235, 0.205, 0.175)
@@ -50,6 +52,26 @@ func wall_mat() -> Material:
 
 func _build_cave_walls(holder: Node) -> void:
 	ROCK.new(self).build(holder)
+	EDGE.new(self).build(holder)
+
+
+func _tool() -> SurfaceTool:
+	# Every vertex carries UV and UV2 (the grain of timber): a mesh needs them on all of
+	# its vertices or on none.
+	var st := super._tool()
+	st.set_uv(Vector2.ZERO)
+	st.set_uv2(Vector2.ZERO)
+	return st
+
+
+## Sawn and hewn oak: grain, splits and the road's dust on whatever faces up.
+func _wood() -> Material:
+	if not b.mats.has("mine_timber"):
+		var m := ShaderMaterial.new()
+		m.resource_name = "mine_timber"
+		m.shader = load("res://assets/shaders/world/mine_timber.gdshader") as Shader
+		b.mats["mine_timber"] = m
+	return b.mats["mine_timber"]
 
 
 func _cave_rock() -> Material:
@@ -201,6 +223,7 @@ func build(builder: Object) -> void:
 	b.call("_build_waypoint_stone", props)
 	_build_cave_walls(props)
 	works.build(props)
+	GEAR.new(self).build(props)
 	_build_flags(fol)
 	_tune_water()
 	_build_cave_litter(fol)
@@ -220,6 +243,51 @@ func _build_landmark(holder: Node, lm: Dictionary) -> void:
 ## 1 where the seams still hold fire, 0 where the marshal has eaten it.
 func ember_left(x: float, y: float) -> float:
 	return smoothstep(LAST_EMBER.y, LAST_EMBER.x, float(b.field_at(b.floor_h, x, y)))
+
+
+func _build_flags(holder: Node) -> void:
+	## The hold's laid floor: worn flagstones, sunk and missing in patches.
+	var meshes := []
+	for k in range(8):  # the four stones again, palest, for where every foot falls
+		var st := _tool()
+		bk.rng.seed = 3650 + k % 4
+		var col := flag_color(k if k < 4 else 5)
+		if k >= 4:  # feet have kept these clean: the hall was where he showed least
+			col = Color(col.r * 1.16, col.g * 1.16, col.b * 1.16, col.a)
+		bk.clint(st, Vector3([1.3, 0.9, 1.6, 1.1][k % 4], 0.2, 0.86), col, col)
+		meshes.append(b.call("_finish", st, _dry_rock(), "mesh_flag_%d" % k))
+	var xs := [[], [], [], [], [], [], [], []]
+	rng.seed = 3660
+	for e in b.z["flags"]:
+		var row := 0
+		var y: float = e[1] - e[3]
+		while y < e[1] + e[3]:
+			var x: float = e[0] - e[2] + rng.randf()
+			while x < e[0] + e[2]:
+				var k := rng.randi_range(0, 3)
+				var w: float = [1.3, 0.9, 1.6, 1.1][k]
+				if _off_walked(x + w * 0.5, y) < 1.8:
+					k += 4
+				var cx := x + w * 0.5
+				x += w + 0.04
+				var q := Vector2((cx - e[0]) / float(e[2]), (y - e[1]) / float(e[3])).length()
+				var worn: float = b.noise.get_noise_2d(cx * 2.0, y * 2.0 + 90.0)
+				var s: float = b.lerp_field(b.sd_walk, cx, y)
+				if q > 1.0 + worn or worn < -0.16 or s > -0.5 or not _roofed(cx, y):
+					continue
+				var t: Transform3D = b.call(
+					"_ground_xf",
+					cx,
+					y,
+					1.0,
+					rng.randf_range(-0.03, 0.03),
+					rng.randf_range(0.12, 0.17)
+				)
+				xs[k].append(t)
+			row += 1
+			y += 0.9
+	for k in range(8):
+		b.call("_scatter", holder, "Flags%d" % k, meshes[k], xs[k], false)
 
 
 func _tune_water() -> void:

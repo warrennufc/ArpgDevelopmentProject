@@ -20,7 +20,7 @@ func _ready() -> void:
 	_chaser.brain.state_changed.connect(_on_state_changed)
 	_chaser.struck.connect(_on_struck)
 	_chaser.hit_taken.connect(_on_hit_taken)
-	_chaser.died_at.connect(func(at: Vector3) -> void: _play(&"death", at + CHEST))
+	_chaser.died_at.connect(func(at: Vector3) -> void: _play_struck(&"death", at + CHEST))
 
 
 func _on_state_changed(state: ChaserBrain.State) -> void:
@@ -40,7 +40,7 @@ func _on_struck(landed: bool) -> void:
 func _on_hit_taken(_amount: float, _from: Vector3) -> void:
 	# The killing blow is heard as a death.
 	if _chaser.health.is_alive():
-		_play(&"hurt", _at())
+		_play_struck(&"hurt", _at())
 
 
 func _at() -> Vector3:

@@ -32,6 +32,22 @@ func test_a_dodge_from_any_point_of_the_stride_keeps_the_feet_true() -> void:
 				)
 
 
+func test_a_dodge_straight_back_from_any_point_of_the_stride_does_not_jerk() -> void:
+	for kind: StringName in [&"leap", &"dash"]:
+		for rate in RATES:
+			for step in range(0, 40, 5):
+				var run := Run.new(_clips(), CLIPS, _settings())
+				var at := 1.0 + step / 60.0
+				run.drive(at + 1.2, rate, _turned_inputs.bind(kind, at, 180))
+				run.free_scene()
+				var name := "%s back at %d Hz, step %d" % [kind, rate, step]
+				assert_true(run.worst_slide <= 0.01, name + " slides, " + run.worst_slide_at)
+				assert_true(
+					run.worst_jerk <= 80.0,
+					"%s jerks by %.0f rad/s, %s" % [name, run.worst_jerk, run.worst_jerk_at]
+				)
+
+
 func test_a_dodge_out_of_a_run_turns_him_no_faster_than_a_body_can() -> void:
 	# He runs and dodges aside or back, then runs on as before, with another aim each
 	# time: the chest and head turn from there, not from the way he runs. The hips
@@ -68,6 +84,92 @@ func test_a_dodge_out_of_a_run_turns_him_no_faster_than_a_body_can() -> void:
 					fastest[&"landed"] <= 5.0 or kind != &"leap",
 					"%s lands %.0f degrees off its way" % [name, fastest[&"landed"]]
 				)
+
+
+func test_a_leap_or_dash_away_from_the_aim_keeps_his_face_to_it() -> void:
+	# Running at the aim, running backward from it, and standing. He used to turn his
+	# back to the enemy in the dodge, and round again after it.
+	for kind: StringName in [&"leap", &"dash"]:
+		for rate in RATES:
+			for way: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.ZERO]:
+				for turn: int in [180, 135, -135]:
+					var run := Run.new(_clips(), CLIPS, _settings())
+					var worst := {&"hips": 0.0, &"chest": 0.0}
+					for tick in int(2.0 * rate):
+						var t := float(tick) / rate
+						var inputs := LocomotionScenarios.Inputs.new()
+						inputs.aim = Vector3.RIGHT
+						inputs.move = way
+						if t >= 0.8:
+							inputs.move = Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(turn))
+						if tick == ceili(0.8 * rate):
+							inputs.dodge = kind
+						run.capsule.drive(run.animator, inputs, 1.0 / rate)
+						if t < 0.8:
+							continue
+						var hips := absf(wrapf(run.animator.hips_yaw - PI / 2.0, -PI, PI))
+						var chest := wrapf(
+							run.animator.hips_yaw + run.animator.twist() - PI / 2.0, -PI, PI
+						)
+						worst[&"hips"] = maxf(worst[&"hips"], rad_to_deg(hips))
+						worst[&"chest"] = maxf(worst[&"chest"], rad_to_deg(absf(chest)))
+					run.free_scene()
+					var name := (
+						"%s %d degrees off the aim, %d Hz, from %s" % [kind, turn, rate, way]
+					)
+					assert_true(
+						worst[&"hips"] <= 180.0 - absf(turn) + 12.0,
+						"%s: hips %.0f degrees off the aim" % [name, worst[&"hips"]]
+					)
+					assert_true(
+						worst[&"chest"] <= 20.0,
+						"%s: chest %.0f degrees off the aim" % [name, worst[&"chest"]]
+					)
+
+
+func test_only_a_dodge_away_from_the_aim_goes_backward() -> void:
+	# The turn off the aim, whether the chest keeps to it, and what is expected.
+	var cases := [
+		[0, true, false],
+		[90, true, false],
+		[135, true, true],
+		[180, true, true],
+		[180, false, false],
+	]
+	for kind in KINDS:
+		for case: Array in cases:
+			var run := Run.new(_clips(), CLIPS, _settings())
+			var inputs := LocomotionScenarios.Inputs.new()
+			inputs.aim = Vector3.RIGHT
+			inputs.aims = case[1]
+			for _tick in 60:
+				run.capsule.drive(run.animator, inputs, 1.0 / 60.0)
+			var facing := LocomotionMath.direction_of(run.animator.hips_yaw)
+			if case[1]:
+				facing = inputs.aim
+			var toward := facing.rotated(Vector3.UP, deg_to_rad(case[0]))
+			var dodge := run.animator.play_dodge(kind, toward, 5.0)
+			var expected: bool = case[2] and kind != &"blink"
+			assert_eq(dodge.backward, expected, "%s %s" % [kind, case])
+			run.free_scene()
+
+
+func test_a_backward_dodge_keeps_every_rule_of_the_forward_one() -> void:
+	# Spec 0006 has one set of numbers for each dodge, whichever way he faces.
+	for kind: StringName in [&"leap", &"dash"]:
+		var on := HeroDodge.create(_clips(), kind, Vector3.RIGHT, 5.0)
+		var back := HeroDodge.create(_clips(), kind, Vector3.RIGHT, 5.0, true)
+		assert_false(on.backward, "%s forward" % kind)
+		assert_true(back.backward, "%s backward" % kind)
+		assert_almost_eq(back.facing(), Vector3.LEFT)
+		assert_eq(back.duration(), on.duration(), "%s length" % kind)
+		assert_eq(back.cancel_from(), on.cancel_from(), "%s control returns" % kind)
+		for moment: StringName in on.events():
+			if not moment.begins_with("foot_plant"):
+				assert_eq(back.events()[moment], on.events()[moment], "%s %s" % [kind, moment])
+		for tick in 80:
+			var t := tick / 120.0
+			assert_almost_eq(back.travel(t), on.travel(t), 0.0001, "%s at %.3f s" % [kind, t])
 
 
 func test_a_dodge_aside_or_back_does_not_spin_a_planted_foot() -> void:
@@ -237,7 +339,8 @@ func test_a_held_move_key_takes_over_on_the_tick_a_dodge_allows_it() -> void:
 
 
 ## Runs one tick and keeps the fastest turns, in degrees a second: first is that of
-## the chest on the first tick of the dodge, after that of the hips once it is over,
+## the chest on the first tick of the dodge (of any bone if he goes backward and has
+## no turn to make), after that of the hips once it is over,
 ## landed how far off its way he lands.
 func _note_turn(
 	run: Run, inputs: LocomotionScenarios.Inputs, delta: float, fastest: Dictionary
@@ -246,6 +349,7 @@ func _note_turn(
 	var hips := animator.hips_yaw
 	var twist := animator.twist()
 	var was_gone := animator.dodge != null and animator.dodge.has_vanished()
+	var before := animator.final_pose().rotations.duplicate()
 	run.capsule.drive(animator, inputs, delta)
 	var dodge := animator.dodge
 	if dodge != null and dodge.has_vanished() and not was_gone:
@@ -260,11 +364,21 @@ func _note_turn(
 	fastest[&"chest"] = maxf(fastest[&"chest"], chest)
 	if inputs.dodge != &"":
 		fastest[&"first"] = chest
+		if dodge.backward:
+			fastest[&"first"] = _most_turned(before, animator.final_pose().rotations) / delta
 	if dodge == null and fastest[&"first"] > 0.0:
 		fastest[&"after"] = maxf(fastest[&"after"], rad_to_deg(absf(turned)) / delta)
 	if dodge != null and dodge.has_landed():
-		var off := wrapf(animator.hips_yaw - LocomotionMath.yaw_of(dodge.direction), -PI, PI)
+		var off := wrapf(animator.hips_yaw - LocomotionMath.yaw_of(dodge.facing()), -PI, PI)
 		fastest[&"landed"] = maxf(fastest[&"landed"], rad_to_deg(absf(off)))
+
+
+## The furthest any bone turned about its parent, in degrees.
+func _most_turned(from: Array[Quaternion], to: Array[Quaternion]) -> float:
+	var most := 0.0
+	for i in from.size():
+		most = maxf(most, rad_to_deg(from[i].angle_to(to[i])))
+	return most
 
 
 ## The tick each moment of a dodge comes on, counted from 1. moved is when travel()

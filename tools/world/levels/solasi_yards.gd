@@ -76,11 +76,14 @@ func plan(landmarks: Node) -> void:
 			var s: float = b.field_at(b.sd_walk, x, y)
 			if s > 1.2 and s < OUT_OF_FRAME and (x + y) % 2 == 0:
 				spots.append(Vector2(x, y))
-	for i in range(spots.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var t: Vector2 = spots[i]
-		spots[i] = spots[j]
-		spots[j] = t
+	if d.get("own_seeds") == true:
+		d.call("_shuffle", spots)
+	else:
+		for i in range(spots.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var t: Vector2 = spots[i]
+			spots[i] = spots[j]
+			spots[j] = t
 	for size: Vector2 in PLOTS + CORNERS:
 		for p: Vector2 in spots:
 			var f: Vector2 = -d.call("_grad", p)
@@ -190,6 +193,8 @@ func _foot_flag(p: Vector2, along: Vector2, long: float) -> void:
 		return
 	if b.field_at(b.sd_walk, p.x, p.y) < 0.75:
 		return
+	if d.has_method("deal"):
+		d.call("deal", 64, p.x, p.y, rng)
 	var turn := atan2(along.y, along.x) + rng.randf_range(-0.05, 0.05)
 	var at := Transform3D(
 		Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, rng.randf_range(-0.03, 0.03)),
@@ -213,6 +218,8 @@ func _lay_kerb(run: Array) -> void:
 			var p := a + along * (j + 0.5) / n
 			if b.noise2.get_noise_2d(p.x * 1.4 + 520.0, p.y * 1.4) < -0.3:
 				continue  # a stretch the carts have broken out
+			if d.has_method("deal"):
+				d.call("deal", 65, p.x, p.y, rng)
 			var turn := Basis(Vector3.UP, atan2(along.y, along.x) + rng.randf_range(-0.02, 0.02))
 			# Level with the street: where the ground climbs from it, the kerb is cut in.
 			var lies: float = d.call("ground", p.x, p.y)
@@ -331,6 +338,8 @@ func _yard(plot: Dictionary) -> void:
 	var deep: float = plot["d"]
 	var room: float = plot["room"]
 	var trade := _pick(TRADES, p.y)
+	if d.has_method("deal"):
+		d.call("deal", 60, p.x, p.y, rng)
 	var turn := rng.randi() % trade.size()
 	_flags(p, f, w, deep)
 	if plot["corner"]:
@@ -514,6 +523,8 @@ func _shop(h: Dictionary) -> void:
 	var kind: String = h["kind"]
 	if b.field_at(b.sd_walk, p.x, p.y) > OUT_OF_FRAME:
 		return
+	if d.has_method("deal"):
+		d.call("deal", 61, p.x, p.y, rng)
 	if h["street"] and kind != "stub":
 		_front(h)
 	if kind in ["roofed", "tower"] or h["burning"] == 2:
@@ -638,6 +649,8 @@ func grow(holder: Node) -> void:
 	while y < town.end.y - 2.0:
 		var x := town.position.x + 2.0
 		while x < town.end.x - 2.0:
+			if d.has_method("deal"):
+				d.call("deal", 62, x, y, rng)
 			var p := Vector2(x + rng.randf_range(-0.35, 0.35), y + rng.randf_range(-0.35, 0.35))
 			var kind := _weed(p)
 			if kind != "":
@@ -678,6 +691,8 @@ func _ivy(holder: Node) -> void:
 	var at := [[], []]
 	for h: Dictionary in d.get("houses"):
 		var p: Vector2 = h["p"]
+		if d.has_method("deal"):
+			d.call("deal", 63, p.x, p.y, rng)
 		if h["burning"] > 0 or float(h["hw"]) < 4.4 or h["kind"] == "jettied" or rng.randf() > 0.4:
 			continue
 		if b.field_at(b.sd_walk, p.x, p.y) > OUT_OF_FRAME:

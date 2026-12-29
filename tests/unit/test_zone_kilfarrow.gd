@@ -21,7 +21,7 @@ const CUT_CLEAR := 1.5
 
 
 func _load_zone() -> Node3D:
-	var scene: PackedScene = load(ZONE)
+	var scene: PackedScene = load_once(ZONE)
 	assert_not_null(scene, "zone scene should load")
 	var zone: Node3D = scene.instantiate()
 	tree.root.add_child(zone)
@@ -478,4 +478,50 @@ func test_the_gate_has_no_slot_nobody_sees() -> void:
 			var from := Vector3(-half.x + 0.05, y, z)
 			var hit := triangles.intersect_ray(from, Vector3.LEFT)
 			assert_false(hit.is_empty(), "the west wall is whole at %s, %s" % [y, z])
+	zone.free()
+
+
+func test_the_puddles_and_their_mirror_agree() -> void:
+	## What shows in the rain is a second pass over the ground: with other numbers than the
+	## ground's own, lamps would shine on dry stones beside the water.
+	var zone := _load_zone()
+	var ground := load("res://scenes/zones/act3/kilfarrow/terrain_material.res") as ShaderMaterial
+	var mirror := ground.next_pass as ShaderMaterial
+	assert_not_null(mirror, "the street mirrors its lamps")
+	for key: String in ["puddle_level", "way_dry"]:
+		var numbers := []
+		for m: ShaderMaterial in [ground, mirror]:
+			var own: Variant = m.get_shader_parameter(key)
+			if own == null:
+				own = RenderingServer.shader_get_parameter_default(m.shader.get_rid(), key)
+			numbers.append(own)
+		assert_eq(numbers[0], numbers[1], "%s of the ground and its mirror" % key)
+	var pieces := zone.get_node("Terrain").find_children("*", "MeshInstance3D", true, false)
+	assert_true(pieces.size() > 0, "the ground is there")
+	for piece in pieces:
+		var worn := (piece as MeshInstance3D).get_active_material(0)
+		assert_eq(worn, ground, "%s wears the wet street" % piece.name)
+	zone.free()
+
+
+func test_puddles_lie_down_the_screen_from_a_light() -> void:
+	## Water is asked for where it has a lamp, a fire or the abbess's gate to show: what
+	## stands h metres up is mirrored 1.41 h further down the screen (+x, -y).
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	var zone := _load_zone()
+	await tree.physics_frame
+	var puddles: Array = layout["kilfarrow"]["puddles"]
+	assert_true(puddles.size() >= 8, "%d puddles" % puddles.size())
+	for q in puddles:
+		var at := Vector2(q[0], q[1])
+		var shows := false
+		for n in zone.get_node("Lights").get_children():
+			var lamp := n as OmniLight3D
+			if lamp == null:
+				continue
+			var p := lamp.global_position
+			var h := p.y - _plan(zone, p.x, -p.z).y
+			var image := Vector2(p.x, -p.z) + Vector2(1, -1) * h
+			shows = shows or image.distance_to(at) < float(q[2]) + 0.6
+		assert_true(shows, "the puddle at %s has a light to show" % at)
 	zone.free()

@@ -17,6 +17,7 @@ Vectors are (x, y, z) tuples in metres, Z up, the body facing -Y. Quaternions ar
 import math
 
 UP = (0.0, 0.0, 1.0)
+HANG = (0.22, 0.75)  # share of the swing at which a hanging foot has dropped furthest, and is itself again
 
 
 # --- small vector and quaternion helpers -------------------------------------------------------
@@ -256,14 +257,15 @@ def warp_phase(phase, right):
 
 
 def plant_foot(foot, ankles, turns, stance, back, clearance=0.03, fall=0.42, place=None, roll=None,
-               rise=0.3, land=0.4):
+               rise=0.3, land=0.4, hang=0.0):
     """New ankle positions, foot turns and toe bends for one foot of a loop.
 
     ankles and turns (foot rotation from flat) are per frame of an N-frame loop (no repeated last
     frame). stance is (first, last) in frames, last may pass N. back is the ground's move per frame.
     clearance, rise, land and fall are swing_floor's: how high the sole swings at least. place shifts
     the footprint (x, y) from where the capture put it. roll, (strike, off, flat) of foot_roll,
-    replaces the captured foot pitch in the stance.
+    replaces the captured foot pitch in the stance. hang (radians) lets the toes drop by up to this much
+    more after they leave the ground, as a foot does that nobody pulls up.
     """
     n = len(ankles)
     first, last = stance
@@ -312,6 +314,9 @@ def plant_foot(foot, ankles, turns, stance, back, clearance=0.03, fall=0.42, pla
         i, u = last + k, k / span
         new_ankles[i % n] = add(ankles[i % n], carry_over(a0, ma0, a1, ma1, k, span))
         new_turns[i % n] = qmul(from_rotation_vector(carry_over(r0, mr0, r1, mr1, k, span)), turns[i % n])
+        if hang:
+            drop = hang * smoothstep(u / HANG[0]) * (1.0 - smoothstep((u - HANG[0]) / (HANG[1] - HANG[0])))
+            new_turns[i % n] = qmul(new_turns[i % n], pitch_quat(-drop))
         bends[i % n] = end_bend * (1.0 - smoothstep(u / 0.45)) + bends[first % n] * smoothstep((u - 0.6) / 0.4)
     # keep the sole clear of the ground
     lack = [0.0] * n
@@ -319,7 +324,8 @@ def plant_foot(foot, ankles, turns, stance, back, clearance=0.03, fall=0.42, pla
         i = (last + k) % n
         low = min(p[2] for p in sole(foot, new_ankles[i], new_turns[i], bends[i]))
         lack[i] = max(0.0, swing_floor(k, span, clearance, rise, land, fall) - low)
-    lift = smooth_cover(lack, 1.5)
+    # the cover never cuts under the floor's curve but lifts a few frames early, which would flick a hanging foot up
+    lift = (smooth_periodic if hang else smooth_cover)(lack, 1.5)
     for k in range(1, span):
         i = (last + k) % n
         edge = lack[i] if min(k, span - k) == 1 else lift[i]

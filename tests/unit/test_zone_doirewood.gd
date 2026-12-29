@@ -11,7 +11,7 @@ const HERO_REPORT := "res://docs/world/levels/act3/doirewood/hero_contrast_lit.j
 
 
 func _load_zone() -> Node3D:
-	var scene: PackedScene = load(ZONE)
+	var scene: PackedScene = load_once(ZONE)
 	assert_not_null(scene, "zone scene should load")
 	var zone: Node3D = scene.instantiate()
 	tree.root.add_child(zone)
@@ -287,16 +287,9 @@ func test_every_togher_has_a_rushlight_and_clear_air() -> void:
 	zone.free()
 
 
-## Where a plant of a MultiMesh stands. Read from the saved buffer: without a renderer
-## (the tests run headless) get_instance_transform() answers zero for every plant.
-func _where(mm: MultiMesh, i: int) -> Vector3:
-	var at := i * mm.buffer.size() / mm.instance_count
-	return Vector3(mm.buffer[at + 3], mm.buffer[at + 7], mm.buffer[at + 11])
-
-
 ## Its INSTANCE_CUSTOM: the height it is cut at, and how deep in the mist it stands.
 func _wood_data(mm: MultiMesh, i: int) -> Vector2:
-	var at := (i + 1) * mm.buffer.size() / mm.instance_count - 4
+	var at := (i + 1) * MultiMeshPlaces.stride(mm) - 4
 	return Vector2(mm.buffer[at], mm.buffer[at + 1])
 
 
@@ -314,7 +307,7 @@ func test_trees_stand_off_the_floor_and_know_what_they_hide() -> void:
 		var mm := (node as MultiMeshInstance3D).multimesh
 		for i in range(mm.instance_count):
 			trees += 1
-			var at := _where(mm, i)
+			var at := MultiMeshPlaces.place_of(mm, i)
 			var near := NavigationServer3D.map_get_closest_point(map, at)
 			var gap := Vector2(at.x - near.x, at.z - near.z).length()
 			assert_true(gap > 1.5, "%s trunk %.1f m from the floor at %s" % [node.name, gap, at])
@@ -353,7 +346,7 @@ func test_the_deep_wood_stands_in_mist_and_the_road_does_not() -> void:
 		var mm := (node as MultiMeshInstance3D).multimesh
 		for i in range(mm.instance_count):
 			var deep := _wood_data(mm, i).y
-			var at := _where(mm, i)
+			var at := MultiMeshPlaces.place_of(mm, i)
 			var near := NavigationServer3D.map_get_closest_point(map, at)
 			var gap := Vector2(at.x - near.x, at.z - near.z).length()
 			if deep > 0.5:
@@ -377,4 +370,34 @@ func test_the_hero_stays_in_view_on_the_way_through() -> void:
 	assert_true(banks.size() > 20, "the road runs between cut banks, found %d" % banks.size())
 	var loss := ZoneSight.new(zone, ["Props", "Foliage"]).longest_loss(path)
 	assert_true(loss[0] <= 1.5, "he is out of sight for %.1f m at %s" % loss)
+	zone.free()
+
+
+func test_the_elk_has_broken_a_way_through_its_log() -> void:
+	# The smashed oak lies in two halves with a lane between them, the other two are whole,
+	# and each is a body of its own, so a charge can break one and leave the rest (#125).
+	var zone := _load_zone()
+	var map := await _nav_map_when_ready(zone)
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	var oaks := {}
+	for lm: Dictionary in layout["landmarks"]:
+		if lm["kind"] == "windthrow":
+			oaks[lm["how"]] = lm
+	assert_eq(oaks.size(), 3, "three oaks, each down in its own way")
+	for how: String in oaks:
+		var lm: Dictionary = oaks[how]
+		assert_true(zone.has_node("Props/LM_" + String(lm["id"])), "%s stands alone" % lm["id"])
+		var a := Vector2(lm["pos"][0], lm["pos"][1])
+		var c := Vector2(lm["to"][0], lm["to"][1])
+		var along := (c - a).normalized()
+		# Halfway along the broken one; well up the bole of the others.
+		var mid := a.lerp(c, 0.5) if how == "smashed" else a + along * 3.2
+		var over := along.orthogonal() * 1.8
+		var from := Vector3(mid.x - over.x, 0.0, -(mid.y - over.y))
+		var to := Vector3(mid.x + over.x, 0.0, -(mid.y + over.y))
+		var there := _walk(map, from, to)
+		if how == "smashed":
+			assert_true(there < 5.0, "straight through the gap, took %.1f m" % there)
+		else:
+			assert_true(there > 6.0, "round the %s oak, took %.1f m" % [how, there])
 	zone.free()

@@ -113,7 +113,10 @@ class Capsule:
 		wish = inputs.move * inputs.speed
 		if not dodge.can_cancel():
 			var turn := 1.0 - exp(-TURN * delta)
-			facing = lerp_angle(facing, Player.facing_yaw(dodge.direction), turn)
+			var face := dodge.direction
+			if dodge.backward:
+				face = inputs.aim if inputs.aim != Vector3.ZERO else dodge.facing()
+			facing = lerp_angle(facing, Player.facing_yaw(face), turn)
 
 	func step(inputs: Inputs, delta: float) -> void:
 		var factor := inputs.speed / BASE_SPEED

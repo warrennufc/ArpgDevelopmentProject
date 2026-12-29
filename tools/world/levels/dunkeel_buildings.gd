@@ -1,150 +1,9 @@
 extends "res://tools/world/levels/dunkeel_piece.gd"
-## Dunkeel's buildings (World & Levels tool, not shipped): drystone houses under
-## slate with every shutter pulled to, the gate at the bridge's end, the
+## Dunkeel's works (World & Levels tool, not shipped; the houses are in
+## dunkeel_houses.gd, which extends this): the gate at the bridge's end, the
 ## constable's tower house, the open forge, the parapet and the ember mine's iron
 ## door. References: docs/art/inspiration/2026-12-26-act2-dunkeel and
 ## docs/art/inspiration/reference/act2-slieve-morne.md. Original work.
-
-# --- houses -------------------------------------------------------------------
-
-
-func house(holder: Node, c: Dictionary) -> void:
-	begin(c["pos"], c["face"])
-	var a: float = c["size"][0] * 0.5
-	var w: float = c["size"][1] * 0.5
-	var eaves: float = c["eaves"]
-	var warm: bool = c["slits"] > 0
-	var tone := vary(RUBBLE, 0.12)
-	var tall := eaves > 4.0
-	var hatch: bool = c["id"] == "chandlery"
-	var win := "slit" if warm else "shut"
-	var left := [-a * 0.66, -a * 0.66 + 0.95, [[1.0, 1.85, "hatch" if hatch else win]]]
-	if hatch:
-		left = [-a * 0.7, -a * 0.7 + 1.7, [[0.95, 1.95, "hatch"]]]
-	var door := [-0.1, 0.95, [[-0.6, 1.95, "door" if warm else "cold_door"]]]
-	var right := [a * 0.56, a * 0.56 + 0.8, [[1.05, 1.8, win if c["slits"] > 1 else "shut"]]]
-	if tall:
-		left[2].append([eaves - 1.5, eaves - 0.65, win])
-		right[2].append([eaves - 1.5, eaves - 0.65, "slit" if warm else "shut"])
-	pierced(-a, a, -1.2, eaves, w, tone, [left, door, right])
-	KIT.quad(
-		st,
-		Vector3(-a, -1.2, -w),
-		Vector3(a, -1.2, -w),
-		Vector3(a, eaves, -w),
-		Vector3(-a, eaves, -w),
-		tone,
-		Vector3.FORWARD
-	)
-	var rise := w * 1.02
-	for s in [-1.0, 1.0]:
-		var x: float = a * s
-		var out := Vector3(s, 0, 0)
-		KIT.quad(
-			st,
-			Vector3(x, -1.2, -w),
-			Vector3(x, -1.2, w),
-			Vector3(x, eaves, w),
-			Vector3(x, eaves, -w),
-			tone,
-			out
-		)
-		KIT.tri(
-			st, Vector3(x, eaves, -w), Vector3(x, eaves, w), Vector3(x, eaves + rise, 0), tone, out
-		)
-	_roof(a, w, eaves, rise)
-	# Big stones at the foot and a long one at each corner.
-	for k in range(int(a * 3.4)):
-		var x := lerpf(-a, a, (k + 0.5) / int(a * 3.4))
-		if absf(x - 0.42) > 0.8:
-			KIT.rock(st, on_ground(x, w + 0.08, 0.05), Vector3(0.34, 0.24, 0.24), BLOCK, rng)
-	for s in [-1.0, 1.0]:
-		for k in range(int(eaves / 0.62)):
-			var long := 0.62 if k % 2 else 0.38
-			box(
-				Vector3(s * (a - long * 0.5 + 0.03), 0.2 + k * 0.62, w - 0.1),
-				Vector3(long, 0.3, 0.28),
-				vary(BLOCK, 0.15)
-			)
-	var chimney := -a + 0.55
-	KIT.column(
-		st,
-		Transform3D(),
-		chimney - 0.5,
-		chimney + 0.4,
-		-0.45,
-		0.45,
-		eaves,
-		eaves + rise + 0.9,
-		eaves + rise + 0.9,
-		tone,
-		BLOCK
-	)
-	box(Vector3(chimney - 0.05, eaves + rise + 0.95, 0), Vector3(1.1, 0.14, 1.1), BLOCK)
-	if c["smoke"]:
-		source("smoke", Vector3(chimney - 0.05, eaves + rise + 1.2, 0))
-	_doorway(w, warm)
-	finish(
-		holder,
-		"House_%s" % c["id"],
-		box_shape(Vector3(a * 2.0, 6.0, w * 2.0)),
-		Transform3D(Basis(), Vector3(0, 2.4, 0))
-	)
-
-
-## Slates on both slopes with a thick edge, a stone ridge, snow slipping off the
-## eaves and the ice it leaves.
-func _roof(a: float, w: float, eaves: float, rise: float) -> void:
-	var over := 0.36
-	var ax := a + 0.24
-	var drop := rise * over / w
-	var n := maxi(int(ax * 2.0 / 1.1), 4)
-	var sag := func(t: float) -> float: return -0.16 * sin(PI * t) - 0.05 * sin(t * 11.0 + a)
-	for s in [-1.0, 1.0]:
-		for k in range(n):
-			var t0 := float(k) / n
-			var t1 := float(k + 1) / n
-			var x0 := lerpf(-ax, ax, t0)
-			var x1 := lerpf(-ax, ax, t1)
-			var e0 := Vector3(x0, eaves - drop + 0.1 + sag.call(t0) * 0.4, s * (w + over))
-			var e1 := Vector3(x1, eaves - drop + 0.1 + sag.call(t1) * 0.4, s * (w + over))
-			var r0 := Vector3(x0, eaves + rise + 0.12 + sag.call(t0), 0)
-			var r1 := Vector3(x1, eaves + rise + 0.12 + sag.call(t1), 0)
-			KIT.quad(st, e0, e1, r1, r0, SLATE, Vector3(0, 1, s))
-			var under := Vector3(0, -0.14, 0)
-			KIT.quad(
-				st, e0, e1, e1 + under, e0 + under, SLATE * Color(1, 1, 1, 0), Vector3(0, 0, s)
-			)
-	for s in [-1.0, 1.0]:
-		var x: float = s * ax
-		for q in [-1.0, 1.0]:
-			KIT.beam(
-				st,
-				Vector3(x, eaves - drop + 0.02, q * (w + over)),
-				Vector3(x, eaves + rise + 0.04, 0),
-				0.16,
-				GREY_OAK
-			)
-	for k in range(int(ax * 2.0 / 0.5)):
-		var x := -ax + 0.25 + k * 0.5
-		box(
-			Vector3(x, eaves + rise + 0.16 + sag.call((x + ax) / (ax * 2.0)), 0),
-			Vector3(0.48, 0.16, 0.34),
-			vary(BLOCK, 0.12)
-		)
-	var lip := Vector3(0, eaves - drop + 0.1, w + over)
-	snow_roll(lip + Vector3(-ax, 0.03, -0.05), lip + Vector3(ax, 0.03, -0.05), 0.2)
-	icicles(lip + Vector3(-ax, -0.12, 0), lip + Vector3(ax, -0.12, 0), 5.0, 0.6)
-	# Rafter ends under the eaves.
-	for k in range(int(ax * 2.0 / 0.8)):
-		var x := -a + 0.3 + k * 0.8
-		KIT.beam(
-			st,
-			Vector3(x, eaves + 0.05, w - 0.1),
-			Vector3(x, eaves - drop + 0.0, w + over - 0.05),
-			0.1,
-			OAK
-		)
 
 
 func _doorway(w: float, warm: bool) -> void:
@@ -672,13 +531,6 @@ func adit(holder: Node, id: String, pos: Array) -> void:
 	KIT.column(st, Transform3D(), -3.1, 3.1, z - 3.4, z, 3.3, 4.7, 4.7, TOWER, BLOCK)
 	box(Vector3(0, 3.42, z + 0.05), Vector3(4.4, 0.55, 0.35), BLOCK * Color(1.15, 1.15, 1.15, 1))
 	KIT.beam(st, Vector3(-1.75, 3.1, z - 0.7), Vector3(1.75, 3.1, z - 0.7), 0.36, OAK)
-	# Fallen rock lies on the portal, so it sits in the cliff and not against it.
-	for k in range(15):
-		boulder(
-			Vector3(rng.randf_range(-3.0, 3.0), 4.75, z - rng.randf_range(0.5, 3.4)),
-			Vector3(0.8, 0.6, 0.7) * rng.randf_range(0.6, 1.4),
-			ROCK
-		)
 	icicles(Vector3(-2.0, 3.15, z + 0.2), Vector3(2.0, 3.15, z + 0.2), 5.0, 0.7)
 	# The dark behind.
 	KIT.quad(

@@ -18,6 +18,14 @@ var distance: float:
 		return _path.distance
 	set(metres):
 		_path.distance = metres
+## True when he goes the way his back is, and keeps facing his aim.
+var backward: bool:
+	get:
+		return _path.backward
+## The clips it plays, one after the other.
+var clips: Array[ClipLibrary.Clip]:
+	get:
+		return _path.parts()
 
 var _path: HeroDodge
 var _hz := 120.0

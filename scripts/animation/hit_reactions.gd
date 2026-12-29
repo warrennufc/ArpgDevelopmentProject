@@ -35,7 +35,7 @@ const BODY_FADE := 0.05
 ## Seconds the neck and head start further into the clip while the body is left out. They trail
 ## the chest there; with no chest to lead them they would answer the hit late.
 const HEAD_LEAD := 1.0 / 60.0
-## Metres the drawn body may be ahead of the hero's own position (see _travel_ahead).
+## Metres the drawn body may be ahead of or behind the hero's own position (see _travel_ahead).
 const MAX_AHEAD := 0.12
 const TRUNK: Array[String] = ["Spine", "Chest", "UpperChest", "Neck", "Head"]
 ## The only bones a flinch keeps while flinch_head_only is on.
@@ -70,6 +70,8 @@ var _fresh := false
 var _finished := true
 var _basis := Basis.IDENTITY
 var _travel_taken := 0.0
+## Seconds into the clip by the physics ticks. The hero's place follows this clock, the pose _time.
+var _tick_time := 0.0
 var _next_marker := 0
 var _flinches := 0
 ## Rotation (and hips position) carried over from the pose before the hit, per bone index.
@@ -147,14 +149,17 @@ func revive() -> void:
 	_stop()
 
 
-## Ground the stagger has covered since the last call, in world space. Move the hero by it every
-## physics tick (move_and_collide) and the stepping feet stay where they land, at any frame
-## rate.
-func take_travel() -> Vector3:
+## Ground the stagger covers in one physics tick of [param delta] seconds, in world space. Move
+## the hero by it every tick (move_and_collide). It follows the ticks alone and never the drawn
+## frames, so a fight plays the same on every machine and at any frame rate; the drawn body makes
+## up the difference (see _travel_ahead) and the stepping feet stay where they land.
+func take_travel(delta: float) -> Vector3:
 	if _kind != &"stagger":
 		return Vector3.ZERO
-	var root: Dictionary = _meta[String(_clip)]["root_travel"]
-	var now := travel_at(root["by_frame"], _time)
+	var info: Dictionary = _meta[String(_clip)]
+	var root: Dictionary = info["root_travel"]
+	_tick_time = minf(_tick_time + delta, info["duration"])
+	var now := travel_at(root["by_frame"], _tick_time)
 	var step := now - _travel_taken
 	_travel_taken = now
 	var d: Array = root["direction"]
@@ -251,6 +256,8 @@ func _start(clip: StringName, kind: StringName, basis: Basis) -> void:
 	_fresh = true
 	_finished = false
 	_travel_taken = 0.0
+	var info: Dictionary = _meta[String(clip)]
+	_tick_time = float(info["start_frame"]) / float(info["fps"])
 	_next_marker = 0
 	reaction_started.emit(clip, kind)
 
@@ -305,16 +312,18 @@ func _apply_full_body(skeleton: Skeleton3D, duration: float) -> void:
 	skeleton.set_bone_pose_position(hips, _shown_hips)
 
 
-## The hero is moved on the physics tick, by the ground covered up to the last pose drawn. This
-## pose is already further on, so it is drawn that much ahead of him and the planted feet hold.
+## The hero is moved on the physics tick, by the ground the clip covers on the ticks' own clock.
+## This pose is a little further on or behind, so it is drawn that much ahead of him or behind
+## him and the planted feet hold.
 func _travel_ahead(skeleton: Skeleton3D, hips: int) -> Vector3:
 	if _kind != &"stagger":
 		return Vector3.ZERO
 	var root: Dictionary = _meta[String(_clip)]["root_travel"]
 	var ahead := travel_at(root["by_frame"], _time) - _travel_taken
+	ahead = clampf(ahead, -MAX_AHEAD, MAX_AHEAD)
 	var d: Array = root["direction"]
 	# from the hero's space (facing -Z) to the model's (facing +Z), then to the hips' parent bone's
-	var step := Vector3(-d[0], d[1], -d[2]) * minf(ahead, MAX_AHEAD)
+	var step := Vector3(-d[0], d[1], -d[2]) * ahead
 	var parent := skeleton.get_bone_parent(hips)
 	return step if parent < 0 else skeleton.get_bone_global_pose(parent).basis.inverse() * step
 

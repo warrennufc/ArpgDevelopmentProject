@@ -54,7 +54,7 @@ PROPOSED. Each skill point spent, in any tree, also gives **+0.5 main attribute,
 | 60 (59) | +29.5 | +19.5 | +29.5% |
 | 100 (99) | +49.5 | +32.7 | +49.5% |
 
-This is what #149 asks of the trees by level 60 (about 30, 20 and 30%). **Its `expected_hero` already contains it:** at level 60 it has 90 main attribute, 60 from gear and 30 from the trees. Never add it on top of that row. The simulation does not.
+This is what #149 asks of the trees by level 60 (about 30, 20 and 30%). **Its `expected_hero` already contains it:** at level 60 it has 89 main attribute, 59 from gear and 30 from the trees. Never add it on top of that row. The simulation does not.
 
 ## Stat rules used here
 
@@ -65,14 +65,14 @@ Base rules: the core fundamentals, `docs/design/fundamentals/` in [PR #149](http
 | Attributes | All start at 10; only points above 10 count. Main attribute +0.5% bonus damage. Strength, Agility, Intellect +0.25% Armor, Dodge rating, Mana Barrier. Stamina +1% life |
 | **Bonus** and **multiplier** | All bonuses add together, then multiply the hit once. A multiplier multiplies by itself and is rare. A 20% multiplier means ×1.20 |
 | Order of a hit | Weapon roll, skill %, bonuses, multipliers, crit; then Dodge, Block, Armor or resistance, damage taken, Mana Barrier, life, on-hit effects |
-| Crit | 5% chance, 150% damage, 75% chance at most. "Increased" crit multiplies the 5%; "+" adds points after that. Trees only give "+" points |
+| Crit | 5% chance, 150% damage, 75% chance at most. Gear and trees both add points (gear since #323, PROPOSED) |
 | Speed | Attack and cast +75% at most, cooldown recovery +40%. Speed shortens windup and recovery together, never travel time |
 | Armor, Dodge, Block | 90% × R ÷ (R + K). Armor K = 5 × the hit after Block. Dodge K = 6.5 reference hits at the attacker's level. Block K = 60 points, a blocked hit loses 70%, front 120° |
 | Mana Barrier | 100% of life at most. After 4 s without damage it refills over 2 s |
 | Damage taken | Shock (+5% a stack, 3 stacks, 3 s), Wither and every "bonus damage taken" on a skill add together, after Armor |
 | Damage over time | Fixed when it lands: after multipliers, before crit. Bonus damage over time multiplies it once more. Ticks every 0.5 s, cannot crit, be dodged or blocked. Bleed also skips Armor. One Bleed and one Ignite per target: **the strongest stays, meaning the one with most damage left to deal** |
 | Defaults | Bleed 60% and Ignite 80% of the hit over 4 s, Wither 15% a stack over 5 s, 5 separate stacks. Bleed doubles while the target moves. **A skill that states its own % SP uses that instead**; every Bleed and Ignite here does |
-| Mobs | Normal mob: 80 × 1.04^(L−1) × (1 + 5% a level from 1 to 30, then 2% a level to 60) life. Boss: 25 times that |
+| Mobs | Normal mob: 80 × 1.04^(L−1) × (1 + 5.8% a level from 1 to 23, then 2.15% a level to 60) life. Boss: 25 times that |
 
 **What #149 does not have, added here (PROPOSED):**
 
@@ -96,15 +96,15 @@ The effects themselves (Chill, Freeze, Stun, Blind, Stagger, rests, Shatter, Ove
 
 ## Where this differs from #149
 
-#149 has taken over four proposals from the simulation of these trees: the `skill` row (1.3 / 1.9 / 2.45 / 2.5 / 2.6 / 2.6), mob life at +5% a level to 30 and then +2% to 60, a boss that takes 85% of every damage type, and an average Mage with half of spec 0005's spell damage. Still open:
+#149 has taken over four proposals from the simulation of these trees: the `skill` row (1.3 / 1.9 / 2.45 / 2.5 / 2.6 / 2.6), mob life that climbs fast early and slower later (now +5.8% a level to 23, then +2.15% to 60), a boss that takes 85% of every damage type, and an average Mage with half of spec 0005's spell damage. Still open:
 
 | Topic | #149 | Here | Recommendation |
 | --- | --- | --- | --- |
-| Mage spell damage on gear | Assumes half of what spec 0005 has today (+33% instead of +65% at level 60) | Tuned for that half. With 0005 as written the Mage is 19% ahead on bosses and 17% on packs | Change spec 0005 (PR #51). **The class balance targets below are met only if that lands** |
+| Mage spell damage on gear | Assumes half of what spec 0005 has today (+27% instead of +54% at level 60) | Tuned for that half. With 0005 as written the Mage is 15% ahead on bosses and 14% on packs | Change spec 0005 (PR #51). **The class balance targets below are met only if that lands** |
 | Mob Armor | One flat "physical taken" % per role | Armoured mob uses the Armor curve | Keep the flat % for ordinary roles and give the Armoured mob an Armor rating. A flat % treats every hit alike, so heavy skills would have no purpose |
 | Mob Dodge | Mobs never dodge | Nimble has 20% | Allow it for this one mob, plain roll, never against heavy hits or areas. If not, drop Nimble: no skill depends on it |
 | Block above the curve | 90% cap | Hold the Line blocks every front hit for 2 s | Treat it as a state a skill gives, not as Block points |
-| Off-hands | Class survival tested with two-handed weapons only | The targe gives Block and no Armor (M, 26 Dec 2026). Gear alone then lasts at most 1.39 times as long as the weakest kit in every act, inside the limit of 1.4 | Test the targe too, without Armor. In spec 0005 the targe loses its base Armor and both Armor mods (PR #205; [why](balance.md#why-the-targe-gives-no-armor)) |
+| Off-hands | Class survival tested with two-handed weapons only | The targe gives Block and no Armor (M, 26 Dec 2026). Gear alone then lasts at most 1.38 times as long as the weakest kit in every act, inside the limit of 1.4 | Test the targe too, without Armor. In spec 0005 the targe loses its base Armor and both Armor mods (PR #205; [why](balance.md#why-the-targe-gives-no-armor)) |
 
 ## Damage budget
 

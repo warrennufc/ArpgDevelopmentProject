@@ -65,6 +65,8 @@ by `tests/unit/test_combat_sfx.gd`.
 | `land_*`, `body_fall` | -19, -18 | World, Combat |
 | `foot_*_run` / `foot_*_walk` / `scuff_*` | -21 / -24 / -25 | World (3 dB down) |
 | `cloth_rags_burst` / `_run` / `_walk` | -25 / -33 / -36 | Combat |
+| `gear_leather_burst` / `_run` / `_walk` | -25 / -31 / -34 | Combat |
+| `gear_mail_burst` / `_run` / `_walk` | -25.5 / -31 / -33.5 | Combat |
 | `mob_*_blow` | -13 | Combat |
 | `mob_*_tell` | -16.5 | Combat |
 | `mob_*_fall` (uisce / crab) | -14.5 / -15.5 | Combat |
@@ -85,6 +87,11 @@ it never covers the hit.
 His breath is the quietest thing his mouth does. At a run it sits 5 to 13 dB under his
 own steps, and every swing leads it by 11 dB or more (measured 2026-12-28),
 so it is only clear when the fight stops.
+
+Armour colours what moves it and never leads it: 5 to 10 dB under his steps at a run, about
+14 dB under a swing's whoosh and 7 dB under his fall. The foot owns the first 40 ms of a step; the armour is heard in
+the gap after it. Worn all game, it adds 0.3 to 0.5 dB to the average (measured
+2026-12-28 in the game's mix, on grass, no enemies).
 
 A creature's blow is the loudest thing it does and leads its own tell by 3.5 dB.
 The chaser is a small enemy, so its blow is 1.5 dB under theirs and leads its tell by
@@ -114,8 +121,20 @@ about 1 dB. The SFX bus went from 0 to -4 dB, because a simulated fight (8 enemi
 hero at 1.2 attacks per second) then peaked about 6 dB over full scale and leaned
 on the Master limiter; it now peaks at +0.2 dB and touches the limiter 4 times in 30 s. Both are still PLACEHOLDER values to set by ear (#103).
 
+One swing through a crowd (2026-12-29). The hero's swing lands on every enemy in its
+arc on one tick, usually 4 to 6 of a pack of 8. Each started the weapon's hit and its
+own cry at full level: four were 7 dB louder than one (loudest 100 ms) and peaked up
+to 1.9 dB over full scale. In three fights of 38 s against a pack kept at 8, measured
+before the limiter, the mix went over the limiter's -0.5 dB 26, 24 and 20 times and
+peaked at +1.7, +1.5 and +2.7 dBFS. Now each further start of the same sound in a tick
+is 4 dB softer and nobody's voice is cut (`HitAudio.play_in_crowd()`): four enemies
+are 2.8 dB louder than one, the same three fights never reach the limiter and peak at
+-2.0, -1.5 and -2.1 dBFS. The whole fight is 1.6 dB quieter. The 4 dB is PROPOSED,
+to set by ear (#103). Recordings and tools: project files `audio/crowd_swing/`.
+
 ## Still to check
 
-- Listen in game through the bus layout once `HitAudio` is wired to
-  `HitFeedback`, and against the music once test-floor music is unparked.
-- Sync to animation events (#58) once Gameplay's AnimationTree hookup exists.
+- Listen in game (#103): the hero's hits reach `HitAudio` from `PlayerAttack`, and
+  his steps, cloth, voice and breath follow the clips, so the game can be judged by
+  ear now. Nobody has yet.
+- Against the music, once test-floor music is unparked.

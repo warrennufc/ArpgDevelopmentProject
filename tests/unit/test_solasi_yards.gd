@@ -13,7 +13,7 @@ const NEAR := 16.0
 
 
 func _load_zone() -> Node3D:
-	var zone: Node3D = (load(ZONE) as PackedScene).instantiate()
+	var zone: Node3D = (load_once(ZONE) as PackedScene).instantiate()
 	tree.root.add_child(zone)
 	return zone
 

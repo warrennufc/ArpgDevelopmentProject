@@ -29,7 +29,7 @@ The act's last zone and its boss. The hero leaves Ballywrack by the cliff stair 
 | # | Space | Size | What happens | From the references |
 | --- | --- | --- | --- | --- |
 | 1 | **Cliff stair** (entrance, player spawn) | 6 m wide, 6.6 m down to 1.5 m | A calm start under Ballywrack's stair gate and its two lanterns | Ballywrack's exit |
-| 2 | **Wreckers' landing** | 28 x 19 m | Ballywrack's salvage: a derrick, casks, a last lantern. 4 Sluagh Wretches (pack 1) | Ballywrack pack |
+| 2 | **Wreckers' landing** | 28 x 19 m | Ballywrack's salvage, left in a hurry: a hoist with casks still swinging in its net, a plank half sawn, a gun lashed on a sledge, a sail shelter with its fire cold, a last lantern. 4 Sluagh Wretches (pack 1) | Ballywrack pack |
 | 3 | **Shelf way** | 6-7 m | 2 Shellback Crabs among cast shells (pack 2) | Fair Head |
 | 4 | **Tide pools** | 28 x 21 m | Two pools split the fight into lanes: Wretches and Oarsmen (pack 3), a Merrow (rare, pack 4) | pack 01: wet shelf |
 | 5 | **Broken ship** | **4.2 m gap** | The road runs through her back: the stern on the cliff side with its decks open, the bow going down into the surf. 4 Oarsmen hold the gap (pack 5), 5 Wretches wait behind (pack 6) | Streedagh |
@@ -39,14 +39,14 @@ The act's last zone and its boss. The hero leaves Ballywrack by the cliff stair 
 | 9 | **Monks' skerry** (WAYPOINT and save) | 22 x 20 m | A corbelled cell with a rushlight inside, an iron cresset somebody still feeds, grass. Gulls lift off (neutral, pack 14) | Skellig, Hook Head's monks |
 | 10 | **Flooded gully** | 6-7.5 m, ankle deep | Wretches (pack 15), Crabs (pack 16), a mixed rare pack at the mouth (pack 17) | pack 01 |
 | 11 | **Breach arena** (BOSS) | **36 x 30 m**, ankle deep | The Wrack Mother (pack 18) in front of the torn tower | pack 02 |
-| 12 | **Flooded vault** | 13 m across | After her death: dusk falling through the broken vault, the hoard, the ship she outgrew | pack 03 |
+| 12 | **Flooded vault** | 13 m across | After her death: dusk falling through the broken vault, the hoard, the ship she outgrew along the north wall, and her egg cases in the lee of the breach | pack 03 |
 | 13 | **Mural stair** (EXIT) | 1.5 m door | Up inside the wall toward the beacon; leads to `act2_slieve_morne` | pack 03 |
 
 ## The boss arena
 
 - `Markers/BossArena` (group `zone_boss_arena`) carries the boss's pack id and the arena's radii. `Markers/Exit` carries `opens_after: p18_wrack_mother`. Nothing reads them yet (PLACEHOLDER).
 - The floor is flat and clear in the middle; fallen masonry, guns and shells lie only at the edge, so nothing solid stands where she turns.
-- **What she has left there** (PROPOSED, for Story and Design): a claw she cast, longer than a man, on the west side; three nest banks of ship's timber, wrack and bone along the foot of the tower; and the lighthouse's iron fire basket, fallen from the top. All stand at the arena's edge.
+- **What she has left there** (PROPOSED, for Story and Design): a claw she cast, longer than a man, on the west side; three nest banks of ship's timber, wrack and bone along the foot of the tower; and the lighthouse's iron fire basket, fallen from the top. All stand at the arena's edge. In the vault behind her lie six **egg cases** (PROPOSED for Story): the mermaid's purses of any Irish beach, as long as a child, two of them split and empty.
 - No other pack stands inside the arena, and the waypoint is about 70 m back down a cleared route.
 - She has no lair behind her to backtrack to: the vault is on the way out.
 
@@ -62,7 +62,9 @@ The game camera looks north-west. The cliff, the ship's stern, the monks' cell a
 - **Shell** (`shell_beds`, PROPOSED for Story: what she leaves where she feeds) runs up the gully, across the arena and in a trodden trail through the breach to her nest. It is fine grit, with whole shells left only along its edge, so nothing busy lies behind the hero. The same pale layer is the shingle ballast that spilled from the broken ship.
 - **Banks**: the columns stand in uneven blocks with ledges, leaning groups and coves of sea-rounded boulders (`lair_rock.gd`), because evenly mixed heights read as a tiled fence.
 - **Tower** (`tower_ashlar` shader): dressed courses laid round the drum, old lime harling flaking off them, rain and algae streaks, and a rubble core where she tore the foot open.
-- **What the sea left**: the queen's ship lost her bow, and her ballast stones, beams and kelp lie in it. Bronze guns, a ship's bell, cast crab shells and skulls are modelled as themselves, no longer as blocks. The Muster's figureheads are carved women on their ship's stems (PROPOSED, for Story).
+- **Ships** (`lair_fleet.gd`) are built of the Drowned Strand's timber, board by board. The queen's ship lies with her decks torn open over the road, her stern castle and its rail still up, her mast down across the shelf with a cloth of the course on it, and her ballast black in the hold. Her bow is stripped to the frames, with ballast stones, beams and kelp in it. The Muster's galleys lie keel-up as crews stored them for winter, each under a weighted net and shored at the sides, with a hole stove in the bottom.
+- **Everything he walks round stops him**: both halves of the ship, her fallen mast, the galleys, the hoist, the shelter, the sledge, the saw horse and the oar rack are solid. `keep_off` in the layout takes scraps of floor behind them off the walkable ground. No prop stands so close to the rock or to another that a Leap could drop him behind it with no gap of 1.1 m to leave by (`ZoneRoute.tight_pockets`).
+- **What the sea left**: bronze guns, a ship's bell, cast crab shells and skulls are modelled as themselves, no longer as blocks. The Muster's figureheads are carved women on their ship's stems (PROPOSED, for Story).
 - **Weather**: the Act 1 storm with rain, low mist, embers, drips in the vault. Climate `cold_coast`.
 
 ## Known gaps (PLACEHOLDER)
@@ -71,8 +73,8 @@ Tracked in issue #183, and #125 for shared systems.
 
 - **The Wrack Mother** has no model, moves or arena logic; the preview shows a dark hump of her size. The arena size is a proposal for Design.
 - **The exit** does not lock, and the arena does not close behind the hero.
-- **Story**: the wreckers' landing, the Muster and the monks' skerry are proposals. The way from the beacon stair to Slieve Morne needs a line from Story.
-- **Look**: every prop is modelled in code, so they hold at the game camera and not in a close-up. The landing and shelf are plainer than the Muster, and big fields of columns can still look regular from above.
+- **Story**: the wreckers' landing (and that its people left in the middle of their work), the Muster and the monks' skerry are proposals. The way from the beacon stair to Slieve Morne needs a line from Story.
+- **Look**: every prop is modelled in code, so they hold at the game camera and not in a close-up. The queen's sail hangs rather straight, the moulted hull is mostly ribs, the shelf way is plainer than the Muster, and big fields of columns can still look regular from above.
 - **The tower cannot be seen from far off.** The fixed camera shows about 10 m of height, so the long view of the lighthouse in the concept pack does not happen in play.
-- **Readable fights**: every fight is measured for the mobs (`mob_contrast.json`) and for the hero (`hero_contrast.json`, also every 10 m between the fights), and the zone test holds both.
+- **Readable fights**: every fight is measured for the mobs (`mob_contrast.json`) and for the hero (`hero_contrast.json`, also every 10 m between the fights), and the zone test holds both. The weakest spot on the way is 270 m, in the dark water of the arena mouth: 7.6 L* with his own light off, which passes only because his colour also differs.
 - **Draw load** is measured per view in `draw_load.json` and held by the zone test. **Frame rate** is not measured on the minimum spec; cloud machines have no GPU.

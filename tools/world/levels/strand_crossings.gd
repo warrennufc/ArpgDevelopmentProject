@@ -4,6 +4,9 @@ extends "res://tools/world/levels/strand_works.gd"
 ## ship's mast laid from bank to bank. Reference: the living-sea concept pack (the low
 ## at the weir). Original work.
 
+## Strakes the tide has scoured for years.
+const BLEACHED := Color(0.62, 0.585, 0.5, 0.0)
+
 
 ## The deck the hero walks on over a channel: the way over the fish weir, or the
 ## fallen mast. Local z runs back along the deck, x across it, 0 is the deck's top.
@@ -89,7 +92,12 @@ func _weir_way(run: float, wide: float) -> void:
 				var crack := from.lerp(to, rng.randf_range(0.35, 0.7))
 				_board(crack + Vector3(slid * 0.5, -0.05, -0.06), to, each * 0.8, SALT_OAK * 0.8)
 				to = crack
+			# Scrubbed white by the tide down the middle, where feet go: the hero is dark,
+			# and the deck is all the ground there is behind him out here.
 			var tone := OAK.lerp(SALT_OAK, rng.randf_range(0.3, 1.0)) * rng.randf_range(0.75, 1.12)
+			tone = tone.lerp(
+				BLEACHED * rng.randf_range(0.88, 1.1), 0.85 if absf(x) < each * 1.5 else 0.6
+			)
 			_board(from, to, each * rng.randf_range(0.7, 0.92), tone, rng.randf_range(-0.05, 0.05))
 	# Wrack caught on the sea side.
 	for k in range(int(run * 5.0)):

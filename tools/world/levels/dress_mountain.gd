@@ -1325,17 +1325,15 @@ func _booley_hut(holder: Node, id: String, x: float, y: float) -> void:
 	var rx := 3.0
 	var rz := 2.2
 	var mesh := _hut_mesh(id, rx, rz)
-	var box := BoxShape3D.new()
-	box.size = Vector3(rx * 2.0, 2.4, rz * 2.0)
-	b.call(
-		"_prop_body",
-		holder,
-		"LM_%s" % id,
-		mesh,
-		_xf(x, y, yaw, 0.05),
-		box,
-		Transform3D(Basis(), Vector3(0, 1.2, 0))
-	)
+	# As round as its wall: a box had corners that stood out over open ground.
+	var ring := PackedVector3Array()
+	for k in range(16):
+		var a := TAU * k / 16.0
+		for up in [0.0, 2.4]:
+			ring.append(Vector3(cos(a) * (rx + 0.15), up, sin(a) * (rz + 0.15)))
+	var oval := ConvexPolygonShape3D.new()
+	oval.points = ring
+	b.call("_prop_body", holder, "LM_%s" % id, mesh, _xf(x, y, yaw, 0.05), oval, Transform3D())
 	var fst := SurfaceTool.new()
 	fst.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in range(5):

@@ -78,6 +78,27 @@ func test_keys_steer_the_dodge_and_the_cursor_does_without_them() -> void:
 	assert_false(player.has_move_target(), "a dodge forgets the clicked destination")
 
 
+func test_a_dodge_away_from_the_cursor_keeps_facing_it() -> void:
+	# Click to move dodges toward the cursor, so there he always faces his way.
+	for data: DodgeData in [LEAP, DASH, BLINK]:
+		var player: Player = await _open(Player.ControlScheme.WASD_MOUSE_AIM, 120, data)
+		var left := IsometricCamera.screen_to_world_direction(
+			Vector2.LEFT, player.camera_yaw_degrees
+		)
+		stage.aim_at(player.global_position - left * 8.0)
+		await stage.ticks(40)
+		Input.action_press(&"move_left")
+		await stage.tap(&"dodge")
+		var backs_off := data.kind != &"blink"
+		assert_eq(player.dodge.backward, backs_off, "%s goes backward" % data.kind)
+		assert_almost_eq(player.dodge.direction(), left.normalized(), 0.01)
+		while player.dodge.is_running():
+			var faces := -player.global_basis.z.dot(-left.normalized())
+			assert_true((faces > 0.99) == backs_off, "%s faces %.2f" % [data.kind, faces])
+			await stage.ticks(1)
+		Input.action_release(&"move_left")
+
+
 func test_a_press_just_before_the_dodge_is_ready_is_kept() -> void:
 	# Spec 0006, rule 9: ready on tick 181 or 361. 0.3 s early fires, a tick more
 	# is refused, once.

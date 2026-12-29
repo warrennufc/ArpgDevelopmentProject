@@ -6,8 +6,9 @@ Prints one line per moving loop: native speed, ground share, worst slide of a pl
 stance, how deep or high the sole gets in stance, the straightest knee, the sharpest change of
 turning speed of any joint, the step at the loop seam, how high the swinging foot clears the floor,
 how far the chest twists against the pelvis, the pelvis' average heading, the phase at which the
-right foot lands, how far behind and ahead of the pelvis the hands swing, and how far a collarbone
-turns from rest. The standing loop is measured for its collarbones only.
+right foot lands, how far behind and ahead of the pelvis the hands swing, how far a collarbone
+turns from rest, and how far a foot folds up toward its shin. The standing loop is measured for its
+collarbones only.
 Exits with 1 when a loop fails and says why.
 """
 import json
@@ -25,6 +26,7 @@ import plant_feet as pf  # noqa: E402
 FPS = 60
 HEEL_BACK, TIP_AHEAD = 0.05, 0.245  # sole points along the foot, as locomotion.py's foot_model
 MAX_KNEE = 0.995  # hip to ankle over leg length: 1 is a locked knee
+MAX_ANKLE = 39.0  # degrees a foot folds toward its shin from the rest pose: ANKLE_LIMIT of key_dodges.py
 MAX_SPIKE = 15.0  # degrees per frame, frame to frame, at 60 fps
 RUN_SPEED = 1.6  # m/s from which a loop has to lift its feet like a run
 MIN_CLEARANCE = {"walk": 0.04, "run": 0.08}  # metres under the lowest sole point, middle half of the swing
@@ -126,6 +128,16 @@ class Clip:
                 worst = max(worst, pf.length(pf.sub(hip, ankle)) / leg)
         return worst
 
+    def ankle_fold(self):
+        """The furthest a foot folds up toward its shin, in degrees from the angle it has in the rest pose."""
+        def angle(side, frame):
+            knee, ankle, ball = (self.world(side + b, frame)[1] for b in ("LowerLeg", "Foot", "Toes"))
+            cosine = pf.dot(pf.unit(pf.sub(ankle, knee)), pf.unit(pf.sub(ball, ankle)))
+            return math.degrees(math.acos(min(1.0, max(-1.0, cosine))))
+
+        return max(angle(side, f) - angle(side, None)
+                   for side in ("Left", "Right") for f in range(self.frames))
+
     def hand_swing(self):
         """(furthest back, furthest ahead, nearest the middle line) of the hands from the pelvis, in metres.
 
@@ -182,7 +194,8 @@ def measure(path):
                    twist=max(abs(c - p) for c, p in zip(chest, pelvis)), pelvis_swing=max(map(abs, pelvis)),
                    pelvis_mean=sum(pelvis) / len(pelvis), right_lands=m["contacts"]["right"][0][0])
         row["collarbone"] = collarbone(clip)
-        row["problems"] = problems(row)
+        row["ankle"] = clip.ankle_fold()
+        row["problems"] = problems(row) + silent_plants(m, clip.frames - 1)
         row["ok"] = not row["problems"]
         out[name] = row
     return out
@@ -201,6 +214,22 @@ def measure_standing(path, name="idle_sway"):
     return collarbone(Clip(doc, buffer, name))
 
 
+def silent_plants(meta, frames):
+    """A problem for each foot plant of a loop that has no foot:l or foot:r sound marker on its frame (#120).
+
+    meta is the loop's entry in clips.json and frames the length of the loop without its repeated last frame.
+    """
+    out = []
+    for side in ("left", "right"):
+        marks = [e["t"] * FPS for e in meta.get("sound_events", []) if e["event"] == "foot:" + side[0]]
+        for start, _end in meta["contacts"][side]:
+            plant = start % 1 * frames
+            # a marker sits on the planted frame itself, never a lead-in; the loop's end is its start
+            if not any(min(abs(mark - plant), frames - abs(mark - plant)) <= 0.5 for mark in marks):
+                out.append(f"{side} foot plants in silence at frame {plant:.0f}")
+    return out
+
+
 def problems(row):
     """What is wrong with a loop, in words; empty when it passes."""
     running = row["native_speed"] >= RUN_SPEED
@@ -209,6 +238,7 @@ def problems(row):
     checks = {
         "feet do not hold the ground": row["plant_consistent"],
         "knee locks": row["knee"] <= MAX_KNEE,
+        "ankle folds too far": row["ankle"] <= MAX_ANKLE,
         "a joint jerks": row["spike"] <= MAX_SPIKE,
         "swing foot too low": row["clearance"] >= need and row["skim"] >= MIN_SKIM,
         "chest twists too far": row["twist"] <= MAX_TWIST,
@@ -226,14 +256,14 @@ def main():
     rows = measure(sys.argv[1])
     print(f"{'clip':18} {'m/s':>5} {'share':>5} {'slide':>7} {'deepest':>7} {'hover':>7} {'knee':>5} {'clear':>6} "
           f"{'skim':>6} {'twist':>5} {'pelvis':>6} {'mean':>4} {'right':>5} {'hands':>11} {'aside':>5} {'collar':>6} "
-          "spike, at the seam")
+          f"{'ankle':>5} spike, at the seam")
     for name, r in rows.items():
         print(f"{name:18} {r['native_speed']:5.2f} {r['ground_share']:5.2f} {r['max_stance_slide'] * 100:5.2f}cm"
               f" {r['lowest_sole'] * 100:5.2f}cm {r['max_stance_hover'] * 100:5.2f}cm {r['knee']:.3f}"
               f" {r['clearance'] * 100:4.1f}cm {r['skim'] * 100:4.1f}cm {r['twist']:5.1f} {r['pelvis_swing']:6.1f}"
               f" {r['pelvis_mean']:4.1f} {r['right_lands']:5.2f}"
               f" {r['hand_back'] * 100:4.0f}..{r['hand_ahead'] * 100:3.0f}cm {r['hand_aside'] * 100:3.0f}cm"
-              f" {r['collarbone']:6.1f} {r['spike']:4.1f} {r['spike_at']}, {r['seam']:.1f}"
+              f" {r['collarbone']:6.1f} {r['ankle']:5.1f} {r['spike']:4.1f} {r['spike_at']}, {r['seam']:.1f}"
               f"{'' if r['ok'] else '  FAILS: ' + ', '.join(r['problems'])}")
     standing = measure_standing(sys.argv[1]) or 0.0
     hunched = standing > collarbones.MAX_TURN

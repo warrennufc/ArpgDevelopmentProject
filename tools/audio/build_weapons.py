@@ -51,6 +51,8 @@ SOURCES = {
     "100-cc0-metal-and-wood-sfx": "100-CC0-wood-metal-SFX.zip",
     # Iochi Glaucus
     "fabric-rustling": "rustling.ogg",
+    # artisticdude
+    "rpg-sound-pack": "rpg_sound_pack.zip",
 }
 BOWS = "medieval-sound-effects-weapon-textures"
 SWOSH = "swish-bamboo-stick-weapon-swhoshes/swosh-%02d.flac"

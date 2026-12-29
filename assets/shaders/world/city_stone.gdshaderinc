@@ -2,7 +2,7 @@
 // The level generator bakes each face's colour into the vertex colour; vertex
 // alpha picks the pattern: 1 rubble stone brought to courses, 0.5 lime render
 // over the stone (fallen off in patches), 0.25 the bare broken face of a
-// single block (rubble), 0.12 roof slates, 0 plain (timber,
+// single block (rubble), 0.21 a block a mason dressed (copings), 0.12 roof slates, 0 plain (timber,
 // iron, cloth). Everything is laid in metres on the face's own plane, so a wall
 // at any angle keeps the same size of stone.
 //
@@ -163,9 +163,9 @@ void fragment() {
 		col *= 0.8 + 0.28 * runs;
 	} else if (pattern > 0.18) {
 		// One broken block: its bed lines, a paler weathered side, lichen.
-		float beds = noise(vec2(p.x * 1.3, p.y * 11.0));
+		float beds = mix(noise(p * 4.1 + 3.0), noise(vec2(p.x * 1.3, p.y * 11.0)), step(0.23, pattern));
 		col = base * (0.66 + 0.42 * grain) * (0.82 + 0.3 * beds) * (0.75 + 0.5 * broad);
-		col = mix(col, col * vec3(1.2, 1.1, 0.8), smoothstep(0.62, 0.74, noise(p * 3.1 + 12.0)) * 0.6);
+		col = mix(col, col * vec3(1.2, 1.1, 0.8), smoothstep(0.62, 0.74, noise(p * 3.1 + 12.0)) * (pattern < 0.23 ? 0.25 : 0.6));
 		rough = 0.9;
 		slope += vec2(noise(p * 3.7) - 0.5, beds - 0.5) * 0.45;
 	} else if (pattern > 0.05) {
@@ -188,7 +188,8 @@ void fragment() {
 	// A wall seen almost edge-on squeezes its stones under a pixel, where they turned to
 	// flickering stripes: it keeps its colour and lets the pattern go.
 	float squeezed = smoothstep(0.045, 0.13, max(length(dFdx(p)), length(dFdy(p))));
-	col = mix(col, base * 0.74, squeezed);
+	// Dark: such a face rakes the light, so a sunlit strip of it stood on the wall like a sheet.
+	col = mix(col, base * (pattern > 0.3 ? 0.2 : 0.74), squeezed);
 	slope *= 1.0 - squeezed;
 #ifdef GATE_OPEN
 	if (!FRONT_FACING) {
@@ -207,6 +208,8 @@ void fragment() {
 #endif
 	ALBEDO = col;
 	ROUGHNESS = rough;
-	SPECULAR = 0.35;
+	// Edge-on, even rough stone mirrors the sky: with no pattern left, that read as a pale
+	// flat sheet standing on the wall.
+	SPECULAR = 0.35 * (1.0 - squeezed);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n + along * slope.x + up * slope.y, 0.0)).xyz);
 }

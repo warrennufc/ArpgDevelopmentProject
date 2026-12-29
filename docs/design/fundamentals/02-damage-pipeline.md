@@ -24,7 +24,7 @@ Gameplay builds all twelve as one function. Design owns the numbers.
 | 9 | Damage taken | Defender | Shock and Wither are added together. Leap's 50% cut then multiplies. |
 | 10 | Mana Barrier | Hero | Soaks any type until empty. |
 | 11 | Life | Defender | The rest comes off life. At 0 or less, the target dies. |
-| 12 | On-hit effects | Both | Bleed, Ignite, Wither, Shock, life on hit, and 0.25 s off cooldowns for a basic attack. |
+| 12 | On-hit effects | Both | Bleed, Ignite, Wither and Shock for each enemy hit. Once per attack that hit anything: life on hit, and 0.25 s off cooldowns for a basic attack. |
 
 **Bonuses against multipliers.** Two +50% bonuses add up to x2.0. Two x1.5 multipliers make x2.25. Multipliers are therefore rare, and kept for skills.
 
@@ -50,35 +50,35 @@ Gameplay builds all twelve as one function. Design owns the numbers.
 
 ## Worked example 1: hero hits mob
 
-A level 30 Warrior with average gear (`expected_hero`) uses an example skill of 190% on a level 30 bruiser. The bruiser has 1,528 life, takes 80% Physical, and has 2 stacks of Shock. The axe carries +10 Fire.
+A level 30 Warrior with average gear (`expected_hero`) uses an example skill of 190% on a level 30 bruiser. The bruiser has 1,513 life, takes 80% Physical, and has 2 stacks of Shock. The axe carries +10 Fire.
 
 | Step | Physical | Fire | Working |
 | --- | --- | --- | --- |
-| 1 Weapon | 56.1 | 10.0 | Average roll: 18 x 1.04^29 |
-| 2 Skill | 106.7 | 19.0 | x 1.9 |
-| 3 Bonuses | 136.0 | 24.2 | 55 Strength above 10 = +27.5% |
-| 4 Multipliers | 136.0 | 24.2 | None |
-| 5 Crit | 217.6 | 38.8 | Crit, x 1.6 |
-| 6, 7 | 217.6 | 38.8 | Mobs have no Dodge or Block |
-| 8 Mitigation | 174.1 | 38.8 | Physical x 0.8; no Fire resistance |
-| 9 Taken | 191.5 | 42.6 | 2 Shock = x 1.10 |
-| 10, 11 | **234.1 total** | | 1,528 to 1,294 life |
+| 1 Weapon | 53.3 | 10.0 | Average roll: 18 x 1.04^29 x 0.95, the average hero's weapon |
+| 2 Skill | 101.3 | 19.0 | x 1.9 |
+| 3 Bonuses | 128.2 | 24.0 | 53 Strength above 10 = +26.5% |
+| 4 Multipliers | 128.2 | 24.0 | None |
+| 5 Crit | 208.8 | 39.2 | Crit, x 1.629 |
+| 6, 7 | 208.8 | 39.2 | Mobs have no Dodge or Block |
+| 8 Mitigation | 167.0 | 39.2 | Physical x 0.8; no Fire resistance |
+| 9 Taken | 183.7 | 43.1 | 2 Shock = x 1.10 |
+| 10, 11 | **226.8 total** | | 1,513 to 1,287 life |
 
-The same hit without the crit deals 146.3.
+The same hit without the crit deals 139.2.
 
 ## Worked example 2: mob hits hero
 
-A level 30 chaser hits a level 30 Warrior with 405 life, 124.2 Armor, no Dodge rating, no Mana Barrier, a targe worth 22 block points, and 2 stacks of Shock.
+A level 30 chaser hits a level 30 Warrior with 412 life, 134.6 Armor, no Dodge rating, no Mana Barrier, a targe worth 22 block points, and 2 stacks of Shock.
 
 | Step | Not blocked | Blocked | Working |
 | --- | --- | --- | --- |
 | 1 to 5 | 38.4 | 38.4 | 31.2 x 1.232, chaser x 1.0, normal x 1.0 |
 | 6 Dodge | 38.4 | 38.4 | 0% chance |
 | 7 Block | 38.4 | 11.5 | Chance 90% x 22 / 82 = 24.1%; blocked x 0.3 |
-| 8 Armor | 24.8 | 4.4 | Cuts 35.3%, or 61.5% of the smaller blocked hit |
-| 9 Taken | 27.3 | 4.9 | x 1.10 |
-| 10 Barrier | 27.3 | 4.9 | None |
-| 11 Life | **405 to 378** | **405 to 401** | 6.7% or 1.2% of life |
+| 8 Armor | 24.2 | 4.3 | Cuts 37.1%, or 63.0% of the smaller blocked hit |
+| 9 Taken | 26.6 | 4.7 | x 1.10 |
+| 10 Barrier | 26.6 | 4.7 | None |
+| 11 Life | **412 to 385** | **412 to 407** | 6.5% or 1.1% of life |
 
 Block and Armor help each other: after Block the hit is smaller, and Armor is best against small hits.
 
@@ -92,13 +92,13 @@ A damage over time effect (DoT) copies the hit as it stood **after step 4**. It 
 - **Bleed skips Armor in step 8**: hero Armor, and a bruiser's cut to Physical damage. A boss's 85% covers every damage type, Bleed included.
 - **Strongest wins.** For Bleed and Ignite, a new one replaces the old only if it has more damage left to deal. A weaker one does nothing. Wither keeps 5 separate stacks; a sixth replaces the one with least left.
 
-**Bleed on a mob.** The Warrior above lands a basic attack: 56.1 x 1.275 = 71.6. Bleed deals 60%, or 42.9, in 8 ticks of 5.4. Each tick is 10.7 while the target is moving, so a mob that runs the whole time takes 85.9. A boss takes 85% of either figure: 36.5 standing, 73.0 moving.
+**Bleed on a mob.** The Warrior above lands a basic attack: 53.3 x 1.27 = 67.7. Bleed deals 60%, or 40.6, in 8 ticks of 5.1. Each tick is 10.2 while the target is moving, so a mob that runs the whole time takes 81.3. A boss takes 85% of either figure: 34.5 standing, 69.1 moving.
 
 **Ignite on the hero.** A mob's 38.4 Fire hit adds 20% (a quarter of 80%), or 7.7, in 8 ticks of 0.96. With 30% Fire resistance each tick is 0.67, or 5.4 in total.
 
 ## Worked example 4: Mana Barrier
 
-A level 30 Mage has 405 life and a 92.2 barrier. A chaser hits for 38.4 every 1.6 s.
+Take a level 30 Mage with 405 life and a 92.2 barrier. A chaser hits for 38.4 every 1.6 s.
 
 | Hit | Time | Barrier after | Life lost |
 | --- | --- | --- | --- |
@@ -114,7 +114,7 @@ She escapes after hit 3. Refill starts at 7.2 s and is full at 9.2 s (46.1 per s
 | --- | --- |
 | Hit with several types | One Dodge, one Block and one crit check for the whole hit. Step 8 runs per type. The barrier takes the sum. |
 | Armor on mixed hits | Only the Physical part counts for K. If half of the 38.4 hit is Physical, Armor cuts that half by 50.7%, not 35.3%. |
-| Sweep hits five mobs | Each mob gets its own damage roll, crit and effects. The cooldown cut happens once per attack. Life on hit pays per mob. |
+| Sweep hits five mobs | Each mob gets its own damage roll, crit and effects. The cooldown cut and life on hit happen once per attack (#335). |
 | Hit that applies Shock or Wither | It does not benefit from its own stack. The next hit does. |
 | Dodged hit | No effects, and the 4 s unhit wait keeps running. |
 | Blocked or fully absorbed hit | It still landed. Effects apply, and the wait restarts. A DoT on a blocked hit uses the smaller, blocked hit. |

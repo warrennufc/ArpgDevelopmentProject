@@ -18,7 +18,14 @@ void vertex() {
 
 void fragment() {
 	if (cut_open) {
-		float stands = section_height(v_obj, CAMERA_POSITION_WORLD, INV_VIEW_MATRIX, MODEL_MATRIX);
+		float stands;
+		if (gate_half.x > 0.0) {
+			stands = section_height(v_obj, CAMERA_POSITION_WORLD, INV_VIEW_MATRIX, MODEL_MATRIX);
+		} else {
+			// As the dressed frame round it.
+			vec3 hero = CAMERA_POSITION_WORLD - normalize(INV_VIEW_MATRIX[2].xyz) * focus_distance;
+			stands = core_top(core_stone(v_obj.xz), hero, INV_VIEW_MATRIX, MODEL_MATRIX);
+		}
 		if (v_obj.y > stands || section_under_bed(v_obj, stands, CAMERA_POSITION_WORLD, INV_VIEW_MATRIX, MODEL_MATRIX)) {
 			discard;
 		}

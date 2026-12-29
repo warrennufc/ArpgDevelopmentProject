@@ -45,12 +45,14 @@ func _run_all() -> void:
 			printerr("FAIL  could not load %s" % path)
 			run_errors += 1
 			continue
+		# Shared by the tests of this file only (TestCase.load_once), freed after it.
+		var loaded_once := {}
 		for method in script.get_script_method_list():
 			var name: String = method["name"]
 			if not name.begins_with("test_"):
 				continue
 			total += 1
-			if await _run_test(script, path, name):
+			if await _run_test(script, path, name, loaded_once):
 				passed += 1
 		if claims != "":
 			print("RAN %s %.1f s" % [path.get_file(), (Time.get_ticks_msec() - started) / 1000.0])
@@ -71,10 +73,11 @@ func _run_all() -> void:
 	quit(1 if passed < total or run_errors > 0 or empty else 0)
 
 
-func _run_test(script: GDScript, path: String, name: String) -> bool:
+func _run_test(script: GDScript, path: String, name: String, loaded_once: Dictionary) -> bool:
 	var errors_before := _errors.count()
 	var suite = script.new()
 	suite.tree = self
+	suite.loaded_once = loaded_once
 	await suite.before_each()
 	await suite.call(name)
 	await suite.after_each()

@@ -18,6 +18,7 @@ import plant_feet as pf  # noqa: E402
 
 FPS = 60
 LIBRARY = os.path.join(HERE, "..", "..", "..", "assets", "animation", "hero_locomotion.glb")
+SLUAGH = os.path.join(os.path.dirname(LIBRARY), "sluagh_locomotion.glb")
 FOOT = pf.Foot(ankle=(0.2, -0.02, 0.076), ball=(0.2, -0.155, 0.009), heel=(0.2, 0.05, 0.0), tip=(0.2, -0.245, 0.0))
 FLAT = (1.0, 0.0, 0.0, 0.0)
 
@@ -108,6 +109,19 @@ def test_smooth_cover_never_dips_below_what_is_needed():
     assert cover[20] > 0.04
 
 
+def test_a_hanging_foot_drops_its_toes_and_rises_without_a_flick():
+    ankles, turns = captured_step()
+    back = (0.0, 4.0 / FPS, 0.0)
+    held = pf.plant_foot(FOOT, ankles, turns, (0, 12), back)
+    ankle, turn, bend = pf.plant_foot(FOOT, ankles, turns, (0, 12), back, hang=math.radians(15))
+    lower = [math.degrees(pf.pitch_yaw(a)[0] - pf.pitch_yaw(b)[0]) for a, b in zip(held[1], turn)]
+    assert max(lower) == pytest.approx(15, abs=0.5)
+    assert max(map(abs, lower[:13])) < 0.01, "the stance is left alone"
+    assert abs(lower[-1]) < 0.01, "and so is the landing"
+    low = [min(p[2] for p in pf.sole(FOOT, *pose)) for pose in zip(ankle, turn, bend)]
+    assert min(low) > -0.001
+
+
 def test_detect_stance_finds_a_stance_that_wraps_round_the_loop():
     n, back = 40, (0.0, 0.05, 0.0)
     points = []
@@ -196,14 +210,23 @@ def test_every_shipped_loop_holds_its_feet():
     assert 6.0 <= rows["run_fast"]["pelvis_swing"] <= 8.0
 
 
+def test_the_sluagh_hold_the_ground_too():
+    rows = check_locomotion.measure(SLUAGH)
+    assert set(rows) == {"sluagh_walk", "sluagh_chase"}
+    assert not {name: row["problems"] for name, row in rows.items() if not row["ok"]}
+    for name, row in rows.items():
+        assert row["max_stance_slide"] < 0.01 and row["max_stance_hover"] < 0.01, name
+        assert row["style"] == "sluagh", name  # so that no hero ever blends one in
+
+
 def test_the_check_names_each_new_problem():
     fine = {"native_speed": 6.0, "plant_consistent": True, "knee": 0.98, "spike": 9.0, "clearance": 0.09, "skim": 0.05,
             "twist": 30.0, "pelvis_mean": 0.2, "right_lands": 0.5, "hand_back": -0.05, "hand_ahead": 0.38,
-            "hand_aside": 0.18, "collarbone": 7.0}
+            "ankle": 30.0, "hand_aside": 0.18, "collarbone": 7.0}
     assert check_locomotion.problems(fine) == []
     for key, value in (("clearance", 0.05), ("skim", 0.01), ("twist", 105.0), ("pelvis_mean", -8.0),
                        ("right_lands", 0.34), ("hand_back", 0.05), ("hand_ahead", 0.2), ("hand_aside", 0.02),
-                       ("collarbone", 24.0)):
+                       ("collarbone", 24.0), ("ankle", 44.0)):
         assert len(check_locomotion.problems(dict(fine, **{key: value}))) == 1, key
     assert check_locomotion.problems(dict(fine, native_speed=1.0, clearance=0.05)) == []
     # a walk and a styled run may carry their arms quietly
@@ -278,3 +301,18 @@ def test_a_glb_clip_is_copied_key_for_key(tmp_path):
         return None
 
     assert keys(copy, "Spine") == keys(source, "Spine") is not None
+
+
+def test_a_foot_plant_without_its_sound_marker_fails_the_loop():
+    meta = {
+        "contacts": {"left": [[0.0, 0.4]], "right": [[0.5, 0.9]]},
+        "sound_events": [{"t": 0.0, "event": "foot:l"}, {"t": 0.3333, "event": "foot:r"}],
+    }
+    assert check_locomotion.silent_plants(meta, 40) == []
+    late = dict(meta, sound_events=[{"t": 0.0, "event": "foot:l"}, {"t": 0.3667, "event": "foot:r"}])
+    assert check_locomotion.silent_plants(late, 40) == ["right foot plants in silence at frame 20"]
+    none = dict(meta, sound_events=[{"t": 0.0, "event": "cloth"}])
+    assert len(check_locomotion.silent_plants(none, 40)) == 2
+    # a plant on the loop's last frame is the marker at its start
+    seam = dict(meta, contacts={"left": [[0.99, 1.4]], "right": [[0.5, 0.9]]})
+    assert check_locomotion.silent_plants(seam, 40) == []

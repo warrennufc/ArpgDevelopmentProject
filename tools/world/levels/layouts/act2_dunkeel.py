@@ -55,16 +55,17 @@ CLIFF_FOOT = [
     (90, -15.6), (98, -14), (106, -11), (116, -8.5), (140, -6),
 ]
 
-# Houses: id, u, v of the floor's middle, turn, length, depth, eaves, lit slits, smoke, kind.
+# Houses: id, u, v of the floor's middle, turn, length, depth, eaves, lit slits, smoke, kind
+# of roof (dunkeel_houses.gd): no two that stand together are the same.
 HOUSES = [
-    ("gate_ward", 2.6, -4.2, -24, 6.0, 4.6, 2.9, 1, True),
-    ("cold_kitchen", 11.4, -7.0, 17, 7.6, 4.6, 2.7, 0, False),
-    ("mine_house", 20.4, -7.2, -18, 7.4, 5.0, 4.9, 2, True),
-    ("herb_house", 29.0, -7.6, 18, 6.8, 5.0, 3.0, 0, False),
-    ("chandlery", 62.6, -11.6, 26, 7.6, 5.4, 4.6, 2, True),
-    ("lamp_house", 70.6, -7.8, -18, 7.0, 4.8, 3.0, 0, False),
-    ("wheel_house", 77.6, -10.2, 20, 5.6, 4.6, 4.4, 1, True),
-    ("drying_house", 102.4, -5.6, 24, 6.6, 4.6, 2.8, 1, True),
+    ("gate_ward", 2.6, -4.2, -24, 6.0, 4.6, 2.9, 1, True, "crow"),
+    ("cold_kitchen", 11.4, -7.0, 17, 7.6, 4.6, 2.7, 0, False, "thatch"),
+    ("mine_house", 20.4, -7.2, -18, 7.4, 5.0, 4.9, 2, True, "crow"),
+    ("herb_house", 29.0, -7.6, 18, 6.8, 5.0, 3.0, 0, False, "hipped"),
+    ("chandlery", 62.6, -11.6, 26, 7.6, 5.4, 4.6, 2, True, "jetty"),
+    ("lamp_house", 70.6, -7.8, -18, 7.0, 4.8, 3.0, 0, False, "broken"),
+    ("wheel_house", 77.6, -10.2, 20, 5.6, 4.6, 4.4, 1, True, "hoist"),
+    ("drying_house", 102.4, -5.6, 24, 6.6, 4.6, 2.8, 1, True, "thatch"),
 ]
 
 SERVICES = [
@@ -258,7 +259,8 @@ z = {
     },
     "dunkeel": {
         "_doc": "Dresser data (dress_dunkeel.gd). cabins: pos is the middle of the floor, face a point the door looks "
-                "at, size [length, depth], eaves height, slits = how many amber slits show (0 = a dark, shut house). "
+                "at, size [length, depth], eaves height, slits = how many amber slits show (0 = a dark, shut house), "
+                "roof = its kind (dunkeel_houses.gd). "
                 "cliff: the line where the mountain meets the ledge. "
                 "lip, far_lip: the two edges of the gorge. props: kind, pos, face, size. walls: the "
                 "parapet on the gorge's lip, [x0, y0, x1, y1, height]. "
@@ -269,8 +271,8 @@ z = {
         "far_lip": [at(u, v) for u, v in reversed(FAR_LIP)],
         "cabins": [
             {"id": i, "pos": at(u, v), "face": turned(u, v, t), "size": [l, w], "eaves": e, "slits": n,
-             "lit": n > 0, "smoke": sm, "roof": "whole"}
-            for i, u, v, t, l, w, e, n, sm in HOUSES
+             "lit": n > 0, "smoke": sm, "roof": roof}
+            for i, u, v, t, l, w, e, n, sm, roof in HOUSES
         ],
         "dwellings": [list(q) for q in DWELLINGS],
         "trees": [[k] + at(u, v) for k, u, v in TREES],

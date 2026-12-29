@@ -1,6 +1,6 @@
 {
-  "built_sha256": "b3a9271421a55f755bbe9fc9b95af2ed2224142be791cefcedf0fd8c64f04245",
-  "layout_sha256": "dbfb72ba1f36f2e31efe15192cdb02bd426c79d10d53b4eaeaf31016c89e664c",
+  "built_sha256": "ba657da4a13ce0ef1456fe5a5fab1ce6614293c35e3a8a3b0a2d0cd376bae86d",
+  "layout_sha256": "53f15ad1c8a70a714073e543e5015c64216b602f1d6a3fb54027017469e30bcf",
   "shots": {
     "black_pools_centre": {
       "camera": 248724,
@@ -15,10 +15,10 @@
       "triangles": 682976
     },
     "bog_east_rare": {
-      "camera": 346117,
-      "draw_calls": 791,
-      "shadows": 559154,
-      "triangles": 905271
+      "camera": 355071,
+      "draw_calls": 800,
+      "shadows": 568108,
+      "triangles": 923179
     },
     "charcoal_waypoint": {
       "camera": 417404,
@@ -27,16 +27,16 @@
       "triangles": 974486
     },
     "elk_arena": {
-      "camera": 397038,
-      "draw_calls": 901,
-      "shadows": 656206,
-      "triangles": 1053244
+      "camera": 401763,
+      "draw_calls": 928,
+      "shadows": 661036,
+      "triangles": 1062799
     },
     "elk_road": {
-      "camera": 425384,
-      "draw_calls": 879,
-      "shadows": 637006,
-      "triangles": 1062390
+      "camera": 426810,
+      "draw_calls": 897,
+      "shadows": 638432,
+      "triangles": 1065242
     },
     "entrance": {
       "camera": 422831,
@@ -45,16 +45,16 @@
       "triangles": 663533
     },
     "exit": {
-      "camera": 335157,
+      "camera": 335087,
       "draw_calls": 882,
       "shadows": 725880,
-      "triangles": 1061037
+      "triangles": 1060967
     },
     "fire_road": {
-      "camera": 328473,
-      "draw_calls": 881,
-      "shadows": 661574,
-      "triangles": 990047
+      "camera": 337427,
+      "draw_calls": 898,
+      "shadows": 666404,
+      "triangles": 1003831
     },
     "glade_lane": {
       "camera": 406859,
@@ -69,10 +69,10 @@
       "triangles": 884577
     },
     "kern_fire": {
-      "camera": 470514,
+      "camera": 470759,
       "draw_calls": 1003,
       "shadows": 826212,
-      "triangles": 1296726
+      "triangles": 1296971
     },
     "moss_glade": {
       "camera": 310719,
@@ -81,10 +81,10 @@
       "triangles": 528063
     },
     "onward_road": {
-      "camera": 362348,
-      "draw_calls": 931,
+      "camera": 363188,
+      "draw_calls": 933,
       "shadows": 785566,
-      "triangles": 1147914
+      "triangles": 1148754
     },
     "plashing": {
       "camera": 435145,

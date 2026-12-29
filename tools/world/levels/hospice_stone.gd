@@ -20,7 +20,9 @@ const NICHE_Y := 1.5
 
 
 ## One eight-sided step: `h` high, `r` across the corners, sixteen slabs round it.
-static func step(st: SurfaceTool, y: float, r: float, h: float, rng: RandomNumberGenerator) -> void:
+static func step(
+	st: SurfaceTool, y: float, r: float, h: float, rng: RandomNumberGenerator, stone := PALE
+) -> void:
 	KIT.prism(
 		st, Transform3D(), Vector3(0, y - 0.2, 0), r - 0.05, r - 0.05, h + 0.17, 8, JOINT, JOINT
 	)
@@ -35,7 +37,7 @@ static func step(st: SurfaceTool, y: float, r: float, h: float, rng: RandomNumbe
 		var d0 := Vector3(cos(a0), 0, sin(a0))
 		var d1 := Vector3(cos(a1), 0, sin(a1))
 		var top := y + h + rng.randf_range(-0.012, 0.012)
-		var tone := PALE * rng.randf_range(0.84, 1.1)
+		var tone := stone * rng.randf_range(0.84, 1.1)
 		var out := d0 + d1
 		var up := Vector3(0, top, 0)
 		var lip := Vector3(0, top - 0.045, 0)
@@ -191,3 +193,27 @@ static func waypoint(st: SurfaceTool, rng: RandomNumberGenerator) -> void:
 			KIT.quad(
 				st, p[i] + top, e + top, e + down, p[i] + down, tone * 0.7, (p[i] + e) * 0.5 - mid
 			)
+
+
+## The pillar as a mesh of its own, for the zone builder's waypoint (its dresser's
+## waypoint_mesh hook).
+static func waypoint_mesh(b: Object, stone: Material) -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var own := RandomNumberGenerator.new()
+	own.seed = 171
+	waypoint(st, own)
+	var mesh := st.commit()
+	mesh.surface_set_material(0, stone)
+	return b.save_res(mesh, "mesh_waypoint_stone")
+
+
+## The ember lies in the opening of the pillar, behind the bars.
+static func seat_ember(b: Object, props: Node) -> void:
+	var ember := props.get_node("WaypointStone/Ember") as MeshInstance3D
+	var deep := Vector3(sin(PI * 0.25), 0.0, cos(PI * 0.25)) * 0.03
+	ember.position = Vector3(0, NICHE_Y - 0.1, 0) + deep
+	ember.scale = Vector3(0.85, 1.1, 0.85)
+	var glow := (ember.mesh as SphereMesh).material as StandardMaterial3D
+	glow.emission_energy_multiplier = 1.8
+	b.save_res(ember.mesh, "mesh_waypoint_ember")

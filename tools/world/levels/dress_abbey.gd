@@ -2,11 +2,13 @@ extends "res://tools/world/levels/dress_kilfarrow.gd"
 ## Dresser for the Thorn Abbey, Act 3's boss zone (World & Levels tool, not
 ## shipped): a drowned convent on the hill above Kilfarrow, grown through by the
 ## Abbess's black briar. Ground, planting, briar and air here; stone in
-## abbey_works.gd, props in abbey_yard.gd, lamps in abbey_light.gd. Concept view:
+## abbey_works.gd, props in abbey_yard.gd, the dead in abbey_graves.gd, her flowers and
+## roots in abbey_bower.gd, lamps in abbey_light.gd. Concept view:
 ## docs/art/inspiration/2026-12-26-act3-thorn-abbey. Original work.
 
 const ABBEY_WORKS := preload("res://tools/world/levels/abbey_works.gd")
-const ABBEY_YARD := preload("res://tools/world/levels/abbey_yard.gd")
+const ABBEY_YARD := preload("res://tools/world/levels/abbey_graves.gd")
+const ABBEY_BOWER := preload("res://tools/world/levels/abbey_bower.gd")
 const ABBEY_LIGHT := preload("res://tools/world/levels/abbey_light.gd")
 const ABBEY_FOLK := preload("res://tools/world/levels/abbey_folk.gd")
 ## Floors under a roof once: x0, y0, x1, y1, how whole the paving is.
@@ -25,6 +27,10 @@ const REACH := 26.0
 ## heap's own spread and the camera's lag.
 const VIEW_HALF := Vector2(19.0, 18.5)
 
+## The dusk mist that lies in her thicket (wood_haze.gdshaderinc).
+const HAZE := Color(0.155, 0.145, 0.23)
+
+var bower: RefCounted
 ## Where the hero can stand, on a 2 m grid turned with the camera.
 var _stands: Array[Vector2] = []
 
@@ -51,6 +57,10 @@ func _paved(x: float, y: float) -> float:
 	var far := Vector2(x, y).distance_to(Vector2(t["pos"][0], t["pos"][1]))
 	var worn: float = b.noise.get_noise_2d(x * 4.0, y * 4.0) * 3.0
 	return maxf(out, 0.8 * smoothstep(11.6, 10.0, far + worn))
+
+
+func terrain_shader() -> Shader:
+	return load("res://assets/shaders/world/town_ground.gdshader") as Shader
 
 
 func terrain_color(builder: Object, x: int, y: int) -> Color:
@@ -89,6 +99,8 @@ func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
 	for q in [[80.4, 163.6, 3.0], [106.8, 240.0, 4.6], [156.6, 27.6, 1.6]]:
 		var far := Vector2(x, y).distance_to(Vector2(q[0], q[1]))
 		soot = maxf(soot, 1.0 - smoothstep(q[2] * 0.4, q[2], far))
+	# Nothing lies pale under her thicket: rotted leaf, black and wet.
+	soot = maxf(soot, 0.62 * smoothstep(1.4, 5.0, float(b.sd_walk[b.idx(x, y)])))
 	return _pack_uv2(_paved(x, y), soot, _worn(x, y))
 
 
@@ -108,6 +120,7 @@ func tune_terrain_material(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("worn_stone", Color(0.48, 0.46, 0.45))
 	m.set_shader_parameter("chippings", Color(0.455, 0.432, 0.392))
 	m.set_shader_parameter("way_dry", 1.0)
+	m.set_shader_parameter("frayed", 0.55)
 
 
 # --- materials ----------------------------------------------------------------------
@@ -145,6 +158,12 @@ func build(builder: Object) -> void:
 	glow.emission = Color(0.34, 0.17, 0.78)
 	glow.emission_energy_multiplier = 0.75
 	marks = LANDMARKS.new(b, kit)
+	bower = ABBEY_BOWER.new(self)
+	misty = true
+	for m in [kit.thorn_mat(), kit.leaf_mat("frond_cards", 0.03, false, 0.85, 0.15)]:
+		(m as ShaderMaterial).set_shader_parameter("haze_color", HAZE)
+		(m as ShaderMaterial).set_shader_parameter("haze_top", 3.4)
+		(m as ShaderMaterial).set_shader_parameter("haze_strength", 0.95)
 	var abbey: Dictionary = b.z["abbey"]
 	var props: Node = b.add(b.zroot, Node3D.new(), "Props")
 	var works := ABBEY_WORKS.new(self)
@@ -166,7 +185,8 @@ func build(builder: Object) -> void:
 	_briar(props, abbey["briar"])
 	_garth_thorn(props)
 	_tower_thorn(props, abbey["tower"])
-	_fallen_petals(props)
+	bower.fallen_petals(props)
+	bower.thorn_feet(props, abbey["thorn_feet"])
 	var foliage: Node = b.add(b.zroot, Node3D.new(), "Foliage")
 	_plant_thicket(foliage)
 	_plant_ground(foliage)
@@ -244,7 +264,7 @@ func _briar(holder: Node, canes: Array) -> void:
 			heads.append(foot + pts[4])
 		if c[6]:
 			for k in range(3):
-				_great_bloom(parts, heads[k] - foot, out + Vector3(0.6, 0.5, 0.6), 0.32)
+				bower.great_bloom(parts, heads[k] - foot, out + Vector3(0.6, 0.5, 0.6), 0.32)
 			sources.append(["bloom", heads[0]])
 		_save_thorn(holder, parts, "Briar_%02d" % i, foot)
 
@@ -278,62 +298,6 @@ func _arch(foot: Vector3, start: Vector3, out: Vector3, reach: float, peak: floa
 	return pts
 
 
-func _great_bloom(parts: Array, at: Vector3, facing: Vector3, r: float) -> void:
-	## A bramble flower as big as a shield: five crumpled petals and five smaller ones
-	## inside them, round a heart that burns (abbess_petal.gdshader).
-	var up := facing.normalized()
-	var side := up.cross(Vector3(0.31, 0.2, 0.93)).normalized()
-	var fwd := side.cross(up)
-	for k in range(10):
-		var inner := k >= 5
-		var a := TAU * (k + (0.5 if inner else 0.0)) / 5.0 + rng.randf_range(-0.12, 0.12)
-		var out := side * cos(a) + fwd * sin(a)
-		var size := r * (0.58 if inner else 1.0) * rng.randf_range(0.9, 1.08)
-		var cup := rng.randf_range(0.5, 0.7) if inner else rng.randf_range(0.16, 0.38)
-		_petal(
-			parts[3], at + up * (0.05 * r if inner else 0.012 * r * (k % 2)), [out, up], size, cup
-		)
-	for k in range(14):
-		var a := TAU * k / 14.0
-		var out := side * cos(a) + fwd * sin(a)
-		var far := rng.randf_range(0.1, 0.24)
-		kit.flower(parts[2], at + (out * far + up * rng.randf_range(0.2, 0.34)) * r, r * 0.032)
-
-
-func _petal(st: SurfaceTool, at: Vector3, axes: Array, r: float, cup: float) -> void:
-	var out: Vector3 = axes[0]
-	var up: Vector3 = axes[1]
-	var wide := up.cross(out)
-	var n := 8
-	var tone := Color(rng.randf(), 0, 0)
-	var wave := rng.randf() * TAU
-	var grid := []
-	for j in range(n + 1):
-		var v := float(j) / n
-		var row := []
-		for i in range(n + 1):
-			var u := 2.0 * i / n - 1.0
-			# Narrow at the claw, widest past the middle, a round and notched rim.
-			var half := 0.64 * pow(sin(PI * (0.1 + 0.62 * v)), 1.2)
-			var y := v * (1.0 - 0.2 * u * u * v - 0.07 * exp(-u * u * 30.0) * v * v)
-			var lift := cup * v * v + 0.14 * u * u * v
-			lift += 0.05 * v * sin(u * 7.0 + wave + v * 4.0) - 0.24 * smoothstep(0.66, 1.0, v)
-			row.append(at + (out * y + wide * u * half + up * lift) * r)
-		grid.append(row)
-	for j in range(n):
-		for i in range(n):
-			var p: Vector3 = grid[j][i]
-			var face: Vector3 = (grid[j + 1][i] - p).cross(grid[j][i + 1] - p)
-			face = face.normalized() if face.length() > 1e-7 else up
-			if face.dot(up) < 0.0:
-				face = -face
-			for q in [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]:
-				st.set_color(tone)
-				st.set_uv(Vector2(float(i + q[1]) / n, float(j + q[0]) / n))
-				st.set_normal(face)
-				st.add_vertex(grid[j + q[0]][i + q[1]])
-
-
 func _garth_thorn(holder: Node) -> void:
 	## Her first thorn, risen out of the black water in the middle of the cloister.
 	var foot := Vector3(116, 0.7, -129)
@@ -356,7 +320,7 @@ func _garth_thorn(holder: Node) -> void:
 		crown.append(pts[9])
 	for k in range(5):
 		var p: Vector3 = crown[k * 2 % 9]
-		_great_bloom(parts, p, Vector3(p.x, 1.6, p.z) + Vector3(0.9, 0, 0.9), 0.75)
+		bower.great_bloom(parts, p, Vector3(p.x, 1.6, p.z) + Vector3(0.9, 0, 0.9), 0.75)
 	sources.append(["great_bloom", foot + Vector3(0.5, 3.2, 0.5)])
 	_save_thorn(holder, parts, "Briar_garth", foot)
 
@@ -388,13 +352,13 @@ func _tower_thorn(holder: Node, t: Dictionary) -> void:
 		var turn := deg_to_rad(q[0])
 		var out := Vector3(cos(turn), 0, sin(turn))
 		var skin: float = float(t["r"]) * (1.0 - 0.013 * q[1]) + 0.45
-		_great_bloom(parts, out * skin + Vector3(0, q[1], 0), out + Vector3(0, 0.45, 0), q[2])
-	_roots(parts, foot, float(t["r"]))
+		bower.great_bloom(parts, out * skin + Vector3(0, q[1], 0), out + Vector3(0, 0.45, 0), q[2])
+	bower.roots(parts, foot, float(t["r"]))
 	var rim := [[6.8, -1.8, 1.5], [10.2, -0.9, 1.25], [-6.6, -0.6, 1.35], [3.6, -4.4, 1.1]]
 	for q in rim:
 		var at := Vector3(q[0], 0, q[1] - 2.0)
 		at.y = b.h_at(foot.x + at.x, -(foot.z + at.z)) - foot.y + 1.3
-		_great_bloom(parts, at, Vector3(0.5, 0.75, 0.6), q[2])
+		bower.great_bloom(parts, at, Vector3(0.5, 0.75, 0.6), q[2])
 		for k in range(3):
 			var bend := Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1))
 			var stem := [
@@ -403,82 +367,8 @@ func _tower_thorn(holder: Node, t: Dictionary) -> void:
 			kit.tube(parts[0], stem, [0.22, 0.16, 0.1], {"moss": -0.4, "sides": 6})
 		sources.append(["great_bloom", foot + at + Vector3(0, 0.5, 0)])
 	_save_thorn(holder, parts, "Briar_tower", foot)
-
-
-func _roots(parts: Array, foot: Vector3, r: float) -> void:
-	## Out of the tower's foot and across the fighting ground, sunk to their backs in
-	## it: nothing to trip a hero, but every one leads the eye to her.
-	for k in range(13):
-		var a := deg_to_rad(-62.0 + 19.0 * k + rng.randf_range(-6.0, 6.0))
-		var long := rng.randf_range(7.0, 17.0)
-		var thick := rng.randf_range(0.2, 0.36)
-		var wave := rng.randf() * TAU
-		var pts := []
-		var radii := []
-		for i in range(18):
-			var u := i / 17.0
-			var way := a + 0.3 * sin(u * 5.0 + wave) * u
-			var at := Vector3(cos(way), 0, sin(way)) * (r - 0.3 + long * u)
-			var ground: float = b.h_at(foot.x + at.x, -(foot.z + at.z)) - foot.y
-			var size := thick * (1.0 - 0.85 * u)
-			at.y = ground + size * 0.1 + 0.5 * smoothstep(0.14, 0.0, u)
-			at.y -= 0.07 * maxf(sin(u * 23.0 + wave), 0.0)
-			pts.append(at)
-			radii.append(size)
-			if i > 4 and rng.randf() < 0.3:
-				kit.flower(parts[2], at + Vector3(0, size, 0), rng.randf_range(0.05, 0.09))
-		kit.tube(parts[0], pts, radii, {"moss": -0.4, "sides": 7})
-
-
-func _fallen_petals(holder: Node) -> void:
-	## Dropped petals drifted over the garth and the cloister walk, thin on the floor.
-	kit.rng.seed = 1801
-	rng.seed = 1802
-	var spots := [
-		[97, 233, 17, 13, 170],
-		[116, 129, 17, 16, 260],
-		[116, 100, 20, 6, 60],
-		[138, 224, 14, 7, 60]
-	]
-	for s in range(spots.size()):
-		var q: Array = spots[s]
-		var foot: Vector3 = b.w3(q[0], q[1], 0.0)
-		var st: SurfaceTool = kit.begin()
-		for k in range(q[4]):
-			var a := rng.randf() * TAU
-			var r := sqrt(rng.randf())
-			var x: float = q[0] + cos(a) * r * q[2]
-			var y: float = q[1] + sin(a) * r * q[3]
-			var afloat := s == 1 and not _dry(x, y, -0.5)
-			if not afloat and (_floor_sd(x, y) > 0.6 or not _dry(x, y, 0.3)):
-				continue
-			var size := rng.randf_range(0.08, 0.3)
-			var turn := Basis(Vector3.UP, rng.randf() * TAU)
-			var c: Vector3 = b.w3(x, y, 0.74 if afloat else b.h_at(x, y) + 0.09) - foot
-			var tone := Color(0.3, 0.2, 0.38).lerp(Color(0.2, 0.13, 0.16), rng.randf())
-			var rimmed := []
-			for j in range(7):
-				var u := TAU * j / 7.0
-				var o := Vector3(cos(u) * 0.7, 0.05 + 0.18 * rng.randf(), sin(u))
-				rimmed.append(c + turn * o * size)
-			for j in range(7):
-				for p: Vector3 in [c, rimmed[j], rimmed[(j + 1) % 7]]:
-					st.set_color(tone if p != c else tone * 1.3)
-					st.set_normal(Vector3.UP)
-					st.add_vertex(p)
-		var mesh: Mesh = kit.save([[st, _petal_mat()]], "petals_%d" % s)
-		b.call("_prop_body", holder, "Petals_%d" % s, mesh, Transform3D(Basis(), foot))
-
-
-func _petal_mat() -> Material:
-	if not _mats.has("petal"):
-		var m := StandardMaterial3D.new()
-		m.resource_name = "petal"
-		m.vertex_color_use_as_albedo = true
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.roughness = 0.7
-		_mats["petal"] = b.save_res(m, "petal_material")
-	return _mats["petal"]
+	bower.heaved_flags(holder, foot, float(t["r"]))
+	bower.crown(holder, foot, b.z["abbey"]["seat"])
 
 
 # --- planting -----------------------------------------------------------------------------------
@@ -621,6 +511,9 @@ func _plant_ground(holder: Node) -> void:
 				return 0.0
 			var road: float = b.field_at(b.road, x, y)
 			var patch := 0.5 + 0.5 * drift.get_noise_2d(x * 2.0, y * 2.0)
+			var trod := _worn(x, y)
+			if s < 0.5 and trod > 0.1 and trod < 0.7 and _paved(x, y) < 0.3:
+				return 0.3 + 0.5 * patch  # tufts break the edge of the worn way
 			if _paved(x, y) > 0.3:
 				return smoothstep(1.6, 0.0, absf(s)) * 0.35 + 0.05 * patch
 			if s > 1.5:

@@ -1,114 +1,114 @@
 {
-  "built_sha256": "fb9c46856e93b3d173b70132e800c51160e422f0da8009f97ecbbde2a7e2106a",
-  "layout_sha256": "a2d5934a558b207edd29f896b4c8498c04c3723bd39ff6f41d0b2c6024f1b834",
+  "built_sha256": "9ee86b2504411f40c584268fe650644205293b82509a18de0194ad66d5d6706e",
+  "layout_sha256": "3a60fb2d5c72f322026d387bd30d3341161fcc364acbfc94a9cbe1512cd46675",
   "shots": {
     "beacon_knoll": {
-      "camera": 570018,
-      "draw_calls": 154,
+      "camera": 570824,
+      "draw_calls": 153,
       "shadows": 115914,
-      "triangles": 685932
+      "triangles": 686738
     },
     "birch_grove": {
-      "camera": 876417,
-      "draw_calls": 234,
-      "shadows": 153725,
-      "triangles": 1030142
+      "camera": 876013,
+      "draw_calls": 232,
+      "shadows": 155395,
+      "triangles": 1031408
     },
     "booley_green_waypoint": {
-      "camera": 1013504,
+      "camera": 1011734,
       "draw_calls": 180,
       "shadows": 128993,
-      "triangles": 1142497
+      "triangles": 1140727
     },
     "col_hags_east": {
-      "camera": 729345,
-      "draw_calls": 166,
+      "camera": 724167,
+      "draw_calls": 165,
       "shadows": 119402,
-      "triangles": 848747
+      "triangles": 843569
     },
     "col_hags_west": {
-      "camera": 847596,
+      "camera": 849218,
       "draw_calls": 195,
-      "shadows": 126248,
-      "triangles": 973844
+      "shadows": 126568,
+      "triangles": 975786
     },
     "cutting_road": {
-      "camera": 917628,
+      "camera": 915634,
       "draw_calls": 130,
       "shadows": 53416,
-      "triangles": 971044
+      "triangles": 969050
     },
     "entrance": {
-      "camera": 976413,
+      "camera": 976795,
       "draw_calls": 173,
       "shadows": 89760,
-      "triangles": 1066173
+      "triangles": 1066555
     },
     "erratic_field": {
-      "camera": 879165,
+      "camera": 879737,
       "draw_calls": 257,
-      "shadows": 205781,
-      "triangles": 1084946
+      "shadows": 207451,
+      "triangles": 1087188
     },
     "exit": {
-      "camera": 320712,
+      "camera": 321154,
       "draw_calls": 162,
       "shadows": 105958,
-      "triangles": 426670
+      "triangles": 427112
     },
     "goat_path": {
-      "camera": 446131,
-      "draw_calls": 196,
-      "shadows": 118661,
-      "triangles": 564792
+      "camera": 445939,
+      "draw_calls": 198,
+      "shadows": 120331,
+      "triangles": 566270
     },
     "moraine_neck": {
-      "camera": 983896,
+      "camera": 984528,
       "draw_calls": 250,
-      "shadows": 180222,
-      "triangles": 1164118
+      "shadows": 180542,
+      "triangles": 1165070
     },
     "north_lip": {
-      "camera": 475636,
+      "camera": 473942,
       "draw_calls": 155,
       "shadows": 107066,
-      "triangles": 582702
+      "triangles": 581008
     },
     "road_foot": {
-      "camera": 978630,
+      "camera": 979744,
       "draw_calls": 179,
       "shadows": 78572,
-      "triangles": 1057202
+      "triangles": 1058316
     },
     "summit_shoulder": {
-      "camera": 310268,
-      "draw_calls": 136,
-      "shadows": 76313,
-      "triangles": 386581
+      "camera": 311408,
+      "draw_calls": 141,
+      "shadows": 77983,
+      "triangles": 389391
     },
     "toll_gate": {
-      "camera": 458024,
+      "camera": 454122,
       "draw_calls": 165,
       "shadows": 118356,
-      "triangles": 576380
+      "triangles": 572478
     },
     "turf_cutting": {
-      "camera": 1016639,
-      "draw_calls": 145,
+      "camera": 1014517,
+      "draw_calls": 144,
       "shadows": 50022,
-      "triangles": 1066661
+      "triangles": 1064539
     },
     "watch_hut": {
-      "camera": 566344,
+      "camera": 566334,
       "draw_calls": 164,
       "shadows": 132220,
-      "triangles": 698564
+      "triangles": 698554
     },
     "way_down": {
-      "camera": 559856,
-      "draw_calls": 153,
-      "shadows": 84936,
-      "triangles": 644792
+      "camera": 564416,
+      "draw_calls": 157,
+      "shadows": 87692,
+      "triangles": 652108
     }
   },
   "worst": "moraine_neck",

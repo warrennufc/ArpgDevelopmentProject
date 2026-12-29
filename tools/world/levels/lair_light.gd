@@ -19,6 +19,8 @@ func tune_environment(
 	env.adjustment_saturation = 1.04
 	sun.light_color = Color(0.86, 0.88, 0.9)
 	sun.light_energy = 1.0
+	# Under the wide sun of the strand, thin timbers threw a sieve of dots, not a shade.
+	sun.light_angular_distance = 0.4
 
 
 func build_fires(builder: Object, holder: Node) -> void:
@@ -116,7 +118,7 @@ func _vault_dusk(at: Vector3) -> void:
 	shaft.position = Vector3(at.x - 1.2, 13.0, at.z - 1.8)
 	shaft.basis = Basis.looking_at(Vector3(-0.12, -1.0, 0.16).normalized(), Vector3.FORWARD)
 	shaft.light_color = DUSK
-	shaft.light_energy = 3.6
+	shaft.light_energy = 2.4
 	shaft.spot_range = 17.0
 	shaft.spot_angle = 26.0
 	shaft.spot_attenuation = 0.6

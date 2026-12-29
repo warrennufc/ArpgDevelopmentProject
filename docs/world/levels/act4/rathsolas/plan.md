@@ -28,7 +28,7 @@ Re-laid on 2026-12-21 for M's linear-layout rule (no backtracking, no dead-end s
 | Side branches | none. One fork that rejoins: gate arm ~92 m, breach arm ~109 m (18% longer, limit about a third) |
 | Deepest ground off the route | 14 m (the far corners of the big clearings; limit 15) |
 | Packs | 22 packs, 108 mobs (incl. 6 neutral Lantern Moths): 3 elite, 2 rare, 4 ambusher. 23 mobs per 100 m (band 18-40), widest gap between packs 35 m (limit 45) |
-| Waypoint + save | market square, by the brazier (about 230 m along the route, near the middle) |
+| Waypoint + save | market square, by the brazier: Act 4's stone lantern pillar, the same one as in the Hospice (about 230 m along the route, near the middle) |
 | Exit | the crater's north-east lip, to the Hospice of the Last Lantern (`act4_hospice_last_lantern`) |
 
 One screen at the game camera shows about 32 x 31 m of ground. Streets are 6 to 9 m wide and the squares and yards are 16 to 36 m across, about one screen each. The chokepoints are where packs bunch up: the gate passage (3.2 m), the causeway (5 m), the breach rubble (6 m) and the Butter Slip (2.6 m).
@@ -63,6 +63,18 @@ Before this pass the fields were bare ground with a few props. They are now a fa
 - **The old road** thins out stone by stone at its edges and ends, instead of stopping like a mat.
 
 Nothing without a collider may stand on the walked floor: `test_rathsolas_approach.gd` measures each piece against the navmesh. It also holds the waypoint stone, which the navmesh used to run through.
+
+## Walls and awnings (Rathsolas and the Queen's Rath)
+
+The ring walls, the mural towers and the round gate towers are laid by one tool, `tools/world/levels/city_walls.gd`:
+
+- **One unbroken run.** A wall is mitred at every bend and has no end faces inside it. The old one was a row of 2 m boxes, whose dark sides showed as black joints all along the top.
+- **Whole**, it carries a flagged wall-walk, a kerb on the town side and a breast wall with stepped Irish merlons under pale coping slabs on the field side (references: Cahir, Kilmallock).
+- **Broken**, it goes down course by course (0.44 m, the course the stone shader draws), never more than two at a time. The squared stones of both faces still lie in their beds and the rubble core is sunk between them (references: the broken town walls of Fethard and Athenry). `broken_ends` in the layout says which end was thrown down.
+- **The camera rule still decides every height** (`cap_at`), so the new walls stand where the old ones did.
+- **Awnings** (`city_cloth.gd`) are sewn breadths that sag between their poles, with a tongued valance and scorched hems; some have a torn corner. They were flat boards.
+
+`test_city_walls.gd` holds the joints, the camera rule, the broken ends, the closed towers and the hang of the cloth. The Solasi quarter and the Hospice share these tools and take the new walls at their next rebuild; until then they keep the old ones.
 
 ## Camera rule
 
@@ -122,4 +134,4 @@ Crystals (`city_kit.gd` `crystal`, `star_glass.gdshader`) have six uneven faces 
 
 ## Performance
 
-City geometry is merged into one mesh per 20 m chunk (stone, fire, ember and glass materials), so a screen is a few draw calls and off-screen chunks are culled. Foliage is MultiMesh per chunk. Heaviest view measured: 0.95 M triangles (`tanners_lane`); most draw calls 433, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate is not yet measured on the minimum spec (issue #134); the omni lights, transparent flame quads and the mirror pass are the first things to check there.
+City geometry is merged into one mesh per 20 m chunk (stone, fire, ember and glass materials), so a screen is a few draw calls and off-screen chunks are culled. Foliage is MultiMesh per chunk. Heaviest view measured: 1.08 M triangles (`tanners_lane`; it was 0.95 M before the walls were laid stone by stone); most draw calls 439, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate is not yet measured on the minimum spec (issue #134); the omni lights, transparent flame quads and the mirror pass are the first things to check there.

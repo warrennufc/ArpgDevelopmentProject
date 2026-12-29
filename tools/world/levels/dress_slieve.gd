@@ -24,6 +24,8 @@ var _stands := PackedVector3Array()  # where the hero may stand: across, into th
 
 func build(builder: Object) -> void:
 	sk = SLIEVE.new(builder)
+	b = builder
+	_give_the_terrain_its_grain()
 	super.build(builder)
 
 
@@ -32,6 +34,36 @@ func build(builder: Object) -> void:
 
 func terrain_shader() -> Shader:
 	return load("res://assets/shaders/world/moor_ground.gdshader") as Shader
+
+
+func _give_the_terrain_its_grain() -> void:
+	## The ground was built and saved before this dresser knew its builder.
+	var chunk := b.zroot.get_node("Terrain").get_child(0) as MeshInstance3D
+	var m := chunk.mesh.surface_get_material(0) as ShaderMaterial
+	m.set_shader_parameter("grain", _grain())
+	b.call("save_res", m, "terrain_material")
+
+
+func _grain() -> Texture2D:
+	## The random numbers moor_ground.gdshader reads: r and g, where g is r shifted by the
+	## shader's GRAIN_STEP (37, 17), and b and a on their own.
+	if b.mats.has("moor_grain"):
+		return b.mats["moor_grain"]
+	const SIZE := 256
+	var r := RandomNumberGenerator.new()
+	r.seed = 256037017
+	var raw := PackedByteArray()
+	raw.resize(SIZE * SIZE * 4)
+	for i in range(SIZE * SIZE):
+		for channel in [0, 2, 3]:
+			raw[i * 4 + channel] = r.randi() & 255
+	for y in range(SIZE):
+		for x in range(SIZE):
+			var from := ((y + 17) % SIZE) * SIZE + (x + 37) % SIZE
+			raw[(y * SIZE + x) * 4 + 1] = raw[from * 4]
+	var image := Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RGBA8, raw)
+	b.mats["moor_grain"] = b.call("save_res", ImageTexture.create_from_image(image), "moor_grain")
+	return b.mats["moor_grain"]
 
 
 func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
@@ -212,6 +244,7 @@ func _hag_mesh(i: int, length: float, half: float) -> Dictionary:
 		m.resource_name = "moor_turf"
 		m.shader = terrain_shader()
 		m.set_shader_parameter("rock_amount", 0.0)
+		m.set_shader_parameter("grain", _grain())
 		b.mats["moor_turf"] = m
 	var name := "mesh_hag_%02d" % i
 	var mesh: ArrayMesh = b.call("_finish", made["face"], _wet_peat(), name)

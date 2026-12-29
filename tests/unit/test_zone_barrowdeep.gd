@@ -26,7 +26,7 @@ const WAY_SPOTS := 55
 
 
 func _load_zone() -> Node3D:
-	var scene: PackedScene = load(ZONE)
+	var scene: PackedScene = load_once(ZONE)
 	assert_not_null(scene, "zone scene should load")
 	var zone: Node3D = scene.instantiate()
 	tree.root.add_child(zone)
@@ -370,4 +370,31 @@ func test_no_path_runs_through_anything_solid() -> void:
 	await tree.physics_frame
 	var inside := ZoneRoute.ground_inside_solids(zone)
 	assert_true(inside.is_empty(), "\n".join(inside.slice(0, 8)))
+	zone.free()
+
+
+func test_the_floor_edge_stays_low_and_flags_lie_flat() -> void:
+	## The broken rock along the camera's side ends the floor; it must never stand
+	## in front of whoever walks beside it. Paving and rimstone are walked over.
+	var zone := _load_zone()
+	var map: RID = await _ready_nav(zone, zone.get_node("Markers/PlayerSpawn").global_position)
+	var way := ZoneWay.path(zone, map)
+	assert_true(way.size() > 2, "there is a way through")
+	var sight := ZoneSight.new(zone, ["Props/FloorLips"])
+	assert_true(sight.walls.size() >= 4, "the floors' edges are there")
+	for at in way:
+		assert_true(sight.blocker(at + Vector3.UP * 0.45) == null, "the edge hides him at %s" % at)
+	var looked := 0
+	for mi: MeshInstance3D in zone.get_node("Props").find_children(
+		"*", "MeshInstance3D", true, false
+	):
+		if not (String(mi.name).begins_with("Flags_") or mi.name == "GourLips"):
+			continue
+		var corners := mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+		for i in range(0, corners.size(), 97):
+			var v := corners[i]
+			looked += 1
+			var over := v.y - _ground_y(zone, v.x, -v.z)
+			assert_true(over < 0.22, "%s stands %.2f m proud at %s" % [mi.name, over, v])
+	assert_true(looked > 200, "found the paving and the rimstone, %d corners" % looked)
 	zone.free()

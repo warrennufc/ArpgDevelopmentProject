@@ -31,7 +31,7 @@ func test_the_hero_stands_out_all_along_the_way() -> void:
 func test_the_worn_line_lies_where_he_walks() -> void:
 	for id: String in SPOTS:
 		var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT % id))
-		var zone: Node3D = (load(SCENE % id) as PackedScene).instantiate()
+		var zone: Node3D = (load_once(SCENE % id) as PackedScene).instantiate()
 		var stations := await _stations(zone, STEP)
 		assert_true(stations.size() > 10, "%s: the way through was walked" % id)
 		for at in stations:
@@ -43,7 +43,7 @@ func test_the_worn_line_lies_where_he_walks() -> void:
 func test_no_wall_hides_the_hero_on_the_way_through_rathsolas() -> void:
 	## The town gate used to swallow him whole. It opens now (city_stone_gate.gdshader), so
 	## here it counts as a wall only where it stays, or while it has not opened yet.
-	var zone: Node3D = (load(SCENE % "rathsolas") as PackedScene).instantiate()
+	var zone: Node3D = (load_once(SCENE % "rathsolas") as PackedScene).instantiate()
 	var stations := await _stations(zone, 0.5)
 	var sight := ZoneSight.new(zone, ["City", "Props"])
 	var gate := zone.get_node("Props/LM_barbican/Mesh") as MeshInstance3D
