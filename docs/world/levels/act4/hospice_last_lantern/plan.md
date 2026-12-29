@@ -38,7 +38,7 @@ The act's town: pilgrims camped in the court of a ruined hospital inside the rat
 5. **The chapel and the infirmary.** Along the north side: the chapel gable with its great window still glazed, the star-reader (skill reset) at a table on its steps, and the 30 m infirmary with lit windows and a roof patched with sailcloth.
 6. **The burial garth and physic beds.** South of the court: grave slabs, two fresh mounds, a ringed cross, herb beds gone to weed.
 7. **The kitchen yard.** A cold bread oven and cauldron under a slate lean-to, set back from the way through with its low side to the north, so that its roof hides nobody who walks past; the unlit beacon pile, the camp's outer tents in the footings of an older ward.
-8. **The Dusk Gate** (3.4 m). A barricaded arch with two watch lanterns and cold star-glass light beyond.
+8. **The Dusk Gate** (3.4 m). The barricade is pulled aside: a stake horse each side of the way, a cart wheel and planks leaning on the gate. Two watch lanterns, and cold star-glass light beyond.
 
 ## People and camp
 
@@ -57,7 +57,7 @@ Rathsolas now ends in the star-glass crater inside the city, so "the broken gate
 
 ## Lighting and weather
 
-Last blue dusk with thin fog (climate `ruined_city`). Every lamp names its source: the Lantern (one large shadowed light at 5.4 m), the candles on its steps, the hall and chapel windows, the forge, two hearths, eleven lantern posts, two watch lanterns. At most six cast shadows. The court is drained, so only small pools lie before the posts and hearths, and they mirror them ([wet streets](../rathsolas/plan.md#wet-streets-all-four-act-4-zones)). The way through and the way to each keeper are worn pale, and the hero is measured every 10 m of them and before each open keeper ([hero_contrast.json](hero_contrast.json), issue #214). Outside the precinct nothing burns, so the court is the one warm place on screen. Cold light comes only from star-glass.
+Last blue dusk with thin fog (climate `ruined_city`). Every lamp names its source: the Lantern (one large shadowed light at 5.4 m), the candles on its steps, the hall and chapel windows, the forge, the lantern under the west pentice, two hearths, eleven lantern posts, two watch lanterns. At most six cast shadows. The court is drained, so only small pools lie before the posts and hearths, and they mirror them ([wet streets](../rathsolas/plan.md#wet-streets-all-four-act-4-zones)). The way through and the way to each keeper are worn pale, and the hero is measured every 10 m of them and before each open keeper ([hero_contrast.json](hero_contrast.json), issue #214). Outside the precinct nothing burns, so the court is the one warm place on screen. Cold light comes only from star-glass.
 
 ## Camera rule
 
@@ -65,4 +65,4 @@ The camera looks north-west, so the chapel, the infirmary, the gate drum and the
 
 ## Performance
 
-Off-screen chunks and lamps are culled, foliage is MultiMesh. Heaviest view measured: 0.91 M triangles (`lantern_court`); most draw calls 567, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #171).
+Off-screen chunks and lamps are culled, foliage is MultiMesh. Heaviest view measured: 0.91 M triangles (`lantern_court`); most draw calls 570, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #171).

@@ -31,6 +31,8 @@ const FIGHT_ROUND := 6.0
 const THORN_CUT := Vector2(9.5, 6.2)
 ## Past this many metres a line of feet leaves no mark.
 const WALKED_FAR := 5.0
+## How far a fallen beam's end may ride up on a stone, as a share of its old random rise.
+const PROPPED := 0.45
 const GRIT := Color(0.44, 0.39, 0.33)
 
 var fires: RefCounted
@@ -554,17 +556,33 @@ func _scatter_rubble() -> void:
 					col = RENDERS[rng.randi() % RENDERS.size()]
 				KIT.rubble(st, c + o, Vector3(size, size * 0.6, size * 0.8), col, rng)
 			if s > 0.4 and rng.randf() < 0.12:
-				var a := c + Vector3(rng.randf_range(-1, 1), 0.15, rng.randf_range(-1, 1))
+				var a := here + Vector2(rng.randf_range(-1, 1), -rng.randf_range(-1, 1))
 				var yaw := rng.randf() * TAU
-				var e := (
-					a
-					+ (
-						Vector3(cos(yaw), rng.randf_range(0.0, 0.8), sin(yaw))
-						* rng.randf_range(1.5, 3.5)
-					)
-				)
-				KIT.beam(st, a, e, 0.2, CHAR)
+				var lift := rng.randf_range(0.0, 0.8) * PROPPED
+				_fallen_beam(st, a, Vector2(cos(yaw), -sin(yaw)) * rng.randf_range(1.5, 3.5), lift)
 		y += step
+
+
+## A charred beam lying where it fell: both ends on the ground, or one of them on a stone.
+## It lies off the street, or it is a dark bar under the hero's feet.
+func _fallen_beam(st: SurfaceTool, from: Vector2, along: Vector2, lift: float) -> void:
+	var lies := along
+	if b.field_at(b.sd_walk, from.x + lies.x, from.y + lies.y) < 0.3:
+		lies = -along
+	for t in [0.0, 0.5, 1.0]:
+		var p: Vector2 = from + lies * t
+		if b.field_at(b.sd_walk, p.x, p.y) < 0.3 or b.field_at(b.sd_pool, p.x, p.y) < 0.6:
+			return
+	var to := from + lies
+	var foot := w3(from.x, from.y, ground(from.x, from.y) + 0.07)
+	var tip := w3(to.x, to.y, ground(to.x, to.y) + 0.07 + lift)
+	KIT.beam(st, foot, tip, 0.2, CHAR)
+	if lift > 0.12:
+		var own := RandomNumberGenerator.new()
+		own.seed = hash(Vector2i(from * 10.0))
+		var under := foot.lerp(tip, 0.86)
+		under.y = ground(under.x, -under.z) + lift * 0.35
+		KIT.rubble(st, under, Vector3(0.34, lift * 0.55, 0.3), STONE_DARK, own)
 
 
 ## Ground the layout keeps free of fallen stone and litter (`city.swept`): on a narrow

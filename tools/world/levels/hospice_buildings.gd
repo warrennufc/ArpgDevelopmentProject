@@ -571,18 +571,20 @@ func _lm_dusk_gate() -> void:
 					ASHLAR if dz > 1 else STONE
 				)
 	KIT.box(st, Transform3D(), Vector3(0, 5.75, z), Vector3(3.8, 0.9, 2.6), STONE)
-	# The barricade, pulled aside: pales, a cart wheel, planks.
+	# The barricade, pulled aside: a stake horse each side of the way, and what else the
+	# watch had to hand leaning on the gate.
+	_stake_horse(Vector2(-3.0, -0.9), Vector2(-5.2, 0.5))
+	_stake_horse(Vector2(2.4, 0.3), Vector2(4.6, -1.1))
+	for k in range(3):
+		var x := 2.45 + k * 0.42
+		KIT.beam(st, gp(x, 1.7), gp(x + 0.12, 2.28, 2.3 - k * 0.35), 0.14, TIMBER)
 	for s in [-1.0, 1.0]:
-		for k in range(6):
-			var o := gp(s * (1.95 + k * 0.42), 1.0 - k * 0.28)
-			KIT.beam(st, o, o + Vector3(s * -0.1, rng.randf_range(1.2, 1.7), 0.75), 0.13, TIMBER)
-		KIT.beam(st, gp(s * 1.9, 0.75, 0.75), gp(s * 4.2, -0.6, 0.7), 0.13, TIMBER)
 		# The watch lantern's post: its lamp is in the layout's lights.
 		var px := -4.4 if s < 0 else 3.4
 		KIT.beam(st, gp(px - s * 0.35, -2.4), gp(px - s * 0.35, -2.4, 2.85), 0.13, TIMBER)
 		KIT.beam(st, gp(px - s * 0.4, -2.4, 2.75), gp(px + 0.1, -2.4, 2.78), 0.09, TIMBER)
 		_lantern(gp(px, -2.4, 2.76))
-	var wheel := Transform3D(Basis(Vector3.RIGHT, 1.25), gp(-3.2, -0.6, 0.6))
+	var wheel := Transform3D(Basis(Vector3.RIGHT, 1.25), gp(-2.75, 2.1, 0.62))
 	for k in range(12):
 		var a0 := TAU * k / 12.0
 		var a1 := TAU * (k + 1) / 12.0
@@ -601,6 +603,23 @@ func _lm_dusk_gate() -> void:
 				0.05,
 				TIMBER
 			)
+
+
+## Crossed, sharpened stakes through a beam: they stand on their own feet, so the horse can
+## be dragged across the way. `from` and `to` are the beam's ends in local metres.
+func _stake_horse(from: Vector2, to: Vector2) -> void:
+	const BEAM_UP := 0.72
+	var along := (to - from).normalized()
+	var across := along.orthogonal()
+	KIT.beam(st, gp(from.x, from.y, BEAM_UP), gp(to.x, to.y, BEAM_UP), 0.17, TIMBER)
+	for k in range(6):
+		var mid := from.lerp(to, 0.08 + k * 0.168)
+		var side := across * (0.62 if k % 2 == 0 else -0.62)
+		var foot := gp(mid.x + side.x, mid.y + side.y, -0.05)
+		var through := gp(mid.x, mid.y, BEAM_UP) - foot
+		var tip := foot + through * rng.randf_range(1.75, 2.1)
+		KIT.beam(st, foot, tip, 0.11, TIMBER)
+		KIT.beam(st, tip, tip + through.normalized() * 0.14, 0.05, STRAW)
 
 
 func _lm_old_ward() -> void:

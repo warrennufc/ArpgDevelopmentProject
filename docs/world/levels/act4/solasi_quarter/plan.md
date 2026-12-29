@@ -38,7 +38,7 @@ The alchemists' streets behind the Hospice, where "the truth of the fall" is kep
 4. **Kiln Lane and the leat bridge.** Rats from the doorways, then a 3.4 m bridge over the walled stream.
 5. **Still yard** (28 x 22 m). Six copper stills split the yard into three lanes. The open still-house burns along its north side and a broken wheel stands in the leat.
 6. **Retort Row to the armillary court** (waypoint). A bronze armillary with star-glass grown in its heart: the first cold light.
-7. **The fork.** Mercury Lane is tight and full of rats, past a wall of clay retorts. Chandlers' Stair is wider, burning, with hounds. Same length, same end.
+7. **The fork.** Mercury Lane is tight and full of rats, past a wall of clay retorts. Chandlers' Stair is wider, with two shops and the lane between them on fire behind the first fight, and hounds. Same length, same end.
 8. **The lens court** (28 x 23 m, elite). The Binding Lens, eight metres of cracked glass in a bronze yoke. Lines in the floor run to it from the whole court.
 9. **Scholars' Walk and bridge.** Back over the leat, a bean sí on the far side.
 10. **College garth** (28 x 24 m, elite). The library still smoulders behind five tall windows; books and charts were heaped up and burned in the open.
@@ -73,10 +73,12 @@ The binding of the star by the Queen and the Solasi is confirmed story. The lens
 
 Deeper dusk than Rathsolas, colder and bluer (climate `ruined_city`). Two families of light, each from a source on screen: **red fire** (furnace, still hearths, library, house and street fires) and **cold star-light** (the lens, the armillary, the star tower, the arch, and the street lamps that still hold a spark). The route runs from red to cold, and star-glass grows thicker toward the north. A few more street lamps hold a spark where the hero was lost between two fights ([hero_contrast.json](hero_contrast.json)). Mist lies on the leat, which runs with a current. Rain stands before each light and mirrors it, the lens and the armillary included ([wet streets](../rathsolas/plan.md#wet-streets-all-four-act-4-zones)). At most eight lamps cast shadows.
 
+**Fires burn behind the fights.** A fire down the screen from a pack hangs its flames, halo and lit smoke in front of the mobs: at the Chandlers' Stair they stood orange on orange. The big one now burns up the screen from them, so they stand dark on lit stone. `city_fire.gd` holds down every halo and the lit smoke over all packs and over both arms of the fork (`city.walked` has a line for each), and `test_act4_hero_not_in_the_haze.gd` checks it. A lamp entry of `2` holds a spark but leaves the setts before it dry, where its image would lie in a fight like a hole.
+
 ## Camera rule
 
 The camera looks north-west, so the furnace, still-house, lens, college and stair stand north or west of their fights, and the south and east sides are ruins capped by height. Two tests hold this: no building hides more than 15% of a pack's ground, and the walking hero is never hidden for more than 3 m.
 
 ## Performance
 
-Houses are merged per 20 m chunk, and so are the yards' goods, on render layer 2: the sun draws their shadows and the lamps leave them out (`shadow_caster_mask`), or every shadow lamp would draw them again. Heaviest view measured: 1.02 M triangles (`armillary_court`); most draw calls 436, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #181).
+Houses are merged per 20 m chunk, and so are the yards' goods, on render layer 2: the sun draws their shadows and the lamps leave them out (`shadow_caster_mask`), or every shadow lamp would draw them again. Heaviest view measured: 1.04 M triangles (`armillary_court`); most draw calls 466, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #181).

@@ -1,120 +1,120 @@
 {
-  "built_sha256": "9e146c32a93ec1802e6bc00855afc8b1e47e58c46df506687ca4fbe8b90ff41f",
-  "layout_sha256": "09612cee4083da2e1aed7ab92f82403e17264136150419a92937cf02ed889aef",
+  "built_sha256": "f3aa9e4b1fa66ca202e9cb88af103dc4129368952456546800ed3ebc56cb7a09",
+  "layout_sha256": "62b052d95ecda0810d6a1ef10870aa7e037d06f7192da9708d1c194a88e9135e",
   "shots": {
     "armillary_court": {
-      "camera": 155627,
-      "draw_calls": 436,
-      "shadows": 864912,
-      "triangles": 1020539
+      "camera": 170829,
+      "draw_calls": 451,
+      "shadows": 872353,
+      "triangles": 1043182
     },
     "bindery_lane": {
-      "camera": 181864,
-      "draw_calls": 419,
-      "shadows": 710372,
-      "triangles": 892236
+      "camera": 180172,
+      "draw_calls": 414,
+      "shadows": 715187,
+      "triangles": 895359
     },
     "chandlers_stair": {
-      "camera": 145596,
-      "draw_calls": 425,
-      "shadows": 796870,
-      "triangles": 942466
+      "camera": 161042,
+      "draw_calls": 437,
+      "shadows": 854084,
+      "triangles": 1015126
     },
     "college_garth": {
-      "camera": 146457,
-      "draw_calls": 275,
-      "shadows": 452385,
-      "triangles": 598842
+      "camera": 141889,
+      "draw_calls": 266,
+      "shadows": 455351,
+      "triangles": 597240
     },
     "entrance": {
-      "camera": 165207,
-      "draw_calls": 150,
-      "shadows": 262738,
-      "triangles": 427945
+      "camera": 176981,
+      "draw_calls": 165,
+      "shadows": 285874,
+      "triangles": 462855
     },
     "glassblowers_yard": {
-      "camera": 152154,
-      "draw_calls": 263,
-      "shadows": 541087,
-      "triangles": 693241
+      "camera": 162434,
+      "draw_calls": 270,
+      "shadows": 555382,
+      "triangles": 717816
     },
     "kiln_lane": {
-      "camera": 142931,
-      "draw_calls": 261,
-      "shadows": 553072,
-      "triangles": 696003
+      "camera": 136408,
+      "draw_calls": 263,
+      "shadows": 534623,
+      "triangles": 671031
     },
     "lamp_row": {
-      "camera": 202670,
-      "draw_calls": 220,
-      "shadows": 436919,
-      "triangles": 639589
+      "camera": 202291,
+      "draw_calls": 229,
+      "shadows": 450415,
+      "triangles": 652706
     },
     "leat_bridge": {
-      "camera": 124918,
-      "draw_calls": 249,
-      "shadows": 472924,
-      "triangles": 597842
+      "camera": 123313,
+      "draw_calls": 251,
+      "shadows": 449802,
+      "triangles": 573115
     },
     "lens_court": {
-      "camera": 169306,
-      "draw_calls": 398,
-      "shadows": 731438,
-      "triangles": 900744
+      "camera": 172784,
+      "draw_calls": 461,
+      "shadows": 869954,
+      "triangles": 1042738
     },
     "mercury_lane": {
-      "camera": 138546,
-      "draw_calls": 430,
-      "shadows": 754918,
-      "triangles": 893464
+      "camera": 148275,
+      "draw_calls": 466,
+      "shadows": 822514,
+      "triangles": 970789
     },
     "physic_close": {
-      "camera": 189103,
+      "camera": 190614,
       "draw_calls": 351,
-      "shadows": 599914,
-      "triangles": 789017
+      "shadows": 619043,
+      "triangles": 809657
     },
     "quadrant_lane": {
-      "camera": 204301,
-      "draw_calls": 321,
-      "shadows": 565440,
-      "triangles": 769741
+      "camera": 216042,
+      "draw_calls": 328,
+      "shadows": 595579,
+      "triangles": 811621
     },
     "queens_stair": {
-      "camera": 171502,
-      "draw_calls": 241,
-      "shadows": 426531,
-      "triangles": 598033
+      "camera": 180809,
+      "draw_calls": 238,
+      "shadows": 462088,
+      "triangles": 642897
     },
     "retort_row": {
-      "camera": 146933,
-      "draw_calls": 336,
-      "shadows": 666944,
-      "triangles": 813877
+      "camera": 158923,
+      "draw_calls": 338,
+      "shadows": 653859,
+      "triangles": 812782
     },
     "scholars_bridge": {
-      "camera": 139930,
-      "draw_calls": 432,
-      "shadows": 799029,
-      "triangles": 938959
+      "camera": 146883,
+      "draw_calls": 438,
+      "shadows": 792457,
+      "triangles": 939340
     },
     "scholars_walk": {
-      "camera": 144946,
-      "draw_calls": 360,
-      "shadows": 644301,
-      "triangles": 789247
+      "camera": 146946,
+      "draw_calls": 417,
+      "shadows": 782283,
+      "triangles": 929229
     },
     "star_yard": {
-      "camera": 170775,
-      "draw_calls": 315,
-      "shadows": 623368,
-      "triangles": 794143
+      "camera": 177079,
+      "draw_calls": 319,
+      "shadows": 642225,
+      "triangles": 819304
     },
     "still_yard": {
-      "camera": 145655,
-      "draw_calls": 313,
-      "shadows": 684176,
-      "triangles": 829831
+      "camera": 146963,
+      "draw_calls": 325,
+      "shadows": 643823,
+      "triangles": 790786
     }
   },
   "worst": "armillary_court",

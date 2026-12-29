@@ -30,7 +30,7 @@ const LEAT_HALF := 2.75
 ## (each shadow lamp would draw every one of them again).
 const SMALL_GOODS_LAYER := 2
 
-## Street lamps moved to the edge of the walkable ground: [Vector2, lit].
+## Street lamps moved to the edge of the walkable ground: [Vector2, lit, mirrored in rain].
 var lamp_posts := []
 var yards: RefCounted
 var _pane_fronts := []
@@ -50,7 +50,7 @@ func _prepare(builder: Object) -> void:
 		for x in range(b.bx0, b.bx1 + 1):
 			paved[b.idx(x, y)] *= 1.0 - 0.8 * _in_ellipse(Vector2(x, y), close_c, close_r)
 	for p in b.z["solasi"]["lamps"]:
-		lamp_posts.append([_to_kerb(Vector2(p[0], p[1])), int(p[2]) == 1])
+		lamp_posts.append([_to_kerb(Vector2(p[0], p[1])), int(p[2]) > 0, int(p[2]) == 1])
 
 
 ## A lamp stands just off the walkable ground, so nobody walks through it.
@@ -67,7 +67,7 @@ func _to_kerb(p: Vector2) -> Vector2:
 func _light_hollows() -> Array:
 	var out := super()
 	for p in lamp_posts:
-		if p[1]:
+		if p[2]:
 			out.append([p[0] + MIRRORED_AT * GLOBE_H, 2.0])
 	return out
 
