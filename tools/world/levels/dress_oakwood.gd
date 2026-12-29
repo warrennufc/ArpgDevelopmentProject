@@ -79,6 +79,15 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 		mud = maxf(mud, t * 1.2)
 		litter *= 1.0 - t
 		wet = maxf(wet, t)
+	# Ground a big beast has paced to mire ("churned", [x, y, radius, how much]).
+	for c in builder.z.get("churned", []):
+		var ragged: float = 1.0 + 0.35 * builder.noise2.get_noise_2d(x * 2.1, y * 2.1)
+		var far := Vector2(c[0], c[1]).distance_to(Vector2(x, y)) * ragged
+		var t: float = smoothstep(c[2], c[2] * 0.35, far) * float(c[3])
+		mud = maxf(mud, t * 1.2)
+		litter *= 1.0 - t
+		moss *= 1.0 - t
+		wet = maxf(wet, t * 0.9)
 	return Color(litter, moss, mud, clampf(wet, 0.0, 1.0))
 
 
@@ -100,6 +109,9 @@ func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
 				Vector2(x, y) + Vector2(drift.get_noise_2d(x * 9.0, y * 9.0), 0.0) * 2.0
 			)
 			shade *= lerpf(0.25, 1.0, smoothstep(2.4, 5.0, far))
+	for c in builder.z.get("churned", []):
+		var far := Vector2(c[0], c[1]).distance_to(Vector2(x, y))
+		shade *= 1.0 - 0.3 * float(c[3]) * smoothstep(c[2], c[2] * 0.35, far)
 	# Below 0 the same number says how deep in the misty wood this is.
 	return Vector2(bog if bog > 0.0 else -_deep_in(s), shade)
 
