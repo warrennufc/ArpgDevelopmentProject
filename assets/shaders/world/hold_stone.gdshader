@@ -1,8 +1,8 @@
 shader_type spatial;
 // Emberfall hold stone (World & Levels, Act 2): the granite, slate and timber
 // of Dunkeel. The level generator bakes each face's colour into the vertex
-// colour; vertex alpha picks the pattern: 1 coursed granite rubble, 0.4 stone
-// slates, 0.25 living rock, 0.15 ice, 0.1 plain and swept of snow, 0 plain (timber, iron, cloth). Patterns are laid in
+// colour; vertex alpha picks the pattern: 1 coursed granite rubble, 0.47 straw
+// thatch, 0.4 stone slates, 0.25 living rock, 0.15 ice, 0.1 plain and swept of snow, 0 plain (timber, iron, cloth). Patterns are laid in
 // metres on each face's own plane. Snow lies on whatever looks up. A lofted rock
 // face gives UV.x = 2 + how much its rounded shape looks up, so snow follows the
 // rock and not its triangles. Original work.
@@ -16,9 +16,13 @@ uniform float snow : hint_range(0.0, 1.0) = 1.0;
 
 varying vec3 v_world;
 varying vec3 v_normal_w;
+varying vec3 v_own;
+varying vec3 v_own_n;
 
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_own = VERTEX;
+	v_own_n = NORMAL;
 	v_normal_w = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
@@ -56,6 +60,19 @@ void fragment() {
 		col *= 0.74 + 0.38 * noise(vec2(p.x * 2.6, p.y * 0.2));
 		// Rime caught on the upper edge of proud stones.
 		hold = smoothstep(0.55, 0.95, s.w) * smoothstep(0.5, 0.8, s.y) * 0.5;
+	} else if (pattern > 0.44) {
+		// Straw combed down the slope, laid coat over coat. Laid on the house's own axes:
+		// a roof that sags has no two faces alike, and each would start its own pattern.
+		p = vec2(abs(v_own_n.x) > 0.6 ? v_own.z : v_own.x, v_own.y * 1.5);
+		float comb = noise(vec2(p.x * 19.0 + 2.0 * noise(p * 1.3), p.y * 2.6)) * 0.6 + noise(vec2(p.x * 7.0 + 5.0, p.y * 1.1)) * 0.4;
+		float coat = p.y + (noise(vec2(p.x * 1.1, 3.0)) - 0.5) * 0.3 + (comb - 0.5) * 0.14;
+		float lap = fract(coat / 0.85);
+		col = base * mix(0.6, 1.35, comb) * (0.75 + 0.5 * broad) * (0.84 + 0.2 * smoothstep(0.0, 0.5, lap));
+		// Old straw goes grey, and black where it never dries.
+		col = mix(col, vec3(dot(col, vec3(0.4))) * vec3(1.0, 0.98, 0.94), 0.45);
+		col *= 1.0 - 0.45 * smoothstep(0.55, 0.8, fbm(p * 0.9 + 21.0));
+		rough = 0.95;
+		slope += vec2((comb - 0.5) * 0.7, (lap - 0.5) * 0.12);
 	} else if (pattern > 0.32) {
 		// Split by hand: courses waver and no two slates are one width.
 		p.y += (noise(p * vec2(1.1, 0.5)) - 0.5) * 0.12;

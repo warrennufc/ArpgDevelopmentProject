@@ -7,12 +7,18 @@ extends "res://tools/world/levels/dunkeel_piece.gd"
 
 ## Metres of cliff per mesh, so the camera only draws the stretch it sees.
 const REACH := 26.0
-const STEP_U := 0.6
+## The modelled blocks (dunkeel_crag.gd) stand before a plain dark sheet, this far
+## behind them, so no gap between two blocks shows the void.
+const BEHIND := 1.9
+const STEP_U := 1.2
 const STEP_H := 0.45
 ## Sizes of the stones along the ledge's lip.
 const LIP_BIG := 0.8
 const LIP_SMALL := 0.4
 
+const CRAG := preload("res://tools/world/levels/dunkeel_crag.gd")
+
+var crag: Object
 var cliff: Array[Vector2] = []
 var lip: Array[Vector2] = []
 var far_lip: Array[Vector2] = []
@@ -21,6 +27,7 @@ var _joint := FastNoiseLite.new()
 
 func _init(dresser: Object) -> void:
 	super(dresser)
+	crag = CRAG.new(dresser)
 	_joint.seed = int(b.z["seed"]) + 31
 	_joint.frequency = 0.1
 	var data: Dictionary = b.z["dunkeel"]
@@ -103,9 +110,8 @@ func _loft(
 				continue
 			var c := i + 2
 			var v := [pts[j][c], pts[j][c + 1], pts[j + 1][c + 1], pts[j + 1][c]]
-			var tone := ROCK * Color(1, 1, 1, 1)
-			var k := 0.9 + 0.2 * _joint.get_noise_2d(u * 1.4, j * 0.8 + 70.0)
-			tone = Color(tone.r * k, tone.g * k, tone.b * k, tone.a)
+			# Only the brow is ever seen, the gorge's first three rows: all snow.
+			var tone := Color.WHITE if down and j < 3 else Color(0.02, 0.02, 0.024, 0.0)
 			# Rows run up the cliff but down the gorge, so its faces wind the other way.
 			var winding := [[0, 1, 2], [0, 2, 3]] if down else [[0, 2, 1], [0, 3, 2]]
 			for q in winding:
@@ -121,16 +127,11 @@ func _loft(
 					var smooth := du.cross(dh).normalized()
 					if smooth.dot(face) < 0.0:
 						smooth = -smooth
-					# How much the rounded shape looks up, for the snow: read over a
-					# wider span than one face, or it is cut along the triangles.
-					var wu: Vector3 = pts[jj][ii + 2] - pts[jj][ii - 2]
-					var wh: Vector3 = pts[mini(jj + 2, rows - 1)][ii] - pts[maxi(jj - 2, 0)][ii]
-					st.set_uv(Vector2(2.0 + absf(wu.cross(wh).normalized().y), 0.0))
 					st.set_normal(smooth.lerp(face, 0.45).normalized())
 					st.set_color(tone)
 					st.add_vertex(v[n])
 	var mesh := st.commit()
-	mesh.surface_set_material(0, d.call("stone_mat"))
+	mesh.surface_set_material(0, d.call("crag_mat"))
 	b.save_res(mesh, "mesh_%s" % id.to_lower())
 	b.call("_prop_body", holder, id, mesh, Transform3D.IDENTITY)
 
@@ -147,51 +148,129 @@ func build(holder: Node) -> void:
 			u,
 			to,
 			34,
-			_cliff_at,
+			_cliff_behind,
 			func(x: float, j: int) -> bool: return absf(x - door.x) < 2.4 and j * STEP_H < 3.9
 		)
-		_loft(holder, "GorgeWall_%02d" % part, u, to, 27, _gorge_at, Callable(), true)
+		_loft(holder, "GorgeWall_%02d" % part, u, to, 28, _gorge_at, Callable(), true)
 		u = to
 		part += 1
+	crag.face(
+		holder,
+		"Crag",
+		Vector2(-34.0, 126.0),
+		Vector2(0.0, 15.0),
+		REACH,
+		_cliff_out,
+		_cliff_place,
+		Rect2(door.x - 1.9, -1.0, 3.8, 5.0)
+	)
+	var lips: Array = crag.face(
+		holder,
+		"GorgeCrag",
+		Vector2(-34.0, 126.0),
+		Vector2(-11.6, -0.3),
+		REACH,
+		_gorge_out,
+		_gorge_place
+	)
+	_hang_ice(holder, lips)
 	_river(holder)
 	_boulders(holder)
 	_brink(holder)
 	_dwellings(holder)
 
 
-func _cliff_at(u: float, j: int) -> Vector3:
-	var h := j * STEP_H
+## How far the cliff stands out, h metres up from its foot.
+func _cliff_out(u: float, h: float) -> float:
 	var foot := along(cliff, u)
 	var v := foot - 0.6 - 0.13 * h + _relief(u, h, 3)
 	# Nothing leans over the lane at head height.
 	v = minf(v, foot + 0.5 + maxf(0.0, h - 5.0) * 0.1)
 	var door: Vector2 = d.to_ledge_of("adit")
-	v = lerpf(v, foot - 0.4 - 0.05 * h, 1.0 - smoothstep(3.0, 5.0, absf(u - door.x)))
+	return lerpf(v, foot - 0.4 - 0.05 * h, 1.0 - smoothstep(3.0, 5.0, absf(u - door.x)))
+
+
+func _cliff_place(u: float, v: float, h: float) -> Vector3:
 	var p: Vector2 = d.from_ledge(u, v)
-	var g: float = d.ledge_height(u)
-	return w3(p.x, p.y, g - 0.7 + h)
+	return w3(p.x, p.y, float(d.ledge_height(u)) - 0.7 + h)
 
 
+func _cliff_at(u: float, j: int) -> Vector3:
+	return _cliff_place(u, _cliff_out(u, j * STEP_H), j * STEP_H)
+
+
+func _cliff_behind(u: float, j: int) -> Vector3:
+	return _cliff_place(u, _cliff_out(u, j * STEP_H) - BEHIND, j * STEP_H)
+
+
+## How far the gorge's wall stands out, h metres up from the town's ledge (so h is
+## negative all the way down).
+func _gorge_out(u: float, h: float) -> float:
+	var broken := maxf(_relief(u, 8.0 + h, 17), -0.5) * smoothstep(0.0, 1.5, -h)
+	return along(lip, u) + 1.0 - 0.16 * h + broken
+
+
+func _gorge_place(u: float, v: float, h: float) -> Vector3:
+	var p: Vector2 = d.from_ledge(u, v)
+	return w3(p.x, p.y, float(d.ledge_height(u)) + h)
+
+
+## The snowed brow (four rows), then the sheet behind the blocks.
 func _gorge_at(u: float, j: int) -> Vector3:
 	var edge := along(lip, u)
-	var top: float = d.ledge_height(u)
 	# Under the bridge's town end the rim keeps below the planks.
 	var under := 1.1 * smoothstep(2.6, 2.0, absf(u - d.to_ledge_of("gatehouse").x))
 	if j == 0:
-		var q: Vector2 = d.from_ledge(u, edge - 1.5)
-		return w3(q.x, q.y, float(b.h_at(q.x, q.y)) + 0.04 - under)
-	var h := top + 0.12 - (j - 1) * STEP_H
-	var down := top - h
-	var v := (
-		edge
-		+ 1.0
-		+ 0.16 * down
-		+ maxf(_relief(u, 8.0 - down, 17), -0.5) * smoothstep(0.0, 1.5, down)
-	)
-	var p: Vector2 = d.from_ledge(u, v)
+		var q: Vector2 = d.from_ledge(u, edge - 2.4)
+		# It starts under the ground's own snow and comes up through it.
+		return w3(q.x, q.y, float(b.h_at(q.x, q.y)) - 0.1 - under)
+	j -= 1
+	if j == 0:
+		# The ground breaks off in steps hereabouts: the drift lies over the highest.
+		var h := -1.0
+		for back in [2.2, 1.7, 1.2, 0.7]:
+			var q: Vector2 = d.from_ledge(u, edge - back)
+			h = maxf(h, float(b.h_at(q.x, q.y)) - float(d.ledge_height(u)))
+		return _gorge_place(u, edge - 0.95, minf(h, 0.9) + 0.14 - under)
 	if j == 1:
-		h = top + 0.34 + _joint.get_noise_2d(u * 3.0, 5.0) * 0.3 - under
-	return w3(p.x, p.y, h)
+		var h := 0.1 + _joint.get_noise_2d(u * 3.0, 5.0) * 0.16 - under
+		return _gorge_place(u, edge + 0.55, h)
+	if j == 2:
+		# The drift rounds over the edge onto the first blocks.
+		return _gorge_place(u, edge + 1.0, -0.34 - under)
+	var down := (j - 1) * STEP_H - 0.12
+	return _gorge_place(u, _gorge_out(u, -down) - BEHIND * smoothstep(0.0, 1.0, down), -down)
+
+
+## Water that ran over a ledge and froze as it fell: a few curtains, not a fringe on
+## every one.
+func _hang_ice(holder: Node, lips: Array) -> void:
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_uv(Vector2.ZERO)
+	rng.seed = 91
+	for q: Array in lips:
+		var a: Vector3 = q[0]
+		var e: Vector3 = q[1]
+		var wet := _joint.get_noise_2d(a.x * 0.9 + 400.0, a.z * 0.9)
+		if wet < 0.27:
+			continue
+		var out := Vector3(0.7071, 0, 0.7071)
+		for k in range(int(a.distance_to(e) * 3.0)):
+			var t := rng.randf_range(0.08, 0.92)
+			var tall := rng.randf_range(0.4, 1.0) * (0.6 + 2.6 * sin(PI * t))
+			ice_rope(
+				a.lerp(e, t) + out * rng.randf_range(-0.12, 0.03) + Vector3(0, 0.03, 0),
+				0.05 + tall * 0.045,
+				tall,
+				vary(ICE)
+			)
+	xf = Transform3D.IDENTITY
+	lit = false
+	var node := finish(holder, "GorgeIce")
+	(node.get_node("Mesh") as MeshInstance3D).cast_shadow = (
+		GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	)
 
 
 func _river(holder: Node) -> void:
@@ -223,8 +302,9 @@ func _river(holder: Node) -> void:
 
 
 func _boulders(holder: Node) -> void:
-	st = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	crag.st = SurfaceTool.new()
+	crag.st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	crag.rng.seed = 177
 	rng.seed = 77
 	for k in range(150):
 		var u := rng.randf_range(-30.0, 120.0)
@@ -234,17 +314,16 @@ func _boulders(holder: Node) -> void:
 		var v := lerpf(along(lip, u) + 2.0, along(far_lip, u) - 1.0, t)
 		var p: Vector2 = d.from_ledge(u, v)
 		var s := rng.randf_range(0.5, 1.7)
-		boulder(w3(p.x, p.y, 0.2), Vector3(s * 1.3, s * 0.9, s * 1.1), vary(ROCK))
-	xf = Transform3D.IDENTITY
-	lit = false
-	finish(holder, "Boulders")
+		crag.fallen(w3(p.x, p.y, 0.2), Vector3(s * 1.25, s * 0.95, s * 1.05))
+	crag.call("_commit", holder, "Boulders")
 
 
 ## Rock along the far bank's edge and at the cliff's foot, so nothing ends in a
 ## ruled line.
 func _brink(holder: Node) -> void:
-	st = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	crag.st = SurfaceTool.new()
+	crag.st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	crag.rng.seed = 178
 	rng.seed = 78
 	var spots := []
 	var u := -34.0
@@ -280,18 +359,23 @@ func _brink(holder: Node) -> void:
 		if float(q[2]) in [LIP_BIG, LIP_SMALL]:
 			# On the snow of the brow, which climbs from the ledge to the rim
 			# (_gorge_at), and clear of it: a slope through a stone cuts it in shards.
-			var t := (float(q[1]) - along(lip, q[0]) + 1.5) / 2.5
+			var t := (float(q[1]) - along(lip, q[0]) + 1.5) / 2.05
 			var inner: Vector2 = d.from_ledge(q[0], along(lip, q[0]) - 1.5)
-			var brow := lerpf(b.h_at(inner.x, inner.y), d.ledge_height(q[0]) + 0.34, t)
+			var brow := lerpf(b.h_at(inner.x, inner.y), d.ledge_height(q[0]) + 0.1, t)
 			h = maxf(h, brow) + 0.3 * s + 0.06
-		boulder(
-			w3(p.x, p.y, h + 0.05),
-			Vector3(s * 1.3, s * 0.85, s * 1.1),
-			vary(ROCK * Color(1.15, 1.15, 1.15, 1))
+		else:
+			# Sunk to where it is widest, or its undercut shows and it seems to float.
+			h -= 0.3 * s
+		crag.fallen(w3(p.x, p.y, h - 0.02), Vector3(s * 1.2, s * 0.85, s * 1.0))
+	# A fall lies on the iron door's portal, so it sits in the cliff and not against it.
+	var door: Vector2 = d.to_ledge_of("adit")
+	for k in range(17):
+		var p: Vector2 = d.from_ledge(
+			door.x + rng.randf_range(-3.0, 3.0), door.y + rng.randf_range(-2.9, -0.1)
 		)
-	xf = Transform3D.IDENTITY
-	lit = false
-	finish(holder, "BrinkRocks")
+		var s := rng.randf_range(0.4, 0.95)
+		crag.fallen(w3(p.x, p.y, float(d.ledge_height(door.x)) + 4.8), Vector3(s * 1.1, s * 0.8, s))
+	crag.call("_commit", holder, "BrinkRocks")
 
 
 ## Rooms cut into the cliff above the roofs: a shuttered slit, a plank gallery on
@@ -306,6 +390,7 @@ func _dwellings(holder: Node) -> void:
 			var near := _cliff_at(u + k * 0.5, j + 2)
 			if (near - at).dot(Vector3(0.7071, 0, 0.7071)) > 0.0:
 				at += Vector3(0.7071, 0, 0.7071) * (near - at).dot(Vector3(0.7071, 0, 0.7071))
+		at += Vector3(0.7071, 0, 0.7071) * 0.45  # clear of the blocks' own corners
 		begin_out([at.x, -at.z], at.y)
 		KIT.column(st, Transform3D(), -1.7, 1.7, -2.5, 0.05, -0.1, 2.3, 2.1, RUBBLE, BLOCK)
 		pierced(
