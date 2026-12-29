@@ -42,7 +42,7 @@ Built by `tools/animation/build_sluagh.sh` from `tools/animation/sluagh_jobs.jso
 
 | Clip | Source | Changes besides retargeting and foot planting |
 | --- | --- | --- |
-| `sluagh_walk` | Quaternius UAL 2 `Zombie_Walk_Fwd_Loop` (CC0) | set to 1.1 m/s, feet 21 cm closer together, hips 3.5 cm further over the standing foot, bob 20% smaller, trunk smoothed, face hanging, elbows 22 degrees more open and pumping, arms further forward |
+| `sluagh_walk` | Quaternius UAL 2 `Zombie_Walk_Fwd_Loop` (CC0) | set to 1.1 m/s, feet 21 cm closer together, hips 3.5 cm further over the standing foot, bob 20% smaller, trunk smoothed, face hanging, elbows 22 degrees more open and pumping, arms further forward, the right heel lifts before the foot leaves and its toes hang after it |
 | `sluagh_chase` | 100STYLE `BentForward_FR.bvh`, 3515 to 3566 (CC BY 4.0, The 100STYLE Dataset - Ian Mason) | stride lengthened from 1.6 to 3.5 m/s, a third more steps a second, left and right steps partly averaged, trunk smoothed and 4 degrees lower, bob 1.8 times larger, foot roll, arm swing and pelvis swing keyed, arms further forward and out, feet set further apart |
 
 ## hero_dodges.glb

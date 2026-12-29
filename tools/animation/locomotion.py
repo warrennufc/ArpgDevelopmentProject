@@ -442,6 +442,8 @@ def plant(job, tb, frames, hips, speed, captured=None):
         stance = tuple(given) if given else pf.detect_stance(points, natural)
         stances[side] = stance
         roll = job.get("roll")
+        if roll and "strike" not in roll:
+            roll = roll.get(side.lower())  # one for each foot, or for one of them
         if roll:
             roll = (math.radians(roll["strike"]), math.radians(roll["off"]), roll["flat"])
         # footprints: `trail` metres back from under the hips, `width` metres further apart (or one for each foot)
@@ -451,7 +453,8 @@ def plant(job, tb, frames, hips, speed, captured=None):
         place = pf.add(pf.mul(pf.unit(back), job.get("trail", 0)), pf.mul(tuple(outward), width))
         planted[side] = pf.plant_foot(foot, ankles, turns, stance, back, clearance=job.get("clearance", 0.056),
                                       fall=job.get("fall", 0.42), place=place, roll=roll,
-                                      rise=job.get("rise", 0.3), land=job.get("land", 0.4))
+                                      rise=job.get("rise", 0.3), land=job.get("land", 0.4),
+                                      hang=math.radians(job.get("hang", {}).get(side.lower(), 0)))
     thigh = (tb["LeftUpperLeg"].head_local - tb["LeftLowerLeg"].head_local).length
     shin = (tb["LeftLowerLeg"].head_local - tb["LeftFoot"].head_local).length
     reach = (thigh + shin) * job.get("reach", 0.988)

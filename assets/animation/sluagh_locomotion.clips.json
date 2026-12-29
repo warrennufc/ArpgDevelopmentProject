@@ -62,11 +62,11 @@
   "direction": 0,
   "fps": 60,
   "frames": 81,
-  "ground_share": 0.537,
+  "ground_share": 0.55,
   "loop": true,
   "lowest_sole": -0.0,
   "max_stance_hover": 0.0,
-  "max_stance_slide": 0.0039,
+  "max_stance_slide": 0.0057,
   "native_speed": 1.1,
   "plant_consistent": true,
   "sound_events": [
