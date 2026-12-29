@@ -37,9 +37,11 @@ On `main` at 9b3676a, in the playable fight.
 | Spray and dust | Weapon + crit + the one biggest event. Never two events |
 | Camera | One kick per tick for the whole blow, the largest, however many enemies it reached. Kicks from different ticks may overlap up to 8 px (spec 0003) |
 | Stain | The largest for each enemy that died. Otherwise one for the whole blow |
-| Sound | The weapon's impact, always, plus the biggest event's |
+| Sound | The weapon's impact, always, plus the biggest event's. One blow on several enemies: rule 6 |
 
 6. **Crowds stay readable.** On one tick the four enemies nearest the hero get their full spray and the rest get half, and never more than 420 pieces start in one tick: past that, all are thinned by the same share. Sprays are gone in 0.4 s, are drawn under the red rings, and fly away from the attacker. **Damage over time** shows only a small number (0.7 size): no flash, no flinch, no sound of its own per tick.
+   - **One blow is one sound, a little bigger** (PROPOSED, built in #353). Of the same sound started twice or more by one blow, the first is at full level and each further one 4 dB softer. Four enemies are then about 3 dB louder than one, not 7. A hit goes silent only when all voices of its sound started on that same tick; it never cuts the first one off. A crit's ring is a sound of its own, so it is heard whole whichever enemy it lands on. Enemy warnings and blows are never softened this way.
+   - **Low life never hides a warning** (PROPOSED). Under 30% life the sound effects get duller. A warning may lose at most 3 dB (A-weighted) at 10% life, so the dodge can still be heard coming when it matters most. On the filter's curve: chaser 0.2, Each-uisce 0.3, oarsman 0.4, crab 1.5.
 
 ### The other events
 
@@ -84,6 +86,7 @@ On `main` at 9b3676a, in the playable fight.
 ## Rules for deaths
 
 8. **Dead at a glance.** On the killing tick the eyes go dark, the enemy's ring, outline and life bar go out, it stops blocking and being a target, and the death starts from the pose it is in. It never returns to standing. Within 0.15 s the type can be seen: thrown (Physical), alight (Fire), pale blue (Frost), arcs and flung arms (Lightning), purple and shrinking (Chaos). It lies still by the time in the table, stays **1.5 s after that**, then crumbles for 0.5 s.
+   - **Room to lie** (PROPOSED, built in #327). It lies along the blow. If a wall or a drop is in the way, it turns to the nearest side with room, in steps of 30 degrees. With no room anywhere it slumps on the spot to under a third of its height. It lies on slopes and steps as they are, and a body thrown over an edge falls to the ground below. A death without a blow (a tick, a fall) drops it where it stood.
 9. **The killing blow's damage type picks the death.** A tick of Ignite kills with fire, a tick of Bleed with Physical. **Overkill** bursts the body: the killing blow, counted in full, is over 50% of the enemy's maximum life (**M**), **or** it is damage dealt by the class's core skill or a capstone itself (**M**). A tick never bursts a body and never throws it, and a capstone that only strengthens other attacks doesn't count. If a blow has several damage types, the one that took most life picks the death; on a tie, the skill's own type.
 
 | Killing blow | Normal death | Lies still by | Overkill: comes apart within 0.15 s |
