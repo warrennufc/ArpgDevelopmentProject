@@ -27,7 +27,7 @@ const WAY_SPOTS := 53
 
 
 func _load_zone() -> Node3D:
-	var scene: PackedScene = load(ZONE)
+	var scene: PackedScene = load_once(ZONE)
 	assert_not_null(scene, "zone scene should load")
 	var zone: Node3D = scene.instantiate()
 	tree.root.add_child(zone)
@@ -384,7 +384,7 @@ func test_the_crags_stand_off_the_walk() -> void:
 	var zone := _load_zone()
 	var spawn: Vector3 = zone.get_node("Markers/PlayerSpawn").global_position
 	var map: RID = await _ready_nav(zone, spawn)
-	var crags := _stands(zone, "Crags*")
+	var crags := MultiMeshPlaces.in_world(zone, "Crags*")
 	assert_true(crags.size() >= 40, "the steep faces carry crags, got %d" % crags.size())
 	for at in crags:
 		assert_true(at.length() > 10.0, "a crag's place was read, got %s" % at)

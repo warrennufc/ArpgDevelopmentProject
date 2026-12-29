@@ -10,7 +10,7 @@ const MAX_PARTICLES_PER_EMITTER := 1500
 
 
 func _load_zone() -> Node3D:
-	return (load(ZONE) as PackedScene).instantiate() as Node3D
+	return (load_once(ZONE) as PackedScene).instantiate() as Node3D
 
 
 func test_every_light_names_its_source() -> void:
