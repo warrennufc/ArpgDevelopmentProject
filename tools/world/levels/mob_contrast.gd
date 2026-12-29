@@ -48,8 +48,10 @@ const OUTSIDE := 6
 const POSE := 30
 ## How far a foot reaches down the picture from the hero's own position, in pixels.
 const TOES := 8
-## Drawn frames for his own light to look at the picture and switch.
-const LIGHT_LOOKS := 16
+## Drawn frames for his own light to look at the picture, switch and settle. After
+## an arrival it swings for about 3 s of play before it holds (Design, #343): fewer
+## looks stopped in the middle of the swing and read it far too weak.
+const LIGHT_LOOKS := 40
 ## The lightness step taken as plain to see on the move. PROPOSED, for Art and Design.
 const SEEN := 6.0
 const AROUND: Array[Vector2i] = [
@@ -224,9 +226,10 @@ func _stand_hero(at: Vector3) -> void:
 	_wear(null)  # or his light would judge the blue of the last look
 	_light.snap()
 	for i in range(LIGHT_LOOKS if _lit else 0):
-		# One look a drawn frame, eased for as long as in play.
+		# An answer takes two drawn frames to come back, so half a look's time a
+		# frame eases the light as far per answer as in play.
 		await RenderingServer.frame_post_draw
-		_light._process(HeroLight.LOOK_EVERY)
+		_light._process(HeroLight.LOOK_EVERY / 2.0)
 
 
 ## The nearest ground the hero can stand on: an ambusher waits out in the water.
