@@ -1,6 +1,6 @@
 # Barrowdeep (Act 2, zone 2): level plan
 
-Status: PROPOSED, second pass: QA fixes and a look pass on the first build (PR 166). Mob stand-ins, the waypoint stone, slow ground and the interior look are PLACEHOLDER (see the end). Follows the shared zone contract in [../../README.md](../../README.md).
+Status: PROPOSED, third look pass: the caves' rock and floors (2026-12-29). Mob stand-ins, the waypoint stone, slow ground and the interior look are PLACEHOLDER (see the end). Follows the shared zone contract in [../../README.md](../../README.md).
 
 ![Barrowdeep top-down plan](plan_layout.png)
 
@@ -112,9 +112,25 @@ What changed after QA's review and why, with the first build on the left:
 
 The dressing is placed by hand in the layout's `cave` block (see the README table).
 
+## The caves' rock (2026-12-29)
+
+The walls were smooth curtains with a painted stone pattern, floors ended in a line of loose cubes, and the paving, rimstone and boat read as simple shapes. The rock is now modelled from what limestone does in the two real caves this zone is built on.
+
+![Before and after: the caves' rock and floors](rock_before_after.jpg)
+
+![Concept beside game](rock_concept_vs_game.jpg)
+
+- **Walls** (`barrow_rock.gd`): beds of uneven thickness that step in and out, joints that break them, a dark overhang at the top, and flowstone poured down only where the wall leans out. `limestone.gdshader` draws grain, damp and the pale band rubbed at hand height.
+- **The floor's near edge:** a low broken lip of the same rock instead of loose cubes. The zone test holds it low, so it never hides a fight.
+- **Floors** (`barrow_floor.gd`): rimstone terraces that hold clear water, uneven worn flags in the muster hall, fallen beds and scree at wall feet, and a hewn oak boat by the lake.
+- **The way out:** a spur of the hill threw its shadow across the exit road, where the hero showed only 58% of his outline (QA on PR 305). The spur is lower and further off, and the road lies in light.
+- **References:** Dunmore Cave (bedded walls, flowstone sheets, rimstone), the Burren (clints and stepped beds), Drumena souterrain (rough paving), Irish logboats, and the concept's own limestone slabs.
+
 ## Performance
 
-Measured with `zone_load.gd`, shadows included ([draw_load.json](draw_load.json), held by the zone test): the pavement went from 6.35 to 1.26 million triangles, the entrance from 4.52 to 1.28, and the heaviest view is now the forecourt at 1.33. The limit is 1.4 million (PROPOSED). How: grass and heather in 8 m patches, two triangles a blade, nothing planted that the camera never sees, one sun shadow split, and cairn stones that cast the shadow of a much lighter mesh.
+2026-12-29: the finer cave walls first took the north shore to 2.07 million triangles, because every lamp drew them again for its shadow. Lamps now cast a coarse stand-in set just inside the rock (`Shade_*`); that view is 0.95 million and the forecourt, at 1.35, is still the heaviest.
+
+The pass before it, measured with `zone_load.gd`, shadows included ([draw_load.json](draw_load.json), held by the zone test): the pavement went from 6.35 to 1.26 million triangles, the entrance from 4.52 to 1.28, and the heaviest view is now the forecourt at 1.33. The limit is 1.4 million (PROPOSED). How: grass and heather in 8 m patches, two triangles a blade, nothing planted that the camera never sees, one sun shadow split, and cairn stones that cast the shadow of a much lighter mesh.
 
 ![Before and after: cairn, pavement, muster hall, north shore, gate ward](load_before_after.jpg)
 
@@ -143,7 +159,8 @@ Tracked in issue #165.
 - Mobs, hero and waypoint stone are the shared stand-ins.
 - 60 fps at 1080p on the minimum-spec PC is not measured.
 - Above ground the light is still flatter than the concept.
-- The muster hall paving is one even pattern, the cage heaps read as abstract tangles, and the flowstone stair has dark stretches.
+- The cage heaps still read as wiry tangles.
+- Snow caps on the wayside boulders outside look like paper hats.
 - The forecourt is close to the 1.4 million triangle limit: measure again after any planting there.
-- The dugout boat and the dripstone read as simple shapes up close; the small cairns are plainer than the great one.
+- The small cairns are plainer than the great one.
 - Bats fly in the bestiary; here they are capsules on the ground like every other stand-in.

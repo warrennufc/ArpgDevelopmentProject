@@ -77,9 +77,11 @@ ROOSTS = [[142, 183.5, 1.6], [133.2, 236.6, 1.7], [66, 273, 1.4], [79.5, 134.5, 
 # Duckboards over the wet ground, along the route: [x0, y0, x1, y1].
 BOARDS = [
     [148.5, 221, 140, 230.5], [133, 234.2, 122.5, 235], [115, 233.2, 101, 230.8],
-    [121, 250.8, 109, 254.4], [101, 254.6, 90, 253.8], [83, 251, 74, 259.5],
+    [121, 250.8, 116.6, 252.1], [101, 254.6, 90, 253.8], [83, 251, 74, 259.5],
     [89, 303.6, 100, 306.2],
 ]
+# Heaps of fallen beds over a corner of rock too thin to stand: [x, y, reach, height].
+SCREE = [[137.2, 330.0, 1.7, 2.7]]
 # Things left lying: [kind, x, y, plan yaw]. Casks, jars and crates are solid.
 LITTER = [
     ["pallet", 61.5, 160.5, 30], ["pallet", 60.3, 163.6, 15], ["pallet", 63, 173.5, 320],
@@ -161,7 +163,7 @@ z = {
     },
     "ridges": [
         [206, 30, 9, 24], [206, 96, 12, 28], [160, 112, 9, 22], [60, 44, 8, 26],
-        [96, 40, 7, 22], [176, 356, 12, 24], [92, 378, 13, 24], [150, 392, 12, 24],
+        [96, 40, 7, 22], [176, 356, 12, 24], [84, 384, 8, 20], [150, 392, 12, 24],
     ],
     "paths": [
         {"name": "spur_road", "main": True, "points": [
@@ -350,7 +352,8 @@ z = {
     "roof_fall": ROOF_FALL,
     "cage_racks": CAGE_RACKS,
     "cage_heaps": CAGE_HEAPS,
-    "cave": {"gours": GOURS, "roosts": ROOSTS, "boards": BOARDS, "litter": LITTER},
+    "cave": {"gours": GOURS, "roosts": ROOSTS, "boards": BOARDS, "litter": LITTER,
+             "scree": SCREE},
     # Spot lights of cold daylight under each hole in the roof:
     # [x, y, height above floor, cone degrees, energy, shape] ("open" is a fallen
     # roof, "crack" a split in it).
