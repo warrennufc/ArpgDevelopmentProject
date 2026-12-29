@@ -106,5 +106,14 @@ static func lightness_at(bytes: PackedByteArray, places: PackedInt32Array) -> Pa
 
 ## CIE L* of an sRGB colour: 0 black, 100 white, even steps for the eye.
 static func lightness(colour: Color) -> float:
-	var y := colour.srgb_to_linear().get_luminance()
+	return lightness_of(colour.srgb_to_linear().get_luminance())
+
+
+## CIE L* of a linear luminance from 0 to 1.
+static func lightness_of(y: float) -> float:
 	return 116.0 * pow(y, 1.0 / 3.0) - 16.0 if y > 0.008856 else 903.3 * y
+
+
+## The linear luminance of a CIE L*: what averages and adds up the way light does.
+static func luminance(l: float) -> float:
+	return pow((l + 16.0) / 116.0, 3.0) if l > 8.0 else l / 903.3
