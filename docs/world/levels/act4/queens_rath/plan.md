@@ -60,4 +60,4 @@ The camera looks north-west, so whatever is tall stands north or west of the fig
 
 ## Performance
 
-Heaviest view measured: 0.55 M triangles (`first_beacon`); most draw calls 298, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). It was 1.24 M: the kneeling court threw full-detail shadows into four shadow splits. Now a coarse stand-in throws the court's shadow (`CourtShade`, shadows only) and the zone uses one split over the 62 m the camera sees. Frame rate not yet measured on the minimum spec (issue #189).
+Heaviest view measured: 0.55 M triangles (`vigil_lane`); most draw calls 299, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). It was 1.24 M: the kneeling court threw full-detail shadows into four shadow splits. Now a coarse stand-in throws the court's shadow (`CourtShade`, shadows only) and the zone uses one split over the 62 m the camera sees. Frame rate not yet measured on the minimum spec (issue #189).
