@@ -11,12 +11,25 @@ var tree: SceneTree
 var tick_delta: float = 1.0 / Engine.physics_ticks_per_second
 var failures: PackedStringArray = []
 var assertions := 0
+## What load_once() has loaded. The runner gives every test of one file the same one,
+## and drops it after the file's last test.
+var loaded_once: Dictionary = {}
 
 
 ## Physics ticks that cover `seconds` at the project rate (spec convention:
 ## the first tick whose elapsed time reaches it, input tick counted as 1).
 func ticks_for(seconds: float) -> int:
 	return ceili(seconds * Engine.physics_ticks_per_second - 0.001)
+
+
+## Loads a scene or other resource once for the whole test file. A zone scene takes
+## most of a second to read, and a plain load() reads it again in every test, because
+## nothing holds it between them (#310). Each test still builds its own instance:
+## do not change the loaded resource itself in a test.
+func load_once(path: String) -> Resource:
+	if not loaded_once.has(path):
+		loaded_once[path] = load(path)
+	return loaded_once[path]
 
 
 func before_each() -> void:

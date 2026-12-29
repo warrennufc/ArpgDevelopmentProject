@@ -1,78 +1,78 @@
 {
-  "built_sha256": "fc5754eb33a390a6e71de94859407e77c6242aeacf67cc854e892e8ec3677c15",
-  "layout_sha256": "e38d8805e2d1f42751d42b6d113b29c331db92085ea14e70a33d517c7b61f86c",
+  "built_sha256": "e97abd28db50f019513ec24cc2a2ee0db333bcd3eea4cf582fc0c9c72112de44",
+  "layout_sha256": "1829b0b481fda9610617961759d1ad3e70f45f5f13d99bac0f059c55cfce62e3",
   "shots": {
     "alms_gate": {
-      "camera": 233471,
-      "draw_calls": 718,
-      "shadows": 532389,
-      "triangles": 765860
+      "camera": 245891,
+      "draw_calls": 547,
+      "shadows": 554989,
+      "triangles": 800880
     },
     "alms_way": {
-      "camera": 243757,
-      "draw_calls": 788,
-      "shadows": 555213,
-      "triangles": 798970
+      "camera": 257859,
+      "draw_calls": 592,
+      "shadows": 582724,
+      "triangles": 840583
     },
     "bridge": {
-      "camera": 326306,
-      "draw_calls": 491,
-      "shadows": 341628,
-      "triangles": 667934
+      "camera": 343243,
+      "draw_calls": 440,
+      "shadows": 300446,
+      "triangles": 643689
     },
     "cross": {
-      "camera": 266238,
-      "draw_calls": 875,
-      "shadows": 659876,
-      "triangles": 926114
+      "camera": 286446,
+      "draw_calls": 654,
+      "shadows": 665525,
+      "triangles": 951971
     },
     "gate_passage": {
-      "camera": 199953,
-      "draw_calls": 381,
-      "shadows": 201495,
-      "triangles": 401448
+      "camera": 218208,
+      "draw_calls": 334,
+      "shadows": 178236,
+      "triangles": 396444
     },
     "market_east": {
-      "camera": 213798,
-      "draw_calls": 808,
-      "shadows": 629963,
-      "triangles": 843761
+      "camera": 232462,
+      "draw_calls": 586,
+      "shadows": 632934,
+      "triangles": 865396
     },
     "market_place": {
-      "camera": 301251,
-      "draw_calls": 913,
-      "shadows": 680799,
-      "triangles": 982050
+      "camera": 322496,
+      "draw_calls": 680,
+      "shadows": 663374,
+      "triangles": 985870
     },
     "market_street": {
-      "camera": 197332,
-      "draw_calls": 633,
-      "shadows": 480330,
-      "triangles": 677662
+      "camera": 218921,
+      "draw_calls": 494,
+      "shadows": 481871,
+      "triangles": 700792
     },
     "market_west": {
-      "camera": 228897,
-      "draw_calls": 752,
-      "shadows": 553363,
-      "triangles": 782260
+      "camera": 250670,
+      "draw_calls": 577,
+      "shadows": 583994,
+      "triangles": 834664
     },
     "pasture": {
-      "camera": 419072,
-      "draw_calls": 519,
-      "shadows": 399706,
-      "triangles": 818778
+      "camera": 435115,
+      "draw_calls": 474,
+      "shadows": 357917,
+      "triangles": 793032
     },
     "street_foot": {
-      "camera": 191436,
-      "draw_calls": 419,
-      "shadows": 282661,
-      "triangles": 474097
+      "camera": 209539,
+      "draw_calls": 349,
+      "shadows": 227590,
+      "triangles": 437129
     },
     "wood_edge": {
-      "camera": 448590,
-      "draw_calls": 459,
-      "shadows": 408274,
-      "triangles": 856864
+      "camera": 461398,
+      "draw_calls": 434,
+      "shadows": 370628,
+      "triangles": 832026
     }
   },
   "worst": "market_place",

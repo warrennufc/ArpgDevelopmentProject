@@ -83,7 +83,7 @@ the pictures too: the game draws the ones beside the model, and Godot never repl
 result from `res://assets/`, not from the export, which carries its own pictures. PLACEHOLDER
 (#249): the shieldmaiden is not in the game until the clips fit her skeleton.
 
-### Last step: no skin or lining through the shirt
+### Last step: no skin or lining through the clothes
 
 `half_joints.py` leaves small patches of skin showing behind the armpits, the soldier's right one all the time he
 stood idle. `drop_showing_skin.py` finds them in the game's own poses and removes them; the cloth has an inside,
@@ -103,6 +103,9 @@ ones did (6.2 a pose). It leaves the open collar and the arm inside the sleeve's
 It also closes thin dark slits in the shirt. The cloth is thick, and where it folds the lining cuts out through
 the outside. On the trunk and shoulders the lining that ever does that goes too (404 triangles).
 
+The trousers are checked the same way, down to just above the torn hem: bare skin came through his left knee in the
+Leap. The axe swing was among the poses (28 Dec). Add `hero_axe.glb` to `clips=` once it is in the game.
+
 ### Torn cloth
 
 - **`rip` cuts torn edges, `tear` drops faces.** `tear` works on the thin cloth before the drape and is fine for a
@@ -118,10 +121,19 @@ the outside. On the trunk and shoulders the lining that ever does that goes too 
   stretched from one thigh to the other.
 - **`even_trunk` eases the shirt once it is thinned** (`game_ready.py`): a dent across one long triangle baked as a
   dark smudge with straight edges. The lining is drawn in behind it, or a full chest shows it through. Don't lift faint shade in the bake instead; that washes the dirt out of the cloth.
+- **The tail hangs onto the thighs** (`lay_tail.py`, seconds, after `half_joints.py`). Cut as a cone it stood 10 cm off
+  the trousers, and as it moves with the thighs, the front stood out like a shelf in the axe swing's lunge. The
+  script draws it in round both legs. Two things it must keep doing: even out the folds, and hang straight past the
+  groin's hollow. Without them the light from above left a hard dark blotch on the front.
 - **The tail hides nothing** (`SWINGS` and `LINED` in `game_ready.py`): the cloth under it and its own inside stay.
-- PLACEHOLDER (#101), close up only: small angular gaps under the sleeve's mouth when an arm is raised, and in a deep
-  bend the front of the tail stands up at the hip like a stiff fold. The trousers' lining is not checked, so thin
-  slits may still open there in the hardest runs.
+- **The dark patch in the right armpit at the end of the axe swing was paint, not cloth.** It stayed with shadows
+  off and with the cloth held still, and the model alone shows only a soft smudge there. The side of his chest
+  turns from the light under the arm, and the hard edge of the darkest shading band cut a toothed, near-black
+  shape out of it. The rags now have softer bands (`CLOTH_PARAMS` in `painterly_look.gd`). Tried first and
+  dropped: letting the cloth there follow its neighbours' bones. Narrow, it changed nothing; wide, it opened a
+  pale gap at the side of the chest.
+- PLACEHOLDER (#101), close up only: small angular gaps under the sleeve's mouth when an arm is raised. The shieldmaiden's trousers show skin at the knee in deep bends until
+  `drop_showing_skin.py` has run on her, which waits for her own clips (#249).
 
 ### Close up: what keeps the hero from looking like plastic
 

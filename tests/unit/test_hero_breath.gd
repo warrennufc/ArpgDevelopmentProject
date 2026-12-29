@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## The hero's breath by ear: on the visible breath's clock, louder when tired,
 ## never over a cry, and none from a dead man (#58, #98).
 
+const LEVELS := HeroBreath.SETTINGS
 const LEAP := preload("res://data/dodges/warrior_leap.tres")
 const BLINK := preload("res://data/dodges/mage_blink.tres")
 const KEYS: Array[StringName] = [&"out", &"in", &"nose_out", &"nose_in"]
@@ -46,7 +47,7 @@ func test_takes_exist_and_end_before_the_next_breath() -> void:
 		var key := StringName("hero_man_breath_%s" % way)
 		assert_true(sfx.variants(key) >= 5, "%s repeats all the time" % key)
 		# The hardest fight for the mouth, the switch point for the nose.
-		clock.exertion = clock.mouth_above if way.begins_with("nose") else HeroBreath.LOUDEST_FROM
+		clock.exertion = clock.mouth_above if way.begins_with("nose") else LEVELS.loudest_from
 		var share := clock.exhale_start() if way.ends_with("in") else 1.0 - clock.exhale_start()
 		for path in sfx.variant_paths(key):
 			var length: float = WavMeter.read(path)["length"]
@@ -54,10 +55,10 @@ func test_takes_exist_and_end_before_the_next_breath() -> void:
 
 
 func test_a_rested_hero_is_silent_and_a_spent_one_loudest() -> void:
-	assert_eq(HeroBreath.level_db(0.0), -INF)
-	assert_eq(HeroBreath.level_db(1.0), 0.0)
-	assert_almost_eq(HeroBreath.level_db(HeroBreath.HEARD_FROM), HeroBreath.QUIETEST_DB)
-	assert_true(HeroBreath.level_db(0.5) > HeroBreath.level_db(0.3))
+	assert_eq(LEVELS.level_db(0.0), -INF)
+	assert_eq(LEVELS.level_db(1.0), 0.0)
+	assert_almost_eq(LEVELS.level_db(LEVELS.heard_from), LEVELS.quietest_db)
+	assert_true(LEVELS.level_db(0.5) > LEVELS.level_db(0.3))
 	await _open()
 	await _breathe(&"out", 0.02)
 	await _breathe(&"in", 0.02)
@@ -84,7 +85,7 @@ func test_each_breath_uses_the_way_the_air_goes() -> void:
 	assert_true(breath.is_sounding())
 	# Half tired, so that a take left at its own level is caught.
 	await _breathe(&"out", 0.3)
-	var level := HeroBreath.level_db(cycle.exertion)
+	var level := LEVELS.level_db(cycle.exertion)
 	assert_true(level < -3.0, "%.1f dB" % level)
 	assert_almost_eq(breath._player.volume_db, level, 0.2)
 

@@ -27,7 +27,7 @@ func test_the_queens_rath_holds_the_hero() -> void:
 func _holds(id: String, dry := false) -> void:
 	## `dry`: the zone's water lies wholly behind walls, with no shore he could stand on.
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT % id))
-	var zone: Node3D = (load(SCENE % id) as PackedScene).instantiate()
+	var zone: Node3D = (load_once(SCENE % id) as PackedScene).instantiate()
 	tree.root.add_child(zone)
 	var map := zone.get_world_3d().navigation_map
 	var faults := await ZoneRoute.faults_underfoot(zone, map, layout)

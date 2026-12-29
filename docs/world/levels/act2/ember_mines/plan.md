@@ -101,6 +101,16 @@ No sun. Every lamp in the layout names the landmark it comes from, and the test 
 
 ![Before and after: tub road, sorting floor, stope, miners' bridge, oath road, the heart](rock_before_after.jpg)
 
+9. **Gear, floor edges and the sky stair (2026-12-29).** References: Agricola's woodcuts (launders, kibbles, barrow runs, ladders), the timbered levels of the Great Orme, tower-house stairs. Flaws found and fixed over four passes and one review:
+   - Each cave was a bare floor in a bare wall. The shifts' own gear now stands at the far walls (`mine_gear.gd`): barrow runs, a wheelbarrow, a launder that still drips into its tub, kibbles, timber stacks, ladders to the old workings, banked spoil. The empire's halls have squared piers with cage rings and benches of the jars the light was carried off in. At the last lamp there is a canvas shelter and a candle for each day.
+   - Floors ended against the dark like cut paper. The rock is now broken off there, in lumps in the town's workings and as a dressed kerb in the empire's halls (`mine_edge.gd`). It stays under 0.75 m on the camera's side, so it hides no fight.
+   - The sky stair was a ramp of paving. It is now a real flight, each step with a pale worn edge and a dark riser (`mine_stair.gd`). The first try stood in the ramp in places and left stones out at the sides. The second had steps a metre deep, and QA saw his boots sink up to 19 cm into them, because he walks on the ramp underneath. The steps are now low and short enough that the stone covers 8 cm at most (tested: under 10).
+   - Timber was one flat brown. It has grain, splits, knots and dust along its length (`mine_timber.gdshader`), and worn edges that catch the lamps.
+   - The spoil was one even speckle. The spread spar has worn thin in places and the old floor shows, with grit in it. The first try had sharp rims and read as puddles.
+   - A third fire stands at the hall's north wall, and the flags under the walked line are cleaner. The hero at 220 m, the weakest spot, has gone from 8.9 to 11.4 (limit 8).
+
+![Before and after: last landing, sorting floor, wheel road, harvest hall, last lamp, sky stair](gear_before_after.jpg)
+
 ![Concept beside game](concept_vs_game.jpg)
 
 ## Performance
@@ -109,4 +119,4 @@ Every fight is measured for the mobs ([mob_contrast.json](mob_contrast.json)) an
 
 ## Known gaps
 
-Tracked in issue #185. The main ones: Fergal is a grey shape and nothing runs the fight or locks the exit yet; the second beacon is not visible; frame rate is unmeasured. The threads of light run to the seat, not to Fergal himself: they are one mesh in group `zone_light_threads` with a `strength` setting, so Gameplay can put them out when he stands up. The kneeling dead share three bodies and are plain close up. The splits in Fergal's floor are darker and flatter than the glossy sheets in the concept view, the floors away from them still read as plain spoil, and the squared masonry of the halls is very regular. Two spots of the way are close to the hero limit of 8 (8.8 at 370 m, 8.9 at 220 m).
+Tracked in issue #185. The main ones: Fergal is a grey shape and nothing runs the fight or locks the exit yet; the second beacon is not visible; frame rate is unmeasured. The threads of light run to the seat, not to Fergal himself: they are one mesh in group `zone_light_threads` with a `strength` setting, so Gameplay can put them out when he stands up. The kneeling dead share three bodies and are plain close up. The splits in Fergal's floor are darker and flatter than the glossy sheets in the concept view, the squared masonry of the halls is very regular, the same miners' bench stands in two places, and where the dark roof is cut away in a corner (wheel road, sump shore) its outline is still a straight wedge. Two spots are close to the hero limit of 8: 8.7 at 370 m, by the foot of the stair, and 8.5 at the hall's west pack.

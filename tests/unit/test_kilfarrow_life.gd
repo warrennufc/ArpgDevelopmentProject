@@ -8,7 +8,7 @@ const LAYOUT := "res://data/world/levels/act3/kilfarrow.json"
 
 
 func _load_zone() -> Node3D:
-	var scene: PackedScene = load(ZONE)
+	var scene: PackedScene = load_once(ZONE)
 	assert_not_null(scene, "zone scene should load")
 	var zone: Node3D = scene.instantiate()
 	tree.root.add_child(zone)
@@ -89,6 +89,20 @@ func test_no_dodge_beside_the_gate_traps_the_hero() -> void:
 	zone.free()
 
 
+func _shaded(zone: Node3D, at: Vector3) -> bool:
+	## A corner of one of the town's shadow meshes hangs over this spot, at chest height.
+	for n in zone.get_node("Shade").get_children():
+		var shade := n as MeshInstance3D
+		if not shade.mesh.get_aabb().grow(0.1).has_point(at + Vector3.UP * 0.5):
+			continue
+		var points: PackedVector3Array = shade.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for p in points:
+			var up := p.y - at.y
+			if up > 0.4 and up < 1.6 and Vector2(p.x - at.x, p.z - at.z).length() < 0.6:
+				return shade.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	return false
+
+
 func test_the_people_are_at_their_work() -> void:
 	## Each has a look, a plain copy to cast the shadow, and a trade that few share.
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
@@ -97,16 +111,18 @@ func test_the_people_are_at_their_work() -> void:
 	var keepers: Array = layout["town"]["services"].filter(
 		func(s: Dictionary) -> bool: return s.has("look")
 	)
+	await tree.physics_frame  # until then a node has no global transform
 	assert_eq(keepers.size(), 4, "every open service has its keeper; the chest keeps itself")
 	for f in layout["town"]["folk"] + keepers:
 		assert_true(FOLK.TOWN_LOOKS.has(f["look"]), "%s has a look" % f["id"])
 		var does: String = FOLK.TOWN_LOOKS[f["look"]]["does"]
 		trades[does] = trades.get(does, 0) + 1
 		var body := zone.get_node("Folk/%s/Mesh" % f["id"]) as MeshInstance3D
-		var shade := zone.get_node("Folk/%s/Shadow" % f["id"]) as MeshInstance3D
 		var drawn: int = body.mesh.surface_get_array_index_len(0) / 3
 		assert_true(drawn < 9000, "%s is %d triangles" % [f["id"], drawn])
-		assert_true(shade.mesh.surface_get_array_index_len(0) / 3 < drawn, "a plainer shadow")
+		# Their shadows are thrown patch by patch, with those of the things round them.
+		assert_eq(body.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		assert_true(_shaded(zone, body.global_position), "%s throws a shadow" % f["id"])
 	assert_true(trades.size() >= 15, "%d trades" % trades.size())
 	assert_true(trades.values().max() <= 3, "no trade fills the town: %s" % trades)
 	zone.free()

@@ -1,7 +1,7 @@
 extends RefCounted
 ## Reusable tomb and cave meshes for dress_barrow.gd (World & Levels tool, not
 ## shipped): hewn limestone blocks, cave walls lofted along the walk mask, iron
-## lantern cages, dripstone and bones.
+## lantern cages and bones.
 ##
 ## References: the Barrowdeep concept pack (PR 129), Loughcrew and Newgrange
 ## orthostats, Dunmore Cave dripstone. Original work.
@@ -186,43 +186,6 @@ func wall_top(p: Vector2, n: Vector2) -> float:
 	return minf(top, 0.3 + back * 0.6)
 
 
-func wall_column(
-	p: Vector2, n: Vector2, tall: float, col: Color, cap: Color, rub := 0.0, rubbed := Color.WHITE
-) -> Array:
-	## One vertical strip of cave wall: [position, colour, rub] from below the floor to
-	## the rock behind, with bedding ledges, hollows and a lean away from the room.
-	## `rub` (0..1) is how far passing hands and shoulders have worn its foot pale.
-	var nz: FastNoiseLite = b.noise
-	var n2: FastNoiseLite = b.noise2
-	var f := p - n * 0.4
-	var base: float = b.h_at(f.x, f.y)
-	var out := []
-	var body := smoothstep(0.8, 3.0, tall)
-	for r in range(WALL_ROWS):
-		var t := float(r) / (WALL_ROWS - 1)
-		var y := lerpf(-0.35, tall, t)
-		var bulge := 1.1 * nz.get_noise_3d(p.x * 3.4, y * 5.0, p.y * 3.4)
-		var ledge := 0.6 * n2.get_noise_3d(p.x * 0.7, y * 7.0, p.y * 0.7)
-		# Kept in front of the terrain's own rise, or its black rock shows through.
-		var o := minf(0.15 + t * 0.75 + maxf(-0.35, (bulge + ledge) * body), 0.6 + t * 0.7)
-		var g := 0.72 + 0.5 * (n2.get_noise_3d(p.x * 1.4, y * 3.0, p.y * 1.4) * 0.5 + 0.5)
-		# Contact shade at the foot and the roof's dark at the top.
-		g *= lerpf(0.55, 1.0, smoothstep(-0.2, 0.7, y))
-		var c := col * Color(g, g, g)
-		c = c.lerp(cap, smoothstep(0.72, 1.0, t) * body * 0.75)
-		var q := p + n * o
-		# Ragged on top, and fading out along the wall, like any handled stone.
-		var reach := 2.2 + 0.9 * n2.get_noise_2d(p.x * 2.0, p.y * 2.0)
-		var worn := rub * (1.0 - smoothstep(reach - 0.6, reach + 0.7, y))
-		c = c.lerp(rubbed * (0.84 + 0.26 * g), worn * 0.92)
-		out.append([Vector3(q.x, base + y, -q.y), c, worn])
-	var back := p + n * 3.0
-	out.append(
-		[Vector3(back.x, maxf(base + tall, b.h_at(back.x, back.y)) + 0.05, -back.y), cap, 0.0]
-	)
-	return out
-
-
 func cage(
 	iron: SurfaceTool,
 	glow: SurfaceTool,
@@ -272,34 +235,6 @@ func cage(
 			Vector3(0.09, 0.15, 0.09) * size,
 			Color(1.0, 0.62, 0.26),
 			0.25,
-			0
-		)
-
-
-func dripstone(st: SurfaceTool, r: float, tall: float, col: Color) -> void:
-	## A cluster of stalagmites round one broken column, smooth and ribbed.
-	for k in range(5):
-		var a := TAU * k / 5.0 + rng.randf()
-		var main := k == 0
-		var off := Vector3.ZERO if main else Vector3(cos(a), 0, sin(a)) * r * 0.95
-		var h := tall if main else tall * rng.randf_range(0.18, 0.5)
-		var w := r * 0.72 if main else r * rng.randf_range(0.25, 0.42)
-		var pts := []
-		var rad := []
-		for i in range(8):
-			var t := i / 7.0
-			pts.append(off + Vector3(0, h * t - 0.15, 0))
-			var rib := 1.0 + 0.16 * sin(t * h * 9.0 + a)
-			rad.append(w * (1.0 - pow(t, 1.6) * (0.62 if main else 0.93)) * rib)
-		b.call("_tube", st, pts, rad, col * Color(0.6, 0.6, 0.62), col, 9)
-		# Close the top.
-		b.call(
-			"_blob",
-			st,
-			pts[7],
-			Vector3(rad[7], rad[7] * 0.6, rad[7]) * 1.05,
-			col * Color(1.1, 1.1, 1.08),
-			0.15,
 			0
 		)
 

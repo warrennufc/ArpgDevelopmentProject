@@ -4,7 +4,7 @@ extends "res://tests/test_case.gd"
 ## hand-computed values, the balance targets against the simulation, and the
 ## generated tables in 04-balance-targets.md against the data.
 
-const Rules := preload("res://tools/design/fundamentals/combat_math.gd")
+const Rules := preload("res://scripts/combat/combat_math.gd")
 const Sim := preload("res://tools/design/fundamentals/simulate.gd")
 const ACTS := ["1", "2", "3", "4"]
 const CLASSES := ["warrior", "ranger", "mage"]
@@ -160,24 +160,24 @@ func test_shock_wither_and_damage_over_time() -> void:
 
 ## Doc 02, worked example 1: hero hits a shocked bruiser, crit, mixed damage.
 func test_worked_example_hero_hits_mob() -> void:
-	var physical := Rules.hit_before_crit(56.13, 190, 27.5) * 1.6
-	var fire := Rules.hit_before_crit(10, 190, 27.5) * 1.6
-	assert_almost_eq(physical, 217.6, 0.1)
+	var physical := Rules.hit_before_crit(53.33, 190, 27) * 1.535
+	var fire := Rules.hit_before_crit(10, 190, 27) * 1.535
+	assert_almost_eq(physical, 197.5, 0.1)
 	var shock := Rules.taken_multiplier(t, 2, 0, false)
 	var taken: float = t["mobs"]["roles"]["bruiser"]["physical_taken_pct"] / 100.0
-	assert_almost_eq((physical * taken + fire) * shock, 234.1, 0.1)
+	assert_almost_eq((physical * taken + fire) * shock, 214.6, 0.1)
 
 
 ## Doc 02, worked example 2 and its mixed-hit edge case.
 func test_worked_example_mob_hits_hero() -> void:
-	var hero := {"life": 405.0, "armor": 124.2, "block_points": 22.0}
+	var hero := {"life": 412.0, "armor": 134.2, "block_points": 22.0}
 	var hit := Rules.mob_hit(t, 30, "chaser")
 	var attack := {"parts": {"physical": hit}, "attacker_level": 30, "shock_stacks": 2}
-	assert_almost_eq(Rules.resolve_hit(t, hero, attack)["damage"], 27.3, 0.1)
+	assert_almost_eq(Rules.resolve_hit(t, hero, attack)["damage"], 26.6, 0.1)
 	attack["block_roll"] = 0.0
-	assert_almost_eq(Rules.resolve_hit(t, hero, attack)["damage"], 4.9, 0.1)
+	assert_almost_eq(Rules.resolve_hit(t, hero, attack)["damage"], 4.7, 0.1)
 	var mixed := {"parts": {"physical": hit / 2, "fire": hit / 2}, "attacker_level": 30}
-	assert_almost_eq(Rules.resolve_hit(t, hero, mixed)["damage"], hit / 2 * (1 + 0.493), 0.1)
+	assert_almost_eq(Rules.resolve_hit(t, hero, mixed)["damage"], hit / 2 * (1 + 0.475), 0.1)
 
 
 ## Doc 02, worked example 4: three hits on a 92.2 Mana Barrier.
@@ -209,8 +209,8 @@ func test_bad_inputs_never_heal_or_break() -> void:
 func test_mob_values() -> void:
 	assert_almost_eq(Rules.mob_life(t, 1, "chaser"), 80.0, 0.001, "spec 0002 test mob")
 	assert_almost_eq(Rules.mob_life(t, 1, "bruiser", "magic"), 400.0)
-	assert_almost_eq(Rules.mob_life(t, 11, "chaser"), 177.63, 0.01)
-	assert_almost_eq(Rules.mob_life(t, 45, "chaser"), 1235.6, 0.1, "slower growth after 30")
+	assert_almost_eq(Rules.mob_life(t, 11, "chaser"), 187.10, 0.01)
+	assert_almost_eq(Rules.mob_life(t, 45, "chaser"), 1235.2, 0.1, "slower growth after 23")
 	assert_almost_eq(Rules.mob_taken(t, "boss", "fire"), 0.85)
 	assert_almost_eq(Rules.mob_taken(t, "bruiser", "fire"), 1.0)
 	assert_almost_eq(Rules.mob_taken(t, "boss", "bleed"), 0.85, 0.001, "a boss resists Bleed too")
@@ -336,6 +336,35 @@ func test_moving_hero_avoids_blows_and_attacks_less() -> void:
 	mover["swings_avoided"] = 1.0
 	mover["slams_avoided"] = 1.0
 	assert_almost_eq(Sim.pack_fight(t, mover, 8, "1", 1, true)["life_left_pct"], 100.0)
+
+
+## Life on hit heals once per attack that hits, however many enemies it hits (#335).
+func test_life_on_hit_heals_once_per_attack() -> void:
+	var rng := RandomNumberGenerator.new()
+	var healed: Array[float] = []
+	for targets: int in [1, 5]:
+		var hero := Sim.build_hero(t, "warrior", 30)
+		hero["on_hit"] = 10.0
+		hero["life"] = 100.0
+		var mobs: Array[Dictionary] = []
+		for i in 5:
+			mobs.append(Sim.make_mob(t, 30, "boss", "boss", rng))
+		Sim._hero_attack(hero, mobs, targets, rng)
+		healed.append(hero["life"] - 100.0)
+	assert_almost_eq(healed[0], 10.0, 0.001, "one enemy hit")
+	assert_almost_eq(healed[1], 10.0, 0.001, "five enemies hit heal once, not five times")
+	var idle := Sim.build_hero(t, "warrior", 30)
+	idle["on_hit"] = 10.0
+	idle["life"] = 100.0
+	var nobody: Array[Dictionary] = []
+	Sim._hero_attack(idle, nobody, 5, rng)
+	assert_almost_eq(idle["life"], 100.0, 0.001, "an attack that hits nothing heals nothing")
+	var full := Sim.build_hero(t, "warrior", 30)
+	full["on_hit"] = 10.0
+	var one: Array[Dictionary] = [Sim.make_mob(t, 30, "boss", "boss", rng)]
+	Sim._hero_attack(full, one, 1, rng)
+	assert_almost_eq(full["life"], full["max_life"], 0.001, "never above full life")
+	assert_true(Sim.expected(t, "life_on_hit_pct", 60) < 0.25, "the average hero has little of it")
 
 
 ## A good player clears the chasers first, so the simulated one must too.

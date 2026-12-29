@@ -90,12 +90,12 @@ func clip(clip_name: StringName) -> Clip:
 	return clips.get(clip_name)
 
 
-## The travelling loops of the normal gait, slowest first. Styled loops (heavy
-## and the like) are left out: they would sit between the walk and the run.
-func loops() -> Array[Clip]:
+## The travelling loops of one style, slowest first. The normal gait has no style:
+## styled loops (heavy and the like) would sit between its walk and its run.
+func loops(style := &"") -> Array[Clip]:
 	var found: Array[Clip] = []
 	for c: Clip in clips.values():
-		if c.loop and c.native_speed > 0.3 and not is_nan(c.direction) and c.style == &"":
+		if c.loop and c.native_speed > 0.3 and not is_nan(c.direction) and c.style == style:
 			found.append(c)
 	found.sort_custom(func(a: Clip, b: Clip) -> bool: return a.native_speed < b.native_speed)
 	return found

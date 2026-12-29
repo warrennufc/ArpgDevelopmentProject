@@ -44,6 +44,9 @@ func tune_environment(
 	sun.light_specular = 0.12
 	sun.shadow_opacity = 0.75
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	# The coast's wide, soft sun broke up in a grid of dots on every pale step and cap.
+	sun.light_angular_distance = 0.35
+	sun.shadow_blur = 1.1
 
 
 func build_fires(builder: Object, holder: Node) -> void:

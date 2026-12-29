@@ -162,6 +162,48 @@
    "max_seconds": 0.5,
    "instant": false
   },
+  "gear_leather_walk": {
+   "variants": 5,
+   "lufs": -34.0,
+   "bus": "Combat",
+   "max_seconds": 0.4,
+   "instant": false
+  },
+  "gear_leather_run": {
+   "variants": 6,
+   "lufs": -31.0,
+   "bus": "Combat",
+   "max_seconds": 0.35,
+   "instant": false
+  },
+  "gear_leather_burst": {
+   "variants": 4,
+   "lufs": -25.0,
+   "bus": "Combat",
+   "max_seconds": 0.65,
+   "instant": false
+  },
+  "gear_mail_walk": {
+   "variants": 5,
+   "lufs": -33.5,
+   "bus": "Combat",
+   "max_seconds": 0.4,
+   "instant": false
+  },
+  "gear_mail_run": {
+   "variants": 6,
+   "lufs": -31.0,
+   "bus": "Combat",
+   "max_seconds": 0.35,
+   "instant": false
+  },
+  "gear_mail_burst": {
+   "variants": 4,
+   "lufs": -25.5,
+   "bus": "Combat",
+   "max_seconds": 0.65,
+   "instant": false
+  },
   "body_fall": {
    "variants": 3,
    "lufs": -18.0,

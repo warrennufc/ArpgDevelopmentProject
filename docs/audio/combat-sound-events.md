@@ -85,8 +85,8 @@ How it works in the build:
 - **Rain:** the bridge's `wetness` (0 to 1) turns `stone` into `wet_stone` from
   0.5 up. There is no wet variant of sand yet.
 
-Hero footwear for now is the castaway's torn boots on every surface; armour
-weight classes (light, medium, heavy) add a gear layer later (priority 3).
+Hero footwear for now is the castaway's torn boots on every surface. His armour adds
+its own layer, see "The hero's armour" below.
 
 ## Sound sets per source
 
@@ -127,6 +127,25 @@ that filter, because the camera is always 40 m away, so
 made outside `HitAudio` and `SfxBank`. A take is now heard exactly as it is in its
 file, so it must start cleanly by itself: nothing hides a click at sample 0 any more.
 
+**One swing through a crowd is one sound, a little bigger.** A swing lands on every
+enemy in its arc on the same tick, and each of them starts the weapon's hit and its
+own cry. Four axe hits at once were 7 dB louder than one and went over full scale,
+and from the fifth on each took the voice of the first. So what a swing multiplies
+goes through `HitAudio.play_in_crowd()`: the first start of a key in a tick is at
+full level, each further one 4 dB softer (`crowd_step_db`, PROPOSED), and once the
+key's voices are all used in that tick the rest stay silent instead of cutting the
+first. Four enemies are then about 2 dB louder than one. It covers the hit and its
+crit ring (`on_hit_landed()`), a chaser's `hurt` and `death`, and a creature's `hurt`,
+`flinch` and `stagger` (`MobSounds._play_struck()`). Steps, tells and blows are never
+thinned this way. A new sound that answers the hero's swing should use it too.
+
+**Low life dulls the sound effects.** `LowLifeMuffle` (added by `PlayerVitals`) passes
+the hero's life to `AudioMix.apply_low_life_muffle()`: open down to 30% life, then a
+low-pass on the `SFX` bus that closes as life falls (about 10 kHz at 15%, 900 Hz at
+none), open again on healing, on standing up again and when the hero leaves the
+scene. Music and the interface are not dulled. The 30% and the depth are PLACEHOLDER
+until someone listens (#103).
+
 A swing's sound is pitched with its clip's speed (0.85 to 1.3), so attack speed
 keeps its peak ahead of the hit.
 
@@ -145,17 +164,17 @@ It has no `AnimationPlayer`, so it is hooked up in two places:
   animation, seconds)` before the bridge runs.
 - **Steps** come from the feet: connect `foot_planted(side, at)` to
   `on_foot_planted`. That covers loops, starts, stops, turns and pivots, each with
-  its cloth. From 3 m/s they sound like a run. During a dodge the clip's own steps
+  its cloth. From 2.2 m/s they sound like a run. During a dodge the clip's own steps
   are used instead, so nothing doubles.
 
-**How heavy a step is** follows what the foot does (numbers PROPOSED, constants in
-`AnimationSoundBridge`):
+**How heavy a step is** follows what the foot does (numbers PROPOSED, in
+`data/audio/hero_steps.tres`; `StepWeight` does the weighing):
 
 | The foot | Sounds like |
 |---|---|
 | Stops the body or turns it back | A running step, up to 2 dB louder and a little lower, with the surface's `scuff` as grit under it. Starts at 2 m/s lost against the old direction, full from 6 m/s (a run), counted over 0.25 s or since the last step |
 | Catches a stumble (a stagger's steps) | The same at half load |
-| Carries a run (3 m/s and up), or less | `foot_*_run`, or `foot_*_walk` |
+| Carries a run (from 2.2 m/s until he drops below 1.7), or less | `foot_*_run`, or `foot_*_walk`. His drawn body goes from walk to run in the same place, and the gap keeps a slowed hero from flickering between the two |
 | Shuffles: moved less than 0.7 m while he turns or settles on the spot | A walking step, up to 9 dB softer |
 
 Set the bridge's `mover` to the character's `CharacterBody3D`. A body drawn once a
@@ -189,6 +208,28 @@ layer of its own, because the enemy's death is its sound.
 
 `CombatSfx` reads the keys, takes and buses from `data/audio/combat_sfx.json`.
 
+### The hero's armour
+
+Set the bridge's `armour` to the material of the chest item (`plate`, `leather_plate`, ...
+as in `data/items/gear_bases.json`). Empty is the castaway's rags. **Nothing in the game
+sets it yet**, because nothing can be worn yet.
+
+The armour moves when the body does, on top of the rag cloth and on the same tick:
+
+| Movement | Takes | Level against the takes (PROPOSED) |
+|---|---|---|
+| A step, or `cloth` in a walk or run clip | `gear_<set>_walk`, `_run` | As the step's cloth |
+| `cloth` in any other clip (dodge, attack) | `gear_<set>_burst` | 0 dB |
+| A hard stop or a stumble, with its `scuff` | `_burst`: the body stops, the armour swings on | As the grit, -10 to 0 dB |
+| `land` / `body:fall` / `whoosh` | `_burst` | -1 / 0 / -5 dB |
+
+Two movements within 0.15 s are one jolt: only a harder one is still heard, and it fades
+the first. The sets are `leather` (hide that creaks, a buckle now and then) and `mail`
+(dark rings that run over each other and swing back once, over a quilted coat).
+`data/audio/armour_sounds.json` says which sets each of the nine materials uses and at what
+level, so a hybrid is heard as both of its materials. Plate and its hybrids also lower his
+steps by 5 %. The robe adds nothing yet.
+
 ### The hero's voice
 
 `HeroVoice` (`scripts/audio/hero_voice.gd`) is the hero's one mouth. It plays
@@ -218,7 +259,7 @@ you see leave on the same frame.
 | To 0.45 on the way up, down to 0.32 when recovering | Nose, `hero_<voice>_breath_nose_in` / `_out` |
 | Above that | Mouth, `hero_<voice>_breath_in` / `_out` |
 
-It grows from -12 dB to 0 dB at exertion 0.7. A plain run and swinging on the spot both
+It grows from -12 dB to 0 dB at exertion 0.7 (`data/audio/hero_breath.tres`). A plain run and swinging on the spot both
 settle at about 0.5; dodges and running between swings take him higher. Each swing adds
 `AttackData.exertion` (0.06) and each dodge `DodgeData.exertion` (0.08), both PROPOSED
 (#98). It is looks and sound only, never a rule. After a fight he is silent again in
@@ -311,6 +352,7 @@ with the game's own mix and prints how late each sound started after its marker.
 - The in-breaths are shaped from two faint in-breaths, close to that recording's room
   noise. A cleaner CC0 recording would be better.
 - The heroine has no voice yet.
+- Armour: no robe, helm or belt sounds, one weight for all six gear bands, and both heroes share it.
 - Creatures: one loudness for walk and gallop, and no idle or first-sight sounds.
   The chaser has no steps or fall until it has a body (#6).
 - The sparth chop's `contact` follows Animation's rule (blade 0.3 m above the

@@ -14,7 +14,7 @@ import key_dodges as kd  # noqa: E402
 GLB = os.path.join(HERE, "..", "..", "..", "assets", "animation", "hero_dodges.glb")
 with open(os.path.join(HERE, "..", "dodge_jobs.json")) as fh:
     JOBS = json.load(fh)["dodges"]
-NAMES = ["leap", "dash", "blink_out", "blink_in"]
+NAMES = ["leap", "dash", "blink_out", "blink_in", "leap_back", "dash_back"]
 
 
 def near(a, b, tol=1e-6):
@@ -64,7 +64,7 @@ def test_ballistic_is_real_gravity():
     assert (y(0.3 + e) - 2 * y(0.3) + y(0.3 - e)) / e**2 == pytest.approx(-dm.GRAVITY, rel=1e-3)
 
 
-@pytest.mark.parametrize("name,metres", [("leap", 5.0), ("dash", 5.0)])
+@pytest.mark.parametrize("name,metres", [("leap", 5.0), ("dash", 5.0), ("leap_back", 5.0), ("dash_back", 5.0)])
 def test_travel_starts_at_once_never_turns_back_and_covers_the_distance(name, metres):
     tr = JOBS[name]["travel"]
     path = [dm.travel(i / 240, tr["metres"], tr["seconds"], tr["rise"], tr["fall"], tr["start"]) for i in range(200)]
@@ -154,11 +154,29 @@ def test_ankles_fold_no_further_than_a_loaded_human_ankle(shipped, name):
     assert shipped[2][name]["ankle_deg"][1] <= 40
 
 
-def test_upper_body_never_still_in_flight(shipped):
+@pytest.mark.parametrize("name,least,most_out", [("leap", 12, 40), ("leap_back", 8, 40)])
+def test_upper_body_never_still_in_flight(shipped, name, least, most_out):
     """In every tenth of a second of the leap both hands move against the chest, and they are never a scarecrow's."""
-    got = shipped[2]["leap"]
-    assert got["hand_path_cm"][1] >= 12  # the slower hand; the old static hold had 1.5
-    assert got["arm_out_deg"] <= 40  # the old hold had 58
+    got = shipped[2][name]
+    assert got["hand_path_cm"][1] >= least  # the slower hand; the old static hold had 1.5
+    assert got["arm_out_deg"] <= most_out  # the old hold had 58
+
+
+@pytest.mark.parametrize("kind", ["leap", "dash"])
+def test_a_backward_dodge_moves_him_the_other_way_and_stays_as_low_or_high(shipped, kind):
+    """He lands on the foot behind him first, sits back into the hips, and a dash stays 0.35 m down (spec 0006)."""
+    meta, glb, _ = shipped
+    clips, rig = kd.Clips(glb), kd.Rig(glb)
+    back = meta[kind + "_back"]
+    assert back["backward"] and "backward" not in meta[kind]
+    assert back["travel"] == meta[kind]["travel"]
+    assert back["cancel_from"] == meta[kind]["cancel_from"]
+    assert back["events"]["foot_plant_right"] < back["events"]["foot_plant_left"]
+    lands = rig.place(*clips.pose(kind + "_back", round(back["events"]["land"] * kd.FPS)))
+    assert lands["RightToes"][0][2] < lands["Hips"][0][2] - 0.3
+    if kind == "dash":
+        heads = [rig.place(*clips.pose("dash_back", i))["Head"][0][1] for i in range(back["frames"])]
+        assert max(heads[7:20]) <= heads[-1] - 0.35
 
 
 def test_blink_recovers_lighter_than_the_leap(shipped):
@@ -185,7 +203,7 @@ def test_sound_events_match_the_feet(shipped, name):
     assert all(0 <= t <= (m["frames"] - 1) / m["fps"] for t, _ in got)
     assert any(e == "cloth" for _, e in got)
     assert ((round(1 / 60, 4), "dodge") in got) == (name != "blink_in")  # blink_in is the second half of one dodge
-    assert any(e.startswith("scuff") for _, e in got) == (name == "dash")
+    assert any(e.startswith("scuff") for _, e in got) == name.startswith("dash")
     for side in ("left", "right"):
         plants = [a for a, _ in m["plants"][side] if a > 0 or name == "blink_in"]
         feet = [t for t, e in got if e == "foot:" + side[0]]
@@ -203,23 +221,25 @@ def test_first_frame_already_moves(shipped, name):
     assert moved > 2 or dm.length(dm.sub(a[1], b[1])) > 0.01
 
 
-def test_the_jump_really_falls(shipped):
+@pytest.mark.parametrize("name", ["leap", "leap_back"])
+def test_the_jump_really_falls(shipped, name):
     """Between take-off and landing the hips follow one steady pull, the recipe's own, to within a millimetre."""
     meta, glb, _ = shipped
     clips = kd.Clips(glb)
-    first = math.ceil(JOBS["leap"]["air"]["takeoff"][0] * kd.FPS)
-    last = math.floor(JOBS["leap"]["air"]["land"][0] * kd.FPS)
-    y = [clips.pose("leap", i)[1][1] for i in range(first, last + 1)]
+    first = math.ceil(JOBS[name]["air"]["takeoff"][0] * kd.FPS)
+    last = math.floor(JOBS[name]["air"]["land"][0] * kd.FPS)
+    y = [clips.pose(name, i)[1][1] for i in range(first, last + 1)]
     for a, b, c in zip(y, y[1:], y[2:]):
-        assert (c - 2 * b + a) * kd.FPS**2 == pytest.approx(-JOBS["leap"]["air"]["gravity"], abs=0.1)
+        assert (c - 2 * b + a) * kd.FPS**2 == pytest.approx(-JOBS[name]["air"]["gravity"], abs=0.1)
 
 
-def test_the_leap_reads_as_a_jump_from_the_game_camera(shipped):
+@pytest.mark.parametrize("name", ["leap", "leap_back"])
+def test_the_leap_reads_as_a_jump_from_the_game_camera(shipped, name):
     """Spec 0006: hips 0.40 m above standing and both feet 0.5 m up at once. The head rises too, not just the legs."""
     meta, glb, _ = shipped
     clips, rig = kd.Clips(glb), kd.Rig(glb)
-    worlds = [rig.place(*clips.pose("leap", i)) for i in range(meta["leap"]["frames"])]
-    stand = worlds[meta["leap"]["stand_frame"]]
+    worlds = [rig.place(*clips.pose(name, i)) for i in range(meta[name]["frames"])]
+    stand = worlds[meta[name]["stand_frame"]]
 
     def rise(world, bone):
         return world[bone][0][1] - stand[bone][0][1]
@@ -253,7 +273,8 @@ def test_clips_meet_in_the_standing_idle(shipped):
     """leap, dash and blink_in end in the pose that leap, dash and blink_out start from."""
     clips = kd.Clips(shipped[1])
     stand, hips = clips.pose("leap", 0)
-    for name, frame in [("leap", -1), ("dash", 0), ("dash", -1), ("blink_out", 0), ("blink_in", -1)]:
+    for name, frame in [("leap", -1), ("dash", 0), ("dash", -1), ("blink_out", 0), ("blink_in", -1),
+                        ("leap_back", 0), ("leap_back", -1), ("dash_back", 0), ("dash_back", -1)]:
         pose, at = clips.pose(name, frame % shipped[0][name]["frames"])
         assert max(dm.angle_between(pose[b], stand[b]) for b in stand) < 1.5
         assert dm.length(dm.sub(at, hips)) < 0.005

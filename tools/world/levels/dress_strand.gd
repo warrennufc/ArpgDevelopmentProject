@@ -1,13 +1,13 @@
 extends "res://tools/world/levels/dress_lair.gd"
 ## Dresser for the Drowned Strand, the start of the game (World & Levels tool,
 ## not shipped). Wet and dry sand, a ragged strandline, marram dunes, wet machair
-## turf and the basalt climb (strand_rock.gd), with the wrecks, camp, tower and
-## walls of strand_works.gd, strand_crossings.gd and strand_shore.gd. It grows the same grass, gorse,
-## wrack and driftwood as Ballywrack and the lair (its parents), so Act 1 is one
-## coast. Concept packs: starting-wreck, drowned-strand-living-sea,
+## turf and the basalt climb (strand_rock.gd), with the wreck, sail and camp of
+## strand_wreck.gd and the tower, walls and crossings of the scripts it extends. It
+## grows the same grass, gorse, wrack and driftwood as Ballywrack and the lair (its
+## parents), so Act 1 is one coast. Concept packs: starting-wreck, drowned-strand-living-sea,
 ## drowned-strand-dunes. Original work.
 
-const STRAND_WORKS := preload("res://tools/world/levels/strand_shore.gd")
+const STRAND_WORKS := preload("res://tools/world/levels/strand_wreck.gd")
 const STRAND_ROCK := preload("res://tools/world/levels/strand_rock.gd")
 const SHADE_SHADER := preload("res://assets/shaders/world/contact_shade.gdshader")
 
@@ -827,12 +827,9 @@ func _footprints(holder: Node, trails: Array) -> void:
 	var m := ShaderMaterial.new()
 	m.shader = SHADE_SHADER
 	m.set_shader_parameter("shade", Color(0.1, 0.085, 0.07))
-	m.set_shader_parameter("strength", 0.62)
+	m.set_shader_parameter("strength", 0.5)
 	m.set_shader_parameter("push", 0.05)
-	var q := QuadMesh.new()
-	q.size = Vector2(0.17, 0.36)
-	q.orientation = PlaneMesh.FACE_Y
-	q.material = m
+	var q := _print_mesh(m)
 	b.save_res(q, "footprint")
 	rng.seed = 33
 	var prints := []
@@ -855,3 +852,18 @@ func _footprints(holder: Node, trails: Array) -> void:
 				var spot := Vector3(p.x, float(b.h_at(p.x, p.y)) + 0.03, -p.y)
 				prints.append(Transform3D(Basis(Vector3.UP, turn), spot))
 	b.call("_scatter", holder, "Footprints", q, prints, false)
+
+
+## One bare foot pressed into wet sand: the ball and toes, the outer edge, the heel.
+func _print_mesh(m: Material) -> Mesh:
+	var pst := SurfaceTool.new()
+	pst.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# centre across, centre along (forward is -z), width, length
+	for q: Array in [[0.0, -0.075, 0.12, 0.15], [0.012, 0.03, 0.07, 0.17], [0.0, 0.11, 0.09, 0.1]]:
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			var uv: Vector2 = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)][k]
+			pst.set_normal(Vector3.UP)
+			pst.set_uv(uv)
+			pst.add_vertex(Vector3(q[0] + (uv.x - 0.5) * q[2], 0.0, q[1] + (uv.y - 0.5) * q[3]))
+	pst.set_material(m)
+	return pst.commit()

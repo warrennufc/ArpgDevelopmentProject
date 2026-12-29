@@ -9,7 +9,8 @@ This file itself needs no Blender and no numpy, so CI can run the same checks on
 How a dodge is made (every number is in dodge_jobs.json):
 1. "layers": captured clips laid over each other in time. Each has a time warp (clip frame at each moment) and
    a weight curve, so the body always moves from one real pose to the next.
-2. "travel": the metres the game moves the capsule. "hips" places the hips around it: up and down, and how far
+2. "travel": the metres the game moves the capsule, the way he faces, or with "backward" the way his back is.
+   ("ahead", "at" and "add" always count toward his front.) "hips" places the hips around it: up and down, and how far
    they run ahead of or lag behind the capsule. In the air the height is a ballistic arc under "gravity" (m/s2):
    real gravity unless the recipe asks for more, which jumps higher in the same time.
 3. "chest": {"keep", "spread"} calms the turning of the chest against the hips: it keeps that share of the
@@ -169,6 +170,7 @@ def group_of(bone):
 class Dodge:
     def __init__(self, name, spec, rig, sources, base):
         self.name, self.spec, self.rig = name, spec, rig
+        self.way = -1.0 if spec.get("backward") else 1.0
         self.libs = {"sources": sources, "base": base}
         self.idle, self.idle_hips = base.pose("idle_sway", 0)
         world = self.standing = rig.place(self.idle, self.idle_hips)
@@ -212,7 +214,7 @@ class Dodge:
         side = dm.hermite(keys(h.get("side", [[0, 0]])), t)
         ahead = dm.hermite(keys(h["ahead"]), t)
         # heights and offsets in the jobs file are measured from the idle's own hips
-        return (self.idle_hips[0] + side, self.idle_hips[1] + y, self.idle_hips[2] + ahead + self.travel(t))
+        return (self.idle_hips[0] + side, self.idle_hips[1] + y, self.idle_hips[2] + ahead + self.way * self.travel(t))
 
     # -- the captured body
 
@@ -421,7 +423,7 @@ class Dodge:
                 p = {b: q if sum(x * y for x, y in zip(q, poses[-1].get(b, q))) >= 0 else tuple(-c for c in q)
                      for b, q in p.items()}
             poses.append(p)
-            hips.append((h[0], h[1], h[2] - self.travel(t)))
+            hips.append((h[0], h[1], h[2] - self.way * self.travel(t)))
         return poses, hips
 
     def meta(self, poses, hips):
@@ -431,7 +433,7 @@ class Dodge:
         last = next((i for i, p in enumerate(out["travel"]) if p[1] >= out["travel"][-1][1]), 0)
         out["travel"] = out["travel"][:max(last, 1) + 1]
         out["plants"] = {s.lower(): [[p["from"], p["to"]] for p in self.spec["plants"][s]] for s in SIDES}
-        for key in ("events", "cancel_from", "teleport"):
+        for key in ("backward", "events", "cancel_from", "teleport"):
             if key in self.spec:
                 out[key] = self.spec[key]
         out["sound_events"] = self.sounds(poses, hips)
@@ -559,11 +561,12 @@ def travel_at(points, t):
 def measure(glb, name, meta):
     """Numbers for one finished clip, read back from the glb with the travel applied."""
     rig, clips = Rig(glb), Clips(glb)
+    way = -1.0 if meta.get("backward") else 1.0
     worlds, rots = [], []
     for i in range(meta["frames"]):
         pose, hips = clips.pose(name, i)
         rots.append(pose)
-        worlds.append(rig.place(pose, dm.add(hips, (0.0, 0.0, travel_at(meta["travel"], i / FPS)))))
+        worlds.append(rig.place(pose, dm.add(hips, (0.0, 0.0, way * travel_at(meta["travel"], i / FPS)))))
     end = worlds[meta["stand_frame"]]  # standing flat in the idle, which gives the level of the ground
     out = {"slide_mm": 0.0, "below_floor_mm": 0.0, "knee_deg": [180.0, 0.0], "elbow_deg": [180.0, 0.0],
            "ankle_deg": [0.0, 0.0], "ankle_from_idle_deg": 0.0}

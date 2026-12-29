@@ -18,6 +18,10 @@ uniform float vein_energy = 2.2;
 // Fractures per metre.
 uniform float vein_scale = 0.8;
 uniform float pulse_speed = 0.35;
+// Light from what the crystal grows out of, held in its root and gone by its point (the
+// Ember Heart: rath_heart.gd). Off everywhere else.
+uniform vec3 root_color : source_color = vec3(0.0);
+uniform float root_energy = 0.0;
 
 varying vec3 v_world;
 varying vec3 v_normal_w;
@@ -108,6 +112,11 @@ void fragment() {
 		EMISSION += vein_color * smoothstep(0.93, 1.0, COLOR.r) * 2.6 * (0.55 + 0.45 * dot(NORMAL, eye));
 	}
 	EMISSION += deep_color * (held * 0.07 * COLOR.r + arris * 0.1 + skim * 0.16);
+	if (root_energy > 0.0 && (shaft || point)) {
+		float breath = 0.86 + 0.14 * sin(TIME * 0.9);
+		float root = pow(1.0 - 0.97 * up, 3.2) * (0.3 + 1.1 * facet) * (0.7 + 0.6 * cloud);
+		EMISSION += root_color * root * root_energy * breath;
+	}
 }
 
 // One long facet used to flash as a flat grey plank: the stock highlight takes the

@@ -89,7 +89,7 @@ A card in the skill trees wins where it names a number. These do:
 
 ## Why these numbers
 
-From [`status_sim.gd`](../../../tools/design/status/status_sim.gd). They are calculations on the average hero (an assumption, #148), not playtests.
+From [`status_sim.gd`](../../../tools/design/status/status_sim.gd). They are calculations on the average hero of [doc 04](../fundamentals/04-balance-targets.md#the-gear-we-assume), not playtests.
 
 **How much of a hit is added damage?** Best roll of the best tier, on a basic attack. "All" is the weapon, gloves and both rings.
 
@@ -109,8 +109,8 @@ From [`status_sim.gd`](../../../tools/design/status/status_sim.gd). They are cal
 
 | Weapon | Chaser | Bruiser: first after, times | Rare chaser: first after, times | Boss: first after, times | Boss with today's rule |
 | --- | --- | --- | --- | --- | --- |
-| Sparth | dies first | 2.4 to 3.0 s, 2 | 5.2 to 6.4 s, 1 to 2 | 10 to 12 s, 6 to 7 | **0** |
-| Hand axe | dies first | 3.7 to 4.5 s, 2 | 7.6 to 9.3 s, 1 | 15 to 18 s, 5 | **0** |
+| Sparth | dies first, or at the last blow at 60 | 2.4 to 3.0 s, 2 | 5.2 to 6.4 s, 1 to 2 | 10 to 12 s, 6 to 8 | **0** |
+| Hand axe | dies first | 3.7 to 4.5 s, 2 | 7.6 to 9.3 s, 1 | 15 to 18 s, 5 to 6 | **0** |
 | Bow | dies first | 4.5 to 5.5 s, 1 | 8.8 to 10.7 s, 1 | 18 to 22 s, 3 to 4 | **0** |
 | Skeans | dies first | 6.4 to 7.8 s, 1 | 13 to 16 s, 1 | 26 to 32 s, 3 to 4 | **0** |
 | Staff | dies first | 4.9 to 6.0 s, 1 | 9.5 to 11.6 s, 1 | 19 to 24 s, 3 to 4 | **0** |

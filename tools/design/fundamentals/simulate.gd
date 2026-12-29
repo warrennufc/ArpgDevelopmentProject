@@ -6,7 +6,7 @@ extends SceneTree
 ## Formulas live in combat_math.gd, tunables in fundamentals.json. The constants
 ## here only describe the test scenarios.
 
-const Rules := preload("res://tools/design/fundamentals/combat_math.gd")
+const Rules := preload("res://scripts/combat/combat_math.gd")
 
 const DOC_PATH := "res://docs/design/fundamentals/04-balance-targets.md"
 const START_MARK := "<!-- generated:start -->"
@@ -15,7 +15,8 @@ const CLASSES: Array[String] = ["warrior", "ranger", "mage"]
 const ACTS: Array[String] = ["1", "2", "3", "4"]
 const SEED := 20261225
 const TRIALS := 100
-const PACK_TRIALS := 300
+## A share near 70% is then good to about 1.5 points; with 300 one bad draw cost 5.
+const PACK_TRIALS := 1000
 const BOSS_TRIALS := 20
 const MAX_FIGHT_SECONDS := 600.0
 const LEVEL_GAP := 5
@@ -28,7 +29,7 @@ const HEAVY_ROLES: Array[String] = ["bruiser", "boss"]
 const EXPECTED := {}
 const POOR_GEAR := {"weapon": 0.8, "attributes": 0.5, "defences": 0.6, "resistance": 0.5}
 const GREAT_GEAR := {"weapon": 1.4, "attributes": 1.5, "defences": 2.0, "resistance": 1.5}
-const NAKED := {"weapon": 1.0, "attributes": 0.0, "defences": 0.0, "resistance": 0.0}
+const NAKED := {"weapon": 1.0, "attributes": 0.0, "defences": 0.0, "resistance": 0.0, "regen": 0.0}
 
 
 func _initialize() -> void:
@@ -97,6 +98,10 @@ static func build_hero(
 		"level": level,
 		"max_life": life,
 		"life": life,
+		"gear_regen":
+		life * expected(t, "life_regen_pct", level) / Rules.PERCENT * scale.get("regen", 1.0),
+		"on_hit":
+		life * expected(t, "life_on_hit_pct", level) / Rules.PERCENT * scale.get("regen", 1.0),
 		"armor": 0.0,
 		"dodge_rating": 0.0,
 		"max_barrier": 0.0,
@@ -111,6 +116,8 @@ static func build_hero(
 		"attack_time":
 		Rules.attack_time(t, attack["windup_seconds"] + attack["recovery_seconds"], speed),
 	}
+	# Life on hit heals twice a second at most (#335).
+	hero["on_hit"] *= minf(1.0, hero["attack_time"] * t["life"]["on_hit_heals_per_second_max"])
 	match hero_class:
 		"warrior":
 			var armor: float = expected(t, "armor", level) * gear
@@ -155,7 +162,7 @@ static func quick_time_to_die(t: Dictionary, hero: Dictionary, level: float, act
 	var per_second: float = (
 		per_hit * rules["attackers"] / t["mobs"]["roles"]["chaser"]["attack_interval"]
 	)
-	per_second -= Rules.life_regen(t, hero["max_life"], 0.0, 0.0)
+	per_second -= Rules.life_regen(t, hero["max_life"], hero["gear_regen"], 0.0)
 	return (hero["max_life"] + hero["max_barrier"]) / per_second
 
 
@@ -238,6 +245,9 @@ static func _next_attacker(mobs: Array[Dictionary]) -> Dictionary:
 static func _hero_attack(
 	hero: Dictionary, mobs: Array[Dictionary], targets: int, rng: RandomNumberGenerator
 ) -> void:
+	# Life on hit heals once per attack that hits anything, not once per enemy (#335).
+	if targets > 0 and not mobs.is_empty():
+		hero["life"] = minf(hero["max_life"], hero["life"] + hero["on_hit"])
 	for i in range(mini(targets, mobs.size()) - 1, -1, -1):
 		var rolled := rng.randf_range(hero["weapon_min"], hero["weapon_max"])
 		var hit := Rules.hit_before_crit(rolled, hero["skill_pct"], hero["bonus_pct"])
@@ -251,8 +261,8 @@ static func _hero_attack(
 ## Life regen and Mana Barrier refill between two events.
 static func _recover(t: Dictionary, hero: Dictionary, unhit: float, delta: float) -> void:
 	var slow := clampf(t["life"]["unhit_seconds"] - unhit, 0.0, delta)
-	var gained := Rules.life_regen(t, hero["max_life"], 0.0, 0.0) * slow
-	gained += Rules.life_regen(t, hero["max_life"], 0.0, INF) * (delta - slow)
+	var gained := Rules.life_regen(t, hero["max_life"], hero["gear_regen"], 0.0) * slow
+	gained += Rules.life_regen(t, hero["max_life"], hero["gear_regen"], INF) * (delta - slow)
 	hero["life"] = minf(hero["max_life"], hero["life"] + gained)
 	hero["barrier"] = Rules.mana_barrier_refill(
 		t, hero["barrier"], hero["max_barrier"], unhit + delta, delta

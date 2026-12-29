@@ -59,5 +59,11 @@ func _source(kind: String, at: Vector3, i: int) -> void:
 			var lamp := _one_lamp(id, "the abbess's great blossoms", at + TO_CAMERA, 2.4, 11.0)
 			lamp.light_color = THORN
 			_flicker[String(lamp.name)] = 0.05
+		"crown":
+			# Behind her and up the screen: she and the hero stand dark against it.
+			_glow("Halo_" + id, at, 7.0, THORN, 0.16)
+			var lamp := _one_lamp(id, "the abbess's crowned bloom", at + TO_CAMERA * 1.2, 3.0, 13.0)
+			lamp.light_color = THORN
+			_flicker[String(lamp.name)] = 0.05
 		_:
 			super(kind, at, i)

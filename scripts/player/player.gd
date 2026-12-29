@@ -92,6 +92,7 @@ func _physics_process(delta: float) -> void:
 	if delta <= 0.0:
 		# The game's clock is stopped, and a step over no time has no speed.
 		return
+	room.make_room()
 	dodge.advance(delta)
 	vitals.advance(delta)
 	wish_velocity = Vector3.ZERO
@@ -119,7 +120,7 @@ func _physics_process(delta: float) -> void:
 	if control_scheme == ControlScheme.CLICK_TO_MOVE:
 		_read_click(cursor, attacking)
 	if dodge.is_running():
-		_dodge_step(delta)
+		_dodge_step(aim, delta)
 		return
 
 	var walks := _may_walk(direction, delta)
@@ -189,9 +190,12 @@ func is_idle() -> bool:
 
 
 ## One tick of a dodge: the rule moves the hero, walls still stop them.
-func _dodge_step(delta: float) -> void:
+func _dodge_step(aim: Vector3, delta: float) -> void:
 	attack.step(delta, false, Vector3.ZERO)
-	rotation.y = facing_yaw(dodge.direction())
+	if dodge.backward:
+		update_facing(aim, delta)
+	else:
+		rotation.y = facing_yaw(dodge.direction())
 	_pass_enemies()
 	if dodge.teleports() and dodge.step() > 0.0:
 		_find_clear_end()

@@ -27,6 +27,16 @@ static func on(body: Node3D) -> void:
 			(mesh as MeshInstance3D).material_overlay = null
 
 
+## Puts out a flash that is still lit.
+static func off(body: Node3D) -> void:
+	if not body.has_meta(&"flashed_at"):
+		return
+	body.set_meta(&"flashed_at", -1)
+	for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		if mesh.material_overlay == _paint:
+			mesh.material_overlay = null
+
+
 static func _white() -> StandardMaterial3D:
 	if _paint == null:
 		_paint = StandardMaterial3D.new()

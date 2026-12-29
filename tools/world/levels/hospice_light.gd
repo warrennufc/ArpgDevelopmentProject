@@ -76,6 +76,9 @@ func _layout_fire(l: Dictionary) -> void:
 		_tune(steps, LAMP, 1.5, 5.5, 1.0, false)
 		_glow("Halo_last_lantern", lamp.position, 9.0, LAMP, 0.17)
 		_glow("Halo_last_lantern_heart", lamp.position, 3.2, Color(1.0, 0.74, 0.42), 0.55)
+	elif why.contains("pentice"):
+		_glow("Halo_pentice", lamp.position, 2.4, LAMP, 0.25)
+		_tune(lamp, LAMP, energy, reach, 1.0, false)
 	elif why.contains("windows") or why.contains("great window"):
 		_tune(lamp, LAMP, energy, reach, 1.0, false)
 		_flicker[String(lamp.name)] = 0.05

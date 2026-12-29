@@ -103,8 +103,38 @@ The hero was the hardest thing on the screen to find: he failed the PROPOSED lim
 - **Finding the hero:** he was measured from more sides than before, and two places were weak. At the lych gate, 40 m in, the way hugged the gate's low wall, and facing south he was lost against it (a step of 1.5 where the PROPOSED limit is 8). The way now keeps to the middle of the gate, and he steps out by 28 or more from the four sides tried. The ground at the Abbess, at the lych way and at the start is a little paler.
 - **Look passes:** several of mine and one by an independent reviewer. Fixed: skirts through the blanket, a black corner at the sick bed, the nurse's back to the camera, her spoon short of the mouth, candles dipped over grass, the fire keeper out of reach of her fire, beads too small to see.
 - **The lamp post in the garden (2026-12-28, QA on PR 298):** it stood about a metre from the line he walks at 230 m, and he was hard to pick out beside it. It now stands more than two metres off, and his weakest step measured there is 7.9, up from 5.8.
+- **Read from four sides (2026-12-28, QA on PR 308, #291):** all 26 fights and 43 places between them, own light off, worst side kept. The weakest fight is 13.3 (limit 8), the weakest place between fights 9.7 at 140 m; the lamp post's spot reads 9.9. Nothing in the abbey was rebuilt for this.
 - **The pond lane (2026-12-28):** turning him to eight sides at one spot showed an older weak place, 270 m along by the eel traps. Facing up the screen he was almost the tone of the ground (a step of 5.0, colour 8.0). The ground there and at 290 m is now worn paler, and his weakest step at the two, over the four sides that were worst, is 11.5. The report still looks at him from one side only, so a spot can pass by luck; #291 will measure four.
 - PROPOSED for Story: three sisters who stay behind and are not rescued (sick, nurse, old), and the chandler as a man.
+
+## Graves, ruin and the crown bloom (2026-12-29, issue #187)
+
+![Before and after](graves_and_crown_before_after.jpg)
+
+References: the concept view; the weepers under canopies on the tomb chests at Kilcooley Abbey; the high crosses and grave slabs of Clonmacnoise; roofless naves such as Ennis Friary, with their tops broken stone by stone. Only their qualities, no copies.
+
+- **The graves:** the headstones were plain blocks. They are now cut slabs with rounded or pointed heads, broken stumps, ringed crosses and plain short ones, on sunken mounds. The table tombs are carved chests with small figures in niches along the sides and a lady or a cross on the lid. The high cross is a real one, with a pierced ring and a stepped foot.
+- **The Abbess's place:** one bloom as wide as a cart now opens behind where she stands, held up on her thickest canes, so the eye lands on her the moment the garth opens. Her roots fork out from the tower and thin to ridges where the fight is. PROPOSED for Story: the bloom opened when she took root.
+- **The church:** the piers stand drum on drum, and the broken ones end in loose stones. The high altar has worn steps and a torn linen hanging, the stalls have carved gables and tip-up seats, and the fallen roof beams are snapped and buried. Ruined walls end in broken stone, not in a clean cut.
+- **The drowned cells:** whole gables, half the rotted thatch slid off the rafters into the pond, the violet light still in the window.
+- **The ground:** the worn way frays into grass where it had a clean ruled edge. Fallen petals lie in drifts swept against the edges, few where people walk. The deep thicket fades into violet mist.
+- **The garden:** the beds are sprung and gone to seed, and one hive lies on its side.
+- **Look passes:** two of mine and one by an independent reviewer, who sent back eight notes. Seven are fixed: the cell roofs looked like torn plywood, the great flower glared behind the boss, roots lay thick across the fight, the roof beams looked like a pallet, too many headstones were alike, and the garden beds and hives were blocks.
+- **Numbers:** heaviest view 1.01 million triangles and 534 draw calls, or 1.13 million in the frame where every shadow is drawn anew (limits 1.4 million and 1,100). The hero was measured at all 26 fights and 43 places between them, turned to four sides and without his own light: his weakest step is 10.2, at the Abbess (PROPOSED limit 8), with at least 69% of his outline showing (limit 60%). The ground is at least 23.6 lighter than the mobs in every fight (limit 5).
+- **Tests:** the crown bloom may hide next to none of the fight, petals must lie thin on the way, and the worn edge must stay frayed.
+
+## Walls that break stone by stone (2026-12-29, QA and Design on PR 345)
+
+![Before and after](broken_walls_before_after.jpg)
+
+References: roofless Irish friaries such as Ennis, whose walls end in stepped, toothed courses with the rubble core showing between two laid faces; the concept view's broken tower top.
+
+- **The cut edge:** a wall that opens in front of the hero used to end in a stair of grey square columns, smeared where the eye looked into them. Now each face keeps or drops its stones whole, and between the faces stand blocks of core with real tops and struck sides that catch the lamps. Kilfarrow's town wall gets it too, without a rebuild. Its gate keeps the level cut it had.
+- **Two lamps moved:** the one by the garden gate (230 m) stood a step and a half from him on the camera's side, so its glow lay over his body. It now stands on the far side of the lane, by the garden wall, and lights the ground he is seen against. The lamp at the pond had the same fault and moved the same way.
+- **Her thickest canes are solid:** at the foot of the crown bloom and on the garth's north rim he could stand inside them. Nine round colliders and the same nine holes in the navmesh close those spots; the packs and the route are as they were. Her roots now go under in the middle of the garth: at 350 m the way crosses one, and on it he was lost (a step of 5.2).
+- **No pockets:** a new test finds no floor here that a dodge can reach and he can leave only by a gap narrower than 1.1 m.
+- **Look passes:** three of mine and one by an independent reviewer, who sent back eight notes. Fixed: stones cut through the middle, struck sides glowing like crystals, core blocks all of one size, glass that could stand above its cut frame, streaks on the back of facing stones, a lone spike of wall by the church door, a search that could run past the wall, and the missing test.
+- **Numbers:** the hero passes at all 69 spots from four sides with his own light off. The weakest step is 11.0, at 140 m (it was 10.2, by the Abbess); 230 m went from 10.6 to 15.7 and 350 m now reads 11.1. All 26 packs pass (weakest step 23.6, least seen 0.89). The heaviest view draws 1,010,996 triangles in 534 calls, as before. The roots were sunk after the first full run, so the 12 spots around them (320 m to 390 m and the last four packs) were measured again and the other 57 kept; the dearer cut in the wall shader has no frame-time figure (issue #242).
 
 ## PLACEHOLDER and open points (issue #187)
 
@@ -112,5 +142,6 @@ The hero was the hardest thing on the screen to find: he failed the PROPOSED lim
 - The survivors cannot be rescued yet. They stand still and silent, with simple faces, until Art's townsfolk and Animation's idles exist. A small white corner of the old sister's wimple shows through the back of her veil. The waypoint stone is the shared stand-in.
 - Frame rate is not measured: there is no GPU in the cloud. The triangle count is now inside the budget (see "Draw load and readability pass"), but only a run on real hardware proves 60 fps.
 - The fixed camera shows the tower's foot and first floors, not its height.
-- Look gaps against the concept: no evening sky or long mist in the fixed camera, so the abbey reads flatter than the painting; the thicket's small leaves are still speckled.
+- Look gaps against the concept: no evening sky or long mist in the fixed camera, so the abbey reads flatter than the painting; the thicket's small leaves are still speckled, and the floors are paler and more evenly lit than the painting (they stay pale so the hero and the mobs show).
+- Where a wall opens before the hero, its core is square blocks. They read as broken masonry at the game camera, but they are still more regular than real rubble.
 - In Kilfarrow the painted abbey church stands 13 m behind the alms gate; here it is about 80 m in. World should move or fade Kilfarrow's backdrop.

@@ -3,7 +3,7 @@ extends SceneTree
 ## godot --headless --script res://tools/design/status/status_sim.gd
 
 const Rules := preload("res://tools/design/status/status_rules.gd")
-const Maths := preload("res://tools/design/fundamentals/combat_math.gd")
+const Maths := preload("res://scripts/combat/combat_math.gd")
 const TICK := 1.0 / 60.0
 ## Name, class, weight, basic attack seconds, damage share of the class weapon, stagger_pct.
 const WEAPONS := [

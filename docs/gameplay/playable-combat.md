@@ -12,6 +12,7 @@ The main scene is a combat sandbox. Every number here that comes from a proposal
 | `HeldAxe` + `hero_axe.glb` | Keeps the axe in both fists, after breath and flinches have moved the arms ([how](../animation/README.md#the-axe-in-his-hands)) | Move the body |
 | `HeroModel` | Draws the hero from the player's interpolated place, plays sounds | Decide a rule |
 | `MeleeChaser` + `ChaserBrain` + `data/enemies/chaser.tres` | A normal mob: walks up, locks a circle in front of it, warns with `AttackRing`, strikes; `ChaserFigure` tilts its body to show it | Let a plain hit stop its wind-up, or strike outside its circle |
+| `BodyFall` | A killed chaser's body: thrown along the blow, down, still, crumbling. `HitTable` reads the numbers from `data/combat/hit_feedback.json` | Collide with anyone, or tilt back toward upright |
 | `WalkRound` | One chaser's way to the hero past the other mobs | Move anyone |
 | `MobCrowd` | Who is near a mob, from squares filled once a tick, and how a chaser slides past them | Decide where anyone wants to go |
 | `AttackTurns` | Which chaser may begin its wind-up now. The hero carries it | Hold up a heavy attacker (`CreatureMob` doesn't ask) |
@@ -20,7 +21,8 @@ The main scene is a combat sandbox. Every number here that comes from a proposal
 
 Rules worth knowing before changing anything:
 
-- **Move the hero with `GroundSlide.move(self)`**, not `move_and_slide()`, which now and then froze him at the corner of a prop he brushed past. `test_ground_slide.gd` puts him there.
+- **Move the hero and every mob with `GroundSlide.move(self)`**, not `move_and_slide()`, which now and then froze them at the corner of a prop they brushed past. `test_ground_slide.gd` puts them there.
+- **A fall out of the world** is `PlayerVitals.fall_limit` metres (12) below the last ground he stood on, and puts him back at the zone's start (#266). How deep a zone goes makes no difference; one drop between two walkable places must stay under it.
 - **Order in a tick:** the player runs before the mobs (`process_physics_priority` -10), so a dodge pressed on the tick of a blow wins.
 - **Attack beats move** on the same tick: movement waits for `BasicAttack.may_move()`, asked after all input is read.
 - **Moving never makes him attack faster** (PROPOSED, spec 0002). A move ends the recovery for his feet, not for the next swing: that starts on the tick it would have without the move. `BasicAttack` keeps this one clock; ask `can_start()` before pressing for a held button. A dodge clears it, and skills will not ask it.
@@ -36,8 +38,11 @@ Rules worth knowing before changing anything:
 - **They strike one after another**, 0.15 s apart at least, and the one that has been ready longest goes first. A chaser asks `AttackTurns.take()` on every tick it is ready; one that stops asking loses its place.
 - **Waking:** within 12 m with no wall between, or hit from anywhere. `ChaserBrain.woke` then calls the idle ones within 6 m, who join 0.2 s later and don't call. The hit that kills an idle one makes it call too. It gives up when the hero has been over 20 m away for 3 s.
 - **The attacker pushes.** `PlayerAttack` calls `take_hit()`, then `push_away()` with `AttackData.knockback` on mobs that have it. Bruisers and elites don't.
+- **A kill throws the body** 1.5 times the push of the blow (spec 0008, rule 8), so `push_away()` still counts on the tick that killed it, and only then. A death without a blow drops it where it stood. The fall is planned once, on the killing tick: how far to the first wall, and which way has room and ground to lie on. A kill doesn't flash.
 - **A dodge never drags an enemy or ends inside one** (PROPOSED, spec 0006). The hero and the enemy both ignore each other, through `DodgeRoom`; if only one does, the other is carried along. They are solid again once they stand apart. Release them before the hero moves: enemies still see last tick's place.
 - **An early Space is kept** for the last 0.3 s of the cooldown and aims on the tick it fires. `PlayerDodge.refused` says an earlier one was dropped.
+- **Nothing that lands inside the hero throws him.** Two solid bodies in one place are thrown apart by the physics, up into the air or across the map (#123). `DodgeRoom.make_room()` runs first in his tick: an enemy more than 0.1 m inside him is passed like one in a dodge, and he steps out. Hero and mobs never ride each other as moving platforms.
+- **Rules run on ticks, never on drawn frames.** Life comes back in `Health._physics_process`. A rule that follows drawn frames makes a fight end differently on a busy machine (#333).
 - **What you see is what hits.** A ring's blow lands on whoever stands inside it on the contact tick; the hero faces the locked aim until the swing lands.
 - **A ring lies over the ground** (`AttackRing`, #267): it follows slopes up to 50 degrees and steps, and stays the exact circle of the blow from above. At walls, cliffs and ledges it runs on level. It measures the ground once, when the warning starts, so call `warn()` in a physics tick.
 - **A stopped clock** (`Engine.time_scale` at 0) still sends ticks, each 0 s long. A mover that divides by `delta` or counts ticks must skip them, or its body is lost for good (`test_stopped_clock.gd`).
@@ -48,5 +53,5 @@ Rules worth knowing before changing anything:
 - "NOT READY" in the debug readout stands in for the cooldown icon's flash and dull click (#217).
 - The axe swing is a first draft for M to steer; axe, blow and grip are real, the way he swings is not approved (#57). Killed, he keeps the axe in his fist and its haft can stand up from the ground or cut into it.
 - Every class swings the Warrior's axe until bows and staffs shoot (#11).
-- The chaser's capsule body and its tilts (#12).
+- The chaser's capsule body, its tilts and its fall (#12). Every blow kills as Physical, without a burst, until blows have a damage type (#11).
 - Creature bodies, life and damage (#157, PR 149).

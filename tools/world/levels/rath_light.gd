@@ -12,8 +12,9 @@ func _layout_fire(l: Dictionary) -> void:
 	var lamp := _lamp_named(why)
 	var h: float = l["height"]
 	if why.contains("Ember Heart"):
-		# In front of the wound, so it lights the hall and not the back of the glass.
-		lamp.position = _at(p, h + 0.4) + TO_CAMERA * 3.0
+		# In front of the wound, so it lights the hall and not the back of the glass, and
+		# clear of the cradle, which burned white with the lamp at its rim.
+		lamp.position = _at(p, h + 0.4) + TO_CAMERA * 4.6
 		_tune(lamp, EMBER_LIGHT, l["energy"], l["range"], 0.75, true)
 		_glow("Halo_heart", _at(p, h) + TO_CAMERA * 1.6, 11.0, FIRE_FAR, 0.2)
 		_sparks("Embers_heart", _at(p, h), 1.2, 70)

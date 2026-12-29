@@ -20,14 +20,15 @@ const WET := preload("res://tools/world/levels/city_wet.gd")
 const EMBER := Color(1.0, 0.36, 0.08)
 const CHAR := Color(0.05, 0.042, 0.038, 0.0)
 const COAL := Color(1.0, 0.42, 0.1, 0.0)
-## Unit vector from the ground toward the fixed game camera, level.
-## The most glow a halo may lay over the hero on the walked line. A halo hangs before
-## the ground (fire_glow.gdshader), so it greys the hero as much as what is behind him.
+## The most glow a halo may lay over the hero on the walked line, or over a pack. A halo
+## hangs before the ground (fire_glow.gdshader), so it greys them as much as what is behind
+## them: at the chandlers' stair the mobs stood orange on orange.
 const HAZE_ON_HIM := 0.018
 ## The middle of his body over the ground, in metres.
 const CHEST := 1.0
 ## How much of its smoke a fire keeps where the column would drift across the hero.
 const THIN_SMOKE := 0.3
+## Unit vector from the ground toward the fixed game camera, level.
 const TO_CAMERA := Vector3(0.7071, 0.0, 0.7071)
 ## Seconds in the looping flicker; every key track is this long.
 const FLICKER_LOOP := 6.4
@@ -42,6 +43,7 @@ var _lamps: Node
 var _disc: GradientTexture2D
 var _flicker := {}
 var _shadows := 0
+var _watched := PackedVector2Array()
 var _wet: RefCounted
 
 
@@ -91,6 +93,8 @@ func _at(p: Vector2, h: float) -> Vector3:
 
 
 func _timbers(p: Vector2, r: float, count: int) -> void:
+	if d.has_method("deal"):
+		d.call("deal", 40, p.x, p.y, rng)
 	var st: SurfaceTool = d.call("st_at", "stone", p)
 	var glow: SurfaceTool = d.call("st_at", "fire", p)
 	for k in range(count):
@@ -118,6 +122,8 @@ func _layout_fire(l: Dictionary) -> void:
 	var p := Vector2(l["pos"][0], l["pos"][1])
 	var lamp := _lamp_named(why)
 	var id := why.replace(" ", "_").replace(",", "").replace("-", "_")
+	if d.has_method("deal"):
+		d.call("deal", 41, p.x, p.y, rng)
 	if why.begins_with("house fire"):
 		for k in range(5):
 			var a := TAU * k / 5.0 + 0.4
@@ -173,6 +179,8 @@ func _light_waypoint(lamp: OmniLight3D) -> void:
 func _street_fire(p: Vector2, r: float) -> void:
 	## Fallen rafters burning at the street's edge.
 	var id := "street_%d_%d" % [int(p.x), int(p.y)]
+	if d.has_method("deal"):
+		d.call("deal", 42, p.x, p.y, rng)
 	for k in range(2):
 		var off := Vector2(k - 0.5, 0.0).rotated(0.8 + p.x) * r * 0.55
 		var size := r * rng.randf_range(1.5, 1.9) * (1.2 if k == 1 else 0.85)
@@ -191,6 +199,8 @@ func _burning_house(h: Dictionary) -> void:
 	var hw: float = h["hw"]
 	var id := "house_%d_%d" % [int(p.x), int(p.y)]
 	var mid: Vector2 = p - f * float(h["d"]) * 0.5
+	if d.has_method("deal"):
+		d.call("deal", 43, p.x, p.y, rng)
 	for k in range(3):
 		var off := Vector2(rng.randf_range(-0.28, 0.28) * float(h["w"]), 0.0).rotated(f.angle())
 		var size := rng.randf_range(2.0, 3.0)
@@ -273,6 +283,8 @@ func _bake_flicker() -> void:
 	for lamp_name: String in _flicker:
 		var lamp := _lamps.get_node(lamp_name) as Light3D
 		var depth: float = _flicker[lamp_name]
+		if d.has_method("deal"):
+			d.call("deal_named", "flicker %s" % lamp_name, rng)
 		var tr := anim.add_track(Animation.TYPE_VALUE)
 		anim.track_set_path(tr, "%s:light_energy" % lamp_name)
 		anim.track_set_interpolation_type(tr, Animation.INTERPOLATION_CUBIC)
@@ -330,38 +342,47 @@ func _glow(node_name: String, p: Vector3, size: float, col: Color, strength: flo
 	_quad(node_name, p, Vector2(size, size), 0.0, m)
 
 
-## How much of a halo's middle strength lies over the hero, at worst, as he walks the
-## layout's "walked" lines: the falloff of fire_glow.gdshader at his chest on screen.
-func _halo_over_the_way(p: Vector3, size: float) -> float:
-	var nearest := INF
+## Every spot where the player must see somebody: the layout's "walked" lines a metre
+## apart, and each pack's own ground, on whichever arm of a fork it stands.
+func _seen_ground() -> PackedVector2Array:
+	if not _watched.is_empty():
+		return _watched
 	for line: Array in b.z["city"].get("walked", []):
 		for i in range(line.size() - 1):
 			var from := Vector2(line[i][0], line[i][1])
 			var to := Vector2(line[i + 1][0], line[i + 1][1])
 			var steps := maxi(1, ceili(from.distance_to(to)))
 			for k in range(steps + 1):
-				var q := from.lerp(to, float(k) / steps)
-				var off := _at(q, CHEST) - p
-				# Right and up on the screen of the fixed camera (yaw 45, pitch 35.264).
-				var right := (off.x - off.z) * 0.7071
-				var up := (-off.x - off.z) * 0.4082 + off.y * 0.8165
-				nearest = minf(nearest, Vector2(right, up).length())
+				_watched.append(from.lerp(to, float(k) / steps))
+	for pack: Dictionary in b.z.get("packs", []):
+		var middle := Vector2(pack["pos"][0], pack["pos"][1])
+		_watched.append(middle)
+		for k in range(6):
+			_watched.append(middle + Vector2.from_angle(TAU * k / 6.0) * float(pack["radius"]))
+	return _watched
+
+
+## How much of a halo's middle strength lies over the hero or a mob, at worst: the falloff
+## of fire_glow.gdshader at chest height on screen.
+func _halo_over_the_way(p: Vector3, size: float) -> float:
+	var nearest := INF
+	for q in _seen_ground():
+		var off := _at(q, CHEST) - p
+		# Right and up on the screen of the fixed camera (yaw 45, pitch 35.264).
+		var right := (off.x - off.z) * 0.7071
+		var up := (-off.x - off.z) * 0.4082 + off.y * 0.8165
+		nearest = minf(nearest, Vector2(right, up).length())
 	return pow(maxf(0.0, 1.0 - nearest / (size * 0.5)), 2.6)
 
 
-## Whether a lamp burns between the camera and the walked line, close enough that the
-## smoke it lights hangs in front of the hero. Its light on the ground stays as it is.
+## Whether a lamp burns between the camera and that ground, close enough that the smoke
+## it lights hangs in front of whoever stands there. Its light on the ground stays as it is.
 func _before_the_way(p: Vector3) -> bool:
-	for line: Array in b.z["city"].get("walked", []):
-		for i in range(line.size() - 1):
-			var from := Vector2(line[i][0], line[i][1])
-			var to := Vector2(line[i + 1][0], line[i + 1][1])
-			var steps := maxi(1, ceili(from.distance_to(to)))
-			for k in range(steps + 1):
-				var off := Vector2(p.x, -p.z) - from.lerp(to, float(k) / steps)
-				var nearer := (off.x - off.y) * 0.7071
-				if nearer > 1.0 and nearer < 14.0 and absf(off.x + off.y) * 0.7071 < 6.0:
-					return true
+	for q in _seen_ground():
+		var off := Vector2(p.x, -p.z) - q
+		var nearer := (off.x - off.y) * 0.7071
+		if nearer > 1.0 and nearer < 14.0 and absf(off.x + off.y) * 0.7071 < 6.0:
+			return true
 	return false
 
 

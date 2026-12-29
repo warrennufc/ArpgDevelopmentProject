@@ -27,12 +27,18 @@ func key_for(event: StringName) -> StringName:
 	return StringName("mob_%s_%s" % [voice, event])
 
 
-func _play(event: StringName, at: Vector3, gap := 0.0) -> AudioStreamPlayer3D:
+func _play(event: StringName, at: Vector3, gap := 0.0, in_crowd := false) -> AudioStreamPlayer3D:
 	var key := key_for(event)
-	var player := _voices.play(key, at, gap)
+	var player := _voices.play(key, at, gap, in_crowd)
 	if player != null:
 		sound_started.emit(key)
 	return player
+
+
+## For what a body does when the hero's swing lands on it. The swing lands on a
+## whole pack in one tick, so these share their level between them.
+func _play_struck(event: StringName, at: Vector3) -> AudioStreamPlayer3D:
+	return _play(event, at, 0.0, true)
 
 
 func _start_tell(event: StringName, at: Vector3) -> void:

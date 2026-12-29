@@ -7,6 +7,7 @@ extends RefCounted
 ## of height H hides 1.41 H of ground behind it). Original work.
 
 const KIT := preload("res://tools/world/levels/city_kit.gd")
+const CLOTH := preload("res://tools/world/levels/city_cloth.gd")
 const LANDMARKS := preload("res://tools/world/levels/city_landmarks.gd")
 const CITY_GROUND := "res://assets/shaders/world/city_ground.gdshader"
 const CITY_STONE := "res://assets/shaders/world/city_stone.gdshader"
@@ -53,6 +54,10 @@ var chunks := {}
 var houses := []
 var rng := RandomNumberGenerator.new()
 var lm: RefCounted
+## `city.own_seeds` in the layout: every house, yard, stone and fire rolls dice of its
+## own, seeded from the zone's seed and its own place. An edit then rebuilds what stands
+## near it and nothing else (#346). Without it, one stream deals the whole town in turn.
+var own_seeds := false
 
 
 static func w3(x: float, y: float, h: float) -> Vector3:
@@ -64,6 +69,7 @@ func _prepare(builder: Object) -> void:
 	prepared = true
 	var z: Dictionary = b.z
 	city = z["city"]
+	own_seeds = bool(city.get("own_seeds", false))
 	var t: Array = city["town"]
 	town = Rect2(t[0], t[1], t[2] - t[0], t[3] - t[1])
 	for cl in z["clearings"]:
@@ -198,7 +204,33 @@ func _plot_free(samples: Array) -> bool:
 	return true
 
 
+## Starts the dice afresh for the thing of kind `what` at (x, y). Call it before the first
+## roll for anything that may be moved, added or taken away by an edit of the layout.
+func deal(what: int, x: float, y: float, dice: RandomNumberGenerator = null) -> void:
+	if not own_seeds:
+		return
+	var place := Vector4i(int(b.z["seed"]), what, roundi(x * 8.0), roundi(y * 8.0))
+	(rng if dice == null else dice).seed = hash(place)
+
+
+## As `deal`, for a thing the layout names: it keeps its dice when it is moved.
+func deal_named(what: String, dice: RandomNumberGenerator = null) -> void:
+	if own_seeds:
+		(rng if dice == null else dice).seed = hash("%d %s" % [int(b.z["seed"]), what])
+
+
+## The order plots are tried in. With dice of their own each spot has a rank of its own,
+## so two spots keep their order whatever else is in the list.
 func _shuffle(arr: Array) -> void:
+	if own_seeds:
+		var ranked := []
+		for p: Vector2 in arr:
+			var cell := Vector3i(int(b.z["seed"]), roundi(p.x * 8.0), roundi(p.y * 8.0))
+			ranked.append([hash(cell), p.x, p.y])
+		ranked.sort()
+		for i in range(arr.size()):
+			arr[i] = Vector2(ranked[i][1], ranked[i][2])
+		return
 	for i in range(arr.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
 		var t: Variant = arr[i]
@@ -216,6 +248,7 @@ func _plan_houses() -> void:
 			if s >= 0.7 and s < 1.7:
 				front.append(Vector2(x, y))
 			elif s > 5.0 and (x + y) % 3 == 0:
+				deal(11, x, y)
 				back.append(Vector2(x + rng.randf_range(-1, 1), y + rng.randf_range(-1, 1)))
 	_shuffle(front)
 	_shuffle(back)
@@ -227,6 +260,7 @@ func _plan_houses() -> void:
 
 
 func _try_house(p: Vector2, on_street: bool) -> void:
+	deal(12, p.x, p.y)
 	var g := _grad(p)
 	var f := -g
 	var s: float = b.field_at(b.sd_walk, p.x, p.y)
@@ -286,6 +320,7 @@ func _build_house(h: Dictionary) -> void:
 	var d: float = h["d"]
 	var cap: float = h["cap"]
 	var kind: String = h["kind"]
+	deal(13, p.x, p.y)
 	var g := ground(p.x, p.y)
 	for q in [p - f * d, p + Vector2(-f.y, f.x) * w * 0.5, p - Vector2(-f.y, f.x) * w * 0.5]:
 		g = minf(g, ground(q.x, q.y))
@@ -487,13 +522,10 @@ func _street_colour(st: SurfaceTool, xf: Transform3D, w: float, hw: float) -> vo
 		][rng.randi() % 3]
 		var x0 := -w * 0.22 - 1.3
 		var x1 := -w * 0.22 + 1.3
-		var a := xf * Vector3(x0, 2.75, 0.05)
-		var b2 := xf * Vector3(x1, 2.75, 0.05)
-		var c := xf * Vector3(x1, 2.3, 1.1)
-		var d := xf * Vector3(x0, 2.3, 1.1)
-		var up := xf.basis * Vector3(0, 1, 0.4)
-		KIT.quad(st, a, b2, c, d, cloth, up)
-		KIT.quad(st, a, b2, c, d, cloth * 0.55, -up)
+		var back := [Vector3(x0, 2.85, 0.05), Vector3(x1, 2.85, 0.05)]
+		var front := [Vector3(x0, 2.45, 1.1), Vector3(x1, 2.45, 1.1)]
+		CLOTH.awning(st, xf, back, front, cloth, hash(Vector2i(xf.origin.x, xf.origin.z)))
+		CLOTH.struts(st, xf, back, front)
 	elif r < 0.42 and hw > 6.0:
 		var x := w * 0.24 + 0.9
 		var top := hw - 0.6

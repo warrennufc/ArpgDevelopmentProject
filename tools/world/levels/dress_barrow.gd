@@ -16,6 +16,8 @@ extends "res://tools/world/levels/dress_mountain.gd"
 
 const BARROW_KIT := preload("res://tools/world/levels/barrow_kit.gd")
 const BARROW_LOOK := preload("res://tools/world/levels/barrow_look.gd")
+const BARROW_ROCK := preload("res://tools/world/levels/barrow_rock.gd")
+const BARROW_FLOOR := preload("res://tools/world/levels/barrow_floor.gd")
 
 ## Plan direction from the floor toward the fixed camera, and how high a stone
 ## standing on that side of a narrow way may be.
@@ -38,6 +40,8 @@ const COURT_BLACK := Color(0.025, 0.025, 0.03)
 const LINEN := Color(0.4, 0.37, 0.31)
 
 var bk: RefCounted
+var rock: RefCounted
+var floors: RefCounted
 
 # --- ground -------------------------------------------------------------------
 
@@ -260,6 +264,8 @@ func _sky_over(x: float, y: float, reach: float) -> bool:
 func build(builder: Object) -> void:
 	b = builder
 	bk = BARROW_KIT.new(b)
+	rock = BARROW_ROCK.new(self)
+	floors = BARROW_FLOOR.new(self, rock)
 	super.build(builder)
 	var props: Node = b.zroot.get_node("Props")
 	var fol: Node = b.zroot.get_node("Foliage")
@@ -272,12 +278,13 @@ func build(builder: Object) -> void:
 	look.cairn_stones(fol)
 	look.pavement(props)
 	look.hill_edge(fol)
-	look.flowstone(props)
-	look.gours(props)
+	floors.gours(props)
+	floors.breakdown(props)
 	look.roosts(props)
 	look.boards(props)
 	look.litter(props)
-	_build_flags(fol)
+	floors.flags(props)
+	(props.get_node("WaypointStone/Mesh") as MeshInstance3D).mesh = floors.waypoint_mesh()
 	_tune_water()
 	_build_cave_litter(fol)
 	_build_roof()
@@ -320,7 +327,9 @@ func _build_landmark(holder: Node, lm: Dictionary) -> void:
 		"bier":
 			_bier(holder, id, x, y)
 		"dugout":
-			_dugout(holder, id, x, y)
+			var boat := _tool()
+			floors.dugout(boat)
+			_put(holder, id, boat, _wood(), _xf(x, y, 60.0), 0.9, 0.6)
 		"cage_store":
 			_cage_heaps(holder, id)
 		"lower_gate":
@@ -386,54 +395,7 @@ func _part(node: Node, st: SurfaceTool, m: Material, file: String, part: String)
 
 
 func _build_cave_walls(holder: Node) -> void:
-	## The faces of the caves: one lofted sheet along the edge of every floor under
-	## the roof, tall on the far side and only a kerb on the camera's side.
-	var node: Node = b.add(holder, Node3D.new(), "CaveWalls")
-	var chunks := {}
-	var length := 0.0
-	for chain in bk.wall_chains(0.15):
-		var pts: Array = chain
-		var tops := []
-		for p in pts:
-			tops.append(bk.wall_top(p, bk.outward(p)))
-		var prev := []
-		for i in range(pts.size()):
-			var p: Vector2 = pts[i]
-			# Soften the step where a tall wall meets the camera side's low kerb.
-			var tall := 0.0
-			for k in range(-3, 4):
-				tall += float(tops[clampi(i + k, 0, pts.size() - 1)]) / 7.0
-			if tall < 1.9:
-				# The camera's side: no wall to see, only the rubble along the edge.
-				prev = []
-				continue
-			var cap := ROOF_BLACK.lerp(Color(0.1, 0.09, 0.065), 1.0 - float(b.rock_over(p.x, p.y)))
-			var col := CAVE_WALL.lerp(LIMESTONE_DARK, b.noise.get_noise_2d(p.x, p.y) * 0.5 + 0.5)
-			# Where the way runs hard by the wall the rock stands behind the hero, so
-			# it is rubbed as pale as the floor, no higher than a hand reaches.
-			var rub := 1.0 - smoothstep(2.2, 3.6, _off_walked(p.x, p.y))
-			var ring: Array = bk.wall_column(p, bk.outward(p), tall, col, cap, rub, rubbed_color())
-			if not prev.is_empty():
-				var key := Vector2i(int(p.x) / CHUNK, int(p.y) / CHUNK)
-				if not chunks.has(key):
-					chunks[key] = _tool()
-				var st: SurfaceTool = chunks[key]
-				for r in range(ring.size() - 1):
-					for v in [prev[r], ring[r + 1], ring[r], prev[r], prev[r + 1], ring[r + 1]]:
-						st.set_color(v[1])
-						st.set_uv(Vector2(v[2], 0.0))
-						st.add_vertex(v[0])
-				length += 0.5
-			prev = ring
-	for key in chunks:
-		_part(
-			node,
-			chunks[key],
-			_cave_rock(),
-			"cave_wall_%d_%d" % [key.x, key.y],
-			"Wall_%d_%d" % [key.x, key.y]
-		)
-	print("cave walls: %.0f m" % length)
+	rock.build(holder)
 
 
 func _build_orthostats(holder: Node) -> void:
@@ -511,9 +473,9 @@ func _build_pillars(holder: Node) -> void:
 	i = 0
 	for p in b.z["dripstone"]:
 		var st := _tool()
-		bk.rng.seed = 3300 + i
-		bk.dripstone(st, float(p[2]), float(p[3]), Color(0.42, 0.39, 0.33))
-		_put(holder, "dripstone_%02d" % i, st, _cave_rock(), _xf(p[0], p[1], 0.0), p[2], 2.0)
+		rock.rng.seed = 3300 + i
+		rock.dripstone(st, float(p[2]), float(p[3]))
+		_put(holder, "dripstone_%02d" % i, st, rock.rock_mat(), _xf(p[0], p[1], 0.0), p[2], 2.0)
 		i += 1
 
 
@@ -549,49 +511,6 @@ func _build_roof_fall(holder: Node) -> void:
 func flag_color(k: int) -> Color:
 	## Four stones, a shade apart: worn pale by the same feet as the floor.
 	return LIMESTONE_DARK.lerp(FLOUR, 0.72 + 0.08 * k)
-
-
-func _build_flags(holder: Node) -> void:
-	## The hold's laid floor: worn flagstones, sunk and missing in patches.
-	var meshes := []
-	for k in range(8):  # the four stones again, palest, for where every foot falls
-		var st := _tool()
-		bk.rng.seed = 3650 + k % 4
-		var col := flag_color(k if k < 4 else 5)
-		bk.clint(st, Vector3([1.3, 0.9, 1.6, 1.1][k % 4], 0.2, 0.86), col, col)
-		meshes.append(b.call("_finish", st, _dry_rock(), "mesh_flag_%d" % k))
-	var xs := [[], [], [], [], [], [], [], []]
-	rng.seed = 3660
-	for e in b.z["flags"]:
-		var row := 0
-		var y: float = e[1] - e[3]
-		while y < e[1] + e[3]:
-			var x: float = e[0] - e[2] + rng.randf()
-			while x < e[0] + e[2]:
-				var k := rng.randi_range(0, 3)
-				var w: float = [1.3, 0.9, 1.6, 1.1][k]
-				if _off_walked(x + w * 0.5, y) < 1.8:
-					k += 4
-				var cx := x + w * 0.5
-				x += w + 0.04
-				var q := Vector2((cx - e[0]) / float(e[2]), (y - e[1]) / float(e[3])).length()
-				var worn: float = b.noise.get_noise_2d(cx * 2.0, y * 2.0 + 90.0)
-				var s: float = b.lerp_field(b.sd_walk, cx, y)
-				if q > 1.0 + worn or worn < -0.16 or s > -0.5 or not _roofed(cx, y):
-					continue
-				var t: Transform3D = b.call(
-					"_ground_xf",
-					cx,
-					y,
-					1.0,
-					rng.randf_range(-0.03, 0.03),
-					rng.randf_range(0.12, 0.17)
-				)
-				xs[k].append(t)
-			row += 1
-			y += 0.9
-	for k in range(8):
-		b.call("_scatter", holder, "Flags%d" % k, meshes[k], xs[k], false)
 
 
 func _tune_water() -> void:
@@ -673,9 +592,10 @@ func _build_cave_litter(holder: Node) -> void:
 			0.2
 		)
 	var drip := _tool()
-	bk.dripstone(drip, 0.32, 0.9, Color(0.42, 0.39, 0.33))
+	rock.rng.seed = 3705
+	rock.dripstone(drip, 0.3, 0.95)
 	var rubble: Mesh = b.call("_finish", rub, _cave_rock(), "mesh_cave_rubble")
-	var spikes: Mesh = b.call("_finish", drip, _cave_rock(), "mesh_cave_spikes")
+	var spikes: Mesh = b.call("_finish", drip, rock.rock_mat(), "mesh_cave_spikes")
 	var rx := []
 	var sx := []
 	rng.seed = 3710
@@ -1376,38 +1296,6 @@ func _bier(holder: Node, id: String, x: float, y: float) -> void:
 			"_blob", cloth, Vector3(1.6, 0.05, 0.1), Vector3(0.6, 0.07, 0.5), LINEN * 0.85, 0.6, 1
 		)
 	_part(node, cloth, _cloth(), "%s_shroud" % id, "Shroud")
-
-
-func _dugout(holder: Node, id: String, x: float, y: float) -> void:
-	## A dugout oak boat, 3.6 m, drawn up on the shore.
-	var st := _tool()
-	var prev := []
-	for i in range(13):
-		var t := i / 12.0
-		var u := (t - 0.5) * 3.6
-		var w := 0.42 * pow(1.0 - pow(absf(t - 0.5) * 2.0, 4.0), 0.5) + 0.03
-		var lift := 0.12 * pow(absf(t - 0.5) * 2.0, 3.0)
-		var ring := [
-			[Vector3(u, 0.5 + lift, -w), OAK],
-			[Vector3(u, 0.05 + lift, -w * 0.72), DARK_WOOD],
-			[Vector3(u, 0.05 + lift, w * 0.72), DARK_WOOD],
-			[Vector3(u, 0.5 + lift, w), OAK],
-			[Vector3(u, 0.5 + lift, w * 0.78), OAK * 1.3],
-			[Vector3(u, 0.16 + lift, w * 0.5), DARK_WOOD * 0.6],
-			[Vector3(u, 0.16 + lift, -w * 0.5), DARK_WOOD * 0.6],
-			[Vector3(u, 0.5 + lift, -w * 0.78), OAK * 1.3],
-			[Vector3(u, 0.5 + lift, -w), OAK]
-		]
-		if not prev.is_empty():
-			for k in range(8):
-				for v in [prev[k], ring[k], ring[k + 1], prev[k], ring[k + 1], prev[k + 1]]:
-					st.set_color(v[1])
-					st.add_vertex(v[0])
-		prev = ring
-	b.call(
-		"_tube", st, [Vector3(-0.9, 0.55, 0.5), Vector3(1.0, 0.45, -0.3)], [0.03, 0.03], OAK, OAK, 5
-	)
-	_put(holder, id, st, _wood(), _xf(x, y, 60.0), 0.9, 0.6)
 
 
 # --- the cage store and the lower gate ---------------------------------------------

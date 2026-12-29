@@ -13,6 +13,10 @@ const LIFT := 0.05
 const GROUND_SLACK := 0.3
 ## Directions tried for a way out, besides straight away from each enemy.
 const WAYS_OUT := 24
+## Metres an enemy must stand inside the hero before it is more than a touch.
+const INSIDE := 0.1
+## Metres up or down within which an enemy stands beside him, not above or below.
+const BESIDE := 1.5
 
 var _hero: Player
 var _hero_radius := 0.4
@@ -37,6 +41,17 @@ func pass_through(mobs: Array[Node3D], radius_max: float) -> void:
 		body.add_collision_exception_with(_hero)
 		body.tree_exiting.connect(_let_go.bind(body))
 		_passing.append(body)
+
+
+## Lets the hero and any enemy that stands inside him through each other, whatever
+## put it there: a spawn, a push, a fall. Two solid bodies in one place are thrown
+## apart by the physics, up into the air or across the map (#123). These step apart
+## instead (step_out), and are solid again once they do (close_behind).
+func make_room() -> void:
+	var here := _hero.global_position
+	for mob in MobCrowd.of(_hero.get_tree()).within(here, _hero_radius):
+		if absf(mob.global_position.y - here.y) < BESIDE and _overlap(mob) > INSIDE:
+			pass_through([mob], INF)
 
 
 ## Makes each body solid again once it stands clear of the hero. Call it before

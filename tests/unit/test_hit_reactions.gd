@@ -149,10 +149,32 @@ func test_stagger_travel_matches_its_metadata_and_direction() -> void:
 	var moved := Vector3.ZERO
 	for i in 70:
 		_advance(1)
-		moved += reactions.take_travel()
+		moved += reactions.take_travel(FRAME)
 	var distance: float = reactions.metadata(clip)["root_travel"]["distance"]
 	assert_true(distance >= 0.5 and distance <= 1.0, "spec 0002's knockback range")
 	assert_almost_eq(moved, Vector3(-distance, 0, 0), 0.01, "away from the attacker")
+
+
+func test_stagger_moves_the_hero_by_the_ticks_however_the_frames_fall() -> void:
+	# A fight played 16 times faster draws a frame every few ticks, and how many depends on the
+	# machine: the hero must still stand in the same place on every tick (#333).
+	_setup_manual()
+	var paths: Array[Array] = []
+	for ticks_a_frame: int in [1, 3, 7, 1000]:
+		reactions.revive()
+		_hit(Vector3.FORWARD, HitReactions.Weight.HEAVY)
+		var root := Vector3.ZERO
+		var path: Array[Vector3] = []
+		for tick in 70:
+			root += reactions.take_travel(FRAME)
+			path.append(root)
+			if tick % ticks_a_frame == ticks_a_frame - 1:
+				skeleton.advance(FRAME * ticks_a_frame)
+				skeleton.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+		paths.append(path)
+	assert_true(paths[0][-1].length() > 0.5, "he is pushed back")
+	for other in range(1, paths.size()):
+		assert_eq(paths[other], paths[0], "the same steps on the same ticks")
 
 
 func test_stagger_keeps_planted_feet_still_when_the_hero_is_moved_by_it() -> void:
@@ -167,7 +189,7 @@ func test_stagger_keeps_planted_feet_still_when_the_hero_is_moved_by_it() -> voi
 		var root := Vector3.ZERO
 		var tracks := {"l": [], "r": []}
 		for i in 57:
-			root += reactions.take_travel()  # as in the game: the physics tick, then the pose
+			root += reactions.take_travel(FRAME)  # as in the game: the physics tick, then the pose
 			_advance(1)
 			for foot: String in tracks:
 				var toes := "LeftToes" if foot == "l" else "RightToes"

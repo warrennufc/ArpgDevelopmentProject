@@ -11,6 +11,10 @@ const BODY := Vector2(0.4, 1.8)
 const OUT := 0.7
 ## Or this far below the walkable ground: off a ledge or a bridge.
 const FALL := 1.5
+## A gap he finds without trying, in metres: his own width and a hand to either side.
+const ELBOW := 1.1
+const POCKET_GRID := 0.35
+const ISLAND := 30.0
 
 
 static func walk(map: RID, from: Vector3, to: Vector3) -> float:
@@ -155,7 +159,7 @@ static func where_he_sticks(zone: Node3D, map: RID, from: Vector3, to: Vector3) 
 		# he wedges at the foot of a bank that the real hero slides along.
 		var down := 0.0 if body.is_on_floor() else 4.0
 		body.velocity = ahead.normalized() * minf(6.0, ahead.length() / step) + Vector3.DOWN * down
-		body.move_and_slide()
+		GroundSlide.move(body)  # as the hero and the mobs move: bare, it freezes at corners
 		var moved := (body.global_position - was) * Vector3(1, 0, 1)
 		still = still + 1 if moved.length() < 0.01 else 0
 	var out := ""
@@ -328,6 +332,74 @@ static func _leaves(
 	var now := body.global_position
 	var near := NavigationServer3D.map_get_closest_point(map, now)
 	return now.y < near.y - FALL or _metres_out(layout, Vector2(now.x, -now.z)) > OUT
+
+
+static func tight_pockets(zone: Node3D, layout: Dictionary) -> Array[String]:
+	## Floor behind a prop that he can stand on but can leave only through a gap narrower
+	## than ELBOW, or not at all. Walking he never gets there; a Leap or a Dash can land him
+	## in it, and he then needs luck to find the gap. Pieces over ISLAND square metres are
+	## parts of the zone (a plank's rails cut it in two). Wait two physics frames first.
+	var body := CapsuleShape3D.new()
+	body.radius = ELBOW * 0.5
+	body.height = 1.5
+	var look := PhysicsShapeQueryParameters3D.new()
+	look.shape = body
+	var space := zone.get_world_3d().direct_space_state
+	var bounds: Array = layout["bounds"]
+	var room := {}  # grid cell -> where the body stands
+	for i in range(int((bounds[2] - bounds[0]) / POCKET_GRID)):
+		for j in range(int((bounds[3] - bounds[1]) / POCKET_GRID)):
+			var at := Vector2(bounds[0], bounds[1]) + Vector2(i, j) * POCKET_GRID
+			if _metres_out(layout, at) > 0.2:
+				continue
+			var floor_y := _floor_under(space, at)
+			look.transform.origin = Vector3(at.x, floor_y + 1.15, -at.y)
+			look.motion = Vector3.ZERO
+			if floor_y > -INF and space.intersect_shape(look, 1).is_empty():
+				room[Vector2i(i, j)] = look.transform.origin
+	var out: Array[String] = []
+	var seen := {}
+	for start: Vector2i in room:
+		if seen.has(start):
+			continue
+		seen[start] = true
+		var piece: Array[Vector2i] = [start]
+		var k := 0
+		while k < piece.size():
+			var here := piece[k]
+			k += 1
+			for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				if not room.has(here + step) or seen.has(here + step):
+					continue
+				look.transform.origin = room[here]
+				look.motion = room[here + step] - room[here]
+				if space.cast_motion(look)[1] >= 1.0:
+					seen[here + step] = true
+					piece.append(here + step)
+		var size := piece.size() * POCKET_GRID * POCKET_GRID
+		if size > 0.6 and size < ISLAND:
+			out.append("%.1f m2 at %s" % [size, room[start].snapped(Vector3.ONE * 0.1)])
+	if room.is_empty():
+		out.append("no floor found")
+	return out
+
+
+static func _floor_under(space: PhysicsDirectSpaceState3D, at: Vector2) -> float:
+	## Height of the ground or the deck at a plan spot, whatever stands on it.
+	var ray := PhysicsRayQueryParameters3D.create(
+		Vector3(at.x, 60, -at.y), Vector3(at.x, -60, -at.y)
+	)
+	var above: Array[RID] = []
+	for i in range(8):
+		ray.exclude = above
+		var hit := space.intersect_ray(ray)
+		if hit.is_empty():
+			return -INF
+		var under := String((hit["collider"] as Node).name)
+		if under == "Ground" or under.begins_with("Crossing"):
+			return (hit["position"] as Vector3).y
+		above.append(hit["rid"])
+	return -INF
 
 
 static func _metres_out(layout: Dictionary, at: Vector2) -> float:

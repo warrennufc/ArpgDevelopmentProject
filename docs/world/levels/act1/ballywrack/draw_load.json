@@ -1,66 +1,66 @@
 {
-  "built_sha256": "b177dfdd790550cb91cc804a627813ed539bbdffce5f53877d3b28bf6f03e936",
-  "layout_sha256": "e91bb5382ff0805ad9ac5ab9be088d8b8f0b0126e1c6803bbea23d9970e178e1",
+  "built_sha256": "f45a63b3b67d6adc89f2d8cd9aff13d50ca0fe8ab93ddde6a8757c040d3d5d78",
+  "layout_sha256": "8dd250fa198bec76560c75068ad72329062eefa02be5037fc6cfabb67df77745",
   "shots": {
     "beacon_yard": {
-      "camera": 468132,
-      "draw_calls": 225,
+      "camera": 516377,
+      "draw_calls": 226,
       "shadows": 206140,
-      "triangles": 674272
+      "triangles": 722517
     },
     "cliff_lane": {
-      "camera": 576951,
+      "camera": 604415,
       "draw_calls": 254,
       "shadows": 212998,
-      "triangles": 789949
+      "triangles": 817413
     },
     "gate": {
-      "camera": 675358,
+      "camera": 701161,
       "draw_calls": 160,
       "shadows": 133179,
-      "triangles": 808537
+      "triangles": 834340
     },
     "green": {
-      "camera": 794470,
+      "camera": 934774,
       "draw_calls": 283,
       "shadows": 230783,
-      "triangles": 1025253
+      "triangles": 1165557
     },
     "green_east": {
-      "camera": 603902,
+      "camera": 631366,
       "draw_calls": 267,
       "shadows": 222491,
-      "triangles": 826393
+      "triangles": 853857
     },
     "green_west": {
-      "camera": 817281,
+      "camera": 850302,
       "draw_calls": 234,
       "shadows": 174628,
-      "triangles": 991909
+      "triangles": 1024930
     },
     "stair_gate": {
-      "camera": 366061,
+      "camera": 370523,
       "draw_calls": 141,
       "shadows": 147947,
-      "triangles": 514008
+      "triangles": 518470
     },
     "tower_view": {
-      "camera": 421010,
-      "draw_calls": 212,
+      "camera": 431296,
+      "draw_calls": 214,
       "shadows": 196578,
-      "triangles": 617588
+      "triangles": 627874
     },
     "way_down": {
-      "camera": 433471,
-      "draw_calls": 183,
+      "camera": 437595,
+      "draw_calls": 184,
       "shadows": 168795,
-      "triangles": 602266
+      "triangles": 606390
     },
     "wet_lane": {
-      "camera": 691411,
+      "camera": 717214,
       "draw_calls": 199,
       "shadows": 168896,
-      "triangles": 860307
+      "triangles": 886110
     }
   },
   "worst": "green",

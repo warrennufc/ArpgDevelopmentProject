@@ -51,7 +51,7 @@ Roles are PROPOSED: Story names them, Design sets the boons. Twenty-five townsfo
 
 - **Mood:** dusk after sundown. Blue-violet shade that never goes black, drizzle, leaf fall, mist on the ditch and the road.
 - **Light:** warm light is people (horn lanterns, windows, candles, forge, pyre, cooking fire). Violet light is the Abbess (briar blooms, the alms gate, the church windows). Every lamp stands at something you can see.
-- **Ground:** pasture, mud, leaf litter and cobbles blend by weight (`town_ground.gdshader`). A stone gutter runs down the street, flagstones lie before the doors, and rain stands in the hollows and catches the lamps.
+- **Ground:** pasture, mud, leaf litter and cobbles blend by weight (`town_street.gdshader`). A winding gutter of loose setts runs down the street to a barred drain in the town wall, and flagstones lie before the doors. Rain stands where it has something to show (`puddles` in the layout): a second pass over the ground (`town_mirror.gdshader`) mirrors the lamps, lit windows, awnings, people and the abbess's gate in it.
 - **Stone:** coursed limestone, limewash flaking off it, stone slate and thatch share one shader (`town_stone.gdshaderinc`). `town_stone_open.gdshader` is the same stone for buildings that open before the hero.
 - **Climate:** `data/climate/humid_heat.tres`, the act's own.
 
@@ -73,12 +73,14 @@ Roles are PROPOSED: Story names them, Design sets the boons. Twenty-five townsfo
 
 8. **Room at the fire (2026-12-28, QA on PR 281):** a hero dodging round the cooking fire could end up in a pocket between the bench, the refugees and the wall. The bench and the refugee behind it moved half a metre, so the way round the fire is open. Of 24 leaps at the fire, 7 went over the bench and all 7 came back out.
 
+9. **A wet street, straw roofs and a lighter town to draw (2026-12-29, issue #179):** the puddles were flat dark blots with orange spots where no lamp was. They now mirror what stands behind them, and ten of them lie down the screen from a light (`test_puddles_lie_down_the_screen_from_a_light`). The ruler-straight gutter winds and ends in a drain. The thatch is combed straw with moss and rain streaks instead of wavy boards, limewash shows its brush strokes and hairlines, yard walls are coped with slabs on edge, and the gate tower has a flagged watch deck. Pale steps and chimney caps no longer break up in dots of shadow. An independent look review of the second pass found seven flaws, all fixed: the hero's long torn reflection, sparkling lamp images, a pale pool at the alms gate, doubled highlights, milky water, blotchy straw, and a gutter like a painted dashed line. People and small things now throw their shadows as one mesh for each patch of town, and the ground no longer does: the market place went from 913 to 680 draw calls, with the same number of triangles. [Before and after](wet_street_before_after.jpg).
+
 ![The gate before and after](gate_before_after.jpg)
 
 ## PLACEHOLDER and open points (issue #179)
 
 - People stand still and silent, with simple faces, until Art's townsfolk and Animation's idles exist. The peat carrier's creel looks leafy. Services do nothing yet (Gameplay and Animation).
 - The waypoint stone is the shared stand-in and reads too dark on the cobbles.
-- Frame rate is not measured: there is no GPU in the cloud. The heaviest view (the market place) draws 0.98 million triangles, shadows included ([draw_load.json](draw_load.json)); the pasture was 2.5 million before its oaks were split into smaller patches. The 60 fps target needs a run on real hardware.
-- Look gaps against the concept: puddles are fewer and duller than in the painting, the big thatch roofs are plain, lit limewash reads flat, and the violet church windows are only half in frame at the alms gate.
+- Frame rate is not measured: there is no GPU in the cloud. The heaviest view (the market place) draws 0.99 million triangles, shadows included, in 680 draw calls ([draw_load.json](draw_load.json)); the pasture was 2.5 million before its oaks were split into smaller patches. The 60 fps target needs a run on real hardware.
+- Look gaps against the concept: flames, being see-through, do not show in the puddles, a lamp off the top of the screen drops out of its puddle, and the violet church windows are only half in frame at the alms gate.
 - Service names, the exit id and the rag-tree respec need Story and Design.

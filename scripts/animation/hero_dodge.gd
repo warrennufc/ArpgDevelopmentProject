@@ -16,6 +16,9 @@ const CLIPS := {
 	&"dash": [&"dash"],
 	&"blink": [&"blink_out", &"blink_in"],
 }
+## The same for a dodge the way his back is: he keeps his face to the enemy. The
+## path and every moment are those of the clips above, so no rule knows of these.
+const BACKWARD := {&"leap": [&"leap_back"], &"dash": [&"dash_back"]}
 
 ## A moment this close, in seconds, counts as reached. Ticks do not add up to the
 ## exact times of the clips, and a plain comparison would be one tick late.
@@ -24,6 +27,8 @@ const TOLERANCE := 0.0001
 var kind: StringName
 ## Ground direction of the dodge.
 var direction := Vector3.BACK
+## True when he goes the way his back is.
+var backward := false
 var distance := 0.0
 var seconds := 0.0
 var clip: ClipLibrary.Clip
@@ -36,13 +41,14 @@ var _teleports := false
 
 
 static func create(
-	library: ClipLibrary, dodge_kind: StringName, toward: Vector3, metres: float
+	library: ClipLibrary, dodge_kind: StringName, toward: Vector3, metres: float, backs_off := false
 ) -> HeroDodge:
 	var made := HeroDodge.new()
 	made.kind = dodge_kind
 	made.direction = LocomotionMath.flat(toward).normalized()
 	made.distance = metres
-	for part: StringName in CLIPS.get(dodge_kind, []):
+	made.backward = backs_off and BACKWARD.has(dodge_kind)
+	for part: StringName in (BACKWARD if made.backward else CLIPS).get(dodge_kind, []):
 		if not library.has(part):
 			return null
 		made._parts.append(library.clip(part))
@@ -51,6 +57,16 @@ static func create(
 	made.clip = made._parts[0]
 	made._gather_events()
 	return made
+
+
+## Way the hips face on it.
+func facing() -> Vector3:
+	return -direction if backward else direction
+
+
+## The clips it plays, one after the other.
+func parts() -> Array[ClipLibrary.Clip]:
+	return _parts
 
 
 func duration() -> float:

@@ -1,59 +1,59 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "b3a9271421a55f755bbe9fc9b95af2ed2224142be791cefcedf0fd8c64f04245",
+  "built_sha256": "ba657da4a13ce0ef1456fe5a5fab1ce6614293c35e3a8a3b0a2d0cd376bae86d",
   "packs": {
     "p01_slope_foot": {
       "colour": 10.8,
       "ground": 24.9,
       "mobs": 15.4,
-      "shown": 0.74,
+      "shown": 0.73,
       "step": 9.5
     },
     "p02_pilgrim_bank": {
-      "colour": 8.9,
-      "ground": 23.2,
-      "mobs": 15.1,
-      "shown": 0.73,
-      "step": 8.2
+      "colour": 9.2,
+      "ground": 23.5,
+      "mobs": 15.0,
+      "shown": 0.72,
+      "step": 8.5
     },
     "p03_past_plashing": {
-      "colour": 9.2,
-      "ground": 23.8,
+      "colour": 9.3,
+      "ground": 23.9,
       "mobs": 15.7,
-      "shown": 0.69,
-      "step": 8.0
+      "shown": 0.68,
+      "step": 8.2
     },
     "p04_glade_lane": {
-      "colour": 13.0,
+      "colour": 12.8,
       "ground": 29.7,
-      "mobs": 17.5,
+      "mobs": 17.6,
       "shown": 0.83,
-      "step": 12.3
+      "step": 12.2
     },
     "p05_glade_stags": {
-      "colour": 12.8,
+      "colour": 12.9,
       "ground": 27.2,
       "mobs": 16.6,
       "shown": 0.8,
-      "step": 10.6
+      "step": 10.7
     },
     "p06_glade_far": {
       "colour": 11.8,
       "ground": 25.2,
       "mobs": 15.5,
-      "shown": 0.78,
+      "shown": 0.79,
       "step": 9.7
     },
     "p07_thicket_road": {
       "colour": 9.6,
       "ground": 23.7,
       "mobs": 15.5,
-      "shown": 0.78,
+      "shown": 0.77,
       "step": 8.2
     },
     "p08_thorn_thicket": {
       "colour": 11.2,
-      "ground": 25.1,
+      "ground": 25.0,
       "mobs": 15.5,
       "shown": 0.79,
       "step": 9.6
@@ -62,32 +62,32 @@
       "colour": 11.8,
       "ground": 26.1,
       "mobs": 15.5,
-      "shown": 0.82,
-      "step": 10.7
+      "shown": 0.83,
+      "step": 10.6
     },
     "p10_charcoal_hollow": {
       "colour": 11.5,
       "ground": 27.3,
-      "mobs": 16.8,
-      "shown": 0.83,
+      "mobs": 16.9,
+      "shown": 0.82,
       "step": 10.4
     },
     "p11_bog_west": {
       "colour": 14.3,
       "ground": 23.4,
       "mobs": 16.3,
-      "shown": 0.61,
+      "shown": 0.6,
       "step": 7.1
     },
     "p12_bog_north": {
-      "colour": 17.5,
+      "colour": 17.4,
       "ground": 27.9,
       "mobs": 18.1,
       "shown": 0.7,
-      "step": 9.8
+      "step": 9.7
     },
     "p13_bog_south": {
-      "colour": 16.1,
+      "colour": 16.0,
       "ground": 26.0,
       "mobs": 17.3,
       "shown": 0.63,
@@ -115,32 +115,32 @@
       "step": 11.9
     },
     "p17_elk_arena": {
-      "colour": 17.6,
-      "ground": 32.7,
-      "mobs": 16.5,
-      "shown": 0.9,
-      "step": 16.2
+      "colour": 15.9,
+      "ground": 31.0,
+      "mobs": 16.4,
+      "shown": 0.81,
+      "step": 14.5
     },
     "p18_fire_road": {
-      "colour": 12.9,
-      "ground": 27.1,
+      "colour": 12.7,
+      "ground": 26.9,
       "mobs": 15.6,
       "shown": 0.75,
-      "step": 11.6
+      "step": 11.4
     },
     "p19_before_fire": {
-      "colour": 9.1,
+      "colour": 9.0,
       "ground": 23.4,
       "mobs": 15.4,
-      "shown": 0.7,
+      "shown": 0.69,
       "step": 8.0
     },
     "p20_onward_road": {
-      "colour": 13.7,
-      "ground": 28.0,
-      "mobs": 15.6,
+      "colour": 13.9,
+      "ground": 28.1,
+      "mobs": 15.5,
       "shown": 0.77,
-      "step": 12.4
+      "step": 12.6
     }
   },
   "zone": "res://scenes/zones/act3/doirewood.tscn"

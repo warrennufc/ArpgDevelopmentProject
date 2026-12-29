@@ -118,6 +118,41 @@ func test_targe_blocks_and_gives_no_armor() -> void:
 			assert_false("shield" in mod["slots"], "%s rolls on a targe" % mod["id"])
 
 
+## Crit chance is points and life regen a share of life (#323, #324), so neither
+## fades or grows out of hand as the numbers around it grow.
+func test_crit_and_regen_mods_are_points_and_shares() -> void:
+	var ids := {}
+	for mod: Dictionary in load_json(MODS_PATH).get("mods", []):
+		ids[mod["id"]] = mod
+	assert_false(ids.has("crit_chance_pct"), "crit chance as a percent of the weapon's 5%")
+	assert_false(ids.has("life_regen"), "life regen as a flat number")
+	var crit: Array = ids["crit_chance"]["tiers"]
+	assert_true(str(ids["crit_chance"]["label"]).begins_with("+#%"), "crit chance label")
+	assert_true(crit[-1]["max"] <= 15.0, "three crit rolls must stay under the 75% cap")
+	var regen: Array = ids["life_regen_pct"]["tiers"]
+	assert_true(regen[-1]["max"] * 6.0 <= 2.0, "six regen rolls give 2% of life a second at most")
+	assert_true(
+		regen[-1]["min"] <= 2.5 * regen[0]["min"], "regen grows little from first tier to last"
+	)
+
+
+## Life on hit is a small share of life healed once per attack (#335). As a flat
+## number per enemy hit, one roll healed up to 5.5% of life a second.
+func test_life_on_hit_is_a_small_share_of_life() -> void:
+	var ids := {}
+	for mod: Dictionary in load_json(MODS_PATH).get("mods", []):
+		ids[mod["id"]] = mod
+	assert_false(ids.has("life_on_hit"), "life on hit as a flat number per enemy")
+	var mod: Dictionary = ids["life_on_hit_pct"]
+	assert_true(str(mod["label"]).contains("% of Life when an attack hits"), "label")
+	var tiers: Array = mod["tiers"]
+	# Weapon, gloves and two rings, five places with two skeans.
+	assert_true(tiers[-1]["max"] * 5.0 <= 1.25, "five rolls heal 1.25% of life an attack at most")
+	assert_true(tiers[-1]["min"] <= 2.0 * tiers[0]["min"], "it grows little from tier to tier")
+	for slot: String in ["head", "chest", "belt", "amulet", "boots", "shield", "focus"]:
+		assert_false(slot in mod["slots"], "life on hit rolls on %s" % slot)
+
+
 ## A rare has at least three mods, with at most three of each type.
 func test_every_slot_can_roll_a_rare() -> void:
 	var mods: Array = load_json(MODS_PATH).get("mods", [])

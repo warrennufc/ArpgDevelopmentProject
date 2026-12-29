@@ -1638,9 +1638,9 @@
    ]
   },
   {
-   "id": "crit_chance_pct",
+   "id": "crit_chance",
    "type": "suffix",
-   "label": "#% increased Critical Strike Chance",
+   "label": "+#% to Critical Strike Chance",
    "slots": [
     "two_hand_axe",
     "one_hand_axe",
@@ -1652,62 +1652,62 @@
     "head"
    ],
    "class": null,
-   "note": "Local on weapons, global on amulet and head.",
+   "note": "Points, added to the weapon's 5 to 7.5%. Local on weapons, global on amulet and head.",
    "tiers": [
     {
      "tier": 1,
      "item_level": 1,
-     "min": 10,
-     "max": 14,
+     "min": 2,
+     "max": 3,
      "weight": 1000
     },
     {
      "tier": 2,
      "item_level": 8,
-     "min": 15,
-     "max": 16,
+     "min": 4,
+     "max": 4,
      "weight": 800
     },
     {
      "tier": 3,
      "item_level": 16,
-     "min": 17,
-     "max": 19,
+     "min": 5,
+     "max": 5,
      "weight": 640
     },
     {
      "tier": 4,
      "item_level": 25,
-     "min": 20,
-     "max": 21,
+     "min": 6,
+     "max": 6,
      "weight": 512
     },
     {
      "tier": 5,
      "item_level": 35,
-     "min": 22,
-     "max": 25,
+     "min": 7,
+     "max": 7,
      "weight": 410
     },
     {
      "tier": 6,
      "item_level": 45,
-     "min": 26,
-     "max": 29,
+     "min": 8,
+     "max": 8,
      "weight": 328
     },
     {
      "tier": 7,
      "item_level": 55,
-     "min": 30,
-     "max": 33,
+     "min": 9,
+     "max": 10,
      "weight": 262
     },
     {
      "tier": 8,
      "item_level": 65,
-     "min": 35,
-     "max": 38,
+     "min": 11,
+     "max": 11,
      "weight": 210
     }
    ]
@@ -1732,50 +1732,50 @@
     {
      "tier": 2,
      "item_level": 8,
-     "min": 8,
-     "max": 12,
+     "min": 28,
+     "max": 30,
      "weight": 800
     },
     {
      "tier": 3,
      "item_level": 16,
-     "min": 13,
-     "max": 15,
+     "min": 31,
+     "max": 33,
      "weight": 640
     },
     {
      "tier": 4,
      "item_level": 25,
-     "min": 16,
-     "max": 18,
+     "min": 34,
+     "max": 37,
      "weight": 512
     },
     {
      "tier": 5,
      "item_level": 35,
-     "min": 19,
-     "max": 21,
+     "min": 38,
+     "max": 40,
      "weight": 410
     },
     {
      "tier": 6,
      "item_level": 45,
-     "min": 22,
-     "max": 26,
+     "min": 41,
+     "max": 43,
      "weight": 328
     },
     {
      "tier": 7,
      "item_level": 55,
-     "min": 27,
-     "max": 31,
+     "min": 44,
+     "max": 46,
      "weight": 262
     },
     {
      "tier": 8,
      "item_level": 65,
-     "min": 35,
-     "max": 38,
+     "min": 47,
+     "max": 50,
      "weight": 210
     }
    ]
@@ -1966,9 +1966,9 @@
    ]
   },
   {
-   "id": "life_regen",
+   "id": "life_regen_pct",
    "type": "suffix",
-   "label": "Regenerate # Life per second",
+   "label": "Regenerate #% of Life per second",
    "slots": [
     "head",
     "chest",
@@ -1977,84 +1977,49 @@
     "ring"
    ],
    "class": null,
-   "note": "Main healing source: no potions (M).",
+   "note": "Main healing source: no potions (M). Adds to the 1% every hero has; the tooltip also shows it in Life.",
    "tiers": [
     {
      "tier": 1,
      "item_level": 1,
-     "min": 1,
-     "max": 2,
+     "min": 0.12,
+     "max": 0.15,
      "weight": 1000
-    },
-    {
-     "tier": 2,
-     "item_level": 8,
-     "min": 3,
-     "max": 3,
-     "weight": 800
     },
     {
      "tier": 3,
      "item_level": 16,
-     "min": 4,
-     "max": 4,
+     "min": 0.16,
+     "max": 0.19,
      "weight": 640
-    },
-    {
-     "tier": 4,
-     "item_level": 25,
-     "min": 5,
-     "max": 5,
-     "weight": 512
     },
     {
      "tier": 5,
      "item_level": 35,
-     "min": 6,
-     "max": 7,
+     "min": 0.2,
+     "max": 0.23,
      "weight": 410
-    },
-    {
-     "tier": 6,
-     "item_level": 45,
-     "min": 8,
-     "max": 10,
-     "weight": 328
     },
     {
      "tier": 7,
      "item_level": 55,
-     "min": 11,
-     "max": 14,
+     "min": 0.24,
+     "max": 0.27,
      "weight": 262
-    },
-    {
-     "tier": 8,
-     "item_level": 65,
-     "min": 15,
-     "max": 19,
-     "weight": 210
     },
     {
      "tier": 9,
      "item_level": 75,
-     "min": 21,
-     "max": 26,
+     "min": 0.28,
+     "max": 0.32,
      "weight": 168
-    },
-    {
-     "tier": 10,
-     "item_level": 85,
-     "min": 30,
-     "max": 36,
-     "weight": 134
     }
    ]
   },
   {
-   "id": "life_on_hit",
+   "id": "life_on_hit_pct",
    "type": "suffix",
-   "label": "Gain # Life per enemy hit",
+   "label": "Heal #% of Life when an attack hits",
    "slots": [
     "two_hand_axe",
     "one_hand_axe",
@@ -2066,63 +2031,35 @@
     "ring"
    ],
    "class": null,
-   "note": "Once per hit target; keeps melee in the fight.",
+   "note": "Once per attack that hits anything, however many enemies or times it hits. The tooltip also shows it in Life.",
    "tiers": [
     {
      "tier": 2,
      "item_level": 8,
-     "min": 1,
-     "max": 2,
+     "min": 0.12,
+     "max": 0.14,
      "weight": 800
-    },
-    {
-     "tier": 3,
-     "item_level": 16,
-     "min": 3,
-     "max": 3,
-     "weight": 640
     },
     {
      "tier": 4,
      "item_level": 25,
-     "min": 4,
-     "max": 4,
+     "min": 0.15,
+     "max": 0.17,
      "weight": 512
-    },
-    {
-     "tier": 5,
-     "item_level": 35,
-     "min": 5,
-     "max": 5,
-     "weight": 410
     },
     {
      "tier": 6,
      "item_level": 45,
-     "min": 6,
-     "max": 7,
+     "min": 0.18,
+     "max": 0.2,
      "weight": 328
-    },
-    {
-     "tier": 7,
-     "item_level": 55,
-     "min": 8,
-     "max": 10,
-     "weight": 262
     },
     {
      "tier": 8,
      "item_level": 65,
-     "min": 11,
-     "max": 13,
+     "min": 0.21,
+     "max": 0.23,
      "weight": 210
-    },
-    {
-     "tier": 9,
-     "item_level": 75,
-     "min": 14,
-     "max": 18,
-     "weight": 168
     }
    ]
   },

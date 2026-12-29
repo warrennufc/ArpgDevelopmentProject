@@ -1,507 +1,1095 @@
 {
-  "_doc": "Lightness of the hero against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "eb34d9f4f5f0f904f986c5696f1a0f968524682877c7977bd30c838d4dc3408d",
-  "packs": {
-    "p01_spur_wolves": {
-      "ground": 56.2,
-      "mobs": 29.1,
-      "shown": 0.93,
-      "step": 27.1
-    },
-    "p02_pavement_kerns": {
-      "ground": 42.4,
-      "mobs": 27.0,
-      "shown": 0.76,
-      "step": 15.4
-    },
-    "p03_pavement_peist": {
-      "ground": 46.4,
-      "mobs": 27.3,
-      "shown": 0.85,
-      "step": 19.2
-    },
-    "p04_lamp_road": {
-      "ground": 55.4,
-      "mobs": 28.5,
-      "shown": 0.95,
-      "step": 27.0
-    },
-    "p05_forecourt": {
-      "ground": 35.2,
-      "mobs": 25.6,
-      "shown": 0.7,
-      "step": 9.6
-    },
-    "p06_passage_eyes": {
-      "ground": 70.3,
-      "mobs": 22.8,
-      "shown": 0.99,
-      "step": 47.5
-    },
-    "p07_chamber": {
-      "ground": 72.8,
-      "mobs": 29.1,
-      "shown": 1.0,
-      "step": 43.7
-    },
-    "p08_souterrain_bats": {
-      "ground": 44.5,
-      "mobs": 22.1,
-      "shown": 0.9,
-      "step": 22.5
-    },
-    "p09_hall_south": {
-      "ground": 38.7,
-      "mobs": 23.0,
-      "shown": 0.86,
-      "step": 15.7
-    },
-    "p10_constables_guard": {
-      "ground": 43.2,
-      "mobs": 21.1,
-      "shown": 0.9,
-      "step": 22.1
-    },
-    "p11_gallery_dead": {
-      "ground": 40.1,
-      "mobs": 28.7,
-      "shown": 0.77,
-      "step": 11.4
-    },
-    "p12_gallery_lamps": {
-      "ground": 38.9,
-      "mobs": 29.9,
-      "shown": 0.7,
-      "step": 9.0
-    },
-    "p13_squeeze_bats": {
-      "ground": 61.4,
-      "mobs": 31.6,
-      "shown": 0.92,
-      "step": 29.8
-    },
-    "p14_sinkhole_wolves": {
-      "ground": 44.7,
-      "mobs": 32.1,
-      "shown": 0.77,
-      "step": 12.6
-    },
-    "p15_bat_gallery": {
-      "ground": 42.3,
-      "mobs": 31.0,
-      "shown": 0.7,
-      "step": 11.2
-    },
-    "p16_south_shore": {
-      "ground": 36.7,
-      "mobs": 21.6,
-      "shown": 0.79,
-      "step": 15.1
-    },
-    "p17_north_shore": {
-      "ground": 41.1,
-      "mobs": 22.3,
-      "shown": 0.87,
-      "step": 18.8
-    },
-    "p18_shore_peist": {
-      "ground": 44.5,
-      "mobs": 22.1,
-      "shown": 0.93,
-      "step": 22.4
-    },
-    "p19_stair_bats": {
-      "ground": 48.0,
-      "mobs": 23.7,
-      "shown": 0.85,
-      "step": 24.4
-    },
-    "p20_store_door": {
-      "ground": 42.6,
-      "mobs": 22.3,
-      "shown": 0.92,
-      "step": 20.3
-    },
-    "p21_store_keepers": {
-      "ground": 49.3,
-      "mobs": 30.3,
-      "shown": 0.91,
-      "step": 18.9
-    },
-    "p22_gate_road": {
-      "ground": 44.9,
-      "mobs": 25.0,
-      "shown": 0.81,
-      "step": 19.9
-    },
-    "p23_ward_guard": {
-      "ground": 41.2,
-      "mobs": 26.4,
-      "shown": 0.82,
-      "step": 14.8
-    },
-    "p24_dunkeel_warden": {
-      "ground": 37.9,
-      "mobs": 27.2,
-      "shown": 0.64,
-      "step": 10.7
-    },
-    "p25_gate_far_side": {
-      "ground": 63.6,
-      "mobs": 29.1,
-      "shown": 0.95,
-      "step": 34.5
-    },
-    "p26_valley_wolves": {
-      "ground": 54.6,
-      "mobs": 21.6,
-      "shown": 0.93,
-      "step": 33.0
-    }
-  },
-  "way": {
-    "way_000m": {
-      "ground": 57.0,
-      "mobs": 22.2,
-      "shown": 0.98,
-      "step": 34.7
-    },
-    "way_010m": {
-      "ground": 56.5,
-      "mobs": 22.1,
-      "shown": 0.98,
-      "step": 34.4
-    },
-    "way_020m": {
-      "ground": 55.4,
-      "mobs": 22.5,
-      "shown": 0.95,
-      "step": 33.0
-    },
-    "way_030m": {
-      "ground": 55.7,
-      "mobs": 22.9,
-      "shown": 0.97,
-      "step": 32.8
-    },
-    "way_040m": {
-      "ground": 53.9,
-      "mobs": 29.1,
-      "shown": 0.89,
-      "step": 24.8
-    },
-    "way_050m": {
-      "ground": 41.8,
-      "mobs": 24.3,
-      "shown": 0.8,
-      "step": 17.5
-    },
-    "way_060m": {
-      "ground": 50.6,
-      "mobs": 27.8,
-      "shown": 0.92,
-      "step": 22.8
-    },
-    "way_070m": {
-      "ground": 54.7,
-      "mobs": 22.2,
-      "shown": 0.97,
-      "step": 32.4
-    },
-    "way_080m": {
-      "ground": 55.4,
-      "mobs": 27.8,
-      "shown": 0.96,
-      "step": 27.6
-    },
-    "way_090m": {
-      "ground": 52.7,
-      "mobs": 21.9,
-      "shown": 0.98,
-      "step": 30.7
-    },
-    "way_100m": {
-      "ground": 54.6,
-      "mobs": 21.5,
-      "shown": 0.97,
-      "step": 33.2
-    },
-    "way_110m": {
-      "ground": 42.9,
-      "mobs": 20.8,
-      "shown": 0.84,
-      "step": 22.0
-    },
-    "way_120m": {
-      "ground": 47.0,
-      "mobs": 27.9,
-      "shown": 0.78,
-      "step": 19.1
-    },
-    "way_130m": {
-      "ground": 63.7,
-      "mobs": 23.0,
-      "shown": 0.99,
-      "step": 40.6
-    },
-    "way_140m": {
-      "ground": 69.5,
-      "mobs": 35.5,
-      "shown": 0.98,
-      "step": 34.1
-    },
-    "way_150m": {
-      "ground": 48.6,
-      "mobs": 27.5,
-      "shown": 0.94,
-      "step": 21.1
-    },
-    "way_160m": {
-      "ground": 49.3,
-      "mobs": 26.7,
-      "shown": 0.94,
-      "step": 22.6
-    },
-    "way_170m": {
-      "ground": 45.7,
-      "mobs": 20.9,
-      "shown": 0.87,
-      "step": 24.8
-    },
-    "way_180m": {
-      "ground": 39.1,
-      "mobs": 25.0,
-      "shown": 0.78,
-      "step": 14.1
-    },
-    "way_190m": {
-      "ground": 42.2,
-      "mobs": 22.1,
-      "shown": 0.87,
-      "step": 20.1
-    },
-    "way_200m": {
-      "ground": 41.6,
-      "mobs": 23.1,
-      "shown": 0.87,
-      "step": 18.5
-    },
-    "way_210m": {
-      "ground": 44.5,
-      "mobs": 21.3,
-      "shown": 0.91,
-      "step": 23.2
-    },
-    "way_220m": {
-      "ground": 41.4,
-      "mobs": 27.9,
-      "shown": 0.8,
-      "step": 13.5
-    },
-    "way_230m": {
-      "ground": 53.6,
-      "mobs": 26.5,
-      "shown": 0.88,
-      "step": 27.1
-    },
-    "way_240m": {
-      "ground": 45.3,
-      "mobs": 30.3,
-      "shown": 0.8,
-      "step": 14.9
-    },
-    "way_250m": {
-      "ground": 46.8,
-      "mobs": 30.9,
-      "shown": 0.76,
-      "step": 15.9
-    },
-    "way_260m": {
-      "ground": 87.1,
-      "mobs": 37.0,
-      "shown": 0.96,
-      "step": 50.1
-    },
-    "way_270m": {
-      "ground": 43.3,
-      "mobs": 20.9,
-      "shown": 0.89,
-      "step": 22.3
-    },
-    "way_280m": {
-      "ground": 41.6,
-      "mobs": 28.2,
-      "shown": 0.82,
-      "step": 13.4
-    },
-    "way_290m": {
-      "ground": 44.4,
-      "mobs": 21.0,
-      "shown": 0.95,
-      "step": 23.4
-    },
-    "way_300m": {
-      "ground": 45.2,
-      "mobs": 22.3,
-      "shown": 0.96,
-      "step": 23.0
-    },
-    "way_310m": {
-      "ground": 53.1,
-      "mobs": 22.7,
-      "shown": 0.96,
-      "step": 30.4
-    },
-    "way_320m": {
-      "ground": 54.7,
-      "mobs": 32.9,
-      "shown": 0.93,
-      "step": 21.8
-    },
-    "way_330m": {
-      "ground": 42.5,
-      "mobs": 26.1,
-      "shown": 0.75,
-      "step": 16.4
-    },
-    "way_340m": {
-      "ground": 68.6,
-      "mobs": 35.7,
-      "shown": 0.94,
-      "step": 32.9
-    },
-    "way_350m": {
-      "ground": 43.4,
-      "mobs": 28.8,
-      "shown": 0.68,
-      "step": 14.6
-    },
-    "way_360m": {
-      "ground": 44.1,
-      "mobs": 27.4,
-      "shown": 0.79,
-      "step": 16.7
-    },
-    "way_370m": {
-      "ground": 44.5,
-      "mobs": 20.7,
-      "shown": 0.95,
-      "step": 23.8
-    },
-    "way_380m": {
-      "ground": 47.5,
-      "mobs": 27.9,
-      "shown": 0.86,
-      "step": 19.6
-    },
-    "way_390m": {
-      "ground": 45.3,
-      "mobs": 20.9,
-      "shown": 0.94,
-      "step": 24.4
-    },
-    "way_400m": {
-      "ground": 52.7,
-      "mobs": 21.4,
-      "shown": 0.97,
-      "step": 31.3
-    },
-    "way_410m": {
-      "ground": 50.1,
-      "mobs": 22.4,
-      "shown": 0.97,
-      "step": 27.7
-    },
-    "way_420m": {
-      "ground": 46.8,
-      "mobs": 27.4,
-      "shown": 0.88,
-      "step": 19.4
-    },
-    "way_430m": {
-      "ground": 44.0,
-      "mobs": 24.9,
-      "shown": 0.85,
-      "step": 19.1
-    },
-    "way_440m": {
-      "ground": 46.2,
-      "mobs": 29.0,
-      "shown": 0.77,
-      "step": 17.2
-    },
-    "way_450m": {
-      "ground": 48.9,
-      "mobs": 30.2,
-      "shown": 0.82,
-      "step": 18.7
-    },
-    "way_460m": {
-      "ground": 43.9,
-      "mobs": 28.1,
-      "shown": 0.79,
-      "step": 15.8
-    },
-    "way_470m": {
-      "ground": 44.9,
-      "mobs": 20.5,
-      "shown": 0.88,
-      "step": 24.4
-    },
-    "way_480m": {
-      "ground": 43.3,
-      "mobs": 26.3,
-      "shown": 0.81,
-      "step": 17.0
-    },
-    "way_490m": {
-      "ground": 48.8,
-      "mobs": 21.3,
-      "shown": 0.91,
-      "step": 27.5
-    },
-    "way_500m": {
-      "ground": 43.2,
-      "mobs": 21.0,
-      "shown": 0.77,
-      "step": 22.2
-    },
-    "way_510m": {
-      "ground": 45.3,
-      "mobs": 20.7,
-      "shown": 0.88,
-      "step": 24.6
-    },
-    "way_520m": {
-      "ground": 66.6,
-      "mobs": 27.7,
-      "shown": 0.96,
-      "step": 38.9
-    },
-    "way_530m": {
-      "ground": 53.9,
-      "mobs": 25.3,
-      "shown": 0.9,
-      "step": 28.6
-    },
-    "way_540m": {
-      "ground": 55.0,
-      "mobs": 28.6,
-      "shown": 0.95,
-      "step": 26.4
-    },
-    "way_550m": {
-      "ground": 37.9,
-      "mobs": 25.6,
-      "shown": 0.79,
-      "step": 12.3
-    },
-    "way_560m": {
-      "ground": 34.1,
-      "mobs": 25.4,
-      "shown": 0.65,
-      "step": 8.7
-    }
-  },
-  "zone": "res://scenes/zones/act2/barrowdeep.tscn"
+	"_doc": "Lightness of the hero against the ground: see tools/world/levels/mob_contrast.gd",
+	"built_sha256": "c458043e657b55b43ece3223e2dd30e0b582bd5ef8977d6a9be130c0c7286bcd",
+	"facings": [
+		0,
+		90,
+		180,
+		270
+	],
+	"own_light": false,
+	"packs": {
+		"p01_spur_wolves": {
+			"by_facing": [
+				29.9,
+				29.8,
+				31.5,
+				33.2
+			],
+			"colour": 30.2,
+			"ground": 57.3,
+			"mobs": 27.5,
+			"shown": 0.93,
+			"step": 29.8
+		},
+		"p02_pavement_kerns": {
+			"by_facing": [
+				17.6,
+				12.3,
+				18.6,
+				18.1
+			],
+			"colour": 12.3,
+			"ground": 38.8,
+			"mobs": 26.5,
+			"shown": 0.77,
+			"step": 12.3
+		},
+		"p03_pavement_peist": {
+			"by_facing": [
+				16.8,
+				20.2,
+				20.7,
+				22.8
+			],
+			"colour": 16.8,
+			"ground": 43.1,
+			"mobs": 26.3,
+			"shown": 0.83,
+			"step": 16.8
+		},
+		"p04_lamp_road": {
+			"by_facing": [
+				28.1,
+				26.8,
+				29.3,
+				30.7
+			],
+			"colour": 27.2,
+			"ground": 55.4,
+			"mobs": 28.7,
+			"shown": 0.95,
+			"step": 26.8
+		},
+		"p05_forecourt": {
+			"by_facing": [
+				10.2,
+				8.6,
+				12.4,
+				13.1
+			],
+			"colour": 14.5,
+			"ground": 35.3,
+			"mobs": 26.7,
+			"shown": 0.69,
+			"step": 8.6
+		},
+		"p06_passage_eyes": {
+			"by_facing": [
+				43.4,
+				42.1,
+				45.5,
+				44.5
+			],
+			"colour": 42.4,
+			"ground": 70.4,
+			"mobs": 28.3,
+			"shown": 0.99,
+			"step": 42.1
+		},
+		"p07_chamber": {
+			"by_facing": [
+				37.6,
+				36.4,
+				42.0,
+				42.1
+			],
+			"colour": 37.0,
+			"ground": 71.8,
+			"mobs": 35.4,
+			"shown": 1.0,
+			"step": 36.4
+		},
+		"p08_souterrain_bats": {
+			"by_facing": [
+				18.8,
+				17.2,
+				20.3,
+				21.8
+			],
+			"colour": 17.3,
+			"ground": 44.2,
+			"mobs": 26.9,
+			"shown": 0.85,
+			"step": 17.2
+		},
+		"p09_hall_south": {
+			"by_facing": [
+				16.8,
+				15.9,
+				18.9,
+				19.9
+			],
+			"colour": 15.9,
+			"ground": 44.7,
+			"mobs": 28.8,
+			"shown": 0.9,
+			"step": 15.9
+		},
+		"p10_constables_guard": {
+			"by_facing": [
+				17.1,
+				16.1,
+				19.5,
+				21.8
+			],
+			"colour": 16.2,
+			"ground": 45.7,
+			"mobs": 29.6,
+			"shown": 0.87,
+			"step": 16.1
+		},
+		"p11_gallery_dead": {
+			"by_facing": [
+				15.3,
+				15.0,
+				18.6,
+				19.7
+			],
+			"colour": 15.1,
+			"ground": 44.6,
+			"mobs": 29.6,
+			"shown": 0.86,
+			"step": 15.0
+		},
+		"p12_gallery_lamps": {
+			"by_facing": [
+				10.3,
+				9.3,
+				14.1,
+				14.4
+			],
+			"colour": 9.6,
+			"ground": 39.1,
+			"mobs": 29.7,
+			"shown": 0.68,
+			"step": 9.3
+		},
+		"p13_squeeze_bats": {
+			"by_facing": [
+				32.3,
+				32.4,
+				34.6,
+				35.9
+			],
+			"colour": 36.2,
+			"ground": 62.4,
+			"mobs": 30.1,
+			"shown": 0.94,
+			"step": 32.3
+		},
+		"p14_sinkhole_wolves": {
+			"by_facing": [
+				12.7,
+				11.3,
+				14.4,
+				14.4
+			],
+			"colour": 11.4,
+			"ground": 44.5,
+			"mobs": 33.2,
+			"shown": 0.77,
+			"step": 11.3
+		},
+		"p15_bat_gallery": {
+			"by_facing": [
+				14.5,
+				8.4,
+				16.9,
+				17.0
+			],
+			"colour": 8.6,
+			"ground": 40.7,
+			"mobs": 32.2,
+			"shown": 0.75,
+			"step": 8.4
+		},
+		"p16_south_shore": {
+			"by_facing": [
+				10.5,
+				9.3,
+				14.0,
+				12.3
+			],
+			"colour": 9.6,
+			"ground": 37.2,
+			"mobs": 27.8,
+			"shown": 0.67,
+			"step": 9.3
+		},
+		"p17_north_shore": {
+			"by_facing": [
+				13.6,
+				11.9,
+				15.5,
+				16.3
+			],
+			"colour": 12.2,
+			"ground": 40.7,
+			"mobs": 28.8,
+			"shown": 0.8,
+			"step": 11.9
+		},
+		"p18_shore_peist": {
+			"by_facing": [
+				16.7,
+				14.6,
+				19.3,
+				20.5
+			],
+			"colour": 14.8,
+			"ground": 43.3,
+			"mobs": 28.7,
+			"shown": 0.85,
+			"step": 14.6
+		},
+		"p19_stair_bats": {
+			"by_facing": [
+				17.8,
+				15.4,
+				20.4,
+				22.3
+			],
+			"colour": 15.7,
+			"ground": 45.9,
+			"mobs": 30.6,
+			"shown": 0.85,
+			"step": 15.4
+		},
+		"p20_store_door": {
+			"by_facing": [
+				15.1,
+				14.2,
+				17.5,
+				19.0
+			],
+			"colour": 14.5,
+			"ground": 42.5,
+			"mobs": 28.3,
+			"shown": 0.87,
+			"step": 14.2
+		},
+		"p21_store_keepers": {
+			"by_facing": [
+				20.5,
+				18.1,
+				21.9,
+				24.4
+			],
+			"colour": 19.5,
+			"ground": 48.5,
+			"mobs": 30.4,
+			"shown": 0.89,
+			"step": 18.1
+		},
+		"p22_gate_road": {
+			"by_facing": [
+				20.5,
+				17.9,
+				22.0,
+				23.4
+			],
+			"colour": 18.0,
+			"ground": 44.9,
+			"mobs": 27.0,
+			"shown": 0.78,
+			"step": 17.9
+		},
+		"p23_ward_guard": {
+			"by_facing": [
+				14.3,
+				12.7,
+				16.0,
+				16.4
+			],
+			"colour": 12.8,
+			"ground": 40.6,
+			"mobs": 27.9,
+			"shown": 0.84,
+			"step": 12.7
+		},
+		"p24_dunkeel_warden": {
+			"by_facing": [
+				9.5,
+				8.4,
+				13.1,
+				14.1
+			],
+			"colour": 8.8,
+			"ground": 37.3,
+			"mobs": 28.9,
+			"shown": 0.63,
+			"step": 8.4
+		},
+		"p25_gate_far_side": {
+			"by_facing": [
+				36.0,
+				35.8,
+				38.8,
+				39.7
+			],
+			"colour": 36.1,
+			"ground": 63.6,
+			"mobs": 27.8,
+			"shown": 0.97,
+			"step": 35.8
+		},
+		"p26_valley_wolves": {
+			"by_facing": [
+				27.2,
+				26.9,
+				29.5,
+				30.6
+			],
+			"colour": 27.5,
+			"ground": 54.3,
+			"mobs": 27.4,
+			"shown": 0.94,
+			"step": 26.9
+		}
+	},
+	"way": {
+		"way_000m": {
+			"by_facing": [
+				27.6,
+				27.6,
+				30.3,
+				32.0
+			],
+			"colour": 28.0,
+			"ground": 56.2,
+			"mobs": 28.6,
+			"shown": 0.94,
+			"step": 27.6
+		},
+		"way_010m": {
+			"by_facing": [
+				29.7,
+				27.6,
+				31.6,
+				32.3
+			],
+			"colour": 28.0,
+			"ground": 55.3,
+			"mobs": 27.8,
+			"shown": 0.95,
+			"step": 27.6
+		},
+		"way_020m": {
+			"by_facing": [
+				27.9,
+				28.0,
+				31.3,
+				31.7
+			],
+			"colour": 28.3,
+			"ground": 55.7,
+			"mobs": 27.8,
+			"shown": 0.94,
+			"step": 27.9
+		},
+		"way_030m": {
+			"by_facing": [
+				29.4,
+				27.9,
+				31.3,
+				31.9
+			],
+			"colour": 28.4,
+			"ground": 55.8,
+			"mobs": 27.9,
+			"shown": 0.96,
+			"step": 27.9
+		},
+		"way_040m": {
+			"by_facing": [
+				27.0,
+				26.4,
+				30.7,
+				30.8
+			],
+			"colour": 26.9,
+			"ground": 53.9,
+			"mobs": 27.4,
+			"shown": 0.87,
+			"step": 26.4
+		},
+		"way_050m": {
+			"by_facing": [
+				22.1,
+				16.0,
+				21.3,
+				21.7
+			],
+			"colour": 16.0,
+			"ground": 40.4,
+			"mobs": 24.5,
+			"shown": 0.74,
+			"step": 16.0
+		},
+		"way_060m": {
+			"by_facing": [
+				23.7,
+				20.7,
+				24.2,
+				25.6
+			],
+			"colour": 20.7,
+			"ground": 47.7,
+			"mobs": 27.0,
+			"shown": 0.85,
+			"step": 20.7
+		},
+		"way_070m": {
+			"by_facing": [
+				27.2,
+				27.3,
+				28.9,
+				30.4
+			],
+			"colour": 27.7,
+			"ground": 54.3,
+			"mobs": 27.0,
+			"shown": 0.91,
+			"step": 27.2
+		},
+		"way_080m": {
+			"by_facing": [
+				27.6,
+				27.3,
+				30.4,
+				31.3
+			],
+			"colour": 27.7,
+			"ground": 55.4,
+			"mobs": 28.1,
+			"shown": 0.95,
+			"step": 27.3
+		},
+		"way_090m": {
+			"by_facing": [
+				25.3,
+				24.4,
+				26.9,
+				28.9
+			],
+			"colour": 24.8,
+			"ground": 53.1,
+			"mobs": 28.8,
+			"shown": 0.95,
+			"step": 24.4
+		},
+		"way_100m": {
+			"by_facing": [
+				27.2,
+				26.0,
+				28.8,
+				30.5
+			],
+			"colour": 26.6,
+			"ground": 53.9,
+			"mobs": 27.8,
+			"shown": 0.94,
+			"step": 26.0
+		},
+		"way_110m": {
+			"by_facing": [
+				16.7,
+				17.8,
+				18.7,
+				22.8
+			],
+			"colour": 16.9,
+			"ground": 42.5,
+			"mobs": 25.7,
+			"shown": 0.8,
+			"step": 16.7
+		},
+		"way_120m": {
+			"by_facing": [
+				17.7,
+				16.3,
+				20.9,
+				20.7
+			],
+			"colour": 16.3,
+			"ground": 46.6,
+			"mobs": 30.3,
+			"shown": 0.75,
+			"step": 16.3
+		},
+		"way_130m": {
+			"by_facing": [
+				42.4,
+				41.2,
+				45.3,
+				44.9
+			],
+			"colour": 41.6,
+			"ground": 69.6,
+			"mobs": 28.4,
+			"shown": 0.98,
+			"step": 41.2
+		},
+		"way_140m": {
+			"by_facing": [
+				35.5,
+				33.3,
+				39.7,
+				39.4
+			],
+			"colour": 34.3,
+			"ground": 69.9,
+			"mobs": 36.6,
+			"shown": 0.99,
+			"step": 33.3
+		},
+		"way_150m": {
+			"by_facing": [
+				22.2,
+				21.2,
+				24.6,
+				25.1
+			],
+			"colour": 21.4,
+			"ground": 48.2,
+			"mobs": 27.0,
+			"shown": 0.95,
+			"step": 21.2
+		},
+		"way_160m": {
+			"by_facing": [
+				22.5,
+				22.3,
+				25.2,
+				25.9
+			],
+			"colour": 22.4,
+			"ground": 49.6,
+			"mobs": 27.3,
+			"shown": 0.95,
+			"step": 22.3
+		},
+		"way_170m": {
+			"by_facing": [
+				17.2,
+				17.3,
+				18.8,
+				23.7
+			],
+			"colour": 17.3,
+			"ground": 43.7,
+			"mobs": 26.5,
+			"shown": 0.75,
+			"step": 17.2
+		},
+		"way_180m": {
+			"by_facing": [
+				14.8,
+				13.5,
+				16.6,
+				18.5
+			],
+			"colour": 13.6,
+			"ground": 40.4,
+			"mobs": 26.9,
+			"shown": 0.84,
+			"step": 13.5
+		},
+		"way_190m": {
+			"by_facing": [
+				13.7,
+				13.5,
+				16.1,
+				15.6
+			],
+			"colour": 13.7,
+			"ground": 42.7,
+			"mobs": 29.2,
+			"shown": 0.78,
+			"step": 13.5
+		},
+		"way_200m": {
+			"by_facing": [
+				14.5,
+				11.4,
+				18.8,
+				20.1
+			],
+			"colour": 11.7,
+			"ground": 43.5,
+			"mobs": 32.1,
+			"shown": 0.77,
+			"step": 11.4
+		},
+		"way_210m": {
+			"by_facing": [
+				16.3,
+				15.3,
+				18.8,
+				20.8
+			],
+			"colour": 15.5,
+			"ground": 43.5,
+			"mobs": 28.2,
+			"shown": 0.75,
+			"step": 15.3
+		},
+		"way_220m": {
+			"by_facing": [
+				15.7,
+				13.0,
+				18.5,
+				18.4
+			],
+			"colour": 13.2,
+			"ground": 41.7,
+			"mobs": 28.7,
+			"shown": 0.79,
+			"step": 13.0
+		},
+		"way_230m": {
+			"by_facing": [
+				10.6,
+				16.7,
+				17.1,
+				25.0
+			],
+			"colour": 12.9,
+			"ground": 44.3,
+			"mobs": 33.6,
+			"shown": 0.71,
+			"step": 10.6
+		},
+		"way_240m": {
+			"by_facing": [
+				19.0,
+				17.5,
+				21.3,
+				23.1
+			],
+			"colour": 17.8,
+			"ground": 48.6,
+			"mobs": 31.1,
+			"shown": 0.88,
+			"step": 17.5
+		},
+		"way_250m": {
+			"by_facing": [
+				15.0,
+				12.9,
+				18.0,
+				19.6
+			],
+			"colour": 13.2,
+			"ground": 44.2,
+			"mobs": 31.3,
+			"shown": 0.8,
+			"step": 12.9
+		},
+		"way_260m": {
+			"by_facing": [
+				52.3,
+				53.2,
+				54.0,
+				57.2
+			],
+			"colour": 59.1,
+			"ground": 87.8,
+			"mobs": 35.6,
+			"shown": 0.88,
+			"step": 52.3
+		},
+		"way_270m": {
+			"by_facing": [
+				14.9,
+				14.1,
+				17.5,
+				20.2
+			],
+			"colour": 14.3,
+			"ground": 42.4,
+			"mobs": 28.3,
+			"shown": 0.78,
+			"step": 14.1
+		},
+		"way_280m": {
+			"by_facing": [
+				13.8,
+				10.7,
+				15.7,
+				16.2
+			],
+			"colour": 11.0,
+			"ground": 39.2,
+			"mobs": 28.5,
+			"shown": 0.73,
+			"step": 10.7
+		},
+		"way_290m": {
+			"by_facing": [
+				18.8,
+				16.6,
+				21.0,
+				21.6
+			],
+			"colour": 17.3,
+			"ground": 44.2,
+			"mobs": 27.6,
+			"shown": 0.85,
+			"step": 16.6
+		},
+		"way_300m": {
+			"by_facing": [
+				18.4,
+				17.1,
+				20.7,
+				21.8
+			],
+			"colour": 17.2,
+			"ground": 44.8,
+			"mobs": 27.6,
+			"shown": 0.92,
+			"step": 17.1
+		},
+		"way_310m": {
+			"by_facing": [
+				25.2,
+				22.7,
+				27.7,
+				27.1
+			],
+			"colour": 23.3,
+			"ground": 52.2,
+			"mobs": 29.6,
+			"shown": 0.95,
+			"step": 22.7
+		},
+		"way_320m": {
+			"by_facing": [
+				23.6,
+				20.5,
+				25.9,
+				28.2
+			],
+			"colour": 21.1,
+			"ground": 54.3,
+			"mobs": 33.8,
+			"shown": 0.93,
+			"step": 20.5
+		},
+		"way_330m": {
+			"by_facing": [
+				12.5,
+				10.4,
+				12.6,
+				13.3
+			],
+			"colour": 10.6,
+			"ground": 40.9,
+			"mobs": 30.5,
+			"shown": 0.74,
+			"step": 10.4
+		},
+		"way_340m": {
+			"by_facing": [
+				35.1,
+				30.3,
+				37.5,
+				38.0
+			],
+			"colour": 32.6,
+			"ground": 67.5,
+			"mobs": 37.3,
+			"shown": 0.91,
+			"step": 30.3
+		},
+		"way_350m": {
+			"by_facing": [
+				15.3,
+				13.6,
+				18.0,
+				19.5
+			],
+			"colour": 13.8,
+			"ground": 42.0,
+			"mobs": 28.4,
+			"shown": 0.67,
+			"step": 13.6
+		},
+		"way_360m": {
+			"by_facing": [
+				17.1,
+				14.5,
+				19.5,
+				18.5
+			],
+			"colour": 14.7,
+			"ground": 43.3,
+			"mobs": 28.7,
+			"shown": 0.73,
+			"step": 14.5
+		},
+		"way_370m": {
+			"by_facing": [
+				17.5,
+				15.8,
+				19.5,
+				20.2
+			],
+			"colour": 16.0,
+			"ground": 44.5,
+			"mobs": 28.7,
+			"shown": 0.88,
+			"step": 15.8
+		},
+		"way_380m": {
+			"by_facing": [
+				20.6,
+				18.7,
+				22.1,
+				23.5
+			],
+			"colour": 18.8,
+			"ground": 47.7,
+			"mobs": 29.1,
+			"shown": 0.94,
+			"step": 18.7
+		},
+		"way_390m": {
+			"by_facing": [
+				14.1,
+				14.7,
+				20.3,
+				20.9
+			],
+			"colour": 14.3,
+			"ground": 42.9,
+			"mobs": 28.9,
+			"shown": 0.77,
+			"step": 14.1
+		},
+		"way_400m": {
+			"by_facing": [
+				25.1,
+				23.6,
+				27.1,
+				28.2
+			],
+			"colour": 24.5,
+			"ground": 51.9,
+			"mobs": 28.3,
+			"shown": 0.95,
+			"step": 23.6
+		},
+		"way_410m": {
+			"by_facing": [
+				21.1,
+				20.0,
+				23.6,
+				25.3
+			],
+			"colour": 20.1,
+			"ground": 49.7,
+			"mobs": 29.7,
+			"shown": 0.95,
+			"step": 20.0
+		},
+		"way_420m": {
+			"by_facing": [
+				19.3,
+				18.4,
+				22.5,
+				23.7
+			],
+			"colour": 18.4,
+			"ground": 45.7,
+			"mobs": 27.4,
+			"shown": 0.88,
+			"step": 18.4
+		},
+		"way_430m": {
+			"by_facing": [
+				16.2,
+				15.0,
+				18.6,
+				20.3
+			],
+			"colour": 15.2,
+			"ground": 43.3,
+			"mobs": 28.3,
+			"shown": 0.84,
+			"step": 15.0
+		},
+		"way_440m": {
+			"by_facing": [
+				16.6,
+				15.4,
+				19.7,
+				21.4
+			],
+			"colour": 15.6,
+			"ground": 45.4,
+			"mobs": 29.9,
+			"shown": 0.82,
+			"step": 15.4
+		},
+		"way_450m": {
+			"by_facing": [
+				16.6,
+				16.5,
+				18.3,
+				22.1
+			],
+			"colour": 17.2,
+			"ground": 45.3,
+			"mobs": 28.7,
+			"shown": 0.79,
+			"step": 16.5
+		},
+		"way_460m": {
+			"by_facing": [
+				16.9,
+				14.3,
+				19.1,
+				20.8
+			],
+			"colour": 14.3,
+			"ground": 43.0,
+			"mobs": 28.8,
+			"shown": 0.78,
+			"step": 14.3
+		},
+		"way_470m": {
+			"by_facing": [
+				19.6,
+				16.7,
+				19.9,
+				22.8
+			],
+			"colour": 16.8,
+			"ground": 44.5,
+			"mobs": 27.8,
+			"shown": 0.77,
+			"step": 16.7
+		},
+		"way_480m": {
+			"by_facing": [
+				15.8,
+				15.7,
+				17.5,
+				21.2
+			],
+			"colour": 15.8,
+			"ground": 42.9,
+			"mobs": 27.2,
+			"shown": 0.77,
+			"step": 15.7
+		},
+		"way_490m": {
+			"by_facing": [
+				18.4,
+				16.7,
+				19.9,
+				22.1
+			],
+			"colour": 17.2,
+			"ground": 44.9,
+			"mobs": 28.1,
+			"shown": 0.78,
+			"step": 16.7
+		},
+		"way_500m": {
+			"by_facing": [
+				14.3,
+				13.0,
+				17.1,
+				21.7
+			],
+			"colour": 13.1,
+			"ground": 40.1,
+			"mobs": 27.2,
+			"shown": 0.74,
+			"step": 13.0
+		},
+		"way_510m": {
+			"by_facing": [
+				18.8,
+				17.3,
+				20.2,
+				22.4
+			],
+			"colour": 17.4,
+			"ground": 44.5,
+			"mobs": 27.2,
+			"shown": 0.79,
+			"step": 17.3
+		},
+		"way_520m": {
+			"by_facing": [
+				39.7,
+				39.1,
+				41.2,
+				41.5
+			],
+			"colour": 39.4,
+			"ground": 67.0,
+			"mobs": 27.9,
+			"shown": 0.94,
+			"step": 39.1
+		},
+		"way_530m": {
+			"by_facing": [
+				26.3,
+				26.8,
+				28.8,
+				30.2
+			],
+			"colour": 26.8,
+			"ground": 53.7,
+			"mobs": 27.5,
+			"shown": 0.95,
+			"step": 26.3
+		},
+		"way_540m": {
+			"by_facing": [
+				28.1,
+				28.3,
+				30.0,
+				31.7
+			],
+			"colour": 28.6,
+			"ground": 55.4,
+			"mobs": 27.3,
+			"shown": 0.96,
+			"step": 28.1
+		},
+		"way_550m": {
+			"by_facing": [
+				28.3,
+				28.7,
+				30.8,
+				32.5
+			],
+			"colour": 28.7,
+			"ground": 55.4,
+			"mobs": 27.2,
+			"shown": 0.93,
+			"step": 28.3
+		},
+		"way_560m": {
+			"by_facing": [
+				25.2,
+				25.2,
+				27.9,
+				29.2
+			],
+			"colour": 25.7,
+			"ground": 52.2,
+			"mobs": 27.0,
+			"shown": 0.94,
+			"step": 25.2
+		}
+	},
+	"zone": "res://scenes/zones/act2/barrowdeep.tscn"
 }

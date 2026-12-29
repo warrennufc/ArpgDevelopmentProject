@@ -11,6 +11,8 @@ height = 1.9
 [node name="ShellbackCrabMob" type="CharacterBody3D" groups=["mobs"]]
 collision_layer = 4
 collision_mask = 7
+platform_floor_layers = 4294967289
+platform_wall_layers = 0
 script = ExtResource("1_mob")
 hit_radius = 0.9
 

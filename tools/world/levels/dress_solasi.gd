@@ -30,7 +30,7 @@ const LEAT_HALF := 2.75
 ## (each shadow lamp would draw every one of them again).
 const SMALL_GOODS_LAYER := 2
 
-## Street lamps moved to the edge of the walkable ground: [Vector2, lit].
+## Street lamps moved to the edge of the walkable ground: [Vector2, lit, mirrored in rain].
 var lamp_posts := []
 var yards: RefCounted
 var _pane_fronts := []
@@ -50,7 +50,7 @@ func _prepare(builder: Object) -> void:
 		for x in range(b.bx0, b.bx1 + 1):
 			paved[b.idx(x, y)] *= 1.0 - 0.8 * _in_ellipse(Vector2(x, y), close_c, close_r)
 	for p in b.z["solasi"]["lamps"]:
-		lamp_posts.append([_to_kerb(Vector2(p[0], p[1])), int(p[2]) == 1])
+		lamp_posts.append([_to_kerb(Vector2(p[0], p[1])), int(p[2]) > 0, int(p[2]) == 1])
 
 
 ## A lamp stands just off the walkable ground, so nobody walks through it.
@@ -67,7 +67,7 @@ func _to_kerb(p: Vector2) -> Vector2:
 func _light_hollows() -> Array:
 	var out := super()
 	for p in lamp_posts:
-		if p[1]:
+		if p[2]:
 			out.append([p[0] + MIRRORED_AT * GLOBE_H, 2.0])
 	return out
 
@@ -109,6 +109,7 @@ func build(builder: Object) -> void:
 	_plan_houses()
 	for h in houses:
 		# Most of these houses went cold long ago.
+		deal(14, h["p"].x, h["p"].y)
 		if h["burning"] == 1 and rng.randf() < 0.5:
 			h["burning"] = 0
 		_build_house(h)
@@ -126,12 +127,13 @@ func build(builder: Object) -> void:
 	yards.call("build")
 	_flush_chunks(holder, mats)
 	_build_foliage()
-	b.call("_build_waypoint_stone", props)
+	_stand_waypoint(props, mats["stone"])
 
 
 func _build_foliage() -> void:
 	super()
-	yards.call("grow", b.zroot.get_node("Foliage"))
+	if yards != null:
+		yards.call("grow", b.zroot.get_node("Foliage"))
 
 
 ## The yards' goods are pieces of their own, apart from the walls, so that only the sun
@@ -156,9 +158,14 @@ func _flush_chunks(holder: Node, mats: Dictionary) -> void:
 func _stones_at(p: Vector2) -> SurfaceTool:
 	var off_street: bool = b.field_at(b.sd_walk, p.x, p.y) > 0.8
 	var drift: float = b.noise2.get_noise_2d(p.x * 1.7 + 410.0, p.y * 1.7)
-	if yards.call("holds", p) or (off_street and drift < 0.02):
+	if _in_a_yard(p) or (off_street and drift < 0.02):
 		return _nowhere()
 	return super(p)
+
+
+## The Queen's Rath is built on this dresser and has no yards.
+func _in_a_yard(p: Vector2) -> bool:
+	return yards != null and yards.call("holds", p)
 
 
 func _nowhere() -> SurfaceTool:
@@ -216,6 +223,7 @@ func _build_leat() -> void:
 		for side in [-1.0, 1.0]:
 			var x: float = lx + side * (LEAT_HALF + 0.3)
 			var y: float = run.x
+			deal(50, x, y)
 			while y < run.y:
 				var l := rng.randf_range(1.0, 1.7)
 				var g := ground(x + side * 0.7, y + l * 0.5)
@@ -238,6 +246,7 @@ func _street_lamp(p: Vector2, lit: bool) -> void:
 	var g := ground(p.x, p.y)
 	var st := st_at("stone", p)
 	var o := w3(p.x, p.y, g)
+	deal(51, p.x, p.y)
 	var lean := Vector3(rng.randf_range(-0.12, 0.12), 0.0, rng.randf_range(-0.12, 0.12))
 	if lit:
 		lean *= 0.3
@@ -309,6 +318,7 @@ func has_panes(at: Vector3) -> bool:
 ## Shattered lamps and slag along the edges of the ground, never in the middle.
 func _scatter_broken_glass() -> void:
 	for k in range(5200):
+		deal(52, k, 0.0)
 		var p := Vector2(
 			rng.randf_range(town.position.x, town.end.x),
 			rng.randf_range(town.position.y, town.end.y)
@@ -342,6 +352,7 @@ func _glass_growth(p: Vector2) -> float:
 ## Star-glass has come up between the houses, more and taller toward the north.
 func _grow_star_glass() -> void:
 	for k in range(9000):
+		deal(53, k, 0.0)
 		var p := Vector2(
 			rng.randf_range(town.position.x, town.end.x),
 			rng.randf_range(town.position.y, town.end.y)
@@ -355,7 +366,7 @@ func _grow_star_glass() -> void:
 		var cap := cap_at(p.x, p.y)
 		if cap < 0.4:
 			continue
-		var glass := _nowhere() if yards.call("holds", p) else st_at("glass", p)
+		var glass := _nowhere() if _in_a_yard(p) else st_at("glass", p)
 		var base := w3(p.x, p.y, ground(p.x, p.y) - 0.1)
 		for j in range(rng.randi_range(2, 5)):
 			var a := rng.randf() * TAU

@@ -14,7 +14,7 @@ extends Node3D
 ## colour (how far apart they are in CIELAB, lightness and hue together).
 ##
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . \
-##       --rendering-driver vulkan --resolution 960x540 \
+##       --rendering-driver vulkan --fixed-fps 60 --resolution 960x540 \
 ##       res://tools/world/levels/mob_contrast.tscn -- \
 ##       res://scenes/zones/act3/doirewood.tscn docs/world/levels/act3/doirewood/mob_contrast.json
 ##
@@ -23,6 +23,8 @@ extends Node3D
 ##
 ## With --hero among the arguments it measures the player's own character instead (the
 ## real model, alone, standing where each pack stands): "Can I find myself?" (#214).
+## His lit and his dark side differ by up to 8 L*, so he is turned to every one of FACINGS
+## at each spot and the report keeps the worst of them (#291); by_facing has all the steps.
 ## The hero may be darker or lighter than the ground, so read step without its sign.
 ## His own light (#227) is kept out: these numbers are for the ground.
 ## He is also measured on the way itself, every WAY_STEP metres from the entrance to the
@@ -37,10 +39,12 @@ const PREVIEW := preload("res://tools/world/levels/zone_preview.gd")
 const SIZE := Vector2i(960, 540)
 ## Frames for light, fog and shadows to settle after the camera jumps, and after the
 ## mobs change colour.
-const SETTLE := 5
-const REPAINT := 2
+const SETTLE := 2
+const REPAINT := 1
 ## Metres of the way through between two looks at the hero.
 const WAY_STEP := 10.0
+## Which ways the hero is turned at every spot, in degrees.
+const FACINGS: Array[int] = [0, 90, 180, 270]
 ## How far inside and outside a mob's outline the picture is read, in pixels.
 const INSIDE := 3
 const OUTSIDE := 6
@@ -48,8 +52,10 @@ const OUTSIDE := 6
 const POSE := 30
 ## How far a foot reaches down the picture from the hero's own position, in pixels.
 const TOES := 8
-## Drawn frames for his own light to look at the picture and switch.
-const LIGHT_LOOKS := 16
+## Drawn frames for his own light to look at the picture, switch and settle. After
+## an arrival it swings for about 3 s of play before it holds (Design, #343): fewer
+## looks stopped in the middle of the swing and read it far too weak.
+const LIGHT_LOOKS := 40
 ## The lightness step taken as plain to see on the move. PROPOSED, for Art and Design.
 const SEEN := 6.0
 const AROUND: Array[Vector2i] = [
@@ -64,7 +70,8 @@ var _rig: Node3D
 var _mobs: Array[MeshInstance3D] = []
 ## What each of them wears itself, if anything.
 var _own := {}
-var _hero: Node3D
+var _for_hero := false
+var _hero: Player
 var _light: HeroLight
 var _lit := false
 var _flat := StandardMaterial3D.new()
@@ -93,9 +100,8 @@ func _run(args: PackedStringArray, hero: bool) -> void:
 	_flat.disable_fog = true
 	_zone = load(args[0]).instantiate()
 	add_child(_zone)
-	if hero:
-		await _add_hero()
-	else:
+	_for_hero = hero
+	if not hero:
 		_add_mobs()
 	for m in _mobs:
 		_own[m] = m.material_override
@@ -113,8 +119,6 @@ func _run(args: PackedStringArray, hero: bool) -> void:
 	var way := await _way() if hero else {}
 	var spots := packs.merged(way)
 	_keep_only(spots, args[2] if args.size() > 2 else "")
-	if hero and not spots.is_empty():
-		await _measure(spots.values()[0])  # he is still landing: this look is thrown away
 	var found := {}
 	for id: String in spots:
 		found[id] = await _measure(spots[id])
@@ -131,6 +135,7 @@ func _run(args: PackedStringArray, hero: bool) -> void:
 	}
 	if hero:
 		report["way"] = _pick(found, way)
+		report["facings"] = FACINGS
 		report["own_light"] = _lit
 	var f := FileAccess.open(args[1], FileAccess.WRITE)
 	f.store_string(JSON.stringify(report, "  ") + "\n")
@@ -190,43 +195,43 @@ func _add_mobs() -> void:
 	preview.free()
 
 
-func _add_hero() -> void:
+## A new hero for every look, so nothing of the last spot is left in his pose: not the
+## breath he was on, nor the step he took to turn, nor the swing of his shirt.
+func _stand_hero(at: Vector3, facing: int) -> void:
+	if _hero:
+		_hero.free()
 	_hero = HERO.instantiate()
+	# This scheme never turns him toward the mouse, so he keeps the way he is put.
+	_hero.control_scheme = Player.ControlScheme.CLICK_TO_MOVE
+	_hero.position = at + Vector3.UP * 0.05
+	_hero.rotation.y = deg_to_rad(facing)
 	add_child(_hero)
+	_rig.global_position = at
+	# Measured without the light he carries (hero_light.gd): the ground must do it alone.
 	_light = _hero.model.light
 	_light.set_process(false)
-	_hero.global_position = (_zone.get_node("Markers/PlayerSpawn") as Node3D).global_position
-	# Measured without the light he carries (hero_light.gd): the ground must do it alone.
-	for n in _hero.find_children("*", "Node", true, false):
-		if n is HeroLight:
-			(n as HeroLight).blind_strength = 0.0
-			(n as HeroLight).snap()
-			n.process_mode = Node.PROCESS_MODE_DISABLED
-	for i in range(POSE):
-		await get_tree().physics_frame
-	for n in _hero.find_children("*", "MeshInstance3D", true, false):
-		if (n as MeshInstance3D).is_visible_in_tree():
-			_mobs.append(n as MeshInstance3D)
-
-
-## The clock runs while the hero lands: its body follows on the physics tick.
-func _stand_hero(at: Vector3) -> void:
+	if not _lit:
+		_light.blind_strength = 0.0
+	# The clock runs while he lands: his body follows on the physics tick. Nothing is read
+	# until he stands, so nothing is drawn: several times faster.
 	Engine.time_scale = 1.0
-	_hero.global_position = at + Vector3.UP * 0.05
-	_hero.reset_physics_interpolation()
-	_rig.global_position = at
-	# Nothing is read until he stands, so nothing is drawn: several times faster.
 	RenderingServer.render_loop_enabled = false
 	for i in range(POSE):
 		await get_tree().physics_frame
 	RenderingServer.render_loop_enabled = true
 	Engine.time_scale = 0.0
-	_wear(null)  # or his light would judge the blue of the last look
+	_mobs.clear()
+	_own.clear()
+	for n in _hero.find_children("*", "MeshInstance3D", true, false):
+		if (n as MeshInstance3D).is_visible_in_tree():
+			_mobs.append(n as MeshInstance3D)
+			_own[n] = (n as MeshInstance3D).material_override
 	_light.snap()
 	for i in range(LIGHT_LOOKS if _lit else 0):
-		# One look a drawn frame, eased over half a second each time, as in play.
+		# An answer takes two drawn frames to come back, so half a look's time a
+		# frame eases the light as far per answer as in play.
 		await RenderingServer.frame_post_draw
-		_light._process(HeroLight.LOOK_EVERY)
+		_light._process(HeroLight.LOOK_EVERY / 2.0)
 
 
 ## The nearest ground the hero can stand on: an ambusher waits out in the water.
@@ -241,13 +246,40 @@ func _stop_what_moves() -> void:
 	Engine.time_scale = 0.0
 	for n in _zone.find_children("*", "GPUParticles3D", true, false):
 		(n as Node3D).visible = false
+	# Fog keeps nine tenths of the last picture, which here is another spot's.
+	var sky := get_world_3d().environment
+	if sky:
+		sky.volumetric_fog_temporal_reprojection_enabled = false
 
 
 func _measure(at: Vector3) -> Dictionary:
-	if _hero:
-		await _stand_hero(_footing(at))
-	else:
+	if not _for_hero:
 		_rig.global_position = at
+		return await _read()
+	var looks: Array[Dictionary] = []
+	for facing in FACINGS:
+		await _stand_hero(_footing(at), facing)
+		looks.append(await _read())
+	return worst(looks)
+
+
+## One look out of several: the one with the smallest step, but with the least outline and
+## the least colour of them all, so a spot passes only if he can be seen from every side.
+static func worst(looks: Array[Dictionary]) -> Dictionary:
+	var out := looks[0]
+	for look in looks:
+		if absf(look["step"]) < absf(out["step"]):
+			out = look
+	out = out.duplicate()
+	for look in looks:
+		out["shown"] = minf(out["shown"], look["shown"])
+		out["colour"] = minf(out["colour"], look["colour"])
+	out["by_facing"] = looks.map(func(look: Dictionary) -> float: return look["step"])
+	return out
+
+
+## Reads the picture as it stands: the bodies' own look against the same one in blue.
+func _read() -> Dictionary:
 	var drawn := await _look(null, SETTLE)
 	var flat := await _look(_flat, REPAINT)
 	var mob := PackedByteArray()

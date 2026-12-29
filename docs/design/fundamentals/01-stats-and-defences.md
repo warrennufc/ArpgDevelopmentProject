@@ -18,7 +18,7 @@ Every hero starts with 10 in all four attributes. Only points **above 10** give 
 | Strength | +0.25% Armor per point, any class. Warrior: also +0.5% damage | none |
 | Agility | +0.25% Dodge rating per point, any class. Ranger: also +0.5% damage | none |
 | Intellect | +0.25% Mana Barrier per point, any class. Mage: also +0.5% damage | none |
-| Crit chance | Starts at 5%. "Increased" multiplies that 5%; "+%" is added after | 75% |
+| Crit chance | Starts at 5% (5 to 7.5% by weapon). Every source adds points | 75% |
 | Crit damage | Starts at 150% of the hit | none |
 | Attack and cast speed | Attack time = base / (1 + speed) | +75% |
 | Move speed | Walk faster | +50% |
@@ -30,8 +30,8 @@ Every hero starts with 10 in all four attributes. Only points **above 10** give 
 - **Slows** (Chill and others) lower the same speeds, never below -50% on any target. Bosses can never be slowed by more than 30% (M, `status.boss_slow_cap_pct`).
 - **At the caps,** the 0.85 s axe swing takes 0.49 s and a 10 s skill cooldown takes 7.1 s.
 - **Basic attacks speed up skills (M).** Each one that lands takes 0.25 s off every skill cooldown. The class dodge gets neither this nor cooldown recovery (the second half is PROPOSED).
-- **Crit example.** 40% increased crit and +3% crit gives 5% x 1.4 + 3% = 10%.
-- **Life regen on gear** is added to the 1% first, then the total doubles. Regen never refills Mana Barrier.
+- **Crit example.** An axe with 5%, a +6% roll on it and +3 points from a talent give 14% (PROPOSED, #323).
+- **Life regen on gear** is a share of life too (PROPOSED, #324). It is added to the 1% first, then the total doubles. Regen never refills Mana Barrier.
 
 ## Rules: how the defences layer
 
@@ -97,30 +97,30 @@ Spec 0005 gave +2 Armor per Strength. Here is +50 Strength on a plain full Plate
 
 | Level | +10 main attribute: damage | +10 main attribute: lasts longer | +10 Stamina: life |
 | --- | --- | --- | --- |
-| 1 | +5.0% | +0.5 to 0.8% | +10.0% |
-| 30 | +3.3 to 3.9% | +0.4 to 0.6% | +7.7% |
-| 60 | +2.8 to 3.4% | +0.4 to 0.6% | +6.5% |
+| 1 | +4.7 to 5.0% | 0% (no armour yet) | +10.0% |
+| 30 | +3.5 to 4.0% | +0.4 to 0.6% | +7.6% |
+| 60 | +2.9 to 3.5% | +0.3 to 0.6% | +6.5% |
 
 Bonuses of one kind add together, so each new 10 points is a slightly smaller step than the last. Two honest notes: the defence half of a main attribute is small, a nudge and not a reason to pick it. And Stamina is the best defensive roll at every level, so it competes with damage, not with Armor. If M wants the defence half to be felt, raise `defence_pct_per_attribute` and retune doc 04.
 
 ## Worked examples: effective life at level 60
 
-"Effective life" is the damage a mob must throw at you, on average, to kill you. The heroes come from `expected_hero`, an assumption about average gear. All three have **1,558 life** (54 Stamina above 10) and 90 points above 10 in their main attribute, so their defence is x1.225. An on-level chaser hits for 148.9.
+"Effective life" is the damage a mob must throw at you, on average, to kill you. The heroes come from `expected_hero`, the average of many simulated loot runs ([doc 04](04-balance-targets.md#the-gear-we-assume)). All three have **1,548 life** (53 Stamina above 10) and 88 points above 10 in their main attribute, so their defence is x1.22. An on-level chaser hits for 148.9.
 
-- **Warrior.** Armor 3.4 x 101.15 x 1.225 = 421. Armor removes 90% x 421 / (421 + 744) = 32.5%. 1,558 / 0.675 = **2,309**.
-- **Ranger.** Dodge 2.5 x 101.15 x 1.225 = 310. Dodge avoids 90% x 310 / (310 + 657) = 28.8%. 1,558 / 0.712 = **2,189**.
-- **Mage.** Mana Barrier 2.8 x 101.15 x 1.225 = 347. 1,558 + 347 = **1,905**, or **2,252** if it refills once in the fight.
+- **Warrior.** Armor 3.44 x 101.15 x 1.22 = 425. Armor removes 90% x 425 / (425 + 744) = 32.7%. 1,548 / 0.673 = **2,299**.
+- **Ranger.** Dodge 2.30 x 101.15 x 1.22 = 283. Dodge avoids 90% x 283 / (283 + 657) = 27.1%. 1,548 / 0.729 = **2,122**.
+- **Mage.** Mana Barrier 2.54 x 101.15 x 1.22 = 313. 1,548 + 313 = **1,861**, or **2,174** if it refills once in the fight.
 
 | Situation (level 60, no Block, class dodge or regen) | Warrior | Ranger | Mage, one barrier |
 | --- | --- | --- | --- |
-| Physical chaser hits | **2,309** | 2,189 | 1,905 |
-| Half the hits elemental, 38% resistance | 2,406 | **2,702** | 2,351 |
-| Heavy Physical boss slam (372.2) | 1,868 | 1,558 | **1,905** |
-| Slams survived | 5 | 4 | 5 |
+| Physical chaser hits | **2,299** | 2,122 | 1,861 |
+| Half the hits elemental, 31% resistance | 2,271 | **2,511** | 2,202 |
+| Heavy Physical boss slam (372.2) | 1,858 | 1,548 | **1,861** |
+| Slams survived | 4 | 4 | 4 |
 
-**Why this is fair.** Each class is best in one row, and the best is never more than 1.25x the worst (our limit is 1.4x, `targets.time_to_die_class_spread_max`). The Warrior is best against Physical hits, so his lead shrinks as later acts bring more elemental damage. The Ranger is best against mixed damage and worst against slams, so must Dash. The Mage must break away for 4 s to get the barrier back. Doc 04 simulates the same heroes against packs.
+**Why this is fair.** The best is never more than 1.24x the worst (our limit is 1.4x, `targets.time_to_die_class_spread_max`). The Warrior is best against Physical hits, so his lead shrinks as later acts bring more elemental damage. The Ranger is best against mixed damage and worst against slams, so must Dash. The Mage practically ties for best against slams and is weakest in the other two rows, so range and Blink matter most to her: she must break away for 4 s to get the barrier back. Doc 04 simulates the same heroes against packs.
 
-**Block example.** That Warrior swaps to a targe with 26 points (ignoring the targe's own Armor). A blocked slam drops from 372.2 to 111.7. Armor then sees a smaller hit and removes 38.7%, so 68 lands instead of 310. Average effective life against slams rises from 1,868 to 2,371 (+27%), in exchange for the two-hander's damage.
+**Block example.** That Warrior swaps to a targe with 26 points (ignoring the targe's own Armor). A blocked slam drops from 372.2 to 111.7. Armor then sees a smaller hit and removes 38.9%, so 68 lands instead of 310. Average effective life against slams rises from 1,858 to 2,359 (+27%), in exchange for the two-hander's damage.
 
 ## Edge cases
 
@@ -137,9 +137,9 @@ Bonuses of one kind add together, so each new 10 points is a slightly smaller st
 ## Acceptance criteria
 
 1. A level 1 hero with 10 in everything has 100 life and no attribute bonus.
-2. A level 60 hero with 64 Stamina has 1,558 life (± 1).
-3. 421 Armor removes 32.5% (± 0.1) of a 148.9 Physical hit and none of a Fire hit.
-4. 310 Dodge gives 28.8% against a level 60 attacker and 25.1% against level 65.
+2. A level 60 hero with 63 Stamina has 1,548 life (± 1).
+3. 425 Armor removes 32.7% (± 0.1) of a 148.9 Physical hit and none of a Fire hit.
+4. 283 Dodge gives 27.1% against a level 60 attacker and 23.5% against level 65.
 5. At 30% dodge, over 10,000 dodgeable hits, 30% (± 0.1) are dodged and never more than 3 in a row land.
 6. A heavy attack is never dodged by the stat, but can be blocked.
 7. A hit from outside the front 120° is never blocked.
@@ -156,7 +156,7 @@ Any attack over 15% of hero life must be telegraphed (M). Magic chasers cross th
 
 - **Spec 0005, attributes:** the "+2 per point" becomes +0.25% per point.
 - **Spec 0005, Block:** targe values (21 to 26) and the "+% Chance to Block" mod become Block points.
-- **Spec 0005, sustain:** flat life regen and life on hit fade. Regen of 1.5 a second is 1.5% of life at level 1, but 33 a second is 0.7% at level 100. They should become percents.
+- **Spec 0005, sustain:** life regen on gear is a share of life now (#324). Life on hit is a share of life too, healed once per attack (#335).
 - **Issue #22:** Dodge's K follows the attacker's level instead of a per-act constant, which would jump at act borders. It is 6.5, not 5, so the Leather figures in 0005 come out slightly lower.
 - **`Health` script:** 50 + 5 per Stamina becomes the max life rule above, and flat regen becomes 1%.
 

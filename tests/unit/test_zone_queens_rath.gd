@@ -23,7 +23,7 @@ const TO_CAMERA := Vector3(0.57735, 0.57735, 0.57735)
 
 
 func _load_zone() -> Node3D:
-	var scene: PackedScene = load(ZONE)
+	var scene: PackedScene = load_once(ZONE)
 	assert_not_null(scene, "zone scene should load")
 	var zone: Node3D = scene.instantiate()
 	tree.root.add_child(zone)
@@ -207,6 +207,7 @@ func test_no_building_hides_a_fight() -> void:
 	## not meet a wall, roof or landmark.
 	var zone := _load_zone()
 	await tree.physics_frame  # until then a node has no global transform
+	await tree.physics_frame  # and the ground answers no ray
 	var walls := []
 	for holder in ["City", "Props"]:
 		for n in zone.get_node(holder).find_children("*", "MeshInstance3D", true, false):
@@ -230,7 +231,7 @@ func test_no_building_hides_a_fight() -> void:
 			for k in range(maxi(1, ring * 8)):
 				var a := TAU * k / maxi(1, ring * 8)
 				var from := at + Vector3(cos(a) * radii.x, 0.0, sin(a) * radii.y) * ring / 3.0
-				from.y += 0.2
+				from.y = _plan(zone, from.x, -from.z).y + 0.2  # the throne stair climbs
 				total += 1
 				if _blocked(walls, from, from + TO_CAMERA * 60.0):
 					hidden += 1
@@ -278,6 +279,52 @@ func _blocked(walls: Array, from: Vector3, to: Vector3) -> bool:
 		if not (w[2] as TriangleMesh).intersect_segment(a, b).is_empty():
 			return true
 	return false
+
+
+func test_the_throne_stair_carries_the_hero() -> void:
+	## Real steps on a smooth slope: his feet follow the slope, so no tread may stand far
+	## out of it, and no earth may come up through the stone.
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	var flight: Array = layout["rath"]["stair"]
+	var foot := Vector2(flight[0][0], flight[0][1])
+	var head := Vector2(flight[1][0], flight[1][1])
+	var zone := _load_zone()
+	await tree.physics_frame
+	await tree.physics_frame
+	var stair := zone.get_node("Props/LM_throne_lamps") as Node3D
+	var stones := (stair.get_node("Mesh") as MeshInstance3D).mesh.generate_triangle_mesh()
+	var into := stair.global_transform.affine_inverse()
+	var side := (head - foot).normalized().orthogonal()
+	for k in range(41):
+		for across: float in [-1.8, 0.0, 1.8]:
+			var p := foot.lerp(head, k / 40.0) + side * across
+			var ground := _plan(zone, p.x, p.y)
+			var hit := stones.intersect_segment(
+				into * (ground + Vector3.UP * 3.0), into * (ground + Vector3.DOWN)
+			)
+			if hit.is_empty():
+				continue  # a joint between two stones
+			var over: float = (stair.global_transform * (hit["position"] as Vector3)).y - ground.y
+			assert_true(
+				over > -0.02 and over < 0.2, "tread %.2f m over the ground at %s" % [over, p]
+			)
+	zone.free()
+
+
+func test_courtiers_cast_a_plain_shadow() -> void:
+	## Drawn again by every light, a hall of finely cut people cost more than the walls.
+	var zone := _load_zone()
+	var courts := 0
+	for n in zone.get_node("Props").find_children("Court", "MeshInstance3D", true, false):
+		var people := n as MeshInstance3D
+		var plain := n.get_parent().get_node("CourtShade") as MeshInstance3D
+		courts += 1
+		assert_eq(people.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		assert_eq(plain.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+		var cost := plain.mesh.get_faces().size() / float(people.mesh.get_faces().size())
+		assert_true(cost < 0.2, "%s: its shadow costs %.2f of it" % [n.get_parent().name, cost])
+	assert_true(courts >= 15, "the court is there, %d groups" % courts)
+	zone.free()
 
 
 func test_every_lamp_has_a_source_and_its_colour() -> void:

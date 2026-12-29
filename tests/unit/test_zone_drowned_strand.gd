@@ -27,7 +27,7 @@ const MAX_HERO_HIDDEN := 4.0
 
 
 func _load_zone() -> Node3D:
-	var scene: PackedScene = load(ZONE)
+	var scene: PackedScene = load_once(ZONE)
 	assert_not_null(scene, "zone scene should load")
 	var zone: Node3D = scene.instantiate()
 	tree.root.add_child(zone)
@@ -430,11 +430,11 @@ func test_the_machair_is_grass_and_its_way_is_bare() -> void:
 			continue
 		# Headless, instance transforms read as identity; the raw buffer does not.
 		var mm := (n as MultiMeshInstance3D).multimesh
-		var raw := mm.buffer
-		assert_eq(raw.size(), mm.instance_count * 12, "%s has its places" % n.name)
+		var stands := MultiMeshPlaces.places(mm)
+		assert_eq(stands.size(), mm.instance_count, "%s has its places" % n.name)
 		counts[kind] += mm.instance_count
-		for i in range(raw.size() / 12):
-			var at := Vector2(raw[i * 12 + 3], -raw[i * 12 + 11])
+		for foot in stands:
+			var at := Vector2(foot.x, -foot.z)
 			for k in range(chain.size() - 1):
 				var a := Vector2(chain[k][0], chain[k][1])
 				var c := Vector2(chain[k + 1][0], chain[k + 1][1])
