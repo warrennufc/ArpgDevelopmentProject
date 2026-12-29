@@ -1,6 +1,6 @@
 {
-  "built_sha256": "899edfecb5bdd5aed102c9e3529ce271a23ec1dadcad5d732b8cf19387f2ce91",
-  "layout_sha256": "85c8f46777560f44c8db1da963ca1fd320d72513f53eb0a1a0b186fcabfb1bd2",
+  "built_sha256": "283d6903958fae35b78729e2d3c8dbd348257bc8cc6a831e42459868128f8448",
+  "layout_sha256": "d30575aa00a80005dba7f135787b4a194918ddee516076fb847e1b0a3ab9005f",
   "shots": {
     "alms_court": {
       "camera": 547724,
@@ -15,16 +15,16 @@
       "triangles": 563147
     },
     "briar_way": {
-      "camera": 512083,
+      "camera": 512079,
       "draw_calls": 521,
       "shadows": 448190,
-      "triangles": 960273
+      "triangles": 960269
     },
     "causeway": {
-      "camera": 574882,
+      "camera": 574878,
       "draw_calls": 510,
       "shadows": 423897,
-      "triangles": 998779
+      "triangles": 998775
     },
     "choir": {
       "camera": 530794,
@@ -46,7 +46,7 @@
     },
     "cloister_north": {
       "camera": 485855,
-      "draw_calls": 433,
+      "draw_calls": 432,
       "shadows": 261942,
       "triangles": 747797
     },
@@ -57,22 +57,22 @@
       "triangles": 835837
     },
     "cloister_west": {
-      "camera": 475231,
+      "camera": 475233,
       "draw_calls": 413,
       "shadows": 243280,
-      "triangles": 718511
+      "triangles": 718513
     },
     "garden_east": {
-      "camera": 547625,
-      "draw_calls": 421,
+      "camera": 547621,
+      "draw_calls": 420,
       "shadows": 226197,
-      "triangles": 773822
+      "triangles": 773818
     },
     "garden_west": {
-      "camera": 508202,
+      "camera": 508200,
       "draw_calls": 456,
       "shadows": 416291,
-      "triangles": 924493
+      "triangles": 924491
     },
     "graves_east": {
       "camera": 508396,
@@ -99,10 +99,10 @@
       "triangles": 690974
     },
     "pond_shore": {
-      "camera": 492938,
+      "camera": 492934,
       "draw_calls": 415,
       "shadows": 319223,
-      "triangles": 812161
+      "triangles": 812157
     },
     "postern": {
       "camera": 515149,
@@ -129,10 +129,10 @@
       "triangles": 854314
     },
     "warming_house": {
-      "camera": 478647,
+      "camera": 478649,
       "draw_calls": 472,
       "shadows": 401518,
-      "triangles": 880165
+      "triangles": 880167
     }
   },
   "worst": "thorn_gate",

@@ -30,6 +30,9 @@ void vertex() {
 }
 
 void fragment() {
+	// Taken before any discard or branch: past those a graphics card may give any number.
+	vec3 dx = dFdx(VERTEX) * 0.5;
+	vec3 dy = dFdy(VERTEX) * 0.5;
 	if (COLOR.a < 0.35 || COLOR.a > 0.85) {
 		discard;
 	}
@@ -60,8 +63,6 @@ void fragment() {
 	if (calm > 0.5) {
 		// Three more rays inside the pixel, so thin things in the water have clean edges.
 		hit.rgb *= hit.a;
-		vec3 dx = dFdx(VERTEX) * 0.5;
-		vec3 dy = dFdy(VERTEX) * 0.5;
 		for (int i = 0; i < 3; i++) {
 			vec3 at = VERTEX + (i == 1 ? vec3(0.0) : dx) + (i == 0 ? vec3(0.0) : dy);
 			vec4 more = mirror(at, dir, calm, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);

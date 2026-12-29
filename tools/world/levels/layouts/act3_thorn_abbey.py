@@ -125,11 +125,11 @@ PROPS = [
     ("skeps", 119.2, 188.2, 0, 0, NONE), ("physic_bench", 108.6, 184.2, 60, 0, ONE),
     ("wax_bench", 125.8, 187.0, 0, 0, [[-0.5, 0, 0.6], [0.5, 0, 0.6]]), ("wattle", 113.4, 168.6, 14, 6.0, NONE),
     ("wattle", 129.0, 168.2, -12, 6.0, NONE), ("candle_stand", 129.6, 186.0, 0, 0, SMALL),
-    ("lantern_post", 105.75, 169.9, 0, 0, SMALL), ("dead_heap", 134.0, 176.4, 0, 0, ONE),
+    ("lantern_post", 102.9, 175.3, 0, 0, SMALL), ("dead_heap", 134.0, 176.4, 0, 0, ONE),
     # --- the stew ponds.
     ("sluice", 151.7, 191.4, 0, 0, [[-3.3, 0, 0.9], [3.3, 0, 0.9]]), ("eel_traps", 142.8, 187.6, 30, 0, ONE), ("eel_traps", 160.2, 209.8, 80, 0, ONE),
     ("drowned_cell", 139.4, 201.6, -12, 0, NONE), ("drowned_cell", 142.6, 193.6, 9, 0, NONE),
-    ("currach_wreck", 158.8, 187.4, 40, 0, NONE), ("lantern_post", 146.0, 185.8, 180, 0, SMALL), ("candle_stand", 154.6, 211.0, 0, 0, SMALL),
+    ("currach_wreck", 158.8, 187.4, 40, 0, NONE), ("lantern_post", 145.2, 188.7, 0, 0, SMALL), ("candle_stand", 154.6, 211.0, 0, 0, SMALL),
     # --- the briar way and the round tower's garth.
     ("high_cross", 139.4, 230.0, 8, 0, NONE), ("candle_stand", 133.4, 228.8, 0, 0, SMALL),
     ("candle_stand", 108.6, 243.0, 0, 0, SMALL), ("candle_stand", 82.0, 241.0, 0, 0, SMALL),
@@ -189,6 +189,15 @@ WORN = [
     # The round tower's garth, trodden by those who kneel to her, and the way out.
     [[126.4, 227.4, 1.6], [119, 229, 3.2], [109, 231, 5.6], [98, 232, 8.0, 1.2], [88, 234, 6.0, 1.1], [79, 239, 3.8, 1.2], [72, 244, 3.4, 1.35],
      [63.4, 252, 3.8, 1.3], [61, 260, 2.0, 1.6], [60.6, 273, 2.2, 1.9]],
+]
+
+# Where her thickest canes stand in the garth: solid, so nobody stands inside them.
+# [x, y, radius]. Under the crown bloom, then the flowers on the north rim,
+# then two canes beside the tower, and the thicket behind the bloom.
+THORN_FEET = [
+    [93.6, 236.3, 0.9], [95.4, 236.9, 0.8], [97.2, 237.2, 0.85],
+    [100.1, 245.8, 1.1], [101.6, 245.6, 0.8], [102.9, 245.1, 0.8],
+    [98.1, 238.8, 0.7], [86.8, 243.7, 0.7], [95.6, 238.4, 0.9],
 ]
 
 # The Abbess's thorn. Canes: x, y where one roots, the way it heaves (dx, dy), reach,
@@ -345,6 +354,7 @@ z = {
         # The bloom that opened behind her (PROPOSED for Story): where, how high its heart
         # hangs, how wide it is, and which way it faces [east, up, north].
         "seat": {"pos": [96.0, 238.0], "height": 2.55, "r": 2.7, "face": [0.75, 0.62, -0.95]},
+        "thorn_feet": THORN_FEET,
         "survivors": [
             {"id": "fire_keeper", "pos": [79.1, 163.0], "face": [80.4, 164.3], "pose": "kneel", "role": "survivor", "look": "fire_keeper"},
             {"id": "chandler", "pos": [125.45, 185.35], "face": [125.0, 184.75], "pose": "stand", "role": "survivor", "look": "chandler"},
@@ -399,6 +409,7 @@ z["obstacles"] = (
     + [[s["pos"][0], s["pos"][1], 0.4] for s in z["abbey"]["survivors"]]
     + [[round(p[1] + ox, 2), round(p[2] + oy, 2), r] for p in PROPS for ox, oy, r in p[5]]
     + wall_holes()
+    + THORN_FEET
     # The barred gate behind him: a path up to its face would leave him walking on the spot.
     + [[x, 13.4, 1.0] for x in (157.5, 159, 160, 161, 162.5)]
     # The postern's two piers: paths ran on inside the stone.
