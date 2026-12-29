@@ -4,6 +4,8 @@ extends "res://tools/world/levels/coast_light.gd"
 ## through shutter slits, and the only open fire is caged. Every lamp stands at
 ## something the player can see burning. Original work.
 
+## See dunkeel_crag.gd.
+const ROCK_LAYER := 2
 const HORN := Color(1.0, 0.6, 0.27)
 
 ## Kinds of source that light the ground: why, energy, reach, shadow.
@@ -41,6 +43,11 @@ func tune_environment(
 	sun.light_color = Color(0.66, 0.77, 1.0)
 	sun.light_energy = 0.5
 	sun.shadow_opacity = 0.75
+	# One shadow picture over the frame instead of four: the camera never moves in or
+	# out, so the far ones were drawn for nothing.
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 57.0
+	sun.directional_shadow_fade_start = 0.95
 
 
 func build_fires(builder: Object, holder: Node) -> void:
@@ -60,6 +67,9 @@ func build_fires(builder: Object, holder: Node) -> void:
 		ember.light_energy = 0.75
 	_bake_flicker()
 	_sky_fill(Color(0.62, 0.72, 0.9), 0.24)
+	for n in _lamps.get_children():
+		if n is OmniLight3D:
+			(n as OmniLight3D).shadow_caster_mask = 0xFFFFFFFF & ~ROCK_LAYER
 	CoastContact.new().build(b)
 
 

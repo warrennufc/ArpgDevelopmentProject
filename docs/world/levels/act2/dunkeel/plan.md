@@ -1,6 +1,6 @@
 # Dunkeel (Act 2, the town): level plan
 
-Status: PROPOSED, people pass (townsfolk at their trades, no ground inside props). The townsfolk stand still and silent, and with the services, the waypoint stone and parts of the look they are PLACEHOLDER (see the end). Follows the shared zone contract and the "Towns" rules in [../../README.md](../../README.md), so it is a hub: nothing fights here, and the one-way rule for combat zones does not apply.
+Status: PROPOSED, rock and roofs pass (the gorge and the cliff built block by block, a roof of its own on every house). The townsfolk stand still and silent, and with the services, the waypoint stone and parts of the look they are PLACEHOLDER (see the end). Follows the shared zone contract and the "Towns" rules in [../../README.md](../../README.md), so it is a hub: nothing fights here, and the one-way rule for combat zones does not apply.
 
 ![Dunkeel top-down plan](plan_layout.png)
 
@@ -12,6 +12,7 @@ The plan image is drawn by code (`python3 tools/world/levels/zone_plan.py data/w
 - **Story:** "a mining town that hoards lamp oil and trusts no one". The gallowglass garrison is dead or sealed in below. The miners dug into the empire's old ember mines, and something woke.
 - **Real places** ([reference file](../../../../art/inspiration/reference/act2-slieve-morne.md)): Silvermines and Clonmines (mining towns of strong stone houses and towers), Agricola's woodcuts (launder, overshot wheel, windlass, hand sorting), Irish tower houses, Gaelic inauguration stones with footprints.
 - **For the people** (looked at for dress, tools and how a job is held, never copied): the woodcuts of Agricola's *De re metallica* (Basel, 1556) for windlass hands, breaking, hand sorting, buddling and the miner's hood and leather seat; the illuminated title page of the Kutná Hora hymnal (about 1490) for a whole mining town at work, in pale hooded smocks; the concept view for the colours.
+- **For the rock and the roofs** (known types, looked at for how they are built, never copied): the granite of the Mournes, which breaks along sheet joints that dip and long upright ones that wander; crow-stepped gables as on Irish tower houses and merchants' houses of the 16th century; roped thatch of the windy west coast; plain slate, hipped roofs and jettied timber storeys.
 - **M's rules:** a town with the pace of Kilfarrow's market street; dense, placed detail; graphical ambience; every light from a source you can see.
 
 ## Size and flow
@@ -85,10 +86,19 @@ The figures come from `dunkeel_people.gd` (trades and hats) and `dunkeel_folk.gd
 
 ![Before and now: the people](people_before_after.jpg)
 
+10. **Rock and roofs (29 Dec):** the gorge wall was one smeared sheet with cloudy white patches, the stones along its lip were eggs, and all eight houses had the same roof.
+    - **Rock:** the gorge and the cliff are now separate blocks in ribs and beds that dip (`dunkeel_crag.gd`, `hold_crag.gdshader`), with real snow lying on the ledges that are deep enough to hold it, and ice where water ran over. Fallen stones are angular. Other zones can use the same tool.
+    - **Roofs:** crow-stepped slate, roped thatch, a hipped roof, a jettied timber storey over the chandler's hatch, one roof fallen in, and one with a hoist (`dunkeel_houses.gd`, key `roof` in the layout). Snow is a modelled blanket: whole on the cold houses, melted back from the chimney on the lived-in ones.
+    - **What looking again fixed:** the blocks first read as laid masonry, because the upright joints were ruled lines; they now jog from bed to bed. Thatch read as planks. Snow had smooth, drawn edges. Gaps between blocks showed black. A dark slit ran along the snow outside the parapet. A spike of rock stood through a dwelling. Stones at the cliff's foot seemed to float.
+    - **Cheaper to draw:** the first build of the new rock took the court to 2.08 million triangles with the hero in it. Now one sun shadow map serves the whole picture instead of four, and the lamps leave the rock out of their shadows. The heaviest view went from 587,160 to 407,053 triangles without the hero, so the court has room for him (QA measured 1.41 million with him before).
+    - **The hero:** still passes at all 19 spots, now in the worst of four facings (#307). The weakest is 9.2 on the bridge (limit 8).
+
+![Before and now: rock and roofs](rock_and_roofs_before_after.jpg)
+
 ## PLACEHOLDER and open points (issue #177)
 
 - People stand still and make no sound, their faces are plain, and services do nothing yet (Gameplay and Animation).
 - The waypoint stone is Dunkeel's own lamp-stone, until World & Levels has one shared waypoint scene.
-- Frame rate is not measured: there is no GPU in the cloud. The heaviest view is 587,160 triangles and 266 draw calls at most, shadows included and measured without the hero (limits 1.4 million and 1,100, [draw_load.json](draw_load.json)).
-- Look gaps against the concept: houses share one shape, patches of snow on the gorge wall still have soft, rounded edges close to the gate, and the town's ground is paler and drier than in the picture.
+- Frame rate is not measured: there is no GPU in the cloud. The heaviest view is 407,053 triangles and 241 draw calls, shadows included and measured without the hero (limits 1.4 million and 1,100, [draw_load.json](draw_load.json)).
+- Look gaps against the concept: the town's ground is paler and drier than in the picture (on purpose, so the hero reads), the gate's drums and the tower keep their plain walls, the snow over the parapet's outer rim is smooth, and the mountains beyond the cliff are never seen.
 - Service names, the exit id and the oath-stone respec need Story and Design.
