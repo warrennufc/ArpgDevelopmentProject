@@ -3,10 +3,10 @@
   python drop_showing_skin.py IN_merged.glb OUT_merged.glb POSES.bin [MORE_POSES.bin ...]
 
 POSES comes from ../godot_check/dump_poses.gd: every bone as the game draws it, through every clip.
-Skin on the trunk and shoulders that nothing can see at rest has no business showing later. Where it does
+Skin on the trunk, shoulders and thighs that nothing can see at rest has no business showing later. Where it does
 in more than SHOWS of the poses, its triangles go; the cloth has an inside, so what shows instead is cloth.
 Cloth is thick, with an outside and a lining 5 mm in, and where it folds the lining cuts out through the
-outside as a thin dark slit. Lining on the trunk and shoulders that ever does so goes too; the outside behind it
+outside as a thin dark slit. Lining on the trunk, shoulders and trouser legs that ever does so goes too; the outside behind it
 closes the slit. Only triangle lists change (removed ones become empty), so textures and weights stay byte
 for byte the same. Last step of a hero build, after half_joints.py. With OUT = "-" it only measures.
 """
@@ -21,6 +21,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 LOW, HIGH, WIDE = 1.0, 1.62, 0.42  # metres: hips to neck, and out to the sleeve hems
+LEG = (0.47, 0.95)  # metres: well inside the trouser legs' mouths, up to where the shirt's tail hangs
 COLLAR = 0.12  # metres either side of the middle: skin at the open collar may show, a hole there may not
 CHEST = 1.36  # metres: below this nobody sees in at the collar, so the lining may go in the middle too
 SLEEVE = 0.25  # metres out: further on the arm shows in the sleeve's mouth, where a hole would show too
@@ -37,6 +38,7 @@ SIZES = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 LIMBS = [("Hips", "UpperChest"), ("UpperChest", "Neck")]  # the middle of the body, which a lining faces
 for _s in ("Left", "Right"):
     LIMBS += [("UpperChest", _s + "UpperArm"), (_s + "UpperArm", _s + "LowerArm")]
+    LIMBS += [(_s + "UpperLeg", _s + "LowerLeg"), (_s + "LowerLeg", _s + "Foot")]
 
 
 class Glb:
@@ -117,8 +119,8 @@ def openness(skin, cloth, which, moves=None, bones=None):
     return np.array(out)
 
 
-def shirt_lining(cloth):
-    """The triangles on the trunk and shoulders that face the middle of the body and hardly see out, at rest."""
+def lining_of(cloth, garment):
+    """The triangles of shirt and trousers that face the middle of the body and hardly see out, at rest."""
     tree = BVHTree.FromPolygons(cloth.at.tolist(), cloth.faces.astype(int).tolist())
     middles, normals = middles_and_normals(cloth.at, cloth.faces)
     nearest, inward = np.full(len(middles), np.inf), np.zeros(middles.shape)
@@ -131,6 +133,7 @@ def shirt_lining(cloth):
         nearest[closer], inward[closer] = away[closer], (to / np.maximum(away, 1e-9)[:, None])[closer]
     x, y = np.abs(middles[:, 0]), middles[:, 1]
     here = (y > LOW) & (y < HIGH) & ((x > COLLAR) | (y < CHEST)) & (x < MOUTH)
+    here |= legs_of(cloth, garment) & (y > LEG[0]) & (y < LEG[1])
     lining = np.flatnonzero(here & ((normals * inward).sum(axis=1) > 0.5))
     blind = []
     for i in lining:
@@ -158,6 +161,16 @@ def garments(cloth):
         if (new == mark).all():
             return mark[corners[:, 0]]
         mark = new
+
+
+def legs_of(cloth, garment):
+    """Which triangles are the trousers': the one garment that reaches from the hips to below the knees."""
+    knee, hips = cloth.heads["LeftLowerLeg"][1], cloth.heads["Hips"][1]
+    out = np.zeros(len(garment), bool)
+    for k in np.unique(garment):
+        y = cloth.at[cloth.faces[garment == k], 1]
+        out[garment == k] = y.min() < knee and y.max() > hips
+    return out
 
 
 def cut_through(cloth, lining, garment, moves, bones):
@@ -195,7 +208,10 @@ def main():
     moves = np.concatenate(moves)
     look = np.unique(np.linspace(0, len(moves) - 1, POSES).astype(int))
     x, y = np.abs(skin.at[:, 0]), skin.at[:, 1]
-    trunk = np.flatnonzero((y > LOW) & (y < HIGH) & (x > COLLAR) & (x < WIDE))
+    trunk = (y > LOW) & (y < HIGH) & (x > COLLAR) & (x < WIDE)
+    hands = np.array(["Arm" in n or "Hand" in n for n in skin.names])
+    thighs = (y > LEG[0]) & (y < LEG[1]) & ((skin.weights * hands[skin.joints]).sum(axis=1) < 0.01)
+    trunk = np.flatnonzero(trunk | thighs)
     hidden = trunk[openness(skin, cloth, trunk) <= PEEPS]
     dropped = 0
     for turn in range(ROUNDS + 1):
@@ -216,8 +232,8 @@ def main():
             break
         skin.faces[out] = skin.faces[out][:, :1]
         dropped += int(out.sum())
-    lining = shirt_lining(cloth)
     garment = garments(cloth)
+    lining = lining_of(cloth, garment)
     through = np.array([cut_through(cloth, lining, garment, moves[p], bones) for p in look])
     print("lining cutting through: mean %.1f of %d triangles a pose, worst %d (%s)" % (
         through.sum(axis=1).mean(), len(lining), through.sum(axis=1).max(), poses[look[through.sum(axis=1).argmax()]]))
