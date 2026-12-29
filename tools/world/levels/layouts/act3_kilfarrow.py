@@ -167,7 +167,7 @@ PROPS = [
     ("sheep", 21.6, 28.4, 100, 0, []),
     ("stocks", -11.4, 23.6, 30, 0, [[0, 0, 0.9]]),
     # Underfoot, and what a market leaves standing about.
-    ("gutter", 1.6, 13.4, 90, 19.0, []),
+    ("gutter", 2.4, 13.4, 0, 0, []),  # its line is GUTTER
     ("flags", -5.4, 9.4, 90, 6.6, []),
     ("flags", -5.6, 17.0, 90, 6.4, []),
     ("flags", -10.4, 39.3, 0, 6.4, []),
@@ -253,6 +253,21 @@ WORN = [
     [[0, 36, 3.0, 0.8], [-2.8, 37.6, 2.2, 0.5]],
 ]
 
+# The street's gutter, from the market down to the drain in the town wall.
+GUTTER = [[3.3, 25.4], [2.3, 20.4], [2.95, 15.4], [2.3, 10.4], [3.0, 6.0], [4.95, 1.25]]
+
+# Where rain stands: [x, y, reach]. Each lies where it has something to show, down the
+# screen (+x, -y) from a lamp, a lit window or the abbess's gate, by 1.41 m of ground for
+# each metre the light hangs above the street.
+PUDDLES = [
+    [2.6, 43.2, 2.3],  # the alms gate's violet
+    [-2.9, 40.4, 1.6], [-3.9, 37.0, 2.1],  # the two posts by the almoner
+    [-3.2, 19.4, 1.9], [7.4, 21.3, 1.7],  # the street's middle posts
+    [-12.4, 26.2, 1.6],  # the long thatch's door and post
+    [10.0, 35.0, 1.5],  # the mercer's lantern
+    [15.2, 30.7, 1.5],  # the refugees' fire
+]
+
 DITCH = [at(x, -9.0 + 0.5 * ((x // 9) % 3 - 1)) + [3.5] for x in range(-60, 61, 3)]
 
 z = {
@@ -328,6 +343,8 @@ z = {
         "precinct_wall": [at(-52, 48) + at(-2.6, 48) + [4.6], at(2.6, 48) + at(56, 48) + [4.6]],
         "walls": [at(a, b) + at(c, d) + [h] for a, b, c, d, h in YARD_WALLS],
         "props": [[k] + at(x, y) + [yaw, size] for k, x, y, yaw, size, _ in PROPS],
+        "gutter": [at(*q) for q in GUTTER],
+        "puddles": [at(q[0], q[1]) + q[2:] for q in PUDDLES],
         "worn": [[at(q[0], q[1]) + q[2:] for q in chain] for chain in WORN],
         "briar": [at(x, y) + [dx, dy, reach, blooms] for x, y, dx, dy, reach, blooms in BRIAR],
     },
