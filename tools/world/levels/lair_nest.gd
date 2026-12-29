@@ -1,4 +1,4 @@
-extends "res://tools/world/levels/strand_shore.gd"
+extends "res://tools/world/levels/lair_fleet.gd"
 ## The Wrack Mother's own ground (World & Levels tool, not shipped): what she has
 ## grown out of and what she builds with. A cast claw as long as a boat, banks of
 ## wrack and ships' timber raked up round the breach, and the beacon's iron

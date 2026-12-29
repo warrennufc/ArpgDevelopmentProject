@@ -340,3 +340,47 @@ func test_nothing_traps_the_hero_underfoot() -> void:
 		inside.is_empty(), "%d spots inside solids: %s" % [inside.size(), inside.slice(0, 3)]
 	)
 	zone.free()
+
+
+func test_the_ships_and_the_landing_are_solid() -> void:
+	## Steered by hand the hero ignores the navmesh, so what he walks round must stop him.
+	var zone := _load_zone()
+	await tree.physics_frame
+	await tree.physics_frame
+	var space := zone.get_world_3d().direct_space_state
+	for q: Array in [
+		["LM_broken_ship", 112.1, 96.1],
+		["LM_broken_ship", 125.3, 87.2],
+		["LM_broken_ship", 120.0, 100.7],
+		["oars", 111.4, 88.1],
+		["LM_wreckers_derrick", 61.4, 62.5],
+		["shelter", 74.8, 61.0],
+		["sledge", 74.4, 49.6],
+		["saw_horse", 65.6, 60.0],
+		["Hull_muster_b", 153.6, 117.8],
+	]:
+		var from := Vector3(q[1], 12.0, -q[2])
+		var ask := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 20.0)
+		var hit := space.intersect_ray(ask)
+		var name := "nothing"
+		if hit:
+			var body := hit["collider"] as Node
+			name = String((body.get_parent() if body.name == &"Body" else body).name)
+		assert_true(name.ends_with(q[0]), "%s should be solid, got %s" % [q[0], name])
+	zone.free()
+
+
+func test_the_queens_ship_is_built_of_boards() -> void:
+	## Her planks say which way their grain runs, which only the sawn timber of
+	## strand_timber.gd does, and she stays light enough for one prop.
+	var zone := _load_zone()
+	var mesh := (zone.get_node("Props/LM_broken_ship/Mesh") as MeshInstance3D).mesh
+	var arrays := mesh.surface_get_arrays(0)
+	var along: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var grained := 0
+	for uv in along:
+		grained += 1 if uv.length_squared() > 0.004 else 0
+	assert_true(grained > along.size() * 0.4, "%d of %d have grain" % [grained, along.size()])
+	var triangles := (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	assert_true(triangles < 60000, "she takes %d triangles" % triangles)
+	zone.free()

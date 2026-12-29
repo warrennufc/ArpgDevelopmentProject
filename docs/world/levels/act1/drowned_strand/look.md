@@ -27,7 +27,7 @@ Shaders are in `assets/shaders/world/`: `sea_water`, `coast_ground`, `coast_mist
 
 ## Things worth knowing
 
-- **Reflections.** Engine SSR finds almost nothing under the orthographic game camera, so it is off here. The water shader walks its own short mirrored ray (at most 12 depth reads). `VIEW` also fans out from the camera's centre when orthographic; use `eye_dir()`.
+- **Reflections.** Engine SSR finds almost nothing under the orthographic game camera, so it is off here. The water shader walks its own short mirrored ray (at most 12 depth reads). `VIEW` also fans out from the camera's centre when orthographic; use `eye_dir()`. A ray that passes well behind a thing fades out instead of counting as a hit, or it leaves dark dots in the water along the thing's rim.
 - **Every lamp has a visible source.** `coast_light.gd` moves each layout lamp onto the flame, ember or lantern its `why` names, and warns at build time if none matches. The one exception is `SkyFill`, a weak shadowless sky light that keeps form on characters.
 - **Highlights on water.** The stock light function takes `VIEW` too, which burnt one corner of the screen white over the channels. `sea_water` has its own `light()` with the true eye direction.
 - **Puddles** on pale sand need the sky to win over the dark, or they read as holes; a mud lane (Ballywrack) must not have that, so `coast_ground` keys it on how pale the ground is.
