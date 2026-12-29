@@ -966,7 +966,7 @@
     103
    ],
    "kind": "booley_hut",
-   "block": 3.0,
+   "block": 3.3,
    "note": "oval drystone-and-sod booley hut, lintelled door lit by a peat fire inside, smoke torn from the roof (pack 01)"
   },
   {
@@ -1026,6 +1026,16 @@
    "kind": "kern_camp",
    "block": 0.8,
    "note": "a Cairn Kern's fire under the birches, the stones they throw heaped beside it"
+  },
+  {
+   "id": "goat_path_fire",
+   "pos": [
+    48.2,
+    206.4
+   ],
+   "kind": "kern_camp",
+   "block": 0.8,
+   "note": "the kerns' watch fire at the head of the goat path; it warms the shaded climb and shows the hero against it (PROPOSED for Story)"
   },
   {
    "id": "frost_stone",
@@ -1363,6 +1373,21 @@
   },
   {
    "pos": [
+    48.2,
+    206.4
+   ],
+   "height": 0.9,
+   "color": [
+    1.0,
+    0.56,
+    0.27
+   ],
+   "energy": 2.1,
+   "range": 14,
+   "why": "the kerns' watch fire above the goat path"
+  },
+  {
+   "pos": [
     157.2,
     263.9
    ],
@@ -1394,23 +1419,23 @@
  ],
  "standing_trees": [
   [
-   83,
-   153,
-   "birch"
-  ],
-  [
-   89,
-   151,
-   "birch"
-  ],
-  [
-   96,
+   81.5,
    152.5,
+   "birch"
+  ],
+  [
+   91,
+   149.5,
+   "birch"
+  ],
+  [
+   97,
+   150.5,
    "rowan"
   ],
   [
-   87,
-   157,
+   87.5,
+   157.5,
    "birch"
   ],
   [
@@ -1424,8 +1449,8 @@
    "birch"
   ],
   [
-   103,
-   161,
+   104,
+   161.5,
    "birch"
   ],
   [
@@ -1449,8 +1474,8 @@
    "birch"
   ],
   [
-   101,
-   153.5,
+   102.5,
+   166,
    "birch"
   ],
   [
@@ -1524,8 +1549,8 @@
    "thorn"
   ],
   [
-   164,
-   283,
+   167,
+   285.5,
    "birch"
   ],
   [
@@ -2009,23 +2034,28 @@
    1.2
   ],
   [
-   83,
-   153,
-   0.35
+   102,
+   96.4,
+   2.1
   ],
   [
-   89,
-   151,
-   0.35
-  ],
-  [
-   96,
+   81.5,
    152.5,
    0.35
   ],
   [
-   87,
-   157,
+   91,
+   149.5,
+   0.35
+  ],
+  [
+   97,
+   150.5,
+   0.35
+  ],
+  [
+   87.5,
+   157.5,
    0.35
   ],
   [
@@ -2039,8 +2069,8 @@
    0.35
   ],
   [
-   103,
-   161,
+   104,
+   161.5,
    0.35
   ],
   [
@@ -2064,8 +2094,8 @@
    0.35
   ],
   [
-   101,
-   153.5,
+   102.5,
+   166,
    0.35
   ],
   [
@@ -2139,8 +2169,8 @@
    0.35
   ],
   [
-   164,
-   283,
+   167,
+   285.5,
    0.35
   ],
   [
