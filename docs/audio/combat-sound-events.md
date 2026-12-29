@@ -85,8 +85,8 @@ How it works in the build:
 - **Rain:** the bridge's `wetness` (0 to 1) turns `stone` into `wet_stone` from
   0.5 up. There is no wet variant of sand yet.
 
-Hero footwear for now is the castaway's torn boots on every surface; armour
-weight classes (light, medium, heavy) add a gear layer later (priority 3).
+Hero footwear for now is the castaway's torn boots on every surface. His armour adds
+its own layer, see "The hero's armour" below.
 
 ## Sound sets per source
 
@@ -188,6 +188,28 @@ All but the crit are one call: `bridge.combat_audio.play(key, position)`. A kill
 layer of its own, because the enemy's death is its sound.
 
 `CombatSfx` reads the keys, takes and buses from `data/audio/combat_sfx.json`.
+
+### The hero's armour
+
+Set the bridge's `armour` to the material of the chest item (`plate`, `leather_plate`, ...
+as in `data/items/gear_bases.json`). Empty is the castaway's rags. **Nothing in the game
+sets it yet**, because nothing can be worn yet.
+
+The armour moves when the body does, on top of the rag cloth and on the same tick:
+
+| Movement | Takes | Level against the takes (PROPOSED) |
+|---|---|---|
+| A step, or `cloth` in a walk or run clip | `gear_<set>_walk`, `_run` | As the step's cloth |
+| `cloth` in any other clip (dodge, attack) | `gear_<set>_burst` | 0 dB |
+| A hard stop or a stumble, with its `scuff` | `_burst`: the body stops, the armour swings on | As the grit, -10 to 0 dB |
+| `land` / `body:fall` / `whoosh` | `_burst` | -1 / 0 / -5 dB |
+
+Two movements within 0.15 s are one jolt: only a harder one is still heard, and it fades
+the first. The sets are `leather` (hide that creaks, a buckle now and then) and `mail`
+(dark rings that run over each other and swing back once, over a quilted coat).
+`data/audio/armour_sounds.json` says which sets each of the nine materials uses and at what
+level, so a hybrid is heard as both of its materials. Plate and its hybrids also lower his
+steps by 5 %. The robe adds nothing yet.
 
 ### The hero's voice
 
@@ -311,6 +333,7 @@ with the game's own mix and prints how late each sound started after its marker.
 - The in-breaths are shaped from two faint in-breaths, close to that recording's room
   noise. A cleaner CC0 recording would be better.
 - The heroine has no voice yet.
+- Armour: no robe, helm or belt sounds, one weight for all six gear bands, and both heroes share it.
 - Creatures: one loudness for walk and gallop, and no idle or first-sight sounds.
   The chaser has no steps or fall until it has a body (#6).
 - The sparth chop's `contact` follows Animation's rule (blade 0.3 m above the

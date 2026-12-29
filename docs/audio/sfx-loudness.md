@@ -65,6 +65,8 @@ by `tests/unit/test_combat_sfx.gd`.
 | `land_*`, `body_fall` | -19, -18 | World, Combat |
 | `foot_*_run` / `foot_*_walk` / `scuff_*` | -21 / -24 / -25 | World (3 dB down) |
 | `cloth_rags_burst` / `_run` / `_walk` | -25 / -33 / -36 | Combat |
+| `gear_leather_burst` / `_run` / `_walk` | -25 / -31 / -34 | Combat |
+| `gear_mail_burst` / `_run` / `_walk` | -25.5 / -31 / -33.5 | Combat |
 | `mob_*_blow` | -13 | Combat |
 | `mob_*_tell` | -16.5 | Combat |
 | `mob_*_fall` (uisce / crab) | -14.5 / -15.5 | Combat |
@@ -85,6 +87,11 @@ it never covers the hit.
 His breath is the quietest thing his mouth does. At a run it sits 5 to 13 dB under his
 own steps, and every swing leads it by 11 dB or more (measured 2026-12-28),
 so it is only clear when the fight stops.
+
+Armour colours what moves it and never leads it: 5 to 10 dB under his steps at a run, about
+14 dB under a swing's whoosh and 7 dB under his fall. The foot owns the first 40 ms of a step; the armour is heard in
+the gap after it. Worn all game, it adds 0.3 to 0.5 dB to the average (measured
+2026-12-28 in the game's mix, on grass, no enemies).
 
 A creature's blow is the loudest thing it does and leads its own tell by 3.5 dB.
 The chaser is a small enemy, so its blow is 1.5 dB under theirs and leads its tell by

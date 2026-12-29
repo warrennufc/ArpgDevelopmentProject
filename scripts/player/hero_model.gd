@@ -202,5 +202,4 @@ func _on_marker(marker: StringName) -> void:
 	elif marker == &"effort":
 		voice.cry(reactions.current_kind())
 	elif marker == &"body:fall":
-		bridge.world_audio.play(&"body_fall", _place)
-		bridge.combat_audio.play(&"body_fall", _place)
+		bridge.on_body_fell(_place)
