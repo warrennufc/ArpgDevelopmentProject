@@ -50,7 +50,7 @@ The four clips draw on that shared pool of captures. Timing, travel, arm swings,
 
 ## hero_axe.glb
 
-Built by `tools/animation/key_axe.py`.
+Built by `tools/animation/key_axe.py` from the approved holds in `tools/animation/holds/axe_holds.glb` (arm tracks only; same sources and licences as the first row below).
 
 | Clip | Source | Licence |
 | --- | --- | --- |

@@ -39,8 +39,6 @@ var feet: Array[HeroFoot] = []
 var phase := 0.0
 var hips_yaw := 0.0
 var backward := false
-## Lean as a ground vector: direction and radians.
-var lean := Vector3.ZERO
 var dodge: HeroDodge
 ## The attack being played, while he swings.
 var swing: HeroSwing
@@ -84,9 +82,7 @@ var _foot_lead_speed: Array[float] = [0.0, 0.0]
 var _path_turn := 0.0
 var _still := 0.0
 var _twist := 0.0
-var _lean_velocity := Vector3.ZERO
-var _carry := Vector3.ZERO
-var _carry_velocity := Vector3.ZERO
+var _lean := HeroLean.new()
 ## Moved by something other than the player's wish, and for how long.
 var _shoved := false
 var _shoved_time := 0.0
@@ -176,10 +172,7 @@ func reset(position: Vector3, facing: float) -> void:
 	_cornering = 0.0
 	_path_turn = 0.0
 	_wish = Vector3.ZERO
-	lean = Vector3.ZERO
-	_lean_velocity = Vector3.ZERO
-	_carry = Vector3.ZERO
-	_carry_velocity = Vector3.ZERO
+	_lean.reset()
 	_shoved = false
 	_shoved_time = 0.0
 	_standing_time = 10.0
@@ -231,7 +224,7 @@ func advance(
 	_advance_dodge(delta)
 	_advance_hips(delta, wish, aims)
 	_choose_clips(delta)
-	_advance_lean(delta, accel)
+	_lean.advance(delta, accel if state == State.MOVING else Vector3.ZERO, settings)
 	_sample(delta)
 	_advance_feet(delta, last_root, last_yaw)
 	_compose(delta)
@@ -460,7 +453,7 @@ func _stop(momentum: Vector3) -> void:
 	_standing_time = 0.0
 	_turning = false
 	_mirrored = false
-	_carry_velocity += momentum * settings.stop_carry
+	_lean.carry_on(momentum, settings)
 	_stance_yaw = hips_yaw
 	if absf(wrapf(_look - hips_yaw, -PI, PI)) > settings.step_angle:
 		_stance_yaw = _look
@@ -618,18 +611,6 @@ func _exit_turn_speed(delta: float) -> float:
 	_dodge_turn_left = maxf(_dodge_turn_left - delta, 0.0)
 	var held := smoothstep(0.0, 0.3, _dodge_turn_left / settings.dodge_exit_seconds)
 	return settings.dodge_exit_turn_speed / held if held > 0.0 else INF
-
-
-func _advance_lean(delta: float, accel: Vector3) -> void:
-	var goal := Vector3.ZERO
-	if state == State.MOVING:
-		goal = LocomotionMath.lean_from_acceleration(accel, settings.lean_gain, settings.lean_limit)
-	var s := LocomotionMath.spring_decay(lean - goal, _lean_velocity, settings.lean_halflife, delta)
-	lean = goal + s[0]
-	_lean_velocity = s[1]
-	s = LocomotionMath.spring_decay(_carry, _carry_velocity, settings.settle_halflife, delta)
-	_carry = s[0]
-	_carry_velocity = s[1]
 
 
 func _choose_clips(delta: float) -> void:
@@ -965,7 +946,7 @@ func _compose(delta: float) -> void:
 		_brake_left -= delta
 		_body.dip = settings.brake_dip * _brake_load
 	_body.breathing.advance(breath, delta, _room_to_breathe(), state == State.STANDING)
-	_body.pose(delta, _blend.pose, _root, hips_yaw, _twist, lean, _carry)
+	_body.pose(delta, _blend.pose, _root, hips_yaw, _twist, _lean.lean, _lean.carry)
 	for side in SIDES:
 		if _body.overstretched[side]:
 			# The leg is at full stretch: let go from where it really reaches.

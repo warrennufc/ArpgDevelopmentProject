@@ -148,7 +148,7 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [
 - `axe_cut`: the basic attack (#57), a DRAFT. Three short tables at the top of the file say where the trunk, the axe and the feet go; a solver finds the arms. Change a table, run it (15 s), import, look. It prints the numbers of spec 0004 5a: now 2.2 m of reach at contact, 2.7 degrees off the aim, the head between 0.9 and 1.7 m high over the arc, 92% of its top speed, wrists bent 35 degrees at most.
 
 ```
-python tools/animation/key_axe.py --holds castaway_weapon_holds_handbones.glb   # needs scipy; the holds are in the project files
+python tools/animation/key_axe.py   # needs numpy and scipy; reads the holds M approved from tools/animation/holds/axe_holds.glb
 ```
 
 The clips json names the bones each arms clip moves. Godot's import gives every other bone a track with its rest pose, and laid on too those froze his legs in every run and dodge.

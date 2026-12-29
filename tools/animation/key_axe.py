@@ -1,6 +1,6 @@
 """Builds assets/animation/hero_axe.glb: how the hero holds and swings the two-handed axe.
 
-    python tools/animation/key_axe.py --holds castaway_weapon_holds_handbones.glb
+    python tools/animation/key_axe.py
 
 - `axe_idle`, `axe_walk`, `axe_run`: arms and fingers only, copied from the holds M approved
   (2026-12-21) and shifted to the step phase of our own loops. The game lays them over every loop.
@@ -10,6 +10,9 @@
   axe a few centimetres off its keys where a real arm could not follow.
 
 DRAFT for M: change TRUNK, AXE and FEET below, run again (15 s), and look.
+
+The holds it reads are in holds/axe_holds.glb: only the arms and the axe's place in the fist. When
+the approved holds change, take them out of the full file again with --extract FULL.glb.
 
 Needs numpy and scipy. Positions are metres and degrees in the hero's own frame: +X is his left,
 +Y up, +Z ahead. Yaw + turns to his left, pitch + leans forward, roll + leans to his left.
@@ -26,12 +29,13 @@ from scipy.sparse import lil_matrix
 from scipy.spatial.transform import Rotation, RotationSpline
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from glb_clips import accessor_bytes, read_glb, write_glb  # noqa: E402
+from glb_clips import accessor_bytes, copy_animation, read_glb, write_glb  # noqa: E402
 from skeleton_math import (Glb, X, Y, Z, inverse, length, mix, mul, rotate, sample, shortest,  # noqa: E402
                            unit)
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CLIPS = os.path.join(REPO, "assets", "animation")
+HOLDS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "holds", "axe_holds.glb")
 FPS = 60
 SIDES = ("Right", "Left")
 TRUNK_BONES = ("Hips", "Spine", "Chest", "UpperChest", "Neck", "Head")
@@ -541,12 +545,26 @@ def save(template, clips, out):
     write_glb(out, doc, buffer)
 
 
+def extract(full, out):
+    """Copies what this tool reads from the full holds file: 65 MB of body and gear stay behind."""
+    source = read_glb(full)
+    nodes = [{k: v for k, v in node.items() if k not in ("mesh", "skin")} for node in source[0]["nodes"]]
+    doc = {k: source[0][k] for k in ("asset", "scene", "scenes")}
+    target = (dict(doc, nodes=nodes, animations=[], accessors=[], bufferViews=[]), bytearray())
+    for name, _, _ in LOOPS.values():
+        copy_animation(source, target, name, lambda bone, path: path == "rotation" and is_arm(bone))
+    write_glb(out, *target)
+
+
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--holds", required=True, help="the approved holds (project files, vfx/animation)")
+    p.add_argument("--holds", default=HOLDS, help="the approved holds (default: the extract next to this tool)")
+    p.add_argument("--extract", metavar="FULL", help="first take that extract from the full holds file")
     p.add_argument("--out", default=os.path.join(CLIPS, "hero_axe.glb"))
     p.add_argument("--rounds", type=int, default=30)
     a = p.parse_args()
+    if a.extract:
+        extract(a.extract, a.holds)
     holds, body = Glb(a.holds), Glb(os.path.join(CLIPS, "hero_locomotion.glb"))
     hold = Hold(holds, body)
     clips = {name: arm_loop(holds, body, *how) for name, how in LOOPS.items()}
