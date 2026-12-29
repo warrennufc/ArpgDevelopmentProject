@@ -54,7 +54,7 @@ Survival. Hits of an on-level chaser, one a second for 20 s, all Physical or wit
   old Armor, 47 and 28%, is only a comparison. 26 block points. Half of a pack's
   hits come from the front, where Block works; a sure block waits for the next one that does. Table uptimes for tree defences; one full Barrier.
 Standing in a pack. The same toughness with life regen, against chasers that swing until the fight model kills them.
-  Life regen is the 1% plus the average hero's gear. Skills hit five enemies at most, and a defence works at its table uptime from the first second.
+  Life regen is the 1% plus the average hero's gear, and his life on hit heals once for every attack. Skills hit five enemies at most, and a defence works at its table uptime from the first second.
 Harder pack. #149's hard_pack: chasers and two bruisers, chasers killed first. Buffs and capstones start ready and are used,
   unlike in a normal pack: this is the fight they are for. The hero's damage is an average, as above;
   the mobs' swings, dodges, blocks and elements are rolled. A moving hero attacks and avoids swings as #149 assumes;
@@ -112,6 +112,14 @@ MARK = ("<!-- report:start -->", "<!-- report:end -->")
 def regen_at(level):
     """Life regen a second as a share of life: the 1% everybody has, plus the average hero's gear."""
     return REGEN + expected("regen", level) / 100
+
+
+ON_HIT_A_SECOND = RULES["life"]["on_hit_heals_per_second_max"]
+
+
+def on_hit_at(level, fight):
+    """Life on hit a second as a share of life: the average hero's gear, once for every attack of this fight (#335)."""
+    return expected("on_hit", level) / 100 * min(ON_HIT_A_SECOND, fight.attacks / max(fight.t, 1e-9))
 
 
 def mob_life(level):
@@ -753,7 +761,7 @@ class Report:
         """Share of life left when the last of the pack dies, 0 or less if the hero dies first."""
         taken, life, barrier, heal = self.toughness(b, level, "average", act, True)
         f = Fight(self.data, b, n=count, life=mob_life(level)).run()
-        now, lost, back = 0.0, -barrier, life * (regen_at(level) + heal / 2000)
+        now, lost, back = 0.0, -barrier, life * (regen_at(level) + on_hit_at(level, f) + heal / 2000)
         for died in sorted(x.died for x in f.targets):  # between two deaths the damage a second is steady
             lost = max(lost, lost + (died - now) * (count * taken / SWING - (back if lost > 0 else 0)))
             if lost >= life:
@@ -842,6 +850,7 @@ class Report:
                    "bruiser": slams / 100 if moves else 0}
         d, dice = self.defences(b, level, "average", act, True, front, **change), random.Random(1)
         fighting = [(r, x.died - (x.ice - max(0, x.frozen - x.died) if ice else 0)) for r, x in zip(roles, f.targets)]
+        d["on_hit"] = on_hit_at(level, f)
         life = [self.one_fight(d, level, fighting, avoided, dice) for _ in range(TRIALS)]
         return 100 * sum(x > 0 for x in life) / TRIALS, 100 * sum(life) / TRIALS
 
@@ -857,7 +866,7 @@ class Report:
         regen, hit_at, heals = regen_at(level), 0.0, []  # last time a swing landed; times of the heals a block gave
         for at, role in sorted(swings):
             calm = max(0.0, at - max(now, hit_at + UNHIT))
-            life += d["life"] * ((at - now) * (regen + d["heal"] / 2000) + calm * regen * (UNHIT_REGEN - 1))
+            life += d["life"] * ((at - now) * (regen + d["on_hit"] + d["heal"] / 2000) + calm * regen * (UNHIT_REGEN - 1))
             barrier += max(0.0, at - max(now, hit_at + REFILL_AFTER)) * d["barrier"] / REFILL
             life, barrier, now = min(d["life"], life), min(d["barrier"], barrier), at
             if dice.random() < avoided[role]:

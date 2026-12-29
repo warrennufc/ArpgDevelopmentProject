@@ -98,7 +98,10 @@ static func build_hero(
 		"level": level,
 		"max_life": life,
 		"life": life,
-		"gear_regen": life * expected(t, "life_regen_pct", level) / Rules.PERCENT * scale.get("regen", 1.0),
+		"gear_regen":
+		life * expected(t, "life_regen_pct", level) / Rules.PERCENT * scale.get("regen", 1.0),
+		"on_hit":
+		life * expected(t, "life_on_hit_pct", level) / Rules.PERCENT * scale.get("regen", 1.0),
 		"armor": 0.0,
 		"dodge_rating": 0.0,
 		"max_barrier": 0.0,
@@ -113,6 +116,8 @@ static func build_hero(
 		"attack_time":
 		Rules.attack_time(t, attack["windup_seconds"] + attack["recovery_seconds"], speed),
 	}
+	# Life on hit heals twice a second at most (#335).
+	hero["on_hit"] *= minf(1.0, hero["attack_time"] * t["life"]["on_hit_heals_per_second_max"])
 	match hero_class:
 		"warrior":
 			var armor: float = expected(t, "armor", level) * gear
@@ -240,6 +245,9 @@ static func _next_attacker(mobs: Array[Dictionary]) -> Dictionary:
 static func _hero_attack(
 	hero: Dictionary, mobs: Array[Dictionary], targets: int, rng: RandomNumberGenerator
 ) -> void:
+	# Life on hit heals once per attack that hits anything, not once per enemy (#335).
+	if targets > 0 and not mobs.is_empty():
+		hero["life"] = minf(hero["max_life"], hero["life"] + hero["on_hit"])
 	for i in range(mini(targets, mobs.size()) - 1, -1, -1):
 		var rolled := rng.randf_range(hero["weapon_min"], hero["weapon_max"])
 		var hit := Rules.hit_before_crit(rolled, hero["skill_pct"], hero["bonus_pct"])

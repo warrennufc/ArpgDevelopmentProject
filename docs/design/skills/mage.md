@@ -187,7 +187,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
 
 - **Role:** Makes being hit useful for 8 s: less damage taken, and the attackers Freeze.
 - **Does:** Frost climbs the staff, or the lantern ring, and coats the hero. For 8 s take less damage. An enemy that lands a hit from within 4 m is taken to 30% Chill and Frozen, **once per enemy per Ward**; its later hits in the same Ward Chill it one step. A Freeze that Thaw or immunity stops still counts as that enemy's one. An enemy hitting from farther away is Chilled two steps. Hits absorbed by the Barrier count. **Rank 3:** press the key again to break the Ward early: a heavy Frost hit, 80% SP, in 4 m, which Shatters what the Ward froze. You give up the protection you had left. Staff and wand differ only in cast speed and in the break's radius (3.4 m with a wand + focus).
-- **Numbers:** windup 0.20 s, recovery 0.20 s; contact tick 12 / 24 (staff), 11 / 21 (wand); cooldown 20 s. Damage taken −10 → −20% for 8 s. **Budget:** no direct damage, so no damage budget; the 80% break is 40% of what the formula gives a 20 s area skill with a Freeze rider (199%), because it also sets off Shatters.
+- **Numbers:** windup 0.20 s, recovery 0.20 s; contact tick 12 / 24 (staff), 11 / 21 (wand); cooldown 20 s. Damage taken −15 → −30% for 8 s (−10 → −20% until 29 Dec 2026, PROPOSED: the protection tree's own build was the one that lasted least). **Budget:** no direct damage, so no damage budget; the 80% break is 40% of what the formula gives a 20 s area skill with a Freeze rider (199%), because it also sets off Shatters.
 - **Scaling:** Stamina and Intellect: life and Barrier both last longer under it. Intellect: the break. Strength: helps through Armor, which is applied as well.
 - **Defences:** Enemy defences matter only for the break: heavy, so it cannot be dodged. For the hero: the cut multiplies with Armor and applies before the Barrier. Dodged hits do not Freeze the attacker, so Agility works slightly against it.
 - **Crit, speed, DoT:** The break can crit; its Shatters cannot.
@@ -341,7 +341,7 @@ Damage, kill times and survival of every build are in [balance.md](balance.md).
 | Cauterize | Heals 30% of life over 3 s | 20 → 30% by rank; also stops Bleed |
 | Second Sun | A burning orb for 10 s | Also Ignites, and Ignites beneath it are not used up |
 | Frost Nova, now **Hoar Ring** | "A 5 m ring that Chills, and Freezes enemies already Chilled" | New name; the Freeze comes 0.4 s later, when the ring draws back in |
-| Rime Ward | 20% less damage; freeze enemies that strike you | 10 → 20% by rank; Freezes each enemy once per Ward, from within 4 m |
+| Rime Ward | 20% less damage; freeze enemies that strike you | 15 → 30% by rank since 29 Dec 2026 (PROPOSED; it was 10 → 20%); Freezes each enemy once per Ward, from within 4 m |
 | Glacier Shell | Invulnerable for 2 s, then heal 15% | 10 → 15% by rank; can be left early; the ice stays 3 s as cover |
 | Long Winter | For 12 s, Shattered enemies burst into freezing shards | Also an opening wave, 430% SP |
 | Static Field | 3 Shock stacks in 4 m | Also 160 → 240% SP over 5 s |
@@ -402,7 +402,7 @@ Values are for a staff. Reaction damage is not in the actives table. Bursts and 
 | cold_patience | frost | 3 | passive | reaction | 40 | 100 | % SP when a Freeze is denied, once per 2 s | 0.8 | 0.3 |
 | black_ice | frost | 3 | passive | reaction | 50 | 100 | % of a Shatter when a Freeze that Lightning hit ends by itself; uptime is the time Frozen | 0.1 | 0.15 |
 | cracked_rime | frost | 4 | passive | barrier_pct | 8 | 24 | always | 1 | 1 |
-| rime_ward | frost | 2 | buff | dr | 10 | 20 | 8 s after cast | 0.45 | 0.45 |
+| rime_ward | frost | 2 | buff | dr | 15 | 30 | 8 s after cast | 0.45 | 0.45 |
 | rime_ward | frost | 2 | buff | utility | 80 | 80 | rank 3 break; % SP in 4 m | 0.05 | 0.05 |
 | glacier_shell | frost | 4 | buff | heal | 10 | 15 | on leaving the Shell | 0.05 | 0.05 |
 | glacier_shell | frost | 4 | buff | utility | 3 | 3 | s the 1.5 m ice block stands after leaving | 0.08 | 0.08 |

@@ -230,7 +230,8 @@ MODS = [
      "Boots only. 10 / 15 / 20 / 25%. Total cap +50% (spec 0001)."),
     ("life_regen_pct", "suffix", "Regenerate #% of Life per second", ["head", "chest", "belt", "amulet", "ring"], (0.12, 0.15), (0.28, 0.32), 1, 9, None,
      "Main healing source: no potions (M). Adds to the 1% every hero has; the tooltip also shows it in Life."),
-    ("life_on_hit", "suffix", "Gain # Life per enemy hit", WEAPON_SLOTS + ["gloves", "ring"], (1, 2), (14, 18), 2, 9, None, "Once per hit target; keeps melee in the fight."),
+    ("life_on_hit_pct", "suffix", "Heal #% of Life when an attack hits", WEAPON_SLOTS + ["gloves", "ring"], (0.12, 0.14), (0.21, 0.23), 2, 8, None,
+     "Once per attack that hits anything, however many enemies or times it hits. The tooltip also shows it in Life."),
     ("dot_damage_pct", "suffix", "#% increased Damage over Time", WEAPON_SLOTS + ["gloves", "amulet"], (8, 12), (50, 54), 2, 9, None, "Bleed, Ignite, Wither, traps."),
     ("cooldown_recovery_pct", "suffix", "#% faster Cooldown Recovery", ["head", "amulet", "focus", "shield"], (4, 6), (16, 18), 3, 8, None,
      "No mana: cooldowns are the limit, so this is kept small. Total cap 40%."),
@@ -252,6 +253,8 @@ FIXED_TIERS = {
     "crit_damage": {2: (28, 30), 3: (31, 33), 4: (34, 37), 5: (38, 40), 6: (41, 43), 7: (44, 46), 8: (47, 50)},
     # Nearly flat on purpose: it is a share of Life, so it must not grow with the numbers (#324).
     "life_regen_pct": {1: (0.12, 0.15), 3: (0.16, 0.19), 5: (0.20, 0.23), 7: (0.24, 0.27), 9: (0.28, 0.32)},
+    # A share of Life, once per attack: a hit on five enemies or a six-hit spin heals once (#335).
+    "life_on_hit_pct": {2: (0.12, 0.14), 4: (0.15, 0.17), 6: (0.18, 0.20), 8: (0.21, 0.23)},
     "move_speed_pct": {1: (10, 10), 3: (15, 15), 5: (20, 20), 7: (25, 25)},
 }
 

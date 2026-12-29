@@ -46,6 +46,7 @@ class Fight:
         self.t, self.events, self.count, self.done, self.dealt = 0.0, [], 0, None, {}
         self.cd = {k: 0.0 for k in build["bar"]}
         self.win, self.presses = {}, {}  # skill -> end of its window, times pressed
+        self.attacks = 0  # basics and skills that deal damage: life on hit heals once for each (#335)
         self.stacks = self.last_hit = self.basics = self.charge = self.spark = self.called = 0
         self.lit_until = self.lit_next = self.singing = self.refunded = 0.0  # Blood Up, the Song, Answering Thunder
         self.sung, self.touched = -1, {}  # last second of the Song answered; one-skill bonus -> damage it touched
@@ -409,6 +410,7 @@ class Fight:
             if k == "hold_the_line" and self.n > 1:
                 direct *= 320 / 250  # a pack fills all three blocks
             hits = HITS.get(k, (1, 0, 0))
+        self.attacks += k == "basic" or (direct > 0 and self.tag(k) != "trap")
         far = 0.25 if k not in HITS and self.b["setup"] in ("bow", "staff", "wand_focus") else 0
         cast, singles = set(), self.one_skill(k)
         extra = sum(singles.values())

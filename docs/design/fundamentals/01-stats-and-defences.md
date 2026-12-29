@@ -156,7 +156,7 @@ Any attack over 15% of hero life must be telegraphed (M). Magic chasers cross th
 
 - **Spec 0005, attributes:** the "+2 per point" becomes +0.25% per point.
 - **Spec 0005, Block:** targe values (21 to 26) and the "+% Chance to Block" mod become Block points.
-- **Spec 0005, sustain:** life regen on gear is a share of life now (#324). Life on hit is still a flat number and still has to change (#335).
+- **Spec 0005, sustain:** life regen on gear is a share of life now (#324). Life on hit is a share of life too, healed once per attack (#335).
 - **Issue #22:** Dodge's K follows the attacker's level instead of a per-act constant, which would jump at act borders. It is 6.5, not 5, so the Leather figures in 0005 come out slightly lower.
 - **`Health` script:** 50 + 5 per Stamina becomes the max life rule above, and flat regen becomes 1%.
 
