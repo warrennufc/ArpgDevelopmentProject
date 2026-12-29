@@ -55,6 +55,13 @@ func _calm(pl: Dictionary, m: ShaderMaterial) -> ShaderMaterial:
 	if pl.get("reeds", false):
 		m.set_shader_parameter("still", 1.0)
 		b.save_res(m, m.resource_path.get_file().get_basename())
+	# "weir" names the crossing whose stakes the tide pours through, falling to the left
+	# of the way over it: white water, and the pale ground a hero on the deck stands out on.
+	for t: Dictionary in b.z["togher"]:
+		if t["name"] == pl.get("weir", ""):
+			var line := Vector4(t["from"][0], -t["from"][1], t["to"][0], -t["to"][1])
+			m.set_shader_parameter("weir", line)
+			b.save_res(m, m.resource_path.get_file().get_basename())
 	return m
 
 
