@@ -5,7 +5,7 @@ extends RefCounted
 ## data/balance/fundamentals.json (`f`). Gameplay ports this into scripts/.
 
 const PATH := "res://data/combat/status_effects.json"
-const Maths := preload("res://tools/design/fundamentals/combat_math.gd")
+const Maths := preload("res://scripts/combat/combat_math.gd")
 ## A timer this close to its end has ended, so 1.5 s is 90 ticks and not 91.
 const TINY := 0.0001
 

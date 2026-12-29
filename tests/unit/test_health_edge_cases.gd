@@ -70,13 +70,17 @@ func test_exact_lethal_damage_kills() -> void:
 	assert_eq(deaths[0], 1)
 
 
-func test_regenerates_over_frames_inside_the_tree() -> void:
+func test_regenerates_on_physics_ticks_inside_the_tree() -> void:
 	health.life_regen_per_second = 60.0
 	health.take_damage(50.0)
+	var from := health.life
 	tree.root.add_child(health)
 	for i in 10:
-		await tree.process_frame
-	assert_true(health.life > 50.0, "_process should regenerate life each frame")
+		await tree.physics_frame
+	# The signal comes before the tick's own work, so nine or ten ticks have run.
+	var gained := health.life - from
+	assert_true(gained >= 60.0 * 9 * tick_delta - 0.001, "gained only %.3f" % gained)
+	assert_true(gained <= 60.0 * 10 * tick_delta + 0.001, "gained %.3f: not by ticks" % gained)
 	assert_true(health.life <= health.max_life)
 	health.queue_free()
 	await tree.process_frame

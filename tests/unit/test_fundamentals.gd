@@ -4,7 +4,7 @@ extends "res://tests/test_case.gd"
 ## hand-computed values, the balance targets against the simulation, and the
 ## generated tables in 04-balance-targets.md against the data.
 
-const Rules := preload("res://tools/design/fundamentals/combat_math.gd")
+const Rules := preload("res://scripts/combat/combat_math.gd")
 const Sim := preload("res://tools/design/fundamentals/simulate.gd")
 const ACTS := ["1", "2", "3", "4"]
 const CLASSES := ["warrior", "ranger", "mage"]

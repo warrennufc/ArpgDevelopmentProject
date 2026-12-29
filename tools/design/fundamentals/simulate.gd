@@ -6,7 +6,7 @@ extends SceneTree
 ## Formulas live in combat_math.gd, tunables in fundamentals.json. The constants
 ## here only describe the test scenarios.
 
-const Rules := preload("res://tools/design/fundamentals/combat_math.gd")
+const Rules := preload("res://scripts/combat/combat_math.gd")
 
 const DOC_PATH := "res://docs/design/fundamentals/04-balance-targets.md"
 const START_MARK := "<!-- generated:start -->"
