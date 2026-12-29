@@ -342,6 +342,17 @@ func test_nothing_traps_the_hero_underfoot() -> void:
 	zone.free()
 
 
+func test_no_leap_lands_him_in_a_pocket() -> void:
+	## A Leap over the currach could drop him behind it, where random keys took up to 23
+	## seconds to find the way out.
+	var zone := _load_zone()
+	await tree.physics_frame
+	await tree.physics_frame
+	var pockets := ZoneRoute.tight_pockets(zone, _layout())
+	assert_true(pockets.is_empty(), "he can be shut in: %s" % [pockets])
+	zone.free()
+
+
 func test_the_ships_and_the_landing_are_solid() -> void:
 	## Steered by hand the hero ignores the navmesh, so what he walks round must stop him.
 	var zone := _load_zone()
@@ -355,9 +366,11 @@ func test_the_ships_and_the_landing_are_solid() -> void:
 		["oars", 111.4, 88.1],
 		["LM_wreckers_derrick", 61.4, 62.5],
 		["shelter", 74.8, 61.0],
-		["sledge", 74.4, 49.6],
+		["sledge", 75.4, 51.4],
 		["saw_horse", 65.6, 60.0],
 		["Hull_muster_b", 153.6, 117.8],
+		["LM_moulted_hull", 181.9, 198.4],
+		["egg_cases", 185.1, 195.0],
 	]:
 		var from := Vector3(q[1], 12.0, -q[2])
 		var ask := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 20.0)

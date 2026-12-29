@@ -86,7 +86,7 @@ func lair_landmark(holder: Node, l: Dictionary) -> void:
 				shape = b.call("_cyl", 1.6, 1.8)
 			elif l["kind"] == "moulted_hull":
 				var box := BoxShape3D.new()
-				box.size = Vector3(6.4, 1.8, 2.2)
+				box.size = Vector3(5.8, 1.8, 2.7)
 				shape = box
 			var body := finish(holder, "LM_" + id, shape, _lift(0.9))
 			if l["kind"] == "dead_lighthouse":

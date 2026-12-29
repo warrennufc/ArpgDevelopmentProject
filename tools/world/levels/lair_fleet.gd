@@ -357,17 +357,27 @@ func _fallen_mainmast(stern: Transform3D) -> void:
 	var across := way.cross(Vector3.UP).normalized()
 	var noise: FastNoiseLite = b.noise2
 	var rag: RefCounted = DRAPE.new(
-		26,
-		34,
-		Vector2(from.distance_to(to) * 1.12, 3.1),
+		44,
+		40,
+		Vector2(from.distance_to(to) * 1.5, 4.4),
 		func(u: float, v: float) -> Vector3:
-			var p := from.lerp(to, u) + across * (v - 0.42) * 2.0
-			var ridge := 0.42 - absf(v - 0.42) * 0.5
-			return p + Vector3(0, ridge + 0.12 * noise.get_noise_2d(u * 40.0, v * 40.0), 0)
+			# More cloth than spar: it hangs in folds, deepest at the free hems.
+			var out := v - 0.44
+			var fold := (
+				sin(u * TAU * 4.5 + 2.0 * noise.get_noise_2d(u * 60.0, 5.0)) * 0.5 * absf(out)
+			)
+			var p := from.lerp(to, u) + across * (out * 1.9 + fold)
+			var ridge := 0.42 - absf(out) * 0.9
+			return p + Vector3(0, ridge + 0.1 * noise.get_noise_2d(u * 40.0, v * 40.0), 0)
 	)
+	# The gale has had the lee hem and one long split out of it.
+	rag.torn = func(u: float, v: float) -> bool:
+		var bite := 0.09 + 0.16 * absf(noise.get_noise_2d(u * 90.0, 31.0)) + 0.1 * u * u
+		var split := 0.02 + 0.03 * absf(noise.get_noise_2d(v * 80.0, 77.0))
+		return minf(v, 1.0 - v) < bite * 0.8 or (absf(u - 0.63) < split and v > 0.66)
 	rag.ground = ground
 	rag.bars = [[step, truck, 0.3]]
-	rag.settle(150)
+	rag.settle(170)
 	rag.draw(st, _sail_dye)
 
 
@@ -516,20 +526,65 @@ func _net_over(dim: Vector3) -> void:
 		SHORE.tube(st, hem, thick, ROPE * 0.8, 5)
 
 
-## The smaller ship she wore before the flagship, rolled on its side against the wall,
-## its open deck to the chamber.
+## The smaller ship she wore before the flagship, rolled on her side along the wall with
+## her open deck to the chamber: sound planking, thwarts, the stump of a mast, and what
+## the tide has left in her.
 func _lm_moulted_hull() -> void:
-	var lie := Transform3D(Basis(Vector3.RIGHT, 1.02), Vector3(0, 0.95, 0.0))
-	var dim := Vector3(7.4, 3.0, 1.45)
-	timber = Color(1.2, 1.18, 1.1, 1.0)
-	hull(lie, dim, -1.0, 1.0, 0.08, INDIGO)
+	var lie := Transform3D(Basis(Vector3.RIGHT, 0.76), Vector3(0, 1.32, -0.2))
+	var dim := Vector3(6.6, 3.1, 1.5)
+	timber = Color(1.35, 1.3, 1.2, 1.0)
+	var gone := func(_side: float, _th: float, _e: float) -> bool: return false
+	_planking(lie, dim, -1.0, 1.0, gone, INDIGO)
+	_lining(lie, dim, Vector2(-0.95, 0.95), 0.965, WET_OAK * 0.8, Vector3.UP)
+	_frames(lie, dim, -0.92, 0.92, 0.52, 0.12)
+	_backbone(lie, dim, -1.0, 1.0)
+	# Boards laid inside the frames, over her bilge.
+	for side: float in [-1.0, 1.0]:
+		for k in range(3):
+			var th := 0.12 + 0.17 * k
+			var reach := 0.84 - 0.05 * k - 0.2 * dice(k, side, 9.0)
+			var run := range(9).map(
+				func(j: int) -> Vector3:
+					return lie * _skin_pt(dim, lerpf(-reach, reach, j / 8.0), th, side, 0.86)
+			)
+			var out: Vector3 = lie.basis * Vector3(0, 0.8, side * th).normalized()
+			var tone := WET_OAK.lerp(GREY_OAK, 0.05 + 0.3 * dice(k, side)) * 1.1
+			sweep(
+				run,
+				out.cross(lie.basis * Vector3.RIGHT),
+				Vector2(0.21, 0.04),
+				Vector2(0.21, 0.04),
+				tone
+			)
 	timber = Color.WHITE
-	for x: float in [-1.8, 0.0, 1.8]:
-		var half := absf(_skin_pt(dim, x * 2.0 / dim.x, 0.9, 1.0, 0.93).z)
-		var bench := [lie * Vector3(x, -0.2, -half), lie * Vector3(x, -0.2, half)]
-		var size := Vector2(0.24, 0.07)
-		sweep(bench, lie.basis * Vector3.RIGHT, size, size, GREY_OAK * 0.85)
-	_fronds(60, 2.2, 0.35)
+	for x: float in [-1.75, -0.35, 1.15]:
+		var half := absf(_skin_pt(dim, x * 2.0 / dim.x, 0.86, 1.0, 0.92).z)
+		var bench := [lie * Vector3(x, -0.32, -half), lie * Vector3(x, -0.32, half)]
+		sweep(
+			bench,
+			lie.basis * Vector3.RIGHT,
+			Vector2(0.27, 0.07),
+			Vector2(0.27, 0.07),
+			GREY_OAK * (0.7 + 0.2 * dice(x, 1.0))
+		)
+	# The mast went by the board; its foot is still stepped.
+	var foot := lie * Vector3(-0.72, -1.2, 0)
+	var top := lie * Vector3(-0.64, 0.42, 0.05)
+	round_wood([foot, foot.lerp(top, 0.5), top], [0.15, 0.145, 0.14], WET_OAK * 1.9, 12)
+	_snapped(top, (top - foot).normalized(), 0.14, 0.5)
+	_line(lie * Vector3(-0.7, 0.2, 0.1), lie * Vector3(1.7, -0.1, 1.35), 0.35, 0.04)
+	# Shingle, wrack and one of her crew in the low side of her.
+	for k in range(34):
+		var x := rng.randf_range(-2.3, 2.4)
+		var at := lie * _skin_pt(dim, x * 2.0 / dim.x, rng.randf_range(0.35, 0.75), 1.0, 0.78)
+		var big := rng.randf_range(0.07, 0.17)
+		SHORE.stone(
+			st, at, Vector3(big * 1.2, big * 0.7, big), BOULDER * rng.randf_range(0.9, 1.4), rng
+		)
+	for k in range(46):
+		var x := rng.randf_range(-2.7, 2.7)
+		_ribbon(x, rng.randf_range(0.2, 1.75), rng.randfn(0.3, 0.6), rng.randf_range(0.05, 0.3))
+	_skull(lie * _skin_pt(dim, 0.2, 0.62, 1.0, 0.74), 1.0)
 
 
 ## A bank of wrack against the wall: chests burst open, gold run down it, bronze guns, a

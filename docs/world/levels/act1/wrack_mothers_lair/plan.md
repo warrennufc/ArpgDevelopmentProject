@@ -39,14 +39,14 @@ The act's last zone and its boss. The hero leaves Ballywrack by the cliff stair 
 | 9 | **Monks' skerry** (WAYPOINT and save) | 22 x 20 m | A corbelled cell with a rushlight inside, an iron cresset somebody still feeds, grass. Gulls lift off (neutral, pack 14) | Skellig, Hook Head's monks |
 | 10 | **Flooded gully** | 6-7.5 m, ankle deep | Wretches (pack 15), Crabs (pack 16), a mixed rare pack at the mouth (pack 17) | pack 01 |
 | 11 | **Breach arena** (BOSS) | **36 x 30 m**, ankle deep | The Wrack Mother (pack 18) in front of the torn tower | pack 02 |
-| 12 | **Flooded vault** | 13 m across | After her death: dusk falling through the broken vault, the hoard, the ship she outgrew | pack 03 |
+| 12 | **Flooded vault** | 13 m across | After her death: dusk falling through the broken vault, the hoard, the ship she outgrew along the north wall, and her egg cases in the lee of the breach | pack 03 |
 | 13 | **Mural stair** (EXIT) | 1.5 m door | Up inside the wall toward the beacon; leads to `act2_slieve_morne` | pack 03 |
 
 ## The boss arena
 
 - `Markers/BossArena` (group `zone_boss_arena`) carries the boss's pack id and the arena's radii. `Markers/Exit` carries `opens_after: p18_wrack_mother`. Nothing reads them yet (PLACEHOLDER).
 - The floor is flat and clear in the middle; fallen masonry, guns and shells lie only at the edge, so nothing solid stands where she turns.
-- **What she has left there** (PROPOSED, for Story and Design): a claw she cast, longer than a man, on the west side; three nest banks of ship's timber, wrack and bone along the foot of the tower; and the lighthouse's iron fire basket, fallen from the top. All stand at the arena's edge.
+- **What she has left there** (PROPOSED, for Story and Design): a claw she cast, longer than a man, on the west side; three nest banks of ship's timber, wrack and bone along the foot of the tower; and the lighthouse's iron fire basket, fallen from the top. All stand at the arena's edge. In the vault behind her lie six **egg cases** (PROPOSED for Story): the mermaid's purses of any Irish beach, as long as a child, two of them split and empty.
 - No other pack stands inside the arena, and the waypoint is about 70 m back down a cleared route.
 - She has no lair behind her to backtrack to: the vault is on the way out.
 
@@ -63,7 +63,7 @@ The game camera looks north-west. The cliff, the ship's stern, the monks' cell a
 - **Banks**: the columns stand in uneven blocks with ledges, leaning groups and coves of sea-rounded boulders (`lair_rock.gd`), because evenly mixed heights read as a tiled fence.
 - **Tower** (`tower_ashlar` shader): dressed courses laid round the drum, old lime harling flaking off them, rain and algae streaks, and a rubble core where she tore the foot open.
 - **Ships** (`lair_fleet.gd`) are built of the Drowned Strand's timber, board by board. The queen's ship lies with her decks torn open over the road, her stern castle and its rail still up, her mast down across the shelf with a cloth of the course on it, and her ballast black in the hold. Her bow is stripped to the frames, with ballast stones, beams and kelp in it. The Muster's galleys lie keel-up as crews stored them for winter, each under a weighted net and shored at the sides, with a hole stove in the bottom.
-- **Everything he walks round stops him**: both halves of the ship, her fallen mast, the galleys, the hoist, the shelter, the sledge, the saw horse and the oar rack are solid. `keep_off` in the layout takes scraps of floor behind them off the walkable ground.
+- **Everything he walks round stops him**: both halves of the ship, her fallen mast, the galleys, the hoist, the shelter, the sledge, the saw horse and the oar rack are solid. `keep_off` in the layout takes scraps of floor behind them off the walkable ground. No prop stands so close to the rock or to another that a Leap could drop him behind it with no gap of 1.1 m to leave by (`ZoneRoute.tight_pockets`).
 - **What the sea left**: bronze guns, a ship's bell, cast crab shells and skulls are modelled as themselves, no longer as blocks. The Muster's figureheads are carved women on their ship's stems (PROPOSED, for Story).
 - **Weather**: the Act 1 storm with rain, low mist, embers, drips in the vault. Climate `cold_coast`.
 

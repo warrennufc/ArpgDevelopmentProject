@@ -38,6 +38,8 @@ func _build_shallows(holder: Node, lvl: float) -> void:
 	m.set_shader_parameter("shallow_color", Color(0.12, 0.15, 0.15))
 	m.set_shader_parameter("reflect_strength", 0.95)
 	m.set_shader_parameter("sky_color", Color(0.52, 0.6, 0.68))
+	# No scum line: it is darker than the shell it lies on, and read as smears.
+	m.set_shader_parameter("still", 1.0)
 	b.save_res(m, "shallows_material")
 	var chunks := {}
 	var step := 0.5

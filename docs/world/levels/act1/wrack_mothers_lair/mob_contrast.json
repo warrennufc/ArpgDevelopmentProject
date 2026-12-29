@@ -1,55 +1,55 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "8741ca187e771818a8d68c4ab140f354c9997bd9cd51ccc7a5c3586da742c0ba",
+  "built_sha256": "26a3bb60f96e88c4445f6f2f277d589df54d6e6d990b8de5dd839fd8a4fc96c7",
   "packs": {
     "p01_landing_wretches": {
-      "colour": 37.9,
-      "ground": 49.2,
+      "colour": 40.0,
+      "ground": 51.4,
       "mobs": 12.6,
       "shown": 0.98,
-      "step": 36.6
+      "step": 38.7
     },
     "p02_shelf_crabs": {
-      "colour": 35.4,
-      "ground": 46.6,
+      "colour": 36.5,
+      "ground": 47.7,
       "mobs": 12.6,
       "shown": 0.99,
-      "step": 34.0
+      "step": 35.0
     },
     "p03_pool_wretches": {
-      "colour": 29.7,
-      "ground": 41.3,
+      "colour": 29.2,
+      "ground": 40.9,
       "mobs": 12.7,
-      "shown": 0.96,
-      "step": 28.6
+      "shown": 0.97,
+      "step": 28.2
     },
     "p04_pool_merrow": {
-      "colour": 27.3,
-      "ground": 39.6,
+      "colour": 26.8,
+      "ground": 39.2,
       "mobs": 13.4,
-      "shown": 0.95,
-      "step": 26.2
+      "shown": 0.94,
+      "step": 25.8
     },
     "p05_ship_gap": {
-      "colour": 33.1,
-      "ground": 44.1,
+      "colour": 33.9,
+      "ground": 45.0,
       "mobs": 12.7,
-      "shown": 0.9,
-      "step": 31.4
+      "shown": 0.91,
+      "step": 32.2
     },
     "p06_ship_lee": {
-      "colour": 30.6,
-      "ground": 42.7,
+      "colour": 30.9,
+      "ground": 43.0,
       "mobs": 13.6,
       "shown": 0.92,
-      "step": 29.1
+      "step": 29.4
     },
     "p07_cave_seal": {
       "colour": 31.6,
-      "ground": 44.1,
+      "ground": 44.2,
       "mobs": 14.1,
-      "shown": 0.97,
-      "step": 29.9
+      "shown": 0.96,
+      "step": 30.0
     },
     "p08_muster_guard": {
       "colour": 35.2,
@@ -59,74 +59,74 @@
       "step": 33.8
     },
     "p09_barnacle_hulk": {
-      "colour": 37.3,
-      "ground": 47.5,
+      "colour": 37.1,
+      "ground": 47.3,
       "mobs": 12.0,
       "shown": 0.97,
-      "step": 35.5
+      "step": 35.3
     },
     "p10_muster_crabs": {
-      "colour": 34.4,
-      "ground": 45.6,
+      "colour": 34.0,
+      "ground": 45.2,
       "mobs": 13.0,
       "shown": 0.98,
-      "step": 32.6
+      "step": 32.3
     },
     "p11_muster_rear": {
-      "colour": 33.0,
-      "ground": 44.1,
+      "colour": 32.8,
+      "ground": 43.9,
       "mobs": 12.7,
-      "shown": 0.96,
-      "step": 31.4
+      "shown": 0.97,
+      "step": 31.1
     },
     "p12_causeway_seal": {
-      "colour": 38.5,
-      "ground": 51.1,
+      "colour": 38.7,
+      "ground": 51.5,
       "mobs": 15.4,
-      "shown": 0.97,
-      "step": 35.7
+      "shown": 0.98,
+      "step": 36.0
     },
     "p13_causeway_head": {
-      "colour": 43.4,
+      "colour": 43.5,
       "ground": 55.9,
       "mobs": 14.4,
       "shown": 0.97,
       "step": 41.5
     },
     "p14_skerry_gulls": {
-      "colour": 45.3,
-      "ground": 48.8,
+      "colour": 43.6,
+      "ground": 48.0,
       "mobs": 12.4,
-      "shown": 0.99,
-      "step": 36.4
+      "shown": 1.0,
+      "step": 35.6
     },
     "p15_gully_head": {
-      "colour": 43.9,
-      "ground": 53.7,
+      "colour": 43.6,
+      "ground": 53.3,
       "mobs": 13.1,
-      "shown": 0.97,
-      "step": 40.6
+      "shown": 0.98,
+      "step": 40.2
     },
     "p16_gully_crabs": {
-      "colour": 49.8,
-      "ground": 59.9,
+      "colour": 50.8,
+      "ground": 60.9,
       "mobs": 12.6,
       "shown": 0.97,
-      "step": 47.3
+      "step": 48.4
     },
     "p17_gully_mouth": {
-      "colour": 31.2,
+      "colour": 31.3,
       "ground": 43.1,
       "mobs": 13.0,
       "shown": 0.94,
       "step": 30.1
     },
     "p18_wrack_mother": {
-      "colour": 19.9,
+      "colour": 19.8,
       "ground": 46.7,
-      "mobs": 27.7,
+      "mobs": 27.9,
       "shown": 0.88,
-      "step": 19.0
+      "step": 18.8
     }
   },
   "zone": "res://scenes/zones/act1/wrack_mothers_lair.tscn"
