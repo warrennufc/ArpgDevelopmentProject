@@ -106,11 +106,28 @@ The hero was the hardest thing on the screen to find: he failed the PROPOSED lim
 - **The pond lane (2026-12-28):** turning him to eight sides at one spot showed an older weak place, 270 m along by the eel traps. Facing up the screen he was almost the tone of the ground (a step of 5.0, colour 8.0). The ground there and at 290 m is now worn paler, and his weakest step at the two, over the four sides that were worst, is 11.5. The report still looks at him from one side only, so a spot can pass by luck; #291 will measure four.
 - PROPOSED for Story: three sisters who stay behind and are not rescued (sick, nurse, old), and the chandler as a man.
 
+## Graves, ruin and the crown bloom (2026-12-29, issue #187)
+
+![Before and after](graves_and_crown_before_after.jpg)
+
+References: the concept view; the weepers under canopies on the tomb chests at Kilcooley Abbey; the high crosses and grave slabs of Clonmacnoise; roofless naves such as Ennis Friary, with their tops broken stone by stone. Only their qualities, no copies.
+
+- **The graves:** the headstones were plain blocks. They are now cut slabs with rounded or pointed heads, broken stumps, ringed crosses and plain short ones, on sunken mounds. The table tombs are carved chests with small figures in niches along the sides and a lady or a cross on the lid. The high cross is a real one, with a pierced ring and a stepped foot.
+- **The Abbess's place:** one bloom as wide as a cart now opens behind where she stands, held up on her thickest canes, so the eye lands on her the moment the garth opens. Her roots fork out from the tower and thin to ridges where the fight is. PROPOSED for Story: the bloom opened when she took root.
+- **The church:** the piers stand drum on drum, and the broken ones end in loose stones. The high altar has worn steps and a torn linen hanging, the stalls have carved gables and tip-up seats, and the fallen roof beams are snapped and buried. Ruined walls end in broken stone, not in a clean cut.
+- **The drowned cells:** whole gables, half the rotted thatch slid off the rafters into the pond, the violet light still in the window.
+- **The ground:** the worn way frays into grass where it had a clean ruled edge. Fallen petals lie in drifts swept against the edges, few where people walk. The deep thicket fades into violet mist.
+- **The garden:** the beds are sprung and gone to seed, and one hive lies on its side.
+- **Look passes:** two of mine and one by an independent reviewer, who sent back eight notes. Seven are fixed: the cell roofs looked like torn plywood, the great flower glared behind the boss, roots lay thick across the fight, the roof beams looked like a pallet, too many headstones were alike, and the garden beds and hives were blocks.
+- **Numbers:** heaviest view 1.01 million triangles and 534 draw calls, or 1.13 million in the frame where every shadow is drawn anew (limits 1.4 million and 1,100). The hero was measured at all 26 fights and 43 places between them, turned to four sides and without his own light: his weakest step is 10.2, at the Abbess (PROPOSED limit 8), with at least 69% of his outline showing (limit 60%). The ground is at least 23.6 lighter than the mobs in every fight (limit 5).
+- **Tests:** the crown bloom may hide next to none of the fight, petals must lie thin on the way, and the worn edge must stay frayed.
+
 ## PLACEHOLDER and open points (issue #187)
 
 - The Abbess is a grey hump in the preview; there is no fight, and the arena and the locked exit are markers only.
 - The survivors cannot be rescued yet. They stand still and silent, with simple faces, until Art's townsfolk and Animation's idles exist. A small white corner of the old sister's wimple shows through the back of her veil. The waypoint stone is the shared stand-in.
 - Frame rate is not measured: there is no GPU in the cloud. The triangle count is now inside the budget (see "Draw load and readability pass"), but only a run on real hardware proves 60 fps.
 - The fixed camera shows the tower's foot and first floors, not its height.
-- Look gaps against the concept: no evening sky or long mist in the fixed camera, so the abbey reads flatter than the painting; the thicket's small leaves are still speckled.
+- Look gaps against the concept: no evening sky or long mist in the fixed camera, so the abbey reads flatter than the painting; the thicket's small leaves are still speckled, and the floors are paler and more evenly lit than the painting (they stay pale so the hero and the mobs show).
+- Where a wall opens before the hero, its cut edge is a stair of square steps with a smeared grey face. That is the shared cutaway in `town_stone.gdshaderinc`, so a fix touches Kilfarrow too.
 - In Kilfarrow the painted abbey church stands 13 m behind the alms gate; here it is about 80 m in. World should move or fade Kilfarrow's backdrop.
