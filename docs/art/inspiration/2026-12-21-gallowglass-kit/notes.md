@@ -1,5 +1,7 @@
 # The gallowglass harness: aketon, mail, bascinet and sparth
 
+**PLACEHOLDER (#349):** QA found parts of these pictures that still read as fake against the real reference, and they were not redrawn, because Inspiration moved on to building the levels. The open flaws are listed in #349. Use the research and the brief with confidence, and the pictures with that list beside them. Images 01 and 03 are also tracked in #139.
+
 For: Art and Animation, studio priority 3 ("better gear: armour and weapons rigged on the one body"), and the Warrior kit. The Warrior's people are the Gallowglass (story.md, art direction). This pack is the period reference for what their harness looks like as real objects: how a quilted aketon hangs, what riveted mail looks like up close, how a bascinet and its aventail sit together, and what a sparth really is. It also answers QA's two standing complaints from PR #93 ("the sparth is wrong" and "the tin-can bascinet") with one correct reference both can point to. Standalone concept art, not a game view and not the game's model pipeline.
 
 All three images come from one self-contained Blender scene, `gallowglass_kit.py` (no exec, no pickle, no shared kit; every mesh is built with numpy). `CAM=hall|detail|sparth` picks the camera. Rendered with Cycles at 1600x900, 40 samples, denoised (about 4 minutes a frame on 4 CPU cores), then `python grade.py in.png out.jpg` (pack-local interior grade: bloom on the flames and window, navy shadows, vignette, grain; no rain indoors).

@@ -7,7 +7,7 @@ Run:
 Env: CAM=wide|low|shoe (02 uses low; shoe is a look-dev close-up), PCT=50 for half-size tests,
      SIMCACHE=dir keeps the cloth results between runs (delete it after changing a garment).
 """
-import math, os, random, sys, pickle
+import json, math, os, random, sys
 import bpy, bmesh
 from mathutils import Vector, noise, Matrix
 
@@ -592,9 +592,10 @@ def build_garment(name, h, inside, is_open, place, tear, seed):
 
 
 def simulate(o, frames, mass, tension, bending, colliders, wind=0.0, self_col=True, pin=None):
-    path = os.path.join(CACHE, o.name + ".pkl")
+    path = os.path.join(CACHE, o.name + ".json")
     if os.path.exists(path):
-        co = pickle.load(open(path, "rb"))
+        with open(path) as fh:
+            co = json.load(fh)
         if len(co) == len(o.data.vertices):
             for v, c in zip(o.data.vertices, co):
                 v.co = c
@@ -645,7 +646,8 @@ def simulate(o, frames, mass, tension, bending, colliders, wind=0.0, self_col=Tr
         v.co = c
     if wf:
         bpy.data.objects.remove(wf)
-    pickle.dump([tuple(c) for c in co], open(path, "wb"))
+    with open(path, "w") as fh:
+        json.dump([list(c) for c in co], fh)
     sc.frame_set(1)
 
 

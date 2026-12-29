@@ -6,7 +6,7 @@ Run:
   RAIN=0.5 SAT=1.0 python tools/art/inspiration/blender/post.py out.png 01_wreck_on_the_strand.jpg
 Env: CAM=wide|camp|hull, PCT=50 for half-size tests, SIMCACHE=dir for cloth results.
 """
-import math, os, random, sys, pickle
+import json, math, os, random, sys
 import bpy, bmesh
 from mathutils import Vector, Matrix, Euler, noise
 
@@ -860,9 +860,10 @@ def cloth_grid(name, w, h, step, origin, tear=None, rot=0.0):
 
 
 def simulate(o, frames, mass, tension, bending, colliders, pin=None, ground=True):
-    path = os.path.join(CACHE, o.name + ".pkl")
+    path = os.path.join(CACHE, o.name + ".json")
     if os.path.exists(path):
-        co = pickle.load(open(path, "rb"))
+        with open(path) as fh:
+            co = json.load(fh)
         if len(co) == len(o.data.vertices):
             for v, c in zip(o.data.vertices, co):
                 v.co = c
@@ -910,7 +911,8 @@ def simulate(o, frames, mass, tension, bending, colliders, pin=None, ground=True
     o.modifiers.remove(cm_)
     for v, c in zip(o.data.vertices, co):
         v.co = c
-    pickle.dump([tuple(c) for c in co], open(path, "wb"))
+    with open(path, "w") as fh:
+        json.dump([list(c) for c in co], fh)
     sc.frame_set(1)
     if gp:
         bpy.data.objects.remove(gp)

@@ -1,5 +1,7 @@
 # The Drowned Strand: the living sea between the dunes
 
+**PLACEHOLDER (#349):** QA found parts of these pictures that still read as fake against the real reference, and they were not redrawn, because Inspiration moved on to building the levels. The open flaws are listed in #349. Use the research and the brief with confidence, and the pictures with that list beside them.
+
 For: issue #47 (living sea in the dune channels: tide, surf on both banks, rain rings, reeds, rain, fog). A photoreal follow-up to the canvas storyboard in `../2026-12-19-drowned-strand-dunes/`. Standalone concept art for World, Art and Design to translate into the game; not a game view.
 
 Both images come from one Blender scene (`01_channels_flood_tide.py`); `02_low_at_the_weir.py` re-runs it with the crouched camera. Rendered with Cycles at 1600x900, 40 samples, denoised, then `tools/art/inspiration/blender/post.py` for rain, grade and grain.

@@ -1,5 +1,7 @@
 # Rathsolas, the High Street and the market cross (Act 4)
 
+**PLACEHOLDER (#349):** QA found parts of these pictures that still read as fake against the real reference, and they were not redrawn, because Inspiration moved on to building the levels. The open flaws are listed in #349. Use the research and the brief with confidence, and the pictures with that list beside them.
+
 For: M's direction, 2026-12-20 18:15 UK: inspiration for every zone named in the writing, photoreal enough to feel like you are standing there. This is the second Rathsolas pack. The first ([2026-12-20-act4-rathsolas-approach](../2026-12-20-act4-rathsolas-approach/notes.md), PR #104) shows the road to the gate and the breach. This one goes inside the walls: the burned High Street climbing to the market square, and the market cross close up with the tholsel behind it. These are standalone concept art, not a game view. World, Art and Design read the place from them, and the isometric layout comes later.
 
 Both images come from one scene, `01_high_street.py` (`CAM=street` or `CAM=cross`). `02_market_cross.py` re-runs it with the cross camera. The script is self-contained: no `exec`, no `pickle`, no cache files (QA's security notes on #104). Rendered with Cycles at 1600x900, 48 samples, denoised, then `python ash_post.py in.png out.jpg [ash] [shadow_lift]` (01: `1.0 1.3`, 02: `0.8 1.1`) (falling ash, a soft vignette, grain; no rain, because the city is dry and smouldering). Building the scene takes about 15 seconds and each frame about 6 to 7 minutes on 4 CPU cores.

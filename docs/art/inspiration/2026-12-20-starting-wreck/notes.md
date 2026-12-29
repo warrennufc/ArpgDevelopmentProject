@@ -1,5 +1,7 @@
 # The starting area: the wreck on the Drowned Strand, and the way inland
 
+**PLACEHOLDER (#349):** QA found parts of these pictures that still read as fake against the real reference, and they were not redrawn, because Inspiration moved on to building the levels. The open flaws are listed in #349. Use the research and the brief with confidence, and the pictures with that list beside them.
+
 For: M's direction, 2026-12-20 15:41 UK. M liked the castaway-rags pack but found it bare and grey ("monowash"). M asked for far more detail, more deliberate placement of objects, and a whole ship crashed on the shore, as the idea for the starting area: **where you come from and where you are going**. These two frames are that pair, cut from one Blender scene. They are standalone concept art, not a game view: they are for World, Art and Design to read the space from, and the game's isometric layout comes later.
 
 Both images come from `01_wreck_on_the_strand.py`; `02_the_way_inland.py` re-runs it with the inland camera. Rendered with Cycles at 1600x900, 48 samples, denoised, then `RAIN=0.5 SAT=1.0 tools/art/inspiration/blender/post.py` for a light drizzle and grain (post.py now takes `RAIN` and `SAT`, defaults unchanged). Each frame takes about 7 minutes on 4 CPU cores. Cloth results are cached in `SIMCACHE`.

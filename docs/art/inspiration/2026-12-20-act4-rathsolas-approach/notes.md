@@ -1,5 +1,7 @@
 # Rathsolas, the approach: the road to the gate and the breach (Act 4)
 
+**PLACEHOLDER (#349):** QA found parts of these pictures that still read as fake against the real reference, and they were not redrawn, because Inspiration moved on to building the levels. The open flaws are listed in #349. Use the research and the brief with confidence, and the pictures with that list beside them.
+
 For: M's direction, 2026-12-20 18:15 UK: inspiration for every zone named in the writing, photoreal enough to feel like you are standing there. This is the first Act 4 pack. Rathsolas is the walled capital the star fell on, the Solasi (Mage) act, the seat of Iseult the Black Queen. These two images are the arrival: first sight of the walls from the road, and the way in through the breach. They are standalone concept art, not a game view; World, Art and Design read the place from them, and the isometric layout comes later.
 
 Both images come from one scene, `01_the_road_to_the_gate.py`. `02_through_the_breach.py` re-runs it with the breach camera. It reuses `tools/art/inspiration/blender/scene_kit.py` (the shared helpers from the Act 1 packs, copied here unchanged so this PR stands on `main` alone). Rendered with Cycles at 1600x900, 48 samples, denoised, then `python ash_post.py in.png out.jpg` (falling ash, cold grade, grain; no rain, because the city is dry and burning). Building the scene takes about 2.5 minutes and each frame about 5 to 7 minutes on 4 CPU cores.

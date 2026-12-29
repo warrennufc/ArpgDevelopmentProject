@@ -85,6 +85,7 @@ def H(x, y):
     return h
 
 
+# security-ok: py-eval offline Blender art tool runs its own committed sibling source; never shipped, no outside input
 exec(open(KIT).read())  # helpers and shared materials (needs H, sc, COL, CACHE)
 
 

@@ -56,6 +56,7 @@ def track_x(y):
     return 3.0 + 3.5 * math.sin(y * 0.045 + 0.6) - 0.12 * y
 
 
+# security-ok: py-eval offline Blender art tool runs its own committed sibling source; never shipped, no outside input
 exec(open(KIT).read())  # helpers and shared materials (needs H, sc, COL, CACHE)
 
 verts, faces = [], []

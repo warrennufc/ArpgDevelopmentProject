@@ -1,5 +1,7 @@
 # The Wrack Mother's lair: the dead lighthouse (Act 1 boss)
 
+**PLACEHOLDER (#349):** QA found parts of these pictures that still read as fake against the real reference, and they were not redrawn, because Inspiration moved on to building the levels. The open flaws are listed in #349. Use the research and the brief with confidence, and the pictures with that list beside them.
+
 For: M's direction, 2026-12-20 18:15 UK: inspiration for every zone named in the writing, photoreal enough to feel like standing there, because it can all be turned into the game. The Drowned Strand (PRs 53 and 77) and Ballywrack (PR 77) are covered, so the Act 1 agent moves on to the boss's ground. These are standalone concept art, not a game view. The isometric layout comes later.
 
 Story anchor (story doc, "The four acts"): the Wrack Mother, once Lady Aoife, the Queen's Lord Admiral, sank the fleets so no one could carry light out of Dorcha. She is now a huge crab-thing that wears a ship as its shell and nests in the flooded base of the dead lighthouse below Ballywrack. Relighting the lighthouse is the first beacon of the Beacon Road. M's 19:48 note puts Ballywrack on the cliff top above the strand.

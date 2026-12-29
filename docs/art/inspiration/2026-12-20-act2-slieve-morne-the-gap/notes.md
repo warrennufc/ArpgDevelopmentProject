@@ -1,5 +1,7 @@
 # Slieve Morne (Act 2): the old road up to the Gap
 
+**PLACEHOLDER (#349):** QA found parts of these pictures that still read as fake against the real reference, and they were not redrawn, because Inspiration moved on to building the levels. The open flaws are listed in #349. Use the research and the brief with confidence, and the pictures with that list beside them.
+
 For: M's direction, 2026-12-20 18:15 UK: photoreal inspiration for every zone in the writing, "like you're actually there in real life", with dense, deliberately placed detail and real colour (M, 15:41). This is the first Act 2 pack: **Slieve Morne, arrival and first sight**, plus a close look at the place's heart. Standalone concept art, not a game view. It is for Art, World and Design to read the zone from; the isometric layout comes later.
 
 Both images come from one Blender scene, `01_road_to_the_gap.py` (`CAM=wide` and `CAM=cairn`; `02_the_grave_cairn.py` just re-runs it with the close camera). Cycles, 1600x900, 48 samples, denoised, then `tools/art/inspiration/blender/post.py` for sleet streaks, a cold grade and grain. About 7 minutes a frame on 4 CPU cores.

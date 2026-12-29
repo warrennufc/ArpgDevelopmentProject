@@ -1,5 +1,7 @@
 # What the sea left: the castaway's rags
 
+**PLACEHOLDER (#349):** QA found parts of these pictures that still read as fake against the real reference, and they were not redrawn, because Inspiration moved on to building the levels. The open flaws are listed in #349. Use the research and the brief with confidence, and the pictures with that list beside them.
+
 For: Art (priority 2, character modelling) and Animation (cloth that hangs and moves). M approved the castaway base outfit on 2026-12-19: torn shirt, torn trousers, torn boots on the realistic body, cloth-simulated. These frames show what those three pieces look like as real objects of Gaelic Ireland around 1400-1600: how soaked linen and wool hang, how they tear, and what an empty, wet single-sole brogue looks like. They are standalone concept art, not a game view and not the game's model pipeline.
 
 Both images come from one Blender scene (`01_rags_on_the_wreck.py`); `02_brogues_and_the_trail.py` re-runs it with the crouched camera. Rendered with Cycles at 1600x900, 40 samples, denoised, then `tools/art/inspiration/blender/post.py` for rain, grade and grain. Each run takes about 2 minutes on 4 CPU cores, and the cloth results are cached in `SIMCACHE`.

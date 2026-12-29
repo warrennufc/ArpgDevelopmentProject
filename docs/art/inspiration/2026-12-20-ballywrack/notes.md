@@ -1,5 +1,7 @@
 # Ballywrack: the Act 1 town at dusk
 
+**PLACEHOLDER (#349):** QA found parts of these pictures that still read as fake against the real reference, and they were not redrawn, because Inspiration moved on to building the levels. The open flaws are listed in #349. Use the research and the brief with confidence, and the pictures with that list beside them.
+
 For: M's direction, 2026-12-20 18:15 UK. M asked for inspiration for every zone named in the writing, photoreal enough to feel like you are actually there, because it can all be turned into the game. Ballywrack is the first after the Drowned Strand: the Act 1 town of wreckers and wrack-gatherers where the castaway first finds people. These are standalone concept art, not a game view. World, Art and Design can read the place from them; the game's isometric layout comes later.
 
 Both images come from `01_ballywrack_at_dusk.py`. `02_the_harbour_and_the_tower.py` re-runs it with the harbour camera. The shared helpers (materials, wood, casks, cloth, grass clumps) now live in `tools/art/inspiration/blender/scene_kit.py`, pulled out of the starting-wreck scene so the per-act agents can reuse them. Rendered with Cycles at 1600x900, 48 samples, denoised, then `RAIN=0.35 SAT=1.0 tools/art/inspiration/blender/post.py`. Each frame takes about 4 minutes on 4 CPU cores.
