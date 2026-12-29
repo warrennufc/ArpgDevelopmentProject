@@ -29,7 +29,7 @@ const HEAVY_ROLES: Array[String] = ["bruiser", "boss"]
 const EXPECTED := {}
 const POOR_GEAR := {"weapon": 0.8, "attributes": 0.5, "defences": 0.6, "resistance": 0.5}
 const GREAT_GEAR := {"weapon": 1.4, "attributes": 1.5, "defences": 2.0, "resistance": 1.5}
-const NAKED := {"weapon": 1.0, "attributes": 0.0, "defences": 0.0, "resistance": 0.0}
+const NAKED := {"weapon": 1.0, "attributes": 0.0, "defences": 0.0, "resistance": 0.0, "regen": 0.0}
 
 
 func _initialize() -> void:
@@ -98,6 +98,7 @@ static func build_hero(
 		"level": level,
 		"max_life": life,
 		"life": life,
+		"gear_regen": life * expected(t, "life_regen_pct", level) / Rules.PERCENT * scale.get("regen", 1.0),
 		"armor": 0.0,
 		"dodge_rating": 0.0,
 		"max_barrier": 0.0,
@@ -156,7 +157,7 @@ static func quick_time_to_die(t: Dictionary, hero: Dictionary, level: float, act
 	var per_second: float = (
 		per_hit * rules["attackers"] / t["mobs"]["roles"]["chaser"]["attack_interval"]
 	)
-	per_second -= Rules.life_regen(t, hero["max_life"], 0.0, 0.0)
+	per_second -= Rules.life_regen(t, hero["max_life"], hero["gear_regen"], 0.0)
 	return (hero["max_life"] + hero["max_barrier"]) / per_second
 
 
@@ -252,8 +253,8 @@ static func _hero_attack(
 ## Life regen and Mana Barrier refill between two events.
 static func _recover(t: Dictionary, hero: Dictionary, unhit: float, delta: float) -> void:
 	var slow := clampf(t["life"]["unhit_seconds"] - unhit, 0.0, delta)
-	var gained := Rules.life_regen(t, hero["max_life"], 0.0, 0.0) * slow
-	gained += Rules.life_regen(t, hero["max_life"], 0.0, INF) * (delta - slow)
+	var gained := Rules.life_regen(t, hero["max_life"], hero["gear_regen"], 0.0) * slow
+	gained += Rules.life_regen(t, hero["max_life"], hero["gear_regen"], INF) * (delta - slow)
 	hero["life"] = minf(hero["max_life"], hero["life"] + gained)
 	hero["barrier"] = Rules.mana_barrier_refill(
 		t, hero["barrier"], hero["max_barrier"], unhit + delta, delta

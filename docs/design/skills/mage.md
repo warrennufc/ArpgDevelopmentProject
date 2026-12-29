@@ -303,7 +303,7 @@ Cap check, each tree at full ranks with every condition met: Fire 20% damage ove
 
 ## Interactions within the class
 
-No talents, gear or crits unless named. SP at level 1 is 13.2 with a staff and 10.3 with a wand. With average gear counted, a normal enemy's life is worth 734% SP to a staff at level 10, 1,040% at 30 and 1,272% at 60; to a wand 941, 1,334 and 1,632% ([table](balance.md)).
+No talents, gear or crits unless named. SP at level 1 is 13.2 with a staff and 10.3 with a wand. With average gear counted, a normal enemy's life is worth 747% SP to a staff at level 10, 1,079% at 30 and 1,296% at 60; to a wand 958, 1,384 and 1,662% ([table](balance.md)).
 
 **1. Shard, Shard, Fireball (Frost alone; elites and bosses).** Level 10, staff, 4 m away, Shard rank 3 (181.5%), Fireball rank 2 (282% + 43% burn). The first Shard takes Chill to 20%, the second to 30% and Freezes. Press Fireball during the second Shard's flight: it cancels the Shard's recovery, leaves 0.52 s after it and lands 0.57 s after the Freeze starts (0.64 s from 10 m away). A boss is Frozen for 0.75 s, so it fits from any range, without waiting to see the ice. The Fireball then deals 282 + 200 (Shatter) + 43 = 525%, against 325% without the ice. Hoar Ring works too, on a boss that is already Chilled: it Freezes 0.40 s after contact. Fireball pressed at contact lands at 0.72 s, a Shard at 0.51 s, both inside the 0.75 s. Next to the boss a Shard can arrive before the ice does; use Fireball there.
 

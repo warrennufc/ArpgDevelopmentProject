@@ -122,10 +122,16 @@ class Items(unittest.TestCase):
 
     def test_weapon_damage_and_crit_are_local(self):
         base = {"slot": "two_hand_axe", "implicit": {}, "damage": [10, 20], "base_crit_pct": 5}
-        stats = sim.item_stats(base, {"weapon_damage_pct": 100, "crit_chance_pct": 20}, random.Random(1))
+        stats = sim.item_stats(base, {"weapon_damage_pct": 100, "crit_chance": 4}, random.Random(1))
         self.assertAlmostEqual(stats["weapon"], 30)
-        self.assertAlmostEqual(stats["crit"], 6)
-        self.assertNotIn("crit_chance_pct", stats, "it must not count twice")
+        self.assertAlmostEqual(stats["crit"], 9, msg="points, not a percent of the 5")
+        self.assertNotIn("crit_chance", stats, "it must not count twice")
+
+    def test_a_skeans_own_crit_and_its_mod_add_up(self):
+        base = {"slot": "dagger", "implicit": {"crit_chance": 2}, "damage": [4, 8], "base_crit_pct": 7.5}
+        stats = sim.item_stats(base, {"crit_chance": 3}, random.Random(1))
+        self.assertAlmostEqual(stats["crit"], 12.5)
+        self.assertNotIn("crit_chance", stats)
 
     def test_spell_damage_on_gear_counts_half(self):
         base = {"slot": "amulet", "implicit": {}}
@@ -178,8 +184,20 @@ class Heroes(unittest.TestCase):
     def test_a_better_hero_scores_higher(self):
         hero = sim.Hero("warrior")
         bare = hero.score(hero.totals())
-        for stat in ("armor", "stamina", "strength", "attack_speed_pct", "crit_damage", "fire_res"):
+        for stat in ("armor", "stamina", "strength", "attack_speed_pct", "crit_damage", "fire_res", "life_regen_pct"):
             self.assertGreater(hero.score(hero.totals(("chest", {stat: 20}))), bare, stat)
+
+
+class LifeRegen(unittest.TestCase):
+    """#324: worth picking in every act, never enough to out-heal the pack."""
+
+    def test_a_full_set_is_worth_about_the_same_at_every_level(self):
+        for hero_class in sim.CLASSES:
+            found = [sim.play((hero_class, i, 53)) for i in range(12)]
+            for level in (8, 23, 38, 53):
+                for avoided, most in ((0, 20), (50, 35)):
+                    gains = sorted(seen[level][f"regen_set_{avoided}"] for _, seen in found)
+                    self.assertTrue(5 <= gains[len(gains) // 2] <= most, f"{hero_class} {level} {avoided}: {gains}")
 
 
 class Files(unittest.TestCase):

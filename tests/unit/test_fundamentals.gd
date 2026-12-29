@@ -209,8 +209,8 @@ func test_bad_inputs_never_heal_or_break() -> void:
 func test_mob_values() -> void:
 	assert_almost_eq(Rules.mob_life(t, 1, "chaser"), 80.0, 0.001, "spec 0002 test mob")
 	assert_almost_eq(Rules.mob_life(t, 1, "bruiser", "magic"), 400.0)
-	assert_almost_eq(Rules.mob_life(t, 11, "chaser"), 183.55, 0.01)
-	assert_almost_eq(Rules.mob_life(t, 45, "chaser"), 1210.5, 0.1, "slower growth after 23")
+	assert_almost_eq(Rules.mob_life(t, 11, "chaser"), 187.10, 0.01)
+	assert_almost_eq(Rules.mob_life(t, 45, "chaser"), 1235.2, 0.1, "slower growth after 23")
 	assert_almost_eq(Rules.mob_taken(t, "boss", "fire"), 0.85)
 	assert_almost_eq(Rules.mob_taken(t, "bruiser", "fire"), 1.0)
 	assert_almost_eq(Rules.mob_taken(t, "boss", "bleed"), 0.85, 0.001, "a boss resists Bleed too")

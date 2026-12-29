@@ -230,11 +230,11 @@ def item_stats(base, mods, rng):
     share = ADDED.get(slot, 0)
     added = sum(v for m, v in mods.items() if m.startswith("added_")) * share
     if "damage" in base:
-        crit = base["base_crit_pct"] * (1 + mods.get("crit_chance_pct", 0) / 100)
+        crit = base["base_crit_pct"] + mods.get("crit_chance", 0) + s.pop("crit_chance", 0)
         s |= {"weapon": (sum(base["damage"]) / 2 + added) * (1 + mods.get("weapon_damage_pct", 0) / 100), "crit": crit}
     elif added:
         add("added", added)
-    done = {"defence_pct", "weapon_damage_pct"} | ({"crit_chance_pct"} if "damage" in base else set())
+    done = {"defence_pct", "weapon_damage_pct"} | ({"crit_chance"} if "damage" in base else set())
     for mod_id, value in mods.items():
         if mod_id in done or mod_id.startswith("added_"):
             continue
@@ -286,10 +286,11 @@ class Hero:
             "weapon": (get("weapon") + get("added", 0)) / (self.basic * hit / base_hit),
             "main_attribute": get(self.main, 0) + POINT["attribute"] * points,
             "stamina": get("stamina", 0) + POINT["stamina"] * points,
-            "crit_chance_pct": get("crit") * (1 + get("crit_chance_pct", 0) / 100),
+            "crit_chance_pct": get("crit") + get("crit_chance", 0),
             "crit_damage_pct": RULES["offence"]["crit_damage_base_pct"] + get("crit_damage", 0),
             "mage_spell_damage_pct": get("spell_damage_pct", 0),
             "speed_pct": speed,
+            "life_regen_pct": get("life_regen_pct", 0),
             **{k: get(k, 0) * (1 + get(k + "_pct", 0) / 100) * (own if k == self.own else 1) / hit
                for k in ("armor", "dodge", "mana_barrier")},
             "resistance_pct": sum(resists) / len(resists),
@@ -297,11 +298,15 @@ class Hero:
 
     def score(self, t):
         """Damage per second x seconds he lasts, by the formulas of combat_math.gd."""
-        s, level, get = self.sheet(t), self.level, t.get
-        a, d, o = RULES["attributes"], RULES["defences"], RULES["offence"]
+        s, o = self.sheet(t), RULES["offence"]
         crit = min(s["crit_chance_pct"], o["crit_chance_cap_pct"]) / 100
-        damage = s["weapon"] * (1 + (a["damage_pct_per_main_attribute"] * s["main_attribute"] + s["mage_spell_damage_pct"]) / 100)
+        damage = s["weapon"] * (1 + (RULES["attributes"]["damage_pct_per_main_attribute"] * s["main_attribute"] + s["mage_spell_damage_pct"]) / 100)
         damage *= (1 + crit * (s["crit_damage_pct"] / 100 - 1)) * (1 + min(s["speed_pct"], o["attack_speed_cap_pct"]) / 100)
+        return damage * self.lasts(t)
+
+    def lasts(self, t, avoided=0.0):
+        """Seconds he lasts in his act's usual pack, avoiding this share of the blows."""
+        s, level, get, a, d = self.sheet(t), self.level, t.get, RULES["attributes"], RULES["defences"]
         act, hit = RULES["acts"][act_of(level)], reference_hit(level)
         life = RULES["life"]["base_in_reference_hits"] * hit * (1 + a["life_pct_per_stamina"] * s["stamina"] / 100)
 
@@ -315,11 +320,10 @@ class Hero:
         taken = (1 - elemental) * taken + elemental * (1 - s["resistance_pct"] / 100)
         taken *= 1 - curve(rating("dodge", "agility"), d["dodge_k_per_reference_hit"] * hit)
         barrier = min(rating("mana_barrier", "intellect"), life)
-        a_second = mob * taken * act["attackers"] / RULES["mobs"]["roles"]["chaser"]["attack_interval"]
-        # Regen from gear is left out, here as in the fight tables. He should not pay other stats for what they ignore.
-        a_second -= life * RULES["life"]["regen_pct_per_second"] / 100
+        a_second = (1 - avoided) * mob * taken * act["attackers"] / RULES["mobs"]["roles"]["chaser"]["attack_interval"]
+        a_second -= life * (RULES["life"]["regen_pct_per_second"] + s["life_regen_pct"]) / 100
         # Very good armour could outlast the pack for ever: he always loses at least 1% of his life a second.
-        return damage * (life + barrier) / max(a_second, life / 100)
+        return (life + barrier) / max(a_second, life / 100)
 
     def look_at(self, item):
         if item["need"] > self.level:
@@ -338,6 +342,22 @@ class Hero:
             self.look_at(item)
 
 
+def best_roll(mod_id, level, top_tier=99):
+    """Middle of the best tier an item of this level can roll, 0 if there is none."""
+    can = [x for x in MODS[mod_id]["tiers"] if x["item_level"] <= level and x["tier"] <= top_tier]
+    return (can[-1]["min"] + can[-1]["max"]) / 2 if can else 0
+
+
+REGEN_AVOIDED = (0, 50)  # % of the blows: a hero who stands still, and one who moves
+
+
+def regen_set_gain(hero, t, avoided):
+    """% longer he lasts with the best life regen roll on all six places than with none."""
+    none = {**t, "life_regen_pct": 0}
+    full = {**t, "life_regen_pct": 6 * best_roll("life_regen_pct", hero.level)}
+    return 100 * (hero.lasts(full, avoided / 100) / hero.lasts(none, avoided / 100) - 1)
+
+
 def play(job):
     """One hero from level 1 to `last`: {level: sheet with a few facts for the tables}."""
     hero_class, seed, last = job
@@ -352,8 +372,7 @@ def play(job):
                 "gear_attribute": t.get(hero.main, 0), "gear_stamina": t.get("stamina", 0),
                 "attribute_items": sum(hero.main in s for s in hero.worn.values()),
                 "stamina_items": sum("stamina" in s for s in hero.worn.values()),
-                "regen": 100 * t.get("life_regen", 0) / (RULES["life"]["base_in_reference_hits"] * reference_hit(hero.level) *
-                                                         (1 + hero.sheet(t)["stamina"] / 100))}
+                **{f"regen_set_{share}": regen_set_gain(hero, t, share) for share in REGEN_AVOIDED}}
         if hero.level >= last:
             return hero_class, seen
         left = kills_at(hero.level)
@@ -390,6 +409,7 @@ def simulate(heroes=HEROES, endgame=ENDGAME_HEROES):
 
 # --- Rows and tables ----------------------------------------------------------------------------
 OF_ONE_CLASS = {"armor": "warrior", "dodge": "ranger", "mana_barrier": "mage", "mage_spell_damage_pct": "mage"}
+DIGITS = {"crit_chance_pct": 1, "crit_damage_pct": 1}
 WHOLE = ("main_attribute", "stamina", "mage_spell_damage_pct", "speed_pct", "resistance_pct")
 
 
@@ -402,7 +422,7 @@ def rows(found):
     for key in RULES["expected_hero"]:
         if key in found[("mage", 1)][0]:
             of = (OF_ONE_CLASS[key],) if key in OF_ONE_CLASS else tuple(CLASSES)
-            values = [round(mean(found, key, lv, of), 0 if key in WHOLE else 1 if key.startswith("crit") else 2) for lv in LEVELS]
+            values = [round(mean(found, key, lv, of), 0 if key in WHOLE else DIGITS.get(key, 2)) for lv in LEVELS]
             out[key] = [int(v) if v == int(v) else v for v in values]
     return out
 
@@ -411,11 +431,11 @@ def tables(found):
     lines = ["_Generated by `tools/design/loot_sim.py`. Do not edit by hand._", "",
              f"The average of {len(found[('mage', 60)])} simulated heroes of each class, Warrior / Ranger / Mage:", "",
              "| At level | Items with the main attribute | Items with Stamina | Main attribute from gear | Stamina from gear "
-             "| Weapon, of an on-level one | Life regen from gear, a second |", "| --- | --- | --- | --- | --- | --- | --- |"]
+             "| Weapon, of an on-level one | Life regen from gear, % of life a second |", "| --- | --- | --- | --- | --- | --- | --- |"]
     for level in (8, 15, 23, 30, 45, 60):
         cells = [str(level)]
         for key, form in (("attribute_items", "{:.1f}"), ("stamina_items", "{:.1f}"), ("gear_attribute", "{:.0f}"),
-                          ("gear_stamina", "{:.0f}"), ("weapon", "{:.0%}"), ("regen", "{:.1f}%")):
+                          ("gear_stamina", "{:.0f}"), ("weapon", "{:.0%}"), ("life_regen_pct", "{:.2f}")):
             cells.append(" / ".join(form.format(mean(found, key, level, (c,))) for c in CLASSES))
         lines.append("| " + " | ".join(cells) + " |")
     lines += ["", "Luck between heroes at level 60, worst 1 in 10 against best 1 in 10:", "",
@@ -426,6 +446,13 @@ def tables(found):
             tens = statistics.quantiles([s[key] for s in found[(cls, 60)]], n=10)
             cells.append(f"{form.format(tens[0])} to {form.format(tens[-1])}")
         lines.append("| " + " | ".join(cells) + " |")
+    lines += ["", "How much longer a hero lasts in his act's usual pack with the best life regen roll on all six places that can "
+              "have it, against none, Warrior / Ranger / Mage (median):", "",
+              "| Level | Stands still | Moves, avoids half of the blows |", "| --- | --- | --- |"]
+    for level in (8, 23, 38, 53):
+        cells = [" / ".join(f"+{statistics.median(s[f'regen_set_{share}'] for s in found[(c, level)]):.0f}%" for c in CLASSES)
+                 for share in REGEN_AVOIDED]
+        lines.append(f"| {level} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 

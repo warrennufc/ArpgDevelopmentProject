@@ -148,7 +148,7 @@ The order gives a new Saboteur a pack kill at level 2 (the Keg, although it is t
   | Three steps, Heron's Patience rank 3 | 35 → 60% | 180 → 225% | 1.280 → 1.750 | 47 points, 714% SP |
 
   With the burst, the capstone is worth 1,050 to 1,164% on a boss, inside the 1,285% that the formula gives a single-target skill. An archer who cancels each recovery into the next skill fits six basics (1,850% SP) and reaches 1,320%, 3% over. Standing still is worth three to four times as much as shooting on the run, so the mark never switches Steady Aim off.
-- **Scaling:** standard, plus every source of crit chance and crit damage. The 75% crit cap holds: 60% here leaves 15 points for gear.
+- **Scaling:** standard, plus every source of crit chance and crit damage. The 75% crit cap holds: 60% here leaves 15 points for gear, about one and a half good rolls (#323), so an archer in crit gear wants crit damage next.
 - **Defences:** Fire goes past Armor and meets Fire resistance. Heavy, and a ground area, so Nimble cannot dodge the burst; it can still dodge marked arrows. Veiled: the best moment to break a barrier and kill before it refills.
 - **Crit, speed, DoT:** the burst can crit but gains nothing from its own mark. Steady Aim and the mark are read when an arrow lands. It does not Ignite.
 - **Control:** standard.
@@ -305,7 +305,7 @@ None is a plain stat. "Works with" says when a Kern who took it for another tree
 
 ## How the pieces work together
 
-All at the ranks given, no gear, no crits, a plain on-level mob. SP at level 1 is 15.6 with the bow and 14.4 with skeans. With average gear counted, a normal mob's life is worth 513% SP to a bow at level 1, 785% at level 20, 1,005% at 30 and 1,278% at 60; to skeans 556, 850, 1,089 and 1,384% ([table](balance.md)).
+All at the ranks given, no gear, no crits, a plain on-level mob. SP at level 1 is 15.6 with the bow and 14.4 with skeans. With average gear counted, a normal mob's life is worth 513% SP to a bow at level 1, 809% at level 20, 1,035% at 30 and 1,302% at 60; to skeans 556, 876, 1,122 and 1,411% ([table](balance.md)).
 
 1. **Gather and blow (Saboteur, bow, level 20 or more).** Snare Trap rank 3 drags everyone within 2.5 m into one heap. A Blackpowder Keg rank 3 lies beside it: 357%. The shot that sets it off is Blast Shot rank 3, which flies over the front rank and also bursts on everyone within 2 m of the keg: 305%. Together 662%, 84% of a level 20 mob's 785%, so whoever stands in both circles is a hit or two from dead. Anyone more than 2 m from the keg keeps a little over half its life. Without the Snare, few of them stand that close. While Blast Shot is on cooldown, the Keg's own key does the same for 357%.
 2. **In, drop, out, throw (Rogue and Saboteur, skeans).** Cutthroat Step rank 3 through the pack (contact at 0.20 s, 188%), keg at your feet (released at 0.60 s, armed on landing by Parting Gift), press Step again to go back (0.80 s), then throw Blast Shot at the keg, over the heads of those already chasing you (released at 1.25 s, there by 1.50 s). Keg rank 3 with Parting Gift rank 3: 357 × 1.20 = 428%; Blast Shot rank 3: 305%. That is 733% for everyone near the keg, two thirds of a level 30 mob's 1,089%, and 921%, 85% of it, for those the slash also cut. The keg's own match blows it at about 1.7 s, without the throw-back, so there is no time to hesitate. The safe way is the Keg's key: released at 1.00 s, there by 1.25 s, with the throw-back but without Blast Shot's 305%.
