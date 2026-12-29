@@ -155,7 +155,7 @@ static func where_he_sticks(zone: Node3D, map: RID, from: Vector3, to: Vector3) 
 		# he wedges at the foot of a bank that the real hero slides along.
 		var down := 0.0 if body.is_on_floor() else 4.0
 		body.velocity = ahead.normalized() * minf(6.0, ahead.length() / step) + Vector3.DOWN * down
-		body.move_and_slide()
+		GroundSlide.move(body)  # as the hero and the mobs move: bare, it freezes at corners
 		var moved := (body.global_position - was) * Vector3(1, 0, 1)
 		still = still + 1 if moved.length() < 0.01 else 0
 	var out := ""
