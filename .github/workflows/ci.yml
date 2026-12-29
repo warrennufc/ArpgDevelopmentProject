@@ -93,6 +93,10 @@ jobs:
         run: python3 -m unittest tools/world/levels/test_zone_plan.py
       - name: The import cache never keeps an old file
         run: python3 -m unittest tools/ci/test_import_cache.py
+      - name: The average hero matches the gear files (doc 04)
+        run: |
+          python3 -m unittest tools/design/test_loot_sim.py
+          python3 tools/design/loot_sim.py --check
 
   test:
     name: Import, unit tests and smoke run (headless)

@@ -14,6 +14,7 @@ HERO = {"weapon": _hero["weapon"], "attribute": _hero["main_attribute"], "stamin
         "resistance": _hero["resistance_pct"]}
 CRIT_CAP, SPEED_CAP = RULES["offence"]["crit_chance_cap_pct"], RULES["offence"]["attack_speed_cap_pct"]
 BOSS_LIFE, BOSS_TAKEN = _boss["life"], _boss["physical_taken_pct"] / 100
+LIFE_BEND = _mobs["life_slope_change_level"]
 LIFE_SLOPE = (_mobs["life_extra_per_level"], _mobs["life_extra_per_level_late"], _mobs["life_extra_per_level_after_60"])
 HIT_SLOPE = _mobs["damage_extra_per_level"]
 ROLES = _mobs["roles"]

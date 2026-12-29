@@ -65,9 +65,9 @@
   },
   "mobs": {
     "life_at_level_1": 80.0,
-    "life_extra_per_level": 0.05,
-    "life_slope_change_level": 30,
-    "life_extra_per_level_late": 0.02,
+    "life_extra_per_level": 0.055,
+    "life_slope_change_level": 23,
+    "life_extra_per_level_late": 0.022,
     "life_extra_per_level_after_60": 0.16,
     "damage_extra_per_level": 0.008,
     "telegraph_above_pct_of_base_life": 15.0,
@@ -100,8 +100,8 @@
     "campaign_kills_per_minute": 13.0
   },
   "acts": {
-    "1": {"levels": [1, 15], "attackers": 3.0, "elemental_share_pct": 5.0},
-    "2": {"levels": [15, 30], "attackers": 3.0, "elemental_share_pct": 25.0},
+    "1": {"levels": [1, 15], "attackers": 3.0, "elemental_share_pct": 10.0},
+    "2": {"levels": [15, 30], "attackers": 3.25, "elemental_share_pct": 25.0},
     "3": {"levels": [30, 45], "attackers": 3.5, "elemental_share_pct": 35.0},
     "4": {"levels": [45, 60], "attackers": 4.0, "elemental_share_pct": 40.0}
   },
@@ -133,19 +133,19 @@
     "stand_still_time_to_die_seconds": {"1": [7, 11], "2": [7, 10], "3": [6, 9], "4": [5, 8]}
   },
   "expected_hero": {
-    "note": "ASSUMPTION: an average on-level hero, not a rule. From a loot simulation on spec 0005 (nine filled slots with a two-handed weapon; at level 60 about five carry the main attribute and four carry Stamina), plus passives worth, by level 60, about 30 main attribute, 20 Stamina and 30% more armor, dodge and mana_barrier. weapon is a multiple of the Band 1 weapon x 1.04 per level and dips at the end of a gear band; attributes are points above 10; armor, dodge and mana_barrier are in reference hits before attributes; mage_spell_damage_pct is a damage bonus only the Mage gets from gear, at half of what spec 0005 has today (PROPOSED); skill is rotation damage divided by basic-attack damage and follows the simulated skill trees in PR 152.",
-    "levels": [1, 15, 30, 45, 60, 100],
-    "weapon": [1.0, 1.1, 1.0, 1.0, 0.9, 1.1],
-    "main_attribute": [0, 35, 55, 70, 90, 195],
-    "stamina": [0, 21, 30, 43, 54, 105],
-    "crit_chance_pct": [5, 6, 7, 8, 9, 12],
-    "crit_damage_pct": [150, 155, 160, 170, 180, 200],
-    "mage_spell_damage_pct": [0, 14, 24, 28, 33, 70],
-    "speed_pct": [0, 9, 12, 16, 22, 40],
-    "skill": [1.3, 1.9, 2.45, 2.5, 2.6, 2.6],
-    "armor": [3.0, 4.5, 3.5, 3.7, 3.4, 4.6],
-    "dodge": [1.9, 2.7, 2.5, 2.6, 2.5, 3.0],
-    "mana_barrier": [2.3, 3.1, 2.6, 3.1, 2.8, 3.0],
-    "resistance_pct": [0, 15, 28, 33, 38, 50]
+    "note": "The average on-level hero, not a rule. Every row but skill is worked out by tools/design/loot_sim.py from the real gear tables (spec 0005) and what every spent skill point gives; do not edit those by hand, run it with --write. weapon is a multiple of the Band 1 weapon x 1.04 per level and dips at the end of a gear band; attributes are points above 10; armor, dodge and mana_barrier are in reference hits before attributes, each for the class that owns it; at level 1 he has only his weapon. mage_spell_damage_pct is a damage bonus only the Mage gets from gear, at half of what spec 0005 has today (PROPOSED, #155). skill is rotation damage divided by basic-attack damage, follows the simulated trees in docs/design/skills/balance.md and is set by hand.",
+    "levels": [1, 8, 15, 23, 30, 38, 45, 53, 60, 100],
+    "weapon": [1, 0.97, 1.12, 1.1, 0.95, 0.97, 1, 0.97, 0.84, 1.11],
+    "main_attribute": [0, 19, 35, 45, 54, 62, 70, 78, 89, 207],
+    "stamina": [0, 18, 23, 28, 32, 38, 43, 48, 53, 104],
+    "crit_chance_pct": [5.3, 5.5, 5.6, 5.6, 5.6, 5.6, 5.6, 5.6, 5.6, 5.7],
+    "crit_damage_pct": [150, 150.4, 152.9, 153.2, 153.5, 153.9, 153.7, 153.7, 154.3, 154.5],
+    "mage_spell_damage_pct": [7, 9, 13, 15, 18, 20, 22, 24, 27, 54],
+    "speed_pct": [0, 5, 9, 11, 14, 16, 19, 21, 23, 32],
+    "skill": [1.3, 1.6, 1.9, 2.193, 2.45, 2.477, 2.5, 2.553, 2.6, 2.6],
+    "armor": [0, 4.26, 4.63, 4.15, 3.79, 3.66, 3.78, 3.73, 3.45, 4.44],
+    "dodge": [0, 2.72, 2.66, 2.44, 2.25, 2.33, 2.47, 2.45, 2.29, 3.23],
+    "mana_barrier": [0, 3.27, 3.13, 2.71, 2.54, 2.52, 2.74, 2.65, 2.53, 3.53],
+    "resistance_pct": [0, 18, 24, 28, 23, 25, 27, 29, 31, 47]
   }
 }
