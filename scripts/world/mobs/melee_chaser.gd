@@ -164,7 +164,7 @@ func _physics_process(delta: float) -> void:
 	velocity.z = planar.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravity * delta
 	var before := global_position
-	move_and_slide()
+	GroundSlide.move(self)
 	if is_on_wall() and brain.gives_way():
 		# A wall or the hero may have turned it into one of the others.
 		var was := MobCrowd.overlap(others, before, hit_radius)
