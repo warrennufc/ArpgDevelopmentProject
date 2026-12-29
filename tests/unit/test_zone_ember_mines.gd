@@ -16,6 +16,8 @@ const MAX_OPENING := 60.0
 const MOBS_PER_100M := Vector2(18.0, 40.0)
 ## Most of a pack's ground that props may hide from the game camera.
 const MAX_FIGHT_HIDDEN := 0.15
+## How deep a stair tread may cover his boots, in metres: a sole, not a boot.
+const MAX_BOOT_SUNK := 0.1
 ## Longest stretch of the way through on which something may hide the hero.
 const MAX_HERO_HIDDEN := 4.0
 ## Lamps and shafts that may cast shadows at once near one fight.
@@ -503,10 +505,11 @@ func test_the_sky_stair_has_steps() -> void:
 			if up < ground - 0.01:
 				bare += 1
 				continue
-			if up - last > 0.05:
+			if up - last > 0.025:
 				risers += 1
 			last = up
-			assert_true(up - ground < 0.24, "tread %.2f m over his feet at %s" % [up - ground, p])
-		assert_true(risers >= 8, "a flight of steps, got %d risers in 11 m" % risers)
+			var deep := up - ground
+			assert_true(deep < MAX_BOOT_SUNK, "his boots sink %.2f m at %s" % [deep, p])
+		assert_true(risers >= 16, "a flight of steps, got %d risers in 11 m" % risers)
 		assert_true(bare <= 10, "the ramp shows through on %d of 200 spots" % bare)
 	zone.free()

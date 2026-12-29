@@ -1,5 +1,5 @@
 {
-  "built_sha256": "66827dd5051552a335332c92bccf21ed5afcf2ed10c0e60b851546e20c082b89",
+  "built_sha256": "61b705c0dd1032497399b31005e55154ef637e4b598c8e09a17a1f093f855837",
   "layout_sha256": "d5adf12c4d524fffc163b382f8fa10a689e7813c5b7a1340652eded8d3416de6",
   "shots": {
     "harvest_hall": {
@@ -57,16 +57,16 @@
       "triangles": 103815
     },
     "sky_shaft_exit": {
-      "camera": 53415,
+      "camera": 56199,
       "draw_calls": 37,
       "shadows": 0,
-      "triangles": 53415
+      "triangles": 56199
     },
     "sky_stair": {
-      "camera": 72453,
+      "camera": 75237,
       "draw_calls": 44,
       "shadows": 0,
-      "triangles": 72453
+      "triangles": 75237
     },
     "sorting_floor": {
       "camera": 152619,
@@ -93,10 +93,10 @@
       "triangles": 450872
     },
     "the_heart": {
-      "camera": 92394,
+      "camera": 95178,
       "draw_calls": 53,
       "shadows": 0,
-      "triangles": 92394
+      "triangles": 95178
     },
     "tub_road": {
       "camera": 96051,

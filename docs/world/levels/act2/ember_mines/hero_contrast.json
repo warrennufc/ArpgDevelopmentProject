@@ -1,6 +1,6 @@
 {
   "_doc": "Lightness of the hero against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "66827dd5051552a335332c92bccf21ed5afcf2ed10c0e60b851546e20c082b89",
+  "built_sha256": "61b705c0dd1032497399b31005e55154ef637e4b598c8e09a17a1f093f855837",
   "facings": [
     0,
     90,
@@ -271,16 +271,16 @@
     },
     "p21_stair_bats": {
       "by_facing": [
-        23.9,
-        22.5,
-        28.1,
-        28.5
+        23.1,
+        20.3,
+        26.3,
+        26.4
       ],
-      "colour": 23.4,
-      "ground": 49.8,
+      "colour": 21.4,
+      "ground": 47.6,
       "mobs": 27.3,
-      "shown": 0.93,
-      "step": 22.5
+      "shown": 0.92,
+      "step": 20.3
     }
   },
   "way": {
@@ -768,41 +768,41 @@
     "way_370m": {
       "by_facing": [
         8.7,
-        8.3,
-        13.0,
-        15.8
+        9.6,
+        12.8,
+        21.7
       ],
-      "colour": 8.4,
-      "ground": 34.8,
-      "mobs": 26.5,
+      "colour": 8.8,
+      "ground": 34.3,
+      "mobs": 25.6,
       "shown": 0.66,
-      "step": 8.3
+      "step": 8.7
     },
     "way_380m": {
       "by_facing": [
-        21.9,
-        21.0,
-        21.2,
-        25.6
+        15.6,
+        16.6,
+        19.3,
+        22.1
       ],
-      "colour": 21.7,
-      "ground": 47.5,
-      "mobs": 26.5,
-      "shown": 0.72,
-      "step": 21.0
+      "colour": 16.2,
+      "ground": 41.3,
+      "mobs": 25.7,
+      "shown": 0.78,
+      "step": 15.6
     },
     "way_390m": {
       "by_facing": [
-        23.0,
         22.3,
-        25.6,
-        26.9
+        20.4,
+        24.5,
+        25.5
       ],
-      "colour": 23.7,
-      "ground": 48.7,
-      "mobs": 26.4,
-      "shown": 0.88,
-      "step": 22.3
+      "colour": 21.3,
+      "ground": 47.2,
+      "mobs": 26.8,
+      "shown": 0.91,
+      "step": 20.4
     },
     "way_400m": {
       "by_facing": [
