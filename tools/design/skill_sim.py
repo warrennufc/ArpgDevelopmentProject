@@ -114,9 +114,12 @@ def regen_at(level):
     return REGEN + expected("regen", level) / 100
 
 
+ON_HIT_A_SECOND = RULES["life"]["on_hit_heals_per_second_max"]
+
+
 def on_hit_at(level, fight):
     """Life on hit a second as a share of life: the average hero's gear, once for every attack of this fight (#335)."""
-    return expected("on_hit", level) / 100 * fight.attacks / max(fight.t, 1e-9)
+    return expected("on_hit", level) / 100 * min(ON_HIT_A_SECOND, fight.attacks / max(fight.t, 1e-9))
 
 
 def mob_life(level):

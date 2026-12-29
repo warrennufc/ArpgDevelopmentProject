@@ -323,7 +323,7 @@ class Hero:
         barrier = min(rating("mana_barrier", "intellect"), life)
         a_second = (1 - avoided) * mob * taken * act["attackers"] / RULES["mobs"]["roles"]["chaser"]["attack_interval"]
         a_second -= life * (RULES["life"]["regen_pct_per_second"] + s["life_regen_pct"]) / 100
-        a_second -= life * s["life_on_hit_pct"] / 100 * attacks_a_second(self.cls, s["speed_pct"])
+        a_second -= life * s["life_on_hit_pct"] / 100 * heals_a_second(self.cls, s["speed_pct"])
         # Very good armour could outlast the pack for ever: he always loses at least 1% of his life a second.
         return (life + barrier) / max(a_second, life / 100)
 
@@ -350,11 +350,11 @@ def best_roll(mod_id, level, top_tier=99):
     return (can[-1]["min"] + can[-1]["max"]) / 2 if can else 0
 
 
-def attacks_a_second(hero_class, speed_pct):
-    """Basic attacks a second. Life on hit heals once for each (#335)."""
+def heals_a_second(hero_class, speed_pct):
+    """Basic attacks a second that heal: life on hit heals once for each, twice a second at most (#335)."""
     basic = RULES["basic_attacks"][hero_class]
     quick = 1 + min(speed_pct, RULES["offence"]["attack_speed_cap_pct"]) / 100
-    return quick / (basic["windup_seconds"] + basic["recovery_seconds"])
+    return min(RULES["life"]["on_hit_heals_per_second_max"], quick / (basic["windup_seconds"] + basic["recovery_seconds"]))
 
 
 REGEN_AVOIDED = (0, 50)  # % of the blows: a hero who stands still, and one who moves

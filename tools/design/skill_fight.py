@@ -410,7 +410,7 @@ class Fight:
             if k == "hold_the_line" and self.n > 1:
                 direct *= 320 / 250  # a pack fills all three blocks
             hits = HITS.get(k, (1, 0, 0))
-        self.attacks += k == "basic" or direct > 0 or dot > 0
+        self.attacks += k == "basic" or (direct > 0 and self.tag(k) != "trap")
         far = 0.25 if k not in HITS and self.b["setup"] in ("bow", "staff", "wand_focus") else 0
         cast, singles = set(), self.one_skill(k)
         extra = sum(singles.values())

@@ -57,8 +57,8 @@ The average of 200 simulated heroes of each class, Warrior / Ranger / Mage:
 | 15 | 4.1 / 4.0 / 3.8 | 3.7 / 3.7 / 3.4 | 29 / 28 / 27 | 20 / 20 / 18 | 107% / 117% / 112% | 0.18 / 0.17 / 0.15 | 0.06 / 0.06 / 0.05 |
 | 23 | 4.5 / 4.4 / 4.0 | 4.1 / 3.9 / 3.5 | 35 / 34 / 31 | 23 / 22 / 19 | 104% / 115% / 111% | 0.19 / 0.18 / 0.16 | 0.07 / 0.06 / 0.06 |
 | 30 | 4.8 / 4.7 / 4.1 | 4.2 / 4.1 / 3.6 | 41 / 40 / 35 | 25 / 24 / 21 | 90% / 100% / 95% | 0.19 / 0.19 / 0.15 | 0.08 / 0.08 / 0.06 |
-| 45 | 4.9 / 4.6 / 4.3 | 4.7 / 4.4 / 3.9 | 50 / 46 / 44 | 30 / 30 / 25 | 96% / 103% / 101% | 0.18 / 0.20 / 0.16 | 0.08 / 0.08 / 0.07 |
-| 60 | 5.0 / 4.8 / 4.5 | 4.7 / 4.5 / 4.2 | 60 / 59 / 54 | 35 / 35 / 31 | 80% / 87% / 83% | 0.21 / 0.20 / 0.17 | 0.07 / 0.08 / 0.09 |
+| 45 | 4.9 / 4.6 / 4.4 | 4.7 / 4.4 / 3.9 | 50 / 46 / 44 | 30 / 30 / 25 | 96% / 103% / 101% | 0.18 / 0.20 / 0.16 | 0.08 / 0.08 / 0.07 |
+| 60 | 5.0 / 4.8 / 4.5 | 4.7 / 4.5 / 4.2 | 60 / 59 / 54 | 35 / 35 / 31 | 80% / 87% / 84% | 0.21 / 0.20 / 0.17 | 0.07 / 0.08 / 0.09 |
 
 Luck between heroes at level 60, worst 1 in 10 against best 1 in 10:
 
@@ -66,7 +66,7 @@ Luck between heroes at level 60, worst 1 in 10 against best 1 in 10:
 | --- | --- | --- | --- | --- |
 | Warrior | 72% to 93% | 64 to 116 | 41 to 69 | 2.5 to 4.5 |
 | Ranger | 75% to 104% | 64 to 111 | 44 to 66 | 1.7 to 3.1 |
-| Mage | 74% to 98% | 59 to 110 | 35 to 65 | 1.8 to 3.3 |
+| Mage | 74% to 98% | 59 to 110 | 36 to 65 | 1.8 to 3.3 |
 
 How much longer a hero lasts in his act's usual pack with the best life regen roll on all six places that can have it, against none, Warrior / Ranger / Mage (median):
 
@@ -111,7 +111,7 @@ Skill points make up the rest: by level 60 about 30 main attribute, 20 Stamina a
 - The staff's share of "Adds # damage" (0.7) is missing from spec 0005.
 - Vendors, crafting and the special line of uniques are left out. Skill levels, damage over time, cooldown recovery and Item Rarity take up mod slots but count for nothing.
 - The small second defence from hybrids and belts is left out too. It would make heroes last a few percent longer.
-- Life regen from gear counts, in his choices and in every fight table (#324). So does life on hit, once for every attack he makes (#335); the average hero has little of it, 0.06 to 0.08% of life an attack.
+- Life regen from gear counts, in his choices and in every fight table (#324). So does life on hit, once for every attack he makes (#335); the average hero has little of it, 0.06 to 0.08% of life an attack from level 15 to 60.
 
 ## Levers, in the order to pull them
 

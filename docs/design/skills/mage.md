@@ -341,7 +341,7 @@ Damage, kill times and survival of every build are in [balance.md](balance.md).
 | Cauterize | Heals 30% of life over 3 s | 20 → 30% by rank; also stops Bleed |
 | Second Sun | A burning orb for 10 s | Also Ignites, and Ignites beneath it are not used up |
 | Frost Nova, now **Hoar Ring** | "A 5 m ring that Chills, and Freezes enemies already Chilled" | New name; the Freeze comes 0.4 s later, when the ring draws back in |
-| Rime Ward | 30% less damage; freeze enemies that strike you | 15 → 30% by rank; Freezes each enemy once per Ward, from within 4 m |
+| Rime Ward | 20% less damage; freeze enemies that strike you | 15 → 30% by rank since 29 Dec 2026 (PROPOSED; it was 10 → 20%); Freezes each enemy once per Ward, from within 4 m |
 | Glacier Shell | Invulnerable for 2 s, then heal 15% | 10 → 15% by rank; can be left early; the ice stays 3 s as cover |
 | Long Winter | For 12 s, Shattered enemies burst into freezing shards | Also an opening wave, 430% SP |
 | Static Field | 3 Shock stacks in 4 m | Also 160 → 240% SP over 5 s |

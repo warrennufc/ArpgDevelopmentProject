@@ -16,6 +16,7 @@
   "life": {
     "base_in_reference_hits": 10.0,
     "regen_pct_per_second": 1.0,
+    "on_hit_heals_per_second_max": 2.0,
     "regen_unhit_multiplier": 2.0,
     "unhit_seconds": 4.0
   },

@@ -211,9 +211,10 @@ class LifeOnHit(unittest.TestCase):
                     gains = sorted(seen[level][f"on_hit_set_{avoided}"] for _, seen in found)
                     self.assertTrue(5 <= gains[len(gains) // 2] <= most, f"{hero_class} {level} {avoided}: {gains}")
 
-    def test_a_faster_weapon_heals_more_often(self):
-        self.assertAlmostEqual(sim.attacks_a_second("warrior", 0), 1 / 0.85)
-        self.assertAlmostEqual(sim.attacks_a_second("ranger", 100), 1.75 / 0.65, msg="attack speed stops at its cap")
+    def test_a_faster_weapon_heals_more_often_up_to_twice_a_second(self):
+        self.assertAlmostEqual(sim.heals_a_second("warrior", 0), 1 / 0.85)
+        self.assertAlmostEqual(sim.heals_a_second("ranger", 20), 1.2 / 0.65)
+        self.assertAlmostEqual(sim.heals_a_second("ranger", 100), 2, msg="two heals a second at most")
         hero = sim.Hero("warrior")
         bare = hero.lasts(hero.totals())
         self.assertGreater(hero.lasts(hero.totals(("gloves", {"life_on_hit_pct": 0.2}))), bare)

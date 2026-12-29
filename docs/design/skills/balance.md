@@ -195,7 +195,7 @@ With a tree, Block matters more than Armor. But Block is what a targe is for, an
 | Hits survived, average gear alone, off-hands included, middle of every act: within 1.4 times (#149) | met | 1.38, 1.32, 1.23, 1.20 in acts 1 to 4 |  |
 | Fighting the usual pack without moving loses (#149, risk 9) | **missed** | 48 of 48 cases win; it takes 5 to 8 chasers in act 1, 5 to 8 in act 4 |  |
 | Harder pack won while moving, 3 hit at most: at least 85% (#149) | met | lane_warden act 1 88%; 0 of 48 cases below |  |
-| Harder pack won while moving, 2 hit at most: at least 50% (#149) | met | powder_and_wire act 3 76%; 0 of 48 cases below |  |
+| Harder pack won while moving, 2 hit at most: at least 50% (#149) | met | powder_and_wire act 3 75%; 0 of 48 cases below |  |
 | Harder pack won while clumsy, 3 hit at most: at least 65% (#149) | **missed** | lane_warden act 1 64%; 1 of 48 cases below |  |
 | Harder pack won standing still: 10% at most (#149) | met | Gatekeeper act 4 8%; 0 of 48 cases above |  |
 
@@ -426,7 +426,7 @@ Chasers in reach from the start, each swinging every 1.6 s until it dies. Averag
 | long_burn | 56%, 5 | 59%, 5 | 34%, 5 | 23%, 5 |
 | icebreaker | 59%, 5 | 66%, 5 | 50%, 5 | 38%, 5 |
 | stormglass | 94%, 6 | 97%, 7 | 71%, 7 | 63%, 7 |
-| flint_and_steel | 74%, 6 | 92%, 7 | 74%, 6 | 62%, 7 |
+| flint_and_steel | 74%, 6 | 92%, 7 | 74%, 6 | 61%, 7 |
 
 ### The harder pack: fights won standing still / moving, 3 hit at most (life left) / moving, 2 at most / clumsy, 3 at most
 
@@ -438,14 +438,14 @@ Chasers in reach from the start, each swinging every 1.6 s until it dies. Averag
 | Reaper | 0% / 98% (53%) / 95% / 89% | 0% / 96% (51%) / 86% / 82% | 0% / 97% (51%) / 86% / 86% | 0% / 93% (42%) / 78% / 75% |
 | Muster | 1% / 100% (67%) / 99% / 98% | 0% / 100% (58%) / 97% / 95% | 0% / 99% (53%) / 97% / 97% | 0% / 99% (55%) / 95% / 93% |
 | Shield and Drum | 0% / 98% (59%) / 98% / 88% | 0% / 99% (62%) / 94% / 92% | 1% / 98% (59%) / 93% / 93% | 5% / 100% (71%) / 99% / 98% |
-| lane_warden | 0% / 88% (51%) / 86% / 64% | 0% / 93% (55%) / 83% / 73% | 0% / 94% (58%) / 85% / 80% | 0% / 97% (61%) / 90% / 88% |
-| in_and_out | 0% / 96% (57%) / 95% / 85% | 0% / 90% (48%) / 88% / 69% | 0% / 91% (49%) / 89% / 73% | 0% / 95% (55%) / 89% / 78% |
-| powder_and_wire | 0% / 92% (52%) / 85% / 68% | 0% / 96% (64%) / 90% / 77% | 0% / 92% (51%) / 76% / 67% | 0% / 97% (65%) / 86% / 90% |
-| bog_thief | 0% / 98% (62%) / 96% / 92% | 0% / 97% (55%) / 94% / 86% | 0% / 90% (49%) / 88% / 69% | 0% / 92% (51%) / 87% / 74% |
-| long_burn | 0% / 96% (73%) / 87% / 84% | 0% / 97% (84%) / 91% / 88% | 0% / 98% (86%) / 94% / 93% | 0% / 99% (86%) / 95% / 94% |
+| lane_warden | 0% / 88% (51%) / 86% / 64% | 0% / 93% (55%) / 83% / 73% | 0% / 94% (58%) / 85% / 80% | 0% / 97% (60%) / 90% / 88% |
+| in_and_out | 0% / 96% (57%) / 95% / 85% | 0% / 90% (47%) / 87% / 69% | 0% / 90% (49%) / 89% / 72% | 0% / 94% (54%) / 89% / 78% |
+| powder_and_wire | 0% / 92% (52%) / 85% / 68% | 0% / 96% (64%) / 90% / 77% | 0% / 91% (51%) / 75% / 67% | 0% / 97% (65%) / 85% / 89% |
+| bog_thief | 0% / 98% (62%) / 96% / 92% | 0% / 96% (55%) / 94% / 86% | 0% / 90% (48%) / 88% / 69% | 0% / 91% (51%) / 86% / 72% |
+| long_burn | 0% / 96% (73%) / 87% / 84% | 0% / 97% (84%) / 90% / 88% | 0% / 98% (86%) / 94% / 93% | 0% / 99% (86%) / 95% / 94% |
 | icebreaker | 0% / 96% (75%) / 89% / 84% | 0% / 94% (64%) / 82% / 78% | 1% / 99% (79%) / 94% / 95% | 5% / 99% (82%) / 97% / 97% |
 | stormglass | 0% / 99% (85%) / 98% / 96% | 0% / 98% (78%) / 95% / 94% | 0% / 98% (79%) / 92% / 93% | 0% / 100% (93%) / 99% / 99% |
-| flint_and_steel | 0% / 99% (85%) / 98% / 91% | 0% / 98% (74%) / 91% / 91% | 0% / 98% (84%) / 98% / 97% | 0% / 100% (93%) / 99% / 99% |
+| flint_and_steel | 0% / 99% (85%) / 98% / 91% | 0% / 98% (74%) / 91% / 90% | 0% / 98% (83%) / 98% / 97% | 0% / 100% (93%) / 99% / 99% |
 
 ### What the moving result rests on: cases under 85%, and the lowest
 

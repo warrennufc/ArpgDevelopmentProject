@@ -116,6 +116,8 @@ static func build_hero(
 		"attack_time":
 		Rules.attack_time(t, attack["windup_seconds"] + attack["recovery_seconds"], speed),
 	}
+	# Life on hit heals twice a second at most (#335).
+	hero["on_hit"] *= minf(1.0, hero["attack_time"] * t["life"]["on_hit_heals_per_second_max"])
 	match hero_class:
 		"warrior":
 			var armor: float = expected(t, "armor", level) * gear

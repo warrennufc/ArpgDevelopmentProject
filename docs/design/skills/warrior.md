@@ -134,7 +134,7 @@ A boss is never knocked back or moved, and each Stagger adds 100 points to its b
 #### The Last Gate (capstone)
 
 - **Role:** the one moment the Warrior can stand in something deadly on purpose.
-- **Does:** for 6 s life cannot fall below 1, whatever the source. Each blocked hit bursts for 100% SP in 3 m, at most once every 0.5 s and six times in all. Bursts not used by the end go off together at half value. When it ends, life below 20% is set to 20%. It adds no Block chance, so Hold the Line is the partner, and Bash or Shield Rush each add one sure block.
+- **Does:** for 6 s life cannot fall below 1, whatever the source. Each blocked hit bursts for 83% SP in 3 m, at most once every 0.5 s and six times in all. Bursts not used by the end go off together at half value. When it ends, life below 20% is set to 20%. It adds no Block chance, so Hold the Line is the partner, and Bash or Shield Rush each add one sure block.
 - **Numbers:** windup 0.10 s (6 / 12), recovery 0.30 s, cooldown 90 s. 500% SP with six blocks, 250% with none. A pack gives six; a lone boss gives two or three, so 333 to 375%. Budget: (100 × 0.40 ÷ 0.60 + 500 + 1050) × 0.55 × (1 − 0.35) = 578; rider heal. It is paid 14% under that budget on purpose (PROPOSED, 29 Dec 2026): at 600% its blow on a full pack let a Gatekeeper win 18% of act 4's harder packs without moving, against a limit of 10%.
 - **Scaling:** Strength damage and Armor through Weight of the Targe. Stamina raises the 20% floor in real life.
 - **Defences:** Armoured takes 32% per burst. Bursts are heavy areas, so Nimble cannot dodge them. Veiled: repeated bursts hold the barrier down. Hero: sits after every other defence.
