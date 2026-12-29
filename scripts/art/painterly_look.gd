@@ -94,6 +94,12 @@ const SKIN_PARAMS := {
 	"hero_key": 0.9,
 	"hero_color": 1.8,
 }
+## Worn cloth (the rags) folds sharply under the arms and at the waist. With the hard bands
+## that suit stone and steel, the darkest one cut a toothed, near-black patch out of the armpit
+## at the end of the axe swing (#101); this wide it shades off like a fold. A kit with plate on
+## the same surface should keep the hard bands, so new cloth outfits are named here one by one.
+const CLOTH_PREFIX := "Kit_castaway"
+const CLOTH_PARAMS := {"band_softness": 0.2}
 ## Skin albedo is multiplied by this cool tint: it moves weathered flesh away from salmon
 ## toward a paler, greyer beige before the warm key light lands on it.
 const SKIN_TINT := Color(0.9, 0.97, 0.95)
@@ -248,4 +254,7 @@ static func restyle(src: BaseMaterial3D) -> ShaderMaterial:
 		sm.set_shader_parameter("albedo_color", src.albedo_color * SKIN_TINT)
 		for key in SKIN_PARAMS:
 			sm.set_shader_parameter(key, SKIN_PARAMS[key])
+	elif src.resource_name.begins_with(CLOTH_PREFIX):
+		for key in CLOTH_PARAMS:
+			sm.set_shader_parameter(key, CLOTH_PARAMS[key])
 	return sm

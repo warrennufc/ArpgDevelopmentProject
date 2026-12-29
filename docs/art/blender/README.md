@@ -126,8 +126,13 @@ Leap. The axe swing was among the poses (28 Dec). Add `hero_axe.glb` to `clips=`
   script draws it in round both legs. Two things it must keep doing: even out the folds, and hang straight past the
   groin's hollow. Without them the light from above left a hard dark blotch on the front.
 - **The tail hides nothing** (`SWINGS` and `LINED` in `game_ready.py`): the cloth under it and its own inside stay.
-- PLACEHOLDER (#101), close up only: small angular gaps under the sleeve's mouth when an arm is raised, and a dark crease in
-  the right armpit at the end of the axe swing. The shieldmaiden's trousers show skin at the knee in deep bends until
+- **The dark patch in the right armpit at the end of the axe swing was paint, not cloth.** It stayed with shadows
+  off and with the cloth held still, and the model alone shows only a soft smudge there. The side of his chest
+  turns from the light under the arm, and the hard edge of the darkest shading band cut a toothed, near-black
+  shape out of it. The rags now have softer bands (`CLOTH_PARAMS` in `painterly_look.gd`). Tried first and
+  dropped: letting the cloth there follow its neighbours' bones. Narrow, it changed nothing; wide, it opened a
+  pale gap at the side of the chest.
+- PLACEHOLDER (#101), close up only: small angular gaps under the sleeve's mouth when an arm is raised. The shieldmaiden's trousers show skin at the knee in deep bends until
   `drop_showing_skin.py` has run on her, which waits for her own clips (#249).
 
 ### Close up: what keeps the hero from looking like plastic
