@@ -11,7 +11,7 @@ Status: **PROPOSED** by Design, waiting on M's review. Decided by M on 2026-12-2
 | [03 Levelling and zone difficulty](03-levelling-and-zone-difficulty.md) | How fast do I level, and how tough is each zone? |
 | [04 Balance targets](04-balance-targets.md) | How long should fights last, and do they? |
 
-Numbers: [`data/balance/fundamentals.json`](../../../data/balance/fundamentals.json). Formulas: [`combat_math.gd`](../../../tools/design/fundamentals/combat_math.gd). Simulation: [`simulate.gd`](../../../tools/design/fundamentals/simulate.gd).
+Numbers: [`data/balance/fundamentals.json`](../../../data/balance/fundamentals.json). Formulas: [`combat_math.gd`](../../../scripts/combat/combat_math.gd). Simulation: [`simulate.gd`](../../../tools/design/fundamentals/simulate.gd).
 
 ## The rules on one page
 
@@ -39,5 +39,5 @@ Numbers: [`data/balance/fundamentals.json`](../../../data/balance/fundamentals.j
 ## Rules for other work
 
 - **Skill trees:** a normal rotation should deal about 1.3x basic-attack damage at level 1, 2.45x at 30 and 2.6x at 60 (`expected_hero.skill`, matched to the trees in #152). By level 60, passives should add about 30 main attribute, 20 Stamina and 30% more defences. Every build needs a group attack by act 4.
-- **Gameplay:** port `combat_math.gd` into `scripts/` and keep reading the numbers from the JSON.
+- **Gameplay:** `combat_math.gd` lives in `scripts/combat/` (#270) and keeps reading the numbers from the JSON.
 - **Changing a number:** edit the JSON, run `godot --headless --script res://tools/design/fundamentals/simulate.gd -- --write`, and commit both.

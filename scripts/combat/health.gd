@@ -30,7 +30,10 @@ func _init() -> void:
 	life = max_life
 
 
-func _process(delta: float) -> void:
+## On the physics tick, like every other rule of a fight: life that came back once a
+## drawn frame arrived in lumps at a low frame rate, and a blow could kill or not
+## by how many frames were drawn before it (#333).
+func _physics_process(delta: float) -> void:
 	regenerate(delta)
 
 

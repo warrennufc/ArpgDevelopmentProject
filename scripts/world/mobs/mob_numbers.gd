@@ -4,7 +4,7 @@ extends RefCounted
 ## table and formulas (data/balance/fundamentals.json), so nothing in the game
 ## holds a second copy of them.
 
-const Formulas := preload("res://tools/design/fundamentals/combat_math.gd")
+const Formulas := preload("res://scripts/combat/combat_math.gd")
 
 static var _tunables: Dictionary = {}
 
