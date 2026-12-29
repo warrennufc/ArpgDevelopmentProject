@@ -50,6 +50,8 @@ PLACEHOLDER until Art's townsfolk and Animation's idles exist (issue #175): each
 
 The strand's storm (climate `cold_coast`), later in the same dusk. Every lamp names its source: the town fire, the forge, hearths through open doors and windows, lanterns, candles at the well and the watch fire. Three lamps cast shadows. The lit side of town leads the hero in; the yard is dim on purpose, because its keepers are missing.
 
+Lamp posts stand on the up-screen side of the lanes, never down-screen of them: a post is 2.4 m tall and covers the hero from 3.2 m away. `test_nobody_works_in_front_of_the_way` checks posts, figureheads and people alike.
+
 ## Ground
 
 The shader is `clachan_ground`. A shore town paves with what it throws away: crushed cockle and limpet shell trodden into the mud (PROPOSED for Story), with flat beach cobbles set in a causeway down the lanes, round the salvage fire and at every door. The turf stays dark, so the paved way leads the eye through town and the hero reads against it. `hero_contrast.json` measures him every 10 m and before each open keeper, and `test_the_hero_stands_out_all_over_town` holds it.

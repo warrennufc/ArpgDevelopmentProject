@@ -19,6 +19,7 @@ render_mode blend_mix, depth_draw_never, cull_back;
 uniform bool channel = false;
 uniform bool film = false;
 uniform float still = 0.0; // 1 = an inland pool: no tide, so no foam at its rim
+uniform vec4 weir = vec4(0.0); // the weir's line in world xz, ends xy to zw; all 0 = none
 uniform float level = 0.0;
 uniform vec3 deep_color : source_color = vec3(0.075, 0.105, 0.125);
 uniform vec3 shallow_color : source_color = vec3(0.17, 0.2, 0.195);
@@ -115,6 +116,27 @@ float white_wash(vec2 p, float sd, float t) {
 	return zone * max(threads(p * 0.75 + vec2(t * 0.08, -t * 0.05), 0.055) * 0.55, patch_mask * 0.7);
 }
 
+// The tide going out through a weir's stakes: white where it falls, torn into streaks
+// down the stream. The stream runs to the left of the line from xy to zw.
+float spill(vec2 p, float t) {
+	vec2 run = weir.zw - weir.xy;
+	float len = max(length(run), 0.001);
+	vec2 dir = run / len;
+	vec2 off = p - weir.xy;
+	float along = dot(off, dir) + (noise(p * 0.8) - 0.5) * 0.8;
+	float down = dot(off, vec2(dir.y, -dir.x));
+	float reach = 5.0 + 2.6 * noise(vec2(along * 0.9, 3.0 - t * 0.1));
+	float body = smoothstep(-0.4, 0.5, down) * smoothstep(reach, reach * 0.4, down);
+	body *= smoothstep(-0.8, 0.8, along) * smoothstep(-0.8, 0.8, len - along);
+	// Each gap between the stakes throws its own tongue, drawn out by the stream.
+	float tongue = noise(vec2(along * 4.2, down * 0.5 - t * 1.1));
+	float froth = noise(p * 7.0 + vec2(-dir.y, dir.x) * t * 1.4) * 0.6 + noise(p * 15.0) * 0.4;
+	float lace = threads(vec2(along * 2.4, down * 0.3 - t * 0.4), 0.1);
+	float fresh = smoothstep(4.6, 1.0, down); // solid at the fall, threads further out
+	float white = smoothstep(0.62 - 0.5 * fresh, 0.95 - 0.35 * fresh, tongue * 0.6 + froth * 0.4);
+	return body * max(white * (0.5 + 0.5 * froth), max(lace * 0.7, 0.4 * fresh));
+}
+
 void fragment() {
 	vec2 p = v_world.xz;
 	float t = TIME;
@@ -140,6 +162,9 @@ void fragment() {
 		float scum = smoothstep(0.07, 0.0, abs(noise(vec2(s.x * 0.2 - t * 0.14, s.y * 0.8 + bend + 9.0)) - 0.5));
 		scum *= smoothstep(0.45, 0.75, noise(vec2(s.x * 0.45 - t * 0.12, s.y * 1.5 + 4.0)));
 		foam = scum * 0.2 * smoothstep(0.3, 0.7, noise(p * 2.4));
+		if (!film && weir != vec4(0.0)) {
+			foam = max(foam, spill(p, t));
+		}
 		water = mix(deep_color, shallow_color, smoothstep(-3.2, 0.2, sd) * 0.8);
 		sheen = 0.22 + 0.34 * smoothstep(0.35, 0.7, slick);
 		slope *= mix(0.7, 0.35, slick);

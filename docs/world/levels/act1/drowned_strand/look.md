@@ -8,7 +8,10 @@ How the zone's dressing, water, weather, light and grade are built. Layout, rout
 
 | Script (`tools/world/levels/`) | Owns |
 | --- | --- |
-| `strand_works.gd` | The galley, camp, hulk, ribs, round tower, booley huts, field walls, gate, cairns and waypoint stone, on the kit shared with Ballywrack and the lair |
+| `strand_wreck.gd` | The opening: the exile galley, her fallen mast and sail, the first camp and the cargo; and the second hulk |
+| `strand_timber.gd` | Ship's carpentry for all of them: clinker planking that tears where the sea has had it, frames, spars, snapped ends, casks, crates, rope |
+| `cloth_drape.gd` | Lets a sheet of cloth fall over spars and casks while the zone is built, and keeps where it comes to rest. Nothing is simulated in play |
+| `strand_works.gd` | Older ribs, round tower, booley huts, field walls, gate, cairns and waypoint stone, on the kit shared with Ballywrack and the lair |
 | `strand_rock.gd` | Basalt: the reef, the banks of the cliff path, rock-cut channel sides, fallen drums, on the uneven columns of `basalt_field.gd` |
 | `strand_shore.gd` | What the sea and the shore people left: kelp heaps, the stranded whale's bones, the upturned currach, the sea chest and dropped cloth |
 | `shore_kit.gd` | Shapes any Act 1 zone can use: water-rounded stones, kelp straps, tapering tubes (bones, oars) |
@@ -37,6 +40,10 @@ Shaders are in `assets/shaders/world/`: `sea_water`, `coast_ground`, `coast_mist
 - **Small things are sown with their own seed** (`_small_things`: shells, single kelp straps, shingle, silverweed, daisies, ragwort), after all other planting, so changing them never moves a bush or a tuft. None are on the worn way.
 - **Rock never hides the floor.** Each column is held under the line of sight from the camera to the walkable ground behind it.
 - **The way is pale on purpose.** The hero is dark, so the worn way (layout key `strand.worn`) and the shell bars in the channel (`strand.shoals`) keep light ground behind him between fights. `hero_contrast.json` checks it every 10 m, with the hero's own light off.
+- **Timber has a grain direction.** On the clachan shader's timber, a vertex `UV` other than 0 is the way the fibres run (world x and z); `grain()` and `no_grain()` in `strand_timber.gd` set it. Without it the grain follows the world's axes, which is right for flat decks and wrong for anything bent or leaning.
+- **Things under 0.12 m are drawn over by the contact shade.** Cloth, oars and boards on the sand must lie a little higher (`cloth_drape.gd`'s `lift`), or they come out as dark smudges.
+- **What the hero can walk over is flat, broken or sunk.** `_cargo` scatters only such things, and none where a pack waits. Anything knee high has a collider and an `obstacles` circle in the layout, so the way goes round it.
+- **The weir spills white** (layout: a pool's `weir` names its crossing). It is also what the hero's dark head and shoulders stand out against on the deck: over plain channel water he measured 7.5 of the 8 he needs.
 - **Contact shade.** SSAO is faint at this camera, so small shade quads ground the props.
 - **Flicker** is one looping animation, not a script.
 - **Colour.** Orange is only fire and ember, the one green is the Herald's witch-light, shadows are navy and never pure black.

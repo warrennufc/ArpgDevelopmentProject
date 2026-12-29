@@ -1,6 +1,6 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "ce2d3f62486743a907b8d0d83c2849249bc8da82ea9108fd0e56fdad819c06bf",
+  "built_sha256": "2a98ad465b6dd08f02be35d3f3c856e362a68742768072deb5c95f99d12a0391",
   "packs": {
     "p01_wreck_debris": {
       "colour": 35.6,
@@ -10,11 +10,11 @@
       "step": 33.2
     },
     "p02_tideline_crabs": {
-      "colour": 25.7,
-      "ground": 36.4,
-      "mobs": 13.8,
+      "colour": 25.3,
+      "ground": 36.0,
+      "mobs": 13.7,
       "shown": 0.94,
-      "step": 22.7
+      "step": 22.3
     },
     "p03_strand_north": {
       "colour": 37.6,
@@ -59,39 +59,39 @@
       "step": 44.0
     },
     "p09_hulk_lee": {
-      "colour": 41.5,
-      "ground": 49.2,
-      "mobs": 10.1,
+      "colour": 42.6,
+      "ground": 50.3,
+      "mobs": 10.2,
       "shown": 0.97,
-      "step": 39.1
+      "step": 40.1
     },
     "p10_barnacle_hulk": {
-      "colour": 43.4,
-      "ground": 50.7,
-      "mobs": 10.0,
+      "colour": 43.6,
+      "ground": 50.8,
+      "mobs": 9.9,
       "shown": 0.98,
-      "step": 40.7
+      "step": 40.9
     },
     "p11_hulk_octopus": {
-      "colour": 42.7,
-      "ground": 50.4,
+      "colour": 43.2,
+      "ground": 50.9,
       "mobs": 10.5,
       "shown": 0.98,
-      "step": 39.9
+      "step": 40.4
     },
     "p12_wreck_way_crabs": {
       "colour": 40.4,
-      "ground": 47.2,
-      "mobs": 9.7,
+      "ground": 47.3,
+      "mobs": 9.8,
       "shown": 1.0,
       "step": 37.5
     },
     "p13_dune_crest": {
-      "colour": 39.1,
-      "ground": 45.7,
-      "mobs": 9.9,
+      "colour": 38.8,
+      "ground": 46.0,
+      "mobs": 10.4,
       "shown": 0.99,
-      "step": 35.8
+      "step": 35.5
     },
     "p14_tower_gulls": {
       "colour": 36.2,
@@ -108,7 +108,7 @@
       "step": 31.1
     },
     "p16_machair_west": {
-      "colour": 38.1,
+      "colour": 38.2,
       "ground": 46.1,
       "mobs": 11.3,
       "shown": 0.95,
@@ -129,9 +129,9 @@
       "step": 30.6
     },
     "p19_machair_east": {
-      "colour": 35.3,
-      "ground": 43.3,
-      "mobs": 12.4,
+      "colour": 35.2,
+      "ground": 43.4,
+      "mobs": 12.5,
       "shown": 0.99,
       "step": 30.9
     },

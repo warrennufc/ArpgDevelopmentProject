@@ -84,7 +84,7 @@ A dresser may also supply `water_shader()`.
 ## Known gaps (honest, PLACEHOLDER, issues #125 and #136)
 
 - **Shared systems** (World & Levels, issue #125): waypoint travel and saving, the pack spawner, zone loading and transitions. The markers are in place; the preview fills each pack with dark capsule stand-ins.
-- **Look** is still short of the concept packs' photoreal finish. The galley has no carved stem or rudder, the sail is a heightfield sheet rather than cloth, and props are modelled in code without painted textures.
+- **Look** is still short of the concept packs' photoreal finish. The galley, sail and camp are modelled in code without painted textures, and the galley's stem is banded but not carved.
 - **Machair** floor is kept short and quiet so fights read. It has daisies, silverweed and ragwort, but the plants are small and simple. Dark stand-in mobs merge with shadow until the real models arrive.
 - **Whale bones** on the strand bight are PROPOSED: Story has not confirmed them. They sit off the way and nothing depends on them.
 - **Basalt** columns share one mesh, so long runs still repeat (the stone is now the paler, lichened basalt used by all three Act 1 zones), and the sheer channel sides at the weir are rockier than the living-sea pack's sand banks.
