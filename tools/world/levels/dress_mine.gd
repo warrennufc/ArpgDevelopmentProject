@@ -222,6 +222,49 @@ func ember_left(x: float, y: float) -> float:
 	return smoothstep(LAST_EMBER.y, LAST_EMBER.x, float(b.field_at(b.floor_h, x, y)))
 
 
+func _build_flags(holder: Node) -> void:
+	## The hold's laid floor: worn flagstones, sunk and missing in patches.
+	var meshes := []
+	for k in range(8):  # the four stones again, palest, for where every foot falls
+		var st := _tool()
+		bk.rng.seed = 3650 + k % 4
+		var col := flag_color(k if k < 4 else 5)
+		bk.clint(st, Vector3([1.3, 0.9, 1.6, 1.1][k % 4], 0.2, 0.86), col, col)
+		meshes.append(b.call("_finish", st, _dry_rock(), "mesh_flag_%d" % k))
+	var xs := [[], [], [], [], [], [], [], []]
+	rng.seed = 3660
+	for e in b.z["flags"]:
+		var row := 0
+		var y: float = e[1] - e[3]
+		while y < e[1] + e[3]:
+			var x: float = e[0] - e[2] + rng.randf()
+			while x < e[0] + e[2]:
+				var k := rng.randi_range(0, 3)
+				var w: float = [1.3, 0.9, 1.6, 1.1][k]
+				if _off_walked(x + w * 0.5, y) < 1.8:
+					k += 4
+				var cx := x + w * 0.5
+				x += w + 0.04
+				var q := Vector2((cx - e[0]) / float(e[2]), (y - e[1]) / float(e[3])).length()
+				var worn: float = b.noise.get_noise_2d(cx * 2.0, y * 2.0 + 90.0)
+				var s: float = b.lerp_field(b.sd_walk, cx, y)
+				if q > 1.0 + worn or worn < -0.16 or s > -0.5 or not _roofed(cx, y):
+					continue
+				var t: Transform3D = b.call(
+					"_ground_xf",
+					cx,
+					y,
+					1.0,
+					rng.randf_range(-0.03, 0.03),
+					rng.randf_range(0.12, 0.17)
+				)
+				xs[k].append(t)
+			row += 1
+			y += 0.9
+	for k in range(8):
+		b.call("_scatter", holder, "Flags%d" % k, meshes[k], xs[k], false)
+
+
 func _tune_water() -> void:
 	## The sump is deep and still, but not a hole in the picture: a cold green
 	## body, a wide sheen from the crack above, and the lamps drawn long across it.
