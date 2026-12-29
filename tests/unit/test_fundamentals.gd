@@ -339,6 +339,35 @@ func test_moving_hero_avoids_blows_and_attacks_less() -> void:
 
 
 ## A good player clears the chasers first, so the simulated one must too.
+## Life on hit heals once per attack that hits, however many enemies it hits (#335).
+func test_life_on_hit_heals_once_per_attack() -> void:
+	var rng := RandomNumberGenerator.new()
+	var healed: Array[float] = []
+	for targets: int in [1, 5]:
+		var hero := Sim.build_hero(t, "warrior", 30)
+		hero["on_hit"] = 10.0
+		hero["life"] = 100.0
+		var mobs: Array[Dictionary] = []
+		for i in 5:
+			mobs.append(Sim.make_mob(t, 30, "boss", "boss", rng))
+		Sim._hero_attack(hero, mobs, targets, rng)
+		healed.append(hero["life"] - 100.0)
+	assert_almost_eq(healed[0], 10.0, 0.001, "one enemy hit")
+	assert_almost_eq(healed[1], 10.0, 0.001, "five enemies hit heal once, not five times")
+	var idle := Sim.build_hero(t, "warrior", 30)
+	idle["on_hit"] = 10.0
+	idle["life"] = 100.0
+	var nobody: Array[Dictionary] = []
+	Sim._hero_attack(idle, nobody, 5, rng)
+	assert_almost_eq(idle["life"], 100.0, 0.001, "an attack that hits nothing heals nothing")
+	var full := Sim.build_hero(t, "warrior", 30)
+	full["on_hit"] = 10.0
+	var one: Array[Dictionary] = [Sim.make_mob(t, 30, "boss", "boss", rng)]
+	Sim._hero_attack(full, one, 1, rng)
+	assert_almost_eq(full["life"], full["max_life"], 0.001, "never above full life")
+	assert_true(Sim.expected(t, "life_on_hit_pct", 60) < 0.25, "the average hero has little of it")
+
+
 func test_hard_pack_puts_bruisers_last() -> void:
 	for act in ACTS:
 		var pack: Dictionary = t["hard_pack"]["acts"][act]

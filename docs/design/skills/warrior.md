@@ -135,7 +135,7 @@ A boss is never knocked back or moved, and each Stagger adds 100 points to its b
 
 - **Role:** the one moment the Warrior can stand in something deadly on purpose.
 - **Does:** for 6 s life cannot fall below 1, whatever the source. Each blocked hit bursts for 100% SP in 3 m, at most once every 0.5 s and six times in all. Bursts not used by the end go off together at half value. When it ends, life below 20% is set to 20%. It adds no Block chance, so Hold the Line is the partner, and Bash or Shield Rush each add one sure block.
-- **Numbers:** windup 0.10 s (6 / 12), recovery 0.30 s, cooldown 90 s. 600% SP with six blocks, 300% with none. A pack gives six; a lone boss gives two or three, so 400 to 450%. Budget: (100 × 0.40 ÷ 0.60 + 500 + 1050) × 0.55 × (1 − 0.35) = 578; rider heal.
+- **Numbers:** windup 0.10 s (6 / 12), recovery 0.30 s, cooldown 90 s. 500% SP with six blocks, 250% with none. A pack gives six; a lone boss gives two or three, so 333 to 375%. Budget: (100 × 0.40 ÷ 0.60 + 500 + 1050) × 0.55 × (1 − 0.35) = 578; rider heal. It is paid 14% under that budget on purpose (PROPOSED, 29 Dec 2026): at 600% its blow on a full pack let a Gatekeeper win 18% of act 4's harder packs without moving, against a limit of 10%.
 - **Scaling:** Strength damage and Armor through Weight of the Targe. Stamina raises the 20% floor in real life.
 - **Defences:** Armoured takes 32% per burst. Bursts are heavy areas, so Nimble cannot dodge them. Veiled: repeated bursts hold the barrier down. Hero: sits after every other defence.
 - **Crit, speed, DoT:** each burst rolls crit; speed shortens the cast only; damage over time cannot kill during it.
@@ -277,7 +277,7 @@ Values are for ranks 1 / 2 / 3. "Cross" marks a passive that strengthens another
 | --- | --- | --- | --- | --- |
 | `shoulder_first` **cross: Ravager, Warcry** | Bulwark | 1 | 6 / 10 / 14% less damage taken for 3 s after Leap or any charge lands | Three points protect a Sparth hero on arrival. The price is using Leap to go in, not saving it to get out |
 | `answering_edge` | Bulwark | 2 | +10 / 20 / 30% bonus damage for 3 s after a block | Says when to swing: Bash or Rush for the sure block, take the hit, then strike. Worth little to someone who avoids every hit |
-| `paid_in_iron` | Bulwark | 3 | A blocked hit heals 0.6 / 0.8 / 1.0% of life, three a second at most | Sustain in a crowd. At rank 3 about 1.6% a second in front of five enemies, 0.3% against one slow boss |
+| `paid_in_iron` | Bulwark | 3 | A blocked hit heals 0.3 / 0.4 / 0.5% of life, three a second at most | Sustain in a crowd. At rank 3 about 0.8% a second in front of five enemies, 0.15% against one slow boss. Halved on 29 Dec 2026 (PROPOSED): it pays most to a hero who stands in the middle of a pack, which is what harder packs must punish |
 | `rooted_oak` | Bulwark | 3 | With either weapon, taking or blocking a hit refreshes Momentum / and adds 1 stack / and adds 2 stacks, at most once a second. Damage over time does not count | Keeps Momentum through a 2 s guard or a long windup, and brings it back quickly for Blood Up. Useless to someone who is never hit |
 | `weight_of_the_targe` | Bulwark | 4 | Shield Rush, Bash, Hold the Line and The Last Gate deal 0.25 / 0.5 / 0.75% bonus damage per 1% your Armor removes from one reference hit of your level, 10 / 20 / 30% at most | Makes an Armor roll a damage roll for shield skills, and pulls gear away from crit and speed. Full at 40%, which an average hero has at level 60 (4.2 reference hits of Armor). The targe itself gives none (M, 26 Dec 2026) |
 | `blood_up` **cross: Bulwark, Warcry** | Ravager | 1 | When a hit brings Momentum to five, or lands while it is there, the next damaging skill you press within 3 s has +12 / 24 / 36% bonus damage, all its hits and its own Bleed included. Once every 8 s. Capstones do not use it | Asks which skill gets it: hold the big one for the fifth stack, or let a quick charge waste it. Works with either weapon |
@@ -364,7 +364,7 @@ Block-dependent rows assume two blocks per Hold the Line and six per Last Gate; 
 | shield_bash | bulwark | 1 | melee_shield | physical | medium | 6 | 0.22 | 0.40 | 172 | 258 | 0 | 0 | 0 | 1 | 1.0 | 0.35 |
 | hold_the_line | bulwark | 2 | shield | physical | heavy | 10 | 0.10 | 2.40 | 250 | 375 | 0 | 0 | 0 | 3 | 0.75 | 0.50 |
 | iron_oath | bulwark | 4 | stance_shield | none | none | 20 | 0.30 | 0.35 | 0 | 0 | 0 | 0 | 0 | 5 | 0.55 | 0 |
-| the_last_gate | bulwark | 5 | shield | physical | heavy | 90 | 0.10 | 0.30 | 600 | 600 | 0 | 0 | 0 | 5 | 0.55 | 0.35 |
+| the_last_gate | bulwark | 5 | shield | physical | heavy | 90 | 0.10 | 0.30 | 500 | 500 | 0 | 0 | 0 | 5 | 0.55 | 0.35 |
 | cleave | ravager | 1 | melee_twohand | physical | heavy | 6 | 0.40 | 0.55 | 145 | 218 | 0 | 0 | 0 | 4 | 0.75 | 0.15 |
 | headlong | ravager | 1 | melee_twohand | physical | heavy | 7 | 0.266 | 0.45 | 55 | 83 | 40 | 60 | 4 | 4 | 0.75 | 0.50 |
 | reapers_spin | ravager | 2 | melee_twohand | physical | heavy | 12 | 0.30 | 3.30 | 300 | 450 | 0 | 0 | 0 | 5 | 0.55 | 0.15 |
@@ -381,7 +381,7 @@ Block-dependent rows assume two blocks per Hold the Line and six per Last Gate; 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | shoulder_first | bulwark | 1 | passive | dr | 6 | 14 | 3 s after Leap or a charge lands | 0.40 | 0.50 |
 | answering_edge | bulwark | 2 | passive | inc_damage | 10 | 30 | 3 s after a block | 0.60 | 0.90 |
-| paid_in_iron | bulwark | 3 | passive | heal | 0.6 | 1.0 | per blocked hit, 3 a second at most | 0.27 | 1 |
+| paid_in_iron | bulwark | 3 | passive | heal | 0.3 | 0.5 | per blocked hit, 3 a second at most | 0.27 | 1 |
 | rooted_oak | bulwark | 3 | passive | utility | 1 | 3 | a hit taken or blocked refreshes Momentum, then adds stacks, once a second at most; either weapon | 0.80 | 1 |
 | weight_of_the_targe | bulwark | 4 | passive | inc_skill:shield_rush | 10 | 30 | at 40% Armor reduction | 1 | 1 |
 | weight_of_the_targe | bulwark | 4 | passive | inc_skill:shield_bash | 10 | 30 | at 40% Armor reduction | 1 | 1 |

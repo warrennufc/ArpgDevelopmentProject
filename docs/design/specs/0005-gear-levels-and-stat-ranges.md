@@ -96,11 +96,17 @@ To keep drops useful:
 - **+1 / +2 to a tree's skills** (prefix, from ilvl 45 / 75) on class weapons, off-hands and rare amulets. This is the PoE-style chase mod that makes you choose between raw damage and your build.
 - Movement speed rolls only on boots: 10 / 15 / 20 / 25% at ilvl 1 / 16 / 35 / 55, total cap +50% (spec 0001, M's no-sprint rule).
 - With no potions and no mana, **life regen**, **life on hit** and **cooldown recovery** (capped at 40% total) are the sustain stats, and they are kept on fewer slots so they feel like choices.
+- **A crit chance tooltip shows the result (PROPOSED, Game Director's note on #336).** "+6% to Critical Strike Chance" could be read as 6% of 5%. So the line on an item the hero could wear ends with what he would have: "+6% to Critical Strike Chance (5% → 11%)". On a weapon the two numbers are that weapon's own chance; on an amulet or helm they are the hero's chance with the weapon in his hand.
 - **Crit chance on gear is points, never a percent (PROPOSED, #323).** "+7% to Critical Strike Chance" takes a hero from 5% to 12%. The old "increased" mod multiplied the weapon's 5%, so the best roll at level 60 added under 1% damage. The skean's own bonus is points too, about as strong as before (+2 to +4). One rule for gear and trees: every crit number you read is what you get.
 - **Crit pays when you commit to it.** One roll is a modest gain; chance and damage raise each other. Six top rolls, 3 chance and 3 damage, match the same six slots filled with attack speed and the main attribute, within 10% on average (table "What damage rolls on gear are worth" in [balance.md](../skills/balance.md)).
 - **Life regen is a share of life (PROPOSED, #324),** 0.12 to 0.15% of maximum life a second in tier 1 and 0.24 to 0.27% in tier 7. It adds to the 1% every hero has and doubles with it after 4 s unhit. It grows only a little from tier to tier, because a share already grows with the hero. The tooltip shows both: "Regenerate 0.25% of Life per second (3.9 Life)".
   - *Worked example, level 60, 1,548 life:* the free 1% heals 15.5 a second. Six rolls of 0.25% add 23.2, so 38.7 a second in a fight and 77.4 after 4 s unhit. Coming back from a quarter of his life takes 15 s instead of 38 s.
-- **Life on hit is still a flat number,** and far too strong: #335.
+- **Life on hit is a share of life, once per attack (PROPOSED, #335).** "Heal 0.15% of Life when an attack hits": 0.12 to 0.14% of maximum life in its first tier (item level 8) and 0.21 to 0.23% in its last (item level 65). Weapons, gloves and rings can roll it, so four places, five with two skeans.
+  - **One attack, one heal.** A basic attack or a skill heals once when it hits at least one enemy, however many enemies it hits and however many times: a sweep through five enemies heals once, and so does all of Reaper's Spin with its six hits. Damage over time, traps going off, bursts (Shatter, Overload) and a blocked or dodged attack heal nothing. It is the same rule as the 0.25 s a basic attack takes off cooldowns (doc 02).
+  - The old roll was a flat "Gain # Life per enemy hit". One roll healed 1.1 to 5.5% of life a second, five to twenty times a regen roll, and a full set healed about as much as a usual pack deals.
+  - *Worked example, level 60, 1,548 life, Sparth at 1.45 swings a second:* one roll of 0.19% heals 2.9 a swing, 4.3 a second. All four places heal 17 a second, a little more than the free 1% (15.5), and only while he is hitting something. The usual act 4 pack deals about 250 a second to him.
+  - *What a full set is worth:* a hero who stands in his act's usual pack lasts 5 to 11% longer with the best roll on all four places, at levels 8, 23, 38 and 53, and 13 to 29% longer if he avoids half the blows (table in [doc 04](../fundamentals/04-balance-targets.md#the-gear-we-assume)). Fast weapons get more from it than slow ones: skeans swing 2.5 times a second against the bow's 1.5.
+  - The tooltip shows both: "Heal 0.19% of Life when an attack hits (2.9 Life)".
 - Resistances roll from ilvl 8 so players have some by Act 2 (#22). Chaos resistance from ilvl 25.
 
 ### Uniques
@@ -290,7 +296,7 @@ Ranges shown for the first tier the mod can roll, tier 4 (ilvl 25, about Act 2),
 | #% increased Cast Speed | suffix | T1 (ilvl 1): 5-8 | 12-14 | 21-23 | T8 (ilvl 65): 26-28 | Staff +1 tier. |
 | #% increased Movement Speed | suffix | T1 (ilvl 1): 10 | - | 25 | T7 (ilvl 55): 25 | Boots only. 10 / 15 / 20 / 25%. Total cap +50% (spec 0001). |
 | Regenerate #% of Life per second | suffix | T1 (ilvl 1): 0.12-0.15 | - | 0.24-0.27 | T9 (ilvl 75): 0.28-0.32 | Main healing source: no potions (M). Adds to the 1% every hero has; the tooltip also shows it in Life. |
-| Gain # Life per enemy hit | suffix | T2 (ilvl 8): 1-2 | 4 | 8-10 | T9 (ilvl 75): 14-18 | Once per hit target; keeps melee in the fight. |
+| Heal #% of Life when an attack hits | suffix | T2 (ilvl 8): 0.12-0.14 | 0.15-0.17 | - | T8 (ilvl 65): 0.21-0.23 | Once per attack that hits anything, however many enemies or times it hits. The tooltip also shows it in Life. |
 | #% increased Damage over Time | suffix | T2 (ilvl 8): 8-12 | 16-18 | 30-35 | T9 (ilvl 75): 50-54 | Bleed, Ignite, Wither, traps. |
 | #% faster Cooldown Recovery | suffix | T3 (ilvl 16): 4-6 | 7 | 13-14 | T8 (ilvl 65): 16-18 | No mana: cooldowns are the limit, so this is kept small. Total cap 40%. |
 | +#% Chance to Block | suffix | T2 (ilvl 8): 2-3 | 5 | 8 | T8 (ilvl 65): 9-10 | On top of the targe's base block. |

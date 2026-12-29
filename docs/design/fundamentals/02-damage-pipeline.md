@@ -24,7 +24,7 @@ Gameplay builds all twelve as one function. Design owns the numbers.
 | 9 | Damage taken | Defender | Shock and Wither are added together. Leap's 50% cut then multiplies. |
 | 10 | Mana Barrier | Hero | Soaks any type until empty. |
 | 11 | Life | Defender | The rest comes off life. At 0 or less, the target dies. |
-| 12 | On-hit effects | Both | Bleed, Ignite, Wither, Shock, life on hit, and 0.25 s off cooldowns for a basic attack. |
+| 12 | On-hit effects | Both | Bleed, Ignite, Wither and Shock for each enemy hit. Once per attack that hit anything: life on hit, and 0.25 s off cooldowns for a basic attack. |
 
 **Bonuses against multipliers.** Two +50% bonuses add up to x2.0. Two x1.5 multipliers make x2.25. Multipliers are therefore rare, and kept for skills.
 
@@ -114,7 +114,7 @@ She escapes after hit 3. Refill starts at 7.2 s and is full at 9.2 s (46.1 per s
 | --- | --- |
 | Hit with several types | One Dodge, one Block and one crit check for the whole hit. Step 8 runs per type. The barrier takes the sum. |
 | Armor on mixed hits | Only the Physical part counts for K. If half of the 38.4 hit is Physical, Armor cuts that half by 50.7%, not 35.3%. |
-| Sweep hits five mobs | Each mob gets its own damage roll, crit and effects. The cooldown cut happens once per attack. Life on hit pays per mob. |
+| Sweep hits five mobs | Each mob gets its own damage roll, crit and effects. The cooldown cut and life on hit happen once per attack (#335). |
 | Hit that applies Shock or Wither | It does not benefit from its own stack. The next hit does. |
 | Dodged hit | No effects, and the 4 s unhit wait keeps running. |
 | Blocked or fully absorbed hit | It still landed. Effects apply, and the wait restarts. A DoT on a blocked hit uses the smaller, blocked hit. |

@@ -184,7 +184,7 @@ class Heroes(unittest.TestCase):
     def test_a_better_hero_scores_higher(self):
         hero = sim.Hero("warrior")
         bare = hero.score(hero.totals())
-        for stat in ("armor", "stamina", "strength", "attack_speed_pct", "crit_damage", "fire_res", "life_regen_pct"):
+        for stat in ("armor", "stamina", "strength", "attack_speed_pct", "crit_damage", "fire_res", "life_regen_pct", "life_on_hit_pct"):
             self.assertGreater(hero.score(hero.totals(("chest", {stat: 20}))), bare, stat)
 
 
@@ -198,6 +198,29 @@ class LifeRegen(unittest.TestCase):
                 for avoided, most in ((0, 20), (50, 35)):
                     gains = sorted(seen[level][f"regen_set_{avoided}"] for _, seen in found)
                     self.assertTrue(5 <= gains[len(gains) // 2] <= most, f"{hero_class} {level} {avoided}: {gains}")
+
+
+class LifeOnHit(unittest.TestCase):
+    """#335: a share of life once per attack; worth picking, never enough to out-heal the pack."""
+
+    def test_a_full_set_is_worth_about_the_same_at_every_level(self):
+        for hero_class in sim.CLASSES:
+            found = [sim.play((hero_class, i, 53)) for i in range(12)]
+            for level in (8, 23, 38, 53):
+                for avoided, most in ((0, 25), (50, 35)):
+                    gains = sorted(seen[level][f"on_hit_set_{avoided}"] for _, seen in found)
+                    self.assertTrue(5 <= gains[len(gains) // 2] <= most, f"{hero_class} {level} {avoided}: {gains}")
+
+    def test_a_faster_weapon_heals_more_often(self):
+        self.assertAlmostEqual(sim.attacks_a_second("warrior", 0), 1 / 0.85)
+        self.assertAlmostEqual(sim.attacks_a_second("ranger", 100), 1.75 / 0.65, msg="attack speed stops at its cap")
+        hero = sim.Hero("warrior")
+        bare = hero.lasts(hero.totals())
+        self.assertGreater(hero.lasts(hero.totals(("gloves", {"life_on_hit_pct": 0.2}))), bare)
+
+    def test_the_old_flat_roll_is_gone(self):
+        self.assertNotIn("life_on_hit", sim.MODS)
+        self.assertLessEqual(sim.best_roll("life_on_hit_pct", 100), 0.25)
 
 
 class Files(unittest.TestCase):
