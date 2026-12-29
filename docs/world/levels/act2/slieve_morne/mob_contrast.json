@@ -1,26 +1,26 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "556e2f00266dcecb0b320bb6c8cc1084fd3613c751f519554cacb20b45bb55e2",
+  "built_sha256": "9ee86b2504411f40c584268fe650644205293b82509a18de0194ad66d5d6706e",
   "packs": {
     "p01_road_wolves": {
-      "colour": 31.3,
-      "ground": 46.3,
+      "colour": 31.2,
+      "ground": 46.2,
       "mobs": 18.4,
       "shown": 0.99,
-      "step": 27.9
+      "step": 27.8
     },
     "p02_turf_kerns": {
       "colour": 26.9,
       "ground": 41.3,
       "mobs": 18.4,
       "shown": 0.98,
-      "step": 22.9
+      "step": 23.0
     },
     "p03_turf_peist": {
-      "colour": 27.1,
+      "colour": 27.2,
       "ground": 42.1,
       "mobs": 19.2,
-      "shown": 0.98,
+      "shown": 0.99,
       "step": 22.9
     },
     "p04_slide_car_leader": {
@@ -31,24 +31,24 @@
       "step": 26.0
     },
     "p05_road_kerns": {
-      "colour": 29.9,
-      "ground": 43.5,
+      "colour": 29.7,
+      "ground": 43.3,
       "mobs": 18.2,
       "shown": 0.98,
-      "step": 25.3
+      "step": 25.0
     },
     "p06_booley_north": {
-      "colour": 43.2,
-      "ground": 55.4,
+      "colour": 43.3,
+      "ground": 55.5,
       "mobs": 18.8,
       "shown": 0.99,
-      "step": 36.6
+      "step": 36.7
     },
     "p07_green_east": {
-      "colour": 35.4,
+      "colour": 35.5,
       "ground": 50.2,
       "mobs": 18.3,
-      "shown": 0.98,
+      "shown": 0.99,
       "step": 31.9
     },
     "p08_erratic_goats": {
@@ -59,29 +59,29 @@
       "step": 33.1
     },
     "p09_erratic_wolves": {
-      "colour": 40.8,
-      "ground": 54.1,
+      "colour": 40.7,
+      "ground": 54.0,
       "mobs": 19.3,
       "shown": 0.99,
-      "step": 34.9
+      "step": 34.8
     },
     "p10_puca": {
-      "colour": 37.0,
-      "ground": 51.5,
+      "colour": 36.9,
+      "ground": 51.3,
       "mobs": 20.7,
       "shown": 1.0,
-      "step": 30.8
+      "step": 30.7
     },
     "p11_moraine_kerns": {
       "colour": 33.9,
       "ground": 48.7,
       "mobs": 18.3,
       "shown": 0.99,
-      "step": 30.4
+      "step": 30.3
     },
     "p12_moraine_neck": {
       "colour": 34.0,
-      "ground": 48.7,
+      "ground": 48.8,
       "mobs": 18.4,
       "shown": 0.99,
       "step": 30.4
@@ -95,17 +95,17 @@
     },
     "p14_grove_wolves": {
       "colour": 39.6,
-      "ground": 54.5,
+      "ground": 54.6,
       "mobs": 19.2,
       "shown": 1.0,
       "step": 35.3
     },
     "p15_grove_peist": {
-      "colour": 42.2,
-      "ground": 55.3,
+      "colour": 42.1,
+      "ground": 55.2,
       "mobs": 17.9,
       "shown": 1.0,
-      "step": 37.4
+      "step": 37.3
     },
     "p16_goat_path": {
       "colour": 44.8,
@@ -116,10 +116,10 @@
     },
     "p17_shoulder_kerns": {
       "colour": 31.6,
-      "ground": 51.2,
+      "ground": 51.1,
       "mobs": 20.3,
       "shown": 0.97,
-      "step": 30.9
+      "step": 30.8
     },
     "p18_cailleachs_daughter": {
       "colour": 33.4,
@@ -136,44 +136,44 @@
       "step": 31.2
     },
     "p20_hags_west": {
-      "colour": 43.1,
-      "ground": 62.3,
-      "mobs": 20.6,
+      "colour": 43.0,
+      "ground": 62.2,
+      "mobs": 20.7,
       "shown": 0.97,
-      "step": 41.7
+      "step": 41.5
     },
     "p21_hags_south": {
-      "colour": 42.3,
+      "colour": 42.4,
       "ground": 60.3,
       "mobs": 19.6,
       "shown": 0.98,
-      "step": 40.6
+      "step": 40.7
     },
     "p22_hags_peist": {
-      "colour": 41.8,
-      "ground": 62.2,
+      "colour": 41.6,
+      "ground": 62.0,
       "mobs": 21.9,
       "shown": 0.98,
-      "step": 40.2
+      "step": 40.1
     },
     "p23_hags_east": {
-      "colour": 42.0,
-      "ground": 61.3,
-      "mobs": 21.0,
+      "colour": 41.7,
+      "ground": 61.4,
+      "mobs": 21.5,
       "shown": 0.99,
-      "step": 40.2
+      "step": 39.9
     },
     "p24_beacon_knoll": {
-      "colour": 37.2,
-      "ground": 54.8,
+      "colour": 37.3,
+      "ground": 54.9,
       "mobs": 18.7,
       "shown": 0.99,
-      "step": 36.0
+      "step": 36.1
     },
     "p25_watch_hut": {
       "colour": 35.2,
       "ground": 55.1,
-      "mobs": 21.0,
+      "mobs": 21.1,
       "shown": 0.99,
       "step": 34.0
     },

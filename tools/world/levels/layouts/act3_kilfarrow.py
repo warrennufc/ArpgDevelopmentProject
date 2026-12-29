@@ -156,7 +156,8 @@ PROPS = [
     ("lantern_post", -14.6, 28.4, 0, 0, POST),
     # Waiting to be shod: it was a handcart here.
     ("pony", -9.4, 33.4, 100, 0, [[-0.8, 0, 0.8], [0, 0, 0.8], [0.8, 0, 0.8]]),
-    ("crates", 10.4, 34.6, 10, 0, ONE),
+    # Hard against the stall: a body's width of floor behind them shut a leaping hero in.
+    ("crates", 10.4, 35.8, 10, 0, ONE),
     ("casks", 13.8, 38.2, 0, 0, []),
     ("sacks", 5.0, 38.4, 30, 0, []),
     ("turf_rick", 18.8, 24.6, 80, 0, []),
@@ -193,9 +194,10 @@ PROPS = [
     ("sacks", -2.6, 45.2, 0, 0, [[0, 0, 0.5]]),
     ("cold_brazier", 5.4, 40.2, 0, 0, [[0, 0, 0.6]]),
     ("lantern_post", -5.2, 42.2, 0, 0, POST),
-    ("hound", 12.3, 31.7, 60, 0, [[0, 0, 0.5]]),
+    # On the straw, out of the gap between the people at the fire (it closed a pocket).
+    ("hound", 12.2, 29.2, 60, 0, [[0, 0, 0.5]]),
     # Fills a scrap of floor the fire and the stalls had closed in: no path led there.
-    ("handcart", 13.5, 34.9, 14, 0, [[-0.7, 0, 0.9], [0.7, 0, 0.9]]),
+    ("handcart", 13.5, 35.8, 14, 0, [[-0.7, 0, 0.9], [0.7, 0, 0.9]]),
 ]
 
 # Low yard walls, [x0, y0, x1, y1, height]: they part the yards from the street and
