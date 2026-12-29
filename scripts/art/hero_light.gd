@@ -3,9 +3,9 @@ extends Node
 ## Keeps the hero easy to find on any ground: a soft light that falls on him and
 ## never on the ground (issue #214).
 ##
-## Twice a second it compares him with the picture just around him. Where he
-## stands out as a dark figure already, it stays out. Where he and the ground are
-## close, it lights him clear of it, by as much as that takes.
+## Four times a second it compares him with the picture just around him. It works
+## out how light he would be with and without this light, and takes the side that
+## leaves him further from the ground: a dark figure or a lit one.
 ## All lightness here is CIE L*: 0 black, 100 white, even steps for the eye.
 ##
 ## The light itself is in hero_light.gdshaderinc, so it costs no scene light and
@@ -13,7 +13,7 @@ extends Node
 
 const PARAMETER := &"hero_light"
 ## Seconds between looks at the picture.
-const LOOK_EVERY := 0.5
+const LOOK_EVERY := 0.25
 ## Wait after a jump, in seconds and in drawn frames, so the picture read is of the
 ## new place, with him unlit.
 const AFTER_JUMP := 0.1
@@ -22,56 +22,81 @@ const FRAMES_AFTER_JUMP := 2
 const MIDDLE := Vector3.UP * 0.95
 const RING := Vector2(0.75, 1.3)
 const RING_POINTS := 32
-## Points read down the body: half its width, and how far from the middle.
-const BODY_SIDE := 0.12
-const BODY_REACH := 0.7
-const BODY_ROWS := 10
-## Which of the body's readings counts, from its darkest (0) to its lightest (1). His
-## outline is mostly hair, shorts and boots, so the pale shirt must not decide.
-const BODY_SHARE := 0.3
+## Where the body is read: along these bones, from one to the other, on both sides
+## of the bone. Fixed places on the screen miss a running hero and read the ground.
+const LIMBS := [
+	["Hips", "UpperChest"],
+	["LeftUpperLeg", "LeftUpperArm"],
+	["RightUpperLeg", "RightUpperArm"],
+	["LeftUpperLeg", "LeftLowerLeg"],
+	["RightUpperLeg", "RightLowerLeg"],
+	["LeftLowerLeg", "LeftFoot"],
+	["RightLowerLeg", "RightFoot"],
+	["LeftUpperArm", "LeftLowerArm"],
+	["RightUpperArm", "RightLowerArm"],
+]
+const LIMB_POINTS := 5
+const LIMB_SIDE := 0.033
+## Looks averaged, so that one odd pose or one bright stone changes nothing.
+const LOOKS := 4
 
-## The light comes on when the ground is not at least this much lighter than he is unlit ...
-@export var stands_out := 9.0
-## ... and goes out when it is this much lighter. The gap stops it flickering.
-@export var stands_out_again := 13.0
-## Lightness he should gain when he and the ground are equal ...
-@export var gain_when_equal := 10.5
-## ... and how much of it one unit of strength gives.
-@export var gain_per_strength := 5.0
-## How much more the unlit body changes than the lit one when the zone's light does.
-@export var drift_gain := 1.4
+## Lightness he should have over the ground when lit ...
+@export var above_ground := 20.0
+## ... and the luminance (linear, 0 to 1) one unit of strength adds to him at the
+## least, on average over the points read. Measured with the castaway rags: 0.021 to
+## 0.037 from zone to zone. Set too high, he is lit, judged darker than he is, put out
+## and lit again, for ever. Set low, he only keeps the side he is on a little longer.
+@export var lift_per_strength := 0.022
+## The other side has to be better by this much before the light goes on or out.
+@export var switch_margin := 4.0
+## Lit and this much lighter than the ground as drawn, he stays lit. How he would
+## look unlit is only an estimate, and a poor one where he is very dark.
+@export var clearly_lit := 8.0
 @export var weakest := 0.4
 @export var strongest := 3.4
 ## Strength while there is no picture to read (headless, Compatibility renderer).
 @export var blind_strength := 1.0
-## Strength gained or lost a second, so it never pops.
-@export var ease_rate := 2.0
+## Strength gained or lost a second: no pop, but quick through the strengths that
+## make him as light as the ground.
+@export var ease_rate := 4.0
 
 var strength := 0.0
+## Keeps the strength he has. For poses the skeleton does not tell: falls and staggers
+## are laid over it, so the points would miss him and read the ground.
+var held := false
 
 var _materials: Array[ShaderMaterial] = []
+var _body: Node3D
+var _skeleton: Skeleton3D
 var _wanted := 0.0
 var _until_look := 0.0
-## Lightness of the body without this light: read while it is out, followed from
-## the change in the lit body while it is on.
-var _unlit := 0.0
-## The last reading of the body, and the strength it was lit with.
-var _body := 0.0
-var _body_strength := -1.0
+## The last looks, newest last: the lightness of the ground, and the luminance of
+## the body with this light's share taken off.
+var _grounds: Array[float] = []
+var _unlits: Array[float] = []
 ## The next answer is taken at once instead of eased in.
 var _jumped := true
-## The last look asked for a switch on or off. The next one has to agree, or a
-## leap or a passing mob would do it.
-var _switch_asked := false
+## Where to look in the frame that is being drawn, and what he is lit with in it. Read
+## one frame later, when it is the last one drawn.
+var _points := PackedVector2Array()
+var _points_lit_with := 0.0
+var _points_frame := 0
 ## Counts jumps, so an answer about the old place is not taken for the new one.
 var _jumps := 0
 var _jump_frame := 0
 var _patch := PicturePatch.new()
 
 
+func _init() -> void:
+	process_priority = 100  # after the body and the camera have moved
+
+
 ## Lights every painted surface under [param body].
 func setup(body: Node) -> void:
 	_materials.clear()
+	_body = body as Node3D
+	var skeletons := body.find_children("*", "Skeleton3D", true, false)
+	_skeleton = skeletons[0] if not skeletons.is_empty() else null
 	for node in body.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
 		for surface in mesh.get_surface_override_material_count():
@@ -85,21 +110,34 @@ func setup(body: Node) -> void:
 func snap() -> void:
 	_until_look = AFTER_JUMP
 	_jumped = true
-	_switch_asked = false
+	_points.clear()
+	_grounds.clear()
+	_unlits.clear()
 	_jumps += 1
 	_jump_frame = Engine.get_frames_drawn()
-	_body_strength = -1.0
 	_wanted = 0.0 if PicturePatch.can_read() else blind_strength
 	_shine(_wanted)
 
 
 func _process(delta: float) -> void:
-	_until_look -= delta
-	if _until_look <= 0.0 and Engine.get_frames_drawn() >= _jump_frame + FRAMES_AFTER_JUMP:
-		_until_look = LOOK_EVERY
-		_patch.read(get_viewport(), points_on_screen(), _on_seen.bind(strength, _jumps))
+	var drawn := Engine.get_frames_drawn()
+	if not _points.is_empty() and drawn > _points_frame:
+		_patch.read(get_viewport(), _points, _on_seen.bind(_points_lit_with, _jumps))
+		_points.clear()
 	if strength != _wanted:
 		_shine(move_toward(strength, _wanted, ease_rate * delta))
+	_until_look -= delta
+	if _until_look > 0.0 or drawn < _jump_frame + FRAMES_AFTER_JUMP or not _can_be_read():
+		return
+	_until_look = LOOK_EVERY
+	_points = points_on_screen()
+	_points_lit_with = strength
+	_points_frame = drawn
+
+
+## Not in the middle of a Blink, nor in a pose the skeleton does not tell.
+func _can_be_read() -> bool:
+	return not held and (_body == null or _body.is_visible_in_tree())
 
 
 ## [param seen]: lightness at [method points_on_screen], the ring first; empty when
@@ -111,27 +149,23 @@ func _on_seen(seen: PackedFloat32Array, lit_with: float, jumps: int) -> void:
 	if seen.is_empty():
 		_wanted = blind_strength
 		return
-	var ground := at_share(seen.slice(0, RING_POINTS), 0.5)
-	_follow_body(at_share(seen.slice(RING_POINTS), BODY_SHARE), lit_with)
-	var next := strength_for(ground, _unlit, _wanted > 0.0)
-	var switches := (next > 0.0) != (_wanted > 0.0)
-	if switches and not _jumped and not _switch_asked:
-		_switch_asked = true
-		return
-	_switch_asked = false
-	_wanted = next
+	_grounds.append(at_share(seen.slice(0, RING_POINTS), 0.5))
+	var body := 0.0
+	for lightness in seen.slice(RING_POINTS):
+		body += PicturePatch.luminance(lightness)
+	body /= seen.size() - RING_POINTS
+	_unlits.append(body - lift_per_strength * lit_with)
+	if _grounds.size() > LOOKS:
+		_grounds.pop_front()
+		_unlits.pop_front()
+	_wanted = strength_for(_average(_grounds), _average(_unlits), lit_with, _wanted > 0.0)
 	if _jumped:
 		_jumped = false
 		_shine(_wanted)
 
 
-func _follow_body(body: float, lit_with: float) -> void:
-	if lit_with == 0.0:
-		_unlit = body
-	elif lit_with == _body_strength:
-		_unlit = clampf(_unlit + (body - _body) * drift_gain, 0.0, 100.0)
-	_body = body
-	_body_strength = lit_with
+static func _average(of: Array[float]) -> float:
+	return of.reduce(func(sum: float, one: float) -> float: return sum + one) / of.size()
 
 
 func _shine(to: float) -> void:
@@ -140,22 +174,30 @@ func _shine(to: float) -> void:
 		material.set_shader_parameter(PARAMETER, to)
 
 
-## How strong the light should be for a body of lightness [param unlit] on this
-## [param ground]. [param lit] is whether it is on now.
-func strength_for(ground: float, unlit: float, lit: bool) -> float:
-	var lighter := ground - unlit
-	if lighter >= (stands_out_again if lit else stands_out):
-		return 0.0
-	return clampf((lighter + gain_when_equal) / gain_per_strength, weakest, strongest)
+## How strong the light should be on this [param ground] (lightness) for a body of
+## luminance [param unlit] without it. [param lit_with] is the strength he is drawn
+## with now, [param lit] whether the light is on or coming on.
+func strength_for(ground: float, unlit: float, lit_with: float, lit: bool) -> float:
+	var dark := maxf(unlit, 0.0)
+	var enough := (PicturePatch.luminance(ground + above_ground) - dark) / lift_per_strength
+	var wanted := clampf(enough, weakest, strongest)
+	var as_dark := ground - PicturePatch.lightness_of(dark)
+	var as_lit := PicturePatch.lightness_of(dark + lift_per_strength * wanted) - ground
+	if as_dark - as_lit <= (switch_margin if lit else -switch_margin):
+		return wanted
+	var drawn := PicturePatch.lightness_of(maxf(unlit + lift_per_strength * lit_with, 0.0))
+	if lit and lit_with > 0.0 and drawn - ground >= clearly_lit:
+		return wanted
+	return 0.0
 
 
 ## The places compared, in viewport pixels: a ring just outside the hero's
-## outline, then two lines down his body.
+## outline, then his body and limbs. Nothing while there is no body to read.
 func points_on_screen() -> PackedVector2Array:
 	var points := PackedVector2Array()
 	var hero := get_parent() as Node3D
 	var camera := get_viewport().get_camera_3d()
-	if hero == null or camera == null:
+	if hero == null or camera == null or _skeleton == null:
 		return points
 	var middle := hero.global_position + MIDDLE
 	# as drawn: with physics interpolation the node itself can be a step ahead
@@ -164,11 +206,20 @@ func points_on_screen() -> PackedVector2Array:
 		var angle := TAU * i / RING_POINTS
 		var out := view.x * RING.x * cos(angle) + view.y * RING.y * sin(angle)
 		points.append(camera.unproject_position(middle + out))
-	for i in BODY_ROWS:
-		var up := Vector3.UP * lerpf(-BODY_REACH, BODY_REACH, float(i) / (BODY_ROWS - 1))
-		for side: float in [-BODY_SIDE, BODY_SIDE]:
-			points.append(camera.unproject_position(middle + up + view.x * side))
+	for limb: Array in LIMBS:
+		var from := _bone(limb[0])
+		var to := _bone(limb[1])
+		var aside := (to - from).cross(view.z).normalized() * LIMB_SIDE
+		for i in LIMB_POINTS:
+			var at := from.lerp(to, (i + 0.5) / LIMB_POINTS)
+			points.append(camera.unproject_position(at - aside))
+			points.append(camera.unproject_position(at + aside))
 	return points
+
+
+func _bone(bone: String) -> Vector3:
+	var pose := _skeleton.get_bone_global_pose(_skeleton.find_bone(bone))
+	return _skeleton.global_transform * pose.origin
 
 
 ## The reading that [param share] of the others are darker than; 0.5 is the median.

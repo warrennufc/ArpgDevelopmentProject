@@ -7,27 +7,55 @@ The hero carries a soft light that falls **on him only**. The ground, the mobs a
 - **Key:** a neutral light from the upper left of the picture, with a shadow side so the body keeps its form. Pale cloth and skin stop short of white.
 - **Edge:** the cold rim of the [art direction](art-direction.md), strongest on the upper outline.
 
+### He keeps his own colours
+
+M chose a soldier with dark, greying hair and natural skin, and that has to survive the light. At first it drew one pale line round everything and lifted dark hair as far as skin, so in warm towns he looked like a white statue. Now:
+
+- the edge is weaker and takes 80% of the colour of what it falls on (`hero_edge_tint`),
+- the key gives colour back (`hero_color`), most of all to skin, which is painted greyer than it should look when lit,
+- dark surfaces take less of the key (`hero_depth`): shorts stay darker than the shirt,
+- hair takes less than a quarter of the skin's key (`hero_key` in `PainterlyLook.HAIR_PARAMS`). From the game camera the crown faces this light square on,
+- the scalp takes as little as the hair (`scalp_share`). It is part of the rags' surface and shows between the locks from the game camera, so with the full light his hair looked white there and dark close up. The shader knows it by its bone: the scalp hangs on the head, the collar does not. A distance from the head is not enough, because the collar comes as close as the scalp in dodges, hits and falls. A new outfit with its own scalp needs its material name in `SCALP_PREFIX`.
+
+**Limit:** at the game camera, with the light on, his hair is darker than his skin. Judge new hair, skin or armour lit as well as unlit.
+
 ## When it shines
 
 One brightness cannot work everywhere. On pale grass, sand or shell he already stands out as a dark figure, and lighting him would hide him again. On dark and middling ground he has to be the lighter shape. Both occur inside most zones, and how light he is himself differs from zone to zone, so neither a setting per zone nor the ground's lightness alone was enough (both were tried and measured).
 
-So `HeroLight` (`scripts/art/hero_light.gd`) compares the two in the picture, twice a second: a ring just outside his outline, and two lines down his body. Lightness is CIE L* (0 to 100, even steps for the eye).
+So `HeroLight` (`scripts/art/hero_light.gd`) compares the two in the picture, four times a second: a ring just outside his outline, and points along his bones. It works out how light he would be with the light and without it, and picks **the side that leaves him further from the ground**. Lightness is CIE L* (0 to 100, even steps for the eye).
 
-| The ground, against him unlit | Light |
+| The ground, for a hero of 24 to 38 unlit | Light |
 | --- | --- |
-| lighter by 9 or more | out |
-| about equal | (difference + 10.5) / 5, at most 3.4 |
-| much darker | the same sum, at least 0.4 |
+| lighter than him by about 5 or more (9 when he is lit already) | out: he is a dark figure |
+| anything darker | as much as puts him 20 above the ground, from 0.4 to 3.4 |
 
-- "Him" is the darker part of the body (the reading 30% up from the darkest), because his outline is mostly hair, shorts and boots. With the pale shirt in the balance the choice was wrong more often.
-- Once lit, it goes out only when the ground is 13 lighter, and only when two looks in a row agree. That stops flicker on patchy ground.
-- It changes by at most 2 a second. After a respawn or a teleport it is set at once.
-- While it is on, the unlit body cannot be read, so it is followed from how the lit body changes.
+- "The ground" is the middle reading of the ring, "him" the mean of 90 points, both averaged over the last four looks. One odd look or one dark patch does not switch it. Pale and dark stretches of a second or more each still can.
+- **The points follow the skeleton, and wait for their own frame.** Two fixed lines down the middle of the picture were tried first. In a run 4 in 10 of their points missed him and read the ground, so on sand he looked as light as the sand and was lit for no reason. A death or a stagger is laid over the skeleton where the points can't see it, so the light keeps its strength until he is up (`held`). In the middle of a Blink there is nothing to read.
+- **While it is on, his unlit self is worked out, not remembered:** the mean *luminance* of the points, less 0.022 for each unit of strength (`lift_per_strength`). Light adds up in luminance, not in lightness, so one number does for all strengths, and a wrong answer is gone a second later. Following his changes from the moment it came on drifted, and could leave him lit for good.
+- **That number is low on purpose.** A unit really adds 0.021 to 0.037, depending on the zone. Set too high, the light talks itself out: he is lit, judged darker than he is, put out, and lit again. Set low, he only keeps the side he is on a little longer.
+- The other side has to be better by 4 before it switches. And if he is plainly lit (8 above the ground as drawn), he stays lit: in the dark his unlit self is too rough an estimate to act on.
+- It gains and loses at most 4 a second, so he passes quickly through the strengths that make him as light as the ground. After a respawn or a teleport the first answer is taken at once.
+
+Seven runs of 8 seconds along the way (29 December): how far he is from the ground right round him, in lightness, measured on his whole outline four times a second. In brackets, the share of the time he is within 5 of it, which is hard to see.
+
+| Run | Before #214's second pass (main) | Now |
+| --- | --- | --- |
+| Drowned Strand, 60 m | 10.5 (39%) | 22.7 (0%) |
+| Barrowdeep, 250 m | 19.9 (0%) | 19.9 (0%) |
+| Slieve Morne, 150 m | 5.7 (52%) | 19.4 (0%) |
+| Doirewood, 200 m | 21.7 (0%) | 14.6 (0%) |
+| Kilfarrow, 40 m | 13.3 (3%) | 12.8 (6%) |
+| Hospice, 60 m | 4.2 (74%) | 7.3 (48%) |
+| Rathsolas, 250 m | 7.7 (33%) | 10.2 (10%) |
+
+The Hospice stays hard: its ground is close to him lit and unlit for long stretches, so no choice of side gets him clear. That needs the zone's own light.
+
 - `PicturePatch` copies one small square of the last frame and gets it back a frame or two later, so the game never waits for the graphics card.
 - With no picture to read (Compatibility renderer, no window, an HDR 2D picture) it stays at 1.0.
 
 ## Rules for others
 
 - **Zones:** nothing to set. Avoid busy patterns at his size; the light cannot fix those.
-- **Gear:** put new pieces through `PainterlyLook.apply()` and call `HeroLight.setup()` again after his meshes change, or the piece stays unlit.
+- **Gear:** put new pieces through `PainterlyLook.apply()` and call `HeroLight.setup()` again after his meshes change, or the piece stays unlit. `lift_per_strength` was measured with the castaway rags (PLACEHOLDER, #214): much darker or paler armour needs it measured again, or the light may go on and off.
 - **Mobs:** leave it off. The hero is the only one who carries it.
