@@ -93,6 +93,8 @@ func _at(p: Vector2, h: float) -> Vector3:
 
 
 func _timbers(p: Vector2, r: float, count: int) -> void:
+	if d.has_method("deal"):
+		d.call("deal", 40, p.x, p.y, rng)
 	var st: SurfaceTool = d.call("st_at", "stone", p)
 	var glow: SurfaceTool = d.call("st_at", "fire", p)
 	for k in range(count):
@@ -120,6 +122,8 @@ func _layout_fire(l: Dictionary) -> void:
 	var p := Vector2(l["pos"][0], l["pos"][1])
 	var lamp := _lamp_named(why)
 	var id := why.replace(" ", "_").replace(",", "").replace("-", "_")
+	if d.has_method("deal"):
+		d.call("deal", 41, p.x, p.y, rng)
 	if why.begins_with("house fire"):
 		for k in range(5):
 			var a := TAU * k / 5.0 + 0.4
@@ -175,6 +179,8 @@ func _light_waypoint(lamp: OmniLight3D) -> void:
 func _street_fire(p: Vector2, r: float) -> void:
 	## Fallen rafters burning at the street's edge.
 	var id := "street_%d_%d" % [int(p.x), int(p.y)]
+	if d.has_method("deal"):
+		d.call("deal", 42, p.x, p.y, rng)
 	for k in range(2):
 		var off := Vector2(k - 0.5, 0.0).rotated(0.8 + p.x) * r * 0.55
 		var size := r * rng.randf_range(1.5, 1.9) * (1.2 if k == 1 else 0.85)
@@ -193,6 +199,8 @@ func _burning_house(h: Dictionary) -> void:
 	var hw: float = h["hw"]
 	var id := "house_%d_%d" % [int(p.x), int(p.y)]
 	var mid: Vector2 = p - f * float(h["d"]) * 0.5
+	if d.has_method("deal"):
+		d.call("deal", 43, p.x, p.y, rng)
 	for k in range(3):
 		var off := Vector2(rng.randf_range(-0.28, 0.28) * float(h["w"]), 0.0).rotated(f.angle())
 		var size := rng.randf_range(2.0, 3.0)
@@ -275,6 +283,8 @@ func _bake_flicker() -> void:
 	for lamp_name: String in _flicker:
 		var lamp := _lamps.get_node(lamp_name) as Light3D
 		var depth: float = _flicker[lamp_name]
+		if d.has_method("deal"):
+			d.call("deal_named", "flicker %s" % lamp_name, rng)
 		var tr := anim.add_track(Animation.TYPE_VALUE)
 		anim.track_set_path(tr, "%s:light_energy" % lamp_name)
 		anim.track_set_interpolation_type(tr, Animation.INTERPOLATION_CUBIC)

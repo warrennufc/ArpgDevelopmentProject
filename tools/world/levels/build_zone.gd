@@ -123,9 +123,40 @@ func _init() -> void:
 		quit(1)
 		return
 	err = ResourceSaver.save(packed, out_scene)
+	if err == OK:
+		_steady_ids(out_scene)
 	print("saved %s (%d) in %d ms" % [out_scene, err, Time.get_ticks_msec() - t0])
 	zroot.free()
 	quit(0 if err == OK else 1)
+
+
+## Godot gives every node a new random `unique_id` at each save, which rewrote hundreds of
+## lines of a zone that had not changed (#346). Each id is made from the node's own path
+## here, so the scene's diff shows only what was really edited. Nothing refers to these
+## ids: no scene inherits from a zone.
+func _steady_ids(scene_path: String) -> void:
+	var lines := FileAccess.get_file_as_string(scene_path).split("\n")
+	var find_node := RegEx.create_from_string('^\\[node name="([^"]*)"(?:.* parent="([^"]*)")?')
+	var find_id := RegEx.create_from_string(" unique_id=-?\\d+")
+	var taken := {}
+	for i in range(lines.size()):
+		var m := find_node.search(lines[i])
+		if m == null or find_id.search(lines[i]) == null:
+			continue
+		var id := steady_id(m.get_string(2).path_join(m.get_string(1)), taken)
+		lines[i] = find_id.sub(lines[i], " unique_id=%d" % id)
+	var f := FileAccess.open(scene_path, FileAccess.WRITE)
+	f.store_string("\n".join(lines))
+	f.close()
+
+
+## A positive 31-bit id from a node's path; a path whose id is taken gets the next free one.
+static func steady_id(node_path: String, taken: Dictionary) -> int:
+	var id := maxi(hash(node_path) & 0x7fffffff, 1)
+	while taken.has(id):
+		id = id % 0x7fffffff + 1
+	taken[id] = true
+	return id
 
 
 # --- layout maths ---------------------------------------------------------

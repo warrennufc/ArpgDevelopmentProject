@@ -55,6 +55,9 @@ func gp(dx: float, dy: float, h := 0.0) -> Vector3:
 
 
 func _begin(at: Vector2) -> void:
+	# Each landmark, tent, post and crystal rolls its own dice (see `deal`).
+	if d.has_method("deal"):
+		d.call("deal", 20, at.x, at.y, rng)
 	origin = at
 	g0 = d.call("ground", at.x, at.y)
 	st = SurfaceTool.new()

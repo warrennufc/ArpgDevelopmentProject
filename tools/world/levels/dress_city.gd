@@ -443,6 +443,7 @@ func _scatter_rubble() -> void:
 	while y < town.end.y - 1.0:
 		var x := town.position.x + 1.0
 		while x < town.end.x - 1.0:
+			deal(31, x, y)
 			var px := x + rng.randf_range(-0.7, 0.7)
 			var py := y + rng.randf_range(-0.7, 0.7)
 			x += step
@@ -536,6 +537,7 @@ func _scatter_street_debris() -> void:
 		Color(0.44, 0.37, 0.25, 0.0),
 	]
 	for k in range(500):
+		deal(30, k, 0.0)
 		var px := rng.randf_range(town.position.x, town.end.x)
 		var py := rng.randf_range(town.position.y, town.end.y)
 		var s: float = b.field_at(b.sd_walk, px, py)
@@ -627,6 +629,7 @@ func _build_foliage() -> void:
 	while y < b.by1 - 0.5:
 		var x: float = b.bx0 + 0.5
 		while x < b.bx1 - 0.5:
+			deal(32, x, y)
 			var px := x + rng.randf_range(-0.6, 0.6)
 			var py := y + rng.randf_range(-0.6, 0.6)
 			x += 0.95
