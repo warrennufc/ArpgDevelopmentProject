@@ -127,6 +127,25 @@ that filter, because the camera is always 40 m away, so
 made outside `HitAudio` and `SfxBank`. A take is now heard exactly as it is in its
 file, so it must start cleanly by itself: nothing hides a click at sample 0 any more.
 
+**One swing through a crowd is one sound, a little bigger.** A swing lands on every
+enemy in its arc on the same tick, and each of them starts the weapon's hit and its
+own cry. Four axe hits at once were 7 dB louder than one and went over full scale,
+and from the fifth on each took the voice of the first. So what a swing multiplies
+goes through `HitAudio.play_in_crowd()`: the first start of a key in a tick is at
+full level, each further one 4 dB softer (`crowd_step_db`, PROPOSED), and once the
+key's voices are all used in that tick the rest stay silent instead of cutting the
+first. Four enemies are then about 2 dB louder than one. It covers the hit and its
+crit ring (`on_hit_landed()`), a chaser's `hurt` and `death`, and a creature's `hurt`,
+`flinch` and `stagger` (`MobSounds._play_struck()`). Steps, tells and blows are never
+thinned this way. A new sound that answers the hero's swing should use it too.
+
+**Low life dulls the sound effects.** `LowLifeMuffle` (added by `PlayerVitals`) passes
+the hero's life to `AudioMix.apply_low_life_muffle()`: open down to 30% life, then a
+low-pass on the `SFX` bus that closes as life falls (about 10 kHz at 15%, 900 Hz at
+none), open again on healing, on standing up again and when the hero leaves the
+scene. Music and the interface are not dulled. The 30% and the depth are PLACEHOLDER
+until someone listens (#103).
+
 A swing's sound is pitched with its clip's speed (0.85 to 1.3), so attack speed
 keeps its peak ahead of the hit.
 

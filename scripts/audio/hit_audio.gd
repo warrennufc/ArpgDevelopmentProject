@@ -11,6 +11,12 @@ extends Node3D
 ## key has a small pool of 3D players capped at voice_limit(); when
 ## the pool is full the voice that started longest ago is reused, so a crowd
 ## never piles up and the newest impact is never the one cut.
+##
+## One swing through a crowd lands on every enemy in the same tick. Four axe hits
+## at once measured 7 dB louder than one and peaked over full scale, so sounds a
+## swing multiplies go through play_in_crowd(): each further start of a key in a
+## tick is softer, and none of them takes the voice of one that started in that
+## same tick.
 
 ## Gameplay's AttackData.weight enum order (LIGHT, MEDIUM, HEAVY).
 const WEIGHTS: Array[StringName] = [&"light", &"medium", &"heavy"]
@@ -42,11 +48,20 @@ const CUT_FADE := 0.05
 ## carries a hit with 0 ms hit-stop, so it stays fully open.
 @export var attenuation_cutoff_hz: float = 20500.0
 
+## In play_in_crowd(), each further start of one key in the same tick is this
+## much softer than the one before it: four hits are then about 2 dB louder than
+## one. PROPOSED, to set by ear (#103).
+@export var crowd_step_db: float = 4.0
+
 ## Sound key to its players, kept in start order: the front started
 ## longest ago, the back most recently.
 var _pools: Dictionary = {}
 ## Voice to the tween that is fading it out.
 var _fades: Dictionary = {}
+## The tick the counts in _crowd belong to.
+var _crowd_tick := -1
+## Sound key to how often play_in_crowd() has started it in this tick.
+var _crowd: Dictionary = {}
 
 
 ## Weight name for an event weight given as Gameplay's int enum or as a
@@ -79,7 +94,7 @@ func on_hit_landed(event: Dictionary) -> int:
 	if sounds.get(impact) != null:
 		layers[0] = impact
 	for key in layers:
-		if play(key, at) != null:
+		if play_in_crowd(key, at) != null:
 			started += 1
 	return started
 
@@ -118,6 +133,26 @@ func play(
 	player.volume_db = volume_db
 	player.play()
 	return player
+
+
+## play() for a sound that one swing starts once for every enemy it lands on.
+## The first start in a tick is at full level, each further one crowd_step_db
+## softer. Null as well once the key has started voice_limit() times in this
+## tick: one more would cut the first, which is the loudest.
+func play_in_crowd(
+	key: StringName, at: Vector3, pitch: float = 1.0, volume_db: float = 0.0
+) -> AudioStreamPlayer3D:
+	if sounds.get(key) == null:
+		return null
+	var tick := Engine.get_physics_frames()
+	if tick != _crowd_tick:
+		_crowd_tick = tick
+		_crowd.clear()
+	var earlier: int = _crowd.get(key, 0)
+	if earlier >= voice_limit(key):
+		return null
+	_crowd[key] = earlier + 1
+	return play(key, at, pitch, volume_db - earlier * crowd_step_db)
 
 
 ## Fades a playing voice out and stops it. It is free for reuse at once.

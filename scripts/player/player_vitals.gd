@@ -32,7 +32,9 @@ var _ground_height := INF
 func _ready() -> void:
 	_player = get_parent() as Player
 	# The player's own @onready variables are not set yet.
-	(_player.get_node(^"Health") as Health).died.connect(_on_died)
+	var health := _player.get_node(^"Health") as Health
+	health.died.connect(_on_died)
+	add_child(LowLifeMuffle.new(health))
 
 
 func is_down() -> bool:

@@ -66,7 +66,7 @@ func _on_contact(move_name: StringName, at: Vector3) -> void:
 
 
 func _on_reacted(reaction: HitRules.Reaction, _from: Vector3) -> void:
-	_play(REACTIONS[reaction], _body())
+	_play_struck(REACTIONS[reaction], _body())
 
 
 func _body() -> Vector3:

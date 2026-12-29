@@ -38,6 +38,7 @@ static func muffle_cutoff_hz(
 
 
 ## Applies the low-life muffle to the SFX bus. Returns the cutoff used.
+## LowLifeMuffle calls this with the hero's life.
 static func apply_low_life_muffle(life_ratio: float) -> float:
 	var cutoff := muffle_cutoff_hz(life_ratio)
 	var bus := AudioServer.get_bus_index(SFX)
