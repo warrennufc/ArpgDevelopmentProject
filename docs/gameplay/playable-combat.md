@@ -20,6 +20,7 @@ The main scene is a combat sandbox. Every number here that comes from a proposal
 
 Rules worth knowing before changing anything:
 
+- **Move the hero with `GroundSlide.move(self)`**, not `move_and_slide()`, which now and then froze him at the corner of a prop he brushed past. `test_ground_slide.gd` puts him there.
 - **Order in a tick:** the player runs before the mobs (`process_physics_priority` -10), so a dodge pressed on the tick of a blow wins.
 - **Attack beats move** on the same tick: movement waits for `BasicAttack.may_move()`, asked after all input is read.
 - **Moving never makes him attack faster** (PROPOSED, spec 0002). A move ends the recovery for his feet, not for the next swing: that starts on the tick it would have without the move. `BasicAttack` keeps this one clock; ask `can_start()` before pressing for a held button. A dodge clears it, and skills will not ask it.
