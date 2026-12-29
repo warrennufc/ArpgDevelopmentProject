@@ -80,6 +80,37 @@ static func dim(col: Color, k: float) -> Color:
 	return Color(col.r * k, col.g * k, col.b * k, col.a)
 
 
+## One set stone with worn shoulders: a flat crown a little smaller than its foot.
+func _sett(t: Transform3D, size: Vector3, col: Color) -> void:
+	var foot := []
+	var crown := []
+	for q: Vector2 in [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+		var off := Vector3(q.x * size.x * 0.5, 0, q.y * size.z * 0.5)
+		off *= rng.randf_range(0.92, 1.02)
+		foot.append(t * (off + Vector3(0, -size.y * 0.5, 0)))
+		crown.append(t * (off * Vector3(0.82, 0, 0.74) + Vector3(0, size.y * 0.5, 0)))
+	KIT.quad(st, crown[0], crown[1], crown[2], crown[3], col, t.basis.y)
+	for k in range(4):
+		var n := (k + 1) % 4
+		var out: Vector3 = (foot[k] + foot[n]) * 0.5 - t.origin + t.basis.y * 0.1
+		KIT.quad(st, foot[k], foot[n], crown[n], crown[k], dim(col, 0.8), out)
+
+
+## A yard wall's coping: rough slabs set on edge, close as books and leaning on each
+## other, not lumps laid on top.
+func _cope_stone(at: Vector3, half: Vector3) -> void:
+	var x := -half.x * 0.72
+	while x < half.x * 0.85:
+		var thick := rng.randf_range(0.075, 0.13)
+		var size := Vector3(thick, half.y * rng.randf_range(1.5, 2.3), half.z * 2.05)
+		size.z *= rng.randf_range(0.86, 1.08)
+		var lean := Basis(Vector3.BACK, rng.randf_range(-0.05, 0.2))
+		lean = Basis(Vector3.UP, rng.randf_range(-0.09, 0.09)) * lean
+		var spot := at + Vector3(x + thick * 0.5, size.y * 0.32 - half.y * 0.5, 0)
+		_sett(Transform3D(lean, spot), size, vary(dim(DRESSED, 0.72), 0.26))
+		x += thick + 0.012
+
+
 func vary(col: Color, amount := 0.2) -> Color:
 	var k := rng.randf_range(1.0 - amount, 1.0 + amount)
 	return Color(col.r * k, col.g * k, col.b * k, col.a)

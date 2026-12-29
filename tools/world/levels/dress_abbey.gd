@@ -53,6 +53,10 @@ func _paved(x: float, y: float) -> float:
 	return maxf(out, 0.8 * smoothstep(11.6, 10.0, far + worn))
 
 
+func terrain_shader() -> Shader:
+	return load("res://assets/shaders/world/town_ground.gdshader") as Shader
+
+
 func terrain_color(builder: Object, x: int, y: int) -> Color:
 	## Weights: grass, mud, leaf litter, wetness (town_ground.gdshader).
 	_find_gate(builder)

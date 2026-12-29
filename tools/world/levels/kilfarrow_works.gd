@@ -196,6 +196,7 @@ func town_gate(holder: Node, id: String, pos: Array) -> void:
 	string_course(half, 4.7)
 	string_course(half, top)
 	parapet_round(half, top)
+	_watch_deck(half, top)
 	# The machicolation over the arch, on four corbels; the town's stone under it.
 	box(south, Vector3(0, top + 0.2, 0.5), Vector3(3.4, 2.0, 0.9), DARK_WALL)
 	for x in [-1.4, -0.47, 0.47, 1.4]:
@@ -219,6 +220,49 @@ func town_gate(holder: Node, id: String, pos: Array) -> void:
 	block(node, "ShapeEast", centre, size)
 	open_as_gate(node, half, top + 1.5)
 	_gate_cresset(holder, pos, half.y)
+
+
+## The watch's deck: big flags laid to fall outward, a hatch, and what the townsmen
+## would drop on whoever comes. Nothing stands above the parapet, where the cut starts.
+func _watch_deck(half: Vector2, top: float) -> void:
+	var inner := half - Vector2(0.62, 0.62)
+	var z := -inner.y
+	while z < inner.y - 0.2:
+		var deep := minf(rng.randf_range(0.7, 1.0), inner.y - z)
+		var x := -inner.x - rng.randf_range(0.0, 0.5)
+		while x < inner.x:
+			var x0 := maxf(x, -inner.x)
+			x += rng.randf_range(0.8, 1.5)
+			var x1 := minf(x, inner.x)
+			if x1 - x0 < 0.12:
+				continue
+			var t := Transform3D(
+				Basis(Vector3.BACK, rng.randf_range(-0.012, 0.012)),
+				Vector3((x0 + x1) * 0.5, top + 0.07, z + deep * 0.5)
+			)
+			var size := Vector3(x1 - x0 - 0.05, rng.randf_range(0.07, 0.11), deep - 0.05)
+			box(t, Vector3(), size, vary(dim(DRESSED, 0.62), 0.24))
+		z += deep
+	var hatch := Transform3D(Basis(Vector3.UP, 0.05), Vector3(1.9, top + 0.12, -1.5))
+	box(hatch, Vector3(0, 0.03, 0), Vector3(1.3, 0.14, 1.2), GREY_OAK * Color(0.7, 0.7, 0.7, 1))
+	for k in range(5):
+		box(hatch, Vector3(-0.46 + k * 0.23, 0.12, 0), Vector3(0.21, 0.06, 1.05), vary(OAK, 0.3))
+	for s: float in [-0.35, 0.35]:
+		box(hatch, Vector3(0, 0.16, s), Vector3(1.15, 0.03, 0.08), IRON)
+	for k in range(26):
+		var low := k < 17
+		var spread := 0.62 if low else 0.36
+		var at := Vector3(-2.7, top + (0.22 if low else 0.44), 1.75)
+		at += Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)) * spread
+		KIT.rock(st, at, Vector3(0.17, 0.14, 0.16), vary(dim(DRESSED, 0.8), 0.25), rng)
+	# Sheaves of darts leaning on the parapet, a pail of pitch, a bench.
+	for k in range(9):
+		var foot := Vector3(-0.6 + k * 0.09, top + 0.1, -2.35 + rng.randf_range(-0.08, 0.08))
+		KIT.beam(st, foot, foot + Vector3(rng.randf_range(-0.12, 0.12), 1.2, -0.42), 0.035, OAK)
+	KIT.prism(st, Transform3D(), Vector3(0.6, top + 0.1, 1.9), 0.2, 0.24, 0.42, 9, GREY_OAK, NIGHT)
+	box(Transform3D(), Vector3(-2.9, top + 0.42, -1.2), Vector3(0.36, 0.07, 1.7), GREY_OAK)
+	for s: float in [-0.65, 0.65]:
+		box(Transform3D(), Vector3(-2.9, top + 0.22, -1.2 + s), Vector3(0.3, 0.36, 0.1), OAK)
 
 
 ## The whole piece opens as one (section.gdshaderinc): a level cut sinks through it

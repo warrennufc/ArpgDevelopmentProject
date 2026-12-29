@@ -133,7 +133,15 @@ void fragment() {
 			float foot = smoothstep(0.1, 1.1, v_obj.y + (broad - 0.5) * 1.3);
 			skin = smoothstep(0.3, 0.38, broad + (grain - 0.5) * 0.2 + (foot - 1.0) * 0.4);
 			vec3 lime = base * (0.88 + 0.16 * grain) * (0.8 + 0.34 * broad);
-			lime *= 1.0 - 0.09 * joint;
+			// Brushed on by the armful, coat over coat: the strokes cross, thin coats let
+			// the bed joints ghost through, and old hairlines run down from the eaves.
+			float brush = noise(vec2(p.x * 2.2 + p.y * 1.4, p.y * 13.0)) * 0.5 + noise(vec2(p.x * 14.0 - p.y * 3.0, p.y * 2.6)) * 0.5;
+			float coats = smoothstep(0.4, 0.62, noise(p * vec2(0.8, 1.1) + 55.0));
+			lime *= (0.84 + 0.32 * brush) * mix(0.8, 1.04, coats);
+			lime = mix(lime, lime * vec3(0.8, 0.82, 0.8), smoothstep(0.5, 0.75, noise(p * vec2(1.6, 0.5) + 23.0)) * 0.7);
+			float hair = abs(noise(vec2(p.x * 1.15 + (grain - 0.5) * 0.22, p.y * 0.55 + 81.0)) - 0.5);
+			lime *= 1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.012, hair)) * step(0.55, noise(p * 0.7 + 90.0));
+			lime *= 1.0 - mix(0.26, 0.08, coats) * joint;
 			// The torn edge of the wash stands proud and casts a thin line.
 			float lip = smoothstep(0.22, 0.32, broad + (grain - 0.5) * 0.2 + (foot - 1.0) * 0.4) - skin;
 			wall *= 1.0 - 0.35 * clamp(lip, 0.0, 1.0);
@@ -142,7 +150,7 @@ void fragment() {
 		col = wall;
 		rough = mix(mix(0.74, 0.95, joint), 0.92, skin);
 		float bevel = 1.0 - smoothstep(0.02, 0.1, s.x);
-		slope += s.zw * bevel * mix(0.36, 0.1, skin);
+		slope += s.zw * bevel * mix(0.36, 0.17, skin);
 		slope += (vec2(hash(vec2(s.y, 1.0)), hash(vec2(s.y, 2.0))) - 0.5) * 0.22 * (1.0 - skin);
 		// Rain runs dark down every wall from the eaves.
 		float runs = noise(vec2(p.x * 2.9, p.y * 0.18)) * 0.6 + noise(vec2(p.x * 8.0, p.y * 0.4)) * 0.4;
@@ -168,23 +176,33 @@ void fragment() {
 		rough = 0.8;
 		slope += vec2(noise(p * 3.7) - 0.5, grain - 0.5) * 0.3;
 	} else if (thatch) {
-		float coat_y = p.y + (noise(vec2(p.x * 0.9, 3.0)) - 0.5) * 0.3 + (noise(vec2(p.x * 5.0, 9.0)) - 0.5) * 0.12;
-		float coat = fract(coat_y / 0.7);
-		float row = floor(coat_y / 0.7);
-		vec2 q = vec2(p.x + (noise(p * 1.7 + row) - 0.5) * 0.25, p.y);
-		float strands = noise(vec2(q.x * 34.0, q.y * 2.2 + row * 7.0)) * 0.6 + noise(vec2(q.x * 80.0, q.y * 4.0)) * 0.4;
-		float lap = smoothstep(0.3, 0.0, coat) * (0.3 + 0.7 * noise(vec2(p.x * 1.3, row)));
-		col = base * (0.52 + 0.95 * strands) * (0.8 + 0.4 * broad);
+		// One thick coat combed down the slope. Rain runs down it in dark streaks, moss
+		// sits where it never dries, and the coats beneath show only as broken lines.
+		// The strands are finer than a pixel from the game camera; what reads is the
+		// locks they lie in, a hand wide and an arm long.
+		vec2 q = vec2(p.x + (noise(p * vec2(1.1, 0.5)) - 0.5) * 0.12, p.y);
+		float strands = noise(vec2(q.x * 26.0, q.y * 3.4)) * 0.4 + noise(vec2(q.x * 58.0, q.y * 6.0)) * 0.6;
+		float locks = noise(vec2(q.x * 9.0, q.y * 1.7 + 17.0));
+		float coat_y = p.y + (noise(vec2(p.x * 0.55, 3.0)) - 0.5) * 0.5 + (locks - 0.5) * 0.24 + (strands - 0.5) * 0.12;
+		float row = floor(coat_y / 0.92);
+		float broken = smoothstep(0.3, 0.62, noise(vec2(p.x * 0.8, row * 3.7)));
+		float lap = smoothstep(0.3, 0.0, fract(coat_y / 0.92)) * broken;
+		col = base * vec3(1.02, 0.98, 0.9) * (0.4 + 0.66 * strands + 0.5 * locks) * (0.74 + 0.5 * broad);
 		col *= 1.0 - 0.2 * lap;
-		col *= 0.8 + 0.4 * noise(vec2(p.x * 3.1, p.y * 0.35));
-		col = mix(col, moss_color * (0.6 + 0.9 * strands), smoothstep(0.54, 0.72, noise(p * 0.55 + 14.0)) * 0.6);
-		col = mix(col, col * vec3(1.5, 1.42, 1.2), smoothstep(0.7, 0.78, noise(p * 0.7 + 60.0)) * 0.6);
-		// Old coats show through: brown patches, a green north side, dark runs of wet.
-		float worn = smoothstep(0.42, 0.7, noise(p * vec2(0.5, 0.9) + 31.0));
-		col = mix(col, col * vec3(0.5, 0.52, 0.56), worn * 0.75);
-		col *= 0.7 + 0.5 * noise(vec2(p.x * 1.9 + 5.0, p.y * 0.5));
-		rough = 0.92;
-		slope += vec2((strands - 0.5) * 0.8, -lap * 0.12);
+		float run = smoothstep(0.5, 0.8, noise(vec2(p.x * 1.7 + 4.0, p.y * 0.16)));
+		col *= 1.0 - 0.34 * run;
+		// Old straw goes grey and brown; moss thickens toward the eaves and in the shade.
+		float grey = smoothstep(0.35, 0.7, noise(p * vec2(0.9, 0.26) + 31.0) * 0.75 + locks * 0.25);
+		col = mix(col, vec3(dot(col, vec3(0.35, 0.45, 0.2))) * vec3(0.86, 0.84, 0.82), grey * 0.45);
+		float cushion = noise(p * vec2(1.5, 0.3) + 14.0) * 0.5 + noise(p * vec2(5.0, 0.9)) * 0.3 + noise(p * 9.0) * 0.2;
+		float moss = smoothstep(0.5, 0.78, cushion + (locks - 0.5) * 0.12);
+		col = mix(col, moss_color * vec3(1.25, 1.2, 1.0) * (0.6 + 0.6 * strands + 0.4 * locks), moss * 0.6);
+		// Newer straw drawn into old holes.
+		float patch_up = smoothstep(0.72, 0.82, noise(p * vec2(1.3, 0.24) + 60.0) + (locks - 0.5) * 0.1);
+		col = mix(col, col * vec3(1.45, 1.36, 1.16), patch_up * 0.32 * (1.0 - moss));
+		rough = 0.94;
+		slope += vec2((strands - 0.5) * 0.45 + (locks - 0.5) * 0.75, -lap * 0.16);
+		slope += (vec2(noise(p * 4.0), noise(p * 4.0 + 8.0)) - 0.5) * 0.5 * moss;
 	} else {
 		float fibre = noise(vec2(p.x * 3.0, p.y * 24.0)) * 0.5 + noise(vec2(p.x * 24.0, p.y * 3.0)) * 0.5;
 		col = base * (0.8 + 0.4 * fibre) * (0.88 + 0.24 * broad);
