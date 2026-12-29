@@ -8,11 +8,10 @@ extends RefCounted
 ## drainage wheels of Rio Tinto, Irish tower-house masonry. Original work.
 
 const LEGION := preload("res://tools/world/levels/mine_legion.gd")
+const STAIR := preload("res://tools/world/levels/mine_stair.gd")
 
 const STONE := Color(0.31, 0.305, 0.3)
 const STONE_DARK := Color(0.2, 0.2, 0.205)
-## Steps scuffed pale by the dead going up and down.
-const WORN_TREAD := Color(0.6, 0.55, 0.48)
 ## Crushed spar from the haul road, trodden into the bridge's boards.
 const SPAR_DUST := Color(0.86, 0.73, 0.575)
 const BLANKET := Color(0.23, 0.17, 0.13)
@@ -50,7 +49,7 @@ func build(holder: Node) -> void:
 	_great_crystals(holder)
 	_frames(holder)
 	_kneelers(holder)
-	_stair_treads(holder)
+	STAIR.new(d).build(holder)
 
 
 func landmark(holder: Node, lm: Dictionary) -> bool:
@@ -84,14 +83,15 @@ func landmark(holder: Node, lm: Dictionary) -> bool:
 			_marshals_seat(holder, id, x, y)
 		"sky_shaft":
 			_sky_stair_head(holder, id, x, y)
-		"oath_road":
-			pass  # the kneelers are laid out one by one in the layout
+		"oath_road", "candles":
+			pass  # laid out one by one in the layout ("kneelers", "gear")
 		_:
 			return false
 	return true
 
 
 func _tube(st: SurfaceTool, pts: Array, radii: Array, col: Color, sides := 6) -> void:
+	st.set_uv2(Vector2.ZERO)  # no grain: a board drawn before it leaves its own
 	b.call("_tube", st, pts, radii, col * 0.85, col, sides)
 
 
@@ -328,13 +328,15 @@ func _spar_on_board(st: SurfaceTool, xf: Transform3D, top: Vector2, tone: Color)
 		var x := (float(k) / cuts - 0.5) * top.x
 		var at := xf * Vector3(x, 0, 0)
 		var off: float = d._off_walked(at.x, -at.z) + dust_rng.randf_range(-0.14, 0.14)
-		var dust := SPAR_DUST * dust_rng.randf_range(0.86, 1.06)
-		ends.append([x, tone.lerp(dust, 1.0 - smoothstep(0.75, 1.75, off - carried))])
+		var dust := SPAR_DUST * dust_rng.randf_range(1.0, 1.2)
+		ends.append([x, tone.lerp(dust, 1.0 - smoothstep(0.95, 1.95, off - carried))])
+	var grain: Vector2 = mk._own_grain(xf.origin)
 	st.set_smooth_group(-1)
 	for k in range(cuts):
 		for q: Array in [[0, -1], [1, -1], [1, 1], [0, -1], [1, 1], [0, 1]]:
 			var end: Array = ends[k + int(q[0])]
 			st.set_color(end[1])
+			st.set_uv2(grain + Vector2(q[1] * top.y * 0.5, end[0]))
 			st.add_vertex(xf * Vector3(end[0], 0.049, q[1] * top.y * 0.5))
 
 
@@ -494,7 +496,7 @@ func _miners_bench(holder: Node, id: String, x: float, y: float) -> void:
 		_tube(iron, up, [0.085, 0.08, 0.035], TIN, 9)
 	d._part(node, iron, d._metal(), id + "_iron", "Iron")
 	var cloth: SurfaceTool = d._tool()
-	for q in [[-0.55, 0.56, 0.0, 0.34], [-1.7, 0.1, 0.8, 0.62], [-2.3, 0.08, 1.5, 0.55]]:
+	for q in [[-0.55, 0.56, 0.0, 0.34]]:  # a coat rolled up on the bench
 		var at := Vector3(q[0], q[1], q[2])
 		var tone := BLANKET * rng.randf_range(0.8, 1.4)
 		b.call("_blob", cloth, at, Vector3(q[3], 0.11, float(q[3]) * 0.6), tone, 0.25, 2)
@@ -883,35 +885,6 @@ func _iron_door(holder: Node, id: String, x: float, y: float) -> void:
 	d._add_box(node, box, Vector3(-0.1, 1.6, 0))
 
 
-func _stair_treads(holder: Node) -> void:
-	## Worn treads let into the slope of the sky stair, one to a stride.
-	var st: SurfaceTool = d._tool()
-	mk.rng.seed = 7600
-	for p in b.z["paths"]:
-		if p["name"] != "sky_stair":
-			continue
-		var pts: Array = p["points"]
-		for i in range(pts.size() - 1):
-			var a := Vector2(pts[i][0], pts[i][1])
-			var c := Vector2(pts[i + 1][0], pts[i + 1][1])
-			var dir := (c - a).normalized()
-			var yaw := rad_to_deg(atan2(dir.x, dir.y))
-			var at := 0.0
-			while at < a.distance_to(c):
-				var f := at / a.distance_to(c)
-				var q := a.lerp(c, f)
-				var wide := lerpf(pts[i][3], pts[i + 1][3], f) * 0.8
-				at += 0.64
-				var xf: Transform3D = d._xf(q.x, q.y, yaw)
-				var x0 := -wide * 0.5
-				while x0 < wide * 0.5:
-					var w: float = mk.rng.randf_range(0.7, 1.3)
-					var tread := Transform3D(Basis(), Vector3(0, -0.02, x0 + w * 0.5))
-					mk.ashlar(st, xf * tread, Vector3(0.62, 0.17, w), WORN_TREAD)
-					x0 += w + 0.02
-	d._put(holder, "sky_stair", st, d._dry_rock(), Transform3D.IDENTITY)
-
-
 func _sky_stair_head(holder: Node, id: String, x: float, y: float) -> void:
 	## The foot of the last flight: steps cut round the back of the smoke shaft,
 	## climbing out of the frame toward the beacon, with drifted snow at the foot.
@@ -932,5 +905,5 @@ func _sky_stair_head(holder: Node, id: String, x: float, y: float) -> void:
 		var out := mk.rng.randf_range(2.5, 5.5) as float
 		var r := mk.rng.randf_range(0.7, 1.5) as float
 		var at := Vector3(cos(a) * out, -0.06, sin(a) * out)
-		b.call("_blob", snow, at, Vector3(r, 0.16, r * 0.8), d.SNOW_SHADE, 0.5, 2)
+		b.call("_blob", snow, at, Vector3(r, 0.09, r * 0.8), d.SNOW_SHADE, 0.9, 2)
 	d._part(node, snow, b.mat("shaft_snow", Color.WHITE, 0.9), id + "_snow", "Snow")

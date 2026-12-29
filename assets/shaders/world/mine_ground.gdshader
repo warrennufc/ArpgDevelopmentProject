@@ -1,6 +1,7 @@
 shader_type spatial;
 // Emberfall ember-mine ground (World & Levels, Act 2). The baked vertex colour
-// under trodden spoil: broken granite, grit and small seeps. COLOR.a is wetness;
+// under trodden spoil: skins of crushed spar over the older floor, broken granite in
+// drifts, grit and small seeps. COLOR.a is wetness;
 // UV2.x is how trodden the floor is (calm pale tailings), UV2.y is
 // the mountain's heart, where combed ash lies over split black glass. Original work.
 
@@ -74,8 +75,16 @@ void fragment() {
 	col *= mix(0.8 + 0.4 * fine, 0.92 + 0.16 * fine, trod);
 	float lit = clamp(dot(COLOR.rgb, vec3(0.333)) * 7.0, 0.0, 1.0);
 
+	// The spar was spread in many loads and has worn thin in places: the older floor
+	// grins through, darker, warmer and stonier.
+	float skin = fbm(p * vec2(0.62, 0.38) + vec2(3.0, 50.0)) + 0.16 * (fine - 0.5) + 0.12 * (grit - 0.5);
+	float laid = (1.0 - heart) * (1.0 - smoothstep(0.5, 0.62, COLOR.b)) * (1.0 - 0.8 * smoothstep(0.93, 1.0, UV2.x));
+	float bare = (1.0 - smoothstep(0.36, 0.5, skin)) * laid;
+	col *= mix(vec3(1.0), vec3(0.8, 0.745, 0.69), bare);
+
 	// Spoil: broken stones of every size bedded in grit. Feet push them to the sides.
 	float heap = smoothstep(0.35, 0.7, fbm(p * 0.7 + 12.0)) * (1.0 - heart);
+	heap = max(heap, 0.9 * bare);
 	heap *= 1.0 - smoothstep(0.5, 0.62, COLOR.b);  // snow covers them
 	vec3 lump = vec3(0.0);  // stone cover, and its slope along x and z
 	float big_id;
@@ -86,12 +95,12 @@ void fragment() {
 	float small_id;
 	vec4 g = cells(p * 6.5, small_id);
 	float gsize = 0.2 + 0.2 * fract(small_id * 5.0);
-	float gon = (1.0 - smoothstep(gsize - 0.12, gsize, g.x)) * step(small_id, (0.03 + 0.42 * heap) * (1.0 - 0.6 * trod)) * (1.0 - on) * (1.0 - heart);
+	float gon = (1.0 - smoothstep(gsize - 0.12, gsize, g.x)) * step(small_id, (0.004 + 0.42 * heap) * (1.0 - 0.72 * trod)) * (1.0 - on) * (1.0 - heart);
 	gon *= 1.0 - smoothstep(0.5, 0.62, COLOR.b);
 	lump += vec3(gon * 0.8, -g.zw / gsize * gon * 0.8);
 	vec3 stone = mix(rock_dark, rock_light, fract((on > gon ? big_id : small_id) * 31.0) * 0.7 + 0.3 * fine);
 	// Lit from above and behind, as every lamp here hangs: a stone, not a dark spot.
-	stone *= mix(1.25, 2.1, trod) * lit * (1.0 + 0.42 * dot(lump.yz, vec2(-0.7, -0.7)));
+	stone *= mix(1.3, 2.7, trod) * lit * (1.0 + 0.42 * dot(lump.yz, vec2(-0.7, -0.7)));
 	// Each sits in its own small shade.
 	float under = max((1.0 - smoothstep(size, size + 0.16, c.x)) * step(big_id, 0.34 * heap * (1.0 - 0.75 * trod)), gon * 0.6);
 	col *= 1.0 - 0.16 * under;
