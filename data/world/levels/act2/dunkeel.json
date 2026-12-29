@@ -855,7 +855,7 @@
   ]
  },
  "dunkeel": {
-  "_doc": "Dresser data (dress_dunkeel.gd). cabins: pos is the middle of the floor, face a point the door looks at, size [length, depth], eaves height, slits = how many amber slits show (0 = a dark, shut house). cliff: the line where the mountain meets the ledge. lip, far_lip: the two edges of the gorge. props: kind, pos, face, size. walls: the parapet on the gorge's lip, [x0, y0, x1, y1, height]. dwellings: rooms cut in the cliff, [metres along the ledge, metres up, lit]. trees: [kind, x, y].",
+  "_doc": "Dresser data (dress_dunkeel.gd). cabins: pos is the middle of the floor, face a point the door looks at, size [length, depth], eaves height, slits = how many amber slits show (0 = a dark, shut house), roof = its kind (dunkeel_houses.gd). cliff: the line where the mountain meets the ledge. lip, far_lip: the two edges of the gorge. props: kind, pos, face, size. walls: the parapet on the gorge's lip, [x0, y0, x1, y1, height]. dwellings: rooms cut in the cliff, [metres along the ledge, metres up, lit]. trees: [kind, x, y].",
   "frame": {
    "origin": [
     45.0,
@@ -1072,7 +1072,7 @@
     "slits": 1,
     "lit": true,
     "smoke": true,
-    "roof": "whole"
+    "roof": "crow"
    },
    {
     "id": "cold_kitchen",
@@ -1092,7 +1092,7 @@
     "slits": 0,
     "lit": false,
     "smoke": false,
-    "roof": "whole"
+    "roof": "thatch"
    },
    {
     "id": "mine_house",
@@ -1112,7 +1112,7 @@
     "slits": 2,
     "lit": true,
     "smoke": true,
-    "roof": "whole"
+    "roof": "crow"
    },
    {
     "id": "herb_house",
@@ -1132,7 +1132,7 @@
     "slits": 0,
     "lit": false,
     "smoke": false,
-    "roof": "whole"
+    "roof": "hipped"
    },
    {
     "id": "chandlery",
@@ -1152,7 +1152,7 @@
     "slits": 2,
     "lit": true,
     "smoke": true,
-    "roof": "whole"
+    "roof": "jetty"
    },
    {
     "id": "lamp_house",
@@ -1172,7 +1172,7 @@
     "slits": 0,
     "lit": false,
     "smoke": false,
-    "roof": "whole"
+    "roof": "broken"
    },
    {
     "id": "wheel_house",
@@ -1192,7 +1192,7 @@
     "slits": 1,
     "lit": true,
     "smoke": true,
-    "roof": "whole"
+    "roof": "hoist"
    },
    {
     "id": "drying_house",
@@ -1212,7 +1212,7 @@
     "slits": 1,
     "lit": true,
     "smoke": true,
-    "roof": "whole"
+    "roof": "thatch"
    }
   ],
   "dwellings": [

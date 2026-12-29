@@ -1,13 +1,14 @@
 extends "res://tools/world/levels/dress_mountain.gd"
 ## Dresser for Dunkeel, the Act 2 town (World & Levels tool, not shipped): a
 ## ledge in a mountain crack, cliff behind and gorge in front. It keeps Slieve
-## Morne's snowfall and smoke and brings its own ground, rock (dunkeel_rock.gd),
-## buildings (dunkeel_buildings.gd), timberwork and clutter (dunkeel_yard.gd,
+## Morne's snowfall and smoke and brings its own ground, rock (dunkeel_rock.gd,
+## dunkeel_crag.gd),
+## houses (dunkeel_houses.gd, dunkeel_buildings.gd), timberwork and clutter (dunkeel_yard.gd,
 ## dunkeel_mine.gd),
 ## lamps (dunkeel_light.gd) and stand-in people (dunkeel_folk.gd).
 ## Concept pack: docs/art/inspiration/2026-12-26-act2-dunkeel. Original work.
 
-const BUILDINGS := preload("res://tools/world/levels/dunkeel_buildings.gd")
+const BUILDINGS := preload("res://tools/world/levels/dunkeel_houses.gd")
 const YARD := preload("res://tools/world/levels/dunkeel_mine.gd")
 const CRACK := preload("res://tools/world/levels/dunkeel_rock.gd")
 const LIGHT := preload("res://tools/world/levels/dunkeel_light.gd")
@@ -25,6 +26,7 @@ var sources := []
 var light := LIGHT.new()
 var _origin := Vector2.ZERO
 var _stone_mat: ShaderMaterial
+var _crag_mat: ShaderMaterial
 var _pane_mat: StandardMaterial3D
 
 # --- the ledge's own axes -----------------------------------------------------
@@ -225,6 +227,14 @@ func stone_mat() -> Material:
 		_stone_mat.shader = load("res://assets/shaders/world/hold_stone.gdshader")
 		b.save_res(_stone_mat, "hold_stone_material")
 	return _stone_mat
+
+
+func crag_mat() -> Material:
+	if _crag_mat == null:
+		_crag_mat = ShaderMaterial.new()
+		_crag_mat.shader = load("res://assets/shaders/world/hold_crag.gdshader")
+		b.save_res(_crag_mat, "hold_crag_material")
+	return _crag_mat
 
 
 func pane_mat() -> Material:

@@ -3,8 +3,13 @@ extends "res://tests/test_case.gd"
 ## the rest of the town).
 
 const FOLK := preload("res://tools/world/levels/dunkeel_folk.gd")
+const CRAG := preload("res://tools/world/levels/dunkeel_crag.gd")
 const ZONE := "res://scenes/zones/act2/dunkeel.tscn"
 const LAYOUT := "res://data/world/levels/act2/dunkeel.json"
+const LOAD_REPORT := "res://docs/world/levels/act2/dunkeel/draw_load.json"
+## The hero with his gear and all his shadows took the court from 590 thousand triangles to
+## 1.41 million when QA measured him (PR 293).
+const HERO_COST := 820_000
 ## From the ground toward the fixed game camera (yaw 45, pitch 35.264 degrees).
 const TO_CAMERA := Vector3(0.57735, 0.57735, 0.57735)
 
@@ -106,3 +111,45 @@ func _hidden(walls: Array, from: Vector3) -> bool:
 		if not (w[2] as TriangleMesh).intersect_segment(a, b).is_empty():
 			return true
 	return false
+
+
+func test_neighbours_do_not_share_a_roof() -> void:
+	## Every house used to be the same box with the same roof.
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	var kinds := {}
+	var last := ""
+	for house: Dictionary in layout["dunkeel"]["cabins"]:
+		var roof: String = house.get("roof", "")
+		assert_true(roof != "", "%s has no roof kind" % house["id"])
+		assert_true(roof != last, "%s has the roof of the house beside it" % house["id"])
+		kinds[roof] = true
+		last = roof
+	assert_true(kinds.size() >= 5, "only %d kinds of roof" % kinds.size())
+
+
+func test_lamps_do_not_draw_the_rock_into_their_shadows() -> void:
+	## The gorge and the cliff are most of the zone's triangles. Drawn again for every lamp
+	## with a shadow they took the court over the drawing limit.
+	var zone := _load_zone()
+	for kind: String in ["Crag_*", "GorgeCrag_*", "Boulders", "BrinkRocks"]:
+		var rocks := zone.find_children(kind, "Node3D", true, false)
+		assert_true(rocks.size() > 0, "the zone has rock called %s" % kind)
+		for rock: Node in rocks:
+			var layers := (rock.get_node("Mesh") as MeshInstance3D).layers
+			assert_eq(layers, CRAG.ROCK_LAYER, "%s is on the rock layer" % rock.name)
+	var lamps := 0
+	for lamp: OmniLight3D in zone.find_children("*", "OmniLight3D", true, false):
+		if lamp.shadow_enabled:
+			lamps += 1
+			var drawn := lamp.shadow_caster_mask & CRAG.ROCK_LAYER
+			assert_eq(drawn, 0, "%s draws the rock into its shadow" % lamp.name)
+	assert_true(lamps > 0, "some lamp casts shadows")
+	zone.free()
+
+
+func test_every_view_leaves_room_for_the_hero() -> void:
+	## The report is measured without him, and he costs up to HERO_COST.
+	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LOAD_REPORT))
+	for shot: String in report["shots"]:
+		var triangles := int(report["shots"][shot]["triangles"])
+		assert_true(triangles + HERO_COST <= 1_400_000, "%s: %d" % [shot, triangles])
