@@ -24,13 +24,15 @@ static func move(body: CharacterBody3D) -> void:
 	var asked := body.velocity
 	var grounded := body.is_on_floor()
 	body.move_and_slide()
+	if not _is_frozen(body, from, asked):
+		return
 	for i in TRIES:
-		if not _is_frozen(body, from, asked):
-			break
 		# Set, not moved: a move upward is stopped by the same fault.
 		body.global_position = from + Vector3.UP * LIFT * (i + 1)
 		body.velocity = asked
 		body.move_and_slide()
+		if not _is_frozen(body, from, asked):
+			break
 	if _is_frozen(body, from, asked):
 		# Held by something real after all: he stays where he stood.
 		body.global_position = from
@@ -50,7 +52,8 @@ static func _is_frozen(body: CharacterBody3D, from: Vector3, asked: Vector3) -> 
 
 
 ## What is left of a level velocity once every wall touched has taken its part.
-## Nothing, when two walls close the way between them.
+## Nothing, when two walls close the way between them, or when it runs so nearly
+## straight into one that Godot stands it still on purpose.
 static func _way_left(body: CharacterBody3D, asked: Vector3) -> Vector3:
 	var walls: Array[Vector3] = []
 	for i in body.get_slide_collision_count():
@@ -59,6 +62,9 @@ static func _way_left(body: CharacterBody3D, asked: Vector3) -> Vector3:
 			var normal := hit.get_normal(k)
 			if normal.angle_to(Vector3.UP) > body.floor_max_angle:
 				walls.append(Vector3(normal.x, 0.0, normal.z).normalized())
+	for wall in walls:
+		if asked.angle_to(-wall) < body.wall_min_slide_angle:
+			return Vector3.ZERO
 	var left := asked
 	for wall in walls:
 		if left.dot(wall) < 0.0:
