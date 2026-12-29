@@ -1,13 +1,16 @@
 extends "res://tools/world/levels/solasi_landmarks.gd"
 ## The Queen's Rath outside her hall (World & Levels tool, not shipped): the two
-## gates, the Dullahan's coach, the kings' mound, the First Beacon, the glass
-## garden, the pentice, the court turned to glass, the stair and the terrace.
-## The hall itself is in rath_hall.gd, which extends this. Original work.
+## gates, the Dullahan's coach, the First Beacon, the glass garden, the pentice, the
+## court turned to glass and the terrace. The hall is in rath_hall.gd, which extends
+## this; the mound, the stair and the Heart in rath_heart.gd, which extends that.
+## Original work.
 
 const COURT := preload("res://tools/world/levels/glass_court.gd")
 const LACQUER := Color(0.1, 0.085, 0.12, 0.0)
-const TURF := Color(0.2, 0.2, 0.12, 0.0)
 const COURT_GLASS := Color(0.3, 0.0, 0.0, 1.0)
+
+var people: SurfaceTool
+var shade: SurfaceTool
 
 
 ## The Solasi's stills and benches are not here: glass trees and kneeling groups.
@@ -56,6 +59,30 @@ func _verge_court(props: Node, crown: Vector2) -> void:
 # --- shared pieces ------------------------------------------------------------
 
 
+## The courtiers of a landmark are a mesh of their own that casts no shadow: a plain
+## body stands in each of them for that (every light draws its shadows again, and a
+## hall of finely cut people cost more there than the rest of the rath together).
+func _end(props: Node, name: String, block: float) -> void:
+	super(props, name, block)
+	if people == null:
+		return
+	var at := props.get_node("LM_%s" % name)
+	for part: Array in [[people, "Court"], [shade, "CourtShade"]]:
+		var mesh := (part[0] as SurfaceTool).commit()
+		mesh.surface_set_material(0, mats["glass"])
+		b.save_res(mesh, "mesh_lm_%s_%s" % [name, String(part[1]).to_snake_case()])
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.cast_shadow = (
+			GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if part[1] == "Court"
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		)
+		b.add(at, mi, part[1])
+	people = null
+	shade = null
+
+
 ## Most a round thing of radius r at local (x, z) may rise before it hides floor.
 func _cap_ring(x: float, z: float, r: float) -> float:
 	var cap := 99.0
@@ -75,19 +102,12 @@ func _drum(x: float, z: float, r: float, full: float) -> float:
 	var cap := _cap_ring(x, z, r)
 	var h := clampf(cap, 1.2, full)
 	var o := Transform3D(Basis(), foot)
-	KIT.prism(st, o, Vector3(0, -1.5, 0), r + 0.3, r + 0.05, 2.4, 18, STONE_DARK, STONE_DARK)
-	if h > full - 0.3:
-		KIT.prism(st, o, Vector3(0, 0.8, 0), r, r * 0.93, h - 0.8, 18, STONE, STONE_DARK)
-		KIT.prism(st, o, Vector3(0, h - 0.5, 0), r * 0.94, r * 1.05, 0.5, 18, KERB, PAVING)
-		for k in range(9):
-			var turn := Transform3D(Basis(Vector3.UP, TAU * k / 9.0), foot)
-			KIT.box(st, turn, Vector3(r * 0.92, h + 0.45, 0), Vector3(0.45, 0.95, 0.9), STONE)
-	else:
-		var tops := []
+	var whole := h > full - 0.3
+	var walls: RefCounted = d.call("masons")
+	walls.call("drum", st, o, origin + Vector2(x, -z), r, 1.0, h, whole)
+	if not whole:
 		for k in range(18):
-			tops.append(maxf(h - 0.8 - rng.randf() * minf(h * 0.4, 1.6), 0.2))
-		KIT.prism(st, o, Vector3(0, 0.8, 0), r, r * 0.95, h - 0.8, 18, STONE, STONE_DARK, tops)
-		KIT.prism(st, o, Vector3(0, 0.0, 0), r * 0.8, r * 0.8, h * 0.62, 14, STONE_DARK, PAVING)
+			rng.randf()  # the old drum's draws, so what follows stays as it was
 		for k in range(22):
 			var a := rng.randf() * TAU
 			var rr := r + rng.randf_range(-0.6, 1.4)
@@ -115,10 +135,18 @@ func _lamp_pillar(at: Vector3, h: float, lit: bool) -> void:
 ## One of the Queen's people, turned to dark glass on their knees. They face
 ## along `yaw`, in plan radians anticlockwise from east.
 func _kneeler(at: Vector3, yaw: float, may_bow := false) -> void:
+	if people == null:
+		people = SurfaceTool.new()
+		people.begin(Mesh.PRIMITIVE_TRIANGLES)
+		shade = SurfaceTool.new()
+		shade.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var g := _glass()
 	var s := rng.randf_range(0.92, 1.1)
 	var o := Transform3D(Basis(Vector3.UP, yaw - PI * 0.5).scaled(Vector3.ONE * s), at)
-	COURT.courtier(g, o, hash((origin + Vector2(at.x, -at.z)).snappedf(0.05)), may_bow)
+	var who := hash((origin + Vector2(at.x, -at.z)).snappedf(0.05))
+	COURT.courtier(people, o, who, may_bow)
+	COURT.shade(shade, o, who, may_bow)
+	COURT.pool(g, o, who)
 	if rng.randf() < 0.45:
 		# The glass kept growing: splinters out through the back.
 		for k in range(rng.randi_range(2, 4)):
@@ -154,7 +182,7 @@ func _lm_rath_gate() -> void:
 	for sx in [-1.0, 1.0]:
 		var h := _drum(sx * 5.6, 0.0, 2.9, 11.0)
 		if h > 5.0:
-			_banner(gp(sx * 5.6, 0) + Vector3(0, h - 0.8, 2.85), 1.5, 4.2)
+			_banner(gp(sx * 5.6, 0) + Vector3(0, h - 0.8, 2.98), 1.5, 4.2)
 	for k in range(7):
 		# Portcullis bars, thrown clear and half buried.
 		var a := gp(-6.4 + k * 0.42, 6.5 + 0.12 * k, 0.12)
@@ -178,7 +206,7 @@ func _lm_kings_gate() -> void:
 		var p: Vector2 = side * s * 5.0
 		var h := _drum(p.x, -p.y, 2.5, 10.0)
 		if h > 5.0:
-			_banner(gp(p.x, p.y) + Vector3(0.3, h - 0.9, 2.45), 1.4, 4.0)
+			_banner(gp(p.x, p.y) + Vector3(0.3, h - 0.9, 2.58), 1.4, 4.0)
 		# The springers of the lost arch.
 		if h > 3.2:
 			var from := gp(p.x * 0.55, p.y * 0.55, minf(h, 4.6) - 1.0)
@@ -239,37 +267,6 @@ func _lm_death_coach() -> void:
 		# Skulls along the roof rail.
 		var at := o * Vector3(-1.2 + k * 0.48, 2.76, 0.6)
 		KIT.rubble(st, at, Vector3(0.12, 0.11, 0.13), Color(0.55, 0.52, 0.45, 0.0), rng)
-
-
-func _lm_kings_seat() -> void:
-	## The mound the old kings were named on, older than the walls.
-	var y := -0.4
-	for s in [[4.5, 3.9, 0.85], [3.9, 3.3, 0.45], [3.3, 3.1, 0.3]]:
-		KIT.prism(st, Transform3D(), Vector3(0, y, 0), s[0], s[1], s[2], 22, TURF, TURF)
-		y += s[2]
-	var turn := Basis(Vector3.UP, PI * 0.25)
-	for k in range(5):
-		# Worn steps up the camera's side.
-		var at := turn * Vector3(0, 0.02 + 0.24 * k, 4.5 - 0.36 * k)
-		KIT.box(st, Transform3D(turn, at), Vector3.ZERO, Vector3(1.9, 0.26, 0.42), PAVING)
-	for k in range(9):
-		var a := TAU * k / 9.0 + PI * 0.25 + 0.35
-		var p := Vector3(cos(a) * 2.75, y - 0.1, sin(a) * 2.75)
-		var tall := 1.9 if p.x + p.z < 0.0 else 0.75
-		var lean := Basis(Vector3.UP, -a) * Basis(Vector3.BACK, rng.randf_range(-0.14, 0.14))
-		var h := tall * rng.randf_range(0.8, 1.2)
-		KIT.prism(st, Transform3D(lean, p), Vector3.ZERO, 0.34, 0.2, h, 5, STONE, STONE)
-	var seat := Transform3D(turn, Vector3(0, y, 0))
-	KIT.box(st, seat, Vector3(0, 0.32, -0.3), Vector3(1.5, 0.64, 1.1), CROSS_STONE)
-	KIT.box(st, seat, Vector3(0, 1.0, -0.85), Vector3(1.5, 2.0, 0.3), CROSS_STONE)
-	for sx in [-0.68, 0.68]:
-		KIT.box(st, seat, Vector3(sx, 0.75, -0.35), Vector3(0.22, 0.5, 1.0), CROSS_STONE)
-	for k in range(9):
-		# Star-glass has split the seat.
-		var out := seat.basis * Vector3(rng.randf_range(-0.8, 0.8), 1.0, rng.randf_range(-0.6, 0.2))
-		var l := rng.randf_range(0.8, 2.3)
-		var foot := seat * Vector3(rng.randf_range(-0.5, 0.5), 0.5, -0.6)
-		KIT.crystal(_glass(), foot, out, l, l * 0.13, GLASS_VEIN, k)
 
 
 func _lm_first_beacon() -> void:
@@ -399,48 +396,6 @@ func _lm_pentice() -> void:
 		KIT.quad(
 			st, eave[0] + lift, eave[1] + lift, head[1] + lift, head[0] + lift, SLATE, Vector3.UP
 		)
-
-
-func _lm_throne_stair() -> void:
-	## Broad worn steps laid up the slope, four lamp pillars beside them.
-	var pts: Array = []
-	for p in b.z["paths"]:
-		if p["name"] == "throne_stair":
-			pts = p["points"]
-	var line: Array[Vector2] = []
-	for i in range(pts.size() - 1):
-		var a := Vector2(pts[i][0], pts[i][1])
-		var e := Vector2(pts[i + 1][0], pts[i + 1][1])
-		var n := int(a.distance_to(e) / 0.75)
-		for k in range(n):
-			line.append(a.lerp(e, float(k) / n))
-	for i in range(line.size() - 1):
-		var dir := (line[i + 1] - line[i]).normalized()
-		var p := line[i] - origin
-		var turn := Basis(Vector3.UP, atan2(dir.y, dir.x))
-		var at := gp(p.x, p.y, -0.17)
-		var z := -2.25
-		while z < 2.2:
-			# Three or four stones to a step, each worn down its own way.
-			var w := minf(rng.randf_range(0.9, 1.7), 2.25 - z)
-			if 2.25 - z - w < 0.4:
-				w = 2.25 - z
-			var tone := PAVING.lerp(STONE_DARK, rng.randf_range(0.2, 0.85))
-			tone.a = 0.0
-			var drop := rng.randf_range(-0.035, 0.0)
-			KIT.box(
-				st,
-				Transform3D(turn, at),
-				Vector3(0, drop, z + w * 0.5),
-				Vector3(0.98, 0.46, w - 0.03),
-				tone
-			)
-			z += w
-		if i in [6, 13]:
-			for s in [-1.0, 1.0]:
-				var q: Vector2 = p + Vector2(-dir.y, dir.x) * s * 3.2
-				var h := clampf(_cap_ring(q.x, -q.y, 0.4), 1.3, 3.2)
-				_lamp_pillar(gp(q.x, q.y), h, true)
 
 
 func _lm_dawn_terrace() -> void:

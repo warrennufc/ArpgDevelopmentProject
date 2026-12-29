@@ -1,5 +1,5 @@
 extends "res://tools/world/levels/rath_landmarks.gd"
-## The throne hall and the Ember Heart (World & Levels tool, not shipped). The
+## The throne hall (World & Levels tool, not shipped; the Heart is in rath_heart.gd). The
 ## camera looks north-west, so the west and north walls still stand with their
 ## tall windows, and the east and south walls are the ones the star threw down.
 ## Matched to docs/art/inspiration/2026-12-26-act4-queens-rath. Original work.
@@ -201,69 +201,6 @@ func _court() -> void:
 		y += 1.45
 
 
-# --- the Ember Heart ----------------------------------------------------------
-
-
-func _lm_ember_heart() -> void:
-	var y := -0.2
-	for s in [[4.4, 0.42], [3.8, 0.24], [3.2, 0.24], [2.6, 0.24]]:
-		KIT.prism(st, Transform3D(), Vector3(0, y, 0), s[0], s[0] - 0.05, s[1], 26, ASHLAR, PAVING)
-		y += s[1]
-	_chair(Transform3D(Basis(Vector3.UP, 0.35), Vector3(-0.5, y, -0.7)))
-	var c := Vector3(0, HEART_H, 0)
-	# The ember itself, breathing behind plates of black glass.
-	for k in range(26):
-		var out := _dir()
-		var heat := Color(1.0, rng.randf_range(0.3, 0.6), 0.1, 0.0)
-		KIT.rubble(_fire(), c + out * 0.42, Vector3(0.44, 0.44, 0.44), heat, rng)
-	var wound := Vector3(1.0, 0.45, 1.0).normalized()
-	for k in range(64):
-		var out := _dir()
-		var open := out.dot(wound)
-		if open > 0.72:
-			continue
-		var l := rng.randf_range(0.8, 2.1) * (1.25 if out.y > 0.3 else 0.9)
-		if open > 0.3:
-			l *= 0.55
-		KIT.crystal(_glass(), c + out * 0.62, out, l, 0.2 + 0.1 * l, HEART_GLASS, k * 0.7)
-	# The cradle that was meant to bind it: two bronze hoops, sprung and broken.
-	var turn := Basis(Vector3.UP, 0.75) * Basis(Vector3.RIGHT, -0.35)
-	_broken_hoop(Transform3D(turn, c), 2.75, 0.3, 0.5, 1.35)
-	_broken_hoop(Transform3D(turn * Basis(Vector3.RIGHT, 1.2), c), 3.0, 0.2, 3.6, 4.3)
-	for q in [[-14.5, 6.6, -5.6], [-9.5, 7.6, -5.7], [9.5, 7.4, -5.7], [-14.6, 6.4, 1.0]]:
-		var end := Vector3(q[0], q[1], q[2])
-		_chain(c + (end - c).normalized() * 2.9, end)
-	for k in range(30):
-		# Star-glass rooted behind the dais, tallest at the back.
-		var a := rng.randf_range(PI * 1.02, PI * 1.98)
-		var rr := rng.randf_range(3.4, 5.6)
-		var at := Vector3(cos(a) * rr, 0.1, sin(a) * rr)
-		var l := rng.randf_range(0.7, 2.6)
-		KIT.crystal(_glass(), at, Vector3(cos(a) * 0.4, 1, sin(a) * 0.4), l, l * 0.14, VEIN, a)
-
-
-func _dir() -> Vector3:
-	var v := Vector3(rng.randfn(), rng.randfn(), rng.randfn())
-	return v.normalized() if v.length() > 0.01 else Vector3.UP
-
-
-func _broken_hoop(xf: Transform3D, r: float, w: float, gap0: float, gap1: float) -> void:
-	for k in range(44):
-		var a0 := TAU * k / 44.0
-		var a1 := TAU * (k + 1) / 44.0
-		if a0 > gap0 and a0 < gap1:
-			continue
-		var p := xf * Vector3(cos(a0) * r, sin(a0) * r, 0)
-		KIT.beam(st, p, xf * Vector3(cos(a1) * r, sin(a1) * r, 0), w, BRASS if k % 11 else GILT)
-		KIT.box(
-			st,
-			xf * Transform3D(Basis(Vector3.BACK, a0), Vector3.ZERO),
-			Vector3(r, 0, w * 0.55),
-			Vector3(w * 0.8, 0.08, 0.09),
-			GILT
-		)
-
-
 func _chain(a: Vector3, e: Vector3) -> void:
 	var n := int(a.distance_to(e) / 0.3)
 	var prev := a
@@ -272,16 +209,3 @@ func _chain(a: Vector3, e: Vector3) -> void:
 		var p := a.lerp(e, t) - Vector3(0, 0.9 * sin(PI * t), 0)
 		KIT.beam(st, prev, prev.lerp(p, 0.8), 0.15 if k % 2 else 0.09, IRON)
 		prev = p
-
-
-func _chair(o: Transform3D) -> void:
-	KIT.box(st, o, Vector3(0, 0.5, 0), Vector3(1.4, 0.2, 1.0), TIMBER)
-	KIT.box(st, o, Vector3(0, 0.63, 0.05), Vector3(1.2, 0.1, 0.9), NIGHT_BLUE)
-	for sx in [-1.0, 1.0]:
-		KIT.box(st, o, Vector3(sx * 0.7, 0.5, 0), Vector3(0.15, 1.0, 1.0), TIMBER)
-		KIT.box(st, o, Vector3(sx * 0.7, 1.03, 0.02), Vector3(0.2, 0.08, 1.06), GILT)
-		KIT.box(st, o, Vector3(sx * 0.7, 1.2, -0.5), Vector3(0.18, 2.4, 0.18), TIMBER)
-		KIT.cone(st, o, Vector3(sx * 0.7, 2.4, -0.5), 0.15, 0.5, 6, GILT)
-	for k in range(5):
-		var x := -0.5 + k * 0.25
-		KIT.box(st, o, Vector3(x, 1.3, -0.5), Vector3(0.17, 2.0 - absf(x), 0.08), TIMBER)

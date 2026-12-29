@@ -17,7 +17,9 @@ extends "res://tools/world/levels/city_houses.gd"
 ## chunk (one mesh, four materials) so the camera culls whole chunks and a screen
 ## costs a handful of draw calls.
 
+const PILLAR := preload("res://tools/world/levels/hospice_stone.gd")
 const FIRES := preload("res://tools/world/levels/city_fire.gd")
+const WALLS := preload("res://tools/world/levels/city_walls.gd")
 
 ## Level step on the plan from a thing toward the viewer, per metre of its height, to
 ## the spot of ground that mirrors it (1 / tan of the camera's pitch).
@@ -29,8 +31,12 @@ const FIGHT_ROUND := 6.0
 ## Half the width and height of the view round the hero in which a thorn tree is cut
 ## down to its foot: the fight's own ellipse, as in leaf_card.gdshader.
 const THORN_CUT := Vector2(9.5, 6.2)
+## How high a mural tower stands to its wall-walk when nothing is in its way.
+const TOWER_HIGH := 11.0
 ## Past this many metres a line of feet leaves no mark.
 const WALKED_FAR := 5.0
+## How far a fallen beam's end may ride up on a stone, as a share of its old random rise.
+const PROPPED := 0.45
 const GRIT := Color(0.44, 0.39, 0.33)
 
 var fires: RefCounted
@@ -40,6 +46,8 @@ var rain := PackedFloat32Array()
 var _hollows := []
 var _walked := PackedFloat32Array()
 var _sprite: Texture2D
+var _masons: RefCounted
+var _waypoint_stone: Material
 
 
 func terrain_shader() -> Shader:
@@ -310,7 +318,20 @@ func build(builder: Object) -> void:
 	_scatter_rubble()
 	_flush_chunks(holder, mats)
 	_build_foliage()
+	_stand_waypoint(props, mats["stone"])
+
+
+## Act 4's waypoint pillar, an ember behind iron bars (hospice_stone.gd), in the place of
+## the builder's plain one.
+func _stand_waypoint(props: Node, stone: Material) -> void:
+	_waypoint_stone = stone
 	b.call("_build_waypoint_stone", props)
+	PILLAR.seat_ember(b, props)
+
+
+## Asked for by build_zone.gd.
+func waypoint_mesh() -> Mesh:
+	return PILLAR.waypoint_mesh(b, _waypoint_stone)
 
 
 ## Who builds the layout's landmarks; a zone's own dresser may bring its own.
@@ -366,157 +387,47 @@ func _flush_chunks(holder: Node, mats: Dictionary) -> void:
 # --- walls and mural towers -------------------------------------------------
 
 
+## The stones are laid by city_walls.gd; here the ground under them is kept free of houses.
+## The draws from `rng` that nobody uses keep every house and stone of the town where it
+## was before the walls had a generator of their own.
 func _build_walls() -> void:
-	var tc := town.get_center()
+	var walls := masons()
 	for wall in city["walls"]:
 		var pts: Array = wall["points"]
-		var full: float = wall["height"]
 		var thick: float = wall["thickness"]
 		var broken: Array = wall.get("broken_ends", [false, false])
-		var a := Vector2(pts[0][0], pts[0][1])
-		var c := Vector2(pts[pts.size() - 1][0], pts[pts.size() - 1][1])
+		walls.call("wall", wall["name"], pts, wall["height"], thick, broken)
 		for si in range(pts.size() - 1):
 			var p0 := Vector2(pts[si][0], pts[si][1])
 			var p1 := Vector2(pts[si + 1][0], pts[si + 1][1])
-			var dir := (p1 - p0).normalized()
-			var side := Vector2(dir.y, -dir.x)
-			# Battlements go on the outer edge, away from the town.
-			var out_sign := 1.0 if (p0 + side * 4.0).distance_to(tc) > p0.distance_to(tc) else -1.0
+			var side := (p1 - p0).normalized().orthogonal()
 			var n := ceili(p0.distance_to(p1) / 2.0)
 			for k in range(n):
-				var q0 := p0.lerp(p1, float(k) / n)
-				var q1 := p0.lerp(p1, float(k + 1) / n)
-				_wall_piece(q0, q1, side, thick, full, out_sign, a, c, broken)
-				for d in [-thick * 0.5 - 0.6, thick * 0.5 + 0.6]:
-					_occ_set((q0.x + q1.x) * 0.5 + side.x * d, (q0.y + q1.y) * 0.5 + side.y * d)
-				_occ_set((q0.x + q1.x) * 0.5, (q0.y + q1.y) * 0.5)
+				rng.randf()
+				rng.randf()
+				var m := p0.lerp(p1, (k + 0.5) / n)
+				for off: float in [-thick * 0.5 - 0.6, 0.0, thick * 0.5 + 0.6]:
+					_occ_set(m.x + side.x * off, m.y + side.y * off)
 	for tw in city.get("towers", []):
-		_mural_tower(Vector2(tw[0], tw[1]))
+		_mural_tower(walls, Vector2(tw[0], tw[1]))
 
 
-func _wall_piece(
-	q0: Vector2,
-	q1: Vector2,
-	side: Vector2,
-	thick: float,
-	full: float,
-	out_sign: float,
-	end_a: Vector2,
-	end_b: Vector2,
-	broken: Array
-) -> void:
-	var mid := (q0 + q1) * 0.5
-	var cap := 99.0
-	for q in [q0, q1]:
-		for dd in [-0.5, 0.5]:
-			var pp: Vector2 = q + side * thick * dd
-			cap = minf(cap, cap_at(pp.x, pp.y))
-	var h := minf(full, cap)
-	var ruined := h < full - 0.1
-	# A breach or a slighted stretch: the wall steps down towards a broken end.
-	for e in range(2):
-		if broken[e]:
-			var dist := mid.distance_to(end_a if e == 0 else end_b)
-			h = minf(h, lerpf(1.2, full, smoothstep(0.0, 7.0, dist)))
-			ruined = ruined or dist < 7.0
-	h = maxf(h, 2.6)
-	var g := minf(ground(q0.x, q0.y), ground(q1.x, q1.y))
-	var l := q0.distance_to(q1)
-	var dir := (q1 - q0) / maxf(l, 0.001)
-	var xf := Transform3D(Basis(Vector3.UP, atan2(dir.y, dir.x)), w3(mid.x, mid.y, g))
-	var st := st_at("stone", mid)
-	var hl := h - (rng.randf() * 1.4 if ruined else 0.0)
-	var hr := h - (rng.randf() * 1.4 if ruined else 0.0)
-	# A battered base: the bottom metre is a little thicker.
-	KIT.column(
-		st,
-		xf,
-		-l * 0.5,
-		l * 0.5,
-		-thick * 0.5 - 0.25,
-		thick * 0.5 + 0.25,
-		-1.5,
-		0.9,
-		0.9,
-		STONE_DARK,
-		STONE_DARK
-	)
-	KIT.column(st, xf, -l * 0.5, l * 0.5, -thick * 0.5, thick * 0.5, 0.0, hl, hr, STONE, STONE_DARK)
-	if not ruined and h >= full - 0.1:
-		# Irish stepped merlons along the outer edge, a wall-walk behind them.
-		var zo := out_sign * (thick * 0.5 - 0.3)
-		for m in range(2):
-			var x0 := -l * 0.5 + m * l * 0.5 + 0.15
-			var mh := 0.9 if rng.randf() > 0.15 else 0.35
-			KIT.column(st, xf, x0, x0 + 0.65, zo - 0.3, zo + 0.3, h, h + mh, h + mh, STONE, STONE)
-			KIT.column(
-				st,
-				xf,
-				x0 + 0.1,
-				x0 + 0.55,
-				zo - 0.3,
-				zo + 0.3,
-				h + mh,
-				h + mh + 0.3,
-				h + mh + 0.3,
-				STONE,
-				STONE
-			)
+## Who lays the walls and every round tower built like them (city_walls.gd).
+func masons() -> RefCounted:
+	if _masons == null:
+		_masons = WALLS.new(self)
+	return _masons
 
 
-func _mural_tower(p: Vector2) -> void:
+func _mural_tower(walls: RefCounted, p: Vector2) -> void:
 	var cap := 99.0
 	for dx in [-3.5, 3.5]:
 		for dy in [-3.5, 3.5]:
 			cap = minf(cap, cap_at(p.x + dx, p.y + dy))
-	var h := clampf(cap, 3.0, 11.5)
-	var ruined := cap < 11.0
-	var g := ground(p.x, p.y)
-	var xf := Transform3D(Basis(), w3(p.x, p.y, g))
-	var st := st_at("stone", p)
-	for i in range(4):
-		var x0 := -3.4 + i * 1.7
-		var t := h - (rng.randf() * 2.5 if ruined else 0.0)
-		KIT.column(st, xf, x0, x0 + 1.7, -3.4, 3.4, -1.5, t, t, STONE, STONE_DARK)
-	# Loops and a doorway on the faces the camera sees (south and east).
-	for k in range(int(h / 3.0)):
-		var y := 2.0 + k * 3.0
-		KIT.quad(
-			st,
-			xf * Vector3(-0.12, y, 3.42),
-			xf * Vector3(0.12, y, 3.42),
-			xf * Vector3(0.12, y + 0.9, 3.42),
-			xf * Vector3(-0.12, y + 0.9, 3.42),
-			OPENING,
-			xf.basis * Vector3.BACK
-		)
-		KIT.quad(
-			st,
-			xf * Vector3(3.42, y, -0.12),
-			xf * Vector3(3.42, y, 0.12),
-			xf * Vector3(3.42, y + 0.9, 0.12),
-			xf * Vector3(3.42, y + 0.9, -0.12),
-			OPENING,
-			xf.basis * Vector3.RIGHT
-		)
-	if not ruined:
-		for s in range(4):
-			var basis := Basis(Vector3.UP, s * PI * 0.5)
-			for m in range(4):
-				var x0 := -3.2 + m * 1.7
-				KIT.column(
-					st,
-					Transform3D(basis, xf.origin),
-					x0,
-					x0 + 0.8,
-					2.9,
-					3.4,
-					h,
-					h + 1.0,
-					h + 1.0,
-					STONE,
-					STONE
-				)
+	if cap < 11.0:
+		for k in range(4):
+			rng.randf()
+	walls.call("tower", p, TOWER_HIGH)
 	for yy in range(-4, 5):
 		for xx in range(-4, 5):
 			_occ_set(p.x + xx, p.y + yy)
@@ -554,17 +465,33 @@ func _scatter_rubble() -> void:
 					col = RENDERS[rng.randi() % RENDERS.size()]
 				KIT.rubble(st, c + o, Vector3(size, size * 0.6, size * 0.8), col, rng)
 			if s > 0.4 and rng.randf() < 0.12:
-				var a := c + Vector3(rng.randf_range(-1, 1), 0.15, rng.randf_range(-1, 1))
+				var a := here + Vector2(rng.randf_range(-1, 1), -rng.randf_range(-1, 1))
 				var yaw := rng.randf() * TAU
-				var e := (
-					a
-					+ (
-						Vector3(cos(yaw), rng.randf_range(0.0, 0.8), sin(yaw))
-						* rng.randf_range(1.5, 3.5)
-					)
-				)
-				KIT.beam(st, a, e, 0.2, CHAR)
+				var lift := rng.randf_range(0.0, 0.8) * PROPPED
+				_fallen_beam(st, a, Vector2(cos(yaw), -sin(yaw)) * rng.randf_range(1.5, 3.5), lift)
 		y += step
+
+
+## A charred beam lying where it fell: both ends on the ground, or one of them on a stone.
+## It lies off the street, or it is a dark bar under the hero's feet.
+func _fallen_beam(st: SurfaceTool, from: Vector2, along: Vector2, lift: float) -> void:
+	var lies := along
+	if b.field_at(b.sd_walk, from.x + lies.x, from.y + lies.y) < 0.3:
+		lies = -along
+	for t in [0.0, 0.5, 1.0]:
+		var p: Vector2 = from + lies * t
+		if b.field_at(b.sd_walk, p.x, p.y) < 0.3 or b.field_at(b.sd_pool, p.x, p.y) < 0.6:
+			return
+	var to := from + lies
+	var foot := w3(from.x, from.y, ground(from.x, from.y) + 0.07)
+	var tip := w3(to.x, to.y, ground(to.x, to.y) + 0.07 + lift)
+	KIT.beam(st, foot, tip, 0.2, CHAR)
+	if lift > 0.12:
+		var own := RandomNumberGenerator.new()
+		own.seed = hash(Vector2i(from * 10.0))
+		var under := foot.lerp(tip, 0.86)
+		under.y = ground(under.x, -under.z) + lift * 0.35
+		KIT.rubble(st, under, Vector3(0.34, lift * 0.55, 0.3), STONE_DARK, own)
 
 
 ## Ground the layout keeps free of fallen stone and litter (`city.swept`): on a narrow

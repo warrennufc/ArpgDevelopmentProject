@@ -1,10 +1,10 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "f52f807f453451b8319aa9a714a55d8f667cc35202603ea02b8bf356c96b9dab",
+  "built_sha256": "8b5c5905f04178d2da7499dc94c372faffdaec8e0aeb41e074b4d8c567ae45e1",
   "packs": {
     "p01_road_hounds": {
-      "colour": 34.3,
-      "ground": 48.3,
+      "colour": 34.2,
+      "ground": 48.2,
       "mobs": 20.1,
       "shown": 0.96,
       "step": 28.2
@@ -17,18 +17,18 @@
       "step": 29.0
     },
     "p03_burned_camp": {
-      "colour": 39.1,
-      "ground": 50.7,
-      "mobs": 19.1,
+      "colour": 38.7,
+      "ground": 50.9,
+      "mobs": 19.6,
       "shown": 0.96,
-      "step": 31.6
+      "step": 31.3
     },
     "p04_causeway_foot": {
-      "colour": 26.4,
-      "ground": 43.1,
-      "mobs": 18.1,
+      "colour": 26.1,
+      "ground": 42.9,
+      "mobs": 18.2,
       "shown": 0.98,
-      "step": 25.0
+      "step": 24.7
     },
     "p05_fosse_bank": {
       "colour": 22.4,
@@ -38,77 +38,77 @@
       "step": 21.2
     },
     "p06_breach_rats": {
-      "colour": 18.0,
-      "ground": 34.3,
+      "colour": 17.8,
+      "ground": 34.2,
       "mobs": 17.1,
       "shown": 0.9,
-      "step": 17.2
+      "step": 17.0
     },
     "p07_gate_yard": {
-      "colour": 53.3,
-      "ground": 60.8,
-      "mobs": 22.2,
+      "colour": 53.9,
+      "ground": 60.7,
+      "mobs": 21.9,
       "shown": 0.98,
-      "step": 38.6
+      "step": 38.9
     },
     "p08_high_street_low": {
-      "colour": 42.6,
+      "colour": 42.9,
       "ground": 50.8,
       "mobs": 19.5,
       "shown": 0.99,
-      "step": 31.2
+      "step": 31.3
     },
     "p09_tanners_lane": {
-      "colour": 37.7,
-      "ground": 53.3,
-      "mobs": 25.3,
+      "colour": 39.0,
+      "ground": 52.9,
+      "mobs": 24.2,
       "shown": 0.95,
-      "step": 28.0
+      "step": 28.8
     },
     "p10_high_street_up": {
-      "colour": 51.1,
-      "ground": 60.5,
-      "mobs": 24.0,
+      "colour": 51.5,
+      "ground": 60.9,
+      "mobs": 24.1,
       "shown": 1.0,
-      "step": 36.5
+      "step": 36.8
     },
     "p11_square_dullahan": {
-      "colour": 33.1,
-      "ground": 48.2,
-      "mobs": 19.0,
+      "colour": 33.5,
+      "ground": 48.3,
+      "mobs": 18.9,
       "shown": 0.99,
-      "step": 29.2
+      "step": 29.4
     },
     "p12_tholsel_arcade": {
-      "colour": 30.3,
+      "colour": 30.5,
       "ground": 47.1,
-      "mobs": 20.5,
+      "mobs": 20.6,
       "shown": 0.98,
       "step": 26.5
     },
     "p13_butter_slip": {
-      "colour": 31.3,
-      "ground": 46.6,
+      "colour": 31.8,
+      "ground": 47.3,
       "mobs": 20.7,
       "shown": 0.98,
-      "step": 25.9
+      "step": 26.6
     },
     "p14_alchemists_yard": {
-      "colour": 28.0,
-      "ground": 47.6,
-      "mobs": 20.7,
+      "colour": 28.5,
+      "ground": 47.5,
+      "mobs": 20.3,
       "shown": 0.97,
-      "step": 26.8
+      "step": 27.2
     },
     "p15_abbey_street_upper": {
-      "colour": 32.0,
-      "ground": 49.2,
+      "colour": 32.5,
+      "ground": 49.7,
       "mobs": 24.2,
       "shown": 0.92,
-      "step": 25.1
+      "step": 25.5
     },
     "p16_bell_yard": {
-      "colour": 30.2,
+      "colour": 30.3,
       "ground": 47.0,
       "mobs": 18.4,
       "shown": 0.96,
@@ -116,43 +116,43 @@
     },
     "p17_abbey_street": {
       "colour": 25.9,
-      "ground": 43.2,
-      "mobs": 18.9,
+      "ground": 43.3,
+      "mobs": 19.0,
       "shown": 0.92,
       "step": 24.3
     },
     "p18_cathedral_close": {
-      "colour": 26.9,
-      "ground": 44.1,
+      "colour": 27.0,
+      "ground": 44.2,
       "mobs": 18.1,
-      "shown": 0.98,
-      "step": 26.0
+      "shown": 0.99,
+      "step": 26.1
     },
     "p19_glass_road": {
       "colour": 31.0,
       "ground": 48.2,
       "mobs": 18.6,
-      "shown": 0.97,
+      "shown": 0.98,
       "step": 29.5
     },
     "p20_crater_shardbound": {
       "colour": 32.3,
-      "ground": 52.7,
+      "ground": 52.8,
       "mobs": 20.5,
       "shown": 0.95,
       "step": 32.3
     },
     "p21_lantern_moths": {
-      "colour": 35.3,
+      "colour": 35.2,
       "ground": 56.2,
       "mobs": 21.1,
       "shown": 0.95,
       "step": 35.1
     },
     "p22_abbey_street_mid": {
-      "colour": 30.3,
-      "ground": 49.3,
-      "mobs": 22.7,
+      "colour": 30.4,
+      "ground": 49.4,
+      "mobs": 22.8,
       "shown": 0.92,
       "step": 26.6
     }
