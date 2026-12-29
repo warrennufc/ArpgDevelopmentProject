@@ -1484,6 +1484,10 @@
    },
    {
     "name": "south_curtain_m",
+    "broken_ends": [
+     false,
+     true
+    ],
     "points": [
      [
       118,
@@ -1499,6 +1503,10 @@
    },
    {
     "name": "south_curtain_e",
+    "broken_ends": [
+     true,
+     false
+    ],
     "points": [
      [
       146,

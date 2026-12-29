@@ -7,6 +7,7 @@ extends RefCounted
 ## of height H hides 1.41 H of ground behind it). Original work.
 
 const KIT := preload("res://tools/world/levels/city_kit.gd")
+const CLOTH := preload("res://tools/world/levels/city_cloth.gd")
 const LANDMARKS := preload("res://tools/world/levels/city_landmarks.gd")
 const CITY_GROUND := "res://assets/shaders/world/city_ground.gdshader"
 const CITY_STONE := "res://assets/shaders/world/city_stone.gdshader"
@@ -487,13 +488,10 @@ func _street_colour(st: SurfaceTool, xf: Transform3D, w: float, hw: float) -> vo
 		][rng.randi() % 3]
 		var x0 := -w * 0.22 - 1.3
 		var x1 := -w * 0.22 + 1.3
-		var a := xf * Vector3(x0, 2.75, 0.05)
-		var b2 := xf * Vector3(x1, 2.75, 0.05)
-		var c := xf * Vector3(x1, 2.3, 1.1)
-		var d := xf * Vector3(x0, 2.3, 1.1)
-		var up := xf.basis * Vector3(0, 1, 0.4)
-		KIT.quad(st, a, b2, c, d, cloth, up)
-		KIT.quad(st, a, b2, c, d, cloth * 0.55, -up)
+		var back := [Vector3(x0, 2.85, 0.05), Vector3(x1, 2.85, 0.05)]
+		var front := [Vector3(x0, 2.45, 1.1), Vector3(x1, 2.45, 1.1)]
+		CLOTH.awning(st, xf, back, front, cloth, hash(Vector2i(xf.origin.x, xf.origin.z)))
+		CLOTH.struts(st, xf, back, front)
 	elif r < 0.42 and hw > 6.0:
 		var x := w * 0.24 + 0.9
 		var top := hw - 0.6

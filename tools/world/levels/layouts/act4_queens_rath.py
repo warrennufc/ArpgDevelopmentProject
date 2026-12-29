@@ -247,7 +247,8 @@ ZONE = {
         },
         "town": [1, 1, 249, 249],
         "walls": [
-            {"name": "outer_wall", "points": arc(270 + GAP_OUT, 630 - GAP_OUT, 86), "height": 8.0, "thickness": 2.4},
+            {"name": "outer_wall", "points": arc(270 + GAP_OUT, 630 - GAP_OUT, 86), "height": 8.0, "thickness": 2.4,
+             "broken_ends": [True, True]},
             {"name": "inner_wall", "points": arc(110 + GAP_IN, 470 - GAP_IN, 56), "height": 9.0, "thickness": 2.2},
         ],
         "towers": [list(at(d, 87)) for d in (30, 62, 96, 150, 188, 222)],

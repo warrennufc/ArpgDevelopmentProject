@@ -54,10 +54,14 @@ Iseult, the Ember Heart, the cracking and the first dawn are confirmed story. Th
 
 The darkest dusk of the act (climate `ruined_city`). Three steps: **red fire** in the outer ward, **cold star-light** in the inner ward, then **one warm ember**. The Heart is amber, not red, so red ground warnings stay readable on the hall floor. Off the walked line the paving is darker and broken, so the way reads at a glance, and the hero is measured every 10 m of it ([readable fights](../rathsolas/plan.md#readable-fights-rathsolas-the-solasi-quarter-the-queens-rath)). The wet flags mirror the Heart, the fires and the lamps ([wet streets](../rathsolas/plan.md#wet-streets-all-four-act-4-zones)). The dawn terrace stays dark on purpose: the first dawn is the ending, and it is Story's to stage. At most eight lamps cast shadows.
 
+## The two rings
+
+Both ring walls, their six mural towers and the round drums at the gates are laid stone by stone by `city_walls.gd` ([walls and awnings](../rathsolas/plan.md#walls-and-awnings-rathsolas-and-the-queens-rath)). The outer wall steps down to the ground at the causeway gate, where it was thrown down. On the ring's south and east the camera rule keeps the walls low and broken; on the north and west they keep their wall-walk and battlements.
+
 ## Camera rule
 
 The camera looks north-west, so whatever is tall stands north or west of the fighting. The test checks that no more than 15% of any pack's ground or of the boss arena is hidden, and that the walking hero is never hidden for more than 3 m.
 
 ## Performance
 
-Heaviest view measured: 0.55 M triangles (`vigil_lane`); most draw calls 299, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). It was 1.24 M: the kneeling court threw full-detail shadows into four shadow splits. Now a coarse stand-in throws the court's shadow (`CourtShade`, shadows only) and the zone uses one split over the 62 m the camera sees. Frame rate not yet measured on the minimum spec (issue #189).
+Heaviest view measured: 0.65 M triangles (`first_beacon`; it was 0.55 M before the ring walls were laid stone by stone); most draw calls 302, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). It was 1.24 M: the kneeling court threw full-detail shadows into four shadow splits. Now a coarse stand-in throws the court's shadow (`CourtShade`, shadows only) and the zone uses one split over the 62 m the camera sees. Frame rate not yet measured on the minimum spec (issue #189).

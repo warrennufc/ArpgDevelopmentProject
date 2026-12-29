@@ -2,7 +2,7 @@
 // The level generator bakes each face's colour into the vertex colour; vertex
 // alpha picks the pattern: 1 rubble stone brought to courses, 0.5 lime render
 // over the stone (fallen off in patches), 0.25 the bare broken face of a
-// single block (rubble), 0.12 roof slates, 0 plain (timber,
+// single block (rubble), 0.21 a block a mason dressed (copings), 0.12 roof slates, 0 plain (timber,
 // iron, cloth). Everything is laid in metres on the face's own plane, so a wall
 // at any angle keeps the same size of stone.
 //
@@ -163,9 +163,9 @@ void fragment() {
 		col *= 0.8 + 0.28 * runs;
 	} else if (pattern > 0.18) {
 		// One broken block: its bed lines, a paler weathered side, lichen.
-		float beds = noise(vec2(p.x * 1.3, p.y * 11.0));
+		float beds = mix(noise(p * 4.1 + 3.0), noise(vec2(p.x * 1.3, p.y * 11.0)), step(0.23, pattern));
 		col = base * (0.66 + 0.42 * grain) * (0.82 + 0.3 * beds) * (0.75 + 0.5 * broad);
-		col = mix(col, col * vec3(1.2, 1.1, 0.8), smoothstep(0.62, 0.74, noise(p * 3.1 + 12.0)) * 0.6);
+		col = mix(col, col * vec3(1.2, 1.1, 0.8), smoothstep(0.62, 0.74, noise(p * 3.1 + 12.0)) * (pattern < 0.23 ? 0.25 : 0.6));
 		rough = 0.9;
 		slope += vec2(noise(p * 3.7) - 0.5, beds - 0.5) * 0.45;
 	} else if (pattern > 0.05) {

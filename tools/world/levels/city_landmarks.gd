@@ -7,6 +7,8 @@ extends "res://tools/world/levels/city_star_glass.gd"
 ## (local +Z faces plan south, toward the camera side). Landmarks with a
 ## "block" radius get a collider; the navmesh already leaves them a hole.
 
+const CLOTH := preload("res://tools/world/levels/city_cloth.gd")
+
 
 func build_all(props: Node) -> void:
 	for l in b.z["landmarks"]:
@@ -206,40 +208,25 @@ func _lm_barbican() -> void:
 	var east := Vector2(5.8, -2.5)
 	var cap_w: float = d.call("cap_at", origin.x + west.x - 3.4, origin.y + west.y + 3.4)
 	var hw := clampf(cap_w, 6.0, 12.5)
-	KIT.prism(
-		st, Transform3D(), lp(west.x, west.y, -1.5), 3.6, 3.3, hw + 1.5, 14, STONE, STONE_DARK
-	)
-	for k in range(7):
-		var a := TAU * (k + 0.5) / 7.0
-		var c := lp(west.x + cos(a) * 3.0, west.y + sin(a) * 3.0, hw)
-		KIT.box(
-			st,
-			Transform3D(Basis(Vector3.UP, -a), c),
-			Vector3(0, 0.45, 0),
-			Vector3(0.6, 0.9, 1.0),
-			STONE
-		)
-	var tops := []
+	var walls: RefCounted = d.call("masons")
+	var foot := Transform3D(Basis(), lp(west.x, west.y, 0.0))
+	walls.call("drum", st, foot, origin + west, 3.55, 1.2, hw, true)
 	for k in range(14):
-		tops.append(5.2 + rng.randf() * 2.4 + (1.5 if k in [3, 4, 5] else 0.0))
-	KIT.prism(
-		st, Transform3D(), lp(east.x, east.y, -1.5), 3.6, 3.4, 8.0, 14, STONE, STONE_DARK, tops
-	)
+		rng.randf()  # the old drum's draws, so what follows stays as it was
+	foot.origin = lp(east.x, east.y, 0.0)
+	walls.call("drum", st, foot, origin + east, 3.55, 1.2, 7.6, false)
 	# Its rubble core and the pier's, met when the gate opens: just under the cut, so no
 	# floor or grass shows inside a wall.
 	KIT.prism(
 		st, Transform3D(), lp(east.x, east.y, -1.0), 3.0, 2.9, 1.9, 14, RUBBLE_CORE, RUBBLE_CORE
 	)
+	# The heap in the broken drum is the drum's own now; these keep the dice where they were.
+	var never_drawn := SurfaceTool.new()
+	never_drawn.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in range(26):
-		var a := rng.randf() * TAU
-		var r := rng.randf_range(0.0, 2.6)
-		KIT.rubble(
-			st,
-			lp(east.x + cos(a) * r, east.y + sin(a) * r, 5.0 + rng.randf() * 0.6),
-			Vector3(0.5, 0.3, 0.45),
-			STONE_DARK,
-			rng
-		)
+		for _i in range(3):
+			rng.randf()
+		KIT.rubble(never_drawn, Vector3.ZERO, Vector3.ONE, STONE_DARK, rng)
 	# Gate block: piers either side of the 3.2 m passage, a shallow lintel.
 	var gh := minf(hw - 1.5, 8.5)
 	KIT.column(st, Transform3D(), -3.5, -1.7, 4.4, -3.2, -1.5, gh, gh, STONE, STONE_DARK)
@@ -264,7 +251,7 @@ func _lm_barbican() -> void:
 		Color(0.5, 0.47, 0.41, 0.0)
 	)
 	var bx := west.x
-	var by := west.y - 3.55
+	var by := west.y - 3.64
 	KIT.quad(
 		st,
 		lp(bx - 0.65, by, hw - 0.6),
@@ -346,24 +333,9 @@ func _lm_stall() -> void:
 			TIMBER
 		)
 	KIT.box(st, yaw, Vector3(0, 0.9, 0), Vector3(2.6, 0.08, 1.3), TIMBER)
-	KIT.quad(
-		st,
-		yaw * Vector3(-1.45, 2.1, 0.95),
-		yaw * Vector3(1.45, 2.1, 0.95),
-		yaw * Vector3(1.45, 2.5, -0.85),
-		yaw * Vector3(-1.45, 2.5, -0.85),
-		awning,
-		yaw.basis * Vector3(0, 1, 0.3)
-	)
-	KIT.quad(
-		st,
-		yaw * Vector3(-1.45, 2.1, 0.95),
-		yaw * Vector3(1.45, 2.1, 0.95),
-		yaw * Vector3(1.45, 2.5, -0.85),
-		yaw * Vector3(-1.45, 2.5, -0.85),
-		awning * 0.6,
-		-(yaw.basis * Vector3(0, 1, 0.3))
-	)
+	var back := [Vector3(-1.45, 2.5, -0.85), Vector3(1.45, 2.5, -0.85)]
+	var front := [Vector3(-1.45, 2.13, 0.95), Vector3(1.45, 2.13, 0.95)]
+	CLOTH.awning(st, yaw, back, front, awning, hash(Vector2i(origin)))
 	var goods := [
 		Color(0.66, 0.6, 0.48, 0.0),
 		Color(0.48, 0.15, 0.1, 0.0),
@@ -391,15 +363,7 @@ func _lm_stall_smashed() -> void:
 		KIT.beam(
 			st, a, a + Vector3(cos(yaw), 0.02, sin(yaw)) * rng.randf_range(0.8, 2.2), 0.1, TIMBER
 		)
-	KIT.quad(
-		st,
-		gp(-1.4, -0.8, 0.05),
-		gp(1.2, -1.1, 0.05),
-		gp(1.6, 0.7, 0.35),
-		gp(-1.0, 0.9, 0.1),
-		awning,
-		Vector3.UP
-	)
+	CLOTH.fallen(st, [gp(-1.4, -0.8), gp(1.2, -1.1), gp(1.6, 0.7), gp(-1.0, 0.9)], awning)
 	KIT.beam(st, gp(-1.2, 0.6), gp(-1.2, 0.6, 0.9), 0.1, TIMBER)
 	KIT.beam(st, gp(1.2, 0.6), gp(1.4, 0.9, 1.3), 0.1, TIMBER)
 	for k in range(10):

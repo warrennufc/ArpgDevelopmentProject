@@ -64,6 +64,18 @@ Before this pass the fields were bare ground with a few props. They are now a fa
 
 Nothing without a collider may stand on the walked floor: `test_rathsolas_approach.gd` measures each piece against the navmesh. It also holds the waypoint stone, which the navmesh used to run through.
 
+## Walls and awnings (Rathsolas and the Queen's Rath)
+
+The ring walls, the mural towers and the round gate towers are laid by one tool, `tools/world/levels/city_walls.gd`:
+
+- **One unbroken run.** A wall is mitred at every bend and has no end faces inside it. The old one was a row of 2 m boxes, whose dark sides showed as black joints all along the top.
+- **Whole**, it carries a flagged wall-walk, a kerb on the town side and a breast wall with stepped Irish merlons under pale coping slabs on the field side (references: Cahir, Kilmallock).
+- **Broken**, it goes down course by course (0.44 m, the course the stone shader draws), never more than two at a time. The squared stones of both faces still lie in their beds and the rubble core is sunk between them (references: the broken town walls of Fethard and Athenry). `broken_ends` in the layout says which end was thrown down.
+- **The camera rule still decides every height** (`cap_at`), so the new walls stand where the old ones did.
+- **Awnings** (`city_cloth.gd`) are sewn breadths that sag between their poles, with a tongued valance and scorched hems; some have a torn corner. They were flat boards.
+
+`test_city_walls.gd` holds the joints, the camera rule, the broken ends, the closed towers and the hang of the cloth. The Solasi quarter and the Hospice share these tools and take the new walls at their next rebuild; until then they keep the old ones.
+
 ## Camera rule
 
 The fixed camera looks north-west from the south-east, so anything of height H hides ground for 1.41 H behind it. The dresser caps every wall, tower, house and crystal by its clearance to the nearest walkable floor along the view direction (`cap_at`). That is why the far side of every street stands tall and the camera side is ruined low, and why the tallest star-glass grows at the back of the crater. `test_no_building_hides_a_fight` checks the result on the built meshes: rays from the ground of every pack toward the camera, at most 15% of them blocked.
@@ -122,4 +134,4 @@ Crystals (`city_kit.gd` `crystal`, `star_glass.gdshader`) have six uneven faces 
 
 ## Performance
 
-City geometry is merged into one mesh per 20 m chunk (stone, fire, ember and glass materials), so a screen is a few draw calls and off-screen chunks are culled. Foliage is MultiMesh per chunk. Heaviest view measured: 0.95 M triangles (`tanners_lane`); most draw calls 433, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate is not yet measured on the minimum spec (issue #134); the omni lights, transparent flame quads and the mirror pass are the first things to check there.
+City geometry is merged into one mesh per 20 m chunk (stone, fire, ember and glass materials), so a screen is a few draw calls and off-screen chunks are culled. Foliage is MultiMesh per chunk. Heaviest view measured: 1.08 M triangles (`tanners_lane`; it was 0.95 M before the walls were laid stone by stone); most draw calls 439, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate is not yet measured on the minimum spec (issue #134); the omni lights, transparent flame quads and the mirror pass are the first things to check there.
