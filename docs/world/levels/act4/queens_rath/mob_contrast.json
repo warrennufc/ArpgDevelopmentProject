@@ -1,6 +1,6 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "2220a93cb053c6b6a8a5c9ef80c79504caa3f45d05b77b0d6e21c648f04ae7eb",
+  "built_sha256": "9d91af4bc314a8e03db2182f29a6bcd6f05965e81c2d0d20918a92c591472e42",
   "packs": {
     "p01_causeway_hounds": {
       "colour": 36.6,
@@ -13,7 +13,7 @@
       "colour": 26.1,
       "ground": 41.1,
       "mobs": 15.8,
-      "shown": 0.97,
+      "shown": 0.98,
       "step": 25.3
     },
     "p03_household_lane": {
@@ -24,25 +24,25 @@
       "step": 27.2
     },
     "p04_stable_lane": {
-      "colour": 38.9,
-      "ground": 54.2,
-      "mobs": 21.9,
+      "colour": 39.1,
+      "ground": 54.1,
+      "mobs": 21.6,
       "shown": 0.99,
-      "step": 32.3
+      "step": 32.5
     },
     "p05_coach_yard": {
-      "colour": 28.4,
-      "ground": 44.2,
-      "mobs": 16.5,
-      "shown": 0.92,
-      "step": 27.7
+      "colour": 27.2,
+      "ground": 45.0,
+      "mobs": 18.9,
+      "shown": 0.93,
+      "step": 26.1
     },
     "p06_farriers_row": {
-      "colour": 26.6,
-      "ground": 43.5,
-      "mobs": 17.7,
+      "colour": 26.3,
+      "ground": 43.7,
+      "mobs": 18.5,
       "shown": 0.93,
-      "step": 25.8
+      "step": 25.2
     },
     "p07_kings_seat": {
       "colour": 26.5,
@@ -52,11 +52,11 @@
       "step": 26.0
     },
     "p08_kings_seat_far": {
-      "colour": 30.1,
+      "colour": 30.0,
       "ground": 42.8,
       "mobs": 13.2,
       "shown": 0.99,
-      "step": 29.7
+      "step": 29.6
     },
     "p09_vigil_lane": {
       "colour": 42.3,
@@ -70,14 +70,14 @@
       "ground": 43.2,
       "mobs": 15.3,
       "shown": 0.99,
-      "step": 28.0
+      "step": 27.9
     },
     "p11_beacon_lane": {
-      "colour": 26.0,
+      "colour": 26.4,
       "ground": 42.5,
-      "mobs": 17.3,
+      "mobs": 16.9,
       "shown": 0.98,
-      "step": 25.2
+      "step": 25.6
     },
     "p12_kings_gate": {
       "colour": 28.0,

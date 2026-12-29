@@ -1,6 +1,6 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "2b77e0889c5096aa8800d6672f43d6c44dc9c9fadb6170e7b77bcb2c630ec17d",
+  "built_sha256": "8b5c5905f04178d2da7499dc94c372faffdaec8e0aeb41e074b4d8c567ae45e1",
   "packs": {
     "p01_road_hounds": {
       "colour": 34.2,
@@ -38,11 +38,11 @@
       "step": 21.2
     },
     "p06_breach_rats": {
-      "colour": 17.9,
+      "colour": 17.8,
       "ground": 34.2,
       "mobs": 17.1,
       "shown": 0.9,
-      "step": 17.1
+      "step": 17.0
     },
     "p07_gate_yard": {
       "colour": 53.9,

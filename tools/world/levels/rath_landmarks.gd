@@ -102,19 +102,12 @@ func _drum(x: float, z: float, r: float, full: float) -> float:
 	var cap := _cap_ring(x, z, r)
 	var h := clampf(cap, 1.2, full)
 	var o := Transform3D(Basis(), foot)
-	KIT.prism(st, o, Vector3(0, -1.5, 0), r + 0.3, r + 0.05, 2.4, 18, STONE_DARK, STONE_DARK)
-	if h > full - 0.3:
-		KIT.prism(st, o, Vector3(0, 0.8, 0), r, r * 0.93, h - 0.8, 18, STONE, STONE_DARK)
-		KIT.prism(st, o, Vector3(0, h - 0.5, 0), r * 0.94, r * 1.05, 0.5, 18, KERB, PAVING)
-		for k in range(9):
-			var turn := Transform3D(Basis(Vector3.UP, TAU * k / 9.0), foot)
-			KIT.box(st, turn, Vector3(r * 0.92, h + 0.45, 0), Vector3(0.45, 0.95, 0.9), STONE)
-	else:
-		var tops := []
+	var whole := h > full - 0.3
+	var walls: RefCounted = d.call("masons")
+	walls.call("drum", st, o, origin + Vector2(x, -z), r, 1.0, h, whole)
+	if not whole:
 		for k in range(18):
-			tops.append(maxf(h - 0.8 - rng.randf() * minf(h * 0.4, 1.6), 0.2))
-		KIT.prism(st, o, Vector3(0, 0.8, 0), r, r * 0.95, h - 0.8, 18, STONE, STONE_DARK, tops)
-		KIT.prism(st, o, Vector3(0, 0.0, 0), r * 0.8, r * 0.8, h * 0.62, 14, STONE_DARK, PAVING)
+			rng.randf()  # the old drum's draws, so what follows stays as it was
 		for k in range(22):
 			var a := rng.randf() * TAU
 			var rr := r + rng.randf_range(-0.6, 1.4)
@@ -189,7 +182,7 @@ func _lm_rath_gate() -> void:
 	for sx in [-1.0, 1.0]:
 		var h := _drum(sx * 5.6, 0.0, 2.9, 11.0)
 		if h > 5.0:
-			_banner(gp(sx * 5.6, 0) + Vector3(0, h - 0.8, 2.85), 1.5, 4.2)
+			_banner(gp(sx * 5.6, 0) + Vector3(0, h - 0.8, 2.98), 1.5, 4.2)
 	for k in range(7):
 		# Portcullis bars, thrown clear and half buried.
 		var a := gp(-6.4 + k * 0.42, 6.5 + 0.12 * k, 0.12)
@@ -213,7 +206,7 @@ func _lm_kings_gate() -> void:
 		var p: Vector2 = side * s * 5.0
 		var h := _drum(p.x, -p.y, 2.5, 10.0)
 		if h > 5.0:
-			_banner(gp(p.x, p.y) + Vector3(0.3, h - 0.9, 2.45), 1.4, 4.0)
+			_banner(gp(p.x, p.y) + Vector3(0.3, h - 0.9, 2.58), 1.4, 4.0)
 		# The springers of the lost arch.
 		if h > 3.2:
 			var from := gp(p.x * 0.55, p.y * 0.55, minf(h, 4.6) - 1.0)
