@@ -208,5 +208,7 @@ void light() {
 	float along = clamp(dot(mirrored, LIGHT), 0.0, 1.0);
 	// Lamps smear across the wet rock; the storm sun leaves only a glint.
 	float lobe = LIGHT_IS_DIRECTIONAL ? pow(along, 24.0) * 0.06 : pow(along, 7.0) * 0.9 + pow(along, 60.0) * 1.6;
-	SPECULAR_LIGHT += lobe * v_gloss * ATTENUATION * LIGHT_COLOR;
+	// A lamp's light_specular counts; as dressed (0.35) it comes out at a third of full.
+	float own = LIGHT_IS_DIRECTIONAL ? 1.0 : SPECULAR_AMOUNT * 0.5;
+	SPECULAR_LIGHT += lobe * v_gloss * own * ATTENUATION * LIGHT_COLOR;
 }

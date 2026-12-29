@@ -1,102 +1,102 @@
 {
-  "built_sha256": "c1f8592265b426846e1a8b88b95068afff19268c0e6a5515fc83e8af9364b119",
-  "layout_sha256": "df5b500f33af62ccf89f2342a6a453562da655ebd6c3156c3cec85ca4f0c7ea7",
+  "built_sha256": "26a3bb60f96e88c4445f6f2f277d589df54d6e6d990b8de5dd839fd8a4fc96c7",
+  "layout_sha256": "eb81328fcedfb33b43c0327be9b279f682b62a68e9f970b5cafcc570f1024d89",
   "shots": {
     "arena": {
-      "camera": 408465,
+      "camera": 397895,
       "draw_calls": 220,
-      "shadows": 381515,
-      "triangles": 789980
+      "shadows": 412485,
+      "triangles": 810380
     },
     "arena_mouth": {
-      "camera": 395368,
-      "draw_calls": 225,
-      "shadows": 479146,
-      "triangles": 874514
+      "camera": 368106,
+      "draw_calls": 223,
+      "shadows": 507060,
+      "triangles": 875166
     },
     "breach": {
-      "camera": 355254,
-      "draw_calls": 196,
-      "shadows": 297657,
-      "triangles": 652911
+      "camera": 367294,
+      "draw_calls": 198,
+      "shadows": 325905,
+      "triangles": 693199
     },
     "broken_ship": {
-      "camera": 339339,
-      "draw_calls": 148,
-      "shadows": 275640,
-      "triangles": 614979
+      "camera": 373861,
+      "draw_calls": 150,
+      "shadows": 333060,
+      "triangles": 706921
     },
     "causeway": {
-      "camera": 502214,
+      "camera": 513782,
       "draw_calls": 198,
-      "shadows": 355875,
-      "triangles": 858089
+      "shadows": 363748,
+      "triangles": 877530
     },
     "gully": {
-      "camera": 446295,
-      "draw_calls": 205,
-      "shadows": 455203,
-      "triangles": 901498
+      "camera": 421743,
+      "draw_calls": 202,
+      "shadows": 482466,
+      "triangles": 904209
     },
     "gully_head": {
-      "camera": 509081,
-      "draw_calls": 228,
-      "shadows": 426399,
-      "triangles": 935480
+      "camera": 513797,
+      "draw_calls": 226,
+      "shadows": 415613,
+      "triangles": 929410
     },
     "muster": {
-      "camera": 352093,
+      "camera": 367773,
       "draw_calls": 194,
-      "shadows": 293700,
-      "triangles": 645793
+      "shadows": 310488,
+      "triangles": 678261
     },
     "muster_west": {
-      "camera": 364375,
-      "draw_calls": 185,
-      "shadows": 305116,
-      "triangles": 669491
+      "camera": 407841,
+      "draw_calls": 187,
+      "shadows": 377942,
+      "triangles": 785783
     },
     "plank": {
-      "camera": 283451,
-      "draw_calls": 144,
-      "shadows": 280531,
-      "triangles": 563982
+      "camera": 322617,
+      "draw_calls": 145,
+      "shadows": 339945,
+      "triangles": 662562
     },
     "shelf_way": {
-      "camera": 370606,
-      "draw_calls": 155,
-      "shadows": 256886,
-      "triangles": 627492
+      "camera": 387334,
+      "draw_calls": 163,
+      "shadows": 284188,
+      "triangles": 671522
     },
     "skerry_waypoint": {
-      "camera": 519689,
-      "draw_calls": 224,
-      "shadows": 377239,
-      "triangles": 896928
+      "camera": 532091,
+      "draw_calls": 221,
+      "shadows": 373625,
+      "triangles": 905716
     },
     "stair": {
-      "camera": 357955,
-      "draw_calls": 142,
-      "shadows": 299589,
-      "triangles": 657544
+      "camera": 344885,
+      "draw_calls": 146,
+      "shadows": 299985,
+      "triangles": 644870
     },
     "tide_pools": {
-      "camera": 396917,
-      "draw_calls": 143,
-      "shadows": 265251,
-      "triangles": 662168
+      "camera": 415975,
+      "draw_calls": 144,
+      "shadows": 325994,
+      "triangles": 741969
     },
     "vault": {
-      "camera": 340112,
+      "camera": 337644,
       "draw_calls": 180,
-      "shadows": 320660,
-      "triangles": 660772
+      "shadows": 348872,
+      "triangles": 686516
     },
     "wreckers_landing": {
-      "camera": 308867,
-      "draw_calls": 141,
-      "shadows": 239240,
-      "triangles": 548107
+      "camera": 325029,
+      "draw_calls": 146,
+      "shadows": 267480,
+      "triangles": 592509
     }
   },
   "worst": "gully_head",

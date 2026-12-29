@@ -1,4 +1,4 @@
-extends "res://tools/world/levels/strand_shore.gd"
+extends "res://tools/world/levels/lair_fleet.gd"
 ## The Wrack Mother's own ground (World & Levels tool, not shipped): what she has
 ## grown out of and what she builds with. A cast claw as long as a boat, banks of
 ## wrack and ships' timber raked up round the breach, and the beacon's iron
@@ -241,3 +241,94 @@ func _l_beacon_cage(size: float) -> void:
 		var r := rng.randf_range(0.07, 0.2)
 		var ash := CHAR.lerp(Color(0.24, 0.23, 0.22, 0.0), pow(rng.randf(), 3.0))
 		SHORE.stone(st, at, Vector3(r, r * 0.8, r), ash, rng)
+
+
+## What she has laid (PROPOSED for Story): egg cases like a skate's, the mermaid's purses
+## every child on this coast has picked up, but as long as a child. Horn pillows with a
+## curled tendril at each corner, bedded in combed wrack; the split ones are empty.
+func _l_egg_cases(size: float) -> void:
+	for k in range(46):
+		var a := rng.randf() * TAU
+		var far := sqrt(rng.randf())
+		var p := Vector2(cos(a) * 2.1, sin(a) * 1.35) * far * size
+		var big := Vector3(rng.randf_range(0.3, 0.5), rng.randf_range(0.08, 0.16), 0.32) * size
+		var weed := WRACK.lerp(Color(0.15, 0.115, 0.055, 0.0), rng.randf()) * 0.8
+		SHORE.stone(st, on_ground(p.x, p.y, 0.16 * (1.0 - far)), big, weed, rng)
+	for k in range(44):
+		var a := rng.randf() * TAU
+		var far := pow(rng.randf(), 0.25)
+		var p := Vector2(cos(a) * 2.3, sin(a) * 1.5) * far * size
+		_strap(on_ground(p.x, p.y, 0.06), rng.randf_range(0.7, 1.2))
+	# [x, z, height, turn, tilt, length, split]
+	for q: Array in [
+		[-1.35, -0.45, 0.24, 0.45, 0.14, 1.3, false],
+		[0.0, -0.75, 0.26, -0.2, 0.1, 1.35, false],
+		[1.35, -0.35, 0.22, 0.75, -0.16, 1.25, true],
+		[-0.7, 0.55, 0.2, -0.5, -0.12, 1.2, true],
+		[0.75, 0.6, 0.2, 0.15, 0.1, 1.3, false],
+		[0.05, -0.05, 0.5, 1.1, 0.2, 1.15, false],
+	]:
+		var turn := Basis(Vector3.UP, q[3]) * Basis(Vector3.BACK, q[4])
+		turn = turn * Basis(Vector3.RIGHT, rng.randf_range(-0.25, 0.25))
+		var at := Transform3D(
+			turn.scaled(Vector3.ONE * float(q[5]) * size), on_ground(q[0], q[1], q[2])
+		)
+		_egg_case(at, q[6])
+
+
+func _egg_case(at: Transform3D, split: bool) -> void:
+	var horn := Color(0.055, 0.044, 0.024, 0.0)
+	var thin := Color(0.35, 0.275, 0.135, 0.0)  # where the light gets through it
+	var nu := 14
+	var nv := 9
+	for up: float in [1.0, -1.0]:
+		var skin := []
+		for i in range(nu + 1):
+			var row := []
+			for j in range(nv + 1):
+				var u := lerpf(-1.0, 1.0, float(i) / nu)
+				var v := lerpf(-1.0, 1.0, float(j) / nv)
+				var wide := 0.27 + 0.05 * u * u * u * u
+				var full := (1.0 - pow(absf(u), 3.0)) * (1.0 - v * v)
+				if split and up > 0.0:
+					full *= -0.35 + 1.2 * absf(v)  # fallen in along its seam
+				var creased := 1.0 + 0.012 * sin(u * 23.0) * (1.0 - absf(v))
+				var p := Vector3(u * 0.46, up * 0.15 * full * creased, v * wide)
+				var n := Vector3(u * absf(u) * 0.9, up * 0.9, v * 1.1).normalized()
+				var tone := horn.lerp(
+					thin, 0.75 * clampf(full, 0.0, 1.0) * (0.92 + 0.08 * sin(u * 23.0))
+				)
+				if split and up > 0.0 and absf(v) < 0.2 and absf(u) < 0.75:
+					tone = DARK
+				row.append([at * p, (at.basis * n).normalized(), tone])
+			skin.append(row)
+		for i in range(nu):
+			for j in range(nv):
+				SHORE.face(st, [skin[i][j], skin[i + 1][j], skin[i + 1][j + 1], skin[i][j + 1]])
+	var big := at.basis.x.length()
+	for s: float in [-1.0, 1.0]:
+		# Thick rims down both sides, drawn out at the corners into tendrils.
+		var rim := []
+		var girth := []
+		for k in range(7):
+			var u := lerpf(-1.0, 1.0, k / 6.0)
+			rim.append(at * Vector3(u * 0.46, 0.0, s * (0.275 + 0.05 * u * u * u * u)))
+			girth.append(0.022 * big)
+		SHORE.tube(st, rim, girth, horn * 1.5, 6)
+		for e: float in [-1.0, 1.0]:
+			var p := Vector3(e * 0.46, 0.0, s * 0.32)
+			var a := s * 0.25
+			var curl := s * rng.randf_range(-0.15, 0.6)
+			var pts := [at * p]
+			var thick := [0.024 * big]
+			for k in range(8):
+				p += Vector3(e * cos(a), 0.12 - 0.03 * k, sin(a)) * 0.075
+				a += curl * (0.4 + 0.12 * k)
+				pts.append(at * p)
+				thick.append(lerpf(0.022, 0.004, k / 7.0) * big)
+			SHORE.tube(st, pts, thick, horn * 1.4, 5)
+
+
+func _solids_egg_cases(node: Node3D) -> void:
+	for x: float in [-0.9, 0.0, 0.9]:
+		_solid(node, b.call("_cyl", 1.0, 1.0), Transform3D(Basis(), on_ground(x, 0.0, 0.5)))

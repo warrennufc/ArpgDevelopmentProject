@@ -308,12 +308,23 @@ func test_nobody_works_in_front_of_the_way() -> void:
 			hung.append(Vector2(q[1], q[2]) + along)
 		stands["washing line %d" % lines] = hung
 	assert_eq(lines, 2, "two lines of washing")
+	# A person reaches about his own height down the screen from the hero's feet; a lamp
+	# post or a figurehead, 2.4 m tall, covers him from twice as far off.
+	var posts := 0
+	var tall := {}
+	for q in layout["ballywrack"]["props"]:
+		if q[0] in ["lantern_post", "figurehead"]:
+			posts += 1 if q[0] == "lantern_post" else 0
+			tall["%s at %s, %s" % [q[0], q[1], q[2]]] = true
+			stands["%s at %s, %s" % [q[0], q[1], q[2]]] = [Vector2(q[1], q[2])]
+	assert_true(posts >= 6, "the lanes have their lamps, got %d posts" % posts)
 	for id: String in stands:
+		var far := 3.2 if tall.has(id) else 1.8
 		var covers := false
 		for at: Vector2 in stands[id]:
 			for p in spots:
 				# Down the screen is south-east; across it is north-east.
 				var down := (at - p).dot(Vector2(1, -1).normalized())
 				var across := (at - p).dot(Vector2(1, 1).normalized())
-				covers = covers or (down > 0.3 and down < 1.8 and absf(across) < 0.5)
+				covers = covers or (down > 0.3 and down < far and absf(across) < 0.5)
 		assert_false(covers, "%s stands in front of the hero on the lane" % id)
