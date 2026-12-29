@@ -51,17 +51,25 @@ ERRATICS = [
     [138.3, 196.6, 1.2],
 ]
 
+# Solid things that stand on the walk without a landmark's "block" round them: the
+# waypoint's pillar in its ring of kerb stones, 3.4 m north of its marker (build_zone.gd).
+# Without it the navmesh ran on inside the stone.
+SOLIDS = [
+    [102, 96.4, 2.1],
+]
+
 
 # Trees standing on the walkable floor, with a trunk to walk round: [x, y, kind].
-# Bare winter crowns, so they frame a fight without hiding it.
+# Bare winter crowns, and none between the camera (south-east) and a pack: they stand
+# beside and behind a fight, so they frame it (test_no_standing_tree_covers_a_pack).
 STANDING_TREES = [
-    [83, 153, "birch"], [89, 151, "birch"], [96, 152.5, "rowan"], [87, 157, "birch"],
-    [92, 165.5, "birch"], [99, 164, "birch"], [103, 161, "birch"], [90, 169.5, "rowan"],
-    [79, 164, "birch"], [94, 170, "birch"], [77, 157, "birch"], [101, 153.5, "birch"],
+    [81.5, 152.5, "birch"], [91, 149.5, "birch"], [97, 150.5, "rowan"], [87.5, 157.5, "birch"],
+    [92, 165.5, "birch"], [99, 164, "birch"], [104, 161.5, "birch"], [90, 169.5, "rowan"],
+    [79, 164, "birch"], [94, 170, "birch"], [77, 157, "birch"], [102.5, 166, "birch"],
     [116, 24, "rowan"], [138, 14, "birch"], [92, 88, "rowan"], [106, 110, "birch"],
     [131, 119.5, "rowan"], [155, 99.5, "birch"], [161, 119.5, "birch"], [67, 212, "thorn"],
     [57, 220.5, "thorn"], [41, 208, "thorn"], [112, 215.5, "thorn"], [140, 201, "thorn"],
-    [138, 243.5, "thorn"], [157, 249, "thorn"], [164, 283, "birch"], [144, 294, "birch"],
+    [138, 243.5, "thorn"], [157, 249, "thorn"], [167, 285.5, "birch"], [144, 294, "birch"],
     [169, 288, "rowan"], [149, 298, "rowan"],
 ]
 
@@ -225,7 +233,7 @@ z = {
          "note": "the season's turf clamp by the spur (pack 01)"},
         {"id": "slide_car", "pos": [70, 57], "kind": "slide_car", "block": 1.2,
          "note": "a pony's slide-car, one creel of turf on, the other knocked off and spilled (pack 01)"},
-        {"id": "booley_hut", "pos": [88, 103], "kind": "booley_hut", "block": 3.0,
+        {"id": "booley_hut", "pos": [88, 103], "kind": "booley_hut", "block": 3.3,
          "note": "oval drystone-and-sod booley hut, lintelled door lit by a peat fire inside, smoke torn from the roof (pack 01)"},
         {"id": "grave_cairn", "pos": [110, 104], "kind": "grave_cairn", "block": 1.3,
          "note": "the gallowglass grave cairn: his sparth planted in the stones, a faded madder strip under the head, bascinet on the stones, ravens (packs 01, 02)"},
@@ -239,6 +247,8 @@ z = {
          "note": "the road squeezes between two moraine banks at the foot of the col"},
         {"id": "kern_camp", "pos": [84, 166], "kind": "kern_camp", "block": 0.8,
          "note": "a Cairn Kern's fire under the birches, the stones they throw heaped beside it"},
+        {"id": "goat_path_fire", "pos": [48.2, 206.4], "kind": "kern_camp", "block": 0.8,
+         "note": "the kerns' watch fire at the head of the goat path; it warms the shaded climb and shows the hero against it (PROPOSED for Story)"},
         {"id": "frost_stone", "pos": [45, 219], "kind": "frost_stone", "block": 0.7,
          "note": "the summit's frozen standing stone, the Cailleach's Daughter's storm centre (bestiary)"},
         {"id": "peat_hags", "pos": [122, 206], "kind": "peat_hags",
@@ -273,6 +283,8 @@ z = {
          "why": "waypoint ember (PLACEHOLDER)"},
         {"pos": [84, 166], "height": 0.6, "color": [1.0, 0.5, 0.2], "energy": 2.4, "range": 12,
          "why": "the kern camp's fire"},
+        {"pos": [48.2, 206.4], "height": 0.9, "color": [1.0, 0.56, 0.27], "energy": 2.1, "range": 14,
+         "why": "the kerns' watch fire above the goat path"},
         {"pos": [157.2, 263.9], "height": 2.3, "color": [1.0, 0.55, 0.25], "energy": 1.4, "range": 8,
          "why": "a guttering lantern on the toll gate post"},
         {"pos": [45, 219], "height": 1.6, "color": [0.62, 0.76, 1.0], "energy": 1.8, "range": 10,
@@ -280,7 +292,7 @@ z = {
     ],
     "standing_trees": STANDING_TREES,
     "walked": WALKED,
-    "obstacles": hag_circles() + ERRATICS + [[x, y, 0.35] for x, y, _ in STANDING_TREES],
+    "obstacles": hag_circles() + ERRATICS + SOLIDS + [[x, y, 0.35] for x, y, _ in STANDING_TREES],
     "plan_blocked_rgb": [62, 58, 52],
     "plan_legend": [
         [[126, 110, 84], "walkable moor, road and snow lanes"],
