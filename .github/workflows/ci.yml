@@ -40,6 +40,7 @@ jobs:
   lint:
     name: Lint GDScript
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
@@ -62,6 +63,7 @@ jobs:
   tools:
     name: Animation tool tests (Python, no Blender)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
@@ -77,6 +79,7 @@ jobs:
   python-tools:
     name: Python tool tests
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -88,6 +91,8 @@ jobs:
         run: pytest -q tools/art
       - name: Zone layout checks (one way through)
         run: python3 -m unittest tools/world/levels/test_zone_plan.py
+      - name: The import cache never keeps an old file
+        run: python3 -m unittest tools/ci/test_import_cache.py
 
   test:
     name: Import, unit tests and smoke run (headless)
@@ -115,8 +120,32 @@ jobs:
           mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
           chmod +x ~/godot/godot
 
+      # Pull requests start from the import main saved and only import what differs.
+      - name: Restore the imported files of an earlier run
+        id: imported
+        uses: actions/cache/restore@v5
+        with:
+          path: .godot/imported
+          key: import-${{ env.GODOT_VERSION }}-${{ hashFiles('project.godot', 'assets/**', '**/*.import') }}
+          restore-keys: import-${{ env.GODOT_VERSION }}-
+
+      - name: Delete imported files that no longer fit their source
+        run: python3 tools/ci/import_cache.py prune
+
       - name: Run tests
         run: GODOT="$HOME/godot/godot" tools/ci/run_tests.sh
+
+      - name: Note what the imported files were made from
+        run: python3 tools/ci/import_cache.py stamp
+
+      # Only main saves: a pull request cannot change what others start from, and one
+      # copy (about 360 MB before packing) stays well inside GitHub's 10 GB.
+      - name: Save the imported files
+        if: github.ref == 'refs/heads/main' && steps.imported.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: .godot/imported
+          key: ${{ steps.imported.outputs.cache-primary-key }}
 
       - name: Upload logs
         if: always()
