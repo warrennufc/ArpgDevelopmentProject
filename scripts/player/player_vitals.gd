@@ -59,7 +59,7 @@ func advance(delta: float) -> void:
 	elif _player.global_position.y < respawn_point.y - fall_limit:
 		respawn()
 	else:
-		var travel := _player.model.reactions.take_travel()
+		var travel := _player.model.reactions.take_travel(delta)
 		if travel != Vector3.ZERO:
 			_player.move_and_collide(travel)
 

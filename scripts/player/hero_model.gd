@@ -95,12 +95,22 @@ func _process(delta: float) -> void:
 	var at := _player.global_transform
 	if _player.is_physics_interpolated_and_enabled():
 		at = _player.get_global_transform_interpolated()
+	show_at(at, delta, Engine.get_physics_interpolation_fraction())
+
+
+## Draws one frame: the body where the player is drawn, [param fraction] of the way
+## from the last tick to the next.
+func show_at(at: Transform3D, delta: float, fraction: float) -> void:
 	var step := delta
 	var dodging := animator.state == HeroAnimator.State.DODGING
 	if dodging and _player.dodge.is_running():
 		# The drawn dodge follows the rule's ticks, so body and place agree.
-		var due := _player.dodge.drawn_seconds(Engine.get_physics_interpolation_fraction())
-		step = maxf(due - animator.dodge.seconds, 0.0)
+		step = maxf(_player.dodge.drawn_seconds(fraction) - animator.dodge.seconds, 0.0)
+		if step <= 0.0:
+			# Drawn on the very tick of the press: the pose can't move on yet, so
+			# the body keeps its place too. Turning one without the other throws
+			# the whole figure aside for a frame (#319).
+			return
 	elif not dodging and at.origin.distance_to(_place) > TELEPORT:
 		light.snap()
 		animator.reset(at.origin, at.basis.get_euler().y)
