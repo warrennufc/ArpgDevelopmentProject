@@ -342,6 +342,9 @@ z = {
         "briar": [list(q) for q in BRIAR],
         "worn": WORN,
         "tower": TOWER,
+        # The bloom that opened behind her (PROPOSED for Story): where, how high its heart
+        # hangs, how wide it is, and which way it faces [east, up, north].
+        "seat": {"pos": [96.0, 238.0], "height": 2.55, "r": 2.7, "face": [0.75, 0.62, -0.95]},
         "survivors": [
             {"id": "fire_keeper", "pos": [79.1, 163.0], "face": [80.4, 164.3], "pose": "kneel", "role": "survivor", "look": "fire_keeper"},
             {"id": "chandler", "pos": [125.45, 185.35], "face": [125.0, 184.75], "pose": "stand", "role": "survivor", "look": "chandler"},

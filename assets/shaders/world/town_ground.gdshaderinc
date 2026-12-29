@@ -31,6 +31,9 @@ uniform vec3 worn_stone : source_color = vec3(0.5, 0.475, 0.44);
 uniform vec3 chippings : source_color = vec3(0.42, 0.39, 0.34);
 // How far feet have filled the way's hollows: 1 sheds the rain, 0 stays as wet as the rest.
 uniform float way_dry : hint_range(0.0, 1.0) = 1.0;
+// How far grass and grit reach into each other at a worn way's edge: 0 a wandering line,
+// 0.5 tongues and crumbs a foot or two long.
+uniform float frayed : hint_range(0.0, 1.0) = 0.0;
 
 varying vec3 v_world;
 varying vec3 v_nrm;
@@ -78,7 +81,8 @@ void fragment() {
 	// The worn way: pale grit pressed into the earth, a stone here and there, earth
 	// showing through toward its edges. Kept calm: the hero is read against it.
 	float bite = noise(p * 1.35 + 31.0);
-	float worn = way_worn(UV2.y, p, big, bite, small, way_dry);
+	float tongues = (moss.a - 0.5) * 0.8 + (noise(p * 4.1 + 7.0) - 0.5) * 0.7 + (fine - 0.5) * 0.5;
+	float worn = way_worn(UV2.y + tongues * frayed * step(UV2.y, 0.0), p, big, bite, small, way_dry);
 	float limed = way_limed(UV2.y);
 	vec3 grit = chippings * limed * (0.84 + 0.2 * big + 0.12 * small) * (0.9 + 0.2 * fine);
 	// Chips of stone, a few centimetres each, in loose drifts.
