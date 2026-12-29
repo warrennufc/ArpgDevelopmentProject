@@ -19,6 +19,8 @@ var ground: Callable
 ## How thick it lies, away from its edges. The soft shade under props is drawn up to
 ## 0.12 m over the ground (contact_shade.gdshader), so flat cloth must lie above that.
 var lift := 0.13
+## Says of a square, by its middle (u, v), whether it is torn away. Not set: the sheet is whole.
+var torn: Callable
 
 var _nu: int
 var _nv: int
@@ -156,6 +158,8 @@ func draw(st: SurfaceTool, dye: Callable, both := true) -> void:
 	var sides: Array = [1.0, -1.0] if both else [signf(facing)]
 	for i in range(_nu):
 		for j in range(_nv):
+			if torn.is_valid() and torn.call((i + 0.5) / _nu, (j + 0.5) / _nv):
+				continue
 			var q := [skin[i][j], skin[i + 1][j], skin[i + 1][j + 1], skin[i][j + 1]]
 			for turn: float in sides:
 				var side := q.map(

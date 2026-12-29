@@ -37,9 +37,9 @@ PROPS = [
     # The stair down and the wreckers' landing: people from Ballywrack still work here.
     ["steps", 40.6, 41.7, 22, 11.0],
     ["lantern_post", 57.0, 54.2, 0, 0],
-    ["salvage", 64.6, 62.4, 20, 0],
-    ["timber_stack", 69.0, 62.9, 10, 0],
-    ["casks", 57.0, 60.4, 0, 0],
+    ["salvage", 65.2, 63.0, 20, 0],
+    ["timber_stack", 68.6, 63.2, 10, 0],
+    ["casks", 57.6, 61.5, 0, 0],
     ["creels", 55.2, 58.8, 40, 0],
     ["net_heap", 62.5, 47.6, 0, 0],
     ["currach", 69.6, 48.0, 18, 0],
@@ -100,13 +100,16 @@ PROPS = [
     # What the wreckers left standing when they ran (added last, so no piece is renumbered).
     ["shelter", 74.8, 61.0, 200, 0],
     ["saw_horse", 65.6, 60.0, 20, 0],
-    ["sledge", 74.4, 49.6, 200, 0],
+    ["sledge", 75.4, 51.4, 200, 0],
+    # Her nest: the cases she has laid, bedded in wrack where the breach's wall shelters them.
+    ["egg_cases", 185.1, 195.0, 30, 1.0],
 ]
 # Props the hero has to walk round, with a nav radius.
 SOLID = {
     "lantern_post": 0.5, "salvage": 1.5, "timber_stack": 2.0, "casks": 1.0, "creels": 1.0,
     "currach": 0, "anchor": 1.4, "wreck_ribs": 0, "gun": 1.3, "figure_post": 0.6, "bell": 0.9,
     "cross_slab": 0.6, "turf_rick": 1.7, "beacon_cage": 1.6, "saw_horse": 0, "sledge": 0, "shelter": 0,
+    "egg_cases": 0,
 }
 
 # Hulls: [id, x, y, yaw, length, beam, depth, pose]; yaw anticlockwise from east.
@@ -143,6 +146,8 @@ clearings = [
     {"name": "the_muster", "center": [154, 121], "radii": [18, 13], "height": 1.1},
     {"name": "monks_skerry", "center": [216, 117], "radii": [11, 10], "height": 1.6},
     {"name": "breach_arena", "center": [199, 176], "radii": [18, 15], "height": -0.06},
+    # A bar of shell where the gully runs out: he waded through its dark hollow before.
+    {"name": "shell_bar", "center": [202.4, 172.0], "radii": [5.0, 4.0], "height": 0.05},
     {"name": "flooded_vault", "center": [180, 194], "radii": [6.4, 6.4], "height": 0.04},
 ]
 pools = [
@@ -185,7 +190,7 @@ landmarks = [
     {"id": "monks_cell", "pos": [209.6, 122.6], "kind": "monks_cell", "note": "corbelled stone cell of the monks who kept the light, a rushlight inside", "block": 2.9},
     {"id": "monks_cresset", "pos": [221.8, 120.4], "kind": "cresset", "note": "an iron fire basket somebody still feeds: the last warm light before the lair", "block": 0.9},
     {"id": "dead_lighthouse", "pos": list(TOWER), "kind": "dead_lighthouse", "note": "the drowned lighthouse, its seaward foot torn open; the beacon above is out (lair pack 01 and 02)"},
-    {"id": "moulted_hull", "pos": [185.4, 199.2], "kind": "moulted_hull", "note": "the ship she outgrew, cast off like a crab's shell (lair pack 03)", "yaw": 50},
+    {"id": "moulted_hull", "pos": [181.9, 198.4], "kind": "moulted_hull", "note": "the ship she outgrew, cast off like a crab's shell (lair pack 03)", "yaw": 6},
     {"id": "hoard", "pos": [174.4, 192.8], "kind": "hoard", "note": "the admiral's plunder on a bank of wrack: chests, bronze, skulls set in rows (lair pack 03)"},
     {"id": "mural_stair", "pos": [175.4, 198.6], "kind": "mural_stair", "note": "the stair inside the wall, up to the beacon"},
 ]
@@ -216,8 +221,8 @@ shell_beds = [
     [200, 174, 8.5], [194, 180, 8.5], [206, 178, 7.0], [190, 175, 6.0],
     [189, 186, 5.0], [218.5, 129.5, 4.0],
     # Trodden on through the breach to her nest: a trail, not a floor.
-    [185.6, 188.6, 3.2], [182.6, 190.4, 2.6], [181.4, 193.4, 3.1], [178.6, 194.6, 2.5],
-    [176.8, 197.2, 2.9],
+    [185.6, 188.6, 2.8], [182.4, 190.6, 2.0], [181.0, 193.2, 1.9], [178.8, 194.9, 1.7],
+    [176.9, 197.0, 1.9],
     # What she drops coming and going over the causeway: he was lost in its weed.
     [173.8, 124.6, 1.8], [176.6, 122.9, 1.6], [179.4, 123.1, 2.0], [182.4, 121.4, 1.7],
     [185.2, 121.5, 2.1], [188.2, 119.6, 1.7], [191.0, 119.5, 1.9], [193.8, 118.0, 1.7],
@@ -250,6 +255,8 @@ for kind, x, y, yaw, size in PROPS:
         obstacles += capsule(x, y, yaw + 90, 1.6, 1.2)
         c, sn = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
         obstacles.append([round(x + 2.2 * c, 2), round(y + 2.2 * sn, 2), 0.7])
+    elif kind == "egg_cases":
+        obstacles += capsule(x, y, yaw, 0.9 * size, round(1.35 * size, 2))
     elif kind == "nest_bank":
         obstacles += capsule(x, y, yaw, size - 0.6, 1.0)
     elif kind in ("crab_shell", "masonry"):
@@ -266,12 +273,14 @@ obstacles += ship_stern + ship_bow
 obstacles += capsule(120.0, 100.7, 55, 2.9, 0.8)  # her mast, where it hangs below his head
 obstacles += [[x, y, 0.45] for _, x, y, _ in witch_lights]
 obstacles += [[212.8, 121.4, 0.7]]  # the waypoint stone, 3.4 m north of its marker
-# In the vault: the moult against the north-east wall and the hoard on the west,
-# where the torn wall leaves both in view.
-obstacles += capsule(185.0, 197.6, 130, 2.4, 1.5) + [[174.6, 192.8, 1.9]]
+# In the vault: the moult along the north wall and the hoard on the west, where the torn
+# wall leaves both in view.
+obstacles += capsule(181.9, 198.4, 6, 2.0, 1.45) + [[174.6, 192.8, 1.9]]
 
 # Scraps of floor between a piece and the rock that no path joins: walkable on paper only.
-keep_off = [[72.2, 62.4, 1.0], [55.6, 60.2, 0.9], [57.8, 61.8, 1.0], [74.4, 48.2, 1.2], [76.4, 49.8, 0.8]]
+keep_off = [[72.2, 62.4, 1.0], [55.6, 60.2, 0.9], [57.8, 61.8, 1.0], [74.4, 48.7, 1.5]]
+# The way hugged the foot of the bank here, and he was lost against the dark columns.
+keep_off += [[216.2, 130.0, 1.7]]
 
 z = {
     "_doc": (
