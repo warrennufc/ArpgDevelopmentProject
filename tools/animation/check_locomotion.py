@@ -195,7 +195,7 @@ def measure(path):
                    pelvis_mean=sum(pelvis) / len(pelvis), right_lands=m["contacts"]["right"][0][0])
         row["collarbone"] = collarbone(clip)
         row["ankle"] = clip.ankle_fold()
-        row["problems"] = problems(row)
+        row["problems"] = problems(row) + silent_plants(m, clip.frames - 1)
         row["ok"] = not row["problems"]
         out[name] = row
     return out
@@ -212,6 +212,22 @@ def measure_standing(path, name="idle_sway"):
     if all(a["name"] != name for a in doc["animations"]):
         return None
     return collarbone(Clip(doc, buffer, name))
+
+
+def silent_plants(meta, frames):
+    """A problem for each foot plant of a loop that has no foot:l or foot:r sound marker on its frame (#120).
+
+    meta is the loop's entry in clips.json and frames the length of the loop without its repeated last frame.
+    """
+    out = []
+    for side in ("left", "right"):
+        marks = [e["t"] * FPS for e in meta.get("sound_events", []) if e["event"] == "foot:" + side[0]]
+        for start, _end in meta["contacts"][side]:
+            plant = start % 1 * frames
+            # a marker sits on the planted frame itself, never a lead-in; the loop's end is its start
+            if not any(min(abs(mark - plant), frames - abs(mark - plant)) <= 0.5 for mark in marks):
+                out.append(f"{side} foot plants in silence at frame {plant:.0f}")
+    return out
 
 
 def problems(row):

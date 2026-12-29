@@ -71,7 +71,7 @@ func advance(delta: float) -> void:
 	if _player.is_on_floor():
 		# Zones go down further than any fall, so only the drop itself counts.
 		_ground_height = height
-	var travel := _player.model.reactions.take_travel()
+	var travel := _player.model.reactions.take_travel(delta)
 	if travel != Vector3.ZERO:
 		_player.move_and_collide(travel)
 

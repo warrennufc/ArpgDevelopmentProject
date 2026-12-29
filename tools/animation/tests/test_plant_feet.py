@@ -301,3 +301,18 @@ def test_a_glb_clip_is_copied_key_for_key(tmp_path):
         return None
 
     assert keys(copy, "Spine") == keys(source, "Spine") is not None
+
+
+def test_a_foot_plant_without_its_sound_marker_fails_the_loop():
+    meta = {
+        "contacts": {"left": [[0.0, 0.4]], "right": [[0.5, 0.9]]},
+        "sound_events": [{"t": 0.0, "event": "foot:l"}, {"t": 0.3333, "event": "foot:r"}],
+    }
+    assert check_locomotion.silent_plants(meta, 40) == []
+    late = dict(meta, sound_events=[{"t": 0.0, "event": "foot:l"}, {"t": 0.3667, "event": "foot:r"}])
+    assert check_locomotion.silent_plants(late, 40) == ["right foot plants in silence at frame 20"]
+    none = dict(meta, sound_events=[{"t": 0.0, "event": "cloth"}])
+    assert len(check_locomotion.silent_plants(none, 40)) == 2
+    # a plant on the loop's last frame is the marker at its start
+    seam = dict(meta, contacts={"left": [[0.99, 1.4]], "right": [[0.5, 0.9]]})
+    assert check_locomotion.silent_plants(seam, 40) == []
