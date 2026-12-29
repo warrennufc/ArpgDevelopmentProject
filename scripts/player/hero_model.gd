@@ -145,10 +145,9 @@ func show_clip(clip: StringName, animation: Animation, seconds: float) -> void:
 ## The dodge's sounds for one tick, seconds after the press.
 func sound_dodge(seconds: float) -> void:
 	var start := 0.0
-	for part: StringName in HeroDodge.CLIPS[_player.dodge.data.kind]:
-		var clip := library().clip(part)
+	for clip in _player.dodge.clips:
 		if seconds < start + clip.length:
-			show_clip(part, clip.animation, seconds - start)
+			show_clip(clip.name, clip.animation, seconds - start)
 			return
 		start += clip.length
 

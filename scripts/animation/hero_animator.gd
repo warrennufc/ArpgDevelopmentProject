@@ -59,6 +59,8 @@ var _velocity := Vector3.ZERO
 ## Direction of the last movement, kept through a standstill.
 var _heading := Vector3.BACK
 var _wish := Vector3.ZERO
+## His chest keeps to the aim, whichever way he runs.
+var _aims := true
 ## True while the capsule speeds up the way the player wants. Sliding along a wall
 ## it does not, however far it falls short.
 var _gains := false
@@ -217,6 +219,7 @@ func advance(
 	_root = position
 	_look = wrapf(facing + PI, -PI, PI)
 	_wish = wish
+	_aims = aims
 	_foresee_stop(planar, accel)
 	_choose_state(delta, planar, wish)
 	_velocity = planar
@@ -249,16 +252,21 @@ func _within_reach_of_feet(goal: float, most: float) -> float:
 ## yourself by the dodge's travel(); its events() and cancel_from() hold the rest.
 ## The rules (travel, invulnerable time, the landing hit, when he may move again)
 ## belong to Gameplay's own count of physics ticks, not to dodge.seconds.
-## With no direction it goes where the hero faces.
+## With no direction it goes where the hero faces. A leap or a dash away from the aim
+## goes backward, with his face to it, just as he would run there.
 func play_dodge(kind: StringName, direction: Vector3, distance: float) -> HeroDodge:
 	var toward := LocomotionMath.flat(direction)
 	if toward.length() < 0.001:
 		toward = LocomotionMath.direction_of(_look)
-	var next := HeroDodge.create(_library, kind, toward, distance)
+	var travel := wrapf(LocomotionMath.yaw_of(toward) - _look, -PI, PI)
+	var backs_off := _aims and absf(travel) > settings.backward_enter
+	var next := HeroDodge.create(_library, kind, toward, distance, backs_off)
 	if next == null:
 		push_error("No clips for the dodge %s" % kind)
 		return null
 	dodge = next
+	# He runs on out of it the same way round.
+	backward = backward or dodge.backward
 	dodge.reached.connect(func(event: StringName) -> void: dodge_event.emit(event))
 	_dodge_part = [dodge.clip]
 	_brake_side = -1
@@ -507,7 +515,7 @@ func _advance_hips(delta: float, wish: Vector3, aims: bool) -> void:
 			halflife = settings.hips_turn_halflife * 1.3
 			twist_goal = wrapf(_look - hips_yaw, -PI, PI)
 		State.DODGING:
-			goal = LocomotionMath.yaw_of(dodge.direction)
+			goal = LocomotionMath.yaw_of(dodge.facing())
 			halflife = settings.dodge_turn_halflife
 			# A foot he pushes off or lands on holds the hips back; the chest and head
 			# go ahead of them.
@@ -518,6 +526,9 @@ func _advance_hips(delta: float, wish: Vector3, aims: bool) -> void:
 			twist_goal = clampf(
 				wrapf(goal - hips_yaw, -PI, PI), -settings.chest_lead, settings.chest_lead
 			)
+			if dodge.backward:
+				# His eyes never leave the aim.
+				twist_goal = wrapf(_look - hips_yaw, -PI, PI)
 			if dodge.has_vanished():
 				# Out of sight he turns the rest of the way at once, even if a slow
 				# frame went past the moment he was hidden.
@@ -802,7 +813,7 @@ func _follow_window(side: int, down: bool, progress: float, until: float, path_y
 ## True on the way of a dash or a leap while the hips are still far from facing it:
 ## a stride taken now would push off across the way and jerk the knee.
 func _is_turning_in_flight() -> bool:
-	var off := wrapf(hips_yaw - LocomotionMath.yaw_of(dodge.direction), -PI, PI)
+	var off := wrapf(hips_yaw - LocomotionMath.yaw_of(dodge.facing()), -PI, PI)
 	return not dodge.has_landed() and absf(off) > settings.stance_turn_limit
 
 
