@@ -226,7 +226,10 @@ func _root_line(foot: Vector3, q: Array, start := Vector2.ZERO) -> Array:
 		var y := ground + size * 0.2 - 0.3 * size * maxf(sin(u * 17.0 + wave), 0.0)
 		y += 0.5 * smoothstep(0.14, 0.0, u) * (1.0 if start == Vector2.ZERO else 0.0)
 		# Under the fight they are only ridges in the ground, nothing to step over.
-		size = lerpf(minf(size, 0.09), size, _off_the_fight(foot.x + flat.x, -(foot.z + flat.y)))
+		var clear := _off_the_fight(foot.x + flat.x, -(foot.z + flat.y))
+		size = lerpf(minf(size, 0.09), size, clear)
+		# In the middle of it they are gone under: a hero on a black root is lost against it.
+		y -= 0.3 * smoothstep(0.3, 0.08, clear)
 		# The end goes into the earth, it does not stop on top of it.
 		pts.append(Vector3(flat.x, y - (size + 0.1) * smoothstep(0.82, 1.0, u), flat.y))
 		radii.append(size)
@@ -309,3 +312,21 @@ func crown(holder: Node, foot: Vector3, seat: Dictionary) -> void:
 		great_bloom(parts, p, face + (p - at) * 0.16, rng.randf_range(0.34, 0.6))
 	d.sources.append(["crown", foot + at + face * 1.4])
 	d._save_thorn(holder, parts, "Briar_crown", foot)
+
+
+func thorn_feet(holder: Node, feet: Array) -> void:
+	## Where the canes come down on ground the hero could reach they are as solid as they
+	## look (QA on PR 345: he could stand inside them).
+	for i in range(feet.size()):
+		var q: Array = feet[i]
+		var body := StaticBody3D.new()
+		body.collision_layer = 1
+		body.collision_mask = 0
+		body.position = Vector3(q[0], b.h_at(q[0], q[1]) + 1.0, -float(q[1]))
+		b.add(holder, body, "ThornFoot_%d" % i)
+		var shape := CollisionShape3D.new()
+		var trunk := CylinderShape3D.new()
+		trunk.radius = q[2]
+		trunk.height = 3.0
+		shape.shape = trunk
+		b.add(body, shape, "Shape")

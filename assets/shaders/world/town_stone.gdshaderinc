@@ -6,9 +6,9 @@
 //
 // CUT_OPEN (town_stone_open.gdshader): a wall the hero can stand behind, or a gate
 // the road runs through, opens like a drawn section while it stands between the
-// camera and the hero (section.gdshaderinc). What is left shows a level bed of core
-// stone, not its hollow inside. Vertex alpha 0.05 is that core. Shadows keep the
-// whole building.
+// camera and the hero (section.gdshaderinc). A gate shows a level bed of core stone, a
+// wall breaks stone by stone; neither shows its hollow inside. Vertex alpha 0.05 is that
+// core. Shadows keep the whole building.
 // Original work.
 
 #include "res://assets/shaders/world/coast_common.gdshaderinc"
@@ -33,8 +33,9 @@ float box_edge(vec2 p, vec2 h, float r) {
 }
 
 // Stones laid in wandering courses, uneven in length, some split in two.
-// x: metres to the joint, y: stone id, zw: place on the stone's face.
-vec4 rubble(vec2 p) {
+// x: metres to the joint, y: stone id, zw: place on the stone's face. middle: the
+// stone's middle, the same all over it.
+vec4 rubble_at(vec2 p, out vec2 middle) {
 	p.y += (noise(p * vec2(0.6, 0.35)) - 0.5) * 0.24;
 	p += (vec2(noise(p * 6.0), noise(p * 6.0 + 31.0)) - 0.5) * 0.08;
 	float row = floor(p.y / course_height);
@@ -66,8 +67,15 @@ vec4 rubble(vec2 p) {
 		}
 	}
 	vec2 half_size = (hi - lo) * 0.5;
-	vec2 c = at - (lo + hi) * 0.5;
+	middle = (lo + hi) * 0.5;
+	vec2 c = at - middle;
+	middle.x -= hash(vec2(row, 1.7)) * 9.0 * w;  // back from the row's own shift
 	return vec4(-box_edge(c, half_size, 0.08), id, c / max(half_size, vec2(0.01)));
+}
+
+vec4 rubble(vec2 p) {
+	vec2 middle;
+	return rubble_at(p, middle);
 }
 
 void vertex() {
@@ -81,7 +89,10 @@ void fragment() {
 #ifdef CUT_OPEN
 	float stands = 0.0;
 	bool under_bed = false;
-	if (!IN_SHADOW_PASS) {
+	bool gate = gate_half.x > 0.0;
+	mat3 to_obj = transpose(mat3(MODEL_MATRIX));
+	vec3 hero = CAMERA_POSITION_WORLD - normalize(INV_VIEW_MATRIX[2].xyz) * focus_distance;
+	if (!IN_SHADOW_PASS && gate) {
 		stands = section_height(v_obj, CAMERA_POSITION_WORLD, INV_VIEW_MATRIX, MODEL_MATRIX);
 		if (v_obj.y > stands || (section_core(v_obj, stands) && COLOR.a > 0.08)) {
 			discard;
@@ -109,6 +120,25 @@ void fragment() {
 		// Straw runs down the slope on the building's own axes, never swirling.
 		p = abs(v_obj_n.x) > abs(v_obj_n.z) ? vec2(v_obj.z, v_obj.y * 1.35) : vec2(v_obj.x, v_obj.y * 1.35);
 	}
+#ifdef CUT_OPEN
+	if (!IN_SHADOW_PASS && !gate) {
+		// A face of laid stone keeps or drops each of its stones whole; the rest is sawn.
+		vec3 middle = v_obj;
+		if (pattern > 0.5 && !flat_top) {
+			vec2 m;
+			rubble_at(p, m);
+			middle += to_obj * (along * (m.x - p.x) + up * (m.y - p.y));
+		}
+		stands = section_line(middle.xz, hero, INV_VIEW_MATRIX, MODEL_MATRIX).x;
+		if (pattern > 0.18 && pattern < 0.32) {
+			// Dressed jambs and quoins stand no higher than the core they are bonded into.
+			stands = core_top(core_stone(v_obj.xz), hero, INV_VIEW_MATRIX, MODEL_MATRIX);
+		}
+		if (middle.y > stands) {
+			discard;
+		}
+	}
+#endif
 	vec3 base = paint.rgb;
 	float grain = noise(p * 7.0) * 0.55 + noise(p * 21.0) * 0.45;
 	float broad = noise(p * 0.35 + 7.0) * 0.65 + noise(p * 1.0 + 3.0) * 0.35;
@@ -213,7 +243,51 @@ void fragment() {
 	rough = mix(rough, rough * 0.74, soak);
 #ifdef CUT_OPEN
 	bool core = paint.a > 0.03 && paint.a < 0.08;
-	if (!FRONT_FACING || core || under_bed) {
+	if (!gate && (!FRONT_FACING || core)) {
+		// The eye looks into a broken wall: paint the core stone it meets, and light it there.
+		vec3 eye = normalize(INV_VIEW_MATRIX[2].xyz);
+		vec4 stone;
+		vec2 side;
+		float back = broken_core(v_obj, to_obj * eye, hero, INV_VIEW_MATRIX, MODEL_MATRIX, stone, side);
+		vec3 there = v_obj + to_obj * eye * max(back, 0.0);
+		vec2 q = side.x != 0.0 ? there.zy : there.xy;
+		vec2 off_middle = abs(there.xz - stone.xy);
+		vec2 rim = vec2(stone.w, CORE_ROW) * 0.5 - off_middle;
+		float seam = min(rim.x, rim.y);
+		n = side == vec2(0.0) ? vec3(0.0, 1.0, 0.0) : normalize(mat3(MODEL_MATRIX) * vec3(side.x, 0.15, side.y));
+		if (back < 0.0 && !core) {
+			// Above the core: the back of a facing stone that still stands.
+			n = -normalize(v_normal_w);
+			q = abs(v_obj_n.x) > abs(v_obj_n.z) ? there.zy : there.xy;
+			seam = 0.2;
+		} else if (side != vec2(0.0)) {
+			// Struck sides show the beds they were laid on.
+			float bed = there.y / stone_course + stone.z * 0.4;
+			seam = min(fract(bed), 1.0 - fract(bed)) * stone_course;
+		} else {
+			q = there.xz;
+		}
+		float dust = noise(q * 9.0 + stone.z * 31.0);
+		float lump = noise(q * 3.6 + stone.z * 17.0);
+		float chips = noise(q * 26.0) * 0.6 + noise(q * 54.0) * 0.4;
+		vec3 broken = vec3(0.24, 0.23, 0.226) * (0.66 + 0.56 * stone.z) * (0.62 + 0.36 * dust + 0.38 * chips);
+		broken *= mix(vec3(1.0), vec3(1.14, 1.0, 0.84), step(0.7, fract(stone.z * 7.1)) * 0.8);
+		// No two lie level, and little light gets down between them.
+		slope = vec2(fract(stone.z * 13.7) - 0.5, fract(stone.z * 29.3) - 0.5) * 0.45;
+		broken *= side == vec2(0.0) ? 1.0 : 0.62;
+		// Lime and dirt in the joints, moss where the rain has sat.
+		float joint = 1.0 - smoothstep(0.01, 0.075, seam + (dust - 0.5) * 0.07 + (chips - 0.5) * 0.04);
+		col = mix(broken, vec3(0.12, 0.115, 0.11), joint * 0.75);
+		col = mix(col, moss_color * (0.5 + 0.6 * dust), smoothstep(0.6, 0.85, lump) * 0.45 * step(0.5, n.y));
+		rough = 1.0;
+		slope += (vec2(noise(q * 5.0 + 3.0), lump) - 0.5) * 0.7 + (chips - 0.5) * 0.3;
+		along = normalize(abs(n.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(n.z, 0.0, -n.x));
+		up = normalize(cross(n, along));
+		// A struck side is lit from a little in front of itself: just behind the wall's face
+		// it would lie half in and half out of the face's own shadow, and speckle.
+		float lit_from = max(back, 0.0) + (side == vec2(0.0) ? 0.0 : 0.2);
+		LIGHT_VERTEX = (VIEW_MATRIX * vec4(v_world + eye * lit_from, 1.0)).xyz;
+	} else if (gate && (!FRONT_FACING || core || under_bed)) {
 		// Looking into a cut wall: paint what the eye meets at the cut itself, a level
 		// bed of lime and rubble, and light it there.
 		vec3 eye = -normalize(INV_VIEW_MATRIX[2].xyz);
@@ -222,7 +296,7 @@ void fragment() {
 		float lime = 1.0 - smoothstep(0.01, 0.07, s.x);
 		float dust = noise(bed.xz * 9.0);
 		col = mix(vec3(0.15, 0.145, 0.145) * (0.6 + 0.7 * s.y), vec3(0.2, 0.19, 0.175), lime * 0.6);
-		if (gate_half.x > 0.0) {
+		{
 			// A tower's wall is two skins of laid stone with rubble and lime thrown between.
 			vec3 there = v_obj + (transpose(mat3(MODEL_MATRIX)) * eye) * ((stands - v_obj.y) / eye.y);
 			vec2 in_from = gate_half - abs(there.xz);

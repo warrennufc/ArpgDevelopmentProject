@@ -186,6 +186,7 @@ func build(builder: Object) -> void:
 	_garth_thorn(props)
 	_tower_thorn(props, abbey["tower"])
 	bower.fallen_petals(props)
+	bower.thorn_feet(props, abbey["thorn_feet"])
 	var foliage: Node = b.add(b.zroot, Node3D.new(), "Foliage")
 	_plant_thicket(foliage)
 	_plant_ground(foliage)

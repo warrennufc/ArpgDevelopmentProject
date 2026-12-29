@@ -1,0 +1,111 @@
+extends "res://tests/test_case.gd"
+## The ground of the Thorn Abbess's abbey, beyond the smoke test in
+## test_zone_thorn_abbey.gd: nobody stands inside her thorn, no prop hides a pocket that
+## holds the hero, and the lamps beside the way stand where they help him show.
+
+const ZONE := "res://scenes/zones/act3/thorn_abbey.tscn"
+const LAYOUT := "res://data/world/levels/act3/thorn_abbey.json"
+
+
+func _load_zone() -> Node3D:
+	var scene: PackedScene = load(ZONE)
+	assert_not_null(scene, "zone scene should load")
+	var zone: Node3D = scene.instantiate()
+	tree.root.add_child(zone)
+	return zone
+
+
+func _layout() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+
+
+func _marker(zone: Node3D, path: String) -> Vector3:
+	return (zone.get_node("Markers/" + path) as Node3D).global_position
+
+
+func _ready_nav(zone: Node3D) -> RID:
+	# The region joins the map a few iterations after it enters the tree.
+	var spawn := _marker(zone, "PlayerSpawn")
+	var map := zone.get_world_3d().navigation_map
+	var ground := (zone.get_node("NavigationRegion3D") as NavigationRegion3D).get_rid()
+	var on_mesh := Vector3.ZERO
+	for i in range(300):
+		await tree.physics_frame
+		if NavigationServer3D.map_get_iteration_id(map) > 0:
+			# The map may still hold the last test's zone for a frame or two.
+			if NavigationServer3D.map_get_closest_point_owner(map, spawn) == ground:
+				on_mesh = NavigationServer3D.map_get_closest_point(map, spawn)
+				break
+	assert_true(on_mesh.distance_to(spawn) < 1.0, "spawn is on the navmesh, got %s" % on_mesh)
+	return map
+
+
+func test_he_never_stands_inside_her_thorn() -> void:
+	# QA on PR 345: her thickest canes came down on ground he could reach, and he stood in
+	# them. Any of them between his shin and his head must be over ground he cannot take.
+	var zone := _load_zone()
+	var map: RID = await _ready_nav(zone)
+	for i in range(2):
+		await tree.physics_frame  # or nothing is solid yet
+	var space := zone.get_world_3d().direct_space_state
+	var body := SphereShape3D.new()
+	body.radius = 0.35
+	var look := PhysicsShapeQueryParameters3D.new()
+	look.shape = body
+	var looked := 0
+	var inside := {}
+	for id in ["Briar_crown", "Briar_tower"]:
+		var drawn := zone.get_node("Props/%s/Mesh" % id) as MeshInstance3D
+		for k in range(drawn.mesh.get_surface_count()):
+			var points: PackedVector3Array = drawn.mesh.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]
+			for i in range(0, points.size(), 5):
+				var at := drawn.global_transform * points[i]
+				var near := NavigationServer3D.map_get_closest_point(map, at)
+				var high := at.y - near.y
+				if high < 0.35 or high > 1.7:
+					continue
+				looked += 1
+				if Vector2(near.x - at.x, near.z - at.z).length() > 0.05:
+					continue
+				look.transform.origin = Vector3(at.x, near.y + 1.0, at.z)
+				if space.intersect_shape(look, 1).is_empty():
+					inside[Vector2(snappedf(at.x, 0.3), snappedf(-at.z, 0.3))] = true
+	assert_true(looked > 500, "there are low canes to look at, got %d" % looked)
+	assert_true(inside.is_empty(), "he can stand in her thorn at %s" % [inside.keys()])
+	zone.free()
+
+
+func test_no_pocket_behind_a_prop_holds_him() -> void:
+	# A dodge must never land him where the only way out is narrower than he expects.
+	var zone := _load_zone()
+	for i in range(2):
+		await tree.physics_frame
+	var pockets := ZoneRoute.tight_pockets(zone, _layout())
+	assert_true(pockets.is_empty(), "pockets: %s" % [pockets])
+	zone.free()
+
+
+func test_the_lamp_by_the_garden_gate_stands_behind_the_way() -> void:
+	# Down the screen from him its glow lay over his body (Design on PR 345); up the
+	# screen it lights the ground he is seen against. Up is (-x, -z) under this camera.
+	var zone := _load_zone()
+	var map: RID = await _ready_nav(zone)
+	var path := NavigationServer3D.map_get_path(
+		map, _marker(zone, "PlayerSpawn"), _marker(zone, "Exit"), true
+	)
+	var beside := 0
+	for prop in _layout()["abbey"]["props"]:
+		if prop[0] != "lantern_post":
+			continue
+		var at := Vector3(prop[1], 0, -float(prop[2]))
+		for k in range(path.size() - 1):
+			var near := Geometry3D.get_closest_point_to_segment(
+				Vector3(at.x, path[k].y, at.z), path[k], path[k + 1]
+			)
+			var off := Vector2(at.x - near.x, at.z - near.z)
+			if off.length() > 2.0:
+				continue
+			beside += 1
+			assert_true(off.dot(Vector2(-1, -1)) > 0.0, "a lamp hides the way at %s" % near)
+	assert_true(path.size() > 2, "there is a way through, %d lamps beside it" % beside)
+	zone.free()
