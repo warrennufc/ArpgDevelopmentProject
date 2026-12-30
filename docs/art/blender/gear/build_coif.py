@@ -63,13 +63,14 @@ class Hero:
             for g in v.groups:
                 self.weights[v.index, g.group] = g.weight
         self.tree = BVHTree.FromPolygons(self.at.tolist(), self.faces)
-        self.ember = self.ember_top(body)
+        low, self.ember = self.ember_span(body)
+        self.ember_size = self.ember - low
         for ob in list(bpy.data.objects):
             if ob is not self.rig:
                 bpy.data.objects.remove(ob)
 
-    def ember_top(self, body):
-        """Height of the glowing stone's upper edge."""
+    def ember_span(self, body):
+        """Heights of the glowing stone's lower and upper edge."""
         cloth = next(i for i, m in enumerate(body.data.materials) if m.name.startswith("Kit_castaway"))
         nodes = body.data.materials[cloth].node_tree.nodes
         image = next(n.image for n in nodes if n.type == "TEX_IMAGE" and "emissive" in n.image.name)
@@ -84,7 +85,7 @@ class Hero:
             for k in p.loop_indices
             if glow[int(uv[k].uv[1] % 1 * (height - 1)), int(uv[k].uv[0] % 1 * (width - 1))] > 0.3
         ]
-        return max(lit)
+        return min(lit), max(lit)
 
     def joint(self, bone):
         return np.array(self.rig.matrix_world @ self.rig.data.bones[bone].head_local)
@@ -473,11 +474,12 @@ def straighten(me):
         loop.uv = (x * c - y * s, x * s + y * c)
 
 
-def to_mesh(hero, build, weights):
-    me = bpy.data.meshes.new(NAME)
+def to_mesh(hero, build, weights, name, straighten, picture):
+    """One mesh on his skeleton, its picture laid out; STRAIGHTEN turns the flat pieces the way the cloth runs."""
+    me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(p) for p in build.at], [], build.faces)
     me.validate()
-    ob = bpy.data.objects.new("Head_" + NAME, me)
+    ob = bpy.data.objects.new(name, me)
     bpy.context.collection.objects.link(ob)
     kinds = sorted(set(build.stuff))
     me.attributes.new("stuff", "INT", "FACE").data.foreach_set("value", [kinds.index(s) for s in build.stuff])
@@ -504,12 +506,19 @@ def to_mesh(hero, build, weights):
     tag = me.attributes["stuff"]
     for p in me.polygons:  # the picture goes to what is seen: mail most, then iron, the lining last
         for k in p.loop_indices:
-            me.uv_layers[0].data[k].uv *= PICTURE.get(kinds[tag.data[p.index].value], 1.0)
+            me.uv_layers[0].data[k].uv *= picture.get(kinds[tag.data[p.index].value], 1.0)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.pack_islands(margin=0.006, rotate=False)
     bpy.ops.object.mode_set(mode="OBJECT")
     return ob, kinds
+
+
+def export(target):
+    bpy.ops.export_scene.gltf(
+        filepath=target, export_yup=True, export_animations=False, export_image_format="AUTO",
+        export_def_bones=False, export_all_influences=False, use_selection=False, export_rest_position_armature=True,
+    )
 
 
 if __name__ == "__main__":
@@ -532,12 +541,9 @@ if __name__ == "__main__":
         if p[2] > cap.rim(math.atan2(p[1] - cap.middle, p[0])):
             build.at[i] = cap.inside(p)
     iron(build, cap)
-    ob, kinds = to_mesh(hero, build, weigh(hero, build, mail_points))
-    mail_paint.paint(ob, kinds, NAME.lower(), hero.joint("Head")[2])
-    bpy.ops.export_scene.gltf(
-        filepath=target, export_yup=True, export_animations=False, export_image_format="AUTO",
-        export_def_bones=False, export_all_influences=False, use_selection=False, export_rest_position_armature=True,
-    )
+    ob, kinds = to_mesh(hero, build, weigh(hero, build, mail_points), "Head_" + NAME, straighten, PICTURE)
+    mail_paint.paint(ob, kinds, NAME.lower(), (hero.joint("Head")[2] + 0.09, 0.05), ("iron", "strip", "stud"))
+    export(target)
     ob.data.calc_loop_triangles()
     print("%s: %d triangles, hem to %.0f mm above the ember" % (
         os.path.basename(target), len(ob.data.loop_triangles), 1000 * (np.array(build.at)[mail_points, 2].min() - hero.ember)))

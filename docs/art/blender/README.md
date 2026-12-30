@@ -205,8 +205,25 @@ python unpack_textures.py ../../../assets/models/gear/*.glb                     
   skeleton and hides his hair under a head piece. It refuses a piece made for the other hero.
 - A new piece can reuse `Hero`, `Draped`, `Build` and `weigh`. Judge it at the game camera first.
 
-PLACEHOLDER: no item gives the coif yet, so nobody sees it in play (#160). It is fitted over the rags; check it
-again over the first hauberk. Close up, the rings meet in a seam under the chin.
+### The Riveted Hauberk
+
+`gear/build_hauberk.py HERO.glb OUT.glb` makes the body piece of the same line: a mail shirt over a padded coat, two
+lames of iron on each shoulder and a hemp cord. It needs `scipy`, `scikit-image`, `pyvista` and `pyacvd`, takes about
+two minutes and 9 GB at full size, so build one hero at a time. `EMBER_TEX=1024` gives a quick preview.
+
+- **Fit.** The same rolling ball, but as a surface cut from the grid and laid out again in even triangles. Round the
+  neck both layers lie thin, so that any head piece fits over them.
+- **Skirt.** Under the hips the weights are shared between the thighs (mostly) and the hero's `Skirt` chains. With less
+  than about 0.85 on the thighs, the breeches come through in every long stride. It is split in front and behind.
+- **Shoulder iron** moves with `ShoulderHalf` alone, so it never bends.
+- **What it covers.** `gear/covers.py HERO.glb PIECE.glb` paints the skin and rags that are always hidden into
+  `PIECE_covers.png`, and `painterly.gdshader` presses those 2 cm inwards while the piece is worn. That is how rags stay
+  out of sight without a second body. `pokes.py` takes the picture into account.
+- **Pictures** are 2048 x 2048 and must be imported with mipmaps and as BC7 (`compress/mode=2`, `high_quality=true`,
+  `detect_3d/compress_to=0`, `normal_map=1` for the normal picture). Without mipmaps the rings shimmer as he walks.
+
+PLACEHOLDER: no item gives the coif or the hauberk yet, so nobody sees them in play (#160). Close up, the coif's rings
+meet in a seam under the chin. When he lies dead on his back, a little of the rags shows through the hauberk's skirt.
 
 ## Deformation check under mocap
 

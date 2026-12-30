@@ -102,7 +102,8 @@ example `Chest_Hauberk`: torso, upper arms); the game hides matching body
 masks. For the class kits, `blender/game_ready.py` already removes body faces
 that worn gear covers in the rest pose (a ray test along the normal and four
 tilted directions, then three rings of skin given back under hems and cuffs).
-Per-item masks for mix-and-match gear are the follow-up.
+Gear the hero puts on and takes off brings its own picture of what it covers (`gear/covers.py`); the shader
+presses that skin and cloth inwards while the piece is worn.
 
 Hair is a separate mesh, so head gear can hide it. In a merged export it is one mesh, `Head_Hair`
 (locks, strand cards and tie); in the unmerged export it is `Head_Hair`, `Head_HairCards` and
