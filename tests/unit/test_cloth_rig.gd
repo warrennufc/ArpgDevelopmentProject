@@ -104,7 +104,47 @@ func test_a_long_tail_of_hair_swings_clear_of_the_shoulders() -> void:
 	var colliders := _collider_bones(rig)
 	assert_true(colliders.has("Neck") and colliders.has("LeftShoulder"), "neck and shoulder")
 	assert_eq(colliders.count("UpperChest"), 3, "a broad back, not one round post")
+	var balls := rig.get_children().filter(
+		func(part: Node) -> bool: return part is SpringBoneCollisionSphere3D
+	)
+	assert_eq(balls.size(), 2, "skull and jaw")
+	for ball: SpringBoneCollisionSphere3D in balls:
+		assert_eq(ball.bone_name, "Head")
+	assert_true(rig.get_gravity(2) > rig.get_gravity(1), "hair hangs heavier than a cape")
 	sk.free()
+
+
+## Running backwards, her tail stood out level across her face for as long as she ran, and lay round
+## her neck like a choker when she stopped. Runs back, turns about at a stand, and rests.
+func test_a_tail_blown_forward_hangs_and_goes_back_behind_her() -> void:
+	var body: Node3D = load("res://assets/models/shieldmaiden/shieldmaiden.glb").instantiate()
+	tree.root.add_child(body)
+	var sk: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0]
+	_attach_rig(sk)
+	sk.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
+	var now := {}
+	sk.skeleton_updated.connect(
+		func() -> void:
+			var last := sk.get_bone_global_pose(sk.find_bone("Hair4"))
+			var tie := sk.get_bone_global_pose(sk.find_bone("Hair1")).origin
+			now["angle"] = rad_to_deg((last.origin - tie).angle_to(Vector3.DOWN))
+			var neck := sk.get_bone_global_pose(sk.find_bone("Neck")).origin
+			now["ahead"] = (last * Vector3(0.0, 0.08, 0.0)).z - neck.z
+	)
+	var most := 0.0
+	for step in 180:
+		if step < 90:
+			body.position -= body.basis.z * 6.0 / 60.0  # she faces +Z
+		elif step < 105:
+			body.rotate_y(PI / 15.0)
+		sk.advance(1.0 / 60.0)
+		await tree.process_frame  # the bones move at the end of the frame
+		most = maxf(most, now["angle"])
+		if step == 89:
+			assert_true(now["ahead"] < 0.0, "%.2f m in front of her neck" % now["ahead"])
+	assert_true(most < 60.0, "the tail stood out at %d degrees" % most)
+	assert_true(now["ahead"] < -0.05, "it did not go back behind her: %.2f m" % now["ahead"])
+	body.free()
 
 
 func test_rig_without_skeleton_does_nothing() -> void:

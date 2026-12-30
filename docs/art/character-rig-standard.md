@@ -87,7 +87,9 @@ weight stays, so cloth still follows the legs if the simulation is off. In
 Godot, `scripts/art/cloth_rig.gd` (`ClothRig`, a `SpringBoneSimulator3D`
 added under the character's `Skeleton3D`) sets up every chain it finds with
 gravity, stiffness and drag, plus capsule colliders on hips, spine, chest and
-legs so cloth falls over the body instead of through it.
+legs so cloth falls over the body instead of through it. A tail of hair has its
+own values, and adds colliders on neck, back, shoulders and upper arms and a ball
+round skull and jaw.
 
 New items: weight anything that should swing to these chains; never add new
 bones.

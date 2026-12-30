@@ -17,13 +17,22 @@ const CAPE_SIDES: Array[String] = ["Left", "Right"]
 ## front of the resting hair their rear face sits, in metres.
 const BACK_RADIUS := 0.3
 const BACK_GAP := 0.01
+## Radii of the ball for the skull and the one for the jaw, in metres, and how far
+## the skull's stays in front of where the hair is tied.
+const SKULL := 0.085
+const JAW := 0.06
+const TIE_GAP := 0.02
 
 @export var skirt_stiffness := 2.4
 @export var skirt_drag := 0.7
 @export var cape_stiffness := 1.2
 @export var cape_drag := 0.45
-@export var hair_stiffness := 0.9
-@export var hair_drag := 0.4
+@export var hair_stiffness := 3.0
+@export var hair_drag := 0.2
+## A tail of hair is heavy: at the cloth's own gravity it stood out level like a stick
+## whenever its owner ran backwards, right across the face, and then lay round her neck.
+## Drag is what the wind takes hold of; stiffness brings it back behind her.
+@export var hair_gravity := 3.0
 @export var gravity_strength := 1.0
 @export var joint_radius := 0.03
 
@@ -51,7 +60,7 @@ func _ready() -> void:
 		set_end_bone_length(i, 0.08)
 		set_stiffness(i, c[2])
 		set_drag(i, c[3])
-		set_gravity(i, gravity_strength)
+		set_gravity(i, hair_gravity if c[0] == "Hair1" else gravity_strength)
 		set_radius(i, joint_radius)
 	_add_capsule(sk, "Hips", 0.15, 0.0)
 	_add_capsule(sk, "Spine", 0.14, 0.0)
@@ -59,6 +68,7 @@ func _ready() -> void:
 	if hair:
 		_add_capsule(sk, "Neck", 0.05, 0.0)
 		_add_back(sk)
+		_add_head(sk)
 	for side in ["Left", "Right"]:
 		if hair:
 			_add_capsule(sk, side + "Shoulder", 0.06, 0.0)
@@ -106,3 +116,20 @@ func _add_back(sk: Skeleton3D) -> void:
 		cap.position_offset = rest.affine_inverse() * middle
 		cap.rotation_offset = rest.basis.get_rotation_quaternion().inverse()
 		add_child(cap)
+
+
+## Skull and jaw, so a tail blown forward goes round the face and not through it.
+func _add_head(sk: Skeleton3D) -> void:
+	var head := sk.find_bone("Head")
+	if head < 0:
+		return
+	var rest := sk.get_bone_global_rest(head)
+	var tie := sk.get_bone_global_rest(sk.find_bone("Hair1")).origin
+	var skull := tie + Vector3(0.0, 0.0, TIE_GAP + SKULL)
+	var jaw := Vector3(0.0, rest.origin.y, rest.origin.z + JAW * 0.5)
+	for ball: Array in [[skull, SKULL], [jaw, JAW]]:
+		var round_part := SpringBoneCollisionSphere3D.new()
+		round_part.bone_name = "Head"
+		round_part.radius = ball[1]
+		round_part.position_offset = rest.affine_inverse() * (ball[0] as Vector3)
+		add_child(round_part)
