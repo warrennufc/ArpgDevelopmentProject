@@ -56,7 +56,7 @@ one run on the target PC.
 | Common enemy | 8k to 12k | one 1024 atlas |
 | Elite / champion | 15k to 20k | 2048 atlas |
 | Act boss | 40k to 60k | two 2048 atlases |
-| Whole screen incl. world and shadow casters | 1.5M to 2M | VRAM under 2 GB |
+| Whole screen incl. world and shadow casters | set in one place: [technical direction, section 3](../production/direction/technical.md#3-characters-skeleton-and-asset-budgets), zone alone and in a fight | VRAM under 2 GB |
 
 - One mesh per character (merge on export), at most 3 materials (the hero uses 4: skin, eyes, kit, hair cards).
   The hero's hair is a second mesh, `Head_Hair`, so a helmet can hide it. That is one extra surface to
