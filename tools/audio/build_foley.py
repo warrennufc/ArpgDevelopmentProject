@@ -114,10 +114,12 @@ def fetch(folder, sources=SOURCES):
             continue
         with zipfile.ZipFile(target) as z:
             for item in used:
-                # Skip the macOS resource forks that share the file names.
-                hit = next(m for m in z.namelist() if m.split("/")[-1] == item and "__MACOSX" not in m)
-                (raw / item).write_bytes(z.read(hit))
-                _decode(raw / item, folder / f"{name}_{pathlib.Path(item).stem}.wav")
+                # Skip the macOS resource forks that share the file names. An item may
+                # name its folder too ("Type 3/jump1.wav") where a pack repeats names.
+                hit = next(m for m in z.namelist() if f"/{m}".endswith(f"/{item}") and "__MACOSX" not in m)
+                file = pathlib.Path(item)
+                (raw / file.name).write_bytes(z.read(hit))
+                _decode(raw / file.name, folder / f"{name}_{file.stem}.wav")
 
 
 def _decode(source, wav):

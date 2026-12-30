@@ -245,7 +245,12 @@ steps by 5 %. The robe adds nothing yet.
 
 The list runs from weakest to strongest. A stronger or equal cry cuts the one
 sounding (50 ms fade); a weaker one is not heard over it. Coming back to life ends
-every cry. `voice` is `man` for now; the heroine needs `hero_woman_*` takes and rows.
+every cry.
+
+`HeroVoice.voice` says who is heard: `man` for the soldier (the default) or `woman` for
+the shieldmaiden. Both have every row, with the same levels, limits and rests, so
+neither hero is easier to hear. Whoever builds the choice of hero (#249) sets it where
+the body is chosen; cries and breath both follow it.
 
 ### The hero's breath
 

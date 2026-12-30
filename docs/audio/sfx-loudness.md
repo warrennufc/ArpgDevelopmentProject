@@ -59,9 +59,9 @@ by `tests/unit/test_combat_sfx.gd`.
 | `whoosh_staff`, `cast_staff` / `staff_hum` | -18 / -23 | Combat |
 | `dodge_*` (leap land / starts / dash settle) | -17 / -18 / -22 | Combat |
 | `whoosh_*` (sparth / axe / targe / skean), `cast_wand`, `bow_release` | -17.5 / -18.5 / -19.5 / -20, -18.5, -18 | Combat |
-| `hero_man_death` / `_stagger` / `_flinch` | -16.5 / -17 / -18 | Combat |
-| `hero_man_strike`, `hero_man_dodge` | -20 | Combat |
-| `hero_man_breath_out` / `_in` / `_nose_out` / `_nose_in`, then 0 to 12 dB down by exertion | -26.5 / -28.5 / -28.5 / -30.5 | Combat |
+| `hero_*_death` / `_stagger` / `_flinch` | -16.5 / -17 / -18 | Combat |
+| `hero_*_strike`, `hero_*_dodge` | -20 | Combat |
+| `hero_*_breath_out` / `_in` / `_nose_out` / `_nose_in`, then 0 to 12 dB down by exertion | -26.5 / -28.5 / -28.5 / -30.5 | Combat |
 | `land_*`, `body_fall` | -19, -18 | World, Combat |
 | `foot_*_run` / `foot_*_walk` / `scuff_*` | -21 / -24 / -25 | World (3 dB down) |
 | `cloth_rags_burst` / `_run` / `_walk` | -25 / -33 / -36 | Combat |
