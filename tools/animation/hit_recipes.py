@@ -23,9 +23,11 @@ class Kit:
     """Everything the recipes read: skeleton, captures (lists of poses), skin points, foot swings.
 
     falls: changes to FALL for this body, from its tune file (shieldmaiden.json).
+    hold_ankles: keep the feet of a stagger from folding past dodge_math.ANKLE_LIMIT. On for the
+    shieldmaiden. Off for the soldier until his clips are rebuilt too (#388).
     """
 
-    def __init__(self, data, falls=None):
+    def __init__(self, data, falls=None, hold_ankles=False):
         self.sk = hm.Skeleton(data["skeleton"])
         self.clips = {k: [{"q": {b: tuple(q) for b, q in p["q"].items()}, "hips": tuple(p["hips"])} for p in v]
                       for k, v in data["clips"].items()}
@@ -36,6 +38,7 @@ class Kit:
         self.idle = self.clips["idle"][0]
         self.size = dm.size(sum(hm.leg_length(self.sk, "Left")))
         self.falls = {side: {**keys, **(falls or {}).get(side, {})} for side, keys in FALL.items()}
+        self.hold_ankles = hold_ankles
 
 
 # --- flinch ------------------------------------------------------------------------------------
@@ -120,9 +123,27 @@ def travel_at(total, f):
     return total * (1 - (1 - u) ** 1.9)
 
 
-def stand(kit, poses, feet):
+def ankle_fold(sk, world, side):
+    """Degrees this foot is folded up toward its shin, counted from the rest pose."""
+    joints = [side + b for b in ("LowerLeg", "Foot", "Toes")]
+    return dm.bend(*(world[j][0] for j in joints)) - dm.bend(*(sk.rest[j][0] for j in joints))
+
+
+def ankle_heel(kit, pose, side, ankle, q, off):
+    """Radians the heel must be up for the ankle to keep inside its limit: a person who catches
+    himself deep in the knee stands on the ball of that foot."""
+
+    def folded(heel):
+        at, up, _ = hm.heel_roll(ankle, q, off, (0.0, 0.0, 0.0), math.inf, math.radians(heel))
+        return ankle_fold(kit.sk, kit.sk.fk(hm.solve_leg(kit.sk, pose, side, at, up)), side)
+
+    return math.radians(dm.heel_for_ankle(folded, dm.ANKLE_SOFT, dm.ANKLE_LIMIT, most=50.0))
+
+
+def stand(kit, poses, feet, hold_ankles=False):
     """Put the legs of every pose on the footwork: the pelvis drops only as far as a leg needs,
-    a foot the leg can't reach flat rolls onto its toes, and planted feet do not move."""
+    a foot the leg can't reach flat rolls onto its toes, and planted feet do not move.
+    With hold_ankles the heel also comes up where the ankle would fold too far."""
     sk = kit.sk
     reach = {s: hm.REACH * sum(hm.leg_length(sk, s)) for s in hm.SIDES}
     drops = []
@@ -138,15 +159,23 @@ def stand(kit, poses, feet):
         drops.append(need)
     # the smoothing looks ahead, but frame 0 is the pose the hero was in
     drops = [d * hm.ramp(f, 0, 4) for f, d in enumerate(hm.cover(drops, 3))]
+    poses = [{"q": p["q"], "hips": hm.sub(p["hips"], (0.0, 0.0, d))} for p, d in zip(poses, drops)]
+    heels = {s: [0.0] * len(poses) for s in hm.SIDES}
+    if hold_ankles:
+        for s in hm.SIDES:
+            for f, p in enumerate(poses):
+                ankle, q = feet.at(s, f)
+                off = hm.rot(hm.qmul(q, hm.qinv(feet.start[s][1])), hm.sub(feet.start[s][2], feet.start[s][0]))
+                heels[s][f] = ankle_heel(kit, p, s, ankle, q, off)
+            heels[s] = [h * hm.ramp(f, 0, 4) for f, h in enumerate(hm.cover(heels[s], 2))]
     out, rolled = [], dict.fromkeys(hm.SIDES, 0.0)
     for f, p in enumerate(poses):
-        p = hm.copy_pose(p)
-        p["hips"] = hm.sub(p["hips"], (0.0, 0.0, drops[f]))
         w = sk.fk(p)
         for s in hm.SIDES:
             ankle, q = feet.at(s, f)
             off = hm.rot(hm.qmul(q, hm.qinv(feet.start[s][1])), hm.sub(feet.start[s][2], feet.start[s][0]))
-            ankle, up, roll = hm.heel_roll(ankle, q, off, w[s + "UpperLeg"][0], reach[s], rolled[s] * 0.78)
+            ankle, up, roll = hm.heel_roll(ankle, q, off, w[s + "UpperLeg"][0], reach[s],
+                                          max(rolled[s] * 0.78, heels[s][f]))
             rolled[s] = roll
             p = hm.solve_leg(sk, p, s, ankle, up)
             toes = kit.idle["q"].get(s + "Toes", hm.IDENT)
@@ -222,7 +251,7 @@ def stagger(kit, side):
         dip = sum(0.045 * math.exp(-(((f - b - 3) / 5.0) ** 2)) for b, _ in feet.landings())
         p["hips"] = hm.sub(p["hips"], (0.0, 0.0, dip * out))
         poses.append(p)
-    out = stand(kit, poses, feet)
+    out = stand(kit, poses, feet, kit.hold_ankles)
     for s in hm.SIDES:
         out = hm.clear_thighs(sk, out, s)
     return out, travel, feet

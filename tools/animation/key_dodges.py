@@ -19,7 +19,7 @@ How a dodge is made (every number is in dodge_jobs.json):
 4. "arms": arm swings keyed as swing, out, twist and elbow angles, laid over the captured arms.
 5. "plants": when each foot stands on the ground and where in the world. While planted, the ball of the foot does
    not move at all: leg IK solves the leg back to it as the hips go past, and the heel peels up.
-6. An ankle never folds further than ANKLE_LIMIT. In a deep landing the heel comes up about the ball instead.
+6. An ankle never folds further than dodge_math.ANKLE_LIMIT: in a deep landing the heel comes up about the ball.
 Travel is then taken out again, so the clip is in place and the game moves the hero along `travel`.
 """
 import argparse
@@ -41,7 +41,6 @@ HALF = {"ElbowHalf": "LowerArm", "WristHalf": "Hand", "KneeHalf": "LowerLeg"}  #
 STILL_WINDOW = 6  # frames (0.1 s) in which the hands must keep moving
 CLOTH_SPEED = 1.5  # metres per second of a hand against the chest that makes the sleeves swish
 HEEL_BACK = 0.055  # metres from the ankle to the back of the heel, along the foot
-ANKLE_SOFT, ANKLE_LIMIT = 28.0, 39.0  # degrees the shin may tip over the foot: easing from the first to the second
 TOE_TIP = 0.085  # metres from the ball of the foot to the tip of the boot
 
 # ---------------------------------------------------------------- glb
@@ -371,7 +370,7 @@ class Dodge:
             knee_at, ankle_at = bend_leg(target)
             return dm.bend(knee_at, ankle_at, dm.add(ankle_at, dm.rotate(turn, ahead))) - self.flat_ankle[side]
 
-        heel = dm.heel_for_ankle(folded, ANKLE_SOFT, ANKLE_LIMIT)
+        heel = dm.heel_for_ankle(folded, dm.ANKLE_SOFT, dm.ANKLE_LIMIT)
         if heel > 0:
             goal, foot_rot, turn = raised(heel)
             toe_rot = dm.slerp(dm.qmul(turn, toe_rot), toe_rot, stands)  # toes stay flat on the ground

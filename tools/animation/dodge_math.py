@@ -247,6 +247,11 @@ def soft_limit(x, soft, limit):
     return x if x <= soft else limit - (limit - soft) * math.exp((soft - x) / (limit - soft))
 
 
+# Degrees a foot may fold toward its shin, counted from the rest pose: easing from the first to the second.
+# The one place this is written down: dodges, gaits and hits all use it.
+ANKLE_SOFT, ANKLE_LIMIT = 28.0, 39.0
+
+
 def heel_for_ankle(folded, soft, limit, most=80.0):
     """Degrees to raise the heel so that the ankle keeps inside its limit.
 

@@ -207,8 +207,8 @@ def main():
         with open(a.save_capture, "wb") as fh:  # no name or time inside, so the same data is the same file
             with gzip.GzipFile("", "wb", 9, fh, mtime=0) as gz:
                 gz.write(json.dumps(data, separators=(",", ":")).encode())
-    falls = json.load(open(a.tune))["falls"] if a.tune else None
-    clips, meta = recipes.build_all(recipes.Kit(data, falls))
+    tune = json.load(open(a.tune)) if a.tune else {}
+    clips, meta = recipes.build_all(recipes.Kit(data, tune.get("falls"), tune.get("hold_ankles", False)))
     bpy.ops.wm.open_mainfile(filepath=os.path.join(a.work, "raw.blend"))
     rig = bpy.data.objects["mocap_rig"]
     keep = {"idle"}

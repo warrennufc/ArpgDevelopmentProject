@@ -164,6 +164,7 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_shieldmaiden.sh [body.glb]
 - `tools/animation/shieldmaiden.json` holds what she needs beyond that. Whatever it names replaces his value. Her Dash covers the same 5 m on shorter legs, so its strides were searched anew within the same limits for knees and feet.
 - `idle_sway` and `breath` cannot be captured again: M approved the one key by key, and the other was taken out of it. `fit_clip.py` gives her the same pose seen from outside, with her feet solved onto the floor.
 - Load `data/animation/shieldmaiden_locomotion.tres` with her clips. It keeps her knees a little further from straight (`max_reach` 0.97 instead of 0.992): with his value a knee snapped by up to 107 rad/s going into a dodge, now by 82 at most. His limit is 80, and at the same speed over the ground a leg this much shorter turns 11% faster.
+- `hold_ankles` keeps her feet from folding further in a stagger than in a gait: 39 degrees, `ANKLE_LIMIT` in `dodge_math.py`, the one place that number is written. Where the catch-step sinks deeper, she lands on the ball of the foot and the heel comes down as the knee gives back (front stagger 38 degrees, was 50). The soldier's front stagger still folds to 46; his turn is #388.
 - Her walks have a lower `native_speed` (0.86 m/s for his 0.96), and the animator plays them that much faster.
 - PLACEHOLDER (#249): nobody can choose her in the game yet, and there are no weapon clips for her.
 
