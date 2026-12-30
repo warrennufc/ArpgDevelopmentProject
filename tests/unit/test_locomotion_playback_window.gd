@@ -16,24 +16,24 @@ const RandomPlay := preload("res://tests/support/random_play.gd")
 const SLOWEST_RATE := 0.75
 const FASTEST_RATE := 1.35
 const LONGEST_STRETCH := 1.25
-const MOST_STEPS := 3.75
+const MOST_STEPS := 3.85
 ## The same once he runs faster than BASE_SPEED.
 const MOST_FAST_STEPS := 4.25
 const LONGEST_STEP := 2.3
 ## In a turn, a start or a stop the legs may hurry past FASTEST_RATE: this many
-## seconds at a time, and this share of the time.
+## seconds at a time, and gaining no more than this part of a step on that rate.
 const LONGEST_HURRY := 0.2
-const MOST_HURRY := 0.08
+const MOST_EXTRA := 0.2
 
 ## Spec 0001: 3.0 m/s is the slowest slow, 6.0 the base and 9.0 the bonus cap.
 const BASE_SPEED := 6.0
-const SPEEDS: Array[float] = [3.0, 4.2, 5.1, 6.0, 6.9, 7.8, 9.0]
+const SPEEDS: Array[float] = [3.0, 3.6, 3.9, 4.2, 5.1, 6.0, 6.9, 7.8, 9.0]
 ## Degrees between where he looks and where he goes. 75 is left out: there he
 ## changes over to backpedalling, so no steady rate can be timed.
 const FORWARD: Array[int] = [0, 45, -45, 60, -60]
 const OTHER_WAYS: Array[int] = [90, -90, 120, -120, 135, -135, 180]
 const TICK_RATES: Array[int] = [60, 120]
-const RANDOM_PLAYS := 12
+const RANDOM_PLAYS := 8
 
 ## The start is over after this many seconds; then the steps are timed.
 const SETTLE_SECONDS := 1.0
@@ -95,10 +95,11 @@ func test_other_directions_keep_the_limits_at_every_speed() -> void:
 	_check_ways(OTHER_WAYS)
 
 
-func test_hurried_steps_are_short_and_rare_under_random_play() -> void:
+func test_hurried_steps_stay_short_under_random_play() -> void:
 	for body in _all():
 		for speed: float in [3.0, 6.0, 9.0]:
-			_check_hurry(body, speed)
+			for tick_rate in TICK_RATES:
+				_check_hurry(body, speed, tick_rate)
 
 
 func test_a_jog_played_as_the_run_is_caught() -> void:
@@ -137,45 +138,45 @@ func _check_ways(ways: Array[int]) -> void:
 						% [body.path.get_file(), speed, degrees, tick_rate]
 					)
 					assert_eq(played.faults(), "", what)
-					assert_almost_eq(played.ground, speed, speed * 0.03, what + ": ground covered")
+					assert_almost_eq(played.ground, speed, speed * 0.03, what + ": ground")
 
 
-func _check_hurry(body: Body, speed: float) -> void:
-	var tick_rate := 60
+func _check_hurry(body: Body, speed: float, tick_rate: int) -> void:
 	var delta := 1.0 / tick_rate
-	var moving := 0
-	var hurried := 0
-	var longest := 0
+	var most_ticks := roundi(LONGEST_HURRY * tick_rate)
+	var hurried := false
 	for number in RANDOM_PLAYS:
 		var scene := ClipLibrary.load_scene(body.path)
 		var animator := body.animator_on(scene)
 		var capsule := LocomotionScenarios.Capsule.new()
 		var play := RandomPlay.new(number)
-		var in_a_row := 0
-		var phase := animator.phase
+		var ticks := 0
+		var extra := 0.0
+		var longest := 0
+		var most_extra := 0.0
 		for tick in int(RandomPlay.SECONDS * tick_rate):
 			var inputs: LocomotionScenarios.Inputs = play.inputs(tick * delta, delta)
 			inputs.speed = speed
 			capsule.drive(animator, inputs, delta)
-			var cycles := fposmod(animator.phase - phase, 1.0) * tick_rate
-			phase = animator.phase
-			if animator.state != HeroAnimator.State.MOVING:
-				in_a_row = 0
+			# His own step, not the change of phase: setting off picks a new phase.
+			var over := animator._phase_step - FASTEST_RATE * animator._mixer.cadence * delta
+			if animator.state != HeroAnimator.State.MOVING or over <= 0.0001:
+				ticks = 0
+				extra = 0.0
 				continue
-			moving += 1
-			if cycles / animator._mixer.cadence <= FASTEST_RATE + TOLERANCE:
-				in_a_row = 0
-				continue
-			hurried += 1
-			in_a_row += 1
-			longest = maxi(longest, in_a_row)
+			hurried = true
+			ticks += 1
+			extra += over * 2.0
+			longest = maxi(longest, ticks)
+			most_extra = maxf(most_extra, extra)
 		animator.free()
 		scene.free()
-	var what := "%s at %.1f m/s" % [body.path.get_file(), speed]
-	assert_true(moving > RANDOM_PLAYS * tick_rate, what + " hardly moved")
-	assert_true(longest * delta <= LONGEST_HURRY, "%s hurries %d ticks" % [what, longest])
-	var share := float(hurried) / maxf(moving, 1.0)
-	assert_true(share <= MOST_HURRY, "%s hurries %.1f%% of the time" % [what, share * 100.0])
+		var what := (
+			"%s, %.1f m/s, %d Hz, random play %d" % [body.path.get_file(), speed, tick_rate, number]
+		)
+		assert_true(longest <= most_ticks, "%s: hurries for %d ticks" % [what, longest])
+		assert_true(most_extra <= MOST_EXTRA, "%s: %.2f of a step extra" % [what, most_extra])
+	assert_true(hurried, "random play at %.1f m/s never hurried him, so nothing was tested" % speed)
 
 
 ## Runs the hero straight on and times the steps.

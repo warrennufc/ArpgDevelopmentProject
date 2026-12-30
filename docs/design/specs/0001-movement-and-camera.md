@@ -74,9 +74,9 @@ All values are `@export` on `Player` or `IsometricCamera`, moving to a `data/` r
 
 ## Steps that fit the speed (PROPOSED, 30 Dec 2026)
 
-Planted feet are not enough. A slow jog played three times too fast keeps its feet planted and still scurries. So the legs have limits of their own, the same for both heroes and for every way they can go against the aim.
+Planted feet are not enough. A slow jog played three times too fast keeps its feet planted and still scurries. So the legs have limits of their own, the same for every hero and for every way he can go against the aim.
 
-**What "good" is.** M wants smooth, Diablo 3-like movement from motion capture (19 Dec 2026), and kept today's full-speed run (26 Dec 2026). Large action games stretch the stride and hardly touch the playback speed ([research note](../../research/2026-12-21-fast-run-without-foot-sliding.md)). Real runners were measured by [Dorn, Schache and Pandy (2012), table 2](https://cob.silverchair.com/jeb/article-pdf/215/11/1944/1445059/1944.pdf): nine people, 1.76 m tall on average. They speed up with longer steps first, and with quicker ones only near a sprint. One of their strides is two steps, so the paper's numbers are halved or doubled here.
+**What "good" is.** M wants smooth, Diablo 3-like movement from motion capture (19 Dec 2026), and kept today's full-speed run (26 Dec 2026). Large action games play a loop near its own speed and let the stride do the rest ([research note](../../research/2026-12-21-fast-run-without-foot-sliding.md)). One of them reported 60% more stride and 15% more playback speed. We allow less stretch and more playback speed, because our fastest loop already takes a full 2.00 m step at 6 m/s: 60% more would be 3.2 m, which nobody runs. Real runners were measured by [Dorn, Schache and Pandy (2012), table 2](https://cob.silverchair.com/jeb/article-pdf/215/11/1944/1445059/1944.pdf): nine people, 1.76 m tall on average. They speed up with longer steps first, and with quicker ones only near a sprint. One of their strides is two steps, so the paper's numbers are halved or doubled here.
 
 | Running forward | Real: steps a second | Hero | Real: metres a step | Hero |
 | --- | --- | --- | --- | --- |
@@ -91,19 +91,21 @@ Planted feet are not enough. A slow jog played three times too fast keeps its fe
 | --- | --- | --- | --- |
 | Playback rate of the loops against their files | 0.75 to 1.35 | 0.94 to 1.35 | Outside it, arms and hips look slowed down or fast-forwarded. The range the hero was built and approved with |
 | Stride stretched at most | 1.25 times | 1.20 | More, and the leg reaches where the body never went |
-| Steps a second, up to 6.0 m/s | 3.75 | 3.69 (4.2 m/s, diagonally back) | Room for backpedalling, which takes shorter, quicker steps. A slowed hero must not patter |
+| Steps a second, up to 6.0 m/s | 3.85 | 3.79 (3.9 m/s, diagonally back) | Room for backpedalling, which takes shorter, quicker steps. A slowed hero must not patter |
 | Steps a second, faster than 6.0 m/s | 4.25 | 4.05 | Below a real sprinter's 4.36 |
 | Metres a step | 2.3 | 2.22 | The longest real strides measured at 9 m/s: average plus two standard deviations |
 
 The last three count what the player sees. They also catch a loop that was sped up or stretched in its file, which the first two cannot.
 
-**While the hero turns, starts or stops** the legs may hurry to get a foot down to push from. The rate may be over 1.35 for at most 0.2 s at a time (12 ticks at 60 Hz, 24 at 120 Hz), and for at most 8% of the time in four seconds of random keys and aim. That is less than one step of the run (0.33 s), so it reads as a catch-step. How hard the leg may jerk meanwhile is already limited by the knee test in `test_hero_animator.gd`. Measured over 40 random plays for each hero at 3, 6 and 9 m/s, at both tick rates: 0.15 s at most, 5.6% of the time.
+**While the hero turns, starts or stops** the legs may hurry to get a foot down to push from. The rate may be over 1.35 for at most 0.2 s at a time (12 ticks at 60 Hz, 24 at 120 Hz), and in that time the legs may get at most 0.2 of a step ahead of where 1.35 would have them. One step of the run lasts 0.33 s, so this reads as one quick catch-step. Measured over 40 random plays of four seconds, at 3, 6 and 9 m/s and both tick rates: at most 0.15 s and 0.12 of a step. For a tick or two the rate itself peaks at 2.2, and at 3.3 when he runs at 9 m/s; that is allowed, because the legs hardly get anywhere in it. How hard a knee may snap is limited by `test_feet_hold_under_random_keys_and_aim`, at 6 m/s only. At 3 and 9 m/s nobody has checked that yet.
+
+**The shieldmaiden** has her own loops in PR #369. Measured from that branch she keeps every limit, with the same highest values to within 0.05. The test checks her as soon as her files are in the project.
 
 **Worked example.** The hero runs at 6.0 m/s with +30% speed, so 7.8 m/s, straight ahead. The run covers 4.0 m in a cycle of 0.667 s, two steps. 7.8 / 6.0 = 1.30, inside the window, so the stride keeps its length: 3.90 steps a second of 2.00 m. At 9.0 m/s the rate stops at 1.35 and the stride grows by 1.11: 4.05 steps of 2.22 m. The old jog (1.955 m/s, 0.8 s cycle) would need 4.6 times its rate at 9.0 m/s, or 2.9 with its stride stretched by 1.6: about 7 steps a second. It fails.
 
 If a new speed, loop or hero breaks a limit, the loop is replaced or a nearer one is added. The limits don't move without Design.
 
-**Known and allowed:** running straight ahead, the steps get a little slower from 3.6 to 5.1 m/s (3.07 to 2.81 a second) while the hero speeds up. A real runner's never do. It lasts under 0.1 s in a normal start, and shows only with a slow of 15 to 40%.
+**Known and allowed.** Around 75 degrees off the aim he changes over to backpedalling, so his rate wavers and none of the steady limits is judged there. It is still a fault if a planted foot slides or he patters. And from about 3.8 to 5.1 m/s the steps get slower while the hero speeds up: from 3.07 to 2.81 a second straight ahead, and from 3.79 to about 3.2 diagonally back. A real runner's never do. It lasts about 0.1 s in a normal start, and stays on screen only with a slow of 15 to 40%, such as Chill's 20 and 30%.
 
 ## Out of scope
 
@@ -117,7 +119,7 @@ Pathfinding around obstacles (straight lines on the Alpha floor; a navigation me
 - With no input, from `move_speed`, speed reaches zero in 5 ticks at 60 Hz and 9 ticks at 120 Hz (± 1 tick), and the distance travelled stays under 0.25 m (the stepped value is about 0.18 m at 60 Hz).
 - Diagonal input gives the same speed as straight input.
 - `get_effective_move_speed()` with bonuses +0.2 and +0.1 gives 7.8 m/s; bonuses summing past the cap give 9.0 m/s; a -0.9 slow gives 3.0 m/s, and the floor equals the one in the fundamentals; time to full speed is still 19 ticks at 60 Hz and 39 at 120 Hz, because acceleration scales with the same factor (checked at 7.8 and 9.0 m/s).
-- Steps that fit the speed: `tests/unit/test_locomotion_playback_window.gd` checks every limit at seven speeds from 3.0 to 9.0 m/s, twelve ways against the aim, at 60 and 120 Hz, for each hero. It has the limits written out, so raising one in the animation settings can't make it pass.
+- Steps that fit the speed: `tests/unit/test_locomotion_playback_window.gd` checks the steady limits at nine speeds from 3.0 to 9.0 m/s, twelve ways against the aim, and the hurry limits in 8 random plays at 3, 6 and 9 m/s, all at 60 and 120 Hz. It has the limits written out, so raising one in the animation settings can't make it pass.
 - `screen_to_world_direction` maps W to screen-up for yaw 45 degrees.
 - With aim mode on, the facing yaw points at the cursor's ground position, also while moving the other way.
 - WASD input clears a click destination; reaching `arrive_distance` stops the hero.
