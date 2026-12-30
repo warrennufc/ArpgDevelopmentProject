@@ -56,9 +56,6 @@ POINT = {"attribute": 0.5, "stamina": 0.33, "defence_pct": 0.5}
 # Added damage is written for the two-hand axe (0005's note). The staff's share is not in the spec: ASSUMED.
 ADDED = {"two_hand_axe": 1.0, "bow": 0.75, "staff": 0.7, "ring": 0.25, "gloves": 0.25}
 
-# Spell damage on Mage gear counts at half of what spec 0005 has today. PROPOSED in #155, which waits for M's yes.
-SPELL_SHARE = 0.5
-
 ASSUMED = {
     "mobs": {"normal": 0.90, "magic": 0.08, "rare": 0.02},  # share of the mobs met
     "upgrade": 1.03,  # puts an item on when it makes him at least 3% better
@@ -242,8 +239,6 @@ def item_stats(base, mods, rng):
                 add(mod_id[:-5], value * local)
             continue
         add(mod_id, value)
-    if "spell_damage_pct" in s:
-        s["spell_damage_pct"] *= SPELL_SHARE
     return s
 
 
@@ -258,7 +253,7 @@ class Hero:
         _, weapon, self.main, self.own = CLASSES[hero_class]
         first = next(b for b in BASES if b["slot"] == weapon and b["band"] == 1)
         self.worn[weapon] = {"weapon": sum(first["damage"]) / 2, "crit": first["base_crit_pct"],
-                             "spell_damage_pct": first["implicit"].get("spell_damage_pct", 0) * SPELL_SHARE}
+                             "spell_damage_pct": first["implicit"].get("spell_damage_pct", 0)}
         self.basic = (first["damage"][0] + first["damage"][1]) / 2
         self.weapon = weapon
 
@@ -287,7 +282,7 @@ class Hero:
             "stamina": get("stamina", 0) + POINT["stamina"] * points,
             "crit_chance_pct": get("crit") + get("crit_chance", 0),
             "crit_damage_pct": RULES["offence"]["crit_damage_base_pct"] + get("crit_damage", 0),
-            "mage_spell_damage_pct": get("spell_damage_pct", 0),
+            "mage_spell_damage_pct": get("spell_damage_pct", 0) if self.cls == "mage" else 0,
             "speed_pct": speed,
             "life_regen_pct": get("life_regen_pct", 0),
             "life_on_hit_pct": get("life_on_hit_pct", 0),
