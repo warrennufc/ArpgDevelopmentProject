@@ -51,7 +51,7 @@ Stay inside your department's folders (see the layout table in the README). If a
 - A test that hits a GDScript runtime error (including a failed built-in `assert()`) is reported as FAIL, even if it made assertions first. `push_error()` does not fail a test.
 - `tests/fixtures/` holds fixtures for the runner's own self-test (`tools/ci/check_test_runner.sh`); they are not part of the suite. To run one folder: `godot --headless --script res://tests/test_runner.gd -- --test-dir=res://tests/<folder>`.
 - Run `GODOT=/path/to/godot tools/ci/run_tests.sh` before pushing. The unit tests run in up to four Godot processes side by side; `TEST_PARTS=1` runs them in one.
-- CI keeps the imported files of the last `main` run and imports only what differs. `tools/ci/import_cache.py` first deletes every output whose source, `.import` settings or `project.godot` changed. If you ever doubt the result, delete the `import-…` caches on GitHub's Actions page: the next run imports everything.
+- CI keeps the imported files of the last `main` run and imports only what differs. A pull request based on another one can't read that copy, so its first run imports everything and saves the import for its own next runs, even if the tests then fail or run out of time. `tools/ci/import_cache.py` first deletes every output whose source, `.import` settings or `project.godot` changed. If you ever doubt the result, delete the `import-…` caches on GitHub's Actions page: the next run imports everything.
 
 ## Scenes and assets
 
