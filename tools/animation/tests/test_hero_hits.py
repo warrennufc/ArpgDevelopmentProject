@@ -1,8 +1,8 @@
-"""Rebuilds the hero's hit reactions from the stored captures and measures them (no Blender).
+"""Rebuilds the hit reactions of both heroes from the stored captures and measures them (no Blender).
 
     python -m pytest tools/animation/tests
 
-data/hero_hits_capture.json.gz holds what hit_reactions.py read out of the CC0 and CC BY sources
+data/*_hits_capture.json.gz hold what hit_reactions.py read out of the CC0 and CC BY sources
 (--save-capture writes it).
 """
 import gzip
@@ -25,10 +25,16 @@ DEATHS = [f"death_{s}" for s in recipes.FROM]
 SEEN = 0.04  # m: 2 px at the game camera's 50 px per metre
 
 
-@pytest.fixture(scope="module")
-def kit():
-    with gzip.open(os.path.join(HERE, "data", "hero_hits_capture.json.gz")) as fh:
-        return recipes.Kit(json.load(fh))
+@pytest.fixture(scope="module", params=["hero", "shieldmaiden"])
+def kit(request):
+    falls = None
+    if request.param == "shieldmaiden":
+        with open(os.path.join(HERE, "..", "shieldmaiden.json")) as fh:
+            falls = json.load(fh)["falls"]
+    with gzip.open(os.path.join(HERE, "data", request.param + "_hits_capture.json.gz")) as fh:
+        made = recipes.Kit(json.load(fh), falls)
+    made.shipped = os.path.join(ROOT, "assets", "animation", request.param + "_hits.clips.json")
+    return made
 
 
 @pytest.fixture(scope="module")
@@ -51,8 +57,8 @@ def world(kit, built, name):
     return out
 
 
-def test_the_shipped_metadata_is_what_the_recipes_build(built):
-    with open(os.path.join(ROOT, "assets", "animation", "hero_hits.clips.json")) as fh:
+def test_the_shipped_metadata_is_what_the_recipes_build(kit, built):
+    with open(kit.shipped) as fh:
         shipped = json.load(fh)
     assert set(shipped) == set(FLINCHES + STAGGERS + DEATHS)
     for name, meta in shipped.items():

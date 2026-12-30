@@ -1,4 +1,4 @@
-"""Checks on the class dodges (issue #92): the maths, the recipe, and the finished clips in hero_dodges.glb."""
+"""Checks on the class dodges (issue #92): the maths, the recipe, and the finished clips of both heroes."""
 import json
 import math
 import os
@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 import dodge_math as dm  # noqa: E402
 import key_dodges as kd  # noqa: E402
 
-GLB = os.path.join(HERE, "..", "..", "..", "assets", "animation", "hero_dodges.glb")
+SHIPPED = os.path.join(HERE, "..", "..", "..", "assets", "animation")
 with open(os.path.join(HERE, "..", "dodge_jobs.json")) as fh:
     JOBS = json.load(fh)["dodges"]
 NAMES = ["leap", "dash", "blink_out", "blink_in", "leap_back", "dash_back"]
@@ -81,6 +81,13 @@ def test_spin_steps_counts_a_reversal_in_full():
     assert change == pytest.approx(20)
 
 
+def test_a_tune_changes_only_what_it_names():
+    spec = {"arms": {"Left": {"swing": [1, 2], "out": [3]}}, "seconds": 1}
+    assert dm.merged(spec, {"arms": {"Left": {"swing": [5]}}}) == {"arms": {"Left": {"swing": [5], "out": [3]}},
+                                                                 "seconds": 1}
+    assert spec["arms"]["Left"]["swing"] == [1, 2]
+
+
 def test_soft_limit_never_passes_the_limit_and_has_no_kink():
     assert dm.soft_limit(20, 28, 39) == 20
     assert 38 < dm.soft_limit(70, 28, 39) < 39
@@ -113,16 +120,23 @@ def test_window_sums_find_a_pause():
 # ---------------------------------------------------------------- the finished clips
 
 
-@pytest.fixture(scope="module")
-def shipped():
-    with open(os.path.splitext(GLB)[0] + ".clips.json") as fh:
+# Metres that a pose moves go with the legs; the hero is 1. A knee that is nearly straight turns further for the
+# same millimetre on shorter legs, so her clips may meet a little less closely (the game blends them).
+SIZES = {"hero": 1.0, "shieldmaiden": 0.901}
+MEET = {"hero": 1.5, "shieldmaiden": 2.0}  # degrees
+
+
+@pytest.fixture(scope="module", params=list(SIZES))
+def shipped(request):
+    path = os.path.join(SHIPPED, request.param + "_dodges")
+    with open(path + ".clips.json") as fh:
         meta = json.load(fh)
-    glb = kd.Glb(GLB)
-    return meta, glb, {n: kd.measure(glb, n, meta[n]) for n in meta}
+    glb = kd.Glb(path + ".glb")
+    return meta, glb, {n: kd.measure(glb, n, meta[n]) for n in meta}, request.param
 
 
 def test_every_dodge_is_there(shipped):
-    meta, glb, _ = shipped
+    meta, glb, *_ = shipped
     assert list(meta) == NAMES
     assert sorted(a["name"] for a in glb.json["animations"]) == sorted(NAMES)
 
@@ -158,14 +172,14 @@ def test_ankles_fold_no_further_than_a_loaded_human_ankle(shipped, name):
 def test_upper_body_never_still_in_flight(shipped, name, least, most_out):
     """In every tenth of a second of the leap both hands move against the chest, and they are never a scarecrow's."""
     got = shipped[2][name]
-    assert got["hand_path_cm"][1] >= least  # the slower hand; the old static hold had 1.5
+    assert got["hand_path_cm"][1] >= least * SIZES[shipped[3]]  # the slower hand; the old static hold had 1.5
     assert got["arm_out_deg"] <= most_out  # the old hold had 58
 
 
 @pytest.mark.parametrize("kind", ["leap", "dash"])
 def test_a_backward_dodge_moves_him_the_other_way_and_stays_as_low_or_high(shipped, kind):
     """He lands on the foot behind him first, sits back into the hips, and a dash stays 0.35 m down (spec 0006)."""
-    meta, glb, _ = shipped
+    meta, glb, _, who = shipped
     clips, rig = kd.Clips(glb), kd.Rig(glb)
     back = meta[kind + "_back"]
     assert back["backward"] and "backward" not in meta[kind]
@@ -176,11 +190,11 @@ def test_a_backward_dodge_moves_him_the_other_way_and_stays_as_low_or_high(shipp
     assert lands["RightToes"][0][2] < lands["Hips"][0][2] - 0.3
     if kind == "dash":
         heads = [rig.place(*clips.pose("dash_back", i))["Head"][0][1] for i in range(back["frames"])]
-        assert max(heads[7:20]) <= heads[-1] - 0.35
+        assert max(heads[7:20]) <= heads[-1] - 0.35 * SIZES[who]
 
 
 def test_blink_recovers_lighter_than_the_leap(shipped):
-    meta, glb, _ = shipped
+    meta, glb, *_ = shipped
     clips, rig = kd.Clips(glb), kd.Rig(glb)
 
     def lowest(name, first):
@@ -224,7 +238,7 @@ def test_first_frame_already_moves(shipped, name):
 @pytest.mark.parametrize("name", ["leap", "leap_back"])
 def test_the_jump_really_falls(shipped, name):
     """Between take-off and landing the hips follow one steady pull, the recipe's own, to within a millimetre."""
-    meta, glb, _ = shipped
+    meta, glb, *_ = shipped
     clips = kd.Clips(glb)
     first = math.ceil(JOBS[name]["air"]["takeoff"][0] * kd.FPS)
     last = math.floor(JOBS[name]["air"]["land"][0] * kd.FPS)
@@ -236,7 +250,7 @@ def test_the_jump_really_falls(shipped, name):
 @pytest.mark.parametrize("name", ["leap", "leap_back"])
 def test_the_leap_reads_as_a_jump_from_the_game_camera(shipped, name):
     """Spec 0006: hips 0.40 m above standing and both feet 0.5 m up at once. The head rises too, not just the legs."""
-    meta, glb, _ = shipped
+    meta, glb, *_ = shipped
     clips, rig = kd.Clips(glb), kd.Rig(glb)
     worlds = [rig.place(*clips.pose(name, i)) for i in range(meta[name]["frames"])]
     stand = worlds[meta[name]["stand_frame"]]
@@ -276,5 +290,5 @@ def test_clips_meet_in_the_standing_idle(shipped):
     for name, frame in [("leap", -1), ("dash", 0), ("dash", -1), ("blink_out", 0), ("blink_in", -1),
                         ("leap_back", 0), ("leap_back", -1), ("dash_back", 0), ("dash_back", -1)]:
         pose, at = clips.pose(name, frame % shipped[0][name]["frames"])
-        assert max(dm.angle_between(pose[b], stand[b]) for b in stand) < 1.5
+        assert max(dm.angle_between(pose[b], stand[b]) for b in stand) < MEET[shipped[3]]
         assert dm.length(dm.sub(at, hips)) < 0.005

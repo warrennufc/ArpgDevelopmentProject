@@ -173,12 +173,15 @@ class Dodge:
         self.way = -1.0 if spec.get("backward") else 1.0
         self.libs = {"sources": sources, "base": base}
         self.idle, self.idle_hips = base.pose("idle_sway", 0)
+        # crouches and swings are keyed for him; a smaller hero takes them in proportion, over the same ground
+        self.size = dm.size(dm.length(rig.offset["LeftLowerLeg"]) + dm.length(rig.offset["LeftFoot"]))
         world = self.standing = rig.place(self.idle, self.idle_hips)
         self.flat = {s: (world[s + "Foot"][1], world[s + "Toes"][1]) for s in SIDES}
         self.stand = {s: world[s + "Toes"][0] for s in SIDES}
         self.frames = round(spec["seconds"] * FPS) + 1
         self.air = spec.get("air")
         self.gravity = self.air.get("gravity", dm.GRAVITY) if self.air else dm.GRAVITY
+        self.flight = [(t, h * self.size) for t, h in (self.air["takeoff"], self.air["land"])] if self.air else None
         self.hips_y = self._height_keys()
         rest = self.rest = rig.place({}, rig.offset["Hips"])
         self.twists = []
@@ -197,22 +200,22 @@ class Dodge:
 
     def _height_keys(self):
         """Height keys; the take-off and landing keys get the speeds of the ballistic arc between them."""
-        out = keys(self.spec["hips"]["height"])
+        out = [(k[0], *(x * self.size for x in k[1:])) for k in keys(self.spec["hips"]["height"])]
         if self.air:
-            (t0, h0), (t1, h1) = self.air["takeoff"], self.air["land"]
+            (t0, h0), (t1, h1) = self.flight
             up = dm.launch_speed(t0, h0, t1, h1, self.gravity)
             down = up - self.gravity * (t1 - t0)
             out = [k for k in out if k[0] < t0] + [(t0, h0, up), (t1, h1, down)] + [k for k in out if k[0] > t1]
         return out
 
     def hips(self, t):
-        if self.air and self.air["takeoff"][0] <= t <= self.air["land"][0]:
-            y = dm.ballistic(t, *self.air["takeoff"], *self.air["land"], self.gravity)
+        if self.air and self.flight[0][0] <= t <= self.flight[1][0]:
+            y = dm.ballistic(t, *self.flight[0], *self.flight[1], self.gravity)
         else:
             y = dm.hermite(self.hips_y, t)
         h = self.spec["hips"]
-        side = dm.hermite(keys(h.get("side", [[0, 0]])), t)
-        ahead = dm.hermite(keys(h["ahead"]), t)
+        side = dm.hermite(keys(h.get("side", [[0, 0]])), t) * self.size
+        ahead = dm.hermite(keys(h["ahead"]), t) * self.size
         # heights and offsets in the jobs file are measured from the idle's own hips
         return (self.idle_hips[0] + side, self.idle_hips[1] + y, self.idle_hips[2] + ahead + self.way * self.travel(t))
 
@@ -287,7 +290,7 @@ class Dodge:
     def planted(self, side, plant, t):
         """World position of the ball, and the foot and toe rotations, of a standing foot."""
         ball = self.stand[side]
-        ball = (ball[0] + plant.get("side", 0.0), ball[1], ball[2] + plant["at"])
+        ball = (ball[0] + plant.get("side", 0.0) * self.size, ball[1], ball[2] + plant["at"])
         foot, toes = self.flat[side]
         yaw = dm.axis_angle((0, 1, 0), plant["yaw"] - self.toe_yaw[side]) if "yaw" in plant else (0.0, 0.0, 0.0, 1.0)
         foot, toes = dm.qmul(yaw, foot), dm.qmul(yaw, toes)
@@ -307,7 +310,7 @@ class Dodge:
         leg, stands = dm.sub(ankle, hip), 0.0
         for key in self.spec.get("swing", {}).get(side, []):
             w = _bump(t, key["from"], key["peak"], key["to"])
-            leg = dm.add(leg, dm.mul(tuple(key["add"]), w))
+            leg = dm.add(leg, dm.mul(tuple(key["add"]), w * self.size))
             foot = dm.slerp(foot, dm.qmul(dm.axis_angle(SIDE_AXIS, key.get("pitch", 0.0)), foot), w)
         for plant in self.spec["plants"][side]:
             t0, t1 = plant["from"], plant["to"]
@@ -665,6 +668,7 @@ def main():
     p.add_argument("--sources", help="retargeted captured clips (retarget.py with dodge_jobs.json's sources)")
     p.add_argument("--base", help="glb with the approved idle_sway")
     p.add_argument("--jobs", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "dodge_jobs.json"))
+    p.add_argument("--tune", help="changes for this body, such as shieldmaiden.json")
     p.add_argument("--out", required=True)
     p.add_argument("--check", action="store_true", help="only measure --out")
     a = p.parse_args()
@@ -675,7 +679,9 @@ def main():
         rig = Rig(sources)
         lib = Clips(sources), Clips(base)
         made, meta = {}, {}
+        tune = json.load(open(a.tune))["dodges"] if a.tune else {}
         for name, spec in jobs["dodges"].items():
+            spec = dm.merged(spec, tune.get(name, {}))
             d = Dodge(name, spec, rig, *lib)
             made[name] = d.bake()
             meta[name] = d.meta(*made[name])

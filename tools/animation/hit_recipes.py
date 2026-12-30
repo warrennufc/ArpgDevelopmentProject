@@ -11,6 +11,7 @@ player sees after the hit is already displaced (hit-stop is 0 ms).
 """
 import math
 
+import dodge_math as dm
 import hit_motion as hm
 
 FPS = 60
@@ -19,9 +20,12 @@ UPPER = hm.TRUNK + hm.ARMS
 
 
 class Kit:
-    """Everything the recipes read: skeleton, captures (lists of poses), skin points, foot swings."""
+    """Everything the recipes read: skeleton, captures (lists of poses), skin points, foot swings.
 
-    def __init__(self, data):
+    falls: changes to FALL for this body, from its tune file (shieldmaiden.json).
+    """
+
+    def __init__(self, data, falls=None):
         self.sk = hm.Skeleton(data["skeleton"])
         self.clips = {k: [{"q": {b: tuple(q) for b, q in p["q"].items()}, "hips": tuple(p["hips"])} for p in v]
                       for k, v in data["clips"].items()}
@@ -30,6 +34,8 @@ class Kit:
         for name in ("death", "land_crouch"):
             self.clips[name] = [hm.within_limits(hm.spread_bend(self.sk, p)) for p in self.clips[name]]
         self.idle = self.clips["idle"][0]
+        self.size = dm.size(sum(hm.leg_length(self.sk, "Left")))
+        self.falls = {side: {**keys, **(falls or {}).get(side, {})} for side, keys in FALL.items()}
 
 
 # --- flinch ------------------------------------------------------------------------------------
@@ -237,7 +243,7 @@ IDLE_SINK = 0.045  # m: how far the captured idle's boots already are under the 
 # rolls back with both legs in the air. So the poses are his, but the path is a falling body's: the
 # hips drop at close to 1 g, the trunk topples over them, and whatever touches the ground stays there.
 # All frames. `give`: the knees let go. `land`: the first heavy part is down. `down`: the rib cage is.
-# `limp`: every limb has come to rest.
+# `limp`: every limb has come to rest. `slack`: frames after `down` until the hanging head has settled.
 FALL = {
     "front": {"give": 2, "land": 30, "down": 37, "limp": 54, "back": 0.40, "yaw": -18, "roll": -16, "release": 11},
     "left": {"give": 3, "land": 31, "down": 38, "limp": 56, "back": 0.50, "yaw": 72, "roll": 24, "release": 12},
@@ -361,7 +367,7 @@ def death_on_back(kit, side):
     """Hit from the front or a shoulder. The blow throws the trunk, the knees go, the seat hits the
     ground behind the heels and the trunk and then the head go over after it. From the side the blow
     first turns the hero toward it, and one catch-step fails to stop him."""
-    sk, t = kit.sk, FALL[side]
+    sk, t = kit.sk, kit.falls[side]
     mirrored = side == "right"
     clip = kit.clips["death"]
     slump = sk.mirror(clip[33]) if mirrored else clip[33]
@@ -399,7 +405,7 @@ def death_on_back(kit, side):
         p = hm.mix(p, slump, hm.ramp(f, 2, 16) * 0.35, trunk)
         p = hm.mix(p, slump, hm.ramp(f, 6, 18), ("Neck", "Head"))
         # nothing holds the head up: it drops onto the chest and one shoulder until the floor takes it
-        hang = hm.ramp(f, 5, 18) * (1 - hm.ramp(f, down - 1, down + 6))
+        hang = hm.ramp(f, 5, 18) * (1 - hm.ramp(f, down - 1, down + t.get("slack", 6)))
         for b, deg in (("Neck", 32), ("Head", 26)):
             p["q"][b] = hm.qmul(p["q"].get(b, hm.IDENT), hm.axis_angle((0.8, 0.0, way), math.radians(deg) * hang))
         p = hm.mix(p, final, flop(f, land - 3, down), trunk)
@@ -454,7 +460,7 @@ def prone(kit, at):
 def death_back(kit):
     """Hit from behind: the chest is thrown ahead of the feet, the knees fold under it and hit the
     ground, and the trunk goes on over them without a stop, onto its front."""
-    sk, t = kit.sk, FALL["back"]
+    sk, t = kit.sk, kit.falls["back"]
     crouch = kit.clips["land_crouch"]
     hit = flinch(kit, "back", "a")
     n = t["limp"] + STILL
@@ -468,7 +474,7 @@ def death_back(kit):
     start_q, end_q = sk.fk(kit.idle)["Hips"][1], sk.fk(final)["Hips"][1]
     lead = hm.qmul(end_q, hm.qinv(start_q))
     root = sk.fk(kit.idle)["Root"][1]
-    kneel_z = 0.47
+    kneel_z = 0.47 * kit.size
 
     def body(f):
         give, land, down = t["give"], t["land"], t["down"]

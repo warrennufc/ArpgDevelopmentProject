@@ -56,3 +56,9 @@ Built by `tools/animation/build_dodges.sh` from `tools/animation/dodge_jobs.json
 | `dash` and `dash_back`, arms only | our bow-ready carry (`run_jog_100style_bowready`), keyed over the 100STYLE Neutral run | CC BY 4.0, The 100STYLE Dataset - Ian Mason |
 
 The four clips draw on that shared pool of captures. Timing, travel, arm swings, foot plants and landings are keyed on top, and the chest turn of `dash` is cut to 60% and smoothed, so they are changed from the originals.
+
+## shieldmaiden_locomotion.glb, shieldmaiden_dodges.glb and shieldmaiden_hits.glb
+
+Built by `tools/animation/build_shieldmaiden.sh` for the shieldmaiden's skeleton. Every clip comes from the same source frames as the soldier's clip of that name above, with the same licence and credit, and has the same changes, fitted to her size (`tools/animation/shieldmaiden.json`).
+
+`tools/animation/sources/dash_arms.glb` is a build input: the arm keys of our bow-ready carry (`run_jog_100style_bowready`), keyed over the 100STYLE Neutral run (`Neutral_FR.bvh`). CC BY 4.0, The 100STYLE Dataset - Ian Mason, changed from the original.

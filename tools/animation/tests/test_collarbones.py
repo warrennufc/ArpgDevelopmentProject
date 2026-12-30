@@ -14,6 +14,7 @@ import plant_feet as pf  # noqa: E402
 import split_breath  # noqa: E402
 
 SHIPPED = os.path.join(HERE, "..", "..", "..", "assets", "animation")
+HEROES = ["hero", "shieldmaiden"]
 # Furthest mean turn from rest. A dodge, a stagger or a fall may shrug for a moment, but no clip may live there.
 MOST_ON_AVERAGE = 15.0
 
@@ -38,7 +39,7 @@ def angle(a, b):
     return math.degrees(pf.length(pf.rotation_vector(pf.qmul(a, pf.qinv(b)))))
 
 
-@pytest.mark.parametrize("name", ["hero_locomotion.glb", "hero_dodges.glb", "hero_hits.glb"])
+@pytest.mark.parametrize("name", [f"{who}_{what}.glb" for who in HEROES for what in ("locomotion", "dodges", "hits")])
 def test_no_shipped_clip_holds_the_shoulders_hunched(name):
     doc, buffer = library(name)
     for animation in doc["animations"]:
@@ -50,8 +51,9 @@ def test_no_shipped_clip_holds_the_shoulders_hunched(name):
             assert sum(turned) / len(turned) <= MOST_ON_AVERAGE, (animation["name"], side)
 
 
-def test_the_standing_loop_and_the_runs_stay_near_rest_on_every_frame():
-    path = os.path.join(SHIPPED, "hero_locomotion.glb")
+@pytest.mark.parametrize("who", HEROES)
+def test_the_standing_loop_and_the_runs_stay_near_rest_on_every_frame(who):
+    path = os.path.join(SHIPPED, who + "_locomotion.glb")
     assert check_locomotion.measure_standing(path) <= cb.MAX_TURN
     for name, row in check_locomotion.measure(path).items():
         assert row["style"] or row["collarbone"] <= cb.MAX_TURN, name  # a styled walk may carry them its own way

@@ -24,7 +24,6 @@ import motion_metrics as mm  # noqa: E402
 import plant_feet as pf  # noqa: E402
 
 FPS = 60
-HEEL_BACK, TIP_AHEAD = 0.05, 0.245  # sole points along the foot, as locomotion.py's foot_model
 MAX_KNEE = 0.995  # hip to ankle over leg length: 1 is a locked knee
 MAX_ANKLE = 39.0  # degrees a foot folds toward its shin from the rest pose: ANKLE_LIMIT of key_dodges.py
 MAX_SPIKE = 15.0  # degrees per frame, frame to frame, at 60 fps
@@ -110,7 +109,7 @@ class Clip:
     def soles(self, side):
         """Heel, ball and toe-tip tracks of one foot, as motion_metrics.moving_contacts wants them."""
         (foot_q, ankle), (toe_q, ball) = self.world(side + "Foot", None), self.world(side + "Toes", None)
-        heel, tip = (ankle[0], HEEL_BACK, 0.0), (ball[0], -TIP_AHEAD, 0.0)
+        heel, tip = pf.sole_ends(ankle, ball)
         out = [[], [], []]
         for f in range(self.frames):
             (fq, fp), (tq, tp) = self.world(side + "Foot", f), self.world(side + "Toes", f)
