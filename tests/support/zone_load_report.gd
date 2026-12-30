@@ -8,6 +8,11 @@ extends RefCounted
 ## (docs/art/performance-budget.md), and a crowd of 50 needs most of a million.
 const MAX_TRIANGLES := 1400000
 const MAX_DRAW_CALLS := 1100
+## The same view in a fight: the hero and 40 moving mobs of 10k triangles, with every
+## lamp near them drawing its shadows again. PLACEHOLDER, the Technical Director's
+## numbers (#363) until they are timed on a real graphics card (#242).
+const MAX_FIGHT_TRIANGLES := 2500000
+const MAX_FIGHT_DRAW_CALLS := 1500
 
 
 static func problems(report_path: String, layout_path: String) -> Array[String]:
@@ -29,6 +34,25 @@ static func problems(report_path: String, layout_path: String) -> Array[String]:
 			out.append("%s draws %.2fM triangles" % [id, load_at["triangles"] / 1e6])
 		if load_at["draw_calls"] > MAX_DRAW_CALLS:
 			out.append("%s needs %d draw calls" % [id, load_at["draw_calls"]])
+	return out
+
+
+static func fight_problems(report_path: String) -> Array[String]:
+	## Which views get too heavy once the hero and a crowd move in them (#362).
+	var out: Array[String] = []
+	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(report_path))
+	var shots: Dictionary = report.get("shots", {})
+	if shots.is_empty():
+		out.append("no views in %s" % report_path)
+	for id in shots:
+		if not (shots[id] as Dictionary).has("fight"):
+			out.append("%s was not measured in a fight: re-run zone_load.gd" % id)
+			continue
+		var load_at: Dictionary = shots[id]["fight"]
+		if load_at["triangles"] > MAX_FIGHT_TRIANGLES:
+			out.append("%s draws %.2fM triangles in a fight" % [id, load_at["triangles"] / 1e6])
+		if load_at["draw_calls"] > MAX_FIGHT_DRAW_CALLS:
+			out.append("%s needs %d draw calls in a fight" % [id, load_at["draw_calls"]])
 	return out
 
 

@@ -111,6 +111,13 @@ No sun. Every lamp in the layout names the landmark it comes from, and the test 
 
 ![Before and after: last landing, sorting floor, wheel road, harvest hall, last lamp, sky stair](gear_before_after.jpg)
 
+10. **Broken brinks, lighter lamps, the foot of the stair (2026-12-30).** References: the concept view, the Great Orme's stopes, Agricola's cut-away woodcuts, where the hill always ends in broken rock. Flaws found and fixed over four passes:
+   - Where high rock stood between the camera and a floor, the picture ended in one ruler-straight black wedge (wheel road, west of the harvest hall, stope, last lamp, Oath Gate). The hill falls away there almost along the line of sight. The builder now finds each such brink the way the camera sees it and sets five rows of broken rock along it, each lower and darker, so floor goes over into dark through stone (`mine_edge.gd`). The first try put blocks on top of the walls and they read as crates; the second left the deepest row standing as black boxes at the Oath Gate, so no dark block stands past a brink's end now.
+   - In a fight every lamp drew all the rock and gear again (#362). Coarse sheets cast for the walls now, cones for the ore heaps, and rails, boards and low rubble cast nothing. A fight with the hero and 40 mobs in the harvest hall went from 2.22 to 1.21 million triangles, the wheel road from 1.73 to 0.93, and the zone alone from 1.05 to 0.46 at its heaviest view.
+   - The hero was close to lost at the foot of the stair (370 m) and at the hall's west pack. The wall behind him was the fault, not the floor. It is rubbed paler there and the flags are cleaner. Measured without his own light: 8.7 to 16.4 at 370 m, 8.5 to 15.1 at the west pack, 9.0 to 13.9 at the wheel road; the same once that light has settled. In the lower left picture his light happened to be on; on the new wall it stays off, so he is a dark shape on pale stone, not a bright one. The weakest spot in the zone is now 9.3 (limit 8), at the first bats.
+
+![Before and after: wheel road, harvest hall, Oath Gate, foot of the sky stair](brinks_before_after.jpg)
+
 ![Concept beside game](concept_vs_game.jpg)
 
 ## Performance
@@ -119,4 +126,4 @@ Every fight is measured for the mobs ([mob_contrast.json](mob_contrast.json)) an
 
 ## Known gaps
 
-Tracked in issue #185. The main ones: Fergal is a grey shape and nothing runs the fight or locks the exit yet; the second beacon is not visible; frame rate is unmeasured. The threads of light run to the seat, not to Fergal himself: they are one mesh in group `zone_light_threads` with a `strength` setting, so Gameplay can put them out when he stands up. The kneeling dead share three bodies and are plain close up. The splits in Fergal's floor are darker and flatter than the glossy sheets in the concept view, the squared masonry of the halls is very regular, the same miners' bench stands in two places, and where the dark roof is cut away in a corner (wheel road, sump shore) its outline is still a straight wedge. Two spots are close to the hero limit of 8: 8.7 at 370 m, by the foot of the stair, and 8.5 at the hall's west pack.
+Tracked in issue #185. The main ones: Fergal is a grey shape and nothing runs the fight or locks the exit yet; the second beacon is not visible; frame rate is unmeasured. The threads of light run to the seat, not to Fergal himself: they are one mesh in group `zone_light_threads` with a `strength` setting, so Gameplay can put them out when he stands up. The kneeling dead share three bodies and are plain close up. The splits in Fergal's floor are darker and flatter than the glossy sheets in the concept view, the squared masonry of the halls is very regular, the same miners' bench stands in two places. The new brink stones are square blocks in the town's natural workings too, and past the last of them the dark is still flat black. The fight count uses plain stand-ins; its limits are PLACEHOLDER until #363 and a real graphics card (#242).

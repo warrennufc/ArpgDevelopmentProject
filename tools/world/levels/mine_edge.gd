@@ -22,15 +22,41 @@ const GRANITE_WARM := Color(0.34, 0.285, 0.245)
 ## Rows from the floor's edge outward: middle (m off the outline), depth, how much
 ## lower than the first, and how much of the light is left.
 const ROWS := [[0.32, 0.62, 0.0, 1.3], [0.95, 0.75, 0.12, 0.8], [1.65, 0.9, 0.26, 0.36]]
+## Where high rock stands between the camera and a floor, it falls away behind its brink
+## almost along the line of sight, and the picture has one hard black edge there. The
+## same rows along that brink, from it toward the camera: middle, depth, how much lower
+## than the edge of the floor in the picture, and how much of the light is left.
+const BRINK := [
+	[0.2, 0.7, 0.0, 1.1],
+	[0.7, 0.75, 0.16, 0.85],
+	[1.25, 0.85, 0.36, 0.5],
+	[1.9, 1.0, 0.6, 0.26],
+	[2.7, 1.2, 0.85, 0.1],
+]
+## Metres of slope a brink must swallow before it is worth breaking up, and between two
+## looks across and along the view.
+const BRINK_HIDES := 0.9
+const LOOK := 0.5
+## A sliver of dark rock no higher than this in the picture (m), seen between a brink
+## and the floor behind it, still belongs to the brink's black edge.
+const THIN_DARK := 0.9
+## Two points this near each other (m) in neighbouring strips are one brink.
+const JOINS := 3.2
+## Ground counts as seen when it fills at least this share of what level ground would.
+const SEEN := 0.35
+## How far the picture climbs for a metre of height, against a metre of ground.
+const VIEW_SLOPE := 0.7071
 
 var d: Object  ## the dresser
 var b: Object
+var rock: Object  ## the walls (mine_rock.gd), already built
 var rng := RandomNumberGenerator.new()
 var _chunks := {}
 
 
-func _init(dresser: Object) -> void:
+func _init(dresser: Object, walls: Object) -> void:
 	d = dresser
+	rock = walls
 	b = dresser.b
 	rng.seed = 8100
 
@@ -41,13 +67,154 @@ func build(holder: Node) -> void:
 	for chain: Array in d.bk.wall_chains(0.15):
 		for row in range(ROWS.size()):
 			many += _row(chain, row)
+	var brink := 0
+	for line: Array in _brinks():
+		brink += _break_brink(line)
 	for key: Vector2i in _chunks:
 		var id := "%d_%d" % [key.x, key.y]
 		var mi: MeshInstance3D = d._part(
 			node, _chunks[key], d.wall_mat(), "floor_edge_" + id, "Edge_" + id
 		)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	print("mine edge: %d stones" % many)
+	print("mine edge: %d stones, %d on the brinks" % [many, brink])
+
+
+func _brinks() -> Array:
+	## The lines where rock cuts off the view of a floor behind it: lists of [the last
+	## point of rock well seen, how high in the picture the floor behind it starts].
+	## Read the way the camera does, in strips that run away from it.
+	var right := TO_CAMERA.orthogonal()
+	var open := []
+	var done := []
+	var mid := Vector2(b.bx0 + b.bx1, b.by0 + b.by1) * 0.5
+	var reach := (Vector2(b.bx1 - b.bx0, b.by1 - b.by0)).length() * 0.5
+	var u := -reach
+	while u < reach:
+		var found := []
+		var v := reach
+		var highest := -INF
+		var brow := Vector2.ZERO
+		var brow_up := -INF
+		var hid := 0.0
+		while v > -reach:
+			var p := mid + right * u + TO_CAMERA * v
+			v -= LOOK * 0.5
+			if p.x < b.bx0 + 1 or p.x > b.bx1 - 1 or p.y < b.by0 + 1 or p.y > b.by1 - 1:
+				continue
+			var up := _in_picture(p, _rock_top(p))
+			var level := VIEW_SLOPE * LOOK * 0.5
+			if up > highest + level * SEEN:
+				var floors := float(b.lerp_field(b.sd_walk, p.x, p.y)) < 0.4
+				if hid > BRINK_HIDES and floors and _is_brink(brow):
+					found.append([brow, up])
+				if floors or hid < BRINK_HIDES or up - brow_up > THIN_DARK:
+					brow = p
+					brow_up = up
+					hid = 0.0
+			else:
+				hid += LOOK * 0.5
+			highest = maxf(highest, up)
+		var still := []
+		for line: Array in open:
+			var near := -1
+			for k in range(found.size()):
+				if (found[k][0] as Vector2).distance_to(line[-1][0]) < JOINS:
+					near = k
+			if near < 0:
+				done.append(line)
+				continue
+			line.append(found[near])
+			found.remove_at(near)
+			still.append(line)
+		for p in found:
+			still.append([p])
+		open = still
+		u += LOOK
+	done.append_array(open)
+	return done.filter(func(line: Array) -> bool: return line.size() > 3).map(_close_set)
+
+
+func _close_set(line: Array) -> Array:
+	## The same line with a point at least every LOOK metres.
+	var out := [line[0]]
+	for i in range(1, line.size()):
+		var a: Array = line[i - 1]
+		var c: Array = line[i]
+		var many := maxi(1, ceili((a[0] as Vector2).distance_to(c[0]) / LOOK))
+		for k in range(1, many + 1):
+			var t := float(k) / many
+			out.append([(a[0] as Vector2).lerp(c[0], t), lerpf(a[1], c[1], t)])
+	return out
+
+
+func _rock_top(p: Vector2) -> float:
+	return maxf(float(b.h_at(p.x, p.y)), rock.sheet_at(p))
+
+
+func _in_picture(p: Vector2, height: float) -> float:
+	## How high in the camera's picture a point stands, in metres of its own height.
+	return height - VIEW_SLOPE * p.dot(TO_CAMERA)
+
+
+func _is_brink(p: Vector2) -> bool:
+	## High rock, not the low lip of a floor: that has its own stones.
+	return (
+		float(b.lerp_field(b.sd_walk, p.x, p.y)) > 0.8
+		and float(b.lerp_field(b.sd_pool, p.x, p.y)) > 1.6
+	)
+
+
+func _break_brink(line: Array) -> int:
+	var made := 0
+	for row in range(BRINK.size()):
+		var rule: Array = BRINK[row]
+		var since := rng.randf() * 0.4
+		var w := rng.randf_range(0.4, 1.15)
+		for i in range(1, line.size()):
+			var a: Vector2 = line[i - 1][0]
+			var c: Vector2 = line[i][0]
+			since += a.distance_to(c)
+			if since < w:
+				continue
+			since = 0.0
+			var wide := w
+			w = rng.randf_range(0.4, 1.15)
+			if rng.randf() < 0.07 or (row > 1 and mini(i, line.size() - 1 - i) < row + 1):
+				continue  # fallen away; and no dark block stands out past a line's end
+			var along := (line[mini(i + 1, line.size() - 1)][0] as Vector2) - a
+			var n := along.orthogonal().normalized()
+			if n.dot(TO_CAMERA) < 0.0:
+				n = -n
+			# Mostly toward the camera, or the dark rows step out sideways at a corner.
+			n = (n * 0.4 + TO_CAMERA).normalized()
+			var p := c + n * (float(rule[0]) + rng.randf_range(-0.28, 0.2))
+			# It keeps off every floor, and off the near side of a thin rib of rock.
+			if float(b.lerp_field(b.sd_walk, p.x, p.y)) < 0.5:
+				continue
+			_brink_stone(p, n, wide, rule, float(line[i][1]))
+			made += 1
+	return made
+
+
+func _brink_stone(p: Vector2, n: Vector2, w: float, rule: Array, edge: float) -> void:
+	var turn := rng.randf_range(-0.45, 0.45)
+	var along := Vector3(-n.y, 0, -n.x).rotated(Vector3.UP, turn)
+	var out := Vector3(n.x, 0, -n.y).rotated(Vector3.UP, turn)
+	# Up to where the floor starts in the picture, a hand over or under, so the stones
+	# are its edge and hide none of it.
+	var top := edge - _in_picture(p, 0.0) - float(rule[2]) + rng.randf_range(-0.22, 0.2)
+	top = maxf(top, _rock_top(p) + rng.randf_range(0.04, 0.2))
+	var tone := GRANITE.lerp(GRANITE_DARK, rng.randf())
+	tone = tone.lerp(GRANITE_WARM, rng.randf() * 0.5) * rng.randf_range(0.8, 1.15)
+	var key := Vector2i(int(p.x) / d.CHUNK, int(p.y) / d.CHUNK)
+	if not _chunks.has(key):
+		_chunks[key] = d._tool()
+	_block(
+		_chunks[key],
+		Transform3D(Basis(along, Vector3.UP, out), d.w3(p.x, p.y, top)),
+		Vector3(w * 1.1, 1.3, float(rule[1]) * rng.randf_range(0.85, 1.25)),
+		[tone, float(rule[3]), 0.34, false]
+	)
 
 
 func _cut_away(p: Vector2) -> bool:
@@ -138,7 +305,7 @@ func _block(st: SurfaceTool, xf: Transform3D, size: Vector3, look: Array) -> voi
 	_poly(st, xf, crown, [tone * left, tone * left, tone * left * 0.6, tone * left * 0.6], squared)
 	for k in range(4):
 		var j := (k + 1) % 4
-		var edge := tone * left * 1.25
+		var edge := tone * left * lerpf(0.7, 1.25, clampf(left, 0.0, 1.0))
 		_poly(st, xf, [crown[k], crown[j], lip[j], lip[k]], [edge, edge, edge, edge], squared)
 		var side := tone * left * (0.6 if k == 0 else 0.5)
 		var dark: Color = d.ROOF_BLACK
