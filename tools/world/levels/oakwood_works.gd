@@ -131,7 +131,7 @@ func _crossing(st: SurfaceTool, t: Dictionary) -> void:
 func _lamp_post(st: SurfaceTool, t: Dictionary) -> void:
 	var a := Vector2(t["from"][0], t["from"][1])
 	var dir := (Vector2(t["to"][0], t["to"][1]) - a).normalized()
-	var at := a + Vector2(-dir.y, dir.x) * 1.2
+	var at := a + Vector2(-dir.y, dir.x) * 1.2 * float(t.get("lamp_side", 1))
 	var light: Vector3 = b.w3(at.x, at.y, b.h_at(a.x, a.y) + 1.2)
 	var foot := light + Vector3(-0.28, -1.6, -0.28)
 	var head := foot + Vector3(rng.randf_range(-0.06, 0.06), 2.15, rng.randf_range(-0.06, 0.06))

@@ -110,6 +110,8 @@ func _contours(edge: Callable, level: float) -> Array:
 					var t: float = (level - side[0]) / (side[1] - side[0])
 					cuts.append((side[2] as Vector2).lerp(side[3], t).snappedf(0.001))
 			for i in range(0, cuts.size() - 1, 2):
+				if cuts[i] == cuts[i + 1]:
+					continue  # it only touches a corner; joined to itself it would end the chain
 				links.get_or_add(cuts[i], []).append(cuts[i + 1])
 				links.get_or_add(cuts[i + 1], []).append(cuts[i])
 			left = right

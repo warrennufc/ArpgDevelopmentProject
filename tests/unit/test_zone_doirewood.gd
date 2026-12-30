@@ -273,17 +273,66 @@ func test_foliage_cover_report_meets_its_limits() -> void:
 
 
 func test_every_togher_has_a_rushlight_and_clear_air() -> void:
-	# The toghers are the bog's chokepoints: each gets a motivated light and a
-	# cleared pocket in the mist so the walkable line reads (QA on PR 126).
+	# The toghers are the bog's chokepoints: each has a light one can see the source of, and
+	# the mist lies on the water, never over the planks, so the way across reads (QA on PR 126).
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
 	var zone := _load_zone()
 	for t in layout["togher"]:
 		var light := zone.find_child("LampLight_%s" % t["name"], true, false)
 		assert_true(light is OmniLight3D, "%s should have a rushlight" % t["name"])
-		var clear := zone.find_child("MistClear_%s" % t["name"], true, false) as FogVolume
-		assert_not_null(clear, "%s should clear the mist over its deck" % t["name"])
-		if clear:
-			assert_true((clear.material as FogMaterial).density < 0.0, "mist clear subtracts")
+	# Fog boxes on the pools stood in the picture as pale upright bands.
+	assert_eq(zone.find_children("Mist*", "FogVolume", true, false).size(), 0, "no fog boxes")
+	var mist := zone.find_child("BogMist", true, false) as MeshInstance3D
+	assert_not_null(mist, "mist lies on the black pools")
+	if mist:
+		var arrays := mist.mesh.surface_get_arrays(0)
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var thick: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		var misty := 0
+		var wrong: Array[String] = []
+		for i in range(at.size()):
+			misty += 1 if thick[i].r > 0.8 else 0
+			var gap := _from_planks(layout, Vector2(at[i].x, -at[i].z))
+			if gap < 0.0 and thick[i].r > 0.15:
+				wrong.append("mist %.2f over the planks at %s" % [thick[i].r, at[i]])
+		assert_true(misty > 500, "mist on open water at %d points" % misty)
+		assert_true(wrong.is_empty(), "\n".join(wrong.slice(0, 5)))
+	zone.free()
+
+
+## Metres from a point on the plan to the nearest edge of a plank road, less than 0 on it.
+func _from_planks(layout: Dictionary, p: Vector2) -> float:
+	var best := INF
+	for t: Dictionary in layout["togher"]:
+		var from := Vector2(t["from"][0], t["from"][1])
+		var to := Vector2(t["to"][0], t["to"][1])
+		var near := Geometry2D.get_closest_point_to_segment(p, from, to)
+		best = minf(best, p.distance_to(near) - float(t["width"]) / 2.0)
+	return best
+
+
+func test_the_black_pools_stand_between_banks_of_peat() -> void:
+	# The bog is a raised one: turf that ends in a cut face of peat all round the water.
+	# The drowned oaks stand in the pools, where no one walks into them.
+	var zone := _load_zone()
+	var map := await _nav_map_when_ready(zone)
+	var foliage := zone.get_node("Foliage")
+	var banks := foliage.find_children("PeatBank*", "MeshInstance3D", true, false)
+	assert_true(banks.size() >= 20, "%d stretches of peat bank" % banks.size())
+	var drowned := 0
+	var wrong: Array[String] = []
+	for kind: String in ["Snag", "BogStump", "BogOak"]:
+		for node in foliage.find_children(kind + "*", "MultiMeshInstance3D", true, false):
+			var mm := (node as MultiMeshInstance3D).multimesh
+			for i in range(mm.instance_count):
+				drowned += 1
+				var at := MultiMeshPlaces.place_of(mm, i)
+				var near := NavigationServer3D.map_get_closest_point(map, at)
+				var gap := Vector2(at.x - near.x, at.z - near.z).length()
+				if gap < 0.5:
+					wrong.append("%s %.1f m from the floor at %s" % [node.name, gap, at])
+	assert_true(drowned >= 30, "%d drowned oaks and stumps" % drowned)
+	assert_true(wrong.is_empty(), "\n".join(wrong))
 	zone.free()
 
 

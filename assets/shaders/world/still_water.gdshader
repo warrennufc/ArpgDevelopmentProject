@@ -19,6 +19,16 @@ uniform float sheen_strength = 0.16;
 uniform float mirror_strength = 0.85;
 // Share of the water under duckweed, 0 to 1.
 uniform float weed_cover : hint_range(0.0, 1.0) = 0.4;
+// How much more of it gathers at the shore.
+uniform float weed_rim = 0.16;
+
+// Metres along the mirrored ray where what it shows has faded out.
+uniform float mirror_reach = 8.0;
+// Rings of rain on it, 0 to 1.
+uniform float rain = 1.0;
+// The bright west lying in long calm lanes across the view, and its colour.
+uniform float gleam = 0.0;
+uniform vec3 gleam_color : source_color = vec3(0.6, 0.5, 0.55);
 
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
 uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear;
@@ -64,7 +74,7 @@ vec4 mirror(vec3 from, vec3 dir, mat4 proj, mat4 inv_proj) {
 				}
 			}
 			float edge = smoothstep(0.0, 0.06, min(min(uv.x, 1.0 - uv.x), 1.0 - uv.y));
-			return vec4(textureLod(screen_tex, uv, 0.0).rgb, edge * (1.0 - smoothstep(4.0, 8.0, hi)));
+			return vec4(textureLod(screen_tex, uv, 0.0).rgb, edge * (1.0 - smoothstep(mirror_reach * 0.5, mirror_reach, hi)));
 		}
 	}
 	return vec4(0.0);
@@ -76,14 +86,21 @@ void fragment() {
 	vec2 slope = vec2(noise(p * 0.9 + t * 0.09), noise(p * 0.9 + 17.0 - t * 0.07)) - 0.5;
 	slope += (vec2(noise(p * 3.3 + t * 0.2), noise(p * 3.3 + 40.0 - t * 0.17)) - 0.5) * 0.4;
 	vec3 rings = rain_ring(p, 0.85, t) + rain_ring(p * mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) + 11.3, 0.62, t + 0.4);
+	rings *= rain;
 	// Duckweed gathers in rafts against the banks and breaks into crumbs at the edge.
-	float raft = fbm(p * 0.34 + vec2(t * 0.004, 0.0)) + COLOR.r * 0.16 + (noise(p * 2.6) - 0.5) * 0.16;
+	float raft = fbm(p * 0.34 + vec2(t * 0.004, 0.0)) + COLOR.r * weed_rim + (noise(p * 2.6) - 0.5) * 0.16;
 	float crumbs = noise(p * 13.0) * 0.6 + noise(p * 27.0 + 5.0) * 0.4;
 	float weed = smoothstep(0.0, 0.1, raft - (0.8 - weed_cover * 0.5) + (crumbs - 0.5) * 0.3);
 	float rim = smoothstep(0.55, 0.95, COLOR.r + (noise(p * 1.7) - 0.5) * 0.5);
 	vec3 water = mix(deep_color, shallow_color, rim * 0.7);
 	float band = smoothstep(0.35, 0.75, noise(vec2(p.x + p.y, p.y - p.x) * vec2(0.16, 0.42) + t * 0.02));
 	vec3 light = sky_color * sheen_strength * (0.45 + 0.75 * band);
+	if (gleam > 0.0) {
+		// Across the screen (x - z), broken by breaths of wind.
+		vec2 lane = vec2(p.x - p.y, (p.x + p.y) * 2.2) * 0.06 + slope * 0.12;
+		float calm = noise(lane + vec2(t * 0.006, 0.0)) * 0.7 + noise(lane * vec2(2.3, 3.7) + 6.0) * 0.3;
+		light += gleam_color * gleam * smoothstep(0.5, 0.82, calm);
+	}
 	if (weed < 0.97) {
 		vec3 n = normalize(vec3(slope.x * 0.035 + rings.x * 0.08, 1.0, slope.y * 0.035 + rings.y * 0.08));
 		vec3 dir = reflect(-eye_dir(VIEW, PROJECTION_MATRIX), normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz));
