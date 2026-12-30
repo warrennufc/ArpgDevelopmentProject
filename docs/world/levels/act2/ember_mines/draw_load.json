@@ -1,5 +1,5 @@
 {
-  "built_sha256": "f0dbbe8b50c4cb63791e51ed84089d9e4b6d36e03660bc94bb95df7c07928b08",
+  "built_sha256": "f2ce8d3161bf53872634af4659ef534db8e56cdc9b31ae90b8535a0e4ad34c46",
   "layout_sha256": "76abc4e2e6179fff8c13ef5e2cd218b69efa0b16390a05733b7830aab1fbf2b0",
   "shots": {
     "harvest_hall": {
@@ -90,10 +90,10 @@
       "camera": 137268,
       "draw_calls": 214,
       "fight": {
-        "camera": 552843,
-        "draw_calls": 402,
+        "camera": 552839,
+        "draw_calls": 401,
         "shadows": 539003,
-        "triangles": 1091846
+        "triangles": 1091842
       },
       "shadows": 217820,
       "triangles": 355088

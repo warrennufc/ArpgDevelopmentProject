@@ -23,7 +23,7 @@ void fragment() {
 			discard;
 		}
 	}
-	ALBEDO = COLOR.rgb;
+	ALBEDO = clamp(COLOR.rgb, vec3(0.0), vec3(1.0));  // see cave_rock (#376)
 	ROUGHNESS = roughness;
 	METALLIC = metallic;
 	SPECULAR = 0.3;

@@ -191,12 +191,33 @@ func _break_brink(line: Array) -> int:
 			# It keeps off every floor, and off the near side of a thin rib of rock.
 			if float(b.lerp_field(b.sd_walk, p.x, p.y)) < 0.5:
 				continue
-			_brink_stone(p, n, wide, rule, float(line[i][1]))
+			_brink_stone(p, n, wide, rule, line, i)
 			made += 1
 	return made
 
 
-func _brink_stone(p: Vector2, n: Vector2, w: float, rule: Array, edge: float) -> void:
+func _room_above(p: Vector2, w: float, top: float, line: Array) -> float:
+	## How far (m, in the picture) a stone's top stays under the edge of the lit floor,
+	## at the worst place along its width; -INF if it reaches past the brink's end.
+	var right := TO_CAMERA.orthogonal()
+	var room := INF
+	for side: float in [-0.75, -0.4, 0.0, 0.4, 0.75]:
+		var u := p.dot(right) + side * w
+		var near := INF
+		var edge := -INF
+		for q: Array in line:
+			var off := absf((q[0] as Vector2).dot(right) - u)
+			if off < near:
+				near = off
+				edge = q[1]
+		if near > LOOK:
+			return -INF
+		room = minf(room, edge - _in_picture(p, top))
+	return room
+
+
+func _brink_stone(p: Vector2, n: Vector2, w: float, rule: Array, line: Array, i: int) -> void:
+	var edge: float = line[i][1]
 	var turn := rng.randf_range(-0.45, 0.45)
 	var along := Vector3(-n.y, 0, -n.x).rotated(Vector3.UP, turn)
 	var out := Vector3(n.x, 0, -n.y).rotated(Vector3.UP, turn)
@@ -204,6 +225,12 @@ func _brink_stone(p: Vector2, n: Vector2, w: float, rule: Array, edge: float) ->
 	# are its edge and hide none of it.
 	var top := edge - _in_picture(p, 0.0) - float(rule[2]) + rng.randf_range(-0.22, 0.2)
 	top = maxf(top, _rock_top(p) + rng.randf_range(0.04, 0.2))
+	var left: float = rule[3]
+	# A dark stone that stands as high as the lit floor, or past the brink's end against
+	# a lit wall, is a black box in the picture. It takes the light of the first row.
+	var room := _room_above(p, w, top, line)
+	if room < float(rule[2]) * 0.85:
+		left = BRINK[0][3]
 	var tone := GRANITE.lerp(GRANITE_DARK, rng.randf())
 	tone = tone.lerp(GRANITE_WARM, rng.randf() * 0.5) * rng.randf_range(0.8, 1.15)
 	var key := Vector2i(int(p.x) / d.CHUNK, int(p.y) / d.CHUNK)
@@ -213,7 +240,7 @@ func _brink_stone(p: Vector2, n: Vector2, w: float, rule: Array, edge: float) ->
 		_chunks[key],
 		Transform3D(Basis(along, Vector3.UP, out), d.w3(p.x, p.y, top)),
 		Vector3(w * 1.1, 1.3, float(rule[1]) * rng.randf_range(0.85, 1.25)),
-		[tone, float(rule[3]), 0.34, false]
+		[tone, left, 0.34, false, room == -INF]
 	)
 
 
@@ -308,7 +335,7 @@ func _block(st: SurfaceTool, xf: Transform3D, size: Vector3, look: Array) -> voi
 		var edge := tone * left * lerpf(0.7, 1.25, clampf(left, 0.0, 1.0))
 		_poly(st, xf, [crown[k], crown[j], lip[j], lip[k]], [edge, edge, edge, edge], squared)
 		var side := tone * left * (0.6 if k == 0 else 0.5)
-		var dark: Color = d.ROOF_BLACK
+		var dark: Color = side * 0.7 if look.size() > 4 and look[4] else d.ROOF_BLACK
 		_poly(st, xf, [lip[k], lip[j], root[j], root[k]], [side, side, dark, dark], squared)
 
 
