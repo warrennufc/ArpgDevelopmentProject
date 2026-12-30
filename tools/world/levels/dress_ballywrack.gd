@@ -2,11 +2,13 @@ extends "res://tools/world/levels/dress_coast.gd"
 ## Dresser for Ballywrack, the Act 1 town (World & Levels tool, not shipped). The
 ## same storm-dusk coast as the Drowned Strand (its sea, rain, mist, sky and
 ## flame), but up on the headland: rough winter turf, a wet trodden lane, cabins
-## (ballywrack_buildings.gd), the town's clutter (ballywrack_yard.gd), its fires
+## (ballywrack_buildings.gd), the town's clutter (ballywrack_yard.gd, remade in the
+## Drowned Strand's stone and timber by ballywrack_goods.gd), its fires
 ## (ballywrack_light.gd) and stand-in people (ballywrack_folk.gd). Concept
 ## pack: docs/art/inspiration/2026-12-20-ballywrack. Original work.
 
-const YARD := preload("res://tools/world/levels/ballywrack_yard.gd")
+const GOODS := preload("res://tools/world/levels/ballywrack_goods.gd")
+const SEA := preload("res://tools/world/levels/ballywrack_water.gd")
 const LIGHT := preload("res://tools/world/levels/ballywrack_light.gd")
 const WAYSTONE := preload("res://tools/world/levels/coast_waystone.gd")
 const ROCK_WORKS := preload("res://tools/world/levels/ballywrack_rock.gd")
@@ -33,6 +35,12 @@ var _pane: StandardMaterial3D
 
 func _init() -> void:
 	light = LIGHT.new()
+	water = SEA.new()
+
+
+## A chunk is drawn whole when any of it is in view, and a furze bush is 2,000 triangles.
+func chunk_size(mesh: Mesh, _count: int) -> float:
+	return 12.0 if mesh.resource_path.contains("furze") else 40.0
 
 
 # --- ground -------------------------------------------------------------------
@@ -152,7 +160,7 @@ func _in_green(x: float, y: float) -> float:
 func build(builder: Object) -> void:
 	b = builder
 	rng.seed = int(b.z["seed"]) + 500
-	yard = YARD.new(self)
+	yard = GOODS.new(self)
 	var town: Dictionary = b.z["ballywrack"]
 	_mark_taken(town)
 	_build_sea()
@@ -271,6 +279,19 @@ func _panes(node: Node3D) -> Array[Vector3]:
 	for box in boxes:
 		out.append(node.transform * box.get_center())
 	return out
+
+
+## The skerries off the headland take the swell: spray goes up on the side it comes from.
+func build_atmosphere(builder: Object, holder: Node) -> void:
+	super(builder, holder)
+	var rocks: Array = b.z.get("ballywrack", {}).get("skerries", [])
+	for i in range(rocks.size()):
+		var q: Array = rocks[i]
+		var seaward: Vector2 = water.call("seaward", q[0], q[1])
+		var at := Vector2(q[0], q[1]) + seaward * float(q[2]) * 0.9
+		var level := float(b.z["sea"]["level"])
+		var back := w3(-seaward.x, -seaward.y, 0.0)
+		weather.burst(b, holder, "skerry_%d" % i, w3(at.x, at.y, level + 0.3), back, i * 0.382)
 
 
 # --- ground that is spoken for -------------------------------------------------

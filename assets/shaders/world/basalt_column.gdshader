@@ -16,6 +16,7 @@ uniform vec3 warm_color : source_color = vec3(0.4, 0.355, 0.295);
 uniform float tide = 1.1;
 uniform float moss_share = 0.42; // how much of the high tops carries thrift and moss
 uniform bool merged = false; // many columns in one mesh: COLOR.g is each one's id, UV.y its top
+uniform float hoar_share = 0.4; // how grey the lichen turns the faces
 uniform float cap_value = 0.68; // brightness of the tops beside the sides
 
 varying vec3 v_world;
@@ -67,7 +68,7 @@ void fragment() {
 		float arris = min(UV.x, 1.0 - UV.x);
 		col *= 1.0 + 0.45 * smoothstep(0.1, 0.02, arris + (grain - 0.5) * 0.06) - 0.12 * smoothstep(0.5, 0.2, arris);
 		float hoar = smoothstep(0.4, 0.8, noise(p * vec2(2.6, 0.45) + 21.0) * 0.55 + noise(p * vec2(9.0, 5.0)) * 0.45) * smoothstep(1.6, 3.4, up);
-		col = mix(col, vec3(0.4, 0.41, 0.38) * (0.6 + 0.6 * grain), hoar * 0.4);
+		col = mix(col, vec3(0.4, 0.41, 0.38) * (0.6 + 0.6 * grain), hoar * hoar_share);
 		float gold = smoothstep(0.68, 0.76, noise(p * 2.2 + 47.0) * 0.6 + noise(p * 8.0) * 0.4) * smoothstep(1.6, 2.2, up) * smoothstep(7.0, 4.0, up);
 		col = mix(col, vec3(0.4, 0.33, 0.13) * (0.6 + 0.6 * grain), gold * 0.35);
 	} else {

@@ -505,13 +505,7 @@ func _doorstep(a: float, w: float) -> void:
 	var x := _door_x(a)
 	for k in range(3):
 		var p := on_ground(x + rng.randf_range(-0.2, 0.2), w + 0.4 + k * 0.62, 0.0)
-		KIT.box(
-			st,
-			Transform3D(Basis(Vector3.UP, rng.randf() * 0.5), p),
-			Vector3.ZERO,
-			Vector3(0.95, 0.14, 0.55),
-			BLOCK
-		)
+		_flagstone(Transform3D(Basis(Vector3.UP, rng.randf() * 0.5), p), Vector3(0.95, 0.14, 0.55))
 	# A bench stone, a pail and a creel by the wall.
 	var s := on_ground(x + 1.6, w + 0.34)
 	KIT.box(st, Transform3D(), s + Vector3(0, 0.4, 0), Vector3(1.3, 0.12, 0.42), BLOCK)
@@ -520,6 +514,11 @@ func _doorstep(a: float, w: float) -> void:
 	var pail := on_ground(x - 1.0, w + 0.35)
 	KIT.prism(st, Transform3D(), pail, 0.17, 0.2, 0.34, 9, GREY_OAK, DARK)
 	KIT.prism(st, Transform3D(), on_ground(a * 0.62, w + 0.4), 0.24, 0.3, 0.42, 9, ROPE * 0.8, TAR)
+
+
+## One slab let into the ground at a door or a gate; a zone may lay its own kind.
+func _flagstone(at: Transform3D, size: Vector3) -> void:
+	KIT.box(st, at, Vector3.ZERO, size, BLOCK)
 
 
 # --- walls --------------------------------------------------------------------
@@ -693,16 +692,9 @@ func bawn_gate(holder: Node, id: String, x: float, y: float) -> void:
 	KIT.beam(st, on_ground(1.95, 0.45, 2.35), on_ground(2.7, 1.0, 2.45), 0.09, OAK)
 	lantern(on_ground(2.65, 0.95, 2.4))
 	for k in range(9):
-		KIT.box(
-			st,
-			Transform3D(
-				Basis(Vector3.UP, rng.randf() * 0.4),
-				on_ground(rng.randf_range(-1.2, 1.2), rng.randf_range(-0.6, 1.6), 0.02)
-			),
-			Vector3.ZERO,
-			Vector3(0.8, 0.1, 0.5),
-			BLOCK
-		)
+		var lie := Basis(Vector3.UP, rng.randf() * 0.4)
+		var at := on_ground(rng.randf_range(-1.2, 1.2), rng.randf_range(-0.6, 1.6), 0.02)
+		_flagstone(Transform3D(lie, at), Vector3(0.8, 0.1, 0.5))
 	finish(holder, "LM_%s" % id)
 
 
