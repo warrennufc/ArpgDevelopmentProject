@@ -14,7 +14,7 @@ The gait follows speed over leg length, not a switch, with 10% slack so it doesn
 | --- | --- | --- | --- | --- | --- | --- |
 | 1.6 m/s | Walk | Left hind, left fore, right hind, right fore | 1.6 m | 63% | 2 to 3 | 15 mm |
 | 4.0 m/s | Trot | Diagonal pairs | 2.5 m | 45% | 0 to 2 | 74 mm |
-| 6.0 m/s | Canter | Left hind, pair, right fore | 3.1 m | 36% | 1 to 3 | 89 mm |
+| 6.0 m/s | Canter | On the right lead: left hind, pair, right fore. On the left lead: mirrored | 3.1 m | 36% | 1 to 3 | 89 mm |
 | 7.5 m/s | Gallop | Hinds, then fores, then all four off the ground | 4.0 m | 28% | 0 to 2 | 83 mm |
 
 What real horses do, and what we matched:
@@ -22,6 +22,12 @@ What real horses do, and what we matched:
 - Walk order and the three-two-three support ([Horse gait](https://en.wikipedia.org/wiki/Horse_gait)).
 - Horses walk at 1.4 to 1.8 m/s; ponies break into a trot near 2 m/s and into a gallop at 4 to 5 m/s; a collected trot keeps each foot down 35 to 42% of the stride and hind and fore are half a stride apart ([Clayton and Hobbs 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6826507)). Ours changes at 2.6, 4.7 and 6.7 m/s.
 - At the trot the centre of mass rises and falls 53 mm, 27% less than the trunk, so the trunk moves about 73 mm ([Buchner, Obermüller and Scheidl 2000, abstract](https://madbarn.com/research/body-centre-of-mass-movement-in-the-sound-horse)).
+
+**The lead.** In a canter and a gallop one fore leg lands last and furthest ahead: the lead. A horse leads with the leg on the inside of a bend, or it is off balance ([Lead (leg)](https://en.wikipedia.org/wiki/Lead_(leg))). So does this one:
+
+- Turning faster than 0.4 rad/s (`lead_turn_rate`) asks for the inside lead. On the straight it keeps the one it has, and it strikes off from the trot on the lead that suits the bend.
+- It changes as a horse does, with a flying change: each leg goes over during its own next swing, the trailing hind first. That takes one stride, and every foot stands as long as in any other stride.
+- It hunts at 5 m/s, which is a canter, so in the game the lead shows in every chase.
 
 The head stays level while the trunk pitches, nods as each fore foot lands and stretches out with speed. In a gallop the loins fold and stretch.
 
@@ -47,6 +53,5 @@ Folklore breaks into its element. Fore legs fold, it rolls onto its side and hit
 
 ## Known gaps
 
-- The canter always leads with the right fore leg.
 - The channel charge and the chain hook that drags the hero are not made.
 - Mane strands are stiff; only the tail and chain swing.

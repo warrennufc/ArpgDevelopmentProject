@@ -25,6 +25,8 @@ Animals and monsters without a licensed animal clip walk by rule. You describe t
 - A foot an attack sets down stays where it landed, then steps home.
 - A foot that is down has one stored position until it lifts, so it cannot slide. A foot the leg can no longer hold is lifted, never dragged.
 - Two legs alternate, four walk in a lateral sequence, then trot, canter and gallop, six use tripods, eight use two rippling groups of four.
+- A canter or gallop leads with the leg on the inside of the bend and changes lead in the air (`leads` in `leg_rig.gd`).
+- Weight goes on and off a foot, and a foot rolls over its toe, no quicker than about in an even gait (`PACE_MARGIN`). A step out of rhythm, as when it sets off, would else make the trunk hop or the toe flick in one frame.
 - Nothing counts frames. Springs are solved exactly and the creature blends between physics ticks itself when the project's physics interpolation is off, so 60, 120, 144 and 240 fps move alike. That draws it up to one tick (17 ms at 60 Hz) behind its collision body, as the engine's own interpolation does.
 - A new move starts on the frame it is asked for. What it cut off fades underneath in 0.12 s, or up to 0.36 s for a body that was tipped far over, so a rearing horse comes down instead of jumping. Nothing ever pauses on a hit.
 - A hit during an attack moves the trunk by 40% of its keys, and a living body's hips never come below 36% of their standing height. Two moves together can't fold a leg or push the body into the ground.

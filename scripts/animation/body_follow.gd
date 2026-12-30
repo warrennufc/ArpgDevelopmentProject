@@ -14,6 +14,8 @@ var push := Vector3.ZERO
 ## Share of the breathing rise shown. A dead creature fades it out.
 var breath: float = 1.0
 
+## Load the trunk feels on each foot: see _ease_loads().
+var _loads := PackedFloat32Array()
 var _slope := Vector2.ZERO
 var _ground: float = 0.0
 var _last_velocity := Vector3.ZERO
@@ -25,6 +27,9 @@ func reset(rig: LegRig) -> void:
 	_last_velocity = Vector3.ZERO
 	push = Vector3.ZERO
 	_lean.reset()
+	_loads.resize(rig.feet.size())
+	for i in _loads.size():
+		_loads[i] = rig.load_on(i)
 	_read_ground(rig)
 
 
@@ -52,6 +57,7 @@ func advance(delta: float, rig: LegRig) -> void:
 	)
 	var lean := _lean.step(wanted, data.lean_frequency, data.lean_damping, delta)
 
+	_ease_loads(delta, rig)
 	var loads := _read_loads(rig)
 	# With most feet always down the load hardly changes, so a walk needs more
 	# rise per load than a trot to show its step.
@@ -88,6 +94,15 @@ func _read_ground(rig: LegRig) -> void:
 	_slope = Vector2(atan2(rise.x, spread.x), atan2(rise.y, spread.y))
 
 
+## A step out of rhythm (setting off, a foot caught early, one set down late)
+## takes a foot's load away or brings it in one frame, and the trunk would hop
+## with it. Weight goes over at the pace of a normal step at the most.
+func _ease_loads(delta: float, rig: LegRig) -> void:
+	var most := LegRig.PACE_MARGIN * PI * rig.stances_per_second() * delta
+	for i in _loads.size():
+		_loads[i] = move_toward(_loads[i], rig.load_on(i), most)
+
+
 ## x: total load against its average. y: front minus back. z: left minus right.
 func _read_loads(rig: LegRig) -> Vector3:
 	var count := rig.feet.size()
@@ -95,7 +110,7 @@ func _read_loads(rig: LegRig) -> Vector3:
 	var front := 0.0
 	var side := 0.0
 	for i in count:
-		var weight := rig.load_on(i)
+		var weight := _loads[i]
 		var foot := rig.data.legs[i].foot
 		total += weight
 		front += weight * -signf(foot.z)
