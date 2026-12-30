@@ -87,6 +87,7 @@ A dresser may also supply `water_shader()`.
 - **Look** is still short of the concept packs' photoreal finish. The galley, sail and camp are modelled in code without painted textures, and the galley's stem is banded but not carved.
 - **Machair** floor is kept short and quiet so fights read. It has daisies, silverweed and ragwort, but the plants are small and simple. Dark stand-in mobs merge with shadow until the real models arrive.
 - **Whale bones** on the strand bight are PROPOSED: Story has not confirmed them. They sit off the way and nothing depends on them.
+- **Surf bursts** on the reef keep the waves' beat but are not tied to the drawn crest, so some go up slightly early or late.
 - **Basalt** columns share one mesh, so long runs still repeat (the stone is now the paler, lichened basalt used by all three Act 1 zones), and the sheer channel sides at the weir are rockier than the living-sea pack's sand banks.
 - **Ballywrack** shows only as a bawn wall, a gate and one cabin roof past the exit. The town is the next zone.
 - **No tide** yet (issue #47): the channels are fixed.

@@ -12,7 +12,7 @@ render_mode blend_mix, depth_draw_never, cull_back;
 //
 // Reflections: Godot's screen-space reflections give next to nothing under the
 // orthographic game camera, so the shader walks a short reflected ray (9 depth
-// reads, 3 to refine) and falls back to an overcast sky tone. Original work.
+// reads, and 7 more where it meets something) and falls back to an overcast sky tone. Original work.
 
 #include "res://assets/shaders/world/coast_common.gdshaderinc"
 
@@ -76,7 +76,7 @@ vec4 mirror(vec3 from, vec3 dir, mat4 proj, mat4 inv_proj) {
 		if (gap > 0.04 && gap < 0.9 + s * 0.8) {
 			float lo = s - len / 1.27;
 			float hi = s;
-			for (int k = 0; k < 3; k++) {
+			for (int k = 0; k < 5; k++) {
 				float mid = (lo + hi) * 0.5;
 				vec3 qm = from + dir * mid;
 				vec4 cm = proj * vec4(qm, 1.0);
@@ -91,7 +91,13 @@ vec4 mirror(vec3 from, vec3 dir, mat4 proj, mat4 inv_proj) {
 			float edge = smoothstep(0.0, 0.06, min(min(uv.x, 1.0 - uv.x), 1.0 - uv.y));
 			// Passing well behind a thing is not meeting it: such hits come and go from
 			// pixel to pixel along the thing's rim, so they fade out instead.
-			edge *= 1.0 - smoothstep(0.2, 0.7, view_at(uv, inv_proj).z - (from + dir * hi).z);
+			// The same is asked a little to either side: a leaning post is met by one pixel
+			// and missed by the next, which peppered the water under it with dark dots.
+			float deep = (from + dir * hi).z;
+			vec2 by = vec2(0.0022, 0.0);
+			vec3 gaps = vec3(view_at(uv, inv_proj).z, view_at(uv - by, inv_proj).z, view_at(uv + by, inv_proj).z) - deep;
+			vec3 met = (1.0 - smoothstep(vec3(0.2), vec3(0.7), gaps)) * smoothstep(vec3(-0.7), vec3(-0.25), gaps);
+			edge *= min(met.x, min(met.y, met.z));
 			return vec4(textureLod(screen_tex, uv, 0.0).rgb, edge * (1.0 - smoothstep(3.0, 6.5, hi)));
 		}
 	}
@@ -154,7 +160,8 @@ void fragment() {
 	}
 	vec2 slope = vec2(noise(p * 1.1 + vec2(t * 0.35, t * 0.2)), noise(p * 1.1 + 17.0 - vec2(t * 0.2, t * 0.3))) - 0.5;
 	slope += (vec2(noise(p * 3.1 + t * 0.6), noise(p * 3.1 + 40.0 - t * 0.5)) - 0.5) * 0.6;
-	vec3 rings = rain_ring(p, 0.85, t) + rain_ring(p * mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) + 11.3, 0.62, t + 0.4);
+	// Rings a hand across: at half a metre they read as bubbles.
+	vec3 rings = rain_ring(p, 0.52, t) + rain_ring(p * mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) + 11.3, 0.38, t + 0.4);
 	vec3 water;
 
 	if (channel) {
@@ -201,6 +208,8 @@ void fragment() {
 		float behind = (1.0 - ph) * WAVE_LEN;
 		float id = ph < 0.5 ? floor(x) : floor(x) + 1.0;
 		float strength = smoothstep(0.38, 0.68, noise(vec2(along * 0.14, id * 7.3)));
+		// More of the crest breaks the nearer it comes to the sand.
+		strength = max(strength, smoothstep(0.3, 0.6, noise(vec2(along * 0.2 + 4.0, id * 3.1))) * smoothstep(-9.0, -4.5, sd) * 0.8);
 		strength *= smoothstep(-19.0, -7.0, sd);
 		float ragged = (noise(p * 1.1 + 6.0) - 0.5) * 0.7 + (noise(p * 3.4) - 0.5) * 0.35;
 		float front = ph < 0.5 ? smoothstep(0.28, 0.0, ahead + ragged - 0.1) : 1.0;
@@ -211,10 +220,13 @@ void fragment() {
 		foam = max(foam, smoothstep(0.12, 0.0, abs(ahead + ragged - 0.12)) * strength * 0.95);
 		foam = max(foam, tail * strength * lines * 0.6);
 		foam = max(foam, white_wash(p, sd, t));
-		float wave_sheen = open_sheen(p, t) + 0.25 * smoothstep(0.5, 1.0, ph) * near;
-		vec3 wave_water = mix(deep_color, shallow_color, near * 0.55 + 0.35 * smoothstep(0.6, 1.0, ph) * near);
+		// How high on the swell this is, seen by the light: up the long back, over the
+		// crest and down the face in a metre, so an unbroken wave never ends in a cut edge.
+		float swell_top = ph < 0.5 ? smoothstep(1.1, 0.0, ahead) : smoothstep(0.55, 1.0, ph);
+		float wave_sheen = open_sheen(p, t) + 0.25 * swell_top * near;
+		vec3 wave_water = mix(deep_color, shallow_color, near * 0.55 + 0.35 * swell_top * near);
 		// The face of a breaker stands in its own shade.
-		wave_water *= 1.0 - 0.32 * smoothstep(1.8, 0.2, ahead) * near;
+		wave_water *= 1.0 - 0.32 * smoothstep(2.6, 1.1, ahead) * smoothstep(0.2, 1.1, ahead) * near;
 		if (film) {
 			float reach = swash_reach(p, t, warp) * COLOR.b - (1.0 - COLOR.b) * 0.3;
 			float edge = sd - reach;
@@ -258,7 +270,7 @@ void fragment() {
 		light = mix(light, hit.rgb * 0.32, hit.a * min(mirror_amount * 1.45, 1.0));
 		water *= 1.0 - 0.9 * hit.a * mirror_amount;
 	}
-	light += sky_color * rings.z * 0.38;
+	light += sky_color * rings.z * 0.3;
 	ALBEDO = mix(water, foam_color, foam);
 	EMISSION = light * (1.0 - foam);
 	ROUGHNESS = mix(0.24, 0.85, foam);

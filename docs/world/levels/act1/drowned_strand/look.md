@@ -13,11 +13,11 @@ How the zone's dressing, water, weather, light and grade are built. Layout, rout
 | `cloth_drape.gd` | Lets a sheet of cloth fall over spars and casks while the zone is built, and keeps where it comes to rest. Nothing is simulated in play |
 | `strand_works.gd` | Older ribs, round tower, booley huts, field walls, gate, cairns and waypoint stone, on the kit shared with Ballywrack and the lair |
 | `strand_rock.gd` | Basalt: the reef, the banks of the cliff path, rock-cut channel sides, fallen drums, on the uneven columns of `basalt_field.gd` |
-| `strand_shore.gd` | What the sea and the shore people left: kelp heaps, the stranded whale's bones, the upturned currach, the sea chest and dropped cloth |
+| `strand_shore.gd` | What the sea and the shore people left: kelp heaps, the stranded whale's bones, the upturned currach, the sea chest and the clothes that fell out of it, the wrack cart |
 | `shore_kit.gd` | Shapes any Act 1 zone can use: water-rounded stones, kelp straps, tapering tubes (bones, oars) |
 | `strand_crossings.gd` | The two crossings: strakes on trestles at the weir, the fallen mast with its boards |
 | `coast_water.gd` | Sea and channel surfaces, the swash film on the sand, the skirt and land apron past the bounds, mist sheets |
-| `coast_weather.gd` | Rain, splashes on ground and water, spray |
+| `coast_weather.gd` | Rain, splashes on ground and water, spray, and the surf that bursts on the reef |
 | `coast_light.gd` | Sky, fog, grade, lamps, flames, halos, embers, smoke, grass tint |
 | `coast_contact.gd` | Soft shade under props |
 
@@ -27,7 +27,7 @@ Shaders are in `assets/shaders/world/`: `sea_water`, `coast_ground`, `coast_mist
 
 ## Things worth knowing
 
-- **Reflections.** Engine SSR finds almost nothing under the orthographic game camera, so it is off here. The water shader walks its own short mirrored ray (at most 12 depth reads). `VIEW` also fans out from the camera's centre when orthographic; use `eye_dir()`. A ray that passes well behind a thing fades out instead of counting as a hit, or it leaves dark dots in the water along the thing's rim.
+- **Reflections.** Engine SSR finds almost nothing under the orthographic game camera, so it is off here. The water shader walks its own short mirrored ray (9 depth reads, and 7 more where it meets something). `VIEW` also fans out from the camera's centre when orthographic; use `eye_dir()`. A ray that passes well behind a thing fades out instead of counting as a hit, or it leaves dark dots in the water along the thing's rim. A thin post was still hit by one pixel in three and missed by the next, so each hit is also weighed with its two neighbours: a lone one fades.
 - **Every lamp has a visible source.** `coast_light.gd` moves each layout lamp onto the flame, ember or lantern its `why` names, and warns at build time if none matches. The one exception is `SkyFill`, a weak shadowless sky light that keeps form on characters.
 - **Highlights on water.** The stock light function takes `VIEW` too, which burnt one corner of the screen white over the channels. `sea_water` has its own `light()` with the true eye direction.
 - **Puddles** on pale sand need the sky to win over the dark, or they read as holes; a mud lane (Ballywrack) must not have that, so `coast_ground` keys it on how pale the ground is.
@@ -40,6 +40,10 @@ Shaders are in `assets/shaders/world/`: `sea_water`, `coast_ground`, `coast_mist
 - **Small things are sown with their own seed** (`_small_things`: shells, single kelp straps, shingle, silverweed, daisies, ragwort), after all other planting, so changing them never moves a bush or a tuft. None are on the worn way.
 - **Rock never hides the floor.** Each column is held under the line of sight from the camera to the walkable ground behind it.
 - **The way is pale on purpose.** The hero is dark, so the worn way (layout key `strand.worn`) and the shell bars in the channel (`strand.shoals`) keep light ground behind him between fights. `hero_contrast.json` checks it every 10 m, with the hero's own light off.
+- **Blown shell lifts the hero in the cliff's shade** (layout key `strand.blown_shell`). At the cliff turn and 360 m along, the rock shades the way and he had almost no margin. Pale shell sand blown onto the path there lightens the ground, not the light, so the shade stays. The effect is strongest in the middle of each round and gone at its rim.
+- **The surf bursts where a wave can reach rock** (`strand.bursts`). The dresser walks in from the sea until the first column that stands clear of the water, so a rebuilt reef keeps its bursts. Each goes up once per wave (7.2 s), and each is out of step with the next. The emitters do not read the water shader's clock, so a burst can go up a little before or after the crest gets there.
+- **Sea mist keeps out of the galley** (`_clear_of_hulls` in `coast_water.gd`). The mist sheets lie lower than her gunwale, so the planks cut them off and the mist read as milk standing in the boat.
+- **Shadows are crisp at the foot.** The sun's `light_angular_distance` is 0.4, and the contact shade here is weaker and tighter than the shared default, so things stand on the sand and not on a grey blot.
 - **Timber has a grain direction.** On the clachan shader's timber, a vertex `UV` other than 0 is the way the fibres run (world x and z); `grain()` and `no_grain()` in `strand_timber.gd` set it. Without it the grain follows the world's axes, which is right for flat decks and wrong for anything bent or leaning.
 - **Things under 0.12 m are drawn over by the contact shade.** Cloth, oars and boards on the sand must lie a little higher (`cloth_drape.gd`'s `lift`), or they come out as dark smudges.
 - **What the hero can walk over is flat, broken or sunk.** `_cargo` scatters only such things, and none where a pack waits. Anything knee high has a collider and an `obstacles` circle in the layout, so the way goes round it.
