@@ -9,6 +9,7 @@ extends "res://tools/world/levels/dress_mountain.gd"
 ## 2026-12-21-act2-slieve-morne-cold-beacon. Original work.
 
 const SLIEVE := preload("res://tools/world/levels/slieve_kit.gd")
+const GRAIN_TABLE := preload("res://tools/world/levels/grain_table.gd")
 
 const TOR := Color(0.38, 0.345, 0.32)
 const TOR_DARK := Color(0.215, 0.195, 0.185)
@@ -45,25 +46,8 @@ func _give_the_terrain_its_grain() -> void:
 
 
 func _grain() -> Texture2D:
-	## The random numbers moor_ground.gdshader reads: r and g, where g is r shifted by the
-	## shader's GRAIN_STEP (37, 17), and b and a on their own.
-	if b.mats.has("moor_grain"):
-		return b.mats["moor_grain"]
-	const SIZE := 256
-	var r := RandomNumberGenerator.new()
-	r.seed = 256037017
-	var raw := PackedByteArray()
-	raw.resize(SIZE * SIZE * 4)
-	for i in range(SIZE * SIZE):
-		for channel in [0, 2, 3]:
-			raw[i * 4 + channel] = r.randi() & 255
-	for y in range(SIZE):
-		for x in range(SIZE):
-			var from := ((y + 17) % SIZE) * SIZE + (x + 37) % SIZE
-			raw[(y * SIZE + x) * 4 + 1] = raw[from * 4]
-	var image := Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RGBA8, raw)
-	b.mats["moor_grain"] = b.call("save_res", ImageTexture.create_from_image(image), "moor_grain")
-	return b.mats["moor_grain"]
+	## The random numbers moor_ground.gdshader reads.
+	return GRAIN_TABLE.texture(b)
 
 
 func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:

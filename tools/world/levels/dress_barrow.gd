@@ -18,6 +18,8 @@ const BARROW_KIT := preload("res://tools/world/levels/barrow_kit.gd")
 const BARROW_LOOK := preload("res://tools/world/levels/barrow_look.gd")
 const BARROW_ROCK := preload("res://tools/world/levels/barrow_rock.gd")
 const BARROW_FLOOR := preload("res://tools/world/levels/barrow_floor.gd")
+const LANTERN := preload("res://tools/world/levels/barrow_lantern.gd")
+const STONE_KIT := preload("res://tools/world/levels/slieve_kit.gd")
 
 ## Plan direction from the floor toward the fixed camera, and how high a stone
 ## standing on that side of a narrow way may be.
@@ -25,6 +27,8 @@ const TOWARD_CAMERA := Vector2(0.7071, -0.7071)
 const KERB := 0.6
 ## Visual layer of the unseen roof (kept out of the daylight spots' shadows).
 const ROOF_LAYER := 2
+## And of its hanging sides, which stop a lamp's light at the end of its own cave.
+const SKIRT_LAYER := 4
 const LIMESTONE := Color(0.4, 0.4, 0.385)
 const LIMESTONE_DARK := Color(0.23, 0.23, 0.235)
 const CAVE_WALL := Color(0.34, 0.335, 0.325)
@@ -38,6 +42,16 @@ const ROAD_GRIT := Color(0.43, 0.385, 0.3)
 const OAK := Color(0.27, 0.24, 0.2)
 const COURT_BLACK := Color(0.025, 0.025, 0.03)
 const LINEN := Color(0.4, 0.37, 0.31)
+## The spur's stones: the Burren's pale limestone, rolled by ice.
+const FIELDSTONE := Color(0.43, 0.42, 0.395)
+const FIELDSTONE_DARK := Color(0.25, 0.25, 0.25)
+const HEAP_TALL := 0.8
+## What throws no shadow anybody would miss: it lies flat, or a hand high.
+const FLAT: Array[String] = [
+	"GourLips", "GourWater", "Duckboards", "RoostHeaps", "RoostBones", "ShoreStones"
+]
+## How much paler the ground is in the middle of a "worn_spots" circle.
+const SPOT_LIFT := 0.3
 
 var bk: RefCounted
 var rock: RefCounted
@@ -77,6 +91,16 @@ func rubbed_color() -> Color:
 	return FLOUR * 1.4  # a wall gets less of the light than the floor
 
 
+## 1 on the layout's "worn_spots" [x, y, radius], where he would still be hard to find:
+## feet turn there, and have ground the spar finest and palest.
+func _worn_spot(x: float, y: float) -> float:
+	var most := 0.0
+	for q: Array in b.z.get("worn_spots", []):
+		var off := Vector2(x - float(q[0]), y - float(q[1])).length()
+		most = maxf(most, 1.0 - smoothstep(float(q[2]) * 0.5, float(q[2]), off))
+	return most
+
+
 func _narrow(x: int, y: int) -> float:
 	## A squeeze is worn palest of all: every foot falls on the same strip, and the
 	## dark walls stand close on both sides.
@@ -101,7 +125,7 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	var a := open.a
 	open = open.lerp(Color(0.19, 0.155, 0.09), 0.5) * 0.74
 	open = open.lerp(ROAD_GRIT, smoothstep(0.1, 0.45, float(b.road[b.idx(x, y)])) * 0.75)
-	open = open.lerp(ROAD_GRIT * 1.2, _feet(x, y) * 0.85)
+	open = open.lerp(ROAD_GRIT * 1.2, maxf(_feet(x, y), _worn_spot(x, y)) * 0.85)
 	if float(b.sd_walk[b.idx(x, y)]) > 0.4 and _on_cairn(x, y, -0.6):
 		open = LIMESTONE_DARK * 0.55
 	open.a = a
@@ -119,6 +143,8 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	var trod := _trodden(x, y)
 	c = c.lerp(FLOUR * (0.88 + 0.2 * n1) * _narrow(x, y), trod * 0.92)
 	c = c.lerp(FLOUR * 1.28 * lerpf(1.0, _narrow(x, y), 0.6), _feet(x, y) * 0.85)
+	# Not all the way, or bare ground between flags shines out in their square shape.
+	c = c.lerp(FLOUR * (1.28 + SPOT_LIFT), _worn_spot(x, y) * 0.5)
 	var wet := (0.2 + 0.35 * n2) * (1.0 - 0.8 * trod)
 	var hole := _in_sinkhole(x, y)
 	if hole > 0.0:
@@ -289,6 +315,7 @@ func build(builder: Object) -> void:
 	_build_cave_litter(fol)
 	_build_roof()
 	_build_ambient_boxes()
+	_spare_the_lamps(props, FLAT)
 
 
 func _build_landmark(holder: Node, lm: Dictionary) -> void:
@@ -338,6 +365,16 @@ func _build_landmark(holder: Node, lm: Dictionary) -> void:
 			super._build_landmark(holder, lm)
 
 
+func _boulder_mesh(k: int) -> Mesh:
+	## Loose stones on the spur: worn limestone, the snow lying on them as it fell and
+	## not cut on like a cap (moor_rock.gdshader).
+	var sk := STONE_KIT.new(b)
+	sk.rng.seed = 3020 + k
+	var st := _tool()
+	sk.boulder(st, FIELDSTONE, FIELDSTONE_DARK, 0.55, 1 + k)
+	return b.call("_finish", st, sk.rock_mat(), "mesh_mtn_boulder_%d" % k)
+
+
 func _tool() -> SurfaceTool:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -382,6 +419,55 @@ func _put(
 		b.call("_cyl", r, tall),
 		Transform3D(Basis(), Vector3(0, tall * 0.5, 0))
 	)
+
+
+func _shadeless(n: Node) -> void:
+	(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func shade_mat() -> Material:
+	## For what only the lamps see, from either side: its sheets are single and thin.
+	if not b.mats.has("barrow_shade"):
+		var m := StandardMaterial3D.new()
+		m.resource_name = "barrow_shade"
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		b.mats["barrow_shade"] = m
+	return b.mats["barrow_shade"]
+
+
+func lathe(st: SurfaceTool, rows: Array, tip: float, foot := Vector3.ZERO, sides := 12) -> void:
+	## A round outline from rings of [radius, height] up to a point at `tip`.
+	for k in range(sides):
+		var a := TAU * k / sides
+		var c := TAU * (k + 1) / sides
+		for j in range(rows.size()):
+			var low: Array = rows[j]
+			var top: Array = rows[j + 1] if j + 1 < rows.size() else [0.0, tip]
+			var q := []
+			for e: Array in [[a, low], [c, low], [c, top], [a, top]]:
+				var out := float(e[1][0])
+				q.append(foot + Vector3(cos(e[0]) * out, e[1][1], sin(e[0]) * out))
+			for v: int in [0, 1, 2, 0, 2, 3] if top[0] > 0.0 else [0, 1, 2]:
+				st.add_vertex(q[v])
+
+
+func _lathe_shade(node: Node, id: String, rows: Array, tip: float) -> MeshInstance3D:
+	## What the lamps draw in place of something finely modelled: its outline in a few
+	## dozen triangles. A lamp draws all it lights again whenever anybody moves near it.
+	var st := _tool()
+	lathe(st, rows, tip)
+	var shade := _part(node, st, shade_mat(), id + "_shade", "Shade_" + id)
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	return shade
+
+
+func _spare_the_lamps(props: Node, flat: Array[String]) -> void:
+	## Takes the shadow from what lies flat or against a wall, by the start of its path.
+	for n in props.find_children("*", "GeometryInstance3D", true, false):
+		var whole := String(props.get_path_to(n))
+		for id in flat:
+			if whole.begins_with(id):
+				_shadeless(n)
 
 
 func _part(node: Node, st: SurfaceTool, m: Material, file: String, part: String) -> MeshInstance3D:
@@ -475,7 +561,12 @@ func _build_pillars(holder: Node) -> void:
 		var st := _tool()
 		rock.rng.seed = 3300 + i
 		rock.dripstone(st, float(p[2]), float(p[3]))
-		_put(holder, "dripstone_%02d" % i, st, rock.rock_mat(), _xf(p[0], p[1], 0.0), p[2], 2.0)
+		var id := "dripstone_%02d" % i
+		var node := _put(holder, id, st, rock.rock_mat(), _xf(p[0], p[1], 0.0), p[2], 2.0)
+		_shadeless(node.get_node("Mesh"))
+		var r := float(p[2])
+		var tall := float(p[3])
+		_lathe_shade(node, id, [[r * 1.4, -0.1], [r * 0.6, 0.35], [r * 0.38, tall * 0.7]], tall)
 		i += 1
 
 
@@ -580,14 +671,19 @@ func _limestone_shelf() -> void:
 func _build_cave_litter(holder: Node) -> void:
 	## Rubble and small stalagmites where the cave floor meets the wall.
 	var rub := _tool()
+	var rub_shade := _tool()
 	bk.rng.seed = 3700
 	for j in range(9):
 		var a: float = bk.rng.randf() * TAU
 		var d: float = sqrt(bk.rng.randf()) * 0.8
+		var at := Vector3(cos(a) * d, 0.06, sin(a) * d)
+		var size: Vector3 = Vector3(0.5, 0.32, 0.4) * bk.rng.randf_range(0.35, 1.1)
+		var half := size.y * 0.5
+		lathe(rub_shade, [[size.z * 0.5, 0.0], [size.z * 0.42, half * 0.7]], half, at, 4)
 		bk.hewn(
 			rub,
-			Transform3D(Basis(Vector3.UP, a), Vector3(cos(a) * d, 0.06, sin(a) * d)),
-			Vector3(0.5, 0.32, 0.4) * bk.rng.randf_range(0.35, 1.1),
+			Transform3D(Basis(Vector3.UP, a), at),
+			size,
 			LIMESTONE_DARK.lerp(LIMESTONE, bk.rng.randf() * 0.7),
 			0.2
 		)
@@ -620,8 +716,19 @@ func _build_cave_litter(holder: Node) -> void:
 		elif r < 0.175 and y > 200.0 and s < 0.3:
 			var sc := rng.randf_range(0.5, 1.3)
 			sx.append(b.call("_ground_xf", x, y, sc, rng.randf() * TAU, 0.05))
-	b.call("_scatter", holder, "CaveRubble", rubble, rx, true)
-	b.call("_scatter", holder, "CaveSpikes", spikes, sx, true)
+	var spike_shade := _tool()
+	lathe(spike_shade, [[0.42, -0.05], [0.18, 0.12], [0.1, 0.65]], 0.95, Vector3.ZERO, 6)
+	var low_rubble: Mesh = b.call("_finish", rub_shade, shade_mat(), "mesh_cave_rubble_shade")
+	var low_spikes: Mesh = b.call("_finish", spike_shade, shade_mat(), "mesh_cave_spikes_shade")
+	b.call("_scatter", holder, "CaveRubble", rubble, rx, false)
+	b.call("_scatter", holder, "CaveSpikes", spikes, sx, false)
+	b.call("_scatter", holder, "ShadeRubble", low_rubble, rx, true)
+	b.call("_scatter", holder, "ShadeSpikes", low_spikes, sx, true)
+	for n in holder.get_children():
+		if String(n.name).begins_with("Shade"):
+			(n as GeometryInstance3D).cast_shadow = (
+				GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			)
 
 
 # --- roof, ambient and daylight ---------------------------------------------------
@@ -645,6 +752,7 @@ func _build_roof() -> void:
 				continue
 			cells[Vector2i(x, y)] = 2.7 if near else float(ug["roof"])
 	var st := _tool()
+	var skirts := {}
 	for c in cells:
 		var up: float = cells[c]
 		var o := Vector2(c)
@@ -668,13 +776,22 @@ func _build_roof() -> void:
 			var p1: Vector2 = p[e[2]]
 			var h0: float = h[e[1]]
 			var h1: float = h[e[2]]
-			_quad(st, [p0, p1, p1, p0], [h0, h1, h1 - 9.0, h0 - 9.0])
+			var tile := Vector2i(c) / CHUNK
+			if not skirts.has(tile):
+				skirts[tile] = _tool()
+			_quad(skirts[tile], [p0, p1, p1, p0], [h0, h1, h1 - 9.0, h0 - 9.0])
 	var m := StandardMaterial3D.new()
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var roof := _part(b.zroot, st, m, "roof_shadow", "RoofShadow")
 	roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	# On its own layer, so the daylight spots hung above it can leave it out.
 	roof.layers = ROOF_LAYER
+	var sides: Node = b.add(b.zroot, Node3D.new(), "RoofSkirts")
+	for tile: Vector2i in skirts:
+		var id := "%d_%d" % [tile.x, tile.y]
+		var skirt := _part(sides, skirts[tile], m, "roof_skirt_" + id, "Skirt_" + id)
+		skirt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		skirt.layers = SKIRT_LAYER
 
 
 func _quad(st: SurfaceTool, p: Array, h: Array) -> void:
@@ -723,6 +840,9 @@ func build_atmosphere(builder: Object, holder: Node) -> void:
 	for l in lights.get_children():
 		# A hot spark in every puddle otherwise.
 		(l as Light3D).light_specular = 0.08
+		if b.zroot.has_node("RoofShadow"):
+			# Nothing over the roof to keep dark: it was 35,000 triangles for no shadow.
+			(l as Light3D).shadow_caster_mask = 0xFFFFFFFF & ~ROOF_LAYER
 	for node in holder.get_children():
 		if String(node.name).begins_with("Mist"):
 			# The shared pool mist is thick bog mist: here a thin breath off cold water.
@@ -755,6 +875,8 @@ func build_atmosphere(builder: Object, holder: Node) -> void:
 		# shadow left behind, so the shaft moved or vanished with the route walked.
 		sp.shadow_enabled = true
 		sp.shadow_caster_mask = 0xFFFFFFFF & ~ROOF_LAYER
+		if b.zroot.has_node("RoofSkirts"):
+			sp.shadow_caster_mask &= ~SKIRT_LAYER
 		sp.light_projector = _daylight_shape(String(d[5]), i)
 		sp.light_volumetric_fog_energy = 2.2
 		sp.light_specular = 0.08
@@ -1302,6 +1424,8 @@ func _bier(holder: Node, id: String, x: float, y: float) -> void:
 
 
 func _build_cage_racks(holder: Node) -> void:
+	var lanterns := LANTERN.new(b)
+	lanterns.rng.seed = 3960
 	var i := 0
 	for q in b.z["cage_racks"]:
 		var n := int(q[3])
@@ -1337,8 +1461,13 @@ func _build_cage_racks(holder: Node) -> void:
 			var hook := Vector3(hx, 2.2 - drop, 0)
 			b.call("_tube", iron, [Vector3(hx, 2.2, 0), hook], [0.014, 0.014], IRON, IRON, 3)
 			var on := k >= (n - lit) / 2 and k < (n - lit) / 2 + lit
-			var g: SurfaceTool = glow if on else null
-			bk.cage(iron, g, hook, rng.randf_range(0.85, 1.1), Basis(Vector3.UP, rng.randf()))
+			var size := rng.randf_range(0.85, 1.1)
+			var turn := Basis(Vector3.UP, rng.randf())
+			if on:
+				bk.cage(iron, glow, hook, size, turn)
+			else:
+				var hung := Basis.from_scale(Vector3.ONE * size)
+				lanterns.dead(iron, Transform3D(turn * hung, hook - Vector3(0, 0.55 * size, 0)))
 		var id := "cage_rack_%d" % i
 		var node := _put(holder, id, wood, _wood(), _xf(q[0], q[1], q[2]))
 		_part(node, iron, _metal(), "%s_cages" % id, "Cages").cast_shadow = (
@@ -1355,30 +1484,28 @@ func _build_cage_racks(holder: Node) -> void:
 
 
 func _cage_heaps(holder: Node, id: String) -> void:
-	## Heaps of dead cages thrown against the walls of the store.
+	## Heaps of dead lanterns thrown against the walls of the store.
 	var iron := _tool()
+	var lanterns := LANTERN.new(b)
+	lanterns.rng.seed = 3950
 	var origin := w3(81, 303, float(b.h_at(81, 303)))
 	for q in b.z["cage_heaps"]:
-		for k in range(int(q[2])):
-			var a := rng.randf() * TAU
-			var d := sqrt(rng.randf()) * float(q[3])
-			var x: float = q[0] + cos(a) * d
-			var y: float = q[1] + sin(a) * d
-			var up := 0.3 + 0.55 * (1.0 - d / float(q[3])) * rng.randf()
-			var tip := Basis.from_euler(
-				Vector3(rng.randf_range(-1.6, 1.6), rng.randf() * TAU, rng.randf_range(-1.6, 1.6))
-			)
-			var at := w3(x, y, float(b.h_at(x, y)) + up) - origin
-			# Rusted through, so the heap reads against the dark floor.
-			var rust := Color(0.3, 0.2, 0.15).lerp(Color(0.42, 0.38, 0.35), rng.randf())
-			var size := rng.randf_range(0.8, 1.15)
-			bk.cage(iron, null, at - tip * Vector3(0, -0.3, 0), size, tip, rust)
+		var at := w3(q[0], q[1], float(b.h_at(q[0], q[1]))) - origin
+		lanterns.heap(iron, at, float(q[3]), HEAP_TALL, int(q[2]))
 	var rusty: Material = b.mat("barrow_rust", Color.WHITE, 0.9)
 	var node := _put(holder, id, iron, rusty, Transform3D(Basis(), origin))
+	_shadeless(node.get_node("Mesh"))
+	var i := 0
 	for q in b.z["cage_heaps"]:
+		var foot := w3(q[0], q[1], float(b.h_at(q[0], q[1]))) - origin
 		var box := BoxShape3D.new()
 		box.size = Vector3(float(q[3]) * 1.5, 1.2, float(q[3]) * 1.5)
-		_add_box(node, box, w3(q[0], q[1], float(b.h_at(q[0], q[1])) + 0.6) - origin)
+		_add_box(node, box, foot + Vector3(0, 0.6, 0))
+		var r := float(q[3])
+		var rows := [[r * 1.1, -0.1], [r * 0.95, 0.5], [r * 0.45, HEAP_TALL + 0.35]]
+		var shade := _lathe_shade(node, "cage_heap_%d" % i, rows, HEAP_TALL + 0.5)
+		shade.position = foot
+		i += 1
 
 
 func _lower_gate(holder: Node, id: String, x: float, y: float) -> void:

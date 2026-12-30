@@ -313,6 +313,39 @@ func test_the_zone_is_light_enough_to_draw() -> void:
 	assert_true(wrong.is_empty(), "\n".join(wrong))
 
 
+func test_a_full_fight_stays_light_enough_to_draw() -> void:
+	# With the hero and 40 mobs moving, every lamp near them draws its shadows again on
+	# every frame, and that is when the frame is dearest (#362).
+	var wrong := ZoneLoadReport.fight_problems(LOAD_REPORT)
+	assert_true(wrong.is_empty(), "\n".join(wrong))
+
+
+func test_lamps_leave_out_what_throws_no_shadow() -> void:
+	# The unseen roof and the flat rimstone are most of what a lamp used to draw again.
+	# The roof's hanging sides stay in: they end a lamp's light at its own cave.
+	var zone := _load_zone()
+	var roof := zone.get_node("RoofShadow") as MeshInstance3D
+	var lamps := 0
+	for n in zone.get_node("Lights").get_children():
+		if n is OmniLight3D and (n as OmniLight3D).shadow_enabled:
+			lamps += 1
+			var seen := (n as OmniLight3D).shadow_caster_mask
+			assert_true(seen & roof.layers == 0, "%s draws the roof" % n.name)
+			for s in zone.get_node("RoofSkirts").get_children():
+				var skirt := s as MeshInstance3D
+				assert_true(seen & skirt.layers != 0, "%s leaks past %s" % [n.name, s.name])
+	assert_true(lamps >= 8, "the caves keep their lamps, found %d" % lamps)
+	var flat := 0
+	for n in zone.get_node("Props").get_children():
+		if String(n.name).begins_with("GourLips"):
+			flat += 1
+			var casts := (n as MeshInstance3D).cast_shadow
+			var off := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			assert_eq(casts, off, "%s casts no shadow" % n.name)
+	assert_true(flat >= 5, "found the rimstone, %d terraces" % flat)
+	zone.free()
+
+
 func test_every_shaft_of_daylight_casts_shadows() -> void:
 	# A light projector takes its aim from the shadow pass: without one the shaft
 	# wanders or goes out, depending on which way the hero came.
@@ -388,7 +421,8 @@ func test_the_floor_edge_stays_low_and_flags_lie_flat() -> void:
 	for mi: MeshInstance3D in zone.get_node("Props").find_children(
 		"*", "MeshInstance3D", true, false
 	):
-		if not (String(mi.name).begins_with("Flags_") or mi.name == "GourLips"):
+		var name := String(mi.name)
+		if not (name.begins_with("Flags_") or name.begins_with("GourLips")):
 			continue
 		var corners := mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
 		for i in range(0, corners.size(), 97):
