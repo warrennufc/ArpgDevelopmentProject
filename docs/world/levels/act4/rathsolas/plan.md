@@ -76,6 +76,17 @@ The ring walls, the mural towers and the round gate towers are laid by one tool,
 
 `test_city_walls.gd` holds the joints, the camera rule, the broken ends, the closed towers and the hang of the cloth. The Solasi quarter and the Hospice share these tools and take the new walls at their next rebuild; until then they keep the old ones.
 
+## Houses with real doors and windows (Rathsolas and the Solasi quarter)
+
+Openings used to be flat squares laid on the wall, so a burning house looked like orange paper stuck to stone (Game Director on PR #360). Now they are cut:
+
+- `city_facade.gd` lays a wall and cuts its openings through it, with jambs, sill and soffit as deep as the wall (0.55 m). Where the wall is broken off over a window, the window stands open to the sky.
+- `city_rooms.gd` fills them: a burning room behind charred bars and a fallen lintel, a barred door and boarded shop front where people locked up and fled, a dark room elsewhere.
+- **The fire lights its own wall.** The front of a burning house is a surface of its own (`city_stone_lit.gdshader`). Its UV holds how strongly the fire lights each spot and how thick the soot over it lies, so the stones themselves glow at the jambs, fade within a metre and breathe with the flames.
+- The alchemists' hall and the tholsel use the same two tools. Furnace mouths, tower doors and the cathedral keep flat openings.
+- The layout sets `city.own_seeds`, so an edit rebuilds only what is near it. That dealt the houses once more; `city.alight` names five houses that must burn, so the streets keep their firelight.
+- **A brazier at the causeway gate** (`gate_brazier`) burns up-screen of the way in, where the hero stood grey on grey (Game Director on PR #347). In the lane from the square to the Butter Slip a new house stood in his light, so the setts there are paler and a street fire burns in the ruin on its west side.
+
 ## Camera rule
 
 The fixed camera looks north-west from the south-east, so anything of height H hides ground for 1.41 H behind it. The dresser caps every wall, tower, house and crystal by its clearance to the nearest walkable floor along the view direction (`cap_at`). That is why the far side of every street stands tall and the camera side is ruined low, and why the tallest star-glass grows at the back of the crater. `test_no_building_hides_a_fight` checks the result on the built meshes: rays from the ground of every pack toward the camera, at most 15% of them blocked.
@@ -134,4 +145,4 @@ Crystals (`city_kit.gd` `crystal`, `star_glass.gdshader`) have six uneven faces 
 
 ## Performance
 
-City geometry is merged into one mesh per 20 m chunk (stone, fire, ember and glass materials), so a screen is a few draw calls and off-screen chunks are culled. Foliage is MultiMesh per chunk. Heaviest view measured: 1.08 M triangles (`tanners_lane`; it was 0.95 M before the walls were laid stone by stone); most draw calls 439, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate is not yet measured on the minimum spec (issue #134); the omni lights, transparent flame quads and the mirror pass are the first things to check there.
+City geometry is merged into one mesh per 20 m chunk (stone, fire, ember and glass materials), so a screen is a few draw calls and off-screen chunks are culled. Foliage is MultiMesh per chunk. Heaviest view measured: 1.23 M triangles (`tanners_lane`; it was 1.08 M before the houses got real openings); most draw calls 472, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate is not yet measured on the minimum spec (issue #134); the omni lights, transparent flame quads and the mirror pass are the first things to check there.
