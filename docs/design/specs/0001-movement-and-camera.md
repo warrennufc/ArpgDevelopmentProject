@@ -1,6 +1,6 @@
 # Spec 0001: Movement and camera feel
 
-Issue: #3 · Owner: Gameplay · Status: built in Gameplay PR #38 (merged), with M's eased ~0.3 s build-up (2026-12-19, commit f6b81ff) replacing this spec's first 0.1 s start. Not built yet: a click off the floor walking to the nearest reachable point (#87), and the dodge clearing the destination (#88, lands with the dodge). Ticks move to 120 Hz in #85
+Issue: #3 · Owner: Gameplay · Status: built in Gameplay PR #38 (merged), with M's eased ~0.3 s build-up (2026-12-19, commit f6b81ff) replacing this spec's first 0.1 s start. Not built yet: a click off the floor walking to the nearest reachable point (#87), and the dodge clearing the destination (#88, lands with the dodge). Ticks move to 120 Hz in #85. "Steps that fit the speed" is PROPOSED (30 Dec 2026, closes #132)
 
 ## Goal
 
@@ -58,7 +58,7 @@ All values are `@export` on `Player` or `IsometricCamera`, moving to a `data/` r
 | --- | --- | --- | --- |
 | `Player.move_speed` | 6.0 | m/s | Same for all three classes in the Alpha |
 | `Player.max_speed_bonus` | +0.5 | fraction | Cap on summed bonuses: at most 9.0 m/s |
-| `Player.min_speed_bonus` | -0.7 | fraction | Floor for slows: at least 1.8 m/s |
+| `Player.min_speed_bonus` | -0.5 | fraction | Floor for slows: at least 3.0 m/s. The same as `offence.speed_floor_pct` in the fundamentals (was -0.7, 1.8 m/s, until 30 Dec 2026) |
 | `Player.acceleration` | 30.0 | m/s² | Push from standing (M, 2026-12-19) |
 | `Player.acceleration_ease` | 0.35 | fraction | Share of `acceleration` still pushing at top speed; the push fades linearly with speed. Full speed from rest in **19 ticks (0.317 s) at 60 Hz, 39 ticks (0.325 s) at 120 Hz** |
 | `Player.deceleration` | 80.0 | m/s² | Stop from 6 m/s in 0.075 s = **5 ticks at 60 Hz (4.5 rounds up), 9 ticks at 120 Hz**. Stop distance 6² / (2 × 80) = 0.225 m is the continuous value; stepped at 60 Hz it is about 0.18 m (4.67 + 3.33 + 2.00 + 0.67 + 0 m/s, each × 1/60 s). The test bound is < 0.25 m |
@@ -72,6 +72,39 @@ All values are `@export` on `Player` or `IsometricCamera`, moving to a `data/` r
 | `IsometricCamera.ortho_size` | 18.0 | m | Fixed; shows about 15 m around the hero |
 | `IsometricCamera.follow_speed` | 10.0 | 1/s | Exponential rate; about 95% caught up in 0.3 s |
 
+## Steps that fit the speed (PROPOSED, 30 Dec 2026)
+
+Planted feet are not enough. A slow jog played three times too fast keeps its feet planted and still scurries. So the legs have limits of their own, the same for both heroes and for every way they can go against the aim.
+
+**What "good" is.** M wants smooth, Diablo 3-like movement from motion capture (19 Dec 2026), and kept today's full-speed run (26 Dec 2026). Large action games stretch the stride and hardly touch the playback speed ([research note](../../research/2026-12-21-fast-run-without-foot-sliding.md)). Real runners were measured by [Dorn, Schache and Pandy (2012), table 2](https://cob.silverchair.com/jeb/article-pdf/215/11/1944/1445059/1944.pdf): nine people, 1.76 m tall on average. They speed up with longer steps first, and with quicker ones only near a sprint. One of their strides is two steps, so the paper's numbers are halved or doubled here.
+
+| Running forward | Real: steps a second | Hero | Real: metres a step | Hero |
+| --- | --- | --- | --- | --- |
+| 3.5 m/s (hero 3.6) | 2.62 | 3.07 | 1.31 | 1.17 |
+| 5.2 m/s (hero 5.1) | 2.94 | 2.81 | 1.71 | 1.82 |
+| 7.0 m/s (hero 6.9) | 3.50 | 3.45 | 2.00 | 2.00 |
+| 9.0 m/s | 4.36 | 4.05 | 2.05 | 2.22 |
+
+**Limits while the speed is steady** (held for a second, from the slowest slow, 3.0 m/s, to the bonus cap, 9.0 m/s):
+
+| Limit | Value | Most measured | Why |
+| --- | --- | --- | --- |
+| Playback rate of the loops against their files | 0.75 to 1.35 | 0.94 to 1.35 | Outside it, arms and hips look slowed down or fast-forwarded. The range the hero was built and approved with |
+| Stride stretched at most | 1.25 times | 1.20 | More, and the leg reaches where the body never went |
+| Steps a second, up to 6.0 m/s | 3.75 | 3.69 (4.2 m/s, diagonally back) | Room for backpedalling, which takes shorter, quicker steps. A slowed hero must not patter |
+| Steps a second, faster than 6.0 m/s | 4.25 | 4.05 | Below a real sprinter's 4.36 |
+| Metres a step | 2.3 | 2.22 | The longest real strides measured at 9 m/s: average plus two standard deviations |
+
+The last three count what the player sees. They also catch a loop that was sped up or stretched in its file, which the first two cannot.
+
+**While the hero turns, starts or stops** the legs may hurry to get a foot down to push from. The rate may be over 1.35 for at most 0.2 s at a time (12 ticks at 60 Hz, 24 at 120 Hz), and for at most 8% of the time in four seconds of random keys and aim. That is less than one step of the run (0.33 s), so it reads as a catch-step. How hard the leg may jerk meanwhile is already limited by the knee test in `test_hero_animator.gd`. Measured over 40 random plays for each hero at 3, 6 and 9 m/s, at both tick rates: 0.15 s at most, 5.6% of the time.
+
+**Worked example.** The hero runs at 6.0 m/s with +30% speed, so 7.8 m/s, straight ahead. The run covers 4.0 m in a cycle of 0.667 s, two steps. 7.8 / 6.0 = 1.30, inside the window, so the stride keeps its length: 3.90 steps a second of 2.00 m. At 9.0 m/s the rate stops at 1.35 and the stride grows by 1.11: 4.05 steps of 2.22 m. The old jog (1.955 m/s, 0.8 s cycle) would need 4.6 times its rate at 9.0 m/s, or 2.9 with its stride stretched by 1.6: about 7 steps a second. It fails.
+
+If a new speed, loop or hero breaks a limit, the loop is replaced or a nearer one is added. The limits don't move without Design.
+
+**Known and allowed:** running straight ahead, the steps get a little slower from 3.6 to 5.1 m/s (3.07 to 2.81 a second) while the hero speeds up. A real runner's never do. It lasts under 0.1 s in a normal start, and shows only with a slow of 15 to 40%.
+
 ## Out of scope
 
 Pathfinding around obstacles (straight lines on the Alpha floor; a navigation mesh comes with the first zone), the dodge (#17), attack and skill movement (#4, #5), the key rebinding screen (#21), footstep sounds and animations (Audio, Art), sources of movement speed bonuses (gear, passives and buffs specs).
@@ -83,7 +116,8 @@ Pathfinding around obstacles (straight lines on the Alpha floor; a navigation me
 - From rest, stepping `compute_planar_velocity` with the `Player`'s own `move_speed`, `acceleration` and `acceleration_ease` reaches `move_speed` in 19 ticks at 60 Hz and 39 ticks at 120 Hz (± 1 tick) and never overshoots. The ramp is not a straight line, so there is no closed-form `ceil(...)` count; the expected ticks come from this table and are re-derived if a value changes. Worked example at 60 Hz: tick 1 adds 30 × 1/60 = 0.50 m/s; at 3 m/s the push is 30 × (1 - 0.65 × 0.5) = 20.25 m/s², so each tick adds 0.34 m/s; the last ticks near 6 m/s add 30 × 0.35 / 60 = 0.175 m/s.
 - With no input, from `move_speed`, speed reaches zero in 5 ticks at 60 Hz and 9 ticks at 120 Hz (± 1 tick), and the distance travelled stays under 0.25 m (the stepped value is about 0.18 m at 60 Hz).
 - Diagonal input gives the same speed as straight input.
-- `get_effective_move_speed()` with bonuses +0.2 and +0.1 gives 7.8 m/s; bonuses summing past the cap give 9.0 m/s; a -0.9 slow gives 1.8 m/s; time to full speed is still 19 ticks at 60 Hz and 39 at 120 Hz, because acceleration scales with the same factor (checked at 7.8 and 9.0 m/s).
+- `get_effective_move_speed()` with bonuses +0.2 and +0.1 gives 7.8 m/s; bonuses summing past the cap give 9.0 m/s; a -0.9 slow gives 3.0 m/s, and the floor equals the one in the fundamentals; time to full speed is still 19 ticks at 60 Hz and 39 at 120 Hz, because acceleration scales with the same factor (checked at 7.8 and 9.0 m/s).
+- Steps that fit the speed: `tests/unit/test_locomotion_playback_window.gd` checks every limit at seven speeds from 3.0 to 9.0 m/s, twelve ways against the aim, at 60 and 120 Hz, for each hero. It has the limits written out, so raising one in the animation settings can't make it pass.
 - `screen_to_world_direction` maps W to screen-up for yaw 45 degrees.
 - With aim mode on, the facing yaw points at the cursor's ground position, also while moving the other way.
 - WASD input clears a click destination; reaching `arrive_distance` stops the hero.
@@ -95,4 +129,4 @@ Pathfinding around obstacles (straight lines on the Alpha floor; a navigation me
 - A click outside the floor sets the destination to the nearest reachable point on the floor (#87).
 - No jitter at `arrive_distance`: after arriving, the position stays the same over 30 physics ticks.
 
-**Playtest check (QA, 2 minutes on the test floor):** run a figure eight with WASD, then with click to move; tap a direction for one physics tick (as short a tap as you can) (the hero should take a short step and settle, not slide); reverse direction at full speed (pivot, no arc); confirm the hero never leaves the camera's inner third.
+**Playtest check (QA, 2 minutes on the test floor):** run a figure eight with WASD, then with click to move; tap a direction for one physics tick (as short a tap as you can) (the hero should take a short step and settle, not slide); reverse direction at full speed (pivot, no arc); with a 50% slow and with +50% speed, run every way round the cursor (no pattering, no floating giant steps); confirm the hero never leaves the camera's inner third.
