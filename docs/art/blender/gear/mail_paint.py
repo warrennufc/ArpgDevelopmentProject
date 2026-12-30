@@ -9,7 +9,7 @@ import tempfile
 
 import bpy
 import numpy as np
-from scipy import ndimage
+from scipy import ndimage, spatial
 
 SIZE = 2048  # drawn at this size,
 SAVED = 1024  # and saved at this one, the rig standard's for one piece
@@ -123,13 +123,22 @@ def paint(ob, kinds, name, brow):
     plates = is_["iron"] | is_["strip"] | is_["stud"]
     pits = np.clip(lumps["pit"] * 3.0 - 1.95, 0, 1)
     rust = np.clip(lumps["rust"] * 2.4 - 1.25 + pits * 0.3, 0, 1)[..., None] * 0.75
+    rust[is_["strip"]] *= 0.4  # hands and weather keep the raised strips barer than the plates
     base = np.array(IRON) * (0.72 + 0.5 * lumps["dent"])[..., None]
-    base = base * np.where(is_["iron"], 0.5, np.where(is_["strip"], 1.08, 1.4))[..., None]
+    base = base * np.where(is_["iron"], 1.08, np.where(is_["strip"], 1.35, 1.7))[..., None]
     plate = (base * (1 - rust) + np.array(RUST) * (0.7 + 0.5 * lumps["dirt"][..., None]) * rust) * (1 - 0.5 * pits)[..., None]
     colour[plates] = plate[plates]
     rough[plates] = (0.76 + 0.3 * (lumps["dent"] - 0.4) + 0.16 * rust[..., 0]).clip(0.7, 1)[plates]
     metal[plates] = (0.95 - 0.7 * rust[..., 0])[plates]
     height[plates] = (lumps["dent"] * 0.0022 - pits * 0.0005)[plates]
+
+    # soot and rust gather where a strip lies on its plate: the line keeps the two apart from far away
+    strips = spatial.cKDTree(where[is_["strip"]][::7])
+    beside, _ = strips.query(where[is_["iron"]], distance_upper_bound=0.03, workers=-1)
+    beside = np.minimum(beside, 0.03)
+    stain = np.exp(-(beside / 0.014) ** 2) * np.clip(lumps["dirt"][is_["iron"]] * 1.6 - 0.35, 0, 1) * 0.75
+    colour[is_["iron"]] += (np.array(RUST) * 1.2 - colour[is_["iron"]]) * stain[:, None]
+    colour[is_["iron"]] *= (1 - 0.65 * np.exp(-(beside / 0.005) ** 2))[:, None]
 
     edge = ndimage.distance_transform_edt(is_["strip"]) / per_metre  # where strips rub they are bright
     rub = np.clip(1 - edge / 0.003, 0, 1) * is_["strip"] * (0.4 + 0.6 * lumps["pit"])
@@ -165,6 +174,7 @@ def save(ob, name, colour, rough_metal, bumps):
     tree = mat.node_tree
     shader = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
     nodes = {}
+    folder = tempfile.mkdtemp()  # its own, or two heroes built at once swap pictures
     for kind, picture in (("basecolor", colour), ("mr", rough_metal), ("normal", bumps)):
         step = SIZE // SAVED
         picture = picture.reshape(SAVED, step, SAVED, step, 3).mean(axis=(1, 3))
@@ -172,7 +182,7 @@ def save(ob, name, colour, rough_metal, bumps):
         image.colorspace_settings.name = "sRGB" if kind == "basecolor" else "Non-Color"
         full = np.dstack([np.clip(picture, 0, 1), np.ones((SAVED, SAVED))]).astype(np.float32)
         image.pixels.foreach_set(full.ravel())
-        image.filepath_raw = os.path.join(tempfile.gettempdir(), image.name + ".png")
+        image.filepath_raw = os.path.join(folder, image.name + ".png")
         image.file_format = "PNG"
         image.save()
         nodes[kind] = tree.nodes.new("ShaderNodeTexImage")

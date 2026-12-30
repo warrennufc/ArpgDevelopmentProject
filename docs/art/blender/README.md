@@ -125,9 +125,11 @@ copy of her export, like his: same rules, same tests.
 - **Short fine hairs at the nape and behind the ears**, sparser further out, where the cards ended in a straight cut line.
   They start a third of the way along the strand picture: its dark roots drew a row of dashes on the skin.
 
-`ClothRig` gives hair its own gravity (3) and puts a ball round skull and jaw. At the cloth's gravity the tail stood out
-level across her face whenever she ran backwards, then stayed wrapped round her neck; less drag and more stiffness
-bring it back. Judge a tail in the real game, moving, not in a pose.
+`ClothRig` gives hair its own gravity (5) and stiffness, and puts a ball round skull and jaw. At the cloth's gravity the
+tail stood out level across her face whenever she ran backwards, then stayed wrapped round her neck. Balls and capsules
+alone don't hold it: the nod of her head carries the tail past them between two frames, and out in front of her throat.
+Two flat walls behind the neck do, because nothing gets past a wall. They hold the hair only. Judge a tail in the
+real game, moving, not in a pose.
 
 ### Torn cloth
 
@@ -194,8 +196,9 @@ python unpack_textures.py ../../../assets/models/gear/*.glb                     
   A cloth simulation was tried first: it crumpled on the shirt collar and took a minute.
 - **Weights** are his own, evened out; the last rows keep exactly those of the shirt under them, or the hem lifts
   off the shoulder when an arm goes up. All iron, and the mail it presses flat, moves with `Head` alone.
-- **Pictures** (`mail_paint.py`) are drawn from the finished mesh, 1024 x 1024. The cap's plates are much darker
-  than its strips: at 60 pixels a metre nothing else tells the cap from the mail.
+  - **Pictures** (`mail_paint.py`) are drawn from the finished mesh, 1024 x 1024. In the game the cap's plates are
+  lighter than the mail and its strips lighter still, with a line of soot and rust beside each strip. Near-black
+  plates read as holes: from above and behind, the cap looked like an empty basket.
 - **Checks.** `pokes.py` counts skin and cloth that come through the piece in the game's poses, and how far its hem
   lifts. The limits of `docs/design/gear/armour.md` are tested in `tests/unit/test_worn_gear.gd`.
 - **In the game** `WornGear` (`scripts/art/worn_gear.gd`, `HeroModel.gear`) moves the meshes onto the hero's
