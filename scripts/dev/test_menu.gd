@@ -3,8 +3,8 @@ extends CanvasLayer
 ## Test menu for prototype builds, open in every scene: F1 picks the fighting ground
 ## or a zone to walk, F3 shows the frame rate, F4 lets it run free of the screen's own
 ## rate, F11 fills the screen. "Measure every zone" stands the hero at each zone's
-## preview spots and writes the frame rates to a text file next to the game.
-## Goes away when the game has a real title screen and settings.
+## preview spots and writes the frame rates to a text file in the game's user folder.
+## PLACEHOLDER: goes away when the game has a title screen and settings (#377).
 
 const SANDBOX := "res://scenes/main/main.tscn"
 const ZONES: Array[String] = [
@@ -23,10 +23,13 @@ const ZONES: Array[String] = [
 	"act4/hospice_last_lantern",
 	"act4/queens_rath",
 ]
-const REPORT := "frame_rates.txt"
-## Seconds each spot settles before its frames count, and seconds they count for.
+const REPORT := "user://frame_rates.txt"
+## Seconds each spot settles before its frames count, and seconds they count for: long
+## enough that the slowest hundredth is several frames (7 at 144 a second), not one.
 const SETTLE := 0.75
-const COUNTED := 1.0
+const COUNTED := 5.0
+## What the numbers may not be taken for (spec 0003), in the file and on screen.
+const CAVEAT := "Not a pass of spec 0003: that needs the 40-mob fight."
 ## Frames in the running readout: about two seconds of play.
 const READOUT_FRAMES := 240
 
@@ -35,7 +38,9 @@ var _readout: Label
 var _notice: Label
 var _recent := FrameTimes.new()
 var _last_usec := 0
+## True from the start of a measuring run until it has wound down, so there is only one.
 var _measuring := false
+var _stop := false
 
 
 func _ready() -> void:
@@ -59,7 +64,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				_show_menu(not _menu.visible)
 		KEY_ESCAPE:
 			_show_menu(false)
-			_measuring = false
+			_stop = true
 		KEY_F3:
 			_readout.visible = not _readout.visible
 		KEY_F4:
@@ -139,66 +144,81 @@ func open_zone(zone: String) -> void:
 
 ## Stands at every spot of [param zones] and writes the report; Escape stops it.
 func measure(zones: Array[String] = ZONES) -> void:
+	if _measuring:
+		return
 	_show_menu(false)
 	_measuring = true
+	_stop = false
 	_fill_screen(true)
 	_run_free(true)
-	var lines := PackedStringArray([_machine()])
+	await get_tree().process_frame  # the window has its full size from the next frame
+	var size := get_window().size
+	var lines := PackedStringArray([_heading(size)])
 	for zone in zones:
 		await open_zone(zone)
 		lines.append("\n" + zone_title(zone))
 		for spot in zone_spots(zone):
-			if not _measuring:
+			if _stop:
 				break
 			lines.append(await _measure_spot(zone, spot))
-		if not _measuring:
+		if _stop:
 			lines.append("STOPPED EARLY")
 			break
 		_write(lines)
 	var path := _write(lines)
-	_measuring = false
 	_run_free(false)
 	_fill_screen(false)
-	_notice.text = "Frame rates saved in %s" % path
+	_notice.text = ("Frame rates at %d x %d saved in %s\n%s" % [size.x, size.y, path, CAVEAT])
+	_measuring = false
 
 
 func _measure_spot(zone: String, spot: Array) -> String:
 	_notice.text = "Measuring %s, %s. Escape stops." % [zone_title(zone), spot[0]]
 	get_tree().current_scene.stand_at(spot)
-	await get_tree().create_timer(SETTLE).timeout
+	await _wait(SETTLE)
 	_recent.clear()
-	await get_tree().create_timer(COUNTED).timeout
+	await _wait(COUNTED)
+	if _stop:
+		return "  %-24s stopped" % spot[0]
 	return (
 		"  %-24s average %4.0f  slowest 1%% %4.0f  worst %5.1f ms  hitches %d"
 		% [spot[0], _recent.average_fps(), _recent.low_fps(), _recent.worst_ms(), _recent.hitches()]
 	)
 
 
-func _machine() -> String:
+## Real seconds, cut short when the run is stopped.
+func _wait(seconds: float) -> void:
+	var until := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < until and not _stop:
+		await get_tree().process_frame
+
+
+func _heading(size: Vector2i) -> String:
 	return (
-		"EMBERFALL frame rates, %s\n%s, %s, %d x %d\nThe zones hold stand-ins, not live enemies."
-		% [
-			Time.get_datetime_string_from_system(false, true),
-			RenderingServer.get_video_adapter_name(),
-			OS.get_processor_name(),
-			get_window().size.x,
-			get_window().size.y
-		]
+		"\n"
+		. join(
+			[
+				"EMBERFALL frame rates, %s" % Time.get_datetime_string_from_system(false, true),
+				"%s, %s" % [RenderingServer.get_video_adapter_name(), OS.get_processor_name()],
+				(
+					"Measured at %d x %d. Spec 0003 sets the minimum PC's target at 1920 x 1080."
+					% [size.x, size.y]
+				),
+				"The hero stands still and the zones hold stand-ins, not live enemies.",
+				CAVEAT,
+			]
+		)
 	)
 
 
-## Writes next to the game, or in the user folder where that is not allowed.
+## Writes under user:// only (docs/production/security.md) and gives the full path.
 func _write(lines: PackedStringArray) -> String:
-	var path := OS.get_executable_path().get_base_dir().path_join(REPORT)
-	var file := FileAccess.open(path, FileAccess.WRITE) if OS.has_feature("template") else null
+	var file := FileAccess.open(REPORT, FileAccess.WRITE)
 	if file == null:
-		path = ProjectSettings.globalize_path("user://" + REPORT)
-		file = FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
-		push_error("could not write %s" % path)
+		push_error("could not write %s" % REPORT)
 		return "nowhere: writing failed"
 	file.store_string("\n".join(lines) + "\n")
-	return path
+	return ProjectSettings.globalize_path(REPORT)
 
 
 func _run_free(free: bool) -> void:
@@ -227,7 +247,7 @@ func _build_menu() -> void:
 	_add_button(list, "Fighting ground (axe and dodges)", open_sandbox)
 	for zone in ZONES:
 		_add_button(list, zone_title(zone), open_zone.bind(zone))
-	_add_button(list, "Measure every zone (about 7 minutes, Escape stops)", measure)
+	_add_button(list, "Measure every zone (about 25 minutes, Escape stops)", measure)
 	var keys := Label.new()
 	keys.text = "F1 menu   F3 frame rate   F4 frame rate limit   F11 full screen"
 	list.add_child(keys)
