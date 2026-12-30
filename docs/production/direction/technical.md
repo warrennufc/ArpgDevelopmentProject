@@ -49,7 +49,7 @@ Any PR that adds something visible states its cost against this table (quality b
 **Budgets (PLACEHOLDER until profiled, #242):**
 - **Hero:** 25k triangles drawn at the game camera at 1080p. The model itself may be finer: M wants his detail kept (2026-12-20). Godot's automatic levels of detail already draw the 105k soldier as 15.8k there (measured 2026-12-29), so Art owes no hair reduction. Skinning still moves every vertex of the full model; its cost is part of #242.
 - **Common mob:** 10k triangles at LOD0, with 2 more LODs at about 50% and 25%. A screen full of mobs (about 40) then costs roughly 0.4M skinned triangles.
-- **Elites, bosses and all mob textures:** the sizes in Art's [detail budget](../../art/performance-budget.md#detail-budget-proposal) (elite up to 20k triangles, act boss up to 60k). They are few on screen, so they fit in the fight limit below.
+- **Elites, bosses and all mob textures:** the sizes in Art's [detail budget](../../art/performance-budget.md#detail-budget-proposal) (elite up to 20k triangles, act boss up to 60k). They count towards the fight limit below, their lamp shadows included; a fight with a boss has not been measured yet (#362).
 - **Weapons and gear:** 3k triangles per weapon, 1024² textures. Gear pieces skin to the core bones only.
 
 **Zones: what a view may draw (PLACEHOLDER until profiled, #242).** Triangles and draw calls, shadow passes included, at the heaviest view and at 1920x1080.
