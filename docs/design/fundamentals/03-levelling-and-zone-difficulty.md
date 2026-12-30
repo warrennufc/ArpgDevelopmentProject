@@ -53,12 +53,12 @@ A level 30 zone, with an average hero for each level (`expected_hero`). The targ
 
 | Hero level | Kill time with skills | Hit before defences, of life | Hits to die: Warrior / Ranger / Mage | Kills to level |
 | --- | --- | --- | --- | --- |
-| 25 (5 under) | 3.2 s | 11.6% | 13.0 / 11.1 / 10.6 | 115 |
-| 30 (on level) | 2.6 s | 9.3% | 17.0 / 14.4 / 13.1 | 140 |
-| 35 (5 over) | 2.0 s | 7.5% | 22.8 / 19.1 / 16.3 | 243 |
+| 25 (5 under) | 3.2 s | 11.6% | 13.1 / 11.1 / 10.6 | 115 |
+| 30 (on level) | 2.6 s | 9.3% | 17.2 / 14.5 / 13.1 | 140 |
+| 35 (5 over) | 2.0 s | 7.4% | 22.9 / 19.2 / 16.3 | 243 |
 
 - **5 under is hard but fair.** Fights take about a quarter longer and you die in about a fifth fewer hits. You level a little faster.
-- **5 over is comfortable.** Fights are about a fifth shorter and you survive 25 to 34% more hits. Each level needs about 75% more kills, so it pays to move on.
+- **5 over is comfortable.** Fights are about a fifth shorter and you survive 24 to 33% more hits. Each level needs about 75% more kills, so it pays to move on.
 - **Most of this gap is gear and skills**, not the level number. Levelling without new gear helps much less.
 
 Kill time is the Warrior's (0.85 s swing). The Mage column counts one full barrier with no refill.
