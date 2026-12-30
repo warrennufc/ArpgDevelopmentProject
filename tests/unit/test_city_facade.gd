@@ -1,12 +1,16 @@
 extends "res://tests/test_case.gd"
 ## The doors and windows of the Act 4 houses (tools/world/levels/city_facade.gd and
 ## city_rooms.gd) are holes in the wall, not squares laid on it: a burning house showed flat
-## orange paper stuck to its stones. And the houses the Rathsolas layout sets alight burn.
+## orange paper stuck to its stones. The hospice's lamplit walls (hospice_windows.gd) are cut
+## the same way, with a steady light and no soot. And the houses a layout sets alight burn.
 
 const FACADE := preload("res://tools/world/levels/city_facade.gd")
 const ROOMS := preload("res://tools/world/levels/city_rooms.gd")
-const RATHSOLAS := "res://data/world/levels/act4/rathsolas.json"
-const RATHSOLAS_ZONE := "res://scenes/zones/act4/rathsolas.tscn"
+const WINDOWS := preload("res://tools/world/levels/hospice_windows.gd")
+const LAYOUT := "res://data/world/levels/act4/%s.json"
+const ZONE := "res://scenes/zones/act4/%s.tscn"
+## Zones whose layout names houses that must burn.
+const ALIGHT: Array[String] = ["rathsolas", "queens_rath"]
 const WIDE := 6.0
 const HIGH := 5.0
 const DOOR: Array = [-2.0, -1.0, 0.0, 2.0, true]
@@ -107,17 +111,50 @@ func test_the_fire_stands_inside_the_house() -> void:
 	assert_true(nearest < -0.4, "as deep as the wall is thick, not on its face: %.2f" % nearest)
 
 
+func test_an_opening_with_no_light_behind_it_stays_dark() -> void:
+	var lit := _tool()
+	var wall := _wall(_tool(), lit, _level_top(), [DOOR, WINDOW + [false]])
+	assert_eq(wall.fire_on(1.0, 2.5), Vector2.ZERO, "no light and no soot at the cold window")
+	assert_almost_eq(wall.fire_on(-1.5, 1.0).x, 1.0, 0.001, "the door beside it is lit")
+
+
+func test_lamplight_is_weaker_than_a_fire_and_leaves_no_soot() -> void:
+	var windows := WINDOWS.new(_tool(), _tool(), _tool(), RandomNumberGenerator.new())
+	var wall: RefCounted = windows.wall(_level_top(), [WINDOW], 0.0, 0.55, Color.WHITE)
+	assert_almost_eq(wall.fire_on(1.5, 2.5).x, WINDOWS.LAMPLIGHT, 0.001, "light on the jamb")
+	assert_eq(wall.fire_on(1.0, 3.3).y, 0.0, "a hospital's windows are clean")
+
+
+func test_hospice_glass_stands_inside_its_wall() -> void:
+	const DEEP := 0.2
+	var pane := _tool()
+	var windows := WINDOWS.new(_tool(), pane, _tool(), RandomNumberGenerator.new())
+	windows.glaze(0.0, WINDOW, DEEP)
+	var v: PackedVector3Array = pane.commit_to_arrays()[Mesh.ARRAY_VERTEX]
+	assert_true(v.size() > 0, "there is glass")
+	var outside := 0
+	for p in v:
+		var held: bool = p.x >= WINDOW[0] and p.x <= WINDOW[1] and p.y >= 2.0 and p.y <= 3.0
+		outside += 0 if held and p.z < -DEEP * 0.5 else 1
+	assert_eq(outside, 0, "corners of glass outside the opening or on the wall's face")
+
+
 func test_houses_the_layout_sets_alight_burn() -> void:
-	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(RATHSOLAS))
-	var zone: Node = (load(RATHSOLAS_ZONE) as PackedScene).instantiate()
+	for id in ALIGHT:
+		_check_alight(id)
+
+
+func _check_alight(id: String) -> void:
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT % id))
+	var zone: Node = (load(ZONE % id) as PackedScene).instantiate()
 	var lamps: Array[Vector2] = []
 	for lamp in zone.get_node("Lights").get_children():
 		if String(lamp.name).contains("house_"):
 			var at := (lamp as Node3D).position
 			lamps.append(Vector2(at.x, -at.z))
 	zone.free()
-	assert_true(layout["city"]["alight"].size() > 0, "the layout names some")
+	assert_true(layout["city"]["alight"].size() > 0, "%s names some" % id)
 	for spot: Array in layout["city"]["alight"]:
 		var at := Vector2(spot[0], spot[1])
 		var lit := lamps.any(func(p: Vector2) -> bool: return p.distance_to(at) < NEAR)
-		assert_true(lit, "a house burns at %s" % at)
+		assert_true(lit, "a house burns at %s in %s" % [at, id])

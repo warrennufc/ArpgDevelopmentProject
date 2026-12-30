@@ -318,6 +318,7 @@ func _try_house(p: Vector2, on_street: bool) -> void:
 	for spot: Array in city.get("alight", []):
 		if on_street and cap >= 5.2 and fp.distance_to(Vector2(spot[0], spot[1])) < 4.0:
 			h["burning"] = maxi(h["burning"], 1)
+			h["alight"] = true
 			if h["kind"] != "jettied":
 				h["kind"] = "burned"
 	houses.append(h)

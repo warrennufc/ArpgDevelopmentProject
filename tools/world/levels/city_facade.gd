@@ -10,7 +10,8 @@ extends RefCounted
 ##
 ## A wall lies in the plane z = 0 of `xf`, x along it, y up it, its outside toward +z.
 ## `profile` is its top edge, left to right: [x0, x1, height at x0, height at x1].
-## An opening is [x0, x1, sill, head, arched].
+## An opening is [x0, x1, sill, head, arched], and a sixth entry `false` marks one with no
+## light behind it in a wall that has light behind the others.
 
 const KIT := preload("res://tools/world/levels/city_kit.gd")
 const ARCH_STEPS := 4
@@ -33,6 +34,10 @@ var xf: Transform3D
 var thick := 0.55
 ## Where the wall's foot is: under the street, which may slope.
 var foot := -1.5
+## How strongly the light behind the openings lies on the stone, and how thick its soot,
+## each against a house fire's 1. A lamplit room has a weaker light and no soot.
+var warmth := 1.0
+var soot := 1.0
 var col: Color
 var inside: Color
 var openings := []
@@ -80,8 +85,10 @@ static func top_over(profile: Array, x0: float, x1: float) -> float:
 ## How the fire inside shows on the wall's face at (x, y): [light, soot], both 0 to 1.
 func fire_on(x: float, y: float) -> Vector2:
 	var light := 0.0
-	var soot := 0.0
+	var black := 0.0
 	for cut: Array in openings:
+		if not is_lit(cut):
+			continue
 		var off := Vector2(
 			maxf(maxf(cut[0] - x, x - cut[1]), 0.0), maxf(maxf(cut[2] - y, y - cut[3]), 0.0)
 		)
@@ -93,8 +100,13 @@ func fire_on(x: float, y: float) -> Vector2:
 			light = maxf(light, GLOW_AT_NEAR * (1.0 - k))
 		if y >= float(cut[3]) - 0.01:
 			var wide := maxf(1.0 - off.x / GLOW_NEAR, 0.0)
-			soot = maxf(soot, wide * (1.0 - (y - float(cut[3])) / SOOT_HIGH))
-	return Vector2(light, clampf(soot, 0.0, 1.0))
+			black = maxf(black, wide * (1.0 - (y - float(cut[3])) / SOOT_HIGH))
+	return Vector2(light * warmth, clampf(black, 0.0, 1.0) * soot)
+
+
+## Whether there is a light behind an opening, in a wall that is lit at all.
+static func is_lit(cut: Array) -> bool:
+	return cut.size() < 6 or bool(cut[5])
 
 
 static func _top(part: Array, x: float) -> float:
@@ -210,7 +222,7 @@ func _ends(profile: Array) -> void:
 func _line(cut: Array, profile: Array) -> void:
 	var st := stone if lit == null else lit
 	if lit != null:
-		lit.set_uv(Vector2(1.0, 0.15))
+		lit.set_uv(Vector2(warmth, 0.15 * soot) if is_lit(cut) else Vector2.ZERO)
 	var x0: float = cut[0]
 	var x1: float = cut[1]
 	var y0: float = cut[2]

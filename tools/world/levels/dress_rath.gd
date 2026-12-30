@@ -65,7 +65,8 @@ func build(builder: Object) -> void:
 	lm.call("build_all", props)
 	_plan_houses()
 	for h in houses:
-		if h["burning"] == 1 and rng.randf() < 0.4:
+		deal(14, h["p"].x, h["p"].y)
+		if h["burning"] == 1 and not h.has("alight") and rng.randf() < 0.4:
 			h["burning"] = 0
 		_build_house(h)
 	for p in lamp_posts:

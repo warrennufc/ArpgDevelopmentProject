@@ -6,6 +6,7 @@ extends "res://tools/world/levels/hospice_yard.gd"
 ## docs/art/inspiration/2026-12-25-act4-hospice-last-lantern. Original work.
 
 const CANVAS_WORK := preload("res://tools/world/levels/hospice_canvas.gd")
+const WINDOWS := preload("res://tools/world/levels/hospice_windows.gd")
 const STONEWORK := preload("res://tools/world/levels/hospice_stone.gd")
 const ASHLAR := Color(0.52, 0.49, 0.43, 1.0)
 const LIMED := Color(0.6, 0.56, 0.47, 0.5)

@@ -115,9 +115,10 @@ func _window(wall: RefCounted, cut: Array) -> void:
 	# Near the wall's face: deeper in, the jamb hid one side of the bars and left a letter F.
 	var z := -0.07
 	_box(wall, Vector3(x, y, z), Vector3(0.09, tall, 0.1), col)
-	# Two bars, not one: a single bar made a church cross of every burning window.
+	# Two bars or none: a single bar made a church cross of every burning window.
+	var burned_out := [rng.randf() >= 0.8, rng.randf() >= 0.8]
 	for up: float in [0.34, 0.68]:
-		if rng.randf() < 0.8 or fire == null:
+		if fire == null or not (burned_out[0] and burned_out[1]):
 			_box(wall, Vector3(x, cut[2] + tall * up, z), Vector3(wide, 0.06, 0.08), col)
 	# A shutter left hanging beside some windows.
 	if rng.randf() < 0.35 and not cut[4]:
