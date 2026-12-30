@@ -49,7 +49,7 @@ func wear(slot: Slot, piece: PackedScene) -> bool:
 		PainterlyLook.apply(mesh)
 	made.free()
 	var covers := piece.resource_path.get_basename() + COVERS
-	if ResourceLoader.exists(covers):
+	if covers.begins_with("res://") and ResourceLoader.exists(covers):
 		_covers[slot] = load(covers)
 	_show_hair()
 	_press_flat()
