@@ -196,7 +196,7 @@ python unpack_textures.py ../../../assets/models/gear/*.glb                     
   A cloth simulation was tried first: it crumpled on the shirt collar and took a minute.
 - **Weights** are his own, evened out; the last rows keep exactly those of the shirt under them, or the hem lifts
   off the shoulder when an arm goes up. All iron, and the mail it presses flat, moves with `Head` alone.
-  - **Pictures** (`mail_paint.py`) are drawn from the finished mesh, 1024 x 1024. In the game the cap's plates are
+- **Pictures** (`mail_paint.py`) are drawn from the finished mesh, 1024 x 1024. In the game the cap's plates are
   lighter than the mail and its strips lighter still, with a line of soot and rust beside each strip. Near-black
   plates read as holes: from above and behind, the cap looked like an empty basket.
 - **Checks.** `pokes.py` counts skin and cloth that come through the piece in the game's poses, and how far its hem
