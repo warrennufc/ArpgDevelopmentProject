@@ -29,4 +29,5 @@ List every asset that was not created for this project: file path, author, sourc
 
 | Files | Made by |
 | --- | --- |
+| `assets/models/gear/riveted_coif_*` | `docs/art/blender/gear/build_coif.py` and `mail_paint.py`, original |
 | `assets/characters/*.glb` | `docs/art/blender/` scripts (body, gear, `animate.py`), original |
