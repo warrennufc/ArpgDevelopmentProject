@@ -63,7 +63,7 @@ Warrior: two-hand axe, hand axe + targe. Ranger: bow, paired skeans. Mage: staff
 | Rare | Yellow | 3 (50%), 4 (35%) or 5 (15%); at most 3 prefixes + 3 suffixes | 6.5% |
 | Unique | Deep amber-gold orange (M) + tall drop beam. PROPOSED: push it toward gold, clearly apart from the ember's orange, with Art setting the exact colour | Fixed set of 4-6 mods with ranges + one skill-changing line | 0.5% |
 
-**How often items drop (PROPOSED, owner #8):** a normal mob drops an item 10% of the time, so about 200 items from the ~2,000 kills of an act, of which about 64 are magic or better and 13 rare. A rare mob always drops 1 to 2 items, a boss at least 3. To keep drops few and worth picking up, the floor hides common items more than one band below your level by default (a setting turns them back on). A boss's 3 or more items include the two guaranteed rares below.
+**How often items drop (PROPOSED; the numbers live in [`drops.json`](../../../data/items/drops.json), the rules on the ground in [spec 0010](0010-loot-and-experience.md)):** a normal mob drops an item 10% of the time, so about 200 items from the ~2,000 kills of an act, of which about 64 are magic or better and 13 rare. A rare mob always drops 1 to 2 items, a boss always 3. To keep drops few and worth picking up, the floor hides common items more than one band below your level by default (a setting turns them back on). A boss's 3 items include the two guaranteed rares below.
 
 Magic mobs multiply the magic, rare and unique weights by 1.5, rare mobs by 2.5, bosses by 4 (and bosses always drop at least two rares). The Item Rarity mod adds to that multiplier.
 

@@ -11,7 +11,7 @@ The first levels come fast, then settle into a steady pace. The world does not f
 - **XP comes from mob kills.** A normal chaser pays 10 XP at mob level 1, growing 4% per mob level. Rank multiplies it: magic x2, rare x6, boss x25. So does role, in step with how long the mob takes to kill: swarmer x0.4, ranged x0.8, chaser x1, bruiser x2.5. No kind of mob is worth farming or skipping.
 - **Kills per level** start at 20, rise by 15 each level, and stop at 140 from level 9.
 - **Each level from 2 to 100 gives 1 skill point and more life.** That is 59 points at level 60 and 99 at level 100. Levels give no attribute points; those come from gear and passives.
-- **Extra XP carries over.** One big kill can give several levels. XP stops at level 100. Death takes no XP (PROPOSED).
+- **Extra XP carries over.** One big kill can give several levels. XP stops at level 100. Death takes no XP (M: death costs nothing).
 - **Low mobs pay less.** Mobs up to 3 levels below you pay in full. Each further level costs 15%, down to a floor of 10%. Higher mobs pay no bonus beyond their own larger XP.
 
 ### XP curve
