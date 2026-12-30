@@ -91,6 +91,10 @@ legs so cloth falls over the body instead of through it. A tail of hair has its
 own values, and adds colliders on neck, back, shoulders and upper arms and a ball
 round skull and jaw.
 
+Heavy whole skirts (mail) are the exception: their middles hang on `SkirtFront1` and `SkirtBack1`, which `SkirtDrape`
+(`scripts/art/skirt_drape.gd`) lays on the leading and the trailing leg while body armour is worn. A robe that should
+swing on those two chains must be worn without it.
+
 New items: weight anything that should swing to these chains; never add new
 bones.
 

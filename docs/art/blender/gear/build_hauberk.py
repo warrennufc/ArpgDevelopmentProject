@@ -39,16 +39,18 @@ MAIL_SLEEVE, COAT_SLEEVE = 0.03, 0.04  # short of the elbow and of the wrist
 NECK_DEEP = 0.05  # how far down that opening reaches below the neck joint
 NECK_DIP = 0.05  # and how much further at the throat
 NECK = (0.105, 0.088)  # the opening's radius in the mail and in the coat
-BLEND = (0.12, 0.20)  # to each side of the middle, in front and behind: how gently a skirt goes from leg to leg
-OVER = 0.030  # and behind, over the hem of the coat
+BLEND = (0.20, 0.20)  # from the middle out, in front and behind: how gently a skirt goes over to the leg
+OVER = 0.030  # and behind, over the upper edge of the coat's skirt
 BULGE = 0.020  # more room low in front, where the tail of his shirt pushes in a stride
+THICK = 0.004  # from the outer to the inner side of the coat's skirt
+BACK = 0.008  # and to the inner side of the mail's: deep enough that the cord does not come through it
 UNDER = 0.035  # how far the coat runs up under the mail
 EMBER = (0.060, 0.048)  # the opening's radius in the mail and in the coat
 EDGE = {"mail": 0.024, "coat": 0.026}  # one triangle's side
 LIFT = 0.012  # the lame's, over the mail
-PICTURE = {"lining": 0.3, "strip": 1.0, "iron": 0.9, "stud": 0.9, "coat": 0.8, "cord": 1.0}
+PICTURE = {"lining": 0.3, "within": 0.5, "strip": 1.0, "iron": 0.9, "stud": 0.9, "coat": 0.8, "cord": 1.0}
 DEEP = 0.08  # above the hip joints: where the skirt starts to follow the thighs
-SEAT = 0.20  # behind, the skirt lies on him this much further down before it hangs free
+SEAT = 0.01  # behind, the skirt lies on him down to this far above the coat's upper edge, and hangs free from there
 SKIRT = ["Front", "FrontLeft", "Left", "BackLeft", "Back", "BackRight", "Right", "FrontRight"]
 
 
@@ -197,7 +199,8 @@ def cloth(shape, cut, mail):
     gap += BULGE * np.exp(-(((grid - front) / 0.09) ** 2).sum(-1))
     if not mail:  # where its skirt runs up under the mail it lies close, or its edge comes out over the mail
         z = grid[..., 2] - shape.knee[2] - MAIL_HEM
-        gap -= 0.010 * smooth(-0.01, UNDER * 0.6, z) * (grid[..., 2] < shape.belt)
+        ahead = np.exp(-((grid[..., 0] / 0.12) ** 2)) * (grid[..., 1] < shape.middle[1])  # most where it crosses over
+        gap -= (0.018 + 0.004 * ahead) * smooth(-0.01, UNDER * 0.6, z) * (grid[..., 2] < shape.belt)
     else:  # and behind, where one leg pulls it one way and one the other, the mail stands off a little more
         hem = [0, shape.middle[1] + 0.16, shape.knee[2] + MAIL_HEM + 0.05]
         gap += OVER * np.exp(-(((grid - hem) / 0.10) ** 2).sum(-1))
@@ -210,11 +213,16 @@ def cloth(shape, cut, mail):
     skin["keep"] = keep
     skin = skin.clip_scalar("keep", value=0.0, invert=False).triangulate().clean()
     parts = skin.split_bodies()
-    skin = pyvista.merge([part.extract_surface(algorithm="dataset_surface") for part in parts if part.area > 0.004]).extract_surface(algorithm="dataset_surface")
-    even = pyacvd.Clustering(skin.subdivide(1))
-    even.cluster(int(skin.area / (EDGE["mail" if mail else "coat"] ** 2 * 0.866)))
-    new = even.create_mesh().clean()
-    at, faces = np.array(new.points), new.regular_faces.tolist()
+    parts = [p.extract_surface(algorithm="dataset_surface").triangulate() for p in parts if p.area > 0.004]
+    skin = pyvista.merge(parts).extract_surface(algorithm="dataset_surface")
+    at, faces = np.zeros((0, 3)), []
+    for part in parts:  # one by one: a change to the skirt must not move the narrow ring round the ember
+        side = EDGE["mail" if mail else "coat"] if part.area > 0.05 else 0.02
+        even = pyacvd.Clustering(part.subdivide(1 if part.area > 0.05 else 2))
+        even.cluster(int(part.area / (side**2 * 0.866)))
+        new = even.create_mesh().clean()
+        faces += (new.regular_faces + len(at)).tolist()
+        at = np.vstack([at, new.points])
     # the clusters' middles lie inside the edge: put the outermost points back on it
     rim = skin.extract_feature_edges(boundary_edges=True, feature_edges=False, manifold_edges=False)
     ends = rim.points[rim.lines.reshape(-1, 3)[:, 1:]]
@@ -241,7 +249,8 @@ def weights_of(shape, at, near, rounds=3):
     for _ in range(rounds):
         w = w * 0.4 + np.array([w[list(n)].mean(0) for n in near]) * 0.6
     turn = np.arctan2(at[:, 0], -(at[:, 1] - shape.middle[1]))
-    low = shape.hips[2] - 0.10 - SEAT * (0.5 - 0.5 * np.cos(turn))
+    down = shape.hips[2] - 0.10 - (shape.knee[2] + MAIL_HEM + UNDER + SEAT)
+    low = shape.hips[2] - 0.10 - down * (0.5 - 0.5 * np.cos(turn))
     fall = 1 - smooth(low, low + 0.16, at[:, 2])
     fall *= np.abs(at[:, 0]) < shape.hips[0] + 0.16
     skirt = np.array([skirt_weights(shape, p) for p in at])
@@ -259,27 +268,32 @@ def together(shape, at, w, tree, over):
     far, near = tree.query(at, k=3)
     share = 1 / (far + 1e-4)
     same = (over[near] * (share / share.sum(1, keepdims=True))[..., None]).sum(1)
-    under = ((1 - smooth(0.02, 0.05, far[:, 0])) * (at[:, 2] < shape.belt))[:, None]
+    under = ((1 - smooth(0.06, 0.09, far[:, 0])) * (at[:, 2] < shape.belt))[:, None]
     return strongest(w * (1 - under) + same * under)
 
 
 def skirt_weights(shape, p):
+    """Each thigh at its own side; in the middle in front and behind SkirtFront1 and SkirtBack1, which
+    scripts/art/skirt_drape.gd lays on the leading and on the trailing leg."""
     names, w = shape.hero.names, np.zeros(len(shape.hero.names))
     turn = math.atan2(p[0], -(p[1] - shape.middle[1])) % (2 * math.pi)  # 0 in front, a quarter at his left
     front = 0.5 + 0.5 * math.cos(turn)
     deep = smooth(0.0, 0.14, shape.hips[2] + DEEP - p[2])
     legs = deep * (0.85 + 0.10 * smooth(0.05, 0.5, front))
-    blend = BLEND[0] * front + BLEND[1] * (1 - front)
-    left = smooth(-blend, blend, p[0])
-    w[names.index("LeftUpperLeg")] = legs * left
-    w[names.index("RightUpperLeg")] = legs * (1 - left)
+    side = smooth(0.0, BLEND[0] * front + BLEND[1] * (1 - front), abs(p[0]))
+    w[names.index("LeftUpperLeg" if p[0] > 0 else "RightUpperLeg")] = legs * side
+    ahead = smooth(0.35, 0.65, front)
+    w[names.index("SkirtFront1")] = legs * (1 - side) * ahead
+    w[names.index("SkirtBack1")] = legs * (1 - side) * (1 - ahead)
     top, low = (shape.hero.joint("SkirtFront%d" % n)[2] for n in (1, 2))
     t = np.clip((top - p[2]) / (top - low), -0.2, 1.99)
     rest = (1 - legs) * smooth(-0.2, 0.25, t)
     w[names.index("Hips")] += 1 - legs - rest
-    for i, way in enumerate(SKIRT):
+    for i, way in enumerate(SKIRT):  # the rest swings on the loose chains at his sides
         k = 1 - abs((turn - i * math.pi / 4 + math.pi) % (2 * math.pi) - math.pi) / (math.pi / 4)
-        if k > 0:
+        if k > 0 and way in ("Front", "Back"):  # these two don't swing; and more than four bones to a point is too many
+            w[names.index("Skirt%s1" % way)] += rest * k
+        elif k > 0:
             j = int(max(t, 0))
             f = max(t, 0) - j
             w[names.index("Skirt%s%d" % (way, j + 1))] += rest * k * (1 - f)
@@ -354,19 +368,43 @@ class Plate:
         return range(start, len(build.at))
 
 
-def inside(shape, build, at, faces, first):
-    """The coat's skirt seen from within, when a leg throws it up or a slit opens."""
-    below = [f for f in faces if at[f][:, 2].max() < shape.belt - 0.1]
-    used = np.unique(below)
+def lined(build, at, faces, runs, first):
+    """The coat's skirt is seen from within when a leg throws it up: give it an inner side, joined to the outer at
+    both edges by a round lip. One closed skin, so no two layers of it can lie in the same place and flicker."""
     out = np.zeros((len(at), 3))
     for f in faces:
         out[f] += np.cross(at[f[1]] - at[f[0]], at[f[2]] - at[f[0]])
-    out /= np.linalg.norm(out, axis=1, keepdims=True)
-    new = dict(zip(used, range(build.points(at[used] - out[used] * 0.004), len(build.at))))
-    build.add([[new[v] for v in f[::-1]] for f in below], "coat")
+    used = np.unique(faces)
+    out[used] /= np.linalg.norm(out[used], axis=1, keepdims=True)
+    inner = dict(zip(used, range(build.points(at[used] - out[used] * THICK), len(build.at))))
+    build.add([[inner[v] for v in f[::-1]] for f in faces], "within")
+    beside = neighbours(len(at), faces)
+    for run in runs:
+        away = at[run] - np.array([at[list(beside[v] - set(run)) or [v]].mean(0) for v in run])
+        away /= np.maximum(np.linalg.norm(away, axis=1, keepdims=True), 1e-6)
+        lip = build.points(at[run] + away * 0.0025 - out[run] * THICK / 2)
+        for i in range(len(run)):
+            k = (i + 1) % len(run)
+            build.add([[first + run[k], first + run[i], lip + i, lip + k]], "coat")
+            build.add([[lip + k, lip + i, inner[run[i]], inner[run[k]]]], "within")
+    return inner
 
 
-def cord(shape, build):
+def backed(build, at, faces, runs):
+    """The mail's skirt gets an inner side too, or one sees the ground through it over the coat's upper edge."""
+    hem = {v for run in runs for v in run}
+    faces = np.array([f for f in faces if not hem & set(f)])  # there the edge is turned in already
+    out = np.zeros((len(at), 3))
+    for f in faces:
+        out[f] += np.cross(at[f[1]] - at[f[0]], at[f[2]] - at[f[0]])
+    used = np.unique(faces)
+    out[used] /= np.linalg.norm(out[used], axis=1, keepdims=True)
+    inner = dict(zip(used, range(build.points(at[used] - out[used] * BACK), len(build.at))))
+    build.add([[inner[v] for v in f[::-1]] for f in faces], "lining")
+    return inner
+
+
+def cord(shape, build, mail):
     """The cord that closes the mail at the waist: a ring, a knot and two ends."""
     n, sides, thick, ring = 44, 5, 0.0105, []
     for j in range(n):
@@ -384,7 +422,10 @@ def cord(shape, build):
             z = shape.belt - 0.008 - long * t
             way = np.array([knot[0] + lean * t, knot[1], 0]) - [*shape.middle, 0]
             way /= np.linalg.norm(way)
-            line.append(shape.cast(np.array([*shape.middle, z]), way, MAIL + 0.008))
+            p = shape.cast(np.array([*shape.middle, z]), way, MAIL + 0.008)
+            beside = mail[np.linalg.norm((mail - p) - np.outer((mail - p) @ way, way), axis=1) < 0.03]
+            out = (beside[(beside - p) @ way > -0.08] - p) @ way  # not the mail at his back
+            line.append(p + way * max(0.0, out.max() + 0.006))  # on the mail, also where it has more room
         tube(build, np.array(line), 0.008, 5, False)
     return range(start, len(build.at))
 
@@ -402,13 +443,16 @@ def tube(build, line, thick, sides, closed):
         k = (i + 1) % n
         build.add([[first + i * sides + j, first + i * sides + (j + 1) % sides, first + k * sides + (j + 1) % sides,
                     first + k * sides + j] for j in range(sides)], "cord")
+    # slit along its length and round one end, or a closed ring can't be laid flat and now and then ruins the whole picture
+    build.slits.update(frozenset((first + i * sides, first + (i + 1) % n * sides)) for i in range(n))
+    build.slits.update(frozenset((first + j, first + (j + 1) % sides)) for j in range(sides))
     if not closed:
         build.add([[first + (n - 1) * sides + j for j in range(sides)]], "cord")
 
 
 def island(shape, cut, p, stuff):
     """Which flat piece a face of cloth is cut as: front, back, or a sleeve's outer or inner half."""
-    if stuff not in ("mail", "coat"):
+    if stuff not in ("mail", "coat", "within") and not (stuff == "lining" and p[2] < shape.belt):
         return 0
     side = 1 if p[0] > 0 else -1
     a, b, c = cut.arms["Left" if side > 0 else "Right"]
@@ -492,23 +536,34 @@ if __name__ == "__main__":
     hero = Hero(source)
     shape = Shape(hero)
     cut, build = Cut(shape), Build()
+    build.slits = set()
     weights, spans = [], []
     for stuff in ("coat", "mail"):
         at, faces, runs = cloth(shape, cut, stuff == "mail")
         first = build.points(at)
         build.add(faces, stuff, first)
-        back = (0.016, 0.006) if stuff == "mail" else (0.05, 0.004)
+        mail = stuff == "mail"
+        skirt = [] if mail else [f for f in faces if at[f][:, 2].max() < shape.belt - 0.1]
+        free = [run for run in runs if set(run) <= set(np.ravel(skirt))]
+        assert mail or len(free) == 2, "the coat's skirt is one ring with two edges"
         for run in runs:
-            build.turn_in([first + v for v in run], back)
-        if stuff == "coat":
-            inside(shape, build, at, faces, first)
+            if run not in free:
+                build.turn_in([first + v for v in run], (0.016, 0.006) if mail else (0.05, 0.004), stuff=(stuff, "lining"))
+        if skirt:
+            inner = lined(build, at, skirt, free, first)
+        if mail:
+            behind = backed(build, at, [f for f in faces if at[f][:, 2].max() < shape.belt - 0.03], runs)
         spans.append((first, len(build.at)))
     for first, last in spans:
         faces = [[v - first for v in f] for f in build.faces if first <= min(f) and max(f) < last]
         weights.append(weights_of(shape, np.array(build.at[first:last]), neighbours(last - first, faces)))
     mail_tree, mail_w = cKDTree(np.array(build.at[spans[1][0]:spans[1][1]])), weights[1]
+    for v, twin in behind.items():
+        weights[1][twin - spans[1][0]] = weights[1][v]
     weights[0] = together(shape, np.array(build.at[spans[0][0]:spans[0][1]]), weights[0], mail_tree, mail_w)
-    ring = cord(shape, build)
+    for v, twin in inner.items():  # both sides move as one, or they pass through each other in a stride
+        weights[0][twin - spans[0][0]] = weights[0][v]
+    ring = cord(shape, build, np.array(build.at[spans[1][0]:spans[1][1]]))
     weights.append(mail_w[mail_tree.query(np.array([build.at[i] for i in ring]))[1]])
     for side in ("Left", "Right"):
         iron = Plate(shape, side).build(build)
@@ -516,12 +571,14 @@ if __name__ == "__main__":
         w[:, hero.names.index(side + "ShoulderHalf")] = 1
         weights.append(w)
     at = np.array(build.at)
+    near = np.hypot(at[:, 0], at[:, 2] - cut.ember[2])[at[:, 1] < shape.middle[1] - 0.05].min()
+    assert near > 0.035, "cloth %.0f mm from the middle of the ember" % (1000 * near)
     kinds_of = [island(shape, cut, at[f].mean(0), s) for f, s in zip(build.faces, build.stuff)]
     seen = {}
     for f, k, s in zip(build.faces, kinds_of, build.stuff):
         for i, v in enumerate(f):
             seen.setdefault(frozenset((f[i - 1], v)), set()).add((k, s))
-    build.seams = {e for e, ks in seen.items() if len(ks) > 1}
+    build.seams = build.slits | {e for e, ks in seen.items() if len(ks) > 1}
     print("ember at %.3f" % cut.ember[2])
     ob, kinds = to_mesh(hero, build, np.vstack(weights), "Chest_" + NAME, lambda me: level(me, cut), PICTURE)
     mail_paint.SIZE = int(os.environ.get("EMBER_TEX", 4096))

@@ -26,6 +26,10 @@ const HEM_OFF := 0.01
 const EMBERS := [1.388, 1.296]
 const OPENING := 0.035
 const PRESSED := &"covers_row"
+## Two layers that face the same way have to lie this far apart, or they flicker through each other.
+const APART := 0.001
+## Below this lies the skirt, whose inside is seen when he runs, leaps or falls.
+const SKIRT := 0.9
 
 var _body: Node3D
 var _gear: WornGear
@@ -138,6 +142,25 @@ func test_the_coat_ends_above_the_knee_and_the_ember_is_free() -> void:
 		made.free()
 
 
+func test_no_two_layers_of_the_skirt_lie_in_the_same_place() -> void:
+	for piece in HAUBERKS:
+		var made := piece.instantiate()
+		var arrays := _mesh_of(made).mesh.surface_get_arrays(0)
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var corners: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var faces: Array[PackedVector3Array] = []
+		for i in range(0, corners.size(), 3):
+			var face := PackedVector3Array([at[corners[i]], at[corners[i + 1]], at[corners[i + 2]]])
+			if maxf(face[0].y, maxf(face[1].y, face[2].y)) < SKIRT:
+				faces.append(face)
+		assert_true(faces.size() > 1500, "%d faces" % faces.size())
+		var twice := 0
+		for i in faces.size():
+			twice += 1 if _has_a_twin(i, faces) else 0
+		assert_eq(twice, 0, "%d of %d faces" % [twice, faces.size()])
+		made.free()
+
+
 func test_the_shoulder_iron_never_bends() -> void:
 	for piece in HAUBERKS:
 		var made := piece.instantiate()
@@ -156,6 +179,27 @@ func test_the_shoulder_iron_never_bends() -> void:
 		for side: StringName in stiff:
 			assert_true(stiff[side] > 250, "%s: %d points" % [side, stiff[side]])
 		made.free()
+
+
+## Whether another face, turned the same way, lies over or under the middle of this one.
+func _has_a_twin(index: int, faces: Array[PackedVector3Array]) -> bool:
+	var face := faces[index]
+	var middle := (face[0] + face[1] + face[2]) / 3.0
+	var out := (face[1] - face[0]).cross(face[2] - face[0]).normalized()
+	for i in faces.size():
+		var other := faces[i]
+		if absf(other[0].x - middle.x) > 0.06 or absf(other[0].y - middle.y) > 0.06:
+			continue
+		if i == index or (other[1] - other[0]).cross(other[2] - other[0]).dot(out) <= 0.0:
+			continue
+		# A ray, not a segment: Godot takes one of 2 mm for parallel to everything.
+		var from := middle - out * 0.01
+		var hit: Variant = Geometry3D.ray_intersects_triangle(
+			from, out, other[0], other[1], other[2]
+		)
+		if hit != null and absf((hit as Vector3).distance_to(from) - 0.01) < APART:
+			return true
+	return false
 
 
 func _dots(image: Image) -> int:

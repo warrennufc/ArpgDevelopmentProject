@@ -265,9 +265,9 @@ class Build:
     def seam(self, run):
         self.seams.update(frozenset(e) for e in zip(run, run[1:]))
 
-    def turn_in(self, run, back, closed=True):
+    def turn_in(self, run, back, closed=True, stuff=("mail", "lining")):
         """Give an open edge of the mail a round lip, and behind it a strip of padded lining that goes BACK
-        (metres under the mail, metres in from it)."""
+        (metres under the mail, metres in from it). STUFF is what the two are made of."""
         mesh = bpy.data.meshes.new("t")
         mesh.from_pydata([tuple(p) for p in self.at], [], self.faces)
         n = np.array([mesh.vertices[v].normal for v in run])
@@ -285,9 +285,9 @@ class Build:
             first = self.points(at + away * out - n * down)
             rings.append([first + i for i in range(len(run))])
         ends = range(len(run) if closed else len(run) - 1)
-        for a, b, stuff in ((rings[0], rings[1], "mail"), (rings[1], rings[2], "lining")):
+        for a, b, made_of in ((rings[0], rings[1], stuff[0]), (rings[1], rings[2], stuff[1])):
             k = [(i, (i + 1) % len(run)) for i in ends]
-            self.add([[a[j], a[i], b[i], b[j]] for i, j in k], stuff)
+            self.add([[a[j], a[i], b[i], b[j]] for i, j in k], made_of)
         loop = rings[1] + (rings[1][:1] if closed else [])
         self.seam(loop)
         for i, v in enumerate(run):  # the cut down the front goes on through the lip

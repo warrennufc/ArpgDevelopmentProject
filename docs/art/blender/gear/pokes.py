@@ -2,9 +2,9 @@
 
   python pokes.py HERO.glb PIECE.glb POSES.bin [POSES ...]
 
-POSES comes from ../../godot_check/dump_poses.gd. Counts, pose by pose, the points of skin and clothes that the
+POSES comes from ../../godot_check/dump_poses.gd, with drape=1 for body armour. Counts, pose by pose, the points of skin and clothes that the
 piece covers at rest (it lies within REACH outside them) and that in the pose have nothing of it outside them
-but have it more than PROUD behind them.
+but have it more than PROUD, up to FAR, behind them.
 Points near an open edge don't count: there the piece ends, and cloth may slide past it.
 If the piece has a covers picture (covers.py), what it presses flat in the game is pressed flat here too.
 """
@@ -22,7 +22,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from covers import pressed  # noqa: E402
 from drop_showing_skin import Glb, Part  # noqa: E402
 
-REACH, PROUD, EDGE = 0.045, 0.001, 0.02
+REACH, PROUD, EDGE = 0.10, 0.001, 0.02
+FAR = 0.25  # a raised thigh can stand this far out in front of a skirt it came through
 POSES = 60
 
 
@@ -81,8 +82,8 @@ def main():
             deep = []
             for i in covered:
                 n, spot = Vector(normals[i]), Vector(at[i])
-                under = worn.ray_cast(spot, n, 2 * REACH)[0] is not None
-                back = worn.ray_cast(spot, -n, REACH)
+                under = worn.ray_cast(spot, n, FAR)[0] is not None
+                back = worn.ray_cast(spot, -n, FAR)
                 through = not under and back[0] is not None and back[1].dot(n) > 0.2
                 deep.append(back[3] if through else 0.0)
             out.append(deep)

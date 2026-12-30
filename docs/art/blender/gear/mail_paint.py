@@ -17,6 +17,7 @@ RING = 0.0098  # metres from ring to ring: a little over life size, so mail read
 MAIL, GAP = (0.40, 0.395, 0.395), (0.035, 0.033, 0.036)
 IRON, RUST = (0.30, 0.305, 0.32), (0.17, 0.125, 0.10)
 COAT, CORD = (0.555, 0.535, 0.495), (0.36, 0.33, 0.28)  # worn linen, over twice as light as mail
+WITHIN = (0.36, 0.34, 0.31)  # the coat's inner side: the same linen, unbleached and never in the light
 LINING, GRIME = (0.13, 0.115, 0.10), (0.07, 0.06, 0.05)
 
 
@@ -107,8 +108,10 @@ def paint(ob, kinds, name, dirty, dirty_stuff=None, saved=SAVED, along=None):
     used = face >= 0
     stuff = np.empty(len(ob.data.polygons), int)
     ob.data.attributes["stuff"].data.foreach_get("value", stuff)
-    is_ = {k: np.zeros_like(used) for k in ("iron", "strip", "stud", "lining", "coat", "cord")}
+    is_ = {k: np.zeros_like(used) for k in ("iron", "strip", "stud", "lining", "coat", "within", "cord")}
     is_.update({k: used & (stuff[face] == i) for i, k in enumerate(kinds)})
+    bare = [k for i, k in enumerate(kinds) if not (used & (stuff[face] == i)).any()]
+    assert not bare, "nothing in the picture for %s: the flat pieces are laid out wrongly, build again" % bare
     at = where[used]
     lumps = {k: np.zeros((SIZE, SIZE)) for k in ("dent", "pit", "rust", "dirt")}
     for (k, picture), size in zip(lumps.items(), (0.05, 0.007, 0.028, 0.06)):
@@ -156,14 +159,14 @@ def paint(ob, kinds, name, dirty, dirty_stuff=None, saved=SAVED, along=None):
     lining = is_["lining"]
     colour[lining] = (np.array(LINING) * (0.7 + 0.6 * lumps["dirt"])[..., None])[lining]
 
-    for kind, tint in (("coat", COAT), ("cord", CORD)):
+    for kind, tint in (("coat", COAT), ("within", WITHIN), ("cord", CORD)):
         cloth = is_[kind]
         thread = ndimage.gaussian_filter(np.random.default_rng(5).random((SIZE, SIZE)), 1.2)
         weave = 0.82 + 1.1 * (thread - 0.5) + 0.42 * (lumps["dirt"] - 0.4)
         colour[cloth] = (np.array(tint) * weave[..., None])[cloth]
         rough[cloth] = 0.95
     puff = np.abs(np.sin(run * np.pi))  # padded channels between rows of stitches
-    coat = is_["coat"]
+    coat = is_["coat"] | is_["within"]
     colour[coat] *= (0.62 + 0.4 * np.clip(puff * 1.7, 0, 1))[coat][:, None]
     height[coat] = (puff**0.5 * 0.006)[coat]
     twist = np.sin((where @ [1.0, 1.0, 1.0]) / 0.016 * 2 * np.pi)

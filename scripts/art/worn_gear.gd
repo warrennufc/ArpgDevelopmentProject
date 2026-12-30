@@ -28,6 +28,8 @@ const COVERS_ROWS: Array[String] = ["Skin", "Kit"]
 
 var _worn := {}
 var _covers := {}
+## Runs while body armour is worn. A robe that hangs loose on the Skirt chains must do without it.
+var _drape: SkirtDrape
 
 
 ## Wears [param piece], taking off what was in that slot. Returns false, and changes
@@ -53,6 +55,7 @@ func wear(slot: Slot, piece: PackedScene) -> bool:
 		_covers[slot] = load(covers)
 	_show_hair()
 	_press_flat()
+	_lay_skirt()
 	changed.emit()
 	return true
 
@@ -63,6 +66,7 @@ func take_off(slot: Slot) -> void:
 	_remove(slot)
 	_show_hair()
 	_press_flat()
+	_lay_skirt()
 	changed.emit()
 
 
@@ -107,6 +111,9 @@ static func _meshes_of(node: Node) -> Array[MeshInstance3D]:
 
 func _remove(slot: Slot) -> void:
 	for mesh: MeshInstance3D in _worn.get(slot, []):
+		# or Godot writes an error for every material that goes before its mesh does
+		for i in mesh.get_surface_override_material_count():
+			mesh.set_surface_override_material(i, null)
 		mesh.get_parent().remove_child(mesh)
 		mesh.queue_free()
 	_worn.erase(slot)
@@ -118,6 +125,15 @@ func _show_hair() -> void:
 		HAIR_MESH, "MeshInstance3D", true, false
 	):
 		hair.visible = not _worn.has(Slot.HEAD) or hair.name == SCALP_MESH
+
+
+func _lay_skirt() -> void:
+	if _worn.has(Slot.CHEST) and _drape == null:
+		_drape = SkirtDrape.new()
+		get_parent().add_child(_drape)  # last, so after ClothRig
+	elif not _worn.has(Slot.CHEST) and _drape != null:
+		_drape.queue_free()
+		_drape = null
 
 
 ## Tells the body's surfaces what is under the pieces worn now.
