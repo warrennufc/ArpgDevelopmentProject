@@ -16,7 +16,7 @@ SAVED = 1024  # and saved at this one, the rig standard's for one piece, unless 
 RING = 0.0098  # metres from ring to ring: a little over life size, so mail reads as mail from the game camera
 MAIL, GAP = (0.40, 0.395, 0.395), (0.035, 0.033, 0.036)
 IRON, RUST = (0.30, 0.305, 0.32), (0.17, 0.125, 0.10)
-COAT, CORD = (0.36, 0.35, 0.33), (0.36, 0.33, 0.28)  # dirty linen
+COAT, CORD = (0.555, 0.535, 0.495), (0.36, 0.33, 0.28)  # worn linen, over twice as light as mail
 LINING, GRIME = (0.13, 0.115, 0.10), (0.07, 0.06, 0.05)
 
 
@@ -174,6 +174,9 @@ def paint(ob, kinds, name, dirty, dirty_stuff=None, saved=SAVED, along=None):
     low = np.clip((dirty[0] - where[..., 2]) / dirty[1], 0, 1) * on * 0.35 + np.clip(-normal[..., 2], 0, 1) * 0.4
     low = np.clip(low * (0.4 + lumps["dirt"]), 0, 0.6)[..., None]
     colour = colour * (1 - low) + np.array(GRIME) * low
+
+    grey = np.where(colour <= 0.04045, colour / 12.92, ((np.maximum(colour, 0) + 0.055) / 1.055) ** 2.4) @ [0.2126, 0.7152, 0.0722]
+    print("light, linear: " + ", ".join("%s %.3f" % (k, grey[i].mean()) for k, i in is_.items() if i.any()))
 
     height = spread(height, used)
     dy, dx = np.gradient(ndimage.gaussian_filter(height, 0.7) * per_metre)

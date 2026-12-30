@@ -5,7 +5,8 @@
 Look, coverage and limits: docs/design/gear/armour.md, sections 2, 8, 9 and 10. Coat and mail are two skins of
 one shape: the hero in his rags, his hollows spanned as heavy cloth spans them, falling straight from the hips.
 Each is cut where the page says it ends, laid out again in even triangles, and takes the hero's own skin weights;
-below the hips it follows the thighs in front and hangs on the Skirt chains behind. The iron is rigid.
+below the hips it follows the thighs and, a little, the Skirt chains. The skirts are whole: split, each half went
+with its own leg and he seemed to wear shorts. The iron is rigid.
 Needs scipy, scikit-image and pyacvd beside bpy. Units are metres, Z up, the hero faces -Y.
 """
 import math
@@ -38,7 +39,9 @@ MAIL_SLEEVE, COAT_SLEEVE = 0.03, 0.04  # short of the elbow and of the wrist
 NECK_DEEP = 0.05  # how far down that opening reaches below the neck joint
 NECK_DIP = 0.05  # and how much further at the throat
 NECK = (0.105, 0.088)  # the opening's radius in the mail and in the coat
-SLIT = 0.20  # above the knee
+BLEND = (0.12, 0.20)  # to each side of the middle, in front and behind: how gently a skirt goes from leg to leg
+OVER = 0.030  # and behind, over the hem of the coat
+BULGE = 0.020  # more room low in front, where the tail of his shirt pushes in a stride
 UNDER = 0.035  # how far the coat runs up under the mail
 EMBER = (0.060, 0.048)  # the opening's radius in the mail and in the coat
 EDGE = {"mail": 0.024, "coat": 0.026}  # one triangle's side
@@ -153,8 +156,7 @@ class Cut:
         front = y < self.neck[1] - 0.03
         hole = np.hypot(x, z - self.ember[2]) - EMBER[0 if mail else 1]
         left = np.where(front, np.minimum(left, hole), left)
-        slit = np.abs(x) - 0.10 * np.clip(self.knee + SLIT + (0.05 if mail else 0) - z, 0, 1)
-        return np.minimum(left, np.where(z < self.knee + SLIT + 0.06, slit, 1.0))
+        return left
 
 
 def thickness(shape, at, mail):
@@ -191,10 +193,14 @@ def cloth(shape, cut, mail):
     for x in (-1, 1):  # room where he bends: the points of the elbows, under the arms, and the seat
         for bend, size, room in ((elbow, 0.07, 1), (pit, 0.06, 2.2), (shape.hips + [0.03, 0.14, -0.06], 0.10, 1)):
             gap += ROOM * room * np.exp(-(((grid - bend * [x, 1, 1]) / size) ** 2).sum(-1))
-    if mail:  # and over the top of the slits, where the coat below it is pulled both ways
-        for y in (-0.16, 0.16):
-            slit = [0, shape.middle[1] + y, shape.knee[2] + SLIT + 0.03]
-            gap += ROOM * 0.7 * np.exp(-(((grid - slit) / 0.07) ** 2).sum(-1))
+    front = [0, shape.middle[1] - 0.16, shape.hips[2] - 0.06]
+    gap += BULGE * np.exp(-(((grid - front) / 0.09) ** 2).sum(-1))
+    if not mail:  # where its skirt runs up under the mail it lies close, or its edge comes out over the mail
+        z = grid[..., 2] - shape.knee[2] - MAIL_HEM
+        gap -= 0.010 * smooth(-0.01, UNDER * 0.6, z) * (grid[..., 2] < shape.belt)
+    else:  # and behind, where one leg pulls it one way and one the other, the mail stands off a little more
+        hem = [0, shape.middle[1] + 0.16, shape.knee[2] + MAIL_HEM + 0.05]
+        gap += OVER * np.exp(-(((grid - hem) / 0.10) ** 2).sum(-1))
     at, faces, _, _ = marching_cubes(-shape.field - gap, 0.0, spacing=(VOXEL,) * 3)
     at += shape.corner
     skin = pyvista.PolyData.from_regular_faces(at, faces).smooth_taubin(30, 0.05)
@@ -240,9 +246,21 @@ def weights_of(shape, at, near, rounds=3):
     fall *= np.abs(at[:, 0]) < shape.hips[0] + 0.16
     skirt = np.array([skirt_weights(shape, p) for p in at])
     w = w * (1 - fall[:, None]) + skirt * fall[:, None]
-    order = np.argsort(-w, axis=1)
-    np.put_along_axis(w, order[:, 4:], 0.0, axis=1)
+    return strongest(w)
+
+
+def strongest(w):
+    np.put_along_axis(w, np.argsort(-w, axis=1)[:, 4:], 0.0, axis=1)
     return w / w.sum(1, keepdims=True)
+
+
+def together(shape, at, w, tree, over):
+    """Under the mail the coat's skirt moves exactly as the mail over it does, or its upper edge comes through."""
+    far, near = tree.query(at, k=3)
+    share = 1 / (far + 1e-4)
+    same = (over[near] * (share / share.sum(1, keepdims=True))[..., None]).sum(1)
+    under = ((1 - smooth(0.02, 0.05, far[:, 0])) * (at[:, 2] < shape.belt))[:, None]
+    return strongest(w * (1 - under) + same * under)
 
 
 def skirt_weights(shape, p):
@@ -251,7 +269,8 @@ def skirt_weights(shape, p):
     front = 0.5 + 0.5 * math.cos(turn)
     deep = smooth(0.0, 0.14, shape.hips[2] + DEEP - p[2])
     legs = deep * (0.85 + 0.10 * smooth(0.05, 0.5, front))
-    left = smooth(-0.06, 0.06, p[0])
+    blend = BLEND[0] * front + BLEND[1] * (1 - front)
+    left = smooth(-blend, blend, p[0])
     w[names.index("LeftUpperLeg")] = legs * left
     w[names.index("RightUpperLeg")] = legs * (1 - left)
     top, low = (shape.hero.joint("SkirtFront%d" % n)[2] for n in (1, 2))
@@ -488,6 +507,7 @@ if __name__ == "__main__":
         faces = [[v - first for v in f] for f in build.faces if first <= min(f) and max(f) < last]
         weights.append(weights_of(shape, np.array(build.at[first:last]), neighbours(last - first, faces)))
     mail_tree, mail_w = cKDTree(np.array(build.at[spans[1][0]:spans[1][1]])), weights[1]
+    weights[0] = together(shape, np.array(build.at[spans[0][0]:spans[0][1]]), weights[0], mail_tree, mail_w)
     ring = cord(shape, build)
     weights.append(mail_w[mail_tree.query(np.array([build.at[i] for i in ring]))[1]])
     for side in ("Left", "Right"):

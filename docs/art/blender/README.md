@@ -214,7 +214,13 @@ two minutes and 9 GB at full size, so build one hero at a time. `EMBER_TEX=1024`
 - **Fit.** The same rolling ball, but as a surface cut from the grid and laid out again in even triangles. Round the
   neck both layers lie thin, so that any head piece fits over them.
 - **Skirt.** Under the hips the weights are shared between the thighs (mostly) and the hero's `Skirt` chains. With less
-  than about 0.85 on the thighs, the breeches come through in every long stride. It is split in front and behind.
+  than about 0.85 on the thighs, the breeches come through in every long stride. It has no
+  slits: with them each half followed its own leg, and he looked as if he wore shorts. `BLEND` says how gently it goes
+  over from one leg to the other. The coat moves with the mail where it runs up under it, and the mail stands off a
+  little more there, or the coat's edge comes through behind at a full run. Judge that in the real game: poses without
+  the swing of the cloth don't show it.
+- **Tone.** The coat has to be over twice as light as the mail (0.12 linear), or the band under the mail that tells Plate
+  apart is gone at game size. `mail_paint.py` prints the mean lightness of every material as it paints.
 - **Shoulder iron** moves with `ShoulderHalf` alone, so it never bends.
 - **What it covers.** `gear/covers.py HERO.glb PIECE.glb` paints the skin and rags that are always hidden into
   `PIECE_covers.png`, and `painterly.gdshader` presses those 2 cm inwards while the piece is worn. That is how rags stay

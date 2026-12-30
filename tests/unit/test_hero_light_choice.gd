@@ -2,6 +2,8 @@ extends "res://tests/test_case.gd"
 ## When the hero's own light shines: on the side, lit or dark, that stands out more (issue #214).
 
 const PLAYER := preload("res://scenes/player/player.tscn")
+const COIF := preload("res://assets/models/gear/riveted_coif_soldier.glb")
+const HAUBERK := preload("res://assets/models/gear/riveted_hauberk_soldier.glb")
 
 
 ## What HeroLight hears when everything round him and all of him is this light.
@@ -97,6 +99,37 @@ func test_on_even_ground_it_makes_up_its_mind() -> void:
 				var case := "ground %d, body %d, lift %s" % [ground, unlit, lift]
 				assert_true(switches <= 1, case)
 				light.free()
+
+
+## Dark mail takes up less of the light than the rags do. Judged by the number for the rags, he
+## went on and off for ever on ground of 29 and 30.
+func test_in_dark_mail_it_makes_up_its_mind_too() -> void:
+	for lift: float in [0.0156, 0.017, 0.024]:
+		for ground in range(26, 34):
+			for tenths in range(220, 248, 3):
+				var light := HeroLight.new()
+				light.lift_per_strength = HeroLight.LIFT_IN_MAIL
+				var switches := 0
+				for i in 60:
+					var was := light._wanted > 0.0
+					_run(light, 1, ground, tenths / 10.0, lift)
+					switches += int(i > 0 and was != (light._wanted > 0.0))
+				var case := "ground %d, body %.1f, lift %s" % [ground, tenths / 10.0, lift]
+				assert_true(switches <= 1, case)
+				light.free()
+
+
+func test_body_armour_changes_what_it_reckons_with() -> void:
+	var player: Player = PLAYER.instantiate()
+	tree.root.add_child(player)
+	var model := player.model
+	model.gear.wear(WornGear.Slot.HEAD, COIF)
+	assert_almost_eq(model.light.lift_per_strength, HeroLight.LIFT_IN_RAGS, 0.0001, "a cap")
+	model.gear.wear(WornGear.Slot.CHEST, HAUBERK)
+	assert_almost_eq(model.light.lift_per_strength, HeroLight.LIFT_IN_MAIL, 0.0001, "mail")
+	model.gear.take_off(WornGear.Slot.CHEST)
+	assert_almost_eq(model.light.lift_per_strength, HeroLight.LIFT_IN_RAGS, 0.0001, "off")
+	player.free()
 
 
 ## Once a single odd look lit him on sand, and he stayed lit, as light as the sand.

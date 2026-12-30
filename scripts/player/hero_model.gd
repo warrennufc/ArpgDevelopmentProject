@@ -63,7 +63,7 @@ func _ready() -> void:
 	skeleton.add_child(JointHelpers.new())
 	skeleton.add_child(ClothRig.new())
 	skeleton.add_child(gear)
-	gear.changed.connect(light.find_surfaces)
+	gear.changed.connect(_on_gear_changed)
 	animator.settings = SETTINGS
 	add_child(animator)
 	bridge.source = _clips
@@ -191,6 +191,12 @@ func _add_breath_sound() -> void:
 	breath.cycle = _breath.cycle
 	breath.mouth = voice
 	add_child(breath)
+
+
+func _on_gear_changed() -> void:
+	var in_mail := gear.is_wearing(WornGear.Slot.CHEST)
+	light.lift_per_strength = HeroLight.LIFT_IN_MAIL if in_mail else HeroLight.LIFT_IN_RAGS
+	light.find_surfaces()
 
 
 func _on_foot_planted(side: int, at: Vector3) -> void:

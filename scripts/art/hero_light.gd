@@ -40,13 +40,19 @@ const LIMB_SIDE := 0.033
 ## Looks averaged, so that one odd pose or one bright stone changes nothing.
 const LOOKS := 4
 
+## What one unit of strength adds to him, for [member lift_per_strength]: about the least
+## measured from zone to zone, 0.021 to 0.045 in the castaway rags and 0.016 to 0.024 in
+## dark mail.
+const LIFT_IN_RAGS := 0.022
+const LIFT_IN_MAIL := 0.0155
+
 ## Lightness he should have over the ground when lit ...
 @export var above_ground := 20.0
-## ... and the luminance (linear, 0 to 1) one unit of strength adds to him at the
-## least, on average over the points read. Measured with the castaway rags: 0.021 to
-## 0.037 from zone to zone. Set too high, he is lit, judged darker than he is, put out
-## and lit again, for ever. Set low, he only keeps the side he is on a little longer.
-@export var lift_per_strength := 0.022
+## ... and the luminance (linear, 0 to 1) one unit of strength adds to him, on average
+## over the points read; it depends on what he wears. Set too high, he is lit, judged
+## darker than he is, put out and lit again, for ever. Set too low, he keeps the side he
+## is on longer, and stays unlit on ground he hardly shows on.
+@export var lift_per_strength := LIFT_IN_RAGS
 ## The other side has to be better by this much before the light goes on or out.
 @export var switch_margin := 4.0
 ## Lit and this much lighter than the ground as drawn, he stays lit. How he would
