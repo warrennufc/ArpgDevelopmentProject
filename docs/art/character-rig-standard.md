@@ -119,7 +119,8 @@ Worn piece 500 to 3,000 triangles; dressed character about 30,000 including
 the visible (masked) body; weapon 300 to 2,000. Slot budgets in
 `blender/game_ready.py`: Head 2,600, Shoulders 2,400, Chest 7,000, Hands 1,600,
 Belt 900, Legs 2,200, Feet 1,600, Back 2,600; open edges are protected so hems
-stay clean. Textures 1024 per piece, 2048 for the body.
+stay clean. Textures 1024 per piece, 2048 for the body. Those are for the old class kits; a piece the hero
+can put on follows the gear catalogue (`docs/design/gear/armour.md` section 10: Head 3,500).
 
 ## Joint twist budget (for clips)
 

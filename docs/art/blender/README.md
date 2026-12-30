@@ -178,6 +178,33 @@ There is one skeleton per sex. The build stops if a bone's rest pose differs fro
 `heroes/skeleton_rest.json` (male) or `heroes/skeleton_rest_female.json`, or if that file is missing. Only
 when a base changes on purpose, build once with `EMBER_WRITE_REST=1` and commit the new file.
 
+## Worn gear, piece by piece
+
+`gear/` builds armour the hero can put on and take off, one script per piece. The first is the Riveted Coif
+(Plate, band 2), a mail hood under an iron cap:
+
+```
+python gear/build_coif.py ../../../assets/models/soldier/soldier.glb coif.glb      # 15 s; the shieldmaiden the same way
+python gear/pokes.py HERO.glb coif.glb /tmp/poses.bin                              # 2 s; poses from dump_poses.gd
+python unpack_textures.py ../../../assets/models/gear/*.glb                        # after replacing one in assets/
+```
+
+- **Fit.** The room round the hero is a 4 mm grid that knows how far each point is from him. Mail lies where a
+  5.5 cm ball rolling over him would stop it, so it spans the hollow of the throat and lies on the shoulders.
+  A cloth simulation was tried first: it crumpled on the shirt collar and took a minute.
+- **Weights** are his own, evened out; the last rows keep exactly those of the shirt under them, or the hem lifts
+  off the shoulder when an arm goes up. All iron, and the mail it presses flat, moves with `Head` alone.
+- **Pictures** (`mail_paint.py`) are drawn from the finished mesh, 1024 x 1024. The cap's plates are much darker
+  than its strips: at 60 pixels a metre nothing else tells the cap from the mail.
+- **Checks.** `pokes.py` counts skin and cloth that come through the piece in the game's poses, and how far its hem
+  lifts. The limits of `docs/design/gear/armour.md` are tested in `tests/unit/test_worn_gear.gd`.
+- **In the game** `WornGear` (`scripts/art/worn_gear.gd`, `HeroModel.gear`) moves the meshes onto the hero's
+  skeleton and hides his hair under a head piece. It refuses a piece made for the other hero.
+- A new piece can reuse `Hero`, `Draped`, `Build` and `weigh`. Judge it at the game camera first.
+
+PLACEHOLDER: no item gives the coif yet, so nobody sees it in play (#160). It is fitted over the rags; check it
+again over the first hauberk. Close up, the rings meet in a seam under the chin.
+
 ## Deformation check under mocap
 
 `deform_check.py` plays every clip in an all-clips glb (the Animation team's

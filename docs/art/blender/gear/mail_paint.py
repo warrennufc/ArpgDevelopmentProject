@@ -1,0 +1,188 @@
+"""Paint worn mail, iron and lining onto a piece whose UVs are laid out at one scale.
+
+paint(ob, kinds, name, brow) draws colour, roughness + metal and normal pictures from the finished mesh alone:
+rings and pits are drawn from numbers, dirt from where the surface is. Orange never appears (it belongs to the
+ember), and worn iron stays darker than a hero's skin.
+"""
+import os
+import tempfile
+
+import bpy
+import numpy as np
+from scipy import ndimage
+
+SIZE = 2048  # drawn at this size,
+SAVED = 1024  # and saved at this one, the rig standard's for one piece
+RING = 0.0098  # metres from ring to ring: a little over life size, so mail reads as mail from the game camera
+MAIL, GAP = (0.40, 0.395, 0.395), (0.035, 0.033, 0.036)
+IRON, RUST = (0.30, 0.305, 0.32), (0.17, 0.125, 0.10)
+LINING, GRIME = (0.13, 0.115, 0.10), (0.07, 0.06, 0.05)
+
+
+def noise(at, size, seed):
+    """Smooth noise from 0 to 1 over points in space, SIZE metres from lump to lump."""
+    rng = np.random.default_rng(seed)
+    out, total = np.zeros(len(at)), 0.0
+    for octave in range(4):
+        cells = ndimage.zoom(rng.random((24, 24, 24)), 1)
+        q = (at / size * 2**octave) % 24
+        out += ndimage.map_coordinates(cells, q.T, order=1, mode="grid-wrap") / 2**octave
+        total += 1 / 2**octave
+    return np.clip((out / total - 0.5) * 1.8 + 0.5, 0, 1)
+
+
+def rasterise(ob, mail):
+    """For every texel: is it used, which face, and where on the piece. Then texels to a metre of mail."""
+    me = ob.data
+    me.calc_loop_triangles()
+    uv = np.empty(len(me.loops) * 2)
+    me.uv_layers.active.data.foreach_get("uv", uv)
+    uv = uv.reshape(-1, 2) * SIZE - 0.5
+    face = np.full((SIZE, SIZE), -1)
+    where = np.zeros((SIZE, SIZE, 3))
+    normal = np.zeros((SIZE, SIZE, 3))
+    scale = []
+    stuff = me.attributes["stuff"].data
+    corner = np.array([v.co for v in me.vertices])
+    out = np.array([v.normal for v in me.vertices])
+    for t in me.loop_triangles:
+        a, b, c = uv[list(t.loops)]
+        area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+        if abs(area) < 1e-6:
+            continue
+        if stuff[t.polygon_index].value == mail:
+            scale.append((abs(area) / 2, t.area))
+        x0, y0 = np.floor(np.minimum(np.minimum(a, b), c)).astype(int).clip(0)
+        x1, y1 = np.ceil(np.maximum(np.maximum(a, b), c)).astype(int).clip(0, SIZE - 1)
+        x, y = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
+        v = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / area
+        w = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / area
+        inside = (v >= -0.02) & (w >= -0.02) & (v + w <= 1.02)
+        x, y, v, w = x[inside], y[inside], v[inside][:, None], w[inside][:, None]
+        p, q, r = corner[list(t.vertices)]
+        face[y, x] = t.polygon_index
+        where[y, x] = p * (1 - v - w) + q * v + r * w
+        p, q, r = out[list(t.vertices)]
+        normal[y, x] = p * (1 - v - w) + q * v + r * w
+    pixels, metres = np.array(scale).sum(0)
+    return face, where, normal, np.sqrt(pixels / metres)
+
+
+def rings(per_metre):
+    """Four-in-one mail over the whole picture: height, and a tone for each ring."""
+    pitch = RING * per_metre
+    y, x = np.mgrid[0:SIZE, 0:SIZE].astype(float)
+    height, tone = np.zeros((SIZE, SIZE)), np.zeros((SIZE, SIZE))
+    radius, wire = 0.55 * pitch, 0.105 * pitch
+    seeds = np.random.default_rng(3).random((997,))
+    for shift in (0, 1):
+        lean = 1 if shift else -1
+        # each row overlaps the next two, so look at the nearest rows on both sides
+        for dy in (-1, 0, 1):
+            row = np.floor(y / pitch) + dy
+            for dx in (-1, 0, 1):
+                col = np.floor(x / pitch) + dx
+                u = x - (col + 0.5 + 0.5 * shift) * pitch
+                v = y - (row + 0.5 + 0.5 * shift) * pitch
+                away = np.abs(np.hypot(u, v) - radius)
+                tube = np.sqrt(np.clip(1 - (away / wire) ** 2, 0, None))
+                # a ring lies under its neighbours on one side and over them on the other
+                h = np.where(tube > 0, 0.40 + 0.22 * tube + 0.38 * lean * v / radius, 0)
+                over = h > height
+                height[over] = h[over]
+                tone[over] = seeds[((row * 31 + col * 57 + shift * 13).astype(int) % 997)[over]]
+    return np.clip(height, 0, 1), tone
+
+
+def paint(ob, kinds, name, brow):
+    face, where, normal, per_metre = rasterise(ob, kinds.index("mail"))
+    used = face >= 0
+    stuff = np.empty(len(ob.data.polygons), int)
+    ob.data.attributes["stuff"].data.foreach_get("value", stuff)
+    is_ = {k: used & (stuff[face] == i) for i, k in enumerate(kinds)}
+    at = where[used]
+    lumps = {k: np.zeros((SIZE, SIZE)) for k in ("dent", "pit", "rust", "dirt")}
+    for (k, picture), size in zip(lumps.items(), (0.05, 0.007, 0.028, 0.06)):
+        picture[used] = noise(at, size, len(k) + int(size * 1e4))
+    ring, tone = rings(per_metre)
+    height = np.zeros((SIZE, SIZE))
+    colour = np.zeros((SIZE, SIZE, 3))
+    rough, metal = np.ones((SIZE, SIZE)), np.zeros((SIZE, SIZE))
+
+    mail = is_["mail"]
+    solid = np.clip(ring * 2.2, 0, 1)
+    shade = (0.62 + 0.5 * tone) * (0.55 + 0.6 * ring) * (0.75 + 0.45 * lumps["dirt"])
+    worn = np.clip(lumps["rust"] * 2.6 - 1.35, 0, 1)[..., None] * 0.55
+    steel = np.array(MAIL) * (1 - worn) + np.array(RUST) * 1.15 * worn
+    rim = np.clip(1.25 - 2.4 * np.abs(ndimage.gaussian_filter(ring, 1.5) - ring), 0.35, 1.1)
+    shade *= rim  # dark where one wire passes under another
+    colour[mail] = (np.array(GAP) * (1 - solid[..., None]) + steel * shade[..., None] * solid[..., None])[mail]
+    rough[mail], metal[mail] = (0.66 + 0.2 * lumps["dirt"])[mail], (solid * 0.8)[mail]
+    height[mail] = ring[mail] * 0.0021
+
+    plates = is_["iron"] | is_["strip"] | is_["stud"]
+    pits = np.clip(lumps["pit"] * 3.0 - 1.95, 0, 1)
+    rust = np.clip(lumps["rust"] * 2.4 - 1.25 + pits * 0.3, 0, 1)[..., None] * 0.75
+    base = np.array(IRON) * (0.72 + 0.5 * lumps["dent"])[..., None]
+    base = base * np.where(is_["iron"], 0.5, np.where(is_["strip"], 1.08, 1.4))[..., None]
+    plate = (base * (1 - rust) + np.array(RUST) * (0.7 + 0.5 * lumps["dirt"][..., None]) * rust) * (1 - 0.5 * pits)[..., None]
+    colour[plates] = plate[plates]
+    rough[plates] = (0.76 + 0.3 * (lumps["dent"] - 0.4) + 0.16 * rust[..., 0]).clip(0.7, 1)[plates]
+    metal[plates] = (0.95 - 0.7 * rust[..., 0])[plates]
+    height[plates] = (lumps["dent"] * 0.0022 - pits * 0.0005)[plates]
+
+    edge = ndimage.distance_transform_edt(is_["strip"]) / per_metre  # where strips rub they are bright
+    rub = np.clip(1 - edge / 0.003, 0, 1) * is_["strip"] * (0.4 + 0.6 * lumps["pit"])
+    colour += rub[..., None] * 0.13
+
+    lining = is_["lining"]
+    colour[lining] = (np.array(LINING) * (0.7 + 0.6 * lumps["dirt"])[..., None])[lining]
+
+    # soot and salt settle low on the iron and in whatever faces down
+    low = np.clip((brow + 0.09 - where[..., 2]) / 0.05, 0, 1) * plates * 0.35 + np.clip(-normal[..., 2], 0, 1) * 0.4
+    low = np.clip(low * (0.4 + lumps["dirt"]), 0, 0.6)[..., None]
+    colour = colour * (1 - low) + np.array(GRIME) * low
+
+    height = spread(height, used)
+    dy, dx = np.gradient(ndimage.gaussian_filter(height, 0.7) * per_metre)
+    bumps = np.dstack([-dx, -dy, np.ones_like(dx)])
+    bumps /= np.linalg.norm(bumps, axis=2, keepdims=True)
+    colour = spread(colour, used)
+    rough, metal = spread(rough, used), spread(metal, used)
+    save(ob, name, colour, np.dstack([np.ones_like(rough), rough, metal]), bumps * 0.5 + 0.5)
+
+
+def spread(picture, used):
+    """Carry the edge of each island outward, so blurred copies never pick up the empty ground."""
+    nearest = ndimage.distance_transform_edt(~used, return_distances=False, return_indices=True)
+    return picture[tuple(nearest)]
+
+
+def save(ob, name, colour, rough_metal, bumps):
+    mat = bpy.data.materials.new("Gear_" + name)
+    mat.use_nodes = True
+    mat.use_backface_culling = True
+    tree = mat.node_tree
+    shader = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
+    nodes = {}
+    for kind, picture in (("basecolor", colour), ("mr", rough_metal), ("normal", bumps)):
+        step = SIZE // SAVED
+        picture = picture.reshape(SAVED, step, SAVED, step, 3).mean(axis=(1, 3))
+        image = bpy.data.images.new(kind, SAVED, SAVED, alpha=False)
+        image.colorspace_settings.name = "sRGB" if kind == "basecolor" else "Non-Color"
+        full = np.dstack([np.clip(picture, 0, 1), np.ones((SAVED, SAVED))]).astype(np.float32)
+        image.pixels.foreach_set(full.ravel())
+        image.filepath_raw = os.path.join(tempfile.gettempdir(), image.name + ".png")
+        image.file_format = "PNG"
+        image.save()
+        nodes[kind] = tree.nodes.new("ShaderNodeTexImage")
+        nodes[kind].image = image
+    tree.links.new(nodes["basecolor"].outputs[0], shader.inputs["Base Color"])
+    split = tree.nodes.new("ShaderNodeSeparateColor")
+    tree.links.new(nodes["mr"].outputs[0], split.inputs[0])
+    tree.links.new(split.outputs[1], shader.inputs["Roughness"])
+    tree.links.new(split.outputs[2], shader.inputs["Metallic"])
+    turn = tree.nodes.new("ShaderNodeNormalMap")
+    tree.links.new(nodes["normal"].outputs[0], turn.inputs["Color"])
+    tree.links.new(turn.outputs[0], shader.inputs["Normal"])
+    ob.data.materials.append(mat)
