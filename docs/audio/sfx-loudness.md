@@ -74,6 +74,7 @@ by `tests/unit/test_combat_sfx.gd`.
 | `mob_*_hurt` (crab / uisce) | -18 / -20 | Combat |
 | `mob_oarsman_blow` / `_death` / `_tell` | -14.5 / -16 / -16.5 | Combat |
 | `mob_oarsman_spot`, `_hurt` / `_miss` | -19 / -21 | Combat |
+| `mob_oarsman_fall` / `_crumble` | -18 / -25 | Combat |
 | `mob_uisce_step_*` (hard / soft), `mob_uisce_gear` | -20 / -21, -28 | World |
 | `mob_crab_step_*` (hard / soft), `mob_crab_gear` | -25 / -26, -31 | World |
 
