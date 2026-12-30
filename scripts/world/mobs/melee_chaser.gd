@@ -38,6 +38,8 @@ const DEATH := &"physical"
 @export var corpse_time: float = 0.0
 ## Group searched for the target when target is not set.
 @export var target_group: StringName = &"player"
+## Its row under "materials" in the feedback table: what sprays when it is hit.
+@export var made_of: StringName = &"sluagh"
 ## Metres from its middle to its edge, for attacks aimed at it.
 @export var hit_radius: float = 0.4
 
@@ -184,7 +186,7 @@ func _physics_process(delta: float) -> void:
 	figure.pose(delta, brain.windup_share())
 
 
-## Takes damage from an attacker at from_position. It always flashes and rocks;
+## Takes damage from an attacker at from_position. It always rocks;
 ## outside a wind-up it also stops what it does. The attacker pushes it with
 ## [method push_away]. A weight makes no difference to something this small.
 func take_hit(amount: float, from_position: Vector3, _heavy := false) -> void:
@@ -193,10 +195,8 @@ func take_hit(amount: float, from_position: Vector3, _heavy := false) -> void:
 	health.take_damage(amount)
 	hit_taken.emit(amount, from_position)
 	if not health.is_alive():
-		# No flash: the death is the answer (spec 0008, rule 5).
 		_thrown_way = knockback_offset(from_position, global_position, 1.0)
 		return
-	BodyFlash.on(self)
 	figure.rock_away(from_position)
 	brain.flinch()
 

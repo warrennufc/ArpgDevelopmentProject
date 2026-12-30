@@ -4,8 +4,8 @@ extends StaticBody3D
 ## damage that would kill it leaves it at 1 life, and after a few quiet
 ## seconds it snaps back to full and clears its damage meter.
 ##
-## Anything that deals damage calls [method take_hit]. Hit feedback (flash,
-## flinch, sound) listens to [signal hit_taken].
+## Anything that deals damage calls [method take_hit]. What the hit looks
+## like is [HitFeedback]'s job.
 
 ## Emitted for every hit, after damage is applied.
 signal hit_taken(amount: float, from_position: Vector3)
@@ -16,6 +16,8 @@ signal hit_taken(amount: float, from_position: Vector3)
 @export var dps_window: float = 5.0
 ## Metres from its middle to its edge, for attacks aimed at it.
 @export var hit_radius: float = 0.35
+## Its row under "materials" in the feedback table: what sprays when it is hit.
+@export var made_of: StringName = &"dummy"
 
 var meter := DamageMeter.new()
 var _clock: float = 0.0
@@ -43,7 +45,6 @@ func take_hit(amount: float, from_position := Vector3.ZERO, _heavy := false) -> 
 	meter.record(amount, _clock)
 	health.take_damage(minf(amount, health.life - 1.0))
 	hit_taken.emit(amount, from_position)
-	BodyFlash.on(self)
 
 
 ## Sustained damage per second over the last dps_window seconds.

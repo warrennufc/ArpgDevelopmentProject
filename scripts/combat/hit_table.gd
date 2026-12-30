@@ -12,6 +12,30 @@ static func death(type: StringName, overkill := false) -> Dictionary:
 	return _read()["deaths"][String(type)]["overkill" if overkill else "normal"]
 
 
+## What a hit of this weight looks like. Takes [enum AttackData.Weight] or a name.
+static func weight(of: Variant) -> Dictionary:
+	return _read()["weights"][String(HitAudio.weight_name(of))]
+
+
+## What a critical hit adds.
+static func crit() -> Dictionary:
+	return _read()["crit"]
+
+
+## How an enemy of this material sprays.
+static func material(of: StringName) -> Dictionary:
+	return _read()["materials"][String(of)]
+
+
+static func color(of: String) -> Color:
+	return Color(_read()["colors"][of] as String)
+
+
+## The numbers of a whole block, such as "spray" or "number".
+static func block(key: StringName) -> Dictionary:
+	return _read()[String(key)]
+
+
 static func limit(key: StringName) -> float:
 	return _read()["limits"][String(key)]
 

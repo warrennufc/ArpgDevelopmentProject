@@ -21,6 +21,7 @@ rest_time = 0.6
 attack_damage = 13.5
 heavy_attack = false
 hit_radius = 0.55
+made_of = &"folklore"
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
