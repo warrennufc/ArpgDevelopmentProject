@@ -399,8 +399,8 @@ func bridge(holder: Node, t: Dictionary) -> void:
 		var turn := Basis(Vector3.UP, rng.randf_range(-0.02, 0.02))
 		turn = turn * Basis(Vector3.BACK, rng.randf_range(-0.01, 0.01))
 		var at := Transform3D(turn, Vector3(rng.randf_range(-0.07, 0.07), y_at.call(z) - 0.04, z))
-		# Silvered by weather and scuffed pale, so the hero shows on it (#214).
-		var tone := SILVER_OAK.lerp(GREY_OAK, rng.randf() * 0.7)
+		# Wet, dark oak: the hero's own light makes him a pale figure on it (#214).
+		var tone := dim(SILVER_OAK.lerp(GREY_OAK, rng.randf() * 0.7), 0.3)
 		box(
 			at,
 			Vector3.ZERO,

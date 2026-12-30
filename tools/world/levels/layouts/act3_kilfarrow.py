@@ -193,7 +193,8 @@ PROPS = [
     ("casks", 5.6, 42.6, 0, 0, ONE),
     ("sacks", -2.6, 45.2, 0, 0, [[0, 0, 0.5]]),
     ("cold_brazier", 5.4, 40.2, 0, 0, [[0, 0, 0.6]]),
-    ("lantern_post", -5.2, 42.2, 0, 0, POST),
+    # Well off the almoner's place: its light and its image in the wet hid the hero there.
+    ("lantern_post", -7.2, 43.0, 0, 0, POST),
     # On the straw, out of the gap between the people at the fire (it closed a pocket).
     ("hound", 12.2, 29.2, 60, 0, [[0, 0, 0.5]]),
     # Fills a scrap of floor the fire and the stalls had closed in: no path led there.
@@ -263,11 +264,18 @@ GUTTER = [[3.3, 25.4], [2.3, 20.4], [2.95, 15.4], [2.3, 10.4], [3.0, 6.0], [4.95
 # each metre the light hangs above the street.
 PUDDLES = [
     [2.6, 43.2, 2.3],  # the alms gate's violet
-    [-2.9, 40.4, 1.6], [-3.9, 37.0, 2.1],  # the two posts by the almoner
+    [-3.9, 37.0, 2.1],  # the post by the almoner
+    [-7.4, 35.4, 1.6],  # the lantern on the alms stall
     [-3.2, 19.4, 1.9], [7.4, 21.3, 1.7],  # the street's middle posts
     [-12.4, 26.2, 1.6],  # the long thatch's door and post
     [10.0, 35.0, 1.5],  # the mercer's lantern
     [15.2, 30.7, 1.5],  # the refugees' fire
+]
+
+# Where none stands though the street would hold it: [x, y, reach], over the ground the
+# camera sees behind a hero who stops there.
+DRY = [
+    [-3.4, 41.9, 3.4],  # before the almoner: the lamplit gable in the water hid the hero
 ]
 
 DITCH = [at(x, -9.0 + 0.5 * ((x // 9) % 3 - 1)) + [3.5] for x in range(-60, 61, 3)]
@@ -347,6 +355,7 @@ z = {
         "props": [[k] + at(x, y) + [yaw, size] for k, x, y, yaw, size, _ in PROPS],
         "gutter": [at(*q) for q in GUTTER],
         "puddles": [at(q[0], q[1]) + q[2:] for q in PUDDLES],
+        "dry": [at(q[0], q[1]) + q[2:] for q in DRY],
         "worn": [[at(q[0], q[1]) + q[2:] for q in chain] for chain in WORN],
         "briar": [at(x, y) + [dx, dy, reach, blooms] for x, y, dx, dy, reach, blooms in BRIAR],
     },
