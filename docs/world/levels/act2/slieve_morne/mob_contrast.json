@@ -31,7 +31,7 @@
       "step": 26.0
     },
     "p05_road_kerns": {
-      "colour": 29.7,
+      "colour": 29.6,
       "ground": 43.3,
       "mobs": 18.2,
       "shown": 0.98,
@@ -41,7 +41,7 @@
       "colour": 43.3,
       "ground": 55.5,
       "mobs": 18.8,
-      "shown": 0.99,
+      "shown": 0.98,
       "step": 36.7
     },
     "p07_green_east": {

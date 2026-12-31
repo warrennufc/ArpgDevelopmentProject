@@ -59,11 +59,36 @@ CAGE_RACKS = [
 ]
 
 
-# Heaps of dead cages thrown down in the store: [x, y, cages, radius].
+# The dead lanterns lying in the store, no two heaps alike: "wide" and "deep" are its
+# half lengths, "yaw" turns it. "bank" leans on the wall behind it (`lean`), "ranks"
+# stand in rows (PROPOSED for Story: somebody down here is counting the lights). The
+# trodden one and the rows beside it lie across the store: the way round their south
+# end is 4 m longer, so the short way always runs north of them (WALKED).
 CAGE_HEAPS = [
-    [66.5, 300.5, 38, 1.4], [75.5, 310.5, 28, 1.2], [81, 295.5, 48, 1.6],
-    [82.5, 306, 38, 1.4], [92, 297, 42, 1.5],
+    {"kind": "heap", "at": [66.5, 300.5], "count": 44, "wide": 1.55, "deep": 1.15,
+     "tall": 1.15, "lean": 0.3, "yaw": 70, "strays": 5},
+    {"kind": "bank", "at": [76.1, 310.7], "count": 42, "wide": 1.5, "deep": 1.15,
+     "tall": 0.95, "lean": 1.0, "yaw": 194, "strays": 6},
+    {"kind": "trodden", "at": [82, 294.4], "count": 40, "wide": 2.3, "deep": 1.3,
+     "tall": 0.12, "crushed": 0.85, "yaw": 324, "strays": 7},
+    {"kind": "rack", "at": [92.3, 296.8], "count": 26, "wide": 1.6, "deep": 1.05,
+     "tall": 0.4, "yaw": 38, "strays": 3},
+    {"kind": "ranks", "at": [85.6, 291.7], "rows": 5, "each": 4, "wide": 1.5, "deep": 1.5,
+     "yaw": 324},
 ]
+
+
+def heap_circles():
+    """The ground each heap covers, as circles along its length."""
+    out = []
+    for h in CAGE_HEAPS:
+        x, y = h["at"]
+        a = math.radians(h["yaw"])
+        run = h["wide"] - h["deep"]
+        for s in [-1, 0, 1] if run > 0 else [0]:
+            out.append([round(x + math.cos(a) * run * s, 2),
+                        round(y + math.sin(a) * run * s, 2), h["deep"]])
+    return out
 
 
 # What fills the cave floors (dress: tools/world/levels/barrow_look.gd).
@@ -118,7 +143,7 @@ WALKED = [
     [96.3, 182], [114.3, 183.1], [138.3, 183.5], [145.3, 184.5], [147.5, 186.8], [150, 190.3],
     [150.5, 192.5], [150.5, 199.8], [148.3, 210.5], [145.5, 220.5], [137.8, 229.5], [136.3, 231],
     [122.8, 235], [104, 235], [89.3, 237], [87.5, 237.5], [84.5, 240.3], [71.2, 266.8],
-    [68, 274.3], [68, 276.3], [72.8, 288.5], [79.3, 297.5], [96, 305.3], [121.8, 316],
+    [68, 274.3], [68, 276.3], [72.8, 288.5], [80.4, 296.9], [96, 305.3], [121.8, 316],
     [139.5, 327.8], [139, 332.3], [121.5, 371],
 ]
 
@@ -403,7 +428,7 @@ z = {
         [[x, y, r] for x, y, r, _ in PILLARS + DRIPSTONE]
         + ROOF_FALL
         + rack_circles()
-        + [[x, y, r] for x, y, _, r in CAGE_HEAPS]
+        + heap_circles()
         + [[x, y, 0.35] for x, y, _ in STANDING_TREES]
         + [[x, y, SOLID[k]] for k, x, y, _ in LITTER if k in SOLID]
         + [[162, 210.4, 0.6]]  # the waypoint stone

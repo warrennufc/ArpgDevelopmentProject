@@ -4,9 +4,9 @@ shader_type spatial;
 // road, lying snow with a crisp melted edge, and jointed granite on the steep
 // faces. Everything is worked out per pixel from the world position.
 //
-// The rock's blocks are cut along the game camera's own axes, and run deep into the
-// screen. The camera never turns, so a block looks as wide as it is tall on every
-// face; cut along the world's axes, a face seen edge-on squeezed them into strokes.
+// The rock is cut in the plane of the screen, and its pieces run deep into the screen.
+// The camera never turns, so no face squeezes them into strokes, as cutting along the
+// world's axes did. Each mass of rock turns its own joints within that plane.
 //
 // The mesh carries: COLOR.rgb the ground's own colour without snow, COLOR.a how
 // wet it is, UV2.x how much snow lies there (0 to 1), UV2.y how trodden it is.
@@ -171,37 +171,70 @@ void fragment() {
 	float joint = 0.0;
 	float ledge = 0.0;
 	if (face > 0.01) {
-		// Granite broken along its joints into big blocks, each split into smaller ones.
-		// Every block has its own lean, so the light picks them out; only the odd joint
-		// has opened into a dark crack.
+		// A cliff parts first into a few great masses, each with its own joints: some
+		// stay whole slabs, some break into big blocks, and some of those are shattered
+		// to pieces of their own size. A piece never crosses the edge of the one it broke
+		// from, and every mass has its own tilt, so no course of blocks runs on past it.
 		vec3 warp = vec3(noise3(v_world * 0.5), noise3(v_world * 0.5 + 7.0), noise3(v_world * 0.5 + 15.0)) - 0.5;
-		vec3 q = vec3(dot(v_world, CAM_RIGHT), dot(v_world, CAM_UP), dot(v_world, CAM_BACK)) + warp * 0.65;
-		q.y += q.x * 0.16;
-		vec3 in_large;
-		vec3 in_small;
-		vec4 large = blocks(q * vec3(0.36, 0.52, 0.16), in_large);
-		vec4 small = blocks(q * vec3(1.0, 1.5, 0.4) + large.xyz * 3.3, in_small);
-		vec3 lean = hash33(large.xyz + 3.0) - 0.5;
-		vec3 chip = hash33(small.xyz + 11.0) - 0.5;
+		vec3 q = vec3(dot(v_world, CAM_RIGHT), dot(v_world, CAM_UP), dot(v_world, CAM_BACK));
+		float slow = noise3(v_world * 0.17 + 21.0) - 0.5;
+		vec3 in_mass;
+		vec4 mass = blocks((q + warp * 0.3 + slow * vec3(3.0, -2.0, 0.0)) * vec3(0.17, 0.15, 0.07), in_mass);
+		vec3 kind = hash33(mass.xyz + 29.0);
+		float turn = (kind.x - 0.5) * 1.5;
+		mat2 spin = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn)));
+		q.xy = spin * q.xy + mass.xy * 7.3;
+		q += warp * 0.3;
 		float skin = noise3(v_world * 4.0) * 0.6 + noise3(v_world * 9.0) * 0.4;
-		float open = smoothstep(0.45, 0.75, noise3(v_world * 0.45 + 60.0));
-		joint = (1.0 - smoothstep(0.0, 0.03 + 0.05 * open, large.w)) * (0.3 + 0.6 * open);
-		joint = max(joint, (1.0 - smoothstep(0.0, 0.07, small.w)) * (0.08 + 0.3 * open));
+		float open = smoothstep(0.4, 0.75, noise3(v_world * 0.45 + 60.0));
+		// Where the rock has stayed whole its blocks are only faint facets, with no joints.
+		float broken = mix(0.15, 1.0, step(0.36, kind.y));
+		vec3 in_large;
+		vec3 in_small = vec3(0.0);
+		vec4 large = blocks(q * mix(vec3(0.24, 0.42, 0.16), vec3(0.5, 0.27, 0.16), kind.z), in_large);
+		vec4 small = vec4(large.xyz, 1.0);
+		// Here and there a block has gone to pieces, most often in broken rock.
+		vec3 fate = hash33(large.xyz + 41.0);
+		float shattered = step(mix(0.86, 0.6, step(0.5, broken)), fate.y);
+		if (shattered > 0.5) {
+			float size = mix(0.7, 1.7, fate.x);
+			small = blocks(q * vec3(0.95, 1.35, 0.4) * size + large.xyz * 3.3, in_small);
+		}
+		// Back from the mass's own tilt to the screen's right and up.
+		in_large.xy = in_large.xy * spin;
+		in_small.xy = in_small.xy * spin;
+		vec3 lean = (kind.zxy - 0.5) * 0.9 + (hash33(large.xyz + 3.0) - 0.5) * mix(0.35, 0.75, broken);
+		vec3 chip = (hash33(small.xyz + 11.0) - 0.5) * shattered;
+		// The joints between masses gape and hold the dark; the rest are mostly tight. A
+		// gape closes again along its length, and no joint is drawn wider than a hand:
+		// where a face runs nearly along one it would smear into a black band.
+		float along = open * smoothstep(-0.1, 0.14, warp.y);
+		float hand = 0.1 / max(length(dFdx(v_world)), 0.0001);
+		float gape_wide = min(0.006 + 0.022 * along * along, fwidth(mass.w) * hand);
+		float gape = (1.0 - smoothstep(0.0, max(gape_wide, 0.0001), mass.w)) * (0.2 + 0.8 * along);
+		float wide = max(min(0.02 + 0.05 * open, fwidth(large.w) * hand * 1.5), 0.0001);
+		joint = (1.0 - smoothstep(0.0, wide, large.w)) * (0.03 + 0.7 * open) * broken;
+		joint = max(joint, (1.0 - smoothstep(0.0, 0.07, small.w)) * (0.04 + 0.5 * open) * shattered);
+		joint = max(joint, gape);
 		// A block is palest along its top edge and darkest under its foot.
-		float top = clamp(0.5 + in_large.y * 0.75 + in_small.y * 0.35, 0.0, 1.0);
-		float tone = 0.5 + 0.4 * lean.x + 0.3 * chip.x + 0.5 * (skin - 0.5) + 0.5 * (top - 0.5);
+		float top = clamp(0.5 + in_mass.y * 0.45 + in_large.y * mix(0.3, 0.6, broken) + in_small.y * 0.35, 0.0, 1.0);
+		float tone = 0.58 + 0.6 * lean.x + 0.35 * chip.x + 0.8 * (skin - 0.5) + 0.6 * (top - 0.5);
 		vec3 rock = mix(rock_dark, rock_light, clamp(tone, 0.0, 1.0));
+		// Water has run down the faces and left them streaked, least where they are broken small.
+		float seep = noise3(vec3(dot(v_world, CAM_RIGHT) * 3.4 + warp.x * 2.0, dot(v_world, CAM_UP) * 0.3, 4.0));
+		rock *= 1.0 - 0.34 * smoothstep(0.55, 0.85, seep + (skin - 0.5) * 0.5) * (1.0 - 0.6 * shattered);
 		rock = mix(rock, lichen * (0.6 + 0.6 * skin), smoothstep(0.58, 0.72, noise3(v_world * 1.4 + 9.0)) * 0.4);
 		rock = mix(rock, rock_dark * 0.5, joint * 0.6);
 		col = mix(col, rock, face);
 		// Worn edges: near a joint the face turns away from the block's middle.
 		vec3 out_of = CAM_RIGHT * in_large.x + CAM_UP * in_large.y;
 		vec3 off = CAM_RIGHT * in_small.x + CAM_UP * in_small.y;
-		bump = out_of * (1.0 - smoothstep(0.0, 0.2, large.w)) * 1.05;
-		bump += off * (1.0 - smoothstep(0.0, 0.18, small.w)) * 0.5;
-		bump += lean * 0.8 + chip * 0.5 + (skin - 0.5) * 0.3;
+		bump = (CAM_RIGHT * in_mass.x + CAM_UP * in_mass.y) * (1.0 - smoothstep(0.0, 0.05, mass.w)) * 0.8;
+		bump += out_of * (1.0 - smoothstep(0.0, 0.1, large.w)) * (0.35 + 0.65 * open) * broken;
+		bump += off * (1.0 - smoothstep(0.0, 0.18, small.w)) * 0.5 * shattered;
+		bump += lean * 1.15 + chip * 0.7 + (skin - 0.5) * 0.45;
 		// Snow lies along the tops of the blocks that lean back.
-		ledge = smoothstep(0.52, 0.85, top + (skin - 0.5) * 0.3 - lean.y * 0.35 - chip.y * 0.15);
+		ledge = smoothstep(0.5, 0.8, max(top, 0.42 + in_mass.y) + (skin - 0.5) * 0.35 - lean.y * 0.4 - chip.y * 0.3);
 		wet *= 1.0 - face;
 		pool *= 1.0 - face;
 	}
