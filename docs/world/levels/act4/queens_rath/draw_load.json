@@ -1,108 +1,108 @@
 {
-  "built_sha256": "9d91af4bc314a8e03db2182f29a6bcd6f05965e81c2d0d20918a92c591472e42",
-  "layout_sha256": "ba6025e31df39573d82fe9660afad90c08f198264760eb8099468719c87f0b1d",
+  "built_sha256": "238dc01c6f43125f30567bd13b2fc12ff66485f0ca40f69df66cb419b63cb97d",
+  "layout_sha256": "3570c381cd3446e7187367bcabf4573687c2afe25e9662482ee13b16ce53b63b",
   "shots": {
     "causeway": {
-      "camera": 67884,
+      "camera": 79092,
       "draw_calls": 163,
-      "shadows": 240467,
-      "triangles": 308351
+      "shadows": 259736,
+      "triangles": 338828
     },
     "coach_yard": {
-      "camera": 75235,
-      "draw_calls": 254,
-      "shadows": 384201,
-      "triangles": 459436
+      "camera": 77540,
+      "draw_calls": 248,
+      "shadows": 416706,
+      "triangles": 494246
     },
     "dawn_terrace": {
-      "camera": 110065,
-      "draw_calls": 164,
-      "shadows": 286978,
-      "triangles": 397043
+      "camera": 121405,
+      "draw_calls": 180,
+      "shadows": 313713,
+      "triangles": 435118
     },
     "ember_heart": {
-      "camera": 96743,
-      "draw_calls": 202,
-      "shadows": 322820,
-      "triangles": 419563
+      "camera": 103964,
+      "draw_calls": 209,
+      "shadows": 338634,
+      "triangles": 442598
     },
     "first_beacon": {
-      "camera": 79146,
-      "draw_calls": 302,
-      "shadows": 575555,
-      "triangles": 654701
+      "camera": 91777,
+      "draw_calls": 349,
+      "shadows": 657603,
+      "triangles": 749380
     },
     "gate_court": {
-      "camera": 72224,
-      "draw_calls": 231,
-      "shadows": 389215,
-      "triangles": 461439
+      "camera": 86330,
+      "draw_calls": 240,
+      "shadows": 408888,
+      "triangles": 495218
     },
     "glass_garden": {
-      "camera": 158672,
-      "draw_calls": 240,
-      "shadows": 362912,
-      "triangles": 521584
+      "camera": 169686,
+      "draw_calls": 257,
+      "shadows": 390292,
+      "triangles": 559978
     },
     "guard_court": {
-      "camera": 75532,
-      "draw_calls": 209,
-      "shadows": 337538,
-      "triangles": 413070
+      "camera": 69162,
+      "draw_calls": 208,
+      "shadows": 340764,
+      "triangles": 409926
     },
     "household_lane": {
-      "camera": 62618,
-      "draw_calls": 281,
-      "shadows": 494695,
-      "triangles": 557313
+      "camera": 66922,
+      "draw_calls": 280,
+      "shadows": 529980,
+      "triangles": 596902
     },
     "kings_gate": {
-      "camera": 104002,
-      "draw_calls": 270,
-      "shadows": 488481,
-      "triangles": 592483
+      "camera": 112080,
+      "draw_calls": 302,
+      "shadows": 531153,
+      "triangles": 643233
     },
     "kings_seat": {
-      "camera": 95872,
-      "draw_calls": 183,
-      "shadows": 242841,
-      "triangles": 338713
+      "camera": 104447,
+      "draw_calls": 206,
+      "shadows": 286726,
+      "triangles": 391173
     },
     "kneeling_court": {
-      "camera": 155283,
-      "draw_calls": 293,
-      "shadows": 358894,
-      "triangles": 514177
+      "camera": 160644,
+      "draw_calls": 306,
+      "shadows": 375967,
+      "triangles": 536611
     },
     "lamplit_walk": {
-      "camera": 133872,
-      "draw_calls": 252,
-      "shadows": 369094,
-      "triangles": 502966
+      "camera": 129102,
+      "draw_calls": 249,
+      "shadows": 381134,
+      "triangles": 510236
     },
     "pentice": {
-      "camera": 144769,
-      "draw_calls": 261,
-      "shadows": 390038,
-      "triangles": 534807
+      "camera": 155249,
+      "draw_calls": 290,
+      "shadows": 414237,
+      "triangles": 569486
     },
     "throne_hall": {
-      "camera": 110467,
-      "draw_calls": 197,
-      "shadows": 328301,
-      "triangles": 438768
+      "camera": 117850,
+      "draw_calls": 214,
+      "shadows": 355839,
+      "triangles": 473689
     },
     "throne_stair": {
-      "camera": 113980,
-      "draw_calls": 184,
-      "shadows": 313476,
-      "triangles": 427456
+      "camera": 131632,
+      "draw_calls": 192,
+      "shadows": 331427,
+      "triangles": 463059
     },
     "vigil_lane": {
-      "camera": 99073,
-      "draw_calls": 301,
-      "shadows": 552471,
-      "triangles": 651544
+      "camera": 102344,
+      "draw_calls": 335,
+      "shadows": 622926,
+      "triangles": 725270
     }
   },
   "worst": "first_beacon",
