@@ -1,6 +1,6 @@
 # Technical direction
 
-Owner: Technical Director. This page is the engineering standard for the current priority, which is character animation and motion (M, 2026-12-19), held to the [quality bar](../quality-bar.md). Departments cite it in their PRs. Where it disagrees with M, M wins. Last updated 2026-12-27.
+Owner: Technical Director. This page is the engineering standard for the current priority, which is character animation and motion (M, 2026-12-19), held to the [quality bar](../quality-bar.md). Departments cite it in their PRs. Where it disagrees with M, M wins. Last updated 2026-12-30.
 
 **Current scope (M):** the stand, walk and run holds for every weapon are approved (2026-12-26) and on `main`. Skills are rebuilt one at a time on those holds. Every swing, shot, cast and dodge clip on `main` is PLACEHOLDER until its skill is rebuilt (#55, #195). Section 5's one-shot attacks are the target for that work, not a reason to ship the old attack clips, and the hand-IK rules apply to the holds first.
 
@@ -47,10 +47,29 @@ Any PR that adds something visible states its cost against this table (quality b
 | Sluagh test mob | 56 | 27.8k | none |
 
 **Budgets (PLACEHOLDER until profiled, #242):**
-- **Hero:** 60k triangles at LOD0, hair included. The castaway is at 107k, so Art owes a hair LOD or card reduction before alpha.
-- **Common mob:** 10k triangles at LOD0, with 2 more LODs at about 50% and 25%. One 2048² texture set per family, shared across the family. A screen full of mobs (about 40) then costs roughly 0.4M skinned triangles.
-- **Elite or boss:** 40k triangles at LOD0.
+- **Hero:** 25k triangles drawn at the game camera at 1080p. The model itself may be finer: M wants his detail kept (2026-12-20). Godot's automatic levels of detail already draw the 105k soldier as 15.8k there (measured 2026-12-29), so Art owes no hair reduction. Skinning still moves every vertex of the full model; its cost is part of #242.
+- **Common mob:** 10k triangles at LOD0, with 2 more LODs at about 50% and 25%. A screen full of mobs (about 40) then costs roughly 0.4M skinned triangles.
+- **Elites, bosses and all mob textures:** the sizes in Art's [detail budget](../../art/performance-budget.md#detail-budget-proposal) (elite up to 20k triangles, act boss up to 60k). They count towards the fight limit below, their lamp shadows included; a fight with a boss has not been measured yet (#362).
 - **Weapons and gear:** 3k triangles per weapon, 1024² textures. Gear pieces skin to the core bones only.
+
+**Zones: what a view may draw (PLACEHOLDER until profiled, #242).** Triangles and draw calls, shadow passes included, at the heaviest view and at 1920x1080.
+
+| | Triangles | Draw calls |
+| --- | --- | --- |
+| The zone alone, nothing moving (`zone_load.gd` measures this today) | 1.4 million | 1,100 |
+| The zone in a fight: the hero and 40 mobs of 10k, all moving | 2.5 million | 1,500 |
+
+A lamp keeps its shadow picture for as long as nothing near it moves. Once a character moves in its light, it draws everything it lights again, the walls and props included, on every frame. So the first row can pass while the second fails. Counting the second row is #362. Measured 2026-12-29 with all open zone PRs joined, 40 plain stand-ins of 10k each, no levels of detail:
+
+| Heaviest view | Alone | One moving 12-triangle box | Hero | Hero and 40 mobs | The same, lamps leave mobs out |
+| --- | --- | --- | --- | --- | --- |
+| Ember Mines, harvest hall (18 shadow lamps in the zone) | 1.05 M | 1.48 M | 1.51 M | 3.75 M | 2.25 M |
+| Queen's Rath, first beacon | 0.65 M | 0.65 M | 0.68 M | 2.11 M | 1.48 M |
+
+- **Zones with many shadow lamps need to rest nearer 1.2 million.** In the harvest hall the redrawn lamps add 0.43 million and 40 mobs about 0.75 million even with lamps leaving them out, so a zone like it resting at 1.4 million would reach about 2.6.
+- **Common mobs are left out of lamp shadows** (`shadow_caster_mask`). Bruisers and bosses keep theirs, because their weight is part of the warning. The sun still draws everyone's. Under ground, where there is no sun, a soft dark spot under the feet can stand in (PROPOSED, for Art to look at). The hero keeps all his shadows.
+- **Lamps leave out heavy goods and rock** that throw no shadow the player would miss, as Dunkeel and the Solasi quarter do.
+- **Measure at 1920x1080.** Zone pieces cost the same at any size, but models with automatic levels of detail do not: the hero draws 8.1k triangles at 320x180 and 15.8k at 1080p.
 
 ## 4. Import path (source to Godot)
 
