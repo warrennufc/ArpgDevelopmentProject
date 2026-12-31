@@ -371,6 +371,8 @@ func test_the_yard_walls_are_solid() -> void:
 		var solid: Node = wall.find_children("*", "CollisionShape3D", true, false)[0]
 		var long: float = ((solid as CollisionShape3D).shape as BoxShape3D).size.x
 		assert_almost_eq(long, seen.size.x, 1.0, "%s is solid along its length" % wall.name)
+		var over := maxf(seen.end.x - long * 0.5, -long * 0.5 - seen.position.x)
+		assert_true(over < 0.12, "%s: stone hangs %.2f m past its body" % [wall.name, over])
 	zone.free()
 
 
@@ -390,4 +392,26 @@ func test_no_outcrop_leans_over_the_floor() -> void:
 			if aside < 0.1 and at.y - floor_at.y > 0.35:
 				over += 1
 		assert_eq(over, 0, "%s stands on the floor" % rock.name)
+	zone.free()
+
+
+## Nor has the cliff: its columns keep to the brink, and none comes up through the lanes.
+func test_no_basalt_stands_on_the_walkable_floor() -> void:
+	var zone := _load_zone()
+	var map := await _ready_nav(zone, (zone.get_node("Markers/PlayerSpawn") as Marker3D).position)
+	var rocks := zone.find_children("BasaltRock_*", "MeshInstance3D", true, false)
+	assert_true(rocks.size() > 5, "found the cliff")
+	var seen := {}
+	var over := 0
+	for rock: MeshInstance3D in rocks:
+		for p: Vector3 in rock.mesh.get_faces():
+			var key := Vector3i((p * 3.0).round())
+			if seen.has(key):
+				continue
+			seen[key] = true
+			var floor_at := NavigationServer3D.map_get_closest_point(map, p)
+			var aside := Vector2(p.x - floor_at.x, p.z - floor_at.z).length()
+			if aside < 0.05 and p.y - floor_at.y > -0.3:
+				over += 1
+	assert_eq(over, 0, "corners of columns on the floor people walk on")
 	zone.free()

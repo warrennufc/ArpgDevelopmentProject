@@ -1,6 +1,6 @@
 {
   "_doc": "Lightness of the hero against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "b0b6f60eca995e5ad9f3d22c7b774b441447d486cbb951383ba80e108ace7f3d",
+  "built_sha256": "60861b8e01f7797ccbb625197af8816b27c78fb0a888d69ca23ce91677f7adba",
   "facings": [
     0,
     90,
@@ -12,237 +12,237 @@
   "way": {
     "at_salvor": {
       "by_facing": [
-        25.1,
-        25.8,
-        25.9,
-        29.3
+        25.2,
+        26.3,
+        26.3,
+        30.3
       ],
-      "colour": 35.3,
-      "ground": 49.8,
+      "colour": 36.1,
+      "ground": 49.9,
       "mobs": 24.7,
       "shown": 0.92,
-      "step": 25.1
+      "step": 25.2
     },
     "at_smith": {
       "by_facing": [
-        27.7,
-        25.7,
-        29.8,
-        30.1
+        28.3,
+        26.3,
+        28.9,
+        30.2
       ],
-      "colour": 31.3,
-      "ground": 55.3,
-      "mobs": 29.6,
-      "shown": 0.9,
-      "step": 25.7
+      "colour": 33.0,
+      "ground": 56.2,
+      "mobs": 29.9,
+      "shown": 0.91,
+      "step": 26.3
     },
     "at_well_keeper": {
       "by_facing": [
         20.4,
-        19.4,
-        21.1,
-        23.4
+        19.8,
+        21.0,
+        23.6
       ],
-      "colour": 20.6,
+      "colour": 20.9,
       "ground": 44.4,
-      "mobs": 25.0,
+      "mobs": 24.7,
       "shown": 0.84,
-      "step": 19.4
+      "step": 19.8
     },
     "at_wrack_wife": {
       "by_facing": [
-        17.3,
-        18.5,
-        17.3,
-        20.2
+        17.1,
+        18.6,
+        17.4,
+        21.5
       ],
-      "colour": 17.7,
-      "ground": 43.1,
+      "colour": 18.4,
+      "ground": 42.9,
       "mobs": 25.9,
-      "shown": 0.74,
-      "step": 17.3
+      "shown": 0.75,
+      "step": 17.1
     },
     "at_wreck_chest": {
       "by_facing": [
-        19.0,
+        18.7,
         18.2,
-        19.4,
-        21.3
+        19.6,
+        21.4
       ],
-      "colour": 19.4,
+      "colour": 19.5,
       "ground": 41.8,
-      "mobs": 23.5,
+      "mobs": 23.6,
       "shown": 0.88,
       "step": 18.2
     },
     "way_000m": {
       "by_facing": [
-        16.3,
+        16.2,
         17.6,
         20.4,
         21.0
       ],
-      "colour": 16.9,
+      "colour": 16.8,
       "ground": 39.4,
       "mobs": 23.2,
       "shown": 0.8,
-      "step": 16.3
+      "step": 16.2
     },
     "way_010m": {
       "by_facing": [
         32.1,
-        31.5,
-        33.5,
-        33.9
+        31.3,
+        33.3,
+        34.0
       ],
-      "colour": 39.7,
+      "colour": 39.6,
       "ground": 54.6,
-      "mobs": 23.2,
+      "mobs": 23.3,
       "shown": 0.93,
-      "step": 31.5
+      "step": 31.3
     },
     "way_020m": {
       "by_facing": [
         19.6,
-        19.4,
+        19.5,
         21.5,
         21.5
       ],
-      "colour": 20.2,
-      "ground": 40.9,
+      "colour": 20.3,
+      "ground": 41.0,
       "mobs": 21.5,
       "shown": 0.88,
-      "step": 19.4
+      "step": 19.5
     },
     "way_030m": {
       "by_facing": [
-        14.8,
-        11.5,
-        16.1,
-        18.5
+        15.0,
+        11.8,
+        16.6,
+        18.6
       ],
-      "colour": 12.9,
-      "ground": 35.4,
-      "mobs": 23.9,
+      "colour": 13.3,
+      "ground": 35.9,
+      "mobs": 24.0,
       "shown": 0.74,
-      "step": 11.5
+      "step": 11.8
     },
     "way_040m": {
       "by_facing": [
-        21.0,
-        20.6,
+        20.5,
+        20.9,
         22.5,
-        23.3
+        24.0
       ],
-      "colour": 24.5,
-      "ground": 44.9,
-      "mobs": 24.3,
+      "colour": 23.7,
+      "ground": 44.5,
+      "mobs": 24.0,
       "shown": 0.88,
-      "step": 20.6
+      "step": 20.5
     },
     "way_050m": {
       "by_facing": [
         18.1,
-        18.5,
-        18.6,
-        22.4
+        18.3,
+        18.7,
+        22.2
       ],
       "colour": 19.1,
-      "ground": 42.7,
+      "ground": 42.8,
       "mobs": 24.6,
       "shown": 0.74,
       "step": 18.1
     },
     "way_060m": {
       "by_facing": [
-        20.0,
-        22.5,
+        19.7,
+        22.0,
         23.2,
-        23.7
+        23.5
       ],
-      "colour": 21.1,
-      "ground": 42.8,
+      "colour": 20.7,
+      "ground": 42.4,
       "mobs": 22.8,
       "shown": 0.87,
-      "step": 20.0
+      "step": 19.7
     },
     "way_070m": {
       "by_facing": [
-        19.7,
-        18.6,
-        21.7,
-        21.0
+        20.1,
+        18.5,
+        21.5,
+        20.9
       ],
-      "colour": 19.5,
+      "colour": 19.3,
       "ground": 44.0,
-      "mobs": 25.4,
+      "mobs": 25.5,
       "shown": 0.86,
-      "step": 18.6
+      "step": 18.5
     },
     "way_080m": {
       "by_facing": [
-        17.3,
+        17.2,
         17.4,
         18.1,
         19.6
       ],
-      "colour": 18.3,
-      "ground": 41.5,
+      "colour": 18.1,
+      "ground": 41.3,
       "mobs": 24.2,
       "shown": 0.85,
-      "step": 17.3
+      "step": 17.2
     },
     "way_090m": {
       "by_facing": [
         21.2,
-        19.2,
-        22.7,
-        22.5
+        19.6,
+        22.2,
+        22.2
       ],
-      "colour": 19.9,
-      "ground": 42.5,
+      "colour": 20.4,
+      "ground": 42.8,
       "mobs": 23.2,
-      "shown": 0.86,
-      "step": 19.2
+      "shown": 0.85,
+      "step": 19.6
     },
     "way_100m": {
       "by_facing": [
-        12.7,
-        14.4,
-        15.8,
-        16.4
+        12.5,
+        14.7,
+        16.0,
+        16.3
       ],
-      "colour": 12.8,
+      "colour": 12.7,
       "ground": 36.0,
-      "mobs": 23.3,
+      "mobs": 23.5,
       "shown": 0.78,
-      "step": 12.7
+      "step": 12.5
     },
     "way_110m": {
       "by_facing": [
-        14.6,
+        14.8,
         15.5,
-        16.7,
-        19.9
+        16.5,
+        20.1
       ],
-      "colour": 16.1,
-      "ground": 37.0,
+      "colour": 16.2,
+      "ground": 37.1,
       "mobs": 22.3,
       "shown": 0.77,
-      "step": 14.6
+      "step": 14.8
     },
     "way_120m": {
       "by_facing": [
-        21.4,
-        24.7,
-        25.5,
-        30.3
+        21.3,
+        24.3,
+        27.2,
+        29.4
       ],
-      "colour": 29.9,
+      "colour": 29.3,
       "ground": 48.4,
-      "mobs": 27.0,
+      "mobs": 27.1,
       "shown": 0.85,
-      "step": 21.4
+      "step": 21.3
     }
   },
   "zone": "res://scenes/zones/act1/ballywrack.tscn"

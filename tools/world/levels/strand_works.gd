@@ -72,11 +72,6 @@ func field_wall(holder: Node, w: Array, i: int) -> void:
 	holder.get_child(-1).name = "Field_wall_%02d" % i
 
 
-## Copes here are gathered field stones set on edge, rounded and lichened.
-func _cope_stone(at: Vector3, half: Vector3) -> void:
-	SHORE.stone(st, at, half * Vector3(1.05, 1.0, 0.95), BLOCK.lerp(RUBBLE, 0.4), rng, 3, 0.7)
-
-
 # --- pieces -------------------------------------------------------------------
 
 
@@ -373,52 +368,8 @@ func _gate(holder: Node, id: String, x: float, y: float) -> void:
 	## cabin's thatch and lit window over the wall.
 	begin(x, y, [x - 10.0, y - 10.0])
 	for s: float in [-1.0, 1.0]:
-		var n := 18
-		for k in range(n):
-			var x0 := s * (2.5 + k * 0.6)
-			var x1 := x0 + s * 0.63
-			var bow := -0.02 * x0 * x0 * 0.55
-			var g := ground(x0, bow)
-			var h := g + 2.05 + 0.16 * sin(k * 1.9 + s) - (0.7 if s < 0.0 and k in [9, 10] else 0.0)
-			KIT.column(
-				st,
-				Transform3D(),
-				minf(x0, x1),
-				maxf(x0, x1),
-				bow - 0.42,
-				bow + 0.42,
-				g - 0.8,
-				h,
-				h,
-				RUBBLE,
-				BLOCK
-			)
-			for q in range(2):
-				_cope_stone(
-					Vector3(lerpf(x0, x1, q * 0.5 + 0.25), h + 0.06, bow), Vector3(0.22, 0.17, 0.4)
-				)
-			if rng.randf() < 0.35:
-				SHORE.stone(
-					st,
-					on_ground(x0, bow + rng.randf_range(0.6, 1.1), 0.04),
-					Vector3(0.25, 0.18, 0.2),
-					BLOCK,
-					rng,
-					3,
-					0.6
-				)
-		KIT.prism(st, Transform3D(), on_ground(s * 2.1, 0, -0.8), 0.75, 0.62, 3.2, 9, RUBBLE, BLOCK)
-		for k in range(7):
-			var a := TAU * k / 7.0
-			SHORE.stone(
-				st,
-				on_ground(s * 2.1, 0, 2.45) + Vector3(cos(a) * 0.44, 0, sin(a) * 0.44),
-				Vector3(0.28, 0.21, 0.24),
-				BLOCK,
-				rng,
-				3,
-				0.7
-			)
+		_gate_wall(s)
+		_gate_pier(s * 2.1)
 		stem_post(s * 1.25, 0.3, 3.2, s)
 		# Leaves of hull plank, thrown back inside.
 		for k in range(5):
@@ -448,3 +399,12 @@ func _gate(holder: Node, id: String, x: float, y: float) -> void:
 	# coast_light.gd hangs the gate's lamp and halo on this mesh.
 	st = lamp_faces
 	finish(holder, "LM_%s_lantern" % id)
+
+
+## The wall and the piers either side of the gate: coast_walls.gd lays them.
+func _gate_wall(_s: float) -> void:
+	pass
+
+
+func _gate_pier(_cx: float) -> void:
+	pass

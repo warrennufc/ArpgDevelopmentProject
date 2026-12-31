@@ -1,12 +1,11 @@
-extends "res://tools/world/levels/strand_wreck.gd"
-## What Ballywrack is made of, piece by piece (World & Levels tool, not shipped): drystone
-## walls laid a stone at a time, flagged steps, and the boats, casks, carts and salved
-## timber of the Drowned Strand's makers, for the town that lives off those wrecks. The
-## houses and pitches are ballywrack_buildings.gd and ballywrack_yard.gd underneath.
-## References: the Ballywrack concept pack (01: the drystone wall in the foreground; 02:
-## the currachs keel up on the grass); Aran field walls; Rockfleet. Original work.
+extends "res://tools/world/levels/coast_walls.gd"
+## What Ballywrack is made of, piece by piece (World & Levels tool, not shipped): split
+## bedrock, flagged steps, and the boats, casks, carts and salved timber of the Drowned
+## Strand's makers, for the town that lives off those wrecks. The walls are
+## coast_walls.gd, the houses and pitches ballywrack_buildings.gd and ballywrack_yard.gd.
+## References: the Ballywrack concept pack (02: the currachs keel up on the grass);
+## Rockfleet. Original work.
 
-const SPLIT := preload("res://tools/world/levels/split_stone.gd")
 ## Flat beach slabs, dry side up and worn by feet.
 const FLAG := Color(0.4, 0.375, 0.325, SHORE.WORN)
 const RUST := Color(0.3, 0.17, 0.09, 0.0)
@@ -204,99 +203,6 @@ func _p_steps(length: float) -> void:
 				var at := on_ground(x, drift + s * rng.randf_range(2.05, 2.4), big * 0.1)
 				SHORE.stone(st, at, Vector3(big * 1.2, big * 0.7, big), FIELD, rng, 3, 0.7)
 		x += tread
-
-
-## A drystone wall between two plan points, laid a stone at a time over a dark heart:
-## long ones low, courses that wander with the ground, and gathered stones on edge
-## along the top. Here and there the winter has had some of it down.
-func wall(holder: Node, w: Array, wrack: bool, i: int) -> void:
-	var a := Vector2(w[0], w[1])
-	var c := Vector2(w[2], w[3])
-	var tall: float = w[4]
-	var mid := (a + c) * 0.5
-	var len_m := a.distance_to(c)
-	begin(mid.x, mid.y, null, rad_to_deg((c - a).angle()))
-	var courses := maxi(3, roundi(tall / 0.235))
-	var rise := tall / courses
-	var top_at := func(x: float) -> float:
-		var lost: float = b.noise2.get_noise_2d((mid.x + x) * 3.0, mid.y * 3.0) + 0.4
-		return tall * (1.0 - 0.3 * smoothstep(0.35, 0.75, lost))
-	var x := -len_m * 0.5
-	while x < len_m * 0.5:  # the heart, so that no daylight shows between two stones
-		var x1 := minf(x + 0.6, len_m * 0.5)
-		var g := minf(ground(x, 0), ground(x1, 0))
-		var h := minf(top_at.call(x), top_at.call(x1)) - 0.12
-		var wide := 0.2
-		KIT.column(
-			st, Transform3D(), x, x1, -wide, wide, g - 0.3, g + h, g + h, BLOCK * 0.42, BLOCK * 0.42
-		)
-		x = x1
-	for q in range(courses):
-		x = -len_m * 0.5 - rng.randf() * 0.2
-		while x < len_m * 0.5:
-			var long := rng.randf_range(0.2, 0.42)
-			if rng.randf() < 0.4:
-				long *= 1.9
-			long *= lerpf(1.15, 0.85, float(q) / courses)
-			long = minf(long, len_m * 0.5 + 0.12 - x)  # the wall ends where its body does
-			if long < 0.1:
-				break
-			var px := x + long * 0.5
-			x += long + 0.012
-			if (q + 0.6) * rise > float(top_at.call(px)):
-				if rng.randf() < 0.3:  # and it lies at the foot
-					var off := rng.randf_range(0.5, 1.0) * (1.0 if rng.randf() < 0.5 else -1.0)
-					_gathered(on_ground(px, off, 0.04), rng.randf_range(0.12, 0.2))
-				continue
-			var fall := atan2(ground(px + 0.4, 0) - ground(px - 0.4, 0), 0.8)
-			var lie := Basis(Vector3.BACK, fall + rng.randf_range(-0.12, 0.12))
-			lie = lie * Basis(Vector3.UP, rng.randf_range(-0.05, 0.05))
-			var deep := lerpf(0.66, 0.5, float(q) / courses) * rng.randf_range(0.93, 1.06)
-			var size := Vector3(long, rise * rng.randf_range(0.8, 1.45), deep)
-			var up := (q + 0.5) * rise + rng.randf_range(-0.055, 0.055)
-			var at := on_ground(px, rng.randf_range(-0.02, 0.02), up)
-			_laid(Transform3D(lie, at), size, _wall_tone(float(q) / courses))
-	x = -len_m * 0.5 + 0.1
-	while x < len_m * 0.5:
-		var at := on_ground(x, rng.randf_range(-0.05, 0.05), float(top_at.call(x)) + 0.06)
-		_gathered(at, rng.randf_range(0.13, 0.2), rng.randf_range(0.2, 0.29))
-		x += rng.randf_range(0.2, 0.32)
-	if wrack:
-		_drying_wrack(len_m, top_at)
-	var box := BoxShape3D.new()
-	box.size = Vector3(len_m, tall + 1.2, 0.6)
-	finish(holder, "Wall_%02d" % i, box, Transform3D(Basis(), Vector3(0, tall * 0.4, 0)))
-
-
-func _wall_tone(up: float) -> Color:
-	var tone := FIELD.lerp(BLOCK, rng.randf()) * rng.randf_range(0.66, 1.12)
-	if rng.randf() < 0.16:
-		tone = tone * Color(1.12, 0.97, 0.8)
-	elif rng.randf() < 0.12:
-		tone = tone.lerp(SHORE.LICHEN, 0.5)
-	tone *= lerpf(0.78, 1.04, up)  # damp and green at the foot
-	tone.a = SHORE.WORN
-	return tone
-
-
-## A walling stone: gathered, not cut, so no side is square and every corner is off it.
-func _laid(at: Transform3D, size: Vector3, tone: Color) -> void:
-	var planes := SPLIT.block(size * 0.5, rng, 0.12, 5, 0.36)
-	var skin := func(_p: Vector3, n: Vector3, _i: int) -> Color:
-		var lit := tone * lerpf(0.72, 1.12, smoothstep(-0.4, 0.9, n.y))
-		lit.a = tone.a
-		return lit
-	SPLIT.draw(st, at, planes, skin, 0.0, 0.3)
-
-
-## A stone picked off the field, `thin` along the wall and `deep` across it.
-func _gathered(at: Vector3, thin: float, deep := 0.0) -> void:
-	var r := Vector3(thin, thin * rng.randf_range(0.7, 1.0), deep if deep > 0.0 else thin * 0.9)
-	SHORE.stone(st, at, r, FIELD.lerp(BLOCK, rng.randf() * 0.7), rng, 2, 0.6)
-
-
-func _cope_stone(at: Vector3, half: Vector3) -> void:
-	SHORE.stone(st, at, half, FIELD.lerp(BLOCK, 0.4), rng, 2, 0.6)
 
 
 ## Kelp slung over the cope to dry for the fields.

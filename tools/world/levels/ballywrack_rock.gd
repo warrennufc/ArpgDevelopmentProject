@@ -9,6 +9,12 @@ extends "res://tools/world/levels/lair_rock.gd"
 const FOOT := 6.5
 const DOWN_SCREEN := Vector2(0.7071, -0.7071)
 
+## Column tops that hold enough soil for grass, in the upper part of the face: [plan point,
+## height, how far off it the top still reaches]. The dresser plants them.
+var ledges := []
+## Where a knot of columns has snapped off.
+var breaks: Array[Vector2] = []
+
 
 func build(builder: Object, holder: Node) -> void:
 	b = builder
@@ -19,7 +25,7 @@ func build(builder: Object, holder: Node) -> void:
 	m.set_shader_parameter("cap_value", 0.84)
 	m.set_shader_parameter("hoar_share", 0.16)
 	b.save_res(m, "basalt_column_material")
-	var field: Object = FIELD.new(SHELF_PITCH)
+	var field: Object = FIELD.new(SHELF_PITCH, UNEVEN)
 	for column: Array in _columns(field):
 		var p: Vector2 = column[0]
 		var stack := _skerry(p)
@@ -27,8 +33,10 @@ func build(builder: Object, holder: Node) -> void:
 			_stand(field, p, column[1], stack, _block(p, 2.2))
 			continue
 		var out: float = -float(b.lerp_field(b.sd_sea, p.x, p.y))
-		var steep := _drop(p) > 0.7
-		if out > FOOT or (out < -1.4 and not steep):
+		var steep := _is_sheer(field, column[1], p)
+		if out > FOOT or out < -3.2 or (out < -1.4 and not steep):
+			continue  # further in, a steep bank is turf, and people walk there
+		if float(b.lerp_field(b.sd_walk, p.x, p.y)) < 0.4:
 			continue
 		var away := _seaward(p)
 		if away.dot(DOWN_SCREEN) < 0.1 and not steep:
@@ -37,9 +45,62 @@ func build(builder: Object, holder: Node) -> void:
 		if top < -900.0 and steep:
 			top = _highest(p)  # never a gap with the bare slope behind it
 		if top > -900.0:
-			_stand(field, p, column[1], top, _block(p, 3.0))
+			top = _stand(field, p, column[1], top, _block(p, 3.0))
+			var soil: float = b.noise.get_noise_2d(p.x * 4.0 + 90.0, p.y * 4.0) + 0.08 * (3.0 - out)
+			if out > 0.3 and top > 3.0 and soil > 0.0:
+				ledges.append([p, top, _reach(field.outline(column[1]))])
 	_raise(field, holder, _merged(m))
+	_lodged(holder, m)
 	print("ballywrack basalt: %d columns" % field.count)
+
+
+## True where the ground breaks away anywhere under the column, so that leaving it out would
+## show the smooth slope behind the rock.
+func _is_sheer(field: Object, cell: Vector2i, p: Vector2) -> bool:
+	if _drop(p) > 0.45:
+		return true
+	var high := float(b.h_at(p.x, p.y))
+	var low := high
+	for q: Vector2 in field.outline(cell):
+		var h := float(b.h_at(p.x + q.x * 1.1, p.y - q.y * 1.1))
+		high = maxf(high, h)
+		low = minf(low, h)
+	return high - low > 0.45
+
+
+## How far a column's outline keeps off its own middle at the nearest.
+func _reach(ring: PackedVector2Array) -> float:
+	var near := INF
+	for k in range(ring.size()):
+		var side := Geometry2D.get_closest_point_to_segment(
+			Vector2.ZERO, ring[k], ring[(k + 1) % ring.size()]
+		)
+		near = minf(near, side.length())
+	return near
+
+
+## Lengths of the columns that came down and lodged on the breaks below them.
+func _lodged(holder: Node, m: Material) -> void:
+	var field: Object = FIELD.new(0.74)
+	var drums: Array[Mesh] = []
+	var lists := [[], [], [], []]
+	for column: Array in field.columns(Vector2(3, 3), Vector2(6, 6)):
+		if drums.size() < lists.size():
+			var st: SurfaceTool = field.drum(column[1], 0.55 + 0.22 * drums.size())
+			st.set_material(m)
+			drums.append(b.save_res(st.commit(), "mesh_basalt_drum_%d" % drums.size()))
+	for k in range(breaks.size()):
+		var at := breaks[k]
+		var turn := Vector3(
+			PI * 0.5 + rng.randf_range(-0.1, 0.1), rng.randf() * TAU, rng.randf_range(-0.1, 0.1)
+		)
+		var size := rng.randf_range(0.6, 1.05)
+		var lie := Basis.from_euler(turn).scaled(Vector3.ONE * size)
+		var top := maxf(top_at(at.x, at.y), 0.2)
+		lists[k % 4].append(Transform3D(lie, w3(at.x, at.y, top + 0.2 * size)))
+	for i in range(drums.size()):
+		b.call("_scatter", holder, "BasaltDrums_%d" % i, drums[i], lists[i], true)
+	print("ballywrack: %d drums lodged on the cliff" % breaks.size())
 
 
 ## How high a skerry's column stands here, or -1000 in open water ("skerries" in the
@@ -68,7 +129,7 @@ func _tier(p: Vector2, out: float, away: Vector2) -> float:
 	var ground: float = b.h_at(p.x, p.y)
 	if out < 0.0:
 		# The brink itself: a kerb of column heads under the coarse grass.
-		return maxf(ground + 0.04, brow - 0.1 - 0.4 * rng.randf())
+		return maxf(ground + 0.04, brow - 0.06 - 0.2 * rng.randf())
 	# Bays and buttresses: whole blocks stand further out or further back.
 	var bay: float = b.noise.get_noise_2d(c.x * 2.4 + 31.0, c.y * 2.4) * 2.6
 	# The first rank stays up: behind it is only bare slope.
@@ -76,12 +137,19 @@ func _tier(p: Vector2, out: float, away: Vector2) -> float:
 	var left := 1.0 - smoothstep(0.0, 0.92, t)
 	left = lerpf(left, snappedf(left, 0.2), 0.75)
 	if float(block[1]) < 0.22:
-		left *= 0.72  # a stack that has slipped
+		left *= lerpf(1.0, 0.72, smoothstep(0.9, 2.2, out))  # a stack that has slipped
 	if t > 0.7 and rng.randf() < 0.45:
 		return -1000.0
-	var top := brow * left - rng.randf_range(0.05, 0.4)
-	if rng.randf() < 0.1:
-		top -= rng.randf_range(0.5, 1.8)
+	# A few columns break off together, along one joint. Each at a height of its own, they
+	# stood like the stakes of a fence.
+	var knot := _block(p, 2.1)
+	var fallen := 0.95 * pow(float(knot[1]), 2.0)
+	if float(knot[2]) < 0.16:
+		fallen += 0.7 + 7.0 * float(knot[2])
+	# The rank against the brink keeps its height, or a black slot opens behind it.
+	if fallen > 0.8 and out > 2.2 and rng.randf() < 0.55:
+		breaks.append(p)
+	var top := brow * left - 0.05 - fallen * smoothstep(1.4, 3.0, out) - rng.randf() * 0.1
 	return maxf(top, rng.randf_range(-0.2, 0.9))
 
 
