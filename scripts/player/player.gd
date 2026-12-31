@@ -25,8 +25,9 @@ const KEY_ACTIONS: Array[StringName] = [&"move_up", &"move_down", &"move_left", 
 @export var move_speed: float = 6.0
 ## Cap on summed movement speed bonuses (+0.5 = at most 1.5x base speed).
 @export var max_speed_bonus: float = 0.5
-## Floor for summed slows (-0.7 = at least 0.3x base speed).
-@export var min_speed_bonus: float = -0.7
+## Floor for summed slows (-0.5 = at least half the base speed): the same as
+## speed_floor_pct in data/balance/fundamentals.json, which every body follows.
+@export var min_speed_bonus: float = -0.5
 ## m/s² when setting off from standing, at base speed. The push eases off as the
 ## hero nears top speed (see [member acceleration_ease]): about 0.3 s to full run.
 @export var acceleration: float = 30.0

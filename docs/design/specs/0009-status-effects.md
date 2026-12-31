@@ -162,7 +162,7 @@ This is a unit test, together with every rule above that has a number.
 - **Skill trees README:** points to this page (changed here). New against it: the 20% line, one fill per cast, rare bars of 200, the drain, the 1.0 s rest between kinds. The skill simulation has not been run again with the new rests; it holds enemies less, never more.
 - **0008:** its rule 4 and its table no longer hold the 25% rule; they point to the bar here (changed).
 - **Creatures:** `HitRules`, `stagger_share` and `poise_regen_share` make way for the bar in step 1.
-- **0001 and `Player.min_speed_bonus`:** the slowest speed is −70% there and −50% in the fundamentals. The fundamentals win; the change goes with step 2, code and spec together.
+- **0001 and `Player.min_speed_bonus`:** the slowest speed was −70% there and −50% in the fundamentals. The fundamentals win: both now say −50% (changed 30 Dec 2026), and a test holds them together.
 - **`StatusFx`:** Chill plays at 0.6 and Wither at 0.85 of normal speed. They become 0.9 / 0.8 / 0.7 and 1.0.
 
 ## Out of scope

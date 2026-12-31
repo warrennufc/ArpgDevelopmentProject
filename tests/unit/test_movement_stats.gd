@@ -12,6 +12,6 @@ func test_bonuses_add_and_remove_by_source() -> void:
 
 
 func test_effective_speed_clamps_the_sum_before_multiplying() -> void:
-	assert_almost_eq(MovementStats.effective_speed(6.0, 2.0, -0.7, 0.5), 9.0)
-	assert_almost_eq(MovementStats.effective_speed(6.0, -2.0, -0.7, 0.5), 1.8)
-	assert_almost_eq(MovementStats.effective_speed(6.0, 0.0, -0.7, 0.5), 6.0)
+	assert_almost_eq(MovementStats.effective_speed(6.0, 2.0, -0.5, 0.5), 9.0)
+	assert_almost_eq(MovementStats.effective_speed(6.0, -2.0, -0.5, 0.5), 3.0)
+	assert_almost_eq(MovementStats.effective_speed(6.0, 0.0, -0.5, 0.5), 6.0)
