@@ -33,6 +33,13 @@ const FIGHT_ROUND := 6.0
 const THORN_CUT := Vector2(9.5, 6.2)
 ## How high a mural tower stands to its wall-walk when nothing is in its way.
 const TOWER_HIGH := 11.0
+## Render layer of small things (fallen stone, litter, corner stones, workshop goods): the
+## sun draws them into its shadow, lamps do not. A lamp draws all it lights again on every
+## frame somebody moves in its light (#362).
+const SMALL_GOODS_LAYER := 2
+## The game camera sees no floor farther off than this, so the sun's shadow need not reach
+## farther, and one picture of that size is sharp enough: four drew most walls three times.
+const SUN_SHADOW_REACH := 62.0
 ## Past this many metres a line of feet leaves no mark.
 const WALKED_FAR := 5.0
 ## How far a fallen beam's end may ride up on a stone, as a share of its old random rise.
@@ -286,6 +293,10 @@ func tune_environment(
 	# Dusk comes through smoke from a broad piece of sky: far walls cast a soft edge. A hard
 	# one lay across the street like a cut-out sheet.
 	sun.light_angular_distance = 1.5
+	# One split: under this camera everything is about as far away.
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = SUN_SHADOW_REACH
+	sun.directional_shadow_fade_start = 0.95
 
 
 # --- build ------------------------------------------------------------------
@@ -384,6 +395,24 @@ func _flush_chunks(holder: Node, mats: Dictionary) -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		b.add(holder, mi, "Chunk_%d_%d" % [key.x, key.y])
+	_flush_small(holder, "loose", "Loose", mats["stone"])
+
+
+## Writes one kind of small things as pieces of their own, apart from the walls.
+func _flush_small(holder: Node, kind: String, called: String, stone: Material) -> void:
+	for key: Vector2i in chunks:
+		if not chunks[key].has(kind):
+			continue
+		var mesh := ArrayMesh.new()
+		(chunks[key][kind] as SurfaceTool).commit(mesh)
+		if mesh.get_surface_count() == 0:
+			continue
+		mesh.surface_set_material(0, stone)
+		b.save_res(mesh, "%s_%d_%d" % [kind, key.x, key.y])
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.layers = SMALL_GOODS_LAYER
+		b.add(holder, mi, "%s_%d_%d" % [called, key.x, key.y])
 
 
 # --- walls and mural towers -------------------------------------------------
@@ -518,7 +547,7 @@ func _cleared(p: Vector2) -> bool:
 ## Where a spot's fallen stones and litter are built; from cleared ground they go nowhere.
 func _stones_at(p: Vector2) -> SurfaceTool:
 	if not _cleared(p):
-		return st_at("stone", p)
+		return st_at("loose", p)
 	var never_drawn := SurfaceTool.new()
 	never_drawn.begin(Mesh.PRIMITIVE_TRIANGLES)
 	return never_drawn
@@ -682,6 +711,7 @@ func build_atmosphere(builder: Object, holder: Node) -> void:
 		_prepare(builder)
 	fires.call("wet_streets")
 	fires.call("build", holder)
+	_spare_the_lamps()
 	# Star-glass motes rising from the crater and round the great mass.
 	_p(
 		holder,
@@ -751,6 +781,13 @@ func build_atmosphere(builder: Object, holder: Node) -> void:
 					)
 			x += 4.0
 		y += 4.0
+
+
+## Keeps small things out of the lamps' shadows, once every lamp of the zone is hung.
+func _spare_the_lamps() -> void:
+	for lamp in b.zroot.get_node("Lights").get_children():
+		if lamp is OmniLight3D:
+			lamp.shadow_caster_mask &= ~SMALL_GOODS_LAYER
 
 
 func _p(

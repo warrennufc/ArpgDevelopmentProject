@@ -26,9 +26,6 @@ const BLOWN := [
 const GLOBE_H := 3.35
 ## Half the leat's width from its middle to the inside of the kerb wall.
 const LEAT_HALF := 2.75
-## Render layer of the yards' small goods: the sun casts their shadows, the lamps do not
-## (each shadow lamp would draw every one of them again).
-const SMALL_GOODS_LAYER := 2
 
 ## Street lamps moved to the edge of the walkable ground: [Vector2, lit, mirrored in rain].
 var lamp_posts := []
@@ -140,17 +137,7 @@ func _build_foliage() -> void:
 ## and not every lamp draws them a second time.
 func _flush_chunks(holder: Node, mats: Dictionary) -> void:
 	super(holder, mats)
-	for key: Vector2i in chunks:
-		if not chunks[key].has("yard"):
-			continue
-		var mesh := ArrayMesh.new()
-		(chunks[key]["yard"] as SurfaceTool).commit(mesh)
-		mesh.surface_set_material(0, mats["stone"])
-		b.save_res(mesh, "yard_%d_%d" % [key.x, key.y])
-		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
-		mi.layers = SMALL_GOODS_LAYER
-		b.add(holder, mi, "Yard_%d_%d" % [key.x, key.y])
+	_flush_small(holder, "yard", "Yard", mats["stone"])
 
 
 ## Loose stone lies in drifts by the broken walls, not evenly over every yard. It is still
@@ -327,7 +314,7 @@ func _scatter_broken_glass() -> void:
 		if s < -2.6 or s > 0.6 or b.field_at(b.sd_pool, p.x, p.y) < 1.4:
 			continue
 		var c := w3(p.x, p.y, ground(p.x, p.y) + 0.03)
-		var st := st_at("stone", p)
+		var st := st_at("loose", p)
 		for j in range(rng.randi_range(2, 5)):
 			var a := rng.randf() * TAU
 			var q := c + Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5))
@@ -380,9 +367,6 @@ func _grow_star_glass() -> void:
 func build_atmosphere(builder: Object, holder: Node) -> void:
 	super(builder, holder)
 	_leat_mist(holder)
-	for lamp in b.zroot.get_node("Lights").get_children():
-		if lamp is OmniLight3D:
-			lamp.shadow_caster_mask &= ~SMALL_GOODS_LAYER
 
 
 ## Steam off the leat where the still-house drains into it, and by the bridges.
