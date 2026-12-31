@@ -48,7 +48,7 @@ func is_sounding() -> bool:
 ## Ends the breath now sounding with a short fade.
 func hush() -> void:
 	if is_sounding():
-		mouth.bridge.combat_audio.fade_out(_player)
+		mouth.bridge.voice_audio.fade_out(_player)
 	_player = null
 
 
@@ -63,7 +63,7 @@ func _on_breath(through_mouth: bool, _depth: float, way: StringName) -> void:
 		return
 	hush()
 	var key := key_for(way, through_mouth)
-	_player = mouth.bridge.combat_audio.play(key, mouth.bridge.global_position + HeroVoice.MOUTH)
+	_player = mouth.bridge.voice_audio.play(key, mouth.bridge.global_position + HeroVoice.MOUTH)
 	if _player == null:
 		return
 	_player.volume_db = level
