@@ -19,7 +19,7 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from covers import pressed  # noqa: E402
+from covers import gone, pressed  # noqa: E402
 from drop_showing_skin import Glb, Part  # noqa: E402
 
 REACH, PROUD, EDGE = 0.10, 0.001, 0.02
@@ -72,7 +72,8 @@ def main():
     look = np.unique(np.linspace(0, len(moves) - 1, POSES).astype(int))
     for kind in ("Skin", "Kit"):
         part = hero.part(kind)
-        covered = covered_by(piece, tree, part, EDGE)
+        left_out = gone(sys.argv[2], part, kind)
+        covered = [i for i in covered_by(piece, tree, part, EDGE) if not left_out[i]]
         flat = pressed(sys.argv[2], part, kind)
         out = []
         for p in look:

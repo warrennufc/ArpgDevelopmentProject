@@ -232,8 +232,12 @@ two minutes and 9 GB at full size, so build one hero at a time. `EMBER_TEX=1024`
   apart is gone at game size. `mail_paint.py` prints the mean lightness of every material as it paints.
 - **Shoulder iron** moves with `ShoulderHalf` alone, so it never bends.
 - **What it covers.** `gear/covers.py HERO.glb PIECE.glb` paints the skin and rags that are always hidden into
-  `PIECE_covers.png`, and `painterly.gdshader` presses those 2 cm inwards while the piece is worn. That is how rags stay
-  out of sight without a second body. `pokes.py` takes the picture into account. Give it poses from
+  `PIECE_covers.png`, and `painterly.gdshaderinc` presses those 2 cm inwards while the piece is worn. That is how rags stay
+  out of sight without a second body. Under the arms that is not enough: when he reaches forward, as at the end of the
+  axe swing or in the Leap, the shirt stretches up to 10 cm past the mail and showed as a pale patch. The rags there that are
+  shut in by the piece from at least nine sides in ten are therefore not drawn at all (full alpha in the picture,
+  half for pressed). Only `painterly_under_armour.gdshader` can do that, and `WornGear` uses it on his rags only while a
+  piece with a covers picture is worn. `pokes.py` takes the picture into account. Give it poses from
   `dump_poses.gd` with `drape=1`, or it finds thighs in front of a skirt that in the game lies over them.
 - **Unwrapping** now and then fails for the whole piece. The build then stops with "the flat pieces are laid out
   wrongly"; run it again.

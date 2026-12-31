@@ -26,6 +26,11 @@ const HEM_OFF := 0.01
 const EMBERS := [1.388, 1.296]
 const OPENING := 0.035
 const PRESSED := &"covers_row"
+## The covers picture's alpha for rags that are left out, and where they may be: round each armpit.
+const GONE := 255
+const ARMPIT := Vector3(-0.01, -0.14, 0.0)
+const AROUND := 0.12
+const KIT_ROW := 1
 ## Two layers that face the same way have to lie this far apart, or they flicker through each other.
 const APART := 0.001
 ## Below this lies the skirt, whose inside is seen when he runs, leaps or falls.
@@ -50,8 +55,19 @@ func _dress(hero: int) -> void:
 	_body.find_children("*", "Skeleton3D", true, false)[0].add_child(_gear)
 
 
+func _character() -> MeshInstance3D:
+	return _body.find_children("Character", "MeshInstance3D", true, false)[0]
+
+
+func _shaders() -> Array:
+	var body := _character()
+	return range(body.mesh.get_surface_count()).map(
+		func(i: int) -> Shader: return (body.get_active_material(i) as ShaderMaterial).shader
+	)
+
+
 func _rows() -> Array:
-	var body := _body.find_children("Character", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var body := _character()
 	var rows := []
 	for i in body.mesh.get_surface_count():
 		rows.append((body.get_active_material(i) as ShaderMaterial).get_shader_parameter(PRESSED))
@@ -59,7 +75,7 @@ func _rows() -> Array:
 
 
 func _covers() -> Texture2D:
-	var body := _body.find_children("Character", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var body := _character()
 	return (body.get_active_material(0) as ShaderMaterial).get_shader_parameter(&"covers")
 
 
@@ -93,6 +109,49 @@ func test_a_head_piece_does_not_undo_it() -> void:
 	assert_eq(_rows(), [0, 1])
 
 
+func test_only_covered_rags_are_drawn_with_the_slower_shader() -> void:
+	_dress(0)
+	_gear.wear(HEAD, COIF)
+	assert_eq(
+		_shaders(), [PainterlyLook.PAINTERLY, PainterlyLook.PAINTERLY], "the coif covers none"
+	)
+	_gear.wear(CHEST, HAUBERKS[0])
+	assert_eq(_shaders(), [PainterlyLook.PAINTERLY, WornGear.UNDER_ARMOUR])
+	assert_true(WornGear.UNDER_ARMOUR.code.contains("#define HIDES_UNDER_ARMOUR"))
+	assert_false(PainterlyLook.PAINTERLY.code.contains("#define"), "all else stays fast")
+	_gear.take_off(CHEST)
+	assert_eq(_shaders(), [PainterlyLook.PAINTERLY, PainterlyLook.PAINTERLY], "off again")
+
+
+func test_the_shirt_is_left_out_under_both_arms_and_nowhere_else() -> void:
+	for hero in 2:
+		_dress(hero)
+		var skeleton := _gear.get_parent() as Skeleton3D
+		var shoulder := skeleton.get_bone_global_rest(skeleton.find_bone("LeftUpperArm")).origin
+		var picture := COVERS[hero].get_image()
+		var body := _character()
+		for row in 2:
+			var arrays := body.mesh.surface_get_arrays(row)
+			var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+			var gone := {-1.0: 0, 1.0: 0}
+			var astray := 0
+			for i in at.size():
+				var dot := Vector2i((uv[i].posmod(1.0) + Vector2(0, row)) * picture.get_width())
+				if picture.get_pixelv(dot).a8 < GONE:
+					continue
+				var side := signf(at[i].x)
+				gone[side] += 1
+				var mirrored := Vector3(absf(at[i].x), at[i].y, at[i].z)
+				astray += 1 if mirrored.distance_to(shoulder + ARMPIT) > AROUND + 0.001 else 0
+			assert_eq(astray, 0, "hero %d, surface %d" % [hero, row])
+			for side: float in gone:
+				if row == KIT_ROW:
+					assert_true(gone[side] > 300, "%d points on side %d" % [gone[side], side])
+				else:
+					assert_eq(gone[side], 0, "his skin stays, or there would be a hole in him")
+
+
 func test_what_two_pieces_cover_is_added_up() -> void:
 	_dress(0)
 	_gear.wear(CHEST, HAUBERKS[0])
@@ -109,6 +168,9 @@ func test_what_two_pieces_cover_is_added_up() -> void:
 	var kept := _dots(before)
 	assert_eq(_dots(all), kept + 1)
 	assert_true(kept > 2000, "%d dots" % kept)
+	_gear._covers[HEAD] = COVERS[0]
+	_gear._press_flat()
+	assert_eq(_gone(_covers().get_image()), _gone(before), "pressed twice is still only pressed")
 
 
 func test_budget_and_pictures() -> void:
@@ -202,11 +264,16 @@ func _has_a_twin(index: int, faces: Array[PackedVector3Array]) -> bool:
 	return false
 
 
-func _dots(image: Image) -> int:
+## Dots of a covers picture that the shader leaves out, by its own limit of 0.99.
+func _gone(image: Image) -> int:
+	return _dots(image, 253)
+
+
+func _dots(image: Image, least := 128) -> int:
 	var count := 0
 	var bytes := image.get_data()
 	for i in range(3, bytes.size(), 4):
-		count += 1 if bytes[i] > 127 else 0
+		count += 1 if bytes[i] >= least else 0
 	return count
 
 

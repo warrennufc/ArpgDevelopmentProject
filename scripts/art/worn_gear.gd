@@ -25,6 +25,9 @@ const COVERS := "_covers.png"
 const BODY_MESH := "Character"
 ## The rows of a covers picture, by how the names of the body's materials begin.
 const COVERS_ROWS: Array[String] = ["Skin", "Kit"]
+const RAGS_ROW := 1
+## The rags' shader while a piece covers them: it can also leave out what lies under the arms.
+const UNDER_ARMOUR := preload("res://assets/shaders/painterly_under_armour.gdshader")
 ## The mark a glb carries on its mesh when SkirtDrape has to lay its skirt (build_hauberk.py).
 const HEAVY_SKIRT := "heavy_skirt"
 
@@ -165,5 +168,7 @@ func _press_flat() -> void:
 			var made_of := body.mesh.surface_get_material(i).resource_name
 			for row in COVERS_ROWS.size():
 				if look != null and made_of.begins_with(COVERS_ROWS[row]):
+					if row == RAGS_ROW:
+						look.shader = PainterlyLook.PAINTERLY if covers == null else UNDER_ARMOUR
 					look.set_shader_parameter(&"covers", covers)
 					look.set_shader_parameter(&"covers_row", row if covers != null else -1)
