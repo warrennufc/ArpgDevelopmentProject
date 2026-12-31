@@ -39,8 +39,10 @@ ARM_HELPERS = {side + part: side + "UpperArm" for side in hm.SIDES
 def args():
     p = argparse.ArgumentParser()
     p.add_argument("--body", required=True)
+    p.add_argument("--tune", help="changes for this body, such as shieldmaiden.json")
     p.add_argument("--jobs", default=os.path.join(HERE, "hero_jobs.json"))
     p.add_argument("--out", default=os.path.join(HERE, "..", "..", "assets", "animation"))
+    p.add_argument("--name", default="hero_hits", help="name of the files in --out")
     p.add_argument("--work", default="/tmp/hero_hits")
     p.add_argument("--blend", help="also save the clips on the body here")
     p.add_argument("--save-capture", help="write the recipes' inputs here (.json.gz) for the tests")
@@ -113,7 +115,7 @@ def read_skin(rig, bones):
     names = {b[0] for b in bones}
     cloud = {}
     for ob in rig.children_recursive:
-        if ob.type != "MESH" or ob.name.startswith(("Head_HairCards", "Head_HairTie", "Chest_ShirtTail")):
+        if ob.type != "MESH" or ob.name.startswith(("Head_Hair", "Chest_ShirtTail")):
             continue
         groups = {g.index: g.name for g in ob.vertex_groups}
         to_rig = rig.matrix_world.inverted() @ ob.matrix_world
@@ -123,7 +125,7 @@ def read_skin(rig, bones):
             g = max(v.groups, key=lambda x: x.weight)
             name = groups[g.group]
             name = hm.HALF.get(name) or ARM_HELPERS.get(name, name)
-            if g.weight >= 0.5 and name in names:
+            if g.weight >= 0.5 and name in names and not name.startswith("Hair"):  # a tail of hair lies as it falls
                 cloud.setdefault(name, []).append(rig.data.bones[name].matrix_local.inverted() @ (to_rig @ v.co))
     dirs = [Vector((x, y, z)).normalized() for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if x or y or z]
     out = {}
@@ -205,7 +207,8 @@ def main():
         with open(a.save_capture, "wb") as fh:  # no name or time inside, so the same data is the same file
             with gzip.GzipFile("", "wb", 9, fh, mtime=0) as gz:
                 gz.write(json.dumps(data, separators=(",", ":")).encode())
-    clips, meta = recipes.build_all(recipes.Kit(data))
+    tune = json.load(open(a.tune)) if a.tune else {}
+    clips, meta = recipes.build_all(recipes.Kit(data, tune.get("falls"), tune.get("hold_ankles", False)))
     bpy.ops.wm.open_mainfile(filepath=os.path.join(a.work, "raw.blend"))
     rig = bpy.data.objects["mocap_rig"]
     keep = {"idle"}
@@ -222,9 +225,9 @@ def main():
         bpy.ops.wm.save_as_mainfile(filepath=a.blend)
     bpy.data.actions.remove(bpy.data.actions["idle"])
     os.makedirs(a.out, exist_ok=True)
-    glb = os.path.abspath(os.path.join(a.out, "hero_hits.glb"))
+    glb = os.path.abspath(os.path.join(a.out, a.name + ".glb"))
     export(rig, glb)
-    with open(os.path.join(a.out, "hero_hits.clips.json"), "w") as fh:
+    with open(os.path.join(a.out, a.name + ".clips.json"), "w") as fh:
         json.dump(meta, fh, indent=1, sort_keys=True)
         fh.write("\n")
     print(f"wrote {len(clips)} clips, {os.path.getsize(glb) / 1e6:.2f} MB: {glb}")

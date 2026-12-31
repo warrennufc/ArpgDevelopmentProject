@@ -93,17 +93,24 @@ func _init() -> void:
 
 ## Lights every painted surface under [param body].
 func setup(body: Node) -> void:
-	_materials.clear()
 	_body = body as Node3D
 	var skeletons := body.find_children("*", "Skeleton3D", true, false)
 	_skeleton = skeletons[0] if not skeletons.is_empty() else null
-	for node in body.find_children("*", "MeshInstance3D", true, false):
+	find_surfaces()
+	snap()
+
+
+## Looks for the body's surfaces again and lights them as it lights him now. Call
+## when he puts armour on or takes it off.
+func find_surfaces() -> void:
+	_materials.clear()
+	for node in _body.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
 		for surface in mesh.get_surface_override_material_count():
 			var material := mesh.get_surface_override_material(surface) as ShaderMaterial
 			if material != null:
 				_materials.append(material)
-	snap()
+	_shine(strength)
 
 
 ## The hero was moved somewhere else: look at him there unlit, then light him unfaded.

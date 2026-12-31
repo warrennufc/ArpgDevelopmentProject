@@ -10,6 +10,21 @@ GRAVITY = 9.81
 # ---------------------------------------------------------------- vectors
 
 
+HIS_LEG = 0.912  # metres from hip to ankle of the soldier, on whom every recipe was keyed
+
+
+def size(leg):
+    """How large a hero with this leg is next to him. 1 for his own, to the last bit, so his clips stay as they are."""
+    return round(leg / HIS_LEG, 3)
+
+
+def merged(spec, changes):
+    """spec with the changes of a tune file: objects are merged key by key, anything else is replaced."""
+    if not (isinstance(spec, dict) and isinstance(changes, dict)):
+        return changes
+    return {**spec, **{k: merged(spec[k], v) if k in spec else v for k, v in changes.items()}}
+
+
 def add(a, b):
     return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
 
@@ -230,6 +245,11 @@ def bend(a, b, c):
 def soft_limit(x, soft, limit):
     """x up to `soft`, then easing towards `limit` without ever passing it. The slope never steps."""
     return x if x <= soft else limit - (limit - soft) * math.exp((soft - x) / (limit - soft))
+
+
+# Degrees a foot may fold toward its shin, counted from the rest pose: easing from the first to the second.
+# The one place this is written down: dodges, gaits and hits all use it.
+ANKLE_SOFT, ANKLE_LIMIT = 28.0, 39.0
 
 
 def heel_for_ankle(folded, soft, limit, most=80.0):

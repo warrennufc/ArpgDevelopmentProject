@@ -1,8 +1,8 @@
-"""Rebuilds the hero's hit reactions from the stored captures and measures them (no Blender).
+"""Rebuilds the hit reactions of both heroes from the stored captures and measures them (no Blender).
 
     python -m pytest tools/animation/tests
 
-data/hero_hits_capture.json.gz holds what hit_reactions.py read out of the CC0 and CC BY sources
+data/*_hits_capture.json.gz hold what hit_reactions.py read out of the CC0 and CC BY sources
 (--save-capture writes it).
 """
 import gzip
@@ -16,19 +16,29 @@ import pytest
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "..", "..")
 sys.path.insert(0, os.path.join(HERE, ".."))
+import check_locomotion  # noqa: E402
+import dodge_math as dm  # noqa: E402
+import glb_clips  # noqa: E402
 import hit_motion as hm  # noqa: E402
 import hit_recipes as recipes  # noqa: E402
 
 FLINCHES = [f"flinch_{s}_{v}" for s in recipes.FROM for v in "ab"]
 STAGGERS = [f"stagger_{s}" for s in recipes.FROM]
 DEATHS = [f"death_{s}" for s in recipes.FROM]
+FALL_ANKLE = 44  # degrees: a body that falls may fold its ankles a little further than one that stands
 SEEN = 0.04  # m: 2 px at the game camera's 50 px per metre
 
 
-@pytest.fixture(scope="module")
-def kit():
-    with gzip.open(os.path.join(HERE, "data", "hero_hits_capture.json.gz")) as fh:
-        return recipes.Kit(json.load(fh))
+@pytest.fixture(scope="module", params=["hero", "shieldmaiden"])
+def kit(request):
+    tune = {}
+    if request.param == "shieldmaiden":
+        with open(os.path.join(HERE, "..", "shieldmaiden.json")) as fh:
+            tune = json.load(fh)
+    with gzip.open(os.path.join(HERE, "data", request.param + "_hits_capture.json.gz")) as fh:
+        made = recipes.Kit(json.load(fh), tune.get("falls"), tune.get("hold_ankles", False))
+    made.shipped = os.path.join(ROOT, "assets", "animation", request.param + "_hits.clips.json")
+    return made
 
 
 @pytest.fixture(scope="module")
@@ -51,8 +61,8 @@ def world(kit, built, name):
     return out
 
 
-def test_the_shipped_metadata_is_what_the_recipes_build(built):
-    with open(os.path.join(ROOT, "assets", "animation", "hero_hits.clips.json")) as fh:
+def test_the_shipped_metadata_is_what_the_recipes_build(kit, built):
+    with open(kit.shipped) as fh:
         shipped = json.load(fh)
     assert set(shipped) == set(FLINCHES + STAGGERS + DEATHS)
     for name, meta in shipped.items():
@@ -187,6 +197,27 @@ def test_joints_stay_inside_their_limits(kit, built):
     for name in FLINCHES:
         for f, p in enumerate(on_idle(kit, built[0][name][0])):
             assert not hm.over_limit(p), f"{name} frame {f}"
+
+
+def test_ankles_fold_no_further_than_in_a_gait(kit, built):
+    """Every frame, standing or not. The soldier's front stagger folds to 46 degrees (#388): the second
+    number only keeps that from getting worse, and goes when his clips are rebuilt."""
+    standing = dm.ANKLE_LIMIT if kit.hold_ankles else 46.1
+    for name in STAGGERS + DEATHS:
+        limit = standing if name in STAGGERS else FALL_ANKLE
+        for f, p in enumerate(built[0][name][0]):
+            for side in hm.SIDES:
+                fold = recipes.ankle_fold(kit.sk, kit.sk.fk(p), side)
+                assert fold <= limit, f"{name} frame {f} {side}: {fold:.1f} degrees"
+
+
+def test_the_shipped_shieldmaiden_holds_her_ankles_too():
+    """Measured in the file the game loads, so a forgotten rebuild is seen."""
+    doc, buffer = glb_clips.read_glb(os.path.join(ROOT, "assets", "animation", "shieldmaiden_hits.glb"))
+    for name in STAGGERS + DEATHS:
+        fold = check_locomotion.Clip(doc, buffer, name).ankle_fold()
+        limit = dm.ANKLE_LIMIT if name in STAGGERS else FALL_ANKLE
+        assert fold <= limit + 0.1, f"{name}: {fold:.1f} degrees"
 
 
 def test_no_hand_sinks_into_a_thigh(kit, built):

@@ -58,10 +58,14 @@ The darkest dusk of the act (climate `ruined_city`). Three steps: **red fire** i
 
 Both ring walls, their six mural towers and the round drums at the gates are laid stone by stone by `city_walls.gd` ([walls and awnings](../rathsolas/plan.md#walls-and-awnings-rathsolas-and-the-queens-rath)). The outer wall steps down to the ground at the causeway gate, where it was thrown down. On the ring's south and east the camera rule keeps the walls low and broken; on the north and west they keep their wall-walk and battlements.
 
+## The burning ward
+
+The houses of the outer ward are the ones Rathsolas got ([fire in the houses](../rathsolas/plan.md)): their doors and windows are cut through walls 0.55 m deep, the fire stands inside, and it lights and soots the stone round each opening. The layout sets `city.own_seeds`, so an edit rebuilds only what is near it (a house fire moved by 1 m: 5 of 327 pieces). That dealt the ward once more; `city.alight` names four ranges that must burn, each up the screen from the way it lights: the gate court (two), the vigil lane and the lane from the beacon to the Kings' Gate.
+
 ## Camera rule
 
 The camera looks north-west, so whatever is tall stands north or west of the fighting. The test checks that no more than 15% of any pack's ground or of the boss arena is hidden, and that the walking hero is never hidden for more than 3 m.
 
 ## Performance
 
-Heaviest view measured: 0.65 M triangles (`first_beacon`; it was 0.55 M before the ring walls were laid stone by stone); most draw calls 302, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). It was 1.24 M: the kneeling court threw full-detail shadows into four shadow splits. Now a coarse stand-in throws the court's shadow (`CourtShade`, shadows only) and the zone uses one split over the 62 m the camera sees. Frame rate not yet measured on the minimum spec (issue #189).
+Heaviest view measured: 0.75 M triangles (`first_beacon`; it was 0.65 M before the houses got real openings); most draw calls 349, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). It was 1.24 M: the kneeling court threw full-detail shadows into four shadow splits. Now a coarse stand-in throws the court's shadow (`CourtShade`, shadows only) and the zone uses one split over the 62 m the camera sees. Frame rate not yet measured on the minimum spec (issue #189).

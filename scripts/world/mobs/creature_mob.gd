@@ -23,6 +23,8 @@ signal died_at(where: Vector3)
 ## Heavy blows stagger an idle hero.
 @export var heavy_attack := true
 @export var hit_radius: float = 0.8
+## Its row under "materials" in the feedback table: what sprays when it is hit.
+@export var made_of: StringName = &"wildlife"
 @export var corpse_time: float = 1.5
 @export var target_group: StringName = &"player"
 ## It only strikes when its nose is within this many degrees of the target.
@@ -93,7 +95,6 @@ func take_hit(amount: float, from_position: Vector3, heavy := false) -> void:
 		return
 	health.take_damage(amount)
 	hit_taken.emit(amount, from_position)
-	BodyFlash.on(self)
 	if not health.is_alive():
 		return
 	if creature.take_hit(amount, heavy, from_position) == HitRules.Reaction.STAGGER:

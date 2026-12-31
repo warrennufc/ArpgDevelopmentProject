@@ -19,6 +19,8 @@ var ground: Callable
 ## How thick it lies, away from its edges. The soft shade under props is drawn up to
 ## 0.12 m over the ground (contact_shade.gdshader), so flat cloth must lie above that.
 var lift := 0.13
+## How far apart layers of it lie; on thin cloth a large one shows as ribs.
+var ply := 0.012
 ## Says of a square, by its middle (u, v), whether it is torn away. Not set: the sheet is whole.
 var torn: Callable
 
@@ -117,7 +119,7 @@ func _keep_out(last: PackedVector3Array) -> void:
 		var i := k / (_nv + 1)
 		var j := k % (_nv + 1)
 		var hem := minf(minf(i, _nu - i), minf(j, _nv - j)) / 2.0
-		var up := 0.02 + lift * minf(hem, 1.0) + 0.012 * float(j % 4)
+		var up := 0.02 + lift * minf(hem, 1.0) + ply * float(j % 4)
 		var floor_y: float = ground.call(p.x, p.z) + up
 		if p.y < floor_y:
 			p.y = floor_y

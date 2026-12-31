@@ -81,57 +81,31 @@ func _side(x: float, z0: float, z1: float, thick: float, top: Callable, col: Col
 		)
 
 
-func _window(x: float, y: float, z: float, w: float, h: float, lit: bool) -> void:
-	d.call(
-		"_opening",
-		st,
-		_fire() if lit else st,
-		Transform3D(),
-		Vector3(x - w * 0.5, y, z + 0.03),
-		w,
-		h,
-		true,
-		Vector3.BACK,
-		false
+## The tops of a wall from x0 to x1 in lengths of about 0.9 m, for hospice_windows.gd.
+func _tops(x0: float, x1: float, top: Callable) -> Array:
+	var out := []
+	var n := maxi(1, ceili((x1 - x0) / 0.9))
+	for k in range(n):
+		var a := lerpf(x0, x1, float(k) / n)
+		var c := lerpf(x0, x1, float(k + 1) / n)
+		out.append([a, c, top.call(a), top.call(c)])
+	return out
+
+
+## A door of upright boards across an arched opening, its face at z.
+func _boarded(cut: Array, z: float) -> void:
+	var wide: float = cut[1] - cut[0]
+	for k in range(5):
+		var x: float = cut[0] + wide * (k + 0.5) / 5.0
+		var tone := TIMBER * rng.randf_range(0.8, 1.25)
+		tone.a = 0.0
+		KIT.box(st, Transform3D(), Vector3(x, 1.2, z), Vector3(wide / 5.0 - 0.02, 2.4, 0.06), tone)
+	for y in [0.55, 1.55]:
+		var strap := Vector3(cut[0] + wide * 0.45, y, z + 0.045)
+		KIT.box(st, Transform3D(), strap, Vector3(wide * 0.86, 0.07, 0.03), IRON)
+	KIT.box(
+		st, Transform3D(), Vector3(cut[1] - 0.2, 1.05, z + 0.06), Vector3(0.1, 0.16, 0.05), IRON
 	)
-	if not lit:
-		return
-	# The glowing pane, dimmer at the top, behind iron glazing bars.
-	var o := Vector3(x - w * 0.5, y, z + 0.05)
-	var spring := h - w * 0.45
-	var rows := maxi(2, roundi(spring / 0.42))
-	for i in range(3):
-		for j in range(rows):
-			var a := o + Vector3(w * i / 3.0, spring * j / rows, 0)
-			KIT.quad(
-				_fire(),
-				a,
-				a + Vector3(w / 3.0, 0, 0),
-				a + Vector3(w / 3.0, spring / rows, 0),
-				a + Vector3(0, spring / rows, 0),
-				PANE * rng.randf_range(0.45, 1.05),
-				Vector3.BACK
-			)
-	KIT.tri(
-		_fire(),
-		o + Vector3(0, spring, 0),
-		o + Vector3(w, spring, 0),
-		o + Vector3(w * 0.5, h - 0.05, 0),
-		PANE * 0.8,
-		Vector3.BACK
-	)
-	var yy := 0.4
-	while yy < spring:
-		KIT.box(st, Transform3D(), o + Vector3(w * 0.5, yy, 0.02), Vector3(w, 0.05, 0.04), IRON)
-		yy += 0.45
-	for k in [0.33, 0.67]:
-		KIT.box(
-			st,
-			Transform3D(),
-			o + Vector3(w * k, spring * 0.5, 0.02),
-			Vector3(0.045, spring, 0.04),
-			IRON
-		)
 
 
 ## A slate slope from eaves to ridge in 1 m panels, some fallen in; returns nothing
@@ -219,7 +193,16 @@ func _lm_infirmary() -> void:
 	## The hall: 30 m long, limewashed rubble, lancets lit from the wards, a slate
 	## roof mended with canvas, a pentice of oak posts along its front.
 	var flat := func(_x: float) -> float: return 5.0
-	_wall(-15.0, 15.0, 0.0, 0.8, flat, LIMED)
+	var windows := []
+	for x in [-12.6, -9.0, -5.4, 4.2, 7.8, 11.4]:
+		windows.append([x - 0.475, x + 0.475, 2.9, 4.7, true])
+	var door := [-0.85, 0.85, 0.22, 2.8, true]
+	var lamplit: RefCounted = WINDOWS.new(st, _fire(), _lit(), rng)
+	lamplit.call("wall", _tops(-15.0, 15.0, flat), windows + [door], 0.0, 0.8, LIMED)
+	for cut: Array in windows:
+		lamplit.call("glaze", 0.0, cut, 0.3)
+	# Two steps up from the court, over the ground that rises behind the wall.
+	lamplit.call("ward", door, -0.8, 0.31)
 	_wall(-15.0, 15.0, -7.8, 0.8, flat, STONE)
 	var gable := func(z: float) -> float: return 5.0 + 4.4 * (1.0 - absf(z + 4.3) / 4.3)
 	for x in [-14.6, 14.6]:
@@ -235,24 +218,13 @@ func _lm_infirmary() -> void:
 	for k in range(26):
 		var x := -14.8 + k * 1.18
 		KIT.beam(st, Vector3(x, 4.8, 0.2), Vector3(x, 9.3, -4.3), 0.15, TIMBER)
-	# Sailcloth lashed over the worst hole.
-	_sag(
-		Vector3(4.2, 5.9, -0.5),
-		Vector3(7.9, 5.7, -0.4),
-		Vector3(8.2, 8.7, -3.4),
-		Vector3(4.6, 8.9, -3.5),
-		CANVAS,
-		Vector3(0, 1, 1),
-		0.22
-	)
-	for x in [-12.6, -9.0, -5.4, 4.2, 7.8, 11.4]:
-		_window(x, 2.9, 0.0, 0.95, 1.8, true)
-	_window(0.0, 0.0, 0.0, 1.7, 2.7, true)
+	_sailcloth(Vector2(4.0, 8.4), Vector2(4.9, 0.4), Vector2(9.5, -4.3))
 	for x in [-1.35, 1.35]:  # buttresses each side of the ward door
 		KIT.column(
 			st, Transform3D(), x - 0.35, x + 0.35, 0.0, 0.7, -1.0, 4.2, 4.2, STONE, STONE_DARK
 		)
-	KIT.box(st, Transform3D(), Vector3(0, 0.1, 0.8), Vector3(2.6, 0.2, 1.2), ASHLAR)
+	KIT.box(st, Transform3D(), Vector3(0, 0.0, 0.8), Vector3(2.6, 0.24, 1.2), ASHLAR)
+	KIT.box(st, Transform3D(), Vector3(0, 0.1, 0.05), Vector3(1.9, 0.24, 0.6), ASHLAR)
 	# The pentice, open over the door.
 	for part in [[-14.6, -2.0], [2.0, 14.6]]:
 		var pg := func(i: int, j: int) -> bool: return (i * 5 + j * 3) % 17 == 3
@@ -274,15 +246,61 @@ func _lm_infirmary() -> void:
 	_lantern(Vector3(2.4, 2.2, 1.75))
 
 
+## Old sail stretched over the worst hole in the roof: three cloths sewn edge to edge, slack
+## between the ropes that hold it to the eaves and the ridge. `span` is along the roof.
+func _sailcloth(span: Vector2, eave: Vector2, ridge: Vector2) -> void:
+	const N := 24
+	const M := 16
+	const LIFT := 0.24
+	var out := Vector3(0, 1, 1).normalized()
+	var at := func(i: int, j: int) -> Vector3:
+		var u := float(i) / N
+		var v := float(j) / M
+		# Its edges are drawn in between the lashings.
+		var draw_in := 0.16 * absf(sin(u * PI * 4.0)) * (1.0 - 2.0 * v)
+		var p := eave.lerp(ridge, lerpf(0.16, 0.8, v) + draw_in * 0.3)
+		var side := 0.14 * absf(sin(v * PI * 3.0)) * (1.0 - 2.0 * u)
+		var fold := 0.05 * sin(u * 31.0 + 1.6 * sin(v * 5.0)) * sin(PI * v)
+		var slack := 0.13 * sin(PI * u) * sin(PI * v)
+		var over := Vector3(lerpf(span.x, span.y, u) + side, p.x, p.y)
+		return over + out * (LIFT + fold - slack)
+	for i in range(N):
+		# One cloth is newer than its neighbours, and each seam is a dark doubled hem.
+		var tone := CANVAS * ([1.0, 1.22, 0.9][int(i * 3.0 / N)] as float)
+		if i in [N / 3, 2 * N / 3]:
+			tone *= 0.62
+		tone.a = 0.0
+		for j in range(M):
+			var a: Vector3 = at.call(i, j)
+			var c: Vector3 = at.call(i + 1, j)
+			var e: Vector3 = at.call(i + 1, j + 1)
+			var f: Vector3 = at.call(i, j + 1)
+			# KIT.quad turns a face toward the way it is told: give each its own slope.
+			var n := (c - a).cross(f - a).normalized()
+			KIT.quad(st, a, c, e, f, tone, n if n.dot(out) > 0.0 else -n)
+	for k in range(5):
+		var i := roundi(N * k / 4.0)
+		var low: Vector3 = at.call(i, 0)
+		var high: Vector3 = at.call(i, M)
+		KIT.beam(st, low, Vector3(low.x, eave.x + 0.02, eave.y + 0.02), 0.035, LINEN * 0.6)
+		KIT.beam(st, high, Vector3(high.x, ridge.x + 0.14, ridge.y), 0.035, LINEN * 0.6)
+
+
 func _lm_hospice_chapel() -> void:
 	## Gable to the court with its great window still glazed; the roof half down.
 	var gable := func(x: float) -> float:
 		var fallen := 1.3 * maxf(0.0, sin(x * 2.3)) if x < -2.4 else 0.0
 		return 6.8 + 5.4 * (1.0 - absf(x) / 5.4) - fallen
-	_wall(-5.4, 5.4, 0.3, 0.9, gable, STONE)
-	for w in [[-1.45, 3.0], [0.0, 4.3], [1.45, 3.0]]:
-		_window(w[0], 3.0, 0.3, 1.05, float(w[1]) + 1.2, true)
-	_window(-3.6, 0.0, 0.3, 1.1, 2.4, false)
+	var lights := []
+	for w in [[-1.45, 4.2], [0.0, 5.5], [1.45, 4.2]]:
+		lights.append([w[0] - 0.525, w[0] + 0.525, 3.0, 3.0 + w[1], true])
+	var door := [-4.15, -3.05, 0.0, 2.4, true, false]
+	var lamplit: RefCounted = WINDOWS.new(st, _fire(), _lit(), rng)
+	lamplit.call("wall", _tops(-5.4, 5.4, gable), lights + [door], 0.3, 0.9, STONE)
+	for cut: Array in lights:
+		lamplit.call("glaze", 0.3, cut, 0.36)
+	# The side door is shut: oak boards on strap hinges, set back in its arch.
+	_boarded(door, 0.3 - 0.4)
 	var broken := func(z: float) -> float: return 6.6 - maxf(0.0, sin(z * 1.9)) * 1.2 + z * 0.25
 	for x in [-5.0, 5.0]:
 		_side(x, -8.2, -0.6, 0.8, broken, STONE)

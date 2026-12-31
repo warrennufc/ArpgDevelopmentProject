@@ -51,7 +51,7 @@ void fragment() {
 	float lies = up * dusty * smoothstep(0.25, 0.7, noise(v_world.xz * 3.1) * 0.7 + 0.45 * band);
 	lies *= smoothstep(0.01, 0.05, COLOR.g);  // a black hole stays black
 	col = mix(col, dust * (0.6 + 0.5 * line), lies * (1.0 - crack));
-	ALBEDO = col;
+	ALBEDO = clamp(col, vec3(0.0), vec3(1.0));  // see cave_rock (#376)
 	ROUGHNESS = mix(0.92, 0.55, damp * (1.0 - lies));
 	SPECULAR = 0.3;
 }

@@ -135,9 +135,9 @@ goes through `HitAudio.play_in_crowd()`: the first start of a key in a tick is a
 full level, each further one 4 dB softer (`crowd_step_db`, PROPOSED), and once the
 key's voices are all used in that tick the rest stay silent instead of cutting the
 first. Four enemies are then about 2 dB louder than one. It covers the hit and its
-crit ring (`on_hit_landed()`), a chaser's `hurt` and `death`, and a creature's `hurt`,
-`flinch` and `stagger` (`MobSounds._play_struck()`). Steps, tells and blows are never
-thinned this way. A new sound that answers the hero's swing should use it too.
+crit ring (`on_hit_landed()`), a chaser's `hurt`, `death`, `fall` and `crumble`, and a
+creature's `hurt`, `flinch` and `stagger` (`MobSounds._play_struck()`). Steps, tells and
+blows are never thinned this way. A new sound that answers the hero's swing should use it too.
 
 **Low life dulls the sound effects.** `LowLifeMuffle` (added by `PlayerVitals`) passes
 the hero's life to `AudioMix.apply_low_life_muffle()`: open down to 30% life, then a
@@ -245,7 +245,12 @@ steps by 5 %. The robe adds nothing yet.
 
 The list runs from weakest to strongest. A stronger or equal cry cuts the one
 sounding (50 ms fade); a weaker one is not heard over it. Coming back to life ends
-every cry. `voice` is `man` for now; the heroine needs `hero_woman_*` takes and rows.
+every cry.
+
+`HeroVoice.voice` says who is heard: `man` for the soldier (the default) or `woman` for
+the shieldmaiden. Both have every row, with the same levels, limits and rests, so
+neither hero is easier to hear. Whoever builds the choice of hero (#249) sets it where
+the body is chosen; cries and breath both follow it.
 
 ### The hero's breath
 
@@ -310,9 +315,11 @@ brain or body does the thing:
 | `blow` / `miss` | `struck`, on the tick of the damage. A blow that was dodged or fell short digs into the ground |
 | `hurt` | Every hit it lives through, under the weapon's own hit |
 | `death` | The killing blow, in place of `hurt` |
+| `fall` | `body_landed`: the thrown body hits the ground, 0.45 s after a Physical death, or later when it goes over an edge. Wet weight, then the oar bouncing |
+| `crumble` | `body_crumbling`: it starts to fade, 0.5 s before it is gone. Ash and small bones |
 
-It has no steps and no body fall, because its body is a capsule that glides and stays
-upright (PLACEHOLDER, #6). `ChaserSounds` and `CreatureSounds` share `MobSounds`.
+It has no steps, because its body is a capsule that glides (PLACEHOLDER, #6). `fall` and
+`crumble` do not change with the ground yet. `ChaserSounds` and `CreatureSounds` share `MobSounds`.
 
 ### Marker data
 
@@ -354,7 +361,7 @@ with the game's own mix and prints how late each sound started after its marker.
 - The heroine has no voice yet.
 - Armour: no robe, helm or belt sounds, one weight for all six gear bands, and both heroes share it.
 - Creatures: one loudness for walk and gallop, and no idle or first-sight sounds.
-  The chaser has no steps or fall until it has a body (#6).
+  The chaser has no steps until it has a body (#6).
 - The sparth chop's `contact` follows Animation's rule (blade 0.3 m above the
   ground), about 5 frames after it passes chest height. Animation owns that rule.
 - No `ClipSource` for an `AnimationTree`, and the climate layer does not set

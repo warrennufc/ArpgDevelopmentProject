@@ -1,6 +1,6 @@
 # Barrowdeep (Act 2, zone 2): level plan
 
-Status: PROPOSED, third look pass: the caves' rock and floors (2026-12-29). Mob stand-ins, the waypoint stone, slow ground and the interior look are PLACEHOLDER (see the end). Follows the shared zone contract in [../../README.md](../../README.md).
+Status: PROPOSED, fourth look pass: lanterns, boulders and light fights (2026-12-30). Mob stand-ins, the waypoint stone, slow ground and the interior look are PLACEHOLDER (see the end). Follows the shared zone contract in [../../README.md](../../README.md).
 
 ![Barrowdeep top-down plan](plan_layout.png)
 
@@ -126,7 +126,40 @@ The walls were smooth curtains with a painted stone pattern, floors ended in a l
 - **The way out:** a spur of the hill threw its shadow across the exit road, where the hero showed only 58% of his outline (QA on PR 305). The spur is lower and further off, and the road lies in light.
 - **References:** Dunmore Cave (bedded walls, flowstone sheets, rimstone), the Burren (clints and stepped beds), Drumena souterrain (rough paving), Irish logboats, and the concept's own limestone slabs.
 
+## Lanterns, boulders and light fights (2026-12-30)
+
+![Before and after: cage store, entrance boulders, bat gallery, the Dunkeel Warden, forecourt](lanterns_before_after.jpg)
+
+- **The cage store's heaps** were wire tangles. They are now dead horn lanterns (`barrow_lantern.gd`): a turned base and cap, bars, and dull horn panes, some split or gone, thrown in low heaps with strays round them. The racks carry the same lanterns. References: medieval lanterns glazed with scraped cow horn, and the concept pack's caged lights.
+- **Boulders above ground** wore their snow as a cut-on cap. They now use the mountain's own boulder and rock shader, where snow lies only on what faces up.
+- **The heavy cave fights draw less than half as much.** A moving character makes every lamp near him draw its shadows again on each frame. Each lamp was drawing the unseen roof of the whole zone and every rimstone pool in it. Lamps now leave the roof out but keep its hanging sides, cut into 40 m pieces, so their light still ends at their own cave. Rimstone is one mesh per terrace and throws no shadow, and dripstone and rubble throw the shadow of a much lighter shape.
+- **Finding the hero.** Five fights sat just over the limit of 8. Their floor is now trodden palest of all (`worn_spots` in the layout). Worst of four facings, his own light held out:
+
+| Fight | Before | After |
+| --- | --- | --- |
+| Bat gallery | 8.4 | 14.5 |
+| Dunkeel Warden | 8.4 | 15.1 |
+| Forecourt | 8.6 | 24.5 |
+| Burial gallery, far end | 9.3 | 15.2 |
+| South shore | 9.3 | 11.0 |
+
+The weakest spot in the zone is now 10.4, at 330 m on the way. The weakest enemy pack is 20.5, at the sinkhole.
+
 ## Performance
+
+2026-12-30, full fight (the hero and 40 moving stand-ins of 10,000 triangles, limits 2.5 million triangles and 1,500 draw calls, PLACEHOLDER, #363), from `zone_load.gd` at its standard size:
+
+| View | Before | After |
+| --- | --- | --- |
+| Bat gallery | 3.53 M | 1.44 M |
+| South shore | 3.43 M | 1.33 M |
+| North shore | 3.39 M | 1.37 M |
+| Cage store | 3.08 M | 1.41 M |
+| Flowstone stair | 2.53 M | 1.23 M |
+| Heaviest in the zone | 3.53 M | 2.20 M (forecourt) |
+
+At rest, the heaviest view fell from 1.73 million (north shore, which was over the 1.4 million limit) to 1.32 (forecourt). The zone test now holds the fight numbers too.
+
 
 2026-12-29: the finer cave walls first took the north shore to 2.07 million triangles, because every lamp drew them again for its shadow. Lamps now cast a coarse stand-in set just inside the rock (`Shade_*`); that view is 0.95 million and the forecourt, at 1.35, is still the heaviest.
 
@@ -159,8 +192,8 @@ Tracked in issue #165.
 - Mobs, hero and waypoint stone are the shared stand-ins.
 - 60 fps at 1080p on the minimum-spec PC is not measured.
 - Above ground the light is still flatter than the concept.
-- The cage heaps still read as wiry tangles.
-- Snow caps on the wayside boulders outside look like paper hats.
-- The forecourt is close to the 1.4 million triangle limit: measure again after any planting there.
+- The forecourt, at rest, is close to the 1.4 million triangle limit: measure again after any planting there.
+- The hero has not been measured with the new axe carry (PR 312).
+- No separate reviewer has looked at this pass.
 - The small cairns are plainer than the great one.
 - Bats fly in the bestiary; here they are capsules on the ground like every other stand-in.

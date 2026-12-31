@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## Spec 0001 (movement and camera feel): the "How to test" unit tests.
 
 const PlayerScene := preload("res://scenes/player/player.tscn")
+const Rules := preload("res://scripts/combat/combat_math.gd")
 
 
 func _new_player() -> Player:
@@ -57,7 +58,14 @@ func test_effective_move_speed_sums_and_clamps_bonuses() -> void:
 	assert_almost_eq(player.get_effective_move_speed(), 9.0)
 	player.stats.clear()
 	player.stats.set_bonus(&"chill", -0.9)
-	assert_almost_eq(player.get_effective_move_speed(), 1.8)
+	assert_almost_eq(player.get_effective_move_speed(), 3.0)
+	player.free()
+
+
+func test_the_slowest_slow_is_the_one_in_the_fundamentals() -> void:
+	var player := _new_player()
+	var floor_pct: float = Rules.load_tunables()["offence"]["speed_floor_pct"]
+	assert_almost_eq(player.min_speed_bonus * 100.0, floor_pct)
 	player.free()
 
 

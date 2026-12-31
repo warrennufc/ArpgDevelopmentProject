@@ -1,0 +1,30 @@
+{
+  "spec": "docs/design/specs/0010-loot-and-experience.md",
+  "note": "PROPOSED by Design, except the rarity colours and the 75% for the player's class (M). The only home of the drop numbers: the game and tools/design/loot_sim.py both read them. Gold is in gold.json.",
+  "items_per_kill": {
+    "normal": {"chance": 0.10, "min": 1, "max": 1},
+    "magic": {"chance": 0.15, "min": 1, "max": 1},
+    "rare": {"chance": 1.0, "min": 1, "max": 2},
+    "boss": {"chance": 1.0, "min": 3, "max": 3, "sure_rares": 2}
+  },
+  "item_level_bonus": {"normal": 0, "magic": 1, "rare": 2, "boss": 2},
+  "rarity": {
+    "weights": {"common": 68.0, "magic": 25.0, "rare": 6.5, "unique": 0.5},
+    "rank_multiplier": {"normal": 1.0, "magic": 1.5, "rare": 2.5, "boss": 4.0},
+    "mods": {"magic": {"1": 60, "2": 40}, "rare": {"3": 50, "4": 35, "5": 15}},
+    "most_of_a_kind": {"magic": 1, "rare": 3}
+  },
+  "base": {
+    "band_weights": [0.60, 0.30, 0.10],
+    "own_class": 0.75,
+    "own_material": 0.50,
+    "own_hybrids": 0.30,
+    "slot_weights": {"head": 1, "chest": 1, "gloves": 1, "boots": 1, "amulet": 1, "ring": 2, "belt": 1, "weapon": 2}
+  },
+  "level_requirement_share": 0.80,
+  "ground": {
+    "land_seconds": 0.35, "nearest_m": 0.8, "farthest_m": 1.6, "farthest_when_full_m": 3.2, "apart_m": 0.6,
+    "test_floor_most": 60, "label_px": 16, "label_faded": 0.35, "beam_m": {"rare": 1.5, "unique": 6.0}
+  },
+  "pick_up": {"gold_m": 2.0, "key_m": 2.0, "key_repeat_seconds": 0.1, "walk_to_m": 1.0, "dropped_again_m": 3.0, "bag_places": 40}
+}

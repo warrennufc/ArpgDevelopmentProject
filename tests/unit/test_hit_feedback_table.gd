@@ -8,17 +8,11 @@ const FUNDAMENTALS := "res://data/balance/fundamentals.json"
 const ROW := [
 	"flash", "flash_seconds", "push_m", "kick_px", "kick_seconds", "particles", "dust", "mark_m"
 ]
-const WEIGHTS := {
-	"light": HitFeel.Weight.LIGHT,
-	"medium": HitFeel.Weight.MEDIUM,
-	"heavy": HitFeel.Weight.HEAVY,
-}
 const TYPES := ["physical", "fire", "frost", "lightning", "chaos"]
 ## Words in a sound field that the game turns into a key: the weapon's own
 ## impact, the creature's own blow or death, the hero's own cry, the burst of the
 ## damage type.
 const SPOKEN := ["", "weapon", "death", "flinch", "stagger", "blow", "burst"]
-const BASICS := ["warrior_axe_basic", "ranger_bow_basic", "mage_staff_basic"]
 
 var t: Dictionary
 
@@ -69,26 +63,8 @@ func test_a_heavier_hit_is_bigger_in_every_layer() -> void:
 	assert_eq(medium["kick_px"], 0.0, "only heavy hits move the camera")
 
 
-## The game's own copies go when HitFeedback reads the table (#11). Until then
-## they may not drift from it.
+## What the game still keeps a copy of may not drift from the table (#11).
 func test_the_game_uses_the_same_numbers() -> void:
-	for key: String in WEIGHTS:
-		var row: Dictionary = t["weights"][key]
-		var weight: HitFeel.Weight = WEIGHTS[key]
-		assert_almost_eq(HitFeel.knockback_meters(weight), row["push_m"], 0.001, key)
-		assert_almost_eq(HitFeel.kick_pixels(weight), row["kick_px"], 0.001, key)
-		assert_almost_eq(HitFeel.FLASH_SECONDS, row["flash_seconds"], 0.001, key)
-		assert_almost_eq(BodyFlash.SECONDS, row["flash_seconds"], 0.001, key)
-	assert_almost_eq(HitFeel.CRIT_MULTIPLIER, t["crit"]["push_multiplier"])
-	var crit_kick := HitFeel.kick_pixels(HitFeel.Weight.HEAVY, true)
-	assert_almost_eq(crit_kick, t["crit"]["kick_px_if_heavy"])
-	for id: String in BASICS:
-		var attack := load("res://data/skills/%s.tres" % id) as AttackData
-		var row: Dictionary = t["weights"][WEIGHTS.keys()[attack.weight]]
-		assert_almost_eq(attack.knockback, row["push_m"], 0.001, id)
-		assert_almost_eq(attack.camera_kick_px, row["kick_px"], 0.001, id)
-		if attack.burst_radius > 0.0:
-			assert_almost_eq(attack.burst_knockback, t["weights"]["light"]["push_m"], 0.001, id)
 	var vitals := PlayerVitals.new()
 	assert_almost_eq(vitals.flinch_gap, t["hero_hits"]["flinch_gap_seconds"])
 	vitals.free()

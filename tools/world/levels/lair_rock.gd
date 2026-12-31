@@ -22,7 +22,7 @@ const BOULDER := Color(0.165, 0.165, 0.16, 0.0)
 
 var b: Object
 var rng := RandomNumberGenerator.new()
-## Every square metre of the plan that rock stands on.
+## Every square metre of the plan that rock stands on, and how high its top is.
 var cells := {}
 
 
@@ -88,13 +88,18 @@ func _stand(field: Object, p: Vector2, cell: Vector2i, top: float, block := []) 
 	var lean := Vector2.from_angle(float(block[1]) * 40.0) * 0.045 * float(block[2])
 	field.add(cell, top, foot, slant, lean * minf(top - foot, 6.0))
 	for q: Vector2 in field.outline(cell):
-		cells[Vector2i((p + Vector2(q.x, -q.y) * 0.8).round())] = true
-	cells[Vector2i(p.round())] = true
+		cells[Vector2i((p + Vector2(q.x, -q.y) * 0.8).round())] = top
+	cells[Vector2i(p.round())] = top
 
 
 ## True where rock stands, so nothing is planted through it.
 func has(x: float, y: float) -> bool:
 	return cells.has(Vector2i(Vector2(x, y).round()))
+
+
+## How high the rock stands here, or far below everything where there is none.
+func top_at(x: float, y: float) -> float:
+	return cells.get(Vector2i(Vector2(x, y).round()), -1000.0)
 
 
 ## How steeply the ground falls here, metres a metre.

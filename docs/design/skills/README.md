@@ -96,11 +96,11 @@ The effects themselves (Chill, Freeze, Stun, Blind, Stagger, rests, Shatter, Ove
 
 ## Where this differs from #149
 
-#149 has taken over four proposals from the simulation of these trees: the `skill` row (1.3 / 1.9 / 2.45 / 2.5 / 2.6 / 2.6), mob life that climbs fast early and slower later (now +5.8% a level to 23, then +2.15% to 60), a boss that takes 85% of every damage type, and an average Mage with half of spec 0005's spell damage. Still open:
+#149 has taken over four proposals from the simulation of these trees: the `skill` row (1.3 / 1.9 / 2.45 / 2.5 / 2.6 / 2.6), mob life that climbs fast early and slower later (now +5.8% a level to 23, then +2.15% to 60), a boss that takes 85% of every damage type, and an average Mage with half the spell damage spec 0005 had then. Still open:
 
 | Topic | #149 | Here | Recommendation |
 | --- | --- | --- | --- |
-| Mage spell damage on gear | Assumes half of what spec 0005 has today (+27% instead of +54% at level 60) | Tuned for that half. With 0005 as written the Mage is 15% ahead on bosses and 14% on packs | Change spec 0005 (PR #51). **The class balance targets below are met only if that lands** |
+| Mage spell damage on gear | Halved in spec 0005 on 30 December (#155, PROPOSED): +27% at level 60 instead of +54% | Tuned for that half. Not halved, the Mage is 15% ahead on bosses and 14% on packs | Done, M can reverse it. **The class balance targets below are met only with the half** |
 | Mob Armor | One flat "physical taken" % per role | Armoured mob uses the Armor curve | Keep the flat % for ordinary roles and give the Armoured mob an Armor rating. A flat % treats every hit alike, so heavy skills would have no purpose |
 | Mob Dodge | Mobs never dodge | Nimble has 20% | Allow it for this one mob, plain roll, never against heavy hits or areas. If not, drop Nimble: no skill depends on it |
 | Block above the curve | 90% cap | Hold the Line blocks every front hit for 2 s | Treat it as a state a skill gives, not as Block points |
@@ -151,7 +151,7 @@ Buffs and passives have caps, because they multiply everything:
 | #149's harder pack | standing still wins 10% at most; moving wins 85% with three hit at most, 50% with two, and 65% when clumsy, each build in each act |
 | Skill that hits two or more, by act 4 | pressed at least every 6 s, every build |
 
-Both class targets are met at levels 10, 30 and 60 with #149's average hero, whose Mage gear has half of spec 0005's spell damage. With spec 0005 as written they are missed. Met and missed targets are listed in [balance.md](balance.md).
+Both class targets are met at levels 10, 30 and 60 with #149's average hero, whose Mage gear has the halved spell damage of #155. Without the halving they are missed. Met and missed targets are listed in [balance.md](balance.md).
 
 ## Rules every skill follows
 

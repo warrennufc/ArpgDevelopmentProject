@@ -39,6 +39,8 @@ const SINK_LAG := 0.05
 const BUSY_HIT_SHARE := 0.4
 ## Seconds in which that share comes and goes.
 const HIT_SHARE_TIME := 0.15
+## Share of the stance after which a foot starts to roll over its toe.
+const TOE_ROLL_START := 0.45
 ## Lowest a hip comes above the ground under it, as a share of its rest height.
 const LOWEST_HIP := 0.36
 
@@ -74,6 +76,8 @@ var _joints := PackedVector3Array()
 var _first_bones := PackedInt32Array()
 ## Toe roll of each foot when it last stood, in degrees.
 var _leans := PackedFloat32Array()
+## Toe roll each foot shows.
+var _drawn_leans := PackedFloat32Array()
 ## Toe roll each foot was carried off with.
 var _held_leans := PackedFloat32Array()
 var _ray: RayCast3D
@@ -96,6 +100,7 @@ func _ready() -> void:
 	_keys.resize(MoveTrack.CHANNEL_COUNT)
 	_joints.resize(5)
 	_leans.resize(data.legs.size())
+	_drawn_leans.resize(data.legs.size())
 	_held_leans.resize(data.legs.size())
 	skeleton = Skeleton3D.new()
 	skeleton.top_level = true
@@ -174,6 +179,7 @@ func snap() -> void:
 	rig.place(goal.origin, goal.basis.get_euler().y)
 	follow.reset(rig)
 	_sink = 0.0
+	_drawn_leans.fill(0.0)
 	advance(0.0001, rig.origin, rig.yaw)
 	_show()
 
@@ -312,6 +318,7 @@ func _revive() -> void:
 func _pose(delta: float) -> void:
 	_pose_trunk()
 	_hold_feet(delta)
+	_roll_toes(delta)
 	_lower_to_reach(delta)
 	_keep_hips_up()
 	var into := frame.affine_inverse()
@@ -393,7 +400,7 @@ func _lower_to_reach(delta: float) -> void:
 		var leg := data.legs[i]
 		var at := into * rig.feet[i]
 		var hip := _hip_place(leg, trunk, at)
-		var line := hip - at - _tip_direction(leg, _tip_lean(i)) * leg.tip
+		var line := hip - at - _tip_direction(leg, _drawn_leans[i]) * leg.tip
 		var flat := line.x * line.x + line.z * line.z
 		var reach := pow(leg.reach() * SOFT_REACH, 2.0)
 		var need := line.y - sqrt(reach - flat) if flat < reach else INF
@@ -404,7 +411,7 @@ func _lower_to_reach(delta: float) -> void:
 
 
 func _solve_and_set(leg: int, body: Transform3D, at: Vector3) -> void:
-	var miss := _solve_leg(leg, body, at, _tip_lean(leg), 1.0)
+	var miss := _solve_leg(leg, body, at, _drawn_leans[leg], 1.0)
 	if miss > 0.0005:
 		rig.release(leg)
 	_set_leg_bones(leg)
@@ -435,28 +442,37 @@ func _tip_direction(leg: LegSpec, lean: float) -> Vector3:
 
 ## Extra lean of a hoof or dactyl: rolls over the toe late in the stance,
 ## folds in the swing and opens again to land. Each part starts from where the
-## last one left off, so a step cut short or early never snaps the toe.
-func _tip_lean(index: int) -> float:
-	var leg := data.legs[index]
-	var fold := leg.tip_swing_deg - leg.tip_rest_deg
-	if rig.states[index] == LegRig.State.HELD:
-		var free := _keys[MoveTrack.Channel.FREE]
-		var weight := clampf(free[index], 0.0, 1.0) if index < 2 else 0.0
-		var carried := lerpf(_held_leans[index], 0.7 * fold, weight)
-		return lerpf(carried, leg.tip_curl_deg - leg.tip_rest_deg, clampf(free.z, 0.0, 1.0))
-	var lean := 0.0
-	if rig.states[index] == LegRig.State.SWING:
-		var t := rig.swings[index]
-		lean = lerpf(_leans[index], fold, smoothstep(0.0, 0.4, t))
-		lean *= 1.0 - smoothstep(0.45, 1.0, t)
-	else:
-		var late := rig.phases[index] / rig.duty
-		var push := leg.tip_push_deg - leg.tip_rest_deg
-		if late < 1.0:
-			lean = push * rig.activity * smoothstep(0.45, 1.0, late)
-		_leans[index] = lean
-	_held_leans[index] = lean
-	return lean
+## last one left off, so a step cut short, early or late never snaps the toe.
+func _roll_toes(delta: float) -> void:
+	# No quicker than an even gait rolls it at its quickest (the slope of the
+	# smoothstep below), with a little to spare. A foot that lands late in its
+	# phase would else stand on its toe at once.
+	var steepest := 1.5 / (1.0 - TOE_ROLL_START)
+	var share := LegRig.PACE_MARGIN * steepest * rig.stances_per_second() * delta
+	for i in data.legs.size():
+		var leg := data.legs[i]
+		var fold := leg.tip_swing_deg - leg.tip_rest_deg
+		if rig.states[i] == LegRig.State.HELD:
+			var free := _keys[MoveTrack.Channel.FREE]
+			var weight := clampf(free[i], 0.0, 1.0) if i < 2 else 0.0
+			var carried := lerpf(_held_leans[i], 0.7 * fold, weight)
+			var curl := leg.tip_curl_deg - leg.tip_rest_deg
+			_drawn_leans[i] = lerpf(carried, curl, clampf(free.z, 0.0, 1.0))
+			continue
+		var lean := 0.0
+		if rig.states[i] == LegRig.State.SWING:
+			var t := rig.swings[i]
+			lean = lerpf(_leans[i], fold, smoothstep(0.0, 0.4, t))
+			lean *= 1.0 - smoothstep(0.45, 1.0, t)
+		else:
+			var late := rig.phases[i] / rig.duty
+			var push := leg.tip_push_deg - leg.tip_rest_deg
+			if late < 1.0:
+				lean = push * rig.activity * smoothstep(TOE_ROLL_START, 1.0, late)
+			lean = move_toward(_drawn_leans[i], lean, absf(push) * share)
+			_leans[i] = lean
+		_held_leans[i] = lean
+		_drawn_leans[i] = lean
 
 
 func _set_leg_bones(index: int) -> void:

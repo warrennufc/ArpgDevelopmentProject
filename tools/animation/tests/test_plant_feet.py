@@ -18,6 +18,7 @@ import plant_feet as pf  # noqa: E402
 
 FPS = 60
 LIBRARY = os.path.join(HERE, "..", "..", "..", "assets", "animation", "hero_locomotion.glb")
+HEROES = [LIBRARY, os.path.join(os.path.dirname(LIBRARY), "shieldmaiden_locomotion.glb")]
 SLUAGH = os.path.join(os.path.dirname(LIBRARY), "sluagh_locomotion.glb")
 FOOT = pf.Foot(ankle=(0.2, -0.02, 0.076), ball=(0.2, -0.155, 0.009), heel=(0.2, 0.05, 0.0), tip=(0.2, -0.245, 0.0))
 FLAT = (1.0, 0.0, 0.0, 0.0)
@@ -200,8 +201,9 @@ def test_a_sideways_loop_is_judged_along_its_own_direction():
 
 
 # --- the shipped library ----------------------------------------------------------------------
-def test_every_shipped_loop_holds_its_feet():
-    rows = check_locomotion.measure(LIBRARY)
+@pytest.mark.parametrize("library", HEROES)
+def test_every_shipped_loop_holds_its_feet(library):
+    rows = check_locomotion.measure(library)
     assert {"walk", "run", "run_fast", "walk_back", "run_back", "run_back_left", "run_back_right", "run_left45",
             "run_right45", "strafe_walk_left", "strafe_walk_right"} <= set(rows)
     bad = {name: row["problems"] for name, row in rows.items() if not row["ok"]}
@@ -256,9 +258,10 @@ def test_warp_phase_puts_the_right_foot_half_way_and_never_runs_back():
         assert all(b > a for a, b in zip(steps, steps[1:]))
 
 
-def test_clips_json_matches_the_glb_and_carries_the_contract():
-    doc, _ = glb_clips.read_glb(LIBRARY)
-    with open(os.path.splitext(LIBRARY)[0] + ".clips.json") as fh:
+@pytest.mark.parametrize("library", HEROES)
+def test_clips_json_matches_the_glb_and_carries_the_contract(library):
+    doc, _ = glb_clips.read_glb(library)
+    with open(os.path.splitext(library)[0] + ".clips.json") as fh:
         meta = json.load(fh)
     assert {a["name"] for a in doc["animations"]} == set(meta)
     for anim in doc["animations"]:
@@ -276,8 +279,9 @@ def test_clips_json_matches_the_glb_and_carries_the_contract():
     assert directions == {"run_left45": 315, "run_right45": 45, "run_back_left": 225, "run_back_right": 135}
 
 
-def test_every_shipped_loop_starts_on_the_left_foot():
-    with open(os.path.splitext(LIBRARY)[0] + ".clips.json") as fh:
+@pytest.mark.parametrize("library", HEROES)
+def test_every_shipped_loop_starts_on_the_left_foot(library):
+    with open(os.path.splitext(library)[0] + ".clips.json") as fh:
         meta = json.load(fh)
     for name, clip in meta.items():
         if clip["native_speed"]:

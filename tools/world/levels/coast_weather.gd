@@ -55,6 +55,51 @@ func _build_spray(holder: Node) -> void:
 		_emitter(holder, "Spray_%d_%d" % [key.x, key.y], key, pm, q, n, 0.8, 1.0)
 
 
+## A breaker bursting on rock: every wave throws one fan of drops and a breath of white
+## spray up at `at`, away from the sea along `out`, then the rock is bare until the next.
+## `late` (0 to 1) is how long after the others this one goes.
+func burst(
+	builder: Object, holder: Node, name: String, at: Vector3, out: Vector3, late: float
+) -> void:
+	b = builder
+	const WAVE := 7.2  # as WAVE_TIME in coast_common.gdshaderinc
+	for kind: String in ["Drops", "Mist"]:
+		var mist := kind == "Mist"
+		var pm := ParticleProcessMaterial.new()
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		pm.emission_box_extents = Vector3(0.7, 0.1, 1.5)
+		pm.direction = (out * (0.25 if mist else 0.4) + Vector3.UP).normalized()
+		pm.spread = 24.0 if mist else 27.0
+		pm.initial_velocity_min = 1.1 if mist else 1.2
+		pm.initial_velocity_max = 2.9 if mist else 5.2
+		pm.gravity = Vector3(0.5, -1.1, 0.0) if mist else Vector3(0.5, -8.5, 0.0)
+		pm.damping_min = 0.5 if mist else 0.0
+		pm.damping_max = 0.9 if mist else 0.1
+		pm.scale_min = 0.5
+		pm.scale_max = 1.5
+		# Each is alive for a whole wave but shows only for the first second or so of it.
+		var last := 0.3 if mist else 0.19
+		pm.color_ramp = _fade([0.0, 0.025, last * 0.5, last], [0.0, 1.0, 0.6, 0.0])
+		var q := QuadMesh.new()
+		q.size = Vector2.ONE * (1.0 if mist else 0.04)
+		q.material = _dot_material(
+			Color(0.56, 0.65, 0.74, 0.2) if mist else Color(0.7, 0.78, 0.85, 0.6)
+		)
+		b.save_res(q, "burst_%s" % kind.to_lower())
+		b.save_res(pm, "%s_%s_process" % [name.to_lower(), kind.to_lower()])
+		var p := GPUParticles3D.new()
+		p.amount = 30 if mist else 300
+		p.lifetime = WAVE
+		p.explosiveness = 0.965
+		p.preprocess = WAVE * (1.0 + late)
+		p.process_material = pm
+		p.draw_pass_1 = q
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		p.position = at
+		p.visibility_aabb = AABB(Vector3(-4, -2, -4), Vector3(8, 7, 8))
+		b.add(holder, p, "Burst_%s_%s" % [name, kind])
+
+
 func _build_rain(holder: Node) -> void:
 	## Constant rain, per 40 m chunk near walkable ground, so the camera only pays
 	## for what it sees: one emitter of leaning streaks (the shader sorts them into

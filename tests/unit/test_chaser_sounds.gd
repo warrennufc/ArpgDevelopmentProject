@@ -2,7 +2,9 @@ extends "res://tests/test_case.gd"
 ## The chaser's sounds: right one, on the tick it happens, never a leftover (#74).
 
 const CHASER := "res://scenes/world/mobs/melee_chaser.tscn"
-const EVENTS: Array[StringName] = [&"spot", &"tell", &"blow", &"miss", &"hurt", &"death"]
+const EVENTS: Array[StringName] = [
+	&"spot", &"tell", &"blow", &"miss", &"hurt", &"death", &"fall", &"crumble"
+]
 const WINDUP := 0.6
 
 var stage: CombatStage
@@ -128,6 +130,59 @@ func test_the_killing_blow_is_heard_as_one_death() -> void:
 	var death: Array = MobVoices.shared(tree)._pools[AudioMix.COMBAT]._pools[&"mob_oarsman_death"]
 	var going := death.any(func(v: AudioStreamPlayer3D) -> bool: return v.playing)
 	assert_true(going, "but the cry is heard out")
+
+
+func test_the_body_is_heard_when_it_hits_the_ground_and_when_it_crumbles() -> void:
+	for hz: int in [60, 120]:
+		await _open(1.3, hz)
+		var body: MeshInstance3D = chaser.get_node(^"Figure/Body")
+		chaser.take_hit(INF, Vector3.ZERO)
+		var down := -1
+		var faded := -1
+		# A sound is noted before its tick is counted, the body looked at after.
+		var last := chaser.figure.global_basis.y.angle_to(Vector3.UP)
+		for i in ceili(3.0 * hz):
+			await stage.ticks(1)
+			if not is_instance_valid(chaser):
+				break
+			var tilt := chaser.figure.global_basis.y.angle_to(Vector3.UP)
+			if tilt > last + 0.0001:
+				down = tick
+			last = tilt
+			if faded < 0 and body.transparency > 0.0:
+				faded = tick
+		assert_eq(_names(), [&"death", &"fall", &"crumble"], "each once at %d Hz" % hz)
+		assert_eq(_tick_of(&"fall") + 1, down, "%d Hz: heard as it comes down" % hz)
+		assert_eq(_tick_of(&"crumble") + 1, faded, "%d Hz: heard as it starts to fade" % hz)
+
+
+func test_a_body_thrown_off_an_edge_is_heard_at_the_bottom() -> void:
+	await _open(1.3)
+	var death := HitTable.death(&"physical")
+	var way := Vector3.RIGHT
+	var fall := BodyFall.new(chaser, chaser.figure, way, 1.0, chaser.hit_radius, death)
+	assert_almost_eq(fall.hits_ground_at(), 0.45, 0.01, "on the flat")
+	fall._drop = 4.0
+	fall._drop_from = 0.2
+	fall.age = fall.hits_ground_at()
+	assert_true(fall.age > 1.0, "4 m down takes longer than tilting over")
+	assert_almost_eq(fall.place().y, chaser.global_position.y - 4.0, 0.01, "down by then")
+
+
+func test_a_pack_that_lands_together_is_not_as_loud_as_its_members() -> void:
+	await _open(6.0)
+	var pack: Array[MeleeChaser] = [chaser]
+	for i in 7:
+		pack.append(_add(6.5 + i * 0.5))
+	for one in pack:
+		one.take_hit(INF, Vector3.ZERO)
+	await stage.seconds(0.6)
+	var pool: Dictionary = MobVoices.shared(tree)._pools[AudioMix.COMBAT]._pools
+	var levels: Array = pool[&"mob_oarsman_fall"].map(
+		func(voice: AudioStreamPlayer3D) -> float: return voice.volume_db
+	)
+	levels.sort()
+	assert_eq(levels, [-12.0, -8.0, -4.0, 0.0])
 
 
 func test_a_pack_notices_the_hero_with_one_voice() -> void:

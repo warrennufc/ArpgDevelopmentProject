@@ -29,6 +29,9 @@ extends Resource
 @export var quad_changes := PackedFloat32Array([0.5, 2.4, 4.5])
 ## Gaits crossed per second while changing.
 @export var gait_change_rate: float = 2.5
+## Turning faster than this (radians a second), a canter or gallop goes over to
+## the lead on the inside of the bend, as a horse does to keep its balance.
+@export var lead_turn_rate: float = 0.4
 ## Delay of each leg pair behind the one in front, in strides.
 @export var wave: float = 0.0
 ## Side to side and fore-aft scatter of footfalls, as a leg ratio.

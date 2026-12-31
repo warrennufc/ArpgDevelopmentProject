@@ -97,7 +97,7 @@ BLOCK_POINTS = 26  # a band 6 targe, spec 0005: 20 + band
 FRONT = 0.5
 KEPT = 1 - RULES["defences"]["block_damage_removed_pct"] / 100
 ACTS = {8: "1", 23: "2", 38: "3", 53: "4"}  # middle level of each act, #149
-FULL = {"opts": {"spell": 2}.items()}  # spell damage on Mage gear as spec 0005 has it today; #149 assumes half
+FULL = {"opts": {"spell": 2}.items()}  # spell damage on Mage gear as it was before #155 halved it, to show why
 ONE_SKILL = {"blood_up", "called_stroke", "smoke_and_shadow", "first_frost"}  # bonuses that reach one skill, or basics only
 # Words of the simulation's code that are not talents; any other lower-case word there must be an id of a class file.
 VOCABULARY = set("""actives acts aim all_in armoured at_most average bar basic bleed boss build builds cancel chaos class condition defence design
@@ -419,8 +419,8 @@ class Report:
                       else "" for lv in LEVELS] + [f"{x[0][b['build']]:.0f}" for x in (great, full[60])]
                      for b in self.at(60)]
             self.table(f"{title}, 100 = mean of the three classes",
-                       ["Build", "Tree"] + [f"Level {lv}" for lv in LEVELS] + ["60, great gear", "60, spec 0005 "
-                       "as written"], rows, ("One target that takes every damage type in full, 120 s" if n == 1 else
+                       ["Build", "Tree"] + [f"Level {lv}" for lv in LEVELS] + ["60, great gear", "60, Mage "
+                       "gear not halved"], rows, ("One target that takes every damage type in full, 120 s" if n == 1 else
                        "Five enemies that never die, 120 s") + ", average gear.")
             for lv in LEVELS:
                 worst = [max(x[lv][1].items(), key=lambda kv: abs(kv[1] - 100)) for x in (runs, full)]
@@ -533,7 +533,7 @@ class Report:
             run, boss = ([t[i] for t in full[act]] for i in (0, 3))
             fixed.append(f"{sum(run) / len(run):.1f} / / / {sum(boss) / len(boss):.0f}; inside: "
                          f"{self.inside(run, low, high)} and {self.inside(boss, first, last)} of {len(run)}")
-        rows += [["Mean with spec 0005's Mage gear as written"] + fixed + [""]]
+        rows += [["Mean with Mage gear not halved"] + fixed + [""]]
         self.table("Seconds to kill, #149's mob life: normal mob in a running rotation / normal mob fresh / pack of 5 "
                    "fresh / boss", ["Build"] + [f"Act {a}, level {lv}" for lv, a in ACTS.items()] +
                    ["60, great gear: mob / pack / boss"], rows, "Running: life ÷ damage per second, the way #149's quick "
@@ -926,7 +926,7 @@ class Report:
                  ("Light weapons' skill time paid at their real basic damage", {"opts": {"light": 1}.items()}),
                  ("Warriors attack 85% of the time, others all", {"opts": {"walk": 0.85}.items()}),
                  ("Basics hit one enemy only", {"opts": {"solo_basic": 1}.items()}),
-                 ("Mage spell damage on gear as in spec 0005 today", FULL),
+                 ("Mage spell damage on gear not halved (#155)", FULL),
                  ("Great gear", {"gear": "great"})]
         base = {n: self.relative(60, n=n)[1] for n in (1, 5)}
         rows = []
@@ -953,9 +953,9 @@ class Report:
         self.stand(), self.hard(), self.hard_rests(), self.foes(), self.basics(), self.core_slot(), self.sensitivity()
         body, self.lines = self.lines, []
         self.table("Class index by level", ["Class", "Fight"] + [f"Level {lv}" for lv in LEVELS], self.index, "100 = mean "
-                   "of the three classes, average gear. First with spec 0005's spell damage on Mage gear as it is "
-                   "written, then in bold with #149's hero, who has half of it, the case these trees are tuned for.")
-        self.table("Targets", ["Target", "Result", "Worst case", "With spec 0005's Mage gear as written"], self.verdicts)
+                   "of the three classes, average gear. First with twice the spell damage on Mage gear, as it "
+                   "was before #155, then in bold with the gear as it is, the case these trees are tuned for.")
+        self.table("Targets", ["Target", "Result", "Worst case", "With Mage gear not halved"], self.verdicts)
         return "\n".join(self.lines + body).rstrip()
 
 

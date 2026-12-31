@@ -3,7 +3,7 @@
 A small fishing town on the clifftop above the Drowned Strand, living off wrecks. The hero climbs out of the storm through a gate in the headland's wall and finds lit doors, a fire of wreck timber and the first friendly faces in the game. It is a hub, not a combat zone (README, "Towns").
 
 - Layout data: [`data/world/levels/act1/ballywrack.json`](../../../../../data/world/levels/act1/ballywrack.json)
-- Scene: `scenes/zones/act1/ballywrack.tscn`, built by `tools/world/levels/build_zone.gd` with `dress_ballywrack.gd` (+ `ballywrack_buildings.gd`, `ballywrack_yard.gd`, `ballywrack_light.gd`, `ballywrack_rock.gd`, `ballywrack_folk.gd` and `ballywrack_people.gd`), on top of the Act 1 coast dresser
+- Scene: `scenes/zones/act1/ballywrack.tscn`, built by `tools/world/levels/build_zone.gd` with `dress_ballywrack.gd` (+ `ballywrack_buildings.gd`, `ballywrack_yard.gd`, `ballywrack_goods.gd`, `ballywrack_light.gd`, `ballywrack_rock.gd`, `ballywrack_water.gd`, `ballywrack_folk.gd` and `ballywrack_people.gd`), on top of the Act 1 coast dresser
 - Shared contract: [../../README.md](../../README.md)
 - Smoke test: `tests/unit/test_zone_ballywrack.gd`
 - PLACEHOLDER gaps: issue #175 (this town), #125 (shared waypoint and zone loading)
@@ -60,10 +60,14 @@ The shader is `clachan_ground`. A shore town paves with what it throws away: cru
 
 `clachan`'s thatch is one thick coat of straw combed down the slope: rain runs, moss, and only broken traces of the coats beneath. Even rows of laps read as slates from the game camera. `_rope_net` ties it down with crossing ropes that girdle the whole roof and run down each hip to weight stones, as in the concept pack.
 
+## Stone and timber
+
+`ballywrack_goods.gd` remakes the town's older, boxier pieces in the Drowned Strand's way of building. A yard wall is laid stone by stone over a dark core, with gathered stones on edge along its top; where the winter has thrown some down, they lie at its foot. The way down to the stair is broad beach slabs, worn pale in the middle, drawn no more than 7 cm above the ramp the hero really walks on. Outcrops split along flat faces. Currachs, casks, carts and crates are the strand's own, and the currachs here show their laths and a boarded stern. The bonfire waiting for the stair gate, the wreck's ribs, the timber stacks and the lamp posts are drawn again too. Gulls work both middens.
+
 ## Camera rule
 
-The camera looks north-west, so cabins stand on the north-west side and only low things stand on the cliff side. The one tall building is on the sea rock, 14 m lower. The cliff is standing basalt in broken tiers with slipped blocks (`ballywrack_rock.gd`), and never rises above the turf. `test_the_hero_stays_in_view_on_the_way_through` walks the whole route. `test_nobody_works_in_front_of_the_way` keeps people and washing off the ground just south-east of the lanes, where they would cover the hero in the middle three metres. `test_nothing_hides_the_people` casts rays from every service, the waypoint, the spawn and the exit toward the camera.
+The camera looks north-west, so cabins stand on the north-west side and only low things stand on the cliff side. The one tall building is on the sea rock, 14 m lower. The cliff is standing basalt in broken tiers with slipped blocks (`ballywrack_rock.gd`), and never rises above the turf. Six sea stacks (`skerries` in the layout) stand off the headland where the camera sees water, by the gate and by the stair gate, and the swell breaks white on them. `test_the_hero_stays_in_view_on_the_way_through` walks the whole route. `test_nobody_works_in_front_of_the_way` keeps people and washing off the ground just south-east of the lanes, where they would cover the hero in the middle three metres. `test_nothing_hides_the_people` casts rays from every service, the waypoint, the spawn and the exit toward the camera.
 
 ## Performance
 
-About 1.03 million triangles on the green, the heaviest view (shadow passes included); at most 283 draw calls. Every view is in `draw_load.json`, and the zone test holds the limits (PROPOSED: 1.4 million, 1,100). Frame rate is not measured on the minimum spec (issue #175).
+About 1.02 million triangles on the green, the heaviest view (shadow passes included); at most 292 draw calls. The furze is cut into 12 m chunks, because a chunk is drawn whole when any of it is in view. Every view is in `draw_load.json`, and the zone test holds the limits (PROPOSED: 1.4 million, 1,100). Frame rate is not measured on the minimum spec (issue #175).
