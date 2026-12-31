@@ -12,6 +12,13 @@ const BOARD_DARK := Color(0.13, 0.095, 0.065, 0.0)
 const IRON := Color(0.07, 0.068, 0.07, 0.0)
 const DARK := Color(0.012, 0.011, 0.012, 0.0)
 const MULLION := Color(0.4, 0.38, 0.34, 0.0)
+const BLOCKING := Color(0.42, 0.41, 0.39, 0.21)
+## Bars stand near the wall's face: deeper in, the jamb hid one side of them.
+const BARS_AT := -0.07
+## A window no taller than this has uprights only: with a bar as well they drew a letter.
+const SMALL_WINDOW := 0.8
+## And one as low as this is left empty: two stumps in it looked out like a pair of eyes.
+const LOW_WINDOW := 0.5
 ## Vertex colour green is heat in city_fire.gdshader: the fire is hottest at its foot, and
 ## under the head of an opening it is mostly smoke.
 const HOT := Color(1.0, 0.68, 0.3, 0.0)
@@ -41,11 +48,14 @@ func _init(
 	rng.seed = its_seed
 
 
-## Fills every opening of a wall. `frames` off leaves the windows without bars, where the
-## wall's own timbers cross them.
-func fill(wall: RefCounted, frames := true) -> void:
+## Fills every opening of a wall. `shutters` off for windows between timbers, which leave a
+## shutter no room to hang.
+func fill(wall: RefCounted, shutters := true) -> void:
 	for cut: Array in wall.get("openings"):
 		var top: float = cut[3]
+		if not FACADE.is_lit(cut) and not is_inf(top):
+			_walled_up(wall, cut)
+			continue
 		if is_inf(top):
 			# The wall broke off here: fire shows as high as a window, the sky over it.
 			top = cut[2] + 0.9
@@ -56,8 +66,7 @@ func fill(wall: RefCounted, frames := true) -> void:
 		if is_inf(cut[3]):
 			continue
 		if float(cut[2]) > 0.01:
-			if frames:
-				_window(wall, cut)
+			_window(wall, cut, shutters)
 		elif cut[1] - cut[0] > 1.5 and kind != "hall":
 			_shop(wall, cut)
 		else:
@@ -105,26 +114,66 @@ func _box(wall: RefCounted, at: Vector3, size: Vector3, col: Color) -> void:
 	KIT.box(stone, wall.get("xf"), at, size, col)
 
 
-## A stone mullion and a transom; where it burns they stand black against the fire.
-func _window(wall: RefCounted, cut: Array) -> void:
-	var col := CHAR if fire != null else MULLION
+## A stone mullion in a cold window; where it burns, what is left of a wooden grille.
+func _window(wall: RefCounted, cut: Array, shutters: bool) -> void:
 	var x: float = (cut[0] + cut[1]) * 0.5
 	var y: float = (cut[2] + cut[3]) * 0.5
 	var tall: float = cut[3] - cut[2]
 	var wide: float = cut[1] - cut[0]
-	# Near the wall's face: deeper in, the jamb hid one side of the bars and left a letter F.
-	var z := -0.07
-	_box(wall, Vector3(x, y, z), Vector3(0.09, tall, 0.1), col)
-	# Two bars or none: a single bar made a church cross of every burning window.
-	var burned_out := [rng.randf() >= 0.8, rng.randf() >= 0.8]
-	for up: float in [0.34, 0.68]:
-		if fire == null or not (burned_out[0] and burned_out[1]):
-			_box(wall, Vector3(x, cut[2] + tall * up, z), Vector3(wide, 0.06, 0.08), col)
+	if fire == null:
+		_box(wall, Vector3(x, y, BARS_AT), Vector3(0.09, tall, 0.1), MULLION)
+	elif tall > LOW_WINDOW:
+		_charred_grille(wall, cut)
 	# A shutter left hanging beside some windows.
-	if rng.randf() < 0.35 and not cut[4]:
+	if shutters and rng.randf() < 0.35 and not cut[4]:
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
 		var at := Vector3(x + side * (wide * 0.5 + 0.2), y, 0.05)
 		_boards(wall, at, Vector2(0.36, tall), CHAR if fire != null else BOARD)
+
+
+## Black against the fire, one upright with bars across it reads as a church cross, however
+## many bars it has. So a grille has two uprights, never in the middle, and no whole bar: one
+## upright has burned through, and the bar hangs from the other or is gone.
+func _charred_grille(wall: RefCounted, cut: Array) -> void:
+	var xf: Transform3D = wall.get("xf")
+	var wide: float = cut[1] - cut[0]
+	var tall: float = cut[3] - cut[2]
+	# From here on `u` runs from the side of the whole upright, `v` up from the sill.
+	var side := 1.0 if rng.randf() < 0.5 else -1.0
+	var from: float = cut[0] if side > 0.0 else cut[1]
+	var at := func(u: float, v: float, deep := 0.0) -> Vector3:
+		return xf * Vector3(from + side * wide * u, float(cut[2]) + tall * v, BARS_AT - deep)
+	var whole := rng.randf_range(0.24, 0.31)
+	var burned := whole + rng.randf_range(0.38, 0.44)
+	KIT.beam(stone, at.call(whole, 0.0), at.call(whole, 1.0), 0.075, CHAR)
+	var left := rng.randf_range(0.2, 0.5)
+	var hangs := tall > SMALL_WINDOW and rng.randf() < 0.45
+	if hangs or rng.randf() < 0.7:
+		KIT.beam(stone, at.call(burned, 0.0), at.call(burned + 0.03, left), 0.075, CHAR)
+	if rng.randf() < 0.5:
+		KIT.beam(stone, at.call(burned, 1.0), at.call(burned - 0.02, 0.86), 0.07, CHAR)
+	if hangs:
+		# Its far end has dropped on what is left of the burned upright.
+		var high := rng.randf_range(0.66, 0.8)
+		KIT.beam(stone, at.call(whole, high, 0.03), at.call(burned, left, 0.03), 0.06, CHAR)
+
+
+## A window somebody walled up long before the fire: rough stone, set back from the face.
+func _walled_up(wall: RefCounted, cut: Array) -> void:
+	# Dark behind the joints, or the fire inside glowed through them.
+	_dark(wall, cut, cut[3])
+	var y := float(cut[2])
+	while y < float(cut[3]) - 0.02:
+		var high := minf(rng.randf_range(0.16, 0.24), float(cut[3]) - y)
+		var split: float = lerpf(cut[0], cut[1], rng.randf_range(0.3, 0.7))
+		for part: Array in [[cut[0], split], [split, cut[1]]]:
+			var middle := Vector3((part[0] + part[1]) * 0.5, y + high * 0.5, -0.15)
+			middle.z += rng.randf_range(-0.03, 0.03)
+			var size := Vector3(part[1] - part[0] - 0.015, high - 0.015, 0.2)
+			var col := BLOCKING.darkened(rng.randf_range(0.0, 0.3))
+			col.a = BLOCKING.a
+			_box(wall, middle, size, col)
+		y += high
 
 
 ## Upright boards with two iron straps across them.

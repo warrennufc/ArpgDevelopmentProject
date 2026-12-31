@@ -281,6 +281,8 @@ func _front(
 	ROOMS.new(st, _fire() if burning else null, lit_stone, "hall", its_seed).fill(wall)
 	for cut: Array in wall.get("openings"):
 		var spring: float = FACADE.springing(cut)
+		if spring - float(cut[2]) < 0.3:
+			continue  # too low for jambs: they lay beside it like crumbs
 		var middle := (spring + float(cut[2])) * 0.5
 		for x: float in [cut[0] - 0.09, cut[1] + 0.09]:
 			var jamb := Vector3(0.18, spring - float(cut[2]), 0.1)

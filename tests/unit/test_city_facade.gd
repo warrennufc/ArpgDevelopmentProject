@@ -6,6 +6,7 @@ extends "res://tests/test_case.gd"
 
 const FACADE := preload("res://tools/world/levels/city_facade.gd")
 const ROOMS := preload("res://tools/world/levels/city_rooms.gd")
+const HOUSES := preload("res://tools/world/levels/city_houses.gd")
 const WINDOWS := preload("res://tools/world/levels/hospice_windows.gd")
 const LAYOUT := "res://data/world/levels/act4/%s.json"
 const ZONE := "res://scenes/zones/act4/%s.tscn"
@@ -137,6 +138,64 @@ func test_hospice_glass_stands_inside_its_wall() -> void:
 		var held: bool = p.x >= WINDOW[0] and p.x <= WINDOW[1] and p.y >= 2.0 and p.y <= 3.0
 		outside += 0 if held and p.z < -DEEP * 0.5 else 1
 	assert_eq(outside, 0, "corners of glass outside the opening or on the wall's face")
+
+
+## Whether anything dark stands in a window at (x, y), seen square on.
+func _barred(bars: SurfaceTool, x: float, y: float) -> bool:
+	return _seen(bars, x, y) > -0.3
+
+
+func test_no_burning_window_shows_a_cross() -> void:
+	# A cross is an upright near the middle of the window that still stands from sill to
+	# head. Forty windows are rolled, small and large.
+	var crosses := 0
+	var barred := 0
+	for k in range(40):
+		var window: Array = [0.5, 1.2, 2.0, 2.6 + 0.6 * (k % 2), false]
+		var bars := _tool()
+		var wall := _wall(_tool(), _tool(), _level_top(), [window])
+		ROOMS.new(bars, _tool(), _tool(), "burned", k).fill(wall)
+		for i in range(12):
+			var u := (i + 0.5) / 12.0
+			var whole := true
+			for j in range(6):
+				var y := lerpf(window[2] + 0.04, window[3] - 0.04, j / 5.0)
+				whole = whole and _barred(bars, lerpf(0.5, 1.2, u), y)
+			barred += int(whole)
+			crosses += int(whole and u > 0.4 and u < 0.6)
+	assert_eq(crosses, 0, "whole uprights in the middle of a window")
+	assert_true(barred >= 40, "every window keeps one whole upright, got %d" % barred)
+
+
+func test_a_window_walled_up_shows_stone_and_no_fire() -> void:
+	var stone := _tool()
+	var fire := _tool()
+	var wall := _wall(_tool(), _tool(), _level_top(), [WINDOW + [false]])
+	ROOMS.new(stone, fire, _tool(), "burned", 3).fill(wall)
+	assert_eq(fire.commit_to_arrays()[Mesh.ARRAY_VERTEX], null, "no fire behind it")
+	var open := 0
+	for i in range(9):
+		for j in range(9):
+			var x := lerpf(0.53, 1.47, i / 8.0) + 0.0013
+			var y := lerpf(2.04, 2.96, j / 8.0) + 0.0017
+			open += int(_seen(stone, x, y) < -0.54)
+	assert_eq(open, 0, "spots where one sees into the house")
+
+
+func test_side_windows_of_a_house_are_not_twins() -> void:
+	var houses: RefCounted = HOUSES.new()
+	var walled := 0
+	for k in range(60):
+		var holes: Array = houses.call("_side_openings", 9.0, 6.4, "burned", 1.0, k)
+		assert_eq(holes.size(), 2, "one window a storey")
+		var low: Array = holes[0]
+		var high: Array = holes[1]
+		var taller: float = (high[3] - high[2]) - (low[3] - low[2])
+		assert_true(taller > 0.25, "the upper one is taller by %.2f m" % taller)
+		assert_true(low[3] < high[2] - 0.4, "wall between them")
+		assert_true(low[0] > 0.6 and high[1] < 8.4, "clear of the corners")
+		walled += int(not FACADE.is_lit(low))
+	assert_true(walled > 6 and walled < 32, "some are walled up, got %d of 60" % walled)
 
 
 func test_houses_the_layout_sets_alight_burn() -> void:

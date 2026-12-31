@@ -8,6 +8,7 @@ const ZONES := ["rathsolas", "hospice_last_lantern", "solasi_quarter", "queens_r
 const SCENE := "res://scenes/zones/act4/%s.tscn"
 const LAYOUT := "res://data/world/levels/act4/%s.json"
 const LOAD := "res://docs/world/levels/act4/%s/draw_load.json"
+const SMALL_GOODS_LAYER := 2
 ## From a fire toward the viewer, level with the ground (camera yaw 45 degrees).
 const NEARER := Vector3(0.7071, 0.0, 0.7071)
 
@@ -86,3 +87,25 @@ func test_every_zone_stays_inside_the_draw_budget() -> void:
 				func(p: String) -> bool: return not p.ends_with("views measured")
 			)
 		assert_true(problems.is_empty(), "%s: %s" % [id, ", ".join(problems)])
+
+
+func test_every_fight_stays_inside_the_draw_budget() -> void:
+	for id: String in ZONES:
+		var problems := ZoneLoadReport.fight_problems(LOAD % id)
+		assert_true(problems.is_empty(), "%s: %s" % [id, ", ".join(problems)])
+
+
+func test_lamps_leave_small_things_out_of_their_shadows() -> void:
+	for id: String in ZONES:
+		var zone := _zone(id)
+		var small := zone.get_node("City").get_children().filter(
+			func(n: Node) -> bool: return String(n.name).begins_with("Loose_")
+		)
+		assert_true(small.size() > 10, "%s: %d pieces of small things" % [id, small.size()])
+		for n: Node in small:
+			assert_eq((n as MeshInstance3D).layers, SMALL_GOODS_LAYER, "%s: %s" % [id, n.name])
+		for lamp in zone.get_node("Lights").get_children():
+			if lamp is OmniLight3D:
+				var drawn := (lamp as OmniLight3D).shadow_caster_mask & SMALL_GOODS_LAYER
+				assert_eq(drawn, 0, "%s: %s does not draw them again" % [id, lamp.name])
+		zone.free()
