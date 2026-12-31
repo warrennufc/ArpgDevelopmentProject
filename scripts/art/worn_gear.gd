@@ -20,7 +20,16 @@ const SCALP_MESH := "Head_HairBase"
 const SAME_REST := 0.002
 const SAME_TURN := 0.01
 
+## Beside a piece's glb: which points of the hero lie under it (docs/art/blender/gear/covers.py).
+const COVERS := "_covers.png"
+const BODY_MESH := "Character"
+## The rows of a covers picture, by how the names of the body's materials begin.
+const COVERS_ROWS: Array[String] = ["Skin", "Kit"]
+
 var _worn := {}
+var _covers := {}
+## Runs while body armour is worn. A robe that hangs loose on the Skirt chains must do without it.
+var _drape: SkirtDrape
 
 
 ## Wears [param piece], taking off what was in that slot. Returns false, and changes
@@ -41,7 +50,12 @@ func wear(slot: Slot, piece: PackedScene) -> bool:
 		mesh.skeleton = mesh.get_path_to(skeleton)
 		PainterlyLook.apply(mesh)
 	made.free()
+	var covers := piece.resource_path.get_basename() + COVERS
+	if covers.begins_with("res://") and ResourceLoader.exists(covers):
+		_covers[slot] = load(covers)
 	_show_hair()
+	_press_flat()
+	_lay_skirt()
 	changed.emit()
 	return true
 
@@ -51,6 +65,8 @@ func take_off(slot: Slot) -> void:
 		return
 	_remove(slot)
 	_show_hair()
+	_press_flat()
+	_lay_skirt()
 	changed.emit()
 
 
@@ -95,9 +111,13 @@ static func _meshes_of(node: Node) -> Array[MeshInstance3D]:
 
 func _remove(slot: Slot) -> void:
 	for mesh: MeshInstance3D in _worn.get(slot, []):
+		# or Godot writes an error for every material that goes before its mesh does
+		for i in mesh.get_surface_override_material_count():
+			mesh.set_surface_override_material(i, null)
 		mesh.get_parent().remove_child(mesh)
 		mesh.queue_free()
 	_worn.erase(slot)
+	_covers.erase(slot)
 
 
 func _show_hair() -> void:
@@ -105,3 +125,34 @@ func _show_hair() -> void:
 		HAIR_MESH, "MeshInstance3D", true, false
 	):
 		hair.visible = not _worn.has(Slot.HEAD) or hair.name == SCALP_MESH
+
+
+func _lay_skirt() -> void:
+	if _worn.has(Slot.CHEST) and _drape == null:
+		_drape = SkirtDrape.new()
+		get_parent().add_child(_drape)  # last, so after ClothRig
+	elif not _worn.has(Slot.CHEST) and _drape != null:
+		_drape.queue_free()
+		_drape = null
+
+
+## Tells the body's surfaces what is under the pieces worn now.
+func _press_flat() -> void:
+	var covers: Texture2D = null
+	if _covers.size() == 1:
+		covers = _covers.values()[0]
+	elif _covers.size() > 1:
+		var all: Image = (_covers.values()[0] as Texture2D).get_image().duplicate()
+		for other: Texture2D in _covers.values().slice(1):
+			all.blend_rect(other.get_image(), Rect2i(Vector2i.ZERO, all.get_size()), Vector2i.ZERO)
+		covers = ImageTexture.create_from_image(all)
+	for body: MeshInstance3D in get_parent().find_children(
+		BODY_MESH, "MeshInstance3D", true, false
+	):
+		for i in body.mesh.get_surface_count():
+			var look := body.get_active_material(i) as ShaderMaterial
+			var made_of := body.mesh.surface_get_material(i).resource_name
+			for row in COVERS_ROWS.size():
+				if look != null and made_of.begins_with(COVERS_ROWS[row]):
+					look.set_shader_parameter(&"covers", covers)
+					look.set_shader_parameter(&"covers_row", row if covers != null else -1)

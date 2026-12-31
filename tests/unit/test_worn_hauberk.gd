@@ -1,0 +1,214 @@
+extends "res://tests/test_case.gd"
+## The mail shirt on both heroes: it keeps to docs/design/gear/armour.md, leaves the ember
+## free, and presses what is under it flat while it is worn, and only then.
+
+const COIF := preload("res://assets/models/gear/riveted_coif_soldier.glb")
+const BODIES: Array[PackedScene] = [
+	preload("res://assets/models/soldier/soldier.glb"),
+	preload("res://assets/models/shieldmaiden/shieldmaiden.glb"),
+]
+const HAUBERKS: Array[PackedScene] = [
+	preload("res://assets/models/gear/riveted_hauberk_soldier.glb"),
+	preload("res://assets/models/gear/riveted_hauberk_shieldmaiden.glb"),
+]
+const COVERS: Array[Texture2D] = [
+	preload("res://assets/models/gear/riveted_hauberk_soldier_covers.png"),
+	preload("res://assets/models/gear/riveted_hauberk_shieldmaiden_covers.png"),
+]
+const HEAD := WornGear.Slot.HEAD
+const CHEST := WornGear.Slot.CHEST
+const CHEST_BUDGET := 12000
+const PICTURE_SIZE := 2048
+## The coat's hem over the knee, and how far it may be off.
+const HEM := 0.03
+const HEM_OFF := 0.01
+## Middle of the ember's stone on him and on her, and the room round it (an 8 cm opening).
+const EMBERS := [1.388, 1.296]
+const OPENING := 0.035
+const PRESSED := &"covers_row"
+## Two layers that face the same way have to lie this far apart, or they flicker through each other.
+const APART := 0.001
+## Below this lies the skirt, whose inside is seen when he runs, leaps or falls.
+const SKIRT := 0.9
+
+var _body: Node3D
+var _gear: WornGear
+
+
+func after_each() -> void:
+	if is_instance_valid(_body):
+		_body.free()
+
+
+func _dress(hero: int) -> void:
+	if is_instance_valid(_body):
+		_body.free()
+	_body = BODIES[hero].instantiate()
+	tree.root.add_child(_body)
+	PainterlyLook.apply(_body)
+	_gear = WornGear.new()
+	_body.find_children("*", "Skeleton3D", true, false)[0].add_child(_gear)
+
+
+func _rows() -> Array:
+	var body := _body.find_children("Character", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var rows := []
+	for i in body.mesh.get_surface_count():
+		rows.append((body.get_active_material(i) as ShaderMaterial).get_shader_parameter(PRESSED))
+	return rows
+
+
+func _covers() -> Texture2D:
+	var body := _body.find_children("Character", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	return (body.get_active_material(0) as ShaderMaterial).get_shader_parameter(&"covers")
+
+
+func test_it_goes_on_with_the_coif_and_only_on_its_own_hero() -> void:
+	_dress(0)
+	assert_true(_gear.wear(HEAD, COIF), "coif")
+	assert_true(_gear.wear(CHEST, HAUBERKS[0]), "hauberk")
+	assert_true(_gear.is_wearing(HEAD) and _gear.is_wearing(CHEST))
+	for hero in 2:
+		_dress(hero)
+		var skeleton := _gear.get_parent() as Skeleton3D
+		assert_true(WornGear.fits(HAUBERKS[hero], skeleton), "his own")
+		assert_false(WornGear.fits(HAUBERKS[1 - hero], skeleton), "the other's")
+
+
+func test_skin_and_rags_are_pressed_flat_only_while_it_is_worn() -> void:
+	for hero in 2:
+		_dress(hero)
+		_gear.wear(CHEST, HAUBERKS[hero])
+		assert_eq(_rows(), [0, 1], "skin reads the upper half, rags the lower")
+		assert_eq(_covers(), COVERS[hero])
+		_gear.take_off(CHEST)
+		assert_eq(_rows(), [-1, -1], "off again")
+
+
+func test_a_head_piece_does_not_undo_it() -> void:
+	_dress(0)
+	_gear.wear(CHEST, HAUBERKS[0])
+	_gear.wear(HEAD, COIF)
+	_gear.take_off(HEAD)
+	assert_eq(_rows(), [0, 1])
+
+
+func test_what_two_pieces_cover_is_added_up() -> void:
+	_dress(0)
+	_gear.wear(CHEST, HAUBERKS[0])
+	var other := Image.create_empty(1024, 2048, false, Image.FORMAT_RGBA8)
+	var before := COVERS[0].get_image()
+	var free := 0
+	while before.get_pixel(free, 0).a > 0.0:
+		free += 1
+	other.set_pixel(free, 0, Color.WHITE)
+	_gear._covers[HEAD] = ImageTexture.create_from_image(other)
+	_gear._press_flat()
+	var all := _covers().get_image()
+	assert_eq(all.get_pixel(free, 0).a, 1.0, "the second's")
+	var kept := _dots(before)
+	assert_eq(_dots(all), kept + 1)
+	assert_true(kept > 2000, "%d dots" % kept)
+
+
+func test_budget_and_pictures() -> void:
+	for piece in HAUBERKS:
+		var made := piece.instantiate()
+		var mesh := _mesh_of(made).mesh
+		assert_eq(mesh.get_surface_count(), 1, "one draw call")
+		var triangles: int = mesh.surface_get_array_index_len(0) / 3
+		assert_true(triangles <= CHEST_BUDGET, "%d triangles" % triangles)
+		var material := mesh.surface_get_material(0) as BaseMaterial3D
+		for picture: Texture2D in [material.albedo_texture, material.normal_texture]:
+			assert_eq(picture.get_width(), PICTURE_SIZE)
+			assert_true(picture.get_image().has_mipmaps(), "or the rings shimmer at game size")
+		made.free()
+
+
+func test_the_coat_ends_above_the_knee_and_the_ember_is_free() -> void:
+	for hero in 2:
+		var made := HAUBERKS[hero].instantiate()
+		var skeleton: Skeleton3D = made.find_children("*", "Skeleton3D", true, false)[0]
+		var knee := skeleton.get_bone_global_rest(skeleton.find_bone("LeftLowerLeg")).origin.y
+		var lowest := INF
+		var nearest := INF
+		for at: Vector3 in _mesh_of(made).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			lowest = minf(lowest, at.y)
+			if at.z > 0.05:
+				nearest = minf(nearest, Vector2(at.x, at.y - EMBERS[hero]).length())
+		var over := lowest - knee
+		assert_true(absf(over - HEM) <= HEM_OFF, "hem %.0f mm over the knee" % (1000.0 * over))
+		assert_true(nearest >= OPENING, "%.0f mm from the ember" % (1000.0 * nearest))
+		made.free()
+
+
+func test_no_two_layers_of_the_skirt_lie_in_the_same_place() -> void:
+	for piece in HAUBERKS:
+		var made := piece.instantiate()
+		var arrays := _mesh_of(made).mesh.surface_get_arrays(0)
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var corners: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var faces: Array[PackedVector3Array] = []
+		for i in range(0, corners.size(), 3):
+			var face := PackedVector3Array([at[corners[i]], at[corners[i + 1]], at[corners[i + 2]]])
+			if maxf(face[0].y, maxf(face[1].y, face[2].y)) < SKIRT:
+				faces.append(face)
+		assert_true(faces.size() > 1500, "%d faces" % faces.size())
+		var twice := 0
+		for i in faces.size():
+			twice += 1 if _has_a_twin(i, faces) else 0
+		assert_eq(twice, 0, "%d of %d faces" % [twice, faces.size()])
+		made.free()
+
+
+func test_the_shoulder_iron_never_bends() -> void:
+	for piece in HAUBERKS:
+		var made := piece.instantiate()
+		var mesh := _mesh_of(made)
+		var arrays := mesh.mesh.surface_get_arrays(0)
+		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var count := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var each := bones.size() / count
+		var stiff := {&"LeftShoulderHalf": 0, &"RightShoulderHalf": 0}
+		for i in count:
+			for k in range(i * each, (i + 1) * each):
+				var bone := mesh.skin.get_bind_name(bones[k])
+				if stiff.has(bone) and weights[k] > 0.99:
+					stiff[bone] += 1
+		for side: StringName in stiff:
+			assert_true(stiff[side] > 250, "%s: %d points" % [side, stiff[side]])
+		made.free()
+
+
+## Whether another face, turned the same way, lies over or under the middle of this one.
+func _has_a_twin(index: int, faces: Array[PackedVector3Array]) -> bool:
+	var face := faces[index]
+	var middle := (face[0] + face[1] + face[2]) / 3.0
+	var out := (face[1] - face[0]).cross(face[2] - face[0]).normalized()
+	for i in faces.size():
+		var other := faces[i]
+		if absf(other[0].x - middle.x) > 0.06 or absf(other[0].y - middle.y) > 0.06:
+			continue
+		if i == index or (other[1] - other[0]).cross(other[2] - other[0]).dot(out) <= 0.0:
+			continue
+		# A ray, not a segment: Godot takes one of 2 mm for parallel to everything.
+		var from := middle - out * 0.01
+		var hit: Variant = Geometry3D.ray_intersects_triangle(
+			from, out, other[0], other[1], other[2]
+		)
+		if hit != null and absf((hit as Vector3).distance_to(from) - 0.01) < APART:
+			return true
+	return false
+
+
+func _dots(image: Image) -> int:
+	var count := 0
+	var bytes := image.get_data()
+	for i in range(3, bytes.size(), 4):
+		count += 1 if bytes[i] > 127 else 0
+	return count
+
+
+func _mesh_of(made: Node) -> MeshInstance3D:
+	return made.find_children("*", "MeshInstance3D", true, false)[0]

@@ -80,6 +80,7 @@ class Part:
         attributes = primitive["attributes"]
         self.at = glb.read(attributes["POSITION"])
         self.normals = glb.read(attributes["NORMAL"])
+        self.uv = glb.read(attributes["TEXCOORD_0"])
         self.joints = glb.read(attributes["JOINTS_0"]).astype(int)
         weights = glb.read(attributes["WEIGHTS_0"])
         full = 1.0 if weights.dtype == np.float32 else float(np.iinfo(weights.dtype).max)

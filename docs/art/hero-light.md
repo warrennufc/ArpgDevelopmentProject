@@ -32,8 +32,8 @@ So `HeroLight` (`scripts/art/hero_light.gd`) compares the two in the picture, fo
 
 - "The ground" is the middle reading of the ring, "him" the mean of 90 points, both averaged over the last four looks. One odd look or one dark patch does not switch it. Pale and dark stretches of a second or more each still can.
 - **The points follow the skeleton, and wait for their own frame.** Two fixed lines down the middle of the picture were tried first. In a run 4 in 10 of their points missed him and read the ground, so on sand he looked as light as the sand and was lit for no reason. A death or a stagger is laid over the skeleton where the points can't see it, so the light keeps its strength until he is up (`held`). In the middle of a Blink there is nothing to read.
-- **While it is on, his unlit self is worked out, not remembered:** the mean *luminance* of the points, less 0.022 for each unit of strength (`lift_per_strength`). Light adds up in luminance, not in lightness, so one number does for all strengths, and a wrong answer is gone a second later. Following his changes from the moment it came on drifted, and could leave him lit for good.
-- **That number is low on purpose.** A unit really adds 0.021 to 0.037, depending on the zone. Set too high, the light talks itself out: he is lit, judged darker than he is, put out, and lit again. Set low, he only keeps the side he is on a little longer.
+- **While it is on, his unlit self is worked out, not remembered:** the mean *luminance* of the points, less 0.022 for each unit of strength (`lift_per_strength`; 0.0155 while he wears body armour). Light adds up in luminance, not in lightness, so one number does for all strengths, and a wrong answer is gone a second later. Following his changes from the moment it came on drifted, and could leave him lit for good.
+- **That number is low on purpose.** A unit really adds 0.021 to 0.045 in the rags and 0.016 to 0.024 in the Riveted Hauberk and Coif, depending on the zone (Drowned Strand, Barrowdeep and Queen's Rath, 30 December). Set too high, the light talks itself out: he is lit, judged darker than he is, put out, and lit again. Set low, he keeps the side he is on longer and stays unlit on ground he hardly shows on, so the rags don't take the mail's number.
 - The other side has to be better by 4 before it switches. And if he is plainly lit (8 above the ground as drawn), he stays lit: in the dark his unlit self is too rough an estimate to act on.
 - It gains and loses at most 4 a second, so he passes quickly through the strengths that make him as light as the ground. After a respawn or a teleport the first answer is taken at once.
 
@@ -57,5 +57,5 @@ The Hospice stays hard: its ground is close to him lit and unlit for long stretc
 ## Rules for others
 
 - **Zones:** nothing to set. Avoid busy patterns at his size; the light cannot fix those.
-- **Gear:** put new pieces through `PainterlyLook.apply()` and call `HeroLight.setup()` again after his meshes change, or the piece stays unlit. `lift_per_strength` was measured with the castaway rags (PLACEHOLDER, #214): much darker or paler armour needs it measured again, or the light may go on and off.
+- **Gear:** put new pieces through `PainterlyLook.apply()` and call `HeroLight.setup()` again after his meshes change, or the piece stays unlit. `HeroModel` takes `LIFT_IN_MAIL` for any body armour. Pieces much paler or darker than the Riveted Hauberk need it measured again, or the light may go on and off.
 - **Mobs:** leave it off. The hero is the only one who carries it.
