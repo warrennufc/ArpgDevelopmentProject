@@ -140,7 +140,7 @@ func _share_family(family: int, speed: float, angle: float, share: float) -> voi
 		if speed < gait_speed:
 			var up := 1.0
 			if below != null:
-				up = smoothstep(below_speed, gait_speed, speed)
+				up = inverse_lerp(below_speed, gait_speed, speed)
 				_share_gait(below, angle, share * (1.0 - up))
 			_share_gait(gait, angle, share * up)
 			return
