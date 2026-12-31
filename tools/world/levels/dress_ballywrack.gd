@@ -27,6 +27,7 @@ const GRASS_PALE := Color(0.2, 0.2, 0.095)
 const ROCK := Color(0.17, 0.172, 0.18)
 
 var yard: Object
+var cliff: Object
 var _taken := PackedByteArray()
 var _clachan: ShaderMaterial
 var _turf: ShaderMaterial
@@ -178,7 +179,8 @@ func build(builder: Object) -> void:
 		if lm["kind"] == "cliff":
 			continue  # ground, not a prop: ballywrack_rock.gd stands it below
 		yard.call("landmark", props, lm)
-	ROCK_WORKS.new().call("build", b, b.zroot.get_node("Sea"))
+	cliff = ROCK_WORKS.new()
+	cliff.call("build", b, b.zroot.get_node("Sea"))
 	_brink_rocks()
 	_build_growth(b.add(b.zroot, Node3D.new(), "Foliage"))
 	FOLK.new(b).call("build", b.add(b.zroot, Node3D.new(), "Folk"))
@@ -434,6 +436,21 @@ func _grown(st: SurfaceTool, id: String) -> Mesh:
 	return b.save_res(mesh, id)
 
 
+## Grass and thrift on the ledges below the brink, where no sheep comes.
+func _green_ledges(lists: Dictionary) -> void:
+	for ledge: Array in cliff.ledges:
+		var reach: float = ledge[2]
+		if reach < 0.24:
+			continue  # too slim to hold a sod
+		for k in range(2):
+			var off := Vector2.from_angle(rng.randf() * TAU) * reach * 0.45 * rng.randf()
+			var p: Vector2 = ledge[0] + off
+			var size := clampf(reach * rng.randf_range(1.0, 1.5), 0.3, 0.8)
+			var turn := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size)
+			var kind := "Sward" if rng.randf() < 0.75 else "Bent"
+			lists[kind].append(Transform3D(turn, w3(p.x, p.y, float(ledge[1]))))
+
+
 func _build_growth(holder: Node) -> void:
 	var meshes := {
 		"Sward":
@@ -475,6 +492,7 @@ func _build_growth(holder: Node) -> void:
 						patch
 					)
 				n -= 1.0
+	_green_ledges(lists)
 	for k: String in meshes:
 		b.call("_scatter", holder, k, meshes[k], lists[k], false)
 	print(
