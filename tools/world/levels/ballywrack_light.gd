@@ -50,7 +50,11 @@ func build_fires(builder: Object, holder: Node) -> void:
 	_bake_flicker()
 	_sky_fill()
 	_straw_grass()
-	CoastContact.new().build(b)
+	var contact := CoastContact.new()
+	contact.strength = 0.4
+	contact.reach = 1.15
+	contact.margin = 0.2
+	contact.build(b)
 
 
 func _spot(p: Array, lift: float) -> Vector3:
