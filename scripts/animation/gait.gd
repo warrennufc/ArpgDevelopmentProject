@@ -13,7 +13,8 @@ const GRAVITY := 9.81
 ## Touchdown offsets for LF, RF, LH, RH, one row per Quad gait. Neighbouring
 ## rows are close enough to slide between without a leg stepping backwards.
 ## Walk: LH, LF, RH, RF a quarter stride apart (lateral sequence). Trot:
-## diagonal pairs. Canter: LH, then RH + LF, then RF (right lead).
+## diagonal pairs. Canter: LH, then RH + LF, then RF. Canter and gallop are
+## written here for the right lead: see lead_offset().
 const QUAD_OFFSETS: Array[Vector4] = [
 	Vector4(0.25, 0.75, 0.0, 0.5),
 	Vector4(0.5, 1.0, 0.0, 0.5),
@@ -24,19 +25,34 @@ const QUAD_OFFSETS: Array[Vector4] = [
 
 ## Fills out with the touchdown offset of every leg. quad_gait is a Quad value
 ## and may sit between two while the gait changes. wave delays each pair
-## behind the first a little (many-legged gaits only), so groups ripple.
+## behind the first a little (many-legged gaits only), so groups ripple. leads
+## says for each leg which lead it canters or gallops on: 1 right, -1 left, and
+## between the two while it changes over.
 static func fill_offsets(
-	out: PackedFloat32Array, leg_count: int, quad_gait: float = 0.0, wave: float = 0.0
+	out: PackedFloat32Array,
+	leg_count: int,
+	quad_gait: float = 0.0,
+	wave: float = 0.0,
+	leads := Vector4.ONE
 ) -> void:
 	if leg_count == 4:
 		var row := clampi(int(quad_gait), 0, QUAD_OFFSETS.size() - 2)
 		var blend := clampf(quad_gait - row, 0.0, 1.0)
 		var mixed := QUAD_OFFSETS[row].lerp(QUAD_OFFSETS[row + 1], blend)
 		for i in 4:
-			out[i] = mixed[i]
+			out[i] = lead_offset(mixed, i, leads[i])
 		return
 	for i in leg_count:
 		out[i] = 0.5 * group_of(i) + wave * _pair_of(i)
+
+
+## Touchdown offset of one leg on the lead that lead says (1 right, -1 left). The
+## left lead is the right one mirrored, half a stride on. Half a stride on is
+## what makes both the same in walk and trot, which have no lead, and keeps the
+## way from one lead to the other short: a fifth of a stride in the canter.
+static func lead_offset(right: Vector4, leg: int, lead: float) -> float:
+	var left := right[leg ^ 1] + (0.5 if leg & 1 else -0.5)
+	return lerpf(left, right[leg], 0.5 + 0.5 * lead)
 
 
 ## Alternating group (0 or 1): left and right swap, and so does every pair
