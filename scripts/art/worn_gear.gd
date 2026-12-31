@@ -25,10 +25,12 @@ const COVERS := "_covers.png"
 const BODY_MESH := "Character"
 ## The rows of a covers picture, by how the names of the body's materials begin.
 const COVERS_ROWS: Array[String] = ["Skin", "Kit"]
+## The mark a glb carries on its mesh when SkirtDrape has to lay its skirt (build_hauberk.py).
+const HEAVY_SKIRT := "heavy_skirt"
 
 var _worn := {}
 var _covers := {}
-## Runs while body armour is worn. A robe that hangs loose on the Skirt chains must do without it.
+## Runs while a piece with a heavy whole skirt is worn, see [method has_heavy_skirt].
 var _drape: SkirtDrape
 
 
@@ -120,6 +122,14 @@ func _remove(slot: Slot) -> void:
 	_covers.erase(slot)
 
 
+## Whether the piece asks for its skirt to be laid on the legs. A jerkin or a robe does not: it
+## swings on the Skirt chains.
+static func has_heavy_skirt(meshes: Array) -> bool:
+	return meshes.any(
+		func(mesh: Node) -> bool: return mesh.get_meta(&"extras", {}).get(HEAVY_SKIRT, false)
+	)
+
+
 func _show_hair() -> void:
 	for hair: MeshInstance3D in get_parent().find_children(
 		HAIR_MESH, "MeshInstance3D", true, false
@@ -128,10 +138,11 @@ func _show_hair() -> void:
 
 
 func _lay_skirt() -> void:
-	if _worn.has(Slot.CHEST) and _drape == null:
+	var heavy := has_heavy_skirt(_worn.get(Slot.CHEST, []))
+	if heavy and _drape == null:
 		_drape = SkirtDrape.new()
 		get_parent().add_child(_drape)  # last, so after ClothRig
-	elif not _worn.has(Slot.CHEST) and _drape != null:
+	elif not heavy and _drape != null:
 		_drape.queue_free()
 		_drape = null
 

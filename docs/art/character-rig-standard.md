@@ -92,8 +92,8 @@ own values, and adds colliders on neck, back, shoulders and upper arms and a bal
 round skull and jaw.
 
 Heavy whole skirts (mail) are the exception: their middles hang on `SkirtFront1` and `SkirtBack1`, which `SkirtDrape`
-(`scripts/art/skirt_drape.gd`) lays on the leading and the trailing leg while body armour is worn. A robe that should
-swing on those two chains must be worn without it.
+(`scripts/art/skirt_drape.gd`) lays on the leading and the trailing leg. The piece asks for that itself, with the custom
+property `heavy_skirt` on its mesh. Leave it off a jerkin or a robe, which should swing on the chains.
 
 New items: weight anything that should swing to these chains; never add new
 bones.

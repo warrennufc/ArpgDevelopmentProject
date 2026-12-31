@@ -9,11 +9,15 @@ extends SkeletonModifier3D
 ## where nothing is in its way.
 ##
 ## A body piece weights those two middles to SkirtFront1 and SkirtBack1 (build_hauberk.py), and
-## WornGear runs this while it is worn. It goes after ClothRig, whose swing it replaces there.
+## WornGear runs this while a piece that asks for it is worn. It goes after ClothRig, whose swing it
+## replaces there.
 
 ## Degrees one thigh has to lead by before the skirt lies on it alone. Less and the cloth snaps
 ## across as the legs pass; more and the thigh shows before the cloth has come over.
 const LEAD := 22.0
+## The same behind. The trailing thigh has less room to come through there, and at 22 the back hem
+## of heavy mail turned round in a run as sharply as if it weighed nothing.
+const LEAD_BEHIND := 35.0
 ## Metres the cloth in front stands off his lap when both thighs are up, as he lands from a Leap:
 ## pulled tight from knee to knee, it does not sink in between them.
 const LAP := 0.05
@@ -48,10 +52,11 @@ func _process_modification_with_delta(_delta: float) -> void:
 	var left := _moved(skeleton, _thighs[0])
 	var right := _moved(skeleton, _thighs[1])
 	var share := left_share(upright * left.basis, upright * right.basis)
+	var behind := 1.0 - left_share(upright * left.basis, upright * right.basis, LEAD_BEHIND)
 	var lap := lap_share(upright * left.basis, upright * right.basis)
 	for i in _middles.size():
 		var rest := skeleton.get_bone_global_rest(_middles[i])
-		var move := between(right, left, share if i == 0 else 1.0 - share, rest.origin)
+		var move := between(right, left, share if i == 0 else behind, rest.origin)
 		if i == 0:  # over a lap it spans both knees again, or it folds back with the higher one
 			move = between(right, left, lerpf(share, 0.5, lap), rest.origin)
 			move.origin += move.basis * Vector3.BACK * LAP * lap
@@ -59,9 +64,9 @@ func _process_modification_with_delta(_delta: float) -> void:
 
 
 ## How much of the front lies on the left thigh, from how far the two have turned from rest: all of
-## it when the left leads by LEAD degrees, none when the right does.
-static func left_share(left: Basis, right: Basis) -> float:
-	return smoothstep(-LEAD, LEAD, rad_to_deg(forward(left) - forward(right)))
+## it when the left leads by [param lead] degrees, none when the right does.
+static func left_share(left: Basis, right: Basis, lead := LEAD) -> float:
+	return smoothstep(-lead, lead, rad_to_deg(forward(left) - forward(right)))
 
 
 ## 0 while either thigh hangs down, 1 when both are raised as in a crouch.

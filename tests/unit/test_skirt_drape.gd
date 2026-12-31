@@ -10,6 +10,8 @@ const HAUBERKS: Array[PackedScene] = [
 	preload("res://assets/models/gear/riveted_hauberk_soldier.glb"),
 	preload("res://assets/models/gear/riveted_hauberk_shieldmaiden.glb"),
 ]
+## Not body armour, and it carries no mark: stands in for a jerkin or a robe.
+const LOOSE := preload("res://assets/models/gear/riveted_coif_soldier.glb")
 const CHEST := WornGear.Slot.CHEST
 ## A long stride: how far one thigh is raised and the other trails.
 const RAISED := 60.0
@@ -91,14 +93,27 @@ func test_it_stops_when_the_mail_comes_off() -> void:
 	assert_eq(_skeleton.find_children("*", "SkirtDrape", false, false).size(), 0)
 
 
+func test_only_a_piece_that_asks_for_it_has_its_skirt_laid() -> void:
+	# A jerkin or a robe swings on the same chains, so it must be left to them.
+	_dress(0)
+	_gear.wear(CHEST, LOOSE)
+	await tree.process_frame
+	assert_eq(_skeleton.find_children("*", "SkirtDrape", false, false).size(), 0, "loose")
+	_gear.wear(CHEST, HAUBERKS[0])
+	assert_eq(_skeleton.find_children("*", "SkirtDrape", false, false).size(), 1, "mail again")
+
+
 func test_it_goes_over_from_leg_to_leg_without_a_jump() -> void:
-	var before := SkirtDrape.left_share(_raised(-60.0), _raised(60.0))
-	assert_eq(before, 0.0)
-	for degrees in range(-59, 61):
-		var share := SkirtDrape.left_share(_raised(degrees), _raised(-degrees))
-		assert_true(share >= before and share - before < 0.08, "%d: %.2f" % [degrees, share])
-		before = share
-	assert_eq(before, 1.0)
+	# The share a degree of stride may move: behind, heavy mail has to come round more slowly.
+	for limit: Array in [[SkirtDrape.LEAD, 0.08], [SkirtDrape.LEAD_BEHIND, 0.045]]:
+		var before := SkirtDrape.left_share(_raised(-60.0), _raised(60.0), limit[0])
+		assert_eq(before, 0.0)
+		for degrees in range(-59, 61):
+			var share := SkirtDrape.left_share(_raised(degrees), _raised(-degrees), limit[0])
+			var step := share - before
+			assert_true(step >= 0.0 and step < limit[1], "%d: %.3f" % [degrees, step])
+			before = share
+		assert_eq(before, 1.0)
 
 
 func test_a_knee_above_the_belt_still_leads() -> void:

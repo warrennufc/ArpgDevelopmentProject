@@ -518,6 +518,7 @@ def export(target):
     bpy.ops.export_scene.gltf(
         filepath=target, export_yup=True, export_animations=False, export_image_format="AUTO",
         export_def_bones=False, export_all_influences=False, use_selection=False, export_rest_position_armature=True,
+        export_extras=True,
     )
 
 

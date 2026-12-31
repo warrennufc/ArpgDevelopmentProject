@@ -583,6 +583,7 @@ if __name__ == "__main__":
     ob, kinds = to_mesh(hero, build, np.vstack(weights), "Chest_" + NAME, lambda me: level(me, cut), PICTURE)
     mail_paint.SIZE = int(os.environ.get("EMBER_TEX", 4096))
     mail_paint.paint(ob, kinds, NAME.lower(), (shape.knee[2] + 0.24, 0.24), saved=mail_paint.SIZE // 2, along=along_of(shape, cut, at))
+    ob["heavy_skirt"] = True  # WornGear then lets SkirtDrape lay it on the legs
     export(target)
     ob.data.calc_loop_triangles()
     print("%s: %d triangles; hems %.0f and %.0f mm above the knee" % (
