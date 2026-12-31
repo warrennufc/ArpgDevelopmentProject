@@ -64,6 +64,25 @@ The retarget maths (cycle search, loop closing, quaternion continuity, ground sp
 
 Still missing: two-handed swings (the sparth uses the one-handed swings with a two-hand hold for now, see below).
 
+## Import settings of a clip library
+
+Godot does not play a new `.glb` as it is in the file: it reads it at 30 frames a second and drops keys it thinks nobody will miss. Our clips are made at 60, and a dash moves a foot by up to 39 cm in one frame, so the feet left their paths (#416). Every library in `assets/animation/` therefore needs two settings in its `.glb.import` file:
+
+- `animation/fps=60`
+- `"optimizer/enabled": false` for `"PATH:AnimationPlayer"`, under `_subresources` and `"nodes"` (copy it from `hero_dodges.glb.import`; the same setting per clip, under `"animations"`, does nothing).
+
+`tests/unit/test_clip_import.gd` compares every joint in every frame of every library with its file and allows 0.5 mm, so a new library cannot come in with Godot's own settings. The furthest a joint was off before, in the clips and in play at 6 m/s (`HeroAnimator` driving the body):
+
+| | In the clip, soldier | In the clip, shieldmaiden | Toes in play, soldier | Toes in play, shieldmaiden |
+| --- | --- | --- | --- | --- |
+| `dash` | 78 mm | 112 mm | 77 mm | 102 mm |
+| `dash_back` | 9 mm | 115 mm | 3 mm | 142 mm |
+| `leap` | 7 mm | 49 mm | 8 mm | 55 mm |
+| `run_back_fast_left`, `_right` | 90 mm | 42 mm | 71 mm | 32 mm |
+| `run_left45`, `_right45` | 7 mm | 90 mm | 19 mm | 57 mm |
+
+The two-legged Sluagh's chase was 28 mm off.
+
 ## Hero locomotion library
 
 `assets/animation/hero_locomotion.glb` and the `.clips.json` beside it hold every loop the hero walks and runs with. One command rebuilds both and then checks them:
