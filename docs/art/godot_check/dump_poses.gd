@@ -3,7 +3,7 @@ extends SceneTree
 # poses taken through every clip of the given libraries. docs/art/blender/drop_showing_skin.py reads it.
 # godot --headless -s res://docs/art/godot_check/dump_poses.gd -- body=res://assets/models/soldier/soldier.glb \
 #   out=/tmp/poses.bin clips=res://assets/animation/hero_locomotion.glb,/path/more.glb step=0.12
-# drape=1 lays the skirt too, as SkirtDrape does while body armour is worn: for gear/pokes.py.
+# drape=1 lays the skirt too, as SkirtDrape does under a piece marked heavy_skirt: for gear/pokes.py.
 # out: float32, poses x bones x 4 columns (x, y, z axis, origin) x 3. out.json: names of both.
 const MOST_PER_CLIP := 24
 

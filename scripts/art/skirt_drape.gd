@@ -24,11 +24,23 @@ const LAP := 0.05
 ## Degrees the lower thigh is raised when that begins and when it is all there.
 const LAP_FROM := 25.0
 const LAP_FULL := 65.0
+## Where a forearm or a fist presses the cloth in front down between the thighs, seen from the
+## cloth: metres the arm's middle stays out from the hips' middle, how far aside of the cloth's
+## own middle it still counts, and from which height down.
+const ARM_OUT := 0.23
+const ARM_ASIDE := 0.2
+const ARM_TOP := 0.9
+## Degrees it gives way at most, or the thighs show.
+const GIVES := 25.0
+## Metres from the wrist to the end of the fist.
+const FIST := 0.09
 
 var _thighs := PackedInt32Array()
 var _hips := -1
 ## The middle in front and the one behind.
 var _middles := PackedInt32Array()
+## The lower arm and the hand, left and right.
+var _arms: Array[Vector2i] = []
 
 
 func _ready() -> void:
@@ -39,6 +51,12 @@ func _ready() -> void:
 	_hips = skeleton.find_bone("Hips")
 	_thighs = [skeleton.find_bone("LeftUpperLeg"), skeleton.find_bone("RightUpperLeg")]
 	_middles = [skeleton.find_bone("SkirtFront1"), skeleton.find_bone("SkirtBack1")]
+	for side: String in JointHelpers.SIDES:
+		var arm := Vector2i(
+			skeleton.find_bone(side + "LowerArm"), skeleton.find_bone(side + "Hand")
+		)
+		if arm.x >= 0 and arm.y >= 0:
+			_arms.append(arm)
 	if _hips < 0 or _thighs.has(-1) or _middles.has(-1):
 		push_error("SkirtDrape: this skeleton has no thighs or no Skirt bones")
 		active = false
@@ -60,7 +78,36 @@ func _process_modification_with_delta(_delta: float) -> void:
 		if i == 0:  # over a lap it spans both knees again, or it folds back with the higher one
 			move = between(right, left, lerpf(share, 0.5, lap), rest.origin)
 			move.origin += move.basis * Vector3.BACK * LAP * lap
+			move = _under_the_arms(skeleton, move, rest.origin)
 		skeleton.set_bone_global_pose(_middles[i], move * rest)
+
+
+## [param move], the cloth's in front, turned down as far as an arm across it needs.
+func _under_the_arms(skeleton: Skeleton3D, move: Transform3D, hangs_at: Vector3) -> Transform3D:
+	var seen := move.affine_inverse()
+	var turn := 0.0
+	for arm in _arms:
+		var elbow := seen * skeleton.get_bone_global_pose(arm.x).origin
+		var wrist := seen * skeleton.get_bone_global_pose(arm.y).origin
+		turn = maxf(turn, gives_way(elbow, wrist, hangs_at))
+	var down := Transform3D(Basis(Vector3.RIGHT, turn), hangs_at)
+	return move * down * Transform3D(Basis.IDENTITY, -hangs_at)
+
+
+## The angle, in radians, the cloth hanging from [param at] has to turn back to lie under a
+## forearm. All three are places on the cloth as it hangs at rest.
+static func gives_way(elbow: Vector3, wrist: Vector3, at: Vector3) -> float:
+	var most := 0.0
+	var fist := wrist + elbow.direction_to(wrist) * FIST
+	for i in 6:
+		var p := elbow.lerp(fist, i / 5.0)
+		var drop := at.y - p.y
+		if p.y > ARM_TOP or drop <= 0.0:
+			continue
+		var need := atan2(ARM_OUT - p.z, drop) * smoothstep(ARM_TOP, ARM_TOP - 0.1, p.y)
+		need *= smoothstep(ARM_ASIDE, ARM_ASIDE * 0.5, absf(p.x)) * smoothstep(-0.1, 0.0, p.z)
+		most = maxf(most, need)
+	return minf(most, deg_to_rad(GIVES))
 
 
 ## How much of the front lies on the left thigh, from how far the two have turned from rest: all of

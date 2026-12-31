@@ -2,7 +2,7 @@
 
   python pokes.py HERO.glb PIECE.glb POSES.bin [POSES ...]
 
-POSES comes from ../../godot_check/dump_poses.gd, with drape=1 for body armour. Counts, pose by pose, the points of skin and clothes that the
+POSES comes from ../../godot_check/dump_poses.gd, with drape=1 for a piece marked heavy_skirt. Counts, pose by pose, the points of skin and clothes that the
 piece covers at rest (it lies within REACH outside them) and that in the pose have nothing of it outside them
 but have it more than PROUD, up to FAR, behind them.
 Points near an open edge don't count: there the piece ends, and cloth may slide past it.

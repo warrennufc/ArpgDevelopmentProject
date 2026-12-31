@@ -73,6 +73,35 @@ func test_the_front_goes_with_the_raised_thigh_and_the_back_with_the_other() -> 
 			assert_almost_eq(drawn[1], TRAILING, 0.5, "back, %s leads" % lead)
 
 
+func test_the_back_comes_over_later_than_the_front() -> void:
+	# The thighs 25 degrees apart: the front lies on the leading one already, the back is on its way.
+	for hero in 2:
+		_dress(hero)
+		_raise("Left", 15.0)
+		_raise("Right", -10.0)
+		var drawn: Array[float] = await _drawn(["SkirtFront1", "SkirtBack1"])
+		assert_almost_eq(drawn[0], 15.0, 0.5, "front")
+		assert_true(drawn[1] > -9.0 and drawn[1] < -5.0, "back at %.1f" % drawn[1])
+
+
+func test_the_front_gives_way_under_an_arm() -> void:
+	# In the Leap and as an axe comes back up, forearm and fist lie across his lap.
+	var at := Vector3(0.0, 0.95, 0.1)
+	var over := SkirtDrape.gives_way(Vector3(0.2, 0.8, 0.35), Vector3(0.0, 0.7, 0.35), at)
+	assert_eq(over, 0.0, "an arm above the cloth")
+	var aside := SkirtDrape.gives_way(Vector3(0.4, 1.0, 0.1), Vector3(0.4, 0.75, 0.1), at)
+	assert_eq(aside, 0.0, "an arm hanging at his side")
+	var before := 0.0
+	for step in 40:  # down through the cloth, a centimetre at a time
+		var z := 0.35 - step * 0.01
+		var turn := SkirtDrape.gives_way(Vector3(0.2, 0.8, z), Vector3(0.0, 0.7, z), at)
+		assert_true(absf(turn - before) < 0.12, "%.2f m: a jump of %.2f" % [z, turn - before])
+		assert_true(turn <= deg_to_rad(SkirtDrape.GIVES) + 0.001)
+		if step == 20:
+			assert_true(turn > 0.2, "an arm under the cloth: %.2f" % turn)
+		before = turn
+
+
 func test_over_a_lap_the_front_spans_both_knees() -> void:
 	# Landing from a Leap one knee comes up past the belt. If the cloth went with that one alone it
 	# would fold back over his belly and bare the other thigh.
@@ -99,6 +128,10 @@ func test_only_a_piece_that_asks_for_it_has_its_skirt_laid() -> void:
 	_gear.wear(CHEST, LOOSE)
 	await tree.process_frame
 	assert_eq(_skeleton.find_children("*", "SkirtDrape", false, false).size(), 0, "loose")
+	_raise("Left", RAISED)
+	_raise("Right", TRAILING)
+	var drawn: Array[float] = await _drawn(["SkirtFront1"])
+	assert_true(absf(drawn[0]) < 5.0, "left where it hangs: %.1f" % drawn[0])
 	_gear.wear(CHEST, HAUBERKS[0])
 	assert_eq(_skeleton.find_children("*", "SkirtDrape", false, false).size(), 1, "mail again")
 
