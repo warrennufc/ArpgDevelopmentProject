@@ -11,7 +11,8 @@ extends Node3D
 
 ## Each beat: seconds, speed (m/s), travel course (degrees, 0 = away from the
 ## nose at yaw 0), facing (degrees), action. Actions: attack, light, heavy,
-## break (enough in one blow to stagger an elite), die.
+## break (enough in one blow to stagger an elite), die. bend_left and bend_right
+## run a curve instead, whatever course and facing say.
 const SHOTS := {
 	"shellback_crab/move":
 	[
@@ -69,6 +70,21 @@ const SHOTS := {
 		[2.0, 0.0, 60, 230, ""],
 		[1.6, 1.6, 230, 230, ""],
 	],
+	"each_uisce/canter":
+	[
+		[0.4, 0.0, 0, -90, ""],
+		[1.4, 5.0, -90, -90, ""],
+		[2.0, 5.0, 0, 0, "bend_left"],
+		[2.6, 5.0, 0, 0, "bend_right"],
+		[0.8, 0.0, 0, 0, "bend_right"],
+	],
+	"each_uisce/slow_canter":
+	[
+		[0.2, 0.0, 0, -60, ""],
+		[0.8, 5.0, -60, -60, ""],
+		[1.3, 5.0, 0, 0, "bend_left"],
+		[1.3, 5.0, 0, 0, "bend_right"],
+	],
 	"each_uisce/rough":
 	[[0.4, 0.0, 0, -90, ""], [3.2, 1.8, -90, -90, ""], [2.2, 4.2, -90, -90, ""]],
 	"each_uisce/fight":
@@ -112,6 +128,8 @@ const TELEGRAPH := Color(0.878, 0.208, 0.169)
 ## Maximum life of the filmed mob: three heavy blows of 25 stagger an elite.
 const LIFE := 240.0
 const FLOOR_HALF := 45.0
+## Turning speed (radians a second) in a bend.
+const BEND := 1.2
 ## Slowing down (m/s^2) of a body killed at a run.
 const DEAD_BRAKE := 14.0
 
@@ -177,12 +195,16 @@ func _physics_process(delta: float) -> void:
 	var beat: Array = _beats[_beat]
 	var brake := DEAD_BRAKE if creature.dead else 9.0
 	_speed = move_toward(_speed, 0.0 if creature.dead else float(beat[1]), brake * delta)
-	_course = rotate_toward(_course, deg_to_rad(-float(beat[2])), 5.0 * delta)
+	var bend := BEND * (int(beat[4] == "bend_left") - int(beat[4] == "bend_right"))
+	if bend != 0.0:
+		_course += bend * delta
+	else:
+		_course = rotate_toward(_course, deg_to_rad(-float(beat[2])), 5.0 * delta)
 	var ahead := Vector3.FORWARD.rotated(Vector3.UP, _course)
 	var at := _mover.position + ahead * (_speed * delta)
 	at.y = height_at(at)
 	_mover.position = at
-	var facing := deg_to_rad(-float(beat[3]))
+	var facing := _course if bend != 0.0 else deg_to_rad(-float(beat[3]))
 	# The facing is locked through a wind-up, so the blow lands where it was shown.
 	if not creature.dead and _ring_left <= 0.0:
 		_mover.rotation.y = rotate_toward(_mover.rotation.y, facing, 3.2 * delta)
@@ -223,11 +245,11 @@ func _next_beat() -> void:
 	var beat: Array = _beats[_beat]
 	if _beat == 0:
 		_course = deg_to_rad(-float(beat[2]))
-	elif _speed < 0.1:
+	elif _speed < 0.1 and not beat[4].begins_with("bend"):
 		_course = deg_to_rad(-float(beat[2]))
 	_beat_left += beat[0]
 	var action: String = beat[4]
-	if action == "" or creature.rigid and action != "die":
+	if action == "" or action.begins_with("bend") or creature.rigid and action != "die":
 		return
 	match action:
 		"attack":

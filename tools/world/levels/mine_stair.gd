@@ -70,7 +70,7 @@ func build(holder: Node) -> void:
 			top = minf(top, float(b.h_at(front.x, front.y)) + RISE * 1.6)
 			var worn := 1.0 - smoothstep(0.5, 2.0, float(d._off_walked(p.x, p.y)))
 			var tone := STONE.lerp(WORN_TREAD, 0.35 + 0.65 * worn)
-			tone *= lerpf(1.14, 1.0, smoothstep(PALE_FOOT - 3.0, PALE_FOOT, at))
+			tone *= lerpf(1.3, 1.0, smoothstep(PALE_FOOT - 3.0, PALE_FOOT, at))
 			var xf := Transform3D(_facing(dir), d.w3(p.x, p.y, top))
 			_tread(st, xf, Vector2(deep, w), tone, worn, (high - low) * 0.5)
 	d._put(holder, "sky_stair", st, d._dry_rock(), Transform3D.IDENTITY)

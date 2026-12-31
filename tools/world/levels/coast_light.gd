@@ -70,12 +70,12 @@ func tune_environment(
 	env.adjustment_saturation = 1.05
 	env.adjustment_contrast = 1.0
 	env.adjustment_color_correction = _grade()
-	# Light through cloud: higher and softer than a bare sun, so towers and heroes
-	# throw a pale, blurred shadow instead of a black wedge.
+	# Light through cloud: high and soft, so towers and heroes throw a pale, blurred shadow
+	# instead of a black wedge. Any wider, and thin timbers throw a sieve of dots.
 	sun.rotation_degrees = Vector3(-46.0, -100.0, 0.0)
 	sun.light_color = Color(0.87, 0.88, 0.9)
 	sun.light_energy = 0.6
-	sun.light_angular_distance = 1.2
+	sun.light_angular_distance = 0.4
 	sun.shadow_blur = 2.0
 	sun.shadow_opacity = 0.7
 	sun.shadow_normal_bias = 2.5
@@ -121,7 +121,11 @@ func build_fires(builder: Object, holder: Node) -> void:
 	_bake_flicker()
 	_sky_fill()
 	_straw_grass()
-	CoastContact.new().build(b)
+	var contact := CoastContact.new()
+	contact.strength = 0.36
+	contact.reach = 1.15
+	contact.margin = 0.2
+	contact.build(b)
 
 
 func _sky_fill(color := Color(0.68, 0.75, 0.86), energy := 0.42) -> void:

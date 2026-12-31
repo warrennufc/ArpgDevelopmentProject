@@ -20,6 +20,13 @@ const VELOCITY_LAG := 0.06
 const TOUCH := 0.02
 ## Seconds a foot set down by an attack stays put before it steps home.
 const SETTLE_WAIT := 0.2
+## What eases a step out of rhythm may go this much quicker than the quickest part
+## of an even gait, so that a steady walk or run is never held up.
+const PACE_MARGIN := 1.3
+## Strides a second that set the pace when it hardly moves.
+const SLOWEST_PACE := 0.8
+## Seconds over which a turn is judged before it asks for the other lead.
+const BEND_LAG := 0.15
 
 var data: CreatureMotionData
 ## Height of the ground under a point: func(point: Vector3) -> float.
@@ -43,6 +50,9 @@ var duty: float = 0.6
 var stride: float = 1.0
 ## Four legs only: a Gait.Quad value, fractional while the gait changes.
 var quad_gait: float = 0.0
+## Four legs only: the lead each leg canters or gallops on, 1 right and -1 left.
+## In between while it changes over.
+var leads := Vector4.ONE
 ## 0 standing, 1 walking or faster.
 var activity: float = 0.0
 ## 0 slow, 1 at the creature's fast gait.
@@ -52,6 +62,14 @@ var _count: int = 0
 var _length: float = 1.0
 var _cycle: float = 0.0
 var _quad: int = Gait.Quad.WALK
+## The lead it is on or going over to.
+var _lead: float = 1.0
+## The hind leg that has to go over first, or -1 once it is on its way.
+var _lead_starts: int = -1
+## Legs that go over to _lead in the swing they are in.
+var _changing := PackedByteArray()
+## Turning speed, smoothed over BEND_LAG.
+var _bend: float = 0.0
 var _placed := false
 var _was_still := true
 var _armed := PackedByteArray()
@@ -81,6 +99,7 @@ func setup(motion: CreatureMotionData, ground_height: Callable = Callable()) -> 
 		list.resize(_count)
 	states.resize(_count)
 	_armed.resize(_count)
+	_changing.resize(_count)
 	_touched.resize(_count)
 	_steps.resize(_count)
 	_spans.resize(_count)
@@ -111,6 +130,8 @@ func place(at: Vector3, facing: float) -> void:
 		_held[i] = 0.0
 		_touched[i] = 0
 	_settle_wait = 0.0
+	_bend = 0.0
+	_end_lead_change()
 	_placed = true
 	_update_gait(0.0)
 
@@ -205,6 +226,12 @@ func load_on(leg: int) -> float:
 	return sin(PI * phases[leg] / duty)
 
 
+## Stances that would fit in a second one after the other: how quick things are
+## that happen while a foot stands.
+func stances_per_second() -> float:
+	return maxf(foot_speed / stride, SLOWEST_PACE) / duty
+
+
 ## Height of the ground a leg stands on or is about to: its share of the tilt.
 func footing(leg: int) -> float:
 	match states[leg]:
@@ -254,9 +281,10 @@ func _update_gait(delta: float) -> void:
 		var row := clampi(int(quad_gait), 0, 2)
 		duty = lerpf(data.quad_duty[row], data.quad_duty[row + 1], quad_gait - row)
 		pace = quad_gait / 3.0
+		_update_lead(delta)
 	else:
 		duty = lerpf(data.duty_slow, data.duty_fast, sqrt(pace))
-	Gait.fill_offsets(offsets, _count, quad_gait, data.wave)
+	Gait.fill_offsets(offsets, _count, quad_gait, data.wave, leads)
 	stride = Gait.stride_length(
 		foot_speed, _length, data.stride_factor, data.stride_exponent, data.shortest_stride_ratio
 	)
@@ -265,6 +293,45 @@ func _update_gait(delta: float) -> void:
 	stride *= lerpf(1.0, data.turn_stride, turning)
 	stride = minf(stride, data.longest_stance_ratio * _length / duty)
 	_step_height = _length * lerpf(data.step_height_ratio, data.fast_step_height_ratio, pace)
+
+
+## Picks the lead for the bend it runs in. A flying change, as a horse does it:
+## each leg goes over during its own next swing, the trailing hind leg first, so
+## no foot stands longer or shorter than in any other stride.
+func _update_lead(delta: float) -> void:
+	_bend = lerpf(_bend, yaw_rate, 1.0 - exp(-delta / BEND_LAG))
+	var inside := -signf(_bend) if absf(_bend) > data.lead_turn_rate else _lead
+	if quad_gait <= Gait.Quad.TROT:
+		# No lead to see yet, so it strikes off into the canter on the lead that suits the bend.
+		_lead = inside
+		_end_lead_change()
+		return
+	if leads == Vector4.ONE * _lead:
+		var trailing := 2 if _lead > 0.0 else 3
+		if inside != _lead and states[trailing] == State.DOWN:
+			_lead = inside
+			_lead_starts = trailing
+	for i in _count:
+		if _changing[i] == 1:
+			leads[i] = lerpf(-_lead, _lead, swings[i]) if states[i] == State.SWING else _lead
+			_changing[i] = 1 if states[i] == State.SWING else 0
+
+
+func _end_lead_change() -> void:
+	leads = Vector4.ONE * _lead
+	_lead_starts = -1
+	_changing.fill(0)
+
+
+## How much faster than usual a leg swings so that it lands in step with the lead
+## it changes to.
+func _swing_tempo(leg: int) -> float:
+	if _changing[leg] == 0:
+		return 1.0
+	var row := clampi(int(quad_gait), 0, 2)
+	var right := Gait.QUAD_OFFSETS[row].lerp(Gait.QUAD_OFFSETS[row + 1], quad_gait - row)
+	var later := Gait.lead_offset(right, leg, _lead) - Gait.lead_offset(right, leg, -_lead)
+	return (1.0 - duty) / (1.0 - duty + later)
 
 
 ## Sets off on the leg that lags furthest behind, on this very frame.
@@ -326,16 +393,21 @@ func _lift(leg: int, progress: float) -> void:
 	_steps[leg] += 1
 	_from[leg] = feet[leg]
 	_landing[leg] = feet[leg]
+	if _count == 4 and leads[leg] != _lead and (_lead_starts < 0 or _lead_starts == leg):
+		_lead_starts = -1
+		_changing[leg] = 1
 	foot_lifted.emit(leg, feet[leg])
 
 
 func _swing(leg: int, delta: float, turn: float) -> void:
 	# The limits are judged on the smoothed speed. Judged frame by frame, a
 	# mover that only moves on some frames would swing faster than it walks.
-	var rate := foot_speed / (stride * (1.0 - duty))
-	var gain := turn / (1.0 - duty)
-	if rate <= 1.0 / data.longest_swing or rate >= 1.0 / data.shortest_swing:
-		rate = clampf(rate, 1.0 / data.longest_swing, 1.0 / data.shortest_swing)
+	var tempo := _swing_tempo(leg)
+	var rate := foot_speed / (stride * (1.0 - duty)) * tempo
+	var gain := turn / (1.0 - duty) * tempo
+	var slowest := minf(tempo, 1.0) / data.longest_swing
+	if rate <= slowest or rate >= 1.0 / data.shortest_swing:
+		rate = clampf(rate, slowest, 1.0 / data.shortest_swing)
 		gain = rate * delta
 	var left := maxf(1.0 - swings[leg], 0.0)
 	var time_left := maxf(left / rate - delta, 0.0)

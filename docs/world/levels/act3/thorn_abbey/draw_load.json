@@ -1,5 +1,5 @@
 {
-  "built_sha256": "283d6903958fae35b78729e2d3c8dbd348257bc8cc6a831e42459868128f8448",
+  "built_sha256": "0df2438c035e2cb45052d30a022d51fb1163b5e973b8c6a76704fe9b26a0d950",
   "layout_sha256": "d30575aa00a80005dba7f135787b4a194918ddee516076fb847e1b0a3ab9005f",
   "shots": {
     "alms_court": {
@@ -27,22 +27,22 @@
       "triangles": 998775
     },
     "choir": {
-      "camera": 530794,
+      "camera": 530618,
       "draw_calls": 510,
-      "shadows": 283516,
-      "triangles": 814310
+      "shadows": 283340,
+      "triangles": 813958
     },
     "church_door": {
-      "camera": 466621,
+      "camera": 466525,
       "draw_calls": 409,
-      "shadows": 204084,
-      "triangles": 670705
+      "shadows": 203988,
+      "triangles": 670513
     },
     "cloister_east": {
-      "camera": 476817,
+      "camera": 476737,
       "draw_calls": 448,
-      "shadows": 299886,
-      "triangles": 776703
+      "shadows": 299806,
+      "triangles": 776543
     },
     "cloister_north": {
       "camera": 485855,
@@ -51,16 +51,16 @@
       "triangles": 747797
     },
     "cloister_south": {
-      "camera": 518408,
+      "camera": 518232,
       "draw_calls": 497,
-      "shadows": 317429,
-      "triangles": 835837
+      "shadows": 317253,
+      "triangles": 835485
     },
     "cloister_west": {
-      "camera": 475233,
+      "camera": 475137,
       "draw_calls": 413,
-      "shadows": 243280,
-      "triangles": 718513
+      "shadows": 243184,
+      "triangles": 718321
     },
     "garden_east": {
       "camera": 547621,
@@ -75,16 +75,16 @@
       "triangles": 924491
     },
     "graves_east": {
-      "camera": 508396,
+      "camera": 508300,
       "draw_calls": 421,
-      "shadows": 219072,
-      "triangles": 727468
+      "shadows": 218976,
+      "triangles": 727276
     },
     "graves_middle": {
-      "camera": 505131,
+      "camera": 505035,
       "draw_calls": 402,
-      "shadows": 197226,
-      "triangles": 702357
+      "shadows": 197130,
+      "triangles": 702165
     },
     "lych_gate": {
       "camera": 479575,
@@ -93,10 +93,10 @@
       "triangles": 701009
     },
     "nave_west": {
-      "camera": 456113,
+      "camera": 456017,
       "draw_calls": 451,
-      "shadows": 234861,
-      "triangles": 690974
+      "shadows": 234765,
+      "triangles": 690782
     },
     "pond_shore": {
       "camera": 492934,

@@ -27,6 +27,8 @@ func _init(zone: Node3D, holders: Array[String] = ["Props"]) -> void:
 
 
 func _add_wall(mi: MeshInstance3D) -> void:
+	if mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+		return  # nobody sees it, so it hides nothing
 	var triangles := mi.mesh.generate_triangle_mesh()
 	if triangles != null:
 		walls.append([mi.global_transform.affine_inverse(), mi.mesh.get_aabb(), triangles, mi])

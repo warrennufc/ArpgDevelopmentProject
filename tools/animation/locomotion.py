@@ -44,9 +44,9 @@ def mean_quat(quats):
 
 
 def foot_model(tb, side):
-    """Sole points from the rest pose: the heel is 5.5 cm behind the ankle, the tip 9.5 cm past the ball."""
-    ankle, ball = tb[side + "Foot"].head_local, tb[side + "Toes"].head_local
-    return pf.Foot(tuple(ankle), tuple(ball), (ankle.x, 0.05, 0.0), (ball.x, -0.245, 0.0))
+    """Sole points from the rest pose."""
+    ankle, ball = tuple(tb[side + "Foot"].head_local), tuple(tb[side + "Toes"].head_local)
+    return pf.Foot(ankle, ball, *pf.sole_ends(ankle, ball))
 
 
 _idle_cache = {}
@@ -620,6 +620,7 @@ def main():
     p.add_argument("--idle-glb", help="glb that holds the approved idle_sway; leave it out for a mob's library")
     p.add_argument("--out", required=True)
     p.add_argument("--blend")
+    p.add_argument("--tune", help="changes for this body, such as shieldmaiden.json")
     p.add_argument("--only", default="")
     a = p.parse_args(sys.argv[1:])
     for o in list(bpy.data.objects):
@@ -641,6 +642,11 @@ def main():
     meta, made = {}, []
     only = set(filter(None, a.only.split(",")))
     jobs = json.load(open(a.jobs))
+    if a.tune:
+        with open(a.tune) as fh:
+            tune = json.load(fh)["loops"]
+        for job in jobs:
+            job.update(tune.get(job["name"], {}))
     named = {job["name"]: job for job in jobs}
     for job in jobs:
         job = spelled_out(job, named)

@@ -71,7 +71,9 @@ void fragment() {
 	vec3 stone = calcite * (0.6 + 0.4 * noise(vec3(p.x * 4.0, p.y * 0.5, p.z * 4.0))) * clamp(lit * 3.2, 0.0, 1.0);
 	col = mix(col, stone, flow * 0.7);
 	col = mix(col, damp * clamp(lit * 4.0, 0.0, 1.0), wet * 0.6);
-	ALBEDO = col;
+	// A face seen edge-on can blend its colour far out of range, and glow then spreads that
+	// one pixel into a white ball (#376).
+	ALBEDO = clamp(col, vec3(0.0), vec3(1.0));
 	ROUGHNESS = mix(0.92, 0.34, max(wet, flow * 0.7));
 	SPECULAR = mix(0.2, 0.5, max(wet, flow));
 	float relief = fine * 0.5 + bed * 0.6 - parting * 0.5 * side;

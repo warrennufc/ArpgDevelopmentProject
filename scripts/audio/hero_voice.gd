@@ -24,7 +24,8 @@ const VOICED_DODGE := &"leap"
 ## Height of the mouth over the feet.
 const MOUTH := Vector3(0.0, 1.6, 0.0)
 
-## Whose voice: the takes' second name part. The heroine gets her own.
+## Whose voice: the takes' second name part, "man" for the soldier and "woman" for the
+## shieldmaiden. [HeroBreath] breathes with the same one.
 @export var voice: StringName = &"man"
 
 ## Set before this enters the tree. Its Combat voices play the takes.

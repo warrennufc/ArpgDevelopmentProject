@@ -22,6 +22,9 @@ const HOLE_AT := Vector3(0.0, 1.72, 0.0)
 const HOLE_R := 0.2
 const PILLAR_DEEP := 0.16
 
+## How pale the flags round the waypoint are: 1 dry stone, less where rain and mud keep
+## them dark.
+var waypoint_flags := 1.0
 var b: Object
 var kit: RefCounted
 var works: RefCounted
@@ -156,7 +159,7 @@ func waypoint() -> Mesh:
 			ring.append(
 				Vector3(cos(q[0]) * q[1], top + rng.randf_range(-0.02, 0.02), sin(q[0]) * q[1])
 			)
-		_flag(st, ring, rng.randf_range(0.7, 0.95))
+		_flag(st, ring, rng.randf_range(0.7, 0.95) * waypoint_flags)
 	return kit.save([[st, kit.pale_stone_mat()]], "waypoint_stone")
 
 

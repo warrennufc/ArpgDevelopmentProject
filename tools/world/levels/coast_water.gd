@@ -414,4 +414,16 @@ func _mist_at(x: float, y: float, sea_level: float) -> Vector2:
 		var a := (1.0 - smoothstep(-2.0, 5.0, d)) * 0.6
 		if a > out.x:
 			out = Vector2(a, lerpf(b.pool_water_y(pl), sea_level, sea))
-	return out
+	return Vector2(out.x * _clear_of_hulls(x, y), out.y)
+
+
+func _clear_of_hulls(x: float, y: float) -> float:
+	## A sheet that crosses an open hull is cut off by her planks and reads as milk
+	## standing in the boat, so it thins away over the galley.
+	var clear := 1.0
+	for lm in b.z.get("landmarks", []):
+		if String(lm["kind"]) == "galley_wreck":
+			var off := Vector2(x - lm["pos"][0], y - lm["pos"][1])
+			off = off.rotated(-deg_to_rad(90.0 - float(lm["yaw"])))
+			clear *= smoothstep(0.9, 1.5, Vector2(off.x / 9.0, off.y / 3.2).length())
+	return clear

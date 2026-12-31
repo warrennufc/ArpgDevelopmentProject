@@ -6300,7 +6300,7 @@
    "drop_level": 1,
    "level_req": 1,
    "implicit": {
-    "spell_damage_pct": 14
+    "spell_damage_pct": 7
    },
    "damage": [
     10,
@@ -6318,7 +6318,7 @@
    "drop_level": 11,
    "level_req": 11,
    "implicit": {
-    "spell_damage_pct": 18
+    "spell_damage_pct": 9
    },
    "damage": [
     15,
@@ -6336,7 +6336,7 @@
    "drop_level": 21,
    "level_req": 21,
    "implicit": {
-    "spell_damage_pct": 22
+    "spell_damage_pct": 11
    },
    "damage": [
     22,
@@ -6354,7 +6354,7 @@
    "drop_level": 31,
    "level_req": 31,
    "implicit": {
-    "spell_damage_pct": 26
+    "spell_damage_pct": 13
    },
    "damage": [
     33,
@@ -6372,7 +6372,7 @@
    "drop_level": 41,
    "level_req": 41,
    "implicit": {
-    "spell_damage_pct": 30
+    "spell_damage_pct": 15
    },
    "damage": [
     49,
@@ -6390,7 +6390,7 @@
    "drop_level": 51,
    "level_req": 51,
    "implicit": {
-    "spell_damage_pct": 34
+    "spell_damage_pct": 17
    },
    "damage": [
     72,
@@ -6408,7 +6408,7 @@
    "drop_level": 61,
    "level_req": 61,
    "implicit": {
-    "spell_damage_pct": 38
+    "spell_damage_pct": 19
    },
    "damage": [
     107,
@@ -6426,7 +6426,7 @@
    "drop_level": 71,
    "level_req": 71,
    "implicit": {
-    "spell_damage_pct": 42
+    "spell_damage_pct": 21
    },
    "damage": [
     159,
@@ -6444,7 +6444,7 @@
    "drop_level": 81,
    "level_req": 81,
    "implicit": {
-    "spell_damage_pct": 46
+    "spell_damage_pct": 23
    },
    "damage": [
     235,
@@ -6462,7 +6462,7 @@
    "drop_level": 91,
    "level_req": 91,
    "implicit": {
-    "spell_damage_pct": 50
+    "spell_damage_pct": 25
    },
    "damage": [
     348,
@@ -6661,7 +6661,7 @@
    "level_req": 1,
    "implicit": {
     "mana_barrier": 14,
-    "spell_damage_pct": 7
+    "spell_damage_pct": 4
    }
   },
   {
@@ -6674,7 +6674,7 @@
    "level_req": 11,
    "implicit": {
     "mana_barrier": 21,
-    "spell_damage_pct": 9
+    "spell_damage_pct": 5
    }
   },
   {
@@ -6687,7 +6687,7 @@
    "level_req": 21,
    "implicit": {
     "mana_barrier": 31,
-    "spell_damage_pct": 11
+    "spell_damage_pct": 6
    }
   },
   {
@@ -6700,7 +6700,7 @@
    "level_req": 31,
    "implicit": {
     "mana_barrier": 46,
-    "spell_damage_pct": 13
+    "spell_damage_pct": 7
    }
   },
   {
@@ -6713,7 +6713,7 @@
    "level_req": 41,
    "implicit": {
     "mana_barrier": 67,
-    "spell_damage_pct": 15
+    "spell_damage_pct": 8
    }
   },
   {
@@ -6726,7 +6726,7 @@
    "level_req": 51,
    "implicit": {
     "mana_barrier": 100,
-    "spell_damage_pct": 17
+    "spell_damage_pct": 9
    }
   },
   {
@@ -6739,7 +6739,7 @@
    "level_req": 61,
    "implicit": {
     "mana_barrier": 148,
-    "spell_damage_pct": 19
+    "spell_damage_pct": 10
    }
   },
   {
@@ -6752,7 +6752,7 @@
    "level_req": 71,
    "implicit": {
     "mana_barrier": 219,
-    "spell_damage_pct": 21
+    "spell_damage_pct": 11
    }
   },
   {
@@ -6765,7 +6765,7 @@
    "level_req": 81,
    "implicit": {
     "mana_barrier": 324,
-    "spell_damage_pct": 23
+    "spell_damage_pct": 12
    }
   },
   {
@@ -6778,7 +6778,7 @@
    "level_req": 91,
    "implicit": {
     "mana_barrier": 479,
-    "spell_damage_pct": 25
+    "spell_damage_pct": 13
    }
   },
   {

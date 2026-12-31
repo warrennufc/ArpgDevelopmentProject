@@ -133,10 +133,21 @@ class Items(unittest.TestCase):
         self.assertAlmostEqual(stats["crit"], 12.5)
         self.assertNotIn("crit_chance", stats)
 
-    def test_spell_damage_on_gear_counts_half(self):
+    def test_a_staff_doubles_the_mod_and_nothing_is_halved_twice(self):
         base = {"slot": "amulet", "implicit": {}}
         stats = sim.item_stats(base, {"spell_damage_pct": 10}, random.Random(1))
-        self.assertAlmostEqual(stats["spell_damage_pct"], 10 * sim.SPELL_SHARE)
+        self.assertAlmostEqual(stats["spell_damage_pct"], 10, msg="the gear files hold the final number (#155)")
+        shop = sim.Shop("mage", random.Random(1))
+        top = max(t["max"] for t in sim.MODS["spell_damage_pct"]["tiers"] if t["item_level"] <= 60)
+        rolls = [shop.roll("spell_damage_pct", "staff", 60)[0] for _ in range(2000)]
+        self.assertLessEqual(max(rolls), 2 * top)
+        self.assertGreater(max(rolls), top)
+
+    def test_spell_damage_is_worth_nothing_to_a_warrior(self):
+        for hero_class, counts in (("warrior", False), ("ranger", False), ("mage", True)):
+            hero = sim.Hero(hero_class)
+            gain = hero.score(hero.totals(("amulet", {"spell_damage_pct": 20}))) - hero.score(hero.totals())
+            self.assertEqual(gain > 0, counts, hero_class)
 
 
 class Heroes(unittest.TestCase):

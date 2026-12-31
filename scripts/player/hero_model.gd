@@ -34,6 +34,7 @@ var breath := HeroBreath.new()
 var light := HeroLight.new()
 var held := HeldAxe.new()
 var trail := BladeTrail.new()
+var gear := WornGear.new()
 var skeleton: Skeleton3D
 
 var _player: Player
@@ -90,6 +91,8 @@ func _ready() -> void:
 	skeleton.add_child(held)
 	skeleton.add_child(JointHelpers.new())
 	skeleton.add_child(ClothRig.new())
+	skeleton.add_child(gear)
+	gear.changed.connect(light.find_surfaces)
 	animator.settings = SETTINGS
 	add_child(animator)
 	bridge.source = _clips

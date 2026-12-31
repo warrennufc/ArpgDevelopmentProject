@@ -6,7 +6,8 @@ extends Node
 ## DRAFT for M (#57): one swing for the two-handed axe. PLACEHOLDER: every class swings the
 ## Warrior's axe until bows and staffs shoot (#11).
 
-## One per enemy struck, in HitAudio's shape plus "target" and "damage".
+## One per enemy struck, in HitAudio's shape plus "target", "damage", "from" and
+## "way". [HitFeedback] shows it.
 signal hit_landed(event: Dictionary)
 
 const CLIP := &"axe_cut"
@@ -88,10 +89,12 @@ func _on_contact(aim: Vector3) -> void:
 		var heavy := data.weight == AttackData.Weight.HEAVY
 		mob.call(&"take_hit", data.damage, origin, heavy)
 		if mob.has_method(&"push_away"):
-			mob.call(&"push_away", origin, data.knockback)
+			mob.call(&"push_away", origin, float(HitTable.weight(data.weight)["push_m"]))
 		var event := {
 			"target": mob,
 			"damage": data.damage,
+			"from": origin,
+			"way": aim,
 			"weight": data.weight,
 			"weapon": &"sparth",
 			"position": mob.global_position + Vector3.UP,

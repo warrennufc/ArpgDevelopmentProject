@@ -1,6 +1,6 @@
 # Game direction
 
-Owner: Game Director ([charter](../../departments/game-director.md)). Updated 2026-12-28. Any idea here that M has not decided is marked PROPOSED. M's direction always wins.
+Owner: Game Director ([charter](../../departments/game-director.md)). Updated 2026-12-30. Any idea here that M has not decided is marked PROPOSED. M's direction always wins.
 
 ## Current priority
 
@@ -11,13 +11,14 @@ How we got here:
 2. 2026-12-21: M chose the two-handed axe carried across the chest, rising to the hero's right (10:58 UK card), in proportion to the hero (12:05), with wrists locked straight in line with the forearm and only the fingers angled (15:09).
 3. 2026-12-26: M chose the one-handed axe beside the targe pointing forward with a closed fist (01:41 UK card), approved everything waiting on M including the holds (09:04), and kept the two-handed axe's edge forward (21:09). The holds landed on `main` with PR 54 (source clips and tools) and PR 32 (game kits, grip and timing tests).
 
-Where it stands on 2026-12-28: the unarmed hero runs, stops, turns, dodges and takes hits well, but he still has no swing. The holds were approved two days ago and no skill has been started. So the next Animation runs go to the swing and not to more polish on running and breathing.
+Where it stands on 2026-12-30: the first swing exists. PR #312 puts the two-handed axe in both of the hero's hands and drafts its basic attack, and it is in the build on M's PC. **It waits for M's reaction.** Nobody else changes that swing, starts a second one or merges the draft before M has reacted. Open beside it: the shieldmaiden's own moves (#369), body (#375) and voice (#385), blows you can see as well as hear (#372), and the first piece of armour (#384).
 
 Next, in order:
-1. **A swing faces its enemy (#294).** After a dodge back he swings with his back to what follows him. Fix the turn first, or the best swing clip will still look wrong.
-2. **One swing, finished: the two-handed axe's basic attack** (PROPOSED as the first, because it is the only attack in the playable fight). It starts and ends in the approved hold, stays inside the swing zones of the hold rules, lands on its contact tick, and passes the [director animation review](../director-animation-review.md). The breath moves both arms once #295 is in, so the hands are put back on the haft after it. Then the other skills, one at a time. Until then every swing, shot and cast clip, and the dodge clips on the class kits, are PLACEHOLDER (#55, #195).
-3. Known hold gaps: knife elbows, walking targe rows, standing one-handed axe overlap and targe-arm counter-roll (#194), and the focus hand not yet straightened (#89).
-4. A take-off clip for dodges straight back (#275).
+1. **Finish the two-handed axe's basic attack** the way M steers it (#312). Two points are known: the wind-up is small for an axe of this weight, and on his right the axe reaches 1.3 to 1.9 m while the damage area is 2.5 m. What the player sees and what hits must be the same. The same PR makes him face his enemy as the blow lands (#294). The finished clip needs a fresh verdict from both directors.
+2. **Then the other skills, one at a time,** each on its approved hold. Until then every other swing, shot and cast clip, and the dodge clips on the class kits, are PLACEHOLDER (#55, #195).
+3. **The shieldmaiden, ready to be chosen (#249).** Left to do: her weapon holds checked on her own body, and the choice of hero in the game. A person has to listen to her voice first (#103).
+4. **Moves that hold at every speed:** the knee snap at 3 and 9 m/s (#380), and creatures that ease into a run instead of being at full speed in one tick.
+5. Known hold gaps: knife elbows, walking targe rows, standing one-handed axe overlap and targe-arm counter-roll (#194), and the focus hand not yet straightened (#89).
 
 Every skill passes the director animation review before M sees it.
 
@@ -58,13 +59,15 @@ A clip is good when someone who has never played sees a person using a real weap
 - Straightening a wrist by flattening the weapon. The weapon must keep its angle by turning in the fist, and the fist must stay closed.
 - Two PRs building different versions of the same hold.
 - Judging by eye alone. Measure first, then look at the game camera with the hero turned 90°.
-
+- Testing hair, cloth or gear on a body in its rest pose. The hero's head and hips move with every step, so test it with the run playing, in every direction, at 60 Hz and faster (#375).
 - Polishing what already works while the main gap stays open.
 - Gear pictures that show the two-handed axe in one hand. Use the approved hold in every render, also when the picture is about something else.
 
 ## Open questions for M
 
 - PROPOSED, not decided: bosses tuned so a new player wins in about three tries.
+- Waiting for M: how the axe swing feels (#312).
 - Still with M: switching the repo's default branch to `main`, so "Closes #N" closes issues.
+- PROPOSED, M can reverse it: spell damage on Mage gear is halved (#370).
 - Decided 2026-12-28 (#259): a damage type needs 20% of a hit to trigger its effect; only heavy attacks freeze the hero, for 0.75 s; Blind means 20% less damage dealt.
 - Decided 2026-12-20: minimum spec RTX 2060-class, 16 GB, 60 fps at 1080p with a screen full of mobs (#86).

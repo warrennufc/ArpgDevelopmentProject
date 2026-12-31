@@ -65,3 +65,9 @@ Built by `tools/animation/key_axe.py` from the approved holds in `tools/animatio
 | --- | --- | --- |
 | `axe_idle`, `axe_walk`, `axe_run` (arms and fingers) | our own two-handed hold, keyed over Quaternius UAL 1 `Idle_Loop` and the 100STYLE Heavyset walk and run | CC0; CC BY 4.0, The 100STYLE Dataset - Ian Mason |
 | `axe_cut` | keyed by the Animation department, no capture; starts and ends in `idle_sway` and the hold | made for this project |
+
+## shieldmaiden_locomotion.glb, shieldmaiden_dodges.glb and shieldmaiden_hits.glb
+
+Built by `tools/animation/build_shieldmaiden.sh` for the shieldmaiden's skeleton. Every clip comes from the same source frames as the soldier's clip of that name above, with the same licence and credit, and has the same changes, fitted to her size (`tools/animation/shieldmaiden.json`).
+
+`tools/animation/sources/dash_arms.glb` is a build input: the arm keys of our bow-ready carry (`run_jog_100style_bowready`), keyed over the 100STYLE Neutral run (`Neutral_FR.bvh`). CC BY 4.0, The 100STYLE Dataset - Ian Mason, changed from the original.

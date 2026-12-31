@@ -495,6 +495,37 @@ def oarsman_death(n, rng):
     return soften(mix(*parts), 3.4)
 
 
+def oarsman_fall(n, rng):
+    """A drowned man's weight in wet rags, flat on the ground; then his oar comes down and bounces."""
+    p = rng.uniform(0.92, 1.06)
+    drop = pick([0.09, 0.13, 0.1, 0.11], n)
+    bounce = drop + pick([0.11, 0.09, 0.08, 0.12], n)
+    parts = [
+        lay(cut(f"fall_bfh1_hit_{pick(['07', '02', '06', '07'], n)}"), 0, 0, 60, 1400, p * 0.95, 0.05, 0.06),
+        lay(thump(rng, 125, 62, 0.06, 0.3), -2, 0, hold=0.15),
+        lay(cut(f"splash_slime_{pick([8, 1, 12, 4], n):02d}"), -4, 0, 250, 4000, p * 0.8, 0.05, 0.06),
+        lay(cut("splash_splash_" + pick(["13", "12", "02", "14"], n)), -10, 0.02, 400, 4500, 0.75, 0.08, 0.08, 0.004),
+        lay(oar_knock(n + 2), -6, drop, 180, 3500, p * 0.8, 0.02, 0.03),
+        lay(oar_knock(n + 1), -12, bounce, 250, 3500, p * 0.9, 0.015, 0.025),
+        lay(oar_knock(n), -18, bounce + 0.08, 300, 3500, p, 0.01, 0.02),
+    ]
+    return soften(mix(*parts), 3.6)
+
+
+def oarsman_crumble(n, rng):
+    """What held him together is gone: ash runs out for half a second, small bones drop through it."""
+    length = 0.5
+    run = band(rng.standard_normal(int(length * RATE)), 350, 2600, 1)
+    run = foley.chatter(run / run.std(), rng, 38, 0.8)
+    parts = [
+        shape(lay(run, -6, 0, hold=1.0), [(0, -14), (0.12, 0), (0.3, -3), (length, -24)]),
+        shape(grains(rng, 150, 0.0, length, 600, 3800), [(0, -8), (0.1, 0), (length, -12)]) * 0.5,
+        rattle(rng, CRACKS + CLACKS, 0.02 + 0.45 * np.sort(rng.random(6 + n % 3)), (-3, -12), 5, 1.15, 500, 5000, 0.014),
+        lay(thump(rng, 150, 80, 0.05, 0.2), -9, 0.05, hold=0.1),
+    ]
+    return soften(mix(*parts), 4.0)
+
+
 MAKERS = {
     "mob_crab_step_hard": lambda n, r: crab_step(False, n, r),
     "mob_crab_step_soft": lambda n, r: crab_step(True, n, r),
@@ -521,6 +552,8 @@ MAKERS = {
     "mob_oarsman_miss": oarsman_miss,
     "mob_oarsman_hurt": oarsman_hurt,
     "mob_oarsman_death": oarsman_death,
+    "mob_oarsman_fall": oarsman_fall,
+    "mob_oarsman_crumble": oarsman_crumble,
 }
 
 

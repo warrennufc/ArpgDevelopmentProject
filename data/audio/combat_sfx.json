@@ -471,6 +471,82 @@
    "instant": false,
    "volume_spread_db": 1.0
   },
+  "hero_woman_strike": {
+   "variants": 3,
+   "lufs": -20.0,
+   "bus": "Combat",
+   "max_seconds": 0.5,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "hero_woman_dodge": {
+   "variants": 3,
+   "lufs": -20.0,
+   "bus": "Combat",
+   "max_seconds": 0.5,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "hero_woman_flinch": {
+   "variants": 3,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "hero_woman_stagger": {
+   "variants": 3,
+   "lufs": -17.0,
+   "bus": "Combat",
+   "max_seconds": 1.0,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "hero_woman_breath_out": {
+   "variants": 6,
+   "lufs": -26.5,
+   "bus": "Combat",
+   "max_seconds": 1.0,
+   "instant": false,
+   "volume_spread_db": 1.0,
+   "max_voices": 2
+  },
+  "hero_woman_breath_in": {
+   "variants": 6,
+   "lufs": -28.5,
+   "bus": "Combat",
+   "max_seconds": 0.85,
+   "instant": false,
+   "volume_spread_db": 1.0,
+   "max_voices": 2
+  },
+  "hero_woman_breath_nose_out": {
+   "variants": 5,
+   "lufs": -28.5,
+   "bus": "Combat",
+   "max_seconds": 1.05,
+   "instant": false,
+   "volume_spread_db": 1.0,
+   "max_voices": 2
+  },
+  "hero_woman_breath_nose_in": {
+   "variants": 5,
+   "lufs": -30.5,
+   "bus": "Combat",
+   "max_seconds": 0.9,
+   "instant": false,
+   "volume_spread_db": 1.0,
+   "max_voices": 2
+  },
+  "hero_woman_death": {
+   "variants": 3,
+   "lufs": -16.5,
+   "bus": "Combat",
+   "max_seconds": 1.3,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
   "mob_crab_step_hard": {
    "variants": 5,
    "lufs": -25.0,
@@ -666,6 +742,22 @@
    "bus": "Combat",
    "max_seconds": 1.4,
    "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "mob_oarsman_fall": {
+   "variants": 4,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "mob_oarsman_crumble": {
+   "variants": 4,
+   "lufs": -25.0,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": false,
    "volume_spread_db": 1.0
   },
   "hit_crit": {

@@ -7,7 +7,8 @@
 #
 # creature: shellback_crab, each_uisce or all. clip: move, rough, fight,
 # slow_gait, slow_fight, slow_interrupt (attacks cut off by a hit and by death),
-# run_death or all. Needs ffmpeg, and xvfb-run on a machine
+# run_death or all; canter and slow_canter only by name, for each_uisce.
+# Needs ffmpeg, and xvfb-run on a machine
 # without a screen. Close every running copy of the editor first: the project
 # window is resized through a temporary override.cfg.
 set -euo pipefail

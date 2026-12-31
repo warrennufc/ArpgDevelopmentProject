@@ -29,7 +29,9 @@ vec2 to_screen(vec3 q, mat4 proj) {
 // Walks the mirrored ray up the screen; a is 0 where it meets only sky. `calm` is 1 on
 // standing water and 0 on damp stone, whose rough skin only ever shows a soft, dim
 // picture: a lamp seen sharp and full in single stones sparkled as the hero walked.
-vec4 mirror(vec3 from, vec3 dir, float calm, mat4 proj, mat4 inv_proj) {
+// `far` is how many metres off the thing it meets stands.
+vec4 mirror_far(vec3 from, vec3 dir, float calm, mat4 proj, mat4 inv_proj, out float far) {
+	far = 1000.0;
 	float s = 0.0;
 	float len = 0.15;
 	for (int i = 0; i < STEPS; i++) {
@@ -54,6 +56,7 @@ vec4 mirror(vec3 from, vec3 dir, float calm, mat4 proj, mat4 inv_proj) {
 					lo = mid;
 				}
 			}
+			far = hi;
 			float edge = smoothstep(0.0, 0.05, min(min(uv.x, 1.0 - uv.x), 1.0 - uv.y));
 			// One wild pixel must not become a white disc in the bloom.
 			float blur = mix(3.0, min(0.4 + hi * 0.25, 1.6), calm);
@@ -63,4 +66,9 @@ vec4 mirror(vec3 from, vec3 dir, float calm, mat4 proj, mat4 inv_proj) {
 		len *= 1.155;
 	}
 	return vec4(0.0);
+}
+
+vec4 mirror(vec3 from, vec3 dir, float calm, mat4 proj, mat4 inv_proj) {
+	float far;
+	return mirror_far(from, dir, calm, proj, inv_proj, far);
 }

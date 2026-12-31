@@ -5,7 +5,6 @@ extends "res://tools/world/levels/strand_shore.gd"
 ## starting-wreck concept pack; the West Highland galley (birlinn) of the carved grave
 ## slabs; clinker building, each strake lapped outside the one below. Original work.
 
-const DRAPE := preload("res://tools/world/levels/cloth_drape.gd")
 ## Heartwood where it has just torn: the palest thing on a new wreck.
 const TORN := Color(0.4, 0.3, 0.185, 0.0)
 const WET_OAK := Color(0.155, 0.115, 0.08, 0.0)

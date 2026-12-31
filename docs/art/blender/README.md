@@ -76,12 +76,13 @@ The hero file reaches both build scripts as `EMBER_HERO`. Its main keys:
   game's own light as well as a neutral one: grey that looked right up close went black under the dusk key.
 
 The finished heroes are `export/emberfall_soldier_merged.glb` (106k triangles) and
-`export/emberfall_shieldmaiden_merged.glb` (109k). **The soldier is the hero in the game**:
+`export/emberfall_shieldmaiden_merged.glb` (108k). **The soldier is the hero in the game**:
 `assets/models/soldier/soldier.glb` is a copy of his export, and a test fails if the two differ. **After copying
 him, run `python docs/art/blender/unpack_textures.py assets/models/soldier/soldier.glb`**, then the import, and commit
 the pictures too: the game draws the ones beside the model, and Godot never replaces them by itself. Judge the
 result from `res://assets/`, not from the export, which carries its own pictures. PLACEHOLDER
-(#249): the shieldmaiden is not in the game until the clips fit her skeleton.
+(#249): the shieldmaiden's model is in `assets/` too, but the player cannot choose her yet. Her clips are ready
+(`assets/animation/shieldmaiden_*.glb`, see "The shieldmaiden's clips" in `docs/animation/README.md`).
 
 ### Last step: no skin or lining through the clothes
 
@@ -105,6 +106,31 @@ the outside. On the trunk and shoulders the lining that ever does that goes too 
 
 The trousers are checked the same way, down to just above the torn hem: bare skin came through his left knee in the
 Leap. The axe swing was among the poses (28 Dec). Add `hero_axe.glb` to `clips=` once it is in the game.
+
+Its heights are the soldier's and move with the hero's own knees, hips and head (`fit`): on the shieldmaiden a
+patch of bare knee came through in the Leap because her knee lay below them. Low in the trouser legs the lining
+stays (`LEG_LINING`), or a bent knee shows the ground through the leg's mouth. That limit is newer than the
+soldier's model, so look at his knees after his next build.
+
+She has been through it with her own clips (`shieldmaiden_*.glb`). `assets/models/shieldmaiden/shieldmaiden.glb` is a
+copy of her export, like his: same rules, same tests.
+
+### A long tail of hair
+
+`finish_tail.py` (seconds, after `lay_tail.py`) mends what only shows once the tail swings:
+
+- **Only its own bones hold the tail.** Its lower part kept 30% of the weights of the back it lies on, so it shrank and
+  dragged when it swung. Hair within 8 mm of the skull stays on the head, or the nape's hair peels off with it.
+- **No solid volume under the cards.** It ended in brown flaps behind the ears, hidden by the tail at rest. The cards
+  cover the head alone; that saves 3,000 triangles and a draw call.
+- **Short fine hairs at the nape and behind the ears**, sparser further out, where the cards ended in a straight cut line.
+  They start a third of the way along the strand picture: its dark roots drew a row of dashes on the skin.
+
+`ClothRig` gives hair its own gravity (5) and stiffness, and puts a ball round skull and jaw. At the cloth's gravity the
+tail stood out level across her face whenever she ran backwards, then stayed wrapped round her neck. Balls and capsules
+alone don't hold it: the nod of her head carries the tail past them between two frames, and out in front of her throat.
+Two flat walls behind the neck do, because nothing gets past a wall. They hold the hair only. Judge a tail in the
+real game, moving, not in a pose.
 
 ### Torn cloth
 
@@ -132,8 +158,7 @@ Leap. The axe swing was among the poses (28 Dec). Add `hero_axe.glb` to `clips=`
   shape out of it. The rags now have softer bands (`CLOTH_PARAMS` in `painterly_look.gd`). Tried first and
   dropped: letting the cloth there follow its neighbours' bones. Narrow, it changed nothing; wide, it opened a
   pale gap at the side of the chest.
-- PLACEHOLDER (#101), close up only: small angular gaps under the sleeve's mouth when an arm is raised. The shieldmaiden's trousers show skin at the knee in deep bends until
-  `drop_showing_skin.py` has run on her, which waits for her own clips (#249).
+- PLACEHOLDER (#101), close up only: small angular gaps under the sleeve's mouth when an arm is raised.
 
 ### Close up: what keeps the hero from looking like plastic
 
@@ -155,6 +180,34 @@ Leap. The axe swing was among the poses (28 Dec). Add `hero_axe.glb` to `clips=`
 There is one skeleton per sex. The build stops if a bone's rest pose differs from
 `heroes/skeleton_rest.json` (male) or `heroes/skeleton_rest_female.json`, or if that file is missing. Only
 when a base changes on purpose, build once with `EMBER_WRITE_REST=1` and commit the new file.
+
+## Worn gear, piece by piece
+
+`gear/` builds armour the hero can put on and take off, one script per piece. The first is the Riveted Coif
+(Plate, band 2), a mail hood under an iron cap:
+
+```
+python gear/build_coif.py ../../../assets/models/soldier/soldier.glb coif.glb      # 15 s; the shieldmaiden the same way
+python gear/pokes.py HERO.glb coif.glb /tmp/poses.bin                              # 2 s; poses from dump_poses.gd
+python unpack_textures.py ../../../assets/models/gear/*.glb                        # after replacing one in assets/
+```
+
+- **Fit.** The room round the hero is a 4 mm grid that knows how far each point is from him. Mail lies where a
+  5.5 cm ball rolling over him would stop it, so it spans the hollow of the throat and lies on the shoulders.
+  A cloth simulation was tried first: it crumpled on the shirt collar and took a minute.
+- **Weights** are his own, evened out; the last rows keep exactly those of the shirt under them, or the hem lifts
+  off the shoulder when an arm goes up. All iron, and the mail it presses flat, moves with `Head` alone.
+- **Pictures** (`mail_paint.py`) are drawn from the finished mesh, 1024 x 1024. In the game the cap's plates are
+  lighter than the mail and its strips lighter still, with a line of soot and rust beside each strip. Near-black
+  plates read as holes: from above and behind, the cap looked like an empty basket.
+- **Checks.** `pokes.py` counts skin and cloth that come through the piece in the game's poses, and how far its hem
+  lifts. The limits of `docs/design/gear/armour.md` are tested in `tests/unit/test_worn_gear.gd`.
+- **In the game** `WornGear` (`scripts/art/worn_gear.gd`, `HeroModel.gear`) moves the meshes onto the hero's
+  skeleton and hides his hair under a head piece. It refuses a piece made for the other hero.
+- A new piece can reuse `Hero`, `Draped`, `Build` and `weigh`. Judge it at the game camera first.
+
+PLACEHOLDER: no item gives the coif yet, so nobody sees it in play (#160). It is fitted over the rags; check it
+again over the first hauberk. Close up, the rings meet in a seam under the chin.
 
 ## Deformation check under mocap
 

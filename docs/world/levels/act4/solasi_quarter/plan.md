@@ -79,10 +79,14 @@ Deeper dusk than Rathsolas, colder and bluer (climate `ruined_city`). Two famili
 
 The layout sets `city.own_seeds`: each house, yard, kerb stone, fallen stone and fire is dealt from the zone's seed and its own place, so an edit rebuilds what stands near it and nothing else. Moving the house fire at the Chandlers' Stair by 1 m rewrote 267 of 375 pieces before and rewrites 2 of 378 now (`tools/world/levels/rebuild_reach.py`; limit 10%). Switching it on dealt the whole quarter once more: 481 houses and 254 yards and corners (482 and 251 before), on other plots. One plot west of the way is kept clear (`keep_clear` at 52.5, 69), because a tall house there laid its dusk shadow over the hero at 50 m.
 
+## Houses with real doors and windows
+
+As in Rathsolas ([plan](../rathsolas/plan.md#houses-with-real-doors-and-windows-rathsolas-and-the-solasi-quarter)): openings are cut through the walls, and a burning room lights the stone round it. No house, yard or pack moved. The top of Lamp Row has paler, ash-strewn setts, and one more street lamp burns at the mouth of Bindery Lane (93, 191), because the hero with a two-handed axe in his hands (PR #312) was lost at both.
+
 ## Camera rule
 
 The camera looks north-west, so the furnace, still-house, lens, college and stair stand north or west of their fights, and the south and east sides are ruins capped by height. Two tests hold this: no building hides more than 15% of a pack's ground, and the walking hero is never hidden for more than 3 m.
 
 ## Performance
 
-Houses are merged per 20 m chunk, and so are the yards' goods, on render layer 2: the sun draws their shadows and the lamps leave them out (`shadow_caster_mask`), or every shadow lamp would draw them again. Heaviest view measured: 1.04 M triangles (`armillary_court`); most draw calls 466, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #181).
+Houses are merged per 20 m chunk, and so are the yards' goods, on render layer 2: the sun draws their shadows and the lamps leave them out (`shadow_caster_mask`), or every shadow lamp would draw them again. Heaviest view measured: 1.22 M triangles (`lens_court`; it was 1.15 M before the houses got real openings); most draw calls 532, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #181).

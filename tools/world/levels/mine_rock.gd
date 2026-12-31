@@ -22,10 +22,17 @@ const FLAT_JOINT := 14.0
 const STEEP_JOINT := 72.0
 const JOINT := 0.022
 const WORN_EDGE := 0.07
+## A lamp's shadow of a wall comes from a plain sheet (metres between its points) set
+## this far behind the deepest block: the blocks themselves, drawn again by every lamp
+## whenever anybody moves, were most of what a fight in the harvest hall cost (#362).
+const CAST_STEP := 1.0
+const CAST_BACK := 0.62
 
 var d: Object  ## the dresser
 var b: Object
 var rng := RandomNumberGenerator.new()
+## Height of the dark sheet over the wall tops, by half metre of plan (see `sheet_at`).
+var _dark_top := {}
 var _squared := 0.0  ## 1 while laying the empire's masonry, for the shader
 
 
@@ -38,19 +45,53 @@ func build(holder: Node) -> void:
 	var node: Node = b.add(holder, Node3D.new(), "CaveWalls")
 	rng.seed = 7400
 	var chunks := {}
+	var shades := {}
 	var blocks := 0
 	for chain: Array in d.bk.wall_chains(0.15):
 		for run: Dictionary in _runs(chain):
 			blocks += _face(chunks, run)
+			_shade(shades, run)
 	for key: Vector2i in chunks:
-		d._part(
-			node,
-			chunks[key],
-			d.wall_mat(),
-			"cave_wall_%d_%d" % [key.x, key.y],
-			"Wall_%d_%d" % [key.x, key.y]
+		var id := "%d_%d" % [key.x, key.y]
+		var wall: MeshInstance3D = d._part(
+			node, chunks[key], d.wall_mat(), "cave_wall_" + id, "Wall_" + id
 		)
+		wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var behind: Node = b.add(holder, Node3D.new(), "WallShades")
+	for key: Vector2i in shades:
+		var id := "%d_%d" % [key.x, key.y]
+		var shade: MeshInstance3D = d._part(
+			behind, shades[key], d.shade_mat(), "cave_shade_" + id, "Shade_" + id
+		)
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	print("mine rock: %d blocks" % blocks)
+
+
+func _shade(shades: Dictionary, run: Dictionary) -> void:
+	## What the lamps see of a wall: three points high, from under the floor to its top.
+	var long: float = run["along"][-1]
+	var many := maxi(1, int(ceil(long / CAST_STEP)))
+	var last := []
+	for i in range(many + 1):
+		var s := _spot(run, long * i / many)
+		var p: Vector2 = s["at"]
+		var n: Vector2 = s["n"]
+		var foot := p - n * 0.4
+		var base := float(b.h_at(foot.x, foot.y))
+		var row := []
+		for t: float in [0.0, 0.5, 1.0]:
+			var q := p + n * (CAST_BACK + 0.7 * t)
+			var v := lerpf(-0.4, float(s["tall"]), t)
+			row.append([Vector3(q.x, base + v, -q.y), Color.BLACK, 0.0])
+		if not last.is_empty():
+			var key := Vector2i(int(p.x) / d.CHUNK, int(p.y) / d.CHUNK)
+			if not shades.has(key):
+				shades[key] = d._tool()
+			for k in range(2):
+				_quad(
+					shades[key], [last[k], row[k], row[k + 1], last[k + 1]], Vector3(-n.x, 0, n.y)
+				)
+		last = row
 
 
 func _runs(chain: Array) -> Array:
@@ -273,7 +314,9 @@ func _corner(
 	c = c.lerp(d.ROOF_BLACK, smoothstep(0.6, 0.92, t))
 	var reach: float = 2.2 + 0.9 * b.noise2.get_noise_2d(p.x * 2.0, p.y * 2.0)
 	var worn := rub * (1.0 - smoothstep(reach - 0.6, reach + 0.7, v))
-	c = c.lerp(d.rubbed_color() * (0.5 + 1.6 * tone.g), worn * 0.88)
+	# Paler still where his dark side stands against the wall and not the floor.
+	var rubbed: Color = d.rubbed_color() * (0.5 + 1.6 * tone.g)
+	c = c.lerp(rubbed * (1.0 + 0.6 * float(d._worn_spot(p.x, p.y))), worn * 0.88)
 	c.a = fresh * (1.0 - worn)
 	return [Vector3(q.x, base + v, -q.y), c, worn]
 
@@ -325,6 +368,11 @@ func _tri(st: SurfaceTool, a: Array, p: Array, q: Array, out: Vector3) -> void:
 		st.add_vertex(v[0])
 
 
+## How high the dark over a wall lies at a plan point; -INF where there is none.
+func sheet_at(p: Vector2) -> float:
+	return _dark_top.get(Vector2i((p * 2.0).round()), -INF)
+
+
 func _brow(chunks: Dictionary, run: Dictionary) -> void:
 	## The dark over the wall: from the top course back to the rock behind.
 	var cap: Color = d.ROOF_BLACK
@@ -344,13 +392,29 @@ func _brow(chunks: Dictionary, run: Dictionary) -> void:
 			far < 5.5 and float(b.field_at(b.sd_walk, p.x + n.x * far, p.y + n.y * far)) > far * 0.8
 		):
 			far += 0.5
-		var mid := p + n * 2.2
+		# Nor over a thin rib of rock into the floor on its other side.
+		while far > 1.6 and float(b.lerp_field(b.sd_walk, p.x + n.x * far, p.y + n.y * far)) < 1.7:
+			far -= 0.2
+		var mid := p + n * minf(2.2, (0.95 + far) * 0.5)
 		var back := p + n * far
+		# Down to the rock behind, however low that lies: carried on level, the dark stood
+		# metres over it and cut straight across the next road (the Oath Gate's).
+		var behind := float(b.h_at(back.x, back.y)) + 0.2
+		var over := maxf(
+			float(b.h_at(mid.x, mid.y)) + 0.35, minf(top + 0.35, lerpf(top, behind, 0.4))
+		)
 		var row := [
 			[Vector3(near.x, top - 0.25, -near.y), cap, 0.0],
-			[Vector3(mid.x, maxf(top, b.h_at(mid.x, mid.y)) + 0.35, -mid.y), cap, 0.0],
-			[Vector3(back.x, maxf(top, b.h_at(back.x, back.y)) + 0.2, -back.y), cap, 0.0],
+			[Vector3(mid.x, over, -mid.y), cap, 0.0],
+			[Vector3(back.x, behind, -back.y), cap, 0.0],
 		]
+		for k in range(9):
+			var t := k / 8.0
+			var cell := Vector2i((near.lerp(back, t) * 2.0).round())
+			var up: float = lerpf(top - 0.25, over, minf(t * 2.0, 1.0))
+			_dark_top[cell] = maxf(
+				sheet_at(cell * 0.5), lerpf(up, behind, maxf(t * 2.0 - 1.0, 0.0))
+			)
 		if not last.is_empty():
 			var key := Vector2i(int(p.x) / d.CHUNK, int(p.y) / d.CHUNK)
 			if not chunks.has(key):

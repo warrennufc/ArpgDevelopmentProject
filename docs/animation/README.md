@@ -166,6 +166,23 @@ The clips json names the bones each arms clip moves. Godot's import gives every 
 
 `HeldAxe` runs on the skeleton after the hit reactions. The right hand carries the axe and slides along the haft as `grip_right` in the clips json says; the left arm is then bent so its fist is on the haft. Outside a swing the right arm gives back what the chest leans, but only as far as the left elbow stays bent, so the axe stays about 51 degrees up in the run (56 in the stand) and its butt never swings between his legs, and a knee that comes up high pushes it ahead; low in a crouch he lays it flatter to keep the butt off the ground. When the haft moves out of reach, or faster than an elbow can follow, the left fist slides along it. `test_hero_axe.gd` measures both palms while he stands, runs, dodges, is hit and swings: 2 cm at most. It also holds the left elbow to at least 25 degrees of bend and at most 6 degrees of change a tick (120 Hz), and the haft clear of both legs, in the swing too.
 
+## The shieldmaiden's clips (#249)
+
+She has her own skeleton: the same bones, but legs 0.901 as long, another slope of the trunk, and toes rolled 81 degrees about their own length. His keys on her fold the toes of her boots up and hang her 6 to 10 cm over the floor. So she has libraries of her own, `shieldmaiden_locomotion`, `shieldmaiden_dodges` and `shieldmaiden_hits`, from the same captures and recipes. Names, frame counts, events, cancel moments and travel are his, so the choice of hero changes no rule.
+
+```
+PYTHON=/path/to/python-with-bpy tools/animation/build_shieldmaiden.sh [body.glb] [out dir]
+```
+
+- Run it again (about two minutes) after a change to `locomotion_jobs.json`, `dodge_jobs.json`, `hit_recipes.py`, his `idle_sway` or her body. A new clip of his needs one of hers.
+- Crouches, swings and falls go with the length of the legs (`size` in `dodge_math.py`, exactly 1 for him, so his files do not change). Distances over the ground do not.
+- `tools/animation/shieldmaiden.json` holds what she needs beyond that. Whatever it names replaces his value. Her Dash covers the same 5 m on shorter legs, so its strides were searched anew within the same limits for knees and feet.
+- `idle_sway` and `breath` cannot be captured again: M approved the one key by key, and the other was taken out of it. `fit_clip.py` gives her the same pose seen from outside, with her feet solved onto the floor.
+- Load `data/animation/shieldmaiden_locomotion.tres` with her clips. It keeps her knees a little further from straight (`max_reach` 0.97 instead of 0.992): with his value a knee snapped by up to 107 rad/s going into a dodge, now by 82 at most. His limit is 80, and at the same speed over the ground a leg this much shorter turns 11% faster.
+- `hold_ankles` keeps her feet from folding further in a stagger than in a gait: 39 degrees, `ANKLE_LIMIT` in `dodge_math.py`, the one place that number is written. Where the catch-step sinks deeper, she lands on the ball of the foot and the heel comes down as the knee gives back (front stagger 38 degrees, was 50). The soldier's front stagger still folds to 46; his turn is #388.
+- Her walks have a lower `native_speed` (0.86 m/s for his 0.96), and the animator plays them that much faster.
+- PLACEHOLDER (#249): nobody can choose her in the game yet, and there are no weapon clips for her.
+
 ## Keyed clips on the captured base
 
 Where no open library has the move, it is keyed in code on top of a captured loop, so breathing and weight shift keep running underneath.

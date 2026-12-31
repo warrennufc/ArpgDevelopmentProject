@@ -11,12 +11,18 @@ const THORN := Color(0.52, 0.3, 1.0)
 ## Kinds of source that light the ground: why, energy, reach, shadow, halo size.
 const LAMPS := {
 	"lantern": ["horn lantern", 2.3, 8.5, false, 3.4],
+	# Small, for the goods under the awning: a street lamp here drowned the hero at the stone.
+	"stall_lantern": ["horn lantern on a stall", 1.4, 6.5, false, 2.6],
 	"gate_lantern": ["lantern under the gate's vault", 1.6, 8.5, true, 3.0],
 	"window": ["candlelight through a leaded window", 1.25, 4.6, false, 2.0],
 	"hall": ["hearth light through an open door", 2.4, 7.0, true, 2.6],
 	"loop": ["watcher's lamp behind a loop", 0.0, 0.0, false, 1.4],
 	"candle": ["candles", 0.55, 2.6, false, 0.9],
 }
+
+## The open flames lit so far, for the wet street to mirror (dress_kilfarrow._lay_mirror):
+## the foot, then width, height, energy and spread.
+var flames: Array = []
 
 
 func tune_environment(
@@ -55,11 +61,14 @@ func build_fires(builder: Object, holder: Node) -> void:
 	_lamps = b.zroot.get_node("Lights")
 	_disc = _soft_disc()
 	_flicker.clear()
+	flames.clear()
 	var i := 0
 	for q in b.dresser.sources:
 		_source(String(q[0]), q[1], i)
 		i += 1
 	_waypoint_ember()
+	# Dimmer than on the coast: here the cobbles round the stone are the hero's ground.
+	_lamp_at("waypoint", b.zroot.get_node("Props/WaypointStone").position).light_energy = 0.25
 	_bake_flicker()
 	_sky_fill(Color(0.62, 0.72, 0.9), 0.24)
 	CoastContact.new().build(b)
@@ -93,7 +102,7 @@ func _source(kind: String, at: Vector3, i: int) -> void:
 			_smoke("Smoke_" + id, at, 0.16, 16, 1.2, false)
 		"violet_door", "violet_window":
 			_glow("Halo_" + id, at, 5.0, THORN, 0.16)
-			var lamp := _one_lamp(id, "the abbess's light in the abbey", at, 1.7, 8.0)
+			var lamp := _one_lamp(id, "the abbess's light in the abbey", at, 1.2, 8.0)
 			lamp.light_color = THORN
 		"bloom":
 			_glow("Halo_" + id, at, 2.4, THORN, 0.16)
@@ -104,10 +113,17 @@ func _source(kind: String, at: Vector3, i: int) -> void:
 			_town_lamp(kind, id, at)
 
 
+func _flame(
+	node_name: String, p: Vector3, size: Vector2, energy: float, push: float
+) -> ShaderMaterial:
+	flames.append([p, Vector4(size.x, size.y, energy, 0.0)])
+	return super(node_name, p, size, energy, push)
+
+
 func _town_lamp(kind: String, id: String, at: Vector3) -> void:
 	var how: Array = LAMPS[kind]
 	_glow("Halo_" + id, at, how[4], FIRE_FAR, 0.3 if kind != "window" else 0.2)
-	if kind == "lantern" or kind == "gate_lantern":
+	if kind.ends_with("lantern"):
 		_glow("Heart_" + id, at, 0.8, FIRE, 0.6)
 	if float(how[1]) <= 0.0:
 		return
@@ -129,6 +145,7 @@ func _big_fire(
 ) -> void:
 	var f := _flame("Flame_" + id, at + Vector3(0, -0.05, 0), size, 1.4, 0.4)
 	f.set_shader_parameter("spread", 0.3)
+	flames[-1][1].w = 0.3
 	_glow("Halo_" + id, at + Vector3(0, size.y * 0.35, 0), size.x * 4.0, FIRE_FAR, 0.13)
 	_sparks("Embers_" + id, at + Vector3(0, 0.6, 0), size.x * 0.3, int(22 * size.x), EMBER)
 	_smoke("Smoke_" + id, at + Vector3(0, size.y * 0.8, 0), size.x * 0.22, 14, size.x * 0.5, true)

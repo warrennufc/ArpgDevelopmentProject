@@ -179,19 +179,15 @@ func _way(q: Array, s: float) -> void:
 			var m: Vector2 = (line[k] + line[k + 1]) * 0.5
 			var run: Vector2 = line[k + 1] - line[k]
 			var turn := t * Transform3D(Basis(Vector3.BACK, run.angle()), Vector3(m.x, m.y, 0.02))
-			box(
-				turn,
-				Vector3(0, 0.19, 0),
-				Vector3(run.length() + 0.03, 0.38, 0.18),
-				vary(DRESSED, 0.14)
-			)
+			var size := Vector3(run.length() + 0.03, 0.38, 0.18)
+			_dressed(turn, Vector3(0, 0.19, 0), size, side == s)
 		var y := line[0].y - 0.17 as float
 		var i := 0
 		while y > -0.2:
 			var w := 0.5 if i % 2 else 0.32
 			for e in [-1.0, 1.0]:
 				var c := Vector3(e * (half + w * 0.5), y, 0.02)
-				box(t, c, Vector3(w, 0.32, 0.18), vary(DRESSED, 0.14))
+				_dressed(t, c, Vector3(w, 0.32, 0.18), side == s)
 			y -= 0.34
 			i += 1
 	var pts := line.duplicate()
@@ -210,6 +206,24 @@ func _way(q: Array, s: float) -> void:
 			dim(DRESSED, 0.8),
 			hub - Vector3((p.x + r.x) * 0.5, (p.y + r.y) * 0.5, 0)
 		)
+
+
+## One dressed stone of a way through. On the far side of the wall it has no top and no
+## back: those lie in the wall's own stone, and once the wall opens they would hang in
+## front of its broken core as a thin ring. Without them the shader paints the core there.
+func _dressed(t: Transform3D, c: Vector3, size: Vector3, near: bool) -> void:
+	var col := vary(DRESSED, 0.14)
+	if near:
+		box(t, c, size, col)
+		return
+	var h := size * 0.5
+	var p := func(x: float, y: float, z: float) -> Vector3: return t * (c + Vector3(x, y, z) * h)
+	for f in [
+		[p.call(-1, -1, 1), p.call(1, -1, 1), p.call(1, 1, 1), p.call(-1, 1, 1), t.basis.z],
+		[p.call(-1, -1, -1), p.call(-1, -1, 1), p.call(-1, 1, 1), p.call(-1, 1, -1), -t.basis.x],
+		[p.call(1, -1, -1), p.call(1, -1, 1), p.call(1, 1, 1), p.call(1, 1, -1), t.basis.x],
+	]:
+		KIT.quad(st, f[0], f[1], f[2], f[3], col, f[4])
 
 
 ## Bars and switchline heads in the wide windows.

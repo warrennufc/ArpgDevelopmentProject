@@ -11,7 +11,7 @@ The first levels come fast, then settle into a steady pace. The world does not f
 - **XP comes from mob kills.** A normal chaser pays 10 XP at mob level 1, growing 4% per mob level. Rank multiplies it: magic x2, rare x6, boss x25. So does role, in step with how long the mob takes to kill: swarmer x0.4, ranged x0.8, chaser x1, bruiser x2.5. No kind of mob is worth farming or skipping.
 - **Kills per level** start at 20, rise by 15 each level, and stop at 140 from level 9.
 - **Each level from 2 to 100 gives 1 skill point and more life.** That is 59 points at level 60 and 99 at level 100. Levels give no attribute points; those come from gear and passives.
-- **Extra XP carries over.** One big kill can give several levels. XP stops at level 100. Death takes no XP (PROPOSED).
+- **Extra XP carries over.** One big kill can give several levels. XP stops at level 100. Death takes no XP (M: death costs nothing).
 - **Low mobs pay less.** Mobs up to 3 levels below you pay in full. Each further level costs 15%, down to a floor of 10%. Higher mobs pay no bonus beyond their own larger XP.
 
 ### XP curve
@@ -53,12 +53,12 @@ A level 30 zone, with an average hero for each level (`expected_hero`). The targ
 
 | Hero level | Kill time with skills | Hit before defences, of life | Hits to die: Warrior / Ranger / Mage | Kills to level |
 | --- | --- | --- | --- | --- |
-| 25 (5 under) | 3.2 s | 11.6% | 13.0 / 11.1 / 10.6 | 115 |
-| 30 (on level) | 2.6 s | 9.3% | 17.0 / 14.4 / 13.1 | 140 |
-| 35 (5 over) | 2.0 s | 7.5% | 22.8 / 19.1 / 16.3 | 243 |
+| 25 (5 under) | 3.2 s | 11.6% | 13.1 / 11.1 / 10.6 | 115 |
+| 30 (on level) | 2.6 s | 9.3% | 17.2 / 14.5 / 13.1 | 140 |
+| 35 (5 over) | 2.0 s | 7.4% | 22.9 / 19.2 / 16.3 | 243 |
 
 - **5 under is hard but fair.** Fights take about a quarter longer and you die in about a fifth fewer hits. You level a little faster.
-- **5 over is comfortable.** Fights are about a fifth shorter and you survive 25 to 34% more hits. Each level needs about 75% more kills, so it pays to move on.
+- **5 over is comfortable.** Fights are about a fifth shorter and you survive 24 to 33% more hits. Each level needs about 75% more kills, so it pays to move on.
 - **Most of this gap is gear and skills**, not the level number. Levelling without new gear helps much less.
 
 Kill time is the Warrior's (0.85 s swing). The Mage column counts one full barrier with no refill.

@@ -159,3 +159,23 @@ func test_white_water_falls_behind_the_weirs_deck() -> void:
 	# The camera looks along (-1, -1) in world xz; the fall is on the far side.
 	assert_true(Vector2(run.y, -run.x).dot(Vector2(-1, -1)) > 0.0, "the fall is up the screen")
 	zone.free()
+
+
+func test_the_surf_bursts_against_the_reef() -> void:
+	var zone := _load_zone()
+	var reef: PackedVector3Array = []
+	for n in zone.get_node("Atmosphere").find_children(
+		"Burst_reef_*", "GPUParticles3D", true, false
+	):
+		var p := n as GPUParticles3D
+		if String(p.name).ends_with("_Drops"):
+			reef.append(p.position)
+		assert_true(p.explosiveness > 0.9, "%s should go up all at once, as a wave does" % p.name)
+		assert_true(p.lifetime > 5.0, "%s should wait for the next wave" % p.name)
+	assert_true(reef.size() >= 4, "surf should burst along the reef, %d places" % reef.size())
+	for mark in zone.get_node("Markers").find_children("*", "Marker3D", true, false):
+		var at := (mark as Marker3D).position
+		for spray in reef:
+			var off := Vector2(at.x - spray.x, at.z - spray.z).length()
+			assert_true(off > 4.0, "%s stands %.1f m from a burst" % [mark.name, off])
+	zone.free()
