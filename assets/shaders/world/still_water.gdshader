@@ -28,6 +28,8 @@ uniform float mirror_reach = 8.0;
 uniform float rain = 1.0;
 // The bright west lying in long calm lanes across the view, and its colour.
 uniform float gleam = 0.0;
+// Where a lane begins, 0 to 1: higher leaves fewer of them, with more black between.
+uniform float gleam_from = 0.5;
 uniform vec3 gleam_color : source_color = vec3(0.6, 0.5, 0.55);
 
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
@@ -99,7 +101,7 @@ void fragment() {
 		// Across the screen (x - z), broken by breaths of wind.
 		vec2 lane = vec2(p.x - p.y, (p.x + p.y) * 2.2) * 0.06 + slope * 0.12;
 		float calm = noise(lane + vec2(t * 0.006, 0.0)) * 0.7 + noise(lane * vec2(2.3, 3.7) + 6.0) * 0.3;
-		light += gleam_color * gleam * smoothstep(0.5, 0.82, calm);
+		light += gleam_color * gleam * smoothstep(gleam_from, 0.82, calm);
 	}
 	if (weed < 0.97) {
 		vec3 n = normalize(vec3(slope.x * 0.035 + rings.x * 0.08, 1.0, slope.y * 0.035 + rings.y * 0.08));

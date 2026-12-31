@@ -63,15 +63,17 @@ func build(holder: Node) -> void:
 
 func _black_water() -> void:
 	## Peat water under a clearing sky: no rain on it, less weed, and the last rose light
-	## lying in long calm lanes.
+	## lying in a few long calm lanes. The water must stay darker than the ground beside it:
+	## the hero is pale, and pale pools draw the eye off him.
 	var m := load(b.out_dir + "/water_material.res") as ShaderMaterial
 	m.set_shader_parameter("rain", 0.0)
-	m.set_shader_parameter("sheen_strength", 0.11)
+	m.set_shader_parameter("sheen_strength", 0.05)
 	m.set_shader_parameter("weed_cover", 0.3)
 	m.set_shader_parameter("weed_rim", 0.0)
 	m.set_shader_parameter("weed_color", Color(0.2, 0.225, 0.115))
 	m.set_shader_parameter("sky_color", Color(0.33, 0.29, 0.36))
-	m.set_shader_parameter("gleam", 0.24)
+	m.set_shader_parameter("gleam", 0.21)
+	m.set_shader_parameter("gleam_from", 0.65)
 	m.set_shader_parameter("mirror_reach", 3.5)
 	m.set_shader_parameter("gleam_color", Color(0.56, 0.45, 0.5))
 	b.save_res(m, "water_material")
@@ -88,7 +90,7 @@ func mist(holder: Node) -> void:
 	var m := ShaderMaterial.new()
 	m.shader = MIST
 	m.set_shader_parameter("mist_color", Color(0.33, 0.33, 0.42))
-	m.set_shader_parameter("thickness", 0.36)
+	m.set_shader_parameter("thickness", 0.12)
 	# Over the water, which is see-through too.
 	m.render_priority = 1
 	b.save_res(m, "bog_mist_material")

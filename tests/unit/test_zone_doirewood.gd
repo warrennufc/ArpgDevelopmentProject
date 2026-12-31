@@ -381,6 +381,32 @@ func test_the_zone_is_light_enough_to_draw() -> void:
 	assert_true(wrong.is_empty(), "\n".join(wrong))
 
 
+func test_a_fight_is_light_enough_to_draw() -> void:
+	# Lamps draw their shadows again as soon as someone moves in their light (#362).
+	var wrong := ZoneLoadReport.fight_problems(LOAD_REPORT)
+	assert_true(wrong.is_empty(), "\n".join(wrong))
+
+
+func test_the_black_pools_are_darker_than_their_banks() -> void:
+	# The water glows by itself, so nothing round it can darken it. The trodden peat reads
+	# L* 28 at the game camera, and mist adds a little to the water: brighter pools draw the
+	# eye first and swallow the pale hero on the planks (Game Director on #391).
+	var m := load("res://scenes/zones/act3/doirewood/water_material.res") as ShaderMaterial
+	var sky: Color = m.get_shader_parameter("sky_color")
+	var rose: Color = m.get_shader_parameter("gleam_color")
+	# still_water.gdshader: the sheen's brightest band, under a lane at its middle.
+	var glow := sky.srgb_to_linear() * float(m.get_shader_parameter("sheen_strength")) * 1.2
+	var lane := glow + rose.srgb_to_linear() * float(m.get_shader_parameter("gleam"))
+	assert_true(_lightness(glow) < 6.5, "black water shines at L* %.1f" % _lightness(glow))
+	assert_true(_lightness(lane) < 26.0, "a lane of rose shines at L* %.1f" % _lightness(lane))
+
+
+## CIE L* of a linear colour.
+func _lightness(c: Color) -> float:
+	var y := c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
+	return 116.0 * pow(y, 1.0 / 3.0) - 16.0 if y > 0.008856 else 903.3 * y
+
+
 func test_the_deep_wood_stands_in_mist_and_the_road_does_not() -> void:
 	# The camera is orthographic, so ordinary fog lies evenly over the whole picture. Each
 	# tree instead carries how deep in the wood it stands (INSTANCE_CUSTOM.y, read by

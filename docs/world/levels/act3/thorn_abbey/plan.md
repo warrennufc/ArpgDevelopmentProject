@@ -148,6 +148,7 @@ References: roofless Irish friaries such as Ennis, whose walls end in stepped, t
 
 - The Abbess is a grey hump in the preview; there is no fight, and the arena and the locked exit are markers only.
 - The survivors cannot be rescued yet. They stand still and silent, with simple faces, until Art's townsfolk and Animation's idles exist. A small white corner of the old sister's wimple shows through the back of her veil. The waypoint stone is the shared stand-in.
+- A full fight is counted since 2026-12-31 (the hero and 40 moving mobs of 10k triangles, #362): 1.83 million triangles and 550 draw calls at the thorn gate, the heaviest of 22 views (limits 2.5 million and 1,500, PLACEHOLDER, #363).
 - Frame rate is not measured: there is no GPU in the cloud. The triangle count is now inside the budget (see "Draw load and readability pass"), but only a run on real hardware proves 60 fps.
 - The fixed camera shows the tower's foot and first floors, not its height.
 - Look gaps against the concept: no evening sky or long mist in the fixed camera, so the abbey reads flatter than the painting; the thicket's small leaves are still speckled, and the floors are paler and more evenly lit than the painting (they stay pale so the hero and the mobs show).

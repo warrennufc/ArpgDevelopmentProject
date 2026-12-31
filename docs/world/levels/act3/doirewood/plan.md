@@ -294,7 +294,7 @@ The bog is the concept pack's own subject and was the weakest stretch of the zon
 
 **What was built** (`oakwood_bog.gd`)
 
-- **Water.** Black, with the last rose light lying in long calm lanes, less duckweed, no rain rings. New options in `still_water.gdshader`; the other zones keep the old look by default.
+- **Water.** Black, with the last rose light lying in a few long calm lanes, less duckweed, no rain rings. New options in `still_water.gdshader`; the other zones keep the old look by default.
 - **Banks.** A lip of turf over a dark, layered face of peat, round every pool and on along the channels into the wood.
 - **Mist.** Two thin torn sheets that lie on the water and never on the planks. They replace the generator's fog boxes, which stood in the picture as the pale bands.
 - **Ground.** Red and green moss lawns, bare wet peat where the way goes, sedge, heather and bog cotton. Fewer plants stand where a pack fights.
@@ -315,8 +315,20 @@ The bog is the concept pack's own subject and was the weakest stretch of the zon
 | Trees over the whole frame | 31.3% | 31.2% | 35% |
 | Weakest mob step, 20 fights | 7.1 | 6.3 | 5 |
 | Weakest mob step in the bog | 7.1 | 7.6 | 5 |
+| Heaviest view in a full fight (hero and 40 moving mobs, #362), triangles | not measured | 2.14 million | 2.5 million |
 | Weakest hero step, 68 spots, his light on | 4.9, read again before the change | 7.9 | 8, or 4 where his colour differs by 8 |
 
-**Tests.** New: peat banks stand round the pools, and every drowned oak keeps off the floor. Changed: each crossing still has its rushlight, and the mist must be thin over the planks (it used to look for the fog boxes).
+**Darker water (2026-12-31, the Game Director on PR 391).** The first version was black in name only: the pools were the palest large area in the picture. The sheen is less than half as strong, the mist a third as thick, and the rose light now begins only where the water is calmest, so it lies in fewer lanes with black between them (`gleam_from` in `still_water.gdshader`). Lightness (L*, 0 to 100) at the game camera, the middle value over all the water and all the ground in the picture:
+
+| Looking at | Water before | Water now | Ground beside it |
+| --- | --- | --- | --- |
+| The south-west togher | 37 | 27 | 27 |
+| The long togher | 33 | 23 | 29 |
+| The north-west togher | 29 | 21 | 27 |
+| The north-east togher | 30 | 20 | 28 |
+
+The hero was read again at the 15 spots within 10 m of water, all four sides: every one passes (weakest 8.5), and beside the central pool he went from 10.7 to 14.3. The other 53 stand further from the water, where nothing changed, and keep their numbers from the build before. The mobs were read again at all 20 fights.
+
+**Tests.** New: peat banks stand round the pools, and every drowned oak keeps off the floor. Changed: each crossing still has its rushlight, and the mist must be thin over the planks (it used to look for the fog boxes). Since 2026-12-31 the water may not shine brighter than the ground beside it, and a full fight must stay under the drawing limit.
 
 **Still open.** The mobs, the elk and the waypoint are stand-ins: PLACEHOLDER (#125). Frame rate is not measured, because there is no graphics card in the cloud (#242). The bog's extra triangles are nearly all grass blades. In still water the mirror breaks thin branches into dots when seen close.
