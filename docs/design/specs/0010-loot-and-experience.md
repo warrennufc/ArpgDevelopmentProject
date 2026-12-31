@@ -19,8 +19,8 @@ A kill can pay, and you know it at a glance: something flies out, lands with a s
    | Kind | A sure rare | Any other drop |
    | --- | --- | --- |
    | Weapon or off hand | One his class can hold, each kind as likely | 75% his class |
-   | Armour | His own material 62.5%, a hybrid led by it 37.5% (below item level 11 always his own) | 50%, 30%, and 20% the others |
-   | Amulet, ring, belt | Rolls his class's mods | 75% his class's mods |
+   | Armour | His own material 62.5%, a hybrid led by it 37.5% (below item level 11 always his own) | 50%, 30%, and 20% the others (below item level 11 about 71% his own and 29% the others) |
+   | Amulet, ring, belt | Its mods are drawn from the list open to his class. It need not carry a mod only his class can have | 75% from his class's list |
 
    The third item is an ordinary drop. Both sure rares may be the same kind of item, and neither is promised to be better than what he wears.
 2. **It flies out and lands where he can walk.** The item leaves the body on the killing tick and lands 0.35 s later, 0.8 to 1.6 m from where the mob died and at least 0.6 m from any other item. A spot counts only if the hero can walk to it from where he stands: not in a pool, on a crag, behind a wall, or down the drop the body fell over. With no such spot the search widens to 3.2 m, then to the free spot nearest his feet; only if that is taken too may two items lie on each other.
@@ -100,7 +100,7 @@ An act's last boss gives him an upgrade 36% of the time. In 2% of boss kills nei
 
 - **The first levels are right.** Something better every two minutes, and all nine places filled at about level 6.
 - **Picking up is no chore.** A pack of seven normal mobs drops 0.7 items on average, and four or more only once in 370 packs.
-- **OPEN: from Act 2 on, the wait is too long.** PROPOSED target: nine heroes in ten never wait more than 45 minutes; today the worst wait of the story is 100 for them. **More loot doesn't fix it.** Tried on 80 heroes a class, just before Mage gear was halved, which moved the worst wait from 99 to 100 (scripts: project files, `design/loot_pace_30dec/`):
+- **OPEN: from Act 2 on, the wait is too long.** PROPOSED target: nine heroes in ten never wait more than 45 minutes; today the worst wait of the story is 98 for them. **More loot doesn't fix it.** Tried on 80 heroes a class, just before Mage gear was halved, which moved the worst wait from 99 to 100 (scripts: project files, `design/loot_pace_30dec/`):
 
 | Change tried | Longest wait of the story, unluckiest 1 in 10 | Usual hero | Side effect at level 60 |
 | --- | --- | --- | --- |
@@ -111,7 +111,7 @@ An act's last boss gives him an upgrade 36% of the time. In 2% of boss kills nei
 
 A richer hero is harder to please, so his wait stays about the same. What would help is a way to **aim** for the piece he lacks: the town smith M wants later. So the drop numbers stay, and the wait becomes the crafting spec's first target.
 
-- **A boss never pays in another class's gear (PROPOSED, 31 December).** Until now four boss kills in ten had a sure rare made for somebody else, and one in twenty had two. Now none has. What is left in the line under the table is a one-handed weapon or a targe for a hero who fights two-handed: his class can hold it, this hero doesn't want it.
+- **A boss never pays in another class's gear (PROPOSED, 31 December).** Until now four boss kills in ten had a sure rare made for somebody else, and one in twenty had two. Now none has. What is left in the line under the table is a one-handed weapon, a targe or a lantern for a hero who fights two-handed: his class can hold it, this hero doesn't want it.
 - **It is a fairer reward, not a sure upgrade.** 480 heroes, acts 1 / 2 / 3 / 4. "Within 3 levels" also counts a piece he has to carry until he is high enough:
 
 | The two sure rares | He puts one of the boss's items on at once | Within 3 levels |
@@ -121,12 +121,12 @@ A richer hero is harder to please, so his wait stays about the same. What would 
 | For his class, and two different kinds of item | 60 / 22 / 41 / 20% | 60 / 52 / 43 / 20% |
 | For his class, two kinds, always the newest band | 63 / 14 / 43 / 12% | 63 / 57 / 45 / 12% |
 
-Two kinds gain nothing. The newest band gains 2 to 5 points in acts 1 to 3 and loses 9 in act 4, whose boss drops level 61 gear to a hero whose story ends at 60. So the simple rule stays. The promise of a boss is **two rares made for him to hold up against his own**; one that surely improves him needs the aimed upgrades above, or the uniques.
-- **The balance doesn't move.** Over three other seeds of 600 heroes each, weapon, attributes, Stamina and defences change by 0.1 to 0.4% on average, less than luck between two seeds (1 to 5%). All tables that rest on the average hero were rebuilt with it, and no balance target changed sides.
+Two kinds gain nothing. Within 3 levels the newest band gains 2 to 5 points in acts 1 to 3, though in act 2 he must carry the piece more often first (at once: 14% instead of 23%). It loses 9 in act 4, whose boss drops level 61 gear to a hero whose story ends at 60. So the simple rule stays. The promise of a boss is **two rares made for him to hold up against his own**; one that surely improves him needs the aimed upgrades above, or the uniques.
+- **The balance doesn't move.** Over three other seeds of 600 heroes each, weapon, attributes, Stamina and defences change by 0.1 to 0.4% on average, less than luck between two seeds (1 to 5%). All tables that rest on the average hero were rebuilt with it, and no balance target changed sides. (Scripts: project files, `design/boss_rares_31dec/`.)
 
 ## What this changes elsewhere
 
-- **0005:** the drop numbers it states now live in `drops.json`, unchanged. Its promised drop simulation is `loot_pace.py` and `test_loot_sim.py`.
+- **0005:** the drop numbers it states now live in `drops.json`, unchanged, except that a boss's two sure rares are always for the hero's class. Its promised drop simulation is `loot_pace.py` and `test_loot_sim.py`.
 - **#16 (saves):** the bag, worn items, gold and XP are saved, items on the ground are not. Whether progress since the last save point is lost on quitting is #16's to say.
 
 ## Out of scope
@@ -138,7 +138,7 @@ The bag's and tooltip's final art, vendors and crafting, uniques (PLACEHOLDER: u
 Automatic, at 60 and 120 Hz where time is measured, in both control schemes. Numbers are read from `drops.json`:
 
 - **Data:** `test_drops_table.gd` (in this pull request) holds the file's shape and the values this page and 0005 state. CI checks that the table above is current.
-- **Odds:** with a fixed seed, 100,000 level 40 normal kills give 10,000 items (± 300), 68 / 25 / 6.5 / 0.5% by rarity (± 1.5, 1.5, 0.8, 0.3 points), 75% of the weapons for his class (± 3). 100 bosses give 300 items, at least 200 of them rare. For each class, all 200 sure rares are for it: weapons it can hold, armour that leads with its material, jewellery with no other class's mod. With `sure_rares_for_class` off, about 23% are not (over 1,000 bosses, ± 3 points). 100 dummies and summoned mobs give none, and no XP.
+- **Odds:** with a fixed seed, 100,000 level 40 normal kills give 10,000 items (± 300), 68 / 25 / 6.5 / 0.5% by rarity (± 1.5, 1.5, 0.8, 0.3 points), 75% of the weapons for his class (± 3). 100 bosses give 300 items, at least 200 of them rare. Every item records the class it was rolled for, and the sure rares are the first two rolled. For each class, all 200 of them were rolled for it: weapons it can hold, armour that leads with its material, jewellery with no other class's mod. With `sure_rares_for_class` off, about 23% are rolled for somebody else (over 1,000 bosses, ± 3 points). 100 dummies and summoned mobs give none, and no XP.
 - **Landing:** 200 kills beside a wall, a pool, a crag and a ledge, the floor cleared in between: every item is 0.35 s (± 1 tick) later at a spot the hero then walks to. 30 items from one spot: all lie 0.6 m or more apart.
 - **Staying:** one test for each row of rule 3, and one for a kill while he is dead: XP and item come, he stays dead.
 - **F:** at 1.9 m it takes the item, at 2.1 m it doesn't. Held over ten items it takes them all within 1.0 s (± 2 ticks). It skips a hidden common item, and takes it with Alt. During a run, a swing and a dodge the hero's path and the contact tick are the same as without it.

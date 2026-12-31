@@ -42,10 +42,10 @@ A hero climbs in a curve: one skill at level 1, four by level 10, five with a ca
 ## What the numbers say
 
 - **The classes are level at 10, 30 and 60:** bosses 92 to 106, packs 89 to 114. The tightest are the Mage at level 10 (92 on a boss) and the Warrior at level 10 (114 on a pack, one point inside the limit).
-- **Without the halving the Mage would be ahead because of gear, not trees.** Only the Mage gets extra damage from gear: +14% at level 15, +27% at 60, +56% at 100, and the old numbers were twice that. Tuning the trees down to them would sink the Mage at level 10, already the lowest class on bosses there.
+- **Without the halving the Mage would be ahead because of gear, not trees.** Only the Mage gets extra damage from gear: +13% at level 15, +27% at 60, +56% at 100, and the old numbers were twice that. Tuning the trees down to them would sink the Mage at level 10, already the lowest class on bosses there.
 - **Early packs belong to the Warrior.** The Sparth's basic attack hits everything in its arc (spec 0002, decided) while an arrow stops at the first body. Cleave and Reaper's Spin are priced under budget for it, the Ranger's pack skills over it.
 - **Great gear no longer deletes a pack in one press.** A level 60 pack takes 2 to 6 s in great gear, and an act 4 pack 3 to 9 s in average gear. Single mobs in great gear die in 1 to 2 s.
-- **Every build hits groups by act 4.** At level 45 the slowest presses a skill that hits two or more every 3.4 s. At level 60 it is Shield and Drum, every 4.6 s, and it leans on Hold the Line.
+- **Every build hits groups by act 4.** At level 45 the slowest presses a skill that hits two or more every 3.3 s. At level 60 it is Shield and Drum, every 4.6 s, and it leans on Hold the Line.
 - **The core skill is still the best boss button** for builds that leave it off the bar: +3 to +21% on a boss, −5 to +13% on a pack. That is fine for a swap before a boss, but Muster gains on both by dropping Gallowglass Charge, so that bar pays for its mobility. In place of Battle Shout the core changes −4 to +4% on a boss and loses 5 to 16% on a pack.
 - **Crit gear is a real choice (#323, PROPOSED).** The weakest of the four damage rolls on a weapon is worth 0.40 to 0.66 of the best, where it was 0.05. A full crit set gives 0.98 to 1.04 times the damage of a full speed and attribute set, averaged over the builds. The Hunter gains most (up to 1.16), the builds that lean on burns and bursts least. With everybody in crit gear the classes stay within their limits.
 - **Special enemies.** Armoured ones take 30 to 33% off a Warrior and 23 to 39% off a Ranger, Resistant ones 15 to 27% off a Mage. The Mage has the easiest special enemies.
@@ -107,7 +107,7 @@ With a tree, Block matters more than Armor. But Block is what a targe is for, an
 
 **What changes in spec 0005 (PR #205):** the targe's base Armor goes, and so do both Armor mods on it, "+# Armor" and "% increased Armor (this item)". Otherwise a good-rare targe would still add 9% of a good-rare kit. Its other mods stay, "+#% Chance to Block" first of all.
 
-**How sure this is.** It rests on the front share. Against Physical hits at level 60 both goals hold while up to half of the hits come from the front (1.40 and 1.82); at 60% gear alone misses (1.43) and the tree goal still holds (1.92). Pure Physical hits miss slightly in every act, at 1.42 to 1.50. QA can measure the share on the test floor by counting hits in the front 120° against three to five chasers.
+**How sure this is.** It rests on the front share. Against Physical hits at level 60 both goals hold while up to half of the hits come from the front (1.40 and 1.82); at 60% gear alone misses (1.43) and the tree goal still holds (1.92). Pure Physical hits miss slightly in every act, at 1.42 to 1.51. QA can measure the share on the test floor by counting hits in the front 120° against three to five chasers.
 
 **Still open:**
 
