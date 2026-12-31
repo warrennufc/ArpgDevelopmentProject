@@ -62,7 +62,7 @@ The shader is `clachan_ground`. A shore town paves with what it throws away: cru
 
 ## Stone and timber
 
-`ballywrack_goods.gd` remakes the town's older, boxier pieces in the Drowned Strand's way of building. A yard wall is laid stone by stone over a dark core, with gathered stones on edge along its top; where the winter has thrown some down, they lie at its foot. The way down to the stair is broad beach slabs, worn pale in the middle, drawn no more than 7 cm above the ramp the hero really walks on. Outcrops split along flat faces. Currachs, casks, carts and crates are the strand's own, and the currachs here show their laths and a boarded stern. The bonfire waiting for the stair gate, the wreck's ribs, the timber stacks and the lamp posts are drawn again too. Gulls work both middens.
+`ballywrack_goods.gd` remakes the town's older, boxier pieces in the Drowned Strand's way of building. A yard wall is laid stone by stone over a dark core, with gathered stones on edge along its top; where the winter has thrown some down, they lie at its foot. The way down to the stair is broad beach slabs, worn pale in the middle, drawn no more than 7 cm above the ramp the hero really walks on. The outcrops and the walling stones are cut by `split_stone.gd`, which finds every face of a rock from the planes that cut it: true corners, no holes, few triangles. An outcrop is lifted in tilted beds, opened by wedge-shaped joints, pale with lichen on top and broken off sheer on the side the camera sees, with what came off lying at its foot (never on the way). `shore_kit.gd` makes the round stones the sea has had. Currachs, casks, carts and crates are the strand's own, and the currachs here show their laths and a boarded stern. The bonfire waiting for the stair gate, the wreck's ribs, the timber stacks and the lamp posts are drawn again too. Gulls work both middens.
 
 ## Camera rule
 
@@ -70,4 +70,4 @@ The camera looks north-west, so cabins stand on the north-west side and only low
 
 ## Performance
 
-About 1.02 million triangles on the green, the heaviest view (shadow passes included); at most 292 draw calls. The furze is cut into 12 m chunks, because a chunk is drawn whole when any of it is in view. Every view is in `draw_load.json`, and the zone test holds the limits (PROPOSED: 1.4 million, 1,100). Frame rate is not measured on the minimum spec (issue #175).
+About 1.06 million triangles on the green, the heaviest view (shadow passes included), and at most 294 draw calls. With a full fight on the green it is 2.26 million of the 2.5 million allowed, and at most 486 draw calls. The furze is cut into 12 m chunks, because a chunk is drawn whole when any of it is in view. Every view is in `draw_load.json`, and the zone test holds the limits (PROPOSED: 1.4 million, 1,100). Frame rate is not measured on the minimum spec (issue #175).
