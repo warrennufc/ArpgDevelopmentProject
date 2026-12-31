@@ -58,6 +58,12 @@ uniform float rim_tint_far = 0.35;
 // PainterlyLook sets it, -1 = this surface has no scalp.
 uniform int scalp_bone = -1;
 uniform float scalp_share = 0.15;
+// Worn armour: points of the hero under a piece (docs/art/blender/gear/covers.py) are drawn this
+// many metres further in, so skin and rags never come through it. Row 0 is his skin, 1 his rags,
+// -1 nothing worn.
+uniform sampler2D covers : filter_nearest, repeat_disable, hint_default_transparent;
+uniform int covers_row = -1;
+const float UNDER = 0.02;
 varying float v_scalp;
 
 varying float v_metal;
@@ -85,6 +91,10 @@ float noise(vec3 x) {
 }
 
 void vertex() {
+	if (covers_row >= 0) {
+		vec2 dot_at = vec2(UV.x, (UV.y + float(covers_row)) * 0.5);
+		VERTEX -= NORMAL * UNDER * textureLod(covers, dot_at, 0.0).a;
+	}
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_scalp = 0.0;
 	if (scalp_bone >= 0) {

@@ -1,6 +1,6 @@
 """Paint worn mail, iron and lining onto a piece whose UVs are laid out at one scale.
 
-paint(ob, kinds, name, brow) draws colour, roughness + metal and normal pictures from the finished mesh alone:
+paint(ob, kinds, name, ...) draws colour, roughness + metal and normal pictures from the finished mesh alone:
 rings and pits are drawn from numbers, dirt from where the surface is. Orange never appears (it belongs to the
 ember), and worn iron stays darker than a hero's skin.
 """
@@ -12,10 +12,12 @@ import numpy as np
 from scipy import ndimage, spatial
 
 SIZE = 2048  # drawn at this size,
-SAVED = 1024  # and saved at this one, the rig standard's for one piece
+SAVED = 1024  # and saved at this one, the rig standard's for one piece, unless it asks for more
 RING = 0.0098  # metres from ring to ring: a little over life size, so mail reads as mail from the game camera
 MAIL, GAP = (0.40, 0.395, 0.395), (0.035, 0.033, 0.036)
 IRON, RUST = (0.30, 0.305, 0.32), (0.17, 0.125, 0.10)
+COAT, CORD = (0.555, 0.535, 0.495), (0.36, 0.33, 0.28)  # worn linen, over twice as light as mail
+WITHIN = (0.36, 0.34, 0.31)  # the coat's inner side: the same linen, unbleached and never in the light
 LINING, GRIME = (0.13, 0.115, 0.10), (0.07, 0.06, 0.05)
 
 
@@ -31,16 +33,17 @@ def noise(at, size, seed):
     return np.clip((out / total - 0.5) * 1.8 + 0.5, 0, 1)
 
 
-def rasterise(ob, mail):
-    """For every texel: is it used, which face, and where on the piece. Then texels to a metre of mail."""
+def rasterise(ob, mail, along):
+    """For every texel: which face, where on the piece, its outside and ALONG. Then texels to a metre of mail."""
     me = ob.data
     me.calc_loop_triangles()
     uv = np.empty(len(me.loops) * 2)
     me.uv_layers.active.data.foreach_get("uv", uv)
     uv = uv.reshape(-1, 2) * SIZE - 0.5
     face = np.full((SIZE, SIZE), -1)
-    where = np.zeros((SIZE, SIZE, 3))
-    normal = np.zeros((SIZE, SIZE, 3))
+    where = np.zeros((SIZE, SIZE, 3), np.float32)  # single precision, or a 4096 picture needs over 10 GB
+    normal = np.zeros((SIZE, SIZE, 3), np.float32)
+    run = np.zeros((SIZE, SIZE))
     scale = []
     stuff = me.attributes["stuff"].data
     corner = np.array([v.co for v in me.vertices])
@@ -64,8 +67,12 @@ def rasterise(ob, mail):
         where[y, x] = p * (1 - v - w) + q * v + r * w
         p, q, r = out[list(t.vertices)]
         normal[y, x] = p * (1 - v - w) + q * v + r * w
+        if along is not None:
+            (p, n), (q, _), (r, _) = along[list(t.vertices)]
+            q, r = q - np.round((q - p) / n) * n, r - np.round((r - p) / n) * n  # where the count starts again
+            run[y, x] = (p * (1 - v - w) + q * v + r * w)[:, 0]
     pixels, metres = np.array(scale).sum(0)
-    return face, where, normal, np.sqrt(pixels / metres)
+    return face, where, normal, run, np.sqrt(pixels / metres)
 
 
 def rings(per_metre):
@@ -94,19 +101,24 @@ def rings(per_metre):
     return np.clip(height, 0, 1), tone
 
 
-def paint(ob, kinds, name, brow):
-    face, where, normal, per_metre = rasterise(ob, kinds.index("mail"))
+def paint(ob, kinds, name, dirty, dirty_stuff=None, saved=SAVED, along=None):
+    """DIRTY: soot and mud gather below this height, fading in over this many metres, on DIRTY_STUFF (or all).
+    ALONG: for each point which padded channel of a coat it lies in, and how many go round there."""
+    face, where, normal, run, per_metre = rasterise(ob, kinds.index("mail"), along)
     used = face >= 0
     stuff = np.empty(len(ob.data.polygons), int)
     ob.data.attributes["stuff"].data.foreach_get("value", stuff)
-    is_ = {k: used & (stuff[face] == i) for i, k in enumerate(kinds)}
+    is_ = {k: np.zeros_like(used) for k in ("iron", "strip", "stud", "lining", "coat", "within", "cord")}
+    is_.update({k: used & (stuff[face] == i) for i, k in enumerate(kinds)})
+    bare = [k for i, k in enumerate(kinds) if not (used & (stuff[face] == i)).any()]
+    assert not bare, "nothing in the picture for %s: the flat pieces are laid out wrongly, build again" % bare
     at = where[used]
     lumps = {k: np.zeros((SIZE, SIZE)) for k in ("dent", "pit", "rust", "dirt")}
     for (k, picture), size in zip(lumps.items(), (0.05, 0.007, 0.028, 0.06)):
         picture[used] = noise(at, size, len(k) + int(size * 1e4))
     ring, tone = rings(per_metre)
     height = np.zeros((SIZE, SIZE))
-    colour = np.zeros((SIZE, SIZE, 3))
+    colour = np.zeros((SIZE, SIZE, 3), np.float32)
     rough, metal = np.ones((SIZE, SIZE)), np.zeros((SIZE, SIZE))
 
     mail = is_["mail"]
@@ -147,10 +159,27 @@ def paint(ob, kinds, name, brow):
     lining = is_["lining"]
     colour[lining] = (np.array(LINING) * (0.7 + 0.6 * lumps["dirt"])[..., None])[lining]
 
-    # soot and salt settle low on the iron and in whatever faces down
-    low = np.clip((brow + 0.09 - where[..., 2]) / 0.05, 0, 1) * plates * 0.35 + np.clip(-normal[..., 2], 0, 1) * 0.4
+    for kind, tint in (("coat", COAT), ("within", WITHIN), ("cord", CORD)):
+        cloth = is_[kind]
+        thread = ndimage.gaussian_filter(np.random.default_rng(5).random((SIZE, SIZE)), 1.2)
+        weave = 0.82 + 1.1 * (thread - 0.5) + 0.42 * (lumps["dirt"] - 0.4)
+        colour[cloth] = (np.array(tint) * weave[..., None])[cloth]
+        rough[cloth] = 0.95
+    puff = np.abs(np.sin(run * np.pi))  # padded channels between rows of stitches
+    coat = is_["coat"] | is_["within"]
+    colour[coat] *= (0.62 + 0.4 * np.clip(puff * 1.7, 0, 1))[coat][:, None]
+    height[coat] = (puff**0.5 * 0.006)[coat]
+    twist = np.sin((where @ [1.0, 1.0, 1.0]) / 0.016 * 2 * np.pi)
+    colour[is_["cord"]] *= (0.75 + 0.3 * twist)[is_["cord"]][:, None]
+
+    # soot, salt and mud settle low down and in whatever faces down
+    on = used if dirty_stuff is None else np.any([is_[k] for k in dirty_stuff], axis=0)
+    low = np.clip((dirty[0] - where[..., 2]) / dirty[1], 0, 1) * on * 0.35 + np.clip(-normal[..., 2], 0, 1) * 0.4
     low = np.clip(low * (0.4 + lumps["dirt"]), 0, 0.6)[..., None]
     colour = colour * (1 - low) + np.array(GRIME) * low
+
+    grey = np.where(colour <= 0.04045, colour / 12.92, ((np.maximum(colour, 0) + 0.055) / 1.055) ** 2.4) @ [0.2126, 0.7152, 0.0722]
+    print("light, linear: " + ", ".join("%s %.3f" % (k, grey[i].mean()) for k, i in is_.items() if i.any()))
 
     height = spread(height, used)
     dy, dx = np.gradient(ndimage.gaussian_filter(height, 0.7) * per_metre)
@@ -158,7 +187,7 @@ def paint(ob, kinds, name, brow):
     bumps /= np.linalg.norm(bumps, axis=2, keepdims=True)
     colour = spread(colour, used)
     rough, metal = spread(rough, used), spread(metal, used)
-    save(ob, name, colour, np.dstack([np.ones_like(rough), rough, metal]), bumps * 0.5 + 0.5)
+    save(ob, name, colour, np.dstack([np.ones_like(rough), rough, metal]), bumps * 0.5 + 0.5, saved)
 
 
 def spread(picture, used):
@@ -167,7 +196,7 @@ def spread(picture, used):
     return picture[tuple(nearest)]
 
 
-def save(ob, name, colour, rough_metal, bumps):
+def save(ob, name, colour, rough_metal, bumps, saved):
     mat = bpy.data.materials.new("Gear_" + name)
     mat.use_nodes = True
     mat.use_backface_culling = True
@@ -176,11 +205,11 @@ def save(ob, name, colour, rough_metal, bumps):
     nodes = {}
     folder = tempfile.mkdtemp()  # its own, or two heroes built at once swap pictures
     for kind, picture in (("basecolor", colour), ("mr", rough_metal), ("normal", bumps)):
-        step = SIZE // SAVED
-        picture = picture.reshape(SAVED, step, SAVED, step, 3).mean(axis=(1, 3))
-        image = bpy.data.images.new(kind, SAVED, SAVED, alpha=False)
+        step = SIZE // saved
+        picture = picture.reshape(saved, step, saved, step, 3).mean(axis=(1, 3))
+        image = bpy.data.images.new(kind, saved, saved, alpha=False)
         image.colorspace_settings.name = "sRGB" if kind == "basecolor" else "Non-Color"
-        full = np.dstack([np.clip(picture, 0, 1), np.ones((SAVED, SAVED))]).astype(np.float32)
+        full = np.dstack([np.clip(picture, 0, 1), np.ones((saved, saved))]).astype(np.float32)
         image.pixels.foreach_set(full.ravel())
         image.filepath_raw = os.path.join(folder, image.name + ".png")
         image.file_format = "PNG"
