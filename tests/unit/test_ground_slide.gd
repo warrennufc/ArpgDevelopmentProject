@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## The hero runs past the corner of a prop he brushes; move_and_slide() alone now and
 ## then froze him there until he turned away. Mobs move the same way (#318).
 
+const FREE_CLOCK := true
 const KEYS: Array[StringName] = [&"move_up", &"move_right", &"move_down", &"move_left"]
 const RADIUS := 0.4
 const MOBS: Array[String] = [

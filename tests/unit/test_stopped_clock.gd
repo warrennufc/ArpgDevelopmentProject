@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## With the game's clock stopped (Engine.time_scale at 0) ticks still come, each
 ## zero seconds long. Nobody may move, and everything goes on when it runs again.
 
+const FREE_CLOCK := true
 const DODGES: Array[DodgeData] = [
 	preload("res://data/dodges/warrior_leap.tres"),
 	preload("res://data/dodges/ranger_dash.tres"),

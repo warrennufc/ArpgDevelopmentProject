@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## Blink over ground that isn't flat (issue #221): the real player at 60 and 120
 ## ticks a second on slopes, hills, steps, walls and one real zone.
 
+const FREE_CLOCK := true
 const TICK_RATES: Array[int] = [60, 120]
 const BLINK := preload("res://data/dodges/mage_blink.tres")
 const CRAB := "res://scenes/world/mobs/shellback_crab_mob.tscn"

@@ -5,6 +5,7 @@ extends "res://tests/unit/basic_attack_case.gd"
 ## What the attack button does in a fight.
 enum Press { HELD, PRESSED_AGAIN, CLICKED_FAST }
 
+const FREE_CLOCK := true
 const TICK_RATES: Array[int] = [60, 120]
 const SCHEMES: Array[Player.ControlScheme] = [
 	Player.ControlScheme.WASD_MOUSE_AIM, Player.ControlScheme.CLICK_TO_MOVE

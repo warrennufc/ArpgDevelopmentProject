@@ -2,10 +2,11 @@ extends SceneTree
 ## Minimal headless test runner.
 ##
 ## Usage: godot --headless --script res://tests/test_runner.gd
-##        [-- --test-dir=res://some/dir --claims=/some/empty/dir]
+##        [-- --test-dir=res://some/dir --claims=/some/empty/dir --clock=free|real]
 ## With --claims, runs started together share the files out through that folder, and each
 ## names the files it ran ("RAN test_x.gd 1.2 s"), so that tools/ci/run_unit_tests.sh can
-## check that none is missing.
+## check that none is missing. --clock runs only the files marked for the free clock, or
+## only the others (tests/support/test_parts.gd).
 ## Exits with code 1 if any test fails or no tests are found. A test that hits
 ## a GDScript runtime error fails, even if it made assertions before the error.
 
@@ -33,7 +34,7 @@ func _run_all() -> void:
 	var files := _find_test_files(_test_dir())
 	var claims := _argument("--claims=", "")
 	if claims != "":
-		files = TestParts.in_order(files)
+		files = TestParts.on_clock(TestParts.in_order(files), _argument("--clock=", ""))
 	for path in files:
 		if claims != "" and not TestParts.claim(claims, path):
 			continue

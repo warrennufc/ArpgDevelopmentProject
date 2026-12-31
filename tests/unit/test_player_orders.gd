@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## What becomes of a press around a dodge or a death (spec 0003), in both
 ## control schemes and at 60 and 120 Hz. From QA's review of PR 191.
 
+const FREE_CLOCK := true
 const TICK_RATES: Array[int] = [60, 120]
 const SCHEMES: Array[Player.ControlScheme] = [
 	Player.ControlScheme.WASD_MOUSE_AIM, Player.ControlScheme.CLICK_TO_MOVE
