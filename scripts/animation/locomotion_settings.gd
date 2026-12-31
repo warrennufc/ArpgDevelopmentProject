@@ -168,6 +168,9 @@ extends Resource
 @export_range(0, 90, 0.5, "radians_as_degrees") var step_angle := deg_to_rad(25.0)
 ## Most one step on the spot may turn away from the other foot.
 @export_range(0, 120, 0.5, "radians_as_degrees") var widest_step_turn := deg_to_rad(75.0)
+## The same against the hips, outward and inward.
+@export_range(0, 120, 0.5, "radians_as_degrees") var step_off_hips := deg_to_rad(75.0)
+@export_range(0, 120, 0.5, "radians_as_degrees") var step_inward := deg_to_rad(50.0)
 ## Aim further round than this and a standing hero steps round to face it.
 @export_range(0, 90, 0.5, "radians_as_degrees") var turn_angle := deg_to_rad(44.0)
 

@@ -3,8 +3,10 @@ extends RefCounted
 ## Helpers for Emberfall's bus layout (default_bus_layout.tres).
 ##
 ## Buses: Master (hard limiter), Music (ducked by Combat through a
-## side-chained compressor), SFX (low-pass used for the low-life muffle),
-## Combat and World (both send to SFX) and UI.
+## side-chained compressor), SFX with Combat, World and Voice sending to it, and UI.
+## Combat and World each carry the low-pass of the low-life muffle. Voice, the hero's
+## own cries and breath, has none: he hears himself from the inside, so his mouth stays
+## clear while the world around him goes dull.
 ##
 ## PLACEHOLDER (#103): the bus volumes, the Music ducking compressor and
 ## the Master limiter settings are starting values, not a final mix. Audio
@@ -16,9 +18,13 @@ const MUSIC := &"Music"
 const SFX := &"SFX"
 const COMBAT := &"Combat"
 const WORLD := &"World"
+const VOICE := &"Voice"
 const UI := &"UI"
 
-## Index of the low-pass filter on the SFX bus.
+## The buses the low-life muffle dulls.
+const DULLED: Array[StringName] = [COMBAT, WORLD]
+
+## Index of the low-pass filter on each of the DULLED buses.
 const MUFFLE_EFFECT_INDEX := 0
 ## Cutoff with no muffle: the full audible range.
 const OPEN_CUTOFF_HZ := 20000.0
@@ -37,19 +43,20 @@ static func muffle_cutoff_hz(
 	return lerpf(OPEN_CUTOFF_HZ, min_hz, depth)
 
 
-## Applies the low-life muffle to the SFX bus. Returns the cutoff used.
-## LowLifeMuffle calls this with the hero's life.
-static func apply_low_life_muffle(life_ratio: float) -> float:
-	var cutoff := muffle_cutoff_hz(life_ratio)
-	var bus := AudioServer.get_bus_index(SFX)
-	if bus < 0 or AudioServer.get_bus_effect_count(bus) <= MUFFLE_EFFECT_INDEX:
-		return cutoff
-	var filter := AudioServer.get_bus_effect(bus, MUFFLE_EFFECT_INDEX) as AudioEffectLowPassFilter
-	if filter == null:
-		return cutoff
-	filter.cutoff_hz = cutoff
-	AudioServer.set_bus_effect_enabled(bus, MUFFLE_EFFECT_INDEX, cutoff < OPEN_CUTOFF_HZ)
-	return cutoff
+## Closes the DULLED buses down to a cutoff, or opens them at OPEN_CUTOFF_HZ.
+## LowLifeMuffle calls this as the hero's life changes.
+static func set_muffle_hz(cutoff: float) -> void:
+	for bus_name in DULLED:
+		var bus := AudioServer.get_bus_index(bus_name)
+		if bus < 0 or AudioServer.get_bus_effect_count(bus) <= MUFFLE_EFFECT_INDEX:
+			continue
+		var filter := (
+			AudioServer.get_bus_effect(bus, MUFFLE_EFFECT_INDEX) as AudioEffectLowPassFilter
+		)
+		if filter == null:
+			continue
+		filter.cutoff_hz = cutoff
+		AudioServer.set_bus_effect_enabled(bus, MUFFLE_EFFECT_INDEX, cutoff < OPEN_CUTOFF_HZ)
 
 
 ## Wraps variant streams in a randomizer with the house variation:

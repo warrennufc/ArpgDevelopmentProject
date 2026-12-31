@@ -160,8 +160,7 @@ void fragment() {
 	}
 	vec2 slope = vec2(noise(p * 1.1 + vec2(t * 0.35, t * 0.2)), noise(p * 1.1 + 17.0 - vec2(t * 0.2, t * 0.3))) - 0.5;
 	slope += (vec2(noise(p * 3.1 + t * 0.6), noise(p * 3.1 + 40.0 - t * 0.5)) - 0.5) * 0.6;
-	// Rings a hand across: at half a metre they read as bubbles.
-	vec3 rings = rain_ring(p, 0.52, t) + rain_ring(p * mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) + 11.3, 0.38, t + 0.4);
+	vec3 rings = rain_on_water(p, t);
 	vec3 water;
 
 	if (channel) {

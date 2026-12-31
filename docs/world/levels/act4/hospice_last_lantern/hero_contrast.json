@@ -1,6 +1,6 @@
 {
   "_doc": "Lightness of the hero against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "044989e49769fe567501aaf2dbc4283cd6e589454c6441988665371818326148",
+  "built_sha256": "ec0369bc68ca6d3e81d6fba10c1fca8876206654307a81b9eeef269872d8ab7e",
   "facings": [
     0,
     90,
@@ -12,224 +12,224 @@
   "way": {
     "at_alms_chest": {
       "by_facing": [
-        24.1,
-        22.0,
-        24.9,
-        26.0
+        25.3,
+        22.8,
+        25.0,
+        27.2
       ],
-      "colour": 35.7,
-      "ground": 53.6,
-      "mobs": 31.6,
-      "shown": 0.92,
-      "step": 22.0
+      "colour": 36.1,
+      "ground": 55.0,
+      "mobs": 32.2,
+      "shown": 0.93,
+      "step": 22.8
     },
     "at_lantern_keeper": {
       "by_facing": [
-        34.7,
-        38.2,
-        36.9,
+        36.6,
+        38.3,
+        39.4,
         41.0
       ],
-      "colour": 51.0,
-      "ground": 67.3,
-      "mobs": 32.6,
-      "shown": 0.89,
-      "step": 34.7
+      "colour": 54.1,
+      "ground": 68.9,
+      "mobs": 32.3,
+      "shown": 0.9,
+      "step": 36.6
     },
     "at_pedlar": {
       "by_facing": [
-        12.5,
-        11.6,
-        13.2,
-        15.2
+        13.1,
+        12.9,
+        13.8,
+        17.0
       ],
-      "colour": 11.7,
-      "ground": 39.3,
-      "mobs": 27.7,
-      "shown": 0.66,
-      "step": 11.6
+      "colour": 13.0,
+      "ground": 41.2,
+      "mobs": 28.3,
+      "shown": 0.71,
+      "step": 12.9
     },
     "at_smith": {
       "by_facing": [
-        15.6,
+        15.4,
         13.5,
-        14.8,
-        17.2
+        15.3,
+        17.3
       ],
-      "colour": 15.5,
-      "ground": 44.4,
-      "mobs": 30.9,
-      "shown": 0.77,
+      "colour": 15.6,
+      "ground": 44.6,
+      "mobs": 31.1,
+      "shown": 0.75,
       "step": 13.5
     },
     "at_star_reader": {
       "by_facing": [
-        11.6,
-        11.8,
-        12.5,
-        13.8
+        12.4,
+        12.3,
+        12.8,
+        15.8
       ],
-      "colour": 18.2,
-      "ground": 42.0,
-      "mobs": 30.4,
-      "shown": 0.73,
-      "step": 11.6
+      "colour": 18.8,
+      "ground": 43.3,
+      "mobs": 31.0,
+      "shown": 0.74,
+      "step": 12.3
     },
     "way_000m": {
       "by_facing": [
-        18.3,
-        18.4,
-        21.6,
-        23.8
+        19.7,
+        20.4,
+        22.8,
+        25.0
       ],
-      "colour": 34.8,
-      "ground": 43.7,
-      "mobs": 25.5,
-      "shown": 0.87,
-      "step": 18.3
+      "colour": 36.4,
+      "ground": 44.9,
+      "mobs": 25.2,
+      "shown": 0.84,
+      "step": 19.7
     },
     "way_010m": {
       "by_facing": [
-        9.2,
-        8.8,
-        11.5,
-        14.8
+        21.7,
+        21.0,
+        24.2,
+        23.4
       ],
-      "colour": 10.3,
-      "ground": 39.9,
-      "mobs": 31.1,
-      "shown": 0.62,
-      "step": 8.8
+      "colour": 33.3,
+      "ground": 48.1,
+      "mobs": 27.1,
+      "shown": 0.86,
+      "step": 21.0
     },
     "way_020m": {
       "by_facing": [
-        8.7,
-        10.1,
-        11.7,
-        15.7
+        9.9,
+        9.9,
+        10.5,
+        14.7
       ],
-      "colour": 11.8,
-      "ground": 44.1,
-      "mobs": 35.4,
-      "shown": 0.69,
-      "step": 8.7
+      "colour": 11.7,
+      "ground": 44.6,
+      "mobs": 34.7,
+      "shown": 0.68,
+      "step": 9.9
     },
     "way_030m": {
       "by_facing": [
-        13.3,
-        12.0,
         13.6,
-        15.5
+        12.5,
+        14.4,
+        16.3
       ],
-      "colour": 15.0,
-      "ground": 41.7,
-      "mobs": 29.7,
-      "shown": 0.78,
-      "step": 12.0
+      "colour": 14.8,
+      "ground": 41.5,
+      "mobs": 29.0,
+      "shown": 0.82,
+      "step": 12.5
     },
     "way_040m": {
       "by_facing": [
-        17.0,
-        16.5,
-        19.7,
-        22.3
+        17.4,
+        15.9,
+        19.3,
+        21.0
       ],
-      "colour": 18.5,
-      "ground": 50.6,
-      "mobs": 34.1,
-      "shown": 0.81,
-      "step": 16.5
+      "colour": 17.9,
+      "ground": 49.0,
+      "mobs": 33.1,
+      "shown": 0.79,
+      "step": 15.9
     },
     "way_050m": {
       "by_facing": [
-        29.4,
-        30.6,
-        31.7,
-        34.5
+        28.8,
+        29.9,
+        30.0,
+        33.6
       ],
-      "colour": 41.2,
-      "ground": 64.1,
-      "mobs": 34.7,
-      "shown": 0.92,
-      "step": 29.4
+      "colour": 41.8,
+      "ground": 63.4,
+      "mobs": 34.5,
+      "shown": 0.91,
+      "step": 28.8
     },
     "way_060m": {
       "by_facing": [
-        22.4,
-        20.9,
-        21.1,
-        24.7
+        23.1,
+        21.8,
+        23.3,
+        26.2
       ],
-      "colour": 31.4,
-      "ground": 52.1,
-      "mobs": 31.2,
-      "shown": 0.85,
-      "step": 20.9
+      "colour": 32.8,
+      "ground": 51.8,
+      "mobs": 30.0,
+      "shown": 0.91,
+      "step": 21.8
     },
     "way_070m": {
       "by_facing": [
-        11.5,
-        13.3,
-        14.5,
-        17.9
+        12.2,
+        12.9,
+        13.9,
+        17.3
       ],
-      "colour": 12.4,
-      "ground": 39.9,
-      "mobs": 28.4,
-      "shown": 0.69,
-      "step": 11.5
+      "colour": 13.2,
+      "ground": 41.0,
+      "mobs": 28.7,
+      "shown": 0.64,
+      "step": 12.2
     },
     "way_080m": {
       "by_facing": [
-        11.8,
-        10.1,
-        10.9,
-        13.8
+        12.2,
+        12.2,
+        13.1,
+        15.0
       ],
-      "colour": 10.7,
-      "ground": 37.4,
-      "mobs": 27.4,
-      "shown": 0.68,
-      "step": 10.1
+      "colour": 12.4,
+      "ground": 38.2,
+      "mobs": 26.1,
+      "shown": 0.64,
+      "step": 12.2
     },
     "way_090m": {
       "by_facing": [
-        21.6,
-        20.0,
         21.5,
-        24.6
+        24.4,
+        23.1,
+        28.0
       ],
       "colour": 30.4,
-      "ground": 46.8,
-      "mobs": 26.8,
+      "ground": 48.1,
+      "mobs": 26.6,
       "shown": 0.84,
-      "step": 20.0
+      "step": 21.5
     },
     "way_100m": {
       "by_facing": [
-        16.0,
-        15.3,
-        17.9,
-        20.9
+        15.8,
+        15.8,
+        17.2,
+        20.2
       ],
-      "colour": 20.7,
+      "colour": 20.5,
       "ground": 45.1,
-      "mobs": 29.8,
-      "shown": 0.78,
-      "step": 15.3
+      "mobs": 29.4,
+      "shown": 0.79,
+      "step": 15.8
     },
     "way_110m": {
       "by_facing": [
-        10.6,
-        11.1,
-        12.9,
-        15.7
+        9.9,
+        11.3,
+        13.0,
+        15.3
       ],
-      "colour": 11.5,
-      "ground": 42.5,
-      "mobs": 31.9,
-      "shown": 0.72,
-      "step": 10.6
+      "colour": 10.4,
+      "ground": 42.3,
+      "mobs": 32.5,
+      "shown": 0.71,
+      "step": 9.9
     }
   },
   "zone": "res://scenes/zones/act4/hospice_last_lantern.tscn"

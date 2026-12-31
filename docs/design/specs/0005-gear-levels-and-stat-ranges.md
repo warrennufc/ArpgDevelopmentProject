@@ -63,9 +63,9 @@ Warrior: two-hand axe, hand axe + targe. Ranger: bow, paired skeans. Mage: staff
 | Rare | Yellow | 3 (50%), 4 (35%) or 5 (15%); at most 3 prefixes + 3 suffixes | 6.5% |
 | Unique | Deep amber-gold orange (M) + tall drop beam. PROPOSED: push it toward gold, clearly apart from the ember's orange, with Art setting the exact colour | Fixed set of 4-6 mods with ranges + one skill-changing line | 0.5% |
 
-**How often items drop (PROPOSED; the numbers live in [`drops.json`](../../../data/items/drops.json), the rules on the ground in [spec 0010](0010-loot-and-experience.md)):** a normal mob drops an item 10% of the time, so about 200 items from the ~2,000 kills of an act, of which about 64 are magic or better and 13 rare. A rare mob always drops 1 to 2 items, a boss always 3. To keep drops few and worth picking up, the floor hides common items more than one band below your level by default (a setting turns them back on). A boss's 3 items include the two guaranteed rares below.
+**How often items drop (PROPOSED; the numbers live in [`drops.json`](../../../data/items/drops.json), the rules on the ground in [spec 0010](0010-loot-and-experience.md)):** a normal mob drops an item 10% of the time, so about 200 items from the ~2,000 kills of an act, of which about 64 are magic or better and 13 rare. A rare mob always drops 1 to 2 items, a boss always 3. To keep drops few and worth picking up, the floor hides common items more than one band below your level by default (a setting turns them back on). A boss's 3 items include the two guaranteed rares below, both for the hero's class.
 
-Magic mobs multiply the magic, rare and unique weights by 1.5, rare mobs by 2.5, bosses by 4 (and bosses always drop at least two rares). The Item Rarity mod adds to that multiplier.
+Magic mobs multiply the magic, rare and unique weights by 1.5, rare mobs by 2.5, bosses by 4 (and bosses always drop at least two rares, for the hero's class: spec 0010, rule 1). The Item Rarity mod adds to that multiplier.
 
 ### Mods
 
@@ -90,7 +90,7 @@ Attributes are where class identity lives. Proposed effects (the stats spec, #7,
 
 To keep drops useful:
 
-- About 75% of drops are for the player's class (issue #18). Weapons drop only for your class at that rate. Armour material is weighted 50% your class's material, 30% hybrids led by it, 20% the others.
+- About 75% of drops are for the player's class (issue #18). Weapons drop only for your class at that rate. Armour material is weighted 50% your class's material, 30% hybrids led by it, 20% the others. A boss's two sure rares are the exception (PROPOSED): always for your class, so 62.5% your material and 37.5% its hybrids.
 - Strength rolls with triple weight on Plate and Warrior weapons, Agility on Leather and Ranger weapons, Intellect on Cloth and Mage weapons.
 - **Class signature mods** roll only on class weapons and off-hands: Warrior "Momentum lasts longer", Ranger "Steady Aim builds faster", Mage "Shatter and Overload damage". From item level 16.
 - **+1 / +2 to a tree's skills** (prefix, from ilvl 45 / 75) on class weapons, off-hands and rare amulets. This is the PoE-style chase mod that makes you choose between raw damage and your build.

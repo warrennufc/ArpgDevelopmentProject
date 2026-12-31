@@ -1,120 +1,234 @@
 {
-  "built_sha256": "b34bbae9f4de0bae2c79f17fb2e5bcc383246c5aacced4d63ee25170aa5062dd",
+  "built_sha256": "2bcc4da7ff5f0559d6ff5f1baf5f16358489700bfa1108ac17aabb2f9b598902",
   "layout_sha256": "c71d089c55f2dac3ea5be2b888d3232aaa368d0a4aa478d4e4fa21af7adf88c2",
   "shots": {
     "cliff_foot": {
-      "camera": 1030510,
-      "draw_calls": 175,
-      "shadows": 138791,
-      "triangles": 1169301
+      "camera": 942984,
+      "draw_calls": 193,
+      "fight": {
+        "camera": 1358555,
+        "draw_calls": 210,
+        "shadows": 551711,
+        "triangles": 1910266
+      },
+      "shadows": 147480,
+      "triangles": 1090464
     },
     "cliff_path": {
-      "camera": 748943,
-      "draw_calls": 141,
-      "shadows": 105764,
-      "triangles": 854707
+      "camera": 640617,
+      "draw_calls": 157,
+      "fight": {
+        "camera": 1056188,
+        "draw_calls": 174,
+        "shadows": 515463,
+        "triangles": 1571651
+      },
+      "shadows": 111232,
+      "triangles": 751849
     },
     "clifftop_exit": {
-      "camera": 578479,
+      "camera": 544569,
       "draw_calls": 133,
-      "shadows": 78523,
-      "triangles": 657002
+      "fight": {
+        "camera": 960140,
+        "draw_calls": 199,
+        "shadows": 965142,
+        "triangles": 1925282
+      },
+      "shadows": 170227,
+      "triangles": 714796
     },
     "dune_hollow": {
-      "camera": 410202,
-      "draw_calls": 113,
-      "shadows": 149305,
-      "triangles": 559507
+      "camera": 405479,
+      "draw_calls": 112,
+      "fight": {
+        "camera": 821050,
+        "draw_calls": 129,
+        "shadows": 550089,
+        "triangles": 1371139
+      },
+      "shadows": 145858,
+      "triangles": 551337
     },
     "entrance": {
-      "camera": 331094,
-      "draw_calls": 126,
-      "shadows": 310637,
-      "triangles": 641731
+      "camera": 329763,
+      "draw_calls": 127,
+      "fight": {
+        "camera": 745334,
+        "draw_calls": 151,
+        "shadows": 722003,
+        "triangles": 1467337
+      },
+      "shadows": 309768,
+      "triangles": 639531
     },
     "fallen_mast": {
-      "camera": 582572,
-      "draw_calls": 199,
-      "shadows": 208299,
-      "triangles": 790871
+      "camera": 582161,
+      "draw_calls": 197,
+      "fight": {
+        "camera": 997732,
+        "draw_calls": 214,
+        "shadows": 614044,
+        "triangles": 1611776
+      },
+      "shadows": 209813,
+      "triangles": 791974
     },
     "herald_inlet": {
-      "camera": 853825,
-      "draw_calls": 180,
-      "shadows": 213103,
-      "triangles": 1066928
+      "camera": 777765,
+      "draw_calls": 189,
+      "fight": {
+        "camera": 1193336,
+        "draw_calls": 206,
+        "shadows": 628474,
+        "triangles": 1821810
+      },
+      "shadows": 224243,
+      "triangles": 1002008
     },
     "hulk_cove": {
-      "camera": 491620,
-      "draw_calls": 143,
-      "shadows": 115989,
-      "triangles": 607609
+      "camera": 486137,
+      "draw_calls": 145,
+      "fight": {
+        "camera": 901708,
+        "draw_calls": 162,
+        "shadows": 518900,
+        "triangles": 1420608
+      },
+      "shadows": 114669,
+      "triangles": 600806
     },
     "hulk_track": {
-      "camera": 493247,
-      "draw_calls": 126,
-      "shadows": 116773,
-      "triangles": 610020
+      "camera": 486667,
+      "draw_calls": 128,
+      "fight": {
+        "camera": 902238,
+        "draw_calls": 145,
+        "shadows": 522830,
+        "triangles": 1425068
+      },
+      "shadows": 118599,
+      "triangles": 605266
     },
     "machair_lanes": {
-      "camera": 887158,
-      "draw_calls": 190,
-      "shadows": 213838,
-      "triangles": 1100996
+      "camera": 801257,
+      "draw_calls": 186,
+      "fight": {
+        "camera": 1216832,
+        "draw_calls": 204,
+        "shadows": 625079,
+        "triangles": 1841911
+      },
+      "shadows": 220848,
+      "triangles": 1022105
     },
     "machair_west": {
-      "camera": 805927,
-      "draw_calls": 185,
-      "shadows": 199246,
-      "triangles": 1005173
+      "camera": 728942,
+      "draw_calls": 178,
+      "fight": {
+        "camera": 1144513,
+        "draw_calls": 195,
+        "shadows": 602901,
+        "triangles": 1747414
+      },
+      "shadows": 198670,
+      "triangles": 927612
     },
     "merrow_lane": {
-      "camera": 880419,
-      "draw_calls": 178,
-      "shadows": 145252,
-      "triangles": 1025671
+      "camera": 788649,
+      "draw_calls": 172,
+      "fight": {
+        "camera": 1204224,
+        "draw_calls": 190,
+        "shadows": 555618,
+        "triangles": 1759842
+      },
+      "shadows": 151387,
+      "triangles": 940036
     },
     "storm_wall": {
-      "camera": 904195,
-      "draw_calls": 168,
-      "shadows": 139059,
-      "triangles": 1043254
+      "camera": 840997,
+      "draw_calls": 187,
+      "fight": {
+        "camera": 1256572,
+        "draw_calls": 205,
+        "shadows": 561722,
+        "triangles": 1818294
+      },
+      "shadows": 157491,
+      "triangles": 998488
     },
     "strand": {
-      "camera": 490987,
+      "camera": 488457,
       "draw_calls": 162,
-      "shadows": 175165,
-      "triangles": 666152
+      "fight": {
+        "camera": 904028,
+        "draw_calls": 203,
+        "shadows": 772448,
+        "triangles": 1676476
+      },
+      "shadows": 173563,
+      "triangles": 662020
     },
     "strand_bight": {
-      "camera": 431289,
-      "draw_calls": 131,
-      "shadows": 90635,
-      "triangles": 521924
+      "camera": 428178,
+      "draw_calls": 133,
+      "fight": {
+        "camera": 843749,
+        "draw_calls": 150,
+        "shadows": 493221,
+        "triangles": 1336970
+      },
+      "shadows": 88990,
+      "triangles": 517168
     },
     "tower_knoll_waypoint": {
-      "camera": 566507,
-      "draw_calls": 185,
-      "shadows": 212150,
-      "triangles": 778657
+      "camera": 565095,
+      "draw_calls": 187,
+      "fight": {
+        "camera": 980666,
+        "draw_calls": 204,
+        "shadows": 615441,
+        "triangles": 1596107
+      },
+      "shadows": 211210,
+      "triangles": 776305
     },
     "weir": {
-      "camera": 440470,
-      "draw_calls": 141,
-      "shadows": 108886,
-      "triangles": 549356
+      "camera": 435965,
+      "draw_calls": 143,
+      "fight": {
+        "camera": 851536,
+        "draw_calls": 160,
+        "shadows": 507176,
+        "triangles": 1358712
+      },
+      "shadows": 102945,
+      "triangles": 538910
     },
     "wreck": {
-      "camera": 425901,
-      "draw_calls": 133,
-      "shadows": 147201,
-      "triangles": 573102
+      "camera": 423746,
+      "draw_calls": 132,
+      "fight": {
+        "camera": 839317,
+        "draw_calls": 180,
+        "shadows": 753620,
+        "triangles": 1592937
+      },
+      "shadows": 146731,
+      "triangles": 570477
     },
     "wreck_way": {
-      "camera": 570840,
-      "draw_calls": 148,
-      "shadows": 126649,
-      "triangles": 697489
+      "camera": 566110,
+      "draw_calls": 147,
+      "fight": {
+        "camera": 981681,
+        "draw_calls": 164,
+        "shadows": 529306,
+        "triangles": 1510987
+      },
+      "shadows": 125075,
+      "triangles": 691185
     }
   },
   "worst": "cliff_foot",

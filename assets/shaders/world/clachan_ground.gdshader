@@ -107,7 +107,7 @@ void fragment() {
 	vec3 n = NORMAL;
 	vec3 glow = vec3(0.0);
 	if (pool > 0.01) {
-		vec3 rings = rain_ring(p, 0.45, TIME) + rain_ring(p + 5.3, 0.6, TIME + 0.3);
+		vec3 rings = rain_on_water(p, TIME);
 		vec3 chop = vec3(noise(p * 4.0 + TIME) - 0.5, 0.0, noise(p * 4.0 + 9.0 - TIME) - 0.5);
 		tilt = mix(tilt, vec3(rings.x, 0.0, rings.y) * 0.35 + chop * 0.2, pool);
 		n = normalize(mix(n, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, pool));

@@ -56,6 +56,17 @@ func test_it_is_drawn_on_his_own_skeleton_with_the_painted_look() -> void:
 		assert_true(_skeleton.find_bone(coif.skin.get_bind_name(bind)) >= 0)
 
 
+func test_taking_it_off_writes_no_error() -> void:
+	var errors := Errors.new()
+	_gear.wear(HEAD, COIF)
+	OS.add_logger(errors)
+	_gear.take_off(HEAD)
+	await tree.process_frame
+	await tree.process_frame
+	OS.remove_logger(errors)
+	assert_eq(errors.found, [])
+
+
 func test_taking_it_off_leaves_him_as_he_was() -> void:
 	var bare := _meshes(_body).size()
 	_gear.wear(HEAD, COIF)
@@ -182,3 +193,20 @@ func test_armour_put_on_in_play_takes_the_heros_light() -> void:
 
 func _points(made: Node) -> PackedVector3Array:
 	return (_meshes(made)[0] as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+
+
+class Errors:
+	extends Logger
+	var found := []
+
+	func _log_error(
+		_function: String,
+		_file: String,
+		_line: int,
+		code: String,
+		rationale: String,
+		_editor_notify: bool,
+		_error_type: int,
+		_script_backtraces: Array[ScriptBacktrace]
+	) -> void:
+		found.append(rationale if rationale != "" else code)

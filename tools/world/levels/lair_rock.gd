@@ -12,6 +12,9 @@ const FIELD := preload("res://tools/world/levels/basalt_field.gd")
 ## Metres between columns, about.
 const SHELF_PITCH := 0.92
 const CLIFF_PITCH := 1.12
+## How unlike in width the columns of a cliff are (basalt_field.gd). The shelf's stay
+## even: the floor shader draws the same cells and knows nothing of this.
+const UNEVEN := 1.2
 ## Basalt breaks in blocks of a few columns, about this far across, metres.
 const BLOCK_SIZE := 3.3
 ## Share of the blocks beside the route that have fallen out, leaving a cove.
@@ -40,7 +43,7 @@ func build(builder: Object, holder: Node) -> void:
 	var shelf: Object = FIELD.new(SHELF_PITCH)
 	_shelf(shelf)
 	_raise(shelf, holder, solid, "BasaltRock_Shelf")
-	var cliff: Object = FIELD.new(CLIFF_PITCH)
+	var cliff: Object = FIELD.new(CLIFF_PITCH, UNEVEN)
 	_cliff(cliff)
 	_raise(cliff, holder, solid, "BasaltRock_Cliff")
 	_pave(shelf)
@@ -71,8 +74,9 @@ func _raise(field: Object, holder: Node, m: Material, id := "BasaltRock") -> voi
 	)
 
 
-## One column, tipped and broken off the way the rest of its block is.
-func _stand(field: Object, p: Vector2, cell: Vector2i, top: float, block := []) -> void:
+## One column, tipped and broken off the way the rest of its block is. Returns how high
+## its top came out.
+func _stand(field: Object, p: Vector2, cell: Vector2i, top: float, block := []) -> float:
 	if block.is_empty():
 		block = _block(p)
 	if _drop(p) > 0.25:  # or the slope shows through its top
@@ -90,6 +94,7 @@ func _stand(field: Object, p: Vector2, cell: Vector2i, top: float, block := []) 
 	for q: Vector2 in field.outline(cell):
 		cells[Vector2i((p + Vector2(q.x, -q.y) * 0.8).round())] = top
 	cells[Vector2i(p.round())] = top
+	return top
 
 
 ## True where rock stands, so nothing is planted through it.

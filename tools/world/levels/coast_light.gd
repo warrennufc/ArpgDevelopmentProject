@@ -71,13 +71,14 @@ func tune_environment(
 	env.adjustment_contrast = 1.0
 	env.adjustment_color_correction = _grade()
 	# Light through cloud: high and soft, so towers and heroes throw a pale, blurred shadow
-	# instead of a black wedge. Any wider, and thin timbers throw a sieve of dots.
+	# instead of a black wedge, and the shade of a cliff ends in a fade and not a line drawn
+	# across pale sand. Much wider, and thin timbers throw a sieve of dots.
 	sun.rotation_degrees = Vector3(-46.0, -100.0, 0.0)
 	sun.light_color = Color(0.87, 0.88, 0.9)
 	sun.light_energy = 0.6
-	sun.light_angular_distance = 0.4
-	sun.shadow_blur = 2.0
-	sun.shadow_opacity = 0.7
+	sun.light_angular_distance = 0.8
+	sun.shadow_blur = 2.4
+	sun.shadow_opacity = 0.63
 	sun.shadow_normal_bias = 2.5
 
 

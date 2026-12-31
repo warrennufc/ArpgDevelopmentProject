@@ -14,7 +14,11 @@ shader_type spatial;
 uniform float breakup_scale = 0.35;
 uniform float detail_scale = 2.6;
 uniform float breakup_strength = 0.26;
-uniform vec2 sett_size = vec2(0.36, 0.25);
+// Metres of street to a cobble, on world x and z.
+uniform vec2 sett_size = vec2(0.29, 0.235);
+// 256 x 256 random numbers (grain_table.gd): the stones read these instead of working out
+// a sine for each.
+uniform sampler2D grain : filter_nearest, repeat_enable, hint_default_black;
 uniform vec3 joint_color : source_color = vec3(0.075, 0.065, 0.055);
 uniform vec3 wet_tint : source_color = vec3(0.7, 0.65, 0.62);
 // The fallen star: plan centre (world x, z) and the radii of its crater.
@@ -42,6 +46,49 @@ uniform float star_energy = 1.25;
 
 varying vec3 v_world;
 varying vec3 v_normal_w;
+// Metres along the street, metres to the side of its middle, how surely it is a street
+// here, and the angle "to the side" lies at.
+varying vec4 v_street;
+
+const float CHANNEL = 0.18;  // half the gutter's width, metres
+const float KERB = 0.44;  // from its middle to the outside of its kerb
+const float RUT = 0.88;  // from its middle to a wheel
+
+vec4 dice(vec2 cell) {
+	return (texelFetch(grain, ivec2(cell) & ivec2(255), 0) * 255.0 + 0.5) / 256.0;
+}
+
+// A field of cobbles, each its own size: a stone's reach is weighted by its own number, so
+// large ones crowd small ones and no row or grid shows. Fields and rivers round a stone: its
+// corners are gone, and what they leave is a wider joint. Returns the way from the middle of
+// the stone (xy, in cells) and metres to its joint (z).
+vec3 cobbles(vec2 q, out vec2 cell) {
+	vec2 n = floor(q);
+	vec2 f = fract(q);
+	float d1 = 9.0;
+	float d2 = 9.0;
+	vec2 r1 = vec2(0.0);
+	vec2 r2 = vec2(1.0);
+	cell = n;
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 g = vec2(float(i), float(j));
+			vec4 h = dice(n + g);
+			vec2 r = g + 0.14 + 0.72 * h.xz - f;
+			float d = dot(r, r) - 0.16 * h.w;
+			if (d < d1) {
+				d2 = d1; r2 = r1;
+				d1 = d; r1 = r;
+				cell = n + g;
+			} else if (d < d2) {
+				d2 = d; r2 = r;
+			}
+		}
+	}
+	float to_joint = (d2 - d1) / (2.0 * max(length(r2 - r1), 0.05));
+	float reach = 0.58 + 0.3 * dice(cell).w - length(r1);
+	return vec3(-r1, min(to_joint, reach) * sett_size.y);
+}
 
 // Distance to the nearest border of a jittered cell pattern, in cells.
 float crack_distance(vec2 x) {
@@ -97,6 +144,7 @@ float straw(vec2 p) {
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_normal_w = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	v_street = CUSTOM0;
 }
 
 void fragment() {
@@ -108,21 +156,52 @@ void fragment() {
 	float paved = clamp(min(UV2.x, 1.0) + (big - 0.5) * 0.5, 0.0, 1.0);
 	float trodden = clamp(UV2.x - 1.0, 0.0, 1.0);
 	trodden *= 0.8 + 0.4 * big;
-	// Courses of setts that wander a little, each row offset, each stone its own
-	// size and height.
-	vec2 q = (p + (vec2(noise(p * 0.5), noise(p * 0.5 + 23.0)) - 0.5) * 0.7) / sett_size;
-	float row = floor(q.y);
-	q.x += hash(vec2(row, 3.1)) * 0.5 + row * 0.5;
-	vec2 cell = floor(q);
-	vec2 f = fract(q) - 0.5;
-	float id = hash(cell + vec2(row * 7.0, 1.3));
-	vec2 e = abs(f) * 2.0;
-	float edge = pow(pow(e.x, 4.0) + pow(e.y, 4.0), 0.25) + (fine - 0.5) * 0.22;
-	float joint = smoothstep(0.72, 0.96, edge);
+	vec2 cell;
+	vec3 cobble = cobbles((p + (vec2(big, fine) - 0.5) * vec2(0.5, 0.06)) / sett_size, cell);
+	vec2 f = cobble.xy;
+	float gap = cobble.z + (fine - 0.5) * 0.02;
+	vec2 dish = vec2(0.0);
+	float channel = 0.0;
+	float rut = 0.0;
+	float kerb = 0.0;
+	if (v_street.z > 0.01) {
+		float side = v_street.y + (big - 0.5) * 0.3;
+		float off = abs(side);
+		vec2 aside = vec2(cos(v_street.w), sin(v_street.w));
+		if (off < KERB) {
+			float lane = off < CHANNEL ? 0.0 : (side < 0.0 ? 1.0 : 2.0);
+			float len = lane < 0.5 ? 0.66 : 0.38;
+			float x = v_street.x / len + lane * 3.7;
+			x += 0.34 * sin(x * 2.1 + lane);  // no two of a length
+			vec2 slab = vec2(floor(x) + 900.0, lane + 40.0);
+			// Its bed runs on under the slabs, fainter toward the ends of the street.
+			channel = (1.0 - smoothstep(CHANNEL * 0.35, CHANNEL * 1.1, off + (fine - 0.5) * 0.1));
+			channel *= smoothstep(0.0, 0.8, v_street.z);
+			dish = -aside * sign(side) * (lane < 0.5 ? 0.6 : 0.16) * smoothstep(0.0, 0.1, off);
+			// The slabs break up one by one where the street ends, and a few between are gone.
+			if (dice(slab + 77.0).x < smoothstep(0.1, 0.8, v_street.z) * 0.97) {
+				float across = lane < 0.5 ? CHANNEL - off : min(off - CHANNEL, KERB - off);
+				float along = (0.5 - abs(fract(x) - 0.5)) * len;
+				cell = slab;
+				gap = min(across, along) + (fine - 0.5) * 0.03;
+				f = vec2(0.0);  // dressed flat, not a round stone
+				kerb = step(CHANNEL, off);
+			}
+		} else {
+			float from = (off - RUT) / 0.17;
+			rut = exp(-from * from) * v_street.z * smoothstep(0.32, 0.55, big + fine * 0.2);
+			dish = -aside * sign(side) * from * exp(-from * from) * 0.4 * v_street.z;
+		}
+	}
+	vec4 h1 = dice(cell);
+	vec4 h2 = dice(cell + vec2(53.0, 17.0));
+	float id = h1.y;
+	float edge = 1.0 - clamp(gap / 0.1, 0.0, 1.0);
+	float joint = 1.0 - smoothstep(0.012, 0.036, gap);
 	float relief = 1.0;
 	// The paving ends stone by stone, not along a line: the outer setts have gone or lie
 	// sunk in the earth, which fills their joints.
-	float loose = hash(cell + 53.0) * 0.5;
+	float loose = h2.x * 0.5;
 	float sunk = 1.0 - smoothstep(0.3, 0.9, paved);
 	sunk = max(sunk, step(open_road_from, p.y) * (1.0 - smoothstep(0.1, 0.5, trodden)));
 	float court = flag_radius > 0.0 ? step(length(p - flag_center), flag_radius) : 0.0;
@@ -133,10 +212,12 @@ void fragment() {
 		w.x += course * 0.5 + (hash(vec2(course, 3.1)) - 0.5) * 0.3;
 		cell = floor(w);
 		f = fract(w) - 0.5;
-		id = hash(cell + vec2(course * 7.0, 1.3));
+		h1 = dice(cell);
+		h2 = dice(cell + vec2(53.0, 17.0));
+		id = h1.y;
 		// Metres to the nearest joint, chipped by the fine noise.
 		vec2 m = (0.5 - abs(f)) * flag_size;
-		float gap = min(m.x, m.y) - (fine - 0.4) * 0.05;
+		gap = min(m.x, m.y) - (fine - 0.4) * 0.05;
 		// One flag in four is split across.
 		vec2 across = normalize(vec2(hash(cell + 4.0) - 0.5, hash(cell + 6.0) - 0.5) + 0.01);
 		float split = abs(dot(f * flag_size, across) + (fine - 0.5) * 0.16);
@@ -149,14 +230,22 @@ void fragment() {
 		paved = max(paved, smoothstep(0.42, 0.56, big + (hash(cell + 41.0) - 0.5) * 0.3) * 0.92);
 	}
 	vec3 stone = mix(vec3(0.2, 0.185, 0.17), vec3(0.34, 0.31, 0.27), id * id);
-	stone = mix(stone, vec3(0.3, 0.235, 0.17), step(0.86, hash(cell + 9.0)) * 0.6);
+	// Among the limestone, brown sandstone and blue-black calp.
+	vec3 kind = mix(vec3(1.0), vec3(1.2, 0.93, 0.68), step(0.84, h2.y));
+	kind = mix(kind, vec3(0.66, 0.72, 0.84), step(h2.y, 0.16));
+	stone *= kind;
 	stone *= 0.82 + 0.36 * fine;
-	vec3 worn = trodden_color * (0.84 + 0.22 * id) * (0.9 + 0.2 * fine);
+	vec3 worn = trodden_color * (0.88 + 0.18 * id) * (0.9 + 0.2 * fine);
+	// Worn alike, the kinds differ in colour there and not in how light they are: a dark
+	// flag under the hero would swallow his outline.
+	worn *= mix(vec3(1.0), kind / dot(kind, vec3(0.2126, 0.7152, 0.0722)), 0.35);
 	stone = mix(stone, worn, clamp(trodden, 0.0, 1.0));
-	vec3 setts = mix(stone, mix(joint_color, trodden_color * 0.5, clamp(trodden, 0.0, 1.0)), joint);
+	// Feet pack the joints of the way full of grit: a calm floor, not a net of black lines.
+	vec3 setts = mix(stone, mix(joint_color, trodden_color * 0.82, clamp(trodden, 0.0, 1.0)), joint);
+	setts *= (1.0 - 0.3 * rut) * (1.0 - 0.42 * channel * (0.7 + 0.6 * id)) * (1.0 + 0.08 * kerb);
 	setts = mix(setts, COLOR.rgb * (0.95 + 0.3 * id) * (1.0 - 0.3 * joint), sunk * 0.8);
 	// Missing setts show the earth below.
-	float missing = step(0.94, hash(cell + 17.0)) * step(0.45, big);
+	float missing = step(0.94, h2.z) * step(0.45, big);
 	missing *= 1.0 - smoothstep(0.78, 0.94, edge);  // its neighbours keep their own edges
 	paved *= 1.0 - missing;
 	col = mix(col, setts * (0.8 + 0.4 * big), paved);
@@ -193,15 +282,21 @@ void fragment() {
 	vec2 water = standing_water(p, puddle_level, rained_on(UV2), COLOR.a, fine);
 	float puddle = water.x;
 	wet = max(wet, water.y * 0.8);
+	wet = max(wet, max(channel, rut * 0.7) * paved);
 	// The crown of the way drains first.
 	wet *= 1.0 - 0.6 * clamp(trodden, 0.0, 1.0);
 	col = mix(col, col * wet_tint * 0.7, wet * 0.6);
+	// A thread of dirty water in the gutter, broken where a slab has tipped.
+	float trickle = channel * paved * smoothstep(0.36, 0.48, big + 0.1 * fine);
+	col = mix(col, col * vec3(0.54, 0.52, 0.52), trickle);
 	col = mix(col, vec3(0.03, 0.03, 0.034), puddle * 0.85);
 	vec2 slope = vec2(fine - 0.5, big - 0.5) * 0.35;
-	slope += paved * f * (0.35 + 0.9 * edge) * 0.55 * relief * (1.0 - joint);
-	slope += paved * (vec2(hash(cell + 2.0), hash(cell + 5.0)) - 0.5) * 0.22 * mix(1.0, 0.45, court);
+	// Their backs are round: the light runs over each one from side to side.
+	slope += paved * f * (0.7 + 0.9 * edge) * 0.75 * relief * (1.0 - joint);
+	slope += paved * (h1.xz - 0.5) * 0.3 * mix(1.0, 0.33, court);
+	slope += paved * dish * (1.0 - court);
 	slope += clod;
-	slope *= (1.0 - puddle * 0.94) * (1.0 - 0.45 * clamp(trodden, 0.0, 1.0));
+	slope *= (1.0 - puddle * 0.94) * (1.0 - 0.6 * clamp(trodden, 0.0, 1.0));
 	float glow = 0.0;
 	if (star_radii.x > 0.0) {
 		vec2 s = (p - star_center) / star_radii;

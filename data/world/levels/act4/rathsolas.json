@@ -1475,6 +1475,12 @@
    "p21_lantern_moths": 1.9
   },
   "own_seeds": true,
+  "kennels": [
+   "high_street",
+   "tanners_lane",
+   "abbey_street",
+   "bell_lane"
+  ],
   "alight": [[114.5, 131.5], [119.5, 140.5], [94.5, 224.5], [121.5, 206.5], [161, 238]],
   "ash_fall": {
    "p13_butter_slip": 0.8,

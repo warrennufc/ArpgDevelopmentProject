@@ -13,6 +13,13 @@ const SHADER := preload("res://scripts/combat/fx/hit_spray.gdshader")
 const DUST := 0.0
 const CHIP := 0.6
 
+## A piece keeps its start time in half precision, which grows coarser as the number
+## grows: after minutes of blows without a pause, pieces would start late or not at
+## all. So the first blow after this many seconds sets the clock back.
+const CLOCK_LIMIT := 1.0
+## The start time of a piece that has landed: too long ago ever to show again.
+const LANDED := -100.0
+
 ## Pieces started by the last tick that had a hit.
 var started := 0
 
@@ -23,6 +30,8 @@ var _next := 0
 var _now := 0.0
 var _last := -INF
 var _tick := -1
+## What each piece was started with: its speed, and its start time as the alpha.
+var _flights := PackedColorArray()
 
 
 func _init() -> void:
@@ -45,6 +54,7 @@ func _init() -> void:
 	multimesh.mesh = quad
 	multimesh.instance_count = int(HitTable.limit(&"particles_max"))
 	multimesh.visible_instance_count = 0
+	_flights.resize(multimesh.instance_count)
 
 
 ## Sprays share of one hit's pieces away from its attacker.
@@ -53,11 +63,12 @@ func burst(hit: Dictionary, share: float) -> void:
 		_tick = Engine.get_physics_frames()
 		started = 0
 	if _now - _last > _life:
-		# Nothing is in the air. The clock starts again, because the pieces hold
-		# their time in half precision.
+		# Nothing is in the air, so everything starts again.
 		_now = 0.0
 		_next = 0
 		multimesh.visible_instance_count = 0
+	elif _now > CLOCK_LIMIT:
+		_set_clock_back()
 	_last = _now
 	var made: Dictionary = HitTable.material(hit["made_of"])
 	var way := MeleeChaser.knockback_offset(hit["from"], hit["at"], 1.0)
@@ -89,11 +100,23 @@ func burst(hit: Dictionary, share: float) -> void:
 func _start(at: Vector3, fly: Vector3, size: float, color: Color) -> void:
 	multimesh.set_instance_transform(_next, Transform3D(Basis.from_scale(Vector3.ONE * size), at))
 	multimesh.set_instance_color(_next, color.srgb_to_linear())
-	multimesh.set_instance_custom_data(_next, Color(fly.x, fly.y, fly.z, _now))
+	_flights[_next] = Color(fly.x, fly.y, fly.z, _now)
+	multimesh.set_instance_custom_data(_next, _flights[_next])
 	_next += 1
 	multimesh.visible_instance_count = maxi(multimesh.visible_instance_count, _next)
 	_next %= multimesh.instance_count
 	started += 1
+
+
+## Starts the clock at 0 again with pieces in the air: each keeps its age.
+func _set_clock_back() -> void:
+	for i in multimesh.visible_instance_count:
+		var start := _flights[i].a
+		if start == LANDED:
+			continue
+		_flights[i].a = start - _now if _now - start < _life else LANDED
+		multimesh.set_instance_custom_data(i, _flights[i])
+	_now = 0.0
 
 
 func _process(delta: float) -> void:

@@ -155,6 +155,7 @@ func build_atmosphere(builder: Object, holder: Node) -> void:
 		_prepare(builder)
 	fires.call("wet_streets")
 	fires.call("build", holder)
+	_spare_the_lamps()
 	for l in b.z["landmarks"]:
 		var at := w3(l["pos"][0], l["pos"][1], ground(l["pos"][0], l["pos"][1]))
 		if l["kind"] == "last_lantern":

@@ -661,22 +661,18 @@ func stem_post(x: float, z: float, tall: float, lean: float) -> void:
 	)
 
 
+## The gate's piers: coast_walls.gd lays them.
+func _pier(_cx: float) -> void:
+	pass
+
+
 func bawn_gate(holder: Node, id: String, x: float, y: float) -> void:
 	## Seen from inside: rubble piers, a wrecked ship's stem either side, plank
 	## leaves standing open, a lantern. The wall runs on from the layout's walls.
 	begin(x, y, [57.6, 24.0])
 	for s in [-1.0, 1.0]:
 		var cx: float = s * 2.9
-		KIT.prism(st, Transform3D(), on_ground(cx, 0, -0.8), 0.95, 0.8, 3.3, 9, RUBBLE, BLOCK)
-		for k in range(9):
-			var ang := TAU * k / 9.0
-			KIT.rock(
-				st,
-				on_ground(cx, 0, 2.55) + Vector3(cos(ang) * 0.6, 0, sin(ang) * 0.6),
-				Vector3(0.26, 0.2, 0.22),
-				BLOCK,
-				rng
-			)
+		_pier(cx)
 		stem_post(s * 1.95, 0.45, 3.3, s)
 		# Leaf thrown back against the wall, planks off a hull.
 		for k in range(6):

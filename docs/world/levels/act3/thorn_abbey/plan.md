@@ -144,10 +144,23 @@ References: roofless Irish friaries such as Ennis, whose walls end in stepped, t
 - **No loose ring at the church door:** when the wall opened, the inner ring of the door's far arch hung in the air as a thin band. The far stones no longer have a back or a top of their own, so the wall's core closes behind them. A new test looks for such a ring.
 - **Numbers:** measured in one run this time. The hero passes at all 69 spots from four sides with his own light off; the weakest step is 10.3, at 320 m. All 26 packs pass (weakest step 23.6, least seen 0.89). The drawing load is as before (about 350 triangles fewer).
 
+## No thorn through him (2026-12-31, QA on PR 359)
+
+![Before and after](thorn_clear_before_after.jpg)
+
+References: blackthorn and bramble over the walls of roofless Irish friaries, where long canes root behind the wall, climb over it and hang down its face; the concept view's nave, where they frame the way and leave it open.
+
+- **What was wrong:** QA named seven spots where a thin cane ran through the hero. Counted in the built zone it was 183 bushes: anywhere he can stand, at shin to eye height, thorn wood crossed the middle of his body.
+- **The rule now:** every cane is tried against the floor he can stand on before it is laid (`stand_ground.gd`, any zone can use it). One that would pass through him swings aside, hangs over his head from the wall, falls short or roots a step further back. Heaps of the thicket turn on the spot or shrink. Leaves and petals may still brush him.
+- **Test:** `test_no_cane_passes_through_him` reads every cane and heap of the built zone (over 10,000 points at his height). On the old zone it names 183, now none.
+- **Look passes:** three of mine and one by an independent reviewer, who sent back ten notes. The first fix made the thorn vanish from the church and cloister walls, so tall canes now hang over them, in flower, before they are cut short. Fixed from the notes: bare upright poles, one barb still in his way, a test that could have passed on nothing, and a cane that failed silently. Three thin upright sticks remain: at the choir's broken wall end, at the cloister's north end and by the west range's windows.
+- **Numbers:** measured in one build. The hero passes at all 69 spots from four sides with his own light off; the weakest step is 11.8, at 140 m (it was 10.3). All 26 packs pass (weakest step 23.9, least seen 0.89). The drawing load is as before.
+
 ## PLACEHOLDER and open points (issue #187)
 
 - The Abbess is a grey hump in the preview; there is no fight, and the arena and the locked exit are markers only.
 - The survivors cannot be rescued yet. They stand still and silent, with simple faces, until Art's townsfolk and Animation's idles exist. A small white corner of the old sister's wimple shows through the back of her veil. The waypoint stone is the shared stand-in.
+- A full fight is counted since 2026-12-31 (the hero and 40 moving mobs of 10k triangles, #362): 1.83 million triangles and 550 draw calls at the thorn gate, the heaviest of 22 views (limits 2.5 million and 1,500, PLACEHOLDER, #363).
 - Frame rate is not measured: there is no GPU in the cloud. The triangle count is now inside the budget (see "Draw load and readability pass"), but only a run on real hardware proves 60 fps.
 - The fixed camera shows the tower's foot and first floors, not its height.
 - Look gaps against the concept: no evening sky or long mist in the fixed camera, so the abbey reads flatter than the painting; the thicket's small leaves are still speckled, and the floors are paler and more evenly lit than the painting (they stay pale so the hero and the mobs show).

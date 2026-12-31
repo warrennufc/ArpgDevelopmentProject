@@ -130,10 +130,12 @@ class Track:
 ## up to a render frame late.
 @export var animate_on_physics_ticks: bool = true
 
-## Pools for the Combat and World buses. Set them before the bridge enters the
+## Pools for the Combat, World and Voice buses. Set them before the bridge enters the
 ## tree to share them; otherwise it makes its own.
 var combat_audio: HitAudio
 var world_audio: HitAudio
+## The hero's own mouth: [HeroVoice] and [HeroBreath] play here, no marker does.
+var voice_audio: HitAudio
 var probe: SurfaceProbe
 var source: ClipSource
 var sfx: CombatSfx
@@ -168,6 +170,8 @@ func _ready() -> void:
 		combat_audio = _make_pool(AudioMix.COMBAT)
 	if world_audio == null:
 		world_audio = _make_pool(AudioMix.WORLD)
+	if voice_audio == null:
+		voice_audio = _make_pool(AudioMix.VOICE)
 	if probe == null:
 		probe = SurfaceProbe.new()
 		add_child(probe)

@@ -59,9 +59,9 @@ by `tests/unit/test_combat_sfx.gd`.
 | `whoosh_staff`, `cast_staff` / `staff_hum` | -18 / -23 | Combat |
 | `dodge_*` (leap land / starts / dash settle) | -17 / -18 / -22 | Combat |
 | `whoosh_*` (sparth / axe / targe / skean), `cast_wand`, `bow_release` | -17.5 / -18.5 / -19.5 / -20, -18.5, -18 | Combat |
-| `hero_*_death` / `_stagger` / `_flinch` | -16.5 / -17 / -18 | Combat |
-| `hero_*_strike`, `hero_*_dodge` | -20 | Combat |
-| `hero_*_breath_out` / `_in` / `_nose_out` / `_nose_in`, then 0 to 12 dB down by exertion | -26.5 / -28.5 / -28.5 / -30.5 | Combat |
+| `hero_*_death` / `_stagger` / `_flinch` | -16.5 / -17 / -18 | Voice |
+| `hero_*_strike`, `hero_*_dodge` | -20 | Voice |
+| `hero_*_breath_out` / `_in` / `_nose_out` / `_nose_in`, then 0 to 12 dB down by exertion | -26.5 / -28.5 / -28.5 / -30.5 | Voice |
 | `land_*`, `body_fall` | -19, -18 | World, Combat |
 | `foot_*_run` / `foot_*_walk` / `scuff_*` | -21 / -24 / -25 | World (3 dB down) |
 | `cloth_rags_burst` / `_run` / `_walk` | -25 / -33 / -36 | Combat |
@@ -82,7 +82,8 @@ Swings, hits and dodges vary by 1 dB per play instead of the house 2 dB, so chan
 never lifts a swing over a hit.
 
 The hero's own voice stays under what causes it: 2.5 dB or more under every hit and
-at least 3.5 dB under a creature's blow. An effort is over before its blow lands, so
+at least 3.5 dB under a creature's blow, take against take. In the mix a death cry is
+2.5 to 3 dB under the crab's blow that kills (measured 2026-12-31). An effort is over before its blow lands, so
 it never covers the hit.
 
 His breath is the quietest thing his mouth does. At a run it sits 5 to 13 dB under his
@@ -132,6 +133,35 @@ is 4 dB softer and nobody's voice is cut (`HitAudio.play_in_crowd()`): four enem
 are 2.8 dB louder than one, the same three fights never reach the limiter and peak at
 -2.0, -1.5 and -2.1 dBFS. The whole fight is 1.6 dB quieter. The 4 dB is PROPOSED,
 to set by ear (#103). Recordings and tools: project files `audio/crowd_swing/`.
+
+## Skills and status effects
+
+The 31 sounds `SfxBank` plays for skills and status effects have their targets in
+[`data/audio/skill_sfx.json`](../../data/audio/skill_sfx.json), measured the same way
+and checked by `tests/unit/test_skill_sfx_levels.gd`. They play on `Combat`, so the
+volume setting, the low-life muffle and the music ducking all reach them (#405).
+
+| Role | LUFS (100 ms) |
+| --- | --- |
+| Hits: Shatter / slam / axe, blast, fire, Overload / bolt / arrow, skean | -13 / -13.5 / -14 / -14.5 / -15 |
+| Death to ash, and statuses that hold a body still (Stagger, Freeze, Stun) | -17 |
+| Swings, releases and launches | -17.5 to -19 |
+| Dodges (Leap's landing / the rest / Blink's leaving, which overlaps its arrival) | -17 / -18 / -21 |
+| Marks: Bleed, Chill, Shock, Blind, Wither | -20 |
+| Fire loop, then 6 dB down in flight and 8 dB down in Ignite | -20 |
+| Drawing the bow, charging the staff | -23 |
+
+They follow the combat set above, so a skill's hit is as loud as a weapon's of the
+same weight. A hit leads its own swing or cast by at least 3 dB, and each play varies by 1 dB
+at most, so chance never turns that round. Until 2026-12-31 these takes were levelled
+by their peak: the axe's swing came out 5 dB louder than its hit, and a Blink 8 dB
+louder than it. All levels are PLACEHOLDER until someone listens (#103).
+
+The axe, arrow, skean, slam, blast, Shatter and Overload takes are too spiky to reach their
+level under -1 dBFS, so the generator bends their peaks, first milliseconds included: 3 to
+5 dB off the peak, under 1 dB off the energy of the first 10 ms in the arrow and skean,
+which are bent most. Their crest then matches the recorded arrow and skean. Stagger lands on
+the same tick as the slam that causes it, so it knocks above the slam's low band.
 
 ## Still to check
 

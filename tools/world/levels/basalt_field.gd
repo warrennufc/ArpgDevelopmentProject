@@ -18,16 +18,25 @@ const SAME := 0.09
 ## Side of one merged piece, metres.
 const CHUNK := 16.0
 const NONE := Vector2(INF, INF)
+## In uneven rock the share of points left out changes from patch to patch of this many
+## cells, between these two: here a stand of slim columns, there a few stout ones.
+const PATCH := 4
+const SPARSE := Vector2(0.03, 0.46)
+## No column is pushed further back than this share of the way to its neighbour.
+const LEAST := 0.22
 
 var pitch: float
 var row_h: float
+## How unlike in width neighbours are: 0 for even paving, about 1.2 for a sea cliff.
+var uneven: float
 ## One surface per chunk while building.
 var pieces := {}
 var count := 0
 
 
-func _init(column_pitch: float) -> void:
+func _init(column_pitch: float, unevenness := 0.0) -> void:
 	pitch = column_pitch
+	uneven = unevenness
 	row_h = pitch * sqrt(3.0) * 0.5
 
 
@@ -45,24 +54,42 @@ func columns(from: Vector2, to: Vector2) -> Array:
 
 ## Where the column of this cell stands (world x, z), or NONE if it is left out.
 func point(i: int, j: int) -> Vector2:
-	if _chance(i, j, 1) < LEFT_OUT:
+	if _chance(i, j, 1) < _left_out(i, j):
 		return NONE
 	var shift := 0.5 if posmod(j, 2) == 1 else 0.0
 	var off := Vector2.from_angle(_chance(i, j, 2) * TAU) * sqrt(_chance(i, j, 3)) * WANDER
 	return (Vector2(i + shift, 0.0) + off) * pitch + Vector2(0.0, j * row_h)
 
 
+func _left_out(i: int, j: int) -> float:
+	if uneven <= 0.0:
+		return LEFT_OUT
+	var patch := Vector2i(floori(float(i) / PATCH), floori(float(j) / PATCH))
+	return lerpf(SPARSE.x, SPARSE.y, pow(_chance(patch.x, patch.y, 7), 1.5))
+
+
+## How much ground a column takes from its neighbours, square metres.
+func _greed(i: int, j: int) -> float:
+	return (_chance(i, j, 8) - 0.5) * uneven * pitch * pitch
+
+
 ## The column's outline round its own point, in world x and z.
 func outline(cell: Vector2i) -> PackedVector2Array:
 	var me := point(cell.x, cell.y)
-	var r := pitch * 1.5
+	var r := pitch * (1.5 if uneven <= 0.0 else 1.9)
 	var poly := PackedVector2Array([Vector2(-r, -r), Vector2(r, -r), Vector2(r, r), Vector2(-r, r)])
 	for dj in range(-3, 4):
 		for di in range(-3, 4):
 			var other := point(cell.x + di, cell.y + dj)
 			if (di == 0 and dj == 0) or other == NONE:
 				continue
-			poly = _cut(poly, (other - me).normalized(), me.distance_to(other) * 0.5 - CRACK)
+			var apart := me.distance_to(other)
+			var mine := 0.5
+			if uneven > 0.0:
+				# The one that takes more pushes the joint off the middle, by what the other loses.
+				var more := _greed(cell.x, cell.y) - _greed(cell.x + di, cell.y + dj)
+				mine = clampf(0.5 + more / (2.0 * apart * apart), LEAST, 1.0 - LEAST)
+			poly = _cut(poly, (other - me).normalized(), apart * mine - CRACK)
 	var out := PackedVector2Array()
 	for k in range(poly.size()):
 		var last := out[out.size() - 1] if out.size() > 0 else poly[poly.size() - 1]

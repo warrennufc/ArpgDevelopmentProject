@@ -91,6 +91,10 @@ legs so cloth falls over the body instead of through it. A tail of hair has its
 own values, and adds colliders on neck, back, shoulders and upper arms and a ball
 round skull and jaw.
 
+Heavy whole skirts (mail) are the exception: their middles hang on `SkirtFront1` and `SkirtBack1`, which `SkirtDrape`
+(`scripts/art/skirt_drape.gd`) lays on the leading and the trailing leg. The piece asks for that itself, with the custom
+property `heavy_skirt` on its mesh. Leave it off a jerkin or a robe, which should swing on the chains.
+
 New items: weight anything that should swing to these chains; never add new
 bones.
 
@@ -102,7 +106,8 @@ example `Chest_Hauberk`: torso, upper arms); the game hides matching body
 masks. For the class kits, `blender/game_ready.py` already removes body faces
 that worn gear covers in the rest pose (a ray test along the normal and four
 tilted directions, then three rings of skin given back under hems and cuffs).
-Per-item masks for mix-and-match gear are the follow-up.
+Gear the hero puts on and takes off brings its own picture of what it covers (`gear/covers.py`); the shader
+presses that skin and cloth inwards while the piece is worn.
 
 Hair is a separate mesh, so head gear can hide it. In a merged export it is one mesh, `Head_Hair`
 (locks, strand cards and tie); in the unmerged export it is `Head_Hair`, `Head_HairCards` and

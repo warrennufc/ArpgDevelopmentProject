@@ -80,8 +80,8 @@ Planted feet are not enough. A slow jog played three times too fast keeps its fe
 
 | Running forward | Real: steps a second | Hero | Real: metres a step | Hero |
 | --- | --- | --- | --- | --- |
-| 3.5 m/s (hero 3.6) | 2.62 | 3.07 | 1.31 | 1.17 |
-| 5.2 m/s (hero 5.1) | 2.94 | 2.81 | 1.71 | 1.82 |
+| 3.5 m/s (hero 3.6) | 2.62 | 2.85 | 1.31 | 1.27 |
+| 5.2 m/s (hero 5.1) | 2.94 | 2.96 | 1.71 | 1.72 |
 | 7.0 m/s (hero 6.9) | 3.50 | 3.45 | 2.00 | 2.00 |
 | 9.0 m/s | 4.36 | 4.05 | 2.05 | 2.22 |
 
@@ -89,15 +89,15 @@ Planted feet are not enough. A slow jog played three times too fast keeps its fe
 
 | Limit | Value | Most measured | Why |
 | --- | --- | --- | --- |
-| Playback rate of the loops against their files | 0.75 to 1.35 | 0.94 to 1.35 | Outside it, arms and hips look slowed down or fast-forwarded. The range the hero was built and approved with |
+| Playback rate of the loops against their files | 0.75 to 1.35 | 0.98 to 1.35 | Outside it, arms and hips look slowed down or fast-forwarded. The range the hero was built and approved with |
 | Stride stretched at most | 1.25 times | 1.20 | More, and the leg reaches where the body never went |
-| Steps a second, up to 6.0 m/s | 3.85 | 3.79 (3.9 m/s, diagonally back) | Room for backpedalling, which takes shorter, quicker steps. A slowed hero must not patter |
+| Steps a second, up to 6.0 m/s | 3.85 | 3.61 (3.5 m/s, diagonally back) | Room for backpedalling, which takes shorter, quicker steps. A slowed hero must not patter |
 | Steps a second, faster than 6.0 m/s | 4.25 | 4.05 | Below a real sprinter's 4.36 |
 | Metres a step | 2.3 | 2.22 | The longest real strides measured at 9 m/s: average plus two standard deviations |
 
 The last three count what the player sees. They also catch a loop that was sped up or stretched in its file, which the first two cannot.
 
-**While the hero turns, starts or stops** the legs may hurry to get a foot down to push from. The rate may be over 1.35 for at most 0.2 s at a time (12 ticks at 60 Hz, 24 at 120 Hz), and in that time the legs may get at most 0.2 of a step ahead of where 1.35 would have them. One step of the run lasts 0.33 s, so this reads as one quick catch-step. Measured over 40 random plays of four seconds, at 3, 6 and 9 m/s and both tick rates: at most 0.15 s and 0.12 of a step. In single moments the rate itself peaks at 2.2, and at 3.3 when he runs at 9 m/s; that is allowed, because the legs hardly get anywhere in it. How hard a knee may snap is limited by `test_feet_hold_under_random_keys_and_aim`, at 6 m/s only; 3 and 9 m/s are still to be checked (#380).
+**While the hero turns, starts or stops** the legs may hurry to get a foot down to push from. The rate may be over 1.35 for at most 0.2 s at a time (12 ticks at 60 Hz, 24 at 120 Hz), and in that time the legs may get at most 0.2 of a step ahead of where 1.35 would have them. One step of the run lasts 0.33 s, so this reads as one quick catch-step. Measured over 40 random plays of four seconds, at 3, 6 and 9 m/s and both tick rates: at most 0.15 s and 0.12 of a step. In single moments the rate itself peaks at 2.2, and at 3.3 when he runs at 9 m/s; that is allowed, because the legs hardly get anywhere in it. How hard a knee may snap is limited to 75 rad/s in one tick, for both heroes, from 3 to 9 m/s (`test_feet_hold_under_random_keys_and_aim` and `test_hero_speeds.gd`).
 
 **The shieldmaiden** has her own loops in PR #369. Measured from that branch she keeps every limit, with the same highest values to within 0.05. The test checks her as soon as her files are in the project.
 
@@ -105,7 +105,7 @@ The last three count what the player sees. They also catch a loop that was sped 
 
 If a new speed, loop or hero breaks a limit, the loop is replaced or a nearer one is added. The limits don't move without Design.
 
-**Known and allowed.** Around 75 degrees off the aim he changes over to backpedalling, so his rate wavers and none of the steady limits is judged there. It is still a fault if a planted foot slides or he patters. And from about 3.8 to 5.1 m/s the steps get slower while the hero speeds up: from 3.07 to 2.81 a second straight ahead, and from 3.79 to about 3.2 diagonally back. A real runner's never do. It lasts about 0.1 s in a normal start, and stays on screen only with a slow of 15 to 40%, such as Chill's 20 and 30%.
+**Known and allowed.** Around 75 degrees off the aim he changes over to backpedalling, so his rate wavers and none of the steady limits is judged there. It is still a fault if a planted foot slides or he patters. Backward and diagonally back the steps also fall by up to 10% from 3.5 to 6.0 m/s, because the slow backward run itself steps quicker (3.33 a second) than the fast one (3.00). Straight ahead and 45 degrees aside they never fall as he speeds up (#393; `test_steps_never_slow_down_as_he_speeds_up`).
 
 ## Out of scope
 

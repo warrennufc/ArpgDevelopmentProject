@@ -225,6 +225,7 @@ ZONE = {
             "p19_physic_close": 0.8,
         },
         "own_seeds": True,
+        "kennels": ["lamp_row", "kiln_lane", "retort_row", "mercury_lane", "bindery_lane", "quadrant_lane"],
         "town": [1, 1, 214, 294],
         "walls": [
             {"name": "dusk_wall_w", "points": [[4, 17], [33, 17]], "height": 7.0, "thickness": 2.0},

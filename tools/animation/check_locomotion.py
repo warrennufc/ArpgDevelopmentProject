@@ -128,6 +128,22 @@ class Clip:
                 worst = max(worst, pf.length(pf.sub(hip, ankle)) / leg)
         return worst
 
+    def knee_ahead(self):
+        """How far the knees stay in front of the line from hip to ankle at the least, in metres.
+
+        In front is where the thigh faces. Below 0 a knee has bent backwards.
+        """
+        least = math.inf
+        for side in ("Left", "Right"):
+            rest = pf.qinv(self.world(side + "UpperLeg", None)[0])
+            for f in range(self.frames):
+                (thigh, hip), (_, knee), (_, ankle) = (
+                    self.world(side + b, f) for b in ("UpperLeg", "LowerLeg", "Foot"))
+                line, to_knee = pf.unit(pf.sub(ankle, hip)), pf.sub(knee, hip)
+                off = pf.sub(to_knee, tuple(x * pf.dot(to_knee, line) for x in line))
+                least = min(least, pf.dot(off, pf.qrotate(pf.qmul(thigh, rest), (0.0, -1.0, 0.0))))
+        return least
+
     def ankle_fold(self):
         """The furthest a foot folds up toward its shin, in degrees from the angle it has in the rest pose."""
         def angle(side, frame):
@@ -199,6 +215,17 @@ def measure(path):
         row["ok"] = not row["problems"]
         out[name] = row
     return out
+
+
+def leg_problems(clip, max_ankle=MAX_ANKLE):
+    """What is wrong with the legs of a clip that is no gait (a stagger, a death), in words."""
+    fold, reach, ahead = clip.ankle_fold(), clip.straightest_knee(), clip.knee_ahead()
+    checks = {
+        f"ankle folds {fold:.1f} degrees, limit {max_ankle:.0f}": fold <= max_ankle,
+        f"knee locks at {reach:.4f} of the leg, limit {MAX_KNEE}": reach <= MAX_KNEE + 5e-4,  # keys are rounded
+        f"knee bends {-ahead * 100:.1f} cm backwards": ahead > 0.0,
+    }
+    return [text for text, fine in checks.items() if not fine]
 
 
 def collarbone(clip):

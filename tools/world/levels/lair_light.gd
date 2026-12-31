@@ -19,6 +19,10 @@ func tune_environment(
 	env.adjustment_saturation = 1.04
 	sun.light_color = Color(0.86, 0.88, 0.9)
 	sun.light_energy = 1.0
+	# No cliff shades the way here, and a sun this strong grains a wide soft shadow.
+	sun.light_angular_distance = 0.4
+	sun.shadow_blur = 2.0
+	sun.shadow_opacity = 0.7
 
 
 func build_fires(builder: Object, holder: Node) -> void:

@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## Standing still and holding attack must be punished: a normal mob's wind-up
 ## holds its ground (PROPOSED for spec 0002, PR 42). Real player, real ticks.
 
+const FREE_CLOCK := true
 const CHASER := "res://scenes/world/mobs/melee_chaser.tscn"
 const FIGHT_SECONDS := 30.0
 ## Share of the hits an idle hero takes that a swinging one must still take.

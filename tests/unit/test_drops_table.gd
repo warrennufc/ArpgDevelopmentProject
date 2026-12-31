@@ -50,6 +50,7 @@ func test_the_numbers_the_specs_state() -> void:
 	assert_almost_eq(float(items["magic"]["chance"]), 0.15, 0.0001)
 	assert_eq(int(items["boss"]["min"]), 3)
 	assert_eq(int(items["boss"]["sure_rares"]), 2)
+	assert_eq(items["boss"].get("sure_rares_for_class"), true)
 	var weights: Dictionary = table["rarity"]["weights"]
 	assert_eq(weights.size(), RARITIES.size())
 	for rarity: String in RARITIES:

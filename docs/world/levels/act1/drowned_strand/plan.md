@@ -88,7 +88,7 @@ A dresser may also supply `water_shader()`.
 - **Machair** floor is kept short and quiet so fights read. It has daisies, silverweed and ragwort, but the plants are small and simple. Dark stand-in mobs merge with shadow until the real models arrive.
 - **Whale bones** on the strand bight are PROPOSED: Story has not confirmed them. They sit off the way and nothing depends on them.
 - **Surf bursts** on the reef keep the waves' beat but are not tied to the drawn crest, so some go up slightly early or late.
-- **Basalt** columns share one mesh, so long runs still repeat (the stone is now the paler, lichened basalt used by all three Act 1 zones), and the sheer channel sides at the weir are rockier than the living-sea pack's sand banks.
+- **Basalt**: the sheer channel sides at the weir are rockier than the living-sea pack's sand banks.
 - **Ballywrack** shows only as a bawn wall, a gate and one cabin roof past the exit. The town is the next zone.
 - **No tide** yet (issue #47): the channels are fixed.
 - **Performance** is not measured on the minimum spec; this cloud has no GPU. The budget choices: terrain and every plant, wrack and stone scatter are chunked by 40 m so the camera culls them. Plants are low-poly blade tufts with shadows off. There are 2 shadowed lamps in the zone, and 1,400 rain streaks per chunk.

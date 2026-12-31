@@ -80,9 +80,11 @@ The ring walls, the mural towers and the round gate towers are laid by one tool,
 
 Openings used to be flat squares laid on the wall, so a burning house looked like orange paper stuck to stone (Game Director on PR #360). Now they are cut:
 
-- `city_facade.gd` lays a wall and cuts its openings through it, with jambs, sill and soffit as deep as the wall (0.55 m). Where the wall is broken off over a window, the window stands open to the sky.
-- `city_rooms.gd` fills them: a burning room behind charred bars and a fallen lintel, a barred door and boarded shop front where people locked up and fled, a dark room elsewhere.
+- `city_facade.gd` lays a wall and cuts its openings through it, with jambs, sill and soffit as deep as the wall (0.55 m). Where the wall is broken off over a window, the window stands open to the sky; nothing of the lost wall hangs over the gap, and the broken edge shows bare stone, not plaster.
+- `city_rooms.gd` fills them: a burning room behind a charred grille and a fallen lintel, a barred door and boarded shop front where people locked up and fled, a dark room elsewhere.
 - **The fire lights its own wall.** The front of a burning house is a surface of its own (`city_stone_lit.gdshader`). Its UV holds how strongly the fire lights each spot and how thick the soot over it lies, so the stones themselves glow at the jambs, fade within a metre and breathe with the flames.
+- **No window makes a cross.** A post in the middle with bars over it read as a church cross, however many bars it had (Game Director on PR #389). A burning window now keeps one whole upright well off its middle, a burned stump, and sometimes a bar that has dropped on it; a small one has no bar and a very low one nothing. A cold window has a plain mullion. `test_city_facade.gd` rolls forty windows and looks for a cross.
+- **No two side windows are alike**: a squat one for the store below, a tall one for the room over it, not in line, and three in ten of the lower ones walled up (`_side_openings` in `city_houses.gd`). The windows of a jettied floor stand between its timbers, each on a sill, not behind them.
 - The alchemists' hall and the tholsel use the same two tools. Furnace mouths, tower doors and the cathedral keep flat openings.
 - The layout sets `city.own_seeds`, so an edit rebuilds only what is near it. That dealt the houses once more; `city.alight` names five houses that must burn, so the streets keep their firelight.
 - **A brazier at the causeway gate** (`gate_brazier`) burns up-screen of the way in, where the hero stood grey on grey (Game Director on PR #347). In the lane from the square to the Butter Slip a new house stood in his light, so the setts there are paler and a street fire burns in the ruin on its west side.
@@ -107,12 +109,21 @@ Every lamp names its source (`why`), flickers through one baked animation, and f
 | Shader (`assets/shaders/world/`) | What it draws |
 | --- | --- |
 | `city_stone` | Rubble walls brought to uneven courses, lime render fallen off in patches, lapped slates with gaps, the bare face of a single fallen block |
-| `city_ground` | Worn setts, dark standing water in the hollows, scorched earth, the glowing cracks round the star, highlights with the true eye of the fixed camera |
+| `city_ground` | Hand-laid cobbles of uneven size, the gutter and the cart ruts (see below), dark standing water in the hollows, scorched earth, the glowing cracks round the star, highlights with the true eye of the fixed camera |
 | `city_mirror` | A second, additive pass over the ground and open water: what the water reflects |
 | `city_flame_mirror` | The image of one flame in the wet street in front of it |
 | `city_water` | The fosse: silty edge, ash scum, wind ripple or a current (`flow`) |
 | `city_flame`, `city_fire`, `fire_glow` | Open flames, fire seen inside a house and coals, the halo in the smoke (`fire_glow` is shared with Act 1) |
 | `star_glass` | Dark crystal with thin cold veins |
+
+## Streets laid by hand (all four Act 4 zones)
+
+The setts used to be one rounded stone repeated in rows, which read as fish scales. References: the cobbles of Elm Hill in Norwich, the Shambles in York for a street that drains to its middle, and the wheel ruts worn into the paving of Pompeii.
+
+- **No two stones alike.** `city_ground.gdshader` draws rounded cobbles of uneven size and outline, mostly limestone, with some brown sandstone and blue calp among them. Where feet pass, grit fills the joints, and the kinds differ in colour but not in how light they are, so the hero's outline stays clear.
+- **The kennel.** An open gutter of long slabs runs down the middle of the streets named in `city.kennels`, with a thread of dirty water in it and two cart ruts beside it. A few slabs are missing, and it breaks up at both ends. `city_streets.gd` works out where the street runs and `build_zone.gd` bakes it into the ground (`terrain_custom`). It is only drawn: the floor stays flat, and nothing blocks a walker or a mob. PROPOSED, for Design and Story.
+- **Fallen stone lies in heaps** at the foot of broken walls, small stones round a few big ones, each darker at its foot, instead of blocks strewn evenly over the street.
+- `test_city_streets.gd` holds the gutter to the middle of its street and checks that it is in the built ground.
 
 ## Wet streets (all four Act 4 zones)
 
@@ -145,4 +156,4 @@ Crystals (`city_kit.gd` `crystal`, `star_glass.gdshader`) have six uneven faces 
 
 ## Performance
 
-City geometry is merged into one mesh per 20 m chunk (stone, fire, ember and glass materials), so a screen is a few draw calls and off-screen chunks are culled. Foliage is MultiMesh per chunk. Heaviest view measured: 1.23 M triangles (`tanners_lane`; it was 1.08 M before the houses got real openings); most draw calls 472, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate is not yet measured on the minimum spec (issue #134); the omni lights, transparent flame quads and the mirror pass are the first things to check there.
+City geometry is merged into one mesh per 20 m chunk (stone, fire, ember and glass materials), and small things (fallen stone, litter, corner stones, window dressings) into a second one on render layer 2, which the lamps leave out of their shadows: a lamp draws all it lights again on every frame somebody moves near it (#362). The sun uses one shadow split over the 62 m the camera sees. All four Act 4 zones do both. So a screen is a few draw calls and off-screen chunks are culled. Foliage is MultiMesh per chunk. Heaviest view measured: 0.94 M triangles (`tanners_lane`; it was 1.23 M) and 1.77 M in a fight with 40 mobs (2.17 M); most draw calls 439 and 469, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; held to 1.4 M and 1,100 at rest and 2.5 M and 1,500 in a fight by `test_act4_wet_streets.gd`). Frame rate is not yet measured on the minimum spec (issue #134); the omni lights, transparent flame quads and the mirror pass are the first things to check there.

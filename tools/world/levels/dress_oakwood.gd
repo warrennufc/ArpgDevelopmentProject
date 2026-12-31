@@ -13,6 +13,8 @@ extends RefCounted
 
 const KIT := preload("res://tools/world/levels/wood_kit.gd")
 const LANDMARKS := preload("res://tools/world/levels/oakwood_landmarks.gd")
+## How many circles of darker ground the floor's shader holds.
+const DIM_SPOTS := 40
 const FLOOR_SHADER := "res://assets/shaders/world/wood_floor.gdshader"
 const TEX := "res://assets/textures/world/oakwood/"
 ## Tangent of the camera's pitch: a line of sight drops this much per metre.
@@ -27,6 +29,7 @@ const MIDDLE_CHUNK := 24.0
 const LIGHT_CHUNK := 40.0
 const FOLIAGE_LAYER := 2
 const ROAD := preload("res://tools/world/levels/oakwood_road.gd")
+const BOG := preload("res://tools/world/levels/oakwood_bog.gd")
 
 var b: Object
 var kit: RefCounted
@@ -36,6 +39,7 @@ var drift := FastNoiseLite.new()
 var road_on: Array[Vector2] = []
 var marks: RefCounted
 var road: RefCounted
+var bog: RefCounted
 ## Whether the dusk mist stands between this zone's trees (wood_haze.gdshaderinc).
 var misty := false
 
@@ -53,6 +57,19 @@ func water_shader() -> Shader:
 func tune_terrain_material(m: ShaderMaterial) -> void:
 	for k in ["litter", "moss", "mud"]:
 		m.set_shader_parameter(k + "_tex", load("%sfloor_%s.webp" % [TEX, k]))
+
+
+func _dim_the_way() -> void:
+	## "dim_ground": where open ground came out as pale as the hero who stands on it.
+	var m := load(b.out_dir + "/terrain_material.res") as ShaderMaterial
+	var dim := PackedVector4Array()
+	for c: Array in b.z.get("dim_ground", []):
+		dim.append(Vector4(c[0], -c[1], c[2], c[3]))
+	assert(dim.size() <= DIM_SPOTS, "wood_floor.gdshader has no room for more dim_ground")
+	m.set_shader_parameter("dim_count", dim.size())
+	dim.resize(DIM_SPOTS)
+	m.set_shader_parameter("dim_ground", dim)
+	b.save_res(m, "terrain_material")
 
 
 func terrain_color(builder: Object, x: int, y: int) -> Color:
@@ -153,12 +170,13 @@ func tune_environment(
 
 func _light_crossings() -> void:
 	## The oakwood's floor is darker than the bare banks the shared rushlights were set
-	## for: each crossing keeps a pool of warm light on its bank (QA on PR 170).
+	## for: each crossing keeps a pool of warm light on its bank (QA on PR 170). Its middle
+	## is held down, because the way runs an arm's length past it.
 	for n in (b.zroot as Node).find_children("LampLight_*", "OmniLight3D", true, false):
 		var lamp := n as OmniLight3D
-		lamp.light_energy = 3.4
+		lamp.light_energy = 2.4
 		lamp.omni_range = 8.0
-		lamp.omni_attenuation = 1.2
+		lamp.omni_attenuation = 0.9
 
 
 func _light_kern_fire(holder: Node) -> void:
@@ -192,10 +210,14 @@ func build(builder: Object) -> void:
 	for k in range(5):
 		road_on.append(Vector2(ex[0] + k * 6.0, ex[1] + k * 0.8))
 	var holder: Node = b.add(b.zroot, Node3D.new(), "Foliage")
+	_dim_the_way()
 	_plant_trees(holder)
 	_plant_banks(holder)
 	_plant_floor(holder)
-	_plant_bog(holder)
+	bog = BOG.new(b, self)
+	_plant_rushes(holder)
+	bog.build(holder)
+	_float_leaves(holder)
 	_cut_banks(holder)
 	_pave_road(holder)
 	_plant_thorn(holder)
@@ -695,7 +717,8 @@ func _plant_floor(holder: Node) -> void:
 	print("floor cover %d" % (tufts.size() + ferns.size() + stones.size()))
 
 
-func _plant_bog(holder: Node) -> void:
+func _plant_rushes(holder: Node) -> void:
+	## Rushes round the wallows and the well; the black pools have their own planting.
 	var rush: Mesh = kit.grass(
 		"rushes",
 		71,
@@ -708,88 +731,19 @@ func _plant_bog(holder: Node) -> void:
 			"wide": 0.8
 		}
 	)
-	var moor: Mesh = kit.grass(
-		"moorgrass",
-		72,
-		{
-			"cells": KIT.GRASS,
-			"tints": [Color(0.38, 0.31, 0.21), Color(0.3, 0.21, 0.15), Color(0.28, 0.265, 0.16)],
-			"count": 5,
-			"size": 0.62,
-			"spread": 0.2,
-			"wide": 1.3
-		}
-	)
-	var cotton: Mesh = kit.grass(
-		"bogcotton",
-		73,
-		{
-			"cells": [KIT.COTTON],
-			"tints": [Color(0.55, 0.52, 0.42)],
-			"count": 3,
-			"size": 0.6,
-			"spread": 0.18
-		}
-	)
-	var snags := [
-		kit.snag("snag_a", 81, 6.5), kit.snag("snag_b", 82, 8.5), kit.snag("snag_c", 83, 5.0)
-	]
-	var stump: Mesh = kit.fallen_log("bog_oak", 84, 3.4, 0.24)
-	var rush_x := []
-	var moor_x := []
-	var cotton_x := []
+	var list := []
 	rng.seed = int(b.z["seed"]) + 400
 	var spots := _spread(
 		0.6,
 		func(x: float, y: float) -> float:
-			if b.field_at(b.sd_plank, x, y) < 0.6 or _floor_sd(x, y) > 14.0:
-				return 0.0
 			var pv: float = b.field_at(b.sd_pool, x, y)
-			if pv > -0.7 and pv < 1.3:
-				return 0.12 + 0.6 * smoothstep(-0.25, 0.3, drift.get_noise_2d(x * 2.0, y * 2.0))
-			if pv >= 1.3 and b.field_at(b.bog, x, y) > 0.2 and b.field_at(b.road, x, y) < 0.3:
-				return 0.38 * smoothstep(-0.2, 0.25, drift.get_noise_2d(x * 1.8 + 70.0, y * 1.8))
-			return 0.0
+			if pv < -0.7 or pv > 1.3 or _floor_sd(x, y) > 14.0 or bog._in_bog(x, y):
+				return 0.0
+			return 0.12 + 0.6 * smoothstep(-0.25, 0.3, drift.get_noise_2d(x * 2.0, y * 2.0))
 	)
 	for p in spots:
-		if b.field_at(b.sd_pool, p.x, p.y) < 1.3:
-			_put(rush_x, p.x, p.y, rng.randf_range(0.6, 1.25), 0.05)
-		elif rng.randf() < 0.13:
-			_put(cotton_x, p.x, p.y, rng.randf_range(0.8, 1.2), 0.02)
-		else:
-			_put(moor_x, p.x, p.y, rng.randf_range(0.7, 1.3), 0.02)
-	_scatter(holder, "Rushes", rush, rush_x, false)
-	_scatter(holder, "MoorGrass", moor, moor_x, false)
-	_scatter(holder, "BogCotton", cotton, cotton_x, false)
-	# Drowned trees stand in the water and on the rim, never on the ground a
-	# fight needs; bog oak lies half sunk.
-	var snag_x := [[], [], []]
-	var sunk := []
-	var bog: Dictionary = b._clearing("black_pools")
-	var stood: Array[Vector2] = []
-	for k in range(260):
-		var a := rng.randf() * TAU
-		var r := sqrt(rng.randf())
-		var p := Vector2(
-			bog["center"][0] + cos(a) * r * (bog["radii"][0] + 7.0),
-			bog["center"][1] + sin(a) * r * (bog["radii"][1] + 7.0)
-		)
-		var pv: float = b.field_at(b.sd_pool, p.x, p.y)
-		var walk: bool = _floor_sd(p.x, p.y) < 0.5 and pv > 0.3
-		if walk or b.field_at(b.sd_plank, p.x, p.y) < 1.4 or b._near_marker(p.x, p.y, 3.0):
-			continue
-		if stood.any(func(q: Vector2) -> bool: return q.distance_to(p) < 4.0):
-			continue
-		stood.append(p)
-		if pv < -1.0 and rng.randf() < 0.4:
-			_put(sunk, p.x, p.y, rng.randf_range(0.7, 1.2), -0.75)
-		else:
-			_put(snag_x[rng.randi_range(0, 2)], p.x, p.y, rng.randf_range(0.8, 1.15), 0.2)
-	for k in range(3):
-		_scatter(holder, "Snag%d" % k, snags[k], snag_x[k])
-	print("snags %d, bog oak %d" % [stood.size() - sunk.size(), sunk.size()])
-	_scatter(holder, "BogOak", stump, sunk)
-	_float_leaves(holder)
+		_put(list, p.x, p.y, rng.randf_range(0.6, 1.25), 0.05)
+	_scatter(holder, "Rushes", rush, list, false)
 
 
 func _float_leaves(holder: Node) -> void:
@@ -847,12 +801,12 @@ func build_atmosphere(builder: Object, holder: Node) -> void:
 	_seat_waypoint_ember()
 	_light_kern_fire(holder)
 	_grow_fungus(b.zroot.get_node("Lights"))
-	var bog: Dictionary = b._clearing("black_pools")
+	var pools: Dictionary = b._clearing("black_pools")
 	b._particles(
 		holder,
 		"BogSpores",
-		b.w3(bog["center"][0], bog["center"][1], 1.5),
-		Vector3(bog["radii"][0], 1.5, bog["radii"][1]),
+		b.w3(pools["center"][0], pools["center"][1], 1.5),
+		Vector3(pools["radii"][0], 1.5, pools["radii"][1]),
 		260,
 		Color(0.45, 0.85, 0.85),
 		1.6,
@@ -860,9 +814,7 @@ func build_atmosphere(builder: Object, holder: Node) -> void:
 		Vector3(0.15, 0.05, 0.1),
 		0.05
 	)
-	# The pools stay black: their mist is a skin, not a lid.
-	(load(b.out_dir + "/mist_material.res") as FogMaterial).density = 0.07
-	b.save_res(load(b.out_dir + "/mist_material.res"), "mist_material")
+	bog.mist(holder)
 	_ground_mist(holder)
 	_falling_leaves(holder)
 	for lm in b.z["landmarks"]:

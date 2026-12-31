@@ -21,7 +21,7 @@ func build(builder: Object, holder: Node) -> void:
 	m.set_shader_parameter("cap_value", 0.8)
 	b.save_res(m, "basalt_column_material")
 	var solid := _merged(m)
-	var field: Object = FIELD.new(SHELF_PITCH)
+	var field: Object = FIELD.new(SHELF_PITCH, UNEVEN)
 	var gaps := []
 	for column: Array in _columns(field):
 		var p: Vector2 = column[0]

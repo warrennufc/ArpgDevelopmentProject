@@ -652,73 +652,7 @@ func _charcoal_platform() -> Array:
 
 
 func _carcass() -> Array:
-	## A stag the bog took and gave back: spine, ribs, hide, the antlers up.
-	var bone: SurfaceTool = kit.begin()
-	var hide: SurfaceTool = kit.begin()
-	var brown := Color(0.12, 0.085, 0.07)
-	kit.lathe(
-		hide,
-		Transform3D(
-			Basis(Vector3(0, 0, 1), PI * 0.5).scaled(Vector3(1, 1, 1)), Vector3(0.95, 0.12, 0)
-		),
-		[
-			[0.0, 0.05, brown],
-			[0.3, 0.3, brown],
-			[0.9, 0.34, brown * 1.2],
-			[1.5, 0.26, brown],
-			[1.85, 0.1, brown]
-		],
-		{"sides": 14, "folds": 5, "fold": 0.12}
-	)
-	var spine := []
-	var sr := []
-	for i in range(8):
-		spine.append(Vector3(-1.0 + i * 0.27, 0.5 + sin(i * 0.5) * 0.12, 0))
-		sr.append(0.045)
-	kit.tube(bone, spine, sr, {"sides": 5})
-	for k in range(8):
-		var x := -0.65 + k * 0.17
-		for side in [-1.0, 1.0]:
-			var h := 0.3 * (1.0 - absf(k - 3.5) * 0.06)
-			kit.tube(
-				bone,
-				[
-					Vector3(x, 0.56, 0),
-					Vector3(x + 0.03, 0.6, side * h),
-					Vector3(x + 0.06, 0.25, side * h * 1.3),
-					Vector3(x + 0.1, 0.05, side * h * 0.9)
-				],
-				[0.022, 0.022, 0.019, 0.01],
-				{"sides": 4}
-			)
-	_stack(bone, Vector3(-1.45, 0.24, 0.1), Vector3(0.28, 0.12, 0.13), 0.0, 1.2)
-	for side in [-1.0, 1.0]:
-		var pts := [
-			Vector3(-1.3, 0.32, 0.1 + side * 0.06),
-			Vector3(-1.2, 0.62, 0.1 + side * 0.32),
-			Vector3(-1.35, 0.95, 0.1 + side * 0.45),
-			Vector3(-1.6, 1.2, 0.1 + side * 0.36)
-		]
-		kit.tube(bone, pts, [0.035, 0.03, 0.024, 0.008], {"sides": 5})
-		for k in range(1, 4):
-			var p: Vector3 = pts[k]
-			kit.tube(bone, [p, p + Vector3(-0.24, 0.16, side * 0.05)], [0.02, 0.004], {"sides": 4})
-	return [
-		[
-			[
-				bone,
-				kit.solid_mat(
-					"old_bone",
-					{
-						"dark_color": Color(0.27, 0.24, 0.2),
-						"light_color": Color(0.56, 0.52, 0.45),
-						"grain": Vector2(12.0, 3.0)
-					}
-				)
-			],
-			[hide, kit.cloth_mat()]
-		]
-	]
+	return b.dresser.bog.stag()
 
 
 func _cache() -> Array:

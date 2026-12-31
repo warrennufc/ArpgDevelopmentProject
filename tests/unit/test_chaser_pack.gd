@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## Rules 5 to 8 and 10 of spec 0007 (#12): chasers surround the hero, strike one
 ## after another, wake each other and give up. Real player, real ticks.
 
+const FREE_CLOCK := true
 const CHASER := "res://scenes/world/mobs/melee_chaser.tscn"
 const CRAB := "res://scenes/world/mobs/shellback_crab_mob.tscn"
 const DATA := preload("res://data/enemies/chaser.tres")

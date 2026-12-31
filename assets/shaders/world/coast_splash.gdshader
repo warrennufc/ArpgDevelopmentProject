@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, skip_vertex_transform;
 // Emberfall rain splash (World & Levels, Act 1 coast): where a drop lands, a
-// tiny crown jumps and a flat ring opens. COLOR.a runs from 1 to 0 over the
+// tiny crown jumps (the ring it leaves is the water's own: rain_on_water()). COLOR.a runs from 1 to 0 over the
 // particle's life. Drawn in the shader, no texture. Original work.
 
 uniform vec3 splash_color : source_color = vec3(0.66, 0.72, 0.77);
@@ -22,16 +22,16 @@ void vertex() {
 void fragment() {
 	vec2 q = (UV - vec2(0.5, 0.62)) * 2.0;
 	q.y = -q.y;
-	// Ring on the ground, squashed by the camera's pitch.
-	float r = length(vec2(q.x, q.y / 0.577));
-	float ring = smoothstep(0.13, 0.0, abs(r - 0.15 - v_age * 0.6)) * (1.0 - v_age);
-	// Four droplets thrown up in little arcs.
+	// Droplets thrown up in little arcs, two to four of them, no two crowns alike.
 	float drops = 0.0;
 	for (int i = 0; i < 4; i++) {
 		float k = float(i) - 1.5;
-		vec2 at = vec2(k * 0.62 * v_age, v_age * (0.9 - v_age) * (2.2 + v_seed * 1.4 * sign(k)));
-		drops = max(drops, smoothstep(0.1, 0.0, length((q - at) * vec2(1.0, 0.7))));
+		float own = fract(v_seed * 91.7 + float(i) * 0.6180);
+		float also = fract(v_seed * 37.3 + float(i) * 0.7548);
+		vec2 at = vec2((k * 0.5 + (own - 0.5) * 0.7) * v_age, v_age * (0.6 + 0.4 * also - v_age) * (1.4 + 2.6 * own));
+		float size = 0.05 + 0.05 * also;
+		drops = max(drops, smoothstep(size, 0.0, length((q - at) * vec2(1.0, 0.7))) * step(0.3, fract(own * 5.3)));
 	}
 	ALBEDO = splash_color;
-	ALPHA = clamp(ring * 0.6 + drops * (1.0 - v_age), 0.0, 1.0) * strength;
+	ALPHA = clamp(drops * (1.0 - v_age), 0.0, 1.0) * strength;
 }

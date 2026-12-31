@@ -5,7 +5,7 @@
     "normal": {"chance": 0.10, "min": 1, "max": 1},
     "magic": {"chance": 0.15, "min": 1, "max": 1},
     "rare": {"chance": 1.0, "min": 1, "max": 2},
-    "boss": {"chance": 1.0, "min": 3, "max": 3, "sure_rares": 2}
+    "boss": {"chance": 1.0, "min": 3, "max": 3, "sure_rares": 2, "sure_rares_for_class": true}
   },
   "item_level_bonus": {"normal": 0, "magic": 1, "rare": 2, "boss": 2},
   "rarity": {
