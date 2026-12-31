@@ -111,33 +111,74 @@ func _girths(n: int, r: float) -> Array:
 	return out
 
 
-func heap(st: SurfaceTool, at: Vector3, reach: float, tall: float, count: int) -> void:
+func heap(st: SurfaceTool, at: Vector3, how: Dictionary, ground: Callable) -> void:
 	## Lanterns thrown down one on another: those at the foot lie on their sides and
 	## are crushed, the last few thrown still stand nearly whole on top. `at` is the
-	## middle of the heap on the floor.
-	var turn := rng.randf() * TAU
+	## middle of the heap on the floor. `how`: count, wide (along x), deep (along z),
+	## tall, turn (radians; +z then looks at the wall), lean 0..1 (how far the top has
+	## moved to the +z side: 1 lies banked up against a wall), crushed (share trodden
+	## in), strays. `ground` says how high the floor is under a point.
+	var out_to := Vector2(float(how["wide"]), float(how["deep"]))
+	var tall: float = how["tall"]
+	var count := int(how["count"])
+	var lean_on: float = how.get("lean", 0.0)
+	var crushed: float = how.get("crushed", 0.35)
+	var yaw := Basis(Vector3.UP, float(how.get("turn", 0.0)))
+	var spin := rng.randf() * TAU
 	for k in range(count):
 		# From the outside in and up, evenly round, as a sunflower sets its seeds.
 		var t := float(k) / count
-		var out := reach * sqrt(1.0 - t)
-		var a := turn + k * 2.39996
-		var lie := tall * (1.0 - pow(out / reach, 1.3))
+		var r := sqrt(1.0 - t)
+		var a := spin + k * 2.39996
+		var on := Vector2(cos(a), sin(a)) * r * rng.randf_range(0.92, 1.08)
+		var mound := 1.0 - pow(r, 1.3)
+		var banked := clampf(0.5 + 0.55 * on.y, 0.0, 1.0) * (1.0 - 0.8 * on.x * on.x)
+		var lie := tall * lerpf(mound, banked, lean_on)
 		var tip := rng.randf_range(1.15, 1.75) if rng.randf() < 0.75 else rng.randf_range(0.1, 0.5)
-		if t > 0.85:
+		if t > 0.85 and lean_on < 0.7 and tall > 0.4:
 			tip = rng.randf_range(0.0, 0.6)
-		var lean := Basis(Vector3(-sin(a), 0, cos(a)).rotated(Vector3.UP, rng.randfn() * 0.8), tip)
 		var size := rng.randf_range(0.62, 0.9)
 		var squash := Vector3.ONE * size
-		if t < 0.7 and rng.randf() < 0.45:
-			squash.x *= rng.randf_range(0.45, 0.75)
+		if rng.randf() < crushed:
+			squash.x *= rng.randf_range(0.4, 0.75) if crushed < 0.7 else rng.randf_range(0.18, 0.5)
 		var rest := (GIRTH if tip > 0.8 else HALF) * size
-		var p := at + Vector3(cos(a) * out, lie + rest * 0.92, sin(a) * out)
-		var turned := lean * Basis(Vector3.UP, rng.randf() * TAU)
-		dead(st, Transform3D(turned * Basis.from_scale(squash), p))
-	# And a few that rolled clear.
-	for k in range(4):
-		var a := rng.randf() * TAU
-		var p := at + Vector3(cos(a), 0, sin(a)) * (reach + rng.randf_range(0.15, 0.6))
-		var flat := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, PI * 0.5)
+		var axis := Vector3(-sin(a), 0, cos(a)).rotated(Vector3.UP, rng.randfn() * 0.8)
+		var p := yaw * Vector3(on.x * out_to.x, 0, on.y * out_to.y)
+		_lay(st, at, p, lie + rest * 0.92, Basis(axis, tip), squash, ground)
+	# And a few that rolled clear, away from the wall if there is one.
+	for k in range(int(how.get("strays", 4))):
+		var a := rng.randf_range(PI, TAU) if lean_on > 0.5 else rng.randf() * TAU
+		var on := Vector2(cos(a), sin(a)) * (out_to + Vector2.ONE * rng.randf_range(0.15, 0.7))
 		var size := Vector3.ONE * rng.randf_range(0.62, 0.8)
-		dead(st, Transform3D(flat * Basis.from_scale(size), p + Vector3(0, GIRTH * size.x, 0)))
+		var flat := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, PI * 0.5)
+		_lay(st, at, yaw * Vector3(on.x, 0, on.y), GIRTH * size.x, flat, size, ground)
+
+
+func ranks(st: SurfaceTool, at: Vector3, how: Dictionary, ground: Callable) -> void:
+	## Lanterns somebody has set out in rows, to count them: most upright, some gone
+	## from their place, a few knocked over.
+	var yaw := Basis(Vector3.UP, float(how.get("turn", 0.0)))
+	var rows := int(how["rows"])
+	var each := int(how["each"])
+	for j in range(rows):
+		for k in range(each):
+			var luck := rng.randf()
+			if luck < 0.1:
+				continue
+			var on := Vector3((k - (each - 1) * 0.5) * 0.74, 0, (j - (rows - 1) * 0.5) * 0.58)
+			on += Vector3(rng.randfn(), 0, rng.randfn()) * 0.045
+			var size := Vector3.ONE * rng.randf_range(0.72, 0.95)
+			if luck < 0.2:
+				var flat := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, PI * 0.5)
+				_lay(st, at, yaw * on, GIRTH * size.x, flat, size, ground)
+			else:
+				_lay(st, at, yaw * on, (HALF + 0.03) * size.y, Basis(), size, ground)
+
+
+func _lay(
+	st: SurfaceTool, at: Vector3, p: Vector3, up: float, lie: Basis, size: Vector3, ground: Callable
+) -> void:
+	var turned := lie * Basis(Vector3.UP, rng.randf() * TAU)
+	var foot := at + p
+	foot.y = float(ground.call(foot)) + up
+	dead(st, Transform3D(turned * Basis.from_scale(size), foot))

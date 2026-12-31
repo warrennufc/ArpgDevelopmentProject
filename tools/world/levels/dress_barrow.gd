@@ -45,7 +45,6 @@ const LINEN := Color(0.4, 0.37, 0.31)
 ## The spur's stones: the Burren's pale limestone, rolled by ice.
 const FIELDSTONE := Color(0.43, 0.42, 0.395)
 const FIELDSTONE_DARK := Color(0.25, 0.25, 0.25)
-const HEAP_TALL := 0.8
 ## What throws no shadow anybody would miss: it lies flat, or a hand high.
 const FLAT: Array[String] = [
 	"GourLips", "GourWater", "Duckboards", "RoostHeaps", "RoostBones", "ShoreStones"
@@ -1188,7 +1187,7 @@ func _threshold(holder: Node, id: String, x: float, y: float) -> void:
 	_add_box(node, box, Vector3(0, 0.45, 0))
 
 
-func _add_box(node: Node, box: BoxShape3D, at: Vector3) -> void:
+func _add_box(node: Node, box: BoxShape3D, at: Vector3, turn := 0.0) -> void:
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
 	body.collision_mask = 0
@@ -1196,6 +1195,7 @@ func _add_box(node: Node, box: BoxShape3D, at: Vector3) -> void:
 	var cs := CollisionShape3D.new()
 	cs.shape = box
 	cs.position = at
+	cs.rotation.y = turn
 	b.add(body, cs, "Shape")
 
 
@@ -1484,28 +1484,66 @@ func _build_cage_racks(holder: Node) -> void:
 
 
 func _cage_heaps(holder: Node, id: String) -> void:
-	## Heaps of dead lanterns thrown against the walls of the store.
+	## The dead lanterns of the store, no two heaps alike (the layout's "cage_heaps"
+	## says what each one is): thrown in a heap, banked against the wall, trodden flat
+	## in the way, brought down with their rack, or set out in rows.
 	var iron := _tool()
+	var wood := _tool()
 	var lanterns := LANTERN.new(b)
 	lanterns.rng.seed = 3950
 	var origin := w3(81, 303, float(b.h_at(81, 303)))
-	for q in b.z["cage_heaps"]:
-		var at := w3(q[0], q[1], float(b.h_at(q[0], q[1]))) - origin
-		lanterns.heap(iron, at, float(q[3]), HEAP_TALL, int(q[2]))
+	var ground := func(p: Vector3) -> float:
+		return float(b.h_at(p.x + origin.x, -(p.z + origin.z))) - origin.y
+	for h in b.z["cage_heaps"]:
+		var how: Dictionary = h.duplicate()
+		how["turn"] = deg_to_rad(float(h["yaw"]))
+		var at := w3(h["at"][0], h["at"][1], 0.0) - Vector3(origin.x, 0, origin.z)
+		if h["kind"] == "ranks":
+			lanterns.ranks(iron, at, how, ground)
+			continue
+		lanterns.heap(iron, at, how, ground)
+		if h["kind"] == "rack":
+			_fallen_rack(wood, at + Vector3(0, float(ground.call(at)), 0), float(how["turn"]))
 	var rusty: Material = b.mat("barrow_rust", Color.WHITE, 0.9)
 	var node := _put(holder, id, iron, rusty, Transform3D(Basis(), origin))
 	_shadeless(node.get_node("Mesh"))
+	_part(node, wood, _wood(), "%s_rack" % id, "FallenRack")
 	var i := 0
-	for q in b.z["cage_heaps"]:
-		var foot := w3(q[0], q[1], float(b.h_at(q[0], q[1]))) - origin
+	for h in b.z["cage_heaps"]:
+		var foot := w3(h["at"][0], h["at"][1], float(b.h_at(h["at"][0], h["at"][1]))) - origin
+		var tall := float(h.get("tall", 0.3))
+		var turn := deg_to_rad(float(h["yaw"]))
+		var spread := Vector3(float(h["wide"]), 1.0, float(h["deep"]))
 		var box := BoxShape3D.new()
-		box.size = Vector3(float(q[3]) * 1.5, 1.2, float(q[3]) * 1.5)
-		_add_box(node, box, foot + Vector3(0, 0.6, 0))
-		var r := float(q[3])
-		var rows := [[r * 1.1, -0.1], [r * 0.95, 0.5], [r * 0.45, HEAP_TALL + 0.35]]
-		var shade := _lathe_shade(node, "cage_heap_%d" % i, rows, HEAP_TALL + 0.5)
-		shade.position = foot
+		box.size = Vector3(spread.x * 1.6, tall + 0.4, spread.z * 1.6)
+		_add_box(node, box, foot + Vector3(0, box.size.y * 0.5, 0), turn)
+		if h["kind"] == "rack":
+			# The trestle that still stands, up to its beam.
+			var trestle := BoxShape3D.new()
+			trestle.size = Vector3(0.6, 1.6, 1.0)
+			_add_box(node, trestle, foot + Basis(Vector3.UP, turn) * Vector3(-1.35, 0.8, 0), turn)
+		var rows := [[1.05, -0.1], [0.92, tall * 0.55], [0.45, tall + 0.35]]
+		if h["kind"] == "ranks":
+			rows = [[1.0, -0.1], [1.0, 0.4]]
+		var shade := _lathe_shade(node, "cage_heap_%d" % i, rows, rows[-1][1] + 0.1)
+		shade.transform = Transform3D(Basis(Vector3.UP, turn) * Basis.from_scale(spread), foot)
 		i += 1
+
+
+func _fallen_rack(st: SurfaceTool, at: Vector3, turn: float) -> void:
+	## One of the lantern racks gone over: a trestle still up on one leg pair, the beam
+	## down across the heap and the other legs flat under it.
+	var yaw := Basis(Vector3.UP, turn)
+	var sticks := [
+		[Vector3(-1.55, 0.0, -0.42), Vector3(-1.2, 1.55, 0.02), 0.06],
+		[Vector3(-1.5, 0.0, 0.46), Vector3(-1.17, 1.6, -0.05), 0.06],
+		[Vector3(-1.45, 1.52, 0.0), Vector3(1.8, 0.12, 0.3), 0.068],
+		[Vector3(0.2, 0.07, -0.9), Vector3(1.8, 0.1, -0.5), 0.06],
+		[Vector3(0.5, 0.34, 0.55), Vector3(1.7, 0.06, 0.9), 0.055],
+	]
+	for q in sticks:
+		var line := [at + yaw * (q[0] as Vector3), at + yaw * (q[1] as Vector3)]
+		b.call("_tube", st, line, [q[2], q[2] * 0.85], DARK_WOOD, OAK, 6)
 
 
 func _lower_gate(holder: Node, id: String, x: float, y: float) -> void:
