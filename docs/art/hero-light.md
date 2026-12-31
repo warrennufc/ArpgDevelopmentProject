@@ -49,6 +49,16 @@ Seven runs of 8 seconds along the way (29 December): how far he is from the grou
 | Hospice, 60 m | 4.2 (74%) | 7.3 (48%) |
 | Rathsolas, 250 m | 7.7 (33%) | 10.2 (10%) |
 
+In the Riveted Hauberk and Coif, runs of 4 seconds (31 December):
+
+| Run | Step | Within 5 |
+| --- | --- | --- |
+| Drowned Strand, 60 m | 27.1 | 0% |
+| Barrowdeep, 250 m | 30.1 | 0% |
+| Doirewood, 200 m | 14.2 | 0% |
+| Kilfarrow, 40 m | 12.2 | 13%, all in the first second, over a pale patch |
+| Rathsolas, 250 m | 17.4 | 0% |
+
 The Hospice stays hard: its ground is close to him lit and unlit for long stretches, so no choice of side gets him clear. That needs the zone's own light.
 
 - `PicturePatch` copies one small square of the last frame and gets it back a frame or two later, so the game never waits for the graphics card.

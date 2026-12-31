@@ -216,7 +216,8 @@ two minutes and 9 GB at full size, so build one hero at a time. `EMBER_TEX=1024`
   neck both layers lie thin, so that any head piece fits over them.
 - **Skirt.** Whole, no slits: with them each half followed its own leg, and he looked as if he wore shorts. Each side
   follows its own thigh. The middle in front hangs on `SkirtFront1` and the middle behind on `SkirtBack1`, and
-  `scripts/art/skirt_drape.gd` lays those two on the leading and on the trailing leg while the piece is worn. Shared
+  `scripts/art/skirt_drape.gd` lays those two on the leading and on the trailing leg while the piece is worn, because its mesh
+  carries the custom property `heavy_skirt`. Leave that off a jerkin or a robe. Shared
   between both thighs, the middle lagged halfway and the raised thigh came straight through the front whenever he
   backed off. `BLEND` says how gently the skirt goes over to the other leg. Behind, the skirt lies on him
   down to just above the coat's upper edge (`SEAT`): lower and that edge shows through the mail, higher and his seat does.
