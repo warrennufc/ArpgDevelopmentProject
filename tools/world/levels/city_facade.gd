@@ -19,6 +19,8 @@ const ARCH_STEPS := 4
 const ARCH_RISE := 0.45
 ## A head needs this much wall over it, or the opening stands broken open to the sky.
 const LINTEL := 0.12
+## No piece of wall narrower than this stands alone beside a broken opening, in metres.
+const SLIVER := 0.35
 ## How far the fire reaches over the stone round an opening, and where it has lost most
 ## of its strength, in metres.
 const GLOW_REACH := 0.95
@@ -66,11 +68,42 @@ func build(profile: Array, holes: Array) -> void:
 			cut[3] = INF
 			cut[4] = false
 		openings.append(cut)
+	openings = openings.filter(_has_its_wall)
+	profile = _without_slivers(profile)
 	for part: Array in profile:
 		_strip(part)
 	_ends(profile)
 	for cut: Array in openings:
 		_line(cut, profile)
+
+
+## The top edge without steps so close beside an opening broken to the sky that a sliver of
+## wall would stand up between the two like a loose slab: such a step moves to its edge.
+func _without_slivers(profile: Array) -> Array:
+	var out := profile.duplicate(true)
+	for cut: Array in openings:
+		if not is_inf(cut[3]):
+			continue
+		for i in range(out.size() - 1):
+			var x: float = out[i][1]
+			var to := x
+			if x < cut[0] and x > cut[0] - SLIVER:
+				to = cut[0]
+			elif x > cut[1] and x < cut[1] + SLIVER:
+				to = cut[1]
+			if to > out[i][0] + 0.01 and to < out[i + 1][1] - 0.01:
+				out[i][1] = to
+				out[i + 1][0] = to
+	return out
+
+
+## Whether there is wall round an opening: over one that stands broken to the sky there is
+## none, and the jambs of an upper window would hang in the air.
+func _has_its_wall(cut: Array) -> bool:
+	for under: Array in openings:
+		if is_inf(under[3]) and under[2] < cut[2] and under[0] < cut[1] and under[1] > cut[0]:
+			return false
+	return true
 
 
 ## The lowest the wall stands anywhere between x0 and x1.
@@ -206,6 +239,9 @@ func _ends(profile: Array) -> void:
 		if absf(left - right) < 0.01:
 			continue
 		var x: float = profile[0][0] if i == 0 else profile[i - 1][1]
+		if _is_open_to_sky(x):
+			continue
+		var broken := i > 0 and i < profile.size()
 		var out := xf.basis.x * (-1.0 if right > left else 1.0)
 		KIT.quad(
 			stone,
@@ -213,9 +249,17 @@ func _ends(profile: Array) -> void:
 			xf * Vector3(x, minf(left, right), -thick),
 			xf * Vector3(x, maxf(left, right), -thick),
 			xf * Vector3(x, maxf(left, right), 0),
-			col,
+			inside if broken else col,
 			out
 		)
+
+
+## Whether an opening at x is broken open to the sky: the wall's top has no steps there.
+func _is_open_to_sky(x: float) -> bool:
+	for cut: Array in openings:
+		if is_inf(cut[3]) and x > cut[0] - 0.001 and x < cut[1] + 0.001:
+			return true
+	return false
 
 
 ## The jambs, the sill, and the arch or the flat head of an opening.
@@ -232,10 +276,12 @@ func _line(cut: Array, profile: Array) -> void:
 	var ends := Vector2(spring, spring)
 	if broken:
 		ends = Vector2(
-			top_over(profile, x0 - 0.02, x0 + 0.02), top_over(profile, x1 - 0.02, x1 + 0.02)
+			top_over(profile, x0 - 0.02, x0 - 0.002), top_over(profile, x1 + 0.002, x1 + 0.02)
 		)
-	_deep(st, Vector2(x0, y0), Vector2(x0, ends.x), xf.basis.x)
-	_deep(st, Vector2(x1, y0), Vector2(x1, ends.y), -xf.basis.x)
+	# Where the wall broke off, its core shows and not its plaster.
+	var core := inside if broken else col
+	_deep(st, Vector2(x0, y0), Vector2(x0, ends.x), xf.basis.x, core)
+	_deep(st, Vector2(x1, y0), Vector2(x1, ends.y), -xf.basis.x, core)
 	_deep(st, Vector2(x0, y0), Vector2(x1, y0), xf.basis.y)
 	if broken:
 		return
@@ -262,14 +308,14 @@ func _line(cut: Array, profile: Array) -> void:
 
 
 ## A strip as deep as the wall behind the line from a to b on its face.
-func _deep(st: SurfaceTool, a: Vector2, b: Vector2, toward: Vector3) -> void:
+func _deep(st: SurfaceTool, a: Vector2, b: Vector2, toward: Vector3, tone := col) -> void:
 	KIT.quad(
 		st,
 		xf * Vector3(a.x, a.y, 0),
 		xf * Vector3(b.x, b.y, 0),
 		xf * Vector3(b.x, b.y, -thick),
 		xf * Vector3(a.x, a.y, -thick),
-		col,
+		tone,
 		toward
 	)
 

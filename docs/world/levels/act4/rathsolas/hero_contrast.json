@@ -1,6 +1,6 @@
 {
   "_doc": "Lightness of the hero against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "5e06dc0082650d98f5be557f9e2c5935a24c9a3224369f89ec46a5cdcbf8cd30",
+  "built_sha256": "6b55a62f4bb510cc278150faf1a7ab4efd95822c493694a7e7e292f702f521d1",
   "facings": [
     0,
     90,
@@ -11,16 +11,16 @@
   "packs": {
     "p01_road_hounds": {
       "by_facing": [
-        15.2,
-        13.9,
-        14.7,
-        17.4
+        15.3,
+        15.8,
+        16.7,
+        17.8
       ],
-      "colour": 15.0,
-      "ground": 43.8,
+      "colour": 16.0,
+      "ground": 45.1,
       "mobs": 29.9,
-      "shown": 0.79,
-      "step": 13.9
+      "shown": 0.72,
+      "step": 15.3
     },
     "p02_gallows_field": {
       "by_facing": [
@@ -38,15 +38,15 @@
     "p03_burned_camp": {
       "by_facing": [
         19.8,
-        19.2,
+        19.5,
         21.0,
         23.5
       ],
-      "colour": 26.6,
-      "ground": 54.6,
+      "colour": 26.9,
+      "ground": 54.9,
       "mobs": 35.4,
       "shown": 0.88,
-      "step": 19.2
+      "step": 19.5
     },
     "p04_causeway_foot": {
       "by_facing": [
@@ -55,7 +55,7 @@
         15.7,
         16.6
       ],
-      "colour": 15.4,
+      "colour": 15.3,
       "ground": 45.8,
       "mobs": 31.1,
       "shown": 0.72,
@@ -63,207 +63,207 @@
     },
     "p05_fosse_bank": {
       "by_facing": [
-        12.9,
+        12.6,
         13.6,
         13.9,
         15.8
       ],
-      "colour": 13.2,
-      "ground": 42.5,
+      "colour": 12.9,
+      "ground": 42.3,
       "mobs": 29.7,
-      "shown": 0.67,
-      "step": 12.9
+      "shown": 0.68,
+      "step": 12.6
     },
     "p06_breach_rats": {
       "by_facing": [
-        14.3,
+        14.0,
         13.8,
-        14.7,
-        16.5
+        15.0,
+        16.7
       ],
       "colour": 14.0,
       "ground": 44.7,
       "mobs": 30.9,
-      "shown": 0.72,
+      "shown": 0.73,
       "step": 13.8
     },
     "p07_gate_yard": {
       "by_facing": [
-        29.9,
-        29.9,
-        31.4,
-        35.4
+        30.2,
+        30.5,
+        32.1,
+        34.6
       ],
-      "colour": 40.0,
-      "ground": 71.5,
-      "mobs": 41.6,
-      "shown": 0.93,
-      "step": 29.9
+      "colour": 40.4,
+      "ground": 71.9,
+      "mobs": 41.7,
+      "shown": 0.92,
+      "step": 30.2
     },
     "p08_high_street_low": {
       "by_facing": [
-        23.0,
-        21.5,
-        25.2,
-        26.7
+        22.6,
+        21.3,
+        26.1,
+        25.4
       ],
-      "colour": 33.4,
-      "ground": 64.8,
-      "mobs": 43.2,
-      "shown": 0.89,
-      "step": 21.5
+      "colour": 33.8,
+      "ground": 64.7,
+      "mobs": 43.3,
+      "shown": 0.87,
+      "step": 21.3
     },
     "p09_tanners_lane": {
       "by_facing": [
-        20.7,
-        18.4,
-        20.4,
-        24.0
+        21.3,
+        19.3,
+        21.7,
+        23.0
       ],
-      "colour": 21.8,
-      "ground": 56.1,
+      "colour": 23.3,
+      "ground": 57.0,
       "mobs": 37.7,
-      "shown": 0.86,
-      "step": 18.4
+      "shown": 0.9,
+      "step": 19.3
     },
     "p10_high_street_up": {
       "by_facing": [
-        26.2,
-        22.8,
         26.7,
-        28.2
+        22.5,
+        27.2,
+        27.9
       ],
-      "colour": 37.0,
-      "ground": 64.5,
-      "mobs": 41.8,
-      "shown": 0.91,
-      "step": 22.8
+      "colour": 36.6,
+      "ground": 63.8,
+      "mobs": 41.3,
+      "shown": 0.9,
+      "step": 22.5
     },
     "p11_square_dullahan": {
       "by_facing": [
-        20.7,
-        19.3,
-        21.0,
-        23.3
+        20.3,
+        19.0,
+        20.3,
+        22.0
       ],
-      "colour": 22.3,
-      "ground": 56.5,
-      "mobs": 37.2,
+      "colour": 21.6,
+      "ground": 56.4,
+      "mobs": 37.5,
       "shown": 0.88,
-      "step": 19.3
+      "step": 19.0
     },
     "p12_tholsel_arcade": {
       "by_facing": [
-        13.8,
-        14.6,
-        15.4,
-        17.2
+        15.5,
+        14.9,
+        16.2,
+        18.9
       ],
-      "colour": 15.0,
-      "ground": 47.1,
-      "mobs": 33.2,
-      "shown": 0.68,
-      "step": 13.8
+      "colour": 16.4,
+      "ground": 49.0,
+      "mobs": 34.1,
+      "shown": 0.77,
+      "step": 14.9
     },
     "p13_butter_slip": {
       "by_facing": [
-        14.6,
-        11.7,
-        13.5,
-        16.3
+        14.5,
+        11.8,
+        15.1,
+        16.2
       ],
-      "colour": 17.7,
-      "ground": 47.8,
-      "mobs": 36.1,
-      "shown": 0.7,
-      "step": 11.7
+      "colour": 17.5,
+      "ground": 48.3,
+      "mobs": 36.5,
+      "shown": 0.72,
+      "step": 11.8
     },
     "p14_alchemists_yard": {
       "by_facing": [
-        16.3,
-        14.6,
         17.0,
-        17.3
+        14.8,
+        17.4,
+        18.4
       ],
-      "colour": 15.3,
-      "ground": 52.1,
-      "mobs": 37.5,
-      "shown": 0.8,
-      "step": 14.6
+      "colour": 15.6,
+      "ground": 52.6,
+      "mobs": 37.8,
+      "shown": 0.81,
+      "step": 14.8
     },
     "p15_abbey_street_upper": {
       "by_facing": [
-        16.8,
-        15.2,
-        20.0,
-        19.0
+        15.6,
+        15.8,
+        17.0,
+        18.0
       ],
-      "colour": 18.5,
-      "ground": 53.5,
-      "mobs": 38.3,
-      "shown": 0.74,
-      "step": 15.2
+      "colour": 18.9,
+      "ground": 51.1,
+      "mobs": 35.4,
+      "shown": 0.67,
+      "step": 15.6
     },
     "p16_bell_yard": {
       "by_facing": [
-        17.2,
-        17.0,
-        19.1,
+        19.8,
+        16.6,
+        19.6,
         20.2
       ],
-      "colour": 17.4,
-      "ground": 52.1,
-      "mobs": 35.0,
-      "shown": 0.86,
-      "step": 17.0
+      "colour": 16.9,
+      "ground": 51.9,
+      "mobs": 35.3,
+      "shown": 0.89,
+      "step": 16.6
     },
     "p17_abbey_street": {
       "by_facing": [
-        11.5,
-        11.4,
-        13.6,
-        15.2
+        12.4,
+        12.3,
+        11.9,
+        14.7
       ],
-      "colour": 12.0,
-      "ground": 44.2,
-      "mobs": 32.8,
-      "shown": 0.69,
-      "step": 11.4
+      "colour": 12.8,
+      "ground": 43.7,
+      "mobs": 31.8,
+      "shown": 0.66,
+      "step": 11.9
     },
     "p18_cathedral_close": {
       "by_facing": [
-        15.6,
-        15.7,
+        15.5,
+        15.8,
         16.0,
-        18.1
+        18.3
       ],
-      "colour": 15.8,
+      "colour": 15.7,
       "ground": 46.7,
-      "mobs": 31.1,
-      "shown": 0.83,
-      "step": 15.6
+      "mobs": 31.2,
+      "shown": 0.82,
+      "step": 15.5
     },
     "p19_glass_road": {
       "by_facing": [
-        18.9,
-        18.6,
-        19.3,
-        22.5
+        18.0,
+        17.6,
+        18.7,
+        22.3
       ],
-      "colour": 20.7,
-      "ground": 53.5,
+      "colour": 19.9,
+      "ground": 52.4,
       "mobs": 34.9,
       "shown": 0.82,
-      "step": 18.6
+      "step": 17.6
     },
     "p20_crater_shardbound": {
       "by_facing": [
         28.3,
-        29.9,
+        30.1,
         32.1,
-        30.3
+        30.2
       ],
-      "colour": 28.8,
+      "colour": 28.7,
       "ground": 63.4,
       "mobs": 35.1,
       "shown": 0.94,
@@ -272,134 +272,134 @@
     "p21_lantern_moths": {
       "by_facing": [
         14.7,
-        15.0,
+        14.6,
         19.9,
         19.6
       ],
-      "colour": 15.1,
-      "ground": 51.3,
-      "mobs": 36.6,
-      "shown": 0.83,
-      "step": 14.7
+      "colour": 15.0,
+      "ground": 52.7,
+      "mobs": 38.1,
+      "shown": 0.81,
+      "step": 14.6
     },
     "p22_abbey_street_mid": {
       "by_facing": [
-        11.5,
-        12.1,
         13.6,
-        15.9
+        12.1,
+        15.0,
+        15.7
       ],
-      "colour": 12.3,
-      "ground": 46.6,
-      "mobs": 35.1,
-      "shown": 0.62,
-      "step": 11.5
+      "colour": 12.9,
+      "ground": 48.7,
+      "mobs": 36.6,
+      "shown": 0.69,
+      "step": 12.1
     }
   },
   "way": {
     "way_000m": {
       "by_facing": [
-        14.4,
         15.3,
         15.7,
+        16.5,
         17.8
       ],
-      "colour": 14.7,
-      "ground": 44.3,
-      "mobs": 29.9,
-      "shown": 0.72,
-      "step": 14.4
+      "colour": 16.0,
+      "ground": 45.3,
+      "mobs": 30.0,
+      "shown": 0.74,
+      "step": 15.3
     },
     "way_010m": {
       "by_facing": [
-        15.6,
-        16.0,
-        18.2,
-        19.7
+        16.4,
+        17.9,
+        18.1,
+        19.3
       ],
-      "colour": 16.3,
-      "ground": 45.9,
+      "colour": 17.2,
+      "ground": 46.7,
       "mobs": 30.3,
-      "shown": 0.75,
-      "step": 15.6
+      "shown": 0.84,
+      "step": 16.4
     },
     "way_020m": {
       "by_facing": [
-        16.4,
-        15.6,
-        16.5,
-        18.7
+        16.2,
+        16.8,
+        17.3,
+        18.3
       ],
-      "colour": 16.2,
-      "ground": 48.1,
-      "mobs": 32.5,
-      "shown": 0.82,
-      "step": 15.6
+      "colour": 16.9,
+      "ground": 48.4,
+      "mobs": 32.1,
+      "shown": 0.8,
+      "step": 16.2
     },
     "way_030m": {
       "by_facing": [
         15.5,
-        13.5,
+        13.9,
         16.1,
-        17.8
+        18.1
       ],
-      "colour": 13.9,
-      "ground": 50.5,
-      "mobs": 37.0,
+      "colour": 14.3,
+      "ground": 50.3,
+      "mobs": 36.5,
       "shown": 0.77,
-      "step": 13.5
+      "step": 13.9
     },
     "way_040m": {
       "by_facing": [
-        12.3,
-        12.4,
         13.1,
-        15.2
+        12.5,
+        13.0,
+        15.1
       ],
-      "colour": 12.7,
-      "ground": 44.4,
-      "mobs": 32.1,
+      "colour": 12.8,
+      "ground": 44.7,
+      "mobs": 32.2,
       "shown": 0.74,
-      "step": 12.3
+      "step": 12.5
     },
     "way_050m": {
       "by_facing": [
-        13.3,
-        13.6,
-        13.7,
-        19.3
+        13.4,
+        13.5,
+        13.8,
+        19.2
       ],
-      "colour": 13.8,
-      "ground": 51.8,
-      "mobs": 38.4,
+      "colour": 13.7,
+      "ground": 51.7,
+      "mobs": 38.3,
       "shown": 0.72,
-      "step": 13.3
+      "step": 13.4
     },
     "way_060m": {
       "by_facing": [
-        16.8,
-        16.8,
-        16.6,
+        17.1,
+        17.0,
+        16.7,
         19.6
       ],
-      "colour": 16.9,
-      "ground": 48.4,
-      "mobs": 31.8,
+      "colour": 17.1,
+      "ground": 48.5,
+      "mobs": 31.7,
       "shown": 0.74,
-      "step": 16.6
+      "step": 16.7
     },
     "way_070m": {
       "by_facing": [
         14.2,
-        13.5,
-        13.8,
-        16.0
+        13.7,
+        13.9,
+        15.9
       ],
-      "colour": 13.8,
+      "colour": 13.9,
       "ground": 44.9,
-      "mobs": 31.4,
+      "mobs": 31.2,
       "shown": 0.71,
-      "step": 13.5
+      "step": 13.7
     },
     "way_080m": {
       "by_facing": [
@@ -416,471 +416,471 @@
     },
     "way_090m": {
       "by_facing": [
-        16.0,
-        15.9,
-        16.3,
-        19.0
+        16.2,
+        15.8,
+        16.2,
+        18.6
       ],
       "colour": 18.8,
-      "ground": 47.5,
+      "ground": 47.4,
       "mobs": 31.6,
-      "shown": 0.81,
-      "step": 15.9
+      "shown": 0.82,
+      "step": 15.8
     },
     "way_100m": {
       "by_facing": [
-        16.5,
-        16.0,
+        16.3,
+        14.6,
         15.8,
-        19.6
+        18.1
       ],
-      "colour": 17.3,
-      "ground": 47.3,
-      "mobs": 31.5,
+      "colour": 16.2,
+      "ground": 46.9,
+      "mobs": 32.4,
       "shown": 0.74,
-      "step": 15.8
+      "step": 14.6
     },
     "way_110m": {
       "by_facing": [
-        25.8,
-        24.0,
-        26.6,
-        28.1
+        24.8,
+        24.8,
+        26.2,
+        27.9
       ],
-      "colour": 32.2,
-      "ground": 57.1,
-      "mobs": 33.1,
-      "shown": 0.89,
-      "step": 24.0
+      "colour": 33.5,
+      "ground": 57.6,
+      "mobs": 32.8,
+      "shown": 0.88,
+      "step": 24.8
     },
     "way_120m": {
       "by_facing": [
+        11.4,
         12.1,
-        12.8,
-        15.1,
-        16.2
+        14.5,
+        16.0
       ],
-      "colour": 14.6,
-      "ground": 46.2,
+      "colour": 14.0,
+      "ground": 45.5,
       "mobs": 34.1,
-      "shown": 0.76,
-      "step": 12.1
+      "shown": 0.77,
+      "step": 11.4
     },
     "way_130m": {
       "by_facing": [
-        18.7,
-        16.6,
-        18.0,
-        19.6
+        17.8,
+        16.8,
+        18.4,
+        20.1
       ],
-      "colour": 27.2,
-      "ground": 53.5,
-      "mobs": 36.8,
-      "shown": 0.85,
-      "step": 16.6
+      "colour": 27.7,
+      "ground": 53.6,
+      "mobs": 36.9,
+      "shown": 0.83,
+      "step": 16.8
     },
     "way_140m": {
       "by_facing": [
-        17.0,
-        14.6,
-        16.6,
+        16.4,
+        14.5,
+        16.9,
         19.6
       ],
-      "colour": 22.6,
-      "ground": 52.1,
-      "mobs": 37.5,
-      "shown": 0.71,
-      "step": 14.6
+      "colour": 22.2,
+      "ground": 51.5,
+      "mobs": 37.0,
+      "shown": 0.72,
+      "step": 14.5
     },
     "way_150m": {
       "by_facing": [
-        16.6,
-        16.3,
-        19.8,
-        21.4
+        18.1,
+        18.6,
+        20.0,
+        21.3
       ],
-      "colour": 27.7,
-      "ground": 54.2,
-      "mobs": 37.9,
-      "shown": 0.84,
-      "step": 16.3
+      "colour": 30.4,
+      "ground": 55.9,
+      "mobs": 37.8,
+      "shown": 0.86,
+      "step": 18.1
     },
     "way_160m": {
       "by_facing": [
-        19.6,
-        18.9,
-        21.6,
-        25.3
+        19.8,
+        19.7,
+        22.3,
+        23.9
       ],
-      "colour": 28.2,
-      "ground": 63.9,
-      "mobs": 45.1,
-      "shown": 0.82,
-      "step": 18.9
+      "colour": 28.6,
+      "ground": 65.1,
+      "mobs": 45.4,
+      "shown": 0.87,
+      "step": 19.7
     },
     "way_170m": {
       "by_facing": [
-        15.8,
-        14.5,
-        17.1,
-        17.5
+        17.2,
+        14.1,
+        16.7,
+        17.0
       ],
-      "colour": 23.4,
-      "ground": 52.3,
-      "mobs": 37.9,
-      "shown": 0.81,
-      "step": 14.5
+      "colour": 21.4,
+      "ground": 51.8,
+      "mobs": 37.7,
+      "shown": 0.8,
+      "step": 14.1
     },
     "way_180m": {
       "by_facing": [
-        17.7,
-        17.3,
-        19.9,
-        21.3
+        18.9,
+        18.1,
+        18.3,
+        21.7
       ],
-      "colour": 31.9,
-      "ground": 53.5,
-      "mobs": 36.3,
-      "shown": 0.84,
-      "step": 17.3
+      "colour": 31.7,
+      "ground": 54.2,
+      "mobs": 36.1,
+      "shown": 0.85,
+      "step": 18.1
     },
     "way_190m": {
       "by_facing": [
-        24.9,
-        24.7,
-        27.5,
-        27.8
+        24.3,
+        23.5,
+        25.8,
+        27.7
       ],
-      "colour": 39.2,
-      "ground": 64.7,
-      "mobs": 39.9,
-      "shown": 0.92,
-      "step": 24.7
+      "colour": 39.0,
+      "ground": 63.5,
+      "mobs": 40.0,
+      "shown": 0.9,
+      "step": 23.5
     },
     "way_200m": {
       "by_facing": [
-        16.5,
-        13.6,
-        18.7,
-        19.4
+        18.0,
+        17.2,
+        20.0,
+        21.4
       ],
-      "colour": 23.5,
-      "ground": 52.6,
-      "mobs": 39.0,
-      "shown": 0.72,
-      "step": 13.6
+      "colour": 27.5,
+      "ground": 56.4,
+      "mobs": 39.2,
+      "shown": 0.78,
+      "step": 17.2
     },
     "way_210m": {
       "by_facing": [
-        12.7,
-        10.7,
-        13.9,
-        15.9
+        14.1,
+        12.0,
+        15.6,
+        16.3
       ],
-      "colour": 16.4,
-      "ground": 50.9,
+      "colour": 18.7,
+      "ground": 52.2,
       "mobs": 40.2,
-      "shown": 0.62,
-      "step": 10.7
+      "shown": 0.68,
+      "step": 12.0
     },
     "way_220m": {
       "by_facing": [
-        21.7,
-        20.0,
-        23.1,
-        26.0
+        22.9,
+        22.2,
+        23.2,
+        25.9
       ],
-      "colour": 28.9,
-      "ground": 55.7,
+      "colour": 31.1,
+      "ground": 58.0,
       "mobs": 35.7,
-      "shown": 0.88,
-      "step": 20.0
+      "shown": 0.91,
+      "step": 22.2
     },
     "way_230m": {
       "by_facing": [
-        12.3,
-        9.6,
-        12.8,
-        15.7
+        14.0,
+        13.1,
+        16.0,
+        18.9
       ],
-      "colour": 12.4,
-      "ground": 47.2,
-      "mobs": 37.5,
-      "shown": 0.63,
-      "step": 9.6
+      "colour": 15.2,
+      "ground": 51.2,
+      "mobs": 38.1,
+      "shown": 0.66,
+      "step": 13.1
     },
     "way_240m": {
       "by_facing": [
         12.4,
-        11.4,
-        17.2,
-        18.8
+        13.5,
+        16.2,
+        20.1
       ],
-      "colour": 18.8,
-      "ground": 48.5,
-      "mobs": 37.1,
-      "shown": 0.63,
-      "step": 11.4
+      "colour": 19.9,
+      "ground": 48.9,
+      "mobs": 36.5,
+      "shown": 0.64,
+      "step": 12.4
     },
     "way_250m": {
       "by_facing": [
-        18.2,
-        18.7,
-        18.9,
-        21.0
+        18.4,
+        16.9,
+        20.7,
+        21.5
       ],
-      "colour": 23.1,
-      "ground": 52.4,
-      "mobs": 34.1,
-      "shown": 0.89,
-      "step": 18.2
+      "colour": 22.3,
+      "ground": 52.5,
+      "mobs": 35.6,
+      "shown": 0.87,
+      "step": 16.9
     },
     "way_260m": {
       "by_facing": [
-        10.9,
-        9.3,
-        11.5,
-        12.4
+        11.6,
+        10.1,
+        12.3,
+        12.3
       ],
-      "colour": 12.7,
-      "ground": 43.5,
-      "mobs": 34.2,
+      "colour": 14.2,
+      "ground": 44.1,
+      "mobs": 34.0,
       "shown": 0.7,
-      "step": 9.3
+      "step": 10.1
     },
     "way_270m": {
       "by_facing": [
-        15.3,
-        14.5,
-        18.2,
-        19.6
+        14.8,
+        15.2,
+        17.1,
+        21.3
       ],
-      "colour": 15.6,
-      "ground": 49.1,
-      "mobs": 34.7,
-      "shown": 0.78,
-      "step": 14.5
+      "colour": 16.5,
+      "ground": 48.6,
+      "mobs": 33.8,
+      "shown": 0.77,
+      "step": 14.8
     },
     "way_280m": {
       "by_facing": [
-        21.8,
-        21.5,
-        21.0,
-        25.9
+        22.0,
+        22.5,
+        23.6,
+        27.5
       ],
-      "colour": 26.5,
-      "ground": 56.0,
-      "mobs": 35.0,
-      "shown": 0.8,
-      "step": 21.0
+      "colour": 27.3,
+      "ground": 56.5,
+      "mobs": 34.5,
+      "shown": 0.88,
+      "step": 22.0
     },
     "way_290m": {
       "by_facing": [
-        14.0,
-        15.0,
-        15.2,
-        18.4
+        14.5,
+        14.3,
+        14.1,
+        17.7
       ],
-      "colour": 14.4,
-      "ground": 46.6,
-      "mobs": 32.6,
-      "shown": 0.69,
-      "step": 14.0
+      "colour": 14.8,
+      "ground": 46.2,
+      "mobs": 32.1,
+      "shown": 0.7,
+      "step": 14.1
     },
     "way_300m": {
       "by_facing": [
-        20.6,
-        21.9,
-        21.5,
-        25.6
+        22.1,
+        22.2,
+        22.6,
+        25.3
       ],
-      "colour": 24.1,
-      "ground": 54.9,
-      "mobs": 34.3,
-      "shown": 0.82,
-      "step": 20.6
+      "colour": 26.2,
+      "ground": 56.8,
+      "mobs": 34.7,
+      "shown": 0.87,
+      "step": 22.1
     },
     "way_310m": {
       "by_facing": [
-        18.3,
-        16.8,
-        19.0,
-        21.1
+        16.7,
+        16.6,
+        20.2,
+        21.0
       ],
-      "colour": 17.4,
-      "ground": 56.3,
-      "mobs": 39.5,
-      "shown": 0.8,
-      "step": 16.8
+      "colour": 17.1,
+      "ground": 56.5,
+      "mobs": 39.9,
+      "shown": 0.82,
+      "step": 16.6
     },
     "way_320m": {
       "by_facing": [
-        24.4,
-        22.6,
-        26.4,
-        28.0
+        24.0,
+        22.8,
+        25.5,
+        27.9
       ],
-      "colour": 26.7,
-      "ground": 67.7,
-      "mobs": 45.1,
-      "shown": 0.88,
-      "step": 22.6
+      "colour": 27.0,
+      "ground": 68.1,
+      "mobs": 45.4,
+      "shown": 0.87,
+      "step": 22.8
     },
     "way_330m": {
       "by_facing": [
-        13.1,
-        13.9,
-        15.2,
-        16.8
+        11.8,
+        10.5,
+        11.3,
+        14.3
       ],
-      "colour": 16.2,
-      "ground": 47.0,
-      "mobs": 33.9,
+      "colour": 13.8,
+      "ground": 46.1,
+      "mobs": 35.6,
       "shown": 0.75,
-      "step": 13.1
+      "step": 10.5
     },
     "way_340m": {
       "by_facing": [
-        20.9,
-        21.5,
-        22.7,
-        24.2
+        20.6,
+        20.5,
+        20.4,
+        23.7
       ],
-      "colour": 24.3,
-      "ground": 53.2,
-      "mobs": 32.4,
-      "shown": 0.87,
-      "step": 20.9
+      "colour": 23.8,
+      "ground": 52.4,
+      "mobs": 32.0,
+      "shown": 0.88,
+      "step": 20.4
     },
     "way_350m": {
       "by_facing": [
-        17.4,
-        17.0,
+        17.3,
+        17.1,
         17.9,
-        19.3
+        20.0
       ],
-      "colour": 17.3,
-      "ground": 48.4,
-      "mobs": 31.4,
+      "colour": 17.4,
+      "ground": 48.5,
+      "mobs": 31.3,
       "shown": 0.81,
-      "step": 17.0
+      "step": 17.1
     },
     "way_360m": {
       "by_facing": [
         15.1,
         16.5,
         17.3,
-        18.2
+        18.5
       ],
       "colour": 15.3,
       "ground": 45.5,
       "mobs": 30.3,
-      "shown": 0.78,
+      "shown": 0.77,
       "step": 15.1
     },
     "way_370m": {
       "by_facing": [
-        17.4,
-        14.5,
-        15.4,
-        17.3
+        18.9,
+        17.9,
+        19.2,
+        20.5
       ],
-      "colour": 15.9,
-      "ground": 48.0,
-      "mobs": 33.5,
-      "shown": 0.8,
-      "step": 14.5
+      "colour": 19.4,
+      "ground": 51.6,
+      "mobs": 33.8,
+      "shown": 0.86,
+      "step": 17.9
     },
     "way_380m": {
       "by_facing": [
-        14.6,
-        13.2,
-        14.9,
-        17.3
+        14.4,
+        14.0,
+        16.0,
+        16.9
       ],
-      "colour": 14.0,
-      "ground": 51.7,
-      "mobs": 38.5,
-      "shown": 0.72,
-      "step": 13.2
+      "colour": 14.8,
+      "ground": 52.3,
+      "mobs": 38.3,
+      "shown": 0.71,
+      "step": 14.0
     },
     "way_390m": {
       "by_facing": [
-        16.8,
-        14.8,
-        16.2,
-        18.5
+        17.0,
+        15.3,
+        16.6,
+        19.3
       ],
-      "colour": 15.1,
-      "ground": 51.9,
-      "mobs": 37.1,
-      "shown": 0.67,
-      "step": 14.8
+      "colour": 15.7,
+      "ground": 52.5,
+      "mobs": 37.2,
+      "shown": 0.7,
+      "step": 15.3
     },
     "way_400m": {
       "by_facing": [
-        21.5,
-        22.0,
-        22.3,
-        25.5
+        22.2,
+        21.9,
+        23.1,
+        25.2
       ],
-      "colour": 21.6,
-      "ground": 55.4,
-      "mobs": 33.9,
+      "colour": 22.0,
+      "ground": 56.3,
+      "mobs": 34.4,
       "shown": 0.92,
-      "step": 21.5
+      "step": 21.9
     },
     "way_410m": {
       "by_facing": [
         12.1,
         13.5,
         13.5,
-        16.0
+        16.3
       ],
       "colour": 13.3,
       "ground": 46.2,
       "mobs": 34.1,
-      "shown": 0.89,
+      "shown": 0.9,
       "step": 12.1
     },
     "way_420m": {
       "by_facing": [
-        23.3,
-        22.9,
-        25.5,
-        27.9
+        23.4,
+        23.1,
+        25.9,
+        27.8
       ],
-      "colour": 23.6,
+      "colour": 23.8,
       "ground": 58.0,
-      "mobs": 35.1,
-      "shown": 0.91,
-      "step": 22.9
+      "mobs": 34.9,
+      "shown": 0.92,
+      "step": 23.1
     },
     "way_430m": {
       "by_facing": [
-        18.8,
+        18.7,
         17.6,
-        19.0,
+        19.1,
         21.3
       ],
       "colour": 17.9,
       "ground": 50.5,
       "mobs": 32.9,
-      "shown": 0.92,
+      "shown": 0.93,
       "step": 17.6
     },
     "way_440m": {
       "by_facing": [
-        20.6,
-        19.5,
-        20.3,
-        22.5
+        21.0,
+        20.4,
+        21.6,
+        22.9
       ],
-      "colour": 22.6,
-      "ground": 52.7,
+      "colour": 23.5,
+      "ground": 53.6,
       "mobs": 33.2,
-      "shown": 0.85,
-      "step": 19.5
+      "shown": 0.87,
+      "step": 20.4
     }
   },
   "zone": "res://scenes/zones/act4/rathsolas.tscn"

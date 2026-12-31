@@ -8,6 +8,9 @@ extends RefCounted
 ## cloth). Faces are oriented from an outward hint, so callers never have to
 ## think about winding. Original work.
 
+## How much of its colour a fallen block keeps where it meets the ground.
+const SHADED := 0.5
+
 
 ## A quad a-b-c-d (any winding); `outward` says which side is the front.
 static func quad(
@@ -218,6 +221,24 @@ static func rock(
 		tri(st, a, d, e, cc, (a + d + e) / 3.0 - c)
 
 
+## A flat face of a block, darker toward the ground it lies on, where dirt and shade gather:
+## `low` holds the corners that touch it.
+static func _grounded(
+	st: SurfaceTool, pts: Array[Vector3], col: Color, outward: Vector3, low: Array[int]
+) -> void:
+	var n := (pts[1] - pts[0]).cross(pts[2] - pts[0])
+	if n.length_squared() < 1e-12:
+		return
+	var turned := n.dot(outward) < 0.0
+	st.set_normal((-n if turned else n).normalized())
+	var dark := Color(col.r * SHADED, col.g * SHADED, col.b * SHADED, col.a)
+	for i in range(1, pts.size() - 1):
+		# Godot's front faces wind clockwise as seen from the front.
+		for k: int in [0, i, i + 1] if turned else [0, i + 1, i]:
+			st.set_color(dark if k in low else col)
+			st.add_vertex(pts[k])
+
+
 ## The block of rubble(). Its underside is left out: the game camera never sees it.
 static func _block(
 	st: SurfaceTool,
@@ -241,11 +262,13 @@ static func _block(
 	for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		foot.append(c + basis * Vector3(q.x * h.x, -h.y, q.y * h.z))
 		top.append(c + basis * (Vector3(q.x * h.x, h.y, q.y * h.z) * 0.96 + skew))
+	var lid := col * Color(1.1, 1.1, 1.1, 1.0)
 	if k[2].x > 0.7:
 		for i in range(4):
 			var j := (i + 1) % 4
-			quad(st, foot[i], foot[j], top[j], top[i], col, (foot[i] + top[j]) * 0.5 - c)
-		quad(st, top[0], top[1], top[2], top[3], col, basis.y)
+			var out := (foot[i] + top[j]) * 0.5 - c
+			_grounded(st, [foot[i], foot[j], top[j], top[i]], col, out, [0, 1])
+		_grounded(st, [top[0], top[1], top[2], top[3]], lid, basis.y, [])
 		return
 	# Corner 0 is knocked off (the yaw decides which way that looks).
 	var cut := Vector3(0.25, 0.3, 0.25) + k[3] * Vector3(0.45, 0.5, 0.45)
@@ -253,16 +276,15 @@ static func _block(
 	var e3 := top[0].lerp(top[3], cut.z)
 	var down := top[0].lerp(foot[0], cut.y)
 	for i in [1, 2]:
-		quad(st, foot[i], foot[i + 1], top[i + 1], top[i], col, (foot[i] + top[i + 1]) * 0.5 - c)
+		var out := (foot[i] + top[i + 1]) * 0.5 - c
+		_grounded(st, [foot[i], foot[i + 1], top[i + 1], top[i]], col, out, [0, 1])
 	for q in [[1, e1], [3, e3]]:
 		var j: int = q[0]
 		var e: Vector3 = q[1]
 		var out := (foot[0] + top[j]) * 0.5 - c
-		quad(st, foot[0], foot[j], top[j], e, col, out)
-		tri(st, foot[0], e, down, col, out)
-	quad(st, e1, top[1], top[2], top[3], col, basis.y)
-	tri(st, e1, top[3], e3, col, basis.y)
-	tri(st, e1, e3, down, col * Color(1.12, 1.12, 1.12, 1.0), top[0] - c)
+		_grounded(st, [foot[0], foot[j], top[j], e, down], col, out, [0, 1])
+	_grounded(st, [e1, top[1], top[2], top[3], e3], lid, basis.y, [])
+	_grounded(st, [e1, e3, down], col * Color(1.2, 1.2, 1.2, 1.0), top[0] - c, [])
 
 
 ## A crystal standing on `base` along `dir`: six uneven sides, each shaft face ending

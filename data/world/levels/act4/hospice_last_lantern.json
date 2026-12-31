@@ -127,7 +127,7 @@
     {"pos": [29, 46], "height": 1.4, "color": [0.6, 0.72, 1.0], "energy": 1.2, "range": 8, "why": "star-glass at the crater's edge"},
     {"pos": [91, 61.4], "height": 1.6, "color": [1.0, 0.6, 0.3], "energy": 1.0, "range": 6, "why": "waypoint ember (PLACEHOLDER)"}
   ],
-  "city": {"own_seeds": true,
+  "city": {"own_seeds": true, "kennels": ["candle_road", "court_way"],
     "walked": [[[84.2, 62.0], [91.3, 60.1], [100.9, 62.8], [108.4, 69.1], [115.0, 76.7]], 
         [[38.0, 39.0], [51.0, 51.7], [54.1, 53.4], [64.6, 57.0], [77.4, 59.3], [84.2, 62.0], [117.0, 79.9], [120.0, 84.4],
          [122.0, 89.5]],

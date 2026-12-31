@@ -1,54 +1,54 @@
 {
-  "built_sha256": "5e06dc0082650d98f5be557f9e2c5935a24c9a3224369f89ec46a5cdcbf8cd30",
-  "layout_sha256": "6bf38246d2bd720ddf0b61ef6538f42f00f69cd9661e7c073b57749ab9fe5fe4",
+  "built_sha256": "6b55a62f4bb510cc278150faf1a7ab4efd95822c493694a7e7e292f702f521d1",
+  "layout_sha256": "e45ff98964c901a421da8b54497f3e2e28892049a1c9f8c0377ad1dee8f8ec65",
   "shots": {
     "abbey_street": {
-      "camera": 119958,
-      "draw_calls": 324,
+      "camera": 129376,
+      "draw_calls": 325,
       "fight": {
-        "camera": 535529,
-        "draw_calls": 345,
-        "shadows": 856272,
-        "triangles": 1391801
+        "camera": 544947,
+        "draw_calls": 346,
+        "shadows": 869198,
+        "triangles": 1414145
       },
-      "shadows": 447810,
-      "triangles": 567768
+      "shadows": 460736,
+      "triangles": 590112
     },
     "alchemists_yard": {
-      "camera": 126746,
+      "camera": 134230,
       "draw_calls": 228,
       "fight": {
-        "camera": 542317,
+        "camera": 549801,
         "draw_calls": 244,
-        "shadows": 667875,
-        "triangles": 1210192
+        "shadows": 675955,
+        "triangles": 1225756
       },
-      "shadows": 263644,
-      "triangles": 390390
+      "shadows": 271724,
+      "triangles": 405954
     },
     "bell_yard": {
-      "camera": 108222,
-      "draw_calls": 302,
+      "camera": 114626,
+      "draw_calls": 301,
       "fight": {
-        "camera": 523795,
-        "draw_calls": 326,
-        "shadows": 793621,
-        "triangles": 1317416
+        "camera": 530197,
+        "draw_calls": 324,
+        "shadows": 814115,
+        "triangles": 1344312
       },
-      "shadows": 381386,
-      "triangles": 489608
+      "shadows": 401880,
+      "triangles": 516506
     },
     "breach": {
-      "camera": 280098,
-      "draw_calls": 283,
+      "camera": 282990,
+      "draw_calls": 282,
       "fight": {
-        "camera": 695669,
-        "draw_calls": 302,
-        "shadows": 896338,
-        "triangles": 1592007
+        "camera": 698561,
+        "draw_calls": 301,
+        "shadows": 899074,
+        "triangles": 1597635
       },
-      "shadows": 492107,
-      "triangles": 772205
+      "shadows": 494843,
+      "triangles": 777833
     },
     "burned_camp": {
       "camera": 399351,
@@ -63,52 +63,52 @@
       "triangles": 535107
     },
     "butter_slip": {
-      "camera": 126898,
+      "camera": 136014,
       "draw_calls": 301,
       "fight": {
-        "camera": 542469,
+        "camera": 551585,
         "draw_calls": 317,
-        "shadows": 755405,
-        "triangles": 1297874
+        "shadows": 764885,
+        "triangles": 1316470
       },
-      "shadows": 351174,
-      "triangles": 478072
+      "shadows": 360654,
+      "triangles": 496668
     },
     "cathedral_close": {
-      "camera": 102029,
+      "camera": 108953,
       "draw_calls": 249,
       "fight": {
-        "camera": 517600,
+        "camera": 524524,
         "draw_calls": 268,
-        "shadows": 679584,
-        "triangles": 1197184
+        "shadows": 694840,
+        "triangles": 1219364
       },
-      "shadows": 275353,
-      "triangles": 377382
+      "shadows": 290609,
+      "triangles": 399562
     },
     "causeway_gate": {
-      "camera": 231628,
+      "camera": 232582,
       "draw_calls": 227,
       "fight": {
-        "camera": 647199,
+        "camera": 648153,
         "draw_calls": 243,
-        "shadows": 712732,
-        "triangles": 1359931
+        "shadows": 714260,
+        "triangles": 1362413
       },
-      "shadows": 308501,
-      "triangles": 540129
+      "shadows": 310029,
+      "triangles": 542611
     },
     "crater": {
-      "camera": 80744,
-      "draw_calls": 263,
+      "camera": 85862,
+      "draw_calls": 262,
       "fight": {
-        "camera": 496315,
-        "draw_calls": 287,
-        "shadows": 742353,
-        "triangles": 1238668
+        "camera": 501433,
+        "draw_calls": 286,
+        "shadows": 759411,
+        "triangles": 1260844
       },
-      "shadows": 333891,
-      "triangles": 414635
+      "shadows": 350949,
+      "triangles": 436811
     },
     "entrance": {
       "camera": 322021,
@@ -123,16 +123,16 @@
       "triangles": 420993
     },
     "exit": {
-      "camera": 87373,
+      "camera": 90361,
       "draw_calls": 238,
       "fight": {
-        "camera": 502944,
+        "camera": 505932,
         "draw_calls": 261,
-        "shadows": 711552,
-        "triangles": 1214496
+        "shadows": 726342,
+        "triangles": 1232274
       },
-      "shadows": 299317,
-      "triangles": 386690
+      "shadows": 314107,
+      "triangles": 404468
     },
     "gallows_field": {
       "camera": 332409,
@@ -147,40 +147,40 @@
       "triangles": 480487
     },
     "high_street": {
-      "camera": 120690,
+      "camera": 131210,
       "draw_calls": 439,
       "fight": {
-        "camera": 536261,
-        "draw_calls": 469,
-        "shadows": 1097061,
-        "triangles": 1633322
+        "camera": 546781,
+        "draw_calls": 467,
+        "shadows": 1105576,
+        "triangles": 1652357
       },
-      "shadows": 676822,
-      "triangles": 797512
+      "shadows": 689110,
+      "triangles": 820320
     },
     "market_square": {
-      "camera": 127930,
+      "camera": 136684,
       "draw_calls": 354,
       "fight": {
-        "camera": 543501,
-        "draw_calls": 374,
-        "shadows": 859495,
-        "triangles": 1402996
+        "camera": 552255,
+        "draw_calls": 370,
+        "shadows": 862177,
+        "triangles": 1414432
       },
-      "shadows": 447718,
-      "triangles": 575648
+      "shadows": 457946,
+      "triangles": 594630
     },
     "tanners_lane": {
-      "camera": 147958,
+      "camera": 158082,
       "draw_calls": 435,
       "fight": {
-        "camera": 563529,
+        "camera": 573653,
         "draw_calls": 463,
-        "shadows": 1205031,
-        "triangles": 1768560
+        "shadows": 1217675,
+        "triangles": 1791328
       },
-      "shadows": 788565,
-      "triangles": 936523
+      "shadows": 801209,
+      "triangles": 959291
     }
   },
   "worst": "tanners_lane",

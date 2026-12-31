@@ -372,7 +372,8 @@ func _build_house(h: Dictionary) -> void:
 	var rooms: RefCounted = ROOMS.new(st, glow, lit, kind, _fall_of(p))
 	var holes := _front_openings(w, hw, kind)
 	var front: RefCounted = FACADE.new(st, lit, xf, face, STONE_DARK)
-	front.call("build", _house_top(w, hw, ridge, jag, stepped), holes)
+	var top := _house_top(w, hw, ridge, jag, stepped)
+	front.call("build", top, holes)
 	rooms.call("fill", front)
 	var rear_xf := xf * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -d))
 	var rear: RefCounted = FACADE.new(st, null, rear_xf, STONE, STONE_DARK)
@@ -381,11 +382,11 @@ func _build_house(h: Dictionary) -> void:
 		var nz := maxi(1, ceili(d / 1.6))
 		var tops := []
 		for k in range(nz):
-			var top := hw - rng.randf() * jag
+			var high := hw - rng.randf() * jag
 			var from := maxf(d * k / nz, t)
 			var to := minf(d * (k + 1) / nz, d - t)
 			if to > from + 0.01:
-				tops.append([from - d, to - d, top, top])
+				tops.append([from - d, to - d, high, high])
 		if sx > 0.0:
 			tops = _turned(tops)
 		var side_xf := Transform3D(Basis(Vector3.UP, sx * PI * 0.5), Vector3(sx * w * 0.5, 0, 0))
@@ -396,7 +397,7 @@ func _build_house(h: Dictionary) -> void:
 	if kind != "stub":
 		_front_dressings(small, xf, front.get("openings"))
 		# Over the ground floor a jetty hides the corner stones, but its windows showed them.
-		_quoins(small, xf, w, 3.2 if kind == "jettied" else hw)
+		_quoins(small, xf, w, 3.2 if kind == "jettied" else hw, top)
 		if h["street"] and hw > 4.0:
 			_street_colour(st, xf, w, hw)
 	if kind == "jettied":
@@ -411,7 +412,7 @@ func _build_house(h: Dictionary) -> void:
 			_rafters(st, xf, w, d, hw, ridge)
 	if kind != "roofed":
 		var inner := []
-		for k in range(int(w * d / 6.0)):
+		for k in range(int(w * d / 2.5)):
 			inner.append(
 				(
 					xf
@@ -421,9 +422,10 @@ func _build_house(h: Dictionary) -> void:
 				)
 			)
 		for v in inner:
-			KIT.rubble(
-				small, v, Vector3(0.45, 0.3, 0.4) * rng.randf_range(0.6, 1.6), STONE_DARK, rng
-			)
+			# Many small stones and a few blocks: what a wall falls into.
+			var r := lerpf(0.09, 0.42, pow(rng.randf(), 2.2))
+			var tone := STONE_DARK.lerp(STONE, rng.randf() * 0.5)
+			KIT.rubble(small, v, Vector3(1.0, 0.7, 0.85) * r, tone, rng)
 		if h["burning"] == 2:
 			for k in range(6):
 				var v := (
@@ -621,13 +623,16 @@ func _street_colour(st: SurfaceTool, xf: Transform3D, w: float, hw: float) -> vo
 			)
 
 
-func _quoins(st: SurfaceTool, xf: Transform3D, w: float, hw: float) -> void:
+## Corner stones, up to where the wall `top` broke off.
+func _quoins(st: SurfaceTool, xf: Transform3D, w: float, hw: float, top: Array) -> void:
 	var y := 0.0
 	var k := 0
 	while y < hw - 0.5:
 		var long := 0.62 if k % 2 == 0 else 0.34
 		for sx in [-1.0, 1.0]:
 			var x: float = sx * (w * 0.5 - long * 0.5 + 0.02)
+			if y + 0.38 > FACADE.top_over(top, x - long * 0.4, x + long * 0.4):
+				continue
 			KIT.box(
 				st,
 				xf,

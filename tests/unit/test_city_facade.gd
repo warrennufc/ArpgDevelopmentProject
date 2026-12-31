@@ -217,3 +217,31 @@ func _check_alight(id: String) -> void:
 		var at := Vector2(spot[0], spot[1])
 		var lit := lamps.any(func(p: Vector2) -> bool: return p.distance_to(at) < NEAR)
 		assert_true(lit, "a house burns at %s in %s" % [at, id])
+
+
+func test_no_window_hangs_over_a_broken_opening() -> void:
+	var top := [[-WIDE * 0.5, WIDE * 0.5, 4.4, 4.4]]
+	var shop: Array = [-1.5, 0.5, 1.2, 4.4, true]
+	var over: Array = [-1.0, 0.0, 3.6, 4.2, false]
+	var beside: Array = [1.2, 2.0, 2.6, 3.6, false]
+	var wall := _wall(_tool(), null, top, [shop, over, beside])
+	assert_eq(wall.openings.size(), 2, "the window over the broken shop front went with it")
+	assert_almost_eq(float(wall.openings[1][0]), 1.2, 0.001, "the one beside it stays")
+
+
+func test_a_broken_opening_has_no_steps_in_the_air() -> void:
+	# The wall steps from 2.4 to 1.6 m in the middle of a shop front broken to the sky.
+	var top := [[-WIDE * 0.5, 0.0, 2.4, 2.4], [0.0, WIDE * 0.5, 1.6, 1.6]]
+	var st := _tool()
+	_wall(st, null, top, [[-0.9, 0.9, 0.0, 2.3, true]])
+	for v: Vector3 in st.commit_to_arrays()[Mesh.ARRAY_VERTEX]:
+		assert_false(absf(v.x) < 0.85 and v.y > 0.05, "nothing hangs in the gap: %s" % v)
+
+
+func test_no_sliver_of_wall_stands_beside_a_broken_opening() -> void:
+	# The wall steps down 0.1 m to the right of the gap: without care a 0.1 m slab is left.
+	var top := [[-WIDE * 0.5, 1.0, 2.4, 2.4], [1.0, WIDE * 0.5, 1.6, 1.6]]
+	var st := _tool()
+	_wall(st, null, top, [[-0.9, 0.9, 0.0, 2.3, true]])
+	for v: Vector3 in st.commit_to_arrays()[Mesh.ARRAY_VERTEX]:
+		assert_false(v.x > -0.85 and v.y > 1.65, "no slab beside the gap: %s" % v)
