@@ -7,10 +7,10 @@ sound and combat sound never waits on music.
 | Track | What it covers | Buses | Direction | Works with |
 |---|---|---|---|---|
 | **1. Original soundtrack (OST)** | Zone music, town themes, boss music, stings, the main theme | `Music` | [ost-direction.md](ost-direction.md) | Story (themes, sung texts), Design (music states) |
-| **2. Combat and world sound** | The hero's body (footsteps, cloth, breath, efforts), weapons, mobs, and the environment the body touches (sand, water, stone, brush) | `Combat`, `World` (both send to `SFX`) | [combat-sound-events.md](combat-sound-events.md) | **Animation & Motion** (clip markers), Gameplay (signals), Art (surfaces) |
+| **2. Combat and world sound** | The hero's body (footsteps, cloth, breath, efforts), weapons, mobs, and the environment the body touches (sand, water, stone, brush) | `Combat`, `World`, `Voice` (the hero's cries and breath); all send to `SFX` | [combat-sound-events.md](combat-sound-events.md) | **Animation & Motion** (clip markers), Gameplay (signals), Art (surfaces) |
 
 The bus layout itself (PR #39, `scripts/audio/audio_mix.gd`) already keeps `Music`
-apart from `Combat` and `World`; the player gets a separate volume slider for each
+apart from `Combat`, `World` and `Voice`; the player gets a separate volume slider for each
 track (with Gameplay, #27).
 
 ## Rules for both tracks

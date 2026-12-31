@@ -139,12 +139,23 @@ crit ring (`on_hit_landed()`), a chaser's `hurt`, `death`, `fall` and `crumble`,
 creature's `hurt`, `flinch` and `stagger` (`MobSounds._play_struck()`). Steps, tells and
 blows are never thinned this way. A new sound that answers the hero's swing should use it too.
 
-**Low life dulls the sound effects.** `LowLifeMuffle` (added by `PlayerVitals`) passes
-the hero's life to `AudioMix.apply_low_life_muffle()`: open down to 30% life, then a
-low-pass on the `SFX` bus that closes as life falls (about 10 kHz at 15%, 900 Hz at
-none), open again on healing, on standing up again and when the hero leaves the
-scene. Music and the interface are not dulled. The 30% and the depth are PLACEHOLDER
-until someone listens (#103).
+**Low life dulls the sound effects.** `LowLifeMuffle` (added by `PlayerVitals`) turns
+the hero's life into a cutoff for `AudioMix.set_muffle_hz()`: open down to 30% life, then a
+low-pass on the `Combat` and `World` buses that closes as life falls (about 10 kHz at
+15%, 900 Hz at none), open again on healing, on standing up again and when the hero
+leaves the scene. Music and the interface are not dulled. The 30% and the depth are
+PLACEHOLDER until someone listens (#103). It opens at once but closes late: after a
+blow the filter stays where it was for 0.15 s and then shuts at 15 octaves a second, so
+within 0.3 s (PROPOSED). Life falls on the tick the blow
+lands, so the blow that killed used to be the dullest one of the fight.
+
+**The hero's own mouth is never dulled** (PROPOSED). `HeroVoice` and `HeroBreath` play on
+the `Voice` bus (`bridge.voice_audio`), which has no low-pass: he hears himself from the
+inside. The filter is at its dullest when he is dead, and on the shared bus it took about
+4 dB off his death cry. Now the cry is clear and it is the world under it that goes
+dull. `Voice` sends to `SFX` like the others, so one volume setting covers all three. Only
+`Combat` ducks the music, so blows do and his cries alone do not. A
+sound effect that must be dulled has to play on `Combat` or `World`, not on `SFX`.
 
 A swing's sound is pitched with its clip's speed (0.85 to 1.3), so attack speed
 keeps its peak ahead of the hit.
@@ -358,7 +369,6 @@ with the game's own mix and prints how late each sound started after its marker.
   breath follows its own clock ("The hero's breath" above).
 - The in-breaths are shaped from two faint in-breaths, close to that recording's room
   noise. A cleaner CC0 recording would be better.
-- The heroine has no voice yet.
 - Armour: no robe, helm or belt sounds, one weight for all six gear bands, and both heroes share it.
 - Creatures: one loudness for walk and gallop, and no idle or first-sight sounds.
   The chaser has no steps until it has a body (#6).

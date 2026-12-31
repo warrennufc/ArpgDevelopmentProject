@@ -59,9 +59,9 @@ by `tests/unit/test_combat_sfx.gd`.
 | `whoosh_staff`, `cast_staff` / `staff_hum` | -18 / -23 | Combat |
 | `dodge_*` (leap land / starts / dash settle) | -17 / -18 / -22 | Combat |
 | `whoosh_*` (sparth / axe / targe / skean), `cast_wand`, `bow_release` | -17.5 / -18.5 / -19.5 / -20, -18.5, -18 | Combat |
-| `hero_*_death` / `_stagger` / `_flinch` | -16.5 / -17 / -18 | Combat |
-| `hero_*_strike`, `hero_*_dodge` | -20 | Combat |
-| `hero_*_breath_out` / `_in` / `_nose_out` / `_nose_in`, then 0 to 12 dB down by exertion | -26.5 / -28.5 / -28.5 / -30.5 | Combat |
+| `hero_*_death` / `_stagger` / `_flinch` | -16.5 / -17 / -18 | Voice |
+| `hero_*_strike`, `hero_*_dodge` | -20 | Voice |
+| `hero_*_breath_out` / `_in` / `_nose_out` / `_nose_in`, then 0 to 12 dB down by exertion | -26.5 / -28.5 / -28.5 / -30.5 | Voice |
 | `land_*`, `body_fall` | -19, -18 | World, Combat |
 | `foot_*_run` / `foot_*_walk` / `scuff_*` | -21 / -24 / -25 | World (3 dB down) |
 | `cloth_rags_burst` / `_run` / `_walk` | -25 / -33 / -36 | Combat |
@@ -82,7 +82,8 @@ Swings, hits and dodges vary by 1 dB per play instead of the house 2 dB, so chan
 never lifts a swing over a hit.
 
 The hero's own voice stays under what causes it: 2.5 dB or more under every hit and
-at least 3.5 dB under a creature's blow. An effort is over before its blow lands, so
+at least 3.5 dB under a creature's blow, take against take. In the mix a death cry is
+2.5 to 3 dB under the crab's blow that kills (measured 2026-12-31). An effort is over before its blow lands, so
 it never covers the hit.
 
 His breath is the quietest thing his mouth does. At a run it sits 5 to 13 dB under his
