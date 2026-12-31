@@ -23,7 +23,7 @@ func test_an_axe_kill_reads_as_a_death_at_once() -> void:
 		chaser.health.take_damage(chaser.health.life - 1.0)
 		stage.player.attack.swing.contact.emit(Vector3.FORWARD)
 		assert_eq(chaser.collision_layer, 0, label + ": it blocks nobody from now on")
-		assert_false(chaser.has_meta(&"flashed_at"), label + ": a kill doesn't flash")
+		assert_false(chaser.has_meta(&"flash"), label + ": a kill doesn't flash")
 		for i in roundi(2.05 * hz):
 			await stage.ticks(1)
 			var seconds := (i + 1.0) / hz
@@ -37,7 +37,12 @@ func test_an_axe_kill_reads_as_a_death_at_once() -> void:
 					_bottom(chaser) > -0.02, "%s: %.3f m, in the ground" % [label, _bottom(chaser)]
 				)
 		var thrown := chaser.global_position - at
-		assert_almost_eq(thrown.length(), 1.5 * stage.player.attack.data.knockback, 0.02, label)
+		assert_almost_eq(
+			thrown.length(),
+			1.5 * HitTable.weight(stage.player.attack.data.weight)["push_m"],
+			0.02,
+			label
+		)
 		assert_true(thrown.normalized().dot(Vector3.FORWARD) > 0.99, label + ": along the blow")
 
 
@@ -162,8 +167,8 @@ func test_the_eyes_go_out_and_a_lit_flash_too() -> void:
 	var chaser := await _face_one(120, Vector3(0, 0, -1.4))
 	var body := chaser.get_node(^"Figure/Body") as MeshInstance3D
 	var face := chaser.get_node(^"Figure/FacingMarker") as MeshInstance3D
-	chaser.take_hit(1.0, Vector3.ZERO)
-	assert_true(body.material_overlay != null, "a hit flashes")
+	BodyFlash.on(chaser, 0.45, 0.06)
+	assert_true(body.material_overlay != null, "it is lit")
 	chaser.take_hit(INF, Vector3.ZERO)
 	assert_true(body.material_overlay == null, "the death puts it out")
 	var paint := face.get_active_material(0) as StandardMaterial3D

@@ -171,10 +171,11 @@ Dust, shield sparks, flash, flinch and kick are not gore and always stay. Damage
 
 ## What this changes elsewhere
 
-- **0002:** knockback and kick have their home in the table's weight rows; `AttackData.weight` picks the row. A test holds the copies equal until #11 removes them.
+- **0002:** knockback and kick have their home in the table's weight rows; `AttackData.weight` picks the row. The game reads them from there.
 - **0003:** the shake limit is 6 px, and 8 px for Shatter alone, as the approved doc has it.
 - **The approved doc:** core skills and capstones burst bodies too (**M**, 2026-12-28). The rest is PROPOSED: no push on a busy hero (it had 0.3 m on every big hit); living people, wildlife and hand-made deaths don't burst (it named nobody); the Leap's push is spec 0006's 1.0 m (it had 1.5 m); flash strength by weight.
-- **`BodyFlash`** ran for 0.07 s; it now runs for the table's 0.06 s. Its strength still waits for #11.
+- **Added while building #11 (PROPOSED by Gameplay, Design to check):** the table's `spray` and `number` blocks (size, speed and spread of the pieces, one piece in three a chip, how a number rises and fades), and colours for bone, shell, straw, wood, an element and dust.
+- **`BodyFlash`** ran for 0.07 s; it now runs for the table's 0.06 s. Its strength comes from the weight row.
 - **`HitReactions`' hookup rules** (hero-hits-and-deaths.md, "Which hits show what") are now this spec.
 
 ## Out of scope

@@ -256,7 +256,7 @@ func _impact(
 	}
 	hit_landed.emit(event)
 	# 1 flash and squash (no hit-stop: 0 ms on every hit, M 18 Dec)
-	target.flash()
+	target.flash(Color.WHITE, HitTable.weight(skill.weight)["flash_seconds"])
 	# 2 body reaction
 	if kill and target.has_animation(&"death"):
 		target.play(&"death")
