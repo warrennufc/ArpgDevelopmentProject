@@ -343,7 +343,7 @@ func _impact(
 	# 5 sound on the contact frame
 	SfxBank.play_at(self, skill.impact_sound, chest)
 	if kill:
-		SfxBank.play_at(self, &"ash_death", chest, -3.0)
+		SfxBank.play_at(self, &"ash_death", chest)
 	FxFactory.damage_number(
 		self, chest + Vector3(0, 0.5, 0), skill.display_damage * (2 if crit else 1), crit
 	)

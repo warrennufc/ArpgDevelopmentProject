@@ -134,6 +134,35 @@ are 2.8 dB louder than one, the same three fights never reach the limiter and pe
 -2.0, -1.5 and -2.1 dBFS. The whole fight is 1.6 dB quieter. The 4 dB is PROPOSED,
 to set by ear (#103). Recordings and tools: project files `audio/crowd_swing/`.
 
+## Skills and status effects
+
+The 31 sounds `SfxBank` plays for skills and status effects have their targets in
+[`data/audio/skill_sfx.json`](../../data/audio/skill_sfx.json), measured the same way
+and checked by `tests/unit/test_skill_sfx_levels.gd`. They play on `Combat`, so the
+volume setting, the low-life muffle and the music ducking all reach them (#405).
+
+| Role | LUFS (100 ms) |
+| --- | --- |
+| Hits: Shatter / slam / axe, blast, fire, Overload / bolt / arrow, skean | -13 / -13.5 / -14 / -14.5 / -15 |
+| Death to ash, and statuses that hold a body still (Stagger, Freeze, Stun) | -17 |
+| Swings, releases and launches | -17.5 to -19 |
+| Dodges (Leap's landing / the rest / Blink's leaving, which overlaps its arrival) | -17 / -18 / -21 |
+| Marks: Bleed, Chill, Shock, Blind, Wither | -20 |
+| Fire loop, then 6 dB down in flight and 8 dB down in Ignite | -20 |
+| Drawing the bow, charging the staff | -23 |
+
+They follow the combat set above, so a skill's hit is as loud as a weapon's of the
+same weight. A hit leads its own swing or cast by at least 3 dB, and each play varies by 1 dB
+at most, so chance never turns that round. Until 2026-12-31 these takes were levelled
+by their peak: the axe's swing came out 5 dB louder than its hit, and a Blink 8 dB
+louder than it. All levels are PLACEHOLDER until someone listens (#103).
+
+The axe, arrow, skean, slam, blast, Shatter and Overload takes are too spiky to reach their
+level under -1 dBFS, so the generator bends their peaks, first milliseconds included: 3 to
+5 dB off the peak, under 1 dB off the energy of the first 10 ms in the arrow and skean,
+which are bent most. Their crest then matches the recorded arrow and skean. Stagger lands on
+the same tick as the slam that causes it, so it knocks above the slam's low band.
+
 ## Still to check
 
 - Listen in game (#103): the hero's hits reach `HitAudio` from `PlayerAttack`, and
