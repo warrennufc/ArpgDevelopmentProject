@@ -1,9 +1,9 @@
-"""Builds the hero's breath: in and out, through the mouth when spent, the nose when calmer.
+"""Builds the breath of hero and heroine: in and out, through the mouth when spent, the nose when calmer.
 
     python tools/audio/build_hero_breath.py SOURCE_DIR --fetch   # download, convert, build
     python tools/audio/build_hero_breath.py SOURCE_DIR           # build again from SOURCE_DIR
 
-Needs numpy, scipy, curl and ffmpeg. Writes assets/audio/combat/hero_man_breath_*_<n>.wav
+Needs numpy, scipy, curl and ffmpeg. Writes assets/audio/combat/hero_<man|woman>_breath_*_<n>.wav
 through combat_dsp.write_take. Same sources in, same files out (fixed seeds).
 The source is CC0, checked on its opengameart.org page on 2026-12-28; it is only
 decoded by ffmpeg, never run, and stays out of the repository.
@@ -13,6 +13,9 @@ holds only a few breaths, so it gives the shape and not the sound: how loud each
 part of the spectrum is, moment by moment, with the room's hum taken away. Fresh
 noise is then sent through that shape, stretched to the length wanted. So every
 take is a new breath of the same man, with no hiss or hum of the room.
+
+Hers has the same shape in a smaller body: a woman's throat is about a sixth shorter,
+so every resonance and edge lies that much higher, and there is less chest under it.
 
   breath_out        "hah": open throat, chest under it, fullest a third of the way in
   breath_in         thinner and brighter, pulled in, gone before the out-breath
@@ -47,6 +50,8 @@ SHAPES = {
     "breath_nose_out": (0.95, 0.34, 260, 3600, 0.82, -5.0),
     "breath_nose_in": (0.80, 0.58, 700, 5000, 1.12, -2.0),
 }
+# Throat size on top of SHAPES (above 1 = smaller), and what a take's seed adds to its numbers.
+VOICES = {"man": (1.0, []), "woman": (1.17, [1])}
 CREST = 3.4
 
 
@@ -79,8 +84,9 @@ def flutter(count, rng):
     return 10 ** (np.interp(np.arange(count), knots, rng.normal(0.0, 2.0, len(knots))) / 20)
 
 
-def breath(kind, shape, rng):
+def breath(kind, shape, rng, throat_size=1.0):
     seconds, top, low, high, size, bright = SHAPES[kind]
+    size, low, high = size * throat_size, low * throat_size, high * throat_size
     count = int(seconds * rng.uniform(0.9, 1.08) * RATE)
     noise = signal.stft(rng.standard_normal(count), RATE, nperseg=FFT, noverlap=FFT - HOP)[2]
     # Stretch the recorded shape over the take, and its resonances to the throat's size.
@@ -96,18 +102,28 @@ def breath(kind, shape, rng):
     return soften(x / envelope(x, 30.0).max(), CREST)
 
 
-def build():
+def recorded(spans):
+    """The throat shapes of these moments of the recording."""
     x = band(read_wav(foley.source_dir / "tired.wav"), low=60.0)
     room = np.mean([np.mean(spectrum(x[int(a * RATE) : int(b * RATE)]) ** 2, axis=1) for a, b in ROOM_SPANS], axis=0)
-    outs = [throat(x, span, room) for span in OUT_SPANS]
-    ins = [throat(x, span, room) for span in IN_SPANS]
-    for number, kind in enumerate(SHAPES):
-        key = f"hero_man_{kind}"
-        shapes = ins if kind.endswith("in") else outs
-        for n in range(MANIFEST[key]["variants"]):
-            rng = np.random.default_rng([number, n])
-            row = write_take(key, n + 1, breath(kind, shapes[n % len(shapes)], rng))
-            print("{key}_{take}  {lufs:.1f} LUFS  {peak_dbfs:.1f} dBFS  {seconds:.2f} s".format(**row))
+    return [throat(x, span, room) for span in spans]
+
+
+def out_breath(rng, throat_size):
+    """One more breath out, for a cry that ends in air (build_hero_voice)."""
+    return breath("breath_out", recorded(OUT_SPANS)[0], rng, throat_size)
+
+
+def build():
+    outs, ins = recorded(OUT_SPANS), recorded(IN_SPANS)
+    for voice, (throat_size, seed) in VOICES.items():
+        for number, kind in enumerate(SHAPES):
+            key = f"hero_{voice}_{kind}"
+            shapes = ins if kind.endswith("in") else outs
+            for n in range(MANIFEST[key]["variants"]):
+                rng = np.random.default_rng([number, n, *seed])
+                row = write_take(key, n + 1, breath(kind, shapes[n % len(shapes)], rng, throat_size))
+                print("{key}_{take}  {lufs:.1f} LUFS  {peak_dbfs:.1f} dBFS  {seconds:.2f} s".format(**row))
 
 
 if __name__ == "__main__":
