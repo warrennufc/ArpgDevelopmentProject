@@ -66,9 +66,9 @@ static func slab(size: Vector3) -> BoxShape3D:
 	return s
 
 
-func lantern(at: Vector3) -> void:
+func lantern(at: Vector3, kind := "lantern") -> void:
 	super(at)
-	source("lantern", at + Vector3(0, -0.43, 0))
+	source(kind, at + Vector3(0, -0.43, 0))
 
 
 func box(t: Transform3D, c: Vector3, s: Vector3, col: Color) -> void:

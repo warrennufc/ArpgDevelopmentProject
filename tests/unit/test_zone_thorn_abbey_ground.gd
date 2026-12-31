@@ -109,3 +109,33 @@ func test_the_lamp_by_the_garden_gate_stands_behind_the_way() -> void:
 			assert_true(off.dot(Vector2(-1, -1)) > 0.0, "a lamp hides the way at %s" % near)
 	assert_true(path.size() > 2, "there is a way through, %d lamps beside it" % beside)
 	zone.free()
+
+
+func test_no_loose_ring_hangs_in_the_open_church_door() -> void:
+	## When the wall opens before the hero, the far arch's stones must not show inside its
+	## broken core: whatever of them lies in the wall has no face toward the camera.
+	var zone := _load_zone()
+	await tree.physics_frame
+	var wall := zone.get_node("Props/Wall_nave_south/Mesh") as MeshInstance3D
+	var cut := []
+	for w in _layout()["abbey"]["walls"]:
+		cut = w["cuts"][0] if w["id"] == "nave_south" else cut
+	var line_half := 22.0
+	var near := signf(wall.global_basis.z.dot(Vector3(1, 1, 1)))
+	var arrays := wall.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var paint: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var far := 0
+	var loose := 0
+	for i in range(0, points.size(), 3):
+		var at := (points[i] + points[i + 1] + points[i + 2]) / 3.0
+		if absf(paint[i].a - 0.25) > 0.02 or absf(at.x - cut[0] + line_half) > cut[1] + 0.6:
+			continue
+		if at.z * near > -0.35 or at.y > cut[3] + 0.4:
+			continue
+		far += 1
+		loose += 1 if normals[i].z * near > 0.7 else 0
+	assert_true(far > 20, "the far arch's stones were found: %d" % far)
+	assert_eq(loose, 0, "faces of the far arch inside the wall")
+	zone.free()

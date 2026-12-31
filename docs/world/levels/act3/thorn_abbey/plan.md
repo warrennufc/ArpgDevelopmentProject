@@ -136,6 +136,14 @@ References: roofless Irish friaries such as Ennis, whose walls end in stepped, t
 - **Look passes:** three of mine and one by an independent reviewer, who sent back eight notes. Fixed: stones cut through the middle, struck sides glowing like crystals, core blocks all of one size, glass that could stand above its cut frame, streaks on the back of facing stones, a lone spike of wall by the church door, a search that could run past the wall, and the missing test.
 - **Numbers:** the hero passes at all 69 spots from four sides with his own light off. The weakest step is 11.0, at 140 m (it was 10.2, by the Abbess); 230 m went from 10.6 to 15.7 and 350 m now reads 11.1. All 26 packs pass (weakest step 23.6, least seen 0.89). The heaviest view draws 1,010,996 triangles in 534 calls, as before. The roots were sunk after the first full run, so the 12 spots around them (320 m to 390 m and the last four packs) were measured again and the other 57 kept; the dearer cut in the wall shader has no frame-time figure (issue #242).
 
+## Mixed stones in a broken wall, and a whole church door (2026-12-30, QA and Game Director on PR 359)
+
+![Before and after](mixed_core_before_after.jpg)
+
+- **The core is mixed rubble:** it was a row of equal square blocks. Its courses now differ in depth, and each holds one long stone, two or four small ones, so the broken end reads as filled rubble. The struck sides no longer break up into dots of shadow. It is in the shared shader, so Kilfarrow's town wall has it too.
+- **No loose ring at the church door:** when the wall opened, the inner ring of the door's far arch hung in the air as a thin band. The far stones no longer have a back or a top of their own, so the wall's core closes behind them. A new test looks for such a ring.
+- **Numbers:** measured in one run this time. The hero passes at all 69 spots from four sides with his own light off; the weakest step is 10.3, at 320 m. All 26 packs pass (weakest step 23.6, least seen 0.89). The drawing load is as before (about 350 triangles fewer).
+
 ## PLACEHOLDER and open points (issue #187)
 
 - The Abbess is a grey hump in the preview; there is no fight, and the arena and the locked exit are markers only.
@@ -143,5 +151,4 @@ References: roofless Irish friaries such as Ennis, whose walls end in stepped, t
 - Frame rate is not measured: there is no GPU in the cloud. The triangle count is now inside the budget (see "Draw load and readability pass"), but only a run on real hardware proves 60 fps.
 - The fixed camera shows the tower's foot and first floors, not its height.
 - Look gaps against the concept: no evening sky or long mist in the fixed camera, so the abbey reads flatter than the painting; the thicket's small leaves are still speckled, and the floors are paler and more evenly lit than the painting (they stay pale so the hero and the mobs show).
-- Where a wall opens before the hero, its core is square blocks. They read as broken masonry at the game camera, but they are still more regular than real rubble.
 - In Kilfarrow the painted abbey church stands 13 m behind the alms gate; here it is about 80 m in. World should move or fade Kilfarrow's backdrop.

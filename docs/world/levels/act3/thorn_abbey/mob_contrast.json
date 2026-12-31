@@ -1,12 +1,12 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "283d6903958fae35b78729e2d3c8dbd348257bc8cc6a831e42459868128f8448",
+  "built_sha256": "0df2438c035e2cb45052d30a022d51fb1163b5e973b8c6a76704fe9b26a0d950",
   "packs": {
     "p01_alms_queue": {
-      "colour": 30.8,
+      "colour": 30.9,
       "ground": 44.8,
       "mobs": 17.1,
-      "shown": 0.94,
+      "shown": 0.95,
       "step": 27.7
     },
     "p02_almonry": {
@@ -26,7 +26,7 @@
     "p04_lych_way": {
       "colour": 32.5,
       "ground": 47.1,
-      "mobs": 17.7,
+      "mobs": 17.6,
       "shown": 0.94,
       "step": 29.5
     },
@@ -35,14 +35,14 @@
       "ground": 46.4,
       "mobs": 17.4,
       "shown": 0.92,
-      "step": 29.1
+      "step": 29.0
     },
     "p06_graves_middle": {
-      "colour": 29.8,
-      "ground": 43.9,
+      "colour": 29.7,
+      "ground": 43.8,
       "mobs": 16.6,
       "shown": 0.92,
-      "step": 27.3
+      "step": 27.2
     },
     "p07_graves_west": {
       "colour": 26.5,
@@ -52,8 +52,8 @@
       "step": 23.6
     },
     "p08_church_door": {
-      "colour": 29.0,
-      "ground": 44.7,
+      "colour": 28.9,
+      "ground": 44.8,
       "mobs": 17.7,
       "shown": 0.9,
       "step": 27.0
@@ -62,15 +62,15 @@
       "colour": 26.4,
       "ground": 41.4,
       "mobs": 16.0,
-      "shown": 0.92,
+      "shown": 0.93,
       "step": 25.4
     },
     "p10_choir": {
-      "colour": 25.1,
+      "colour": 25.2,
       "ground": 42.7,
-      "mobs": 18.4,
+      "mobs": 18.3,
       "shown": 0.95,
-      "step": 24.3
+      "step": 24.4
     },
     "p11_south_walk": {
       "colour": 27.3,
@@ -80,8 +80,8 @@
       "step": 26.4
     },
     "p12_east_walk": {
-      "colour": 28.3,
-      "ground": 42.7,
+      "colour": 28.4,
+      "ground": 42.8,
       "mobs": 15.4,
       "shown": 0.91,
       "step": 27.4
@@ -91,33 +91,33 @@
       "ground": 39.2,
       "mobs": 15.4,
       "shown": 0.94,
-      "step": 23.8
+      "step": 23.9
     },
     "p14_north_walk": {
       "colour": 31.8,
-      "ground": 49.1,
+      "ground": 49.0,
       "mobs": 18.4,
       "shown": 0.93,
-      "step": 30.7
+      "step": 30.6
     },
     "p15_slype": {
       "colour": 29.6,
-      "ground": 43.3,
+      "ground": 43.2,
       "mobs": 14.4,
       "shown": 0.96,
-      "step": 28.9
+      "step": 28.8
     },
     "p16_garden_boar": {
-      "colour": 31.5,
+      "colour": 31.6,
       "ground": 44.4,
       "mobs": 15.9,
       "shown": 0.98,
-      "step": 28.4
+      "step": 28.5
     },
     "p17_garden_middle": {
-      "colour": 29.7,
+      "colour": 29.8,
       "ground": 44.5,
-      "mobs": 17.9,
+      "mobs": 17.8,
       "shown": 0.98,
       "step": 26.6
     },
@@ -157,7 +157,7 @@
       "step": 30.2
     },
     "p23_thorn_gate": {
-      "colour": 28.9,
+      "colour": 29.0,
       "ground": 43.6,
       "mobs": 17.5,
       "shown": 0.95,
@@ -165,17 +165,17 @@
     },
     "p24_last_choir": {
       "colour": 33.6,
-      "ground": 46.2,
+      "ground": 46.1,
       "mobs": 15.3,
       "shown": 0.94,
       "step": 30.9
     },
     "p25_thorn_abbess": {
-      "colour": 28.1,
-      "ground": 45.0,
+      "colour": 27.9,
+      "ground": 44.9,
       "mobs": 17.2,
       "shown": 0.96,
-      "step": 27.8
+      "step": 27.7
     },
     "p26_postern": {
       "colour": 30.1,

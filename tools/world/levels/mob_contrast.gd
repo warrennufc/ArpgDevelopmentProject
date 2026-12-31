@@ -37,6 +37,9 @@ const CAMERA_SCRIPT := preload("res://scripts/camera/isometric_camera.gd")
 const PREVIEW := preload("res://tools/world/levels/zone_preview.gd")
 ## The picture is read at this size, so a report does not depend on the window.
 const SIZE := Vector2i(960, 540)
+## The hero stands alone in the middle: the sides of the picture say nothing about him.
+## The height stays, because wet ground mirrors what stands up the screen.
+const HERO_SIZE := Vector2i(400, 540)
 ## Frames for light, fog and shadows to settle after the camera jumps, and after the
 ## mobs change colour.
 const SETTLE := 2
@@ -56,6 +59,10 @@ const TOES := 8
 ## an arrival it swings for about 3 s of play before it holds (Design, #343): fewer
 ## looks stopped in the middle of the swing and read it far too weak.
 const LIGHT_LOOKS := 40
+## It stands still, and the wait is over, once its strength has moved by no more than
+## LIGHT_REST over this many frames (each worth half a look).
+const LIGHT_STILL := 14
+const LIGHT_REST := 0.05
 ## The lightness step taken as plain to see on the move. PROPOSED, for Art and Design.
 const SEEN := 6.0
 const AROUND: Array[Vector2i] = [
@@ -75,6 +82,7 @@ var _hero: Player
 var _light: HeroLight
 var _lit := false
 var _flat := StandardMaterial3D.new()
+var _size := SIZE
 
 
 func _ready() -> void:
@@ -94,7 +102,9 @@ func _ready() -> void:
 
 func _run(args: PackedStringArray, hero: bool) -> void:
 	# Drawn at the size it is read at: a third of the pixels of a full frame.
-	get_window().content_scale_size = SIZE
+	_size = HERO_SIZE if hero else SIZE
+	get_window().size = _size
+	get_window().content_scale_size = _size
 	_flat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flat.albedo_color = Color(0, 0, 1)
 	_flat.disable_fog = true
@@ -227,11 +237,16 @@ func _stand_hero(at: Vector3, facing: int) -> void:
 			_mobs.append(n as MeshInstance3D)
 			_own[n] = (n as MeshInstance3D).material_override
 	_light.snap()
+	var strengths: Array[float] = []
 	for i in range(LIGHT_LOOKS if _lit else 0):
 		# An answer takes two drawn frames to come back, so half a look's time a
 		# frame eases the light as far per answer as in play.
 		await RenderingServer.frame_post_draw
 		_light._process(HeroLight.LOOK_EVERY / 2.0)
+		strengths.append(_light.strength)
+		var last := strengths.slice(-LIGHT_STILL)
+		if last.size() == LIGHT_STILL and last.max() - last.min() <= LIGHT_REST:
+			break
 
 
 ## The nearest ground the hero can stand on: an ambusher waits out in the water.
@@ -283,13 +298,13 @@ func _read() -> Dictionary:
 	var drawn := await _look(null, SETTLE)
 	var flat := await _look(_flat, REPAINT)
 	var mob := PackedByteArray()
-	mob.resize(SIZE.x * SIZE.y)
+	mob.resize(_size.x * _size.y)
 	# Below his feet lies his reflection in wet ground, which is not him.
-	var last_row := SIZE.y
+	var last_row := _size.y
 	if _hero:
 		var feet := get_viewport().get_camera_3d().unproject_position(_hero.global_position)
-		last_row = mini(SIZE.y, int(feet.y) + TOES)
-	for i in range(last_row * SIZE.x):
+		last_row = mini(_size.y, int(feet.y) + TOES)
+	for i in range(last_row * _size.x):
 		if absi(flat[i * 3 + 2] - drawn[i * 3 + 2]) > 60:
 			mob[i] = 1
 	var inner: Array[float] = []
@@ -297,13 +312,13 @@ func _read() -> Dictionary:
 	var inner_at := PackedInt32Array()
 	var outer_at := PackedInt32Array()
 	var shown := 0
-	for y in range(OUTSIDE, SIZE.y - OUTSIDE):
-		for x in range(OUTSIDE, SIZE.x - OUTSIDE):
-			var i := y * SIZE.x + x
+	for y in range(OUTSIDE, _size.y - OUTSIDE):
+		for x in range(OUTSIDE, _size.x - OUTSIDE):
+			var i := y * _size.x + x
 			if mob[i] == 0:
 				continue
 			for d in AROUND:
-				var step := d.x + d.y * SIZE.x
+				var step := d.x + d.y * _size.x
 				# An outline pixel, with the body behind it and open ground before it.
 				if mob[i + step] or mob[i + step * OUTSIDE] or not mob[i - step * INSIDE]:
 					continue
@@ -341,8 +356,8 @@ func _look(over: Material, frames: int) -> PackedByteArray:
 		await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	img.convert(Image.FORMAT_RGB8)
-	if img.get_size() != SIZE:
-		img.resize(SIZE.x, SIZE.y, Image.INTERPOLATE_BILINEAR)
+	if img.get_size() != _size:
+		img.resize(_size.x, _size.y, Image.INTERPOLATE_BILINEAR)
 	return img.get_data()
 
 

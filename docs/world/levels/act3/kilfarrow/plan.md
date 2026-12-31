@@ -75,12 +75,14 @@ Roles are PROPOSED: Story names them, Design sets the boons. Twenty-five townsfo
 
 9. **A wet street, straw roofs and a lighter town to draw (2026-12-29, issue #179):** the puddles were flat dark blots with orange spots where no lamp was. They now mirror what stands behind them, and ten of them lie down the screen from a light (`test_puddles_lie_down_the_screen_from_a_light`). The ruler-straight gutter winds and ends in a drain. The thatch is combed straw with moss and rain streaks instead of wavy boards, limewash shows its brush strokes and hairlines, yard walls are coped with slabs on edge, and the gate tower has a flagged watch deck. Pale steps and chimney caps no longer break up in dots of shadow. An independent look review of the second pass found seven flaws, all fixed: the hero's long torn reflection, sparkling lamp images, a pale pool at the alms gate, doubled highlights, milky water, blotchy straw, and a gutter like a painted dashed line. People and small things now throw their shadows as one mesh for each patch of town, and the ground no longer does: the market place went from 913 to 680 draw calls, with the same number of triangles. [Before and after](wet_street_before_after.jpg).
 
+10. **A darker street that shows the hero (2026-12-30, issues #179 and #214):** the hero's own light changed (#343), so all 15 spots were measured again as he looks in play. He was lost on the bridge, at the waypoint, before the almoner and at the alms gate, where the ground was as bright as he is. The answer was the concept picture's: dark wet cobbles, and light in pools. The setts, the chippings on the road, the bridge planks and the flags round the waypoint are darker. The lanterns on the market stalls burn lower than the street lamps. The post by the almoner stands further off, and the street drains where he is spoken to, so the lamplit gable is no longer mirrored round the hero's feet (the layout's `dry` circles). The refugees' fire now shows in its puddle, drawn from the same flame as the fire itself. All 15 spots pass in one run with his light on ([hero_contrast.json](hero_contrast.json)). [Before and after](dark_street_before_after.jpg).
+
 ![The gate before and after](gate_before_after.jpg)
 
 ## PLACEHOLDER and open points (issue #179)
 
 - People stand still and silent, with simple faces, until Art's townsfolk and Animation's idles exist. The peat carrier's creel looks leafy. Services do nothing yet (Gameplay and Animation).
-- The waypoint stone is the shared stand-in and reads too dark on the cobbles.
+- The waypoint stone is the shared stand-in.
 - Frame rate is not measured: there is no GPU in the cloud. The heaviest view (the market place) draws 0.99 million triangles, shadows included, in 680 draw calls ([draw_load.json](draw_load.json)); the pasture was 2.5 million before its oaks were split into smaller patches. The 60 fps target needs a run on real hardware.
-- Look gaps against the concept: flames, being see-through, do not show in the puddles, a lamp off the top of the screen drops out of its puddle, and the violet church windows are only half in frame at the alms gate.
+- Look gaps against the concept: a lamp off the top of the screen drops out of its puddle, and the violet church windows are only half in frame at the alms gate.
 - Service names, the exit id and the rag-tree respec need Story and Design.

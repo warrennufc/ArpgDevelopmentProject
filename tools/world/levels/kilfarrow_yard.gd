@@ -474,7 +474,7 @@ func _stall(kind: int) -> void:
 				KIT.prism(
 					st, Transform3D(), p - Vector3(0, 0.45, 0), 0.08, 0.13, 0.18, 9, PEWTER, DARK
 				)
-	lantern(on_ground(1.25, 0.9, 1.92))
+	lantern(on_ground(1.25, 0.9, 1.92), "stall_lantern")
 
 
 func _p_well() -> void:

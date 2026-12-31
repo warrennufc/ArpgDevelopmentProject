@@ -124,30 +124,66 @@ vec2 section_line(vec2 at, vec3 hero, mat4 inv_view, mat4 model) {
 	return vec2(cut_above + max(clear * 1.3 + torn * climbs, 0.0), climbs);
 }
 
-// The core's stones lie in rows, long and short ones, each row pushed along: xy is a
-// stone's middle on the plan, z its number, w its length.
-const float CORE_ROW = 0.36;
+// The core is what the masons threw in between the two faces: big blocks, and where a
+// block was too short, two or four smaller ones packed in its place. Blocks lie in rows of
+// uneven depth, each row pushed along.
+struct CoreStone {
+	vec2 middle;
+	vec2 size;
+	float id;
+};
+
+const float CORE_ROW = 0.5;
 const float CORE_STEP = 0.06;
 const float CORE_REACH = 1.9;
-vec4 core_stone(vec2 at) {
-	float row = floor(at.y / CORE_ROW);
-	float push = section_hash(vec2(row, 3.7));
-	float wide = mix(0.4, 0.74, section_hash(vec2(row, 8.3)));
-	float col = floor(at.x / wide + push);
-	return vec4((col + 0.5 - push) * wide, (row + 0.5) * CORE_ROW, section_hash(vec2(col, row + 11.0)), wide);
+
+float core_row_edge(float row) {
+	return (row + (section_hash(vec2(row, 5.9)) - 0.5) * 0.36) * CORE_ROW;
 }
 
-float core_top(vec4 stone, vec3 hero, mat4 inv_view, mat4 model) {
-	vec2 line = section_line(stone.xy, hero, inv_view, model);
-	float level = cut_above - 0.1 * stone.z;
-	float course = (floor(line.x / stone_course + stone.z * 0.9) - 0.35) * stone_course;
+CoreStone core_stone(vec2 at) {
+	float row = floor(at.y / CORE_ROW);
+	if (at.y < core_row_edge(row)) {
+		row -= 1.0;
+	} else if (at.y >= core_row_edge(row + 1.0)) {
+		row += 1.0;
+	}
+	vec2 rows = vec2(core_row_edge(row), core_row_edge(row + 1.0));
+	float push = section_hash(vec2(row, 3.7));
+	float wide = mix(0.5, 0.86, section_hash(vec2(row, 8.3)));
+	float col = floor(at.x / wide + push);
+	vec2 size = vec2(wide, rows.y - rows.x);
+	vec2 low = vec2((col - push) * wide, rows.x);
+	float id = section_hash(vec2(col, row + 11.0));
+	float broken = section_hash(vec2(col + 4.0, row * 1.7 + 2.0));
+	// Under a third stay whole, some split one way, the rest into four.
+	vec2 split = low + size * (0.36 + 0.28 * vec2(section_hash(vec2(col, row + 23.0)), section_hash(vec2(col, row + 37.0))));
+	if (broken > 0.3) {
+		bool far = at.x > split.x;
+		size.x = far ? low.x + size.x - split.x : split.x - low.x;
+		low.x = far ? split.x : low.x;
+		id = fract(id * 5.7 + (far ? 0.37 : 0.0));
+	}
+	if (broken > 0.62) {
+		bool far = at.y > split.y;
+		size.y = far ? low.y + size.y - split.y : split.y - low.y;
+		low.y = far ? split.y : low.y;
+		id = fract(id * 3.3 + (far ? 0.59 : 0.0));
+	}
+	return CoreStone(low + size * 0.5, size, id);
+}
+
+float core_top(CoreStone stone, vec3 hero, mat4 inv_view, mat4 model) {
+	vec2 line = section_line(stone.middle, hero, inv_view, model);
+	float level = cut_above - 0.1 * stone.id;
+	float course = (floor(line.x / stone_course + stone.id * 0.9) - 0.35) * stone_course;
 	return mix(level, max(course, level), step(0.35, line.y));
 }
 
 // What the eye meets on its way into a broken wall, to the back of it at `at`. Returns
 // metres back toward the eye, or -1 if nothing stands there. stone: the one it meets.
 // side: 0 on its top, else the way its struck side looks.
-float broken_core(vec3 at, vec3 to_eye, vec3 hero, mat4 inv_view, mat4 model, out vec4 stone, out vec2 side) {
+float broken_core(vec3 at, vec3 to_eye, vec3 hero, mat4 inv_view, mat4 model, out CoreStone stone, out vec2 side) {
 	// Up the sight line until it is clear of the highest stone, without ever overshooting...
 	// (Where the wall climbs as steeply as the sight line there is no such place: a wall
 	// is not thicker than CORE_REACH, so it need look no further than that.)
@@ -167,14 +203,14 @@ float broken_core(vec3 at, vec3 to_eye, vec3 hero, mat4 inv_view, mat4 model, ou
 	stone = core_stone((at + to_eye * t).xz);
 	for (int i = 0; i < 18; i++) {
 		vec3 p = at + to_eye * t;
-		vec4 here = core_stone(p.xz);
+		CoreStone here = core_stone(p.xz);
 		if (p.y <= core_top(here, hero, inv_view, model)) {
 			float under = t;
 			float over = t + (i > 0 ? stride : 0.0);
 			for (int k = 0; k < 4; k++) {
 				float mid = (under + over) * 0.5;
 				vec3 q = at + to_eye * mid;
-				vec4 there = core_stone(q.xz);
+				CoreStone there = core_stone(q.xz);
 				if (q.y <= core_top(there, hero, inv_view, model)) {
 					under = mid;
 					here = there;
@@ -186,8 +222,9 @@ float broken_core(vec3 at, vec3 to_eye, vec3 hero, mat4 inv_view, mat4 model, ou
 			// From over a lower neighbour it comes in through the side.
 			if (i == 0 && t > 0.0) {
 				side = vec2(0.0, sign(to_eye.z));  // still under a top: the wall's own face
-			} else if (here.xy != stone.xy) {
-				side = abs(here.y - stone.y) > 0.01 ? vec2(0.0, sign(to_eye.z)) : vec2(sign(to_eye.x), 0.0);
+			} else if (here.middle != stone.middle) {
+				vec2 rim = here.size * 0.5 - abs((at + to_eye * under).xz - here.middle);
+				side = rim.y < rim.x ? vec2(0.0, sign(to_eye.z)) : vec2(sign(to_eye.x), 0.0);
 			}
 			stone = here;
 			return under;
