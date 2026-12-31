@@ -27,7 +27,7 @@ On `main` at 9b3676a, in the playable fight.
 1. **One event, one tick.** Combat sends one `hit_landed` per enemy per blow, with weight, damage type, material, crit and kill. `HitFeedback` looks up the row and starts flash, body, spray, camera and sound on that tick. Combat code starts none of them itself. Nothing ever waits: no hit-stop, no slow motion (**M**).
 2. **Weight sets the size of every layer.** Flash 0.16 / 0.28 / 0.45, push 0.2 / 0.5 / 1.0 m, spray 8 / 13 / 18 pieces, and a camera kick and ground dust for heavy hits only. The flash steps were chosen on real bodies at the game camera (table below). The body also squashes 5% along the blow and is back in 0.12 s.
 3. **A crit adds, it doesn't replace:** push × 1.5, 8 more pieces, a 40 ms yellow edge after the white, a yellow number 1.5 times as large, a bright ring in the sound, and 6 px instead of 4 if the hit is heavy.
-4. **The body answers by role.** *Normal* mobs flinch on every hit and are pushed. *Bruisers* click on a light or medium hit, flinch on a heavy one, and are never pushed. *Elites and bosses* show nothing on a plain hit and are never pushed, by any event. **A full Stagger bar** staggers a mob of any role; [spec 0009](0009-status-effects.md) rule 4 says what fills it, and its table holds the numbers. A mob in its wind-up rocks half as far (10°) and is not pushed (spec 0002).
+4. **The body answers by role.** *Normal* mobs flinch on every hit and are pushed. *Bruisers* click on a light or medium hit, flinch on a heavy one, and are never pushed. *Elites and bosses* show nothing on a plain hit and are never pushed, by any event. **A full Stagger bar** staggers a mob of any role; [spec 0009](0009-status-effects.md) rule 4 says what fills it, and its table holds the numbers. A mob in its wind-up rocks half as far (10°) and is not pushed (spec 0002), and its flash is never stronger than a light hit's, 0.16, so the attack that is coming stays readable (PROPOSED by Gameplay, `flash_in_windup_max`).
 5. **When several things happen to one enemy at once, each layer has its own rule.** "Biggest" goes in this order: Shatter, Overload, overkill, kill, Stagger, Freeze, Ignite spread, plain hit.
 
 | Layer | What is shown |
@@ -152,7 +152,7 @@ The price is that 38% of small hits light the edge instead of 47% (at 10% big hi
 **Worked example.** A level 1 Warrior swings the axe at three chasers of 80 life: A has 15 left, B has 60 and is winding up, C has 80 and the hit crits. All on contact tick 48 (120 Hz):
 
 - **A** takes 18 and dies: no flash, ichor spray of 18 pieces plus dust, a 0.6 m pool, thrown 1.5 m. 18 is 22% of its life, so it doesn't burst.
-- **B** takes 18: white flash at 0.45, rocks 10°, isn't pushed, and its blow still comes.
+- **B** takes 18: white flash at 0.16 only, because it is winding up, rocks 10°, isn't pushed, and its blow still comes.
 - **C** takes 27: the same flash with a yellow edge, rocks 20°, pushed 1.5 m, a large yellow "27".
 - **Once for the swing:** a 6 px kick along the swing, because one hit was a crit, and A's pool is the only mark.
 
@@ -175,6 +175,7 @@ Dust, shield sparks, flash, flinch and kick are not gore and always stay. Damage
 - **0003:** the shake limit is 6 px, and 8 px for Shatter alone, as the approved doc has it.
 - **The approved doc:** core skills and capstones burst bodies too (**M**, 2026-12-28). The rest is PROPOSED: no push on a busy hero (it had 0.3 m on every big hit); living people, wildlife and hand-made deaths don't burst (it named nobody); the Leap's push is spec 0006's 1.0 m (it had 1.5 m); flash strength by weight.
 - **Added while building #11 (PROPOSED by Gameplay, Design to check):** the table's `spray` and `number` blocks (size, speed and spread of the pieces, one piece in three a chip, how a number rises and fades), and colours for bone, shell, straw, wood, an element and dust.
+- **Added with the red edge, #11 step 3 (PROPOSED by Gameplay, Design to check):** `flash_in_windup_max` (rule 4) and a kick time of 0.12 s in the three hero rows that kick the camera. If the hero lands a blow and takes one on the same tick, the camera kicks once, for the harder of the two. His blood takes no enemy's place in rule 6's count, but it does count toward the 420.
 - **`BodyFlash`** ran for 0.07 s; it now runs for the table's 0.06 s. Its strength comes from the weight row.
 - **`HitReactions`' hookup rules** (hero-hits-and-deaths.md, "Which hits show what") are now this spec.
 

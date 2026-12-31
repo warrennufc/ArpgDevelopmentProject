@@ -15,7 +15,6 @@
 [ext_resource type="PackedScene" path="res://scenes/world/mobs/each_uisce_mob.tscn" id="13_horse"]
 [ext_resource type="PackedScene" path="res://scenes/world/mobs/training_dummy.tscn" id="14_dummy"]
 [ext_resource type="Script" path="res://scripts/dev/sandbox_controls.gd" id="15_keys"]
-[ext_resource type="Script" path="res://scripts/ui/hurt_flash.gd" id="16_hurt"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.36, 0.46, 0.62, 1)
@@ -151,9 +150,6 @@ size = 18.0
 
 [node name="DebugHUD" type="CanvasLayer" parent="."]
 script = ExtResource("5_hud")
-
-[node name="HurtFlash" type="CanvasLayer" parent="."]
-script = ExtResource("16_hurt")
 
 [node name="SandboxControls" type="Node" parent="."]
 script = ExtResource("15_keys")
