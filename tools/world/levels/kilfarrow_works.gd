@@ -210,7 +210,7 @@ func town_gate(holder: Node, id: String, pos: Array) -> void:
 	# the tower opens above it.
 	var hook := Vector3(-GATE_HALF + 0.34, 1.5, 0.6)
 	KIT.beam(st, hook - Vector3(0.4, 0, 0), hook, 0.05, IRON * 1.6)
-	lantern(hook)
+	lantern(hook, "gate_lantern")
 	var w := half.x - GATE_HALF
 	var centre := Vector3(GATE_HALF + w * 0.5, 2.4, 0)
 	var size := Vector3(w, 7.0, half.y * 2.0)

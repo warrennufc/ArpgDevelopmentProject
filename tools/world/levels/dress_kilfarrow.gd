@@ -669,6 +669,9 @@ func _plant_field(holder: Node) -> void:
 					_put(out["Bracken"], p.x, p.y, rng.randf_range(0.5, 0.95))
 			elif roll < 0.35 + 0.65 * drifted:
 				_put(out["LongGrass" if drifted > 0.3 else "TownGrass"], p.x, p.y, tall)
+	# Tufts the layout asks for by place: the rest are dealt again with every change.
+	for q: Array in b.z["kilfarrow"].get("weeds", []) if b.z.has("kilfarrow") else []:
+		_put(out[q[3]], q[0], q[1], q[2])
 	var meshes := {
 		"LongGrass": long, "TownGrass": short, "Rushes": rush, "Bracken": fern, "Weeds": weed
 	}

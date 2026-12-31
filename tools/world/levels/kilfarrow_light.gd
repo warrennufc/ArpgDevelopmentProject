@@ -13,7 +13,8 @@ const LAMPS := {
 	"lantern": ["horn lantern", 2.3, 8.5, false, 3.4],
 	# Small, for the goods under the awning: a street lamp here drowned the hero at the stone.
 	"stall_lantern": ["horn lantern on a stall", 1.4, 6.5, false, 2.6],
-	"gate_lantern": ["lantern under the gate's vault", 1.6, 8.5, true, 3.0],
+	# He walks right in front of it: a street lamp's glow there was as bright as he is.
+	"gate_lantern": ["lantern under the gate's vault", 1.2, 8.5, false, 3.0],
 	"window": ["candlelight through a leaded window", 1.25, 4.6, false, 2.0],
 	"hall": ["hearth light through an open door", 2.4, 7.0, true, 2.6],
 	"loop": ["watcher's lamp behind a loop", 0.0, 0.0, false, 1.4],
