@@ -27,6 +27,7 @@ RULES_FILE = ROOT / "data" / "balance" / "fundamentals.json"
 DOC = ROOT / "docs" / "design" / "fundamentals" / "04-balance-targets.md"
 MARK = ("<!-- loot:start -->", "<!-- loot:end -->")
 RULES = json.loads(RULES_FILE.read_text())
+DROPS = json.loads((ROOT / "data" / "items" / "drops.json").read_text())
 BASES = json.loads((ROOT / "data" / "items" / "gear_bases.json").read_text())["bases"]
 MODS = {m["id"]: m for m in json.loads((ROOT / "data" / "items" / "gear_mods.json").read_text())["mods"]}
 
@@ -40,28 +41,23 @@ CLASSES = {"warrior": ("plate", "two_hand_axe", "strength", "armor"),
 MAIN = {"plate": "strength", "leather": "agility", "runecloth": "intellect"}
 WEAPON_CLASS = {b["slot"]: b["class"] for b in BASES if "class" in b}
 
-# Spec 0005, rules that are not in the item data.
-RARITY = {"common": 68.0, "magic": 25.0, "rare": 6.5, "unique": 0.5}
-RANK_RARITY = {"normal": 1.0, "magic": 1.5, "rare": 2.5, "boss": 4.0}
-RANK_ITEM_LEVEL = {"normal": 0, "magic": 1, "rare": 2, "boss": 2}
-BAND_WEIGHT = (0.60, 0.30, 0.10)  # newest band, the one below, all older ones
-OWN_CLASS = 0.75
-OWN_MATERIAL = (0.50, 0.30)  # the class's own, hybrids it leads; the rest is anything else
-DROP = 0.10  # of a normal mob
+# Specs 0005 and 0010: what drops, from data/items/drops.json.
+RARITY = DROPS["rarity"]["weights"]
+RANK_RARITY = DROPS["rarity"]["rank_multiplier"]
+MOD_COUNTS = {name: ([int(n) for n in row], list(row.values())) for name, row in DROPS["rarity"]["mods"].items()}
+MOST_OF_A_KIND = DROPS["rarity"]["most_of_a_kind"]
+RANK_ITEM_LEVEL = DROPS["item_level_bonus"]
+BAND_WEIGHT = DROPS["base"]["band_weights"]  # newest band, the one below, all older ones
+OWN_CLASS = DROPS["base"]["own_class"]
+OWN_MATERIAL = (DROPS["base"]["own_material"], DROPS["base"]["own_hybrids"])  # the rest is anything else
+ITEMS = DROPS["items_per_kill"]
 # Per point spent in any tree (docs/design/skills/README.md).
 POINT = {"attribute": 0.5, "stamina": 0.33, "defence_pct": 0.5}
 # Added damage is written for the two-hand axe (0005's note). The staff's share is not in the spec: ASSUMED.
 ADDED = {"two_hand_axe": 1.0, "bow": 0.75, "staff": 0.7, "ring": 0.25, "gloves": 0.25}
 
-# Spell damage on Mage gear counts at half of what spec 0005 has today. PROPOSED in #155, which waits for M's yes.
-SPELL_SHARE = 0.5
-
 ASSUMED = {
-    "slots": {"head": 1, "chest": 1, "gloves": 1, "boots": 1, "amulet": 1, "ring": 2, "belt": 1, "weapon": 2},
     "mobs": {"normal": 0.90, "magic": 0.08, "rare": 0.02},  # share of the mobs met
-    "magic_drop": 0.15,
-    "rare_items": (1, 2),
-    "boss_items": 3,
     "upgrade": 1.03,  # puts an item on when it makes him at least 3% better
     "any_armour": False,  # True: he wears whatever makes him strongest, whichever class it is for
     "chaos_from": 30,  # level from which a quarter of the elemental hits is Chaos
@@ -90,7 +86,7 @@ class Shop:
     def __init__(self, hero_class, rng):
         self.cls, self.rng = hero_class, rng
         self.bases, self.tiers, self.pools = {}, {}, {}
-        self.kinds, self.weights = zip(*ASSUMED["slots"].items())
+        self.kinds, self.weights = zip(*DROPS["base"]["slot_weights"].items())
 
     def pick_base(self, kind, item_level):
         """A base of a kind of item, by band where it has bands."""
@@ -182,11 +178,11 @@ class Shop:
         rarity = at_least or rng.choices(names, [RARITY["common"]] + [RARITY[n] * RANK_RARITY[rank] for n in names[1:]])[0]
         if base is None or not maker or base["slot"] not in (*SLOTS[self.cls], "ring"):
             return None
-        most, count = 3, 0
-        if rarity == "magic":
-            most, count = 1, 1 + (rng.random() >= 0.6)
-        elif rarity != "common":  # PLACEHOLDER: a unique counts as a rare with 5 mods until uniques are written
-            count = 5 if rarity == "unique" else rng.choices((3, 4, 5), (50, 35, 15))[0]
+        most, count = MOST_OF_A_KIND.get(rarity, MOST_OF_A_KIND["rare"]), 0
+        if rarity in MOD_COUNTS:
+            count = rng.choices(*MOD_COUNTS[rarity])[0]
+        elif rarity == "unique":  # PLACEHOLDER: a rare with 5 mods until uniques are written
+            count = max(MOD_COUNTS["rare"][0])
         pools, mods, used = self.pool(base, item_level, maker, rarity), {}, {"prefix": 0, "suffix": 0}
         need = base["level_req"]
         for _ in range(count):
@@ -203,8 +199,8 @@ class Shop:
             chosen = rng.choices(ids, weights)[0]
             used[types[chosen]] += 1
             mods[chosen], unlocked = self.roll(chosen, base["slot"], item_level)
-            need = max(need, 0.8 * unlocked)
-        return {"slot": base["slot"], "need": need, "stats": item_stats(base, mods, rng)}
+            need = max(need, DROPS["level_requirement_share"] * unlocked)
+        return {"slot": base["slot"], "rarity": rarity, "need": need, "stats": item_stats(base, mods, rng)}
 
 
 SLOTS = {c: ("head", "chest", "gloves", "boots", "amulet", "belt", row[1]) for c, row in CLASSES.items()}
@@ -243,8 +239,6 @@ def item_stats(base, mods, rng):
                 add(mod_id[:-5], value * local)
             continue
         add(mod_id, value)
-    if "spell_damage_pct" in s:
-        s["spell_damage_pct"] *= SPELL_SHARE
     return s
 
 
@@ -259,7 +253,7 @@ class Hero:
         _, weapon, self.main, self.own = CLASSES[hero_class]
         first = next(b for b in BASES if b["slot"] == weapon and b["band"] == 1)
         self.worn[weapon] = {"weapon": sum(first["damage"]) / 2, "crit": first["base_crit_pct"],
-                             "spell_damage_pct": first["implicit"].get("spell_damage_pct", 0) * SPELL_SHARE}
+                             "spell_damage_pct": first["implicit"].get("spell_damage_pct", 0)}
         self.basic = (first["damage"][0] + first["damage"][1]) / 2
         self.weapon = weapon
 
@@ -288,7 +282,7 @@ class Hero:
             "stamina": get("stamina", 0) + POINT["stamina"] * points,
             "crit_chance_pct": get("crit") + get("crit_chance", 0),
             "crit_damage_pct": RULES["offence"]["crit_damage_base_pct"] + get("crit_damage", 0),
-            "mage_spell_damage_pct": get("spell_damage_pct", 0),
+            "mage_spell_damage_pct": get("spell_damage_pct", 0) if self.cls == "mage" else 0,
             "speed_pct": speed,
             "life_regen_pct": get("life_regen_pct", 0),
             "life_on_hit_pct": get("life_on_hit_pct", 0),
@@ -377,8 +371,18 @@ def on_hit_set_gain(hero, t, avoided):
     return 100 * (hero.lasts(full, avoided / 100) / hero.lasts(none, avoided / 100) - 1)
 
 
-def play(job):
-    """One hero from level 1 to `last`: {level: sheet with a few facts for the tables}."""
+def items_of(rng, rank):
+    """How many items one mob drops."""
+    row = ITEMS[rank]
+    if row["chance"] < 1 and rng.random() >= row["chance"]:
+        return 0
+    return row["min"] if row["min"] == row["max"] else rng.randint(row["min"], row["max"])
+
+
+def play(job, watch=None):
+    """One hero from level 1 to `last`: {level: sheet with a few facts for the tables}.
+
+    watch(hero, rank, items), if given, sees every kill with what it dropped (None for what he can't use)."""
     hero_class, seed, last = job
     rng = random.Random(f"{SEED} {hero_class} {seed}")
     hero, shop, seen = Hero(hero_class), Shop(hero_class, rng), {}
@@ -399,19 +403,20 @@ def play(job):
         while left > 0:
             rank = rng.choices(ranks, shares)[0]
             left -= xp[rank]
-            if rank == "rare":
-                count = rng.randint(*ASSUMED["rare_items"])
-            else:
-                count = rng.random() < (DROP if rank == "normal" else ASSUMED["magic_drop"])
-            for _ in range(int(count)):
-                item = shop.item(hero.level, rank)
+            items = [shop.item(hero.level, rank) for _ in range(items_of(rng, rank))]
+            for item in items:
                 if item:
                     hero.look_at(item)
+            if watch:
+                watch(hero, rank, items)
         if any(hero.level + 1 == row["levels"][1] for row in RULES["acts"].values()):  # the act's boss
-            for i in range(ASSUMED["boss_items"]):
-                item = shop.item(hero.level + 1, "boss", "rare" if i < 2 else "")
+            sure = ITEMS["boss"]["sure_rares"]
+            items = [shop.item(hero.level + 1, "boss", "rare" if i < sure else "") for i in range(items_of(rng, "boss"))]
+            for item in items:
                 if item:
                     hero.look_at(item)
+            if watch:
+                watch(hero, "boss", items)
         hero.level_up()
 
 
