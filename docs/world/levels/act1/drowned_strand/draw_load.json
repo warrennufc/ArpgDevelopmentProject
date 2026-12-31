@@ -1,18 +1,18 @@
 {
-  "built_sha256": "2a98ad465b6dd08f02be35d3f3c856e362a68742768072deb5c95f99d12a0391",
-  "layout_sha256": "a3f200f8697b14102e16c3ff274333208d8cb9ff411c4cb72bea45ce05d8f339",
+  "built_sha256": "b34bbae9f4de0bae2c79f17fb2e5bcc383246c5aacced4d63ee25170aa5062dd",
+  "layout_sha256": "c71d089c55f2dac3ea5be2b888d3232aaa368d0a4aa478d4e4fa21af7adf88c2",
   "shots": {
     "cliff_foot": {
-      "camera": 1030506,
-      "draw_calls": 176,
-      "shadows": 140241,
-      "triangles": 1170747
+      "camera": 1030510,
+      "draw_calls": 175,
+      "shadows": 138791,
+      "triangles": 1169301
     },
     "cliff_path": {
       "camera": 748943,
-      "draw_calls": 142,
-      "shadows": 108964,
-      "triangles": 857907
+      "draw_calls": 141,
+      "shadows": 105764,
+      "triangles": 854707
     },
     "clifftop_exit": {
       "camera": 578479,
@@ -21,52 +21,52 @@
       "triangles": 657002
     },
     "dune_hollow": {
-      "camera": 409306,
-      "draw_calls": 112,
-      "shadows": 148237,
-      "triangles": 557543
+      "camera": 410202,
+      "draw_calls": 113,
+      "shadows": 149305,
+      "triangles": 559507
     },
     "entrance": {
-      "camera": 327008,
-      "draw_calls": 121,
-      "shadows": 308917,
-      "triangles": 635925
+      "camera": 331094,
+      "draw_calls": 126,
+      "shadows": 310637,
+      "triangles": 641731
     },
     "fallen_mast": {
-      "camera": 568236,
+      "camera": 582572,
       "draw_calls": 199,
-      "shadows": 193963,
-      "triangles": 762199
+      "shadows": 208299,
+      "triangles": 790871
     },
     "herald_inlet": {
       "camera": 853825,
-      "draw_calls": 181,
-      "shadows": 199582,
-      "triangles": 1053407
+      "draw_calls": 180,
+      "shadows": 213103,
+      "triangles": 1066928
     },
     "hulk_cove": {
-      "camera": 490688,
-      "draw_calls": 139,
-      "shadows": 114849,
-      "triangles": 605537
+      "camera": 491620,
+      "draw_calls": 143,
+      "shadows": 115989,
+      "triangles": 607609
     },
     "hulk_track": {
-      "camera": 493083,
-      "draw_calls": 127,
-      "shadows": 119973,
-      "triangles": 613056
+      "camera": 493247,
+      "draw_calls": 126,
+      "shadows": 116773,
+      "triangles": 610020
     },
     "machair_lanes": {
       "camera": 887158,
       "draw_calls": 190,
-      "shadows": 199502,
-      "triangles": 1086660
+      "shadows": 213838,
+      "triangles": 1100996
     },
     "machair_west": {
-      "camera": 791591,
-      "draw_calls": 186,
-      "shadows": 188110,
-      "triangles": 979701
+      "camera": 805927,
+      "draw_calls": 185,
+      "shadows": 199246,
+      "triangles": 1005173
     },
     "merrow_lane": {
       "camera": 880419,
@@ -75,46 +75,46 @@
       "triangles": 1025671
     },
     "storm_wall": {
-      "camera": 900421,
-      "draw_calls": 169,
-      "shadows": 138489,
-      "triangles": 1038910
+      "camera": 904195,
+      "draw_calls": 168,
+      "shadows": 139059,
+      "triangles": 1043254
     },
     "strand": {
-      "camera": 478939,
-      "draw_calls": 149,
-      "shadows": 162785,
-      "triangles": 641724
+      "camera": 490987,
+      "draw_calls": 162,
+      "shadows": 175165,
+      "triangles": 666152
     },
     "strand_bight": {
-      "camera": 429325,
-      "draw_calls": 122,
-      "shadows": 87131,
-      "triangles": 516456
+      "camera": 431289,
+      "draw_calls": 131,
+      "shadows": 90635,
+      "triangles": 521924
     },
     "tower_knoll_waypoint": {
-      "camera": 554843,
+      "camera": 566507,
       "draw_calls": 185,
-      "shadows": 202950,
-      "triangles": 757793
+      "shadows": 212150,
+      "triangles": 778657
     },
     "weir": {
-      "camera": 439222,
-      "draw_calls": 138,
-      "shadows": 104902,
-      "triangles": 544124
+      "camera": 440470,
+      "draw_calls": 141,
+      "shadows": 108886,
+      "triangles": 549356
     },
     "wreck": {
-      "camera": 418823,
-      "draw_calls": 123,
-      "shadows": 138089,
-      "triangles": 556912
+      "camera": 425901,
+      "draw_calls": 133,
+      "shadows": 147201,
+      "triangles": 573102
     },
     "wreck_way": {
-      "camera": 571006,
-      "draw_calls": 145,
-      "shadows": 125833,
-      "triangles": 696839
+      "camera": 570840,
+      "draw_calls": 148,
+      "shadows": 126649,
+      "triangles": 697489
     }
   },
   "worst": "cliff_foot",
