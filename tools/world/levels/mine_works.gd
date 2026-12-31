@@ -378,8 +378,32 @@ func _ore(holder: Node) -> void:
 		var node: Node3D = d._put(
 			holder, id, st, d._dry_rock(), d._xf(q[0], q[1], 0.0), r * 0.95, maxf(tall, 1.0)
 		)
-		d._part(node, glass, d.crystal_mat(), id + "_glass", "Glass")
+		var shine: MeshInstance3D = d._part(node, glass, d.crystal_mat(), id + "_glass", "Glass")
+		for mi: MeshInstance3D in [node.get_node("Mesh"), shine]:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_heap_shade(node, id, r, tall)
 		i += 1
+
+
+func _heap_shade(node: Node3D, id: String, r: float, tall: float) -> void:
+	## A heap's shadow for the lamps: its outline in 60 triangles, not 20,000.
+	var st: SurfaceTool = d._tool()
+	var sides := 12
+	var rings := [[1.0, -0.2], [0.72, tall * 0.42], [0.3, tall * 0.9]]
+	for k in range(sides):
+		var a := TAU * k / sides
+		var c := TAU * (k + 1) / sides
+		for j in range(rings.size()):
+			var low: Array = rings[j]
+			var top: Array = rings[j + 1] if j + 1 < rings.size() else [0.0, tall]
+			var q := []
+			for e: Array in [[a, low], [c, low], [c, top], [a, top]]:
+				var out: float = r * float(e[1][0])
+				q.append(Vector3(cos(e[0]) * out, e[1][1], sin(e[0]) * out))
+			for v: int in [0, 1, 2, 0, 2, 3] if top[0] > 0.0 else [0, 1, 2]:
+				st.add_vertex(q[v])
+	var shade: MeshInstance3D = d._part(node, st, d.shade_mat(), id + "_shade", "Shade")
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 
 func _floor_crystals(holder: Node) -> void:

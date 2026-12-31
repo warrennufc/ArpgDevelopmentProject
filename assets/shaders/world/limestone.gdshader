@@ -74,7 +74,7 @@ void fragment() {
 	col = mix(col, col * (0.8 + 0.42 * band), flow);
 	col = mix(col, buff * (0.7 + 0.5 * band) * lit, flow * 0.25 * smoothstep(0.45, 0.75, broad));
 
-	ALBEDO = col;
+	ALBEDO = clamp(col, vec3(0.0), vec3(1.0));  // see cave_rock (#376)
 	float sheen = max(wet, flow * (0.55 + 0.35 * band));
 	ROUGHNESS = mix(0.93, 0.36, sheen);
 	SPECULAR = mix(0.18, 0.5, sheen);
