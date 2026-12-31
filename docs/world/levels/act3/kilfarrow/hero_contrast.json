@@ -1,6 +1,6 @@
 {
   "_doc": "Lightness of the hero against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "e97abd28db50f019513ec24cc2a2ee0db333bcd3eea4cf582fc0c9c72112de44",
+  "built_sha256": "00369dcdc89127cc3fa688fc0ccdf1c659abacbd6317485a3edd40affe8709a6",
   "facings": [
     0,
     90,
@@ -12,198 +12,198 @@
   "way": {
     "at_almoner": {
       "by_facing": [
-        -8.8,
-        15.3,
-        19.2,
+        -6.1,
+        12.3,
+        15.9,
         20.6
       ],
-      "colour": 23.3,
-      "ground": 44.2,
-      "mobs": 53.0,
-      "shown": 0.71,
-      "step": -8.8
+      "colour": 20.1,
+      "ground": 41.4,
+      "mobs": 47.5,
+      "shown": 0.72,
+      "step": -6.1
     },
     "at_mercer": {
       "by_facing": [
-        -21.1,
-        -15.9,
-        -13.7,
-        -15.4
+        -8.0,
+        -15.8,
+        -12.9,
+        -14.0
       ],
-      "colour": 14.2,
-      "ground": 27.6,
-      "mobs": 41.3,
-      "shown": 0.72,
-      "step": -13.7
+      "colour": 10.1,
+      "ground": 19.5,
+      "mobs": 27.5,
+      "shown": 0.67,
+      "step": -8.0
     },
     "at_parish_chest": {
       "by_facing": [
-        -14.5,
-        -11.6,
-        -9.0,
-        -12.8
+        -8.6,
+        -15.5,
+        -12.5,
+        -13.2
       ],
-      "colour": 10.1,
-      "ground": 32.7,
-      "mobs": 41.7,
-      "shown": 0.74,
-      "step": -9.0
+      "colour": 10.4,
+      "ground": 23.2,
+      "mobs": 31.8,
+      "shown": 0.72,
+      "step": -8.6
     },
     "at_rag_wife": {
       "by_facing": [
-        -17.9,
-        -7.9,
+        -8.8,
+        -10.6,
         -12.9,
-        -12.6
+        -9.6
       ],
-      "colour": 8.2,
-      "ground": 30.2,
-      "mobs": 38.2,
-      "shown": 0.73,
-      "step": -7.9
+      "colour": 9.8,
+      "ground": 22.0,
+      "mobs": 30.7,
+      "shown": 0.61,
+      "step": -8.8
     },
     "at_smith": {
       "by_facing": [
-        -20.0,
-        -11.7,
         -13.3,
-        8.8
+        -14.1,
+        -8.6,
+        -9.5
       ],
-      "colour": 11.4,
-      "ground": 31.9,
-      "mobs": 23.1,
-      "shown": 0.72,
-      "step": 8.8
+      "colour": 9.9,
+      "ground": 26.5,
+      "mobs": 35.1,
+      "shown": 0.69,
+      "step": -8.6
     },
     "way_000m": {
       "by_facing": [
-        -19.5,
-        -14.0,
-        -13.8,
-        8.4
+        -11.8,
+        -11.0,
+        -9.7,
+        -7.7
       ],
-      "colour": 20.6,
-      "ground": 28.5,
-      "mobs": 20.1,
-      "shown": 0.7,
-      "step": 8.4
+      "colour": 14.1,
+      "ground": 25.3,
+      "mobs": 32.9,
+      "shown": 0.65,
+      "step": -7.7
     },
     "way_010m": {
       "by_facing": [
-        -17.5,
+        -5.6,
+        -11.9,
         -10.4,
-        -14.7,
-        -12.1
+        -8.5
       ],
-      "colour": 15.4,
-      "ground": 31.3,
-      "mobs": 41.7,
-      "shown": 0.75,
-      "step": -10.4
+      "colour": 10.4,
+      "ground": 28.5,
+      "mobs": 34.1,
+      "shown": 0.67,
+      "step": -5.6
     },
     "way_020m": {
       "by_facing": [
-        -22.4,
-        -14.4,
-        -18.5,
-        -16.9
+        -9.9,
+        -14.3,
+        -14.7,
+        -14.3
       ],
-      "colour": 14.5,
-      "ground": 22.2,
-      "mobs": 36.6,
-      "shown": 0.78,
-      "step": -14.4
+      "colour": 10.6,
+      "ground": 18.6,
+      "mobs": 28.5,
+      "shown": 0.7,
+      "step": -9.9
     },
     "way_030m": {
       "by_facing": [
-        -25.4,
+        -10.1,
         -13.1,
-        -20.6,
-        -7.4
+        -15.3,
+        -10.5
       ],
-      "colour": 8.3,
-      "ground": 38.4,
-      "mobs": 45.8,
-      "shown": 0.74,
-      "step": -7.4
+      "colour": 10.9,
+      "ground": 23.6,
+      "mobs": 33.6,
+      "shown": 0.66,
+      "step": -10.1
     },
     "way_040m": {
       "by_facing": [
-        -23.6,
-        -14.7,
-        -16.2,
-        -13.7
+        -7.1,
+        -11.5,
+        -11.1,
+        -8.6
       ],
-      "colour": 17.9,
-      "ground": 30.2,
-      "mobs": 43.9,
-      "shown": 0.73,
-      "step": -13.7
+      "colour": 9.2,
+      "ground": 28.6,
+      "mobs": 35.8,
+      "shown": 0.7,
+      "step": -7.1
     },
     "way_050m": {
       "by_facing": [
-        -24.2,
-        -15.9,
-        -22.1,
-        -16.5
+        -8.7,
+        -14.1,
+        -14.5,
+        -16.1
       ],
-      "colour": 16.5,
-      "ground": 22.3,
-      "mobs": 38.2,
-      "shown": 0.77,
-      "step": -15.9
+      "colour": 10.0,
+      "ground": 17.0,
+      "mobs": 25.7,
+      "shown": 0.65,
+      "step": -8.7
     },
     "way_060m": {
       "by_facing": [
-        -21.7,
-        -16.6,
-        -15.2,
-        -17.1
+        -11.9,
+        -15.6,
+        -14.1,
+        -14.0
       ],
-      "colour": 15.4,
-      "ground": 23.8,
-      "mobs": 39.0,
-      "shown": 0.77,
-      "step": -15.2
+      "colour": 12.9,
+      "ground": 18.2,
+      "mobs": 30.1,
+      "shown": 0.67,
+      "step": -11.9
     },
     "way_070m": {
       "by_facing": [
-        10.8,
-        12.8,
-        14.4,
-        16.8
+        -7.7,
+        -10.5,
+        -12.2,
+        -7.9
       ],
-      "colour": 18.2,
-      "ground": 35.8,
-      "mobs": 25.0,
-      "shown": 0.71,
-      "step": 10.8
+      "colour": 8.2,
+      "ground": 23.3,
+      "mobs": 31.0,
+      "shown": 0.72,
+      "step": -7.7
     },
     "way_080m": {
       "by_facing": [
-        -26.5,
-        -11.8,
-        -17.3,
-        -15.9
+        -8.1,
+        -11.5,
+        -14.4,
+        -11.9
       ],
-      "colour": 11.9,
-      "ground": 19.7,
-      "mobs": 31.5,
-      "shown": 0.78,
-      "step": -11.8
+      "colour": 8.7,
+      "ground": 18.8,
+      "mobs": 26.8,
+      "shown": 0.62,
+      "step": -8.1
     },
     "way_090m": {
       "by_facing": [
-        -12.4,
-        -9.1,
-        -10.9,
-        -9.5
+        -7.6,
+        -10.5,
+        -10.5,
+        -9.1
       ],
-      "colour": 23.3,
-      "ground": 31.5,
-      "mobs": 40.6,
-      "shown": 0.68,
-      "step": -9.1
+      "colour": 20.9,
+      "ground": 29.8,
+      "mobs": 37.3,
+      "shown": 0.65,
+      "step": -7.6
     }
   },
   "zone": "res://scenes/zones/act3/kilfarrow.tscn"

@@ -19,6 +19,9 @@ signal hit_taken(amount: float, from_position: Vector3)
 signal died_at(where: Vector3)
 ## Its blow came down, and hurt the target or not: out of reach, or dodged.
 signal struck(landed: bool)
+## Its dead body hits the ground, and later starts to crumble.
+signal body_landed
+signal body_crumbling
 
 ## World layer: what a blow can't pass through.
 const WALLS := 1
@@ -38,6 +41,8 @@ const DEATH := &"physical"
 @export var corpse_time: float = 0.0
 ## Group searched for the target when target is not set.
 @export var target_group: StringName = &"player"
+## Its row under "materials" in the feedback table: what sprays when it is hit.
+@export var made_of: StringName = &"sluagh"
 ## Metres from its middle to its edge, for attacks aimed at it.
 @export var hit_radius: float = 0.4
 
@@ -184,7 +189,7 @@ func _physics_process(delta: float) -> void:
 	figure.pose(delta, brain.windup_share())
 
 
-## Takes damage from an attacker at from_position. It always flashes and rocks;
+## Takes damage from an attacker at from_position. It always rocks;
 ## outside a wind-up it also stops what it does. The attacker pushes it with
 ## [method push_away]. A weight makes no difference to something this small.
 func take_hit(amount: float, from_position: Vector3, _heavy := false) -> void:
@@ -193,10 +198,8 @@ func take_hit(amount: float, from_position: Vector3, _heavy := false) -> void:
 	health.take_damage(amount)
 	hit_taken.emit(amount, from_position)
 	if not health.is_alive():
-		# No flash: the death is the answer (spec 0008, rule 5).
 		_thrown_way = knockback_offset(from_position, global_position, 1.0)
 		return
-	BodyFlash.on(self)
 	figure.rock_away(from_position)
 	brain.flinch()
 
@@ -310,10 +313,22 @@ func _fall_down(delta: float) -> void:
 		_fall = BodyFall.new(
 			self, figure, way, _thrown * float(death["throw_share"]), hit_radius, death
 		)
+	var age := _fall.age
+	var was_crumbled := _crumbled()
 	_fall.age += delta
-	var crumble := HitTable.limit(&"crumble_seconds")
-	var crumbled := clampf((_fall.age - corpse_time + crumble) / crumble, 0.0, 1.0)
+	var crumbled := _crumbled()
 	global_position = _fall.place()
 	figure.lie(_fall.pose(crumbled), crumbled)
+	var lands := _fall.hits_ground_at()
+	if age < lands and _fall.age >= lands:
+		body_landed.emit()
+	if was_crumbled <= 0.0 and crumbled > 0.0:
+		body_crumbling.emit()
 	if _fall.age >= corpse_time:
 		queue_free()
+
+
+## How far the body has fallen to dust, from 0 to 1.
+func _crumbled() -> float:
+	var crumble := HitTable.limit(&"crumble_seconds")
+	return clampf((_fall.age - corpse_time + crumble) / crumble, 0.0, 1.0)

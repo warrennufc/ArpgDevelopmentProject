@@ -13,6 +13,7 @@ shader_type spatial;
 uniform vec3 sky_color : source_color = vec3(0.42, 0.47, 0.52);
 uniform vec3 puddle_color : source_color = vec3(0.13, 0.125, 0.115);
 uniform vec3 cobble_color : source_color = vec3(0.64, 0.6, 0.52);
+uniform vec3 cliff_color : source_color = vec3(0.11, 0.12, 0.14);
 uniform float cobble_size = 0.36;
 
 varying vec3 v_world;
@@ -89,6 +90,10 @@ void fragment() {
 	hollow -= smoothstep(0.997, 0.955, normalize(v_up).y) * 0.4 + (1.0 - trod) * 0.4 + 0.05 * top * laid;
 	// A set hollow: the noise decides its outline, the layout only where it lies.
 	hollow += clamp(UV2.x - 1.0, 0.0, 1.0) * 0.3 + smoothstep(0.1, 0.6, UV2.x - 1.0) * (noise(p * 1.9 + 30.0) - 0.4) * 0.3;
+	// Behind the cliff's columns is only shadow, not a bare slope catching the light.
+	float face = smoothstep(0.86, 0.68, normalize(v_up).y);
+	col = mix(col, cliff_color * (0.8 + 0.4 * broad), face);
+
 	float line = 0.7;
 	float pool = smoothstep(line, line + 0.06, hollow);
 	float damp = smoothstep(line - 0.17, line, hollow);

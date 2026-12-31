@@ -17,6 +17,8 @@ const FOLK := preload("res://tools/world/levels/kilfarrow_folk.gd")
 
 ## How far the worn way sheds the rain: the ground and its mirror must agree.
 const WAY_DRY := 0.35
+## Room in town_mirror.gdshader for flames by the street.
+const MIRRORED_FLAMES := 4
 
 ## Side of the patches of town that cast their shadow as one mesh.
 const PATCH := 6.0
@@ -65,6 +67,7 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	if walk < 0.5 and at.y > -1.0:
 		# Over 0.62 the shader stands water here (town_rain.gdshaderinc).
 		wet = 0.62 + 0.075 * _gathers(Vector2(x, y))
+		wet = lerpf(wet, 0.36, _drains(Vector2(x, y)))
 	var pool: float = b.sd_pool[i]
 	if pool < 1.6:
 		var t := smoothstep(1.6, 0.0, pool)
@@ -72,6 +75,16 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 		grass *= 1.0 - t
 		wet = maxf(wet, t)
 	return Color(grass, mud, litter, clampf(wet, 0.0, 1.0))
+
+
+func _drains(at: Vector2) -> float:
+	## 1 on the rises the layout asks for (its "dry" circles): the street's own hollows
+	## hold no water there, so no lit wall is mirrored round a hero who stops to talk.
+	var out := 0.0
+	for q in b.z["kilfarrow"].get("dry", []):
+		var off := at.distance_to(Vector2(q[0], q[1]))
+		out = maxf(out, 1.0 - smoothstep(0.7, 1.0, off / float(q[2])))
+	return out
 
 
 func _gathers(at: Vector2) -> float:
@@ -135,10 +148,11 @@ func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
 
 func tune_terrain_material(m: ShaderMaterial) -> void:
 	super(m)
-	# Only a little paler than the rest and still wet: M likes this street dark (2026-12-21),
-	# and the hero's own light (#227) does the rest.
-	m.set_shader_parameter("worn_stone", Color(0.44, 0.42, 0.4))
-	m.set_shader_parameter("chippings", Color(0.4, 0.37, 0.32))
+	# Smoother than the rest, hardly paler, and still wet: M likes this street dark
+	# (2026-12-21), and dark ground is where the hero's own light shows him best (#343).
+	# At L* 33 to 38 that light is in two minds, so the way stays below it.
+	m.set_shader_parameter("worn_stone", Color(0.33, 0.315, 0.3))
+	m.set_shader_parameter("chippings", Color(0.3, 0.277, 0.24))
 	m.set_shader_parameter("way_dry", WAY_DRY)
 
 
@@ -151,8 +165,29 @@ func _lay_mirror() -> void:
 	m.shader = MIRROR
 	m.set_shader_parameter("way_dry", WAY_DRY)
 	m.set_shader_parameter("sky_color", dusk.sky_horizon_color.lerp(dusk.sky_top_color, 0.35))
+	_mirror_flames(m)
 	ground.next_pass = b.save_res(m, "street_mirror")
 	b.save_res(ground, "terrain_material")
+
+
+func _mirror_flames(m: ShaderMaterial) -> void:
+	## Hands the mirror the flames that burn low beside paved ground: each one's image
+	## falls down the screen from it (town_mirror.gdshader).
+	var foot := PackedVector4Array()
+	var form := PackedVector4Array()
+	foot.resize(MIRRORED_FLAMES)
+	form.resize(MIRRORED_FLAMES)
+	var n := 0
+	for f: Array in light.flames:
+		var at: Vector3 = f[0]
+		var tip: float = at.y + f[1].y - b.h_at(at.x, -at.z)
+		var image := Vector2(at.x, -at.z) + Vector2(1, -1) * tip * 0.5
+		if n < MIRRORED_FLAMES and _town(image.x, image.y).y > -1.0 and tip < 4.0:
+			foot[n] = Vector4(at.x, at.y, at.z, 1.0)
+			form[n] = f[1]
+			n += 1
+	m.set_shader_parameter("flame_foot", foot)
+	m.set_shader_parameter("flame_form", form)
 
 
 func tune_environment(
@@ -197,6 +232,8 @@ func build(builder: Object) -> void:
 	drift.frequency = 0.075
 	drift.fractal_octaves = 2
 	marks = LANDMARKS.new(b, kit)
+	# As dark and wet as the cobbles they lie in: beside pale flags the hero was lost (#214).
+	marks.waypoint_flags = 0.35
 	var town: Dictionary = b.z["kilfarrow"]
 	var props: Node = b.add(b.zroot, Node3D.new(), "Props")
 	var houses := HOUSES.new(self)
@@ -372,7 +409,7 @@ func _moths(holder: Node) -> void:
 	## Pale moths round the street lanterns; violet pollen under the briar.
 	var i := 0
 	for q in sources:
-		if not q[0] in ["lantern", "bloom"]:
+		if not q[0] in ["lantern", "stall_lantern", "bloom"]:
 			continue
 		var bloom: bool = q[0] == "bloom"
 		b.call(

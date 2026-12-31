@@ -246,13 +246,12 @@ void fragment() {
 	if (!gate && (!FRONT_FACING || core)) {
 		// The eye looks into a broken wall: paint the core stone it meets, and light it there.
 		vec3 eye = normalize(INV_VIEW_MATRIX[2].xyz);
-		vec4 stone;
+		CoreStone stone;
 		vec2 side;
 		float back = broken_core(v_obj, to_obj * eye, hero, INV_VIEW_MATRIX, MODEL_MATRIX, stone, side);
 		vec3 there = v_obj + to_obj * eye * max(back, 0.0);
 		vec2 q = side.x != 0.0 ? there.zy : there.xy;
-		vec2 off_middle = abs(there.xz - stone.xy);
-		vec2 rim = vec2(stone.w, CORE_ROW) * 0.5 - off_middle;
+		vec2 rim = stone.size * 0.5 - abs(there.xz - stone.middle);
 		float seam = min(rim.x, rim.y);
 		n = side == vec2(0.0) ? vec3(0.0, 1.0, 0.0) : normalize(mat3(MODEL_MATRIX) * vec3(side.x, 0.15, side.y));
 		if (back < 0.0 && !core) {
@@ -262,18 +261,18 @@ void fragment() {
 			seam = 0.2;
 		} else if (side != vec2(0.0)) {
 			// Struck sides show the beds they were laid on.
-			float bed = there.y / stone_course + stone.z * 0.4;
+			float bed = there.y / stone_course + stone.id * 0.4;
 			seam = min(fract(bed), 1.0 - fract(bed)) * stone_course;
 		} else {
 			q = there.xz;
 		}
-		float dust = noise(q * 9.0 + stone.z * 31.0);
-		float lump = noise(q * 3.6 + stone.z * 17.0);
+		float dust = noise(q * 9.0 + stone.id * 31.0);
+		float lump = noise(q * 3.6 + stone.id * 17.0);
 		float chips = noise(q * 26.0) * 0.6 + noise(q * 54.0) * 0.4;
-		vec3 broken = vec3(0.24, 0.23, 0.226) * (0.66 + 0.56 * stone.z) * (0.62 + 0.36 * dust + 0.38 * chips);
-		broken *= mix(vec3(1.0), vec3(1.14, 1.0, 0.84), step(0.7, fract(stone.z * 7.1)) * 0.8);
+		vec3 broken = vec3(0.24, 0.23, 0.226) * (0.66 + 0.56 * stone.id) * (0.62 + 0.36 * dust + 0.38 * chips);
+		broken *= mix(vec3(1.0), vec3(1.14, 1.0, 0.84), step(0.7, fract(stone.id * 7.1)) * 0.8);
 		// No two lie level, and little light gets down between them.
-		slope = vec2(fract(stone.z * 13.7) - 0.5, fract(stone.z * 29.3) - 0.5) * 0.45;
+		slope = vec2(fract(stone.id * 13.7) - 0.5, fract(stone.id * 29.3) - 0.5) * 0.45;
 		broken *= side == vec2(0.0) ? 1.0 : 0.62;
 		// Lime and dirt in the joints, moss where the rain has sat.
 		float joint = 1.0 - smoothstep(0.01, 0.075, seam + (dust - 0.5) * 0.07 + (chips - 0.5) * 0.04);
@@ -285,7 +284,7 @@ void fragment() {
 		up = normalize(cross(n, along));
 		// A struck side is lit from a little in front of itself: just behind the wall's face
 		// it would lie half in and half out of the face's own shadow, and speckle.
-		float lit_from = max(back, 0.0) + (side == vec2(0.0) ? 0.0 : 0.2);
+		float lit_from = max(back, 0.0) + (side == vec2(0.0) ? 0.0 : 0.34);
 		LIGHT_VERTEX = (VIEW_MATRIX * vec4(v_world + eye * lit_from, 1.0)).xyz;
 	} else if (gate && (!FRONT_FACING || core || under_bed)) {
 		// Looking into a cut wall: paint what the eye meets at the cut itself, a level

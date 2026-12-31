@@ -32,4 +32,5 @@ step cloth_bones.py "$OUT" castaway
 step half_joints.py -- "$OUT/emberfall_castaway.glb" "$OUT/hero.glb"
 step half_joints.py -- "$OUT/emberfall_castaway_merged.glb" "$OUT/hero_merged.glb"
 step lay_tail.py "$OUT/hero_merged.glb" "$OUT/hero_merged.glb"
+step finish_tail.py "$OUT/hero_merged.glb" "$OUT/hero_merged.glb"
 echo "HERO BUILT $OUT/hero_merged.glb"

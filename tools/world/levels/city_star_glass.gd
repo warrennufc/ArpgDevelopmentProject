@@ -3,8 +3,11 @@ extends RefCounted
 ## landmark shares (World & Levels tool, not shipped). city_landmarks.gd extends
 ## this with the landmarks of the road, the walls and the town. Original work.
 
+const FACADE := preload("res://tools/world/levels/city_facade.gd")
+const ROOMS := preload("res://tools/world/levels/city_rooms.gd")
 const KIT := preload("res://tools/world/levels/city_kit.gd")
 
+const CITY_STONE_LIT := "res://assets/shaders/world/city_stone_lit.gdshader"
 const STONE := Color(0.4, 0.38, 0.35, 1.0)
 const STONE_DARK := Color(0.27, 0.25, 0.23, 1.0)
 const RUBBLE_CORE := Color(0.17, 0.155, 0.145, 1.0)
@@ -31,6 +34,7 @@ var rng := RandomNumberGenerator.new()
 var st: SurfaceTool
 var fire: SurfaceTool
 var glass: SurfaceTool
+var lit: SurfaceTool
 var origin := Vector2.ZERO
 var g0 := 0.0
 ## This landmark's stone opens before the hero (city_stone_gate.gdshader).
@@ -64,6 +68,7 @@ func _begin(at: Vector2) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	fire = null
 	glass = null
+	lit = null
 	opens = false
 
 
@@ -72,6 +77,16 @@ func _fire() -> SurfaceTool:
 		fire = SurfaceTool.new()
 		fire.begin(Mesh.PRIMITIVE_TRIANGLES)
 	return fire
+
+
+## Stone that a fire inside shines on (city_facade.gd).
+func _lit() -> SurfaceTool:
+	if lit == null:
+		lit = SurfaceTool.new()
+		lit.begin(Mesh.PRIMITIVE_TRIANGLES)
+		if not mats.has("stone_lit"):
+			mats["stone_lit"] = d.call("_shader_mat", CITY_STONE_LIT, "city_stone_lit")
+	return lit
 
 
 func _glass() -> SurfaceTool:
@@ -84,6 +99,7 @@ func _glass() -> SurfaceTool:
 func _end(props: Node, name: String, block: float) -> void:
 	var mesh := ArrayMesh.new()
 	var parts := [[st, "stone_gate" if opens else "stone"], [fire, "fire"], [glass, "glass"]]
+	parts.append([lit, "stone_lit"])
 	for pr in parts:
 		if pr[0] != null:
 			(pr[0] as SurfaceTool).commit(mesh)
@@ -249,3 +265,23 @@ func _obstacles(props: Node) -> void:
 			)
 		_end(props, "shard_cover_%02d" % i, r)
 		i += 1
+
+
+## The front of a hall, in the plane z = 0, with real openings (city_facade.gd) and what is
+## left in them; `burning` puts the fire inside.
+func _front(
+	tops: Array, holes: Array, face: Color, burning: bool, foot: float, thick: float
+) -> void:
+	var lit_stone := _lit() if burning else null
+	var wall: RefCounted = FACADE.new(st, lit_stone, Transform3D(), face, STONE_DARK)
+	wall.set("foot", foot)
+	wall.set("thick", thick)
+	wall.call("build", tops, holes)
+	var its_seed := hash(Vector2(origin.x + float(tops[0][0]), origin.y))
+	ROOMS.new(st, _fire() if burning else null, lit_stone, "hall", its_seed).fill(wall)
+	for cut: Array in wall.get("openings"):
+		var spring: float = FACADE.springing(cut)
+		var middle := (spring + float(cut[2])) * 0.5
+		for x: float in [cut[0] - 0.09, cut[1] + 0.09]:
+			var jamb := Vector3(0.18, spring - float(cut[2]), 0.1)
+			KIT.box(st, Transform3D(), Vector3(x, middle, 0.02), jamb, Color(0.5, 0.47, 0.42, 1.0))

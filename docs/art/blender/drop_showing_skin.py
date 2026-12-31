@@ -20,8 +20,10 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
+# Heights are the soldier's; fit() brings them to a shorter hero.
 LOW, HIGH, WIDE = 1.0, 1.62, 0.42  # metres: hips to neck, and out to the sleeve hems
 LEG = (0.47, 0.95)  # metres: well inside the trouser legs' mouths, up to where the shirt's tail hangs
+LEG_LINING = 0.54  # metres: lower down, a bent knee shows the lining in the leg's mouth, and a hole there too
 COLLAR = 0.12  # metres either side of the middle: skin at the open collar may show, a hole there may not
 CHEST = 1.36  # metres: below this nobody sees in at the collar, so the lining may go in the middle too
 SLEEVE = 0.25  # metres out: further on the arm shows in the sleeve's mouth, where a hole would show too
@@ -31,6 +33,7 @@ SEEN = 0.08  # share of the directions out from the skin that must be open
 PEEPS = 0.2  # skin at rest just inside a hem may be seen this much and still count as covered
 FAR = 0.6  # metres: nothing hides him from further away than his own arms
 LAYERS = 0.012  # metres: a lining that has cut through its own outside is this close in front of it
+HIS = {"LeftLowerLeg": 0.532, "Hips": 0.992, "Head": 1.686}  # metres: the soldier's joints those heights go with
 ROUNDS = 4
 POSES = 160  # most poses looked at, spread evenly
 TYPES = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
@@ -133,7 +136,7 @@ def lining_of(cloth, garment):
         nearest[closer], inward[closer] = away[closer], (to / np.maximum(away, 1e-9)[:, None])[closer]
     x, y = np.abs(middles[:, 0]), middles[:, 1]
     here = (y > LOW) & (y < HIGH) & ((x > COLLAR) | (y < CHEST)) & (x < MOUTH)
-    here |= legs_of(cloth, garment) & (y > LEG[0]) & (y < LEG[1])
+    here |= legs_of(cloth, garment) & (y > LEG_LINING) & (y < LEG[1])
     lining = np.flatnonzero(here & ((normals * inward).sum(axis=1) > 0.5))
     blind = []
     for i in lining:
@@ -141,6 +144,14 @@ def lining_of(cloth, garment):
         sees = np.mean([tree.ray_cast(Vector(middles[i]) + d * 0.0005, d, FAR)[0] is None for d in ways])
         blind.append(sees <= PEEPS + 0.05)  # some has cut through at rest already
     return lining[blind]
+
+
+def fit(heads):
+    """Move the heights to this hero's own knees, hips and head. The shieldmaiden's knee lay below them."""
+    global LOW, HIGH, CHEST, LEG, LEG_LINING
+    knee, hips, head = (heads[n][1] / HIS[n] for n in ("LeftLowerLeg", "Hips", "Head"))
+    LOW, HIGH, CHEST, LEG = LOW * hips, HIGH * head, CHEST * head, (LEG[0] * knee, LEG[1] * hips)
+    LEG_LINING *= knee
 
 
 def middles_and_normals(at, faces):
@@ -198,6 +209,7 @@ def main():
     source, target, *dumps = sys.argv[1:]
     glb = Glb(source)
     skin, cloth = glb.part("Skin"), glb.part("Kit")
+    fit(skin.heads)
     moves, poses = [], []
     for path in dumps:
         with open(path + ".json") as f:

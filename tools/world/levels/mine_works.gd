@@ -378,8 +378,19 @@ func _ore(holder: Node) -> void:
 		var node: Node3D = d._put(
 			holder, id, st, d._dry_rock(), d._xf(q[0], q[1], 0.0), r * 0.95, maxf(tall, 1.0)
 		)
-		d._part(node, glass, d.crystal_mat(), id + "_glass", "Glass")
+		var shine: MeshInstance3D = d._part(node, glass, d.crystal_mat(), id + "_glass", "Glass")
+		for mi: MeshInstance3D in [node.get_node("Mesh"), shine]:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_heap_shade(node, id, r, tall)
 		i += 1
+
+
+func _heap_shade(node: Node3D, id: String, r: float, tall: float) -> void:
+	## A heap's shadow for the lamps: its outline in 60 triangles, not 20,000.
+	var st: SurfaceTool = d._tool()
+	d.lathe(st, [[r, -0.2], [r * 0.72, tall * 0.42], [r * 0.3, tall * 0.9]], tall)
+	var shade: MeshInstance3D = d._part(node, st, d.shade_mat(), id + "_shade", "Shade")
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 
 func _floor_crystals(holder: Node) -> void:

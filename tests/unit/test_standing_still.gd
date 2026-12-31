@@ -40,7 +40,7 @@ func test_a_hit_in_the_windup_shows_but_neither_stops_nor_moves_it() -> void:
 		assert_almost_eq(
 			full - chaser.health.life, stage.player.attack.data.damage, 0.001, label + ": it hurts"
 		)
-		assert_true(chaser.has_meta(&"flashed_at"), label + ": it flashes")
+		assert_true(chaser.has_meta(&"flash"), label + ": it flashes")
 		assert_true(chaser.figure.basis.y.angle_to(lean) > 0.2, label + ": it rocks at once")
 		assert_true(chaser.brain.windup_share() > share, label + ": the wind-up goes on")
 		chaser.push_away(stage.player.global_position, 1.0)
@@ -66,7 +66,9 @@ func test_outside_a_windup_the_axe_pushes_as_far_as_its_data_says() -> void:
 		await stage.seconds(0.09)
 		assert_eq(chaser.brain.state, ChaserBrain.State.FLINCH, "%d Hz" % hz)
 		var pushed := MeleeChaser.planar_distance(from, chaser.global_position)
-		assert_almost_eq(pushed, stage.player.attack.data.knockback, 0.01, "%d Hz" % hz)
+		assert_almost_eq(
+			pushed, HitTable.weight(stage.player.attack.data.weight)["push_m"], 0.01, "%d Hz" % hz
+		)
 
 
 func test_a_push_stops_at_a_wall_and_never_moves_the_dead() -> void:

@@ -17,10 +17,15 @@ func build(builder: Object, holder: Node) -> void:
 	m.shader = COLUMN_SHADER
 	m.set_shader_parameter("moss_share", 0.62)
 	m.set_shader_parameter("cap_value", 0.84)
+	m.set_shader_parameter("hoar_share", 0.16)
 	b.save_res(m, "basalt_column_material")
 	var field: Object = FIELD.new(SHELF_PITCH)
 	for column: Array in _columns(field):
 		var p: Vector2 = column[0]
+		var stack := _skerry(p)
+		if stack > -900.0:
+			_stand(field, p, column[1], stack, _block(p, 2.2))
+			continue
 		var out: float = -float(b.lerp_field(b.sd_sea, p.x, p.y))
 		var steep := _drop(p) > 0.7
 		if out > FOOT or (out < -1.4 and not steep):
@@ -35,6 +40,21 @@ func build(builder: Object, holder: Node) -> void:
 			_stand(field, p, column[1], top, _block(p, 3.0))
 	_raise(field, holder, _merged(m))
 	print("ballywrack basalt: %d columns" % field.count)
+
+
+## How high a skerry's column stands here, or -1000 in open water ("skerries" in the
+## layout: [x, y, radius, height]). Highest off its middle, broken down to the surf.
+func _skerry(p: Vector2) -> float:
+	for q: Array in b.z.get("ballywrack", {}).get("skerries", []):
+		var off := p - Vector2(q[0], q[1])
+		var reach := off.length() / float(q[2])
+		reach += b.noise.get_noise_2d(p.x * 9.0, p.y * 9.0) * 0.35
+		if reach > 1.0:
+			continue
+		var peak := (off / float(q[2]) - Vector2(-0.25, 0.2)).length()
+		var top := float(q[3]) * (1.0 - smoothstep(0.1, 1.15, peak))
+		return top * rng.randf_range(0.82, 1.0) + rng.randf_range(-0.1, 0.3)
+	return -1000.0
 
 
 ## How high the column here stands, or -1000 where there is none.

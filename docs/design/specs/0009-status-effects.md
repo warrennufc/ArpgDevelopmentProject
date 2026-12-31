@@ -110,8 +110,8 @@ From [`status_sim.gd`](../../../tools/design/status/status_sim.gd). They are cal
 | Weapon | Chaser | Bruiser: first after, times | Rare chaser: first after, times | Boss: first after, times | Boss with today's rule |
 | --- | --- | --- | --- | --- | --- |
 | Sparth | dies first, or at the last blow at 60 | 2.4 to 3.0 s, 2 | 5.2 to 6.4 s, 1 to 2 | 10 to 12 s, 6 to 8 | **0** |
-| Hand axe | dies first | 3.7 to 4.5 s, 2 | 7.6 to 9.3 s, 1 | 15 to 18 s, 5 to 6 | **0** |
-| Bow | dies first | 4.5 to 5.5 s, 1 | 8.8 to 10.7 s, 1 | 18 to 22 s, 3 to 4 | **0** |
+| Hand axe | dies first | 3.7 to 4.5 s, 2 | 7.6 to 9.3 s, 1 to 2 | 15 to 18 s, 5 to 6 | **0** |
+| Bow | dies first | 4.5 to 5.5 s, 1 | 8.8 to 10.7 s, 1 | 18 to 22 s, 3 to 5 | **0** |
 | Skeans | dies first | 6.4 to 7.8 s, 1 | 13 to 16 s, 1 | 26 to 32 s, 3 to 4 | **0** |
 | Staff | dies first | 4.9 to 6.0 s, 1 | 9.5 to 11.6 s, 1 | 19 to 24 s, 3 to 4 | **0** |
 
@@ -162,7 +162,7 @@ This is a unit test, together with every rule above that has a number.
 - **Skill trees README:** points to this page (changed here). New against it: the 20% line, one fill per cast, rare bars of 200, the drain, the 1.0 s rest between kinds. The skill simulation has not been run again with the new rests; it holds enemies less, never more.
 - **0008:** its rule 4 and its table no longer hold the 25% rule; they point to the bar here (changed).
 - **Creatures:** `HitRules`, `stagger_share` and `poise_regen_share` make way for the bar in step 1.
-- **0001 and `Player.min_speed_bonus`:** the slowest speed is −70% there and −50% in the fundamentals. The fundamentals win; the change goes with step 2, code and spec together.
+- **0001 and `Player.min_speed_bonus`:** the slowest speed was −70% there and −50% in the fundamentals. The fundamentals win: both now say −50% (changed 30 Dec 2026), and a test holds them together.
 - **`StatusFx`:** Chill plays at 0.6 and Wither at 0.85 of normal speed. They become 0.9 / 0.8 / 0.7 and 1.0.
 
 ## Out of scope

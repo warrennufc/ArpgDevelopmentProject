@@ -328,3 +328,44 @@ func test_nobody_works_in_front_of_the_way() -> void:
 				var across := (at - p).dot(Vector2(1, 1).normalized())
 				covers = covers or (down > 0.3 and down < far and absf(across) < 0.5)
 		assert_false(covers, "%s stands in front of the hero on the lane" % id)
+
+
+## The skerries stand in the sea off the headland, clear of the surf's foot, and the
+## swell breaks on every one of them.
+func test_the_sea_stacks_stand_in_the_surf() -> void:
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	var skerries: Array = layout["ballywrack"]["skerries"]
+	var zone := _load_zone()
+	var tops := []
+	tops.resize(skerries.size())
+	tops.fill(-100.0)
+	for node: Node in zone.find_children("BasaltRock*", "MeshInstance3D", true, false):
+		var mesh: Mesh = (node as MeshInstance3D).mesh
+		for corner: Vector3 in mesh.get_faces():
+			for i in range(skerries.size()):
+				var off := Vector2(corner.x - skerries[i][0], -corner.z - skerries[i][1])
+				if off.length() < float(skerries[i][2]):
+					tops[i] = maxf(tops[i], corner.y)
+	var sea := float(layout["sea"]["level"])
+	for i in range(skerries.size()):
+		assert_true(
+			tops[i] > sea + 1.0 and tops[i] < sea + float(skerries[i][3]) + 1.0,
+			"skerry %d should stand out of the sea, its top is at %.1f" % [i, tops[i]]
+		)
+	var bursts := zone.find_children("*skerry_*_Drops", "GPUParticles3D", true, false)
+	assert_eq(bursts.size(), skerries.size(), "spray breaks on every skerry")
+	zone.free()
+
+
+## A wall you can see is a wall you can bump into, all along it.
+func test_the_yard_walls_are_solid() -> void:
+	var zone := _load_zone()
+	var walls := zone.find_children("Wall_*", "StaticBody3D", true, false)
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	assert_eq(walls.size(), layout["ballywrack"]["walls"].size(), "every wall in the layout")
+	for wall: Node in walls:
+		var seen: AABB = (wall.find_children("*", "MeshInstance3D", true, false)[0]).get_aabb()
+		var solid: Node = wall.find_children("*", "CollisionShape3D", true, false)[0]
+		var long: float = ((solid as CollisionShape3D).shape as BoxShape3D).size.x
+		assert_almost_eq(long, seen.size.x, 1.0, "%s is solid along its length" % wall.name)
+	zone.free()

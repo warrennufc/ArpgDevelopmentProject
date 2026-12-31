@@ -55,6 +55,11 @@ func prop(holder: Node, p: Array, i: int) -> void:
 
 
 func landmark(holder: Node, l: Dictionary) -> void:
+	town_landmark(holder, l)
+
+
+## The town's own landmarks, by a name no other zone's maker takes over.
+func town_landmark(holder: Node, l: Dictionary) -> void:
 	var id: String = l["id"]
 	var x: float = l["pos"][0]
 	var y: float = l["pos"][1]

@@ -52,11 +52,11 @@ one run on the target PC.
 |---|---|---|
 | Hero, dressed | up to 30k (now 29k to 32k) | 2048 body + 2048 kit atlas |
 | Hero castaway (realistic body, hair cards) | 101k (no beard; hands at full finger detail; face sculpt + one smoothed face subdivision kept near full, body 24k, 21 Dec); ceiling 110k | 4096 skin albedo + 4096 skin detail normal + 4096 kit atlas (colour, normal, MR, emission) + 1024x2048 hair strands; about 113 MB of VRAM with BC7 compression and mipmaps, about 4x that if the glb is loaded at runtime uncompressed. So **import the hero through the editor with VRAM compression, never with GLTFDocument in the game** |
-| Hero soldier (in the game) / shieldmaiden | 106k / 109k (crop, long tied tail; whole bare arms and shins since 27 Dec); same 110k ceiling, long hair is paid for by the shirt. One is on screen at a time | same set as the castaway |
+| Hero soldier (in the game) / shieldmaiden | 106k / 108k (crop, long tied tail; whole bare arms and shins since 27 Dec); same 110k ceiling, long hair is paid for by the shirt. One is on screen at a time | same set as the castaway |
 | Common enemy | 8k to 12k | one 1024 atlas |
 | Elite / champion | 15k to 20k | 2048 atlas |
 | Act boss | 40k to 60k | two 2048 atlases |
-| Whole screen incl. world and shadow casters | 1.5M to 2M | VRAM under 2 GB |
+| Whole screen incl. world and shadow casters | set in one place: [technical direction, section 3](../production/direction/technical.md#3-characters-skeleton-and-asset-budgets), zone alone and in a fight | VRAM under 2 GB |
 
 - One mesh per character (merge on export), at most 3 materials (the hero uses 4: skin, eyes, kit, hair cards).
   The hero's hair is a second mesh, `Head_Hair`, so a helmet can hide it. That is one extra surface to

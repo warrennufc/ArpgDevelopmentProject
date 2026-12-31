@@ -6,7 +6,8 @@ extends "res://tests/test_case.gd"
 
 const HOUSES := preload("res://tools/world/levels/city_houses.gd")
 const BUILD_ZONE := preload("res://tools/world/levels/build_zone.gd")
-const SOLASI := "res://data/world/levels/act4/solasi_quarter.json"
+const LAYOUT := "res://data/world/levels/act4/%s.json"
+const ZONES := ["rathsolas", "solasi_quarter", "hospice_last_lantern", "queens_rath"]
 ## A fire near the west end of the test street.
 const FIRE := Vector2(30.0, 57.0)
 
@@ -142,9 +143,12 @@ func test_dice_are_left_alone_where_a_layout_does_not_ask() -> void:
 	assert_eq(city.rng.seed, here, "the same plot always rolls the same")
 
 
-func test_the_solasi_quarter_asks_for_its_own_dice() -> void:
-	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SOLASI))
-	assert_true(layout["city"].get("own_seeds", false), "city.own_seeds is on (#346)")
+func test_every_act4_zone_asks_for_its_own_dice() -> void:
+	for id: String in ZONES:
+		var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT % id))
+		assert_true(
+			layout["city"].get("own_seeds", false), "city.own_seeds is on in %s (#346)" % id
+		)
 
 
 func test_a_node_keeps_its_id_from_save_to_save() -> void:

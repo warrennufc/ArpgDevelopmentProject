@@ -4,7 +4,9 @@ extends Node
 ## lights draw again for shadows. There is no graphics card in the cloud, so this is
 ## the number to hold down until the zone can be timed on a real one.
 ##
-## Runs small and fast, because counts do not depend on resolution:
+## Runs small and fast. A zone's own pieces cost the same at any size; models with
+## automatic levels of detail do not, so those are picked as for a 1920 pixel wide
+## window, whatever size this one has (#362):
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . \
 ##     --rendering-driver vulkan --resolution 320x180 \
 ##     res://tools/world/levels/zone_load.tscn -- \
@@ -14,15 +16,31 @@ extends Node
 ## stale. Name a few shots and it also lists the heaviest groups of nodes at the worst
 ## of them (hides each in turn, so it takes longer): that is what to thin. Counts
 ## are of geometry submitted, before anything off screen is clipped.
+##
+## Every view is counted twice. At rest a lamp keeps the shadows it has drawn; as soon
+## as a character moves in its light it draws all it lights again, every frame. So
+## "fight" is the same view with the hero and FIGHT_MOBS moving stand-ins round him.
+## Lamps leave the mobs out of their shadows there, as Technical Direction asks
+## (PROPOSED, #363); the sun does not.
 
 ## Drawn frames each shot settles for: the first draws every shadow, the last only those
 ## that move, which is what a player standing there costs.
 const SETTLE := 3
 const CAMERA_SCRIPT := preload("res://scripts/camera/isometric_camera.gd")
 const PREVIEW := preload("res://tools/world/levels/zone_preview.gd")
+const HERO := preload("res://scenes/player/player.tscn")
+## The window the game is budgeted for, in pixels across.
+const PLAYED_WIDTH := 1920.0
+const FIGHT_MOBS := 40
+## Rings and segments of a stand-in mob: 10k triangles, the budget of a common mob.
+const MOB_RINGS := 49
+const MOB_SEGMENTS := 100
+## Render layer of the stand-ins, which lamps leave out of their shadows.
+const MOB_LAYER := 1 << 9
 
 var _zone: Node3D
 var _rig: Node3D
+var _crowd: Node3D
 
 
 func _ready() -> void:
@@ -47,6 +65,7 @@ func _run(zone_path: String, out_path: String) -> void:
 	cam.current = true
 	_rig.add_child(cam)
 	add_child(_rig)
+	get_viewport().mesh_lod_threshold *= get_window().size.x / PLAYED_WIDTH
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var shots := {}
@@ -74,6 +93,11 @@ func _run(zone_path: String, out_path: String) -> void:
 	}
 	if not only.is_empty():
 		report["heaviest_at_worst"] = await _heaviest(spots, worst)
+	_start_fight()
+	for s in spots:
+		await _look(s)
+		shots[s[0]]["fight"] = _count()
+		print("FIGHT %s %s" % [s[0], shots[s[0]]["fight"]])
 	var f := FileAccess.open(out_path, FileAccess.WRITE)
 	f.store_string(JSON.stringify(report, "  ") + "\n")
 	f.close()
@@ -82,8 +106,41 @@ func _run(zone_path: String, out_path: String) -> void:
 
 func _look(shot: Array) -> void:
 	_rig.global_position = Vector3(shot[1], _ground_y(shot[1], shot[2]) + 0.3, -shot[2])
+	if _crowd:
+		_crowd.position = _rig.global_position
 	for i in range(SETTLE):
+		if _crowd:
+			_crowd.position.x += 0.02 if i % 2 == 0 else -0.02
 		await get_tree().process_frame
+
+
+func _start_fight() -> void:
+	## The hero and a crowd: _look puts them where the camera looks and shifts them a
+	## little before every counted frame.
+	_crowd = Node3D.new()
+	add_child(_crowd)
+	for n in _zone.find_children("*", "Light3D", true, false):
+		if not n is DirectionalLight3D:
+			(n as Light3D).shadow_caster_mask &= ~MOB_LAYER
+	var hero := HERO.instantiate() as Node3D
+	_crowd.add_child(hero)
+	hero.set_physics_process(false)  # he stays where he is put
+	for c in hero.find_children("*", "Camera3D", true, false):
+		(c as Camera3D).current = false
+	(_rig.get_node("Camera3D") as Camera3D).current = true
+	var body := SphereMesh.new()
+	body.radius = 0.4
+	body.height = 1.8
+	body.rings = MOB_RINGS
+	body.radial_segments = MOB_SEGMENTS
+	for i in range(FIGHT_MOBS):
+		var mob := MeshInstance3D.new()
+		mob.mesh = body
+		mob.layers = MOB_LAYER
+		# Spread evenly over a ring 2 to 7 m from him.
+		var out := 2.0 + 5.0 * sqrt((i + 0.5) / FIGHT_MOBS)
+		mob.position = Vector3(cos(i * 2.39996) * out, 0.9, sin(i * 2.39996) * out)
+		_crowd.add_child(mob)
 
 
 func _count() -> Dictionary:

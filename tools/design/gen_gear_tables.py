@@ -144,14 +144,23 @@ def weapon_damage(kind: str, band: int) -> tuple[int, int]:
     return max(1, round(avg * (1 - w["spread"]))), max(1, round(avg * (1 + w["spread"])))
 
 
+# Spell damage on staffs, lanterns and in the mod, as a share of the first draft's numbers. Half keeps the Mage level
+# with the other classes (#155, PROPOSED). 1.0 brings the old numbers back: run this script, then the balance scripts.
+SPELL_DAMAGE_SHARE = 0.5
+
+
+def spell_damage(first_draft: float) -> int:
+    return int(first_draft * SPELL_DAMAGE_SHARE + 0.5)
+
+
 def weapon_implicit(kind: str, band: int) -> dict:
     imp = WEAPONS[kind]["implicit"]
     if imp == "block_chance":
         return {"block_chance": 20 + band}  # Block only, no Armor (M, 2026-12-26)
     if imp == "mana_barrier":
-        return {"mana_barrier": armour_value("runecloth", "chest", band), "spell_damage_pct": 5 + 2 * band}
+        return {"mana_barrier": armour_value("runecloth", "chest", band), "spell_damage_pct": spell_damage(5 + 2 * band)}
     if imp == "spell_damage":
-        return {"spell_damage_pct": 10 + 4 * band}
+        return {"spell_damage_pct": spell_damage(10 + 4 * band)}
     if imp == "cast_speed":
         return {"cast_speed_pct": 4 + band}
     if imp == "crit_chance":
@@ -205,7 +214,8 @@ MODS = [
     ("added_lightning", "prefix", "Adds # Lightning damage", WEAPON_SLOTS + ["ring", "gloves"], (1, 6), (20, 120), 1, 10, None, "Wide roll: lightning is swingy."),
     ("added_chaos", "prefix", "Adds # Chaos damage", ["bow", "dagger", "ring"], (5, 9), (58, 70), 4, 10, "ranger", "Saboteur only; from item level 25."),
     ("weapon_damage_pct", "prefix", "#% increased Damage (this weapon)", WEAPON_SLOTS, (10, 19), (150, 164), 1, 10, None, "Local: multiplies the weapon's own damage."),
-    ("spell_damage_pct", "prefix", "#% increased Spell Damage", ["staff", "wand", "focus", "amulet"], (8, 12), (90, 99), 1, 10, "mage", "Staff doubles these values (two hands)."),
+    ("spell_damage_pct", "prefix", "#% increased Spell Damage", ["staff", "wand", "focus", "amulet"],
+     (spell_damage(8), spell_damage(12)), (spell_damage(90), spell_damage(99)), 1, 10, "mage", "Staff doubles these values (two hands)."),
     ("stamina", "prefix", "+# Stamina", ALL_ARMOUR + JEWEL, (2, 4), (24, 27), 1, 10, None, "1 Stamina = 5 life (Health component). Chest and shield get +1 tier on top."),
     ("armor_flat", "prefix", "+# Armor", ["head", "chest", "gloves", "boots", "belt"], (3, 8), (190, 230), 1, 10, None, "Rolls on Plate and hybrids with Plate only."),
     ("dodge_flat", "prefix", "+# Dodge rating", ["head", "chest", "gloves", "boots", "belt"], (2, 5), (120, 145), 1, 10, None, "Rolls on Leather and hybrids with Leather only."),

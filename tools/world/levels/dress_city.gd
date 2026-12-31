@@ -371,10 +371,12 @@ func _light_crater() -> void:
 
 
 func _flush_chunks(holder: Node, mats: Dictionary) -> void:
+	if chunks.values().any(func(c: Dictionary) -> bool: return c.has("stone_lit")):
+		mats["stone_lit"] = _shader_mat(CITY_STONE_LIT, "city_stone_lit")
 	for key in chunks:
 		var c: Dictionary = chunks[key]
 		var mesh := ArrayMesh.new()
-		for kind in ["stone", "fire", "ember", "glass"]:
+		for kind in ["stone", "stone_lit", "fire", "ember", "glass"]:
 			if c.has(kind):
 				(c[kind] as SurfaceTool).commit(mesh)
 				mesh.surface_set_material(mesh.get_surface_count() - 1, mats[kind])

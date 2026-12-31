@@ -14,6 +14,11 @@ const CELL := 0.9
 const ROCK_FOOT := 1.2
 
 var b: Object
+## How dark the pools are, how far they reach past a prop's foot (times its size, plus
+## metres). A zone with many small things on pale ground wants less, or each sits in soot.
+var strength := 0.5
+var reach := 1.4
+var margin := 0.3
 
 
 func build(builder: Object) -> void:
@@ -35,6 +40,7 @@ func build(builder: Object) -> void:
 	var m := ShaderMaterial.new()
 	m.shader = SHADE_SHADER
 	m.render_priority = -1
+	m.set_shader_parameter("strength", strength)
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE
 	q.orientation = PlaneMesh.FACE_Y
@@ -72,7 +78,7 @@ func _under_mesh(mesh: Mesh, place: Transform3D, touch: float, spots: Array[Tran
 		var foot: Rect2 = cells[key]
 		var mid := foot.get_center()
 		# Thin things (an oar, a rope) get a small smudge, a hull a broad one.
-		_add(spots, mid.x, mid.y, Vector3.RIGHT, foot.size * 1.4 + Vector2.ONE * 0.3)
+		_add(spots, mid.x, mid.y, Vector3.RIGHT, foot.size * reach + Vector2.ONE * margin)
 
 
 func _add(spots: Array[Transform3D], x: float, z: float, along: Vector3, size: Vector2) -> void:

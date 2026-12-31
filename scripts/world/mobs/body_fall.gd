@@ -92,6 +92,12 @@ func _init(
 	_slip = figure.global_position - pose(0.0).origin
 
 
+## Seconds until the body hits the ground: tilted all the way, and down from any edge.
+## The ground may lie a hair higher than where it died, which is no drop.
+func hits_ground_at() -> float:
+	return maxf(_down * TILT_SHARE, _drop_from + sqrt(2.0 * maxf(_drop, 0.0) / _gravity))
+
+
 ## Where the feet are now, in the world.
 func place() -> Vector3:
 	var share := clampf(age / _throw_time, 0.0, 1.0)

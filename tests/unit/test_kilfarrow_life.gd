@@ -126,3 +126,24 @@ func test_the_people_are_at_their_work() -> void:
 	assert_true(trades.size() >= 15, "%d trades" % trades.size())
 	assert_true(trades.values().max() <= 3, "no trade fills the town: %s" % trades)
 	zone.free()
+
+
+func test_the_wet_street_mirrors_the_cooking_fire() -> void:
+	## Flames are see-through, so the mirror has to be told where each one burns.
+	var zone := _load_zone()
+	await tree.physics_frame
+	var fire: Node3D = null
+	for n in zone.find_children("Flame_cook_fire*", "MeshInstance3D", true, false):
+		fire = n as Node3D
+	assert_not_null(fire, "the refugees' fire burns")
+	var mirror: ShaderMaterial = load("res://scenes/zones/act3/kilfarrow/street_mirror.res")
+	var feet: PackedVector4Array = mirror.get_shader_parameter("flame_foot")
+	var forms: PackedVector4Array = mirror.get_shader_parameter("flame_form")
+	var quad := ((fire as MeshInstance3D).mesh as QuadMesh).size
+	var found := false
+	for i in range(feet.size()):
+		var foot := Vector3(feet[i].x, feet[i].y, feet[i].z)
+		if feet[i].w > 0.5 and foot.distance_to(fire.global_position) < 0.01:
+			found = Vector2(forms[i].x, forms[i].y).is_equal_approx(quad) and forms[i].w > 0.0
+	assert_true(found, "the same flame, in the same place, in the puddle")
+	zone.free()

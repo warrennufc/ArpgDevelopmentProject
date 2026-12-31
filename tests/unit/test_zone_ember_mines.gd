@@ -330,6 +330,35 @@ func test_the_zone_is_light_enough_to_draw() -> void:
 	assert_true(wrong.is_empty(), "\n".join(wrong))
 
 
+func test_a_full_fight_stays_light_enough_to_draw() -> void:
+	## The count above has nobody in it. With the hero and 40 mobs moving, every lamp near
+	## them draws its shadows again, and that is when the frame is dearest (#362).
+	var wrong := ZoneLoadReport.fight_problems(LOAD_REPORT)
+	assert_true(wrong.is_empty(), "\n".join(wrong))
+
+
+func test_the_rock_is_drawn_once_not_for_every_lamp() -> void:
+	## The walls and the edge stones are most of the mine's triangles. Coarse sheets throw
+	## the walls' shadows, each no dearer than a fifth of the wall it stands in for.
+	var zone := _load_zone()
+	var walls := zone.get_node("Props/CaveWalls")
+	var shades := zone.get_node_or_null("Props/WallShades")
+	assert_not_null(shades, "the walls still throw a shadow")
+	if shades:
+		var drawn := 0
+		var cast := 0
+		for mi: MeshInstance3D in walls.find_children("*", "MeshInstance3D", true, false):
+			assert_eq(mi.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, mi.name)
+			drawn += mi.mesh.get_faces().size() / 3
+		for mi: MeshInstance3D in shades.get_children():
+			assert_eq(
+				mi.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY, mi.name
+			)
+			cast += mi.mesh.get_faces().size() / 3
+		assert_true(cast > 500 and cast * 5 < drawn, "%d cast for %d drawn" % [cast, drawn])
+	zone.free()
+
+
 func test_mobs_and_the_hero_stand_out() -> void:
 	## Measured with tools/world/levels/mob_contrast.gd (once more with --hero);
 	## re-run both after a rebuild.

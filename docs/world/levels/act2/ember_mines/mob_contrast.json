@@ -1,20 +1,20 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "61b705c0dd1032497399b31005e55154ef637e4b598c8e09a17a1f093f855837",
+  "built_sha256": "f2ce8d3161bf53872634af4659ef534db8e56cdc9b31ae90b8535a0e4ad34c46",
   "packs": {
     "p01_landing_bats": {
-      "colour": 32.8,
-      "ground": 36.8,
+      "colour": 33.0,
+      "ground": 36.9,
       "mobs": 4.0,
       "shown": 0.99,
-      "step": 32.7
+      "step": 32.9
     },
     "p02_landing_dead": {
-      "colour": 32.4,
-      "ground": 36.4,
+      "colour": 32.6,
+      "ground": 36.6,
       "mobs": 4.1,
-      "shown": 0.98,
-      "step": 32.3
+      "shown": 0.99,
+      "step": 32.5
     },
     "p03_tub_road": {
       "colour": 30.4,
@@ -45,11 +45,11 @@
       "step": 34.9
     },
     "p07_stope_bats": {
-      "colour": 34.9,
-      "ground": 39.0,
-      "mobs": 4.3,
+      "colour": 41.4,
+      "ground": 45.5,
+      "mobs": 5.6,
       "shown": 0.95,
-      "step": 34.7
+      "step": 39.9
     },
     "p08_sump_shore": {
       "colour": 43.9,
@@ -66,32 +66,32 @@
       "step": 45.0
     },
     "p10_wheel_bats": {
-      "colour": 34.7,
-      "ground": 38.1,
+      "colour": 36.8,
+      "ground": 40.1,
       "mobs": 3.5,
       "shown": 0.96,
-      "step": 34.6
+      "step": 36.6
     },
     "p11_wheel_lamps": {
-      "colour": 35.1,
-      "ground": 38.5,
-      "mobs": 3.4,
+      "colour": 36.2,
+      "ground": 39.7,
+      "mobs": 3.5,
       "shown": 0.97,
-      "step": 35.1
+      "step": 36.2
     },
     "p12_hall_overseers": {
-      "colour": 34.4,
-      "ground": 38.3,
-      "mobs": 4.0,
+      "colour": 36.0,
+      "ground": 40.1,
+      "mobs": 4.1,
       "shown": 0.98,
-      "step": 34.3
+      "step": 36.0
     },
     "p13_hall_west": {
-      "colour": 35.0,
-      "ground": 38.6,
-      "mobs": 3.7,
+      "colour": 37.8,
+      "ground": 41.6,
+      "mobs": 3.9,
       "shown": 0.98,
-      "step": 34.9
+      "step": 37.7
     },
     "p14_hall_east": {
       "colour": 34.4,
@@ -101,18 +101,18 @@
       "step": 34.3
     },
     "p15_oath_warden": {
-      "colour": 37.9,
-      "ground": 42.0,
+      "colour": 38.1,
+      "ground": 42.2,
       "mobs": 4.2,
       "shown": 0.99,
-      "step": 37.8
+      "step": 38.0
     },
     "p16_gate_far_side": {
-      "colour": 38.8,
-      "ground": 42.2,
+      "colour": 38.7,
+      "ground": 42.1,
       "mobs": 3.6,
       "shown": 0.99,
-      "step": 38.6
+      "step": 38.5
     },
     "p17_oath_road_first": {
       "colour": 36.1,
@@ -143,11 +143,11 @@
       "step": 33.0
     },
     "p21_stair_bats": {
-      "colour": 37.6,
-      "ground": 40.8,
+      "colour": 37.5,
+      "ground": 40.7,
       "mobs": 3.5,
       "shown": 0.99,
-      "step": 37.3
+      "step": 37.2
     }
   },
   "zone": "res://scenes/zones/act2/ember_mines.tscn"

@@ -1,23 +1,14 @@
 class_name HitFeel
 extends RefCounted
-## The approved hit-feel numbers in one place: knockback, camera kick and
-## damage-type colours, by weapon weight.
+## Damage-type colours, and the push and camera kick of a hit for the skill
+## showcase. Their numbers live in Design's table ([HitTable]).
 ##
-## Values come from the combat doc (knockback 0.2 / 0.5 / 1.0 m; shake on
-## heavy hits only; crits +50%). Hit-stop is 0 ms on every hit (M, 18 Dec
+## Hit-stop is 0 ms on every hit (M, 18 Dec
 ## 16:01 UTC): no freeze-frames, so input always matches output; impact is
 ## sold by flinch/stagger, flash, knockback, sound, ichor and overkill bursts.
-## Presentation code reads these from here so Design can retune feel in one
-## file until the feedback table moves to data/.
 
 enum Weight { LIGHT, MEDIUM, HEAVY }
 enum DamageType { PHYSICAL, FIRE, FROST, LIGHTNING, CHAOS }
-
-const KNOCKBACK := {Weight.LIGHT: 0.2, Weight.MEDIUM: 0.5, Weight.HEAVY: 1.0}
-## Directional camera kick in screen pixels; zero means no shake.
-const KICK_PX := {Weight.LIGHT: 0.0, Weight.MEDIUM: 0.0, Weight.HEAVY: 4.0}
-const CRIT_MULTIPLIER := 1.5
-const FLASH_SECONDS := 0.06
 
 ## Damage-type VFX colours. Orange is reserved for fire and the player's
 ## ember; Chaos is dark purple (M, 18 Dec), darker than the unique-item
@@ -34,15 +25,13 @@ const TELEGRAPH_RED := Color("#E0352B")
 
 
 static func knockback_meters(weight: Weight, crit := false) -> float:
-	var meters: float = KNOCKBACK[weight]
-	return meters * (CRIT_MULTIPLIER if crit else 1.0)
+	var meters: float = HitTable.weight(weight)["push_m"]
+	return meters * (float(HitTable.crit()["push_multiplier"]) if crit else 1.0)
 
 
 static func kick_pixels(weight: Weight, crit := false) -> float:
-	var px: float = KICK_PX[weight]
-	if crit and px > 0.0:
-		px = 6.0
-	return px
+	var px: float = HitTable.weight(weight)["kick_px"]
+	return float(HitTable.crit()["kick_px_if_heavy"]) if crit and px > 0.0 else px
 
 
 static func damage_color(type: DamageType) -> Color:

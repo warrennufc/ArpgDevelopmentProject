@@ -6,6 +6,7 @@ extends "res://tools/world/levels/strand_crossings.gd"
 ## packs; a west-coast hide currach stored keel up; Laminaria cast up by a storm.
 ## Original work.
 
+const DRAPE := preload("res://tools/world/levels/cloth_drape.gd")
 const TARRED := Color(0.105, 0.09, 0.072, 0.0)
 const LATH := Color(0.34, 0.29, 0.21, 0.0)
 const KELP_DARK := Color(0.085, 0.066, 0.028, 0.0)
@@ -157,8 +158,8 @@ func _hide_tone(i: int, j: int, round_her: int) -> Color:
 
 
 func _p_sea_chest() -> void:
-	## A chest the sea threw high and burst: its lid torn back and somebody's whole life
-	## spilled down the sand, cloth first.
+	## A chest the sea threw high and burst: its lid torn back, sand washed in, and
+	## somebody's whole life spilled down the beach, cloth first.
 	var box := Transform3D(
 		Basis(Vector3.UP, 0.4) * Basis(Vector3.RIGHT, 0.5), on_ground(0, 0, 0.12)
 	)
@@ -170,58 +171,175 @@ func _p_sea_chest() -> void:
 		)
 	for sx: float in [-0.36, 0.36]:
 		KIT.box(st, box, Vector3(sx, 0.26, 0.325), Vector3(0.07, 0.54, 0.02), IRON * 1.8)
-	KIT.box(st, box, Vector3(0, 0.05, 0), Vector3(1.0, 0.08, 0.56), DARK)
+	# What the sea left in it: a drift of sand over folded linen, and one sleeve hanging out.
+	KIT.box(st, box, Vector3(0, 0.2, 0), Vector3(0.96, 0.04, 0.54), OAK * 0.9)
+	for fold: Array in [
+		[Vector3(-0.24, 0.27, -0.06), Vector3(0.42, 0.06, 0.34), WOOL * 0.55],
+		[Vector3(-0.23, 0.33, -0.05), Vector3(0.39, 0.05, 0.31), WOOL * 0.68],
+		[Vector3(0.22, 0.25, 0.02), Vector3(0.38, 0.07, 0.36), Color(0.14, 0.12, 0.085, 0.0)],
+		[Vector3(0.24, 0.31, 0.0), Vector3(0.31, 0.05, 0.26), Color(0.24, 0.2, 0.14, 0.0)]
+	]:
+		var lie := Basis(Vector3.UP, rng.randf_range(-0.12, 0.12))
+		KIT.box(st, box * Transform3D(lie, fold[0]), Vector3.ZERO, fold[1], fold[2])
 	var lid := Transform3D(
 		Basis(Vector3.UP, 1.1) * Basis(Vector3.RIGHT, 0.12), on_ground(-1.2, -0.5, 0.06)
 	)
 	KIT.box(st, lid, Vector3.ZERO, Vector3(1.08, 0.07, 0.6), OAK * 1.8)
 	for sx: float in [-0.36, 0.36]:
 		KIT.box(st, lid, Vector3(sx, 0.045, 0), Vector3(0.07, 0.02, 0.6), IRON * 1.8)
-	# A mantle, a shirt and a blanket, trailing toward the water.
-	for lot: Array in [
-		[Vector2(0.15, 1.1), Vector2(0.95, 1.7), 0.35, INDIGO.lerp(WOOL, 0.18) * 1.15],
-		[Vector2(1.05, 0.75), Vector2(0.8, 1.15), -0.5, WOOL * 0.95],
-		[Vector2(-0.75, 1.0), Vector2(0.7, 1.0), 0.9, MADDER * 1.1]
-	]:
-		_dropped_cloth(lot[0], lot[1], lot[2], lot[3])
+	# A mantle, a shirt and a child's shirt, trailing toward the water.
+	_dropped_cloth(
+		Vector2(0.1, 1.35),
+		Vector2(1.7, 1.25),
+		0.35,
+		INDIGO.lerp(OAK, 0.35).lerp(WOOL, 0.08),
+		"mantle"
+	)
+	_dropped_cloth(Vector2(1.6, 0.9), Vector2(1.7, 1.45), -0.6, WOOL.lerp(OAK, 0.3) * 0.72, "shirt")
+	_dropped_cloth(
+		Vector2(-1.25, 1.05), Vector2(1.4, 1.2), 0.9, MADDER.lerp(OAK, 0.35) * 0.85, "shirt"
+	)
 	# A comb, a cup, two spoons and a shoe: flecks at the game camera, but somebody's.
-	SHORE.stone(st, on_ground(0.75, 1.75, 0.04), Vector3(0.09, 0.08, 0.09), OAK * 2.0, rng)
-	KIT.beam(st, on_ground(-0.25, 2.1, 0.02), on_ground(-0.05, 2.15, 0.02), 0.07, WHALEBONE)
-	KIT.beam(st, on_ground(0.55, 2.2, 0.02), on_ground(0.75, 2.05, 0.02), 0.03, WHALEBONE * 0.9)
-	SHORE.stone(st, on_ground(-1.05, 1.75, 0.05), Vector3(0.15, 0.07, 0.07), TARRED * 1.6, rng)
+	SHORE.stone(st, on_ground(0.95, 1.95, 0.04), Vector3(0.09, 0.08, 0.09), OAK * 2.0, rng)
+	KIT.beam(st, on_ground(-0.45, 2.3, 0.02), on_ground(-0.25, 2.35, 0.02), 0.07, WHALEBONE)
+	KIT.beam(st, on_ground(0.55, 2.4, 0.02), on_ground(0.75, 2.25, 0.02), 0.03, WHALEBONE * 0.9)
+	SHORE.stone(st, on_ground(-1.35, 1.75, 0.05), Vector3(0.15, 0.07, 0.07), TARRED * 1.6, rng)
 
 
-## One sodden piece of clothing, folded over itself where the wave let go of it.
-func _dropped_cloth(mid: Vector2, size: Vector2, turn: float, col: Color) -> void:
-	const N := 14
+## One sodden piece of clothing, let fall where the wave let go of it: "mantle" is a half
+## round of wool with a pale border, "shirt" has its two sleeves flung out.
+func _dropped_cloth(mid: Vector2, size: Vector2, turn: float, col: Color, cut: String) -> void:
 	var ax := Vector2.from_angle(turn)
 	var ay := Vector2(-ax.y, ax.x)
 	var noise: FastNoiseLite = b.noise2
-	var grid := []
-	for i in range(N + 1):
-		var row := []
-		for j in range(N + 1):
-			var u := float(i) / N - 0.5
-			var v := float(j) / N - 0.5
-			var fray := 1.0 + 0.45 * noise.get_noise_2d(u * 22.0 + mid.x * 9.0, v * 22.0)
-			var pinch := 1.0 - 0.45 * exp(-pow(v * 3.5, 2.0))
-			var p := mid + ax * u * size.x * fray * pinch + ay * v * size.y * fray
-			var w: float = noise.get_noise_2d(p.x * 9.0, p.y * 9.0) * 2.0
-			var fold := 1.0 - absf(sin(u * 11.0 + w + v * 2.0))
-			var hem := smoothstep(0.5, 0.36, maxf(absf(u), absf(v)))
-			var tone := col * (0.6 + 0.75 * fold)
-			tone.a = 0.0
-			row.append([on_ground(p.x, p.y, 0.02 + 0.13 * fold * fold * hem), Vector3.UP, tone])
-		grid.append(row)
-	for i in range(1, N):
-		for j in range(1, N):
-			var du: Vector3 = grid[i + 1][j][0] - grid[i - 1][j][0]
-			var dv: Vector3 = grid[i][j + 1][0] - grid[i][j - 1][0]
-			var up := du.cross(dv).normalized()
-			grid[i][j][1] = up if up.y > 0.0 else -up
-	for i in range(N):
-		for j in range(N):
-			SHORE.face(st, [grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]])
+	var seam := rng.randf() * 50.0
+	var cloth: RefCounted = DRAPE.new(
+		30,
+		24,
+		size,
+		func(u: float, v: float) -> Vector3:
+			# Thrown down short of its full size, so that it has to lie in folds.
+			var p := mid + ax * (u - 0.5) * size.x * 0.78 + ay * (v - 0.5) * size.y * 0.8
+			p += ax * 0.16 * sin(v * 5.0 + seam)
+			var lie := on_ground(p.x, p.y, 0.32)
+			lie.y += 0.4 * noise.get_noise_2d(u * 26.0 + seam, v * 26.0)
+			return lie
+	)
+	cloth.ground = func(px: float, pz: float) -> float: return ground(px, pz) + 0.12
+	cloth.lift = 0.0
+	cloth.ply = 0.002
+	if cut == "shirt":
+		cloth.torn = func(u: float, v: float) -> bool:
+			var off := absf(u - 0.5)
+			var neck := Vector2(off * 1.3, v).length() < 0.11
+			return neck or (off > 0.29 and v > 0.42 - 0.3 * (off - 0.29))
+	else:
+		cloth.torn = func(u: float, v: float) -> bool:
+			return Vector2((u - 0.5) * 2.0, v).length() > 0.97
+	cloth.settle(60)
+	cloth.draw(
+		st,
+		func(u: float, v: float, _p: Vector3, crest: float) -> Color:
+			var hem := Vector2((u - 0.5) * 2.0, v).length()
+			var band := smoothstep(0.84, 0.86, hem) if cut == "mantle" else 0.0
+			var tone := col.lerp(WOOL * 0.7, band * 0.55)
+			tone *= 0.95 + 0.25 * noise.get_noise_2d(u * 60.0, v * 60.0)
+			return tone * clampf(1.05 + crest * 7.0, 0.55, 1.45)
+	)
+
+
+## A slide-car with solid wheels, heaped with wrack to feed somebody's field over the winter.
+func _p_cart() -> void:
+	var t := Transform3D(Basis(Vector3.BACK, 0.1), on_ground(0, 0, 0.62))
+	for k in range(6):
+		var tone := GREY_OAK * rng.randf_range(0.75, 1.05)
+		KIT.box(st, t, Vector3(0, 0, -0.44 + k * 0.176), Vector3(1.9, 0.07, 0.165), tone)
+	for s: float in [-1.0, 1.0]:
+		# A hurdle side: two rails on stakes.
+		for k in range(5):
+			var foot := Vector3(-0.88 + k * 0.44, 0.0, s * 0.53)
+			var top := foot + Vector3(rng.randf_range(-0.03, 0.03), 0.5, s * 0.06)
+			SHORE.tube(st, [t * foot, t * top], [0.032, 0.026], OAK * 1.5, 6)
+		for h: float in [0.2, 0.4]:
+			var rail := [
+				Vector3(-0.98, h, s * 0.55),
+				Vector3(0, h + 0.02, s * 0.58),
+				Vector3(0.98, h, s * 0.55)
+			]
+			SHORE.tube(
+				st,
+				rail.map(func(p: Vector3) -> Vector3: return t * p),
+				[0.03, 0.034, 0.028],
+				GREY_OAK,
+				6
+			)
+		var shaft := [
+			Vector3(0.9, 0, s * 0.45), Vector3(1.7, 0.03, s * 0.42), Vector3(2.5, -0.02, s * 0.36)
+		]
+		SHORE.tube(
+			st,
+			shaft.map(func(p: Vector3) -> Vector3: return t * p),
+			[0.055, 0.05, 0.04],
+			GREY_OAK * 1.05,
+			7
+		)
+		_block_wheel(t, Vector3(-0.1, -0.12, s * 0.68), s)
+	SHORE.tube(
+		st, [t * Vector3(-0.1, -0.12, -0.86), t * Vector3(-0.1, -0.12, 0.86)], [0.05, 0.05], OAK, 7
+	)
+	# The load: a dark mound, and straps slung over it and down the sides.
+	SHORE.stone(st, t * Vector3(0, 0.22, 0), Vector3(0.95, 0.36, 0.5), KELP_DARK * 1.1, rng, 5)
+	for k in range(150):
+		var p := Vector3(rng.randf_range(-0.95, 0.95), 0.0, rng.randf_range(-0.6, 0.6))
+		var way := rng.randf() * TAU
+		var pts := []
+		for q in range(6):
+			var out := Vector2(p.x / 1.0, p.z / 0.62).length()
+			var h := 0.2 + 0.42 * sqrt(maxf(1.0 - out * out, 0.0))
+			if out > 1.0:
+				h = maxf(0.2 - (out - 1.0) * 1.3, -0.08)  # it hangs over the rail
+			pts.append(t * Vector3(p.x, h + 0.02 * (k % 3), p.z))
+			way += rng.randf_range(-0.5, 0.5)
+			p += Vector3(cos(way), 0, sin(way)) * 0.12
+		var tone := KELP_DARK.lerp(KELP, 0.3 + 0.7 * rng.randf())
+		if rng.randf() < 0.1:
+			tone = KELP_PALE * 0.9
+		SHORE.strap(st, pts, rng.randf_range(0.05, 0.12), tone * 0.75, tone)
+
+
+## Three planks pegged edge to edge and cut round, worn at the rim.
+func _block_wheel(t: Transform3D, hub: Vector3, s: float) -> void:
+	const R := 0.52
+	for face: float in [-1.0, 1.0]:
+		for k in range(20):
+			var a0 := TAU * k / 20.0
+			var a1 := TAU * (k + 1) / 20.0
+			var rim := func(a: float, z: float) -> Vector3:
+				return t * (hub + Vector3(cos(a) * R, sin(a) * R, z * 0.05))
+			var mid: float = sin((a0 + a1) * 0.5)
+			var plank: float = [0.8, 1.05, 0.88][clampi(int((mid + 1.0) * 1.5), 0, 2)]
+			var out := (t.basis * Vector3(0, 0, face)).normalized()
+			var tone := GREY_OAK * plank
+			var hold := [[t * (hub + Vector3(0, 0, face * 0.06)), out, tone * 0.9]]
+			for q: float in [a0, a1, a1]:
+				hold.append([rim.call(q, face), out, tone])
+			SHORE.face(st, hold)
+			if face > 0.0:
+				var n0 := t.basis * Vector3(cos(a0), sin(a0), 0)
+				var n1 := t.basis * Vector3(cos(a1), sin(a1), 0)
+				var worn := GREY_OAK * 0.7
+				SHORE.face(
+					st,
+					[
+						[rim.call(a0, 1.0), n0, worn],
+						[rim.call(a1, 1.0), n1, worn],
+						[rim.call(a1, -1.0), n1, worn],
+						[rim.call(a0, -1.0), n0, worn]
+					]
+				)
+	for h: float in [-0.18, 0.18]:
+		KIT.box(st, t, hub + Vector3(0, h, s * 0.065), Vector3(0.62, 0.06, 0.03), OAK * 1.2)
+	SHORE.stone(st, t * (hub + Vector3(0, 0, s * 0.08)), Vector3(0.1, 0.1, 0.09), OAK, rng, 3)
 
 
 # --- the tide's work ------------------------------------------------------------

@@ -46,16 +46,37 @@ func _hit(heavy: bool, amount := 1.0) -> void:
 
 func test_every_cry_has_takes_that_answer_at_once() -> void:
 	var sfx := CombatSfx.new()
-	for what in HeroVoice.RANK:
-		var key := StringName("hero_man_%s" % what)
-		assert_true(sfx.variants(key) >= 3, "%s has 3 takes" % key)
-		assert_almost_eq(float(sfx.rows[key]["max_seconds"]), VOICE_KINDS[what], 0.001, key)
-		for path in sfx.variant_paths(key):
-			# Pain is within 6 dB of its peak at once; an effort may swell a little.
-			var share := 0.25 if what in [&"strike", &"dodge"] else 0.5
-			var peak: float = WavMeter.read(path)["peak"]
-			var start: float = WavMeter.read(path, peak * share)["onset"]
-			assert_true(start < 0.06, "%s is loud after %.3f s" % [path, start])
+	for who: String in ["man", "woman"]:
+		for what in HeroVoice.RANK:
+			var key := StringName("hero_%s_%s" % [who, what])
+			assert_true(sfx.variants(key) >= 3, "%s has 3 takes" % key)
+			assert_almost_eq(float(sfx.rows[key]["max_seconds"]), VOICE_KINDS[what], 0.001, key)
+			for path in sfx.variant_paths(key):
+				# Pain is within 6 dB of its peak at once; an effort may swell a little.
+				var share := 0.25 if what in [&"strike", &"dodge"] else 0.5
+				var peak: float = WavMeter.read(path)["peak"]
+				var start: float = WavMeter.read(path, peak * share)["onset"]
+				assert_true(start < 0.06, "%s is loud after %.3f s" % [path, start])
+
+
+func test_the_heroine_cries_and_breathes_in_her_own_voice_only() -> void:
+	var player := await _open()
+	voice.voice = &"woman"
+	var played: Array[String] = []
+	voice.cried.connect(func(_what: StringName) -> void: played.append(String(voice._player.name)))
+	player.model.breath.breathed.connect(func(key: StringName) -> void: played.append(key))
+	player.model.breath.cycle.exertion = 0.9
+	stage.mouse(true)
+	await stage.seconds(2.0)
+	stage.mouse(false)
+	await _hit(true)
+	await stage.seconds(1.0)
+	await _hit(true, 1e9)
+	for what: String in ["strike", "stagger", "death", "breath_in", "breath_out"]:
+		var hers := played.filter(func(it: String) -> bool: return "_%s" % what in it)
+		assert_true(hers.size() > 0, "%s was heard, in %s" % [what, played])
+	for it in played:
+		assert_true(it.begins_with("hero_woman_"), "%s is not hers" % it)
 
 
 func test_a_held_attack_grunts_on_the_first_swing_and_then_only_now_and_then() -> void:

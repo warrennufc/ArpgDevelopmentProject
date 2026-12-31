@@ -120,7 +120,7 @@ func set_speed(speed: float) -> void:
 
 ## 60 ms white flash and a 5% squash along the hit direction.
 ## Always settles back to the status tint, even when hits land on the same tick.
-func flash(color := Color.WHITE, seconds := HitFeel.FLASH_SECONDS) -> void:
+func flash(color := Color.WHITE, seconds := 0.06) -> void:
 	if _flash != null:
 		_flash.kill()
 	_set_overlay(Color(color, 0.85))

@@ -105,22 +105,22 @@ Bonuses of one kind add together, so each new 10 points is a slightly smaller st
 
 ## Worked examples: effective life at level 60
 
-"Effective life" is the damage a mob must throw at you, on average, to kill you. The heroes come from `expected_hero`, the average of many simulated loot runs ([doc 04](04-balance-targets.md#the-gear-we-assume)). All three have **1,548 life** (53 Stamina above 10) and 88 points above 10 in their main attribute, so their defence is x1.22. An on-level chaser hits for 148.9.
+"Effective life" is the damage a mob must throw at you, on average, to kill you. The heroes come from `expected_hero`, the average of many simulated loot runs ([doc 04](04-balance-targets.md#the-gear-we-assume)). All three have **1,558 life** (54 Stamina above 10) and 88 points above 10 in their main attribute, so their defence is x1.22. An on-level chaser hits for 148.9.
 
-- **Warrior.** Armor 3.44 x 101.15 x 1.22 = 425. Armor removes 90% x 425 / (425 + 744) = 32.7%. 1,548 / 0.673 = **2,299**.
-- **Ranger.** Dodge 2.30 x 101.15 x 1.22 = 283. Dodge avoids 90% x 283 / (283 + 657) = 27.1%. 1,548 / 0.729 = **2,122**.
-- **Mage.** Mana Barrier 2.54 x 101.15 x 1.22 = 313. 1,548 + 313 = **1,861**, or **2,174** if it refills once in the fight.
+- **Warrior.** Armor 3.47 x 101.15 x 1.22 = 428. Armor removes 90% x 428 / (428 + 744) = 32.9%. 1,558 / 0.671 = **2,320**.
+- **Ranger.** Dodge 2.31 x 101.15 x 1.22 = 285. Dodge avoids 90% x 285 / (285 + 657) = 27.2%. 1,558 / 0.728 = **2,140**.
+- **Mage.** Mana Barrier 2.54 x 101.15 x 1.22 = 313. 1,558 + 313 = **1,871**, or **2,185** if it refills once in the fight.
 
 | Situation (level 60, no Block, class dodge or regen) | Warrior | Ranger | Mage, one barrier |
 | --- | --- | --- | --- |
-| Physical chaser hits | **2,299** | 2,122 | 1,861 |
-| Half the hits elemental, 31% resistance | 2,271 | **2,511** | 2,202 |
-| Heavy Physical boss slam (372.2) | 1,858 | 1,548 | **1,861** |
-| Slams survived | 4 | 4 | 4 |
+| Physical chaser hits | **2,320** | 2,140 | 1,871 |
+| Half the hits elemental, 31% resistance | 2,288 | **2,533** | 2,214 |
+| Heavy Physical boss slam (372.2) | **1,873** | 1,558 | 1,871 |
+| Slams survived | 5 | 4 | 5 |
 
-**Why this is fair.** The best is never more than 1.24x the worst (our limit is 1.4x, `targets.time_to_die_class_spread_max`). The Warrior is best against Physical hits, so his lead shrinks as later acts bring more elemental damage. The Ranger is best against mixed damage and worst against slams, so must Dash. The Mage practically ties for best against slams and is weakest in the other two rows, so range and Blink matter most to her: she must break away for 4 s to get the barrier back. Doc 04 simulates the same heroes against packs.
+**Why this is fair.** The best is never more than 1.24x the worst (our limit is 1.4x, `targets.time_to_die_class_spread_max`). The Warrior is best against Physical hits, so his lead shrinks as later acts bring more elemental damage. The Ranger is best against mixed damage and worst against slams, so must Dash. The Mage all but ties with the Warrior against slams and is weakest in the other two rows, so range and Blink matter most to her: she must break away for 4 s to get the barrier back. Doc 04 simulates the same heroes against packs.
 
-**Block example.** That Warrior swaps to a targe with 26 points (ignoring the targe's own Armor). A blocked slam drops from 372.2 to 111.7. Armor then sees a smaller hit and removes 38.9%, so 68 lands instead of 310. Average effective life against slams rises from 1,858 to 2,359 (+27%), in exchange for the two-hander's damage.
+**Block example.** That Warrior swaps to a targe with 26 points (ignoring the targe's own Armor). A blocked slam drops from 372.2 to 111.7. Armor then sees a smaller hit and removes 39.1%, so 68 lands instead of 310. Average effective life against slams rises from 1,873 to 2,378 (+27%), in exchange for the two-hander's damage.
 
 ## Edge cases
 

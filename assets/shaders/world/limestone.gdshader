@@ -9,23 +9,24 @@ render_mode cull_disabled;
 uniform vec3 damp : source_color = vec3(0.13, 0.135, 0.15);
 uniform vec3 buff : source_color = vec3(0.5, 0.4, 0.27);
 uniform float weep = 0.7;
+// Random numbers, 256 x 256 (tools/world/levels/grain_table.gd): g is r shifted by
+// GRAIN_STEP, so one read gives two layers.
+uniform sampler2D grain : filter_linear, repeat_enable, hint_default_white;
+
+const float GRAIN_SIZE = 256.0;
+const vec2 GRAIN_STEP = vec2(37.0, 17.0);
 
 varying vec3 v_world;
 varying vec3 v_nrm;
 
-float hash(vec3 p) {
-	p = fract(p * vec3(0.1031, 0.103, 0.0973));
-	p += dot(p, p.yxz + 33.33);
-	return fract((p.x + p.y) * p.z);
-}
-
+// Read from the table, not worked out from eight hashes a time: this shader asks for it
+// fourteen times a pixel and covers most of the screen underground.
 float noise(vec3 x) {
 	vec3 i = floor(x);
 	vec3 f = fract(x);
 	f = f * f * (3.0 - 2.0 * f);
-	float a = mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y);
-	float b = mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y);
-	return mix(a, b, f.z);
+	vec2 two = textureLod(grain, (i.xy + GRAIN_STEP * i.z + f.xy + 0.5) / GRAIN_SIZE, 0.0).rg;
+	return mix(two.x, two.y, f.z);
 }
 
 void vertex() {
@@ -74,7 +75,7 @@ void fragment() {
 	col = mix(col, col * (0.8 + 0.42 * band), flow);
 	col = mix(col, buff * (0.7 + 0.5 * band) * lit, flow * 0.25 * smoothstep(0.45, 0.75, broad));
 
-	ALBEDO = col;
+	ALBEDO = clamp(col, vec3(0.0), vec3(1.0));  // see cave_rock (#376)
 	float sheen = max(wet, flow * (0.55 + 0.35 * band));
 	ROUGHNESS = mix(0.93, 0.36, sheen);
 	SPECULAR = mix(0.18, 0.5, sheen);

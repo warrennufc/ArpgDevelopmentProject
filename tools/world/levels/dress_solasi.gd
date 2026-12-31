@@ -110,7 +110,7 @@ func build(builder: Object) -> void:
 	for h in houses:
 		# Most of these houses went cold long ago.
 		deal(14, h["p"].x, h["p"].y)
-		if h["burning"] == 1 and rng.randf() < 0.5:
+		if h["burning"] == 1 and not h.has("alight") and rng.randf() < 0.5:
 			h["burning"] = 0
 		_build_house(h)
 	yards = YARDS.new(self)

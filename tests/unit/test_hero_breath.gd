@@ -43,8 +43,10 @@ func _breathe(way: StringName, exertion: float) -> void:
 func test_takes_exist_and_end_before_the_next_breath() -> void:
 	var sfx := CombatSfx.new()
 	var clock := BreathCycle.new()
-	for way in KEYS:
-		var key := StringName("hero_man_breath_%s" % way)
+	for i in KEYS.size() * 2:
+		var way := KEYS[i % KEYS.size()]
+		var who := "man" if i < KEYS.size() else "woman"
+		var key := StringName("hero_%s_breath_%s" % [who, way])
 		assert_true(sfx.variants(key) >= 5, "%s repeats all the time" % key)
 		# The hardest fight for the mouth, the switch point for the nose.
 		clock.exertion = clock.mouth_above if way.begins_with("nose") else LEVELS.loudest_from

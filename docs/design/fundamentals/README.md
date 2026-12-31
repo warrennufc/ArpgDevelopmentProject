@@ -33,7 +33,7 @@ Numbers: [`data/balance/fundamentals.json`](../../../data/balance/fundamentals.j
 2. Mob life grows **faster than 4% a level**, because gear and skills make the hero grow faster too.
 3. Dodge depends on the **attacker's level**, not on a fixed number per act (#22), so there is no jump at act borders.
 4. Every attack over 15% of base life shows a warning, but only attacks tagged **heavy** ignore Dodge. (Decided.)
-5. Spell damage on Mage gear is **half** of spec 0005's, so the three classes kill at the same pace.
+5. Spell damage on Mage gear is **half** of what spec 0005 first had (in the gear files since 30 December, #155), so the three classes kill at the same pace.
 6. Block on shields becomes points on the shared curve, not a straight percent.
 
 ## Rules for other work
