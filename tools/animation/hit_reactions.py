@@ -208,7 +208,7 @@ def main():
             with gzip.GzipFile("", "wb", 9, fh, mtime=0) as gz:
                 gz.write(json.dumps(data, separators=(",", ":")).encode())
     tune = json.load(open(a.tune)) if a.tune else {}
-    clips, meta = recipes.build_all(recipes.Kit(data, tune.get("falls"), tune.get("hold_ankles", False)))
+    clips, meta = recipes.build_all(recipes.Kit(data, tune.get("falls")))
     bpy.ops.wm.open_mainfile(filepath=os.path.join(a.work, "raw.blend"))
     rig = bpy.data.objects["mocap_rig"]
     keep = {"idle"}

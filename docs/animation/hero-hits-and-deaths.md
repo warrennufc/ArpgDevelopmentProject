@@ -33,6 +33,18 @@ In `assets/animation/hero_hits.glb` (skeleton and clips, no body mesh), numbers 
 
 Measured on every clip, and tested: planted feet slide 0.0 cm in all staggers and deaths; every part of a dead body rests within 0.2 cm of the ground; no joint passes its limit; no joint turns more than 40 degrees in a frame. In the deaths, once the fall has begun, the hips gather speed until something lands (never losing a tenth of it), the head never rises by more than half a centimetre, and after the landing no ankle is higher than 11 cm (8 cm is a foot lying on the ground).
 
+**The legs bend like legs**, for both heroes and on every frame, in the files the game loads (`leg_problems` in `check_locomotion.py`):
+
+| Limit | Stagger | Death | Written in |
+| --- | --- | --- | --- |
+| A foot folds toward its shin, from the rest pose | 39 degrees, as in a gait | 44 degrees: he no longer stands on it | `ANKLE_LIMIT`, `ANKLE_LIMIT_FALLING` in `dodge_math.py` |
+| Hip to ankle, share of the leg's length (1 is a locked knee) | 0.995 | 0.995 | `MAX_KNEE` in `check_locomotion.py` |
+| The knee stays in front of the line from hip to ankle | always | always | `leg_problems` |
+
+Where a catch-step sinks too deep for the ankle, he lands on the ball of the foot and the heel comes down as the knee gives back (#388). The front stagger folds the soldier's right foot 37 degrees (was 46) and the shieldmaiden's 38 (was 50).
+
+**Import settings matter.** Godot reads a new `.glb` at 30 frames a second and drops keys it thinks nobody will miss. Both hit libraries are therefore imported at 60 frames with the key optimizer off (`animation/fps` and `optimizer/enabled` in the `.glb.import` files). Without that a planted foot slid by up to 7 mm for the soldier and 25 mm for the shieldmaiden, although it stands still in the file. `test_hit_clip_import.gd` holds both to 0.5 mm.
+
 ### Reading hero_hits.clips.json
 
 It has the same keys as `retarget.py`'s `clips.json` (`frames`, `fps`, `loop`, `native_speed`, always null here), plus:
