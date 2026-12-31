@@ -27,10 +27,10 @@
     "steady_aim_full": {"look": "the string glints, a thin light line along the aim", "line_seconds": 0.15, "line_width_m": 0.03}
   },
   "hero_hits": {
-    "small": {"edge": 0.3, "edge_seconds": 0.15, "kick_px": 0.0, "push_m": 0.0, "blood": 0, "reaction": "flinch", "sound": "flinch"},
-    "big": {"edge": 0.55, "edge_seconds": 0.15, "kick_px": 3.0, "push_m": 0.0, "blood": 8, "reaction": "stagger_if_idle", "sound": "stagger"},
+    "small": {"edge": 0.3, "edge_seconds": 0.15, "kick_px": 0.0, "kick_seconds": 0.12, "push_m": 0.0, "blood": 0, "reaction": "flinch", "sound": "flinch"},
+    "big": {"edge": 0.55, "edge_seconds": 0.15, "kick_px": 3.0, "kick_seconds": 0.12, "push_m": 0.0, "blood": 8, "reaction": "stagger_if_idle", "sound": "stagger"},
     "dodged": {"edge": 0.0, "edge_seconds": 0.0, "kick_px": 0.0, "push_m": 0.0, "blood": 0, "reaction": "none", "sound": "hero_dodged"},
-    "killed": {"edge": 0.55, "edge_seconds": 0.15, "kick_px": 3.0, "push_m": 0.0, "blood": 8, "reaction": "death", "sound": "death"},
+    "killed": {"edge": 0.55, "edge_seconds": 0.15, "kick_px": 3.0, "kick_seconds": 0.12, "push_m": 0.0, "blood": 8, "reaction": "death", "sound": "death"},
     "blocked": {"edge": 0.0, "edge_seconds": 0.0, "kick_px": 0.0, "push_m": 0.0, "blood": 0, "reaction": "none", "sound": "hero_blocked", "sparks": 10},
     "barrier": {"edge": 0.3, "edge_seconds": 0.15, "edge_color": "#7FB2E6", "kick_px": 0.0, "push_m": 0.0, "blood": 0, "reaction": "flinch", "sound": "hero_barrier"},
     "dot": {"edge": 0.0, "edge_seconds": 0.0, "kick_px": 0.0, "push_m": 0.0, "blood": 0, "reaction": "none", "sound": ""},
@@ -81,7 +81,7 @@
   "colors": {"ichor": "#141018", "blood": "#5E0B12", "bone": "#CFC4A6", "shell or hide": "#8A7358", "straw": "#C9A95B", "wood": "#7A5C3C", "its element": "#9FB7BD", "dust": "#8C8272"},
   "spray": {"chip_share": 0.35, "speed": [2.5, 6.0], "rise": 1.9, "spread_degrees": 80, "gravity": 14.0, "drop_m": [0.09, 0.17], "chip_m": [0.07, 0.12], "dust_m": [0.25, 0.5], "dust_speed": [0.8, 2.2]},
   "number": {"seconds": 0.6, "height_m": 0.36, "rise_m": 0.9, "above_m": 1.3, "color": "#FFFFFF", "crit_color": "#FFDB4D", "pool": 32},
-  "limits": {"full_bursts_per_tick": 4, "rest_particle_share": 0.5, "kicks_per_tick": 1, "kick_stack_px": 8.0, "particles_max": 420, "particle_seconds": 0.4, "mark_seconds": 8.0, "mark_fade_seconds": 0.8, "marks_max": 30, "weapon_marks_per_tick": 1, "crows_max": 6, "body_seconds": 1.5, "crumble_seconds": 0.5, "throw_seconds": 0.4},
+  "limits": {"flash_in_windup_max": 0.16, "full_bursts_per_tick": 4, "rest_particle_share": 0.5, "kicks_per_tick": 1, "kick_stack_px": 8.0, "particles_max": 420, "particle_seconds": 0.4, "mark_seconds": 8.0, "mark_fade_seconds": 0.8, "marks_max": 30, "weapon_marks_per_tick": 1, "crows_max": 6, "body_seconds": 1.5, "crumble_seconds": 0.5, "throw_seconds": 0.4},
   "settings": {
     "gore": {
       "full": {"bursts": true, "marks": true, "spray": true, "crows": true},

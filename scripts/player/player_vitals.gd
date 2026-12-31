@@ -6,13 +6,13 @@ extends Node
 
 ## A hit got through. amount is what it cost after the dodge's rules.
 signal hurt(amount: float, from_position: Vector3)
+## Which row of the feedback table's "hero_hits" that blow was: small, big or killed.
+signal struck(kind: StringName, from_position: Vector3)
 signal respawned
 
 ## Metres above and below his feet in which he looks for ground after a long drop.
 const GROUND_REACH := 0.5
 
-## Light hits closer together than this show only one flinch (PROPOSED, Design).
-@export var flinch_gap: float = 0.8
 ## Seconds the hero lies dead before standing up at the zone's start.
 @export var respawn_delay: float = 2.5
 ## Falling this far below the last ground he stood on counts as leaving the world.
@@ -20,6 +20,9 @@ const GROUND_REACH := 0.5
 
 ## Where death puts the hero: the zone's start. The first place they stand.
 var respawn_point := Vector3.INF
+
+## Hits closer together than this show only one flinch.
+var flinch_gap: float = HitTable.block(&"hero_hits")["flinch_gap_seconds"]
 
 var _player: Player
 var _since_flinch := INF
@@ -49,9 +52,19 @@ func take_hit(amount: float, from_position: Vector3, heavy: bool) -> bool:
 	_last_from = from_position
 	_player.health.take_damage(cost)
 	hurt.emit(cost, from_position)
+	var kind := &"big" if is_big(cost, _player.health.max_life, heavy) else &"small"
+	struck.emit(&"killed" if is_down() else kind, from_position)
 	if not is_down():
-		_show_hit(from_position, heavy)
+		_show_hit(from_position, kind == &"big")
 	return true
+
+
+## Whether a blow that cost this much counts as a big hit (spec 0008, rule 7).
+static func is_big(cost: float, max_life: float, heavy: bool) -> bool:
+	var rules := HitTable.block(&"hero_hits")
+	if heavy and rules["heavy_is_always_big"]:
+		return true
+	return cost > max_life * float(rules["big_from_max_life_share"])
 
 
 ## One tick. Counts the time dead and moves the hero with a stagger's steps.
@@ -101,13 +114,13 @@ func _has_ground_below() -> bool:
 	return not _player.get_world_3d().direct_space_state.intersect_ray(down).is_empty()
 
 
-func _show_hit(from: Vector3, heavy: bool) -> void:
+func _show_hit(from: Vector3, big: bool) -> void:
 	var reactions := _player.model.reactions
 	# A blow only rocks the whole body when no key would be answered late.
-	if heavy and _player.is_idle():
+	if big and _player.is_idle():
 		reactions.react(_player.global_transform, from, HitReactions.Weight.HEAVY)
 		return
-	if heavy:
+	if big:
 		# The body shows less now, so the ear must tell it was a big one (Design).
 		_player.model.voice.cry(&"stagger")
 	if _since_flinch >= flinch_gap:
