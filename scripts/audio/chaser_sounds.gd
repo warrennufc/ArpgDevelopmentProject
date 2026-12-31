@@ -4,7 +4,8 @@ extends MobSounds
 ## thing. Put it under the chaser and name its voice.
 ##
 ## Events: spot (it notices the hero), tell (its wind-up), blow or miss (the strike,
-## landed or not), hurt and death. No steps: a capsule has no feet (#6).
+## landed or not), hurt, death, fall (the body hits the ground) and crumble. No steps:
+## a capsule has no feet (#6).
 
 ## Chasers that notice the hero together speak with one voice.
 const SPOT_GAP := 0.4
@@ -21,6 +22,11 @@ func _ready() -> void:
 	_chaser.struck.connect(_on_struck)
 	_chaser.hit_taken.connect(_on_hit_taken)
 	_chaser.died_at.connect(func(at: Vector3) -> void: _play_struck(&"death", at + CHEST))
+	# One swing kills a whole pack, and then they land and crumble together too.
+	_chaser.body_landed.connect(func() -> void: _play_struck(&"fall", _chaser.global_position))
+	_chaser.body_crumbling.connect(
+		func() -> void: _play_struck(&"crumble", _chaser.global_position)
+	)
 
 
 func _on_state_changed(state: ChaserBrain.State) -> void:

@@ -668,6 +668,22 @@
    "instant": true,
    "volume_spread_db": 1.0
   },
+  "mob_oarsman_fall": {
+   "variants": 4,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "mob_oarsman_crumble": {
+   "variants": 4,
+   "lufs": -25.0,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
   "hit_crit": {
    "variants": 4,
    "lufs": -15.5,
