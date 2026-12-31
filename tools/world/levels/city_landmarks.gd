@@ -468,7 +468,6 @@ func _lm_tholsel() -> void:
 		KIT.column(st, Transform3D(), x, x + 1.0, -0.8, 0.0, -1.5, hh, hh, STONE, STONE_DARK)
 		x += 1.0
 		if k < 5:
-			KIT.column(st, Transform3D(), x, x + arch_w, -0.8, 0.0, 3.7, hh, hh, STONE, STONE_DARK)
 			KIT.tri(
 				st,
 				Vector3(x, 2.7, 0.01),
@@ -485,18 +484,9 @@ func _lm_tholsel() -> void:
 				STONE,
 				Vector3.BACK
 			)
-			# Hall window above, burned out; the two east ones glow.
-			var lit := k >= 3
-			var wt := _fire() if lit else st
-			KIT.quad(
-				wt,
-				Vector3(x + arch_w * 0.3, sill, 0.02),
-				Vector3(x + arch_w * 0.7, sill, 0.02),
-				Vector3(x + arch_w * 0.7, head, 0.02),
-				Vector3(x + arch_w * 0.3, head, 0.02),
-				FIRE_IN if lit else OPENING,
-				Vector3.BACK
-			)
+			# The hall over it, burned out; behind the two east windows it still burns.
+			var window := [x + arch_w * 0.3, x + arch_w * 0.7, sill, head, true]
+			_front([[x, x + arch_w, hh, hh]], [window], STONE, k >= 3, 3.7, 0.8)
 			x += arch_w
 	KIT.column(
 		st, Transform3D(), -w * 0.5, w * 0.5, -0.8, -3.4, 3.6, 4.1, 4.1, STONE_DARK, STONE_DARK
@@ -668,47 +658,26 @@ func _lm_alchemists_hall() -> void:
 	var w := 15.0
 	var dd := 9.0
 	var hh := 7.5
+	var tops := []
 	for k in range(int(w / 1.0)):
 		var x0 := -w * 0.5 + k
 		var top := hh + 2.5 * (1.0 - absf(x0 + 0.5) / (w * 0.5)) - rng.randf() * 0.6
-		KIT.column(
-			st,
-			Transform3D(),
-			x0,
-			x0 + 1.0,
-			-0.7,
-			0.0,
-			-1.5,
-			top,
-			top,
-			Color(0.58, 0.45, 0.41, 0.5),
-			STONE_DARK
-		)
+		tops.append([x0, x0 + 1.0, top, top])
+	# A wide door between tall workshop windows, and lancets over a moulded string course.
+	var openings := [[-2.4, -0.6, 0.0, 3.0, true]]
+	for x: float in [-5.0, 2.0, 5.5]:
+		openings.append([x - 0.55, x + 0.55, 0.9, 3.0, true])
+	for x: float in [-5.0, -1.5, 2.0, 5.5]:
+		openings.append([x - 0.4, x + 0.4, 4.1, 5.9, true])
+	_front(tops, openings, Color(0.58, 0.45, 0.41, 0.5), false, -1.5, 0.7)
+	var dressed := Color(0.5, 0.47, 0.42, 0.21)
+	KIT.box(st, Transform3D(), Vector3(0, 3.62, 0.05), Vector3(w + 0.16, 0.18, 0.22), dressed)
 	KIT.column(
 		st, Transform3D(), -w * 0.5, w * 0.5, -dd, -dd + 0.7, -1.5, hh, hh, STONE, STONE_DARK
 	)
 	for sx in [-1.0, 1.0]:
 		var x0: float = sx * w * 0.5 - (0.7 if sx > 0 else 0.0)
 		KIT.column(st, Transform3D(), x0, x0 + 0.7, -dd, 0.0, -1.5, hh, hh, STONE, STONE_DARK)
-	for x in [-5.0, -1.5, 2.0, 5.5]:
-		KIT.quad(
-			st,
-			Vector3(x - 0.5, 0, 0.02),
-			Vector3(x + 0.5, 0, 0.02),
-			Vector3(x + 0.5, 2.4, 0.02),
-			Vector3(x - 0.5, 2.4, 0.02),
-			OPENING,
-			Vector3.BACK
-		)
-		KIT.quad(
-			st,
-			Vector3(x - 0.4, 3.8, 0.02),
-			Vector3(x + 0.4, 3.8, 0.02),
-			Vector3(x + 0.4, 5.4, 0.02),
-			Vector3(x - 0.4, 5.4, 0.02),
-			OPENING,
-			Vector3.BACK
-		)
 	KIT.prism(
 		st,
 		Transform3D(),

@@ -8,9 +8,13 @@ extends RefCounted
 
 const KIT := preload("res://tools/world/levels/city_kit.gd")
 const CLOTH := preload("res://tools/world/levels/city_cloth.gd")
+const FACADE := preload("res://tools/world/levels/city_facade.gd")
+const ROOMS := preload("res://tools/world/levels/city_rooms.gd")
 const LANDMARKS := preload("res://tools/world/levels/city_landmarks.gd")
+const ARCH_STEPS := 4
 const CITY_GROUND := "res://assets/shaders/world/city_ground.gdshader"
 const CITY_STONE := "res://assets/shaders/world/city_stone.gdshader"
+const CITY_STONE_LIT := "res://assets/shaders/world/city_stone_lit.gdshader"
 const CITY_STONE_GATE := "res://assets/shaders/world/city_stone_gate.gdshader"
 const CITY_WATER := "res://assets/shaders/world/city_water.gdshader"
 const CITY_FIRE := "res://assets/shaders/world/city_fire.gdshader"
@@ -18,7 +22,6 @@ const STAR_GLASS := "res://assets/shaders/world/star_glass.gdshader"
 ## Side of a merged piece of the city, in metres. Every lamp draws each piece it touches
 ## again for its shadows, so 40 m pieces cost far more than the draws they saved.
 const CHUNK := 20
-const ARCH_STEPS := 4
 const TAN_PITCH := 0.7071  # tan(35.26): height a wall may have per metre of clearance
 
 ## Palette (M's rules: orange only for fire, star-glass cold blue-white, no
@@ -310,6 +313,13 @@ func _try_house(p: Vector2, on_street: bool) -> void:
 		h["kind"] = "burned"
 	if h["kind"] in ["burned", "jettied"] and h["burning"] == 0 and rng.randf() < 0.2:
 		h["burning"] = 1
+	# The layout's "alight" names houses that must burn, whatever the dice say: the street
+	# they stand on needs their light. A spot counts within 4 m of the house's front.
+	for spot: Array in city.get("alight", []):
+		if on_street and cap >= 5.2 and fp.distance_to(Vector2(spot[0], spot[1])) < 4.0:
+			h["burning"] = maxi(h["burning"], 1)
+			if h["kind"] != "jettied":
+				h["kind"] = "burned"
 	houses.append(h)
 
 
@@ -349,27 +359,43 @@ func _build_house(h: Dictionary) -> void:
 	hw = maxf(hw, 0.4)
 	h["hw"] = hw
 	if kind == "tower":
-		_tower_house(st, glow, xf, w, d, hw, face)
+		_tower_house(st, xf, w, d, hw, face)
 		return
 	var stepped := rng.randf() < 0.3
 	var t := 0.55
-	_house_wall_front(st, xf, w, 0.0, -t, hw, ridge, jag, stepped, face)
-	_house_wall_front(st, xf, w, -d + t, -d, hw, ridge, jag * 1.5 + 0.3, stepped, STONE)
-	for sx in [-1.0, 1.0]:
+	# The front is cut open where its doors and windows are, and so are the sides; the back
+	# wall, which nobody sees from the street, is whole.
+	var lit: SurfaceTool = st_at("stone_lit", centre) if glow != null else null
+	var rooms: RefCounted = ROOMS.new(st, glow, lit, kind, _fall_of(p))
+	var holes := _front_openings(w, hw, kind)
+	var front: RefCounted = FACADE.new(st, lit, xf, face, STONE_DARK)
+	front.call("build", _house_top(w, hw, ridge, jag, stepped), holes)
+	rooms.call("fill", front)
+	var rear_xf := xf * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -d))
+	var rear: RefCounted = FACADE.new(st, null, rear_xf, STONE, STONE_DARK)
+	rear.call("build", _house_top(w, hw, ridge, jag * 1.5 + 0.3, stepped), [])
+	for sx: float in [-1.0, 1.0]:
 		var nz := maxi(1, ceili(d / 1.6))
+		var tops := []
 		for k in range(nz):
-			var z0 := -d + d * k / nz
-			var z1 := -d + d * (k + 1) / nz
 			var top := hw - rng.randf() * jag
-			var x0: float = sx * w * 0.5 - (t if sx > 0 else 0.0)
-			KIT.column(st, xf, x0, x0 + t, z0, z1, -1.5, top, top, STONE, STONE_DARK)
+			var from := maxf(d * k / nz, t)
+			var to := minf(d * (k + 1) / nz, d - t)
+			if to > from + 0.01:
+				tops.append([from - d, to - d, top, top])
+		if sx > 0.0:
+			tops = _turned(tops)
+		var side_xf := Transform3D(Basis(Vector3.UP, sx * PI * 0.5), Vector3(sx * w * 0.5, 0, 0))
+		var side: RefCounted = FACADE.new(st, lit, xf * side_xf, STONE, STONE_DARK)
+		side.call("build", tops, _side_openings(d, hw, kind, sx))
+		rooms.call("fill", side)
 	if kind != "stub":
-		_house_openings(st, glow, xf, w, d, hw, kind)
+		_front_dressings(st, xf, front.get("openings"))
 		_quoins(st, xf, w, hw)
 		if h["street"] and hw > 4.0:
 			_street_colour(st, xf, w, hw)
 	if kind == "jettied":
-		_jetty(st, glow, xf, w, hw, h["burning"] > 0)
+		_jetty(st, lit, rooms, xf, w, hw)
 	if ridge > hw + 0.3:
 		_chimney(st, xf, w, d, ridge, cap)
 		if kind == "roofed":
@@ -402,19 +428,10 @@ func _build_house(h: Dictionary) -> void:
 				KIT.rubble(glow, v, Vector3(0.35, 0.15, 0.3), FIRE_OUT, rng)
 
 
-## Front or back wall from z_front..z_back, rising to a gable at the middle.
-func _house_wall_front(
-	st: SurfaceTool,
-	xf: Transform3D,
-	w: float,
-	z_front: float,
-	z_back: float,
-	hw: float,
-	ridge: float,
-	jag: float,
-	stepped: bool,
-	col: Color
-) -> void:
+## The top edge of a front or back wall, in lengths of about 0.9 m, rising to a gable at
+## the middle and broken off by up to `jag` (see city_facade.gd).
+func _house_top(w: float, hw: float, ridge: float, jag: float, stepped: bool) -> Array:
+	var out := []
 	var n := maxi(4, ceili(w / 0.9))
 	for k in range(n):
 		var x0 := -w * 0.5 + w * k / n
@@ -428,51 +445,74 @@ func _house_wall_front(
 				hl = maxf(hl, hr)
 				hr = hl
 		var cut := rng.randf() * jag
-		KIT.column(st, xf, x0, x1, z_back, z_front, -1.5, hl - cut, hr - cut, col, STONE_DARK)
+		out.append([x0, x1, hl - cut, hr - cut])
+	return out
 
 
-func _house_openings(
-	st: SurfaceTool, glow: SurfaceTool, xf: Transform3D, w: float, d: float, hw: float, kind: String
-) -> void:
-	var z := 0.03
-	var fwd := xf.basis * Vector3.BACK
-	var lit := glow != null
-	# Ground floor: a wide arched shop opening and a door.
-	var sx := -w * 0.22
-	_opening(st, glow, xf, Vector3(sx - 0.95, 0.0, z), 1.9, minf(2.3, hw - 0.4), true, fwd, lit)
-	_opening(
-		st, glow, xf, Vector3(w * 0.25 - 0.5, 0.0, z), 1.0, minf(2.1, hw - 0.4), true, fwd, lit
-	)
-	if hw > 4.6:
-		var y := 3.4
-		while y + 1.2 < hw - 0.2:
-			for wx in [-w * 0.24, w * 0.24]:
-				_opening(st, glow, xf, Vector3(wx - 0.38, y, z), 0.76, 1.15, false, fwd, lit)
-				# Hood moulding over the window.
-				KIT.box(
-					st,
-					xf,
-					Vector3(wx, y + 1.25, 0.08),
-					Vector3(1.0, 0.1, 0.14),
-					Color(0.48, 0.45, 0.4, 0.0)
-				)
-			y += 2.6
-	# One window per storey on each side wall (the camera sees one of them).
-	if hw > 3.0 and kind != "gutted":
-		for sgn in [-1.0, 1.0]:
-			var side := xf.basis * Vector3(sgn, 0, 0)
-			var x: float = sgn * (w * 0.5 + 0.03)
-			var y2 := 1.0
-			while y2 + 1.1 < hw:
-				var zc := -d * 0.5
-				var a: Vector3 = xf * Vector3(x, y2, zc - 0.35)
-				var bb: Vector3 = xf * Vector3(x, y2, zc + 0.35)
-				var c: Vector3 = xf * Vector3(x, y2 + 1.0, zc + 0.35)
-				var dd: Vector3 = xf * Vector3(x, y2 + 1.0, zc - 0.35)
-				KIT.quad(glow if lit else st, a, bb, c, dd, FIRE_IN if lit else OPENING, side)
-				y2 += 2.6
+## The same top edge seen from the other side of the house.
+func _turned(tops: Array) -> Array:
+	var out := []
+	for k in range(tops.size() - 1, -1, -1):
+		var part: Array = tops[k]
+		out.append([-part[1], -part[0], part[3], part[2]])
+	return out
 
 
+## A number of a house's own for what the shared dice must not be spent on.
+func _fall_of(p: Vector2) -> int:
+	return hash(Vector3i(int(b.z["seed"]), roundi(p.x * 8.0), roundi(p.y * 8.0)))
+
+
+## Doors and windows of a street front: a wide arched shop opening and a door, and a pair
+## of windows on each floor over them.
+func _front_openings(w: float, hw: float, kind: String) -> Array:
+	if kind == "stub":
+		return []
+	var shop := -w * 0.22
+	var out := [
+		[shop - 0.95, shop + 0.95, 0.0, minf(2.3, hw - 0.4), true],
+		[w * 0.25 - 0.5, w * 0.25 + 0.5, 0.0, minf(2.1, hw - 0.4), true],
+	]
+	var y := 3.4
+	# Behind a jetty the upper floor's stone front is not seen.
+	while y + 1.2 < hw - 0.2 and kind != "jettied":
+		for wx: float in [-w * 0.24, w * 0.24]:
+			out.append([wx - 0.38, wx + 0.38, y, y + 1.15, false])
+		y += 2.6
+	return out
+
+
+## One window per storey in each side wall (the camera sees one of them).
+func _side_openings(d: float, hw: float, kind: String, sx: float) -> Array:
+	var out := []
+	var y := 1.0
+	while hw > 3.0 and y + 1.1 < hw and kind != "gutted" and kind != "stub":
+		var x := d * 0.5 * sx
+		out.append([x - 0.35, x + 0.35, y, y + 1.0, false])
+		y += 2.6
+	return out
+
+
+## Dressed stone laid round the openings of the front: jambs, and hoods over the windows.
+## An opening broken open to the sky has lost its own.
+func _front_dressings(st: SurfaceTool, xf: Transform3D, openings: Array) -> void:
+	var jamb := Color(0.5, 0.47, 0.42, 1.0)
+	for cut: Array in openings:
+		if is_inf(cut[3]):
+			continue
+		var spring: float = FACADE.springing(cut)
+		var tall := spring - float(cut[2])
+		var y := (spring + float(cut[2])) * 0.5
+		for x: float in [cut[0] - 0.09, cut[1] + 0.09]:
+			KIT.box(st, xf, Vector3(x, y, 0.02), Vector3(0.18, tall, 0.1), jamb)
+		if not cut[4]:
+			# Hood moulding over the window.
+			var over := Vector3((cut[0] + cut[1]) * 0.5, float(cut[3]) + 0.1, 0.08)
+			KIT.box(st, xf, over, Vector3(1.0, 0.1, 0.14), Color(0.48, 0.45, 0.4, 0.0))
+
+
+## An opening laid flat on a face, for landmarks whose walls are too thick or too round to
+## cut (furnace mouths, tower doors). Houses have real ones: see city_facade.gd.
 func _opening(
 	st: SurfaceTool,
 	glow: SurfaceTool,
@@ -518,7 +558,7 @@ func _street_colour(st: SurfaceTool, xf: Transform3D, w: float, hw: float) -> vo
 	var r := rng.randf()
 	if r < 0.3:
 		var cloth: Color = [
-			Color(0.5, 0.15, 0.1, 0.0), Color(0.17, 0.24, 0.4, 0.0), Color(0.62, 0.46, 0.13, 0.0)
+			Color(0.5, 0.15, 0.1, 0.0), Color(0.17, 0.24, 0.4, 0.0), Color(0.6, 0.35, 0.12, 0.0)
 		][rng.randi() % 3]
 		var x0 := -w * 0.22 - 1.3
 		var x1 := -w * 0.22 + 1.3
@@ -578,16 +618,24 @@ func _quoins(st: SurfaceTool, xf: Transform3D, w: float, hw: float) -> void:
 		k += 1
 
 
+## A timber-framed upper storey jettied 0.5 m over the stone ground floor.
 func _jetty(
-	st: SurfaceTool, glow: SurfaceTool, xf: Transform3D, w: float, hw: float, burnt: bool
+	st: SurfaceTool, lit: SurfaceTool, rooms: RefCounted, xf: Transform3D, w: float, hw: float
 ) -> void:
-	## Timber-framed upper storey jettied 0.5 m over the stone ground floor.
 	var y0 := 3.2
 	var z := 0.5
-	var plaster := LIMEWASH if not burnt else Color(0.3, 0.29, 0.27, 0.0)
-	var wood := TIMBER if not burnt else CHAR
-	var fwd := xf.basis * Vector3.BACK
-	KIT.column(st, xf, -w * 0.5 - 0.1, w * 0.5 + 0.1, 0.0, z, y0, hw, hw, plaster, plaster)
+	var plaster := LIMEWASH if lit == null else Color(0.3, 0.29, 0.27, 0.0)
+	var wood := TIMBER if lit == null else CHAR
+	var half := w * 0.5 + 0.1
+	var out_xf := xf * Transform3D(Basis.IDENTITY, Vector3(0, y0, z))
+	var front: RefCounted = FACADE.new(st, lit, out_xf, plaster, plaster)
+	front.set("foot", 0.0)
+	front.set("thick", z - 0.02)
+	var windows := []
+	for wx: float in [-w * 0.25, w * 0.25]:
+		windows.append([wx - 0.5, wx + 0.5, 0.9, 1.9, false])
+	front.call("build", [[-half, half, hw - y0, hw - y0]], windows)
+	rooms.call("fill", front, false)
 	KIT.beam(
 		st,
 		xf * Vector3(-w * 0.5 - 0.15, y0, z + 0.06),
@@ -611,13 +659,9 @@ func _jetty(
 				0.12,
 				wood
 			)
-	# Brackets under the jetty and leaded lattice windows.
-	for x in [-w * 0.4, 0.0, w * 0.4]:
+	# Brackets under the jetty.
+	for x: float in [-w * 0.4, 0.0, w * 0.4]:
 		KIT.beam(st, xf * Vector3(x, y0 - 0.7, 0.05), xf * Vector3(x, y0, z), 0.14, wood)
-	for wx in [-w * 0.25, w * 0.25]:
-		_opening(
-			st, glow, xf, Vector3(wx - 0.5, y0 + 0.9, z + 0.08), 1.0, 1.0, false, fwd, glow != null
-		)
 
 
 func _roof(
@@ -677,19 +721,21 @@ func _rafters(
 
 
 func _tower_house(
-	st: SurfaceTool, glow: SurfaceTool, xf: Transform3D, w: float, d: float, h: float, face: Color
+	st: SurfaceTool, xf: Transform3D, w: float, d: float, h: float, face: Color
 ) -> void:
 	var t := 0.8
-	KIT.column(st, xf, -w * 0.5, w * 0.5, -t, 0.0, -1.5, h, h, face, STONE_DARK)
 	KIT.column(st, xf, -w * 0.5, w * 0.5, -d, -d + t, -1.5, h, h, STONE, STONE_DARK)
-	KIT.column(st, xf, -w * 0.5, -w * 0.5 + t, -d, 0.0, -1.5, h, h, STONE, STONE_DARK)
-	KIT.column(st, xf, w * 0.5 - t, w * 0.5, -d, 0.0, -1.5, h, h, STONE, STONE_DARK)
-	var fwd := xf.basis * Vector3.BACK
-	_opening(st, glow, xf, Vector3(-0.5, 0.0, 0.03), 1.0, 2.2, true, fwd, false)
+	KIT.column(st, xf, -w * 0.5, -w * 0.5 + t, -d + t, -t, -1.5, h, h, STONE, STONE_DARK)
+	KIT.column(st, xf, w * 0.5 - t, w * 0.5, -d + t, -t, -1.5, h, h, STONE, STONE_DARK)
+	var holes := [[-0.5, 0.5, 0.0, 2.2, true]]
 	var y := 4.0
 	while y < h - 2.0:
-		_opening(st, glow, xf, Vector3(-0.3, y, 0.03), 0.6, 1.0, false, fwd, false)
+		holes.append([-0.3, 0.3, y, y + 1.0, false])
 		y += 3.2
+	var front: RefCounted = FACADE.new(st, null, xf, face, STONE_DARK)
+	front.set("thick", t)
+	front.call("build", [[-w * 0.5, w * 0.5, h, h]], holes)
+	ROOMS.new(st, null, null, "tower", _fall_of(Vector2(xf.origin.x, xf.origin.z))).fill(front)
 	# Irish stepped battlements on all four sides and a corner bartizan.
 	for s in range(4):
 		var basis := xf.basis * Basis(Vector3.UP, s * PI * 0.5)

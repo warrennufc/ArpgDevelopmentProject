@@ -9,6 +9,10 @@
 // GATE_OPEN (city_stone_gate.gdshader): a gate the road runs through sinks away on the
 // camera's side while the hero stands behind it, so he is never lost under the arch.
 // What is left shows a level bed of rubble and lime; its shadow keeps the whole gate.
+//
+// FIRELIT (city_stone_lit.gdshader): the front of a burning house. UV.x says how strongly
+// the fire in its rooms lights that spot of the wall, UV.y how thick its soot lies there;
+// city_facade.gd bakes both. The stone itself glows warm, so its joints and colours show.
 // Original work.
 
 uniform float course_height = 0.44;
@@ -44,6 +48,11 @@ float gate_stands(vec3 at, vec3 cam_pos, mat4 inv_view, mat4 model) {
 	float broken = cut_above + 0.32 * fract(sin(dot(stone, vec2(12.9, 78.2))) * 4375.5);
 	return mix(broken, gate_height, smoothstep(gate_reach, gate_reach + 2.6, off));
 }
+#endif
+
+#ifdef FIRELIT
+uniform vec3 fire_color : source_color = vec3(1.0, 0.5, 0.16);
+uniform float fire_energy = 4.2;
 #endif
 
 varying vec3 v_world;
@@ -205,6 +214,17 @@ void fragment() {
 		slope = vec2(0.0);
 		LIGHT_VERTEX = (VIEW_MATRIX * vec4(bed, 1.0)).xyz;
 	}
+#endif
+#ifdef FIRELIT
+	// Soot climbs in tongues from the head of an opening; the light breathes with the fire
+	// (city_fire.gdshader keeps the same time).
+	float tongue = noise(vec2(p.x * 4.6, p.y * 1.3 + 11.0)) * 0.7 + grain * 0.3;
+	float soot = smoothstep(0.1, 1.0, UV.y * 1.1 + (tongue - 0.5) * 1.1 * smoothstep(0.0, 0.3, UV.y));
+	col *= 1.0 - 0.78 * soot;
+	float across = v_world.x + v_world.z * 0.83;
+	float breath = 0.88 + 0.12 * sin(TIME * 5.1 + across * 2.0) * sin(TIME * 2.3 + across);
+	float reach = UV.x * UV.x * (0.75 + 0.5 * grain);
+	EMISSION = (col + 0.012) * fire_color * reach * fire_energy * breath;
 #endif
 	ALBEDO = col;
 	ROUGHNESS = rough;
