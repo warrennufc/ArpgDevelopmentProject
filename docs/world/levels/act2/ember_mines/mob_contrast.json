@@ -1,149 +1,149 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "f2ce8d3161bf53872634af4659ef534db8e56cdc9b31ae90b8535a0e4ad34c46",
+  "built_sha256": "00c8f1701431b9b5d5ef42b252ed3096ac718baa9c70bff373042ff900705cfa",
   "packs": {
     "p01_landing_bats": {
-      "colour": 33.0,
-      "ground": 36.9,
-      "mobs": 4.0,
+      "colour": 32.6,
+      "ground": 36.6,
+      "mobs": 4.1,
       "shown": 0.99,
-      "step": 32.9
+      "step": 32.6
     },
     "p02_landing_dead": {
-      "colour": 32.6,
+      "colour": 32.5,
       "ground": 36.6,
       "mobs": 4.1,
       "shown": 0.99,
       "step": 32.5
     },
     "p03_tub_road": {
-      "colour": 30.4,
-      "ground": 33.3,
-      "mobs": 3.1,
+      "colour": 33.2,
+      "ground": 36.2,
+      "mobs": 3.2,
       "shown": 1.0,
-      "step": 30.2
+      "step": 33.0
     },
     "p04_sorting_east": {
-      "colour": 34.8,
-      "ground": 38.0,
+      "colour": 35.4,
+      "ground": 38.7,
       "mobs": 3.4,
       "shown": 0.99,
-      "step": 34.6
+      "step": 35.3
     },
     "p05_sorting_north": {
       "colour": 35.8,
-      "ground": 39.3,
+      "ground": 39.2,
       "mobs": 3.5,
       "shown": 0.99,
-      "step": 35.8
+      "step": 35.7
     },
     "p06_ore_peist": {
-      "colour": 35.0,
-      "ground": 38.5,
+      "colour": 34.9,
+      "ground": 38.4,
       "mobs": 3.6,
       "shown": 0.98,
-      "step": 34.9
+      "step": 34.8
     },
     "p07_stope_bats": {
-      "colour": 41.4,
-      "ground": 45.5,
-      "mobs": 5.6,
-      "shown": 0.95,
-      "step": 39.9
+      "colour": 41.2,
+      "ground": 45.2,
+      "mobs": 5.5,
+      "shown": 0.96,
+      "step": 39.6
     },
     "p08_sump_shore": {
-      "colour": 43.9,
-      "ground": 47.0,
+      "colour": 43.7,
+      "ground": 46.4,
       "mobs": 4.7,
-      "shown": 1.0,
-      "step": 42.3
+      "shown": 0.99,
+      "step": 41.7
     },
     "p09_bridge_far_end": {
-      "colour": 45.5,
-      "ground": 49.6,
-      "mobs": 4.5,
+      "colour": 46.5,
+      "ground": 50.6,
+      "mobs": 4.6,
       "shown": 1.0,
-      "step": 45.0
+      "step": 46.0
     },
     "p10_wheel_bats": {
-      "colour": 36.8,
-      "ground": 40.1,
-      "mobs": 3.5,
-      "shown": 0.96,
-      "step": 36.6
-    },
-    "p11_wheel_lamps": {
-      "colour": 36.2,
-      "ground": 39.7,
+      "colour": 37.1,
+      "ground": 40.5,
       "mobs": 3.5,
       "shown": 0.97,
-      "step": 36.2
+      "step": 37.0
+    },
+    "p11_wheel_lamps": {
+      "colour": 36.6,
+      "ground": 40.1,
+      "mobs": 3.5,
+      "shown": 0.97,
+      "step": 36.6
     },
     "p12_hall_overseers": {
-      "colour": 36.0,
-      "ground": 40.1,
+      "colour": 36.1,
+      "ground": 40.2,
       "mobs": 4.1,
       "shown": 0.98,
-      "step": 36.0
+      "step": 36.1
     },
     "p13_hall_west": {
-      "colour": 37.8,
-      "ground": 41.6,
+      "colour": 37.9,
+      "ground": 41.7,
       "mobs": 3.9,
       "shown": 0.98,
-      "step": 37.7
+      "step": 37.9
     },
     "p14_hall_east": {
-      "colour": 34.4,
-      "ground": 38.6,
+      "colour": 34.3,
+      "ground": 38.4,
       "mobs": 4.2,
       "shown": 0.98,
-      "step": 34.3
+      "step": 34.2
     },
     "p15_oath_warden": {
-      "colour": 38.1,
-      "ground": 42.2,
+      "colour": 38.0,
+      "ground": 42.1,
       "mobs": 4.2,
       "shown": 0.99,
       "step": 38.0
     },
     "p16_gate_far_side": {
-      "colour": 38.7,
-      "ground": 42.1,
-      "mobs": 3.6,
-      "shown": 0.99,
-      "step": 38.5
-    },
-    "p17_oath_road_first": {
-      "colour": 36.1,
-      "ground": 40.9,
-      "mobs": 4.9,
-      "shown": 0.97,
+      "colour": 36.3,
+      "ground": 39.5,
+      "mobs": 3.5,
+      "shown": 1.0,
       "step": 36.0
     },
+    "p17_oath_road_first": {
+      "colour": 36.2,
+      "ground": 41.0,
+      "mobs": 4.9,
+      "shown": 0.97,
+      "step": 36.1
+    },
     "p18_oath_road_lamps": {
-      "colour": 35.7,
-      "ground": 39.8,
+      "colour": 35.6,
+      "ground": 39.7,
       "mobs": 4.2,
       "shown": 0.98,
-      "step": 35.7
+      "step": 35.5
     },
     "p19_heart_guard": {
-      "colour": 36.7,
-      "ground": 40.5,
+      "colour": 36.0,
+      "ground": 39.7,
       "mobs": 3.9,
       "shown": 0.98,
-      "step": 36.6
+      "step": 35.9
     },
     "p20_fergal": {
-      "colour": 33.1,
-      "ground": 43.1,
-      "mobs": 10.1,
-      "shown": 0.9,
-      "step": 33.0
+      "colour": 29.1,
+      "ground": 39.3,
+      "mobs": 10.2,
+      "shown": 0.87,
+      "step": 29.1
     },
     "p21_stair_bats": {
-      "colour": 37.5,
+      "colour": 37.4,
       "ground": 40.7,
       "mobs": 3.5,
       "shown": 0.99,

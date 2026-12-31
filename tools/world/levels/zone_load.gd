@@ -23,9 +23,13 @@ extends Node
 ## Lamps leave the mobs out of their shadows there, as Technical Direction asks
 ## (PROPOSED, #363); the sun does not.
 
-## Drawn frames each shot settles for: the first draws every shadow, the last only those
-## that move, which is what a player standing there costs.
+## A shot is counted once its lamps have drawn their shadows, which takes a few frames and
+## far more at the first shot of a run: at least SETTLE frames, then until the count has
+## moved by no more than STILL over the last STILL_FOR of them.
 const SETTLE := 3
+const STILL := 0.002
+const STILL_FOR := 4
+const LONGEST := 60
 const CAMERA_SCRIPT := preload("res://scripts/camera/isometric_camera.gd")
 const PREVIEW := preload("res://tools/world/levels/zone_preview.gd")
 const HERO := preload("res://scenes/player/player.tscn")
@@ -41,6 +45,8 @@ const MOB_LAYER := 1 << 9
 var _zone: Node3D
 var _rig: Node3D
 var _crowd: Node3D
+## Views whose count was still moving when it was read: the report is no use then.
+var _unsettled: Array[String] = []
 
 
 func _ready() -> void:
@@ -98,6 +104,8 @@ func _run(zone_path: String, out_path: String) -> void:
 		await _look(s)
 		shots[s[0]]["fight"] = _count()
 		print("FIGHT %s %s" % [s[0], shots[s[0]]["fight"]])
+	if not _unsettled.is_empty():
+		report["unsettled"] = _unsettled
 	var f := FileAccess.open(out_path, FileAccess.WRITE)
 	f.store_string(JSON.stringify(report, "  ") + "\n")
 	f.close()
@@ -108,10 +116,24 @@ func _look(shot: Array) -> void:
 	_rig.global_position = Vector3(shot[1], _ground_y(shot[1], shot[2]) + 0.3, -shot[2])
 	if _crowd:
 		_crowd.position = _rig.global_position
-	for i in range(SETTLE):
+	var last: Array[int] = []
+	for i in range(LONGEST):
 		if _crowd:
 			_crowd.position.x += 0.02 if i % 2 == 0 else -0.02
 		await get_tree().process_frame
+		last.append(int(_count()["triangles"]))
+		if i >= SETTLE and settled(last):
+			return
+	push_warning("%s never settled: %s" % [shot[0], last.slice(-STILL_FOR)])
+	_unsettled.append(shot[0])
+
+
+static func settled(counts: Array[int]) -> bool:
+	## Whether the last few counts agree.
+	if counts.size() < STILL_FOR:
+		return false
+	var tail := counts.slice(-STILL_FOR)
+	return tail.max() - tail.min() <= tail.max() * STILL
 
 
 func _start_fight() -> void:

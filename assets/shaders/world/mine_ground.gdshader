@@ -16,18 +16,21 @@ uniform vec3 glass_dark : source_color = vec3(0.17, 0.18, 0.23);
 uniform vec3 glass_veil : source_color = vec3(0.42, 0.44, 0.54);
 uniform vec3 ember_deep : source_color = vec3(0.09, 0.045, 0.016);
 
+// Random numbers, 256 x 256 (tools/world/levels/grain_table.gd).
+uniform sampler2D grain : filter_linear, repeat_enable, hint_default_white;
+
+const float GRAIN_SIZE = 256.0;
+
 varying vec3 v_world;
 varying vec3 v_nrm;
 
-float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
+// Read from the table, not worked out from hashes: this shader asks for noise over
+// thirty times a pixel and lies under everything in the mines.
 float noise(vec2 x) {
 	vec2 i = floor(x);
 	vec2 f = fract(x);
 	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+	return textureLod(grain, (i + f + 0.5) / GRAIN_SIZE, 0.0).r;
 }
 
 float fbm(vec2 p) {
@@ -49,12 +52,14 @@ vec4 cells(vec2 p, out float id) {
 	for (int y = -1; y <= 1; y++) {
 		for (int x = -1; x <= 1; x++) {
 			vec2 g = vec2(float(x), float(y));
-			vec2 r = g + vec2(hash(i + g), hash(i + g + 19.7)) - f;
+			// Where the centre of this square lies, and its number.
+			vec4 dice = texelFetch(grain, ivec2(i + g) & ivec2(255), 0);
+			vec2 r = g + dice.rb - f;
 			float l = dot(r, r);
 			if (l < d.x) {
 				d = vec2(l, d.x);
 				to = r;
-				id = hash(i + g + 7.3);
+				id = (dice.a * 255.0 + 0.5) / 256.0;  // never 0: step(id, 0.0) means none
 			} else if (l < d.y) {
 				d.y = l;
 			}
@@ -120,7 +125,7 @@ void fragment() {
 	float glass = 1.0 - smoothstep(split_wide, split_wide + 0.012, split.y - split.x);
 	glass *= step(0.004, split_wide);
 	float rim = heart * (1.0 - heart) * 4.0;
-	glass = max(glass, smoothstep(0.55, 0.62, fbm(p * 0.34 + 21.0) * 0.7 + 0.32 * rim + 0.05 * (fine - 0.5)) * rim);
+	glass = max(glass, smoothstep(0.55, 0.62, fbm(p * 0.34 + 84.0) * 0.7 + 0.32 * rim + 0.05 * (fine - 0.5)) * rim);
 	glass *= smoothstep(0.02, 0.2, heart) * shown;
 	float veil = smoothstep(0.55, 0.85, fbm(p * vec2(2.3, 0.7) + 33.0));
 	vec3 pane = mix(glass_dark, glass_veil, veil * 0.6) * (0.7 + 0.6 * big);

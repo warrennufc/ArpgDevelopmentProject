@@ -103,7 +103,7 @@ He is also measured every 10 m between the fights, with his own light held out: 
 
 ## Performance
 
-Measured with `zone_load.gd`, shadows included ([draw_load.json](draw_load.json), held by the zone test): the heaviest view is the moraine neck at 1.16 million triangles and 250 draw calls, against limits of 1.4 million and 1,100 (PROPOSED). The pictures below are from the pass that brought it down from 5.58 million; the look pass after it kept it there.
+Measured with `zone_load.gd`, shadows included ([draw_load.json](draw_load.json), held by the zone test): the heaviest view is the moraine neck at 1.16 million triangles and 250 draw calls, against limits of 1.4 million and 1,100 (PROPOSED). With the hero and 40 stand-ins fighting, the heaviest is the booley green waypoint at 2.14 million triangles (PLACEHOLDER limit 2.5 million, #363). The pictures below are from the pass that brought it down from 5.58 million; the look pass after it kept it there.
 
 ![Before and after the drawing-load pass: turf cutting, booley green, birch grove, toll gate](load_before_after.jpg)
 

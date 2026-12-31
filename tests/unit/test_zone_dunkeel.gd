@@ -290,3 +290,29 @@ func test_the_hero_can_walk_it_all_and_never_off_it() -> void:
 	var faults := await ZoneRoute.faults_underfoot(zone, map, layout)
 	assert_true(faults.is_empty(), "\n".join(faults))
 	zone.free()
+
+
+func test_a_fight_is_light_enough_to_draw() -> void:
+	## The hero and a crowd make every lamp near them draw its shadows again (#362).
+	var wrong := ZoneLoadReport.fight_problems(LOAD_REPORT)
+	assert_true(wrong.is_empty(), "\n".join(wrong))
+
+
+func test_the_mine_doors_sill_lies_low() -> void:
+	## He walks on the ground, not on the slabs drawn over it: any higher than this and
+	## his feet sink into them.
+	var zone := _load_zone()
+	await tree.physics_frame
+	var door := zone.get_node("Props/LM_adit") as Node3D
+	var mesh := (door.get_node("Mesh") as MeshInstance3D).mesh
+	var seen := 0
+	for v: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		# In front of the door leaves, between the jambs, where only the sill is low.
+		if absf(v.x) > 1.6 or v.z < 0.8 or v.y > 0.6:
+			continue
+		seen += 1
+		var at := door.global_transform * v
+		var over := at.y - _plan(zone, at.x, -at.z).y
+		assert_true(over < 0.1, "the sill stands %.2f m proud at %s" % [over, v])
+	assert_true(seen > 10, "the sill is there, got %d corners" % seen)
+	zone.free()
