@@ -2,6 +2,7 @@
 # Imports the project, runs the unit tests and a short smoke run of the main
 # scene, all headless. Usage: GODOT=/path/to/godot tools/ci/run_tests.sh
 # TEST_PARTS=1 runs the unit tests in one process (default: one per core, at most 4).
+# SKIP_IMPORT=1 leaves out the import, for CI, which has just run import_project.sh.
 set -uo pipefail
 
 GODOT="${GODOT:-godot}"
@@ -25,9 +26,9 @@ python3 tools/ci/security_scan.py || status=1
 echo "== Checking test coverage (informational)"
 tools/ci/check_test_coverage.sh
 
-echo "== Importing project"
-"$GODOT" --headless --import 2>&1 | tee "$LOG_DIR/import.log"
-check_log "$LOG_DIR/import.log" || status=1
+if [ "${SKIP_IMPORT:-0}" != 1 ]; then
+  tools/ci/import_project.sh || status=1
+fi
 
 echo "== Running unit tests"
 tools/ci/run_unit_tests.sh || status=1
