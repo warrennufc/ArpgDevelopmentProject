@@ -23,11 +23,9 @@ class Kit:
     """Everything the recipes read: skeleton, captures (lists of poses), skin points, foot swings.
 
     falls: changes to FALL for this body, from its tune file (shieldmaiden.json).
-    hold_ankles: keep the feet of a stagger from folding past dodge_math.ANKLE_LIMIT. On for the
-    shieldmaiden. Off for the soldier until his clips are rebuilt too (#388).
     """
 
-    def __init__(self, data, falls=None, hold_ankles=False):
+    def __init__(self, data, falls=None):
         self.sk = hm.Skeleton(data["skeleton"])
         self.clips = {k: [{"q": {b: tuple(q) for b, q in p["q"].items()}, "hips": tuple(p["hips"])} for p in v]
                       for k, v in data["clips"].items()}
@@ -38,7 +36,6 @@ class Kit:
         self.idle = self.clips["idle"][0]
         self.size = dm.size(sum(hm.leg_length(self.sk, "Left")))
         self.falls = {side: {**keys, **(falls or {}).get(side, {})} for side, keys in FALL.items()}
-        self.hold_ankles = hold_ankles
 
 
 # --- flinch ------------------------------------------------------------------------------------
@@ -143,7 +140,8 @@ def ankle_heel(kit, pose, side, ankle, q, off):
 def stand(kit, poses, feet, hold_ankles=False):
     """Put the legs of every pose on the footwork: the pelvis drops only as far as a leg needs,
     a foot the leg can't reach flat rolls onto its toes, and planted feet do not move.
-    With hold_ankles the heel also comes up where the ankle would fold too far."""
+    With hold_ankles the heel also comes up where the ankle would fold too far. Staggers use it; in
+    the deaths it doubles the jolt of the knees, so a falling body has a limit of its own."""
     sk = kit.sk
     reach = {s: hm.REACH * sum(hm.leg_length(sk, s)) for s in hm.SIDES}
     drops = []
@@ -251,7 +249,7 @@ def stagger(kit, side):
         dip = sum(0.045 * math.exp(-(((f - b - 3) / 5.0) ** 2)) for b, _ in feet.landings())
         p["hips"] = hm.sub(p["hips"], (0.0, 0.0, dip * out))
         poses.append(p)
-    out = stand(kit, poses, feet, kit.hold_ankles)
+    out = stand(kit, poses, feet, hold_ankles=True)
     for s in hm.SIDES:
         out = hm.clear_thighs(sk, out, s)
     return out, travel, feet

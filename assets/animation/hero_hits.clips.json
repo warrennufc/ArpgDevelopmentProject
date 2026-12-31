@@ -994,7 +994,7 @@
   "from": "front",
   "kind": "stagger",
   "loop": false,
-  "max_floor_penetration": 0.0394,
+  "max_floor_penetration": 0.0426,
   "max_planted_slide": 0.0,
   "native_speed": null,
   "peak_frame": 11,
