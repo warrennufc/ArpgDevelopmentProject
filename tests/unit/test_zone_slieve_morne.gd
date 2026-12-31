@@ -392,3 +392,9 @@ func test_the_crags_stand_off_the_walk() -> void:
 		var off := Vector2(at.x - floor_at.x, at.z - floor_at.z).length()
 		assert_true(off > 1.5, "a crag at %s stands %.1f m off the walk" % [at, off])
 	zone.free()
+
+
+func test_a_fight_is_light_enough_to_draw() -> void:
+	## The hero and a crowd make every lamp near them draw its shadows again (#362).
+	var wrong := ZoneLoadReport.fight_problems(LOAD_REPORT)
+	assert_true(wrong.is_empty(), "\n".join(wrong))

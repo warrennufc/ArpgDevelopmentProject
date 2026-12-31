@@ -29,9 +29,9 @@ const ROWS := [[0.32, 0.62, 0.0, 1.3], [0.95, 0.75, 0.12, 0.8], [1.65, 0.9, 0.26
 const BRINK := [
 	[0.2, 0.7, 0.0, 1.1],
 	[0.7, 0.75, 0.16, 0.85],
-	[1.25, 0.85, 0.36, 0.5],
-	[1.9, 1.0, 0.6, 0.26],
-	[2.7, 1.2, 0.85, 0.1],
+	[1.25, 0.85, 0.56, 0.7],
+	[1.9, 1.0, 1.0, 0.5],
+	[2.7, 1.2, 1.5, 0.28],
 ]
 ## Metres of slope a brink must swallow before it is worth breaking up, and between two
 ## looks across and along the view.
@@ -46,6 +46,14 @@ const JOINS := 3.2
 const SEEN := 0.35
 ## How far the picture climbs for a metre of height, against a metre of ground.
 const VIEW_SLOPE := 0.7071
+
+## How a broken edge is dealt out: share of stones, then width (m) from and to. Many are
+## rubble, some a man's length, and now and then a whole slab.
+const SIZES := [[0.48, 0.3, 0.6], [0.34, 0.65, 1.15], [0.18, 1.6, 2.2]]
+const SLAB := 1.6
+## Metres of edge between two bites where it has fallen away, and how wide a bite is.
+const BITE_EVERY := Vector2(2.4, 6.5)
+const BITE_WIDE := Vector2(0.4, 1.0)
 
 var d: Object  ## the dresser
 var b: Object
@@ -65,8 +73,10 @@ func build(holder: Node) -> void:
 	var node: Node = b.add(holder, Node3D.new(), "FloorEdges")
 	var many := 0
 	for chain: Array in d.bk.wall_chains(0.15):
+		var step: float = (chain[1] as Vector2).distance_to(chain[0])
+		var bites := _bites((chain.size() - 1) * step)
 		for row in range(ROWS.size()):
-			many += _row(chain, row)
+			many += _row(chain, row, bites)
 	var brink := 0
 	for line: Array in _brinks():
 		brink += _break_brink(line)
@@ -164,34 +174,69 @@ func _is_brink(p: Vector2) -> bool:
 	)
 
 
+func _next_width(before: float) -> float:
+	## Never two slabs side by side: that would be a kerb again.
+	var roll := rng.randf()
+	for rule: Array in SIZES:
+		roll -= rule[0]
+		if roll < 0.0 and (float(rule[1]) < SLAB or before < SLAB):
+			return rng.randf_range(rule[1], rule[2])
+	return rng.randf_range(SIZES[0][1], SIZES[0][2])
+
+
+func _bites(long: float) -> Array[Vector2]:
+	## Where along an edge its first stones have gone over: [from, to] in metres.
+	var out: Array[Vector2] = []
+	var at := rng.randf_range(0.8, BITE_EVERY.y)
+	while at < long - 1.0:
+		var wide := rng.randf_range(BITE_WIDE.x, BITE_WIDE.y)
+		out.append(Vector2(at, at + wide))
+		at += wide + rng.randf_range(BITE_EVERY.x, BITE_EVERY.y)
+	return out
+
+
+static func _bitten(bites: Array[Vector2], from: float, to: float) -> bool:
+	return bites.any(func(q: Vector2) -> bool: return from < q.y and to > q.x)
+
+
 func _break_brink(line: Array) -> int:
 	var made := 0
+	# How far along the edge each of its points lies.
+	var far: Array[float] = [0.0]
+	for i in range(1, line.size()):
+		far.append(far[-1] + (line[i - 1][0] as Vector2).distance_to(line[i][0]))
+	var long: float = far[-1]
+	var bites := _bites(long)
 	for row in range(BRINK.size()):
 		var rule: Array = BRINK[row]
-		var since := rng.randf() * 0.4
-		var w := rng.randf_range(0.4, 1.15)
-		for i in range(1, line.size()):
-			var a: Vector2 = line[i - 1][0]
-			var c: Vector2 = line[i][0]
-			since += a.distance_to(c)
-			if since < w:
+		var at := rng.randf() * -0.3
+		var w := 0.0
+		while at < long - 0.2:
+			w = _next_width(w)
+			if row > 1:
+				# Deep in the shade a slab would be one black shape before the lit ones.
+				w = minf(w, 1.1)
+			var mid := at + w * 0.5
+			at += w
+			var i := clampi(far.bsearch(mid), 1, line.size() - 1)
+			if row > 1 and mini(i, line.size() - 1 - i) < row + 1:
+				continue  # no dark block stands out past a line's end
+			if row == 0 and _bitten(bites, mid - w * 0.1, mid + w * 0.1):
 				continue
-			since = 0.0
-			var wide := w
-			w = rng.randf_range(0.4, 1.15)
-			if rng.randf() < 0.07 or (row > 1 and mini(i, line.size() - 1 - i) < row + 1):
-				continue  # fallen away; and no dark block stands out past a line's end
-			var along := (line[mini(i + 1, line.size() - 1)][0] as Vector2) - a
+			var a: Vector2 = line[i - 1][0]
+			var e: Vector2 = line[i][0]
+			var c := a.lerp(e, clampf((mid - far[i - 1]) / maxf(far[i] - far[i - 1], 0.01), 0, 1))
+			var along: Vector2 = (line[mini(i + 1, line.size() - 1)][0] as Vector2) - a
 			var n := along.orthogonal().normalized()
 			if n.dot(TO_CAMERA) < 0.0:
 				n = -n
 			# Mostly toward the camera, or the dark rows step out sideways at a corner.
 			n = (n * 0.4 + TO_CAMERA).normalized()
-			var p := c + n * (float(rule[0]) + rng.randf_range(-0.28, 0.2))
+			var p := c + n * (float(rule[0]) + rng.randf_range(-0.3, 0.24))
 			# It keeps off every floor, and off the near side of a thin rib of rock.
 			if float(b.lerp_field(b.sd_walk, p.x, p.y)) < 0.5:
 				continue
-			_brink_stone(p, n, wide, rule, line, i)
+			_brink_stone(p, n, w, rule, line, i)
 			made += 1
 	return made
 
@@ -218,13 +263,20 @@ func _room_above(p: Vector2, w: float, top: float, line: Array) -> float:
 
 func _brink_stone(p: Vector2, n: Vector2, w: float, rule: Array, line: Array, i: int) -> void:
 	var edge: float = line[i][1]
-	var turn := rng.randf_range(-0.45, 0.45)
+	var slab := w >= SLAB
+	var turn := rng.randf_range(-0.45, 0.45) * (0.4 if slab else 1.4)
 	var along := Vector3(-n.y, 0, -n.x).rotated(Vector3.UP, turn)
 	var out := Vector3(n.x, 0, -n.y).rotated(Vector3.UP, turn)
 	# Up to where the floor starts in the picture, a hand over or under, so the stones
 	# are its edge and hide none of it.
 	var top := edge - _in_picture(p, 0.0) - float(rule[2]) + rng.randf_range(-0.22, 0.2)
 	top = maxf(top, _rock_top(p) + rng.randf_range(0.04, 0.2))
+	var over := _room_above(p, w, top, line)
+	if over == -INF and rule != BRINK[0]:
+		return  # past the brink's end the first row is enough, or they pile up
+	if slab and over > -INF:
+		# So wide a stone would cover the floor where the edge bends: it lies lower.
+		top += minf(over - 0.02, 0.0)
 	var left: float = rule[3]
 	# A dark stone that stands as high as the lit floor, or past the brink's end against
 	# a lit wall, is a black box in the picture. It takes the light of the first row.
@@ -238,10 +290,23 @@ func _brink_stone(p: Vector2, n: Vector2, w: float, rule: Array, line: Array, i:
 		_chunks[key] = d._tool()
 	_block(
 		_chunks[key],
-		Transform3D(Basis(along, Vector3.UP, out), d.w3(p.x, p.y, top)),
-		Vector3(w * 1.1, 1.3, float(rule[1]) * rng.randf_range(0.85, 1.25)),
+		Transform3D(_tipped(along, out, w), d.w3(p.x, p.y, top)),
+		Vector3(w * 1.1 + 0.06, 1.3, float(rule[1]) * _depth(w)),
 		[tone, left, 0.34, false, room == -INF]
 	)
+
+
+func _tipped(along: Vector3, out: Vector3, w: float) -> Basis:
+	## A stone that lies as it fell: rubble any way it likes, a slab hardly tipped, and
+	## always a little down toward the dark.
+	var most := clampf(0.2 / w, 0.05, 0.3)
+	var tip := Basis(along, rng.randf_range(0.0, most))
+	tip = Basis(out, rng.randf_range(-most, most)) * tip
+	return tip * Basis(along, Vector3.UP, out)
+
+
+func _depth(w: float) -> float:
+	return rng.randf_range(0.8, 1.15) if w < 0.6 else rng.randf_range(0.95, 1.35)
 
 
 func _cut_away(p: Vector2) -> bool:
@@ -254,21 +319,30 @@ func _cut_away(p: Vector2) -> bool:
 	)
 
 
-func _row(chain: Array, row: int) -> int:
+func _row(chain: Array, row: int, bites: Array[Vector2]) -> int:
 	## One row of stones along the stretches of an outline that are cut away.
 	var step: float = (chain[1] as Vector2).distance_to(chain[0])
 	var long := (chain.size() - 1) * step
 	var at := rng.randf() * 0.5
 	var made := 0
+	var w := 0.0
 	while at < long - 0.4:
 		var i := clampi(int(at / step), 0, chain.size() - 2)
 		var p: Vector2 = (chain[i] as Vector2).lerp(chain[i + 1], fposmod(at / step, 1.0))
 		var square := float(b.field_at(b.floor_h, p.x, p.y)) < EMPIRE
-		var w := rng.randf_range(0.8, 1.35) if square else rng.randf_range(0.45, 1.25)
+		w = _next_width(w)
+		if square:
+			# A mason's kerb: long stones, with here and there a short one let in.
+			w = rng.randf_range(0.45, 0.8) if rng.randf() < 0.3 else rng.randf_range(1.0, 2.1)
+		var from := at
 		at += w + 0.02
-		# A stone missing now and then lets the dark in.
-		var gone := rng.randf() < (0.08 if square else 0.05)
-		if gone or not _cut_away(p):
+		# Bitten out: the row below shows there.
+		if row == 0 and _bitten(bites, from + w * 0.4, from + w * 0.6):
+			continue
+		var mid := minf(from + w * 0.5, long - 0.01)
+		i = clampi(int(mid / step), 0, chain.size() - 2)
+		p = (chain[i] as Vector2).lerp(chain[i + 1], fposmod(mid / step, 1.0))
+		if not _cut_away(p):
 			continue
 		_stone(p, w, row, square)
 		made += 1
@@ -296,7 +370,7 @@ func _stone(p: Vector2, w: float, row: int, square: bool) -> void:
 	top = minf(top, base + (1.7 if n.dot(TO_CAMERA) < 0.25 else HIGHEST))
 	var along := Vector3(-n.y, 0, -n.x).rotated(Vector3.UP, turn)
 	var out := Vector3(n.x, 0, -n.y).rotated(Vector3.UP, turn)
-	var deep := float(rule[1]) * rng.randf_range(0.85, 1.2)
+	var deep := float(rule[1]) * (rng.randf_range(0.85, 1.2) if square else _depth(w))
 	var tone := GRANITE.lerp(GRANITE_DARK, rng.randf())
 	tone = tone.lerp(GRANITE_WARM, rng.randf() * 0.7) * rng.randf_range(0.8, 1.2)
 	var key := Vector2i(int(p.x) / d.CHUNK, int(p.y) / d.CHUNK)
@@ -304,7 +378,10 @@ func _stone(p: Vector2, w: float, row: int, square: bool) -> void:
 		_chunks[key] = d._tool()
 	_block(
 		_chunks[key],
-		Transform3D(Basis(along, Vector3.UP, out), d.w3(c.x, c.y, top)),
+		Transform3D(
+			Basis(along, Vector3.UP, out) if square else _tipped(along, out, w * 1.5),
+			d.w3(c.x, c.y, top)
+		),
 		Vector3(w, 0.9, deep),
 		[tone, float(rule[3]), swing if not square else 0.05, square]
 	)
@@ -317,12 +394,20 @@ func _block(st: SurfaceTool, xf: Transform3D, size: Vector3, look: Array) -> voi
 	var left: float = look[1]
 	var swing: float = look[2]
 	var worn := 0.045 if look[3] else rng.randf_range(0.05, 0.12)
+	# Broken stone is no box: it narrows to one end, and its long faces are askew.
+	var narrow := [1.0, 1.0, 1.0, 1.0]
+	if not look[3]:
+		var end := rng.randi() % 2
+		narrow[end] = rng.randf_range(0.45, 1.0)
+		narrow[3 - end] = rng.randf_range(0.55, 1.0)
 	var crown := []
 	var lip := []
 	var root := []
 	for q: Array in [[-1, -1], [1, -1], [1, 1], [-1, 1]]:
 		var x: float = q[0] * size.x * 0.5 + rng.randf_range(-swing, swing) * 0.3
-		var z: float = q[1] * size.z * 0.5 + rng.randf_range(-swing, swing) * 0.5
+		var z: float = (
+			q[1] * size.z * 0.5 * float(narrow[crown.size()]) + rng.randf_range(-swing, swing) * 0.5
+		)
 		var y := rng.randf_range(-swing, swing) * 0.32
 		crown.append(Vector3(x - q[0] * worn, y, z - q[1] * worn))
 		lip.append(Vector3(x, y - worn * 0.8, z))

@@ -551,6 +551,7 @@ func adit(holder: Node, id: String, pos: Array) -> void:
 		lantern(hook, "adit lamp" if s < 0 else "small_lamp")
 	# The great bar that holds it shut at night leans by the jamb.
 	KIT.beam(st, on_ground(2.7, z + 0.5), Vector3(2.35, 3.0, z + 0.12), 0.2, GREY_OAK)
+	_sill(z)
 	var node := finish(holder, "LM_%s" % id)
 	for s in [-1.0, 1.0]:
 		var body := StaticBody3D.new()
@@ -561,6 +562,24 @@ func adit(holder: Node, id: String, pos: Array) -> void:
 		var cs := CollisionShape3D.new()
 		cs.shape = box_shape(Vector3(1.4, 5.0, 3.4))
 		b.add(body, cs, "Shape")
+
+
+## The threshold: worn pale slabs, swept, hardly proud of the ground. A brown figure before
+## a brown door had nothing pale behind him.
+func _sill(z: float) -> void:
+	var pale := BLOCK * Color(1.9, 1.9, 1.9, 1)
+	st.set_uv(Vector2(2.0, 0.0))  # granite that holds no snow (hold_stone.gdshader)
+	for row in range(3):
+		var x := -1.72 - row * 0.3 - rng.randf_range(0.0, 0.25)
+		var end := 1.72 + row * 0.3 + rng.randf_range(0.0, 0.25)
+		while x < end - 0.3:
+			var w := minf(rng.randf_range(0.6, 1.15), end - x)
+			var deep := rng.randf_range(0.8, 0.88) if row < 2 else rng.randf_range(0.5, 0.95)
+			var at := on_ground(x + w * 0.5, z - 0.78 + row * 0.86 + deep * 0.5, 0.01)
+			var turn := rng.randf_range(-0.03, 0.03)
+			box(at, Vector3(w - 0.05, 0.1, deep), vary(pale, 0.12), turn)
+			x += w
+	st.set_uv(Vector2.ZERO)
 
 
 ## Iron worn grey by hands and rime: black iron swallowed the hero on the threshold.

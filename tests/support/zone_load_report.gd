@@ -25,6 +25,8 @@ static func problems(report_path: String, layout_path: String) -> Array[String]:
 		out.append("the layout changed since the draw load report: re-run zone_load.gd")
 	if report.get("built_sha256", "") != built_sha256(report.get("zone", "")):
 		out.append("the zone was rebuilt since the draw load report: re-run zone_load.gd")
+	for id: String in report.get("unsettled", []):
+		out.append("%s was still changing when it was counted: re-run zone_load.gd" % id)
 	var shots: Dictionary = report.get("shots", {})
 	if shots.size() < 10:
 		out.append("only %d views measured" % shots.size())

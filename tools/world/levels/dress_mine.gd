@@ -9,6 +9,7 @@ extends "res://tools/world/levels/dress_barrow.gd"
 ## dim cold colour, and every lamp has a source you can see.
 ## Concept view: docs/art/inspiration/2026-12-26-act2-ember-mines. Original work.
 
+const GRAIN_TABLE := preload("res://tools/world/levels/grain_table.gd")
 const MINE_KIT := preload("res://tools/world/levels/mine_kit.gd")
 const WORKS := preload("res://tools/world/levels/mine_works.gd")
 const ROCK := preload("res://tools/world/levels/mine_rock.gd")
@@ -233,6 +234,7 @@ func build(builder: Object) -> void:
 	mk = MINE_KIT.new(b)
 	works = WORKS.new(self)
 	rng.seed = int(b.z["seed"]) + 500
+	_give_the_terrain_its_grain()
 	var fol: Node = b.add(b.zroot, Node3D.new(), "Foliage")
 	var props: Node = b.add(b.zroot, Node3D.new(), "Props")
 	for lm in b.z["landmarks"]:
@@ -245,6 +247,14 @@ func build(builder: Object) -> void:
 	_tune_water()
 	_build_cave_litter(fol)
 	_spare_the_lamps(props, SHADELESS)
+
+
+func _give_the_terrain_its_grain() -> void:
+	## The ground was built and saved before this dresser knew its builder.
+	var chunk := b.zroot.get_node("Terrain").get_child(0) as MeshInstance3D
+	var m := chunk.mesh.surface_get_material(0) as ShaderMaterial
+	m.set_shader_parameter("grain", GRAIN_TABLE.texture(b))
+	b.call("save_res", m, "terrain_material")
 
 
 func _build_landmark(holder: Node, lm: Dictionary) -> void:

@@ -119,6 +119,15 @@ No sun. Every lamp in the layout names the landmark it comes from, and the test 
 
 ![Before and after: wheel road, harvest hall, Oath Gate, foot of the sky stair](brinks_before_after.jpg)
 
+11. **Edges that broke, not kerbs (2026-12-31).** References: the concept view, the Great Orme's stopes, Agricola's cut-away woodcuts. The Game Director saw the brink stones standing all one size in an even row, like a kerb. Flaws found and fixed over three passes and one independent review:
+   - The stones now come in very different widths: a few big slabs, then small stuff, with bites taken out of the edge between them. Big ones tip outward and their ends narrow, so no two make a straight joint (`mine_edge.gd`). The first try left black gaps where the stones were narrower than the steps the edge was walked in; it is now walked along its own length.
+   - The review found black boxes still standing past the end of a brink, and stacked cubes at the Oath Gate's corner. Only the first, lit row runs past the end now, and the lower rows are softer and sink deeper.
+   - Fergal's floor had dark glass along its whole rim. It keeps to patches now, and the cracks are finer, though there are more of them.
+   - The ground takes its noise from the shared picture (`grain_table.gd`), as Barrowdeep's does, instead of working it out at every pixel. What that saves on a real graphics card is not measured (#242).
+   - Measured again on this build: the hero passes at all 63 spots in the worst of four facings, the weakest 9.1 of 8 among the dead of the landing (p02), and every pack is at least 29 lighter behind than the mobs (limit 5). The heaviest fight is 1.21 million triangles, as before.
+
+![Before and after: broken edges](uneven_edges_before_after.jpg)
+
 ![Concept beside game](concept_vs_game.jpg)
 
 ## Performance
@@ -127,4 +136,4 @@ Every fight is measured for the mobs ([mob_contrast.json](mob_contrast.json)) an
 
 ## Known gaps
 
-Tracked in issue #185. The main ones: Fergal is a grey shape and nothing runs the fight or locks the exit yet; the second beacon is not visible; frame rate is unmeasured. The threads of light run to the seat, not to Fergal himself: they are one mesh in group `zone_light_threads` with a `strength` setting, so Gameplay can put them out when he stands up. The kneeling dead share three bodies and are plain close up. The splits in Fergal's floor are darker and flatter than the glossy sheets in the concept view, the squared masonry of the halls is very regular, the same miners' bench stands in two places. The new brink stones are square blocks in the town's natural workings too, and past the last of them the dark is still flat black. The fight count uses plain stand-ins; its limits are PLACEHOLDER until #363 and a real graphics card (#242).
+Tracked in issue #185. The main ones: Fergal is a grey shape and nothing runs the fight or locks the exit yet; the second beacon is not visible; frame rate is unmeasured. The threads of light run to the seat, not to Fergal himself: they are one mesh in group `zone_light_threads` with a `strength` setting, so Gameplay can put them out when he stands up. The kneeling dead share three bodies and are plain close up. The splits in Fergal's floor are darker and flatter than the glossy sheets in the concept view, the squared masonry of the halls is very regular, the same miners' bench stands in two places. Past the last of the brink stones the dark is still flat black. The fight count uses plain stand-ins; its limits are PLACEHOLDER until #363 and a real graphics card (#242).
