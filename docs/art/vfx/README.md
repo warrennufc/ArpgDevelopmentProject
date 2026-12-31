@@ -116,7 +116,7 @@ for k in warrior ranger mage warrior_alt ranger_alt mage_alt; do python cloth_bo
 # weapon holds: the Animation dept's clip glbs (project files vfx/animation/) -> V2/clipcache.json
 python docs/art/blender/sample_clips.py V2/clipcache.json warrior_heavy_clips.glb sword_idle_carry walk_heavy_carry run_heavy_carry twohand_cut twohand_chop + castaway_mocap_clips.glb idle_shieldready walk_shieldready run_jog_100style_shieldready idle_bowready walk_bowready run_jog_100style_bowready idle_daggerready walk_daggerready run_jog_100style_daggerready idle_wandready walk_wandready run_jog_100style_wandready
 python docs/art/blender/animate.py V2 assets/characters
-# sounds
+# sounds (needs numpy and scipy; levels come from data/audio/skill_sfx.json)
 python3 tools/audio/synth_sfx.py assets/audio/sfx
 # clips
 FPS=60 GODOT=/path/to/godot tools/vfx/render_clips.sh build/clips warrior ranger mage warrior_alt ranger_alt mage_alt status

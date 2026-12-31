@@ -4,12 +4,14 @@ extends RefCounted
 ##
 ## Each event has numbered variants (axe_hit_1.wav ... axe_hit_3.wav) wrapped
 ## in an AudioStreamRandomizer that never repeats a variant back to back and
-## shifts pitch about 5% and volume about 2 dB. Loops (fire_loop.wav) load
-## as a single looping stream.
+## shifts pitch about 5% and volume about 1 dB. Loops (fire_loop.wav) load
+## as a single looping stream. Everything plays on the Combat bus, at the levels
+## in data/audio/skill_sfx.json.
 
 const SFX_DIR := "res://assets/audio/sfx/"
 const PITCH_RANDOM := 1.05
-const VOLUME_RANDOM_DB := 2.0
+## Tighter than the house 2 dB, so chance never lifts a swing over its hit.
+const VOLUME_RANDOM_DB := 1.0
 const MAX_VARIANTS := 5
 
 static var _cache := {}
@@ -47,13 +49,13 @@ static func stream(sound: StringName) -> AudioStream:
 	return result
 
 
-## Plays a sound at a world position. Returns the player so loops can be
-## stopped; one-shots free themselves.
 ## Drops cached streams (tests and scene changes; the next play reloads them).
 static func clear_cache() -> void:
 	_cache.clear()
 
 
+## Plays a sound at a world position. Returns the player so loops can be
+## stopped; one-shots free themselves.
 static func play_at(
 	parent: Node, sound: StringName, at: Vector3, volume_db := 0.0
 ) -> AudioStreamPlayer3D:
@@ -62,6 +64,7 @@ static func play_at(
 		return null
 	var player := AudioStreamPlayer3D.new()
 	player.stream = audio
+	player.bus = AudioMix.COMBAT
 	player.volume_db = volume_db
 	# Ortho camera sits far away: keep stereo panning, drop distance fall-off.
 	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
