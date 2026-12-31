@@ -9,6 +9,7 @@ extends "res://tools/world/levels/mine_rock.gd"
 ## References: the Barrowdeep concept pack (PR 129), Dunmore Cave, Aillwee and the
 ## Burren's bedding. Original work.
 
+const GRAIN_TABLE := preload("res://tools/world/levels/grain_table.gd")
 const LIMESTONE := Color(0.385, 0.375, 0.35)
 const LIMESTONE_DARK := Color(0.215, 0.215, 0.22)
 const LIMESTONE_BUFF := Color(0.41, 0.35, 0.265)
@@ -68,7 +69,7 @@ func build(holder: Node) -> void:
 	for key: Vector2i in shades:
 		var id := "%d_%d" % [key.x, key.y]
 		var shade: MeshInstance3D = d._part(
-			node, shades[key], _shade_mat(), "cave_shade_" + id, "Shade_" + id
+			node, shades[key], d.shade_mat(), "cave_shade_" + id, "Shade_" + id
 		)
 		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	var edge: Node = b.add(holder, Node3D.new(), "FloorLips")
@@ -86,18 +87,9 @@ func rock_mat() -> Material:
 		var m := ShaderMaterial.new()
 		m.resource_name = "barrow_limestone"
 		m.shader = load("res://assets/shaders/world/limestone.gdshader") as Shader
+		m.set_shader_parameter("grain", GRAIN_TABLE.texture(b))
 		b.mats["barrow_limestone"] = m
 	return b.mats["barrow_limestone"]
-
-
-func _shade_mat() -> Material:
-	## Seen by lamps from either side: a wall's stand-in is a single thin sheet.
-	if not b.mats.has("barrow_shade"):
-		var m := StandardMaterial3D.new()
-		m.resource_name = "barrow_shade"
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		b.mats["barrow_shade"] = m
-	return b.mats["barrow_shade"]
 
 
 # --- the walls ----------------------------------------------------------------

@@ -61,8 +61,8 @@ CAGE_RACKS = [
 
 # Heaps of dead cages thrown down in the store: [x, y, cages, radius].
 CAGE_HEAPS = [
-    [66.5, 300.5, 18, 1.4], [75.5, 310.5, 12, 1.2], [81, 295.5, 26, 1.6],
-    [82.5, 306, 20, 1.4], [92, 297, 22, 1.5],
+    [66.5, 300.5, 38, 1.4], [75.5, 310.5, 28, 1.2], [81, 295.5, 48, 1.6],
+    [82.5, 306, 38, 1.4], [92, 297, 42, 1.5],
 ]
 
 
@@ -394,6 +394,11 @@ z = {
     ],
     "standing_trees": STANDING_TREES,
     "walked": WALKED,
+    # Trodden palest, where he was hardest to find: the forecourt, the far end of the
+    # burial gallery, the south shore, the bats' bend and the Warden's stand.
+    "worn_spots": [
+        [114, 88, 3.5], [117, 186, 4], [104, 231, 4], [135, 234, 4.5], [142, 322, 5],
+    ],
     "obstacles": (
         [[x, y, r] for x, y, r, _ in PILLARS + DRIPSTONE]
         + ROOF_FALL

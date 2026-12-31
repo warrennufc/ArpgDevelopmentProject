@@ -24,8 +24,6 @@ const ORE_DUST := Color(0.06, 0.055, 0.07)
 const ASH := Color(0.44, 0.395, 0.355)
 const STONE_COLD := Color(0.31, 0.31, 0.32)
 const MINE_ROCK := Color(0.2, 0.195, 0.205)
-## How much paler the ground is in the middle of a "worn_spots" circle.
-const SPOT_LIFT := 0.3
 ## Floor height where the last living seams give out, and where all is dead.
 const LAST_EMBER := Vector2(-6.0, -8.0)
 ## What throws no shadow anybody would miss: it lies flat, or against a wall.
@@ -194,16 +192,6 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	return c
 
 
-## 1 on the layout's "worn_spots" [x, y, radius], where he would still be hard to find:
-## feet turn there, and have ground the spar finest and palest.
-func _worn_spot(x: float, y: float) -> float:
-	var most := 0.0
-	for q: Array in b.z.get("worn_spots", []):
-		var off := Vector2(x - float(q[0]), y - float(q[1])).length()
-		most = maxf(most, 1.0 - smoothstep(float(q[2]) * 0.5, float(q[2]), off))
-	return most
-
-
 func tune_environment(
 	env: Environment, sky: ProceduralSkyMaterial, sun: DirectionalLight3D
 ) -> void:
@@ -256,18 +244,7 @@ func build(builder: Object) -> void:
 	_build_flags(fol)
 	_tune_water()
 	_build_cave_litter(fol)
-	_spare_the_lamps(props)
-
-
-func _spare_the_lamps(props: Node) -> void:
-	## A lamp draws all it lights again for every frame in which somebody moves near it.
-	for n in props.find_children("*", "GeometryInstance3D", true, false):
-		var whole := String(props.get_path_to(n))
-		for id in SHADELESS:
-			if whole.begins_with(id):
-				(n as GeometryInstance3D).cast_shadow = (
-					GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				)
+	_spare_the_lamps(props, SHADELESS)
 
 
 func _build_landmark(holder: Node, lm: Dictionary) -> void:

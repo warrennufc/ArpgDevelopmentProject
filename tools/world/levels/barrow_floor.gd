@@ -37,15 +37,20 @@ func _init(dresser: Object, rock_kit: RefCounted) -> void:
 func gours(holder: Node) -> void:
 	## Pans of still water behind thin winding lips of calcite, a hand high at most,
 	## stepping down from the middle: low enough to walk over.
-	var stone: SurfaceTool = d._tool()
-	var water: SurfaceTool = d._tool()
+	## Each terrace is a mesh of its own: as one, all of them were drawn wherever one was.
 	rng.seed = 3830
-	for g: Array in b.z["cave"]["gours"]:
-		_terrace(stone, water, Vector2(g[0], g[1]), float(g[2]))
-	d._part(holder, stone, rock.rock_mat(), "gour_lips", "GourLips")
 	var look: RefCounted = d.BARROW_LOOK.new(d)
-	var pans: MeshInstance3D = d._part(holder, water, look._pan_water(), "gour_water", "GourWater")
-	pans.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var i := 0
+	for g: Array in b.z["cave"]["gours"]:
+		var stone: SurfaceTool = d._tool()
+		var water: SurfaceTool = d._tool()
+		_terrace(stone, water, Vector2(g[0], g[1]), float(g[2]))
+		if water.commit().get_surface_count() == 0:
+			print("rimstone: no room at %s, left out" % [g])
+			continue
+		d._part(holder, stone, rock.rock_mat(), "gour_lips_%d" % i, "GourLips_%d" % i)
+		d._part(holder, water, look._pan_water(), "gour_water_%d" % i, "GourWater_%d" % i)
+		i += 1
 
 
 func _terrace(stone: SurfaceTool, water: SurfaceTool, c: Vector2, reach: float) -> void:
@@ -193,6 +198,7 @@ func flags(holder: Node) -> void:
 
 func _flag(st: SurfaceTool, p: Vector2, size: Vector2) -> void:
 	var feet: float = 1.0 - smoothstep(1.2, 2.4, float(d._off_walked(p.x, p.y)))
+	feet = maxf(feet, d._worn_spot(p.x, p.y))
 	var tone: Color = d.flag_color(rng.randi_range(0, 3))
 	tone = tone.lerp(d.flag_color(5), feet) * rng.randf_range(0.86, 1.04)
 	var h := size * 0.5 - Vector2.ONE * rng.randf_range(0.015, 0.035)
