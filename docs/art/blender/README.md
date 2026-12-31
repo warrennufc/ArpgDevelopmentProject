@@ -81,7 +81,8 @@ The finished heroes are `export/emberfall_soldier_merged.glb` (106k triangles) a
 him, run `python docs/art/blender/unpack_textures.py assets/models/soldier/soldier.glb`**, then the import, and commit
 the pictures too: the game draws the ones beside the model, and Godot never replaces them by itself. Judge the
 result from `res://assets/`, not from the export, which carries its own pictures. PLACEHOLDER
-(#249): the shieldmaiden is not in the game until the clips fit her skeleton.
+(#249): the shieldmaiden is not in the game yet. Her clips are ready (`assets/animation/shieldmaiden_*.glb`,
+see "The shieldmaiden's clips" in `docs/animation/README.md`).
 
 ### Last step: no skin or lining through the clothes
 
@@ -133,7 +134,7 @@ Leap. The axe swing was among the poses (28 Dec). Add `hero_axe.glb` to `clips=`
   dropped: letting the cloth there follow its neighbours' bones. Narrow, it changed nothing; wide, it opened a
   pale gap at the side of the chest.
 - PLACEHOLDER (#101), close up only: small angular gaps under the sleeve's mouth when an arm is raised. The shieldmaiden's trousers show skin at the knee in deep bends until
-  `drop_showing_skin.py` has run on her, which waits for her own clips (#249).
+  `drop_showing_skin.py` has run on her, which can now use her own clips (#249).
 
 ### Close up: what keeps the hero from looking like plastic
 

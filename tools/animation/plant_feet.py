@@ -207,6 +207,16 @@ def smooth_cover(values, radius):
     return smooth_periodic(top, radius)
 
 
+def sole_ends(ankle, ball):
+    """The heel's back edge and the boot's tip on the ground, from the rest places of ankle and ball (facing -Y).
+
+    Measured on both heroes' boots: the tip is 9 cm past the ball, and the heel about half the way from ankle to
+    ball behind the ankle. Whole millimetres, so that the soldier's feet stay exactly what they were.
+    """
+    heel = round(ankle[1] + 0.52 * (ankle[1] - ball[1]), 3)
+    return (ankle[0], heel, 0.0), (ball[0], round(ball[1] - 0.09, 3), 0.0)
+
+
 def detect_stance(points, back, height=0.045, tolerance=0.45):
     """The frames in which a foot holds the ground, as (first, last), last may pass the loop's end.
 
