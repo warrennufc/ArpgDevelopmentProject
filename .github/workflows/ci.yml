@@ -91,8 +91,8 @@ jobs:
         run: pytest -q tools/art
       - name: Zone layout checks (one way through)
         run: python3 -m unittest tools/world/levels/test_zone_plan.py
-      - name: The import cache never keeps an old file
-        run: python3 -m unittest tools/ci/test_import_cache.py
+      - name: The import cache never keeps an old file, and a broken import fails
+        run: python3 -m unittest tools/ci/test_import_cache.py tools/ci/test_import_project.py
       - name: The average hero matches the gear files (doc 04)
         run: |
           python3 -m unittest tools/design/test_loot_sim.py
