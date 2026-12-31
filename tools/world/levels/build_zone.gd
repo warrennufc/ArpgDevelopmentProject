@@ -1998,7 +1998,7 @@ func _build_togher_lamps(holder: Node) -> void:
 		var a := Vector2(t["from"][0], t["from"][1])
 		var b := Vector2(t["to"][0], t["to"][1])
 		var dir := (b - a).normalized()
-		var post := a + Vector2(-dir.y, dir.x) * 1.2
+		var post := a + Vector2(-dir.y, dir.x) * 1.2 * float(t.get("lamp_side", 1))
 		var p := w3(post.x, post.y, h_at(a.x, a.y) + 1.2)
 		var bulb := MeshInstance3D.new()
 		bulb.mesh = lamp

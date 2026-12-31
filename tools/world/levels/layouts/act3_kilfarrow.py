@@ -151,7 +151,8 @@ PROPS = [
     ("lean_to", 19.6, 34.4, 0, 0, []),
     # A body's width and more between it and the fire: a hero who leaps in can walk out.
     ("bench", 15.4, 29.3, 8, 0, [[-0.5, 0, 0.45], [0.5, 0, 0.45]]),
-    ("lantern_post", -6.2, 39.0, 0, 0, POST),
+    # Behind the almoner and 6 m from the hero: nearer, its light and its image in the wet hid him.
+    ("lantern_post", -6.95, 42.9, 0, 0, POST),
     ("lantern_post", 5.4, 23.6, 0, 0, POST),
     ("lantern_post", -14.6, 28.4, 0, 0, POST),
     # Waiting to be shod: it was a handcart here.
@@ -193,8 +194,6 @@ PROPS = [
     ("casks", 5.6, 42.6, 0, 0, ONE),
     ("sacks", -2.6, 45.2, 0, 0, [[0, 0, 0.5]]),
     ("cold_brazier", 5.4, 40.2, 0, 0, [[0, 0, 0.6]]),
-    # Well off the almoner's place: its light and its image in the wet hid the hero there.
-    ("lantern_post", -7.2, 43.0, 0, 0, POST),
     # On the straw, out of the gap between the people at the fire (it closed a pocket).
     ("hound", 12.2, 29.2, 60, 0, [[0, 0, 0.5]]),
     # Fills a scrap of floor the fire and the stalls had closed in: no path led there.
@@ -249,11 +248,11 @@ def lit(energy, reach, why, x, y, height, colour=(1.0, 0.6, 0.27)):
 # on the road in, rubbed setts along the crown of the street and before each open
 # keeper. Pale ground is what shows the hero in this dusk (#214).
 WORN = [
-    [[-13, -52, 1.32, 0.75], [-9, -40, 2.4, 0.7], [-4.6, -29, 3.2, 0.7], [-1.7, -20.5, 3.4, 0.8], [-0.3, -14, 2.5, 0.9], [0, -10, 2.2]],
+    [[-13, -52, 1.32, 0.75], [-9, -40, 2.4, 0.7], [-4.6, -29, 3.2, 0.4], [-1.7, -20.5, 3.4, 0.8], [-0.3, -14, 2.5, 0.9], [0, -10, 2.2]],
     [[0, -6, 2.0, 0.55], [0, 4, 2.6, 0.7], [0, 12, 3.2], [0, 17, 3.2], [0, 22, 3.2], [0, 29, 5.4], [0, 36, 3.6, 0.65], [0, 41, 2.8, 0.3]],
     [[-11.2, 32.8, 2.6], [-9, 31.5, 3.0], [-6, 29, 4.2], [9, 29, 4.2], [10.5, 26.5, 2.4]],
     [[1, 31, 4.0], [5.2, 34, 2.8, 1.1], [5.6, 35.6, 2.6, 1.1]],
-    [[0, 36, 3.0, 0.8], [-2.8, 37.6, 2.2, 0.5]],
+    [[0, 36, 3.0, 0.7], [-2.8, 37.6, 2.2, 0.0]],
 ]
 
 # The street's gutter, from the market down to the drain in the town wall.
@@ -264,10 +263,10 @@ GUTTER = [[3.3, 25.4], [2.3, 20.4], [2.95, 15.4], [2.3, 10.4], [3.0, 6.0], [4.95
 # each metre the light hangs above the street.
 PUDDLES = [
     [2.6, 43.2, 2.3],  # the alms gate's violet
-    [-3.9, 37.0, 2.1],  # the post by the almoner
     [-7.4, 35.4, 1.6],  # the lantern on the alms stall
     [-3.2, 19.4, 1.9], [7.4, 21.3, 1.7],  # the street's middle posts
     [-12.4, 26.2, 1.6],  # the long thatch's door and post
+    [-2.6, 5.4, 1.3],  # the first house by the gate, its upper window
     [10.0, 35.0, 1.5],  # the mercer's lantern
     [15.2, 30.7, 1.5],  # the refugees' fire
 ]
@@ -276,6 +275,7 @@ PUDDLES = [
 # camera sees behind a hero who stops there.
 DRY = [
     [-3.4, 41.9, 3.4],  # before the almoner: the lamplit gable in the water hid the hero
+    [-3.2, 37.4, 3.4],  # and where he stands to talk: it lay round his feet there
 ]
 
 DITCH = [at(x, -9.0 + 0.5 * ((x // 9) % 3 - 1)) + [3.5] for x in range(-60, 61, 3)]
