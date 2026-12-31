@@ -57,6 +57,35 @@ func test_the_gutter_never_jumps() -> void:
 	assert_true(seen > 100, "looked at %d pairs" % seen)
 
 
+## The ground blends over each grid square: from one side of a street to the other it must
+## pass the real middle, or a second gutter is drawn as a zigzag line.
+func _false_middles(streets: RefCounted, wide: int, high: int) -> Array:
+	var out := []
+	for y in range(-1, high):
+		for x in range(-1, wide):
+			var sides := []
+			var sure := 0.0
+			for corner: Vector2i in [
+				Vector2i(x, y), Vector2i(x + 1, y), Vector2i(x, y + 1), Vector2i(x + 1, y + 1)
+			]:
+				var there: Color = streets.at(corner.x, corner.y)
+				sides.append(there.g)
+				sure = maxf(sure, there.b)
+			if sure > 0.0 and sides.min() < 0.0 and sides.max() - sides.min() > 1.6:
+				out.append(Vector2i(x, y))
+	return out
+
+
+func test_no_second_gutter_beside_the_real_one() -> void:
+	assert_eq(_false_middles(STREETS.new(BENT, ["lane"]), 50, 40), [], "a bent lane")
+	for id: String in ZONES:
+		var layout := _layout(id)
+		var streets: RefCounted = STREETS.new(layout["paths"], layout["city"]["kennels"])
+		var bounds: Array = layout["bounds"]
+		var found := _false_middles(streets, int(bounds[2]), int(bounds[3]))
+		assert_eq(found, [], "%s: a gutter is drawn twice" % id)
+
+
 func test_every_gutter_belongs_to_a_street_and_is_in_the_ground() -> void:
 	for id: String in ZONES:
 		var layout := _layout(id)
