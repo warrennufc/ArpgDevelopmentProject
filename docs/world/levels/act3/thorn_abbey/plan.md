@@ -144,6 +144,18 @@ References: roofless Irish friaries such as Ennis, whose walls end in stepped, t
 - **No loose ring at the church door:** when the wall opened, the inner ring of the door's far arch hung in the air as a thin band. The far stones no longer have a back or a top of their own, so the wall's core closes behind them. A new test looks for such a ring.
 - **Numbers:** measured in one run this time. The hero passes at all 69 spots from four sides with his own light off; the weakest step is 10.3, at 320 m. All 26 packs pass (weakest step 23.6, least seen 0.89). The drawing load is as before (about 350 triangles fewer).
 
+## No thorn through him (2026-12-31, QA on PR 359)
+
+![Before and after](thorn_clear_before_after.jpg)
+
+References: blackthorn and bramble over the walls of roofless Irish friaries, where long canes root behind the wall, climb over it and hang down its face; the concept view's nave, where they frame the way and leave it open.
+
+- **What was wrong:** QA named seven spots where a thin cane ran through the hero. Counted in the built zone it was 183 bushes: anywhere he can stand, at shin to eye height, thorn wood crossed the middle of his body.
+- **The rule now:** every cane is tried against the floor he can stand on before it is laid (`stand_ground.gd`, any zone can use it). One that would pass through him swings aside, hangs over his head from the wall, falls short or roots a step further back. Heaps of the thicket turn on the spot or shrink. Leaves and petals may still brush him.
+- **Test:** `test_no_cane_passes_through_him` reads every cane and heap of the built zone (over 10,000 points at his height). On the old zone it names 183, now none.
+- **Look passes:** three of mine and one by an independent reviewer, who sent back ten notes. The first fix made the thorn vanish from the church and cloister walls, so tall canes now hang over them, in flower, before they are cut short. Fixed from the notes: bare upright poles, one barb still in his way, a test that could have passed on nothing, and a cane that failed silently. Three thin upright sticks remain: at the choir's broken wall end, at the cloister's north end and by the west range's windows.
+- **Numbers:** measured in one build. The hero passes at all 69 spots from four sides with his own light off; the weakest step is 11.8, at 140 m (it was 10.3). All 26 packs pass (weakest step 23.9, least seen 0.89). The drawing load is as before.
+
 ## PLACEHOLDER and open points (issue #187)
 
 - The Abbess is a grey hump in the preview; there is no fight, and the arena and the locked exit are markers only.

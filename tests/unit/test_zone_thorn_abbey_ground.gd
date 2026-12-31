@@ -4,6 +4,7 @@ extends "res://tests/test_case.gd"
 ## holds the hero, and the lamps beside the way stand where they help him show.
 
 const ZONE := "res://scenes/zones/act3/thorn_abbey.tscn"
+const STAND_GROUND := preload("res://tools/world/levels/stand_ground.gd")
 const LAYOUT := "res://data/world/levels/act3/thorn_abbey.json"
 
 
@@ -72,6 +73,55 @@ func test_he_never_stands_inside_her_thorn() -> void:
 					inside[Vector2(snappedf(at.x, 0.3), snappedf(-at.z, 0.3))] = true
 	assert_true(looked > 500, "there are low canes to look at, got %d" % looked)
 	assert_true(inside.is_empty(), "he can stand in her thorn at %s" % [inside.keys()])
+	zone.free()
+
+
+func test_no_cane_passes_through_him() -> void:
+	# A walk round the abbey found 183 briars and heaps of thicket with thin canes through
+	# a hero at the edge of the walk. Every one of them is looked at here, the wood only:
+	# leaves and petals may brush him. The builder keeps canes 0.35 m from his middle on a
+	# grid of 0.25 m, so 0.25 m is asked for here.
+	var zone := _load_zone()
+	var map: RID = await _ready_nav(zone)
+	var jobs := []  # [name, mesh, where]
+	for n in zone.get_node("Props").get_children():
+		if String(n.name).begins_with("Briar_"):
+			var drawn := n.get_node("Mesh") as MeshInstance3D
+			jobs.append([n.name, drawn.mesh, drawn.global_transform])
+	var briars := jobs.size()
+	for n in zone.find_children("Thicket*", "MultiMeshInstance3D", true, false):
+		var heaps := (n as MultiMeshInstance3D).multimesh
+		var row := heaps.buffer.size() / heaps.instance_count
+		for i in range(heaps.instance_count):
+			# Headless, get_instance_transform() answers with nothing.
+			var q := heaps.buffer.slice(i * row, i * row + 12)
+			var turn := Basis(
+				Vector3(q[0], q[4], q[8]), Vector3(q[1], q[5], q[9]), Vector3(q[2], q[6], q[10])
+			)
+			var at := Transform3D(turn, Vector3(q[3], q[7], q[11]))
+			if (
+				NavigationServer3D.map_get_closest_point(map, at.origin).distance_to(at.origin)
+				< 7.0
+			):
+				jobs.append(["%s#%d" % [n.name, i], heaps.mesh, at])
+	var wood := {}
+	var through := {}
+	var low := 0
+	for job in jobs:
+		if not wood.has(job[1]):
+			wood[job[1]] = STAND_GROUND.edges(job[1])
+		for p: Vector3 in wood[job[1]]:
+			var at: Vector3 = job[2] * p
+			var near := NavigationServer3D.map_get_closest_point(map, at)
+			var high := at.y - near.y
+			if high < 0.35 or high > 1.75:
+				continue
+			low += 1
+			if Vector2(near.x - at.x, near.z - at.z).length() < 0.25:
+				through[job[0]] = Vector2(snappedf(at.x, 0.1), snappedf(-at.z, 0.1))
+	assert_true(briars > 40 and jobs.size() > 400, "%d of %d are briars" % [briars, jobs.size()])
+	assert_true(low > 10000, "there is thorn at his height, %d points" % low)
+	assert_true(through.is_empty(), "%d pass through him: %s" % [through.size(), through])
 	zone.free()
 
 

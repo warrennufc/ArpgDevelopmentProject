@@ -914,10 +914,30 @@
   ]
  },
  "kilfarrow": {
-  "_doc": "Dresser data (dress_kilfarrow.gd). gate: the middle of the gate passage. cabins: pos is the middle of the floor, face a point its front looks at, size [front, depth], eaves height, front eaves | gable to the street, roof thatch | slate, wash limewash colour, panes = lit windows. town_wall and precinct_wall: [x0, y0, x1, y1, height]. walls: low yard walls. briar: [x, y, dx, dy, reach, blooms].",
+  "_doc": "Dresser data (dress_kilfarrow.gd). gate: the middle of the gate passage. cabins: pos is the middle of the floor, face a point its front looks at, size [front, depth], eaves height, front eaves | gable to the street, roof thatch | slate, wash limewash colour, panes = lit windows. town_wall and precinct_wall: [x0, y0, x1, y1, height]. walls: low yard walls. weeds: [x, y, size, kind]. briar: [x, y, dx, dy, reach, blooms].",
   "gate": [
    70.0,
    75.0
+  ],
+  "weeds": [
+   [
+    65.0,
+    114.5,
+    1.1,
+    "TownGrass"
+   ],
+   [
+    64.9,
+    114.0,
+    1.05,
+    "TownGrass"
+   ],
+   [
+    64.9,
+    114.6,
+    1.05,
+    "Weeds"
+   ]
   ],
   "cabins": [
    {
@@ -1953,7 +1973,7 @@
      61.0,
      35.0,
      2.4,
-     0.7
+     0.4
     ],
     [
      65.4,
@@ -1965,7 +1985,7 @@
      68.3,
      54.5,
      3.4,
-     0.8
+     0.45
     ],
     [
      69.7,
@@ -1984,13 +2004,13 @@
      70.0,
      69.0,
      2.0,
-     0.55
+     0.3
     ],
     [
      70.0,
      79.0,
      2.6,
-     0.7
+     0.4
     ],
     [
      70.0,
@@ -2022,7 +2042,7 @@
      70.0,
      116.0,
      2.8,
-     0.3
+     0.0
     ]
    ],
    [
@@ -2248,16 +2268,16 @@
     0
    ],
    [
-    53.2,
-    56.0,
+    51.8,
+    55.4,
     0.9,
     0.5,
     4.6,
     1
    ],
    [
-    86.4,
-    56.2,
+    88.2,
+    57.0,
     -0.7,
     0.8,
     4.8,
