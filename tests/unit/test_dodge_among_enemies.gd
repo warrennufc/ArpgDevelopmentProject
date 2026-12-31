@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## Dodges through, onto and next to enemies (spec 0006, rules 4 to 7, issue
 ## #217): the real player and the real mobs at 60 and 120 ticks a second.
 
+const FREE_CLOCK := true
 const TICK_RATES: Array[int] = [60, 120]
 ## Tick rate and control scheme.
 const SETUPS: Array[Array] = [[60, 0], [60, 1], [120, 0], [120, 1]]

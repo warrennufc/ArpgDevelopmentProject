@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## Fighting with the real player scene: swings in both control schemes, hits
 ## taken, death and coming back (specs 0002 and 0003), at 60 and 120 Hz.
 
+const FREE_CLOCK := true
 const TICK_RATES: Array[int] = [60, 120]
 const WASD := Player.ControlScheme.WASD_MOUSE_AIM
 const CLICK := Player.ControlScheme.CLICK_TO_MOVE

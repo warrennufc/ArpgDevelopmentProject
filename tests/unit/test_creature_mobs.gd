@@ -1,6 +1,7 @@
 extends "res://tests/test_case.gd"
 ## The crab and the water-horse as mobs to fight (#157), against the real hero.
 
+const FREE_CLOCK := true
 const TICK_RATES: Array[int] = [60, 120]
 const CRAB := "res://scenes/world/mobs/shellback_crab_mob.tscn"
 const HORSE := "res://scenes/world/mobs/each_uisce_mob.tscn"

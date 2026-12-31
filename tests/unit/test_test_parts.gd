@@ -31,3 +31,19 @@ func test_a_file_is_claimed_once() -> void:
 func test_without_a_claims_folder_nothing_is_claimed() -> void:
 	# Then no part runs the file, and run_unit_tests.sh fails the run for it.
 	assert_false(TestParts.claim("/no/such/folder", "res://a/test_x.gd"))
+
+
+func test_each_file_runs_on_one_clock_only() -> void:
+	var paths: PackedStringArray = []
+	for file in DirAccess.get_files_at(DIR):
+		if file.begins_with("test_") and file.ends_with(".gd"):
+			paths.append(DIR.path_join(file))
+	var free := TestParts.on_clock(paths, "free")
+	var real := TestParts.on_clock(paths, "real")
+	assert_true(DIR.path_join("test_player_dodge.gd") in free, "a long fight runs free")
+	assert_true(DIR.path_join("test_voice_attack.gd") in real, "a sound that is heard does not")
+	var both := free + real
+	both.sort()
+	paths.sort()
+	assert_eq(both, paths, "each file once")
+	assert_eq(TestParts.on_clock(paths, ""), paths, "all of them when no clock is asked for")

@@ -2,6 +2,8 @@
 # Runs the unit tests in several Godot processes side by side. Each takes the next file
 # that nobody has claimed (tests/support/test_parts.gd). Then checks that together they
 # ran every test file exactly once. Import the project first.
+# Each process first runs files marked FREE_CLOCK, in a Godot that does not wait for the
+# real clock, and then the others in one that does.
 # Usage: GODOT=/path/to/godot tools/ci/run_unit_tests.sh [res://tests/dir]
 # TEST_PARTS sets the number of processes (default: one per core, at most 4).
 # Logs: $LOG_DIR/tests.log, and tests.part<i>.log for each part.
@@ -29,13 +31,27 @@ if [ "$parts" -eq 1 ]; then
   exit "${PIPESTATUS[0]}"
 fi
 
+# Frames per second for the free clock. A prime, so that against 60 or 120 ticks a second
+# frames fall at every point between two ticks, and close to the 145 of a headless Godot.
+FREE_FPS=149
+
+run_part() { # runs both kinds of files; fails if either Godot does
+  local clock code=0
+  for clock in free real; do
+    local pace=()
+    [ "$clock" = real ] || pace=(--fixed-fps "$FREE_FPS")
+    "$GODOT" --headless "${pace[@]}" --script res://tests/test_runner.gd \
+      -- "--test-dir=$test_dir" "--claims=$claims" "--clock=$clock" || code=$?
+  done
+  return "$code"
+}
+
 status=0
 claims=$(mktemp -d)
 trap 'rm -rf "$claims"' EXIT
 pids=()
 for i in $(seq 1 "$parts"); do
-  "$GODOT" --headless --script res://tests/test_runner.gd \
-    -- "--test-dir=$test_dir" "--claims=$claims" >"$LOG_DIR/tests.part$i.log" 2>&1 &
+  run_part >"$LOG_DIR/tests.part$i.log" 2>&1 &
   pids+=($!)
 done
 for i in $(seq 1 "$parts"); do
@@ -47,7 +63,7 @@ for i in $(seq 1 "$parts"); do
     echo "::error::unit tests: part $i of $parts failed (exit code $code)"
     status=1
   fi
-  if ! grep -qE "^[0-9]+ tests, [0-9]+ passed" "$part_log"; then
+  if [ "$(grep -cE "^[0-9]+ tests, [0-9]+ passed" "$part_log")" -ne 2 ]; then
     echo "::error::unit tests: part $i of $parts stopped before its end"
     status=1
   fi
