@@ -1,66 +1,126 @@
 {
-  "built_sha256": "a3193fbb999ce5a4f0352fce009fcf51b5762ef7bf227aabafa294b94ad19db4",
-  "layout_sha256": "0db380bef8a825427bb7f4b9ffbb3d0cbe5ec754fe146789d19251bf8ff63ea5",
+  "built_sha256": "b0b6f60eca995e5ad9f3d22c7b774b441447d486cbb951383ba80e108ace7f3d",
+  "layout_sha256": "0f4e54aaf591c65ec3913d125d25cf909b25c153b5f1a54b07a0c120152587dd",
   "shots": {
     "beacon_yard": {
-      "camera": 463752,
-      "draw_calls": 233,
-      "shadows": 268086,
-      "triangles": 731838
+      "camera": 485748,
+      "draw_calls": 238,
+      "fight": {
+        "camera": 901319,
+        "draw_calls": 341,
+        "shadows": 931665,
+        "triangles": 1832984
+      },
+      "shadows": 298689,
+      "triangles": 784437
     },
     "cliff_lane": {
-      "camera": 488289,
+      "camera": 495833,
       "draw_calls": 259,
-      "shadows": 275574,
-      "triangles": 763863
+      "fight": {
+        "camera": 911404,
+        "draw_calls": 455,
+        "shadows": 1129529,
+        "triangles": 2040933
+      },
+      "shadows": 293889,
+      "triangles": 789722
     },
     "gate": {
-      "camera": 664144,
+      "camera": 684655,
       "draw_calls": 188,
-      "shadows": 196997,
-      "triangles": 861141
+      "fight": {
+        "camera": 1100226,
+        "draw_calls": 205,
+        "shadows": 629674,
+        "triangles": 1729900
+      },
+      "shadows": 225443,
+      "triangles": 910098
     },
     "green": {
-      "camera": 727053,
-      "draw_calls": 292,
-      "shadows": 293950,
-      "triangles": 1021003
+      "camera": 737884,
+      "draw_calls": 294,
+      "fight": {
+        "camera": 1153455,
+        "draw_calls": 486,
+        "shadows": 1110291,
+        "triangles": 2263746
+      },
+      "shadows": 319430,
+      "triangles": 1057314
     },
     "green_east": {
-      "camera": 481134,
-      "draw_calls": 267,
-      "shadows": 271787,
-      "triangles": 752921
+      "camera": 487527,
+      "draw_calls": 270,
+      "fight": {
+        "camera": 903098,
+        "draw_calls": 368,
+        "shadows": 876949,
+        "triangles": 1780047
+      },
+      "shadows": 294945,
+      "triangles": 782472
     },
     "green_west": {
-      "camera": 664222,
-      "draw_calls": 247,
-      "shadows": 217119,
-      "triangles": 881341
+      "camera": 674350,
+      "draw_calls": 248,
+      "fight": {
+        "camera": 1089921,
+        "draw_calls": 444,
+        "shadows": 1025688,
+        "triangles": 2115609
+      },
+      "shadows": 235879,
+      "triangles": 910229
     },
     "stair_gate": {
-      "camera": 328951,
-      "draw_calls": 156,
-      "shadows": 203774,
-      "triangles": 532725
+      "camera": 335856,
+      "draw_calls": 160,
+      "fight": {
+        "camera": 751427,
+        "draw_calls": 177,
+        "shadows": 634658,
+        "triangles": 1386085
+      },
+      "shadows": 230427,
+      "triangles": 566283
     },
     "tower_view": {
-      "camera": 402626,
-      "draw_calls": 219,
-      "shadows": 250634,
-      "triangles": 653260
+      "camera": 410708,
+      "draw_calls": 220,
+      "fight": {
+        "camera": 826279,
+        "draw_calls": 320,
+        "shadows": 892326,
+        "triangles": 1718605
+      },
+      "shadows": 269835,
+      "triangles": 680543
     },
     "way_down": {
-      "camera": 415690,
-      "draw_calls": 194,
-      "shadows": 228343,
-      "triangles": 644033
+      "camera": 424402,
+      "draw_calls": 197,
+      "fight": {
+        "camera": 839973,
+        "draw_calls": 302,
+        "shadows": 896936,
+        "triangles": 1736909
+      },
+      "shadows": 255272,
+      "triangles": 679674
     },
     "wet_lane": {
-      "camera": 629586,
-      "draw_calls": 222,
-      "shadows": 251232,
-      "triangles": 880818
+      "camera": 644360,
+      "draw_calls": 221,
+      "fight": {
+        "camera": 1059931,
+        "draw_calls": 238,
+        "shadows": 693990,
+        "triangles": 1753921
+      },
+      "shadows": 289759,
+      "triangles": 934119
     }
   },
   "worst": "green",

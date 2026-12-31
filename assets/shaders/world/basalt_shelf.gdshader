@@ -179,7 +179,7 @@ void fragment() {
 	vec3 lift = vec3(tilt.x, 0.0, tilt.y);
 	vec3 glow = vec3(0.0);
 	if (pool > 0.01) {
-		vec3 rings = rain_ring(p, 0.45, TIME) + rain_ring(p + 5.3, 0.6, TIME + 0.3);
+		vec3 rings = rain_on_water(p, TIME);
 		lift = mix(lift, vec3(rings.x, 0.0, rings.y) * 0.35, pool);
 		col = mix(col, vec3(0.05, 0.06, 0.065), pool * 0.85);
 		rough = mix(rough, 0.3, pool);

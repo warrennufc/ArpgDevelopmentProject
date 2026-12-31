@@ -6,8 +6,10 @@ extends "res://tools/world/levels/strand_wreck.gd"
 ## References: the Ballywrack concept pack (01: the drystone wall in the foreground; 02:
 ## the currachs keel up on the grass); Aran field walls; Rockfleet. Original work.
 
+const SPLIT := preload("res://tools/world/levels/split_stone.gd")
 ## Flat beach slabs, dry side up and worn by feet.
 const FLAG := Color(0.4, 0.375, 0.325, SHORE.WORN)
+const RUST := Color(0.3, 0.17, 0.09, 0.0)
 const FEATHER := Color(0.52, 0.52, 0.5, 0.0)
 const SLATE_WING := Color(0.2, 0.22, 0.25, 0.0)
 
@@ -29,78 +31,109 @@ func prop(holder: Node, p: Array, i: int) -> void:
 # --- stone --------------------------------------------------------------------
 
 
-## A flat stone of no particular shape, its rim knocked round by the sea.
-## Bedrock breaking through the turf: a few big split faces leaning the way the beds
-## run, frost-shattered pieces at their feet, all lichened and sunk in the sod.
+## Bedrock breaking through the turf: the basalt of the cliff, lifted in tilted beds, split
+## along its joints and broken off sheer on the side the frost has worked at. The pieces
+## that came off lie at the foot of the break, all of it sunk in the sod.
 func _p_outcrop(size: float) -> void:
-	var beds := Basis(Vector3.BACK, rng.randf_range(0.14, 0.3))
-	for k in range(4):
-		var ang := TAU * k / 4.0 + rng.randf_range(-0.5, 0.5)
-		var far := 0.0 if k == 0 else size * rng.randf_range(0.42, 0.72)
-		var big := size * (0.62 if k == 0 else rng.randf_range(0.24, 0.44))
-		var half := Vector3(1.15, rng.randf_range(0.62, 0.85), 0.85) * big
+	var beds := Basis(Vector3.BACK, rng.randf_range(0.12, 0.26))
+	# The break looks at the camera, or nobody would ever see it.
+	var to_camera := (xf.basis.inverse() * Vector3(1, 0, 1)).normalized()
+	var broken := to_camera.rotated(Vector3.UP, rng.randf_range(-0.8, 0.8))
+	var along := Vector3.UP.cross(broken) * (1.0 if rng.randf() < 0.5 else -1.0)
+	for k in range(3):
+		var big: float = size * [0.66, 0.44, 0.34][k] * rng.randf_range(0.82, 1.08)
+		var side: float = [0.0, 0.7, -0.64][k] * size * rng.randf_range(0.9, 1.1)
+		var back: float = rng.randf_range(-0.25, 0.2) * size * minf(k, 1.0)
+		var foot := along * side + broken * back
+		var half := Vector3(rng.randf_range(0.95, 1.25), rng.randf_range(0.55, 0.85), 0.9) * big
+		var at := on_ground(foot.x, foot.z, half.y * 0.12)
 		var turn := beds * Basis(Vector3.UP, rng.randf_range(-0.35, 0.35))
-		var at := on_ground(cos(ang) * far, sin(ang) * far * 0.8, half.y * 0.12)
-		_crag(Transform3D(turn, at), half, FIELD.lerp(BASALT, rng.randf_range(0.35, 0.7)))
-	for k in range(int(5 + size * 4)):
-		var ang := rng.randf() * TAU
-		var far := rng.randf_range(0.7, 1.3) * size
-		var big := rng.randf_range(0.08, 0.24)
+		_crag(Transform3D(turn, at), half, broken, FIELD.lerp(BASALT, rng.randf_range(0.55, 0.85)))
+	for k in range(int(6 + size * 5)):
+		var off := broken * rng.randf_range(0.72, 1.25) + along * rng.randf_range(-0.95, 0.95)
+		off *= size
+		var plan := xf * off
+		if float(b.road[b.idx(roundi(plan.x), roundi(-plan.z))]) > 0.02:
+			continue  # people clear them off the way
+		var big := rng.randf_range(0.08, 0.2) * (1.6 if rng.randf() < 0.25 else 1.0)
 		var turn := Basis(Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized(), 1.0)
-		var at := on_ground(cos(ang) * far, sin(ang) * far * 0.8, big * 0.1)
-		_crag(Transform3D(turn, at), Vector3(1.2, 0.7, 0.9) * big, FIELD * 0.9, 3)
+		var at := on_ground(off.x, off.z, big * 0.15)
+		var half := Vector3(1.3, 0.6, 0.9) * big
+		var tone := FIELD.lerp(BASALT, rng.randf()) * rng.randf_range(0.7, 0.95)
+		var skin := func(p: Vector3, n: Vector3, _i: int) -> Color: return _crag_tone(tone, p, n)
+		SPLIT.draw(st, Transform3D(turn, at), SPLIT.block(half, rng, 0.16, 4, 0.5), skin)
 
 
-## A lump of rock split along flat faces, its edges only a little weathered.
-func _crag(at: Transform3D, half: Vector3, col: Color, n := 8) -> void:
-	var faces: Array[Vector3] = []
-	var depth: Array[float] = []
-	for q: Vector3 in [
-		Vector3.UP, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK, Vector3.DOWN
-	]:
-		var lean := Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * 0.16
-		faces.append((q + lean).normalized())
-		depth.append(rng.randf_range(0.74, 0.9))
-	for k in range(5):
-		faces.append(Vector3(rng.randfn(), absf(rng.randfn()), rng.randfn()).normalized())
-		depth.append(rng.randf_range(0.76, 0.98))
-	var skin := func(d: Vector3) -> Vector3:
-		var pull := 0.0
-		for k in range(faces.size()):
-			pull += pow(maxf(d.dot(faces[k]) / depth[k], 0.0), 18.0)
-		return at * (d * pow(pull, -1.0 / 18.0) * half)
-	for out: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.BACK, Vector3.FORWARD]:
-		var side := Vector3.BACK if absf(out.y) > 0.5 else Vector3.UP
-		var across := out.cross(side)
-		var grid := []
-		for i in range(n + 1):
-			for j in range(n + 1):
-				var u := tan((float(i) / n - 0.5) * PI * 0.5)
-				var v := tan((float(j) / n - 0.5) * PI * 0.5)
-				var d := (out + across * u + side * v).normalized()
-				var s1 := d.cross(Vector3.RIGHT if absf(d.x) < 0.7 else Vector3.UP).normalized()
-				var p: Vector3 = skin.call(d)
-				var p1: Vector3 = skin.call((d + s1 * 0.03).normalized())
-				var p2: Vector3 = skin.call((d + d.cross(s1) * 0.03).normalized())
-				var nrm := (p1 - p).cross(p2 - p).normalized()
-				if nrm.dot(p - at.origin) < 0.0:
-					nrm = -nrm
-				grid.append([p, nrm, _crag_tone(col, p, nrm, d)])
-		for i in range(n):
-			for j in range(n):
-				var k := i * (n + 1) + j
-				SHORE.face(st, [grid[k], grid[k + n + 1], grid[k + n + 2], grid[k + 1]])
+## One knob of bedrock: a bed or two of it, cut through by joints that have opened a hand
+## wide, with `broken` (level, in the piece's own frame) the way its fresh face looks.
+func _crag(at: Transform3D, half: Vector3, broken: Vector3, col: Color) -> void:
+	var whole := SPLIT.block(half, rng, 0.13, 6, 0.42)
+	var face := at.basis.inverse() * broken
+	face = (face + Vector3(0, rng.randf_range(0.05, 0.25), 0)).normalized()
+	var reach := absf(face.x) * half.x + absf(face.y) * half.y + absf(face.z) * half.z
+	whole.append(Plane(face, reach * rng.randf_range(0.4, 0.55)))
+	var fresh := whole.size() - 1
+	# Joints: one along the bed, one or two across it.
+	var lot: Array = [[whole, []]]
+	var across := Vector3.UP.cross(face).normalized()
+	var cuts: Array[Plane] = []
+	for k in range(2 if half.x > 0.7 else 1):
+		var turn := rng.randf_range(-0.7, 0.7)
+		var n := across.rotated(Vector3.UP, turn) + Vector3(0, rng.randf_range(-0.3, 0.3), 0)
+		cuts.append(Plane(n.normalized(), half.x * (rng.randf_range(-0.4, -0.1) + 0.5 * k)))
+	var bed := (Vector3.UP + across * rng.randf_range(-0.35, 0.35)).normalized()
+	cuts.append(Plane(bed, half.y * rng.randf_range(-0.05, 0.45)))
+	for cut in cuts:
+		var next := []
+		for piece: Array in lot:
+			if lot.size() > 1 and rng.randf() < 0.35:
+				next.append(piece)  # this one held together
+				continue
+			for s: float in [1.0, -1.0]:
+				var planes: Array[Plane] = (piece[0] as Array[Plane]).duplicate()
+				var inside: Array = piece[1].duplicate()
+				inside.append(planes.size())
+				# No joint opens evenly: it is a wedge, wider at one end.
+				var pry := Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * 0.035
+				var gap := rng.randf_range(0.004, 0.022)
+				planes.append(Plane((cut.normal * s + pry).normalized(), cut.d * s - gap))
+				next.append([planes, inside])
+		lot = next
+	for piece: Array in lot:
+		var planes: Array[Plane] = piece[0]
+		var slip := broken * rng.randf_range(0.0, 0.07) + Vector3(0, rng.randf_range(-0.05, 0), 0)
+		var shade := rng.randf_range(0.86, 1.1)
+		var skin := func(p: Vector3, n: Vector3, i: int) -> Color:
+			var tone := col * shade
+			if i in piece[1]:
+				tone = tone * 0.5
+				tone.a = SHORE.WORN
+				return tone
+			return _crag_tone(tone, p, n, i == fresh)
+		var lie := Transform3D(at.basis, at.origin + slip)
+		SPLIT.draw(st, lie, SPLIT.weathered(planes, 0.05, rng), skin, 0.38)
 
 
-func _crag_tone(col: Color, p: Vector3, nrm: Vector3, d: Vector3) -> Color:
-	var spot: float = b.noise2.get_noise_3d(p.x * 26.0, p.y * 26.0, p.z * 26.0)
+## Weathered rock is pale with lichen above and stained with peat at its foot; where it
+## has broken off lately it is still the blue-black of the cliff, streaked with rust.
+func _crag_tone(col: Color, p: Vector3, nrm: Vector3, fresh := false) -> Color:
+	var spot: float = b.noise2.get_noise_3d(p.x * 9.0, p.y * 9.0, p.z * 9.0)
+	var low := p.y - ground(p.x, p.z)
 	var tone := col * lerpf(0.66, 1.05, smoothstep(-0.2, 0.9, nrm.y))
-	tone = tone.lerp(SHORE.LICHEN, 0.6 * smoothstep(0.05, 0.3, spot) * smoothstep(0.0, 0.6, nrm.y))
-	tone = tone.lerp(SHORE.FOOT, 0.6 * smoothstep(0.2, -0.4, d.y))
+	if fresh:
+		tone = BASALT.lerp(col, 0.25) * (0.86 + 0.3 * spot)
+		var run: float = b.noise2.get_noise_3d(p.x * 30.0, p.y * 5.0, p.z * 30.0)
+		tone = tone.lerp(RUST, 0.4 * smoothstep(0.15, 0.4, run))
+	else:
+		tone = tone.lerp(
+			SHORE.LICHEN, 0.42 * smoothstep(0.0, 0.35, spot) * smoothstep(0.0, 0.6, nrm.y)
+		)
+	tone = tone.lerp(SHORE.FOOT, 0.6 * smoothstep(0.22, 0.0, low))
 	tone.a = SHORE.WORN
 	return tone
 
 
+## A flat stone of no particular shape, its rim knocked round by the sea.
 func _slab(at: Transform3D, half: Vector2, thick: float, col: Color) -> void:
 	var n := 10
 	var rim := []
@@ -205,6 +238,9 @@ func wall(holder: Node, w: Array, wrack: bool, i: int) -> void:
 			if rng.randf() < 0.4:
 				long *= 1.9
 			long *= lerpf(1.15, 0.85, float(q) / courses)
+			long = minf(long, len_m * 0.5 + 0.12 - x)  # the wall ends where its body does
+			if long < 0.1:
+				break
 			var px := x + long * 0.5
 			x += long + 0.012
 			if (q + 0.6) * rise > float(top_at.call(px)):
@@ -216,8 +252,8 @@ func wall(holder: Node, w: Array, wrack: bool, i: int) -> void:
 			var lie := Basis(Vector3.BACK, fall + rng.randf_range(-0.12, 0.12))
 			lie = lie * Basis(Vector3.UP, rng.randf_range(-0.05, 0.05))
 			var deep := lerpf(0.66, 0.5, float(q) / courses) * rng.randf_range(0.93, 1.06)
-			var size := Vector3(long, rise * rng.randf_range(0.82, 1.3), deep)
-			var up := (q + 0.5) * rise + rng.randf_range(-0.03, 0.03)
+			var size := Vector3(long, rise * rng.randf_range(0.8, 1.45), deep)
+			var up := (q + 0.5) * rise + rng.randf_range(-0.055, 0.055)
 			var at := on_ground(px, rng.randf_range(-0.02, 0.02), up)
 			_laid(Transform3D(lie, at), size, _wall_tone(float(q) / courses))
 	x = -len_m * 0.5 + 0.1
@@ -243,32 +279,14 @@ func _wall_tone(up: float) -> Color:
 	return tone
 
 
-## A walling stone: a block with every corner knocked about.
+## A walling stone: gathered, not cut, so no side is square and every corner is off it.
 func _laid(at: Transform3D, size: Vector3, tone: Color) -> void:
-	var c := []
-	for z: float in [-0.5, 0.5]:
-		for q: Vector2 in [
-			Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)
-		]:
-			var knock := Vector3(rng.randf(), rng.randf(), rng.randf()) * Vector3(0.13, 0.24, 0.16)
-			c.append(at * (Vector3(q.x, q.y, z) * size * (Vector3.ONE - knock)))
-	for f: Array in [
-		[0, 1, 2, 3, Vector3.FORWARD, 0.95],
-		[5, 4, 7, 6, Vector3.BACK, 1.0],
-		[4, 0, 3, 7, Vector3.LEFT, 0.8],
-		[1, 5, 6, 2, Vector3.RIGHT, 0.85],
-		[3, 2, 6, 7, Vector3.UP, 1.08]
-	]:
-		var shade: float = f[5]
-		KIT.quad(
-			st,
-			c[f[0]],
-			c[f[1]],
-			c[f[2]],
-			c[f[3]],
-			tone * Color(shade, shade, shade, 1),
-			at.basis * (f[4] as Vector3)
-		)
+	var planes := SPLIT.block(size * 0.5, rng, 0.12, 5, 0.36)
+	var skin := func(_p: Vector3, n: Vector3, _i: int) -> Color:
+		var lit := tone * lerpf(0.72, 1.12, smoothstep(-0.4, 0.9, n.y))
+		lit.a = tone.a
+		return lit
+	SPLIT.draw(st, at, planes, skin, 0.0, 0.3)
 
 
 ## A stone picked off the field, `thin` along the wall and `deep` across it.

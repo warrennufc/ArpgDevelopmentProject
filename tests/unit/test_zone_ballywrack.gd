@@ -161,6 +161,9 @@ func test_the_zone_stays_inside_its_draw_load() -> void:
 	## Measured with tools/world/levels/zone_load.gd; re-run it after a rebuild.
 	for problem in ZoneLoadReport.problems(LOAD_REPORT, LAYOUT):
 		assert_true(false, problem)
+	# And with the hero and 40 mobs moving, when every lamp draws its shadows again (#362).
+	for problem in ZoneLoadReport.fight_problems(LOAD_REPORT):
+		assert_true(false, problem)
 	assert_true(FileAccess.file_exists(LOAD_REPORT), "the draw load was measured")
 
 
@@ -368,4 +371,23 @@ func test_the_yard_walls_are_solid() -> void:
 		var solid: Node = wall.find_children("*", "CollisionShape3D", true, false)[0]
 		var long: float = ((solid as CollisionShape3D).shape as BoxShape3D).size.x
 		assert_almost_eq(long, seen.size.x, 1.0, "%s is solid along its length" % wall.name)
+	zone.free()
+
+
+## The outcrops have no body of their own, so none may reach over ground he can walk on.
+func test_no_outcrop_leans_over_the_floor() -> void:
+	var zone := _load_zone()
+	var map := await _ready_nav(zone, (zone.get_node("Markers/PlayerSpawn") as Marker3D).position)
+	var rocks := zone.find_children("*_outcrop", "", true, false)
+	assert_true(rocks.size() >= 15, "found the outcrops")
+	for rock: Node in rocks:
+		var body := rock.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		var over := 0
+		for p: Vector3 in body.mesh.get_faces():
+			var at := body.global_transform * p
+			var floor_at := NavigationServer3D.map_get_closest_point(map, at)
+			var aside := Vector2(at.x - floor_at.x, at.z - floor_at.z).length()
+			if aside < 0.1 and at.y - floor_at.y > 0.35:
+				over += 1
+		assert_eq(over, 0, "%s stands on the floor" % rock.name)
 	zone.free()

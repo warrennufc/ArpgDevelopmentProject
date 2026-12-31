@@ -62,3 +62,44 @@ vec3 rain_ring(vec2 p, float cell_size, float t) {
 	float rim = smoothstep(w, 0.0, abs(r - rad)) * (1.0 - age) * step(0.35, h2);
 	return vec3((r > 0.001 ? d / r : vec2(0.0)) * rim, rim);
 }
+
+// One layer of rain on water: a drop here and there, never one to every square. Drops
+// come in all sizes, each on its own clock, and spread as wide as the drop was heavy.
+vec3 rain_layer(vec2 p, float cell_size, float share, float t) {
+	vec2 q = p / cell_size;
+	vec2 cell = floor(q);
+	float clock = t * (0.9 + 0.7 * hash(cell + 1.9)) + hash(cell) * 7.0;
+	float turn = floor(clock);
+	float falls = hash(cell + turn * 17.0 + 3.1);
+	if (falls > share) {
+		return vec3(0.0);
+	}
+	vec3 dice = vec3(hash(cell + turn * 5.0 + 7.7), hash(cell + turn * 11.0 + 1.3), hash(cell + turn * 3.0 + 9.4));
+	float widest = cell_size * (0.1 + 0.3 * dice.z * dice.z);
+	// The drop may land anywhere its ring still fits in the square.
+	vec2 room = vec2(widest / cell_size + 0.06);
+	vec2 d = (fract(q) - mix(room, 1.0 - room, dice.xy)) * cell_size;
+	float r = length(d);
+	float age = fract(clock);
+	float spread = sqrt(age);
+	float rim = smoothstep(0.024, 0.0, abs(r - widest * spread)) * (1.0 - age);
+	// Waves break the ring: one side of it always shows more than the other.
+	vec2 way = d / max(r, 0.001);
+	rim *= 0.45 + 0.55 * dot(way, normalize(dice.zx - 0.5 + 0.001));
+	float strike = smoothstep(0.028, 0.0, r) * smoothstep(0.12, 0.0, age);
+	return vec3(way * max(rim, 0.0), max(rim, 0.0) + strike);
+}
+
+// Rain on open water or a puddle. xy: slope, z: brightness. It falls in gusts: here the
+// water boils with it, a few metres on it lies nearly still.
+vec3 rain_on_water(vec2 p, float t) {
+	float gust = smoothstep(0.3, 0.72, noise(p * 0.23 + vec2(t * 0.11, -t * 0.07)));
+	vec3 a = rain_layer(p, 0.37, 0.2 + 0.55 * gust, t);
+	// The other two lie turned on the water, or the squares would show; their slopes
+	// are turned back (v * m is the inverse of m * v).
+	mat2 m = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+	mat2 k = mat2(vec2(0.42, 0.9075), vec2(-0.9075, 0.42));
+	vec3 b = rain_layer(m * p + 11.3, 0.27, 0.2 + 0.55 * gust, t * 1.13 + 0.4);
+	vec3 c = rain_layer(k * p + 5.7, 0.61, 0.1 + 0.3 * gust, t * 0.8 + 2.0);
+	return vec3(a.xy + b.xy * m + c.xy * k, a.z + b.z + c.z);
+}
