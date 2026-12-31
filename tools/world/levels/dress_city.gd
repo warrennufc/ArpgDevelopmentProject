@@ -20,6 +20,7 @@ extends "res://tools/world/levels/city_houses.gd"
 const PILLAR := preload("res://tools/world/levels/hospice_stone.gd")
 const FIRES := preload("res://tools/world/levels/city_fire.gd")
 const WALLS := preload("res://tools/world/levels/city_walls.gd")
+const STREETS := preload("res://tools/world/levels/city_streets.gd")
 
 ## Level step on the plan from a thing toward the viewer, per metre of its height, to
 ## the spot of ground that mirrors it (1 / tan of the camera's pitch).
@@ -51,6 +52,7 @@ var fires: RefCounted
 var rain := PackedFloat32Array()
 ## Where rain gathers so that it has a light to mirror: [centre, radius].
 var _hollows := []
+var _streets: RefCounted
 var _walked := PackedFloat32Array()
 var _sprite: Texture2D
 var _masons: RefCounted
@@ -59,6 +61,13 @@ var _waypoint_stone: Material
 
 func terrain_shader() -> Shader:
 	return load(CITY_GROUND) as Shader
+
+
+## Where the gutter and the wheel ruts run. Asked for by build_zone.gd.
+func terrain_custom(x: int, y: int) -> Color:
+	if _streets == null:
+		_streets = STREETS.new(b.z["paths"], city.get("kennels", []))
+	return _streets.call("at", x, y)
 
 
 func water_shader() -> Shader:
@@ -485,23 +494,47 @@ func _scatter_rubble() -> void:
 			if _swept(here):
 				continue
 			var near_edge := s < 1.2
-			if rng.randf() > _rubble_chance(here, near_edge):
+			if rng.randf() > _rubble_chance(here, near_edge) * lerpf(0.4, 1.7, heaped_at(here)):
 				continue
 			var st := _stones_at(here)
-			var c := w3(px, py, ground(px, py))
-			var size := rng.randf_range(0.15, 0.45) if s < 0.2 else rng.randf_range(0.25, 0.8)
-			for k in range(rng.randi_range(1, 4)):
-				var o := Vector3(rng.randf_range(-0.6, 0.6), 0.0, rng.randf_range(-0.6, 0.6))
-				var col := STONE_DARK.lerp(STONE, rng.randf())
-				if rng.randf() < 0.12:
-					col = RENDERS[rng.randi() % RENDERS.size()]
-				KIT.rubble(st, c + o, Vector3(size, size * 0.6, size * 0.8), col, rng)
+			_drop_stones(st, here, s)
 			if s > 0.4 and rng.randf() < 0.12:
 				var a := here + Vector2(rng.randf_range(-1, 1), -rng.randf_range(-1, 1))
 				var yaw := rng.randf() * TAU
 				var lift := rng.randf_range(0.0, 0.8) * PROPPED
 				_fallen_beam(st, a, Vector2(cos(yaw), -sin(yaw)) * rng.randf_range(1.5, 3.5), lift)
 		y += step
+
+
+## Whether walls came down in a heap at p (1) or only shed a stone here and there (0).
+func heaped_at(p: Vector2) -> float:
+	return smoothstep(0.08, 0.3, b.noise2.get_noise_2d(p.x * 2.0 + 700.0, p.y * 2.0))
+
+
+## What lies at one spot: in a heap a few squared blocks bedded in the small stuff that came
+## down with them, elsewhere only the small stuff. `s` is metres off the walked floor;
+## beside it everything stays under knee height.
+func _drop_stones(st: SurfaceTool, at: Vector2, s: float) -> void:
+	var heap := heaped_at(at)
+	var tone := STONE_DARK.lerp(STONE, rng.randf())
+	if rng.randf() < 0.1:
+		tone = RENDERS[rng.randi() % RENDERS.size()]
+	var room := smoothstep(0.0, 1.6, s)
+	var blocks := 0
+	if heap > 0.5:
+		blocks = rng.randi_range(2, 4)
+	var chips := rng.randi_range(2, 4) + int(heap * 4.0)
+	for k in range(blocks + chips):
+		var away := sqrt(rng.randf()) * (0.7 if k < blocks else 1.15)
+		var off := Vector2.from_angle(rng.randf() * TAU) * away
+		var r := rng.randf_range(0.06, 0.17)
+		if k < blocks:
+			r = rng.randf_range(0.17, lerpf(0.24, 0.5, room))
+		var p := at + off
+		var lift := heap * room * 0.22 * maxf(0.0, 1.0 - away)
+		var c := w3(p.x, p.y, ground(p.x, p.y) + r * 0.22 + lift)
+		var shape := Vector3(1.0, rng.randf_range(0.5, 0.85), rng.randf_range(0.6, 0.95)) * r
+		KIT.rubble(st, c, shape, tone.lerp(STONE_DARK, rng.randf() * 0.6), rng)
 
 
 ## A charred beam lying where it fell: both ends on the ground, or one of them on a stone.

@@ -611,6 +611,7 @@ func _build_terrain() -> void:
 	var dressed := dresser != null and dresser.has_method("terrain_color")
 	if dressed:
 		uv2s.resize(gw * gh)
+	var lined := dressed and dresser.has_method("terrain_custom")
 	for y in range(by0, by1 + 1):
 		for x in range(bx0, bx1 + 1):
 			if dressed:
@@ -622,6 +623,8 @@ func _build_terrain() -> void:
 		for cx in range(bx0, bx1, CHUNK):
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			if lined:
+				st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
 			var xe := mini(cx + CHUNK, bx1)
 			var ye := mini(cy + CHUNK, by1)
 			for y in range(cy, ye):
@@ -639,6 +642,8 @@ func _build_terrain() -> void:
 						st.set_uv(Vector2(q.x, q.y) * 0.25)
 						if dressed:
 							st.set_uv2(uv2s[idx(q.x, q.y)])
+						if lined:
+							st.set_custom(0, dresser.call("terrain_custom", q.x, q.y))
 						st.add_vertex(w3(q.x, q.y, height[idx(q.x, q.y)]))
 			st.index()
 			st.generate_normals()

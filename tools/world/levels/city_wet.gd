@@ -10,6 +10,7 @@ extends RefCounted
 
 const MIRROR := preload("res://assets/shaders/world/city_mirror.gdshader")
 const FLAME_MIRROR := preload("res://assets/shaders/world/city_flame_mirror.gdshader")
+const GRAIN := preload("res://tools/world/levels/grain_table.gd")
 ## Level directions of the fixed game camera (yaw 45): right on the screen, and out
 ## of the screen toward the viewer.
 const RIGHT := Vector2(0.7071, 0.7071)
@@ -47,6 +48,7 @@ func lay() -> void:
 	var sky := dusk.sky_horizon_color.lerp(dusk.sky_top_color, 0.35)
 	var ground := _ground_material()
 	ground.next_pass = _pass("street_mirror", sky, 0.0)
+	ground.set_shader_parameter("grain", GRAIN.texture(b))  # the cobbles are laid by it
 	b.save_res(ground, "terrain_material")
 	if not (b.z["pools"] as Array).is_empty():
 		var water := load("%s/water_material.res" % b.out_dir) as ShaderMaterial

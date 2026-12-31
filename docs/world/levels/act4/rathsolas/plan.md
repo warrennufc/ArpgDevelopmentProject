@@ -80,7 +80,7 @@ The ring walls, the mural towers and the round gate towers are laid by one tool,
 
 Openings used to be flat squares laid on the wall, so a burning house looked like orange paper stuck to stone (Game Director on PR #360). Now they are cut:
 
-- `city_facade.gd` lays a wall and cuts its openings through it, with jambs, sill and soffit as deep as the wall (0.55 m). Where the wall is broken off over a window, the window stands open to the sky.
+- `city_facade.gd` lays a wall and cuts its openings through it, with jambs, sill and soffit as deep as the wall (0.55 m). Where the wall is broken off over a window, the window stands open to the sky; nothing of the lost wall hangs over the gap, and the broken edge shows bare stone, not plaster.
 - `city_rooms.gd` fills them: a burning room behind a charred grille and a fallen lintel, a barred door and boarded shop front where people locked up and fled, a dark room elsewhere.
 - **The fire lights its own wall.** The front of a burning house is a surface of its own (`city_stone_lit.gdshader`). Its UV holds how strongly the fire lights each spot and how thick the soot over it lies, so the stones themselves glow at the jambs, fade within a metre and breathe with the flames.
 - **No window makes a cross.** A post in the middle with bars over it read as a church cross, however many bars it had (Game Director on PR #389). A burning window now keeps one whole upright well off its middle, a burned stump, and sometimes a bar that has dropped on it; a small one has no bar and a very low one nothing. A cold window has a plain mullion. `test_city_facade.gd` rolls forty windows and looks for a cross.
@@ -109,12 +109,21 @@ Every lamp names its source (`why`), flickers through one baked animation, and f
 | Shader (`assets/shaders/world/`) | What it draws |
 | --- | --- |
 | `city_stone` | Rubble walls brought to uneven courses, lime render fallen off in patches, lapped slates with gaps, the bare face of a single fallen block |
-| `city_ground` | Worn setts, dark standing water in the hollows, scorched earth, the glowing cracks round the star, highlights with the true eye of the fixed camera |
+| `city_ground` | Hand-laid cobbles of uneven size, the gutter and the cart ruts (see below), dark standing water in the hollows, scorched earth, the glowing cracks round the star, highlights with the true eye of the fixed camera |
 | `city_mirror` | A second, additive pass over the ground and open water: what the water reflects |
 | `city_flame_mirror` | The image of one flame in the wet street in front of it |
 | `city_water` | The fosse: silty edge, ash scum, wind ripple or a current (`flow`) |
 | `city_flame`, `city_fire`, `fire_glow` | Open flames, fire seen inside a house and coals, the halo in the smoke (`fire_glow` is shared with Act 1) |
 | `star_glass` | Dark crystal with thin cold veins |
+
+## Streets laid by hand (all four Act 4 zones)
+
+The setts used to be one rounded stone repeated in rows, which read as fish scales. References: the cobbles of Elm Hill in Norwich, the Shambles in York for a street that drains to its middle, and the wheel ruts worn into the paving of Pompeii.
+
+- **No two stones alike.** `city_ground.gdshader` draws rounded cobbles of uneven size and outline, mostly limestone, with some brown sandstone and blue calp among them. Where feet pass, grit fills the joints, and the kinds differ in colour but not in how light they are, so the hero's outline stays clear.
+- **The kennel.** An open gutter of long slabs runs down the middle of the streets named in `city.kennels`, with a thread of dirty water in it and two cart ruts beside it. A few slabs are missing, and it breaks up at both ends. `city_streets.gd` works out where the street runs and `build_zone.gd` bakes it into the ground (`terrain_custom`). It is only drawn: the floor stays flat, and nothing blocks a walker or a mob. PROPOSED, for Design and Story.
+- **Fallen stone lies in heaps** at the foot of broken walls, small stones round a few big ones, each darker at its foot, instead of blocks strewn evenly over the street.
+- `test_city_streets.gd` holds the gutter to the middle of its street and checks that it is in the built ground.
 
 ## Wet streets (all four Act 4 zones)
 
