@@ -43,7 +43,7 @@ Measured on every clip, and tested: planted feet slide 0.0 cm in all staggers an
 
 Where a catch-step sinks too deep for the ankle, he lands on the ball of the foot and the heel comes down as the knee gives back (#388). The front stagger folds the soldier's right foot 37 degrees (was 46) and the shieldmaiden's 38 (was 50).
 
-**Import settings matter.** Godot reads a new `.glb` at 30 frames a second and drops keys it thinks nobody will miss. Both hit libraries are therefore imported at 60 frames with the key optimizer off (`animation/fps` and `optimizer/enabled` in the `.glb.import` files). Without that a planted foot slid by up to 7 mm for the soldier and 25 mm for the shieldmaiden, although it stands still in the file. `test_hit_clip_import.gd` holds both to 0.5 mm.
+**Import settings matter**, see [the clip libraries' import settings](README.md#import-settings-of-a-clip-library). With Godot's own a planted foot slid by up to 7 mm for the soldier and 25 mm for the shieldmaiden in the staggers, although it stands still in the file. `test_hit_clip_import.gd` holds both to 0.5 mm.
 
 ### Reading hero_hits.clips.json
 
