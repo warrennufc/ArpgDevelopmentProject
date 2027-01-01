@@ -232,7 +232,9 @@ func _pivot(delta: float, body_yaw: float, clip_foot: Quaternion) -> void:
 	# It turns on the ball, or on the toes or the heel while those carry it.
 	var ball_height := _leg.ball_over_floor(foot, toes) - _leg.ball_height
 	var on_toes := (toes * _leg.tip).y < (foot * (_leg.heel - _leg.ball)).y
-	var on_heel := not on_toes and heel_raised < 0.03
+	# The leg may hold the heel up a little; it still carries him while it is the lower end.
+	var held := Quaternion(Vector3.RIGHT, heel_raised) * foot
+	var on_heel := not on_toes and (held * (_leg.heel - _leg.ball)).y < -_leg.ball_height
 	if (
 		(on_toes and ball_height > settings.pivot_on_toes_height)
 		or (on_heel and ball_height > settings.pivot_on_heel_height)

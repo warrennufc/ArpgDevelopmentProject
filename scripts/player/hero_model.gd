@@ -53,6 +53,7 @@ func _ready() -> void:
 	top_level = true
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_body = BODY.instantiate()
+	_body.position.y = SETTINGS.boot_sole
 	add_child(_body)
 	PainterlyLook.apply(_body)
 	add_child(light)
