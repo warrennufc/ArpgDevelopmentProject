@@ -152,7 +152,8 @@ func _physics_process(delta: float) -> void:
 		AttackTurns.around(target).advance(Engine.get_physics_frames(), delta)
 	var idle := brain.state == ChaserBrain.State.IDLE
 	_weight.haste = move_speed / data.move_speed
-	if target:
+	brain.glide = 0.0
+	if target and brain.state == ChaserBrain.State.CHASE:
 		brain.glide = _weight.closes_in(delta, global_position, target.global_position)
 	brain.step(delta, distance, not idle or (distance <= brain.aggro_range and _sees(target)))
 
@@ -164,10 +165,10 @@ func _physics_process(delta: float) -> void:
 	if brain.wants_to_move() and target:
 		var way := _path.way(delta, global_position, target.global_position, hit_radius, others)
 		_weight.walk(way, move_speed, data.stop_brake, delta)
-	else:
+	elif _weight.velocity != Vector3.ZERO:
 		_weight.stop(delta)
-		if _weight.velocity == Vector3.ZERO:
-			_path.stop()
+	else:
+		_path.stop()
 	var planar := _weight.velocity
 	if brain.state == ChaserBrain.State.WINDUP:
 		# A push still running must not slide it through its wind-up.

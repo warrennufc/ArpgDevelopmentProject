@@ -93,7 +93,8 @@ func _physics_process(delta: float) -> void:
 		target = get_tree().get_first_node_in_group(target_group) as Node3D
 	var distance := MeleeChaser.distance_to_living(self, target)
 	_weight.haste = move_speed / _usual_speed
-	if target:
+	brain.glide = 0.0
+	if target and brain.state == ChaserBrain.State.CHASE:
 		brain.glide = _weight.closes_in(delta, global_position, target.global_position)
 	var near := distance - brain.glide <= attack_range
 	# It has to face the target before it may strike.

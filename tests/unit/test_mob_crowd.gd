@@ -142,20 +142,21 @@ func test_nobody_is_pushed_into_a_dummy_a_crab_or_another_beside_a_wall() -> voi
 
 func test_twice_the_chasers_take_about_twice_the_time() -> void:
 	_make_him_undying()
-	var times: Array[float] = []
-	for count: int in [20, 40]:
-		var mobs := _ring_of(count)
+	# The quickest of many ticks: whatever else the machine does only adds time. They
+	# take turns, so a machine that is busy for a second slows both (#431).
+	var times: Array[float] = [INF, INF]
+	for turn in 8:
+		var mobs := _ring_of([20, 40][turn % 2])
+		stage.hurry(8)
 		await stage.seconds(2.0)
-		# The quickest of many ticks: whatever else the machine does only adds time.
-		var quickest := INF
-		for i in 120:
+		stage.hurry(1)
+		for i in 30:
 			await stage.ticks(1)
 			MobCrowd._now = null
 			var start := Time.get_ticks_usec()
 			for mob in mobs:
 				mob._physics_process(0.0001)
-			quickest = minf(quickest, Time.get_ticks_usec() - start)
-		times.append(quickest)
+			times[turn % 2] = minf(times[turn % 2], Time.get_ticks_usec() - start)
 		for mob in mobs:
 			mob.free()
 	print("  20 chasers %.2f ms, 40 chasers %.2f ms" % [times[0] / 1000.0, times[1] / 1000.0])

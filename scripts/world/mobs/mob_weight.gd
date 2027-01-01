@@ -36,7 +36,7 @@ var moved := Vector3.ZERO
 func walk(way: Vector3, speed: float, brake: float, delta: float) -> void:
 	_lose_speed_if_held()
 	var now := velocity.length()
-	velocity = way * move_toward(now, speed, _rate(speed > now, brake) * delta)
+	velocity = way * move_toward(now, speed, (speed_up * haste if speed > now else brake) * delta)
 
 
 ## One tick toward a velocity in any direction, for a body with no front. Turning back
@@ -44,7 +44,7 @@ func walk(way: Vector3, speed: float, brake: float, delta: float) -> void:
 func drift(wanted: Vector3, delta: float) -> void:
 	_lose_speed_if_held()
 	var gains := wanted.dot(velocity.normalized()) >= velocity.length()
-	velocity = velocity.move_toward(wanted, _rate(gains, slow_down) * delta)
+	velocity = velocity.move_toward(wanted, (speed_up * haste if gains else slow_down) * delta)
 
 
 ## One tick of coming to rest.
@@ -78,8 +78,12 @@ func glide(delta: float) -> Vector3:
 ## Metres nearer to its target it will stand than it is now. Nothing for a body that
 ## walks round it.
 func closes_in(delta: float, from: Vector3, target: Vector3) -> float:
-	var now := MeleeChaser.planar_distance(from, target)
-	return maxf(now - MeleeChaser.planar_distance(from + glide(delta), target), 0.0)
+	if moved == Vector3.ZERO or velocity == Vector3.ZERO:
+		# Most of a crowd stands, and a crowd must stay cheap.
+		return 0.0
+	var now := Vector2(target.x - from.x, target.z - from.z)
+	var way := glide(delta)
+	return maxf(now.length() - (now - Vector2(way.x, way.z)).length(), 0.0)
 
 
 ## Fastest it may go on this tick, this many metres before the place where it strikes.
@@ -97,12 +101,8 @@ func nose_share(off: float) -> float:
 
 
 func _lose_speed_if_held() -> void:
-	if moved.length() < velocity.length() * HELD:
+	if moved.length_squared() < velocity.length_squared() * HELD * HELD:
 		velocity = velocity.limit_length(PUSHES)
-
-
-func _rate(gains: bool, brake: float) -> float:
-	return speed_up * haste if gains else brake
 
 
 func _real() -> Vector3:
