@@ -1,4 +1,4 @@
-extends "res://tools/world/levels/strand_timber.gd"
+extends "res://tools/world/levels/strand_sail.gd"
 ## Where the game opens (World & Levels tool, not shipped): the exile galley driven up
 ## the Drowned Strand, her mast and sail down across the sand, the first camp and what
 ## came ashore from her hold. Called by dress_strand.gd. Reference: the starting-wreck
@@ -28,7 +28,7 @@ func _galley(holder: Node, id: String, x: float, y: float, yaw: float) -> void:
 	_frames(lie, DIM, -0.92, 0.9, 0.62, 0.22)
 	_posts(lie)
 	_rails(lie)
-	_sprung_planks(lie)
+	_sprung_strakes(lie, DIM)
 	_inboard(lie)
 	_steering_oar(lie)
 	# Shrouds trailing over the side.
@@ -39,7 +39,10 @@ func _galley(holder: Node, id: String, x: float, y: float, yaw: float) -> void:
 	timber = Color.WHITE
 	var box := BoxShape3D.new()
 	box.size = Vector3(15.5, 2.6, 3.4)
-	finish(holder, "LM_" + id, box, _lift(0.9))
+	var hull := finish(holder, "LM_" + id, box, _lift(0.9))
+	# Her stem stands clear of that box, and the sprung strakes beside it.
+	_solid(hull, b.call("_cyl", 0.5, 3.0), Transform3D(Basis(), on_ground(8.5, 0.2, 1.2)))
+	_solid(hull, b.call("_cyl", 0.5, 2.0), Transform3D(Basis(), on_ground(7.4, 2.1, 0.8)))
 	_mast_and_yard(holder, id, x, y, yaw)
 	_sail(holder, id, x, y, yaw)
 
@@ -72,26 +75,13 @@ func _posts(lie: Transform3D) -> void:
 	for k in range(12):
 		keel.append(lie * _skin_pt(DIM, lerpf(-0.97, 0.96, k / 11.0), 0.0, 1.0, 1.05))
 	sweep(keel, across, Vector2(0.24, 0.3), Vector2(0.24, 0.3), PAYED * 1.5)
-	# The stem rises out of the keel in one long curve and hooks in at its head.
-	var stem := []
-	for k in range(15):
-		var t := k / 14.0
-		var out := (
-			7.75 + 1.75 * sin(minf(t * 1.75, 1.75)) - 1.0 * pow(maxf(t - 0.72, 0.0) / 0.28, 1.7)
-		)
-		stem.append(lie * Vector3(out, lerpf(-1.85, 4.55, pow(t, 0.92)), 0.0))
-	sweep(stem, across, Vector2(0.25, 0.52), Vector2(0.15, 0.26), WET_OAK * 1.55)
-	# Bands cut round her head, as on the grave slabs, and the forestay's iron ring.
-	for k: int in [9, 10, 12]:
-		var way: Vector3 = (stem[k + 1] - stem[k]).normalized()
-		var size := Vector2(0.25, 0.4)
-		sweep([stem[k], stem[k] + way * 0.09], across, size, size, WET_OAK * 2.1)
 	var stern := []
 	for k in range(9):
 		var t := k / 8.0
 		stern.append(lie * Vector3(-7.9 - 0.5 * sin(t * 1.6), lerpf(-1.75, 1.6, t), 0.0))
 	sweep(stern, across, Vector2(0.24, 0.5), Vector2(0.2, 0.36), WET_OAK * 1.4)
-	_line(stem[11], lie * Vector3(0.56, 1.25, 0.0), 0.75, 0.06)
+	# One stay still holds, from her neck to what is left of the mast.
+	_line(_carved_stem(lie), lie * Vector3(0.56, 1.25, 0.0), 0.45, 0.14)
 
 
 ## The gunwale, capped and grey with handling, broken where the strake under it is.
@@ -119,27 +109,6 @@ func _rails(lie: Transform3D) -> void:
 					continue
 				var p := lie * _skin_pt(DIM, e, 1.0, side, 1.0)
 				round_wood([p, p + lie.basis * Vector3(0, 0.24, 0)], [0.03, 0.022], TORN * 0.8, 5)
-
-
-## Three strakes that let go of the stem but not of the frames, bowed out over the sand.
-func _sprung_planks(lie: Transform3D) -> void:
-	for q: Array in [[0.38, 2.3, 0.55], [0.6, 1.9, 0.95], [0.86, 2.6, 0.3]]:
-		var from := 0.62
-		var pts := []
-		for k in range(8):
-			var t := k / 7.0
-			var e := from + t * float(q[1]) * 2.0 / DIM.x
-			var p := _skin_pt(DIM, minf(e, 0.96), q[0], 1.0, 1.03)
-			var away := pow(t, 1.8) * float(q[2])
-			var at: Vector3 = lie * (p + Vector3(0, -away * 0.35, away + 0.05))
-			at.y = maxf(at.y, ground(at.x, at.z) + 0.05)
-			pts.append(at)
-		var up := lie.basis * Vector3(0, 1, 0.25)
-		var tone := WET_OAK * rng.randf_range(1.3, 1.7)
-		sweep(pts, up, Vector2(0.24, 0.045), Vector2(0.22, 0.04), tone)
-		var way: Vector3 = (pts[7] - pts[6]).normalized()
-		var half := up.normalized() * 0.11
-		_tear(pts[7] - half, pts[7] + half, way, lie.basis * Vector3.BACK, 0.5, tone)
 
 
 func _inboard(lie: Transform3D) -> void:
@@ -212,7 +181,7 @@ func _steering_oar(lie: Transform3D) -> void:
 
 ## What burst out of her: planks up the sand off the bow, and shingle washed in under her.
 func _wreckage() -> void:
-	for k in range(15):
+	for k in range(9):
 		var u := rng.randf_range(3.6, 9.0)
 		var z := rng.randf_range(2.4, 4.8)
 		var turn := rng.randf_range(-0.8, 0.8)
@@ -221,7 +190,7 @@ func _wreckage() -> void:
 		plank(
 			on_ground(u - way.x, z - way.z, 0.04),
 			on_ground(u + way.x, z + way.z, rng.randf_range(0.05, 0.26)),
-			rng.randf_range(0.17, 0.27),
+			rng.randf_range(0.26, 0.38),
 			tone,
 			rng.randf_range(-0.25, 0.25),
 			k % 3 != 0
@@ -275,9 +244,9 @@ func _mast_and_yard(holder: Node, id: String, x: float, y: float, yaw: float) ->
 	for q: Vector3 in CAUGHT:
 		cask(on_ground(q.x, q.z), true, q.x)
 	var node := finish(holder, "LM_%s_mast" % id, box, Transform3D(axis, (top + tip) * 0.5))
-	# The yard's end stands off the sand past the sail, at shin height.
+	# The yard's end stands off the sand past the sail, at his chest.
 	var end := BoxShape3D.new()
-	end.size = Vector3(2.4, 0.9, 0.3)
+	end.size = Vector3(2.4, 2.6, 0.3)
 	var out := y1 - y0
 	_solid(node, end, Transform3D(Basis(Vector3.UP, -atan2(out.z, out.x)), y0.lerp(y1, 0.87)))
 
@@ -286,61 +255,33 @@ func _fallen() -> Dictionary:
 	# The mast rests on the rail, and its torn butt hangs inboard of it.
 	var tip := on_ground(2.9, 10.8, 0.14)
 	var rail := _lie() * _skin_pt(DIM, 1.1 * 2.0 / DIM.x, 1.0, 1.0, 1.0) + Vector3(0, 0.26, 0)
+	# The yard came down across it: one arm on her rail, the other out over the sand.
+	var held := _lie() * _skin_pt(DIM, -5.0 * 2.0 / DIM.x, 1.0, 1.0, 1.0) + Vector3(0, 0.2, 0)
+	var over := rail.lerp(tip, 0.4) + Vector3(0, 0.31, 0)
+	var way := (over - held).normalized()
 	return {
 		"top": rail + (rail - tip).normalized() * 0.95,
 		"tip": tip,
-		"y0": on_ground(-4.4, 5.6, 0.13),
-		"y1": on_ground(4.9, 6.9, 0.62),
+		"y0": held - way * 0.7,
+		"y1": over + way * 2.75,
 	}
 
 
-## The square sail, still laced to its yard: it came down over the mast and the casks it
-## had dragged out, sodden, and lies as it fell (cloth_drape.gd lets it fall).
+## The square sail, still laced to its yard: it hangs from it down over the mast and the
+## casks it had dragged out, and runs out on the sand (strand_sail.gd).
 func _sail(holder: Node, id: String, x: float, y: float, yaw: float) -> void:
 	begin(x, y, null, yaw)
 	var lay := _fallen()
-	var y0: Vector3 = lay["y0"]
-	var y1: Vector3 = lay["y1"]
-	var noise: FastNoiseLite = b.noise2
-	var a := y0.lerp(y1, 0.06)
-	var c := y0.lerp(y1, 0.9)
-	var sail: RefCounted = (DRAPE.new(
-		72,
-		54,
-		Vector2(8.7, 4.7),
-		func(u: float, v: float) -> Vector3:
-			# It starts gathered along the yard and slung over toward her side.
-			var p := a.lerp(c, u) + Vector3(0, 0.12, 0)
-			var out := v * 3.75
-			p += Vector3(-0.35 * v + 0.5 * v * sin(u * 5.0), 0, -out)
-			p.y += 0.95 * sin(minf(v * 2.4, 1.0) * PI * 0.5)
-			p.y += 0.7 * noise.get_noise_2d(u * 26.0, v * 13.0) * minf(v * 4.0, 1.0)
-			return p
-	))
-	# Air and slack hold it up off the sand in long folds that run to the yard.
-	sail.ground = func(px: float, pz: float) -> float:
-		var drift := noise.get_noise_2d(px * 1.4, pz * 1.4) * 2.6
-		var fold := 0.5 + 0.5 * sin(px * 4.3 + drift + pz * 0.5)
-		var tall := 0.16 + 0.22 * noise.get_noise_2d(px * 2.0 + 40.0, pz * 1.2)
-		return ground(px, pz) + maxf(tall, 0.03) * fold * fold
-	sail.bars = [[y0, y1, 0.13], [lay["top"], lay["tip"], 0.24]]
+	var props := [[lay["top"], lay["tip"], 0.2]]
 	for q: Vector3 in CAUGHT:
 		var on := on_ground(q.x, q.z, 0.31)
 		var along := Basis(Vector3.UP, q.x) * Vector3.LEFT * 0.34
-		sail.bars.append([on - along, on + along, 0.37])
-	# Laced to the yard every third hand, and torn free along one stretch of it.
-	for i in range(0, 73, 3):
-		if i < 42 or i > 54:
-			sail.pin(i, 0)
-	sail.settle(200)
-	sail.draw(st, _sail_dye, false)
-	# Low, so he walks round a sodden sail and not through it.
-	var box := BoxShape3D.new()
-	box.size = Vector3(8.4, 0.9, 3.2)
-	var mid := on_ground(-0.6, 4.6, 0.2)
-	finish(holder, "LM_%s_sail" % id, box, Transform3D(Basis(Vector3.UP, -0.14), mid))
+		props.append([on - along, on + along, 0.35])
+	_sheet(lay["y0"], lay["y1"], props)
+	finish(holder, "LM_%s_sail" % id, _sheet_shape(lay["y0"], lay["y1"]))
 
 
+## The dye of the older, flatter sails (the lair's ships still wear it).
 func _sail_dye(u: float, v: float, p: Vector3, crest: float) -> Color:
 	var noise: FastNoiseLite = b.noise2
 	var band := fposmod(u * 6.0 + 0.05 * noise.get_noise_2d(u * 50.0, v * 50.0), 1.0)
