@@ -1,6 +1,6 @@
 {
-  "built_sha256": "9ee86b2504411f40c584268fe650644205293b82509a18de0194ad66d5d6706e",
-  "layout_sha256": "3a60fb2d5c72f322026d387bd30d3341161fcc364acbfc94a9cbe1512cd46675",
+  "built_sha256": "63b0b2f8268376ed8ddb7764cd48390d948230533d6ce290a3fab050a9c5dea7",
+  "layout_sha256": "a234ace46b02bae41f743941dca7ee12e048f00c71bd1faa31a09852ef095c70",
   "shots": {
     "beacon_knoll": {
       "camera": 570824,
@@ -18,10 +18,10 @@
       "camera": 876013,
       "draw_calls": 232,
       "fight": {
-        "camera": 1291588,
-        "draw_calls": 307,
+        "camera": 1291584,
+        "draw_calls": 306,
         "shadows": 664160,
-        "triangles": 1955748
+        "triangles": 1955744
       },
       "shadows": 155395,
       "triangles": 1031408
@@ -63,16 +63,16 @@
       "triangles": 975786
     },
     "cutting_road": {
-      "camera": 915634,
+      "camera": 915442,
       "draw_calls": 130,
       "fight": {
-        "camera": 1331205,
+        "camera": 1331013,
         "draw_calls": 146,
-        "shadows": 457647,
-        "triangles": 1788852
+        "shadows": 457455,
+        "triangles": 1788468
       },
-      "shadows": 53416,
-      "triangles": 969050
+      "shadows": 53224,
+      "triangles": 968666
     },
     "entrance": {
       "camera": 976795,
@@ -80,11 +80,11 @@
       "fight": {
         "camera": 1392366,
         "draw_calls": 189,
-        "shadows": 493991,
-        "triangles": 1886357
+        "shadows": 493799,
+        "triangles": 1886165
       },
-      "shadows": 89760,
-      "triangles": 1066555
+      "shadows": 89568,
+      "triangles": 1066363
     },
     "erratic_field": {
       "camera": 879737,
@@ -102,10 +102,10 @@
       "camera": 321154,
       "draw_calls": 162,
       "fight": {
-        "camera": 736725,
-        "draw_calls": 178,
+        "camera": 736729,
+        "draw_calls": 179,
         "shadows": 510189,
-        "triangles": 1246914
+        "triangles": 1246918
       },
       "shadows": 105958,
       "triangles": 427112
@@ -114,10 +114,10 @@
       "camera": 445939,
       "draw_calls": 198,
       "fight": {
-        "camera": 861514,
-        "draw_calls": 237,
+        "camera": 861510,
+        "draw_calls": 236,
         "shadows": 586644,
-        "triangles": 1448158
+        "triangles": 1448154
       },
       "shadows": 120331,
       "triangles": 566270
@@ -126,10 +126,10 @@
       "camera": 984528,
       "draw_calls": 250,
       "fight": {
-        "camera": 1400101,
-        "draw_calls": 267,
+        "camera": 1400099,
+        "draw_calls": 266,
         "shadows": 584773,
-        "triangles": 1984874
+        "triangles": 1984872
       },
       "shadows": 180542,
       "triangles": 1165070
@@ -152,20 +152,20 @@
       "fight": {
         "camera": 1395315,
         "draw_calls": 195,
-        "shadows": 482803,
-        "triangles": 1878118
+        "shadows": 482611,
+        "triangles": 1877926
       },
-      "shadows": 78572,
-      "triangles": 1058316
+      "shadows": 78380,
+      "triangles": 1058124
     },
     "summit_shoulder": {
       "camera": 311408,
       "draw_calls": 141,
       "fight": {
-        "camera": 726983,
-        "draw_calls": 211,
-        "shadows": 597402,
-        "triangles": 1324385
+        "camera": 726979,
+        "draw_calls": 212,
+        "shadows": 601175,
+        "triangles": 1328154
       },
       "shadows": 77983,
       "triangles": 389391
@@ -183,25 +183,25 @@
       "triangles": 572478
     },
     "turf_cutting": {
-      "camera": 1014517,
+      "camera": 1014325,
       "draw_calls": 144,
       "fight": {
-        "camera": 1430088,
+        "camera": 1429896,
         "draw_calls": 160,
-        "shadows": 454253,
-        "triangles": 1884341
+        "shadows": 454061,
+        "triangles": 1883957
       },
-      "shadows": 50022,
-      "triangles": 1064539
+      "shadows": 49830,
+      "triangles": 1064155
     },
     "watch_hut": {
       "camera": 566334,
       "draw_calls": 164,
       "fight": {
-        "camera": 981905,
-        "draw_calls": 180,
+        "camera": 981907,
+        "draw_calls": 181,
         "shadows": 536451,
-        "triangles": 1518356
+        "triangles": 1518358
       },
       "shadows": 132220,
       "triangles": 698554

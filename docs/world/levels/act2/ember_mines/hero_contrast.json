@@ -1,6 +1,6 @@
 {
   "_doc": "Lightness of the hero against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "00c8f1701431b9b5d5ef42b252ed3096ac718baa9c70bff373042ff900705cfa",
+  "built_sha256": "cd638e00b47f7ad8448e5c5149b326daf98f39f8baa42abaa461204f5dce0c49",
   "facings": [
     0,
     90,
@@ -38,15 +38,15 @@
     "p03_tub_road": {
       "by_facing": [
         27.4,
-        26.6,
-        32.1,
+        26.7,
+        32.0,
         29.5
       ],
-      "colour": 29.5,
-      "ground": 54.5,
+      "colour": 29.6,
+      "ground": 54.6,
       "mobs": 27.9,
-      "shown": 0.85,
-      "step": 26.6
+      "shown": 0.84,
+      "step": 26.7
     },
     "p04_sorting_east": {
       "by_facing": [
@@ -146,7 +146,7 @@
         17.0,
         22.9
       ],
-      "colour": 15.4,
+      "colour": 15.5,
       "ground": 43.5,
       "mobs": 28.6,
       "shown": 0.82,
@@ -167,29 +167,29 @@
     },
     "p13_hall_west": {
       "by_facing": [
-        18.3,
+        18.4,
         15.3,
-        21.3,
-        22.8
+        21.1,
+        22.9
       ],
       "colour": 15.3,
       "ground": 45.4,
       "mobs": 30.1,
-      "shown": 0.82,
+      "shown": 0.84,
       "step": 15.3
     },
     "p14_hall_east": {
       "by_facing": [
-        11.8,
-        9.8,
-        14.3,
-        15.6
+        12.1,
+        10.1,
+        14.6,
+        15.7
       ],
-      "colour": 10.4,
-      "ground": 38.9,
+      "colour": 10.5,
+      "ground": 39.2,
       "mobs": 29.1,
-      "shown": 0.68,
-      "step": 9.8
+      "shown": 0.67,
+      "step": 10.1
     },
     "p15_oath_warden": {
       "by_facing": [
@@ -364,12 +364,12 @@
     },
     "way_060m": {
       "by_facing": [
-        32.9,
+        32.8,
         32.3,
         35.9,
         37.6
       ],
-      "colour": 42.8,
+      "colour": 42.7,
       "ground": 60.4,
       "mobs": 28.1,
       "shown": 0.81,
@@ -574,8 +574,8 @@
       "by_facing": [
         14.2,
         12.2,
-        16.7,
-        18.7
+        16.8,
+        18.8
       ],
       "colour": 12.3,
       "ground": 44.6,
@@ -611,7 +611,7 @@
     },
     "way_250m": {
       "by_facing": [
-        17.5,
+        17.4,
         16.1,
         19.6,
         22.3
@@ -762,7 +762,7 @@
       "colour": 16.9,
       "ground": 44.7,
       "mobs": 28.5,
-      "shown": 0.87,
+      "shown": 0.88,
       "step": 16.2
     },
     "way_370m": {

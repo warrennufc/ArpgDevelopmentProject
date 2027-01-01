@@ -188,7 +188,7 @@ func test_caves_are_dark_and_every_light_has_a_source() -> void:
 	assert_true(zone.get_node("CaveAmbient").get_child_count() >= 5, "caves have own ambient")
 	var sources: Array[Vector3] = [zone.get_node("Markers/Waypoint").position]
 	for lm in zone.get_node("Markers/Landmarks").get_children():
-		if lm.get_meta("kind") in ["fire_basket", "lamp_post", "kern_camp"]:
+		if lm.get_meta("kind") in ["fire_basket", "lamp_post", "kern_camp", "deep_lamp"]:
 			sources.append((lm as Node3D).position)
 	for rack in _layout()["cage_racks"]:
 		sources.append(Vector3(rack[0], 0.0, -float(rack[1])))

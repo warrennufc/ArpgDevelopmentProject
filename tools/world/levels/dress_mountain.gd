@@ -89,6 +89,16 @@ func _off_walked(x: float, y: float) -> float:
 	return b.lerp_field(_foot, x, y)
 
 
+## 1 on the layout's "worn_spots" [x, y, radius], where he would still be hard to find:
+## feet turn there, and have worn the ground finest and palest.
+func _worn_spot(x: float, y: float) -> float:
+	var most := 0.0
+	for q: Array in b.z.get("worn_spots", []):
+		var off := Vector2(x - float(q[0]), y - float(q[1])).length()
+		most = maxf(most, 1.0 - smoothstep(float(q[2]) * 0.5, float(q[2]), off))
+	return most
+
+
 func _slope(x: int, y: int) -> float:
 	var hx: float = b.h_at(x + 1, y) - b.h_at(x - 1, y)
 	var hy: float = b.h_at(x, y + 1) - b.h_at(x, y - 1)

@@ -122,14 +122,25 @@ func _look(shot: Array) -> void:
 			_crowd.position.x += 0.02 if i % 2 == 0 else -0.02
 		await get_tree().process_frame
 		last.append(int(_count()["triangles"]))
-		if i >= SETTLE and settled(last):
+		if i >= SETTLE and settled(last, _crowd != null):
 			return
 	push_warning("%s never settled: %s" % [shot[0], last.slice(-STILL_FOR)])
 	_unsettled.append(shot[0])
 
 
-static func settled(counts: Array[int]) -> bool:
-	## Whether the last few counts agree.
+static func settled(counts: Array[int], sways := false) -> bool:
+	## Whether the last few counts agree. A crowd that `sways` between two places can
+	## reach into a lamp's light at one of them only: then each place must agree with
+	## itself, and the heavier of the two is the one that counts.
+	if sways:
+		if counts.size() < STILL_FOR * 2 or counts[-1] < counts[-2]:
+			return false
+		var here: Array[int] = []
+		var there: Array[int] = []
+		for i in range(STILL_FOR):
+			here.append(counts[-1 - 2 * i])
+			there.append(counts[-2 - 2 * i])
+		return settled(here) and settled(there)
 	if counts.size() < STILL_FOR:
 		return false
 	var tail := counts.slice(-STILL_FOR)
