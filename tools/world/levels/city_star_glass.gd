@@ -102,8 +102,10 @@ func _end(props: Node, name: String, block: float) -> void:
 	parts.append([lit, "stone_lit"])
 	for pr in parts:
 		if pr[0] != null:
+			var before := mesh.get_surface_count()
 			(pr[0] as SurfaceTool).commit(mesh)
-			if mesh.get_surface_count() > 0:
+			# A tool nothing was drawn with adds no surface: leave the last one its own.
+			if mesh.get_surface_count() > before:
 				mesh.surface_set_material(mesh.get_surface_count() - 1, mats[pr[1]])
 	if mesh.get_surface_count() == 0:
 		return
