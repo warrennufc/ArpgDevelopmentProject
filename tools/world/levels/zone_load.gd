@@ -124,6 +124,8 @@ func _look(shot: Array) -> void:
 		last.append(int(_count()["triangles"]))
 		if i >= SETTLE and settled(last):
 			return
+		if i >= SETTLE and takes_turns(last) and last[-1] > last[-2]:
+			return
 	push_warning("%s never settled: %s" % [shot[0], last.slice(-STILL_FOR)])
 	_unsettled.append(shot[0])
 
@@ -134,6 +136,20 @@ static func settled(counts: Array[int]) -> bool:
 		return false
 	var tail := counts.slice(-STILL_FOR)
 	return tail.max() - tail.min() <= tail.max() * STILL
+
+
+static func takes_turns(counts: Array[int]) -> bool:
+	## Whether the count goes to and fro between the same two numbers, as it does when some
+	## lamp draws its shadows again every other frame. Probably lamps that want the same
+	## place in the shadow picture: the engine lets one turn another out after half a second,
+	## and without a graphics card a frame takes longer. The heavier frame is the one to count.
+	if counts.size() < STILL_FOR:
+		return false
+	var tail := counts.slice(-STILL_FOR)
+	for i in range(2, STILL_FOR):
+		if absi(tail[i] - tail[i - 2]) > tail.max() * STILL:
+			return false
+	return true
 
 
 func _start_fight() -> void:
