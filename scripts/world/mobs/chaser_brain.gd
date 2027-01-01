@@ -33,11 +33,17 @@ var recover_time: float = 0.8
 ## Least seconds from a strike to the next wind-up, also when a hit cuts the
 ## recovery short. It may walk meanwhile (spec 0007, rule 4). 0 for no such wait.
 var rest_time: float = 0.0
+## Seconds it stands and looks at a target it has just noticed, or was called to,
+## before it walks or strikes.
+var notice_time: float = 0.0
+## Metres nearer its body still glides before it stands. It stops and winds up that much
+## earlier. The owner sets it before each step.
+var glide: float = 0.0
 ## Seconds a hit stuns it for.
 var flinch_time: float = 0.25
 ## It gives up once the target has been farther away than this, in metres, for
 ## forget_time seconds. 0: it never gives up a chase, but looks after each
-## recovery and flinch whether the target is still within aggro_range.
+## recovery whether the target is still within aggro_range.
 var forget_range: float = 0.0
 var forget_time: float = 0.0
 
@@ -48,6 +54,7 @@ var take_turn: Callable
 var state: State = State.IDLE
 var _timer: float = 0.0
 var _rest_left: float = 0.0
+var _notice_left: float = 0.0
 var _in_reach := false
 var _away_for: float = 0.0
 ## Seconds until it answers a call, INF when nobody called.
@@ -59,7 +66,8 @@ var _joins_in: float = INF
 ## state after the step.
 func step(delta: float, distance: float, sees_target := true) -> State:
 	_rest_left = maxf(_rest_left - delta, 0.0)
-	_in_reach = distance <= attack_range
+	_notice_left = maxf(_notice_left - delta, 0.0)
+	_in_reach = distance - glide <= attack_range + EPSILON
 	_away_for = _away_for + delta if distance > forget_range else 0.0
 	match state:
 		State.IDLE:
@@ -70,12 +78,12 @@ func step(delta: float, distance: float, sees_target := true) -> State:
 				_away_for = 0.0
 				_enter(State.CHASE)
 		State.CHASE:
-			if _in_reach:
-				if _rest_left <= EPSILON and (not take_turn.is_valid() or take_turn.call()):
-					_enter(State.WINDUP)
-			elif distance == INF or _has_forgotten():
+			if distance == INF or _has_forgotten():
 				# Nobody left to chase: the target died, is gone or got away.
 				_enter(State.IDLE)
+			elif _in_reach and not is_noticing() and _rest_left <= EPSILON:
+				if not take_turn.is_valid() or take_turn.call():
+					_enter(State.WINDUP)
 		State.WINDUP:
 			_timer -= delta
 			if _timer <= EPSILON:
@@ -85,16 +93,23 @@ func step(delta: float, distance: float, sees_target := true) -> State:
 		State.RECOVER, State.FLINCH:
 			_timer -= delta
 			if _timer <= EPSILON:
-				var stays := distance <= aggro_range
+				# What hit it is never too far away to go after.
+				var stays := distance <= aggro_range or state == State.FLINCH
 				if forget_range > 0.0:
-					stays = distance != INF and not _has_forgotten()
+					stays = not _has_forgotten()
+				stays = stays and distance != INF
 				_enter(State.CHASE if stays else State.IDLE)
 	return state
 
 
 ## True while the owner should walk toward the target.
 func wants_to_move() -> bool:
-	return state == State.CHASE and not _in_reach
+	return state == State.CHASE and not _in_reach and not is_noticing()
+
+
+## True while it stands and looks at a target it has just noticed.
+func is_noticing() -> bool:
+	return state == State.CHASE and _notice_left > EPSILON
 
 
 ## How much of the wind-up has gone by, 0 to 1; 0 outside a wind-up.
@@ -120,6 +135,12 @@ func hear_call(delay: float) -> void:
 func flinch() -> void:
 	if gives_way():
 		_stun()
+
+
+## A hit that stops nothing still wakes an idle one, from any distance.
+func wake() -> void:
+	if state == State.IDLE:
+		_wake(State.CHASE)
 
 
 ## Breaks off whatever it does, a wind-up too. For Stagger, Stun and Freeze.
@@ -157,6 +178,7 @@ func _wake(into: State) -> void:
 
 
 func _enter(next: State) -> void:
+	_notice_left = notice_time if state == State.IDLE and next == State.CHASE else 0.0
 	state = next
 	_joins_in = INF
 	match next:

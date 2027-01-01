@@ -7,8 +7,13 @@ extends Resource
 @export var role: StringName = &"chaser"
 ## Metres a second.
 @export var move_speed: float = 3.5
+## Metres a second it gathers in a second, and loses in one as it stops.
+@export var speed_up: float = 14.0
+@export var stop_brake: float = 35.0
 ## Metres between the two middles at which it notices the hero.
 @export var notice_range: float = 12.0
+## Seconds it stands and looks at him before it goes.
+@export var notice_time: float = 0.3
 ## Metres between the two middles at which it stops and winds up.
 @export var attack_range: float = 1.6
 ## Seconds of warning before the blow lands.

@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## A mob finds its neighbours without looking at everyone (#299), and finds
 ## exactly those it found by looking at everyone.
 
+const DATA := preload("res://data/enemies/chaser.tres")
 const CHASER := "res://scenes/world/mobs/melee_chaser.tscn"
 const DUMMY := "res://scenes/world/mobs/training_dummy.tscn"
 const CRAB := "res://scenes/world/mobs/shellback_crab_mob.tscn"
@@ -83,6 +84,10 @@ func test_a_tight_crowd_never_overlaps_and_holds_its_ground_in_a_wind_up() -> vo
 		var stood: Dictionary[MeleeChaser, Vector3] = {}
 		var deepest := 0.0
 		var moved := 0.0
+		# The start of a wind-up, in which it may still glide to its place.
+		var glides := 0.12 / DATA.windup_time
+		var began: Dictionary[MeleeChaser, Vector3] = {}
+		var glided := 0.0
 		stage.hurry(4)
 		for i in 10 * hz:
 			if i % 20 == 0:
@@ -90,6 +95,12 @@ func test_a_tight_crowd_never_overlaps_and_holds_its_ground_in_a_wind_up() -> vo
 			await stage.ticks(1)
 			for mob in mobs:
 				if mob.brain.state != ChaserBrain.State.WINDUP:
+					began.erase(mob)
+				elif not began.has(mob):
+					began[mob] = mob.global_position
+				else:
+					glided = maxf(glided, mob.global_position.distance_to(began[mob]))
+				if mob.brain.windup_share() < glides:
 					stood.erase(mob)
 				elif not stood.has(mob):
 					stood[mob] = mob.global_position
@@ -99,6 +110,7 @@ func test_a_tight_crowd_never_overlaps_and_holds_its_ground_in_a_wind_up() -> vo
 				deepest = maxf(deepest, _deepest(mobs))
 		print("  %d Hz: deepest overlap %.3f m, moved in a wind-up %.3f m" % [hz, deepest, moved])
 		assert_true(deepest < 0.03, "%d Hz: %.3f m into each other" % [hz, deepest])
+		assert_true(glided < 0.18, "%d Hz: glided %.3f m" % [hz, glided])
 		assert_true(moved < 0.01, "%d Hz: shoved %.3f m in a wind-up" % [hz, moved])
 
 
@@ -130,24 +142,41 @@ func test_nobody_is_pushed_into_a_dummy_a_crab_or_another_beside_a_wall() -> voi
 
 func test_twice_the_chasers_take_about_twice_the_time() -> void:
 	_make_him_undying()
-	var times: Array[float] = []
-	for count: int in [20, 40]:
-		var mobs := _ring_of(count)
+	# 20 and 40 take turns, so a machine that is busy for a second slows both (#431).
+	# Each chaser is timed by itself. One long measurement of all 40 is interrupted
+	# more often than one of 20, and would look slower on a busy machine.
+	var counts: Array[int] = [20, 40]
+	var took: Array[Array] = [[], []]
+	for turn in 8:
+		var which := turn % 2
+		var mobs := _ring_of(counts[which])
+		stage.hurry(8)
 		await stage.seconds(2.0)
-		# The quickest of many ticks: whatever else the machine does only adds time.
-		var quickest := INF
-		for i in 120:
+		stage.hurry(1)
+		for i in 30:
 			await stage.ticks(1)
 			MobCrowd._now = null
-			var start := Time.get_ticks_usec()
-			for mob in mobs:
-				mob._physics_process(0.0001)
-			quickest = minf(quickest, Time.get_ticks_usec() - start)
-		times.append(quickest)
+			for k in mobs.size():
+				var start := Time.get_ticks_usec()
+				mobs[k]._physics_process(0.0001)
+				var time := Time.get_ticks_usec() - start
+				if took[which].size() <= k:
+					took[which].append(PackedInt64Array())
+				took[which][k].append(time)
 		for mob in mobs:
 			mob.free()
+	var times: Array[float] = [_sum_of_medians(took[0]), _sum_of_medians(took[1])]
 	print("  20 chasers %.2f ms, 40 chasers %.2f ms" % [times[0] / 1000.0, times[1] / 1000.0])
 	assert_true(times[1] < times[0] * MOST_GROWTH, "%.1f times" % (times[1] / times[0]))
+
+
+## What a tick costs when nothing interrupts it, in microseconds.
+func _sum_of_medians(took: Array) -> float:
+	var sum := 0.0
+	for times: PackedInt64Array in took:
+		times.sort()
+		sum += times[times.size() / 2]
+	return sum
 
 
 func _reopen(hz: int) -> void:
