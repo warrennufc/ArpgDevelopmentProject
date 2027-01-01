@@ -63,10 +63,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      # GitHub counts every LFS download (#427), so only the clip libraries the tests measure.
+      # GitHub counts every LFS download (#427), so only the clip libraries the tests measure and the small holds file they rebuild from.
       - uses: actions/checkout@v6
-      - name: Fetch the clip libraries
-        run: git lfs install --local --skip-repo && git lfs pull --include="assets/animation/**"
+      - name: Fetch the clip libraries and the axe holds
+        run: git lfs install --local --skip-repo && git lfs pull --include="assets/animation/**,tools/animation/holds/**"
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
