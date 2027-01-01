@@ -9,6 +9,7 @@ extends "res://tools/world/levels/dress_lair.gd"
 
 const STRAND_WORKS := preload("res://tools/world/levels/coast_houses.gd")
 const STRAND_ROCK := preload("res://tools/world/levels/strand_rock.gd")
+const STRAND_REEDS := preload("res://tools/world/levels/strand_reeds.gd")
 const SHADE_SHADER := preload("res://assets/shaders/world/contact_shade.gdshader")
 
 const SAND_WET := Color(0.24, 0.21, 0.17)
@@ -206,6 +207,7 @@ func build(builder: Object) -> void:
 	_small_things(fol)
 	_lawn(fol)
 	_footprints(fol, strand["footprints"])
+	STRAND_REEDS.new().build(b, self, fol)
 	b.call("_build_waypoint_stone", props)
 	WAYSTONE.new().build(b, clachan_mat(), props.get_node("WaypointStone/Mesh"))
 
