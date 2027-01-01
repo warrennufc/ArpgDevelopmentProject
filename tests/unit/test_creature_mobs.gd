@@ -37,13 +37,16 @@ func test_it_comes_over_warns_and_hits_on_the_contact_tick() -> void:
 			var seen: bool = await _until(ChaserBrain.State.WINDUP, mob)
 			assert_true(seen, label + ": attacks")
 			assert_true(mob._ring.visible, label + ": ring from the first tick")
-			var at := mob.global_position
 			var facing := mob.rotation.y
 			var life := stage.player.health.life
 			var blow := mob.creature.contact_time()
-			await stage.ticks(PlayerDodge.tick_of(blow, hz) - 3)
+			# It may glide to its place first (spec 0007, "Weight").
+			var glides := roundi(0.12 * hz)
+			await stage.ticks(glides)
+			var at := mob.global_position
+			await stage.ticks(PlayerDodge.tick_of(blow, hz) - 3 - glides)
 			assert_eq(stage.player.health.life, life, label + ": no early hit")
-			assert_almost_eq(mob.global_position, at, 0.05, label + ": stands to strike")
+			assert_almost_eq(mob.global_position, at, 0.01, label + ": stands to strike")
 			assert_almost_eq(mob.rotation.y, facing, 0.001, label + ": and keeps its facing")
 			await stage.ticks(5)
 			assert_almost_eq(life - stage.player.health.life, mob.attack_damage, 0.6, label)

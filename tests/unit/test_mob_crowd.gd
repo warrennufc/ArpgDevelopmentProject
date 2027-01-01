@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## A mob finds its neighbours without looking at everyone (#299), and finds
 ## exactly those it found by looking at everyone.
 
+const DATA := preload("res://data/enemies/chaser.tres")
 const CHASER := "res://scenes/world/mobs/melee_chaser.tscn"
 const DUMMY := "res://scenes/world/mobs/training_dummy.tscn"
 const CRAB := "res://scenes/world/mobs/shellback_crab_mob.tscn"
@@ -83,6 +84,10 @@ func test_a_tight_crowd_never_overlaps_and_holds_its_ground_in_a_wind_up() -> vo
 		var stood: Dictionary[MeleeChaser, Vector3] = {}
 		var deepest := 0.0
 		var moved := 0.0
+		# The start of a wind-up, in which it may still glide to its place.
+		var glides := 0.12 / DATA.windup_time
+		var began: Dictionary[MeleeChaser, Vector3] = {}
+		var glided := 0.0
 		stage.hurry(4)
 		for i in 10 * hz:
 			if i % 20 == 0:
@@ -90,6 +95,12 @@ func test_a_tight_crowd_never_overlaps_and_holds_its_ground_in_a_wind_up() -> vo
 			await stage.ticks(1)
 			for mob in mobs:
 				if mob.brain.state != ChaserBrain.State.WINDUP:
+					began.erase(mob)
+				elif not began.has(mob):
+					began[mob] = mob.global_position
+				else:
+					glided = maxf(glided, mob.global_position.distance_to(began[mob]))
+				if mob.brain.windup_share() < glides:
 					stood.erase(mob)
 				elif not stood.has(mob):
 					stood[mob] = mob.global_position
@@ -99,6 +110,7 @@ func test_a_tight_crowd_never_overlaps_and_holds_its_ground_in_a_wind_up() -> vo
 				deepest = maxf(deepest, _deepest(mobs))
 		print("  %d Hz: deepest overlap %.3f m, moved in a wind-up %.3f m" % [hz, deepest, moved])
 		assert_true(deepest < 0.03, "%d Hz: %.3f m into each other" % [hz, deepest])
+		assert_true(glided < 0.18, "%d Hz: glided %.3f m" % [hz, glided])
 		assert_true(moved < 0.01, "%d Hz: shoved %.3f m in a wind-up" % [hz, moved])
 
 

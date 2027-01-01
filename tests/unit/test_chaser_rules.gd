@@ -116,7 +116,8 @@ func test_after_a_flinch_it_follows_at_once() -> void:
 	await _until(struck)
 	chaser.take_hit(1.0, Vector3.ZERO)
 	stage.player.global_position = Vector3(0, 0, 4)
-	await stage.seconds(0.5)
+	# 0.25 s of flinch, 0.25 s to gather speed, and 0.1 s at full speed.
+	await stage.seconds(0.6)
 	assert_true(chaser.global_position.z > NEAR.z + 0.7, "it walks after him")
 
 
@@ -171,6 +172,7 @@ func test_it_turns_to_the_circle_at_one_speed_within_the_time() -> void:
 		await stage.ticks(1)
 		chaser.rotation.y = 0.0
 		chaser.global_position = NEAR
+		chaser.brain.notice_time = 0.0
 		chaser.brain.step(0.0, 1.5)
 		chaser.brain.step(0.0, 1.5)
 		var turns: Array[float] = []
