@@ -111,6 +111,11 @@ func test_the_enemy_plate_names_and_measures() -> void:
 	assert_almost_eq(FoePlate.share_of(foe), 1.0, 0.001)
 
 
+func test_the_bag_does_not_cover_the_enemy_plate() -> void:
+	_key(KEY_I)
+	assert_false(_hud.foe_plate.get_rect().intersects(_hud.hero_window.get_rect()))
+
+
 func test_a_sweep_covers_its_share() -> void:
 	var square := Rect2(0, 0, 100, 100)
 	for share: float in [0.25, 0.5, 0.9]:

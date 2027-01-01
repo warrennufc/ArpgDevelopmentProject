@@ -50,12 +50,14 @@ Layout and manner only. Every frame, picture, letter and colour is our own.
 
 ## PLACEHOLDER until the rest is built
 
+Tracked in #474.
+
 | What | Until |
 | --- | --- |
 | Every hero starts at level 18 with a bag of sample items and 3 points to spend | Loot and experience (#8) |
-| What he wears changes only his looks, not the fight. Only the Riveted pieces have models | Stats (#18), gear models (#101) |
+| What he wears changes only his looks, not the fight. Only the Riveted pieces have models | Stats (#18), gear models |
 | A skill key lights the slot and says the skill is not in the game yet | Skills |
-| One picture for each kind of item, whatever its band | Gear models (#101) |
+| One picture for each kind of item, whatever its band | Gear models |
 | Enemies are called by their working names | Names from Story |
 
 ## Acceptance tests

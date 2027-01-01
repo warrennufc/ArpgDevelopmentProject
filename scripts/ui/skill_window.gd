@@ -37,9 +37,9 @@ func _init() -> void:
 	_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_board)
 	var title := UiLook.label("Skills", 32, UiLook.BRIGHT, 500, true)
-	title.position = Vector2(48, 30)
+	title.position = Vector2(64, 32)
 	add_child(title)
-	_points.position = Vector2(50, 74)
+	_points.position = Vector2(66, 76)
 	add_child(_points)
 	for i in SkillBook.SLOTS:
 		var place := BarPlace.new()

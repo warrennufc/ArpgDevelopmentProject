@@ -1,5 +1,5 @@
 extends RefCounted
-## PLACEHOLDER (#8): the hero every sheet starts as while nothing drops yet. Level 18,
+## PLACEHOLDER (#474): the hero every sheet starts as while nothing drops yet. Level 18,
 ## dressed in gear of his level, with a part-filled bag and three skill points to spend.
 ## The Warrior's three Riveted pieces in the bag have models, so he can be seen putting them on.
 ## The rolls are the real ones of spec 0005, always the same, so pictures can be compared.

@@ -134,6 +134,7 @@ func toggle(window: UiPanel) -> void:
 	bar.visible = not skill_window.visible
 	_hint_left = 0.0
 	_title_left = 0.0
+	_lay_out()
 
 
 func close_windows() -> void:
@@ -142,6 +143,7 @@ func close_windows() -> void:
 	overlay.visible = false
 	minimap.visible = true
 	bar.visible = true
+	_lay_out()
 
 
 ## A short line over the skill bar: why something did not happen.
@@ -150,7 +152,7 @@ func say(words: String) -> void:
 	_notice_left = NOTICE_SECONDS
 
 
-## PLACEHOLDER (#8): no skill can be cast yet, so a press says so and lights the slot's edge.
+## PLACEHOLDER (#474): no skill can be cast yet, so a press says so and lights the slot's edge.
 func _press_skill(key: String) -> void:
 	var place: int = ActionBar.KEYS[maxi(_scheme, 0)].find(key)
 	if place < 0 or sheet == null or skill_window.put_pointed_on_bar(place):
@@ -256,7 +258,9 @@ static func _fade(part: Control, left: float, over: float) -> void:
 func _lay_out() -> void:
 	var room := _root.size
 	bar.position = Vector2((room.x - bar.size.x) / 2.0 - 30.0, room.y - bar.size.y - 6.0)
-	foe_plate.position = Vector2((room.x - foe_plate.size.x) / 2.0, 26)
+	# The bag takes the right side, so the enemy's life moves over what is still seen.
+	var seen := room.x - (HeroWindow.SIZE.x + EDGE if hero_window.visible else 0.0)
+	foe_plate.position = Vector2((seen - foe_plate.size.x) / 2.0, 26)
 	minimap.position = Vector2(room.x - Minimap.SIDE - EDGE, 14)
 	hero_window.position = Vector2(
 		room.x - HeroWindow.SIZE.x - EDGE, (room.y - HeroWindow.SIZE.y) / 2.0
