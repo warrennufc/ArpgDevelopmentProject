@@ -43,8 +43,6 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
-        with:
-          lfs: true
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -65,9 +63,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # GitHub counts every LFS download (#427), so only the clip libraries the tests measure.
       - uses: actions/checkout@v6
-        with:
-          lfs: true # the tests measure the shipped clip libraries
+      - name: Fetch the clip libraries
+        run: git lfs install --local --skip-repo && git lfs pull --include="assets/animation/**"
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -91,8 +90,8 @@ jobs:
         run: pytest -q tools/art
       - name: Zone layout checks (one way through)
         run: python3 -m unittest tools/world/levels/test_zone_plan.py
-      - name: The import cache never keeps an old file, and a broken import fails
-        run: python3 -m unittest tools/ci/test_import_cache.py tools/ci/test_import_project.py
+      - name: The caches never keep an old or damaged file, and a broken import fails
+        run: python3 -m unittest tools/ci/test_import_cache.py tools/ci/test_import_project.py tools/ci/test_lfs_cache.py
       - name: The average hero matches the gear files (doc 04)
         run: |
           python3 -m unittest tools/design/test_loot_sim.py
@@ -107,8 +106,36 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
+
+      # The large files are kept from run to run and only new ones are downloaded: GitHub
+      # counts every LFS download against a monthly allowance (#427).
+      - name: Name the cache of the large files
+        id: lfs
+        run: echo "key=$(python3 tools/ci/lfs_cache.py key)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the large files of an earlier run
+        id: large
+        uses: actions/cache/restore@v5
         with:
-          lfs: true
+          path: .git/lfs/objects
+          key: ${{ steps.lfs.outputs.key }}
+          restore-keys: lfs-
+
+      - name: Delete large files that are damaged or no longer used
+        run: python3 tools/ci/lfs_cache.py prune
+
+      - name: Download the large files that are missing
+        run: git lfs install --local --skip-repo && git lfs pull
+
+      # Who saves, and why: see "Save the imported files" below. One copy is about 670 MB.
+      - name: Save the large files
+        if: >-
+          steps.large.outputs.cache-hit != 'true' &&
+          (github.ref == 'refs/heads/main' || steps.large.outputs.cache-matched-key == '')
+        uses: actions/cache/save@v5
+        with:
+          path: .git/lfs/objects
+          key: ${{ steps.lfs.outputs.key }}
 
       - name: Cache Godot binary
         id: cache-godot
