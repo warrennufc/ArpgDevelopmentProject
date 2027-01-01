@@ -10,6 +10,9 @@ extends "res://tools/world/levels/dress_mountain.gd"
 
 const SLIEVE := preload("res://tools/world/levels/slieve_kit.gd")
 const GRAIN_TABLE := preload("res://tools/world/levels/grain_table.gd")
+const ARRIVAL := preload("res://tools/world/levels/slieve_arrival.gd")
+const BEACON := preload("res://tools/world/levels/slieve_beacon.gd")
+const CAMPS := preload("res://tools/world/levels/slieve_camps.gd")
 
 const TOR := Color(0.38, 0.345, 0.32)
 const TOR_DARK := Color(0.215, 0.195, 0.185)
@@ -22,14 +25,30 @@ const SPREAD := Color(0.56, 0.47, 0.34)
 const RIME := Color(0.63, 0.6, 0.56)
 
 var sk: RefCounted
+var arrival: RefCounted  # the march stones and the gallowglass's grave
+var beacon: RefCounted  # the knoll: tower, fuel crib, watch hut, toll wall
+var camps: RefCounted  # kern fires, the frost stone, the pony, the turf cutters' gear
 var _stands := PackedVector3Array()  # where the hero may stand: across, into the screen, up
 
 
 func build(builder: Object) -> void:
 	sk = SLIEVE.new(builder)
 	b = builder
+	arrival = ARRIVAL.new(builder, self)
+	beacon = BEACON.new(builder, self)
+	camps = CAMPS.new(builder, self)
 	_give_the_terrain_its_grain()
 	super.build(builder)
+
+
+func _build_landmark(holder: Node, lm: Dictionary) -> void:
+	## Each of these three knows its own kinds; what none of them builds is the
+	## mountain dresser's.
+	rng.seed = hash(String(lm["id"]))
+	for works: RefCounted in [arrival, beacon, camps]:
+		if works.call("build", holder, lm):
+			return
+	super._build_landmark(holder, lm)
 
 
 # --- ground -------------------------------------------------------------------
