@@ -7,6 +7,15 @@ const MODS_PATH := "res://data/items/gear_mods.json"
 const GOLD_PATH := "res://data/items/gold.json"
 const GENERATOR := "tools/design/gen_gear_tables.py"
 const TIER_ITEM_LEVELS := [1, 8, 16, 25, 35, 45, 55, 65, 75, 85]
+## Seconds for one basic attack, as the skill tables count it (docs/design/skills/README.md).
+const ATTACK_TOTALS := {
+	"two_hand_axe": 0.85,
+	"one_hand_axe": 0.60,
+	"bow": 0.65,
+	"dagger": 0.40,
+	"staff": 0.70,
+	"wand": 0.45,
+}
 const GOLD_PILE_MULT := {"normal": 1.0, "magic": 1.5, "rare": 2.5, "boss": 4.0}
 
 
@@ -92,6 +101,31 @@ func test_weapons_read_timing_from_attack_data() -> void:
 			var path := str(base.get("attack_data", ""))
 			assert_true(path.begins_with("res://data/skills/"), id + " attack_data path")
 			assert_true(path.ends_with("_basic.tres"), id + " attack_data file")
+
+
+## Every weapon has its AttackData (#115), as long as the skill tables say, and
+## its damage is the average of the first band's weapon (spec 0005).
+func test_every_weapon_has_its_attack_data() -> void:
+	var seen := {}
+	for base: Dictionary in load_json(BASES_PATH).get("bases", []):
+		if not base.has("damage"):
+			continue
+		var id := str(base["id"])
+		var path := str(base.get("attack_data", ""))
+		var attack: AttackData = null
+		if ResourceLoader.exists(path):
+			attack = load(path) as AttackData
+		assert_not_null(attack, "%s: %s is no AttackData" % [id, path])
+		if attack == null:
+			continue
+		var slot := str(base["slot"])
+		seen[slot] = true
+		assert_eq(String(attack.id), path.get_file().get_basename(), id + " attack id")
+		assert_almost_eq(attack.total_time(), ATTACK_TOTALS.get(slot, 0.0), 0.0001, id + " total")
+		if int(base["band"]) == 1:
+			var average := (float(base["damage"][0]) + float(base["damage"][1])) / 2.0
+			assert_almost_eq(attack.damage, average, 0.0001, id + " damage")
+	assert_eq(seen.size(), ATTACK_TOTALS.size(), "every weapon type is checked")
 
 
 func test_base_names_fit_one_tooltip_line() -> void:
