@@ -261,7 +261,24 @@ legging that stands in a turned shoe. Ten seconds; then `gear/covers.py`, as for
 - **Tone.** The padding is a third as light as the coat (0.037 linear). As light as the coat it read as striped socks and
   blurred the pale hem that tells Plate apart.
 
-PLACEHOLDER: no item gives the coif, the hauberk or the greaves yet, so nobody sees them in play (#160). Close up, the coif's rings
+### The Riveted Gauntlets
+
+`gear/build_gauntlets.py HERO.glb HAUBERK.glb OUT.glb` makes the gloves of the line: hide gloves, one iron plate on the back of the
+hand, a small one on each finger, and a flared iron cuff. Fifteen seconds; then `gear/covers.py`, as for the hauberk.
+
+- **The glove is his own hand**, 2 mm further out (1 mm in the palm, so the grip stays where the hold put it) and with a fifth
+  of the triangles. It takes the weights of the skin under it, so it closes round a haft exactly as his bare hand does.
+- **His bare hands are not drawn.** A finger is thinner than the 2 cm that covered points are pressed in, and would come out on
+  its other side. The mesh carries `glove_top`, where the glove ends above the wrist. `WornGear` gives his skin the shader that
+  can leave points out only while gloves are on.
+- **Rigid.** The plate hangs on `Hand`, each finger's on the first bone of that finger, the cuff on `LowerArm`. The hide between
+  cuff and plate does all the bending.
+- **Over the sleeve.** The cuff is measured over the hauberk's padded sleeve (that is why the script reads it), and its edge dips
+  24 mm on the inner side of the arm, where the elbow closes.
+- **Tone.** The iron is half as light again as on the other pieces (0.095 linear) and the hide is darker and greyer. In the line's own
+  tones the gloves read as bare hands close up, and at game size a small dark hand was lost against the mail.
+
+PLACEHOLDER: no item gives the coif, the hauberk, the greaves or the gauntlets yet, so nobody sees them in play (#160). Close up, the coif's rings
 meet in a seam under the chin. When he lies dead on his back, a little of the rags shows through the hauberk's skirt.
 
 ## Deformation check under mocap

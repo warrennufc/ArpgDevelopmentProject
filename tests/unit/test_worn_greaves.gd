@@ -10,9 +10,10 @@ const GREAVES: Array[PackedScene] = [
 	preload("res://assets/models/gear/riveted_greaves_soldier.glb"),
 	preload("res://assets/models/gear/riveted_greaves_shieldmaiden.glb"),
 ]
-const COVERS: Array[Texture2D] = [
-	preload("res://assets/models/gear/riveted_greaves_soldier_covers.png"),
-	preload("res://assets/models/gear/riveted_greaves_shieldmaiden_covers.png"),
+## Paths, because in the game nothing keeps these pictures once the boots are off.
+const COVERS: Array[String] = [
+	"res://assets/models/gear/riveted_greaves_soldier_covers.png",
+	"res://assets/models/gear/riveted_greaves_shieldmaiden_covers.png",
 ]
 const HAUBERK := preload("res://assets/models/gear/riveted_hauberk_soldier.glb")
 const CHEST := WornGear.Slot.CHEST
@@ -90,7 +91,7 @@ func test_each_hero_wears_their_own_pair() -> void:
 		assert_true(_gear.wear(BOOTS, GREAVES[hero]), "goes on")
 		var skeleton := _gear.get_parent() as Skeleton3D
 		assert_false(WornGear.fits(GREAVES[1 - hero], skeleton), "the other's")
-		assert_eq(_covers(), COVERS[hero])
+		assert_eq(_covers().resource_path, COVERS[hero])
 		_gear.take_off(BOOTS)
 		assert_eq(_covers(), null, "his old boots are back")
 
@@ -153,7 +154,7 @@ func test_he_stands_as_high_as_in_his_old_boots() -> void:
 func test_his_old_boots_go_and_his_trousers_stay_whole() -> void:
 	for hero in 2:
 		_dress(hero)
-		var picture := COVERS[hero].get_image()
+		var picture := (load(COVERS[hero]) as Texture2D).get_image()
 		assert_eq(_alphas(picture, 0).count(GONE), 0, "his skin stays")
 		var alphas := _alphas(picture, KIT)
 		assert_true(alphas.count(GONE) > 2500, "%d points" % alphas.count(GONE))
@@ -176,7 +177,7 @@ func test_his_old_boots_go_and_his_trousers_stay_whole() -> void:
 func test_only_the_outer_side_of_his_trousers_is_pressed() -> void:
 	for hero in 2:
 		_dress(hero)
-		var alphas := _alphas(COVERS[hero].get_image(), KIT)
+		var alphas := _alphas((load(COVERS[hero]) as Texture2D).get_image(), KIT)
 		var outer := _outer_side(_character().mesh.surface_get_arrays(KIT))
 		var wrong := 0
 		for i in alphas.size():
@@ -213,9 +214,12 @@ func test_what_hauberk_and_greaves_cover_is_blended_once() -> void:
 	_gear.wear(CHEST, HAUBERK)
 	_gear.wear(BOOTS, GREAVES[0])
 	var both := _covers()
-	assert_true(both != COVERS[0], "the two together")
+	assert_eq(both.resource_path, "", "the two together, made here")
 	_gear.take_off(BOOTS)
+	_gear.take_off(CHEST)
+	assert_false(ResourceLoader.has_cached(COVERS[0]), "the single picture is let go")
+	_gear.wear(CHEST, HAUBERK)
 	_gear.wear(BOOTS, GREAVES[0])
 	assert_eq(_covers(), both, "the same picture again, not read back a second time")
 	_gear.take_off(CHEST)
-	assert_eq(_covers(), COVERS[0])
+	assert_eq(_covers().resource_path, COVERS[0])
