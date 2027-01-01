@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_schlick_ggx;
+// The mark that keeps the red attack circle off bodies (BodyMark).
+stencil_mode write, 1;
 // Emberfall eye shading (art, 2026-12-21). The eyes are small spheres in the sockets with the
 // iris painted round the forward pole (docs/art/blender/build_body_mh.py, eye_texture). Lit as
 // imported they read as flat blue slits close up (QA on #61): the whites go grey-blue under the

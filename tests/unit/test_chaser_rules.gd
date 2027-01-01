@@ -241,10 +241,10 @@ func test_what_breaks_a_windup_takes_the_ring_away() -> void:
 func test_a_normal_ring_fills_dark_and_a_heavy_one_bright_and_both_have_a_dark_edge() -> void:
 	var ring := AttackRing.new()
 	tree.root.add_child(ring)
-	# Line width, line strength, fill strength and fill colour in spec 0007 and #396.
+	# Line width, line strength, fill strength and fill colour in spec 0007, #396 and #444.
 	var red := Color(0.878, 0.208, 0.169)
 	var looks := {
-		AttackRing.Style.NORMAL: [0.04, 0.75, 0.45, Color(0.45, 0.03, 0.03)],
+		AttackRing.Style.NORMAL: [0.05, 0.9, 0.45, Color(0.45, 0.03, 0.03)],
 		AttackRing.Style.HEAVY: [0.07, 0.9, 0.45, red],
 	}
 	for style: AttackRing.Style in looks:

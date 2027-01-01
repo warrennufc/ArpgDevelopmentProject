@@ -28,6 +28,7 @@ var _strike_left := 0.0
 var _hit_left := 0.0
 ## Way the last hit pushes, in the world.
 var _hit_way := Vector3.ZERO
+var _fading := false
 
 
 func rock_away(from_position: Vector3) -> void:
@@ -39,6 +40,7 @@ func rock_away(from_position: Vector3) -> void:
 func darken() -> void:
 	var dark := StandardMaterial3D.new()
 	dark.albedo_color = dead_color
+	BodyMark.put(dark)
 	($FacingMarker as MeshInstance3D).material_override = dark
 
 
@@ -47,6 +49,9 @@ func lie(at: Transform3D, crumbled: float) -> void:
 	global_transform = at
 	if crumbled <= 0.0:
 		return
+	if not _fading:
+		_fading = true
+		BodyMark.off(self)
 	for part: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
 		part.transparency = crumbled
 		# Its own shadow would draw stripes through the fading body.

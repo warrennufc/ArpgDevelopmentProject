@@ -83,6 +83,7 @@ func _ready() -> void:
 	creature.death_finished.connect(_on_death_finished)
 	health.died.connect(_on_died)
 	add_child(_ring)
+	BodyMark.on(creature)
 
 
 func _physics_process(delta: float) -> void:

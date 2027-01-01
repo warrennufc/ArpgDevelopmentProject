@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, alpha_to_coverage;
+// The mark that keeps the red attack circle off bodies (BodyMark).
+stencil_mode write, 1;
 // Emberfall hair shading (art, 2026-12-19). Partner of painterly.gdshader for hair cards:
 // alpha cut-out strips carrying a strand texture (see docs/art/blender/build_gear.py,
 // strand_texture). What makes it read as hair from the game camera:
