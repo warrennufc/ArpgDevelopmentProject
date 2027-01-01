@@ -12,6 +12,10 @@ extends RefCounted
 ## [method surface] (tests/unit/test_ground_sounds.gd fails until it has them).
 
 const META := &"ground_sounds"
+## Where a worn way in the towns begins to show through the grass and leaves beside it, as
+## way_worn() in town_rain.gdshaderinc draws it from 0.3. A road laid at 0.3 is baked a hair
+## to either side of that, so this sits just under it.
+const WORN_THIN := -0.28
 ## Ground shaders that bake nothing but a colour: the surface of the nearest of these
 ## colours counts. They are the tones of the level dressers (tools/world/levels/dress_*.gd).
 const SAND_TONES := {
@@ -179,6 +183,8 @@ static func surface(shader: StringName, c: Color, uv2: Vector2) -> StringName:
 				found = _stone(c.a, 0.6)
 			elif uv2.y < -0.45:
 				found = &"shingle"
+			elif uv2.y < WORN_THIN:
+				found = &"mud" if c.a > 0.6 else &"earth"
 			elif c.b > c.r and c.b > c.g:
 				found = &"brush"
 			elif c.r > c.g:

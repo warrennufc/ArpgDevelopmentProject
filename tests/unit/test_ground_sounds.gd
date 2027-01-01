@@ -10,6 +10,7 @@ const PLACES := [
 	["act2/ember_mines", 126.0, 245.0, [&"sand"], "ash in the mountain's heart"],
 	["act3/doirewood", 150.0, 60.0, [&"mud"], "the black bog"],
 	["act3/doirewood", 87.0, 108.0, [&"earth", &"mud"], "open floor beside the road"],
+	["act3/kilfarrow", 64.7, 47.5, [&"earth"], "the worn road in, where its grass thins"],
 	["act3/thorn_abbey", 134.0, 182.0, [&"shingle"], "chippings on the worn way"],
 	["act2/dunkeel", 76.0, 98.0, [&"stone", &"wet_stone"], "the flagged court"],
 	["act2/barrowdeep", 147.0, 212.0, [&"snow"], "under the hole in the roof"],
@@ -66,6 +67,15 @@ func test_every_surface_it_names_has_recordings() -> void:
 	for sound: StringName in SurfaceProbe.SOUND_FOR.values():
 		for key: String in ["foot_%s_walk", "foot_%s_run", "scuff_%s", "land_%s"]:
 			assert_true(sfx.rows.has(StringName(key % sound)), key % sound)
+
+
+func test_a_way_worn_through_the_grass_is_not_grass() -> void:
+	var grass := Color(0.8, 0.02, 0.15, 0.35)
+	for shader: StringName in [&"town_street", &"town_ground"]:
+		var sounds: Array[StringName] = []
+		for wear: float in [0.0, -0.2, -0.299, -0.4, -0.6]:
+			sounds.append(GroundSounds.surface(shader, grass, Vector2(0.0, wear)))
+		assert_eq(sounds, [&"grass", &"grass", &"earth", &"earth", &"shingle"], shader)
 
 
 func test_known_places_sound_like_they_look() -> void:
