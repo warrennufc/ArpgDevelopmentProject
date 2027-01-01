@@ -5,6 +5,7 @@ extends RefCounted
 ## Used by tests/unit/test_weapon_grips.gd (Design's grip limits on PR 32).
 
 const FPS := 60.0
+const KNUCKLES: Array[String] = ["Index", "Middle", "Ring", "Little"]
 
 var scene: Node3D
 var skeleton: Skeleton3D
@@ -37,16 +38,11 @@ func sample(clip: String, side: String, item: String) -> Dictionary:
 	var lower := skeleton.find_bone(side + "LowerArm")
 	var index := skeleton.find_bone(side + "IndexProximal")
 	var little := skeleton.find_bone(side + "LittleProximal")
-	var middle := skeleton.find_bone(side + "MiddleProximal")
-	var rest_hand := skeleton.get_bone_global_rest(hand).basis.orthonormalized()
-	var rest_lower := skeleton.get_bone_global_rest(lower).basis.orthonormalized()
-	var rest_rel := rest_lower.inverse() * rest_hand
-	var hand_axis := (
-		rest_hand.inverse()
-		* (
-			skeleton.get_bone_global_rest(middle).origin
-			- skeleton.get_bone_global_rest(hand).origin
-		)
+	var rest_hand := skeleton.get_bone_global_rest(hand)
+	# the forearm's direction in the hand's own axes, which a straight wrist keeps
+	var line := (
+		rest_hand.basis.orthonormalized().inverse()
+		* (rest_hand.origin - skeleton.get_bone_global_rest(lower).origin)
 	)
 	var mesh: MeshInstance3D = null
 	var socket := -1
@@ -63,11 +59,11 @@ func sample(clip: String, side: String, item: String) -> Dictionary:
 	for f in frames + 1:
 		player.seek(f / FPS, true)
 		skeleton.force_update_all_bone_transforms()
-		var h := skeleton.get_bone_global_pose(hand).basis.orthonormalized()
-		var lo := skeleton.get_bone_global_pose(lower).basis.orthonormalized()
-		var want := lo * rest_rel * hand_axis
-		var got := h * hand_axis
-		out["wrist"].append(rad_to_deg(want.angle_to(got)))
+		var hand_pose := skeleton.get_bone_global_pose(hand)
+		var h := hand_pose.basis.orthonormalized()
+		# tools/animation/joint_metrics.py, wrist_bend
+		var fore := hand_pose.origin - skeleton.get_bone_global_pose(lower).origin
+		out["wrist"].append(rad_to_deg((h * line).angle_to(fore)))
 		if f > 0:
 			out["turn"].append(
 				rad_to_deg((prev.inverse() * h).get_rotation_quaternion().get_angle())
@@ -84,6 +80,66 @@ func sample(clip: String, side: String, item: String) -> Dictionary:
 			var a := rad_to_deg(haft.angle_to(knuckles))
 			out["knuckle"].append(minf(a, 180.0 - a))
 	return out
+
+
+## The skin in the hollow of the palm, in the Hand bone's own axes: under the middle of the
+## knuckles, `back` toward the wrist and `depth` out of the palm (metres). The same point as
+## palm_point in tools/animation/joint_metrics.py.
+func palm_point(side: String, depth: float, back: float) -> Vector3:
+	var hand := skeleton.get_bone_global_rest(skeleton.find_bone(side + "Hand"))
+	var at := {}
+	var middle_of_all := Vector3.ZERO
+	for finger in KNUCKLES:
+		var knuckle := skeleton.find_bone(side + finger + "Proximal")
+		at[finger] = skeleton.get_bone_global_rest(knuckle).origin
+		middle_of_all += at[finger] / KNUCKLES.size()
+	var line: Vector3 = (at["Index"] - at["Little"]).normalized()
+	var ahead: Vector3 = at["Middle"] - hand.origin
+	var normal := line.cross(ahead).normalized() * (1.0 if side == "Right" else -1.0)
+	ahead = (ahead - line * ahead.dot(line)).normalized()
+	var point := middle_of_all + normal * depth - ahead * back
+	return hand.basis.orthonormalized().inverse() * (point - hand.origin)
+
+
+## Distance in cm from the palm to the nearest point of the item's surface, on every frame.
+func palm_gaps(clip: String, side: String, item: String, palm: Vector3) -> Array:
+	var mesh := scene.find_child(item, true, false) as MeshInstance3D
+	var socket := skeleton.find_bone((mesh.get_parent() as BoneAttachment3D).bone_name)
+	var hand := skeleton.find_bone(side + "Hand")
+	var faces := mesh.mesh.get_faces()
+	var out := []
+	player.play(clip)
+	for f in int(round(player.get_animation(clip).length * FPS)) + 1:
+		player.seek(f / FPS, true)
+		skeleton.force_update_all_bone_transforms()
+		var pose := skeleton.get_bone_global_pose(hand)
+		var at := pose.origin + pose.basis.orthonormalized() * palm
+		var in_item := (
+			(skeleton.get_bone_global_pose(socket) * mesh.transform).affine_inverse() * at
+		)
+		out.append(point_gap(in_item, faces) * 100.0)
+	return out
+
+
+## Distance from a point to the nearest point of a surface given as triangles.
+static func point_gap(p: Vector3, faces: PackedVector3Array) -> float:
+	var best := INF
+	for f in range(0, faces.size(), 3):
+		var a := faces[f]
+		var b := faces[f + 1]
+		var c := faces[f + 2]
+		# the whole triangle lies on the far side of a box face further off than the best so far
+		if (
+			minf(a.x, minf(b.x, c.x)) - p.x > best
+			or p.x - maxf(a.x, maxf(b.x, c.x)) > best
+			or minf(a.y, minf(b.y, c.y)) - p.y > best
+			or p.y - maxf(a.y, maxf(b.y, c.y)) > best
+			or minf(a.z, minf(b.z, c.z)) - p.z > best
+			or p.z - maxf(a.z, maxf(b.z, c.z)) > best
+		):
+			continue
+		best = minf(best, _to_triangle(p, a, b, c, (b - a).cross(c - a).normalized()))
+	return best
 
 
 ## Largest gap in cm, over a few frames of the clip, between the item's surface and
