@@ -53,6 +53,7 @@ func _ready() -> void:
 	top_level = true
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_body = BODY.instantiate()
+	_body.position.y = SETTINGS.boot_sole
 	add_child(_body)
 	PainterlyLook.apply(_body)
 	add_child(light)
@@ -196,6 +197,7 @@ func _add_breath_sound() -> void:
 func _on_gear_changed() -> void:
 	var in_mail := gear.is_wearing(WornGear.Slot.CHEST)
 	light.lift_per_strength = HeroLight.LIFT_IN_MAIL if in_mail else HeroLight.LIFT_IN_RAGS
+	light.dark_parts_above = HeroLight.OFF if in_mail else HeroLight.DARK_PARTS_IN_RAGS
 	light.find_surfaces()
 
 

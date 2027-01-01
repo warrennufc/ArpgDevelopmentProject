@@ -8,6 +8,53 @@ const SPLIT := preload("res://tools/world/levels/split_stone.gd")
 const DRY := preload("res://tools/world/levels/drystone.gd")
 ## How far a wall's dark heart stays behind the stones at either end, metres.
 const HEART_IN := 0.16
+## The way to the fixed game camera (yaw 45, pitch 35.264 degrees).
+const TO_CAMERA := Vector3(0.57735, 0.57735, 0.57735)
+
+## The stones on their own: only the sides the camera sees, and they cast no shadow. The
+## dark heart behind them does that, for a few triangles instead of thousands a lamp.
+var fine: SurfaceTool
+var _any_fine := false
+
+
+func begin(x: float, y: float, face: Variant = null, yaw := 0.0) -> void:
+	super(x, y, face, yaw)
+	fine = SurfaceTool.new()
+	fine.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_any_fine = false
+
+
+func finish(holder: Node, id: String, shape: Shape3D = null, shape_xf := Transform3D()) -> Node3D:
+	var node := super(holder, id, shape, shape_xf)
+	if _any_fine:
+		_leave_out_backs()
+		fine.index()
+		var mesh := fine.commit(null, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		mesh.surface_set_material(0, d.call("clachan_mat"))
+		var stones := MeshInstance3D.new()
+		stones.mesh = b.save_res(mesh, "mesh_%s_stones" % id.to_lower())
+		stones.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.call("add", node, stones, "Stones")
+		_any_fine = false
+	return node
+
+
+## Leaves out what is turned from the camera: the far sides of the ropes (a stone leaves
+## out its own as it is drawn).
+func _leave_out_backs() -> void:
+	var eye := xf.basis.inverse() * TO_CAMERA
+	var arrays := fine.commit_to_arrays()
+	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var seen := PackedInt32Array()
+	for i in range(0, at.size(), 3):
+		# A front winds clockwise as seen from the front.
+		var out := (at[i + 2] - at[i]).cross(at[i + 1] - at[i]).normalized()
+		if out.dot(eye) > -0.05:
+			seen.append_array([i, i + 1, i + 2])
+	arrays[Mesh.ARRAY_INDEX] = seen
+	fine.clear()
+	fine.create_from_arrays(arrays)
+	fine.deindex()
 
 
 ## A drystone wall between two plan points, laid a stone at a time over a dark heart
@@ -41,8 +88,8 @@ func _run(from: float, to: float, top_at: Callable, thick: float, bow := Callabl
 		var x1 := minf(x + 0.6, to - HEART_IN)
 		var z: float = z_at.call((x + x1) * 0.5)
 		var g := minf(ground(x, z), ground(x1, z))
-		var h := g + minf(top_at.call(x), top_at.call(x1)) - 0.12
-		var half := thick * 0.32
+		var h := g + minf(top_at.call(x), top_at.call(x1)) - 0.05
+		var half := thick * 0.35
 		var tone := BLOCK * 0.42
 		KIT.column(st, Transform3D(), x, x1, z - half, z + half, g - 0.3, h, h, tone, tone)
 		x = x1
@@ -157,7 +204,12 @@ func _laid(at: Transform3D, planes: Array[Plane], up: float) -> void:
 		var lit := tone * lerpf(0.72, 1.12, smoothstep(-0.4, 0.9, n.y))
 		lit.a = tone.a
 		return lit
-	SPLIT.draw(st, at, planes, skin, 0.0, 0.3)
+	_draw_fine(at, planes, skin)
+
+
+func _draw_fine(at: Transform3D, planes: Array[Plane], skin: Callable) -> void:
+	SPLIT.draw(fine, at, planes, skin, 0.0, 0.3, xf.basis.inverse() * TO_CAMERA)
+	_any_fine = true
 
 
 ## A stone picked off the field, `thin` along the wall and `deep` across it.

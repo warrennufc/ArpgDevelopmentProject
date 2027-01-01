@@ -399,8 +399,10 @@ func bridge(holder: Node, t: Dictionary) -> void:
 		var turn := Basis(Vector3.UP, rng.randf_range(-0.02, 0.02))
 		turn = turn * Basis(Vector3.BACK, rng.randf_range(-0.01, 0.01))
 		var at := Transform3D(turn, Vector3(rng.randf_range(-0.07, 0.07), y_at.call(z) - 0.04, z))
-		# Wet, dark oak: the hero's own light makes him a pale figure on it (#214).
-		var tone := dim(SILVER_OAK.lerp(GREY_OAK, rng.randf() * 0.7), 0.3)
+		# Wet, dark oak, so he is the paler one on it (#214), but never darker than this:
+		# on darker planks his own light goes down, and he runs into the lamplit gate without it.
+		var wear := lerpf(0.2, 0.15, smoothstep(-long * 0.3, long * 0.3, z))
+		var tone := dim(SILVER_OAK.lerp(GREY_OAK, rng.randf() * 0.7), wear)
 		box(
 			at,
 			Vector3.ZERO,

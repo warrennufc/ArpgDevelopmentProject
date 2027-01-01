@@ -64,6 +64,25 @@ The retarget maths (cycle search, loop closing, quaternion continuity, ground sp
 
 Still missing: two-handed swings (the sparth uses the one-handed swings with a two-hand hold for now, see below).
 
+## Import settings of a clip library
+
+Godot does not play a new `.glb` as it is in the file: it reads it at 30 frames a second and drops keys it thinks nobody will miss. Our clips are made at 60, and a dash moves a foot by up to 39 cm in one frame, so the feet left their paths (#416). Every library in `assets/animation/` therefore needs two settings in its `.glb.import` file:
+
+- `animation/fps=60`
+- `"optimizer/enabled": false` for `"PATH:AnimationPlayer"`, under `_subresources` and `"nodes"` (copy it from `hero_dodges.glb.import`; the same setting per clip, under `"animations"`, does nothing).
+
+`tests/unit/test_clip_import.gd` compares every joint in every frame of every library with its file and allows 0.5 mm, so a new library cannot come in with Godot's own settings. The furthest a joint was off before, in the clips and in play at 6 m/s (`HeroAnimator` driving the body):
+
+| | In the clip, soldier | In the clip, shieldmaiden | Toes in play, soldier | Toes in play, shieldmaiden |
+| --- | --- | --- | --- | --- |
+| `dash` | 78 mm | 112 mm | 77 mm | 102 mm |
+| `dash_back` | 9 mm | 115 mm | 3 mm | 142 mm |
+| `leap` | 7 mm | 49 mm | 8 mm | 55 mm |
+| `run_back_fast_left`, `_right` | 90 mm | 42 mm | 71 mm | 32 mm |
+| `run_left45`, `_right45` | 7 mm | 90 mm | 19 mm | 57 mm |
+
+The two-legged Sluagh's chase was 28 mm off.
+
 ## Hero locomotion library
 
 `assets/animation/hero_locomotion.glb` and the `.clips.json` beside it hold every loop the hero walks and runs with. One command rebuilds both and then checks them:
@@ -72,7 +91,7 @@ Still missing: two-handed swings (the sparth uses the one-handed swings with a t
 PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [out.glb]
 ```
 
-`tools/animation/locomotion_jobs.json` lists the source, cycle and settings of each loop, `locomotion.py` does the work in Blender, and `plant_feet.py` holds the foot maths. The approved `idle_sway` is copied key for key and never rebuilt; only its shoulders were corrected (#252) and its breathing taken out (#97, see **The breath** below).
+`tools/animation/locomotion_jobs.json` lists the source, cycle and settings of each loop, `locomotion.py` does the work in Blender, and `plant_feet.py` holds the foot maths. The approved `idle_sway` is copied key for key and never rebuilt; only its shoulders were corrected (#252), its feet put on the ground (#417) and its breathing taken out (#97, see **The breath** below).
 
 | Loops | Speed (m/s) | Direction (degrees) |
 | --- | --- | --- |
@@ -131,6 +150,11 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [
 - The shoulders go before the chest by a time, not by a share of the breath, so in a slow breath that lead is shortened (`lags`).
 - A clock that is set, as when a cry empties the lungs, moves the chest quickly but never in one frame (`breath_jump_halflife`).
 - For the weapon holds: it moves both arms a little. A two-handed grip has to be put back on the haft after it, by IK.
+
+**The boots (#417).** The body's rest pose, and every clip with it, has the bare foot on the floor, and the boots' soles are 2 cm thick under that. Clips stay that way; whoever shows the body lifts it by `boot_sole` in `LocomotionSettings`, as `HeroModel` does, and everything stands on its soles. The captured idle also held its feet 2 to 3 cm lower than the rest pose, toes first. `level_idle.py` bent the legs of `idle_sway` until the soles lay flat on the floor, as the game already did on the way; hips, trunk, head, arms and the sway itself kept every key. `test_hero_on_the_ground.gd` measures the drawn skin.
+
+- `python tools/animation/level_idle.py hero_locomotion.glb out.glb` does it to a library. The shipped one is done; doing it again changes nothing.
+- New boots with thicker soles need their own `boot_sole`.
 
 **The shoulders (#252).** Quaternius' skeletons have collarbones that start in front of the neck and sweep 30 degrees back at rest; ours start beside the neck and point straight out. A retarget that matches bone directions gives our hero those 30 degrees, and he goes about with his shoulders 9 cm too far back and 5 cm too high. So a collarbone takes over only its change from rest, as the spine does, and the arm keeps its direction and hangs from the shoulder where it now is. `locomotion.py` always does this, and `retarget.py` does it with `--own-collarbones`, which `build_dodges.sh` and `hit_reactions.py` pass. 100STYLE's collarbones already point like ours and are left alone.
 

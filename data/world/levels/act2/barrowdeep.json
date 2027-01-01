@@ -1345,6 +1345,42 @@
    "kind": "standing_stone",
    "block": 0.5,
    "note": "a standing stone at the valley door, on the road to Dunkeel"
+  },
+  {
+   "id": "deep_lamp_1",
+   "pos": [
+    63,
+    146
+   ],
+   "kind": "deep_lamp",
+   "note": "a caged light on a way below the souterrain's foot"
+  },
+  {
+   "id": "deep_lamp_2",
+   "pos": [
+    159,
+    178
+   ],
+   "kind": "deep_lamp",
+   "note": "a caged light far under the squeeze"
+  },
+  {
+   "id": "deep_lamp_3",
+   "pos": [
+    147,
+    239
+   ],
+   "kind": "deep_lamp",
+   "note": "a caged light below the bat gallery"
+  },
+  {
+   "id": "deep_lamp_4",
+   "pos": [
+    81,
+    270
+   ],
+   "kind": "deep_lamp",
+   "note": "a caged light under the flowstone stair"
   }
  ],
  "tall_grass": [
@@ -2224,6 +2260,70 @@
    "energy": 3.0,
    "range": 14,
    "why": "the fire basket beside the gate road"
+  },
+  {
+   "pos": [
+    63,
+    146
+   ],
+   "height": 2.1,
+   "color": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "energy": 1.2,
+   "range": 6,
+   "why": "a caged light on a way below the souterrain's foot",
+   "shadow": false
+  },
+  {
+   "pos": [
+    159,
+    178
+   ],
+   "height": 2.1,
+   "color": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "energy": 1.2,
+   "range": 6,
+   "why": "a caged light far under the squeeze",
+   "shadow": false
+  },
+  {
+   "pos": [
+    147,
+    239
+   ],
+   "height": 2.1,
+   "color": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "energy": 1.2,
+   "range": 6,
+   "why": "a caged light below the bat gallery",
+   "shadow": false
+  },
+  {
+   "pos": [
+    81,
+    270
+   ],
+   "height": 2.1,
+   "color": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "energy": 1.2,
+   "range": 6,
+   "why": "a caged light under the flowstone stair",
+   "shadow": false
   }
  ],
  "standing_trees": [

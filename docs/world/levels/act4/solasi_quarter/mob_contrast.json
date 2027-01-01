@@ -1,34 +1,34 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "26200250a4e638f0e9fc966716cd16bfd0b96ee8faf437faf73acbc7032eaa6b",
+  "built_sha256": "f19f6fe5b2a04ef8147b08e65d7250f5622304d0a5ce219a337234051834300b",
   "packs": {
     "p01_lamp_row_hounds": {
-      "colour": 33.2,
-      "ground": 47.4,
+      "colour": 32.9,
+      "ground": 47.1,
       "mobs": 14.6,
       "shown": 0.98,
-      "step": 32.7
+      "step": 32.4
     },
     "p02_lamp_row_top": {
-      "colour": 32.5,
-      "ground": 47.6,
+      "colour": 32.8,
+      "ground": 47.9,
       "mobs": 15.4,
       "shown": 0.99,
-      "step": 32.2
+      "step": 32.5
     },
     "p03_glassblowers_yard": {
-      "colour": 27.8,
-      "ground": 41.7,
+      "colour": 27.7,
+      "ground": 41.6,
       "mobs": 15.2,
       "shown": 0.98,
-      "step": 26.5
+      "step": 26.4
     },
     "p04_kiln_lane_rats": {
-      "colour": 24.3,
-      "ground": 39.4,
+      "colour": 24.1,
+      "ground": 39.3,
       "mobs": 16.2,
       "shown": 0.96,
-      "step": 23.2
+      "step": 23.1
     },
     "p05_leat_bridge": {
       "colour": 27.9,
@@ -52,11 +52,11 @@
       "step": 26.7
     },
     "p08_retort_row": {
-      "colour": 40.8,
-      "ground": 57.2,
+      "colour": 41.8,
+      "ground": 58.2,
       "mobs": 17.1,
       "shown": 0.99,
-      "step": 40.1
+      "step": 41.1
     },
     "p09_mercury_lane": {
       "colour": 29.4,
@@ -66,11 +66,11 @@
       "step": 28.7
     },
     "p10_mercury_lane_top": {
-      "colour": 30.0,
-      "ground": 50.9,
+      "colour": 30.3,
+      "ground": 51.2,
       "mobs": 21.9,
       "shown": 0.96,
-      "step": 29.0
+      "step": 29.3
     },
     "p11_chandlers_stair": {
       "colour": 39.1,
@@ -123,8 +123,8 @@
     },
     "p18_bindery_lane": {
       "colour": 36.1,
-      "ground": 53.1,
-      "mobs": 17.5,
+      "ground": 53.0,
+      "mobs": 17.4,
       "shown": 0.99,
       "step": 35.6
     },
@@ -136,11 +136,11 @@
       "step": 30.0
     },
     "p20_quadrant_lane": {
-      "colour": 34.1,
-      "ground": 51.5,
+      "colour": 33.5,
+      "ground": 50.9,
       "mobs": 18.0,
       "shown": 0.98,
-      "step": 33.5
+      "step": 32.9
     },
     "p21_star_yard": {
       "colour": 22.3,

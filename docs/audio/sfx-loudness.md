@@ -163,6 +163,31 @@ level under -1 dBFS, so the generator bends their peaks, first milliseconds incl
 which are bent most. Their crest then matches the recorded arrow and skean. Stagger lands on
 the same tick as the slam that causes it, so it knocks above the slam's low band.
 
+One skill on a pack (2027-01-01, #425). Every enemy a skill hit used to start its own
+sounds at full level. `SfxBank` now plays one-shots from one shared pool under the crowd
+rule above, where everything within 0.1 s is one crowd, because a blast takes some ticks to
+cross a pack. Of the fire loop, two burning bodies and two fireballs in flight are heard
+at most, each from its own moment of the loop: before, bodies lit together burned in step,
+which adds up twice as fast. One-shots also get the pool's distance setting, about 1 dB
+down at the game camera, the same as a weapon's hit.
+
+Measured before the limiter: a skill lands on five enemies while a sixth winds up (chaser,
+crab or water-horse; hit 0 to 0.4 s into the warning; 24 warnings a row). "Heard" is the
+share of the warning that is at least as strong as everything else in two or more
+third-octave bands.
+
+| On five enemies | Loudest 100 ms, before / after | Highest peak, before / after | Warning heard (worst), before / after |
+| --- | --- | --- | --- |
+| Slam with Stagger | -7.1 / -14.2 LUFS | +6.0 / -0.5 dBFS | 77% (60%) / 84% (76%) |
+| Blast with Bleed | -8.2 / -15.1 | +6.8 / -0.7 | 83% (71%) / 86% (76%) |
+| Fireball with Ignite | -11.6 / -17.3 | +2.1 / -3.5 | 56% (12%) / 77% (58%) |
+| Axe swing, unchanged | -17.9 | -2.9 | 82% (72%) |
+
+The least heard of any warning is now 0.28 s, a crab's under a fireball; it was 0.06 s. A
+fireball on one enemy leaves 84% (73%). The limits, the 0.1 s and the measure itself are
+PROPOSED, and nobody has listened yet (#103). Recordings and tools: project files
+`audio/skill_crowd/`.
+
 ## Still to check
 
 - Listen in game (#103): the hero's hits reach `HitAudio` from `PlayerAttack`, and

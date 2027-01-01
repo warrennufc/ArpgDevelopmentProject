@@ -1,8 +1,9 @@
-extends "res://tools/world/levels/coast_walls.gd"
+extends "res://tools/world/levels/ballywrack_tower.gd"
 ## What Ballywrack is made of, piece by piece (World & Levels tool, not shipped): split
 ## bedrock, flagged steps, and the boats, casks, carts and salved timber of the Drowned
 ## Strand's makers, for the town that lives off those wrecks. The walls are
-## coast_walls.gd, the houses and pitches ballywrack_buildings.gd and ballywrack_yard.gd.
+## coast_walls.gd, the house walls coast_houses.gd, the tower house ballywrack_tower.gd, roofs
+## and pitches ballywrack_buildings.gd and ballywrack_yard.gd.
 ## References: the Ballywrack concept pack (02: the currachs keel up on the grass);
 ## Rockfleet. Original work.
 
@@ -545,3 +546,75 @@ func _gull(at: Transform3D, k: int) -> void:
 		var leg := Vector3(s * 0.035, 0.13, 0.0)
 		var foot := Vector3(s * 0.035, 0.005, 0.0)
 		soft.call("_limb", [leg, foot], [0.01, 0.009], Color(0.42, 0.27, 0.2, 0), 4)
+
+
+## The holy well: a beehive of drystone over the spring, each ring of stones stepped in on
+## the last until three slabs close it, moss creeping down from the crown. Its mouth has two
+## jambs and a lintel, and the sill carries what people leave there.
+func _lm_holy_well() -> void:
+	const WIDE := 1.12
+	const TALL := 1.5
+	const MOUTH := 0.42
+	var radius := func(y: float) -> float:
+		return WIDE * sqrt(1.0 - pow(clampf(y, 0.0, TALL) / 1.74, 2.1))
+	var dark := Color(BLOCK * 0.3, 0.0)
+	for k in range(5):
+		var y0 := lerpf(-0.3, TALL - 0.06, k / 5.0)
+		var y1 := lerpf(-0.3, TALL - 0.06, (k + 1) / 5.0)
+		var r := Vector2(radius.call(y0), radius.call(y1)) - Vector2.ONE * 0.24
+		var at := on_ground(0, -0.2 if y0 < 0.95 else 0.0, y0)
+		KIT.prism(st, Transform3D(), at, r.x, r.y, y1 - y0, 12, dark, dark)
+	var girth := TAU * WIDE
+	var ring := _ring(WIDE, 32, 90.0)
+	var o := {
+		"top": func(_u: float) -> float: return TALL,
+		"lean": func(y: float) -> float: return WIDE - float(radius.call(y)),
+		"round": func(y: float) -> float: return float(radius.call(y)) / WIDE,
+		"holes":
+		[
+			[girth * 0.5 - MOUTH, girth * 0.5 + MOUTH, -1.0, 0.92],
+			[girth * 0.5 - MOUTH - 0.25, girth * 0.5 + MOUTH + 0.25, 0.92, 1.0],
+		],
+		"longest": 0.5,
+		"tone": func(up: float) -> Color: return _mossy(_house_tone(up), up * 0.75)
+	}
+	_lay_along(ring, o)
+	for k in range(4):  # the slabs that close it
+		var off := Vector2.from_angle(k * 2.2) * (0.24 if k < 3 else 0.0)
+		var at := on_ground(0, 0, TALL + (0.02 if k < 3 else 0.1)) + Vector3(off.x, 0, off.y)
+		var turn := Basis.from_euler(Vector3(off.y * 0.5, rng.randf() * TAU, -off.x * 0.5))
+		var half := Vector3(0.34, 0.06, 0.3) * rng.randf_range(0.85, 1.1)
+		var skin := _mossy(_house_tone(1.0), 0.9)
+		_house_stone(Transform3D(turn, at), SPLIT.block(half, rng, 0.1, 5, 0.35), skin, false)
+	var face: float = WIDE - 0.14
+	for s: float in [-1.0, 1.0]:
+		for k in range(2):
+			var half := Vector3(0.12 + 0.03 * k, 0.22, 0.2)
+			var at := on_ground(s * (MOUTH + 0.1), face - 0.08 * k, 0.3 + 0.44 * k)
+			_dressed(Transform3D(Basis(), at), half)
+	_dressed(Transform3D(Basis(), on_ground(0, face - 0.1, 1.02)), Vector3(0.66, 0.09, 0.2))
+	# The water, a hand's breadth below the sill, catching what light there is.
+	var lip := WIDE - 0.05
+	KIT.quad(
+		st,
+		on_ground(-MOUTH, 0.5, 0.2),
+		on_ground(MOUTH, 0.5, 0.2),
+		on_ground(MOUTH, lip, 0.2),
+		on_ground(-MOUTH, lip, 0.2),
+		Color(0.1, 0.15, 0.18, 0),
+		Vector3.UP
+	)
+	_dressed(Transform3D(Basis(), on_ground(0, WIDE + 0.03, 0.13)), Vector3(0.7, 0.15, 0.13))
+	for k in range(7):
+		var p := on_ground(rng.randf_range(-1.0, 1.0), rng.randf_range(1.35, 1.75))
+		if k % 2:
+			KIT.prism(st, Transform3D(), p, 0.07, 0.1, 0.14, 7, CLAY, DARK)
+		else:
+			KIT.prism(st, Transform3D(), p, 0.035, 0.03, 0.16, 5, FISH, FISH)
+			KIT.cone(glow(), Transform3D(), p + Vector3(0, 0.16, 0), 0.03, 0.12, 5, PANE_HOT)
+
+
+## Moss sits where the rain does, so more of it the higher up, and never evenly.
+func _mossy(tone: Color, share: float) -> Color:
+	var held := clampf(share + rng.randf_range(-0.5, 0.15), 0.0, 0.6)
+	return tone.lerp(Color(0.13, 0.15, 0.065, tone.a), held)
