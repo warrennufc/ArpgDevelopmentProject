@@ -112,7 +112,9 @@ func _hall() -> void:
 		func(x: float) -> Vector3: return _hall_lie() * Vector3(x, 0.0, 0.0)
 	)
 	sweep(keel, Vector3.BACK, Vector2(0.34, 0.4), Vector2(0.34, 0.4), WET_OAK * 1.5)
-	var stem := PROW_LINE.map(func(p: Vector2) -> Vector3: return _hall_lie() * Vector3(p.x, p.y, 0.0))
+	var stem := PROW_LINE.map(
+		func(p: Vector2) -> Vector3: return _hall_lie() * Vector3(p.x, p.y, 0.0)
+	)
 	_curled(stem, Vector3.LEFT, 0.66, Vector2(0.36, 0.64), CARVED)
 	_hall_floor()
 
