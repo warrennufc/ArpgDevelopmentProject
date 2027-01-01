@@ -28,6 +28,8 @@ ROLES = ("swarmer", "chaser", "ranged", "bruiser")
 FIRST = "act1_drowned_strand"
 # Metres from a waypoint at which the game saves (spec 0011, rule 2). Nobody may be able to pass farther off than this.
 SAVES_WITHIN = 20
+# Most minutes of fighting between two saves (spec 0011, PROPOSED).
+LONGEST = 12
 # A normal enemy notices the hero from here (data/enemies/chaser.tres).
 NOTICE = float(re.search(r"notice_range = ([\d.]+)", (ROOT / "data" / "enemies" / "chaser.tres").read_text()).group(1))
 
@@ -143,11 +145,13 @@ def tables():
              "| Zone, in story order | Fighting before its waypoint | After it | Everyone passes it within | Nearest hostile "
              "pack to it |", "| --- | --- | --- | --- | --- |", *rows, "",
              "| | Longest stretch without a save | Average stretch |", "| --- | --- | --- |"]
-    for what, minutes in (("Waypoints and towns (**M**)", [m for m, _, _ in legs]),
-                          ("The same, and the way into a new zone", border_legs)):
+    for what, minutes in (("Waypoints and towns only", [m for m, _, _ in legs]),
+                          ("The same, and on entering a zone (**M**)", border_legs)):
         lines.append(f"| {what} | {max(minutes):.1f} min | {sum(minutes) / len(minutes):.1f} min |")
+    if max(border_legs) > LONGEST:
+        raise SystemExit(f"A stretch of {max(border_legs):.1f} min without a save; spec 0011 allows {LONGEST}")
     top = sorted(legs, reverse=True)[:3]
-    lines += ["", "The longest today: " + "; ".join(f"{a} to {b}, {m:.1f} min" for m, a, b in top) + "."]
+    lines += ["", "The longest with waypoints and towns only: " + "; ".join(f"{a} to {b}, {m:.1f} min" for m, a, b in top) + "."]
     return "\n".join(lines)
 
 
