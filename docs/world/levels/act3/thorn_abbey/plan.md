@@ -169,7 +169,7 @@ References: the concept view's violet dusk, which stays; Design's rule for the w
 - **Look passes:** three of mine and one by an independent reviewer, who sent back eight notes. Fixed: thorn that grew onto the pale path once the navmesh left it out, a way test that could have passed on nothing, a wall test that leaned on the builder's own sum, and sluice slabs that were too bright.
 - **Numbers on the run, in the rags and with #447's light:** over 181 looks he is never lost (21 of 183 before). Two are short of Design's rule (34 before), both on the causeway between the ponds: steps of 6.0 and 6.9. The looks come from two builds; after the first, only the ground of the slype, the garden and its two gates was made paler, and those stretches were run again.
 - **Numbers standing still:** measured in one build, four sides, own light off. The hero passes at all 69 spots, the weakest step 12.2 at 140 m (it was 11.8). All 26 packs pass (weakest 24.0, least seen 0.89). The heaviest view is 1.01 million triangles, 1.83 million in a fight (limit 2.5 million), as before.
-- **Doirewood** was run too: 166 looks over about 295 m of its 480 m way, and he is never lost and never short of the rule there. Its ground is dark all along, so his light stays on. Not yet run: 161 to 184 m, 281 to 294 m, 313 to 340 m and from 358 m to the exit.
+- **Doirewood** was run too: 166 looks over about 295 m of its 490 m route, and he is never lost and never short of the rule there. His own light never went out there. Not yet run: 161 to 184 m, 281 to 294 m, 313 to 340 m and from 358 m to the exit.
 
 ## PLACEHOLDER and open points (issue #187)
 
