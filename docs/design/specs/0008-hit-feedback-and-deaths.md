@@ -26,13 +26,15 @@ On `main` at 9b3676a, in the playable fight.
 
 1. **One event, one tick.** Combat sends one `hit_landed` per enemy per blow, with weight, damage type, material, crit and kill. `HitFeedback` looks up the row and starts flash, body, spray, camera and sound on that tick. Combat code starts none of them itself. Nothing ever waits: no hit-stop, no slow motion (**M**).
 2. **Weight sets the size of every layer.** Flash 0.16 / 0.28 / 0.45, push 0.2 / 0.5 / 1.0 m, spray 8 / 13 / 18 pieces, and a camera kick and ground dust for heavy hits only. The flash steps were chosen on real bodies at the game camera (table below). The body also squashes 5% along the blow and is back in 0.12 s.
+   - **A heavy blow flashes where it bites** (PROPOSED by Art). A slash along the swing and spikes along the blow, 3 m long, white-hot and then ember orange: full size in 0.04 s, gone after 0.15 s. Half as long on an enemy in its wind-up, 1.4 times on a crit, and also on a kill. It is drawn over the enemy, and under the red rings and a hero who stands in front.
+   - **Few big pieces, many small** (PROPOSED by Art). Pieces are 7 to 42 cm, most of them small, and the small ones fly fastest and farthest. They keep within 50 degrees of the blow.
 3. **A crit adds, it doesn't replace:** push × 1.5, 8 more pieces, a 40 ms yellow edge after the white, a yellow number 1.5 times as large, a bright ring in the sound, and 6 px instead of 4 if the hit is heavy.
 4. **The body answers by role.** *Normal* mobs flinch on every hit and are pushed. *Bruisers* click on a light or medium hit, flinch on a heavy one, and are never pushed. *Elites and bosses* show nothing on a plain hit and are never pushed, by any event. **A full Stagger bar** staggers a mob of any role; [spec 0009](0009-status-effects.md) rule 4 says what fills it, and its table holds the numbers. A mob in its wind-up rocks half as far (10°) and is not pushed (spec 0002), and its flash is never stronger than a light hit's, 0.16, so the attack that is coming stays readable (PROPOSED by Gameplay, `flash_in_windup_max`).
 5. **When several things happen to one enemy at once, each layer has its own rule.** "Biggest" goes in this order: Shatter, Overload, overkill, kill, Stagger, Freeze, Ignite spread, plain hit.
 
 | Layer | What is shown |
 | --- | --- |
-| Flash | The biggest event's own. A kill or overkill has none: the death is the answer |
+| Flash | The biggest event's own. A kill or overkill has none: the death is the answer. The flash where a heavy blow bites stays |
 | Push | The larger of the weapon's and the event's, × 1.5 for a crit, × the role's share |
 | Spray and dust | Weapon + crit + the one biggest event. Never two events |
 | Camera | One kick per tick for the whole blow, the largest, however many enemies it reached. Kicks from different ticks may overlap up to 8 px (spec 0003) |
@@ -91,13 +93,13 @@ On `main` at 9b3676a, in the playable fight.
 
 | Killing blow | Normal death | Lies still by | Overkill: comes apart within 0.15 s |
 | --- | --- | --- | --- |
-| Physical | Thrown 1.5 × the weapon's push along the blow, collapses, ichor | 0.6 s | Bursts into bone and ash; a heavy blade splits it |
+| Physical | Thrown 2.5 × the weapon's push along the blow, collapses, ichor | 0.6 s | Bursts into bone and ash; a heavy blade splits it |
 | Fire | Staggers half a step, burns to a black husk that crumbles | 0.8 s | Bursts into embers and falling ash |
 | Frost | Freezes in its pose, topples, cracks | 0.8 s | Shatters into ice (the Shatter event) |
 | Lightning | One hard spasm, drops smoking | 0.7 s | Thrown up in a spray of sparks |
 | Chaos | Withers and sinks into a dark stain | 0.8 s | Dissolves into a dark purple cloud of flies |
 
-- **The throw is only the picture.** A dead body no longer collides with anyone, stops at walls and takes 0.4 s to land. So an axe kill throws it 1.5 m, and a crit 2.25 m.
+- **The throw is only the picture.** A dead body no longer collides with anyone, stops at walls and takes 0.4 s to land. So an axe kill throws it 2.5 m, and a crit 3.75 m. It flies in an arc a quarter as high as it is long, lands in 16 pieces of dust and slides the last 18% of the way (PROPOSED by Art).
 - **What it is made of decides the spray:**
 
 | Body | Spray | On overkill |
@@ -147,11 +149,11 @@ So from level 30 the half-life rule alone bursts about 1 chaser in 20 and never 
 
 The price is that 38% of small hits light the edge instead of 47% (at 10% big hits). The longest wait is 0.55 s, and only when three have just been shown. Sound, kick and stagger never wait.
 
-**The worst tick.** Seven enemies, all critically hit and overkilled by one axe swing: 4 × 74 + 3 × 37 = **407 pieces** (limit 420), one 6 px kick and 7 pools. At the attack-speed cap (a swing every 0.49 s), with every swing leaving a stain and one pack of seven dying, 26 marks lie on the ground against the limit of 30. A second pack inside those 8.8 s would pass it, and then the oldest mark goes first. Each lasts 8 s and fades in 0.8 s. The sprays of two swings never overlap.
+**The worst tick.** Seven enemies, all critically hit and overkilled by one axe swing: 4 × 74 + 3 × 37 = **407 pieces** (limit 420), one 6 px kick and 7 pools. Seven bodies that land together raise 7 × 16 = 112 pieces of dust, on a later tick. At the attack-speed cap (a swing every 0.49 s), with every swing leaving a stain and one pack of seven dying, 26 marks lie on the ground against the limit of 30. A second pack inside those 8.8 s would pass it, and then the oldest mark goes first. Each lasts 8 s and fades in 0.8 s. The sprays of two swings never overlap.
 
 **Worked example.** A level 1 Warrior swings the axe at three chasers of 80 life: A has 15 left, B has 60 and is winding up, C has 80 and the hit crits. All on contact tick 48 (120 Hz):
 
-- **A** takes 18 and dies: no flash, ichor spray of 18 pieces plus dust, a 0.6 m pool, thrown 1.5 m. 18 is 22% of its life, so it doesn't burst.
+- **A** takes 18 and dies: no flash, ichor spray of 28 pieces plus dust, a 0.6 m pool, thrown 2.5 m. 18 is 22% of its life, so it doesn't burst.
 - **B** takes 18: white flash at 0.16 only, because it is winding up, rocks 10°, isn't pushed, and its blow still comes.
 - **C** takes 27: the same flash with a yellow edge, rocks 20°, pushed 1.5 m, a large yellow "27".
 - **Once for the swing:** a 6 px kick along the swing, because one hit was a crit, and A's pool is the only mark.
@@ -166,7 +168,7 @@ The price is that 38% of small hits light the edge instead of 47% (at 10% big hi
 
 Dust, shield sparks, flash, flinch and kick are not gore and always stay. Damage numbers (*On, Crits only, Off*) are their own setting.
 
-- **Reduced flashing.** No flash above 0.16, one pulse where there were two (Overload), and the hero's edge at half strength.
+- **Reduced flashing.** No flash above 0.16, one pulse where there were two (Overload), the flash where a heavy blow bites at half strength, and the hero's edge at half strength.
 - **Camera shake**, 0 to 100%, scales every kick.
 
 ## What this changes elsewhere
@@ -176,6 +178,22 @@ Dust, shield sparks, flash, flinch and kick are not gore and always stay. Damage
 - **The approved doc:** core skills and capstones burst bodies too (**M**, 2026-12-28). The rest is PROPOSED: no push on a busy hero (it had 0.3 m on every big hit); living people, wildlife and hand-made deaths don't burst (it named nobody); the Leap's push is spec 0006's 1.0 m (it had 1.5 m); flash strength by weight.
 - **Added while building #11 (PROPOSED by Gameplay, Design to check):** the table's `spray` and `number` blocks (size, speed and spread of the pieces, one piece in three a chip, how a number rises and fades), and colours for bone, shell, straw, wood, an element and dust.
 - **Added with the red edge, #11 step 3 (PROPOSED by Gameplay, Design to check):** `flash_in_windup_max` (rule 4) and a kick time of 0.12 s in the three hero rows that kick the camera. If the hero lands a blow and takes one on the same tick, the camera kicks once, for the harder of the two. His blood takes no enemy's place in rule 6's count, but it does count toward the 420.
+- **Added for more force (PROPOSED by Art, Design to check; M asked on 2027-01-01 for the direction of Diablo 3):**
+
+| Number | Was | Is | Why |
+| --- | --- | --- | --- |
+| Physical death, `throw_share` | 1.5 | 2.5 | At the game camera 1.5 m is less than a body's length: it fell over instead of flying |
+| Physical overkill, `throw_share` | 2.0 | 3.5 | Stays above the normal death |
+| `kill`, `particles` | 0 | 10 | A kill is bigger than a hit |
+| `speed` of pieces, m/s | 2.5 to 6 | 4 to 13 | They outrun the thrown body |
+| `rise` | 1.9 | 1.3 | Along the blow, not up |
+| `spread_degrees` | 80 | 50 | The same |
+| `drop_m`, `chip_m` | 0.09 to 0.17, 0.07 to 0.12 | 0.07 to 0.36, 0.07 to 0.42 | One size read as crumbs |
+| `dust_m`, `dust_speed` | 0.25 to 0.5, 0.8 to 2.2 | 0.4 to 0.9, 1 to 3 | Dust was not visible |
+| Colour `dust` | #8C8272 | #D6CCB8 | The same |
+| The body's rise in flight, for each metre (was in code) | 0.12 | 0.25, `throw_rise` | The arc can be read |
+
+  New: `impact_m` in the weight rows, crit `impact_multiplier`, the block `impact`, `land_dust`, `throw_slide`, `few_big`, `burst_size`, `burst_speed`, `hero_share` (the hero's own blood flies half as large and fast, so he stays in sight), `overkill_life_share` (rule 9's half) and `impact_share`.
 - **`BodyFlash`** ran for 0.07 s; it now runs for the table's 0.06 s. Its strength comes from the weight row.
 - **`HitReactions`' hookup rules** (hero-hits-and-deaths.md, "Which hits show what") are now this spec.
 
@@ -191,6 +209,7 @@ What the status effects do (#22), the Low life heartbeat, boss deaths, final sou
 
 - One axe contact on three chasers that survive: flash, spray, number and sound for each start on the contact tick, and exactly one kick. `Engine.time_scale` stays 1.
 - On 7 enemies in one tick: 4 full sprays, 3 halves, one kick of 4 px, one stain (nobody dying, no crit).
+- The flash where a heavy blow bites starts on the contact tick, only for heavy, half as long in a wind-up, and nothing is left of it 0.25 s later. The fastest axe swings less than three times a second, so it never strobes.
 - A killed chaser's body never tilts back toward upright. 0.25 s after a Physical death its head is at least 0.3 m from where it was; from 0.6 s until it crumbles, every part of it is below 0.6 m. It blocks nobody from the killing tick on.
 - Overkill: a chaser with 1 life left and 80 maximum bursts from a 41 damage blow and not from a 40 one; it bursts from any core skill's or capstone's own hit, but not from that skill's Ignite or from an attack a capstone only strengthens; a living person never does.
 - Damage over time for 5 s: numbers only, no flash or flinch.

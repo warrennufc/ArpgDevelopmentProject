@@ -103,7 +103,8 @@ func test_a_kill_sprays_and_counts_but_does_not_flash() -> void:
 	await stage.ticks(1)
 	assert_false(chaser.has_meta(&"flash"))
 	assert_eq(show.numbers.shown().size(), 1)
-	assert_eq(show.spray.started, 26)
+	assert_eq(show.spray.started, 26 + int(t["events"]["kill"]["particles"]))
+	assert_eq(show.impact.alight(), 1, "the blow itself still flashes")
 
 
 func test_a_crit_adds_pieces_a_harder_kick_and_a_bigger_yellow_number() -> void:
@@ -118,6 +119,32 @@ func test_a_crit_adds_pieces_a_harder_kick_and_a_bigger_yellow_number() -> void:
 	var numbers := show.numbers.shown()
 	assert_almost_eq(numbers[1].pixel_size, 1.5 * numbers[0].pixel_size)
 	assert_true(numbers[1].modulate.b < 0.5, "yellow")
+
+
+## Spec 0008, rule 2: a heavy blow only, smaller on a body in its wind-up, and gone
+## long before the next swing can land.
+func test_a_heavy_blow_flashes_where_it_bites() -> void:
+	await _open(120)
+	var chaser := stage.spawn(CHASER, Vector3(0, 0, -1.4)) as MeleeChaser
+	await stage.ticks(2)
+	show.show_hit(_hit(chaser, {"weight": &"medium"}))
+	await stage.ticks(1)
+	assert_eq(show.impact.alight(), 0, "a medium blow does not")
+	for more: Dictionary in [{}, {"crit": true}]:
+		show.show_hit(_hit(chaser, more))
+	await stage.ticks(1)
+	chaser.brain.state = ChaserBrain.State.WINDUP
+	show.show_hit(_hit(chaser, {}))
+	await stage.ticks(1)
+	assert_eq(show.impact.alight(), 3)
+	var sizes := show.impact.metres_of
+	var usual: float = t["weights"]["heavy"]["impact_m"]
+	assert_almost_eq(sizes[0], usual, 0.01)
+	assert_almost_eq(sizes[1], usual * t["crit"]["impact_multiplier"], 0.01, "a crit is bigger")
+	assert_almost_eq(sizes[2], usual * t["impact"]["windup_share"], 0.01, "the wind-up shows")
+	await stage.seconds(0.25)
+	assert_eq(show.impact.alight(), 0)
+	assert_eq(show.impact.multimesh.visible_instance_count, 0, "nothing left to draw")
 
 
 func test_only_a_heavy_blow_kicks_and_the_camera_comes_back() -> void:

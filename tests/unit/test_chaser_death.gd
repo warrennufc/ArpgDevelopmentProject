@@ -40,7 +40,7 @@ func test_an_axe_kill_reads_as_a_death_at_once() -> void:
 		var thrown := chaser.global_position - at
 		assert_almost_eq(
 			thrown.length(),
-			1.5 * HitTable.weight(stage.player.attack.data.weight)["push_m"],
+			_throw_share() * HitTable.weight(stage.player.attack.data.weight)["push_m"],
 			0.02,
 			label
 		)
@@ -146,7 +146,10 @@ func test_thrown_off_a_ledge_it_falls_and_lies_on_the_ground_below() -> void:
 				fastest = maxf(fastest, (was - chaser.global_position.y) * hz)
 				was = chaser.global_position.y
 			var label := "%d Hz, %.1f m" % [hz, drop]
-			assert_true(fastest < sqrt(2.0 * 9.8 * drop) + 1.0, "%s: %.1f m/s" % [label, fastest])
+			assert_true(
+				fastest < sqrt(2.0 * 9.8 * drop) + _hop_speed() + 1.0,
+				"%s: %.1f m/s" % [label, fastest]
+			)
 			assert_almost_eq(_bottom(chaser), 0.0, 0.02, label)
 			for point in _points(chaser):
 				assert_true(
@@ -161,7 +164,9 @@ func test_other_mobs_do_not_stop_the_body() -> void:
 		await stage.ticks(2)
 		var at := chaser.global_position
 		await _kill(chaser, at + Vector3.BACK, 1.0, 0.7)
-		assert_almost_eq(MeleeChaser.planar_distance(chaser.global_position, at), 1.5, 0.02)
+		assert_almost_eq(
+			MeleeChaser.planar_distance(chaser.global_position, at), _throw_share(), 0.02
+		)
 
 
 func test_the_eyes_go_out_and_a_lit_flash_too() -> void:
@@ -211,6 +216,66 @@ func test_it_lies_along_a_slope() -> void:
 				)
 				var over := (slope.affine_inverse() * part).y - 0.5
 				assert_true(over > 0.05 and over < 0.45, "%s: %.2f m over it" % [label, over])
+
+
+## It rises off the ground, comes down at once, and slides a little after it has landed.
+func test_it_flies_in_an_arc_and_lands_in_dust() -> void:
+	for hz in RATES:
+		var chaser := await _face_one(hz, Vector3(0, 0, -1.4))
+		var show := stage.player.get_node(^"Feedback") as HitFeedback
+		chaser.health.take_damage(chaser.health.life - 1.0)
+		stage.player.attack.swing.contact.emit(Vector3.FORWARD)
+		await stage.ticks(1)
+		var ground := chaser.global_position.y
+		var highest := 0.0
+		for i in roundi(0.38 * hz):
+			await stage.ticks(1)
+			highest = maxf(highest, chaser.global_position.y)
+		var label := "%d Hz" % hz
+		var rise := _throw_share() * HitTable.limit(&"throw_rise")
+		assert_almost_eq(highest, rise, 0.04, label + ": as high as the table says")
+		assert_true(ground < highest * 0.5, label + ": from the ground up")
+		await stage.ticks(roundi(0.04 * hz))
+		var lands_at := chaser.global_position
+		assert_almost_eq(lands_at.y, 0.0, 0.02, label + ": down")
+		var dust := HitTable.death(&"physical")["land_dust"] as float
+		assert_eq(show.spray.started, int(dust), label + ": dust as it lands")
+		await stage.seconds(0.3)
+		var slid := MeleeChaser.planar_distance(lands_at, chaser.global_position)
+		assert_true(slid > 0.1 and slid < 0.5, "%s: slides %.2f m" % [label, slid])
+
+
+## Rule 9: over half of all its life in one blow, counted in full, and it is gone at once.
+func test_only_a_blow_of_over_half_its_life_bursts_it() -> void:
+	for damage: float in [40.0, 41.0]:
+		var chaser := await _face_one(60, Vector3(0, 0, -1.4))
+		var show := stage.player.get_node(^"Feedback") as HitFeedback
+		var bursts := damage > 40.0
+		var landed := [0]
+		chaser.body_landed.connect(func() -> void: landed[0] += 1)
+		chaser.health.take_damage(chaser.health.life - 1.0)
+		assert_almost_eq(chaser.health.max_life, 80.0)
+		var data := stage.player.attack.data.duplicate() as AttackData
+		data.damage = damage
+		stage.player.attack.data = data
+		stage.player.attack.swing.contact.emit(Vector3.FORWARD)
+		await stage.ticks(1)
+		var heavy := HitTable.weight(&"heavy")
+		var extra: float = HitTable.event(&"overkill" if bursts else &"kill")["particles"]
+		assert_eq(show.spray.started, int(heavy["particles"] + heavy["dust"] + extra))
+		await stage.seconds(0.15)
+		assert_eq(chaser.figure.visible, not bursts, "%.0f damage" % damage)
+		await stage.seconds(0.5)
+		assert_eq(landed[0], 0 if bursts else 1, "nothing of a burst body lands")
+
+
+func _throw_share() -> float:
+	return HitTable.death(&"physical")["throw_share"]
+
+
+## Metres a second at which the arc alone comes down.
+func _hop_speed() -> float:
+	return 4.0 * _throw_share() * HitTable.limit(&"throw_rise") / HitTable.limit(&"throw_seconds")
 
 
 func _face_one(hz: int, at: Vector3) -> MeleeChaser:

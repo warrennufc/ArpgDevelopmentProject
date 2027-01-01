@@ -22,6 +22,11 @@ static func crit() -> Dictionary:
 	return _read()["crit"]
 
 
+## What an event such as "overkill" adds.
+static func event(key: StringName) -> Dictionary:
+	return _read()["events"][String(key)]
+
+
 ## What a blow on the hero shows. Takes a row of the table's "hero_hits".
 static func hero_hit(kind: StringName) -> Dictionary:
 	return _read()["hero_hits"][String(kind)]
