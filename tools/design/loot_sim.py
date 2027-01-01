@@ -202,10 +202,17 @@ class Shop:
             used[types[chosen]] += 1
             mods[chosen], unlocked = self.roll(chosen, base["slot"], item_level)
             need = max(need, DROPS["level_requirement_share"] * unlocked)
-        return {"slot": base["slot"], "rarity": rarity, "need": need, "stats": item_stats(base, mods, rng)}
+        base = rolled_base(base, rng)
+        return {"slot": base["slot"], "rarity": rarity, "need": need, "stats": item_stats(base, mods, rng),
+                "base": base, "mods": mods, "item_level": item_level}
 
 
 SLOTS = {c: ("head", "chest", "gloves", "boots", "amulet", "belt", row[1]) for c, row in CLASSES.items()}
+
+
+def rolled_base(base, rng):
+    """The base with its own bonus rolled."""
+    return {**base, "implicit": {k: rng.uniform(*v) if isinstance(v, list) else v for k, v in base["implicit"].items()}}
 
 
 def item_stats(base, mods, rng):
@@ -381,13 +388,13 @@ def items_of(rng, rank):
     return row["min"] if row["min"] == row["max"] else rng.randint(row["min"], row["max"])
 
 
-def play(job, watch=None):
+def play(job, watch=None, hero_type=Hero):
     """One hero from level 1 to `last`: {level: sheet with a few facts for the tables}.
 
     watch(hero, rank, items), if given, sees every kill with what it dropped (None for what he can't use)."""
     hero_class, seed, last = job
     rng = random.Random(f"{SEED} {hero_class} {seed}")
-    hero, shop, seen = Hero(hero_class), Shop(hero_class, rng), {}
+    hero, shop, seen = hero_type(hero_class), Shop(hero_class, rng), {}
     ranks, shares = zip(*ASSUMED["mobs"].items())
     xp = {r: RULES["mobs"]["ranks"][r]["xp"] for r in ranks}
     while True:

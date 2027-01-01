@@ -109,7 +109,7 @@ An act's last boss gives him an upgrade 36% of the time. In 2% of boss kills nei
 | Twice as many rares | 96 min | 71 min | Weapons and defences 4% stronger |
 | Rare mobs always drop magic or better, for his class | 92 min | 69 min | Weapons 6%, defences 5% stronger |
 
-A richer hero is harder to please, so his wait stays about the same. What would help is a way to **aim** for the piece he lacks: the town smith M wants later. So the drop numbers stay, and the wait becomes the crafting spec's first target.
+A richer hero is harder to please, so his wait stays about the same. What helps is a way to **aim** for the piece he lacks: the town smith, [spec 0012](0012-the-town-smith.md) (PROPOSED), who brings it to about 45 minutes. So the drop numbers stay.
 
 - **A boss never pays in another class's gear (PROPOSED, 31 December).** Until now four boss kills in ten had a sure rare made for somebody else, and one in twenty had two. Now none has. What is left in the line under the table is a one-handed weapon, a targe or a lantern for a hero who fights two-handed: his class can hold it, this hero doesn't want it.
 - **It is a fairer reward, not a sure upgrade.** 480 heroes, acts 1 / 2 / 3 / 4. "Within 3 levels" also counts a piece he has to carry until he is high enough:
