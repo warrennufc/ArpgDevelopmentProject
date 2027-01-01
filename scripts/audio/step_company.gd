@@ -33,6 +33,9 @@ func _physics_process(delta: float) -> void:
 
 func _has_company() -> bool:
 	for mob in MeleeAim.living(get_tree()):
+		# The practice post never dies, and nobody fears it.
+		if mob is TrainingDummy:
+			continue
 		if MeleeAim.edge_distance(bridge.global_position, mob) <= SETTINGS.company_range:
 			return true
 	return false

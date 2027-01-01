@@ -3,7 +3,8 @@ extends "res://tests/test_case.gd"
 ## (M, 2027-01-01).
 
 const STEPS := AnimationSoundBridge.STEPS
-const MOB := "res://scenes/world/mobs/training_dummy.tscn"
+const MOB := "res://scenes/world/mobs/melee_chaser.tscn"
+const POST := "res://scenes/world/mobs/training_dummy.tscn"
 
 var stage: CombatStage
 
@@ -55,3 +56,32 @@ func test_it_turns_down_the_whole_step_and_nothing_else() -> void:
 	levels.clear()
 	bridge.on_body_fell(Vector3.ZERO)
 	assert_almost_eq(levels[&"body_fall"], 0.0, 0.01, "his fall is no step")
+
+
+func test_a_practice_post_is_no_company() -> void:
+	var bridge := await _open()
+	stage.spawn(POST, Vector3(3, 0, 0))
+	await stage.seconds(1.0)
+	assert_almost_eq(bridge.steps_db, STEPS.alone_db, 0.01)
+
+
+## A dodge's own steps are steps; its landing answers the player's key and stays.
+func test_steps_in_a_clip_go_down_too_but_a_landing_does_not() -> void:
+	var bridge := await _open()
+	stage.spawn(MOB, Vector3(5, 0, 0))
+	await stage.seconds(1.0)
+	var levels := {}
+	var hear := func(key: StringName, event: StringName) -> void:
+		for pool: HitAudio in [bridge.combat_audio, bridge.world_audio]:
+			if pool._pools.has(key) and not levels.has(event):
+				levels[event] = (pool._pools[key][-1] as AudioStreamPlayer3D).volume_db
+	bridge.sound_started.connect(hear)
+	var track := AnimationSoundBridge.Track.new()
+	track.events = [&"foot:l", &"land"] as Array[StringName]
+	track.marked = PackedFloat64Array([0.0, 0.1])
+	track.covered = [false, false] as Array[bool]
+	track.times = PackedFloat64Array([0.0, 0.1])
+	bridge._fire(track, 0, &"warrior_leap", 0.0)
+	bridge._fire(track, 1, &"warrior_leap", 0.0)
+	assert_almost_eq(levels[&"foot:l"], STEPS.company_db, 0.01, str(levels))
+	assert_almost_eq(levels[&"land"], 0.0, 0.01, str(levels))

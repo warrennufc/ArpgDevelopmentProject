@@ -191,7 +191,7 @@ It has no `AnimationPlayer`, so it is hooked up in two places:
 **Steps stay out of the way** (M, 2027-01-01). `StepCompany` turns the whole step, with its
 grit, cloth and armour, by 6 dB down while he is by himself and 16 dB down with a living
 enemy within 14 m (numbers PROPOSED, in `data/audio/hero_steps.tres`). It goes down in
-0.5 s and comes back over 3 s. Landings, dodges and falls keep their level, and so do the
+0.5 s and comes back over 3 s. The practice post is no enemy. Landings, dodges and falls keep their level, and so do the
 steps of creatures.
 
 Set the bridge's `mover` to the character's `CharacterBody3D`. A body drawn once a
