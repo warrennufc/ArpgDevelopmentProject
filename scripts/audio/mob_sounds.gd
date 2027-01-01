@@ -7,10 +7,13 @@ extends Node3D
 ## Every sound started, for tests and tools.
 signal sound_started(key: StringName)
 
+## Enemies of one voice that notice the hero together speak once.
+const SPOT_GAP := 0.4
+
 @export var voice: StringName
 
 var _voices: MobVoices
-## The wind-up now sounding, and the playback that proves it is still ours.
+## The warning or notice now sounding, and the playback that proves it is still ours.
 var _tell: AudioStreamPlayer3D
 var _tell_playback: AudioStreamPlayback
 
@@ -41,8 +44,10 @@ func _play_struck(event: StringName, at: Vector3) -> AudioStreamPlayer3D:
 	return _play(event, at, 0.0, true)
 
 
-func _start_tell(event: StringName, at: Vector3) -> void:
-	_tell = _play(event, at)
+## A notice still sounding ends here: nothing of its own may cover a warning.
+func _start_tell(event: StringName, at: Vector3, gap := 0.0) -> void:
+	_cut_tell()
+	_tell = _play(event, at, gap)
 	_tell_playback = _tell.get_stream_playback() if _tell != null else null
 
 

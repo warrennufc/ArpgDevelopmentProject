@@ -30,7 +30,7 @@ masked by the hero's own swing.
 | Hit layers on top | `hit_kill` / `hit_crit` | -14 / -15 |
 | Enemy tells and hits | `chaser_windup`, `chaser_hit`, `dummy_hit` | -15 |
 | Enemy voice | `chaser_spot`, `chaser_death` | -17 |
-| Hero efforts | `hero_pain` / `hero_grunt` / `hero_breath` | -17 / -18 / -24 |
+| Hero efforts | `hero_pain` / `hero_grunt` | -17 / -18 |
 | Swings and dodges | `axe_swing`, `bow_release`, `staff_cast`, `dodge_dash`, `dodge_blink` / `dodge_leap` | -18 / -17 |
 | Interface | `ui_click` / `ui_hover` | -22 / -26 |
 
@@ -70,7 +70,7 @@ by `tests/unit/test_combat_sfx.gd`.
 | `mob_*_tell` | -16.5 | Combat |
 | `mob_*_fall` (uisce / crab) | -14.5 / -15.5 | Combat |
 | `mob_*_stagger`, `_flinch`, `_death`, `_burst` | -16 / -16.5 / -17 / -17 | Combat |
-| `mob_*_hurt` (crab / uisce) | -18 / -20 | Combat |
+| `mob_*_hurt`, `mob_*_spot` (crab / uisce) | -18 / -20, -18 / -19 | Combat |
 | `mob_oarsman_blow` / `_death` / `_tell` | -14.5 / -16 / -16.5 | Combat |
 | `mob_oarsman_spot`, `_hurt` / `_miss` | -19 / -21 | Combat |
 | `mob_oarsman_fall` / `_crumble` | -18 / -25 | Combat |

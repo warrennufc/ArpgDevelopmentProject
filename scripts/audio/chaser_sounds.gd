@@ -7,8 +7,6 @@ extends MobSounds
 ## landed or not), hurt, death, fall (the body hits the ground) and crumble. No steps:
 ## a capsule has no feet (#6).
 
-## Chasers that notice the hero together speak with one voice.
-const SPOT_GAP := 0.4
 const CHEST := Vector3(0.0, 1.2, 0.0)
 
 var _chaser: MeleeChaser

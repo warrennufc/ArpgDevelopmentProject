@@ -5,8 +5,13 @@ const BODIES := {
 	&"crab": "res://scenes/world/mobs/shellback_crab.tscn",
 	&"uisce": "res://scenes/world/mobs/each_uisce.tscn",
 }
+const MOBS := {
+	&"crab": "res://scenes/world/mobs/shellback_crab_mob.tscn",
+	&"uisce": "res://scenes/world/mobs/each_uisce_mob.tscn",
+}
 const DT := 1.0 / 60.0
 
+var stage: CombatStage
 var ground: StaticBody3D
 var creature: ProceduralCreature
 var sounds: CreatureSounds
@@ -16,6 +21,8 @@ var clock := 0.0
 
 
 func after_each() -> void:
+	await CombatStage.close(stage)
+	stage = null
 	_close()
 	# Every creature shares these voices: left stopped, the next test file's chasers go mute.
 	MobVoices.shared(tree).set_process(true)
@@ -70,7 +77,7 @@ func _times(key: StringName) -> Array[float]:
 func test_every_event_a_creature_sends_has_a_recording() -> void:
 	var sfx := CombatSfx.new()
 	var events: Array[StringName] = [&"step_hard", &"step_soft", &"gear", &"tell", &"blow"]
-	events.append_array([&"hurt", &"death", &"fall"])
+	events.append_array([&"spot", &"hurt", &"death", &"fall"])
 	var own := {&"crab": [&"flinch"], &"uisce": [&"stagger", &"burst"]}
 	for voice: StringName in BODIES:
 		for event: StringName in events + own[voice]:
@@ -226,3 +233,77 @@ func test_death_cries_falls_and_then_stays_quiet() -> void:
 	assert_eq(keys, [&"mob_uisce_death", &"mob_uisce_fall", &"mob_uisce_burst"])
 	assert_almost_eq(heard[1][1], 0.88, DT + 0.001, "lands with the body")
 	assert_almost_eq(heard[2][1], 1.15, 2.0 * DT + 0.001, "bursts with the water")
+
+
+## A whole mob this many metres from the hero. Its sounds go to heard, as [event, tick].
+func _add_mob(voice: StringName, distance: float) -> CreatureMob:
+	if stage == null:
+		stage = CombatStage.create(tree, Player.ControlScheme.WASD_MOUSE_AIM, 60)
+		await stage.settle()
+		stage.ticked.connect(func() -> void: clock += 1.0)
+		heard.clear()
+		clock = 0.0
+	# Far off the hero's nose to one side, and already looking at him.
+	var mob := stage.spawn(MOBS[voice], Vector3(distance, 0.0, 0.0)) as CreatureMob
+	mob.rotation.y = PI / 2.0
+	(mob.creature.get_node(^"Sounds") as CreatureSounds).sound_started.connect(
+		func(key: StringName) -> void: heard.append([key.trim_prefix("mob_%s_" % voice), clock])
+	)
+	return mob
+
+
+func _count(event: String) -> int:
+	return heard.filter(func(entry: Array) -> bool: return entry[0] == event).size()
+
+
+func test_it_is_heard_on_the_tick_it_notices_the_hero() -> void:
+	for voice: StringName in MOBS:
+		var mob := await _add_mob(voice, 11.0)
+		var woke: Array[float] = []
+		mob.brain.woke.connect(func() -> void: woke.append(clock))
+		await stage.seconds(1.0)
+		assert_eq(heard[0], ["spot", woke[0]] as Array, "%s: first of all" % voice)
+		assert_eq(_count("spot"), 1, "%s: once" % voice)
+		await CombatStage.close(stage)
+		stage = null
+
+
+func test_a_hit_from_far_away_is_answered_with_a_notice() -> void:
+	var mob := await _add_mob(&"uisce", 16.0)
+	await stage.seconds(0.5)
+	assert_eq(_count("spot"), 0, "it has not seen him")
+	mob.take_hit(1.0, Vector3.ZERO)
+	assert_eq(_count("spot"), 1, "on the tick of the hit")
+
+
+func test_a_pack_of_creatures_notices_with_one_voice() -> void:
+	for distance: float in [9.0, 10.0, 11.0]:
+		await _add_mob(&"crab", distance)
+	await stage.seconds(0.3)
+	assert_eq(_count("spot"), 1)
+
+
+## Up close it strikes 0.3 s after it noticed him, and only the warning matters then.
+func test_a_notice_makes_way_for_the_warning() -> void:
+	var mob := await _add_mob(&"uisce", 2.0)
+	await stage.ticks(6)
+	var sounds_of: CreatureSounds = mob.creature.get_node(^"Sounds")
+	var notice := sounds_of._tell
+	assert_true(notice.playing, "it snorts")
+	for i in 60:
+		if _count("tell") > 0:
+			break
+		await stage.ticks(1)
+	assert_eq(_count("tell"), 1)
+	await stage.seconds(HitAudio.CUT_FADE + 0.05)
+	assert_false(notice.playing, "gone within 0.1 s of the warning")
+	assert_true(sounds_of._tell.playing, "which goes on")
+
+
+## Heard before it moves, and never as a rise to a blow: the loudest part is early.
+func test_notices_are_short_and_heard_at_once() -> void:
+	var sfx := CombatSfx.new()
+	for voice: StringName in MOBS:
+		for path in sfx.variant_paths(StringName("mob_%s_spot" % voice)):
+			assert_true(WavMeter.peak_time(path) < 0.25, "%s peaks before it sets off" % path)
+			assert_true(WavMeter.read(path)["length"] < 0.6, "%s is short" % path)

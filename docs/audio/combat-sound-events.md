@@ -285,6 +285,7 @@ Put a `CreatureSounds` node under the `ProceduralCreature` and set its `voice`
 
 | Creature signal | Event | Note |
 |---|---|---|
+| its mob's brain notices the hero | `spot` | On the first tick of `notice_time` (spec 0007). Two claw snaps, or a wet snort. A pack answers with one voice; its own wind-up, a stagger or its death cuts it short |
 | `foot` | `step_hard` or `step_soft` | Hard on stone and wet stone, soft on everything else |
 | `foot` of a front leg | `gear` | What the body wears: the crab's hatch, the Each-uisce's chain |
 | `attack_started` | `tell_<move>`, else `tell` | Rises through the wind-up and ends before the blow. A creature with a heavy attack needs a `tell_<move>` for it, because only heavy attacks ignore Dodge |
