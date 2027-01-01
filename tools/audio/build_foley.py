@@ -16,6 +16,10 @@ The hero is a castaway in torn leather boots and rags. How the surfaces differ:
   sand       no knock: a smooth push of grains, middle band, soft edges
   mud        low squelch and a suck as the boot pulls out, almost no top
   grass      dull soil thud under a bright, crackling rustle of stalks
+  wood       a hollow, low board under the sole and a short knock; it creaks only under a drag or a landing
+  shingle    many small stones shifting and knocking together, coarse and dry
+  snow       a soft press that crackles as it packs, no knock, the longest of all
+  earth      a dull, dry soil thud with a little loose dirt: trodden roads, no rustle and no squelch
 A walk step is a heel, then a toe roll 75 to 105 ms later. A run step is one
 forefoot strike. A land is both feet 20 to 35 ms apart, a low thump and debris.
 """
@@ -55,13 +59,14 @@ SOURCES = {
         "rubberduck",
         "75-cc0-breaking-falling-hit-sfx",
         "sfx_breaking_and_falling.zip",
-        ["bfh1_hit_02.ogg", "bfh1_hit_07.ogg"] + [f"bfh1_rock_falling_{n:02d}.ogg" for n in (1, 3, 5)],
+        ["bfh1_hit_02.ogg", "bfh1_hit_07.ogg"] + [f"bfh1_rock_falling_{n:02d}.ogg" for n in (1, 3, 5, 9)],
     ),
     "steps100": (
         "rubberduck",
         "100-cc0-sfx-2",
         "sfx_100_v2.zip",
-        [f"sfx100v2_footstep_wet_{n:02d}.ogg" for n in (1, 2, 3)],
+        [f"sfx100v2_footstep_wet_{n:02d}.ogg" for n in (1, 2, 3)]
+        + [f"sfx100v2_footstep_wood_{n:02d}.ogg" for n in (1, 2, 3, 4)],
     ),
     "rpg": (
         "Kenney",
@@ -79,11 +84,19 @@ SOURCES = {
         "Vehicle (Jan Schupke)",
         "fantasy-sound-effects-tinysized-sfx",
         "tinysized.zip",
-        [f"mud-steps-{n:02d}.wav" for n in (2, 3, 4, 5)] + ["soil-steps-01.wav"],
+        [f"mud-steps-{n:02d}.wav" for n in (2, 3, 4, 5)] + ["soil-steps-01.wav", "floor-creak-01.wav"],
     ),
+    "steps8": (
+        "TinyWorlds",
+        "different-steps-on-wood-stone-leaves-gravel-and-mud",
+        "%5Bkdd%5DDifferentSteps_0.zip",
+        ["gravel.ogg", "wood03.ogg"],
+    ),
+    "crunch": ("IgnasD", "walking-on-snow-sound", "SnowWalk.zip", ["SnowWalk.ogg", "SnowWalk2.ogg"]),
     "cloth": ("OwlishMedia", "202-more-sound-effects", "MoreSounds.zip", [f"Cloth_{n:02d}.wav" for n in range(1, 8)]),
 }
 SURFACES = ["stone", "wet_stone", "sand", "mud", "grass"]
+LATER_SURFACES = ["wood", "shingle", "snow", "earth"]  # built last: a key's place in the list is its random seed
 
 # Where each clean step sits in the montages, in seconds.
 STONE_STEPS = [(2.13, 2.48), (2.50, 2.81), (2.83, 3.14), (3.16, 3.50), (3.53, 3.83), (3.85, 4.17)]
@@ -266,6 +279,23 @@ def grains(rng, count, first, last, low, high):
     return band(out, low, high)
 
 
+def stones(rng, count, first, last):
+    """Pebbles knocking together: short, dull rings of 1 to 4 kHz, thinning out with time."""
+    out = np.zeros(int((last + 0.05) * RATE))
+    for _ in range(count):
+        t = np.arange(int(0.02 * RATE)) / RATE
+        f = rng.uniform(900, 3800)
+        knock = np.sin(2 * np.pi * f * t) + 0.6 * np.sin(2 * np.pi * f * 1.73 * t) + 1.2 * rng.standard_normal(len(t))
+        i = int((first + (last - first) * rng.random() ** 1.5) * RATE)
+        out[i : i + len(t)] += knock * np.exp(-t / rng.uniform(0.0012, 0.003)) * rng.uniform(0.15, 1.0) ** 2
+    return band(out, 600, 7000)
+
+
+def press(n):
+    """One press out of two long crunches in snow: each take starts at another place in them."""
+    return cut(f"crunch_SnowWalk{pick(['', '2'], n)}")[int(0.05 * (n % 4) * RATE) :]
+
+
 def pick(items, n):
     return items[n % len(items)]
 
@@ -309,6 +339,38 @@ def strike(surface, n, rng, at=0.0, db=0.0, weight=1.0, tail=1.0, part="full"):
             lay(cut(squelch, sharp=10), top_db, at, 150, 2600, p * 0.92, 0.03, 0.045 * tail, 0.002),
             lay(cut(step, (0.0, 0.6), sharp=10), top_db - 4, at, 120, 3200, p * 0.95, 0.03, 0.05 * tail, 0.002),
             lay(thump(rng, 130, 70, 0.035), low_db - 5, at, hold=0.1),
+        )
+    if surface == "wood":
+        boards = [f"steps100_sfx100v2_footstep_wood_{i:02d}" for i in (3, 4, 1, 2)] + ["steps8_wood03"]
+        board = pick(boards, n)
+        return mix(
+            lay(cut(board), low_db, at, 70, 2200, p, 0.03, 0.045 * tail),
+            lay(cut(knock), low_db - 7, at, 180, 2500, p * 0.9, 0.012, 0.02 * tail),
+            lay(cut(boot), top_db - 8, at, 1200, 5000, p, 0.012, 0.02 * tail),
+        )
+    if surface == "shingle":
+        fall = f"fall_bfh1_rock_falling_{pick([9, 3, 1], n):02d}"
+        return mix(
+            lay(cut("steps8_gravel"), top_db - 2, at, 900, 9000, p * (0.9 + 0.08 * (n % 4)), 0.03, 0.05 * tail),
+            lay(stones(rng, 9, 0.0, 0.08 + 0.1 * tail), top_db, at, hold=0.08, tau=0.08 * tail),
+            lay(cut(fall), top_db - 7, at + 0.01, 700, 6000, p * 0.85, 0.03, 0.05 * tail, 0.003),
+            lay(thump(rng, 130, 80, 0.025), low_db - 4, at, hold=0.1),
+        )
+    if surface == "snow":
+        return mix(
+            lay(press(n), top_db - 2, at, 400, 3000, p * 0.8, 0.07, 0.06 * tail, 0.003),
+            lay(cut("snow", pick(SNOW_STEPS, n + 1)), top_db - 1, at, 250, 1800, p * 0.9, 0.05, 0.06 * tail, 0.002),
+            lay(thump(rng, 105, 65, 0.03), low_db - 6, at, hold=0.1),
+        )
+    if surface == "earth":
+        soil = (0.0, 0.6) if n % 2 else (0.6, 1.2)
+        grass = pick(GRASS_STEPS, [3, 0, 5, 1, 4, 2][n % 6])
+        return mix(
+            lay(cut("ground_soil-steps-01", soil), low_db + 1, at, None, 1200, p * (1.12 - 0.07 * (n % 4)), 0.02, 0.035 * tail),
+            lay(cut("fantozzi", grass), top_db - 7, at, 300, 1900, p * (0.72 + 0.07 * (n % 5)), 0.025, 0.035 * tail, 0.002),
+            lay(cut(knock), low_db - 9, at, 120, 900, p * 0.9, 0.012, 0.02 * tail),
+            lay(thump(rng, 120, 70, 0.03), low_db - (8 if n % 2 == 0 else 3), at, hold=0.1),
+            lay(grains(rng, 18, 0.0, 0.1 * tail, 1200, 4500), top_db - 13, at, hold=0.05, tau=0.05),
         )
     return mix(  # grass
         lay(cut("rustle", pick(RUSTLES, n), sharp=8), top_db - 1, at, 2500, 9000, p * 0.9, 0.03, 0.035 * tail, 0.003),
@@ -360,6 +422,30 @@ def scuff(surface, n, rng):
             lay(cut("mud_mud_" + pick(["04", "16", "02"], n), sharp=5), 0, 0, 130, 2400, 0.8, slide, fade, 0.015),
             lay(cut("mud_mud_" + pick(["08", "14", "17"], n), sharp=7), -5, 0.06, 120, 1800, 0.85, slide, fade, 0.02),
         ]
+    elif surface == "wood":
+        board = f"steps100_sfx100v2_footstep_wood_{pick([4, 3, 2], n):02d}"
+        parts = [
+            lay(cut("fantozzi", pick(STONE_STEPS, 2 * n + 1)), 0, 0, 300, 2600, 0.7 + 0.05 * n, slide, fade, 0.015),
+            lay(cut(board), -2, 0, 90, 1500, 0.9, slide, fade, 0.01),
+            lay(cut("ground_floor-creak-01"), -9, 0.03, 300, 3000, 0.7 + 0.1 * n, slide, fade, 0.02),
+        ]
+    elif surface == "shingle":
+        parts = [
+            lay(cut("steps8_gravel"), 0, 0, 300, 6500, 0.75 + 0.08 * n, 0.14, fade, 0.02),
+            lay(stones(rng, 34, 0.0, 0.3), -2, 0, hold=0.15, tau=fade, rise=0.02),
+            lay(cut(f"fall_bfh1_rock_falling_{pick([9, 3, 1], n):02d}"), -6, 0.05, 700, 6000, 0.8, slide, fade, 0.02),
+        ]
+    elif surface == "snow":
+        parts = [
+            lay(press(n + 1), 0, 0, 350, 2800, 0.75, 0.14, fade, 0.03),
+            lay(cut("snow", pick(SNOW_STEPS, 2 * n)), -5, 0.03, 250, 2200, 0.8, slide, fade, 0.02),
+        ]
+    elif surface == "earth":
+        parts = [
+            lay(cut("fantozzi", pick(GRASS_STEPS, 2 * n)), 0, 0, 350, 3000, 0.8, slide, fade, 0.02),
+            lay(cut("peludo", pick(SAND_STEPS, 2 * n + 1), sharp=7), -5, 0.03, 300, 2600, 0.7, slide, fade, 0.02),
+            lay(grains(rng, 60, 0.0, 0.3, 1200, 5000), -12, hold=0.15, tau=fade),
+        ]
     else:
         parts = [
             lay(cut("rustle", pick(RUSTLES, 3 * n), sharp=4), -1, 0, 2500, 9500, 0.85, slide, fade, 0.02),
@@ -392,6 +478,17 @@ def land(surface, n, rng):
     elif surface == "mud":
         parts.append(lay(cut(f"mud_mud_{pick(['19', '03', '17'], n)}"), 0, 0.01, 90, 2600, 0.8, 0.15, 0.1, 0.003))
         parts.append(lay(cut(f"mud_mud_{pick(['09', '16', '02'], n)}"), -8, 0.12, 300, 3500, 0.8, 0.15, 0.08, 0.02))
+    elif surface == "wood":
+        parts.append(lay(cut("ground_floor-creak-01"), -9, 0.06, 300, 3000, 0.8 + 0.1 * n, 0.12, 0.1, 0.02))
+        parts.append(lay(cut("steps100_sfx100v2_footstep_wood_01"), 2, 0, 50, 900, 0.8, 0.06, 0.09))
+    elif surface == "shingle":
+        parts.append(lay(stones(rng, 50, 0.04, 0.45), -2, 0.02, hold=0.2, tau=0.15, rise=0.01))
+        parts.append(lay(cut("steps8_gravel"), 0, 0.01, 300, 6000, 0.72 + 0.06 * n, 0.15, 0.12, 0.004))
+    elif surface == "snow":
+        parts.append(lay(press(n), 1, 0.01, 300, 3000, 0.72, 0.16, 0.12, 0.006))
+    elif surface == "earth":
+        parts.append(lay(cut("fantozzi", pick(GRASS_STEPS, n + 1)), -2, 0.02, 300, 2800, 0.75, 0.06, 0.08, 0.004))
+        parts.append(lay(grains(rng, 90, 0.05, 0.45, 1000, 4500), -13, hold=0.2, tau=0.15))
     else:
         parts.append(lay(cut("rustle", pick(RUSTLES, 4 * n + 3)), 0, 0.015, 2200, 10000, 0.8, 0.12, 0.1, 0.006))
         parts.append(lay(cut("rustle", pick(RUSTLES, 4 * n + 9)), -7, 0.12, 2500, 10000, 0.9, 0.12, 0.1, 0.03))
@@ -434,14 +531,20 @@ def body_fall(n, rng):
 
 def build():
     makers = {}
-    for s in SURFACES:
+
+    def add_ground(s):
         makers[f"foot_{s}_walk"] = lambda n, r, s=s: walk(s, n, r)
         makers[f"foot_{s}_run"] = lambda n, r, s=s: run(s, n, r)
         makers[f"scuff_{s}"] = lambda n, r, s=s: scuff(s, n, r)
         makers[f"land_{s}"] = lambda n, r, s=s: land(s, n, r)
+
+    for s in SURFACES:
+        add_ground(s)
     for kind in ("walk", "run", "burst"):
         makers[f"cloth_rags_{kind}"] = lambda n, r, kind=kind: cloth(kind, n, r)
     makers["body_fall"] = body_fall
+    for s in LATER_SURFACES:
+        add_ground(s)
     for index, (key, make) in enumerate(makers.items()):
         for n in range(MANIFEST[key]["variants"]):
             x = make(n, np.random.default_rng([58, index, n]))

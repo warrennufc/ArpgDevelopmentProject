@@ -85,3 +85,39 @@ func test_steps_in_a_clip_go_down_too_but_a_landing_does_not() -> void:
 	bridge._fire(track, 1, &"warrior_leap", 0.0)
 	assert_almost_eq(levels[&"foot:l"], STEPS.company_db, 0.01, str(levels))
 	assert_almost_eq(levels[&"land"], 0.0, 0.01, str(levels))
+
+
+## Wood, snow and shingle answer differently underfoot, but none of them is a loud one.
+func test_every_ground_is_as_quiet_as_the_next() -> void:
+	var bridge := await _open()
+	var ground := OneGround.new()
+	bridge.add_child(ground)
+	bridge.probe = ground
+	var levels := {}
+	var hear := func(key: StringName, _event: StringName) -> void:
+		if String(key).begins_with("foot_"):
+			levels[key] = (bridge.world_audio._pools[key][-1] as AudioStreamPlayer3D).volume_db
+	bridge.sound_started.connect(hear)
+	var grounds := {}
+	var at := Vector3.ZERO
+	for surface: StringName in SurfaceProbe.SOUND_FOR:
+		grounds[SurfaceProbe.SOUND_FOR[surface]] = true
+		ground.surface = surface
+		at.x += 1.5  # a stride on, or it is a shuffle on the spot
+		bridge.on_foot_planted(int(at.x / 1.5) % 2, at)
+		await stage.seconds(0.4)
+	assert_eq(levels.size(), grounds.size(), str(levels))
+	var loudness := {}
+	for key: StringName in levels:
+		assert_almost_eq(levels[key], levels.values()[0], 0.01, str(levels))
+		assert_true(levels[key] <= STEPS.alone_db, "%s: %s" % [key, levels[key]])
+		loudness[bridge.sfx.rows[key]["lufs"]] = true
+	assert_eq(loudness.size(), 1, "recorded at one loudness: %s" % str(loudness))
+
+
+class OneGround:
+	extends SurfaceProbe
+	var surface: StringName
+
+	func surface_at(_at: Vector3) -> StringName:
+		return surface

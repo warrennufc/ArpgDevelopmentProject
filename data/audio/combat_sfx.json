@@ -71,6 +71,62 @@
    "max_seconds": 0.4,
    "instant": true
   },
+  "foot_wood_walk": {
+   "variants": 5,
+   "lufs": -24.0,
+   "bus": "World",
+   "max_seconds": 0.45,
+   "instant": true
+  },
+  "foot_wood_run": {
+   "variants": 5,
+   "lufs": -21.0,
+   "bus": "World",
+   "max_seconds": 0.4,
+   "instant": true
+  },
+  "foot_shingle_walk": {
+   "variants": 5,
+   "lufs": -24.0,
+   "bus": "World",
+   "max_seconds": 0.45,
+   "instant": true
+  },
+  "foot_shingle_run": {
+   "variants": 5,
+   "lufs": -21.0,
+   "bus": "World",
+   "max_seconds": 0.4,
+   "instant": true
+  },
+  "foot_snow_walk": {
+   "variants": 5,
+   "lufs": -24.0,
+   "bus": "World",
+   "max_seconds": 0.45,
+   "instant": true
+  },
+  "foot_snow_run": {
+   "variants": 5,
+   "lufs": -21.0,
+   "bus": "World",
+   "max_seconds": 0.4,
+   "instant": true
+  },
+  "foot_earth_walk": {
+   "variants": 5,
+   "lufs": -24.0,
+   "bus": "World",
+   "max_seconds": 0.45,
+   "instant": true
+  },
+  "foot_earth_run": {
+   "variants": 5,
+   "lufs": -21.0,
+   "bus": "World",
+   "max_seconds": 0.4,
+   "instant": true
+  },
   "scuff_stone": {
    "variants": 3,
    "lufs": -25.0,
@@ -106,6 +162,34 @@
    "max_seconds": 0.5,
    "instant": false
   },
+  "scuff_wood": {
+   "variants": 3,
+   "lufs": -25.0,
+   "bus": "World",
+   "max_seconds": 0.5,
+   "instant": false
+  },
+  "scuff_shingle": {
+   "variants": 3,
+   "lufs": -25.0,
+   "bus": "World",
+   "max_seconds": 0.5,
+   "instant": false
+  },
+  "scuff_snow": {
+   "variants": 3,
+   "lufs": -25.0,
+   "bus": "World",
+   "max_seconds": 0.5,
+   "instant": false
+  },
+  "scuff_earth": {
+   "variants": 3,
+   "lufs": -25.0,
+   "bus": "World",
+   "max_seconds": 0.5,
+   "instant": false
+  },
   "land_stone": {
    "variants": 3,
    "lufs": -19.0,
@@ -135,6 +219,34 @@
    "instant": true
   },
   "land_grass": {
+   "variants": 3,
+   "lufs": -19.0,
+   "bus": "World",
+   "max_seconds": 0.7,
+   "instant": true
+  },
+  "land_wood": {
+   "variants": 3,
+   "lufs": -19.0,
+   "bus": "World",
+   "max_seconds": 0.7,
+   "instant": true
+  },
+  "land_shingle": {
+   "variants": 3,
+   "lufs": -19.0,
+   "bus": "World",
+   "max_seconds": 0.7,
+   "instant": true
+  },
+  "land_snow": {
+   "variants": 3,
+   "lufs": -19.0,
+   "bus": "World",
+   "max_seconds": 0.7,
+   "instant": true
+  },
+  "land_earth": {
    "variants": 3,
    "lufs": -19.0,
    "bus": "World",

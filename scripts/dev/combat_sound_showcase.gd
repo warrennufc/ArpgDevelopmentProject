@@ -21,6 +21,10 @@ const SURFACES := {
 	&"sand": Color(0.72, 0.62, 0.45),
 	&"mud": Color(0.3, 0.22, 0.16),
 	&"grass": Color(0.33, 0.42, 0.22),
+	&"wood": Color(0.45, 0.33, 0.2),
+	&"shingle": Color(0.5, 0.45, 0.4),
+	&"snow": Color(0.85, 0.88, 0.92),
+	&"earth": Color(0.4, 0.31, 0.22),
 }
 const PATCH := Vector2(6.0, 24.0)
 const GRID := preload("res://scenes/world/test_floor_grid.gdshader")
