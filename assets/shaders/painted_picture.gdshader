@@ -23,6 +23,8 @@ uniform float fire_ground : hint_range(0.0, 1.0) = 0.7;
 uniform float strength : hint_range(0.0, 3.0) = 1.5; // saturation of what keeps its own colour
 uniform float exposure : hint_range(0.0, 2.0) = 0.9;
 uniform float contrast : hint_range(1.0, 2.5) = 1.35;
+// The level (0 to 1) the contrast bends round: it stays, darker sinks, lighter rises.
+uniform float pivot = 0.34;
 uniform float edge_dark : hint_range(0.0, 1.0) = 0.7;
 uniform float brush : hint_range(0.0, 1.0) = 0.8;
 // Dab size in pixels on a picture 1080 lines high.
@@ -88,8 +90,11 @@ void fragment() {
 	float stage = smoothstep(0.28, 0.95, length(away * vec2(0.82, 1.0)));
 	float light = (1.0 - 0.3 * give) * exposure * mix(1.0, 1.0 - edge_dark, stage * (1.0 - glow * 0.7));
 	// contrast round a dark middle, so the ground sinks and lit things stand out
-	float deep = pow(clamp(l * light, 0.0, 1.0) / 0.34, contrast) * 0.34;
+	float deep = pow(clamp(l * light, 0.0, 1.0) / pivot, contrast) * pivot;
 	deep = deep / (1.0 + max(deep - 0.55, 0.0) * 0.6);
+	// where he fights the ground may be dim but never black: shade close to him keeps two thirds of its light
+	float near = 1.0 - smoothstep(0.2, 0.6, length(away));
+	deep = max(deep, l * 0.64 * near);
 
 	vec3 painted = mix(dark_paint, mid_paint, smoothstep(0.0, 0.3, deep));
 	painted = mix(painted, light_paint, smoothstep(0.26, 0.85, deep));

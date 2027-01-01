@@ -37,7 +37,7 @@ Middle value of the stills, each measured the same way (brightness and colour st
 - **Brush:** fine texture away from the hero runs together into dabs. Within about a tenth of the picture's height round him nothing is touched, so he stays the most detailed thing on screen.
 - **One colour:** greys and weak colours take the zone's three paints (dark, middle, light). Strong and warm colours such as fire, blood, warning circles and magic keep their hue and get stronger.
 - **Fire-lit ground gives way** (`fire_ground`): ground that a fire paints orange takes the zone's paint and sinks, while flames and red stay. On the brightest street of Rathsolas the red attack circle was hard to see (#396); its colour difference from the ground is now about 38, where it was 28 before this pass and 23 without this rule.
-- **A stage:** the light gathers round the hero and sinks to the dark paint at the edges.
+- **A stage:** the light gathers round the hero and sinks to the dark paint at the edges. Shade close to him keeps about two thirds of its light, so the ground under a fight is dim but never black.
 
 [HeroLight](hero-light.md) keeps the hero lit all the time while it is on. F2 in the test menu takes the painted picture off and on, to compare.
 

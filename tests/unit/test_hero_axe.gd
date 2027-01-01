@@ -434,3 +434,40 @@ func _gap_to_legs() -> float:
 			)
 			gap = minf(gap, near[0].distance_to(near[1]))
 	return gap
+
+
+## Running one way he strikes at someone right behind him: his feet still point along the run
+## when his hips come round, and neither knee may flip over on the way (PR 465).
+func test_no_knee_flips_when_he_turns_right_round_into_a_swing() -> void:
+	const AHEAD := Vector3(-4, 0, -4)
+	const MOST := 45.0  # degrees a thigh may turn in one tick; 28 measured
+	for run: int in [66, 72, 78, 84, 90]:
+		stage = CombatStage.create(tree, Player.ControlScheme.WASD_MOUSE_AIM, 120)
+		await stage.settle()
+		var player := stage.player
+		Input.action_press(&"move_up")
+		for i in run:
+			stage.aim_at(player.global_position + AHEAD)
+			await stage.ticks(1)
+		Input.action_release(&"move_up")
+		stage.aim_at(player.global_position - AHEAD)
+		var thighs := [[], []]
+		var watch := func() -> void:
+			var skeleton := player.model.skeleton
+			for side in 2:
+				var bone := skeleton.find_bone(["LeftUpperLeg", "RightUpperLeg"][side])
+				var at := skeleton.global_transform * skeleton.get_bone_global_pose(bone)
+				thighs[side].append(at.basis.get_rotation_quaternion())
+		player.model.held.modification_processed.connect(watch)
+		stage.tap(&"attack_primary")
+		await stage.seconds(0.45)
+		player.model.held.modification_processed.disconnect(watch)
+		assert_true(thighs[0].size() > 40, "watched only %d ticks" % thighs[0].size())
+		for side in 2:
+			var worst := 0.0
+			for i in range(1, thighs[side].size()):
+				worst = maxf(worst, rad_to_deg(thighs[side][i].angle_to(thighs[side][i - 1])))
+			var who := "%s thigh, %d ticks of run" % [["left", "right"][side], run]
+			assert_true(worst <= MOST, "%s: %.0f degrees in a tick" % [who, worst])
+		await CombatStage.close(stage)
+		stage = null

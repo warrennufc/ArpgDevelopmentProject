@@ -15,7 +15,7 @@ const UNDER_ALL := -10
 const MIDDLE := Vector3.UP * 0.95
 ## Names in the look file and in the shader, where they differ.
 const PAINTS := {"dark": &"dark_paint", "mid": &"mid_paint", "light": &"light_paint"}
-## The shader's curve: what it bends its contrast round, and its contrast.
+## The curve, given to the shader: what it bends its contrast round, and its contrast.
 const PIVOT := 0.34
 const CONTRAST := 1.35
 ## Display level of a lit hero, where his own light's share is worked out.
@@ -68,6 +68,7 @@ func wear(new_look: Dictionary) -> void:
 		else:
 			_paint.set_shader_parameter(key, look[key])
 	_paint.set_shader_parameter(&"contrast", CONTRAST)
+	_paint.set_shader_parameter(&"pivot", PIVOT)
 	_show()
 
 
