@@ -28,8 +28,10 @@ const COVERS := "_covers.png"
 const BODY_MESH := "Character"
 ## The rows of a covers picture, by how the names of the body's materials begin.
 const COVERS_ROWS: Array[String] = ["Skin", "Kit"]
+const SKIN_ROW := 0
 const RAGS_ROW := 1
-## The rags' shader while a piece covers them: it can also leave out what lies under the arms.
+## The look of what a piece covers so well that it is not drawn at all: rags under the arms and
+## in boots, and hands in gloves. Dearer to draw, so only while it is needed.
 const UNDER_ARMOUR := preload("res://assets/shaders/painterly_under_armour.gdshader")
 ## The mark a glb carries on its mesh when SkirtDrape has to lay its skirt (build_hauberk.py).
 const HEAVY_SKIRT := "heavy_skirt"
@@ -172,14 +174,22 @@ func _press_flat() -> void:
 			var made_of := body.mesh.surface_get_material(i).resource_name
 			for row in COVERS_ROWS.size():
 				if look != null and made_of.begins_with(COVERS_ROWS[row]):
-					if row == RAGS_ROW:
-						look.shader = PainterlyLook.PAINTERLY if covers == null else UNDER_ARMOUR
+					look.shader = UNDER_ARMOUR if _hides(row) else PainterlyLook.PAINTERLY
 					look.set_shader_parameter(&"covers", covers)
 					look.set_shader_parameter(&"covers_row", row if covers != null else -1)
 
 
+## Whether a piece worn now may leave out some of the body's surface in this row.
+func _hides(row: int) -> bool:
+	return _covers.has(Slot.GLOVES) if row == SKIN_ROW else not _covers.is_empty()
+
+
 static func _blend(pictures: Array) -> Texture2D:
-	var names := pictures.map(func(picture: Texture2D) -> RID: return picture.get_rid())
+	# by file: a picture taken off and loaded again is a new resource, but the same picture
+	var names := pictures.map(
+		func(picture: Texture2D) -> String:
+			return picture.resource_path if picture.resource_path else str(picture.get_rid())
+	)
 	names.sort()
 	if not _blended.has(names):
 		var all: Image = (pictures[0] as Texture2D).get_image().duplicate()

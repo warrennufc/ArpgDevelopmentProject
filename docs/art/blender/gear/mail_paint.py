@@ -179,7 +179,7 @@ def paint(ob, kinds, name, dirty, dirty_stuff=None, saved=SAVED, along=None, mar
     if marks is not None:
         for kind in ("hide", "iron"):
             tone, out = marks(kind, where[is_[kind]])
-            colour[is_[kind]] *= tone[:, None]
+            colour[is_[kind]] *= tone.reshape(len(tone), -1)  # one number a point, or one for each colour
             height[is_[kind]] += out
     puff = np.abs(np.sin(run * np.pi))  # padded channels between rows of stitches
     coat = is_["coat"] | is_["within"] | is_["pad"]
