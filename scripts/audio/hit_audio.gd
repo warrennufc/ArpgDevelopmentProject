@@ -52,16 +52,19 @@ const CUT_FADE := 0.05
 ## much softer than the one before it: four hits are then about 2 dB louder than
 ## one. PROPOSED, to set by ear (#103).
 @export var crowd_step_db: float = 4.0
+## Seconds from a key's first start in which further ones count as the same crowd.
+## 0 means the same tick, for a swing. A skill's blast or volley takes longer to
+## cross a pack (SfxBank).
+@export var crowd_seconds: float = 0.0
 
 ## Sound key to its players, kept in start order: the front started
 ## longest ago, the back most recently.
 var _pools: Dictionary = {}
 ## Voice to the tween that is fading it out.
 var _fades: Dictionary = {}
-## The tick the counts in _crowd belong to.
-var _crowd_tick := -1
-## Sound key to how often play_in_crowd() has started it in this tick.
-var _crowd: Dictionary = {}
+## Sound key to its crowd now: the tick it began in, and how often play_in_crowd() has
+## started the key since.
+var _crowds: Dictionary[StringName, Vector2i] = {}
 
 
 ## Weight name for an event weight given as Gameplay's int enum or as a
@@ -136,23 +139,22 @@ func play(
 
 
 ## play() for a sound that one swing starts once for every enemy it lands on.
-## The first start in a tick is at full level, each further one crowd_step_db
-## softer. Null as well once the key has started voice_limit() times in this
-## tick: one more would cut the first, which is the loudest.
+## The first start in a tick (or in crowd_seconds) is at full level, each further one
+## crowd_step_db softer. Null as well once the key has started voice_limit() times in
+## that time: one more would cut the first, which is the loudest.
 func play_in_crowd(
 	key: StringName, at: Vector3, pitch: float = 1.0, volume_db: float = 0.0
 ) -> AudioStreamPlayer3D:
 	if sounds.get(key) == null:
 		return null
 	var tick := Engine.get_physics_frames()
-	if tick != _crowd_tick:
-		_crowd_tick = tick
-		_crowd.clear()
-	var earlier: int = _crowd.get(key, 0)
-	if earlier >= voice_limit(key):
+	var crowd: Vector2i = _crowds.get(key, Vector2i(tick, 0))
+	if tick - crowd.x >= maxi(roundi(crowd_seconds * Engine.physics_ticks_per_second), 1):
+		crowd = Vector2i(tick, 0)
+	if crowd.y >= voice_limit(key):
 		return null
-	_crowd[key] = earlier + 1
-	return play(key, at, pitch, volume_db - earlier * crowd_step_db)
+	_crowds[key] = crowd + Vector2i(0, 1)
+	return play(key, at, pitch, volume_db - crowd.y * crowd_step_db)
 
 
 ## Fades a playing voice out and stops it. It is free for reuse at once.

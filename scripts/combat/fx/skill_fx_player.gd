@@ -20,6 +20,7 @@ func _ready() -> void:
 	# Effects spawned under this node are moved by tweens every rendered frame,
 	# so physics interpolation would only make them lag a tick behind.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	SfxBank.voices.call_deferred(get_tree())
 
 
 ## Runs the skill. caster faces the target; target may be null for a dodge.
@@ -196,7 +197,7 @@ func _fly(skill: SkillFx, caster: FxActor, target: FxActor, color: Color) -> voi
 	}
 	var trail := FxFactory.particles(self, from, trail_color, trail_options)
 	trail.look_at_from_position(from, to, Vector3.UP)
-	var loop := SfxBank.play_at(node, skill.travel_sound, from, -6.0)
+	var loop := SfxBank.play_at(node, skill.travel_sound, from, -6.0, &"flight")
 	var distance := from.distance_to(to)
 	var travelled := 0.0
 	while travelled < distance:
