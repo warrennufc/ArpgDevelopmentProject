@@ -59,11 +59,10 @@ by `tests/unit/test_combat_sfx.gd`.
 | `whoosh_staff`, `cast_staff` / `staff_hum` | -18 / -23 | Combat |
 | `dodge_*` (leap land / starts / dash settle) | -17 / -18 / -22 | Combat |
 | `whoosh_*` (sparth / axe / targe / skean), `cast_wand`, `bow_release` | -17.5 / -18.5 / -19.5 / -20, -18.5, -18 | Combat |
-| `hero_*_death` / `_stagger` / `_flinch` | -16.5 / -17 / -18 | Combat |
-| `hero_*_strike`, `hero_*_dodge` | -20 | Combat |
-| `hero_*_breath_out` / `_in` / `_nose_out` / `_nose_in`, then 0 to 12 dB down by exertion | -26.5 / -28.5 / -28.5 / -30.5 | Combat |
+| `hero_*_death` / `_stagger` / `_flinch` | -16.5 / -17 / -18 | Voice |
+| `hero_*_strike`, `hero_*_dodge` | -20 | Voice |
 | `land_*`, `body_fall` | -19, -18 | World, Combat |
-| `foot_*_run` / `foot_*_walk` / `scuff_*` | -21 / -24 / -25 | World (3 dB down) |
+| `foot_*_run` / `foot_*_walk` / `scuff_*` | -21 / -24 / -25 | World (3 dB down); the hero's play 6 dB lower still, 16 dB near an enemy |
 | `cloth_rags_burst` / `_run` / `_walk` | -25 / -33 / -36 | Combat |
 | `gear_leather_burst` / `_run` / `_walk` | -25 / -31 / -34 | Combat |
 | `gear_mail_burst` / `_run` / `_walk` | -25.5 / -31 / -33.5 | Combat |
@@ -82,12 +81,9 @@ Swings, hits and dodges vary by 1 dB per play instead of the house 2 dB, so chan
 never lifts a swing over a hit.
 
 The hero's own voice stays under what causes it: 2.5 dB or more under every hit and
-at least 3.5 dB under a creature's blow. An effort is over before its blow lands, so
+at least 3.5 dB under a creature's blow, take against take. In the mix a death cry is
+2.5 to 3 dB under the crab's blow that kills (measured 2026-12-31). An effort is over before its blow lands, so
 it never covers the hit.
-
-His breath is the quietest thing his mouth does. At a run it sits 5 to 13 dB under his
-own steps, and every swing leads it by 11 dB or more (measured 2026-12-28),
-so it is only clear when the fight stops.
 
 Armour colours what moves it and never leads it: 5 to 10 dB under his steps at a run, about
 14 dB under a swing's whoosh and 7 dB under his fall. The foot owns the first 40 ms of a step; the armour is heard in
@@ -132,6 +128,60 @@ is 4 dB softer and nobody's voice is cut (`HitAudio.play_in_crowd()`): four enem
 are 2.8 dB louder than one, the same three fights never reach the limiter and peak at
 -2.0, -1.5 and -2.1 dBFS. The whole fight is 1.6 dB quieter. The 4 dB is PROPOSED,
 to set by ear (#103). Recordings and tools: project files `audio/crowd_swing/`.
+
+## Skills and status effects
+
+The 31 sounds `SfxBank` plays for skills and status effects have their targets in
+[`data/audio/skill_sfx.json`](../../data/audio/skill_sfx.json), measured the same way
+and checked by `tests/unit/test_skill_sfx_levels.gd`. They play on `Combat`, so the
+volume setting, the low-life muffle and the music ducking all reach them (#405).
+
+| Role | LUFS (100 ms) |
+| --- | --- |
+| Hits: Shatter / slam / axe, blast, fire, Overload / bolt / arrow, skean | -13 / -13.5 / -14 / -14.5 / -15 |
+| Death to ash, and statuses that hold a body still (Stagger, Freeze, Stun) | -17 |
+| Swings, releases and launches | -17.5 to -19 |
+| Dodges (Leap's landing / the rest / Blink's leaving, which overlaps its arrival) | -17 / -18 / -21 |
+| Marks: Bleed, Chill, Shock, Blind, Wither | -20 |
+| Fire loop, then 6 dB down in flight and 8 dB down in Ignite | -20 |
+| Drawing the bow, charging the staff | -23 |
+
+They follow the combat set above, so a skill's hit is as loud as a weapon's of the
+same weight. A hit leads its own swing or cast by at least 3 dB, and each play varies by 1 dB
+at most, so chance never turns that round. Until 2026-12-31 these takes were levelled
+by their peak: the axe's swing came out 5 dB louder than its hit, and a Blink 8 dB
+louder than it. All levels are PLACEHOLDER until someone listens (#103).
+
+The axe, arrow, skean, slam, blast, Shatter and Overload takes are too spiky to reach their
+level under -1 dBFS, so the generator bends their peaks, first milliseconds included: 3 to
+5 dB off the peak, under 1 dB off the energy of the first 10 ms in the arrow and skean,
+which are bent most. Their crest then matches the recorded arrow and skean. Stagger lands on
+the same tick as the slam that causes it, so it knocks above the slam's low band.
+
+One skill on a pack (2027-01-01, #425). Every enemy a skill hit used to start its own
+sounds at full level. `SfxBank` now plays one-shots from one shared pool under the crowd
+rule above, where everything within 0.1 s is one crowd, because a blast takes some ticks to
+cross a pack. Of the fire loop, two burning bodies and two fireballs in flight are heard
+at most, each from its own moment of the loop: before, bodies lit together burned in step,
+which adds up twice as fast. One-shots also get the pool's distance setting, about 1 dB
+down at the game camera, the same as a weapon's hit.
+
+Measured before the limiter: a skill lands on five enemies while a sixth winds up (chaser,
+crab or water-horse; hit 0 to 0.4 s into the warning; 24 warnings a row). "Heard" is the
+share of the warning that is at least as strong as everything else in two or more
+third-octave bands.
+
+| On five enemies | Loudest 100 ms, before / after | Highest peak, before / after | Warning heard (worst), before / after |
+| --- | --- | --- | --- |
+| Slam with Stagger | -7.1 / -14.2 LUFS | +6.0 / -0.5 dBFS | 77% (60%) / 84% (76%) |
+| Blast with Bleed | -8.2 / -15.1 | +6.8 / -0.7 | 83% (71%) / 86% (76%) |
+| Fireball with Ignite | -11.6 / -17.3 | +2.1 / -3.5 | 56% (12%) / 77% (58%) |
+| Axe swing, unchanged | -17.9 | -2.9 | 82% (72%) |
+
+The least heard of any warning is now 0.28 s, a crab's under a fireball; it was 0.06 s. A
+fireball on one enemy leaves 84% (73%). The limits, the 0.1 s and the measure itself are
+PROPOSED, and nobody has listened yet (#103). Recordings and tools: project files
+`audio/skill_crowd/`.
 
 ## Still to check
 

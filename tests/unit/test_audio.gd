@@ -10,7 +10,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	hit_audio.free()
-	AudioMix.apply_low_life_muffle(1.0)
+	AudioMix.set_muffle_hz(AudioMix.OPEN_CUTOFF_HZ)
 
 
 func _tone() -> AudioStreamWAV:
@@ -23,12 +23,12 @@ func _tone() -> AudioStreamWAV:
 
 
 func test_bus_layout_has_the_house_buses() -> void:
-	for bus_name in [
-		AudioMix.MASTER, AudioMix.MUSIC, AudioMix.SFX, AudioMix.COMBAT, AudioMix.WORLD, AudioMix.UI
-	]:
+	for bus_name in [AudioMix.MASTER, AudioMix.MUSIC, AudioMix.SFX, AudioMix.UI]:
 		assert_true(AudioServer.get_bus_index(bus_name) >= 0, "missing bus %s" % bus_name)
-	assert_eq(AudioServer.get_bus_send(AudioServer.get_bus_index(AudioMix.COMBAT)), AudioMix.SFX)
-	assert_eq(AudioServer.get_bus_send(AudioServer.get_bus_index(AudioMix.WORLD)), AudioMix.SFX)
+	for bus_name in [AudioMix.COMBAT, AudioMix.WORLD, AudioMix.VOICE]:
+		var bus := AudioServer.get_bus_index(bus_name)
+		assert_true(bus >= 0, "missing bus %s" % bus_name)
+		assert_eq(AudioServer.get_bus_send(bus), AudioMix.SFX, bus_name)
 
 
 func test_master_is_limited_and_music_ducks_under_combat() -> void:
@@ -49,12 +49,16 @@ func test_muffle_is_open_above_threshold_and_deepens_with_low_life() -> void:
 	assert_true(AudioMix.muffle_cutoff_hz(0.1) < AudioMix.muffle_cutoff_hz(0.2))
 
 
-func test_low_life_muffle_toggles_the_sfx_filter() -> void:
-	var sfx := AudioServer.get_bus_index(AudioMix.SFX)
-	AudioMix.apply_low_life_muffle(0.1)
-	assert_true(AudioServer.is_bus_effect_enabled(sfx, AudioMix.MUFFLE_EFFECT_INDEX))
-	AudioMix.apply_low_life_muffle(0.9)
-	assert_false(AudioServer.is_bus_effect_enabled(sfx, AudioMix.MUFFLE_EFFECT_INDEX))
+func test_low_life_muffle_toggles_the_filter_on_combat_and_world() -> void:
+	for bus_name in [AudioMix.COMBAT, AudioMix.WORLD]:
+		var bus := AudioServer.get_bus_index(bus_name)
+		var filter := AudioServer.get_bus_effect(bus, AudioMix.MUFFLE_EFFECT_INDEX)
+		var cutoff := AudioMix.muffle_cutoff_hz(0.1)
+		AudioMix.set_muffle_hz(cutoff)
+		assert_true(AudioServer.is_bus_effect_enabled(bus, AudioMix.MUFFLE_EFFECT_INDEX), bus_name)
+		assert_almost_eq((filter as AudioEffectLowPassFilter).cutoff_hz, cutoff, 0.5, bus_name)
+		AudioMix.set_muffle_hz(AudioMix.muffle_cutoff_hz(0.9))
+		assert_false(AudioServer.is_bus_effect_enabled(bus, AudioMix.MUFFLE_EFFECT_INDEX), bus_name)
 
 
 func test_randomizer_uses_house_variation() -> void:

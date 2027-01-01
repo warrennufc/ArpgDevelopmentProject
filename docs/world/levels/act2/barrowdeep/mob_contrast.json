@@ -1,6 +1,6 @@
 {
 	"_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-	"built_sha256": "fc677f5fe311b9d331353c50c8c0a38c80e25a9d4e61388f1d6e45e7963de9c2",
+	"built_sha256": "a04aab22524763d8f12bd002e56f0002ac42e2aa02477578ca814470e01d6d13",
 	"packs": {
 		"p01_spur_wolves": {
 			"colour": 39.1,
@@ -18,7 +18,7 @@
 		},
 		"p03_pavement_peist": {
 			"colour": 32.1,
-			"ground": 41.9,
+			"ground": 42.0,
 			"mobs": 10.0,
 			"shown": 0.99,
 			"step": 31.9
@@ -59,11 +59,11 @@
 			"step": 31.9
 		},
 		"p09_hall_south": {
-			"colour": 31.7,
+			"colour": 31.6,
 			"ground": 41.6,
-			"mobs": 10.1,
+			"mobs": 10.2,
 			"shown": 0.99,
-			"step": 31.5
+			"step": 31.4
 		},
 		"p10_constables_guard": {
 			"colour": 30.8,
@@ -80,18 +80,18 @@
 			"step": 30.9
 		},
 		"p12_gallery_lamps": {
-			"colour": 31.2,
-			"ground": 42.1,
-			"mobs": 11.4,
+			"colour": 31.6,
+			"ground": 42.3,
+			"mobs": 10.9,
 			"shown": 0.99,
-			"step": 30.7
+			"step": 31.4
 		},
 		"p13_squeeze_bats": {
-			"colour": 37.9,
+			"colour": 38.0,
 			"ground": 46.6,
-			"mobs": 10.3,
-			"shown": 0.97,
-			"step": 36.3
+			"mobs": 9.8,
+			"shown": 0.98,
+			"step": 36.8
 		},
 		"p14_sinkhole_wolves": {
 			"colour": 21.1,
@@ -102,10 +102,10 @@
 		},
 		"p15_bat_gallery": {
 			"colour": 30.8,
-			"ground": 41.8,
-			"mobs": 11.2,
+			"ground": 42.0,
+			"mobs": 11.3,
 			"shown": 0.93,
-			"step": 30.6
+			"step": 30.7
 		},
 		"p16_south_shore": {
 			"colour": 33.8,
@@ -129,46 +129,46 @@
 			"step": 37.2
 		},
 		"p19_stair_bats": {
-			"colour": 27.7,
+			"colour": 27.8,
 			"ground": 38.5,
 			"mobs": 11.1,
 			"shown": 0.88,
 			"step": 27.4
 		},
 		"p20_store_door": {
-			"colour": 33.3,
-			"ground": 42.1,
-			"mobs": 10.1,
+			"colour": 33.7,
+			"ground": 42.5,
+			"mobs": 9.7,
 			"shown": 0.99,
-			"step": 32.0
+			"step": 32.8
 		},
 		"p21_store_keepers": {
-			"colour": 33.8,
+			"colour": 34.1,
 			"ground": 43.3,
-			"mobs": 10.8,
-			"shown": 0.99,
-			"step": 32.6
+			"mobs": 10.2,
+			"shown": 1.0,
+			"step": 33.0
 		},
 		"p22_gate_road": {
 			"colour": 31.2,
-			"ground": 39.9,
-			"mobs": 8.9,
+			"ground": 40.0,
+			"mobs": 9.1,
 			"shown": 0.98,
-			"step": 31.0
+			"step": 30.9
 		},
 		"p23_ward_guard": {
-			"colour": 31.1,
+			"colour": 30.8,
 			"ground": 40.5,
-			"mobs": 9.7,
+			"mobs": 10.1,
 			"shown": 0.99,
-			"step": 30.8
+			"step": 30.4
 		},
 		"p24_dunkeel_warden": {
-			"colour": 31.0,
+			"colour": 30.5,
 			"ground": 40.9,
-			"mobs": 10.2,
+			"mobs": 10.7,
 			"shown": 1.0,
-			"step": 30.7
+			"step": 30.2
 		},
 		"p25_gate_far_side": {
 			"colour": 34.4,

@@ -1,7 +1,7 @@
 """Build the hero's hit reactions and deaths: flinches, staggers, deaths.
 
     eval "$(tools/animation/fetch_sources.sh /tmp/mocap)"   # sets UAL1, UAL2, STYLE100
-    python tools/animation/hit_reactions.py --body emberfall_castaway.glb
+    python tools/animation/hit_reactions.py --body emberfall_soldier_merged.glb
 
 Runs retarget.py for the captures it needs, reads them out of Blender, builds every clip with
 hit_recipes.py (plain Python) and writes, into assets/animation/:
@@ -154,8 +154,8 @@ def capture(a):
     return data
 
 
-def key_clip(rig, name, frames, bones, hips=True):
-    """frames: [pose]. Keys every listed bone on every frame."""
+def key_clip(rig, name, frames, bones, hips=True, sole=0.0):
+    """frames: [pose]. Keys every listed bone on every frame. sole: how far the poses stand above the rest pose."""
     act = bpy.data.actions.new(name)
     act.use_fake_user = True
     rig.animation_data.action = act
@@ -171,7 +171,7 @@ def key_clip(rig, name, frames, bones, hips=True):
             pb[b].rotation_quaternion = q
             pb[b].keyframe_insert("rotation_quaternion", frame=i, group=b)
         if hips:
-            pb["Hips"].location = rest.to_3x3().inverted() @ (Vector(p["hips"]) - rest.translation)
+            pb["Hips"].location = rest.to_3x3().inverted() @ (Vector(hm.sub(p["hips"], (0.0, 0.0, sole))) - rest.translation)
             pb["Hips"].keyframe_insert("location", frame=i, group="Hips")
     return act
 
@@ -208,14 +208,15 @@ def main():
             with gzip.GzipFile("", "wb", 9, fh, mtime=0) as gz:
                 gz.write(json.dumps(data, separators=(",", ":")).encode())
     tune = json.load(open(a.tune)) if a.tune else {}
-    clips, meta = recipes.build_all(recipes.Kit(data, tune.get("falls"), tune.get("hold_ankles", False)))
+    kit = recipes.Kit(data, tune.get("falls"))
+    clips, meta = recipes.build_all(kit)
     bpy.ops.wm.open_mainfile(filepath=os.path.join(a.work, "raw.blend"))
     rig = bpy.data.objects["mocap_rig"]
     keep = {"idle"}
     for b in rig.pose.bones:
         b.rotation_mode = "QUATERNION"
     for name, (frames, bones, hips) in clips.items():
-        key_clip(rig, name, frames, bones, hips)
+        key_clip(rig, name, frames, bones, hips, kit.sole)
         keep.add(name)
     for act in list(bpy.data.actions):
         if act.name not in keep:

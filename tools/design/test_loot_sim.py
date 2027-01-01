@@ -105,6 +105,20 @@ class DropRules(unittest.TestCase):
                     seen[base["material"] == "runecloth"] += 1
             self.assertAlmostEqual(seen[True] / sum(seen.values()), own, delta=0.02)
 
+    def test_a_boss_s_sure_rares_are_always_for_his_class(self):
+        for hero_class, row in sim.CLASSES.items():
+            for level in (5, 17, 62):  # before hybrids, and after two of the act bosses
+                shop, armour = Recorder(hero_class, random.Random(5)), collections.Counter()
+                for _ in range(4000):
+                    base, maker = shop.base(level, for_class=True)
+                    self.assertEqual(maker, hero_class)
+                    self.assertEqual(base.get("class", hero_class), hero_class)
+                    if "material" in base:
+                        armour[base["material"] == row[0]] += 1
+                    self.assertTrue(base.get("material", row[0]).startswith(row[0]))
+                share = 1 if level < 11 else 0.5 / 0.8  # his own material against his hybrids, as for any other drop
+                self.assertAlmostEqual(armour[True] / sum(armour.values()), share, delta=0.04)
+
     def test_a_strong_mod_asks_for_a_higher_level(self):
         _, items = drops("warrior", 60, 4000, at_least="rare")
         needs = [i["need"] for i in items if i]

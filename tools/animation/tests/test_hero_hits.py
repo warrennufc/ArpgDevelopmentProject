@@ -5,6 +5,7 @@
 data/*_hits_capture.json.gz hold what hit_reactions.py read out of the CC0 and CC BY sources
 (--save-capture writes it).
 """
+import copy
 import gzip
 import json
 import math
@@ -25,7 +26,6 @@ import hit_recipes as recipes  # noqa: E402
 FLINCHES = [f"flinch_{s}_{v}" for s in recipes.FROM for v in "ab"]
 STAGGERS = [f"stagger_{s}" for s in recipes.FROM]
 DEATHS = [f"death_{s}" for s in recipes.FROM]
-FALL_ANKLE = 44  # degrees: a body that falls may fold its ankles a little further than one that stands
 SEEN = 0.04  # m: 2 px at the game camera's 50 px per metre
 
 
@@ -36,7 +36,7 @@ def kit(request):
         with open(os.path.join(HERE, "..", "shieldmaiden.json")) as fh:
             tune = json.load(fh)
     with gzip.open(os.path.join(HERE, "data", request.param + "_hits_capture.json.gz")) as fh:
-        made = recipes.Kit(json.load(fh), tune.get("falls"), tune.get("hold_ankles", False))
+        made = recipes.Kit(json.load(fh), tune.get("falls"))
     made.shipped = os.path.join(ROOT, "assets", "animation", request.param + "_hits.clips.json")
     return made
 
@@ -163,12 +163,38 @@ def test_steps_lift_the_foot(kit, built):
                 assert max(w[f][ankle][2] for f in range(a, b)) - w[0][ankle][2] > 0.02, f"{name} {side} {a}"
 
 
-def test_nothing_goes_further_under_the_floor_than_the_idle_already_is(kit, built):
-    idle = -hm.lowest(kit.sk.fk(kit.idle), kit.skin)[0]
+def test_he_stands_on_the_ground_and_sinks_into_it_nowhere(kit, built):
+    """Boots half a centimetre at most (#417). Limp fingertips go 2 cm into the ground in death_back: a known gap."""
+    boots = [s + b for s in hm.SIDES for b in ("Foot", "Toes")]
+    for s in hm.SIDES:
+        low = hm.lowest(kit.sk.fk(kit.idle), kit.skin, [s + "Foot", s + "Toes"])[0]
+        assert abs(low) < 0.002, f"{s} boot {low * 100:.1f} cm"
     for name in STAGGERS + DEATHS:
         for f, p in enumerate(built[0][name][0]):
-            low, bone, _ = hm.lowest(kit.sk.fk(p), kit.skin)
-            assert low > -idle - 0.01, f"{name} frame {f}: {bone} {low * 100:.1f} cm"
+            w = kit.sk.fk(p)
+            low = hm.lowest(w, kit.skin, boots)[0]
+            assert low > -0.005, f"{name} frame {f}: a boot at {low * 100:.1f} cm"
+            low, bone, _ = hm.lowest(w, kit.skin)
+            assert low > (-0.025 if name == "death_back" else -0.005), f"{name} frame {f}: {bone} {low * 100:.1f} cm"
+
+
+def test_level_feet_lays_both_soles_flat_and_keeps_the_sway(kit):
+    """Two poses a sway apart, with tipped feet, come out standing; nothing above the legs moves."""
+    first = hm.copy_pose(kit.idle)
+    first["hips"] = hm.add(first["hips"], (0.0, 0.0, -0.03))
+    second = hm.copy_pose(first)
+    second["hips"] = hm.add(second["hips"], (0.02, 0.01, -0.004))
+    for p in (first, second):
+        for s in hm.SIDES:
+            p["q"][s + "Foot"] = hm.qmul(p["q"][s + "Foot"], hm.axis_angle((1.0, 0.0, 0.0), -0.04))
+    a, b = hm.level_feet(kit.sk, [first, second])
+    for p, was in ((a, first), (b, second)):
+        w, old = kit.sk.fk(p), kit.sk.fk(was)
+        for s in hm.SIDES:
+            assert w[s + "Toes"][0][2] == pytest.approx(kit.sk.rest[s + "Toes"][0][2], abs=1e-4)
+            assert w[s + "Foot"][0][2] == pytest.approx(kit.sk.rest[s + "Foot"][0][2], abs=1e-4)
+            assert w[s + "Toes"][0][:2] == pytest.approx(old[s + "Toes"][0][:2], abs=1e-4)
+        assert p["hips"] == was["hips"] and w["Head"] == old["Head"]
 
 
 def test_the_dead_lie_on_the_ground_and_keep_still(kit, built):
@@ -199,25 +225,45 @@ def test_joints_stay_inside_their_limits(kit, built):
             assert not hm.over_limit(p), f"{name} frame {f}"
 
 
+def ankle_limit(name):
+    return dm.ANKLE_LIMIT if name in STAGGERS else dm.ANKLE_LIMIT_FALLING
+
+
 def test_ankles_fold_no_further_than_in_a_gait(kit, built):
-    """Every frame, standing or not. The soldier's front stagger folds to 46 degrees (#388): the second
-    number only keeps that from getting worse, and goes when his clips are rebuilt."""
-    standing = dm.ANKLE_LIMIT if kit.hold_ankles else 46.1
+    """Every frame, standing or not, for both heroes (#388)."""
     for name in STAGGERS + DEATHS:
-        limit = standing if name in STAGGERS else FALL_ANKLE
         for f, p in enumerate(built[0][name][0]):
             for side in hm.SIDES:
                 fold = recipes.ankle_fold(kit.sk, kit.sk.fk(p), side)
-                assert fold <= limit, f"{name} frame {f} {side}: {fold:.1f} degrees"
+                assert fold <= ankle_limit(name), f"{name} frame {f} {side}: {fold:.1f} degrees"
 
 
-def test_the_shipped_shieldmaiden_holds_her_ankles_too():
-    """Measured in the file the game loads, so a forgotten rebuild is seen."""
-    doc, buffer = glb_clips.read_glb(os.path.join(ROOT, "assets", "animation", "shieldmaiden_hits.glb"))
-    for name in STAGGERS + DEATHS:
-        fold = check_locomotion.Clip(doc, buffer, name).ankle_fold()
-        limit = dm.ANKLE_LIMIT if name in STAGGERS else FALL_ANKLE
-        assert fold <= limit + 0.1, f"{name}: {fold:.1f} degrees"
+@pytest.fixture(scope="module", params=["hero", "shieldmaiden"])
+def shipped_clips(request):
+    """The file the game loads, so a forgotten rebuild is seen."""
+    doc, buffer = glb_clips.read_glb(os.path.join(ROOT, "assets", "animation", request.param + "_hits.glb"))
+    return {name: check_locomotion.Clip(doc, buffer, name) for name in STAGGERS + DEATHS}
+
+
+def test_the_shipped_legs_bend_like_legs(shipped_clips):
+    for name, clip in shipped_clips.items():
+        assert not check_locomotion.leg_problems(clip, ankle_limit(name)), name
+
+
+@pytest.mark.parametrize("bone,degrees,complaint",
+                         [("Foot", -30, "ankle folds"), ("LowerLeg", -90, "knee locks"), ("LowerLeg", -120, "backwards")])
+def test_a_broken_leg_is_reported(shipped_clips, bone, degrees, complaint):
+    """Turn one joint of a good clip too far on one frame, deep in the catch-step: the check must say so."""
+    clip = copy.copy(shipped_clips["stagger_front"])
+    clip._cache, clip.tracks = {}, dict(clip.tracks)
+    key = clip.nodes["Right" + bone], "rotation"
+    times, values = clip.tracks[key]
+    x, y, z, w = values[12]
+    s, c = math.sin(math.radians(degrees) / 2), math.cos(math.radians(degrees) / 2)
+    w, x, y, z = hm.qmul((w, x, y, z), (c, s, 0.0, 0.0))
+    clip.tracks[key] = times, [*values[:12], (x, y, z, w), *values[13:]]
+    problems = check_locomotion.leg_problems(clip)
+    assert any(complaint in p for p in problems), problems
 
 
 def test_no_hand_sinks_into_a_thigh(kit, built):

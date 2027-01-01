@@ -67,7 +67,7 @@ M's rule (2026-12-21): linear zones, complexity in the detail, no backtracking (
 ## Mood and graphical ambience
 
 - **Light**: dusk key light, low from the west, cold rose-grey; sky-blue ambient. Warm light only from fire: the Kern fire (shadowed omni), the charcoal platform, the waypoint ember. Violet light from the thorn blooms, blue-teal from Dusk fungus (the elk arena's logs, the dead Kern), a votive rushlight at the holy well, each with a visible source.
-- **Atmosphere**: exponential and volumetric fog, knee-high mist volumes on every pool, drifting teal spores over the bog, embers and flame particles at the fires.
+- **Atmosphere**: exponential and volumetric fog, a torn skin of mist on the bog's water, drifting teal spores over the bog, embers and flame particles at the fires.
 - **Water**: black peat water with screen-space reflection, slow wind ripples and a dusk sheen.
 - **Grading**: filmic tonemap, saturation 0.88, slight contrast, SSAO for contact shadow under the wood.
 - **Climate**: `humid_heat` (the Act 3 profile in `data/climate/`), so no breath shows. Note for World: an Irish bog at dusk might rather be cool and damp; the profile is World's call.
@@ -261,6 +261,10 @@ The three fallen oaks in the Bog Elk's arena were one log drawn three times, and
 
 Each oak is now a body of its own. *For Design and Gameplay:* a charge can break one and leave the other two standing. Nothing breaks yet; that part of #125 is still open.
 
+**The hero on the way.** The zone's hero numbers were older than his new light (#343), and nothing had noticed. Read again, he was hard to find wherever open ground is pale: 4.9 at the glade's stags and at 260 m, against a limit of 8. The trodden ground is now damper and darker at 36 such spots, nearly all outside the bog (`dim_ground`). The mobs lose a little by it and still pass in all 20 fights. The rushlight at the south-east crossing hung half a metre from the way and washed him out (3.0), so it now hangs on the other side of the planks (`lamp_side`), and all five rushlights are softer in the middle.
+
+The hero was read in a window a quarter the size at the same scale, with four sides a spot. The 12 spots within reach of the five lamps were read again after the lamps changed; the others were read just before, and nothing they show has changed since. At 230 m he passes on colour (7.9 in lightness, 8.2 in colour).
+
 **Flaws found and fixed over eight looks**: the hollow's mouth faced away from the camera; the root plate was wound inside out and looked like bare ground; hoof prints as black as ink; bark spotted like a leopard, then zigzag on the stump; burrs that looked like eyes; an antler as small as a twig. A test found that the lane through the smashed oak was only drawn and could not be walked, so it was widened.
 
 **Measured after the rebuild**
@@ -279,3 +283,52 @@ Each oak is now a body of its own. *For Design and Gameplay:* a charge can break
 The hero's numbers now come from four sides per spot, the worst kept (#291), so they are stricter than the ones above. They were read in a 480 x 270 window at the same scale round him, to save time; the two weakest spots read again at full size gave 9.0 and 12.3 (9.2 and 10.6 in the small window).
 
 **Still open.** The mobs, the elk and the waypoint are stand-ins: PLACEHOLDER (#125). Frame rate is not measured, because there is no graphics card in the cloud. The cast antler and the tracks are PROPOSED for Story.
+
+## The black pools (2026-12-30)
+
+![Before and after](black_pools_before_after.jpg)
+
+The bog is the concept pack's own subject and was the weakest stretch of the zone: milky purple water with upright pale bands in it, grey banks like laid cloth, and flat bare ground. The route, the crossings, the packs and every marker stay as they were.
+
+**References, and what was matched.** Concept pack PR 96, view 03 (black water that holds a rose sky, a skin of mist, pale curving drowned oaks, sedge to the brink of every pool, the drowned deer). Irish raised bogs: turf that ends in a cut, layered face of peat; lawns of red and green bog moss between heather humps; bog oak and tree stumps coming out of the peat; bog cotton in the wet hollows.
+
+**What was built** (`oakwood_bog.gd`)
+
+- **Water.** Black, with the last rose light lying in a few long calm lanes, less duckweed, no rain rings. New options in `still_water.gdshader`; the other zones keep the old look by default.
+- **Banks.** A lip of turf over a dark, layered face of peat, round every pool and on along the channels into the wood.
+- **Mist.** Two thin torn sheets that lie on the water and never on the planks. They replace the generator's fog boxes, which stood in the picture as the pale bands.
+- **Ground.** Red and green moss lawns, bare wet peat where the way goes, sedge, heather and bog cotton. Fewer plants stand where a pack fights.
+- **Drowned oaks.** Eleven large ones placed by hand (`drowned_oaks`), smaller ones, stumps and bog oak round them. All stand in the water.
+- **The drowned stag** replaces the pale deer beside the central crossing, half sunk, with ravens on it (PROPOSED for Story).
+
+**Flaws found and fixed over eight looks**: grey beaches of bare terrain past the banks; square slabs where two banks met on a narrow point; white glints on wet slopes; light lanes that ran up the picture instead of across; stumps drowned out of sight on the pool bed; mossy roots that read as starfish; duckweed with straight edges; grass blades that cost more than they showed.
+
+**Measured after the rebuild**
+
+| | Before | Now | Limit |
+| --- | --- | --- | --- |
+| Heaviest view (kern fire), triangles | 1.30 million | 1.32 million | 1.4 million |
+| Heaviest view in the bog, triangles | 0.92 million | 1.22 million | 1.4 million |
+| Most draw calls | 1,003 | 1,008 | 1,100 |
+| Trees over the worst fight | 8.4% | 8.0% | 15% |
+| Trees over the bottom third | 44.6% | 44.5% | 50% |
+| Trees over the whole frame | 31.3% | 31.2% | 35% |
+| Weakest mob step, 20 fights | 7.1 | 6.3 | 5 |
+| Weakest mob step in the bog | 7.1 | 7.6 | 5 |
+| Heaviest view in a full fight (hero and 40 moving mobs, #362), triangles | not measured | 2.14 million | 2.5 million |
+| Weakest hero step, 68 spots, his light on | 4.9, read again before the change | 7.9 | 8, or 4 where his colour differs by 8 |
+
+**Darker water (2026-12-31, the Game Director on PR 391).** The first version was black in name only: the pools were the palest large area in the picture. The sheen is less than half as strong, the mist a third as thick, and the rose light now begins only where the water is calmest, so it lies in fewer lanes with black between them (`gleam_from` in `still_water.gdshader`). Lightness (L*, 0 to 100) at the game camera, the middle value over all the water and all the ground in the picture:
+
+| Looking at | Water before | Water now | Ground beside it |
+| --- | --- | --- | --- |
+| The south-west togher | 37 | 27 | 27 |
+| The long togher | 33 | 23 | 29 |
+| The north-west togher | 29 | 21 | 27 |
+| The north-east togher | 30 | 20 | 28 |
+
+The hero was read again at the 15 spots within 10 m of water, all four sides: every one passes (weakest 8.5), and beside the central pool he went from 10.7 to 14.3. The other 53 stand further from the water, where nothing changed, and keep their numbers from the build before. The mobs were read again at all 20 fights.
+
+**Tests.** New: peat banks stand round the pools, and every drowned oak keeps off the floor. Changed: each crossing still has its rushlight, and the mist must be thin over the planks (it used to look for the fog boxes). Since 2026-12-31 the water may not shine brighter than the ground beside it, and a full fight must stay under the drawing limit.
+
+**Still open.** The mobs, the elk and the waypoint are stand-ins: PLACEHOLDER (#125). Frame rate is not measured, because there is no graphics card in the cloud (#242). The bog's extra triangles are nearly all grass blades. In still water the mirror breaks thin branches into dots when seen close.

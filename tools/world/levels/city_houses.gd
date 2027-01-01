@@ -38,6 +38,8 @@ const SLATE := Color(0.13, 0.135, 0.155, 0.12)
 const CHAR := Color(0.06, 0.05, 0.045, 0.0)
 const TIMBER := Color(0.17, 0.12, 0.08, 0.0)
 const LIMEWASH := Color(0.68, 0.65, 0.57, 0.0)
+## Share of the ground-floor side windows that are walled up.
+const WALLED_UP := 0.3
 const OPENING := Color(0.03, 0.028, 0.026, 0.0)
 const FIRE_IN := Color(1.0, 0.62, 0.3, 0.0)
 const FIRE_OUT := Color(0.85, 0.28, 0.08, 0.0)
@@ -370,7 +372,8 @@ func _build_house(h: Dictionary) -> void:
 	var rooms: RefCounted = ROOMS.new(st, glow, lit, kind, _fall_of(p))
 	var holes := _front_openings(w, hw, kind)
 	var front: RefCounted = FACADE.new(st, lit, xf, face, STONE_DARK)
-	front.call("build", _house_top(w, hw, ridge, jag, stepped), holes)
+	var top := _house_top(w, hw, ridge, jag, stepped)
+	front.call("build", top, holes)
 	rooms.call("fill", front)
 	var rear_xf := xf * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -d))
 	var rear: RefCounted = FACADE.new(st, null, rear_xf, STONE, STONE_DARK)
@@ -379,20 +382,22 @@ func _build_house(h: Dictionary) -> void:
 		var nz := maxi(1, ceili(d / 1.6))
 		var tops := []
 		for k in range(nz):
-			var top := hw - rng.randf() * jag
+			var high := hw - rng.randf() * jag
 			var from := maxf(d * k / nz, t)
 			var to := minf(d * (k + 1) / nz, d - t)
 			if to > from + 0.01:
-				tops.append([from - d, to - d, top, top])
+				tops.append([from - d, to - d, high, high])
 		if sx > 0.0:
 			tops = _turned(tops)
 		var side_xf := Transform3D(Basis(Vector3.UP, sx * PI * 0.5), Vector3(sx * w * 0.5, 0, 0))
 		var side: RefCounted = FACADE.new(st, lit, xf * side_xf, STONE, STONE_DARK)
-		side.call("build", tops, _side_openings(d, hw, kind, sx))
+		side.call("build", tops, _side_openings(d, hw, kind, sx, _fall_of(p)))
 		rooms.call("fill", side)
+	var small := st_at("loose", centre)
 	if kind != "stub":
-		_front_dressings(st, xf, front.get("openings"))
-		_quoins(st, xf, w, hw)
+		_front_dressings(small, xf, front.get("openings"))
+		# Over the ground floor a jetty hides the corner stones, but its windows showed them.
+		_quoins(small, xf, w, 3.2 if kind == "jettied" else hw, top)
 		if h["street"] and hw > 4.0:
 			_street_colour(st, xf, w, hw)
 	if kind == "jettied":
@@ -407,7 +412,7 @@ func _build_house(h: Dictionary) -> void:
 			_rafters(st, xf, w, d, hw, ridge)
 	if kind != "roofed":
 		var inner := []
-		for k in range(int(w * d / 6.0)):
+		for k in range(int(w * d / 2.5)):
 			inner.append(
 				(
 					xf
@@ -417,7 +422,10 @@ func _build_house(h: Dictionary) -> void:
 				)
 			)
 		for v in inner:
-			KIT.rubble(st, v, Vector3(0.45, 0.3, 0.4) * rng.randf_range(0.6, 1.6), STONE_DARK, rng)
+			# Many small stones and a few blocks: what a wall falls into.
+			var r := lerpf(0.09, 0.42, pow(rng.randf(), 2.2))
+			var tone := STONE_DARK.lerp(STONE, rng.randf() * 0.5)
+			KIT.rubble(small, v, Vector3(1.0, 0.7, 0.85) * r, tone, rng)
 		if h["burning"] == 2:
 			for k in range(6):
 				var v := (
@@ -483,13 +491,27 @@ func _front_openings(w: float, hw: float, kind: String) -> Array:
 	return out
 
 
-## One window per storey in each side wall (the camera sees one of them).
-func _side_openings(d: float, hw: float, kind: String, sx: float) -> Array:
+## One window per storey in each side wall (the camera sees one of them). No two are alike:
+## a squat one lights the store below, a tall one the room over it, not quite in line, and
+## some were walled up. `its_seed` is the house's own (_fall_of), not the shared dice.
+func _side_openings(d: float, hw: float, kind: String, sx: float, its_seed: int) -> Array:
 	var out := []
+	if kind == "gutted" or kind == "stub" or hw <= 3.0:
+		return out
+	var own := RandomNumberGenerator.new()
+	own.seed = hash(Vector2i(its_seed, int(sx)))
 	var y := 1.0
-	while hw > 3.0 and y + 1.1 < hw and kind != "gutted" and kind != "stub":
-		var x := d * 0.5 * sx
-		out.append([x - 0.35, x + 0.35, y, y + 1.0, false])
+	while y + 1.1 < hw:
+		var low := out.is_empty()
+		var x := d * 0.5 * sx + own.randf_range(0.2, 0.9) * (-1.0 if low == (sx > 0.0) else 1.0)
+		var half := own.randf_range(0.26, 0.34) if low else own.randf_range(0.34, 0.42)
+		var sill := y + (own.randf_range(0.1, 0.35) if low else own.randf_range(-0.35, 0.0))
+		var tall := own.randf_range(0.55, 0.72) if low else own.randf_range(1.05, 1.3)
+		var head := minf(sill + tall, hw - 0.15)
+		var opening := [x - half, x + half, sill, head, false]
+		if low and own.randf() < WALLED_UP:
+			opening.append(false)
+		out.append(opening)
 		y += 2.6
 	return out
 
@@ -601,13 +623,16 @@ func _street_colour(st: SurfaceTool, xf: Transform3D, w: float, hw: float) -> vo
 			)
 
 
-func _quoins(st: SurfaceTool, xf: Transform3D, w: float, hw: float) -> void:
+## Corner stones, up to where the wall `top` broke off.
+func _quoins(st: SurfaceTool, xf: Transform3D, w: float, hw: float, top: Array) -> void:
 	var y := 0.0
 	var k := 0
 	while y < hw - 0.5:
 		var long := 0.62 if k % 2 == 0 else 0.34
 		for sx in [-1.0, 1.0]:
 			var x: float = sx * (w * 0.5 - long * 0.5 + 0.02)
+			if y + 0.38 > FACADE.top_over(top, x - long * 0.4, x + long * 0.4):
+				continue
 			KIT.box(
 				st,
 				xf,
@@ -632,9 +657,17 @@ func _jetty(
 	var front: RefCounted = FACADE.new(st, lit, out_xf, plaster, plaster)
 	front.set("foot", 0.0)
 	front.set("thick", z - 0.02)
+	# Every other bay between the posts has a brace; the windows stand in the bays without
+	# one, clear of the timbers that used to run across them.
+	var nposts := maxi(3, int(w / 1.2))
+	var bay := w / nposts
+	var last := nposts - 1 if nposts % 2 == 0 else nposts - 2
 	var windows := []
-	for wx: float in [-w * 0.25, w * 0.25]:
-		windows.append([wx - 0.5, wx + 0.5, 0.9, 1.9, false])
+	for k: int in [1] if last == 1 else [1, last]:
+		var middle := -w * 0.5 + bay * (k + 0.5)
+		var half_wide := minf(0.4, bay * 0.5 - 0.16)
+		windows.append([middle - half_wide, middle + half_wide, 0.85, 1.85, false])
+		KIT.box(st, out_xf, Vector3(middle, 0.81, 0.05), Vector3(half_wide * 2.0, 0.08, 0.14), wood)
 	front.call("build", [[-half, half, hw - y0, hw - y0]], windows)
 	rooms.call("fill", front, false)
 	KIT.beam(
@@ -647,7 +680,6 @@ func _jetty(
 	KIT.beam(
 		st, xf * Vector3(-w * 0.5, hw, z + 0.06), xf * Vector3(w * 0.5, hw, z + 0.06), 0.2, wood
 	)
-	var nposts := maxi(3, int(w / 1.2))
 	for k in range(nposts + 1):
 		var x := -w * 0.5 + w * k / nposts
 		KIT.beam(st, xf * Vector3(x, y0, z + 0.05), xf * Vector3(x, hw, z + 0.05), 0.16, wood)

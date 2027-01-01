@@ -58,11 +58,11 @@ A level 30 Warrior with average gear (`expected_hero`) uses an example skill of 
 | 2 Skill | 101.3 | 19.0 | x 1.9 |
 | 3 Bonuses | 128.2 | 24.0 | 53 Strength above 10 = +26.5% |
 | 4 Multipliers | 128.2 | 24.0 | None |
-| 5 Crit | 208.8 | 39.2 | Crit, x 1.629 |
-| 6, 7 | 208.8 | 39.2 | Mobs have no Dodge or Block |
-| 8 Mitigation | 167.0 | 39.2 | Physical x 0.8; no Fire resistance |
-| 9 Taken | 183.7 | 43.1 | 2 Shock = x 1.10 |
-| 10, 11 | **226.8 total** | | 1,513 to 1,287 life |
+| 5 Crit | 208.4 | 39.1 | Crit, x 1.626 |
+| 6, 7 | 208.4 | 39.1 | Mobs have no Dodge or Block |
+| 8 Mitigation | 166.7 | 39.1 | Physical x 0.8; no Fire resistance |
+| 9 Taken | 183.4 | 43.0 | 2 Shock = x 1.10 |
+| 10, 11 | **226.4 total** | | 1,513 to 1,287 life |
 
 The same hit without the crit deals 139.2.
 

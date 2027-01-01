@@ -41,6 +41,7 @@ HALF = {"ElbowHalf": "LowerArm", "WristHalf": "Hand", "KneeHalf": "LowerLeg"}  #
 STILL_WINDOW = 6  # frames (0.1 s) in which the hands must keep moving
 CLOTH_SPEED = 1.5  # metres per second of a hand against the chest that makes the sleeves swish
 HEEL_BACK = 0.055  # metres from the ankle to the back of the heel, along the foot
+CROUCHED = 0.1  # metres the hips are off their place in the idle when the knees are bent for the dodge alone
 TOE_TIP = 0.085  # metres from the ball of the foot to the tip of the boot
 
 # ---------------------------------------------------------------- glb
@@ -345,11 +346,14 @@ class Dodge:
         upper, lower = dm.length(rig.offset[names[1]]), dm.length(rig.offset[names[2]])
         straight = dm.sub(knee, dm.lerp(hip, ankle, 0.5))
         out = 0.25 if side == "Left" else -0.25
+        sunk = dm.length(dm.sub(dm.sub(hips, (0.0, 0.0, self.way * self.travel(t))), self.idle_hips))
+        crouch = dm.smooth(sunk / (CROUCHED * self.size))
 
         def bend_leg(target):
             # bend the knee the way the captured leg bends it, turned along with the leg, plus a little straight ahead
+            # (not while he stands: there it stays the idle's own knee)
             turn = dm.from_to(dm.sub(ankle, hip), dm.sub(target, hip))
-            forward = dm.mul((out, 0.0, 1.0), self.spec.get("knee_forward", 0.4))
+            forward = dm.mul((out, 0.0, 1.0), self.spec.get("knee_forward", 0.4) * crouch)
             pole = dm.add(dm.norm(dm.rotate(turn, straight)), forward)
             return dm.two_bone(hip, target, pole, upper, lower)
 

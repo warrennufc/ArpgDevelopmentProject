@@ -106,10 +106,11 @@ class Shop:
             return None
         return self.rng.choice(self.rng.choices([g for g, _ in found], [w for _, w in found])[0])
 
-    def base(self, item_level):
+    def base(self, item_level, for_class=False):
+        """(base, whose mods it rolls, "" if he can't use it). for_class: always one for his class (spec 0010, rule 1)."""
         rng = self.rng
         slot = rng.choices(self.kinds, self.weights)[0]
-        own = rng.random() < OWN_CLASS
+        own = for_class or rng.random() < OWN_CLASS
         if slot == "weapon":
             kinds = [k for k, c in WEAPON_CLASS.items() if (c == self.cls) == own]  # each of them as likely
             return self.pick_base(rng.choice(kinds), item_level), self.cls if own else ""
@@ -121,10 +122,11 @@ class Shop:
         materials = {b["material"] for b in BASES if "material" in b}
         led = sorted(m for m in materials if m.startswith(mine + "_")) if item_level >= 11 else []
         # Hybrids start at item level 11. Before that their share goes to the other two groups by their own weights.
-        roll = rng.random() * (1 if led else 1 - OWN_MATERIAL[1])
+        others = 0 if for_class else 1 - sum(OWN_MATERIAL)
+        roll = rng.random() * (OWN_MATERIAL[0] + others + (OWN_MATERIAL[1] if led else 0))
         if roll < OWN_MATERIAL[0]:
             material = mine
-        elif led and roll < sum(OWN_MATERIAL):
+        elif led and (for_class or roll < sum(OWN_MATERIAL)):
             material = rng.choice(led)
         else:
             material = rng.choice(sorted(m for m in materials if not m.startswith(mine) and
@@ -171,9 +173,9 @@ class Shop:
         value = self.rng.uniform(tier["min"], tier["max"])
         return value * 2 if mod_id == "spell_damage_pct" and slot == "staff" else value, unlocked
 
-    def item(self, mob_level, rank="normal", at_least=""):
+    def item(self, mob_level, rank="normal", at_least="", for_class=False):
         rng, item_level = self.rng, mob_level + RANK_ITEM_LEVEL[rank]
-        base, maker = self.base(item_level)
+        base, maker = self.base(item_level, for_class)
         names = list(RARITY)
         rarity = at_least or rng.choices(names, [RARITY["common"]] + [RARITY[n] * RANK_RARITY[rank] for n in names[1:]])[0]
         if base is None or not maker or base["slot"] not in (*SLOTS[self.cls], "ring"):
@@ -200,10 +202,17 @@ class Shop:
             used[types[chosen]] += 1
             mods[chosen], unlocked = self.roll(chosen, base["slot"], item_level)
             need = max(need, DROPS["level_requirement_share"] * unlocked)
-        return {"slot": base["slot"], "rarity": rarity, "need": need, "stats": item_stats(base, mods, rng)}
+        base = rolled_base(base, rng)
+        return {"slot": base["slot"], "rarity": rarity, "need": need, "stats": item_stats(base, mods, rng),
+                "base": base, "mods": mods, "item_level": item_level}
 
 
 SLOTS = {c: ("head", "chest", "gloves", "boots", "amulet", "belt", row[1]) for c, row in CLASSES.items()}
+
+
+def rolled_base(base, rng):
+    """The base with its own bonus rolled."""
+    return {**base, "implicit": {k: rng.uniform(*v) if isinstance(v, list) else v for k, v in base["implicit"].items()}}
 
 
 def item_stats(base, mods, rng):
@@ -379,13 +388,13 @@ def items_of(rng, rank):
     return row["min"] if row["min"] == row["max"] else rng.randint(row["min"], row["max"])
 
 
-def play(job, watch=None):
+def play(job, watch=None, hero_type=Hero):
     """One hero from level 1 to `last`: {level: sheet with a few facts for the tables}.
 
     watch(hero, rank, items), if given, sees every kill with what it dropped (None for what he can't use)."""
     hero_class, seed, last = job
     rng = random.Random(f"{SEED} {hero_class} {seed}")
-    hero, shop, seen = Hero(hero_class), Shop(hero_class, rng), {}
+    hero, shop, seen = hero_type(hero_class), Shop(hero_class, rng), {}
     ranks, shares = zip(*ASSUMED["mobs"].items())
     xp = {r: RULES["mobs"]["ranks"][r]["xp"] for r in ranks}
     while True:
@@ -410,8 +419,8 @@ def play(job, watch=None):
             if watch:
                 watch(hero, rank, items)
         if any(hero.level + 1 == row["levels"][1] for row in RULES["acts"].values()):  # the act's boss
-            sure = ITEMS["boss"]["sure_rares"]
-            items = [shop.item(hero.level + 1, "boss", "rare" if i < sure else "") for i in range(items_of(rng, "boss"))]
+            sure, mine = ITEMS["boss"]["sure_rares"], ITEMS["boss"]["sure_rares_for_class"]
+            items = [shop.item(hero.level + 1, "boss", *(("rare", mine) if i < sure else ())) for i in range(items_of(rng, "boss"))]
             for item in items:
                 if item:
                     hero.look_at(item)

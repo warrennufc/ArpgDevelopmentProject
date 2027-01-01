@@ -9,6 +9,7 @@ extends "res://tools/world/levels/dress_city.gd"
 
 const SOLASI_LANDMARKS := preload("res://tools/world/levels/solasi_landmarks.gd")
 const SOLASI_LIGHT := preload("res://tools/world/levels/solasi_light.gd")
+const WORKS := preload("res://tools/world/levels/solasi_works.gd")
 const YARDS := preload("res://tools/world/levels/solasi_yards.gd")
 const IRON := Color(0.1, 0.095, 0.09, 0.0)
 const KERB := Color(0.46, 0.44, 0.4, 1.0)
@@ -26,9 +27,6 @@ const BLOWN := [
 const GLOBE_H := 3.35
 ## Half the leat's width from its middle to the inside of the kerb wall.
 const LEAT_HALF := 2.75
-## Render layer of the yards' small goods: the sun casts their shadows, the lamps do not
-## (each shadow lamp would draw every one of them again).
-const SMALL_GOODS_LAYER := 2
 
 ## Street lamps moved to the edge of the walkable ground: [Vector2, lit, mirrored in rain].
 var lamp_posts := []
@@ -61,6 +59,20 @@ func _to_kerb(p: Vector2) -> Vector2:
 			break
 		p += _grad(p) * clampf(0.4 - s, -0.6, 0.6)
 	return p
+
+
+## Tops of the piers that carry a lamp: the two at the far parapet of each bridge, up the
+## screen from whoever crosses. A post has no room there, and both decks lay in the dark.
+func bridge_lamps() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for l: Dictionary in b.z["landmarks"]:
+		if l["kind"] != "leat_bridge":
+			continue
+		var at := Vector2(l["pos"][0], l["pos"][1])
+		var far: float = WORKS.half_deck(b, at) + WORKS.PARAPET
+		for x: float in [-WORKS.PIER, WORKS.PIER]:
+			out.append(w3(at.x + x, at.y + far, ground(at.x, at.y) + WORKS.PIER_TOP))
+	return out
 
 
 ## The street lamps that still hold a spark lie mirrored at the kerb too.
@@ -118,6 +130,8 @@ func build(builder: Object) -> void:
 	_build_leat()
 	for p in lamp_posts:
 		_street_lamp(p[0], p[1])
+	for p in bridge_lamps():
+		_lamp_head(st_at("stone", Vector2(p.x, -p.z)), Vector2(p.x, -p.z), p, true)
 	fires = SOLASI_LIGHT.new(self)
 	fires.call("build_fuel")
 	_scatter_street_debris()
@@ -140,17 +154,7 @@ func _build_foliage() -> void:
 ## and not every lamp draws them a second time.
 func _flush_chunks(holder: Node, mats: Dictionary) -> void:
 	super(holder, mats)
-	for key: Vector2i in chunks:
-		if not chunks[key].has("yard"):
-			continue
-		var mesh := ArrayMesh.new()
-		(chunks[key]["yard"] as SurfaceTool).commit(mesh)
-		mesh.surface_set_material(0, mats["stone"])
-		b.save_res(mesh, "yard_%d_%d" % [key.x, key.y])
-		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
-		mi.layers = SMALL_GOODS_LAYER
-		b.add(holder, mi, "Yard_%d_%d" % [key.x, key.y])
+	_flush_small(holder, "yard", "Yard", mats["stone"])
 
 
 ## Loose stone lies in drifts by the broken walls, not evenly over every yard. It is still
@@ -253,6 +257,11 @@ func _street_lamp(p: Vector2, lit: bool) -> void:
 	KIT.prism(st, Transform3D(), o + Vector3(0, -0.3, 0), 0.34, 0.26, 0.65, 8, STONE_DARK, KERB)
 	var head := o + Vector3(0, GLOBE_H - 0.42, 0) + lean
 	KIT.beam(st, o + Vector3(0, 0.3, 0), head, 0.1, IRON)
+	_lamp_head(st, p, head, lit)
+
+
+## The iron cradle and the glass globe of a street lamp, on its post or on a pier.
+func _lamp_head(st: SurfaceTool, p: Vector2, head: Vector3, lit: bool) -> void:
 	KIT.prism(st, Transform3D(), head, 0.2, 0.26, 0.08, 8, IRON, IRON)
 	var c := head + Vector3(0, 0.42, 0)
 	for k in range(4):
@@ -327,7 +336,7 @@ func _scatter_broken_glass() -> void:
 		if s < -2.6 or s > 0.6 or b.field_at(b.sd_pool, p.x, p.y) < 1.4:
 			continue
 		var c := w3(p.x, p.y, ground(p.x, p.y) + 0.03)
-		var st := st_at("stone", p)
+		var st := st_at("loose", p)
 		for j in range(rng.randi_range(2, 5)):
 			var a := rng.randf() * TAU
 			var q := c + Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5))
@@ -380,9 +389,6 @@ func _grow_star_glass() -> void:
 func build_atmosphere(builder: Object, holder: Node) -> void:
 	super(builder, holder)
 	_leat_mist(holder)
-	for lamp in b.zroot.get_node("Lights").get_children():
-		if lamp is OmniLight3D:
-			lamp.shadow_caster_mask &= ~SMALL_GOODS_LAYER
 
 
 ## Steam off the leat where the still-house drains into it, and by the bridges.

@@ -4,6 +4,8 @@ extends "res://tests/test_case.gd"
 ## holds the hero, and the lamps beside the way stand where they help him show.
 
 const ZONE := "res://scenes/zones/act3/thorn_abbey.tscn"
+const STAND_GROUND := preload("res://tools/world/levels/stand_ground.gd")
+const ABBEY := preload("res://tools/world/levels/dress_abbey.gd")
 const LAYOUT := "res://data/world/levels/act3/thorn_abbey.json"
 
 
@@ -72,6 +74,119 @@ func test_he_never_stands_inside_her_thorn() -> void:
 					inside[Vector2(snappedf(at.x, 0.3), snappedf(-at.z, 0.3))] = true
 	assert_true(looked > 500, "there are low canes to look at, got %d" % looked)
 	assert_true(inside.is_empty(), "he can stand in her thorn at %s" % [inside.keys()])
+	zone.free()
+
+
+func test_no_cane_passes_through_him() -> void:
+	# A walk round the abbey found 183 briars and heaps of thicket with thin canes through
+	# a hero at the edge of the walk. Every one of them is looked at here, the wood only:
+	# leaves and petals may brush him. The builder keeps canes 0.35 m from his middle on a
+	# grid of 0.25 m, so 0.25 m is asked for here.
+	var zone := _load_zone()
+	var map: RID = await _ready_nav(zone)
+	var jobs := []  # [name, mesh, where]
+	for n in zone.get_node("Props").get_children():
+		if String(n.name).begins_with("Briar_"):
+			var drawn := n.get_node("Mesh") as MeshInstance3D
+			jobs.append([n.name, drawn.mesh, drawn.global_transform])
+	var briars := jobs.size()
+	for n in zone.find_children("Thicket*", "MultiMeshInstance3D", true, false):
+		var heaps := (n as MultiMeshInstance3D).multimesh
+		var row := heaps.buffer.size() / heaps.instance_count
+		for i in range(heaps.instance_count):
+			# Headless, get_instance_transform() answers with nothing.
+			var q := heaps.buffer.slice(i * row, i * row + 12)
+			var turn := Basis(
+				Vector3(q[0], q[4], q[8]), Vector3(q[1], q[5], q[9]), Vector3(q[2], q[6], q[10])
+			)
+			var at := Transform3D(turn, Vector3(q[3], q[7], q[11]))
+			if (
+				NavigationServer3D.map_get_closest_point(map, at.origin).distance_to(at.origin)
+				< 7.0
+			):
+				jobs.append(["%s#%d" % [n.name, i], heaps.mesh, at])
+	var keep_off: Array = _layout()["keep_off"]
+	var wood := {}
+	var through := {}
+	var low := 0
+	for job in jobs:
+		if not wood.has(job[1]):
+			wood[job[1]] = STAND_GROUND.edges(job[1])
+		for p: Vector3 in wood[job[1]]:
+			var at: Vector3 = job[2] * p
+			var near := NavigationServer3D.map_get_closest_point(map, at)
+			var high := at.y - near.y
+			if high < 0.35 or high > 1.75:
+				continue
+			low += 1
+			# He can stand where the way is only kept off, though the navmesh has a hole there.
+			var kept := keep_off.any(
+				func(q: Array) -> bool:
+					return Vector2(at.x - q[0], -at.z - q[1]).length() < float(q[2]) * 0.6
+			)
+			if kept or Vector2(near.x - at.x, near.z - at.z).length() < 0.25:
+				through[job[0]] = Vector2(snappedf(at.x, 0.1), snappedf(-at.z, 0.1))
+	assert_true(briars > 40 and jobs.size() > 400, "%d of %d are briars" % [briars, jobs.size()])
+	assert_true(low > 10000, "there is thorn at his height, %d points" % low)
+	assert_true(through.is_empty(), "%d pass through him: %s" % [through.size(), through])
+	zone.free()
+
+
+func test_no_heap_pokes_through_a_wall() -> void:
+	# A lone cane of the thicket outside stood like a stick against the inside of a room.
+	var zone := _load_zone()
+	var rooms: Array = _layout()["abbey"]["walls"].filter(
+		func(w: Dictionary) -> bool: return float(w["height"]) >= ABBEY.ROOM_WALL
+	)
+	var wood := {}
+	var beside := 0
+	var through := {}
+	for n in zone.find_children("Thicket*", "MultiMeshInstance3D", true, false):
+		var heaps := (n as MultiMeshInstance3D).multimesh
+		for i in range(heaps.instance_count):
+			var at := MultiMeshPlaces.transform_of(heaps, i)
+			var root := Vector2(at.origin.x, -at.origin.z)
+			for w: Dictionary in rooms:
+				var from := Vector2(w["line"][0], w["line"][1])
+				var to := Vector2(w["line"][2], w["line"][3])
+				var near := Geometry2D.get_closest_point_to_segment(root, from, to)
+				if near.distance_to(root) > ABBEY.HEAP_REACH:
+					continue
+				if not wood.has(heaps.mesh):
+					wood[heaps.mesh] = STAND_GROUND.edges(heaps.mesh)
+				beside += 1
+				# Half a metre of grace: the wall is that thick, and its foot is uneven.
+				var wall := [from, to, at.origin.y + float(w["height"]) - 0.5]
+				if ABBEY._through(wall, wood[heaps.mesh], at) > 0:
+					through["%s#%d" % [n.name, i]] = [w["id"], root.round()]
+	assert_true(beside > 100, "heaps grow beside the rooms, %d" % beside)
+	assert_true(through.is_empty(), "%d poke through: %s" % [through.size(), through])
+	zone.free()
+
+
+func test_what_counts_as_through_a_wall() -> void:
+	# A wall 3 m high along x, a plant rooted a metre south of it.
+	var wall := [Vector2(0, 0), Vector2(10, 0), 3.0]
+	var root := Transform3D(Basis(), Vector3(5, 0, 1))
+	var near := PackedVector3Array([Vector3(0, 1, 0), Vector3(0, 1, -0.9)])
+	assert_eq(ABBEY._through(wall, near, root), 0, "it stays on its own side")
+	var far := PackedVector3Array([Vector3(0, 1, -1.5), Vector3(0, 3.5, -1.5), Vector3(8, 1, -1.5)])
+	assert_eq(ABBEY._through(wall, far, root), 1, "over the top and round the end are free")
+
+
+func test_the_way_keeps_off_the_black_water() -> void:
+	# On the run he was lost against the ponds, whose west shore the shortest way hugged.
+	var zone := _load_zone()
+	var map: RID = await _ready_nav(zone)
+	var way := ZoneRoute.stations(map, _marker(zone, "PlayerSpawn"), _marker(zone, "Exit"), 1.0)
+	assert_true(way.size() > 300, "there is a way through, %d m" % way.size())
+	var closest := INF
+	for pool: Dictionary in _layout()["pools"]:
+		for at in way:
+			for c: Array in pool["circles"]:
+				var gap := Vector2(at.x, -at.z).distance_to(Vector2(c[0], c[1])) - float(c[2])
+				closest = minf(closest, gap)
+	assert_true(closest > 1.3, "the way stays %.1f m off the water" % closest)
 	zone.free()
 
 

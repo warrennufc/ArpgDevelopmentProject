@@ -11,6 +11,7 @@ const ABBEY_YARD := preload("res://tools/world/levels/abbey_graves.gd")
 const ABBEY_BOWER := preload("res://tools/world/levels/abbey_bower.gd")
 const ABBEY_LIGHT := preload("res://tools/world/levels/abbey_light.gd")
 const ABBEY_FOLK := preload("res://tools/world/levels/abbey_folk.gd")
+const STAND_GROUND := preload("res://tools/world/levels/stand_ground.gd")
 ## Floors under a roof once: x0, y0, x1, y1, how whole the paving is.
 const FLOORS := [
 	[93.0, 93.0, 137.0, 107.0, 1.0],
@@ -29,8 +30,29 @@ const VIEW_HALF := Vector2(19.0, 18.5)
 
 ## The dusk mist that lies in her thicket (wood_haze.gdshaderinc).
 const HAZE := Color(0.155, 0.145, 0.23)
+## How a cane is thrown again when it would pass through the hero: how far it swings, in
+## radians, how much of its reach is left, and how many metres back it roots. One that
+## heaves higher than HANGS_FROM may end in the air instead, about HANG_END over the floor.
+const SWINGS: Array[float] = [0.0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95]
+const SHORTER: Array[float] = [1.0, 0.85, 0.7, 0.55, 0.4, 0.28]
+const STEPS_BACK: Array[float] = [0.0, 0.6, 1.2]
+const HANGS_FROM := 2.9
+const HANG_END := 2.2
+## What hangs keeps at least this much of its reach, or it would stand there as a pole.
+const HANG_REACH := 0.55
+## Metres a barb stands out from the thickest cane.
+const BARB := 0.37
+## The ways a heap of the thicket is turned before it is made smaller, and its sizes.
+const HEAP_TURNS := 16
+## Metres from the walk past which no heap can reach it.
+const HEAP_REACH := 6.0
+## Walls lower than this are garden walls: her thorn may come over them.
+const ROOM_WALL := 3.5
+const HEAP_SIZES: Array[float] = [1.0, 0.85, 0.7, 0.55, 0.4]
 
 var bower: RefCounted
+## Where her thorn would be inside him (stand_ground.gd).
+var ground: RefCounted
 ## Where the hero can stand, on a 2 m grid turned with the camera.
 var _stands: Array[Vector2] = []
 
@@ -96,7 +118,7 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
 	_find_gate(builder)
 	var soot := 0.0
-	for q in [[80.4, 163.6, 3.0], [106.8, 240.0, 4.6], [156.6, 27.6, 1.6]]:
+	for q in [[80.4, 163.6, 3.0], [106.8, 240.0, 4.6], [163.0, 29.6, 1.6]]:
 		var far := Vector2(x, y).distance_to(Vector2(q[0], q[1]))
 		soot = maxf(soot, 1.0 - smoothstep(q[2] * 0.4, q[2], far))
 	# Nothing lies pale under her thicket: rotted leaf, black and wet.
@@ -165,6 +187,11 @@ func build(builder: Object) -> void:
 		(m as ShaderMaterial).set_shader_parameter("haze_top", 3.4)
 		(m as ShaderMaterial).set_shader_parameter("haze_strength", 0.95)
 	var abbey: Dictionary = b.z["abbey"]
+	var region := b.zroot.get_node("NavigationRegion3D") as NavigationRegion3D
+	ground = STAND_GROUND.new(b, region.navigation_mesh)
+	for q: Array in b.z["keep_off"]:
+		var on_floor := func(x: float, y: float) -> bool: return _floor_sd(x, y) < 0.0
+		ground.hold(Vector2(q[0], q[1]), float(q[2]) + 0.6, on_floor)
 	var props: Node = b.add(b.zroot, Node3D.new(), "Props")
 	var works := ABBEY_WORKS.new(self)
 	var yard := ABBEY_YARD.new(self)
@@ -259,7 +286,7 @@ func _briar(holder: Node, canes: Array) -> void:
 			var side := out.cross(Vector3.UP) * rng.randf_range(-1.3, 1.3)
 			var turn := out.rotated(Vector3.UP, rng.randf_range(-0.7, 0.7))
 			var far: float = c[4] * rng.randf_range(0.45, 1.0)
-			var pts := _arch(foot, side, turn, far, float(c[5]) * rng.randf_range(0.6, 1.05))
+			var pts := _clear_arch(foot, side, turn, far, float(c[5]) * rng.randf_range(0.6, 1.05))
 			_thorn(parts[0], parts[1], parts[2] if c[6] else null, pts, rng.randf_range(0.04, 0.12))
 			heads.append(foot + pts[4])
 		if c[6]:
@@ -285,15 +312,54 @@ func _save_thorn(holder: Node, parts: Array, id: String, foot: Vector3) -> void:
 	b.call("_prop_body", holder, id, mesh, Transform3D(Basis(), foot))
 
 
-func _arch(foot: Vector3, start: Vector3, out: Vector3, reach: float, peak: float) -> Array:
-	## A cane that heaves up, over and down to the ground it reaches.
+func _clear_arch(foot: Vector3, start: Vector3, out: Vector3, reach: float, peak: float) -> Array:
+	## The cane as it was thrown if it leaves the walk alone. If it would come down through
+	## a standing hero it swings aside; then a tall one hangs from the wall it climbed, over
+	## his head, and a low one falls short.
+	var knock := rng.randf_range(-0.8, 0.8)
+	var best := []
+	var least := 1 << 30
+	var still := Transform3D(Basis(), foot)
+	# [whether it hangs, how much of its reach is left, how far back it roots]
+	var throws := [[false, 1.0, 0.0]]
+	# A tall one hangs before it falls short: short, it would hide behind its own wall.
+	for hangs: bool in [true, false] if peak > HANGS_FROM else [false]:
+		for short: float in SHORTER:
+			if hangs and short < HANG_REACH:
+				continue
+			for back: float in STEPS_BACK:
+				throws.append([hangs, short, back])
+	for q: Array in throws:
+		for swing: float in SWINGS:
+			var way := out.rotated(Vector3.UP, swing)
+			# One that falls short heaves lower too: a hoop, not a stake.
+			var high: float = peak if q[0] else peak * sqrt(q[1])
+			var pts := _arch(foot, start - out * q[2], way, reach * q[1], [high, knock, q[0]])
+			var n: int = ground.in_him(STAND_GROUND.along(pts, 0.12, BARB), still)
+			if n < least:
+				least = n
+				best = pts
+			if n == 0:
+				return pts
+	print("a cane at %s still passes through him, %d points" % [foot, least])
+	return best
+
+
+func _arch(foot: Vector3, start: Vector3, out: Vector3, reach: float, o: Array) -> Array:
+	## A cane that heaves up, over and down to the ground it reaches. o: how high it
+	## heaves, how it wavers, and whether it ends in the air instead.
 	var pts := []
-	var knock := out.cross(Vector3.UP) * rng.randf_range(-0.8, 0.8)
+	var peak: float = o[0]
+	var knock := out.cross(Vector3.UP) * float(o[1])
 	for i in range(12):
 		var t := i / 11.0
 		var p := start + out * reach * t + knock * sin(t * 5.0) * 0.35
-		var ground: float = b.h_at(foot.x + p.x, -(foot.z + p.z))
-		p.y = ground - foot.y - 0.15 + peak * pow(sin(PI * minf(t * 1.06, 1.0)), 0.8)
+		var floor_y: float = b.h_at(foot.x + p.x, -(foot.z + p.z))
+		# What hangs climbs the wall steeply first, or it would cross him on its way up.
+		var high := peak * pow(sin(PI * minf(t * 1.06, 1.0)), 0.4 if o[2] else 0.8)
+		if o[2] and t > 0.5:
+			high = lerpf(peak, HANG_END + 0.15, smoothstep(0.45, 1.0, t))
+		p.y = floor_y - foot.y - 0.15 + high
 		pts.append(p)
 	return pts
 
@@ -441,6 +507,7 @@ func _plant_thicket(holder: Node) -> void:
 	var dead_x := [[], []]
 	var fern_x := []
 	var stood: Array[Vector2] = []
+	var canes := heaps.map(func(q: Array) -> PackedVector3Array: return STAND_GROUND.edges(q[0]))
 	rng.seed = int(b.z["seed"]) + 100
 	var spots := _spread(
 		1.7,
@@ -466,6 +533,10 @@ func _plant_thicket(holder: Node) -> void:
 			var inland := _floor_sd(p.x, p.y)
 			var kind := 1 if flowering else (3 if inland > 7.0 else rng.randi_range(0, 1) * 2)
 			_put(heap_x[kind], p.x, p.y, size)
+			var at: Transform3D = heap_x[kind][-1][0]
+			var walls := _walls_beside(at.origin)
+			if inland < HEAP_REACH or walls:
+				heap_x[kind][-1][0] = _clear_heap(at, canes[kind], walls)
 			# Only what overhangs the floor needs to throw its shade there.
 			if inland < 4.0:
 				shade_x[kind].append(heap_x[kind][-1])
@@ -479,6 +550,53 @@ func _plant_thicket(holder: Node) -> void:
 	_scatter(holder, "Bracken", fern, fern_x, false)
 	var heaped := heap_x.map(func(list: Array) -> int: return list.size())
 	print("thicket %s, dead oaks %d" % [heaped, stood.size()])
+
+
+func _clear_heap(at: Transform3D, canes: PackedVector3Array, walls: Array) -> Transform3D:
+	## The heap turned, and if need be made smaller, until none of it is where he stands
+	## and none has come through the wall it grows behind.
+	var best := at
+	var least := 1 << 30
+	for size in HEAP_SIZES:
+		for k in range(HEAP_TURNS):
+			var turn := Basis(Vector3.UP, TAU * k / HEAP_TURNS).scaled(Vector3.ONE * size)
+			var tried := Transform3D(at.basis * turn, at.origin)
+			var n: int = ground.in_him(canes, tried)
+			for w: Array in walls if n < least else []:
+				n += _through(w, canes, tried)
+			if n < least:
+				least = n
+				best = tried
+			if n == 0:
+				return tried
+	print("a heap at %s still passes through him or a wall, %d points" % [at.origin, least])
+	return best
+
+
+func _walls_beside(at: Vector3) -> Array:
+	## The walls of rooms a heap rooted here could reach: both ends in the plan, and the top.
+	var out := []
+	var p := Vector2(at.x, -at.z)
+	for w in b.z["abbey"]["walls"]:
+		if float(w["height"]) < ROOM_WALL:
+			continue
+		var from := Vector2(w["line"][0], w["line"][1])
+		var to := Vector2(w["line"][2], w["line"][3])
+		if Geometry2D.get_closest_point_to_segment(p, from, to).distance_to(p) < HEAP_REACH:
+			out.append([from, to, b.h_at(p.x, p.y) + float(w["height"])])
+	return out
+
+
+static func _through(wall: Array, canes: PackedVector3Array, at: Transform3D) -> int:
+	## How many points of a heap stand on the far side of this wall, lower than its top.
+	var root := Vector2(at.origin.x, -at.origin.z)
+	var n := 0
+	for q in canes:
+		var p := at * q
+		if p.y < wall[2]:
+			if Geometry2D.segment_intersects_segment(root, Vector2(p.x, -p.z), wall[0], wall[1]):
+				n += 1
+	return n
 
 
 func _plant_ground(holder: Node) -> void:

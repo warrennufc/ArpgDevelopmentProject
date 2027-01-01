@@ -63,13 +63,13 @@
   ],
   "duration": 1.1,
   "fps": 60,
-  "frame1_displacement": 0.1615,
+  "frame1_displacement": 0.1605,
   "frames": 67,
   "from": "back",
   "kind": "death",
-  "largest_rest_gap": 0.0008,
+  "largest_rest_gap": 0.0026,
   "loop": false,
-  "max_floor_penetration": 0.0405,
+  "max_floor_penetration": 0.0215,
   "max_planted_slide": 0.0,
   "native_speed": null,
   "planted_frames": {
@@ -98,9 +98,9 @@
     "time": 0.0167
    },
    {
-    "frame": 22,
+    "frame": 21,
     "marker": "land",
-    "time": 0.3667
+    "time": 0.35
    },
    {
     "frame": 31,
@@ -175,13 +175,13 @@
   ],
   "duration": 1.2,
   "fps": 60,
-  "frame1_displacement": 0.1598,
+  "frame1_displacement": 0.1601,
   "frames": 73,
   "from": "front",
   "kind": "death",
   "largest_rest_gap": 0.0006,
   "loop": false,
-  "max_floor_penetration": 0.0394,
+  "max_floor_penetration": 0.0,
   "max_planted_slide": 0.0,
   "native_speed": null,
   "planted_frames": {
@@ -287,13 +287,13 @@
   ],
   "duration": 1.2333,
   "fps": 60,
-  "frame1_displacement": 0.1474,
+  "frame1_displacement": 0.1476,
   "frames": 75,
   "from": "left",
   "kind": "death",
   "largest_rest_gap": 0.0006,
   "loop": false,
-  "max_floor_penetration": 0.0394,
+  "max_floor_penetration": 0.0002,
   "max_planted_slide": 0.0,
   "native_speed": null,
   "planted_frames": {
@@ -408,13 +408,13 @@
   ],
   "duration": 1.2333,
   "fps": 60,
-  "frame1_displacement": 0.1508,
+  "frame1_displacement": 0.1513,
   "frames": 75,
   "from": "right",
   "kind": "death",
   "largest_rest_gap": 0.0006,
   "loop": false,
-  "max_floor_penetration": 0.04,
+  "max_floor_penetration": 0.003,
   "max_planted_slide": 0.0,
   "native_speed": null,
   "planted_frames": {
@@ -840,7 +840,7 @@
   "from": "back",
   "kind": "stagger",
   "loop": false,
-  "max_floor_penetration": 0.0408,
+  "max_floor_penetration": 0.0014,
   "max_planted_slide": 0.0,
   "native_speed": null,
   "peak_frame": 5,
@@ -989,16 +989,16 @@
   ],
   "duration": 0.95,
   "fps": 60,
-  "frame1_displacement": 0.1357,
+  "frame1_displacement": 0.1356,
   "frames": 58,
   "from": "front",
   "kind": "stagger",
   "loop": false,
-  "max_floor_penetration": 0.0394,
+  "max_floor_penetration": 0.002,
   "max_planted_slide": 0.0,
   "native_speed": null,
-  "peak_frame": 11,
-  "peak_head_displacement": 0.502,
+  "peak_frame": 10,
+  "peak_head_displacement": 0.4898,
   "planted_frames": {
    "l": [
     [
@@ -1157,11 +1157,11 @@
   "from": "left",
   "kind": "stagger",
   "loop": false,
-  "max_floor_penetration": 0.0433,
+  "max_floor_penetration": 0.002,
   "max_planted_slide": 0.0,
   "native_speed": null,
-  "peak_frame": 11,
-  "peak_head_displacement": 0.4031,
+  "peak_frame": 5,
+  "peak_head_displacement": 0.3994,
   "planted_frames": {
    "l": [
     [
@@ -1320,11 +1320,11 @@
   "from": "right",
   "kind": "stagger",
   "loop": false,
-  "max_floor_penetration": 0.0458,
+  "max_floor_penetration": 0.002,
   "max_planted_slide": 0.0,
   "native_speed": null,
   "peak_frame": 5,
-  "peak_head_displacement": 0.4323,
+  "peak_head_displacement": 0.4322,
   "planted_frames": {
    "l": [
     [

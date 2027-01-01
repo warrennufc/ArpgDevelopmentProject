@@ -1,6 +1,6 @@
 # Barrowdeep (Act 2, zone 2): level plan
 
-Status: PROPOSED, fourth look pass: lanterns, boulders and light fights (2026-12-30). Mob stand-ins, the waypoint stone, slow ground and the interior look are PLACEHOLDER (see the end). Follows the shared zone contract in [../../README.md](../../README.md).
+Status: PROPOSED, fifth look pass: the cage store's heaps (2026-12-31). Mob stand-ins, the waypoint stone, slow ground and the interior look are PLACEHOLDER (see the end). Follows the shared zone contract in [../../README.md](../../README.md).
 
 ![Barrowdeep top-down plan](plan_layout.png)
 
@@ -130,7 +130,7 @@ The walls were smooth curtains with a painted stone pattern, floors ended in a l
 
 ![Before and after: cage store, entrance boulders, bat gallery, the Dunkeel Warden, forecourt](lanterns_before_after.jpg)
 
-- **The cage store's heaps** were wire tangles. They are now dead horn lanterns (`barrow_lantern.gd`): a turned base and cap, bars, and dull horn panes, some split or gone, thrown in low heaps with strays round them. The racks carry the same lanterns. References: medieval lanterns glazed with scraped cow horn, and the concept pack's caged lights.
+- **The cage store's heaps** were wire tangles. They are now dead horn lanterns (`barrow_lantern.gd`): a turned base and cap, bars, and dull horn panes, some split or gone, thrown in low heaps with strays round them (each heap has its own shape since the next pass). The racks carry the same lanterns. References: medieval lanterns glazed with scraped cow horn, and the concept pack's caged lights.
 - **Boulders above ground** wore their snow as a cut-on cap. They now use the mountain's own boulder and rock shader, where snow lies only on what faces up.
 - **The heavy cave fights draw less than half as much.** A moving character makes every lamp near him draw its shadows again on each frame. Each lamp was drawing the unseen roof of the whole zone and every rimstone pool in it. Lamps now leave the roof out but keep its hanging sides, cut into 40 m pieces, so their light still ends at their own cave. Rimstone is one mesh per terrace and throws no shadow, and dripstone and rubble throw the shadow of a much lighter shape.
 - **Finding the hero.** Five fights sat just over the limit of 8. Their floor is now trodden palest of all (`worn_spots` in the layout). Worst of four facings, his own light held out:
@@ -144,6 +144,44 @@ The walls were smooth curtains with a painted stone pattern, floors ended in a l
 | South shore | 9.3 | 11.0 |
 
 The weakest spot in the zone is now 10.4, at 330 m on the way. The weakest enemy pack is 20.5, at the sinkhole.
+
+## Five heaps, five stories (2026-12-31)
+
+The Game Director's note on PR 386: the lantern heaps are all the same round size. Each heap in the cage store now shows a different moment of the Lamplighters' work (the reasons are PROPOSED, for Story to confirm):
+
+| Heap | What it shows |
+| --- | --- |
+| By the store's west wall | An ordinary heap, tipped out and left |
+| Under the far rack | A bank slid down against the rock, highest at the wall |
+| By the near side | Trodden: crushed flat and scattered in a long smear by something heavy |
+| Beside it | Five rows of four, still standing, one knocked over: the part that was counted |
+| By the plank walk | A rack that broke under its load, one trestle still up |
+
+![Before and after: the cage store](heaps_before_after.jpg)
+
+The heaps moved a little. Each is solid under all of its lanterns, and the two on the near side now lie across the store, so there is one short way through and not two that are nearly equal. Route, packs and lights are the same. `test_barrowdeep_store` holds that no two heaps are alike, that each is solid, and that no path runs through one. The kinds are set in the layout (`cage_heaps`).
+
+Measured again after the rebuild. The hero's weakest spot is 10.7, at 330 m (10.7 before, limit 8), and the weakest pack 20.5, at the sinkhole. The heaviest view is still the forecourt: 1.32 million triangles at rest and 2.20 million in a full fight. The cage store itself is 0.28 million at rest and 1.41 in a full fight.
+
+## The ways below ours (2027-01-01)
+
+Below the cage store, and along every cave, the picture went flat black past the floor's near edge. Now beds of limestone step down from it in broken ledges, each darker than the last, with thin dust over them, as in the Ember Mines (`cave_depths.gd`; the plan of the mines tells how). The pale broken lip stays the edge a player reads: no stone lies within 2.6 m of the floor or in front of it, and `test_act2_depths` holds that.
+
+Four caged lamps burn on ways below ours, where no road goes: at the souterrain's foot, under the squeeze, below the bat gallery and under the flowstone stair. Their story is PROPOSED, for Story: the hold's dead still walk down there.
+
+![Before and after: past the floor's edge](depths_before_after.jpg)
+
+Measured again: the hero passes at all 83 spots, the weakest still 10.7, at 330 m (limit 8), and the weakest pack is still 20.5, at the sinkhole. The heaviest view is unchanged: the forecourt, 1.32 million triangles at rest and 2.20 in a full fight.
+
+## Rock, not bricks (2027-01-01)
+
+QA's note on the step above: the ledges read as rows of blocks, and the dust ended in a hard line at the souterrain's foot. References: limestone brinks in the Burren and the sea cliffs of Ailladie. Each ledge is now one unbroken rib, broken back stone by stone, with long beds and split stones fallen on it; the dust thins out before a wall or a hill covers it; each lamp below stands on a ledge of its own. The plan of the Ember Mines tells what the review found.
+
+![Before and after: the ledges](ledges_before_after.jpg)
+
+Measured again: the hero passes at all 83 spots in the worst of four facings, the weakest still 10.7, at 330 m (limit 8), and the weakest pack is still 20.5, at the sinkhole. The heaviest view is the forecourt as before: 1.32 million triangles at rest (limit 1.4) and 2.20 in a full fight (limit 2.5).
+
+The hero was also run through the whole zone and read every 0.2 s (`way_run` of #442, with the new light of #447): he is under the limit of 8 in 44 of 458 looks. Most lie at 118 to 127 m and 172 to 200 m, where his own light stays on over middling ground and makes him as light as the floor (#452, for Art). With the light off he still falls short for a step or two at 36 m and 115 m (something stands before him), and at 355 to 371 m and 393 m (the floor is as dark as he is). Those are for the next pass here.
 
 ## Performance
 
@@ -193,7 +231,7 @@ Tracked in issue #165.
 - 60 fps at 1080p on the minimum-spec PC is not measured.
 - Above ground the light is still flatter than the concept.
 - The forecourt, at rest, is close to the 1.4 million triangle limit: measure again after any planting there.
+- Beside the steep sides of the caves the dark is still nearly empty, with only dust in it. At the souterrain's foot the dust ends in a faint hard line behind the hill.
 - The hero has not been measured with the new axe carry (PR 312).
-- No separate reviewer has looked at this pass.
 - The small cairns are plainer than the great one.
 - Bats fly in the bestiary; here they are capsules on the ground like every other stand-in.

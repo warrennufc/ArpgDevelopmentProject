@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## The hero's steps in play weigh what his feet do: the one that stops him or
 ## turns him back digs in, whatever the control scheme and tick rate (#58).
 
+const FREE_CLOCK := true
 const WASD := Player.ControlScheme.WASD_MOUSE_AIM
 const CLICK := Player.ControlScheme.CLICK_TO_MOVE
 

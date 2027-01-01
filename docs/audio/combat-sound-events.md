@@ -36,7 +36,7 @@ without opening the glb.
 | `scuff:l`, `scuff:r` | Foot drags or pivots without lifting (turns, stops) | Short scrape on the surface (World) |
 | `land` | Both feet take weight after a jump, Leap or fall | Heavy land plus surface splash or dust (World) |
 | `cloth` | Peaks of arm or hip swing in walk and run, about 2 per cycle | Rag cloth rustle, later leather or mail by armour weight (Combat) |
-| `breath` | Not needed in clips: `HeroBreath` follows the breath clock (#97), because effort sets the pace, not the clip | Breath, louder with effort (Combat) |
+| `breath` | Nothing: the breath is seen, not heard (M, 2027-01-01) | Silent |
 | `effort` | Start of a heavy wind-up, a dodge, a heavy landing | Hero grunt or effort, never words, through `HeroVoice` (Combat) |
 | `whoosh` | Blade or haft starts its fastest arc | Swing whoosh sized by weapon type and speed (Combat) |
 | `contact` | Weapon reaches its hit point (already the logic windup frame) | Nothing by itself; `hit_landed` plays the layered hit on this same frame (Combat) |
@@ -92,7 +92,7 @@ its own layer, see "The hero's armour" below.
 
 | Source | Sets | Variations |
 |---|---|---|
-| Hero body | footsteps x surface x gait, scuffs, lands, cloth (rags), breath, efforts | at least 3 per key, 5 for footsteps |
+| Hero body | footsteps x surface x gait, scuffs, lands, cloth (rags), efforts | at least 3 per key, 5 for footsteps |
 | Weapons | whoosh, grip and hit layers per weapon type (axe, sparth (the two-handed axe), skeans, bow, staff, wand, targe) | at least 3 per key |
 | Mobs | per creature family: footsteps (by size and foot type), vocal, attack whoosh, hurt, death, body fall | at least 3 per key |
 | Dodges | Leap, Dash, Blink start and land | at least 3 per key |
@@ -138,13 +138,27 @@ first. Four enemies are then about 2 dB louder than one. It covers the hit and i
 crit ring (`on_hit_landed()`), a chaser's `hurt`, `death`, `fall` and `crumble`, and a
 creature's `hurt`, `flinch` and `stagger` (`MobSounds._play_struck()`). Steps, tells and
 blows are never thinned this way. A new sound that answers the hero's swing should use it too.
+Skill and status sounds get the same rule by themselves from `SfxBank.play_at()`, for
+everything within 0.1 s, so never play an enemy's warning through `SfxBank`: it belongs in
+`MobVoices`, where no crowd thins it.
 
-**Low life dulls the sound effects.** `LowLifeMuffle` (added by `PlayerVitals`) passes
-the hero's life to `AudioMix.apply_low_life_muffle()`: open down to 30% life, then a
-low-pass on the `SFX` bus that closes as life falls (about 10 kHz at 15%, 900 Hz at
-none), open again on healing, on standing up again and when the hero leaves the
-scene. Music and the interface are not dulled. The 30% and the depth are PLACEHOLDER
-until someone listens (#103).
+**Low life dulls the sound effects.** `LowLifeMuffle` (added by `PlayerVitals`) turns
+the hero's life into a cutoff for `AudioMix.set_muffle_hz()`: open down to 30% life, then a
+low-pass on the `Combat` and `World` buses that closes as life falls (about 10 kHz at
+15%, 900 Hz at none), open again on healing, on standing up again and when the hero
+leaves the scene. Music and the interface are not dulled. The 30% and the depth are
+PLACEHOLDER until someone listens (#103). It opens at once but closes late: after a
+blow the filter stays where it was for 0.15 s and then shuts at 15 octaves a second, so
+within 0.3 s (PROPOSED). Life falls on the tick the blow
+lands, so the blow that killed used to be the dullest one of the fight.
+
+**The hero's own mouth is never dulled** (PROPOSED). `HeroVoice` plays on
+the `Voice` bus (`bridge.voice_audio`), which has no low-pass: he hears himself from the
+inside. The filter is at its dullest when he is dead, and on the shared bus it took about
+4 dB off his death cry. Now the cry is clear and it is the world under it that goes
+dull. `Voice` sends to `SFX` like the others, so one volume setting covers all three. Only
+`Combat` ducks the music, so blows do and his cries alone do not. A
+sound effect that must be dulled has to play on `Combat` or `World`, not on `SFX`.
 
 A swing's sound is pitched with its clip's speed (0.85 to 1.3), so attack speed
 keeps its peak ahead of the hit.
@@ -176,6 +190,12 @@ It has no `AnimationPlayer`, so it is hooked up in two places:
 | Catches a stumble (a stagger's steps) | The same at half load |
 | Carries a run (from 2.2 m/s until he drops below 1.7), or less | `foot_*_run`, or `foot_*_walk`. His drawn body goes from walk to run in the same place, and the gap keeps a slowed hero from flickering between the two |
 | Shuffles: moved less than 0.7 m while he turns or settles on the spot | A walking step, up to 9 dB softer |
+
+**Steps stay out of the way** (M, 2027-01-01). `StepCompany` turns the whole step, with its
+grit, cloth and armour, by 6 dB down while he is by himself and 16 dB down with a living
+enemy within 14 m (numbers PROPOSED, in `data/audio/hero_steps.tres`). It goes down in
+0.5 s and comes back over 3 s. The practice post is no enemy. Landings, dodges and falls keep their level, and so do the
+steps of creatures.
 
 Set the bridge's `mover` to the character's `CharacterBody3D`. A body drawn once a
 frame stands still in every second tick at 120 Hz and 60 fps, so without it a run is
@@ -250,28 +270,13 @@ every cry.
 `HeroVoice.voice` says who is heard: `man` for the soldier (the default) or `woman` for
 the shieldmaiden. Both have every row, with the same levels, limits and rests, so
 neither hero is easier to hear. Whoever builds the choice of hero (#249) sets it where
-the body is chosen; cries and breath both follow it.
+the body is chosen.
 
 ### The hero's breath
 
-`HeroBreath` (`scripts/audio/hero_breath.gd`) plays one take for every in- and out-breath
-of `BreathCycle`, the clock that also makes the cloud in cold air. What you hear and what
-you see leave on the same frame.
-
-| Exertion | What you hear (PROPOSED) |
-|---|---|
-| Below 0.12: rested | Nothing |
-| To 0.45 on the way up, down to 0.32 when recovering | Nose, `hero_<voice>_breath_nose_in` / `_out` |
-| Above that | Mouth, `hero_<voice>_breath_in` / `_out` |
-
-It grows from -12 dB to 0 dB at exertion 0.7 (`data/audio/hero_breath.tres`). A plain run and swinging on the spot both
-settle at about 0.5; dodges and running between swings take him higher. Each swing adds
-`AttackData.exertion` (0.06) and each dodge `DodgeData.exertion` (0.08), both PROPOSED
-(#98). It is looks and sound only, never a rule. After a fight he is silent again in
-about 10 s.
-
-A cry is the out-breath: it cuts the breath sounding and the clock goes on from there. The
-dead do not breathe, nor does a hero hidden in a Blink (`BreathCycle.held`).
+It is not heard (M, 2027-01-01). `BreathCycle` still moves his chest and the cloud in cold
+air, tired by `AttackData.exertion` and `DodgeData.exertion`: looks only, never a rule.
+Grunts and pain cries stay, and a cry is the out-breath: the cloud leaves with it.
 
 ### Creatures that walk on their own legs
 
@@ -354,11 +359,8 @@ with the game's own mix and prints how late each sound started after its marker.
   attacks are the least certain, because those clips hover and slide (#73).
 - The ten other hit-event sounds of spec 0008 (four bursts, five status effects, the
   Mana Barrier) come with their effects (#247).
-- `grip` has no recordings, so it is silent. `breath` markers in clips play nothing: the
-  breath follows its own clock ("The hero's breath" above).
-- The in-breaths are shaped from two faint in-breaths, close to that recording's room
-  noise. A cleaner CC0 recording would be better.
-- The heroine has no voice yet.
+- `grip` has no recordings, so it is silent. `breath` markers in clips play nothing
+  on purpose ("The hero's breath" above).
 - Armour: no robe, helm or belt sounds, one weight for all six gear bands, and both heroes share it.
 - Creatures: one loudness for walk and gallop, and no idle or first-sight sounds.
   The chaser has no steps until it has a body (#6).

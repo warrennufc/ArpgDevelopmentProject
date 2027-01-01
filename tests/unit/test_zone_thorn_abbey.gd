@@ -354,6 +354,8 @@ func test_mobs_stand_out_at_every_pack() -> void:
 func test_the_zone_is_light_enough_to_draw() -> void:
 	# tools/world/levels/zone_load.gd writes the report; re-run it after a rebuild.
 	var wrong := ZoneLoadReport.problems(LOAD_REPORT, LAYOUT)
+	# In a fight lamps draw their shadows again as soon as someone moves in their light (#362).
+	wrong.append_array(ZoneLoadReport.fight_problems(LOAD_REPORT))
 	assert_true(wrong.is_empty(), "\n".join(wrong))
 
 

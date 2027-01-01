@@ -7,7 +7,7 @@ extends "res://tools/world/levels/dress_lair.gd"
 ## parents), so Act 1 is one coast. Concept packs: starting-wreck, drowned-strand-living-sea,
 ## drowned-strand-dunes. Original work.
 
-const STRAND_WORKS := preload("res://tools/world/levels/strand_wreck.gd")
+const STRAND_WORKS := preload("res://tools/world/levels/coast_houses.gd")
 const STRAND_ROCK := preload("res://tools/world/levels/strand_rock.gd")
 const SHADE_SHADER := preload("res://assets/shaders/world/contact_shade.gdshader")
 

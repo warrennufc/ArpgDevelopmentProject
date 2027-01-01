@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## The three dodges on Space in the real player scene (issue #17), in both
 ## control schemes and at 60 and 120 ticks a second.
 
+const FREE_CLOCK := true
 const TICK_RATES: Array[int] = [60, 120]
 const SCHEMES: Array[Player.ControlScheme] = [
 	Player.ControlScheme.WASD_MOUSE_AIM, Player.ControlScheme.CLICK_TO_MOVE

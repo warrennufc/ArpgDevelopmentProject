@@ -1,122 +1,236 @@
 {
-  "built_sha256": "80ccdca2a6bc895035f9396b58ef7d3ef4f18a4d99877edd8a21d1458cbad0ba",
-  "layout_sha256": "a75d6b4c29e29c575e00e28e9c43085f45cbe887b072ff8c91f3915ae25c4b4e",
+  "built_sha256": "1a7a49fc81df7e439a36d57c8124cf255b192ab569390985b5544e5301e415ab",
+  "layout_sha256": "55129c24b6a2a72af84e6a3603ff5aa88ee867d45aea86113cd35bdf0828590d",
   "shots": {
     "armillary_court": {
-      "camera": 164044,
-      "draw_calls": 532,
-      "shadows": 1004778,
-      "triangles": 1168822
+      "camera": 162155,
+      "draw_calls": 480,
+      "fight": {
+        "camera": 577726,
+        "draw_calls": 496,
+        "shadows": 1082265,
+        "triangles": 1659991
+      },
+      "shadows": 678034,
+      "triangles": 840189
     },
     "bindery_lane": {
-      "camera": 183161,
-      "draw_calls": 432,
-      "shadows": 846584,
-      "triangles": 1029745
+      "camera": 180303,
+      "draw_calls": 394,
+      "fight": {
+        "camera": 595874,
+        "draw_calls": 410,
+        "shadows": 1025410,
+        "triangles": 1621284
+      },
+      "shadows": 621179,
+      "triangles": 801482
     },
     "chandlers_stair": {
-      "camera": 167043,
-      "draw_calls": 402,
-      "shadows": 784312,
-      "triangles": 951355
+      "camera": 168654,
+      "draw_calls": 362,
+      "fight": {
+        "camera": 584225,
+        "draw_calls": 387,
+        "shadows": 914446,
+        "triangles": 1498671
+      },
+      "shadows": 498438,
+      "triangles": 667092
     },
     "college_garth": {
-      "camera": 162084,
-      "draw_calls": 274,
-      "shadows": 509186,
-      "triangles": 671270
+      "camera": 158838,
+      "draw_calls": 253,
+      "fight": {
+        "camera": 574409,
+        "draw_calls": 274,
+        "shadows": 757558,
+        "triangles": 1331967
+      },
+      "shadows": 349096,
+      "triangles": 507934
     },
     "entrance": {
-      "camera": 175115,
-      "draw_calls": 154,
-      "shadows": 307174,
-      "triangles": 482289
+      "camera": 176703,
+      "draw_calls": 148,
+      "fight": {
+        "camera": 592274,
+        "draw_calls": 164,
+        "shadows": 563568,
+        "triangles": 1155842
+      },
+      "shadows": 159337,
+      "triangles": 336040
     },
     "glassblowers_yard": {
-      "camera": 170909,
-      "draw_calls": 281,
-      "shadows": 563999,
-      "triangles": 734908
+      "camera": 176159,
+      "draw_calls": 256,
+      "fight": {
+        "camera": 591730,
+        "draw_calls": 279,
+        "shadows": 779541,
+        "triangles": 1371271
+      },
+      "shadows": 367306,
+      "triangles": 543465
     },
     "kiln_lane": {
-      "camera": 144988,
-      "draw_calls": 276,
-      "shadows": 563823,
-      "triangles": 708811
+      "camera": 144320,
+      "draw_calls": 258,
+      "fight": {
+        "camera": 559891,
+        "draw_calls": 274,
+        "shadows": 792743,
+        "triangles": 1352634
+      },
+      "shadows": 388512,
+      "triangles": 532832
     },
     "lamp_row": {
-      "camera": 200270,
-      "draw_calls": 232,
-      "shadows": 462109,
-      "triangles": 662379
+      "camera": 204248,
+      "draw_calls": 216,
+      "fight": {
+        "camera": 619819,
+        "draw_calls": 232,
+        "shadows": 700947,
+        "triangles": 1320766
+      },
+      "shadows": 296716,
+      "triangles": 500964
     },
     "leat_bridge": {
-      "camera": 128829,
-      "draw_calls": 275,
-      "shadows": 487262,
-      "triangles": 616091
+      "camera": 124878,
+      "draw_calls": 244,
+      "fight": {
+        "camera": 540449,
+        "draw_calls": 260,
+        "shadows": 709157,
+        "triangles": 1249606
+      },
+      "shadows": 304926,
+      "triangles": 429804
     },
     "lens_court": {
-      "camera": 188488,
-      "draw_calls": 501,
-      "shadows": 1033401,
-      "triangles": 1221889
+      "camera": 190600,
+      "draw_calls": 434,
+      "fight": {
+        "camera": 606171,
+        "draw_calls": 455,
+        "shadows": 1105131,
+        "triangles": 1711302
+      },
+      "shadows": 696669,
+      "triangles": 887269
     },
     "mercury_lane": {
-      "camera": 143072,
-      "draw_calls": 518,
-      "shadows": 879527,
-      "triangles": 1022599
+      "camera": 147482,
+      "draw_calls": 477,
+      "fight": {
+        "camera": 563053,
+        "draw_calls": 503,
+        "shadows": 1016690,
+        "triangles": 1579743
+      },
+      "shadows": 603997,
+      "triangles": 751479
     },
     "physic_close": {
-      "camera": 208333,
-      "draw_calls": 366,
-      "shadows": 709117,
-      "triangles": 917450
+      "camera": 213167,
+      "draw_calls": 335,
+      "fight": {
+        "camera": 628738,
+        "draw_calls": 358,
+        "shadows": 880825,
+        "triangles": 1509563
+      },
+      "shadows": 468590,
+      "triangles": 681757
     },
     "quadrant_lane": {
-      "camera": 227358,
-      "draw_calls": 329,
-      "shadows": 628376,
-      "triangles": 855734
+      "camera": 230420,
+      "draw_calls": 308,
+      "fight": {
+        "camera": 645991,
+        "draw_calls": 324,
+        "shadows": 818287,
+        "triangles": 1464278
+      },
+      "shadows": 414056,
+      "triangles": 644476
     },
     "queens_stair": {
-      "camera": 173671,
-      "draw_calls": 249,
-      "shadows": 479462,
-      "triangles": 653133
+      "camera": 167838,
+      "draw_calls": 213,
+      "fight": {
+        "camera": 583409,
+        "draw_calls": 229,
+        "shadows": 669585,
+        "triangles": 1252994
+      },
+      "shadows": 265354,
+      "triangles": 433192
     },
     "retort_row": {
-      "camera": 160084,
-      "draw_calls": 450,
-      "shadows": 844843,
-      "triangles": 1004927
+      "camera": 159026,
+      "draw_calls": 415,
+      "fight": {
+        "camera": 574597,
+        "draw_calls": 431,
+        "shadows": 982176,
+        "triangles": 1556773
+      },
+      "shadows": 577945,
+      "triangles": 736971
     },
     "scholars_bridge": {
-      "camera": 154864,
-      "draw_calls": 461,
-      "shadows": 907273,
-      "triangles": 1062137
+      "camera": 151576,
+      "draw_calls": 404,
+      "fight": {
+        "camera": 567147,
+        "draw_calls": 420,
+        "shadows": 1042763,
+        "triangles": 1609910
+      },
+      "shadows": 638532,
+      "triangles": 790108
     },
     "scholars_walk": {
-      "camera": 163948,
-      "draw_calls": 516,
-      "shadows": 1028583,
-      "triangles": 1192531
+      "camera": 162569,
+      "draw_calls": 467,
+      "fight": {
+        "camera": 578140,
+        "draw_calls": 488,
+        "shadows": 1133967,
+        "triangles": 1712107
+      },
+      "shadows": 725505,
+      "triangles": 888074
     },
     "star_yard": {
-      "camera": 168332,
-      "draw_calls": 320,
-      "shadows": 697803,
-      "triangles": 866135
+      "camera": 170403,
+      "draw_calls": 278,
+      "fight": {
+        "camera": 585974,
+        "draw_calls": 294,
+        "shadows": 832178,
+        "triangles": 1418152
+      },
+      "shadows": 427947,
+      "triangles": 598350
     },
     "still_yard": {
-      "camera": 152566,
-      "draw_calls": 355,
-      "shadows": 695001,
-      "triangles": 847567
+      "camera": 152390,
+      "draw_calls": 326,
+      "fight": {
+        "camera": 567961,
+        "draw_calls": 344,
+        "shadows": 856947,
+        "triangles": 1424908
+      },
+      "shadows": 452716,
+      "triangles": 605106
     }
   },
-  "worst": "lens_court",
+  "worst": "scholars_walk",
   "zone": "res://scenes/zones/act4/solasi_quarter.tscn"
 }

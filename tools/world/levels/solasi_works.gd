@@ -4,6 +4,11 @@ extends "res://tools/world/levels/city_landmarks.gd"
 ## retorts, bridges, glassblowers' benches, physic beds and the book pyre.
 ## Original work.
 
+## A bridge over the leat: from the deck's edge to the middle of its parapet, from its
+## middle to a pier at the end, and the height of a pier's top. In metres.
+const PARAPET := 0.32
+const PIER := 4.8
+const PIER_TOP := 1.37
 const ASHLAR := Color(0.47, 0.45, 0.41, 1.0)
 const KERB := Color(0.5, 0.48, 0.44, 0.0)
 const PAVING := Color(0.4, 0.385, 0.35, 0.25)
@@ -320,15 +325,20 @@ func _lm_retort_wall() -> void:
 		KIT.rubble(st, p, Vector3(0.09, 0.04, 0.09), Color(0.62, 0.65, 0.7, 0.0), rng)
 
 
-func _lm_leat_bridge() -> void:
-	## A flat stone span; low parapets, an arch ring showing on each face.
+## Metres from the middle of a bridge's deck to its edge.
+static func half_deck(builder: Object, at: Vector2) -> float:
 	var half := 0.0
 	for i in range(12):
-		var s: float = b.lerp_field(b.sd_walk, origin.x, origin.y + i * 0.25)
-		if s < 0.05:
+		if float(builder.lerp_field(builder.sd_walk, at.x, at.y + i * 0.25)) < 0.05:
 			half = i * 0.25
+	return half
+
+
+func _lm_leat_bridge() -> void:
+	## A flat stone span; low parapets, an arch ring showing on each face.
+	var half := half_deck(b, origin)
 	for sz in [-1.0, 1.0]:
-		var z: float = sz * (half + 0.32)
+		var z: float = sz * (half + PARAPET)
 		# The far parapet stands right behind whoever crosses: pale stone, rubbed by hands.
 		var pale := 1.45 if sz < 0.0 else 1.0
 		var wall := Color(ASHLAR.r * pale, ASHLAR.g * pale, ASHLAR.b * pale, ASHLAR.a)
@@ -340,7 +350,7 @@ func _lm_leat_bridge() -> void:
 			KIT.column(
 				st, Transform3D(), x0, x0 + 0.97, z - 0.24, z + 0.24, -0.9, h, h, wall, coping
 			)
-		for x in [-4.8, 4.8]:
+		for x: float in [-PIER, PIER]:
 			KIT.box(st, Transform3D(), Vector3(x, 0.5, z), Vector3(0.62, 1.5, 0.7), ASHLAR)
 			KIT.box(st, Transform3D(), Vector3(x, 1.3, z), Vector3(0.78, 0.14, 0.86), KERB)
 		for k in range(8):

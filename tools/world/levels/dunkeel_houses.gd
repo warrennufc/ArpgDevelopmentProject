@@ -16,6 +16,7 @@ extends "res://tools/world/levels/dunkeel_buildings.gd"
 
 const LIMEWASH := Color(0.4, 0.375, 0.34, 0.1)
 const STRAW := Color(0.25, 0.195, 0.12, 0.47)
+const ROPE := Color(0.33, 0.28, 0.19, 0.1)
 ## Depth of the straw coat, metres.
 const COAT := 0.34
 ## Metres between two points of a snow sheet.
@@ -34,6 +35,8 @@ var _flue := 0.0
 var _warm := false
 var _snow: SurfaceTool
 var _fall := FastNoiseLite.new()
+## Dice of the straw's own, so that a new tuft does not re-deal the rest of the house.
+var _dice := RandomNumberGenerator.new()
 
 
 func _init(dresser: Object) -> void:
@@ -48,6 +51,7 @@ func house(holder: Node, c: Dictionary) -> void:
 	_snow = SurfaceTool.new()
 	_snow.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_kind = c["roof"]
+	_dice.seed = hash(c["id"])
 	_a = float(c["size"][0]) * 0.5
 	_w = float(c["size"][1]) * 0.5
 	_eaves = c["eaves"]
@@ -449,16 +453,92 @@ func _spars() -> void:
 				0.045,
 				GREY_OAK
 			)
-		for k in range(int(_a * 2.0 / 1.15)):
-			var t := lerpf(-0.88, 0.88, (k + 0.5) / int(_a * 2.0 / 1.15))
-			var prev := _on_roof(t, 0.84, side) + Vector3(0, 0.03, 0)
-			for up in [0.6, 0.36, 0.14, 0.0]:
-				var p := _on_roof(t, up, side) + Vector3(0, 0.03, 0)
-				KIT.beam(st, prev, p, 0.04, GREY_OAK)
+		_rope_net(side)
+		_wisps(side)
+
+
+## Straw rope, knotted into a net: lines down the slope that wander, each to a stone at
+## the eaves, and lines along it that hang slack between them.
+func _rope_net(side: float) -> void:
+	var lift := Vector3(0, 0.035, 0)
+	var many := int(_a * 2.0 / 1.15)
+	var downs := []
+	for k in range(many):
+		var t := lerpf(-0.88, 0.88, (k + 0.5) / many) + _dice.randf_range(-0.05, 0.05)
+		var lean := _dice.randf_range(-0.05, 0.05)
+		downs.append([t, lean])
+		var prev := _on_roof(t, 0.84, side) + lift
+		for up: float in [0.74, 0.62, 0.48, 0.34, 0.2, 0.08, 0.0]:
+			var bend := lean * (0.84 - up) + 0.012 * sin(up * 11.0 + k * 2.0)
+			var p := _on_roof(t + bend, up, side) + lift
+			# The last stretch, over the lip, would stand up through the snow.
+			if up > 0.0 or not _under_snow(prev, side):
+				_lay_rope(prev, p, 0.05, side)
+			prev = p
+		if _under_snow(prev, side):
+			# It comes out from under the snow's lip.
+			prev += Vector3(0, -0.38, side * 0.02)
+		var hang := prev + Vector3(0, _dice.randf_range(-0.42, -0.3), side * 0.03)
+		KIT.beam(st, prev, hang, 0.04, ROPE)
+		KIT.rock(st, hang, Vector3(0.17, 0.15, 0.14), BLOCK, rng)
+	for up: float in [0.22, 0.45, 0.66]:
+		var high := up + _dice.randf_range(-0.03, 0.03)
+		for k in range(-1, many):
+			var t0: float = -0.99
+			var t1: float = 0.99
+			if k >= 0:
+				t0 = downs[k][0] + downs[k][1] * (0.84 - up)
+			if k < many - 1:
+				t1 = downs[k + 1][0] + downs[k + 1][1] * (0.84 - up)
+			var slack := _dice.randf_range(0.015, 0.045)
+			var prev := _on_roof(t0, high, side) + lift
+			for j in range(1, 5):
+				var s := j / 4.0
+				var hung := high - slack * 4.0 * s * (1.0 - s)
+				var p := _on_roof(lerpf(t0, t1, s), hung, side) + lift
+				_lay_rope(prev, p, 0.045, side)
 				prev = p
-			var hang := prev + Vector3(0, -0.52, side * 0.03)
-			KIT.beam(st, prev, hang, 0.035, GREY_OAK)
-			KIT.rock(st, hang, Vector3(0.17, 0.15, 0.14), BLOCK, rng)
+
+
+## Snow covers whatever lies on the straw there.
+func _under_snow(p: Vector3, side: float) -> bool:
+	var up := clampf(1.0 - absf(p.z) / (_w + EAVE), 0.0, 1.0)
+	return _depth(p, up, side) > 0.02
+
+
+func _lay_rope(from: Vector3, to: Vector3, thick: float, side: float) -> void:
+	if not (_under_snow(from, side) and _under_snow(to, side)):
+		KIT.beam(st, from, to, thick, ROPE)
+
+
+## Straw pulled out of the coat by the wind: small flat tufts that lie down the slope and
+## stand off it, and a ragged fringe where the coat was cut at the eaves.
+func _wisps(side: float) -> void:
+	for k in range(int(_a * 34.0)):
+		var fringe := k % 3 == 0
+		var t := _dice.randf_range(-0.97, 0.97)
+		var up := 0.015 if fringe else _dice.randf_range(0.05, 0.9)
+		var long := _dice.randf_range(0.16, 0.34)
+		var root := _on_roof(t, up, side)
+		if _under_snow(root, side):
+			continue
+		var tip := _on_roof(
+			t + _dice.randf_range(-0.09, 0.09) / _a, maxf(up - long / _w, 0.0), side
+		)
+		tip += Vector3(0, _dice.randf_range(0.02, 0.09), side * 0.02)
+		if fringe:
+			tip = (
+				root
+				+ Vector3(
+					_dice.randf_range(-0.07, 0.07), -long, side * _dice.randf_range(0.0, 0.09)
+				)
+			)
+		var half := Vector3(_dice.randf_range(0.03, 0.075), 0, 0)
+		if _under_snow(tip, side):
+			continue
+		var tone := STRAW * _dice.randf_range(0.7, 1.45)
+		tone.a = 0.1
+		KIT.tri(st, root - half, root + half, tip, tone, Vector3(0, 1, side))
 
 
 ## What stands when the slates have gone in: rafters, some snapped, over a dark room
@@ -567,6 +647,13 @@ func _depth(p: Vector3, up: float, side: float) -> float:
 		var near := Vector2((p.x - _flue) * 0.75, (1.0 - up) * _w * 1.3).length()
 		var melt := 1.0 - smoothstep(0.8, 5.2, near + n * 3.0 + small * 1.6)
 		deep -= 0.52 * melt + 0.12 * up
+	elif side > 0.0 and _coat():
+		# Straw is too rough for snow to slide off. The wind has scoured it instead: one
+		# broad ragged patch, and a smaller one lower down.
+		for bald: Array in [[0.24, 0.56, 1.7, 0.3], [-0.42, 0.3, 1.0, 0.2]]:
+			var off := Vector2((p.x - _a * bald[0]) / bald[2], (up - bald[1]) / bald[3])
+			var worn := off.length() + n * 0.8 + small * 1.0
+			deep -= 0.42 * (1.0 - smoothstep(0.6, 1.3, worn))
 	elif side > 0.0 and _kind != "broken":
 		# One slab has slid off a cold roof and left clean slate.
 		var gone := (

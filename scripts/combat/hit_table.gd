@@ -22,6 +22,11 @@ static func crit() -> Dictionary:
 	return _read()["crit"]
 
 
+## What a blow on the hero shows. Takes a row of the table's "hero_hits".
+static func hero_hit(kind: StringName) -> Dictionary:
+	return _read()["hero_hits"][String(kind)]
+
+
 ## How an enemy of this material sprays.
 static func material(of: StringName) -> Dictionary:
 	return _read()["materials"][String(of)]

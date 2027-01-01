@@ -2,10 +2,11 @@
 
   python pokes.py HERO.glb PIECE.glb POSES.bin [POSES ...]
 
-POSES comes from ../../godot_check/dump_poses.gd. Counts, pose by pose, the points of skin and clothes that the
+POSES comes from ../../godot_check/dump_poses.gd, with drape=1 for a piece marked heavy_skirt. Counts, pose by pose, the points of skin and clothes that the
 piece covers at rest (it lies within REACH outside them) and that in the pose have nothing of it outside them
-but have it more than PROUD behind them.
+but have it more than PROUD, up to FAR, behind them.
 Points near an open edge don't count: there the piece ends, and cloth may slide past it.
+If the piece has a covers picture (covers.py), what it presses flat in the game is pressed flat here too.
 """
 import json
 import os
@@ -17,9 +18,12 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from covers import gone, pressed  # noqa: E402
 from drop_showing_skin import Glb, Part  # noqa: E402
 
-REACH, PROUD, EDGE = 0.045, 0.001, 0.02
+REACH, PROUD, EDGE = 0.10, 0.001, 0.02
+FAR = 0.25  # a raised thigh can stand this far out in front of a skirt it came through
 POSES = 60
 
 
@@ -37,6 +41,23 @@ def tree_of(part, at):
     return BVHTree.FromPolygons(at.tolist(), part.faces.astype(int).tolist())
 
 
+def covered_by(piece, tree, part, edge):
+    """The points of PART that lie under the piece at rest, at least EDGE away from where it ends."""
+    near = np.flatnonzero((part.at > piece.at.min(0) - 0.02).all(1) & (part.at < piece.at.max(0) + 0.02).all(1))
+    near = near[np.isin(near, part.faces[part.faces[:, 0] != part.faces[:, 1]])]
+    covered = []
+    for i in near:
+        n = Vector(part.normals[i])
+        hit = tree.ray_cast(Vector(part.at[i]) + n * 0.0003, n, REACH)
+        ways = [hit[1] is not None and hit[1].dot(n) > 0.2]
+        side = n.orthogonal().normalized()
+        for turn in (side, -side, n.cross(side), -n.cross(side)):  # well inside, not at an edge
+            ways.append(tree.ray_cast(Vector(part.at[i]) + turn * edge + n * 0.0003, n, REACH + edge)[0] is not None)
+        if all(ways):
+            covered.append(i)
+    return covered
+
+
 def main():
     hero, piece = Glb(sys.argv[1]), piece_of(sys.argv[2])
     tree = tree_of(piece, piece.at)
@@ -51,27 +72,19 @@ def main():
     look = np.unique(np.linspace(0, len(moves) - 1, POSES).astype(int))
     for kind in ("Skin", "Kit"):
         part = hero.part(kind)
-        near = np.flatnonzero((part.at > piece.at.min(0) - 0.02).all(1) & (part.at < piece.at.max(0) + 0.02).all(1))
-        near = near[np.isin(near, part.faces[part.faces[:, 0] != part.faces[:, 1]])]
-        covered = []
-        for i in near:
-            n = Vector(part.normals[i])
-            hit = tree.ray_cast(Vector(part.at[i]) + n * 0.0003, n, REACH)
-            ways = [hit[1] is not None and hit[1].dot(n) > 0.2]
-            side = n.orthogonal().normalized()
-            for turn in (side, -side, n.cross(side), -n.cross(side)):  # well inside, not at an edge
-                ways.append(tree.ray_cast(Vector(part.at[i]) + turn * EDGE + n * 0.0003, n, REACH + EDGE)[0] is not None)
-            if all(ways):
-                covered.append(i)
+        left_out = gone(sys.argv[2], part, kind)
+        covered = [i for i in covered_by(piece, tree, part, EDGE) if not left_out[i]]
+        flat = pressed(sys.argv[2], part, kind)
         out = []
         for p in look:
             at, normals = part.posed(moves[p], bones)
+            at = at - normals * flat[:, None]
             worn = tree_of(piece, piece.posed(moves[p], bones)[0])
             deep = []
             for i in covered:
                 n, spot = Vector(normals[i]), Vector(at[i])
-                under = worn.ray_cast(spot, n, 2 * REACH)[0] is not None
-                back = worn.ray_cast(spot, -n, REACH)
+                under = worn.ray_cast(spot, n, FAR)[0] is not None
+                back = worn.ray_cast(spot, -n, FAR)
                 through = not under and back[0] is not None and back[1].dot(n) > 0.2
                 deep.append(back[3] if through else 0.0)
             out.append(deep)

@@ -4,6 +4,11 @@ extends Resource
 ## The shipped values live in data/animation/hero_locomotion.tres.
 ## A halflife is the time in seconds after which half of an offset is left.
 
+@export_group("Body")
+## Thickness of the boots' soles in metres. The body's rest pose, and every clip with
+## it, stands barefoot on the floor: whoever shows the body lifts it by this much.
+@export var boot_sole := 0.0216
+
 @export_group("Loops")
 ## Playback rate stays inside this window; longer or shorter strides do the rest.
 @export var min_rate := 0.75
@@ -183,6 +188,9 @@ extends Resource
 @export_range(0, 90, 0.5, "radians_as_degrees") var step_angle := deg_to_rad(25.0)
 ## Most one step on the spot may turn away from the other foot.
 @export_range(0, 120, 0.5, "radians_as_degrees") var widest_step_turn := deg_to_rad(75.0)
+## The same against the hips, outward and inward.
+@export_range(0, 120, 0.5, "radians_as_degrees") var step_off_hips := deg_to_rad(75.0)
+@export_range(0, 120, 0.5, "radians_as_degrees") var step_inward := deg_to_rad(50.0)
 ## Aim further round than this and a standing hero steps round to face it.
 @export_range(0, 90, 0.5, "radians_as_degrees") var turn_angle := deg_to_rad(44.0)
 

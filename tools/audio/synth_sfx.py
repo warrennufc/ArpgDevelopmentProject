@@ -7,15 +7,23 @@ a short transient (the contact frame), a body (weight and material) and a
 tail (damage type). Each event gets 3 variants so Godot's
 AudioStreamRandomizer never plays the same file twice in a row. Placeholders
 for Alpha only: a sound designer replaces them once combat feel is locked.
+
+Every take is levelled to its row in data/audio/skill_sfx.json, not to its peak:
+levelled by peak, a swing came out 5 dB louder than the hit it leads to (#405).
+Needs numpy and scipy.
 """
+import json
 import os
 import sys
 import wave
 import zlib
 
 import numpy as np
+from combat_dsp import PEAK, ROOT, momentary_lufs
 
 SR = 44100
+LEVELS = json.loads((ROOT / "data" / "audio" / "skill_sfx.json").read_text())["sounds"]
+KNEE = 0.5  # samples above this are bent, so a short hit can be loud without clipping
 OUT = sys.argv[1] if len(sys.argv) > 1 else "assets/audio/sfx"
 
 
@@ -81,12 +89,26 @@ def at(x, offset):
     return np.concatenate([np.zeros(int(SR * offset)), x])
 
 
-def norm(x, peak=0.89):
+def norm(x, peak=0.89, fade_out=True):
     m = np.max(np.abs(x)) or 1.0
+    if not fade_out:  # a loop must run on into its own start
+        return x / m * peak
     fade = np.ones_like(x)
     k = min(len(x), int(SR * 0.01))
     fade[-k:] = np.linspace(1, 0, k)
     return x / m * peak * fade
+
+
+def level(x, target):
+    """Gain to the loudness target. Only takes whose peak would pass PEAK are bent, the
+    short hits; that takes 3 to 5 dB off their first peak (docs/audio/sfx-loudness.md)."""
+    for _ in range(12):
+        x = x * 10 ** ((target - momentary_lufs(x)) / 20)
+        if np.max(np.abs(x)) <= PEAK:
+            return x
+        over = np.maximum(np.abs(x) - KNEE, 0) / (PEAK - KNEE)
+        x = np.where(over > 0, np.sign(x) * (KNEE + (PEAK - KNEE) * np.tanh(over)), x)
+    raise ValueError(f"cannot reach {target} LUFS under the peak limit")
 
 
 def write(name, x):
@@ -199,11 +221,6 @@ def bow_draw(rng):  # string and limb creak rising
     return creak * (0.3 + x / dur) * 1.5
 
 
-def bow_release(rng):  # thwip
-    return mix(sweep(0.09, 900, 180) * env(0.09, 0.001, 0.06, 4) * 0.8, crack(rng, 0.01, 3000) * 0.6,
-               whoosh(rng, 0.18, 800, 4000, 0.2) * 0.5)
-
-
 def swing_heavy(rng):
     return whoosh(rng, rng.uniform(0.32, 0.4), 150, 1100, 0.65)
 
@@ -252,8 +269,16 @@ def blink_in(rng):  # cold chime
     return mix(chime(rng, 1320 * rng.uniform(0.97, 1.03), 0.7) * 0.6, crack(rng, 0.01, 6000) * 0.4)
 
 
-def stagger(rng):
-    return mix(thud(rng, 60, 0.35, 0.5) * 1.2, at(debris(rng, 0.3, 6, 400, 1500) * 0.5, 0.05))
+def stagger(rng):  # loose bones knock as the body reels; sits above the low hit that causes it
+    out = bandpass(noise(0.5, rng), 500, 1800) * env(0.5, 0.05, 0.3, 4) * 0.35
+    pos = 0.05
+    while pos < 0.36:
+        f = rng.uniform(420, 950)
+        knock = sweep(0.07, f * 1.25, f) * env(0.07, 0.001, 0.035, 4) + crack(rng, 0.07, 1500) * 0.35
+        i = int(pos * SR)
+        out[i: i + len(knock)] += knock * rng.uniform(0.6, 1.0) * (1.15 - pos * 1.8)
+        pos += rng.uniform(0.045, 0.085)
+    return out
 
 
 def bleed(rng):  # low wet drips
@@ -308,9 +333,10 @@ def wither(rng):
     return (drone + lowpass(noise(1.0, rng), 200) * 0.5) * env(1.0, 0.3, 0.6, 2)
 
 
+# bow_release is made by synth_placeholder_sfx.py, which writes to the same folder.
 EVENTS = {
     "axe_hit": axe_hit, "slam": slam, "arrow_hit": arrow_hit, "blast_burst": blast_burst,
-    "fire_impact": fire_impact, "bolt_hit": bolt_hit, "dagger_hit": dagger_hit, "wand_chime": wand_chime, "bow_draw": bow_draw, "bow_release": bow_release,
+    "fire_impact": fire_impact, "bolt_hit": bolt_hit, "dagger_hit": dagger_hit, "wand_chime": wand_chime, "bow_draw": bow_draw,
     "swing_heavy": swing_heavy, "swing_light": swing_light, "staff_hum": staff_hum, "fire_launch": fire_launch,
     "leap_jump": leap_jump, "leap_land": leap_land, "dash": dash, "blink_out": blink_out, "blink_in": blink_in,
     "stagger": stagger, "bleed": bleed, "ash_death": ash_death, "freeze": freeze, "shatter": shatter,
@@ -324,9 +350,9 @@ def main():
     for name, fn in EVENTS.items():
         for v in range(1, VARIANTS + 1):
             rng = np.random.default_rng(zlib.crc32(name.encode()) * 10 + v)
-            write("%s_%d" % (name, v), norm(fn(rng)))
+            write("%s_%d" % (name, v), level(norm(fn(rng)), LEVELS[name]["lufs"]))
     for name, fn in LOOPS.items():
-        write(name, norm(fn(np.random.default_rng(7)), 0.6))
+        write(name, level(norm(fn(np.random.default_rng(7)), fade_out=False), LEVELS[name]["lufs"]))
     print("wrote", len(EVENTS) * VARIANTS + len(LOOPS), "files to", OUT)
 
 

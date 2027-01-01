@@ -2,7 +2,9 @@ extends "res://tests/test_case.gd"
 ## The hero's own light: on him alone, as strong as the ground asks (issue #214).
 
 const PLAYER := preload("res://scenes/player/player.tscn")
-const SHADERS := [PainterlyLook.PAINTERLY, PainterlyLook.HAIR, PainterlyLook.EYE]
+const SHADERS := [
+	PainterlyLook.PAINTERLY, WornGear.UNDER_ARMOUR, PainterlyLook.HAIR, PainterlyLook.EYE
+]
 
 
 func _body() -> Node3D:

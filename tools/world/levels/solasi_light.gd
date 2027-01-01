@@ -19,6 +19,13 @@ func build(holder: Node) -> void:
 			_tune(lamp, COLD, 2.8, 11.0, 1.0, false)
 			_glow("Halo_spark_%02d" % i, at, 2.8, COLD, 0.34)
 		i += 1
+	i = 0
+	for at: Vector3 in d.call("bridge_lamps"):
+		var globe := at + Vector3.UP * 0.42
+		var lamp := _lamp("Pier_%d" % i, "cold spark on a bridge's pier", globe + TO_CAMERA * 0.7)
+		_tune(lamp, COLD, 2.6, 10.0, 1.0, false)
+		_glow("Halo_pier_%d" % i, globe, 2.4, COLD, 0.3)
+		i += 1
 
 
 func _bake_flicker() -> void:

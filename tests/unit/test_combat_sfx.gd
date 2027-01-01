@@ -8,7 +8,7 @@ const MAX_ONSET_SECONDS := 0.002
 ## tools/audio/combat_dsp.py: a fixed level would call a quiet footstep late.
 const ONSET_LEVEL := 0.0316
 const LOUDNESS_TOLERANCE_DB := 0.5
-const BUSES: Array[StringName] = [&"Combat", &"World"]
+const BUSES: Array[StringName] = [&"Combat", &"World", &"Voice"]
 
 var sfx: CombatSfx
 
@@ -54,7 +54,9 @@ func test_every_key_has_all_takes_in_one_randomizer() -> void:
 func test_sounds_for_bus_splits_the_manifest() -> void:
 	var combat := sfx.sounds_for_bus(AudioMix.COMBAT)
 	var world := sfx.sounds_for_bus(AudioMix.WORLD)
-	assert_eq(combat.size() + world.size(), sfx.keys().size())
+	var mouth := sfx.sounds_for_bus(AudioMix.VOICE)
+	assert_eq(combat.size() + world.size() + mouth.size(), sfx.keys().size())
+	assert_true(mouth.has(&"hero_man_death"))
 	assert_true(world.has(&"foot_stone_walk"))
 	assert_true(combat.has(&"impact_axe"))
 

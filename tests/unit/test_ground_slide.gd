@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## The hero runs past the corner of a prop he brushes; move_and_slide() alone now and
 ## then froze him there until he turned away. Mobs move the same way (#318).
 
+const FREE_CLOCK := true
 const KEYS: Array[StringName] = [&"move_up", &"move_right", &"move_down", &"move_left"]
 const RADIUS := 0.4
 const MOBS: Array[String] = [
@@ -96,6 +97,9 @@ func test_a_mob_walks_on_past_a_corner_it_brushes() -> void:
 			var corner := _past_a_corner(ahead, mob.get(&"hit_radius"))
 			stage.player.global_position = corner + ahead * 6.0
 			await stage.seconds(0.2)
+			# It has noticed him and runs at full speed before the first start.
+			mob.global_position = corner - ahead * 2.0
+			await stage.seconds(0.75)
 			var ground := mob.global_position.y
 			stage.hurry(8)
 			for micrometres in range(-900, 1300, 40):

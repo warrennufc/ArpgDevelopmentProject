@@ -101,8 +101,8 @@ func _clear(fights: Array[Fight]) -> void:
 		for player in fight.find_children("*", "AudioStreamPlayer3D", true, false):
 			(player as AudioStreamPlayer3D).stop()
 		fight.queue_free()
-	await tree.create_timer(0.3).timeout
 	SfxBank.clear_cache()
+	await tree.create_timer(0.3).timeout
 
 
 ## One attacker, one enemy and one enemy standing by, watched every frame.

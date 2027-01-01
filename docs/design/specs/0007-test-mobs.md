@@ -25,15 +25,74 @@ This is the chaser before this spec was built. Measured in the running game (`ma
 ## Rules for the chaser
 
 1. **States.** Idle, chase, wind-up, recover, flinch, dead, as built in `ChaserBrain`.
-2. **Chase.** It walks straight at the hero. When their middles are 1.6 m apart or less it stops, faces him, and starts its wind-up as soon as rules 4 and 6 allow.
-3. **The place is locked, and it is where the blow lands.** On the wind-up's first tick it picks a circle of radius **1.0 m**, its centre **1.4 m** from its own middle, straight toward the hero. The circle never moves after that, and the chaser doesn't walk. Its body turns to face the circle at a constant speed and is done within 0.15 s. On the contact tick, a hero whose middle is inside the circle is hit; anywhere else he is not. A blow never lands through a wall. The drawn circle lies over the ground, slopes and steps included, so its whole line shows. Height doesn't count: a hero on a low ledge inside the circle is hit, as the hero's own swing hits a mob there. A ledge that stopped blows would become the best place to fight from. So zones have no walkable ledge higher than **0.25 m** where mobs fight: that is what a mob can climb, and as high as the drawn line follows. Of 56,000 circles tried in 14 zones, 6 had one, all in Doirewood (both rules PROPOSED).
+2. **Chase.** It walks straight at the hero, setting off, turning and stopping as rule 11 says. It stands with their middles 1.6 m apart, faces him, and starts its wind-up as soon as rules 4 and 6 allow.
+3. **The place is locked, and it is where the blow lands.** On the wind-up's first tick it picks a circle of radius **1.0 m**, its centre **1.4 m** from its own middle, straight toward the hero (rule 11: counted from where its middle comes to rest). The circle never moves after that, and the chaser doesn't walk; at most it finishes stopping (rule 11). Its body turns to face the circle at a constant speed and is done within 0.15 s. On the contact tick, a hero whose middle is inside the circle is hit; anywhere else he is not. A blow never lands through a wall. The drawn circle lies over the ground, slopes and steps included, so its whole line shows. Height doesn't count: a hero on a low ledge inside the circle is hit, as the hero's own swing hits a mob there. A ledge that stopped blows would become the best place to fight from. So zones have no walkable ledge higher than **0.25 m** where mobs fight: that is what a mob can climb, and as high as the drawn line follows. Of 56,000 circles tried in 14 zones, 6 had one, all in Doirewood (both rules PROPOSED).
 4. **Hits on it.** In the wind-up, a hit rocks it and flashes, but doesn't stop or push it. Only Stagger, Stun, Freeze, death or a Warrior's Leap landing (spec 0006 rule 7) breaks a wind-up: the marker and the sound stop on that tick and no blow lands. Outside a wind-up, a hit makes it flinch for 0.25 s and the weapon's knockback moves it. After a flinch it may walk at once, but **the next wind-up never starts sooner than 1.0 s after its last blow**. Before, a hit cut that wait short, so hitting a chaser made it attack faster.
 5. **Walk round, don't queue.** This holds only while it is farther than 1.6 m from the hero. When a living mob stands in its way (edges less than 0.3 m apart, within 70° of its path), it walks round the hero at the distance it has, facing him, until its path is free. It goes to the side with less in the way; on a tie, left. If it has moved less than 0.6 m in 1.0 s, it tries the other way round. It forgets its side only once its path has been free for 0.5 s, and it changes direction by at most 600° a second, so it never dithers. Eight chasers fit around a hero who stands still; a ninth waits outside.
 6. **One after another.** Two chasers never begin a wind-up at the same hero within **0.15 s** of each other. When several are ready, the one that has waited longest goes first. So at most two blows land in any 0.25 s, and with blows 1.6 s apart no more than ten chasers can take turns. Heavy attacks (bruisers, bosses) neither wait nor make others wait.
 7. **Waking up and giving up.** It wakes when the hero is within 12 m with no wall between them, or when it takes damage from any distance. A chaser that wakes this way calls once: every idle chaser within 6 m of it joins 0.2 s later, walls or not. It also calls when the hit that wakes it kills it (PROPOSED, not built yet), or a strong hero could pick a pack off one by one from afar while the rest look on. One woken by a call doesn't call. While the hero is within 20 m it never forgets him, also after a flinch. Farther than 20 m for 3 s, it stops where it is. It doesn't heal.
-8. **When the hero dies,** a wind-up in progress ends with no blow, and every chaser goes idle and has to notice him again.
+8. **When the hero dies,** a wind-up in progress ends with no blow, and every chaser goes idle and has to notice him again. Nobody notices a hero who has just arrived (on foot, by a waypoint, by loading or back from death) until his first order: a step, an attack, a skill or a dodge (PROPOSED, [spec 0011](0011-saving-and-loading.md) rule 9, not built yet).
 9. **When it dies,** it stops blocking and being a target on the killing tick, and a wind-up in progress ends with no blow. The body stays 1.5 s after it has come to rest. Which death it plays (normal or overkill, by damage type) is in spec 0008.
 10. **Respawn (test floor).** A spawner waits until its spot is clear of every body.
+11. **Weight** (PROPOSED, built for #410). It doesn't jump to full speed or stop dead. "Weight" below has the rules, for this and every other enemy that walks.
+
+## Weight: how every enemy sets off, turns and stops
+
+PROPOSED, 31 December 2026. Built by Gameplay for #410. It covers the chaser, the Shellback Crab, the water-horse (Each-uisce) and every walking enemy after them.
+
+**Why.** Motion is M's first priority, and the legs already move like an animal's. But the body they carry is pushed about like a chess piece. Measured on `main` at c610746c, on a bare floor, 120 Hz:
+
+| | Chaser | Crab | Water-horse |
+| --- | --- | --- | --- |
+| Reaches full speed in | 1 tick | 1 tick | 1 tick, from 0 to 5 m/s |
+| The hero is suddenly 5 m behind it | Turns within 0.3 s, at most 50° off its nose. With him exactly behind it, it walks backwards for a moment | Goes sideways, as a crab does | **Runs 2.8 m backwards or sideways** before it has turned round |
+| Stops | in 1 tick | in 1 tick | in 1 tick |
+
+A real horse pushes off with about 6 m/s² at most ([Williams and others 2009](https://pmc.ncbi.nlm.nih.gov/articles/PMC2781967/), polo ponies). Any harder and its fore end would lift off, so it needs nearly a second to reach 5 m/s. Ours takes 8 ms.
+
+**References and the qualities matched.** (1) M, 2026-12-19: the hero's start is eased over about 0.3 s; he stays the quickest thing on the field. (2) The polo ponies: a big animal is slow to get going and fast once it goes. (3) Genre principle: a big enemy's slow turn is the player's reward for getting behind it.
+
+**Rules.**
+
+1. **It notices first.** On waking by itself or by a call it stands for `notice_time`, turning to the hero, with its notice sound on the first tick. It neither walks nor winds up in that time. So a sleeping chaser's first blow lands no sooner than 0.9 s after it noticed him. A call's delay comes before this (0.2 + 0.3 s). A chaser woken by a hit flinches instead and goes at once. A hit from beyond 12 m doesn't wake a crab or a water-horse today; it should, with its `notice_time` as usual, because a big creature doesn't flinch.
+2. **It gathers speed** at `speed_up` until it runs at full speed. After a wind-up it starts from standing. A flinch, Stagger, Stun, Freeze or a push takes its walking speed to 0 on that tick, so nothing adds to a knockback's distance (spec 0002) and a frozen enemy stays on its spot (spec 0009). A slow or a speed bonus changes `speed_up` by the same factor, as for the hero.
+3. **What has a front goes where its nose points.** A hoofed animal never moves sideways or backwards. It has full speed while the hero is within 30° of its nose, evenly less beyond, and none from 90° on. A running one slows down at `slow_down`, along its nose, while it turns; a standing one turns on the spot. The chaser may step aside (its rule 5) and turns quickly enough already, so it needs no limit. With the hero exactly behind it, though, its body must turn the same way round as its path: today they can go opposite ways. This one fix was not in the trial. A crab goes any way it likes.
+4. **It stops in time, not dead.** A big creature slows down as it comes close, at `slow_down`, so that it reaches the hero at no more than `arrive_speed`. Then every enemy stops at `stop_brake`. It begins early enough to stand **where it stands today**: its wind-up starts when *distance to the hero − speed² ÷ (2 × `stop_brake`)* is at most `attack_range`. A body that walks round the hero brings its glide no nearer, so for it only the part toward him counts. Speed here is what the body really moved on the last tick, so one that is held by a wall or another enemy doesn't strike early. The other conditions stay: turns between chasers, and a creature's nose within 12° of the hero.
+5. **The circle counts from where it will stand.** The body still glides in the first 0.1 s of the wind-up. The circle is placed once, on the first tick, and never moves. Both its distance and its direction toward the hero are taken from the place where the body will come to rest. If something stops the body sooner, the circle stays where it was drawn: what you see is what hits.
+
+| Value | Chaser | Crab | Water-horse | Unit |
+| --- | --- | --- | --- | --- |
+| `notice_time` | 0.3 | 0.3 | 0.3 | s |
+| `speed_up` | 14 | 7 | 6 | m/s² |
+| gives full speed after | 0.25 | 0.34 | 0.83 | s, worked out |
+| `slow_down`, `arrive_speed` | none | 12, 2.0 | 12, 2.0 | m/s², m/s |
+| `stop_brake` | 35 | 20 | 20 | m/s² |
+| glides into its wind-up, hero standing | 0.18 | 0.10 | 0.10 | m at most, worked out |
+| the same, hero running at it | 0.18 | 0.15 | 0.63 | m at most, worked out: speed² ÷ (2 × `stop_brake`) |
+| Full speed up to / none from | no limit | no limit | 30° / 90° | off its nose |
+
+The chaser's values go in `chaser.tres`. The creatures' go beside their `move_speed`, one home each.
+
+**A new enemy:** on two legs and no bigger than the hero, full speed after 0.25 s. On hooves or paws, at most 6 m/s². Many-legged and heavy, 7. Nothing gathers speed quicker than the hero (30 m/s²).
+
+**Worked example.** The water-horse notices a hero who stands 9 m away. It turns its head to him for 0.30 s. In the next 0.83 s it covers 5² ÷ (2 × 6) = 2.08 m and is at full speed. It must be down to 2.0 m/s at 2.2 m from him, so it brakes over the last (5² − 2²) ÷ (2 × 12) = 0.88 m. Then the wind-up starts and it glides the last 0.10 m. The time from noticing to the wind-up was 1.4 s and becomes 2.2 s (measured). The blow lands 1.0 s later, as before.
+
+**Fights with weight.** A trial of these rules in the real game, against the scripted hero from "What it does to a fight" below. Blows a minute, today and then with the trial:
+
+| Enemies | Stands and swings | Average player, walking | Average player, with Leap |
+| --- | --- | --- | --- |
+| 3 chasers, 24 fights | 93, then 90 | 46, then 43 | 28, then 28 |
+| 7 chasers, 12 fights | 208, then 196 | 76, then 78 | 32, then 35 |
+| 1 crab, 12 fights | 27, then 25 | 10, then 10 | 8, then 9 |
+| 1 water-horse, 12 fights | 21, then 21 | 8, then 7 | 7, then 7 |
+
+- **Fights stay as hard as they are,** within the noise of so few fights. So no life, damage or balance number moves.
+- **Rule 4 is what makes that true.** A first trial let the chaser begin to stop at 1.6 m and pushed the circle along with it. Then the hero stood in the middle of the circle instead of near its edge, and an average player on foot took 72 blows a minute instead of 46.
+- **Getting behind the water-horse pays.** Its next wind-up starts 1.5 s after the hero is 5 m behind it, instead of 0.7 s. It never runs backwards any more.
+
+Film, today beside the trial: project files, `design/mob_weight_31dec/horse_today_and_proposed.mp4`. The trial patch and the scripts are beside it.
+
+**Not solved by these rules.** While a creature gathers speed, its trunk can drop in a single tick: the crab's by up to 9 cm, the water-horse's by 4 cm. It happens because the rig lowers the body at once when a standing foot gets out of reach. It happens with today's start too. Animation has it as #411.
 
 ## Rules for the dummy
 
@@ -107,8 +166,8 @@ The camera shows 60 px per metre at 1080p, and a metre of height is 49 px. The b
 | Hit in the wind-up | It takes the blow and keeps coming | The trunk rocks at least 10° from the hit tick; the weapon stays up |
 | Hit outside it | It gives way | The trunk rocks at least 20° and a foot steps back |
 
-- **Marker (M: red).** The full outline shows on the first tick and only the fill grows, as `AttackRing` does. A normal mob's ring is lighter than a heavy one: line 0.04 m wide at 75%, fill at 10%, against 0.07 m, 90% and 45%. With the heavy style, five chasers' fills add up to one solid red patch in which a bruiser's ring no longer stands out (checked at the game camera: project files, `design/chaser_probe/rings.jpg`, heavy style above, light below). Both styles have a near-black edge 0.03 m wide at 70% on each side of the line, because red on Act 4's fire-lit streets nearly vanishes (measured at 105 fights, #235; built in PR #263).
-- **Sound.** One each for notice, wind-up, hit and death; the wind-up starts on its first tick and stops if the wind-up is broken. PR #223 builds these.
+- **Marker (M: red).** The full outline shows on the first tick and only the fill grows, as `AttackRing` does. A normal mob's ring is lighter than a heavy one: line 0.04 m wide at 75%, fill at 10% (45% dark red once #396 is built), against 0.07 m, 90% and 45%. With the heavy style, five chasers' fills add up to one solid red patch in which a bruiser's ring no longer stands out (checked at the game camera: project files, `design/chaser_probe/rings.jpg`, heavy style above, light below). Both styles have a near-black edge on each side of the line, because red on Act 4's fire-lit streets nearly vanishes (measured at 105 fights, #235). Built in PR #263: 0.03 m wide at 70%. That is still too faint on the three brightest streets, so it becomes **0.04 m at 95%**, and a normal ring's fill becomes **dark red (0.45, 0.03, 0.03) at 45%** instead of the line's red at 10%. The line stays M's red (PROPOSED, #396, not built yet; tried with one and with five rings on five fights). At 22%, the first proposal, a half-grown fill could not be told from an empty ring there. The heavy ring gets the same edge and keeps its bright fill at 45%, which shows on those streets: bright is a big blow, dark a small one.
+- **Sound.** One each for notice, wind-up, hit and death; the notice sounds on the first tick of its `notice_time` ("Weight"); the wind-up starts on its first tick and stops if the wind-up is broken. PR #223 builds these.
 
 ## What this changes elsewhere
 
@@ -133,6 +192,14 @@ Automatic, with the real player scene, at 60 and 120 Hz unless noted. Values are
 - **Waking:** a chaser hit from 14 m chases. An idle one 5 m from it joins and one 7 m from it doesn't (both placed 14 m or more from the hero). The same when the hit kills it (not built yet). A chaser hit while the hero is 15 m away still chases. With the hero 21 m away for 3 s it stops.
 - **Hero dies in a wind-up:** no blow, all chasers idle; a hero who returns 15 m away is left alone.
 - **Standing still:** `test_standing_still.gd` still passes (measured with these rules: 85% of the blows on an idle hero, limit 75%).
+- **Weight** (`test_mob_weight.gd`; chaser, crab and water-horse, 60 and 120 Hz):
+  - From standing, no tick changes its speed by more than `speed_up` ÷ tick rate, and it is at full speed after the time in the table (± 2 ticks), `notice_time` not counted.
+  - With the hero put 5 m behind it, straight behind and 8° to one side, a running water-horse never moves in a direction more than 45° off its nose, and a chaser never more than 60° (both judged above 1 m/s).
+  - With the hero standing, it comes to rest within 0.12 s of its wind-up's first tick, at most 0.2 m from where it was then. With the hero running at it, it glides at most as far as the table says. The circle's middle is then as far ahead of the body as the attack's own data says, ± 2 cm, if nothing blocked the glide.
+  - A chaser that pushes against a wall 1.7 m from the hero doesn't start a wind-up. One pushed or flinched at a run moves no farther than its knockback.
+  - A hero who appears 1.0 m from an idle chaser takes no blow in the first 0.9 s.
+  - Three and seven chasers still land the blows of the trial (the second number in "Fights with weight"), ± 15%, for all three heroes (24 fights each). Measured by script in the pull request, not in the suite.
+  - Two tests change with these rules: `test_after_a_flinch_it_follows_at_once` measures the way of a full-speed start, and `test_it_comes_over_warns_and_hits_on_the_contact_tick` allows 5 cm of movement from the wind-up's first tick. Measure the second from 0.12 s on.
 - **Dummy:** 2,000 damage leaves it at 1 life; it has not moved; it tilts away from the attacker on the hit tick and is upright 0.5 s later.
 - **Clip check (Animation):** the "Must be true" column, measured on the bones in the game.
 

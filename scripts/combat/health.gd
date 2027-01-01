@@ -72,7 +72,9 @@ func restore_full() -> void:
 
 func _set_life(value: float) -> void:
 	var clamped := clampf(value, 0.0, max_life)
-	if is_equal_approx(clamped, life):
+	# Exactly the same, not nearly: "nearly" grows with the number, and ate a small
+	# regeneration whole once the life total was big (#367).
+	if clamped == life:
 		return
 	life = clamped
 	life_changed.emit(life, max_life)

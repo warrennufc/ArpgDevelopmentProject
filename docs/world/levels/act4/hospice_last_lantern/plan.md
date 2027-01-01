@@ -31,7 +31,7 @@ The act's town: pilgrims camped in the court of a ruined hospital inside the rat
 
 ## Areas, in order
 
-1. **The candle road.** Up from the crater between dead houses, past a leaning cross and a pilgrim's cart. Lantern posts and candles set on the setts lead the way.
+1. **The candle road.** Up from the crater between dead houses, past a leaning cross and a pilgrim's cart. Lantern posts and candles set on the setts lead the way. The second candle group stands on the far side of the road, behind the hero as the camera sees him: at his feet it lit him as brightly as the ground.
 2. **The broken gate** (4.2 m). The north drum stands to its battlements with pilgrim cloth hung where the Queen's banner was. The south drum and the arch are down in a heap.
 3. **The lantern court** (waypoint). The Last Lantern, 6.5 m tall on candle-covered steps, with kneeling pilgrims, staves and lines of prayer rags. Two camp hearths, the well, and tents pitched along the hall.
 4. **The west side.** The alms chest (stash) and straw beds under a pentice against the rath wall; the smith's forge in the lee of the fallen drum.
@@ -60,10 +60,12 @@ Rathsolas now ends in the star-glass crater inside the city, so "the broken gate
 
 Last blue dusk with thin fog (climate `ruined_city`). Every lamp names its source: the Lantern (one large shadowed light at 5.4 m), the candles on its steps, the hall and chapel windows, the forge, the lantern under the west pentice, two hearths, eleven lantern posts, two watch lanterns. At most six cast shadows. The court is drained, so only small pools lie before the posts and hearths, and they mirror them ([wet streets](../rathsolas/plan.md#wet-streets-all-four-act-4-zones)). The way through and the way to each keeper are worn pale, and the hero is measured every 10 m of them and before each open keeper ([hero_contrast.json](hero_contrast.json), issue #214). Outside the precinct nothing burns, so the court is the one warm place on screen. Cold light comes only from star-glass.
 
+**No dark gap on the way.** `way_ground.json` reads the ground at every metre: 4 of 103 are darker than lightness 42, from 26. Two more lantern posts stand on the lane, and the infirmary's east windows light more of the street.
+
 ## Camera rule
 
 The camera looks north-west, so the chapel, the infirmary, the gate drum and the rath wall stand on the north and west sides, and the south and east sides hold only tents, footings and capped walls. `test_nothing_hides_the_people` casts rays from every service, the waypoint and both ends of the road toward the camera, and `test_nothing_hides_the_hero_on_the_way_through` does the same every half metre of the way through and of the walk to each keeper (at most 1.5 m out of sight).
 
 ## Performance
 
-Off-screen chunks and lamps are culled, foliage is MultiMesh. Heaviest view measured: 1.05 M triangles (`lantern_court`); most draw calls 579, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; `test_act4_wet_streets.gd` holds it to 1.4 M and 1,100). Frame rate not yet measured on the minimum spec (issue #171).
+Off-screen chunks and lamps are culled, foliage is MultiMesh. Heaviest view measured: 0.92 M triangles (`lantern_court`) and 1.76 M with 40 moving figures added; most draw calls 540 and 578, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; held to 1.4 M and 1,100 at rest and 2.5 M and 1,500 in a fight by `test_act4_wet_streets.gd`). Frame rate not yet measured on the minimum spec (issue #171).

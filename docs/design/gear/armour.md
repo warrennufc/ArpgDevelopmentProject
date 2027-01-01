@@ -24,6 +24,8 @@ What each armour base looks like, how it fits, and how it moves. The [README rul
 
 **Why it reads.** The leg showing below the hem is 27 px for Plate, 35 px for Leather and 8 px for Cloth. The closest pair is 8 px apart, above the 6 px needed to identify a base.
 
+**Which skirts lie on the legs** (PROPOSED). The chest piece itself says so; nothing guesses it from the slot. Plate, Brigandine and Ember-Lit: yes, their mail hangs heavy to the knee. Leather, Splinted and Waxed: no, their skirt is short and has vents. Cloth, Mailed and Hide-Lined: no, a robe falls free from the belt.
+
 ## 2. Plate
 
 **Reference.** Gallowglass wore "a mail shirt or a short cape of mail over a padded quilted coat" and usually an iron bascinet ([myArmoury](https://myarmoury.com/feature_armies_irish.html)). Some effigies show gauntlets, but leg defences are "difficult to detect" ([History Ireland](https://www.originalsite.historyireland.com/?p=6261)). Shapes come from the gallowglass harness section in PR 140.
@@ -42,7 +44,8 @@ What each armour base looks like, how it fits, and how it moves. The [README rul
 - The helm is rigid to `Head`. The coif's cape is skinned to `Neck`, `UpperChest` and the shoulders, and only its rear edge takes up to 20% `Cape` weight.
 - The upper lame is rigid to `Shoulder`, the lower two to `UpperArm`. At a 160° raise they stack under the coif's cape, and the mail beneath stretches instead of the iron.
 - The breast plate (bands 4-6) is rigid to `UpperChest`. It is one plain curved plate, stopping 12 cm above the belt so a bend never drives it into the hip.
-- Mail and aketon skirts share the eight `Skirt` chains, so they move together on one setting: high gravity, high drag. Both are split front and back, up to 20 cm above the knee, with a 10 cm overlap for a deep lunge.
+- Mail and aketon skirts share the eight `Skirt` chains, so they move together on one setting: high gravity, high drag. Both are **whole, with no split and no painted line** where one would be. With slits each half followed its own leg, and at game size he seemed to wear shorts (seen on the first hauberk, #395). Instead the front is laid on the leading thigh and the back on the trailing one, so a deep lunge lifts the skirt and doesn't open it.
+- **The aketon must be over twice as light as the mail** (0.12 against 0.05, linear, on the Riveted Hauberk), or the pale band that tells Plate apart is gone at game size.
 - The shin plate is rigid to `LowerLeg`. Its top is cut 4 cm below the knee so the calf can close at 120°.
 - Straps are skinned with the plate's host. The coif's lace is texture only.
 

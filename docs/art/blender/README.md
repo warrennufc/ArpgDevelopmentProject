@@ -206,8 +206,63 @@ python unpack_textures.py ../../../assets/models/gear/*.glb                     
   skeleton and hides his hair under a head piece. It refuses a piece made for the other hero.
 - A new piece can reuse `Hero`, `Draped`, `Build` and `weigh`. Judge it at the game camera first.
 
-PLACEHOLDER: no item gives the coif yet, so nobody sees it in play (#160). It is fitted over the rags; check it
-again over the first hauberk. Close up, the rings meet in a seam under the chin.
+### The Riveted Hauberk
+
+`gear/build_hauberk.py HERO.glb OUT.glb` makes the body piece of the same line: a mail shirt over a padded coat, two
+lames of iron on each shoulder and a hemp cord. It needs `scipy`, `scikit-image`, `pyvista` and `pyacvd`, takes about
+two minutes and 9 GB at full size, so build one hero at a time. `EMBER_TEX=1024` gives a quick preview.
+
+- **Fit.** The same rolling ball, but as a surface cut from the grid and laid out again in even triangles. Round the
+  neck both layers lie thin, so that any head piece fits over them.
+- **Skirt.** Whole, no slits: with them each half followed its own leg, and he looked as if he wore shorts. Each side
+  follows its own thigh. The middle in front hangs on `SkirtFront1` and the middle behind on `SkirtBack1`, and
+  `scripts/art/skirt_drape.gd` lays those two on the leading and on the trailing leg while the piece is worn, because its mesh
+  carries the custom property `heavy_skirt`. Leave that off a jerkin or a robe. It also turns the front down under a
+  forearm or a fist that lies across his lap, as in the Leap and at the end of the axe swing. Shared
+  between both thighs, the middle lagged halfway and the raised thigh came straight through the front whenever he
+  backed off. `BLEND` says how gently the skirt goes over to the other leg. Behind, the skirt lies on him
+  down to just above the coat's upper edge (`SEAT`): lower and that edge shows through the mail, higher and his seat does.
+- **Four bones to a point is all the game keeps.** With a fifth, the weakest is dropped, the weights jump from one
+  point to the next and the hem gets a notch.
+- **The coat's skirt is one closed skin,** outside, lip and inside (`lined`). It used to be a turned-in hem with an inner
+  skirt at the same depth, and black patches flickered inside it. The inside is darker, so the two don't run together. The mail
+  below the belt has a dark inner side too (`backed`), or the ground shows through over the coat's upper edge.
+- **The coat under the mail** lies 2 cm further in and moves with the mail over it, or its edge comes through behind.
+- **Tone.** The coat has to be over twice as light as the mail (0.12 linear), or the band under the mail that tells Plate
+  apart is gone at game size. `mail_paint.py` prints the mean lightness of every material as it paints.
+- **Shoulder iron** moves with `ShoulderHalf` alone, so it never bends.
+- **What it covers.** `gear/covers.py HERO.glb PIECE.glb` paints the skin and rags that are always hidden into
+  `PIECE_covers.png`, and `painterly.gdshaderinc` presses those 2 cm inwards while the piece is worn. That is how rags stay
+  out of sight without a second body. Under the arms that is not enough: when he reaches forward, as at the end of the
+  axe swing or in the Leap, the shirt stretches up to 10 cm past the mail and showed as a pale patch. The rags there that are
+  shut in by the piece from at least nine sides in ten are therefore not drawn at all (full alpha in the picture,
+  half for pressed). Only `painterly_under_armour.gdshader` can do that, and `WornGear` uses it on his rags only while a
+  piece with a covers picture is worn. `pokes.py` takes the picture into account. Give it poses from
+  `dump_poses.gd` with `drape=1`, or it finds thighs in front of a skirt that in the game lies over them.
+- **Unwrapping** now and then fails for the whole piece. The build then stops with "the flat pieces are laid out
+  wrongly"; run it again.
+- **Pictures** are 2048 x 2048 and must be imported with mipmaps and as BC7 (`compress/mode=2`, `high_quality=true`,
+  `detect_3d/compress_to=0`, `normal_map=1` for the normal picture). Without mipmaps the rings shimmer as he walks.
+
+### The Riveted Greaves
+
+`gear/build_greaves.py HERO.glb OUT.glb` makes the boots of the line: an iron plate on the shin, strapped over a padded
+legging that stands in a turned shoe. Ten seconds; then `gear/covers.py`, as for the hauberk.
+
+- **One leg, built once.** His rags are torn differently left and right, so both legs are laid over each other, one leg
+  is built over the larger of the two and then mirrored. Both share one 1024 picture, with twice the detail.
+- **Rigid.** Plate, padding and straps hang on `LowerLeg` alone. Only the shoe and its ankle strap bend.
+- **His old boots are not drawn** (full alpha in the covers picture, for everything below the rim), so the new shoe may be
+  slimmer than they are. The mesh carries `boot_top`, the depth of its rim under the knee in front and behind. The game leaves
+  out a triangle whole when one of its corners is left out. His trousers have few points at the knee, so that tore holes
+  up to 4 cm above the rim: a point whose triangles reach out of the boot is pressed instead.
+- **Hose behind the knee.** One trouser leg is torn off above the rim there and bare skin showed. In front the hose stays
+  inside his leg, because the trousers lie right on the kneecap and it came through them whenever he bent it.
+- **Tone.** The padding is a third as light as the coat (0.037 linear). As light as the coat it read as striped socks and
+  blurred the pale hem that tells Plate apart.
+
+PLACEHOLDER: no item gives the coif, the hauberk or the greaves yet, so nobody sees them in play (#160). Close up, the coif's rings
+meet in a seam under the chin. When he lies dead on his back, a little of the rags shows through the hauberk's skirt.
 
 ## Deformation check under mocap
 

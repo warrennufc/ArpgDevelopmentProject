@@ -97,7 +97,7 @@ var _mirrored := false
 var _brace: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 ## How much faster the loops run to get a foot down for a pivot.
 var _hurry := 1.0
-## Which way round a foot steps about the other one: 1 to the left, -1 to the right.
+## Which way round a foot steps: 1 to the left, -1 to the right.
 var _step_way: Array[float] = [0.0, 0.0]
 ## Foot that takes the load of a stop when it lands (-1: none), how hard, and
 ## how long the knees still give.
@@ -920,16 +920,23 @@ func _aim_step(side: int, share := 1.0) -> void:
 
 
 ## Heading of the stance for a stepping foot, but never twisted too far from the
-## other foot, so a big turn takes several steps.
+## other foot or from the hips, so a big turn takes several steps. Both feet go the
+## way round that is shorter for the hips; each by itself could pick another one.
 func _step_heading(side: int) -> float:
-	var other := feet[1 - side].yaw - _splay()
-	var turn := wrapf(_stance_yaw - other, -PI, PI)
+	var turn := wrapf(_stance_yaw - hips_yaw, -PI, PI)
 	if not feet[side].is_stepping() or absf(turn) < PI * 0.5:
 		_step_way[side] = signf(turn)
 	elif turn * _step_way[side] < 0.0:
 		# Nearly opposite: finish the step the way round it was started.
 		turn += _step_way[side] * TAU
-	return other + clampf(turn, -settings.widest_step_turn, settings.widest_step_turn)
+	var other := wrapf(feet[1 - side].yaw - _splay() - hips_yaw, -PI, PI)
+	turn = clampf(turn, other - settings.widest_step_turn, other + settings.widest_step_turn)
+	# A leg turns much further outward than inward.
+	var outward := settings.step_off_hips
+	var inward := settings.step_inward
+	if side == HeroRig.LEFT:
+		return hips_yaw + clampf(turn, -inward, outward)
+	return hips_yaw + clampf(turn, -outward, inward)
 
 
 ## Where a standing foot belongs: its place in the idle, under the capsule. The

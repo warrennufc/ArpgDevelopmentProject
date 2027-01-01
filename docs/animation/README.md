@@ -64,6 +64,25 @@ The retarget maths (cycle search, loop closing, quaternion continuity, ground sp
 
 Still missing: two-handed swings (the sparth uses the one-handed swings with a two-hand hold for now, see below).
 
+## Import settings of a clip library
+
+Godot does not play a new `.glb` as it is in the file: it reads it at 30 frames a second and drops keys it thinks nobody will miss. Our clips are made at 60, and a dash moves a foot by up to 39 cm in one frame, so the feet left their paths (#416). Every library in `assets/animation/` therefore needs two settings in its `.glb.import` file:
+
+- `animation/fps=60`
+- `"optimizer/enabled": false` for `"PATH:AnimationPlayer"`, under `_subresources` and `"nodes"` (copy it from `hero_dodges.glb.import`; the same setting per clip, under `"animations"`, does nothing).
+
+`tests/unit/test_clip_import.gd` compares every joint in every frame of every library with its file and allows 0.5 mm, so a new library cannot come in with Godot's own settings. The furthest a joint was off before, in the clips and in play at 6 m/s (`HeroAnimator` driving the body):
+
+| | In the clip, soldier | In the clip, shieldmaiden | Toes in play, soldier | Toes in play, shieldmaiden |
+| --- | --- | --- | --- | --- |
+| `dash` | 78 mm | 112 mm | 77 mm | 102 mm |
+| `dash_back` | 9 mm | 115 mm | 3 mm | 142 mm |
+| `leap` | 7 mm | 49 mm | 8 mm | 55 mm |
+| `run_back_fast_left`, `_right` | 90 mm | 42 mm | 71 mm | 32 mm |
+| `run_left45`, `_right45` | 7 mm | 90 mm | 19 mm | 57 mm |
+
+The two-legged Sluagh's chase was 28 mm off.
+
 ## Hero locomotion library
 
 `assets/animation/hero_locomotion.glb` and the `.clips.json` beside it hold every loop the hero walks and runs with. One command rebuilds both and then checks them:
@@ -72,7 +91,7 @@ Still missing: two-handed swings (the sparth uses the one-handed swings with a t
 PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [out.glb]
 ```
 
-`tools/animation/locomotion_jobs.json` lists the source, cycle and settings of each loop, `locomotion.py` does the work in Blender, and `plant_feet.py` holds the foot maths. The approved `idle_sway` is copied key for key and never rebuilt; only its shoulders were corrected (#252) and its breathing taken out (#97, see **The breath** below).
+`tools/animation/locomotion_jobs.json` lists the source, cycle and settings of each loop, `locomotion.py` does the work in Blender, and `plant_feet.py` holds the foot maths. The approved `idle_sway` is copied key for key and never rebuilt; only its shoulders were corrected (#252), its feet put on the ground (#417) and its breathing taken out (#97, see **The breath** below).
 
 | Loops | Speed (m/s) | Direction (degrees) |
 | --- | --- | --- |
@@ -101,6 +120,8 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [
 - A foot in the air turns ahead of the hips, to where it will have to point in the middle of its next stance (`foot_lead_halflife`, at most `most_foot_lead`).
 - The hips turn up to `stance_turn_limit` (45 degrees) away from a foot on the floor, wait there, and come the rest of the way once it leaves. When the whole body turns, as in click to move, the chest goes ahead of them meanwhile (`chest_lead`).
 - While only the bend of the path slows him down, he keeps the loops and the step rate of a run (`corner_halflife`). Sliding along a wall does not count (`corner_push`).
+- A foot that steps on the spot points at most `step_off_hips` (75 degrees) outward and `step_inward` (50 degrees) inward from the hips, as well as `widest_step_turn` from the other foot. Without the limits against the hips a stop in the middle of a turn-round could put a foot down pointing backward under him, and the knee flipped over in one tick. Both feet go the way round that is shorter for the hips; when each chose by the other foot, the hips swung to and fro.
+- Between two gaits the faster loop comes in evenly with the speed. Eased in and out, its longer stride came in quicker than the speed did, and the legs had to slow down as he sped up (#393).
 
 **Running backward at full speed.** No open capture does it: the fastest moment in all 100 backward runs of 100STYLE is 2.4 m/s. `run_back_fast` is therefore the captured sprint of `run_fast` played backward in time (`"reverse": true` in the jobs file), which carries the hero backward with a real sprint's leg swing, then planted again: he lands on the ball of the foot, rolls onto the heel and pushes off flat. The trunk is more upright than in the sprint and the chest swings less. With it every direction has a 6 m/s loop, so up to the 9 m/s speed cap no loop plays faster than 1.35 times (`tests/unit/test_locomotion_playback_window.gd`).
 
@@ -129,6 +150,11 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [
 - The shoulders go before the chest by a time, not by a share of the breath, so in a slow breath that lead is shortened (`lags`).
 - A clock that is set, as when a cry empties the lungs, moves the chest quickly but never in one frame (`breath_jump_halflife`).
 - For the weapon holds: it moves both arms a little. A two-handed grip has to be put back on the haft after it, by IK.
+
+**The boots (#417).** The body's rest pose, and every clip with it, has the bare foot on the floor, and the boots' soles are 2 cm thick under that. Clips stay that way; whoever shows the body lifts it by `boot_sole` in `LocomotionSettings`, as `HeroModel` does, and everything stands on its soles. The captured idle also held its feet 2 to 3 cm lower than the rest pose, toes first. `level_idle.py` bent the legs of `idle_sway` until the soles lay flat on the floor, as the game already did on the way; hips, trunk, head, arms and the sway itself kept every key. `test_hero_on_the_ground.gd` measures the drawn skin.
+
+- `python tools/animation/level_idle.py hero_locomotion.glb out.glb` does it to a library. The shipped one is done; doing it again changes nothing.
+- New boots with thicker soles need their own `boot_sole`.
 
 **The shoulders (#252).** Quaternius' skeletons have collarbones that start in front of the neck and sweep 30 degrees back at rest; ours start beside the neck and point straight out. A retarget that matches bone directions gives our hero those 30 degrees, and he goes about with his shoulders 9 cm too far back and 5 cm too high. So a collarbone takes over only its change from rest, as the spine does, and the arm keeps its direction and hangs from the shoulder where it now is. `locomotion.py` always does this, and `retarget.py` does it with `--own-collarbones`, which `build_dodges.sh` and `hit_reactions.py` pass. 100STYLE's collarbones already point like ours and are left alone.
 
@@ -179,7 +205,6 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_shieldmaiden.sh [body.glb]
 - `tools/animation/shieldmaiden.json` holds what she needs beyond that. Whatever it names replaces his value. Her Dash covers the same 5 m on shorter legs, so its strides were searched anew within the same limits for knees and feet.
 - `idle_sway` and `breath` cannot be captured again: M approved the one key by key, and the other was taken out of it. `fit_clip.py` gives her the same pose seen from outside, with her feet solved onto the floor.
 - Load `data/animation/shieldmaiden_locomotion.tres` with her clips. It keeps her knees a little further from straight (`max_reach` 0.97 instead of 0.992): with his value a knee snapped by up to 107 rad/s going into a dodge, now by 82 at most. His limit is 80, and at the same speed over the ground a leg this much shorter turns 11% faster.
-- `hold_ankles` keeps her feet from folding further in a stagger than in a gait: 39 degrees, `ANKLE_LIMIT` in `dodge_math.py`, the one place that number is written. Where the catch-step sinks deeper, she lands on the ball of the foot and the heel comes down as the knee gives back (front stagger 38 degrees, was 50). The soldier's front stagger still folds to 46; his turn is #388.
 - Her walks have a lower `native_speed` (0.86 m/s for his 0.96), and the animator plays them that much faster.
 - PLACEHOLDER (#249): nobody can choose her in the game yet, and there are no weapon clips for her.
 

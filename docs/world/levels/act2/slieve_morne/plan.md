@@ -103,7 +103,7 @@ He is also measured every 10 m between the fights, with his own light held out: 
 
 ## Performance
 
-Measured with `zone_load.gd`, shadows included ([draw_load.json](draw_load.json), held by the zone test): the heaviest view is the moraine neck at 1.16 million triangles and 250 draw calls, against limits of 1.4 million and 1,100 (PROPOSED). The pictures below are from the pass that brought it down from 5.58 million; the look pass after it kept it there.
+Measured with `zone_load.gd`, shadows included ([draw_load.json](draw_load.json), held by the zone test): the heaviest view is the moraine neck at 1.16 million triangles and 250 draw calls, against limits of 1.4 million and 1,100 (PROPOSED). With the hero and 40 stand-ins fighting, the heaviest is the booley green waypoint at 2.14 million triangles (PLACEHOLDER limit 2.5 million, #363). The pictures below are from the pass that brought it down from 5.58 million; the look pass after it kept it there.
 
 ![Before and after the drawing-load pass: turf cutting, booley green, birch grove, toll gate](load_before_after.jpg)
 
@@ -119,7 +119,7 @@ The route, the packs and the walk mask are unchanged. `dress_slieve.gd` (on top 
 
 | What | From the references | How |
 | --- | --- | --- |
-| Rock faces | Mournes granite: big blocks split along joints, a few open cracks, seeps, lichen, snow only on the level tops | `moor_ground.gdshader`, blocks cut along the camera's own axes so no face squeezes them into strokes |
+| Rock faces | Mournes granite: big blocks split along joints, a few open cracks, seeps, lichen, snow only on the level tops | `moor_ground.gdshader`: the rock parts into masses, blocks and shattered pieces in the plane of the screen, so no face squeezes them into strokes |
 | Tors and boulders | Rounded, stacked granite blocks standing out of the steep ground, snow laid from above | `slieve_kit.gd` `crag`, `boulder`; `moor_rock.gdshader` |
 | Ground | Matted dead grass, moss, bare peat, a gritty road with iced puddles in the ruts, snow lying in patches with a melted edge | `moor_ground.gdshader`; the mesh carries colour, wet, snow and tread |
 | Trees | Wind-bent birches with black-scarred bark and fine hanging twigs, rowans, open-crowned Scots pines | `broadleaf`, `pine`; `birch_bark`, `pine_spray` shaders |
@@ -150,6 +150,32 @@ The hero was measured again at all 27 fights and 53 spots on the way, now at fou
 
 ![Before and after: goat path, way down, birch grove, summit shoulder](blocks_before_after.jpg)
 
+## Third look pass: cliffs that broke, not cliffs that were laid (2026-12-31)
+
+The Game Director's note on PR 321: some cliffs read as laid stone. The blocks were nearly all one size and sat in level rows, like courses in a wall. Only the ground shader changed; the ground's shape, the road, the packs and the pieces are the same.
+
+- **From the references:** Mournes granite parts along a few big joints first. Between them one face stays a whole slab, the next is cut into blocks, and here and there a block has gone to small pieces.
+- **Now:** each cliff parts into great masses. Every mass leans its own way and turns its own joints, so no row of blocks runs on past it. Some stay whole, some break into blocks, and some of those blocks are shattered, each to its own size of piece.
+- **Joints** are mostly tight. A few between the masses gape, for part of their length, and none is drawn wider than a hand.
+- **Water** has left dark streaks down the slabs, and snow lies along the tops of the masses as well as the blocks.
+
+![Before and after: way down, goat path, summit shoulder](cliffs_before_after.jpg)
+
+The hero and the packs were measured again, though nothing moved: his weakest spot is the turf cutting's kerns at 8.6 (8.3 before, limit 8), then the kerns on the road at 11.3 and the col, 410 m, at 11.4. At the turf cutting 61% of his outline shows, just over the limit of 60%. The weakest pack is 22.9. Triangles and draw calls are the same.
+
+The shader's cost on a real graphics card is still unmeasured (#242). It reads one more layer of blocks where a block is shattered, and two fewer layers of noise everywhere on rock.
+
+## The turf cutting, trodden pale (2027-01-01)
+
+The hero's weakest spot in the zone was the fight in the turf cutting: dark peat under him, and dark footed sods half his height all round him.
+
+- **From the references** (the pack's turf cutting): where people cut, turn and carry turf all summer, the ground between the rows is trodden dry and pale, and the sods are footed at the edges of it.
+- **Now:** three patches of trodden ground lie under the fights (`worn_spots`), and the sods stand round them.
+
+![Before and after: the turf cutting](turf_before_after.jpg)
+
+Measured again: in that fight the hero went from 8.6 to 21.6 against the ground (limit 8) and from 61% to 91% of his outline showing (limit 60%). The zone's weakest spot is now the kerns on the road at 11.3, with 69% showing. The weakest pack is 25.0, and triangles are the same.
+
 ## Shared systems still missing (PLACEHOLDER)
 
 - Waypoint travel and saving, pack spawner, zone loading: issue #125 (World & Levels), same as every zone.
@@ -160,6 +186,6 @@ The hero was measured again at all 27 fights and 53 spots on the way, now at fou
 - Mobs are capsule stand-ins and the hero is the placeholder capsule; the waypoint stone is the shared PLACEHOLDER (#125).
 - Tall grass does not slow anyone yet (#141, Gameplay).
 - 60 fps at 1080p on the minimum-spec PC is not measured (#141). The grass is the part to watch: about 40,000 tufts in the zone, culled per 40 m chunk.
-- Ravens do not move. The rock blocks are all of one family of sizes, so a wide wall can read as laid stone.
+- Ravens do not move.
 - There is no far view: the fixed camera never shows the valley, the Gap or the sky that the concept packs are built on.
 - Trees do not fade when the hero walks behind them: the camera-side cutaway from PR 144 is not in this branch.

@@ -25,10 +25,10 @@ const VOICED_DODGE := &"leap"
 const MOUTH := Vector3(0.0, 1.6, 0.0)
 
 ## Whose voice: the takes' second name part, "man" for the soldier and "woman" for the
-## shieldmaiden. [HeroBreath] breathes with the same one.
+## shieldmaiden.
 @export var voice: StringName = &"man"
 
-## Set before this enters the tree. Its Combat voices play the takes.
+## Set before this enters the tree. Its Voice pool plays the takes.
 var bridge: AnimationSoundBridge
 
 var _clock := 0.0
@@ -62,7 +62,7 @@ func cry(what: StringName) -> bool:
 		if RANK.find(_now) > rank:
 			return false
 		_close()
-	_player = bridge.combat_audio.play(key_for(what), bridge.global_position + MOUTH)
+	_player = bridge.voice_audio.play(key_for(what), bridge.global_position + MOUTH)
 	if _player == null:
 		return false
 	_playback = _player.get_stream_playback()
@@ -86,7 +86,7 @@ func hush() -> void:
 
 func _close() -> void:
 	if is_sounding():
-		bridge.combat_audio.fade_out(_player)
+		bridge.voice_audio.fade_out(_player)
 	_player = null
 
 

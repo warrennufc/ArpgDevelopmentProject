@@ -30,7 +30,7 @@ Built by `tools/animation/build_locomotion.sh` from `tools/animation/locomotion_
 | `strafe_walk_left` | 100STYLE `Neutral_SR.bvh`, 1518 to 1558 | re-timed so the right foot lands half way, 36 frames, 1.25 m/s, bob 40% smaller, feet set further apart |
 | `strafe_walk_right` | 100STYLE `Neutral_SR.bvh`, 2720 to 2758 | re-timed so the right foot lands half way, 36 frames, 1.25 m/s, bob 70% smaller, feet set slightly further apart |
 | `walk_heavy`, `run_heavy` | 100STYLE `Heavyset_FW.bvh` 831 to 908, `Heavyset_FR.bvh` 807 to 866 | none |
-| `idle_sway` | Quaternius UAL 1 `Idle_Loop` with keyed sway | the clip M approved, with its breathing taken out into `breath` (#97), copied key for key |
+| `idle_sway` | Quaternius UAL 1 `Idle_Loop` with keyed sway | the clip M approved, with its breathing taken out into `breath` (#97) and its feet put on the ground (#417), copied key for key |
 | `breath` | Quaternius UAL 1 `Idle_Loop` | one breath, averaged over the clip; holds the change to a pose, not a pose |
 
 Every loop also has its pelvis, chest and head facing straight ahead on average, lifts the swinging foot clear of the floor, has half the captured wrist swing, and has loose half-curled fingers (keyed).

@@ -34,6 +34,11 @@ const FORWARD: Array[int] = [0, 45, -45, 60, -60]
 const OTHER_WAYS: Array[int] = [90, -90, 120, -120, 135, -135, 180]
 const TICK_RATES: Array[int] = [60, 120]
 const RANDOM_PLAYS := 8
+## Issue #393: running faster never means slower steps. Backward they may fall a
+## little, because the slow loop itself steps quicker than the fast one.
+const MOST_SLOWER_BACKWARD := 0.1
+const RISING: Array[int] = [0, 45, -45]
+const BACKWARD: Array[int] = [135, -135, 180]
 
 ## The start is over after this many seconds; then the steps are timed.
 const SETTLE_SECONDS := 1.0
@@ -93,6 +98,24 @@ func test_forward_runs_keep_the_limits_at_every_speed() -> void:
 
 func test_other_directions_keep_the_limits_at_every_speed() -> void:
 	_check_ways(OTHER_WAYS)
+
+
+func test_steps_never_slow_down_as_he_speeds_up() -> void:
+	for body in _all():
+		for degrees: int in RISING + BACKWARD:
+			var allowed := MOST_SLOWER_BACKWARD if BACKWARD.has(degrees) else 0.0
+			var quickest := 0.0
+			for quarter in range(12, 37):
+				var speed := quarter * 0.25
+				var steps := _play(body, speed, degrees, 60).steps
+				quickest = maxf(quickest, steps)
+				assert_true(
+					steps >= quickest * (1.0 - allowed) - TOLERANCE,
+					(
+						"%s, %d degrees off the aim: %.2f steps a second at %.2f m/s after %.2f"
+						% [body.path.get_file(), degrees, steps, speed, quickest]
+					)
+				)
 
 
 func test_hurried_steps_stay_short_under_random_play() -> void:

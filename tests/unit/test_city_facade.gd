@@ -6,6 +6,7 @@ extends "res://tests/test_case.gd"
 
 const FACADE := preload("res://tools/world/levels/city_facade.gd")
 const ROOMS := preload("res://tools/world/levels/city_rooms.gd")
+const HOUSES := preload("res://tools/world/levels/city_houses.gd")
 const WINDOWS := preload("res://tools/world/levels/hospice_windows.gd")
 const LAYOUT := "res://data/world/levels/act4/%s.json"
 const ZONE := "res://scenes/zones/act4/%s.tscn"
@@ -139,6 +140,73 @@ func test_hospice_glass_stands_inside_its_wall() -> void:
 	assert_eq(outside, 0, "corners of glass outside the opening or on the wall's face")
 
 
+## Whether anything dark stands in a window at (x, y), seen square on.
+func _barred(bars: SurfaceTool, x: float, y: float) -> bool:
+	return _seen(bars, x, y) > -0.3
+
+
+func test_no_burning_window_draws_a_sign() -> void:
+	# A cross, an L and an N were all seen in them. Forty windows are rolled, small and
+	# large: each has either a close row of bars from sill to head with nothing across
+	# them, or a ragged edge along its sill, unbroken from jamb to jamb.
+	const LOOKS := 60
+	var iron := 0
+	for k in range(40):
+		var window: Array = [0.5, 1.2, 2.0, 2.6 + 0.6 * (k % 2), false]
+		var bars := _tool()
+		var wall := _wall(_tool(), _tool(), _level_top(), [window])
+		ROOMS.new(bars, _tool(), _tool(), "burned", k).fill(wall, false)
+		var rows: Array[String] = []
+		for j in range(6):
+			var y := lerpf(window[2] + 0.02, window[3] - 0.02, j / 5.0)
+			var row := ""
+			for i in range(LOOKS):
+				row += "#" if _barred(bars, lerpf(0.5, 1.2, (i + 0.5) / LOOKS), y) else " "
+			rows.append(row)
+		if rows[5].strip_edges().is_empty():
+			assert_eq(rows[0], "#".repeat(LOOKS), "window %d: its edge has no gap" % k)
+			assert_true(rows[2].strip_edges().is_empty(), "window %d: and stays low" % k)
+			continue
+		iron += 1
+		for row in rows:
+			var strokes := row.split(" ", false)
+			assert_true(strokes.size() >= 3, "window %d: a row of bars, not a letter" % k)
+			for stroke in strokes:
+				assert_true(stroke.length() < LOOKS / 8, "window %d: nothing across them" % k)
+	assert_true(iron > 8 and iron < 32, "some of each, got %d barred of 40" % iron)
+
+
+func test_a_window_walled_up_shows_stone_and_no_fire() -> void:
+	var stone := _tool()
+	var fire := _tool()
+	var wall := _wall(_tool(), _tool(), _level_top(), [WINDOW + [false]])
+	ROOMS.new(stone, fire, _tool(), "burned", 3).fill(wall)
+	assert_eq(fire.commit_to_arrays()[Mesh.ARRAY_VERTEX], null, "no fire behind it")
+	var open := 0
+	for i in range(9):
+		for j in range(9):
+			var x := lerpf(0.53, 1.47, i / 8.0) + 0.0013
+			var y := lerpf(2.04, 2.96, j / 8.0) + 0.0017
+			open += int(_seen(stone, x, y) < -0.54)
+	assert_eq(open, 0, "spots where one sees into the house")
+
+
+func test_side_windows_of_a_house_are_not_twins() -> void:
+	var houses: RefCounted = HOUSES.new()
+	var walled := 0
+	for k in range(60):
+		var holes: Array = houses.call("_side_openings", 9.0, 6.4, "burned", 1.0, k)
+		assert_eq(holes.size(), 2, "one window a storey")
+		var low: Array = holes[0]
+		var high: Array = holes[1]
+		var taller: float = (high[3] - high[2]) - (low[3] - low[2])
+		assert_true(taller > 0.25, "the upper one is taller by %.2f m" % taller)
+		assert_true(low[3] < high[2] - 0.4, "wall between them")
+		assert_true(low[0] > 0.6 and high[1] < 8.4, "clear of the corners")
+		walled += int(not FACADE.is_lit(low))
+	assert_true(walled > 6 and walled < 32, "some are walled up, got %d of 60" % walled)
+
+
 func test_houses_the_layout_sets_alight_burn() -> void:
 	for id in ALIGHT:
 		_check_alight(id)
@@ -158,3 +226,31 @@ func _check_alight(id: String) -> void:
 		var at := Vector2(spot[0], spot[1])
 		var lit := lamps.any(func(p: Vector2) -> bool: return p.distance_to(at) < NEAR)
 		assert_true(lit, "a house burns at %s in %s" % [at, id])
+
+
+func test_no_window_hangs_over_a_broken_opening() -> void:
+	var top := [[-WIDE * 0.5, WIDE * 0.5, 4.4, 4.4]]
+	var shop: Array = [-1.5, 0.5, 1.2, 4.4, true]
+	var over: Array = [-1.0, 0.0, 3.6, 4.2, false]
+	var beside: Array = [1.2, 2.0, 2.6, 3.6, false]
+	var wall := _wall(_tool(), null, top, [shop, over, beside])
+	assert_eq(wall.openings.size(), 2, "the window over the broken shop front went with it")
+	assert_almost_eq(float(wall.openings[1][0]), 1.2, 0.001, "the one beside it stays")
+
+
+func test_a_broken_opening_has_no_steps_in_the_air() -> void:
+	# The wall steps from 2.4 to 1.6 m in the middle of a shop front broken to the sky.
+	var top := [[-WIDE * 0.5, 0.0, 2.4, 2.4], [0.0, WIDE * 0.5, 1.6, 1.6]]
+	var st := _tool()
+	_wall(st, null, top, [[-0.9, 0.9, 0.0, 2.3, true]])
+	for v: Vector3 in st.commit_to_arrays()[Mesh.ARRAY_VERTEX]:
+		assert_false(absf(v.x) < 0.85 and v.y > 0.05, "nothing hangs in the gap: %s" % v)
+
+
+func test_no_sliver_of_wall_stands_beside_a_broken_opening() -> void:
+	# The wall steps down 0.1 m to the right of the gap: without care a 0.1 m slab is left.
+	var top := [[-WIDE * 0.5, 1.0, 2.4, 2.4], [1.0, WIDE * 0.5, 1.6, 1.6]]
+	var st := _tool()
+	_wall(st, null, top, [[-0.9, 0.9, 0.0, 2.3, true]])
+	for v: Vector3 in st.commit_to_arrays()[Mesh.ARRAY_VERTEX]:
+		assert_false(v.x > -0.85 and v.y > 1.65, "no slab beside the gap: %s" % v)

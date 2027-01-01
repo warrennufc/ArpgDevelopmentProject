@@ -26,6 +26,31 @@ void vertex() {
 	v_normal_w = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
+// Which armful of straw lies on top here. x: its number (0 to 1), y: how far up from
+// its cut ends, in armfuls. Each covers the ones that start above it.
+vec2 armful(vec2 p) {
+	vec2 q = p / vec2(0.44, 0.36);
+	vec2 i = floor(q);
+	float best = 1e6;
+	vec2 out_of = vec2(0.5);
+	for (int y = -2; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 g = i + vec2(float(x), float(y));
+			// One hash gives all its numbers: this runs twelve times a pixel.
+			float dice = hash(g);
+			vec2 to = q - g - vec2(dice, fract(dice * 37.3));
+			float wide = 0.6 + 0.4 * fract(dice * 71.9);
+			// Its foot is round; it runs up from there under the next.
+			float up = to.y + to.x * to.x * (0.1 + 0.4 * fract(dice * 113.7));
+			if (abs(to.x) < wide && up > 0.0 && up < best) {
+				best = up;
+				out_of = vec2(fract(dice * 191.1), up);
+			}
+		}
+	}
+	return out_of;
+}
+
 void fragment() {
 	vec3 n = normalize(v_normal_w);
 	bool flat_top = abs(n.y) > 0.93;
@@ -61,18 +86,23 @@ void fragment() {
 		// Rime caught on the upper edge of proud stones.
 		hold = smoothstep(0.55, 0.95, s.w) * smoothstep(0.5, 0.8, s.y) * 0.5;
 	} else if (pattern > 0.44) {
-		// Straw combed down the slope, laid coat over coat. Laid on the house's own axes:
-		// a roof that sags has no two faces alike, and each would start its own pattern.
+		// Straw laid by the armful, each lying its own way over the one below, so that no
+		// line runs from ridge to eaves. Laid on the house's own axes: a roof that sags
+		// has no two faces alike, and each would start its own pattern.
 		p = vec2(abs(v_own_n.x) > 0.6 ? v_own.z : v_own.x, v_own.y * 1.5);
-		float comb = noise(vec2(p.x * 19.0 + 2.0 * noise(p * 1.3), p.y * 2.6)) * 0.6 + noise(vec2(p.x * 7.0 + 5.0, p.y * 1.1)) * 0.4;
-		float coat = p.y + (noise(vec2(p.x * 1.1, 3.0)) - 0.5) * 0.3 + (comb - 0.5) * 0.14;
-		float lap = fract(coat / 0.85);
-		col = base * mix(0.6, 1.35, comb) * (0.75 + 0.5 * broad) * (0.84 + 0.2 * smoothstep(0.0, 0.5, lap));
-		// Old straw goes grey, and black where it never dries.
-		col = mix(col, vec3(dot(col, vec3(0.4))) * vec3(1.0, 0.98, 0.94), 0.45);
-		col *= 1.0 - 0.45 * smoothstep(0.55, 0.8, fbm(p * 0.9 + 21.0));
+		vec2 arm = armful(p + (vec2(noise(p * 3.1), noise(p * 3.1 + 40.0)) - 0.5) * 0.42);
+		float lie = p.x + p.y * (arm.x - 0.5) * 0.8;
+		float comb = noise(vec2(lie * 27.0 + arm.x * 90.0, p.y * 4.2)) * 0.6 + noise(vec2(lie * 58.0 + arm.x * 50.0, p.y * 8.0)) * 0.4;
+		// The cut ends of an armful stand up in the light over the shade they throw.
+		float ends = smoothstep(0.0, 0.42, arm.y + (comb - 0.5) * 0.6);
+		col = base * mix(0.55, 1.42, comb) * (0.8 + 0.4 * arm.x) * (0.8 + 0.4 * broad) * mix(0.74, 1.06, ends);
+		// Old straw goes grey, black where it never dries, and green under the ropes.
+		col = mix(col, vec3(dot(col, vec3(0.4))) * vec3(1.0, 0.98, 0.94), 0.35);
+		float rot = fbm(p * vec2(0.9, 1.2) + 21.0);
+		col *= 1.0 - 0.45 * smoothstep(0.52, 0.72, rot);
+		col = mix(col, vec3(0.13, 0.145, 0.075) * (0.5 + comb), 0.55 * smoothstep(0.56, 0.7, fbm(p * 1.5 + 55.0)));
 		rough = 0.95;
-		slope += vec2((comb - 0.5) * 0.7, (lap - 0.5) * 0.12);
+		slope += vec2((comb - 0.5) * 0.55 + (arm.x - 0.5) * 0.35, (0.5 - ends) * 0.3);
 	} else if (pattern > 0.32) {
 		// Split by hand: courses waver and no two slates are one width.
 		p.y += (noise(p * vec2(1.1, 0.5)) - 0.5) * 0.12;

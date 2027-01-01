@@ -125,7 +125,8 @@ PROPS = [
     ("lantern_post", 2.8, -14.6, 0, 0, POST),
     ("sacks", 8.2, -28.0, 0, 0, [[0, 0, 0.8]]),
     ("lantern_post", -10.4, -36.4, 0, 0, POST),
-    ("lantern_post", -6.6, -27.2, 0, 0, POST),
+    # Up-screen of the road and off it: a step from his feet its light made the ground as pale as he is.
+    ("lantern_post", -9.4, -25.4, 0, 0, POST),
     ("fallen_merlon", -14.6, -14.0, 0, 0, []),
     ("fallen_merlon", 12.8, -14.6, 50, 0, []),
     # The street.
@@ -151,7 +152,8 @@ PROPS = [
     ("lean_to", 19.6, 34.4, 0, 0, []),
     # A body's width and more between it and the fire: a hero who leaps in can walk out.
     ("bench", 15.4, 29.3, 8, 0, [[-0.5, 0, 0.45], [0.5, 0, 0.45]]),
-    ("lantern_post", -6.2, 39.0, 0, 0, POST),
+    # Behind the almoner and 6 m from the hero: nearer, its light and its image in the wet hid him.
+    ("lantern_post", -6.95, 42.9, 0, 0, POST),
     ("lantern_post", 5.4, 23.6, 0, 0, POST),
     ("lantern_post", -14.6, 28.4, 0, 0, POST),
     # Waiting to be shod: it was a handcart here.
@@ -193,8 +195,6 @@ PROPS = [
     ("casks", 5.6, 42.6, 0, 0, ONE),
     ("sacks", -2.6, 45.2, 0, 0, [[0, 0, 0.5]]),
     ("cold_brazier", 5.4, 40.2, 0, 0, [[0, 0, 0.6]]),
-    # Well off the almoner's place: its light and its image in the wet hid the hero there.
-    ("lantern_post", -7.2, 43.0, 0, 0, POST),
     # On the straw, out of the gap between the people at the fire (it closed a pocket).
     ("hound", 12.2, 29.2, 60, 0, [[0, 0, 0.5]]),
     # Fills a scrap of floor the fire and the stalls had closed in: no path led there.
@@ -223,7 +223,7 @@ BRIAR = [
     (-13.0, -4.6, 0.3, 1, 5.4, 1), (-19.0, -4.8, -0.4, 1, 6.0, 1), (12.4, -4.8, 0.5, 1, 5.8, 1),
     (18.6, -4.6, -0.2, 1, 5.2, 0), (24.8, -5.0, 0.4, 1, 6.2, 1), (-26.0, -5.0, 0.1, 1, 5.8, 0),
     # Crawling over the pasture.
-    (-16.8, -19.0, 0.9, 0.5, 4.6, 1), (16.4, -18.8, -0.7, 0.8, 4.8, 1), (17.4, -26.0, -0.6, 0.9, 4.0, 0),
+    (-18.2, -19.6, 0.9, 0.5, 4.6, 1), (18.2, -18.0, -0.7, 0.8, 4.8, 1), (17.4, -26.0, -0.6, 0.9, 4.0, 0),
     (-17.6, -27.4, 0.5, 0.9, 4.4, 1),
 ]
 
@@ -247,13 +247,16 @@ def lit(energy, reach, why, x, y, height, colour=(1.0, 0.6, 0.27)):
 # The worn ways, town coordinates: chains of [x, y, half width, and how pale, 1 by
 # default: more under the gate, where the vault's limewash has come down]. Limestone chippings
 # on the road in, rubbed setts along the crown of the street and before each open
-# keeper. Pale ground is what shows the hero in this dusk (#214).
+# keeper. Since his own light changed (#343) he is the paler one, so where he is hard to
+# see (#214) the way is made darker, not paler. That light needs about a second to answer
+# new ground, and he runs 6 m in it: so no stretch of the way is much paler than the one
+# before it, least of all before the gate (tools/world/levels/way_run.gd).
 WORN = [
-    [[-13, -52, 1.32, 0.75], [-9, -40, 2.4, 0.7], [-4.6, -29, 3.2, 0.7], [-1.7, -20.5, 3.4, 0.8], [-0.3, -14, 2.5, 0.9], [0, -10, 2.2]],
-    [[0, -6, 2.0, 0.55], [0, 4, 2.6, 0.7], [0, 12, 3.2], [0, 17, 3.2], [0, 22, 3.2], [0, 29, 5.4], [0, 36, 3.6, 0.65], [0, 41, 2.8, 0.3]],
-    [[-11.2, 32.8, 2.6], [-9, 31.5, 3.0], [-6, 29, 4.2], [9, 29, 4.2], [10.5, 26.5, 2.4]],
-    [[1, 31, 4.0], [5.2, 34, 2.8, 1.1], [5.6, 35.6, 2.6, 1.1]],
-    [[0, 36, 3.0, 0.8], [-2.8, 37.6, 2.2, 0.5]],
+    [[-13, -52, 1.32, 0.75], [-9, -40, 2.4, 0.4], [-4.6, -29, 3.2, 0.36], [-1.7, -20.5, 3.4, 0.3], [-0.3, -14, 2.5, 0.3], [0, -10, 2.2, 0.3]],
+    [[0, -6, 2.0, 0.1], [0, 4, 2.6, 0.35], [0, 12, 3.2], [0, 17, 3.2], [0, 22, 3.2, 0.7], [0, 29, 5.4, 0.3], [0, 36, 3.6, 0.65], [0, 41, 2.8, 0.0]],
+    [[-11.2, 32.8, 2.6], [-9, 31.5, 3.0], [-6, 29, 3.2], [-3.5, 29, 3.5, 0.35], [1.2, 29, 3.5, 0.35], [4.6, 29, 3.6], [9, 29, 4.2], [10.5, 26.5, 2.4]],
+    [[1, 31, 4.0, 0.3], [3.4, 32.7, 3.4], [5.2, 34, 2.8, 1.1], [5.6, 35.6, 2.6, 1.1]],
+    [[0, 36, 3.0, 0.7], [-2.8, 37.6, 2.2, 0.0]],
 ]
 
 # The street's gutter, from the market down to the drain in the town wall.
@@ -264,10 +267,10 @@ GUTTER = [[3.3, 25.4], [2.3, 20.4], [2.95, 15.4], [2.3, 10.4], [3.0, 6.0], [4.95
 # each metre the light hangs above the street.
 PUDDLES = [
     [2.6, 43.2, 2.3],  # the alms gate's violet
-    [-3.9, 37.0, 2.1],  # the post by the almoner
     [-7.4, 35.4, 1.6],  # the lantern on the alms stall
     [-3.2, 19.4, 1.9], [7.4, 21.3, 1.7],  # the street's middle posts
     [-12.4, 26.2, 1.6],  # the long thatch's door and post
+    [-2.6, 5.4, 1.3],  # the first house by the gate, its upper window
     [10.0, 35.0, 1.5],  # the mercer's lantern
     [15.2, 30.7, 1.5],  # the refugees' fire
 ]
@@ -276,7 +279,12 @@ PUDDLES = [
 # camera sees behind a hero who stops there.
 DRY = [
     [-3.4, 41.9, 3.4],  # before the almoner: the lamplit gable in the water hid the hero
+    [-3.2, 37.4, 3.4],  # and where he stands to talk: it lay round his feet there
 ]
+
+# Weeds that must stand there however the others fall: [x, y, size, kind]. Behind the head
+# of a hero who talks to the almoner, dark leaves on the lamplit setts.
+WEEDS = [[-5.0, 39.5, 1.1, "TownGrass"], [-5.1, 39.0, 1.05, "TownGrass"], [-5.1, 39.6, 1.05, "Weeds"]]
 
 DITCH = [at(x, -9.0 + 0.5 * ((x // 9) % 3 - 1)) + [3.5] for x in range(-60, 61, 3)]
 
@@ -338,8 +346,9 @@ z = {
         "_doc": "Dresser data (dress_kilfarrow.gd). gate: the middle of the gate passage. cabins: pos is the middle of "
                 "the floor, face a point its front looks at, size [front, depth], eaves height, front eaves | gable to "
                 "the street, roof thatch | slate, wash limewash colour, panes = lit windows. town_wall and "
-                "precinct_wall: [x0, y0, x1, y1, height]. walls: low yard walls. briar: [x, y, dx, dy, reach, blooms].",
+                "precinct_wall: [x0, y0, x1, y1, height]. walls: low yard walls. weeds: [x, y, size, kind]. briar: [x, y, dx, dy, reach, blooms].",
         "gate": at(0, 0),
+        "weeds": [at(x, y) + [s, kind] for x, y, s, kind in WEEDS],
         "cabins": [
             {"id": i, "pos": at(x, y), "face": at(*f), "size": [a, c], "eaves": e, "front": fr, "roof": r,
              "wash": w, "panes": n, "lit": n > 0, "smoke": sm, "jetty": i == "chandlers_house"}

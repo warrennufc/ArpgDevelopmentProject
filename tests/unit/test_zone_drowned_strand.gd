@@ -337,6 +337,9 @@ func test_the_zone_stays_inside_its_draw_load() -> void:
 	## Measured with tools/world/levels/zone_load.gd; re-run it after a rebuild.
 	for problem in ZoneLoadReport.problems(LOAD_REPORT, LAYOUT):
 		assert_true(false, problem)
+	# And with the hero and 40 mobs moving, when every lamp draws its shadows again (#362).
+	for problem in ZoneLoadReport.fight_problems(LOAD_REPORT):
+		assert_true(false, problem)
 	assert_true(FileAccess.file_exists(LOAD_REPORT), "the draw load was measured")
 
 

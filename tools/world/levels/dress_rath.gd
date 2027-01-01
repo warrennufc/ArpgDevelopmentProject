@@ -38,11 +38,6 @@ func tune_environment(
 	env.fog_light_color = Color(0.16, 0.19, 0.28)
 	sun.light_color = Color(0.64, 0.71, 0.92)
 	sun.light_energy = 1.2
-	# One split: under this camera everything is about as far away, so four only drew each
-	# wall four times over.
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 62.0
-	sun.directional_shadow_fade_start = 0.95
 
 
 func build(builder: Object) -> void:

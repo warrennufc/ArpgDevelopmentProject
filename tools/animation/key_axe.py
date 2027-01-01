@@ -569,7 +569,7 @@ def main():
     hold = Hold(holds, body)
     clips = {name: arm_loop(holds, body, *how) for name, how in LOOPS.items()}
     # Named, because Godot's import gives every other bone a track that holds its rest pose.
-    info = {name: dict(loop=True, bones=sorted(bone for bone, _ in clips[name])) for name in LOOPS}
+    info = {name: dict(loop=True, fps=FPS, bones=sorted(bone for bone, _ in clips[name])) for name in LOOPS}
     swing = Swing(hold, TRUNK, AXE, END).solve(a.rounds)
     clips["axe_cut"], plants = swing_tracks(swing)
     measured = swing.report()

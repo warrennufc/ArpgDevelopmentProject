@@ -1,6 +1,7 @@
 {
  "axe_idle": {
   "loop": true,
+  "fps": 60,
   "bones": [
    "LeftHand",
    "LeftIndexDistal",
@@ -44,6 +45,7 @@
  },
  "axe_walk": {
   "loop": true,
+  "fps": 60,
   "bones": [
    "LeftHand",
    "LeftIndexDistal",
@@ -87,6 +89,7 @@
  },
  "axe_run": {
   "loop": true,
+  "fps": 60,
   "bones": [
    "LeftHand",
    "LeftIndexDistal",
@@ -157,20 +160,20 @@
   "fps": 60,
   "measured": {
    "tip_turn_at_contact_deg": 2.797,
-   "tip_reach_at_contact_m": 2.228,
+   "tip_reach_at_contact_m": 2.227,
    "tip_height_over_arc_m": [
-    0.914,
-    1.677
+    0.916,
+    1.678
    ],
-   "tip_speed_at_contact_m_s": 24.345,
-   "tip_speed_peak_m_s": 26.423,
-   "haft_room_m": -0.006,
-   "right_wrist_bend_deg": 32.637,
-   "right_forearm_roll_deg": 51.708,
+   "tip_speed_at_contact_m_s": 24.37,
+   "tip_speed_peak_m_s": 26.451,
+   "haft_room_m": -0.005,
+   "right_wrist_bend_deg": 32.54,
+   "right_forearm_roll_deg": 52.277,
    "right_fist_off_haft_m": 0,
-   "right_arm_room_m": 0.042,
-   "left_wrist_bend_deg": 34.806,
-   "left_forearm_roll_deg": 86.262,
+   "right_arm_room_m": 0.041,
+   "left_wrist_bend_deg": 34.736,
+   "left_forearm_roll_deg": 86.231,
    "left_fist_off_haft_m": 0,
    "left_arm_room_m": -0.004
   },

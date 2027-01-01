@@ -54,35 +54,35 @@ The average of 200 simulated heroes of each class, Warrior / Ranger / Mage:
 | At level | Items with the main attribute | Items with Stamina | Main attribute from gear | Stamina from gear | Weapon, of an on-level one | Life regen from gear, % of life a second | Life on hit from gear, % of life an attack |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 8 | 2.7 / 2.8 / 2.6 | 3.0 / 3.1 / 2.9 | 16 / 16 / 15 | 16 / 16 / 15 | 92% / 102% / 97% | 0.15 / 0.14 / 0.13 | 0.01 / 0.01 / 0.00 |
-| 15 | 4.1 / 4.1 / 3.8 | 3.7 / 3.7 / 3.4 | 29 / 29 / 27 | 20 / 20 / 17 | 107% / 117% / 112% | 0.18 / 0.17 / 0.15 | 0.06 / 0.06 / 0.05 |
-| 23 | 4.5 / 4.4 / 4.0 | 4.1 / 4.0 / 3.5 | 35 / 34 / 31 | 23 / 22 / 19 | 104% / 115% / 111% | 0.19 / 0.19 / 0.16 | 0.07 / 0.06 / 0.06 |
-| 30 | 4.8 / 4.8 / 4.1 | 4.2 / 4.1 / 3.6 | 41 / 40 / 35 | 25 / 24 / 21 | 90% / 100% / 95% | 0.19 / 0.19 / 0.15 | 0.08 / 0.08 / 0.06 |
-| 45 | 4.9 / 4.6 / 4.3 | 4.7 / 4.5 / 3.9 | 50 / 47 / 44 | 31 / 30 / 25 | 96% / 103% / 101% | 0.18 / 0.20 / 0.16 | 0.08 / 0.08 / 0.07 |
-| 60 | 5.1 / 4.9 / 4.5 | 4.8 / 4.5 / 4.2 | 61 / 60 / 54 | 36 / 35 / 31 | 80% / 87% / 83% | 0.20 / 0.20 / 0.16 | 0.07 / 0.08 / 0.08 |
+| 15 | 4.0 / 4.0 / 3.7 | 3.7 / 3.8 / 3.3 | 28 / 28 / 26 | 20 / 20 / 17 | 107% / 117% / 112% | 0.18 / 0.16 / 0.16 | 0.06 / 0.06 / 0.06 |
+| 23 | 4.4 / 4.4 / 4.0 | 4.0 / 4.0 / 3.5 | 35 / 34 / 30 | 22 / 22 / 19 | 103% / 114% / 111% | 0.20 / 0.18 / 0.16 | 0.07 / 0.07 / 0.06 |
+| 30 | 4.8 / 4.8 / 4.1 | 4.2 / 4.2 / 3.6 | 41 / 41 / 34 | 25 / 24 / 21 | 91% / 100% / 95% | 0.19 / 0.19 / 0.16 | 0.08 / 0.09 / 0.07 |
+| 45 | 5.0 / 4.7 / 4.4 | 4.6 / 4.5 / 3.9 | 51 / 49 / 44 | 30 / 30 / 26 | 97% / 105% / 101% | 0.18 / 0.20 / 0.16 | 0.07 / 0.09 / 0.08 |
+| 60 | 5.1 / 4.8 / 4.5 | 4.8 / 4.5 / 4.2 | 62 / 60 / 53 | 36 / 35 / 31 | 80% / 87% / 84% | 0.20 / 0.20 / 0.16 | 0.06 / 0.09 / 0.09 |
 
 Luck between heroes at level 60, worst 1 in 10 against best 1 in 10:
 
 | Class | Weapon | Main attribute | Stamina | Own defence, in reference hits |
 | --- | --- | --- | --- | --- |
-| Warrior | 72% to 93% | 65 to 116 | 43 to 69 | 2.5 to 4.5 |
-| Ranger | 75% to 104% | 65 to 113 | 44 to 68 | 1.7 to 3.0 |
-| Mage | 74% to 98% | 59 to 110 | 36 to 65 | 1.8 to 3.3 |
+| Warrior | 72% to 95% | 64 to 117 | 41 to 68 | 2.6 to 4.4 |
+| Ranger | 75% to 103% | 65 to 112 | 42 to 70 | 1.7 to 3.1 |
+| Mage | 74% to 102% | 59 to 106 | 37 to 67 | 1.7 to 3.4 |
 
 How much longer a hero lasts in his act's usual pack with the best life regen roll on all six places that can have it, against none, Warrior / Ranger / Mage (median):
 
 | Level | Stands still | Moves, avoids half of the blows |
 | --- | --- | --- |
 | 8 | +10% / +8% / +6% | +25% / +20% / +13% |
-| 23 | +12% / +11% / +8% | +31% / +30% / +20% |
+| 23 | +12% / +11% / +8% | +32% / +30% / +20% |
 | 38 | +12% / +12% / +9% | +31% / +32% / +21% |
-| 53 | +10% / +11% / +7% | +24% / +26% / +17% |
+| 53 | +10% / +11% / +7% | +24% / +27% / +17% |
 
 The same with the best life on hit roll on all four places that can have it (weapon, gloves, two rings), basic attacks only, Warrior / Ranger / Mage (median):
 
 | Level | Stands still | Moves, avoids half of the blows |
 | --- | --- | --- |
 | 8 | +8% / +9% / +5% | +20% / +21% / +13% |
-| 23 | +7% / +9% / +6% | +19% / +24% / +15% |
+| 23 | +8% / +9% / +6% | +19% / +24% / +15% |
 | 38 | +8% / +11% / +7% | +19% / +27% / +17% |
 | 53 | +8% / +11% / +8% | +20% / +29% / +18% |
 <!-- loot:end -->
@@ -142,13 +142,13 @@ An average hero in the gear they are likely to have. Source: `expected_hero`.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 100 | 28 / 27 / 24 | 0% | 0% | 0% | 80 | 10 |
 | 8 | 155 | 51 / 48 / 45 | 41% | 27% | 29% | 148 | 14 |
-| 15 | 215 | 104 / 98 / 94 | 43% | 28% | 28% | 251 | 19 |
-| 23 | 303 | 171 / 162 / 157 | 40% | 27% | 23% | 432 | 28 |
-| 30 | 415 | 230 / 217 / 213 | 37% | 25% | 22% | 605 | 38 |
-| 38 | 589 | 344 / 325 / 324 | 36% | 26% | 21% | 887 | 55 |
-| 45 | 803 | 495 / 467 / 466 | 36% | 28% | 22% | 1235 | 76 |
-| 53 | 1138 | 703 / 664 / 667 | 35% | 28% | 21% | 1796 | 109 |
-| 60 | 1558 | 861 / 813 / 828 | 33% | 27% | 20% | 2485 | 149 |
+| 15 | 215 | 104 / 98 / 94 | 43% | 28% | 27% | 251 | 19 |
+| 23 | 303 | 171 / 161 / 157 | 40% | 27% | 23% | 432 | 28 |
+| 30 | 415 | 232 / 219 / 214 | 37% | 25% | 21% | 605 | 38 |
+| 38 | 589 | 348 / 328 / 327 | 36% | 27% | 21% | 887 | 55 |
+| 45 | 803 | 506 / 478 / 477 | 36% | 28% | 22% | 1235 | 76 |
+| 53 | 1138 | 704 / 664 / 668 | 35% | 28% | 21% | 1796 | 109 |
+| 60 | 1558 | 872 / 823 / 838 | 33% | 27% | 20% | 2485 | 149 |
 
 ### Time to kill one mob
 
@@ -161,13 +161,13 @@ Hero attacks without pause. The quick column is life / damage per second; the ot
 | 1 (level 8) | Mage | 3.3 s | 3.3 s | 6.6 s | 16.4 s | 97 s | 2.4 to 3.5 s | 60 to 120 s |
 | 2 (level 23) | Warrior | 2.5 s | 2.5 s | 5.0 s | 12.6 s | 74 s | 2.4 to 3.5 s | 60 to 120 s |
 | 2 (level 23) | Ranger | 2.7 s | 2.6 s | 5.4 s | 13.4 s | 78 s | 2.4 to 3.5 s | 60 to 120 s |
-| 2 (level 23) | Mage | 2.8 s | 2.7 s | 5.6 s | 13.7 s | 81 s | 2.4 to 3.5 s | 60 to 120 s |
-| 3 (level 38) | Warrior | 2.6 s | 2.5 s | 5.2 s | 12.9 s | 76 s | 2.2 to 3.2 s | 60 to 120 s |
-| 3 (level 38) | Ranger | 2.7 s | 2.8 s | 5.5 s | 13.6 s | 80 s | 2.2 to 3.2 s | 60 to 120 s |
-| 3 (level 38) | Mage | 2.7 s | 2.7 s | 5.4 s | 13.7 s | 80 s | 2.2 to 3.2 s | 60 to 120 s |
+| 2 (level 23) | Mage | 2.8 s | 2.7 s | 5.6 s | 13.8 s | 81 s | 2.4 to 3.5 s | 60 to 120 s |
+| 3 (level 38) | Warrior | 2.6 s | 2.5 s | 5.1 s | 12.7 s | 75 s | 2.2 to 3.2 s | 60 to 120 s |
+| 3 (level 38) | Ranger | 2.7 s | 2.8 s | 5.4 s | 13.5 s | 79 s | 2.2 to 3.2 s | 60 to 120 s |
+| 3 (level 38) | Mage | 2.7 s | 2.6 s | 5.3 s | 13.6 s | 80 s | 2.2 to 3.2 s | 60 to 120 s |
 | 4 (level 53) | Warrior | 2.6 s | 2.5 s | 5.1 s | 12.7 s | 75 s | 2 to 3 s | 60 to 150 s |
 | 4 (level 53) | Ranger | 2.7 s | 2.8 s | 5.4 s | 13.5 s | 79 s | 2 to 3 s | 60 to 150 s |
-| 4 (level 53) | Mage | 2.7 s | 2.6 s | 5.3 s | 13.5 s | 79 s | 2 to 3 s | 60 to 150 s |
+| 4 (level 53) | Mage | 2.7 s | 2.6 s | 5.3 s | 13.4 s | 79 s | 2 to 3 s | 60 to 150 s |
 
 ### Time to die standing still
 
@@ -178,15 +178,15 @@ Hero does nothing while the act's usual number of chasers attack. Unlucky is the
 | 1 (level 8) | Warrior | 11.0 s | 10.7 s | 10.1 s | 9.6 s | 7 to 11 s |  |
 | 1 (level 8) | Ranger | 9.3 s | 9.1 s | 8.5 s | 7.3 s | 7 to 11 s |  |
 | 1 (level 8) | Mage | 8.4 s | 8.4 s | 8.1 s | 7.7 s | 7 to 11 s | 1.28x |
-| 2 (level 23) | Warrior | 9.4 s | 9.6 s | 7.2 s | 8.5 s | 7 to 10 s |  |
+| 2 (level 23) | Warrior | 9.4 s | 9.4 s | 7.1 s | 8.4 s | 7 to 10 s |  |
 | 2 (level 23) | Ranger | 8.6 s | 8.7 s | 6.6 s | 7.2 s | 7 to 10 s |  |
-| 2 (level 23) | Mage | 7.6 s | 7.7 s | 5.9 s | 7.3 s | 7 to 10 s | 1.25x |
-| 3 (level 38) | Warrior | 7.8 s | 7.8 s | 6.5 s | 7.1 s | 6 to 9 s |  |
-| 3 (level 38) | Ranger | 7.9 s | 8.2 s | 6.5 s | 6.6 s | 6 to 9 s |  |
-| 3 (level 38) | Mage | 6.9 s | 7.1 s | 5.6 s | 6.5 s | 6 to 9 s | 1.16x |
+| 2 (level 23) | Mage | 7.6 s | 7.6 s | 5.8 s | 7.3 s | 7 to 10 s | 1.24x |
+| 3 (level 38) | Warrior | 7.8 s | 7.8 s | 6.5 s | 7.0 s | 6 to 9 s |  |
+| 3 (level 38) | Ranger | 7.9 s | 8.0 s | 6.5 s | 6.7 s | 6 to 9 s |  |
+| 3 (level 38) | Mage | 6.9 s | 7.1 s | 5.6 s | 6.5 s | 6 to 9 s | 1.13x |
 | 4 (level 53) | Warrior | 6.7 s | 6.7 s | 6.4 s | 6.2 s | 5 to 8 s |  |
 | 4 (level 53) | Ranger | 7.1 s | 7.0 s | 6.5 s | 6.2 s | 5 to 8 s |  |
-| 4 (level 53) | Mage | 6.1 s | 5.9 s | 5.4 s | 5.8 s | 5 to 8 s | 1.19x |
+| 4 (level 53) | Mage | 6.1 s | 5.9 s | 5.3 s | 5.8 s | 5 to 8 s | 1.19x |
 
 ### Trading blows with a pack
 
@@ -197,15 +197,15 @@ Same pack, hero attacks but never moves or dodges. Share of fights won.
 | 1 (level 8) | Warrior | 100% (48% life left) | 100% (67% life left) | 100% (74% life left) |
 | 1 (level 8) | Ranger | 100% (33% life left) | 100% (57% life left) | 100% (66% life left) |
 | 1 (level 8) | Mage | 100% (25% life left) | 100% (61% life left) | 100% (77% life left) |
-| 2 (level 23) | Warrior | 99% (41% life left) | 100% (64% life left) | 100% (73% life left) |
-| 2 (level 23) | Ranger | 90% (35% life left) | 100% (59% life left) | 100% (69% life left) |
-| 2 (level 23) | Mage | 75% (30% life left) | 100% (63% life left) | 100% (78% life left) |
-| 3 (level 38) | Warrior | 84% (24% life left) | 100% (55% life left) | 100% (68% life left) |
-| 3 (level 38) | Ranger | 69% (23% life left) | 100% (50% life left) | 100% (65% life left) |
-| 3 (level 38) | Mage | 49% (19% life left) | 100% (53% life left) | 100% (73% life left) |
-| 4 (level 53) | Warrior | 70% (6% life left) | 100% (44% life left) | 100% (63% life left) |
-| 4 (level 53) | Ranger | 59% (6% life left) | 100% (42% life left) | 100% (61% life left) |
-| 4 (level 53) | Mage | 8% (0% life left) | 100% (40% life left) | 100% (68% life left) |
+| 2 (level 23) | Warrior | 99% (41% life left) | 100% (63% life left) | 100% (73% life left) |
+| 2 (level 23) | Ranger | 91% (35% life left) | 100% (59% life left) | 100% (69% life left) |
+| 2 (level 23) | Mage | 74% (30% life left) | 100% (63% life left) | 100% (78% life left) |
+| 3 (level 38) | Warrior | 87% (27% life left) | 100% (55% life left) | 100% (68% life left) |
+| 3 (level 38) | Ranger | 71% (23% life left) | 100% (52% life left) | 100% (65% life left) |
+| 3 (level 38) | Mage | 52% (20% life left) | 100% (54% life left) | 100% (74% life left) |
+| 4 (level 53) | Warrior | 69% (6% life left) | 100% (44% life left) | 100% (63% life left) |
+| 4 (level 53) | Ranger | 62% (6% life left) | 100% (43% life left) | 100% (61% life left) |
+| 4 (level 53) | Mage | 10% (1% life left) | 100% (40% life left) | 100% (68% life left) |
 
 ### Trading blows with a harder pack
 
@@ -216,15 +216,15 @@ Attackers: 6 in act 1 (2 bruisers), 7 in act 2 (2 bruisers), 7 in act 3 (2 bruis
 | 1 (level 8) | Warrior | 0% | 0% | 0% | 3% | 45% (22% life left) | 93% (47% life left) | 99% (56% life left) | 92% |
 | 1 (level 8) | Ranger | 0% | 0% | 0% | 0% | 44% (24% life left) | 85% (44% life left) | 94% (54% life left) | 76% |
 | 1 (level 8) | Mage | 0% | 0% | 0% | 0% | 62% (51% life left) | 94% (71% life left) | 97% (76% life left) | 89% |
-| 2 (level 23) | Warrior | 0% | 0% | 0% | 9% | 12% (5% life left) | 79% (32% life left) | 95% (49% life left) | 81% |
-| 2 (level 23) | Ranger | 0% | 0% | 0% | 0% | 32% (17% life left) | 83% (43% life left) | 93% (55% life left) | 76% |
-| 2 (level 23) | Mage | 0% | 0% | 0% | 0% | 40% (29% life left) | 89% (60% life left) | 97% (72% life left) | 86% |
-| 3 (level 38) | Warrior | 0% | 0% | 0% | 2% | 5% (3% life left) | 66% (26% life left) | 90% (43% life left) | 70% |
-| 3 (level 38) | Ranger | 0% | 0% | 0% | 0% | 30% (15% life left) | 78% (40% life left) | 94% (54% life left) | 74% |
-| 3 (level 38) | Mage | 0% | 0% | 0% | 0% | 39% (28% life left) | 89% (58% life left) | 97% (71% life left) | 85% |
-| 4 (level 53) | Warrior | 0% | 0% | 0% | 1% | 8% (3% life left) | 64% (25% life left) | 90% (43% life left) | 71% |
-| 4 (level 53) | Ranger | 0% | 0% | 0% | 0% | 35% (18% life left) | 83% (43% life left) | 93% (55% life left) | 76% |
-| 4 (level 53) | Mage | 0% | 0% | 0% | 0% | 41% (30% life left) | 89% (59% life left) | 96% (72% life left) | 89% |
+| 2 (level 23) | Warrior | 0% | 0% | 0% | 9% | 12% (5% life left) | 79% (33% life left) | 95% (49% life left) | 80% |
+| 2 (level 23) | Ranger | 0% | 0% | 0% | 0% | 31% (16% life left) | 85% (44% life left) | 93% (56% life left) | 77% |
+| 2 (level 23) | Mage | 0% | 0% | 0% | 0% | 38% (28% life left) | 88% (58% life left) | 97% (72% life left) | 88% |
+| 3 (level 38) | Warrior | 0% | 0% | 0% | 2% | 7% (3% life left) | 67% (27% life left) | 91% (44% life left) | 74% |
+| 3 (level 38) | Ranger | 0% | 0% | 0% | 0% | 29% (15% life left) | 80% (41% life left) | 92% (54% life left) | 75% |
+| 3 (level 38) | Mage | 0% | 0% | 0% | 0% | 38% (27% life left) | 87% (59% life left) | 97% (71% life left) | 86% |
+| 4 (level 53) | Warrior | 0% | 0% | 0% | 2% | 6% (3% life left) | 62% (25% life left) | 89% (42% life left) | 72% |
+| 4 (level 53) | Ranger | 0% | 0% | 0% | 0% | 34% (18% life left) | 82% (42% life left) | 95% (54% life left) | 77% |
+| 4 (level 53) | Mage | 0% | 0% | 0% | 0% | 43% (31% life left) | 89% (59% life left) | 97% (72% life left) | 88% |
 
 ### Too low or too high for the zone
 
@@ -236,14 +236,14 @@ Average of the three classes. The zone never changes; the hero's level does.
 | 1 (level 8) | 8 | 3.1 s | 90 s | 9.4 s |
 | 1 (level 8) | 13 (+5) | 1.9 s | 54 s | 13.1 s |
 | 2 (level 23) | 18 (-5) | 3.6 s | 106 s | 6.6 s |
-| 2 (level 23) | 23 | 2.6 s | 78 s | 8.7 s |
-| 2 (level 23) | 28 (+5) | 2.1 s | 63 s | 11.2 s |
-| 3 (level 38) | 33 (-5) | 3.5 s | 102 s | 5.7 s |
-| 3 (level 38) | 38 | 2.6 s | 79 s | 7.7 s |
-| 3 (level 38) | 43 (+5) | 2.0 s | 61 s | 10.3 s |
-| 4 (level 53) | 48 (-5) | 3.3 s | 97 s | 5.0 s |
+| 2 (level 23) | 23 | 2.6 s | 78 s | 8.6 s |
+| 2 (level 23) | 28 (+5) | 2.1 s | 62 s | 11.2 s |
+| 3 (level 38) | 33 (-5) | 3.4 s | 101 s | 5.8 s |
+| 3 (level 38) | 38 | 2.6 s | 78 s | 7.6 s |
+| 3 (level 38) | 43 (+5) | 2.0 s | 60 s | 10.2 s |
+| 4 (level 53) | 48 (-5) | 3.2 s | 96 s | 5.1 s |
 | 4 (level 53) | 53 | 2.6 s | 78 s | 6.5 s |
-| 4 (level 53) | 58 (+5) | 2.3 s | 67 s | 8.6 s |
+| 4 (level 53) | 58 (+5) | 2.3 s | 66 s | 8.7 s |
 
 ### Naked hero
 
@@ -253,10 +253,10 @@ On-level weapon only: no armour, attributes or resistance. Skills, crit and spee
 | --- | --- | --- | --- | --- |
 | 1 (level 8) | Expected gear | 3.1 s | 90 s | 9.4 s |
 | 1 (level 8) | Only a plain weapon | 3.5 s | 102 s | 5.2 s |
-| 2 (level 23) | Expected gear | 2.6 s | 78 s | 8.7 s |
+| 2 (level 23) | Expected gear | 2.6 s | 78 s | 8.6 s |
 | 2 (level 23) | Only a plain weapon | 3.4 s | 99 s | 4.1 s |
-| 3 (level 38) | Expected gear | 2.6 s | 79 s | 7.7 s |
-| 3 (level 38) | Only a plain weapon | 3.7 s | 109 s | 3.4 s |
+| 3 (level 38) | Expected gear | 2.6 s | 78 s | 7.6 s |
+| 3 (level 38) | Only a plain weapon | 3.6 s | 108 s | 3.4 s |
 | 4 (level 53) | Expected gear | 2.6 s | 78 s | 6.5 s |
 | 4 (level 53) | Only a plain weapon | 3.9 s | 114 s | 2.9 s |
 
@@ -266,9 +266,9 @@ Average of the three classes. Poor gear is weapon x0.8, attributes x0.5, defence
 
 | Act | Case | Kill a normal | Kill the boss | Die |
 | --- | --- | --- | --- | --- |
-| 2 (level 23) | Expected | 2.6 s | 78 s | 8.7 s |
-| 2 (level 23) | Skills at half budget | 5.3 s | 156 s | 8.7 s |
-| 2 (level 23) | Skills at 1.5x budget | 1.8 s | 52 s | 8.7 s |
+| 2 (level 23) | Expected | 2.6 s | 78 s | 8.6 s |
+| 2 (level 23) | Skills at half budget | 5.3 s | 156 s | 8.6 s |
+| 2 (level 23) | Skills at 1.5x budget | 1.8 s | 52 s | 8.6 s |
 | 2 (level 23) | Poor gear | 3.7 s | 109 s | 6.5 s |
 | 2 (level 23) | Great gear | 1.7 s | 50 s | 12.9 s |
 | 2 (level 23) | Great gear and 1.5x skills | 1.2 s | 34 s | 12.9 s |
@@ -287,12 +287,12 @@ Standing still, as above. Great gear is the same as in the table before this one
 | --- | --- | --- | --- | --- | --- |
 | 1 (level 8) | Average | 11.0 s | 9.3 s | 8.4 s | 1.31x |
 | 1 (level 8) | Great | 16.6 s | 13.2 s | 11.1 s | 1.50x |
-| 2 (level 23) | Average | 9.4 s | 8.6 s | 7.6 s | 1.23x |
-| 2 (level 23) | Great | 14.7 s | 13.3 s | 10.4 s | 1.41x |
+| 2 (level 23) | Average | 9.4 s | 8.6 s | 7.6 s | 1.24x |
+| 2 (level 23) | Great | 14.8 s | 13.3 s | 10.4 s | 1.43x |
 | 3 (level 38) | Average | 7.8 s | 7.9 s | 6.9 s | 1.15x |
-| 3 (level 38) | Great | 12.0 s | 12.7 s | 9.6 s | 1.32x |
-| 4 (level 53) | Average | 6.7 s | 7.1 s | 6.1 s | 1.17x |
-| 4 (level 53) | Great | 10.6 s | 12.1 s | 8.8 s | 1.37x |
+| 3 (level 38) | Great | 12.0 s | 12.7 s | 9.6 s | 1.33x |
+| 4 (level 53) | Average | 6.7 s | 7.1 s | 6.1 s | 1.18x |
+| 4 (level 53) | Great | 10.6 s | 12.2 s | 8.8 s | 1.38x |
 
 ### What 10 more points are worth
 
@@ -358,9 +358,9 @@ Spec 0005's flat +2 Armor per point against this spec's percent.
 | Level | Without it | Old rule: +2 Armor a point | New rule: percent |
 | --- | --- | --- | --- |
 | 1 | 0% | 60% | 0% |
-| 15 | 43% | 61% | 46% |
-| 30 | 39% | 53% | 41% |
-| 60 | 37% | 42% | 39% |
+| 15 | 44% | 61% | 46% |
+| 30 | 39% | 52% | 41% |
+| 60 | 37% | 42% | 40% |
 
 ### Dodge streak protection
 

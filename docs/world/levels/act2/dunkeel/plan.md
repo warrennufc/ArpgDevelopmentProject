@@ -95,10 +95,18 @@ The figures come from `dunkeel_people.gd` (trades and hats) and `dunkeel_folk.gd
 
 ![Before and now: rock and roofs](rock_and_roofs_before_after.jpg)
 
+11. **Straw that reads as straw, and a sill at the mine door (31 Dec).** References: the concept view, roped thatch of the Irish west coast, and Agricola's woodcuts for a mine's mouth. Flaws found and fixed over three passes and one independent review:
+    - **Thatch:** bare straw ran in ruled strips from ridge to eaves and read as boards. The straw now lies in leaning armfuls with cut ends, some of it gone to moss, and nothing runs in one line down the roof. The wind has scoured ragged patches bare in place of one straight slid strip. Ropes hold it down, tucked under the snow's lip, and loose wisps hang at the eaves (`dunkeel_houses.gd`, `hold_stone.gdshader`). The review saw seams between the armfuls and rope lying on top of snow; both are fixed, but for one hair-thin rope end at the hipped roof's eaves.
+    - **Sill:** three rows of pale granite slabs, worn free of snow, lie before the mine door, so the threshold and the hero on it can be found (130 m along the way): his lightness step there went from 11.1 to 16.9 (limit 8). The first try had drifts that read as crumpled paper, the second a ruled front edge. The slabs are low, because he walks on the ground under them (tested: under 10 cm).
+    - **Fights are counted here too now:** the hero and 40 stand-ins at every view. The heaviest is 1.50 million triangles at the west side of the court (PLACEHOLDER limit 2.5 million).
+    - **The hero** still passes at all 19 spots in the worst of four facings; the weakest is 9.3 on the bridge.
+
+![Before and now: straw and sill](straw_and_sill_before_after.jpg)
+
 ## PLACEHOLDER and open points (issue #177)
 
 - People stand still and make no sound, their faces are plain, and services do nothing yet (Gameplay and Animation).
 - The waypoint stone is Dunkeel's own lamp-stone, until World & Levels has one shared waypoint scene.
-- Frame rate is not measured: there is no GPU in the cloud. The heaviest view is 407,053 triangles and 241 draw calls, shadows included and measured without the hero (limits 1.4 million and 1,100, [draw_load.json](draw_load.json)).
+- Frame rate is not measured: there is no GPU in the cloud. The heaviest view is 439,683 triangles and 245 draw calls, shadows included and measured without the hero (limits 1.4 million and 1,100, [draw_load.json](draw_load.json)).
 - Look gaps against the concept: the town's ground is paler and drier than in the picture (on purpose, so the hero reads), the gate's drums and the tower keep their plain walls, the snow over the parapet's outer rim is smooth, and the mountains beyond the cliff are never seen.
 - Service names, the exit id and the oath-stone respec need Story and Design.

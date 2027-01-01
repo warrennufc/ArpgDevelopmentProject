@@ -18,7 +18,15 @@ uniform vec3 sphagnum_ochre : source_color = vec3(0.26, 0.225, 0.13);
 // figure shows on it and a dark mob still does.
 uniform vec3 clay_color : source_color = vec3(0.34, 0.319, 0.316);
 uniform vec3 clay_bog : source_color = vec3(0.325, 0.308, 0.23);
+// The open bog: lawns of bog moss, and the bare black peat between them.
+uniform vec3 lawn_green : source_color = vec3(0.315, 0.3, 0.205);
+uniform vec3 lawn_red : source_color = vec3(0.325, 0.26, 0.21);
+uniform vec3 peat_color : source_color = vec3(0.235, 0.205, 0.18);
 uniform float worn = 0.9;
+// Damper, darker stretches of the way, where open ground came out as pale as the hero:
+// x, z, reach in metres, share of the light left in the middle. The darkest one counts.
+uniform vec4 dim_ground[40];
+uniform int dim_count = 0;
 // What the steep faces are: grey crag as they are, or warmer for a cut bank of earth.
 uniform vec3 crag_tint : source_color = vec3(1.0);
 // Rain standing in the ruts holds the last of the sky.
@@ -29,6 +37,7 @@ uniform float puddle_shine = 0.2;
 
 varying vec3 v_world;
 varying vec3 v_face;
+varying float v_dim;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -44,6 +53,11 @@ float noise(vec2 x) {
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_face = NORMAL;
+	v_dim = 1.0;
+	for (int i = 0; i < dim_count; i++) {
+		float far = distance(v_world.xz, dim_ground[i].xy);
+		v_dim = min(v_dim, mix(dim_ground[i].w, 1.0, smoothstep(0.45, 1.0, far / dim_ground[i].z)));
+	}
 }
 
 void fragment() {
@@ -83,6 +97,8 @@ void fragment() {
 	}
 	// Water lies in the low places of the mud first: puddles, not a glossy sheet.
 	float wet = smoothstep(0.35, 0.85, COLOR.a + (0.5 - h) * 0.7 + (0.5 - big) * 0.5);
+	// It runs off a slope: only level ground shines.
+	wet *= smoothstep(0.72, 0.93, v_face.y);
 	col *= mix(1.0, 0.55, wet);
 	col *= (0.72 + 0.56 * big) * UV2.y;
 	// The shade weight is over 2 on open ground and under 1 beneath the trees.
@@ -92,13 +108,30 @@ void fragment() {
 	trod *= worn * (1.0 - crag) * (1.0 - 0.5 * loose);
 	vec3 clay = mix(clay_color, clay_bog, smoothstep(0.1, 0.6, UV2.x));
 	clay *= (0.84 + 0.2 * big + 0.12 * small) * (0.8 + 0.4 * mud.a) * mix(1.0, 0.62, wet);
-	col = mix(col, clay, trod);
+	float open_bog = smoothstep(0.1, 0.45, UV2.x);
+	float seep = 0.0;
+	if (open_bog > 0.0) {
+		// Humps of moss a stride or two across, knobbed like coral up close; the low
+		// ground between them is trodden down to peat, and water stands in the lowest.
+		float hump = noise(p * 0.62 + 3.0) * 0.6 + noise(p * 1.55 + 21.0) * 0.4;
+		float knob = noise(p * 8.0) * 0.5 + noise(p * 17.0 + 5.0) * 0.5;
+		float lawn = smoothstep(0.4, 0.5, hump + (knob - 0.5) * 0.22);
+		vec3 moss_bed = mix(lawn_green, lawn_red, smoothstep(0.42, 0.62, noise(p * 0.37 + 50.0) + (small - 0.5) * 0.3));
+		moss_bed *= (0.72 + 0.56 * knob) * (0.85 + 0.35 * smoothstep(0.45, 0.75, hump));
+		vec3 bare = peat_color * (0.75 + 0.5 * mud.a) * (0.85 + 0.3 * small);
+		clay = mix(clay, mix(bare, moss_bed, lawn), open_bog);
+		h = mix(h, lawn * 0.45 + knob * 0.4 * lawn + mud.a * 0.25 * (1.0 - lawn), open_bog * trod);
+		seep = smoothstep(0.33, 0.25, hump) * open_bog;
+		clay *= 1.0 - 0.55 * seep;
+	}
+	col = mix(col, clay, trod) * v_dim;
 	// A true puddle only where the rut is deepest: flat, dark, with the sky in it.
 	float puddle = smoothstep(0.9, 1.0, COLOR.a + (0.5 - big) * 0.5 + (0.5 - h) * 0.12) * smoothstep(0.75, 1.0, COLOR.b) * (1.0 - crag);
 	// Not at the pools: their rims are the wettest ground of all, and have their own water.
 	puddle *= (1.0 - smoothstep(0.02, 0.2, UV2.x)) * (1.0 - smoothstep(0.88, 0.94, COLOR.a));
 	col = mix(col, vec3(0.02, 0.02, 0.024), puddle);
 	vec3 shine = puddle_sky * puddle_shine * puddle * (0.55 + 0.9 * noise(p * vec2(0.5, 1.1) + 3.0));
+	shine += puddle_sky * seep * 0.1 * (0.5 + noise(p * 1.9 + 8.0));
 	float haze = wood_haze(v_world, 0.0, max(-UV2.x, 0.0), TIME);
 	ALBEDO = col * (1.0 - haze);
 	EMISSION = shine + haze_color * haze;

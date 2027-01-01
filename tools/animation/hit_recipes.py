@@ -23,22 +23,25 @@ class Kit:
     """Everything the recipes read: skeleton, captures (lists of poses), skin points, foot swings.
 
     falls: changes to FALL for this body, from its tune file (shieldmaiden.json).
-    hold_ankles: keep the feet of a stagger from folding past dodge_math.ANKLE_LIMIT. On for the
-    shieldmaiden. Off for the soldier until his clips are rebuilt too (#388).
+
+    The rest pose stands barefoot at height 0 and the boots' soles reach `sole` metres under that. Here the
+    ground is at 0, so the whole body is that much higher; take it off again before a clip is written.
     """
 
-    def __init__(self, data, falls=None, hold_ankles=False):
-        self.sk = hm.Skeleton(data["skeleton"])
-        self.clips = {k: [{"q": {b: tuple(q) for b, q in p["q"].items()}, "hips": tuple(p["hips"])} for p in v]
-                      for k, v in data["clips"].items()}
+    def __init__(self, data, falls=None):
         self.skin = {k: [tuple(p) for p in v] for k, v in data["skin"].items()}
+        barefoot = hm.Skeleton(data["skeleton"])
+        self.sole = -hm.lowest(barefoot.rest, self.skin, [s + b for s in hm.SIDES for b in ("Foot", "Toes")])[0]
+        up = (0.0, 0.0, self.sole)
+        self.sk = hm.Skeleton([(n, p, at if p else hm.add(at, up), q) for n, p, at, q in barefoot.bones])
+        self.clips = {k: [{"q": {b: tuple(q) for b, q in p["q"].items()}, "hips": hm.add(p["hips"], up)} for p in v]
+                      for k, v in data["clips"].items()}
         self.swings = {k: [tuple(r) for r in v] for k, v in data["swings"].items()}
         for name in ("death", "land_crouch"):
             self.clips[name] = [hm.within_limits(hm.spread_bend(self.sk, p)) for p in self.clips[name]]
-        self.idle = self.clips["idle"][0]
+        self.idle = hm.level_feet(self.sk, self.clips["idle"][:1])[0]
         self.size = dm.size(sum(hm.leg_length(self.sk, "Left")))
         self.falls = {side: {**keys, **(falls or {}).get(side, {})} for side, keys in FALL.items()}
-        self.hold_ankles = hold_ankles
 
 
 # --- flinch ------------------------------------------------------------------------------------
@@ -143,7 +146,8 @@ def ankle_heel(kit, pose, side, ankle, q, off):
 def stand(kit, poses, feet, hold_ankles=False):
     """Put the legs of every pose on the footwork: the pelvis drops only as far as a leg needs,
     a foot the leg can't reach flat rolls onto its toes, and planted feet do not move.
-    With hold_ankles the heel also comes up where the ankle would fold too far."""
+    With hold_ankles the heel also comes up where the ankle would fold too far. Staggers use it; in
+    the deaths it doubles the jolt of the knees, so a falling body has a limit of its own."""
     sk = kit.sk
     reach = {s: hm.REACH * sum(hm.leg_length(sk, s)) for s in hm.SIDES}
     drops = []
@@ -251,7 +255,7 @@ def stagger(kit, side):
         dip = sum(0.045 * math.exp(-(((f - b - 3) / 5.0) ** 2)) for b, _ in feet.landings())
         p["hips"] = hm.sub(p["hips"], (0.0, 0.0, dip * out))
         poses.append(p)
-    out = stand(kit, poses, feet, kit.hold_ankles)
+    out = [hm.clear_feet(sk, p, kit.skin, 0.002) for p in stand(kit, poses, feet, hold_ankles=True)]
     for s in hm.SIDES:
         out = hm.clear_thighs(sk, out, s)
     return out, travel, feet
@@ -266,7 +270,6 @@ def with_flinch(pose, layer, k=1.0):
 
 
 SLACK = (("Spine", 0.9), ("Chest", 0.9), ("UpperChest", 0.95), ("Neck", 0.8), ("Head", 0.8))
-IDLE_SINK = 0.045  # m: how far the captured idle's boots already are under the ground (see the docs)
 
 # The capture this is built from (UAL1 Death01) lowers itself: the actor squats, waits, sits and
 # rolls back with both legs in the air. So the poses are his, but the path is a falling body's: the
@@ -358,9 +361,8 @@ def fall(kit, n, body, final, feet, release, legs, close):
                 loose, _ = on_floor(kit, q, s, toward, place, hop)
                 bones = [s + x for x in ("UpperLeg", "LowerLeg", "Foot", "Toes")]
                 p = hm.mix(hm.mix(p, held[f], 1.0, bones), loose, hm.ramp(f, release, release + 9), bones)
-        allow = IDLE_SINK * (1 - hm.ramp(f, 0, release))
         if f:
-            p = hm.clear_feet(sk, p, kit.skin, allow)
+            p = hm.clear_feet(sk, p, kit.skin)
         p = hm.lay_limb(sk, p, "Neck", kit.skin, only_up=True, limit=math.radians(30))
         for s in hm.SIDES:
             p = hm.lay_arm(sk, p, s, kit.skin)
@@ -550,7 +552,7 @@ SOURCES = {
     "death_left": "UAL1 Death01 + Hit_Chest, UAL2 LayToIdle (arm); steps 100STYLE Neutral_SR",
     "death_right": "UAL1 Death01 mirrored + Hit_Chest, UAL2 LayToIdle (arm); steps 100STYLE Neutral_SR",
 }
-TOUCH = 0.015  # m: skin this close to the ground is on it
+TOUCH = 0.022  # m: skin this close to the ground is on it (1 pixel at the game camera)
 
 
 def event(marker, frame):

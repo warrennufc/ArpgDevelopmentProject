@@ -59,20 +59,18 @@ func test_every_cry_has_takes_that_answer_at_once() -> void:
 				assert_true(start < 0.06, "%s is loud after %.3f s" % [path, start])
 
 
-func test_the_heroine_cries_and_breathes_in_her_own_voice_only() -> void:
-	var player := await _open()
+func test_the_heroine_cries_in_her_own_voice_only() -> void:
+	await _open()
 	voice.voice = &"woman"
 	var played: Array[String] = []
 	voice.cried.connect(func(_what: StringName) -> void: played.append(String(voice._player.name)))
-	player.model.breath.breathed.connect(func(key: StringName) -> void: played.append(key))
-	player.model.breath.cycle.exertion = 0.9
 	stage.mouse(true)
 	await stage.seconds(2.0)
 	stage.mouse(false)
 	await _hit(true)
 	await stage.seconds(1.0)
 	await _hit(true, 1e9)
-	for what: String in ["strike", "stagger", "death", "breath_in", "breath_out"]:
+	for what: String in ["strike", "stagger", "death"]:
 		var hers := played.filter(func(it: String) -> bool: return "_%s" % what in it)
 		assert_true(hers.size() > 0, "%s was heard, in %s" % [what, played])
 	for it in played:

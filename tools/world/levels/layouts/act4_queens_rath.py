@@ -85,12 +85,21 @@ for k, (deg, r) in enumerate([
         (127, 60), (118, 71), (108, 72), (80, 47), (72, 36), (64, 47), (56, 36), (15, 47), (7, 36), (-2, 47), (-11, 36), (-20, 47),
         (-30, 31), (-46, 50)]):
     LAMPS.append([*at(deg, r), 1 if k == 0 or k % 3 == 1 or deg < 90 and k % 2 else 0])
-LAMPS[10][2] = 1  # (57.6, 172.9): over the vigil lane
+LAMPS[10] = [61.4, 176.1, 1]  # over the vigil lane, clear of the house front beside it
 LAMPS[11][2] = 1  # (70.5, 175.4): dead, it left the hero dark at its own foot
+LAMPS[[lamp[:2] for lamp in LAMPS].index([91.7, 202.7])][2] = 1  # up-screen of the beacon lane's end
 # Four more that still burn, where a fight stood in the dark.
-LAMPS += [[88.5, 82.0, 1], [48.0, 161.5, 1], [62.0, 198.5, 1], [168.5, 172.0, 1]]
+LAMPS += [[91.9, 83.2, 1], [48.0, 161.5, 1], [62.0, 198.5, 1], [168.5, 172.0, 1]]
 # And where he was lost between two fights, each one up the way from him.
-LAMPS += [[119.8, 52.0, 1], [112.6, 70.6, 1], [79.0, 91.6, 1], [60.7, 115.3, 1], [105.4, 193.9, 1], [160.0, 144.4, 1], [159.2, 134.4, 1], [74.4, 181.4, 1]]
+LAMPS += [[119.8, 52.0, 1], [112.6, 70.6, 1], [79.0, 91.6, 1], [60.7, 115.3, 1], [105.4, 193.9, 1], [160.0, 144.4, 1], [159.2, 134.4, 1], [74.4, 181.4, 1], [158.4, 153.4, 1]]
+# The run from the farriers' row round the kings' mound: one dark patch there put his own
+# light on, and it then hid him on the paler court for 35 m.
+LAMPS += [[49.4, 132.1, 1], [54.5, 124.5, 2]]
+# A dead lamp beside a burning one reads as a mistake.
+LAMPS = [
+    lamp for lamp in LAMPS
+    if lamp[2] or not any(other[2] and math.dist(lamp[:2], other[:2]) < 4.0 for other in LAMPS)
+]
 
 PACKS = [
     pack("p01_causeway_hounds", (125, 47), "ash_hound", 3, radius=1.4),
@@ -140,8 +149,9 @@ LIGHTS = [
     light(at(228, 79), 2.5, FIRE, 2.6, 15, "house fire, the stables"),
     light(at(158, 80), 2.5, FIRE, 2.4, 15, "house fire, the vigil lane"),
     light(BEACON, 6.6, COLD, 3.6, 17, "star-glass in the First Beacon"),
-    light(MOUND, 3.4, COLD, 2.4, 12, "star-glass on the kings' mound"),
-    light(at(-61, 28), 3.0, COLD, 2.6, 13, "lamp pillars on the throne stair"),
+    light(MOUND, 3.4, COLD, 3.4, 14, "star-glass on the kings' mound"),
+    light(at(-61, 28), 3.0, COLD, 3.8, 16, "lamp pillars on the throne stair"),
+    light((136.4, 120.1), 3.0, COLD, 2.8, 13, "lamp pillars at the stair's head, before the dark mouth of the hall"),
     light(DAIS, 4.4, EMBER, 6.0, 28, "the Ember Heart"),
     light((112.5, 153.0), 2.0, COLD, 2.6, 12, "star-glass in the hall's west corner"),
     light((138.0, 156.0), 2.0, COLD, 2.6, 12, "star-glass in the hall's east corner"),
@@ -208,6 +218,7 @@ ZONE = {
     "city": {
         # Every house, lamp and stone rolls dice of its own, so an edit rebuilds what is near it (#346).
         "own_seeds": True,
+        "kennels": ["household_lane", "farriers_row", "vigil_lane"],
         # The outer ward burns: ranges that must be alight, each up the screen from the way it lights.
         "alight": [[131.6, 76.5], [107.0, 77.1], [61.5, 177.7], [96.0, 205.0]],
         # How pale the paving is worn: along the way, in a fight, and in the fights where
@@ -221,15 +232,17 @@ ZONE = {
         ],
         # Cleared behind the hero, where a block or a beam stood against his back.
         "cleared": [[161.4, 151.8, 2.4], [120.6, 59.4, 3.0], [163.0, 141.6, 2.0], [160.2, 153.2, 2.6]],
-        "pale_spots": [[62.6, 171.8, 5.0, 2.0, 1.1], [123.8, 47.9, 5.0, 2.0, 0.75], [115.8, 64.8, 5.0, 2.5, 1.2], [64.7, 111.3, 5.0, 2.0, 1.1], [69.5, 177.7, 5.0, 2.0, 1.1], [101.8, 196.1, 5.0, 1.5, 0.5], [109.5, 189.8, 5.0, 2.0, 1.1], [118.6, 186.1, 5.0, 1.5, 0.5], [164.0, 140.4, 5.0, 2.4, 1.4], [163.2, 130.4, 5.0, 2.0, 1.1], [118.7, 135.8, 5.0, 1.5, 0.85], [64.8, 102.4, 5.0, 1.5, 0.5], [158.9, 159.4, 5.0, 2.0, 0.9], [58.8, 130.1, 5.0, 2.6, 1.7], [59.8, 150.0, 5.0, 2.0, 1.1], [84.0, 191.4, 5.0, 2.0, 1.1], [92.6, 196.3, 5.0, 2.0, 1.1], [163.0, 150.2, 5.0, 2.8, 1.8], [111.5, 142.7, 5.0, 2.0, 1.1], [89.0, 197.7, 5.0, 2.0, 1.1], [121.6, 58.2, 5.5, 2.6, 1.2], [76.4, 184.9, 5, 2.4, 1.45], [125.6, 129.3, 5, 2.2, 1.1], [60.2, 120.8, 5, 2.2, 1.1], [82.6, 88.2, 5, 2.4, 1.2], [70.0, 103.6, 5, 2.2, 1.1], [148.6, 117.6, 5, 2, 1.1], [135.2, 180.8, 5, 2, 0.9], [60.6, 160.6, 5, 2.6, 1.6]],
+        "pale_spots": [[62.6, 171.8, 5.0, 2.0, 1.1], [123.8, 47.9, 5.0, 2.0, 0.75], [115.8, 64.8, 5.0, 2.5, 1.2], [64.7, 111.3, 5.0, 2.0, 1.1], [69.5, 177.7, 5.0, 2.0, 1.1], [101.8, 196.1, 5.0, 1.5, 0.5], [109.5, 189.8, 5.0, 2.0, 1.1], [118.6, 186.1, 5.0, 1.5, 0.5], [164.0, 140.4, 5.0, 2.4, 1.4], [163.2, 130.4, 5.0, 2.0, 1.1], [118.7, 135.8, 5.0, 1.5, 0.85], [64.8, 102.4, 5.0, 1.5, 0.5], [158.9, 159.4, 5.0, 2.0, 0.9], [58.8, 130.1, 5.0, 2.6, 1.7], [59.8, 150.0, 5.0, 2.0, 1.1], [84.0, 191.4, 5.0, 2.0, 1.1], [92.6, 196.3, 5.0, 2.5, 1.6], [163.0, 150.2, 6.0, 3.2, 2.4], [111.5, 142.7, 5.0, 2.0, 1.1], [89.0, 197.7, 5.0, 2.0, 1.1], [121.6, 58.2, 5.5, 2.6, 1.2], [76.4, 184.9, 5, 2.4, 1.45], [125.6, 129.3, 5, 2.2, 1.1], [60.2, 120.8, 5, 2.2, 1.1], [82.6, 88.2, 5, 2.4, 1.2], [70.0, 103.6, 5, 2.2, 1.1], [148.6, 117.6, 5, 2, 1.1], [135.2, 180.8, 5, 2, 0.9], [60.6, 160.6, 5, 2.6, 1.6], [81.4, 187.0, 4, 2.0, 1.0]]
+        # Between those: every dark metre the run over the whole way found (way_ground.gd).
+        + [[124.4, 42.9, 4.5, 2.2, 0.95], [123.4, 50.9, 4.5, 2.2, 1.15], [97.7, 77.3, 4.5, 2.4, 1.3], [88.7, 83.5, 4.5, 2.2, 0.95], [85.4, 85.8, 4.5, 2.4, 1.3], [68.1, 106.3, 4.5, 2.2, 1.15], [59.5, 124.1, 4.5, 2.2, 1.15], [58.5, 134, 4.5, 2.2, 1.15], [58.7, 138, 4.5, 2.2, 1.15], [59.3, 144, 4.5, 2.2, 1.15], [60.1, 154, 4.5, 2.2, 1.15], [73.1, 181.1, 4.5, 2.2, 0.95], [156.6, 163.8, 4.5, 2.2, 0.95], [158.5, 160.2, 4.5, 2.2, 0.95], [164, 136.4, 4.5, 2.2, 0.95], [161.8, 126.7, 4.5, 2.2, 1.15], [158.7, 124.2, 4.5, 2.2, 0.95], [145.9, 114.8, 4.5, 2.2, 1.15], [132.3, 123.1, 4.5, 2.2, 0.95], [129.4, 125.8, 4.5, 2.2, 1.15], [122.9, 132, 4.5, 2.2, 1.15], [118.5, 136.1, 4.5, 2.2, 0.95], [115.6, 138.9, 4.5, 2.2, 0.95], [108.4, 143.5, 4.5, 2.2, 0.95], [88.4, 142.2, 4.5, 2.2, 0.95], [123, 53.9, 4.5, 2.2, 1.15]],
         "trodden": {
             "way": 0.8,
             "fights": 1.0,
             "p02_gate_court": 0.8,
-            "p04_stable_lane": 0.35,
+            "p04_stable_lane": 0.8,
             "p05_coach_yard": 0.85,
-            "p06_farriers_row": 0.85,
-            "p07_kings_seat": 0.65,
+            "p06_farriers_row": 1.0,
+            "p07_kings_seat": 0.9,
             "p11_beacon_lane": 0.65,
             "p12_kings_gate": 0.45,
             "p13_glass_garden": 0.55,
@@ -237,9 +250,9 @@ ZONE = {
             "p15_pentice_end": 0.35,
             "p16_kneeling_court": 0.45,
             "p17_lamplit_walk": 0.35,
-            "p18_lamplit_walk_south": 0.4,
+            "p18_lamplit_walk_south": 0.7,
             "p19_guard_court": 0.35,
-            "p20_throne_stair": 0.35,
+            "p20_throne_stair": 0.6,
             "p21_iseult": 0.5,
         },
         # Pale ash under the fights that stood dark on dark (dress_city.ash_at).

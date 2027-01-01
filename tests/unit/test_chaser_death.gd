@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## A killed chaser is thrown, lies still and crumbles, and never stands up again
 ## (spec 0008, rule 8). Real player scene, real ticks.
 
+const FREE_CLOCK := true
 const CHASER := "res://scenes/world/mobs/melee_chaser.tscn"
 const RATES: Array[int] = [60, 120]
 
