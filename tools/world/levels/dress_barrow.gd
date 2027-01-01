@@ -309,6 +309,8 @@ func build(builder: Object) -> void:
 		"tones": [LIMESTONE_DARK, LIMESTONE, LIMESTONE_DARK], "mat": rock.rock_mat(), "beds": 2
 	}
 	beds["long"] = 1.5
+	beds["rough"] = 0.17
+	beds["clear"] = 0.0
 	DEPTHS.new(self, beds, _ground_top).build(props)
 	_spare_the_lamps(props, FLAT)
 

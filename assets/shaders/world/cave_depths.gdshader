@@ -6,7 +6,7 @@ render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, fog_disable
 // and UV.y, how much of a drop this is (0 to 1). Original work.
 
 uniform vec3 haze : source_color = vec3(0.3, 0.34, 0.43);
-uniform float strength = 0.13;
+uniform float strength = 0.11;
 
 // Random numbers, 256 x 256 (tools/world/levels/grain_table.gd).
 uniform sampler2D grain : filter_linear, repeat_enable, hint_default_white;
@@ -18,7 +18,7 @@ const vec3 CAM_UP = vec3(-0.40825, 0.8165, -0.40825);
 const vec3 CAM_BACK = vec3(0.57735);
 // Brought this far toward the camera, which moves nothing in the picture, so that it
 // hangs before the stones it drifts over.
-const float LIFT = 2.2;
+const float LIFT = 4.0;
 
 varying vec3 v_world;
 
