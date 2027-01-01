@@ -41,3 +41,14 @@ func test_edge_stones_are_uneven() -> void:
 		rubble += 1 if w < 0.62 else 0
 		before = w
 	assert_true(slabs > 25 and rubble > 120, "%d slabs and %d small of 400" % [slabs, rubble])
+
+
+func test_a_swaying_crowd_may_step_in_and_out_of_a_lamp() -> void:
+	## Two centimetres decided whether the hero stood in a lamp's light (Ember Mines,
+	## the miners' bridge), so the count went to and fro and never agreed.
+	var sway: Array[int] = [900, 1017, 1013, 1017, 1013, 1017, 1013, 1017, 1013, 1017]
+	assert_true(not ZONE_LOAD.settled(sway), "not one steady count")
+	assert_true(ZONE_LOAD.settled(sway, true), "but steady at both places")
+	assert_true(not ZONE_LOAD.settled(sway.slice(0, -1), true), "and the heavier one counts")
+	var still_coming: Array[int] = [500, 510, 600, 610, 700, 710, 800, 810]
+	assert_true(not ZONE_LOAD.settled(still_coming, true), "both still climbing")

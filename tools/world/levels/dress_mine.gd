@@ -69,6 +69,12 @@ func _build_cave_walls(holder: Node) -> void:
 	var walls := ROCK.new(self)
 	walls.build(holder)
 	EDGE.new(self, walls).build(holder)
+	var lumps := {
+		"tones": [ROCK.GRANITE, ROCK.GRANITE_DARK, ROCK.GRANITE_WARM], "mat": wall_mat(), "beds": 1
+	}
+	lumps["long"] = 1.0
+	var black := func(p: Vector2) -> float: return maxf(_ground_top(p), walls.sheet_at(p))
+	DEPTHS.new(self, lumps, black).build(holder)
 
 
 func _tool() -> SurfaceTool:

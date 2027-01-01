@@ -450,6 +450,18 @@ z = {
     ],
 }
 
+# Caged lights on the ways below ours, where the hold's dead still walk: seen over the
+# floor's edge, never reached (cave_depths.gd).
+for k, (x, y, note) in enumerate([
+    (63, 146, "a caged light on a way below the souterrain's foot"),
+    (159, 178, "a caged light far under the squeeze"),
+    (147, 239, "a caged light below the bat gallery"),
+    (81, 270, "a caged light under the flowstone stair"),
+]):
+    z["landmarks"].append({"id": f"deep_lamp_{k + 1}", "pos": [x, y], "kind": "deep_lamp", "note": note})
+    z["lights"].append({"pos": [x, y], "height": 2.1, "color": [1.0, 0.62, 0.3], "energy": 1.2,
+                        "range": 6, "why": note, "shadow": False})
+
 with open(OUT, "w") as f:
     json.dump(z, f, indent=1)
     f.write("\n")
