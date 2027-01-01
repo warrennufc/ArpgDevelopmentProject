@@ -102,6 +102,10 @@ jobs:
         run: |
           python3 -m unittest tools/design/test_saving.py
           python3 tools/design/save_gaps.py --check
+      - name: The town smith's rules and table (spec 0012)
+        run: |
+          python3 -m unittest tools/design/test_smith_sim.py
+          python3 tools/design/smith_sim.py --check
       - name: Rebuild reach tool (one edit rebuilds only what stands near it)
         run: python3 -m unittest tools/world/levels/test_rebuild_reach.py
 
