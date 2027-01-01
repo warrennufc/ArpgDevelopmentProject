@@ -208,7 +208,7 @@ func _round_tower(holder: Node, id: String, x: float, y: float) -> void:
 			var r := [core.call(lo), core.call(hi), 1.75]
 			if j == 1 and k == 0:
 				continue
-			var faces := "o" + ("i" if j <= 1 else "")
+			var faces := "oi"  # the far side is seen through the broken head
 			if j == 1 and k == 1:
 				faces += "r"
 			elif j == 1 and k == around - 1:
@@ -274,21 +274,18 @@ func _round_tower(holder: Node, id: String, x: float, y: float) -> void:
 		var p := Vector3(cos(a) * r, 0, sin(a) * r)
 		if p.normalized().dot(out) > 0.72:
 			continue  # the way to the ladder is clear
-		var big := rng.randf_range(0.18, 0.5)
-		SHORE.stone(
-			st,
-			on_ground(p.x, p.z, big * 0.1),
-			Vector3(big * 1.2, big * 0.75, big),
-			BLOCK,
-			rng,
-			3,
-			0.6
-		)
+		var big := rng.randf_range(0.13, 0.36)
+		_fallen_stone(on_ground(p.x, p.z, 0.0), Vector3(big * 1.25, big * 0.65, big), BLOCK)
 	finish(holder, "LM_" + id, b.call("_cyl", 2.8, 8.0), _lift(4.0))
 	# coast_light.gd finds the fire by this mesh, then draws its own flames.
 	begin(x, y)
 	KIT.box(st, face, Vector3(0, 3.25, 1.75), Vector3(0.6, 0.4, 0.4), COAL)
 	finish(holder, "LM_%s_fire" % id)
+
+
+## A stone that has come off a ruin: coast_houses.gd draws the kind its walls are laid of.
+func _fallen_stone(at: Vector3, size: Vector3, tone: Color) -> void:
+	SHORE.stone(st, at, size, tone, rng, 3, 0.6)
 
 
 ## The stones before the tower's and the huts' dark hearts: coast_houses.gd lays them.
@@ -351,26 +348,16 @@ func _booley() -> void:
 		var a := deg_to_rad(a0 + step * 0.5)
 		for q in range(2):
 			var r := 1.66 + 0.4 * q
-			SHORE.stone(
-				st,
-				Vector3(cos(a) * r, hi + 0.04, -sin(a) * r),
-				Vector3(0.3, 0.14, 0.24),
-				[Color(0.13, 0.15, 0.065, 0.0), BLOCK, BLOCK][rng.randi() % 3],
-				rng,
-				3,
-				0.6
+			_fallen_stone(
+				Vector3(cos(a) * r, hi + 0.01, -sin(a) * r),
+				Vector3(0.24, 0.09, 0.19),
+				[Color(0.13, 0.15, 0.065, 0.0), BLOCK, BLOCK][rng.randi() % 3]
 			)
 		if hi < 0.75:
 			for q in range(3):
 				var r := rng.randf_range(2.3, 3.1)
-				SHORE.stone(
-					st,
-					on_ground(cos(a) * r, -sin(a) * r, 0.03),
-					Vector3(0.26, 0.16, 0.22),
-					BLOCK,
-					rng,
-					3,
-					0.6
+				_fallen_stone(
+					on_ground(cos(a) * r, -sin(a) * r, 0.0), Vector3(0.2, 0.11, 0.16), BLOCK
 				)
 	# Couples and wattles fallen in, and the hearthstone nobody has lit.
 	spar(Vector3(-1.5, 0.75, 0.7), on_ground(1.1, -0.5, 0.1), 0.09, 0.07, SALT_OAK * 0.8)
