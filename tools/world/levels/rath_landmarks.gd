@@ -6,8 +6,15 @@ extends "res://tools/world/levels/solasi_landmarks.gd"
 ## Original work.
 
 const COURT := preload("res://tools/world/levels/glass_court.gd")
+const GARDEN := preload("res://tools/world/levels/rath_garden.gd")
 const LACQUER := Color(0.1, 0.085, 0.12, 0.0)
 const COURT_GLASS := Color(0.3, 0.0, 0.0, 1.0)
+## Where the garden's rose beds lie round its edge, in degrees from east.
+const BEDS := [97.0, 118.0]
+## Where the hall's bronze ray to the west door runs out, from the terrace's centre.
+const ROAD_END := Vector2(6.27, -0.9)
+## The piers of the terrace's balustrade; the road stone stands between the two nearest 135.
+const TERRACE_PIERS := [70.0, 97.0, 124.0, 146.0, 176.0, 208.0, 238.0, 262.0]
 
 var people: SurfaceTool
 var shade: SurfaceTool
@@ -22,6 +29,7 @@ func _obstacles(props: Node) -> void:
 		_glass_tree(i)
 		_end(props, "tree_%02d" % i, 0.8)
 		i += 1
+	_rose_beds(props)
 	i = 0
 	for q in r["kneelers"]:
 		_begin(Vector2(q[0], q[1]))
@@ -338,32 +346,33 @@ func _lm_first_beacon() -> void:
 
 
 func _glass_tree(i: int) -> void:
-	## The Queen's garden: bronze trees that bore emberlight for fruit.
-	KIT.prism(st, Transform3D(), Vector3(0, -0.2, 0), 0.8, 0.72, 0.55, 8, ASHLAR, PAVING)
-	var lean := Vector3(sin(i * 2.1) * 0.25, 0, cos(i * 1.7) * 0.25)
-	var crotch := Vector3(0, 1.7, 0) + lean
-	KIT.beam(st, Vector3(0, 0.3, 0), crotch, 0.34, BRONZE)
-	for k in range(8):
-		var a := TAU * k / 8.0 + i
-		var out := Vector3(cos(a), 0, sin(a))
-		var elbow := (
-			crotch + out * rng.randf_range(0.5, 0.8) + Vector3(0, rng.randf_range(0.4, 0.9), 0)
-		)
-		var tip := (
-			elbow + out * rng.randf_range(0.4, 0.8) + Vector3(0, rng.randf_range(-0.1, 0.6), 0)
-		)
-		KIT.beam(st, crotch - Vector3(0, 0.1 * k, 0), elbow, 0.17, BRONZE)
-		KIT.beam(st, elbow, tip, 0.1, BRONZE)
-		for p: Vector3 in [tip, elbow]:
-			if rng.randf() < 0.1:
-				continue
-			var vein := Color(0.955, 0.0, 0.0, 1.0)  # still a little light in it
-			var c := p - Vector3(0, 0.42, 0)
-			KIT.beam(st, p, c + Vector3(0, 0.26, 0), 0.025, IRON)
-			KIT.prism(_glass(), Transform3D(), c, 0.08, 0.2, 0.17, 7, vein, vein)
-			KIT.prism(
-				_glass(), Transform3D(), c + Vector3(0, 0.17, 0), 0.2, 0.05, 0.2, 7, vein, vein
-			)
+	## The Queen's garden: bronze trees that bore emberlight for fruit (rath_garden.gd).
+	var garden: RefCounted = GARDEN.new(st, _glass(), rng)
+	# Two stand between the camera and the fight: their crowns are thinner.
+	garden.call("tree", [1, 2, 0, 3][i % 4], [1.0, 0.45, 1.0, 0.6][i % 4])
+	garden.call("litter", func(x: float, z: float) -> float: return gp(x, -z).y, 0.95, 2.6, 26)
+
+
+## Rose beds along the garden's edge, off the walked ground.
+func _rose_beds(props: Node) -> void:
+	var c := Vector2.ZERO
+	var r := Vector2.ONE
+	for cl: Dictionary in b.z["clearings"]:
+		if cl["name"] == "glass_garden":
+			c = Vector2(cl["center"][0], cl["center"][1])
+			r = Vector2(cl["radii"][0], cl["radii"][1])
+	for k in range(BEDS.size()):
+		var a := deg_to_rad(BEDS[k])
+		var p := c + Vector2(cos(a) * r.x, sin(a) * r.y)
+		var out := Vector2(cos(a) / r.x, sin(a) / r.y).normalized()
+		while b.lerp_field(b.sd_walk, p.x, p.y) < 1.1:
+			p += out * 0.1
+		_begin(p)
+		var high: float = d.call("cap_at", p.x, p.y)
+		var o := Transform3D(Basis(Vector3.UP, out.angle() + PI * 0.5), gp(0, 0))
+		var garden: RefCounted = GARDEN.new(st, null, rng)
+		garden.call("rose_bed", o, 3.0 if k % 2 else 2.3, high)
+		_end(props, "rose_bed_%d" % k, 0.0)
 
 
 func _lm_pentice() -> void:
@@ -399,22 +408,69 @@ func _lm_pentice() -> void:
 
 
 func _lm_dawn_terrace() -> void:
-	## A low broken balustrade round the west edge, a bench, and the stone the
-	## Beacon Road was measured from.
-	for k in range(26):
-		var a := deg_to_rad(95.0 + k * 7.0)
-		var p := Vector2.from_angle(a) * 8.9
-		if b.lerp_field(b.sd_walk, origin.x + p.x, origin.y + p.y) < 0.25 or rng.randf() < 0.12:
-			continue
-		var turn := Transform3D(Basis(Vector3.UP, a + PI * 0.5), gp(p.x, p.y))
-		KIT.box(st, turn, Vector3(0, 0.1, 0), Vector3(1.05, 0.5, 0.5), ASHLAR)
-		for x in [-0.3, 0.3]:
-			KIT.prism(st, turn, Vector3(x, 0.35, 0), 0.12, 0.1, 0.5, 6, ASHLAR, ASHLAR)
-		KIT.box(st, turn, Vector3(0, 0.92, 0), Vector3(1.1, 0.16, 0.5), KERB)
-	var stone := Transform3D(Basis(Vector3.UP, PI * 0.25), gp(-7.6, 6.6))
-	KIT.prism(st, stone, Vector3(0, -0.3, 0), 0.62, 0.42, 2.9, 5, CROSS_STONE, CROSS_STONE)
-	for k in range(8):
-		var a := TAU * k / 8.0
-		var c := stone * Vector3(0, 1.75, 0.5)
-		var out := stone.basis * Vector3(cos(a), sin(a), 0)
-		KIT.beam(st, c + out * 0.08, c + out * (0.36 if k % 2 == 0 else 0.22), 0.05, GILT)
+	## The balustrade round the west edge, the stone the Beacon Road was measured from
+	## in the middle of it, and the road itself drawn in bronze in the floor.
+	var garden: RefCounted = GARDEN.new(st, null, rng)
+	var floor_y := gp(0, 0).y
+	var o := Transform3D(Basis(), Vector3(0, floor_y, 0))
+	var r := 8.9
+	for k in range(TERRACE_PIERS.size()):
+		var a := deg_to_rad(TERRACE_PIERS[k])
+		var at := Vector3(cos(a), 0, -sin(a)) * r + Vector3(0, floor_y, 0)
+		garden.call("pier", Transform3D(Basis(Vector3.UP, a), at), k not in [1, 4])
+		if k == TERRACE_PIERS.size() - 1 or k == 2:
+			continue  # the road stone stands between the third and the fourth
+		var inset := 0.33 / r
+		var to := deg_to_rad(TERRACE_PIERS[k + 1])
+		garden.call("balustrade", o, r, a + inset, to - inset, k in [0, 4])
+		if k in [0, 4]:
+			var mid := (a + to) * 0.5
+			garden.call("thrown_down", _lying_outside(mid, r), 9)
+	var head := deg_to_rad((TERRACE_PIERS[2] + TERRACE_PIERS[3]) * 0.5)
+	var spot := Vector2.from_angle(head) * (r + 0.3)
+	var place := Transform3D(Basis(Vector3.UP, head + PI * 1.5), Vector3(spot.x, floor_y, -spot.y))
+	garden.call("road_stone", place, 2.9)
+	_road_in_the_floor(spot * 0.84)
+
+
+## Places for what fell off the balustrade at angle `mid`, none on top of another.
+func _lying_outside(mid: float, r: float) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for tries in range(200):
+		var p := Vector2.from_angle(mid + rng.randf_range(-0.28, 0.28))
+		p *= r + rng.randf_range(0.9, 3.4)
+		var at := gp(p.x, p.y)
+		if out.all(func(o: Transform3D) -> bool: return o.origin.distance_to(at) > 0.95):
+			out.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), at))
+	return out
+
+
+## The Beacon Road as her surveyors drew it: one wandering line from the stone to the
+## bronze ray that leaves the hall by its west door, and a worn ring with her star in it
+## for every beacon on the way.
+func _road_in_the_floor(from: Vector2) -> void:
+	var turns: Array[Vector2] = [from, Vector2(-5.2, 2.2), Vector2(-1.6, 3.4), Vector2(0.6, -0.6)]
+	turns.append_array([Vector2(3.8, 1.5), ROAD_END])
+	var sizes := [0.0, 0.5, 0.62, 0.46, 0.56, 0.6]
+	for i in range(turns.size() - 1):
+		var before := turns[maxi(i - 1, 0)]
+		var after := turns[mini(i + 2, turns.size() - 1)]
+		var line: Array[Vector2] = []
+		for k in range(65):
+			var p := turns[i].cubic_interpolate(turns[i + 1], before, after, k / 64.0)
+			# It runs up to each ring and no further.
+			if p.distance_to(turns[i]) > sizes[i] and p.distance_to(turns[i + 1]) > sizes[i + 1]:
+				line.append(p)
+		for k in range(0, line.size() - 1, 6):
+			var p := line[k]
+			var q := line[mini(k + 6, line.size() - 1)]
+			_inlay(origin, p.angle(), p.length(), q.angle(), q.length(), 0.12)
+	for i in range(1, turns.size()):
+		var c := origin + turns[i]
+		var lost := rng.randi_range(0, 23)
+		for k in range(24):
+			if posmod(k - lost, 24) > 3:  # a stretch of every ring is prised up
+				_inlay(c, TAU * k / 24.0, sizes[i], TAU * (k + 1) / 24.0, sizes[i], 0.07)
+		for k in range(8):
+			var tip: float = sizes[i] * (0.5 if k % 2 else 0.8)
+			_inlay(c, TAU * k / 8.0, 0.06, TAU * k / 8.0, tip, 0.09)
