@@ -694,30 +694,34 @@ func bawn_gate(holder: Node, id: String, x: float, y: float) -> void:
 	finish(holder, "LM_%s" % id)
 
 
+## A length of rubble wall over `foot` (x and z, metres); a zone may lay its own kind.
+func _low_wall(foot: Rect2, tall: float) -> void:
+	var to := foot.end
+	KIT.column(
+		st,
+		Transform3D(),
+		foot.position.x,
+		to.x,
+		foot.position.y,
+		to.y,
+		-1,
+		tall,
+		tall,
+		RUBBLE,
+		BLOCK
+	)
+
+
 func hull_forge(holder: Node, id: String, x: float, y: float) -> void:
 	## An upturned galley hull on low rubble walls, its waist torn open for the
 	## smith (art direction panel 4: hull houses).
 	begin(x, y, [66.0, 60.0])
 	var half := 5.2
 	for s in [[-half + 0.6, -half * 0.42], [half * 0.36, half - 0.6]]:
-		KIT.column(st, Transform3D(), s[0], s[1], 1.55, 2.05, -1.0, 1.15, 1.15, RUBBLE, BLOCK)
-	KIT.column(
-		st, Transform3D(), -half + 0.6, half - 0.6, -2.05, -1.55, -1.0, 1.15, 1.15, RUBBLE, BLOCK
-	)
+		_low_wall(Rect2(s[0], 1.55, s[1] - s[0], 0.5), 1.15)
+	_low_wall(Rect2(-half + 0.6, -2.05, half * 2.0 - 1.2, 0.5), 1.15)
 	for s in [-1.0, 1.0]:
-		KIT.column(
-			st,
-			Transform3D(),
-			s * (half - 0.6) - 0.25,
-			s * (half - 0.6) + 0.25,
-			-1.7,
-			1.7,
-			-1.0,
-			1.3,
-			1.3,
-			RUBBLE,
-			BLOCK
-		)
+		_low_wall(Rect2(s * (half - 0.6) - 0.25, -1.7, 0.5, 3.4), 1.3)
 	KIT.quad(
 		st,
 		on_ground(-4.4, -1.5, 0.03),

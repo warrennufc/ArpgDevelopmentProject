@@ -1,6 +1,6 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "2bcc4da7ff5f0559d6ff5f1baf5f16358489700bfa1108ac17aabb2f9b598902",
+  "built_sha256": "175d22e78a6777cb305715d2cc1d9f9f42d949e7e61bf18808e6256aac2051b5",
   "packs": {
     "p01_wreck_debris": {
       "colour": 37.4,
