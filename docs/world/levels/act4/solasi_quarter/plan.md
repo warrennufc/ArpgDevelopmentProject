@@ -75,6 +75,8 @@ Deeper dusk than Rathsolas, colder and bluer (climate `ruined_city`). Two famili
 
 **Fires burn behind the fights.** A fire down the screen from a pack hangs its flames, halo and lit smoke in front of the mobs: at the Chandlers' Stair they stood orange on orange. The big one now burns up the screen from them, so they stand dark on lit stone. `city_fire.gd` holds down every halo and the lit smoke over all packs and over both arms of the fork (`city.walked` has a line for each), and `test_act4_hero_not_in_the_haze.gd` checks it. A lamp entry of `2` holds a spark but leaves the setts before it dry, where its image would lie in a fight like a hole.
 
+**No dark gap on the way.** `way_ground.json` reads the ground at every metre: 14 of 370 are darker than lightness 42, from 60. Both bridges over the leat were the darkest ground in the quarter and have no room for a post, so the two piers of the far parapet carry a lamp each (`bridge_lamps()` in `dress_solasi.gd`). Lamps stand clear of the house fronts: three had their globes inside a jettied floor (`test_act4_lamps.gd`).
+
 ## Dice of its own for every house (#346)
 
 The layout sets `city.own_seeds`: each house, yard, kerb stone, fallen stone and fire is dealt from the zone's seed and its own place, so an edit rebuilds what stands near it and nothing else. Moving the house fire at the Chandlers' Stair by 1 m rewrote 267 of 375 pieces before and rewrites 2 of 378 now (`tools/world/levels/rebuild_reach.py`; limit 10%). Switching it on dealt the whole quarter once more: 481 houses and 254 yards and corners (482 and 251 before), on other plots. One plot west of the way is kept clear (`keep_clear` at 52.5, 69), because a tall house there laid its dusk shadow over the hero at 50 m.

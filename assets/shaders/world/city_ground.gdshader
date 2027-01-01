@@ -53,6 +53,7 @@ varying vec4 v_street;
 const float CHANNEL = 0.19;  // half the gutter's width, metres, where it is neither
 const float KERB = 0.56;  // from its middle to the outside of its kerb
 const float BRIDGED = 5.2;  // metres of gutter to one covering slab, or to none
+const float FLAG_DIRT = 0.9;  // soot and mud on the gutter's slabs, 0 is fresh from the yard
 const float RUT = 0.88;  // from its middle to a wheel
 
 vec4 dice(vec2 cell) {
@@ -303,6 +304,14 @@ void fragment() {
 	if (laid > 0.5) {
 		float shade = laid > 1.5 ? 0.9 + 0.2 * h2.w : 1.02 + 0.3 * h2.w;
 		setts *= mix(shade * (0.84 + 0.32 * big) * (0.9 + 0.2 * fine), 0.66, joint);
+		// Years of smoke and mud on them: soot in drifts that stop at no joint, dirt along
+		// every edge, feet and wheels have rubbed the high middle clean, rain has pitted it.
+		float soot = fbm(p * 1.9 + 31.0) + 0.16 * (h1.w - 0.5);
+		float rubbed = smoothstep(0.03, 0.2, gap + (fine - 0.5) * 0.16);
+		float pits = smoothstep(0.62, 0.74, noise(p * 19.0)) * smoothstep(0.35, 0.6, big + 0.2 * h1.x);
+		float dirt = max(smoothstep(0.42, 0.66, soot) * 0.85, 0.7 * (1.0 - rubbed));
+		dirt = max(dirt, 0.6 * pits) * FLAG_DIRT * (laid > 1.5 ? 1.0 : 0.6);
+		setts *= mix(vec3(1.0), vec3(0.5, 0.48, 0.47), dirt * (1.0 - joint));
 	}
 	setts *= 1.0 - channel * (0.2 + 0.1 * id);
 	setts = mix(setts, COLOR.rgb * (0.95 + 0.3 * id) * (1.0 - 0.3 * joint), sunk * 0.8);
