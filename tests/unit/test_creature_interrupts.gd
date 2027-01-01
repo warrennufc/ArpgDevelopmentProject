@@ -344,8 +344,11 @@ func test_reset_brings_a_dead_creature_back_as_new() -> void:
 
 
 func test_crab_legs_clear_the_hatch() -> void:
-	# Middle of the hatch slab: half as wide as the wood, legs are 7 cm thick.
-	for act: String in ["guard and slam", "walk"]:
+	# Middle of the hatch slab: half as wide as the wood, legs are 7 cm thick. In the
+	# slam the hull swings out over its planted feet, and 8 cm here leaves 1 cm
+	# between the wood and the knee beside it (#157).
+	var least := {"guard and slam": 0.08, "walk": 0.03}
+	for act: String in least:
 		var course := _course(CRAB)
 		var crab := course.creature
 		var hatch := crab.skeleton.find_bone("Hatch")
@@ -362,7 +365,7 @@ func test_crab_legs_clear_the_hatch() -> void:
 					var at := into * crab.leg_joint(leg, k).lerp(crab.leg_joint(leg, k + 1), share)
 					var out := (at - Vector3(0.0, 0.76, 0.0)).abs() - Vector3(0.6, 0.08, 0.6)
 					worst = minf(worst, out.max(Vector3.ZERO).length())
-		assert_true(worst > 0.03, "%s: leg %.1f cm from the hatch" % [act, worst * 100.0])
+		assert_true(worst > least[act], "%s: leg %.1f cm from the hatch" % [act, worst * 100.0])
 		course.free_creature()
 
 
