@@ -60,8 +60,8 @@ void fragment() {
 		float seep = smoothstep(0.62, 0.8, noise(vec2(p.x * 2.1, up * 0.07 + v_id * 5.0)));
 		col *= 1.0 - 0.45 * seep;
 		rough -= 0.25 * seep;
-		float lime = smoothstep(0.6, 0.85, noise(vec2(p.x * 5.0, up * 0.35))) * smoothstep(2.4, 0.1, v_top - up) * step(0.62, fract(v_id * 5.1));
-		col = mix(col, vec3(0.5, 0.5, 0.46), lime * 0.6 * smoothstep(2.0, 5.0, v_top));
+		float lime = smoothstep(0.55, 0.95, noise(vec2(p.x * 5.0, up * 0.35)) + (grain - 0.5) * 0.5) * smoothstep(1.7, 0.1, v_top - up) * step(0.62, fract(v_id * 5.1));
+		col = mix(col, vec3(0.5, 0.5, 0.46), lime * 0.34 * smoothstep(2.0, 5.0, v_top));
 		// Darker into the crack between columns and toward the foot.
 		col *= 0.82 + 0.18 * smoothstep(-0.4, 3.2, up);
 		// The arrises have weathered pale; hoary lichen greys the face above the spray.

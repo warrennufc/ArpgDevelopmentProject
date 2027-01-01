@@ -163,6 +163,16 @@ The heaps moved a little. Each is solid under all of its lanterns, and the two o
 
 Measured again after the rebuild. The hero's weakest spot is 10.7, at 330 m (10.7 before, limit 8), and the weakest pack 20.5, at the sinkhole. The heaviest view is still the forecourt: 1.32 million triangles at rest and 2.20 million in a full fight. The cage store itself is 0.28 million at rest and 1.41 in a full fight.
 
+## The ways below ours (2027-01-01)
+
+Below the cage store, and along every cave, the picture went flat black past the floor's near edge. Now beds of limestone step down from it in broken ledges, each darker than the last, with thin dust over them, as in the Ember Mines (`cave_depths.gd`; the plan of the mines tells how). The pale broken lip stays the edge a player reads: no stone lies within 2.6 m of the floor or in front of it, and `test_act2_depths` holds that.
+
+Four caged lamps burn on ways below ours, where no road goes: at the souterrain's foot, under the squeeze, below the bat gallery and under the flowstone stair. Their story is PROPOSED, for Story: the hold's dead still walk down there.
+
+![Before and after: past the floor's edge](depths_before_after.jpg)
+
+Measured again: the hero passes at all 83 spots, the weakest still 10.7, at 330 m (limit 8), and the weakest pack is still 20.5, at the sinkhole. The heaviest view is unchanged: the forecourt, 1.32 million triangles at rest and 2.20 in a full fight.
+
 ## Performance
 
 2026-12-30, full fight (the hero and 40 moving stand-ins of 10,000 triangles, limits 2.5 million triangles and 1,500 draw calls, PLACEHOLDER, #363), from `zone_load.gd` at its standard size:
@@ -211,6 +221,7 @@ Tracked in issue #165.
 - 60 fps at 1080p on the minimum-spec PC is not measured.
 - Above ground the light is still flatter than the concept.
 - The forecourt, at rest, is close to the 1.4 million triangle limit: measure again after any planting there.
+- Beside the steep sides of the caves the dark is still nearly empty, with only dust in it. At the souterrain's foot the dust ends in a faint hard line behind the hill.
 - The hero has not been measured with the new axe carry (PR 312).
 - The small cairns are plainer than the great one.
 - Bats fly in the bestiary; here they are capsules on the ground like every other stand-in.

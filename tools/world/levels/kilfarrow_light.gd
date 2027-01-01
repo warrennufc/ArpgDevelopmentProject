@@ -14,7 +14,7 @@ const LAMPS := {
 	# Small, for the goods under the awning: a street lamp here drowned the hero at the stone.
 	"stall_lantern": ["horn lantern on a stall", 1.4, 6.5, false, 2.6],
 	# He walks right in front of it: a street lamp's glow there was as bright as he is.
-	"gate_lantern": ["lantern under the gate's vault", 1.2, 8.5, false, 3.0],
+	"gate_lantern": ["lantern under the gate's vault", 0.8, 8.5, false, 3.0],
 	"window": ["candlelight through a leaded window", 1.25, 4.6, false, 2.0],
 	"hall": ["hearth light through an open door", 2.4, 7.0, true, 2.6],
 	"loop": ["watcher's lamp behind a loop", 0.0, 0.0, false, 1.4],
@@ -87,7 +87,7 @@ func _source(kind: String, at: Vector3, i: int) -> void:
 			_glow("Halo_" + id, at + Vector3(0, 0.3, 0), 4.5, FIRE_FAR, 0.2)
 			_sparks("Embers_" + id, at + Vector3(0, 0.4, 0), 0.2, 24, EMBER)
 			_one_lamp(
-				id, "cresset before the gate", at + TO_CAMERA * 0.6 + Vector3(0, 0.7, 0), 3.0, 9.0
+				id, "cresset before the gate", at + TO_CAMERA * 0.6 + Vector3(0, 0.7, 0), 1.8, 6.5
 			)
 		"forge":
 			_flame("Flame_" + id, at, Vector2(0.9, 0.75), 1.35, 0.3)

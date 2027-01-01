@@ -125,11 +125,71 @@ func test_body_armour_changes_what_it_reckons_with() -> void:
 	var model := player.model
 	model.gear.wear(WornGear.Slot.HEAD, COIF)
 	assert_almost_eq(model.light.lift_per_strength, HeroLight.LIFT_IN_RAGS, 0.0001, "a cap")
+	assert_almost_eq(model.light.dark_parts_above, HeroLight.DARK_PARTS_IN_RAGS, 0.0001, "a cap")
 	model.gear.wear(WornGear.Slot.CHEST, HAUBERK)
 	assert_almost_eq(model.light.lift_per_strength, HeroLight.LIFT_IN_MAIL, 0.0001, "mail")
+	assert_eq(model.light.dark_parts_above, HeroLight.OFF, "mail has no pale shirt")
 	model.gear.take_off(WornGear.Slot.CHEST)
 	assert_almost_eq(model.light.lift_per_strength, HeroLight.LIFT_IN_RAGS, 0.0001, "off")
+	assert_almost_eq(model.light.dark_parts_above, HeroLight.DARK_PARTS_IN_RAGS, 0.0001, "off")
 	player.free()
+
+
+## Him from behind as measured at a run in Kilfarrow: a pale shirt that takes up the light,
+## less of it the stronger it gets, and shorts, legs and hair that hardly do.
+## [param shirt] is its share of the points, [param legs] what a unit of light adds to the rest.
+func _run_from_behind(
+	light: HeroLight, looks: int, ground: float, shirt := 0.55, legs := 0.016
+) -> void:
+	for i in looks:
+		var seen := _seen(ground, _legs(light, legs))
+		var lit := 0.11 * light.strength / (1.0 + 0.2 * light.strength)
+		var pale := PicturePatch.lightness_of(PicturePatch.luminance(32.0) + lit)
+		for point in int((seen.size() - HeroLight.RING_POINTS) * shirt):
+			seen[HeroLight.RING_POINTS + point] = pale
+		light._on_seen(seen, light.strength, light._jumps)
+		light._shine(
+			move_toward(light.strength, light._wanted, light.ease_rate * HeroLight.LOOK_EVERY)
+		)
+
+
+func _legs(light: HeroLight, lift := 0.016) -> float:
+	return PicturePatch.lightness_of(PicturePatch.luminance(22.0) + lift * light.strength)
+
+
+## His shirt alone once brought him 20 over the ground on average, and the light sank to its
+## weakest while the rest of him was as dark as the street (issue #440).
+func test_a_pale_shirt_does_not_put_out_the_light_on_his_legs() -> void:
+	for ground in range(8, 24, 3):
+		var light := HeroLight.new()
+		_run_from_behind(light, 12, ground)
+		assert_true(_legs(light) - ground >= light.dark_parts_above - 1.0, "legs on %d" % ground)
+		light.free()
+
+
+## Also where his legs take up half as much again as the light reckons with.
+func test_from_behind_the_light_holds_still_on_even_ground() -> void:
+	for shirt: float in [0.3, 0.55, 0.7]:
+		for legs: float in [0.016, 0.03, 0.045]:
+			for ground in range(8, 36, 3):
+				var light := HeroLight.new()
+				_run_from_behind(light, 20, ground, shirt, legs)
+				var was := light.strength
+				for i in 8:
+					_run_from_behind(light, 1, ground, shirt, legs)
+					var case := "ground %d, shirt %s, legs %s" % [ground, shirt, legs]
+					assert_almost_eq(light.strength, was, 0.1, case)
+				light.free()
+
+
+func test_from_behind_it_still_goes_out_on_pale_ground() -> void:
+	for pale: float in [54.0, 58.0, 65.0]:
+		var light := HeroLight.new()
+		_run_from_behind(light, 10, 20.0)
+		assert_true(light.strength > 1.0)
+		_run_from_behind(light, 10, pale)
+		assert_almost_eq(light.strength, 0.0, 0.001, "on %s" % pale)
+		light.free()
 
 
 ## Once a single odd look lit him on sand, and he stayed lit, as light as the sand.

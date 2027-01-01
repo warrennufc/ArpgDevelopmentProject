@@ -30,7 +30,7 @@ A kill can pay, and you know it at a glance: something flies out, lands with a s
 | --- | --- |
 | He dies and comes back to the zone's start | Stay |
 | He leaves by a waypoint or the way through, and returns to the same zone instance | Stay |
-| He opens a fresh instance, or quits the game | Gone. If a rare or unique is still lying there, the game asks once: "Leave the Rusted Sparth behind?" |
+| He opens a fresh instance, or quits the game | Gone. If a rare or unique is still lying there, the game asks once: "Leave the Rusted Sparth behind?" (when he quits, as a line in the leaving window of [spec 0011](0011-saving-and-loading.md)) |
 | Test floor, where mobs come back for ever | The newest 60 stay: the oldest common goes first, then magic, then rare, never a unique |
 
 4. **Kills he doesn't live to see.** If a trap or a Bleed kills while he lies dead, XP and drops still come, and the spot is judged from the zone's start, where he will stand. A level then raises only the maximum; it doesn't wake him. Once he has left the zone, nothing there pays.
@@ -109,7 +109,7 @@ An act's last boss gives him an upgrade 36% of the time. In 2% of boss kills nei
 | Twice as many rares | 96 min | 71 min | Weapons and defences 4% stronger |
 | Rare mobs always drop magic or better, for his class | 92 min | 69 min | Weapons 6%, defences 5% stronger |
 
-A richer hero is harder to please, so his wait stays about the same. What would help is a way to **aim** for the piece he lacks: the town smith M wants later. So the drop numbers stay, and the wait becomes the crafting spec's first target.
+A richer hero is harder to please, so his wait stays about the same. What helps is a way to **aim** for the piece he lacks: the town smith, [spec 0012](0012-the-town-smith.md) (PROPOSED), who brings it to about 45 minutes. So the drop numbers stay.
 
 - **A boss never pays in another class's gear (PROPOSED, 31 December).** Until now four boss kills in ten had a sure rare made for somebody else, and one in twenty had two. Now none has. What is left in the line under the table is a one-handed weapon, a targe or a lantern for a hero who fights two-handed: his class can hold it, this hero doesn't want it.
 - **It is a fairer reward, not a sure upgrade.** 480 heroes, acts 1 / 2 / 3 / 4. "Within 3 levels" also counts a piece he has to carry until he is high enough:
@@ -127,7 +127,7 @@ Two kinds gain nothing. Within 3 levels the newest band gains 2 to 5 points in a
 ## What this changes elsewhere
 
 - **0005:** the drop numbers it states now live in `drops.json`, unchanged, except that a boss's two sure rares are always for the hero's class. Its promised drop simulation is `loot_pace.py` and `test_loot_sim.py`.
-- **#16 (saves):** the bag, worn items, gold and XP are saved, items on the ground are not. Whether progress since the last save point is lost on quitting is #16's to say.
+- **[Spec 0011](0011-saving-and-loading.md) (saves, #16):** the bag, worn items, gold and XP are saved at save points, items on the ground are not. Quitting anywhere but in town loses what came after the last save, and one window says so before; the question about a rare on the ground is a line in it.
 
 ## Out of scope
 

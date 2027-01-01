@@ -102,7 +102,8 @@ func test_a_reused_voice_starts_at_full_level() -> void:
 
 
 func test_a_skill_effect_starts_at_full_level() -> void:
-	SfxBank._cache[&"attack_test"] = _tone()
+	# A bare WAV is a loop to SfxBank, which starts anywhere in it.
+	SfxBank._cache[&"attack_test"] = AudioMix.make_randomizer([_tone()], 0.0, 0.0)
 	var voice := SfxBank.play_at(root, &"attack_test", Vector3.ZERO)
-	SfxBank._cache.erase(&"attack_test")
 	assert_almost_eq(await _attack_db(voice), 0.0, 0.5)
+	SfxBank.clear_cache()

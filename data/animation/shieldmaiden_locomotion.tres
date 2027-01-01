@@ -4,4 +4,5 @@
 
 [resource]
 script = ExtResource("1_settings")
+boot_sole = 0.0204
 max_reach = 0.97

@@ -9,13 +9,14 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 // What this pass paints: 0 the fill, 1 the dark edges, 2 the line.
 uniform int part = 0;
 uniform vec3 line_colour : source_color = vec3(0.878, 0.208, 0.169);
+uniform vec3 fill_colour : source_color = vec3(0.45, 0.03, 0.03);
 uniform vec3 edge_colour : source_color = vec3(0.02, 0.015, 0.015);
 uniform float radius = 1.0;
 uniform float line_width = 0.04;
-uniform float edge_width = 0.03;
+uniform float edge_width = 0.04;
 uniform float line_strength = 0.75;
-uniform float edge_strength = 0.7;
-uniform float fill_strength = 0.1;
+uniform float edge_strength = 0.95;
+uniform float fill_strength = 0.45;
 // How far the fill has grown, 0 to 1.
 uniform float share = 0.0;
 
@@ -29,7 +30,7 @@ void fragment() {
 	float pixel = max(fwidth(at), 0.0001);
 	float inside = radius - line_width;
 	if (part == 0) {
-		ALBEDO = line_colour;
+		ALBEDO = fill_colour;
 		ALPHA = fill_strength * clamp((radius * share - at) / pixel + 0.5, 0.0, 1.0);
 	} else if (part == 1) {
 		ALBEDO = edge_colour;

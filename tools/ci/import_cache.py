@@ -33,12 +33,18 @@ def digest(*files: Path) -> str:
     return total.hexdigest()
 
 
+def ignored(root: Path, file: Path) -> bool:
+    """Whether Godot leaves this file alone: a .gdignore lies in a folder above it."""
+    above = file.relative_to(root).parents
+    return any((root / folder / ".gdignore").is_file() for folder in above)
+
+
 def outputs(root: Path) -> dict[str, str]:
     """Every file an import should have made, with the stamp of what it is made from."""
     project = digest(root / "project.godot")
     found = {}
     for settings in sorted(root.rglob("*.import")):
-        if ".godot" in settings.relative_to(root).parts:
+        if ".godot" in settings.relative_to(root).parts or ignored(root, settings):
             continue
         text = settings.read_text(encoding="utf-8")
         source = SOURCE.search(text)

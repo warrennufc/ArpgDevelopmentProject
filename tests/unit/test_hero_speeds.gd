@@ -15,6 +15,13 @@ const MOST_JERK := 75.0
 ## Degrees a stepping foot may be round from the hips. Past half a turn the knee does
 ## not know which way to point.
 const WIDEST_FOOT := 110.0
+## Plays in which a stepping foot goes the furthest round, at these speeds: which play,
+## and the most degrees inward and outward from the hips. The hips turn on while the
+## foot is in the air, so it is more than `step_inward` and `step_off_hips` themselves.
+const WIDE_STEPS := {
+	4.5: [[99, 81.0, 90.0], [41, 81.0, 95.0]],
+	9.0: [[50, 81.0, 101.0], [8, 81.0, 97.0]],
+}
 
 static var _libraries := {}
 
@@ -50,6 +57,17 @@ func test_a_step_on_the_spot_never_goes_backward_under_him() -> void:
 			assert_true(most[0] <= WIDEST_FOOT, "%s: foot %.0f degrees round" % [name, most[0]])
 
 
+func test_a_stepping_foot_turns_less_inward_than_outward() -> void:
+	for hero in HEROES:
+		for speed: float in WIDE_STEPS:
+			for wide: Array in WIDE_STEPS[speed]:
+				var most := _widest_steps(hero, wide[0], speed)
+				var name := "%s, %.1f m/s, random run %d" % [hero, speed, wide[0]]
+				assert_true(most.x > 30.0 and most.y > 30.0, name + " hardly turned a foot")
+				assert_true(most.x <= wide[1], "%s: %.1f degrees inward" % [name, most.x])
+				assert_true(most.y <= wide[2], "%s: %.1f degrees outward" % [name, most.y])
+
+
 func test_a_stop_in_a_turn_goes_on_the_short_way_round() -> void:
 	# He lets go at 0.86 s in this play, his hips 141 degrees short of the aim. Each
 	# foot once chose its own way round, and the hips swung to and fro between them.
@@ -69,6 +87,25 @@ func test_a_stop_in_a_turn_goes_on_the_short_way_round() -> void:
 	run.free_scene()
 	assert_true(rad_to_deg(hips[1]) > 60.0, "turned %.0f degrees" % rad_to_deg(hips[1]))
 	assert_true(rad_to_deg(hips[2]) < 10.0, "and %.0f back" % rad_to_deg(hips[2]))
+
+
+## Most degrees a stepping foot points inward (x) and outward (y) from the hips.
+func _widest_steps(hero: String, dice: int, speed: float) -> Vector2:
+	var run := _new_run(hero)
+	var play := RandomPlay.new(dice)
+	var most: Array[Vector2] = [Vector2.ZERO]
+	var ask := func(t: float, delta: float) -> LocomotionScenarios.Inputs:
+		for side: int in [HeroRig.LEFT, HeroRig.RIGHT]:
+			var foot := run.animator.feet[side]
+			if foot.is_stepping():
+				var out := rad_to_deg(wrapf(foot.yaw - run.animator.hips_yaw, -PI, PI))
+				if side == HeroRig.RIGHT:
+					out = -out
+				most[0] = most[0].max(Vector2(-out, out))
+		return _at_speed(play, t, delta, speed)
+	run.drive(RandomPlay.SECONDS, 120, ask)
+	run.free_scene()
+	return most[0]
 
 
 func _check(hero: String, speed: float) -> void:

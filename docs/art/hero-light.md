@@ -28,18 +28,20 @@ So `HeroLight` (`scripts/art/hero_light.gd`) compares the two in the picture, fo
 | The ground, for a hero of 24 to 38 unlit | Light |
 | --- | --- |
 | lighter than him by about 5 or more (9 when he is lit already) | out: he is a dark figure |
-| anything darker | as much as puts him 20 above the ground, from 0.4 to 3.4 |
+| anything darker | as much as puts him 20 above the ground, and in the rags his darkest quarter 10 above it, from 0.4 to 3.4 |
 
 - "The ground" is the middle reading of the ring, "him" the mean of 90 points, both averaged over the last four looks. One odd look or one dark patch does not switch it. Pale and dark stretches of a second or more each still can.
 - **The points follow the skeleton, and wait for their own frame.** Two fixed lines down the middle of the picture were tried first. In a run 4 in 10 of their points missed him and read the ground, so on sand he looked as light as the sand and was lit for no reason. A death or a stagger is laid over the skeleton where the points can't see it, so the light keeps its strength until he is up (`held`). In the middle of a Blink there is nothing to read.
 - **While it is on, his unlit self is worked out, not remembered:** the mean *luminance* of the points, less 0.022 for each unit of strength (`lift_per_strength`; 0.0155 while he wears body armour). Light adds up in luminance, not in lightness, so one number does for all strengths, and a wrong answer is gone a second later. Following his changes from the moment it came on drifted, and could leave him lit for good.
 - **That number is low on purpose.** A unit really adds 0.021 to 0.045 in the rags and 0.016 to 0.024 in the Riveted Hauberk and Coif, depending on the zone (Drowned Strand, Barrowdeep and Queen's Rath, 30 December). Set too high, the light talks itself out: he is lit, judged darker than he is, put out, and lit again. Set low, he keeps the side he is on longer and stays unlit on ground he hardly shows on, so the rags don't take the mail's number.
+- **His darkest quarter has to clear the ground as well** (`dark_parts_above`, issue #440). From behind, the pale shirt takes up to three times as much of the light as he does from the front, so he was 20 above the ground *on average* at a strength of about 0.5, with shorts, legs and hair still as dark as the street. This part goes by steps from the strength he has, not by a guess at him unlit, so it does not matter which side of him is seen. Body armour has no pale part and does without it: there it would only make the cap whiter.
+- **Known limit, from behind:** lit by that much more than the 0.022, he looks paler to the sum than he would be unlit. Coming off dark ground he can then stay lit on middling-pale ground (about 42 to 48) where he would stand out better dark. Paler than that, the light goes out. It did the same up to about 46 before.
 - The other side has to be better by 4 before it switches. And if he is plainly lit (8 above the ground as drawn), he stays lit: in the dark his unlit self is too rough an estimate to act on.
 - It gains and loses at most 4 a second, so he passes quickly through the strengths that make him as light as the ground. After a respawn or a teleport the first answer is taken at once.
 
 Seven runs of 8 seconds along the way (29 December): how far he is from the ground right round him, in lightness, measured on his whole outline four times a second. In brackets, the share of the time he is within 5 of it, which is hard to see.
 
-| Run | Before #214's second pass (main) | Now |
+| Run | Before #214's second pass | After it, 29 December |
 | --- | --- | --- |
 | Drowned Strand, 60 m | 10.5 (39%) | 22.7 (0%) |
 | Barrowdeep, 250 m | 19.9 (0%) | 19.9 (0%) |
@@ -58,6 +60,16 @@ In the Riveted Hauberk and Coif, runs of 4 seconds (31 December):
 | Doirewood, 200 m | 14.2 | 0% |
 | Kilfarrow, 40 m | 12.2 | 13%, all in the first second, over a pale patch |
 | Rathsolas, 250 m | 17.4 | 0% |
+
+In the rags with his back to the camera, runs of 3 to 6 seconds (1 January), before and after his darkest quarter counted:
+
+| Run | Before | Now | Mean strength |
+| --- | --- | --- | --- |
+| Kilfarrow (the rebuilt one of #442), 20 to 55 m: the run in #440 | 8.8 (7%) | 17.1 (0%) | 0.6, now 2.4 |
+| Kilfarrow, street | 11.4 (0%) | 17.4 (0%) | 0.7, now 1.8 |
+| Kilfarrow, turning about at the way in | 6.8 (54%) | 9.6 (15%) | 1.5, now 3.1 |
+| The shieldmaiden, Kilfarrow street | 13.7 (0%) | 19.6 (0%) | 0.7, now 2.0 |
+| Doirewood, 200 m | 13.4 (0%) | 14.4 (0%) | 1.2, now 1.4 |
 
 The Hospice stays hard: its ground is close to him lit and unlit for long stretches, so no choice of side gets him clear. That needs the zone's own light.
 

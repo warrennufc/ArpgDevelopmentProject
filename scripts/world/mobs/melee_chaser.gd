@@ -61,6 +61,7 @@ var _strike_at := Vector3.ZERO
 var _strike_yaw := 0.0
 var _strike_turn := 0.0
 var _path := WalkRound.new()
+var _weight := MobWeight.new()
 var _fall: BodyFall
 ## Way and metres the killing blow throws it. No way: it died of something else.
 var _thrown_way := Vector3.ZERO
@@ -110,7 +111,10 @@ func _ready() -> void:
 	if corpse_time <= 0.0:
 		corpse_time = HitTable.corpse_seconds(DEATH)
 	brain.aggro_range = data.notice_range
+	brain.notice_time = data.notice_time
 	brain.attack_range = data.attack_range
+	_weight.speed_up = data.speed_up
+	_weight.stop_brake = data.stop_brake
 	brain.windup_time = data.windup_time
 	brain.recover_time = data.rest_time
 	brain.rest_time = data.rest_time
@@ -147,19 +151,27 @@ func _physics_process(delta: float) -> void:
 	else:
 		AttackTurns.around(target).advance(Engine.get_physics_frames(), delta)
 	var idle := brain.state == ChaserBrain.State.IDLE
+	_weight.haste = move_speed / data.move_speed
+	brain.glide = 0.0
+	# Farther off than its longest glide, as most of a crowd is, it needn't ask.
+	var longest := move_speed * move_speed / (2.0 * data.stop_brake)
+	if brain.state == ChaserBrain.State.CHASE and distance <= data.attack_range + longest:
+		brain.glide = _weight.closes_in(delta, global_position, target.global_position)
 	brain.step(delta, distance, not idle or (distance <= brain.aggro_range and _sees(target)))
 
-	var planar := Vector3.ZERO
 	# Everyone it may walk round or be pushed into on this tick.
 	var gap := (
 		maxf(data.block_gap, _knockback.length()) if _knockback_left > 0.0 else data.block_gap
 	)
 	var others := MobCrowd.of(get_tree()).within(global_position, hit_radius + gap, self)
 	if brain.wants_to_move() and target:
-		planar = _path.way(delta, global_position, target.global_position, hit_radius, others)
-		planar *= move_speed
+		var way := _path.way(delta, global_position, target.global_position, hit_radius, others)
+		_weight.walk(way, move_speed, data.stop_brake, delta)
+	elif _weight.velocity != Vector3.ZERO:
+		_weight.stop(delta)
 	else:
 		_path.stop()
+	var planar := _weight.velocity
 	if brain.state == ChaserBrain.State.WINDUP:
 		# A push still running must not slide it through its wind-up.
 		_knockback_left = 0.0
@@ -167,25 +179,27 @@ func _physics_process(delta: float) -> void:
 	elif target and brain.state != ChaserBrain.State.IDLE:
 		var to_target := target.global_position - global_position
 		if Vector2(to_target.x, to_target.z).length() > 0.01:
-			var yaw := Player.facing_yaw(to_target)
-			rotation.y = lerp_angle(rotation.y, yaw, 1.0 - exp(-turn_speed * delta))
+			var turn := _turn_to(Player.facing_yaw(to_target))
+			rotation.y += turn * (1.0 - exp(-turn_speed * delta))
 	if _knockback_left > 0.0:
 		planar += _knockback_step(delta) / delta
-	if brain.gives_way():
-		# In a wind-up nobody shoves it off its circle.
+	# In a wind-up nobody shoves it off its circle, but it may still glide to its place.
+	var gliding := not brain.gives_way() and planar != Vector3.ZERO
+	if brain.gives_way() or gliding:
 		var step := MobCrowd.step_past(others, global_position, planar * delta, hit_radius, delta)
-		planar = step / delta
+		planar = (step / delta).limit_length(planar.length() if gliding else INF)
 
 	velocity.x = planar.x
 	velocity.z = planar.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravity * delta
 	var before := global_position
 	GroundSlide.move(self)
-	if is_on_wall() and brain.gives_way():
+	if is_on_wall() and (brain.gives_way() or gliding):
 		# A wall or the hero may have turned it into one of the others.
 		var was := MobCrowd.overlap(others, before, hit_radius)
 		if MobCrowd.overlap(others, global_position, hit_radius) > was + MobCrowd.TOUCH:
 			global_position = before
+	_weight.moved = (global_position - before) * Vector3(1, 0, 1) / delta
 	figure.pose(delta, brain.windup_share())
 
 
@@ -242,16 +256,31 @@ func _knockback_step(delta: float) -> Vector3:
 	return _knockback * (before * before - after * after)
 
 
+## Radians from where it faces to yaw, by way of where it walks. With the hero right
+## behind it, its body and its path would otherwise turn opposite ways round.
+func _turn_to(yaw: float) -> float:
+	var straight := angle_difference(rotation.y, yaw)
+	if absf(straight) < PI / 2 or _weight.velocity == Vector3.ZERO:
+		return straight
+	var course := Player.facing_yaw(_weight.velocity)
+	return angle_difference(rotation.y, course) + angle_difference(course, yaw)
+
+
 func _on_brain_changed(state: ChaserBrain.State) -> void:
+	if state == ChaserBrain.State.FLINCH:
+		_weight.halt()
 	if state != ChaserBrain.State.WINDUP:
 		_ring.hide()
 		return
+	_weight.take_real_speed()
+	# Everything counts from where it will stand.
+	var stands_at := global_position + _weight.glide(get_physics_process_delta_time())
 	var way := -global_basis.z
 	if target:
-		var to_target := Player.direction_to_target(global_position, target.global_position, 0.0)
+		var to_target := Player.direction_to_target(stands_at, target.global_position, 0.0)
 		if to_target != Vector3.ZERO:
 			way = to_target
-	_strike_at = global_position + way * data.strike_ahead
+	_strike_at = stands_at + way * data.strike_ahead
 	_strike_yaw = Player.facing_yaw(way)
 	var turn := absf(angle_difference(rotation.y, _strike_yaw))
 	_strike_turn = turn / maxf(data.strike_turn_time, 0.001)

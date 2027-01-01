@@ -128,6 +128,15 @@ No sun. Every lamp in the layout names the landmark it comes from, and the test 
 
 ![Before and after: broken edges](uneven_edges_before_after.jpg)
 
+12. **A drop, not a black cut-out (2027-01-01).** References: the concept view, the Great Orme's stopes, Agricola's cut-away woodcuts, where a hill goes on below the working. The Game Director's note: past the floor's edge the picture goes flat black, up to half of it. Flaws found and fixed over seven rounds and one independent review:
+   - The rock now steps down from the floor's edge in broken ledges, each darker than the last, with thin dust drifting over them (`cave_depths.gd`). It is built on the black that was there: the camera never tilts, so a stone on the black looks just like the brink of a ledge further down. Floors, walls and the walking map did not change.
+   - Four small lamps still burn in old workings below ours, at the iron door, the tub road, the stope and the wheel road. There are none further down, where the ember dies (the lamps' story is PROPOSED, for Story).
+   - Ledges painted by a shader looked like cracked hide, and the first stones lay about like rubble. They now lie along their own ledge, and none is left alone or in a pair.
+   - The review found stones close enough and light enough to be taken for floor, loose bricks over the tops of walls, and lamps and dust that were too bright. The stones now keep clear of the pale rim, which shows again; nothing drops away behind a wall; lamps are smaller and half as strong.
+   - Measured again: the hero passes at all 63 spots in the worst of four facings, the weakest 9.1 of 8 (p02, as before), and every pack is at least 29 lighter behind than the mobs. The heaviest fight, in the harvest hall, went from 1.21 to 1.22 million triangles (limit 2.5).
+
+![Before and after: past the floor's edge](depths_before_after.jpg)
+
 ![Concept beside game](concept_vs_game.jpg)
 
 ## Performance
@@ -136,4 +145,4 @@ Every fight is measured for the mobs ([mob_contrast.json](mob_contrast.json)) an
 
 ## Known gaps
 
-Tracked in issue #185. The main ones: Fergal is a grey shape and nothing runs the fight or locks the exit yet; the second beacon is not visible; frame rate is unmeasured. The threads of light run to the seat, not to Fergal himself: they are one mesh in group `zone_light_threads` with a `strength` setting, so Gameplay can put them out when he stands up. The kneeling dead share three bodies and are plain close up. The splits in Fergal's floor are darker and flatter than the glossy sheets in the concept view, the squared masonry of the halls is very regular, the same miners' bench stands in two places. Past the last of the brink stones the dark is still flat black. The fight count uses plain stand-ins; its limits are PLACEHOLDER until #363 and a real graphics card (#242).
+Tracked in issue #185. The main ones: Fergal is a grey shape and nothing runs the fight or locks the exit yet; the second beacon is not visible; frame rate is unmeasured. The threads of light run to the seat, not to Fergal himself: they are one mesh in group `zone_light_threads` with a `strength` setting, so Gameplay can put them out when he stands up. The kneeling dead share three bodies and are plain close up. The splits in Fergal's floor are darker and flatter than the glossy sheets in the concept view, the squared masonry of the halls is very regular, the same miners' bench stands in two places. Beside the steep sides of the tunnels the dark is still nearly empty, with only dust in it. The fight count uses plain stand-ins; its limits are PLACEHOLDER until #363 and a real graphics card (#242).

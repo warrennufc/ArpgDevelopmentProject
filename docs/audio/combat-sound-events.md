@@ -138,6 +138,9 @@ first. Four enemies are then about 2 dB louder than one. It covers the hit and i
 crit ring (`on_hit_landed()`), a chaser's `hurt`, `death`, `fall` and `crumble`, and a
 creature's `hurt`, `flinch` and `stagger` (`MobSounds._play_struck()`). Steps, tells and
 blows are never thinned this way. A new sound that answers the hero's swing should use it too.
+Skill and status sounds get the same rule by themselves from `SfxBank.play_at()`, for
+everything within 0.1 s, so never play an enemy's warning through `SfxBank`: it belongs in
+`MobVoices`, where no crowd thins it.
 
 **Low life dulls the sound effects.** `LowLifeMuffle` (added by `PlayerVitals`) turns
 the hero's life into a cutoff for `AudioMix.set_muffle_hz()`: open down to 30% life, then a
