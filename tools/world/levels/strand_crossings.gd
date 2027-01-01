@@ -154,7 +154,7 @@ func _mast_way(run: float, wide: float) -> void:
 		var left := mast_x + rng.randf_range(0.02, 0.3)
 		var right := yard_x + rng.randf_range(0.08, 0.5)
 		var at := z - broad * 0.5
-		var tone := OAK.lerp(SALT_OAK, rng.randf_range(0.35, 1.0)) * rng.randf_range(0.8, 1.12)
+		var tone := SALT_OAK.lerp(BLEACHED, rng.randf_range(0.1, 0.55)) * rng.randf_range(0.8, 1.12)
 		_board(
 			Vector3(left, -0.02, at + skew),
 			Vector3(right, -0.05, at - skew),

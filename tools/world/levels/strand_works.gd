@@ -58,6 +58,13 @@ func prop(holder: Node, p: Array, i: int) -> void:
 		"outcrop":
 			_p_outcrop(p[4])
 			finish(holder, "P%02d_outcrop" % i, b.call("_cyl", 0.9 * float(p[4]), 1.0), lift)
+		"lost_yard":
+			_p_lost_yard(p[4])
+			var bar := CapsuleShape3D.new()
+			bar.radius = 0.45
+			bar.height = float(p[4]) + 0.8
+			var along := Basis(Vector3.BACK, PI / 2.0)
+			finish(holder, "P%02d_lost_yard" % i, bar, Transform3D(along, Vector3(0, 0.3, 0)))
 		"sea_chest":
 			call("_p_sea_chest")
 			finish(holder, "P%02d_sea_chest" % i, b.call("_cyl", 0.6, 1.0), lift)
@@ -125,6 +132,30 @@ func _coil(x: float, z: float, r: float) -> void:
 		KIT.beam(st, prev, p, 0.05, ROPE)
 		prev = p
 	KIT.beam(st, on_ground(x + r, z, 0.04), on_ground(x + r * 2.6, z + r * 0.7, 0.04), 0.05, ROPE)
+
+
+## A yard the sea tore off some other ship, half sunk in the sand, rope still round it. It
+## lies as a rail beside a crossing's foot: a hero who walks at the water slides along it
+## onto the boards.
+func _p_lost_yard(long: float) -> void:
+	var half := long * 0.5
+	var near := on_ground(-half, 0.0, 0.24)
+	var far := on_ground(half, 0.0, 0.2)
+	spar(near, far, 0.27, 0.33, GREY_OAK * 0.9, 11)
+	for k in range(9):
+		var at := near.lerp(far, 0.16 + 0.085 * k + 0.02 * sin(k * 2.3))
+		var ring: float = lerpf(0.29, 0.34, 0.16 + 0.085 * k)
+		for s in range(8):
+			var a := PI * s / 8.0
+			var c := PI * (s + 1) / 8.0
+			KIT.beam(
+				st,
+				at + Vector3(0.02 * s, sin(a) * ring, cos(a) * ring),
+				at + Vector3(0.02 * (s + 1), sin(c) * ring, cos(c) * ring),
+				0.05,
+				ROPE
+			)
+	_coil(half * 0.35, 0.75, 0.3)
 
 
 # --- older bones ------------------------------------------
