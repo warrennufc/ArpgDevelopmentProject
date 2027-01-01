@@ -39,6 +39,8 @@ ZONE_SHOTS=1 ZONE_HOLD=0.4 xvfb-run -a godot --path . --rendering-driver vulkan 
 
 In a running game or a Windows build, F1 opens the test menu (`scripts/dev/test_menu.gd`): it walks any zone, F3 shows the frame rate, and "Measure every zone" writes `user://frame_rates.txt` (the game shows the full path), timed on a real graphics card. Those numbers are not a pass of spec 0003, which is judged in the 40-mob fight. A new zone needs a line in `TestMenu.ZONES`; a test checks that none is missing.
 
+**Commit a zone's build once per pull request, at the end** (#454). While you try things out, build and film as above, but commit only the layout and the tools, not `scenes/zones/**`. Git keeps every version of a built piece for good, and can't store only the difference, so each build you commit and then replace makes every later clone bigger. After a review asks for changes, one more build is fine. CI prints what a pull request adds and warns over 15 MB, or when more than a quarter of it is already replaced; to see it before you push, commit, then run `git fetch origin main` and `python3 tools/ci/history_cost.py`. A replaced version only leaves the count when its commit leaves the branch.
+
 For quick looks, `ZONE_SCALE=0.6 ZONE_HOLD=0.1` renders drafts much faster, and `ZONE_SHOTS` takes a comma list of shot names or any spot as `name@x@y`. Each shot also prints a `LOAD` line with its triangles and draw calls.
 
 After any edit, check how far it reached. `rebuild_reach.py` builds a zone twice into a scratch folder, as it is and with one house fire (or the light named by `--light`) moved by 1 m, and fails when more than 10% of the pieces differ (PROPOSED limit, #346):
