@@ -77,6 +77,27 @@ func test_its_blow_comes_down_on_the_tick_that_hurts() -> void:
 			assert_almost_eq(body._strike_at, body._kit.contact + 1.0 / hz, 0.0001, label)
 
 
+## Spec 0007, "How it must read": up early, down in the circle, and low until it is over.
+func test_its_oar_goes_up_and_comes_down_in_the_circle() -> void:
+	var chaser := await _face_one(120)
+	await _until(chaser, ChaserBrain.State.WINDUP)
+	chaser.figure.body.set_process(false)
+	var body := chaser.figure.body
+	var middle := chaser.global_position
+	for i in 120:
+		await stage.ticks(1)
+		body.show_at(chaser.global_transform, 1.0 / 120.0, 1.0)
+		var tip := _oar_tip(chaser)
+		var seconds := body._strike_at
+		if seconds > 0.2 and seconds < 0.45:
+			var head := _place_of(chaser, "Head").origin
+			assert_true(tip.y > head.y + 0.6, "%.2f s: %.2f m up" % [seconds, tip.y - head.y])
+		if absf(seconds - body._kit.contact) < 0.004:
+			var away := MeleeChaser.planar_distance(middle, tip)
+			assert_true(away >= 2.0 and away <= 2.4, "it strikes %.2f m away" % away)
+			assert_true(tip.y < 1.0, "%.2f m over the ground" % tip.y)
+
+
 func test_a_hit_bends_its_trunk_away_at_once_and_its_feet_stay() -> void:
 	for degrees: float in [0.0, 90.0, 180.0, 270.0]:
 		for windup: bool in [false, true]:
@@ -264,6 +285,18 @@ func _toes(chaser: MeleeChaser, side: int) -> Vector3:
 	var skeleton := _skeleton(chaser)
 	var bone := skeleton.find_bone(TOES[side])
 	return skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
+
+
+func _oar_tip(chaser: MeleeChaser) -> Vector3:
+	var oar := chaser.figure.find_child("Oar", true, false) as MeshInstance3D
+	var box := oar.mesh.get_aabb()
+	var at := _place_of(chaser, "RightHand") * oar.transform
+	return at * Vector3(box.get_center().x, box.end.y, box.get_center().z)
+
+
+func _place_of(chaser: MeleeChaser, bone: String) -> Transform3D:
+	var skeleton := _skeleton(chaser)
+	return skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(bone))
 
 
 func _trunk(chaser: MeleeChaser) -> Vector3:

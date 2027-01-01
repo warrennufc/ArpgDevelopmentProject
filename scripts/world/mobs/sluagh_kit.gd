@@ -1,12 +1,14 @@
 class_name SluaghKit
 extends RefCounted
-## What every Drowned Oarsman shares: its clips, its oar and how it holds it.
+## What every Drowned Oarsman shares: its bones, its clips, its oar and how it
+## holds it.
 
 const CLIPS: Array[String] = [
 	"res://assets/animation/sluagh_locomotion.glb", "res://assets/animation/sluagh_attacks.glb"
 ]
 const OAR := "res://assets/models/mobs/oar.glb"
 
+var rig: MobRig
 var library := ClipLibrary.new()
 var loops: Array[ClipLibrary.Clip] = []
 var idle: Array[ClipLibrary.Clip] = []
@@ -20,7 +22,8 @@ var oar: Mesh
 var dark := StandardMaterial3D.new()
 
 
-func _init() -> void:
+func _init(skeleton: Skeleton3D) -> void:
+	rig = MobRig.new(skeleton)
 	for path in CLIPS:
 		library.add(path)
 	for clip: StringName in [

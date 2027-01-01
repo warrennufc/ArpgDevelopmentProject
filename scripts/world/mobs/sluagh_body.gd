@@ -131,8 +131,6 @@ var _idle_pose: HeroRig.Pose
 var _shown: HeroRig.Pose
 var _blend: PoseBlend
 var _blend_left := 0.0
-## From right to left across each foot, in its own frame.
-var _across: Array[Vector3] = []
 var _home := HeroRig.FootPose.new()
 var _here := HeroRig.FootPose.new()
 
@@ -147,19 +145,16 @@ var _oar_to := Transform3D.IDENTITY
 
 func _ready() -> void:
 	_chaser = get_parent().get_parent() as MeleeChaser
+	_skeleton = find_children("*", "Skeleton3D", true, false)[0]
 	if _shared == null:
-		_shared = SluaghKit.new()
+		_shared = SluaghKit.new(_skeleton)
 		_shared.dark.albedo_color = dead_color
 	_kit = _shared
-	_skeleton = find_children("*", "Skeleton3D", true, false)[0]
-	_rig = MobRig.new(_skeleton)
+	_rig = _kit.rig
 	_clip_pose = _rig.new_pose()
 	_idle_pose = _rig.new_pose()
 	_shown = _rig.new_pose()
 	_blend = PoseBlend.new(_rig)
-	for leg in _rig.legs:
-		var rest := _skeleton.get_bone_global_rest(_rig.bones[leg.foot]).basis
-		_across.append(rest.inverse() * Vector3.RIGHT)
 	_count += 1
 	_phase = fposmod(_count * APART, 1.0)
 	_idle_phase = fposmod(_count * APART * APART, 1.0)
@@ -528,7 +523,7 @@ func _reach(side: int, body: Transform3D) -> void:
 ## The way a foot points, seen from above. Told by the line across it, which stays level
 ## when its toes point down.
 func _sole_yaw(body: Basis, foot: HeroRig.FootPose, side: int) -> float:
-	return LocomotionMath.yaw_of((body * (foot.foot * _across[side])).cross(Vector3.UP))
+	return LocomotionMath.yaw_of((body * (foot.foot * _rig.across[side])).cross(Vector3.UP))
 
 
 func _hold_oar() -> void:
