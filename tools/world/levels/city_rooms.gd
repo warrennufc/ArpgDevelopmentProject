@@ -15,10 +15,11 @@ const MULLION := Color(0.4, 0.38, 0.34, 0.0)
 const BLOCKING := Color(0.42, 0.41, 0.39, 0.21)
 ## Bars stand near the wall's face: deeper in, the jamb hid one side of them.
 const BARS_AT := -0.07
-## A window no taller than this has uprights only: with a bar as well they drew a letter.
-const SMALL_WINDOW := 0.8
-## And one as low as this is left empty: two stumps in it looked out like a pair of eyes.
+## A window as low as this is left empty: stumps in it looked out like a pair of eyes.
 const LOW_WINDOW := 0.5
+## Metres from one iron bar of a window to the next, and how thick a bar is.
+const BAR_GAP := 0.17
+const BAR := 0.04
 ## Vertex colour green is heat in city_fire.gdshader: the fire is hottest at its foot, and
 ## under the head of an opening it is mostly smoke.
 const HOT := Color(1.0, 0.68, 0.3, 0.0)
@@ -114,7 +115,7 @@ func _box(wall: RefCounted, at: Vector3, size: Vector3, col: Color) -> void:
 	KIT.box(stone, wall.get("xf"), at, size, col)
 
 
-## A stone mullion in a cold window; where it burns, what is left of a wooden grille.
+## A stone mullion in a cold window; where it burns, its iron bars or a burned shutter.
 func _window(wall: RefCounted, cut: Array, shutters: bool) -> void:
 	var x: float = (cut[0] + cut[1]) * 0.5
 	var y: float = (cut[2] + cut[3]) * 0.5
@@ -123,7 +124,7 @@ func _window(wall: RefCounted, cut: Array, shutters: bool) -> void:
 	if fire == null:
 		_box(wall, Vector3(x, y, BARS_AT), Vector3(0.09, tall, 0.1), MULLION)
 	elif tall > LOW_WINDOW:
-		_charred_grille(wall, cut)
+		_burned_window(wall, cut)
 	# A shutter left hanging beside some windows.
 	if shutters and rng.randf() < 0.35 and not cut[4]:
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
@@ -131,31 +132,49 @@ func _window(wall: RefCounted, cut: Array, shutters: bool) -> void:
 		_boards(wall, at, Vector2(0.36, tall), CHAR if fire != null else BOARD)
 
 
-## Black against the fire, one upright with bars across it reads as a church cross, however
-## many bars it has. So a grille has two uprights, never in the middle, and no whole bar: one
-## upright has burned through, and the bar hangs from the other or is gone.
-func _charred_grille(wall: RefCounted, cut: Array) -> void:
+## Black against the fire, a few strokes always read as a sign: an upright with a bar across
+## it was a church cross, one with its foot left an L, two with a fallen bar an N. So there
+## is either a close row of iron bars, all whole and nothing across them, as on any strong
+## house's window, or what the fire left of a shutter: a ragged edge along the sill.
+func _burned_window(wall: RefCounted, cut: Array) -> void:
 	var xf: Transform3D = wall.get("xf")
 	var wide: float = cut[1] - cut[0]
 	var tall: float = cut[3] - cut[2]
-	# From here on `u` runs from the side of the whole upright, `v` up from the sill.
-	var side := 1.0 if rng.randf() < 0.5 else -1.0
-	var from: float = cut[0] if side > 0.0 else cut[1]
-	var at := func(u: float, v: float, deep := 0.0) -> Vector3:
-		return xf * Vector3(from + side * wide * u, float(cut[2]) + tall * v, BARS_AT - deep)
-	var whole := rng.randf_range(0.24, 0.31)
-	var burned := whole + rng.randf_range(0.38, 0.44)
-	KIT.beam(stone, at.call(whole, 0.0), at.call(whole, 1.0), 0.075, CHAR)
-	var left := rng.randf_range(0.2, 0.5)
-	var hangs := tall > SMALL_WINDOW and rng.randf() < 0.45
-	if hangs or rng.randf() < 0.7:
-		KIT.beam(stone, at.call(burned, 0.0), at.call(burned + 0.03, left), 0.075, CHAR)
 	if rng.randf() < 0.5:
-		KIT.beam(stone, at.call(burned, 1.0), at.call(burned - 0.02, 0.86), 0.07, CHAR)
-	if hangs:
-		# Its far end has dropped on what is left of the burned upright.
-		var high := rng.randf_range(0.66, 0.8)
-		KIT.beam(stone, at.call(whole, high, 0.03), at.call(burned, left, 0.03), 0.06, CHAR)
+		var bars := maxi(3, roundi(wide / BAR_GAP) - 1)
+		for k in range(bars):
+			var x := lerpf(cut[0], cut[1], (k + 1.0) / (bars + 1.0))
+			# The heat has bent them a little.
+			var bent := rng.randf_range(-0.02, 0.02)
+			var foot := xf * Vector3(x, cut[2], BARS_AT)
+			KIT.beam(stone, foot, xf * Vector3(x + bent, cut[3], BARS_AT), BAR, CHAR)
+		return
+	_burned_boards(wall, cut, Vector2(0.05, 0.26) * tall, BARS_AT)
+
+
+## What the fire left of a shutter or a door: boards side by side, each burned off aslant,
+## a little higher or lower than the last. `high` is the least and the most of them, metres.
+func _burned_boards(wall: RefCounted, cut: Array, high: Vector2, z: float) -> void:
+	var xf: Transform3D = wall.get("xf")
+	var boards := maxi(4, roundi((cut[1] - cut[0]) / 0.12))
+	var up := rng.randf_range(lerpf(high.x, high.y, 0.25), lerpf(high.x, high.y, 0.6))
+	var step := (high.y - high.x) * 0.42
+	for k in range(boards):
+		var x0 := lerpf(cut[0], cut[1], float(k) / boards)
+		var x1 := lerpf(cut[0], cut[1], (k + 1.0) / boards)
+		var tops: Array[float] = []
+		for end in range(2):
+			up = clampf(up + rng.randf_range(-step, step), high.x, high.y)
+			tops.append(float(cut[2]) + up)
+		KIT.quad(
+			stone,
+			xf * Vector3(x0, cut[2], z),
+			xf * Vector3(x1, cut[2], z),
+			xf * Vector3(x1, tops[1], z),
+			xf * Vector3(x0, tops[0], z),
+			CHAR,
+			xf.basis.z
+		)
 
 
 ## A window somebody walled up long before the fire: rough stone, set back from the face.
@@ -196,13 +215,7 @@ func _door(wall: RefCounted, cut: Array) -> void:
 	if fire == null and shut:
 		_boards(wall, Vector3(x, spring * 0.5, -0.24), Vector2(wide, spring), BOARD)
 	elif fire != null and rng.randf() < 0.6:
-		# The door burned through and what is left of it leans across the way in.
-		var xf: Transform3D = wall.get("xf")
-		for k in range(2):
-			var from := Vector3(cut[0] + wide * (0.12 + 0.45 * k), 0.0, -0.28 - 0.1 * k)
-			var over := Vector3(wide * rng.randf_range(0.25, 0.5), 0.0, -0.05)
-			over.y = spring * (rng.randf_range(0.75, 1.0) - 0.4 * k)
-			KIT.beam(stone, xf * from, xf * (from + over), 0.12 - 0.03 * k, CHAR)
+		_burned_boards(wall, cut, Vector2(0.1, 0.7), -0.28)
 
 
 ## A shop front: a counter board across the arch, and shutters where it was locked up.

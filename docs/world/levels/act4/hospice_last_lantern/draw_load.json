@@ -1,6 +1,6 @@
 {
-  "built_sha256": "ec0369bc68ca6d3e81d6fba10c1fca8876206654307a81b9eeef269872d8ab7e",
-  "layout_sha256": "29394f7740dfaed1b7ed67fc7120c93cdda1449e4754ba3209a62f4a913d7ef0",
+  "built_sha256": "f6186c9191154fc2e8b4aae95c941f90684eda69cbe2fd4f63360348d48be023",
+  "layout_sha256": "59bce663bf8337523cf047ff250655c332a2c6c52f23e5ed44db9d1aa69b4a8c",
   "shots": {
     "broken_gate": {
       "camera": 140331,
@@ -43,9 +43,9 @@
       "draw_calls": 437,
       "fight": {
         "camera": 574788,
-        "draw_calls": 461,
-        "shadows": 1047615,
-        "triangles": 1622403
+        "draw_calls": 463,
+        "shadows": 1051388,
+        "triangles": 1626176
       },
       "shadows": 634930,
       "triangles": 794147
@@ -54,10 +54,10 @@
       "camera": 89287,
       "draw_calls": 227,
       "fight": {
-        "camera": 504858,
-        "draw_calls": 243,
+        "camera": 504860,
+        "draw_calls": 244,
         "shadows": 699060,
-        "triangles": 1203918
+        "triangles": 1203920
       },
       "shadows": 294829,
       "triangles": 384116
@@ -66,10 +66,10 @@
       "camera": 160196,
       "draw_calls": 412,
       "fight": {
-        "camera": 575767,
-        "draw_calls": 438,
+        "camera": 575769,
+        "draw_calls": 439,
         "shadows": 966347,
-        "triangles": 1542114
+        "triangles": 1542116
       },
       "shadows": 553654,
       "triangles": 713850
@@ -103,9 +103,9 @@
       "draw_calls": 465,
       "fight": {
         "camera": 578940,
-        "draw_calls": 496,
-        "shadows": 1027744,
-        "triangles": 1606684
+        "draw_calls": 498,
+        "shadows": 1031517,
+        "triangles": 1610457
       },
       "shadows": 610820,
       "triangles": 774189

@@ -145,26 +145,35 @@ func _barred(bars: SurfaceTool, x: float, y: float) -> bool:
 	return _seen(bars, x, y) > -0.3
 
 
-func test_no_burning_window_shows_a_cross() -> void:
-	# A cross is an upright near the middle of the window that still stands from sill to
-	# head. Forty windows are rolled, small and large.
-	var crosses := 0
-	var barred := 0
+func test_no_burning_window_draws_a_sign() -> void:
+	# A cross, an L and an N were all seen in them. Forty windows are rolled, small and
+	# large: each has either a close row of bars from sill to head with nothing across
+	# them, or a ragged edge along its sill, unbroken from jamb to jamb.
+	const LOOKS := 60
+	var iron := 0
 	for k in range(40):
 		var window: Array = [0.5, 1.2, 2.0, 2.6 + 0.6 * (k % 2), false]
 		var bars := _tool()
 		var wall := _wall(_tool(), _tool(), _level_top(), [window])
-		ROOMS.new(bars, _tool(), _tool(), "burned", k).fill(wall)
-		for i in range(12):
-			var u := (i + 0.5) / 12.0
-			var whole := true
-			for j in range(6):
-				var y := lerpf(window[2] + 0.04, window[3] - 0.04, j / 5.0)
-				whole = whole and _barred(bars, lerpf(0.5, 1.2, u), y)
-			barred += int(whole)
-			crosses += int(whole and u > 0.4 and u < 0.6)
-	assert_eq(crosses, 0, "whole uprights in the middle of a window")
-	assert_true(barred >= 40, "every window keeps one whole upright, got %d" % barred)
+		ROOMS.new(bars, _tool(), _tool(), "burned", k).fill(wall, false)
+		var rows: Array[String] = []
+		for j in range(6):
+			var y := lerpf(window[2] + 0.02, window[3] - 0.02, j / 5.0)
+			var row := ""
+			for i in range(LOOKS):
+				row += "#" if _barred(bars, lerpf(0.5, 1.2, (i + 0.5) / LOOKS), y) else " "
+			rows.append(row)
+		if rows[5].strip_edges().is_empty():
+			assert_eq(rows[0], "#".repeat(LOOKS), "window %d: its edge has no gap" % k)
+			assert_true(rows[2].strip_edges().is_empty(), "window %d: and stays low" % k)
+			continue
+		iron += 1
+		for row in rows:
+			var strokes := row.split(" ", false)
+			assert_true(strokes.size() >= 3, "window %d: a row of bars, not a letter" % k)
+			for stroke in strokes:
+				assert_true(stroke.length() < LOOKS / 8, "window %d: nothing across them" % k)
+	assert_true(iron > 8 and iron < 32, "some of each, got %d barred of 40" % iron)
 
 
 func test_a_window_walled_up_shows_stone_and_no_fire() -> void:

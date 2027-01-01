@@ -6,6 +6,7 @@ extends "res://tests/test_case.gd"
 const STREETS := preload("res://tools/world/levels/city_streets.gd")
 const DRESSER := preload("res://tools/world/levels/dress_city.gd")
 const KIT := preload("res://tools/world/levels/city_kit.gd")
+const GRAIN := preload("res://tools/world/levels/grain_table.gd")
 const LAYOUT := "res://data/world/levels/act4/%s.json"
 const TERRAIN := "res://scenes/zones/act4/%s/"
 const ZONES := ["rathsolas", "solasi_quarter", "hospice_last_lantern", "queens_rath"]
@@ -27,6 +28,37 @@ class Builder:
 
 func _layout(id: String) -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(LAYOUT % id))
+
+
+func _streets(layout: Dictionary) -> RefCounted:
+	var city: Dictionary = layout["city"]
+	return STREETS.new(layout["paths"], city["kennels"], city.get("drains", []))
+
+
+func test_a_drain_runs_along_its_own_line() -> void:
+	var streets: RefCounted = STREETS.new(BENT, [], [[[10, 10], [30, 10]]])
+	assert_almost_eq(streets.at(20, 10).b, 1.0, 0.01, "a gutter without a path")
+	assert_almost_eq(streets.at(20, 11).g, 1.0, 0.01, "a metre to the side")
+
+
+func test_no_gutter_cuts_the_lantern_court_in_two() -> void:
+	# People gather round the Last Lantern; the line ran between them (Game Director, #424).
+	var layout := _layout("hospice_last_lantern")
+	var streets := _streets(layout)
+	var court := {}
+	for clearing: Dictionary in layout["clearings"]:
+		if clearing["name"] == "lantern_court":
+			court = clearing
+	var middle := Vector2(court["center"][0], court["center"][1])
+	var most := 0.0
+	for y in range(40, 90):
+		for x in range(60, 110):
+			var off := (Vector2(x, y) - middle) / Vector2(court["radii"][0], court["radii"][1])
+			if off.length() < 1.0:
+				most = maxf(most, streets.at(x, y).b)
+	assert_almost_eq(most, 0.0, 0.01, "how surely a gutter runs in the court")
+	assert_true(middle.x > 70.0 and middle.x < 100.0, "the court is where we looked")
+	assert_true(streets.at(114, 76).b > 0.9, "the drain from the kitchen yard is there")
 
 
 func test_the_gutter_runs_down_the_middle_of_its_street() -> void:
@@ -80,7 +112,7 @@ func test_no_second_gutter_beside_the_real_one() -> void:
 	assert_eq(_false_middles(STREETS.new(BENT, ["lane"]), 50, 40), [], "a bent lane")
 	for id: String in ZONES:
 		var layout := _layout(id)
-		var streets: RefCounted = STREETS.new(layout["paths"], layout["city"]["kennels"])
+		var streets: RefCounted = _streets(layout)
 		var bounds: Array = layout["bounds"]
 		var found := _false_middles(streets, int(bounds[2]), int(bounds[3]))
 		assert_eq(found, [], "%s: a gutter is drawn twice" % id)
@@ -128,6 +160,16 @@ func test_the_ground_has_its_table_of_numbers() -> void:
 	for id: String in ZONES:
 		var m := load_once((TERRAIN % id) + "terrain_material.res") as ShaderMaterial
 		assert_not_null(m.get_shader_parameter("grain"), "%s: without it the setts are a grid" % id)
+
+
+func test_the_table_is_one_file_for_all_zones() -> void:
+	var made: Image = GRAIN.numbers()
+	var shared := (load(GRAIN.SHARED) as Texture2D).get_image()
+	assert_eq(shared.get_data(), made.get_data(), "the shared file holds the same numbers")
+	for id: String in ZONES:
+		var m := load_once((TERRAIN % id) + "terrain_material.res") as ShaderMaterial
+		var grain := m.get_shader_parameter("grain") as Texture2D
+		assert_eq(grain.resource_path, GRAIN.SHARED, "%s reads it" % id)
 
 
 func test_only_small_stones_lie_beside_the_walked_floor() -> void:
