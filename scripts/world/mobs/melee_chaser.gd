@@ -11,7 +11,7 @@ extends CharacterBody3D
 ## [signal died_at] so Art can spray black ichor (Sluagh never bleed red), is
 ## thrown along the blow ([BodyFall]), lies there and crumbles.
 ##
-## PLACEHOLDER (#12): the capsule body.
+## PLACEHOLDER (#12): the body, see [SluaghBody].
 
 ## Emitted for every hit taken, after damage is applied.
 signal hit_taken(amount: float, from_position: Vector3)
@@ -234,6 +234,11 @@ func push_away(from_position: Vector3, distance: float, breaks_windup := false) 
 	brain.flinch()
 	_knockback = knockback_offset(from_position, global_position, distance)
 	_knockback_left = knockback_time
+
+
+## How its legs carry it over the ground, in metres a second. Pushes don't count.
+func walking() -> Vector3:
+	return _weight.velocity
 
 
 ## Ground-plane distance between two points.

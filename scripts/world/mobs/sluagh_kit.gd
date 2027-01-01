@@ -1,0 +1,46 @@
+class_name SluaghKit
+extends RefCounted
+## What every Drowned Oarsman shares: its clips, its oar and how it holds it.
+
+const CLIPS: Array[String] = [
+	"res://assets/animation/sluagh_locomotion.glb", "res://assets/animation/sluagh_attacks.glb"
+]
+const OAR := "res://assets/models/mobs/oar.glb"
+
+var library := ClipLibrary.new()
+var loops: Array[ClipLibrary.Clip] = []
+var idle: Array[ClipLibrary.Clip] = []
+var strike: Array[ClipLibrary.Clip] = []
+## Metres of one cycle of each loop as (right, forward).
+var strides := PackedVector2Array()
+## Seconds into the strike at which the blow lands.
+var contact := 0.6
+var grip := Transform3D.IDENTITY
+var oar: Mesh
+var dark := StandardMaterial3D.new()
+
+
+func _init() -> void:
+	for path in CLIPS:
+		library.add(path)
+	for clip: StringName in [
+		&"sluagh_walk", &"sluagh_chase", &"sluagh_step_right", &"sluagh_step_left"
+	]:
+		var loop := library.clip(clip)
+		loops.append(loop)
+		var way := Vector2.from_angle(PI / 2.0 - deg_to_rad(loop.direction))
+		strides.append(way * loop.native_speed * loop.length)
+	idle.append(library.clip(&"sluagh_idle"))
+	strike.append(library.clip(&"sluagh_strike"))
+	contact = strike[0].events["contact"]
+	var info := ClipLibrary.read_json(CLIPS[1].get_basename() + ".clips.json")
+	grip = _grip(info["sluagh_strike"]["weapon_grip"])
+	var scene := ClipLibrary.load_scene(OAR)
+	oar = (scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	scene.free()
+
+
+static func _grip(held: Dictionary) -> Transform3D:
+	var p: Array = held["position"]
+	var q: Array = held["quaternion"]
+	return Transform3D(Basis(Quaternion(q[0], q[1], q[2], q[3])), Vector3(p[0], p[1], p[2]))
