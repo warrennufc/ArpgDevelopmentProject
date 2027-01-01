@@ -7,7 +7,8 @@ the lower. painterly.gdshaderinc draws those points UNDER metres further in, so 
 he bends; the picture's alpha is what counts, so the pictures of several pieces can be laid over each other.
 
 Under the arms a shirt folds and stretches up to 10 cm past the mail when he reaches forward, too far to press. There
-the rags that are shut in by the piece get the full alpha, and the game leaves them out altogether.
+the rags that are shut in by the piece get the full alpha, and the game leaves them out altogether. Nor does
+it draw his old boots and the torn ends of his trousers inside a pair of boots: some of that is wider than they are.
 """
 import os
 import sys
@@ -24,6 +25,7 @@ ROWS = ("Skin", "Kit")
 PRESSED, GONE = 128, 255  # alpha: painterly.gdshaderinc presses from 0.25 on and leaves out from 0.99 on
 ARMPIT = (0.01, 0.14)  # metres from the shoulder joint, inwards and down
 AROUND = 0.12  # metres round there
+TUCKED = 0.04  # metres that his trouser legs reach down into a boot
 SHUT_IN = 0.9  # share of the directions from a point in which the piece is in the way
 
 
@@ -51,26 +53,54 @@ def gone(piece, part, kind):
     return (np.asarray(Image.open(picture_of(piece)))[:, :, 3] == GONE)[dots(part, kind)]
 
 
-def shut_in_armpits(piece, tree, part):
-    """The points of PART round the armpits that can't be seen for the PIECE from nearly any side."""
+def shut_in(tree, part, near):
+    """Which of the points NEAR can't be seen for the piece from nearly any side."""
     k = np.arange(64) + 0.5
     up, turn = 1 - 2 * k / 64, k * np.pi * (1 + 5**0.5)
     flat = np.sqrt(1 - up * up)
     ways = [Vector(w) for w in np.c_[flat * np.cos(turn), up, flat * np.sin(turn)]]
     shut = np.zeros(len(part.at), bool)
+    for i in np.flatnonzero(near):
+        hits = [tree.ray_cast(Vector(part.at[i]), way)[0] is not None for way in ways]
+        shut[i] = np.mean(hits) >= SHUT_IN
+    return shut
+
+
+def round_armpits(piece, part):
+    near = np.zeros(len(part.at), bool)
     for side in ("Left", "Right"):
         joint = piece.heads[side + "UpperArm"]
         armpit = joint - [np.sign(joint[0]) * ARMPIT[0], ARMPIT[1], 0]
-        for i in np.flatnonzero(np.linalg.norm(part.at - armpit, axis=1) < AROUND):
-            hits = [tree.ray_cast(Vector(part.at[i]), way)[0] is not None for way in ways]
-            shut[i] = np.mean(hits) >= SHUT_IN
-    return shut
+        near |= np.linalg.norm(part.at - armpit, axis=1) < AROUND
+    return near
+
+
+def in_boots(piece, part, top):
+    """What of PART is in a pair of boots that end TOP[0] under the knee in front and TOP[1] behind: the points to
+    leave out, and those to press. The game leaves out every triangle with a point left out, whole, so a point whose
+    triangles reach up out of the boot is pressed instead, or his trousers would have holes above it. That goes for
+    their outer side only: pressing moves a point against its normal, so the inner side would come out through the boot."""
+    hidden, outer = np.zeros(len(part.at), bool), np.ones(len(part.at), bool)
+    for side in ("Left", "Right"):
+        knee = piece.heads[side + "LowerLeg"]
+        off = part.at - knee
+        behind = 0.5 - 0.5 * off[:, 2] / np.maximum(np.hypot(off[:, 0], off[:, 2]), 1e-6)
+        rim = top[0] + (top[1] - top[0]) * behind**1.5
+        mine = np.sign(part.at[:, 0]) == np.sign(knee[0])
+        foot = piece.heads[side + "Foot"]
+        axis = knee + (foot - knee) * (off[:, 1] / (foot - knee)[1])[:, None]
+        outer[mine] = ((part.at - axis) * part.normals)[:, [0, 2]].sum(1)[mine] > 0
+        hidden |= (off[:, 0] * np.sign(knee[0]) > -abs(knee[0])) & (off[:, 1] < -rim - TUCKED)
+    reach_out = np.zeros(len(part.at), bool)
+    reach_out[part.faces[~hidden[part.faces].all(1) & outer[part.faces].all(1)]] = True
+    return hidden & ~reach_out, hidden & reach_out
 
 
 if __name__ == "__main__":
     import pokes
 
     hero, piece = pokes.Glb(sys.argv[1]), pokes.piece_of(sys.argv[2])
+    boot_top = next(n for n in pokes.Glb(sys.argv[2]).json["nodes"] if "mesh" in n).get("extras", {}).get("boot_top")
     tree = pokes.tree_of(piece, piece.at)
     out = np.zeros((SIZE * 2, SIZE, 4), np.uint8)
     out[:, :, :3] = 255
@@ -79,7 +109,12 @@ if __name__ == "__main__":
         under = np.zeros(len(part.at), bool)
         under[pokes.covered_by(piece, tree, part, MARGIN)] = True
         y, x = dots(part, kind)
-        hidden = shut_in_armpits(piece, tree, part) if kind == "Kit" else np.zeros(len(part.at), bool)
+        hidden = np.zeros(len(part.at), bool)  # his skin always stays, or there would be a hole in him
+        if kind == "Kit":
+            if boot_top:
+                hidden, under = in_boots(piece, part, boot_top)
+            else:
+                hidden = shut_in(tree, part, round_armpits(piece, part))
         out[y[hidden], x[hidden], 3] = GONE
         out[y[under & ~hidden], x[under & ~hidden], 3] = PRESSED
         still = ~(under | hidden)

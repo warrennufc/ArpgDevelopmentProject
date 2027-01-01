@@ -18,6 +18,9 @@ MAIL, GAP = (0.40, 0.395, 0.395), (0.035, 0.033, 0.036)
 IRON, RUST = (0.30, 0.305, 0.32), (0.17, 0.125, 0.10)
 COAT, CORD = (0.555, 0.535, 0.495), (0.36, 0.33, 0.28)  # worn linen, over twice as light as mail
 WITHIN = (0.36, 0.34, 0.31)  # the coat's inner side: the same linen, unbleached and never in the light
+PAD = (0.285, 0.265, 0.24)  # padding on a leg: darker than the coat, whose pale hem tells Plate apart
+HIDE, STRAP = (0.275, 0.225, 0.185), (0.15, 0.12, 0.10)  # tanned hide long past its best, and the blacker straps
+HOSE = (0.265, 0.258, 0.260)  # as his trousers, so that a tear in them reads as patched
 LINING, GRIME = (0.13, 0.115, 0.10), (0.07, 0.06, 0.05)
 
 
@@ -34,7 +37,7 @@ def noise(at, size, seed):
 
 
 def rasterise(ob, mail, along):
-    """For every texel: which face, where on the piece, its outside and ALONG. Then texels to a metre of mail."""
+    """For every texel: which face, where on the piece, its outside and ALONG. Then texels to a metre of mail (of everything, without mail)."""
     me = ob.data
     me.calc_loop_triangles()
     uv = np.empty(len(me.loops) * 2)
@@ -53,7 +56,7 @@ def rasterise(ob, mail, along):
         area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
         if abs(area) < 1e-6:
             continue
-        if stuff[t.polygon_index].value == mail:
+        if mail is None or stuff[t.polygon_index].value == mail:
             scale.append((abs(area) / 2, t.area))
         x0, y0 = np.floor(np.minimum(np.minimum(a, b), c)).astype(int).clip(0)
         x1, y1 = np.ceil(np.maximum(np.maximum(a, b), c)).astype(int).clip(0, SIZE - 1)
@@ -101,14 +104,15 @@ def rings(per_metre):
     return np.clip(height, 0, 1), tone
 
 
-def paint(ob, kinds, name, dirty, dirty_stuff=None, saved=SAVED, along=None):
+def paint(ob, kinds, name, dirty, dirty_stuff=None, saved=SAVED, along=None, marks=None):
     """DIRTY: soot and mud gather below this height, fading in over this many metres, on DIRTY_STUFF (or all).
-    ALONG: for each point which padded channel of a coat it lies in, and how many go round there."""
-    face, where, normal, run, per_metre = rasterise(ob, kinds.index("mail"), along)
+    ALONG: for each point which padded channel of a coat it lies in, and how many go round there.
+    MARKS: for points of hide or of iron, how much lighter they are and how far they stand out (seams, a sole, a keel)."""
+    face, where, normal, run, per_metre = rasterise(ob, kinds.index("mail") if "mail" in kinds else None, along)
     used = face >= 0
     stuff = np.empty(len(ob.data.polygons), int)
     ob.data.attributes["stuff"].data.foreach_get("value", stuff)
-    is_ = {k: np.zeros_like(used) for k in ("iron", "strip", "stud", "lining", "coat", "within", "cord")}
+    is_ = {k: np.zeros_like(used) for k in ("mail", "iron", "strip", "stud", "lining", "coat", "within", "cord", "hide", "strap", "hose", "pad")}
     is_.update({k: used & (stuff[face] == i) for i, k in enumerate(kinds)})
     bare = [k for i, k in enumerate(kinds) if not (used & (stuff[face] == i)).any()]
     assert not bare, "nothing in the picture for %s: the flat pieces are laid out wrongly, build again" % bare
@@ -159,14 +163,26 @@ def paint(ob, kinds, name, dirty, dirty_stuff=None, saved=SAVED, along=None):
     lining = is_["lining"]
     colour[lining] = (np.array(LINING) * (0.7 + 0.6 * lumps["dirt"])[..., None])[lining]
 
-    for kind, tint in (("coat", COAT), ("within", WITHIN), ("cord", CORD)):
+    for kind, tint in (("coat", COAT), ("within", WITHIN), ("cord", CORD), ("hose", HOSE), ("pad", PAD)):
         cloth = is_[kind]
         thread = ndimage.gaussian_filter(np.random.default_rng(5).random((SIZE, SIZE)), 1.2)
         weave = 0.82 + 1.1 * (thread - 0.5) + 0.42 * (lumps["dirt"] - 0.4)
         colour[cloth] = (np.array(tint) * weave[..., None])[cloth]
         rough[cloth] = 0.95
+    for kind, tint in (("hide", HIDE), ("strap", STRAP)):
+        hide = is_[kind]
+        bare = np.clip(lumps["dent"] * 2.2 - 1.1, 0, 1)  # and where it rubs the colour has gone
+        tone = (0.72 + 0.45 * lumps["dirt"]) * (1 - 0.3 * np.clip(lumps["pit"] * 2.4 - 1.4, 0, 1)) + 0.3 * bare
+        colour[hide] = (np.array(tint) * tone[..., None])[hide]
+        rough[hide] = (0.82 - 0.12 * bare)[hide]
+        height[hide] = (lumps["pit"] * 0.0006 + lumps["dent"] * 0.003)[hide]
+    if marks is not None:
+        for kind in ("hide", "iron"):
+            tone, out = marks(kind, where[is_[kind]])
+            colour[is_[kind]] *= tone[:, None]
+            height[is_[kind]] += out
     puff = np.abs(np.sin(run * np.pi))  # padded channels between rows of stitches
-    coat = is_["coat"] | is_["within"]
+    coat = is_["coat"] | is_["within"] | is_["pad"]
     colour[coat] *= (0.62 + 0.4 * np.clip(puff * 1.7, 0, 1))[coat][:, None]
     height[coat] = (puff**0.5 * 0.006)[coat]
     twist = np.sin((where @ [1.0, 1.0, 1.0]) / 0.016 * 2 * np.pi)
