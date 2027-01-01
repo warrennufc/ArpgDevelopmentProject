@@ -11,6 +11,7 @@ const STRAND_WORKS := preload("res://tools/world/levels/coast_houses.gd")
 const STRAND_ROCK := preload("res://tools/world/levels/strand_rock.gd")
 const STRAND_REEDS := preload("res://tools/world/levels/strand_reeds.gd")
 const STRAND_HERALD := preload("res://tools/world/levels/strand_herald.gd")
+const STRAND_MARKS := preload("res://tools/world/levels/strand_marks.gd")
 const SHADE_SHADER := preload("res://assets/shaders/world/contact_shade.gdshader")
 
 const SAND_WET := Color(0.24, 0.21, 0.17)
@@ -211,6 +212,7 @@ func build(builder: Object) -> void:
 	STRAND_REEDS.new().build(b, self, fol)
 	b.call("_build_waypoint_stone", props)
 	WAYSTONE.new().build(b, clachan_mat(), props.get_node("WaypointStone/Mesh"))
+	STRAND_MARKS.new(self).build(props)
 
 
 func build_atmosphere(builder: Object, holder: Node) -> void:

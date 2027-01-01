@@ -12,6 +12,8 @@ const GLOW_SHADER := preload("res://assets/shaders/world/fire_glow.gdshader")
 const FIRE := Color(1.0, 0.68, 0.36)
 const FIRE_FAR := Color(1.0, 0.6, 0.27)
 const EMBER := Color(1.0, 0.36, 0.08)
+## Embers of the way-marks on the strand, redder than a camp's fire.
+const WAY_EMBER := Color(1.0, 0.42, 0.15)
 const WITCH := Color(0.45, 0.9, 0.5)
 ## Unit vector from the ground toward the fixed game camera, level.
 const TO_CAMERA := Vector3(0.7071, 0.0, 0.7071)
@@ -119,6 +121,8 @@ func build_fires(builder: Object, holder: Node) -> void:
 			"town_gate":
 				_gate_lanterns(id)
 	_waypoint_ember()
+	for q: Array in b.z.get("strand", {}).get("way_marks", []):
+		_way_mark(q[0], int(q[6]) > 0)
 	_bake_flicker()
 	_sky_fill()
 	_straw_grass()
@@ -259,6 +263,42 @@ func _waypoint_ember() -> void:
 	# Far enough off that the stone's own face keeps its grey.
 	lamp.position = p + TO_CAMERA * 1.1
 	_tune(lamp, FIRE, 0.45, 6.5, 1.0)
+	lamp.shadow_enabled = false
+
+
+func _way_mark(id: String, burning: bool) -> void:
+	## A castaways' way-mark (strand_marks.gd): embers and a red pool, or a thread of smoke.
+	var node := b.zroot.get_node_or_null("Props/WayMark_%s_fire" % id) as Node3D
+	var spots := _sources(node)
+	if spots.is_empty():
+		return
+	var p := spots[0]
+	if not burning:
+		_smoke("Smoke_mark_%s" % id, p, 0.03, 22, 0.42, false)
+		# Paler than a chimney's: it has only dark ground behind it.
+		var thread := _fx.get_node("Smoke_mark_%s" % id) as GPUParticles3D
+		var grey := Color(0.42, 0.46, 0.52)
+		(thread.process_material as ParticleProcessMaterial).color_ramp = _ramp(
+			{0.0: Color(grey, 0.0), 0.08: Color(grey, 0.3), 1.0: Color(grey, 0.0)}
+		)
+		return
+	(node.get_node("Mesh") as MeshInstance3D).material_override = _coal(WAY_EMBER, 1.5)
+	var fire := _flame(
+		"Flame_mark_%s" % id, p + Vector3(0, 0.06, 0), Vector2(0.62, 0.72), 1.25, 0.5
+	)
+	fire.set_shader_parameter("spread", 0.2)
+	fire.set_shader_parameter("core_color", Color(1.0, 0.56, 0.2))
+	fire.set_shader_parameter("body_color", Color(1.0, 0.24, 0.045))
+	fire.set_shader_parameter("edge_color", Color(0.62, 0.07, 0.012))
+	_glow("Halo_mark_%s" % id, p, 3.0, WAY_EMBER, 0.17)
+	_sparks("Embers_mark_%s" % id, p + Vector3(0, 0.15, 0), 0.14, 12, WAY_EMBER)
+	_smoke("Smoke_mark_%s" % id, p + Vector3(0, 0.5, 0), 0.06, 10, 0.4, true)
+	var lamp := _lamp_at("way-mark ember: %s" % id, p)
+	if lamp == null:
+		return
+	# Out over the way, so that the pool lies before the mark and its own stones stay grey.
+	lamp.position = p + TO_CAMERA * 1.15 + Vector3(0, 0.45, 0)
+	_tune(lamp, WAY_EMBER, lamp.light_energy, lamp.omni_range, 1.0)
 	lamp.shadow_enabled = false
 
 
