@@ -58,6 +58,12 @@ ERRATICS = [
 # Without it the navmesh ran on inside the stone.
 SOLIDS = [
     [102, 96.4, 2.1],
+    # The march stones by the spawn: the lower slab, the gap behind the two, the toll
+    # pole's butt, and the broken slab across the road.
+    [121.83, 9.63, 1.05],
+    [122.7, 10.25, 0.9],
+    [121.87, 8.32, 0.75],
+    [132.76, 12.99, 1.1],
 ]
 
 
@@ -223,6 +229,8 @@ z = {
         {"id": "p27_north_lip", "pos": [153, 291], "roster": "grey_wolf", "count": 6, "tier": "rare", "radius": 4},
     ],
     "landmarks": [
+        {"id": "march_stones", "pos": [123.6, 10.9], "kind": "march_stones", "block": 1.15,
+         "note": "two granite march slabs where the drove road enters the gallowglass country, one cut with a gallowglass, one with his galley, madder rags and votive cairns, the court's toll pole thrown across them (PROPOSED for Story)"},
         {"id": "road_cairn_1", "pos": [139, 23], "kind": "road_cairn", "block": 0.9,
          "note": "a road cairn on the drove road's edge (road-to-the-Gap pack 01)"},
         {"id": "road_erratic", "pos": [120, 27], "kind": "erratic",
