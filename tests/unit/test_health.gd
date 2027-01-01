@@ -55,3 +55,19 @@ func test_dead_characters_do_not_regenerate() -> void:
 	assert_eq(health.life, 0.0)
 	health.restore_full()
 	assert_true(health.is_alive())
+
+
+func test_small_changes_count_however_big_the_life_total_is() -> void:
+	# 10 seconds at 120 ticks each, for a boss's or a late hero's life (#367).
+	for total: float in [900.0, 2000.0, 1000000.0]:
+		health.base_life = total
+		health.stamina = 0
+		health.restore_full()
+		health.take_damage(total / 2.0)
+		health.life_regen_per_second = 1.0
+		for i in 1200:
+			health.regenerate(1.0 / 120.0)
+		assert_almost_eq(health.life, total / 2.0 + 10.0, 0.001, "%d life heals" % total)
+		for i in 1200:
+			health.take_damage(1.0 / 120.0)
+		assert_almost_eq(health.life, total / 2.0, 0.001, "%d life is worn down" % total)

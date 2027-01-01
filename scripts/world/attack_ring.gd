@@ -3,26 +3,28 @@ extends MeshInstance3D
 ## Red ground warning of a blow: the full outline from the first frame and a fill
 ## that grows to meet it on the tick the blow lands. The red line's outer edge is
 ## the edge of the blow. A thin dark edge on both sides of the line keeps it
-## readable on red, fire-lit ground (#235).
+## readable on red, fire-lit ground (#235, #396).
 ##
 ## It lies over the ground like a cloth, so that no part of it is lost in a slope
 ## (#267). It takes the ground's heights once, when the warning starts, because the
 ## circle never moves after that. Seen from above it is always the exact circle.
 
-## A normal mob's ring is lighter than a heavy one, so that a bruiser's still
-## stands out among a pack's (spec 0007).
+## A normal mob's ring has a thinner, fainter line and a dark fill, so that a
+## bruiser's, with its bright one, still stands out among a pack's (spec 0007).
 enum Style { NORMAL, HEAVY }
 
 const SHADER := preload("res://assets/shaders/attack_ring.gdshader")
 const COLOUR := Color(0.878, 0.208, 0.169)
-## Metres the line is wide, and how strong the line and the fill are.
+const DARK_RED := Color(0.45, 0.03, 0.03)
+## Metres the line is wide, and how strong the line and the fill are. A bright fill
+## is a big blow, a dark one a small blow: light red is lost on fire-lit ground (#396).
 const LOOKS := {
-	Style.NORMAL: {"line_width": 0.04, "line": 0.75, "fill": 0.10},
-	Style.HEAVY: {"line_width": 0.07, "line": 0.9, "fill": 0.45},
+	Style.NORMAL: {"line_width": 0.04, "line": 0.75, "fill": 0.45, "fill_colour": DARK_RED},
+	Style.HEAVY: {"line_width": 0.07, "line": 0.9, "fill": 0.45, "fill_colour": COLOUR},
 }
 const EDGE_COLOUR := Color(0.02, 0.015, 0.015)
-const EDGE_WIDTH := 0.03
-const EDGE_STRENGTH := 0.7
+const EDGE_WIDTH := 0.04
+const EDGE_STRENGTH := 0.95
 
 const WORLD := 1
 ## Metres it floats above the ground.
@@ -92,6 +94,7 @@ func warn(feet: Vector3, at: Vector3, radius: float, seconds: float, style := St
 	_set_paint(&"line_width", look["line_width"])
 	_set_paint(&"line_strength", look["line"])
 	_set_paint(&"fill_strength", look["fill"])
+	_set_paint(&"fill_colour", look["fill_colour"])
 	_lay(radius, radius - look["line_width"] - EDGE_WIDTH)
 	_total = maxf(seconds, 0.001)
 	_left = seconds
