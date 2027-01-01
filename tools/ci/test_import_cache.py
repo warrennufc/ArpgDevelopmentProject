@@ -70,6 +70,12 @@ class ImportCacheTest(unittest.TestCase):
                 cache.prune(self.root)
                 self.assertEqual(self.left(), {"b.png": self.everything["b.png"]})
 
+    def test_a_folder_godot_ignores_leaves_nothing(self) -> None:
+        cache.stamp(self.root)
+        (self.root / "sub/.gdignore").touch()
+        cache.prune(self.root)
+        self.assertEqual(self.left(), {"a.wav": self.everything["a.wav"]})
+
     def test_a_project_setting_deletes_everything(self) -> None:
         cache.stamp(self.root)
         (self.root / "project.godot").write_text("config_version=5\n[rendering]\n")
@@ -94,6 +100,15 @@ class ImportCacheTest(unittest.TestCase):
             file.unlink()
         self.made.rmdir()
         self.assertEqual(cache.prune(self.root), (0, 0))
+
+
+class DocsTest(unittest.TestCase):
+    """Godot imported every picture of the documentation until #397, and each zone brought more."""
+
+    def test_godot_ignores_the_whole_docs_folder(self) -> None:
+        for path in ("docs/new_folder/picture.png", "docs/world/levels/act2/barrowdeep/picture.jpg"):
+            self.assertTrue(cache.ignored(cache.ROOT, cache.ROOT / path), path)
+        self.assertFalse(cache.ignored(cache.ROOT, cache.ROOT / "assets/picture.png"))
 
 
 if __name__ == "__main__":

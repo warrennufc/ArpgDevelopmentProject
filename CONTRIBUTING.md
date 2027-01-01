@@ -58,6 +58,7 @@ Stay inside your department's folders (see the layout table in the README). If a
 ## Scenes and assets
 
 - Scenes (`.tscn`) and resources (`.tres`) are text: keep diffs readable and avoid unrelated re-saves.
+- Godot leaves all of `docs/` alone (`docs/.gdignore`), so its pictures need no `.import` file. Read a report there with `FileAccess`, never with `load()`, and keep what the game itself needs in `assets/` or `data/`.
 - Don't commit the `.godot/` folder or export presets with credentials.
 - Placeholder art is allowed only when labelled `PLACEHOLDER` with an issue tracking the real version (see the quality bar). Any asset added must be original or under a licence that allows commercial use, with the source noted in `assets/CREDITS.md`.
 
