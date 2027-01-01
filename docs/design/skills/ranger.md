@@ -120,7 +120,7 @@ The order gives a new Saboteur a pack kill at level 2 (the Keg, although it is t
 - **Crit, speed, DoT:** only through rank 3's Steady Aim. Cooldown recovery helps most here.
 - **Control:** WASD keeps walking and shooting together. In click-to-move, hold the button to keep walking; each skill key fires at the cursor without a new walk target.
 - **Reads as:** a low, side-on crouch with the mantle trailing behind in a long tail.
-- **Later:** crouched strafe set, mantle swing; two faint pale after-lines at the shoulders, no aura; cloth snap and quick breath. Kicks up dust or spray at each step.
+- **Later:** crouched strafe set, mantle swing; two faint pale after-lines at the shoulders, no aura; one cloth snap. Kicks up dust or spray at each step.
 
 ### Rain of Shafts (`rain_of_shafts`)
 
@@ -253,7 +253,7 @@ The order gives a new Saboteur a pack kill at level 2 (the Keg, although it is t
 - **Crit, speed, DoT:** cannot crit. Cooldown recovery is its best stat; landed basics shorten it too.
 - **Control:** in click-to-move, let go of the button to stand still. In WASD, let go of the keys.
 - **Reads as:** a pale linen band wound round the forearm, with a slow ring closing at the feet.
-- **Later:** teeth and one hand pull the knot tight; off-white cloth, no green and no glow; linen tear, a held breath let out. No world reaction.
+- **Later:** teeth and one hand pull the knot tight; off-white cloth, no green and no glow; linen tear, the knot creaking tight. No world reaction.
 
 ### Snare Trap (`snare_trap`)
 

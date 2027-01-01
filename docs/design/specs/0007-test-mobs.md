@@ -25,7 +25,7 @@ This is the chaser before this spec was built. Measured in the running game (`ma
 ## Rules for the chaser
 
 1. **States.** Idle, chase, wind-up, recover, flinch, dead, as built in `ChaserBrain`.
-2. **Chase.** It walks straight at the hero, setting off, turning and stopping as rule 11 says. It stands with their middles 1.6 m apart, faces him, and starts its wind-up as soon as rules 4 and 6 allow.
+2. **Chase.** It walks straight at the hero, setting off, turning and stopping as rule 11 says, and round what is solid as rule 12 says. It stands with their middles 1.6 m apart, faces him, and starts its wind-up as soon as rules 4 and 6 allow.
 3. **The place is locked, and it is where the blow lands.** On the wind-up's first tick it picks a circle of radius **1.0 m**, its centre **1.4 m** from its own middle, straight toward the hero (rule 11: counted from where its middle comes to rest). The circle never moves after that, and the chaser doesn't walk; at most it finishes stopping (rule 11). Its body turns to face the circle at a constant speed and is done within 0.15 s. On the contact tick, a hero whose middle is inside the circle is hit; anywhere else he is not. A blow never lands through a wall. The drawn circle lies over the ground, slopes and steps included, so its whole line shows. Height doesn't count: a hero on a low ledge inside the circle is hit, as the hero's own swing hits a mob there. A ledge that stopped blows would become the best place to fight from. So zones have no walkable ledge higher than **0.25 m** where mobs fight: that is what a mob can climb, and as high as the drawn line follows. Of 56,000 circles tried in 14 zones, 6 had one, all in Doirewood (both rules PROPOSED).
 4. **Hits on it.** In the wind-up, a hit rocks it and flashes, but doesn't stop or push it. Only Stagger, Stun, Freeze, death or a Warrior's Leap landing (spec 0006 rule 7) breaks a wind-up: the marker and the sound stop on that tick and no blow lands. Outside a wind-up, a hit makes it flinch for 0.25 s and the weapon's knockback moves it. After a flinch it may walk at once, but **the next wind-up never starts sooner than 1.0 s after its last blow**. Before, a hit cut that wait short, so hitting a chaser made it attack faster.
 5. **Walk round, don't queue.** This holds only while it is farther than 1.6 m from the hero. When a living mob stands in its way (edges less than 0.3 m apart, within 70° of its path), it walks round the hero at the distance it has, facing him, until its path is free. It goes to the side with less in the way; on a tie, left. If it has moved less than 0.6 m in 1.0 s, it tries the other way round. It forgets its side only once its path has been free for 0.5 s, and it changes direction by at most 600° a second, so it never dithers. Eight chasers fit around a hero who stands still; a ninth waits outside.
@@ -35,6 +35,8 @@ This is the chaser before this spec was built. Measured in the running game (`ma
 9. **When it dies,** it stops blocking and being a target on the killing tick, and a wind-up in progress ends with no blow. The body stays 1.5 s after it has come to rest. Which death it plays (normal or overkill, by damage type) is in spec 0008.
 10. **Respawn (test floor).** A spawner waits until its spot is clear of every body.
 11. **Weight** (PROPOSED, built for #410). It doesn't jump to full speed or stop dead. "Weight" below has the rules, for this and every other enemy that walks.
+
+12. **Round what is solid** (PROPOSED, #438, not built yet). No post, tree or cart keeps it from the hero. "Ways round" below has the rules, for this and every other enemy that walks.
 
 ## Weight: how every enemy sets off, turns and stops
 
@@ -93,6 +95,47 @@ The chaser's values go in `chaser.tres`. The creatures' go beside their `move_sp
 Film, today beside the trial: project files, `design/mob_weight_31dec/horse_today_and_proposed.mp4`. The trial patch and the scripts are beside it.
 
 **Not solved by these rules.** While a creature gathers speed, its trunk can drop in a single tick: the crab's by up to 9 cm, the water-horse's by 4 cm. It happens because the rig lowers the body at once when a standing foot gets out of reach. It happens with today's start too. Animation has it as #411.
+
+## Ways round: how every enemy gets past something solid
+
+PROPOSED, 1 January 2027, for #438. Not built yet. It covers the same enemies as "Weight".
+
+**Why.** An enemy that meets a post, a tree or a rock head on pushes against it for ever. So a player can rest behind any tree, or kill a pack from there one by one. In 1,356 fights in the ten zones with fighting, one enemy each, with the straight way to a standing hero shut but a short way round open, **229 enemies (17%) never landed a blow in 12 s**. These fights were picked because the way is shut; it is not one fight in six of the whole game.
+
+**References and the qualities matched.** (1) M, 2026-12-26: standing still must be punished, so no spot may be safe. (2) Spec 0003: what you see is what hits, so nothing strikes at a hero it can't reach. (3) Genre principle: cover buys the player a moment, never a rest.
+
+**Rules.**
+
+1. **It feels 1.0 m ahead.** While it walks, it sweeps its own body shape 1.0 m (never past the hero) along its way, against the world only, 0.3 m above the ground so that slopes and steps don't count. If that meets something too steep to walk on, it walks along its face instead.
+2. **It keeps its side.** It goes to the side that bends its way less; on a tie, left. It forgets the side once its way has been free for 0.5 s. If it moves slower than 0.5 m/s for 1.0 s, it tries the other side.
+3. **It asks the map for the long way.** Every 0.25 s while it chases, not all enemies on the same tick, it asks the zone's navigation map for the way to the hero and aims for the next corner more than 0.4 m off. Without a map it aims at the hero. Feeling ahead still holds on top, because the map leaves room for a body of 0.5 m and the crab's is 0.9 m.
+4. **The map's edge is not the end.** Where the hero stands off the map, it goes from the last corner straight at him, feeling ahead. It never stops at the edge.
+5. **No wind-up without sight.** With a wall or a post between them at chest height, the hero counts as out of reach, and it keeps walking round until it sees him. Today a hero right behind a 0.3 m post can't be hurt: the enemy strikes at the post for ever.
+6. **Nothing else changes.** Other enemies are still the business of the chaser's rule 5, and "Weight" still sets its speed and how fast a hoofed one turns.
+
+**What it does.** A trial in the running game, on top of #433:
+
+| Never lands a blow in 12 s | Before | Feels ahead only | The whole rule |
+| --- | --- | --- | --- |
+| Chaser | 64 of 452 | 7 | **1** |
+| Water-horse | 78 of 450 | 6 | **2** |
+| Crab | 87 of 454 | 21 | **11** |
+
+Seconds to the first blow on a standing hero 9 m away, the obstacle in the middle of the way or up to 0.5 m off it, on a floor without a map. Most of these were "never":
+
+| | Chaser | Crab | Water-horse |
+| --- | --- | --- | --- |
+| Nothing in the way | 3.1 | 4.2 | 3.1 |
+| Post, 0.3 m | 3.1 to 3.2 | 4.4 to 4.6 | 3.2 to 3.3 |
+| Post, 0.8 m | 3.2 to 3.4 | 4.5 to 4.8 | 3.2 to 3.4 |
+| Cart, 2.2 m | 3.6 to 3.8 | 5.2 to 5.5 | 3.6 to 3.8 |
+| Wall, 4 m wide | 3.8 to 4.0 | 5.4 to 5.8 | 3.8 to 4.0 |
+| Hero right behind a 0.3 m post | 3.1 to 3.4 | 4.7 to 5.3 | 3.2 to 3.9 |
+
+- **No balance number moves in the open.** Seven chasers land 221 blows a minute on an idle hero with and without it. With a 0.8 m post in front of him 196 becomes 215, with a cart 184 becomes 214, and the chaser that lands fewest goes from 0 blows to 7 in 20 s.
+- **Cost.** 40 walking chasers took 1.28 ms a tick before, 1.50 ms with rules 1 and 2, and 1.66 ms with all of it. That is too dear for a crowd. Feel ahead on every third tick, in turns (not tried), and hold `test_mob_crowd.gd`.
+
+**Not solved or not tried.** The crab still sticks in 11 of 454, mostly in the Thorn Abbey and Doirewood; the likely cause is gaps that the map allows and its body doesn't fit. Rule 4 was read in the trial's code, not run. Nothing was filmed, and the hero never ran round the tree. Trial patch and scripts: project files, `design/ways_round_1jan/`.
 
 ## Rules for the dummy
 
@@ -166,7 +209,8 @@ The camera shows 60 px per metre at 1080p, and a metre of height is 49 px. The b
 | Hit in the wind-up | It takes the blow and keeps coming | The trunk rocks at least 10° from the hit tick; the weapon stays up |
 | Hit outside it | It gives way | The trunk rocks at least 20° and a foot steps back |
 
-- **Marker (M: red).** The full outline shows on the first tick and only the fill grows, as `AttackRing` does. A normal mob's ring is lighter than a heavy one: line 0.04 m wide at 75%, fill at 10% (45% dark red once #396 is built), against 0.07 m, 90% and 45%. With the heavy style, five chasers' fills add up to one solid red patch in which a bruiser's ring no longer stands out (checked at the game camera: project files, `design/chaser_probe/rings.jpg`, heavy style above, light below). Both styles have a near-black edge on each side of the line, because red on Act 4's fire-lit streets nearly vanishes (measured at 105 fights, #235). Built in PR #263: 0.03 m wide at 70%. That is still too faint on the three brightest streets, so it becomes **0.04 m at 95%**, and a normal ring's fill becomes **dark red (0.45, 0.03, 0.03) at 45%** instead of the line's red at 10%. The line stays M's red (PROPOSED, #396, not built yet; tried with one and with five rings on five fights). At 22%, the first proposal, a half-grown fill could not be told from an empty ring there. The heavy ring gets the same edge and keeps its bright fill at 45%, which shows on those streets: bright is a big blow, dark a small one.
+- **Marker (M: red).** The full outline shows on the first tick and only the fill grows, as `AttackRing` does. A normal mob's ring is lighter than a heavy one: line 0.04 m wide at 75%, fill dark red at 45%, against 0.07 m, 90% and the line's red at 45%. With the heavy style, five chasers' fills add up to one solid red patch in which a bruiser's ring no longer stands out (checked at the game camera: project files, `design/chaser_probe/rings.jpg`, heavy style above, light below). Both styles have a near-black edge on each side of the line, because red on Act 4's fire-lit streets nearly vanishes (measured at 105 fights, #235). At first 0.03 m wide at 70% (PR #263), which was still too faint on the three brightest streets; now **0.04 m at 95%**, and a normal ring's fill is **dark red (0.45, 0.03, 0.03) at 45%** instead of the line's red at 10%. The line stays M's red (PROPOSED, built in PR #445 for #396). At 22%, the first proposal, a half-grown fill could not be told from an empty ring there. The heavy ring gets the same edge and keeps its bright fill at 45%, which shows on those streets: bright is a big blow, dark a small one.
+  - **Still to build** (PROPOSED, #444): the ring also shows on paving up to **0.25 m** above the ground it lies on, which hides it today at seven fights in Acts 2 and 3. It never shows on a hero or an enemy above 5 cm, and its outer edge comes first where stones are uneven. In the same step the normal line becomes **0.05 m at 90%**, because between its two dark edges it looks dark red and not bright.
 - **Sound.** One each for notice, wind-up, hit and death; the notice sounds on the first tick of its `notice_time` ("Weight"); the wind-up starts on its first tick and stops if the wind-up is broken. PR #223 builds these.
 
 ## What this changes elsewhere
@@ -200,6 +244,13 @@ Automatic, with the real player scene, at 60 and 120 Hz unless noted. Values are
   - A hero who appears 1.0 m from an idle chaser takes no blow in the first 0.9 s.
   - Three and seven chasers still land the blows of the trial (the second number in "Fights with weight"), ± 15%, for all three heroes (24 fights each). Measured by script in the pull request, not in the suite.
   - Two tests change with these rules: `test_after_a_flinch_it_follows_at_once` measures the way of a full-speed start, and `test_it_comes_over_warns_and_hits_on_the_contact_tick` allows 5 cm of movement from the wind-up's first tick. Measure the second from 0.12 s on.
+- **Ways round** (not built yet; chaser, crab and water-horse, 60 and 120 Hz):
+  - Every row of the table of seconds is at most 2 s slower than with nothing in the way.
+  - No enemy starts a wind-up at a hero it can't see at chest height.
+  - Seven chasers in the open land the same blows as before, ± 5%; with a 0.8 m post in front of the hero, each lands at least 5 in 20 s.
+  - A hero who stands off the map (Thorn Abbey, x 148, y 200) is struck by each of the three from 8 m away.
+  - In the real zones a chaser and a water-horse reach the hero in at least 98 of 100 fights with the way shut. By script in the pull request, not in the suite.
+- **Ring on paving** (not built yet): at the fights of #444 (Barrowdeep p02, p03, p16; Ember Mines p13, p17, p21; Thorn Abbey p09) at least 90% of the outer edge can be seen at the game camera, parts behind upright things such as posts aside, and no red lies on a shin. A check then holds it for every fight marker of every zone.
 - **Dummy:** 2,000 damage leaves it at 1 life; it has not moved; it tilts away from the attacker on the hit tick and is upright 0.5 s later.
 - **Clip check (Animation):** the "Must be true" column, measured on the bones in the game.
 

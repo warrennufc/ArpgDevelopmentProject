@@ -16,6 +16,7 @@ This page is the contract the three class files share: one tree shape, one damag
 - Three classes, three weapon-based trees each. 10 talents per tree: 4 actives (5 ranks), 5 passives (3 ranks), 1 capstone (1 rank). Tier 2, 3 and 4 open at 5, 10 and 15 points in the tree; the capstone needs 20 points and character level 30. 100 levels, 1 point per level gained, 99 in total (decision 0001, PR #23).
 - No mana, rage or potions. Cooldowns are the only limit. A landed basic attack takes 0.25 s off every skill cooldown, once per attack, and never off the class dodge.
 - Class dodge on Space, 3 s: Leap, Dash, Blink. No talent changes that 3 s.
+- The heroes make no breathing sound (M, 2027-01-01). No skill may ask for one: no held, steady, heavy or sharp breath. One grunt of effort on a big blow, and the shouts of Warcry, are voice and stay.
 - 0 ms hit-stop. The dodge cancels anything, windup included; a skill cancelled in windup refunds its cooldown.
 - Classes are weapon-locked, and a skill must only make sense with its own class's weapon (spec 0004, PR #49).
 - WASD with mouse aim and click-to-move are both built to full quality.

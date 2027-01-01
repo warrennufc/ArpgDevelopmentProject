@@ -29,7 +29,7 @@ The player never wonders whether the game was saved, never loses more than one s
 
 ## Rules: leaving and coming back
 
-6. **Before he leaves, he knows the price.** One window: "Last saved at the booley green, 6 minutes ago. Since then: 1 level, 3 magic items, 1 rare." **Keep playing** is the marked button, **Leave anyway** the other. It comes only when there is something to say: XP, gold, an item or a story step gained since the last save; a rare or unique still on the ground in any zone ("The Rusted Sparth still lies on the ground"), which also counts in town; or a last save that failed (rule 17). So leaving from town is usually one click. The window's close button and Alt+F4 ask the same. Windows shutting down is never held up.
+6. **Before he leaves, he knows the price.** One window: "Last saved at the booley green, 6 minutes ago. Since then: 1 level, 3 magic items, 1 rare." **Keep playing** is the marked button, **Leave anyway** the other. It comes only when there is something to say: XP, gold, silver, an item or a story step gained since the last save; a rare or unique still on the ground in any zone ("The Rusted Sparth still lies on the ground"), which also counts in town; or a last save that failed (rule 17). So leaving from town is usually one click. The window's close button and Alt+F4 ask the same. Windows shutting down is never held up.
 7. **He comes back where he saved,** beside the waypoint, at the zone's start or in the town square, with full life and barrier, every cooldown ready and no effect on him. Items on the ground are gone (spec 0010).
 8. **Killed mobs stay dead (M), in every zone.** Each zone he has been in is kept as he left it: which mobs of which pack are dead, one by one, so a rare leader he has killed doesn't come back with his followers. The living stand in their places at full life. On foot he always walks back into that zone. When he travels to a waypoint of a zone with anything dead in it, the game asks "**As you left it** or **Fresh**"; Fresh forgets the dead of that zone at once, and its boss is alive again. The story steps stay done.
 9. **Arriving is safe.** After loading, travelling, walking in or coming back to life, no enemy notices him until his first order: a step, an attack, a skill or a dodge. Those that were after him have gone back to their places. Three waypoints have a pack nearer than the 12 m at which it would notice him.
@@ -78,7 +78,7 @@ Minutes are fighting time at doc 03's pace, with nobody dying, so a first run ta
 
 | Kept | How |
 | --- | --- |
-| Hero | Class, body (male or female), level, XP into the level, gold, time played |
+| Hero | Class, body (male or female), level, XP into the level, gold, silver ([spec 0012](0012-the-town-smith.md)), time played |
 | Skills | Rank of each talent, the five slots. Free points are worked out, never stored |
 | Items | Ten worn places and the 40 places of the bag, in order. The towns' stash stays shut until it has a spec and a place in this file |
 | Story | A list of the steps done. His title (Stranger, Lamplighter) follows from it |
@@ -91,6 +91,8 @@ Explored ground is a map of 4 x 4 m squares, from the corner with the lowest x a
 
 **An item keeps its dice, not its numbers.** Each mod is stored as its id, its tier and its **roll**, 0 for the lowest value of the tier and 1 for the highest. The number the player sees is worked out from today's table: lowest + roll × (highest − lowest), rounded as the table is. A base whose own bonus is a range, as on every ring, amulet and belt (a Ruby Ring gives 20 to 30% Fire resistance), keeps one more roll for it, `base_roll`. So when Design changes a table, every old item follows: a +8 Strength that was in the middle of its tier is still in the middle. Were the numbers stored, a halved mod would stay at its old strength in old saves for ever, or fail the check below. Every value in today's table comes back exactly from a roll with four decimals (`test_saving.py` tries them all). An item keeps its name's words the same way: base and mods, no text.
 
+**What the smith adds (spec 0012).** From the tick he pays for a first Rework, the item keeps `reworked`, the id of the one mod that may be reworked. If he takes an offer, it becomes the new mod's id on that tick; if he keeps the old line, it stays. An item that gives no silver when it is broken up, because a vendor sold it or a boss killed before dropped it, keeps `"no_silver": true`. Both are left out where they don't apply. An item level too far below the smith's is worked out, never stored. Whether he has killed an act's boss before is read from `story`, where each of the four has its own step, never from a zone's `dead`, which Fresh clears. The highest zone he has set foot in is read from `zones`.
+
 A Warrior at Slieve Morne's waypoint, his bag shortened (CI checks this example against the item and skill tables):
 
 <!-- example:start -->
@@ -101,7 +103,7 @@ A Warrior at Slieve Morne's waypoint, his bag shortened (CI checks this example 
   "count": 41,
   "saved_at": 1798761600,
   "place": {"zone": "act2_slieve_morne", "at": "waypoint"},
-  "hero": {"class": "warrior", "body": "male", "level": 16, "xp": 1180.5, "gold": 312, "seconds_played": 7560},
+  "hero": {"class": "warrior", "body": "male", "level": 16, "xp": 1180.5, "gold": 312, "silver": 14, "seconds_played": 7560},
   "skills": {
     "ranks": {"cleave": 5, "headlong": 3, "blood_up": 3, "open_veins": 2, "shield_bash": 1},
     "slots": ["sundering_strike", "cleave", "headlong", "", ""]
@@ -109,14 +111,15 @@ A Warrior at Slieve Morne's waypoint, his bag shortened (CI checks this example 
   "worn": {
     "main_hand": {
       "base": "two_hand_axe_b2", "item_level": 17, "rarity": "magic", "for_class": "warrior",
-      "mods": [{"id": "added_physical", "tier": 2, "roll": 1.0}, {"id": "strength", "tier": 3, "roll": 0.0}]
+      "mods": [{"id": "added_physical", "tier": 2, "roll": 1.0}, {"id": "strength", "tier": 3, "roll": 0.0}],
+      "reworked": "added_physical"
     },
     "head": {"base": "plate_head_b2", "item_level": 15, "rarity": "common", "for_class": "warrior", "mods": []},
     "ring_1": {"base": "ruby_ring", "item_level": 15, "rarity": "common", "for_class": "warrior", "base_roll": 0.7, "mods": []}
   },
   "bag": [
     null,
-    {"base": "plate_chest_b2", "item_level": 16, "rarity": "common", "for_class": "warrior", "mods": []}
+    {"base": "plate_chest_b2", "item_level": 16, "rarity": "common", "for_class": "warrior", "mods": [], "no_silver": true}
   ],
   "story": ["washed_ashore", "wrack_mother_dead"],
   "waypoints": ["act1_drowned_strand", "act1_ballywrack", "act1_wrack_mothers_lair", "act2_slieve_morne"],
@@ -148,13 +151,14 @@ A Warrior at Slieve Morne's waypoint, his bag shortened (CI checks this example 
 | The newest file can't be read, or its class, body or level is not one that exists | The next is used: "The last save was damaged. You are back at the booley green, 11 minutes earlier." |
 | None can be read | The slot shows "Damaged" and can't be started or overwritten, only deleted |
 | More XP than the level needs, say after a balance change | He gains the levels |
-| XP below 0, gold, `count` or time played out of range or not a number | The nearest allowed value, 0 if there is none |
+| XP below 0, gold, silver, `count` or time played out of range or not a number | The nearest allowed value, 0 if there is none |
 | A talent that doesn't exist, a rank over its highest, too many points, a tier not opened | All points come back unspent, and the game says so |
 | A slot with a skill he doesn't have | The slot is empty |
 | An item with an unknown base or mod, or an entry past the bag's 40th | It is left out, and the game says which |
 | An item worn where it can't be | It goes into the bag; if that is full, it is left out, and the game says which |
 | A roll outside 0 to 1 | 0 or 1, whichever is nearer |
 | No `base_roll` on a base that has a range now, or a mod without its roll | 0.5, the middle, silently. A `base_roll` on a base without a range is ignored |
+| `reworked` names a mod the item doesn't have, or `no_silver` is anything but true | The mark is dropped, silently |
 | Map, mob or waypoint of a zone that has changed; an unknown story step | That entry is forgotten, silently. If his place is gone, he starts at the zone's start; if the zone is gone, in the last town he reached |
 
     Before the first save after such a repair (the silent ones aside), the file as it was is copied to `slot_1.repair_1.json`, then `_2` and so on; the newest five are kept.
@@ -182,7 +186,7 @@ The look of the menus, the stash (one shared by all heroes needs its own file an
 
 Automatic, in both control schemes. Files go to a test folder under `user://`, never the player's.
 
-- **Round trip:** a hero with ten worn items, a full bag of five-mod rares, 99 points and every zone explored is saved, loaded and saved again: the two files are the same but for `count`, `saved_at` and `seconds_played`. The example above loads, and gives an axe with +6 Physical damage and +10 Strength, and a Ruby Ring with 27% Fire resistance.
+- **Round trip:** a hero with ten worn items, a full bag of five-mod rares, 99 points, every zone explored, silver, one reworked item, one with `no_silver` and a ring with its `base_roll` is saved, loaded and saved again: the two files are the same but for `count`, `saved_at` and `seconds_played`. The example above loads, and gives an axe with +6 Physical damage and +10 Strength, and a Ruby Ring with 27% Fire resistance. He has 14 silver, only the axe's marked line can be reworked, and the chest in the bag gives no silver, also after it is raised.
 - **When:** in each zone he walks past the waypoint along the way through, and again as far from it as the ground allows: one save each time. At 19.5 m: one; at 20.5 m: none. He fights round it for a minute without going 30 m away: still one. Dead beside it, or coming back to life there: none. In town, one on arrival and one for each deal; the game killed with the smith's window open after a deal: the deal is in the save. During 10 minutes of fighting elsewhere: none. Walking into a zone at either end: one, on the tick he stands in it; travelling to its waypoint: one, not two. Coming back to life at its start: none.
 - **F at the stone:** at 2.9 m it saves, at 3.1 m not; with an item 1.9 m away it takes the item.
 - **Smooth:** during a save with seven chasers on him no frame is over 16.7 ms (min-spec PC), and his path and contact tick are the same as without one.
@@ -193,6 +197,6 @@ Automatic, in both control schemes. Files go to a test folder under `user://`, n
 - **Versions:** one real save of each old version stays in the tests for good, and each loads. A save of version + 1 is shown grey and its bytes don't change.
 - **No room:** with a folder that can't be written to, the message shows, the old save is untouched, and the next save after unlocking works.
 - **Table change:** a rare's mod is halved in the table: the same save shows the halved number at the same place in its range.
-- **Leaving:** in town no question; 1 s after a waypoint with nothing gained, none; after a kill, the window with the right minutes, levels and items; with nothing gained but a rare on the ground, or a failed save, the window, in town too. Closing the game during a slow write: the save is whole.
+- **Leaving:** in town no question; 1 s after a waypoint with nothing gained, none; after a kill, the window with the right minutes, levels and items; after breaking up one magic item and nothing else, the window; with nothing gained but a rare on the ground, or a failed save, the window, in town too. Closing the game during a slow write: the save is whole.
 
 **Playtest (ten minutes):** play past one waypoint, then leave when you like and come back. Did you know, before you left, what you would lose? Were you where you expected? Did you ever feel the save?

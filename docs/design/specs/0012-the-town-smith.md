@@ -116,7 +116,7 @@ The patient player's deals: 76% renew, 7% rework, 7% raise to magic, 11% raise t
 ## What this changes elsewhere
 
 - **0005:** its "crafting comes later" now points here. **0010:** so does its open point about the wait.
-- **Saves (#16, spec 0011, in review):** new are the purse of silver, and on an item the id of its reworked mod, the roll of its base's own bonus and whether it gives silver. Loading puts them right in 0011's way: silver below 0 or not a number is 0, a mark on a mod the item doesn't have is dropped. A Rework saves twice, when he pays and when he chooses.
+- **Saves (#16, [spec 0011](0011-saving-and-loading.md)):** it now holds the purse of silver, and on an item `reworked`, `base_roll` and `no_silver`, with what happens when one of them is wrong. A Rework saves twice, when he pays and when he chooses.
 - **Towns (World & Levels):** nothing new; the `smith` services are there.
 
 ## Build order
