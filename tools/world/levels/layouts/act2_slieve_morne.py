@@ -294,6 +294,8 @@ z = {
     ],
     "standing_trees": STANDING_TREES,
     "walked": WALKED,
+    # The turf cutting's spread ground: where he fights the kerns, the peist and the wolves.
+    "worn_spots": [[84, 57, 7.5], [98, 57, 5.5], [85, 48, 4.5]],
     "obstacles": hag_circles() + ERRATICS + SOLIDS + [[x, y, 0.35] for x, y, _ in STANDING_TREES],
     "plan_blocked_rgb": [62, 58, 52],
     "plan_legend": [

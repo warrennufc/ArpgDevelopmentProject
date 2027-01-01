@@ -5,7 +5,7 @@ extends RefCounted
 ## Buses: Master (hard limiter), Music (ducked by Combat through a
 ## side-chained compressor), SFX with Combat, World and Voice sending to it, and UI.
 ## Combat and World each carry the low-pass of the low-life muffle. Voice, the hero's
-## own cries and breath, has none: he hears himself from the inside, so his mouth stays
+## own cries, has none: he hears himself from the inside, so his mouth stays
 ## clear while the world around him goes dull.
 ##
 ## PLACEHOLDER (#103): the bus volumes, the Music ducking compressor and

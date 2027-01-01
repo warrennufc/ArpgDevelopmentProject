@@ -153,8 +153,23 @@ References: blackthorn and bramble over the walls of roofless Irish friaries, wh
 - **What was wrong:** QA named seven spots where a thin cane ran through the hero. Counted in the built zone it was 183 bushes: anywhere he can stand, at shin to eye height, thorn wood crossed the middle of his body.
 - **The rule now:** every cane is tried against the floor he can stand on before it is laid (`stand_ground.gd`, any zone can use it). One that would pass through him swings aside, hangs over his head from the wall, falls short or roots a step further back. Heaps of the thicket turn on the spot or shrink. Leaves and petals may still brush him.
 - **Test:** `test_no_cane_passes_through_him` reads every cane and heap of the built zone (over 10,000 points at his height). On the old zone it names 183, now none.
-- **Look passes:** three of mine and one by an independent reviewer, who sent back ten notes. The first fix made the thorn vanish from the church and cloister walls, so tall canes now hang over them, in flower, before they are cut short. Fixed from the notes: bare upright poles, one barb still in his way, a test that could have passed on nothing, and a cane that failed silently. Three thin upright sticks remain: at the choir's broken wall end, at the cloister's north end and by the west range's windows.
+- **Look passes:** three of mine and one by an independent reviewer, who sent back ten notes. The first fix made the thorn vanish from the church and cloister walls, so tall canes now hang over them, in flower, before they are cut short. Fixed from the notes: bare upright poles, one barb still in his way, a test that could have passed on nothing, and a cane that failed silently.
 - **Numbers:** measured in one build. The hero passes at all 69 spots from four sides with his own light off; the weakest step is 11.8, at 140 m (it was 10.3). All 26 packs pass (weakest step 23.9, least seen 0.89). The drawing load is as before.
+
+## Seen on the run (2027-01-01, after Kilfarrow's PR 442)
+
+![Before and after](run_before_after.jpg)
+
+References: the concept view's violet dusk, which stays; Design's rule for the way (a step of 8, or 4 with colour 8, #214); Kilfarrow's run.
+
+- **What was wrong:** the numbers above stand him still, without his own light. Run through on the game's clock (`way_run.tscn`, a look every 0.4 s) he was lost (a step under 4) at 21 of 183 looks. The way is pale and he is the dark figure on it. Where it dipped dark for a second his light came on, and then he was as light as the pale ground after the dip.
+- **The ground:** the dips are filled with the same chippings and rubbed flags as the rest of the way: the alms court, the lych way, the church's north door, the cloister's west corner, the slype, both garden gates, the pond lane, the briar way and the postern. The cold brazier and its soot moved off the line he walks.
+- **The ponds:** the shortest way hugged the west shore, where half of what stands behind him is black water. `keep_off` now leaves that strip out of the navmesh. He can still be run along the edge by hand, and there he is as hard to see as before.
+- **Stray sticks:** the thicket outside put single canes through the walls, which stood inside the rooms like sticks. Counted, 157 heaps did it. Heaps beside a wall now turn or shrink until none does, and a test holds it. Two more tests hold the way off the water and the thorn off the strip beside it.
+- **Look passes:** three of mine and one by an independent reviewer, who sent back eight notes. Fixed: thorn that grew onto the pale path once the navmesh left it out, a way test that could have passed on nothing, a wall test that leaned on the builder's own sum, and sluice slabs that were too bright.
+- **Numbers on the run, in the rags and with #447's light:** over 181 looks he is never lost (21 of 183 before). Two are short of Design's rule (34 before), both on the causeway between the ponds: steps of 6.0 and 6.9. The looks come from two builds; after the first, only the ground of the slype, the garden and its two gates was made paler, and those stretches were run again.
+- **Numbers standing still:** measured in one build, four sides, own light off. The hero passes at all 69 spots, the weakest step 12.2 at 140 m (it was 11.8). All 26 packs pass (weakest 24.0, least seen 0.89). The heaviest view is 1.01 million triangles, 1.83 million in a fight (limit 2.5 million), as before.
+- **Doirewood** was run too: 166 looks over about 295 m of its 490 m route, and he is never lost and never short of the rule there. His own light never went out there. Not yet run: 161 to 184 m, 281 to 294 m, 313 to 340 m and from 358 m to the exit.
 
 ## PLACEHOLDER and open points (issue #187)
 

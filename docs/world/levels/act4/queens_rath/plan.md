@@ -54,6 +54,8 @@ Iseult, the Ember Heart, the cracking and the first dawn are confirmed story. Th
 
 The darkest dusk of the act (climate `ruined_city`). Three steps: **red fire** in the outer ward, **cold star-light** in the inner ward, then **one warm ember**. The Heart is amber, not red, so red ground warnings stay readable on the hall floor. Off the walked line the paving is darker and broken, so the way reads at a glance, and the hero is measured every 10 m of it ([readable fights](../rathsolas/plan.md#readable-fights-rathsolas-the-solasi-quarter-the-queens-rath)). The wet flags mirror the Heart, the fires and the lamps ([wet streets](../rathsolas/plan.md#wet-streets-all-four-act-4-zones)). The dawn terrace stays dark on purpose: the first dawn is the ending, and it is Story's to stage. At most eight lamps cast shadows.
 
+**No dark gap on the way.** `way_ground.json` reads the ground at every metre. Metres darker than lightness 42 went from 54 to 18 of 405: the dark ones at the farriers' row, round the kings' mound, in the coach yard and on the lamplit walk are worn paler, two more lamps burn by the farriers' row, and the throne stair is lit to its head. What is left is stone behind him: the gate's drum at 14 to 16 m, the fallen portcullis at 23 m and the mouth of the hall at 354 m.
+
 ## The two rings
 
 Both ring walls, their six mural towers and the round drums at the gates are laid stone by stone by `city_walls.gd` ([walls and awnings](../rathsolas/plan.md#walls-and-awnings-rathsolas-and-the-queens-rath)). The outer wall steps down to the ground at the causeway gate, where it was thrown down. On the ring's south and east the camera rule keeps the walls low and broken; on the north and west they keep their wall-walk and battlements.

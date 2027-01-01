@@ -1,6 +1,6 @@
 {
   "_doc": "Lightness of the hero against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "00c8f1701431b9b5d5ef42b252ed3096ac718baa9c70bff373042ff900705cfa",
+  "built_sha256": "7d1bcd83a8b5244a6beefd47c2d53a8565ab5d4599fc8c3f1fe7850109da9774",
   "facings": [
     0,
     90,
@@ -39,10 +39,10 @@
       "by_facing": [
         27.4,
         26.6,
-        32.1,
+        32.0,
         29.5
       ],
-      "colour": 29.5,
+      "colour": 29.6,
       "ground": 54.5,
       "mobs": 27.9,
       "shown": 0.85,
@@ -146,7 +146,7 @@
         17.0,
         22.9
       ],
-      "colour": 15.4,
+      "colour": 15.5,
       "ground": 43.5,
       "mobs": 28.6,
       "shown": 0.82,
@@ -364,12 +364,12 @@
     },
     "way_060m": {
       "by_facing": [
-        32.9,
+        32.8,
         32.3,
         35.9,
         37.6
       ],
-      "colour": 42.8,
+      "colour": 42.7,
       "ground": 60.4,
       "mobs": 28.1,
       "shown": 0.81,
@@ -762,7 +762,7 @@
       "colour": 16.9,
       "ground": 44.7,
       "mobs": 28.5,
-      "shown": 0.87,
+      "shown": 0.88,
       "step": 16.2
     },
     "way_370m": {

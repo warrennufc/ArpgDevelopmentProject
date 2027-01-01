@@ -1040,6 +1040,42 @@
    ],
    "kind": "sky_shaft",
    "note": "the old smoke shaft: snow light from the summit and the stair up to the second beacon"
+  },
+  {
+   "id": "deep_lamp_1",
+   "pos": [
+    165,
+    84
+   ],
+   "kind": "deep_lamp",
+   "note": "a lamp in the old level under the iron door"
+  },
+  {
+   "id": "deep_lamp_2",
+   "pos": [
+    151,
+    24
+   ],
+   "kind": "deep_lamp",
+   "note": "a lamp at the foot of an ore chute below the tub road"
+  },
+  {
+   "id": "deep_lamp_3",
+   "pos": [
+    102,
+    54
+   ],
+   "kind": "deep_lamp",
+   "note": "a lamp on the stope's lowest bench"
+  },
+  {
+   "id": "deep_lamp_4",
+   "pos": [
+    70,
+    117
+   ],
+   "kind": "deep_lamp",
+   "note": "a lamp in the drain below the wheel road"
   }
  ],
  "sets": [
@@ -2061,6 +2097,74 @@
    "range": 13,
    "why": "the light Fergal drinks, gathered at his mouth",
    "source": "marshals_seat"
+  },
+  {
+   "pos": [
+    165,
+    84
+   ],
+   "height": 2.1,
+   "color": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "energy": 1.2,
+   "range": 6,
+   "why": "a lamp in the old level under the iron door",
+   "source": "deep_lamp_1",
+   "shadow": false
+  },
+  {
+   "pos": [
+    151,
+    24
+   ],
+   "height": 2.1,
+   "color": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "energy": 1.2,
+   "range": 6,
+   "why": "a lamp at the foot of an ore chute below the tub road",
+   "source": "deep_lamp_2",
+   "shadow": false
+  },
+  {
+   "pos": [
+    102,
+    54
+   ],
+   "height": 2.1,
+   "color": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "energy": 1.2,
+   "range": 6,
+   "why": "a lamp on the stope's lowest bench",
+   "source": "deep_lamp_3",
+   "shadow": false
+  },
+  {
+   "pos": [
+    70,
+    117
+   ],
+   "height": 2.1,
+   "color": [
+    1.0,
+    0.62,
+    0.3
+   ],
+   "energy": 1.2,
+   "range": 6,
+   "why": "a lamp in the drain below the wheel road",
+   "source": "deep_lamp_4",
+   "shadow": false
   },
   {
    "pos": [

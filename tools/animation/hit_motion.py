@@ -361,6 +361,26 @@ def solve_leg(sk, pose, side, ankle, foot_q, knee_dir=None):
     return out
 
 
+def level_feet(sk, poses):
+    """Poses of a hero who stands, with both soles flat on the ground and each foot pointing where it did.
+
+    Only the legs change: the hips stay where they are, so the sway keeps its height, size and timing (#417).
+    """
+    out = []
+    for p in poses:
+        w = sk.fk(p)
+        for s in SIDES:
+            (ankle, foot), ball = sk.rest[s + "Foot"], sk.rest[s + "Toes"][0]
+            at, now = w[s + "Foot"][0], w[s + "Toes"][0]
+            way, flat = sub(now, at), sub(ball, ankle)
+            turn = axis_angle(UP, math.atan2(way[1], way[0]) - math.atan2(flat[1], flat[0]))
+            to = sub((now[0], now[1], ball[2]), rot(turn, flat))
+            p = solve_leg(sk, p, s, to, qmul(turn, foot))
+            p["q"][s + "Toes"] = IDENT
+        out.append(p)
+    return out
+
+
 def hinge_leg(sk, pose, side, ankle, knee_dir):
     """Like solve_leg, for a leg that no longer stands: the whole leg turns so its knee points along
     `knee_dir`, and the knee stays a hinge even when the leg has flopped over sideways. The foot

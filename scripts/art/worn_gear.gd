@@ -20,6 +20,9 @@ const SCALP_MESH := "Head_HairBase"
 const SAME_REST := 0.002
 const SAME_TURN := 0.01
 
+## Blended covers pictures kept, 8 MB each: what he wears now and wore just before.
+const BLENDS_KEPT := 2
+
 ## Beside a piece's glb: which points of the hero lie under it (docs/art/blender/gear/covers.py).
 const COVERS := "_covers.png"
 const BODY_MESH := "Character"
@@ -30,6 +33,10 @@ const RAGS_ROW := 1
 const UNDER_ARMOUR := preload("res://assets/shaders/painterly_under_armour.gdshader")
 ## The mark a glb carries on its mesh when SkirtDrape has to lay its skirt (build_hauberk.py).
 const HEAVY_SKIRT := "heavy_skirt"
+
+## Covers pictures of pieces worn together, laid over each other. Reading pictures
+## back and blending them takes longer than a frame has, so each set is done once.
+static var _blended := {}
 
 var _worn := {}
 var _covers := {}
@@ -156,10 +163,7 @@ func _press_flat() -> void:
 	if _covers.size() == 1:
 		covers = _covers.values()[0]
 	elif _covers.size() > 1:
-		var all: Image = (_covers.values()[0] as Texture2D).get_image().duplicate()
-		for other: Texture2D in _covers.values().slice(1):
-			all.blend_rect(other.get_image(), Rect2i(Vector2i.ZERO, all.get_size()), Vector2i.ZERO)
-		covers = ImageTexture.create_from_image(all)
+		covers = _blend(_covers.values())
 	for body: MeshInstance3D in get_parent().find_children(
 		BODY_MESH, "MeshInstance3D", true, false
 	):
@@ -172,3 +176,16 @@ func _press_flat() -> void:
 						look.shader = PainterlyLook.PAINTERLY if covers == null else UNDER_ARMOUR
 					look.set_shader_parameter(&"covers", covers)
 					look.set_shader_parameter(&"covers_row", row if covers != null else -1)
+
+
+static func _blend(pictures: Array) -> Texture2D:
+	var names := pictures.map(func(picture: Texture2D) -> RID: return picture.get_rid())
+	names.sort()
+	if not _blended.has(names):
+		var all: Image = (pictures[0] as Texture2D).get_image().duplicate()
+		for other: Texture2D in pictures.slice(1):
+			all.blend_rect(other.get_image(), Rect2i(Vector2i.ZERO, all.get_size()), Vector2i.ZERO)
+		if _blended.size() >= BLENDS_KEPT:
+			_blended.erase(_blended.keys()[0])
+		_blended[names] = ImageTexture.create_from_image(all)
+	return _blended[names]

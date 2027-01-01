@@ -45,10 +45,21 @@ const LOOKS := 4
 ## dark mail.
 const LIFT_IN_RAGS := 0.022
 const LIFT_IN_MAIL := 0.0155
+## For [member dark_parts_above].
+const DARK_PARTS_IN_RAGS := 10.0
+const OFF := -INF
 
-## Lightness he should have over the ground when lit ...
+## Lightness he should have over the ground when lit, all of him averaged ...
 @export var above_ground := 20.0
-## ... and the luminance (linear, 0 to 1) one unit of strength adds to him, on average
+## ... and the darkest [member dark_share] of him by this much. Seen from behind, his pale
+## shirt alone brings the average up while his shorts, legs and hair are still as dark as the
+## ground (issue #440). Body armour has no such pale part: [constant OFF] there.
+@export var dark_parts_above := DARK_PARTS_IN_RAGS
+@export var dark_share := 0.25
+## What one unit of strength is taken to add to those parts. It only sets how quickly the
+## light gets there: set low it overshoots and swings, set high it takes longer.
+@export var lift_in_dark_parts := 0.03
+## The luminance (linear, 0 to 1) one unit of strength adds to him, on average
 ## over the points read; it depends on what he wears. Set too high, he is lit, judged
 ## darker than he is, put out and lit again, for ever. Set too low, he keeps the side he
 ## is on longer, and stays unlit on ground he hardly shows on.
@@ -85,6 +96,9 @@ var _until_look := 0.0
 ## the body with this light's share taken off.
 var _grounds: Array[float] = []
 var _unlits: Array[float] = []
+## The luminance of his darker parts as drawn, and what he was lit with then.
+var _darks: Array[float] = []
+var _lit_withs: Array[float] = []
 ## The next answer is taken at once instead of eased in.
 var _jumped := true
 ## Where to look in the frame that is being drawn, and what he is lit with in it. Read
@@ -131,6 +145,8 @@ func snap() -> void:
 	_points.clear()
 	_grounds.clear()
 	_unlits.clear()
+	_darks.clear()
+	_lit_withs.clear()
 	_jumps += 1
 	_jump_frame = Engine.get_frames_drawn()
 	_wanted = 0.0 if PicturePatch.can_read() else blind_strength
@@ -168,15 +184,22 @@ func _on_seen(seen: PackedFloat32Array, lit_with: float, jumps: int) -> void:
 		_wanted = blind_strength
 		return
 	_grounds.append(at_share(seen.slice(0, RING_POINTS), 0.5))
+	var on_him := seen.slice(RING_POINTS)
 	var body := 0.0
-	for lightness in seen.slice(RING_POINTS):
+	for lightness in on_him:
 		body += PicturePatch.luminance(lightness)
-	body /= seen.size() - RING_POINTS
+	body /= on_him.size()
 	_unlits.append(body - lift() * lit_with)
+	_darks.append(PicturePatch.luminance(at_share(on_him, dark_share)))
+	_lit_withs.append(lit_with)
 	if _grounds.size() > LOOKS:
-		_grounds.pop_front()
-		_unlits.pop_front()
-	_wanted = strength_for(_average(_grounds), _average(_unlits), lit_with, _wanted > 0.0)
+		for looks: Array[float] in [_grounds, _unlits, _darks, _lit_withs]:
+			looks.pop_front()
+	var ground := _average(_grounds)
+	_wanted = strength_for(ground, _average(_unlits), lit_with, _wanted > 0.0)
+	if _wanted > 0.0 and dark_parts_above != OFF:
+		var for_dark := strength_for_dark_parts(ground, _average(_darks), _average(_lit_withs))
+		_wanted = maxf(_wanted, for_dark)
 	if _jumped:
 		_jumped = false
 		_shine(_wanted)
@@ -214,6 +237,15 @@ func strength_for(ground: float, unlit: float, lit_with: float, lit: bool) -> fl
 ## Luminance one unit of strength adds to him in the picture as the player sees it.
 func lift() -> float:
 	return lift_per_strength * seen_through
+
+
+## How strong the light has to be for his darker parts to clear this [param ground]
+## (lightness), when they are drawn with luminance [param dark] at strength [param lit_with].
+## A step from the strength he has, not a guess at him unlit: the light adds three times as
+## much to one side of him as to the other, so such a guess is wrong on one of them.
+func strength_for_dark_parts(ground: float, dark: float, lit_with: float) -> float:
+	var missing := PicturePatch.luminance(ground + dark_parts_above) - dark
+	return clampf(lit_with + missing / (lift_in_dark_parts * seen_through), weakest, strongest)
 
 
 ## The places compared, in viewport pixels: a ring just outside the hero's

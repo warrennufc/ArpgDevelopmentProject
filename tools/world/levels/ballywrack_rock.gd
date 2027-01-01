@@ -45,13 +45,16 @@ func build(builder: Object, holder: Node) -> void:
 		if top < -900.0 and steep:
 			top = _highest(p)  # never a gap with the bare slope behind it
 		if top > -900.0:
+			if out < 1.6:
+				top = maxf(top, _turf_under(field.outline(column[1]), p) + 0.03)
 			top = _stand(field, p, column[1], top, _block(p, 3.0))
 			var soil: float = b.noise.get_noise_2d(p.x * 4.0 + 90.0, p.y * 4.0) + 0.08 * (3.0 - out)
 			if out > 0.3 and top > 3.0 and soil > 0.0:
 				ledges.append([p, top, _reach(field.outline(column[1]))])
+	var slivers: int = field.fill_slivers(field.standing.keys())
 	_raise(field, holder, _merged(m))
 	_lodged(holder, m)
-	print("ballywrack basalt: %d columns" % field.count)
+	print("ballywrack basalt: %d columns, %d slivers filled" % [field.count, slivers])
 
 
 ## True where the ground breaks away anywhere under the column, so that leaving it out would
@@ -66,6 +69,39 @@ func _is_sheer(field: Object, cell: Vector2i, p: Vector2) -> bool:
 		high = maxf(high, h)
 		low = minf(low, h)
 	return high - low > 0.45
+
+
+## The highest the turf is drawn anywhere under a column's outline. The drawn ground is two
+## flat triangles a metre: where it breaks away, a corner of it comes up through a column
+## that only clears the ground at its own corners, and shows its sheer side as a black slot.
+func _turf_under(ring: PackedVector2Array, p: Vector2) -> float:
+	var high := -INF
+	var box := Rect2(p, Vector2.ZERO)
+	for k in range(ring.size()):
+		var q := ring[k] * 1.04
+		box = box.expand(p + Vector2(q.x, -q.y))
+		for share: float in [0.0, 0.25, 0.5, 0.75]:
+			var on := q.lerp(ring[(k + 1) % ring.size()] * 1.04, share)
+			high = maxf(high, _drawn(p + Vector2(on.x, -on.y)))
+	for x in range(ceili(box.position.x), floori(box.end.x) + 1):
+		for y in range(ceili(box.position.y), floori(box.end.y) + 1):
+			var off := Vector2(x, y) - p
+			if Geometry2D.is_point_in_polygon(Vector2(off.x, -off.y), ring):
+				high = maxf(high, float(b.h_at(x, y)))
+	return high
+
+
+## How high the ground is drawn at a plan point.
+func _drawn(p: Vector2) -> float:
+	var at := p.floor()
+	var f := p - at
+	var near: float = b.h_at(at.x, at.y)
+	var far: float = b.h_at(at.x + 1.0, at.y + 1.0)
+	if f.x > f.y:
+		var right: float = b.h_at(at.x + 1.0, at.y)
+		return near + (right - near) * f.x + (far - right) * f.y
+	var left: float = b.h_at(at.x, at.y + 1.0)
+	return near + (left - near) * f.y + (far - left) * f.x
 
 
 ## How far a column's outline keeps off its own middle at the nearest.

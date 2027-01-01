@@ -428,6 +428,17 @@ for lm in z["landmarks"]:
         h, col, e, rng, why = WARM[lm["id"]]
         z["lights"].append({"pos": lm["pos"], "height": h, "color": col, "energy": e,
                             "range": rng, "why": why, "source": lm["id"]})
+# Lamps the shifts left burning in workings below ours, seen over the floor's edge
+# (cave_depths.gd). Only in the town's half: further down the marshal has drunk them all.
+for k, (x, y, note) in enumerate([
+    (165, 84, "a lamp in the old level under the iron door"),
+    (151, 24, "a lamp at the foot of an ore chute below the tub road"),
+    (102, 54, "a lamp on the stope's lowest bench"),
+    (70, 117, "a lamp in the drain below the wheel road"),
+]):
+    z["landmarks"].append({"id": f"deep_lamp_{k + 1}", "pos": [x, y], "kind": "deep_lamp", "note": note})
+    z["lights"].append({"pos": [x, y], "height": 2.1, "color": [1.0, 0.62, 0.3], "energy": 1.2,
+                        "range": 6, "why": note, "source": f"deep_lamp_{k + 1}", "shadow": False})
 z["lights"].append({"pos": [61, 193.6], "height": 1.6, "color": [1.0, 0.6, 0.3], "energy": 1.6,
                     "range": 7, "why": "waypoint ember (PLACEHOLDER)", "source": "waypoint"})
 z["obstacles"] = (

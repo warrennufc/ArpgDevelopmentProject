@@ -1,0 +1,17 @@
+{
+  "spec": "docs/design/specs/0012-the-town-smith.md",
+  "note": "PROPOSED by Design. The only home of the smith's numbers: the game and tools/design/smith_sim.py both read them. Silver is grave silver. Gold is counted in base prices: a plain item costs 5 + 2 x its item level (spec 0005).",
+  "base_price": {"flat": 5, "per_item_level": 2},
+  "silver_from_breaking": {"common": 0, "magic": 1, "rare": 3, "unique": 10},
+  "silver_from_first_kill": {"boss": 10},
+  "no_silver_levels_below": 10,
+  "tiers_below_finds": 1,
+  "never_makes": ["skill_level"],
+  "weapon_times": {"two_hand_axe": 3, "bow": 3, "staff": 3, "one_hand_axe": 2, "wand": 2, "dagger": 1.5},
+  "deals": {
+    "renew": {"base_prices": 8, "silver": 20},
+    "rework": {"base_prices": 4, "silver": 20, "choices": 2},
+    "raise_to_magic": {"base_prices": 2, "silver": 10},
+    "raise_to_rare": {"base_prices": 5, "silver": 30}
+  }
+}

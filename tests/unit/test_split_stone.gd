@@ -68,3 +68,21 @@ func test_weathering_only_takes_rock_away() -> void:
 		for p in ring:
 			for plane in planes:
 				assert_true(plane.distance_to(p) < 0.001, "a worn stone is no bigger")
+
+
+func test_a_stone_drawn_for_the_camera_has_only_the_sides_it_sees() -> void:
+	var eye := Vector3(1, 1, 1).normalized()
+	var planes := SPLIT.block(Vector3.ONE, _rng(2), 0.1, 4, 0.4)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var skin := func(_p: Vector3, _n: Vector3, _i: int) -> Color: return WHITE
+	SPLIT.draw(st, Transform3D(), planes, skin, 0.0, 0.0, eye)
+	var seen: PackedVector3Array = st.commit_to_arrays()[Mesh.ARRAY_NORMAL]
+	var whole: PackedVector3Array = _drawn(planes)[Mesh.ARRAY_NORMAL]
+	var facing := 0
+	for n in seen:
+		assert_true(n.dot(eye) > -0.03, "a side turned from the camera: %s" % n)
+	for n in whole:
+		facing += 1 if n.dot(eye) > 0.0 else 0
+	assert_true(seen.size() >= facing, "no side that is seen is missing")
+	assert_true(seen.size() < whole.size(), "the back is left out")

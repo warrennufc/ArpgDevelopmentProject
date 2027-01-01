@@ -6354,14 +6354,14 @@ shader_parameter/core_color = Color(1, 0.68, 0.24, 1)
 shader_parameter/body_color = Color(1, 0.29, 0.035, 1)
 shader_parameter/edge_color = Color(0.6, 0.075, 0.008, 1)
 shader_parameter/energy = 1.4
-shader_parameter/detail = 0.9
-shader_parameter/speed = 1.2697941502466652
+shader_parameter/detail = 1.0032683961531697
+shader_parameter/speed = 1.1485720202736045
 shader_parameter/push = 0.8
 
 [sub_resource type="QuadMesh" id="QuadMesh_1l3hb"]
 material = SubResource("ShaderMaterial_eaadj")
-size = Vector2(1.4652278, 1.3954551)
-center_offset = Vector3(0, 0.69772756, 0)
+size = Vector2(1.7908341, 1.7055563)
+center_offset = Vector3(0, 0.85277814, 0)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_c8ne7"]
 render_priority = 1
@@ -6370,14 +6370,14 @@ shader_parameter/core_color = Color(1, 0.68, 0.24, 1)
 shader_parameter/body_color = Color(1, 0.29, 0.035, 1)
 shader_parameter/edge_color = Color(0.6, 0.075, 0.008, 1)
 shader_parameter/energy = 1.4
-shader_parameter/detail = 0.9678069282980526
-shader_parameter/speed = 1.1694251642806544
+shader_parameter/detail = 1.182875212501077
+shader_parameter/speed = 1.0577848261584872
 shader_parameter/push = 0.8
 
 [sub_resource type="QuadMesh" id="QuadMesh_61pdm"]
 material = SubResource("ShaderMaterial_c8ne7")
-size = Vector2(1.7275354, 1.6452718)
-center_offset = Vector3(0, 0.8226359, 0)
+size = Vector2(2.111432, 2.0108879)
+center_offset = Vector3(0, 1.0054439, 0)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_tr644"]
 render_priority = 0
@@ -6385,11 +6385,11 @@ shader = ExtResource("415_6os0t")
 shader_parameter/color = Color(1, 0.36, 0.1, 1)
 shader_parameter/strength = 0.13
 shader_parameter/flicker = 0.18
-shader_parameter/push = 3.9
+shader_parameter/push = 4.1
 
 [sub_resource type="QuadMesh" id="QuadMesh_ynh10"]
 material = SubResource("ShaderMaterial_tr644")
-size = Vector2(7.8, 7.8)
+size = Vector2(8.2, 8.2)
 
 [sub_resource type="Gradient" id="Gradient_6klpd"]
 offsets = PackedFloat32Array(0, 0.1, 0.6, 1)
@@ -6401,7 +6401,7 @@ width = 64
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_gt5tp"]
 emission_shape = 1
-emission_sphere_radius = 0.54
+emission_sphere_radius = 0.66
 direction = Vector3(0.25, 1, 0)
 spread = 24.0
 initial_velocity_min = 0.6
@@ -6446,7 +6446,7 @@ curve = SubResource("Curve_mc3vi")
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_r5dnc"]
 emission_shape = 1
-emission_sphere_radius = 0.45
+emission_sphere_radius = 0.55
 direction = Vector3(0.4, 1, 0.1)
 spread = 10.0
 initial_velocity_min = 0.9
@@ -6468,7 +6468,7 @@ billboard_keep_scale = true
 
 [sub_resource type="QuadMesh" id="QuadMesh_6efdn"]
 material = SubResource("StandardMaterial3D_brt0r")
-size = Vector2(1.95, 1.95)
+size = Vector2(2.05, 2.05)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_6llpi"]
 render_priority = 1
@@ -18193,10 +18193,10 @@ multimesh = SubResource("MultiMesh_e6gyh")
 [node name="Light00_star-glass" type="OmniLight3D" parent="Lights" unique_id=684343127]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 238.4, 3.530757, -243.8)
 light_color = Color(0.62, 0.76, 1, 1)
-light_energy = 2.6
+light_energy = 3.4
 light_volumetric_fog_energy = 1.5
 shadow_caster_mask = 4294967293
-omni_range = 9.0
+omni_range = 11.0
 omni_attenuation = 1.4
 metadata/why = "star-glass cracks at the crater's west rim"
 
@@ -18440,9 +18440,10 @@ metadata/why = "star-glass glow"
 [node name="Light16_star-glass" type="OmniLight3D" parent="Lights" unique_id=501053726]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 112, 3.1205797, -103)
 light_color = Color(0.6, 0.72, 1, 1)
+light_energy = 1.9
 light_volumetric_fog_energy = 1.5
 shadow_caster_mask = 4294967293
-omni_range = 8.0
+omni_range = 9.0
 omni_attenuation = 1.4
 metadata/why = "star-glass light through the gate passage"
 
@@ -18579,9 +18580,9 @@ omni_attenuation = 0.95
 metadata/why = "street fire, burning rafters"
 
 [node name="Fire_street_101_78" type="OmniLight3D" parent="Lights" unique_id=1285258650]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 101, 3.0686116, -78.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 101, 3.2686117, -78.6)
 light_color = Color(1, 0.5, 0.2, 1)
-light_energy = 4.3
+light_energy = 4.5
 light_volumetric_fog_energy = 0.7
 light_size = 0.35
 light_specular = 0.16
@@ -18590,7 +18591,7 @@ distance_fade_enabled = true
 distance_fade_begin = 74.0
 distance_fade_shadow = 70.0
 distance_fade_length = 12.0
-omni_range = 13.25
+omni_range = 13.75
 omni_attenuation = 0.95
 metadata/why = "street fire, burning rafters"
 
@@ -20597,21 +20598,21 @@ process_material = SubResource("ParticleProcessMaterial_haxlf")
 draw_pass_1 = SubResource("QuadMesh_ltipj")
 
 [node name="Flame_street_101_78_0" type="MeshInstance3D" parent="Atmosphere" unique_id=1660617813]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100.926445, 1.2816645, -78.36368)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100.910095, 1.2845535, -78.311165)
 cast_shadow = 0
-custom_aabb = AABB(-3.0234098, -3.0234098, -3.0234098, 6.0468197, 6.0468197, 6.0468197)
+custom_aabb = AABB(-3.4730566, -3.4730566, -3.4730566, 6.946113, 6.946113, 6.946113)
 mesh = SubResource("QuadMesh_1l3hb")
 
 [node name="Flame_street_101_78_1" type="MeshInstance3D" parent="Atmosphere" unique_id=1660617814]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 101.073555, 1.2556391, -78.83632)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 101.089905, 1.2527559, -78.88883)
 cast_shadow = 0
-custom_aabb = AABB(-3.385644, -3.385644, -3.385644, 6.771288, 6.771288, 6.771288)
+custom_aabb = AABB(-3.9157872, -3.9157872, -3.9157872, 7.8315744, 7.8315744, 7.8315744)
 mesh = SubResource("QuadMesh_61pdm")
 
 [node name="Halo_street_101_78" type="MeshInstance3D" parent="Atmosphere" unique_id=1142038053]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 101, 2.4686117, -78.6)
 cast_shadow = 0
-custom_aabb = AABB(-12.030867, -12.030867, -12.030867, 24.061733, 24.061733, 24.061733)
+custom_aabb = AABB(-12.596551, -12.596551, -12.596551, 25.193102, 25.193102, 25.193102)
 mesh = SubResource("QuadMesh_ynh10")
 
 [node name="Embers_street_101_78" type="GPUParticles3D" parent="Atmosphere" unique_id=1587545247]
@@ -20625,7 +20626,7 @@ process_material = SubResource("ParticleProcessMaterial_gt5tp")
 draw_pass_1 = SubResource("QuadMesh_sx3ch")
 
 [node name="Smoke_street_101_78" type="GPUParticles3D" parent="Atmosphere" unique_id=10299936]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 101, 3.4286118, -78.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 101, 3.7086117, -78.6)
 cast_shadow = 0
 amount = 20
 lifetime = 6.0

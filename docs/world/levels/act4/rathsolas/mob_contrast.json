@@ -1,6 +1,6 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "6b55a62f4bb510cc278150faf1a7ab4efd95822c493694a7e7e292f702f521d1",
+  "built_sha256": "e2df51dea55e250bb355511ab7b18de2f444da427c95ea3022fd7273ba0bd088",
   "packs": {
     "p01_road_hounds": {
       "colour": 34.5,
@@ -24,18 +24,18 @@
       "step": 31.4
     },
     "p04_causeway_foot": {
-      "colour": 24.9,
-      "ground": 41.5,
-      "mobs": 18.0,
+      "colour": 26.2,
+      "ground": 42.9,
+      "mobs": 18.2,
       "shown": 0.98,
-      "step": 23.5
+      "step": 24.7
     },
     "p05_fosse_bank": {
-      "colour": 22.0,
-      "ground": 41.0,
+      "colour": 22.4,
+      "ground": 41.3,
       "mobs": 20.1,
       "shown": 0.98,
-      "step": 20.9
+      "step": 21.2
     },
     "p06_breach_rats": {
       "colour": 18.7,
@@ -45,32 +45,32 @@
       "step": 17.8
     },
     "p07_gate_yard": {
-      "colour": 56.0,
-      "ground": 65.3,
+      "colour": 56.2,
+      "ground": 65.4,
       "mobs": 23.8,
       "shown": 0.99,
-      "step": 41.5
+      "step": 41.6
     },
     "p08_high_street_low": {
-      "colour": 52.0,
-      "ground": 61.0,
+      "colour": 52.6,
+      "ground": 61.2,
       "mobs": 23.9,
-      "shown": 1.0,
-      "step": 37.1
+      "shown": 0.99,
+      "step": 37.3
     },
     "p09_tanners_lane": {
-      "colour": 37.6,
-      "ground": 50.0,
+      "colour": 38.3,
+      "ground": 50.8,
       "mobs": 20.0,
       "shown": 0.99,
-      "step": 30.0
+      "step": 30.8
     },
     "p10_high_street_up": {
-      "colour": 54.7,
-      "ground": 64.6,
-      "mobs": 24.7,
+      "colour": 54.9,
+      "ground": 64.5,
+      "mobs": 24.6,
       "shown": 1.0,
-      "step": 40.0
+      "step": 39.9
     },
     "p11_square_dullahan": {
       "colour": 35.4,
@@ -87,7 +87,7 @@
       "step": 28.7
     },
     "p13_butter_slip": {
-      "colour": 30.0,
+      "colour": 30.1,
       "ground": 44.0,
       "mobs": 21.2,
       "shown": 0.97,
@@ -101,11 +101,11 @@
       "step": 30.6
     },
     "p15_abbey_street_upper": {
-      "colour": 32.3,
-      "ground": 47.2,
+      "colour": 31.6,
+      "ground": 46.3,
       "mobs": 22.4,
-      "shown": 0.92,
-      "step": 24.8
+      "shown": 0.93,
+      "step": 23.9
     },
     "p16_bell_yard": {
       "colour": 30.1,
@@ -129,11 +129,11 @@
       "step": 24.9
     },
     "p19_glass_road": {
-      "colour": 29.7,
-      "ground": 46.9,
-      "mobs": 18.6,
+      "colour": 30.0,
+      "ground": 47.9,
+      "mobs": 19.2,
       "shown": 0.97,
-      "step": 28.2
+      "step": 28.7
     },
     "p20_crater_shardbound": {
       "colour": 31.6,
@@ -150,11 +150,11 @@
       "step": 30.8
     },
     "p22_abbey_street_mid": {
-      "colour": 29.6,
-      "ground": 47.5,
+      "colour": 29.3,
+      "ground": 47.2,
       "mobs": 21.6,
       "shown": 0.91,
-      "step": 25.9
+      "step": 25.6
     }
   },
   "zone": "res://scenes/zones/act4/rathsolas.tscn"

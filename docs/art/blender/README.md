@@ -244,7 +244,24 @@ two minutes and 9 GB at full size, so build one hero at a time. `EMBER_TEX=1024`
 - **Pictures** are 2048 x 2048 and must be imported with mipmaps and as BC7 (`compress/mode=2`, `high_quality=true`,
   `detect_3d/compress_to=0`, `normal_map=1` for the normal picture). Without mipmaps the rings shimmer as he walks.
 
-PLACEHOLDER: no item gives the coif or the hauberk yet, so nobody sees them in play (#160). Close up, the coif's rings
+### The Riveted Greaves
+
+`gear/build_greaves.py HERO.glb OUT.glb` makes the boots of the line: an iron plate on the shin, strapped over a padded
+legging that stands in a turned shoe. Ten seconds; then `gear/covers.py`, as for the hauberk.
+
+- **One leg, built once.** His rags are torn differently left and right, so both legs are laid over each other, one leg
+  is built over the larger of the two and then mirrored. Both share one 1024 picture, with twice the detail.
+- **Rigid.** Plate, padding and straps hang on `LowerLeg` alone. Only the shoe and its ankle strap bend.
+- **His old boots are not drawn** (full alpha in the covers picture, for everything below the rim), so the new shoe may be
+  slimmer than they are. The mesh carries `boot_top`, the depth of its rim under the knee in front and behind. The game leaves
+  out a triangle whole when one of its corners is left out. His trousers have few points at the knee, so that tore holes
+  up to 4 cm above the rim: a point whose triangles reach out of the boot is pressed instead.
+- **Hose behind the knee.** One trouser leg is torn off above the rim there and bare skin showed. In front the hose stays
+  inside his leg, because the trousers lie right on the kneecap and it came through them whenever he bent it.
+- **Tone.** The padding is a third as light as the coat (0.037 linear). As light as the coat it read as striped socks and
+  blurred the pale hem that tells Plate apart.
+
+PLACEHOLDER: no item gives the coif, the hauberk or the greaves yet, so nobody sees them in play (#160). Close up, the coif's rings
 meet in a seam under the chin. When he lies dead on his back, a little of the rags shows through the hauberk's skirt.
 
 ## Deformation check under mocap

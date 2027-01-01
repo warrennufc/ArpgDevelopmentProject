@@ -86,7 +86,7 @@ func rest() -> void:
 
 
 ## Starts an out-breath now, for air that leaves with a grunt or a cry.
-## [signal exhale_started] is not sent: whatever pushed the air out is the sound.
+## [signal exhale_started] is not sent, because no new breath began.
 func breathe_out() -> void:
 	phase = exhale_start()
 	_was_exhaling = true

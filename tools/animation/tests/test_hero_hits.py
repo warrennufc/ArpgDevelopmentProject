@@ -163,12 +163,38 @@ def test_steps_lift_the_foot(kit, built):
                 assert max(w[f][ankle][2] for f in range(a, b)) - w[0][ankle][2] > 0.02, f"{name} {side} {a}"
 
 
-def test_nothing_goes_further_under_the_floor_than_the_idle_already_is(kit, built):
-    idle = -hm.lowest(kit.sk.fk(kit.idle), kit.skin)[0]
+def test_he_stands_on_the_ground_and_sinks_into_it_nowhere(kit, built):
+    """Boots half a centimetre at most (#417). Limp fingertips go 2 cm into the ground in death_back: a known gap."""
+    boots = [s + b for s in hm.SIDES for b in ("Foot", "Toes")]
+    for s in hm.SIDES:
+        low = hm.lowest(kit.sk.fk(kit.idle), kit.skin, [s + "Foot", s + "Toes"])[0]
+        assert abs(low) < 0.002, f"{s} boot {low * 100:.1f} cm"
     for name in STAGGERS + DEATHS:
         for f, p in enumerate(built[0][name][0]):
-            low, bone, _ = hm.lowest(kit.sk.fk(p), kit.skin)
-            assert low > -idle - 0.01, f"{name} frame {f}: {bone} {low * 100:.1f} cm"
+            w = kit.sk.fk(p)
+            low = hm.lowest(w, kit.skin, boots)[0]
+            assert low > -0.005, f"{name} frame {f}: a boot at {low * 100:.1f} cm"
+            low, bone, _ = hm.lowest(w, kit.skin)
+            assert low > (-0.025 if name == "death_back" else -0.005), f"{name} frame {f}: {bone} {low * 100:.1f} cm"
+
+
+def test_level_feet_lays_both_soles_flat_and_keeps_the_sway(kit):
+    """Two poses a sway apart, with tipped feet, come out standing; nothing above the legs moves."""
+    first = hm.copy_pose(kit.idle)
+    first["hips"] = hm.add(first["hips"], (0.0, 0.0, -0.03))
+    second = hm.copy_pose(first)
+    second["hips"] = hm.add(second["hips"], (0.02, 0.01, -0.004))
+    for p in (first, second):
+        for s in hm.SIDES:
+            p["q"][s + "Foot"] = hm.qmul(p["q"][s + "Foot"], hm.axis_angle((1.0, 0.0, 0.0), -0.04))
+    a, b = hm.level_feet(kit.sk, [first, second])
+    for p, was in ((a, first), (b, second)):
+        w, old = kit.sk.fk(p), kit.sk.fk(was)
+        for s in hm.SIDES:
+            assert w[s + "Toes"][0][2] == pytest.approx(kit.sk.rest[s + "Toes"][0][2], abs=1e-4)
+            assert w[s + "Foot"][0][2] == pytest.approx(kit.sk.rest[s + "Foot"][0][2], abs=1e-4)
+            assert w[s + "Toes"][0][:2] == pytest.approx(old[s + "Toes"][0][:2], abs=1e-4)
+        assert p["hips"] == was["hips"] and w["Head"] == old["Head"]
 
 
 def test_the_dead_lie_on_the_ground_and_keep_still(kit, built):

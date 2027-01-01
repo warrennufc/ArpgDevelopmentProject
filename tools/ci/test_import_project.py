@@ -44,13 +44,28 @@ class ImportProjectTest(unittest.TestCase):
 
 
 class WorkflowOrderTest(unittest.TestCase):
-    """The import has to be saved before the tests: a run stopped at its limit does no more steps."""
+    """The caches have to be saved before the tests: a run stopped at its limit does no more steps."""
+
+    def assert_in_order(self, *steps: tuple[str, ...]) -> None:
+        """Each step is named by words that only it contains."""
+        found = (ROOT / ".github/workflows/ci.yml").read_text().split("\n      - ")
+        places = []
+        for words in steps:
+            places.append([i for i, step in enumerate(found) if all(word in step for word in words)])
+            self.assertEqual(len(places[-1]), 1, words)
+        self.assertEqual(places, sorted(places), steps)
 
     def test_ci_saves_the_import_before_the_tests(self) -> None:
-        text = (ROOT / ".github/workflows/ci.yml").read_text()
-        steps = ["import_project.sh", "cache.py stamp", "actions/cache/save", "SKIP_IMPORT=1"]
-        places = [text.index(step) for step in steps]
-        self.assertEqual(places, sorted(places), steps)
+        save = ("actions/cache/save", "path: .godot/imported")
+        self.assert_in_order(("import_project.sh",), ("import_cache.py stamp",), save, ("SKIP_IMPORT=1",))
+
+    def test_ci_keeps_only_good_large_files_and_saves_them_before_the_tests(self) -> None:
+        restore, save = (("actions/cache/" + what, "path: .git/lfs/objects") for what in ("restore", "save"))
+        pull = ("run: git lfs", "&& git lfs pull\n")
+        self.assert_in_order(restore, ("lfs_cache.py prune",), pull, save, ("SKIP_IMPORT=1",))
+
+    def test_no_job_downloads_every_large_file(self) -> None:
+        self.assertNotIn("lfs: true", (ROOT / ".github/workflows/ci.yml").read_text())
 
 
 if __name__ == "__main__":

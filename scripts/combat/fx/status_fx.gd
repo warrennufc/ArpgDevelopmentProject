@@ -240,8 +240,15 @@ func _start() -> void:
 	if p.has("anim") and actor.has_animation(p["anim"]):
 		actor.play(p["anim"])
 	SfxBank.play_at(self, p.get("sound", &""), actor.socket(&"chest"))
-	if p.has("loop_sound"):
-		_loop_audio = SfxBank.play_at(self, p["loop_sound"], actor.socket(&"chest"), -8.0)
+	_sound_loop()
+
+
+## Only a few bodies of a burning pack are heard at once (SfxBank.MAX_LOOPS). The
+## others ask again every frame, so the fire goes on when one of those few is gone.
+func _sound_loop() -> void:
+	var sound: StringName = PRESETS[status].get("loop_sound", &"")
+	if sound != &"" and _loop_audio == null:
+		_loop_audio = SfxBank.play_at(self, sound, actor.socket(&"chest"), -8.0)
 
 
 func _process(delta: float) -> void:
@@ -261,6 +268,8 @@ func _process(delta: float) -> void:
 		_loop.global_position = _loop_anchor(String(p["loop"]))
 	if _time >= _duration:
 		_end()
+	else:
+		_sound_loop()
 
 
 func _end() -> void:
