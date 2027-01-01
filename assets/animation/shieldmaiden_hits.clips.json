@@ -69,7 +69,7 @@
   "kind": "death",
   "largest_rest_gap": 0.0,
   "loop": false,
-  "max_floor_penetration": 0.0351,
+  "max_floor_penetration": 0.0178,
   "max_planted_slide": 0.0,
   "native_speed": null,
   "planted_frames": {
@@ -181,7 +181,7 @@
   "kind": "death",
   "largest_rest_gap": 0.0008,
   "loop": false,
-  "max_floor_penetration": 0.0351,
+  "max_floor_penetration": 0.0,
   "max_planted_slide": 0.0,
   "native_speed": null,
   "planted_frames": {
@@ -287,13 +287,13 @@
   ],
   "duration": 1.2333,
   "fps": 60,
-  "frame1_displacement": 0.1527,
+  "frame1_displacement": 0.1526,
   "frames": 75,
   "from": "left",
   "kind": "death",
   "largest_rest_gap": 0.0008,
   "loop": false,
-  "max_floor_penetration": 0.0351,
+  "max_floor_penetration": 0.003,
   "max_planted_slide": 0.0,
   "native_speed": null,
   "planted_frames": {
@@ -336,9 +336,9 @@
     "time": 0.5167
    },
    {
-    "frame": 39,
+    "frame": 38,
     "marker": "body:fall",
-    "time": 0.65
+    "time": 0.6333
    }
   ],
   "source": "UAL1 Death01 + Hit_Chest, UAL2 LayToIdle (arm); steps 100STYLE Neutral_SR",
@@ -414,7 +414,7 @@
   "kind": "death",
   "largest_rest_gap": 0.0001,
   "loop": false,
-  "max_floor_penetration": 0.0351,
+  "max_floor_penetration": 0.0036,
   "max_planted_slide": 0.0,
   "native_speed": null,
   "planted_frames": {
@@ -840,7 +840,7 @@
   "from": "back",
   "kind": "stagger",
   "loop": false,
-  "max_floor_penetration": 0.0351,
+  "max_floor_penetration": 0.0,
   "max_planted_slide": 0.0,
   "native_speed": null,
   "peak_frame": 5,
@@ -989,16 +989,16 @@
   ],
   "duration": 0.95,
   "fps": 60,
-  "frame1_displacement": 0.1354,
+  "frame1_displacement": 0.1352,
   "frames": 58,
   "from": "front",
   "kind": "stagger",
   "loop": false,
-  "max_floor_penetration": 0.0351,
+  "max_floor_penetration": 0.0008,
   "max_planted_slide": 0.0,
   "native_speed": null,
   "peak_frame": 11,
-  "peak_head_displacement": 0.5113,
+  "peak_head_displacement": 0.5004,
   "planted_frames": {
    "l": [
     [
@@ -1157,11 +1157,11 @@
   "from": "left",
   "kind": "stagger",
   "loop": false,
-  "max_floor_penetration": 0.0351,
+  "max_floor_penetration": 0.0,
   "max_planted_slide": 0.0,
   "native_speed": null,
-  "peak_frame": 10,
-  "peak_head_displacement": 0.4216,
+  "peak_frame": 5,
+  "peak_head_displacement": 0.4162,
   "planted_frames": {
    "l": [
     [
@@ -1320,11 +1320,11 @@
   "from": "right",
   "kind": "stagger",
   "loop": false,
-  "max_floor_penetration": 0.0355,
+  "max_floor_penetration": 0.0013,
   "max_planted_slide": 0.0,
   "native_speed": null,
   "peak_frame": 5,
-  "peak_head_displacement": 0.4362,
+  "peak_head_displacement": 0.4353,
   "planted_frames": {
    "l": [
     [

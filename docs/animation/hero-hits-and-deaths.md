@@ -20,12 +20,12 @@ In `assets/animation/hero_hits.glb` (skeleton and clips, no body mesh), numbers 
 | --- | --- | --- | --- | --- | --- |
 | `flinch_front_a`, `flinch_back_a`, `flinch_left_a`, `flinch_right_a` | 0.40 s | 9-10 cm | 22-23 cm, head tips 38 degrees, frame 4 | none | `effort` 1 |
 | `flinch_front_b`, `flinch_back_b`, `flinch_left_b`, `flinch_right_b` | 0.37 s | 9-10 cm | 22-24 cm, head tips 51 degrees, frame 4 | none | `effort` 1 |
-| `stagger_front` | 0.95 s | 14 cm | 50 cm | 0.70 m backward | `foot:r` 11, `foot:l` 22, `foot:r` 34 |
+| `stagger_front` | 0.95 s | 14 cm | 49 cm | 0.70 m backward | `foot:r` 11, `foot:l` 22, `foot:r` 34 |
 | `stagger_back` | 0.95 s | 14 cm | 47 cm | 0.75 m forward | `foot:r` 14, `foot:l` 26 |
 | `stagger_left` | 0.95 s | 13 cm | 40 cm | 0.55 m to the right | `foot:r` 11, `foot:l` 22, `foot:r` 33 |
 | `stagger_right` | 0.95 s | 13 cm | 43 cm | 0.55 m to the left | `foot:l` 11, `foot:r` 22, `foot:l` 33 |
 | `death_front` | 1.20 s | 16 cm | | twists, falls backward | `land` (seat) 30, `body:fall` 37 |
-| `death_back` | 1.10 s | 16 cm | | falls forward over the knees, face down | `land` (knees) 22, `body:fall` 31 |
+| `death_back` | 1.10 s | 16 cm | | falls forward over the knees, face down | `land` (knees) 21, `body:fall` 31 |
 | `death_left` | 1.23 s | 15 cm | | turns toward the hit, falls away to the right | `foot:r` 11, `land` 31, `body:fall` 38 |
 | `death_right` | 1.23 s | 15 cm | | turns toward the hit, falls away to the left | `foot:l` 11, `land` 31, `body:fall` 38 |
 
@@ -42,6 +42,8 @@ Measured on every clip, and tested: planted feet slide 0.0 cm in all staggers an
 | The knee stays in front of the line from hip to ankle | always | always | `leg_problems` |
 
 Where a catch-step sinks too deep for the ankle, he lands on the ball of the foot and the heel comes down as the knee gives back (#388). The front stagger folds the soldier's right foot 37 degrees (was 46) and the shieldmaiden's 38 (was 50).
+
+**He stands on his boots (#417).** Every stagger and death starts from the captured idle with both soles laid flat (`level_feet` in `hit_motion.py`), and the recipes put the ground under the boots' soles, 2 cm below the barefoot rest pose (`Kit.sole`, measured on the body). The clips are written without those 2 cm; the game adds them by lifting the body (`boot_sole`, see [README.md](README.md)). Measured on the skin of both heroes, no boot goes more than 0.5 cm into the ground on any frame (4.6 cm before).
 
 **Import settings matter.** Godot reads a new `.glb` at 30 frames a second and drops keys it thinks nobody will miss. Both hit libraries are therefore imported at 60 frames with the key optimizer off (`animation/fps` and `optimizer/enabled` in the `.glb.import` files). Without that a planted foot slid by up to 7 mm for the soldier and 25 mm for the shieldmaiden, although it stands still in the file. `test_hit_clip_import.gd` holds both to 0.5 mm.
 
@@ -64,7 +66,7 @@ One command, about 20 seconds:
 
 ```
 eval "$(tools/animation/fetch_sources.sh /tmp/mocap)"
-python tools/animation/hit_reactions.py --body emberfall_castaway.glb
+python tools/animation/hit_reactions.py --body docs/art/blender/export/emberfall_soldier_merged.glb
 ```
 
 `hit_reactions.py` runs `retarget.py` for the captures, reads the poses out of Blender, hands them to `hit_recipes.py` and exports the result. The recipes and their maths (`hit_motion.py`) are plain Python, so `python -m pytest tools/animation/tests` rebuilds every clip from stored captures and measures it. After changing which captures are read, refresh those with `--save-capture tools/animation/tests/data/hero_hits_capture.json.gz`.
@@ -122,7 +124,7 @@ Rules it keeps: a new hit restarts at once from the pose on screen, without snap
 
 - **The falls are calculated, not captured.** No allowed library has a body that drops dead. The poses at the start and the end are captured; the path between them (hips, topple, legs) is computed. There is no bounce or roll after the landing.
 - **A death or stagger while running stops the hero dead.** The run's feet jump into the clip's stance over 0.12 s, and the body does not carry the run's speed into the fall.
-- **The idle stands about 4 cm in the ground.** The captured `idle` sinks the rear boot that far, so every stagger starts and ends there too. Fix it in the idle clip, then rebuild these.
+- **Fingertips in the ground.** In `death_back` the right hand's fingertips end 2 cm under the floor: the hand is laid down as one piece and its fingers keep their curl.
 - **Only four directions.** A hit from a diagonal picks the nearest side, up to 45 degrees off.
 - **Two-handed: only the long axe was looked at.** With `hold_arms` both hands stay on the haft through `flinch_front` and `stagger_front`, standing and running. The arms then show nothing of the blow, and the axe head can cover the face. Bow, staff and the other sides were not checked, and a death lets go of the weapon: nothing drops it.
 - **Flat ground only.** On a slope or stairs the feet and the lying body need runtime foot IK.
