@@ -357,10 +357,8 @@ func _mob_under_cursor() -> Node3D:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if cam == null:
 		return null
-	var mouse := get_viewport().get_mouse_position()
-	return MeleeAim.hovered(
-		cam.project_ray_origin(mouse), cam.project_ray_normal(mouse), MeleeAim.living(get_tree())
-	)
+	var ray := CameraKick.cursor_ray(cam)
+	return MeleeAim.hovered(ray[0], ray[1], MeleeAim.living(get_tree()))
 
 
 static func _flat_direction(to: Vector3, fallback: Vector3) -> Vector3:
@@ -508,9 +506,8 @@ func _cursor_ground_point() -> Variant:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return null
-	var mouse := get_viewport().get_mouse_position()
-	var ground := Plane(Vector3.UP, global_position.y)
-	return ground.intersects_ray(cam.project_ray_origin(mouse), cam.project_ray_normal(mouse))
+	var ray := CameraKick.cursor_ray(cam)
+	return Plane(Vector3.UP, global_position.y).intersects_ray(ray[0], ray[1])
 
 
 ## Moves the current horizontal velocity toward direction * speed, using
