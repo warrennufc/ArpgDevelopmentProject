@@ -14,7 +14,7 @@ const REACTIONS := {
 	HitRules.Reaction.FLINCH: &"flinch",
 	HitRules.Reaction.STAGGER: &"stagger",
 }
-const HARD_GROUND: Array[StringName] = [&"stone", &"wet_stone"]
+const HARD_GROUND: Array[StringName] = [&"stone", &"wet_stone", &"shingle", &"wood"]
 ## Least seconds between two steps, and between two shakes of the gear, over all
 ## creatures with the same voice.
 const STEP_GAP := 0.03

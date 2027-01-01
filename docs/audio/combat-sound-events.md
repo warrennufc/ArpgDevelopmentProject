@@ -59,10 +59,10 @@ Rules:
 
 ## Surfaces (the environment track)
 
-Footsteps, scuffs, lands and body falls pick their sound from the surface under
+Footsteps, scuffs and lands pick their sound from the surface under
 the foot: `sand`, `wet_sand`, `shallow_water`, `stone`, `wet_stone`, `grass`,
-`brush`, `mud`, `wood`, `shingle`. The surface comes from a physics material tag
-on the ground (World & Levels and Art set it per zone; the test floor is `stone`).
+`brush`, `mud`, `earth`, `wood`, `shingle`, `snow`. In a zone the surface is read from
+what the ground shows; elsewhere from a physics material tag (the test floor is `stone`).
 The climate layer (`scripts/climate/`) adds wetness: rain makes stone and sand play their
 wet variants. Surfaces change looks and sound only, never gameplay (M,
 2026-12-20).
@@ -71,15 +71,19 @@ How it works in the build:
 
 - **Tag:** StringName metadata `surface` on the ground body's `PhysicsMaterial`,
   or on the body itself. `SurfaceProbe` reads it with a short ray under the foot.
-  No tag means `stone`.
-- **Recordings:** five so far: `stone`, `wet_stone`, `sand`, `mud`, `grass`. The
-  other contract surfaces play the nearest one:
+  A tag always wins. No tag and no zone means `stone`.
+- **Zones need no tags.** `GroundSounds` reads the numbers the level tools bake into the
+  ground mesh for its shader (colour, wetness, paving, snow), once while the zone opens,
+  and names the surface for every metre; a step takes what covers most of the nine metres
+  round the foot. Plank ways (bodies named `Togher_`) are `wood`. **A new ground shader
+  needs its rules in `GroundSounds.surface()`**; a test fails until it has them.
+- **Recordings:** nine: `stone`, `wet_stone`, `sand`, `mud`, `grass`, `wood`, `shingle`,
+  `snow`, `earth` (trodden soil). The other contract surfaces play the nearest one:
 
 | Contract surface | Plays |
 |---|---|
 | `wet_sand` | `sand` |
 | `shallow_water` | `wet_stone` |
-| `shingle`, `wood` | `stone` |
 | `brush` | `grass` |
 
 - **Rain:** the bridge's `wetness` (0 to 1) turns `stone` into `wet_stone` from
@@ -376,7 +380,10 @@ with the game's own mix and prints how late each sound started after its marker.
   ground), about 5 frames after it passes chest height. Animation owns that rule.
 - No `ClipSource` for an `AnimationTree`, and the climate layer does not set
   `wetness` yet.
-- The five surfaces above without their own recordings, and wet sand in rain.
+- The three surfaces above without their own recordings, and wet sand in rain.
+- Ground that is a prop and not part of the ground mesh (straw, house floors, the bridges
+  in the Solasi Quarter) sounds like the ground under it. Body falls sound the same on
+  every surface.
 
 ## Order of work
 

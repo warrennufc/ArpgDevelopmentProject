@@ -11,6 +11,8 @@ const CONTRACT := [
 	&"mud",
 	&"wood",
 	&"shingle",
+	&"snow",
+	&"earth",
 ]
 
 var root: Node3D
