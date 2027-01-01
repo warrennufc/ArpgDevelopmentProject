@@ -125,7 +125,8 @@ PROPS = [
     ("lantern_post", 2.8, -14.6, 0, 0, POST),
     ("sacks", 8.2, -28.0, 0, 0, [[0, 0, 0.8]]),
     ("lantern_post", -10.4, -36.4, 0, 0, POST),
-    ("lantern_post", -6.6, -27.2, 0, 0, POST),
+    # Up-screen of the road and off it: a step from his feet its light made the ground as pale as he is.
+    ("lantern_post", -9.4, -25.4, 0, 0, POST),
     ("fallen_merlon", -14.6, -14.0, 0, 0, []),
     ("fallen_merlon", 12.8, -14.6, 50, 0, []),
     # The street.
@@ -247,12 +248,14 @@ def lit(energy, reach, why, x, y, height, colour=(1.0, 0.6, 0.27)):
 # default: more under the gate, where the vault's limewash has come down]. Limestone chippings
 # on the road in, rubbed setts along the crown of the street and before each open
 # keeper. Since his own light changed (#343) he is the paler one, so where he is hard to
-# see (#214) the way is made darker, not paler.
+# see (#214) the way is made darker, not paler. That light needs about a second to answer
+# new ground, and he runs 6 m in it: so no stretch of the way is much paler than the one
+# before it, least of all before the gate (tools/world/levels/way_run.gd).
 WORN = [
-    [[-13, -52, 1.32, 0.75], [-9, -40, 2.4, 0.4], [-4.6, -29, 3.2, 0.4], [-1.7, -20.5, 3.4, 0.45], [-0.3, -14, 2.5, 0.9], [0, -10, 2.2]],
-    [[0, -6, 2.0, 0.3], [0, 4, 2.6, 0.4], [0, 12, 3.2], [0, 17, 3.2], [0, 22, 3.2], [0, 29, 5.4], [0, 36, 3.6, 0.65], [0, 41, 2.8, 0.0]],
-    [[-11.2, 32.8, 2.6], [-9, 31.5, 3.0], [-6, 29, 4.2], [9, 29, 4.2], [10.5, 26.5, 2.4]],
-    [[1, 31, 4.0], [5.2, 34, 2.8, 1.1], [5.6, 35.6, 2.6, 1.1]],
+    [[-13, -52, 1.32, 0.75], [-9, -40, 2.4, 0.4], [-4.6, -29, 3.2, 0.36], [-1.7, -20.5, 3.4, 0.3], [-0.3, -14, 2.5, 0.3], [0, -10, 2.2, 0.3]],
+    [[0, -6, 2.0, 0.1], [0, 4, 2.6, 0.35], [0, 12, 3.2], [0, 17, 3.2], [0, 22, 3.2, 0.7], [0, 29, 5.4, 0.3], [0, 36, 3.6, 0.65], [0, 41, 2.8, 0.0]],
+    [[-11.2, 32.8, 2.6], [-9, 31.5, 3.0], [-6, 29, 3.2], [-3.5, 29, 3.5, 0.35], [1.2, 29, 3.5, 0.35], [4.6, 29, 3.6], [9, 29, 4.2], [10.5, 26.5, 2.4]],
+    [[1, 31, 4.0, 0.3], [3.4, 32.7, 3.4], [5.2, 34, 2.8, 1.1], [5.6, 35.6, 2.6, 1.1]],
     [[0, 36, 3.0, 0.7], [-2.8, 37.6, 2.2, 0.0]],
 ]
 

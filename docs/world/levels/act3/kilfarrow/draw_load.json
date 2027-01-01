@@ -1,150 +1,150 @@
 {
-  "built_sha256": "da7aedd814f8d3df56a219f6ae3a80d259cc14a9787b5267969a4d1b5fe6df95",
-  "layout_sha256": "8729711e92e5c0cd0543aa2c2e808a4846aad78e34d2ff3e0ae201efbc0b3ae1",
+  "built_sha256": "8938720c4c61437788679ca65a5eface47337333957120e2b54f79470ac4d927",
+  "layout_sha256": "dce316e570f841e0d413484cb42b8470a464757573551ad2d3986fe49c5cb827",
   "shots": {
     "alms_gate": {
-      "camera": 245119,
-      "draw_calls": 543,
+      "camera": 244957,
+      "draw_calls": 557,
       "fight": {
-        "camera": 660690,
+        "camera": 660528,
         "draw_calls": 559,
         "shadows": 959738,
-        "triangles": 1620428
+        "triangles": 1620266
       },
-      "shadows": 555507,
-      "triangles": 800626
+      "shadows": 580479,
+      "triangles": 825436
     },
     "alms_way": {
-      "camera": 257087,
+      "camera": 256925,
       "draw_calls": 588,
       "fight": {
-        "camera": 672658,
+        "camera": 672496,
         "draw_calls": 604,
         "shadows": 987473,
-        "triangles": 1660131
+        "triangles": 1659969
       },
       "shadows": 583242,
-      "triangles": 840329
+      "triangles": 840167
     },
     "bridge": {
-      "camera": 341637,
-      "draw_calls": 439,
+      "camera": 340777,
+      "draw_calls": 438,
       "fight": {
-        "camera": 757208,
-        "draw_calls": 460,
+        "camera": 756348,
+        "draw_calls": 459,
         "shadows": 708908,
-        "triangles": 1466116
+        "triangles": 1465256
       },
       "shadows": 300446,
-      "triangles": 642083
+      "triangles": 641223
     },
     "cross": {
-      "camera": 285856,
+      "camera": 285884,
       "draw_calls": 650,
       "fight": {
-        "camera": 701427,
+        "camera": 701455,
         "draw_calls": 674,
         "shadows": 1078728,
-        "triangles": 1780155
+        "triangles": 1780183
       },
       "shadows": 666043,
-      "triangles": 951899
+      "triangles": 951927
     },
     "gate_passage": {
-      "camera": 298498,
-      "draw_calls": 336,
+      "camera": 300300,
+      "draw_calls": 335,
       "fight": {
-        "camera": 714069,
-        "draw_calls": 401,
+        "camera": 715871,
+        "draw_calls": 400,
         "shadows": 674309,
-        "triangles": 1388378
+        "triangles": 1390180
       },
       "shadows": 178236,
-      "triangles": 476734
+      "triangles": 478536
     },
     "market_east": {
-      "camera": 232212,
-      "draw_calls": 586,
+      "camera": 232058,
+      "draw_calls": 603,
       "fight": {
-        "camera": 647783,
-        "draw_calls": 609,
-        "shadows": 1045687,
-        "triangles": 1693470
+        "camera": 647629,
+        "draw_calls": 626,
+        "shadows": 1076963,
+        "triangles": 1724592
       },
-      "shadows": 633452,
-      "triangles": 865664
+      "shadows": 664728,
+      "triangles": 896786
     },
     "market_place": {
-      "camera": 320584,
+      "camera": 321682,
       "draw_calls": 674,
       "fight": {
-        "camera": 736155,
+        "camera": 737253,
         "draw_calls": 690,
         "shadows": 1067031,
-        "triangles": 1803186
+        "triangles": 1804284
       },
       "shadows": 662800,
-      "triangles": 983384
+      "triangles": 984482
     },
     "market_street": {
-      "camera": 217083,
-      "draw_calls": 489,
+      "camera": 218125,
+      "draw_calls": 539,
       "fight": {
-        "camera": 632654,
-        "draw_calls": 547,
-        "shadows": 969766,
-        "triangles": 1602420
+        "camera": 633696,
+        "draw_calls": 597,
+        "shadows": 1073788,
+        "triangles": 1707484
       },
-      "shadows": 481697,
-      "triangles": 698780
+      "shadows": 585719,
+      "triangles": 803844
     },
     "market_west": {
-      "camera": 248758,
-      "draw_calls": 573,
+      "camera": 249856,
+      "draw_calls": 590,
       "fight": {
-        "camera": 664329,
-        "draw_calls": 598,
-        "shadows": 997201,
-        "triangles": 1661530
+        "camera": 665427,
+        "draw_calls": 616,
+        "shadows": 1032701,
+        "triangles": 1698128
       },
-      "shadows": 584512,
-      "triangles": 833270
+      "shadows": 620008,
+      "triangles": 869864
     },
     "pasture": {
-      "camera": 433437,
+      "camera": 435519,
       "draw_calls": 473,
       "fight": {
-        "camera": 849008,
+        "camera": 851090,
         "draw_calls": 494,
-        "shadows": 766379,
-        "triangles": 1615387
+        "shadows": 765911,
+        "triangles": 1617001
       },
-      "shadows": 357917,
-      "triangles": 791354
+      "shadows": 357449,
+      "triangles": 792968
     },
     "street_foot": {
-      "camera": 207743,
+      "camera": 209547,
       "draw_calls": 346,
       "fight": {
-        "camera": 623314,
-        "draw_calls": 409,
-        "shadows": 719890,
-        "triangles": 1343204
+        "camera": 625118,
+        "draw_calls": 411,
+        "shadows": 723663,
+        "triangles": 1348781
       },
       "shadows": 227590,
-      "triangles": 435333
+      "triangles": 437137
     },
     "wood_edge": {
-      "camera": 462926,
+      "camera": 464896,
       "draw_calls": 434,
       "fight": {
-        "camera": 878497,
+        "camera": 880467,
         "draw_calls": 452,
-        "shadows": 778632,
-        "triangles": 1657129
+        "shadows": 778164,
+        "triangles": 1658631
       },
-      "shadows": 370628,
-      "triangles": 833554
+      "shadows": 370160,
+      "triangles": 835056
     }
   },
   "worst": "market_place",

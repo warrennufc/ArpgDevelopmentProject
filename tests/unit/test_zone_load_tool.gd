@@ -52,3 +52,16 @@ func test_a_swaying_crowd_may_step_in_and_out_of_a_lamp() -> void:
 	assert_true(not ZONE_LOAD.settled(sway.slice(0, -1), true), "and the heavier one counts")
 	var still_coming: Array[int] = [500, 510, 600, 610, 700, 710, 800, 810]
 	assert_true(not ZONE_LOAD.settled(still_coming, true), "both still climbing")
+
+
+func test_a_lamp_drawn_every_other_frame_is_counted() -> void:
+	var counts: Array[int] = [990000, 795764, 869864, 795764, 869864]
+	assert_true(not ZONE_LOAD.settled(counts), "the two frames differ")
+	assert_true(ZONE_LOAD.takes_turns(counts), "but they repeat")
+
+
+func test_a_falling_count_does_not_take_turns() -> void:
+	var counts: Array[int] = [990000, 869864, 820000, 795764]
+	assert_true(not ZONE_LOAD.takes_turns(counts), "still drawing first shadows")
+	counts = [795764, 869864, 795764]
+	assert_true(not ZONE_LOAD.takes_turns(counts), "three frames are too few")
