@@ -1,0 +1,1495 @@
+{
+ "spec": "docs/design/skills/README.md",
+ "generated_by": "tools/design/gen_skill_trees.py",
+ "do_not_edit": "Edit the class files or the generator and run it again.",
+ "tier_points": [
+  0,
+  5,
+  10,
+  15,
+  20
+ ],
+ "capstone_level": 30,
+ "core_rank_levels": [
+  1,
+  10,
+  20,
+  30,
+  40
+ ],
+ "classes": {
+  "warrior": {
+   "trees": [
+    {
+     "id": "bulwark",
+     "name": "Bulwark",
+     "line": "Hand axe and targe: blocks, and answers them"
+    },
+    {
+     "id": "ravager",
+     "name": "Ravager",
+     "line": "Two-handed axe: wide cuts that bleed"
+    },
+    {
+     "id": "warcry",
+     "name": "Warcry",
+     "line": "Either weapon: shouts that make a few seconds count"
+    }
+   ],
+   "skills": [
+    {
+     "id": "sundering_strike",
+     "name": "Sundering Strike",
+     "tree": "core",
+     "tier": 0,
+     "kind": "core",
+     "ranks": 5,
+     "line": "An overhead chop: {d}% weapon damage in front of you and where the axe lands.",
+     "picture": 0,
+     "element": "physical",
+     "cooldown": 5,
+     "damage": [
+      256,
+      333
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "shield_rush",
+     "name": "Shield Rush",
+     "tree": "bulwark",
+     "tier": 1,
+     "kind": "active",
+     "ranks": 5,
+     "line": "Charge up to 7 m behind the targe: {d}% weapon damage, the group is knocked back and the first enemy staggered.",
+     "picture": 1,
+     "element": "physical",
+     "cooldown": 6,
+     "damage": [
+      40,
+      60
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "shield_bash",
+     "name": "Shield Bash",
+     "tree": "bulwark",
+     "tier": 1,
+     "kind": "active",
+     "ranks": 5,
+     "line": "A quick punch with the targe: {d}% weapon damage. Staggers for 1.5 s and stops an attack.",
+     "picture": 2,
+     "element": "physical",
+     "cooldown": 6,
+     "damage": [
+      172,
+      258
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "shoulder_first",
+     "name": "Shoulder First",
+     "tree": "bulwark",
+     "tier": 1,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Take {6/10/14}% less damage for 3 s after Leap or any charge lands.",
+     "picture": 3
+    },
+    {
+     "id": "hold_the_line",
+     "name": "Hold the Line",
+     "tree": "bulwark",
+     "tier": 2,
+     "kind": "active",
+     "ranks": 5,
+     "line": "Guard for up to 2 s, then shove: {110-165}% weapon damage, and {70-105}% more for each hit you blocked, three at most.",
+     "picture": 4,
+     "element": "physical",
+     "cooldown": 10,
+     "damage": [
+      250,
+      375
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "answering_edge",
+     "name": "Answering Edge",
+     "tree": "bulwark",
+     "tier": 2,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Deal {10/20/30}% more damage for 3 s after a block.",
+     "picture": 5
+    },
+    {
+     "id": "paid_in_iron",
+     "name": "Paid in Iron",
+     "tree": "bulwark",
+     "tier": 3,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "A blocked hit heals {0.3/0.4/0.5}% of your life.",
+     "picture": 6
+    },
+    {
+     "id": "rooted_oak",
+     "name": "Rooted Oak",
+     "tree": "bulwark",
+     "tier": 3,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Hits you take or block keep your Momentum and add {0/1/2} stacks.",
+     "picture": 7
+    },
+    {
+     "id": "iron_oath",
+     "name": "Iron Oath",
+     "tree": "bulwark",
+     "tier": 4,
+     "kind": "active",
+     "ranks": 5,
+     "line": "Drag everyone within 6 m to you and take {20-30}% less damage for 8 s.",
+     "picture": 8,
+     "element": "",
+     "cooldown": 20,
+     "damage": [
+      0,
+      0
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "weight_of_the_targe",
+     "name": "Weight of the Targe",
+     "tree": "bulwark",
+     "tier": 4,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "The better your Armor, the harder your shield skills hit: up to {10/20/30}%.",
+     "picture": 9
+    },
+    {
+     "id": "the_last_gate",
+     "name": "The Last Gate",
+     "tree": "bulwark",
+     "tier": 5,
+     "kind": "capstone",
+     "ranks": 1,
+     "line": "For 6 s your life cannot fall below 1, and each block bursts for 83% weapon damage.",
+     "picture": 10,
+     "element": "physical",
+     "cooldown": 90,
+     "damage": [
+      500,
+      500
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "cleave",
+     "name": "Cleave",
+     "tree": "ravager",
+     "tier": 1,
+     "kind": "active",
+     "ranks": 5,
+     "line": "A wide sweep: {d}% weapon damage to all it reaches, and two stacks of Momentum.",
+     "picture": 11,
+     "element": "physical",
+     "cooldown": 6,
+     "damage": [
+      145,
+      218
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "headlong",
+     "name": "Headlong",
+     "tree": "ravager",
+     "tier": 1,
+     "kind": "active",
+     "ranks": 5,
+     "line": "Rush through the pack: {d}% weapon damage, {t}% more as a Bleed, and their Armor is cut.",
+     "picture": 12,
+     "element": "physical",
+     "cooldown": 7,
+     "damage": [
+      55,
+      83
+     ],
+     "over_time": [
+      40,
+      60
+     ]
+    },
+    {
+     "id": "blood_up",
+     "name": "Blood Up",
+     "tree": "ravager",
+     "tier": 1,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "At five Momentum your next skill deals {12/24/36}% more damage. Once every 8 s.",
+     "picture": 13
+    },
+    {
+     "id": "reapers_spin",
+     "name": "Reaper's Spin",
+     "tree": "ravager",
+     "tier": 2,
+     "kind": "active",
+     "ranks": 5,
+     "line": "Spin for 3 s while you walk: {d}% weapon damage in all.",
+     "picture": 14,
+     "element": "physical",
+     "cooldown": 12,
+     "damage": [
+      300,
+      450
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "open_veins",
+     "name": "Open Veins",
+     "tree": "ravager",
+     "tier": 2,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "{4/7/10}% more Critical Strike Chance against Bleeding enemies.",
+     "picture": 15
+    },
+    {
+     "id": "red_wages",
+     "name": "Red Wages",
+     "tree": "ravager",
+     "tier": 3,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "An attack that hits a Bleeding enemy heals {0.4/0.6/0.8}% of your life.",
+     "picture": 16
+    },
+    {
+     "id": "the_heavy_road",
+     "name": "The Heavy Road",
+     "tree": "ravager",
+     "tier": 3,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Each Momentum stack gives {1/2/3}% less speed and {1.5/3/4.5}% more damage.",
+     "picture": 17
+    },
+    {
+     "id": "bloodrush",
+     "name": "Bloodrush",
+     "tree": "ravager",
+     "tier": 4,
+     "kind": "active",
+     "ranks": 5,
+     "line": "For 8 s every hit opens a Bleed, and each kill shortens your cooldowns by 1 s.",
+     "picture": 18,
+     "element": "physical",
+     "cooldown": 20,
+     "damage": [
+      0,
+      0
+     ],
+     "over_time": [
+      200,
+      300
+     ]
+    },
+    {
+     "id": "no_quarter",
+     "name": "No Quarter",
+     "tree": "ravager",
+     "tier": 4,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Deal {8/14/20}% more damage to enemies below 35% life.",
+     "picture": 19
+    },
+    {
+     "id": "red_harvest",
+     "name": "Red Harvest",
+     "tree": "ravager",
+     "tier": 5,
+     "kind": "capstone",
+     "ranks": 1,
+     "line": "For 20 s Momentum cannot fall and climbs to ten.",
+     "picture": 20,
+     "element": "",
+     "cooldown": 60,
+     "damage": [
+      0,
+      0
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "battle_shout",
+     "name": "Battle Shout",
+     "tree": "warcry",
+     "tier": 1,
+     "kind": "active",
+     "ranks": 5,
+     "line": "A shout that strikes: {d}% weapon damage within 4 m, and {15-23}% more damage for 8 s.",
+     "picture": 21,
+     "element": "physical",
+     "cooldown": 20,
+     "damage": [
+      190,
+      285
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "gallowglass_charge",
+     "name": "Gallowglass Charge",
+     "tree": "warcry",
+     "tier": 1,
+     "kind": "active",
+     "ranks": 5,
+     "line": "Charge 8 m at one enemy: {d}% weapon damage and a Stagger.",
+     "picture": 22,
+     "element": "physical",
+     "cooldown": 9,
+     "damage": [
+      90,
+      135
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "called_stroke",
+     "name": "Called Stroke",
+     "tree": "warcry",
+     "tier": 1,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "The next skill within 4 s of a shout deals {15/25/35}% more damage.",
+     "picture": 23
+    },
+    {
+     "id": "keening",
+     "name": "Keening",
+     "tree": "warcry",
+     "tier": 2,
+     "kind": "active",
+     "ranks": 5,
+     "line": "Enemies within 6 m hit {20-28}% softer for 6 s. Those close by cower, the rest flee.",
+     "picture": 24,
+     "element": "",
+     "cooldown": 18,
+     "damage": [
+      0,
+      0
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "deep_lungs",
+     "name": "Deep Lungs",
+     "tree": "warcry",
+     "tier": 2,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "A shout is ready {0.2/0.35/0.5} s sooner for each enemy within 6 m, five at most.",
+     "picture": 25
+    },
+    {
+     "id": "breath_between_blows",
+     "name": "Breath Between Blows",
+     "tree": "warcry",
+     "tier": 3,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Regain {0.4/0.7/1.0}% of your life a second for 4 s after a shout.",
+     "picture": 26
+    },
+    {
+     "id": "fear_feeds",
+     "name": "Fear Feeds",
+     "tree": "warcry",
+     "tier": 3,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Staggered or keened enemies take {4/8/12}% more damage from you.",
+     "picture": 27
+    },
+    {
+     "id": "defiant_roar",
+     "name": "Defiant Roar",
+     "tree": "warcry",
+     "tier": 4,
+     "kind": "active",
+     "ranks": 5,
+     "line": "Shake off every ill and heal {10-15}% of your life at once.",
+     "picture": 28,
+     "element": "",
+     "cooldown": 25,
+     "damage": [
+      0,
+      0
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "two_voices",
+     "name": "Two Voices",
+     "tree": "warcry",
+     "tier": 4,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Deal {8/14/20}% more damage while two shouts run.",
+     "picture": 29
+    },
+    {
+     "id": "song_of_the_fallen_legion",
+     "name": "Song of the Fallen Legion",
+     "tree": "warcry",
+     "tier": 5,
+     "kind": "capstone",
+     "ranks": 1,
+     "line": "For 10 s a pale rank of axes answers every blow you land.",
+     "picture": 30,
+     "element": "physical",
+     "cooldown": 90,
+     "damage": [
+      1200,
+      1200
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "ranger": {
+   "trees": [
+    {
+     "id": "hunter",
+     "name": "Hunter",
+     "line": "Bow: distance, patience and one clean shot"
+    },
+    {
+     "id": "rogue",
+     "name": "Rogue",
+     "line": "Paired skeans: in, strike, and gone"
+    },
+    {
+     "id": "saboteur",
+     "name": "Saboteur",
+     "line": "Either weapon: ground prepared before the fight"
+    }
+   ],
+   "skills": [
+    {
+     "id": "blast_shot",
+     "name": "Blast Shot",
+     "tree": "core",
+     "tier": 0,
+     "kind": "core",
+     "ranks": 5,
+     "line": "A shot that bursts on the first enemy it meets: {d}% weapon damage within 2 m.",
+     "picture": 0,
+     "element": "physical",
+     "cooldown": 5,
+     "damage": [
+      265,
+      345
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "piercing_shot",
+     "name": "Piercing Shot",
+     "tree": "hunter",
+     "tier": 1,
+     "kind": "active",
+     "ranks": 5,
+     "line": "An arrow through everyone in a 14 m line: {d}% weapon damage.",
+     "picture": 1,
+     "element": "physical",
+     "cooldown": 6,
+     "damage": [
+      230,
+      345
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "pinning_shot",
+     "name": "Pinning Shot",
+     "tree": "hunter",
+     "tier": 1,
+     "kind": "active",
+     "ranks": 5,
+     "line": "Nail one enemy to the ground for 2 s: {d}% weapon damage.",
+     "picture": 2,
+     "element": "physical",
+     "cooldown": 10,
+     "damage": [
+      170,
+      255
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "hawk_on_the_rath",
+     "name": "Hawk on the Rath",
+     "tree": "hunter",
+     "tier": 1,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Bow hits from 7 m or more deal {5/10/15}% more damage.",
+     "picture": 3
+    },
+    {
+     "id": "evasive_stance",
+     "name": "Evasive Stance",
+     "tree": "hunter",
+     "tier": 2,
+     "kind": "active",
+     "ranks": 5,
+     "line": "For 6 s {60-100}% more Dodge, and shooting no longer slows you.",
+     "picture": 4,
+     "element": "",
+     "cooldown": 20,
+     "damage": [
+      0,
+      0
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "herons_patience",
+     "name": "Heron's Patience",
+     "tree": "hunter",
+     "tier": 2,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "At full Steady Aim your critical hits deal {10/20/30}% more.",
+     "picture": 5
+    },
+    {
+     "id": "woodkerns_stride",
+     "name": "Woodkern's Stride",
+     "tree": "hunter",
+     "tier": 3,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "{5/10/15}% more speed for 2 s after Dash and during Evasive Stance.",
+     "picture": 6
+    },
+    {
+     "id": "fowlers_line",
+     "name": "Fowler's Line",
+     "tree": "hunter",
+     "tier": 3,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "A trap you set off with your own arrow deals {10/20/30}% more damage.",
+     "picture": 7
+    },
+    {
+     "id": "rain_of_shafts",
+     "name": "Rain of Shafts",
+     "tree": "hunter",
+     "tier": 4,
+     "kind": "active",
+     "ranks": 5,
+     "line": "Arrows fall on a 4 m circle for 2 s: {d}% weapon damage in all.",
+     "picture": 8,
+     "element": "physical",
+     "cooldown": 12,
+     "damage": [
+      270,
+      405
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "hobbled_quarry",
+     "name": "Hobbled Quarry",
+     "tree": "hunter",
+     "tier": 4,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Bow hits on slowed or rooted enemies deal {5/10/15}% more damage.",
+     "picture": 9
+    },
+    {
+     "id": "beacon_arrow",
+     "name": "Beacon Arrow",
+     "tree": "hunter",
+     "tier": 5,
+     "kind": "capstone",
+     "ranks": 1,
+     "line": "A burning arrow: {d}% weapon damage within 5 m. Marked enemies take more critical hits for 6 s.",
+     "picture": 10,
+     "element": "fire",
+     "cooldown": 60,
+     "damage": [
+      450,
+      450
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "twin_cut",
+     "name": "Twin Cut",
+     "tree": "rogue",
+     "tier": 1,
+     "kind": "active",
+     "ranks": 5,
+     "line": "Three cuts and a crossing one: {d}% weapon damage to one enemy.",
+     "picture": 11,
+     "element": "physical",
+     "cooldown": 5,
+     "damage": [
+      325,
+      488
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "cutthroat_step",
+     "name": "Cutthroat Step",
+     "tree": "rogue",
+     "tier": 1,
+     "kind": "active",
+     "ranks": 5,
+     "line": "Step up to 6 m past an enemy and cut back at it: {d}% weapon damage.",
+     "picture": 12,
+     "element": "physical",
+     "cooldown": 5,
+     "damage": [
+      150,
+      225
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "blind_side",
+     "name": "The Blind Side",
+     "tree": "rogue",
+     "tier": 1,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Skean hits deal {5/10/15}% more damage to an enemy that is busy or has lost sight of you.",
+     "picture": 13
+    },
+    {
+     "id": "envenom",
+     "name": "Envenom",
+     "tree": "rogue",
+     "tier": 2,
+     "kind": "active",
+     "ranks": 5,
+     "line": "For 10 s each hit adds a Wither: {30-45}% weapon damage over 5 s, up to five at once.",
+     "picture": 14,
+     "element": "chaos",
+     "cooldown": 20,
+     "damage": [
+      0,
+      0
+     ],
+     "over_time": [
+      498,
+      747
+     ]
+    },
+    {
+     "id": "in_and_away",
+     "name": "In and Away",
+     "tree": "rogue",
+     "tier": 2,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "{20/40/60}% more Dodge for 2 s after Dash or Cutthroat Step.",
+     "picture": 15
+    },
+    {
+     "id": "leave_them_to_it",
+     "name": "Leave Them to It",
+     "tree": "rogue",
+     "tier": 3,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "When you Dash or Step away, the wounds you left on enemies within 4 m last {1/1.5/2} s longer.",
+     "picture": 16
+    },
+    {
+     "id": "parting_gift",
+     "name": "Parting Gift",
+     "tree": "rogue",
+     "tier": 3,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Traps set within 3 s of Cutthroat Step are ready at once and deal {7/14/20}% more damage.",
+     "picture": 17
+    },
+    {
+     "id": "smoke_and_shadow",
+     "name": "Smoke and Shadow",
+     "tree": "rogue",
+     "tier": 4,
+     "kind": "active",
+     "ranks": 5,
+     "line": "Vanish for 3 s and move 40% faster. Your first hit out of hiding deals {15-25}% more.",
+     "picture": 18,
+     "element": "",
+     "cooldown": 20,
+     "damage": [
+      0,
+      0
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "held_breath",
+     "name": "Held Breath",
+     "tree": "rogue",
+     "tier": 4,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "After 1 s with no enemy near, your next skean skill deals {8/14/20}% more damage.",
+     "picture": 19
+    },
+    {
+     "id": "knife_in_the_dark",
+     "name": "Knife in the Dark",
+     "tree": "rogue",
+     "tier": 5,
+     "kind": "capstone",
+     "ranks": 1,
+     "line": "For 10 s every kill and every Step hides you, and each strike out of hiding is a critical hit.",
+     "picture": 20,
+     "element": "chaos",
+     "cooldown": 60,
+     "damage": [
+      440,
+      440
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "caltrops",
+     "name": "Caltrops",
+     "tree": "saboteur",
+     "tier": 1,
+     "kind": "active",
+     "ranks": 5,
+     "line": "A strip of spikes: enemies on it are slowed by 30% and bleed for {118-177}% weapon damage.",
+     "picture": 21,
+     "element": "physical",
+     "cooldown": 10,
+     "damage": [
+      0,
+      0
+     ],
+     "over_time": [
+      177,
+      266
+     ]
+    },
+    {
+     "id": "blackpowder_keg",
+     "name": "Blackpowder Keg",
+     "tree": "saboteur",
+     "tier": 1,
+     "kind": "active",
+     "ranks": 5,
+     "line": "A keg that blows when they come near, or when you say so: {d}% weapon damage within 4 m.",
+     "picture": 22,
+     "element": "fire",
+     "cooldown": 14,
+     "damage": [
+      285,
+      428
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "patient_ground",
+     "name": "Patient Ground",
+     "tree": "saboteur",
+     "tier": 1,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "A trap that lands with no enemy near deals {8/16/24}% more damage.",
+     "picture": 23
+    },
+    {
+     "id": "field_dressing",
+     "name": "Field Dressing",
+     "tree": "saboteur",
+     "tier": 2,
+     "kind": "active",
+     "ranks": 5,
+     "line": "Stop Bleed and poison, and heal {20-30}% of your life over 5 s.",
+     "picture": 24,
+     "element": "",
+     "cooldown": 30,
+     "damage": [
+      0,
+      0
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "driven_game",
+     "name": "Driven Game",
+     "tree": "saboteur",
+     "tier": 2,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "{5/10/15}% more speed for 4 s after a trap catches someone.",
+     "picture": 25
+    },
+    {
+     "id": "yew_dipped",
+     "name": "Yew-Dipped",
+     "tree": "saboteur",
+     "tier": 3,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Traps add {1/2/3} Wither to what they catch: each makes Chaos wounds 5% deeper.",
+     "picture": 26
+    },
+    {
+     "id": "fast_country",
+     "name": "Fast Country",
+     "tree": "saboteur",
+     "tier": 3,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Slowed, rooted or Withered enemies deal {5/10/15}% less damage to you.",
+     "picture": 27
+    },
+    {
+     "id": "snare_trap",
+     "name": "Snare Trap",
+     "tree": "saboteur",
+     "tier": 4,
+     "kind": "active",
+     "ranks": 5,
+     "line": "Holds the first enemy for 3 s. It takes {14-28}% more damage from you for 5 s.",
+     "picture": 28,
+     "element": "",
+     "cooldown": 12,
+     "damage": [
+      0,
+      0
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "layered_ambush",
+     "name": "Layered Ambush",
+     "tree": "saboteur",
+     "tier": 4,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "An enemy another trap has just caught takes {7/14/20}% more from the next. At rank 3 one more trap may be out.",
+     "picture": 29
+    },
+    {
+     "id": "wreckers_gambit",
+     "name": "Wrecker's Gambit",
+     "tree": "saboteur",
+     "tier": 5,
+     "kind": "capstone",
+     "ranks": 1,
+     "line": "Every trap you have out blows at once: 145% weapon damage a blast, four at most.",
+     "picture": 30,
+     "element": "chaos",
+     "cooldown": 60,
+     "damage": [
+      580,
+      580
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "mage": {
+   "trees": [
+    {
+     "id": "fire",
+     "name": "Fire",
+     "line": "Burns that spread and are never wasted"
+    },
+    {
+     "id": "frost",
+     "name": "Frost",
+     "line": "Chill, freeze, and break the ice"
+    },
+    {
+     "id": "storm",
+     "name": "Storm",
+     "line": "Lightning, and what it sets off"
+    }
+   ],
+   "skills": [
+    {
+     "id": "fireball",
+     "name": "Fireball",
+     "tree": "core",
+     "tier": 0,
+     "kind": "core",
+     "ranks": 5,
+     "line": "A ball of fire that bursts: {d}% weapon damage within 2.5 m, and the enemy it strikes burns for {t}% more.",
+     "picture": 0,
+     "element": "fire",
+     "cooldown": 5,
+     "damage": [
+      262,
+      341
+     ],
+     "over_time": [
+      40,
+      52
+     ]
+    },
+    {
+     "id": "ember_bolt",
+     "name": "Ember Bolt",
+     "tree": "fire",
+     "tier": 1,
+     "kind": "active",
+     "ranks": 5,
+     "line": "A quick bolt: {d}% weapon damage, and a burn of {t}% over 4 s.",
+     "picture": 1,
+     "element": "fire",
+     "cooldown": 3,
+     "damage": [
+      110,
+      165
+     ],
+     "over_time": [
+      50,
+      75
+     ]
+    },
+    {
+     "id": "pyre",
+     "name": "Pyre",
+     "tree": "fire",
+     "tier": 1,
+     "kind": "active",
+     "ranks": 5,
+     "line": "Burning ground for 5 s: {t}% weapon damage. Fires on it spread.",
+     "picture": 2,
+     "element": "fire",
+     "cooldown": 12,
+     "damage": [
+      0,
+      0
+     ],
+     "over_time": [
+      225,
+      338
+     ]
+    },
+    {
+     "id": "banked_coals",
+     "name": "Banked Coals",
+     "tree": "fire",
+     "tier": 1,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Your burns deal {8/14/20}% more damage.",
+     "picture": 3
+    },
+    {
+     "id": "cauterize",
+     "name": "Cauterize",
+     "tree": "fire",
+     "tier": 2,
+     "kind": "active",
+     "ranks": 5,
+     "line": "Burn your wounds shut: heal {20-30}% of your life.",
+     "picture": 4,
+     "element": "fire",
+     "cooldown": 40,
+     "damage": [
+      0,
+      0
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "whin_fire",
+     "name": "Whin Fire",
+     "tree": "fire",
+     "tier": 2,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Fireball on a burning enemy sets its fire off for {40/70/100}% weapon damage within 2 m.",
+     "picture": 5
+    },
+    {
+     "id": "struck_flint",
+     "name": "Struck Flint",
+     "tree": "fire",
+     "tier": 3,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Overload lights everyone it hits again at {40/70/100}% of the fire it used.",
+     "picture": 6
+    },
+    {
+     "id": "wake_fire",
+     "name": "Wake Fire",
+     "tree": "fire",
+     "tier": 3,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "An enemy that dies burning heals you for {1/2/3}% of your life.",
+     "picture": 7
+    },
+    {
+     "id": "firebrand",
+     "name": "Firebrand",
+     "tree": "fire",
+     "tier": 4,
+     "kind": "active",
+     "ranks": 5,
+     "line": "For 8 s every spell sets its target alight, and burning enemies take {12-25}% more damage.",
+     "picture": 8,
+     "element": "fire",
+     "cooldown": 20,
+     "damage": [
+      0,
+      0
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "deep_burn",
+     "name": "Deep Burn",
+     "tree": "fire",
+     "tier": 4,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "An enemy that has burned for 3 s takes {6/12/18}% more damage from you.",
+     "picture": 9
+    },
+    {
+     "id": "second_sun",
+     "name": "Second Sun",
+     "tree": "fire",
+     "tier": 5,
+     "kind": "capstone",
+     "ranks": 1,
+     "line": "For 10 s nothing beneath it stops burning: {t}% weapon damage in all.",
+     "picture": 10,
+     "element": "fire",
+     "cooldown": 90,
+     "damage": [
+      0,
+      0
+     ],
+     "over_time": [
+      930,
+      930
+     ]
+    },
+    {
+     "id": "frost_shard",
+     "name": "Frost Shard",
+     "tree": "frost",
+     "tier": 1,
+     "kind": "active",
+     "ranks": 5,
+     "line": "A heavy splinter of ice: {d}% weapon damage. Chills, and breaks what is frozen.",
+     "picture": 11,
+     "element": "frost",
+     "cooldown": 3,
+     "damage": [
+      145,
+      218
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "hoar_ring",
+     "name": "Hoar Ring",
+     "tree": "frost",
+     "tier": 1,
+     "kind": "active",
+     "ranks": 5,
+     "line": "A ring of frost runs out and Chills, then comes back and Freezes: {d}% weapon damage.",
+     "picture": 12,
+     "element": "frost",
+     "cooldown": 12,
+     "damage": [
+      145,
+      218
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "first_frost",
+     "name": "First Frost",
+     "tree": "frost",
+     "tier": 1,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Basic attacks Chill, and deal {6/10/14}% more damage to the Chilled.",
+     "picture": 13
+    },
+    {
+     "id": "rime_ward",
+     "name": "Rime Ward",
+     "tree": "frost",
+     "tier": 2,
+     "kind": "active",
+     "ranks": 5,
+     "line": "For 8 s take {15-30}% less damage. Each enemy that strikes you freezes once.",
+     "picture": 14,
+     "element": "frost",
+     "cooldown": 20,
+     "damage": [
+      0,
+      0
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "brittle",
+     "name": "Brittle",
+     "tree": "frost",
+     "tier": 2,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Deal {8/14/20}% more damage to enemies that are frozen or nearly so.",
+     "picture": 15
+    },
+    {
+     "id": "cold_patience",
+     "name": "Cold Patience",
+     "tree": "frost",
+     "tier": 3,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "When a Freeze is shrugged off, it bites for {40/70/100}% weapon damage instead.",
+     "picture": 16
+    },
+    {
+     "id": "black_ice",
+     "name": "Black Ice",
+     "tree": "frost",
+     "tier": 3,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Ice that Lightning has touched shatters as it melts, for {50/75/100}% of a full Shatter.",
+     "picture": 17
+    },
+    {
+     "id": "glacier_shell",
+     "name": "Glacier Shell",
+     "tree": "frost",
+     "tier": 4,
+     "kind": "active",
+     "ranks": 5,
+     "line": "Nothing can hurt you inside the ice. Leaving it heals {10-15}% of your life.",
+     "picture": 18,
+     "element": "frost",
+     "cooldown": 45,
+     "damage": [
+      0,
+      0
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "cracked_rime",
+     "name": "Cracked Rime",
+     "tree": "frost",
+     "tier": 4,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "A Mana Barrier {8/16/24}% larger. When it breaks, everyone near is Chilled.",
+     "picture": 19
+    },
+    {
+     "id": "long_winter",
+     "name": "Long Winter",
+     "tree": "frost",
+     "tier": 5,
+     "kind": "capstone",
+     "ranks": 1,
+     "line": "For 12 s what shatters throws shards that freeze: {d}% weapon damage at the start.",
+     "picture": 20,
+     "element": "frost",
+     "cooldown": 60,
+     "damage": [
+      430,
+      430
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "spark_lash",
+     "name": "Spark Lash",
+     "tree": "storm",
+     "tier": 1,
+     "kind": "active",
+     "ranks": 5,
+     "line": "Lightning that leaps through four enemies: {d}% weapon damage each.",
+     "picture": 21,
+     "element": "lightning",
+     "cooldown": 4,
+     "damage": [
+      120,
+      180
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "ball_of_starlight",
+     "name": "Ball of Starlight",
+     "tree": "storm",
+     "tier": 1,
+     "kind": "active",
+     "ranks": 5,
+     "line": "A slow orb that you can park: {d}% weapon damage to all it passes.",
+     "picture": 22,
+     "element": "lightning",
+     "cooldown": 12,
+     "damage": [
+      205,
+      308
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "restless_glass",
+     "name": "Restless Glass",
+     "tree": "storm",
+     "tier": 1,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "After {5/4/3} basic hits your weapon stores a spark for a burning or frozen enemy.",
+     "picture": 23
+    },
+    {
+     "id": "storm_mantle",
+     "name": "Storm Mantle",
+     "tree": "storm",
+     "tier": 2,
+     "kind": "active",
+     "ranks": 5,
+     "line": "Refill {60-100}% of your Mana Barrier and cast {8-15}% faster for 6 s.",
+     "picture": 24,
+     "element": "lightning",
+     "cooldown": 25,
+     "damage": [
+      0,
+      0
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "struck_tinder",
+     "name": "Struck Tinder",
+     "tree": "storm",
+     "tier": 2,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "{2/4/6}% more Critical Strike Chance, and Lightning's critical hits set enemies alight.",
+     "picture": 25
+    },
+    {
+     "id": "answering_thunder",
+     "name": "Answering Thunder",
+     "tree": "storm",
+     "tier": 3,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Each Shatter or Overload takes {0.1/0.2/0.3} s off your other cooldowns.",
+     "picture": 26
+    },
+    {
+     "id": "whole_glass",
+     "name": "Whole Glass",
+     "tree": "storm",
+     "tier": 3,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Deal {3/6/9}% more damage while your Mana Barrier is at least half full.",
+     "picture": 27
+    },
+    {
+     "id": "static_field",
+     "name": "Static Field",
+     "tree": "storm",
+     "tier": 4,
+     "kind": "active",
+     "ranks": 5,
+     "line": "A fenced ring of Lightning: {d}% weapon damage, and enemies in it take 15% more.",
+     "picture": 28,
+     "element": "lightning",
+     "cooldown": 14,
+     "damage": [
+      160,
+      240
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "lone_tree",
+     "name": "Lone Tree",
+     "tree": "storm",
+     "tier": 4,
+     "kind": "passive",
+     "ranks": 3,
+     "line": "Deal {3/5.5/8}% more damage to an enemy while you strike no other.",
+     "picture": 29
+    },
+    {
+     "id": "starfall",
+     "name": "Starfall",
+     "tree": "storm",
+     "tier": 5,
+     "kind": "capstone",
+     "ranks": 1,
+     "line": "One great strike from the sky: {d}% weapon damage, and it Overloads.",
+     "picture": 30,
+     "element": "lightning",
+     "cooldown": 90,
+     "damage": [
+      850,
+      850
+     ],
+     "over_time": [
+      0,
+      0
+     ]
+    }
+   ]
+  }
+ }
+}

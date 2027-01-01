@@ -48,10 +48,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_readout = _corner_label(Control.PRESET_TOP_RIGHT)
 	_readout.visible = false
-	_notice = _corner_label(Control.PRESET_CENTER_BOTTOM)
+	_notice = _corner_label(Control.PRESET_CENTER_LEFT)
 	_build_menu()
-	if OS.has_feature("template"):  # a build to play, not a film or a test run
-		_notice.text = "F1: test menu, zones and frame rate"
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -137,7 +135,8 @@ func open_zone(zone: String) -> void:
 		old.free()
 	tree.root.add_child(walk)
 	tree.current_scene = walk
-	walk.add_child(DebugHud.new())  # last: it looks for the hero as it starts
+	for readout: CanvasLayer in [GameHud.new(), DebugHud.new()]:
+		walk.add_child(readout)  # last: they look for the hero as they start
 	_notice.text = ""
 	_recent.clear()
 
@@ -271,14 +270,7 @@ func _corner_label(preset: Control.LayoutPreset) -> Label:
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	add_child(label)
 	label.set_anchors_and_offsets_preset(preset, Control.PRESET_MODE_MINSIZE, 16)
-	label.grow_horizontal = (
-		Control.GROW_DIRECTION_BEGIN
-		if preset == Control.PRESET_TOP_RIGHT
-		else Control.GROW_DIRECTION_BOTH
-	)
-	label.grow_vertical = (
-		Control.GROW_DIRECTION_END
-		if preset == Control.PRESET_TOP_RIGHT
-		else Control.GROW_DIRECTION_BEGIN
-	)
+	if preset == Control.PRESET_TOP_RIGHT:
+		label.position.y += 280.0  # under the small map
+		label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	return label

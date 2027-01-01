@@ -1,10 +1,9 @@
 class_name DebugHud
 extends CanvasLayer
-## Temporary on-screen readout for the prototype: controls and life.
-## Replace with the real HUD once the Gameplay department builds it.
+## Numbers for testing, hidden until F3: controls, life, the dodge and the hidden climate.
+## What a player sees is in [GameHud].
 
 ## Seconds the dodge line shows that a press came too early (spec 0006, rule 9).
-## PLACEHOLDER: the cooldown icon's flash and dull click come with the real HUD.
 const REFUSED_SECONDS := 0.35
 
 var _label: Label
@@ -13,6 +12,7 @@ var _player: Player
 
 
 func _ready() -> void:
+	visible = false
 	_label = Label.new()
 	_label.position = Vector2(16, 16)
 	_label.add_theme_font_size_override("font_size", 18)
@@ -38,8 +38,16 @@ static func dodge_hint(dodge: DodgeData, cooldown_share: float, refused := false
 	return "Space: %s (%s)" % [dodge.display_name, state]
 
 
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key and key.pressed and not key.echo and key.keycode == KEY_F3:
+		visible = not visible
+
+
 func _process(delta: float) -> void:
 	_refused_left -= delta
+	if not visible:
+		return
 	var scheme := _player.control_scheme if _player else Player.ControlScheme.WASD_MOUSE_AIM
 	var lines := PackedStringArray([controls_hint(scheme)])
 	if _player:
