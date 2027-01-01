@@ -33,13 +33,12 @@ const KEYS: Array[StringName] = [
 	&"ui_hover",
 	&"hero_grunt",
 	&"hero_pain",
-	&"hero_breath",
 ]
 ## Loudness target of every take: its loudest 100 ms window of K-weighted
 ## signal (ITU-R BS.1770 filter, short window for short sounds), in LUFS.
 ## Hits lead the mix because impact comes from sound (0 ms hit-stop); enemy
-## tells sit just under them, efforts, swings and dodges under those, UI and
-## breathing lowest. The generator normalises to these. See
+## tells sit just under them, efforts, swings and dodges under those, UI
+## lowest. The generator normalises to these. See
 ## docs/audio/sfx-loudness.md.
 const LOUDNESS_LUFS := {
 	&"hit_light": -15.0,
@@ -62,7 +61,6 @@ const LOUDNESS_LUFS := {
 	&"ui_hover": -26.0,
 	&"hero_grunt": -18.0,
 	&"hero_pain": -17.0,
-	&"hero_breath": -24.0,
 }
 
 
