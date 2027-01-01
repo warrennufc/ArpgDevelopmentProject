@@ -22,13 +22,13 @@ The rules taken from them:
 
 Middle value of the stills, each measured the same way (brightness and colour strength from 0 to 1).
 
-| | Studied | Ours before (6 zones) | Ours now (14 zones) |
+| | Studied | Ours before (14 zones) | Ours now (14 zones) |
 | --- | --- | --- | --- |
-| Middle brightness | 0.18 | 0.38 | 0.22 |
-| Brightest 5% | 0.39 | 0.51 | 0.43 |
-| Colour strength | 0.56 | 0.19 | 0.52 |
-| Share of one hue | 0.86 | 0.62 | 0.87 |
-| Middle of the picture against its edge | 1.9 | 1.1 | 2.4 |
+| Middle brightness | 0.18 | 0.34 | 0.21 |
+| Brightest 5% | 0.39 | 0.56 | 0.45 |
+| Colour strength | 0.56 | 0.24 | 0.51 |
+| Share of one hue | 0.86 | 0.72 | 0.90 |
+| Middle of the picture against its edge | 1.9 | 1.1 | 2.5 |
 
 ## How it works
 
