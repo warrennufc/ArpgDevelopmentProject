@@ -11,7 +11,7 @@
 **Rules:**
 - Follow the audio direction in `docs/audio/` and the [visceral combat, sound and music doc](https://claude.ai/artifact/2QK6WcvYMtAASD1NYJE7QB).
 - Combat and world sounds are fired from animation markers (see `docs/audio/combat-sound-events.md`), never from timers in code.
-- The player character never speaks: only grunts, breaths and effort sounds.
+- The player character never speaks: only grunts, cries and effort sounds. His breathing is not heard (M, 2027-01-01).
 - Music is zone based: each zone has its own score, and each zone's boss has unique music.
 - Hit sounds play on the frame of contact and scale with weapon weight; hooks come from Gameplay's signals.
 - Short sounds as WAV, music as Ogg Vorbis with loop points. Use Godot's built-in audio (AudioStreamInteractive, AudioStreamSynchronized), no plugins.

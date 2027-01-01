@@ -1,0 +1,57 @@
+extends "res://tests/test_case.gd"
+## His steps are soft while he runs by himself and barely there near an enemy
+## (M, 2027-01-01).
+
+const STEPS := AnimationSoundBridge.STEPS
+const MOB := "res://scenes/world/mobs/training_dummy.tscn"
+
+var stage: CombatStage
+
+
+func after_each() -> void:
+	await CombatStage.close(stage)
+	stage = null
+
+
+func _open() -> AnimationSoundBridge:
+	stage = CombatStage.create(tree, Player.ControlScheme.WASD_MOUSE_AIM, 60)
+	stage.aim_at(Vector3(3, 0, 0))
+	await stage.settle()
+	return stage.player.model.bridge
+
+
+func test_an_enemy_near_takes_the_steps_down_and_its_death_brings_them_back() -> void:
+	var bridge := await _open()
+	assert_almost_eq(bridge.steps_db, STEPS.alone_db)
+	var far := stage.spawn(MOB, Vector3(STEPS.company_range + 3.0, 0, 0))
+	await stage.seconds(1.0)
+	assert_almost_eq(bridge.steps_db, STEPS.alone_db, 0.01, "one far off changes nothing")
+	far.position.x = STEPS.company_range - 1.0
+	await stage.seconds(0.25 + STEPS.quieten_seconds)
+	assert_almost_eq(bridge.steps_db, STEPS.company_db, 0.01, "near")
+	(far.get_node(^"Health") as Health).take_damage(1e9)
+	await stage.seconds(STEPS.return_seconds * 0.5)
+	assert_true(bridge.steps_db < STEPS.alone_db - 2.0, "no jump between two kills")
+	await stage.seconds(STEPS.return_seconds * 0.5 + 0.3)
+	assert_almost_eq(bridge.steps_db, STEPS.alone_db, 0.01, "by himself again")
+
+
+func test_it_turns_down_the_whole_step_and_nothing_else() -> void:
+	var bridge := await _open()
+	bridge.armour = &"plate"
+	stage.spawn(MOB, Vector3(5, 0, 0))
+	await stage.seconds(1.0)
+	var levels := {}
+	var hear := func(key: StringName, _event: StringName) -> void:
+		for pool: HitAudio in [bridge.combat_audio, bridge.world_audio]:
+			if pool._pools.has(key) and not levels.has(key):
+				levels[key] = (pool._pools[key][-1] as AudioStreamPlayer3D).volume_db
+	bridge.sound_started.connect(hear)
+	# A stumble has every part: the foot, the cloth, the grit and the armour.
+	bridge.on_foot_planted(0, Vector3.ZERO, true)
+	assert_true(levels.size() >= 4, str(levels))
+	for key: StringName in levels:
+		assert_true(levels[key] <= STEPS.company_db + STEPS.brake_db, "%s: %s" % [key, levels])
+	levels.clear()
+	bridge.on_body_fell(Vector3.ZERO)
+	assert_almost_eq(levels[&"body_fall"], 0.0, 0.01, "his fall is no step")

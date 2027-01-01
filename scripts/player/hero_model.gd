@@ -23,7 +23,7 @@ var animator := HeroAnimator.new()
 var reactions := HitReactions.new()
 var bridge := AnimationSoundBridge.new()
 var voice := HeroVoice.new()
-var breath := HeroBreath.new()
+var company := StepCompany.new()
 var light := HeroLight.new()
 var gear := WornGear.new()
 var skeleton: Skeleton3D
@@ -73,11 +73,13 @@ func _ready() -> void:
 	add_child(bridge)
 	voice.bridge = bridge
 	add_child(voice)
+	voice.cried.connect(_on_cried)
+	company.bridge = bridge
+	add_child(company)
 	animator.foot_planted.connect(_on_foot_planted)
 	reactions.marker_reached.connect(_on_marker)
 	animator.setup(skeleton, library(), _player.global_position, _player.rotation.y)
 	_follow_nose()
-	_add_breath_sound()
 	snap()
 
 
@@ -85,7 +87,6 @@ func _ready() -> void:
 func snap() -> void:
 	reactions.revive()
 	voice.hush()
-	breath.hush()
 	if _breath != null:
 		_breath.cycle.rest()
 	light.snap()
@@ -185,12 +186,10 @@ func _follow_nose() -> void:
 	_nose_in_head = skeleton.get_bone_global_rest(_head()).affine_inverse() * NOSE
 
 
-func _add_breath_sound() -> void:
-	if _breath == null:
-		return
-	breath.cycle = _breath.cycle
-	breath.mouth = voice
-	add_child(breath)
+## He has one mouth, so a cry is his out-breath: the cloud leaves with it.
+func _on_cried(_what: StringName) -> void:
+	if _breath != null:
+		_breath.cycle.breathe_out()
 
 
 func _on_gear_changed() -> void:

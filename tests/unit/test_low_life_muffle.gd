@@ -80,16 +80,9 @@ func test_the_dying_hero_is_heard_while_the_world_goes_dull() -> void:
 		var player := stage.player
 		var bridge := player.model.bridge
 		player.model.voice.voice = who
-		player.model.breath.cycle.exertion = 0.9
-		var breaths: Array[int] = []
-		player.model.breath.breathed.connect(
-			func(_key: StringName) -> void:
-				breaths.append(_filters_after(player.model.breath._player))
-		)
 		player.health.take_damage(player.health.max_life * 0.95)
 		await stage.seconds(1.5)
 		assert_true(_is_dull())
-		assert_true(breaths.size() > 0 and breaths.max() == 0, "%s breathes: %s" % [who, breaths])
 		player.vitals.take_hit(1e9, player.global_position + Vector3(2, 0, 0), true)
 		await tree.process_frame
 		await tree.process_frame
