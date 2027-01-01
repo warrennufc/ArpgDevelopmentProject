@@ -10,9 +10,16 @@ extends Node3D
 const BODY := preload("res://assets/models/soldier/soldier.glb")
 const LOCOMOTION := "res://assets/animation/hero_locomotion.glb"
 const DODGES := "res://assets/animation/hero_dodges.glb"
+const AXE := "res://assets/animation/hero_axe.glb"
+const SPARTH := preload("res://assets/models/weapons/sparth.glb")
 const SETTINGS := preload("res://data/animation/hero_locomotion.tres")
 ## A jump further than this between two frames is a teleport, not a run.
 const TELEPORT := 3.0
+## Seconds round the blow in which the blade is fast enough to leave a streak, and
+## the two ends of that streak on the axe.
+const TRAIL_TIME := Vector2(-0.12, 0.17)
+const BLADE_TIP := Vector3(0.0, 1.66, 0.12)
+const BLADE_HEEL := Vector3(0.0, 1.2, 0.0)
 ## Tip of the nose on the rest pose: where breath leaves.
 const NOSE := Vector3(0.0, 1.68, 0.185)
 
@@ -25,6 +32,8 @@ var bridge := AnimationSoundBridge.new()
 var voice := HeroVoice.new()
 var breath := HeroBreath.new()
 var light := HeroLight.new()
+var held := HeldAxe.new()
+var trail := BladeTrail.new()
 var gear := WornGear.new()
 var skeleton: Skeleton3D
 
@@ -45,7 +54,25 @@ static func library() -> ClipLibrary:
 		)
 		for clip: StringName in _library.clips:
 			sounds.install_clip(clip, _library.clip(clip).animation)
+		_hold_axe(_library)
 	return _library
+
+
+## Every loop and dodge carries the axe in the hold M approved. PLACEHOLDER (#11): all
+## classes do, until bows and staffs are in the game.
+static func _hold_axe(with: ClipLibrary) -> void:
+	with.add(AXE)
+	for clip: StringName in with.clips.keys():
+		var kind := String(clip)
+		# A clip with lags is a change laid on other poses (the breath), not a pose.
+		if kind.begins_with("axe_") or not with.clip(clip).lags.is_empty():
+			continue
+		if kind.begins_with("run") and not kind.contains("back"):
+			with.lay_over(clip, &"axe_run")
+		elif with.clip(clip).native_speed > 0.0:
+			with.lay_over(clip, &"axe_walk")
+		else:
+			with.lay_over(clip, &"axe_idle")
 
 
 func _ready() -> void:
@@ -56,10 +83,12 @@ func _ready() -> void:
 	add_child(_body)
 	PainterlyLook.apply(_body)
 	add_child(light)
-	light.setup(_body)
 	skeleton = _body.find_children("*", "Skeleton3D", true, false)[0]
 	# Hits first, so skin folds and cloth swings with them.
 	skeleton.add_child(reactions)
+	# Both hands stay on the haft, so a hit moves the arms with the chest only.
+	reactions.hold_arms = true
+	skeleton.add_child(held)
 	skeleton.add_child(JointHelpers.new())
 	skeleton.add_child(ClothRig.new())
 	skeleton.add_child(gear)
@@ -76,6 +105,12 @@ func _ready() -> void:
 	animator.foot_planted.connect(_on_foot_planted)
 	reactions.marker_reached.connect(_on_marker)
 	animator.setup(skeleton, library(), _player.global_position, _player.rotation.y)
+	var axe := SPARTH.instantiate() as Node3D
+	held.setup(animator, axe, ClipLibrary.read_json(AXE.get_basename() + ".clips.json")["axe"])
+	PainterlyLook.apply(axe)
+	light.setup(_body)
+	add_child(trail)
+	held.modification_processed.connect(_follow_blade)
 	_follow_nose()
 	_add_breath_sound()
 	snap()
@@ -85,6 +120,7 @@ func _ready() -> void:
 func snap() -> void:
 	reactions.revive()
 	voice.hush()
+	trail.clear()
 	breath.hush()
 	if _breath != null:
 		_breath.cycle.rest()
@@ -118,6 +154,7 @@ func show_at(at: Transform3D, delta: float, fraction: float) -> void:
 		light.snap()
 		animator.reset(at.origin, at.basis.get_euler().y)
 	_place = at.origin
+	_time_swing(delta)
 	animator.advance(
 		step,
 		at.origin,
@@ -149,6 +186,37 @@ func play_dodge(data: DodgeData, direction: Vector3) -> HeroDodge:
 func exert(amount: float) -> void:
 	if _breath != null:
 		_breath.add_exertion(amount)
+
+
+## Starts the drawn swing. From here it follows the attack's own clock.
+func play_swing(clip: StringName, aim: Vector3) -> void:
+	reactions.cancel_stagger()
+	animator.play_swing(clip, LocomotionMath.yaw_of(aim))
+
+
+## The blow falls on the rule's contact tick, whatever the wind-up is tuned to; after
+## the attack is over the clip plays out, unless he runs off.
+func _time_swing(delta: float) -> void:
+	if animator.state != HeroAnimator.State.SWINGING:
+		return
+	if _player.attack.swing.is_busy():
+		var due := _player.attack.drawn_seconds(Engine.get_physics_interpolation_fraction())
+		animator.swing.seconds = _player.attack.clip_seconds(due, animator.swing.clip)
+	elif _player.wish_velocity != Vector3.ZERO:
+		animator.end_swing()
+	else:
+		animator.swing.seconds += delta
+
+
+## Draws the streak behind the blade in the fast part of a swing.
+func _follow_blade() -> void:
+	var cuts := 0.0
+	if animator.state == HeroAnimator.State.SWINGING:
+		var from_blow := animator.swing.since_contact()
+		cuts = smoothstep(TRAIL_TIME.x, TRAIL_TIME.x * 0.4, from_blow)
+		cuts *= smoothstep(TRAIL_TIME.y, TRAIL_TIME.y * 0.3, from_blow)
+	var at := held.axe.global_transform
+	trail.follow(get_process_delta_time(), cuts, at * BLADE_TIP, at * BLADE_HEEL)
 
 
 ## Tells the sounds which moment of a dodge or swing this tick is at.

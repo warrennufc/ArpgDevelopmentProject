@@ -91,6 +91,21 @@ extends Resource
 ## How quickly the hips come up when he runs on out of a dodge's crouch.
 @export var rise_halflife := 0.17
 
+@export_group("Attacks")
+## Seconds for the old pose to halve when a swing starts, and for the hips to come
+## half way round to the aim. Both are over well before the shortest wind-up is.
+@export var swing_halflife := 0.045
+@export var swing_turn_halflife := 0.035
+## Fastest the hips turn to the aim of a swing, in radians per second.
+@export var swing_turn_speed := 16.0
+## Seconds after the blow he stays on its aim, until the axe has lost its speed, and how
+## fast he may then turn to the cursor, in radians per second.
+@export var swing_aim_hold := 0.17
+@export var swing_recover_turn_speed := 5.0
+## Seconds of a step into the stance of a swing, and how far a foot may be off it.
+@export var swing_step_time := 0.15
+@export var swing_step_distance := 0.12
+
 @export_group("Feet")
 ## Height a sole keeps over the floor while it travels, in metres: slowly, and
 ## fast. clear_speeds is where slow ends and fast begins, in metres a second.
