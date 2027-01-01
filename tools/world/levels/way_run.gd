@@ -80,13 +80,20 @@ func _run_along(way: PackedVector3Array, start: int) -> Array[Dictionary]:
 		RenderingServer.render_loop_enabled = draw > 0
 		await get_tree().process_frame
 		seconds += TICK
-		while at < way.size() - 1 and _flat_gap(way[at]) < 1.0:
-			at += 1
+		at = _reached(way, at)
 		_hero.set_move_target(way[mini(at + AHEAD, way.size() - 1)])
 		if seconds >= next_look:
 			next_look += LOOK_GAP
 			out.append(await _look_at_him(seconds, start + (-at if _back else at)))
 	return out
+
+
+## The last station he has come to. He cuts corners, so it may not be the next one.
+func _reached(way: PackedVector3Array, at: int) -> int:
+	for i in range(mini(at + AHEAD, way.size() - 1), at - 1, -1):
+		if _flat_gap(way[i]) < 1.0:
+			return mini(i + 1, way.size() - 1)
+	return at
 
 
 func _flat_gap(to: Vector3) -> float:
