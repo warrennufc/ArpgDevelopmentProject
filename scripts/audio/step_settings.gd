@@ -32,3 +32,16 @@ extends Resource
 ## it is a step like any other.
 @export var shuffle_reach: Vector2 = Vector2(0.1, 0.7)
 @export var shuffle_db: float = -9.0
+
+@export_group("Company")
+## dB on every step while he is by himself.
+@export var alone_db: float = -6.0
+## dB on every step with a living enemy near: barely there under the fight.
+@export var company_db: float = -16.0
+## Metres to an enemy's edge within which he is not by himself. Past the 12 m at which
+## a chaser notices him, so the steps are down before the fight starts.
+@export var company_range: float = 14.0
+## Seconds for the steps to go down when an enemy comes near, and to come back once the
+## last one is gone: slowly, so they do not jump up between two kills.
+@export var quieten_seconds: float = 0.5
+@export var return_seconds: float = 3.0

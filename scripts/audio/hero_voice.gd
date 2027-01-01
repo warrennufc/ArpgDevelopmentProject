@@ -25,7 +25,7 @@ const VOICED_DODGE := &"leap"
 const MOUTH := Vector3(0.0, 1.6, 0.0)
 
 ## Whose voice: the takes' second name part, "man" for the soldier and "woman" for the
-## shieldmaiden. [HeroBreath] breathes with the same one.
+## shieldmaiden.
 @export var voice: StringName = &"man"
 
 ## Set before this enters the tree. Its Voice pool plays the takes.
