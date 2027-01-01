@@ -93,7 +93,7 @@ Ticks at 60 / 120 Hz, input tick 1, `ceil(seconds × rate − 0.001)`:
 <!-- /blow:player -->
 
 - **The fewer blows a kill takes, the bigger the gain:** only the first blow moved.
-- **The balance model feels it.** `simulate.gd` with the new axe: a Warrior who stands still and hits everything wins 9 / 16 / 4 / 4% of hard packs in acts 1 to 4, up from 3 / 9 / 2 / 2. **Act 2 breaks the 10% limit.** Moving wins rise 1 to 2 points. Kills are about 0.1 s quicker: act 2's normal mob is on its 2.4 s floor. Spec 0014 is to name the lever, which must go into `fundamentals.json` together with the 0.25 s.
+- **The balance model feels it.** `simulate.gd` with the new axe: a Warrior who stands still and hits everything wins 9 / 16 / 4 / 4% of hard packs in acts 1 to 4, up from 3 / 9 / 2 / 2. **Act 2 breaks the 10% limit.** Moving wins rise 1 to 2 points. Kills are about 0.1 s quicker: act 2's normal mob is on its 2.4 s floor. [Spec 0014](0014-packs-and-warnings.md) names the lever, 10% more life for the two bruisers of a hard pack, which must go into `fundamentals.json` together with the 0.25 s.
 - **"Out" is for a blow already under way.** A player who first sees the warning after 0.25 to 0.35 s still can't swing the axe and then walk or Leap out.
 
 **Worked example, axe, 120 Hz.** The warning is ticks 1 to 72 and a walk must begin by 38. A swing begun on tick 8 lands on 37 and he walks on 38: safe. From tick 9 he must dodge.

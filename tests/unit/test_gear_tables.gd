@@ -101,6 +101,7 @@ func test_weapons_read_timing_from_attack_data() -> void:
 			var path := str(base.get("attack_data", ""))
 			assert_true(path.begins_with("res://data/skills/"), id + " attack_data path")
 			assert_true(path.ends_with("_basic.tres"), id + " attack_data file")
+			assert_eq(base.get("damage_type"), "physical", id + " damage type")
 
 
 ## Every weapon has its AttackData (#115), as long as the skill tables say, and
