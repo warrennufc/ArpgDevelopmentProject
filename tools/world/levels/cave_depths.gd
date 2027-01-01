@@ -15,6 +15,7 @@ extends RefCounted
 
 const GRAIN_TABLE := preload("res://tools/world/levels/grain_table.gd")
 const SPLIT := preload("res://tools/world/levels/split_stone.gd")
+const LINES := preload("res://tools/world/levels/cave_ledge_lines.gd")
 const CHUNK := 20
 ## Plan direction from the floor to the camera.
 const TO_CAMERA := Vector2(0.7071, -0.7071)
@@ -57,10 +58,6 @@ const SINKS := 2.2
 const LOOKS := 7.0
 ## How far past a floor's edge the light still lies on the ground (m).
 const SHOWN := 2.0
-## Plan grid the ledges' lines are traced on (m).
-const TRACE := 0.5
-## Steps of that grid a line runs on past where it should end. It closes small gaps.
-const BRIDGED := 3
 
 ## Metres off the floor where the drifting air starts and where the last of it is gone.
 const FROM := 2.5
@@ -169,13 +166,14 @@ func _build_ledges(node: Node) -> void:
 		_lamps.append(Vector2(lm["pos"][0], lm["pos"][1]))
 	var chunks := {}
 	var many := 0
+	var lines := LINES.new(b, _drop, _may_hold)
 	for ledge: Array in LEDGES:
 		var line := float(ledge[0]) + float(look["clear"])
 		var far := func(p: Vector2) -> float: return _off_line(p, line)
-		for run in _trace(far, _holds_ledge, 1000.0):
+		for run in lines.trace(far, _holds_ledge, 1000.0):
 			many += _rib(chunks, run, ledge)
 	# And straight across the screen, beside a floor whose edge runs up it.
-	for run in _trace(_across, _holds_cross, CROSS):
+	for run in lines.trace(_across, _holds_cross, CROSS):
 		var mid := run[run.size() / 2]
 		var off := float(b.lerp_field(_off, mid.x, mid.y))
 		var left := remap(off, LEDGES[0][0], LEDGES[-1][0], LEDGES[0][1], LEDGES[-1][1])
@@ -244,92 +242,6 @@ func _holds_cross(p: Vector2) -> bool:
 		if float(d.bk.outward(p).dot(TO_CAMERA)) < DOWN:
 			return false
 	return float(b.lerp_field(_off, p.x, p.y)) < float(LEDGES[-1][0]) and _holds_rock(p)
-
-
-func _trace(field: Callable, holds: Callable, every: float) -> Array[PackedVector2Array]:
-	## The lines where `field` is a whole multiple of `every`, as chains of plan points half
-	## a metre or so apart, cut wherever `holds` says no.
-	var wide := int((b.bx1 - b.bx0) / TRACE)
-	var high := int((b.by1 - b.by0) / TRACE)
-	var spot := func(i: int, j: int) -> Vector2:
-		return Vector2(b.bx0, b.by0) + Vector2(i, j) * TRACE
-	var here := {}  # grid corner -> value, only where there is a drop at all
-	for j in range(4, high - 3):
-		for i in range(4, wide - 3):
-			var p: Vector2 = spot.call(i, j)
-			if _drop[b.idx(roundi(p.x), roundi(p.y))] > 0.0:
-				here[Vector2i(i, j)] = float(field.call(p)) / every
-	var links := {}  # point key -> the keys beside it on its line
-	var places := {}
-	for at: Vector2i in here:
-		var ring := [at, at + Vector2i(1, 0), at + Vector2i(1, 1), at + Vector2i(0, 1)]
-		if not ring.all(func(q: Vector2i) -> bool: return here.has(q)):
-			continue
-		var found := {}  # level -> keys where it cuts this square's sides
-		for k in range(4):
-			var q: Vector2i = ring[k]
-			var r: Vector2i = ring[(k + 1) % 4]
-			if q > r:  # the same side seen from the next square gives the same key
-				var held := q
-				q = r
-				r = held
-			var v: float = here[q]
-			var w: float = here[r]
-			for level in range(ceili(minf(v, w)), floori(maxf(v, w)) + 1):
-				if (v >= level) == (w >= level):
-					continue
-				var key := [q, r, level]
-				if not places.has(key):
-					places[key] = (spot.call(q.x, q.y) as Vector2).lerp(
-						spot.call(r.x, r.y), (level - v) / (w - v)
-					)
-				found[level] = found.get(level, []) + [key]
-		for level: int in found:
-			var ends: Array = found[level]
-			if ends.size() == 2:
-				links[ends[0]] = links.get(ends[0], []) + [ends[1]]
-				links[ends[1]] = links.get(ends[1], []) + [ends[0]]
-	return _chains(places, links, holds)
-
-
-func _chains(places: Dictionary, links: Dictionary, holds: Callable) -> Array[PackedVector2Array]:
-	var good := {}
-	for key: Array in links:
-		good[key] = bool(holds.call(places[key]))
-	# A gap of a step or two is no gap.
-	for k in range(BRIDGED):
-		var more := []
-		for key: Array in links:
-			if not good[key] and links[key].any(func(q: Array) -> bool: return good[q]):
-				if _may_hold(places[key]):
-					more.append(key)
-		for key: Array in more:
-			good[key] = true
-	var out: Array[PackedVector2Array] = []
-	var used := {}
-	# From the open ends first; what is left after that are closed rings.
-	for closed: bool in [false, true]:
-		for first: Array in links:
-			if used.has(first) or not good[first]:
-				continue
-			var beside: Array = links[first].filter(func(k: Array) -> bool: return good[k])
-			if not closed and beside.size() > 1:
-				continue
-			var chain := PackedVector2Array()
-			var at: Array = first
-			while not at.is_empty():
-				used[at] = true
-				chain.append(places[at])
-				var next := []
-				for k: Array in links[at]:
-					if good[k] and not used.has(k):
-						next = k
-						break
-				if next.is_empty() and chain.size() > 8 and links[at].has(first):
-					chain.append(places[first])  # a ring closes
-				at = next
-			out.append(chain)
-	return out
 
 
 func _rib(chunks: Dictionary, chain: PackedVector2Array, ledge: Array) -> int:
