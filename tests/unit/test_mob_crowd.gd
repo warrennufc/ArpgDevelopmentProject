@@ -142,25 +142,41 @@ func test_nobody_is_pushed_into_a_dummy_a_crab_or_another_beside_a_wall() -> voi
 
 func test_twice_the_chasers_take_about_twice_the_time() -> void:
 	_make_him_undying()
-	# The quickest of many ticks: whatever else the machine does only adds time. They
-	# take turns, so a machine that is busy for a second slows both (#431).
-	var times: Array[float] = [INF, INF]
+	# 20 and 40 take turns, so a machine that is busy for a second slows both (#431).
+	# Each chaser is timed by itself. One long measurement of all 40 is interrupted
+	# more often than one of 20, and would look slower on a busy machine.
+	var counts: Array[int] = [20, 40]
+	var took: Array[Array] = [[], []]
 	for turn in 8:
-		var mobs := _ring_of([20, 40][turn % 2])
+		var which := turn % 2
+		var mobs := _ring_of(counts[which])
 		stage.hurry(8)
 		await stage.seconds(2.0)
 		stage.hurry(1)
 		for i in 30:
 			await stage.ticks(1)
 			MobCrowd._now = null
-			var start := Time.get_ticks_usec()
-			for mob in mobs:
-				mob._physics_process(0.0001)
-			times[turn % 2] = minf(times[turn % 2], Time.get_ticks_usec() - start)
+			for k in mobs.size():
+				var start := Time.get_ticks_usec()
+				mobs[k]._physics_process(0.0001)
+				var time := Time.get_ticks_usec() - start
+				if took[which].size() <= k:
+					took[which].append(PackedInt64Array())
+				took[which][k].append(time)
 		for mob in mobs:
 			mob.free()
+	var times: Array[float] = [_sum_of_medians(took[0]), _sum_of_medians(took[1])]
 	print("  20 chasers %.2f ms, 40 chasers %.2f ms" % [times[0] / 1000.0, times[1] / 1000.0])
 	assert_true(times[1] < times[0] * MOST_GROWTH, "%.1f times" % (times[1] / times[0]))
+
+
+## What a tick costs when nothing interrupts it, in microseconds.
+func _sum_of_medians(took: Array) -> float:
+	var sum := 0.0
+	for times: PackedInt64Array in took:
+		times.sort()
+		sum += times[times.size() / 2]
+	return sum
 
 
 func _reopen(hz: int) -> void:

@@ -34,15 +34,17 @@ var moved := Vector3.ZERO
 
 ## One tick along a way, toward a speed.
 func walk(way: Vector3, speed: float, brake: float, delta: float) -> void:
-	_lose_speed_if_held()
 	var now := velocity.length()
+	if moved.length() < now * HELD:
+		now = minf(now, PUSHES)
 	velocity = way * move_toward(now, speed, (speed_up * haste if speed > now else brake) * delta)
 
 
 ## One tick toward a velocity in any direction, for a body with no front. Turning back
 ## costs it its speed first.
 func drift(wanted: Vector3, delta: float) -> void:
-	_lose_speed_if_held()
+	if moved.length() < velocity.length() * HELD:
+		velocity = velocity.limit_length(PUSHES)
 	var gains := wanted.dot(velocity.normalized()) >= velocity.length()
 	velocity = velocity.move_toward(wanted, (speed_up * haste if gains else slow_down) * delta)
 
@@ -98,11 +100,6 @@ func approach_speed(room: float, delta: float) -> float:
 ## nose, in radians.
 func nose_share(off: float) -> float:
 	return clampf(inverse_lerp(no_speed_from, full_speed_within, rad_to_deg(absf(off))), 0.0, 1.0)
-
-
-func _lose_speed_if_held() -> void:
-	if moved.length_squared() < velocity.length_squared() * HELD * HELD:
-		velocity = velocity.limit_length(PUSHES)
 
 
 func _real() -> Vector3:

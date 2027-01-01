@@ -153,7 +153,9 @@ func _physics_process(delta: float) -> void:
 	var idle := brain.state == ChaserBrain.State.IDLE
 	_weight.haste = move_speed / data.move_speed
 	brain.glide = 0.0
-	if target and brain.state == ChaserBrain.State.CHASE:
+	# Farther off than its longest glide, as most of a crowd is, it needn't ask.
+	var longest := move_speed * move_speed / (2.0 * data.stop_brake)
+	if brain.state == ChaserBrain.State.CHASE and distance <= data.attack_range + longest:
 		brain.glide = _weight.closes_in(delta, global_position, target.global_position)
 	brain.step(delta, distance, not idle or (distance <= brain.aggro_range and _sees(target)))
 
@@ -257,8 +259,9 @@ func _knockback_step(delta: float) -> Vector3:
 ## Radians from where it faces to yaw, by way of where it walks. With the hero right
 ## behind it, its body and its path would otherwise turn opposite ways round.
 func _turn_to(yaw: float) -> float:
-	if _weight.velocity == Vector3.ZERO:
-		return angle_difference(rotation.y, yaw)
+	var straight := angle_difference(rotation.y, yaw)
+	if absf(straight) < PI / 2 or _weight.velocity == Vector3.ZERO:
+		return straight
 	var course := Player.facing_yaw(_weight.velocity)
 	return angle_difference(rotation.y, course) + angle_difference(course, yaw)
 
