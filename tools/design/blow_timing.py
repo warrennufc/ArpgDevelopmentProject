@@ -33,9 +33,9 @@ WEAPONS = {
     "Two-handed axe": ("warrior_axe_basic", (0.40, 0.45), 0.25, 0.0),
     "Hand axe + targe": ("warrior_hand_axe_basic", (0.28, 0.32), 0.18, 0.0),
     "Paired skeans": ("ranger_skean_basic", (0.20, 0.20), 0.14, 0.0),
-    "Wand + focus": ("mage_wand_basic", (0.20, 0.25), 0.14, 8.0),
-    "Bow, PROPOSED": ("ranger_bow_basic", (0.35, 0.30), 0.20, 8.0),
-    "Staff, PROPOSED": ("mage_staff_basic", (0.32, 0.38), 0.21, 8.0),
+    "Wand + focus": ("mage_wand_basic", (0.20, 0.25), 0.17, 8.0),
+    "Bow, PROPOSED": ("ranger_bow_basic", (0.35, 0.30), 0.29, 8.0),
+    "Staff": ("mage_staff_basic", (0.32, 0.38), 0.32, 8.0),
 }
 # A skill, not a basic attack: 172% of Skill Power 1.55 x 11, every 6 s (docs/design/skills/warrior.md).
 BASH = {"damage": 1.72 * 1.55 * 11, "total": 0.62, "weight": MEDIUM, "contact": 0.18}
@@ -46,6 +46,11 @@ HZ = 120
 # The latest press that still saves him, in ticks before the blow at 120 Hz (spec 0007, 1.5 m).
 WALK_TICKS, LEAP_TICKS, DASH_TICKS = 34, 17, 0
 GAP, RUN_SPEED = 4.0, 6.0  # metres to the next enemy, metres a second
+BLOWS = (1, 2, 5)  # how many it takes to kill, for the gain when he walks between enemies
+
+# Shooting while retreating: an unhit chaser closes from here to where he can strike. The rule:
+# he is there within CATCH_SECONDS, even against the best boots (+25%).
+SHOT_FROM, CATCH_SECONDS, BOOTS = 8.0, 15.0, 0.25
 
 
 def ticks(seconds: float, hz: int) -> int:
@@ -73,11 +78,50 @@ def time_to_kill(damage: float, contact: float, total: float, life: float = LIFE
     return (math.ceil(life / damage) - 1) * total + contact
 
 
-def kills_a_minute(damage: float, contact: float, total: float, gap: float = 0.0) -> float:
-    """Chasers killed in a minute. With a gap he walks to the next; he may leave at contact, but
+def kills_a_minute(blows: int, contact: float, total: float, gap: float = 0.0) -> float:
+    """Enemies killed in a minute. With a gap he walks to the next; he may leave at contact, but
     the next attack waits for the old one's time to be up (spec 0002)."""
     between = max(gap / RUN_SPEED, total - contact)
-    return 60.0 / (time_to_kill(damage, contact, total) + between)
+    return 60.0 / ((blows - 1) * total + contact + between)
+
+
+def blows_to_kill(damage: float) -> int:
+    return math.ceil(LIFE / damage)
+
+
+def number(file: str, name: str) -> float:
+    """A value from a scene's data file or a script's @export line."""
+    return float(re.search(rf"^(?:@export var )?{name}(?:: float)? = ([\d.]+)", (ROOT / file).read_text(), re.M)[1])
+
+
+def retreat(contact: float, total: float, bonus: float = 0.0) -> float:
+    """Metres gained by one shot and a run away, as player.gd moves him: he brakes through the
+    wind-up, then gathers speed again until the next shot. Every limit grows with his speed."""
+    player = "scripts/player/player.gd"
+    top, push, brake = (number(player, n) * (1 + bonus) for n in ("move_speed", "acceleration", "deceleration"))
+    ease = number(player, "acceleration_ease")
+    speed = way = 0.0
+    for _ in range(3):  # the first shot starts from standing; the later ones repeat
+        way = 0.0
+        for tick in range(1, ticks(total, HZ) + 1):
+            if tick <= ticks(contact, HZ):
+                speed = max(speed - brake / HZ, 0.0)
+            else:
+                speed = min(speed + push * (1 - (1 - ease) * speed / top) / HZ, top)
+            way += speed / HZ
+    return way
+
+
+def caught_after(contact: float, total: float, bonus: float = 0.0) -> float:
+    """Seconds until an unhit chaser stands where he can strike; inf if he never does."""
+    chaser = "data/enemies/chaser.tres"
+    lost = number(chaser, "move_speed") * total - retreat(contact, total, bonus)
+    return (SHOT_FROM - number(chaser, "attack_range")) / lost * total if lost > 0 else math.inf
+
+
+def earliest_shot(total: float) -> float:
+    """The earliest contact, in steps of 0.01 s, that keeps rule 2's promise for a ranged weapon."""
+    return next(c / 100 for c in range(1, round(total * 100)) if caught_after(c / 100, total, BOOTS) <= CATCH_SECONDS)
 
 
 def answer_share(contact: float, needed: int) -> float:
@@ -110,8 +154,8 @@ def shape_table() -> str:
             for n, d in weapons().items()]
     rows.append(["Shield bash, PLACEHOLDER (#106)", shape(BASH["contact"], BASH["total"], BASH["weight"]),
                  BASH["damage"], "n/a, 6 s cooldown", BASH["weight"]])
-    keys = ("pose", "hold", "strike", "contact", "held", "rise", "recovery", "total")
-    return table(["Weapon", "Pose by", "Hold", "Strike", "Contact", "Low pose held", "Rise", "Recovery", "Total",
+    keys = ("pose", "hold", "strike", "contact", "held", "recovery", "total")
+    return table(["Weapon", "Pose by", "Hold", "Strike", "Contact", "Low pose held", "Recovery", "Total",
                   "Damage", "DPS", "Weight"],
                  [[n] + [f"{s[k]:.2f}" for k in keys] + [f"{dmg:.0f}", dps, WEIGHTS[w]] for n, s, dmg, dps, w in rows])
 
@@ -119,13 +163,10 @@ def shape_table() -> str:
 def tick_table() -> str:
     rows = []
     shapes = {n: d["shape"] for n, d in weapons().items()}
-    shapes["Shield bash, PLACEHOLDER"] = shape(BASH["contact"], BASH["total"], BASH["weight"])
     for name, s in shapes.items():
         contact = [ticks(s["contact"], hz) for hz in (60, 120)]
         end = [ticks(s["total"], hz) for hz in (60, 120)]
         second = [a + b for a, b in zip(contact, end)]
-        if name.startswith("Shield"):
-            second = ["n/a"]
         rows.append([name] + [" / ".join(str(t) for t in pair) for pair in (contact, end, second)])
     return table(["Weapon", "Contact tick", "End tick", "Second contact tick"], rows)
 
@@ -137,24 +178,40 @@ def player_table() -> str:
         pair = [d["before"], now]
 
         def both(value, form):
-            return " → ".join(form.format(value(contact)) for contact in pair)
+            shown = [form.format(value(contact)) for contact in pair]
+            return shown[0] if shown[0] == shown[1] else " → ".join(shown)
 
+        gains = [kills_a_minute(n, now, total, GAP) / kills_a_minute(n, d["before"], total, GAP) - 1 for n in BLOWS]
         rows.append([
             name,
-            both(lambda c: c, "{:.2f}"),
             both(lambda c: c + d["flight"], "{:.2f}"),
             both(lambda c: time_to_kill(d["damage"], c, total) + d["flight"], "{:.2f}"),
-            f"{kills_a_minute(d['damage'], now, total):.1f}",
-            both(lambda c: kills_a_minute(d["damage"], c, total, GAP), "{:.1f}"),
+            " / ".join(f"{100 * gain:.0f}%" for gain in gains),
             both(lambda c: 100 * answer_share(c, WALK_TICKS), "{:.0f}%"),
             both(lambda c: 100 * answer_share(c, LEAP_TICKS), "{:.0f}%"),
             both(lambda c: 100 * answer_share(c, DASH_TICKS), "{:.0f}%"),
         ])
-    return table(["Weapon", "Rooted, s", "First hit, s", "Kill 80 life, s", "Kills a minute, no gap",
-                  "Kills a minute, 4 m apart", "Walk out", "Leap out", "Dash, Blink out"], rows)
+    return table(["Weapon", "First hit, s", "Kill 80 life, s",
+                  "More kills, 4 m apart: 1 / 2 / 5 blows each", "Walk out", "Leap out", "Dash, Blink out"], rows)
 
 
-TABLES = {"shape": shape_table, "ticks": tick_table, "player": player_table}
+def retreat_table() -> str:
+    def seconds(value):
+        return "never" if math.isinf(value) else f"{value:.1f} s"
+
+    rows = []
+    for name, d in weapons().items():
+        if not d["projectile_speed"]:
+            continue
+        total = d["shape"]["total"]
+        tried = {d["before"]: "before", d["shape"]["contact"]: "chosen"}
+        for contact, label in sorted(tried.items()):
+            rows.append([f"{name.split(',')[0]}, {label}", f"{contact:.2f}"]
+                        + [seconds(caught_after(contact, total, bonus)) for bonus in (0, BOOTS)])
+    return table(["Shot", "Contact", "Caught after", "With +25% speed"], rows)
+
+
+TABLES = {"shape": shape_table, "ticks": tick_table, "player": player_table, "retreat": retreat_table}
 
 
 def fill(text: str) -> str:
