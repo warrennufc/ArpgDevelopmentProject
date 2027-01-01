@@ -4,8 +4,7 @@ extends Node
 ## again when the life comes back or the hero is gone.
 ##
 ## The filter and its curve are AudioMix's: open down to 30% life, then closing
-## as the life falls. Music, the interface and the hero's own
-## cries and breath are not dulled.
+## as the life falls. Music, the interface and the hero's own cries are not dulled.
 ## PLACEHOLDER (#103): the 30% and the depth are starting values, to set by ear.
 
 ## Seconds a blow is still heard as it is before the sound closes. Life falls on the

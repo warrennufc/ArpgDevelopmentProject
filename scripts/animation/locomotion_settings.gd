@@ -4,6 +4,11 @@ extends Resource
 ## The shipped values live in data/animation/hero_locomotion.tres.
 ## A halflife is the time in seconds after which half of an offset is left.
 
+@export_group("Body")
+## Thickness of the boots' soles in metres. The body's rest pose, and every clip with
+## it, stands barefoot on the floor: whoever shows the body lifts it by this much.
+@export var boot_sole := 0.0216
+
 @export_group("Loops")
 ## Playback rate stays inside this window; longer or shorter strides do the rest.
 @export var min_rate := 0.75

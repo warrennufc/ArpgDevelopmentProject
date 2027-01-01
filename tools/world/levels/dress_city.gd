@@ -66,7 +66,7 @@ func terrain_shader() -> Shader:
 ## Where the gutter and the wheel ruts run. Asked for by build_zone.gd.
 func terrain_custom(x: int, y: int) -> Color:
 	if _streets == null:
-		_streets = STREETS.new(b.z["paths"], city.get("kennels", []))
+		_streets = STREETS.new(b.z["paths"], city.get("kennels", []), city.get("drains", []))
 	return _streets.call("at", x, y)
 
 

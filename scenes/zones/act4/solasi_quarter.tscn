@@ -8827,7 +8827,7 @@ size = Vector2(3, 3)
 render_priority = 0
 shader = ExtResource("531_7omhx")
 shader_parameter/color = Color(0.6, 0.74, 1, 1)
-shader_parameter/strength = 0.0662883120851853
+shader_parameter/strength = 0.34
 shader_parameter/flicker = 0.18
 shader_parameter/push = 1.4
 
@@ -8839,7 +8839,7 @@ size = Vector2(2.8, 2.8)
 render_priority = 0
 shader = ExtResource("531_7omhx")
 shader_parameter/color = Color(0.6, 0.74, 1, 1)
-shader_parameter/strength = 0.34
+shader_parameter/strength = 0.0662883120851853
 shader_parameter/flicker = 0.18
 shader_parameter/push = 1.4
 
@@ -8863,7 +8863,7 @@ size = Vector2(2.8, 2.8)
 render_priority = 0
 shader = ExtResource("531_7omhx")
 shader_parameter/color = Color(0.6, 0.74, 1, 1)
-shader_parameter/strength = 0.028884251916575877
+shader_parameter/strength = 0.34
 shader_parameter/flicker = 0.18
 shader_parameter/push = 1.4
 
@@ -8875,7 +8875,7 @@ size = Vector2(2.8, 2.8)
 render_priority = 0
 shader = ExtResource("531_7omhx")
 shader_parameter/color = Color(0.6, 0.74, 1, 1)
-shader_parameter/strength = 0.34
+shader_parameter/strength = 0.028884251916575877
 shader_parameter/flicker = 0.18
 shader_parameter/push = 1.4
 
@@ -8983,7 +8983,7 @@ size = Vector2(2.8, 2.8)
 render_priority = 0
 shader = ExtResource("531_7omhx")
 shader_parameter/color = Color(0.6, 0.74, 1, 1)
-shader_parameter/strength = 0.274865044916418
+shader_parameter/strength = 0.34
 shader_parameter/flicker = 0.18
 shader_parameter/push = 1.4
 
@@ -8995,7 +8995,7 @@ size = Vector2(2.8, 2.8)
 render_priority = 0
 shader = ExtResource("531_7omhx")
 shader_parameter/color = Color(0.6, 0.74, 1, 1)
-shader_parameter/strength = 0.34
+shader_parameter/strength = 0.274865044916418
 shader_parameter/flicker = 0.18
 shader_parameter/push = 1.4
 
@@ -9043,7 +9043,7 @@ size = Vector2(2.8, 2.8)
 render_priority = 0
 shader = ExtResource("531_7omhx")
 shader_parameter/color = Color(0.6, 0.74, 1, 1)
-shader_parameter/strength = 0.046151190300442124
+shader_parameter/strength = 0.34
 shader_parameter/flicker = 0.18
 shader_parameter/push = 1.4
 
@@ -9055,7 +9055,7 @@ size = Vector2(2.8, 2.8)
 render_priority = 0
 shader = ExtResource("531_7omhx")
 shader_parameter/color = Color(0.6, 0.74, 1, 1)
-shader_parameter/strength = 0.34
+shader_parameter/strength = 0.046151190300442124
 shader_parameter/flicker = 0.18
 shader_parameter/push = 1.4
 
@@ -9115,7 +9115,7 @@ size = Vector2(2.8, 2.8)
 render_priority = 0
 shader = ExtResource("531_7omhx")
 shader_parameter/color = Color(0.6, 0.74, 1, 1)
-shader_parameter/strength = 0.039371006079286515
+shader_parameter/strength = 0.34
 shader_parameter/flicker = 0.18
 shader_parameter/push = 1.4
 
@@ -9127,7 +9127,7 @@ size = Vector2(2.8, 2.8)
 render_priority = 0
 shader = ExtResource("531_7omhx")
 shader_parameter/color = Color(0.6, 0.74, 1, 1)
-shader_parameter/strength = 0.34
+shader_parameter/strength = 0.039371006079286515
 shader_parameter/flicker = 0.18
 shader_parameter/push = 1.4
 
@@ -9255,89 +9255,89 @@ shader_parameter/push = 1.4
 material = SubResource("ShaderMaterial_85v77")
 size = Vector2(2.8, 2.8)
 
-[sub_resource type="Gradient" id="Gradient_bfsoo"]
-offsets = PackedFloat32Array(0, 0.15, 1)
-colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0)
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_bfsoo"]
+render_priority = 0
+shader = ExtResource("531_7omhx")
+shader_parameter/color = Color(0.6, 0.74, 1, 1)
+shader_parameter/strength = 0.34
+shader_parameter/flicker = 0.18
+shader_parameter/push = 1.4
 
-[sub_resource type="GradientTexture1D" id="GradientTexture1D_2capx"]
-gradient = SubResource("Gradient_bfsoo")
+[sub_resource type="QuadMesh" id="QuadMesh_2capx"]
+material = SubResource("ShaderMaterial_bfsoo")
+size = Vector2(2.8, 2.8)
 
-[sub_resource type="Curve" id="Curve_up08p"]
-_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.2, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
-point_count = 3
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_up08p"]
+render_priority = 0
+shader = ExtResource("531_7omhx")
+shader_parameter/color = Color(0.6, 0.74, 1, 1)
+shader_parameter/strength = 0.34
+shader_parameter/flicker = 0.18
+shader_parameter/push = 1.4
 
-[sub_resource type="CurveTexture" id="CurveTexture_sljcl"]
-curve = SubResource("Curve_up08p")
+[sub_resource type="QuadMesh" id="QuadMesh_sljcl"]
+material = SubResource("ShaderMaterial_up08p")
+size = Vector2(2.8, 2.8)
 
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_pc0pk"]
-emission_shape = 3
-emission_box_extents = Vector3(3, 1.5, 3)
-direction = Vector3(0, 1, 0)
-spread = 35.0
-initial_velocity_min = 0.175
-initial_velocity_max = 0.42
-gravity = Vector3(0, 0, 0)
-scale_min = 0.6
-scale_max = 1.3
-scale_curve = SubResource("CurveTexture_sljcl")
-color_ramp = SubResource("GradientTexture1D_2capx")
-turbulence_enabled = true
-turbulence_noise_strength = 0.6
-turbulence_noise_speed_random = 0.3
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_pc0pk"]
+render_priority = 0
+shader = ExtResource("531_7omhx")
+shader_parameter/color = Color(0.6, 0.74, 1, 1)
+shader_parameter/strength = 0.34
+shader_parameter/flicker = 0.18
+shader_parameter/push = 1.4
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8jxoe"]
-transparency = 1
-shading_mode = 0
-vertex_color_use_as_albedo = true
-albedo_color = Color(0.62, 0.76, 1, 1)
-albedo_texture = ExtResource("535_v7rm4")
-billboard_mode = 3
+[sub_resource type="QuadMesh" id="QuadMesh_8jxoe"]
+material = SubResource("ShaderMaterial_pc0pk")
+size = Vector2(2.8, 2.8)
 
-[sub_resource type="QuadMesh" id="QuadMesh_dvvbs"]
-material = SubResource("StandardMaterial3D_8jxoe")
-size = Vector2(0.05, 0.05)
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_dvvbs"]
+render_priority = 0
+shader = ExtResource("531_7omhx")
+shader_parameter/color = Color(0.6, 0.74, 1, 1)
+shader_parameter/strength = 0.3
+shader_parameter/flicker = 0.18
+shader_parameter/push = 1.2
 
-[sub_resource type="Gradient" id="Gradient_1un6y"]
-offsets = PackedFloat32Array(0, 0.15, 1)
-colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0)
+[sub_resource type="QuadMesh" id="QuadMesh_1un6y"]
+material = SubResource("ShaderMaterial_dvvbs")
+size = Vector2(2.4, 2.4)
 
-[sub_resource type="GradientTexture1D" id="GradientTexture1D_2s6kj"]
-gradient = SubResource("Gradient_1un6y")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_2s6kj"]
+render_priority = 0
+shader = ExtResource("531_7omhx")
+shader_parameter/color = Color(0.6, 0.74, 1, 1)
+shader_parameter/strength = 0.3
+shader_parameter/flicker = 0.18
+shader_parameter/push = 1.2
 
-[sub_resource type="Curve" id="Curve_1wt75"]
-_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.2, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
-point_count = 3
+[sub_resource type="QuadMesh" id="QuadMesh_1wt75"]
+material = SubResource("ShaderMaterial_2s6kj")
+size = Vector2(2.4, 2.4)
 
-[sub_resource type="CurveTexture" id="CurveTexture_8qqnj"]
-curve = SubResource("Curve_1wt75")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_8qqnj"]
+render_priority = 0
+shader = ExtResource("531_7omhx")
+shader_parameter/color = Color(0.6, 0.74, 1, 1)
+shader_parameter/strength = 0.1305491608037681
+shader_parameter/flicker = 0.18
+shader_parameter/push = 1.2
 
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_s0sx5"]
-emission_shape = 3
-emission_box_extents = Vector3(2.2, 0.8, 2.2)
-direction = Vector3(0.745356, 0.2981424, 0.5962848)
-spread = 35.0
-initial_velocity_min = 0.33541018
-initial_velocity_max = 0.80498445
-gravity = Vector3(0, 0, 0)
-scale_min = 0.6
-scale_max = 1.3
-scale_curve = SubResource("CurveTexture_8qqnj")
-color_ramp = SubResource("GradientTexture1D_2s6kj")
-turbulence_enabled = true
-turbulence_noise_strength = 0.6
-turbulence_noise_speed_random = 0.3
+[sub_resource type="QuadMesh" id="QuadMesh_s0sx5"]
+material = SubResource("ShaderMaterial_8qqnj")
+size = Vector2(2.4, 2.4)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1vt02"]
-transparency = 1
-shading_mode = 0
-vertex_color_use_as_albedo = true
-albedo_color = Color(0.86, 0.84, 0.74, 1)
-albedo_texture = ExtResource("535_v7rm4")
-billboard_mode = 3
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1vt02"]
+render_priority = 0
+shader = ExtResource("531_7omhx")
+shader_parameter/color = Color(0.6, 0.74, 1, 1)
+shader_parameter/strength = 0.3
+shader_parameter/flicker = 0.18
+shader_parameter/push = 1.2
 
 [sub_resource type="QuadMesh" id="QuadMesh_7tavq"]
-material = SubResource("StandardMaterial3D_1vt02")
-size = Vector2(0.07, 0.07)
+material = SubResource("ShaderMaterial_1vt02")
+size = Vector2(2.4, 2.4)
 
 [sub_resource type="Gradient" id="Gradient_7amm6"]
 offsets = PackedFloat32Array(0, 0.15, 1)
@@ -9355,11 +9355,11 @@ curve = SubResource("Curve_xwd1p")
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_c3wcf"]
 emission_shape = 3
-emission_box_extents = Vector3(2.2, 0.8, 2.2)
-direction = Vector3(0.745356, 0.2981424, 0.5962848)
+emission_box_extents = Vector3(3, 1.5, 3)
+direction = Vector3(0, 1, 0)
 spread = 35.0
-initial_velocity_min = 0.33541018
-initial_velocity_max = 0.80498445
+initial_velocity_min = 0.175
+initial_velocity_max = 0.42
 gravity = Vector3(0, 0, 0)
 scale_min = 0.6
 scale_max = 1.3
@@ -9373,13 +9373,13 @@ turbulence_noise_speed_random = 0.3
 transparency = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.86, 0.84, 0.74, 1)
+albedo_color = Color(0.62, 0.76, 1, 1)
 albedo_texture = ExtResource("535_v7rm4")
 billboard_mode = 3
 
 [sub_resource type="QuadMesh" id="QuadMesh_okoyx"]
 material = SubResource("StandardMaterial3D_7d8pm")
-size = Vector2(0.07, 0.07)
+size = Vector2(0.05, 0.05)
 
 [sub_resource type="Gradient" id="Gradient_d1yqs"]
 offsets = PackedFloat32Array(0, 0.15, 1)
@@ -9439,11 +9439,11 @@ curve = SubResource("Curve_tv1fj")
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_0esgi"]
 emission_shape = 3
-emission_box_extents = Vector3(11, 5, 11)
-direction = Vector3(0.52320457, -0.8221786, 0.22423053)
+emission_box_extents = Vector3(2.2, 0.8, 2.2)
+direction = Vector3(0.745356, 0.2981424, 0.5962848)
 spread = 35.0
-initial_velocity_min = 0.33447722
-initial_velocity_max = 0.80274534
+initial_velocity_min = 0.33541018
+initial_velocity_max = 0.80498445
 gravity = Vector3(0, 0, 0)
 scale_min = 0.6
 scale_max = 1.3
@@ -9457,13 +9457,13 @@ turbulence_noise_speed_random = 0.3
 transparency = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.6, 0.58, 0.55, 0.85)
+albedo_color = Color(0.86, 0.84, 0.74, 1)
 albedo_texture = ExtResource("535_v7rm4")
 billboard_mode = 3
 
 [sub_resource type="QuadMesh" id="QuadMesh_cjtpd"]
 material = SubResource("StandardMaterial3D_k53ut")
-size = Vector2(0.05, 0.05)
+size = Vector2(0.07, 0.07)
 
 [sub_resource type="Gradient" id="Gradient_6qntl"]
 offsets = PackedFloat32Array(0, 0.15, 1)
@@ -9481,11 +9481,11 @@ curve = SubResource("Curve_sbj05")
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_htown"]
 emission_shape = 3
-emission_box_extents = Vector3(11, 5, 11)
-direction = Vector3(0.52320457, -0.8221786, 0.22423053)
+emission_box_extents = Vector3(2.2, 0.8, 2.2)
+direction = Vector3(0.745356, 0.2981424, 0.5962848)
 spread = 35.0
-initial_velocity_min = 0.33447722
-initial_velocity_max = 0.80274534
+initial_velocity_min = 0.33541018
+initial_velocity_max = 0.80498445
 gravity = Vector3(0, 0, 0)
 scale_min = 0.6
 scale_max = 1.3
@@ -9499,13 +9499,13 @@ turbulence_noise_speed_random = 0.3
 transparency = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.6, 0.58, 0.55, 0.85)
+albedo_color = Color(0.86, 0.84, 0.74, 1)
 albedo_texture = ExtResource("535_v7rm4")
 billboard_mode = 3
 
 [sub_resource type="QuadMesh" id="QuadMesh_h03g8"]
 material = SubResource("StandardMaterial3D_ff1k6")
-size = Vector2(0.05, 0.05)
+size = Vector2(0.07, 0.07)
 
 [sub_resource type="Gradient" id="Gradient_rw0u0"]
 offsets = PackedFloat32Array(0, 0.15, 1)
@@ -11161,11 +11161,11 @@ curve = SubResource("Curve_582yq")
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_gbrsw"]
 emission_shape = 3
-emission_box_extents = Vector3(2.2, 0.25, 6)
-direction = Vector3(0.7316529, 0.30485538, 0.60971075)
+emission_box_extents = Vector3(11, 5, 11)
+direction = Vector3(0.52320457, -0.8221786, 0.22423053)
 spread = 35.0
-initial_velocity_min = 0.0820061
-initial_velocity_max = 0.19681463
+initial_velocity_min = 0.33447722
+initial_velocity_max = 0.80274534
 gravity = Vector3(0, 0, 0)
 scale_min = 0.6
 scale_max = 1.3
@@ -11179,13 +11179,13 @@ turbulence_noise_speed_random = 0.3
 transparency = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.42, 0.48, 0.6, 0.05)
+albedo_color = Color(0.6, 0.58, 0.55, 0.85)
 albedo_texture = ExtResource("535_v7rm4")
 billboard_mode = 3
 
 [sub_resource type="QuadMesh" id="QuadMesh_1p6d6"]
 material = SubResource("StandardMaterial3D_y04ya")
-size = Vector2(3.6, 3.6)
+size = Vector2(0.05, 0.05)
 
 [sub_resource type="Gradient" id="Gradient_fvfmk"]
 offsets = PackedFloat32Array(0, 0.15, 1)
@@ -11203,11 +11203,11 @@ curve = SubResource("Curve_5el04")
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_xvtnw"]
 emission_shape = 3
-emission_box_extents = Vector3(2.2, 0.25, 6)
-direction = Vector3(0.7316529, 0.30485538, 0.60971075)
+emission_box_extents = Vector3(11, 5, 11)
+direction = Vector3(0.52320457, -0.8221786, 0.22423053)
 spread = 35.0
-initial_velocity_min = 0.0820061
-initial_velocity_max = 0.19681463
+initial_velocity_min = 0.33447722
+initial_velocity_max = 0.80274534
 gravity = Vector3(0, 0, 0)
 scale_min = 0.6
 scale_max = 1.3
@@ -11221,13 +11221,13 @@ turbulence_noise_speed_random = 0.3
 transparency = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.42, 0.48, 0.6, 0.05)
+albedo_color = Color(0.6, 0.58, 0.55, 0.85)
 albedo_texture = ExtResource("535_v7rm4")
 billboard_mode = 3
 
 [sub_resource type="QuadMesh" id="QuadMesh_u1ikf"]
 material = SubResource("StandardMaterial3D_c0iv0")
-size = Vector2(3.6, 3.6)
+size = Vector2(0.05, 0.05)
 
 [sub_resource type="Gradient" id="Gradient_tqwt2"]
 offsets = PackedFloat32Array(0, 0.15, 1)
@@ -11353,6 +11353,90 @@ billboard_mode = 3
 
 [sub_resource type="QuadMesh" id="QuadMesh_p88ji"]
 material = SubResource("StandardMaterial3D_jooc0")
+size = Vector2(3.6, 3.6)
+
+[sub_resource type="Gradient" id="Gradient_l0lyl"]
+offsets = PackedFloat32Array(0, 0.15, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_rm4py"]
+gradient = SubResource("Gradient_l0lyl")
+
+[sub_resource type="Curve" id="Curve_58ci1"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.2, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CurveTexture_ckpiw"]
+curve = SubResource("Curve_58ci1")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_h8p1k"]
+emission_shape = 3
+emission_box_extents = Vector3(2.2, 0.25, 6)
+direction = Vector3(0.7316529, 0.30485538, 0.60971075)
+spread = 35.0
+initial_velocity_min = 0.0820061
+initial_velocity_max = 0.19681463
+gravity = Vector3(0, 0, 0)
+scale_min = 0.6
+scale_max = 1.3
+scale_curve = SubResource("CurveTexture_ckpiw")
+color_ramp = SubResource("GradientTexture1D_rm4py")
+turbulence_enabled = true
+turbulence_noise_strength = 0.6
+turbulence_noise_speed_random = 0.3
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mcoo4"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.42, 0.48, 0.6, 0.05)
+albedo_texture = ExtResource("535_v7rm4")
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="QuadMesh_0kw7s"]
+material = SubResource("StandardMaterial3D_mcoo4")
+size = Vector2(3.6, 3.6)
+
+[sub_resource type="Gradient" id="Gradient_4l6bk"]
+offsets = PackedFloat32Array(0, 0.15, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_b4gx8"]
+gradient = SubResource("Gradient_4l6bk")
+
+[sub_resource type="Curve" id="Curve_sic23"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.2, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CurveTexture_kp3xg"]
+curve = SubResource("Curve_sic23")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_yk1ht"]
+emission_shape = 3
+emission_box_extents = Vector3(2.2, 0.25, 6)
+direction = Vector3(0.7316529, 0.30485538, 0.60971075)
+spread = 35.0
+initial_velocity_min = 0.0820061
+initial_velocity_max = 0.19681463
+gravity = Vector3(0, 0, 0)
+scale_min = 0.6
+scale_max = 1.3
+scale_curve = SubResource("CurveTexture_kp3xg")
+color_ramp = SubResource("GradientTexture1D_b4gx8")
+turbulence_enabled = true
+turbulence_noise_strength = 0.6
+turbulence_noise_speed_random = 0.3
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n68e5"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.42, 0.48, 0.6, 0.05)
+albedo_texture = ExtResource("535_v7rm4")
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="QuadMesh_hm3un"]
+material = SubResource("StandardMaterial3D_n68e5")
 size = Vector2(3.6, 3.6)
 
 [node name="TheSolasiQuarter" type="Node3D" unique_id=1663429621]
@@ -17233,6 +17317,21 @@ metadata/why = "embers behind the windows"
 libraries/ = ExtResource("529_fv07p")
 autoplay = &"flicker"
 
+[node name="Spark_00" type="OmniLight3D" parent="Lights" unique_id=80244319]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.3086, 4.648071, -33.53633)
+light_color = Color(0.6, 0.74, 1, 1)
+light_energy = 2.8
+light_volumetric_fog_energy = 0.7
+light_size = 0.35
+light_specular = 0.16
+shadow_caster_mask = 4294967293
+distance_fade_enabled = true
+distance_fade_begin = 74.0
+distance_fade_shadow = 70.0
+distance_fade_length = 12.0
+omni_range = 11.0
+metadata/why = "cold spark in a street lamp"
+
 [node name="Spark_01" type="OmniLight3D" parent="Lights" unique_id=80244320]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.782387, 4.2681656, -37.99757)
 light_color = Color(0.6, 0.74, 1, 1)
@@ -17474,7 +17573,7 @@ omni_range = 11.0
 metadata/why = "cold spark in a street lamp"
 
 [node name="Spark_21" type="OmniLight3D" parent="Lights" unique_id=80244386]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 143.0197, 5.820365, -159.18098)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 142.09497, 5.935346, -158.00504)
 light_color = Color(0.6, 0.74, 1, 1)
 light_energy = 2.8
 light_volumetric_fog_energy = 0.25
@@ -17624,7 +17723,7 @@ omni_range = 11.0
 metadata/why = "cold spark in a street lamp"
 
 [node name="Spark_33" type="OmniLight3D" parent="Lights" unique_id=80244421]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66.721565, 6.3372555, -216.62692)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.22137, 6.3742433, -220.03992)
 light_color = Color(0.6, 0.74, 1, 1)
 light_energy = 2.8
 light_volumetric_fog_energy = 0.7
@@ -17772,6 +17871,96 @@ distance_fade_shadow = 70.0
 distance_fade_length = 12.0
 omni_range = 11.0
 metadata/why = "cold spark in a street lamp"
+
+[node name="Spark_44" type="OmniLight3D" parent="Lights" unique_id=80244455]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48.644417, 4.4410696, -56.280464)
+light_color = Color(0.6, 0.74, 1, 1)
+light_energy = 2.8
+light_volumetric_fog_energy = 0.7
+light_size = 0.35
+light_specular = 0.16
+shadow_caster_mask = 4294967293
+distance_fade_enabled = true
+distance_fade_begin = 74.0
+distance_fade_shadow = 70.0
+distance_fade_length = 12.0
+omni_range = 11.0
+metadata/why = "cold spark in a street lamp"
+
+[node name="Spark_45" type="OmniLight3D" parent="Lights" unique_id=80244456]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.948532, 4.762947, -69.902016)
+light_color = Color(0.6, 0.74, 1, 1)
+light_energy = 2.8
+light_volumetric_fog_energy = 0.7
+light_size = 0.35
+light_specular = 0.16
+shadow_caster_mask = 4294967293
+distance_fade_enabled = true
+distance_fade_begin = 74.0
+distance_fade_shadow = 70.0
+distance_fade_length = 12.0
+omni_range = 11.0
+metadata/why = "cold spark in a street lamp"
+
+[node name="Pier_0" type="OmniLight3D" parent="Lights" unique_id=734291614]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 113.69497, 3.2806633, -75.07503)
+light_color = Color(0.6, 0.74, 1, 1)
+light_energy = 2.6
+light_volumetric_fog_energy = 0.25
+light_size = 0.35
+light_specular = 0.16
+shadow_caster_mask = 4294967293
+distance_fade_enabled = true
+distance_fade_begin = 74.0
+distance_fade_shadow = 70.0
+distance_fade_length = 12.0
+omni_range = 10.0
+metadata/why = "cold spark on a bridge's pier"
+
+[node name="Pier_1" type="OmniLight3D" parent="Lights" unique_id=734291615]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 123.294975, 3.2806633, -75.07503)
+light_color = Color(0.6, 0.74, 1, 1)
+light_energy = 2.6
+light_volumetric_fog_energy = 0.25
+light_size = 0.35
+light_specular = 0.16
+shadow_caster_mask = 4294967293
+distance_fade_enabled = true
+distance_fade_begin = 74.0
+distance_fade_shadow = 70.0
+distance_fade_length = 12.0
+omni_range = 10.0
+metadata/why = "cold spark on a bridge's pier"
+
+[node name="Pier_2" type="OmniLight3D" parent="Lights" unique_id=734291616]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 113.69497, 4.351976, -179.57504)
+light_color = Color(0.6, 0.74, 1, 1)
+light_energy = 2.6
+light_volumetric_fog_energy = 0.25
+light_size = 0.35
+light_specular = 0.16
+shadow_caster_mask = 4294967293
+distance_fade_enabled = true
+distance_fade_begin = 74.0
+distance_fade_shadow = 70.0
+distance_fade_length = 12.0
+omni_range = 10.0
+metadata/why = "cold spark on a bridge's pier"
+
+[node name="Pier_3" type="OmniLight3D" parent="Lights" unique_id=734291617]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 123.294975, 4.351976, -179.57504)
+light_color = Color(0.6, 0.74, 1, 1)
+light_energy = 2.6
+light_volumetric_fog_energy = 0.25
+light_size = 0.35
+light_specular = 0.16
+shadow_caster_mask = 4294967293
+distance_fade_enabled = true
+distance_fade_begin = 74.0
+distance_fade_shadow = 70.0
+distance_fade_length = 12.0
+omni_range = 10.0
+metadata/why = "cold spark on a bridge's pier"
 
 [node name="Atmosphere" type="Node3D" parent="." unique_id=2086902042]
 
@@ -19171,221 +19360,263 @@ visibility_aabb = AABB(-7, -2, -7, 14, 16, 14)
 process_material = SubResource("ParticleProcessMaterial_jnal2")
 draw_pass_1 = SubResource("QuadMesh_v3eal")
 
+[node name="Halo_spark_00" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744047]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.813633, 4.648071, -34.0313)
+cast_shadow = 0
+custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
+mesh = SubResource("QuadMesh_8txgp")
+
 [node name="Halo_spark_01" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744048]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.28742, 4.2681656, -38.49254)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_8txgp")
+mesh = SubResource("QuadMesh_olq1f")
 
 [node name="Halo_spark_02" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744049]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.506344, 4.3837605, -50.68902)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_olq1f")
+mesh = SubResource("QuadMesh_ggjgx")
 
 [node name="Halo_spark_04" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744051]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.378155, 4.746183, -64.70288)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_ggjgx")
+mesh = SubResource("QuadMesh_e0tpe")
 
 [node name="Halo_spark_06" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744053]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 103, 5.060769, -73.2)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_e0tpe")
+mesh = SubResource("QuadMesh_58oel")
 
 [node name="Halo_spark_07" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744054]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 108.74075, 4.83845, -77.85586)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_58oel")
+mesh = SubResource("QuadMesh_o3k0i")
 
 [node name="Halo_spark_08" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744055]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 125.6, 4.714354, -82)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_o3k0i")
+mesh = SubResource("QuadMesh_p40h4")
 
 [node name="Halo_spark_09" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744056]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150.76645, 4.7734375, -78.45758)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_p40h4")
+mesh = SubResource("QuadMesh_o0j8x")
 
 [node name="Halo_spark_10" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744080]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150.13564, 5.0530133, -91.379944)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_o0j8x")
+mesh = SubResource("QuadMesh_73w46")
 
 [node name="Halo_spark_11" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744081]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160.6406, 5.3530264, -100.907074)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_73w46")
+mesh = SubResource("QuadMesh_dbhh0")
 
 [node name="Halo_spark_12" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744082]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 146.13503, 5.6337037, -108.57838)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_dbhh0")
+mesh = SubResource("QuadMesh_68p7o")
 
 [node name="Halo_spark_13" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744083]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 169.86497, 5.3762903, -108.57838)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_68p7o")
+mesh = SubResource("QuadMesh_m6e2l")
 
 [node name="Halo_spark_14" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744084]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 148.81328, 5.554795, -122.945366)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_m6e2l")
+mesh = SubResource("QuadMesh_lqh4b")
 
 [node name="Halo_spark_15" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744085]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 133.87387, 5.3681335, -131.06242)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_lqh4b")
+mesh = SubResource("QuadMesh_u412y")
 
 [node name="Halo_spark_16" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744086]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 139.15964, 5.5879765, -138.46855)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_u412y")
+mesh = SubResource("QuadMesh_q0mgd")
 
 [node name="Halo_spark_17" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744087]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 136.2315, 5.9464245, -148.59657)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_q0mgd")
+mesh = SubResource("QuadMesh_5dcj1")
 
 [node name="Halo_spark_20" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744113]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 174.35649, 5.9130597, -155.20293)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_5dcj1")
+mesh = SubResource("QuadMesh_nnipi")
 
 [node name="Halo_spark_21" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744114]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 142.52473, 5.820365, -159.67595)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 141.6, 5.935346, -158.5)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_nnipi")
+mesh = SubResource("QuadMesh_dmbfg")
 
 [node name="Halo_spark_22" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744115]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 169.44289, 5.9502435, -170.44759)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_dmbfg")
+mesh = SubResource("QuadMesh_0ih0x")
 
 [node name="Halo_spark_24" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744117]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 128.28644, 5.935091, -173.46718)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_0ih0x")
+mesh = SubResource("QuadMesh_0o7ob")
 
 [node name="Halo_spark_25" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744118]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 106.49046, 5.9342856, -182.62944)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_0o7ob")
+mesh = SubResource("QuadMesh_tyqma")
 
 [node name="Halo_spark_26" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744119]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 82.897575, 5.9207883, -169.10861)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_tyqma")
+mesh = SubResource("QuadMesh_3fhr6")
 
 [node name="Halo_spark_27" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744120]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 82.12059, 6.191074, -189.7552)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_3fhr6")
+mesh = SubResource("QuadMesh_ox8bg")
 
 [node name="Halo_spark_28" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744121]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 93, 5.898072, -190.4)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_ox8bg")
+mesh = SubResource("QuadMesh_6vk01")
 
 [node name="Halo_spark_29" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744122]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81.095314, 6.346376, -196.19334)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_6vk01")
+mesh = SubResource("QuadMesh_svwn4")
 
 [node name="Halo_spark_30" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744146]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 85.38283, 6.2384477, -203.08124)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_svwn4")
+mesh = SubResource("QuadMesh_jpnnq")
 
 [node name="Halo_spark_32" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744148]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.31701, 6.4538116, -222.58908)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_jpnnq")
+mesh = SubResource("QuadMesh_0qpju")
 
 [node name="Halo_spark_33" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744149]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66.22659, 6.3372555, -217.12189)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68.726395, 6.3742433, -220.53488)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_0qpju")
+mesh = SubResource("QuadMesh_oajmf")
 
 [node name="Halo_spark_34" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744150]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90.51522, 6.513533, -224.17836)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_oajmf")
+mesh = SubResource("QuadMesh_v03fr")
 
 [node name="Halo_spark_36" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744152]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 125.99746, 6.716691, -223.6943)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_v03fr")
+mesh = SubResource("QuadMesh_sgpv6")
 
 [node name="Halo_spark_37" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744153]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 109.32726, 6.973516, -250.28676)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_sgpv6")
+mesh = SubResource("QuadMesh_a8rqy")
 
 [node name="Halo_spark_38" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744154]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 117.68579, 6.6724143, -246.81198)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_a8rqy")
+mesh = SubResource("QuadMesh_nlg8i")
 
 [node name="Halo_spark_39" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744155]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 151.20265, 5.471359, -104.180374)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_nlg8i")
+mesh = SubResource("QuadMesh_dwl5a")
 
 [node name="Halo_spark_40" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744179]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 152.34438, 5.320926, -95.61284)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_dwl5a")
+mesh = SubResource("QuadMesh_76npd")
 
 [node name="Halo_spark_41" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744180]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 97.65215, 6.508155, -227.70288)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_76npd")
+mesh = SubResource("QuadMesh_7gih1")
 
 [node name="Halo_spark_42" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744181]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 105.55431, 6.4875603, -235.86494)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_7gih1")
+mesh = SubResource("QuadMesh_1djcs")
 
 [node name="Halo_spark_43" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744182]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 111.64052, 6.884021, -245.21379)
 cast_shadow = 0
 custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
-mesh = SubResource("QuadMesh_1djcs")
+mesh = SubResource("QuadMesh_2capx")
+
+[node name="Halo_spark_44" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744183]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48.14945, 4.4410696, -56.775433)
+cast_shadow = 0
+custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
+mesh = SubResource("QuadMesh_sljcl")
+
+[node name="Halo_spark_45" type="MeshInstance3D" parent="Atmosphere" unique_id=1694744184]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.453564, 4.762947, -70.39699)
+cast_shadow = 0
+custom_aabb = AABB(-4.959798, -4.959798, -4.959798, 9.919596, 9.919596, 9.919596)
+mesh = SubResource("QuadMesh_8jxoe")
+
+[node name="Halo_pier_0" type="MeshInstance3D" parent="Atmosphere" unique_id=1120309806]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 113.2, 3.2806633, -75.57)
+cast_shadow = 0
+custom_aabb = AABB(-4.3941126, -4.3941126, -4.3941126, 8.788225, 8.788225, 8.788225)
+mesh = SubResource("QuadMesh_1un6y")
+
+[node name="Halo_pier_1" type="MeshInstance3D" parent="Atmosphere" unique_id=1120309807]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 122.8, 3.2806633, -75.57)
+cast_shadow = 0
+custom_aabb = AABB(-4.3941126, -4.3941126, -4.3941126, 8.788225, 8.788225, 8.788225)
+mesh = SubResource("QuadMesh_1wt75")
+
+[node name="Halo_pier_2" type="MeshInstance3D" parent="Atmosphere" unique_id=1120309808]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 113.2, 4.351976, -180.07)
+cast_shadow = 0
+custom_aabb = AABB(-4.3941126, -4.3941126, -4.3941126, 8.788225, 8.788225, 8.788225)
+mesh = SubResource("QuadMesh_s0sx5")
+
+[node name="Halo_pier_3" type="MeshInstance3D" parent="Atmosphere" unique_id=1120309809]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 122.8, 4.351976, -180.07)
+cast_shadow = 0
+custom_aabb = AABB(-4.3941126, -4.3941126, -4.3941126, 8.788225, 8.788225, 8.788225)
+mesh = SubResource("QuadMesh_7tavq")
 
 [node name="StarMotes_crater" type="GPUParticles3D" parent="Atmosphere" unique_id=325681134]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 153, 4.5717278, -182)
@@ -19394,8 +19625,8 @@ amount = 140
 lifetime = 6.0
 preprocess = 6.0
 visibility_aabb = AABB(-5, -3.5, -5, 10, 9, 10)
-process_material = SubResource("ParticleProcessMaterial_pc0pk")
-draw_pass_1 = SubResource("QuadMesh_dvvbs")
+process_material = SubResource("ParticleProcessMaterial_c3wcf")
+draw_pass_1 = SubResource("QuadMesh_okoyx")
 
 [node name="Moths_batch_store" type="GPUParticles3D" parent="Atmosphere" unique_id=1674624420]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 91, 2.875049, -72)
@@ -19404,8 +19635,8 @@ amount = 12
 lifetime = 4.0
 preprocess = 4.0
 visibility_aabb = AABB(-4.2, -2.8, -4.2, 8.4, 7.6, 8.4)
-process_material = SubResource("ParticleProcessMaterial_s0sx5")
-draw_pass_1 = SubResource("QuadMesh_7tavq")
+process_material = SubResource("ParticleProcessMaterial_jgmdl")
+draw_pass_1 = SubResource("QuadMesh_gh24a")
 
 [node name="Moths_physic_splinters" type="GPUParticles3D" parent="Atmosphere" unique_id=339870921]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72, 4.2135916, -220)
@@ -19414,8 +19645,8 @@ amount = 12
 lifetime = 4.0
 preprocess = 4.0
 visibility_aabb = AABB(-4.2, -2.8, -4.2, 8.4, 7.6, 8.4)
-process_material = SubResource("ParticleProcessMaterial_c3wcf")
-draw_pass_1 = SubResource("QuadMesh_okoyx")
+process_material = SubResource("ParticleProcessMaterial_0esgi")
+draw_pass_1 = SubResource("QuadMesh_cjtpd")
 
 [node name="Moths_tower_splinters" type="GPUParticles3D" parent="Atmosphere" unique_id=1167751082]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 126, 4.3736215, -236)
@@ -19424,8 +19655,8 @@ amount = 12
 lifetime = 4.0
 preprocess = 4.0
 visibility_aabb = AABB(-4.2, -2.8, -4.2, 8.4, 7.6, 8.4)
-process_material = SubResource("ParticleProcessMaterial_jgmdl")
-draw_pass_1 = SubResource("QuadMesh_gh24a")
+process_material = SubResource("ParticleProcessMaterial_htown")
+draw_pass_1 = SubResource("QuadMesh_h03g8")
 
 [node name="Ash_1_1" type="GPUParticles3D" parent="Atmosphere" unique_id=1958116968]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 7.0682783, -30)
@@ -19434,8 +19665,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_0esgi")
-draw_pass_1 = SubResource("QuadMesh_cjtpd")
+process_material = SubResource("ParticleProcessMaterial_sd4c4")
+draw_pass_1 = SubResource("QuadMesh_e64t6")
 
 [node name="Ash_2_1" type="GPUParticles3D" parent="Atmosphere" unique_id=1958118057]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 7.424133, -30)
@@ -19444,8 +19675,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_htown")
-draw_pass_1 = SubResource("QuadMesh_h03g8")
+process_material = SubResource("ParticleProcessMaterial_almpw")
+draw_pass_1 = SubResource("QuadMesh_inpeq")
 
 [node name="Ash_2_2" type="GPUParticles3D" parent="Atmosphere" unique_id=1958118058]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 7.088867, -50)
@@ -19454,8 +19685,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_sd4c4")
-draw_pass_1 = SubResource("QuadMesh_e64t6")
+process_material = SubResource("ParticleProcessMaterial_3vkde")
+draw_pass_1 = SubResource("QuadMesh_yqm6n")
 
 [node name="Ash_2_3" type="GPUParticles3D" parent="Atmosphere" unique_id=1958118059]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 7.7191086, -70)
@@ -19464,8 +19695,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_almpw")
-draw_pass_1 = SubResource("QuadMesh_inpeq")
+process_material = SubResource("ParticleProcessMaterial_mbjrk")
+draw_pass_1 = SubResource("QuadMesh_u46qa")
 
 [node name="Ash_3_3" type="GPUParticles3D" parent="Atmosphere" unique_id=1958119148]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 7.330584, -70)
@@ -19474,8 +19705,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_3vkde")
-draw_pass_1 = SubResource("QuadMesh_yqm6n")
+process_material = SubResource("ParticleProcessMaterial_bhwnh")
+draw_pass_1 = SubResource("QuadMesh_1dibb")
 
 [node name="Ash_4_3" type="GPUParticles3D" parent="Atmosphere" unique_id=1958120237]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 7.6565814, -70)
@@ -19484,8 +19715,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_mbjrk")
-draw_pass_1 = SubResource("QuadMesh_u46qa")
+process_material = SubResource("ParticleProcessMaterial_461g7")
+draw_pass_1 = SubResource("QuadMesh_kjndb")
 
 [node name="Ash_6_3" type="GPUParticles3D" parent="Atmosphere" unique_id=1958122415]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 130, 7.514824, -70)
@@ -19494,8 +19725,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_bhwnh")
-draw_pass_1 = SubResource("QuadMesh_1dibb")
+process_material = SubResource("ParticleProcessMaterial_akcuu")
+draw_pass_1 = SubResource("QuadMesh_nyub2")
 
 [node name="Ash_7_3" type="GPUParticles3D" parent="Atmosphere" unique_id=1958123504]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 7.464761, -70)
@@ -19504,8 +19735,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_461g7")
-draw_pass_1 = SubResource("QuadMesh_kjndb")
+process_material = SubResource("ParticleProcessMaterial_xmwxj")
+draw_pass_1 = SubResource("QuadMesh_ff75p")
 
 [node name="Ash_5_3" type="GPUParticles3D" parent="Atmosphere" unique_id=1958121326]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, 7.699999, -70)
@@ -19514,8 +19745,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_akcuu")
-draw_pass_1 = SubResource("QuadMesh_nyub2")
+process_material = SubResource("ParticleProcessMaterial_dvr28")
+draw_pass_1 = SubResource("QuadMesh_hoqim")
 
 [node name="Ash_3_4" type="GPUParticles3D" parent="Atmosphere" unique_id=1958119149]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 7.992689, -90)
@@ -19524,8 +19755,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_xmwxj")
-draw_pass_1 = SubResource("QuadMesh_ff75p")
+process_material = SubResource("ParticleProcessMaterial_mice2")
+draw_pass_1 = SubResource("QuadMesh_jiotd")
 
 [node name="Ash_4_4" type="GPUParticles3D" parent="Atmosphere" unique_id=1958120238]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 7.838517, -90)
@@ -19534,8 +19765,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_dvr28")
-draw_pass_1 = SubResource("QuadMesh_hoqim")
+process_material = SubResource("ParticleProcessMaterial_r22en")
+draw_pass_1 = SubResource("QuadMesh_g77oe")
 
 [node name="Ash_5_4" type="GPUParticles3D" parent="Atmosphere" unique_id=1958121327]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, 7.9079256, -90)
@@ -19544,8 +19775,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_mice2")
-draw_pass_1 = SubResource("QuadMesh_jiotd")
+process_material = SubResource("ParticleProcessMaterial_5mbg6")
+draw_pass_1 = SubResource("QuadMesh_utquu")
 
 [node name="Ash_6_4" type="GPUParticles3D" parent="Atmosphere" unique_id=1958122416]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 130, 7.90857, -90)
@@ -19554,8 +19785,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_r22en")
-draw_pass_1 = SubResource("QuadMesh_g77oe")
+process_material = SubResource("ParticleProcessMaterial_vpxov")
+draw_pass_1 = SubResource("QuadMesh_ww43o")
 
 [node name="Ash_7_4" type="GPUParticles3D" parent="Atmosphere" unique_id=1958123505]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 7.6890693, -90)
@@ -19564,8 +19795,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_5mbg6")
-draw_pass_1 = SubResource("QuadMesh_utquu")
+process_material = SubResource("ParticleProcessMaterial_7xs15")
+draw_pass_1 = SubResource("QuadMesh_morcp")
 
 [node name="Ash_7_5" type="GPUParticles3D" parent="Atmosphere" unique_id=1958123506]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 8.061585, -110)
@@ -19574,8 +19805,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_vpxov")
-draw_pass_1 = SubResource("QuadMesh_ww43o")
+process_material = SubResource("ParticleProcessMaterial_nkm5r")
+draw_pass_1 = SubResource("QuadMesh_p6r57")
 
 [node name="Ash_8_5" type="GPUParticles3D" parent="Atmosphere" unique_id=1958124595]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 170, 8.031048, -110)
@@ -19584,8 +19815,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_7xs15")
-draw_pass_1 = SubResource("QuadMesh_morcp")
+process_material = SubResource("ParticleProcessMaterial_vx5kg")
+draw_pass_1 = SubResource("QuadMesh_heobf")
 
 [node name="Ash_7_6" type="GPUParticles3D" parent="Atmosphere" unique_id=1958123507]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 8.675577, -130)
@@ -19594,8 +19825,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_nkm5r")
-draw_pass_1 = SubResource("QuadMesh_p6r57")
+process_material = SubResource("ParticleProcessMaterial_pqamx")
+draw_pass_1 = SubResource("QuadMesh_a6hmf")
 
 [node name="Ash_8_6" type="GPUParticles3D" parent="Atmosphere" unique_id=1958124596]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 170, 8.668926, -130)
@@ -19604,8 +19835,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_vx5kg")
-draw_pass_1 = SubResource("QuadMesh_heobf")
+process_material = SubResource("ParticleProcessMaterial_o26tr")
+draw_pass_1 = SubResource("QuadMesh_1fjyq")
 
 [node name="Ash_6_6" type="GPUParticles3D" parent="Atmosphere" unique_id=1958122418]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 130, 8.61579, -130)
@@ -19614,8 +19845,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_pqamx")
-draw_pass_1 = SubResource("QuadMesh_a6hmf")
+process_material = SubResource("ParticleProcessMaterial_mq7me")
+draw_pass_1 = SubResource("QuadMesh_37xnp")
 
 [node name="Ash_9_6" type="GPUParticles3D" parent="Atmosphere" unique_id=1958125685]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 190, 8.599794, -130)
@@ -19624,8 +19855,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_o26tr")
-draw_pass_1 = SubResource("QuadMesh_1fjyq")
+process_material = SubResource("ParticleProcessMaterial_gvs16")
+draw_pass_1 = SubResource("QuadMesh_c2hpt")
 
 [node name="Ash_6_7" type="GPUParticles3D" parent="Atmosphere" unique_id=1958122419]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 130, 8.847353, -150)
@@ -19634,8 +19865,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_mq7me")
-draw_pass_1 = SubResource("QuadMesh_37xnp")
+process_material = SubResource("ParticleProcessMaterial_710jc")
+draw_pass_1 = SubResource("QuadMesh_cg6xv")
 
 [node name="Ash_8_7" type="GPUParticles3D" parent="Atmosphere" unique_id=1958124597]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 170, 8.617186, -150)
@@ -19644,8 +19875,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_gvs16")
-draw_pass_1 = SubResource("QuadMesh_c2hpt")
+process_material = SubResource("ParticleProcessMaterial_pnwgx")
+draw_pass_1 = SubResource("QuadMesh_cn02x")
 
 [node name="Ash_9_7" type="GPUParticles3D" parent="Atmosphere" unique_id=1958125686]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 190, 8.947418, -150)
@@ -19654,8 +19885,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_710jc")
-draw_pass_1 = SubResource("QuadMesh_cg6xv")
+process_material = SubResource("ParticleProcessMaterial_iyo5f")
+draw_pass_1 = SubResource("QuadMesh_tt7se")
 
 [node name="Ash_7_7" type="GPUParticles3D" parent="Atmosphere" unique_id=1958123508]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 8.801925, -150)
@@ -19664,8 +19895,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_pnwgx")
-draw_pass_1 = SubResource("QuadMesh_cn02x")
+process_material = SubResource("ParticleProcessMaterial_7ibfm")
+draw_pass_1 = SubResource("QuadMesh_jerte")
 
 [node name="Ash_7_8" type="GPUParticles3D" parent="Atmosphere" unique_id=1958123509]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 8.635018, -170)
@@ -19674,8 +19905,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_iyo5f")
-draw_pass_1 = SubResource("QuadMesh_tt7se")
+process_material = SubResource("ParticleProcessMaterial_1st6a")
+draw_pass_1 = SubResource("QuadMesh_o1s4o")
 
 [node name="Ash_8_8" type="GPUParticles3D" parent="Atmosphere" unique_id=1958124598]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 170, 8.587197, -170)
@@ -19684,8 +19915,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_7ibfm")
-draw_pass_1 = SubResource("QuadMesh_jerte")
+process_material = SubResource("ParticleProcessMaterial_1xl2i")
+draw_pass_1 = SubResource("QuadMesh_bj1dn")
 
 [node name="Ash_4_8" type="GPUParticles3D" parent="Atmosphere" unique_id=1958120242]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 8.5644455, -170)
@@ -19694,8 +19925,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_1st6a")
-draw_pass_1 = SubResource("QuadMesh_o1s4o")
+process_material = SubResource("ParticleProcessMaterial_421b3")
+draw_pass_1 = SubResource("QuadMesh_wpv58")
 
 [node name="Ash_5_8" type="GPUParticles3D" parent="Atmosphere" unique_id=1958121331]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, 8.944853, -170)
@@ -19704,8 +19935,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_1xl2i")
-draw_pass_1 = SubResource("QuadMesh_bj1dn")
+process_material = SubResource("ParticleProcessMaterial_gbx5v")
+draw_pass_1 = SubResource("QuadMesh_ykh6t")
 
 [node name="Ash_6_8" type="GPUParticles3D" parent="Atmosphere" unique_id=1958122420]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 130, 8.883335, -170)
@@ -19714,8 +19945,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_421b3")
-draw_pass_1 = SubResource("QuadMesh_wpv58")
+process_material = SubResource("ParticleProcessMaterial_g36eg")
+draw_pass_1 = SubResource("QuadMesh_xrx53")
 
 [node name="Ash_4_9" type="GPUParticles3D" parent="Atmosphere" unique_id=1958120243]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 8.626424, -190)
@@ -19724,8 +19955,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_gbx5v")
-draw_pass_1 = SubResource("QuadMesh_ykh6t")
+process_material = SubResource("ParticleProcessMaterial_fxfjb")
+draw_pass_1 = SubResource("QuadMesh_d23ep")
 
 [node name="Ash_5_9" type="GPUParticles3D" parent="Atmosphere" unique_id=1958121332]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, 9.055019, -190)
@@ -19734,8 +19965,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_g36eg")
-draw_pass_1 = SubResource("QuadMesh_xrx53")
+process_material = SubResource("ParticleProcessMaterial_s67bx")
+draw_pass_1 = SubResource("QuadMesh_vl8ge")
 
 [node name="Ash_6_9" type="GPUParticles3D" parent="Atmosphere" unique_id=1958122421]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 130, 8.871655, -190)
@@ -19744,8 +19975,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_fxfjb")
-draw_pass_1 = SubResource("QuadMesh_d23ep")
+process_material = SubResource("ParticleProcessMaterial_cjvol")
+draw_pass_1 = SubResource("QuadMesh_fv8ia")
 
 [node name="Ash_4_10" type="GPUParticles3D" parent="Atmosphere" unique_id=193458363]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 9.391895, -210)
@@ -19754,8 +19985,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_s67bx")
-draw_pass_1 = SubResource("QuadMesh_vl8ge")
+process_material = SubResource("ParticleProcessMaterial_gah0l")
+draw_pass_1 = SubResource("QuadMesh_1tta3")
 
 [node name="Ash_3_10" type="GPUParticles3D" parent="Atmosphere" unique_id=193422426]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 8.937231, -210)
@@ -19764,8 +19995,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_cjvol")
-draw_pass_1 = SubResource("QuadMesh_fv8ia")
+process_material = SubResource("ParticleProcessMaterial_7ywnx")
+draw_pass_1 = SubResource("QuadMesh_rg60v")
 
 [node name="Ash_3_11" type="GPUParticles3D" parent="Atmosphere" unique_id=193422427]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 9.25476, -230)
@@ -19774,8 +20005,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_gah0l")
-draw_pass_1 = SubResource("QuadMesh_1tta3")
+process_material = SubResource("ParticleProcessMaterial_claiu")
+draw_pass_1 = SubResource("QuadMesh_6eoqv")
 
 [node name="Ash_4_11" type="GPUParticles3D" parent="Atmosphere" unique_id=193458364]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 9.719712, -230)
@@ -19784,8 +20015,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_7ywnx")
-draw_pass_1 = SubResource("QuadMesh_rg60v")
+process_material = SubResource("ParticleProcessMaterial_062av")
+draw_pass_1 = SubResource("QuadMesh_05v2q")
 
 [node name="Ash_5_11" type="GPUParticles3D" parent="Atmosphere" unique_id=193494301]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, 9.160578, -230)
@@ -19794,8 +20025,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_claiu")
-draw_pass_1 = SubResource("QuadMesh_6eoqv")
+process_material = SubResource("ParticleProcessMaterial_ct048")
+draw_pass_1 = SubResource("QuadMesh_vvo4f")
 
 [node name="Ash_6_11" type="GPUParticles3D" parent="Atmosphere" unique_id=193530238]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 130, 8.939243, -230)
@@ -19804,8 +20035,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_062av")
-draw_pass_1 = SubResource("QuadMesh_05v2q")
+process_material = SubResource("ParticleProcessMaterial_ds6xw")
+draw_pass_1 = SubResource("QuadMesh_57s2k")
 
 [node name="Ash_5_12" type="GPUParticles3D" parent="Atmosphere" unique_id=193494302]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, 9.561874, -250)
@@ -19814,8 +20045,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_ct048")
-draw_pass_1 = SubResource("QuadMesh_vvo4f")
+process_material = SubResource("ParticleProcessMaterial_2do6i")
+draw_pass_1 = SubResource("QuadMesh_wl4vc")
 
 [node name="Ash_6_12" type="GPUParticles3D" parent="Atmosphere" unique_id=193530239]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 130, 9.766889, -250)
@@ -19824,8 +20055,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_ds6xw")
-draw_pass_1 = SubResource("QuadMesh_57s2k")
+process_material = SubResource("ParticleProcessMaterial_gbrsw")
+draw_pass_1 = SubResource("QuadMesh_1p6d6")
 
 [node name="Ash_5_13" type="GPUParticles3D" parent="Atmosphere" unique_id=193494303]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, 10.138634, -270)
@@ -19834,8 +20065,8 @@ amount = 90
 lifetime = 9.0
 preprocess = 9.0
 visibility_aabb = AABB(-13, -7, -13, 26, 16, 26)
-process_material = SubResource("ParticleProcessMaterial_2do6i")
-draw_pass_1 = SubResource("QuadMesh_wl4vc")
+process_material = SubResource("ParticleProcessMaterial_xvtnw")
+draw_pass_1 = SubResource("QuadMesh_u1ikf")
 
 [node name="LeatMist_66" type="GPUParticles3D" parent="Atmosphere" unique_id=186937274]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 118, 1.9013315, -66)
@@ -19844,8 +20075,8 @@ amount = 26
 lifetime = 7.0
 preprocess = 7.0
 visibility_aabb = AABB(-4.2, -2.25, -8, 8.4, 6.5, 16)
-process_material = SubResource("ParticleProcessMaterial_gbrsw")
-draw_pass_1 = SubResource("QuadMesh_1p6d6")
+process_material = SubResource("ParticleProcessMaterial_d1bal")
+draw_pass_1 = SubResource("QuadMesh_lsxyi")
 
 [node name="LeatMist_81" type="GPUParticles3D" parent="Atmosphere" unique_id=186937335]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 118, 2.0938342, -81)
@@ -19854,8 +20085,8 @@ amount = 26
 lifetime = 7.0
 preprocess = 7.0
 visibility_aabb = AABB(-4.2, -2.25, -8, 8.4, 6.5, 16)
-process_material = SubResource("ParticleProcessMaterial_xvtnw")
-draw_pass_1 = SubResource("QuadMesh_u1ikf")
+process_material = SubResource("ParticleProcessMaterial_dkfg2")
+draw_pass_1 = SubResource("QuadMesh_galr1")
 
 [node name="LeatMist_100" type="GPUParticles3D" parent="Atmosphere" unique_id=1873957151]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 118, 2.265857, -100)
@@ -19864,8 +20095,8 @@ amount = 26
 lifetime = 7.0
 preprocess = 7.0
 visibility_aabb = AABB(-4.2, -2.25, -8, 8.4, 6.5, 16)
-process_material = SubResource("ParticleProcessMaterial_d1bal")
-draw_pass_1 = SubResource("QuadMesh_lsxyi")
+process_material = SubResource("ParticleProcessMaterial_04pw8")
+draw_pass_1 = SubResource("QuadMesh_p88ji")
 
 [node name="LeatMist_171" type="GPUParticles3D" parent="Atmosphere" unique_id=1873957383]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 118, 3.130296, -171)
@@ -19874,8 +20105,8 @@ amount = 26
 lifetime = 7.0
 preprocess = 7.0
 visibility_aabb = AABB(-4.2, -2.25, -8, 8.4, 6.5, 16)
-process_material = SubResource("ParticleProcessMaterial_dkfg2")
-draw_pass_1 = SubResource("QuadMesh_galr1")
+process_material = SubResource("ParticleProcessMaterial_h8p1k")
+draw_pass_1 = SubResource("QuadMesh_0kw7s")
 
 [node name="LeatMist_186" type="GPUParticles3D" parent="Atmosphere" unique_id=1873957421]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 118, 3.3807855, -186)
@@ -19884,8 +20115,8 @@ amount = 26
 lifetime = 7.0
 preprocess = 7.0
 visibility_aabb = AABB(-4.2, -2.25, -8, 8.4, 6.5, 16)
-process_material = SubResource("ParticleProcessMaterial_04pw8")
-draw_pass_1 = SubResource("QuadMesh_p88ji")
+process_material = SubResource("ParticleProcessMaterial_yk1ht")
+draw_pass_1 = SubResource("QuadMesh_hm3un")
 
 [node name="Markers" type="Node3D" parent="." unique_id=1382214647]
 

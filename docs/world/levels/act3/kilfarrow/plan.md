@@ -83,10 +83,14 @@ Roles are PROPOSED: Story names them, Design sets the boons. Twenty-five townsfo
 
 ![The gate before and after](gate_before_after.jpg)
 
+13. **Seen on the run (2027-01-01, Game Director on PR 423):** the check stands him still, but a player arrives at 6 m a second. Run from the wood to the alms gate in the castaway rags (`way_run.tscn`, a look every 0.2 s), he was fine inside the gate (10 to 18) but lost on the way to it: 11 looks of 70 under a step of 4, five in a row on the road beside a lantern and six on the bridge. That lantern now stands up the screen and off the road, the road is one even dark tone up to the bridge, the planks are wetter and darker, and the cresset and the lantern under the vault burn lower. An independent look at the first version found the planks so dark that his own light went out on them and he ran into the lamplit gate without it, so they are paler again. Now 4 looks of 70 fall under 4, two of them in a row (0.4 s, in the middle of the bridge); 22 fall short of the whole rule for the way (26 before), most of them by little. What is left comes from his own light, which misjudges him from behind (#440, for Art). In the riveted coif and hauberk no look of 70 falls short. All 15 standing places pass, 14 of them on lightness: 70 m, which passed on colour only, is 9.4, and 10 m is 9.4. The mercer's (7.8) passes on colour. A metre beside the almoner he reads 9.8. [Before and after](run_in_before_after.jpg).
+
+![The road in, the bridge and the market place, before and after](run_in_before_after.jpg)
+
 ## PLACEHOLDER and open points (issue #179)
 
 - People stand still and silent, with simple faces, until Art's townsfolk and Animation's idles exist. The peat carrier's creel looks leafy. Services do nothing yet (Gameplay and Animation).
 - The waypoint stone is the shared stand-in.
-- Frame rate is not measured: there is no GPU in the cloud. The heaviest view (the market place) draws 0.98 million triangles, shadows included, in 675 draw calls ([draw_load.json](draw_load.json)); the pasture was 2.5 million before its oaks were split into smaller patches. The 60 fps target needs a run on real hardware.
+- Frame rate is not measured: there is no GPU in the cloud. The heaviest view (the market place) draws 0.98 million triangles, shadows included, in 674 draw calls ([draw_load.json](draw_load.json)); the pasture was 2.5 million before its oaks were split into smaller patches. The 60 fps target needs a run on real hardware.
 - Look gaps against the concept: a lamp off the top of the screen drops out of its puddle, and the violet church windows are only half in frame at the alms gate.
 - Service names, the exit id and the rag-tree respec need Story and Design.

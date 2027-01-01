@@ -175,8 +175,8 @@ func test_showcase_plays_a_skill_without_errors() -> void:
 		(player as AudioStreamPlayer3D).stop()
 	stage.queue_free()
 	# Give the audio server a few mixes to release freed playbacks.
-	await tree.create_timer(0.3).timeout
 	SfxBank.clear_cache()
+	await tree.create_timer(0.3).timeout
 
 
 func _distance(a: Color, b: Color) -> float:

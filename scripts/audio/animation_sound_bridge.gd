@@ -82,8 +82,9 @@ const PLANT_REPEAT := 0.15
 const STEPS := preload("res://data/audio/hero_steps.tres")
 ## Events with one sound whatever the clip, weapon or ground.
 ## Not listed because they play nothing here: contact, whose hit comes from
-## HitAudio.on_hit_landed on the same tick, effort, which is HeroVoice's, and
-## breath, grip and vocal, which have no recordings in the manifest yet.
+## HitAudio.on_hit_landed on the same tick, effort, which is HeroVoice's,
+## breath, which M does not want to hear (2027-01-01), and grip and vocal, which have no
+## recordings in the manifest yet.
 const FIXED_KEYS := {
 	&"body:fall": &"body_fall",
 	&"bow:draw": &"bow_draw",
@@ -134,7 +135,7 @@ class Track:
 ## tree to share them; otherwise it makes its own.
 var combat_audio: HitAudio
 var world_audio: HitAudio
-## The hero's own mouth: [HeroVoice] and [HeroBreath] play here, no marker does.
+## The hero's own mouth: [HeroVoice] plays here, no marker does.
 var voice_audio: HitAudio
 var probe: SurfaceProbe
 var source: ClipSource
@@ -144,6 +145,9 @@ var sfx: CombatSfx
 ## walk and half of a hard stop would be missed. Without it the bridge's own motion
 ## counts.
 var mover: CharacterBody3D
+## dB on everything a step sounds like: the foot, the grit under it and what he wears
+## moving with it. [StepCompany] sets the hero's. Landings are no steps.
+var steps_db := 0.0
 ## Weighs the reported steps.
 var step_weight := StepWeight.new(STEPS)
 
@@ -249,11 +253,12 @@ func on_foot_planted(side: int, at: Vector3, stumbles: bool = false) -> void:
 		return
 	_last_heard[event] = _clock
 	var step := step_weight.weigh(side, at, stumbles)
-	_play(event, step.gait, at, step.pitch, step.volume_db)
-	_play(&"cloth", step.gait, position_of(&"cloth"), 1.0, minf(step.volume_db, 0.0))
+	_play(event, step.gait, at, step.pitch, step.volume_db + steps_db)
+	var cloth_db := minf(step.volume_db, 0.0) + steps_db
+	_play(&"cloth", step.gait, position_of(&"cloth"), 1.0, cloth_db)
 	if step.load > 0.0:
 		var grit := &"scuff:r" if side == 1 else &"scuff:l"
-		_play(grit, step.gait, at, 1.0, step.grit_db)
+		_play(grit, step.gait, at, 1.0, step.grit_db + steps_db)
 
 
 ## Sound keys for an event, in play order. Empty when it has no sound.
@@ -453,7 +458,8 @@ func _fire(track: Track, index: int, clip: StringName, late: float) -> void:
 		pitch = HEAVY_PITCH
 	elif event == &"whoosh":
 		pitch = clampf(absf(track.speed), SWING_PITCH.x, SWING_PITCH.y)
-	_play(event, clip, position_of(event), pitch)
+	var of_feet := event.begins_with("foot:") or event.begins_with("scuff:")
+	_play(event, clip, position_of(event), pitch, steps_db if of_feet else 0.0)
 
 
 ## The armour moving with an event, on top of the event's own sounds.

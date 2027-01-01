@@ -1,41 +1,23 @@
-"""Builds the breath of hero and heroine: in and out, through the mouth when spent, the nose when calmer.
+"""One breath out, for a cry that ends in air (build_hero_voice).
 
-    python tools/audio/build_hero_breath.py SOURCE_DIR --fetch   # download, convert, build
-    python tools/audio/build_hero_breath.py SOURCE_DIR           # build again from SOURCE_DIR
+The hero's own breathing was taken out of the game (M, 2027-01-01); its takes and how
+they were built are in the history of this file. Her death cry still ends in a breath.
 
-Needs numpy, scipy, curl and ffmpeg. Writes assets/audio/combat/hero_<man|woman>_breath_*_<n>.wav
-through combat_dsp.write_take. Same sources in, same files out (fixed seeds).
-The source is CC0, checked on its opengameart.org page on 2026-12-28; it is only
-decoded by ffmpeg, never run, and stays out of the repository.
-
-A breath is hiss shaped by a throat. The recording is a tired man, but it hums and
-holds only a few breaths, so it gives the shape and not the sound: how loud each
-part of the spectrum is, moment by moment, with the room's hum taken away. Fresh
-noise is then sent through that shape, stretched to the length wanted. So every
-take is a new breath of the same man, with no hiss or hum of the room.
-
-Hers has the same shape in a smaller body: a woman's throat is about a sixth shorter,
-so every resonance and edge lies that much higher, and there is less chest under it.
-
-  breath_out        "hah": open throat, chest under it, fullest a third of the way in
-  breath_in         thinner and brighter, pulled in, gone before the out-breath
-  breath_nose_out   a soft dull stream down the nose
-  breath_nose_in    the same nose, higher and shorter
+A breath is hiss shaped by a throat. The recording (CC0, checked on its opengameart.org
+page on 2026-12-28) is a tired man, but it hums and holds only a few breaths, so it gives
+the shape and not the sound: how loud each part of the spectrum is, moment by moment, with
+the room's hum taken away. Fresh noise is then sent through that shape.
 """
-
-import argparse
-import pathlib
 
 import build_foley as foley
 import numpy as np
 from build_foley import envelope, soften
-from combat_dsp import MANIFEST, RATE, band, read_wav, write_take
+from combat_dsp import RATE, band, read_wav
 from scipy import ndimage, signal
 
 SOURCES = {"tired": ("mikeask", "breathing-tired", "breathing%20tired.wav", None)}
-# Seconds of the recording: three out-breaths, the in-breaths after two of them, and an empty room.
+# Seconds of the recording: three out-breaths and an empty room.
 OUT_SPANS = [(0.13, 0.60), (1.28, 1.72), (2.44, 2.95)]
-IN_SPANS = [(0.62, 1.02), (1.83, 2.20)]
 ROOM_SPANS = [(0.0, 0.12), (1.05, 1.27), (2.22, 2.40)]
 # Mains and fan tones that are not him, in Hz: bridged over from both sides.
 HUM = (740.0, 1220.0)
@@ -46,9 +28,6 @@ FREQ = np.fft.rfftfreq(FFT, 1 / RATE)
 # in Hz, throat size (above 1 = smaller), and dB of tilt above 1.5 kHz.
 SHAPES = {
     "breath_out": (0.86, 0.32, 160, 6000, 0.90, -3.0),
-    "breath_in": (0.74, 0.55, 420, 7000, 1.06, 1.0),
-    "breath_nose_out": (0.95, 0.34, 260, 3600, 0.82, -5.0),
-    "breath_nose_in": (0.80, 0.58, 700, 5000, 1.12, -2.0),
 }
 # Throat size on top of SHAPES (above 1 = smaller), and what a take's seed adds to its numbers.
 VOICES = {"man": (1.0, []), "woman": (1.17, [1])}
@@ -112,26 +91,3 @@ def recorded(spans):
 def out_breath(rng, throat_size):
     """One more breath out, for a cry that ends in air (build_hero_voice)."""
     return breath("breath_out", recorded(OUT_SPANS)[0], rng, throat_size)
-
-
-def build():
-    outs, ins = recorded(OUT_SPANS), recorded(IN_SPANS)
-    for voice, (throat_size, seed) in VOICES.items():
-        for number, kind in enumerate(SHAPES):
-            key = f"hero_{voice}_{kind}"
-            shapes = ins if kind.endswith("in") else outs
-            for n in range(MANIFEST[key]["variants"]):
-                rng = np.random.default_rng([number, n, *seed])
-                row = write_take(key, n + 1, breath(kind, shapes[n % len(shapes)], rng, throat_size))
-                print("{key}_{take}  {lufs:.1f} LUFS  {peak_dbfs:.1f} dBFS  {seconds:.2f} s".format(**row))
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("source_dir", type=pathlib.Path, help="folder outside the repository for the CC0 download")
-    parser.add_argument("--fetch", action="store_true", help="download and decode the source first")
-    options = parser.parse_args()
-    foley.source_dir = options.source_dir
-    if options.fetch:
-        foley.fetch(options.source_dir, SOURCES)
-    build()

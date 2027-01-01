@@ -3,7 +3,9 @@ extends RefCounted
 ## gutter of a medieval street, runs down the middle of the paving, and where cart wheels
 ## wore their two ruts beside it.
 ##
-## The layout names the streets that have one (`city.kennels`, names of its paths). For
+## The layout names the streets that have one (`city.kennels`, names of its paths), and may
+## give others as lines of their own (`city.drains`) where the gutter does not follow a path
+## from end to end: through a court where people gather it would cut the scene in two. For
 ## every grid point near such a street this gives metres along it (x), metres to the side of
 ## its middle (y), how surely the street runs there (z, 0 to 1) and which way "to the side"
 ## points (w, an angle on world x, z). build_zone.gd bakes the four into the ground mesh
@@ -27,10 +29,12 @@ var _field := {}
 var _nearest := {}
 
 
-func _init(paths: Array, names: Array) -> void:
+func _init(paths: Array, names: Array, drains := []) -> void:
 	for path: Dictionary in paths:
 		if path["name"] in names:
 			_lay(_rounded(path["points"]))
+	for line: Array in drains:
+		_lay(_rounded(line))
 	_part()
 
 

@@ -46,6 +46,8 @@ const BARB := 0.37
 const HEAP_TURNS := 16
 ## Metres from the walk past which no heap can reach it.
 const HEAP_REACH := 6.0
+## Walls lower than this are garden walls: her thorn may come over them.
+const ROOM_WALL := 3.5
 const HEAP_SIZES: Array[float] = [1.0, 0.85, 0.7, 0.55, 0.4]
 
 var bower: RefCounted
@@ -116,7 +118,7 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 func terrain_uv2(builder: Object, x: int, y: int) -> Vector2:
 	_find_gate(builder)
 	var soot := 0.0
-	for q in [[80.4, 163.6, 3.0], [106.8, 240.0, 4.6], [156.6, 27.6, 1.6]]:
+	for q in [[80.4, 163.6, 3.0], [106.8, 240.0, 4.6], [163.0, 29.6, 1.6]]:
 		var far := Vector2(x, y).distance_to(Vector2(q[0], q[1]))
 		soot = maxf(soot, 1.0 - smoothstep(q[2] * 0.4, q[2], far))
 	# Nothing lies pale under her thicket: rotted leaf, black and wet.
@@ -187,6 +189,9 @@ func build(builder: Object) -> void:
 	var abbey: Dictionary = b.z["abbey"]
 	var region := b.zroot.get_node("NavigationRegion3D") as NavigationRegion3D
 	ground = STAND_GROUND.new(b, region.navigation_mesh)
+	for q: Array in b.z["keep_off"]:
+		var on_floor := func(x: float, y: float) -> bool: return _floor_sd(x, y) < 0.0
+		ground.hold(Vector2(q[0], q[1]), float(q[2]) + 0.6, on_floor)
 	var props: Node = b.add(b.zroot, Node3D.new(), "Props")
 	var works := ABBEY_WORKS.new(self)
 	var yard := ABBEY_YARD.new(self)
@@ -528,8 +533,10 @@ func _plant_thicket(holder: Node) -> void:
 			var inland := _floor_sd(p.x, p.y)
 			var kind := 1 if flowering else (3 if inland > 7.0 else rng.randi_range(0, 1) * 2)
 			_put(heap_x[kind], p.x, p.y, size)
-			if inland < HEAP_REACH:
-				heap_x[kind][-1][0] = _clear_heap(heap_x[kind][-1][0], canes[kind])
+			var at: Transform3D = heap_x[kind][-1][0]
+			var walls := _walls_beside(at.origin)
+			if inland < HEAP_REACH or walls:
+				heap_x[kind][-1][0] = _clear_heap(at, canes[kind], walls)
 			# Only what overhangs the floor needs to throw its shade there.
 			if inland < 4.0:
 				shade_x[kind].append(heap_x[kind][-1])
@@ -545,8 +552,9 @@ func _plant_thicket(holder: Node) -> void:
 	print("thicket %s, dead oaks %d" % [heaped, stood.size()])
 
 
-func _clear_heap(at: Transform3D, canes: PackedVector3Array) -> Transform3D:
-	## The heap turned, and if need be made smaller, until none of it is where he stands.
+func _clear_heap(at: Transform3D, canes: PackedVector3Array, walls: Array) -> Transform3D:
+	## The heap turned, and if need be made smaller, until none of it is where he stands
+	## and none has come through the wall it grows behind.
 	var best := at
 	var least := 1 << 30
 	for size in HEAP_SIZES:
@@ -554,13 +562,41 @@ func _clear_heap(at: Transform3D, canes: PackedVector3Array) -> Transform3D:
 			var turn := Basis(Vector3.UP, TAU * k / HEAP_TURNS).scaled(Vector3.ONE * size)
 			var tried := Transform3D(at.basis * turn, at.origin)
 			var n: int = ground.in_him(canes, tried)
+			for w: Array in walls if n < least else []:
+				n += _through(w, canes, tried)
 			if n < least:
 				least = n
 				best = tried
 			if n == 0:
 				return tried
-	print("a heap at %s still passes through him, %d points" % [at.origin, least])
+	print("a heap at %s still passes through him or a wall, %d points" % [at.origin, least])
 	return best
+
+
+func _walls_beside(at: Vector3) -> Array:
+	## The walls of rooms a heap rooted here could reach: both ends in the plan, and the top.
+	var out := []
+	var p := Vector2(at.x, -at.z)
+	for w in b.z["abbey"]["walls"]:
+		if float(w["height"]) < ROOM_WALL:
+			continue
+		var from := Vector2(w["line"][0], w["line"][1])
+		var to := Vector2(w["line"][2], w["line"][3])
+		if Geometry2D.get_closest_point_to_segment(p, from, to).distance_to(p) < HEAP_REACH:
+			out.append([from, to, b.h_at(p.x, p.y) + float(w["height"])])
+	return out
+
+
+static func _through(wall: Array, canes: PackedVector3Array, at: Transform3D) -> int:
+	## How many points of a heap stand on the far side of this wall, lower than its top.
+	var root := Vector2(at.origin.x, -at.origin.z)
+	var n := 0
+	for q in canes:
+		var p := at * q
+		if p.y < wall[2]:
+			if Geometry2D.segment_intersects_segment(root, Vector2(p.x, -p.z), wall[0], wall[1]):
+				n += 1
+	return n
 
 
 func _plant_ground(holder: Node) -> void:

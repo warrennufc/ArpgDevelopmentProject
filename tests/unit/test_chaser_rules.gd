@@ -116,7 +116,8 @@ func test_after_a_flinch_it_follows_at_once() -> void:
 	await _until(struck)
 	chaser.take_hit(1.0, Vector3.ZERO)
 	stage.player.global_position = Vector3(0, 0, 4)
-	await stage.seconds(0.5)
+	# 0.25 s of flinch, 0.25 s to gather speed, and 0.1 s at full speed.
+	await stage.seconds(0.6)
 	assert_true(chaser.global_position.z > NEAR.z + 0.7, "it walks after him")
 
 
@@ -149,7 +150,7 @@ func test_the_ring_shows_the_circle_and_never_follows_the_hero() -> void:
 		var ring := chaser._ring
 		var circle := chaser.global_position + Vector3(0, 0, 1.4)
 		assert_true(ring.visible, "from the first tick")
-		assert_almost_eq(_paint(ring, &"fill_strength"), 0.10, 0.01, "the light style")
+		assert_eq(_paint(ring, &"fill_colour"), AttackRing.DARK_RED, "a small blow's style")
 		assert_almost_eq(_paint(ring, &"radius"), 1.0)
 		stage.player.global_position = Vector3(5, 0, 2)
 		var at := chaser.global_position
@@ -171,6 +172,7 @@ func test_it_turns_to_the_circle_at_one_speed_within_the_time() -> void:
 		await stage.ticks(1)
 		chaser.rotation.y = 0.0
 		chaser.global_position = NEAR
+		chaser.brain.notice_time = 0.0
 		chaser.brain.step(0.0, 1.5)
 		chaser.brain.step(0.0, 1.5)
 		var turns: Array[float] = []
@@ -236,22 +238,26 @@ func test_what_breaks_a_windup_takes_the_ring_away() -> void:
 		assert_eq(struck.size(), 0)
 
 
-func test_a_normal_ring_is_lighter_than_a_heavy_one_and_both_have_a_dark_edge() -> void:
+func test_a_normal_ring_fills_dark_and_a_heavy_one_bright_and_both_have_a_dark_edge() -> void:
 	var ring := AttackRing.new()
 	tree.root.add_child(ring)
-	# Line width, line strength and fill strength in spec 0007.
+	# Line width, line strength, fill strength and fill colour in spec 0007 and #396.
+	var red := Color(0.878, 0.208, 0.169)
 	var looks := {
-		AttackRing.Style.NORMAL: [0.04, 0.75, 0.10], AttackRing.Style.HEAVY: [0.07, 0.9, 0.45]
+		AttackRing.Style.NORMAL: [0.04, 0.75, 0.45, Color(0.45, 0.03, 0.03)],
+		AttackRing.Style.HEAVY: [0.07, 0.9, 0.45, red],
 	}
 	for style: AttackRing.Style in looks:
 		ring.warn(Vector3.ZERO, Vector3.ZERO, 1.5, 0.6, style)
 		var look: Array = looks[style]
 		assert_almost_eq(_paint(ring, &"radius"), 1.5, 0.001, "red ends where the blow does")
 		assert_almost_eq(_paint(ring, &"line_width"), look[0], 0.001)
-		assert_almost_eq(_paint(ring, &"edge_width"), 0.03, 0.001)
+		assert_almost_eq(_paint(ring, &"edge_width"), 0.04, 0.001)
 		assert_almost_eq(_paint(ring, &"line_strength"), look[1], 0.01)
 		assert_almost_eq(_paint(ring, &"fill_strength"), look[2], 0.01)
-		assert_almost_eq(_paint(ring, &"edge_strength"), 0.7, 0.01)
+		assert_eq(_paint(ring, &"fill_colour"), look[3])
+		assert_eq(_paint(ring, &"line_colour"), red, "the line stays M's red")
+		assert_almost_eq(_paint(ring, &"edge_strength"), 0.95, 0.01)
 		var edge: Color = _paint(ring, &"edge_colour")
 		assert_true(edge.get_luminance() < 0.05, "near black")
 	ring.free()

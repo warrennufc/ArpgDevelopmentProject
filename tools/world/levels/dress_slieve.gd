@@ -17,6 +17,8 @@ const LING_GROUND := Color(0.15, 0.115, 0.095)
 const TURF := Color(0.29, 0.225, 0.13)
 ## How far the camera stands from the hero along its view, less a little.
 const LENS := 38.5
+## Turf mould and crushed straw, trodden dry where the cut sods were spread.
+const SPREAD := Color(0.56, 0.47, 0.34)
 const RIME := Color(0.63, 0.6, 0.56)
 
 var sk: RefCounted
@@ -109,6 +111,10 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 		var bared := (1.0 - smoothstep(0.7, 1.25, tc)) * 0.7
 		bared *= 1.0 - 0.5 * smoothstep(-0.8, -3.0, s)
 		c = c.lerp(PEAT.lerp(SOD, n1), bared)
+	# Where the cutters spread, turned and carried the sods: dry mould trodden pale.
+	var spread := _worn_spot(x, y) * smoothstep(0.2, -1.2, s) * smoothstep(0.4, 2.0, pv)
+	c = c.lerp(SPREAD * (0.9 + 0.2 * n2), spread * 0.62)
+	wet *= 1.0 - 0.9 * spread
 	if _hag_dist(x, y) < 0.6:
 		c = c.lerp(PEAT, 0.6)
 	wet *= 1.0 - smoothstep(0.35, 0.9, _slope(x, y)) * 0.8
@@ -366,6 +372,24 @@ func _keep(st: SurfaceTool, m: Material, name: String, onto: ArrayMesh = null) -
 	var mesh: ArrayMesh = st.commit(onto) if onto != null else st.commit()
 	mesh.surface_set_material(mesh.get_surface_count() - 1, m)
 	return b.call("save_res", mesh, name)
+
+
+func _sod_foot(st: SurfaceTool, p: Vector3, yaw: float) -> void:
+	## They were footed round the ground where he fights, not on it: as dark as he is
+	## and half his height, they hid him among them.
+	var at := Vector2(p.x, -p.z)
+	for q: Array in b.z.get("worn_spots", []):
+		var spot := Vector2(q[0], q[1])
+		var clear := float(q[2]) * 0.95
+		if at.distance_to(spot) < clear:
+			at = spot + (at - spot).normalized() * (clear + 0.12 * at.distance_to(spot))
+	if at != Vector2(p.x, -p.z):
+		if float(b.field_at(b.sd_pool, at.x, at.y)) < 1.0 or _near_landmark(at.x, at.y, 0.4):
+			return
+		if _worn_spot(at.x, at.y) > 0.5 or b.call("_near_marker", at.x, at.y, 2.2):
+			return
+		p = w3(at.x, at.y, float(b.h_at(at.x, at.y)) - 0.03)
+	super._sod_foot(st, p, yaw)
 
 
 # --- people's works -----------------------------------------------------------

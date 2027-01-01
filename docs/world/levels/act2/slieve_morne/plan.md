@@ -165,6 +165,17 @@ The hero and the packs were measured again, though nothing moved: his weakest sp
 
 The shader's cost on a real graphics card is still unmeasured (#242). It reads one more layer of blocks where a block is shattered, and two fewer layers of noise everywhere on rock.
 
+## The turf cutting, trodden pale (2027-01-01)
+
+The hero's weakest spot in the zone was the fight in the turf cutting: dark peat under him, and dark footed sods half his height all round him.
+
+- **From the references** (the pack's turf cutting): where people cut, turn and carry turf all summer, the ground between the rows is trodden dry and pale, and the sods are footed at the edges of it.
+- **Now:** three patches of trodden ground lie under the fights (`worn_spots`), and the sods stand round them.
+
+![Before and after: the turf cutting](turf_before_after.jpg)
+
+Measured again: in that fight the hero went from 8.6 to 21.6 against the ground (limit 8) and from 61% to 91% of his outline showing (limit 60%). The zone's weakest spot is now the kerns on the road at 11.3, with 69% showing. The weakest pack is 25.0, and triangles are the same.
+
 ## Shared systems still missing (PLACEHOLDER)
 
 - Waypoint travel and saving, pack spawner, zone loading: issue #125 (World & Levels), same as every zone.

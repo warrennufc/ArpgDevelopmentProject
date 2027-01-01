@@ -650,7 +650,7 @@ func _p_sluice() -> void:
 			Transform3D(),
 			on_ground(-2.4 + k * 0.6, 0.0, 0.0),
 			Vector3(0.56, 0.12, 1.1),
-			vary(dim(DRESSED, 0.55), 0.2)
+			vary(dim(DRESSED, 0.72), 0.2)
 		)
 
 

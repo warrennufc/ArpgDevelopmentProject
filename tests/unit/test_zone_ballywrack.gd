@@ -367,7 +367,8 @@ func test_the_yard_walls_are_solid() -> void:
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
 	assert_eq(walls.size(), layout["ballywrack"]["walls"].size(), "every wall in the layout")
 	for wall: Node in walls:
-		var seen: AABB = (wall.find_children("*", "MeshInstance3D", true, false)[0]).get_aabb()
+		var seen: AABB = (wall.get_node("Mesh") as MeshInstance3D).get_aabb()
+		seen = seen.merge((wall.get_node("Stones") as MeshInstance3D).get_aabb())
 		var solid: Node = wall.find_children("*", "CollisionShape3D", true, false)[0]
 		var long: float = ((solid as CollisionShape3D).shape as BoxShape3D).size.x
 		assert_almost_eq(long, seen.size.x, 1.0, "%s is solid along its length" % wall.name)

@@ -31,9 +31,15 @@ extends Node3D
 ## exit, and before every keeper who is open for trade: a town has no packs to stand at.
 ## His own light (hero_light.gd) is held off, so the number is the ground's work alone;
 ## add --lit to let it look, settle and stay on, as in play.
+## Add --mail to put the riveted coif and hauberk on him: he is darker in them.
+## A spot in the list may also be any place on the plan, as name@x@y.
 
 const HERO := preload("res://scenes/player/player.tscn")
 const CAMERA_SCRIPT := preload("res://scripts/camera/isometric_camera.gd")
+const MAIL := {
+	WornGear.Slot.HEAD: preload("res://assets/models/gear/riveted_coif_soldier.glb"),
+	WornGear.Slot.CHEST: preload("res://assets/models/gear/riveted_hauberk_soldier.glb"),
+}
 const PREVIEW := preload("res://tools/world/levels/zone_preview.gd")
 ## The picture is read at this size, so a report does not depend on the window.
 const SIZE := Vector2i(960, 540)
@@ -81,6 +87,7 @@ var _for_hero := false
 var _hero: Player
 var _light: HeroLight
 var _lit := false
+var _mail := false
 var _flat := StandardMaterial3D.new()
 var _size := SIZE
 
@@ -93,42 +100,26 @@ func _ready() -> void:
 	_lit = args.has("--lit")
 	if _lit:
 		args.remove_at(args.find("--lit"))
+	_mail = args.has("--mail")
+	if _mail:
+		args.remove_at(args.find("--mail"))
 	if args.size() < 2:
-		push_error("usage: -- <zone.tscn> <out.json> [pack,pack] [--hero [--lit]]")
+		push_error("usage: -- <zone.tscn> <out.json> [pack,name@x@y] [--hero [--lit] [--mail]]")
 		get_tree().quit(1)
 		return
 	_run.call_deferred(args, hero)
 
 
 func _run(args: PackedStringArray, hero: bool) -> void:
-	# Drawn at the size it is read at: a third of the pixels of a full frame.
-	_size = HERO_SIZE if hero else SIZE
-	get_window().size = _size
-	get_window().content_scale_size = _size
-	_flat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_flat.albedo_color = Color(0, 0, 1)
-	_flat.disable_fog = true
-	_zone = load(args[0]).instantiate()
-	add_child(_zone)
-	_for_hero = hero
-	if not hero:
-		_add_mobs()
-	for m in _mobs:
-		_own[m] = m.material_override
-	_stop_what_moves()
-	_rig = Node3D.new()
-	_rig.set_script(CAMERA_SCRIPT)
-	var cam := Camera3D.new()
-	cam.name = "Camera3D"
-	cam.current = true
-	_rig.add_child(cam)
-	add_child(_rig)
+	_open(args[0], hero)
 	var packs := {}
 	for marker in _zone.get_node("Markers/Packs").get_children():
 		packs[String(marker.name)] = (marker as Node3D).position
 	var way := await _way() if hero else {}
+	var only := args[2] if args.size() > 2 else ""
+	way.merge(_places(only))
 	var spots := packs.merged(way)
-	_keep_only(spots, args[2] if args.size() > 2 else "")
+	_keep_only(spots, only)
 	var found := {}
 	for id: String in spots:
 		found[id] = await _measure(spots[id])
@@ -147,10 +138,37 @@ func _run(args: PackedStringArray, hero: bool) -> void:
 		report["way"] = _pick(found, way)
 		report["facings"] = FACINGS
 		report["own_light"] = _lit
+		report["mail"] = _mail
 	var f := FileAccess.open(args[1], FileAccess.WRITE)
 	f.store_string(JSON.stringify(report, "  ") + "\n")
 	f.close()
 	get_tree().quit()
+
+
+## Loads the zone and the game camera over it, with nothing moving.
+func _open(zone: String, hero: bool) -> void:
+	# Drawn at the size it is read at: a third of the pixels of a full frame.
+	_size = HERO_SIZE if hero else SIZE
+	get_window().size = _size
+	get_window().content_scale_size = _size
+	_flat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_flat.albedo_color = Color(0, 0, 1)
+	_flat.disable_fog = true
+	_zone = load(zone).instantiate()
+	add_child(_zone)
+	_for_hero = hero
+	if not hero:
+		_add_mobs()
+	for m in _mobs:
+		_own[m] = m.material_override
+	_stop_what_moves()
+	_rig = Node3D.new()
+	_rig.set_script(CAMERA_SCRIPT)
+	var cam := Camera3D.new()
+	cam.name = "Camera3D"
+	cam.current = true
+	_rig.add_child(cam)
+	add_child(_rig)
 
 
 ## The spots along the way through and before the open keepers, by name.
@@ -170,6 +188,20 @@ func _way() -> Dictionary:
 			# A step before the keeper, where the hero stands to trade.
 			var keeper := s as Node3D
 			out["at_" + String(s.name)] = keeper.global_position - keeper.basis.z * 1.8
+	return out
+
+
+## The places of a list written as name@x@y, by that whole text.
+func _places(only: String) -> Dictionary:
+	var out := {}
+	var map := get_world_3d().navigation_map
+	for one in only.split(","):
+		var part := one.split("@")
+		if part.size() == 3:
+			var at := Vector3(float(part[1]), 0.0, -float(part[2]))
+			out[one] = NavigationServer3D.map_get_closest_point_to_segment(
+				map, at + Vector3.UP * 60.0, at + Vector3.DOWN * 60.0
+			)
 	return out
 
 
@@ -216,6 +248,7 @@ func _stand_hero(at: Vector3, facing: int) -> void:
 	_hero.position = at + Vector3.UP * 0.05
 	_hero.rotation.y = deg_to_rad(facing)
 	add_child(_hero)
+	_dress()
 	_rig.global_position = at
 	# Measured without the light he carries (hero_light.gd): the ground must do it alone.
 	_light = _hero.model.light
@@ -247,6 +280,11 @@ func _stand_hero(at: Vector3, facing: int) -> void:
 		var last := strengths.slice(-LIGHT_STILL)
 		if last.size() == LIGHT_STILL and last.max() - last.min() <= LIGHT_REST:
 			break
+
+
+func _dress() -> void:
+	for slot: WornGear.Slot in MAIL if _mail else {}:
+		_hero.model.gear.wear(slot, MAIL[slot])
 
 
 ## The nearest ground the hero can stand on: an ambusher waits out in the water.

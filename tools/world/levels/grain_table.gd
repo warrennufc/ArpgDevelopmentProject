@@ -4,12 +4,20 @@ extends RefCounted
 ## (37, 17), so that one read gives two layers of a noise, and b and a on their own.
 
 const SIZE := 256
+## One file for all zones: a copy a zone put the same 260 kB in the repository each time.
+## Delete it and build any zone to make it again.
+const SHARED := "res://assets/textures/world/grain_table.res"
 
 
-static func texture(b: Object) -> Texture2D:
-	## Made once per zone and saved beside its pieces.
-	if b.mats.has("moor_grain"):
-		return b.mats["moor_grain"]
+static func texture(_b: Object = null) -> Texture2D:
+	if not ResourceLoader.exists(SHARED):
+		DirAccess.make_dir_recursive_absolute(SHARED.get_base_dir())
+		var made := ImageTexture.create_from_image(numbers())
+		ResourceSaver.save(made, SHARED, ResourceSaver.FLAG_COMPRESS)
+	return load(SHARED) as Texture2D
+
+
+static func numbers() -> Image:
 	var r := RandomNumberGenerator.new()
 	r.seed = 256037017
 	var raw := PackedByteArray()
@@ -21,6 +29,4 @@ static func texture(b: Object) -> Texture2D:
 		for x in range(SIZE):
 			var from := ((y + 17) % SIZE) * SIZE + (x + 37) % SIZE
 			raw[(y * SIZE + x) * 4 + 1] = raw[from * 4]
-	var image := Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RGBA8, raw)
-	b.mats["moor_grain"] = b.call("save_res", ImageTexture.create_from_image(image), "moor_grain")
-	return b.mats["moor_grain"]
+	return Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RGBA8, raw)

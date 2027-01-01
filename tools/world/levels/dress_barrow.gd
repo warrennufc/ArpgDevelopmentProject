@@ -15,6 +15,7 @@ extends "res://tools/world/levels/dress_mountain.gd"
 ## Original work.
 
 const BARROW_KIT := preload("res://tools/world/levels/barrow_kit.gd")
+const DEPTHS := preload("res://tools/world/levels/cave_depths.gd")
 const BARROW_LOOK := preload("res://tools/world/levels/barrow_look.gd")
 const BARROW_ROCK := preload("res://tools/world/levels/barrow_rock.gd")
 const BARROW_FLOOR := preload("res://tools/world/levels/barrow_floor.gd")
@@ -88,16 +89,6 @@ func _feet(x: float, y: float) -> float:
 ## What feet, hands and shoulders have rubbed the rock to, in the caves.
 func rubbed_color() -> Color:
 	return FLOUR * 1.4  # a wall gets less of the light than the floor
-
-
-## 1 on the layout's "worn_spots" [x, y, radius], where he would still be hard to find:
-## feet turn there, and have ground the spar finest and palest.
-func _worn_spot(x: float, y: float) -> float:
-	var most := 0.0
-	for q: Array in b.z.get("worn_spots", []):
-		var off := Vector2(x - float(q[0]), y - float(q[1])).length()
-		most = maxf(most, 1.0 - smoothstep(float(q[2]) * 0.5, float(q[2]), off))
-	return most
 
 
 func _narrow(x: int, y: int) -> float:
@@ -314,6 +305,13 @@ func build(builder: Object) -> void:
 	_build_cave_litter(fol)
 	_build_roof()
 	_build_ambient_boxes()
+	var beds := {
+		"tones": [LIMESTONE_DARK, LIMESTONE, LIMESTONE_DARK], "mat": rock.rock_mat(), "beds": 2
+	}
+	beds["long"] = 1.5
+	beds["rough"] = 0.17
+	beds["clear"] = 0.0
+	DEPTHS.new(self, beds, _ground_top).build(props)
 	_spare_the_lamps(props, FLAT)
 
 
@@ -360,6 +358,8 @@ func _build_landmark(holder: Node, lm: Dictionary) -> void:
 			_cage_heaps(holder, id)
 		"lower_gate":
 			_lower_gate(holder, id, x, y)
+		"deep_lamp":
+			pass  # cave_depths.gd sets it on its own ledge
 		_:
 			super._build_landmark(holder, lm)
 
@@ -467,6 +467,10 @@ func _spare_the_lamps(props: Node, flat: Array[String]) -> void:
 		for id in flat:
 			if whole.begins_with(id):
 				_shadeless(n)
+
+
+func _ground_top(p: Vector2) -> float:
+	return b.h_at(p.x, p.y)
 
 
 func _part(node: Node, st: SurfaceTool, m: Material, file: String, part: String) -> MeshInstance3D:
