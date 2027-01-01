@@ -173,6 +173,16 @@ Four caged lamps burn on ways below ours, where no road goes: at the souterrain'
 
 Measured again: the hero passes at all 83 spots, the weakest still 10.7, at 330 m (limit 8), and the weakest pack is still 20.5, at the sinkhole. The heaviest view is unchanged: the forecourt, 1.32 million triangles at rest and 2.20 in a full fight.
 
+## Rock, not bricks (2027-01-01)
+
+QA's note on the step above: the ledges read as rows of blocks, and the dust ended in a hard line at the souterrain's foot. References: limestone brinks in the Burren and the sea cliffs of Ailladie. Each ledge is now one unbroken rib, broken back stone by stone, with long beds and split stones fallen on it; the dust thins out before a wall or a hill covers it; each lamp below stands on a ledge of its own. The plan of the Ember Mines tells what the review found.
+
+![Before and after: the ledges](ledges_before_after.jpg)
+
+Measured again: the hero passes at all 83 spots in the worst of four facings, the weakest still 10.7, at 330 m (limit 8), and the weakest pack is still 20.5, at the sinkhole. The heaviest view is the forecourt as before: 1.32 million triangles at rest (limit 1.4) and 2.20 in a full fight (limit 2.5).
+
+The hero was also run through the whole zone and read every 0.2 s (`way_run` of #442, with the new light of #447): he is under the limit of 8 in 44 of 458 looks. Most lie at 118 to 127 m and 172 to 200 m, where his own light stays on over middling ground and makes him as light as the floor (#452, for Art). With the light off he still falls short for a step or two at 36 m and 115 m (something stands before him), and at 355 to 371 m and 393 m (the floor is as dark as he is). Those are for the next pass here.
+
 ## Performance
 
 2026-12-30, full fight (the hero and 40 moving stand-ins of 10,000 triangles, limits 2.5 million triangles and 1,500 draw calls, PLACEHOLDER, #363), from `zone_load.gd` at its standard size:

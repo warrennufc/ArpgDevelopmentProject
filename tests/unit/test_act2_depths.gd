@@ -9,6 +9,8 @@ const LAYOUT := "res://data/world/levels/act2/%s.json"
 const ZONE := "res://scenes/zones/act2/%s.tscn"
 ## No stone of a ledge lies nearer than this to ground a hero can stand on (m).
 const OFF_FLOOR := 1.0
+## Metres kept from the open hill over the barrow.
+const HILL_CLEAR := 6.0
 ## A lamp this strong casts shadows (shared contract), and those are for fights.
 const SHADOWLESS := 2.0
 
@@ -81,6 +83,19 @@ func test_no_ledge_lies_on_a_floor_or_hides_one() -> void:
 				sight.blocker(at + Vector3.UP * 0.1) == null, "%s: hidden at %s" % [name, at]
 			)
 		zone.free()
+
+
+func test_no_ledge_runs_out_over_the_lit_hill() -> void:
+	# A ledge's back ends in black. On the turf over the barrow that was a hard black patch.
+	var hill: Array = _layout("barrowdeep")["underground"]["open_hill"]
+	var zone := _load("barrowdeep")
+	var nearest := INF
+	for part: MeshInstance3D in _ledges(zone):
+		for v: Vector3 in part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			var at := part.global_transform * v
+			nearest = minf(nearest, Vector2(at.x - hill[0], -at.z - hill[1]).length())
+	assert_true(nearest > float(hill[2]) + HILL_CLEAR, "%.1f m from its middle" % nearest)
+	zone.free()
 
 
 func test_every_far_lamp_burns_and_casts_no_shadow() -> void:
