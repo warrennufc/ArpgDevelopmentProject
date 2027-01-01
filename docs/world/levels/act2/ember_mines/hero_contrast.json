@@ -1,6 +1,6 @@
 {
   "_doc": "Lightness of the hero against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "cd638e00b47f7ad8448e5c5149b326daf98f39f8baa42abaa461204f5dce0c49",
+  "built_sha256": "7d1bcd83a8b5244a6beefd47c2d53a8565ab5d4599fc8c3f1fe7850109da9774",
   "facings": [
     0,
     90,
@@ -38,15 +38,15 @@
     "p03_tub_road": {
       "by_facing": [
         27.4,
-        26.7,
+        26.6,
         32.0,
         29.5
       ],
       "colour": 29.6,
-      "ground": 54.6,
+      "ground": 54.5,
       "mobs": 27.9,
-      "shown": 0.84,
-      "step": 26.7
+      "shown": 0.85,
+      "step": 26.6
     },
     "p04_sorting_east": {
       "by_facing": [
@@ -167,29 +167,29 @@
     },
     "p13_hall_west": {
       "by_facing": [
-        18.4,
+        18.3,
         15.3,
-        21.1,
-        22.9
+        21.3,
+        22.8
       ],
       "colour": 15.3,
       "ground": 45.4,
       "mobs": 30.1,
-      "shown": 0.84,
+      "shown": 0.82,
       "step": 15.3
     },
     "p14_hall_east": {
       "by_facing": [
-        12.1,
-        10.1,
-        14.6,
-        15.7
+        11.8,
+        9.8,
+        14.3,
+        15.6
       ],
-      "colour": 10.5,
-      "ground": 39.2,
+      "colour": 10.4,
+      "ground": 38.9,
       "mobs": 29.1,
-      "shown": 0.67,
-      "step": 10.1
+      "shown": 0.68,
+      "step": 9.8
     },
     "p15_oath_warden": {
       "by_facing": [
@@ -574,8 +574,8 @@
       "by_facing": [
         14.2,
         12.2,
-        16.8,
-        18.8
+        16.7,
+        18.7
       ],
       "colour": 12.3,
       "ground": 44.6,
@@ -611,7 +611,7 @@
     },
     "way_250m": {
       "by_facing": [
-        17.4,
+        17.5,
         16.1,
         19.6,
         22.3
