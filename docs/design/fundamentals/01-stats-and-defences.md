@@ -33,6 +33,18 @@ Every hero starts with 10 in all four attributes. Only points **above 10** give 
 - **Crit example.** An axe with 5%, a +6% roll on it and +3 points from a talent give 14% (PROPOSED, #323).
 - **Life regen on gear** is a share of life too (PROPOSED, #324). It is added to the 1% first, then the total doubles. Regen never refills Mana Barrier.
 
+## Rules: death and coming back
+
+Death costs nothing, puts him back where he entered the zone, and killed mobs stay dead (M; where exactly: spec 0011 rule 10). The rest is PROPOSED and mostly built (`player_vitals.gd`):
+
+1. **He lies dead for 2.5 s** (`respawn_delay`), long enough to see what killed him. No input counts in that time, and nothing pressed before or during it happens afterwards.
+2. **He stands up whole:** full life, full Mana Barrier, no damage over time or other effect, dodge and skills ready. Momentum and Steady Aim start from zero.
+3. **Nobody is waiting for him.** What was chasing him goes idle, and nobody notices him until his first order (spec 0007 rule 8). Every living mob is back in its place at full life, as when he returns to a zone (spec 0011 rule 8), so a boss can't be worn down by dying at it.
+
+Not built yet: Mana Barrier, skills and the effects, which don't exist in the game, and the whole of rule 3 after "goes idle".
+
+**Room for life on kill.** No item or skill gives it today. If one ever does, it follows life on hit's rule: a share of maximum life, never a flat number, once per attack however many it kills, and counted in doc 04's sustain tables before it drops.
+
 ## Rules: how the defences layer
 
 A hit meets these in order (M, issue #22). Each one works on what the last one let through.
