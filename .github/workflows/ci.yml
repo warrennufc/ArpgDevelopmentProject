@@ -98,6 +98,10 @@ jobs:
           python3 -m unittest tools/design/test_loot_sim.py
           python3 tools/design/loot_sim.py --check
           python3 tools/design/loot_pace.py --check
+      - name: The save spec's example and stretches match the game's data (spec 0011)
+        run: |
+          python3 -m unittest tools/design/test_saving.py
+          python3 tools/design/save_gaps.py --check
       - name: Rebuild reach tool (one edit rebuilds only what stands near it)
         run: python3 -m unittest tools/world/levels/test_rebuild_reach.py
 
