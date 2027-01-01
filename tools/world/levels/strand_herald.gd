@@ -44,7 +44,7 @@ const OARS: Array = [
 const SHIELDS: Array = [[220.5, 138.1], [228.95, 151.6]]
 
 ## The curve of the galley's stem, along her and up, to where its head begins to curl.
-const STEM: Array[Vector2] = [
+const PROW_LINE: Array[Vector2] = [
 	Vector2(3.7, 0.0),
 	Vector2(4.5, 0.45),
 	Vector2(5.1, 1.3),
@@ -112,7 +112,7 @@ func _hall() -> void:
 		func(x: float) -> Vector3: return _hall_lie() * Vector3(x, 0.0, 0.0)
 	)
 	sweep(keel, Vector3.BACK, Vector2(0.34, 0.4), Vector2(0.34, 0.4), WET_OAK * 1.5)
-	var stem := STEM.map(func(p: Vector2) -> Vector3: return _hall_lie() * Vector3(p.x, p.y, 0.0))
+	var stem := PROW_LINE.map(func(p: Vector2) -> Vector3: return _hall_lie() * Vector3(p.x, p.y, 0.0))
 	_curled(stem, Vector3.LEFT, 0.66, Vector2(0.36, 0.64), CARVED)
 	_hall_floor()
 
@@ -155,7 +155,7 @@ func _hall_strakes() -> void:
 			pts.append(_rib_at(lerpf(q[2], q[3], k / 12.0), q[1], side, 1.07))
 		var to_stem: bool = q[3] > 4.5
 		if to_stem:
-			pts.append(_stem_at(pts[12], side))
+			pts.append(_prow_at(pts[12], side))
 		var up := _rib_at(0.0, q[1] + 0.05, side) - _rib_at(0.0, q[1] - 0.05, side)
 		var size := Vector2(0.4, 0.07)
 		var tone := WET_OAK.lerp(GREY_OAK, 0.3 + 0.4 * dice(q[1], side)) * 1.15
@@ -169,12 +169,12 @@ func _hall_strakes() -> void:
 
 
 ## Where a strake that has come as far forward as `p` is let into the stem.
-func _stem_at(p: Vector3, side: float) -> Vector3:
+func _prow_at(p: Vector3, side: float) -> Vector3:
 	var at := _hall_lie().affine_inverse() * p
-	for k in range(1, STEM.size()):
-		if STEM[k].y >= at.y:
-			var t := clampf(inverse_lerp(STEM[k - 1].y, STEM[k].y, at.y), 0.0, 1.0)
-			var x := lerpf(STEM[k - 1].x, STEM[k].x, t)
+	for k in range(1, PROW_LINE.size()):
+		if PROW_LINE[k].y >= at.y:
+			var t := clampf(inverse_lerp(PROW_LINE[k - 1].y, PROW_LINE[k].y, at.y), 0.0, 1.0)
+			var x := lerpf(PROW_LINE[k - 1].x, PROW_LINE[k].x, t)
 			return _hall_lie() * Vector3(maxf(x, at.x + 0.05), at.y, side * 0.17)
 	return p
 
