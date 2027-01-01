@@ -1,4 +1,4 @@
-"""Tests for pack_fight.py: the model, the recipes and the warnings of spec 0014.
+"""Tests for pack_fight.py: the model, the recipes and the warnings of spec 0015.
 
     python3 -m pytest -q tools/design/test_pack_fight.py
 """
@@ -44,7 +44,7 @@ def test_room_round_the_hero():
     mobs = pf.make_pack({"swarmer": 6, "chaser": 5, "bruiser": 2}, 1, random.Random(1))
     pf.place(mobs, random.Random(1))
     assert all(m["role"] == "swarmer" for m in mobs if m["waits"])
-    mobs = pf.make_pack({"swarmer": 6, "chaser": 3, "bruiser": 1}, 1, random.Random(1))  # spec 0014, criterion 4
+    mobs = pf.make_pack({"swarmer": 6, "chaser": 3, "bruiser": 1}, 1, random.Random(1))  # spec 0015, criterion 4
     pf.place(mobs, random.Random(1))
     assert [m["role"] for m in mobs if m["waits"]] == ["swarmer"] * 3
 
@@ -91,7 +91,7 @@ def test_the_hard_pack_stays_as_decided():
 
 def test_hard_packs_hold_the_limits():
     """Doc 04's own yardstick, every swing hits all: standing loses, moving wins when each attack hits three. The axe
-    has spec 0013's timing. Two points of luck."""
+    has spec 0014's timing. Two points of luck."""
     for act in pf.ACTS:
         for cls in pf.CLASSES:
             roles = pf.RECIPES["Hard"][act]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The timing tables of spec 0013 (the weight of a blow).
+"""The timing tables of spec 0014 (the weight of a blow).
 
 Damage, total time and weight class come from data/skills/*.tres. The shape inside that total
 comes from the rule in shape(), so nothing here can change damage per second. The targets must
@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILLS = ROOT / "data" / "skills"
-SPEC = ROOT / "docs" / "design" / "specs" / "0013-weight-of-a-blow.md"
+SPEC = ROOT / "docs" / "design" / "specs" / "0014-weight-of-a-blow.md"
 
 LIGHT, MEDIUM, HEAVY = 0, 1, 2
 WEIGHTS = ("Light", "Medium", "Heavy")
@@ -67,7 +67,7 @@ def read_attack(name: str) -> dict:
 
 
 def shape(contact: float, total: float, weight: int) -> dict:
-    """Spec 0013's rule: where the parts of a blow fall inside its unchanged total."""
+    """Spec 0014's rule: where the parts of a blow fall inside its unchanged total."""
     held = math.floor(total * HELD_SHARE[weight] * 100 + 0.5 + 1e-6) / 100
     return {"pose": POSE[weight], "hold": contact - POSE[weight] - STRIKE[weight], "strike": STRIKE[weight],
             "contact": contact, "held": held, "rise": total - contact - held, "recovery": total - contact,

@@ -1,4 +1,4 @@
-"""Checks for spec 0013's timing tables. Run: python3 -m pytest tools/design/test_blow_timing.py"""
+"""Checks for spec 0014's timing tables. Run: python3 -m pytest tools/design/test_blow_timing.py"""
 
 import json
 import sys

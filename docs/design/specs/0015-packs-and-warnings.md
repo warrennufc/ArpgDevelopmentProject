@@ -1,4 +1,4 @@
-# Spec 0014: Packs and warnings
+# Spec 0015: Packs and warnings
 
 Owner: World & Levels (placing), Gameplay (places and turns), Art and Audio (warnings), QA (tests) · Status: **PROPOSED** by Design. Decided by M and kept: standing still is punished; harder packs of 6, later 7, two of them bruisers; only heavy attacks ignore Dodge; fixed zone levels; linear zones.
 
@@ -121,7 +121,7 @@ XP in the built zones, of doc 03's need, in chasers: act 1 209 of 1420, act 2 56
 
 ## The axe got faster
 
-[PR #465](https://github.com/warrennufc/arpgdevelopmentproject/pull/465) and spec 0013 land the axe at 0.25 s instead of 0.40. All tables here use that. His first blow comes sooner, so with rules W2 and W3 a Warrior who stands and hits all wins 11% and 21% of hard packs in acts 1 and 2. The limit is 10%. W3 itself costs 1 to 4 of those points.
+[PR #465](https://github.com/warrennufc/arpgdevelopmentproject/pull/465) and spec 0014 land the axe at 0.25 s instead of 0.40. All tables here use that. His first blow comes sooner, so with rules W2 and W3 a Warrior who stands and hits all wins 11% and 21% of hard packs in acts 1 and 2. The limit is 10%. W3 itself costs 1 to 4 of those points.
 
 **Recommended: 10% more life for the bruisers of hard packs.** It is the smallest change that brings every act under 10% with room to spare. No hit grows, moving and clumsy stay inside their limits, and XP is unchanged. A hard pack then holds 5% more life. Row to add in `fundamentals.json`: `hard_pack.bruiser_life_multiplier: 1.1`, read by `simulate.gd`'s `hard_pack()` and by the pack spawner.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Packs and warnings: the numbers behind spec 0014.
+"""Packs and warnings: the numbers behind spec 0015.
 
     python3 tools/design/pack_fight.py             prints every table, all acts (about 80 s)
     python3 tools/design/pack_fight.py --validate  compares the model with the generated tables of doc 04 (30 s)
@@ -10,7 +10,7 @@ The fight is a port of tools/design/fundamentals/simulate.gd, swing by swing, wi
 On top of it stand three things doc 04 leaves out: how many bodies fit round the hero, which of them one attack
 reaches (from the attack's own shape), and the gap between two wind-ups (spec 0007 rule 6). Life, damage, XP, avoid
 rates, the chaser and the attack shapes are read from the game's data. Only RECIPES, BODY and TELL are decided here
-(PROPOSED, spec 0014).
+(PROPOSED, spec 0015).
 
 Not in the model: walls, walking up to the pack, bodies that block the way, heals and buffs of single skills, damage
 over time, supports' tricks. Every attack does the average hero's average hit, as in doc 04.
@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import skill_data
 
-SPEC = ROOT / "docs" / "design" / "specs" / "0014-packs-and-warnings.md"
+SPEC = ROOT / "docs" / "design" / "specs" / "0015-packs-and-warnings.md"
 DOC_04 = ROOT / "docs" / "design" / "fundamentals" / "04-balance-targets.md"
 BESTIARY = ROOT / "docs" / "design" / "creatures" / "bestiary.md"
 MARK = ("<!-- packs:start -->", "<!-- packs:end -->")
@@ -36,7 +36,7 @@ T = json.loads((ROOT / "data" / "balance" / "fundamentals.json").read_text())
 ROLES, RANKS = T["mobs"]["roles"], T["mobs"]["ranks"]
 CLASSES, ACTS = ("warrior", "ranger", "mage"), ("1", "2", "3", "4")
 HEAVY = ("bruiser", "boss")
-# Seconds to contact and after it. The axe of spec 0013 and PR 465, which fundamentals.json on main does not have yet;
+# Seconds to contact and after it. The axe of spec 0014 and PR 465, which fundamentals.json on main does not have yet;
 # the other classes still read fundamentals.json. Delete this line once it does.
 AXE = {"windup_seconds": 0.25, "recovery_seconds": 0.60}
 SEED = 20270101
@@ -63,7 +63,7 @@ def body_radius(scene):
     return float(re.search(r"^radius = ([\d.]+)", text, re.M).group(1))
 
 
-# --- Decided by spec 0014 -----------------------------------------------------
+# --- Decided by spec 0015 -----------------------------------------------------
 
 # role: body radius, distance between middles when it strikes. Chaser and crab are the game's; the crab stands for
 # every bruiser (spec 0006 measures it at 1.9 m). Swarmer and ranged are PROPOSED.
@@ -184,7 +184,7 @@ def slot_degrees(role):
 
 def place(mobs, rng):
     """The pack comes from one side and closes round him, side by side. Who finds no room waits one step behind.
-    Swarmers give way (spec 0014): bruisers and chasers get their places first."""
+    Swarmers give way (spec 0015): bruisers and chasers get their places first."""
     near = [m for m in mobs if m["role"] != "ranged"]
     rng.shuffle(near)
     near.sort(key=lambda m: m["role"] == "swarmer")
@@ -270,7 +270,7 @@ def make_pack(roles, level, rng):
 
 
 def first_start(mobs, last, heavy_gap):
-    """Spec 0014 W2 and W3. Takes whoever would start a wind-up first; ties: chasers and shooters before swarmers, then
+    """Spec 0015 W2 and W3. Takes whoever would start a wind-up first; ties: chasers and shooters before swarmers, then
     who has waited longest. Its blow is its start plus its warning. If no other blow of its kind lies within the gap it
     starts and holds that moment; else it asks again at the first moment that is free. Returns when it starts."""
     ready = [m for m in mobs if m["blow"] is None and not m["waits"]]
