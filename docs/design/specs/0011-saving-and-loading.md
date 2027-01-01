@@ -89,7 +89,7 @@ Explored ground is a map of 4 x 4 m squares, from the corner with the lowest x a
 
 **Not kept:** life, barrier, cooldowns, effects, items on the ground, mobs' places, the camera.
 
-**An item keeps its dice, not its numbers.** Each mod is stored as its id, its tier and its **roll**, 0 for the lowest value of the tier and 1 for the highest. The number the player sees is worked out from today's table: lowest + roll × (highest − lowest), rounded as the table is. So when Design changes a table, every old item follows: a +8 Strength that was in the middle of its tier is still in the middle. Were the numbers stored, a halved mod would stay at its old strength in old saves for ever, or fail the check below. Every value in today's table comes back exactly from a roll with four decimals (`test_saving.py` tries them all). An item keeps its name's words the same way: base and mods, no text.
+**An item keeps its dice, not its numbers.** Each mod is stored as its id, its tier and its **roll**, 0 for the lowest value of the tier and 1 for the highest. The number the player sees is worked out from today's table: lowest + roll × (highest − lowest), rounded as the table is. A base whose own bonus is a range, as on every ring, amulet and belt (a Ruby Ring gives 20 to 30% Fire resistance), keeps one more roll for it, `base_roll`. So when Design changes a table, every old item follows: a +8 Strength that was in the middle of its tier is still in the middle. Were the numbers stored, a halved mod would stay at its old strength in old saves for ever, or fail the check below. Every value in today's table comes back exactly from a roll with four decimals (`test_saving.py` tries them all). An item keeps its name's words the same way: base and mods, no text.
 
 A Warrior at Slieve Morne's waypoint, his bag shortened (CI checks this example against the item and skill tables):
 
@@ -111,7 +111,8 @@ A Warrior at Slieve Morne's waypoint, his bag shortened (CI checks this example 
       "base": "two_hand_axe_b2", "item_level": 17, "rarity": "magic", "for_class": "warrior",
       "mods": [{"id": "added_physical", "tier": 2, "roll": 1.0}, {"id": "strength", "tier": 3, "roll": 0.0}]
     },
-    "head": {"base": "plate_head_b2", "item_level": 15, "rarity": "common", "for_class": "warrior", "mods": []}
+    "head": {"base": "plate_head_b2", "item_level": 15, "rarity": "common", "for_class": "warrior", "mods": []},
+    "ring_1": {"base": "ruby_ring", "item_level": 15, "rarity": "common", "for_class": "warrior", "base_roll": 0.7, "mods": []}
   },
   "bag": [
     null,
@@ -131,10 +132,14 @@ A Warrior at Slieve Morne's waypoint, his bag shortened (CI checks this example 
 12. **Where.** `%APPDATA%\Emberfall\saves\slot_1.json` to `slot_6.json`. **This needs the project's own user folder switched on (`use_custom_user_dir`, name `Emberfall`) before the first save is ever written.** Today the folder is named after the working title, `Godot\app_userdata\Emberfall (working title)`, so the day the title changes every hero would seem gone.
 13. **Written so that a power cut can't hurt it.** `id` is a random word given to a hero when he is made; `count` goes up by one with each save.
     - **Writing:** write `slot_1.tmp`, read it back and check it. If `slot_1.json` is whole, remove `slot_1.bak` and rename `.json` to `.bak`; if `.json` is damaged or missing, the good `.bak` stays. Then rename `.tmp` to `.json`.
-    - **Loading:** if `.tmp` is whole, has the same `id` and a higher `count` than `.json` (or than `.bak`, when `.json` is not whole), the last save was cut short: finish its renames first. Otherwise remove `.tmp`. Then `.json` is loaded if it is whole, whatever its `count`; if not, `.bak`; if not, `.start`.
+    - **Loading:** the last save was cut short if `.tmp` is whole and one of these holds; then finish its renames first. Otherwise remove `.tmp`.
+        - It has the same `id` and a higher `count` than `.json`, or than `.bak` when `.json` is not whole.
+        - Neither `.json` nor `.bak` is whole, as with a new hero's very first save. If `.start` is whole, `.tmp` must have its `id` and a higher `count`; if not, `.tmp` is taken as it is.
+
+      Then `.json` is loaded if it is whole, whatever its `count`; if not, `.bak`; if not, `.start`.
     - **Once a session,** right after loading, the file he loaded is copied to `slot_1.start`. Two saves can follow each other within seconds, and Windows may still hold both in memory when the power goes.
 
-    On Windows, Godot's rename first deletes the old file and then moves the new one, so a plain "write and rename" has a moment with no save at all. The order above was tried in Godot 4.8 with three saves in a row, each stopped after every step and with the old files whole, damaged or missing: a whole save was never lost (project files, `design/saves_1jan/file_order_probe/`; run on Linux, with Windows's rename played in two steps).
+    On Windows, Godot's rename first deletes the old file and then moves the new one, so a plain "write and rename" has a moment with no save at all. The order above was tried in Godot 4.8 with three saves in a row, each stopped after every step and with the old files whole, damaged or missing: a whole save was never lost. So were 12 mixes of damaged, missing and another hero's files, and the right save loaded each time (project files, `design/saves_1jan/file_order_probe/`; run on Linux, with Windows's rename played in two steps).
 14. **Read with care.** JSON only, with `JSON.new().parse()`, which reports a bad file quietly. Larger than 1 MB: not read. JSON brings whole numbers back as decimals and can bring back infinity (`1e999`), so every number is checked to be finite and turned back into its type.
 15. **What is wrong costs only itself:**
 
@@ -149,6 +154,7 @@ A Warrior at Slieve Morne's waypoint, his bag shortened (CI checks this example 
 | An item with an unknown base or mod, or an entry past the bag's 40th | It is left out, and the game says which |
 | An item worn where it can't be | It goes into the bag; if that is full, it is left out, and the game says which |
 | A roll outside 0 to 1 | 0 or 1, whichever is nearer |
+| No `base_roll` on a base that has a range now, or a mod without its roll | 0.5, the middle, silently. A `base_roll` on a base without a range is ignored |
 | Map, mob or waypoint of a zone that has changed; an unknown story step | That entry is forgotten, silently. If his place is gone, he starts at the zone's start; if the zone is gone, in the last town he reached |
 
     Before the first save after such a repair (the silent ones aside), the file as it was is copied to `slot_1.repair_1.json`, then `_2` and so on; the newest five are kept.
@@ -176,12 +182,12 @@ The look of the menus, the stash (one shared by all heroes needs its own file an
 
 Automatic, in both control schemes. Files go to a test folder under `user://`, never the player's.
 
-- **Round trip:** a hero with ten worn items, a full bag of five-mod rares, 99 points and every zone explored is saved, loaded and saved again: the two files are the same but for `count`, `saved_at` and `seconds_played`. The example above loads, and gives an axe with +6 Physical damage and +10 Strength.
+- **Round trip:** a hero with ten worn items, a full bag of five-mod rares, 99 points and every zone explored is saved, loaded and saved again: the two files are the same but for `count`, `saved_at` and `seconds_played`. The example above loads, and gives an axe with +6 Physical damage and +10 Strength, and a Ruby Ring with 27% Fire resistance.
 - **When:** in each zone he walks past the waypoint along the way through, and again as far from it as the ground allows: one save each time. At 19.5 m: one; at 20.5 m: none. He fights round it for a minute without going 30 m away: still one. Dead beside it, or coming back to life there: none. In town, one on arrival and one for each deal; the game killed with the smith's window open after a deal: the deal is in the save. During 10 minutes of fighting elsewhere: none. Walking into a zone at either end: one, on the tick he stands in it; travelling to its waypoint: one, not two. Coming back to life at its start: none.
 - **F at the stone:** at 2.9 m it saves, at 3.1 m not; with an item 1.9 m away it takes the item.
 - **Smooth:** during a save with seven chasers on him no frame is over 16.7 ms (min-spec PC), and his path and contact tick are the same as without one.
 - **Loading:** he kills only the rare leader of a pack of six, saves, kills one more, leaves and loads: the five followers stand there at full life and the leader doesn't, and his XP is as it was saved. The same after walking on a zone, saving there and coming back. Travelling back with Fresh: all six. At Doirewood's waypoint, with the nearest pack alive, 30 s without a key: nobody comes. One step: they notice him. The same after dying there.
-- **Cut short:** the game is stopped after each step of rule 13, three saves in a row, with the half-written file cut off or filled with zeros, and with `.json` whole, damaged or missing at the start: a save that was once whole on the disk is never lost. With `.json` and `.bak` both zeroed, `.start` loads. Another hero's `.bak` or `.tmp` in the slot never wins over a whole `.json`.
+- **Cut short:** the game is stopped after each step of rule 13, three saves in a row, with the half-written file cut off or filled with zeros, and with `.json` whole, damaged or missing at the start: a save that was once whole on the disk is never lost. With `.json` and `.bak` both zeroed, `.start` loads, or a whole `.tmp` of the same hero with a higher `count`. A new hero's first save, stopped once `.tmp` is whole, loads. Another hero's `.bak` or `.tmp` in the slot never wins over a whole `.json`.
 - **Rubbish:** no file, an empty one, 2 MB, `[]`, lists nested 1,000 deep, and one file for each thing named in rule 15's table, each number also as "12", -1 and 1e999: the table's row each time, in under 1 s, with no script error, and the file as it was still there.
 - **Deleting:** after ten saves a hero is deleted: the slot is empty, also after a restart, and a new hero there never turns into the old one.
 - **Versions:** one real save of each old version stays in the tests for good, and each loads. A save of version + 1 is shown grey and its bytes don't change.

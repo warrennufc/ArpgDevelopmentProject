@@ -35,6 +35,17 @@ def value(mod_id, tier, roll):
     return round(row["min"] + roll * (row["max"] - row["min"]), digits(mod))
 
 
+def base_range(base):
+    """The one bonus of a base that is rolled, as (lowest, highest), or None."""
+    ranges = [v for v in base["implicit"].values() if isinstance(v, list)]
+    assert len(ranges) <= 1, base["id"]
+    return ranges[0] if ranges else None
+
+
+def rolled(low, high, roll):
+    return round(low + roll * (high - low), 2 if isinstance(low, float) or isinstance(high, float) else 0)
+
+
 class Example(unittest.TestCase):
     def setUp(self):
         self.save = example()
@@ -48,6 +59,8 @@ class Example(unittest.TestCase):
             self.assertGreaterEqual(item["item_level"], base["drop_level"])
             most = max(map(int, DROPS["rarity"]["mods"].get(item["rarity"], {"0": 1})))
             self.assertLessEqual(len(item["mods"]), most)
+            self.assertEqual("base_roll" in item, base_range(base) is not None)
+            self.assertTrue(0 <= item.get("base_roll", 0) <= 1)
             self.assertEqual(bool(item["mods"]), item["rarity"] != "common")
             for mod in item["mods"]:
                 row = next(t for t in MODS[mod["id"]]["tiers"] if t["tier"] == mod["tier"])
@@ -59,6 +72,10 @@ class Example(unittest.TestCase):
 
     def test_the_axe_reads_as_the_spec_says(self):
         self.assertEqual([value(m["id"], m["tier"], m["roll"]) for m in self.save["worn"]["main_hand"]["mods"]], [6, 10])
+
+    def test_the_ring_reads_as_the_spec_says(self):
+        ring = self.save["worn"]["ring_1"]
+        self.assertEqual(rolled(*base_range(BASES[ring["base"]]), ring["base_roll"]), 27)
 
     def test_skill_points_are_earned_and_tiers_open(self):
         data = skill_data.load()["warrior"]
@@ -104,6 +121,17 @@ class Roll(unittest.TestCase):
                     self.assertTrue(math.isclose(value(mod["id"], row["tier"], roll), shown), (mod["id"], shown, roll))
                     whole += digits(mod) == 0
         self.assertGreater(whole, 1000)
+
+
+    def test_every_base_bonus_comes_back_too(self):
+        """One base_roll is enough: no base has two bonuses that are rolled (base_range checks it)."""
+        ranges = [r for r in map(base_range, BASES.values()) if r]
+        self.assertGreaterEqual(len(ranges), 14)
+        for low, high in ranges:
+            step = 0.01 if isinstance(low, float) else 1
+            for i in range(round((high - low) / step) + 1):
+                shown = round(low + i * step, 2)
+                self.assertTrue(math.isclose(rolled(low, high, round((shown - low) / (high - low), 4)), shown), (low, high, shown))
 
 
 class Gaps(unittest.TestCase):
