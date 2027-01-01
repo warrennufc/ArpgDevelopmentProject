@@ -137,6 +137,17 @@ No sun. Every lamp in the layout names the landmark it comes from, and the test 
 
 ![Before and after: past the floor's edge](depths_before_after.jpg)
 
+13. **Rock, not bricks (2027-01-01).** References: the Great Orme's stopes, limestone brinks in the Burren, Agricola's cut-away woodcuts. QA's note on the step above: the ledges read as rows of blocks. Flaws found and fixed over eight rounds and one separate review:
+   - Each ledge is now one unbroken rib that follows its own brink, broken back stone by stone, with beds, joints and a few split stones fallen on it (`cave_depths.gd`). In the mines the beds are rougher and shorter than in Barrowdeep.
+   - Each lamp below stands on a small ledge of its own. Before, it hung beside one.
+   - The dust ended in a hard straight line where a wall or a hill covers it. It now thins out before it gets there.
+   - The review found torn strips at the back of the first ledge, a hard black corner on lit turf, and cut-outs in the dust. All are gone, and `test_act2_depths` now holds the ledges 6 m clear of the lit hill.
+   - Measured again: the hero passes at all 63 spots in the worst of four facings, the weakest 9.1 of 8 (p02, as before), and every pack is at least 29 lighter behind than the mobs. The heaviest view at rest is 0.49 million triangles and the heaviest fight 1.23 million, in the harvest hall (limits 1.4 and 2.5).
+
+![Before and after: the ledges](ledges_before_after.jpg)
+
+14. **The hero on the run.** He was run through the whole zone and read every 0.2 s (`way_run` of #442, with the new hero light of #447). He is under the limit of 8 in 35 of 378 looks, in three stretches: 64 to 70 m, 155 to 167 m and 246 to 263 m. The cause is his own light, which stays on over middling ground and makes him as light as the floor (#452, for Art). Standing, with the light off, he passes at every spot, so the floors were not repainted.
+
 ![Concept beside game](concept_vs_game.jpg)
 
 ## Performance

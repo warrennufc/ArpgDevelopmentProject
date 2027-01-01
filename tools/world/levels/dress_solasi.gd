@@ -9,6 +9,7 @@ extends "res://tools/world/levels/dress_city.gd"
 
 const SOLASI_LANDMARKS := preload("res://tools/world/levels/solasi_landmarks.gd")
 const SOLASI_LIGHT := preload("res://tools/world/levels/solasi_light.gd")
+const WORKS := preload("res://tools/world/levels/solasi_works.gd")
 const YARDS := preload("res://tools/world/levels/solasi_yards.gd")
 const IRON := Color(0.1, 0.095, 0.09, 0.0)
 const KERB := Color(0.46, 0.44, 0.4, 1.0)
@@ -58,6 +59,20 @@ func _to_kerb(p: Vector2) -> Vector2:
 			break
 		p += _grad(p) * clampf(0.4 - s, -0.6, 0.6)
 	return p
+
+
+## Tops of the piers that carry a lamp: the two at the far parapet of each bridge, up the
+## screen from whoever crosses. A post has no room there, and both decks lay in the dark.
+func bridge_lamps() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for l: Dictionary in b.z["landmarks"]:
+		if l["kind"] != "leat_bridge":
+			continue
+		var at := Vector2(l["pos"][0], l["pos"][1])
+		var far: float = WORKS.half_deck(b, at) + WORKS.PARAPET
+		for x: float in [-WORKS.PIER, WORKS.PIER]:
+			out.append(w3(at.x + x, at.y + far, ground(at.x, at.y) + WORKS.PIER_TOP))
+	return out
 
 
 ## The street lamps that still hold a spark lie mirrored at the kerb too.
@@ -115,6 +130,8 @@ func build(builder: Object) -> void:
 	_build_leat()
 	for p in lamp_posts:
 		_street_lamp(p[0], p[1])
+	for p in bridge_lamps():
+		_lamp_head(st_at("stone", Vector2(p.x, -p.z)), Vector2(p.x, -p.z), p, true)
 	fires = SOLASI_LIGHT.new(self)
 	fires.call("build_fuel")
 	_scatter_street_debris()
@@ -240,6 +257,11 @@ func _street_lamp(p: Vector2, lit: bool) -> void:
 	KIT.prism(st, Transform3D(), o + Vector3(0, -0.3, 0), 0.34, 0.26, 0.65, 8, STONE_DARK, KERB)
 	var head := o + Vector3(0, GLOBE_H - 0.42, 0) + lean
 	KIT.beam(st, o + Vector3(0, 0.3, 0), head, 0.1, IRON)
+	_lamp_head(st, p, head, lit)
+
+
+## The iron cradle and the glass globe of a street lamp, on its post or on a pier.
+func _lamp_head(st: SurfaceTool, p: Vector2, head: Vector3, lit: bool) -> void:
 	KIT.prism(st, Transform3D(), head, 0.2, 0.26, 0.08, 8, IRON, IRON)
 	var c := head + Vector3(0, 0.42, 0)
 	for k in range(4):

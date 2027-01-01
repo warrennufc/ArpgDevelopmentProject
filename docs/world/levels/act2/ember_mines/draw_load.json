@@ -1,222 +1,222 @@
 {
-  "built_sha256": "cd638e00b47f7ad8448e5c5149b326daf98f39f8baa42abaa461204f5dce0c49",
+  "built_sha256": "7d1bcd83a8b5244a6beefd47c2d53a8565ab5d4599fc8c3f1fe7850109da9774",
   "layout_sha256": "a9600ee228f0b2d0f13581cb67485f4af3855ed23e608296bf6a8176367074a7",
   "shots": {
     "harvest_hall": {
-      "camera": 192843,
-      "draw_calls": 293,
+      "camera": 207699,
+      "draw_calls": 297,
       "fight": {
-        "camera": 608414,
-        "draw_calls": 498,
+        "camera": 623274,
+        "draw_calls": 503,
         "shadows": 611526,
-        "triangles": 1219940
+        "triangles": 1234800
       },
       "shadows": 284932,
-      "triangles": 477775
+      "triangles": 492631
     },
     "heart_mouth": {
-      "camera": 116955,
-      "draw_calls": 54,
+      "camera": 124227,
+      "draw_calls": 56,
       "fight": {
-        "camera": 532530,
-        "draw_calls": 136,
+        "camera": 539798,
+        "draw_calls": 137,
         "shadows": 134660,
-        "triangles": 667190
+        "triangles": 674458
       },
       "shadows": 0,
-      "triangles": 116955
+      "triangles": 124227
     },
     "iron_door": {
-      "camera": 77902,
-      "draw_calls": 41,
+      "camera": 86316,
+      "draw_calls": 46,
       "fight": {
-        "camera": 493473,
-        "draw_calls": 95,
+        "camera": 501887,
+        "draw_calls": 100,
         "shadows": 79212,
-        "triangles": 572685
+        "triangles": 581099
       },
       "shadows": 0,
-      "triangles": 77902
+      "triangles": 86316
     },
     "last_lamp_waypoint": {
-      "camera": 131046,
-      "draw_calls": 144,
+      "camera": 139484,
+      "draw_calls": 236,
       "fight": {
-        "camera": 546619,
-        "draw_calls": 278,
+        "camera": 555055,
+        "draw_calls": 281,
         "shadows": 316143,
-        "triangles": 862762
+        "triangles": 871198
       },
-      "shadows": 116894,
-      "triangles": 247940
+      "shadows": 276082,
+      "triangles": 415566
     },
     "last_landing": {
-      "camera": 135678,
-      "draw_calls": 60,
-      "fight": {
-        "camera": 551249,
-        "draw_calls": 138,
-        "shadows": 121451,
-        "triangles": 672700
-      },
-      "shadows": 0,
-      "triangles": 135678
-    },
-    "miners_bridge": {
-      "camera": 178729,
-      "draw_calls": 108,
-      "fight": {
-        "camera": 594300,
-        "draw_calls": 320,
-        "shadows": 423305,
-        "triangles": 1017605
-      },
-      "shadows": 67112,
-      "triangles": 245841
-    },
-    "miners_level": {
-      "camera": 100074,
-      "draw_calls": 48,
-      "fight": {
-        "camera": 515645,
-        "draw_calls": 133,
-        "shadows": 155652,
-        "triangles": 671297
-      },
-      "shadows": 0,
-      "triangles": 100074
-    },
-    "oath_gate": {
-      "camera": 148392,
-      "draw_calls": 223,
-      "fight": {
-        "camera": 563963,
-        "draw_calls": 411,
-        "shadows": 539003,
-        "triangles": 1102966
-      },
-      "shadows": 217820,
-      "triangles": 366212
-    },
-    "oath_road": {
-      "camera": 118477,
-      "draw_calls": 69,
-      "fight": {
-        "camera": 534048,
-        "draw_calls": 227,
-        "shadows": 263582,
-        "triangles": 797630
-      },
-      "shadows": 0,
-      "triangles": 118477
-    },
-    "sky_shaft_exit": {
-      "camera": 68835,
-      "draw_calls": 45,
-      "fight": {
-        "camera": 484410,
-        "draw_calls": 83,
-        "shadows": 38133,
-        "triangles": 522543
-      },
-      "shadows": 0,
-      "triangles": 68835
-    },
-    "sky_stair": {
-      "camera": 95797,
-      "draw_calls": 52,
-      "fight": {
-        "camera": 511372,
-        "draw_calls": 110,
-        "shadows": 68505,
-        "triangles": 579877
-      },
-      "shadows": 0,
-      "triangles": 95797
-    },
-    "sorting_floor": {
-      "camera": 169503,
-      "draw_calls": 68,
-      "fight": {
-        "camera": 585074,
-        "draw_calls": 200,
-        "shadows": 180257,
-        "triangles": 765331
-      },
-      "shadows": 0,
-      "triangles": 169503
-    },
-    "sorting_west": {
-      "camera": 162330,
-      "draw_calls": 63,
-      "fight": {
-        "camera": 577901,
-        "draw_calls": 212,
-        "shadows": 215768,
-        "triangles": 793669
-      },
-      "shadows": 0,
-      "triangles": 162330
-    },
-    "stope": {
-      "camera": 152750,
-      "draw_calls": 67,
-      "fight": {
-        "camera": 568321,
-        "draw_calls": 232,
-        "shadows": 251815,
-        "triangles": 820136
-      },
-      "shadows": 0,
-      "triangles": 152750
-    },
-    "sump_shore": {
-      "camera": 166257,
-      "draw_calls": 101,
-      "fight": {
-        "camera": 581828,
-        "draw_calls": 152,
-        "shadows": 173201,
-        "triangles": 755029
-      },
-      "shadows": 67112,
-      "triangles": 233369
-    },
-    "the_heart": {
-      "camera": 115234,
+      "camera": 146942,
       "draw_calls": 61,
       "fight": {
-        "camera": 530811,
+        "camera": 562513,
+        "draw_calls": 139,
+        "shadows": 121451,
+        "triangles": 683964
+      },
+      "shadows": 0,
+      "triangles": 146942
+    },
+    "miners_bridge": {
+      "camera": 194955,
+      "draw_calls": 114,
+      "fight": {
+        "camera": 610526,
+        "draw_calls": 327,
+        "shadows": 423305,
+        "triangles": 1033831
+      },
+      "shadows": 67112,
+      "triangles": 262067
+    },
+    "miners_level": {
+      "camera": 111593,
+      "draw_calls": 51,
+      "fight": {
+        "camera": 527164,
+        "draw_calls": 136,
+        "shadows": 155652,
+        "triangles": 682816
+      },
+      "shadows": 0,
+      "triangles": 111593
+    },
+    "oath_gate": {
+      "camera": 158245,
+      "draw_calls": 225,
+      "fight": {
+        "camera": 573818,
+        "draw_calls": 414,
+        "shadows": 539003,
+        "triangles": 1112821
+      },
+      "shadows": 217820,
+      "triangles": 376065
+    },
+    "oath_road": {
+      "camera": 124073,
+      "draw_calls": 70,
+      "fight": {
+        "camera": 539644,
+        "draw_calls": 228,
+        "shadows": 263582,
+        "triangles": 803226
+      },
+      "shadows": 0,
+      "triangles": 124073
+    },
+    "sky_shaft_exit": {
+      "camera": 76185,
+      "draw_calls": 46,
+      "fight": {
+        "camera": 491760,
+        "draw_calls": 84,
+        "shadows": 38133,
+        "triangles": 529893
+      },
+      "shadows": 0,
+      "triangles": 76185
+    },
+    "sky_stair": {
+      "camera": 105759,
+      "draw_calls": 55,
+      "fight": {
+        "camera": 521334,
+        "draw_calls": 113,
+        "shadows": 68505,
+        "triangles": 589839
+      },
+      "shadows": 0,
+      "triangles": 105759
+    },
+    "sorting_floor": {
+      "camera": 180746,
+      "draw_calls": 70,
+      "fight": {
+        "camera": 596321,
+        "draw_calls": 203,
+        "shadows": 180257,
+        "triangles": 776578
+      },
+      "shadows": 0,
+      "triangles": 180746
+    },
+    "sorting_west": {
+      "camera": 177921,
+      "draw_calls": 67,
+      "fight": {
+        "camera": 593492,
+        "draw_calls": 217,
+        "shadows": 215768,
+        "triangles": 809260
+      },
+      "shadows": 0,
+      "triangles": 177921
+    },
+    "stope": {
+      "camera": 168103,
+      "draw_calls": 71,
+      "fight": {
+        "camera": 583674,
+        "draw_calls": 238,
+        "shadows": 255588,
+        "triangles": 839262
+      },
+      "shadows": 0,
+      "triangles": 168103
+    },
+    "sump_shore": {
+      "camera": 182886,
+      "draw_calls": 106,
+      "fight": {
+        "camera": 598457,
+        "draw_calls": 157,
+        "shadows": 173201,
+        "triangles": 771658
+      },
+      "shadows": 67112,
+      "triangles": 249998
+    },
+    "the_heart": {
+      "camera": 122353,
+      "draw_calls": 62,
+      "fight": {
+        "camera": 537924,
         "draw_calls": 118,
         "shadows": 64119,
-        "triangles": 594930
+        "triangles": 602043
       },
       "shadows": 0,
-      "triangles": 115234
+      "triangles": 122353
     },
     "tub_road": {
-      "camera": 120901,
-      "draw_calls": 53,
+      "camera": 129510,
+      "draw_calls": 54,
       "fight": {
-        "camera": 536472,
-        "draw_calls": 62,
+        "camera": 545085,
+        "draw_calls": 64,
         "shadows": 0,
-        "triangles": 536472
+        "triangles": 545085
       },
       "shadows": 0,
-      "triangles": 120901
+      "triangles": 129510
     },
     "wheel_road": {
-      "camera": 155418,
-      "draw_calls": 252,
+      "camera": 164710,
+      "draw_calls": 255,
       "fight": {
-        "camera": 570989,
-        "draw_calls": 254,
+        "camera": 580283,
+        "draw_calls": 258,
         "shadows": 271676,
-        "triangles": 842665
+        "triangles": 851959
       },
       "shadows": 284932,
-      "triangles": 440350
+      "triangles": 449642
     }
   },
   "worst": "harvest_hall",

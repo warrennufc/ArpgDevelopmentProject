@@ -41,6 +41,17 @@ func _init(builder: Object, nav: NavigationMesh) -> void:
 					_held[c + Vector2i(x, y)] = true
 
 
+func hold(at: Vector2, r: float, is_floor: Callable) -> void:
+	## Floor the navmesh leaves out though he can stand there ("keep_off" in the layout).
+	var from := Vector2i(((at - Vector2(r, r)) / CELL).floor())
+	var to := Vector2i(((at + Vector2(r, r)) / CELL).ceil())
+	for y in range(from.y, to.y + 1):
+		for x in range(from.x, to.x + 1):
+			var p := Vector2(x, y) * CELL
+			if p.distance_to(at) <= r and is_floor.call(p.x, p.y):
+				_held[Vector2i(x, y)] = true
+
+
 func touches(x: float, y: float) -> bool:
 	return _held.has(Vector2i(roundi(x / CELL), roundi(y / CELL)))
 

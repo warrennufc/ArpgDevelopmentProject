@@ -70,9 +70,11 @@ func _build_cave_walls(holder: Node) -> void:
 	walls.build(holder)
 	EDGE.new(self, walls).build(holder)
 	var lumps := {
-		"tones": [ROCK.GRANITE, ROCK.GRANITE_DARK, ROCK.GRANITE_WARM], "mat": wall_mat(), "beds": 1
+		"tones": [ROCK.GRANITE, ROCK.GRANITE_DARK, ROCK.GRANITE_WARM], "mat": wall_mat(), "beds": 2
 	}
 	lumps["long"] = 1.0
+	lumps["rough"] = 0.26
+	lumps["clear"] = 0.7  # past the cut stones along the edge
 	var black := func(p: Vector2) -> float: return maxf(_ground_top(p), walls.sheet_at(p))
 	DEPTHS.new(self, lumps, black).build(holder)
 

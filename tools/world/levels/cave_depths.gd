@@ -6,12 +6,15 @@ extends RefCounted
 ## light as it goes, with thin air drifting over the drop, and here and there a lamp
 ## burns far below ("deep_lamp" landmarks).
 ##
-## The camera never tilts, so a stone standing on the black hilltop looks just like the
-## brink of a ledge further down: its top, then its face, then the dark under it. So
+## The camera never tilts, so a rib of rock standing on the black hilltop looks just like
+## the brink of a ledge further down: its top, then its face, then the dark under it. So
 ## nothing is dug out, and the floor, its walls and the walking map stay as they were.
-## No stone may stand in front of a floor (`_covers_floor`). Original work.
+## A ledge is one unbroken rib along its own line, broken out stone by stone at the brink:
+## single blocks side by side read as laid brick. No rock may stand in front of a floor
+## (`_covers_floor`). Original work.
 
 const GRAIN_TABLE := preload("res://tools/world/levels/grain_table.gd")
+const SPLIT := preload("res://tools/world/levels/split_stone.gd")
 const CHUNK := 20
 ## Plan direction from the floor to the camera.
 const TO_CAMERA := Vector2(0.7071, -0.7071)
@@ -19,60 +22,81 @@ const TO_CAMERA := Vector2(0.7071, -0.7071)
 const VIEW_SLOPE := 0.7071
 
 ## Each ledge: metres off the floor where it breaks off, how much light is left, and how
-## tall its stones stand (the first lies low, so the floor's own edge stays the edge).
-const LEDGES := [[3.5, 0.34, 0.5], [6.9, 0.3, 1.1], [10.4, 0.24, 1.3], [14.4, 0.14, 1.3]]
+## tall it stands (the first lies low, so the floor's own edge stays the edge).
+const LEDGES := [[4.3, 0.5, 0.55], [7.4, 0.46, 1.2], [10.8, 0.36, 1.55], [14.4, 0.22, 1.6]]
 ## How far a ledge's line wanders in and out (m).
-const WANDER := 1.2
-## The stones of one ledge from its brink back toward the floor: metres back, height
-## over the black (m), share of the ledge's light.
-const ROWS := [[0.0, 0.95, 1.0], [0.9, 0.66, 0.78], [1.7, 0.36, 0.55]]
-## No stone lies nearer to a floor than this (m): its own edge stones lie there.
+const WANDER := 1.5
+## A ledge's top slopes back into the black over this many metres.
+const DEEP := 3.1
+## That slope: share of the way back, share of the ledge's height, share of its light.
+## Close together, for the black sheet under it is not flat and would poke through.
+const TOP := [[0.0, 1.0, 1.0], [0.18, 0.97, 0.85], [0.42, 0.84, 0.5], [0.68, 0.55, 0.22]]
+## No ledge breaks off nearer to a floor than this, nor reaches back nearer than the
+## second number (m): the floor's own edge stones lie there.
 const NEAREST := 2.6
-## A ledge that runs up and down the screen shows no faces, only loose tops. Where the
+const BACK_NEAREST := 2.4
+## Metres kept from where the hill over the cave turns to lit turf and bare rock.
+const BROW := 11.0
+## A ledge that runs up and down the screen shows no face, only a loose top. Where the
 ## floor's edge faces the camera less squarely than this, the ledges cross the screen
 ## instead, one every so many metres, and this tall.
 const FACES := 0.35
-const CROSS := 3.7
+const CROSS := 3.9
 ## But only where the nearest floor lies up the picture: on its other side the dark is
 ## the top of its own wall, and nothing drops there.
 const DOWN := 0.0
-const CROSS_TALL := 1.15
-## Their share of the light, and how much of them has fallen away in long gaps.
-const CROSS_LIGHT := 0.8
-const FALLEN := -0.28
-## How near its sides a stone needs another on its line (m).
-const BESIDE := 0.6
+const CROSS_TALL := 1.3
+## Their share of the light.
+const CROSS_LIGHT := 0.85
+## Where the slow noise lies under this, a stretch of ledge has fallen away.
+const FALLEN := -0.4
+## The shortest stretch worth building, and over how many metres its ends sink away (m).
+const SHORTEST := 3.2
+const SINKS := 2.2
 ## How far up the picture a stone is checked for floor behind it (m of plan).
 const LOOKS := 7.0
+## How far past a floor's edge the light still lies on the ground (m).
+const SHOWN := 2.0
+## Plan grid the ledges' lines are traced on (m).
+const TRACE := 0.5
+## Steps of that grid a line runs on past where it should end. It closes small gaps.
+const BRIDGED := 3
 
 ## Metres off the floor where the drifting air starts and where the last of it is gone.
 const FROM := 2.5
 const TO := 17.0
+## The air's shader brings it this far toward the camera (m of plan).
+const AIR_LIFT := 3.27
 ## A drop hangs under a floor that lies up the picture: looked for along these turns
 ## from straight up the screen (degrees).
-const FAN := [0.0, -20.0, 20.0, -40.0, 40.0, -60.0, 60.0]
+const FAN := [0.0, -20.0, 20.0, -40.0, 40.0, -60.0, 60.0, -80.0, 80.0]
 ## Passes that even out the distances so found.
 const EVEN := 6
 ## Metres kept from a floor on the far side, where the black is the top of its wall.
 const WALL := Vector2(3.5, 5.0)
 ## The least share of a drop a stone needs.
 const SURE := 0.5
-## How wide the shelf of rock is that a lamp far below stands on, its height over the
-## black, and how small it looks from up here.
+## A lamp far below: how wide the stone at its foot is, the room the other ledges leave
+## it, how far its own ledge runs to either side, how high it stands over the black, and
+## how small it looks from up here.
 const LAMP_SHELF := 1.6
+const LAMP_ROOM := 2.3
+const LAMP_RIB := 4.0
 const LAMP_UP := 0.8
 const LAMP_SIZE := 0.5
 const STAKE := Color(0.24, 0.18, 0.12)
 
 var d: Object  ## the dresser
 var b: Object
-var look: Dictionary  ## {"tones": [Color, ...], "mat": Material, "beds": slabs in a stone, "long"}
+## "tones" (three colours), "mat", "beds" (slabs in a stone's face), "long" (length of a
+## stone), "rough" (how unevenly the brink broke), "clear" (metres more between the floor
+## and the first ledge).
+var look: Dictionary
 var top_at: Callable  ## height of whatever black sheet lies over a plan point
 var rng := RandomNumberGenerator.new()
 var _lamps := PackedVector2Array()
 var _off := PackedFloat32Array()
 var _drop := PackedFloat32Array()
-var _dark := PackedVector2Array()  ## where a stone may lie, by half metre
 
 
 func _init(dresser: Object, how: Dictionary, black_top: Callable) -> void:
@@ -138,13 +162,6 @@ func _find_drops() -> void:
 
 
 func _build_ledges(node: Node) -> void:
-	for y in range(b.by0 * 2 + 4, b.by1 * 2 - 4):
-		for x in range(b.bx0 * 2 + 4, b.bx1 * 2 - 4):
-			var p := Vector2(x, y) * 0.5
-			if _drop[b.idx(roundi(p.x), roundi(p.y))] < SURE:
-				continue
-			if float(b.lerp_field(b.sd_walk, p.x, p.y)) > NEAREST:
-				_dark.append(p)
 	var lamps: Array = b.z["landmarks"].filter(
 		func(lm: Dictionary) -> bool: return lm["kind"] == "deep_lamp"
 	)
@@ -153,10 +170,23 @@ func _build_ledges(node: Node) -> void:
 	var chunks := {}
 	var many := 0
 	for ledge: Array in LEDGES:
-		for row: Array in ROWS:
-			many += _row(chunks, ledge, row)
-	for row: Array in ROWS:
-		many += _cross_row(chunks, row)
+		var line := float(ledge[0]) + float(look["clear"])
+		var far := func(p: Vector2) -> float: return _off_line(p, line)
+		for run in _trace(far, _holds_ledge, 1000.0):
+			many += _rib(chunks, run, ledge)
+	# And straight across the screen, beside a floor whose edge runs up it.
+	for run in _trace(_across, _holds_cross, CROSS):
+		var mid := run[run.size() / 2]
+		var off := float(b.lerp_field(_off, mid.x, mid.y))
+		var left := remap(off, LEDGES[0][0], LEDGES[-1][0], LEDGES[0][1], LEDGES[-1][1])
+		many += _rib(chunks, run, [0.0, left * CROSS_LIGHT, CROSS_TALL])
+	# Each lamp far below stands on a ledge of its own.
+	for lamp in _lamps:
+		var chain := PackedVector2Array()
+		for k in range(-6, 7):
+			var bow := Vector2(k * LAMP_RIB / 6.0, 0.9 - 0.03 * k * k)
+			chain.append(lamp + TO_CAMERA.orthogonal() * bow.x + TO_CAMERA * bow.y)
+		many += _rib(chunks, chain, [0.0, 0.4, LAMP_UP * 1.1])
 	for key: Vector2i in chunks:
 		var id := "%d_%d" % [key.x, key.y]
 		var part: MeshInstance3D = d._part(
@@ -175,94 +205,356 @@ func _off_line(p: Vector2, line: float) -> float:
 	return float(b.lerp_field(_off, p.x, p.y)) - line - sway * WANDER
 
 
-func _row(chunks: Dictionary, ledge: Array, row: Array) -> int:
-	## Stones side by side along one line. Every half metre of ground near it is asked in
-	## turn, and takes a stone if it clears the ones already laid.
-	var line := float(ledge[0]) - float(row[0])
-	var laid := _round_lamps()
-	var stones := []
-	for p in _dark:
-		if absf(float(b.lerp_field(_off, p.x, p.y)) - line) > WANDER * 1.2:
+func _across(p: Vector2) -> float:
+	## Metres down the screen, on lines that wander.
+	var sway: float = b.noise.get_noise_2d(p.x * 2.2, p.y * 2.2 + 90.0)
+	return p.dot(TO_CAMERA) + sway * WANDER * 2.4
+
+
+func _may_hold(p: Vector2) -> bool:
+	## Clear of every floor and lamp, and under the black hill.
+	if float(b.lerp_field(b.sd_walk, p.x, p.y)) < NEAREST:
+		return false
+	var back := p - TO_CAMERA * DEEP
+	for lamp in _lamps:
+		if Geometry2D.get_closest_point_to_segment(lamp, p, back).distance_to(lamp) < LAMP_ROOM:
+			return false
+	# Its back ends in black, so the ground there has to be black too.
+	for q: Vector2 in [p + TO_CAMERA, p, back]:
+		if float(b.rock_over(q.x, q.y)) < 0.98:
+			return false
+	var hill: Array = b.z["underground"].get("open_hill", [])
+	return hill.size() < 3 or p.distance_to(Vector2(hill[0], hill[1])) > hill[2] + BROW
+
+
+func _holds_rock(p: Vector2) -> bool:
+	if _drop[b.idx(roundi(p.x), roundi(p.y))] < SURE or not _may_hold(p):
+		return false
+	return b.noise2.get_noise_2d(p.x * 2.6 + 50.0, p.y * 2.6) > FALLEN
+
+
+func _holds_ledge(p: Vector2) -> bool:
+	return _faces_us(p) and _holds_rock(p)
+
+
+func _holds_cross(p: Vector2) -> bool:
+	if _faces_us(p):
+		return false
+	if float(b.lerp_field(b.sd_walk, p.x, p.y)) < WALL.y:
+		if float(d.bk.outward(p).dot(TO_CAMERA)) < DOWN:
+			return false
+	return float(b.lerp_field(_off, p.x, p.y)) < float(LEDGES[-1][0]) and _holds_rock(p)
+
+
+func _trace(field: Callable, holds: Callable, every: float) -> Array[PackedVector2Array]:
+	## The lines where `field` is a whole multiple of `every`, as chains of plan points half
+	## a metre or so apart, cut wherever `holds` says no.
+	var wide := int((b.bx1 - b.bx0) / TRACE)
+	var high := int((b.by1 - b.by0) / TRACE)
+	var spot := func(i: int, j: int) -> Vector2:
+		return Vector2(b.bx0, b.by0) + Vector2(i, j) * TRACE
+	var here := {}  # grid corner -> value, only where there is a drop at all
+	for j in range(4, high - 3):
+		for i in range(4, wide - 3):
+			var p: Vector2 = spot.call(i, j)
+			if _drop[b.idx(roundi(p.x), roundi(p.y))] > 0.0:
+				here[Vector2i(i, j)] = float(field.call(p)) / every
+	var links := {}  # point key -> the keys beside it on its line
+	var places := {}
+	for at: Vector2i in here:
+		var ring := [at, at + Vector2i(1, 0), at + Vector2i(1, 1), at + Vector2i(0, 1)]
+		if not ring.all(func(q: Vector2i) -> bool: return here.has(q)):
 			continue
-		if absf(_off_line(p, line)) > 0.3 or not _faces_us(p):
+		var found := {}  # level -> keys where it cuts this square's sides
+		for k in range(4):
+			var q: Vector2i = ring[k]
+			var r: Vector2i = ring[(k + 1) % 4]
+			if q > r:  # the same side seen from the next square gives the same key
+				var held := q
+				q = r
+				r = held
+			var v: float = here[q]
+			var w: float = here[r]
+			for level in range(ceili(minf(v, w)), floori(maxf(v, w)) + 1):
+				if (v >= level) == (w >= level):
+					continue
+				var key := [q, r, level]
+				if not places.has(key):
+					places[key] = (spot.call(q.x, q.y) as Vector2).lerp(
+						spot.call(r.x, r.y), (level - v) / (w - v)
+					)
+				found[level] = found.get(level, []) + [key]
+		for level: int in found:
+			var ends: Array = found[level]
+			if ends.size() == 2:
+				links[ends[0]] = links.get(ends[0], []) + [ends[1]]
+				links[ends[1]] = links.get(ends[1], []) + [ends[0]]
+	return _chains(places, links, holds)
+
+
+func _chains(places: Dictionary, links: Dictionary, holds: Callable) -> Array[PackedVector2Array]:
+	var good := {}
+	for key: Array in links:
+		good[key] = bool(holds.call(places[key]))
+	# A gap of a step or two is no gap.
+	for k in range(BRIDGED):
+		var more := []
+		for key: Array in links:
+			if not good[key] and links[key].any(func(q: Array) -> bool: return good[q]):
+				if _may_hold(places[key]):
+					more.append(key)
+		for key: Array in more:
+			good[key] = true
+	var out: Array[PackedVector2Array] = []
+	var used := {}
+	# From the open ends first; what is left after that are closed rings.
+	for closed: bool in [false, true]:
+		for first: Array in links:
+			if used.has(first) or not good[first]:
+				continue
+			var beside: Array = links[first].filter(func(k: Array) -> bool: return good[k])
+			if not closed and beside.size() > 1:
+				continue
+			var chain := PackedVector2Array()
+			var at: Array = first
+			while not at.is_empty():
+				used[at] = true
+				chain.append(places[at])
+				var next := []
+				for k: Array in links[at]:
+					if good[k] and not used.has(k):
+						next = k
+						break
+				if next.is_empty() and chain.size() > 8 and links[at].has(first):
+					chain.append(places[first])  # a ring closes
+				at = next
+			out.append(chain)
+	return out
+
+
+func _rib(chunks: Dictionary, chain: PackedVector2Array, ledge: Array) -> int:
+	## Builds one stretch of ledge along a traced line: an unbroken rib whose brink has
+	## broken off stone by stone. Returns how many stones its brink shows.
+	var along := PackedFloat32Array([0.0])
+	for k in range(1, chain.size()):
+		along.append(along[-1] + chain[k].distance_to(chain[k - 1]))
+	var whole := along[-1]
+	if whole < SHORTEST:
+		return 0
+	var marks: Array[Dictionary] = []  # the brink, two or more to a stone
+	var at := 0.0
+	var stones := 0
+	while at < whole - 0.05:
+		var wide := rng.randf_range(0.35, 1.3) * float(look["long"])
+		if rng.randf() < 0.3:
+			wide = rng.randf_range(1.4, 2.8) * float(look["long"])
+		var to := minf(at + wide, whole)
+		if whole - to < 0.4:
+			to = whole
+		var out := rng.randfn(0.0, float(look["rough"]))
+		var tall := rng.randf_range(0.82, 1.15)
+		if rng.randf() < 0.16:  # one that has gone over the brink
+			out -= rng.randf_range(0.35, 0.8)
+			tall *= rng.randf_range(0.45, 0.7)
+		var tone := rng.randf()
+		var slips := [rng.randf_range(-0.06, 0.12), rng.randf_range(-0.04, 0.22)]
+		var lean := rng.randf_range(-0.12, 0.12)
+		var parts := maxi(1, roundi((to - at) / 0.6))
+		for k in range(parts + 1):
+			var t := float(k) / parts
+			var s := lerpf(at, to, t)
+			var mark := _mark(chain, along, s, ledge)
+			var rough := rng.randf_range(-0.09, 0.09) if k > 0 and k < parts else 0.0
+			mark["out"] = out + lean * (t - 0.5) * (to - at) + rough
+			mark["tall"] *= tall * (1.0 + rng.randf_range(-0.04, 0.04))
+			mark["tone"] = tone
+			mark["shift"] = rng.randf_range(0.85, 1.15)
+			mark["slips"] = slips
+			mark["stone"] = stones
+			marks.append(mark)
+		at = to
+		stones += 1
+	for mark in marks:
+		_settle(mark)
+	_hew(chunks, marks)
+	_fallen(chunks, marks)
+	return stones
+
+
+func _mark(
+	chain: PackedVector2Array, along: PackedFloat32Array, s: float, ledge: Array
+) -> Dictionary:
+	## A point `s` metres along the line: where, which way is out, and how tall and light
+	## the ledge is there. It sinks into the dark toward both of its ends.
+	var p := _along(chain, along, s)
+	# Out over a few metres, or a kink in the line folds the rib over itself.
+	var run := _along(chain, along, s + 0.9) - _along(chain, along, s - 0.9)
+	var n := Vector2(-run.y, run.x).normalized()
+	if n.dot(TO_CAMERA) < 0.0:
+		n = -n
+	var ends := smoothstep(0.0, SINKS, minf(s, along[-1] - s))
+	var slow: float = b.noise2.get_noise_2d(p.x * 1.3 + 200.0, p.y * 1.3 + float(ledge[0]) * 9.0)
+	var light := clampf(0.8 + slow * 1.1, 0.3, 1.25) * lerpf(0.15, 1.0, ends)
+	var high: float = b.noise.get_noise_2d(p.x * 1.9, p.y * 1.9 + 300.0)
+	return {
+		"p": p,
+		"n": n,
+		"tall": float(ledge[2]) * (1.0 + 0.45 * high) * lerpf(0.05, 1.0, ends),
+		"left": float(ledge[1]) * light,
+	}
+
+
+func _along(chain: PackedVector2Array, along: PackedFloat32Array, s: float) -> Vector2:
+	var k := clampi(along.bsearch(s), 1, along.size() - 1)
+	var t := clampf(inverse_lerp(along[k - 1], along[k], s), 0.0, 1.0)
+	return chain[k - 1].lerp(chain[k], t)
+
+
+func _settle(mark: Dictionary) -> void:
+	## Sets a point of the brink on the black sheet, low enough to hide no floor.
+	var n: Vector2 = mark["n"]
+	var brink: Vector2 = mark["p"] + n * float(mark["out"])
+	mark["p"] = brink
+	mark["ground"] = float(top_at.call(brink))
+	var deep := minf(DEEP, 0.5 + 2.4 * float(mark["tall"]))
+	while deep > 0.3:
+		var q := brink - n * deep
+		if float(b.lerp_field(b.sd_walk, q.x, q.y)) > BACK_NEAREST:
+			break
+		deep -= 0.2
+	mark["deep"] = deep
+	for k in range(8):
+		var clear := true
+		for cut: Array in TOP:
+			var q := brink - n * deep * float(cut[0]) * float(mark["shift"])
+			var top := _sheet(q) + float(mark["tall"]) * float(cut[1]) + 0.1
+			clear = clear and not _covers_floor(q, top)
+		if clear:
+			break
+		mark["tall"] *= 0.7
+
+
+func _sheet(p: Vector2) -> float:
+	## The highest the black sheet lies near a point.
+	var most: float = top_at.call(p)
+	for q: Vector2 in [Vector2(0.4, 0), Vector2(-0.4, 0), Vector2(0, 0.4), Vector2(0, -0.4)]:
+		most = maxf(most, float(top_at.call(p + q)))
+	return most
+
+
+func _hew(chunks: Dictionary, marks: Array[Dictionary]) -> void:
+	## Draws the rib: for each step along the brink its top, falling back into the black,
+	## its worn edge, and its face, bed under bed.
+	var beds: int = look["beds"]
+	var rows := []
+	for mark in marks:
+		rows.append(_section(mark, beds))
+	for k in range(marks.size() - 1):
+		var key := Vector2i((marks[k]["p"] as Vector2) / float(CHUNK))
+		if not chunks.has(key):
+			chunks[key] = d._tool()
+		var n: Vector2 = marks[k]["n"] + marks[k + 1]["n"]
+		var out := Vector3(n.x, 0, -n.y).normalized()
+		var joint: bool = marks[k]["stone"] != marks[k + 1]["stone"]
+		for r in range(rows[k].size() - 1):
+			var a: Array = rows[k][r]
+			var c: Array = rows[k + 1][r]
+			var e: Array = rows[k + 1][r + 1]
+			var f: Array = rows[k][r + 1]
+			var toward := out + Vector3.UP
+			if joint:
+				# The bare side of whichever stone stands further out or higher.
+				var on := Vector3(_way_along(marks, k).x, 0, -_way_along(marks, k).y)
+				var gap: Vector3 = (a[0] as Vector3) + f[0] - c[0] - e[0]
+				var ahead := gap.dot(toward)
+				toward = on * signf(ahead) + toward * 0.1
+			var dim := 0.3 if joint and r >= TOP.size() else 1.0
+			_face(
+				chunks[key],
+				[a[0], c[0], e[0], f[0]],
+				[a[1] * dim, c[1] * dim, e[1] * dim, f[1] * dim],
+				toward
+			)
+
+
+func _way_along(marks: Array[Dictionary], k: int) -> Vector2:
+	## The way the brink runs at one of its points.
+	var n: Vector2 = marks[k]["n"]
+	var on := Vector2(n.y, -n.x)
+	var run: Vector2 = marks[mini(k + 2, marks.size() - 1)]["p"] - marks[maxi(k - 1, 0)]["p"]
+	return on if on.dot(run) > 0.0 else -on
+
+
+func _section(mark: Dictionary, beds: int) -> Array:
+	## A cut through the rib at one point of its brink, back to front: [point, colour] each.
+	var p: Vector2 = mark["p"]
+	var n: Vector2 = mark["n"]
+	var ground: float = mark["ground"]
+	var tall: float = mark["tall"]
+	var deep: float = mark["deep"]
+	var tones: Array = look["tones"]
+	var tone: Color = (tones[0] as Color).lerp(tones[1], float(mark["tone"]))
+	tone = tone.lerp(tones[2], absf(float(mark["tone"]) - 0.5)) * float(mark["left"])
+	tone *= 0.88 + 0.24 * float(mark["tone"])
+	var spot := func(out: float, up: float) -> Vector3:
+		return d.w3(p.x + n.x * out, p.y + n.y * out, ground + up)
+	var worn := rng.randf_range(0.05, 0.12)
+	# Its top follows the black sheet, which falls toward the floor: held level, it would
+	# reach out over the floor's lit edge. Its back runs in under the sheet.
+	var back := p - n * deep * 1.1
+	var cut := [[d.w3(back.x, back.y, float(top_at.call(back)) - 0.06), d.ROOF_BLACK]]
+	for k in range(TOP.size() - 1, 0, -1):
+		var q := p - n * deep * float(TOP[k][0]) * float(mark["shift"])
+		var up := maxf(0.03, tall * float(TOP[k][1]))
+		cut.append([d.w3(q.x, q.y, _sheet(q) + up), tone * float(TOP[k][2])])
+	cut.append([spot.call(-worn, tall), tone])
+	cut.append([spot.call(0.0, tall - worn * 0.8), tone * 1.35])
+	var side := tone * 0.5
+	var depth := tall + 0.35
+	for k in range(beds):
+		# Each bed of the stone is set back or out a little from the one over it.
+		var slip: float = mark["slips"][k - 1] if k > 0 else 0.0
+		var top := tall - depth * k / beds
+		var foot := tall - depth * (k + 1) / beds
+		var fade := 1.0 - float(k) / beds
+		var next := 1.0 - float(k + 1) / beds
+		if k > 0:
+			cut.append([spot.call(slip, top - 0.05), _toward_black(side * 1.15, fade)])
+		cut.append([spot.call(slip + 0.02, foot + 0.05), _toward_black(side * 0.8, next)])
+	return cut
+
+
+func _toward_black(tone: Color, left: float) -> Color:
+	return (d.ROOF_BLACK as Color).lerp(tone, clampf(left, 0.0, 1.0))
+
+
+func _fallen(chunks: Dictionary, marks: Array[Dictionary]) -> void:
+	## Pieces that lie where they came down, below the brink and on top of it.
+	for k in range(1, marks.size() - 1):
+		if rng.randf() > 0.13 or float(marks[k]["tall"]) < 0.45:
 			continue
-		var wide := _next_wide()
-		if not _has_room(laid, p, wide):
+		var n: Vector2 = marks[k]["n"]
+		var size := rng.randf_range(0.14, 0.38)
+		var below := rng.randf() < 0.6
+		var p: Vector2 = marks[k]["p"] + n * (rng.randf_range(0.5, 1.3) if below else -0.45)
+		var up := size * 0.3 + (0.0 if below else float(marks[k]["tall"]) * 0.9)
+		var ground: float = top_at.call(p)
+		if float(b.lerp_field(b.sd_walk, p.x, p.y)) < NEAREST:
 			continue
-		if rng.randf() < 0.06:
-			continue  # fallen away
-		# A stone lies along its own ledge, or the row falls apart into loose blocks.
-		var n := Vector2(
-			_off_line(p + Vector2(0.8, 0), line) - _off_line(p - Vector2(0.8, 0), line),
-			_off_line(p + Vector2(0, 0.8), line) - _off_line(p - Vector2(0, 0.8), line)
+		if _covers_floor(p, ground + up + size):
+			continue
+		var key := Vector2i(p / float(CHUNK))
+		if not chunks.has(key):
+			chunks[key] = d._tool()
+		var turn := Basis.from_euler(
+			Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * TAU, rng.randf_range(-0.3, 0.3))
 		)
-		_cut(stones, p, n, wide, [line, ledge[1], ledge[2]], row)
-	return _set_down(chunks, stones)
-
-
-func _cross_row(chunks: Dictionary, row: Array) -> int:
-	## The same stones in lines straight across the screen, beside a floor whose edge
-	## runs up it.
-	var laid := _round_lamps()
-	var stones := []
-	for p in _dark:
-		if _faces_us(p) or float(d.bk.outward(p).dot(TO_CAMERA)) < DOWN:
-			continue
-		var sway: float = b.noise.get_noise_2d(p.x * 2.2, p.y * 2.2 + 90.0) * WANDER * 2.4
-		var down := p.dot(TO_CAMERA) + sway + float(row[0])
-		if absf(down - roundf(down / CROSS) * CROSS) > 0.3:
-			continue
-		var off := float(b.lerp_field(_off, p.x, p.y))
-		if off > float(LEDGES[-1][0]) + sway:
-			continue
-		if b.noise2.get_noise_2d(p.x * 2.6 + 50.0, p.y * 2.6) < FALLEN:
-			continue
-		var wide := _next_wide()
-		if not _has_room(laid, p, wide):
-			continue
-		if rng.randf() < 0.06:
-			continue
-		var left := remap(off, LEDGES[0][0], LEDGES[-1][0], LEDGES[0][1], LEDGES[-1][1])
-		left *= CROSS_LIGHT
-		_cut(stones, p, TO_CAMERA, wide, [0.0, left, CROSS_TALL], row)
-	return _set_down(chunks, stones)
-
-
-func _cut(stones: Array, p: Vector2, way: Vector2, wide: float, ledge: Array, row: Array) -> void:
-	## Shapes one stone whose ledge drops away along `way`, unless it would hide a floor.
-	var tall := float(row[1]) * float(ledge[2]) * rng.randf_range(0.6, 1.35)
-	var deep := rng.randf_range(0.9, 1.3)
-	var n := (way.normalized() + TO_CAMERA * 0.35).normalized()
-	var ground: float = top_at.call(p)
-	var side := Vector2(-n.y, n.x) * wide * 0.55
-	for q: Vector2 in [p, p + side, p - side]:
-		if _covers_floor(q - n * deep * 0.5, ground + tall + 0.1):
-			return
-	var left := float(ledge[1]) * float(row[2])
-	stones.append(
-		{"p": p, "n": n, "wide": wide, "tall": tall, "deep": deep, "ground": ground, "left": left}
-	)
-
-
-func _set_down(chunks: Dictionary, stones: Array) -> int:
-	## Sets the stones of one line, but for those in no run of three or more: one or two
-	## alone in the dark hang in the air.
-	var beside := []
-	for i in range(stones.size()):
-		beside.append([])
-		for j in range(stones.size()):
-			var gap := (stones[i]["p"] as Vector2).distance_to(stones[j]["p"])
-			if i != j and gap < (stones[i]["wide"] + stones[j]["wide"]) * 0.5 + BESIDE:
-				beside[i].append(j)
-	var made := 0
-	for i in range(stones.size()):
-		var most: int = beside[i].size()
-		for j: int in beside[i]:
-			most = maxi(most, beside[j].size())
-		if most >= 2:
-			_stone(chunks, stones[i])
-			made += 1
-	return made
+		var half := Vector3(
+			size, size * rng.randf_range(0.45, 0.8), size * rng.randf_range(0.6, 1.0)
+		)
+		var left := float(marks[k]["left"]) * (0.55 if below else 0.9)
+		var tone: Color = look["tones"][rng.randi() % 3]
+		_rock(chunks[key], Transform3D(turn, d.w3(p.x, p.y, ground + up)), half, tone, left)
 
 
 func _faces_us(p: Vector2) -> bool:
@@ -273,126 +565,50 @@ func _faces_us(p: Vector2) -> bool:
 	return out.normalized().dot(TO_CAMERA) > FACES
 
 
-func _next_wide() -> float:
-	var wide := rng.randf_range(0.5, 1.0)
-	if rng.randf() < 0.4:
-		wide = rng.randf_range(1.1, 2.0)
-	return wide * float(look["long"])
-
-
-func _round_lamps() -> Dictionary:
-	## Stones laid so far, by 2 m square: none yet, but the lamps' shelves take room.
-	var laid := {}
-	for p in _lamps:
-		laid[Vector2i((p / 2.0).floor())] = [[p, LAMP_SHELF * 1.2]]
-	return laid
-
-
-func _has_room(laid: Dictionary, p: Vector2, wide: float) -> bool:
-	## Whether a stone clears the others; if so, it is laid.
-	var at := Vector2i((p / 2.0).floor())
-	for j in range(-1, 2):
-		for i in range(-1, 2):
-			for q: Array in laid.get(at + Vector2i(i, j), []):
-				if p.distance_to(q[0]) < (wide + float(q[1])) * 0.42:
-					return false
-	laid[at] = laid.get(at, []) + [[p, wide]]
-	return true
-
-
 func _covers_floor(p: Vector2, top: float) -> bool:
 	## Whether a stone with its top at this height would stand before any floor.
 	var back := 0.5
 	while back < LOOKS:
 		var q := p - TO_CAMERA * back
-		if float(b.lerp_field(b.sd_walk, q.x, q.y)) < 1.2:
+		if float(b.lerp_field(b.sd_walk, q.x, q.y)) < SHOWN:
 			if top > float(b.h_at(q.x, q.y)) + VIEW_SLOPE * back:
 				return true
 		back += 0.5
 	return false
 
 
-func _stone(chunks: Dictionary, one: Dictionary) -> void:
-	var p: Vector2 = one["p"]
-	var n: Vector2 = one["n"]
-	var tall: float = one["tall"]
-	var turn := rng.randf_range(-0.16, 0.16)
-	var along := Vector3(-n.y, 0, -n.x).rotated(Vector3.UP, turn)
-	var out := Vector3(n.x, 0, -n.y).rotated(Vector3.UP, turn)
-	var key := Vector2i(p / float(CHUNK))
-	if not chunks.has(key):
-		chunks[key] = d._tool()
-	var tones: Array = look["tones"]
-	var tone: Color = (tones[0] as Color).lerp(tones[1], rng.randf())
-	tone = tone.lerp(tones[2], rng.randf() * 0.6) * rng.randf_range(0.75, 1.25)
-	var beds: int = look["beds"]
-	for k in range(beds):
-		# The beds of one stone: each is set back or out a little from the one over it.
-		var top: float = one["ground"] + tall * (1.0 - float(k) / beds)
-		var tip := (
-			Basis(along, rng.randf_range(0.0, 0.1)) * Basis(out, rng.randf_range(-0.07, 0.07))
-		)
-		if beds > 1:
-			tip = Basis(along, 0.04)
-		var slip := n * (rng.randf_range(-0.1, 0.16) if k > 0 else 0.0)
-		_block(
-			chunks[key],
-			Transform3D(tip * Basis(along, Vector3.UP, out), d.w3(p.x + slip.x, p.y + slip.y, top)),
-			Vector3(
-				float(one["wide"]) * 1.08,
-				tall / beds + (0.5 if k == beds - 1 else 0.06),
-				one["deep"]
-			),
-			tone * rng.randf_range(0.88, 1.12),
-			float(one["left"]) * (1.0 - 0.28 * k),
-			1.0 if k == beds - 1 else 0.45
-		)
+func _rock(st: SurfaceTool, at: Transform3D, half: Vector3, tone: Color, left: float) -> void:
+	## One loose stone with split faces, lit from above as far as light reaches here.
+	var planes: Array[Plane] = SPLIT.block(half, rng, 0.16, 3, 0.5)
+	var sides := SPLIT.faces(planes)
+	for k in range(planes.size()):
+		var ring: PackedVector3Array = sides[k]
+		var up := (at.basis * planes[k].normal).normalized()
+		if ring.is_empty() or up.y < -0.5:
+			continue
+		var col := tone * left * lerpf(0.5, 1.0, clampf(up.y, 0.0, 1.0))
+		for j in range(1, ring.size() - 1):
+			_face(st, [at * ring[0], at * ring[j], at * ring[j + 1]], [col, col, col], up)
 
 
-func _block(
-	st: SurfaceTool, xf: Transform3D, size: Vector3, tone: Color, left: float, fades: float
-) -> void:
-	## One broken stone with its top at y = 0. Local +z faces the camera: that face is
-	## darker than the top and goes to black by `fades` at its foot.
-	var worn := rng.randf_range(0.05, 0.1)
-	var crown := []
-	var lip := []
-	var root := []
-	# Broken stone is no box: each corner has gone its own way.
-	for q: Array in [[-1, -1], [1, -1], [1, 1], [-1, 1]]:
-		var x := (
-			float(q[0]) * size.x * rng.randf_range(0.42, 0.55)
-			+ rng.randf_range(-0.12, 0.12) * size.x
-		)
-		var z := float(q[1]) * size.z * 0.5 + rng.randf_range(-0.16, 0.16)
-		var y := rng.randf_range(-0.05, 0.05)
-		crown.append(Vector3(x - float(q[0]) * worn, y, z - float(q[1]) * worn))
-		lip.append(Vector3(x, y - worn * 0.9, z))
-		root.append(Vector3(x, -size.y, z))
-	var top := tone * left
-	_poly(st, xf, crown, [top * 0.7, top * 0.7, top, top])
-	for k in range(4):
-		var j := (k + 1) % 4
-		var edge := top * 1.25
-		_poly(st, xf, [crown[k], crown[j], lip[j], lip[k]], [edge, edge, edge, edge])
-		var side := top * 0.62
-		var foot := side.lerp(d.ROOF_BLACK, fades)
-		_poly(st, xf, [lip[k], lip[j], root[j], root[k]], [side, side, foot, foot])
-
-
-func _poly(st: SurfaceTool, xf: Transform3D, pts: Array, tones: Array) -> void:
-	var mid: Vector3 = (pts[0] + pts[1] + pts[2] + pts[3]) * 0.25
-	var up: Vector3 = ((pts[2] as Vector3) - pts[0]).cross((pts[1] as Vector3) - pts[0])
-	var turned := up.dot(mid - Vector3(0, -0.3, 0)) < 0.0
-	if xf.basis.determinant() < 0.0:
-		turned = not turned
+func _face(st: SurfaceTool, pts: Array, tones: Array, toward: Vector3) -> void:
+	## A flat face of three or four points, seen from the side `toward` points to.
 	st.set_smooth_group(-1)
-	for i: int in [0, 2, 1, 0, 3, 2] if turned else [0, 1, 2, 0, 2, 3]:
-		var col: Color = tones[i]
-		col.a = 0.0
-		st.set_color(col)
-		st.set_uv(Vector2.ZERO)
-		st.add_vertex(xf * (pts[i] as Vector3))
+	for half: Array in [[0, 1, 2], [0, 2, 3]]:
+		if half[2] >= pts.size():
+			continue
+		var q: Vector3 = pts[half[0]]
+		var up := ((pts[half[1]] as Vector3) - q).cross((pts[half[2]] as Vector3) - q)
+		if up.length() < 0.0002:
+			continue
+		# Godot's front faces wind clockwise as seen from the front.
+		var order := [half[0], half[2], half[1]] if up.dot(toward) > 0.0 else half
+		for i: int in order:
+			var col: Color = tones[i]
+			col.a = 0.0
+			st.set_color(col)
+			st.set_uv(Vector2.ZERO)
+			st.add_vertex(pts[i])
 
 
 func _deep_lamp(node: Node, lm: Dictionary) -> void:
@@ -408,11 +624,9 @@ func _deep_lamp(node: Node, lm: Dictionary) -> void:
 	var tones: Array = look["tones"]
 	var side := Vector3(0.7071, 0, -0.7071)
 	var turn := Basis(side, Vector3.UP, side.cross(Vector3.UP)).rotated(Vector3.UP, 0.25)
-	for k in range(3):
-		var at: Vector3 = d.w3(p.x, p.y, ground + LAMP_UP - 0.24 * k)
-		at += turn * Vector3(rng.randf_range(-0.4, 0.4) * k, 0, 0.3 * k)
-		var wide := LAMP_SHELF * rng.randf_range(0.7, 1.0)
-		_block(shelf, Transform3D(turn, at), Vector3(wide, 0.4, 1.2), tones[k], 0.3, 0.9)
+	# One flat stone at its foot, on the ledge built for it.
+	var half := Vector3(LAMP_SHELF * rng.randf_range(0.35, 0.45), 0.34, 0.5)
+	_rock(shelf, Transform3D(turn, d.w3(p.x, p.y, ground + LAMP_UP - 0.34)), half, tones[0], 0.3)
 	var root: Node = b.add(node, Node3D.new(), "LM_%s" % lm["id"])
 	d._part(root, shelf, look["mat"], "%s_shelf" % lm["id"], "Shelf")
 	var post := Node3D.new()
@@ -473,8 +687,22 @@ func _shows(q: Vector2i) -> bool:
 
 func _corner(st: SurfaceTool, q: Vector2i) -> void:
 	var i: int = b.idx(q.x, q.y)
-	st.set_uv(Vector2(minf(_off[i], TO), _drop[i]))
+	st.set_uv(Vector2(minf(_off[i], TO), _drop[i] * _in_sight(Vector2(q))))
 	st.add_vertex(d.w3(q.x, q.y, float(top_at.call(Vector2(q))) + 0.05))
+
+
+func _in_sight(p: Vector2) -> float:
+	## 1 where nothing stands before the air, sinking to 0 toward the line where a hill or
+	## a wall begins to hide it: cut off there, the air would end in a hard edge.
+	var ground: float = top_at.call(p)
+	var least := 1.0
+	var back := AIR_LIFT
+	while back < 14.0:
+		var q := p + TO_CAMERA * back
+		var over := float(top_at.call(q)) - ground
+		least = minf(least, 1.0 - over / (VIEW_SLOPE * back))
+		back += 1.0
+	return smoothstep(0.1, 0.75, least)
 
 
 func _air_mat() -> Material:
