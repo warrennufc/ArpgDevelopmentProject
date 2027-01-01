@@ -19,6 +19,8 @@ extends "res://tools/world/levels/mob_contrast.gd"
 const LOOK_GAP := 0.2
 ## How far ahead of him he is sent, in stations of a metre: he never slows to arrive.
 const AHEAD := 3
+## A corner nearer than this, in metres, is behind him already.
+const CORNER := 0.15
 ## Frames drawn from the moment his light wants to look until its answer is in.
 const ANSWER := 4
 const TICK := 1.0 / 60.0
@@ -81,11 +83,26 @@ func _run_along(way: PackedVector3Array, start: int) -> Array[Dictionary]:
 		await get_tree().process_frame
 		seconds += TICK
 		at = _reached(way, at)
-		_hero.set_move_target(way[mini(at + AHEAD, way.size() - 1)])
+		var on := _straight_on(way[mini(at + AHEAD, way.size() - 1)])
+		_hero.set_move_target(on)
+		# Kept as it is: moved onto the nearest walkable ground it can lie round the corner.
+		_hero.set("_move_target", on)
 		if seconds >= next_look:
 			next_look += LOOK_GAP
 			out.append(await _look_at_him(seconds, start + (-at if _back else at)))
 	return out
+
+
+## A place as far ahead as `goal`, but towards the next corner of the walkable ground: aimed
+## straight at it he runs against the water where a bank turns onto a bridge, for good.
+func _straight_on(goal: Vector3) -> Vector3:
+	var here := _hero.global_position
+	var map := get_world_3d().navigation_map
+	for corner in NavigationServer3D.map_get_path(map, here, goal, true):
+		if _flat_gap(corner) > CORNER:
+			var ahead := (corner - here) * Vector3(1, 0, 1)
+			return here + ahead.normalized() * maxf(ahead.length(), _flat_gap(goal))
+	return goal
 
 
 ## The last station he has come to. He cuts corners, so it may not be the next one.

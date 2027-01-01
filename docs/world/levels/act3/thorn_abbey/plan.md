@@ -171,6 +171,19 @@ References: the concept view's violet dusk, which stays; Design's rule for the w
 - **Numbers standing still:** measured in one build, four sides, own light off. The hero passes at all 69 spots, the weakest step 12.2 at 140 m (it was 11.8). All 26 packs pass (weakest 24.0, least seen 0.89). The heaviest view is 1.01 million triangles, 1.83 million in a fight (limit 2.5 million), as before.
 - **Doirewood** was run too: 166 looks over about 295 m of its 490 m route, and he is never lost and never short of the rule there. His own light never went out there. Not yet run: 161 to 184 m, 281 to 294 m, 313 to 340 m and from 358 m to the exit.
 
+## The causeway's foot (2027-01-01, QA, Design and the Game Director on PR 455)
+
+![Before and after](causeway_foot_before_after.jpg)
+
+Reference: the rest of the pale way, and Design's rule for it (#214).
+
+- **What was wrong:** the wet bank painted a dark dip across the pale way where it turns onto the causeway, from 272 to 278 m, and another at 282 m. His own light came on there, and over the next pale metres he was as light as the ground: a step of 4.7 at 284 m on my run, 3.0 and 3.6 on the Game Director's and QA's.
+- **What changed:** the same trodden chippings fill both dips. Nothing else: no prop, no lamp, and the walking map is the same file.
+- **Look passes:** four. The first paint was too strong (the ground read 75 of 100, nearly white) and went down by a third. The second also moved the way a metre off the water; the third showed that the paint does it alone, so the way went back. The fourth carried the paint 3 m up the pond lane, because standing at 270 m had become the weakest spot (9.3, now 11.2).
+- **Numbers on the run, in the rags:** 31 looks over 262 to 291 m. The weakest step is 19.5 (284 m), and his own light never comes on. Before: 20 looks over 270 to 291 m, with a 4.7 and a 7.5 among them. The looks past 278 m come from the build before the fourth pass, which only changed the ground west of there.
+- **Numbers standing still:** measured in one build, four sides, own light off. The hero passes at all 69 spots; the weakest step is 11.2, at 270 m. It was 12.2 at 140 m, now 12.0. Most spots read 1 to 5 lower than in the last report, also far from the new paint, because the hero himself changed on `main` since then. All 26 packs pass (weakest 24.0, least seen 0.89). The heaviest view is 1.01 million triangles, 1.83 million in a fight (limit 2.5 million), as before.
+- **Doirewood's south-east bridge** is the next weakest spot on the run (5.0 to 7.3). Darker ground at both ends of the planks lifts it to 7.7, with a colour step of 8.4. It is not in this build: it waits for the wood's next rebuild.
+
 ## PLACEHOLDER and open points (issue #187)
 
 - The Abbess is a grey hump in the preview; there is no fight, and the arena and the locked exit are markers only.
