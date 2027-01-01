@@ -30,11 +30,14 @@ const LONGEST_STEP := 0.05
 ## The trunk sinks before a leg is straighter than this share of its reach: the
 ## last few degrees of a straightening knee would go by in a snap.
 const SOFT_REACH := 0.975
+## A foot the trunk has not come down to by this share of a leg's reach is let go.
+const HOLD_REACH := 0.98
 ## Furthest the trunk sinks for one foot, as a leg ratio. Past this the foot is
-## let go, or a body tipping over would be yanked down in a single frame.
+## let go, or a body tipping over would be yanked down.
 const MOST_SINK := 0.06
-## Seconds in which the trunk comes back up once nothing holds it down.
-const SINK_LAG := 0.05
+## How quickly the trunk sinks to a foot and comes back up, in Hz. Quicker than
+## this is felt as a jolt.
+const SINK_RATE := 8.0
 ## Share of a hit's push and tilt a trunk takes while an attack moves it.
 const BUSY_HIT_SHARE := 0.4
 ## Seconds in which that share comes and goes.
@@ -82,8 +85,8 @@ var _drawn_leans := PackedFloat32Array()
 var _held_leans := PackedFloat32Array()
 var _ray: RayCast3D
 var _finished := false
-## How far the trunk is sunk so that planted legs reach.
-var _sink: float = 0.0
+## How far the trunk is sunk so that planted legs reach (y only).
+var _sink := DampedSpring.new()
 ## Share of a hit the trunk takes now: see BUSY_HIT_SHARE.
 var _hit_share: float = 1.0
 ## The attack in its wind-up, until its blow lands or it is broken off.
@@ -178,7 +181,7 @@ func snap() -> void:
 	var goal := global_transform
 	rig.place(goal.origin, goal.basis.get_euler().y)
 	follow.reset(rig)
-	_sink = 0.0
+	_sink.reset()
 	_drawn_leans.fill(0.0)
 	advance(0.0001, rig.origin, rig.yaw)
 	_show()
@@ -389,25 +392,40 @@ func _hold_feet(delta: float) -> void:
 		rig.hold_foot(i, weight, frame * (trunk * point), delta)
 
 
-## Sinks the trunk until every planted leg can reach its foot.
+## Sinks the trunk smoothly toward where every planted leg reaches its foot. A foot
+## that gets out of reach before the trunk is there is let go: pulled down to it at
+## once, the trunk would fall several centimetres in one frame.
 func _lower_to_reach(delta: float) -> void:
 	var into := frame.affine_inverse()
 	var drop := 0.0
+	var furthest := 0.0
 	var most := MOST_SINK * data.leg_length()
 	for i in data.legs.size():
 		if rig.states[i] != LegRig.State.DOWN:
 			continue
-		var leg := data.legs[i]
-		var at := into * rig.feet[i]
-		var hip := _hip_place(leg, trunk, at)
-		var line := hip - at - _tip_direction(leg, _drawn_leans[i]) * leg.tip
-		var flat := line.x * line.x + line.z * line.z
-		var reach := pow(leg.reach() * SOFT_REACH, 2.0)
-		var need := line.y - sqrt(reach - flat) if flat < reach else INF
+		var need := _sink_for(i, into * rig.feet[i], SOFT_REACH)
+		furthest = maxf(furthest, need)
 		if need < most:
 			drop = maxf(drop, need)
-	_sink = maxf(drop, _sink * exp(-delta / SINK_LAG))
-	trunk.origin.y -= _sink
+	trunk.origin.y -= _sink.step(Vector3(0.0, drop, 0.0), SINK_RATE, 1.0, delta).y
+	# In a move the feet are the footing of a blow or a fall: they hold on to the last.
+	if furthest <= _sink.value.y or main_move.is_playing() or hit_move.is_playing():
+		return
+	for i in data.legs.size():
+		if rig.states[i] == LegRig.State.DOWN:
+			if _sink_for(i, into * rig.feet[i], HOLD_REACH) > 0.0:
+				rig.release(i)
+
+
+## How far the trunk must sink for a leg to reach a foot at, in the yaw frame, with
+## this share of its length. INF when sinking does not help.
+func _sink_for(index: int, at: Vector3, share: float) -> float:
+	var leg := data.legs[index]
+	var hip := _hip_place(leg, trunk, at)
+	var line := hip - at - _tip_direction(leg, _drawn_leans[index]) * leg.tip
+	var flat := line.x * line.x + line.z * line.z
+	var reach := pow(leg.reach() * share, 2.0)
+	return line.y - sqrt(reach - flat) if flat < reach else INF
 
 
 func _solve_and_set(leg: int, body: Transform3D, at: Vector3) -> void:
