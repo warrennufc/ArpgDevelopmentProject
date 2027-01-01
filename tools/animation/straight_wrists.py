@@ -33,6 +33,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import grip  # noqa: E402
+import joint_metrics as jm  # noqa: E402
 import regrip  # noqa: E402
 import wrist_math  # noqa: E402
 
@@ -72,7 +73,7 @@ def elbow_for(s, e, w, l1, l2, swing):
 
 def bend(hand, line, elbow):
     """Degrees between the forearm and the hand's own straight line (0 = wrist locked)."""
-    return wrist_math.bend(hand.to_3x3() @ line, elbow, hand.translation)
+    return jm.wrist_bend(hand.to_3x3() @ line, elbow, hand.translation)
 
 
 def smooth_arm(rows, poses, line, l1, l2):
@@ -163,7 +164,7 @@ def main():
                     vl.update()
                 shape = grip.recall_seat(rig, side, wname)
                 if shape is None:
-                    palm = (hand.translation + pb[side + "MiddleProximal"].head) / 2
+                    palm = Vector(jm.palm_centre(hand.translation, pb[side + "MiddleProximal"].head))
                     shape = ("cyl", *regrip.handle_near(weapon, rig.matrix_world @ palm))
                 c, d = shape[1].copy(), shape[2].copy()
                 if not carrier:  # the haft may have turned out of this arm's reach: slide along it
@@ -240,7 +241,7 @@ def main():
                 # a real forearm does. Left on the hand, a roll that crosses 60 degrees makes
                 # Art's half_joints.py move it up the arm in one frame (a 12 degree step).
                 q = pb[side + "Hand"].matrix_basis.to_quaternion()
-                share = wrist_math.forearm_share(math.degrees(2.0 * math.atan2(q.y, q.w)))
+                share = wrist_math.forearm_share(jm.bone_roll(*q))
                 shares.append(share)
                 pb[side + "LowerArm"].matrix = lo @ Matrix.Rotation(math.radians(share), 4, "Y")
                 pb[side + "LowerArm"].location = (0.0, 0.0, 0.0)

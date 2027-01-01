@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Score weapon hold clips against the Emberfall hold rules (checks 2, 4, 5, 6).
 
-Check 3 (palm-to-handle gap) needs the hand's palm frame and finger curl, so it
-stays in tools/animation/clip_checks.py (Blender).
+Check 3 (palm-to-handle gap) is in tools/animation/clip_checks.py, with the wrists
+and the collarbones.
 
 Plain Python + numpy, no Blender. Reads a clips .glb, evaluates every bone
 and weapon node per frame (forward kinematics over the glTF node tree),
@@ -29,12 +29,14 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import os
 import struct
 import sys
 
 import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import joint_metrics as jm  # noqa: E402
 
 HIP_FRACTION = 0.535
 COMPONENT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16,
@@ -135,20 +137,8 @@ class Gltf:
 
 
 def mat_to_quat(m):
-    tr = m[0, 0] + m[1, 1] + m[2, 2]
-    if tr > 0:
-        s = math.sqrt(tr + 1.0) * 2
-        return np.array([(m[2, 1] - m[1, 2]) / s, (m[0, 2] - m[2, 0]) / s,
-                         (m[1, 0] - m[0, 1]) / s, 0.25 * s])
-    i = int(np.argmax([m[0, 0], m[1, 1], m[2, 2]]))
-    j, k = (i + 1) % 3, (i + 2) % 3
-    s = math.sqrt(1.0 + m[i, i] - m[j, j] - m[k, k]) * 2
-    q = np.zeros(4)
-    q[i] = 0.25 * s
-    q[j] = (m[j, i] + m[i, j]) / s
-    q[k] = (m[k, i] + m[i, k]) / s
-    q[3] = (m[k, j] - m[j, k]) / s
-    return q
+    w, x, y, z = jm.quaternion(m)
+    return np.array([x, y, z, w])
 
 
 def quat_to_mat(q):
@@ -364,7 +354,7 @@ def check_clip(g, hero, name, setup_name, gait, spec, fps):
 
     palm, arm = {}, {}
     for side, S in (("left", "Left"), ("right", "Right")):
-        palm[side] = (clip.pos(I[f"{S}Hand"]) + clip.pos(I[f"{S}MiddleProximal"])) / 2
+        palm[side] = jm.palm_centre(clip.pos(I[f"{S}Hand"]), clip.pos(I[f"{S}MiddleProximal"]))
         sh, el, wr = clip.pos(I[f"{S}UpperArm"]), clip.pos(I[f"{S}LowerArm"]), clip.pos(I[f"{S}Hand"])
         arm[side] = (sh, el, wr)
 
