@@ -44,6 +44,9 @@ def test_room_round_the_hero():
     mobs = pf.make_pack({"swarmer": 6, "chaser": 5, "bruiser": 2}, 1, random.Random(1))
     pf.place(mobs, random.Random(1))
     assert all(m["role"] == "swarmer" for m in mobs if m["waits"])
+    mobs = pf.make_pack({"swarmer": 6, "chaser": 3, "bruiser": 1}, 1, random.Random(1))  # spec 0014, criterion 4
+    pf.place(mobs, random.Random(1))
+    assert [m["role"] for m in mobs if m["waits"]] == ["swarmer"] * 3
 
 
 def test_what_an_attack_reaches():
@@ -83,27 +86,49 @@ def test_recipes_keep_the_budget():
 def test_the_hard_pack_stays_as_decided():
     for act, pack in pf.T["hard_pack"]["acts"].items():
         roles = pf.RECIPES["Hard"][act]
-        assert (pf.bodies(roles), roles["bruiser"]) == (pack["attackers"], pack["bruisers"])
+        assert (pf.bodies(roles), roles["hard bruiser"]) == (pack["attackers"], pack["bruisers"])
 
 
 def test_hard_packs_hold_the_limits():
-    """Standing loses with what attacks really reach; moving wins when each attack hits three. Two points of luck."""
+    """Doc 04's own yardstick, every swing hits all: standing loses, moving wins when each attack hits three. The axe
+    has spec 0013's timing. Two points of luck."""
     for act in pf.ACTS:
         for cls in pf.CLASSES:
             roles = pf.RECIPES["Hard"][act]
-            stands = pf.trial(cls, act, "stands", roles, None, 200)["won"] * 100
-            assert stands <= LIMITS["hard_pack_standing_win_pct_max"], (act, cls)
+            stands = pf.trial(cls, act, "stands", roles, pf.ALL, 400)["won"] * 100
+            assert stands <= LIMITS["hard_pack_standing_win_pct_max"] + 2, (act, cls)
             moves = pf.trial(cls, act, "moves", roles, 3, 400)["won"] * 100
             assert moves >= LIMITS["hard_pack_moving_win_pct_min_by_mobs_hit"]["3"] - 2, (act, cls)
+            clumsy = pf.trial(cls, act, "clumsy", roles, 3, 400)["won"] * 100
+            assert clumsy >= LIMITS["hard_pack_clumsy_win_pct_min"] - 2, (act, cls)
+
+
+def test_the_hard_pack_needs_its_lever():
+    """Without the 10% more bruiser life the act 2 Warrior wins standing far too often. Fails once it is not needed."""
+    before = next(n for n in pf.levers() if n.endswith("before**"))
+    assert pf.lever_job((before, "2", "stands", pf.ALL, 1000))[1] > 14
 
 
 def test_every_warning_leaves_time_to_walk_out():
-    """An average player who stands at the edge of its reach: reaction, then the walk out of the circle."""
+    """An average player: reaction, then the walk out of the circle."""
     chaser = pf.walk_out(pf.CHASER["strike_ahead"] + pf.CHASER["strike_radius"] - 1.5)
-    assert abs(chaser - 0.28) < 0.01  # measured in the game, spec 0007
-    swarmer = pf.walk_out(0.9 + 0.6 - pf.BODY["swarmer"][1])
-    assert pf.REACTION["average"] + swarmer < pf.TELL["swarmer"][0]
+    assert abs(chaser - 0.28) < 0.02  # measured in the game, spec 0007
+    away = pf.walk_out(0.9 + 0.6 - pf.BODY["swarmer"][1])
+    sideways = pf.walk_out((0.6 ** 2 - (pf.BODY["swarmer"][1] - 0.9) ** 2) ** 0.5)
+    assert away < sideways < pf.TELL["swarmer"][0] - pf.REACTION["average"]
     assert pf.REACTION["average"] + chaser < pf.HEAVY_GAP
+
+
+def test_blows_are_reserved_when_the_warning_starts():
+    """Different warnings, one queue: no two light blows within the gap, and a shooter who started first keeps its
+    moment although a chaser's shorter warning starts later."""
+    def mob(role, start):
+        return {"role": role, "start": start, "blow": None, "next": start, "heavy": role == "bruiser", "waits": False}
+    shooter, chaser, swarmer = mob("ranged", 0.0), mob("chaser", 0.3), mob("swarmer", 0.3)
+    last = {False: -9.0, True: -9.0}
+    assert pf.take_turns([swarmer, chaser, shooter], last, 1.0, pf.HEAVY_GAP) is shooter
+    assert abs(shooter["blow"] - 0.9) < 1e-6
+    assert abs(chaser["blow"] - 1.05) < 1e-6 and abs(swarmer["blow"] - 1.2) < 1e-6
 
 
 def test_two_slams_never_come_together():

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Packs and warnings: the numbers behind spec 0014.
 
-    python3 tools/design/pack_fight.py             prints every table, all acts (about 25 s)
+    python3 tools/design/pack_fight.py             prints every table, all acts (about 80 s)
     python3 tools/design/pack_fight.py --validate  compares the model with the generated tables of doc 04 (30 s)
     python3 tools/design/pack_fight.py --write     puts the short tables into the spec
     python3 tools/design/pack_fight.py --check     fails when the spec's tables are out of date
@@ -36,6 +36,9 @@ T = json.loads((ROOT / "data" / "balance" / "fundamentals.json").read_text())
 ROLES, RANKS = T["mobs"]["roles"], T["mobs"]["ranks"]
 CLASSES, ACTS = ("warrior", "ranger", "mage"), ("1", "2", "3", "4")
 HEAVY = ("bruiser", "boss")
+# Seconds to contact and after it. The axe of spec 0013 and PR 465, which fundamentals.json on main does not have yet;
+# the other classes still read fundamentals.json. Delete this line once it does.
+AXE = {"windup_seconds": 0.25, "recovery_seconds": 0.60}
 SEED = 20270101
 ALL = 99
 
@@ -67,11 +70,12 @@ def body_radius(scene):
 BODY = {"swarmer": (0.3, 1.2), "chaser": (body_radius("melee_chaser.tscn"), CHASER["attack_range"]),
         "ranged": (0.4, 6.0), "bruiser": (body_radius("shellback_crab_mob.tscn"), 1.9)}
 # role: wind-up in seconds, and whether a red ring shows. Chaser: spec 0007. Bruiser: the crab of spec 0006.
-TELL = {"swarmer": (0.55, False), "chaser": (CHASER["windup_time"], True), "ranged": (0.9, True),
+TELL = {"swarmer": (0.6, False), "chaser": (CHASER["windup_time"], True), "ranged": (0.9, True),
         "bruiser": (0.9, True)}
 HEAVY_GAP = 0.7  # seconds between two heavy blows
+HARD_BRUISER_LIFE = 1.1  # a hard pack's bruisers have this much more life; they pay the usual XP
 REACTION = {"sharp": 0.25, "average": 0.35}  # spec 0007
-HERO_SPEED, HERO_SPEED_UP, INPUT_LAG = 6.0, 30.0, 2 / 60  # specs 0006 and 0007; the lag is two ticks at 60 Hz
+HERO_SPEED, HERO_SPEED_UP, HERO_EASE = 6.0, 30.0, 0.35  # spec 0001: the push fades to 35% at full speed
 
 # recipe: act -> roles; "rare" is a rare chaser. Weight: how many of them stand among the packs of one MIX.
 RECIPES = {
@@ -83,7 +87,7 @@ RECIPES = {
                 "3": dict(swarmer=4, bruiser=1), "4": dict(swarmer=4, bruiser=1)},
     "Shooters": {"2": dict(swarmer=5, chaser=4, ranged=2),
                  "3": dict(swarmer=6, ranged=2), "4": dict(swarmer=6, ranged=2)},
-    "Hard": {a: {"chaser": p["attackers"] - p["bruisers"], "bruiser": p["bruisers"]}  # as M approved it
+    "Hard": {a: {"chaser": p["attackers"] - p["bruisers"], "hard bruiser": p["bruisers"]}  # as M approved it
              for a, p in T["hard_pack"]["acts"].items()},
     "Rare": {"1": dict(swarmer=5, rare=1), "2": dict(swarmer=10, rare=1), "3": dict(swarmer=5, rare=1),
              "4": dict(swarmer=5, rare=1)},
@@ -131,7 +135,7 @@ def middle_level(act):
     return math.ceil(sum(T["acts"][act]["levels"]) / 2)
 
 
-def build_hero(cls, level, play="stands"):
+def build_hero(cls, level, play="stands", axe=True):
     """The average hero of doc 04. play: stands, moves or clumsy (hard_pack.moving_hero)."""
     start, h = T["attributes"]["start_value"], reference_hit(level)
     main = expected("main_attribute", level)
@@ -140,7 +144,7 @@ def build_hero(cls, level, play="stands"):
     bonus = T["attributes"]["damage_pct_per_main_attribute"] * main
     bonus += expected("mage_spell_damage_pct", level) if cls == "mage" else 0
     speed = 1 + min(expected("speed_pct", level), T["offence"]["attack_speed_cap_pct"]) / 100
-    attack = T["basic_attacks"][cls]
+    attack = dict(T["basic_attacks"][cls], **(AXE if cls == "warrior" and axe else {}))
     weapon = expected("weapon", level) * h / reference_hit(1)
     scale = weapon * expected("skill", level) * (1 + bonus / 100)
     time = (attack["windup_seconds"] + attack["recovery_seconds"]) / speed
@@ -163,6 +167,8 @@ def build_hero(cls, level, play="stands"):
         moving = T["hard_pack"]["moving_hero"]
         hero["time"] /= moving["attacking_time_pct"] / 100
         hero["swings_avoided"] = moving["swings_avoided_pct"][cls] / 100
+        if play.startswith("hemmed"):  # "hemmed 20": swarmers closed round him, he steps out of only 20% of theirs
+            hero["swarm_avoided"] = float(play.split()[1]) / 100
         hero["slams_avoided"] = moving["clumsy_slams_avoided_pct" if play == "clumsy" else "slams_avoided_pct"] / 100
     return hero
 
@@ -242,31 +248,66 @@ def make_mob(level, role, rank, rng):
     interval = ROLES[role]["attack_interval"]
     life = mob_life(level, role, rank)
     return {"role": role, "life": life, "full": life, "hit": mob_hit(level, role, rank), "interval": interval,
-            "next": rng.random() * interval, "taken": ROLES[role]["physical_taken_pct"] / 100,
-            "heavy": role in HEAVY, "waits": False}
+            "next": rng.random() * interval, "start": None, "blow": None,
+            "taken": ROLES[role]["physical_taken_pct"] / 100, "heavy": role in HEAVY, "waits": False}
 
 
 def make_pack(roles, level, rng):
     """roles: {role or "rare": count}. The ones that hurt most for their life come first: he kills them first."""
-    order = ("swarmer", "chaser", "ranged", "rare", "bruiser")
+    order = ("swarmer", "chaser", "ranged", "rare", "bruiser", "hard bruiser")
     out = []
     for role in order:
         for _ in range(roles.get(role, 0)):
-            kind = ("chaser", "rare") if role == "rare" else (role, "normal")
+            kind = ("chaser", "rare") if role == "rare" else (role.replace("hard ", ""), "normal")
             out.append(make_mob(level, *kind, rng))
+            if role == "hard bruiser":
+                out[-1]["life"] *= HARD_BRUISER_LIFE
+                out[-1]["full"] = out[-1]["life"]
     for name, n in roles.items():  # a rare of another role: "rare bruiser"
         if name.startswith("rare "):
             out += [make_mob(level, name[5:], "rare", rng) for _ in range(n)]
     return out
 
 
-def fight(hero, mobs, elemental, targets, rng, room=True):
+def first_start(mobs, last, heavy_gap):
+    """Spec 0014 W2 and W3. Takes whoever would start a wind-up first; ties: chasers and shooters before swarmers, then
+    who has waited longest. Its blow is its start plus its warning. If no other blow of its kind lies within the gap it
+    starts and holds that moment; else it asks again at the first moment that is free. Returns when it starts."""
+    ready = [m for m in mobs if m["blow"] is None and not m["waits"]]
+    while ready:
+        mob = min(ready, key=lambda m: (m["start"], m["role"] == "swarmer", m["next"]))
+        tell, gap = TELL[mob["role"]][0], heavy_gap if mob["heavy"] else CHASER["turn_gap"]
+        blow = mob["start"] + tell
+        for held in sorted([last[mob["heavy"]]] + [m["blow"] for m in mobs
+                                                   if m["blow"] is not None and m["heavy"] == mob["heavy"]]):
+            if abs(blow - held) < gap - 1e-9:
+                blow = held + gap
+        if blow <= mob["start"] + tell + 1e-9:
+            return mob
+        mob["start"] = blow - tell
+    return None
+
+
+def take_turns(mobs, last, until, heavy_gap):
+    """Lets wind-ups start up to the moment `until`, and returns who strikes next (or None) before it."""
+    while True:
+        for m in mobs:
+            if m["start"] is None:
+                m["start"] = m["next"] - TELL[m["role"]][0]
+        struck = min((m for m in mobs if m["blow"] is not None), key=lambda m: m["blow"], default=None)
+        mob = first_start(mobs, last, heavy_gap)
+        if mob is None or mob["start"] > min(until, struck["blow"] if struck else math.inf):
+            return struck
+        mob["blow"] = mob["start"] + TELL[mob["role"]][0]
+
+
+def fight(hero, mobs, elemental, targets, rng, room=True, heavy_gap=HEAVY_GAP):
     """targets: how many mobs each attack hits (0: none), or None for the attack's own shape.
     room False is doc 04's fight: everybody in reach at once, no gap between wind-ups."""
     h, cls = hero, hero["class"]
     life, barrier, meter = h["life"], h["barrier"], rng.random()
     now, last_hit, strike, core_at = 0.0, 0.0, (h["windup"] if targets != 0 else math.inf), 0.0
-    last_light = last_heavy = -9.0
+    last = {False: -9.0, True: -9.0}
     blows = slams = attacks = hit_count = 0
     count = len(mobs)
     if room:
@@ -275,25 +316,19 @@ def fight(hero, mobs, elemental, targets, rng, room=True):
     dodge_wait, fast = T["defences"]["mana_barrier_unhit_seconds"], T["life"]["regen_unhit_multiplier"]
     k_armor = T["defences"]["armor_k_per_hit"]
     while now < 600 and life > 0 and mobs:
-        foe = min((m for m in mobs if not m["waits"]), key=lambda m: m["next"])
-        if room and foe["next"] < strike:
-            gap = last_heavy + HEAVY_GAP if foe["heavy"] else last_light + CHASER["turn_gap"]
-            if foe["next"] < gap - 1e-9:
-                foe["next"] = gap
-                continue
-            if foe["role"] == "swarmer":  # a chaser who is ready within one gap goes first
-                first = min((m["next"] for m in mobs if m["role"] in ("chaser", "ranged") and not m["waits"]),
-                            default=math.inf)
-                if first < foe["next"] + CHASER["turn_gap"] - 1e-9:
-                    foe["next"] = first + CHASER["turn_gap"]
-                    continue
-        at = min(strike, foe["next"])
+        if room:
+            foe = take_turns(mobs, last, strike, heavy_gap)
+            foe_at = foe["blow"] if foe else math.inf
+        else:
+            foe = min(mobs, key=lambda m: m["next"])
+            foe_at = foe["next"]
+        at = min(strike, foe_at)
         delta, since = at - now, now - last_hit
         slow = min(max(unhit - since, 0.0), delta)
         life = min(h["life"], life + h["regen"] * (slow + fast * (delta - slow)))
         barrier = min(h["barrier"], barrier + h["barrier"] * min(max(since + delta - dodge_wait, 0.0), delta) / refill)
         now = at
-        if strike <= foe["next"]:
+        if strike <= foe_at:
             life = min(h["life"], life + h["on_hit"])
             core = targets is None and now >= core_at
             if core:
@@ -313,12 +348,11 @@ def fight(hero, mobs, elemental, targets, rng, room=True):
                     and any(m["role"] != "ranged" for m in dead):
                 strike += (BODY["ranged"][1] - BASIC[cls]["attack_range"]) / HERO_SPEED  # walks over to the shooters
             continue
-        foe["next"] += foe["interval"]
-        if foe["heavy"]:
-            last_heavy = now
-        else:
-            last_light = now
+        last[foe["heavy"]] = now
+        foe.update(next=now + foe["interval"], start=None, blow=None)
         avoided = h["slams_avoided" if foe["heavy"] else "swings_avoided"]
+        if foe["role"] == "swarmer":
+            avoided = h.get("swarm_avoided", avoided)
         if avoided and rng.random() < avoided:
             continue
         fire = rng.random() * 100 < elemental
@@ -348,24 +382,64 @@ def step_up(dead, mobs, now, rng):
         if waiting is None:
             return
         waiting.update(waits=False, angle=gone["angle"], far=BODY[waiting["role"]][1],
-                       next=now + 0.5 + rng.random() * 0.5 + TELL[waiting["role"]][0])
+                       next=now + 0.5 + rng.random() * 0.5 + TELL[waiting["role"]][0], start=None)
         a = math.radians(waiting["angle"])
         waiting["x"], waiting["y"] = waiting["far"] * math.cos(a), waiting["far"] * math.sin(a)
     if all(m["waits"] for m in mobs):
-        mobs[0].update(waits=False, next=now + 1.0)
+        mobs[0].update(waits=False, next=now + 1.0, start=None)
 
 
 def hard_tries(act):
     """The hard pack, and the two ways to put a crowd into it."""
     now = RECIPES["Hard"][act]
-    return (("as decided", now), ("3 swarmers for 1 chaser", dict(now, swarmer=3, chaser=now["chaser"] - 1)),
+    return (("decided, with the new life", now),
+            ("3 swarmers for 1 chaser", dict(now, swarmer=3, chaser=now["chaser"] - 1)),
             ("3 swarmers more", dict(now, swarmer=3)))
 
 
+def levers():
+    """{name: (change to the pack, settings)} tried on the axe's new timing. The pack is the decided one, plain."""
+    return {"Doc 04: axe 0.40 s, no gaps": ({}, dict(axe=False, room=False)),
+            "Axe 0.25 s, no gaps": ({}, dict(room=False)),
+            "Axe 0.40 s, W2 and W3": ({}, dict(axe=False)), "**Axe 0.25 s, W2 and W3: before**": ({}, {}),
+            "W3 at 0.5 s": ({}, dict(heavy_gap=0.5)), "One more chaser": ({"chaser": 1}, {}),
+            "First slams in half the time": ({}, dict(first=0.5)),
+            "Bruiser life x1.05": ({}, dict(bruiser_life=1.05)),
+            "**Bruiser life x1.1: recommended**": ({}, dict(bruiser_life=HARD_BRUISER_LIFE))}
+
+
+def lever_job(args):
+    name, act, play, targets, trials = args
+    change, opts = levers()[name]
+    pack = T["hard_pack"]["acts"][act]
+    roles = {"chaser": pack["attackers"] - pack["bruisers"] + change.get("chaser", 0), "bruiser": pack["bruisers"]}
+    level, rng, won = middle_level(act), random.Random(SEED), 0
+    hero = build_hero("warrior", level, play, opts.get("axe", True))
+    for _ in range(trials):
+        mobs = make_pack(roles, level, rng)
+        for mob in mobs:
+            if mob["heavy"]:
+                mob["life"] *= opts.get("bruiser_life", 1)
+                mob["full"] = mob["life"]
+                mob["next"] *= opts.get("first", 1)
+        won += fight(hero, mobs, T["acts"][act]["elemental_share_pct"], targets, rng, opts.get("room", True),
+                     opts.get("heavy_gap", HEAVY_GAP))["won"]
+    return args, 100 * won / trials
+
+
+def lever_rows(trials=2000):
+    jobs = [(name, act, play, targets, trials) for name in levers()
+            for play, targets in (("stands", ALL), ("moves", 3), ("clumsy", 3)) for act in ACTS]
+    with Pool(2) as pool:
+        done = dict(pool.map(lever_job, jobs, chunksize=4))
+    return [[name] + [" / ".join(f"{done[name, a, play, n, trials]:.0f}" for a in ACTS) + "%"
+                      for play, n in (("stands", ALL), ("moves", 3), ("clumsy", 3))] for name in levers()]
+
+
 @functools.lru_cache(maxsize=None)
-def _trial(cls, act, play, roles, targets, trials, room, seed):
+def _trial(cls, act, play, roles, targets, trials, room, seed, axe=True):
     level, rng = middle_level(act), random.Random(seed)
-    hero, elemental = build_hero(cls, level, play), T["acts"][act]["elemental_share_pct"]
+    hero, elemental = build_hero(cls, level, play, axe), T["acts"][act]["elemental_share_pct"]
     total = {}
     wins = 0.0
     for _ in range(trials):
@@ -379,9 +453,9 @@ def _trial(cls, act, play, roles, targets, trials, room, seed):
     return out
 
 
-def trial(cls, act, play, roles, targets=None, trials=400, room=True, seed=SEED):
+def trial(cls, act, play, roles, targets=None, trials=400, room=True, seed=SEED, axe=True):
     """Averages over many fights at the act's middle level."""
-    return _trial(cls, act, play, tuple(sorted(roles.items())), targets, trials, room, seed)
+    return _trial(cls, act, play, tuple(sorted(roles.items())), targets, trials, room, seed, axe)
 
 
 # --- The packs that stand in the zones today --------------------------------------
@@ -434,6 +508,8 @@ def worth(roles, what="life"):
     """A pack in chasers: its life or its XP over those of one normal chaser."""
     total = 0.0
     for role, n in roles.items():
+        if role == "hard bruiser":
+            n, role = n * (HARD_BRUISER_LIFE if what == "life" else 1), "bruiser"
         rank = "rare" if role.startswith("rare") else "normal"
         role = {"rare": "chaser"}.get(role, role.replace("rare ", ""))
         total += n * ROLES[role][what] * RANKS[rank][what]
@@ -483,12 +559,15 @@ def xp_placed(act):
 # --- Warnings ---------------------------------------------------------------------
 
 
-def walk_out(metres):
-    """Seconds a standing hero needs to walk `metres`, input included."""
-    ramp = HERO_SPEED ** 2 / (2 * HERO_SPEED_UP)
-    if metres <= ramp:
-        return math.sqrt(2 * metres / HERO_SPEED_UP) + INPUT_LAG
-    return HERO_SPEED / HERO_SPEED_UP + (metres - ramp) / HERO_SPEED + INPUT_LAG
+def walk_out(metres, rate=120):
+    """Seconds a standing hero needs to walk `metres`, tick by tick with the eased start of spec 0001."""
+    speed = gone = 0.0
+    ticks = 0
+    while gone < metres:
+        speed = min(HERO_SPEED, speed + HERO_SPEED_UP * (1 - (1 - HERO_EASE) * speed / HERO_SPEED) / rate)
+        gone += speed / rate
+        ticks += 1
+    return ticks / rate
 
 
 def warnings(roles, heavy_gap, minutes=200, ring_all=False, seed=SEED):
@@ -502,29 +581,22 @@ def warnings(roles, heavy_gap, minutes=200, ring_all=False, seed=SEED):
         mobs = make_pack(roles, 1, rng)
         place(mobs, rng)
         mobs = [m for m in mobs if not m["waits"]]
-        light = heavy = -9.0
-        shown = []
+        last, shown = {False: -9.0, True: -9.0}, []
         while True:
-            mob = min(mobs, key=lambda m: m["next"])
-            gap = heavy + heavy_gap if mob["heavy"] else light + CHASER["turn_gap"]
-            if mob["next"] < gap - 1e-9:
-                mob["next"] = gap
-                continue
-            at = mob["next"]
-            if at > step:
+            mob = take_turns(mobs, last, step, heavy_gap)
+            if mob is None or mob["blow"] > step:
                 break
-            if mob["heavy"]:
+            at, heavy = mob["blow"], mob["heavy"]
+            if heavy:
                 slams += 1
-                pairs += at - heavy < HEAVY_GAP - 1e-9
-                heavy = at
-            else:
-                light = at
+                pairs += at - last[True] < HEAVY_GAP - 1e-9
+            last[heavy] = at
             tell, ring = TELL[mob["role"]]
             if ring or ring_all:
-                shown.append((at - tell, at))
+                shown.append((round(at - tell, 6), round(at, 6)))
                 rings += tell
-            heavies += tell if mob["heavy"] else 0
-            mob["next"] += mob["interval"]
+            heavies += tell if heavy else 0
+            mob.update(next=at + mob["interval"], start=None, blow=None)
         starts = [(a, 1) for a, _ in shown] + [(b, -1) for _, b in shown]
         live = 0
         for _, change in sorted(starts):
@@ -543,7 +615,7 @@ def table(header, rows):
     return "\n".join(lines + ["| " + " | ".join(str(c) for c in row) + " |" for row in rows])
 
 
-SHORT = {"swarmer": "S", "chaser": "C", "ranged": "R", "bruiser": "B", "rare": "rare C"}
+SHORT = {"swarmer": "S", "chaser": "C", "ranged": "R", "bruiser": "B", "rare": "rare C", "hard bruiser": "B*"}
 
 
 def spell(roles):
@@ -607,7 +679,12 @@ def new_time(done, act, cls, count, trials):
 
 
 def build_report(short=False, trials=300, hard_trials=1000):
+    hard_acts = ("2",) if short else ACTS
     jobs = set()
+
+    def shown(act, kind):
+        return not short or kind == "Swarm" or act == "2"
+
     per_pack = 12
     for act in ACTS:
         for cls in CLASSES:
@@ -617,8 +694,9 @@ def build_report(short=False, trials=300, hard_trials=1000):
                 if act not in RECIPES[kind]:
                     continue
                 roles = RECIPES[kind][act]
-                jobs.add(job(cls, act, "moves", roles, None, trials))
-            for _, roles in hard_tries(act):
+                for play in ("stands", "moves", "hemmed 20", "hemmed 0") if shown(act, kind) else ("moves",):
+                    jobs.add(job(cls, act, play, roles, None, trials))
+            for _, roles in hard_tries(act) if act in hard_acts else ():
                 for play, targets in HARD_TESTS:
                     jobs.add(job(cls, act, play, roles, targets, hard_trials))
     done = run_all(sorted(jobs, key=str))
@@ -632,7 +710,8 @@ def build_report(short=False, trials=300, hard_trials=1000):
     placed = [xp_placed(a) for a in ACTS]
     parts.append("XP in the built zones, of doc 03's need, in chasers: "
                  + ", ".join(f"act {a} {have:.0f} of {need:.0f}" for a, (have, need) in zip(ACTS, placed)) + ".")
-    parts += ["**Recipes.** S swarmer, C chaser, R ranged, B bruiser; after the = life in chasers:",
+    parts += ["**Recipes.** S swarmer, C chaser, R ranged, B bruiser; B* a hard pack's bruiser, 10% more life; "
+              "after the = life in chasers:",
               table(["Kind", "Act 1", "Act 2", "Acts 3 and 4"], rows)]
     rows = []
     for act in ACTS:
@@ -672,11 +751,25 @@ def build_report(short=False, trials=300, hard_trials=1000):
               table(["Act", "Pack", "Seconds to clear", "Kills a second", "Enemies an attack", "Blows taken", "Wins"],
                     rows)]
     rows = []
+    for act in ACTS:
+        for kind in filter(lambda k: shown(act, k), ordinary(act)):
+            roles = RECIPES[kind][act]
+            count = [cell(done, act, play, roles, None, trials, lambda x: "%.0f" % (100 * x["won"])) + "%"
+                     for play in ("stands", "moves", "hemmed 20", "hemmed 0")]
+            left = cell(done, act, "stands", roles, None, trials, lambda x: "%.0f" % (100 * x["life"])) + "%"
+            rows.append([act, kind, count[0], left] + count[1:])
+    parts += ["**Ordinary packs, share of fights won with own reach** (Warrior / Ranger / Mage). Hemmed in: he steps "
+              "out of only 20%, or none, of the swarmers' blows:",
+              table(["Act", "Pack", "Stands", "Life left, stands", "Moves", "Hemmed in, 20%", "Hemmed in, 0%"], rows)]
+    parts += ["**The Warrior and the hard pack, acts 1 / 2 / 3 / 4** (share of fights won, 2,000 each):",
+              table(["Change", "Stands, hits all: 10% at most", "Moves, hits 3: 85% at least",
+                     "Clumsy, hits 3: 65% at least"], lever_rows())]
+    rows = []
 
     def won(result):
         return "%.0f%%" % (100 * result["won"])
 
-    for act in ("2",) if short else ACTS:
+    for act in hard_acts:
         for name, roles in hard_tries(act):
             tests = [x for x in HARD_TESTS if not (short and x == ("stands", None))]
             rows.append([act, f"{name}: {spell(roles)}"] + [cell(done, act, p, roles, n, hard_trials, won)
@@ -689,10 +782,11 @@ def build_report(short=False, trials=300, hard_trials=1000):
                      *([] if short else ["Stands, own reach"]), "Moves, own reach"], rows)]
     rows = []
     for name, roles in (("Hard, acts 2 to 4", RECIPES["Hard"]["2"]), ("Guarded, act 2", RECIPES["Guarded"]["2"]),
+                        ("Shooters, act 2", RECIPES["Shooters"]["2"]),
                         ("Swarm, act 1", RECIPES["Swarm"]["1"])):
         free, kept, every = warnings(roles, 0.0), warnings(roles, HEAVY_GAP), warnings(roles, HEAVY_GAP, ring_all=True)
         rows.append([name, f"{kept['rings']:.1f}, {kept['most_rings']}", f"{every['rings']:.1f}, {every['most_rings']}"]
-                    + [f"{100 * x['close_slams']:.0f}%" if roles.get("bruiser") else "none" for x in (free, kept)])
+                    + [f"{100 * x['close_slams']:.0f}%" if "ruiser" in str(roles) else "none" for x in (free, kept)])
     parts += ["**Red rings alive at once round a hero who stands** (average, most):",
               table(["Pack", "Swarmers without a ring", "Swarmers with one",
                      f"Slams within {HEAVY_GAP} s of the last: heavies exempt", "Heavies spaced"], rows)]
@@ -728,7 +822,9 @@ def validate(trials=3000):
         cells = [c.strip() for c in line.strip("| ").split("|")]
         act, cls = cells[0][0], cells[1].lower()
         for (play, targets), value in zip(columns, cells[2:]):
-            here = trial(cls, act, play, RECIPES["Hard"][act], targets, trials, room=False)
+            pack = T["hard_pack"]["acts"][act]
+            roles = {"chaser": pack["attackers"] - pack["bruisers"], "bruiser": pack["bruisers"]}
+            here = trial(cls, act, play, roles, targets, trials, room=False, axe=False)
             out.append((f"act {act} {cls}", f"{play}, hits {targets}", float(value.split("%")[0]), 100 * here["won"]))
     return out
 
