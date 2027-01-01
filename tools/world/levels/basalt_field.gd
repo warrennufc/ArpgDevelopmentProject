@@ -17,6 +17,8 @@ const CRACK := 0.014
 const SAME := 0.09
 ## Side of one merged piece, metres.
 const CHUNK := 16.0
+## How finely slivers between columns are looked for, metres.
+const FINE := 0.05
 const NONE := Vector2(INF, INF)
 ## In uneven rock the share of points left out changes from patch to patch of this many
 ## cells, between these two: here a stand of slim columns, there a few stout ones.
@@ -32,6 +34,9 @@ var uneven: float
 ## One surface per chunk while building.
 var pieces := {}
 var count := 0
+## Every column that stands, by its cell: [height of its top, height of its foot].
+var standing := {}
+var _rings := {}
 
 
 func _init(column_pitch: float, unevenness := 0.0) -> void:
@@ -101,10 +106,24 @@ func outline(cell: Vector2i) -> PackedVector2Array:
 ## Adds one column. `top` and `foot` are heights at its point, `slant` is how much
 ## its broken top falls per metre along x and z, `lean` how far the top hangs over.
 func add(cell: Vector2i, top: float, foot: float, slant: Vector2, lean: Vector2) -> void:
-	var me := point(cell.x, cell.y)
 	var ring := outline(cell)
 	if ring.size() < 3:
 		return
+	standing[cell] = [top, foot]
+	_column(point(cell.x, cell.y), ring, cell, top, foot, slant, lean)
+
+
+## Draws a column of outline `ring` round `me`; `cell` picks its tone and its wear.
+# gdlint:ignore = function-arguments-number
+func _column(
+	me: Vector2,
+	ring: PackedVector2Array,
+	cell: Vector2i,
+	top: float,
+	foot: float,
+	slant: Vector2,
+	lean: Vector2
+) -> void:
 	var id := _chance(cell.x, cell.y, 4)
 	var chip := 0.045 + 0.05 * _chance(cell.x, cell.y, 5)
 	var rim: Array[Vector3] = []
@@ -131,6 +150,103 @@ func add(cell: Vector2i, top: float, foot: float, slant: Vector2, lean: Vector2)
 		_side(st, [rim[k], rim[n], brow[n], brow[k]], bevel, id, top)
 		_side(st, [brow[k], brow[n], base[n], base[k]], out, id, top)
 	count += 1
+
+
+## Where one column takes much more ground than its neighbours, three joints may not meet in
+## one corner, and a sliver is left that belongs to nobody: from above, a black hole in the
+## rock. This stands a thin column in each one beside a cell of `cells`, a little lower than
+## what is round it. Call it when every column stands. Returns how many there were.
+func fill_slivers(cells: Array) -> int:
+	var seen := {}
+	var filled := 0
+	for cell: Vector2i in cells:
+		var me := point(cell.x, cell.y)
+		for q: Vector2 in _ring_of(cell):
+			var from := Vector2i(((me + q + q.normalized() * FINE) / FINE).round())
+			var sliver := _sliver(from, seen)
+			if sliver.size() < 16:
+				continue  # hardly wider than a crack
+			var hull := Geometry2D.convex_hull(sliver)
+			var mid := Vector2.ZERO
+			for p in sliver:
+				mid += p / sliver.size()
+			var beside: Array[Vector2i] = _cells_near(mid).filter(
+				func(c: Vector2i) -> bool: return standing.has(c)
+			)
+			beside.sort_custom(
+				func(c: Vector2i, e: Vector2i) -> bool:
+					return (
+						mid.distance_squared_to(point(c.x, c.y))
+						< mid.distance_squared_to(point(e.x, e.y))
+					)
+			)
+			var top := INF
+			var foot := INF
+			for other in beside.slice(0, 3):  # the ones whose joints did not meet
+				top = minf(top, standing[other][0])
+				foot = minf(foot, standing[other][1])
+			var ring := PackedVector2Array()
+			for k in range(hull.size() - 1):  # the last point is the first again
+				ring.append((hull[k] - mid) * 1.12)
+			if ring.size() > 2:
+				_column(mid, ring, cell, top - 0.05, foot, Vector2.ZERO, Vector2.ZERO)
+				filled += 1
+	return filled
+
+
+## The patch of ground round `from` that no column covers, on a grid of FINE, or nothing
+## where the patch is open ground and not a sliver.
+func _sliver(from: Vector2i, seen: Dictionary) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var next: Array[Vector2i] = [from]
+	while not next.is_empty():
+		var at: Vector2i = next.pop_back()
+		if seen.has(at):
+			continue
+		seen[at] = true
+		var p := Vector2(at) * FINE
+		if _covered(p):
+			continue
+		out.append(p)
+		if out.size() > 400:
+			return PackedVector2Array()
+		for way: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			next.append(at + way)
+	return out
+
+
+## True where a cell of the field lies, whether or not its column stands.
+func _covered(p: Vector2) -> bool:
+	for cell in _cells_near(p):
+		var ring := _ring_of(cell)
+		if Geometry2D.is_point_in_polygon(p - point(cell.x, cell.y), ring):
+			return true
+		for k in range(ring.size()):
+			var at := point(cell.x, cell.y)
+			var side := Geometry2D.get_closest_point_to_segment(
+				p - at, ring[k], ring[(k + 1) % ring.size()]
+			)
+			if side.distance_to(p - at) < CRACK * 1.6:
+				return true
+	return false
+
+
+func _cells_near(p: Vector2) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var j0 := roundi(p.y / row_h)
+	var i0 := roundi(p.x / pitch)
+	for j in range(j0 - 2, j0 + 3):
+		for i in range(i0 - 2, i0 + 3):
+			var at := point(i, j)
+			if at != NONE and at.distance_to(p) < pitch * 1.9:
+				out.append(Vector2i(i, j))
+	return out
+
+
+func _ring_of(cell: Vector2i) -> PackedVector2Array:
+	if not _rings.has(cell):
+		_rings[cell] = outline(cell)
+	return _rings[cell]
 
 
 ## One loose length of column, broken off square at both ends, round its own middle.

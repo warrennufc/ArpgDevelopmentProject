@@ -15,6 +15,7 @@ const LEAN := 0.14
 ## Mortar has washed out of a house wall: its joints stand wider open than a yard wall's.
 const WIDER := 0.008
 const LIME := Color(0.47, 0.455, 0.405)
+const DRESSED := Color(0.335, 0.33, 0.31)
 const SOOT := Color(0.42, 0.4, 0.39)
 
 
@@ -31,6 +32,7 @@ const SOOT := Color(0.42, 0.4, 0.39)
 ##   lime   whether the wall was limewashed
 ##   rough  how little the stones were dressed, 1 for field stones
 ##   deeper  how much further the foot goes into the ground, metres
+##   foot   where the stones begin, if not in the ground
 func _lay_along(path: PackedVector2Array, o: Dictionary) -> void:
 	var total := 0.0
 	for i in range(path.size() - 1):
@@ -79,7 +81,7 @@ func _lay_run(path: PackedVector2Array, run: Vector2, o: Dictionary) -> void:
 	for k in range(9):
 		var q := _spot(path, lerpf(run.x, run.y, k / 8.0))
 		foot = minf(foot, ground(q.x, q.y))
-	foot = maxf(foot, -1.5) - 0.08 - float(o.get("deeper", 0.0))
+	foot = o.get("foot", maxf(foot, -1.5) - 0.08 - float(o.get("deeper", 0.0)))
 	var rough: float = o.get("rough", 1.0)
 	var holes := []
 	for h: Array in o.get("holes", []):
@@ -111,7 +113,8 @@ func _lay_run(path: PackedVector2Array, run: Vector2, o: Dictionary) -> void:
 		big[1] = mid.x + half
 		var came_in: float = o["lean"].call(y) if o.has("lean") else 0.0
 		var out := Vector3(q.z, 0, q.w)
-		var at := Vector3(q.x, y, q.y) - out * (came_in + DEEP * 0.5 - PROUD)
+		var proud := PROUD + rng.randf_range(-0.03, 0.035) * rough  # no two faces in one plane
+		var at := Vector3(q.x, y, q.y) - out * (came_in + DEEP * 0.5 - proud)
 		var up := clampf((y - foot) / maxf(float(o["top"].call(u)) - foot, 0.5), 0.0, 1.0)
 		var turn := Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), at)
 		_house_stone(
@@ -134,6 +137,12 @@ func _house_stone(at: Transform3D, planes: Array[Plane], tone: Color, lime: bool
 		lit.a = SHORE.WORN
 		return lit
 	_draw_fine(at, planes, skin)
+
+
+## A dressed stone: flat faces, its arrises worn.
+func _dressed(at: Transform3D, half: Vector3, tone := DRESSED) -> void:
+	tone *= rng.randf_range(0.66, 1.14)
+	_house_stone(at, SPLIT.weathered(SPLIT.block(half, rng, 0.02, 1, 0.12), 0.03, rng), tone, false)
 
 
 ## A wall's own mix: grey field stones with dark basalt among them, and a rusty, a mossy or
@@ -307,6 +316,23 @@ func _loose_top(
 		u += rng.randf_range(0.28, 0.44)
 
 
+func _weight(at: Vector3, size: Vector3) -> void:
+	_fallen_stone(at, size, BLOCK)
+
+
+## Three boards on two ledges, as a wright makes a shutter out of wreck planks.
+func _shutter(mid: Vector3, size: Vector2) -> void:
+	for k in range(3):
+		var x := mid.x + (k - 1) * size.x / 3.0
+		var tall := size.y + rng.randf_range(-0.05, 0.03)
+		var board := Vector3(size.x / 3.0 - 0.015, tall, 0.04)
+		var tone := OAK.lerp(GREY_OAK, rng.randf_range(0.3, 1.0))
+		KIT.box(st, Transform3D(), Vector3(x, mid.y, mid.z + 0.05), board, tone)
+	for s: float in [-0.28, 0.28]:
+		var at := mid + Vector3(0, s * size.y, 0.085)
+		KIT.box(st, Transform3D(), at, Vector3(size.x - 0.03, 0.07, 0.035), OAK)
+
+
 # --- low walls, the tower and the huts ----------------------------------------
 
 
@@ -398,3 +424,43 @@ func _face_ring(outer: float, inner: float, top: Callable) -> void:
 			"tone": _house_tone
 		}
 		_lay_along(path, o)
+	for turn in range(360):  # big stones right through the wall on both sides of the way in
+		var before: float = top.call(turn - 0.5)
+		var after: float = top.call(turn + 0.5)
+		if (before < 0.0) != (after < 0.0):
+			_ring_jamb(
+				deg_to_rad(DOOR + turn), Vector2(inner, outer), maxf(before, after), after > 0.0
+			)
+
+
+## The end of a ring wall at its door, `after` if the wall goes on the way the angle grows.
+func _ring_jamb(angle: float, span: Vector2, tall: float, after: bool) -> void:
+	var out := Vector3(cos(angle), 0, -sin(angle))
+	var turn := Basis(Vector3.UP, atan2(out.x, out.z))
+	var into := Vector3(-sin(angle), 0, -cos(angle)) * (1.0 if after else -1.0)
+	var foot := ground(out.x * span.y, out.z * span.y) - 0.1
+	var y := foot
+	while y < tall - 0.04:
+		var high := clampf(rng.randf_range(0.17, 0.3), 0.0, maxf(tall - y, 0.1))
+		var half := Vector3(rng.randf_range(0.15, 0.24), high * 0.5 - 0.008, 0.0)
+		half.z = (span.y - span.x) * 0.5 + rng.randf_range(0.02, 0.07)
+		var at := out * (span.x + span.y) * 0.5 + into * (half.x - 0.05)
+		at.y = y + high * 0.5
+		var tip := Basis.from_euler(
+			Vector3(rng.randfn() * 0.03, rng.randfn() * 0.06, rng.randfn() * 0.03)
+		)
+		var tone := _house_tone(clampf(y / maxf(tall, 0.5), 0.0, 1.0))
+		_house_stone(
+			Transform3D(turn * tip, at), SPLIT.block(half, rng, 0.07, 4, 0.25), tone, false
+		)
+		y += high
+
+
+func _fallen_stone(at: Vector3, size: Vector3, tone: Color) -> void:
+	var skin := _house_tone(0.9)
+	if tone.g > tone.r * 1.1:
+		skin = skin.lerp(tone, 0.4)  # one that carries moss
+	var turn := Basis.from_euler(
+		Vector3(rng.randfn() * 0.09, rng.randf() * TAU, rng.randfn() * 0.09)
+	)
+	_house_stone(Transform3D(turn, at), SPLIT.block(size, rng, 0.13, 5, 0.3), skin, false)

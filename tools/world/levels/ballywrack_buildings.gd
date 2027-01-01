@@ -319,13 +319,12 @@ func _opening(cut: Array, w: float, tone: Color, is_lit: bool, burnt: bool) -> v
 			Vector3(0.05, yb - ya, 0.05),
 			OAK
 		)
-		KIT.box(
-			st,
-			Transform3D(),
-			Vector3(xb + 0.3, (ya + yb) * 0.5, w - 0.02),
-			Vector3(0.56, yb - ya + 0.06, 0.05),
-			GREY_OAK
-		)
+		_shutter(Vector3(xb + 0.3, (ya + yb) * 0.5, w - 0.02), Vector2(0.56, yb - ya + 0.06))
+
+
+## The shutter thrown back beside a window; a zone may make it otherwise.
+func _shutter(mid: Vector3, size: Vector2) -> void:
+	KIT.box(st, Transform3D(), mid, Vector3(size.x, size.y, 0.05), GREY_OAK)
 
 
 ## Thatch as inset rings from a thick, ragged eave to the ridge.
@@ -417,7 +416,7 @@ func _rope_net(a: float, c: float, tall: float) -> void:
 			var e := Vector3(x, EAVES + 0.22, s * (c + 0.02))
 			var low := e - Vector3(0, rng.randf_range(0.42, 0.6), 0)
 			KIT.beam(st, e, low, 0.045, ROPE)
-			KIT.rock(st, low, Vector3(0.15, 0.12, 0.13), BLOCK, rng)
+			_weight(low, Vector3(0.15, 0.12, 0.13))
 	for s: float in [-1.0, 1.0]:
 		for foot: float in [-0.55, 0.0, 0.55]:
 			var prev: Vector3 = over.call(s * (a - c), 0.0)
@@ -428,7 +427,7 @@ func _rope_net(a: float, c: float, tall: float) -> void:
 			var e := Vector3(s * (a + 0.02), EAVES + 0.22, foot * c)
 			var low := e - Vector3(0, rng.randf_range(0.42, 0.6), 0)
 			KIT.beam(st, e, low, 0.045, ROPE)
-			KIT.rock(st, low, Vector3(0.13, 0.12, 0.15), BLOCK, rng)
+			_weight(low, Vector3(0.13, 0.12, 0.15))
 	for s in [-1.0, 1.0]:
 		for frac in [0.3, 0.62]:
 			var z: float = s * c * (1.0 - frac)
@@ -444,6 +443,11 @@ func _rope_net(a: float, c: float, tall: float) -> void:
 				var p: Vector3 = over.call(s * half, lerpf(-absf(z), absf(z), j / 6.0))
 				_rope(prev, p, 0.036)
 				prev = p
+
+
+## The stone on a rope's end; a zone may have its own kind.
+func _weight(at: Vector3, size: Vector3) -> void:
+	KIT.rock(st, at, size, BLOCK, rng)
 
 
 ## A length of the net: it has bitten into the straw, so a dark bed shows on either side.
@@ -751,228 +755,6 @@ func hull_forge(holder: Node, id: String, x: float, y: float) -> void:
 	var box := BoxShape3D.new()
 	box.size = Vector3(10.6, 3.6, 3.6)
 	b.call("_prop_body", holder, "LM_%s_hull" % id, hull, turned, box, Transform3D())
-
-
-func tower_house(holder: Node, id: String, x: float, y: float) -> void:
-	## The sea lord's tower house, after Rockfleet: four storeys on a battered
-	## foot, stepped battlements, a stone roof inside the wall-walk, a corner
-	## turret with the watch fire. It rises from a basalt rock in the sea.
-	begin(x, y, [x + 2.4, y - 9.0])
-	xf.origin.y = 0.0
-	_sea_rock(8.4, 2.4)
-	var a := 4.2
-	var c := 4.7
-	var top := 14.2
-	var t := Transform3D()
-	# Battered foot, then the shaft, in lifts so the stone never stretches.
-	var levels := [[0.6, 0.75], [3.2, 0.15], [8.0, 0.06], [top, 0.0]]
-	for k in range(levels.size() - 1):
-		var l0: Array = levels[k]
-		var l1: Array = levels[k + 1]
-		for f in [[1, 0], [-1, 0], [0, 1], [0, -1]]:
-			var out := Vector3(f[0], 0, f[1])
-			var side := Vector3(-f[1], 0, f[0])
-			var ext: float = a if f[0] != 0 else c
-			var wide: float = c if f[0] != 0 else a
-			var p := func(s: float, l: Array) -> Vector3:
-				return out * (ext + l[1]) + side * s * (wide + l[1]) + Vector3(0, l[0], 0)
-			KIT.quad(
-				st, p.call(-1.0, l0), p.call(1.0, l0), p.call(1.0, l1), p.call(-1.0, l1), TOWER, out
-			)
-	_loops(a, c)
-	_battlements(a, c, top)
-	# The stone-slated roof inside the wall-walk, a chimney on each gable.
-	KIT.quad(
-		st,
-		Vector3(-a, top, -c),
-		Vector3(a, top, -c),
-		Vector3(a, top, c),
-		Vector3(-a, top, c),
-		BLOCK,
-		Vector3.UP
-	)
-	for s in [-1.0, 1.0]:
-		KIT.quad(
-			st,
-			Vector3(s * (a - 1.1), top + 0.1, -c + 1.1),
-			Vector3(s * (a - 1.1), top + 0.1, c - 1.1),
-			Vector3(0, top + 2.3, c - 1.1),
-			Vector3(0, top + 2.3, -c + 1.1),
-			SLATE,
-			Vector3(s, 1.0, 0)
-		)
-		var gz: float = s * (c - 1.1)
-		KIT.tri(
-			st,
-			Vector3(-a + 1.1, top, gz),
-			Vector3(a - 1.1, top, gz),
-			Vector3(0, top + 2.35, gz),
-			TOWER,
-			Vector3(0, 0, s)
-		)
-		KIT.column(
-			st, t, -0.45, 0.45, gz - 0.35, gz + 0.35, top + 1.4, top + 3.3, top + 3.3, TOWER, DARK
-		)
-	_turret(a, c, top)
-	_barred_bridge(a, c)
-	var box := BoxShape3D.new()
-	box.size = Vector3(a * 2.2, 15.0, c * 2.2)
-	finish(holder, "LM_%s" % id, box, Transform3D(Basis(), Vector3(0, 7.5, 0)))
-
-
-func _loops(a: float, c: float) -> void:
-	## Narrow loops with dressed surrounds; two have someone behind them.
-	var spots := [
-		[0, 1, 1.2, 11.6, true],
-		[0, 1, -1.6, 8.6, false],
-		[0, 1, 0.8, 5.4, true],
-		[1, 0, -1.4, 11.2, false],
-		[1, 0, 1.7, 8.8, true],
-		[1, 0, -0.4, 5.6, false]
-	]
-	for s in spots:
-		var out := Vector3(s[0], 0, s[1])
-		var side := Vector3(s[1], 0, -s[0])
-		var ext: float = (a if s[0] != 0 else c) + 0.13
-		var at: Vector3 = out * ext + side * s[2] + Vector3(0, s[3], 0)
-		var f := Transform3D(Basis(side, Vector3.UP, out), at)
-		for e in [-0.24, 0.24]:
-			KIT.box(
-				st, f, Vector3(e, 0, 0), Vector3(0.2, 1.4, 0.16), BLOCK * Color(1.25, 1.25, 1.2, 1)
-			)
-		KIT.box(
-			st, f, Vector3(0, 0.78, 0), Vector3(0.7, 0.2, 0.18), BLOCK * Color(1.25, 1.25, 1.2, 1)
-		)
-		KIT.box(
-			st, f, Vector3(0, -0.78, 0), Vector3(0.8, 0.16, 0.24), BLOCK * Color(1.25, 1.25, 1.2, 1)
-		)
-		KIT.box(
-			glow() if s[4] else st,
-			f,
-			Vector3(0, 0, -0.02),
-			Vector3(0.28, 1.35, 0.06),
-			PANE_HOT if s[4] else DARK
-		)
-	# Machicolation: a box on corbels over the door in the sea front.
-	var m := Transform3D(Basis(), Vector3(-0.4, 0, c))
-	KIT.box(st, m, Vector3(0, 13.6, 0.45), Vector3(2.3, 1.9, 0.9), TOWER)
-	for e in [-0.9, -0.3, 0.3, 0.9]:
-		KIT.column(st, m, e - 0.14, e + 0.14, 0.0, 0.75, 11.9, 12.7, 12.7, BLOCK, BLOCK)
-	KIT.box(st, m, Vector3(0, 3.0, 0.12), Vector3(1.3, 2.4, 0.3), DARK)
-
-
-## Irish battlements: each merlon steps up in the middle.
-func _battlements(a: float, c: float, top: float) -> void:
-	for f in [[1, 0], [-1, 0], [0, 1], [0, -1]]:
-		var out := Vector3(f[0], 0, f[1])
-		var side := Vector3(-f[1], 0, f[0])
-		var ext: float = a if f[0] != 0 else c
-		var wide: float = c if f[0] != 0 else a
-		var m := Transform3D(Basis(side, Vector3.UP, out), out * ext + Vector3(0, top, 0))
-		KIT.column(st, m, -wide, wide, -0.42, 0.06, -0.1, 0.62, 0.62, TOWER, BLOCK)
-		var n := 3
-		for k in range(n):
-			var u := lerpf(-wide, wide, (k + 0.5) / n)
-			var gone := rng.randf() < 0.12
-			KIT.column(st, m, u - 0.8, u + 0.8, -0.42, 0.06, 0.6, 1.15, 1.15, TOWER, BLOCK)
-			if not gone:
-				KIT.column(st, m, u - 0.38, u + 0.38, -0.42, 0.06, 1.1, 1.72, 1.72, TOWER, BLOCK)
-
-
-func _turret(a: float, c: float, top: float) -> void:
-	## The north-west corner turret, and the iron basket the watch fire burns in.
-	var at := Vector3(-a + 0.2, 0, -c + 0.2)
-	KIT.prism(st, Transform3D(), at + Vector3(0, top - 2.6, 0), 0.5, 1.35, 1.2, 10, TOWER, TOWER)
-	KIT.prism(st, Transform3D(), at + Vector3(0, top - 1.4, 0), 1.35, 1.35, 3.0, 10, TOWER, BLOCK)
-	for k in range(8):
-		var ang := TAU * k / 8.0
-		var o := Vector3(cos(ang), 0, sin(ang))
-		KIT.beam(
-			st,
-			at + o * 0.32 + Vector3(0, top + 1.6, 0),
-			at + o * 0.62 + Vector3(0, top + 2.5, 0),
-			0.06,
-			IRON
-		)
-	for k in range(14):
-		KIT.rock(
-			glow(),
-			(
-				at
-				+ Vector3(
-					rng.randf_range(-0.35, 0.35),
-					top + 1.95 + rng.randf() * 0.25,
-					rng.randf_range(-0.35, 0.35)
-				)
-			),
-			Vector3(0.16, 0.12, 0.15),
-			PANE,
-			rng
-		)
-
-
-## Where the watch fire burns, in the zone.
-func watch_fire(x: float, y: float) -> Vector3:
-	begin(x, y, [x + 2.4, y - 9.0])
-	xf.origin.y = 0.0
-	return xf * Vector3(-4.0, 16.3, -4.5)
-
-
-func _sea_rock(r: float, tall: float) -> void:
-	var n := 0
-	for ix in range(-11, 12):
-		for iz in range(-11, 12):
-			var p := Vector2(ix * 0.92 + (0.46 if iz % 2 else 0.0), iz * 0.8)
-			var edge := r * (1.0 + 0.2 * sin(p.angle() * 3.0 + 1.0) + 0.1 * sin(p.angle() * 7.0))
-			if p.length() > edge or (absf(p.x) < 3.4 and absf(p.y) < 3.9):
-				continue
-			var fall := 1.0 - p.length() / edge
-			var h := lerpf(0.4, tall, clampf(fall * 2.4, 0.0, 1.0)) * rng.randf_range(0.65, 1.15)
-			KIT.prism(
-				st,
-				Transform3D(Basis(Vector3.UP, rng.randf() * 0.2), Vector3(p.x, -2.0, p.y)),
-				Vector3.ZERO,
-				0.56,
-				0.53,
-				h + 2.0,
-				6,
-				BASALT * Color(1, 1, 1, 1),
-				Color(0.24, 0.25, 0.22, 0.25)
-			)
-			n += 1
-
-
-func _barred_bridge(_a: float, c: float) -> void:
-	## A plank gangway from the cliff to the first-floor door, barred at this end.
-	var y := 11.7
-	var z0 := -c - 0.1
-	var z1 := z0 - 3.4
-	KIT.box(st, Transform3D(), Vector3(0.6, y + 1.1, -c - 0.02), Vector3(1.4, 2.2, 0.2), OAK)
-	var n := 11
-	for k in range(n):
-		var z := lerpf(z0, z1, (k + 0.5) / n)
-		if k == 6:
-			continue
-		KIT.box(
-			st,
-			Transform3D(Basis(Vector3.UP, rng.randf_range(-0.05, 0.05)), Vector3(0.6, y - 0.03, z)),
-			Vector3.ZERO,
-			Vector3(1.5, 0.07, 0.27),
-			GREY_OAK * rng.randf_range(0.7, 1.05)
-		)
-	for s in [-0.1, 1.3]:
-		KIT.beam(st, Vector3(s, y - 0.14, z0), Vector3(s, y - 0.14, z1 - 0.6), 0.14, TAR)
-		KIT.beam(st, Vector3(s, y - 0.2, z1), Vector3(s, y + 1.15, z1), 0.12, OAK)
-		KIT.beam(st, Vector3(s, y + 1.0, z0), Vector3(s, y + 0.86, (z0 + z1) * 0.5), 0.035, ROPE)
-		KIT.beam(st, Vector3(s, y + 0.86, (z0 + z1) * 0.5), Vector3(s, y + 1.05, z1), 0.035, ROPE)
-	for k in range(3):
-		KIT.beam(
-			st,
-			Vector3(-0.5, y + 0.35 + k * 0.35, z1 - 0.1),
-			Vector3(1.8, y + 0.55 + k * 0.28, z1 - 0.12),
-			0.16,
-			GREY_OAK
-		)
 
 
 func stair_gate(holder: Node, id: String, x: float, y: float) -> void:

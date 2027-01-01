@@ -1,6 +1,6 @@
 extends "res://tests/test_case.gd"
-## Act 1's houses, the smithy, the round tower and the herds' huts are laid a stone at a
-## time like the yard walls beside them, and cost the lamps nothing (coast_houses.gd).
+## Act 1's houses, the smithy, both towers, the holy well and the herds' huts are laid a
+## stone at a time like the yard walls beside them, and cost the lamps nothing (coast_houses.gd).
 
 const BALLYWRACK := "res://scenes/zones/act1/ballywrack.tscn"
 const STRAND := "res://scenes/zones/act1/drowned_strand.tscn"
@@ -19,6 +19,8 @@ func test_ballywracks_houses_are_laid_stone_by_stone() -> void:
 	assert_eq(houses.size(), 8, "every cabin in the layout")
 	houses.append(zone.get_node("Props/LM_hull_forge"))
 	houses.append(zone.get_node("Props/LM_forge"))
+	houses.append(zone.get_node("Props/LM_tower_house"))
+	houses.append(zone.get_node("Props/LM_holy_well"))
 	for house: Node3D in houses:
 		for fault in LaidStone.faults(house):
 			assert_true(false, fault)
