@@ -40,6 +40,8 @@ const MAX_AHEAD := 0.12
 const TRUNK: Array[String] = ["Spine", "Chest", "UpperChest", "Neck", "Head"]
 ## The only bones a flinch keeps while flinch_head_only is on.
 const HEAD: Array[String] = ["Neck", "Head"]
+## The bones that decide where a foot is.
+const LEGS: Array[String] = ["Hips", "Leg", "Foot", "Toes"]
 const ARM_PARTS: Array[String] = ["Shoulder", "Arm", "Elbow", "Hand", "Wrist"]
 
 ## The skeleton-only scene with the clips.
@@ -60,6 +62,13 @@ const ARM_PARTS: Array[String] = ["Shoulder", "Arm", "Elbow", "Hand", "Wrist"]
 @export var melt_time: float = 0.12
 ## Seconds a stagger takes to hand the body back to the animation below at its end.
 @export var release_time: float = 0.15
+## As a run melts into a stagger, a foot that has further to go over the ground than step_from steps
+## into the stance instead of being dragged there: it is lifted by this share of the rest of its
+## way. A hero who stood still moves his feet less than step_from, so he keeps the floor.
+@export var step_lift: float = 0.2
+@export var step_from: float = 0.25
+## Metres such a foot is lifted at most.
+@export var step_lift_most: float = 0.02
 
 var _meta: Dictionary = {}
 var _clips: Dictionary = {}
@@ -97,11 +106,15 @@ var _left_time := 0.0
 ## Per side: the largest turn (radians) either flinch gives each bone index, and under -1 the
 ## largest sum over the trunk, which is how far the head can tip.
 var _flinch_peak: Dictionary = {}
+## Keeps the boots out of the floor while a stagger melts in or out.
+var _feet: StaggerFeet
 
 
 func _ready() -> void:
 	_meta = clip_data.data
 	_load_clips()
+	if get_skeleton() != null:
+		_feet = StaggerFeet.new(get_skeleton())
 
 
 ## Starts the reaction to one hit and returns its clip name, or &"" when the hit shows nothing
@@ -286,6 +299,29 @@ func _take_over(skeleton: Skeleton3D) -> void:
 		_carry[bone] = (first.inverse() * from).normalized()
 	var was := _carry_hips if not seen.is_empty() else skeleton.get_bone_pose_position(hips)
 	_carry_hips = was - animation.position_track_interpolate(tracks["position"], 0.0)
+	_feet.forget()
+	if _kind == &"stagger":
+		_plan_steps(skeleton, hips, was)
+
+
+## Tells the feet how far this melt will carry each of them over the ground.
+func _plan_steps(skeleton: Skeleton3D, hips: int, was: Vector3) -> void:
+	var tracks: Dictionary = _clips[_clip]
+	var animation: Animation = tracks["animation"]
+	# The body is posed in full right after this, so the legs may be borrowed to look.
+	var places: Array[PackedVector3Array] = []
+	for at: float in [0.0, melt_time]:
+		for bone: int in tracks["legs"]:
+			var turn := animation.rotation_track_interpolate(tracks["rotation"][bone], at)
+			if at == 0.0:
+				turn *= _carry[bone]
+			skeleton.set_bone_pose_rotation(bone, turn.normalized())
+		var place := was
+		if at > 0.0:
+			place = animation.position_track_interpolate(tracks["position"], at)
+		skeleton.set_bone_pose_position(hips, place)
+		places.append(_feet.places())
+	_feet.plan(places[0], places[1], step_from, step_lift, step_lift_most)
 
 
 func _apply_full_body(skeleton: Skeleton3D, duration: float) -> void:
@@ -310,6 +346,8 @@ func _apply_full_body(skeleton: Skeleton3D, duration: float) -> void:
 	place += _carry_hips * melt + _travel_ahead(skeleton, hips)
 	_shown_hips = skeleton.get_bone_pose_position(hips).lerp(place, hold)
 	skeleton.set_bone_pose_position(hips, _shown_hips)
+	if _kind == &"stagger":
+		_shown.merge(_feet.keep_up(_time / melt_time), true)
 
 
 ## The hero is moved on the physics tick, by the ground the clip covers on the ticks' own clock.
@@ -343,6 +381,7 @@ func _apply_left(skeleton: Skeleton3D, delta: float) -> void:
 	var hips := skeleton.find_bone("Hips")
 	_shown_hips = skeleton.get_bone_pose_position(hips).lerp(_left_hips, k)
 	skeleton.set_bone_pose_position(hips, _shown_hips)
+	_shown.merge(_feet.keep_up(1.0), true)
 
 
 ## Splits a flinch between the body and the head, once a frame. One that begins on the head only
@@ -446,6 +485,7 @@ func _load_clips() -> void:
 			"arms": {},
 			"trunk": {},
 			"head": {},
+			"legs": {},
 			"position": -1,
 		}
 		for i in animation.get_track_count():
@@ -460,6 +500,8 @@ func _load_clips() -> void:
 				tracks["unrest"][bone] = rest.inverse()
 				if bone_name in TRUNK:
 					tracks["trunk"][bone] = true
+				if LEGS.any(func(part: String) -> bool: return bone_name.contains(part)):
+					tracks["legs"][bone] = true
 				if bone_name in HEAD:
 					tracks["head"][bone] = true
 				if ARM_PARTS.any(func(part: String) -> bool: return bone_name.contains(part)):
