@@ -8,8 +8,12 @@ extends MeshInstance3D
 ## It lies over the ground like a cloth, so that no part of it is lost in a slope
 ## (#267). It takes the ground's heights once, when the warning starts, because the
 ## circle never moves after that. Seen from above it is always the exact circle.
+##
+## Paving, boardwalks and other low things that the eye sees but the feet don't feel
+## would hide it. Its shader paints it on top of them, up to [constant TALLEST], and
+## never on a body (#444, BodyMark).
 
-## A normal mob's ring has a thinner, fainter line and a dark fill, so that a
+## A normal mob's ring has a thinner line and a dark fill, so that a
 ## bruiser's, with its bright one, still stands out among a pack's (spec 0007).
 enum Style { NORMAL, HEAVY }
 
@@ -19,7 +23,7 @@ const DARK_RED := Color(0.45, 0.03, 0.03)
 ## Metres the line is wide, and how strong the line and the fill are. A bright fill
 ## is a big blow, a dark one a small blow: light red is lost on fire-lit ground (#396).
 const LOOKS := {
-	Style.NORMAL: {"line_width": 0.04, "line": 0.75, "fill": 0.45, "fill_colour": DARK_RED},
+	Style.NORMAL: {"line_width": 0.05, "line": 0.9, "fill": 0.45, "fill_colour": DARK_RED},
 	Style.HEAVY: {"line_width": 0.07, "line": 0.9, "fill": 0.45, "fill_colour": COLOUR},
 }
 const EDGE_COLOUR := Color(0.02, 0.015, 0.015)
@@ -31,6 +35,14 @@ const WORLD := 1
 const LIFT := 0.03
 ## Metres of mesh past the outer edge, for that edge's soft pixel.
 const MARGIN := 0.02
+## The highest thing above the ground that the circle still shows on, in metres.
+const TALLEST := 0.25
+## The camera looks down at a slant, so behind a raised stone's top lies ground that is
+## further away. The mesh goes on this far past the edge to be there for it: enough for
+## [constant TALLEST] on ground that falls away from the camera by up to 8 degrees.
+const BEHIND := 0.45
+## Out there only the lie of the land counts, so fewer heights are measured.
+const BEHIND_STEP := 0.6
 ## The most metres between two measured heights: along the line, and in the fill.
 const LINE_STEP := 0.1
 const FILL_STEP := 0.25
@@ -71,6 +83,7 @@ func _init() -> void:
 	_set_paint(&"edge_colour", EDGE_COLOUR)
 	_set_paint(&"edge_width", EDGE_WIDTH)
 	_set_paint(&"edge_strength", EDGE_STRENGTH)
+	_set_paint(&"tallest", TALLEST - LIFT)
 	material_override = _passes[0]
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_to_group(&"no_flash")
@@ -118,8 +131,8 @@ func _set_paint(parameter: StringName, value: Variant) -> void:
 
 
 ## Builds the cloth: rings of points round the middle, each at the ground's height.
-## The line and its edges lie between the last two rings, [param inside] and just
-## past [param radius].
+## The line and its edges lie between [param inside] and just past [param radius],
+## where every point is measured. One more ring past that is there for raised things.
 func _lay(radius: float, inside: float) -> void:
 	var spokes := ceili(TAU * radius / LINE_STEP / 8.0) * 8
 	var fills := maxi(ceili(inside / FILL_STEP), 1)
@@ -128,23 +141,25 @@ func _lay(radius: float, inside: float) -> void:
 	last.resize(spokes)
 	last.fill(Vector3.ZERO)
 	var last_out := 0.0
-	var from_middle := PackedVector2Array([Vector2.ZERO])
 	var ways := _ways(spokes)
-	for ring in fills + 1:
-		var out := inside * (ring + 1) / fills if ring < fills else radius + EDGE_WIDTH + MARGIN
-		last = _ring_points(out, ways, last, out - last_out + STAIR, ring >= fills - 1)
+	var rim := radius + EDGE_WIDTH + MARGIN
+	var outs: Array[float] = []
+	for ring in fills:
+		outs.append(inside * (ring + 1) / fills)
+	outs.append_array([rim, rim + BEHIND])
+	for out in outs:
+		var step := BEHIND_STEP if out > rim else FILL_STEP
+		if out >= inside - 0.001 and out <= rim:
+			step = 0.0
+		var climb := out - last_out + (STAIR if out <= rim else 0.0)
+		last = _ring_points(out, ways, last, climb, step)
 		last_out = out
 		points.append_array(Transform3D(Basis.IDENTITY, Vector3.UP * LIFT) * last)
-		var outs := PackedVector2Array()
-		outs.resize(spokes)
-		outs.fill(Vector2(out, 0.0))
-		from_middle.append_array(outs)
 	_space = null
 	var parts := []
 	parts.resize(Mesh.ARRAY_MAX)
 	parts[Mesh.ARRAY_VERTEX] = points
-	parts[Mesh.ARRAY_TEX_UV] = from_middle
-	parts[Mesh.ARRAY_INDEX] = _corners(spokes, fills + 1)
+	parts[Mesh.ARRAY_INDEX] = _corners(spokes, outs.size())
 	var cloth := mesh as ArrayMesh
 	cloth.clear_surfaces()
 	cloth.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, parts)
@@ -161,14 +176,14 @@ func _walk(from: Vector3, to: Vector3) -> Vector3:
 
 
 ## One ring of points, each no more than [param climb] above or below its neighbour
-## in the [param last] ring. Under the line every point is measured; in the fill
-## only as many as [constant FILL_STEP] asks for, with the rest in between.
+## in the [param last] ring. Measures one at least every [param step] metres, and the
+## rest lie in between; 0 measures every point, as under the line.
 func _ring_points(
-	out: float, ways: PackedVector3Array, last: PackedVector3Array, climb: float, exact: bool
+	out: float, ways: PackedVector3Array, last: PackedVector3Array, climb: float, step: float
 ) -> PackedVector3Array:
 	var spokes := ways.size()
 	var skip := 1
-	while not exact and skip < 8 and TAU * out / spokes * skip * 2 <= FILL_STEP:
+	while skip < 8 and TAU * out / spokes * skip * 2 <= step:
 		skip *= 2
 	var ring := PackedVector3Array()
 	ring.resize(spokes)

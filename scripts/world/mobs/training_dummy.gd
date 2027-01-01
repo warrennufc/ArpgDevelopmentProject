@@ -29,6 +29,7 @@ func _ready() -> void:
 	meter.window = dps_window
 	health.life_regen_per_second = 0.0
 	health.restore_full()
+	BodyMark.on(self)
 
 
 func _physics_process(delta: float) -> void:

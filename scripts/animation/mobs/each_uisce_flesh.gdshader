@@ -2,6 +2,8 @@ shader_type spatial;
 // PLACEHOLDER skin for the each-uisce: vertex colours, wet sheen, and a break
 // into seawater. Vertex alpha 0 marks iron, which never dissolves.
 render_mode cull_disabled;
+// The mark that keeps the red attack circle off bodies (BodyMark).
+stencil_mode write, 1;
 
 uniform float fade : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 water : source_color = vec3(0.16, 0.36, 0.38);

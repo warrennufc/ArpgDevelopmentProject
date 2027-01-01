@@ -94,35 +94,46 @@ func test_a_line_lies_over_every_other_rings_fill() -> void:
 	assert_eq(order, [0, 1, 2] as Array[int])
 
 
-func test_from_above_it_is_the_circle_the_blow_uses() -> void:
+func test_from_above_it_covers_the_whole_circle_on_a_slope() -> void:
+	# The shader measures the circle itself, from the node's place. The mesh has to lie
+	# under all of it: the red, the outer dark edge and its soft pixel.
 	var ramp := _box(Vector3(20, 1, 20))
 	ramp.basis = Basis(Vector3.BACK, deg_to_rad(25.0))
 	ramp.position = MIDDLE
 	await _settle()
 	for radius: float in [1.0, 1.3, 2.5]:
 		ring.warn(MIDDLE, MIDDLE, radius, 0.6, AttackRing.Style.NORMAL)
-		var points := ring.mesh.surface_get_arrays(0)
-		var at: PackedVector3Array = points[Mesh.ARRAY_VERTEX]
-		var painted: PackedVector2Array = points[Mesh.ARRAY_TEX_UV]
-		var widest := 0.0
-		for i in at.size():
-			widest = maxf(widest, painted[i].x)
-			assert_almost_eq(Vector2(at[i].x, at[i].z).length(), painted[i].x, 0.001)
-		assert_true(widest > radius + AttackRing.EDGE_WIDTH, "room for the outer dark edge")
-		# The paint measures straight between two spokes, a hair inside the circle.
-		for face in _faces():
-			var far := 0.0
-			for corner in face:
-				far = maxf(far, Vector2(corner.x - MIDDLE.x, corner.z - MIDDLE.z).length())
-			if far < widest - 0.001:
-				continue
-			for i in 3:
-				var half := (face[i] + face[(i + 1) % 3]) / 2.0 - MIDDLE
-				var ends := (face[i] - MIDDLE) * Vector3(1, 0, 1)
-				var other := (face[(i + 1) % 3] - MIDDLE) * Vector3(1, 0, 1)
-				var said := (ends.length() + other.length()) / 2.0
-				var off := absf(said - Vector2(half.x, half.z).length())
-				assert_true(off < 0.01, "%.4f m off at %.1f m" % [off, radius])
+		var middle := ring.global_position
+		assert_almost_eq(Vector2(middle.x, middle.z), Vector2(MIDDLE.x, MIDDLE.z), 0.0001)
+		assert_almost_eq(_paint(&"radius"), radius, 0.0001)
+		var least := radius + AttackRing.EDGE_WIDTH + 0.01
+		assert_true(_narrowest(_faces()) > least, "%.1f m: all of it is covered" % radius)
+
+
+func test_it_lies_ready_behind_raised_stones() -> void:
+	# The camera looks past a stone's top at ground further off, and the circle is
+	# painted on the stone only where the mesh lies under that ground.
+	_box(Vector3(20, 1, 20)).position = MIDDLE + Vector3.DOWN * 0.5
+	await _settle()
+	var camera := IsometricCamera.new()
+	var past := AttackRing.TALLEST / tan(deg_to_rad(camera.pitch_degrees))
+	camera.free()
+	for radius: float in [1.0, 2.5]:
+		ring.warn(MIDDLE, MIDDLE, radius, 0.6)
+		assert_true(_narrowest(_faces()) > radius + AttackRing.EDGE_WIDTH + past)
+	assert_almost_eq(_paint(&"tallest") + AttackRing.LIFT, 0.25, 0.0001, "Design's limit")
+
+
+## How far the ring's mesh reaches from the circle's middle where it reaches least.
+func _narrowest(faces: Array[PackedVector3Array]) -> float:
+	var least := INF
+	for i in 200:
+		var way := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 200)
+		var out := 0.5
+		while _drawn(faces, MIDDLE + way * (out + 0.01)) > -INF:
+			out += 0.01
+		least = minf(least, out)
+	return least
 
 
 func test_on_a_flat_floor_it_is_flat() -> void:

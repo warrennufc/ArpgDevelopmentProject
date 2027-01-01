@@ -102,6 +102,7 @@ static func no_wall_between(from: Node3D, prey: Node3D) -> bool:
 
 
 func _ready() -> void:
+	BodyMark.on(self)
 	move_speed = data.move_speed
 	attack_damage = MobNumbers.damage(data.role, level)
 	health.base_life = MobNumbers.life(data.role, level)
