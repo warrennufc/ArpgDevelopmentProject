@@ -4,18 +4,18 @@ extends RefCounted
 ## over every mesh for a few frames. Nothing pauses and nothing is allocated
 ## per hit beyond the timer.
 
-## One paint for each strength, shared by every body.
+## One paint for each strength and colour, shared by every body.
 static var _paints := {}
 
 
-## strength is how white the body turns, 0 to 1.
-static func on(body: Node3D, strength: float, seconds: float) -> void:
+## strength is how white (or of that colour) the body turns, 0 to 1.
+static func on(body: Node3D, strength: float, seconds: float, colour := Color.WHITE) -> void:
 	if not body.is_inside_tree():
 		return
 	var meshes := body.find_children("*", "MeshInstance3D", true, false)
 	meshes = meshes.filter(func(mesh: Node) -> bool: return not mesh.is_in_group(&"no_flash"))
 	for mesh: MeshInstance3D in meshes:
-		mesh.material_overlay = _white(strength)
+		mesh.material_overlay = _paint(Color(colour, strength))
 	var until: int = body.get_meta(&"flash", 0) + 1
 	body.set_meta(&"flash", until)
 	await body.get_tree().create_timer(seconds).timeout
@@ -37,11 +37,11 @@ static func off(body: Node3D) -> void:
 			mesh.material_overlay = null
 
 
-static func _white(strength: float) -> StandardMaterial3D:
-	if not _paints.has(strength):
+static func _paint(colour: Color) -> StandardMaterial3D:
+	if not _paints.has(colour):
 		var paint := StandardMaterial3D.new()
 		paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		paint.albedo_color = Color(1.0, 1.0, 1.0, strength)
-		_paints[strength] = paint
-	return _paints[strength]
+		paint.albedo_color = colour
+		_paints[colour] = paint
+	return _paints[colour]

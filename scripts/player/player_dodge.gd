@@ -141,9 +141,9 @@ func damage_share() -> float:
 	return data.airborne_damage if _running and _is_between(&"takeoff", &"land") else 1.0
 
 
-## True on the one tick the hero comes down.
-func lands_now() -> bool:
-	return _running and tick == _tick_of_event(&"land")
+## True on the one tick of a named moment of the clip, such as land or vanish.
+func happens_now(moment: StringName) -> bool:
+	return _running and tick == _tick_of_event(moment)
 
 
 ## Seconds into the dodge that match the hero's interpolated place, for drawing.

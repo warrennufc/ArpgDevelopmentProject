@@ -163,6 +163,20 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [
 
 **The Leap's height (#218).** A real jump that lasts 0.435 s lifts the hips 0.2 m, which is 10 pixels at the game camera. So the Leap's recipe in `dodge_jobs.json` sets `"gravity": 20.0` (m/s2, about twice the real pull): he rises 0.44 m and comes down harder in the same time, over the same 5 m. To change the height, change that number and rebuild with `build_dodges.sh`. `test_dodge_math.py` holds the hips, feet and head to spec 0006.
 
+**What is laid over the dodges (DRAFT for M, 1 January 2027).** M asked for the animation to go in the direction of Diablo 3: principles only, no motion copied. At the game camera he is about 90 pixels tall, and the clips alone read as a small bent man. The clips are as they were; `scripts/animation/dodge_accent.gd` lays three curves over them, and holds the landing. It works on any body, so the shieldmaiden needs no new clips for it.
+
+| | Before | Now |
+| --- | --- | --- |
+| Leap, trunk at the top | 38 degrees forward | 22, arched back, the axe swung up over his shoulder |
+| Leap, lowest hips | -0.41 m | -0.49 m, the axe brought down across his knee |
+| Leap, held within 5 cm of that | 0.12 s | 0.23 s, then a quicker rise; the clip ends when it did |
+| Dash, head below standing at 0.07 s | 0.28 m | 0.42 m |
+| Dash, head below standing at 0.13 s | 0.31 m | 0.48 m |
+
+- A held landing shows the same moment of the clip for longer (`LANDING`). It begins at 0.66 s, after control returns (0.63 s), so a move, a blow or an ability still cuts it. The clock of the dodge, its events and its path never slow down: only `HeroDodge.phase()` asks.
+- The Dash bows no further than 0.25 radians: at 0.35 his chest passed the 55 degrees of twist in `test_hero_animator.gd`. The axe comes down no further than 0.45: at 0.6 the haft was 3 cm from his thigh.
+- What they leave in the world is in `scripts/combat/fx/dodge_fx.gd` (see [the effects](../art/vfx/README.md)). `test_dodge_looks.gd` holds all of this.
+
 **Turning into and out of a dodge (#275).** A dodge aside or back used to whip the hips round at up to 1735 degrees a second. Now they ease into the turn and stay under a limit in `LocomotionSettings`: `dodge_turn_speed` for Leap and Blink (570 degrees a second, about a real jump with half a turn in it), `dash_turn_speed` for Dash (800), and `dodge_exit_turn_speed` (400) for `dodge_exit_seconds` after any dodge. The chest turns at most one and a half times as fast (`dodge_chest_share`) and leads the hips by up to `chest_lead`, so he looks where he goes at once, and the hips wait for a foot that is still on the ground. The path, the timing and the tick control returns on are the same as before. While he is still more than 45 degrees from the way of a Dash or Leap, no foot comes down before the landing: the stride in the middle of a Dash would push off sideways.
 
 **Dodging backward (#275).** With the mouse aiming, a Leap or Dash more than `backward_enter` (105 degrees) off the aim plays `leap_back` or `dash_back`: he pushes himself away and keeps his face to the enemy, the same rule as for running backward. Before, he spun half round into the dodge and half round out of it. In click to move he dodges toward the cursor, so nothing changes there, and Blink still turns while nobody can see him. The path, the events and the tick control returns on are those of the forward clips, so no combat rule has to know which one played. A recipe with `"backward": true` in `dodge_jobs.json` moves him the way his back is; the feet still count toward his front.

@@ -17,6 +17,11 @@ static func weight(of: Variant) -> Dictionary:
 	return _read()["weights"][String(HitAudio.weight_name(of))]
 
 
+## What an event that is no hit looks like, such as leap_land or blink_out.
+static func event(key: StringName) -> Dictionary:
+	return _read()["events"][String(key)]
+
+
 ## What a critical hit adds.
 static func crit() -> Dictionary:
 	return _read()["crit"]

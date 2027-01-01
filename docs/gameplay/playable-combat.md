@@ -13,6 +13,7 @@ The main scene is a combat sandbox. Every number here that comes from a proposal
 | `HeroModel` | Draws the hero from the player's interpolated place, plays sounds | Decide a rule |
 | `MeleeChaser` + `ChaserBrain` + `data/enemies/chaser.tres` | A normal mob: walks up, locks a circle in front of it, warns with `AttackRing`, strikes; `ChaserFigure` tilts its body to show it | Let a plain hit stop its wind-up, or strike outside its circle |
 | `BodyFall` | A killed chaser's body: thrown along the blow, down, still, crumbling. `HitTable` reads the numbers from `data/combat/hit_feedback.json` | Collide with anyone, or tilt back toward upright |
+| `DodgeFx` | What a dodge leaves in the world (spec 0008): the Leap's dust and shockwave (`LandingRing`), the Dash's streak, the Blink's flashes, each on the rule's own tick | Change a dodge, or kick the camera past `HitFeedback` |
 | `HitFeedback` | What the hero's blows look like (spec 0008): flash, spray (`HitSpray`), damage number (`DamageNumbers`) and one camera kick (`CameraKick`) a tick; for a blow he takes, the red screen edge (`HurtFlash`), blood and the same kick. All sized by `data/combat/hit_feedback.json` | Change a fight, wait, or make a node during one |
 | `MobWeight` | How fast a mob's body can do what it wants: gathering speed, braking in time, where it will stand | Decide where to go |
 | `WalkRound` | One chaser's way to the hero past the other mobs | Move anyone |
