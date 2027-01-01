@@ -1,6 +1,6 @@
 {
-  "built_sha256": "16ce9a7bf027486ab29bcf7b0db0bb02ddb75dd4671a7d58a3c949e1dfb051a3",
-  "layout_sha256": "e45ff98964c901a421da8b54497f3e2e28892049a1c9f8c0377ad1dee8f8ec65",
+  "built_sha256": "e2df51dea55e250bb355511ab7b18de2f444da427c95ea3022fd7273ba0bd088",
+  "layout_sha256": "fafe138325567888e3e3e90a384e36f7ec9ebc05f76d63b997f7b4d772029c39",
   "shots": {
     "abbey_street": {
       "camera": 129166,
@@ -66,10 +66,10 @@
       "camera": 135948,
       "draw_calls": 301,
       "fight": {
-        "camera": 551523,
-        "draw_calls": 318,
+        "camera": 551519,
+        "draw_calls": 317,
         "shadows": 764097,
-        "triangles": 1315620
+        "triangles": 1315616
       },
       "shadows": 359866,
       "triangles": 495814
@@ -150,10 +150,10 @@
       "camera": 131080,
       "draw_calls": 439,
       "fight": {
-        "camera": 546653,
-        "draw_calls": 468,
+        "camera": 546651,
+        "draw_calls": 467,
         "shadows": 1104690,
-        "triangles": 1651343
+        "triangles": 1651341
       },
       "shadows": 688224,
       "triangles": 819304
@@ -162,10 +162,10 @@
       "camera": 136346,
       "draw_calls": 354,
       "fight": {
-        "camera": 551921,
-        "draw_calls": 371,
+        "camera": 551917,
+        "draw_calls": 370,
         "shadows": 861029,
-        "triangles": 1412950
+        "triangles": 1412946
       },
       "shadows": 456798,
       "triangles": 593144

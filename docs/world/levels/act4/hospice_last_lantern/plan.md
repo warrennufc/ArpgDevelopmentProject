@@ -60,6 +60,8 @@ Rathsolas now ends in the star-glass crater inside the city, so "the broken gate
 
 Last blue dusk with thin fog (climate `ruined_city`). Every lamp names its source: the Lantern (one large shadowed light at 5.4 m), the candles on its steps, the hall and chapel windows, the forge, the lantern under the west pentice, two hearths, eleven lantern posts, two watch lanterns. At most six cast shadows. The court is drained, so only small pools lie before the posts and hearths, and they mirror them ([wet streets](../rathsolas/plan.md#wet-streets-all-four-act-4-zones)). The way through and the way to each keeper are worn pale, and the hero is measured every 10 m of them and before each open keeper ([hero_contrast.json](hero_contrast.json), issue #214). Outside the precinct nothing burns, so the court is the one warm place on screen. Cold light comes only from star-glass.
 
+**No dark gap on the way.** `way_ground.json` reads the ground at every metre: 4 of 103 are darker than lightness 42, from 26. Two more lantern posts stand on the lane, and the infirmary's east windows light more of the street.
+
 ## Camera rule
 
 The camera looks north-west, so the chapel, the infirmary, the gate drum and the rath wall stand on the north and west sides, and the south and east sides hold only tents, footings and capped walls. `test_nothing_hides_the_people` casts rays from every service, the waypoint and both ends of the road toward the camera, and `test_nothing_hides_the_hero_on_the_way_through` does the same every half metre of the way through and of the walk to each keeper (at most 1.5 m out of sight).
