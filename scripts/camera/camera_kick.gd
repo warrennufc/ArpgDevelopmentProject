@@ -10,6 +10,20 @@ var _kicks: Array[Dictionary] = []
 var _camera: Camera3D
 
 
+## Where the cursor points, as [origin, direction], read without the knock: a blow moves
+## the picture, not the player's hand. The offsets are set aside and put back, because
+## taking them off the ray instead rounds differently and two equal fights part (#457).
+static func cursor_ray(camera: Camera3D) -> Array[Vector3]:
+	var knocked := Vector2(camera.h_offset, camera.v_offset)
+	camera.h_offset = 0.0
+	camera.v_offset = 0.0
+	var mouse := camera.get_viewport().get_mouse_position()
+	var ray: Array[Vector3] = [camera.project_ray_origin(mouse), camera.project_ray_normal(mouse)]
+	camera.h_offset = knocked.x
+	camera.v_offset = knocked.y
+	return ray
+
+
 ## way is a direction in the world. Kicks of different ticks add up, to a limit.
 func push(way: Vector3, pixels: float, seconds: float) -> void:
 	var camera := get_viewport().get_camera_3d()
