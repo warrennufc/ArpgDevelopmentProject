@@ -11,7 +11,7 @@ How the zone's dressing, water, weather, light and grade are built. Layout, rout
 | `strand_wreck.gd` | The opening: the exile galley, her fallen mast and sail, the first camp and the cargo; and the second hulk |
 | `strand_timber.gd` | Ship's carpentry for all of them: clinker planking that tears where the sea has had it, frames, spars, snapped ends, casks, crates, rope |
 | `cloth_drape.gd` | Lets a sheet of cloth fall over spars and casks while the zone is built, and keeps where it comes to rest. Nothing is simulated in play |
-| `strand_works.gd` | Older ribs, round tower, booley huts, field walls, gate, cairns and waypoint stone, on the kit shared with Ballywrack and the lair; walls and gate piers are laid by `coast_walls.gd` |
+| `strand_works.gd` | Older ribs, round tower, booley huts, field walls, gate, cairns and waypoint stone, on the kit shared with Ballywrack and the lair; walls and gate piers are laid by `coast_walls.gd`, the tower and the huts by `coast_houses.gd` |
 | `strand_rock.gd` | Basalt: the reef, the banks of the cliff path, rock-cut channel sides, fallen drums, on the uneven columns of `basalt_field.gd` |
 | `strand_shore.gd` | What the sea and the shore people left: kelp heaps, the stranded whale's bones, the upturned currach, the sea chest and the clothes that fell out of it, the wrack cart |
 | `shore_kit.gd` | Shapes any Act 1 zone can use: water-rounded stones, kelp straps, tapering tubes (bones, oars) |

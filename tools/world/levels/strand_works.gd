@@ -188,7 +188,16 @@ func _round_tower(holder: Node, id: String, x: float, y: float) -> void:
 	var around := 20
 	var step := 360.0 / around
 	var radius := func(h: float) -> float: return lerpf(2.75, 2.1, h / 15.0)
-	var bands := [-0.6, 3.0, 5.0, 8.0, 11.0]
+	# The dark heart of the wall; _face_tower lays the stones that are seen before it.
+	var core := func(h: float) -> float: return float(radius.call(h)) - 0.13
+	var dark := BLOCK * 0.36
+	dark.a = 0.0
+	# The broken head: the shaft was split by lightning, highest at the back.
+	var crown := func(turn: float) -> float:
+		var back := 0.5 - 0.5 * cos(deg_to_rad(turn))
+		return 11.4 + 2.6 * back + 1.1 * sin(wrapf(turn, 0.0, 360.0) / step * 2.7)
+	# It goes well into the knoll, or the fire inside shines out under it.
+	var bands := [-1.8, 3.0, 5.0, 8.0, 11.0]
 	for k in range(around):
 		var mid := DOOR + k * step
 		var a0 := mid - step * 0.5
@@ -196,7 +205,7 @@ func _round_tower(holder: Node, id: String, x: float, y: float) -> void:
 		for j in range(bands.size() - 1):
 			var lo: float = bands[j]
 			var hi: float = bands[j + 1]
-			var r := [radius.call(lo), radius.call(hi), 1.75]
+			var r := [core.call(lo), core.call(hi), 1.75]
 			if j == 1 and k == 0:
 				continue
 			var faces := "o" + ("i" if j <= 1 else "")
@@ -206,16 +215,16 @@ func _round_tower(holder: Node, id: String, x: float, y: float) -> void:
 				faces += "l"
 			elif j == 0 and k == 0:
 				faces += "t"
-			_arc(a0, a1, r, lo, hi, STONE, faces)
-		# The broken head: the shaft was split by lightning, highest at the back.
-		var back := 0.5 - 0.5 * cos(deg_to_rad(mid - DOOR))
-		var jag := 11.4 + 2.6 * back + 1.1 * sin(k * 2.7)
-		var beside := [0, 0]
-		for s in range(2):
-			var k2 := k + (1 if s else -1)
-			beside[s] = 11.4 + 2.6 * (0.5 - 0.5 * cos(deg_to_rad(k2 * step))) + 1.1 * sin(k2 * 2.7)
+			_arc(a0, a1, r, lo, hi, dark, faces)
+		var jag: float = crown.call(k * step)
+		var beside := [crown.call((k - 1) * step), crown.call((k + 1) * step)]
 		var sides := ("r" if beside[0] < jag else "") + ("l" if beside[1] < jag else "")
-		_arc(a0, a1, [radius.call(11.0), radius.call(jag), 1.6], 11.0, jag, STONE, "oit" + sides)
+		_arc(a0, a1, [core.call(11.0), core.call(jag), 1.6], 11.0, jag, dark, "oit" + sides)
+	var slits := [[7.2, 31.0], [9.4, -59.0], [8.8, 10.0]]
+	var holes := [[0.0, 0.62, 2.85, 4.95], [0.0, 0.77, 4.95, 5.29]]
+	for q: Array in slits:
+		holes.append([q[1], 0.13, float(q[0]) - 0.45, float(q[0]) + 0.45])
+	_face_tower(radius, crown, holes)
 	KIT.prism(
 		st, Transform3D(), Vector3(0, 2.9, 0), 1.8, 1.8, 0.1, 14, CORE, Color(0.05, 0.04, 0.035, 0)
 	)
@@ -241,13 +250,11 @@ func _round_tower(holder: Node, id: String, x: float, y: float) -> void:
 	KIT.box(
 		st, face, Vector3(0, 2.94, 2.6), Vector3(1.5, 0.18, 0.5), BLOCK * Color(1.1, 1.1, 1.05, 1)
 	)
-	for q: Array in [[7.2, 62.0], [9.4, -118.0], [8.8, 20.0]]:
-		var a := deg_to_rad(DOOR + float(q[1]) * 0.5)
+	for q: Array in slits:
+		var a := deg_to_rad(DOOR + float(q[1]))
 		var o := Vector3(cos(a), 0, -sin(a))
 		var slit := Transform3D(Basis(Vector3.UP.cross(o), Vector3.UP, o), Vector3.ZERO)
-		KIT.box(
-			st, slit, Vector3(0, q[0], radius.call(q[0]) - 0.08), Vector3(0.2, 0.95, 0.22), DARK
-		)
+		KIT.box(st, slit, Vector3(0, q[0], radius.call(q[0]) - 0.2), Vector3(0.3, 0.95, 0.22), DARK)
 	# The ladder: two spars off a wreck and what rungs could be found.
 	var foot := face * Vector3(0.0, 0.0, 4.1)
 	foot.y = ground(foot.x, foot.z)
@@ -284,6 +291,15 @@ func _round_tower(holder: Node, id: String, x: float, y: float) -> void:
 	finish(holder, "LM_%s_fire" % id)
 
 
+## The stones before the tower's and the huts' dark hearts: coast_houses.gd lays them.
+func _face_tower(_radius: Callable, _top: Callable, _holes: Array) -> void:
+	pass
+
+
+func _face_ring(_outer: float, _inner: float, _top: Callable) -> void:
+	pass
+
+
 func _cairn() -> void:
 	## Flat beach stones, laid up by everyone who got this far.
 	var y := 0.0
@@ -313,6 +329,16 @@ func _booley() -> void:
 	var tops := []
 	for k in range(around):
 		tops.append(0.72 + 0.4 * sin(k * 0.9 + xf.origin.x) + 0.14 * sin(k * 2.9))
+	var dark := BLOCK * 0.36
+	dark.a = 0.0
+	var height := func(turn: float) -> float:
+		turn = wrapf(turn, 0.0, 360.0)
+		if turn < 2.0 * step:
+			return -9.0  # the way in
+		var at := turn / step - 0.5
+		var k := int(at) % around
+		return lerpf(maxf(tops[k], 0.34), maxf(tops[(k + 1) % around], 0.34), at - int(at))
+	_face_ring(2.3, 1.55, height)
 	for k in range(around):
 		if k in [0, 1]:
 			continue
@@ -321,7 +347,7 @@ func _booley() -> void:
 		var left: float = 0.0 if k == around - 1 else maxf(tops[k + 1], 0.34)
 		var right: float = 0.0 if k == 2 else maxf(tops[k - 1], 0.34)
 		var ends := ("r" if right < hi else "") + ("l" if left < hi else "")
-		_arc(a0, a0 + step, [2.3, 2.12, 1.55], -0.4, hi, RUBBLE, "oit" + ends)
+		_arc(a0, a0 + step, [2.17, 2.0, 1.68], -0.4, hi - 0.04, dark, "oit" + ends)
 		var a := deg_to_rad(a0 + step * 0.5)
 		for q in range(2):
 			var r := 1.66 + 0.4 * q

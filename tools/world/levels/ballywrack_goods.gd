@@ -1,8 +1,8 @@
-extends "res://tools/world/levels/coast_walls.gd"
+extends "res://tools/world/levels/coast_houses.gd"
 ## What Ballywrack is made of, piece by piece (World & Levels tool, not shipped): split
 ## bedrock, flagged steps, and the boats, casks, carts and salved timber of the Drowned
 ## Strand's makers, for the town that lives off those wrecks. The walls are
-## coast_walls.gd, the houses and pitches ballywrack_buildings.gd and ballywrack_yard.gd.
+## coast_walls.gd, the house walls coast_houses.gd, roofs and pitches ballywrack_buildings.gd and ballywrack_yard.gd.
 ## References: the Ballywrack concept pack (02: the currachs keel up on the grass);
 ## Rockfleet. Original work.
 

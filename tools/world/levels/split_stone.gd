@@ -99,8 +99,17 @@ static func _area(ring: PackedVector3Array) -> float:
 ## their own inside, so lichen and stains can lie on them. `soft` leans the shading from
 ## each face toward its neighbours', 0 for a flat break. Keep it 0 on anything wide: the
 ## clachan shader lays its grain by the normal, and a turning normal swirls it.
+## `eye` is the way to the camera as drawn: the faces turned from it are left out. The game
+## camera never turns, so they are never seen, but such a stone cannot cast a shadow.
+# gdlint:ignore = function-arguments-number
 static func draw(
-	st: SurfaceTool, at: Transform3D, planes: Array[Plane], tone: Callable, step := 0.0, soft := 0.0
+	st: SurfaceTool,
+	at: Transform3D,
+	planes: Array[Plane],
+	tone: Callable,
+	step := 0.0,
+	soft := 0.0,
+	eye := Vector3.ZERO
 ) -> void:
 	var sides := faces(planes)
 	var heart := Vector3.ZERO
@@ -114,8 +123,9 @@ static func draw(
 	heart /= count
 	for i in range(sides.size()):
 		var ring: PackedVector3Array = sides[i]
-		if ring.is_empty() or (at.basis * planes[i].normal).normalized().y < -0.75:
-			continue  # nobody sees what it lies on
+		var out := (at.basis * planes[i].normal).normalized()
+		if ring.is_empty() or out.y < -0.75 or out.dot(eye) < -0.02:
+			continue  # nobody sees what it lies on, nor its back
 		_draw_face(st, at, [ring, planes[i].normal, i, heart], tone, step, soft)
 
 

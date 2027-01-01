@@ -953,7 +953,8 @@ func _lm_town_fire() -> void:
 		soft.call("_limb", [mid - half, mid + half], [0.075, 0.07], tone, 6)
 
 
-func _lm_forge() -> void:
+## The smith's hearth and the wall behind it; a zone may lay its own kind.
+func _hearth() -> void:
 	KIT.box(
 		st, Transform3D(), Vector3(0, 0.35, 0), Vector3(1.6, 0.95, 1.1), Color(0.3, 0.3, 0.28, 1.0)
 	)
@@ -964,6 +965,10 @@ func _lm_forge() -> void:
 		Vector3(1.6, 0.9, 0.2),
 		Color(0.22, 0.215, 0.21, 1.0)
 	)
+
+
+func _lm_forge() -> void:
+	_hearth()
 	for k in range(18):
 		KIT.rock(
 			glow(),
