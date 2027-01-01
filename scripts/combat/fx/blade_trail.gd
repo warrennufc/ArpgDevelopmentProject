@@ -1,11 +1,14 @@
 class_name BladeTrail
 extends MeshInstance3D
-## The pale streak a fast blade leaves in the air. It follows the blade itself, so
-## what is seen is where the blow went. Feed it with follow() once a drawn frame.
+## The glowing crescent a fast blade leaves in the air (blade_trail.gdshader). It follows
+## the blade itself, so what is seen is where the blow went. Feed it with follow() once
+## a drawn frame.
+
+const SHADER := preload("res://assets/shaders/blade_trail.gdshader")
 
 ## Seconds a streak stays, and its strength where it is newest.
-@export var lasts := 0.11
-@export var strength := 0.3
+@export var lasts := 0.2
+@export var strength := 1.0
 ## Extra points laid on a curve between two frames, so a fast sweep is round.
 @export var between := 5
 
@@ -23,12 +26,8 @@ func _ready() -> void:
 	top_level = true
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var paint := StandardMaterial3D.new()
-	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-	paint.vertex_color_use_as_albedo = true
-	paint.albedo_color = Color(0.82, 0.88, 0.95)
+	var paint := ShaderMaterial.new()
+	paint.shader = SHADER
 	material_override = paint
 
 
@@ -68,10 +67,11 @@ func _draw() -> void:
 		for step in between + int(i == last - 1):
 			var t := float(step) / between
 			var fresh := 1.0 - lerpf(_ages[i], _ages[i + 1], t) / lasts
-			var alpha := clampf(fresh, 0.0, 1.0) * lerpf(_made[i], _made[i + 1], t) * strength
-			_mesh.surface_set_color(Color(1, 1, 1, alpha))
+			fresh = clampf(fresh, 0.0, 1.0)
+			_mesh.surface_set_color(Color(1, 1, 1, lerpf(_made[i], _made[i + 1], t) * strength))
+			_mesh.surface_set_uv(Vector2(1.0, fresh))
 			_mesh.surface_add_vertex(_curve(_outer, i, t))
-			_mesh.surface_set_color(Color(1, 1, 1, 0.0))
+			_mesh.surface_set_uv(Vector2(0.0, fresh))
 			_mesh.surface_add_vertex(_curve(_inner, i, t))
 	_mesh.surface_end()
 

@@ -38,6 +38,7 @@ func perform(
 	var cast := _cast(skill, caster, color)
 	var nocked := _nock(skill, caster)
 	await _wait(skill.contact_time, caster)
+	caster.carry_on(skill)
 	if cast != null:
 		cast.queue_free()
 	if nocked != null:

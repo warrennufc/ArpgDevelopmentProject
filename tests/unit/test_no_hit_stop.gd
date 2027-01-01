@@ -173,5 +173,10 @@ class Fight:
 			_starting[actor] = false  # Godot draws a clip's first pose for one frame
 			return
 		_starting[actor] = false
-		var speed := skill.play_speed() if actor == hero and clip == skill.animation else 1.0
+		var speed := 1.0
+		if actor == hero and clip == skill.animation:
+			# Windup, then recovery: each at its own set speed, and no third one.
+			var rest := skill.recovery_speed(actor.anim.current_animation_length)
+			var set_to := actor.anim.get_playing_speed() / actor.anim.speed_scale
+			speed = rest if is_equal_approx(set_to, rest) else skill.play_speed()
 		lost[actor] += delta - (at - was_at) / speed

@@ -52,22 +52,26 @@ LOOPS = {"axe_idle": ("idle_carry", "idle_sway", 0.0),
 AXE_BUTT = np.array([-0.568, 1.08, -0.776])
 AXE_LENGTH = 1.71
 
-END = 1.20
-CONTACT = 0.40
+# Timed as the big two-handed blows of the best action RPGs are (docs/animation/heavy-blow-timing.md):
+# he is in the wind-up almost at once and hangs in it, the strike itself is a few frames, and then he
+# stays down in the blow long enough to be read before he comes back up.
+END = 1.10
+CONTACT = 0.25
 # From here the axe is on its way up again, so a next swing may start.
 FREE_FROM = 0.85
 # Coil to the right over the back foot, step in, hips open first and the chest after them, then
-# the shoulders carry on round and he stands back up into the hold.
+# the shoulders carry on round, he holds the low lunge, and stands back up into the hold.
 TRUNK = [
     dict(t=0),
-    dict(t=.10, hips=(-.03, -.015, -.04), hip_yaw=-17, yaw=-30, pitch=-2, roll=-3, look=(-3, 0)),
-    dict(t=.20, hips=(-.05, -.035, -.02), hip_yaw=-24, hip_pitch=2, yaw=-57, pitch=-3, roll=-6, look=(-6, 2)),
-    dict(t=.30, hips=(-.01, -.075, .20), hip_yaw=6, hip_pitch=8, yaw=-26, pitch=12, roll=-2, look=(-3, 4)),
-    dict(t=.40, hips=(.02, -.115, .40), hip_yaw=26, hip_pitch=14, yaw=24, pitch=27, roll=2, look=(4, 7)),
-    dict(t=.50, hips=(.04, -.12, .44), hip_yaw=36, hip_pitch=14, yaw=56, pitch=28, roll=4, look=(10, 8)),
-    dict(t=.62, hips=(.04, -.105, .41), hip_yaw=38, hip_pitch=11, yaw=68, pitch=21, roll=4, look=(14, 6)),
-    dict(t=.76, hips=(.03, -.065, .28), hip_yaw=30, hip_pitch=7, yaw=50, pitch=12, roll=3, look=(9, 3)),
-    dict(t=.96, hips=(.01, -.02, .10), hip_yaw=8, hip_pitch=2, yaw=12, pitch=3, roll=1, look=(2, 1)),
+    dict(t=.08, hips=(-.05, -.03, -.06), hip_yaw=-22, yaw=-50, pitch=-5, roll=-5, look=(-5, 0)),
+    dict(t=.14, hips=(-.05, -.05, -.02), hip_yaw=-24, hip_pitch=2, yaw=-64, pitch=-5, roll=-8, look=(-7, 2)),
+    dict(t=.20, hips=(0, -.12, .26), hip_yaw=8, hip_pitch=9, yaw=-22, pitch=15, roll=-2, look=(-3, 4)),
+    dict(t=.25, hips=(.02, -.18, .46), hip_yaw=28, hip_pitch=15, yaw=26, pitch=30, roll=3, look=(4, 8)),
+    dict(t=.32, hips=(.05, -.20, .52), hip_yaw=40, hip_pitch=16, yaw=64, pitch=33, roll=6, look=(12, 10)),
+    dict(t=.44, hips=(.05, -.195, .52), hip_yaw=42, hip_pitch=15, yaw=74, pitch=30, roll=6, look=(16, 9)),
+    dict(t=.60, hips=(.05, -.165, .46), hip_yaw=40, hip_pitch=12, yaw=70, pitch=24, roll=5, look=(14, 6)),
+    dict(t=.76, hips=(.03, -.08, .27), hip_yaw=24, hip_pitch=6, yaw=42, pitch=11, roll=3, look=(8, 3)),
+    dict(t=.92, hips=(.01, -.02, .08), hip_yaw=7, hip_pitch=2, yaw=10, pitch=3, roll=1, look=(2, 1)),
     dict(t=END),
 ]
 
@@ -88,26 +92,26 @@ def aimed(t, at, turn, rise, right, left, roll=0.0):
 # blow and back up to lift the axe, as a woodcutter's does.
 AXE = [
     None,  # the hold
-    aimed(.10, (-.30, 1.37, .13), -114, 47, 1.08, .60, 20),
-    aimed(.20, (-.36, 1.42, -.08), -148, 38, .88, .38, 25),
-    aimed(.28, (-.34, 1.29, .17), -112, 24, .70, .25, 14),
-    aimed(.34, (-.17, 1.15, .62), -58, 6, .50, .17, 4),
-    aimed(.40, (.05, 1.02, 1.12), 0, -6, .35, .12, -2),
-    aimed(.46, (.28, .96, 1.08), 52, -10, .36, .12, -12),
-    aimed(.53, (.42, .95, .78), 92, -8, .39, .13, -32),
-    aimed(.62, (.48, .99, .58), 118, 2, .47, .17, -60),
-    aimed(.72, (.46, 1.06, .49), 122, 22, .62, .26, -95),
-    dict(t=.92, at=(.14, 1.26, .50), haft=(.16, .97, .10), edge=(.45, 0, .9), right=1.0, left=.56),
+    aimed(.08, (-.34, 1.41, .02), -130, 46, .98, .50, 22),
+    aimed(.14, (-.37, 1.42, -.09), -150, 36, .86, .37, 25),
+    aimed(.18, (-.34, 1.27, .20), -108, 22, .68, .25, 14),
+    aimed(.215, (-.16, 1.11, .66), -56, 5, .50, .17, 4),
+    aimed(.25, (.05, .97, 1.16), 0, -7, .35, .12, -2),
+    aimed(.285, (.29, .90, 1.13), 54, -11, .36, .12, -12),
+    aimed(.33, (.45, .88, .84), 96, -9, .39, .13, -32),
+    aimed(.42, (.52, .90, .66), 120, -2, .45, .16, -56),
+    aimed(.58, (.51, .97, .58), 126, 12, .55, .21, -80),
+    dict(t=.82, at=(.16, 1.22, .50), haft=(.18, .97, .10), edge=(.45, 0, .9), right=.98, left=.54),
     None,
 ]
 # Steps of each foot: when it leaves, when it lands, and where that is from the stance.
-FEET = {"Left": [(.10, .31, (.03, .52), -6), (.80, 1.04, (0, 0), 0)], "Right": []}
+FEET = {"Left": [(.08, .22, (.04, .60), -6), (.72, .95, (0, 0), 0)], "Right": []}
 FOOT_LIFT = 0.09
 # Metres from the middle of the haft to the middle of a thigh or shin. The game plants his feet
 # where he stands, so there a leg can be some 5 cm nearer.
 LEG_ROOM = 0.15
 # How far the back heel comes up as the hips go forward (seconds, degrees).
-HEEL = {"Right": [(0, 0), (.18, 0), (.40, 38), (.62, 40), (.95, 6), (1.05, 0), (END, 0)],
+HEEL = {"Right": [(0, 0), (.13, 0), (.25, 40), (.56, 44), (.86, 6), (.96, 0), (END, 0)],
         "Left": [(0, 0), (END, 0)]}
 
 
@@ -341,9 +345,9 @@ class Swing:
                                 under(-.018 - arm["short"], .006), roll / np.radians(70),
                                 under(np.radians(80) - np.abs(roll), np.radians(8))], 1),
                       under(room, .012), bends(arm["elbow"]) / .006 * .35]
-        parts += [under(self.haft_room(pose), .012), bends(v) / SMOOTH * .35]
+        parts += [under(self.haft_room(pose), .009), bends(v) / SMOOTH * .35]
         ends = np.zeros_like(v)
-        ends[0], ends[-1] = v[0] * 30, v[-1] * 30  # starts and ends in the hold itself
+        ends[0], ends[-1] = v[0] * 50, v[-1] * 50  # starts and ends in the hold itself
         return np.concatenate(parts + [ends], 1).ravel()
 
     def solve(self, rounds):

@@ -17,9 +17,9 @@ const SETTINGS := preload("res://data/animation/hero_locomotion.tres")
 const TELEPORT := 3.0
 ## Seconds round the blow in which the blade is fast enough to leave a streak, and
 ## the two ends of that streak on the axe.
-const TRAIL_TIME := Vector2(-0.12, 0.17)
-const BLADE_TIP := Vector3(0.0, 1.66, 0.12)
-const BLADE_HEEL := Vector3(0.0, 1.2, 0.0)
+const TRAIL_TIME := Vector2(-0.09, 0.14)
+const BLADE_TIP := Vector3(0.0, 1.7, 0.14)
+const BLADE_HEEL := Vector3(0.0, 0.85, 0.0)
 ## Tip of the nose on the rest pose: where breath leaves.
 const NOSE := Vector3(0.0, 1.68, 0.185)
 

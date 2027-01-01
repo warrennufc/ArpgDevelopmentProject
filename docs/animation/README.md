@@ -158,7 +158,7 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [
 `tools/animation/key_axe.py` builds `assets/animation/hero_axe.glb`:
 
 - `axe_idle`, `axe_walk`, `axe_run`: the arms of the holds M approved (2026-12-21), shifted to the step of our own loops. `HeroModel._hold_axe()` lays them over every loop and dodge. A clip that holds a change to a pose, such as `breath`, must be left out: the hold in it threw the axe across his back.
-- `axe_cut`: the basic attack (#57), a DRAFT. Three short tables at the top of the file say where the trunk, the axe and the feet go; a solver finds the arms. Change a table, run it (15 s), import, look. It prints the numbers of spec 0004 5a: now 2.2 m of reach at contact, 2.7 degrees off the aim, the head between 0.9 and 1.7 m high over the arc, 92% of its top speed, wrists bent 35 degrees at most.
+- `axe_cut`: the basic attack (#57), a DRAFT. Three short tables at the top of the file say where the trunk, the axe and the feet go; a solver finds the arms. Change a table, run it (15 s), import, look. It prints the numbers of spec 0004 5a: now 2.26 m of reach at contact, 0.8 degrees off the aim, 99% of its top speed, wrists bent 37 degrees at most. Its timing (strike at once, then hold) is explained in [heavy-blow-timing.md](heavy-blow-timing.md).
 
 ```
 python tools/animation/key_axe.py   # needs numpy and scipy; reads the holds M approved from tools/animation/holds/axe_holds.glb
