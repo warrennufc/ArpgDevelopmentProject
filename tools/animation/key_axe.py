@@ -29,6 +29,7 @@ from scipy.sparse import lil_matrix
 from scipy.spatial.transform import Rotation, RotationSpline
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import joint_metrics as jm  # noqa: E402
 from glb_clips import accessor_bytes, copy_animation, read_glb, write_glb  # noqa: E402
 from skeleton_math import (Glb, X, Y, Z, inverse, length, mix, mul, rotate, sample, shortest,  # noqa: E402
                            unit)
@@ -169,6 +170,7 @@ class Hold:
             p, q = self.pose[side + "Hand"]
             self.grip[side] = (rotate(inverse(self.axe), p - self.butt), mul(inverse(self.axe), q))
         self.knuckles = {s: unit(self.offset[s + "MiddleProximal"]) for s in SIDES}
+        self.rest_hands = {s: self.rest_hand(s) for s in SIDES}
         # Where each forearm's roll is at ease, and how the arm bones sit round the elbow's hinge:
         # as they are in the hold.
         self.ease, self.seat, self.bow = {}, {}, {}
@@ -182,6 +184,12 @@ class Hold:
             self.ease[side] = forearm_roll(upper, lower, self.pose[side + "Hand"][1][None])[0]
             for bone, line in (("UpperArm", upper), ("LowerArm", lower)):
                 self.seat[side + bone] = mul(inverse(hinge_frame(upper, line, lower)), self.pose[side + bone][1])
+
+    def rest_hand(self, side):
+        rest = self.body.pose()
+        elbow, wrist = rest[side + "LowerArm"], rest[side + "Hand"]
+        turns = [Rotation.from_quat(q).as_matrix() for _, q in (elbow, wrist)]
+        return jm.rest_hand(side, elbow[0], turns[0], wrist[0], turns[1], [rest[side + k][0] for k in jm.KNUCKLES])
 
     def local(self, pose, bone):
         above = self.body.parent(bone)
@@ -301,7 +309,11 @@ class Swing:
         return out
 
     def measure(self, side, arm):
-        """Wrist bend, forearm roll from ease (radians), and room to the trunk and head (m)."""
+        """Wrist bend, forearm roll from ease (radians), and room to the trunk and head (m).
+
+        This bend is what the solver steers by: from the middle knuckle in line with the forearm, which is
+        5.2 degrees off the wrist's rest. Another zero would give another clip, so it stays; what the tool
+        reports is wrist_bend()."""
         forearm = rotate(inverse(arm["hand"]), arm["lower"])
         bend = np.arccos(np.clip(forearm @ self.hold.knuckles[side], -1, 1))
         roll = wrap(forearm_roll(arm["upper"], arm["lower"], arm["hand"]) - self.hold.ease[side])
@@ -312,6 +324,11 @@ class Swing:
                          capsule(arm["wrist"], low, high) - .17,
                          np.linalg.norm(middle - skull, axis=1) - .16], 1)
         return bend, roll, room
+
+    def wrist_bend(self, side, arm):
+        """Degrees a wrist is bent from rest on every frame, as every other tool counts it (joint_metrics.py)."""
+        lines = along(arm["hand"], self.hold.rest_hands[side].line)
+        return np.array([jm.wrist_bend(*frame) for frame in zip(lines, arm["elbow"], arm["wrist"])])
 
     def haft_room(self, pose):
         """Room between points of the haft and the trunk, the head, the floor and the legs (m)."""
@@ -373,8 +390,8 @@ class Swing:
                "tip_speed_at_contact_m_s": speed[c], "tip_speed_peak_m_s": speed.max(),
                "haft_room_m": self.haft_room(pose).min()}
         for side in SIDES:
-            bend, roll, room = self.measure(side, pose[side])
-            out[side.lower() + "_wrist_bend_deg"] = np.degrees(bend).max()
+            _, roll, room = self.measure(side, pose[side])
+            out[side.lower() + "_wrist_bend_deg"] = self.wrist_bend(side, pose[side]).max()
             out[side.lower() + "_forearm_roll_deg"] = np.degrees(np.abs(roll)).max()
             out[side.lower() + "_fist_off_haft_m"] = max(pose[side]["short"].max(), 0)
             out[side.lower() + "_arm_room_m"] = room.min()

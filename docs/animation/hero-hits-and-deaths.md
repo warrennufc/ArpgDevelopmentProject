@@ -37,7 +37,7 @@ Measured on every clip, and tested: planted feet slide 0.0 cm in all staggers an
 
 | Limit | Stagger | Death | Written in |
 | --- | --- | --- | --- |
-| A foot folds toward its shin, from the rest pose | 39 degrees, as in a gait | 44 degrees: he no longer stands on it | `ANKLE_LIMIT`, `ANKLE_LIMIT_FALLING` in `dodge_math.py` |
+| A foot folds toward its shin, from the rest pose | 39 degrees, as in a gait | 44 degrees: he no longer stands on it | `ankle_up_deg`, `ankle_up_falling_deg` in `joint_limits.json` |
 | Hip to ankle, share of the leg's length (1 is a locked knee) | 0.995 | 0.995 | `MAX_KNEE` in `check_locomotion.py` |
 | The knee stays in front of the line from hip to ankle | always | always | `leg_problems` |
 

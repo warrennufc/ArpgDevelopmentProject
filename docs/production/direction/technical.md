@@ -90,9 +90,9 @@ Every step is a script under `tools/` and must be tested and run in CI. Nobody e
   - **Hand IK on weapon grip points.** Each hand has a socket bone (`LeftHandSocket`/`RightHandSocket`, added by `hand_bones.py`), and the kits key a grip bone per weapon hand (`<Bone>Grip`, from `animate.py`). On a two-handed weapon the off hand's `TwoBoneIK3D` targets that marker at weight 1 in every state except a dodge that lets go. This is a runtime safety net. The baked clip must already hold the hand within 2 cm, so the IK only corrects retarget and blend drift, never a wrong clip.
   - **Foot plant on slopes** later, once World builds uneven ground.
   - If deterministic IK makes a joint snap, smooth it with `LimitAngularVelocityModifier3D`. Never smooth it by delaying input.
-- **Joint limits:** the target is one data file per skeleton that the tools and any runtime IK both read. For hands, wrists and collarbones that file is `tools/animation/joint_limits.json`, which the Python tools and the Godot grip test read; `tools/animation/joint_metrics.py` is the one definition of how each is measured. Knees, ankles and elbows still have theirs in the tools that check them.
+- **Joint limits:** the target is one data file per skeleton that the tools and any runtime IK both read. That file is `tools/animation/joint_limits.json`, which the Python tools and the Godot grip test read; `tools/animation/joint_metrics.py` is the one definition of how each joint is measured. Knees, ankles and elbows are in it too ([joint-limits.md](../../animation/joint-limits.md)).
   
-  `carry.py`'s planner ranges are construction limits, not pass/fail limits. Putting the other joints in the file is tracked in #130.
+  `carry.py`'s planner ranges are construction limits, not pass/fail limits.
 - **Grip measurement standard:** the palm's skin (`joint_metrics.palm_point`: under the middle of the knuckles, 2.2 cm toward the wrist and 2.4 cm out of the palm) to the nearest point on the weapon's **mesh surface**, every frame, limit 2 cm. Distances to vertices or bounding boxes give false readings: the sparth's haft has no vertices along most of its length.
 
 ## 6. How we measure

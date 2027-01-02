@@ -149,6 +149,8 @@ A new skill is a new file that extends `HeroSkill`, plus a state and a `play_...
 - a foot folds more than 39 degrees up toward its shin from the rest pose (the same limit as in the dodges);
 - a collarbone turns more than 15 degrees from rest in a loop without a `style`, `idle_sway` included.
 
+**Knees, ankles and elbows, in every library.** `python tools/animation/limb_checks.py assets/animation/*.glb` fails a clip with a joint bent past what a body can do, on any frame, and CI runs it through pytest. The limits, their sources and today's misses are in [joint-limits.md](joint-limits.md).
+
 **The two-legged Sluagh (#113).** `assets/animation/sluagh_locomotion.glb` holds `sluagh_walk` (1.1 m/s) and `sluagh_chase` (3.5 m/s, the chaser's `move_speed`), under the same contract and the same check as the hero's loops. `tools/animation/build_sluagh.sh` rebuilds it from `sluagh_jobs.json`.
 
 - They carry `"style": "sluagh"`. A mob asks for them with `library.loops(&"sluagh")`, and no hero ever blends one in.
@@ -197,7 +199,7 @@ A new skill is a new file that extends `HeroSkill`, plus a state and a `play_...
 `tools/animation/key_axe.py` builds `assets/animation/hero_axe.glb`:
 
 - `axe_idle`, `axe_walk`, `axe_run`: the arms of the holds M approved (2026-12-21), shifted to the step of our own loops. `HeroModel._hold_axe()` lays them over every loop and dodge. A clip that holds a change to a pose, such as `breath`, must be left out: the hold in it threw the axe across his back.
-- `axe_cut`: the basic attack (#57), a DRAFT. Three short tables at the top of the file say where the trunk, the axe and the feet go; a solver finds the arms. Change a table, run it (15 s), import, look. It prints the numbers of spec 0004 5a: now 2.26 m of reach at contact, 0.8 degrees off the aim, 99% of its top speed, wrists bent 37 degrees at most. Its timing (strike at once, then hold) is explained in [heavy-blow-timing.md](heavy-blow-timing.md).
+- `axe_cut`: the basic attack (#57), a DRAFT. Three short tables at the top of the file say where the trunk, the axe and the feet go; a solver finds the arms. Change a table, run it (15 s), import, look. It prints the numbers of spec 0004 5a: now 2.26 m of reach at contact, 0.8 degrees off the aim, 99% of its top speed, wrists bent 40 degrees at most (from rest, as `joint_metrics.py` counts it). Its timing (strike at once, then hold) is explained in [heavy-blow-timing.md](heavy-blow-timing.md).
 
 ```
 python tools/animation/key_axe.py   # needs numpy and scipy; reads the holds M approved from tools/animation/holds/axe_holds.glb

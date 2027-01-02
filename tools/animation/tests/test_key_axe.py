@@ -9,6 +9,8 @@ import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
+import clip_checks as cc  # noqa: E402
+import joint_metrics as jm  # noqa: E402
 import key_axe as ka  # noqa: E402
 from skeleton_math import Glb, Y, Z, inverse, length, mul, rotate  # noqa: E402
 
@@ -57,6 +59,16 @@ def test_the_measured_strike_keeps_the_limits():
         assert got[side + "_forearm_roll_deg"] <= 90
         assert got[side + "_fist_off_haft_m"] <= 0.02
         assert got[side + "_arm_room_m"] >= -0.01
+
+
+def test_the_reported_wrist_bend_is_the_one_every_tool_measures():
+    """Read back from the shipped file with joint_metrics.py, as clip_checks.py does (#130)."""
+    rig = cc.Rig(os.path.join(CLIPS, "hero_axe.glb"))
+    clip = cc.hc.Clip(rig.g, rig.g.animation("axe_cut"), ka.FPS)
+    for side in ka.SIDES:
+        elbow, _, wrist, hand = rig.arm(clip, side)
+        bend = max(jm.wrist_bend(h @ rig.hands[side].line, e, w) for e, w, h in zip(elbow, wrist, hand))
+        assert INFO["axe_cut"]["measured"][side.lower() + "_wrist_bend_deg"] == pytest.approx(bend, abs=0.01)
 
 
 def test_the_clip_itself_lands_where_the_numbers_say(poses):

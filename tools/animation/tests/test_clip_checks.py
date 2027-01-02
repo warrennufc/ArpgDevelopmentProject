@@ -14,6 +14,7 @@ import clip_checks as cc  # noqa: E402
 import collarbones  # noqa: E402
 import glb_clips  # noqa: E402
 import joint_metrics as jm  # noqa: E402
+import limb_checks  # noqa: E402
 from check_locomotion import Clip  # noqa: E402
 
 KITS = ("warrior", "warrior_alt", "ranger", "ranger_alt", "mage", "mage_alt")
@@ -207,10 +208,14 @@ def test_known_failures_hide_nothing_worse():
 def test_every_known_failure_names_its_issue_and_is_past_a_limit():
     seen = set()
     for k in cc.load_known():
-        assert k["issue"] and k["why"] and (k["file"] in KITS or "*" in k["clip"])
+        limb = k["check"] in limb_checks.CHECKS
+        assert k["issue"] and k["why"] and (limb or k["file"] in KITS or "*" in k["clip"])
         key = (k["file"], k["clip"], k["hand"], k["check"])
         assert key not in seen
         seen.add(key)
+        if limb:  # test_limb_checks.py holds these to the clips
+            assert k["worst"] > limb_checks.limit_of(k["check"], k["clip"])
+            continue
         limit = {"grip": cc.GRIP_LIMIT, "wrist": cc.HOLD_WRIST_LIMIT, "collarbone": cc.COLLARBONE_MIN, "butt": 0.0}
         assert cc.over(k["check"], k["worst"], limit[k["check"]])
 

@@ -168,11 +168,11 @@
    "tip_speed_at_contact_m_s": 42.611,
    "tip_speed_peak_m_s": 42.912,
    "haft_room_m": -0.007,
-   "right_wrist_bend_deg": 36.964,
+   "right_wrist_bend_deg": 40.182,
    "right_forearm_roll_deg": 55.385,
    "right_fist_off_haft_m": 0,
    "right_arm_room_m": 0.061,
-   "left_wrist_bend_deg": 35.384,
+   "left_wrist_bend_deg": 39.593,
    "left_forearm_roll_deg": 88.096,
    "left_fist_off_haft_m": 0,
    "left_arm_room_m": -0.004

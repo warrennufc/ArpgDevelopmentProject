@@ -3,9 +3,13 @@
 No Blender and no numpy, so CI can test it. Everything is in glTF / Godot axes: +X is the hero's left,
 +Y is up, +Z is the way the hero faces. Vectors are 3-tuples and quaternions are (x, y, z, w).
 """
+import json
 import math
+import os
 
 GRAVITY = 9.81
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "joint_limits.json"), encoding="utf-8") as _fh:
+    _LIMITS = json.load(_fh)
 
 # ---------------------------------------------------------------- vectors
 
@@ -248,10 +252,10 @@ def soft_limit(x, soft, limit):
 
 
 # Degrees a foot may fold toward its shin, counted from the rest pose: easing from the first to the second.
-# The one place this is written down: dodges, gaits and hits all use it.
-ANKLE_SOFT, ANKLE_LIMIT = 28.0, 39.0
+# The limit is written down in joint_limits.json: dodges, gaits, hits and limb_checks.py all use it.
+ANKLE_SOFT, ANKLE_LIMIT = 28.0, _LIMITS["ankle_up_deg"]
 # The same for a dying body as it drops: no longer standing, it may fold its ankles a little further.
-ANKLE_LIMIT_FALLING = 44.0
+ANKLE_LIMIT_FALLING = _LIMITS["ankle_up_falling_deg"]
 
 
 def heel_for_ankle(folded, soft, limit, most=80.0):
