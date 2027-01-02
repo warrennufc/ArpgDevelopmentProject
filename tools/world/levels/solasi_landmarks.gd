@@ -106,133 +106,13 @@ func _inlay_line(c: Vector2, from: Vector2, to: Vector2, w: float) -> void:
 
 
 func _lm_college() -> void:
-	## The Solasi college: 26 m of dressed stone along the garth, five tall two-light
-	## windows with the library still smouldering behind them, half its roof gone.
-	var xf := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(1.0, 0, 0))
-	var half := 13.0
-	var hh := 9.0
-	var bays := [-10.0, -5.0, 0.0, 5.0, 10.0]
-	for k in range(26):
-		var x0 := -half + k
-		var cut := rng.randf() * 0.5 if k > 13 else 0.0
-		KIT.column(st, xf, x0, x0 + 1.0, -0.9, 0.0, -1.5, hh - cut, hh - cut, ASHLAR, STONE_DARK)
-	KIT.column(st, xf, -half, half, -9.0, -8.2, -1.5, hh, hh, STONE, STONE_DARK)
-	for sx in [-1.0, 1.0]:
-		for k in range(8):
-			var z0 := -9.0 + 9.0 * k / 8.0
-			var z1 := z0 + 9.0 / 8.0
-			var gable := hh + 4.6 * (1.0 - absf((z0 + z1) * 0.5 + 4.5) / 4.5)
-			var x0: float = half * sx - (0.9 if sx > 0.0 else 0.0)
-			KIT.column(st, xf, x0, x0 + 0.9, z0, z1, -1.5, gable, gable, ASHLAR, STONE_DARK)
-	for x: float in bays:
-		_tall_window(xf, x, 2.0, 2.5, 5.6)
-	for k in range(6):
-		var x := -12.5 + k * 5.0
-		for s in [[-1.5, 3.4, 1.3], [3.4, 6.0, 0.85], [6.0, 7.9, 0.45]]:
-			KIT.column(st, xf, x - 0.45, x + 0.45, 0.0, s[2], s[0], s[1], s[1], ASHLAR, PAVING)
-	# Door at the north end, its steps, books spilled down them.
-	d.call("_opening", st, null, xf, Vector3(6.6, 0.0, 0.04), 1.7, 2.9, true, xf.basis.z, false)
-	for k in range(3):
-		KIT.box(
-			st,
-			xf,
-			Vector3(7.45, 0.1 + 0.0 * k, 0.3 + 0.35 * k),
-			Vector3(2.6, 0.5 - 0.14 * k, 0.4),
-			PAVING
-		)
-	for k in range(26):
-		var x0 := -half + k
-		var fallen := k > 11 and k < 22
-		if not fallen and rng.randf() > 0.08:
-			for s in [[0.3, 1.0], [-9.3, -1.0]]:
-				KIT.quad(
-					st,
-					xf * Vector3(x0, hh - 0.2, s[0]),
-					xf * Vector3(x0 + 1.0, hh - 0.2, s[0]),
-					xf * Vector3(x0 + 1.0, hh + 4.7, -4.5),
-					xf * Vector3(x0, hh + 4.7, -4.5),
-					SLATE,
-					xf.basis * Vector3(0, 1, s[1])
-				)
-		elif k % 2 == 0:
-			var t := rng.randf_range(0.45, 1.0)
-			var a := Vector3(x0, hh - 0.1, -0.3)
-			KIT.beam(st, xf * a, xf * a.lerp(Vector3(x0, hh + 4.6, -4.5), t), 0.18, CHAR)
-	for k in range(30):
-		var at := xf * Vector3(rng.randf_range(-1, 9), 0.2, rng.randf_range(-7.5, -1.5))
-		KIT.rubble(_fire(), at, Vector3(0.4, 0.2, 0.35), COAL, rng)
-	for k in range(40):
-		var at := xf * Vector3(rng.randf_range(-half, half), 0.1, rng.randf_range(0.6, 2.2))
-		_book(at, rng.randf() * TAU)
-
-
-## Two lights under a pointed head: dull coals behind iron bars and a stone mullion.
-func _tall_window(xf: Transform3D, x: float, y: float, w: float, h: float) -> void:
-	var fwd := xf.basis.z
-	d.call("_opening", st, _fire(), xf, Vector3(x - w * 0.5, y, 0.03), w, h, true, fwd, false)
-	var spring := h - w * 0.45
-	var rows := 9
-	for i in range(4):
-		for j in range(rows):
-			var a := Vector3(x - w * 0.5 + w * i / 4.0, y + spring * j / rows, 0.05)
-			var heat := rng.randf_range(0.0, 0.3) + 0.42 * (1.0 - float(j) / rows)
-			KIT.quad(
-				_fire(),
-				xf * a,
-				xf * (a + Vector3(w / 4.0, 0, 0)),
-				xf * (a + Vector3(w / 4.0, spring / rows, 0)),
-				xf * (a + Vector3(0, spring / rows, 0)),
-				Color(1.0, heat, 0.1, 0.0),
-				fwd
-			)
-	KIT.beam(st, xf * Vector3(x, y, 0.12), xf * Vector3(x, y + spring, 0.12), 0.2, KERB)
-	for s in [-1.0, 1.0]:
-		var top := xf * Vector3(x + s * w * 0.3, y + h - 0.35, 0.12)
-		KIT.beam(st, xf * Vector3(x, y + spring - 0.1, 0.12), top, 0.17, KERB)
-		var arm := xf * Vector3(x + s * w * 0.5, y + spring - 0.3, 0.12)
-		KIT.beam(st, arm, xf * Vector3(x + s * w * 0.14, y + spring + 0.5, 0.12), 0.14, KERB)
-	for j in range(1, 10):
-		var yy := y + spring * j / 10.0
-		KIT.beam(
-			st,
-			xf * Vector3(x - w * 0.5, yy, 0.08),
-			xf * Vector3(x + w * 0.5, yy, 0.08),
-			0.045,
-			IRON
-		)
-	KIT.box(st, xf, Vector3(x, y - 0.12, 0.12), Vector3(w + 0.5, 0.22, 0.34), KERB)
+	## The burning library along the garth: solasi_college.gd.
+	const COLLEGE := preload("res://tools/world/levels/solasi_college.gd")
+	COLLEGE.new(self).call("build")
 
 
 func _lm_star_tower() -> void:
-	KIT.prism(st, Transform3D(), Vector3(0, -1.5, 0), 4.1, 3.4, 16.5, 20, STONE, STONE_DARK)
-	KIT.prism(st, Transform3D(), Vector3(0, 6.0, 0), 3.95, 3.95, 0.35, 20, KERB, KERB)
-	KIT.prism(st, Transform3D(), Vector3(0, 15.0, 0), 3.5, 3.95, 0.8, 20, KERB, PAVING)
-	for k in range(14):
-		if k in [3, 4, 9]:
-			continue
-		var turn := Transform3D(Basis(Vector3.UP, TAU * k / 14.0), Vector3.ZERO)
-		KIT.box(st, turn, Vector3(3.65, 16.3, 0), Vector3(0.5, 1.1, 0.95), STONE)
-	for k in range(5):
-		var a := PI * 0.25 + (k - 2) * 0.55
-		var turn := Transform3D(Basis(Vector3.UP, a), Vector3.ZERO)
-		var y := 3.4 + 2.2 * (k % 3)
-		d.call(
-			"_opening", st, null, turn, Vector3(-0.35, y, 3.8), 0.7, 1.7, true, turn.basis.z, false
-		)
-	var door := Transform3D(Basis(Vector3.UP, PI * 0.25), Vector3.ZERO)
-	d.call(
-		"_opening", st, null, door, Vector3(-0.7, 0.0, 4.12), 1.4, 2.4, true, door.basis.z, false
-	)
-	var ring := Basis(Vector3.UP, 0.9) * Basis(Vector3.RIGHT, -0.75)
-	_hoop(Transform3D(ring, Vector3(0.6, 19.6, 0)), 3.7, 0.3, 32, BRASS, 30)
-	for k in range(16):
-		var a := rng.randf() * TAU
-		var r := rng.randf_range(0.2, 2.6)
-		var out := Vector3(cos(a), 0, sin(a))
-		var l := rng.randf_range(2.0, 8.0) * (1.0 - r / 4.5)
-		KIT.crystal(
-			_glass(), out * r + Vector3(0, 15.4, 0), out * 0.45 + Vector3.UP, l, l * 0.13, VEIN, a
-		)
+	_scholars().call("tower")
 
 
 func _lm_queens_stair() -> void:

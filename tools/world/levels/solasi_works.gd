@@ -110,58 +110,22 @@ func _lm_leat_bridge() -> void:
 	STILLHOUSE.new(self).bridge(half_deck(b, origin) + PARAPET, PIER, PIER_TOP)
 
 
+## The book pyre, the physic beds, the star tower and every loose book.
+func _scholars() -> RefCounted:
+	const SCHOLARS := preload("res://tools/world/levels/solasi_scholars.gd")
+	return SCHOLARS.new(self)
+
+
 func _book(at: Vector3, yaw: float) -> void:
-	var xf := Transform3D(
-		Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2)), at
-	)
-	var col: Color = BINDINGS[rng.randi() % BINDINGS.size()]
-	KIT.box(st, xf, Vector3.ZERO, Vector3(0.38, 0.1, 0.28), col)
-	KIT.box(st, xf, Vector3(0.02, 0, 0.01), Vector3(0.36, 0.07, 0.29), PARCHMENT)
+	_scholars().call("stray_book", at, yaw)
 
 
 func _lm_book_pyre() -> void:
-	for k in range(150):
-		var a := rng.randf() * TAU
-		var r := 1.6 * sqrt(rng.randf())
-		var h := (1.0 - r / 1.7) * 1.1 * rng.randf_range(0.6, 1.0)
-		if rng.randf() < 0.3:
-			KIT.rubble(
-				_fire() if rng.randf() < 0.5 else st,
-				Vector3(cos(a) * r, h, sin(a) * r),
-				Vector3(0.2, 0.08, 0.16),
-				COAL if rng.randf() < 0.6 else CHAR,
-				rng
-			)
-		else:
-			_book(Vector3(cos(a) * r, h + 0.05, sin(a) * r), rng.randf() * TAU)
-	for k in range(5):
-		var a := TAU * k / 5.0
-		KIT.beam(
-			st,
-			Vector3(cos(a) * 1.7, 0, sin(a) * 1.7),
-			Vector3(cos(a) * 0.3, 1.7, sin(a) * 0.3),
-			0.12,
-			CHAR
-		)
-	for k in range(70):
-		var p := gp(rng.randf_range(-6, 6), rng.randf_range(-6, 5), 0.05)
-		var u := Vector3(cos(k * 2.4), 0, sin(k * 2.4)) * 0.14
-		var v := Vector3(-u.z, 0.02, u.x) * 0.75
-		KIT.quad(st, p, p + u, p + u + v, p + v, PARCHMENT * rng.randf_range(0.6, 1.0), Vector3.UP)
+	_scholars().call("pyre")
 
 
 func _physic_bed(xf: Transform3D) -> void:
-	for sz in [-1.0, 1.0]:
-		KIT.box(st, xf, Vector3(0, 0.22, sz * 0.75), Vector3(2.3, 0.45, 0.1), TIMBER)
-	for sx in [-1.0, 1.0]:
-		KIT.box(st, xf, Vector3(sx * 1.15, 0.22, 0), Vector3(0.1, 0.5, 1.5), TIMBER)
-	KIT.box(st, xf, Vector3(0, 0.18, 0), Vector3(2.2, 0.36, 1.4), Color(0.13, 0.11, 0.095, 0.0))
-	for k in range(34):
-		var p := Vector3(rng.randf_range(-1.0, 1.0), 0.36, rng.randf_range(-0.6, 0.6))
-		var lean := Vector3(
-			rng.randf_range(-0.25, 0.25), rng.randf_range(0.3, 0.75), rng.randf_range(-0.25, 0.25)
-		)
-		KIT.beam(st, xf * p, xf * (p + lean), 0.03, Color(0.33, 0.31, 0.28, 0.0))
+	_scholars().call("physic_bed", xf)
 
 
 func _lm_dead_beds() -> void:
