@@ -62,6 +62,7 @@ var _strike_yaw := 0.0
 var _strike_turn := 0.0
 var _path := WalkRound.new()
 var _weight := MobWeight.new()
+var _solid := SolidRound.new()
 var _fall: BodyFall
 ## Way and metres the killing blow throws it. No way: it died of something else.
 var _thrown_way := Vector3.ZERO
@@ -157,6 +158,9 @@ func _physics_process(delta: float) -> void:
 	var longest := move_speed * move_speed / (2.0 * data.stop_brake)
 	if brain.state == ChaserBrain.State.CHASE and distance <= data.attack_range + longest:
 		brain.glide = _weight.closes_in(delta, global_position, target.global_position)
+		distance = SolidRound.distance_in_sight(
+			self, target, distance, data.attack_range + brain.glide
+		)
 	brain.step(delta, distance, not idle or (distance <= brain.aggro_range and _sees(target)))
 
 	# Everyone it may walk round or be pushed into on this tick.
@@ -165,7 +169,8 @@ func _physics_process(delta: float) -> void:
 	)
 	var others := MobCrowd.of(get_tree()).within(global_position, hit_radius + gap, self)
 	if brain.wants_to_move() and target:
-		var way := _path.way(delta, global_position, target.global_position, hit_radius, others)
+		var past := _solid.way(self, target.global_position, _weight.moved.length(), delta)
+		var way := _path.way(delta, global_position, global_position + past, hit_radius, others)
 		_weight.walk(way, move_speed, data.stop_brake, delta)
 	elif _weight.velocity != Vector3.ZERO:
 		_weight.stop(delta)
@@ -272,6 +277,7 @@ func _on_brain_changed(state: ChaserBrain.State) -> void:
 	if state != ChaserBrain.State.WINDUP:
 		_ring.hide()
 		return
+	_solid.forget()
 	_weight.take_real_speed()
 	# Everything counts from where it will stand.
 	var stands_at := global_position + _weight.glide(get_physics_process_delta_time())
