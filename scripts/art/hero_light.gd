@@ -64,6 +64,11 @@ const OFF := -INF
 ## darker than he is, put out and lit again, for ever. Set too low, he keeps the side he
 ## is on longer, and stays unlit on ground he hardly shows on.
 @export var lift_per_strength := LIFT_IN_RAGS
+## What the painted picture makes of light on him (PaintedPicture.gain); 1 without one.
+@export var seen_through := 1.0
+## Never the dark figure, always the lit one: in the painted picture the ground is dark
+## and he is the brightest thing that stands on it.
+@export var always_lit := false
 ## The other side has to be better by this much before the light goes on or out.
 @export var switch_margin := 4.0
 ## Lit and this much lighter than the ground as drawn, he stays lit. How he would
@@ -184,7 +189,7 @@ func _on_seen(seen: PackedFloat32Array, lit_with: float, jumps: int) -> void:
 	for lightness in on_him:
 		body += PicturePatch.luminance(lightness)
 	body /= on_him.size()
-	_unlits.append(body - lift_per_strength * lit_with)
+	_unlits.append(body - lift() * lit_with)
 	_darks.append(PicturePatch.luminance(at_share(on_him, dark_share)))
 	_lit_withs.append(lit_with)
 	if _grounds.size() > LOOKS:
@@ -215,16 +220,23 @@ func _shine(to: float) -> void:
 ## with now, [param lit] whether the light is on or coming on.
 func strength_for(ground: float, unlit: float, lit_with: float, lit: bool) -> float:
 	var dark := maxf(unlit, 0.0)
-	var enough := (PicturePatch.luminance(ground + above_ground) - dark) / lift_per_strength
+	var enough := (PicturePatch.luminance(ground + above_ground) - dark) / lift()
 	var wanted := clampf(enough, weakest, strongest)
+	if always_lit:
+		return wanted
 	var as_dark := ground - PicturePatch.lightness_of(dark)
-	var as_lit := PicturePatch.lightness_of(dark + lift_per_strength * wanted) - ground
+	var as_lit := PicturePatch.lightness_of(dark + lift() * wanted) - ground
 	if as_dark - as_lit <= (switch_margin if lit else -switch_margin):
 		return wanted
-	var drawn := PicturePatch.lightness_of(maxf(unlit + lift_per_strength * lit_with, 0.0))
+	var drawn := PicturePatch.lightness_of(maxf(unlit + lift() * lit_with, 0.0))
 	if lit and lit_with > 0.0 and drawn - ground >= clearly_lit:
 		return wanted
 	return 0.0
+
+
+## Luminance one unit of strength adds to him in the picture as the player sees it.
+func lift() -> float:
+	return lift_per_strength * seen_through
 
 
 ## How strong the light has to be for his darker parts to clear this [param ground]
@@ -233,7 +245,7 @@ func strength_for(ground: float, unlit: float, lit_with: float, lit: bool) -> fl
 ## much to one side of him as to the other, so such a guess is wrong on one of them.
 func strength_for_dark_parts(ground: float, dark: float, lit_with: float) -> float:
 	var missing := PicturePatch.luminance(ground + dark_parts_above) - dark
-	return clampf(lit_with + missing / lift_in_dark_parts, weakest, strongest)
+	return clampf(lit_with + missing / (lift_in_dark_parts * seen_through), weakest, strongest)
 
 
 ## The places compared, in viewport pixels: a ring just outside the hero's

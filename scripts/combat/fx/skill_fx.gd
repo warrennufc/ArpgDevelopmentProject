@@ -89,6 +89,13 @@ func play_speed() -> float:
 	return clip_contact_time / contact_time if clip_contact_time > 0.0 else 1.0
 
 
+## Speed of the rest of a clip this long, so that it ends with the recovery (spec 0004, 5a rule 5).
+func recovery_speed(clip_length: float) -> float:
+	if clip_contact_time <= 0.0:
+		return 1.0
+	return (clip_length - clip_contact_time) / (total_time - contact_time)
+
+
 ## Problems that would make this skill read badly or break the combat rules.
 func validate() -> PackedStringArray:
 	var problems := PackedStringArray()
