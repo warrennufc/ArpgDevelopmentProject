@@ -14,6 +14,10 @@ extends Node3D
 
 enum { LEFT, RIGHT }
 
+## Share of its length a leg stretches to: walking, and in a step of its own, where a
+## knee that comes from nearly straight would snap.
+const LONGEST_STRIDE := 0.995
+const LONGEST_STEP := 0.975
 ## Metres its middle lies above the ground.
 const OAR_LIES := 0.03
 const SIDES: Array[int] = [LEFT, RIGHT]
@@ -49,6 +53,9 @@ static var _count := 0
 ## The edges of the picture, asked for once a frame.
 static var _edges: Array[Plane] = []
 static var _edges_from := -1
+## How many were posed in this frame and in the last one.
+static var _posed := 0
+static var _posed_before := 0
 
 @export_group("Blends")
 ## Seconds after which half of the old pose has melted away, as a wind-up begins, as it
@@ -67,9 +74,13 @@ static var _edges_from := -1
 @export var step_after_degrees: float = 28.0
 ## It doesn't wait for the other foot once it is this much farther off.
 @export var late: float = 2.6
-@export var step_seconds: float = 0.17
+@export var step_seconds: float = 0.2
 ## Metres the foot is lifted.
 @export var step_height: float = 0.08
+
+## With more of them in the picture the clip alone moves their feet while they walk. They
+## then slide a little in a turn, but nobody can look at so many feet.
+@export var feet_held_up_to: int = 24
 
 @export_group("Hits")
 ## Degrees a hit bends its trunk, and in a wind-up, which it doesn't break.
@@ -126,6 +137,10 @@ var _moving := 0.0
 var _weights := PackedFloat32Array([0.0, 1.0, 0.0, 0.0])
 var _feet: Array[Foot] = [Foot.new(), Foot.new()]
 var _stood := true
+## The feet were put in their places in the last frame; else the clip has them.
+var _placed := false
+## The loop it shows the most of.
+var _most := 1
 var _clip_pose: HeroRig.Pose
 var _idle_pose: HeroRig.Pose
 var _shown: HeroRig.Pose
@@ -222,6 +237,7 @@ func _process(delta: float) -> void:
 	if not _in_picture(at.origin):
 		_fresh = true
 		return
+	_posed += 1
 	show_at(at, delta, Engine.get_physics_interpolation_fraction())
 
 
@@ -229,6 +245,8 @@ func _process(delta: float) -> void:
 func _in_picture(at: Vector3) -> bool:
 	if _edges_from != Engine.get_process_frames():
 		_edges_from = Engine.get_process_frames()
+		_posed_before = _posed
+		_posed = 0
 		var camera := get_viewport().get_camera_3d()
 		_edges = camera.get_frustum() if camera != null else ([] as Array[Plane])
 	for edge in _edges:
@@ -254,7 +272,7 @@ func show_at(at: Transform3D, delta: float, fraction: float) -> void:
 	elif _melt > 0.0:
 		_blend.halflife = _melt
 		_blend.hips_halflife = _melt
-		_blend_left = _melt * 8.0
+		_blend_left = _melt * 12.0
 		_melt = 0.0
 		_blend.start(_clip_pose, _clip_pose, delta)
 	_blend.advance(_clip_pose, delta)
@@ -265,8 +283,20 @@ func show_at(at: Transform3D, delta: float, fraction: float) -> void:
 		_rock_age += delta
 	if jumped:
 		_take_feet(_clip_pose, at)
-	elif standing or _stood or _blend_left > 0.0 or _rock_age < rock_settle or _is_off():
+	elif (
+		standing
+		or _stood
+		or _blend_left > 0.0
+		or _rock_age < rock_settle
+		or _is_off()
+		or not _loop_fits(at)
+	):
+		if not standing and not _placed:
+			_take_steps()
 		_place_feet(at, delta, standing)
+		_placed = true
+	else:
+		_placed = false
 	_stood = standing
 	_write(_shown)
 	_at = at
@@ -354,6 +384,8 @@ func _share_out(walking: Vector3, speed: float, keep: float) -> void:
 	)
 	for i in goal.size():
 		_weights[i] = lerpf(goal[i], _weights[i], keep)
+		if _weights[i] > _weights[_most]:
+			_most = i
 
 
 func _sample(strike_at: float) -> void:
@@ -416,6 +448,19 @@ func _place_feet(at: Transform3D, delta: float, standing: bool) -> void:
 		_reach(side, body)
 
 
+## One loop alone, the way it was made to go, leaves every foot where it lands. Anything in
+## between, as in a turn from chasing to circling, would let them slide.
+func _loop_fits(at: Transform3D) -> bool:
+	if _posed_before > feet_held_up_to:
+		return true
+	if _weights[_most] < 0.97 or _moving < 0.95:
+		return false
+	var way := at.basis.inverse() * _chaser.walking()
+	var loop := _kit.strides[_most]
+	var off := Vector2(way.x, -way.z).angle_to(loop)
+	return absf(off) < 0.05 and at.basis.z.dot(_at.basis.z) > 0.99998
+
+
 func _is_off() -> bool:
 	for foot in _feet:
 		if foot.off.length_squared() > 0.00001 or absf(foot.off_yaw) > 0.02 or foot.lift > 0.002:
@@ -436,6 +481,15 @@ func _take_feet(pose: HeroRig.Pose, at: Transform3D) -> void:
 		if _here.ball.y > _rig.legs[side].ball_height + 0.04:
 			# Caught in the air, it goes on to where it belongs.
 			_begin_step(foot)
+
+
+## Takes the feet over from the clip in the middle of a walk.
+func _take_steps() -> void:
+	for side in SIDES:
+		var foot := _feet[side]
+		foot.held = false
+		foot.off = Vector3.ZERO
+		foot.off_yaw = 0.0
 
 
 func _begin_step(foot: Foot) -> void:
@@ -475,21 +529,18 @@ func _stand_or_step(side: int, home: Vector3, yaw: float, delta: float) -> void:
 		_begin_step(foot)
 
 
-## Walking, the clip has the feet. A foot that stood stays until its clip lifts it, and
-## what it is off then is gone when it lands.
+## Walking, the clip moves the feet through the air, but one that stands on the ground
+## stays there whatever the loops between them make of it. What it is off then is gone when
+## it lands next.
 func _walk_on(side: int, home: Vector3, yaw: float, delta: float) -> void:
 	var foot := _feet[side]
 	foot.step = -1.0
-	var most := 0
-	for i in _weights.size():
-		if _weights[i] > _weights[most]:
-			most = i
-	var loop := _kit.loops[most]
+	var loop := _kit.loops[_most]
 	if foot.held:
-		foot.off = foot.at - home
+		foot.off = (foot.at - home).limit_length(step_after * late)
 		foot.off_yaw = angle_difference(yaw, foot.yaw)
-		foot.held = loop.is_planted(side, _phase) and foot.off.length() < step_after * late
-	if not foot.held and not loop.is_planted(side, _phase):
+	foot.held = loop.is_planted(side, _phase)
+	if not foot.held:
 		_catch_up(foot, loop, side, _phase, delta)
 	foot.at = home + foot.off
 	foot.yaw = yaw + foot.off_yaw
@@ -512,18 +563,22 @@ func _strike_share() -> float:
 ## Bends a leg so that its foot is where it should be.
 func _reach(side: int, body: Transform3D) -> void:
 	var foot := _feet[side]
-	# A bent trunk takes the hips along, but not the feet.
-	_rig.foot_pose(_blend.pose, side, _here)
-	var shown := body * _here.ball
+	var here := _home
+	if _blend_left > 0.0:
+		# The clip's own foot is not yet where the melting pose has it.
+		here = _here
+		_rig.foot_pose(_blend.pose, side, _here)
+	var shown := body * here.ball
 	var wanted := Vector3(foot.at.x, shown.y + foot.lift, foot.at.z)
-	var turn := angle_difference(_sole_yaw(body.basis, _here, side), foot.yaw)
+	var turn := angle_difference(_sole_yaw(body.basis, here, side), foot.yaw)
 	var close := wanted.distance_squared_to(shown) < 0.000004 and absf(turn) < 0.01
 	if close and _rock_age >= rock_settle:
 		return
+	var most := LONGEST_STRIDE if _chaser.walking() != Vector3.ZERO else LONGEST_STEP
 	var round := Quaternion(Vector3.UP, turn)
-	var sole := round * _here.foot
+	var sole := round * here.foot
 	var ankle := body.affine_inverse() * wanted - sole * _rig.legs[side].ball
-	_rig.solve_leg(_shown, side, ankle, sole, round * _here.toes, 0.995, 0.0)
+	_rig.solve_leg(_shown, side, ankle, sole, round * here.toes, most, 0.0)
 
 
 ## The way a foot points, seen from above. Told by the line across it, which stays level

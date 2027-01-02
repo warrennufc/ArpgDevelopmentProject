@@ -23,7 +23,7 @@ func after_each() -> void:
 
 func test_its_feet_stay_put_as_it_chases_and_as_it_circles() -> void:
 	for hz in RATES:
-		for degrees: float in [0.0, 90.0, 270.0]:
+		for degrees: float in [0.0, 25.0, 45.0, 65.0, 90.0, 270.0]:
 			var chaser := await _puppet(hz)
 			var way := Vector3.FORWARD.rotated(Vector3.UP, -deg_to_rad(degrees))
 			var slides := await _slides(chaser, way, 3.0)
@@ -142,6 +142,7 @@ func test_nothing_it_goes_through_makes_a_joint_jump() -> void:
 			mobs[i].health.base_life = 1e9
 			mobs[i].health.restore_full()
 		var was: Array[Array] = [[], [], [], []]
+		var faced := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 		for tick in 480:
 			await stage.ticks(1)
 			if tick % 90 == 0:
@@ -154,9 +155,14 @@ func test_nothing_it_goes_through_makes_a_joint_jump() -> void:
 					mob.push_away(stage.player.global_position, 0.8, rng.randf() < 0.3)
 				mob.figure.body.show_at(mob.global_transform, 1.0 / 60.0, 1.0)
 				var now := _joints(mob)
+				# Over a foot that stays put, its joints turn as fast as the whole body does.
+				var round := absf(angle_difference(faced[i], mob.rotation.y))
+				faced[i] = mob.rotation.y
 				if not hit and not was[i].is_empty():
 					for bone in now.size():
-						var turned: float = rad_to_deg(now[bone].angle_to(was[i][bone])) * 60.0
+						var turned: float = (
+							rad_to_deg(now[bone].angle_to(was[i][bone]) - round) * 60.0
+						)
 						if turned > fastest:
 							fastest = turned
 							worst = (
@@ -262,8 +268,7 @@ func _slides(chaser: MeleeChaser, way: Vector3, seconds: float) -> PackedFloat32
 		_show(chaser, way * speed)
 		if i < 0.6 * stage.hz:
 			continue
-		var most := Array(body._weights).find(Array(body._weights).max())
-		var loop: ClipLibrary.Clip = body._kit.loops[most]
+		var loop: ClipLibrary.Clip = body._kit.loops[body._most]
 		for side in 2:
 			if loop.is_planted(side, body._phase):
 				var at := LocomotionMath.flat(_toes(chaser, side))
