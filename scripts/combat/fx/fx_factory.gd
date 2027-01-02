@@ -106,7 +106,7 @@ static func particles(
 	parent.add_child(p)
 	p.global_position = at
 	p.restart()
-	if p.one_shot:
+	if p.one_shot and not options.get("kept", false):
 		free_after(p, p.lifetime + 0.2)
 	return p
 

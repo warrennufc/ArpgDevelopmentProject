@@ -41,8 +41,8 @@ func _init() -> void:
 	# Pieces fly all over the zone, so there is no box worth culling by.
 	custom_aabb = AABB(Vector3.ONE * -5000.0, Vector3.ONE * 10000.0)
 	_paint.shader = SHADER
-	# Under the red rings, which start at 0.
-	_paint.render_priority = -1
+	# Under the flash of the blow and the red rings, which start at 0.
+	_paint.render_priority = -2
 	_paint.set_shader_parameter(&"life", _life)
 	_paint.set_shader_parameter(&"gravity", _look["gravity"])
 	var quad := QuadMesh.new()
@@ -74,27 +74,32 @@ func burst(hit: Dictionary, share: float) -> void:
 	var way := MeleeChaser.knockback_offset(hit["from"], hit["at"], 1.0)
 	var drops := HitTable.color(made["spray"])
 	var chips := Color(HitTable.color(made["chips"] if made["chips"] else made["spray"]), CHIP)
+	# A bursting body comes apart in bigger pieces, and faster.
+	var larger: float = hit.get("larger", 1.0)
+	var faster: float = hit.get("faster", 1.0)
 	for i in floori(hit["pieces"] * share):
 		var chip: bool = randf() < _look["chip_share"]
 		var spread: float = _look["spread_degrees"]
 		var turn := deg_to_rad(clampf(randfn(0.0, spread * 0.5), -spread, spread))
-		var speed := _between("speed")
+		# Few are big and many small, and the small ones fly farthest.
+		var big := pow(randf(), _look["few_big"])
+		var speed := lerpf(_look["speed"][1], _look["speed"][0], sqrt(big)) * randf_range(0.6, 1.0)
+		speed = maxf(speed, _look["speed"][0]) * faster
 		var fly := way.rotated(Vector3.UP, turn) * speed
 		fly.y = randf_range(0.2, 1.0) * float(_look["rise"]) * sqrt(speed)
 		# From the edge of the body: inside it nobody would see the first frames.
 		var edge := Vector3(fly.x, 0.0, fly.z).normalized() * float(hit["radius"])
 		edge.y = randf_range(-0.3, 0.5)
-		_start(
-			hit["at"] + edge,
-			fly,
-			_between("chip_m" if chip else "drop_m"),
-			chips if chip else drops
-		)
+		var sizes: Array = _look["chip_m" if chip else "drop_m"]
+		var size := lerpf(sizes[0], sizes[1], big) * larger
+		_start(hit["at"] + edge, fly, size, chips if chip else drops)
 	var dust := Color(HitTable.color("dust"), DUST)
+	# A body that lands raises it along its whole length.
+	var lies: Vector3 = hit.get("lies", Vector3.ZERO)
 	for i in floori(hit["dust"] * share):
 		var fly := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * _between("dust_speed")
 		fly.y = 0.4
-		_start(hit["ground"] + Vector3.UP * 0.1, fly, _between("dust_m"), dust)
+		_start(hit["ground"] + lies * randf() + Vector3.UP * 0.1, fly, _between("dust_m"), dust)
 
 
 func _start(at: Vector3, fly: Vector3, size: float, color: Color) -> void:

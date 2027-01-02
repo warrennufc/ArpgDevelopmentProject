@@ -18,7 +18,7 @@ light and sound:
 | Leap | Crouch, air, slam landing | 5 m arc | Dust ring, cracked floor, 5 px kick |
 | Ranger bow shot | Nock, draw, loose at 0.35 s | Arrow, 28 m/s | Medium hit, thunk |
 | Blast Shot | Long draw with a glint, loose at 0.55 s | Glowing arrow with light | 2 m burst, Bleed 3 s (black ichor drips) |
-| Dash | Low sprint lean | 5 m, after-images and dust | None |
+| Dash | Low sprint lean | 5 m, a streak and dust | None |
 | Mage staff bolt | Staff thrust, release at 0.32 s | Ember bolt with light | Medium fire hit |
 | Fireball | Gather fire in the left palm 0.52 s, standing still | Fireball with light and crackle loop, 14 m/s | 2.5 m fire burst, scorch, Ignite 3 s |
 | Blink | Crouch, vanish | 6 m teleport | Cold flash and rune sparks at both ends |
@@ -30,6 +30,16 @@ light and sound:
 All 11 status effects (Stagger, Bleed, Ignite, Chill, Freeze, Shatter, Shock,
 Stun, Blind, Wither, Overload) have an apply burst and a lasting look; see
 `scripts/combat/fx/status_fx.gd` and the status clip.
+
+## The dodges in the game (DRAFT for M)
+
+`scripts/combat/fx/dodge_fx.gd` plays these on the hero, on the tick of the rule each one shows. Numbers come from `data/combat/hit_feedback.json`. All are at full size within three frames and gone within a third of a second, except the cracks.
+
+| Dodge | What | How |
+| --- | --- | --- |
+| Leap | 8 dust where he pushes off (PROPOSED), then a front of dust that is 1.8 m out in 0.05 s and gone in 0.3 s, cracks to 1.3 m for 2 s, 24 dust, 5 px kick | `LandingRing` lies over slopes as the red warnings do. Its edge is the edge of the push, measured from where he is on the landing tick. Pale dust, never red: red rings are an enemy's. It takes the zone's light |
+| Dash | A short streak (0.13 s long) behind his back while nothing can touch him, 4 dust at the start and 6 where he plants | `BladeTrail` with `dash_streak.gdshader`, turned to the camera so that no way is edge on. It stands for the after-image of spec 0008: copies of the whole body would cost a skinned mesh each |
+| Blink | A cold flare that closes to an upright line where he was, and opens from one where he is; 30 sparks and a light at each end; his body flashes blue for 0.15 s as he comes | Nothing is drawn between the two ends |
 
 ## Where things live
 

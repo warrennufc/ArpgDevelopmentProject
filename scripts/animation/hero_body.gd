@@ -26,6 +26,8 @@ var reached: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 ## Fastest the hips may come down in metres a second, all causes together.
 var fall_speed := INF
 
+## Radians the trunk bows forward on top of its clip, for a dodge.
+var _bow := 0.0
 var _hips_drop := 0.0
 var _last_height := 0.0
 var _drop_speed := 0.0
@@ -46,12 +48,25 @@ func _init(of: HeroRig, with_feet: Array[HeroFoot], tuning: LocomotionSettings) 
 
 func reset() -> void:
 	dip = 0.0
+	_bow = 0.0
 	_hips_drop = 0.0
 	_drop_speed = 0.0
 	for side in SIDES:
 		stretch[side] = 0.0
 		overstretched[side] = false
 		_heel_up[side] = 0.0
+
+
+## Takes over what a dodge lays over its clip; null for none, and what is left fades.
+func follow_dodge(dodge: HeroDodge, delta: float, falls_at_most: float) -> void:
+	if dodge == null:
+		dip = 0.0
+		fall_speed = INF
+		_bow = LocomotionMath.damp(_bow, 0.0, settings.rise_halflife, delta)
+		return
+	dip = DodgeAccent.dip(dodge)
+	fall_speed = falls_at_most
+	_bow = DodgeAccent.bow(dodge)
 
 
 ## Builds the pose for one tick. lean and carry are ground vectors in the world.
@@ -69,7 +84,7 @@ func pose(
 	var tip := to_hips * lean
 	var pitch := to_hips * LocomotionMath.flat(carry) * settings.carry_pitch
 	out.hips += tip * settings.lean_shift + to_hips * carry
-	_bend_trunk(shown, twist, tip, pitch)
+	_bend_trunk(shown, twist, tip, pitch + Vector3.BACK * _bow)
 	if breathing != null:
 		breathing.apply(out)
 	_plant_legs(delta, root, hips_yaw)

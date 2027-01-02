@@ -103,7 +103,8 @@ func test_a_kill_sprays_and_counts_but_does_not_flash() -> void:
 	await stage.ticks(1)
 	assert_false(chaser.has_meta(&"flash"))
 	assert_eq(show.numbers.shown().size(), 1)
-	assert_eq(show.spray.started, 26)
+	assert_eq(show.spray.started, 26 + int(t["events"]["kill"]["particles"]))
+	assert_eq(show.impact.alight(), 1, "the blow itself still flashes")
 
 
 func test_a_crit_adds_pieces_a_harder_kick_and_a_bigger_yellow_number() -> void:
@@ -118,6 +119,77 @@ func test_a_crit_adds_pieces_a_harder_kick_and_a_bigger_yellow_number() -> void:
 	var numbers := show.numbers.shown()
 	assert_almost_eq(numbers[1].pixel_size, 1.5 * numbers[0].pixel_size)
 	assert_true(numbers[1].modulate.b < 0.5, "yellow")
+
+
+## Spec 0008, rule 2: a heavy blow only, smaller on a body in its wind-up, and gone
+## long before the next swing can land.
+func test_a_heavy_blow_flashes_where_it_bites() -> void:
+	await _open(120)
+	var chaser := stage.spawn(CHASER, Vector3(0, 0, -1.4)) as MeleeChaser
+	await stage.ticks(2)
+	show.show_hit(_hit(chaser, {"weight": &"medium"}))
+	await stage.ticks(1)
+	assert_eq(show.impact.alight(), 0, "a medium blow does not")
+	for more: Dictionary in [{}, {"crit": true}]:
+		show.show_hit(_hit(chaser, more))
+		await stage.ticks(1)
+	chaser.brain.state = ChaserBrain.State.WINDUP
+	show.show_hit(_hit(chaser, {}))
+	await stage.ticks(1)
+	assert_eq(show.impact.alight(), 3)
+	var sizes := show.impact.metres_of
+	var usual: float = t["weights"]["heavy"]["impact_m"]
+	assert_almost_eq(sizes[0], usual, 0.01)
+	assert_almost_eq(sizes[1], usual * t["crit"]["impact_multiplier"], 0.01, "a crit is bigger")
+	assert_almost_eq(sizes[2], usual * t["impact"]["windup_share"], 0.01, "the wind-up shows")
+	await stage.seconds(0.25)
+	assert_eq(show.impact.alight(), 0)
+	assert_eq(show.impact.multimesh.visible_instance_count, 0, "nothing left to draw")
+	chaser.brain.state = ChaserBrain.State.CHASE
+	for i in 3:
+		show.show_hit(_hit(chaser, {}))
+	await stage.ticks(1)
+	var rest: float = usual * t["impact"]["rest_share"]
+	sizes = show.impact.metres_of
+	assert_almost_eq(sizes[0], usual, 0.01, "one blow through three: one big flash")
+	assert_almost_eq(sizes[1], rest, 0.01, "and two smaller ones")
+	assert_almost_eq(sizes[2], rest, 0.01)
+
+
+## Spec 0008, rule 9: only what comes apart bursts, and living people stay whole.
+func test_a_person_never_bursts() -> void:
+	await _open(60)
+	var chaser := stage.spawn(CHASER, Vector3(0, 0, -1.4)) as MeleeChaser
+	var far_too_much := chaser.health.max_life * 2.0
+	assert_true(HitFeedback.is_overkill(chaser, far_too_much), "a sluagh comes apart")
+	chaser.made_of = &"person"
+	assert_false(HitFeedback.is_overkill(chaser, far_too_much), "a person does not")
+
+
+func test_the_flash_is_drawn_under_the_red_circles() -> void:
+	await _open(60)
+	var paint := show.impact.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+	assert_true(paint.render_priority < 0, "the rings start at 0")
+
+
+## The red circle alone is half a warning: an oar that goes up beside the struck one must
+## be seen too.
+func test_the_flash_does_not_hide_the_enemy_next_door() -> void:
+	await _open(60)
+	var struck := stage.spawn(CHASER, Vector3(0, 0, -1.4)) as MeleeChaser
+	var beside := stage.spawn(CHASER, Vector3(1.5, 0, -1.4)) as MeleeChaser
+	await stage.ticks(2)
+	var usual: float = t["weights"]["heavy"]["impact_m"]
+	var half: float = usual * t["impact"]["windup_share"]
+	for case: Array in [[1.5, half, "near"], [usual + 1.0, usual, "out of its reach"]]:
+		beside.global_position.x = case[0]
+		beside.brain.state = ChaserBrain.State.WINDUP
+		struck.brain.state = ChaserBrain.State.CHASE
+		show.impact.clear()
+		show.impact._next = 0
+		show.show_hit(_hit(struck, {}))
+		await stage.ticks(1)
+		assert_almost_eq(show.impact.metres_of[0], case[1], 0.01, case[2])
 
 
 func test_only_a_heavy_blow_kicks_and_the_camera_comes_back() -> void:

@@ -60,6 +60,8 @@ var _changed := false
 var _fresh := true
 ## How much of the carry shows: 1, but 0 in a swing, which moves the axe by itself.
 var _carries := 1.0
+## Radians a dodge has the axe swung down (or up, below 0) about the right shoulder.
+var _heave := 0.0
 
 
 ## info is the "axe" entry of hero_axe.clips.json.
@@ -125,6 +127,7 @@ func _process_modification_with_delta(delta: float) -> void:
 
 	_carries = LocomotionMath.damp(_carries, 1.0 if swing == null else 0.0, _halflife, delta)
 	_steady(skeleton)
+	_swing_through(skeleton, delta)
 	var right := skeleton.get_bone_global_pose(_bones[1][3]).orthonormalized()
 	axe.transform = right * _in_hand(grip)
 	_over_the_knees(skeleton)
@@ -162,6 +165,21 @@ func _steady(skeleton: Skeleton3D) -> void:
 	var about := up.cross(Vector3.UP).normalized()
 	back *= _share_in_reach(skeleton, about, back)
 	_turn_bone(skeleton, _bones[1][1], Quaternion(about, back))
+
+
+## In a Leap he heaves the axe up and brings it down with his weight as he lands. Seen
+## from above that is the one part of him that sticks out.
+func _swing_through(skeleton: Skeleton3D, delta: float) -> void:
+	var dodge := _animator.dodge
+	if dodge != null:
+		_heave = DodgeAccent.heave(dodge)
+	else:
+		_heave = LocomotionMath.damp(_heave, 0.0, _halflife, delta)
+	if absf(_heave) < 0.001:
+		return
+	var hips := skeleton.get_bone_global_pose(_hips).basis.get_rotation_quaternion()
+	var aside := (hips * _hips_rest.inverse() * Vector3.RIGHT).normalized()
+	_turn_bone(skeleton, _bones[1][1], Quaternion(aside, _heave * _carries))
 
 
 ## How much of that turn of the right arm leaves the left elbow bent (0 to 1).

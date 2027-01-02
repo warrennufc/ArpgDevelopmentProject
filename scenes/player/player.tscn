@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/player/player_attack.gd" id="5_attack"]
 [ext_resource type="Script" path="res://scripts/player/player_vitals.gd" id="6_vitals"]
 [ext_resource type="Script" path="res://scripts/combat/hit_feedback.gd" id="7_feedback"]
+[ext_resource type="Script" path="res://scripts/combat/fx/dodge_fx.gd" id="8_dodge_fx"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.4
@@ -41,3 +42,6 @@ script = ExtResource("6_vitals")
 
 [node name="Feedback" type="Node" parent="."]
 script = ExtResource("7_feedback")
+
+[node name="DodgeFx" type="Node" parent="."]
+script = ExtResource("8_dodge_fx")

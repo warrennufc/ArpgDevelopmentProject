@@ -40,6 +40,10 @@ void vertex() {
 		stretch = size * vec2(1.3, 0.45);
 	}
 	vec4 seen = VIEW_MATRIX * vec4(at, 1.0);
+	if (dust) {
+		// A cloud stands on the ground instead of being cut off by it.
+		seen.z += 0.5 * stretch.x;
+	}
 	seen.xy += way * VERTEX.x * stretch.x + vec2(-way.y, way.x) * VERTEX.y * stretch.y;
 	VERTEX = seen.xyz;
 	// Lit from above, like the ground it flies over.
@@ -51,7 +55,7 @@ void fragment() {
 	ALBEDO = paint.rgb;
 	ROUGHNESS = 1.0;
 	if (paint.a < 0.3) {
-		ALPHA = 0.55 * (1.0 - smoothstep(0.2, 1.0, off)) * (1.0 - share);
+		ALPHA = 0.75 * (1.0 - smoothstep(0.2, 1.0, off)) * (1.0 - share);
 	} else if (paint.a < 0.8) {
 		ALPHA = 1.0 - smoothstep(0.7, 1.0, share);
 	} else {

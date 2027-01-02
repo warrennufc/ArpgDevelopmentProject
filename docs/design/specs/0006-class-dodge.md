@@ -22,7 +22,7 @@ The camera shows 60 px per metre at 1080p, and a metre of height is 49 px. "Toda
 | Outline | Up, then a deep crouch | Low the whole way | Folds down, vanishes, unfolds |
 | Must be true | Hips at least **0.40 m** above standing at the top (20 px); both feet at least 0.5 m up at the same moment | Head at least 0.35 m below standing by the middle, and it stays down until the feet plant | Head at least 0.30 m down before he vanishes. Never drawn between the two places |
 | Today | Hips **+0.20 m (10 px): too flat**, reads as a long stride. Feet 0.55 m: passes | 0.42 m: passes | 0.39 m: passes |
-| Ground cue | Shadow stays on the floor and leaves the feet; dust ring and cracks on landing | Scuff where the front foot plants; after-image only while untouchable | Rune sparks at both ends, none on the way |
+| Ground cue | Shadow stays on the floor and leaves the feet; dust ring and cracks on landing | Scuff where the front foot plants; a streak behind him only while untouchable | Rune sparks at both ends, none on the way |
 | Sound | Grunt, whoosh, heavy thud | Cloth swish | Reversed whoosh, then a cold chime |
 | Camera | 5 px kick down on landing | none | none |
 

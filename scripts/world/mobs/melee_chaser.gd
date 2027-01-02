@@ -22,6 +22,8 @@ signal struck(landed: bool)
 ## Its dead body hits the ground, and later starts to crumble.
 signal body_landed
 signal body_crumbling
+## The blow that killed it was so hard that it comes apart there, on the blow's own tick.
+signal burst_apart(at: Vector3)
 
 ## World layer: what a blow can't pass through.
 const WALLS := 1
@@ -66,6 +68,8 @@ var _fall: BodyFall
 ## Way and metres the killing blow throws it. No way: it died of something else.
 var _thrown_way := Vector3.ZERO
 var _thrown := 0.0
+## Killed by far more than it took: it comes apart instead of lying down.
+var _bursts := false
 
 @onready var health: Health = $Health
 @onready var figure: ChaserFigure = $Figure
@@ -236,6 +240,18 @@ func push_away(from_position: Vector3, distance: float, breaks_windup := false) 
 	_knockback_left = knockback_time
 
 
+## The blow that has just killed it was so hard that it comes apart ([HitFeedback]).
+func burst() -> void:
+	if not health.is_alive() and _fall == null and not _bursts:
+		_bursts = true
+		burst_apart.emit(global_position)
+
+
+## The way its dead body lies, or is going to. None while it lives, or where it slumped.
+func lies_along() -> Vector3:
+	return Vector3.ZERO if _fall == null else _fall.lies_along
+
+
 ## Ground-plane distance between two points.
 static func planar_distance(a: Vector3, b: Vector3) -> float:
 	return Vector2(b.x - a.x, b.z - a.z).length()
@@ -336,7 +352,7 @@ func _on_died() -> void:
 ## the first one, because the hero strikes before the mobs move.
 func _fall_down(delta: float) -> void:
 	if _fall == null:
-		var death := HitTable.death(DEATH)
+		var death := HitTable.death(DEATH, _bursts)
 		var way := _thrown_way if _thrown_way != Vector3.ZERO else global_basis.z
 		collision_mask = WALLS
 		_fall = BodyFall.new(
@@ -349,9 +365,12 @@ func _fall_down(delta: float) -> void:
 	global_position = _fall.place()
 	figure.lie(_fall.pose(crumbled), crumbled)
 	var lands := _fall.hits_ground_at()
-	if age < lands and _fall.age >= lands:
+	if _bursts:
+		# Nothing is left to land or to crumble.
+		figure.visible = _fall.age < _fall.down_seconds
+	elif age < lands and _fall.age >= lands:
 		body_landed.emit()
-	if was_crumbled <= 0.0 and crumbled > 0.0:
+	if not _bursts and was_crumbled <= 0.0 and crumbled > 0.0:
 		body_crumbling.emit()
 	if _fall.age >= corpse_time:
 		queue_free()
