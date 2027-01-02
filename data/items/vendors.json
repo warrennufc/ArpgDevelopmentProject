@@ -1,0 +1,29 @@
+{
+  "spec": "docs/design/specs/0016-gold-and-vendors.md",
+  "note": "PROPOSED by Design, except price_times and sell_share, which spec 0005 already states. The only home of the traders' and cooks' numbers: the game and tools/design/gold_sim.py both read them. Gold is counted in base prices, 5 + 2 x item level: base_price in smith.json. What the trader makes is as many steps behind the finds as the smith's work: tiers_below_finds in smith.json.",
+  "price_times": {"common": 1, "magic": 3, "rare": 8},
+  "sell_share": 0.2,
+  "unique_sells_as": "rare",
+  "buy_back_places": 10,
+  "shelf": {"common": 3, "magic": 4},
+  "lining": {
+    "base_prices": 28,
+    "move_base_prices": 14,
+    "slots": ["head", "chest", "gloves", "boots", "belt"],
+    "finds_compared_with_it": 0,
+    "kinds": {
+      "sheepskin": {"stamina": 2},
+      "waxed_linen": {"all_res": 3},
+      "combed_wool": {"life_regen_pct": 0.05}
+    }
+  },
+  "food": {
+    "base_prices": 3,
+    "kills": 500,
+    "dishes": {
+      "salt_mutton": {"stamina": 3},
+      "herb_bannock": {"all_res": 5},
+      "bone_broth": {"life_regen_pct": 0.1}
+    }
+  }
+}
