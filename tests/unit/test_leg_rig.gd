@@ -6,6 +6,10 @@ const CRAB := "res://scenes/world/mobs/shellback_crab.tscn"
 const HORSE := "res://scenes/world/mobs/each_uisce.tscn"
 ## A planted foot may move this far, in metres. Spec 0003 allows 0.01 or more.
 const SLIDE := 0.001
+## How each creature sets off in the game: scene, way it likes to go, full speed.
+const RUNS := [[CRAB, Vector3.RIGHT, 2.4], [HORSE, Vector3.FORWARD, 5.0]]
+## Straightest a leg may get on a foot that stands, as a share of its reach.
+const STRAIGHT := 0.981
 
 
 func _course(scene: String, ground := Callable()) -> Course:
@@ -159,6 +163,83 @@ func test_no_bone_snaps_between_frames() -> void:
 				turn[bone] = change
 		assert_true(worst < 16.0, "%s at %.1f: %.1f deg" % [want[0].get_file(), want[1], worst])
 		course.free_creature()
+
+
+## Goes from one speed to another at push (m/s^2) and a little on. Returns the most
+## the trunk's way changed from one frame to the next (m), the straightest a leg on a
+## standing foot got, and the most a leg bone's turn changed between frames (deg).
+func _change_speed(
+	course: Course, run: Array, from: float, to: float, push: float, rate: int
+) -> Array:
+	var creature := course.creature
+	var bones: int = creature.data.legs.size() * creature.data.legs[0].bone_count()
+	var heights := [creature.trunk.origin.y, creature.trunk.origin.y]
+	var last := PackedVector3Array()
+	var turn := PackedVector3Array()
+	last.resize(bones)
+	turn.resize(bones)
+	var worst := [0.0, 0.0, 0.0]
+	var speed := from
+	for frame in ceili((absf(to - from) / push + 0.8) * rate):
+		speed = move_toward(speed, to, push / rate)
+		course.run(1.0 / rate, run[1] * speed, 0.0, rate)
+		var height := creature.trunk.origin.y
+		if frame > 1:
+			worst[0] = maxf(worst[0], absf(height - 2.0 * heights[0] + heights[1]))
+		heights = [height, heights[0]]
+		for leg in creature.data.legs.size():
+			if creature.rig.states[leg] == LegRig.State.DOWN:
+				var spec := creature.data.legs[leg]
+				var ankle := creature.leg_joint(leg, spec.bone_count() - 1)
+				var share := creature.leg_joint(leg, 0).distance_to(ankle) / spec.reach()
+				worst[1] = maxf(worst[1], share)
+		for bone in bones:
+			var along := creature.skeleton.get_bone_pose(bone).basis.y
+			var change := along - last[bone]
+			if frame > 1:
+				worst[2] = maxf(worst[2], rad_to_deg((change - turn[bone]).length()))
+			last[bone] = along
+			turn[bone] = change
+	return worst
+
+
+func test_the_trunk_never_drops_while_gathering_speed() -> void:
+	# Whether a foot gets out of reach depends on when it came down, so every push
+	# has to be tried. 1e6 is the whole speed in one frame, which no mob in the game
+	# does: at 60 Hz it is allowed a fifth more.
+	for run: Array in RUNS:
+		for rate: int in [60, 120]:
+			var most := 0.015 * 120.0 / rate
+			for step in 28:
+				var push := 3.0 + 0.5 * step
+				if step == 27:
+					push = 1e6
+					most *= 1.2 if rate == 60 else 1.0
+				var course := _course(run[0])
+				course.run(0.5, Vector3.ZERO, 0.0, rate)
+				var worst := _change_speed(course, run, 0.0, run[2], push, rate)
+				var label := "%s, %.1f m/s2, %d Hz" % [run[0].get_file(), push, rate]
+				assert_true(worst[0] < most, "%s: trunk %.1f cm" % [label, worst[0] * 100.0])
+				assert_true(worst[1] < STRAIGHT, "%s: leg %.3f of its reach" % [label, worst[1]])
+				assert_true(course.worst_slide < SLIDE, label + " slid")
+				assert_true(course.worst_miss < SLIDE, label + " leg left its foot")
+				assert_eq(course.bend_flips, 0, label + " knee flips")
+				course.free_creature()
+
+
+func test_a_late_foot_does_not_hop_when_it_stops() -> void:
+	# A foot past its time used to start a quarter into its step: 17 cm up and the
+	# hoof folded 67 degrees in one frame.
+	for run: Array in RUNS:
+		for brake: float in [12.0, 20.0, 35.0]:
+			for step in 12:
+				var course := _course(run[0])
+				course.run(1.5 + 0.05 * step, run[1] * run[2], 0.0, 120)
+				var worst := _change_speed(course, run, run[2], 0.0, brake, 120)
+				var label := "%s, %.0f m/s2, step %d" % [run[0].get_file(), brake, step]
+				assert_true(worst[0] < 0.015, "%s: trunk %.1f cm" % [label, worst[0] * 100.0])
+				assert_true(worst[2] < 16.0, "%s: bone %.1f deg" % [label, worst[2]])
+				course.free_creature()
 
 
 func test_a_teleport_replaces_the_feet() -> void:
