@@ -77,13 +77,12 @@ How it works in the build:
   and names the surface for every metre; a step takes what covers most of the nine metres
   round the foot. Plank ways (bodies named `Togher_`) are `wood`. **A new ground shader
   needs its rules in `GroundSounds.surface()`**; a test fails until it has them.
-- **Recordings:** nine: `stone`, `wet_stone`, `sand`, `mud`, `grass`, `wood`, `shingle`,
-  `snow`, `earth` (trodden soil). The other contract surfaces play the nearest one:
+- **Recordings:** eleven: `stone`, `wet_stone`, `sand`, `wet_sand` (a firm, damp press),
+  `shallow_water` (ankle deep), `mud`, `grass`, `wood`, `shingle`, `snow`, `earth`
+  (trodden soil). The other contract surface plays the nearest one:
 
 | Contract surface | Plays |
 |---|---|
-| `wet_sand` | `sand` |
-| `shallow_water` | `wet_stone` |
 | `brush` | `grass` |
 
 - **Rain:** the bridge's `wetness` (0 to 1) turns `stone` into `wet_stone` from
