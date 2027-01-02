@@ -10,7 +10,7 @@ extends "res://tools/world/levels/coast_houses.gd"
 
 const CHAIN := Color(0.075, 0.07, 0.07, 0.0)
 const CORK := Color(0.5, 0.39, 0.23, 0.0)
-const RAG := Color(0.4, 0.07, 0.045, 0.0)
+const RAG := Color(0.17, 0.045, 0.036, 0.0)
 const ASH := Color(0.36, 0.35, 0.33, 0.0)
 const DRY_BONE := Color(0.62, 0.59, 0.49, 0.0)
 const DRIFT := Color(0.37, 0.345, 0.3, 0.0)
@@ -217,6 +217,8 @@ func _lash(at: Vector3, way: Vector3, r: float) -> void:
 
 ## A torn strip of madder wool, lifted by the wind off the sea.
 func _rag(at: Vector3, drop: float, wide: float) -> void:
+	drop *= 0.6
+	wide *= 0.6
 	var blow := rng.randf_range(0.25, 0.5)
 	var phase := rng.randf() * TAU
 	var rows := []

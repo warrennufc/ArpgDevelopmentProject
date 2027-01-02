@@ -34,6 +34,7 @@ func test_each_mark_burns_with_its_own_lamp_or_is_cold() -> void:
 		var lamp: OmniLight3D = lamps[q[0]]
 		assert_true(lamp.position.distance_to(flame.position) < 1.6, "%s lamp at its fire" % q[0])
 		assert_true(lamp.omni_range <= MAX_REACH, "%s pool is small" % q[0])
+		assert_true(lamp.light_color.g > 0.55, "%s is amber, not an attack's red" % q[0])
 		assert_true(not lamp.shadow_enabled, "%s casts no lamp shadow" % q[0])
 	assert_true(kinds.size() >= 4, "marks differ, %d kinds" % kinds.size())
 	assert_true(cold >= 1 and cold < lamps.size(), "%d of them burnt out" % cold)
