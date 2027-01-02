@@ -4,7 +4,8 @@ extends "res://tools/world/levels/solasi_works.gd"
 ## ends. Workshops and gear are in solasi_works.gd, which this extends. Matched
 ## to docs/art/inspiration/2026-12-26-act4-solasi-quarter. Original work.
 
-const LENS_SHADER := preload("res://assets/shaders/world/solasi_lens.gdshader")
+const LENS := preload("res://tools/world/levels/solasi_lens.gd")
+const INSTRUMENTS := preload("res://tools/world/levels/solasi_instruments.gd")
 const LENS_R := 3.9
 const LENS_H := 5.2
 
@@ -27,95 +28,12 @@ func _hoop(xf: Transform3D, r: float, w: float, n: int, col: Color, studs := 0) 
 
 
 func _lm_great_lens() -> void:
-	## It faces the court, tipped back to the sky, on worn steps between two piers.
-	var face := Basis(Vector3.UP, PI * 0.25)
-	var o := Transform3D(face, Vector3.ZERO)
-	var y := -0.3
-	for s in [[5.4, 0.62], [4.7, 0.32], [4.0, 0.32]]:
-		KIT.prism(st, o, Vector3(0, y, 0), s[0], s[0] - 0.05, s[1], 28, ASHLAR, PAVING)
-		y += s[1]
-	for sx in [-1.0, 1.0]:
-		var h := y
-		while h < LENS_H - 0.5:
-			var f := 1.0 - (h - y) / 9.0
-			var l := rng.randf_range(0.46, 0.6)
-			var shade := ASHLAR.lerp(STONE_DARK, rng.randf() * 0.35)
-			KIT.box(
-				st,
-				o,
-				Vector3(sx * 4.85, h + l * 0.5, 0),
-				Vector3(1.3 * f, l - 0.03, 2.1 * f),
-				shade
-			)
-			h += l
-		KIT.box(st, o, Vector3(sx * 4.85, h + 0.1, 0), Vector3(1.4, 0.24, 1.8), ASHLAR)
-		KIT.box(st, o, Vector3(sx * 4.85, LENS_H + 0.05, 0), Vector3(0.85, 0.7, 0.85), BRASS)
-		# A hauling chain left hanging from each bearing.
-		for k in range(16):
-			var c := o * Vector3(sx * 5.5, LENS_H - 0.3 - k * 0.22, 0.45)
-			KIT.box(st, o, o.affine_inverse() * c, Vector3(0.09, 0.16, 0.05), IRON)
-	var tilt := Transform3D(face * Basis(Vector3.RIGHT, -0.42), Vector3(0, LENS_H, 0))
-	_hoop(tilt, LENS_R + 0.18, 0.4, 44, BRASS, 48)
-	_hoop(tilt.translated_local(Vector3(0, 0, 0.12)), LENS_R - 0.04, 0.16, 44, BRONZE)
-	var yoke := Transform3D(face * Basis(Vector3.RIGHT, -1.05), Vector3(0, LENS_H, 0))
-	_hoop(yoke, LENS_R + 0.62, 0.24, 44, BRONZE, 36)
-	KIT.beam(st, o * Vector3(-4.8, LENS_H, 0), o * Vector3(-3.9, LENS_H, 0), 0.36, BRONZE)
-	KIT.beam(st, o * Vector3(4.8, LENS_H, 0), o * Vector3(3.9, LENS_H, 0), 0.36, BRONZE)
-	# Star-glass has come up through the steps.
-	var g := _glass()
-	for k in range(26):
-		var a := rng.randf_range(-0.5, 1.0)
-		var r := rng.randf_range(3.6, 5.6)
-		var at := o * Vector3(cos(a) * r, 0.1, sin(a) * r)
-		var l := rng.randf_range(0.6, 2.7) * (1.0 - (r - 3.6) * 0.25)
-		var out := o.basis * Vector3(cos(a), 0, sin(a))
-		KIT.crystal(g, at, out * rng.randf_range(0.2, 0.8) + Vector3.UP, l, l * 0.14, VEIN, a * 5.0)
+	LENS.new(self).stand()
 
 
 ## The lens itself has its own shader, so it is a mesh of its own under the landmark.
 func add_lens(props: Node, id: String) -> void:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rings := 8
-	var segs := 48
-	for i in range(rings):
-		for k in range(segs):
-			var quad := []
-			for c in [[i, k], [i + 1, k], [i + 1, k + 1], [i, k + 1]]:
-				var r := float(c[0]) / rings
-				var a: float = TAU * float(c[1]) / segs
-				quad.append(Vector3(cos(a) * r, sin(a) * r, 0.42 * sqrt(1.0 - r * r) / LENS_R))
-			for j in [0, 2, 1, 0, 3, 2]:
-				var v: Vector3 = quad[j]
-				tool.set_normal(Vector3(v.x * 0.35, v.y * 0.35, 1.0).normalized())
-				tool.set_uv(Vector2(v.x, v.y) * 0.5 + Vector2(0.5, 0.5))
-				tool.add_vertex(v * LENS_R)
-	# The shard that fell out leans on the steps in front, still lit from within.
-	var stand := Transform3D(Basis(Vector3.UP, PI * 0.25), Vector3(0, LENS_H, 0))
-	stand.basis = stand.basis * Basis(Vector3.RIGHT, -0.42)
-	var foot := Basis(Vector3.UP, PI * 0.25)
-	var shard := [
-		foot * Vector3(1.0, 0.55, 5.0),
-		foot * Vector3(2.7, 0.75, 4.5),
-		foot * Vector3(2.5, 2.3, 3.5),
-		foot * Vector3(1.6, 3.0, 3.3),
-	]
-	var glow := [Vector2(-0.4, 0.4), Vector2(0.1, 0.5), Vector2(0.15, 0.25), Vector2(-0.1, 0.12)]
-	for j in [0, 2, 1, 0, 3, 2]:
-		tool.set_normal(Vector3(0, 0.4, 0.9).normalized())
-		tool.set_uv((glow[j] as Vector2) * 0.5 + Vector2(0.5, 0.5))
-		tool.add_vertex(stand.affine_inverse() * (shard[j] as Vector3))
-	tool.index()
-	var mesh := tool.commit()
-	var m := ShaderMaterial.new()
-	m.shader = LENS_SHADER
-	mesh.surface_set_material(0, b.save_res(m, "binding_lens"))
-	b.save_res(mesh, "mesh_binding_lens")
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	var face := Basis(Vector3.UP, PI * 0.25) * Basis(Vector3.RIGHT, -0.42)
-	mi.transform = Transform3D(face, Vector3(0, LENS_H, 0))
-	b.add(props.get_node("LM_" + id), mi, "BindingLens")
+	LENS.new(self).add_glass(props, id)
 
 
 func _lm_binding_floor() -> void:
@@ -152,65 +70,11 @@ func _inlay(from: Vector2, a0: float, r0: float, a1: float, r1: float, w: float)
 
 
 func _lm_armillary() -> void:
-	var y := -0.2
-	for s in [[2.1, 0.5], [1.6, 0.3], [1.1, 0.3]]:
-		KIT.prism(st, Transform3D(), Vector3(0, y, 0), s[0], s[0] - 0.04, s[1], 8, ASHLAR, KERB)
-		y += s[1]
-	KIT.prism(st, Transform3D(), Vector3(0, y, 0), 0.4, 0.26, 0.8, 8, KERB, KERB)
-	var c := Vector3(0, y + 2.9, 0)
-	for k in range(4):
-		# Four bronze arms carry the horizon ring.
-		var a := TAU * k / 4.0 + 0.4
-		var out := Vector3(cos(a), 0, sin(a))
-		KIT.beam(
-			st, Vector3(0, y + 0.8, 0) + out * 0.2, c + out * 1.4 - Vector3(0, 1.3, 0), 0.13, BRASS
-		)
-		KIT.beam(st, c + out * 1.4 - Vector3(0, 1.3, 0), c + out * 2.1, 0.13, BRASS)
-	var turns := [
-		Basis(Vector3.RIGHT, PI * 0.5),
-		Basis(Vector3.UP, 1.1),
-		Basis(Vector3.UP, 0.2) * Basis(Vector3.RIGHT, 1.05),
-		Basis(Vector3.UP, 2.3)
-	]
-	for i in range(4):
-		_hoop(Transform3D(turns[i], c), 2.1 - i * 0.17, 0.17 - i * 0.015, 30, BRASS, 24)
-	KIT.beam(st, c + Vector3(-1.1, -2.0, 0.5), c + Vector3(1.1, 2.0, -0.5), 0.09, BRASS)
-	for k in range(5):
-		var out := Vector3(cos(k * 1.3), 0.7, sin(k * 1.3))
-		KIT.crystal(_glass(), c - Vector3(0, 0.25, 0), out, 0.8, 0.17, VEIN, k)
+	INSTRUMENTS.new(self).armillary()
 
 
 func _lm_mural_quadrant() -> void:
-	## A dressed wall with a quarter-circle of graduated bronze: the lane's name.
-	for k in range(9):
-		var x0 := -4.5 + k
-		var h := 5.6 - (0.0 if k < 7 else rng.randf_range(0.4, 1.4))
-		KIT.column(st, Transform3D(), x0, x0 + 1.0, -1.1, 0.0, -1.5, h, h, ASHLAR, KERB)
-	for x in [-4.6, 4.6]:
-		KIT.box(st, Transform3D(), Vector3(x, 2.2, 0.0), Vector3(0.8, 5.4, 1.5), STONE)
-	var hub := Vector3(-3.4, 4.9, 0.12)
-	for r in [4.2, 3.7]:
-		for k in range(18):
-			var a0 := -PI * k / 36.0
-			var a1 := -PI * (k + 1) / 36.0
-			KIT.beam(
-				st,
-				hub + Vector3(cos(a0) * r, sin(a0) * r, 0),
-				hub + Vector3(cos(a1) * r, sin(a1) * r, 0),
-				0.14,
-				BRASS
-			)
-	for k in range(19):
-		var a := -PI * 0.5 * k / 18.0
-		var v := Vector3(cos(a), sin(a), 0)
-		KIT.beam(st, hub + v * 3.7, hub + v * (4.2 if k % 3 else 4.45), 0.07, GILT)
-	KIT.beam(st, hub, hub + Vector3(4.3, 0, 0), 0.13, BRASS)
-	KIT.beam(st, hub, hub - Vector3(0, 4.3, 0), 0.13, BRASS)
-	var aim := Vector3(cos(-0.62), sin(-0.62), 0.03)
-	var pin := hub + Vector3(0, 0, 0.1)
-	KIT.beam(st, pin - aim * 0.5, pin + aim * 4.6, 0.2, BRASS)
-	var boss := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), hub)
-	KIT.prism(st, boss, Vector3.ZERO, 0.3, 0.3, 0.25, 12, GILT, GILT)
+	INSTRUMENTS.new(self).mural_quadrant()
 
 
 func _lm_star_dial() -> void:
