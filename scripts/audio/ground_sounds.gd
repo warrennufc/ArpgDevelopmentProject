@@ -7,6 +7,10 @@ extends RefCounted
 ## how paved, trodden or snowy it is (UV2). This reads the same numbers by the same rules,
 ## so a step sounds like the ground the player sees, also after a zone is rebuilt.
 ##
+## Water is a mesh of its own, so the zone's drawn water is read too: its height over every
+## metre, held against the foot, tells where he wades. The skin of water on a beach (the
+## "film" of sea_water.gdshader) tells how far up the sand the swash keeps it wet.
+##
 ## The zone carries it, so it is read once, in 20 to 300 ms, and goes when the zone goes.
 ## A ground shader that is not listed here sounds like stone; a new one needs its rules in
 ## [method surface] (tests/unit/test_ground_sounds.gd fails until it has them).
@@ -16,6 +20,17 @@ const META := &"ground_sounds"
 ## way_worn() in town_rain.gdshaderinc draws it from 0.3. A road laid at 0.3 is baked a hair
 ## to either side of that, so this sits just under it.
 const WORN_THIN := -0.28
+## Water shaders (assets/shaders/world/) are named like this. The river in Dunkeel's gorge
+## is not: nobody comes near it.
+const WATER := "_water"
+## Metres of water over the ground from which a foot splashes. Less is a wet floor.
+const WADE := 0.03
+## Metres from the water's edge that a film keeps sand wet: as far as the swash of the sea
+## runs (swash_reach() in coast_common.gdshaderinc), and the damp rim of a channel.
+const SWASH := 4.0
+const DAMP_RIM := 1.0
+## How near the middle of a metre a corner of the water must lie to speak for it.
+const NEAR := 0.26
 ## Ground shaders that bake nothing but a colour: the surface of the nearest of these
 ## colours counts. They are the tones of the level dressers (tools/world/levels/dress_*.gd).
 const SAND_TONES := {
@@ -66,6 +81,8 @@ var _size := Vector2i.ZERO
 ## Index into _names for each metre, row by row.
 var _cells := PackedByteArray()
 var _names: Array[StringName] = [SurfaceProbe.DEFAULT]
+## Height of the drawn water for each metre, far below everything where there is none.
+var _water := PackedFloat32Array()
 
 
 func _init(terrain: Node) -> void:
@@ -77,6 +94,11 @@ func _init(terrain: Node) -> void:
 	_cells.resize(_size.x * _size.y)
 	for chunk: MeshInstance3D in terrain.get_children():
 		_read(chunk.mesh)
+	_water.resize(_cells.size())
+	_water.fill(-INF)
+	for drawn: MeshInstance3D in terrain.get_parent().find_children("*", "MeshInstance3D"):
+		if is_water(drawn.mesh):
+			_read_water(drawn.mesh)
 
 
 ## The ground of the zone that holds node, or null outside the zones.
@@ -91,14 +113,26 @@ static func around(node: Node) -> GroundSounds:
 	return zone.get_meta(META)
 
 
-## The contract surface at a place in the zone: what covers most of the nine metres round
-## the foot, so that a tuft in a road does not change the sound of a single step. The
-## middle one decides a tie.
+## Whether a mesh is drawn as water.
+static func is_water(mesh: Mesh) -> bool:
+	if mesh == null or mesh.get_surface_count() == 0:
+		return false
+	var material := mesh.surface_get_material(0) as ShaderMaterial
+	if material == null or material.shader == null:
+		return false
+	return material.shader.resource_path.get_file().get_basename().ends_with(WATER)
+
+
+## The contract surface at a place on the ground of the zone: water if it stands over the
+## foot there, or else what covers most of the nine metres round the foot, so that a tuft
+## in a road does not change the sound of a single step. The middle one decides a tie.
 func surface_at(at: Vector3) -> StringName:
 	var middle := Vector2i(roundi(at.x), roundi(at.z)) - _from
 	var area := Rect2i(Vector2i.ZERO, _size)
 	if not area.has_point(middle):
 		return SurfaceProbe.DEFAULT
+	if _water[middle.y * _size.x + middle.x] - at.y > WADE:
+		return &"shallow_water"
 	var found := _cells[middle.y * _size.x + middle.x]
 	var near: Dictionary[int, int] = {}
 	for y in range(middle.y - 1, middle.y + 2):
@@ -124,13 +158,52 @@ func _read(mesh: Mesh) -> void:
 	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 	var uv2s: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
 	for i in points.size():
-		var found := surface(shader, colors[i], uv2s[i])
-		var id := _names.find(found)
-		if id < 0:
-			id = _names.size()
-			_names.append(found)
 		var x := roundi(points[i].x) - _from.x
+		var id := _id(surface(shader, colors[i], uv2s[i]))
 		_cells[(roundi(points[i].z) - _from.y) * _size.x + x] = id
+
+
+## Water is drawn on a grid of whole metres or of half a metre and finer, so wherever it
+## covers the middle of a metre it has a corner near that middle. Corners further out are
+## left: with them the narrow pans in Barrowdeep would splash on their dry lips too.
+func _read_water(mesh: Mesh) -> void:
+	var material: ShaderMaterial = mesh.surface_get_material(0)
+	var channel: bool = material.get_shader_parameter(&"channel") == true
+	var film: bool = material.get_shader_parameter(&"film") == true
+	var arrays := mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var colors := PackedColorArray()
+	var shore := PackedVector2Array()
+	if film or channel:
+		colors = arrays[Mesh.ARRAY_COLOR]
+	if film:
+		shore = arrays[Mesh.ARRAY_TEX_UV]
+	var reach := DAMP_RIM if channel else SWASH
+	var dry: Array[int] = [_id(&"sand"), _id(&"earth")]  # half wet sand has the track's tone
+	var wet := _id(&"wet_sand")
+	for i in points.size():
+		var x := roundi(points[i].x) - _from.x
+		var y := roundi(points[i].z) - _from.y
+		if x < 0 or y < 0 or x >= _size.x or y >= _size.y:
+			continue
+		if absf(points[i].x - x - _from.x) > NEAR or absf(points[i].z - y - _from.y) > NEAR:
+			continue
+		var at := y * _size.x + x
+		if film:
+			# UV.x is how far off the water's edge lies, COLOR.b how well water climbs here.
+			if shore[i].x < reach * colors[i].b and _cells[at] in dry:
+				_cells[at] = wet
+		# A channel's red is how much of it shows: none in a dry hollow behind its bank.
+		elif points[i].y > _water[at] and (not channel or colors[i].r > 0.5):
+			_water[at] = points[i].y
+
+
+func _id(found: StringName) -> int:
+	var id := _names.find(found)
+	if id < 0:
+		id = _names.size()
+		_names.append(found)
+	return id
 
 
 ## What a ground shader (assets/shaders/world/) paints for a vertex. The limits are the
@@ -141,6 +214,8 @@ static func surface(shader: StringName, c: Color, uv2: Vector2) -> StringName:
 	match shader:
 		&"coast_ground":  # UV2.x: the gritty path up the cliff
 			found = &"shingle" if uv2.x > 0.5 else _nearest(SAND_TONES, c)
+			if found == &"sand" or found == &"wet_sand":  # thin turf on dry sand is as dark
+				found = &"wet_sand" if c.a > 0.6 else &"sand"
 		&"clachan_ground":  # UV2: trodden (over 1 a puddle), set cobbles
 			found = &"stone" if uv2.y > 0.48 else &"shingle"
 			if uv2.x < 0.46:

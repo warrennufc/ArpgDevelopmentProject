@@ -77,6 +77,14 @@ How it works in the build:
   and names the surface for every metre; a step takes what covers most of the nine metres
   round the foot. Plank ways (bodies named `Togher_`) are `wood`. **A new ground shader
   needs its rules in `GroundSounds.surface()`**; a test fails until it has them.
+- **Water and wet sand come from the picture too.** `GroundSounds` also reads the zone's
+  drawn water (meshes whose shader is named `..._water`). Where it stands more than 3 cm
+  over the foot the surface is `shallow_water`; a deck over it, or a bar that stands out of
+  it, keeps its own. He can wade in two zones today: the Wrack Mother's lair (up to 20 cm)
+  and Barrowdeep's rimstone pans (up to 10 cm); all other water is walled off. Beach sand
+  is `wet_sand` where the ground's baked wetness is over 0.6, and as far as the swash runs
+  (4 m off the sea, 1 m off a channel). Puddles that only a ground shader paints have no
+  sound of their own. Creatures step softly (`step_soft`) in water and on wet sand.
 - **Recordings:** eleven: `stone`, `wet_stone`, `sand`, `wet_sand` (a firm, damp press),
   `shallow_water` (ankle deep), `mud`, `grass`, `wood`, `shingle`, `snow`, `earth`
   (trodden soil). The other contract surface plays the nearest one:
@@ -86,7 +94,7 @@ How it works in the build:
 | `brush` | `grass` |
 
 - **Rain:** the bridge's `wetness` (0 to 1) turns `stone` into `wet_stone` from
-  0.5 up. There is no wet variant of sand yet.
+  0.5 up, and `sand` into `wet_sand`.
 
 Hero footwear for now is the castaway's torn boots on every surface. His armour adds
 its own layer, see "The hero's armour" below.
@@ -372,7 +380,7 @@ with the game's own mix and prints how late each sound started after its marker.
   ground), about 5 frames after it passes chest height. Animation owns that rule.
 - No `ClipSource` for an `AnimationTree`, and the climate layer does not set
   `wetness` yet.
-- The three surfaces above without their own recordings, and wet sand in rain.
+- `brush` has no recordings of its own.
 - Ground that is a prop and not part of the ground mesh (straw, house floors, the bridges
   in the Solasi Quarter) sounds like the ground under it. Body falls sound the same on
   every surface.
