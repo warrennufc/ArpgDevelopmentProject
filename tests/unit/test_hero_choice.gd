@@ -85,6 +85,24 @@ func test_each_body_has_its_own_clips_voice_settings_and_hits() -> void:
 			await stage.seconds(1.0)
 
 
+## Against the files themselves: a wrong line in HeroKind would fool every other test here.
+func test_her_moves_are_those_of_her_own_files() -> void:
+	const FILES := "res://assets/animation/%s_%s.glb"
+	for who: Array in [[HeroKind.MALE, "hero"], [HeroKind.FEMALE, "shieldmaiden"]]:
+		for file: Array in [["dodges", &"dash"], ["locomotion", &"run_fast"], ["axe", &"axe_cut"]]:
+			var made := ClipLibrary.open(FILES % [who[1], file[0]]).clip(file[1])
+			var played := HeroModel.library(who[0]).clip(file[1])
+			for part in 5:
+				var at := made.length * part / 5.0
+				var track: int = made.tracks["Hips:position"]
+				var hips := made.animation.position_track_interpolate(track, at)
+				track = played.tracks["Hips:position"]
+				var shown := played.animation.position_track_interpolate(track, at)
+				assert_almost_eq(shown, hips, 0.001, "%s's %s" % [who[1], file[1]])
+	assert_eq(HeroKind.of(HeroKind.FEMALE)["voice"], &"woman")
+	assert_true("shieldmaiden" in HeroKind.of(HeroKind.FEMALE)["model"])
+
+
 func test_changing_her_in_play_leaves_one_figure_and_no_orphans() -> void:
 	await _open(HeroKind.MALE, 60)
 	var model := stage.player.model
