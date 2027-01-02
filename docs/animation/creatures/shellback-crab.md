@@ -26,7 +26,7 @@ Principles only; nothing is traced or copied.
 
 | Real crab | Quality matched |
 | --- | --- |
-| *Carcinus maenas* in fights ([Glasgow thesis, table 1](https://theses.gla.ac.uk/75893/1/13818629.pdf)): in the cheliped display it lifts its body high on fully stretched legs; in the lateral merus display the claws go out to the sides, held open | The notice: hull up on planted legs, both claws wide and open |
+| *Carcinus maenas* in fights ([Glasgow thesis, table 1](https://theses.gla.ac.uk/75893/1/13818629.pdf)): in the cheliped display it lifts its body high on fully stretched legs; in the lateral merus display the claws go out to the sides, held open | The notice: hull up on planted legs, both claws out to the sides and open. Kept lower than a real crab's so that it can't be read as the slam |
 | The same animal ([Sneddon and others 2000](https://cob.silverchair.com/jeb/article-pdf/203/3/537/3288009/jexbio_203_3_537.pdf)): "the crabs stand high on the ambulatory legs and display their claws to an opponent" | The body rises with the claws, not after them |
 | Eyes of *Carcinus* ([two-dimensional records of the eyecup](https://openresearch-repository.anu.edu.au/items/922a19ef-1d51-4ea6-ad7e-e478da84ec53)): they drift and flick in every direction, and do not roll | Stalks yaw and pitch, never roll, and drift a little at rest |
 | Eyes of the rock crab *Pachygrapsus* ([eye movements](https://cob.silverchair.com/jeb/article/154/1/81/5956/Eye-Movements-in-the-Rock-Crab-Pachygrapsus)): the two mostly move together, and the eye that turns outward flicks faster | Both turn the same way, the outer eye further |
@@ -43,9 +43,9 @@ All of it follows from the gaze's clock, so 60 and 240 Hz draw the same, and fad
 
 ## Notice: threat display
 
-Keyed move `notice`, 0.68 s, over whatever the feet do. Hull up 15 cm at the front, both claws from the sand to 1.7 m high, 1.8 m apart and open by 0.15 s; stalks upright. Held to 0.3 s, when the mob sets off, then it sinks 3 cm and melts into the scuttle.
+Keyed move `notice`, 0.68 s, over whatever the feet do. Wide and low: the hull rises 7.5 cm and tips only 5.5°, both claws go out to about 0.9 to 1.0 m each side of the nose and 1.0 to 1.2 m high, held in front of the legs so they show against the ground. Both snap shut twice, at 0.12 and 0.24 s, and stay open after. Held to about 0.3 s, when the mob sets off, then it sinks 3 cm and melts into the scuttle.
 
-It can't be taken for the slam: that one goes **down** behind the hatch first, lifts **one** claw, and has a red ring.
+It can't be taken for the slam: that one goes **down** behind the hatch first, rears by 24°, lifts **one** claw to 1.9 m and has a red ring.
 
 ## Attack: hatch guard, claw slam
 
@@ -56,6 +56,7 @@ It can't be taken for the slam: that one goes **down** behind the hatch first, l
 | **0.90 s** | **Contact.** Whole body falls into the slam. Hatch jumps in its seat |
 | 0.97 s | Hull sinks 6 cm further than at the blow; the hatch jumps 10 cm |
 | 1.08 s | Hull rebounds once, by 10 cm. The claw stays dug in, within 3 cm |
+| 1.2 to 1.35 s | It sinks once more, 5 cm, and heaves itself up by 7 cm to pull the claw free |
 | 1.2 to 1.4 s | Claw drags back along the sand and comes free |
 | to 1.75 s | Off claw, then hatch settle last |
 

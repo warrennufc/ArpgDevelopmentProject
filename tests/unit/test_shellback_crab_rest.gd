@@ -121,18 +121,34 @@ func test_notice_is_a_threat_that_shows_before_it_sets_off() -> void:
 	var peak := 0.0
 	var highest := 0.0
 	var lowest_nose := 0.0
+	var steepest := 0.0
+	var topmost := 0.0
+	var snaps := 0
+	var was_open := false
 	for i in roundi(NOTICE_TIME * 60.0):
 		course.run(1.0 / 60.0, Vector3.ZERO, 0.0, 60)
 		var raised := minf(_claw(creature, 0).y, _claw(creature, 1).y)
 		if raised > highest + 0.01:
 			highest = raised
 			peak = (i + 1) / 60.0
+		steepest = maxf(steepest, rad_to_deg(creature.trunk.basis.get_euler().x))
+		topmost = maxf(topmost, maxf(_claw(creature, 0).y, _claw(creature, 1).y))
+		var grip := creature._keys[MoveTrack.Channel.GRIP]
+		if was_open and maxf(grip.x, grip.y) < 0.15:
+			snaps += 1
+			was_open = false
+		elif minf(grip.x, grip.y) > 0.8:
+			was_open = true
 		lowest_nose = minf(lowest_nose, (creature.trunk * Vector3(0.0, 0.5, -0.5)).y - nose)
-	assert_true(highest > 1.3, "both claws up: %.2f m" % highest)
+	assert_true(highest > 0.85, "both claws up: %.2f m" % highest)
 	assert_true(peak >= 0.1 and peak <= 0.24, "peaks at %.2f s" % peak)
 	var spread := _claw(creature, 1).x - _claw(creature, 0).x
 	assert_true(spread > 1.6, "flung wide: %.2f m" % spread)
-	# The slam's wind-up goes down behind the hatch first. This never does.
+	# The slam's wind-up goes down behind the hatch first, then rears by 24
+	# degrees with its crusher at 1.9 m. This does neither.
+	assert_true(steepest < 9.0, "stays level: %.1f degrees" % steepest)
+	assert_true(topmost < 1.4, "claws stay below the slam's: %.2f m" % topmost)
+	assert_eq(snaps, 2, "both claws snap twice before it sets off")
 	assert_true(lowest_nose > -0.02, "hull only rises: %.2f m" % lowest_nose)
 	course.run(1.0, Vector3(2.0, 0.0, 0.0), 0.0, 60)
 	assert_false(creature.hit_move.is_playing(), "melts into the walk")
