@@ -140,6 +140,7 @@ func _add_node(skill: Dictionary, at: Vector2) -> void:
 	node.pointed.connect(_on_pointed)
 	node.left.connect(_on_left)
 	node.bought.connect(_on_bought)
+	node.right_clicked.connect(_on_right_clicked)
 	_board.add_child(node)
 	nodes[node.id] = node
 
@@ -147,6 +148,10 @@ func _add_node(skill: Dictionary, at: Vector2) -> void:
 func _on_bought(node: SkillNode) -> void:
 	if not book.spend(node.id):
 		said.emit(book.refusal(node.id))
+
+
+func _on_right_clicked(node: SkillNode) -> void:
+	_put_on_bar(node.id, ActionBar.KEYS[Player.ControlScheme.WASD_MOUSE_AIM].find("right"))
 
 
 func _on_pointed(node: SkillNode) -> void:

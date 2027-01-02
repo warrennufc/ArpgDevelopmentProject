@@ -53,14 +53,13 @@ OWN_MATERIAL = (DROPS["base"]["own_material"], DROPS["base"]["own_hybrids"])  # 
 ITEMS = DROPS["items_per_kill"]
 # Per point spent in any tree (docs/design/skills/README.md).
 POINT = {"attribute": 0.5, "stamina": 0.33, "defence_pct": 0.5}
-# Added damage is written for the two-hand axe (0005's note). The staff's share is not in the spec: ASSUMED.
-ADDED = {"two_hand_axe": 1.0, "bow": 0.75, "staff": 0.7, "ring": 0.25, "gloves": 0.25}
+# Added damage is written for the two-hand axe (0005's note). The game reads the same shares.
+ADDED = RULES["added_damage_share"]
 
 ASSUMED = {
     "mobs": {"normal": 0.90, "magic": 0.08, "rare": 0.02},  # share of the mobs met
     "upgrade": 1.03,  # puts an item on when it makes him at least 3% better
     "any_armour": False,  # True: he wears whatever makes him strongest, whichever class it is for
-    "chaos_from": 30,  # level from which a quarter of the elemental hits is Chaos
 }
 RESISTS = ("fire_res", "frost_res", "lightning_res", "chaos_res")
 
@@ -282,7 +281,7 @@ class Hero:
         base_hit = reference_hit(1)
         speed = get("cast_speed_pct" if self.cls == "mage" else "attack_speed_pct", 0)
         own = 1 + POINT["defence_pct"] * points / 100
-        chaos = level >= ASSUMED["chaos_from"]
+        chaos = level >= RULES["defences"]["chaos_counts_from_level"]  # from then a quarter of the elemental hits is Chaos
         cap = RULES["defences"]["resistance_cap_pct"]
         resists = [min(get(r, 0), cap) for r in RESISTS[:4 if chaos else 3]]
         return {

@@ -6,6 +6,7 @@ const MAIN := "res://scenes/main/main.tscn"
 var _main: Node
 var _hud: GameHud
 var _player: Player
+var _mouse := Vector2.ZERO
 
 
 func before_each() -> void:
@@ -41,24 +42,82 @@ func test_keys_open_one_window_at_a_time() -> void:
 	_key(KEY_ESCAPE)
 	assert_false(_hud.skill_window.visible)
 	assert_true(_hud.minimap.visible and _hud.bar.visible)
+	_key(KEY_K)
 	_key(KEY_TAB)
 	assert_true(_hud.overlay.visible)
+	assert_false(_hud.skill_window.visible, "the map takes its turn too")
 	assert_false(tree.paused, "the fight goes on")
 
 
-func test_a_click_on_a_window_is_not_a_swing() -> void:
-	_player.mouse_on_interface = true
-	Input.action_press("attack_primary")
-	for i in 4:
-		await tree.physics_frame
-	assert_false(_player.attack.swing.is_busy(), "the click was for the window")
-	Input.action_release("attack_primary")
-	await tree.physics_frame
-	_player.mouse_on_interface = false
-	Input.action_press("attack_primary")
-	for i in 4:
-		await tree.physics_frame
+## The press begins on the bag and ends over the world. Real events, so the line of
+## [method GameHud._input] that settles whose it is has to be there.
+func test_a_press_that_began_on_a_window_never_becomes_a_swing() -> void:
+	_key(KEY_I)
+	_player.control_scheme = Player.ControlScheme.WASD_MOUSE_AIM
+	var on_bag := _middle(_hud.hero_window.bag_cells[39])
+	var on_world := Vector2(700, 500)
+	await _move(on_bag)
+	await _button(on_bag, MOUSE_BUTTON_LEFT, true)
+	assert_false(_player.attack.swing.is_busy(), "the press was for the window")
+	await _move(on_world, MOUSE_BUTTON_MASK_LEFT)
+	for button: MouseButton in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_RIGHT]:
+		await _button(on_world, button, true)
+		await _button(on_world, button, false)
+		assert_false(_player.attack.swing.is_busy(), "button %d changes nothing" % button)
+	await _button(on_world, MOUSE_BUTTON_LEFT, false)
+	await _button(on_world, MOUSE_BUTTON_LEFT, true)
 	assert_true(_player.attack.swing.is_busy(), "this one is for the fight")
+
+
+func test_a_point_is_spent_by_a_click_and_not_by_a_drag() -> void:
+	_key(KEY_K)
+	var book := _hud.sheet.skills
+	var node: SkillNode = _hud.skill_window.nodes[&"headlong"]
+	var place: Control = _hud.skill_window._bar[1]
+	await _move(_middle(node))
+	await _button(_middle(node), MOUSE_BUTTON_LEFT, true)
+	assert_eq(book.points_left(), 3, "nothing yet on the press")
+	for step in 4:
+		await _move(_middle(node).lerp(_middle(place), (step + 1) / 4.0), MOUSE_BUTTON_MASK_LEFT)
+	await _button(_middle(place), MOUSE_BUTTON_LEFT, false)
+	assert_eq(book.points_left(), 3, "a drag costs nothing")
+	assert_eq(book.bar[1], &"headlong", "and puts the skill on the bar")
+	await _move(_middle(node))
+	await _button(_middle(node), MOUSE_BUTTON_LEFT, true)
+	await _button(_middle(node), MOUSE_BUTTON_LEFT, false)
+	assert_eq(book.points_left(), 2, "a click spends one")
+	await _button(_middle(node), MOUSE_BUTTON_RIGHT, true)
+	assert_eq(book.bar[0], &"headlong", "a right click puts it on the right button's slot")
+
+
+func _middle(control: Control) -> Vector2:
+	return control.get_global_rect().get_center()
+
+
+func _move(at: Vector2, held := 0) -> void:
+	var event := InputEventMouseMotion.new()
+	event.button_mask = held
+	event.relative = tree.root.get_final_transform() * at - _mouse
+	await _send(event, at)
+
+
+func _button(at: Vector2, button: MouseButton, down: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = down
+	await _send(event, at)
+
+
+## As the mouse would send it, in the window's own pixels.
+func _send(event: InputEventMouse, at: Vector2) -> void:
+	_mouse = tree.root.get_final_transform() * at
+	event.position = _mouse
+	event.global_position = event.position
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	for i in 3:
+		await tree.physics_frame
+	await tree.process_frame
 
 
 func test_nothing_on_the_fight_screen_catches_the_mouse() -> void:
@@ -109,6 +168,20 @@ func test_the_enemy_plate_names_and_measures() -> void:
 	_hud.foe_plate.look_at_foe(foe)
 	assert_true(FoePlate.name_of(foe) != "")
 	assert_almost_eq(FoePlate.share_of(foe), 1.0, 0.001)
+
+
+func test_an_enemy_that_is_gone_leaves_the_plate_in_peace() -> void:
+	var foe := MeleeAim.living(tree)[0]
+	_hud.foe_plate.look_at_foe(foe)
+	_player.hovered = foe
+	foe.free()
+	_hud._process(0.1)
+	_hud.foe_plate._process(0.1)
+	_hud.foe_plate.look_at_foe(null)
+	_player.hovered = null
+	for i in 20:
+		_hud.foe_plate._process(0.1)
+	assert_false(_hud.foe_plate.visible, "it fades")
 
 
 func test_the_bag_does_not_cover_the_enemy_plate() -> void:

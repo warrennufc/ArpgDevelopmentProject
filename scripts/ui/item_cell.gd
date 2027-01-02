@@ -50,6 +50,14 @@ func show_item(what: GearItem, cannot_wear := false, other_hand := false) -> voi
 	queue_redraw()
 
 
+## Every item picture at once, so that the bag does not stall the fight when it first opens.
+static func load_pictures() -> void:
+	var item := GearItem.new()
+	for base: Dictionary in GearTables.bases().values():
+		item.base = base
+		picture_of(item)
+
+
 static func picture_of(what: GearItem) -> Texture2D:
 	var name := what.slot()
 	if name in ARMOUR:

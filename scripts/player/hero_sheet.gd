@@ -74,16 +74,24 @@ func totals(instead := {}) -> HeroTotals:
 	)
 
 
-## Where an item can go, best guess first: a free finger before a full one.
+## Where an item can go, best first: a free finger before a full one, and of two full
+## ones the finger that leaves him strongest, so the weaker ring makes way.
 func places_for(item: GearItem) -> Array[String]:
 	match item.slot():
 		"ring":
 			if worn.get("ring_1") != null and worn.get("ring_2") == null:
 				return ["ring_2", "ring_1"]
+			if worn.get("ring_1") != null and _worth(item, "ring_2") > _worth(item, "ring_1"):
+				return ["ring_2", "ring_1"]
 			return ["ring_1", "ring_2"]
 		"shield", "focus":
 			return ["off_hand"]
 	return ["main_hand"] if item.is_weapon() else [item.slot()]
+
+
+func _worth(item: GearItem, place: String) -> float:
+	var then := totals(with_item(item, place))
+	return then.damage_total() * then.toughness_total()
 
 
 ## Why he can't wear it, in the player's words; empty when he can.
