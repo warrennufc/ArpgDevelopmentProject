@@ -37,5 +37,5 @@ M, 2026-12-20: "If the environment is cold, you can see breath coming out of the
 2. **Frost on gear and hair**: a painted rime layer that creeps over metal edges, beard and eyebrows over about 30 s in `frost`, and thaws near fires.
 3. **Shivering and posture**: a mocap cold idle (arms in, shoulders up) chosen instead of the sway in freezing pockets when the hero stands still.
 4. **Footprints and ground reaction**: prints in snow and wet sand that fade, splashes in puddles.
-5. **Heat shimmer and sweat**: faint skin sheen and slower, heavier breathing in `humid_heat`, no breath cloud.
+5. **Heat shimmer and sweat**: faint skin sheen and slower, heavier breathing (seen, not heard) in `humid_heat`, no breath cloud.
 6. **Wind on cloth and hair**: the zone `wind` feeds the cloth rig as a constant force.

@@ -35,17 +35,27 @@ On a plain white floor, moving the hero feels instant to start, short to stop an
 
 Today a click sends him in a straight line, and he sticks at a corner, a bridge mouth or a rock in 299 of 18,345 test clicks along the ways of all 14 zones. A trial that follows the zone's navigation map left 7, each a fault of its zone.
 
-1. **He goes round.** He asks the map for the way from where he stands to the clicked point and heads for its next corner. He asks on the tick of the click, so he still moves and turns on that tick (#35), and then every 0.1 s while he has a destination.
+1. **He goes round.** He asks the map for the way from where he stands to the clicked point and heads for its next corner. He asks on the tick of the click, so he still moves and turns on that tick (#35), and then every 0.1 s while he has a destination (a held button: every tick, rule 3).
 2. **Corners.** One nearer than 0.3 m is behind him: he heads for the next on that same tick, also between two asks. He doesn't slow down for a corner, only for the end, so braking and `arrive_distance` count the metres left **along the way**.
-3. **A held button** moves the destination with the cursor on every tick. If the way to it has no corner, he runs straight at it, as today. If it has, he asks as in rule 1. **He never runs off the other way:** while the button is held and the way is longer than twice the straight line plus 4 m, he runs straight at the cursor and stops where the ground does. Only a fresh click sends him on such a long way round.
+3. **A held button** moves the destination with the cursor on every tick. So while it is held he asks on **every tick**, not ten times a second: only the map can say whether the way has a corner. If it has none, he runs straight at the cursor, as today. **He never runs off the other way:** while the button is held and the way is longer than twice the straight line plus 4 m, he runs straight at the cursor and stops where the ground does. Only a fresh click sends him on such a long way round.
 4. **Ground he can't reach.** He goes to the end of the way the map gives, which is the nearest point he can get to, and the marker shows there. On a fresh click with the end less than 0.2 m from him he only turns to the cursor.
 5. **A click on an enemy** uses the same way, asked again every 0.1 s because the enemy moves. He strikes from his reach, but never with a wall between them: then he keeps walking round.
-6. **Enemies are not on the map.** He slides along them as he does with WASD. If he is free to walk and gets less than 0.3 m nearer along the way in 0.5 s, he drops the destination and stands, ready for the next order. He never runs on the spot. A held button tries again at once when the cursor has moved 0.5 m or the way is free.
+6. **Enemies are not on the map.** He slides along them as he does with WASD. If he is free to walk and **covers less than 0.3 m along the way in 0.5 s**, he drops the destination and stands, ready for the next order. What counts is the ground behind him, never the metres left: on each tick add how far he moved toward the corner he is heading for, and nothing for a step sideways or back. A destination that runs ahead of him, a held cursor or a fast enemy, therefore never stops a hero who is running. A wind-up or dodge starts the 0.5 s again. He never runs on the spot. A held button tries again at once when the cursor has moved 0.5 m or the way is free.
 7. **Nothing else changes.** A wind-up roots him and the destination waits; a dodge or any WASD key clears it; a world without a map keeps the straight line. WASD never uses the map.
 
 *Worked example, rule 2.* At the speed cap he covers 0.9 m between two asks, three times the corner's 0.3 m, so without stepping on between asks he would run past a corner and turn back. *Rule 3.* The cursor is 6 m off across a ravine and the bridge makes the way 31 m: 31 > 2 × 6 + 4, so a held button brings him to the edge, and a click sends him over the bridge.
 
-*Cost:* one ask takes 11 to 45 µs, 142 µs at worst (cloud machine), so ten a second are nothing.
+*Rule 6.* Metres covered in 0.5 s, at 120 Hz with the eased start:
+
+| Speed | Running | From standing | Turning round at full speed |
+| --- | --- | --- | --- |
+| Slowest slow, 3.0 m/s | 1.50 | 1.12 | 0.52 |
+| Base, 6.0 m/s | 3.00 | 2.23 | 1.03 |
+| Cap, 9.0 m/s | 4.50 | 3.35 | 1.55 |
+
+The smallest is 0.52 m, well over 0.3. Counting metres left instead, a cursor held 5 m ahead of him would give 0 and stop him twice a second.
+
+*Cost:* one ask takes 11 to 45 µs, 142 µs at worst (cloud machine). After a click that is ten a second, which is nothing. While the button is held it is one a tick: at worst 142 µs of the 8.3 ms a tick has at 120 Hz, 1.7%. There is one hero, so that is affordable.
 
 **Camera**
 
@@ -149,6 +159,7 @@ How enemies find their way (spec 0007), the dodge (#17), attack and skill moveme
   - Round an L-shaped wall he reaches the point, and never stands still on the way. On the click's first tick his speed is above zero and his facing has moved toward the first corner.
   - At +50% speed past three corners 1 m apart he never turns back. His speed drops only before the end.
   - Held button, cursor swept slowly across a post: his direction changes by at most 90° in any 0.1 s, and he never stops. Held across a ravine as in the worked example, he stands at the edge; a fresh click takes him over the bridge.
+  - **A running hero is never stopped** (rule 6), at 3.0, 6.0 and 9.0 m/s: button held for 5 s with the cursor always 5 m ahead, and a click on an enemy that runs away faster than he does for 5 s. The destination is never dropped and his speed never falls. The same with the cursor swung to straight behind him once a second: it is never dropped.
   - Three enemies in a closed row across a 3 m lane: he stands within 1 s, and walks on when clicked after one of them dies.
   - An enemy behind a wall, inside his reach: no swing until he sees it.
   - By script in the pull request: `tools/world/levels/way_clicks.tscn` (PR #467) over all 14 zones leaves at most the 7 known clicks.
