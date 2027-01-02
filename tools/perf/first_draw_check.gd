@@ -23,6 +23,7 @@ const MAIN := "res://scenes/main/main.tscn"
 const MOBS := "res://scenes/world/mobs"
 const GEAR := "res://assets/models/gear/riveted_%s_soldier.glb"
 const PIECES := {"hauberk": WornGear.Slot.CHEST, "coif": WornGear.Slot.HEAD}
+const LEAP := preload("res://data/dodges/warrior_leap.tres")
 ## Frames without a new pipeline after which a scene counts as settled, and the most.
 const QUIET := 12
 const PATIENCE := 400
@@ -128,9 +129,25 @@ func _let_him_act() -> void:
 	for action: StringName in [&"attack_primary", &"dodge"]:
 		await _step("he does: %s" % action, Input.action_press.bind(action), 40)
 		Input.action_release(action)
+	await _let_him_leap()
 	var breath := _player.get_node(^"BreathEmitter") as BreathEmitter
 	breath.climate_override = load("res://data/climate/frost.tres")
 	await _step("he breathes in the cold", func() -> void: pass, 100)
+
+
+## His Leap from the press until its landing has been seen.
+func _let_him_leap() -> void:
+	_player.dodge_data = LEAP
+	_player.dodge.reset()
+	var off := [false]
+	var goes := func(_data: DodgeData) -> void: off[0] = true
+	_player.dodged.connect(goes)
+	var landed := func() -> bool: return off[0] and not _player.dodge.is_running()
+	await _step("he leaps and lands", Input.action_press.bind(&"dodge"), 20, true, landed)
+	Input.action_release(&"dodge")
+	_player.dodged.disconnect(goes)
+	if not landed.call():
+		_bad.append("the Leap never landed, so its landing was not checked")
 
 
 func _fight(scene: PackedScene) -> void:
@@ -179,8 +196,9 @@ func _now() -> Array[int]:
 	return now
 
 
-## Does one thing that happens for the first time and counts until all is quiet.
-func _step(what: String, act: Callable, frames := 20, counts := true) -> void:
+## Does one thing that happens for the first time and counts the new pipelines for so
+## many frames, which begin once [param seen] is true where it is given.
+func _step(what: String, act: Callable, frames := 20, counts := true, seen := Callable()) -> void:
 	var quiet := 0
 	var last := _now()
 	for i in PATIENCE:
@@ -193,10 +211,13 @@ func _step(what: String, act: Callable, frames := 20, counts := true) -> void:
 	var times: Array[float] = []
 	var clock := Time.get_ticks_usec()
 	act.call()
-	for i in frames:
+	var left := frames
+	while left > 0 and times.size() < PATIENCE * 4:
 		await process_frame
 		times.append((Time.get_ticks_usec() - clock) / 1000.0)
 		clock = Time.get_ticks_usec()
+		if not seen.is_valid() or seen.call():
+			left -= 1
 	var worst: float = times.max()
 	times.sort()
 	var usual := times[times.size() / 2]
