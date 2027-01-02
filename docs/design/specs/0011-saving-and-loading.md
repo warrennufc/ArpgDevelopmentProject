@@ -81,6 +81,8 @@ Minutes are fighting time at doc 03's pace, with nobody dying, so a first run ta
 | Hero | Class, body (male or female), level, XP into the level, gold, silver ([spec 0012](0012-the-town-smith.md)), time played |
 | Skills | Rank of each talent, the five slots. Free points are worked out, never stored |
 | Items | Ten worn places and the 40 places of the bag, in order. The towns' stash stays shut until it has a spec and a place in this file |
+| Trader and cook ([spec 0016](0016-gold-and-vendors.md), PROPOSED) | The shelf with the hero's level it was made for, up to ten sold items until he leaves town, the meal and its kills left; on an item, `lining` |
+| Uniques ([spec 0017](0017-unique-items.md), PROPOSED) | On an item, its unique's id and rolls; on the hero, the uniques found and in which acts. An unknown id loads as the plain base with its lines |
 | Story | A list of the steps done. His title (Stranger, Lamplighter) follows from it |
 | World | Waypoints woken; for each zone he has been in, its dead mobs (pack id, and each mob's number in the pack from 0) and its explored ground |
 | Place | The zone, and `at`: `start`, `far_end`, `waypoint`, `campfire` or `town` |

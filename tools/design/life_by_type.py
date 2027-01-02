@@ -64,13 +64,14 @@ def life_against(hero, kind, level, role="chaser"):
 
 
 def toughness(hero, level):
-    """The one total of spec 0010, rule 13, as HeroTotals.toughness_total() works it out."""
+    """The one total of spec 0010, rule 13: Armor sees the blow after Block."""
     share = RULES["acts"][sim.act_of(level)]["elemental_share_pct"] / 100
     kinds = TYPES[1:] if level >= sim.ASSUMED["chaos_from"] else TYPES[1:4]
     resist = statistics.mean(removed(hero, k, 0) for k in kinds)
-    through = (1 - share) * (1 - removed(hero, "physical", mob_hit(level))) + share * (1 - resist)
-    through *= (1 - dodges(hero, level)) * (1 - blocks(hero) * D["block_damage_removed_pct"] / 100)
-    return pool(hero) / through
+    hit, kept, block = mob_hit(level), 1 - D["block_damage_removed_pct"] / 100, blocks(hero)
+    armoured = (1 - block) * (1 - removed(hero, "physical", hit)) + block * kept * (1 - removed(hero, "physical", hit * kept))
+    through = (1 - share) * armoured + share * (1 - resist) * (1 - block * (1 - kept))
+    return pool(hero) / (through * (1 - dodges(hero, level)))
 
 
 def weak_spot(numbers, level):

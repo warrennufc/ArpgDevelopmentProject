@@ -61,7 +61,7 @@ Warrior: two-hand axe, hand axe + targe. Ranger: bow, paired skeans. Mage: staff
 | Common | White | 0 (implicit only) | 68% |
 | Magic | Blue | 1 (60%) or 2 (40%); at most 1 prefix + 1 suffix | 25% |
 | Rare | Yellow | 3 (50%), 4 (35%) or 5 (15%); at most 3 prefixes + 3 suffixes | 6.5% |
-| Unique | Deep amber-gold orange (M) + tall drop beam. PROPOSED: push it toward gold, clearly apart from the ember's orange, with Art setting the exact colour | Fixed set of 4-6 mods with ranges + one skill-changing line | 0.5% |
+| Unique | Deep amber-gold orange (M) + tall drop beam. PROPOSED: push it toward gold, clearly apart from the ember's orange, with Art setting the exact colour | Fixed set of 4 mods with ranges + one effect ([spec 0017](0017-unique-items.md), PROPOSED, with the colour `#CE9500`) | 0.5% |
 
 **How often items drop (PROPOSED; the numbers live in [`drops.json`](../../../data/items/drops.json), the rules on the ground in [spec 0010](0010-loot-and-experience.md)):** a normal mob drops an item 10% of the time, so about 200 items from the ~2,000 kills of an act, of which about 64 are magic or better and 13 rare. A rare mob always drops 1 to 2 items, a boss always 3. To keep drops few and worth picking up, the floor hides common items more than one band below your level by default (a setting turns them back on). A boss's 3 items include the two guaranteed rares below, both for the hero's class.
 
@@ -115,7 +115,7 @@ To keep drops useful:
 
 ### Uniques
 
-Each unique sits on a normal base of one band, drops only at or above that band's drop level, has 4-6 fixed mods with ranges, and one line that changes how a skill works (issue #18). Target: six per act in the story, so 24 by level 60. Story names and writes every unique (naming guide #15); Design sets the numbers. None in the Alpha.
+Each unique sits on a normal base of one band, drops only at or above that band's drop level, has 4 fixed mods with ranges, and one line that changes how a skill works (issue #18). Target: six per act in the story, so 24 by level 60. Story names and writes every unique (naming guide #15); Design sets the numbers. None in the Alpha. The rules and a first set of twelve are in [spec 0017](0017-unique-items.md) (PROPOSED); a unique that drops is always one his class can wear (its rule 11).
 
 ### Names
 
@@ -132,7 +132,7 @@ M wants a Path of Exile style economy in time (2026-12-19). For now:
   - **Chance** a normal mob drops gold: 10% at level 1, +0.5 points per level (39.5% at level 60, capped at 50%). Rare mobs and bosses always drop gold.
   - **Pile size**: 2 gold on average at level 1, +0.5 per level (31.5 at level 60). Each pile rolls 50% to 150% of the average. Magic mobs drop 1.5x piles, rare mobs 2.5x, bosses 4x.
   - Item power grows by 4% per level, but gold grows in straight lines, so early gold feels precious and late gold feels plentiful without inflating out of control.
-- **Vendors** in each act town buy and sell for gold, with prices that also scale linearly with item level. Buying a common base costs 5 + 2 x item level gold (7 at level 1, 125 at level 60); magic items cost 3x and rares 8x. Selling an item to a vendor pays a fifth of its buy price, so selling is a small extra gold source, not the main one.
+- **Vendors** in each act town buy and sell for gold, with prices that also scale linearly with item level. Buying a common base costs 5 + 2 x item level gold (7 at level 1, 125 at level 60); magic items cost 3x and rares 8x. Selling an item to a vendor pays a fifth of its buy price, so selling is a small extra gold source, not the main one. What they sell, and what gold is for, is in [spec 0016](0016-gold-and-vendors.md) (PROPOSED): no weapons, rares or uniques.
 
 | Level | Chance per normal mob | Pile (min-max) | Gold per normal kill (avg) |
 | --- | --- | --- | --- |

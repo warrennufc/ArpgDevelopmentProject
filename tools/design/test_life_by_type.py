@@ -92,12 +92,9 @@ class Life(unittest.TestCase):
     def test_the_five_agree_with_the_sheet_s_total(self):
         for cls in CLASSES:
             for level in life.LEVELS:
-                hero = self.hero(cls, level)
-                self.assertAlmostEqual(self.blend(hero, level) / life.toughness(hero, level), 1, delta=0.001)
-
-    def test_with_a_targe_the_total_reads_a_little_low(self):
-        gaps = [self.blend(h, lv) / life.toughness(h, lv) - 1 for lv in life.LEVELS for h in [self.hero("warrior", lv, True)]]
-        self.assertTrue(all(0.02 <= g <= 0.05 for g in gaps), gaps)
+                for targe in (False, True) if cls == "warrior" else (False,):
+                    hero = self.hero(cls, level, targe)
+                    self.assertAlmostEqual(self.blend(hero, level) / life.toughness(hero, level), 1, delta=0.001)
 
     def test_the_split_makes_the_average_hero_s_resistance(self):
         for level in (15, 30, 60):
@@ -145,7 +142,7 @@ class Life(unittest.TestCase):
                 f"hits for {life.mob_hit(60):.0f}. About {blows('ranger', 'physical', 60):.0f} such blows",
                 f"shows {ten[0]} against {ten[3]} to {ten[1]} for the elements and {ten[4]} for Chaos",
                 f"{self.hero('mage', 60)['barrier']:.0f} for the level 60 Mage",
-                f"level 60: {life.number(life.toughness(targe, 60))}, and {life.number(self.blend(targe, 60))} by the exact rule"):
+                f"level 60 it is {life.number(life.toughness(targe, 60))}"):
             self.assertIn(sentence, page)
 
     def test_the_page_is_up_to_date(self):

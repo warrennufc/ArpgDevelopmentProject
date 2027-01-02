@@ -12,7 +12,7 @@ A kill can pay, and you know it at a glance: something flies out, lands with a s
 
 ## Rules: the drop
 
-1. **Rolled on the killing tick.** The tunable numbers are in [`data/items/drops.json`](../../../data/items/drops.json), their only home; the game and Design's simulation both read it. A normal mob drops an item 10% of the time, a magic one 15%, a rare one always 1 or 2, a boss always 3, of which 2 are rare for sure **and for the hero's class** (PROPOSED). Elites use the rare row until they get their own (PROPOSED). Gold follows `gold.json`, separately. Summoned mobs, training dummies and neutral animals (gulls, goats, moths) pay no XP and drop nothing. Hostile beasts such as the crab and the wolf are mobs like any other.
+1. **Rolled on the killing tick.** The tunable numbers are in [`data/items/drops.json`](../../../data/items/drops.json), their only home; the game and Design's simulation both read it. A normal mob drops an item 10% of the time, a magic one 15%, a rare one always 1 or 2, a boss always 3, of which 2 are rare for sure **and for the hero's class** (PROPOSED). Elites use the rare row until they get their own (PROPOSED). Gold follows `gold.json`, separately. Summoned mobs, training dummies and neutral animals (gulls, goats, moths) pay no XP and drop nothing. Hostile beasts such as the crab and the wolf are mobs like any other. If the hero found no unique in the act, one of the boss's three items is a unique on the first kill (PROPOSED, [0017](0017-unique-items.md), rule 12).
 
    **"For the hero's class"** means the item passes the class roll of spec 0005 without rolling it. The kind of item is drawn first, as always, so a boss doesn't drop more weapons than anyone else. Then:
 
@@ -67,7 +67,7 @@ A kill can pay, and you know it at a glance: something flies out, lands with a s
 
 13. **The tooltip shows the new item beside the worn one,** with each differing line in green or red (**M**), and on top **two totals: Damage and Toughness**, in percent for *this* hero, measured against a normal chaser of his own level.
     - **Damage** = weapon hit × (1 + main attribute and other damage bonuses) × average crit ÷ time of one basic attack.
-    - **Toughness** = (life + Mana Barrier) ÷ share that gets through. That share = (1 − Dodge chance) × (1 − Block chance × share blocked) × [Physical part × (1 − Armor's share) + elemental part × (1 − his average resistance)]. The parts are his act's (`acts` in `fundamentals.json`); at a shared level, such as 15, the earlier act's.
+    - **Toughness** = (life + Mana Barrier) ÷ share that gets through. That share = (1 − Dodge chance) × [Physical part × P + elemental part × (1 − his average resistance) × (1 − Block chance × 70%)]. P = (1 − Block chance) × (1 − Armor's share of the whole blow) + Block chance × 30% × (1 − Armor's share of the blocked blow), because Armor meets the blow after Block (fundamentals 02, step 8). The parts are his act's (`acts` in `fundamentals.json`); at a shared level, such as 15, the earlier act's. Linings ([spec 0016](0016-gold-and-vendors.md)) are left out of both totals, on both sides.
     - Both are two named functions, `damage_total` and `toughness_total`, built from the parts in `scripts/combat/combat_math.gd`, never a second set of formulas. A line neither counts (life regen, life on hit, movement speed, cooldowns, skill levels, stagger) has a small dot, so nobody thinks it was counted.
     - A ring is compared with each finger. A two-handed weapon is compared with both hands together, and a one-hander with a worn two-hander as if the other hand were empty. An item he can't wear yet says so in red: "Needs level 36".
 14. **Putting it on:** right click in the bag swaps the two, anywhere, also in a fight. The old item takes the new one's place. A two-hander for two one-handers needs a second free place; without it, "Bag full" and nothing changes. Life and barrier **keep their share**: 60% before is 60% after, so a swap never heals. A barrier he didn't have before starts empty. A swap in the middle of a swing counts from the next one.
@@ -131,7 +131,7 @@ Two kinds gain nothing. Within 3 levels the newest band gains 2 to 5 points in a
 
 ## Out of scope
 
-The bag's and tooltip's final art, vendors and crafting, uniques (PLACEHOLDER: until they are written, a unique roll gives a rare with 5 mods), a stash, quest items, food, and levels 60 to 100.
+The bag's and tooltip's final art, vendors ([0016](0016-gold-and-vendors.md)) and crafting ([0012](0012-the-town-smith.md)), uniques ([spec 0017](0017-unique-items.md); below item level 12, and until they are built, a unique roll gives a rare with 5 mods), a stash, quest items, food, and levels 60 to 100.
 
 ## How to test
 

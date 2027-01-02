@@ -49,6 +49,7 @@ ASSUMED = {
 AVOIDS = {c: pct / 100 for c, pct in sim.RULES["hard_pack"]["moving_hero"]["swings_avoided_pct"].items()}
 SHARES = (0.0, 0.5, 0.7)
 CHECKED = (15, 30, 45, 60)  # the end of each act
+STEADY = 900  # heroes, all classes together (--heroes 300), before the average hero is held to the limits
 LIMITS = {0.5: 5.0, 0.7: 8.0}  # the most power that buying may give, in % at this share avoided; half a point more is luck
 LINES = {}  # the bases of one kind and material, oldest band first
 for _base in sorted((b for b in sim.BASES if "band" in b), key=lambda b: b["band"]):
@@ -448,7 +449,8 @@ def over_limits(found):
     for share, most in LIMITS.items():
         for level in CHECKED:
             worth = {kind: rooted(probed(found["average"], kind, level, share)) for kind in RULES["lining"]["kinds"]}
-            worth["the average hero"] = power(found["average"], found["none"], level, share)
+            if len(found["average"]) >= STEADY:  # two groups of other heroes: with fewer, luck alone moves this by 2 points
+                worth["the average hero"] = power(found["average"], found["none"], level, share)
             out += [f"{what} {value:+.1f}% at level {level}, {share:.0%} avoided" for what, value in worth.items() if value > most + 0.5]
     return out
 

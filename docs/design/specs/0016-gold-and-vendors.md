@@ -98,35 +98,35 @@ The average hero's gold (and how often he pays):
 
 | Act | Found | Sold | Smith | Shelf | New linings | Linings moved | Meals | Purse at its end |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 1,487 | 119 | 73 | 213 (3.7) | 318 (0.3) | 0 (0.0) | 75 (1.0) | 927 |
-| 2 | 5,934 | 354 | 2,360 | 133 (1.0) | 2,079 (1.6) | 724 (1.0) | 580 (4.0) | 1,340 |
-| 3 | 12,198 | 574 | 4,072 | 141 (0.6) | 5,270 (2.3) | 1,751 (1.6) | 730 (3.0) | 2,148 |
-| 4 | 20,516 | 795 | 6,101 | 161 (0.5) | 2,161 (0.8) | 2,821 (1.9) | 976 (3.0) | 11,238 |
-| Story | 40,135 | 1,842 | 12,607 | 647 (5.8) | 9,827 (5.0) | 5,297 (4.5) | 2,361 (11.0) | 11,238 |
+| 1 | 1,489 | 119 | 67 | 216 (3.8) | 318 (0.3) | 0 (0.0) | 75 (1.0) | 933 |
+| 2 | 5,918 | 351 | 2,292 | 137 (1.0) | 2,090 (1.6) | 757 (1.0) | 580 (4.0) | 1,346 |
+| 3 | 12,188 | 565 | 3,904 | 129 (0.6) | 5,350 (2.4) | 1,656 (1.5) | 730 (3.0) | 2,331 |
+| 4 | 20,390 | 788 | 5,641 | 218 (0.7) | 1,952 (0.7) | 2,869 (1.9) | 976 (3.0) | 11,851 |
+| Story | 39,986 | 1,822 | 11,904 | 700 (6.0) | 9,710 (5.0) | 5,282 (4.4) | 2,361 (11.0) | 11,851 |
 
 | The player | Gold left | Upgrades an hour from the floor, act 2 / 3 / 4 | Longest wait for an upgrade: usual / unluckiest 1 in 10 |
 | --- | --- | --- | --- |
-| Never buys (the patient player of 0012) | 69% | 2.4 / 2.1 / 1.5 | 30 / 44 min |
-| **Average** | 27% | 2.1 / 1.9 / 1.2 | 30 / 42 min |
+| Never buys (the patient player of 0012) | 71% | 2.5 / 2.1 / 1.5 | 30 / 43 min |
+| **Average** | 28% | 2.1 / 1.9 / 1.3 | 30 / 45 min |
 
 Power against the hero who never buys: damage and time alive in his act's usual pack as one number, the root of their product. No meal.
 
 | The player | Blows he avoids | Level 15 | 30 | 45 | 60 |
 | --- | --- | --- | --- | --- | --- |
-| **Average** | 0% | +1.5% | +2.6% | +2.8% | +2.9% |
-| **Average** | 50% | +1.4% | +3.1% | +3.4% | +3.8% |
-| **Average** | 70% | +1.2% | +4.1% | +4.6% | +5.6% |
-| **Average** | as his class does | +1.5% | +3.9% | +4.6% | +5.3% |
+| **Average** | 0% | +1.6% | +2.8% | +2.4% | +6.0% |
+| **Average** | 50% | +1.5% | +3.2% | +3.0% | +6.5% |
+| **Average** | 70% | +1.3% | +4.2% | +4.1% | +7.6% |
+| **Average** | as his class does | +1.6% | +4.0% | +4.1% | +7.4% |
 
 What five linings of one kind, or one dish, are worth in power at 0 / 50 / 70% of blows avoided (median):
 
 | | Level 15 | 30 | 45 | 60 |
 | --- | --- | --- | --- | --- |
-| Sheepskin | 4.3 / 5.0 / 6.3 | 4.0 / 4.7 / 5.9 | 3.6 / 4.2 / 5.0 | 3.3 / 3.7 / 4.4 |
-| Waxed linen | 1.0 / 1.2 / 1.5 | 2.6 / 3.0 / 3.8 | 3.6 / 4.1 / 5.0 | 4.1 / 4.7 / 5.6 |
-| Combed wool | 1.4 / 3.2 / 7.0 | 1.3 / 3.0 / 6.4 | 1.1 / 2.6 / 5.2 | 1.0 / 2.3 / 4.8 |
-| Salt mutton | 1.3 / 1.5 / 1.9 | 1.2 / 1.4 / 1.8 | 1.1 / 1.3 / 1.5 | 1.0 / 1.1 / 1.3 |
-| Herb bannock | 0.3 / 0.4 / 0.5 | 0.9 / 1.0 / 1.3 | 1.2 / 1.3 / 1.6 | 1.3 / 1.5 / 1.8 |
+| Sheepskin | 4.3 / 5.0 / 6.3 | 4.1 / 4.7 / 5.8 | 3.6 / 4.2 / 5.1 | 3.3 / 3.8 / 4.5 |
+| Waxed linen | 1.0 / 1.2 / 1.5 | 2.6 / 3.0 / 3.8 | 3.6 / 4.1 / 5.0 | 4.2 / 4.7 / 5.7 |
+| Combed wool | 1.4 / 3.2 / 7.0 | 1.3 / 3.0 / 6.3 | 1.1 / 2.5 / 5.2 | 1.0 / 2.2 / 4.7 |
+| Salt mutton | 1.3 / 1.5 / 1.9 | 1.2 / 1.4 / 1.7 | 1.1 / 1.3 / 1.5 | 1.0 / 1.1 / 1.3 |
+| Herb bannock | 0.3 / 0.4 / 0.5 | 0.9 / 1.0 / 1.3 | 1.2 / 1.3 / 1.6 | 1.4 / 1.5 / 1.9 |
 | Bone broth | 0.5 / 1.3 / 2.6 | 0.5 / 1.2 / 2.4 | 0.4 / 1.0 / 2.0 | 0.4 / 0.9 / 1.8 |
 
 The best lining, and the best dish, for each class at the share it avoids:
@@ -135,27 +135,27 @@ The best lining, and the best dish, for each class at the share it avoids:
 | --- | --- | --- | --- | --- |
 | Warrior (50%) | Sheepskin, Salt mutton | Sheepskin, Salt mutton | Waxed linen, Herb bannock | Waxed linen, Herb bannock |
 | Ranger (70%) | Combed wool, Bone broth | Combed wool, Bone broth | Combed wool, Bone broth | Waxed linen, Bone broth |
-| Mage (70%) | Sheepskin, Bone broth | Sheepskin, Bone broth | Waxed linen, Bone broth | Waxed linen, Herb bannock |
+| Mage (70%) | Sheepskin, Bone broth | Sheepskin, Bone broth | Waxed linen, Herb bannock | Waxed linen, Herb bannock |
 
-Linings bought: Sheepskin 42%, Waxed linen 36%, Combed wool 22%. Of his 5 places, lined at level 15 / 30 / 45 / 60: 0.3 / 1.9 / 4.0 / 4.9.
+Linings bought: Sheepskin 42%, Waxed linen 34%, Combed wool 24%. Of his 5 places, lined at level 15 / 30 / 45 / 60: 0.3 / 1.9 / 4.1 / 4.9.
 
 Unlearning every skill point at decision 0001's rate (not charged now):
 
 | Level | One point | All of them | Average purse |
 | --- | --- | --- | --- |
-| 10 | 25 | 225 | 491 |
-| 20 | 45 | 855 | 986 |
-| 30 | 65 | 1,885 | 1,333 |
-| 40 | 85 | 3,315 | 2,506 |
-| 50 | 105 | 5,145 | 4,427 |
-| 59 | 123 | 7,134 | 11,238 |
+| 10 | 25 | 225 | 489 |
+| 20 | 45 | 855 | 984 |
+| 30 | 65 | 1,885 | 1,349 |
+| 40 | 85 | 3,315 | 2,469 |
+| 50 | 105 | 5,145 | 4,879 |
+| 59 | 123 | 7,134 | 11,851 |
 <!-- gold:end -->
 
 - **Gold has a use, and he never has to grind.** He ends with 27 to 29% of it (five sets of dice; target 15 to 35%).
-- **The limits hold.** PROPOSED: without a meal, at most about 5% power for a hero who avoids half the blows, and 8% for one who avoids 70%. Five linings reach 5.1% (Sheepskin) and 7.0% (wool), both at level 15. With 300 heroes the average one is 3.9% and 5.2% stronger at level 60; with 60, the dice move that by 2 points or more. A meal adds 1 to 2.6%.
+- **The limits hold.** PROPOSED: without a meal, at most about 5% power for a hero who avoids half the blows, and 8% for one who avoids 70%. Five linings reach 5.1% (Sheepskin) and 7.0% (wool), both at level 15. With 300 heroes of each class the average one is 4.6% and 5.9% stronger at level 60. The table above has 20 of each, and there the dice move that by 2 points or more. A meal adds 1 to 2.6%.
 - **No lining wins everywhere.** The fifth table shows who wants which.
 - **One lining is a small step,** about 1% power for 1,820 gold. Any stronger, and five break the limit. OPEN: does it feel worth it? Ask in the playtest.
-- **Hoarding pays at the end, and costs him the story.** Who buys nothing for 50 levels and then all five at once ends at +5.3%, **above** the average hero's +3.9% (50% avoided, 300 heroes).
+- **Hoarding pays at the end, and costs him the story.** Who buys nothing for 50 levels and then all five at once ends at +5.2%, a little **above** the average hero's +4.6% (50% avoided, 300 heroes of each class) and a little over the limit.
 - **Finds still matter.** In act 2 he finds 2.2 upgrades an hour and not 2.5, in acts 3 and 4 about 0.1 fewer. That is the shelf's doing: without it the loss is gone. Counting smith and shelf too, he has as many as before.
 - **The choice ends around level 50.** At 45 four of five places are lined, at 60 all are. After that he only pays to move linings, and the purse grows from 4,500 at level 50 to about 11,500. **OPEN for the spec of levels 60 and up.** We found no simple use that adds no power and that the simulation can show. Unlearning may take a part of it later.
 - **The built zones hold only 17% of these kills,** so until the rest is there prices feel far too high. Test with the purse of the table.
@@ -216,7 +216,7 @@ The window's look, a stash, bag places for gold, food in the wild, the herbalist
 
 ## How to test
 
-Done with this spec: `test_gold_sim.py` holds every number of `vendors.json` and the rules the simulation plays. `gold_sim.py --check` fails when the tables are out of date or a power limit is broken.
+Done with this spec: `test_gold_sim.py` holds every number of `vendors.json` and the rules the simulation plays. `gold_sim.py --check` fails when the tables are out of date or five linings break a power limit. The average hero is held to the limits only with `--heroes 300` (150 s): run that after a change to these numbers or the smith's.
 
 For the build, automatic, numbers read from `vendors.json`:
 
