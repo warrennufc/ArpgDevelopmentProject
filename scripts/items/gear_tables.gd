@@ -4,9 +4,11 @@ extends RefCounted
 
 const BASES := "res://data/items/gear_bases.json"
 const MODS := "res://data/items/gear_mods.json"
+const DROPS := "res://data/items/drops.json"
 
 static var _bases := {}
 static var _mods := {}
+static var _drops := {}
 
 
 ## Every base by its id.
@@ -21,6 +23,13 @@ static func mods() -> Dictionary:
 	if _mods.is_empty():
 		_mods = _by_id(MODS, "mods")
 	return _mods
+
+
+## The drop numbers, drops.json as read.
+static func drops() -> Dictionary:
+	if _drops.is_empty():
+		_drops = JSON.parse_string(FileAccess.get_file_as_string(DROPS))
+	return _drops
 
 
 static func _by_id(path: String, list: String) -> Dictionary:

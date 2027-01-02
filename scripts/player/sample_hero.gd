@@ -62,7 +62,7 @@ static func make(hero: String) -> HeroSheet:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED + HeroSheet.CLASSES.find(hero)
 	var sheet := HeroSheet.new(hero, LEVEL)
-	sheet.xp_share = XP_SHARE
+	sheet.xp = XP_SHARE * sheet.xp_to_next()
 	sheet.gold = GOLD
 	sheet.silver = SILVER
 	var cloth: String = OWN_CLOTH[hero]

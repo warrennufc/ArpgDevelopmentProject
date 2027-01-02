@@ -6,9 +6,6 @@ extends RefCounted
 enum Rarity { COMMON, MAGIC, RARE, UNIQUE }
 
 const RARITY_NAMES: Array[String] = ["Common", "Magic", "Rare", "Unique"]
-const MOST_A_KIND := {Rarity.MAGIC: 1, Rarity.RARE: 3}
-## Chance of each number of mods, from the fewest up (spec 0005, Rarity).
-const MOD_COUNTS := {Rarity.MAGIC: [1, [0.6, 0.4]], Rarity.RARE: [3, [0.5, 0.35, 0.15]]}
 ## Share of an "Adds # damage" roll each kind of item gives (notes in gear_mods.json).
 const ADDED_SHARE := {
 	"bow": 0.75,
@@ -19,11 +16,20 @@ const ADDED_SHARE := {
 	"ring": 0.25,
 	"gloves": 0.25
 }
+## What the notes in gear_mods.json say of single slots: a staff fills both hands, so its
+## spell damage counts twice; these rolls give what the next tier gives; these stop early.
+const DOUBLED := {"spell_damage_pct": ["staff"]}
+const TIER_UP := {"stamina": ["chest", "shield"], "cast_speed_pct": ["staff"]}
+const HIGHEST_TIER := {"attack_speed_pct": {"gloves": 5, "ring": 5}}
+## The attribute of a class, which its weapons roll more often.
+const MAIN_ATTRIBUTE := {"warrior": "strength", "ranger": "agility", "mage": "intellect"}
+## How much likelier an item rolls the attribute it leans to (spec 0005).
+const LEANS := 3.0
 const WEAPONS: Array[String] = ["two_hand_axe", "one_hand_axe", "bow", "dagger", "staff", "wand"]
 const TWO_HANDED: Array[String] = ["two_hand_axe", "bow", "staff"]
 const OFF_HAND: Array[String] = ["shield", "focus"]
 const DEFENCES: Array[String] = ["armor", "dodge", "mana_barrier"]
-## Which mods need which cloth: an item without that defence cannot roll them.
+## Which mods need which cloth: armour without that defence cannot roll them.
 const NEEDS := {
 	"armor_flat": "armor",
 	"dodge_flat": "dodge",
@@ -64,6 +70,19 @@ const WHOLE := 0.005
 ## Dice keep four decimals: enough to bring back every value of every table (spec 0011).
 const DICE := 0.0001
 
+## Most prefixes, and most suffixes, by rarity. Read from drops.json, so no constant.
+# gdlint: ignore=class-variable-name
+static var MOST_A_KIND: Dictionary:
+	get:
+		var most: Dictionary = GearTables.drops()["rarity"]["most_of_a_kind"]
+		return {
+			Rarity.MAGIC: int(most["magic"]),
+			Rarity.RARE: int(most["rare"]),
+			Rarity.UNIQUE: int(most["rare"])
+		}
+## What can roll on one kind of item: the same few come up again and again.
+static var _pools := {}
+
 var base: Dictionary
 var rarity := Rarity.COMMON
 var item_level := 1
@@ -78,7 +97,7 @@ var implicit := {}
 var mods: Array[Dictionary] = []
 
 
-## A new item. [param for_class] leaves out mods only another class can use.
+## A new item. [param hero] leaves out mods only another class can use.
 static func roll(
 	rng: RandomNumberGenerator, base_id: StringName, quality: Rarity, level: int, hero: String
 ) -> GearItem:
@@ -88,7 +107,7 @@ static func roll(
 	item.item_level = level
 	var rolled := has_rolled_base(base_id)
 	item.set_base(base_id, snappedf(rng.randf(), DICE) if rolled else 0.0)
-	if MOD_COUNTS.has(quality):
+	if quality != Rarity.COMMON:
 		item._roll_mods(rng, hero)
 	return item
 
@@ -102,11 +121,11 @@ static func has_rolled_base(base_id: StringName) -> bool:
 
 ## What a mod gives for its dice, in today's table. An unknown tier gives 0.
 static func value_of(id: StringName, tier_number: int, dice: float, item_slot: String) -> float:
-	for tier: Dictionary in GearTables.mods()[id]["tiers"]:
-		if int(tier["tier"]) == tier_number:
-			var value := _at(dice, tier["min"], tier["max"])
-			return _rounded(value * _share(id, item_slot), tier["max"])
-	return 0.0
+	var tier := _tier_for(id, tier_number, item_slot)
+	if tier.is_empty():
+		return 0.0
+	var value := _at(dice, tier["min"], tier["max"])
+	return _rounded(value * _share(id, item_slot), tier["max"])
 
 
 ## Makes it this base, with its own bonus at [param dice] of its range.
@@ -119,9 +138,12 @@ func set_base(base_id: StringName, dice := 0.0) -> void:
 		implicit[stat] = float(_at(dice, value[0], value[1]) if value is Array else value)
 
 
-## Gives it a mod by its dice.
-func add_mod(id: StringName, tier: int, dice: float) -> void:
-	mods.append({"id": id, "tier": tier, "roll": dice, "value": value_of(id, tier, dice, slot())})
+## Gives it a mod by its dice; [param tree] names whose skills a skill level lifts.
+func add_mod(id: StringName, tier: int, dice: float, tree := "") -> void:
+	var mod := {"id": id, "tier": tier, "roll": dice, "value": value_of(id, tier, dice, slot())}
+	if tree != "":
+		mod["tree"] = tree
+	mods.append(mod)
 
 
 func slot() -> String:
@@ -137,8 +159,15 @@ func kind_line() -> String:
 	return "%s %s" % [RARITY_NAMES[rarity], String(KINDS[slot()]).to_lower()]
 
 
+## The base's own level, or most of the level its best rolled tier opens at (spec 0005).
 func level_needed() -> int:
-	return base["level_req"]
+	var opens := 0.0
+	for mod in mods:
+		for tier: Dictionary in GearTables.mods()[StringName(mod["id"])]["tiers"]:
+			if int(tier["tier"]) == int(mod["tier"]):
+				opens = maxf(opens, tier["item_level"])
+	var share: float = GearTables.drops()["level_requirement_share"]
+	return maxi(int(base["level_req"]), ceili(snappedf(opens * share, 0.001)))
 
 
 func is_weapon() -> bool:
@@ -205,60 +234,106 @@ static func number(value: float) -> String:
 
 ## The range a mod could have rolled in its tier, for the Alt key.
 static func range_of(mod: Dictionary, item_slot: String) -> Vector2:
-	for tier: Dictionary in GearTables.mods()[StringName(mod["id"])]["tiers"]:
-		if int(tier["tier"]) == int(mod["tier"]):
-			var share := _share(mod["id"], item_slot)
-			return Vector2(
-				_rounded(tier["min"] * share, tier["max"]),
-				_rounded(tier["max"] * share, tier["max"])
-			)
-	return Vector2.ZERO
+	var tier := _tier_for(StringName(mod["id"]), int(mod["tier"]), item_slot)
+	if tier.is_empty():
+		return Vector2.ZERO
+	var share := _share(mod["id"], item_slot)
+	return Vector2(
+		_rounded(tier["min"] * share, tier["max"]), _rounded(tier["max"] * share, tier["max"])
+	)
+
+
+## The row a rolled tier takes its values from: on some slots the next one up.
+static func _tier_for(id: StringName, number_rolled: int, item_slot: String) -> Dictionary:
+	var tiers: Array = GearTables.mods()[id]["tiers"]
+	for i in tiers.size():
+		if int(tiers[i]["tier"]) == number_rolled:
+			var up := int(item_slot in TIER_UP.get(String(id), []))
+			return tiers[mini(i + up, tiers.size() - 1)]
+	return {}
 
 
 func _roll_mods(rng: RandomNumberGenerator, hero: String) -> void:
-	var counts: Array = MOD_COUNTS[rarity]
-	var count: int = counts[0] + rng.rand_weighted(PackedFloat32Array(counts[1]))
+	var count := _mod_count(rng)
 	var left := {"prefix": MOST_A_KIND[rarity], "suffix": MOST_A_KIND[rarity]}
+	var pool := _pool(hero)
+	var ids: Array = pool["ids"]
+	var weights: PackedFloat32Array = pool["weights"].duplicate()
+	var rolled: Array[int] = []
 	for i in count:
-		var choices := _open_mods(left, hero)
-		if choices.is_empty():
+		# An item whose slot runs out of mods has fewer (spec 0005).
+		if not Array(weights).any(func(weight: float) -> bool: return weight > 0.0):
 			break
-		var mod: Dictionary = choices[rng.randi_range(0, choices.size() - 1)]
-		left[mod["type"]] -= 1
-		_roll_one(rng, mod)
-	mods.sort_custom(
-		func(a: Dictionary, b: Dictionary) -> bool:
-			return GearTables.mods().keys().find(a["id"]) < GearTables.mods().keys().find(b["id"])
+		var at := rng.rand_weighted(weights)
+		rolled.append(at)
+		weights[at] = 0.0
+		var kind: String = pool["kinds"][at]
+		left[kind] -= 1
+		if left[kind] <= 0:
+			for other in ids.size():
+				if pool["kinds"][other] == kind:
+					weights[other] = 0.0
+	# In the order of the table, which has the prefixes first.
+	rolled.sort()
+	for at in rolled:
+		_roll_one(rng, ids[at], hero)
+
+
+func _mod_count(rng: RandomNumberGenerator) -> int:
+	var table: Dictionary = GearTables.drops()["rarity"]["mods"]
+	# PLACEHOLDER (#477): until uniques are written, one is a rare with the most mods.
+	if rarity == Rarity.UNIQUE:
+		return table["rare"].keys().map(func(count: String) -> int: return int(count)).max()
+	var chances: Dictionary = table[RARITY_NAMES[rarity].to_lower()]
+	return int(chances.keys()[rng.rand_weighted(PackedFloat32Array(chances.values()))])
+
+
+## Every mod this item can roll for a class: its id, its kind and its weight.
+func _pool(hero: String) -> Dictionary:
+	var key := [slot(), base.get("material", ""), item_level, hero, rarity == Rarity.MAGIC]
+	if not _pools.has(key):
+		var ids: Array[StringName] = []
+		var kinds: Array[String] = []
+		var weights := PackedFloat32Array()
+		for id: StringName in GearTables.mods():
+			if _can_roll(id, hero):
+				ids.append(id)
+				kinds.append(GearTables.mods()[id]["type"])
+				weights.append(LEANS if _leans_to(id) else 1.0)
+		_pools[key] = {"ids": ids, "kinds": kinds, "weights": weights}
+	return _pools[key]
+
+
+func _can_roll(id: StringName, hero: String) -> bool:
+	var mod: Dictionary = GearTables.mods()[id]
+	var needs: String = NEEDS.get(String(id), "")
+	return (
+		slot() in mod["slots"]
+		and mod["class"] in [null, hero]
+		and int(mod["tiers"][0]["item_level"]) <= item_level
+		and (needs == "" or not base.has("material") or implicit.has(needs))
+		and not (id == &"skill_level" and slot() == "amulet" and rarity == Rarity.MAGIC)
 	)
 
 
-func _open_mods(left: Dictionary, hero: String) -> Array[Dictionary]:
-	var taken := mods.map(func(mod: Dictionary) -> StringName: return mod["id"])
-	var open: Array[Dictionary] = []
-	for id: StringName in GearTables.mods():
-		var mod: Dictionary = GearTables.mods()[id]
-		var fits: bool = (
-			slot() in mod["slots"]
-			and left[mod["type"]] > 0
-			and id not in taken
-			and mod["class"] in [null, hero]
-			and int(mod["tiers"][0]["item_level"]) <= item_level
-			and (not NEEDS.has(String(id)) or slot() == "belt" or implicit.has(NEEDS[String(id)]))
-		)
-		if fits:
-			open.append(mod)
-	return open
+func _leans_to(id: StringName) -> bool:
+	var tag: Variant = base.get("attribute_tag", MAIN_ATTRIBUTE.get(base.get("class", ""), ""))
+	return String(id) in (tag if tag is Array else [tag])
 
 
-func _roll_one(rng: RandomNumberGenerator, mod: Dictionary) -> void:
-	var tiers: Array = mod["tiers"].filter(
-		func(tier: Dictionary) -> bool: return int(tier["item_level"]) <= item_level
-	)
-	var weights := PackedFloat32Array(
-		tiers.map(func(tier: Dictionary) -> float: return tier["weight"])
-	)
+func _roll_one(rng: RandomNumberGenerator, id: StringName, hero: String) -> void:
+	var highest: int = HIGHEST_TIER.get(String(id), {}).get(slot(), 99)
+	var weights := PackedFloat32Array()
+	var tiers: Array = GearTables.mods()[id]["tiers"]
+	for tier: Dictionary in tiers:
+		if int(tier["item_level"]) <= item_level and int(tier["tier"]) <= highest:
+			weights.append(tier["weight"])
 	var tier: Dictionary = tiers[rng.rand_weighted(weights)]
-	add_mod(StringName(mod["id"]), int(tier["tier"]), snappedf(rng.randf(), DICE))
+	var tree := ""
+	if id == &"skill_level" and hero != "":
+		var trees: Array = SkillBook.data()["classes"][hero]["trees"]
+		tree = trees[rng.randi_range(0, trees.size() - 1)]["id"]
+	add_mod(id, int(tier["tier"]), snappedf(rng.randf(), DICE), tree)
 
 
 func _mod_value(id: StringName) -> float:
@@ -269,7 +344,9 @@ func _mod_value(id: StringName) -> float:
 
 
 static func _share(id: String, item_slot: String) -> float:
-	return ADDED_SHARE.get(item_slot, 1.0) if id.begins_with("added_") else 1.0
+	if id.begins_with("added_"):
+		return ADDED_SHARE.get(item_slot, 1.0)
+	return 2.0 if item_slot in DOUBLED.get(id, []) else 1.0
 
 
 ## A place in a range, rounded as the table is.

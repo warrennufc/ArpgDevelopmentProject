@@ -3,12 +3,14 @@ extends RefCounted
 ## Everything a hero owns apart from his body: class, level, purse, bag, what he wears
 ## and his skills. The windows show it and change it; the rules are specs 0005 and 0010.
 ##
-## PLACEHOLDER (#8, #18): nothing drops, no kill pays and no skill casts yet, so every
+## PLACEHOLDER (#8, #18): until the fight calls these rules and a save keeps them, every
 ## sheet starts as the same sample hero, who has things in the bag to try the windows with.
 
 signal changed
+## He rose by this many levels with one kill.
+signal levelled(levels: int)
 
-const BAG_PLACES := 40
+const Maths := preload("res://scripts/combat/combat_math.gd")
 const PLACES: Array[String] = [
 	"head",
 	"amulet",
@@ -29,12 +31,22 @@ const HANDS := {
 const CLASSES: Array[String] = ["warrior", "ranger", "mage"]
 const SAMPLE := preload("res://scripts/player/sample_hero.gd")
 
+## Places in the bag. Read from drops.json, so no constant.
+# gdlint: ignore=class-variable-name
+static var BAG_PLACES: int:
+	get:
+		return int(GearTables.drops()["pick_up"]["bag_places"])
+
 static var _sheets := {}
 
 var hero_class: String
 var level := 1
-## Share of the way to the next level.
-var xp_share := 0.0
+## Experience gathered since this level began.
+var xp := 0.0
+## Share of the way to the next level. At the last level there is none.
+var xp_share: float:
+	get:
+		return 0.0 if level >= max_level() else xp / xp_to_next()
 var gold := 0
 var silver := 0
 ## Forty places, null for an empty one.
@@ -58,6 +70,21 @@ static func of(for_class: String) -> HeroSheet:
 	return _sheets[for_class]
 
 
+static func max_level() -> int:
+	return int(HeroTotals.rules()["levelling"]["max_level"])
+
+
+## What is left of his life or barrier when a change of gear moves its maximum: the same
+## share, so a swap never heals. One he didn't have before starts empty (spec 0010, rule 14).
+static func keep_share(now: float, maximum_before: float, maximum_after: float) -> float:
+	return now / maximum_before * maximum_after if maximum_before > 0.0 else 0.0
+
+
+## His life after a level: it rises by what the maximum rose. The dead stay dead.
+static func life_after_level(now: float, maximum_before: float, maximum_after: float) -> float:
+	return now + maximum_after - maximum_before if now > 0.0 else 0.0
+
+
 ## The class whose dodge this is: Leap, Dash or Blink.
 static func class_of(dodge: DodgeData) -> String:
 	var file := dodge.resource_path.get_file() if dodge else ""
@@ -65,6 +92,56 @@ static func class_of(dodge: DodgeData) -> String:
 		if file.begins_with(hero):
 			return hero
 	return CLASSES[0]
+
+
+## Experience this level takes from start to end.
+func xp_to_next() -> float:
+	return Maths.xp_to_next(HeroTotals.rules(), level)
+
+
+## A kill pays its experience, which can be worth several levels at once. Returns what it
+## paid: nothing for a rank outside the tables (dummies, summoned mobs) or at the last
+## level. A role that has no numbers yet pays like a chaser.
+func gain_kill(mob_level: int, rank: String, role: String) -> float:
+	var row := LootRules.row_of(rank)
+	if row == "" or level >= max_level():
+		return 0.0
+	var rules := HeroTotals.rules()
+	var known: String = role if rules["mobs"]["roles"].has(role) else "chaser"
+	var paid := Maths.kill_xp(rules, mob_level, row, known)
+	paid *= Maths.xp_share(rules, level, mob_level)
+	xp += paid
+	var before := level
+	# Many small sums may end a hair under the line: that counts as reached.
+	while level < max_level() and (xp >= xp_to_next() or is_equal_approx(xp, xp_to_next())):
+		xp = maxf(0.0, xp - xp_to_next())
+		level += 1
+	if level >= max_level():
+		xp = 0.0
+	if level > before:
+		skills.reach_level(level)
+		levelled.emit(level - before)
+	changed.emit()
+	return paid
+
+
+## Puts an item in the first free place. False, and nothing changes, when the bag is full.
+func add_to_bag(item: GearItem) -> bool:
+	var free := bag.find(null)
+	if free < 0:
+		return false
+	bag[free] = item
+	changed.emit()
+	return true
+
+
+## Takes the item at a place out of the bag, to lie on the ground. Null when it is empty.
+func drop_from_bag(place: int) -> GearItem:
+	var item := bag[place] as GearItem
+	if item != null:
+		bag[place] = null
+		changed.emit()
+	return item
 
 
 func totals(instead := {}) -> HeroTotals:

@@ -69,6 +69,12 @@ func points_left() -> int:
 	return level - 1 - spent
 
 
+## He reached this level: each one brings a point, some lift the core skill.
+func reach_level(new_level: int) -> void:
+	level = new_level
+	changed.emit()
+
+
 func points_to_open(tier: int) -> int:
 	return int(data()["tier_points"][tier - 1])
 
