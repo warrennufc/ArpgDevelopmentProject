@@ -177,14 +177,13 @@ extends Resource
 ## high it is carried, and how much higher for every metre it has to go.
 @export var catch_times := Vector2(0.08, 0.17)
 @export var catch_height := Vector2(0.04, 0.05)
-## Wait after a stop before the feet step back under the body, and before a
-## stance the wrong way round is put right.
+## Wait after a stop before the feet step back under the body.
 @export var settle_delay := 0.16
-@export var unmirror_delay := 0.38
 @export var step_time := 0.3
 @export var step_height := 0.07
-## Feet further than this from their idle place take a step.
-@export var step_distance := 0.13
+## Feet further than this from their idle place take a step. The brake puts one
+## brake_reach ahead of it, and that one stays: taking it back is a shuffle.
+@export var step_distance := 0.16
 @export_range(0, 90, 0.5, "radians_as_degrees") var step_angle := deg_to_rad(25.0)
 ## Most one step on the spot may turn away from the other foot.
 @export_range(0, 120, 0.5, "radians_as_degrees") var widest_step_turn := deg_to_rad(75.0)

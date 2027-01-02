@@ -92,8 +92,6 @@ var _shoved_time := 0.0
 var _stance_yaw := 0.0
 var _standing_time := 10.0
 var _turning := false
-## Standing with the other foot in front than the idle has.
-var _mirrored := false
 var _brace: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 ## How much faster the loops run to get a foot down for a pivot.
 var _hurry := 1.0
@@ -180,7 +178,6 @@ func reset(position: Vector3, facing: float) -> void:
 	_standing_time = 10.0
 	_turning = false
 	_hurry = 1.0
-	_mirrored = false
 	_brace = [Vector3.ZERO, Vector3.ZERO]
 	_brake_side = -1
 	_brake_left = 0.0
@@ -321,7 +318,6 @@ func end_swing() -> void:
 		phase = 0.0
 		_standing_time = settings.settle_delay
 		_turning = false
-		_mirrored = false
 		_stance_yaw = hips_yaw
 		_brace = [Vector3.ZERO, Vector3.ZERO]
 	else:
@@ -460,7 +456,6 @@ func _stop(momentum: Vector3) -> void:
 	phase = 0.0
 	_standing_time = 0.0
 	_turning = false
-	_mirrored = false
 	_lean.carry_on(momentum, settings)
 	_stance_yaw = hips_yaw
 	if absf(wrapf(_look - hips_yaw, -PI, PI)) > settings.step_angle:
@@ -471,7 +466,6 @@ func _stop(momentum: Vector3) -> void:
 	var first := _brake_foot(ahead)
 	_brake_side = first
 	_brake_load = clampf(speed / 6.0, 0.0, 1.0)
-	_mirror_for(first, ahead)
 	_brace[first] = ahead * settings.brake_reach * _brake_load
 	if feet[first].mode == PLANTED:
 		_land_brake(first)
@@ -494,15 +488,6 @@ func _brake_foot(ahead: Vector3) -> int:
 		if feet[side].mode != PLANTED:
 			reach[side] += clampf(feet[side].velocity.dot(ahead) * 0.05, 0.0, 0.5)
 	return HeroRig.LEFT if reach[0] >= reach[1] else HeroRig.RIGHT
-
-
-## Swaps the places of the stance if the braking foot is not the one the idle has
-## on that side; a step puts it right once the hero has settled.
-func _mirror_for(first: int, ahead: Vector3) -> void:
-	var along := LocomotionMath.direction_of(_stance_yaw).dot(ahead)
-	if absf(along) > 0.6:
-		var front := HeroRig.LEFT if _idle_balls[0].z > _idle_balls[1].z else HeroRig.RIGHT
-		_mirrored = (first == front) != (along > 0.0)
 
 
 func _land_brake(side: int) -> void:
@@ -556,7 +541,7 @@ func _advance_hips(delta: float, wish: Vector3, aims: bool) -> void:
 				)
 		State.STANDING:
 			var left := feet[0].yaw
-			var mean := left + wrapf(feet[1].yaw - left, -PI, PI) * 0.5 - _splay()
+			var mean := left + wrapf(feet[1].yaw - left, -PI, PI) * 0.5
 			var left_over := wrapf(_look - mean, -PI, PI)
 			goal = mean + clampf(left_over * 0.3, -0.35, 0.35)
 			halflife = settings.hips_turn_halflife * 1.3
@@ -874,9 +859,6 @@ func _plan_standing_feet(delta: float) -> void:
 		_stance_yaw = _look
 	if feet[0].is_stepping() or feet[1].is_stepping():
 		return
-	# Only between steps: a foot in the air must not find its place moved.
-	if _mirrored and _standing_time > settings.unmirror_delay:
-		_mirrored = false
 	if _standing_time < settings.settle_delay:
 		return
 	var tight := 0.45 if _turning else 1.0
@@ -884,7 +866,7 @@ func _plan_standing_feet(delta: float) -> void:
 	var worst_error := 1.0
 	for side in SIDES:
 		var gap := LocomotionMath.flat(feet[side].position - _home(side, _stance_yaw)).length()
-		var turn := wrapf(_stance_yaw + _splay() - feet[side].yaw, -PI, PI)
+		var turn := wrapf(_stance_yaw - feet[side].yaw, -PI, PI)
 		var error := maxf(
 			gap / (settings.step_distance * tight), absf(turn) / (settings.step_angle * tight)
 		)
@@ -915,7 +897,7 @@ func _step(side: int, seconds: float, height: float) -> void:
 func _aim_step(side: int, share := 1.0) -> void:
 	var heading := _step_heading(side)
 	var foot := feet[side]
-	foot.step_yaw += wrapf(heading + _splay() - foot.step_yaw, -PI, PI) * share
+	foot.step_yaw += wrapf(heading - foot.step_yaw, -PI, PI) * share
 	foot.step_target = foot.step_target.lerp(_home(side, heading) + _brace[side] + _coast, share)
 
 
@@ -929,7 +911,7 @@ func _step_heading(side: int) -> float:
 	elif turn * _step_way[side] < 0.0:
 		# Nearly opposite: finish the step the way round it was started.
 		turn += _step_way[side] * TAU
-	var other := wrapf(feet[1 - side].yaw - _splay() - hips_yaw, -PI, PI)
+	var other := wrapf(feet[1 - side].yaw - hips_yaw, -PI, PI)
 	turn = clampf(turn, other - settings.widest_step_turn, other + settings.widest_step_turn)
 	# A leg turns much further outward than inward.
 	var outward := settings.step_off_hips
@@ -939,19 +921,11 @@ func _step_heading(side: int) -> float:
 	return hips_yaw + clampf(turn, -outward, inward)
 
 
-## Where a standing foot belongs: its place in the idle, under the capsule. The
-## mirrored stance is the same the other way round and less deep.
+## Where a standing foot belongs: its place in the idle, under the capsule. A stop has
+## one place for each foot too, whichever brakes: left the other way round, both had to
+## step past each other once he stood, and every hit and swing starts from the idle.
 func _home(side: int, heading: float) -> Vector3:
-	var ball := _idle_balls[side]
-	if _mirrored:
-		ball = _idle_balls[1 - side] * Vector3(-1.0, 0.0, 0.6)
-	return _root + Quaternion(Vector3.UP, heading) * ball
-
-
-## Turn of both feet in the mirrored stance: the front foot points ahead there
-## and the rear one out, each with the other's angle.
-func _splay() -> float:
-	return 0.7 if _mirrored else 0.0
+	return _root + Quaternion(Vector3.UP, heading) * _idle_balls[side]
 
 
 ## Puts hips, spine and legs together and writes the skeleton.
