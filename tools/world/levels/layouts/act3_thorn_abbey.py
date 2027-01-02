@@ -86,15 +86,15 @@ LONG = [[-0.8, 0, 0.7], [0, 0, 0.7], [0.8, 0, 0.7]]
 # Props: kind, x, y, yaw (degrees anticlockwise, 0 = along x), size, holes [dx, dy, r].
 PROPS = [
     # --- the alms court: the poor came for bread and were never let leave.
-    ("alms_table", 166.5, 40, 80, 0, [[0, -1.2, 0.8], [0, 0, 0.8], [0, 1.2, 0.8]]),
-    ("alms_bowls", 163.4, 36.4, 0, 0, NONE), ("alms_bowls", 160.6, 44.8, 60, 0, NONE),
-    ("dead_heap", 149.2, 34.4, 20, 0, ONE), ("dead_heap", 163.6, 49.6, 100, 0, ONE),
+    ("alms_table", 166.7, 43.4, 0, 0, [[-1.2, 0, 0.8], [0, 0, 0.8], [1.2, 0, 0.8]]),
+    ("alms_bowls", 163.4, 36.4, 0, 0, NONE), ("alms_bowls", 157.2, 48.2, -8, 0, NONE),
+    ("dead_heap", 149.2, 34.4, 20, 0, ONE), ("gone", 163.6, 49.6, 100, 0, NONE),
     ("broken_cart", 146.4, 49.4, 24, 0, [[-0.8, 0, 1.1], [0.8, 0, 1.1]]),
     ("well", 155.4, 45.0, 0, 0, [[0, 0, 1.5]]),
     ("cold_brazier", 163.0, 29.6, 0, 0, SMALL), ("lantern_post", 163.6, 26.2, 180, 0, SMALL),
-    ("sacks", 165.2, 44.6, 0, 0, SMALL), ("bench", 150.8, 52.0, 0, 0, [[-0.5, 0, 0.45], [0.5, 0, 0.45]]),
+    ("sacks", 170.3, 43.5, 0, 0, SMALL), ("gone", 150.8, 52.0, 0, 0, NONE),
     ("straw", 158, 38, 0, 2.2, NONE), ("straw", 150.5, 42, 0, 1.8, NONE),
-    ("handcart", 168.8, 46.8, 70, 0, ONE), ("fallen_merlon", 140.6, 37.4, 0, 0, ONE),
+    ("handcart", 150.4, 50.0, 62, 0, ONE), ("fallen_merlon", 140.6, 37.4, 0, 0, ONE),
     ("candle_stand", 134.6, 60.0, 0, 0, SMALL), ("lych_gate", 134, 56, 111, 3.6, NONE),
     # --- the monks' graves: crosses and table tombs break the ground into lanes.
     ("high_cross", 104.2, 68.6, 6, 0, [[0, 0, 1.1]]), ("high_cross", 88.6, 74.8, -14, 0, [[0, 0, 0.9]]),
