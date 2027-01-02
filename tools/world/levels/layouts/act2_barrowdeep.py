@@ -148,6 +148,22 @@ WALKED = [
 ]
 
 
+# What people made, by the file that builds it. Each list holds landmarks, each OBSTACLES
+# the navmesh holes [x, y, r] of those that stand solid.
+# The tomb and the gallery (barrow_tomb.gd).
+TOMB_WORKS = []
+TOMB_OBSTACLES = []
+# The muster hall (barrow_hold.gd).
+HOLD_WORKS = []
+HOLD_OBSTACLES = []
+# The barrow mouth, the gate ward and the lower gate (barrow_gates.gd).
+GATE_WORKS = []
+GATE_OBSTACLES = []
+# The cage store and the camps along the way (barrow_store.gd).
+STORE_WORKS = []
+STORE_OBSTACLES = []
+
+
 z = {
     "_doc": (
         "Barrowdeep (Act 2, zone 2) layout, one way through (README, M 2026-12-21): the old "
@@ -161,7 +177,7 @@ z = {
         "x east, y north. In Godot a plan point (x, y) at height h is Vector3(x, h, -y). Path "
         "points are [x, y, height, width]; \"under\": true marks ground below the roof. Written "
         "by tools/world/levels/layouts/act2_barrowdeep.py; build_zone.gd with the barrow dresser "
-        "(tools/world/levels/dress_barrow.gd) turns it into scenes/zones/act2/barrowdeep.tscn."
+        "(tools/world/levels/dress_barrowdeep.gd) turns it into scenes/zones/act2/barrowdeep.tscn."
     ),
     "id": "act2_barrowdeep",
     "display_name": "Barrowdeep",
@@ -170,7 +186,7 @@ z = {
     "cell": 1.0,
     "seed": 2202,
     "climate": "res://data/climate/frost.tres",
-    "dresser": "res://tools/world/levels/dress_barrow.gd",
+    "dresser": "res://tools/world/levels/dress_barrowdeep.gd",
     # Opt-in (README): the great cairn, [x, y, radius, height], and how far round
     # it the open hilltop reaches before the rock closes over the way down.
     "mounds": [[96, 113, 20, 6.0]],
@@ -432,6 +448,7 @@ z = {
         + [[x, y, 0.35] for x, y, _ in STANDING_TREES]
         + [[x, y, SOLID[k]] for k, x, y, _ in LITTER if k in SOLID]
         + [[162, 210.4, 0.6]]  # the waypoint stone
+        + TOMB_OBSTACLES + HOLD_OBSTACLES + GATE_OBSTACLES + STORE_OBSTACLES
     ),
     "plan_blocked_rgb": [46, 44, 46],
     "plan_legend": [
@@ -449,6 +466,8 @@ z = {
         ["valley_door", 134, 349], ["exit", 122.5, 369],
     ],
 }
+
+z["landmarks"] += TOMB_WORKS + HOLD_WORKS + GATE_WORKS + STORE_WORKS
 
 # Caged lights on the ways below ours, where the hold's dead still walk: seen over the
 # floor's edge, never reached (cave_depths.gd).

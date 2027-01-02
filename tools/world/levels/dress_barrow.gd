@@ -19,7 +19,6 @@ const DEPTHS := preload("res://tools/world/levels/cave_depths.gd")
 const BARROW_LOOK := preload("res://tools/world/levels/barrow_look.gd")
 const BARROW_ROCK := preload("res://tools/world/levels/barrow_rock.gd")
 const BARROW_FLOOR := preload("res://tools/world/levels/barrow_floor.gd")
-const LANTERN := preload("res://tools/world/levels/barrow_lantern.gd")
 const STONE_KIT := preload("res://tools/world/levels/slieve_kit.gd")
 
 ## Plan direction from the floor toward the fixed camera, and how high a stone
@@ -289,10 +288,9 @@ func build(builder: Object) -> void:
 	var props: Node = b.zroot.get_node("Props")
 	var fol: Node = b.zroot.get_node("Foliage")
 	_build_cave_walls(props)
-	_build_orthostats(props)
-	_build_pillars(props)
+	_build_works(props)
+	_build_dripstone(props)
 	_build_roof_fall(props)
-	_build_cage_racks(props)
 	var look := BARROW_LOOK.new(self)
 	look.cairn_stones(fol)
 	look.pavement(props)
@@ -301,7 +299,7 @@ func build(builder: Object) -> void:
 	floors.breakdown(props)
 	look.roosts(props)
 	look.boards(props)
-	look.litter(props)
+	_build_litter(props, look)
 	floors.flags(props)
 	(props.get_node("WaypointStone/Mesh") as MeshInstance3D).mesh = floors.waypoint_mesh()
 	_tune_water()
@@ -333,34 +331,16 @@ func _build_landmark(holder: Node, lm: Dictionary) -> void:
 			_small_cairn(holder, id, x, y, float(lm["radius"]))
 		"great_cairn":
 			_kerb(holder, id)
-		"barrow_mouth":
-			_barrow_mouth(holder, id, x, y)
-		"threshold":
-			_threshold(holder, id, x, y)
 		"barricade":
 			_barricade(holder, id, x, y)
-		"basin_stone":
-			_basin_stone(holder, id, x, y)
-		"bones":
-			_bone_heap(holder, id, x, y)
 		"fire_basket":
 			_fire_basket(holder, id, x, y)
-		"trestle":
-			_trestle(holder, id, x, y)
-		"sparth_rack":
-			_sparth_rack(holder, id, x, y)
 		"banner":
 			_banner(holder, id, x, y)
-		"bier":
-			_bier(holder, id, x, y)
 		"dugout":
 			var boat := _tool()
 			floors.dugout(boat)
 			_put(holder, id, boat, _wood(), _xf(x, y, 60.0), 0.9, 0.6)
-		"cage_store":
-			_cage_heaps(holder, id)
-		"lower_gate":
-			_lower_gate(holder, id, x, y)
 		"deep_lamp":
 			pass  # cave_depths.gd sets it on its own ledge
 		_:
@@ -513,6 +493,14 @@ func _part(node: Node, st: SurfaceTool, m: Material, file: String, part: String)
 	return mi
 
 
+func _build_works(_holder: Node) -> void:
+	pass  # what people built under the rock: dress_barrowdeep.gd
+
+
+func _build_litter(holder: Node, look: RefCounted) -> void:
+	look.litter(holder)
+
+
 # --- rock ---------------------------------------------------------------------
 
 
@@ -520,79 +508,8 @@ func _build_cave_walls(holder: Node) -> void:
 	rock.build(holder)
 
 
-func _build_orthostats(holder: Node) -> void:
-	## Tomb and souterrain: upright slabs shoulder to shoulder down both sides,
-	## with a course of corbels on the far side (Loughcrew, Drumena).
-	var st := _tool()
-	bk.rng.seed = 3100
-	var n := 0
-	for chain in bk.wall_chains(0.05):
-		var gap := 0.0
-		for i in range(chain.size()):
-			gap -= 0.5
-			var p: Vector2 = chain[i]
-			if p.y > 152.0 or gap > 0.0:
-				continue
-			var out: Vector2 = bk.outward(p)
-			var top: float = bk.wall_top(p, out)
-			var w: float = bk.rng.randf_range(0.8, 1.35)
-			gap = w - 0.1
-			var tall := clampf(top + 0.3, 0.55, bk.rng.randf_range(1.8, 2.4))
-			if out.dot(TOWARD_CAMERA) > 0.15:
-				# Between the camera and the way down: a kerb, never a wall.
-				tall = minf(tall, KERB)
-				top = 0.0
-			var q := p + out * 0.22
-			var yaw := rad_to_deg(atan2(out.x, out.y))
-			var f := p - out * 0.5
-			var base: float = b.h_at(f.x, f.y)
-			var xf := Transform3D(
-				Basis(Vector3.UP, deg_to_rad(90.0 - yaw + bk.rng.randf_range(-5, 5))),
-				w3(q.x, q.y, base + tall * 0.5 - 0.2)
-			)
-			var col := LIMESTONE_DARK.lerp(LIMESTONE, bk.rng.randf())
-			bk.hewn(st, xf, Vector3(0.45, tall + 0.3, w), col, 0.16)
-			n += 1
-			if top > tall + 0.4:
-				for c in range(int((top - tall) / 0.42)):
-					var at := q + out * (0.1 + c * 0.12)
-					var cx := Transform3D(xf.basis, w3(at.x, at.y, base + tall + 0.12 + c * 0.42))
-					var size := Vector3(0.7, 0.42, w * bk.rng.randf_range(0.8, 1.1))
-					bk.hewn(st, cx, size, col.lerp(LIMESTONE_DARK, 0.5), 0.12)
-	_part(holder, st, _dry_rock(), "orthostats", "Orthostats")
-	print("orthostats: %d" % n)
-
-
-func _build_pillars(holder: Node) -> void:
+func _build_dripstone(holder: Node) -> void:
 	var i := 0
-	for p in b.z["pillars"]:
-		var st := _tool()
-		bk.rng.seed = 3200 + i
-		var r := float(p[2])
-		var tall := float(p[3])
-		var col := LIMESTONE.lerp(LIMESTONE_DARK, 0.35)
-		# One upright on a wide foot; the short ones have snapped.
-		bk.hewn(st, Transform3D(Basis(), Vector3(0, 0.1, 0)), Vector3(r * 2.5, 0.4, r * 2.5), col)
-		var y := tall
-		var turn := Basis.from_euler(Vector3(bk.rng.randf_range(-0.05, 0.05), i * 0.7, 0.03))
-		bk.hewn(
-			st,
-			Transform3D(turn, Vector3(0, tall * 0.5 + 0.1, 0)),
-			Vector3(r * 1.7, tall + 0.2, r * 1.25),
-			col,
-			0.13
-		)
-		if tall > 2.5:
-			var head := Transform3D(Basis(), Vector3(0, y + 0.1, 0))
-			bk.hewn(st, head, Vector3(r * 2.5, 0.36, r * 2.1), col)
-		else:
-			for k in range(4):
-				var a: float = bk.rng.randf() * TAU
-				var at := Vector3(cos(a) * r * 1.7, 0.18, sin(a) * r * 1.7)
-				bk.hewn(st, Transform3D(Basis(Vector3.UP, a), at), Vector3(0.6, 0.4, 0.5), col)
-		_put(holder, "pillar_%02d" % i, st, _dry_rock(), _xf(p[0], p[1], 20.0 * i), r, tall)
-		i += 1
-	i = 0
 	for p in b.z["dripstone"]:
 		var st := _tool()
 		rock.rng.seed = 3300 + i
@@ -1118,81 +1035,6 @@ func _kerb(holder: Node, id: String) -> void:
 	_put(holder, id, st, _dry_rock(), Transform3D(Basis(), origin))
 
 
-func _barrow_mouth(holder: Node, id: String, x: float, y: float) -> void:
-	## The tomb's mouth made into a gate (packs 01, 02): portal stones and lintel,
-	## oak posts and a beam against them, black cloth torn into tails, the door
-	## thrown down on the forecourt. Local +x runs into the hill.
-	var st := _tool()
-	for side in [-1.0, 1.0]:
-		var tip := Basis(Vector3(1, 0, 0), side * 0.06)
-		bk.hewn(
-			st,
-			Transform3D(tip, Vector3(0.35, 1.25, side * 2.05)),
-			Vector3(0.85, 3.1, 0.75),
-			LIMESTONE,
-			0.13
-		)
-		bk.hewn(
-			st,
-			Transform3D(tip, Vector3(-0.1, 0.75, side * 3.0)),
-			Vector3(0.6, 1.9, 1.15),
-			LIMESTONE_DARK.lerp(LIMESTONE, 0.6),
-			0.13
-		)
-	var lintel := Transform3D(Basis(Vector3(1, 0, 0), 0.03), Vector3(0.45, 3.0, 0))
-	bk.hewn(st, lintel, Vector3(1.0, 0.6, 5.2), LIMESTONE, 0.1, SNOW_SHADE.lerp(LIMESTONE, 0.4))
-	# Two capstones still bridge the passage further in.
-	for q in [[4.6, 2.75], [7.2, 2.6]]:
-		bk.hewn(
-			st,
-			Transform3D(Basis(Vector3.UP, 0.08), Vector3(q[0], q[1], 0)),
-			Vector3(0.9, 0.42, 4.2),
-			LIMESTONE_DARK.lerp(LIMESTONE, 0.4),
-			0.12
-		)
-	var node := _put(holder, id, st, _dry_rock(), _xf(x, y, 315.0))
-	var wood := _tool()
-	for side in [-1.0, 1.0]:
-		var foot := Vector3(-0.35, -0.3, side * 1.62)
-		b.call(
-			"_tube",
-			wood,
-			[foot, foot + Vector3(0.05, 3.1, 0)],
-			[0.15, 0.13],
-			OAK * Color(0.7, 0.7, 0.7),
-			OAK * 1.25,
-			8
-		)
-	b.call(
-		"_tube",
-		wood,
-		[Vector3(-0.4, 2.72, -2.5), Vector3(-0.4, 2.8, 2.4)],
-		[0.14, 0.13],
-		OAK * 1.2,
-		OAK,
-		8
-	)
-	# The door leaf, down in the forecourt with its straps still on.
-	var leaf := Transform3D(Basis(Vector3.UP, 0.5), Vector3(-4.2, 0.1, -3.3))
-	for k in range(5):
-		_box(
-			wood,
-			leaf * Transform3D(Basis(), Vector3(0, 0, -0.68 + k * 0.34)),
-			Vector3(2.3, 0.09, 0.31),
-			OAK * Color.WHITE.lerp(Color(0.7, 0.7, 0.7), rng.randf())
-		)
-	for k in [-0.75, 0.75]:
-		var strap := leaf * Transform3D(Basis(), Vector3(k, 0.07, 0))
-		_box(wood, strap, Vector3(0.12, 0.04, 1.7), IRON)
-	_part(node, wood, _wood(), "%s_timber" % id, "Timber")
-	var cloth := _tool()
-	for k in range(9):
-		var z0 := -1.55 + k * 0.2
-		var long: float = [2.1, 1.7, 2.3, 1.2, 1.6, 0.8, 1.0, 0.45, 0.6][k]
-		_rag(cloth, Vector3(-0.5, 2.72, z0), 0.24, long, COURT_BLACK)
-	_part(node, cloth, _cloth(), "%s_cloth" % id, "Cloth")
-
-
 func _rag(st: SurfaceTool, top: Vector3, w: float, long: float, col: Color) -> void:
 	## One torn tail of cloth hanging from `top`, narrowing to a ragged end.
 	var prev := [top - Vector3(0, 0, w * 0.5), top + Vector3(0, 0, w * 0.5)]
@@ -1206,29 +1048,6 @@ func _rag(st: SurfaceTool, top: Vector3, w: float, long: float, col: Color) -> v
 		for v in [prev[0], cur[0], cur[1], prev[0], cur[1], prev[1]]:
 			st.add_vertex(v)
 		prev = cur
-
-
-func _threshold(holder: Node, id: String, x: float, y: float) -> void:
-	## The carved entrance stone: a long low slab with pecked cups and rings on
-	## the face toward the camera (Newgrange K1, pack 02).
-	var st := _tool()
-	bk.hewn(st, Transform3D(Basis(), Vector3(0, 0.38, 0)), Vector3(2.9, 0.95, 0.8), LIMESTONE, 0.06)
-	var cut := LIMESTONE * 1.45
-	for q in [[-0.85, 0.42, 0.3], [0.0, 0.46, 0.34], [0.85, 0.4, 0.27]]:
-		for r in range(3):
-			var rad: float = float(q[2]) * (r + 1) / 3.0
-			var ring := []
-			for k in range(15):
-				var a := TAU * k / 14.0
-				ring.append(Vector3(q[0] + cos(a) * rad, q[1] + sin(a) * rad, 0.43))
-			var girth := []
-			girth.resize(15)
-			girth.fill(0.02)
-			b.call("_tube", st, ring, girth, cut, cut, 4)
-	var node := _put(holder, id, st, _dry_rock(), _xf(x, y, 65.0))
-	var box := BoxShape3D.new()
-	box.size = Vector3(2.8, 1.0, 0.8)
-	_add_box(node, box, Vector3(0, 0.45, 0))
 
 
 func _add_box(node: Node, box: BoxShape3D, at: Vector3, turn := 0.0) -> void:
@@ -1259,20 +1078,6 @@ func _barricade(holder: Node, id: String, x: float, y: float) -> void:
 
 
 # --- the hold -----------------------------------------------------------------------
-
-
-func _basin_stone(holder: Node, id: String, x: float, y: float) -> void:
-	var st := _tool()
-	bk.hewn(st, Transform3D(Basis(), Vector3(0, 0.2, 0)), Vector3(1.7, 0.5, 1.3), LIMESTONE, 0.08)
-	b.call("_blob", st, Vector3(0, 0.42, 0), Vector3(0.6, 0.05, 0.45), LIMESTONE_DARK * 0.4, 0.1, 1)
-	bk.bones(st, 9, 0.55)
-	_put(holder, id, st, _dry_rock(), _xf(x, y, 40.0), 0.8, 0.6)
-
-
-func _bone_heap(holder: Node, id: String, x: float, y: float) -> void:
-	var st := _tool()
-	bk.bones(st, 90, 1.5)
-	_put(holder, id, st, b.mat("barrow_bone", Color.WHITE, 0.85), _xf(x, y, 0.0))
 
 
 func _fire_basket(holder: Node, id: String, x: float, y: float) -> void:
@@ -1326,45 +1131,6 @@ func _fire_basket(holder: Node, id: String, x: float, y: float) -> void:
 	)
 
 
-func _trestle(holder: Node, id: String, x: float, y: float) -> void:
-	## The muster table thrown on its side, benches and cups about it.
-	var st := _tool()
-	var tip := Basis(Vector3(1, 0, 0), 1.2)
-	for k in range(3):
-		_box(
-			st,
-			(
-				Transform3D(tip, Vector3(0, 0.45, 0))
-				* Transform3D(Basis(), Vector3(0, 0, -0.34 + k * 0.34))
-			),
-			Vector3(3.0, 0.08, 0.32),
-			OAK * Color.WHITE.lerp(Color(0.7, 0.68, 0.66), rng.randf())
-		)
-	for k in [-1.1, 1.1]:
-		b.call(
-			"_tube",
-			st,
-			[Vector3(k, 0.4, 0.1), Vector3(k * 1.05, 0.1, 0.95)],
-			[0.06, 0.05],
-			DARK_WOOD,
-			OAK,
-			5
-		)
-	var bench := Transform3D(Basis(Vector3.UP, 0.7), Vector3(0.9, 0.22, 1.7))
-	_box(st, bench, Vector3(2.0, 0.08, 0.3), OAK)
-	for k in [-0.8, 0.8]:
-		_box(
-			st,
-			bench * Transform3D(Basis(), Vector3(k, -0.12, 0)),
-			Vector3(0.1, 0.2, 0.28),
-			DARK_WOOD
-		)
-	for k in range(5):
-		var at := Vector3(rng.randf_range(-1.4, 1.4), 0.05, rng.randf_range(0.8, 1.9))
-		b.call("_tube", st, [at, at + Vector3(0.12, 0.02, 0.05)], [0.05, 0.06], OAK, OAK * 1.2, 6)
-	_put(holder, id, st, _wood(), _xf(x, y, 75.0), 1.2, 0.9)
-
-
 func _sparth(st: SurfaceTool, xf: Transform3D) -> void:
 	## A sparth standing on its butt: 1.9 m ash haft, broad crescent blade.
 	b.call(
@@ -1383,24 +1149,6 @@ func _sparth(st: SurfaceTool, xf: Transform3D) -> void:
 		_box(st, xf * at, Vector3(w, 0.1, 0.02), STEEL)
 
 
-func _sparth_rack(holder: Node, id: String, x: float, y: float) -> void:
-	var st := _tool()
-	for k in [-1.2, 1.2]:
-		b.call(
-			"_tube", st, [Vector3(k, -0.1, 0), Vector3(k, 1.5, 0)], [0.07, 0.06], DARK_WOOD, OAK, 6
-		)
-	for h in [0.55, 1.3]:
-		b.call("_tube", st, [Vector3(-1.35, h, 0), Vector3(1.35, h, 0)], [0.05, 0.05], OAK, OAK, 5)
-	var node := _put(holder, id, st, _wood(), _xf(x, y, 95.0), 0.9, 1.4)
-	var arms := _tool()
-	for k in [0, 1, 3, 6]:
-		var lean := Basis(Vector3(1, 0, 0), -0.16)
-		_sparth(arms, Transform3D(lean, Vector3(-1.0 + k * 0.33, 0.0, 0.3)))
-	var fallen := Basis(Vector3(0, 1, 0), 0.6) * Basis(Vector3(0, 0, 1), -1.5)
-	_sparth(arms, Transform3D(fallen, Vector3(-0.4, 0.08, 1.1)))
-	_part(node, arms, _metal(), "%s_arms" % id, "Sparths")
-
-
 func _banner(holder: Node, id: String, x: float, y: float) -> void:
 	## The constable's madder banner, a strip of the court's black sewn down it.
 	var st := _tool()
@@ -1415,234 +1163,3 @@ func _banner(holder: Node, id: String, x: float, y: float) -> void:
 		_rag(cloth, Vector3(-0.05, 3.08, -0.62 + k * 0.25), 0.3, long, MADDER * 0.8)
 	_rag(cloth, Vector3(-0.09, 3.1, 0.0), 0.34, 2.1, COURT_BLACK)
 	_part(node, cloth, _cloth(), "%s_cloth" % id, "Cloth")
-
-
-func _bier(holder: Node, id: String, x: float, y: float) -> void:
-	## A stone bier. The first holds a gallowglass laid out in his mail; the second
-	## is empty, its shroud dragged off.
-	var st := _tool()
-	bk.hewn(st, Transform3D(Basis(), Vector3(0, 0.3, 0)), Vector3(2.5, 0.75, 1.1), LIMESTONE, 0.07)
-	var node := _put(holder, id, st, _dry_rock(), _xf(x, y, 80.0), 1.0, 0.8)
-	var cloth := _tool()
-	if id.ends_with("1"):
-		var body := _tool()
-		for q in [
-			[-0.1, 0.27, 0.13, 0.3],
-			[0.32, 0.24, 0.12, 0.28],
-			[-0.5, 0.26, 0.1, 0.2],
-			[0.75, 0.32, 0.09, 0.2]
-		]:
-			b.call(
-				"_blob",
-				body,
-				Vector3(q[0], 0.76, 0),
-				Vector3(q[1], q[2], q[3]),
-				Color(0.2, 0.2, 0.21),
-				0.12,
-				1
-			)
-		b.call(
-			"_tube",
-			body,
-			[Vector3(-0.72, 0.78, 0), Vector3(-0.9, 0.8, 0), Vector3(-1.06, 0.8, 0)],
-			[0.15, 0.13, 0.02],
-			STEEL,
-			STEEL,
-			8
-		)
-		_sparth(body, Transform3D(Basis(Vector3(0, 0, 1), 1.57), Vector3(0.95, 0.93, 0.02)))
-		_part(node, body, _metal(), "%s_dead" % id, "Dead")
-		for k in range(4):
-			_rag(cloth, Vector3(1.0 - k * 0.24, 0.72, 0.56), 0.2, 0.55, LINEN * 0.7)
-	else:
-		for k in range(8):
-			var z0 := -0.4 + k * 0.12
-			_rag(cloth, Vector3(1.25, 0.7, z0), 0.16, 0.68, LINEN)
-		b.call(
-			"_blob", cloth, Vector3(1.6, 0.05, 0.1), Vector3(0.6, 0.07, 0.5), LINEN * 0.85, 0.6, 1
-		)
-	_part(node, cloth, _cloth(), "%s_shroud" % id, "Shroud")
-
-
-# --- the cage store and the lower gate ---------------------------------------------
-
-
-func _build_cage_racks(holder: Node) -> void:
-	var lanterns := LANTERN.new(b)
-	lanterns.rng.seed = 3960
-	var i := 0
-	for q in b.z["cage_racks"]:
-		var n := int(q[3])
-		var half := n * 0.375
-		var wood := _tool()
-		rng.seed = 3900 + i
-		for e in [-1.0, 1.0]:
-			for s in [-1.0, 1.0]:
-				b.call(
-					"_tube",
-					wood,
-					[Vector3(e * half, -0.1, s * 0.4), Vector3(e * half, 2.35, -s * 0.05)],
-					[0.065, 0.055],
-					DARK_WOOD,
-					OAK,
-					6
-				)
-		b.call(
-			"_tube",
-			wood,
-			[Vector3(-half - 0.25, 2.25, 0), Vector3(half + 0.25, 2.25, 0)],
-			[0.07, 0.07],
-			OAK,
-			DARK_WOOD,
-			6
-		)
-		var iron := _tool()
-		var glow := _tool()
-		var lit := int(q[4])
-		for k in range(n):
-			var hx := -half + (k + 0.5) * 0.75
-			var drop := rng.randf_range(0.15, 0.55)
-			var hook := Vector3(hx, 2.2 - drop, 0)
-			b.call("_tube", iron, [Vector3(hx, 2.2, 0), hook], [0.014, 0.014], IRON, IRON, 3)
-			var on := k >= (n - lit) / 2 and k < (n - lit) / 2 + lit
-			var size := rng.randf_range(0.85, 1.1)
-			var turn := Basis(Vector3.UP, rng.randf())
-			if on:
-				bk.cage(iron, glow, hook, size, turn)
-			else:
-				var hung := Basis.from_scale(Vector3.ONE * size)
-				lanterns.dead(iron, Transform3D(turn * hung, hook - Vector3(0, 0.55 * size, 0)))
-		var id := "cage_rack_%d" % i
-		var node := _put(holder, id, wood, _wood(), _xf(q[0], q[1], q[2]))
-		_part(node, iron, _metal(), "%s_cages" % id, "Cages").cast_shadow = (
-			GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		)
-		if lit > 0:
-			_part(node, glow, _ember_mat(), "%s_flames" % id, "Flames").cast_shadow = (
-				GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			)
-		var box := BoxShape3D.new()
-		box.size = Vector3(half * 2.0 + 0.2, 2.2, 0.8)
-		_add_box(node, box, Vector3(0, 1.1, 0))
-		i += 1
-
-
-func _cage_heaps(holder: Node, id: String) -> void:
-	## The dead lanterns of the store, no two heaps alike (the layout's "cage_heaps"
-	## says what each one is): thrown in a heap, banked against the wall, trodden flat
-	## in the way, brought down with their rack, or set out in rows.
-	var iron := _tool()
-	var wood := _tool()
-	var lanterns := LANTERN.new(b)
-	lanterns.rng.seed = 3950
-	var origin := w3(81, 303, float(b.h_at(81, 303)))
-	var ground := func(p: Vector3) -> float:
-		return float(b.h_at(p.x + origin.x, -(p.z + origin.z))) - origin.y
-	for h in b.z["cage_heaps"]:
-		var how: Dictionary = h.duplicate()
-		how["turn"] = deg_to_rad(float(h["yaw"]))
-		var at := w3(h["at"][0], h["at"][1], 0.0) - Vector3(origin.x, 0, origin.z)
-		if h["kind"] == "ranks":
-			lanterns.ranks(iron, at, how, ground)
-			continue
-		lanterns.heap(iron, at, how, ground)
-		if h["kind"] == "rack":
-			_fallen_rack(wood, at + Vector3(0, float(ground.call(at)), 0), float(how["turn"]))
-	var rusty: Material = b.mat("barrow_rust", Color.WHITE, 0.9)
-	var node := _put(holder, id, iron, rusty, Transform3D(Basis(), origin))
-	_shadeless(node.get_node("Mesh"))
-	_part(node, wood, _wood(), "%s_rack" % id, "FallenRack")
-	var i := 0
-	for h in b.z["cage_heaps"]:
-		var foot := w3(h["at"][0], h["at"][1], float(b.h_at(h["at"][0], h["at"][1]))) - origin
-		var tall := float(h.get("tall", 0.3))
-		var turn := deg_to_rad(float(h["yaw"]))
-		var spread := Vector3(float(h["wide"]), 1.0, float(h["deep"]))
-		var box := BoxShape3D.new()
-		box.size = Vector3(spread.x * 1.6, tall + 0.4, spread.z * 1.6)
-		_add_box(node, box, foot + Vector3(0, box.size.y * 0.5, 0), turn)
-		if h["kind"] == "rack":
-			# The trestle that still stands, up to its beam.
-			var trestle := BoxShape3D.new()
-			trestle.size = Vector3(0.6, 1.6, 1.0)
-			_add_box(node, trestle, foot + Basis(Vector3.UP, turn) * Vector3(-1.35, 0.8, 0), turn)
-		var rows := [[1.05, -0.1], [0.92, tall * 0.55], [0.45, tall + 0.35]]
-		if h["kind"] == "ranks":
-			rows = [[1.0, -0.1], [1.0, 0.4]]
-		var shade := _lathe_shade(node, "cage_heap_%d" % i, rows, rows[-1][1] + 0.1)
-		shade.transform = Transform3D(Basis(Vector3.UP, turn) * Basis.from_scale(spread), foot)
-		i += 1
-
-
-func _fallen_rack(st: SurfaceTool, at: Vector3, turn: float) -> void:
-	## One of the lantern racks gone over: a trestle still up on one leg pair, the beam
-	## down across the heap and the other legs flat under it.
-	var yaw := Basis(Vector3.UP, turn)
-	var sticks := [
-		[Vector3(-1.55, 0.0, -0.42), Vector3(-1.2, 1.55, 0.02), 0.06],
-		[Vector3(-1.5, 0.0, 0.46), Vector3(-1.17, 1.6, -0.05), 0.06],
-		[Vector3(-1.45, 1.52, 0.0), Vector3(1.8, 0.12, 0.3), 0.068],
-		[Vector3(0.2, 0.07, -0.9), Vector3(1.8, 0.1, -0.5), 0.06],
-		[Vector3(0.5, 0.34, 0.55), Vector3(1.7, 0.06, 0.9), 0.055],
-	]
-	for q in sticks:
-		var line := [at + yaw * (q[0] as Vector3), at + yaw * (q[1] as Vector3)]
-		b.call("_tube", st, line, [q[2], q[2] * 0.85], DARK_WOOD, OAK, 6)
-
-
-func _lower_gate(holder: Node, id: String, x: float, y: float) -> void:
-	## A drystone wall across the cave mouth with one way through: jambs, a long
-	## lintel and a portcullis jammed half up. Local +x is the way out.
-	var st := _tool()
-	var xf := _xf(x, y, 338.0)
-	for side in [-1.0, 1.0]:
-		for c in range(7):
-			bk.hewn(
-				st,
-				Transform3D(
-					Basis(Vector3.UP, rng.randf_range(-0.05, 0.05)),
-					Vector3(0, 0.22 + c * 0.48, side * 2.15)
-				),
-				Vector3(1.25, 0.52, 0.95),
-				LIMESTONE.lerp(LIMESTONE_DARK, rng.randf() * 0.5),
-				0.07
-			)
-		var z0 := 2.7
-		while z0 < 9.0:
-			var w := rng.randf_range(0.6, 1.1)
-			var p := xf * Vector3(0, 0, side * (z0 + w * 0.5))
-			var g: float = float(b.h_at(p.x, -p.z)) - xf.origin.y
-			var courses := int(clampf((3.3 - g) / 0.36, 0.0, 9.0) * (1.0 - 0.06 * (z0 - 2.7)))
-			for c in range(courses):
-				bk.hewn(
-					st,
-					Transform3D(
-						Basis(),
-						Vector3(
-							rng.randf_range(-0.06, 0.06), g + 0.15 + c * 0.36, side * (z0 + w * 0.5)
-						)
-					),
-					Vector3(0.9, 0.38, w),
-					LIMESTONE.lerp(LIMESTONE_DARK, rng.randf() * 0.7),
-					0.09
-				)
-			z0 += w
-	bk.hewn(st, Transform3D(Basis(), Vector3(0, 3.6, 0)), Vector3(1.2, 0.55, 5.4), LIMESTONE, 0.07)
-	var node := _put(holder, id, st, _dry_rock(), xf)
-	var iron := _tool()
-	var jam := Transform3D(Basis(Vector3(1, 0, 0), 0.05), Vector3(0.1, 0, 0))
-	for k in range(7):
-		var z1 := -1.5 + k * 0.5
-		b.call(
-			"_tube",
-			iron,
-			[jam * Vector3(0, 3.5, z1), jam * Vector3(0, 2.35, z1), jam * Vector3(0, 2.1, z1)],
-			[0.04, 0.04, 0.005],
-			IRON,
-			IRON,
-			5
-		)
-	for h in [2.5, 2.95, 3.35]:
-		var bar := [jam * Vector3(0, h, -1.65), jam * Vector3(0, h, 1.65)]
-		b.call("_tube", iron, bar, [0.035, 0.035], IRON, IRON, 5)
-	_part(node, iron, _metal(), "%s_portcullis" % id, "Portcullis")

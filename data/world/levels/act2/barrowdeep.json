@@ -1,5 +1,5 @@
 {
- "_doc": "Barrowdeep (Act 2, zone 2) layout, one way through (README, M 2026-12-21): the old track climbs a limestone spur past the Lamplighter's cold cages to the great cairn, in at the barrow mouth, through the robbed chamber and down the souterrain into the Gallowglass hold (muster hall, burial gallery), through the squeeze to the sinkhole (waypoint, daylight), along the bat gallery to the black water (two shores round a lake that meet again), up the flowstone stair to the cage store, and past the Dunkeel Warden through the lower gate to the valley door and Dunkeel. Every space is on the route; the only pockets are the chamber's two side cells. Plan coordinates in metres: x east, y north. In Godot a plan point (x, y) at height h is Vector3(x, h, -y). Path points are [x, y, height, width]; \"under\": true marks ground below the roof. Written by tools/world/levels/layouts/act2_barrowdeep.py; build_zone.gd with the barrow dresser (tools/world/levels/dress_barrow.gd) turns it into scenes/zones/act2/barrowdeep.tscn.",
+ "_doc": "Barrowdeep (Act 2, zone 2) layout, one way through (README, M 2026-12-21): the old track climbs a limestone spur past the Lamplighter's cold cages to the great cairn, in at the barrow mouth, through the robbed chamber and down the souterrain into the Gallowglass hold (muster hall, burial gallery), through the squeeze to the sinkhole (waypoint, daylight), along the bat gallery to the black water (two shores round a lake that meet again), up the flowstone stair to the cage store, and past the Dunkeel Warden through the lower gate to the valley door and Dunkeel. Every space is on the route; the only pockets are the chamber's two side cells. Plan coordinates in metres: x east, y north. In Godot a plan point (x, y) at height h is Vector3(x, h, -y). Path points are [x, y, height, width]; \"under\": true marks ground below the roof. Written by tools/world/levels/layouts/act2_barrowdeep.py; build_zone.gd with the barrow dresser (tools/world/levels/dress_barrowdeep.gd) turns it into scenes/zones/act2/barrowdeep.tscn.",
  "id": "act2_barrowdeep",
  "display_name": "Barrowdeep",
  "act": 2,
@@ -12,7 +12,7 @@
  "cell": 1.0,
  "seed": 2202,
  "climate": "res://data/climate/frost.tres",
- "dresser": "res://tools/world/levels/dress_barrow.gd",
+ "dresser": "res://tools/world/levels/dress_barrowdeep.gd",
  "mounds": [
   [
    96,
