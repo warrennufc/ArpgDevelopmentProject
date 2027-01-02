@@ -98,6 +98,29 @@ func _cut(at: Transform3D, poly: PackedVector2Array, col: Color, lip := 0.022) -
 			KIT.tri(st, v[0], v[1], v[2], q[1], at.basis.z)
 
 
+## A flat shape laid on a face.
+func _fill(at: Transform3D, poly: PackedVector2Array, col: Color) -> void:
+	var tris := Geometry2D.triangulate_polygon(poly)
+	for i in range(0, tris.size(), 3):
+		var v := []
+		for j in range(3):
+			var p := poly[tris[i + j]]
+			v.append(at * Vector3(p.x, p.y, 0))
+		KIT.tri(st, v[0], v[1], v[2], swept(col), at.basis.z)
+
+
+## A shallow carving: the stone a little darker, held by a cut line with a lit edge.
+func _carve(at: Transform3D, poly: PackedVector2Array, col: Color) -> void:
+	_fill(at.translated_local(Vector3(0, 0, 0.005)), poly, _shade(col, 0.55))
+	for k in range(poly.size()):
+		var p := Vector3(poly[k].x, poly[k].y, 0.004)
+		var e := poly[(k + 1) % poly.size()]
+		var to := Vector3(e.x, e.y, 0.004)
+		var lit := Vector3(0.016, -0.02, -0.002)
+		KIT.beam(st, at * (p + lit), at * (to + lit), 0.035, _shade(col, 1.7))
+		KIT.beam(st, at * p, at * to, 0.03, _shade(col, 0.38))
+
+
 # --- timber, iron, rope -------------------------------------------------------
 
 
@@ -327,7 +350,7 @@ func _bench(_s: float) -> Shape3D:
 
 func _dry_rack(_s: float) -> Shape3D:
 	## The herbalist's rack: two crossed trestles, three poles, and what is left of the
-	## herbs tied on them in bundles, frozen black.
+	## herbs tied on them in bundles, frozen pale as straw.
 	for x: float in [-1.0, 1.0]:
 		_timber(on_ground(x, 0.33, -0.15), Vector3(x, 1.98, -0.06), 0.13, 0.13, vary(GREY_OAK))
 		_timber(on_ground(x, -0.33, -0.15), Vector3(x, 1.98, 0.06), 0.13, 0.13, vary(OAK))
@@ -348,13 +371,19 @@ func _dry_rack(_s: float) -> Shape3D:
 	]:
 		var z: float = 0.08 if q[1] > 1.5 else 0.19
 		_bundle(Vector3(q[0], float(q[1]) + 0.02, z), q[2])
-	_mound(Transform3D(Basis(Vector3.BACK, 0.02), Vector3(0.45, 1.88, 0)), 0.5, 0.06, 0.07, 10)
+	# Snow lies along the poles.
+	for q: Array in [[-0.55, 1.89, 0.0, 0.5], [0.5, 1.92, 0.0, 0.52], [-0.1, 1.36, 0.11, 0.4]]:
+		var at := Transform3D(Basis(Vector3.BACK, 0.02), Vector3(q[0], q[1], q[2]))
+		_mound(at, q[3], 0.085, 0.09, 12, 0.6)
+	_mound(
+		Transform3D(Basis(Vector3.BACK, 0.02), Vector3(0.3, 0.78, 0.2)), 0.7, 0.085, 0.09, 12, 0.6
+	)
 	return box_shape(Vector3(2.2, 1.6, 0.5))
 
 
 ## A bundle of stalks hung head down: tied tight at the top, a ragged brush below.
 func _bundle(top: Vector3, tall: float) -> void:
-	var col := vary(Color(0.33, 0.27, 0.15, 0.1), 0.25)
+	var col := vary(Color(0.66, 0.53, 0.3, 0.1), 0.15)
 	_rod([top, top - Vector3(0, tall * 0.25, 0)], [0.03, 0.05], 6, col)
 	_rod([top - Vector3(0, 0.05, 0), top - Vector3(0, 0.1, 0)], 0.055, 7, ROPE)
 	for k in range(11):
@@ -365,7 +394,7 @@ func _bundle(top: Vector3, tall: float) -> void:
 			[top - Vector3(0, tall * 0.2, 0), low + Vector3(0, tall * 0.3, 0), low],
 			[0.035, 0.075, 0.02],
 			4,
-			vary(col, 0.35)
+			vary(col, 0.28)
 		)
 
 
@@ -526,60 +555,32 @@ func _stiff(rows: Array, col: Color, folds: float, stripes: Array = []) -> void:
 		before = row
 
 
-func _smock(top: Vector3, size: float, col: Color, tilt: float) -> void:
-	## Hung by its shoulders, arms out as they froze, the hood flopped forward.
-	var at := func(x: float, y: float, z := 0.0) -> Vector3:
-		return top + Vector3(x * cos(tilt) - y * sin(tilt), x * sin(tilt) + y * cos(tilt), z) * size
-	for s: float in [-1.0, 1.0]:
-		var droop := rng.randf_range(-0.12, 0.1)
-		_stiff(
-			[
-				[at.call(s * 0.16, -0.1), 0.13 * size, 0.06],
-				[at.call(s * 0.42, -0.24 + droop * 0.5), 0.1 * size, 0.07],
-				[at.call(s * 0.62, -0.42 + droop), 0.12 * size, 0.08]
-			],
-			_shade(col, 0.88),
-			0.6
-		)
-	_stiff(
-		[
-			[at.call(0, 0.02, 0.02), 0.15 * size, 0.05],
-			[at.call(0, -0.08, 0.02), 0.27 * size, 0.1],
-			[at.call(0, -0.4, 0.02), 0.25 * size, 0.13],
-			[at.call(0.02, -0.56, 0.02), 0.24 * size, 0.1],
-			[at.call(0.03, -0.96, 0.03), 0.38 * size, 0.17]
-		],
-		col,
-		1.5
-	)
-	_stiff(
-		[
-			[at.call(0, 0.05, 0.1), 0.13 * size, 0.06],
-			[at.call(0.01, -0.12, 0.13), 0.14 * size, 0.09],
-			[at.call(0.03, -0.27, 0.12), 0.03 * size, 0.03]
-		],
-		_shade(col, 1.16),
-		0.2
-	)
-	icicles(at.call(-0.3, -0.95, 0.12), at.call(0.34, -0.95, 0.12), 8.0, 0.18)
-
-
-func _hose(top: Vector3, col: Color) -> void:
-	## Two legs and a waistband, kicking as if someone were still in them.
-	_stiff([[top, 0.2, 0.06], [top - Vector3(0, 0.16, 0), 0.22, 0.1]], _shade(col, 0.8), 0.3)
-	for s: float in [-1.0, 1.0]:
-		var kick := rng.randf_range(0.02, 0.1)
-		_stiff(
-			[
-				[top + Vector3(s * 0.11, -0.14, 0), 0.115, 0.1],
-				[top + Vector3(s * (0.13 + kick * 0.4), -0.5, 0.03), 0.085, 0.09],
-				[top + Vector3(s * (0.13 + kick), -0.86, 0.02), 0.06, 0.07],
-				[top + Vector3(s * (0.17 + kick), -0.97, 0.05), 0.065, 0.07],
-				[top + Vector3(s * (0.3 + kick), -1.02, 0.1), 0.035, 0.04]
-			],
-			col,
-			0.4
-		)
+## A sheet frozen flat where it hung: folds from the rope down, and one low corner bent
+## forward as it was when it froze. `top` gives the rope's height at x; `bands` are the
+## rows woven in the second colour.
+func _sheet(top: Callable, at: Vector3, cols: Array, corner: float, bands: Array = []) -> void:
+	var wide := 6
+	var deep := 8
+	var phase := rng.randf() * TAU
+	var spot := func(i: int, k: int) -> Vector3:
+		var u := k / float(wide) * 2.0 - 1.0
+		var t := i / float(deep)
+		var x := at.x + u * at.y + 0.03 * t * sin(phase)
+		var p := Vector3(x, float(top.call(x)) + 0.03 - t * at.z, 0.03)
+		p.z += 0.045 * sin(u * 4.5 + phase) * (0.25 + t)
+		p.y += 0.02 * sin(u * 7.0 + phase) * t
+		var bent := maxf(u * corner + t - 1.25, 0.0)
+		return p + Vector3(-corner * 0.25, 0.5, 0.55) * bent
+	for i in range(deep):
+		for k in range(wide):
+			var q := [
+				spot.call(i, k), spot.call(i, k + 1), spot.call(i + 1, k + 1), spot.call(i + 1, k)
+			]
+			var flat := (q[1] - q[0] as Vector3).cross(q[2] - q[0]).normalized()
+			flat *= signf(flat.z)
+			var lit := clampf(0.95 + 0.6 * flat.x + 0.45 * flat.y, 0.6, 1.5)
+			var tone := _shade(cols[1 if i in bands else 0], lit * rng.randf_range(0.96, 1.04))
+			KIT.quad(st, q[0], q[1], q[2], q[3], swept(tone), Vector3(0, 0.1, 1))
 
 
 func _wash_line(_s: float) -> Shape3D:
@@ -605,7 +606,7 @@ func _wash_line(_s: float) -> Shape3D:
 				6,
 				WET_OAK
 			)
-	var sag := func(x: float) -> float: return 1.72 - 0.22 * (1.0 - x * x / 4.0) - x * 0.01
+	var sag := func(x: float) -> float: return 1.74 - 0.3 * (1.0 - x * x / 4.0) - x * 0.01
 	var line := []
 	for k in range(13):
 		var x := lerpf(-2.0, 2.0, k / 12.0)
@@ -613,24 +614,18 @@ func _wash_line(_s: float) -> Shape3D:
 	_rod(line, 0.028, 5, ROPE)
 	var undyed := Color(0.6, 0.52, 0.39, 0.1)
 	var madder := Color(0.42, 0.09, 0.055, 0.1)
-	var woad := Color(0.1, 0.16, 0.27, 0.1)
-	_smock(Vector3(-1.32, sag.call(-1.32), 0), 1.0, undyed, 0.07)
-	_hose(Vector3(0.52, float(sag.call(0.52)) + 0.02, 0), woad)
-	# A striped blanket thrown over the rope, one end longer than the other.
-	var rows := []
-	var bands := []
-	for k in range(10):
-		var t := k / 9.0
-		rows.append(
-			[Vector3(-0.34 + t * 0.03, float(sag.call(-0.34)) + 0.04 - t * 1.0, 0.03), 0.4, 0.05]
-		)
-		bands.append(undyed * 0.9 if k in [7, 9] else madder)
-	_stiff(rows, madder, 1.4, bands)
-	_smock(Vector3(1.34, sag.call(1.34), 0), 0.74, Color(0.36, 0.27, 0.13, 0.1), -0.12)
-	for x: float in [-1.5, -1.14, -0.68, 0.0, 0.38, 0.66, 1.22, 1.48]:  # split pegs
+	var woad := Color(0.17, 0.25, 0.38, 0.1)
+	# A bed sheet, a banded blanket, a rag, and a dyed cloth: no two one length. The rag
+	# hangs where the washerwoman stands behind, so that she stays in view.
+	_sheet(sag, Vector3(-1.36, 0.43, 1.1), [undyed, undyed], -1.0)
+	_sheet(sag, Vector3(-0.42, 0.37, 0.78), [madder, undyed * 0.9], 1.0, [5, 7])
+	_sheet(sag, Vector3(0.3, 0.17, 0.34), [undyed * 0.85, undyed], 1.0)
+	_sheet(sag, Vector3(1.5, 0.31, 0.92), [woad, undyed], 1.0, [6])
+	icicles(Vector3(-1.72, 0.52, 0.06), Vector3(-1.1, 0.5, 0.06), 9.0, 0.2)
+	for x: float in [-1.7, -1.02, -0.7, -0.14, 0.2, 0.4, 1.28, 1.72]:  # split pegs
 		var y: float = sag.call(x)
 		_timber(Vector3(x, y + 0.07, 0.07), Vector3(x, y - 0.08, 0.09), 0.035, 0.035, PALE_OAK)
-	for q: Array in [[-0.86, 0.12], [0.92, 0.14], [1.72, 0.14]]:
+	for q: Array in [[-0.9, 0.1], [0.8, 0.22], [1.1, 0.1]]:
 		_mound(Transform3D(Basis(), Vector3(q[0], sag.call(q[0]), 0)), q[1], 0.045, 0.06, 8)
 	return null
 

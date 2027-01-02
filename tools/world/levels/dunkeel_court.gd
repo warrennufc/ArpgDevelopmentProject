@@ -112,29 +112,20 @@ func _cage() -> void:
 
 
 func _oath_stone(holder: Node, id: String, pos: Array) -> void:
-	## Where a gallowglass captain was made: a great boulder with two footprints cut in
-	## its worn top, a leaning slab behind with his axe on it, old iron left as gifts.
+	## Where a gallowglass captain was made: a low flat stone to stand on, two footprints
+	## worn side by side in it, a leaning slab behind with his axe, old iron left as gifts.
 	begin_out(pos)
-	var top := Plane(Vector3(-0.16, 1.0, 0.26).normalized(), 0.64)
-	var planes: Array[Plane] = [top, Plane(Vector3.DOWN, 0.4)]
-	for k in range(8):
-		var a := TAU * (k + rng.randf_range(-0.2, 0.2)) / 8.0
-		var n := Vector3(cos(a), rng.randf_range(0.02, 0.4), sin(a)).normalized()
-		var wide := Vector3(cos(a) * 1.22, 0, sin(a) * 1.0).length()
-		planes.append(Plane(n, wide * rng.randf_range(0.88, 1.06)))
-		n = Vector3(cos(a + 0.4), rng.randf_range(0.8, 1.5), sin(a + 0.4) * 1.1).normalized()
-		if absf(n.x) > 0.3 or n.z < 0.0:
-			planes.append(Plane(n, rng.randf_range(0.84, 0.96)))
-	_stone(Transform3D(), planes, _shade(GRANITE, 1.06), 0.09)
-	var right := Vector3.UP.cross(Vector3.BACK)
-	var up := right.slide(top.normal).normalized().cross(top.normal).normalized()
-	up = -up if up.z > 0.0 else up
+	var high := 0.25
+	var planes: Array[Plane] = [Plane(Vector3.UP, high), Plane(Vector3.DOWN, 0.4)]
+	for q: Array in [
+		[0.1, 1.16], [0.75, 1.2], [1.45, 0.84], [2.2, 1.16], [3.2, 1.2], [4.1, 1.06], [5.3, 1.02]
+	]:
+		var n := Vector3(cos(q[0]), rng.randf_range(0.04, 0.16), sin(q[0])).normalized()
+		planes.append(Plane(n, q[1]))
+	_stone(Transform3D(), planes, _shade(GRANITE, 1.02), 0.07)
+	var flat := Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP)
 	for s: float in [-1.0, 1.0]:
-		var spot := Vector3(s * 0.2 + 0.02, 0, 0.12 - s * 0.1)
-		spot.y = (top.d - top.normal.x * spot.x - top.normal.z * spot.z) / top.normal.y
-		var x := up.cross(top.normal).normalized()
-		var at := Transform3D(Basis(x, up, top.normal) * Basis(Vector3.BACK, -s * 0.07 - 0.2), spot)
-		_cut(at, _sole(s), _shade(GRANITE, 1.4), 0.04)
+		_print(Transform3D(flat, Vector3(s * 0.21 - 0.16, high, 0.24)), _sole(s))
 	# The slab, split from the cliff, leaning as if it listened.
 	var m := _lean(Vector3(0.9, 0, -0.95), 0.12, 0.17, -0.08)
 	_hewn(
@@ -154,25 +145,25 @@ func _oath_stone(holder: Node, id: String, pos: Array) -> void:
 		0.09
 	)
 	var face := m.translated_local(Vector3(0, 0, 0.2))
-	_cut(face, _poly([[-0.17, 0.5], [-0.09, 0.5], [-0.07, 2.12], [-0.14, 2.12]]), GRANITE)
+	_carve(face, _poly([[-0.17, 0.5], [-0.09, 0.5], [-0.07, 2.12], [-0.14, 2.12]]), GRANITE)
 	var blade := [[-0.15, 1.6], [0.08, 1.58], [0.2, 1.42], [0.28, 1.2]]
 	blade += [[0.38, 1.42], [0.42, 1.68], [0.36, 1.94], [0.24, 2.12], [0.18, 1.96], [0.06, 1.86]]
-	_cut(face, _poly(blade + [[-0.13, 1.86]]), GRANITE, 0.03)
+	_carve(face, _poly(blade + [[-0.13, 1.86]]), GRANITE)
 	_mound(Transform3D(Basis(Vector3.BACK, 0.3), m * Vector3(-0.16, 2.33, 0.0)), 0.24, 0.17, 0.12)
 	_offerings()
-	var lie := Vector3(-0.2, 0, -0.5)  # snow along the back of its top
-	lie.y = (top.d - top.normal.x * lie.x - top.normal.z * lie.z) / top.normal.y - 0.03
-	_mound(
-		Transform3D(Basis(right, top.normal, right.cross(top.normal)), lie),
-		0.5,
-		0.24,
-		0.08,
-		18,
-		1.0,
-		true
-	)
+	# Snow lies on its far corner, where nobody steps.
+	_mound(Transform3D(Basis(), Vector3(0.8, high - 0.02, -0.4)), 0.34, 0.2, 0.07, 14, 0.8, true)
 	_drift(0.55, -0.62, 0.7, 0.3, 0.5)
 	finish(holder, "LM_%s" % id, b.call("_cyl", 1.1, 1.6), Transform3D(Basis(), Vector3(0, 0.6, 0)))
+
+
+## A footprint sunk in a flat stone: its rim in shade on the far side, old snow in it.
+func _print(at: Transform3D, sole: PackedVector2Array) -> void:
+	_fill(at.translated_local(Vector3(0, 0, 0.004)), sole, _shade(GRANITE, 0.3))
+	var inner := PackedVector2Array()
+	for p in sole:
+		inner.append(p * Vector2(0.62, 0.8) + Vector2(0.01, -0.035))
+	_fill(at.translated_local(Vector3(0, 0, 0.009)), inner, Color(0.5, 0.58, 0.68, 0.1))
 
 
 ## The print of a bare foot, heel low and toes up; `s` is which foot.
@@ -191,16 +182,16 @@ static func _sole(s: float) -> PackedVector2Array:
 		[-0.085, 0.04],
 		[-0.08, -0.2]
 	]:
-		out.append(Vector2(q[0] * s * 1.15, q[1]) * 1.2)
+		out.append(Vector2(q[0] * s * 1.05, q[1]) * 1.45)
 	if s < 0.0:
 		out.reverse()
 	return out
 
 
-## Iron given to the stone: a sword let into the ground, a helmet, collars, a spearhead.
+## Iron given to the stone: a sword let into the ground beside it, a helmet laid on it.
 func _offerings() -> void:
 	var old := Color(0.36, 0.25, 0.19, 0.1)
-	var foot := on_ground(-0.96, 1.08, -0.1)
+	var foot := on_ground(-1.12, -0.5, -0.1)
 	var tip := foot + Vector3(-0.06, 1.3, -0.2)
 	var way := (tip - foot).normalized()
 	KIT.beam(st, foot, foot.lerp(tip, 0.78), 0.085, Color(0.4, 0.39, 0.4, 0.1))
@@ -208,14 +199,7 @@ func _offerings() -> void:
 	var guard := foot.lerp(tip, 0.78)
 	_rod([guard - Vector3(0.2, -0.05, 0), guard, guard + Vector3(0.2, -0.05, 0)], 0.04, 6, old)
 	KIT.rock(st, tip + way * 0.03, Vector3.ONE * 0.09, old, rng)
-	for q: Array in [[-0.2, 1.2, 0.2], [0.18, 1.16, 0.15]]:
-		var ring := []
-		for k in range(13):
-			var a := TAU * k / 12.0
-			var at := Vector2(float(q[0]) + cos(a) * q[2], float(q[1]) + sin(a) * q[2])
-			ring.append(on_ground(at.x, at.y, 0.08 - 0.05 * sin(a)))
-		_rod(ring, 0.035, 5, vary(old))
-	var helm := on_ground(0.6, 1.1, 0.0)
+	var helm := Vector3(-0.78, 0.24, -0.34)
 	_rod(
 		[
 			helm,
