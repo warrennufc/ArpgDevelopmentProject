@@ -11,7 +11,8 @@ extends Node3D
 
 const META := &"surface"
 const DEFAULT := &"stone"
-const WET_STONE := &"wet_stone"
+## Recorded surface to what it is once rain has soaked it.
+const WET_FOR := {&"stone": &"wet_stone", &"sand": &"wet_sand"}
 const PLANK_WAY := "Togher_"
 ## Contract surface to the recorded surface nearest to it.
 const SOUND_FOR := {
@@ -39,11 +40,11 @@ var _query := PhysicsRayQueryParameters3D.new()
 var _warm_up := 3
 
 
-## The recorded surface for a contract surface. Rain (wet) turns stone into
-## wet stone; the other surfaces have no wet recording yet.
+## The recorded surface for a contract surface. Rain (wet) soaks stone and sand; the
+## other surfaces have no wet recording.
 static func sound_surface(surface: StringName, wet: bool = false) -> StringName:
 	var sound: StringName = SOUND_FOR.get(surface, DEFAULT)
-	return WET_STONE if wet and sound == DEFAULT else sound
+	return WET_FOR.get(sound, sound) if wet else sound
 
 
 ## A zone's ground takes a moment to read: that happens as the zone opens, not on the

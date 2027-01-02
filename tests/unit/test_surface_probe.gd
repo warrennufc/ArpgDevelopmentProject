@@ -50,9 +50,11 @@ func test_every_contract_surface_has_footsteps() -> void:
 			)
 
 
-func test_rain_only_changes_stone() -> void:
+func test_rain_soaks_stone_and_sand() -> void:
 	assert_eq(SurfaceProbe.sound_surface(&"stone", true), &"wet_stone")
 	assert_eq(SurfaceProbe.sound_surface(&"stone"), &"stone")
+	assert_eq(SurfaceProbe.sound_surface(&"sand", true), &"wet_sand")
+	assert_eq(SurfaceProbe.sound_surface(&"sand"), &"sand")
 	assert_eq(SurfaceProbe.sound_surface(&"mud", true), &"mud")
 	assert_eq(SurfaceProbe.sound_surface(&"lava"), &"stone", "unknown tag")
 

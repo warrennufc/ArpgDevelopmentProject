@@ -1,5 +1,5 @@
 {
- "comment": "One row per skill and status sound in assets/audio/sfx: tools/audio/synth_sfx.py levels its takes from it (except bow_release, made by synth_placeholder_sfx.py), tests/unit/test_skill_sfx_levels.gd checks them against it. lufs = loudest 100 ms K-weighted window (docs/audio/sfx-loudness.md). role = what the sound may cover: a hit leads everything, a swing or a cast stays under the hit it leads to. PLACEHOLDER (#103): set by number, nobody has listened yet.",
+ "comment": "One row per skill and status sound in assets/audio/sfx: tools/audio/build_skills.py (the hero's skills) and synth_sfx.py (statuses and dodges) level their takes from it, tests/unit/test_skill_sfx_levels.gd checks them against it. lufs = loudest 100 ms K-weighted window (docs/audio/sfx-loudness.md). role = what the sound may cover: a hit leads everything, a swing or a cast stays under the hit it leads to. PLACEHOLDER (#103): set by number, nobody has listened yet.",
  "sounds": {
   "shatter": {"role": "hit", "lufs": -13.0},
   "slam": {"role": "hit", "lufs": -13.5},

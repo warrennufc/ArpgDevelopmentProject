@@ -140,11 +140,34 @@ at most, so chance never turns that round. Until 2026-12-31 these takes were lev
 by their peak: the axe's swing came out 5 dB louder than its hit, and a Blink 8 dB
 louder than it. All levels are PLACEHOLDER until someone listens (#103).
 
-The axe, arrow, skean, slam, blast, Shatter and Overload takes are too spiky to reach their
-level under -1 dBFS, so the generator bends their peaks, first milliseconds included: 3 to
-5 dB off the peak, under 1 dB off the energy of the first 10 ms in the arrow and skean,
-which are bent most. Their crest then matches the recorded arrow and skean. Stagger lands on
-the same tick as the slam that causes it, so it knocks above the slam's low band.
+The 15 sounds of the hero's skills are built from CC0 recordings by
+`tools/audio/build_skills.py` since 2027-01-02 (#74); statuses and dodges are still
+synthesised by `tools/audio/synth_sfx.py`. What tells a light hit from a heavy one is how
+low it goes and how long it lasts:
+
+| Hit | Energy under 150 Hz | Time to fall 20 dB | Length of the takes |
+| --- | --- | --- | --- |
+| Skean | 7 to 12% | 78 to 136 ms | 0.19 to 0.27 s |
+| Arrow | 8 to 14% | 77 to 122 ms | 0.23 to 0.33 s |
+| Wand or staff bolt | 18 to 23% | 135 to 306 ms | 0.36 to 0.51 s |
+| Axe | 33 to 41% | 121 to 184 ms | 0.44 to 0.61 s |
+| Blast | 38 to 44% | 192 to 273 ms | 0.60 to 0.82 s |
+| Fireball | 33 to 40% | 267 to 359 ms | 0.90 to 1.22 s |
+| Slam | 67 to 69% | 266 to 334 ms | 0.98 to 1.32 s |
+
+The synthesised slam had 95% of its energy under 150 Hz and the axe 87%: weight without a
+crack. No two takes of a key share a length or their main recording. Impacts start on the
+first sample. What swells is loudest where the old takes were, just before the blow or the
+shot: the light swing at 99 to 109 ms (96 to 110 before), the heavy one at 218 to 252 ms (210
+to 264), the draw at 316 to 346 ms (347 to 373), the staff's hum at 443 to 466 ms (469 to 484).
+
+Takes too spiky for their level under -1 dBFS have their peaks bent: up to 6 dB in the
+hits, and in the synthesised Shatter and Overload 3 to 5 dB. Stagger lands on the same tick as the
+slam that causes it, so 65 to 500 ms into the slam its 450 to 1900 Hz is turned down for
+Stagger's knocks, which lead it there again by about 10 dB (4 dB without).
+`fire_loop` is laid out on a ring of 2.55 s: three beds closed by a cross-fade, embers that
+wrap around the join. Its 400 ms level moves 1.5 dB in all, as a real fire's does (0.8 dB in
+the old one).
 
 One skill on a pack (2027-01-01, #425). Every enemy a skill hit used to start its own
 sounds at full level. `SfxBank` now plays one-shots from one shared pool under the crowd
@@ -170,6 +193,17 @@ The least heard of any warning is now 0.28 s, a crab's under a fireball; it was 
 fireball on one enemy leaves 84% (73%). The limits, the 0.1 s and the measure itself are
 PROPOSED, and nobody has listened yet (#103). Recordings and tools: project files
 `audio/skill_crowd/`.
+
+The same test with the recorded takes (2027-01-02), which reach higher than the
+synthesised ones and so cover a little more of a warning:
+
+| On five enemies | Loudest 100 ms | Highest peak | Warning heard (worst) |
+| --- | --- | --- | --- |
+| Slam with Stagger | -16.7 LUFS | -2.5 dBFS | 77% (56%) |
+| Blast with Bleed | -16.9 | -1.4 | 81% (72%) |
+| Fireball with Ignite | -18.1 | -3.1 | 76% (54%) |
+
+The least heard is a crab's under a slam or a fireball, 0.26 s.
 
 ## Still to check
 
