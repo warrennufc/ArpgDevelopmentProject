@@ -89,36 +89,38 @@ A card in the skill trees wins where it names a number. These do:
 
 ## What each effect looks and sounds like
 
-PROPOSED, except M's colours: Chaos is dark purple, the Sluagh bleed black ichor, orange belongs to ember and fire. Every value is in [`data/combat/status_looks.json`](../../../data/combat/status_looks.json), and the tables below are written from it. This section spells out rule 9; the flash, kick and burst of the four big moments stay in [spec 0008](0008-hit-feedback-and-deaths.md).
+PROPOSED, except M's colours: Chaos is dark purple, the Sluagh bleed black ichor, orange belongs to ember and fire. The values live in [`data/combat/status_looks.json`](../../../data/combat/status_looks.json); a test holds the numbers below to it. This spells out rule 9. The flash, kick and burst of the four big moments stay in [spec 0008](0008-hit-feedback-and-deaths.md).
 
-**References and the qualities matched.** (1) Spec 0008: contrast does the work, and no more than three flashes a second. (2) The art direction's palette and the painted picture (PR 465): a dim ground, with effects as the brightest things on it. (3) Genre principle: in a crowd you read *where* on a body something happens long before you read its colour. So every look has its own place: Chill the legs, Blind the eyes, Stun a ring round the head, Ignite the shoulders, Bleed and Wither the ground below.
+**References and the qualities matched.** (1) Spec 0008: contrast does the work, and never more than three flashes a second. (2) [The painted picture](../../art/painted-picture.md), on main: a dim ground in one colour, effects as the brightest things on it. (3) Genre principle: in a crowd you read *where* on a body something happens long before its colour.
 
 ### Rules for looks
 
-1. **Start, hold, end.** A look is there within 0.15 s, on the tick the rules start the effect, and gone 0.25 s after they end it. A hit that only renews the time shows and plays nothing. A new step or stack does.
-2. **Several on one body.** The first two on rule 9's list show their pieces. The tint is chosen by itself: the first on the list that has one (Freeze, then Wither, then Chill). What drops out of the two goes on working, and its icon stays. When a place comes free, the next one fades in over 0.15 s without a sound.
-3. **In a crowd** the four enemies nearest the hero, and the hero himself, show two effects. Everybody else shows the first one with half its pieces. With twelve enemies and the two heaviest effects that is 296 pieces at most, limit 300. Four status lights on screen at most, the nearest ones.
-4. **Nothing flickers.** Arcs and flames may change shape at most three times a second as a whole, and no light goes on and off. With Reduced flashing (spec 0008) the arcs stand still.
-5. **On the hero** the tint is half as strong, and nothing covers his weapon, his face or the ember on his chest. His hold shows first, as on an enemy.
-6. **Freeze tells when it ends.** Cracks run through the ice in its last 0.3 s. On the hero that is exactly when a pressed key starts to count (rule 7 above). If the Freeze is broken early, it goes straight to its end.
-7. **Death ends every look** on the killing tick, and the death of spec 0008 takes over. With Gore off, Bleed drops grey dust in place of ichor or blood and leaves no trail.
-8. **Nothing on the ground looks like an attack.** Overload's ring is the light orange of embers (`#FFA040`), well away from the warning red, and gone in 0.4 s. Ignite's deeper orange (`#FF731F`) is the closest any look comes to that red, so its flames stay up on the body.
-9. **Big bodies** carry the same number of pieces. Only the shape grows with their height.
+1. **Every look has its own place.** Freeze: whole body; Stun: round the head; Stagger: bent body; Ignite: shoulders and above; Bleed: wound down to the ground; Wither: pool at the feet; Chill: legs; Shock: chest down the limbs; Blind: over the eyes. The three pairs that could be mixed up differ in outline: Bleed is single drops that never join, Wither one closed pool with a bright rim. Chill stands upright in fog, Stagger is bent double with nothing at its feet. Shock is long forks down the limbs, Stun a flat crown.
+2. **Start and end.** A look is there within 0.15 s and gone 0.25 s after the effect ends. Renewing the time shows and plays nothing; a new step or stack does.
+3. **Several on one body.** The first two on rule 9's list show their pieces, and one tint: the first on the list that has one (Freeze 0.55; Wither 0.10, 0.16, 0.22, 0.28, 0.34; Chill 0.10, 0.18, 0.26). When a place comes free, the next one fades in without a sound. The icons always show everything.
+4. **In a crowd** the four enemies nearest the hero, and he himself, show two effects. Everybody else shows one, with half its pieces. There are never more than 300 lasting pieces: he takes his first, then the enemies from near to far. A body left without pieces keeps its tint, or gets a tint of 0.15 in its effect's colour. Two packs, 24 enemies with Ignite and Wither would ask for 440, so the 11 farthest go without.
+5. **Light is steady.** Only Ignite and Overload have a light. At most four status lights are on screen, the nearest ones, and they light up at most three times in any second, all together. Overload's two pulses count as two. What finds no room plays without its light; nothing waits. A flame's light may waver by 18 radians a second and 4% at most, too little to count as a flash. Flames and forks change shape at most three times a second. With Reduced flashing (spec 0008) there are no status lights and the forks stand still.
+6. **On the hero** the tint is half as strong, and nothing covers his weapon, his face or the ember on his chest.
+7. **Freeze tells when it ends:** the ice cracks in its last 0.3 s. On the hero that is when a pressed key starts to count (rule 7 above).
+8. **Bleed has the colour of what the body is made of** (`materials` in spec 0008's data). Its trail holds 40 drops in all, each for 4 s, apart from 0008's stains. Gore Reduced: drops, no trail. Off: grey dust, no trail.
+9. **Death ends every look** on the killing tick. Big bodies carry the same number of pieces; only the shape grows.
+
+**Colours are chosen for after the painted picture.** It gives pale colours the zone's own, so each type's main colour is a strong one that keeps its hue in every zone, and its pale partner is only there to be bright. So no effect needs a mask. Two prices: Lightning is violet with a white core that takes some of the zone's colour, and Chaos has a bright purple rim (`#AA46DC`) round M's dark purple, because dark purple alone can't be seen on dark ground.
 
 ### Icons
 
-- **Enemy:** a row under the life bar at the top of the screen (`FoePlate`), for the enemy shown there. Nothing floats over heads in a crowd. Each icon is 28 px. A body can carry seven at once: one hold and the six others. They take 232 of the plate's 560 px, so nothing is ever left out.
-- **Hero:** a row above his life, 32 px each, 260 px for seven.
-- **Both:** in the order of rule 9's list, from the left. A dark ground, the sign in the look's light colour. Stacks are a figure of 15 px in the corner. A dark hand sweeps away with the time left, as on a skill slot. Each sign has its own shape, so it is known without its colour. No red and, apart from the flame, no orange.
+- **Enemy:** a row under the life bar at the top of the screen (`FoePlate`, PR 475), 28 px each. One hold and six others are the most a body can carry: 232 px of the plate's 560. Nothing floats over heads in a crowd.
+- **Hero:** a row above his life, 32 px each, 260 px for him at most.
+- **Both:** in rule 9's order from the left, a bright sign on a dark ground. Stacks are a figure of 15 px in the corner, and a dark hand sweeps the time away, as on a skill slot. Every sign has its own shape. No red, and no orange but the flame.
 
 ### Rules for sounds
 
-- **One blow, one effect sound:** the weapon's impact always, plus the one with the best rank. So a Shard that Freezes plays the Freeze and not the Chill. On a killing blow the death is heard instead, unless the blow Shattered or Overloaded.
-- **At most three different effect sounds start within 0.1 s.** The best ranks win and the rest stay silent; none is cut off. The same sound on many bodies follows spec 0008's crowd rule (each further one 4 dB softer). What lands on the hero goes before everything on enemies.
-- **Enemy warnings come first.** Every start except the two bursts is quieter than a warning (−16.5 LUFS), and a warning is never thinned out.
-- **Two burning bodies are heard at most.** Ignite is the only loop, 8 dB down, and it fades in 0.25 s. No effect sounds on its damage ticks.
-- **Only Freeze has a sound for its end,** because it is the only end you have to act on.
-- **Names:** spec 0008 calls five of these `status_stagger`, `status_freeze`, `status_shatter`, `status_overload` and `status_ignite`. They are the same sounds. Play one, never both.
+- **One blow, one effect sound** besides the weapon's: the one with the best rank. A Shard that Freezes plays the Freeze, not the Chill. On a killing blow the death is heard instead, unless the blow Shattered or Overloaded.
+- **At most three different effect sounds start within 0.1 s.** Within one tick the ranks decide; after that, first come, first served. None is cut off. The same sound on many bodies follows 0008's crowd rule.
+- **Enemy warnings come first.** Every start except the two bursts is quieter than a warning (−16.5 LUFS).
+- **Two burning bodies** are heard at most: the loop is 8 dB down and fades in 0.25 s.
+- **Only Freeze has a sound for its end,** because only that end asks you to act. Shatter and death skip it.
+- **Names.** Spec 0008's `status_*` names are the same sounds; `names_in_0008` says which. Play one, never both.
 
 ### The looks
 
@@ -130,13 +132,13 @@ _Generated from `data/combat/status_looks.json` by `tools/design/test_status_loo
 | Effect | Its look | Starts | Holds | Stacks | Ends |
 | --- | --- | --- | --- | --- | --- |
 | **Freeze** | Ice shell | Frost runs over the body from the feet up and it locks in its pose. Ice spikes stand round its feet | A pale blue statue. Nothing on it moves | None | Cracks run through the ice in the last 0.3 s, then it falls off in flakes |
-| **Stun** | Locked rigid | One hard jerk, arms tight to the body | Stiff as a board, a broken ring of short arcs round the head | None | The ring goes out and the body sags for a moment |
-| **Stagger** | Reeling | The body is thrown off balance, a ring of dust at the feet | Head down, arms hanging, it sways. Dust stays low round the feet | The bar fills as a thin pale line under its life at the top of the screen, for a rare, an elite or a boss | It straightens up and lifts its weapon |
-| **Ignite** | Alight | Flames jump up from where the blow landed | Flames stand on shoulders and back and stream behind it when it runs | None: the stronger one stays | The flames sink in 0.25 s to a little grey smoke |
-| **Bleed** | Black trail | A short jet out of the wound, away from the blow | Heavy drops with a cold, wet shine. Standing, they fall in one spot; running, they leave a broken line behind it | None: the stronger one stays. Twice the drops while it moves, because that is when it costs double | The drops stop. What lies on the ground fades with the other stains |
-| **Wither** | Sinking | A dark purple stain opens where the blow landed | Flakes come off the body and sink into a dark purple pool at its feet | Each of the five makes the body darker and the pool wider, from 0.4 to 0.8 m | The pool closes and the colour comes back in 0.25 s |
-| **Chill** | Rime | A breath of cold fog round the legs | White rime on shins and arms, fog creeping along the ground | One step: feet. Two: knees. Three: hips, and the whole body is slower to see | The fog thins and the rime is gone in 0.25 s |
-| **Shock** | Crawling sparks | A fork of light runs from the wound to the ground | Thin arcs crawl over the body | As many arcs as stacks: one, two, three | The last arc runs off into the ground |
+| **Stun** | Locked rigid | One hard jerk, arms tight to the body | Stiff as a board, a flat crown of short spikes round the head, all pointing out | None | The crown goes out and the body sags for a moment |
+| **Stagger** | Reeling | The body folds at the hips, a ring of dust jumps away from it (spec 0008) | Bent double to about 1.1 m, arms hanging, it sways. Dust and dark earth drop from its arms. Nothing stays at the feet | The bar fills as a thin pale line under its life at the top of the screen, for a rare, an elite or a boss | It straightens up and lifts its weapon |
+| **Ignite** | Alight | Flames jump up from where the blow landed | Flames stand on shoulders and back and stream behind it when it runs | None: the stronger one stays | The flames sink to a little grey smoke |
+| **Bleed** | Black trail | A short jet out of the wound, away from the blow | Single heavy drops with a cold, wet shine. They never join. When it runs they lie behind it in a broken line | None: the stronger one stays. Twice the drops while it moves, because that is when it costs double | The drops stop |
+| **Wither** | Sinking | A dark purple pool opens under it | One closed, round pool with a bright purple rim. Flakes come off the body and sink into it | Each of the five makes the body darker and the pool wider, from 0.4 to 0.8 m | The pool closes and the colour comes back |
+| **Chill** | Rime | A breath of cold fog round the legs | White rime on shins and arms, thick fog close round the legs. It stands upright | One step: to the ankles. Two: knees. Three: hips | The fog thins and the rime is gone |
+| **Shock** | Crawling sparks | A fork of light runs from the wound to the ground | Long thin forks run down the limbs to the ground, never a ring | As many forks as stacks: one, two, three. Two pieces each, one in a crowd | The last fork runs off into the ground |
 | **Blind** | Smoke hood | Dark purple smoke closes over the head | The smoke stays on the eyes and their green glow is out. It turns its head, searching | None | The smoke tears away and the eyes light up again |
 | **Shatter** | Bursting ice | The ice flies off in every direction and a low white ring runs out to the edge of the blow. An enemy that lives stands there free | None, it is over in 0.4 s | None | Splinters lie for a moment and melt |
 | **Overload** | Thunder ring | Two violet-white pulses, the flames on the body go out at once and run off as a ring of fire to the edge of the blow | None, it is over in 0.4 s | None | A scorched ring |
@@ -146,34 +148,34 @@ _Generated from `data/combat/status_looks.json` by `tools/design/test_status_loo
 | Effect | On the hero | Icon |
 | --- | --- | --- |
 | **Freeze** | The same ice to the chest only. His head, weapon and ember stay clear | A body in a block of ice |
-| **Stun** | The same ring, thinner | A broken ring with a bolt through it |
+| **Stun** | The same crown, thinner | A crown of spikes |
 | **Stagger** | Never happens to him | A bent figure |
 | **Ignite** | Low flames on shoulders and back, never over his weapon or face | A flame |
-| **Bleed** | The same in dark red blood, as spec 0008 has it | Three falling drops |
+| **Bleed** | The same in his own dark red blood | Three falling drops |
 | **Wither** | Flakes and a small pool, half the tint | A leaf eaten away |
 | **Chill** | Rime on boots and hem, half the tint | A snowflake |
-| **Shock** | The same arcs, on his arms and back | A forked bolt |
+| **Shock** | The same forks, on his arms and back | A forked bolt |
 | **Blind** | A thin band at his brow. The screen itself never goes dark | A closed eye |
 | **Shatter** | Never happens to him | none |
 | **Overload** | Never happens to him | none |
 
-**Colour and size.** One metre is 60 px wide at 1080p. Contrast is the brightest colour of the look against the ground of an average zone; 3 is the least we allow.
+**Colour and size,** at 1080p. Contrast: its best colour on ground of middle brightness (0.21), at least 3. Distance: the same on lit ground (0.45), at least 30. Both after the painted picture, in the worst of 15 zones.
 
-| Effect | Colours | Where | Shape | Smallest piece | Pieces | Contrast | Tint | Body moves |
+| Effect | Colours | Where | Whole shape | Smallest piece | Pieces | Contrast | Distance | Body moves |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Freeze** | `#BFEAFF` | whole body | 1.8 m, 108 px | 8 px | 8 | 9.5 | 0.55 | still |
-| **Stun** | `#D9CCFF` | round the head | 0.6 m, 36 px | 7 px | 6 | 8.1 | none | still |
-| **Stagger** | dust `#8C8272`, `#CFC4A6` | feet | 1.2 m, 72 px | 18 px | 8 | 7.0 | none | normal |
-| **Ignite** | `#FF731F`, `#FFC46A` | shoulders and above | 0.9 m, 54 px | 13 px | 24 | 7.7 | none | normal |
-| **Bleed** | ichor `#141018`, `#9FB0C4` | wound to ground | 0.5 m, 30 px | 7 px | 6 | 5.5 | none | normal |
-| **Wither** | `#5C2980`, `#A77BC8` | chest down to the ground | 0.8 m, 48 px | 8 px | 16 | 3.7 | 0.10 / 0.16 / 0.22 / 0.28 / 0.34 | normal |
-| **Chill** | `#8CD1FF` | feet to knees | 0.7 m, 42 px | 24 px | 14 | 7.3 | 0.10 / 0.18 / 0.26 | 90 / 80 / 70% |
-| **Shock** | `#C7B3FF` | over the body | 0.5 m, 30 px | 7 px | 6 | 6.6 | none | normal |
-| **Blind** | `#381A52`, `#A77BC8` | over the eyes | 0.6 m, 36 px | 18 px | 12 | 3.7 | none | normal |
-| **Shatter** | `#CCF2FF` | whole body | 2.5 m, 150 px | 10 px | spec 0008 | 10.3 | none | normal |
-| **Overload** | `#E6D9FF`, `#FFA040` | ground ring | 3.0 m, 180 px | 12 px | spec 0008 | 9.1 | none | normal |
+| **Freeze** | `#66D4FF`, `#BFEAFF` | whole body | 1.8 m high, 88 px | 8 px | 8 | 7.4 (act1_drowned_strand) | 44 (act1_drowned_strand) | still |
+| **Stun** | `#8A7BFF`, `#D9CCFF` | round the head | 0.6 m wide, 36 px | 7 px | 6 | 4.0 (sandbox) | 45 (act3_kilfarrow) | still |
+| **Stagger** | dust `#8C8272`, `#CFC4A6`, `#2E2822` | bent body | 1.1 m high, 54 px | 12 px | 8 | 3.7 (sandbox) | 39 (act4_solasi_quarter) | normal |
+| **Ignite** | `#FF731F`, `#FFC46A` | shoulders and above | 0.9 m high, 44 px | 13 px | 24 | 4.3 (act1_drowned_strand) | 67 (act2_ember_mines) | normal |
+| **Bleed** | ichor `#141018`, `#C4D2E2`, `#141018` | wound down to the ground | 1.0 m high, 49 px | 7 px | 6 | 3.9 (sandbox) | 46 (act2_dunkeel) | normal |
+| **Wither** | `#5C2980`, `#AA46DC` | pool at the feet | 0.8 m wide, 48 px | 8 px | 16 | 3.1 (act4_queens_rath) | 80 (act4_queens_rath) | normal |
+| **Chill** | `#4AB0FF`, `#BFEAFF` | legs | 0.7 m high, 34 px | 24 px | 14 | 5.3 (act1_drowned_strand) | 36 (act1_ballywrack) | 90 / 80 / 70% |
+| **Shock** | `#8A7BFF`, `#D9CCFF` | chest down the limbs | 1.2 m high, 59 px | 7 px | 6 | 4.0 (sandbox) | 45 (act3_kilfarrow) | normal |
+| **Blind** | `#5C2980`, `#AA46DC` | over the eyes | 0.6 m wide, 36 px | 18 px | 12 | 3.1 (act4_queens_rath) | 80 (act4_queens_rath) | normal |
+| **Shatter** | `#66D4FF`, `#CCF2FF` | whole body | 5.0 m wide, 300 px | 10 px | spec 0008 | 7.4 (act1_drowned_strand) | 44 (act1_drowned_strand) | normal |
+| **Overload** | `#8A7BFF`, `#E6D9FF`, `#FFA040` | ground ring | 6.0 m wide, 360 px | 12 px | spec 0008 | 5.5 (act1_drowned_strand) | 85 (act2_ember_mines) | normal |
 
-**Sound.** First in rank wins when several want to start. Levels are from `data/audio/skill_sfx.json`, loudest 100 ms.
+**Sound.** Levels are from `data/audio/skill_sfx.json`, loudest 100 ms.
 
 | Rank | Effect | Start | Loop | End | Level of the start |
 | --- | --- | --- | --- | --- | --- |
@@ -192,36 +194,37 @@ _Generated from `data/combat/status_looks.json` by `tools/design/test_status_loo
 
 ### Worked example: one busy body
 
-A rare enemy burns, bleeds, is at the second Chill step and has two Shock stacks. **Seen:** flames on its shoulders, black drops behind it, and the pale blue of Chill, because neither Ignite nor Bleed has a tint. **On the plate:** flame, drops, snowflake 2, bolt 2. An axe blow now fills its bar. It reels in a ring of dust with the flames still up; the drops go, and the plate gets a bent figure in first place. **Heard:** the axe, and the Stagger. One second later the Stagger ends and the drops come back, silently.
+A rare enemy burns, bleeds, is at the second Chill step and has two Shock stacks. **Seen:** flames on its shoulders, drops falling, and Chill's pale blue, because neither Ignite nor Bleed has a tint. **On the plate:** flame, drops, snowflake 2, bolt 2. An axe blow fills its bar. It folds up, still burning; the drops go, and a bent figure takes first place on the plate. **Heard:** the axe and the Stagger. One second later the drops come back, silently.
 
 ### What is wrong in `StatusFx` today
 
-Read from the code and from its own picture ([status_effects.jpg](../../art/vfx/status_effects.jpg)), which is taken much closer than the game camera.
+From the code and its own picture ([status_effects.jpg](../../art/vfx/status_effects.jpg)), which is taken closer than the game camera.
 
-| # | Found | Rule |
-| --- | --- | --- |
-| 1 | Chill plays the body at 0.6 and Wither at 0.85 of its speed, still | 9 |
-| 2 | Each effect is its own node and knows nothing of the others. The first one to end sets the tint and the speed of the body back to normal for all | Looks 2 |
-| 3 | The Overload light goes on and off six times in 0.4 s, and the Shock light is thrown on or off at random every frame. Both can pass three flashes a second | Looks 4 |
-| 4 | Sparks of 5 and 6 cm are 3 to 4 px at the game camera. In the picture Stagger, Bleed, Shock and Stun can hardly be told from a plain body | Smallest piece 6 px |
-| 5 | Shatter hides the whole body, also when the enemy lives | Table |
-| 6 | Every call plays the start again, so a renewed Chill is heard each time | Looks 1 |
+| Found | Should be |
+| --- | --- |
+| Chill plays the body at 0.6 and Wither at 0.85 of its speed | 0.9 / 0.8 / 0.7, and 1.0 |
+| Effects don't know each other: the first to end resets the body's tint and speed for all | Looks 3 |
+| Overload's light goes on six times in 0.4 s; Shock's is thrown on and off at random every frame; Ignite's wavers 3.7 times a second by 15% | Looks 5 |
+| Shatter flashes a light of 4.0 and hides the body, also when the enemy lives | No light; the enemy stands there free |
+| Stagger's specks circle the head, which is Stun's place | Looks 1 |
+| Ignite burns with 40 pieces | 24 |
+| Sparks of 5 and 6 cm are 3 to 4 px at the game camera; Stagger, Bleed, Shock and Stun hardly show | At least pieces of 6 px |
+| Every call plays the start again | Looks 2 |
 
 ### How to test the looks
 
-**Automatic now:** `python3 -m unittest tools/design/test_status_looks.py`: every effect has a look, the order is rule 9's, every sound is in the bank or marked "to make", the colours keep to the palette and stand out from the ground, and the worst crowd stays inside its limit.
+**Automatic now,** `python3 -m unittest tools/design/test_status_looks.py`: every look and sound is there, colours after the painted picture in every zone, the sharing out of pieces, lights and sounds (its reference code is there to port), and the numbers above.
 
 **Automatic when built:**
 
-- Stun, Ignite, Bleed, Wither, Chill, Shock and Blind on one body: two emitters, one tint, seven icons. Take them away one at a time: the next on the list shows within 0.15 s, and no sound starts.
-- A Chill renewed ten times at full step: one sound for each new step, three in all.
-- Fireball with Ignite on twelve enemies: at most 300 lasting pieces, four lights, two loops.
-- Any look for 10 s: its light never rises more than three times in any 1 s.
+- Stun, Ignite, Bleed, Wither, Chill, Shock and Blind on one body: two emitters, one tint, seven icons. Take them away one at a time: the next shows within 0.15 s, silently.
+- A Chill renewed ten times: three sounds.
+- Fireball with Ignite on 24 enemies: at most 300 pieces, four lights, two loops, three lights coming on in any second.
 - Chill ends while Wither goes on: the purple tint stays.
 
-**By eye (five minutes, game camera, no icons):** the five enemies of the test above become nine, one for each look. A tester who has read only the list of names matches at least 7 of 9, and Blind and Wither are never mixed up. Then twelve enemies with two effects each: he still finds the red ring of an attack at once. Last, in grey: he names at least 6 of 9 by their place alone.
+**By eye (five minutes, game camera, no icons):** a tester who has read only the names matches at least 7 of the 9 looks, and never mixes up the three pairs of rule 1. In grey, 6 of 9. Then twelve enemies with two effects each: he still finds an attack's red ring at once.
 
-**Not checked yet:** these looks have not been drawn or heard. The contrast figures count the ground as one plain grey, so firelit streets and snow need a look in the game.
+**Not checked yet:** nobody has drawn or heard these looks. The colours were calculated for plain ground beside the hero, without glow.
 
 ## Why these numbers
 

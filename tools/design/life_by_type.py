@@ -73,6 +73,15 @@ def toughness(hero, level):
     return pool(hero) / through
 
 
+def weak_spot(numbers, level):
+    """The type that gets the mark on the sheet, or None. Chaos counts only from the level at which enemies use it."""
+    counted = [t for t in TYPES if t != "chaos" or level >= sim.ASSUMED["chaos_from"]]
+    shown = {t: round(numbers[t]) for t in counted}
+    if len(set(shown.values())) == 1:
+        return None
+    return min(counted, key=shown.get)  # the first in the sheet's order, so a tie with Physical marks Physical
+
+
 # --- The average hero ---------------------------------------------------------------------------
 class Split(sim.Hero):
     """Also writes down each resistance by itself. He plays and chooses like any other."""
@@ -154,8 +163,9 @@ def tables(resists):
     heroes = [(f"{cls.capitalize()}{' with a targe' if targe else ''}", cls, lv, average_hero(cls, lv, resists, targe))
               for cls, targe in HEROES_SHOWN for lv in LEVELS]
     lines += ["**What the sheet shows.** The average hero against a chaser of his own level. The last column is the total that is there already (spec 0010).", ""]
-    lines += table(["Hero", "Level"] + [t.capitalize() for t in TYPES] + ["Toughness"],
-                   [[name, str(lv)] + [number(life_against(h, t, lv)) for t in TYPES] + [number(toughness(h, lv))] for name, _, lv, h in heroes])
+    lines += table(["Hero", "Level"] + [t.capitalize() for t in TYPES] + ["Weak spot", "Toughness"],
+                   [[name, str(lv)] + [number(life_against(h, t, lv)) for t in TYPES]
+                    + [(weak_spot({t: life_against(h, t, lv) for t in TYPES}, lv) or "none").capitalize(), number(toughness(h, lv))] for name, _, lv, h in heroes])
     lines += ["**The same in blows:** the number divided by the size of a chaser's hit, before defences.", ""]
     lines += table(["Hero", "Level", "One hit"] + [t.capitalize() for t in TYPES],
                    [[name, str(lv), f"{mob_hit(lv):.1f}"] + [f"{life_against(h, t, lv) / mob_hit(lv):.1f}" for t in TYPES] for name, _, lv, h in heroes])

@@ -18,10 +18,18 @@ def bare(**more):
     return {"life": 1000, "barrier": 0, "armor": 0, "dodge": 0, "block": 0, "resist": dict(NONE)} | more
 
 
+class Watched(sim.Hero):
+    def sheet(self, t):
+        return super().sheet(t) | {"raw": dict(t)}
+
+
 class Life(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.resists = life.resistances()
+        # The same heroes once more, straight from what they wear, so that no two resistances can change places unseen.
+        runs = [sim.play((c, seed, 60), hero_type=Watched)[1] for c in CLASSES for seed in range(life.HEROES)]
+        cls.worn = {lv: {t: [min(75, run[lv]["raw"].get(t + "_res", 0)) for run in runs] for t in life.TYPES[1:]} for lv in (30, 60)}
 
     def hero(self, cls, level=60, targe=False):
         return life.average_hero(cls, level, self.resists, targe)
@@ -96,6 +104,49 @@ class Life(unittest.TestCase):
             kinds = life.TYPES[1:] if level >= sim.ASSUMED["chaos_from"] else life.TYPES[1:4]
             mean = sum(self.resists[level][k] for k in kinds) / len(kinds)
             self.assertAlmostEqual(mean, life.expected("resistance_pct", level), delta=1.0)
+
+    def test_each_resistance_guards_its_own_type(self):
+        level = 60
+        hero = self.hero("mage", level)
+        for kind, values in self.worn[level].items():
+            mean = sum(values) / len(values)
+            self.assertAlmostEqual(life.pool(hero) / life.life_against(hero, kind, level), 1 - mean / 100, places=6, msg=kind)
+        one = bare(resist=NONE | {"lightning": 50})
+        self.assertEqual([round(life.life_against(one, k, 30)) for k in life.TYPES], [1000, 1000, 1000, 2000, 1000])
+
+    def test_the_weak_spot(self):
+        def mark(level, *numbers):
+            return life.weak_spot(dict(zip(life.TYPES, numbers)), level)
+        self.assertEqual(sim.ASSUMED["chaos_from"], 30)
+        self.assertEqual(mark(29, 300, 200, 210, 220, 100), "fire", "no Chaos before enemies use it")
+        self.assertEqual(mark(30, 300, 200, 210, 220, 100), "chaos")
+        self.assertEqual(mark(30, 100.2, 200, 210, 99.9, 100), "physical", "a tie as shown")
+        self.assertIsNone(mark(30, 100, 100, 100, 100, 100))
+        self.assertIsNone(mark(10, 100, 100, 100, 100, 90))
+
+    def test_the_page_says_what_the_sums_say(self):
+        def blows(cls, kind, level):
+            return life.life_against(self.hero(cls, level), kind, level) / life.mob_hit(level)
+        page, at = life.PAGE.read_text(), {lv: self.resists[lv]["chaos"] for lv in (30, 38, 45, 60)}
+        others = [self.resists[30][k] for k in ("fire", "frost", "lightning")]
+        targe, ranger = self.hero("warrior", 60, True), self.hero("ranger", 60)
+        none = sum(x == 0 for x in self.worn[30]["chaos"])
+        heavy, plain = (life.number(life.life_against(ranger, "physical", 60, role)) for role in ("bruiser", "chaser"))
+        ten = [life.number(life.life_against(self.hero("warrior", 10), k, 10)) for k in life.TYPES]
+        for sentence in (
+                f"has {at[30]:.1f}% against {min(others):.0f} to {max(others):.0f}% for the others",
+                f"{blows('warrior', 'chaos', 30):.0f} Chaos blows but {blows('warrior', 'physical', 30):.0f} Physical ones",
+                f"One average resistance ({life.expected('resistance_pct', 30):.0f}%)",
+                f"{int(100 * none / (3 * life.HEROES))}% of heroes have none yet at level 30",
+                f"about {at[38]:.0f}% at level 38, {at[45]:.0f}% at 45 and {at[60]:.0f}% at 60",
+                f"drops at item level {sim.MODS['chaos_res']['tiers'][0]['item_level']}",
+                f"before level {sim.ASSUMED['chaos_from']}",
+                f"{plain} becomes {heavy}", f"Heavy blows can't be dodged: {heavy}.",
+                f"hits for {life.mob_hit(60):.0f}. About {blows('ranger', 'physical', 60):.0f} such blows",
+                f"shows {ten[0]} against {ten[3]} to {ten[1]} for the elements and {ten[4]} for Chaos",
+                f"{self.hero('mage', 60)['barrier']:.0f} for the level 60 Mage",
+                f"level 60: {life.number(life.toughness(targe, 60))}, and {life.number(self.blend(targe, 60))} by the exact rule"):
+            self.assertIn(sentence, page)
 
     def test_the_page_is_up_to_date(self):
         self.assertEqual(life.updated(life.tables(self.resists)), life.PAGE.read_text())
