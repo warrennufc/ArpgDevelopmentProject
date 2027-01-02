@@ -145,7 +145,7 @@ func test_notice_is_a_threat_that_shows_before_it_sets_off() -> void:
 	var spread := _claw(creature, 1).x - _claw(creature, 0).x
 	assert_true(spread > 1.6, "flung wide: %.2f m" % spread)
 	# The slam's wind-up goes down behind the hatch first, then rears by 24
-	# degrees with its crusher at 1.9 m. This does neither.
+	# degrees with its crusher at 1.8 m. This does neither.
 	assert_true(steepest < 9.0, "stays level: %.1f degrees" % steepest)
 	assert_true(topmost < 1.4, "claws stay below the slam's: %.2f m" % topmost)
 	assert_eq(snaps, 2, "both claws snap twice before it sets off")

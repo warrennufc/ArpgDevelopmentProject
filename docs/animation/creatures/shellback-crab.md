@@ -45,7 +45,7 @@ All of it follows from the gaze's clock, so 60 and 240 Hz draw the same, and fad
 
 Keyed move `notice`, 0.68 s, over whatever the feet do. Wide and low: the hull rises 7.5 cm and tips only 5.5°, both claws go out to about 0.9 to 1.0 m each side of the nose and 1.0 to 1.2 m high, held in front of the legs so they show against the ground. Both snap shut twice, at 0.12 and 0.24 s, and stay open after. Held to about 0.3 s, when the mob sets off, then it sinks 3 cm and melts into the scuttle.
 
-It can't be taken for the slam: that one goes **down** behind the hatch first, rears by 24°, lifts **one** claw to 1.9 m and has a red ring.
+It can't be taken for the slam: that one goes **down** behind the hatch first, rears by 24°, lifts **one** claw to 1.8 m and has a red ring.
 
 ## Attack: hatch guard, claw slam
 
@@ -56,7 +56,7 @@ It can't be taken for the slam: that one goes **down** behind the hatch first, r
 | **0.90 s** | **Contact.** Whole body falls into the slam. Hatch jumps in its seat |
 | 0.97 s | Hull sinks 6 cm further than at the blow; the hatch jumps 10 cm |
 | 1.08 s | Hull rebounds once, by 10 cm. The claw stays dug in, within 3 cm |
-| 1.2 to 1.35 s | It sinks once more, 5 cm, and heaves itself up by 7 cm to pull the claw free |
+| 1.1 to 1.33 s | It sinks once more, 5 cm, and heaves itself up by 7 cm to pull the claw free |
 | 1.2 to 1.4 s | Claw drags back along the sand and comes free |
 | to 1.75 s | Off claw, then hatch settle last |
 
