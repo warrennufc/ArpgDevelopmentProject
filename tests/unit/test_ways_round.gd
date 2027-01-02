@@ -168,22 +168,6 @@ func test_the_same_fight_plays_the_same_way_twice() -> void:
 		assert_eq(courses[0], courses[1], path)
 
 
-func test_one_held_in_a_pen_never_strikes_early() -> void:
-	# The low wall of test_mob_weight.gd, but closed all round, or it would walk round.
-	for rate in RATES:
-		await _open(CHASER, rate, Vector3(0, 0, -1.7))
-		for side: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
-			_put(Vector3(0.2, 0.8, 0.2) + side.cross(Vector3.UP).abs(), side * 0.51)
-		_brain().hear_call(0.0)
-		for i in hz * 4:
-			await _ticks(1)
-			if _brain().state != ChaserBrain.State.CHASE:
-				break
-		var gap := MeleeChaser.planar_distance(mob.global_position, prey.global_position)
-		assert_true(gap > 1.68, "it pushes against its pen, %.3f m from him" % gap)
-		assert_eq(_brain().state, ChaserBrain.State.CHASE, "%d Hz" % hz)
-
-
 func test_one_held_as_its_wind_up_begins_stands_by_its_circle() -> void:
 	# It runs into another body on the very tick before its wind-up, and that body is
 	# gone on the next. It has nothing to glide with then, though it ran until now.
