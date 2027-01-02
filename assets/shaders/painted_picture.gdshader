@@ -82,6 +82,8 @@ void fragment() {
 	// stands out: red is no orange, and a flame itself is both brighter and purer.
 	float orange = smoothstep(0.07, 0.17, (c.g - c.b) / max(c.r - c.b, 0.001)) * step(c.g, c.r) * step(c.b, c.g);
 	float flame = smoothstep(0.62, 0.78, sat) * smoothstep(0.65, 0.85, most);
+	// the yellow heart of a flame is paler than its rim: yellower than any ground a fire lights
+	flame = max(flame, smoothstep(0.62, 0.76, (c.g - c.b) / max(c.r - c.b, 0.001)) * smoothstep(0.45, 0.6, sat) * smoothstep(0.65, 0.85, most));
 	float give = fire_ground * orange * own * (1.0 - flame);
 	own -= give * own;
 	float glow = own * smoothstep(0.45, 0.8, most); // fire, magic: lights its own corner of the stage
@@ -95,6 +97,8 @@ void fragment() {
 	// where he fights the ground may be dim but never black: shade close to him keeps two thirds of its light
 	float near = 1.0 - smoothstep(0.2, 0.6, length(away));
 	deep = max(deep, l * 0.64 * near);
+	// fire and magic keep the light they had: a yellow that is dimmed turns olive
+	deep = mix(deep, max(deep, l), glow);
 
 	vec3 painted = mix(dark_paint, mid_paint, smoothstep(0.0, 0.3, deep));
 	painted = mix(painted, light_paint, smoothstep(0.26, 0.85, deep));
