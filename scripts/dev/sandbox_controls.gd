@@ -44,14 +44,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif key.keycode == KEY_8:
 		_look_close(get_viewport().get_camera_3d())
 	elif key.keycode == KEY_9:
-		swap_body(HeroSheet.of(HeroSheet.class_of(player.dodge_data)))
+		var is_man := player.model.body == HeroKind.MALE
+		choose_body(HeroKind.FEMALE if is_man else HeroKind.MALE)
 
 
-## Every class's sample hero changes too, or the dodge keys would change the body back.
-static func swap_body(played: HeroSheet) -> void:
-	var other := HeroKind.MALE if played.body == HeroKind.FEMALE else HeroKind.FEMALE
+## For every class's sample hero, or the dodge keys would change the body back.
+static func choose_body(body: String) -> void:
 	for hero in HeroSheet.CLASSES:
-		HeroSheet.of(hero).body = other
+		HeroSheet.of(hero).body = body
 
 
 func _look_close(camera: Camera3D) -> void:

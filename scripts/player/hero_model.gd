@@ -133,9 +133,9 @@ func _build() -> void:
 	animator.foot_planted.connect(_on_foot_planted)
 	reactions.marker_reached.connect(_on_marker)
 	animator.setup(skeleton, library(body), _player.global_position, _player.rotation.y)
-	var hold: Dictionary = ClipLibrary.read_json(
-		HeroKind.clips(body, "axe").get_basename() + ".clips.json"
-	)["axe"]
+	var hold: Dictionary = (
+		ClipLibrary.read_json(HeroKind.clips(body, "axe").get_basename() + ".clips.json")["axe"]
+	)
 	var axe := SPARTH.instantiate() as Node3D
 	held.setup(animator, axe, hold)
 	PainterlyLook.apply(axe)

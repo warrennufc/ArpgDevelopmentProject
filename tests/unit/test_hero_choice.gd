@@ -9,9 +9,11 @@ const BODIES: Array[String] = [HeroKind.MALE, HeroKind.FEMALE]
 const CHASER := "res://scenes/world/mobs/melee_chaser.tscn"
 const DUMMY := "res://scenes/world/mobs/training_dummy.tscn"
 const PARTS: Array[String] = [
-	"AnimationSoundBridge", "HeroVoice", "StepCompany", "HeroLight", "HeroAnimator"
+	"AnimationSoundBridge", "HeroVoice", "StepCompany", "HeroLight", "HeroAnimator", "BladeTrail"
 ]
-const ON_SKELETON: Array[String] = ["HitReactions", "JointHelpers", "ClothRig", "WornGear"]
+const ON_SKELETON: Array[String] = [
+	"HitReactions", "HeldAxe", "JointHelpers", "ClothRig", "WornGear"
+]
 ## Two fights are the same when they differ by less than this, in metres and m/s.
 const SAME := 0.0005
 
@@ -19,7 +21,7 @@ var stage: CombatStage
 
 
 func after_each() -> void:
-	_choose(HeroKind.MALE)
+	SandboxControls.choose_body(HeroKind.MALE)
 	await CombatStage.close(stage)
 	stage = null
 
@@ -91,7 +93,7 @@ func test_changing_her_in_play_leaves_one_figure_and_no_orphans() -> void:
 	var nodes := _count(model)
 	var orphans := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
 	for body: String in ["female", "male", "female", "male"]:
-		_choose(body)
+		SandboxControls.choose_body(body)
 		await _frames(3)
 		_check_figure(body, "changed to %s" % body)
 	assert_eq(_count(model), nodes, "nodes under the model")
@@ -121,7 +123,7 @@ func test_a_change_mid_dodge_ends_where_and_when_it_would_have() -> void:
 			assert_true(player.start_dodge(Vector3.LEFT, 1.0 / 120.0))
 			await stage.ticks(20)
 			if swaps:
-				_choose(HeroKind.FEMALE)
+				SandboxControls.choose_body(HeroKind.FEMALE)
 				player.model._process(0.001)
 				assert_eq(player.model.body, HeroKind.FEMALE)
 				assert_eq(player.model.animator.state, HeroAnimator.State.DODGING, "she dodges on")
@@ -134,6 +136,28 @@ func test_a_change_mid_dodge_ends_where_and_when_it_would_have() -> void:
 			ends.append([player.dodge.tick, player.global_position - from])
 		assert_eq(ends[1][0], ends[0][0], "%s: tick control returns" % data.kind)
 		assert_almost_eq(ends[1][1], ends[0][1], SAME, "%s: metres" % data.kind)
+
+
+func test_a_change_mid_swing_goes_on_with_the_blow() -> void:
+	await _open(HeroKind.MALE, 120)
+	var player := stage.player
+	var ticks := [0, -1]
+	player.attack.swing.contact.connect(func(_aim: Vector3) -> void: ticks[1] = ticks[0])
+	stage.tap(&"attack_primary")
+	await stage.seconds(0.12)
+	var was := player.model.animator.swing
+	SandboxControls.choose_body(HeroKind.FEMALE)
+	player.model._process(0.001)
+	var now := player.model.animator.swing
+	assert_true(now != null and now != was, "she swings on")
+	assert_eq(now.clip, HeroModel.library("female").clip(PlayerAttack.CLIP), "in her own clip")
+	assert_true(now.seconds >= was.seconds and now.seconds < was.seconds + 0.05, "same moment")
+	for i in 120:
+		ticks[0] += 1
+		await stage.ticks(1)
+		if ticks[1] >= 0:
+			break
+	assert_true(ticks[1] > 0, "and the blow lands")
 
 
 func test_a_change_keeps_a_stagger_a_death_and_the_light() -> void:
@@ -149,7 +173,7 @@ func test_a_change_keeps_a_stagger_a_death_and_the_light() -> void:
 		var clip := was._clip
 		var next := _other(player.model.body)
 		var moment := was._time
-		_choose(next)
+		SandboxControls.choose_body(next)
 		player.model._process(0.001)
 		var now := player.model.reactions
 		assert_true(now != was, "a new one")
@@ -168,7 +192,7 @@ func test_armour_is_cut_for_the_body_and_follows_a_change() -> void:
 	var model := stage.player.model
 	_wear_all(model.gear)
 	for body: String in ["female", "male"]:
-		_choose(body)
+		SandboxControls.choose_body(body)
 		await _frames(2)
 		for place: String in ["head", "chest", "boots"]:
 			assert_true(model.gear.is_wearing(Wardrobe.SLOTS[place]), "%s: %s" % [body, place])
@@ -307,7 +331,7 @@ func _change_by_hand(model: HeroModel, to: String, label: String) -> void:
 	var yaw := old.hips_yaw
 	model.set_process(false)
 	model._become(to)
-	_choose(to)
+	SandboxControls.choose_body(to)
 	var now := model.animator
 	assert_eq(now.state, HeroAnimator.State.MOVING, label)
 	var off := absf(wrapf(now.phase - phase, -0.5, 0.5))
@@ -345,15 +369,10 @@ func _check_figure(body: String, label: String) -> void:
 
 func _open(body: String, hz: int) -> void:
 	await CombatStage.close(stage)
-	_choose(body)
+	SandboxControls.choose_body(body)
 	stage = CombatStage.create(tree, WASD, hz)
 	stage.aim_at(Vector3(0, 0, -8))
 	await stage.settle()
-
-
-func _choose(body: String) -> void:
-	for hero in HeroSheet.CLASSES:
-		HeroSheet.of(hero).body = body
 
 
 func _other(body: String) -> String:

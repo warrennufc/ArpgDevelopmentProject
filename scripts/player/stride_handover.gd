@@ -1,8 +1,8 @@
 class_name StrideHandover
 extends RefCounted
 ## Lets a new [HeroAnimator] go on where another one is, for a hero whose body is changed in
-## play: in the same step of his run, or at the same moment of his dodge, with his feet on
-## the ground they stood on. It runs the new one up to that moment unseen and unheard.
+## play: in the same step of his run, or at the same moment of his dodge or blow, with his
+## feet on the ground they stood on. It runs the new one up to that moment unseen and unheard.
 
 ## Half a second: long enough for hips, feet and choice of loops to come to rest.
 const TICKS := 30
@@ -27,6 +27,8 @@ static func pass_on(from: HeroAnimator, to: HeroAnimator, at: Moment) -> void:
 			_run_up(from, to, at)
 		HeroAnimator.State.DODGING:
 			_dodge_up(from, to, at)
+		HeroAnimator.State.SWINGING:
+			_swing_up(from, to, at)
 		HeroAnimator.State.STANDING:
 			_stand(from, to, at)
 	to.set_block_signals(false)
@@ -65,3 +67,13 @@ static func _dodge_up(from: HeroAnimator, to: HeroAnimator, at: Moment) -> void:
 		var seconds := old.seconds * (i + 1) / ticks
 		var place := start + old.direction * dodge.travel(seconds)
 		to.advance(old.seconds / ticks, place, at.facing, Vector3.ZERO, Vector3.ZERO, at.aims)
+
+
+static func _swing_up(from: HeroAnimator, to: HeroAnimator, at: Moment) -> void:
+	var old := from.swing
+	to.reset(at.place, at.facing)
+	to.play_swing(old.clip.name, old.yaw)
+	var ticks := ceili(old.seconds / TICK)
+	for i in ticks:
+		to.swing.seconds = old.seconds * (i + 1) / ticks
+		to.advance(old.seconds / ticks, at.place, at.facing, Vector3.ZERO, Vector3.ZERO, at.aims)
