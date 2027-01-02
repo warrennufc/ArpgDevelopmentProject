@@ -16,21 +16,16 @@ import sys
 
 import bpy
 import numpy as np
-from mathutils import Quaternion
+from mathutils import Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import clip_checks  # noqa: E402
 import grip  # noqa: E402
+import joint_metrics as jm  # noqa: E402
 
-# clip suffix -> [(hand, weapon object)]; shields are strapped and the focus orb is cupped,
-# so those hands are left as the carry modes made them
-HELD = {
-    "_carry": [("Right", "MainHand_Sparth"), ("Left", "MainHand_Sparth")],
-    "_shieldready": [("Right", "MainHand_BeardedAxe")],
-    "_bowready": [("Left", "OffHand_Bow")],
-    "_daggerready": [("Right", "MainHand_Skean"), ("Left", "OffHand_Skean")],
-    "_wandready": [("Right", "MainHand_Wand")],
-    "_staff": [("Right", "MainHand_Staff")],
-}
+# clip suffix -> [(hand, weapon object)] of every fist, from hold_spec.json; shields are strapped
+# and the focus orb is cupped, so those hands are left as the carry modes made them
+HELD = clip_checks.source_fists()
 NEAR = 0.10  # handle is read from weapon vertices this close to the palm (m)
 
 
@@ -61,23 +56,14 @@ def handle_near(weapon, palm):
 
 
 def palm_gap(rig, side, shape):
-    """Closest approach of the palm's own skin to the handle surface, in metres
-    (negative: the handle is pressed into the palm)."""
-    pb, rw = rig.pose.bones, rig.matrix_world
-    name = side + "Hand"
-    best = None
-    for obj in rig.children_recursive:
-        if obj.type != "MESH" or name not in obj.vertex_groups:
-            continue
-        gi = obj.vertex_groups[name].index
-        inv = rig.data.bones[name].matrix_local.inverted()
-        to_rig = rig.matrix_world.inverted() @ obj.matrix_world
-        m = rw @ pb[name].matrix
-        for v in obj.data.vertices:
-            if any(g.group == gi and g.weight > 0.6 for g in v.groups):
-                dist = grip.dist_to_shape(m @ (inv @ (to_rig @ v.co)), shape)
-                best = dist if best is None else min(best, dist)
-    return best
+    """From the palm (joint_metrics.palm_point) to the handle surface, in metres (negative: the
+    handle is pressed into the palm)."""
+    bones, rw = rig.data.bones, rig.matrix_world
+    lower, hand = bones[side + "LowerArm"], bones[side + "Hand"]
+    rest = jm.rest_hand(side, lower.head_local, jm.unscaled(lower.matrix_local), hand.head_local,
+                        jm.unscaled(hand.matrix_local), [bones[side + k].head_local for k in jm.KNUCKLES])
+    now = rig.pose.bones[side + "Hand"]
+    return grip.dist_to_shape(rw @ Vector(jm.palm_point(rest, now.head, jm.unscaled(now.matrix))), shape)
 
 
 def main():
@@ -99,7 +85,7 @@ def main():
             if weapon is None:
                 continue
             fingers = [b for b in pb if b.name.startswith(side) and any(x in b.name for x in grip.FINGERS)]
-            palm = rig.matrix_world @ ((pb[side + "Hand"].head + pb[side + "MiddleProximal"].head) / 2)
+            palm = rig.matrix_world @ Vector(jm.palm_centre(pb[side + "Hand"].head, pb[side + "MiddleProximal"].head))
             shape = grip.recall_seat(rig, side, wname)  # the seat the carry built, if kept
             if shape is None:
                 shape = ("cyl", *handle_near(weapon, palm))

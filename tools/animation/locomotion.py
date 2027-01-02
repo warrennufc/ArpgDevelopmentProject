@@ -19,6 +19,7 @@ from mathutils import Matrix, Quaternion, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import collarbones  # noqa: E402
 import glb_clips  # noqa: E402
+import key_oar  # noqa: E402
 import motion_metrics as mm  # noqa: E402
 import plant_feet as pf  # noqa: E402
 import retarget as rt  # noqa: E402
@@ -212,6 +213,13 @@ def calm_trunk(frames, hips, radius):
     for (bone, i), q in turns.items():
         frames[i][bone] = q
     return frames, [Vector(p) for p in zip(*(pf.smooth_periodic(axis, radius) for axis in zip(*hips)))]
+
+
+def mirrored(frames, hips):
+    """The same loop seen in a mirror: a step to the right becomes one to the left."""
+    swap = {b: b.replace("Left", "Right") if b.startswith("Left") else b.replace("Right", "Left") for b in BODY_BONES}
+    return ([{b: Quaternion((p[swap[b]].w, p[swap[b]].x, -p[swap[b]].y, -p[swap[b]].z)) for b in p} for p in frames],
+            [Vector((-h.x, h.y, h.z)) for h in hips])
 
 
 def even_out(frames, hips, share=1.0):
@@ -497,14 +505,43 @@ def plant(job, tb, frames, hips, speed, captured=None):
     return stances
 
 
-def key(tgt, name, frames, hips, grip):
-    """Write a loop as an action; the last key repeats the first."""
+def standing(job, tb):
+    """A mob's standing loop from a capture: the feet stand still and the arms carry its weapon.
+
+    Returns (frames, hips, report of the hold, the jobs "oar" fingers and grip).
+    """
+    frames, hips, _ = capture(job, tb)
+    frames, hips = close_cycle(frames, hips)
+    frames, hips = calm_trunk(frames, hips, job.get("calm", 2))
+    lean_back(frames, job.get("upright", 0))
+    square_up(frames, 0)
+    level_head(frames, job.get("gaze", -4.0))
+    middle = sum(hips, Vector()) / len(hips)
+    hips = [middle + (h - middle) * job.get("bob", 1.0) for h in hips]
+    for h in hips:
+        h.x, h.y = h.x - middle.x, h.y - middle.y
+    frames, hips = resample(frames, hips, job.get("frames", len(frames)))
+    rest = key_oar.rest_of(tb)
+    turns, place = key_oar.to_arrays(frames, hips)
+    legs, place, short = key_oar.stand(rest, turns, place, job["stand"])
+    turns.update(legs)
+    grip = key_oar.read_grip()
+    arms, report = key_oar.carry(rest, turns, place, grip, job["oar"])
+    turns.update(arms)
+    key_oar.say(job["name"], report)
+    print(f"  {job['name']}: legs {short * 100:.1f} cm short")
+    return (*key_oar.from_arrays(turns, place), report, grip)
+
+
+def key(tgt, name, frames, hips, grip, loop=True):
+    """Write a clip as an action; the last key of a loop repeats the first."""
     tb, pb = tgt.data.bones, tgt.pose.bones
     act = bpy.data.actions.new(name)
     act.use_fake_user = True
     tgt.animation_data.action = act
     n = len(frames)
-    for i in range(n + 1):
+    last = n if loop else n - 1
+    for i in range(last + 1):
         pose = frames[i % n]
         for bn in BODY_BONES:
             parent = tb[bn].parent
@@ -523,7 +560,7 @@ def key(tgt, name, frames, hips, grip):
     for bn, q in grip.items():
         pb[bn].rotation_mode = "QUATERNION"
         pb[bn].rotation_quaternion = q
-        for i in (0, n):
+        for i in (0, last):
             pb[bn].keyframe_insert("rotation_quaternion", frame=i, group=bn)
     rt.fix_quats(act)
     return act
@@ -612,6 +649,13 @@ def spelled_out(job, named):
     return {**spelled_out(named[job["like"]], named), **job} if "like" in job else dict(job)
 
 
+def export(path):
+    """Write the selected skeleton with all its actions."""
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_animation_mode="ACTIONS",
+                              export_force_sampling=True, export_optimize_animation_size=True,
+                              export_optimize_animation_keep_anim_armature=False)
+
+
 def main():
     p = argparse.ArgumentParser()
     here = os.path.dirname(os.path.abspath(__file__))
@@ -639,7 +683,7 @@ def main():
         tgt.animation_data_create()
     grip = relaxed_hands(tgt)
     tb = tgt.data.bones
-    meta, made = {}, []
+    meta, made, idle_arms = {}, [], None
     only = set(filter(None, a.only.split(",")))
     jobs = json.load(open(a.jobs))
     if a.tune:
@@ -652,6 +696,14 @@ def main():
         job = spelled_out(job, named)
         if only and job["name"] not in only:
             continue
+        if "stand" in job:
+            frames, hips, _, hold = standing(job, tb)
+            made.append(key(tgt, job["name"], frames, hips, key_oar.fist(tb, hold)))
+            meta[job["name"]] = {"frames": len(frames) + 1, "fps": FPS, "loop": True, "native_speed": 0.0,
+                                 "style": job["style"], "contacts": {"left": [[0.0, 1.0]], "right": [[0.0, 1.0]]},
+                                 "plant_consistent": True, "sound_events": [],
+                                 "weapon_grip": key_oar.grip_of_bone(key_oar.rest_of(tb), hold, a.body)}
+            continue
         frames, hips, captured = capture(job, tb)
         frames, hips = close_cycle(frames, hips)
         frames, hips = smooth_step(frames, hips, job.get("key_step", 1))
@@ -662,6 +714,9 @@ def main():
             frames, hips = calm_trunk(frames, hips, job["calm"])
         if job.get("even"):
             frames, hips = even_out(frames, hips, float(job["even"]))
+        if job.get("mirror"):  # "direction" is the captured way until here
+            frames, hips = mirrored(frames, hips)
+            job["direction"] = (360 - job["direction"]) % 360
         if "steps" in job:
             frames, hips = warp_steps(frames, hips, *job["steps"])
         lean_back(frames, job.get("upright", 0))
@@ -693,12 +748,25 @@ def main():
             first, last = stances[side]
             at = (first - start) % n
             contacts[side.lower()] = [[round(at / n, 4), round((at + last - first) / n, 4)]]
-        made.append(key(tgt, job["name"], frames, hips, grip))
+        fingers, rest = grip, key_oar.rest_of(tb)
+        if job.get("oar"):
+            hold = key_oar.read_grip()
+            fingers = key_oar.fist(tb, hold)
+            turns, place = key_oar.to_arrays(frames, hips)
+            if idle_arms is None:
+                still = standing(spelled_out(named[job["oar"]["as"]], named), tb)
+                idle_arms = key_oar.to_arrays(*still[:2])[0]
+            arms, report = key_oar.carry(rest, turns, place, hold, job["oar"], idle=idle_arms)
+            key_oar.say(job["name"], report)
+            frames, hips = key_oar.from_arrays({**turns, **arms}, place)
+        made.append(key(tgt, job["name"], frames, hips, fingers))
         meta[job["name"]] = {"frames": n + 1, "fps": FPS, "loop": True, "native_speed": round(speed, 3),
                              "direction": job["direction"], "contacts": contacts}
         meta[job["name"]]["sound_events"] = sound_events(tb, frames, hips, contacts)
         if "style" in job:
             meta[job["name"]]["style"] = job["style"]
+        if job.get("oar"):
+            meta[job["name"]]["weapon_grip"] = key_oar.grip_of_bone(rest, hold, a.body)
         tracks = sole_tracks(tb, frames, hips)
         meta[job["name"]].update(mm.moving_contacts(tracks["left"], tracks["right"], FPS, speed,
                                                     job["direction"], contacts))
@@ -717,9 +785,7 @@ def main():
     tgt.select_set(True)
     anchor.select_set(True)
     part = a.out + ".part.glb"
-    bpy.ops.export_scene.gltf(filepath=part, export_format="GLB", use_selection=True, export_animation_mode="ACTIONS",
-                              export_force_sampling=True, export_optimize_animation_size=True,
-                              export_optimize_animation_keep_anim_armature=False)
+    export(part)
     if a.idle_glb:
         meta["idle_sway"] = add_idle(part, idle)
         add_idle(part, idle, split_breath.BREATH)

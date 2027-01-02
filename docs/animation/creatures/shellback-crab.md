@@ -29,7 +29,7 @@ It travels sideways, nose to its prey (`travel_side_deg = 90`; ask `data.travel_
 | **0.90 s** | **Contact.** Whole body falls into the slam. Hatch jumps in its seat |
 | to 1.75 s | Claw drags back, settles |
 
-Low, then tall, then down: the outline changes twice before the blow. All eight feet stay planted and the legs stay clear of the hatch. Red ring 1.2 m wide in radius, 1.55 m in front.
+Low, then tall, then down: the outline changes twice before the blow. All eight feet stay planted and the legs stay clear of the hatch: 1.1 cm at the closest, where the left front knee passes its edge. For that the hull swings 6 cm toward the crusher as it lands and the hatch leans 2.5° in the guard. Red ring 1.2 m wide in radius, 1.55 m in front.
 
 ## Hits
 
@@ -42,6 +42,6 @@ Jolts, then its right legs give way first. The hull lands at 0.54 s, the hatch c
 
 ## Known gaps
 
-- At the slam and in a heavy flinch a leg comes within 4 to 5 cm of the hatch, measured to the middle of the leg, so its surface brushes the wood for a few frames.
+- In a heavy flinch the knees on the side it is knocked toward go up to 3.5 cm into the edge of the hatch, for up to 0.17 s.
 - Crabs feel ahead with the first pair on rough ground. These legs all step alike.
 - "Heavy hits splinter the hatch" and the tide flip are not made.

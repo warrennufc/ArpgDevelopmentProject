@@ -1,5 +1,6 @@
 {
  "_doc": "Hold spec from 'Emberfall weapon hold rules' section 5 (https://claude.ai/artifact/W7zHzrVJiJyGv1KAHpXGgK). Heights are fractions of H; forward/right are metres for H = 1.85 m and are scaled to the rig's H. Right is positive to the hero's right. Pump limits are peak-to-peak shoulder flex in degrees (free arm baseline: walk 30, run 60).",
+ "_grips": "Which hand holds what, from spec 0004 section 5 (issue #89), for clip_checks.py and the grip test in Godot. kind: fist (palm gap and handle angle), baton (no angle limit), cupped (palm gap only), strapped (wrist only). when: cast = only from the moment the staff head starts forward until the contact. from_butt_cm: where the middle of the hand sits along the haft. kit: the game file whose idle, walk and run are this hold; strikes: the source clips that swing it.",
  "ref_height": 1.85,
  "hand_tolerance_m": 0.03,
  "angle_tolerance_deg": 5,
@@ -9,6 +10,12 @@
     "_carry"
    ],
    "weapon": "MainHand_Sparth",
+   "kit": "warrior",
+   "strikes": ["twohand_*"],
+   "grips": [
+    {"hand": "Right", "items": ["MainHand_Sparth"], "kind": "fist"},
+    {"hand": "Left", "items": ["MainHand_Sparth"], "kind": "fist"}
+   ],
    "stand": {
     "hands": {
      "left": {
@@ -105,6 +112,12 @@
    ],
    "weapon": "MainHand_BeardedAxe",
    "offhand": "OffHand_Targe",
+   "kit": "warrior_alt",
+   "strikes": ["*_targe", "shield_bash"],
+   "grips": [
+    {"hand": "Right", "items": ["MainHand_BeardedAxe"], "kind": "fist", "from_butt_cm": {"hold": [17, 20], "strike": [6, 8]}},
+    {"hand": "Left", "items": ["OffHand_Targe"], "kind": "strapped"}
+   ],
    "stand": {
     "hands": {
      "right": {
@@ -181,6 +194,11 @@
    ],
    "weapon": "OffHand_Bow",
    "weapon_holder": "left",
+   "kit": "ranger",
+   "strikes": [],
+   "grips": [
+    {"hand": "Left", "items": ["MainHand_Longbow", "OffHand_Bow"], "kind": "fist"}
+   ],
    "stand": {
     "hands": {
      "left": {
@@ -240,6 +258,12 @@
    ],
    "weapon": "MainHand_Skean",
    "offhand": "OffHand_Skean",
+   "kit": "ranger_alt",
+   "strikes": ["skean_*"],
+   "grips": [
+    {"hand": "Right", "items": ["MainHand_Skean"], "kind": "fist"},
+    {"hand": "Left", "items": ["OffHand_Skean"], "kind": "fist"}
+   ],
    "stand": {
     "hands": {
      "left": {
@@ -313,6 +337,12 @@
     "_staff"
    ],
    "weapon": "MainHand_Staff",
+   "kit": "mage",
+   "strikes": [],
+   "grips": [
+    {"hand": "Right", "items": ["MainHand_Staff"], "kind": "fist"},
+    {"hand": "Left", "items": ["MainHand_Staff"], "kind": "fist", "when": "cast"}
+   ],
    "stand": {
     "hands": {
      "right": {
@@ -370,6 +400,12 @@
    ],
    "weapon": "MainHand_Wand",
    "offhand": "OffHand_Focus",
+   "kit": "mage_alt",
+   "strikes": [],
+   "grips": [
+    {"hand": "Right", "items": ["MainHand_Wand"], "kind": "baton"},
+    {"hand": "Left", "items": ["OffHand_Focus"], "kind": "cupped"}
+   ],
    "stand": {
     "hands": {
      "right": {

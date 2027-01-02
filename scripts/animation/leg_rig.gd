@@ -156,7 +156,7 @@ func advance(delta: float, to: Vector3, facing: float) -> void:
 		if states[i] == State.SWING:
 			_swing(i, delta, turn)
 		elif states[i] == State.DOWN:
-			_stand(i, still)
+			_stand(i, still, turn)
 	_settle_wait = maxf(_settle_wait - delta, 0.0)
 	if still and _settle_wait <= 0.0:
 		_tidy_up()
@@ -353,14 +353,16 @@ func _start_walking() -> void:
 		_armed[i] = 1 if into < 0.15 * (1.0 - duty) + 0.001 else 0
 
 
-func _stand(leg: int, still: bool) -> void:
+func _stand(leg: int, still: bool, turn: float) -> void:
 	var phase := phases[leg]
 	if phase < duty:
 		_armed[leg] = 1
 	if still:
 		return
 	if _armed[leg] == 1 and phase >= duty:
-		_lift(leg, minf((phase - duty) / (1.0 - duty), 0.25))
+		# Only what this frame went past the end of the stance: a foot that is late for
+		# its step starts it now, or it would hop to where it should have been by now.
+		_lift(leg, minf(phase - duty, turn) / (1.0 - duty))
 		return
 	# Shoved or turned hard: catch the body before the leg is overstretched.
 	var out := feet[leg] - origin

@@ -163,7 +163,7 @@ def measure(path, step):
             row = {"clip": act.name, "frame": f, "joints": {}, "poke": 0, "twist": {}}
             for bone in TWIST_BONES:
                 q = rig.pose.bones[bone].matrix_basis.to_quaternion()
-                tw = dm.twist_deg(q.w, q.x, q.y, q.z)
+                tw = dm.bone_roll(q.w, q.x, q.y, q.z)
                 if dm.over_budget(bone, tw) > 0:
                     row["twist"][bone] = round(tw)
             for name, (spec, _) in JOINTS.items():

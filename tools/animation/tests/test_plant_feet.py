@@ -189,6 +189,20 @@ def test_the_old_sliding_jog_fails():
     assert not numbers["plant_consistent"]
 
 
+def test_a_stance_may_slide_one_centimetre_and_no_more():
+    """#89: FOOT_SLIDE is the limit that spec 0003's foot_slide_max quotes for walk and run."""
+    stance = 21 / FPS  # seconds
+    for slide, holds in ((0.9 * mm.FOOT_SLIDE, True), (1.1 * mm.FOOT_SLIDE, False)):
+        numbers = judge(step_cycle(1.5 + slide / stance), 1.5)
+        assert numbers["max_stance_slide"] == pytest.approx(slide, abs=1e-4)
+        assert numbers["plant_consistent"] == holds
+    spec = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "docs", "design", "specs",
+                        "0003-combat-feel-targets.md")
+    with open(spec, encoding="utf-8") as fh:
+        row = next(line for line in fh if line.startswith("| `foot_slide_max` (walk and run)"))
+    assert f"{mm.FOOT_SLIDE:g} m" in row and "PLACEHOLDER" not in row
+
+
 def test_a_foot_through_the_floor_fails():
     assert not judge(step_cycle(1.955, dip=0.02), 1.955)["plant_consistent"]
 
@@ -214,7 +228,7 @@ def test_every_shipped_loop_holds_its_feet(library):
 
 def test_the_sluagh_hold_the_ground_too():
     rows = check_locomotion.measure(SLUAGH)
-    assert set(rows) == {"sluagh_walk", "sluagh_chase"}
+    assert set(rows) == {"sluagh_walk", "sluagh_chase", "sluagh_step_left", "sluagh_step_right"}
     assert not {name: row["problems"] for name, row in rows.items() if not row["ok"]}
     for name, row in rows.items():
         assert row["max_stance_slide"] < 0.01 and row["max_stance_hover"] < 0.01, name

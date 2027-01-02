@@ -1,0 +1,9 @@
+{
+ "_doc": "Limits on hands, wrists and collarbones, read by tools/animation/joint_metrics.py and tests/unit/test_weapon_grips.gd (issues #89 and #130). Spec 0004 section 5b sets them; joint_metrics.py says how each is measured.",
+ "hold_wrist_deg": 10.0,
+ "strike_wrist_deg": 70.0,
+ "grip_gap_cm": 2.0,
+ "raised_hand_collarbone_deg": 5.0,
+ "palm_depth_m": 0.024,
+ "palm_back_m": 0.022
+}

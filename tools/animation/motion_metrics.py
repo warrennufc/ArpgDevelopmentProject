@@ -7,7 +7,7 @@ import math
 import statistics
 
 # PLACEHOLDER limits (#89): IDLE_SPEED, POP_DISTANCE and DRIFT_DISTANCE are hard-coded here until
-# the game's CombatFeel data exists; #89 moves them there and adds a walk/run foot-slide limit.
+# the game's CombatFeel data exists; #89 moves them there. FOOT_SLIDE below is the walk/run limit.
 # Slide speed (m/s) below which a loop counts as an idle: capture noise on planted feet
 # (about 0.02 m/s on Quaternius/100STYLE idles) is far below what the game camera can show.
 IDLE_SPEED = 0.05
@@ -21,7 +21,8 @@ JUMP_WINDOW = 0.1
 DRIFT_DISTANCE = 0.01
 # Moving loops (walk, run, strafe; #89 adds the game's own copy). Largest distance (m) a sole point
 # that touches the ground may move over the ground in one stance while the loop plays at its native
-# speed. 1 cm is half a pixel at the game camera's 50 px per metre.
+# speed: spec 0003's foot_slide_max for walk and run, applied by check_locomotion.py. 1 cm is half a
+# pixel at the game camera's 50 px per metre.
 FOOT_SLIDE = 0.01
 # A sole point touches the ground when it is less than this (m) above it, and it may go no deeper.
 GROUND_BAND = 0.01

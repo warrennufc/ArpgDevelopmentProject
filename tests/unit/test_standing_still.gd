@@ -35,14 +35,14 @@ func test_a_hit_in_the_windup_shows_but_neither_stops_nor_moves_it() -> void:
 		var at := chaser.global_position
 		var full := chaser.health.life
 		var share := chaser.brain.windup_share()
-		var lean := chaser.figure.basis.y
+		var lean := _trunk(chaser)
 		stage.player.attack.swing.contact.emit(Vector3.FORWARD)
 		await stage.ticks(1)
 		assert_almost_eq(
 			full - chaser.health.life, stage.player.attack.data.damage, 0.001, label + ": it hurts"
 		)
 		assert_true(chaser.has_meta(&"flash"), label + ": it flashes")
-		assert_true(chaser.figure.basis.y.angle_to(lean) > 0.2, label + ": it rocks at once")
+		assert_true(_trunk(chaser).angle_to(lean) > 0.2, label + ": it rocks at once")
 		assert_true(chaser.brain.windup_share() > share, label + ": the wind-up goes on")
 		chaser.push_away(stage.player.global_position, 1.0)
 		await stage.seconds(0.2)
@@ -94,6 +94,12 @@ func test_a_push_stops_at_a_wall_and_never_moves_the_dead() -> void:
 
 
 ## A chaser in reach of the hero, whose wind-up began on the last tick.
+## The way its chest points up.
+func _trunk(chaser: MeleeChaser) -> Vector3:
+	var skeleton: Skeleton3D = chaser.figure.find_children("*", "Skeleton3D", true, false)[0]
+	return skeleton.get_bone_global_pose(skeleton.find_bone("UpperChest")).basis.y
+
+
 func _face_one_chaser(hz: int) -> MeleeChaser:
 	await CombatStage.close(stage)
 	stage = CombatStage.create(tree, Player.ControlScheme.WASD_MOUSE_AIM, hz)

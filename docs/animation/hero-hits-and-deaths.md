@@ -45,6 +45,17 @@ Where a catch-step sinks too deep for the ankle, he lands on the ball of the foo
 
 **He stands on his boots (#417).** Every stagger and death starts from the captured idle with both soles laid flat (`level_feet` in `hit_motion.py`), and the recipes put the ground under the boots' soles, 2 cm below the barefoot rest pose (`Kit.sole`, measured on the body). The clips are written without those 2 cm; the game adds them by lifting the body (`boot_sole`, see [README.md](README.md)). Measured on the skin of both heroes, no boot goes more than 0.5 cm into the ground on any frame (4.6 cm before).
 
+**The boots stay out of the floor when he was moving (#449).** The clips stand on the floor, and so does the run, but halfway between the two each joint is halfway, and that put one boot up to 16 cm into the ground for five ticks. `StaggerFeet` (`scripts/animation/stagger_feet.gd`) bends that leg, after the blend, until the sole lies on the floor; hips, trunk, arms and the angle of the foot keep what the blend gave them. It works from the first frame on with nothing eased in, so the hit still shows at once, and it also watches a cancelled stagger on its way out. A foot with more than 25 cm to go steps into the stance, up to 2 cm higher, instead of being dragged there (`step_from`, `step_lift`, `step_lift_most` on `HitReactions`). Deaths and flinches are left as they were. `test_stagger_out_of_a_run.gd` measures the drawn skin of both heroes in 60 hits each, out of a run, a stop, a turn and another stagger, at 60 and 144 frames a second:
+
+| Worst of 60 hits, either hero | Before | After | Limit |
+| --- | --- | --- | --- |
+| Boot under the floor | 16.2 cm | 0.1 cm | 1 cm |
+| Foot dragged with its boot down, as the run melts away | 1.18 m | 0.38 m | 0.4 m |
+| Knee on the first frame (the blow) | 37 degrees | 37 degrees | 37 degrees |
+| Knee after that | 1,400 degrees a second | 2,310 | 2,400 |
+
+The last row is the price: a knee that has to lift a boot out of the ground bends faster than one that lets it sink, though at 60 frames a second no faster than on the first frame.
+
 **Import settings matter**, see [the clip libraries' import settings](README.md#import-settings-of-a-clip-library). With Godot's own a planted foot slid by up to 7 mm for the soldier and 25 mm for the shieldmaiden in the staggers, although it stands still in the file. `test_hit_clip_import.gd` holds both to 0.5 mm.
 
 ### Reading hero_hits.clips.json
@@ -123,10 +134,11 @@ Rules it keeps: a new hit restarts at once from the pose on screen, without snap
 - **A hit during a swing is a small movement.** At the game camera the head moves 5 to 8 pixels, so the flash and the sound (#24) have to carry most of it.
 
 - **The falls are calculated, not captured.** No allowed library has a body that drops dead. The poses at the start and the end are captured; the path between them (hips, topple, legs) is computed. There is no bounce or roll after the landing.
-- **A death or stagger while running stops the hero dead.** The run's feet jump into the clip's stance over 0.12 s, and the body does not carry the run's speed into the fall.
+- **A death or stagger while running stops the hero dead.** The run's feet step into the clip's stance over 0.12 s (in a death they still blend, and may pass through the floor on the way), and the body does not carry the run's speed into the fall.
 - **Fingertips in the ground.** In `death_back` the right hand's fingertips end 2 cm under the floor: the hand is laid down as one piece and its fingers keep their curl.
 - **Only four directions.** A hit from a diagonal picks the nearest side, up to 45 degrees off.
 - **Two-handed: only the long axe was looked at.** With `hold_arms` both hands stay on the haft through `flinch_front` and `stagger_front`, standing and running. The arms then show nothing of the blow, and the axe head can cover the face. Bow, staff and the other sides were not checked, and a death lets go of the weapon: nothing drops it.
-- **Flat ground only.** On a slope or stairs the feet and the lying body need runtime foot IK.
+- **He turns to the cursor while he staggers.** The push keeps the direction of the hit, so when the cursor is off to one side the turning body swings its planted feet over the ground.
+- **Flat ground only.** The floor is taken at the hero's own height. On a slope or stairs the feet and the lying body need runtime foot IK.
 - **Which hits are heavy is only PROPOSED**, see above.
 - **Art bug found on the way:** in `emberfall_castaway.glb` the mesh `Head_HairTie` sits at the world origin and is skinned to both feet, so it shows as a dark stick between the ankles. It is hidden in the review clips. Art needs to fix it.
