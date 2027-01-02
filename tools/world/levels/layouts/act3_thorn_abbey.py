@@ -20,6 +20,11 @@ import json
 import math
 import sys
 
+# Three places laid out in files of their own: what stands there, and the holes it leaves.
+import abbey_almonry
+import abbey_briar_way
+import abbey_ponds
+
 OUT = sys.argv[1] if len(sys.argv) > 1 else "data/world/levels/act3/thorn_abbey.json"
 
 # Walls: id, x0, y0, x1, y1, height, style, openings. Styles: "ruin" (a broken
@@ -374,6 +379,9 @@ z = {
         # hangs, how wide it is, and which way it faces [east, up, north].
         "seat": {"pos": [96.0, 238.0], "height": 2.55, "r": 2.7, "face": [0.75, 0.62, -0.95]},
         "thorn_feet": THORN_FEET,
+        "almonry": abbey_almonry.PLACE,
+        "briar_way": abbey_briar_way.PLACE,
+        "ponds": abbey_ponds.PLACE,
         "survivors": [
             {"id": "fire_keeper", "pos": [79.1, 163.0], "face": [80.4, 164.3], "pose": "kneel", "role": "survivor", "look": "fire_keeper"},
             {"id": "chandler", "pos": [125.45, 185.35], "face": [125.0, 184.75], "pose": "stand", "role": "survivor", "look": "chandler"},
@@ -435,6 +443,9 @@ z["obstacles"] = (
     # The postern's two piers: paths ran on inside the stone.
     + [[61 + s * 2.35, y, 0.75] for s in (-1, 1) for y in (261.2, 262, 262.8)]
     # Round three jambs (lych gate, church, cloister) with room to spare: he is lost against them.
+    + abbey_almonry.HOLES
+    + abbey_briar_way.HOLES
+    + abbey_ponds.HOLES
     + [[134.84, 54.62, 0.4], [96.5, 94.2, 0.8], [127.9, 109.5, 1.2]]
 )
 

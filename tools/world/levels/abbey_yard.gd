@@ -31,6 +31,8 @@ const SOLIDS := {
 
 func prop(holder: Node, p: Array, i: int) -> void:
 	var kind: String = p[0]
+	if kind == "gone":
+		return  # taken away; its place in the list stays, so the later props keep their names
 	if not SOLIDS.has(kind):
 		super(holder, p, i)
 		return
