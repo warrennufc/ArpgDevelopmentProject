@@ -42,7 +42,7 @@ const COURT: Array = [
 ]
 ## How much paler the salt has left what faces the sky: [by the banner's light, on the
 ## north bank, which has only the grey sky behind the dune].
-const SALT := [1.35, 2.3]
+const COURT_SALT := [1.35, 2.3]
 ## Her crew's sweeps and shields, left standing: [x, y, height, lean].
 const OARS: Array = [[226.1, 153.7, 2.9, -0.12], [230.8, 153.7, 2.9, 0.12]]
 const SHIELDS: Array = [[228.45, 151.9]]
@@ -69,9 +69,9 @@ func herald(holder: Node, l: Dictionary) -> void:
 	_hall()
 	_hall_solids(finish(holder, "Herald_hall"))
 	_banner_mast(holder, String(l["id"]), at, float(l.get("block", 0.5)))
-	_salt = SALT[0]
+	_salt = COURT_SALT[0]
 	_court(holder, "Herald_court_west", COURT.slice(0, 2), [], [])
-	_salt = SALT[1]
+	_salt = COURT_SALT[1]
 	_court(holder, "Herald_court_north", COURT.slice(2), OARS, SHIELDS)
 
 
@@ -472,7 +472,7 @@ func _stem_head(kind: String, tall: float) -> void:
 	]:
 		line.append(on_ground(q.x * 1.5, 0, maxf(q.y, -0.1) * tall) + Vector3(0, 0, lean * q.y))
 	var big := 0.66 + 0.2 * tall
-	_hewn(
+	_hewn_post(
 		line,
 		[
 			Vector2(0.24, 0.36),
@@ -508,7 +508,7 @@ func _stem_head(kind: String, tall: float) -> void:
 
 ## A timber shaped with an adze: eight flat cuts round, `half` its half width and half
 ## depth at each point, no two rings quite true, and every cut its own plane of light.
-func _hewn(pts: Array, half: Array, tone: Color) -> void:
+func _hewn_post(pts: Array, half: Array, tone: Color) -> void:
 	var rings := []
 	var last := pts.size() - 1
 	for k in range(pts.size()):
@@ -547,7 +547,7 @@ func _socket(at: Vector3, s: float, big: float, tone: Color) -> void:
 		var size := Vector3(0.15 - 0.05 * k, 0.085, 0.05 + 0.03 * k) * big
 		SHORE.stone(st, at + Vector3(0.05 * k, 0, 0) * big, size, DARK, rng, 3)
 	var out := Vector3(0, 0, s * 0.05) * big
-	_hewn(
+	_hewn_post(
 		[
 			at + Vector3(-0.2, 0.06, 0) * big,
 			at + Vector3(0.02, 0.15, 0) * big + out,
@@ -587,12 +587,12 @@ func _curled(pts: Array, ahead: Vector3, r: float, size: Vector2, tone: Color) -
 func _horse(at: Vector3, big: float, tone: Color) -> void:
 	var p := func(x: float, y: float, z := 0.0) -> Vector3: return at + Vector3(x, y, z) * big
 	var half := func(x: float, y: float) -> Vector2: return Vector2(x, y) * big
-	_hewn(
+	_hewn_post(
 		[p.call(0, -0.05), p.call(-0.04, 0.3), p.call(0.08, 0.6), p.call(0.26, 0.66)],
 		[half.call(0.16, 0.2), half.call(0.16, 0.24), half.call(0.17, 0.25), half.call(0.14, 0.2)],
 		tone
 	)
-	_hewn(
+	_hewn_post(
 		[
 			p.call(0.06, 0.72),
 			p.call(0.28, 0.58),
@@ -609,12 +609,12 @@ func _horse(at: Vector3, big: float, tone: Color) -> void:
 		],
 		tone * 1.1
 	)
-	_hewn(
+	_hewn_post(
 		[p.call(0.2, 0.34), p.call(0.42, 0.12), p.call(0.66, -0.1)],
 		[half.call(0.13, 0.12), half.call(0.09, 0.07), half.call(0.05, 0.04)],
 		tone * 0.85
 	)
-	_hewn(
+	_hewn_post(
 		[p.call(0.3, 0.32), p.call(0.72, 0.05)],
 		[half.call(0.08, 0.07), half.call(0.05, 0.03)],
 		DARK
@@ -624,11 +624,11 @@ func _horse(at: Vector3, big: float, tone: Color) -> void:
 		var t := k / 5.0
 		var root: Vector3 = p.call(lerpf(0.04, -0.2, smoothstep(0.0, 0.6, t)), 0.84 - 0.78 * t)
 		var tip := root + Vector3(-0.28 + 0.1 * t, 0.16 - 0.1 * t, 0) * big
-		_hewn([root, tip], [half.call(0.06, 0.13), half.call(0.02, 0.05)], tone * 0.8)
+		_hewn_post([root, tip], [half.call(0.06, 0.13), half.call(0.02, 0.05)], tone * 0.8)
 	var lost := 1.0 if rng.randf() < 0.5 else -1.0
 	for s: float in [-1.0, 1.0]:
 		var tip: Vector3 = p.call(0.0, 1.16, 0.17 * s) if s != lost else p.call(0.06, 0.9, 0.12 * s)
-		_hewn(
+		_hewn_post(
 			[p.call(0.08, 0.78, 0.1 * s), tip], [half.call(0.06, 0.09), half.call(0.02, 0.02)], tone
 		)
 		_socket(p.call(0.3, 0.64, 0.17 * s), s, big, tone)
@@ -640,12 +640,12 @@ func _horse(at: Vector3, big: float, tone: Color) -> void:
 func _eel(at: Vector3, big: float, tone: Color) -> void:
 	var p := func(x: float, y: float, z := 0.0) -> Vector3: return at + Vector3(x, y, z) * big
 	var half := func(x: float, y: float) -> Vector2: return Vector2(x, y) * big
-	_hewn(
+	_hewn_post(
 		[p.call(0, -0.05), p.call(-0.12, 0.24), p.call(-0.06, 0.54), p.call(0.16, 0.7)],
 		[half.call(0.16, 0.2), half.call(0.17, 0.22), half.call(0.18, 0.23), half.call(0.19, 0.22)],
 		tone
 	)
-	_hewn(
+	_hewn_post(
 		[
 			p.call(0.02, 0.74),
 			p.call(0.3, 0.8),
@@ -662,12 +662,12 @@ func _eel(at: Vector3, big: float, tone: Color) -> void:
 		],
 		tone * 1.1
 	)
-	_hewn(
+	_hewn_post(
 		[p.call(0.1, 0.52), p.call(0.4, 0.36), p.call(0.7, 0.2), p.call(0.92, 0.22)],
 		[half.call(0.17, 0.12), half.call(0.14, 0.09), half.call(0.1, 0.06), half.call(0.05, 0.05)],
 		tone * 0.9
 	)
-	_hewn(
+	_hewn_post(
 		[p.call(0.18, 0.62), p.call(0.62, 0.54)],
 		[half.call(0.13, 0.13), half.call(0.03, 0.05)],
 		DARK
@@ -679,14 +679,14 @@ func _eel(at: Vector3, big: float, tone: Color) -> void:
 			var t := k / 3.0
 			var gum: Vector3 = p.call(lerpf(0.5, 0.98, t), lerpf(0.74, 0.86, t), 0.09 * s)
 			var tip := gum + Vector3(-0.04, -0.2, 0) * big
-			_hewn([gum, tip], [half.call(0.035, 0.035), half.call(0.008, 0.008)], BONE)
+			_hewn_post([gum, tip], [half.call(0.035, 0.035), half.call(0.008, 0.008)], BONE)
 		_socket(p.call(0.3, 0.86, 0.19 * s), s, big, tone)
 	# A fin down its neck.
 	for k in range(5):
 		var t := k / 4.0
 		var root: Vector3 = p.call(lerpf(0.0, -0.28, smoothstep(0.0, 0.5, t)), 0.86 - 0.72 * t)
 		var tip := root + Vector3(-0.3, 0.2 - 0.14 * t, 0) * big
-		_hewn([root, tip], [half.call(0.04, 0.15), half.call(0.015, 0.03)], tone * 0.75)
+		_hewn_post([root, tip], [half.call(0.04, 0.15), half.call(0.015, 0.03)], tone * 0.75)
 
 
 ## A sweep driven in by its handle, blade to the sky, its tip in her side's red.
