@@ -37,8 +37,8 @@ PROPS = [
     # The stair down and the wreckers' landing: people from Ballywrack still work here.
     ["steps", 40.6, 41.7, 22, 11.0],
     ["lantern_post", 57.0, 54.2, 0, 0],
-    ["salvage", 65.2, 63.0, 20, 0],
-    ["timber_stack", 68.6, 63.2, 10, 0],
+    ["salvage", 53.4, 56.8, 20, 0],
+    ["timber_stack", 70.0, 62.7, 14, 0],
     ["casks", 57.6, 61.5, 0, 0],
     ["creels", 55.2, 58.8, 40, 0],
     ["net_heap", 62.5, 47.6, 0, 0],
@@ -77,13 +77,13 @@ PROPS = [
     ["turf_rick", 221.6, 127.0, 215, 0],
     ["creels", 225.2, 121.6, 0, 0],
     ["currach", 219.4, 108.6, 15, 0],
-    # Up the gully.
-    ["crab_shell", 218.4, 140.6, 30, 1.0],
-    ["wreck_ribs", 228.6, 146.4, 80, 0],
-    ["gun", 218.2, 153.0, 120, 0],
-    ["crab_shell", 218.0, 165.6, 160, 1.7],
-    ["skulls", 209.4, 157.2, 0, 1.6],
-    ["wrack_heap", 226.4, 155.4, 70, 0],
+    # Up the gully: the whale (lair_gully.gd)
+    ["whale", 217.5, 136.0, 0, 0],
+    ["whale_skull", 216.9, 143.7, 0, 0],
+    ["rib_stubs", 227.5, 138.5, 0, 0],
+    ["crab_shell", 219.2, 164.4, 160, 1.7],
+    ["wreck_door", 209.6, 158.6, 0, 0],
+    ["wreck_door_low", 216.6, 165.6, 0, 0],
     # Her ground: pieces low enough to fight round.
     ["crab_shell", 187.2, 164.4, 210, 2.2],
     ["masonry", 206.8, 183.0, 0, 2.2],
@@ -103,13 +103,17 @@ PROPS = [
     ["sledge", 75.4, 51.4, 200, 0],
     # Her nest: the cases she has laid, bedded in wrack where the breach's wall shelters them.
     ["egg_cases", 185.1, 195.0, 30, 1.0],
+    # The wreckers' slip (lair_landing.gd)
+    ["slip_hull", 67.0, 67.3, 32, 0],
+    ["slip_plunder", 72.3, 65.4, 40, 0],
+    ["shelf_whale", 79.2, 72.6, 40, 0],
 ]
 # Props the hero has to walk round, with a nav radius.
 SOLID = {
     "lantern_post": 0.5, "salvage": 1.5, "timber_stack": 2.0, "casks": 1.0, "creels": 1.0,
     "currach": 0, "anchor": 1.4, "wreck_ribs": 0, "gun": 1.3, "figure_post": 0.6, "bell": 0.9,
     "cross_slab": 0.6, "turf_rick": 1.7, "beacon_cage": 1.6, "saw_horse": 0, "sledge": 0, "shelter": 0,
-    "egg_cases": 0,
+    "egg_cases": 0, "slip_hull": 0, "slip_plunder": 0, "shelf_whale": 0,
 }
 
 # Hulls: [id, x, y, yaw, length, beam, depth, pose]; yaw anticlockwise from east.
@@ -279,8 +283,22 @@ obstacles += [[212.8, 121.4, 0.7]]  # the waypoint stone, 3.4 m north of its mar
 # wall leaves both in view.
 obstacles += capsule(181.9, 198.4, 6, 2.0, 1.45) + [[174.6, 192.8, 1.9]]
 
+# The wreckers' slip (lair_landing.gd): the ship on it, the ends of its three balks where
+# they come down to the floor, the sorted plunder, and the whale on the shelf way's bank.
+slip_ship = capsule(67.2, 67.4, 32, 4.4, 2.2)
+slip_whale = capsule(79.2, 72.6, 40, 4.6, 1.5)
+slip_heap = capsule(72.3, 65.4, 40, 1.4, 1.2)
+obstacles += slip_ship + slip_whale + slip_heap
+obstacles += [[65.2, 63.7, 0.9], [69.2, 64.5, 0.6]]
+# Up the gully: the whale (lair_gully.gd)
+obstacles += [[217.3, 140.6, 1.0], [217.6, 138.2, 1.0], [217.4, 135.6, 1.0], [216.4, 133.2, 1.0]]
+obstacles += capsule(216.8, 145.3, 92, 1.9, 1.2)
+obstacles += capsule(207.7, 156.7, 45, 2.0, 0.7) + capsule(218.1, 167.1, 45, 1.6, 0.7)
+
 # Scraps of floor between a piece and the rock that no path joins: walkable on paper only.
 keep_off = [[72.2, 62.4, 1.0], [55.6, 60.2, 0.9], [57.8, 61.8, 1.0], [74.4, 48.7, 1.5]]
+# Round the slip's foot, behind the saw horse (lair_landing.gd).
+keep_off += [[67.1, 62.7, 1.1], [64.1, 61.9, 1.1]]
 # The way hugged the foot of the bank here, and he was lost against the dark columns.
 keep_off += [[216.2, 130.0, 1.7]]
 
@@ -341,7 +359,7 @@ z = {
         "props": PROPS,
         "hulls": HULLS,
         "shell_beds": shell_beds,
-        "wreck_beds": ship_stern + ship_bow,
+        "wreck_beds": ship_stern + ship_bow + slip_ship + slip_whale + slip_heap,
         "witch_lights": [[i, x, y] for i, x, y, _ in witch_lights],
         "tower": {"outer": 10.5, "inner": 7.2, "height": 21.0, "gash_top": 14.0, "gash_half_angle": 62}},
     "plan_blocked_rgb": [58, 62, 66],
