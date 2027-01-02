@@ -1,4 +1,7 @@
-"""Numbers behind docs/art/blender/finish_tail.py. Only numpy, so CI can test them without Blender."""
+"""Numbers behind docs/art/blender/finish_tail.py and finish_hairline.py.
+
+Only numpy, so CI can test them without Blender.
+"""
 
 import numpy as np
 
@@ -46,3 +49,12 @@ def strand(root, normal, towards, length, width, segments, lift):
     steps = np.linspace(0.0, 1.0, segments + 1)
     middle = root + way * (steps * length)[:, None] + normal * (lift[0] + (lift[1] - lift[0]) * steps)[:, None]
     return middle, side * width / 2
+
+
+def under(spots, middle, half):
+    """Which spots lie within half a width (metres) of a strand's middle line."""
+    near = np.full(len(spots), np.inf)
+    for a, b in zip(middle[:-1], middle[1:]):
+        along = np.clip((spots - a) @ (b - a) / max((b - a) @ (b - a), 1e-12), 0.0, 1.0)
+        near = np.minimum(near, np.linalg.norm(a + along[:, None] * (b - a) - spots, axis=1))
+    return near <= half
