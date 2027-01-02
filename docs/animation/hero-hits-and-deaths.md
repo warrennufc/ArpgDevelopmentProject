@@ -50,11 +50,25 @@ Where a catch-step sinks too deep for the ankle, he lands on the ball of the foo
 | Worst of 60 hits, either hero | Before | After | Limit |
 | --- | --- | --- | --- |
 | Boot under the floor | 16.2 cm | 0.1 cm | 1 cm |
-| Foot dragged with its boot down, as the run melts away | 1.18 m | 0.38 m | 0.4 m |
+| Foot dragged with its boot down, as the run melts away | 1.18 m | 0.38 m, and 0.28 m since #493 | 0.3 m |
 | Knee on the first frame (the blow) | 37 degrees | 37 degrees | 37 degrees |
 | Knee after that | 1,400 degrees a second | 2,310 | 2,400 |
 
 The last row is the price: a knee that has to lift a boot out of the ground bends faster than one that lets it sink, though at 60 frames a second no faster than on the first frame.
+
+**He keeps his heading while he staggers (#493).** The push and the catch-steps belong to the way he faced at the blow. He used to go on turning to the cursor, and that swung the planted feet over the floor. Now `holds_facing()` is true from the blow until the clip has run out, and the player leaves his heading alone as long as it is. The cursor is read all the time: the tick he walks, swings or dodges ends the stagger, and he turns on that same tick. A second heavy blow starts a new stagger on the same heading; a flinch holds nothing.
+
+- **To the very end, not to the start of the release.** The last 0.15 s hand the body back, but half of it is still the clip, which turns with him as one stiff piece. Given back at the start of the release, the hips whipped round at up to 2,690 degrees a second and a planted sole slid up to 1.32 m in the release. Given back at the end, he turns as on any other day, with real steps.
+- **A cancelled stagger fades out facing the old way.** A swing turns him by up to half a turn in one tick. The old pose used to go round with him; now it keeps its heading over the ground as it melts, and only the animation below turns.
+- **A dodge looks at the cursor first** (`look_up_from_stagger` on `HeroModel`), or he would take the cursor to be behind him and leap at it backward.
+
+Measured on the drawn soles of both heroes in the real player at 60 ticks a second, 36 blows with the cursor jumping up to 180 degrees away, a whole stagger each:
+
+| Worst of 36, soldier / shieldmaiden | Before | After | An unhurt hero, same turn |
+| --- | --- | --- | --- |
+| Slide of a foot while the clip has it planted | 1.19 / 1.12 m | 0.06 / 0.05 m | |
+| Slide of soles on the floor in the 0.15 s release | 0.50 / 0.45 m | 0.18 / 0.26 m | |
+| Hips, degrees a second as he gets his body back | 915 / 843 | 248 / 249 | 245 / 246 |
 
 **Import settings matter**, see [the clip libraries' import settings](README.md#import-settings-of-a-clip-library). With Godot's own a planted foot slid by up to 7 mm for the soldier and 25 mm for the shieldmaiden in the staggers, although it stands still in the file. `test_hit_clip_import.gd` holds both to 0.5 mm.
 
@@ -99,7 +113,7 @@ python tools/animation/hit_reactions.py --body docs/art/blender/export/emberfall
 2. On the tick a hit lands: `reactions.react(player.global_transform, attacker.global_position, HitReactions.Weight.HEAVY)`. LIGHT, HEAVY and KILL give a flinch, a stagger and a death. The moved pose is in the next frame drawn. It returns the clip name, or `&""` when a stagger or death already has the body.
 3. Every physics tick: `player.move_and_collide(reactions.take_travel(delta))`. This is the stagger's whole knockback; don't add another one on top. The travel follows the ticks alone, never the drawn frames, so a fight plays the same on every machine (#333); the drawn body makes up the difference, up to 12 cm ahead of him or behind, and planted feet slide no more than 0.5 cm at 30, 60 and 144 fps. If a wall stops the hero, the feet do slide.
 4. While `is_full_body()` is true, don't also move the hero by its walk or run. A flinch never makes it true, so a flinch never slows, roots or locks the hero.
-5. Spec 0003 lets only stuns and freezes take control away. When the player dodges, attacks or moves during a stagger, call `cancel_stagger()`. From that call on `is_full_body()` is false, `take_travel()` is zero and no more markers fire; only the look of the pose melts into the tree's, over 0.15 s.
+5. Spec 0003 lets only stuns and freezes take control away. When the player dodges, attacks or moves during a stagger, call `cancel_stagger()`. From that call on `is_full_body()` is false, `take_travel()` is zero and no more markers fire; only the look of the pose melts into the tree's, over 0.15 s. Whoever turns the player asks `holds_facing()` first and leaves his heading alone while it is true.
 6. Set `hold_arms` while both hands are on one weapon. The arms then keep the weapon pose and ride the chest.
 7. Set `flinch_head_only` from the start of every attack's wind-up to its contact, and clear it after. A light hit then shows on the neck and head alone. Without it, a flinch throws a point 1.9 m ahead of the chest (about where a long axe's head is at contact) up to 0.76 m off the arc that deals the damage; with it, that point doesn't move. It is read every frame: a flinch already playing leaves the body within 0.05 s, so a hit just before the wind-up is covered too. It then stays on the head to its end, so the chest never bends late, after the blow. The next hit after the blow bends the whole body from its first frame, exactly as if that head-only flinch had not come first (tested from all four sides). A heavy hit is not held back: it staggers the whole body.
 8. `marker_reached` fires `effort`, `foot:l`, `foot:r`, `land` and `body:fall` for Audio.
@@ -138,7 +152,7 @@ Rules it keeps: a new hit restarts at once from the pose on screen, without snap
 - **Fingertips in the ground.** In `death_back` the right hand's fingertips end 2 cm under the floor: the hand is laid down as one piece and its fingers keep their curl.
 - **Only four directions.** A hit from a diagonal picks the nearest side, up to 45 degrees off.
 - **Two-handed: only the long axe was looked at.** With `hold_arms` both hands stay on the haft through `flinch_front` and `stagger_front`, standing and running. The arms then show nothing of the blow, and the axe head can cover the face. Bow, staff and the other sides were not checked, and a death lets go of the weapon: nothing drops it.
-- **He turns to the cursor while he staggers.** The push keeps the direction of the hit, so when the cursor is off to one side the turning body swings its planted feet over the ground.
+- **The feet drag a little as the body is handed back.** In the last 0.15 s of a stagger the clip's stance blends into the idle's, and a sole on the floor is drawn across by up to 26 cm, 6 to 8 cm as a rule. When he dodges, swings or walks out of a stagger the same happens at his own speed, by up to 1.4 m in a dodge.
 - **Flat ground only.** The floor is taken at the hero's own height. On a slope or stairs the feet and the lying body need runtime foot IK.
 - **Which hits are heavy is only PROPOSED**, see above.
 - **Art bug found on the way:** in `emberfall_castaway.glb` the mesh `Head_HairTie` sits at the world origin and is skinned to both feet, so it shows as a dark stick between the ankles. It is hidden in the review clips. Art needs to fix it.
