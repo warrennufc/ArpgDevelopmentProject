@@ -175,6 +175,14 @@ func show_at(at: Transform3D, delta: float, fraction: float) -> void:
 		_breath.global_transform = Transform3D(Basis.looking_at(forward), head * _nose_in_head)
 
 
+## Call before a dodge, with the way to the cursor. A dodge away from where he looks goes
+## backward, and a stagger has kept him looking the old way while the cursor moved on (#493):
+## without this he would leap at the cursor back first. The animator has no call for it yet.
+func look_up_from_stagger(aim: Vector3) -> void:
+	if reactions.holds_facing():
+		animator._look = wrapf(LocomotionMath.yaw_of(aim), -PI, PI)
+
+
 ## Starts the drawn dodge. The path it returns is what the rules count along.
 func play_dodge(data: DodgeData, direction: Vector3) -> HeroDodge:
 	reactions.cancel_stagger()

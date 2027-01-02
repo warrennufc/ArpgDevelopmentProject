@@ -116,6 +116,7 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("dodge"):
 		dodge.press(dodge_data.cooldown_buffer)
 	if dodge.wants_start():
+		model.look_up_from_stagger(aim)
 		start_dodge(_dodge_direction(direction, aim), delta)
 	var attacking := _read_attack(cursor, aim, delta)
 	if control_scheme == ControlScheme.CLICK_TO_MOVE:
@@ -146,7 +147,8 @@ func _physics_process(delta: float) -> void:
 	if attack.is_winding_up():
 		# Attacks face their target at once, with no smoothing (spec 0003).
 		rotation.y = facing_yaw(attack.swing_aim)
-	else:
+	elif not model.reactions.holds_facing():
+		# Gameplay owns this line: a staggered hero turns again on the tick he acts (#493).
 		var look := control_scheme == ControlScheme.WASD_MOUSE_AIM and cursor != null
 		update_facing(aim if look else Vector3.ZERO, delta)
 

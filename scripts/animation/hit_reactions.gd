@@ -103,6 +103,8 @@ var _on_head := false
 var _left: Dictionary = {}
 var _left_hips := Vector3.ZERO
 var _left_time := 0.0
+## Heading of the drawn body (radians) when that pose was last seen.
+var _left_yaw := 0.0
 ## Per side: the largest turn (radians) either flinch gives each bone index, and under -1 the
 ## largest sum over the trunk, which is how far the head can tip.
 var _flinch_peak: Dictionary = {}
@@ -151,6 +153,8 @@ func cancel_stagger() -> void:
 	_left = _shown.duplicate()
 	_left_hips = _shown_hips
 	_left_time = 0.0
+	# Nothing has turned the body since it was last drawn.
+	_left_yaw = _heading()
 	_stop()
 
 
@@ -177,6 +181,17 @@ func take_travel(delta: float) -> Vector3:
 	_travel_taken = now
 	var d: Array = root["direction"]
 	return _basis * Vector3(d[0], d[1], d[2]) * step
+
+
+## True while a stagger has the hero's feet: whoever turns him must leave his heading as it was
+## at the blow. The clip's feet stand on the ground he faces, so a turn would swing them over the
+## floor. Like take_travel it follows the physics ticks, never the drawn frames, and it is false
+## from the very call of cancel_stagger() on, so no input is answered late. A flinch leaves the
+## legs to him and holds nothing.
+func holds_facing() -> bool:
+	if _kind != &"stagger":
+		return false
+	return _tick_time < float(_meta[String(_clip)]["duration"])
 
 
 ## Metadata of a clip (duration, sound_events, root_travel...), as in hero_hits.clips.json.
@@ -366,7 +381,17 @@ func _travel_ahead(skeleton: Skeleton3D, hips: int) -> Vector3:
 	return step if parent < 0 else skeleton.get_bone_global_pose(parent).basis.inverse() * step
 
 
-## Melts the pose of a cancelled stagger into the animation below.
+## Which way the drawn body stands over the ground, about the vertical.
+func _heading() -> float:
+	var skeleton := get_skeleton()
+	if skeleton == null or not skeleton.is_inside_tree():
+		return 0.0
+	return skeleton.global_basis.get_euler().y
+
+
+## Melts the pose of a cancelled stagger into the animation below. The hero may turn to his aim on
+## that very tick, by half a turn at once in a swing. The old pose does not go round with him: it
+## fades out facing the way it did over the ground, and only the animation below does the turning.
 func _apply_left(skeleton: Skeleton3D, delta: float) -> void:
 	_left_time += delta
 	var k := _remaining(_left_time, release_time)
@@ -374,12 +399,20 @@ func _apply_left(skeleton: Skeleton3D, delta: float) -> void:
 	if k <= 0.0:
 		_left.clear()
 		return
+	var hips := skeleton.find_bone("Hips")
+	var back := Quaternion(Vector3.UP, _left_yaw - _heading())
+	var parent := skeleton.get_bone_parent(hips)
+	if parent >= 0:
+		var over := skeleton.get_bone_global_pose(parent).basis.get_rotation_quaternion()
+		back = over.inverse() * back * over
 	for bone: int in _left:
-		var turn := skeleton.get_bone_pose_rotation(bone).slerp(_left[bone], k).normalized()
+		var old: Quaternion = _left[bone]
+		if bone == hips:
+			old = back * old
+		var turn := skeleton.get_bone_pose_rotation(bone).slerp(old, k).normalized()
 		skeleton.set_bone_pose_rotation(bone, turn)
 		_shown[bone] = turn
-	var hips := skeleton.find_bone("Hips")
-	_shown_hips = skeleton.get_bone_pose_position(hips).lerp(_left_hips, k)
+	_shown_hips = skeleton.get_bone_pose_position(hips).lerp(back * _left_hips, k)
 	skeleton.set_bone_pose_position(hips, _shown_hips)
 	_shown.merge(_feet.keep_up(1.0), true)
 

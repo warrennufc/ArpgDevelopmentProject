@@ -97,6 +97,36 @@ func test_cancelling_a_stagger_frees_the_hero_at_once() -> void:
 	assert_eq(markers.size(), 0, "the steps that never came make no sound")
 
 
+func test_a_cancelled_stagger_does_not_whip_round_with_a_hero_who_turns_at_once() -> void:
+	_setup_manual()
+	for side: Vector3 in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
+		reactions.revive()
+		hero.rotation.y = 0.0
+		_hit(side, HitReactions.Weight.HEAVY)
+		_advance(12)
+		var before := {}
+		for bone: String in ["Head", "Hips", "LeftFoot", "RightFoot"]:
+			before[bone] = hero.global_transform * (drawn[bone] as Transform3D)
+		reactions.cancel_stagger()
+		# a swing at someone behind him: the hero himself has turned by the next frame
+		hero.rotation.y = 2.5
+		_advance(1)
+		for bone: String in before:
+			var now: Transform3D = hero.global_transform * (drawn[bone] as Transform3D)
+			var old: Transform3D = before[bone]
+			assert_true(
+				now.origin.distance_to(old.origin) < 0.12,
+				"%s jumped %.2f m" % [bone, now.origin.distance_to(old.origin)]
+			)
+			if bone == "Hips":
+				var turned := rad_to_deg(
+					now.basis.get_rotation_quaternion().angle_to(
+						old.basis.get_rotation_quaternion()
+					)
+				)
+				assert_true(turned < 15.0, "the hips whipped round %.0f degrees" % turned)
+
+
 func test_a_flinch_while_a_cancelled_stagger_melts_does_not_snap_the_legs() -> void:
 	_setup_manual()
 	_hit(Vector3.FORWARD, HitReactions.Weight.HEAVY)
