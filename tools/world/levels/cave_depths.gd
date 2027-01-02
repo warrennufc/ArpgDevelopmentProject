@@ -31,7 +31,7 @@ const WANDER := 1.5
 const DEEP := 3.1
 ## That slope: share of the way back, share of the ledge's height, share of its light.
 ## Close together, for the black sheet under it is not flat and would poke through.
-const TOP := [[0.0, 1.0, 1.0], [0.18, 0.97, 0.85], [0.42, 0.84, 0.5], [0.68, 0.55, 0.22]]
+const TOP := [[0.0, 1.0, 1.0], [0.2, 0.99, 0.84], [0.45, 0.94, 0.52], [0.72, 0.74, 0.2]]
 ## No ledge breaks off nearer to a floor than this, nor reaches back nearer than the
 ## second number (m): the floor's own edge stones lie there.
 const NEAREST := 2.6
@@ -54,10 +54,31 @@ const FALLEN := -0.4
 ## The shortest stretch worth building, and over how many metres its ends sink away (m).
 const SHORTEST := 3.2
 const SINKS := 2.2
+## How long the stones of a brink are (m, least and most) and how often each sort comes.
+## Uneven on purpose: lengths too much alike read as a row of sacks, or as brick.
+const SLAB := Vector2(4.5, 7.5)
+const SLAB_SHARE := 0.16
+const CHIP := Vector2(0.45, 1.0)
+const CHIP_SHARE := 0.34
+const STONE := Vector2(1.3, 3.0)
+## A stone breaks straight across, and ends where the brink bends from that by this (m).
+const STRAIGHT := 0.4
+## A stone too near a floor moves out by steps of this (m), so many times, and is left out
+## if it still cannot stand at least so tall without hiding any of that floor.
+const STEP_OUT := 0.6
+const STEPS_OUT := 3
+const LEAST_TALL := 0.14
+## How often two stones stand apart by a clean split, and how wide that is (m).
+const SPLIT_SHARE := 0.2
+const SPLIT_WIDE := Vector2(0.14, 0.34)
+## How often a stone has a bite out of its edge, how wide and how deep that is (m).
+const BITE_SHARE := 0.45
+const BITE_WIDE := Vector2(0.6, 1.5)
+const BITE_DEEP := Vector2(0.35, 0.85)
 ## How far up the picture a stone is checked for floor behind it (m of plan).
 const LOOKS := 7.0
 ## How far past a floor's edge the light still lies on the ground (m).
-const SHOWN := 2.0
+const SHOWN := 2.5
 
 ## Metres off the floor where the drifting air starts and where the last of it is gone.
 const FROM := 2.5
@@ -184,7 +205,7 @@ func _build_ledges(node: Node) -> void:
 		for k in range(-6, 7):
 			var bow := Vector2(k * LAMP_RIB / 6.0, 0.9 - 0.03 * k * k)
 			chain.append(lamp + TO_CAMERA.orthogonal() * bow.x + TO_CAMERA * bow.y)
-		many += _rib(chunks, chain, [0.0, 0.4, LAMP_UP * 1.1])
+		many += _rib(chunks, chain, [0.0, 0.4, LAMP_UP, true])
 	for key: Vector2i in chunks:
 		var id := "%d_%d" % [key.x, key.y]
 		var part: MeshInstance3D = d._part(
@@ -250,68 +271,184 @@ func _rib(chunks: Dictionary, chain: PackedVector2Array, ledge: Array) -> int:
 	var along := PackedFloat32Array([0.0])
 	for k in range(1, chain.size()):
 		along.append(along[-1] + chain[k].distance_to(chain[k - 1]))
-	var whole := along[-1]
-	if whole < SHORTEST:
+	if along[-1] < SHORTEST:
 		return 0
 	var marks: Array[Dictionary] = []  # the brink, two or more to a stone
-	var at := 0.0
-	var stones := 0
-	while at < whole - 0.05:
-		var wide := rng.randf_range(0.35, 1.3) * float(look["long"])
-		if rng.randf() < 0.3:
-			wide = rng.randf_range(1.4, 2.8) * float(look["long"])
-		var to := minf(at + wide, whole)
-		if whole - to < 0.4:
-			to = whole
-		var out := rng.randfn(0.0, float(look["rough"]))
-		var tall := rng.randf_range(0.82, 1.15)
-		if rng.randf() < 0.16:  # one that has gone over the brink
-			out -= rng.randf_range(0.35, 0.8)
-			tall *= rng.randf_range(0.45, 0.7)
-		var tone := rng.randf()
-		var slips := [rng.randf_range(-0.06, 0.12), rng.randf_range(-0.04, 0.22)]
-		var lean := rng.randf_range(-0.12, 0.12)
-		var parts := maxi(1, roundi((to - at) / 0.6))
-		for k in range(parts + 1):
-			var t := float(k) / parts
-			var s := lerpf(at, to, t)
-			var mark := _mark(chain, along, s, ledge)
-			var rough := rng.randf_range(-0.09, 0.09) if k > 0 and k < parts else 0.0
-			mark["out"] = out + lean * (t - 0.5) * (to - at) + rough
-			mark["tall"] *= tall * (1.0 + rng.randf_range(-0.04, 0.04))
-			mark["tone"] = tone
-			mark["shift"] = rng.randf_range(0.85, 1.15)
-			mark["slips"] = slips
-			mark["stone"] = stones
-			marks.append(mark)
-		at = to
-		stones += 1
-	for mark in marks:
-		_settle(mark)
+	var many := 0
+	for stone in _stones(chain, along, ledge.size() > 3):
+		var mine := _brink(chain, along, stone, ledge)
+		if _settle(mine, stone["split"]):
+			marks.append_array(mine)
+			many += 1
+		else:
+			_finish_run(chunks, marks)
+			marks = []
+	_finish_run(chunks, marks)
+	return many
+
+
+func _finish_run(chunks: Dictionary, marks: Array[Dictionary]) -> void:
+	## Draws stones that lie side by side, with the bare side of the first and the last.
+	if marks.is_empty():
+		return
+	marks.push_front(_foot(marks[0]))
+	marks.append(_foot(marks[-1]))
 	_hew(chunks, marks)
 	_fallen(chunks, marks)
-	return stones
+
+
+func _stones(
+	chain: PackedVector2Array, along: PackedFloat32Array, level: bool
+) -> Array[Dictionary]:
+	## Where along the line each stone of a brink starts and ends ("from", "to"), how far
+	## its ends slant back ("slant_from", "slant_to") and whether it is only a "split". A
+	## `level` ledge has none of those.
+	var whole := along[-1]
+	var out: Array[Dictionary] = []
+	var at := 0.0
+	var slabs := false
+	while at < whole - 0.05:
+		var sort := rng.randf()
+		var sizes := STONE
+		if sort < SLAB_SHARE and not slabs:
+			sizes = SLAB
+		elif sort > 1.0 - CHIP_SHARE:
+			sizes = CHIP
+		slabs = sizes == SLAB
+		var to := minf(at + rng.randf_range(sizes.x, sizes.y) * float(look["long"]), whole)
+		if whole - to < 0.5:
+			to = whole
+		while to - at > 0.6 and _bends(chain, along, at, to) > STRAIGHT:
+			to -= 0.3
+		out.append({"from": at, "to": to, "split": false})
+		at = to
+		if not level and whole - at > 1.0 and rng.randf() < SPLIT_SHARE:
+			to = at + rng.randf_range(SPLIT_WIDE.x, SPLIT_WIDE.y)
+			out.append({"from": at, "to": to, "split": true})
+			at = to
+	for k in range(out.size()):
+		out[k]["slant_from"] = out[k - 1]["slant_to"] if k > 0 else 0.0
+		var room: float = out[k]["to"] - out[k]["from"]
+		if out[k]["split"]:
+			out[k]["slant_to"] = out[k]["slant_from"]
+			continue
+		if k + 1 < out.size() and not out[k + 1]["split"]:
+			room = minf(room, out[k + 1]["to"] - out[k + 1]["from"])
+		out[k]["slant_to"] = rng.randf_range(-0.7, 0.7) * minf(1.0, room / 2.0)
+	return out
+
+
+func _bends(chain: PackedVector2Array, along: PackedFloat32Array, at: float, to: float) -> float:
+	## How far the line strays from the straight way between two of its points,
+	## sideways or up and down with the black sheet under it (m).
+	var a := _along(chain, along, at)
+	var c := _along(chain, along, to)
+	var most := 0.0
+	for k in range(1, 6):
+		var p := _along(chain, along, lerpf(at, to, k / 6.0))
+		most = maxf(most, Geometry2D.get_closest_point_to_segment(p, a, c).distance_to(p))
+		var level := lerpf(float(top_at.call(a)), float(top_at.call(c)), k / 6.0)
+		most = maxf(most, absf(float(top_at.call(p)) - level))
+	return most
+
+
+func _corners(long: float, bitten: bool) -> Array[Vector2]:
+	## The corners of a stone's broken edge: metres along it, metres out. Straight breaks
+	## lie between them.
+	var out: Array[Vector2] = [Vector2.ZERO]
+	var wide := rng.randf_range(BITE_WIDE.x, BITE_WIDE.y)
+	if bitten and long > wide + 0.8:
+		var from := rng.randf_range(0.3, long - wide - 0.3)
+		var deep := rng.randf_range(BITE_DEEP.x, BITE_DEEP.y)
+		# One side of a bite is steep and the other runs out.
+		var steep := rng.randf_range(0.12, 0.3)
+		if rng.randf() < 0.5:
+			steep = 1.0 - steep
+		out.append(Vector2(from, rng.randf_range(-0.05, 0.1)))
+		out.append(Vector2(from + wide * steep, -deep))
+		out.append(Vector2(from + wide, rng.randf_range(-0.1, 0.05)))
+	elif long > 1.1:
+		var at := long * rng.randf_range(0.25, 0.75)
+		out.append(Vector2(at, rng.randf_range(0.1, 0.3) * (1.0 if rng.randf() < 0.7 else -1.0)))
+	out.append(Vector2(long, rng.randf_range(-0.15, 0.15)))
+	return out
+
+
+func _brink(
+	chain: PackedVector2Array, along: PackedFloat32Array, stone: Dictionary, ledge: Array
+) -> Array[Dictionary]:
+	## The points along one stone's edge. Its top is one flat break, higher at one end.
+	var from: float = stone["from"]
+	var long: float = stone["to"] - from
+	var a := _along(chain, along, from)
+	var c := _along(chain, along, stone["to"])
+	var on := (c - a).normalized()
+	var n := Vector2(-on.y, on.x)
+	if n.dot(TO_CAMERA) < 0.0:
+		n = -n
+	var all := _mark(chain, along, from + long * 0.5, ledge)
+	all["n"] = n
+	all["on"] = on
+	all["stone"] = from
+	# The ledge a lamp stands on is level and whole (a fourth number), or its stake would
+	# sink in or hang over a gap.
+	var level := ledge.size() > 3
+	all["tall"] = float(ledge[2]) if level else float(all["tall"]) * rng.randf_range(0.7, 1.25)
+	all["tone"] = rng.randf()
+	all["worn"] = rng.randf_range(0.04, 0.09)
+	all["slips"] = [rng.randf_range(-0.06, 0.12), rng.randf_range(-0.04, 0.22)]
+	var out := rng.randfn(0.0, float(look["rough"]))
+	var corners := _corners(long, not level and rng.randf() < BITE_SHARE)
+	if stone["split"]:
+		corners = [Vector2.ZERO, Vector2(long, 0.0)]
+		out = -rng.randf_range(0.7, 1.2)
+		all["tall"] *= 0.15
+		all["left"] *= 0.4
+	elif not level and rng.randf() < 0.14:  # one that has gone over the brink
+		out -= rng.randf_range(0.35, 0.8)
+		all["tall"] *= rng.randf_range(0.4, 0.65)
+	var tilt := 0.0 if level else rng.randf_range(-0.16, 0.16)
+	var shifts := [rng.randf_range(0.8, 1.15), rng.randf_range(0.8, 1.15)]
+	var marks: Array[Dictionary] = []
+	for i in range(corners.size() - 1):
+		var run := corners[i + 1] - corners[i]
+		var parts := maxi(1, roundi(run.x / 0.7))
+		for k in range(parts + 1):
+			var spot := corners[i] + run * (float(k) / parts)
+			var t := spot.x / long
+			var mark := all.duplicate()
+			mark["p"] = a.lerp(c, t)
+			mark["t"] = t
+			mark["out"] = out + spot.y
+			mark["tall"] *= 1.0 + tilt * (t * 2.0 - 1.0)
+			mark["slant"] = lerpf(stone["slant_from"], stone["slant_to"], t)
+			mark["shift"] = lerpf(shifts[0], shifts[1], t)
+			# Each break catches the light its own way.
+			mark["shade"] = clampf(1.0 + run.y / maxf(run.x, 0.1) * 0.5, 0.55, 1.45)
+			marks.append(mark)
+	return marks
+
+
+func _foot(mark: Dictionary) -> Dictionary:
+	## The same point of a brink with no stone left on it.
+	var out := mark.duplicate()
+	out["stone"] = -1.0
+	out["tops"] = [0.0, 0.0, 0.0, 0.0].map(func(_up: float) -> float: return out["ground"] + 0.04)
+	return out
 
 
 func _mark(
 	chain: PackedVector2Array, along: PackedFloat32Array, s: float, ledge: Array
 ) -> Dictionary:
-	## A point `s` metres along the line: where, which way is out, and how tall and light
-	## the ledge is there. It sinks into the dark toward both of its ends.
+	## How tall and light the ledge is `s` metres along its line. It sinks into the dark
+	## toward both of its ends.
 	var p := _along(chain, along, s)
-	# Out over a few metres, or a kink in the line folds the rib over itself.
-	var run := _along(chain, along, s + 0.9) - _along(chain, along, s - 0.9)
-	var n := Vector2(-run.y, run.x).normalized()
-	if n.dot(TO_CAMERA) < 0.0:
-		n = -n
 	var ends := smoothstep(0.0, SINKS, minf(s, along[-1] - s))
 	var slow: float = b.noise2.get_noise_2d(p.x * 1.3 + 200.0, p.y * 1.3 + float(ledge[0]) * 9.0)
-	var light := clampf(0.8 + slow * 1.1, 0.3, 1.25) * lerpf(0.15, 1.0, ends)
+	var light := clampf(0.8 + slow * 1.1, 0.3, 1.25) * lerpf(0.3, 1.0, ends)
 	var high: float = b.noise.get_noise_2d(p.x * 1.9, p.y * 1.9 + 300.0)
 	return {
-		"p": p,
-		"n": n,
-		"tall": float(ledge[2]) * (1.0 + 0.45 * high) * lerpf(0.05, 1.0, ends),
+		"tall": float(ledge[2]) * (1.0 + 0.45 * high) * lerpf(0.3, 1.0, ends),
 		"left": float(ledge[1]) * light,
 	}
 
@@ -322,28 +459,84 @@ func _along(chain: PackedVector2Array, along: PackedFloat32Array, s: float) -> V
 	return chain[k - 1].lerp(chain[k], t)
 
 
-func _settle(mark: Dictionary) -> void:
-	## Sets a point of the brink on the black sheet, low enough to hide no floor.
-	var n: Vector2 = mark["n"]
-	var brink: Vector2 = mark["p"] + n * float(mark["out"])
-	mark["p"] = brink
-	mark["ground"] = float(top_at.call(brink))
-	var deep := minf(DEEP, 0.5 + 2.4 * float(mark["tall"]))
+func _settle(marks: Array[Dictionary], split: bool) -> bool:
+	## Sets one stone on the black sheet, low enough to hide no floor. What one end must
+	## give up the whole stone does, or its top would bulge. False if there is no room.
+	var tall: Array = marks.map(func(mark: Dictionary) -> float: return mark["tall"])
+	for mark in marks:
+		mark["p"] += (mark["n"] as Vector2) * float(mark["out"])
+	for step in range(STEPS_OUT + 1):
+		for k in range(marks.size()):
+			marks[k]["tall"] = tall[k]
+			marks[k]["ground"] = float(top_at.call(marks[k]["p"]))
+		_reach_back(marks)
+		for k in range(6):
+			_level(marks)
+			if not marks.any(_hides_floor):
+				if split or float(marks[0]["tall"]) > LEAST_TALL:
+					return step == 0 or marks.all(_stands)
+				break
+			for mark in marks:
+				mark["tall"] *= 0.75
+		for mark in marks:
+			mark["p"] += (mark["n"] as Vector2) * STEP_OUT
+	return false
+
+
+func _stands(mark: Dictionary) -> bool:
+	return _may_hold(mark["p"])
+
+
+func _reach_back(marks: Array[Dictionary]) -> void:
+	## How far a stone's top runs back, clear of the floor's own edge stones.
+	var deep := DEEP
+	for mark in marks:
+		deep = minf(deep, 0.5 + 2.4 * float(mark["tall"]))
 	while deep > 0.3:
-		var q := brink - n * deep
-		if float(b.lerp_field(b.sd_walk, q.x, q.y)) > BACK_NEAREST:
+		if marks.all(func(mark: Dictionary) -> bool: return _clear_behind(mark, deep)):
 			break
 		deep -= 0.2
-	mark["deep"] = deep
-	for k in range(8):
-		var clear := true
-		for cut: Array in TOP:
-			var q := brink - n * deep * float(cut[0]) * float(mark["shift"])
-			var top := _sheet(q) + float(mark["tall"]) * float(cut[1]) + 0.1
-			clear = clear and not _covers_floor(q, top)
-		if clear:
-			break
-		mark["tall"] *= 0.7
+	for mark in marks:
+		mark["deep"] = deep
+
+
+func _level(marks: Array[Dictionary]) -> void:
+	## Heights of a stone's top at each cut of TOP ("tops"). They run straight from one end
+	## to the other, as rock splits, and lie over the black sheet all the way.
+	for mark in marks:
+		mark["tops"] = []
+	for r in range(TOP.size()):
+		var lies: Array[float] = []
+		for mark in marks:
+			var q := _behind(mark, float(TOP[r][0]) * float(mark["shift"]))
+			lies.append(float(mark["ground"]) if r == 0 else _sheet(q))
+		var from := lies[0] + float(marks[0]["tall"]) * float(TOP[r][1])
+		var to := lies[-1] + float(marks[-1]["tall"]) * float(TOP[r][1])
+		for k in range(marks.size()):
+			var up := lerpf(from, to, float(marks[k]["t"]))
+			(marks[k]["tops"] as Array).append(maxf(up, lies[k] + 0.03))
+
+
+func _clear_behind(mark: Dictionary, deep: float) -> bool:
+	var q: Vector2 = mark["p"] - _way_back(mark) * deep
+	return float(b.lerp_field(b.sd_walk, q.x, q.y)) > BACK_NEAREST
+
+
+func _hides_floor(mark: Dictionary) -> bool:
+	for r in range(TOP.size()):
+		var q := _behind(mark, float(TOP[r][0]) * float(mark["shift"]))
+		if _covers_floor(q, float(mark["tops"][r]) + 0.1):
+			return true
+	return false
+
+
+func _way_back(mark: Dictionary) -> Vector2:
+	## The way a stone's top runs back from its edge, aslant at its ends.
+	return (mark["n"] as Vector2) - (mark["on"] as Vector2) * float(mark["slant"])
+
+
+func _behind(mark: Dictionary, share: float) -> Vector2:
+	return (mark["p"] as Vector2) - _way_back(mark) * float(mark["deep"]) * share
 
 
 func _sheet(p: Vector2) -> float:
@@ -376,7 +569,8 @@ func _hew(chunks: Dictionary, marks: Array[Dictionary]) -> void:
 			var toward := out + Vector3.UP
 			if joint:
 				# The bare side of whichever stone stands further out or higher.
-				var on := Vector3(_way_along(marks, k).x, 0, -_way_along(marks, k).y)
+				var run: Vector2 = marks[k]["on"]
+				var on := Vector3(run.x, 0, -run.y)
 				var gap: Vector3 = (a[0] as Vector3) + f[0] - c[0] - e[0]
 				var ahead := gap.dot(toward)
 				toward = on * signf(ahead) + toward * 0.1
@@ -389,39 +583,31 @@ func _hew(chunks: Dictionary, marks: Array[Dictionary]) -> void:
 			)
 
 
-func _way_along(marks: Array[Dictionary], k: int) -> Vector2:
-	## The way the brink runs at one of its points.
-	var n: Vector2 = marks[k]["n"]
-	var on := Vector2(n.y, -n.x)
-	var run: Vector2 = marks[mini(k + 2, marks.size() - 1)]["p"] - marks[maxi(k - 1, 0)]["p"]
-	return on if on.dot(run) > 0.0 else -on
-
-
 func _section(mark: Dictionary, beds: int) -> Array:
 	## A cut through the rib at one point of its brink, back to front: [point, colour] each.
 	var p: Vector2 = mark["p"]
 	var n: Vector2 = mark["n"]
 	var ground: float = mark["ground"]
-	var tall: float = mark["tall"]
-	var deep: float = mark["deep"]
+	var tall: float = float(mark["tops"][0]) - ground
 	var tones: Array = look["tones"]
 	var tone: Color = (tones[0] as Color).lerp(tones[1], float(mark["tone"]))
 	tone = tone.lerp(tones[2], absf(float(mark["tone"]) - 0.5)) * float(mark["left"])
 	tone *= 0.88 + 0.24 * float(mark["tone"])
 	var spot := func(out: float, up: float) -> Vector3:
 		return d.w3(p.x + n.x * out, p.y + n.y * out, ground + up)
-	var worn := rng.randf_range(0.05, 0.12)
+	var worn: float = mark["worn"]
 	# Its top follows the black sheet, which falls toward the floor: held level, it would
 	# reach out over the floor's lit edge. Its back runs in under the sheet.
-	var back := p - n * deep * 1.1
+	var back := _behind(mark, 1.1)
 	var cut := [[d.w3(back.x, back.y, float(top_at.call(back)) - 0.06), d.ROOF_BLACK]]
 	for k in range(TOP.size() - 1, 0, -1):
-		var q := p - n * deep * float(TOP[k][0]) * float(mark["shift"])
-		var up := maxf(0.03, tall * float(TOP[k][1]))
-		cut.append([d.w3(q.x, q.y, _sheet(q) + up), tone * float(TOP[k][2])])
+		var q := _behind(mark, float(TOP[k][0]) * float(mark["shift"]))
+		cut.append([d.w3(q.x, q.y, float(mark["tops"][k])), tone * float(TOP[k][2])])
 	cut.append([spot.call(-worn, tall), tone])
 	cut.append([spot.call(0.0, tall - worn * 0.8), tone * 1.35])
-	var side := tone * 0.5
+	var side := tone * 0.5 * float(mark["shade"])
+	# The face starts dark at the very edge: a tone that ran over it would look round.
+	cut.append([spot.call(0.0, tall - worn * 0.8), _toward_black(side * 1.3, 1.0)])
 	var depth := tall + 0.35
 	for k in range(beds):
 		# Each bed of the stone is set back or out a little from the one over it.
