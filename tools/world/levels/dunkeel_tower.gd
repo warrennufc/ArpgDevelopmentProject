@@ -65,7 +65,19 @@ func tower_house(holder: Node, id: String, pos: Array) -> void:
 	_worn_steps()
 	_beacon_panel(Vector3(DOOR_X, 4.6, c + 0.2))
 	_murder_box()
+	var dice := rng.state
 	_battlements(a, c, TOP)
+	# Its shadow: a plain block with the same teeth and the box over the door.
+	var shade := _shade_shape()
+	var stones := st
+	var after := rng.state
+	st = shade
+	rng.state = dice
+	_battlements(a - 0.15, c - 0.15, TOP)
+	box(Vector3(0, TOP * 0.5 - 0.6, 0), Vector3(a * 2.0 - 0.3, TOP + 1.2, c * 2.0 - 0.3), TOWER)
+	box(Vector3(DOOR_X, 8.2, c + 0.3), Vector3(2.4, 1.6, 0.9), TOWER)
+	st = stones
+	rng.state = after
 	# The gallowglass's cloth still hangs, faded woad over undyed.
 	for s: float in [-1.0, 1.0]:
 		_banner(Vector3(s * 2.35 - 0.1, 8.2, c + 0.34), 0.95, 1.75, s)
@@ -76,6 +88,7 @@ func tower_house(holder: Node, id: String, pos: Array) -> void:
 		Transform3D(Basis(), Vector3(0, 6.5, 0))
 	)
 	_spare_the_lamps(node)
+	_shade_with(node, shade, LAMPLESS)
 
 
 ## The wall by the brighter door lamp has gone black with its smoke (and in its full light

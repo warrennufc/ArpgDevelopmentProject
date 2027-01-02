@@ -151,6 +151,23 @@ func test_lamps_do_not_draw_the_rock_into_their_shadows() -> void:
 	zone.free()
 
 
+func test_laid_stone_throws_its_shadow_from_a_plain_shape() -> void:
+	## Drawn again for the sun, every stone of the gate, the tower and the walls took the
+	## lane past the room kept for the hero.
+	var zone := _load_zone()
+	for kind: String in ["Wall_*", "LM_tower_house", "LM_gatehouse"]:
+		for piece: Node in zone.find_children(kind, "Node3D", true, false):
+			var stones := piece.get_node("Mesh") as MeshInstance3D
+			var shade := piece.get_node("Shade") as MeshInstance3D
+			var off := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var only := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			assert_eq(stones.cast_shadow, off, "%s draws no stone into shadows" % piece.name)
+			assert_eq(shade.cast_shadow, only, "%s has a plain shadow" % piece.name)
+			var faces := shade.mesh.get_faces().size() / 3
+			assert_true(faces < 1000, "%s: %d triangles of shadow" % [piece.name, faces])
+	zone.free()
+
+
 func test_every_view_leaves_room_for_the_hero() -> void:
 	## The report is measured without him, and he costs up to HERO_COST.
 	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LOAD_REPORT))

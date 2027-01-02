@@ -114,6 +114,30 @@ func _spare_the_lamps(node: Node3D) -> void:
 	(node.get_node("Mesh") as MeshInstance3D).layers = LAMPLESS
 
 
+## Gives a finished piece of many stones a plain shape to throw its shadow: nobody sees a
+## stone's edge in it, and the sun would draw every stone once more. Keep the shape a little
+## inside the stones, or they shade themselves.
+func _shade_with(node: Node3D, shape: SurfaceTool, layer := 1) -> void:
+	(node.get_node("Mesh") as MeshInstance3D).cast_shadow = (
+		GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	)
+	var mesh := shape.commit()
+	mesh.surface_set_material(0, d.call("stone_mat"))
+	b.save_res(mesh, "mesh_%s_shade" % String(node.name).to_lower())
+	var shade := MeshInstance3D.new()
+	shade.mesh = mesh
+	shade.layers = layer
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	b.add(node, shade, "Shade")
+
+
+func _shade_shape() -> SurfaceTool:
+	var shape := SurfaceTool.new()
+	shape.begin(Mesh.PRIMITIVE_TRIANGLES)
+	shape.set_uv(Vector2.ZERO)
+	return shape
+
+
 ## A rope of ice hanging from `top`: a rounded shoulder, swellings where it ran and froze
 ## again, and a point.
 func ice_rope(top: Vector3, r: float, tall: float, col: Color) -> void:

@@ -40,6 +40,7 @@ func gatehouse(holder: Node, id: String, pos: Array) -> void:
 	_cresset(Vector3(-4.4, 8.0, 0.9))
 	source("cresset", Vector3(-4.4, 9.1, 0.9))
 	var node := finish(holder, "LM_%s" % id)
+	_shade_with(node, _gate_shade())
 	for q in [["Left", -4.4, 2.4], ["Right", 4.5, 2.25]]:
 		var body := StaticBody3D.new()
 		body.collision_layer = 1
@@ -49,6 +50,30 @@ func gatehouse(holder: Node, id: String, pos: Array) -> void:
 		var cs := CollisionShape3D.new()
 		cs.shape = b.call("_cyl", q[2], 10.0)
 		b.add(body, cs, "Shape")
+
+
+## The gate's shadow: two drums, the merlons of the whole one, the gallery on its posts.
+func _gate_shade() -> SurfaceTool:
+	var shape := _shade_shape()
+	var t := Transform3D()
+	KIT.prism(shape, t, Vector3(-4.4, -1.2, 0), 2.35, 2.2, 8.6, 14, OAK, OAK)
+	for k in range(9):
+		var ang := TAU * (k + 0.5) / 9.0
+		var at := Vector3(-4.4 + cos(ang) * 2.15, 7.6, sin(ang) * 2.15)
+		KIT.box(
+			shape,
+			Transform3D(Basis(Vector3.UP, -ang), at),
+			Vector3.ZERO,
+			Vector3(0.4, 1.2, 0.7),
+			OAK
+		)
+	KIT.prism(shape, t, Vector3(4.5, -1.2, 0), 2.2, 2.05, 2.8, 14, OAK, OAK)
+	KIT.box(shape, t, Vector3(0, 4.5, 0.9), Vector3(4.4, 1.0, 0.06), OAK)
+	KIT.beam(shape, Vector3(-2.4, 4.04, -0.75), Vector3(2.4, 4.04, -0.75), 0.26, OAK)
+	for s in [-1.0, 1.0]:
+		for z in [0.6, -0.6]:
+			KIT.beam(shape, Vector3(s * 1.95, -0.6, z), Vector3(s * 1.95, 5.0, z), 0.26, OAK)
+	return shape
 
 
 # --- timber -------------------------------------------------------------------
@@ -534,24 +559,26 @@ func parapet(holder: Node, w: Array, i: int) -> void:
 		return tall * (1.0 - 0.3 * dip) - 0.08
 	# The dark core, which throws the shadow.
 	var n := maxi(int(len_m / 0.8), 2)
+	var shade := _shade_shape()
 	for k in range(n):
 		var x0 := lerpf(-half, half, float(k) / n)
 		var x1 := lerpf(-half, half, float(k + 1) / n) + 0.02
 		var y0 := ground(x0, 0)
 		var y1 := ground(x1, 0)
-		KIT.column(
-			st,
-			Transform3D(),
-			x0,
-			x1,
-			-0.27,
-			0.16,
-			minf(y0, y1) - 0.6,
-			y0 + float(lip.call(x0)) - 0.06,
-			y1 + float(lip.call(x1)) - 0.06,
-			MORTAR,
-			MORTAR * 2.0
-		)
+		for to: SurfaceTool in [st, shade]:
+			KIT.column(
+				to,
+				Transform3D(),
+				x0,
+				x1,
+				-0.27,
+				0.16,
+				minf(y0, y1) - 0.6,
+				y0 + float(lip.call(x0)) - 0.06,
+				y1 + float(lip.call(x1)) - 0.06,
+				MORTAR,
+				MORTAR * 2.0
+			)
 	_parapet_face(half, lip)
 	_cope(half, lip)
 	var node := finish(
@@ -561,6 +588,7 @@ func parapet(holder: Node, w: Array, i: int) -> void:
 		Transform3D(Basis(), Vector3(0, tall * 0.4, 0))
 	)
 	_spare_the_lamps(node)
+	_shade_with(node, shade, LAMPLESS)
 
 
 func _parapet_face(half: float, lip: Callable) -> void:
