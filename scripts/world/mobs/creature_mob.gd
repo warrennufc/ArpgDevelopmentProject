@@ -41,6 +41,8 @@ signal died_at(where: Vector3)
 ## Its row under "materials" in the feedback table: what sprays when it is hit.
 @export var made_of: StringName = &"wildlife"
 @export var corpse_time: float = 1.5
+## Metres above its target's feet that it looks at.
+@export var look_height: float = 1.4
 @export var target_group: StringName = &"player"
 ## It only strikes when its nose is within this many degrees of the target.
 @export var aim_degrees: float = 12.0
@@ -79,6 +81,8 @@ func _ready() -> void:
 	brain.state_changed.connect(_on_brain_changed)
 	brain.strike.connect(_on_strike)
 	creature.max_life = health.max_life
+	# Its own place in time, or a pack looks about and breathes in step.
+	creature.gaze.start_at(fposmod(global_position.x * 7.3 + global_position.z * 3.1, 30.0))
 	creature.attack_cancelled.connect(func(_move: KeyedMove) -> void: _ring.hide())
 	creature.death_finished.connect(_on_death_finished)
 	health.died.connect(_on_died)
@@ -92,6 +96,7 @@ func _physics_process(delta: float) -> void:
 	if target == null or not is_instance_valid(target):
 		target = get_tree().get_first_node_in_group(target_group) as Node3D
 	var distance := MeleeChaser.distance_to_living(self, target)
+	_look_at_target(distance)
 	_weight.haste = move_speed / _usual_speed
 	brain.glide = 0.0
 	if target and brain.state == ChaserBrain.State.CHASE:
@@ -165,7 +170,17 @@ func _faces_target() -> bool:
 	return absf(angle_difference(rotation.y, Player.facing_yaw(way))) <= deg_to_rad(aim_degrees)
 
 
+## It looks at a living target once it is after it, and about it before.
+func _look_at_target(distance: float) -> void:
+	var after_it := brain.state != ChaserBrain.State.IDLE and distance != INF
+	creature.look_point = Vector3.INF
+	if after_it:
+		creature.look_point = target.global_position + Vector3.UP * look_height
+
+
 func _on_brain_changed(state: ChaserBrain.State) -> void:
+	if brain.is_noticing():
+		creature.notice()
 	if state == ChaserBrain.State.FLINCH:
 		_weight.halt()
 	if state != ChaserBrain.State.WINDUP:

@@ -76,6 +76,15 @@ extends Resource
 ## Way it likes to travel, measured from its nose: 0 for a horse, 90 for a crab.
 @export var travel_side_deg: float = 0.0
 
+@export_group("Look")
+## Where its eyes are at rest, from its feet.
+@export var look_from := Vector3(0.0, 1.0, -0.5)
+## Furthest it turns to look: yaw and pitch in degrees.
+@export var most_look := Vector2(50.0, 25.0)
+## How quickly it looks at a target, and how lazily about, in Hz.
+@export var look_frequency: float = 2.2
+@export var wander_frequency: float = 0.7
+
 @export_group("Hits")
 @export var role: HitRules.Role = HitRules.Role.FODDER
 ## Elites stagger when this share of their maximum life lands before their poise

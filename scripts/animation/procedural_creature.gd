@@ -52,6 +52,9 @@ const LOWEST_HIP := 0.36
 
 var rig := LegRig.new()
 var follow := BodyFollow.new()
+var gaze := CreatureGaze.new()
+## What it looks at, in the world. Vector3.INF: nothing, so it looks about.
+var look_point := Vector3.INF
 ## Attacks, staggers and death. One at a time.
 var main_move := MovePlayer.new()
 ## Clicks and flinches, laid over whatever the body is doing.
@@ -155,6 +158,7 @@ func advance(delta: float, to: Vector3, facing: float) -> void:
 	_mix_moves(delta)
 	poise = maxf(poise - data.poise_regen_share * delta, 0.0)
 	frame = Transform3D(Basis(Vector3.UP, rig.yaw), rig.origin)
+	_look(delta)
 	if rigid:
 		trunk = Transform3D.IDENTITY
 		_pose_rigid()
@@ -178,6 +182,7 @@ func snap() -> void:
 	var goal := global_transform
 	rig.place(goal.origin, goal.basis.get_euler().y)
 	follow.reset(rig)
+	gaze.reset()
 	_sink = 0.0
 	_drawn_leans.fill(0.0)
 	advance(0.0001, rig.origin, rig.yaw)
@@ -209,10 +214,21 @@ func attack(move_name: StringName = &"attack") -> bool:
 	var move := data.find_move(move_name)
 	if dead or move == null or main_move.is_playing():
 		return false
+	if hit_move.move != null and hit_move.move.name == &"notice":
+		hit_move.play(null)
 	main_move.play(move)
 	_winding_up = move
 	attack_started.emit(move)
 	return true
+
+
+## It has just seen its prey: its keyed "notice", laid over its walk so that it
+## holds nothing up. A hit or an attack takes over from it.
+func notice() -> void:
+	var move := data.find_move(&"notice")
+	if dead or move == null or main_move.is_playing() or hit_move.is_playing():
+		return
+	hit_move.play(move)
 
 
 ## Seconds from the start of an attack to its blow.
@@ -313,6 +329,14 @@ func _revive() -> void:
 
 
 # Shared pieces.
+
+
+func _look(delta: float) -> void:
+	var at := Vector3.INF
+	if look_point.is_finite():
+		at = frame.affine_inverse() * look_point
+	var resting := not dead and not main_move.is_playing() and rig.activity < 0.05
+	gaze.advance(delta, data, at, resting, not dead and not is_staggered())
 
 
 func _pose(delta: float) -> void:
