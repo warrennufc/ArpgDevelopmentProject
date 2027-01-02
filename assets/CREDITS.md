@@ -37,5 +37,6 @@ List every asset that was not created for this project: file path, author, sourc
 | `assets/models/gear/riveted_gauntlets_*` | `docs/art/blender/gear/build_gauntlets.py`, `covers.py` and `mail_paint.py`, original |
 | `assets/models/creatures/shellback_crab/*` | `docs/art/blender/creatures/build_shellback_crab.py` and `loft_kit.py`, original |
 | `assets/models/creatures/each_uisce/*` | `docs/art/blender/creatures/build_each_uisce.py`, original |
+| `assets/models/weapons/{woodcutters_axe,hide_targe,ash_bow,bone_skean,ash_staff,ash_wand,horn_lantern}*` | `docs/art/blender/weapons/` scripts, original |
 | `assets/characters/*.glb` | `docs/art/blender/` scripts (body, gear, `animate.py`), original |
 | `assets/models/weapons/sparth*` | Emberfall Art department | The two-handed axe of our Warrior kit, on its own; textures cut to the part it uses | made for this project |

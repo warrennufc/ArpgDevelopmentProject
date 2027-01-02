@@ -9,9 +9,8 @@ extends RefCounted
 ## eyes ("Eye*") eye.gdshader, everything else painterly.gdshader.
 ## Non-hair materials that use transparency (alpha scissor, blend, hash) are
 ## left as imported, because painterly.gdshader is opaque and would fill in
-## torn edges and cut-outs. PLACEHOLDER (#70): those cut-out materials (the torn
-## rags) keep the stock imported look until painterly.gdshader has an alpha
-## scissor variant, so they don't match the painted finish yet.
+## torn edges and cut-outs. Neither hero has such a material: their rags are torn
+## in the mesh and opaque (test_hero_paint.gd keeps it so).
 ## Running apply() twice is safe: already restyled surfaces are ShaderMaterials
 ## and are skipped.
 

@@ -126,6 +126,10 @@ copy of her export, like his: same rules, same tests.
 - **Short fine hairs at the nape and behind the ears**, sparser further out, where the cards ended in a straight cut line.
   They start a third of the way along the strand picture: its dark roots drew a row of dashes on the skin.
 
+`finish_hairline.py` (seconds, after `finish_tail.py`) covers the pale scalp and its cut rim, which showed between the card
+roots at the middle of the forehead once her head went back. Short hairs with tapered roots start just in front of the
+rim and run back under the cards, until she reaches 110,000 triangles.
+
 `ClothRig` gives hair its own gravity (5) and stiffness, and puts a ball round skull and jaw. At the cloth's gravity the
 tail stood out level across her face whenever she ran backwards, then stayed wrapped round her neck. Balls and capsules
 alone don't hold it: the nod of her head carries the tail past them between two frames, and out in front of her throat.
