@@ -25,7 +25,14 @@ class Clip:
 	var teleport := 0.0
 	var events: Dictionary = {}
 	var cancel_from := 0.0
+	## Seconds to the blow of an attack, and where along the haft the right fist is
+	## in every frame (60 a second). Empty when it never slides.
+	var contact := 0.0
+	var grip := PackedFloat32Array()
 	var tracks: Dictionary = {}
+	## For arms laid over other clips: the bones it moves. Godot's import gives every other
+	## bone a track too, which holds its rest pose.
+	var bones := PackedStringArray()
 	## For a breath laid on other poses: the bones it moves, and how much later than
 	## the lungs each of them is full, in phase.
 	var lags: Dictionary = {}
@@ -94,6 +101,31 @@ func loops(style := &"") -> Array[Clip]:
 	return found
 
 
+## Lays the arms of one clip over another, in step: phase for phase. The bones the
+## arms clip names are replaced, the rest stays as it was.
+func lay_over(clip_name: StringName, arms_name: StringName) -> void:
+	var under: Clip = clips[clip_name]
+	var arms: Clip = clips[arms_name]
+	# Imported animations are shared, so the change goes into a copy.
+	under.animation = under.animation.duplicate(true)
+	var frames := maxi(roundi(under.length * 60.0), 1)
+	for bone in arms.bones:
+		var track: int = under.tracks.get(bone, -1)
+		if track < 0:
+			track = under.animation.add_track(Animation.TYPE_ROTATION_3D)
+			var path := arms.animation.track_get_path(arms.tracks[bone])
+			under.animation.track_set_path(track, path)
+			under.tracks[bone] = track
+		for key in range(under.animation.track_get_key_count(track) - 1, -1, -1):
+			under.animation.track_remove_key(track, key)
+		for i in frames + 1:
+			var share := float(i) / frames
+			var turn := arms.animation.rotation_track_interpolate(
+				arms.tracks[bone], share * arms.length
+			)
+			under.animation.rotation_track_insert_key(track, share * under.length, turn)
+
+
 static func load_scene(path: String) -> Node:
 	if path.begins_with("res://") and ResourceLoader.exists(path):
 		return (load(path) as PackedScene).instantiate()
@@ -121,6 +153,7 @@ static func _clip(clip_name: String, animation: Animation, info: Dictionary) -> 
 	animation.loop_mode = Animation.LOOP_LINEAR if c.loop else Animation.LOOP_NONE
 	c.native_speed = _number(info.get("native_speed"), 0.0)
 	c.direction = _number(info.get("direction"), NAN)
+	c.bones = PackedStringArray(info.get("bones", []))
 	c.lags = info.get("lags", {})
 	c.style = StringName(str(info.get("style", "")))
 	var contacts: Dictionary = info.get("contacts", {})
@@ -133,6 +166,8 @@ static func _clip(clip_name: String, animation: Animation, info: Dictionary) -> 
 	c.teleport = _number(info.get("teleport"), 0.0)
 	c.events = info.get("events", {})
 	c.cancel_from = _number(info.get("cancel_from"), c.length)
+	c.contact = _number(info.get("contact"), 0.0)
+	c.grip = PackedFloat32Array(info.get("grip_right", []))
 	for track in animation.get_track_count():
 		var type := animation.track_get_type(track)
 		var bone := animation.track_get_path(track).get_concatenated_subnames()

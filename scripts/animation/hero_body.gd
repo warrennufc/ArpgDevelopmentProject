@@ -172,7 +172,10 @@ func _place_leg(side: int, delta: float, yaw: float) -> void:
 	stretch[side] = short
 	overstretched[side] = short > 0.003 and foot.mode == HeroFoot.Mode.PLANTED
 	reached[side] = ball - line.normalized() * maxf(short, 0.0)
-	var knee_turn := wrapf(foot.yaw - yaw, -PI, PI) * 0.4
+	# The knee looks partly after its foot, but less and less as foot and hips point opposite
+	# ways: there "left" becomes "right" in one tick, and a full share flipped the knee over.
+	var apart := wrapf(foot.yaw - yaw, -PI, PI)
+	var knee_turn := apart * 0.4 * (1.0 - smoothstep(1.6, 3.0, absf(apart)))
 	var toes := turn * foot.toes
 	var thigh := out.rotations[leg.thigh]
 	var shin := out.rotations[leg.shin]

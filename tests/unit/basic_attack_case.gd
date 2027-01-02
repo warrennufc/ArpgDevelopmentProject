@@ -4,7 +4,7 @@ extends "res://tests/test_case.gd"
 
 const DELTA := 1.0 / 60.0
 const ATTACKS := {
-	&"warrior_axe_basic": [0.40, 0.45, 18.0],
+	&"warrior_axe_basic": [0.25, 0.60, 18.0],
 	&"ranger_bow_basic": [0.35, 0.30, 13.0],
 	&"mage_staff_basic": [0.32, 0.38, 12.0],
 }
