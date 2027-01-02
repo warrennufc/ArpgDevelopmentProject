@@ -131,10 +131,10 @@ PROPS = [
     ("wax_bench", 125.8, 187.0, 0, 0, [[-0.5, 0, 0.6], [0.5, 0, 0.6]]), ("wattle", 113.4, 168.6, 14, 6.0, NONE),
     ("wattle", 129.0, 168.2, -12, 6.0, NONE), ("candle_stand", 129.6, 186.0, 0, 0, SMALL),
     ("lantern_post", 102.9, 175.3, 0, 0, SMALL), ("dead_heap", 134.0, 176.4, 0, 0, ONE),
-    # --- the stew ponds.
-    ("sluice", 151.7, 191.4, 0, 0, [[-3.3, 0, 0.9], [3.3, 0, 0.9]]), ("eel_traps", 142.8, 187.6, 30, 0, ONE), ("eel_traps", 160.2, 209.8, 80, 0, ONE),
-    ("drowned_cell", 139.4, 201.6, -12, 0, NONE), ("drowned_cell", 142.6, 193.6, 9, 0, NONE),
-    ("currach_wreck", 158.8, 187.4, 40, 0, NONE), ("lantern_post", 145.2, 188.7, 0, 0, SMALL), ("candle_stand", 154.6, 211.0, 0, 0, SMALL),
+    # --- the stew ponds. The cells, the sluice and the boat are in abbey_ponds.py.
+    ("gone", 151.7, 191.4, 0, 0, NONE), ("eel_traps", 142.8, 187.6, 30, 0, ONE), ("eel_traps", 160.2, 209.8, 80, 0, ONE),
+    ("gone", 139.4, 201.6, -12, 0, NONE), ("gone", 142.6, 193.6, 9, 0, NONE),
+    ("gone", 158.8, 187.4, 40, 0, NONE), ("lantern_post", 145.2, 188.7, 0, 0, SMALL), ("candle_stand", 154.6, 211.0, 0, 0, SMALL),
     # --- the briar way and the round tower's garth.
     ("high_cross", 139.4, 230.0, 8, 0, NONE), ("candle_stand", 133.4, 228.8, 0, 0, SMALL),
     ("candle_stand", 108.6, 243.0, 0, 0, SMALL), ("candle_stand", 82.0, 241.0, 0, 0, SMALL),
