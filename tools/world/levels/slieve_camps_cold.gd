@@ -240,27 +240,80 @@ func _ray(st: SurfaceTool, at: Transform3D, r: Array, tone: Color) -> void:
 
 
 func _wave(holder: Node, id: String, x: float, y: float) -> void:
-	## On the bank behind, off the floor, the same wind has raised a broken wave of ice.
+	## The ice the wind has dragged out of the stone: one thick root that runs low over the
+	## ground to the bank and there, off the floor, throws up a fan of blades in three
+	## sizes, the biggest in the middle and the small ones at its foot.
 	var at: Transform3D = d.call("_xf", x, y, 45.0)
 	var ice := tool()
+	# [right, toward the camera, half width, height]; on the floor it stays under a step.
+	var line := [
+		[0.3, -0.1, 0.72, 0.27],
+		[1.3, -0.5, 0.66, 0.26],
+		[2.3, -1.3, 0.55, 0.25],
+		[3.0, -2.4, 0.5, 0.24],
+		[3.45, -3.35, 0.5, 0.26],
+		[3.9, -3.85, 0.42, 0.4],
+		[4.5, -3.75, 0.05, 0.05]
+	]
+	_ice_root(ice, at, line)
 	for q: Array in [
-		[-3.0, 4.2, 1.5, 9],
-		[-1.9, 4.9, 2.0, 10],
-		[-0.7, 5.6, 2.4, 12],
-		[0.6, 6.0, 2.0, 11],
-		[1.9, 6.3, 1.5, 9]
+		[3.75, -3.95, 2.9, 0.16],
+		[4.0, -3.85, 1.9, 0.46],
+		[3.5, -3.8, 1.8, -0.16],
+		[4.2, -3.75, 1.8, 0.78],
+		[4.35, -3.6, 1.0, 1.0],
+		[3.85, -3.6, 0.95, 0.42],
+		[3.35, -3.6, 0.85, -0.05]
 	]:
-		if float(b.lerp_field(b.sd_walk, x + q[0], y + q[1])) < 0.6:
-			continue
-		var foot := on_ground(at, at.affine_inverse() * d.w3(x + q[0], y + q[1], 0.0), -0.25)
-		for k in range(int(q[3])):
-			var lean := rng.randf_range(0.15, 0.75)
-			var way := Vector3(lean, 1.0, rng.randf_range(-0.25, 0.2))
-			var root := foot + Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(-0.1, 0.4))
-			var long := float(q[2]) * lerpf(1.15, 0.25, float(k) / float(q[3]))
-			blade(ice, root, way, long, 0.05 + long * 0.08, Vector3(0.25, 0, 0), 0.35)
+		var root := on_ground(at, Vector3(q[0], 0, q[1]), -0.15)
+		var way := Vector3(sin(q[3]), cos(q[3]), 0.05)
+		var long: float = q[2]
+		blade(ice, root, way, long, 0.1 + long * 0.1, Vector3(0.12 * long, 0, 0), 0.6)
 	var mesh: Mesh = b.call("_finish", ice, _ice_mat(), "mesh_%s_wave" % id)
 	b.call("_prop_body", holder, "LM_%s_wave" % id, mesh, at)
+
+
+func _ice_root(st: SurfaceTool, at: Transform3D, line: Array) -> void:
+	## A ridge of ice with five broken faces over the ground, its rim sunk in it.
+	var section := [[-1.0, -0.06], [-0.62, 0.6], [-0.08, 1.0], [0.5, 0.66], [1.0, -0.06]]
+	var rows := []
+	var mids := []
+	for i in range(line.size() * 2 - 1):
+		var a: Array = line[i / 2]
+		var c: Array = line[mini((i + 1) / 2, line.size() - 1)]
+		var mid := Vector3(a[0] + c[0], 0, a[1] + c[1]) * 0.5
+		var ahead: Array = line[mini(i / 2 + 1, line.size() - 1)]
+		var back: Array = line[maxi(mini(i / 2 + 1, line.size() - 1) - 1, 0)]
+		var way := Vector3(ahead[0] - back[0], 0, ahead[1] - back[1]).normalized()
+		var across := Vector3(-way.z, 0, way.x)
+		var wide := (float(a[2]) + float(c[2])) * 0.5 * rng.randf_range(0.82, 1.1)
+		var high := (float(a[3]) + float(c[3])) * 0.5
+		var row := []
+		for q: Array in section:
+			var p := mid + across * wide * float(q[0]) * rng.randf_range(0.88, 1.1)
+			p += way * rng.randf_range(-0.16, 0.16)
+			var lift := -0.06 if float(q[1]) < 0.0 else high * float(q[1])
+			row.append(on_ground(at, p, lift * rng.randf_range(0.82, 1.0)))
+		rows.append(row)
+		mids.append(on_ground(at, mid, -0.4))
+	for i in range(rows.size() - 1):
+		for k in range(4):
+			var tone := ICE.lerp(ICE_PALE, [0.25, 0.75, 0.5, 0.15][k] as float)
+			tone *= rng.randf_range(0.8, 1.15)
+			tone.a = 0.5
+			facets.call(
+				"face",
+				st,
+				[rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k]],
+				tone,
+				(mids[i] + mids[i + 1]) * 0.5,
+				[
+					Vector2(0, i * 0.5),
+					Vector2(1, i * 0.5),
+					Vector2(1, i * 0.5 + 0.5),
+					Vector2(0, i * 0.5 + 0.5)
+				]
+			)
 
 
 func blade(
@@ -327,8 +380,9 @@ func _rime_mat() -> Material:
 
 func dead_pony(holder: Node, id: String, x: float, y: float) -> void:
 	## A shaggy pack pony down on its side in a drift, its belly to the camera: barrel, neck
-	## thrown back, long head, four stiff legs. Its saddle has slipped and its creels are
-	## flung, their turf on the snow. The crows have found it; the wolves have not fed yet.
+	## thrown back, long head, the upper legs folded against it. Its saddle has
+	## slipped and its creels are flung, snow banked against its back. The crows
+	## have found it; the wolves have not fed yet.
 	rng.seed = hash(id)
 	d.sk.rng.seed = hash(id)
 	var at: Transform3D = d.call("_xf", x, y, 62.0)
@@ -337,11 +391,7 @@ func dead_pony(holder: Node, id: String, x: float, y: float) -> void:
 	_pony_legs(st)
 	_pony_hair(st)
 	_pony_tack(st)
-	for c: Array in [
-		[Vector3(0.22, 0.66, -0.06), 2.6, 0.7],
-		[Vector3(-1.85, -0.08, -0.1), 0.5, 0.35],
-		[Vector3(0.1, 0.02, 1.15), 0.3, 0.0]
-	]:
+	for c: Array in [[Vector3(0.5, 0.63, 0.0), 0.2, 0.3], [Vector3(-0.22, 0.02, 1.15), 0.3, 0.0]]:
 		crow(st, Transform3D(Basis(Vector3.UP, c[1]).scaled(Vector3.ONE * 1.25), c[0]), c[2])
 	creel(
 		st,
@@ -360,8 +410,10 @@ func dead_pony(holder: Node, id: String, x: float, y: float) -> void:
 		Transform3D(Basis(), Vector3(0, 0.4, 0))
 	)
 	var drift := tool()
-	patch(drift, at, Vector2(-0.05, 0.12), Vector2(2.0, 1.4), d.SNOW * 0.74, 0.06)
-	part(node, drift, b.mat("slieve_drift", Color.WHITE, 0.95), "%s_drift" % id, "Drift", false)
+	patch(drift, at, Vector2(-0.15, -0.66), Vector2(2.1, 0.85), d.SNOW * 0.5, 0.27, 0.15)
+	var snow: StandardMaterial3D = b.mat("slieve_drift", Color.WHITE, 0.95)
+	snow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	part(node, drift, snow, "%s_drift" % id, "Drift", false)
 
 
 func _hide(p: Vector3, n: Vector3) -> Color:
@@ -405,12 +457,12 @@ func _pony_body(st: SurfaceTool) -> void:
 	loft(
 		st,
 		[
-			Vector3(-0.4, 0.26, -0.08),
-			Vector3(-0.68, 0.22, -0.3),
-			Vector3(-0.93, 0.17, -0.5),
-			Vector3(-1.13, 0.14, -0.58)
+			Vector3(-0.38, 0.27, -0.08),
+			Vector3(-0.72, 0.25, -0.32),
+			Vector3(-1.02, 0.2, -0.54),
+			Vector3(-1.24, 0.17, -0.62)
 		],
-		[[0.3, 0.24], [0.21, 0.18], [0.155, 0.13], [0.11, 0.1]],
+		[[0.34, 0.27], [0.27, 0.22], [0.205, 0.17], [0.14, 0.13]],
 		_hide,
 		12,
 		3
@@ -418,34 +470,33 @@ func _pony_body(st: SurfaceTool) -> void:
 	loft(
 		st,
 		[
-			Vector3(-0.97, 0.15, -0.66),
-			Vector3(-1.1, 0.17, -0.58),
-			Vector3(-1.3, 0.14, -0.6),
-			Vector3(-1.46, 0.11, -0.64),
-			Vector3(-1.56, 0.11, -0.66),
-			Vector3(-1.6, 0.1, -0.67)
+			Vector3(-1.05, 0.18, -0.7),
+			Vector3(-1.2, 0.18, -0.6),
+			Vector3(-1.45, 0.11, -0.58),
+			Vector3(-1.65, 0.1, -0.58),
+			Vector3(-1.78, 0.1, -0.58),
+			Vector3(-1.83, 0.09, -0.58)
 		],
-		[[0.07, 0.08], [0.17, 0.14], [0.125, 0.1], [0.08, 0.08], [0.085, 0.08], [0.02, 0.02]],
+		[[0.09, 0.1], [0.23, 0.17], [0.19, 0.12], [0.125, 0.1], [0.13, 0.1], [0.03, 0.03]],
 		func(p: Vector3, n: Vector3) -> Color:
-			return _hide(p, n).lerp(MEAL, smoothstep(-1.36, -1.52, p.x) * 0.85),
-		10,
+			return _hide(p, n).lerp(MEAL, smoothstep(-1.56, -1.74, p.x) * 0.85),
+		12,
 		3
 	)
-	for ear: Vector3 in [Vector3(-0.98, 0.36, -0.95), Vector3(-0.84, 0.24, -0.88)]:
-		var root := Vector3(-1.03, 0.22, -0.7)
-		tuft(st, root, ear, 0.1, COAT * 0.7)
+	for ear: Vector3 in [Vector3(-1.1, 0.44, -1.0), Vector3(-0.94, 0.32, -0.98)]:
+		tuft(st, Vector3(-1.14, 0.28, -0.74), ear, 0.13, COAT * 0.7)
 	# The eye and the nostril, or a head this far off is only a wedge.
-	for q: Vector3 in [Vector3(-1.17, 0.28, -0.62), Vector3(-1.54, 0.18, -0.64)]:
-		b.call("_blob", st, q, Vector3(0.03, 0.02, 0.03), HOOF, 0.0, 0)
+	for q: Vector3 in [Vector3(-1.26, 0.27, -0.52), Vector3(-1.75, 0.19, -0.54)]:
+		b.call("_blob", st, q, Vector3(0.036, 0.024, 0.036), HOOF, 0.0, 0)
 
 
 func _pony_legs(st: SurfaceTool) -> void:
-	# Stiff: the two upper ones stand off the ground, as they set.
+	# The upper two folded up against the body, the under two lying out.
 	for l: Array in [
-		[Vector3(-0.42, 0.36, 0.1), Vector3(-0.72, 0.45, 0.47), Vector3(-1.02, 0.5, 0.82)],
-		[Vector3(-0.34, 0.14, 0.12), Vector3(-0.46, 0.09, 0.62), Vector3(-0.6, 0.07, 1.1)],
-		[Vector3(0.62, 0.36, 0.06), Vector3(0.84, 0.47, 0.42), Vector3(1.04, 0.5, 0.74)],
-		[Vector3(0.56, 0.14, 0.12), Vector3(0.66, 0.09, 0.62), Vector3(0.84, 0.07, 1.08)]
+		[Vector3(-0.42, 0.36, 0.08), Vector3(-0.66, 0.35, 0.4), Vector3(-0.3, 0.3, 0.44)],
+		[Vector3(-0.34, 0.14, 0.12), Vector3(-0.5, 0.09, 0.6), Vector3(-0.72, 0.07, 1.04)],
+		[Vector3(0.62, 0.36, 0.06), Vector3(0.38, 0.38, 0.4), Vector3(0.72, 0.3, 0.46)],
+		[Vector3(0.56, 0.14, 0.12), Vector3(0.44, 0.09, 0.64), Vector3(0.24, 0.07, 1.1)]
 	]:
 		var hip: Vector3 = l[0]
 		var knee: Vector3 = l[1]
@@ -493,18 +544,18 @@ func _pony_hair(st: SurfaceTool) -> void:
 		var tip := root + Vector3(rng.randf_range(0.08, 0.17), 0.0, 0.05) + out * 0.03
 		if _hide(root, out.normalized()).b < 0.3:
 			tuft(st, root, tip, 0.05, COAT.lerp(COAT_LIT, rng.randf() * 1.5))
-	for k in range(46):
+	for k in range(95):
 		var t := rng.randf()
-		var crest := Vector3(-0.42, 0.42, -0.36).lerp(Vector3(-1.06, 0.24, -0.68), t)
+		var crest := Vector3(-0.42, 0.52, -0.2).lerp(Vector3(-1.2, 0.37, -0.64), t)
 		# Blown back over the neck by the wind.
-		var fall := Vector3(rng.randf_range(0.05, 0.36), rng.randf_range(-0.2, 0.0), 0.0)
-		fall.z = rng.randf_range(-0.42, -0.08)
-		tuft(st, crest, crest + fall, 0.09, MANE.lerp(COAT_LIT, rng.randf() * 0.5))
+		var fall := Vector3(rng.randf_range(0.04, 0.3), rng.randf_range(-0.16, 0.02), 0.0)
+		fall.z = rng.randf_range(-0.42, 0.16)
+		tuft(st, crest, crest + fall, 0.11, MANE.lerp(COAT, rng.randf() * 0.45))
 	for k in range(34):
 		var root := Vector3(0.88, 0.27, -0.12)
 		var t := rng.randf_range(-1.0, 1.0)
 		var long := rng.randf_range(0.35, 0.62)
-		var tip := root + Vector3(long, -0.22, 0.28 * t + 0.1)
+		var tip := root + Vector3(long * (0.45 + 0.3 * t), -0.24, long * (0.85 - 0.2 * t))
 		tuft(st, root, tip, 0.075, MANE.lerp(COAT_LIT, rng.randf() * 0.6))
 
 
@@ -592,9 +643,16 @@ func quad_up(st: SurfaceTool, a: Vector3, c: Vector3, e: Vector3, g: Vector3) ->
 
 
 func patch(
-	st: SurfaceTool, at: Transform3D, mid: Vector2, size: Vector2, tone: Color, thick: float
+	st: SurfaceTool,
+	at: Transform3D,
+	mid: Vector2,
+	size: Vector2,
+	tone: Color,
+	thick: float,
+	lobes := 1.0
 ) -> void:
-	## Lying snow or rime with a ragged lobed edge, thinned to nothing at the rim.
+	## Lying snow or rime with a ragged lobed edge, thinned to nothing at the rim. With a
+	## small `lobes` it is a smooth drift that fades out, on a material that blends.
 	var seat := Vector3(mid.x, 0, mid.y)
 	var around := 72
 	var rows := []
@@ -605,7 +663,7 @@ func patch(
 			var a := TAU * k / around
 			var out := Vector3(cos(a), 0, sin(a))
 			var q := at.origin + out * 2.0
-			var ragged: float = 0.95 + _lobes(q)
+			var ragged: float = 0.95 + _lobes(q) * lobes
 			var p := seat + out * Vector3(size.x, 0, size.y) * t * ragged
 			row.append(on_ground(at, p, thick * (1.0 - t * t) + lerpf(0.03, -0.015, t)))
 		rows.append(row)
@@ -613,8 +671,18 @@ func patch(
 	for i in range(4):
 		for k in range(around):
 			var k2 := (k + 1) % around
-			st.set_color(tone * (0.97 + 0.03 * sin(k * 1.7)))
-			quad_up(st, rows[i][k], rows[i][k2], rows[i + 1][k2], rows[i + 1][k])
+			var c := tone * (0.97 + 0.03 * sin(k * 1.7))
+			if lobes >= 1.0:
+				st.set_color(c)
+				quad_up(st, rows[i][k], rows[i][k2], rows[i + 1][k2], rows[i + 1][k])
+				continue
+			var near := Color(c, [1.0, 1.0, 0.6, 0.15, 0.0][i])
+			var far := Color(c, [1.0, 1.0, 0.6, 0.15, 0.0][i + 1])
+			for q: Array in [
+				[0, k, near], [1, k2, far], [0, k2, near], [0, k, near], [1, k, far], [1, k2, far]
+			]:
+				st.set_color(q[2])
+				st.add_vertex(rows[i + int(q[0])][q[1]])
 
 
 func _lobes(q: Vector3) -> float:

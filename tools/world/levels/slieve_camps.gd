@@ -86,24 +86,23 @@ func _camp_of_hides(holder: Node, id: String, x: float, y: float) -> void:
 
 func _camp_of_stones(holder: Node, id: String, x: float, y: float) -> void:
 	## The watch fire on the shoulder, out in the wind: these kerns built with what they
-	## throw. A curved wall of picked stones, spears stuck upright in it, the pot on a
-	## tripod over the flame.
+	## had under their feet. A long low bank of turf with the grass still on it, spears stuck
+	## upright in it, the pot on a tripod over the flame.
 	var rng: RandomNumberGenerator = _seed(id)
 	var at: Transform3D = d.call("_xf", x, y, 45.0)
 	var stones: SurfaceTool = cold.call("tool")
 	var wood: SurfaceTool = cold.call("tool")
 	var iron: SurfaceTool = cold.call("tool")
 	_hearth(stones, wood)
-	_wind_wall(stones, rng)
+	_turf_bank(wood, stones, at, rng)
 	_tripod(wood, iron)
-	for q: Array in [[-0.75, 0.2], [-0.45, -0.06], [0.72, -0.22]]:
-		var foot := Vector3(sin(q[0]) * 1.08, 0.35, -cos(q[0]) * 1.08)
+	for q: Array in [[-0.85, 0.2], [-0.5, -0.06], [0.85, -0.2]]:
+		var foot := Vector3(sin(q[0]) * 1.06, 0.1, -cos(q[0]) * 1.06)
 		cold.call("spear", wood, Transform3D(Basis(Vector3.BACK, q[1]), foot), 2.1)
-	_cloak(wood)
 	_throwing_stones(stones, at, Vector3(1.55, 0, 0.75), 0.6)
 	_log(wood, at, Vector3(-1.45, 0, 1.0), -0.7, 1.35)
 	_stand(holder, id, at, [stones, wood, iron])
-	_bender(holder, id, Vector2(x - 3.9, y - 4.2), 1)
+	_bender(holder, id, Vector2(x - 4.0, y - 4.35), 1)
 
 
 func _seed(id: String) -> RandomNumberGenerator:
@@ -295,48 +294,74 @@ func _hide_sheet(st: SurfaceTool, sheet: Callable, tone: Color, ragged: float) -
 				st.add_vertex(rows[q.y][q.x])
 
 
-func _wind_wall(st: SurfaceTool, rng: RandomNumberGenerator) -> void:
-	## Picked stones laid in a bow on the weather side, highest at the back of the fire and
-	## tumbled down at both ends.
-	var y := 0.0
-	var course := 0
-	while y < 1.0:
-		var tall := rng.randf_range(0.15, 0.2)
-		var half := 1.3 - 0.55 * y * y - 0.1 * (course % 2)
-		var a := -half + rng.randf_range(0.0, 0.1) - 0.1
-		while a < half * 0.85:
-			var wide := rng.randf_range(0.24, 0.46)
-			var mid := a + wide * 0.5 / 1.06
-			a += wide / 1.06
-			var out := Vector3(sin(mid), 0, -cos(mid))
-			var turn := Basis(Vector3.UP, -mid) * Basis(Vector3.BACK, rng.randf_range(-0.09, 0.09))
-			d.sk.call(
-				"stone",
-				st,
-				Transform3D(turn, out * (1.07 - 0.05 * y) + Vector3(0, y + tall * 0.5, 0)),
-				Vector3(wide * 0.98, tall * 1.05, 0.3),
-				d.TOR.lerp(d.TOR_DARK, rng.randf() * 0.8),
-				{
-					"block": true,
-					"level": 1,
-					"cuts": 3,
-					"edge": 22.0,
-					"snow": 0.75 * smoothstep(0.4, 0.9, y)
-				}
-			)
-		y += tall * 0.92
-		course += 1
-
-
-func _cloak(st: SurfaceTool) -> void:
-	## A shaggy frieze mantle thrown over the wall to dry, its fringe to the fire.
-	var tone: Color = d.MADDER.lerp(Color(0.2, 0.13, 0.1), 0.45)
-	var sheet := func(u: float, v: float) -> Vector3:
-		var a := lerpf(0.12, 0.62, u)
-		var fold := 0.03 * sin(u * 19.0) * (1.0 - v * 0.5)
-		var r := lerpf(0.82, 0.88, v) - fold
-		return Vector3(sin(a) * r, lerpf(0.34 + 0.06 * sin(u * 8.0), 0.98, v), -cos(a) * r)
-	_hide_sheet(st, sheet, tone, 0.1)
+func _turf_bank(
+	st: SurfaceTool, stones: SurfaceTool, at: Transform3D, rng: RandomNumberGenerator
+) -> void:
+	## Cut turf heaped in a long bow on the weather side and grown over again. Only its
+	## middle stands higher than a step; the two arms run out low along the floor.
+	var mids: Array[Vector3] = [
+		Vector3(-2.7, 0, 0.25), Vector3(-2.1, 0, -0.1), Vector3(-1.5, 0, -0.4)
+	]
+	var highs: Array[float] = [0.05, 0.19, 0.25]
+	for k in range(9):
+		var a := lerpf(-0.95, 0.95, k / 8.0)
+		mids.append(Vector3(sin(a) * 1.04, 0, -cos(a) * 1.04))
+		highs.append(0.68 - 0.22 * absf(a))
+	mids.append_array([Vector3(1.5, 0, -0.45), Vector3(2.1, 0, -0.25), Vector3(2.9, 0, 0.0)])
+	highs.append_array([0.25, 0.2, 0.05])
+	var profile := [
+		[-1.0, -0.1], [-0.85, 0.55], [-0.45, 0.95], [0.0, 1.0], [0.5, 0.9], [0.9, 0.5], [1.05, -0.1]
+	]
+	var rows := []
+	for i in range((mids.size() - 1) * 3 + 1):
+		var j := mini(i / 3, mids.size() - 2)
+		var t := i / 3.0 - j
+		var mid := mids[j].lerp(mids[j + 1], t)
+		var way := (mids[j + 1] - mids[j]).normalized()
+		var across := Vector3(-way.z, 0, way.x)  # toward the fire
+		var high := lerpf(highs[j], highs[j + 1], t)
+		var row := []
+		for q: Array in profile:
+			var sway: float = b.noise2.get_noise_2d(i * 2.3 + 9.0, float(q[0]) * 9.0)
+			var p := mid + across * (0.17 + 0.05 * high) * float(q[0]) * (1.0 + 0.3 * sway)
+			row.append(cold.call("on_ground", at, p, high * float(q[1]) * (0.96 + 0.25 * sway)))
+		rows.append(row)
+	st.set_smooth_group(0)
+	for i in range(rows.size() - 1):
+		for k in range(profile.size() - 1):
+			for q: Vector2i in [
+				Vector2i(0, 0),
+				Vector2i(1, 1),
+				Vector2i(1, 0),
+				Vector2i(0, 0),
+				Vector2i(0, 1),
+				Vector2i(1, 1)
+			]:
+				var row := k + q.y
+				var tone: Color = d.PEAT.lerp(d.SOD, rng.randf() * 0.5) * 1.1
+				if row >= 1 and row <= 4:
+					tone = Color(0.2, 0.17, 0.08) * rng.randf_range(0.85, 1.15)
+				st.set_color(tone)
+				st.add_vertex(rows[i + q.x][row])
+	for k in range(330):
+		var i := rng.randi_range(1, rows.size() - 2)
+		var edge := rng.randi_range(1, 4)
+		var root: Vector3 = (rows[i][edge] as Vector3).lerp(rows[i + 1][edge], rng.randf())
+		var tip := (
+			root
+			+ Vector3(rng.randf_range(0.04, 0.2), rng.randf_range(0.02, 0.14), 0.1 * rng.randfn())
+		)
+		var low: Vector3 = cold.call("on_ground", at, tip, 0.0)
+		if Vector2(tip.x, tip.z).length() > 1.2:
+			tip.y = minf(tip.y, low.y + 0.28)
+		var tone := Color(0.24, 0.19, 0.08).lerp(Color(0.46, 0.36, 0.17), rng.randf())
+		cold.call("tuft", st, root, tip, 0.05, tone)
+	for k in range(7):
+		var i := rng.randi_range(4, rows.size() - 5)
+		var turn := Basis(Vector3.UP, rng.randf() * TAU)
+		_rock(
+			stones, Transform3D(turn, rows[i][0] + Vector3(0, 0.1, 0)), rng.randf_range(0.1, 0.15)
+		)
 
 
 func _bender(holder: Node, id: String, at: Vector2, kind: int) -> void:
@@ -349,14 +374,18 @@ func _bender(holder: Node, id: String, at: Vector2, kind: int) -> void:
 	var deep := 1.35 if kind == 0 else 1.05
 	var tall := 1.35 if kind == 0 else 1.2
 	var low: float = (cold.call("on_ground", xf, Vector3(0, 0, deep * 0.8), 0.0) as Vector3).y
-	low += 0.3 * kind  # this one stands in a steeper bank
+	low += 0.05 * kind
 	var dome := func(a: float, t: float) -> Vector3:
 		# a: 0 left over the ridge to 1 right; t: 0 the mouth to 1 the back.
 		var hoop := PI * (1.0 - a)
 		var size := sqrt(maxf(1.0 - t * t * 0.9, 0.02)) * (1.0 - 0.06 * sin(t * 9.0))
 		var p := Vector3(cos(hoop) * wide * size, 0, lerpf(deep * 0.8, -deep, t))
-		var up := pow(maxf(sin(hoop), 0.0), 0.7)
+		var up := pow(maxf(sin(hoop), 0.0), 0.7 + 0.75 * kind)
 		p.y = low - 0.08 + tall * size * up - 0.5 * smoothstep(0.12, 0.0, up)
+		# The hides sag and spread where they meet the ground.
+		var skirt := pow(1.0 - up, 2.0)
+		p.x += signf(p.x) * 0.45 * skirt * kind
+		p.z += 0.12 * skirt * sin(a * 31.0 + t * 5.0) * kind
 		return p
 	for i in range(4):
 		for k in range(2):
@@ -384,9 +413,51 @@ func _bender(holder: Node, id: String, at: Vector2, kind: int) -> void:
 		if float(b.lerp_field(b.sd_walk, spot.x, -spot.z)) < 0.5:
 			continue  # this one would lie on the floor
 		_rock(stones, Transform3D(Basis(Vector3.UP, k * 1.3), p), size, 0.5)
+	if kind == 1:
+		_bender_skirt(st, stones, xf, dome)
 	var mesh: Mesh = b.call("_finish", st, d.call("_wood"), "mesh_%s_bender" % id)
 	var node: Node3D = b.call("_prop_body", holder, "LM_%s_bender" % id, mesh, xf)
 	cold.call("part", node, stones, d.call("_stone"), "%s_bender_stones" % id, "Stones")
+
+
+func _bender_skirt(st: SurfaceTool, stones: SurfaceTool, xf: Transform3D, dome: Callable) -> void:
+	## The loose edge of the hides on the open side: pulled out over the ground in a slack
+	## apron, held with ropes to pegs and a row of stones.
+	var rng: RandomNumberGenerator = cold.rng
+	var apron := func(u: float, v: float) -> Vector3:
+		# u round the corner from the front to the side, v from the ground up the wall.
+		var top: Vector3 = dome.call(
+			lerpf(0.66, 0.93, minf(u * 2.0, 1.0)), maxf(u - 0.35, 0.0) * 0.9
+		)
+		var out := Vector3(0.1 + 0.2 * u, 0, 0.3 * (1.0 - u) + 0.05 * sin(u * 23.0))
+		var hem: Vector3 = cold.call("on_ground", xf, top + out, 0.03)
+		var p := hem.lerp(top + Vector3(0.02, 0.02, 0.03), v)
+		p.y -= 0.16 * sin(PI * v) * (0.7 + 0.3 * sin(u * 17.0))
+		return p
+	_hide_sheet(st, apron, HIDES[0] * 0.9, 0.0)
+	for k in range(7):
+		var hem: Vector3 = apron.call(k / 6.0, 0.0)
+		var turn := Basis(Vector3.UP, rng.randf() * TAU)
+		_rock(
+			stones, Transform3D(turn, hem + Vector3(0, 0.05, 0)), rng.randf_range(0.17, 0.25), 0.3
+		)
+	for u: float in [0.1, 0.5, 0.9]:
+		var from: Vector3 = apron.call(u, 0.85)
+		var away := Vector3(0.45 - 0.35 * u, 0, 0.5 - 0.2 * u)
+		var peg: Vector3 = cold.call(
+			"on_ground", xf, (apron.call(u, 0.0) as Vector3) + away * 0.5, 0.0
+		)
+		var head := peg + Vector3(0.05, 0.2, 0)
+		b.call("_tube", st, [from, head], [0.018, 0.018], ROPE, ROPE, 4)
+		b.call(
+			"_tube",
+			st,
+			[peg - Vector3(0.03, 0.1, 0), head],
+			[0.035, 0.03],
+			d.ASH_WOOD,
+			d.ASH_WOOD,
+			5
+		)
 
 
 func _bender_front(st: SurfaceTool, dome: Callable, low: float, kind: int) -> void:
@@ -420,63 +491,54 @@ func _bender_front(st: SurfaceTool, dome: Callable, low: float, kind: int) -> vo
 
 
 func _slide_car(holder: Node, id: String, x: float, y: float) -> void:
-	## A cart with no wheels: two ash shafts that a pony dragged, slats across them, its
-	## nose propped on a forked stake. One creel stands on it, the other lies where it fell.
-	_seed(id)
+	## A cart with no wheels, as the pony left it: the heavy runners flat in the mud at the
+	## end of the two ruts they cut, the shafts propped on one trestle. One creel stands on
+	## it; the other lies where it fell, its turf run out of the mouth.
+	var rng: RandomNumberGenerator = _seed(id)
 	var at: Transform3D = d.call("_xf", x, y, 58.0)
 	var st: SurfaceTool = cold.call("tool")
-	var ash: Color = d.ASH_WOOD * 1.35
-	for side: float in [-0.46, 0.46]:
-		var line := [
-			Vector3(-1.5, 0.05, side * 1.1),
-			Vector3(-0.3, 0.38, side),
-			Vector3(0.8, 0.72, side * 0.9),
-			Vector3(1.45, 0.98, side * 0.72)
+	var wood: Color = d.ASH_WOOD * 0.95
+	for side: float in [-0.5, 0.5]:
+		var runner := [
+			Vector3(-1.6, 0.05, side * 1.06),
+			Vector3(-0.75, 0.07, side),
+			Vector3(-0.3, 0.16, side * 0.98),
+			Vector3(0.5, 0.4, side * 0.9),
+			Vector3(1.6, 0.74, side * 0.74)
 		]
-		b.call("_tube", st, line, [0.07, 0.065, 0.055, 0.04], d.ASH_WOOD, ash, 7)
-		b.call(
-			"_tube",
-			st,
-			[Vector3(0.95, -0.1, side), line[2] + Vector3(0.17, 0.16, 0)],
-			[0.045, 0.035],
-			d.DARK_WOOD,
-			d.DARK_WOOD,
-			5
-		)
-	for k in range(9):
-		var u := lerpf(-1.2, 0.55, k / 8.0)
-		var h := 0.13 + (u + 1.5) * 0.285
-		var turn := Basis(Vector3.BACK, 0.28) * Basis(Vector3.UP, cold.rng.randf_range(-0.07, 0.07))
-		var tone: Color = ash * cold.rng.randf_range(0.42, 0.7)
-		d.call(
-			"_box", st, Transform3D(turn, Vector3(u, h, 0)), Vector3(0.14, 0.04, 1.15), tone, 0.15
-		)
-	# The hurdle at its back that keeps the load on.
-	for z: float in [-0.4, 0.0, 0.4]:
-		b.call(
-			"_tube",
-			st,
-			[Vector3(-1.2, 0.15, z), Vector3(-1.36, 0.85, z)],
-			[0.035, 0.03],
-			ash,
-			ash,
-			5
-		)
-	for h: float in [0.5, 0.78]:
-		var rail := [Vector3(-1.27 - h * 0.1, h, -0.5), Vector3(-1.27 - h * 0.1, h, 0.5)]
-		b.call("_tube", st, rail, [0.03, 0.03], ash, ash, 5)
-	var seat := Basis(Vector3.BACK, 0.22).scaled(Vector3.ONE * 1.25)
-	cold.call("creel", st, Transform3D(seat, Vector3(-0.62, 0.38, 0)), 9)
-	var flung := Basis(Vector3.UP, -0.7) * Basis(Vector3.BACK, -1.42)
-	cold.call(
-		"creel", st, Transform3D(flung.scaled(Vector3.ONE * 1.25), Vector3(0.2, 0.42, 0.95)), 0
-	)
-	for k in range(20):
-		var t: float = cold.rng.randf()
-		var p := Vector3(1.25 + t * 0.9, 0, 1.55 + t * 0.5 + cold.rng.randfn() * 0.24)
-		var lift := 0.06 if k < 15 else 0.16
-		var spot: Vector3 = cold.call("on_ground", at, p, lift)
-		cold.call("sod", st, spot, cold.rng.randf() * TAU, 0.1)
+		b.call("_tube", st, runner, [0.1, 0.1, 0.085, 0.065, 0.045], wood * 0.8, wood * 1.25, 8)
+		var leg := [Vector3(1.1, -0.06, side * 1.25), Vector3(1.02, 0.7, side * 0.72)]
+		b.call("_tube", st, leg, [0.055, 0.045], d.DARK_WOOD * 1.3, d.DARK_WOOD * 1.3, 6)
+		_rut(st, at, side * 1.06, rng)
+	var bar := [Vector3(1.03, 0.5, -0.56), Vector3(1.03, 0.52, 0.56)]
+	b.call("_tube", st, bar, [0.05, 0.045], d.DARK_WOOD * 1.3, d.DARK_WOOD * 1.3, 6)
+	for q: Array in [
+		[-1.25, 0.17, 0.05, 1.3],
+		[-0.85, 0.24, -0.06, 1.18],
+		[-0.42, 0.2, 0.03, 1.36],
+		[-0.02, 0.26, -0.1, 1.2],
+		[0.42, 0.16, 0.08, 1.24]
+	]:
+		var u: float = q[0]
+		var h := 0.17 + 0.3 * maxf(u + 0.6, 0.0)
+		var turn := Basis(Vector3.BACK, 0.05 if u < -0.6 else 0.26) * Basis(Vector3.UP, q[2])
+		var tone: Color = d.ASH_WOOD.lerp(d.DARK_WOOD, rng.randf_range(0.35, 0.8))
+		var size := Vector3(q[1], 0.05, q[3])
+		d.call("_box", st, Transform3D(turn, Vector3(u, h, 0.03)), size, tone)
+	var seat := Basis(Vector3.BACK, 0.1).scaled(Vector3.ONE * 1.25)
+	cold.call("creel", st, Transform3D(seat, Vector3(-0.68, 0.2, 0)), 7)
+	# Lying on its side, its mouth to the right and toward the camera.
+	var turned := Basis(Vector3.UP, -0.55)
+	var base := Vector3(-0.1, 0.4, 1.0)
+	var flung := (turned * Basis(Vector3.BACK, -1.5)).scaled(Vector3.ONE * 1.25)
+	cold.call("creel", st, Transform3D(flung, base), 0)
+	var out := turned * Vector3.RIGHT
+	var beside := turned * Vector3.BACK
+	for k in range(26):
+		var t := pow(rng.randf(), 1.4)
+		var p := base + out * (0.66 + 1.15 * t) + beside * rng.randfn() * (0.1 + 0.22 * t)
+		var lift := 0.06 + 0.17 * rng.randf() * (1.0 - t)
+		cold.call("sod", st, cold.call("on_ground", at, p, lift), rng.randf() * TAU, 0.05)
 	b.call(
 		"_prop_body",
 		holder,
@@ -486,6 +548,28 @@ func _slide_car(holder: Node, id: String, x: float, y: float) -> void:
 		b.call("_cyl", 1.0, 1.0),
 		Transform3D(Basis(), Vector3(0, 0.5, 0))
 	)
+
+
+func _rut(st: SurfaceTool, at: Transform3D, z: float, rng: RandomNumberGenerator) -> void:
+	## The track a runner dragged through the mud, wet in the bottom, with a pushed-up lip.
+	var rows := []
+	for i in range(15):
+		var t := i / 14.0
+		var sway := 0.22 * t * t + 0.03 * sin(i * 1.9)
+		var wide := (0.13 + 0.03 * rng.randf()) * (1.0 - 0.85 * t * t)
+		var row := []
+		for q: Array in [
+			[-1.9, 0.005], [-1.1, 0.055], [-0.9, 0.02], [0.9, 0.02], [1.1, 0.055], [1.9, 0.005]
+		]:
+			var p := Vector3(-1.3 - 2.7 * t, 0, z + sway + wide * float(q[0]))
+			row.append(cold.call("on_ground", at, p, float(q[1]) + 0.01))
+		rows.append(row)
+	st.set_smooth_group(-1)
+	for i in range(14):
+		for k in range(5):
+			var tone: Color = d.PEAT * 0.55 if k == 2 else d.MUD * (1.25 if k % 2 else 1.0)
+			st.set_color(tone)
+			cold.call("quad_up", st, rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k])
 
 
 func _turf_clamp(holder: Node, id: String, x: float, y: float) -> void:
