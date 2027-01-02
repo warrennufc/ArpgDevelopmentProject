@@ -193,7 +193,7 @@ The latest press that takes no damage, in ticks before the blow at 60 / 120 Hz, 
 
 - **From 1.5 m,** a walk must begin within 0.3 s of the warning: possible, if you are watching. A Leap leaves at least 0.44 s, and a Dash or Blink all of it, against a typical reaction of 0.25 s.
 - **Pressed against it,** walking straight away leaves only 0.2 s, on purpose: step sideways, or dodge any way you like (0.38 s or more).
-- **In the middle of a swing:** a hero who begins an axe swing on the same tick as the wind-up is rooted for 0.25 s and can no longer walk out, but can still dodge. That is the choice this mob teaches.
+- **In the middle of a swing:** an axe swing roots him for 0.25 s, 15 / 30 ticks. From 1.5 m his walk must begin by tick 19 / 38 of the wind-up's 36 / 72. So a swing begun in the first **4 / 8 ticks** still lands and lets him walk out: begun on the first tick it lands on tick 15 / 30, he walks on the next, and has 0.05 s to spare. Begun later, it lands only if he dodges right after it: by tick 25 with Leap, by tick 42 with Dash or Blink (120 Hz). Later still he has to choose, because a dodge inside the swing throws the swing away. Nobody reacts within 8 ticks, so a player who swings *after* he sees the warning can never walk out. Walking straight away from a chaser that touches him is too late after any swing; sideways it works. That is the choice this mob teaches: swing first, or be ready to dodge.
 
 ## How it must read (Animation, Art, Audio)
 

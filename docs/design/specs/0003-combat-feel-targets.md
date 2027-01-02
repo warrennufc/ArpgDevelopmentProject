@@ -76,6 +76,8 @@ What each input does in each phase of the hero's current action:
 | Standing, enemy straight behind | 70 | 9 | 79 | 8 | 82 | 8 |
 | Standing, 135° off | 28 | 12 | 35 | 15 | 38 | 15 |
 
+**The axe's two columns are out of date.** They were measured while it landed at 0.40 s. Since 1 January 2027 it lands at **0.25 s, tick 15 / 30** at 60 / 120 Hz (spec 0002), so the chest has 0.15 s less. On paper a half turn still fits: 165° eased over 0.25 s peaks near 990° a second. Whether the feet can follow is open, because a step then gets 0.10 s. Run the trial again with 0.25 s (spec 0014).
+
 - **The 15° can be met,** but not by turning the hips alone: a dodge's end and the wait before the first step must go, and the steps must fit the windup (at most 0.4 of it each). The Blink with a bow (22°) and the Dash at 16 and 17° still need tuning.
 - **How fast.** At base attack speed the chest turns at most **1,450° a second** (PROPOSED). The trial peaks at 1,111 to 1,443; a standing hero already reaches 1,023 today. This replaces the 860 first asked in #294, which is a dodge's limit; slower is better if the 15° still holds.
 - **Feet.** A planted foot slides at most **1 cm** in one stance, measured as `test_hero_dodges.gd` does, and turns on its ball by at most **30°** in one stance; up to 90° only when the enemy is straight behind a standing hero, where one foot is the pivot. A foot that has to go farther steps. The trial misses this: its worst turns are 31 and 87°, and the ball of a turning foot moved up to 1.3 cm in one frame.
@@ -163,7 +165,7 @@ All values go in one `CombatFeel` resource in `data/` (or project settings where
 
 ## Reference ranges for the later tempo pass (not targets)
 
-From the research, for the parked tempo pass: these games all keep a basic attack between about 0.5 and 1.0 s at the start of the game. Windup is usually around 30% of the attack (League of Legends' baseline windup share is 0.3). Most early Diablo 3 and Torchlight trash mobs die in one to three hits, so packs melt and the player keeps moving. Path of Exile 2 deliberately slows this down so each monster is an encounter. Our spec 0002 timings (0.65 to 0.85 s, windup 46 to 54%) are on the heavy side of that range; the tempo pass should look at windup share first.
+From the research, for the parked tempo pass: these games all keep a basic attack between about 0.5 and 1.0 s at the start of the game. Windup is usually around 30% of the attack (League of Legends' baseline windup share is 0.3). Most early Diablo 3 and Torchlight trash mobs die in one to three hits, so packs melt and the player keeps moving. Path of Exile 2 deliberately slows this down so each monster is an encounter. Our spec 0002 timings (0.65 to 0.85 s) are on the long side of that range. The axe's windup is 29% of its attack since 1 January 2027 (it was 47%); the staff's 46% and the bow's 54% are still heavy, and spec 0014 looks at them.
 
 ## Out of scope
 

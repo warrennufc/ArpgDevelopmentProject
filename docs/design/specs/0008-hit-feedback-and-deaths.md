@@ -149,7 +149,7 @@ The price is that 38% of small hits light the edge instead of 47% (at 10% big hi
 
 **The worst tick.** Seven enemies, all critically hit and overkilled by one axe swing: 4 × 74 + 3 × 37 = **407 pieces** (limit 420), one 6 px kick and 7 pools. At the attack-speed cap (a swing every 0.49 s), with every swing leaving a stain and one pack of seven dying, 26 marks lie on the ground against the limit of 30. A second pack inside those 8.8 s would pass it, and then the oldest mark goes first. Each lasts 8 s and fades in 0.8 s. The sprays of two swings never overlap.
 
-**Worked example.** A level 1 Warrior swings the axe at three chasers of 80 life: A has 15 left, B has 60 and is winding up, C has 80 and the hit crits. All on contact tick 48 (120 Hz):
+**Worked example.** A level 1 Warrior swings the axe at three chasers of 80 life: A has 15 left, B has 60 and is winding up, C has 80 and the hit crits. All on contact tick 30 (120 Hz):
 
 - **A** takes 18 and dies: no flash, ichor spray of 18 pieces plus dust, a 0.6 m pool, thrown 1.5 m. 18 is 22% of its life, so it doesn't burst.
 - **B** takes 18: white flash at 0.16 only, because it is winding up, rocks 10°, isn't pushed, and its blow still comes.
