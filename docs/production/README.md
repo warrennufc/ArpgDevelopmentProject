@@ -11,7 +11,7 @@ The two directors sit between M and the departments; how they lead and review is
 | M (Studio Director) | Sets the vision, makes design calls, merges every PR |
 | Game Director | Leads the departments on design vision, combat feel, systems depth and look; reviews PRs in its area ([charter](../departments/game-director.md)) |
 | Technical Director | Leads the departments on engine use, architecture, performance, tooling and pipelines; reviews PRs in its area ([charter](../departments/technical-director.md)) |
-| Producer | Plans milestones, opens and assigns issues, writes the daily digest; its Technical Producer translates M's requests into dev terms |
+| Producer (off for now) | Plans milestones, opens and assigns issues, writes the daily digest; its Technical Producer translates M's requests into dev terms |
 | Design | Writes specs, owns balance and data, signs off gameplay PRs |
 | Story | Quests, dialogue, lore, class history baked into the world |
 | Gameplay | Player, camera, combat, skills, items, UI, local save games |
@@ -38,7 +38,7 @@ The two directors sit between M and the departments; how they lead and review is
 - **Every 2 to 4 hours:** each department agent runs, staggered, as a swarm of sub-agents (times in [agents.md](agents.md)). A department keeps at most 4 pull requests open, and each act's level agent at most 2. At the limit a run doesn't stop: it fixes review points, then finishes its next item on a pushed branch that waits for a free place.
 - **Every 2 hours:** QA reviews every pull request with new commits, several side by side.
 - **Every 6 hours:** the Game Director and Technical Director set direction, review PRs that passed QA and triage the queue.
-- **Weekly:** the Producer proposes next week's issues; QA writes playtest notes from the current build.
+- **Weekly:** QA writes playtest notes from the current build.
 - **Milestone end:** the date is fixed. QA makes a Windows build, the Producer writes a retro and moves unfinished work forward.
 
 ## Standing direction from M

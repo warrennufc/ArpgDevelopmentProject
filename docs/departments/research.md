@@ -4,7 +4,7 @@
 
 **Owns:** research notes in `docs/research/`, the `dept:research` label.
 
-**Runs:** twice a week (Monday and Thursday, 10:23 Copenhagen).
+**Runs:** switched off for now (M, December 2026). When on, twice a week.
 
 **Two kinds of note, alternating:**
 1. **Outside look.** Study one question about a shipped ARPG or survival game and explain *why* it works: Path of Exile, Grim Dawn, Torchlight I/II, Diablo II/III/IV, Last Epoch, Titan Quest, Valheim and similar. Examples: why PoE's skill gems keep builds fresh for years; how Grim Dawn's devotion constellations give a second progression layer; how Torchlight keeps combat readable and bright with a dark palette; how loot drop pacing feels rewarding without flooding the screen. Use sources you can cite (developer talks, postmortems, patch notes, interviews, reputable reviews and community analysis) and link them.

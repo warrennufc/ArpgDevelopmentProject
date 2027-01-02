@@ -25,7 +25,7 @@ This is M's order from 2026-12-19. World, acts, zones, towns and story content w
 3. Better gear: armour and weapons rigged on the one body.
 4. Game fundamentals: stats, spells and skills, core mechanics, the vision for each, and a balancing direction.
 
-Doing one item really well beats starting three. A run can be spent entirely on polishing one clip, one joint or one spec. That is a good run.
+Doing one item really well beats starting three. A run can be spent entirely on polishing one clip, one joint or one spec. That is a good run. A swarm follows the same rule: its 3 to 5 sub-agents may all work on parts of one item, and every piece must meet this page before it goes into a pull request.
 
 ## The quality bar: definition of done
 

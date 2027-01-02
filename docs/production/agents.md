@@ -1,6 +1,6 @@
 # Agent roster and groundwork tasks
 
-The Game Director and Technical Director lead the departments and run every 6 hours (see [directors.md](directors.md)). The department agents run every 2 to 4 hours, staggered, each as a swarm of 3 to 5 sub-agents working side by side (M, 2027-01-01). Story, the Producer and the two advisory agents are switched off for now. Two advisory agents support them: the Researcher (twice a week) and Inspiration (daily). Each one can hand focused jobs to its own sub-agents, defined in [`.claude/agents/`](../../.claude/agents/) and named `<department>-<job>`. A department agent uses only its own sub-agents, except that any agent may use `qa-test-writer` for tests.
+The Game Director and Technical Director lead the departments and run every 6 hours (see [directors.md](directors.md)). The department agents run every 2 to 4 hours, staggered, each as a swarm of 3 to 5 sub-agents working side by side (M, 2027-01-01). Story, the Producer and the two advisory agents (Researcher and Inspiration) are switched off for now; their rows below say what they do when M switches them back on. Each agent can hand focused jobs to its own sub-agents, defined in [`.claude/agents/`](../../.claude/agents/) and named `<department>-<job>`. A department agent uses only its own sub-agents, except that any agent may use `qa-test-writer` for tests.
 
 ## Roster
 
@@ -32,6 +32,7 @@ The Game Director and Technical Director lead the departments and run every 6 ho
 ## Sub-agent rules
 
 - Every run is a swarm: 3 to 5 independent pieces, one sub-agent each, started together. Sub-agents that edit files each work in their own git worktree and never edit the same file.
+- Finish before starting. If an earlier run of the same task is still working, the two split the work by issue and file; if two are, the new run ends at once.
 - The cloud machine has 4 cores and 15 GB: at most two Godot or Blender jobs at a time, and the import and the full test run go alone.
 - A sub-agent does one job and returns a short summary; the department agent opens the PR and writes the status comment.
 - Sub-agents follow the same rules as their department: stay in its folders, never merge, never weaken tests, keep everything original.
