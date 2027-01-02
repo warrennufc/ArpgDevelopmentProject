@@ -36,6 +36,11 @@ Stun, Blind, Wither, Overload) have an apply burst and a lasting look; see
 - `docs/art/blender/animate.py`: keys the actions on the base body (56-bone
   humanoid skeleton) and exports `assets/characters/*.glb`. Poses are aimed in
   armature space so they survive body and gear changes.
+  No scene of the game shows these kits; they stay for M's approved weapon
+  holds, the showcase and the tests (#450). So a Windows build can leave them
+  out: add `assets/characters/*`, `scenes/dev/skill_showcase.tscn` and
+  `scripts/dev/skill_showcase.gd` to the export preset's `exclude_filter`.
+  Their pictures import as lossy WebP (`compress/mode=1`, quality 0.9).
 - `data/skills/*.tres`: one `SkillFx` per skill: timings, sockets, sounds,
   splash, linger status. Contact times must match `animate.py`.
 - `scripts/combat/fx/`: `HitFeel` (hit-stop 0 ms, knockback, kick, damage
