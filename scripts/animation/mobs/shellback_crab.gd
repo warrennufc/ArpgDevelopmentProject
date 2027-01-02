@@ -17,10 +17,41 @@ const PLANKS: Array[Color] = [
 const IRON := Color(0.12, 0.13, 0.14)
 const BARNACLE := Color(0.62, 0.62, 0.56)
 const EYE := Color(0.713, 1.0, 0.227)
+## From the middle of the hatch to the rim it rocks on, in metres, and the sine of
+## the tilt below which it rolls over that rim softly instead of clacking.
+const HATCH_RIM := 0.58
+const RIM_ROUND := 0.03
+## Seconds of one slow breath, how far it lifts the hull (m) and tips it (degrees).
+const BREATH_TIME := 3.9
+const BREATH_RISE := 0.042
+const BREATH_PITCH := 2.0
+## It leans its weight from side to side: seconds there and back, metres, degrees.
+const LEAN_TIME := 10.7
+const LEAN_SHIFT := 0.05
+const LEAN_ROLL := 2.4
+## Seconds the hatch hangs behind the hull at rest, and how much of it shows.
+const CREAK_LAG := 0.45
+const CREAK_SHARE := 1.6
+## Seconds from one meal to the next: the left claw picks, the crusher does less.
+## Unequal, so that the two never fall into step.
+const FEED_TIMES: Array[float] = [5.7, 6.9]
+## The least of the keyed meal a claw does; the rest differs from meal to meal.
+const SMALLEST_MEAL := 0.7
+## On its guard the claws only sway: metres, and seconds there and back.
+const GUARD_SWAY := 0.05
+const GUARD_TIMES: Array[float] = [2.9, 3.7]
+## Where the stalks join the hull (left; the right one is mirrored).
+const STALK_ROOT := Vector3(-0.12, 0.52, -0.48)
+## The eye on the side it looks to turns further than the other.
+const NEAR_EYE := 1.15
+const FAR_EYE := 0.8
+## Each stalk also feels about on its own: degrees, and seconds there and back.
+const STALK_DRIFT := 9.0
+const STALK_TIMES: Array[float] = [3.1, 4.3]
 
 var _carapace: int
 var _hatch: int
-var _eyes: int
+var _eyes := PackedInt32Array()
 var _arm_bones := PackedInt32Array()
 var _fingers := PackedInt32Array()
 var _glow: StandardMaterial3D
@@ -31,7 +62,9 @@ func _make_bones() -> void:
 	super()
 	_carapace = _add_bone("Carapace", Transform3D.IDENTITY)
 	_hatch = _add_bone("Hatch", Transform3D.IDENTITY)
-	_eyes = _add_bone("Eyes", Transform3D(Basis.IDENTITY, Vector3(0.0, 0.58, -0.46)))
+	for side in 2:
+		var root := STALK_ROOT * Vector3(1.0 if side == 0 else -1.0, 1.0, 1.0)
+		_eyes.append(_add_bone("Eye%d" % side, Transform3D(Basis.IDENTITY, root)))
 	for side in 2:
 		_solve_arm(side, Transform3D.IDENTITY)
 		_arm_bones.append(skeleton.get_bone_count())
@@ -39,6 +72,83 @@ func _make_bones() -> void:
 		for k in 3:
 			_add_bone("Arm%d_%d" % [side, k], _bone_place(k, flat))
 		_fingers.append(_add_bone("Finger%d" % side, _bone_place(2, flat)))
+
+
+func _pose_trunk() -> void:
+	_add_rest()
+	super()
+
+
+## What it does while nothing happens, added to the keys. All of it follows from
+## the gaze's clock, so every frame rate sees the same, and fades with its calm.
+func _add_rest() -> void:
+	var calm := smoothstep(0.0, 1.0, gaze.calm)
+	if calm <= 0.0:
+		return
+	var time := gaze.time
+	var hull := _rest_hull(time)
+	var behind := _rest_hull(time - CREAK_LAG)
+	_keys[MoveTrack.Channel.BODY_POS] += (
+		calm * Vector3(hull.z * LEAN_SHIFT, hull.y * BREATH_RISE, 0)
+	)
+	_keys[MoveTrack.Channel.BODY_ROT] += (
+		calm * Vector3(hull.y * BREATH_PITCH, 0.0, -hull.z * LEAN_ROLL)
+	)
+	var creak := (behind - hull) * CREAK_SHARE
+	_keys[MoveTrack.Channel.SHELL_ROT] += (
+		calm * Vector3(creak.y * BREATH_PITCH, 0.0, -creak.z * LEAN_ROLL)
+	)
+	# It eats while it is at ease and holds its claws ready once it sees somebody.
+	var wary := smoothstep(0.0, 1.0, gaze.alert)
+	_add_meal(calm * (1.0 - wary))
+	for side in 2:
+		var sway := time * TAU / GUARD_TIMES[side]
+		_keys[MoveTrack.Channel.ARM_L_POS + side] += (
+			calm * wary * GUARD_SWAY * Vector3(sin(sway), cos(0.7 * sway), 0.5 * cos(sway))
+		)
+
+
+## Breath (y) and weight on the right legs (z), each about -1 to 1. It fills
+## slowly and sinks a little quicker.
+static func _rest_hull(time: float) -> Vector3:
+	var breath := time * TAU / BREATH_TIME
+	var lean := time * TAU / LEAN_TIME
+	return Vector3(
+		0.0, sin(breath + 0.35 * sin(breath)), 0.8 * sin(lean) + 0.3 * sin(2.3 * lean + 1.0)
+	)
+
+
+## The keyed "feed", one claw at a time on its own clock and never twice as far.
+func _add_meal(share: float) -> void:
+	var meal := data.find_move(&"feed")
+	if meal == null or share <= 0.0:
+		return
+	for track in meal.tracks:
+		var right := track.channel in [MoveTrack.Channel.ARM_R_POS, MoveTrack.Channel.ARM_R_ROT]
+		if track.channel == MoveTrack.Channel.GRIP:
+			_keys[track.channel].x += share * _meal_keys(track, 0).x
+			_keys[track.channel].y += share * _meal_keys(track, 1).y
+		else:
+			_keys[track.channel] += share * _meal_keys(track, int(right))
+
+
+func _meal_keys(track: MoveTrack, side: int) -> Vector3:
+	# Meals start and end at nothing, so their size may change in between.
+	var count := gaze.time / FEED_TIMES[side] + 0.15 * side
+	var size := lerpf(SMALLEST_MEAL, 1.0, fposmod(floorf(count) * CreatureGaze.YAW_STEP, 1.0))
+	return track.sample(fposmod(count, 1.0) * FEED_TIMES[side]) * size
+
+
+## Stalks stay level while the hull tips, and turn to what it looks at.
+func _stalk_turn(side: int) -> Basis:
+	var near := (gaze.turn.x > 0.0) == (side == 0)
+	var drift := gaze.time * TAU / STALK_TIMES[side]
+	var idle := STALK_DRIFT * smoothstep(0.0, 1.0, gaze.calm)
+	var yaw := gaze.turn.x * (NEAR_EYE if near else FAR_EYE) + idle * sin(drift)
+	var lift := _keys[MoveTrack.Channel.HEAD_ROT].x
+	var pitch := gaze.turn.y + lift + 0.6 * idle * sin(1.7 * drift + side)
+	var level := Basis(Vector3.RIGHT, -trunk.basis.get_euler().x * 0.7)
+	return level * Basis.from_euler(Vector3(pitch, yaw, 0.0) * deg_to_rad(1.0))
 
 
 func _pose_parts(delta: float) -> void:
@@ -49,11 +159,12 @@ func _pose_parts(delta: float) -> void:
 	var loose := _shell_lag.step(jolt.limit_length(5.0), 4.5, 0.25, maxf(delta, 0.0001))
 	var knock := (_keys[MoveTrack.Channel.SHELL_ROT] + loose) * degree
 	var seat := about(Vector3(0.0, 0.7, 0.0), Basis.from_euler(knock))
-	seat.origin += _keys[MoveTrack.Channel.SHELL_POS]
+	seat.origin += _keys[MoveTrack.Channel.SHELL_POS] + Vector3.UP * _rocked_up(knock)
 	skeleton.set_bone_pose(_hatch, trunk * seat)
-	var stare := Basis(Vector3.RIGHT, -trunk.basis.get_euler().x * 0.7)
-	var eye_rest := skeleton.get_bone_rest(_eyes)
-	skeleton.set_bone_pose(_eyes, trunk * eye_rest * Transform3D(stare, Vector3.ZERO))
+	for side in 2:
+		var eye_rest := skeleton.get_bone_rest(_eyes[side])
+		var stare := Transform3D(_stalk_turn(side), Vector3.ZERO)
+		skeleton.set_bone_pose(_eyes[side], trunk * eye_rest * stare)
 	if dead:
 		# The green goes out of the eyes.
 		var gone := clampf(_keys[MoveTrack.Channel.FADE].x, 0.0, 1.0)
@@ -68,6 +179,13 @@ func _pose_parts(delta: float) -> void:
 		var hinge := _bone_place(2, flat)
 		var inward := Basis(Vector3.RIGHT, -grip * 0.7)
 		skeleton.set_bone_pose(_fingers[side], hinge * Transform3D(inward, Vector3.ZERO))
+
+
+## A loose lid tips over its rim: as one edge lifts the other stays on the shell,
+## so the middle comes up. Turned about its middle it would dip into the legs.
+static func _rocked_up(knock: Vector3) -> float:
+	var tipped := sin(Vector2(knock.x, knock.z).length())
+	return HATCH_RIM * (sqrt(tipped * tipped + RIM_ROUND * RIM_ROUND) - RIM_ROUND)
 
 
 func _solve_arm(side: int, body: Transform3D) -> void:
@@ -133,7 +251,7 @@ func _build_shell(cast: SkinnedBlockout) -> void:
 func _build_hatch(cast: SkinnedBlockout) -> void:
 	var tilt := Transform3D(Basis.from_euler(Vector3(0.07, 0.05, -0.03)), Vector3(0.0, 0.75, 0.02))
 	for i in 6:
-		var wide := 1.16 - (0.3 if i == 4 else 0.05 * (i % 3))
+		var wide := 1.1 - (0.3 if i == 4 else 0.05 * (i % 3))
 		var shift := -0.14 if i == 4 else 0.015 * (i % 2)
 		var at := Vector3(shift, 0.012 * (i % 2), -0.48 + 0.192 * i)
 		cast.add_slab(
@@ -142,11 +260,11 @@ func _build_hatch(cast: SkinnedBlockout) -> void:
 	for x: float in [-0.4, 0.34]:
 		var strap := tilt * Transform3D(Basis.IDENTITY, Vector3(x, 0.06, 0.0))
 		cast.add_slab(strap, Vector3(0.1, 0.05, 1.18), _hatch, IRON)
-	for x: float in [-0.59, 0.57]:
+	for x: float in [-0.555, 0.54]:
 		var rim := tilt * Transform3D(Basis.IDENTITY, Vector3(x, 0.03, -0.09))
 		cast.add_slab(rim, Vector3(0.07, 0.15, 0.95), _hatch, PLANKS[1].darkened(0.25))
 	var front := tilt * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.03, -0.6))
-	cast.add_slab(front, Vector3(1.2, 0.16, 0.07), _hatch, PLANKS[3].darkened(0.2))
+	cast.add_slab(front, Vector3(1.14, 0.16, 0.07), _hatch, PLANKS[3].darkened(0.2))
 	# Lifting ring.
 	var ring := PackedVector3Array()
 	var ring_sizes := PackedVector2Array()
@@ -299,20 +417,16 @@ func _add_eyes() -> void:
 	glow.albedo_color = EYE
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var cast := SkinnedBlockout.new()
-	for side: float in [-1.0, 1.0]:
-		cast.add_ball(Vector3(side * 0.15, 0.66, -0.62), Vector3(0.05, 0.055, 0.05), _eyes, EYE)
 	var stalks := SkinnedBlockout.new()
-	for side: float in [-1.0, 1.0]:
+	var thin := PackedVector2Array([Vector2(0.04, 0.04), Vector2(0.03, 0.03)])
+	for side in 2:
+		var out := -1.0 if side == 0 else 1.0
+		var ball := Vector3(out * 0.15, 0.66, -0.62)
+		cast.add_ball(ball, Vector3(0.05, 0.055, 0.05), _eyes[side], EYE)
 		var stalk := PackedVector3Array(
-			[Vector3(side * 0.12, 0.52, -0.48), Vector3(side * 0.15, 0.64, -0.615)]
+			[Vector3(out * 0.12, 0.52, -0.48), Vector3(out * 0.15, 0.64, -0.615)]
 		)
-		stalks.add_rod(
-			stalk,
-			PackedVector2Array([Vector2(0.04, 0.04), Vector2(0.03, 0.03)]),
-			Vector3.RIGHT,
-			_eyes,
-			SHELL_PALE
-		)
+		stalks.add_rod(stalk, thin, Vector3.RIGHT, _eyes[side], SHELL_PALE)
 	var mesh := cast.build(glow)
 	_glow = glow
 	_dress_extra(mesh)
