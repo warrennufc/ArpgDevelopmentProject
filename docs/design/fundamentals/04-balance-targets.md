@@ -38,7 +38,7 @@ Every class must meet the kill and die targets at the middle level of every act.
 
 ## Worked examples
 
-**A Warrior kills a level 1 chaser.** The axe averages 18. Level 1 skills are worth 1.3 times a basic attack, so a hit is 23.4. The mob has 80 life, so it takes 4 hits. The first lands at 0.40 s and the other three follow 0.85 s apart: 0.40 + 3 x 0.85 = **2.95 s**. With basic attacks only it takes 5 hits, or **3.80 s**, which matches spec 0002.
+**A Warrior kills a level 1 chaser.** The axe averages 18. Level 1 skills are worth 1.3 times a basic attack, so a hit is 23.4. The mob has 80 life, so it takes 4 hits. The first lands at 0.25 s and the other three follow 0.85 s apart: 0.25 + 3 x 0.85 = **2.80 s**. With basic attacks only it takes 5 hits, or **3.65 s**, which matches spec 0002.
 
 **Three chasers attack a level 1 Warrior who has found some plain Plate.** Each hits for 10 every 1.6 s, so 18.75 damage a second. His 30 Armor removes 90% x 30 / (30 + 50) = 33.75% of Physical damage. 10% of hits are elemental and ignore Armor. He takes 18.75 x (0.9 x 0.6625 + 0.1) = 13.1 a second, and heals 1. 100 life / 12.1 = **8.3 s**.
 
