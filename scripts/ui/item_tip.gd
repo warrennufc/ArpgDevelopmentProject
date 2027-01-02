@@ -22,6 +22,7 @@ const NOT_COUNTED: Array[String] = [
 	"mana_barrier_recharge_pct"
 ]
 const HAIR := 0.004
+const NO_CHANGE := "no change"
 
 var _lines := VBoxContainer.new()
 
@@ -57,12 +58,18 @@ func show_item(item: GearItem, sheet: HeroSheet, place := "", details := false) 
 	if sheet != null and place != "":
 		changes = changes_from(sheet, item, place)
 		_rule()
-		_add_totals(sheet, item, place)
+		var places := sheet.places_for(item)
+		var both_full := places.all(func(at: String) -> bool: return sheet.worn.get(at) != null)
+		# Two full fingers: he reads what each would come to, the better one first.
+		for at: String in places if places.size() > 1 and both_full else [place]:
+			if places.size() > 1 and both_full:
+				_add(UiLook.label("Instead of %s" % sheet.worn[at].title(), 16, UiLook.TEXT))
+			_add_totals(sheet, item, at)
 	_rule()
 	_add_main_lines(item, changes)
 	_add_rolled_lines(item, changes, details)
 	for stat: String in lost(item, changes):
-		_row(GearItem.line_for(stat, 0.0), stat, changes[stat], UiLook.QUIET, true)
+		_row(GearItem.NAMES[stat], stat, changes[stat], UiLook.QUIET)
 	var refusal := sheet.refusal(item) if sheet != null else ""
 	if refusal != "":
 		_add(_gap(4))
@@ -94,6 +101,17 @@ static func lost(item: GearItem, changes: Dictionary) -> Array:
 ## Change of a total in whole percent, as shown.
 static func percent_change(new: float, old: float) -> int:
 	return roundi((new / maxf(old, 0.001) - 1.0) * 100.0)
+
+
+static func in_percent(change: int) -> String:
+	return NO_CHANGE if change == 0 else signed(change) + "%"
+
+
+## Against an empty hand a share says nothing, so there the damage itself is shown.
+static func damage_change(then: HeroTotals, now: HeroTotals) -> String:
+	if now.weapon == null and then.weapon != null:
+		return signed(roundi(then.damage_total() - now.damage_total()))
+	return in_percent(percent_change(then.damage_total(), now.damage_total()))
 
 
 static func signed(value: float) -> String:
@@ -134,15 +152,15 @@ func _add_totals(sheet: HeroSheet, item: GearItem, place: String) -> void:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for total: Array in [
-		["Damage", percent_change(then.damage_total(), now.damage_total())],
-		["Toughness", percent_change(then.toughness_total(), now.toughness_total())]
+		["Damage", damage_change(then, now)],
+		["Toughness", in_percent(percent_change(then.toughness_total(), now.toughness_total()))]
 	]:
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", -4)
 		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var change: int = total[1]
-		var words := "no change" if change == 0 else signed(change) + "%"
+		var words: String = total[1]
+		var change := 0 if words == NO_CHANGE else 1 if words.begins_with("+") else -1
 		box.add_child(UiLook.label(total[0], 16, UiLook.QUIET))
 		box.add_child(UiLook.label(words, 27 if change != 0 else 22, _color(change), 700))
 		row.add_child(box)
@@ -154,13 +172,13 @@ func _add_main_lines(item: GearItem, changes: Dictionary) -> void:
 	if item.is_weapon():
 		var hit := item.damage()
 		var words := "%d\u2013%d Damage" % [roundi(hit.x), roundi(hit.y)]
-		_row(words, "damage", changes.get("damage", 0.0), UiLook.BRIGHT, false, 22)
+		_row(words, "damage", changes.get("damage", 0.0), UiLook.BRIGHT, 22)
 		var crit := "%s%% Critical Strike Chance" % GearItem.number(stats["crit_base"])
 		_row(crit, "crit_base", changes.get("crit_base", 0.0), UiLook.TEXT)
 	for stat: String in GearItem.DEFENCES:
 		if item.implicit.has(stat):
 			var words := "%d %s" % [roundi(stats[stat]), GearItem.WORDS[stat].trim_prefix("+# ")]
-			_row(words, stat, changes.get(stat, 0.0), UiLook.BRIGHT, false, 22)
+			_row(words, stat, changes.get(stat, 0.0), UiLook.BRIGHT, 22)
 	for stat: String in item.implicit:
 		if stat not in GearItem.DEFENCES:
 			var words := GearItem.line_for(stat, item.implicit[stat])
@@ -170,6 +188,7 @@ func _add_main_lines(item: GearItem, changes: Dictionary) -> void:
 func _add_rolled_lines(item: GearItem, changes: Dictionary, details: bool) -> void:
 	if not item.mods.is_empty():
 		_add(_gap(6))
+	var said := []
 	for mod in item.mods:
 		var id: String = mod["id"]
 		var stat := id.trim_suffix("_flat")
@@ -177,20 +196,20 @@ func _add_rolled_lines(item: GearItem, changes: Dictionary, details: bool) -> vo
 			stat = "" if item.is_weapon() else "added"
 		elif item.implicit.has(stat):
 			stat = ""  # already said on the line above
-		var words := GearItem.line_for(id, mod["value"])
+		var words := GearItem.line_for(id, mod["value"], SkillBook.tree_name(mod.get("tree", "")))
 		if details:
 			var reach := GearItem.range_of(mod, item.slot())
 			words += (
 				"  (tier %d: %s to %s)"
 				% [mod["tier"], GearItem.number(reach.x), GearItem.number(reach.y)]
 			)
-		var change: float = changes.get(stat, 0.0) if stat != "" else 0.0
+		# Two added damages are one sum, whose change stands once.
+		var change: float = changes.get(stat, 0.0) if stat not in said else 0.0
+		said.append(stat)
 		_row(words, stat, change, UiLook.RARITY[GearItem.Rarity.MAGIC].lerp(UiLook.TEXT, 0.5))
 
 
-func _row(
-	words: String, stat: String, change: float, color: Color, gone := false, font_size := 18
-) -> void:
+func _row(words: String, stat: String, change: float, color: Color, font_size := 18) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -198,20 +217,12 @@ func _row(
 	mark.hollow = stat in NOT_COUNTED
 	mark.color = color
 	row.add_child(mark)
-	row.add_child(_wrapped(_name_only(words) if gone else words, font_size, color))
+	row.add_child(_wrapped(words, font_size, color))
 	if absf(change) > HAIR:
 		var number := UiLook.label(signed(change), 18, _color(change), 700)
 		number.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		row.add_child(number)
 	_add(row)
-
-
-## "+0 Strength" as "Strength", for a line that is only lost.
-static func _name_only(words: String) -> String:
-	for start: String in ["+0% ", "+0 ", "0% ", "0 "]:
-		words = words.trim_prefix(start)
-	words = words.replace("0% ", "").replace(" 0 ", " ")
-	return words.left(1).to_upper() + words.substr(1)
 
 
 static func _color(change: float) -> Color:

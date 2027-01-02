@@ -57,6 +57,15 @@ Built by `tools/animation/build_dodges.sh` from `tools/animation/dodge_jobs.json
 
 The four clips draw on that shared pool of captures. Timing, travel, arm swings, foot plants and landings are keyed on top, and the chest turn of `dash` is cut to 60% and smoothed, so they are changed from the originals.
 
+## hero_axe.glb
+
+Built by `tools/animation/key_axe.py` from the approved holds in `tools/animation/holds/axe_holds.glb` (arm tracks only; same sources and licences as the first row below).
+
+| Clip | Source | Licence |
+| --- | --- | --- |
+| `axe_idle`, `axe_walk`, `axe_run` (arms and fingers) | our own two-handed hold, keyed over Quaternius UAL 1 `Idle_Loop` and the 100STYLE Heavyset walk and run | CC0; CC BY 4.0, The 100STYLE Dataset - Ian Mason |
+| `axe_cut` | keyed by the Animation department, no capture; starts and ends in `idle_sway` and the hold | made for this project |
+
 ## shieldmaiden_locomotion.glb, shieldmaiden_dodges.glb and shieldmaiden_hits.glb
 
 Built by `tools/animation/build_shieldmaiden.sh` for the shieldmaiden's skeleton. Every clip comes from the same source frames as the soldier's clip of that name above, with the same licence and credit, and has the same changes, fitted to her size (`tools/animation/shieldmaiden.json`).

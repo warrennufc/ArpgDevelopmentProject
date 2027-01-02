@@ -72,7 +72,11 @@ func show_sheet(of: HeroSheet) -> void:
 
 func refresh() -> void:
 	_title.text = "The Stranger"
-	_under.text = "Level %d %s" % [sheet.level, sheet.hero_class.capitalize()]
+	# PLACEHOLDER (#474): said here because the vessel shows the fight's own 100 life.
+	_under.text = (
+		"Level %d %s. A sample: these numbers do not count in the fight yet"
+		% [sheet.level, sheet.hero_class.capitalize()]
+	)
 	var totals := sheet.totals()
 	_damage.text = UiLook.thousands(roundi(totals.damage_total()))
 	_toughness.text = UiLook.thousands(roundi(totals.toughness_total()))

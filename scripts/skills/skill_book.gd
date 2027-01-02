@@ -36,6 +36,15 @@ static func data() -> Dictionary:
 	return _data
 
 
+## The name of a tree by its id, empty for none.
+static func tree_name(tree: String) -> String:
+	for hero: String in data()["classes"]:
+		for one: Dictionary in data()["classes"][hero]["trees"]:
+			if one["id"] == tree:
+				return one["name"]
+	return ""
+
+
 func core() -> Dictionary:
 	return skills.values()[0]
 

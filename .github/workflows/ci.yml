@@ -66,12 +66,12 @@ jobs:
       # GitHub counts every LFS download (#427), so only the clip libraries the tests measure.
       - uses: actions/checkout@v6
       - name: Fetch the clip libraries
-        run: git lfs install --local --skip-repo && git lfs pull --include="assets/animation/**"
+        run: git lfs install --local --skip-repo && git lfs pull --include="assets/animation/**,tools/animation/holds/**"
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Install pytest and numpy
-        run: pip install pytest numpy
+      - name: Install pytest, numpy and scipy
+        run: pip install pytest numpy scipy
       - name: pytest
         run: python -m pytest -q tools/animation/tests
 

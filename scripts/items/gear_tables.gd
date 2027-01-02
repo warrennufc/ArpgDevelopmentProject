@@ -3,8 +3,8 @@ extends RefCounted
 ## The bases and mods every item is made of (spec 0005), read once from data/items/.
 
 const BASES := "res://data/items/gear_bases.json"
-const MODS := "res://data/items/gear_mods.json"
 const DROPS := "res://data/items/drops.json"
+const MODS := "res://data/items/gear_mods.json"
 
 static var _bases := {}
 static var _mods := {}
@@ -25,7 +25,7 @@ static func mods() -> Dictionary:
 	return _mods
 
 
-## The drop numbers, drops.json as read.
+## What drops and how often, and what it takes to wear it (spec 0010).
 static func drops() -> Dictionary:
 	if _drops.is_empty():
 		_drops = JSON.parse_string(FileAccess.get_file_as_string(DROPS))

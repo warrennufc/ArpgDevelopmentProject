@@ -16,11 +16,29 @@ const SLOTS := {
 	"belt": WornGear.Slot.BELT
 }
 
+static var _models := {}
+
+
+## Loads every model with the zone, so that putting one on does not stall the fight.
+static func load_models() -> void:
+	for name: String in MODELS.values():
+		_model(_path(name))
+
 
 static func model_of(item: GearItem) -> String:
 	if item == null or not MODELS.has(StringName(item.base["id"])):
 		return ""
-	return "res://assets/models/gear/%s_soldier.glb" % MODELS[StringName(item.base["id"])]
+	return _path(MODELS[StringName(item.base["id"])])
+
+
+static func _path(name: String) -> String:
+	return "res://assets/models/gear/%s_soldier.glb" % name
+
+
+static func _model(path: String) -> PackedScene:
+	if not _models.has(path):
+		_models[path] = load(path)
+	return _models[path]
 
 
 static func dress(gear: WornGear, sheet: HeroSheet) -> void:
@@ -32,4 +50,4 @@ static func dress(gear: WornGear, sheet: HeroSheet) -> void:
 		if model == "":
 			gear.take_off(SLOTS[place])
 		else:
-			gear.wear(SLOTS[place], load(model))
+			gear.wear(SLOTS[place], _model(model))

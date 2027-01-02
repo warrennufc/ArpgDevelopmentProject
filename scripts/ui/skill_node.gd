@@ -6,6 +6,8 @@ extends Control
 signal pointed(node: SkillNode)
 signal left(node: SkillNode)
 signal bought(node: SkillNode)
+## Right click: he wants it on the slot of that button.
+signal right_clicked(node: SkillNode)
 
 ## Frame, its whole side on screen, and the share of it that is open.
 const SHAPES := {
@@ -22,6 +24,8 @@ var book: SkillBook
 
 var _sheet: Texture2D
 var _is_pointed := false
+## The left button went down here and has not begun a drag.
+var _is_pressed := false
 
 
 func _init(of: SkillBook, skill_id: StringName) -> void:
@@ -45,16 +49,31 @@ func _point(on: bool) -> void:
 	(pointed if on else left).emit(self)
 
 
+## A point is spent when the button comes up, because a drag to the bar begins with the
+## same press, and nothing gives a point back.
 func _gui_input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
-	if click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+	if click == null:
+		return
+	if click.button_index == MOUSE_BUTTON_RIGHT and click.pressed:
 		accept_event()
-		bought.emit(self)
+		right_clicked.emit(self)
+	elif click.button_index == MOUSE_BUTTON_LEFT:
+		accept_event()
+		var was_pressed := _is_pressed
+		_is_pressed = click.pressed
+		if (
+			was_pressed
+			and not click.pressed
+			and Rect2(Vector2.ZERO, size).has_point(click.position)
+		):
+			bought.emit(self)
 
 
 func _get_drag_data(_at: Vector2) -> Variant:
 	if not book.can_go_on_bar(id):
 		return null
+	_is_pressed = false
 	var hand := Control.new()
 	var held := TextureRect.new()
 	var cut := AtlasTexture.new()

@@ -29,12 +29,20 @@ func _ready() -> void:
 	_turntable.add_child(body)
 	PainterlyLook.apply(body)
 	var skeleton: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0]
+	var held := HeldAxe.new()
+	skeleton.add_child(held)
 	skeleton.add_child(JointHelpers.new())
 	skeleton.add_child(ClothRig.new())
 	skeleton.add_child(gear)
 	_animator.settings = HeroModel.SETTINGS
 	add_child(_animator)
 	_animator.setup(skeleton, HeroModel.library())
+	# PLACEHOLDER (#11): the axe he carries in the world too, whatever weapon he wears.
+	var axe := HeroModel.SPARTH.instantiate() as Node3D
+	held.setup(
+		_animator, axe, ClipLibrary.read_json(HeroModel.AXE.get_basename() + ".clips.json")["axe"]
+	)
+	PainterlyLook.apply(axe)
 	visibility_changed.connect(_rest_while_hidden)
 	_rest_while_hidden()
 

@@ -7,8 +7,6 @@ extends RefCounted
 const Maths := preload("res://scripts/combat/combat_math.gd")
 const ATTRIBUTES: Array[String] = ["strength", "agility", "intellect", "stamina"]
 const RESISTANCES: Array[String] = ["fire_res", "frost_res", "lightning_res", "chaos_res"]
-## Chaos counts in the average only once enemies use it (loot_sim.py, chaos_from).
-const CHAOS_FROM := 25
 
 static var _rules := {}
 
@@ -16,12 +14,16 @@ var hero_class: String
 var level: int
 ## Sums over the worn items, see [method GearItem.stats].
 var sums := {}
+## The weapon in his hand, null for none.
+var weapon: GearItem
 
 
 func _init(for_class: String, at_level: int, worn: Array) -> void:
 	hero_class = for_class
 	level = at_level
 	for item: GearItem in worn:
+		if item.is_weapon():
+			weapon = item
 		var stats := item.stats()
 		for stat: String in stats:
 			sums[stat] = sums.get(stat, 0.0) + stats[stat]
@@ -77,15 +79,19 @@ func speed_pct() -> float:
 	return sums.get("cast_speed_pct" if hero_class == "mage" else "attack_speed_pct", 0.0)
 
 
-## Attacks a second with the basic attack of his class.
+## Attacks a second with the basic attack of the weapon in his hand.
 func attacks_a_second() -> float:
+	return 1.0 / Maths.attack_time(rules(), _basic_seconds(), speed_pct())
+
+
+## PLACEHOLDER (#474): hand axes, skeans and wands have no attack data until PR 476, so
+## they, and an empty hand, still swing at the pace of the class's first weapon.
+func _basic_seconds() -> float:
+	var path: String = weapon.base["attack_data"] if weapon else ""
+	if path != "" and ResourceLoader.exists(path):
+		return (load(path) as AttackData).total_time()
 	var basic: Dictionary = rules()["basic_attacks"][hero_class]
-	return (
-		1.0
-		/ Maths.attack_time(
-			rules(), basic["windup_seconds"] + basic["recovery_seconds"], speed_pct()
-		)
-	)
+	return basic["windup_seconds"] + basic["recovery_seconds"]
 
 
 func armor_share() -> float:
@@ -120,7 +126,9 @@ func toughness_total() -> float:
 
 
 func _average_resistance() -> float:
-	var kinds := RESISTANCES.slice(0, 4 if level >= CHAOS_FROM else 3)
+	# Chaos counts only once enemies use it.
+	var chaos_from: int = rules()["defences"]["chaos_counts_from_level"]
+	var kinds := RESISTANCES.slice(0, 4 if level >= chaos_from else 3)
 	var sum := 0.0
 	for id: String in kinds:
 		sum += resistance(id)

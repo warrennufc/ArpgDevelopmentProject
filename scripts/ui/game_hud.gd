@@ -9,7 +9,9 @@ const ARMS := "res://data/world/levels/%s.json"
 const TITLE_SECONDS := 4.0
 const HINT_SECONDS := 14.0
 const NOTICE_SECONDS := 2.2
-const KEYS_HINT := "I  hero and bag      K  skills      Tab  map      F1  test menu"
+const KEYS_HINT := (
+	"I  hero and bag      K  skills      Tab  map" + "      F1  test menu      F2  old or new look"
+)
 ## Nearer than this an enemy shows on the map, in metres.
 const FOES_WITHIN := 30.0
 const EDGE := 22.0
@@ -61,6 +63,8 @@ func _ready() -> void:
 	_player.attack.hit_landed.connect(
 		func(event: Dictionary) -> void: foe_plate.look_at_foe(event.get("target"))
 	)
+	ItemCell.load_pictures()
+	Wardrobe.load_models()
 	_show_class()
 	_open_chart.call_deferred()
 
@@ -95,10 +99,13 @@ func _process(delta: float) -> void:
 
 
 ## Settles on the press who a click belongs to, before the hero reads it: what begins on
-## a window stays there, however far the mouse is dragged.
+## a window stays there, however far the mouse is dragged. Only the left button fights and
+## walks, so the wheel or a right click in the middle of a drag changes nothing.
 func _input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
-	if click and click.pressed and is_instance_valid(_player):
+	if click == null or click.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if click.pressed and is_instance_valid(_player):
 		_player.mouse_on_interface = get_viewport().gui_get_hovered_control() != null
 
 
@@ -112,7 +119,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_K:
 			toggle(skill_window)
 		KEY_TAB, KEY_M:
-			overlay.visible = not overlay.visible and _chart != null
+			var open := not overlay.visible and _chart != null
+			close_windows()
+			overlay.visible = open
 		KEY_ESCAPE:
 			close_windows()
 		_:

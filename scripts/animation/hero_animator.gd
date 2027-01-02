@@ -21,8 +21,10 @@ signal foot_planted(side: int, at: Vector3)
 signal dodge_event(event: StringName)
 ## The dodge is over, or it was cancelled.
 signal dodge_ended
+## Another clip took over on this tick; the old pose fades with this halflife.
+signal clip_changed(halflife: float)
 
-enum State { STANDING, MOVING, DODGING }
+enum State { STANDING, MOVING, DODGING, SWINGING }
 
 const IDLE := &"idle_sway"
 const SIDES: Array[int] = [HeroRig.LEFT, HeroRig.RIGHT]
@@ -37,9 +39,9 @@ var feet: Array[HeroFoot] = []
 var phase := 0.0
 var hips_yaw := 0.0
 var backward := false
-## Lean as a ground vector: direction and radians.
-var lean := Vector3.ZERO
 var dodge: HeroDodge
+## The attack being played, while he swings.
+var swing: HeroSwing
 ## The clock his chest breathes by. Whoever owns it runs it; without one the chest
 ## is still.
 var breath: BreathCycle
@@ -82,9 +84,7 @@ var _foot_lead_speed: Array[float] = [0.0, 0.0]
 var _path_turn := 0.0
 var _still := 0.0
 var _twist := 0.0
-var _lean_velocity := Vector3.ZERO
-var _carry := Vector3.ZERO
-var _carry_velocity := Vector3.ZERO
+var _lean := HeroLean.new()
 ## Moved by something other than the player's wish, and for how long.
 var _shoved := false
 var _shoved_time := 0.0
@@ -151,6 +151,7 @@ func reset(position: Vector3, facing: float) -> void:
 	var was_dodging := state == State.DODGING
 	state = State.STANDING
 	dodge = null
+	swing = null
 	phase = 0.0
 	backward = false
 	_root = position
@@ -173,10 +174,7 @@ func reset(position: Vector3, facing: float) -> void:
 	_cornering = 0.0
 	_path_turn = 0.0
 	_wish = Vector3.ZERO
-	lean = Vector3.ZERO
-	_lean_velocity = Vector3.ZERO
-	_carry = Vector3.ZERO
-	_carry_velocity = Vector3.ZERO
+	_lean.reset()
 	_shoved = false
 	_shoved_time = 0.0
 	_standing_time = 10.0
@@ -229,7 +227,7 @@ func advance(
 	_advance_dodge(delta)
 	_advance_hips(delta, wish, aims)
 	_choose_clips(delta)
-	_advance_lean(delta, accel)
+	_lean.advance(delta, accel if state == State.MOVING else Vector3.ZERO, settings)
 	_sample(delta)
 	_advance_feet(delta, last_root, last_yaw)
 	_compose(delta)
@@ -272,6 +270,7 @@ func play_dodge(kind: StringName, direction: Vector3, distance: float) -> HeroDo
 	_brake_side = -1
 	_brake_left = 0.0
 	_shoved = false
+	swing = null
 	_switch(State.DODGING, settings.dodge_halflife, settings.start_kick)
 	_blend.hips_halflife = (
 		settings.blink_hips_halflife if dodge.teleports() else settings.dodge_hips_halflife
@@ -289,6 +288,49 @@ func end_dodge() -> void:
 		else:
 			_stop(Vector3.ZERO)
 		dodge_ended.emit()
+
+
+## Starts an attack clip on this tick, from whatever he is doing. Then set
+## swing.seconds before every advance(): the attack's rule owns the clock. aim is the
+## yaw of the blow.
+func play_swing(clip_name: StringName, aim: float) -> void:
+	var was_dodging := state == State.DODGING
+	dodge = null
+	swing = HeroSwing.new(rig, _library.clip(clip_name), aim)
+	_brake_side = -1
+	_brake_left = 0.0
+	_shoved = false
+	_switch(State.SWINGING, settings.swing_halflife, settings.start_kick)
+	for foot in feet:
+		foot.lands_still = true
+	if was_dodging:
+		dodge_ended.emit()
+
+
+## Lets the legs go again: he runs off out of the follow-through, or stands.
+func end_swing() -> void:
+	if state != State.SWINGING:
+		return
+	var over := swing.is_over()
+	swing = null
+	if _velocity.length() > 0.02 and _wish.length() > 0.05:
+		_start_moving(_velocity)
+	elif over:
+		# The clip comes to rest in the stance itself: no braking step to take.
+		_switch(State.STANDING, settings.blend_halflife)
+		phase = 0.0
+		_standing_time = settings.settle_delay
+		_turning = false
+		_mirrored = false
+		_stance_yaw = hips_yaw
+		_brace = [Vector3.ZERO, Vector3.ZERO]
+	else:
+		_stop(Vector3.ZERO)
+
+
+## The clips' own pose on this tick, before the old one has faded out of it.
+func clip_pose() -> HeroRig.Pose:
+	return _clip_pose
 
 
 ## True while a blink has the body out of sight.
@@ -331,6 +373,10 @@ func _choose_state(delta: float, planar: Vector3, wish: Vector3) -> void:
 			if dodge.is_over() or (moving and dodge.can_cancel()):
 				_velocity = planar
 				end_dodge()
+		State.SWINGING:
+			if swing.is_over():
+				_velocity = planar
+				end_swing()
 
 
 ## True when a foot he stands on trails too far behind a push. The slide at the
@@ -349,6 +395,7 @@ func _is_left_behind(planar: Vector3) -> bool:
 func _switch(to: State, halflife: float, kick := 0.0) -> void:
 	state = to
 	_switched = true
+	clip_changed.emit(halflife)
 	_blend.halflife = halflife
 	_blend.hips_halflife = halflife
 	_blend.fall_speed = INF
@@ -414,7 +461,7 @@ func _stop(momentum: Vector3) -> void:
 	_standing_time = 0.0
 	_turning = false
 	_mirrored = false
-	_carry_velocity += momentum * settings.stop_carry
+	_lean.carry_on(momentum, settings)
 	_stance_yaw = hips_yaw
 	if absf(wrapf(_look - hips_yaw, -PI, PI)) > settings.step_angle:
 		_stance_yaw = _look
@@ -536,6 +583,12 @@ func _advance_hips(delta: float, wish: Vector3, aims: bool) -> void:
 				_hips_velocity = 0.0
 				twist_goal = 0.0
 				_twist = 0.0
+		State.SWINGING:
+			# The clip turns pelvis and chest by itself, from the aim.
+			swing.turn_to(_look, settings, delta)
+			goal = swing.yaw
+			halflife = settings.swing_turn_halflife
+			fastest = settings.swing_turn_speed
 	_hips_goal = goal
 	if is_finite(most):
 		goal = _within_reach_of_feet(goal, most)
@@ -571,24 +624,15 @@ func _exit_turn_speed(delta: float) -> float:
 	return settings.dodge_exit_turn_speed / held if held > 0.0 else INF
 
 
-func _advance_lean(delta: float, accel: Vector3) -> void:
-	var goal := Vector3.ZERO
-	if state == State.MOVING:
-		goal = LocomotionMath.lean_from_acceleration(accel, settings.lean_gain, settings.lean_limit)
-	var s := LocomotionMath.spring_decay(lean - goal, _lean_velocity, settings.lean_halflife, delta)
-	lean = goal + s[0]
-	_lean_velocity = s[1]
-	s = LocomotionMath.spring_decay(_carry, _carry_velocity, settings.settle_halflife, delta)
-	_carry = s[0]
-	_carry_velocity = s[1]
-
-
 func _choose_clips(delta: float) -> void:
 	match state:
 		State.STANDING:
 			_phase_step = delta / _idle[0].length
 		State.DODGING:
 			phase = dodge.phase()
+			_phase_step = 0.0
+		State.SWINGING:
+			phase = swing.phase()
 			_phase_step = 0.0
 		State.MOVING:
 			_choose_loops(delta)
@@ -665,6 +709,8 @@ func _sample_clips(pose: HeroRig.Pose) -> void:
 			rig.sample(pose, _idle, _alone, phase)
 		State.DODGING:
 			rig.sample(pose, _dodge_part, _alone, phase)
+		State.SWINGING:
+			swing.sample(pose)
 		State.MOVING:
 			rig.sample(pose, _mixer.loops, _mixer.weights, phase)
 
@@ -712,6 +758,8 @@ func _advance_feet(delta: float, last_root: Vector3, last_yaw: float) -> void:
 				if dodge.is_hidden():
 					# Out of sight on the way to where a blink ends: nothing to land on.
 					foot.until_landing = INF
+			State.SWINGING:
+				swing.plan_foot(side, feet, _root, settings, delta)
 		if _cut:
 			foot.reset(foot.clip_position, hips_yaw, clip)
 		if foot.mode == HeroFoot.Mode.STEP and foot.step_progress < 0.6:
@@ -916,7 +964,7 @@ func _compose(delta: float) -> void:
 		_brake_left -= delta
 		_body.dip = settings.brake_dip * _brake_load
 	_body.breathing.advance(breath, delta, _room_to_breathe(), state == State.STANDING)
-	_body.pose(delta, _blend.pose, _root, hips_yaw, _twist, lean, _carry)
+	_body.pose(delta, _blend.pose, _root, hips_yaw, _twist, _lean.lean, _lean.carry)
 	for side in SIDES:
 		if _body.overstretched[side]:
 			# The leg is at full stretch: let go from where it really reaches.
@@ -931,13 +979,13 @@ func _compose(delta: float) -> void:
 	rig.write(_body.out)
 
 
-## Share of a breath that shows: the stride has the trunk busy, and a dodge
-## leaves no room for one.
+## Share of a breath that shows: the stride has the trunk busy, and a dodge or a
+## swing leaves no room for one.
 func _room_to_breathe() -> float:
 	match state:
 		State.MOVING:
 			return settings.breath_on_the_move
-		State.DODGING:
+		State.DODGING, State.SWINGING:
 			return 0.0
 	return 1.0
 

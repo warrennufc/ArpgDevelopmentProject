@@ -6,16 +6,6 @@ extends RefCounted
 enum Rarity { COMMON, MAGIC, RARE, UNIQUE }
 
 const RARITY_NAMES: Array[String] = ["Common", "Magic", "Rare", "Unique"]
-## Share of an "Adds # damage" roll each kind of item gives (notes in gear_mods.json).
-const ADDED_SHARE := {
-	"bow": 0.75,
-	"one_hand_axe": 0.6,
-	"dagger": 0.6,
-	"wand": 0.6,
-	"staff": 0.7,
-	"ring": 0.25,
-	"gloves": 0.25
-}
 ## What the notes in gear_mods.json say of single slots: a staff fills both hands, so its
 ## spell damage counts twice; these rolls give what the next tier gives; these stop early.
 const DOUBLED := {"spell_damage_pct": ["staff"]}
@@ -65,6 +55,45 @@ const WORDS := {
 	"projectile_speed_pct": "#% faster arrows",
 	"all_res": "+#% to all Resistances",
 	"all_attributes": "+# to all Attributes"
+}
+## What a stat is called without a number, for a line he would lose.
+const NAMES := {
+	"damage": "Damage",
+	"added": "Added damage",
+	"crit_base": "Critical Strike Chance of the weapon",
+	"crit_chance": "Critical Strike Chance",
+	"crit_damage": "Critical Strike Damage",
+	"armor": "Armor",
+	"armor_pct": "More Armor",
+	"dodge": "Dodge rating",
+	"mana_barrier": "Mana Barrier",
+	"mana_barrier_recharge_pct": "Mana Barrier recharge",
+	"stamina": "Stamina",
+	"strength": "Strength",
+	"agility": "Agility",
+	"intellect": "Intellect",
+	"all_attributes": "All Attributes",
+	"fire_res": "Fire Resistance",
+	"frost_res": "Frost Resistance",
+	"lightning_res": "Lightning Resistance",
+	"chaos_res": "Chaos Resistance",
+	"all_res": "All Resistances",
+	"spell_damage_pct": "Spell Damage",
+	"dot_damage_pct": "Damage over Time",
+	"reaction_damage_pct": "Shatter and Overload Damage",
+	"attack_speed_pct": "Attack Speed",
+	"cast_speed_pct": "Cast Speed",
+	"move_speed_pct": "Movement Speed",
+	"projectile_speed_pct": "Arrow speed",
+	"cooldown_recovery_pct": "Cooldown Recovery",
+	"life_regen_pct": "Life regained per second (% of Life)",
+	"life_on_hit_pct": "Life healed on a hit (% of Life)",
+	"block_chance": "Chance to Block",
+	"stagger_pct": "Stagger",
+	"skill_level": "Skill levels",
+	"item_rarity_pct": "Item Rarity",
+	"momentum": "Momentum",
+	"steady_aim": "Steady Aim"
 }
 const WHOLE := 0.005
 ## Dice keep four decimals: enough to bring back every value of every table (spec 0011).
@@ -121,7 +150,7 @@ static func has_rolled_base(base_id: StringName) -> bool:
 
 ## What a mod gives for its dice, in today's table. An unknown tier gives 0.
 static func value_of(id: StringName, tier_number: int, dice: float, item_slot: String) -> float:
-	var tier := _tier_for(id, tier_number, item_slot)
+	var tier := _tier(id, tier_number)
 	if tier.is_empty():
 		return 0.0
 	var value := _at(dice, tier["min"], tier["max"])
@@ -163,9 +192,7 @@ func kind_line() -> String:
 func level_needed() -> int:
 	var opens := 0.0
 	for mod in mods:
-		for tier: Dictionary in GearTables.mods()[StringName(mod["id"])]["tiers"]:
-			if int(tier["tier"]) == int(mod["tier"]):
-				opens = maxf(opens, tier["item_level"])
+		opens = maxf(opens, _opens_at(mod))
 	var share: float = GearTables.drops()["level_requirement_share"]
 	return maxi(int(base["level_req"]), ceili(snappedf(opens * share, 0.001)))
 
@@ -239,7 +266,7 @@ static func number(value: float) -> String:
 
 ## The range a mod could have rolled in its tier, for the Alt key.
 static func range_of(mod: Dictionary, item_slot: String) -> Vector2:
-	var tier := _tier_for(StringName(mod["id"]), int(mod["tier"]), item_slot)
+	var tier := _tier(StringName(mod["id"]), int(mod["tier"]))
 	if tier.is_empty():
 		return Vector2.ZERO
 	var share := _share(mod["id"], item_slot)
@@ -248,14 +275,25 @@ static func range_of(mod: Dictionary, item_slot: String) -> Vector2:
 	)
 
 
-## The row a rolled tier takes its values from: on some slots the next one up.
-static func _tier_for(id: StringName, number_rolled: int, item_slot: String) -> Dictionary:
-	var tiers: Array = GearTables.mods()[id]["tiers"]
-	for i in tiers.size():
-		if int(tiers[i]["tier"]) == number_rolled:
-			var up := int(item_slot in TIER_UP.get(String(id), []))
-			return tiers[mini(i + up, tiers.size() - 1)]
+static func _tier(id: StringName, number_rolled: int) -> Dictionary:
+	for tier: Dictionary in GearTables.mods()[id]["tiers"]:
+		if int(tier["tier"]) == number_rolled:
+			return tier
 	return {}
+
+
+## The item level a mod's tier opens at. Where a slot gives the next tier's values, it is
+## the level of the tier below, which is the one that was rolled.
+func _opens_at(mod: Dictionary) -> float:
+	var tiers: Array = GearTables.mods()[StringName(mod["id"])]["tiers"]
+	for i in tiers.size():
+		if int(tiers[i]["tier"]) == int(mod["tier"]):
+			return tiers[maxi(i - _tiers_up(mod["id"]), 0)]["item_level"]
+	return 0.0
+
+
+func _tiers_up(id: StringName) -> int:
+	return int(slot() in TIER_UP.get(String(id), []))
 
 
 func _roll_mods(rng: RandomNumberGenerator, hero: String) -> void:
@@ -333,7 +371,8 @@ func _roll_one(rng: RandomNumberGenerator, id: StringName, hero: String) -> void
 	for tier: Dictionary in tiers:
 		if int(tier["item_level"]) <= item_level and int(tier["tier"]) <= highest:
 			weights.append(tier["weight"])
-	var tier: Dictionary = tiers[rng.rand_weighted(weights)]
+	var up := rng.rand_weighted(weights) + _tiers_up(id)
+	var tier: Dictionary = tiers[mini(up, tiers.size() - 1)]
 	var tree := ""
 	if id == &"skill_level" and hero != "":
 		var trees: Array = SkillBook.data()["classes"][hero]["trees"]
@@ -350,7 +389,7 @@ func _mod_value(id: StringName) -> float:
 
 static func _share(id: String, item_slot: String) -> float:
 	if id.begins_with("added_"):
-		return ADDED_SHARE.get(item_slot, 1.0)
+		return HeroTotals.rules()["added_damage_share"][item_slot]
 	return 2.0 if item_slot in DOUBLED.get(id, []) else 1.0
 
 

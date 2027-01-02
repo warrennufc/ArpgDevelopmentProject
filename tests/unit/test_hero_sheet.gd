@@ -122,3 +122,83 @@ func test_only_the_riveted_pieces_dress_him() -> void:
 	assert_eq(Wardrobe.model_of(null), "")
 	for base: StringName in Wardrobe.MODELS:
 		assert_true(ResourceLoader.exists(Wardrobe.model_of(_item(base))), "%s has a model" % base)
+
+
+func _hero(worn: Array, level := 12, hero := "warrior") -> HeroTotals:
+	return HeroTotals.new(hero, level, worn)
+
+
+func _with(id: StringName, value: float, base := &"cord_torc") -> GearItem:
+	return _item(base, [{"id": id, "value": value, "tier": 1}])
+
+
+func test_each_weapon_swings_at_its_own_pace() -> void:
+	var classes := {"two_hand_axe": "warrior", "bow": "ranger", "staff": "mage"}
+	classes.merge({"one_hand_axe": "warrior", "dagger": "ranger", "wand": "mage"})
+	for kind: String in classes:
+		var weapon := _item(StringName(kind + "_b1"))
+		var path: String = weapon.base["attack_data"]
+		var basic: Dictionary = HeroTotals.rules()["basic_attacks"][classes[kind]]
+		var seconds: float = basic["windup_seconds"] + basic["recovery_seconds"]
+		if ResourceLoader.exists(path):
+			seconds = (load(path) as AttackData).total_time()
+		else:
+			assert_true(kind in ["one_hand_axe", "dagger", "wand"], "%s has its data" % kind)
+		var hero := _hero([weapon], 12, classes[kind])
+		var pace := (1.0 + hero.speed_pct() / 100.0) / seconds
+		assert_almost_eq(hero.attacks_a_second(), pace, 0.001)
+
+
+func test_speed_and_crits_count_in_damage() -> void:
+	var axe := _item(&"two_hand_axe_b1")
+	var plain := _hero([axe]).damage_total()
+	var fast := _hero([axe, _with(&"attack_speed_pct", 20.0)]).damage_total()
+	assert_almost_eq(fast / plain, 1.2, 0.001)
+	# 5% crits for half as much again are 1.025; 15% of them 1.075.
+	var sharp := _hero([axe, _with(&"crit_chance", 10.0)]).damage_total()
+	assert_almost_eq(sharp / plain, 1.075 / 1.025, 0.001)
+	var hard := _hero([axe, _with(&"crit_damage", 100.0)]).damage_total()
+	assert_almost_eq(hard / plain, 1.075 / 1.025, 0.001)
+
+
+func test_block_and_resistance_count_in_toughness() -> void:
+	var plain := _hero([]).toughness_total()
+	var targe := _item(&"shield_b1")
+	var behind := _hero([targe])
+	assert_true(behind.block_share() > 0.0)
+	assert_almost_eq(
+		behind.toughness_total() / plain, 1.0 / (1.0 - behind.block_share() * 0.7), 0.01
+	)
+	var bare := _hero([_item(&"cord_torc")]).toughness_total()
+	for id in HeroTotals.RESISTANCES:
+		var counts := id != "chaos_res"
+		var early := _hero([_with(StringName(id), 60.0)]).toughness_total()
+		assert_eq(early > bare * 1.001, counts, "%s at level 12" % id)
+
+
+func test_chaos_counts_from_the_level_the_balance_is_built_on() -> void:
+	var from: int = HeroTotals.rules()["defences"]["chaos_counts_from_level"]
+	assert_eq(from, 30)
+	for level: int in [from - 1, from]:
+		var with_it := _hero([_with(&"chaos_res", 60.0)], level).toughness_total()
+		var without := _hero([_item(&"cord_torc")], level).toughness_total()
+		assert_eq(with_it > without * 1.001, level == from, "level %d" % level)
+
+
+func test_a_new_ring_takes_the_place_of_the_weaker_one() -> void:
+	var sheet := _sheet()
+	sheet.worn["main_hand"] = _item(&"two_hand_axe_b1")
+	var strong := _with(&"strength", 30.0, &"ruby_ring")
+	var weak := _with(&"strength", 1.0, &"ruby_ring")
+	var new := _with(&"strength", 15.0, &"ruby_ring")
+	for weak_at: String in ["ring_1", "ring_2"]:
+		sheet.worn["ring_1"] = weak if weak_at == "ring_1" else strong
+		sheet.worn["ring_2"] = weak if weak_at == "ring_2" else strong
+		assert_eq(sheet.places_for(new)[0], weak_at)
+
+
+func test_a_first_weapon_is_not_a_share_of_nothing() -> void:
+	var then := _hero([_item(&"two_hand_axe_b1")])
+	var words := ItemTip.damage_change(then, _hero([]))
+	assert_true(words.begins_with("+") and not words.ends_with("%"), words)
+	assert_eq(ItemTip.damage_change(then, then), ItemTip.NO_CHANGE)

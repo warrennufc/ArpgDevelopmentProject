@@ -23,7 +23,11 @@ cd "$(dirname "$0")/../.."
 work="$(mktemp -d)"
 trap 'rm -rf "$work" override.cfg' EXIT
 # Half of a 1600 x 900 screen, so the scale is the game's 50 pixels a metre.
-printf '[display]\nwindow/size/viewport_width=800\nwindow/size/viewport_height=900\n' > override.cfg
+{
+  echo '[display]'
+  printf 'window/size/%s=800\n' viewport_width window_width_override
+  printf 'window/size/%s=900\n' viewport_height window_height_override
+} > override.cfg
 
 screen=()
 [ -n "${DISPLAY:-}" ] || screen=(xvfb-run -a)

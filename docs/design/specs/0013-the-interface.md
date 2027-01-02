@@ -35,11 +35,11 @@ Layout and manner only. Every frame, picture, letter and colour is our own.
 ## Rules: windows
 
 10. **Keys:** I the hero and bag, K the skills, Tab or M the map, Escape closes. One window at a time. The game runs on behind it (spec 0010, rule 11).
-11. **A click that begins on a window never reaches the world,** however far it is dragged. Nothing on the fight screen itself catches the mouse.
+11. **A click that begins on a window never reaches the world,** however far it is dragged and whatever else is pressed meanwhile. Nothing on the fight screen itself catches the mouse.
 12. **The hero window:** right click or drag wears an item, and the same takes it off. Places he can't use refuse with a reason in words. Sort puts the best first. Alt shows tiers and ranges. Stats opens all his numbers.
 13. **An item's rarity** shows in its edge and, faintly, its ground. What he can't wear is tinted red.
-14. **The item's page** follows spec 0010, rule 13: Damage and Toughness in percent on top, then every line with its difference, then what he would lose, and the worn item beside it. A full diamond marks a line the totals count, a hollow one a line they don't.
-15. **The skill trees:** a lit path for what is learned, a pale edge round what a point can go into now, dark for the rest. Each gate shows the points it needs and how many are in. Square is pressed, round always works, the knotted ring ends a tree. Click spends a point. Point at a learned skill and press a skill key, or drag it, to put it on the bar.
+14. **The item's page** follows spec 0010, rule 13: Damage and Toughness in percent on top, then every line with its difference, then what he would lose, and the worn item beside it. With two rings on, it has the totals against each and takes the place of the weaker one. Against an empty hand it shows the damage gained, not a share. A full diamond marks a line the totals count, a hollow one a line they don't.
+15. **The skill trees:** a lit path for what is learned, a pale edge round what a point can go into now, dark for the rest. Each gate shows the points it needs and how many are in. Square is pressed, round always works, the knotted ring ends a tree. Click spends a point, when the button comes up, so a drag costs nothing. Point at a learned skill and press a skill key, or drag it, to put it on the bar; a right click puts it on the right button.
 
 ## The pieces
 
@@ -56,6 +56,7 @@ Tracked in #474.
 | --- | --- |
 | Every hero starts at level 18 with a bag of sample items and 3 points to spend | Loot and experience (#8) |
 | What he wears changes only his looks, not the fight. Only the Riveted pieces have models | Stats (#18), gear models |
+| Hand axes, skeans and wands show the pace of their class's first weapon | Their attack data (PR 476) |
 | A skill key lights the slot and says the skill is not in the game yet | Skills |
 | One picture for each kind of item, whatever its band | Gear models |
 | Enemies are called by their working names | Names from Story |
@@ -65,7 +66,7 @@ Tracked in #474.
 `tests/unit/test_game_hud.gd`, `test_zone_chart.gd`, `test_gear_item.gd`, `test_hero_sheet.gd`, `test_skill_book.gd`:
 
 1. I, K, Tab and Escape open and close, one window at a time, without a pause.
-2. A click marked for a window starts no swing; the next one does.
+2. A press that began on a window starts no swing, also when it is dragged out and the wheel turns; the next one does. A drag spends no skill point.
 3. Nothing on the fight screen catches the mouse.
 4. The bar's keys follow the control scheme, its pictures the class.
 5. A two-hander needs room for both old hands, or nothing changes.
