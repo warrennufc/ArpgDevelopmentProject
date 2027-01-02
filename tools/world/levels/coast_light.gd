@@ -323,23 +323,26 @@ func _gate_lanterns(id: String) -> void:
 
 
 func _witch_light(id: String) -> void:
-	## The one hostile green in the zone.
+	## The one hostile green in the zone: a corpse-light in a cage by the herald's banner.
+	## Its flame burns behind the near bars, and its lamp hangs out before the cloth, so that
+	## the white device on it is the brightest thing there.
 	var spots := _hide("LM_%s_light" % id)
 	if spots.is_empty():
 		return
 	var p := spots[0]
-	var f := _flame("Flame_%s" % id, p + Vector3(0, -0.2, 0), Vector2(0.6, 0.95), 1.5, 0.3)
+	var f := _flame("Flame_%s" % id, p + Vector3(0, -0.72, 0), Vector2(1.5, 1.6), 1.7, 0.0)
+	f.set_shader_parameter("spread", 0.22)
 	f.set_shader_parameter("core_color", Color(0.75, 1.0, 0.72))
 	f.set_shader_parameter("body_color", Color(0.3, 0.85, 0.42))
 	f.set_shader_parameter("edge_color", Color(0.05, 0.32, 0.2))
 	f.set_shader_parameter("speed", 0.8)
-	_glow("Halo_%s" % id, p, 4.0, WITCH, 0.3)
+	_glow("Halo_%s" % id, p, 5.5, WITCH, 0.3)
 	_sparks("WitchMotes_%s" % id, p - Vector3(0, 1.4, 0), 1.2, 14, WITCH)
 	var lamp := _lamp_at("witch-light", p)
 	if lamp == null:
 		return
-	lamp.position = p + TO_CAMERA * 0.6 - Vector3(0, 0.9, 0)
-	_tune(lamp, WITCH, 1.2, 8.0, 1.0)
+	lamp.position = p + TO_CAMERA * 2.1 + Vector3(-1.5, -1.5, 1.5)
+	_tune(lamp, WITCH, 2.3, 9.0, 1.0)
 	lamp.shadow_enabled = false
 
 
