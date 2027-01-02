@@ -253,6 +253,8 @@ func test_only_a_blow_of_over_half_its_life_bursts_it() -> void:
 		var bursts := damage > 40.0
 		var landed := [0]
 		chaser.body_landed.connect(func() -> void: landed[0] += 1)
+		var burst := [0]
+		chaser.burst_apart.connect(func(_at: Vector3) -> void: burst[0] += 1)
 		chaser.health.take_damage(chaser.health.life - 1.0)
 		assert_almost_eq(chaser.health.max_life, 80.0)
 		var data := stage.player.attack.data.duplicate() as AttackData
@@ -267,6 +269,7 @@ func test_only_a_blow_of_over_half_its_life_bursts_it() -> void:
 		assert_eq(chaser.figure.visible, not bursts, "%.0f damage" % damage)
 		await stage.seconds(0.5)
 		assert_eq(landed[0], 0 if bursts else 1, "nothing of a burst body lands")
+		assert_eq(burst[0], 1 if bursts else 0, "it is heard to burst once")
 
 
 func _throw_share() -> float:

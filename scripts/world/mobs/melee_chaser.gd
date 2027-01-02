@@ -22,6 +22,8 @@ signal struck(landed: bool)
 ## Its dead body hits the ground, and later starts to crumble.
 signal body_landed
 signal body_crumbling
+## The blow that killed it was so hard that it comes apart there, on the blow's own tick.
+signal burst_apart(at: Vector3)
 
 ## World layer: what a blow can't pass through.
 const WALLS := 1
@@ -240,8 +242,9 @@ func push_away(from_position: Vector3, distance: float, breaks_windup := false) 
 
 ## The blow that has just killed it was so hard that it comes apart ([HitFeedback]).
 func burst() -> void:
-	if not health.is_alive() and _fall == null:
+	if not health.is_alive() and _fall == null and not _bursts:
 		_bursts = true
+		burst_apart.emit(global_position)
 
 
 ## Ground-plane distance between two points.
