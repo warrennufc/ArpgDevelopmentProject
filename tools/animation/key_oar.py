@@ -94,12 +94,24 @@ def direction(azimuth, droop):
     return np.stack([-np.sin(a) * np.cos(d), -np.cos(a) * np.cos(d), -np.sin(d)], -1)
 
 
-def carry(rest, turns, hips, grip_spec, spec, loop=True):
+def arm_joints(turns, side):
+    """The turns of one arm's three joints under their parents."""
+    chain = [turns[side + b] for b in ("Shoulder", "UpperArm", "LowerArm", "Hand")]
+    return [oh.qmul(oh.qinv(a), b) for a, b in zip(chain, chain[1:])]
+
+
+def near_to(turns, most, soft, sides=oh.SIDES):
+    """What hold_both needs to keep these arms within `most` degrees of the first frame of these turns."""
+    return {"most": most, "soft": soft, **{side: [q[0] for q in arm_joints(turns, side)] for side in sides}}
+
+
+def carry(rest, turns, hips, grip_spec, spec, loop=True, idle=None):
     """The heavy low carry over a loop: returns the turns of both arms and a report.
 
     spec: "hold" (forward, right, up) of the right fist from the middle of the shoulders, "azimuth" and
     "droop" of the shaft, "lag" frames by which the oar follows the body, "heave" degrees the blade dips
     per centimetre the shoulders are ahead of it. The body's `turns` get "turn" degrees to the left first.
+    idle: the turns of the idle; the right arm then stays near them, so that one loop blends into the next.
     """
     add_turn(turns, left=spec.get("turn", 0.0), hips=0.0)
     at = joints(rest, turns, hips)
@@ -111,7 +123,8 @@ def carry(rest, turns, hips, grip_spec, spec, loop=True):
     aside = (middle[:, 0] - late(middle, 2 * lag)[:, 0]) * 100 * spec.get("swing", 1.0)
     shaft = direction(spec["azimuth"] - aside, spec["droop"] + dip)
     arms, report = oh.hold_both(turns["UpperChest"], at["UpperChest"], hold, shaft, rest, grips_of(rest, grip_spec),
-                                spec.get("spacing", grip_spec["spacing"]), loop, grip_spec.get("taste"))
+                                spec.get("spacing", grip_spec["spacing"]), loop, grip_spec.get("taste"),
+                                near=near_to(idle, 40, 8, ("Right",)) if idle else None)
     return arms, report
 
 
@@ -235,8 +248,12 @@ def strike(rest, idle, chop, grip_spec, stance, spec):
                       np.cos(angle[:, 0])], -1)
     spacing = curve(spec["spacing"], t)
     ends = {side: {"hand": held[side]["hand"][[0, 0]], "elbow": held[side]["elbow"][[0, 0]]} for side in oh.SIDES}
+    # a flinch may break the blow off on any frame: no joint then has a long way back to the carry
+    ends["Right"]["ends"] = 0
+    windows = [tuple(round(x * FPS) for x in w) for w in spec["arm_leads"]]
+    near = near_to(still, spec["most_away"], spec["soft"])
     arms, report = oh.hold_both(turns["UpperChest"], at["UpperChest"], hold, shaft, rest, grips_of(rest, grip_spec),
-                                spacing, False, grip_spec.get("strike_taste"), ends)
+                                spacing, False, grip_spec.get("strike_taste"), ends, near=near, windows=windows)
     turns.update(arms)
     report.update(short_leg=short, tip=report["hold"] + report["shaft"] * TO_TIP, head=at["Head"], t=t)
     return turns, hips, report

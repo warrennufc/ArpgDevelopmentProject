@@ -74,6 +74,27 @@ def test_both_fists_stay_on_a_shaft_that_moves(rest):
         assert np.abs(fist - goal).max() < 1e-6, side
 
 
+def test_an_arm_that_leads_turns_no_joint_further_than_its_ends(rest):
+    n, side = 21, "Right"
+    still = np.tile([1.0, 0.0, 0.0, 0.0], (n, 1))
+    far = [oh.about(np.array(axis), np.radians(angle)) for axis, angle in (((1, 0, 0), 80), ((0, 1, 0), 50), ((0, 0, 1), 40))]
+    arm, turn = {}, still
+    for bone, q in zip(("UpperArm", "LowerArm", "Hand"), far):
+        turn = oh.qmul(turn, np.tile(q, (n, 1)))
+        arm[side + bone] = turn
+    home = [np.array([1.0, 0.0, 0.0, 0.0])] * 3
+    led, _ = oh.led(still, np.tile(rest["RightUpperArm"], (n, 1)), arm, {}, rest, side, [(0, n - 1)], home)
+    joints = key_oar.arm_joints({**led, "RightShoulder": still}, side)
+    for joint, angle in zip(joints, (80, 50, 40)):
+        away = np.degrees(2 * np.arccos(np.clip(np.abs(joint[:, 0]), 0, 1)))
+        assert away.max() < 1e-3, f"both ends are the carry, and {angle} degrees lie between"
+    led, _ = oh.led(still, np.tile(rest["RightUpperArm"], (n, 1)), arm, {}, rest, side, [(0, n // 2)], home)
+    for joint, angle in zip(key_oar.arm_joints({**led, "RightShoulder": still}, side), (80, 50, 40)):
+        away = np.degrees(2 * np.arccos(np.clip(np.abs(joint[:n // 2 + 1, 0]), 0, 1)))
+        assert away[0] < 1e-3 and away[-1] == pytest.approx(angle, abs=1e-3)
+        assert np.all(np.diff(away) > -1e-6), "the short way, never back"
+
+
 def test_a_planted_foot_stays_when_its_heel_lifts(rest):
     place = np.tile([-0.1, 0.2, 0.0], (5, 1))
     ankle, turns = key_oar.foot(rest, "Right", place, 30.0, np.linspace(0, 30, 5))

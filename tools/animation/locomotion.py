@@ -683,7 +683,7 @@ def main():
         tgt.animation_data_create()
     grip = relaxed_hands(tgt)
     tb = tgt.data.bones
-    meta, made = {}, []
+    meta, made, idle_arms = {}, [], None
     only = set(filter(None, a.only.split(",")))
     jobs = json.load(open(a.jobs))
     if a.tune:
@@ -753,7 +753,10 @@ def main():
             hold = key_oar.read_grip()
             fingers = key_oar.fist(tb, hold)
             turns, place = key_oar.to_arrays(frames, hips)
-            arms, report = key_oar.carry(rest, turns, place, hold, job["oar"])
+            if idle_arms is None:
+                still = standing(spelled_out(named[job["oar"]["as"]], named), tb)
+                idle_arms = key_oar.to_arrays(*still[:2])[0]
+            arms, report = key_oar.carry(rest, turns, place, hold, job["oar"], idle=idle_arms)
             key_oar.say(job["name"], report)
             frames, hips = key_oar.from_arrays({**turns, **arms}, place)
         made.append(key(tgt, job["name"], frames, hips, fingers))

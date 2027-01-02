@@ -191,7 +191,10 @@
    "straight": false
   },
   "Right": {
-   "straight": false
+   "firm": 30.0,
+   "straight": false,
+   "turns": 65.0,
+   "twist": -90.0
   }
  }
 }

@@ -17,7 +17,7 @@ import plant_feet as pf  # noqa: E402
 from make_oar import BLADE, GRIP, LENGTH  # noqa: E402
 
 FPS = 60
-CLIP = "sluagh_strike"
+CLIP, IDLE = "sluagh_strike", "sluagh_idle"
 HEAD_TOP = 0.13  # metres from the Head joint to the top of the skull
 RAISED = 0.6  # metres of the tip above the head, from RAISED_BY until RAISED_UNTIL
 RAISED_BY, RAISED_UNTIL = 0.20, 0.48
@@ -28,7 +28,8 @@ FOOT_SLIDE = 0.01
 GAP = 0.02  # metres between a palm and the shaft
 CARRY_BEND = 10.0  # degrees between forearm and hand while the oar is carried
 MAX_TURN = 2000.0  # degrees a second of any joint against its parent: above it a joint flips
-MAX_AWAY = 125.0  # degrees of any arm joint from its turn in the carry, so that a broken-off blow blends the short way
+MAX_AWAY = 110.0  # degrees of any arm joint from its turn in the carry, so that a broken-off blow blends the short way
+MAX_APART = 45.0  # degrees of any right arm joint in a loop from its turn in the idle: loops blend without a whirl
 LEGS_APART = 0.06  # metres between the middle lines of the two legs, and between the soles' middle lines
 
 
@@ -81,22 +82,36 @@ def slide(clip, plants):
     return worst
 
 
+def local_turns(clip, bone):
+    """The turns of a bone under its parent, one per frame."""
+    node = clip.nodes[bone]
+    turns = [clip.world(node, f)[0] for f in range(clip.frames)]
+    if node in clip.parent:
+        turns = [pf.qmul(pf.qinv(clip.world(clip.parent[node], f)[0]), q) for f, q in enumerate(turns)]
+    return turns
+
+
+def angle(a, b):
+    """Degrees between two turns."""
+    return math.degrees(pf.length(pf.rotation_vector(pf.qmul(pf.qinv(a), b))))
+
+
 def joint_turns(clip):
     """(fastest turn of any joint in degrees a second, furthest any arm joint gets from its first frame in degrees)."""
-    def angle(a, b):
-        return math.degrees(pf.length(pf.rotation_vector(pf.qmul(pf.qinv(a), b))))
-
     fastest, furthest = 0.0, 0.0
     for bone in ("Hips", "Spine", "Chest", "UpperChest", "Neck", "Head") + tuple(s + b for s in oh.SIDES for b in (
             "Shoulder", "UpperArm", "LowerArm", "Hand", "UpperLeg", "LowerLeg", "Foot", "Toes")):
-        node = clip.nodes[bone]
-        local = [clip.world(node, f)[0] for f in range(clip.frames)]
-        if node in clip.parent:
-            local = [pf.qmul(pf.qinv(clip.world(clip.parent[node], f)[0]), q) for f, q in enumerate(local)]
-        fastest = max([fastest] + [angle(a, b) * FPS for a, b in zip(local, local[1:])])
+        turns = local_turns(clip, bone)
+        fastest = max([fastest] + [angle(a, b) * FPS for a, b in zip(turns, turns[1:])])
         if "Arm" in bone or "Hand" in bone:
-            furthest = max([furthest] + [angle(local[0], q) for q in local])
+            furthest = max([furthest] + [angle(turns[0], q) for q in turns])
     return fastest, furthest
+
+
+def from_idle(clip, idle):
+    """The furthest any joint of the right arm is from its turn on the idle's first frame, in degrees."""
+    return max(angle(local_turns(idle, b)[0], q)
+               for b in ("RightUpperArm", "RightLowerArm", "RightHand") for q in local_turns(clip, b))
 
 
 def legs_apart(clip):
@@ -115,18 +130,19 @@ def legs_apart(clip):
 
 
 def carried(path):
-    """{loop: {"bend", "gap", "apart"}}: most wrist bend, most gap between palm and shaft, least space between the legs."""
+    """{loop: {"bend", "gap", "apart", "away"}}: most wrist bend, most gap between palm and shaft, least space between
+    the legs, furthest turn of a right arm joint from the idle."""
     doc, buffer = glb_clips.read_glb(path)
     with open(os.path.splitext(path)[0] + ".clips.json") as fh:
         meta = json.load(fh)
-    out = {}
+    out, idle = {}, cl.Clip(doc, buffer, IDLE)
     for name, entry in sorted(meta.items()):
         clip = cl.Clip(doc, buffer, name)
         grips = hands(clip, entry["weapon_grip"])
         out[name] = {"bend": max(b for b, _ in grips.values()), "gap": max(g for _, g in grips.values()),
-                     "apart": legs_apart(clip)}
+                     "apart": legs_apart(clip), "away": from_idle(clip, idle)}
         out[name]["ok"] = (out[name]["bend"] <= CARRY_BEND and out[name]["gap"] <= GAP
-                           and out[name]["apart"] >= LEGS_APART)
+                           and out[name]["apart"] >= LEGS_APART and out[name]["away"] <= MAX_APART)
     return out
 
 
@@ -187,7 +203,7 @@ def main():
     for name, r in (carried(sys.argv[2]) if len(sys.argv) > 2 else {}).items():
         fine = fine and r["ok"]
         print(f"{name:18} wrists bend {r['bend']:4.1f} deg (limit {CARRY_BEND:.0f}), palms {r['gap'] * 1000:3.1f} mm off,"
-              f" legs {r['apart'] * 100:4.1f} cm apart{'' if r['ok'] else '   FAILS'}")
+              f" legs {r['apart'] * 100:4.1f} cm apart, right arm {r['away']:3.0f} deg off the idle{'' if r['ok'] else '   FAILS'}")
     sys.exit(0 if fine else 1)
 
 

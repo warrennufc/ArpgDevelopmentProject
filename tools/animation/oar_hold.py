@@ -21,6 +21,7 @@ BACK = 0.022  # metres from the knuckle line to the hollow of the palm (grip_mat
 STRETCH = 0.985  # of the arm's length: no elbow locks
 PALM_UP = 10.0  # degrees the forearm is turned palm up from the rest pose in the middle of its range
 ROLLS, SWINGS = 20, 15  # steps of the search round the shaft and round the shoulder-to-wrist line
+WILD = 0.3  # how much more a joint costs that whips round in one frame
 
 
 def fru(forward, right, up):
@@ -136,13 +137,53 @@ class Grip:
         self.offset = self.centre - self.wrist
 
 
-def solve_arm(chest, shoulder, hold, shaft, rest, side, grip, loop=False, taste=None, reference=None):
+def slerp(a, b, w):
+    """From turn a to turn b the short way; w is an array of shares."""
+    return qmul(a, from_vector(rotation_vector(qmul(qinv(a), b)) * np.asarray(w, float)[:, None]))
+
+
+def from_vector(v):
+    size = np.linalg.norm(v, axis=-1)
+    return np.concatenate([np.cos(size / 2)[..., None], np.sin(size / 2)[..., None] * unit(v)], -1)
+
+
+def led(socket, shoulder, arm, info, rest, side, windows, ends):
+    """Lets an arm lead the oar between two holds: in each window (first frame, last frame) its three joints turn
+    the short way from the pose at one end to the pose at the other. `ends`: the joints' turns in the carry,
+    which the arm has on the clip's first and last frame. The hand, and the oar in it, go where that takes them."""
+    arm, names = dict(arm), [side + b for b in ("UpperArm", "LowerArm", "Hand")]
+    chain = [socket] + [arm[b].copy() for b in names]
+    local = [qmul(qinv(a), b) for a, b in zip(chain, chain[1:])]
+    last = len(socket) - 1
+    for first, end in windows:
+        u = np.linspace(0, 1, end - first + 1)
+        ease = u * u * (3 - 2 * u)
+        for joint, home in zip(local, ends):
+            a = home if first == 0 else joint[first]
+            b = home if end == last else joint[end]
+            joint[first:end + 1] = slerp(a, b, ease)
+    turn, at, places = socket, shoulder, []
+    for name, joint, child in zip(names, local, ("LowerArm", "Hand", None)):
+        turn = arm[name] = qmul(turn, joint)
+        if child:
+            at = at + qrot(turn, np.array(rest[side + child], float) - np.array(rest[name], float))
+            places.append(at)
+    fore = unit(np.array(rest[side + "Hand"], float) - np.array(rest[side + "LowerArm"], float))
+    bend = np.sum(qrot(arm[names[2]], fore) * qrot(arm[names[1]], fore), -1)
+    info.update(elbow=places[0], wrist=places[1], hand=arm[names[2]], bend=np.degrees(np.arccos(np.clip(bend, -1, 1))))
+    return arm, info
+
+
+def solve_arm(chest, shoulder, hold, shaft, rest, side, grip, loop=False, taste=None, reference=None,
+              near=None, windows=()):
     """The turns of upper arm, forearm and hand on every frame.
 
     chest: turn of the UpperChest per frame; shoulder: the UpperArm joint; hold and shaft: where the middle
-    of this fist goes and the direction to the blade. Returns {bone: turns} and {"bend": degrees...}.
+    of this fist goes and the direction to the blade. near: {"socket": turn of the collarbone per frame, "turns":
+    the three joints' turns under their parents in the pose the game blends to, "most": degrees no joint should
+    be away from them}. Returns {bone: turns} and {"bend": degrees...}.
     """
-    want = {"straight": True, "pole": (0.9, -0.5, 0.35), **(taste or {})}  # pole: out, up, back
+    want = {"straight": True, "pole": (0.9, -0.5, 0.35), "twist": SIGN[side] * PALM_UP, "turns": 85, "firm": 1, **(taste or {})}  # pole: out, up, back
     n = len(hold)
     up0, low0, hand0 = (np.array(rest[side + b], float) for b in ("UpperArm", "LowerArm", "Hand"))
     upper, fore = np.linalg.norm(low0 - up0), np.linalg.norm(hand0 - low0)
@@ -203,22 +244,33 @@ def solve_arm(chest, shoulder, hold, shaft, rest, side, grip, loop=False, taste=
             c = c + np.maximum(dev - 40, 0) / 4 + np.maximum(-dev - 20, 0) / 4 + np.maximum(flex - 45, 0) / 4
             c = c + (np.maximum(p["bend"] - 55, 0) / 8) ** 2
         # the rest pose has the palms half down: from there a forearm turns further up than down
-        turned = (p["twist"] - SIGN[side] * PALM_UP + 180) % 360 - 180
-        c = c + (turned / 80) ** 2 + np.maximum(np.abs(turned) - 85, 0) / 6
+        turned = (p["twist"] - want["twist"] + 180) % 360 - 180
+        c = c + (turned / 80) ** 2 + np.maximum(np.abs(turned) - want["turns"], 0) / 6 * want["firm"]
         c = c + 0.6 * (p["spin"] / 70) ** 2 + np.maximum(np.abs(p["spin"]) - 90, 0) / 10
         c = c + 1.2 * (1 - np.cos(p["swing"])) + (p["short"] / 0.01) ** 2
-        # the elbow stays out of the ribs
-        inside = qrot(qinv(chest)[:, None], p["elbow"] - shoulder[:, None])[..., 0] * SIGN[side]
-        return c + (np.maximum(0.02 - inside, 0) / 0.03) ** 2
+        # the elbow stays out of the ribs; in front of them it may come in
+        seat = qrot(qinv(chest)[:, None], p["elbow"] - shoulder[:, None])
+        inside = seat[..., 0] * SIGN[side] - 0.6 * np.minimum(seat[..., 1], 0)
+        c = c + (np.maximum(0.02 - inside, 0) / 0.015) ** 2
+        if near is not None:
+            low = qmul(p["low"], about(fore_dir, np.radians(p["twist"] * 0.5)))
+            chain = (near["socket"][:, None], p["up"], low, p["hand"])
+            for parent, child, goal, most in zip(chain, chain[1:], near["turns"], np.broadcast_to(near["most"], 3)):
+                away = np.sum(qmul(qinv(parent), child) * goal, -1)
+                away = np.degrees(2 * np.arccos(np.clip(np.abs(away), 0, 1)))
+                c = c + (np.maximum(away - most, 0) / near.get("soft", 8)) ** 2
+        return c
 
     def track(roll, swing, pull):
         """The cheapest path through (frames, choices)."""
         p = pose(roll, swing)
         c = price(p)
         if reference is not None:  # the first and the last frame are given
-            for at, f in ((0, 0), (-1, n - 1)):
+            for at, f in ((0, 0), (-1, n - 1))[:reference.get("ends", 2)]:
                 off = np.abs(np.sum(p["hand"][f] * reference["hand"][at], -1))
                 c[f] += 400 * (1 - off) + (np.linalg.norm(p["elbow"][f] - reference["elbow"][at], axis=-1) / 0.01) ** 2
+        for first, end in windows:
+            c[first + (first > 0):end + (end == n - 1)] = 0.0  # led() fills these in
         order = list(range(n)) * (2 if loop else 1)
         total, came = c[order[0]].copy(), []
         for a, b in zip(order, order[1:]):
@@ -226,7 +278,8 @@ def solve_arm(chest, shoulder, hold, shaft, rest, side, grip, loop=False, taste=
             turned = (roll[b][None] - roll[a][:, None] + math.pi) % (2 * math.pi) - math.pi
             # an arm untwists the way it came: it never goes round past its end
             wound = sum(((p[k][b][None] - p[k][a][:, None]) / 15) ** 2 for k in ("twist", "spin"))
-            cost = total[:, None] + pull * (move ** 2 + (turned / 0.15) ** 2 + wound)
+            way = move ** 2 + (turned / 0.15) ** 2 + wound
+            cost = total[:, None] + pull * (way + WILD * way ** 2)
             best = np.argmin(cost, 0)
             came.append(best)
             total = cost[best, np.arange(len(best))] + c[b]
@@ -279,10 +332,11 @@ def collarbone(chest, neck_side, hold, rest, side, most=20.0, share=0.35):
 
 
 def hold_both(chest, chest_at, hold, shaft, rest, grips, spacing, loop=False, taste=None, reference=None,
-              clavicle=20.0):
+              clavicle=20.0, near=None, windows=()):
     """Both arms on the oar. chest, chest_at: turn and place of the UpperChest; hold, shaft: the oar's middle of
     the right fist and its direction to the blade; spacing: metres from there back to the left fist.
 
+    near: {"most": degrees, side: solve_arm's "turns"}; windows: see led(), for the right arm.
     Returns (turns per bone, report). Where the right arm is too short the oar comes along with its hand.
     """
     taste, reference = taste or {}, reference or {}
@@ -294,8 +348,11 @@ def hold_both(chest, chest_at, hold, shaft, rest, grips, spacing, loop=False, ta
         root = chest_at + qrot(chest, np.array(rest[side + "Shoulder"], float) - origin)
         bone = collarbone(chest, root, goal, rest, side, clavicle)
         shoulder = root + qrot(bone, np.array(rest[side + "UpperArm"], float) - np.array(rest[side + "Shoulder"], float))
+        own = {**near, "socket": bone, "turns": near[side]} if near and side in near else None
         arm, info = solve_arm(chest, shoulder, goal, shaft, rest, side, grips[side], loop, taste.get(side),
-                              reference.get(side))
+                              reference.get(side), own, windows if side == "Right" else ())
+        if side == "Right" and windows:
+            arm, info = led(bone, shoulder, arm, info, rest, side, windows, near[side])
         turns[side + "Shoulder"] = bone
         turns.update(arm)
         fist = info["wrist"] + qrot(info["hand"], grips[side].offset)

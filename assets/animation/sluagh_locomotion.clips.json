@@ -21,7 +21,162 @@
   "loop": true,
   "lowest_sole": -0.0,
   "max_stance_hover": 0.0,
-  "max_stance_slide": 0.0014,
+  "max_stance_slide": 0.0013,
+  "native_speed": 3.5,
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "foot:r",
+    "t": 0.3167
+   },
+   {
+    "event": "cloth",
+    "t": 0.3833
+   },
+   {
+    "event": "cloth",
+    "t": 0.4
+   }
+  ],
+  "style": "sluagh",
+  "weapon_grip": {
+   "bone": "RightHand",
+   "position": [
+    -0.03775,
+    0.12508,
+    0.02391
+   ],
+   "quaternion": [
+    0.110875,
+    -0.256591,
+    -0.407913,
+    0.869181
+   ]
+  }
+ },
+ "sluagh_idle": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     1.0
+    ]
+   ],
+   "right": [
+    [
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  "fps": 60,
+  "frames": 211,
+  "loop": true,
+  "native_speed": 0.0,
+  "plant_consistent": true,
+  "sound_events": [],
+  "style": "sluagh",
+  "weapon_grip": {
+   "bone": "RightHand",
+   "position": [
+    -0.03775,
+    0.12508,
+    0.02391
+   ],
+   "quaternion": [
+    0.110875,
+    -0.256591,
+    -0.407913,
+    0.869181
+   ]
+  }
+ },
+ "sluagh_step_left": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.25
+    ]
+   ],
+   "right": [
+    [
+     0.5,
+     0.75
+    ]
+   ]
+  },
+  "direction": 270,
+  "fps": 60,
+  "frames": 25,
+  "ground_share": 0.292,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0001,
+  "native_speed": 3.5,
+  "plant_consistent": true,
+  "sound_events": [
+   {
+    "event": "foot:l",
+    "t": 0.0
+   },
+   {
+    "event": "foot:r",
+    "t": 0.2
+   },
+   {
+    "event": "cloth",
+    "t": 0.3167
+   },
+   {
+    "event": "cloth",
+    "t": 0.3167
+   }
+  ],
+  "style": "sluagh",
+  "weapon_grip": {
+   "bone": "RightHand",
+   "position": [
+    -0.03775,
+    0.12508,
+    0.02391
+   ],
+   "quaternion": [
+    0.110875,
+    -0.256591,
+    -0.407913,
+    0.869181
+   ]
+  }
+ },
+ "sluagh_step_right": {
+  "contacts": {
+   "left": [
+    [
+     0.0,
+     0.25
+    ]
+   ],
+   "right": [
+    [
+     0.5,
+     0.75
+    ]
+   ]
+  },
+  "direction": 90,
+  "fps": 60,
+  "frames": 25,
+  "ground_share": 0.292,
+  "loop": true,
+  "lowest_sole": -0.0,
+  "max_stance_hover": 0.0,
+  "max_stance_slide": 0.0001,
   "native_speed": 3.5,
   "plant_consistent": true,
   "sound_events": [
@@ -31,18 +186,32 @@
    },
    {
     "event": "cloth",
-    "t": 0.0333
-   },
-   {
-    "event": "foot:r",
-    "t": 0.3167
+    "t": 0.15
    },
    {
     "event": "cloth",
-    "t": 0.3333
+    "t": 0.15
+   },
+   {
+    "event": "foot:r",
+    "t": 0.2
    }
   ],
-  "style": "sluagh"
+  "style": "sluagh",
+  "weapon_grip": {
+   "bone": "RightHand",
+   "position": [
+    -0.03775,
+    0.12508,
+    0.02391
+   ],
+   "quaternion": [
+    0.110875,
+    -0.256591,
+    -0.407913,
+    0.869181
+   ]
+  }
  },
  "sluagh_walk": {
   "contacts": {
@@ -62,11 +231,11 @@
   "direction": 0,
   "fps": 60,
   "frames": 81,
-  "ground_share": 0.55,
+  "ground_share": 0.537,
   "loop": true,
   "lowest_sole": -0.0,
   "max_stance_hover": 0.0,
-  "max_stance_slide": 0.0057,
+  "max_stance_slide": 0.0024,
   "native_speed": 1.1,
   "plant_consistent": true,
   "sound_events": [
@@ -80,13 +249,27 @@
    },
    {
     "event": "cloth",
-    "t": 0.7
+    "t": 0.7833
    },
    {
     "event": "cloth",
-    "t": 1.3
+    "t": 1.0167
    }
   ],
-  "style": "sluagh"
+  "style": "sluagh",
+  "weapon_grip": {
+   "bone": "RightHand",
+   "position": [
+    -0.03775,
+    0.12508,
+    0.02391
+   ],
+   "quaternion": [
+    0.110875,
+    -0.256591,
+    -0.407913,
+    0.869181
+   ]
+  }
  }
 }
