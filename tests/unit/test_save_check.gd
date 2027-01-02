@@ -310,10 +310,13 @@ func test_the_small_things_of_an_item() -> void:
 func test_a_skill_level_keeps_its_tree() -> void:
 	var mod := {"id": "skill_level", "tier": 6, "roll": 0.5, "tree": "ravager"}
 	_costs_only(["bag", 1, "mods"], [mod], [mod])
-	mod["tree"] = "gardening"
 	var right := mod.duplicate()
 	right.erase("tree")
-	_costs_only(["bag", 1, "mods"], [mod], [right])
+	for unknown: Variant in ["gardening", "", 12, null, ["ravager"]]:
+		mod["tree"] = unknown
+		var check := _costs_only(["bag", 1, "mods"], [mod], [right])
+		assert_true(check.needs_copy(), "the file with the old tree is kept")
+		assert_eq(check.record.bag[1].mods[0]["value"], 1.0, "the item stays")
 
 
 func test_what_the_world_no_longer_has_is_forgotten_silently() -> void:

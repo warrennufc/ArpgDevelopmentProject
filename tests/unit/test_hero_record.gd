@@ -10,6 +10,10 @@ func _again(record: HeroRecord) -> Dictionary:
 	return JSON.parse_string(HeroRecord.as_text(record.photograph()))
 
 
+func _trees(item: GearItem) -> Array:
+	return item.mods.map(func(mod: Dictionary) -> String: return mod.get("tree", ""))
+
+
 func test_the_example_is_the_one_in_the_spec() -> void:
 	var spec := FileAccess.get_file_as_string("res://docs/design/specs/0011-saving-and-loading.md")
 	var text := spec.get_slice("<!-- example:start -->", 1).get_slice("<!-- example:end -->", 0)
@@ -53,6 +57,9 @@ func test_a_full_hero_comes_back_the_same() -> void:
 	assert_eq(first["worn"].size(), 10)
 	assert_eq(first["bag"].size(), 40)
 	assert_true(first["bag"].all(func(item: Dictionary) -> bool: return item["mods"].size() >= 5))
+	assert_true(
+		'"tree":"ravager"' in HeroRecord.as_text(record.photograph()), "a skill level's tree"
+	)
 	var points := 0
 	for rank: float in first["skills"]["ranks"].values():
 		points += int(rank)
@@ -63,8 +70,10 @@ func test_a_full_hero_comes_back_the_same() -> void:
 	var back := check.record
 	assert_eq(HeroRecord.as_text(back.photograph()), HeroRecord.as_text(record.photograph()))
 	for place: String in record.worn:
+		assert_eq(_trees(back.worn[place]), _trees(record.worn[place]), place)
 		assert_eq(back.worn[place].stats(), record.worn[place].stats(), place)
 	for i in 40:
+		assert_eq(_trees(back.bag[i]), _trees(record.bag[i]), "bag %d" % i)
 		assert_eq(back.bag[i].stats(), record.bag[i].stats(), "bag %d" % i)
 
 
@@ -82,6 +91,7 @@ func test_a_hero_goes_to_his_sheet_and_back() -> void:
 		assert_eq(back.skills.bar, sheet.skills.bar)
 		assert_eq(back.skills.points_left(), sheet.skills.points_left())
 		assert_eq(back.totals().sums, sheet.totals().sums, hero)
+		assert_eq(back.get(&"body"), sheet.get(&"body"))
 		# The bag of the sheet is his own, not the record's.
 		back.bag[0] = null
 		assert_not_null(loaded.bag[0])
