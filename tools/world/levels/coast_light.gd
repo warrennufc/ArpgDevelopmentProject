@@ -342,7 +342,7 @@ func _witch_light(id: String) -> void:
 	if lamp == null:
 		return
 	lamp.position = p + TO_CAMERA * 2.1 + Vector3(-1.5, -1.5, 1.5)
-	_tune(lamp, WITCH, 2.3, 9.0, 1.0)
+	_tune(lamp, WITCH, lamp.light_energy, lamp.omni_range, 1.0)
 	lamp.shadow_enabled = false
 
 

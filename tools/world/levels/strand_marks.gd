@@ -1,12 +1,12 @@
 extends "res://tools/world/levels/coast_houses.gd"
-## The way-marks of the Drowned Strand (World & Levels tool, not shipped): what Ballywrack
-## sets up along its shore for whoever the sea throws out alive. Whalebone, oars, a stem
+## The way-marks of the Drowned Strand (World & Levels tool, not shipped):
+## tall lights along the shore that lead the eye on. Whalebone, oars, a stem
 ## post or driftwood, wedged in a cairn of beach stones, hung with madder rags and net
 ## floats, each holding a pot of embers; some have burnt out. They stand on the edge of the
 ## way that is up the screen, so their light lies before the hero. Listed in the layout
 ## ("way_marks" under "strand"); coast_light.gd lights them. References: the iron cressets
 ## and fire-baskets of old harbours, whale-jaw arches, rag trees at holy wells, and the
-## starting-wreck concept pack. Original work; the custom is PROPOSED for Story.
+## starting-wreck concept pack. Original work.
 
 const CHAIN := Color(0.075, 0.07, 0.07, 0.0)
 const CORK := Color(0.5, 0.39, 0.23, 0.0)

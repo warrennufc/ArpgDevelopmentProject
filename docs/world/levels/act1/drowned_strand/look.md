@@ -14,7 +14,7 @@ How the zone's dressing, water, weather, light and grade are built. Layout, rout
 | `strand_sail.gd` | Her striped sail over the yard and her carved stem with the beast's head (`strand_wreck.gd` extends it) |
 | `strand_reeds.gd` | Reed beds and rotted stakes in the pools and channels (`strand.reed_beds`), and the big marram tussocks on the dunes |
 | `strand_herald.gd` | The Wrack Herald's court: the fleet's banner, the sunk galley behind it, the ring of carved posts |
-| `strand_marks.gd` | The castaways' fire-marks along the way (`strand.way_marks`); `_way_mark` in `coast_light.gd` lights them |
+| `strand_marks.gd` | The fire-marks along the way (`strand.way_marks`); `_way_mark` in `coast_light.gd` lights them |
 | `strand_works.gd` | Older ribs, round tower, booley huts, field walls, gate, cairns and waypoint stone, on the kit shared with Ballywrack and the lair; walls and gate piers are laid by `coast_walls.gd`, the tower and the huts by `coast_houses.gd` |
 | `strand_rock.gd` | Basalt: the reef, the banks of the cliff path, rock-cut channel sides, fallen drums, on the uneven columns of `basalt_field.gd` |
 | `strand_shore.gd` | What the sea and the shore people left: kelp heaps, the stranded whale's bones, the upturned currach, the sea chest and the clothes that fell out of it, the wrack cart |

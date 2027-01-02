@@ -28,7 +28,7 @@ func test_reeds_stand_off_the_way_and_hide_none_of_it() -> void:
 			continue
 		var many := (n as MultiMeshInstance3D).multimesh
 		for i in range(many.instance_count):
-			var at := many.get_instance_transform(i)
+			var at := MultiMeshPlaces.transform_of(many, i)
 			var high := many.mesh.get_aabb().end.y * at.basis.y.length()
 			tall += 1 if high > 1.5 and not n.name.begins_with("Marram") else 0
 			var reach := high * 1.41 - 0.4 if high > KNEE else 0.0
