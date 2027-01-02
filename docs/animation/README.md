@@ -123,6 +123,11 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [
 - A foot that steps on the spot points at most `step_off_hips` (75 degrees) outward and `step_inward` (50 degrees) inward from the hips, as well as `widest_step_turn` from the other foot. Without the limits against the hips a stop in the middle of a turn-round could put a foot down pointing backward under him, and the knee flipped over in one tick. Both feet go the way round that is shorter for the hips; when each chose by the other foot, the hips swung to and fro.
 - Between two gaits the faster loop comes in evenly with the speed. Eased in and out, its longer stride came in quicker than the speed did, and the legs had to slow down as he sped up (#393).
 
+**Coming to a stop.** He brakes with the foot that is ahead, the other catches him, and he stands: two landings, and the feet are at rest within half a second nearly always (`tests/unit/test_hero_stops.gd`).
+
+- Each foot lands at its own place in `idle_sway`, left in front, whichever one brakes. It used to be allowed the other way round and was put right after a pause, so after one stop in three he trod the spot with two more steps, up to 1.2 s after the key was let go. Staggers and swings start from the idle's stance too, and both feet slid into it.
+- The braking foot lands `brake_reach` (12 cm) ahead of its place and stays there. `step_distance` has to be more than that, or he takes it back with one more step.
+
 **Running backward at full speed.** No open capture does it: the fastest moment in all 100 backward runs of 100STYLE is 2.4 m/s. `run_back_fast` is therefore the captured sprint of `run_fast` played backward in time (`"reverse": true` in the jobs file), which carries the hero backward with a real sprint's leg swing, then planted again: he lands on the ball of the foot, rolls onto the heel and pushes off flat. The trunk is more upright than in the sprint and the chest swings less. With it every direction has a 6 m/s loop, so up to the 9 m/s speed cap no loop plays faster than 1.35 times (`tests/unit/test_locomotion_playback_window.gd`).
 
 **The planted-foot check.** `python tools/animation/check_locomotion.py assets/animation/hero_locomotion.glb` measures the finished file (plain Python, no Blender), and CI runs the same checks through pytest. A loop fails when:
