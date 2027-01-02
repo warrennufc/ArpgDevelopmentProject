@@ -52,8 +52,6 @@ static func can_draw() -> bool:
 ## Prepares one piece of armour during play, when it drops or the bag opens, so that
 ## putting it on doesn't hitch. Takes three frames and shows nothing.
 static func warm_gear(piece: PackedScene, hero: Node3D) -> FirstDraw:
-	if not can_draw():
-		return null
 	var once := FirstDraw.new()
 	once.gear = [piece]
 	once._in_play = true
@@ -89,16 +87,24 @@ static func mobs_named(roster: String) -> Array[PackedScene]:
 func _ready() -> void:
 	layer = OVER_ALL
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	set_process(can_draw())
-	if not can_draw():
-		return
+	set_process(false)
+	if can_draw():
+		begin()
+	elif _in_play:
+		queue_free()
+
+
+## Lays the cover and draws everything once. Happens by itself where there is a screen.
+func begin() -> void:
 	_started = Time.get_ticks_usec()
+	_frame = 0
 	if not _in_play:
 		_cover = ColorRect.new()
 		_cover.color = COLOR
 		_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_cover.set_anchors_preset(Control.PRESET_FULL_RECT)
 		add_child(_cover)
+	set_process(true)
 
 
 ## By the first call the whole scene stands; each look is drawn before the next call.
