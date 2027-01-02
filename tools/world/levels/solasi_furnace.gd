@@ -6,8 +6,10 @@ extends "res://tools/world/levels/solasi_glassworks.gd"
 
 ## Furnace: the working mouths stand this far apart round the dome, each so wide (radians).
 const MOUTHS := [-0.62, 0.0, 0.62]
-const HALF := 0.16
+const HALF := 0.205
 const SILL := 1.2
+const SPRUNG := 0.82
+const RISEN := 0.62
 const LEDGE := 1.04
 const SILL_STONE := Color(0.4, 0.29, 0.25, 0.21)
 const DRUM := 3.6
@@ -26,18 +28,15 @@ const DOME := [
 ]
 ## Cracks the fire shows through: [round the dome, height, width] from end to end.
 const CRACKS := [
-	[[0.02, 2.5, 0.07], [0.06, 2.85, 0.12], [0.2, 3.1, 0.13], [0.34, 3.4, 0.12]],
-	[[0.06, 2.9, 0.08], [-0.05, 3.25, 0.08], [0.02, 3.6, 0.02]],
-	[[0.9, 1.35, 0.03], [1.0, 1.85, 0.12], [0.9, 2.3, 0.13], [0.98, 2.75, 0.03]],
+	[[-0.04, 2.95, 0.05], [0.08, 3.12, 0.15], [0.2, 3.2, 0.13], [0.34, 3.42, 0.14]],
+	[[1.08, 1.2, 0.03], [1.1, 1.8, 0.11], [1.04, 2.3, 0.12], [1.06, 2.95, 0.02]],
 ]
 ## Where the dome's shoulder has burned through, and the patches the daub has fallen from:
 ## [round, height, half width in radians, half height].
 const WOUND := [0.46, 3.42, 0.19, 0.25]
 const BARE := [
-	[0.46, 3.42, 0.34, 0.5],
-	[-0.95, 2.35, 0.3, 0.6],
-	[1.2, 2.0, 0.24, 0.55],
-	[-0.5, 4.05, 0.42, 0.32]
+	[0.46, 3.45, 0.28, 0.38],
+	[-1.12, 2.1, 0.22, 0.6],
 ]
 
 # --- the furnace --------------------------------------------------------------
@@ -47,19 +46,18 @@ func furnace() -> void:
 	_dome()
 	_drum()
 	for m: float in MOUTHS:
-		_mouth(m, SILL, 0.72, 0.5, true)
+		_mouth(m, SILL, SPRUNG, RISEN, true)
 	_mouth(0.0, 0.1, 0.45, 0.32, false)
 	for c: Array in CRACKS:
 		_crack(c)
 	_wound()
 	_bare_bricks()
-	_strap(2.82, -1.9, 1.9, false)
+	_strap(3.02, -1.9, 1.9, false)
 	_strap(3.95, -1.9, 0.42, true)
-	_plate(-0.43, 3.36, 0.14, 0.27)
+	_plate(-0.42, 3.5, 0.17, 0.25)
 	_neck()
 	_spills()
-	_rack(-0.31)
-	_rack(0.31)
+	_rack(-1.12)
 	_hearth()
 	for side: float in [-1.0, 1.0]:
 		_cullet_bin(side)
@@ -101,14 +99,14 @@ func _skin(a: float, y: float, out := 0.0) -> Vector3:
 		return _dir(a) * (DRUM + out) + Vector3.UP * y
 	var calm := 1.0
 	for m: float in MOUTHS:
-		calm = minf(calm, smoothstep(0.1, 0.3, absf(a - m) + maxf(0.0, y - 2.45) * 0.35))
+		calm = minf(calm, smoothstep(0.1, 0.3, absf(a - m) + maxf(0.0, y - 2.65) * 0.35))
 	var fold := 2.62 + 0.3 * sin(a * 2.1 + 0.6)
 	var r := _smooth(y)
 	r += 0.25 * smoothstep(fold + 0.1, fold - 0.12, y) * smoothstep(1.2, fold, y) * calm
 	r += 0.1 * sin(a * 3.3 + 1.0) * _bell(y - 2.0, 0.8) * calm
 	var at := _dir(a) * r + Vector3.UP * y * 1.5
-	r += 0.19 * noise.get_noise_3dv(at * 0.8) * smoothstep(4.3, 3.3, y) * (0.3 + calm)
-	r += 0.07 * noise.get_noise_3dv(at * 2.2) * calm * smoothstep(4.6, 3.6, y)
+	r += 0.11 * noise.get_noise_3dv(at * 0.8) * smoothstep(4.3, 3.3, y) * (0.3 + calm)
+	r += 0.03 * noise.get_noise_3dv(at * 2.2) * calm * smoothstep(4.6, 3.6, y)
 	# Where the daub is off, the bricks under it keep the dome's true round.
 	r = lerpf(_smooth(y) - 0.13, r, _daub(a, y))
 	r -= 0.22 * smoothstep(1.15, 0.7, _wounded(a, y))
@@ -145,10 +143,10 @@ func _heat(a: float, y: float) -> Vector2:
 		for p: Array in c:
 			var far := Vector2((a - p[0]) * 3.0, y - p[1]).length()
 			glow = maxf(glow, 0.3 * _bell(far, 0.24))
-	var soot := smoothstep(3.4, 4.8, y) * 0.6
+	var soot := smoothstep(3.3, 4.5, y) * 0.95
 	for m: float in MOUTHS:
-		var far := Vector2((a - m) * 3.2, maxf(0.0, y - 2.3) * 0.5).length()
-		soot = maxf(soot, 0.62 * _bell(far, 0.36) * smoothstep(2.0, 2.4, y))
+		var far := Vector2((a - m) * 3.2, maxf(0.0, y - 2.55) * 0.5).length()
+		soot = maxf(soot, 0.62 * _bell(far, 0.36) * smoothstep(2.3, 2.65, y))
 		glow = maxf(glow, 0.12 * _bell(Vector2((a - m) * 3.2, y - 1.7).length(), 0.62))
 	return Vector2(glow, soot)
 
@@ -176,7 +174,7 @@ func _dome() -> void:
 			var t1 := (k + 1) / 16.0
 			var feet: Array[float] = [LEDGE, LEDGE]
 			if over > 0.0:
-				feet = [_arch(a0, SILL, 0.72, 0.5), _arch(a1, SILL, 0.72, 0.5)]
+				feet = [_arch(a0, SILL, SPRUNG, RISEN), _arch(a1, SILL, SPRUNG, RISEN)]
 			_clay_quad(
 				[a0, a1, a1, a0],
 				[
@@ -215,9 +213,11 @@ func _clay_quad(a: Array, y: Array) -> void:
 	for i: int in [0, 2, 1, 0, 3, 2]:
 		var f := _frame(a[i], y[i])
 		var ash := 0.5 + 0.6 * noise.get_noise_3dv(f.origin * 1.1 + Vector3.ONE * 30.0)
-		var col := CLAY.lerp(BRICK, ash * ash * 0.8)
+		var col := CLAY.lerp(BRICK, ash * ash * 0.45)
 		# Pale where the fold has dried, dark in the hollow under it.
-		col = _tone(col, 0.9 + 0.45 * noise.get_noise_3dv(f.origin * 1.7))
+		col = _tone(col, 1.0 + 0.22 * noise.get_noise_3dv(f.origin * 1.7))
+		# The sides turn to the sky: paler there, so the dome keeps its edge against the dusk.
+		col = _tone(col, 1.0 + 0.5 * smoothstep(0.95, 1.5, absf(a[i])))
 		col = col.lerp(SOOT, (1.0 - _daub(a[i], y[i])) * 0.8)
 		# Soot goes into the colour: the shader's own soot breaks up on a round face.
 		var hot := _heat(a[i], y[i])
@@ -240,12 +240,12 @@ func _drum() -> void:
 				"y": [-0.04, 0.33, 0.6][k],
 				"length": [1.0, 0.7, 0.85][k]
 			}
-			ring["from"] = 0.25 if side > 0.0 else -1.9
-			ring["to"] = 1.9 if side > 0.0 else -0.25
+			ring["from"] = 0.29 if side > 0.0 else -1.9
+			ring["to"] = 1.9 if side > 0.0 else -0.29
 			SHAPES.ring_course(st, turn, rng, ring, _tone(STONE, 0.85 + 0.1 * k), STONE)
 		var ledge := {"r": DRUM + 0.07, "deep": 0.45, "tall": 0.18, "y": 0.88, "length": 0.95}
-		ledge["from"] = 0.2 if side > 0.0 else -1.9
-		ledge["to"] = 1.9 if side > 0.0 else -0.2
+		ledge["from"] = 0.26 if side > 0.0 else -1.9
+		ledge["to"] = 1.9 if side > 0.0 else -0.26
 		SHAPES.ring_course(st, turn, rng, ledge, _tone(STONE, 1.1), STONE_TOP)
 	for k in range(14):
 		# The dark between the stones.
@@ -284,62 +284,52 @@ func _mouth(mid: float, sill: float, spring: float, rise: float, pot: bool) -> v
 	for j in range(2):
 		for k in range(rim.size() - 1):
 			var ring: Array[Vector3] = []
+			var heat: Array[float] = []
 			for q: Array in [[k, j], [k + 1, j], [k + 1, j + 1], [k, j + 1]]:
 				var p := rim[q[0]]
-				var thin: float = 1.0 - 0.16 * depths[q[1]]
+				var thin: float = 1.0 - 0.1 * depths[q[1]]
 				ring.append(f * Vector3(p.x * thin, p.y * thin, p.z - depths[q[1]]))
-			lit.set_uv(Vector2(0.12 + 0.5 * j, 0.0))
-			var heart := f * Vector3(0, spring * 0.6, 2.9)
-			KIT.quad(
-				lit,
-				ring[0],
-				ring[1],
-				ring[2],
-				ring[3],
-				_tone(BRICK, 0.5 + 0.4 * j),
-				heart - (ring[0] + ring[2]) * 0.5
-			)
-	# Floor of the throat, then the bed of fire and the far wall, darker as they climb.
-	lit.set_uv(Vector2(0.2, 0.0))
-	KIT.box(lit, f, Vector3(0, -0.07, 3.0), Vector3(1.0, 0.14, 0.9), _tone(BRICK, 0.6))
-	var far := 1.75
-	var hot := [
-		Color(0, 0.3, 0, 0), Color(0, 0.46, 0, 0), Color(0, 0.26, 0, 0), Color(0, 0.02, 0, 0)
-	]
+				heat.append((0.1 if q[1] == 1 else 0.5) * (1.0 - p.y / (spring + rise)))
+			var inward := f * Vector3(0, spring * 0.6, 2.9) - (ring[0] + ring[2]) * 0.5
+			if j == 0:
+				lit.set_uv(Vector2(0.42, 0.0))
+				KIT.quad(lit, ring[0], ring[1], ring[2], ring[3], _tone(BRICK, 0.7), inward)
+			else:
+				_ember_quad(ring, heat, inward)
+	# The floor glows hotter inwards, the far wall from yellow at its foot to deep red.
+	lit.set_uv(Vector2(0.25, 0.0))
+	KIT.box(lit, f, Vector3(0, -0.07, 3.3), Vector3(1.35, 0.14, 0.5), _tone(BRICK, 0.45))
+	var far := 1.7
 	var path := [
-		Vector3(0, 0.0, 2.6),
-		Vector3(0, 0.0, 2.1),
-		Vector3(0, 0.08, far),
-		Vector3(0, 0.6, far),
-		Vector3(0, 1.5, far)
+		[0.0, 3.1, 0.14],
+		[0.0, 2.6, 0.48],
+		[0.0, far, 0.66],
+		[0.45, far, 0.5],
+		[0.95, far, 0.2],
+		[1.7, far, 0.0]
 	]
-	for k in range(4):
-		var w := Vector3(0.48, 0, 0)
-		var out := f.basis * Vector3(0, 1, 0.6)
-		KIT.quad(
-			fire,
-			f * (path[k] - w),
-			f * (path[k] + w),
-			f * (path[k + 1] + w),
-			f * (path[k + 1] - w),
-			hot[k],
-			out
-		)
-	for sx: float in [-0.47, 0.47]:
-		KIT.quad(
-			fire,
-			f * Vector3(sx, 0, 2.6),
+	for k in range(5):
+		var ring: Array[Vector3] = []
+		for c: Array in [[k, -0.72], [k, 0.72], [k + 1, 0.72], [k + 1, -0.72]]:
+			ring.append(f * Vector3(c[1], path[c[0]][0], path[c[0]][1]))
+		var heat: Array[float] = [path[k][2], path[k][2], path[k + 1][2], path[k + 1][2]]
+		_ember_quad(ring, heat, f.basis * Vector3(0, 1, 0.6))
+	for sx: float in [-0.66, 0.66]:
+		var ring: Array[Vector3] = [
+			f * Vector3(sx, 0, 2.65),
 			f * Vector3(sx, 0, far),
-			f * Vector3(sx, 1.3, far),
-			f * Vector3(sx, 1.3, 2.6),
-			Color(0, 0.02, 0, 0),
-			f.basis * Vector3(-sx, 0, 0)
-		)
+			f * Vector3(sx, 1.5, far),
+			f * Vector3(sx, 1.5, 2.65)
+		]
+		_ember_quad(ring, [0.5, 0.62, 0.05, 0.0], f.basis * Vector3(-sx, 0, 0))
 	if pot:
 		var at := (
-			f * Transform3D(Basis(), Vector3(0.05 * signf(mid), 0, 2.45 if mid == 0.0 else 2.82))
+			f
+			* Transform3D(
+				Basis().scaled(Vector3(0.95, 0.85, 0.95)), Vector3(0.12 * signf(mid), 0, 2.55)
+			)
 		)
-		lit.set_uv(Vector2(0.62, 0.0))
+		lit.set_uv(Vector2(0.12, 0.0))
 		SHAPES.lathe(
 			lit,
 			at,
@@ -353,7 +343,7 @@ func _mouth(mid: float, sill: float, spring: float, rise: float, pot: bool) -> v
 				]
 			),
 			12,
-			PackedColorArray([_tone(BRICK, 0.6)])
+			PackedColorArray([_tone(BRICK, 0.35)])
 		)
 		KIT.prism(
 			fire,
@@ -367,6 +357,17 @@ func _mouth(mid: float, sill: float, spring: float, rise: float, pot: bool) -> v
 			Color(0, 0.62, 0, 0)
 		)
 	_surround(f, rim, pot)
+
+
+## Four corners of glowing wall, each with a heat of its own, so no mouth is one flat red.
+func _ember_quad(p: Array[Vector3], heat: Array[float], out: Vector3) -> void:
+	var fire: SurfaceTool = works._fire()
+	var n := (p[1] - p[0]).cross(p[2] - p[0]).normalized()
+	var order := [0, 2, 1, 0, 3, 2] if n.dot(out) > 0.0 else [0, 1, 2, 0, 2, 3]
+	for i: int in order:
+		fire.set_normal(n if n.dot(out) > 0.0 else -n)
+		fire.set_color(Color(0, heat[i], 0, 0))
+		fire.add_vertex(p[i])
 
 
 ## The ring of thick firebricks round a mouth, and its slab of a sill.
@@ -509,7 +510,7 @@ func _strap(y: float, from: float, to: float, burst: bool) -> void:
 		rows.append(
 			[_belly(a, h - 0.1, out), _belly(a, h + 0.1, out), _belly(a, h + 0.11, out - 0.13)]
 		)
-		if k % 4 == 2 and free == 0.0:
+		if k % 5 == 2 and free == 0.0:
 			_bed(
 				st,
 				Transform3D(_frame(a, h).basis, _belly(a, h, out)),
@@ -543,8 +544,8 @@ func _plate(mid: float, y: float, wide: float, tall: float) -> void:
 	for i in range(4):
 		var p: Vector2 = flat[i]
 		var q: Vector2 = flat[(i + 1) % 4]
-		for k in range(3):
-			var at := p.lerp(q, k / 3.0).lerp(Vector2(mid, y), 0.12)
+		for k in range(2):
+			var at := p.lerp(q, k / 2.0).lerp(Vector2(mid, y), 0.12)
 			_bed(
 				st,
 				Transform3D(_frame(at.x, at.y).basis, _belly(at.x, at.y, 0.09)),
@@ -642,13 +643,19 @@ func _rack(a: float) -> void:
 ## further off, the rake itself and a pipe propped by each outer mouth.
 func _hearth() -> void:
 	var f := Transform3D(Basis(Vector3.UP, PI * 0.25), Vector3.ZERO)
-	for k in range(46):
+	for k in range(34):
 		var t: float = rng.randf()
 		var x: float = rng.randf_range(-1.0, 1.0) * lerpf(0.35, 1.45, t)
 		var at := f * Vector3(x, 0.05, lerpf(3.3, 5.1, t))
 		var hot: bool = rng.randf() > t * 0.95
 		var size := Vector3(0.13, 0.09, 0.12) * rng.randf_range(0.75, 1.35)
 		var col := Color(0, 0.4 - 0.2 * t, 0, 0) if hot else Color(0.12, 0.1, 0.095, 0.0)
+		if not hot:
+			if k % 2 == 0:
+				continue
+			size *= Vector3(0.8, 0.4, 0.8)
+			at.y = 0.02
+			col = Color(0.17, 0.14, 0.13, 0.0)
 		KIT.rock(works._fire() if hot else st, at, size, col, rng)
 	KIT.beam(st, f * Vector3(1.35, 0.06, 4.35), f * Vector3(1.0, 1.55, 3.6), 0.065, IRON)
 	KIT.box(st, f, Vector3(1.36, 0.09, 4.4), Vector3(0.5, 0.17, 0.07), IRON_EDGE)

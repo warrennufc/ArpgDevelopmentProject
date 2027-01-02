@@ -93,93 +93,54 @@ func _blob(at: Transform3D, r: float, col: Color, sides := 7, cap := false) -> v
 # --- the benches --------------------------------------------------------------
 
 
-## A marver: a slab on stone piers to roll hot glass on, and built onto its end the
-## glassblower's chair with the two arms he turned the pipe along.
+## A marver: one thick slab on two broad stone piers to roll hot glass on. A calm, square
+## shape with a pale rubbed edge, so it never passes for an enemy or a weapon in the dusk.
 func bench(xf: Transform3D, i: int) -> void:
-	var slab := Vector3(1.08, 0.2, 0.9)
-	# Iron, or stone; the one under the lamp is near black with use, or it shone white.
-	var tone: Color = [
-		Color(0.31, 0.27, 0.245, 0.21),
-		Color(0.25, 0.235, 0.23, 0.21),
-		Color(0.15, 0.13, 0.125, 0.21)
-	][i % 3]
-	for sx: float in [-0.62, 0.04]:
+	# Under the lamp the same stone would shine white.
+	var pale := 0.6 if i == 2 else 1.0
+	var top := _tone(Color(0.58, 0.52, 0.46, 0.21), pale)
+	var edge := _tone(Color(0.8, 0.74, 0.66, 0.0), pale)
+	for sx: float in [-0.53, 0.53]:
 		for k in range(2):
-			var at := Vector3(sx, 0.13 + 0.285 * k, rng.randf_range(-0.02, 0.03))
-			var size := Vector3(0.32 - 0.04 * k, 0.28, 0.74 - 0.06 * k)
-			var col := _tone(STONE, rng.randf_range(0.7, 0.95))
+			var at := Vector3(sx, 0.14 + 0.29 * k, rng.randf_range(-0.015, 0.015))
+			var size := Vector3(0.46 - 0.05 * k, 0.3, 0.74 - 0.04 * k)
+			var col := _tone(STONE, rng.randf_range(0.9, 1.1))
 			SHAPES.block(st, xf * Transform3D(Basis(), at), size, 0.05, col, STONE_TOP)
-	SHAPES.block(
-		st, xf * Transform3D(Basis(), Vector3(-0.29, 0.63, 0)), slab, 0.045, _tone(tone, 0.85), tone
-	)
-	# An iron strap holds the slab's worn edge.
-	KIT.box(st, xf, Vector3(-0.29, 0.6, 0.46), Vector3(1.06, 0.08, 0.03), IRON_EDGE)
-	# The chair: a plank seat slung between two posts and arms that run front to back.
-	var seat := xf * Transform3D(Basis(Vector3.BACK, 0.02), Vector3(0.54, 0.42, 0))
-	SHAPES.block(st, seat, Vector3(0.38, 0.1, 0.62), 0.025, WOOD, WOOD_TOP)
-	for sx: float in [0.31, 0.77]:
-		var side := xf * Transform3D(Basis(), Vector3(sx, 0.4, 0.0))
-		SHAPES.block(st, side, Vector3(0.11, 0.8, 0.5), 0.02, _tone(WOOD, 0.8), WOOD)
-		KIT.box(st, xf, Vector3(sx, 0.07, 0), Vector3(0.17, 0.14, 0.78), WOOD)
-		var arm := xf * Transform3D(Basis(Vector3.RIGHT, 0.03), Vector3(sx, 0.86, 0))
-		SHAPES.block(st, arm, Vector3(0.18, 0.15, 0.8), 0.035, WOOD, WOOD_TOP)
-		# Iron let into the arm where the pipe has worn it.
-		KIT.box(st, arm, Vector3(0, 0.07, 0.3), Vector3(0.19, 0.04, 0.12), IRON_EDGE)
-	_bench_gear(xf, i)
+	# A plank shelf between the piers closes the shape below.
+	var shelf := xf * Transform3D(Basis(), Vector3(0, 0.24, 0))
+	SHAPES.block(st, shelf, Vector3(0.66, 0.1, 0.62), 0.02, WOOD, WOOD_TOP)
+	var slab := xf * Transform3D(Basis(Vector3.BACK, 0.012), Vector3(0, 0.68, 0))
+	SHAPES.block(st, slab, Vector3(1.62, 0.2, 0.86), 0.05, _tone(top, 0.72), top)
+	# The rubbed arris, a line of light along the two sides the camera sees.
+	for z: float in [-0.41, 0.41]:
+		KIT.box(st, slab, Vector3(0, 0.082, z), Vector3(1.54, 0.045, 0.035), edge)
+	for sx: float in [-0.79, 0.79]:
+		KIT.box(st, slab, Vector3(sx, 0.082, 0), Vector3(0.035, 0.045, 0.8), edge)
+	_bench_gear(slab * Transform3D(Basis(), Vector3(0, 0.1, 0)), i)
 
 
-func _bench_gear(xf: Transform3D, i: int) -> void:
-	var top := 0.735
-	# His pipe still lies across the arms with the last piece on it.
-	if i != 1:
-		var gather := xf * Vector3(0.12, 0.94, 0.34)
-		KIT.beam(st, gather, xf * Vector3(0.92, 1.0, 0.22), 0.05, IRON_EDGE)
-		if i == 0:
-			_blob(Transform3D(Basis(), gather - Vector3(0, 0.13, 0)), 0.13, GLASS[0], 9)
+## Little lies on a slab, and low: two dusty globes, shards, a board and the jacks.
+func _bench_gear(slab: Transform3D, i: int) -> void:
 	if i == 2:
 		# The one lamp in the yard that still holds its spark (solasi_light.gd lights it).
 		var foot := PackedVector2Array(
-			[
-				Vector2(0.15, 0),
-				Vector2(0.14, 0.05),
-				Vector2(0.05, 0.1),
-				Vector2(0.05, 0.16),
-				Vector2(0.1, 0.2)
-			]
+			[Vector2(0.15, 0), Vector2(0.14, 0.05), Vector2(0.06, 0.09), Vector2(0.1, 0.16)]
 		)
-		var stand := xf * Transform3D(Basis(), Vector3(-0.06, top, 0))
-		SHAPES.lathe(st, stand, foot, 9, PackedColorArray([Color(0.27, 0.19, 0.11, 0.0)]))
-		_blob(
-			stand * Transform3D(Basis(), Vector3(0, 0.17, 0)), 0.14, Color(0.5, 0.56, 0.64, 0.0), 10
-		)
-	var spots := [Vector2(-0.62, -0.2), Vector2(-0.36, -0.24), Vector2(-0.58, 0.14)]
-	for k in range(3):
-		var at := xf * Transform3D(Basis(), Vector3(spots[k].x, top - 0.01, spots[k].y))
-		if k == (i + 1) % 3:
-			# One broke where it stood.
-			for s in range(3):
-				var shard := at * Vector3(0.08 * (s - 1), 0.03, 0.06 * (s % 2))
-				KIT.rock(st, shard, Vector3(0.1, 0.05, 0.08), GLASS[1], rng)
-			continue
-		_blob(at, 0.12 + 0.025 * ((k + i) % 2), GLASS[(k + i) % 3], 9)
-	# Jacks: two blades joined by a spring bow, big enough to read as tongs.
-	var lie := xf * Transform3D(Basis(Vector3.UP, 0.5 + i * 0.7), Vector3(-0.28, top + 0.03, 0.2))
+		SHAPES.lathe(st, slab, foot, 9, PackedColorArray([COLLAR]))
+		var globe := slab * Transform3D(Basis(), Vector3(0, 0.14, 0))
+		_blob(globe, 0.15, Color(0.5, 0.56, 0.64, 0.0), 10)
+	for k in range(2):
+		var at := slab * Transform3D(Basis(), Vector3(-0.6 + 0.3 * k, -0.01, -0.2 + 0.1 * k))
+		_blob(at, 0.13 - 0.02 * k, GLASS[1].lerp(DUST, 0.5), 9)
+	for s in range(4):
+		var shard := slab * Vector3(0.42 + 0.09 * (s % 3), 0.01, -0.22 + 0.07 * s)
+		KIT.rock(st, shard, Vector3(0.09, 0.035, 0.07), GLASS[1], rng)
+	# A charred shaping board, flat on the stone, and the jacks: two blades on a bow.
+	var lie := slab * Transform3D(Basis(Vector3.UP, 0.35 - 0.3 * i), Vector3(0.24, 0.02, 0.18))
+	KIT.box(st, lie, Vector3.ZERO, Vector3(0.34, 0.04, 0.17), WOOD)
+	lie = slab * Transform3D(Basis(Vector3.UP, 0.9), Vector3(-0.3, 0.02, 0.2))
 	for side: float in [-1.0, 1.0]:
-		KIT.beam(
-			st, lie * Vector3(0.2, 0, 0.0), lie * Vector3(-0.22, 0, side * 0.07), 0.045, IRON_EDGE
-		)
-	# A shaping block in its bucket by the pier, and a pipe leaning on the slab.
-	var tub := xf * Transform3D(Basis(), Vector3(0.54, 0.0, 0.3))
-	SHAPES.lathe(
-		st,
-		tub,
-		PackedVector2Array(
-			[Vector2(0.15, 0), Vector2(0.19, 0.3), Vector2(0.15, 0.3), Vector2(0.13, 0.1)]
-		),
-		9,
-		PackedColorArray([WOOD, WOOD_TOP])
-	)
-	KIT.beam(st, xf * Vector3(-1.12, 0.02, 0.56), xf * Vector3(-0.1, 1.06, 0.36), 0.055, IRON)
+		KIT.beam(st, lie * Vector3(0.16, 0, 0), lie * Vector3(-0.16, 0, side * 0.06), 0.04, IRON)
 
 
 # --- the lehr -----------------------------------------------------------------
