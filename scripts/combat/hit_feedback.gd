@@ -49,13 +49,13 @@ func show_hit(event: Dictionary) -> void:
 	if bursts and target.has_method(&"burst"):
 		target.call(&"burst")
 	elif event["kill"] and target.has_signal(&"body_landed"):
-		target.connect(&"body_landed", _show_landing.bind(target, event["way"]), CONNECT_ONE_SHOT)
+		target.connect(&"body_landed", _show_landing.bind(target), CONNECT_ONE_SHOT)
 	var pieces: float = row["particles"]
 	pieces += HitTable.crit()["extra_particles"] if crit else 0.0
 	if event["kill"]:
 		pieces += HitTable.event(&"overkill" if bursts else &"kill")["particles"]
 	var long: float = row["impact_m"] * (HitTable.crit()["impact_multiplier"] if crit else 1.0)
-	if _is_winding_up(target):
+	if long > 0.0 and _hides_a_warning(target, long):
 		long *= HitTable.block(&"impact")["windup_share"]
 	numbers.put(event["position"], event["damage"], crit)
 	(
@@ -113,12 +113,13 @@ static func is_overkill(target: Node3D, damage: float) -> bool:
 	var health := target.get_node_or_null(^"Health") as Health
 	if health == null or not HitTable.material(target.get(&"made_of"))["bursts"]:
 		return false
-	return damage > health.max_life * HitTable.limit(&"overkill_life_share")
+	return damage > health.max_life * HitTable.block(&"overkill")["life_share"]
 
 
 ## A thrown body hits the ground: dust along where it lies.
-func _show_landing(body: Node3D, way: Vector3) -> void:
+func _show_landing(body: MeleeChaser) -> void:
 	var death := HitTable.death(MeleeChaser.DEATH)
+	var way := body.lies_along()
 	(
 		_hits
 		. append(
@@ -145,6 +146,18 @@ static func flash_on(target: Node3D, strength: float) -> float:
 	if not _is_winding_up(target):
 		return strength
 	return minf(strength, HitTable.limit(&"flash_in_windup_max"))
+
+
+## A flash this long would reach an enemy whose blow is coming: the one it is on, or one
+## beside it.
+static func _hides_a_warning(target: Node3D, metres: float) -> bool:
+	if _is_winding_up(target):
+		return true
+	for mob: Node3D in target.get_tree().get_nodes_in_group(MobCrowd.GROUP):
+		var far := MeleeChaser.planar_distance(mob.global_position, target.global_position)
+		if far < metres and _is_winding_up(mob):
+			return true
+	return false
 
 
 static func _is_winding_up(target: Node3D) -> bool:

@@ -240,6 +240,9 @@ func test_it_flies_in_an_arc_and_lands_in_dust() -> void:
 		assert_almost_eq(lands_at.y, 0.0, 0.02, label + ": down")
 		var dust := HitTable.death(&"physical")["land_dust"] as float
 		assert_eq(show.spray.started, int(dust), label + ": dust as it lands")
+		var lies := chaser.lies_along()
+		var drawn := chaser.figure.global_basis.y.normalized()
+		assert_true(lies.dot(drawn) > 0.95, label + ": the dust is laid along the body")
 		await stage.seconds(0.3)
 		var slid := MeleeChaser.planar_distance(lands_at, chaser.global_position)
 		assert_true(slid > 0.1 and slid < 0.5, "%s: slides %.2f m" % [label, slid])

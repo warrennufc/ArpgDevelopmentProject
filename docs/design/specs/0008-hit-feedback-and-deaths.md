@@ -26,8 +26,8 @@ On `main` at 9b3676a, in the playable fight.
 
 1. **One event, one tick.** Combat sends one `hit_landed` per enemy per blow, with weight, damage type, material, crit and kill. `HitFeedback` looks up the row and starts flash, body, spray, camera and sound on that tick. Combat code starts none of them itself. Nothing ever waits: no hit-stop, no slow motion (**M**).
 2. **Weight sets the size of every layer.** Flash 0.16 / 0.28 / 0.45, push 0.2 / 0.5 / 1.0 m, spray 8 / 13 / 18 pieces, and a camera kick and ground dust for heavy hits only. The flash steps were chosen on real bodies at the game camera (table below). The body also squashes 5% along the blow and is back in 0.12 s.
-   - **A heavy blow flashes where it bites** (PROPOSED by Art). A slash along the swing and spikes along the blow, 3 m long, white-hot and then ember orange: full size in 0.04 s, gone after 0.15 s. Half as long on an enemy in its wind-up, 1.4 times on a crit, and also on a kill. It is drawn over the enemy, and under the red rings and a hero who stands in front.
-   - **Few big pieces, many small** (PROPOSED by Art). Pieces are 7 to 42 cm, most of them small, and the small ones fly fastest and farthest. They keep within 50 degrees of the blow.
+   - **A heavy blow flashes where it bites** (PROPOSED by Art). A slash along the swing and spikes along the blow, 3 m long, white-hot and then ember orange: full size in 0.04 s, gone after 0.15 s. Half as long (`windup_share`) when an enemy it would reach is winding up, the struck one or one beside it, 1.4 times on a crit, and also on a kill. It is drawn over the enemy, and under the red rings and a hero who stands in front.
+   - **Few big pieces, many small** (PROPOSED by Art). Pieces are 7 to 42 cm (up to 52 cm from a burst body, `burst_size`), most of them small, and the small ones fly fastest and farthest. They keep within 50 degrees of the blow.
 3. **A crit adds, it doesn't replace:** push × 1.5, 8 more pieces, a 40 ms yellow edge after the white, a yellow number 1.5 times as large, a bright ring in the sound, and 6 px instead of 4 if the hit is heavy.
 4. **The body answers by role.** *Normal* mobs flinch on every hit and are pushed. *Bruisers* click on a light or medium hit, flinch on a heavy one, and are never pushed. *Elites and bosses* show nothing on a plain hit and are never pushed, by any event. **A full Stagger bar** staggers a mob of any role; [spec 0009](0009-status-effects.md) rule 4 says what fills it, and its table holds the numbers. A mob in its wind-up rocks half as far (10°) and is not pushed (spec 0002), and its flash is never stronger than a light hit's, 0.16, so the attack that is coming stays readable (PROPOSED by Gameplay, `flash_in_windup_max`).
 5. **When several things happen to one enemy at once, each layer has its own rule.** "Biggest" goes in this order: Shatter, Overload, overkill, kill, Stagger, Freeze, Ignite spread, plain hit.
@@ -41,7 +41,7 @@ On `main` at 9b3676a, in the playable fight.
 | Stain | The largest for each enemy that died. Otherwise one for the whole blow |
 | Sound | The weapon's impact, always, plus the biggest event's. One blow on several enemies: rule 6 |
 
-6. **Crowds stay readable.** On one tick the flash where a heavy blow bites is full on the nearest enemy and 0.6 as large on the others (`rest_share`, PROPOSED by Art), the four enemies nearest the hero get their full spray and the rest get half, and never more than 420 pieces start in one tick: past that, all are thinned by the same share. Sprays are gone in 0.4 s, are drawn under the red rings, and fly away from the attacker. **Damage over time** shows only a small number (0.7 size): no flash, no flinch, no sound of its own per tick.
+6. **Crowds stay readable.** On one tick the flash where a heavy blow bites is full on the nearest enemy and 0.6 as large on the others (`rest_share`, PROPOSED by Art), and shrinks with the square root of the share of pieces a crowd leaves it. The four enemies nearest the hero get their full spray and the rest get half, and never more than 420 pieces start in one tick: past that, all are thinned by the same share. Sprays are gone in 0.4 s, are drawn under the red rings, and fly away from the attacker. **Damage over time** shows only a small number (0.7 size): no flash, no flinch, no sound of its own per tick.
    - **One blow is one sound, a little bigger** (PROPOSED, built in #353). Of the same sound started twice or more by one blow, the first is at full level and each further one 4 dB softer. Four enemies are then about 3 dB louder than one, not 7. A hit goes silent only when all voices of its sound started on that same tick; it never cuts the first one off. A crit's ring is a sound of its own, so it is heard whole whichever enemy it lands on. Enemy warnings and blows are never softened this way.
    - **Low life never hides a warning** (PROPOSED). Under 30% life the sound effects get duller. A warning may lose at most 3 dB (A-weighted) at 10% life, so the dodge can still be heard coming when it matters most. On the filter's curve: chaser 0.2, Each-uisce 0.3, oarsman 0.4, crab 1.5.
 
@@ -56,7 +56,7 @@ On `main` at 9b3676a, in the playable fight.
 | Ignite spreads | Orange flash on each new target | none | 10 flame | Whoosh between them |
 | Leap lands | Push and reach as in the dodge's data file (1.0 m, within 1.8 m); cracked ground, 2 s | 5 px, down | 24 dust | Landing thud |
 | Boss slam | Dust, whether or not it hits him | 6 px, down | 24 dust | The boss's own blow |
-| Dash | After-image while he is untouchable | none | 10 dust | Cloth and boots |
+| Dash | A streak while he is untouchable | none | 10 dust | Cloth and boots |
 | Blink, out and in | Cold blue flash, 0.15 s | none | 30 sparks at each end | Whoosh out, chime in |
 | Momentum at 5 | The axe glows ember orange and embers trail each swing, until the stacks drop | none | 20 a second | none |
 | Steady Aim full | The string glints; the next shot draws a thin line of light along its path for 0.15 s | none | none | none |
@@ -89,7 +89,7 @@ On `main` at 9b3676a, in the playable fight.
 
 8. **Dead at a glance.** On the killing tick the eyes go dark, the enemy's ring, outline and life bar go out, it stops blocking and being a target, and the death starts from the pose it is in. It never returns to standing. Within 0.15 s the type can be seen: thrown (Physical), alight (Fire), pale blue (Frost), arcs and flung arms (Lightning), purple and shrinking (Chaos). It lies still by the time in the table, stays **1.5 s after that**, then crumbles for 0.5 s.
    - **Room to lie** (PROPOSED, built in #327). It lies along the blow. If a wall or a drop is in the way, it turns to the nearest side with room, in steps of 30 degrees. With no room anywhere it slumps on the spot to under a third of its height. It lies on slopes and steps as they are, and a body thrown over an edge falls to the ground below. A death without a blow (a tick, a fall) drops it where it stood.
-9. **The killing blow's damage type picks the death.** A tick of Ignite kills with fire, a tick of Bleed with Physical. **Overkill** bursts the body: the killing blow, counted in full, is over 50% of the enemy's maximum life (**M**), **or** it is damage dealt by the class's core skill or a capstone itself (**M**). A tick never bursts a body and never throws it, and a capstone that only strengthens other attacks doesn't count. If a blow has several damage types, the one that took most life picks the death; on a tie, the skill's own type.
+9. **The killing blow's damage type picks the death.** A tick of Ignite kills with fire, a tick of Bleed with Physical. **Overkill** bursts the body: the killing blow, counted in full, is over 50% of the enemy's maximum life (**M**), **or** it is damage dealt by the class's core skill or a capstone itself (**M**; not built yet: hits don't name their skill). A tick never bursts a body and never throws it, and a capstone that only strengthens other attacks doesn't count. If a blow has several damage types, the one that took most life picks the death; on a tie, the skill's own type.
 
 | Killing blow | Normal death | Lies still by | Overkill: comes apart within 0.15 s |
 | --- | --- | --- | --- |
@@ -149,7 +149,7 @@ So from level 30 the half-life rule alone bursts about 1 chaser in 20 and never 
 
 The price is that 38% of small hits light the edge instead of 47% (at 10% big hits). The longest wait is 0.55 s, and only when three have just been shown. Sound, kick and stagger never wait.
 
-**The worst tick.** Seven enemies, all critically hit and overkilled by one axe swing: 4 × 74 + 3 × 37 = **407 pieces** (limit 420), one 6 px kick and 7 pools. Seven bodies that land together raise 7 × 16 = 112 pieces of dust, on a later tick. At the attack-speed cap (a swing every 0.49 s), with every swing leaving a stain and one pack of seven dying, 26 marks lie on the ground against the limit of 30. A second pack inside those 8.8 s would pass it, and then the oldest mark goes first. Each lasts 8 s and fades in 0.8 s. The sprays of two swings never overlap.
+**The worst tick.** Seven enemies, all critically hit and overkilled by one axe swing: 4 × 74 + 3 × 37 = **407 pieces** (limit 420), one 6 px kick and 7 pools. Seven bodies that land together raise 4 × 16 + 3 × 8 = 88 pieces of dust, because the fifth onward is halved, on a later tick. At the attack-speed cap (a swing every 0.49 s), with every swing leaving a stain and one pack of seven dying, 26 marks lie on the ground against the limit of 30. A second pack inside those 8.8 s would pass it, and then the oldest mark goes first. Each lasts 8 s and fades in 0.8 s. The sprays of two swings never overlap.
 
 **Worked example.** A level 1 Warrior swings the axe at three chasers of 80 life: A has 15 left, B has 60 and is winding up, C has 80 and the hit crits. All on contact tick 48 (120 Hz):
 
@@ -193,7 +193,7 @@ Dust, shield sparks, flash, flinch and kick are not gore and always stay. Damage
 | Colour `dust` | #8C8272 | #D6CCB8 | The same |
 | The body's rise in flight, for each metre (was in code) | 0.12 | 0.25, `throw_rise` | The arc can be read |
 
-  New: `impact_m` in the weight rows, crit `impact_multiplier`, the block `impact`, `land_dust`, `throw_slide`, `few_big`, `burst_size`, `burst_speed`, `hero_share` (the hero's own blood flies half as large and fast, so he stays in sight), `overkill_life_share` (rule 9's half) and `impact_share`.
+  New: `impact_m` in the weight rows, crit `impact_multiplier`, the block `impact`, `land_dust`, `throw_slide`, `few_big`, `burst_size`, `burst_speed`, `hero_share` (the hero's own blood flies half as large and fast, so he stays in sight), `push_off_dust` and `start_share` (the dust where a Leap pushes off, and the Dash's share at its start) and `impact_share`.
 - **`BodyFlash`** ran for 0.07 s; it now runs for the table's 0.06 s. Its strength comes from the weight row.
 - **`HitReactions`' hookup rules** (hero-hits-and-deaths.md, "Which hits show what") are now this spec.
 

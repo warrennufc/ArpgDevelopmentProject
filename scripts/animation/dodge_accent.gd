@@ -25,8 +25,9 @@ const BOW := {
 	&"dash": [[0.0, 0.0], [0.05, 0.25], [0.22, 0.25], [0.42, 0.0]],
 }
 ## Radians the axe is swung up (less than 0) or down (more) about the right shoulder.
+## Further down than 0.3 the haft goes into his knee when he Leaps backward.
 const HEAVE := {
-	&"leap": [[0.04, 0.0], [0.24, -0.7], [0.42, -0.7], [0.58, 0.45], [0.83, 0.45], [1.1, 0.0]],
+	&"leap": [[0.04, 0.0], [0.24, -0.7], [0.42, -0.7], [0.58, 0.3], [0.83, 0.3], [1.1, 0.0]],
 }
 
 

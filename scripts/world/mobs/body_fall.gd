@@ -33,6 +33,8 @@ const HEAP := 0.3
 var age := 0.0
 ## Seconds until it lies still.
 var down_seconds: float
+## The way it lies along the ground, from its feet to its head. None where it only slumps.
+var lies_along := Vector3.ZERO
 ## Share of its way it slides after it has landed.
 var _slide := HitTable.limit(&"throw_slide")
 var _throw_time: float
@@ -80,6 +82,7 @@ func _init(
 	var up := figure.global_basis.y.normalized()
 	_tilt_from = up.angle_to(Vector3.UP)
 	var lies := _find_room(body.get_world_3d().direct_space_state, way)
+	lies_along = lies
 	if lies == Vector3.ZERO:
 		lies = up
 		_thick = HEAP

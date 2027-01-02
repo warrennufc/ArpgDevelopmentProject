@@ -349,7 +349,19 @@ func test_the_haft_stays_clear_of_his_legs_and_the_ground() -> void:
 		await _open()
 		var gaps := _watch_gaps()
 		await _run_and_dodge(dodge, [&"move_up", &"move_down"])
-		assert_true(gaps[0] > 0.045, "%s: %.3f m from a leg bone" % [dodge, gaps[0]])
+		# And from a stand away from an enemy, whom he goes on facing.
+		stage.player.dodge.reset()
+		stage.aim_at(stage.player.global_position + Vector3(-4, 0, -4))
+		await stage.seconds(0.6)
+		Input.action_press(&"move_down")
+		Input.action_press(&"dodge")
+		for i in 60:
+			stage.aim_at(stage.player.global_position + Vector3(-4, 0, -4))
+			await stage.ticks(1)
+			Input.action_release(&"move_down")
+			Input.action_release(&"dodge")
+		# The skin of his knee is about 6 cm from the bone.
+		assert_true(gaps[0] > 0.07, "%s: %.3f m from a leg bone" % [dodge, gaps[0]])
 		assert_true(gaps[1] > 0.0, "%s: butt at %.2f m" % [dodge, gaps[1]])
 		await CombatStage.close(stage)
 		stage = null

@@ -13,15 +13,11 @@ const STREAK_HIGH := 1.15
 ## Metres it starts ahead of his feet: his back is there, bowed along the way.
 const STREAK_AHEAD := 0.35
 const STREAK_SWELLS := 0.05
-## Pieces of dust where a Leap pushes off (PROPOSED), and the Dash's share at its start.
-const PUSH_OFF_DUST := 8
-const DASH_START_SHARE := 0.4
-## Seconds a Blink's flare lasts; it is as tall as he is.
-const FLARE_SECONDS := 0.15
-const FLARE_HEIGHT := 2.6
 
 var ring := LandingRing.new()
 var streak := BladeTrail.new()
+var blink_out := BlinkFlare.new(&"blink_out")
+var blink_in := BlinkFlare.new(&"blink_in")
 
 ## Where the hero stood at the end of the last tick: a Blink has left that place by the
 ## time it is seen here.
@@ -38,8 +34,8 @@ func _init() -> void:
 	process_priority = 1
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	streak.lasts = STREAK_SECONDS
-	add_child(ring)
-	add_child(streak)
+	for part: Node in [ring, streak, blink_out, blink_in]:
+		add_child(part)
 
 
 func _ready() -> void:
@@ -58,9 +54,12 @@ func _physics_process(_delta: float) -> void:
 	if dodge.is_running():
 		var here := _player.global_position
 		if dodge.happens_now(&"vanish"):
-			_flare(_stood, &"blink_out")
+			blink_out.light_up(_stood + Vector3.UP)
 		if dodge.happens_now(&"appear"):
-			_flare(here, &"blink_in")
+			blink_in.light_up(here + Vector3.UP)
+			var row := blink_in.row
+			var cold := Color(row["flash_color"] as String)
+			BodyFlash.on(_player.model, row["flash"], row["flash_seconds"], cold)
 		if dodge.happens_now(&"land"):
 			_land(here)
 	_stood = _player.global_position
@@ -107,15 +106,14 @@ func _on_dodged(data: DodgeData) -> void:
 	var back := -_player.dodge.direction()
 	match data.kind:
 		&"leap":
-			_puff(_stood + back * 0.2, PUSH_OFF_DUST, 0.0)
+			_puff(_stood + back * 0.2, HitTable.event(&"leap_land")["push_off_dust"], 0.0)
 		&"dash":
-			_puff(_stood + back * 0.2, HitTable.event(&"dash")["dust"] * DASH_START_SHARE, 0.0)
+			_puff(_stood + back * 0.2, _dash_dust(true), 0.0)
 
 
 func _land(at: Vector3) -> void:
 	if _player.dodge.data.landing_radius <= 0.0:
-		var scuff: float = HitTable.event(&"dash")["dust"] * (1.0 - DASH_START_SHARE)
-		_puff(at + _player.dodge.direction() * 0.4, scuff, 0.0)
+		_puff(at + _player.dodge.direction() * 0.4, _dash_dust(false), 0.0)
 		return
 	var row := HitTable.event(&"leap_land")
 	ring.land(at, row["area_m"], row["mark_m"], row["mark_seconds"])
@@ -146,36 +144,7 @@ func _puff(at: Vector3, pieces: float, out: float) -> void:
 		)
 
 
-## One end of a Blink: a cold flash that closes to an upright line as he goes and opens
-## from one as he comes, with sparks. Nothing joins the two ends.
-func _flare(at: Vector3, kind: StringName) -> void:
-	var row := HitTable.event(kind)
-	var cold := Color(row["flash_color"] as String)
-	var middle := at + Vector3.UP
-	var line := Vector3(0.1, 1.1, 1.0)
-	var wide := Vector3(0.5, 0.85, 1.0)
-	var goes := kind == &"blink_out"
-	var glow := FxFactory.glow(self, middle, Color(cold.lightened(0.4), 0.8), FLARE_HEIGHT)
-	var paint := (glow.mesh as QuadMesh).material as StandardMaterial3D
-	paint.billboard_keep_scale = true
-	glow.scale = wide if goes else line
-	var tween := glow.create_tween().set_parallel()
-	tween.tween_property(glow, "scale", line if goes else wide, FLARE_SECONDS * 0.6)
-	tween.tween_property(paint, "albedo_color", Color(cold, 0.0), FLARE_SECONDS).set_ease(
-		Tween.EASE_IN
-	)
-	tween.chain().tween_callback(glow.queue_free)
-	FxFactory.flash_light(self, middle, cold, 4.0, FLARE_SECONDS * 1.5)
-	var sparks := {
-		"amount": int(row["particles"]),
-		"size": 0.1,
-		"box": Vector3(0.25, 0.8, 0.25),
-		"speed_min": 1.0,
-		"speed_max": 3.5,
-		"gravity": Vector3.ZERO,
-		"damping": 4.0,
-		"lifetime": 0.35,
-	}
-	FxFactory.particles(self, middle, cold, sparks)
-	if not goes:
-		BodyFlash.on(_player.model, row["flash"], row["flash_seconds"], cold)
+## The Dash's dust is shared between the place he leaves and the one he stops at.
+static func _dash_dust(starts: bool) -> float:
+	var row := HitTable.event(&"dash")
+	return row["dust"] * (row["start_share"] if starts else 1.0 - row["start_share"])

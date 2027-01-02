@@ -156,6 +156,26 @@ func test_a_heavy_blow_flashes_where_it_bites() -> void:
 	assert_almost_eq(sizes[2], rest, 0.01)
 
 
+## The red circle alone is half a warning: an oar that goes up beside the struck one must
+## be seen too.
+func test_the_flash_does_not_hide_the_enemy_next_door() -> void:
+	await _open(60)
+	var struck := stage.spawn(CHASER, Vector3(0, 0, -1.4)) as MeleeChaser
+	var beside := stage.spawn(CHASER, Vector3(1.5, 0, -1.4)) as MeleeChaser
+	await stage.ticks(2)
+	var usual: float = t["weights"]["heavy"]["impact_m"]
+	var half: float = usual * t["impact"]["windup_share"]
+	for case: Array in [[1.5, half, "near"], [usual + 1.0, usual, "out of its reach"]]:
+		beside.global_position.x = case[0]
+		beside.brain.state = ChaserBrain.State.WINDUP
+		struck.brain.state = ChaserBrain.State.CHASE
+		show.impact.clear()
+		show.impact._next = 0
+		show.show_hit(_hit(struck, {}))
+		await stage.ticks(1)
+		assert_almost_eq(show.impact.metres_of[0], case[1], 0.01, case[2])
+
+
 func test_only_a_heavy_blow_kicks_and_the_camera_comes_back() -> void:
 	await _open(120)
 	var dummy := stage.spawn(DUMMY, Vector3(0, 0, -1.4))

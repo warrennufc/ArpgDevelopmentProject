@@ -18,7 +18,7 @@ light and sound:
 | Leap | Crouch, air, slam landing | 5 m arc | Dust ring, cracked floor, 5 px kick |
 | Ranger bow shot | Nock, draw, loose at 0.35 s | Arrow, 28 m/s | Medium hit, thunk |
 | Blast Shot | Long draw with a glint, loose at 0.55 s | Glowing arrow with light | 2 m burst, Bleed 3 s (black ichor drips) |
-| Dash | Low sprint lean | 5 m, after-images and dust | None |
+| Dash | Low sprint lean | 5 m, a streak and dust | None |
 | Mage staff bolt | Staff thrust, release at 0.32 s | Ember bolt with light | Medium fire hit |
 | Fireball | Gather fire in the left palm 0.52 s, standing still | Fireball with light and crackle loop, 14 m/s | 2.5 m fire burst, scorch, Ignite 3 s |
 | Blink | Crouch, vanish | 6 m teleport | Cold flash and rune sparks at both ends |

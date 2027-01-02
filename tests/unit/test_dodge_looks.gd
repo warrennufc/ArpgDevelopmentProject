@@ -176,27 +176,22 @@ func test_a_blink_flashes_where_he_left_and_where_he_came_and_nowhere_else() -> 
 		await _open(&"blink", hz)
 		var fx := stage.player.get_node(^"DodgeFx") as DodgeFx
 		var from := stage.player.global_position
-		var places: Array[Vector3] = []
-		fx.child_entered_tree.connect(
-			func(node: Node) -> void:
-				if node is CPUParticles3D:
-					(
-						(func() -> void: places.append((node as Node3D).global_position))
-						. call_deferred()
-					)
-		)
+		var made := fx.get_child_count()
 		await stage.tap(&"dodge")
-		await stage.seconds(0.3)
-		assert_eq(places.size(), 2, "%d Hz: one at each end" % hz)
-		if places.size() == 2:
-			assert_almost_eq(LocomotionMath.flat(places[0] - from).length(), 0.0, 0.01, "out")
-			var here := stage.player.global_position
-			assert_almost_eq(LocomotionMath.flat(places[1] - here).length(), 0.0, 0.01, "in")
+		var lit := [false, false]
+		for i in int(0.3 * hz):
+			await stage.ticks(1)
+			lit = [lit[0] or fx.blink_out.is_lit(), lit[1] or fx.blink_in.is_lit()]
+		assert_eq(lit, [true, true], "%d Hz: one at each end" % hz)
+		var here := stage.player.global_position
+		assert_true(LocomotionMath.flat(here - from).length() > 2.0, "he has gone")
+		var out := LocomotionMath.flat(fx.blink_out.global_position - from).length()
+		assert_almost_eq(out, 0.0, 0.01, "one where he left")
+		var come := LocomotionMath.flat(fx.blink_in.global_position - here).length()
+		assert_almost_eq(come, 0.0, 0.01, "one where he came")
 		await stage.seconds(0.6)
-		var left := fx.get_children().filter(
-			func(node: Node) -> bool: return node != fx.ring and node != fx.streak
-		)
-		assert_eq(left.size(), 0, "nothing stays")
+		assert_false(fx.blink_out.is_lit() or fx.blink_in.is_lit(), "nothing stays")
+		assert_eq(fx.get_child_count(), made, "and no node was made for it")
 		await after_each()
 
 

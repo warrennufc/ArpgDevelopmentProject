@@ -247,6 +247,11 @@ func burst() -> void:
 		burst_apart.emit(global_position)
 
 
+## The way its dead body lies, or is going to. None while it lives, or where it slumped.
+func lies_along() -> Vector3:
+	return Vector3.ZERO if _fall == null else _fall.lies_along
+
+
 ## Ground-plane distance between two points.
 static func planar_distance(a: Vector3, b: Vector3) -> float:
 	return Vector2(b.x - a.x, b.z - a.z).length()
