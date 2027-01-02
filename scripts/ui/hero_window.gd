@@ -26,6 +26,7 @@ var bag_cells: Array[ItemCell] = []
 var _tips: Array[ItemTip] = []
 var _pointed: ItemCell
 var _dragged: ItemCell
+var _stale := false
 var _title := UiLook.label("", 32, UiLook.BRIGHT, 500, true)
 var _under := UiLook.label("", 18, UiLook.QUIET)
 var _damage := UiLook.label("", 30, UiLook.BRIGHT, 700)
@@ -62,18 +63,31 @@ func _init() -> void:
 		tip.z_index = 10
 		_tips.append(tip)
 		add_child(tip)
+	visibility_changed.connect(_refresh_if_stale)
 	visibility_changed.connect(_forget_pointed)
 
 
 func show_sheet(of: HeroSheet) -> void:
-	if sheet != null and sheet.changed.is_connected(refresh):
-		sheet.changed.disconnect(refresh)
+	if sheet != null and sheet.changed.is_connected(_on_changed):
+		sheet.changed.disconnect(_on_changed)
 	sheet = of
-	sheet.changed.connect(refresh)
+	sheet.changed.connect(_on_changed)
 	refresh()
 
 
+## Everything is written anew once a frame at most, and only while somebody reads it: a pack
+## that dies at one blow changes the sheet a dozen times on one tick.
+func _on_changed() -> void:
+	_stale = true
+
+
+func _refresh_if_stale() -> void:
+	if _stale and is_visible_in_tree():
+		refresh()
+
+
 func refresh() -> void:
+	_stale = false
 	_title.text = "The Stranger"
 	_under.text = "Level %d %s" % [sheet.level, sheet.hero_class.capitalize()]
 	var totals := sheet.totals()
@@ -107,6 +121,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	_refresh_if_stale()
 	var alt := Input.is_key_pressed(KEY_ALT)
 	if alt != _alt:
 		_alt = alt

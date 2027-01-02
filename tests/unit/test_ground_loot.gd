@@ -87,6 +87,7 @@ func test_thirty_items_from_one_spot_lie_apart() -> void:
 	var at := Vector3(5, 0, 0)
 	for i in 30:
 		loot.drop_item(item(), at)
+	send_off()
 	var far := 0.0
 	for i in 30:
 		var spot := loot.drops[i].spot
@@ -102,7 +103,9 @@ func test_thirty_items_from_one_spot_lie_apart() -> void:
 func test_a_few_items_stay_close_to_the_body() -> void:
 	await open()
 	for i in 40:
-		var spot := loot.drop_item(item(), Vector3(5, 0, 0)).spot
+		loot.drop_item(item(), Vector3(5, 0, 0))
+		send_off()
+		var spot := loot.drops[0].spot
 		var out := MeleeChaser.planar_distance(spot, Vector3(5, 0, 0))
 		assert_true(out >= 0.79 and out <= 1.61, "%.2f m" % out)
 		loot.drops.pop_back().free()
@@ -120,7 +123,9 @@ func test_two_hundred_kills_land_where_he_walks() -> void:
 		var body: Vector3 = COURSE[place][1]
 		var spots := PackedVector3Array()
 		for i in 40:
-			var spot := loot.drop_item(item(), body).spot
+			loot.drop_item(item(), body)
+			send_off()
+			var spot := loot.drops[0].spot
 			loot.drops.pop_back().free()
 			spots.append(spot)
 			var way := NavigationServer3D.map_get_path(map, hero.global_position, spot, true)
@@ -160,7 +165,7 @@ func _build_course() -> void:
 		for x in range(-16, 16):
 			for z in range(-12, 16):
 				var at := Vector3(box[2].x + (x + 0.5) * CELL, 0, (z + 0.5) * CELL)
-				var off := (at - box[2]).abs() - box[3] / 2.0
+				var off: Vector3 = (at - box[2]).abs() - box[3] / 2.0
 				var beside := maxf(off.x, off.z)
 				if ledge and beside < -CLEAR:
 					at.y = HIGH
@@ -237,6 +242,7 @@ func test_dead_he_is_thought_to_stand_where_he_will_rise() -> void:
 	await stage.ticks(2)
 	hero.take_hit(99999.0, Vector3(60, 0, -5))
 	var drop := loot.drop_item(item(), COURSE["ledge"][1])
+	send_off()
 	assert_almost_eq(drop.spot.y, HIGH, 0.1, "up there, where he will stand")
 
 
@@ -249,10 +255,12 @@ func test_the_test_floor_keeps_the_newest_sixty() -> void:
 		first.append(loot.drop_item(item(kinds[i % 5]), Vector3(5, 0, 0)))
 	assert_eq(loot.drops.size(), 60)
 	loot.drop_item(item(MAGIC), Vector3(5, 0, 0))
+	send_off()
 	assert_eq(loot.drops.size(), 60)
 	assert_false(first[1] in loot.drops, "the oldest common goes first")
 	for i in 60:
 		loot.drop_item(item(RARE), Vector3(5, 0, 0))
+	send_off()
 	assert_eq(loot.drops.size(), 60)
 	for i in 60:
 		var stays: bool = first[i] in loot.drops
@@ -262,6 +270,7 @@ func test_the_test_floor_keeps_the_newest_sixty() -> void:
 func test_labels_never_overlap() -> void:
 	await open()
 	var at := Vector3(5, 0, 0)
+	look_toward(Vector3(5, 0, 0))
 	for i in 10:
 		lay(item(RARE, &"two_hand_axe_b2"), at)
 	loot.labels.lay_out(0.01)
@@ -283,6 +292,7 @@ func test_labels_never_overlap() -> void:
 
 func test_a_label_comes_when_the_item_lands() -> void:
 	await open()
+	look_toward(Vector3(5, 0, 0))
 	var drop := loot.drop_item(item(), Vector3(5, 0, 0))
 	await stage.seconds(0.3)
 	loot.labels.lay_out(0.01)
@@ -295,6 +305,7 @@ func test_a_label_comes_when_the_item_lands() -> void:
 
 func test_the_fight_comes_before_the_label() -> void:
 	await open()
+	look_toward(Vector3(5, 0, 0))
 	var drop := lay(item(), Vector3(5, 0, 0))
 	loot.labels.lay_out(1.0)
 	loot.labels.lay_out(1.0)
@@ -327,6 +338,7 @@ func _ring_strokes() -> int:
 func test_the_floor_hides_what_is_too_poor() -> void:
 	await open()
 	sheet.level = 25
+	look_toward(Vector3(5, 0, 0))
 	var poor := lay(item(COMMON, &"plate_head_b1", 5), Vector3(5, 0, 0))
 	var fair := lay(item(COMMON, &"plate_head_b2", 15), Vector3(6, 0, 2))
 	var magic := lay(item(MAGIC, &"plate_head_b1", 5), Vector3(7, 0, 4))
@@ -368,7 +380,7 @@ func test_a_level_flares_once() -> void:
 	await open()
 	sheet.level = 1
 	sheet.xp = 0.0
-	die(Vector3(5, 0, 0), {"rank": "boss", "level": 20})
+	die(Vector3(5, 0, 0), {"rank": "boss", "level": 3})
 	assert_true(sheet.level > 2, "several levels at once")
 	var flares := hero.get_children().filter(func(node: Node) -> bool: return node is LevelFlare)
 	assert_eq(flares.size(), 1)

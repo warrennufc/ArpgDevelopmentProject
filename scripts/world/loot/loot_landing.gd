@@ -31,6 +31,7 @@ const WAY_BACK := 5.0
 const DETOUR := 20.0
 
 var _numbers: Dictionary
+var _apart_squared := 0.0
 var _space: PhysicsDirectSpaceState3D
 var _map: RID
 var _has_map := false
@@ -48,6 +49,7 @@ var _tick := -1
 
 func _init(ground_numbers: Dictionary) -> void:
 	_numbers = ground_numbers
+	_apart_squared = float(_numbers["apart_m"]) ** 2
 	_ray.collision_mask = WORLD
 	var ball := SphereShape3D.new()
 	ball.radius = ROOM
@@ -116,7 +118,7 @@ func _on_map(at: Vector3) -> Vector3:
 
 ## The first good spot from the inside out, ring by ring.
 func _comb(
-	middle: Vector3, near: float, far: float, taken: PackedVector3Array, turn: float
+	middle: Vector3, near: float, far: float, taken: PackedVector2Array, turn: float
 ) -> Vector3:
 	var out := near
 	while out <= far + 0.001:
@@ -130,10 +132,10 @@ func _comb(
 
 
 ## The ground at a spot, or INF when nothing may come to rest there. Cheapest question first.
-func _stand(at: Vector3, taken: PackedVector3Array) -> Vector3:
-	var apart: float = _numbers["apart_m"]
+func _stand(at: Vector3, taken: PackedVector2Array) -> Vector3:
+	var flat := Vector2(at.x, at.z)
 	for other in taken:
-		if Vector2(other.x - at.x, other.z - at.z).length_squared() < apart * apart:
+		if flat.distance_squared_to(other) < _apart_squared:
 			return Vector3.INF
 	var level := _level_at(at)
 	if level == Vector3.INF:
@@ -175,11 +177,12 @@ func _walks(from: Vector3, to: Vector3, longest: float) -> bool:
 	)
 
 
-static func _within(spots: PackedVector3Array, middle: Vector3, far: float) -> PackedVector3Array:
-	var near := PackedVector3Array()
+## The spots near enough to matter, seen from above.
+static func _within(spots: PackedVector3Array, middle: Vector3, far: float) -> PackedVector2Array:
+	var near := PackedVector2Array()
 	for at in spots:
 		if Vector2(at.x - middle.x, at.z - middle.z).length_squared() < far * far:
-			near.append(at)
+			near.append(Vector2(at.x, at.z))
 	return near
 
 

@@ -83,7 +83,7 @@ func test_f_stops_neither_a_run_nor_a_swing_nor_a_dodge() -> void:
 func _second_of(doing: String, scheme: Player.ControlScheme, with_f: bool) -> Dictionary:
 	await open(scheme)
 	for i in 12:
-		lay(item(), Vector3(0.5, 0, -i * 0.6))
+		lay(item(), Vector3(1.5, 0, -i * 0.6))
 	var mob := stand(Vector3(0, 0, -2)) if doing == "swing" else null
 	stage.aim_at(Vector3(0, 0, -2) if mob else Vector3(0, 0, -6))
 	await stage.ticks(2)
@@ -115,11 +115,13 @@ func test_an_enemy_near_the_label_is_attacked() -> void:
 		var cursor: Vector3 = hero._cursor_ground_point()
 		var mob := stand(cursor + Vector3(0.8 + 0.4, 0, 0))
 		await stage.ticks(2)
-		await click()
+		stage.mouse(true)
+		await stage.ticks(1)
+		assert_eq(hero.attack.target, mob, "scheme %d: it is for the enemy" % scheme)
+		stage.mouse(false)
 		await stage.ticks(1)
 		assert_true(drop in loot.drops, "the label took no click")
-		assert_true(hero.attack.swing.is_busy() or hero.has_move_target(), "he goes for it")
-		assert_eq(hero.attack.target, mob, "scheme %d" % scheme)
+		assert_true(hero.attack.swing.is_busy(), "he strikes")
 
 
 func test_shift_and_click_always_attacks() -> void:

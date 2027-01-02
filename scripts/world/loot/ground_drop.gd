@@ -10,7 +10,8 @@ extends Node3D
 ## It touches the ground. Audio hangs the sounds of spec 0010 here.
 signal landed
 
-enum State { FLYING, LYING, TAKEN }
+## FALLEN: it left the body, and the place it goes to is still being looked for.
+enum State { FALLEN, FLYING, LYING, TAKEN }
 
 const BEAM_SHADER := preload("res://assets/shaders/loot_beam.gdshader")
 const COIN := Color("d8ab45")
@@ -42,13 +43,14 @@ var item: GearItem
 var gold := 0
 ## Where it lands.
 var spot := Vector3.ZERO
-var state := State.FLYING
+var state := State.FALLEN
 ## Falls from the hero's own bag, so F leaves it alone until he has gone away from it.
 var put_down := false
 ## Too poor for him to see, unless he asks (rule 7).
 var poor := false
 
 var _age := 0.0
+var _left_at := 0.0
 var _flight := 0.35
 var _born := Engine.get_physics_frames()
 var _from := Vector3.ZERO
@@ -59,6 +61,11 @@ var _spin := 0.0
 var _lies := Basis.IDENTITY
 ## Where its middle rests over the ground.
 var _rests := LIFT
+
+
+func _init() -> void:
+	_look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_look)
 
 
 static func of_item(what: GearItem) -> GroundDrop:
@@ -73,11 +80,14 @@ static func of_gold(amount: int) -> GroundDrop:
 	return drop
 
 
-## Sends it on its way from a body at [param from].
+## Sends it on its way from a body at [param from], to land [param seconds] after it fell.
 func throw(from: Vector3, to: Vector3, seconds: float, turn: float) -> void:
+	state = State.FLYING
 	_from = from + Vector3.UP * FROM
 	spot = to
-	_flight = seconds
+	_left_at = _age
+	_flight = maxf(seconds - _age, 0.001)
+	show()
 	_spin = turn
 	if item != null:
 		var small := item.slot() in SMALL_KINDS
@@ -89,8 +99,6 @@ func throw(from: Vector3, to: Vector3, seconds: float, turn: float) -> void:
 	else:
 		_look.mesh = coins()
 		_lies = Basis(Vector3.UP, turn * PI)
-	_look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_look)
 	_pose()
 	reset_physics_interpolation()
 
@@ -102,9 +110,8 @@ func step(delta: float, hero: Vector3) -> void:
 	_age += delta
 	match state:
 		State.FLYING:
-			if _age >= _flight - 0.0001:
+			if _age >= _left_at + _flight - 0.0001:
 				state = State.LYING
-				_age = _flight
 				landed.emit()
 		State.LYING:
 			_hop_left = maxf(_hop_left - delta, 0.0)
@@ -149,7 +156,7 @@ func raise_beam(height: float, color: Color) -> void:
 func _pose() -> void:
 	match state:
 		State.FLYING:
-			var share := clampf(_age / _flight, 0.0, 1.0)
+			var share := clampf((_age - _left_at) / _flight, 0.0, 1.0)
 			var at := _from.lerp(spot + Vector3.UP * _rests, share)
 			at.y += ARC * 4.0 * share * (1.0 - share)
 			position = at

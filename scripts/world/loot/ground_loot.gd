@@ -35,12 +35,17 @@ const BAND := 10
 @export var is_test_floor := false
 ## Poor items stay out of sight until Alt is held (rule 7).
 @export var hides_poor := true
+## Landing places looked for on one tick at most. A whole pack of rares can die at one blow;
+## what has to wait leaves the body a tick or two later and still lands on time.
+@export var spots_a_tick := 4
 
 var rng := RandomNumberGenerator.new()
 var labels := LootLabels.new()
 ## What lies or flies here, oldest first.
 var drops: Array[GroundDrop] = []
 
+## Fallen on this tick or the last, and not sent on their way yet: [drop, body].
+var _waiting: Array[Array] = []
 ## What he has taken, still on its way to him. Each frees itself as it gets there.
 var _leaving: Array[GroundDrop] = []
 var _numbers: Dictionary = LootRules.numbers()
@@ -85,16 +90,17 @@ func _exit_tree() -> void:
 func _physics_process(delta: float) -> void:
 	if delta <= 0.0 or not _find_hero():
 		return
+	_send_off()
 	var at := _player.global_position
 	for drop: GroundDrop in drops.duplicate():
 		drop.step(delta, at)
 		if drop.put_down and _metres(drop) >= float(_pick["dropped_again_m"]):
 			drop.put_down = false
-	_leaving = _leaving.filter(
-		func(drop: GroundDrop) -> bool: return not drop.is_queued_for_deletion()
-	)
-	for drop in _leaving:
-		drop.step(delta, at)
+	for i in range(_leaving.size() - 1, -1, -1):
+		if is_instance_valid(_leaving[i]):
+			_leaving[i].step(delta, at)
+		else:
+			_leaving.remove_at(i)
 	if _player.vitals.is_down():
 		_walks_for = null
 		_key_left = 0.0
@@ -110,7 +116,7 @@ func _process(_delta: float) -> void:
 	if _sheet == null:
 		return
 	for drop in drops:
-		drop.visible = not is_hidden(drop)
+		drop.visible = drop.state != GroundDrop.State.FALLEN and not is_hidden(drop)
 
 
 ## The hero of this scene and the sheet of the class he is now. False without one.
@@ -175,16 +181,30 @@ func put_down(item: GearItem) -> GroundDrop:
 
 
 func _throw(drop: GroundDrop, where: Vector3) -> GroundDrop:
-	var spots := PackedVector3Array()
-	for other in drops:
-		spots.append(other.spot)
-	var to := _landing.spot(get_world_3d(), where, _stands_at(), spots, rng)
+	drop.spot = where
+	drop.hide()
 	add_child(drop)
-	drop.throw(where, to, _ground["land_seconds"], rng.randf_range(-1.0, 1.0))
 	drop.landed.connect(_on_landed.bind(drop))
 	drops.append(drop)
-	_keep_newest()
+	_waiting.append([drop, where])
 	return drop
+
+
+## Finds a place for what fell, oldest first, and sends it there.
+func _send_off() -> void:
+	if not _waiting.is_empty():
+		_keep_newest()
+	for i in mini(spots_a_tick, _waiting.size()):
+		var next: Array = _waiting.pop_front()
+		if not is_instance_valid(next[0]) or next[0].is_queued_for_deletion():
+			continue
+		var drop: GroundDrop = next[0]
+		var spots := PackedVector3Array()
+		for other in drops:
+			if other.state != GroundDrop.State.FALLEN:
+				spots.append(other.spot)
+		var to := _landing.spot(get_world_3d(), next[1], _stands_at(), spots, rng)
+		drop.throw(next[1], to, _ground["land_seconds"], rng.randf_range(-1.0, 1.0))
 
 
 ## Where he will walk from: dead, he rises at the zone's start (rule 4).

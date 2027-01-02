@@ -54,6 +54,12 @@ func open(scheme := WASD, hz := 120) -> void:
 	await stage.settle()
 
 
+## Everything that fell is on its way, however much it is.
+func send_off() -> void:
+	while not loot._waiting.is_empty():
+		loot._send_off()
+
+
 func item(rarity := MAGIC, base := &"ruby_ring", level := 18) -> GearItem:
 	return GearItem.roll(loot.rng, base, rarity, level, "warrior")
 
@@ -92,7 +98,12 @@ func in_bag() -> int:
 ## Moves the picture until the middle of a label is under the mouse.
 func point_at(drop: GroundDrop) -> void:
 	await tree.process_frame
+	# Near the corner of the picture, where the mouse of a headless run is.
+	stage.aim_at(drop.spot)
 	loot.labels.lay_out(1.0)
+	if not loot.labels.plates.has(drop):
+		fail("no label to point at: %s %s" % [drop.state, drop.spot])
+		return
 	var off: Vector2 = loot.labels.plates[drop].get_center()
 	off -= stage.get_viewport().get_mouse_position()
 	var metre := stage.get_viewport().get_visible_rect().size.y / stage.camera.size
@@ -100,6 +111,12 @@ func point_at(drop: GroundDrop) -> void:
 	stage.camera.global_position += (view.x * off.x - view.y * off.y) / metre
 	loot.labels.lay_out(1.0)
 	assert_eq(loot.labels.drop_at(stage.get_viewport().get_mouse_position()), drop, "pointed at")
+
+
+## Brings a place well into the picture: the headless mouse is in its top left corner.
+func look_toward(at: Vector3) -> void:
+	stage.aim_at(at + Vector3(-12, 0, 2))
+	stage.camera.reset_physics_interpolation()
 
 
 func click() -> void:
