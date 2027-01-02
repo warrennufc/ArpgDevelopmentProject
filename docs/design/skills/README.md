@@ -16,6 +16,7 @@ This page is the contract the three class files share: one tree shape, one damag
 - Three classes, three weapon-based trees each. 10 talents per tree: 4 actives (5 ranks), 5 passives (3 ranks), 1 capstone (1 rank). Tier 2, 3 and 4 open at 5, 10 and 15 points in the tree; the capstone needs 20 points and character level 30. 100 levels, 1 point per level gained, 99 in total (decision 0001, PR #23).
 - No mana, rage or potions. Cooldowns are the only limit. A landed basic attack takes 0.25 s off every skill cooldown, once per attack, and never off the class dodge.
 - Class dodge on Space, 3 s: Leap, Dash, Blink. No talent changes that 3 s.
+- The heroes make no breathing sound (M, 2027-01-01). No skill may ask for one: no held, steady, heavy or sharp breath. One grunt of effort on a big blow, and the shouts of Warcry, are voice and stay.
 - 0 ms hit-stop. The dodge cancels anything, windup included; a skill cancelled in windup refunds its cooldown.
 - Classes are weapon-locked, and a skill must only make sense with its own class's weapon (spec 0004, PR #49).
 - WASD with mouse aim and click-to-move are both built to full quality.
@@ -72,7 +73,7 @@ Base rules: the core fundamentals, `docs/design/fundamentals/` in [PR #149](http
 | Damage taken | Shock (+5% a stack, 3 stacks, 3 s), Wither and every "bonus damage taken" on a skill add together, after Armor |
 | Damage over time | Fixed when it lands: after multipliers, before crit. Bonus damage over time multiplies it once more. Ticks every 0.5 s, cannot crit, be dodged or blocked. Bleed also skips Armor. One Bleed and one Ignite per target: **the strongest stays, meaning the one with most damage left to deal** |
 | Defaults | Bleed 60% and Ignite 80% of the hit over 4 s, Wither 15% a stack over 5 s, 5 separate stacks. Bleed doubles while the target moves. **A skill that states its own % SP uses that instead**; every Bleed and Ignite here does |
-| Mobs | Normal mob: 80 × 1.04^(L−1) × (1 + 5.8% a level from 1 to 23, then 2.15% a level to 60) life. Boss: 25 times that |
+| Mobs | Normal mob: 80 × 1.04^(L−1) × (1 + 6.15% a level from 1 to 23, then 1.94% a level to 60) life. Boss: 25 times that |
 
 **What #149 does not have, added here (PROPOSED):**
 
@@ -96,7 +97,7 @@ The effects themselves (Chill, Freeze, Stun, Blind, Stagger, rests, Shatter, Ove
 
 ## Where this differs from #149
 
-#149 has taken over four proposals from the simulation of these trees: the `skill` row (1.3 / 1.9 / 2.45 / 2.5 / 2.6 / 2.6), mob life that climbs fast early and slower later (now +5.8% a level to 23, then +2.15% to 60), a boss that takes 85% of every damage type, and an average Mage with half the spell damage spec 0005 had then. Still open:
+#149 has taken over four proposals from the simulation of these trees: the `skill` row (1.3 / 1.9 / 2.45 / 2.5 / 2.6 / 2.6), mob life that climbs fast early and slower later (now +6.15% a level to 23, then +1.94% to 60), a boss that takes 85% of every damage type, and an average Mage with half the spell damage spec 0005 had then. Still open:
 
 | Topic | #149 | Here | Recommendation |
 | --- | --- | --- | --- |

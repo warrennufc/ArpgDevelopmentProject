@@ -105,6 +105,23 @@ jobs:
         run: |
           python3 -m unittest tools/design/test_smith_sim.py
           python3 tools/design/smith_sim.py --check
+      - name: Gold, vendors and meals (spec 0016)
+        run: |
+          python3 -m unittest tools/design/test_gold_sim.py
+          python3 tools/design/gold_sim.py --check
+      - name: Unique items (spec 0017)
+        run: |
+          python3 -m unittest tools/design/test_unique_sim.py
+          python3 tools/design/unique_sim.py --check
+      - name: Status looks and life by damage type (spec 0009, fundamentals 05)
+        run: |
+          python3 -m unittest tools/design/test_status_looks.py tools/design/test_life_by_type.py
+          python3 tools/design/life_by_type.py --check
+      - name: Blow timing, packs and warnings, zone limits (specs 0014 and 0015, #211)
+        run: |
+          python3 -m pytest -q tools/design/test_blow_timing.py tools/design/test_pack_fight.py tools/design/test_zone_limits.py
+          python3 tools/design/blow_timing.py --check
+          python3 tools/design/pack_fight.py --check
       - name: Rebuild reach tool (one edit rebuilds only what stands near it)
         run: python3 -m unittest tools/world/levels/test_rebuild_reach.py
 

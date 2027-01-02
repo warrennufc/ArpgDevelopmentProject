@@ -10,6 +10,7 @@ Status: **PROPOSED** by Design, waiting on M's review. Decided by M on 2026-12-2
 | [02 Damage pipeline](02-damage-pipeline.md) | What happens, in order, when a hit lands? |
 | [03 Levelling and zone difficulty](03-levelling-and-zone-difficulty.md) | How fast do I level, and how tough is each zone? |
 | [04 Balance targets](04-balance-targets.md) | How long should fights last, and do they? |
+| [05 Life by damage type](05-life-by-damage-type.md) | Which damage type would kill me soonest? |
 
 Numbers: [`data/balance/fundamentals.json`](../../../data/balance/fundamentals.json). Formulas: [`combat_math.gd`](../../../scripts/combat/combat_math.gd). Simulation: [`simulate.gd`](../../../tools/design/fundamentals/simulate.gd).
 

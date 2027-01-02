@@ -117,7 +117,7 @@ A boss is never knocked back or moved, and each Stagger adds 100 points to its b
 - **Crit, speed, DoT:** the shove can crit, the reflect cannot; speed shortens raising, shove and recovery, never the 2 s; no DoT.
 - **Control:** the guard faces the cursor. WASD walks any way, so backing off with the guard up is easy. In click-to-move the guard faces the cursor while the left button is up; pressing it locks the guard's facing and walks to the cursor, so backing off works there too.
 - **Reads as:** a planted, still shape behind a raised disc, then a short fan forward.
-- **Later: animation / VFX / sound:** guard walk, brace on hit, shove; silver sparks at each block, brighter for the timed one; rising knocks of iron on wood, a held breath and a heavy exhale.
+- **Later: animation / VFX / sound:** guard walk, brace on hit, shove; silver sparks at each block, brighter for the timed one; rising knocks of iron on wood, one short grunt on the shove.
 
 #### Iron Oath
 
@@ -155,7 +155,7 @@ A boss is never knocked back or moved, and each Stagger adds 100 points to its b
 - **Crit, speed, DoT:** crit rolled per enemy; speed shortens both phases and the sweep; no Bleed without Bloodrush.
 - **Control:** standard.
 - **Reads as:** a wide flat crescent open only at the hero's back.
-- **Later: animation / VFX / sound:** full-body sweep and a backhand return; pale silver crescent that lasts under 0.2 s; low rush of air, wet thuds in sequence, a heaved breath. Grass and cloth in the arc bend.
+- **Later: animation / VFX / sound:** full-body sweep and a backhand return; pale silver crescent that lasts under 0.2 s; low rush of air, wet thuds in sequence, one grunt on the first sweep. Grass and cloth in the arc bend.
 
 #### Headlong
 
@@ -179,7 +179,7 @@ A boss is never knocked back or moved, and each Stagger adds 100 points to its b
 - **Crit, speed, DoT:** crit rolled per turn and enemy; speed shortens the whole spin and keeps six hits; with Bloodrush it only refreshes a Bleed.
 - **Control:** movement from the keys in WASD, from the held cursor in click-to-move.
 - **Reads as:** a full, moving circle with the hero as its hub.
-- **Later: animation / VFX / sound:** pivoting steps, haft at full length, stagger-step out; silver ring with a brighter blade point; beating air that quickens, breath on each turn. Leaves and dust circle outward.
+- **Later: animation / VFX / sound:** pivoting steps, haft at full length, stagger-step out; silver ring with a brighter blade point; beating air that quickens, a boot scraping round on each turn. Leaves and dust circle outward.
 
 #### Bloodrush
 
@@ -191,7 +191,7 @@ A boss is never knocked back or moved, and each Stagger adds 100 points to its b
 - **Crit, speed, DoT:** Bleed cannot crit; faster attacks spread it sooner but do not make it stronger; doubled while the target moves.
 - **Control:** standard; needs no aim.
 - **Reads as:** a hunched forward lean with a dark, dripping axe edge.
-- **Later: animation / VFX / sound:** thumb drawn along the blade, shoulders drop; dark red edge kept off telegraph red, ichor drips on Bleeding enemies; a hard inhale, a heartbeat under the fight.
+- **Later: animation / VFX / sound:** thumb drawn along the blade, shoulders drop; dark red edge kept off telegraph red, ichor drips on Bleeding enemies; a thumb rasping along the edge, a heartbeat under the fight.
 
 #### Red Harvest (capstone)
 

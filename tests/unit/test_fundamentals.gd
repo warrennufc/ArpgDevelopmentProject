@@ -209,8 +209,8 @@ func test_bad_inputs_never_heal_or_break() -> void:
 func test_mob_values() -> void:
 	assert_almost_eq(Rules.mob_life(t, 1, "chaser"), 80.0, 0.001, "spec 0002 test mob")
 	assert_almost_eq(Rules.mob_life(t, 1, "bruiser", "magic"), 400.0)
-	assert_almost_eq(Rules.mob_life(t, 11, "chaser"), 187.10, 0.01)
-	assert_almost_eq(Rules.mob_life(t, 45, "chaser"), 1235.2, 0.1, "slower growth after 23")
+	assert_almost_eq(Rules.mob_life(t, 11, "chaser"), 191.25, 0.01)
+	assert_almost_eq(Rules.mob_life(t, 45, "chaser"), 1249.0, 0.1, "slower growth after 23")
 	assert_almost_eq(Rules.mob_taken(t, "boss", "fire"), 0.85)
 	assert_almost_eq(Rules.mob_taken(t, "bruiser", "fire"), 1.0)
 	assert_almost_eq(Rules.mob_taken(t, "boss", "bleed"), 0.85, 0.001, "a boss resists Bleed too")
@@ -376,6 +376,10 @@ func test_hard_pack_puts_bruisers_last() -> void:
 		assert_true(mobs.size() >= 6, "M approved harder packs of six or more")
 		for i in mobs.size():
 			assert_eq(mobs[i]["heavy"], i >= mobs.size() - int(pack["bruisers"]))
+		# Only these bruisers have more life (spec 0015).
+		var usual := Rules.mob_life(t, 8, "bruiser", "normal")
+		var extra: float = t["hard_pack"]["bruiser_life_multiplier"]
+		assert_almost_eq(mobs[-1]["life"], usual * extra, 0.001)
 
 
 ## Great gear may pull the classes further apart than average gear, up to a limit.

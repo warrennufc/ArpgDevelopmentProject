@@ -342,7 +342,8 @@ static func _pack(
 
 ## A harder pack: the same mobs and hits, but more of them, with bruisers.
 ## Bruisers come last because the hero hits the front of the list first: chasers
-## hurt more for the life they have, so a good player clears them first.
+## hurt more for the life they have, so a good player clears them first. They have
+## a little more life than elsewhere, or standing still wins too often (spec 0015).
 static func hard_pack(
 	t: Dictionary, level: float, act: String, rng: RandomNumberGenerator
 ) -> Array[Dictionary]:
@@ -352,6 +353,8 @@ static func hard_pack(
 	for i in int(pack["attackers"]):
 		var role := "chaser" if i < chasers else "bruiser"
 		mobs.append(make_mob(t, level, role, "normal", rng))
+		if role == "bruiser":
+			mobs[-1]["life"] *= t["hard_pack"]["bruiser_life_multiplier"]
 	return mobs
 
 
@@ -597,14 +600,16 @@ static func _hard_pack_table(t: Dictionary) -> String:
 		var pack: Dictionary = t["hard_pack"]["acts"][act]
 		packs.append("%d in act %s (%d bruisers)" % [pack["attackers"], act, pack["bruisers"]])
 	var moving: Dictionary = t["hard_pack"]["moving_hero"]
-	var facts := [", ".join(packs), moving["attacking_time_pct"]]
+	var extra_life: float = (t["hard_pack"]["bruiser_life_multiplier"] - 1.0) * Rules.PERCENT
+	var facts := [", ".join(packs), extra_life, moving["attacking_time_pct"]]
 	facts += moving["swings_avoided_pct"].values() + [moving["slams_avoided_pct"]]
 	facts.append(moving["clumsy_slams_avoided_pct"])
 	return _table(
 		"Trading blows with a harder pack",
 		(
 			(
-				"Attackers: %s. Every hit is the same size as before. "
+				"Attackers: %s. These bruisers have %.0f%% more life; every hit is the same size as "
+				+ "before. "
 				+ "Share of fights won, chasers killed first. **Stands** never moves or dodges. "
 				+ "**Moves** attacks %d%% of the time, avoids %d%% (Warrior), %d%% (Ranger) or "
 				+ "%d%% (Mage) of ordinary swings, and %d%% of slams. "

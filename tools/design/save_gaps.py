@@ -35,14 +35,17 @@ NOTICE = float(re.search(r"notice_range = ([\d.]+)", (ROOT / "data" / "enemies" 
 
 
 def role_shares():
-    """{creature id: its share of a chaser's time}. Supports and ambushers have no numbers yet and count as a chaser."""
+    """{creature id: its share of a chaser's time}. Supports and ambushers have no numbers yet and count as a chaser.
+    A neutral animal is not fought. Rats have no row of their own: small and many, so swarmers, as in pack_fight.py."""
     out = {}
     for line in BESTIARY.read_text().splitlines():
         cells = [c.strip() for c in line.split("|")]
         if len(cells) > 3 and "," in cells[2]:
             name = cells[1].lower().replace("the ", "").replace("ú", "u").replace("é", "e").replace("í", "i")
             role = next((r for r in ROLES if r in cells[2]), "chaser")
-            out[re.sub(r"[^a-z]+", "_", name.replace("'", ""))] = RULES["mobs"]["roles"][role]["xp"]
+            share = 0.0 if "neutral" in cells[2] else RULES["mobs"]["roles"][role]["xp"]
+            out[re.sub(r"[^a-z]+", "_", name.replace("'", ""))] = share
+    out["gutter_rats"] = RULES["mobs"]["roles"]["swarmer"]["xp"]
     return out
 
 

@@ -1,0 +1,122 @@
+{
+  "spec": "docs/design/specs/0017-unique-items.md",
+  "note": "PROPOSED by Design. The only home of the uniques' numbers: the game and tools/design/unique_sim.py both read them. Names are working text for Story. A line names a mod of gear_mods.json and the first and last tier its roll spans, so its range follows that file. What each effect key means is in the spec. unhit_seconds, leap_landing, dodge_ready and basic_cooldown touch rules of the fundamentals for this hero only.",
+  "drop": {
+    "own_class": 1.0,
+    "fits_his_hands_first": true,
+    "levels_below": 30,
+    "not_yet_found_weight": 4,
+    "found_before_weight": 1,
+    "boss_makes_up_for_an_act_without": true
+  },
+  "uniques": [
+    {
+      "id": "corleys_paid_toll", "name": "Corley's Paid Toll", "class": "warrior", "act": 1,
+      "base": "two_hand_axe_b2", "item_level": 12, "home": {"mob": "barnacle_hulk", "name": "Barnacle Hulk"},
+      "lines": [["added_physical", 1, 2], ["weapon_damage_pct", 1, 2], ["strength", 1, 2], ["crit_chance", 1, 1]],
+      "changes": "sundering_strike",
+      "effect": {"id": "spent_momentum", "bonus_damage_pct_per_stack": 24, "most_stacks": 5},
+      "line": "Sundering Strike spends all your Momentum: +{bonus_damage_pct_per_stack}% bonus damage for each stack.",
+      "build": "Reaper"
+    },
+    {
+      "id": "breedas_long_tally", "name": "Breeda's Long Tally", "class": "ranger", "act": 1,
+      "base": "bow_b2", "item_level": 12, "home": {"mob": "wrack_mother", "name": "The Wrack Mother"},
+      "lines": [["added_physical", 1, 2], ["weapon_damage_pct", 1, 2], ["agility", 1, 2], ["crit_chance", 1, 1]],
+      "changes": "blast_shot",
+      "effect": {"id": "lodged_arrows", "most": 4, "seconds": 6, "damage_pct_sp": 35, "radius_m": 2.0},
+      "line": "Arrows of your basic attack stay in the body, {most} at most. Blast Shot bursts them, each for {damage_pct_sp}% Skill Power.",
+      "build": "lane_warden"
+    },
+    {
+      "id": "orlans_lit_crook", "name": "Orlan's Lit Crook", "class": "mage", "act": 1,
+      "base": "staff_b2", "item_level": 12, "home": {"mob": "wrack_mother", "name": "The Wrack Mother"},
+      "lines": [["added_fire", 1, 1], ["weapon_damage_pct", 1, 1], ["spell_damage_pct", 1, 1], ["intellect", 1, 1]],
+      "changes": "fireball",
+      "effect": {"id": "lit_staff", "basics": 3, "seconds": 5, "bonus_damage_pct": 20, "ignite_pct_sp": 25, "burst_m": 2.5},
+      "line": "Fireball lights the staff: your next {basics} basic attacks are Fire, burst as wide as Fireball, deal +{bonus_damage_pct}% bonus damage and Ignite all they hit.",
+      "build": "long_burn"
+    },
+    {
+      "id": "garvans_borrowed_steps", "name": "Garvan's Borrowed Steps", "class": "ranger", "act": 2,
+      "base": "leather_boots_b3", "item_level": 22, "home": {"mob": "puca", "name": "The Púca"},
+      "lines": [["move_speed_pct", 3, 3], ["agility", 1, 1], ["stamina", 1, 2], ["dodge_flat", 1, 1]],
+      "changes": "dash",
+      "effect": {"id": "read_the_blow", "bonus_taken_pct": 25, "seconds": 3},
+      "line": "An enemy whose blow you Dash through takes {bonus_taken_pct}% bonus damage from you for {seconds} s.",
+      "build": "in_and_out"
+    },
+    {
+      "id": "the_rowers_count", "name": "The Rower's Count", "class": null, "act": 2,
+      "base": "topaz_ring", "item_level": 24, "home": {"mob": "fergal_the_unlit", "name": "Fergal the Unlit"},
+      "lines": [["added_lightning", 1, 2], ["stamina", 1, 2], ["life_on_hit_pct", 2, 2], ["frost_res", 2, 2]],
+      "changes": "basic_cooldown",
+      "effect": {"id": "counted_stroke", "seconds_off": 0.75},
+      "line": "After each skill, the first basic attack that hits takes {seconds_off} s off your skills instead of 0.25 s.",
+      "build": "any"
+    },
+    {
+      "id": "the_door_of_dunkeel", "name": "The Door of Dunkeel", "class": "warrior", "act": 2,
+      "base": "shield_b3", "item_level": 25, "home": {"mob": "dunkeel_warden", "name": "Dunkeel Warden"},
+      "lines": [["stamina", 1, 1], ["block_chance", 2, 2], ["strength", 1, 2], ["frost_res", 2, 3]],
+      "changes": "shield_bash",
+      "effect": {"id": "loaded_targe", "most": 3, "seconds": 6, "damage_pct_sp": 20, "arc_degrees": 120, "reach_m": 2.0, "beside_pct": 50},
+      "line": "Blocked hits load the targe, {most} at most. Shield Bash spends them, each for +{damage_pct_sp}% Skill Power, and strikes a wide arc: {beside_pct}% to those beside the target.",
+      "build": "Gatekeeper"
+    },
+    {
+      "id": "the_netmenders_hauberk", "name": "The Netmender's Hauberk", "class": "warrior", "act": 3,
+      "base": "plate_chest_b4", "item_level": 34, "home": {"mob": "bog_elk", "name": "Bog Elk"},
+      "lines": [["armor_flat", 2, 3], ["defence_pct", 2, 3], ["stamina", 1, 2], ["strength", 2, 3]],
+      "changes": "leap_landing",
+      "effect": {"id": "drawn_in", "radius_m": 4, "to_m": 1.5, "bonus_taken_pct": 10, "seconds": 2, "breaks_attack_every_s": 6},
+      "line": "Leap's landing draws enemies within {radius_m} m to you instead of pushing them away. They take {bonus_taken_pct}% bonus damage from you for {seconds} s.",
+      "build": "Reaper"
+    },
+    {
+      "id": "brother_colls_cowl", "name": "Brother Coll's Cowl", "class": "mage", "act": 3,
+      "base": "runecloth_head_b4", "item_level": 35, "home": {"mob": "briar_knight", "name": "Briar Knight"},
+      "lines": [["mana_barrier_flat", 2, 3], ["defence_pct", 2, 3], ["intellect", 2, 3], ["cooldown_recovery_pct", 3, 3]],
+      "changes": "hoar_ring",
+      "effect": {"id": "far_ring", "range_m": 9, "way_back_damage_pct": 100},
+      "line": "Hoar Ring opens at the cursor, up to {range_m} m away, and its way back deals {way_back_damage_pct}% of its damage.",
+      "build": "icebreaker"
+    },
+    {
+      "id": "oonas_quiet_girdle", "name": "Oona's Quiet Girdle", "class": null, "act": 3,
+      "base": "studded_belt", "item_level": 38, "home": {"mob": "fear_gorta", "name": "Fear Gorta"},
+      "lines": [["stamina", 2, 3], ["life_regen_pct", 3, 3], ["fire_res", 3, 4], ["chaos_res", 4, 4]],
+      "changes": "unhit_seconds",
+      "effect": {"id": "short_quiet", "unhit_seconds": 2.5},
+      "line": "Your doubled life regeneration and your Mana Barrier's refill start after {unhit_seconds} s without a hit, not 4 s.",
+      "build": "any"
+    },
+    {
+      "id": "the_glassblowers_wraps", "name": "The Glassblower's Wraps", "class": "mage", "act": 4,
+      "base": "runecloth_gloves_b5", "item_level": 47, "home": {"mob": "shardbound", "name": "Shardbound"},
+      "lines": [["mana_barrier_flat", 3, 4], ["defence_pct", 3, 4], ["intellect", 3, 4], ["crit_damage", 2, 4]],
+      "changes": "ball_of_starlight",
+      "effect": {"id": "called_back", "speed_m_per_s": 6, "extra_strikes": 5, "seconds": 1.5},
+      "line": "Press Ball of Starlight again and it comes back to you, striking up to {extra_strikes} times more.",
+      "build": "stormglass"
+    },
+    {
+      "id": "keelins_way_home", "name": "Keelin's Way Home", "class": "ranger", "act": 4,
+      "base": "dagger_b6", "item_level": 52, "home": {"mob": "dullahan", "name": "The Dullahan"},
+      "lines": [["added_physical", 3, 3], ["weapon_damage_pct", 2, 3], ["agility", 2, 3], ["dot_damage_pct", 3, 4]],
+      "changes": "cutthroat_step",
+      "effect": {"id": "the_way_back", "damage_pct_of_step": 70, "seconds": 2},
+      "line": "You can Step back at every rank, and the way back cuts all you pass for {damage_pct_of_step}% of the Step's damage.",
+      "build": "in_and_out"
+    },
+    {
+      "id": "the_torc_of_rathsolas", "name": "The Torc of Rathsolas", "class": null, "act": 4,
+      "base": "gold_torc", "item_level": 54, "home": {"mob": "queens_lanternguard", "name": "Queen's Lanternguard"},
+      "lines": [["stamina", 2, 3], ["crit_chance", 1, 2], ["cooldown_recovery_pct", 3, 4], ["life_regen_pct", 1, 3]],
+      "changes": "dodge_ready",
+      "effect": {"id": "kept_step", "less_taken_pct": 15},
+      "line": "While your dodge is ready and unused, you take {less_taken_pct}% less damage.",
+      "build": "any"
+    }
+  ]
+}

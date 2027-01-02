@@ -92,7 +92,7 @@ See [class-identity-hit-shapes.svg](../images/class-identity-hit-shapes.svg) for
 
 So that holding attack does not repeat one identical swing, each weapon cycles through a short string. The chain resets after 0.6 s without attacking (36 ticks at 60 Hz, 72 at 120 Hz, counted from the end tick of the last hit). Average damage per second stays at spec 0002's values; the finisher hits harder and the openers a little lighter.
 
-**Per-hit damage and timing, PLACEHOLDER (#67).** Hits 2 and 3 use the same windup and recovery as hit 1 (spec 0002), so the worked retime in section 5a applies to all three. Chain DPS = sum of damage / (3 × total).
+**Per-hit damage and timing, PLACEHOLDER (#67).** Hits 2 and 3 use the same windup and recovery as hit 1 (spec 0002), so section 5a's rule 5 applies to all three. Chain DPS = sum of damage / (3 × total).
 
 | Weapon (Alpha) | Windup / recovery per hit | Hit 1 / 2 / 3 damage | Chain | Chain DPS | Spec 0002 DPS |
 | --- | --- | --- | --- | --- | --- |
@@ -167,7 +167,7 @@ Section 3 promises that every hit lands where the weapon visibly passed. This se
 | `twohand_rising` (1.00 s) | Hit 2, left-to-right sweep 150° | 1.99 m, 1.30 m / 1.02 m, 1.54 m / 0.13 m, 1.29 m (at -75°) | Keyed 0.50 s; aim crossing 0.45 s | Fails rules 1 and 3 (1.54 m at the crossing) and rule 2 at both ends: 0.13 m at -75°, and 1.99 m at +75° is at the edge of the band (2.02 m at the 120 Hz sample). Move the marker to the crossing, start the rise from knee height, and extend the arms. |
 | `twohand_jab` (0.70 s) | none | butt end, 0.46 m reach, 5.7 m/s peak | | A butt jab, not the overhead chop that hit 3 needs. Keep it unassigned for a later skill. A `twohand_chop` clip is still missing. |
 
-Peak tip speeds (32.1 and 24.0 m/s) and contact speeds (19.8 and 16.7 m/s, 62% and 70% of peak) pass rule 4. Retiming with the aim crossings as markers: `twohand_cut` windup 0.49 / 0.40 = 1.23, recovery 0.61 / 0.45 = 1.36; `twohand_rising` 1.13 and 1.22. Both pass rule 5 against spec 0002's placeholder timings.
+Peak tip speeds (32.1 and 24.0 m/s) and contact speeds (19.8 and 16.7 m/s, 62% and 70% of peak) pass rule 4. Retiming with the aim crossings as markers: `twohand_cut` windup 0.49 / 0.40 = 1.23, recovery 0.61 / 0.45 = 1.36; `twohand_rising` 1.13 and 1.22. Both pass rule 5 against the axe's first timing, 0.40 / 0.45 s. At today's 0.25 s both fail it (1.96 and 1.80), so they have to be re-keyed for the combo.
 
 **Reach for the two-handed axe (DECIDED, changes spec 0002).** The sum, from the keyed sparth in `keyed_motion.py` (1.50 m haft: the lower hand holds it 0.20 m up from the butt, 1.30 m from the blade; sliding that hand down to the butt for a big swing adds the 0.20 m):
 
@@ -210,7 +210,7 @@ Shape angles (150°, 120° and so on) stay as in sections 3 and 4; the radius (a
 | `twohand_rising` | 1.00 s | 0.483 s | 1.21 | 1.15 | pass |
 | `twohand_chop` | 1.15 s | 0.533 s | 1.33 | 1.37 | pass |
 
-So a tester asserts the contact at 0.40 s (tick 48 at 120 Hz, tick 24 at 60 Hz, ± 1 tick), never at 0.533 s, and DPS stays 18 / 0.85 = 21.2. Rule 5's limits in the other direction: `twohand_cut` and `twohand_chop` pass 1.5 if the tempo pass shortens the axe windup below 0.533 / 1.5 = 0.356 s, and `twohand_chop` passes it if recovery drops below 0.617 / 1.5 = 0.411 s (`twohand_cut` below 0.378 s). Then the clips are re-keyed, not sped up.
+The example's point: a tester asserts the contact where `AttackData` puts it, never where the clip has it. **Today that is 0.25 s (tick 30 at 120 Hz, tick 15 at 60 Hz, ± 1 tick)**, and DPS stays 18 / 0.85 = 21.2. Rule 5's limits in the other direction: `twohand_cut` and `twohand_chop` leave it once the windup is under 0.533 / 1.5 = 0.356 s, `twohand_rising` under 0.322 s. At 0.25 s their windups would run at 2.13, 2.13 and 1.93, so the combo's hits are re-keyed, not sped up.
 
 **Paired daggers (PROPOSED).** The keyed clips have a lead-hand jab (`skean_jab`) and a main-hand forehand slash (`skean_slash`, crosses ±45° in 0.10 s). Hits 1 and 2 above now use those, which keeps the left-right alternation without a reverse-grip slash. The reverse grip moves to skills (downward stabs). The cross cut is still missing. Rules 1 to 3 apply when the dagger `AttackData` is written (not an Alpha weapon): today `skean_jab` points 23° off the aim line at contact (fails rule 1's 15°), and the tips reach only 0.67 m (slash) and 0.85 m (jab), so the dagger ranges must be set from re-keyed clips, not the other way round. The re-keyed clips now set them (melee ranges table above).
 
