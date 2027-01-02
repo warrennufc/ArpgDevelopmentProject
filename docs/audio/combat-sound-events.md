@@ -218,8 +218,9 @@ instead of the real feet.
 
 `contact` plays nothing by itself. The hit does, on the same tick:
 `HitAudio.on_hit_landed({"weight", "position", "crit", "kill", "weapon"})`. With
-`weapon` it plays `impact_<weapon>` in place of the plain weight layer; crit and
-kill layers still add.
+`weapon` it plays `impact_<weapon>`. Without one, or with a weapon that has no recording,
+it plays the recorded impact that fits the weight: skean for light, axe for medium, sparth
+for heavy, so a hit is never silent. A crit adds its ring.
 
 ### When a hit is more than a hit
 
@@ -238,6 +239,32 @@ All but the crit are one call: `bridge.combat_audio.play(key, position)`. A kill
 layer of its own, because the enemy's death is its sound.
 
 `CombatSfx` reads the keys, takes and buses from `data/audio/combat_sfx.json`.
+
+### Interface sounds
+
+Two rows of the same manifest are for menus, on the `UI` bus (which the low-life muffle and
+the music's ducking leave alone). **No menu plays them yet.**
+
+| Key | When | What it is |
+|---|---|---|
+| `ui_click` | A button or entry is chosen | A worn wooden catch goes home and its iron tongue drops in: 0.11 to 0.14 s |
+| `ui_hover` | Mouse or focus moves onto an entry | A fingertip on leather over wood: 0.06 to 0.07 s, 4 dB softer |
+
+Play them with a plain `AudioStreamPlayer`, not through `HitAudio`, whose voices sit in the
+3D world. One player for each sound is enough for a whole menu:
+
+```gdscript
+var sfx := CombatSfx.new()  # once for the menu, not once for each press
+var click := AudioStreamPlayer.new()
+click.stream = sfx.stream(&"ui_click")  # all takes, never the same one twice in a row
+click.bus = sfx.bus_for(&"ui_click")
+click.process_mode = Node.PROCESS_MODE_ALWAYS  # also heard in a paused game
+add_child(click)
+button.pressed.connect(click.play)
+```
+
+`ui_hover` is the same with `mouse_entered` and `focus_entered`. Keep the player out of a
+menu that is freed by the press itself, or the click is cut off.
 
 ### The hero's armour
 
@@ -362,7 +389,7 @@ them on the clips at load. A clip that already has sound markers keeps its own.
 
 ### Checking the sync
 
-`tools/audio/render_sync.sh <clips.glb> <rig> after|before` renders every clip
+`tools/audio/render_sync.sh <clips.glb> <rig>` renders every clip
 with the game's own mix and prints how late each sound started after its marker.
 
 ### Still open

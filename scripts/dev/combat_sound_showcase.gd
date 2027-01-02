@@ -1,12 +1,11 @@
 extends Node3D
-## Plays a rig's clips at game speed with their sounds, for before and after
-## renders and to measure how close each sound is to its marker. Dev tool, not
+## Plays a rig's clips at game speed with their sounds, to render them and to
+## measure how close each sound is to its marker. Dev tool, not
 ## part of the game. tools/audio/render_sync.sh renders it to a video.
 ##
 ## The clips glb is too big for the repo, so its path comes in after "--":
 ##   godot scenes/dev/combat_sound_showcase.tscn -- --glb=/path/hero.glb
 ##     --rig=castaway        table in data/audio/sound_events
-##     --mode=after|before   markers, or the PR 52 placeholder set on code timers
 ##     --clips=walk@sand,sword_combo@stone   instead of the rig's script below
 ##     --wetness=1           soaks the ground
 ##     --ticks=120           physics ticks a second (issue #107 plans 120)
@@ -71,23 +70,23 @@ const SCRIPTS := {
 		"twohand_jab@stone",
 	],
 }
-## Clip prefix to [weapon, weapon nodes shown, hit weight, dummy distance in m,
-## placeholder swing]. First match wins.
+## Clip prefix to [weapon, weapon nodes shown, hit weight, dummy distance in m].
+## First match wins.
 const KIT := [
-	["sword_", &"axe", ["MainHand_BeardedAxe"], &"medium", 2.0, &"axe_swing"],
-	["dash_", &"axe", ["MainHand_BeardedAxe"], &"medium", 4.3, &"dodge_dash"],
-	["shield_", &"targe", ["OffHand_Targe"], &"medium", 0.85, &"axe_swing"],
-	["skean_", &"skean", ["MainHand_Skean", "OffHand_Skean"], &"light", 1.15, &"axe_swing"],
-	["twohand_jab", &"targe", ["MainHand_Sparth"], &"medium", 2.1, &"axe_swing"],
-	["twohand_", &"sparth", ["MainHand_Sparth"], &"heavy", 2.1, &"axe_swing"],
-	["bow_", &"bow", [], &"medium", 5.0, &"bow_release"],
-	["spell_", &"wand", ["MainHand_Wand", "OffHand_Focus"], &"medium", 5.0, &"staff_cast"],
-	["leap_start", &"axe", ["MainHand_BeardedAxe"], &"medium", 0.0, &"dodge_leap"],
-	["blink_out", &"wand", ["MainHand_Wand"], &"medium", 0.0, &"dodge_blink"],
-	["roll", &"axe", ["MainHand_BeardedAxe"], &"medium", 0.0, &"dodge_dash"],
-	["run_heavy_carry", &"sparth", ["MainHand_Sparth"], &"medium", 0.0, &""],
-	["walk_heavy_carry", &"sparth", ["MainHand_Sparth"], &"medium", 0.0, &""],
-	["", &"axe", ["MainHand_BeardedAxe"], &"medium", 0.0, &""],
+	["sword_", &"axe", ["MainHand_BeardedAxe"], &"medium", 2.0],
+	["dash_", &"axe", ["MainHand_BeardedAxe"], &"medium", 4.3],
+	["shield_", &"targe", ["OffHand_Targe"], &"medium", 0.85],
+	["skean_", &"skean", ["MainHand_Skean", "OffHand_Skean"], &"light", 1.15],
+	["twohand_jab", &"targe", ["MainHand_Sparth"], &"medium", 2.1],
+	["twohand_", &"sparth", ["MainHand_Sparth"], &"heavy", 2.1],
+	["bow_", &"bow", [], &"medium", 5.0],
+	["spell_", &"wand", ["MainHand_Wand", "OffHand_Focus"], &"medium", 5.0],
+	["leap_start", &"axe", ["MainHand_BeardedAxe"], &"medium", 0.0],
+	["blink_out", &"wand", ["MainHand_Wand"], &"medium", 0.0],
+	["roll", &"axe", ["MainHand_BeardedAxe"], &"medium", 0.0],
+	["run_heavy_carry", &"sparth", ["MainHand_Sparth"], &"medium", 0.0],
+	["walk_heavy_carry", &"sparth", ["MainHand_Sparth"], &"medium", 0.0],
+	["", &"axe", ["MainHand_BeardedAxe"], &"medium", 0.0],
 ]
 ## Cuts and moves that join two clips into one action: [seconds, forward m/s].
 const PARTIAL := {"leap_start": [0.45, 6.0], "blink_out": [0.1667, 0.0]}
@@ -96,14 +95,11 @@ const BLINK_DISTANCE := 3.0
 const LOOP_SECONDS := 2.75
 const REST_BEFORE := 0.25
 const REST_AFTER := 0.35
-## Spec 0002 windup, the code timer an attack uses today.
-const TIMER_WINDUP := 0.4
 const SHOT_SPEED := 35.0
 
 var _options := {
 	"glb": "",
 	"rig": "castaway",
-	"mode": "after",
 	"clips": "",
 	"wetness": "0",
 	"ticks": "60",
@@ -130,7 +126,6 @@ var _segment_time := 0.0
 var _segment_length := 0.0
 var _forward := 0.0
 var _started := false
-var _timer_hit := INF
 var _knock := 0.0
 var _flash := 0.0
 ## [event, clip, marker time, late] of the marker being handled.
@@ -155,7 +150,7 @@ func _ready() -> void:
 	_segments = PackedStringArray(SCRIPTS.get(_options["rig"], ["walk@stone"]))
 	if _options["clips"] != "":
 		_segments = _options["clips"].split(",")
-	print("mode %s, rig %s, %d clips" % [_options["mode"], _options["rig"], _segments.size()])
+	print("rig %s, %d clips" % [_options["rig"], _segments.size()])
 	_next_segment()
 
 
@@ -174,9 +169,6 @@ func _physics_process(delta: float) -> void:
 		if _clip == "leap_start":
 			var progress := (_segment_time - _rest_before()) / float(PARTIAL["leap_start"][0])
 			_hero.position.y = 0.5 * sin(PI * clampf(progress, 0.0, 1.0))
-		if _segment_time - _rest_before() >= _timer_hit:
-			_timer_hit = INF
-			_hit({}, "code timer")
 	_follow_camera(1.0 - exp(-10.0 * delta))
 	if _segment_time >= _segment_length:
 		_next_segment()
@@ -204,7 +196,6 @@ func _next_segment() -> void:
 	_bridge.weapon = _kit[1]
 	_show_weapons()
 	_started = false
-	_timer_hit = INF
 	_segment_time = 0.0
 	_forward = 0.0
 	var continues: bool = FOLLOWS.has(_clip) and FOLLOWS[_clip] == previous
@@ -229,8 +220,7 @@ func _next_segment() -> void:
 		_dummy.position = _hero.position + Vector3(0.0, 0.9, distance)
 	_knock = 0.0
 	_caption.text = (
-		"%s   |   %s   |   %s   |   %s"
-		% [_options["mode"].to_upper(), _clip, surface, _kit[1] if _kit[4] > 0.0 else "no strike"]
+		"%s   |   %s   |   %s" % [_clip, surface, _kit[1] if _kit[4] > 0.0 else "no strike"]
 	)
 	if _rest_before() == 0.0:
 		_start_clip()
@@ -248,19 +238,12 @@ func _rest_before() -> float:
 func _start_clip() -> void:
 	_started = true
 	_player.play(_clip)
-	if _options["mode"] == "before":
-		var swing: StringName = _kit[5]
-		if swing != &"":
-			_hits.play(swing, _hero.global_position)
-			_print_line(swing, "code timer", _clip, 0.0, NAN)
-		if _kit[4] > 0.0:
-			_timer_hit = TIMER_WINDUP
 
 
 func _on_event(event: StringName, clip: StringName, marker_time: float, late: float) -> void:
 	_marker = [event, clip, marker_time, late]
 	if event == &"contact" and _dummy.visible:
-		_hit({"weapon": _kit[1]}, "contact")
+		_hit(_kit[1], "contact")
 	elif event in [&"bow:release", &"cast"] and _dummy.visible:
 		_shot.visible = true
 		_shot.global_position = _hero.global_position + Vector3(0.0, 1.4, 0.8)
@@ -277,18 +260,14 @@ func _move_shot(delta: float) -> void:
 	if _shot.position.z >= _dummy.position.z:
 		_shot.visible = false
 		_marker = []
-		_hit({"weapon": &"arrow" if _kit[1] == &"bow" else &"wand_bolt"}, "projectile")
+		_hit(&"arrow" if _kit[1] == &"bow" else &"wand_bolt", "projectile")
 
 
-func _hit(extra: Dictionary, cause: String) -> void:
-	var event := {"weight": _kit[3], "position": _dummy.global_position}
-	event.merge(extra)
-	_hits.on_hit_landed(event)
+func _hit(weapon: StringName, cause: String) -> void:
+	_hits.on_hit_landed({"weight": _kit[3], "position": _dummy.global_position, "weapon": weapon})
 	_flash = 1.0
 	_knock = 4.0
-	var key := StringName("impact_%s" % extra.get("weapon", ""))
-	if not _hits.sounds.has(key):
-		key = StringName("hit_%s" % _kit[3])
+	var key := StringName("impact_%s" % weapon)
 	if cause == "contact":
 		_print_line(key, cause, _marker[1], _marker[2], _marker[3])
 	else:
@@ -356,10 +335,6 @@ func _build_audio() -> void:
 	var sfx := CombatSfx.new()
 	_hits = HitAudio.new()
 	_hits.sounds = sfx.sounds_for_bus(AudioMix.COMBAT)
-	var placeholders := SfxLibrary.load_all()
-	for key: StringName in placeholders:
-		if not _hits.sounds.has(key) or _options["mode"] == "before":
-			_hits.sounds[key] = AudioMix.make_randomizer(placeholders[key])
 	add_child(_hits)
 	_hits.prewarm()
 	_bridge = AnimationSoundBridge.new()
@@ -371,7 +346,6 @@ func _build_audio() -> void:
 	_bridge.event_fired.connect(_on_event)
 	_bridge.sound_started.connect(_on_sound)
 	_hero.add_child(_bridge)
-	_bridge.set_physics_process(_options["mode"] != "before")
 
 
 func _build_stage() -> void:

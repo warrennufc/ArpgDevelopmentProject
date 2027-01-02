@@ -73,6 +73,16 @@ func test_every_take_sits_on_its_level() -> void:
 			assert_true(peak <= MAX_PEAK, "%s peaks at %f" % [path, peak])
 
 
+func test_every_take_is_a_mono_16_bit_wav() -> void:
+	for sound: String in levels:
+		for path in _takes(sound):
+			var wav := WavMeter.read(path)
+			assert_false(wav.is_empty(), "%s is not a WAV file" % path)
+			assert_eq(wav.get("channels"), 1, "%s channels" % path)
+			assert_eq(wav.get("rate"), 44100, "%s rate" % path)
+			assert_eq(wav.get("bits"), 16, "%s bits" % path)
+
+
 func test_every_sound_a_skill_or_status_uses_has_a_level() -> void:
 	var skills := _skills()
 	assert_true(skills.size() > 0, "no skills found")

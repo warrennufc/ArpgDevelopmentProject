@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Renders the combat sound showcase to an mp4 with the game's own mixed audio.
 #
-#   tools/audio/render_sync.sh hero.glb castaway after [more showcase options]
-#   tools/audio/render_sync.sh hero.glb castaway before --clips=walk@sand
+#   tools/audio/render_sync.sh hero.glb castaway [more showcase options]
+#   tools/audio/render_sync.sh hero.glb castaway --clips=walk@sand
 #
-# Output: $OUT/<rig>_<mode>.mp4 and .log (one line per sound with its error).
+# Output: $OUT/<rig>.mp4 and .log (one line per sound with its error).
 # Movie Maker mode steps the game at a fixed 60 fps and writes the bus mix, so
 # the picture and sound stay in step however slow the machine is.
 #
@@ -14,21 +14,20 @@
 # SECONDS_MAX  stop after this many seconds   KEEP_AVI=1 keeps the raw movie
 set -euo pipefail
 
-if [ $# -lt 3 ]; then
+if [ $# -lt 2 ]; then
   sed -n '2,16p' "$0"
   exit 1
 fi
 glb="$(realpath "$1")"
 rig="$2"
-mode="$3"
-shift 3
+shift 2
 
 GODOT="${GODOT:-/tmp/gd/Godot_v4.8-stable_linux.x86_64}"
 OUT="${OUT:-/tmp/render}"
 SCALE="${SCALE:-0.6}"
 cd "$(dirname "$0")/../.."
 mkdir -p "$OUT"
-name="$OUT/${NAME:-${rig}_${mode}}"
+name="$OUT/${NAME:-$rig}"
 
 limit=()
 if [ -n "${SECONDS_MAX:-}" ]; then
@@ -43,8 +42,8 @@ xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" \
   --rendering-driver opengl3 \
   --write-movie "$name.avi" --fixed-fps 60 --disable-vsync "${limit[@]}" \
   res://scenes/dev/combat_sound_showcase.tscn -- \
-  "--glb=$glb" "--rig=$rig" "--mode=$mode" "--scale=$SCALE" "$@" 2>&1 | tee "$name.log" |
-  grep -E "^(tick|mode|installed|[0-9]+ marker|no )|ERROR|combat_sound_showcase:" || true
+  "--glb=$glb" "--rig=$rig" "--scale=$SCALE" "$@" 2>&1 | tee "$name.log" |
+  grep -E "^(tick|rig|installed|[0-9]+ marker|no )|ERROR|combat_sound_showcase:" || true
 
 ffmpeg -y -loglevel error -i "$name.avi" \
   -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \

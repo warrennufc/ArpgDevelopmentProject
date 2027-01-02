@@ -300,6 +300,43 @@ func test_a_notice_makes_way_for_the_warning() -> void:
 	assert_true(sounds_of._tell.playing, "which goes on")
 
 
+## A creature 11 m off that has just noticed the hero and is sounding its notice.
+## No attack is winding up, so nothing but the blow itself can silence it.
+func _add_noticing(voice: StringName) -> CreatureMob:
+	var mob := await _add_mob(voice, 11.0)
+	for i in 60:
+		if _count("spot") > 0:
+			break
+		await stage.ticks(1)
+	assert_eq(_count("spot"), 1, "%s: it notices him" % voice)
+	return mob
+
+
+func test_a_stagger_silences_a_notice() -> void:
+	var mob := await _add_noticing(&"uisce")
+	var notice := (mob.creature.get_node(^"Sounds") as CreatureSounds)._tell
+	assert_true(notice.playing, "it snorts")
+	assert_eq(
+		mob.creature.take_hit(mob.creature.max_life, true, Vector3.ZERO), HitRules.Reaction.STAGGER
+	)
+	assert_eq(_count("tell"), 0, "no warning took its place")
+	await stage.seconds(HitAudio.CUT_FADE + 0.05)
+	assert_false(notice.playing, "and is gone 0.1 s later")
+
+
+func test_death_silences_a_notice() -> void:
+	for voice: StringName in MOBS:
+		var mob := await _add_noticing(voice)
+		var notice := (mob.creature.get_node(^"Sounds") as CreatureSounds)._tell
+		assert_true(notice.playing, "%s: it sounds" % voice)
+		mob.creature.die()
+		assert_eq(_count("tell"), 0, "%s: no warning took its place" % voice)
+		await stage.seconds(HitAudio.CUT_FADE + 0.05)
+		assert_false(notice.playing, "%s: and is gone 0.1 s later" % voice)
+		await CombatStage.close(stage)
+		stage = null
+
+
 ## Heard before it moves, and never as a rise to a blow: the loudest part is early.
 func test_notices_are_short_and_heard_at_once() -> void:
 	var sfx := CombatSfx.new()
