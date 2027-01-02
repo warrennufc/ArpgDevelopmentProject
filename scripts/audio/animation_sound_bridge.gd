@@ -167,6 +167,8 @@ var _last_heard: Dictionary = {}
 ## Wind-up sounds that a cancel would cut: [event, pool, voice, playback].
 var _windup: Array[Array] = []
 var _last_place := Vector3.INF
+## When a foot last carried a blow. One does: the other may come down a moment later.
+var _blow_carried := -INF
 
 
 func _ready() -> void:
@@ -252,7 +254,7 @@ func on_foot_planted(side: int, at: Vector3, stumbles: bool = false) -> void:
 	if _dominant != null and (in_dodge or _has_steps(_track_for(_dominant))):
 		return
 	var event := &"foot:r" if side == 1 else &"foot:l"
-	var in_blow := _is_at_contact()
+	var in_blow := _wants_blow_foot()
 	# Running into a blow, that foot has often just come down.
 	if _clock - float(_last_heard.get(event, -INF)) < (min_repeat if in_blow else PLANT_REPEAT):
 		return
@@ -271,6 +273,7 @@ func on_foot_planted(side: int, at: Vector3, stumbles: bool = false) -> void:
 
 ## The foot that carries a blow: part of the attack, so steps_db leaves it alone.
 func _step_into_blow(event: StringName, side: int, at: Vector3) -> void:
+	_blow_carried = _clock
 	var step := step_weight.weigh_blow(side, at)
 	_play(event, step.gait, at, step.pitch, step.volume_db)
 	_play(&"land", step.gait, at, step.pitch, step.land_db)
@@ -278,9 +281,11 @@ func _step_into_blow(event: StringName, side: int, at: Vector3) -> void:
 	_play(&"cloth", step.gait, position_of(&"cloth"), 1.0, steps_db)
 
 
-## True while the heard clip is within STEPS.blow_window of a contact.
-func _is_at_contact() -> bool:
-	if _dominant == null:
+## True while the heard clip is within STEPS.blow_window of a contact that no foot has
+## carried yet.
+func _wants_blow_foot() -> bool:
+	var window := STEPS.blow_window.x + STEPS.blow_window.y
+	if _dominant == null or _clock - _blow_carried < window:
 		return false
 	var track := _track_for(_dominant)
 	var rate := maxf(absf(track.speed), 0.001)

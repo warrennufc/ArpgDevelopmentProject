@@ -102,6 +102,9 @@ func test_only_the_foot_at_the_contact_is_heavy() -> void:
 	var bridge := _plant(0.03)
 	var landing: AudioStreamPlayer3D = bridge.world_audio._pools[&"land_stone"][-1]
 	assert_almost_eq(landing.volume_db, SETTINGS.blow_land_db, 0.01, "company leaves it alone")
+	heard.clear()
+	bridge.on_foot_planted(1, Vector3.ZERO)
+	assert_eq(_at(&"land_stone").size(), 0, "one foot carries a blow")
 	bridge.get_parent().free()
 	for before: float in [0.2, 0.06, -0.06, -0.3]:
 		bridge = _plant(before)
