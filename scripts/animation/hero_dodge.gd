@@ -164,6 +164,22 @@ func aim_hips(hips: HeroHips, _delta: float) -> void:
 		hips.snap_to_goal()
 
 
+func plan_foot(side: int, feet: HeroFeet, path_yaw: float, _delta: float) -> void:
+	var at := phase()
+	var until := clip.until_landing(side, at) * clip.length
+	feet.follow_window(side, clip.is_planted(side, at), 0.0, until, path_yaw, self)
+	if is_hidden():
+		# Out of sight on the way to where a blink ends: nothing to land on.
+		feet.feet[side].until_landing = INF
+
+
+## True on the way of a dash or a leap while the hips are still far from facing it:
+## a stride taken now would push off across the way and jerk the knee.
+func is_turning_in_flight(hips: HeroHips) -> bool:
+	var off := wrapf(hips.yaw - LocomotionMath.yaw_of(facing()), -PI, PI)
+	return not has_landed() and absf(off) > hips.settings.stance_turn_limit
+
+
 func advance(delta: float) -> void:
 	var before := seconds
 	seconds += delta

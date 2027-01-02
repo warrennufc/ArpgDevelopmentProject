@@ -65,12 +65,12 @@ func grip_along(fallback: float) -> float:
 
 ## Each foot stands or steps where the clip has it, seen from the aim. A foot that
 ## starts out somewhere else (from a run, or facing away) steps there first, one after
-## the other where time allows. root is his place on the ground.
-func plan_foot(
-	side: int, feet: Array[HeroFoot], root: Vector3, settings: LocomotionSettings, delta: float
-) -> void:
+## the other where time allows.
+func plan_foot(side: int, on: HeroFeet, _path_yaw: float, delta: float) -> void:
+	var feet := on.feet
+	var settings := on.settings
 	var foot := feet[side]
-	var spot := root + Quaternion(Vector3.UP, yaw) * _spot(side)
+	var spot := on.hips.root + Quaternion(Vector3.UP, yaw) * _spot(side)
 	if foot.mode == HeroFoot.Mode.STEP:
 		var share := 1.0 - exp(-LocomotionMath.LN2 * delta / 0.02)
 		foot.step_yaw += wrapf(yaw - foot.step_yaw, -PI, PI) * share
