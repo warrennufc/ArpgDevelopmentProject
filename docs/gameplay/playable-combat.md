@@ -9,6 +9,7 @@ The main scene is a combat sandbox. Every number here that comes from a proposal
 | `DodgeRoom` | Which enemies a dodge passes, where it may end, and the step out of one ([spec 0006](https://github.com/warrennufc/ArpgDevelopmentProject/pull/219), rules 4 to 6) | Move an enemy |
 | `PlayerAttack` | Presses to swings through `BasicAttack`, lands them on every enemy in the arc | Pick targets by itself (`MeleeAim` does) |
 | `PlayerVitals` | Hits taken, flinch or stagger, death, return to the zone's start | Take control away, except on death |
+| `HeldAxe` + `hero_axe.glb` | Keeps the axe in both fists, after breath and flinches have moved the arms ([how](../animation/README.md#the-axe-in-his-hands)) | Move the body |
 | `HeroModel` | Draws the hero from the player's interpolated place, plays sounds | Decide a rule |
 | `MeleeChaser` + `ChaserBrain` + `data/enemies/chaser.tres` | A normal mob: walks up, locks a circle in front of it, warns with `AttackRing`, strikes; `ChaserFigure` tilts its body to show it | Let a plain hit stop its wind-up, or strike outside its circle |
 | `BodyFall` | A killed chaser's body: thrown along the blow, down, still, crumbling. `HitTable` reads the numbers from `data/combat/hit_feedback.json` | Collide with anyone, or tilt back toward upright |
@@ -29,6 +30,8 @@ Rules worth knowing before changing anything:
 - **Moving never makes him attack faster** (PROPOSED, spec 0002). A move ends the recovery for his feet, not for the next swing: that starts on the tick it would have without the move. `BasicAttack` keeps this one clock; ask `can_start()` before pressing for a held button. A dodge clears it, and skills will not ask it.
 - **Click to move lets go with the button.** Once a click has brought its swing, releasing the button forgets the enemy, even halfway through a chase. A click he still has to walk for is kept until it has brought one.
 - **The picture follows the rule.** A drawn dodge takes its time from `PlayerDodge.drawn_seconds()`. Moment times come from `hero_dodges.clips.json`, not from the `.tres`.
+- **The blow is drawn on the contact tick.** `PlayerAttack.clip_seconds()` stretches the swing clip to the wind-up and recovery in the skill's `.tres`, so tuning them needs no new clip while the clip plays at 0.75 to 1.5 of its own speed. His hips turn to the aim at once (#294): `test_hero_axe.gd` holds them to 15 degrees at the blow from a stand, a run, a dodge away and with the enemy behind. He stays on that aim until 0.17 s after the blow, wherever the cursor goes, then turns calmly.
+- **7 is slow motion** in the sandbox, a quarter speed, and **8 is a close camera**, to look at a swing.
 - **Blink** sets the new place first and calls `reset_physics_interpolation()` after it. The other order draws the hero sliding across. `GroundTravel` finds that place: up and down any ground he could walk on, to the first wall. A flat move stops at the first rise (#221).
 - **A wind-up holds its ground** (PROPOSED, spec 0002). A plain hit on a normal mob in its wind-up flashes and rocks it, but doesn't stop or move it: call `brain.flinch()`. Only a stagger, stun, freeze, death or a Leap's landing (`push_away(..., true)`) stops an attack: call `brain.stagger()`. `test_standing_still.gd` fails if holding attack keeps chasers off.
 - **A chaser strikes at most once every 1.6 s**, whatever hits it (PROPOSED, spec 0007). After a flinch it walks at once, but `rest_time` keeps the next wind-up until 1.0 s after its last blow.
@@ -54,7 +57,7 @@ Rules worth knowing before changing anything:
 ## PLACEHOLDER
 
 - "NOT READY" in the debug readout stands in for the cooldown icon's flash and dull click (#217).
-- No swing clip or weapon in the hand yet; a pale arc marks where and when the blow lands (#57).
+- The axe swing is a first draft for M to steer; axe, blow and grip are real, the way he swings is not approved (#57). Killed, he keeps the axe in his fist and its haft can stand up from the ground or cut into it.
 - Every class swings the Warrior's axe until bows and staffs shoot (#11).
 - The chaser's capsule body, its tilts and its fall (#12). Every blow kills as Physical, without a burst, until blows have a damage type (#11).
 - Creature bodies, life and damage (#157, PR 149).

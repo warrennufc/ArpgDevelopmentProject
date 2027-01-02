@@ -96,7 +96,7 @@ So that holding attack does not repeat one identical swing, each weapon cycles t
 
 | Weapon (Alpha) | Windup / recovery per hit | Hit 1 / 2 / 3 damage | Chain | Chain DPS | Spec 0002 DPS |
 | --- | --- | --- | --- | --- | --- |
-| Two-handed axe | 0.40 / 0.45 s | 16 / 16 / 22 | 54 in 2.55 s | 21.18 | 18 / 0.85 = 21.18 |
+| Two-handed axe | 0.25 / 0.60 s | 16 / 16 / 22 | 54 in 2.55 s | 21.18 | 18 / 0.85 = 21.18 |
 | Staff | 0.32 / 0.38 s | 12 / 12 / 12 (the bolt is the same each time) | 36 in 2.10 s | 17.14 | 12 / 0.70 = 17.14 |
 | Bow | 0.35 / 0.30 s | 13 every shot (no combo) | n/a | 20.00 | 13 / 0.65 = 20.00 |
 
@@ -200,7 +200,9 @@ The v3 clips reached only 1.28 m (`twohand_cut`) and 1.54 m (`twohand_rising`) a
 
 Shape angles (150°, 120° and so on) stay as in sections 3 and 4; the radius (arcs, spins) or length (chops, thrusts) is always this table's range, never range plus an extra. The chop's landing circle is extra area at the far end of the cone, inside the range. Magnetism's reach + 2.0 m uses these ranges.
 
-**Worked retime, the three Sparth hits against spec 0002's placeholder axe timing (windup 0.40 s, recovery 0.45 s).** Clip lengths from `docs/animation/weapon-handling.md` (PR 54); contact frames from the table above.
+**Replaced for the basic attack on 1 Jan 2027:** the axe's windup is now 0.25 s and its recovery 0.60 s. That is past rule 5's limit for these three clips, so, as the last line below asks, the basic attack got a clip of its own, keyed at that timing (`tools/animation/key_axe.py`, `docs/animation/heavy-blow-timing.md`). The sums below stay as the worked example of rule 5 and for the combo, which is not built yet.
+
+**Worked retime, the three Sparth hits against spec 0002's first axe timing (windup 0.40 s, recovery 0.45 s).** Clip lengths from `docs/animation/weapon-handling.md` (PR 54); contact frames from the table above.
 
 | Clip | Length | Contact (frame / 60) | Windup rate (contact / 0.40) | Recovery rate ((length - contact) / 0.45) | Rule 5 |
 | --- | --- | --- | --- | --- | --- |

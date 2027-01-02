@@ -21,7 +21,7 @@ Each class's basic attack for its Alpha weapon (Warrior two-handed axe, Ranger b
 **Input.**
 
 - Attack is a named InputMap action (`attack_primary`, #21). In WASD + mouse aim it fires toward the cursor's ground point; in click to move, clicking an enemy walks into range first (spec 0001).
-- Holding the action repeats with a cadence of exactly one total time. The end tick is the old attack's last tick; the next attack is started on that tick but its own tick 1 is the **following** tick (PR #44, `basic_attack.gd`: "a chained attack starts counting next tick"). So the second attack's contact lands on end tick + contact tick: axe 51 + 24 = **75** at 60 Hz and 102 + 48 = **150** at 120 Hz; bow 39 + 21 = **60** / 78 + 42 = **120**; staff 42 + 20 = **62** / 84 + 39 = **123**. A buffered press that fires at the end of recovery follows the same rule.
+- Holding the action repeats with a cadence of exactly one total time. The end tick is the old attack's last tick; the next attack is started on that tick but its own tick 1 is the **following** tick (PR #44, `basic_attack.gd`: "a chained attack starts counting next tick"). So the second attack's contact lands on end tick + contact tick: axe 51 + 15 = **66** at 60 Hz and 102 + 30 = **132** at 120 Hz; bow 39 + 21 = **60** / 78 + 42 = **120**; staff 42 + 20 = **62** / 84 + 39 = **123**. A buffered press that fires at the end of recovery follows the same rule.
 - One press during windup or recovery is buffered and fires on the first legal tick. It never fires twice, and a later press replaces an earlier buffered one. Spec 0003 sets the buffer window to 0.3 s (`input_buffer_time`): a press that can't fire inside it is dropped. The value has one home, spec 0003's `CombatFeel` resource; until `CombatFeel` exists it sits on each `AttackData` (as in PR #44), and the PR that creates `CombatFeel` moves it there.
 - **Dodge** (#17) cancels the attack at once, in windup or recovery (M, 2026-12-19; spec 0003 cancel matrix). A dodge that cancels a windup throws the attack away: no damage, no `hit_landed`, no cooldown reduction. That includes a dodge read on the contact tick itself: input is read before the attack advances, so the dodge wins and no hit lands (PR #44, `request_dodge()`). A dodge read one tick later cancels recovery, and the hit has already landed.
 - **Movement input** during recovery cancels the rest of it and the hero starts walking (animation blends out over `recovery_blend_out`, 0.08 s, in the spec 0003 `CombatFeel` resource). During windup the hero is rooted and movement input waits. The one exception is spec 0004 §2's melee magnetism, which carries the Warrior up to 2.0 m toward its target inside the windup, without changing the windup time.
@@ -47,12 +47,12 @@ Values live in one `AttackData` resource per attack in `data/skills/`, which is 
 
 | Value | Warrior axe | Ranger bow | Mage staff | Notes |
 | --- | --- | --- | --- | --- |
-| Windup (contact time) | 0.40 s | 0.35 s | 0.32 s | PLACEHOLDER (#67). Clips are retimed to these (spec 0004 §5a rule 5) |
-| Recovery | 0.45 s | 0.30 s | 0.38 s | PLACEHOLDER (#67) |
+| Windup (contact time) | 0.25 s | 0.35 s | 0.32 s | PLACEHOLDER (#67). The axe was 0.40 / 0.45 s until 1 Jan 2027: a heavy blow falls at once and is held after it (`docs/animation/heavy-blow-timing.md`). Clips are retimed to these (spec 0004 §5a rule 5) |
+| Recovery | 0.60 s | 0.30 s | 0.38 s | PLACEHOLDER (#67) |
 | Total (one attack) | 0.85 s | 0.65 s | 0.70 s | PLACEHOLDER (#67) |
-| Contact tick at 60 / 120 Hz | 24 / 48 | 21 / 42 | 20 / 39 | Input tick = 1 |
+| Contact tick at 60 / 120 Hz | 15 / 30 | 21 / 42 | 20 / 39 | Input tick = 1 |
 | End tick at 60 / 120 Hz | 51 / 102 | 39 / 78 | 42 / 84 | Last tick of this attack; a chained attack's tick 1 is the next tick |
-| Second attack's contact tick at 60 / 120 Hz | 75 / 150 | 60 / 120 | 62 / 123 | Held or buffered repeat: end tick + contact tick |
+| Second attack's contact tick at 60 / 120 Hz | 66 / 132 | 60 / 120 | 62 / 123 | Held or buffered repeat: end tick + contact tick |
 | Damage | 18 | 13 | 12 | Per target |
 | Single-target DPS | 21.2 | 20.0 | 17.1 | Damage / total |
 | Shape | 150° arc, 2.5 m (M, 2026-12-20) | Arrow, 12 m | Bolt, 10 m, burst 1.5 m | Range to the target's edge |
@@ -67,12 +67,12 @@ Values live in one `AttackData` resource per attack in `data/skills/`, which is 
 
 Why these numbers: range does not enter DPS, so cutting the axe from 3.0 m to 2.5 m leaves every DPS figure unchanged; the Warrior makes up the 0.5 m with melee magnetism (reach + 2.0 m, spec 0004 §2). The Warrior trades a slower swing for the highest single-target DPS and hits everything in its arc, because it must stand in melee. The Ranger's DPS is close behind at a safe range. The Mage hits the hardest groups (the burst) and has the lowest single-target DPS. Balance is tuned against the test mobs in #6; a standard test mob should take about 4 s of basic attacks to kill alone.
 
-**Time to kill, PLACEHOLDER (#6 sets the chaser's life, #67 the timings).** The chaser has no life value yet, so this table shows the 4 s target at an assumed 80 life, and at 100 life to show how sensitive it is. Time to kill = (hits − 1) × total + windup, with hits = ceil(life / damage), no crits and every hit landing. Spec #6 picks the life value so all three classes land between 3.5 and 5 s. With these damage numbers that window is **73 to 84 life**: below 73 the axe kills in 4 hits (2.95 s), and from 85 the staff needs 8 hits (7 × 0.70 + 0.32 = 5.22 s). At 100 life the staff misses 5 s by 0.92 s.
+**Time to kill, PLACEHOLDER (#6 sets the chaser's life, #67 the timings).** The chaser has no life value yet, so this table shows the 4 s target at an assumed 80 life, and at 100 life to show how sensitive it is. Time to kill = (hits − 1) × total + windup, with hits = ceil(life / damage), no crits and every hit landing. Spec #6 picks the life value so all three classes land between 3.5 and 5 s. With these damage numbers that window is **73 to 84 life**: below 73 the axe kills in 4 hits (2.80 s), and from 85 the staff needs 8 hits (7 × 0.70 + 0.32 = 5.22 s). At 100 life the staff misses 5 s by 0.92 s.
 
 | Test mob life | Warrior axe (18) | Ranger bow (13) | Mage staff (12) |
 | --- | --- | --- | --- |
-| 80 | 5 hits: 4 × 0.85 + 0.40 = **3.80 s** | 7 hits: 6 × 0.65 + 0.35 = **4.25 s** | 7 hits: 6 × 0.70 + 0.32 = **4.52 s** |
-| 100 | 6 hits: 5 × 0.85 + 0.40 = **4.65 s** | 8 hits: 7 × 0.65 + 0.35 = **4.90 s** | 9 hits: 8 × 0.70 + 0.32 = **5.92 s** |
+| 80 | 5 hits: 4 × 0.85 + 0.25 = **3.65 s** | 7 hits: 6 × 0.65 + 0.35 = **4.25 s** | 7 hits: 6 × 0.70 + 0.32 = **4.52 s** |
+| 100 | 6 hits: 5 × 0.85 + 0.25 = **4.50 s** | 8 hits: 7 × 0.65 + 0.35 = **4.90 s** | 9 hits: 8 × 0.70 + 0.32 = **5.92 s** |
 
 Particle counts, flash strengths and death reactions are in the hit feedback table ([spec 0008](0008-hit-feedback-and-deaths.md), `data/combat/hit_feedback.json`); this spec only picks the row. The table is also the home of knockback and camera kick by weight; the two rows above repeat it.
 
@@ -88,7 +88,7 @@ The second weapon sets (one-hand + shield, daggers, wand + focus), skills (#5), 
 - Damage, `hit_landed`, the impact sound request, VFX spawn and damage number all happen on the same physics tick.
 - The axe hits every target inside 150° and 2.5 m and none outside, once each (measured from the hero's centre to the nearest point of the target's collision shape, and from the aim line to that point: a target whose near edge is at 2.45 m and 74° is hit; at 2.55 m or 76° it is not).
 - Holding the action gives back-to-back attacks with no idle ticks: the second attack's contact lands on the tick in the "Second attack's contact tick" row (± 1 physics tick) at both rates, so the cadence is exactly one total time. A press during recovery fires once, on the first legal tick.
-- Dodge and movement cancel recovery. Dodge also cancels windup on the press tick and the attack deals no damage, emits no `hit_landed` and takes nothing off cooldowns; a dodge pressed on the contact tick (axe: tick 24 at 60 Hz, 48 at 120 Hz) also lands no hit, and one tick later (25 / 49) the hit has landed once; movement during windup waits for contact.
+- Dodge and movement cancel recovery. Dodge also cancels windup on the press tick and the attack deals no damage, emits no `hit_landed` and takes nothing off cooldowns; a dodge pressed on the contact tick (axe: tick 15 at 60 Hz, 30 at 120 Hz) also lands no hit, and one tick later (16 / 31) the hit has landed once; movement during windup waits for contact.
 - A new move press after a buffered attack press clears it; a move held from before the press keeps it; press and new move on the same tick keep the press.
 - Holding attack and tapping a movement key for one tick after every contact, for 20 s: never more swings than holding attack alone. The hero walks on that tick, and the next contact comes one total time after the last (± 1 physics tick). After a dodge, a held attack starts on the tick control returns.
 - An arrow stops at the first enemy; a bolt bursts at max range when it hits nothing; the struck enemy is not hit twice by its own burst.
