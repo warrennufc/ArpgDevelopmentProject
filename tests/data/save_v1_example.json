@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "id": "9f3c61d2a07be845",
+  "count": 41,
+  "saved_at": 1798761600,
+  "place": {"zone": "act2_slieve_morne", "at": "waypoint"},
+  "hero": {"class": "warrior", "body": "male", "level": 16, "xp": 1180.5, "gold": 312, "seconds_played": 7560},
+  "skills": {
+    "ranks": {"cleave": 5, "headlong": 3, "blood_up": 3, "open_veins": 2, "shield_bash": 1},
+    "slots": ["sundering_strike", "cleave", "headlong", "", ""]
+  },
+  "worn": {
+    "main_hand": {
+      "base": "two_hand_axe_b2", "item_level": 17, "rarity": "magic", "for_class": "warrior",
+      "mods": [{"id": "added_physical", "tier": 2, "roll": 1.0}, {"id": "strength", "tier": 3, "roll": 0.0}]
+    },
+    "head": {"base": "plate_head_b2", "item_level": 15, "rarity": "common", "for_class": "warrior", "mods": []},
+    "ring_1": {"base": "ruby_ring", "item_level": 15, "rarity": "common", "for_class": "warrior", "base_roll": 0.7, "mods": []}
+  },
+  "bag": [
+    null,
+    {"base": "plate_chest_b2", "item_level": 16, "rarity": "common", "for_class": "warrior", "mods": []}
+  ],
+  "story": ["washed_ashore", "wrack_mother_dead"],
+  "waypoints": ["act1_drowned_strand", "act1_ballywrack", "act1_wrack_mothers_lair", "act2_slieve_morne"],
+  "zones": {
+    "act2_slieve_morne": {"dead": {"p01_road_wolves": [0, 1, 2, 3, 4]}, "explored": [30, 6, 47, 9, 44, 11, 4875]}
+  }
+}

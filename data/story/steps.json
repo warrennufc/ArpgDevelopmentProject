@@ -1,0 +1,10 @@
+{
+  "_doc": "Every story step a save may hold (spec 0011), in story order. A step that is not listed here is forgotten on loading, so add it here before the game gives it.",
+  "steps": [
+    "washed_ashore",
+    "wrack_mother_dead",
+    "fergal_dead",
+    "thorn_abbess_dead",
+    "iseult_dead"
+  ]
+}
