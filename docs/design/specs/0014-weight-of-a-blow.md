@@ -93,7 +93,7 @@ Ticks at 60 / 120 Hz, input tick 1, `ceil(seconds × rate − 0.001)`:
 <!-- /blow:player -->
 
 - **The fewer blows a kill takes, the bigger the gain:** only the first blow moved.
-- **The balance model feels it.** `simulate.gd` with the new axe: a Warrior who stands still and hits everything wins 9 / 16 / 4 / 4% of hard packs in acts 1 to 4, up from 3 / 9 / 2 / 2. **Act 2 breaks the 10% limit.** Moving wins rise 1 to 2 points. Kills are about 0.1 s quicker: act 2's normal mob is on its 2.4 s floor. [Spec 0015](0015-packs-and-warnings.md) names the lever, 10% more life for the two bruisers of a hard pack, which must go into `fundamentals.json` together with the 0.25 s.
+- **The balance model feels it.** `simulate.gd` with the new axe: a Warrior who stands still and hits everything wins 9 / 16 / 4 / 4% of hard packs in acts 1 to 4, up from 3 / 9 / 2 / 2. **Act 2 breaks the 10% limit.** Moving wins rise 1 to 2 points. Kills are about 0.1 s quicker: act 2's normal mob is on its 2.4 s floor (2.392 s in the simulation's 100 fights, a hair under it; doc 04, risk 11). [Spec 0015](0015-packs-and-warnings.md) names the lever, 10% more life for the two bruisers of a hard pack, which stands in `fundamentals.json` together with the 0.25 s. With it he wins 2 / 5 / 1 / 0%.
 - **"Out" is for a blow already under way.** A player who first sees the warning after 0.25 to 0.35 s still can't swing the axe and then walk or Leap out.
 
 **Worked example, axe, 120 Hz.** The warning is ticks 1 to 72 and a walk must begin by 38. A swing begun on tick 8 lands on 37 and he walks on 38: safe. From tick 9 he must dodge.
@@ -120,9 +120,9 @@ Yes, a little: today a hero who comes back stronger sees the same hit until it k
 | Where | Row | Change |
 | --- | --- | --- |
 | 0002 Numbers, 0004 §4, `fundamentals.json`, `ranger_bow_basic.tres` | Bow | After the playtest: 0.29 / 0.36, with 0002's ticks and `basic_attack_case.gd` |
-| `fundamentals.json` `basic_attacks.warrior` | 0.40 / 0.45 | 0.25 / 0.60, with spec 0015's lever. PR #465 misses it; regenerate the simulation |
-| `skill_data.py` `SETUP` | Wind-ups 0.40, 0.28, 0.20, 0.20 | 0.25, 0.18, 0.14, 0.17; regenerate `balance.md` |
-| 0007, "In the middle of a swing" | PR #465: "0.25 s and can no longer walk out" | He can, if he swings in the first 8 of 72 ticks |
+| `fundamentals.json` `basic_attacks.warrior` | 0.40 / 0.45 | Done: 0.25 / 0.60, with spec 0015's lever, and the simulation written again |
+| `skill_data.py` `SETUP` | Wind-ups 0.40, 0.28, 0.20, 0.20 | Done: 0.25, 0.18, 0.14, 0.17, and `balance.md` written again |
+| 0007, "In the middle of a swing" | PR #465: "0.25 s and can no longer walk out" | Done: he can, if he swings in the first 8 of 72 ticks |
 | 0004 §5 | One-handed slide "always fits" | At +75% contact (0.103 s) comes as the slide ends: start it nearer the butt |
 | 0004 §2 | 2 m lunge inside the wind-up | Skeans: 14.3 m/s, about a Dash. Playtest, or cap it |
 | `warrior_basic_1h`, `ranger_basic_daggers`, `mage_basic_wand` | Contact 0.30, 0.18, 0.20; damage 13, 7, 7 | Read the new files (11, 6, 7), once PR #465's clip retiming is in. Whooshes at 0.07 and 0.03 s; the skean "slash" is a jab |

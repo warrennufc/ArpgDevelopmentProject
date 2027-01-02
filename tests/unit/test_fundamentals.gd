@@ -376,6 +376,10 @@ func test_hard_pack_puts_bruisers_last() -> void:
 		assert_true(mobs.size() >= 6, "M approved harder packs of six or more")
 		for i in mobs.size():
 			assert_eq(mobs[i]["heavy"], i >= mobs.size() - int(pack["bruisers"]))
+		# Only these bruisers have more life (spec 0015).
+		var usual := Rules.mob_life(t, 8, "bruiser", "normal")
+		var extra: float = t["hard_pack"]["bruiser_life_multiplier"]
+		assert_almost_eq(mobs[-1]["life"], usual * extra, 0.001)
 
 
 ## Great gear may pull the classes further apart than average gear, up to a limit.

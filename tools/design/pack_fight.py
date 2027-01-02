@@ -36,9 +36,8 @@ T = json.loads((ROOT / "data" / "balance" / "fundamentals.json").read_text())
 ROLES, RANKS = T["mobs"]["roles"], T["mobs"]["ranks"]
 CLASSES, ACTS = ("warrior", "ranger", "mage"), ("1", "2", "3", "4")
 HEAVY = ("bruiser", "boss")
-# Seconds to contact and after it. The axe of spec 0014 and PR 465, which fundamentals.json on main does not have yet;
-# the other classes still read fundamentals.json. Delete this line once it does.
-AXE = {"windup_seconds": 0.25, "recovery_seconds": 0.60}
+# The axe's seconds to contact and after it until 1 January 2027, for the "before" rows of levers() only.
+OLD_AXE = {"windup_seconds": 0.40, "recovery_seconds": 0.45}
 SEED = 20270101
 ALL = 99
 
@@ -73,7 +72,7 @@ BODY = {"swarmer": (0.3, 1.2), "chaser": (body_radius("melee_chaser.tscn"), CHAS
 TELL = {"swarmer": (0.6, False), "chaser": (CHASER["windup_time"], True), "ranged": (0.9, True),
         "bruiser": (0.9, True)}
 HEAVY_GAP = 0.7  # seconds between two heavy blows
-HARD_BRUISER_LIFE = 1.1  # a hard pack's bruisers have this much more life; they pay the usual XP
+HARD_BRUISER_LIFE = T["hard_pack"]["bruiser_life_multiplier"]  # a hard pack's bruisers have this much more life; they pay the usual XP
 REACTION = {"sharp": 0.25, "average": 0.35}  # spec 0007
 HERO_SPEED, HERO_SPEED_UP, HERO_EASE = 6.0, 30.0, 0.35  # spec 0001: the push fades to 35% at full speed
 
@@ -135,7 +134,7 @@ def middle_level(act):
     return math.ceil(sum(T["acts"][act]["levels"]) / 2)
 
 
-def build_hero(cls, level, play="stands", axe=True):
+def build_hero(cls, level, play="stands", old_axe=False):
     """The average hero of doc 04. play: stands, moves or clumsy (hard_pack.moving_hero)."""
     start, h = T["attributes"]["start_value"], reference_hit(level)
     main = expected("main_attribute", level)
@@ -144,7 +143,7 @@ def build_hero(cls, level, play="stands", axe=True):
     bonus = T["attributes"]["damage_pct_per_main_attribute"] * main
     bonus += expected("mage_spell_damage_pct", level) if cls == "mage" else 0
     speed = 1 + min(expected("speed_pct", level), T["offence"]["attack_speed_cap_pct"]) / 100
-    attack = dict(T["basic_attacks"][cls], **(AXE if cls == "warrior" and axe else {}))
+    attack = dict(T["basic_attacks"][cls], **(OLD_AXE if cls == "warrior" and old_axe else {}))
     weapon = expected("weapon", level) * h / reference_hit(1)
     scale = weapon * expected("skill", level) * (1 + bonus / 100)
     time = (attack["windup_seconds"] + attack["recovery_seconds"]) / speed
@@ -399,9 +398,9 @@ def hard_tries(act):
 
 def levers():
     """{name: (change to the pack, settings)} tried on the axe's new timing. The pack is the decided one, plain."""
-    return {"Doc 04: axe 0.40 s, no gaps": ({}, dict(axe=False, room=False)),
+    return {"The old axe, 0.40 s, no gaps": ({}, dict(old_axe=True, room=False)),
             "Axe 0.25 s, no gaps": ({}, dict(room=False)),
-            "Axe 0.40 s, W2 and W3": ({}, dict(axe=False)), "**Axe 0.25 s, W2 and W3: before**": ({}, {}),
+            "The old axe, 0.40 s, W2 and W3": ({}, dict(old_axe=True)), "**Axe 0.25 s, W2 and W3: before**": ({}, {}),
             "W3 at 0.5 s": ({}, dict(heavy_gap=0.5)), "One more chaser": ({"chaser": 1}, {}),
             "First slams in half the time": ({}, dict(first=0.5)),
             "Bruiser life x1.05": ({}, dict(bruiser_life=1.05)),
@@ -414,7 +413,7 @@ def lever_job(args):
     pack = T["hard_pack"]["acts"][act]
     roles = {"chaser": pack["attackers"] - pack["bruisers"] + change.get("chaser", 0), "bruiser": pack["bruisers"]}
     level, rng, won = middle_level(act), random.Random(SEED), 0
-    hero = build_hero("warrior", level, play, opts.get("axe", True))
+    hero = build_hero("warrior", level, play, opts.get("old_axe", False))
     for _ in range(trials):
         mobs = make_pack(roles, level, rng)
         for mob in mobs:
@@ -437,9 +436,9 @@ def lever_rows(trials=2000):
 
 
 @functools.lru_cache(maxsize=None)
-def _trial(cls, act, play, roles, targets, trials, room, seed, axe=True):
+def _trial(cls, act, play, roles, targets, trials, room, seed):
     level, rng = middle_level(act), random.Random(seed)
-    hero, elemental = build_hero(cls, level, play, axe), T["acts"][act]["elemental_share_pct"]
+    hero, elemental = build_hero(cls, level, play), T["acts"][act]["elemental_share_pct"]
     total = {}
     wins = 0.0
     for _ in range(trials):
@@ -453,9 +452,9 @@ def _trial(cls, act, play, roles, targets, trials, room, seed, axe=True):
     return out
 
 
-def trial(cls, act, play, roles, targets=None, trials=400, room=True, seed=SEED, axe=True):
+def trial(cls, act, play, roles, targets=None, trials=400, room=True, seed=SEED):
     """Averages over many fights at the act's middle level."""
-    return _trial(cls, act, play, tuple(sorted(roles.items())), targets, trials, room, seed, axe)
+    return _trial(cls, act, play, tuple(sorted(roles.items())), targets, trials, room, seed)
 
 
 # --- The packs that stand in the zones today --------------------------------------
@@ -822,9 +821,7 @@ def validate(trials=3000):
         cells = [c.strip() for c in line.strip("| ").split("|")]
         act, cls = cells[0][0], cells[1].lower()
         for (play, targets), value in zip(columns, cells[2:]):
-            pack = T["hard_pack"]["acts"][act]
-            roles = {"chaser": pack["attackers"] - pack["bruisers"], "bruiser": pack["bruisers"]}
-            here = trial(cls, act, play, roles, targets, trials, room=False, axe=False)
+            here = trial(cls, act, play, RECIPES["Hard"][act], targets, trials, room=False)
             out.append((f"act {act} {cls}", f"{play}, hits {targets}", float(value.split("%")[0]), 100 * here["won"]))
     return out
 

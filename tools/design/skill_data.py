@@ -9,9 +9,9 @@ CLASSES = {"warrior": ("bulwark", "ravager", "warcry"), "ranger": ("hunter", "ro
            "mage": ("fire", "frost", "storm")}
 # setup: class, Skill Power factor, basic windup, basic total, share of a basic each pack member takes
 SETUP = {
-    "sparth": ("warrior", 1.00, 0.40, 0.85, (1, 1, 0.67)), "axe_targe": ("warrior", 1.55, 0.28, 0.60, (1, 1)),
-    "bow": ("ranger", 1.20, 0.35, 0.65, (1,)), "skeans": ("ranger", 2.40, 0.20, 0.40, (1, 0.6)),
-    "staff": ("mage", 1.10, 0.32, 0.70, (1, 0.5, 0.25)), "wand_focus": ("mage", 1.47, 0.20, 0.45, (1,))}
+    "sparth": ("warrior", 1.00, 0.25, 0.85, (1, 1, 0.67)), "axe_targe": ("warrior", 1.55, 0.18, 0.60, (1, 1)),
+    "bow": ("ranger", 1.20, 0.35, 0.65, (1,)), "skeans": ("ranger", 2.40, 0.14, 0.40, (1, 0.6)),
+    "staff": ("mage", 1.10, 0.32, 0.70, (1, 0.5, 0.25)), "wand_focus": ("mage", 1.47, 0.17, 0.45, (1,))}
 WEAPON = {"sparth": (18, 39.5, 128, 614.5), "axe_targe": (11, 24, 78, 375.5), "bow": (13, 28.5, 92.5, 443.5),
           "skeans": (6, 13, 42.5, 205), "staff": (12, 26, 85, 409.5), "wand_focus": (7, 15.5, 49.5, 239)}
 # Great gear is only used at level 60: 0005's good-rare weapon (264 against a plain 128) on the band 6 base.

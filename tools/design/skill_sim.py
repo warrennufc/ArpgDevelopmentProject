@@ -788,7 +788,8 @@ class Report:
         moving = HARD_PACK["moving_hero"]
         self.table("The harder pack: fights won standing still / moving, 3 hit at most (life left) / moving, 2 at most / "
                    "clumsy, 3 at most", ["Build"] + [f"Act {a}, level {lv}, {HARD_PACK['acts'][a]['attackers']} attackers"
-                   for lv, a in ACTS.items()], rows, f"#149's `hard_pack`, two of them bruisers, {TRIALS} fights a cell. "
+                   for lv, a in ACTS.items()], rows, f"#149's `hard_pack`, two of them bruisers with "
+                   f"{100 * HARD_PACK['bruiser_life_multiplier'] - 100:.0f}% more life, {TRIALS} fights a cell. "
                    "Standing, a skill hits as many as its table says. The moving hero is #149's: attacks "
                    f"{moving['attacking_time_pct']:.0f}% of the time, avoids {moving['slams_avoided_pct']:.0f}% of slams "
                    f"(clumsy {moving['clumsy_slams_avoided_pct']:.0f}%) and "
@@ -842,7 +843,8 @@ class Report:
         opts = {"at_most": at_most, "all_in": 1} | ({} if capstone else {"no_capstone": 1}) | ({"moving": moving["attacking_time_pct"] / 100} if moves else {})
         f = Fight(self.data, b, n=len(roles), life=mob_life(level), opts=opts.items())
         for x, role in zip(f.targets, roles):
-            x.life = x.full = mob_life(level) * ROLES[role]["life"]
+            extra = HARD_PACK["bruiser_life_multiplier"] if role == "bruiser" else 1
+            x.life = x.full = mob_life(level) * ROLES[role]["life"] * extra
             x.physical = ROLES[role]["physical_taken_pct"] / 100
         f.run()
         slams = moving["clumsy_slams_avoided_pct" if clumsy else "slams_avoided_pct"]

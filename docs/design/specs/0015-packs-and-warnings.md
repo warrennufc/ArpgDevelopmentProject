@@ -81,9 +81,9 @@ XP in the built zones, of doc 03's need, in chasers: act 1 209 of 1420, act 2 56
 
 | Change | Stands, hits all: 10% at most | Moves, hits 3: 85% at least | Clumsy, hits 3: 65% at least |
 | --- | --- | --- | --- |
-| Doc 04: axe 0.40 s, no gaps | 3 / 11 / 1 / 2% | 99 / 95 / 90 / 91% | 91 / 81 / 72 / 73% |
+| The old axe, 0.40 s, no gaps | 3 / 11 / 1 / 2% | 99 / 95 / 90 / 91% | 91 / 81 / 72 / 73% |
 | Axe 0.25 s, no gaps | 8 / 17 / 4 / 4% | 98 / 96 / 92 / 92% | 93 / 83 / 74 / 73% |
-| Axe 0.40 s, W2 and W3 | 5 / 12 / 4 / 3% | 98 / 95 / 91 / 91% | 92 / 83 / 72 / 73% |
+| The old axe, 0.40 s, W2 and W3 | 5 / 12 / 4 / 3% | 98 / 95 / 91 / 91% | 92 / 83 / 72 / 73% |
 | **Axe 0.25 s, W2 and W3: before** | 11 / 21 / 5 / 6% | 99 / 96 / 92 / 91% | 94 / 83 / 77 / 76% |
 | W3 at 0.5 s | 10 / 20 / 6 / 5% | 99 / 96 / 92 / 92% | 93 / 84 / 76 / 73% |
 | One more chaser | 2 / 23 / 6 / 6% | 94 / 88 / 82 / 82% | 78 / 69 / 57 / 57% |
@@ -123,9 +123,9 @@ XP in the built zones, of doc 03's need, in chasers: act 1 209 of 1420, act 2 56
 
 [PR #465](https://github.com/warrennufc/arpgdevelopmentproject/pull/465) and spec 0014 land the axe at 0.25 s instead of 0.40. All tables here use that. His first blow comes sooner, so with rules W2 and W3 a Warrior who stands and hits all wins 11% and 21% of hard packs in acts 1 and 2. The limit is 10%. W3 itself costs 1 to 4 of those points.
 
-**Recommended: 10% more life for the bruisers of hard packs.** It is the smallest change that brings every act under 10% with room to spare. No hit grows, moving and clumsy stay inside their limits, and XP is unchanged. A hard pack then holds 5% more life. Row to add in `fundamentals.json`: `hard_pack.bruiser_life_multiplier: 1.1`, read by `simulate.gd`'s `hard_pack()` and by the pack spawner.
+**Recommended: 10% more life for the bruisers of hard packs.** It is the smallest change that brings every act under 10% with room to spare. No hit grows, moving and clumsy stay inside their limits, and XP is unchanged. A hard pack then holds 5% more life. It is one row in `fundamentals.json`, `hard_pack.bruiser_life_multiplier: 1.1`. The three simulations read it; the pack spawner must too, once it builds hard packs.
 
-Why not the others: +5% leaves act 2 at 13%. W3 at 0.5 s barely helps. One more chaser finds no place in act 2, so standing still wins as often as before, and moving drops under 85% in acts 3 and 4. Earlier first slams work on paper, but the game already starts a wind-up on arrival, so there is nothing to bring forward.
+Why not the others: +5% leaves act 2 at 12%. In doc 04's own fight, without gaps between blows, it is just inside at 9%, with no room for luck. +15% and +20% bring 1 to 2% there, but nothing that is needed, and the clumsy Ranger and Warrior drop toward their 65% (70 and 68% at +20%). W3 at 0.5 s barely helps. One more chaser finds no place in act 2, so standing still wins as often as before, and moving drops under 85% in acts 3 and 4. Earlier first slams work on paper, but the game already starts a wind-up on arrival, so there is nothing to bring forward.
 
 ## Rules: warnings
 
@@ -180,13 +180,13 @@ Why not the others: +5% leaves act 2 at 13%. W3 at 0.5 s barely helps. One more 
 - **0007:** rule 6, sentence "Heavy attacks neither wait nor make others wait" becomes W3, and the gap counts at the reserved blow. Rule 5 gains places and "swarmers give way".
 - **0003:** "Enemy tells" and the "Mob tell (> 15% life)" row: 0.5 to 0.7 s. "Boss tell": 0.8 to 1.0 s.
 - **0006:** the escape table gains a swarmer row.
-- **Fundamentals 04:** "Trading blows with a harder pack" gains own-reach columns; `hard_pack` gains the row above, and `basic_attacks.warrior` needs 0.25 / 0.60 (PR #465 misses it).
+- **Fundamentals 04:** "Trading blows with a harder pack" gains own-reach columns; `hard_pack` has the row above and `basic_attacks.warrior` has 0.25 / 0.60 (both done).
 - **Levels README:** rule 4's pack sizes (2 to 4 in a lane, 4 to 8 in a clearing) become 5 to 9 and 7 to 12. Density stays 40 per 100 m or under, as `zone_plan.py` demands. Act 2 averages 38, so World & Levels drops a pack where a zone goes over.
 - **Bestiary:** act 2 needs a swarmer for open ground (rule 7).
 
 ## How sure this is
 
-The model is doc 04's, rebuilt: with the old axe, over doc 04's 96 hard-pack cells, it is off by 0.6 points on average, 5.2 at most. It leaves out walls, the walk up, bodies in the way and every group skill past the core one, so own-reach numbers are harsh, the Ranger's most. Like doc 04, it lets blows land from the first instant. If every enemy must first arrive and wind up, the act 1 Warrior who hits all wins 12% even with the lever, the other acts 5% or less. With his own reach he never wins. Avoid rates are doc 04's assumption.
+The model is doc 04's, rebuilt: over doc 04's 96 hard-pack cells it is off by 0.6 points on average, 3.4 at most. It leaves out walls, the walk up, bodies in the way and every group skill past the core one, so own-reach numbers are harsh, the Ranger's most. Like doc 04, it lets blows land from the first instant. If every enemy must first arrive and wind up, the act 1 Warrior who hits all wins 12% even with the lever, the other acts 5% or less. With his own reach he never wins. Avoid rates are doc 04's assumption.
 
 ## Open questions
 

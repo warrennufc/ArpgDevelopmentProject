@@ -47,7 +47,7 @@
   },
   "basic_attacks": {
     "note": "Copy of spec 0002 (damage, windup, recovery) and the band 1 weapon ranges in spec 0005, for the balance simulation only. The game reads AttackData.",
-    "warrior": {"damage": [15, 21], "windup_seconds": 0.40, "recovery_seconds": 0.45},
+    "warrior": {"damage": [15, 21], "windup_seconds": 0.25, "recovery_seconds": 0.60},
     "ranger": {"damage": [11, 15], "windup_seconds": 0.35, "recovery_seconds": 0.30},
     "mage": {"damage": [10, 14], "windup_seconds": 0.32, "recovery_seconds": 0.38}
   },
@@ -107,13 +107,14 @@
     "4": {"levels": [45, 60], "attackers": 4.0, "elemental_share_pct": 40.0}
   },
   "hard_pack": {
-    "note": "Harder packs bring more attackers, not bigger hits. Attackers includes the bruisers. moving_hero is an ASSUMPTION about an average player, not measured: the Ranger and Mage avoid more swings because they fight from range.",
+    "note": "Harder packs bring more attackers, not bigger hits. Attackers includes the bruisers. bruiser_life_multiplier is extra life for the bruisers of a hard pack only (spec 0015, PROPOSED). moving_hero is an ASSUMPTION about an average player, not measured: the Ranger and Mage avoid more swings because they fight from range.",
     "acts": {
       "1": {"attackers": 6, "bruisers": 2},
       "2": {"attackers": 7, "bruisers": 2},
       "3": {"attackers": 7, "bruisers": 2},
       "4": {"attackers": 7, "bruisers": 2}
     },
+    "bruiser_life_multiplier": 1.1,
     "moving_hero": {
       "attacking_time_pct": 70.0,
       "swings_avoided_pct": {"warrior": 50.0, "ranger": 70.0, "mage": 70.0},
