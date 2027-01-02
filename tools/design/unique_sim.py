@@ -29,7 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import loot_pace as pace
 import loot_sim as sim
-from skill_data import SETUP, load
+from skill_data import SETUP, STAGGER_UP, load
 from skill_fight import Fight
 from skill_rules import CRIT_CAP
 from skill_sim import build_at
@@ -57,11 +57,13 @@ ASSUMED = {
     "boss_fight_seconds": 80.0,  # skills/balance.md, kill times
     "front": {"boss": 0.9, "pack": 0.5},  # share of the blows a targe can block; the pack's is skill_sim's
     "blocks_a_second": {"boss": 0.27, "pack": 1.7},  # warrior.md, "Where the block uptimes come from"
-    "read_the_blow": {"boss": 0.35, "pack": 0.25},  # share of the damage that meets an enemy he Dashed through in its blow
-    "drawn_in": 0.35,  # share of a pack fight within 3 s of a Leap into the middle
-    "dodge_ready": 0.6,  # when the blow comes that would kill him
+    "read_the_blow": {"boss": 0.28, "pack": 0.20},  # share of the damage that meets an enemy he Dashed through in its blow
+    "drawn_in": {"boss": 0.0, "pack": 0.25},  # share of a pack fight within 2 s of a Leap into the middle
+    "dodge_ready": {"boss": 0.6, "pack": 0.6},  # share of the blows that come while his dodge is ready
     "lodged": 2,  # of a pack, stand within 2 m of the body the arrows are in
 }
+SKILLED = 0.9  # the same three shares for a player who hardly ever misses
+SHARE_OF = {"read_the_blow": "read_the_blow", "drawn_in": "drawn_in", "kept_step": "dodge_ready"}
 
 
 # --- Items ----------------------------------------------------------------------------------------
@@ -262,7 +264,7 @@ class Duel(Fight):
         self.lodged = self.lodged_until = self.lit_basics = self.lit_end = self.bashed = 0
         self.counted = False
         if self.has("drawn_in") and self.n > 1:
-            near = ASSUMED["drawn_in"]
+            near = ASSUMED["drawn_in"]["pack"]
             self.spread = tuple(x + near * (1 - x) for x in self.spread)
 
     def has(self, effect):
@@ -281,7 +283,8 @@ class Duel(Fight):
         return found
 
     def held(self):
-        return self.stacks if self.t - self.last_hit < 2 else 0
+        """The stacks the strike counts: never more than five, also in Red Harvest."""
+        return min(self.stacks, self.does["spent_momentum"]["most_stacks"]) if self.t - self.last_hit < 2 else 0
 
     def value(self, k):
         if self.has("spent_momentum") and k == "sundering_strike" and self.held() < 4:
@@ -311,16 +314,20 @@ class Duel(Fight):
             beside = self.does["loaded_targe"]["beside_pct"] / 100
             n = 1 + beside * min(len(self.alive()) - 1, 2)
         if self.has("drawn_in") and self.n > 1 and self.tag(k) == "melee" and n >= 2:
-            n += ASSUMED["drawn_in"] * min(1, len(self.alive()) - n)
+            n += ASSUMED["drawn_in"]["pack"] * min(1, len(self.alive()) - n)
         return n
 
     def victim(self, x, skill, element):
         m = super().victim(x, skill, element)
+        marks = 0
         if self.has("read_the_blow"):
-            m *= 1 + self.does["read_the_blow"]["bonus_taken_pct"] / 100 * ASSUMED["read_the_blow"][self.where]
+            marks += self.does["read_the_blow"]["bonus_taken_pct"] * ASSUMED["read_the_blow"][self.where]
         if self.has("drawn_in") and self.n > 1:
-            m *= 1 + self.does["drawn_in"]["bonus_taken_pct"] / 100 * ASSUMED["drawn_in"]
-        return m
+            marks += self.does["drawn_in"]["bonus_taken_pct"] * ASSUMED["drawn_in"]["pack"]
+        taken = 5 * x.shock if x.shock_end > self.t else 0  # what Fight.victim adds up: a mark joins that sum
+        taken += self.passive("fear_feeds") * (1 if self.on("keening") else STAGGER_UP)
+        taken += self.passive("snare_trap", "taken") if x.taken > self.t else 0
+        return m * (1 + marks / (100 + taken))
 
     def press(self, k):
         began = self.t
@@ -346,7 +353,7 @@ class Duel(Fight):
         super().land(k, shares, direct, dot, mult, dot_mult, cast, n, i)
         if not live:
             return
-        if self.has("spent_momentum") and k == "sundering_strike":
+        if self.has("spent_momentum") and k == "sundering_strike" and not self.on("red_harvest"):
             self.stacks = 0
         if self.has("lit_staff") and k == "fireball":
             self.lit_basics, self.lit_end = self.does["lit_staff"]["basics"], self.t + self.does["lit_staff"]["seconds"]
@@ -370,8 +377,8 @@ def endures(hero, t, fight, effects=()):
     wait = min((e["unhit_seconds"] for e in effects if "unhit_seconds" in e), default=None)
     seconds = boss_lasts(hero, t, wait) if fight == "boss" else hero.lasts(t) * blocked(t, "pack")
     for e in effects:
-        if e["id"] == "last_step":  # once a fight, if he kept his dodge; 0.4 s are the dodge itself
-            seconds = seconds * (1 + ASSUMED["dodge_ready"] * e["heal_pct"] / 100) + ASSUMED["dodge_ready"] * 0.4
+        if e["id"] == "kept_step":
+            seconds /= 1 - ASSUMED["dodge_ready"][fight] * e["less_taken_pct"] / 100
     return seconds
 
 
@@ -384,6 +391,16 @@ def builds(hero_class, level, slot):
     for row in (b for b in SKILLS[hero_class]["builds"] if b["level"] == 60):
         if slot not in IN_HAND or slot in HANDS[row["setup"]]:
             yield build_at(SKILLS, hero_class, row["build"], level)
+
+
+def uses(unique, build):
+    """Whether this build has the thing the unique changes: a skill must be on its bar, a rule is everybody's."""
+    return unique["changes"] not in SKILLS[build["class"]]["acts"] or unique["changes"] in build["bar"]
+
+
+def users(unique, hero_class, level):
+    """The share of his class's builds that use it at this level: a core skill leaves most bars in act 3."""
+    return statistics.mean(uses(unique, b) for b in builds(hero_class, level, BASES[unique["base"]]["slot"]))
 
 
 def power_of(job):
@@ -399,12 +416,18 @@ def power_of(job):
         against, singles = body.good_rare(slot, plain), body.odds[slot, plain["id"]]
         for build in builds(cls, level, slot):
             mine, other = (body.wearing(build["setup"], slot, s) for s in (item["stats"], against))
-            row = {"build": build["build"], "class": cls}
+            row = {"build": build["build"], "class": cls, "uses": uses(unique, build)}
             for fight, n in (("boss", 1), ("pack", 5)):
                 base = damage(build, body.hero, other, n), endures(body.hero, other, fight)
                 for key, effects in (("with", (unique["effect"],)), ("without", ())):
                     row[fight, key] = (damage(build, body.hero, mine, n, effects) / base[0],
                                        endures(body.hero, mine, fight, effects) / base[1])
+                if SHARE_OF.get(unique["effect"]["id"]):
+                    usual, now = ASSUMED[SHARE_OF[unique["effect"]["id"]]], {"boss": SKILLED, "pack": SKILLED}
+                    ASSUMED[SHARE_OF[unique["effect"]["id"]]] = now
+                    row[fight, "skilled"] = (damage(build, body.hero, mine, n, (unique["effect"],)) / base[0],
+                                             endures(body.hero, mine, fight, (unique["effect"],)) / base[1])
+                    ASSUMED[SHARE_OF[unique["effect"]["id"]]] = usual
             row["beaten"] = statistics.mean(x > both(row) for x in singles)
             out.append(row)
     return name, out
@@ -432,18 +455,24 @@ def both(row, key="with"):
 
 
 def summary(unique, rows):
-    meant = [r for r in rows if unique["build"] in ("any", r["build"])]
+    """The unique with the builds that use it, and with every build of the class."""
+    mean, using = statistics.geometric_mean, [r for r in rows if r["uses"]]
+    meant = [r for r in using if unique["build"] in ("any", r["build"])]
     top = max(meant, key=lambda r: max(math.prod(r[f, "with"]) for f in ("boss", "pack")))
     niche = {f: math.prod(top[f, "with"]) for f in ("boss", "pack")}
-    return {"boss": statistics.geometric_mean(math.prod(r["boss", "with"]) for r in rows),
-            "pack": statistics.geometric_mean(math.prod(r["pack", "with"]) for r in rows),
-            "overall": statistics.geometric_mean(both(r) for r in rows),
-            "lines": statistics.geometric_mean(both(r, "without") for r in rows),
+    skilled = [math.prod(r[f, "skilled"]) for r in using for f in ("boss", "pack") if (f, "skilled") in r]
+    return {"boss": mean(math.prod(r["boss", "with"]) for r in using), "pack": mean(math.prod(r["pack", "with"]) for r in using),
+            "overall": mean(both(r) for r in using), "class": mean(both(r) for r in rows),
+            "using": f"{len(using)} of {len(rows)}", "lines": mean(both(r, "without") for r in rows),
             "top": top["build"], "niche": max(niche.values()), "niche_fight": max(niche, key=niche.get),
-            "beaten": statistics.mean(r["beaten"] for r in rows),
-            "worst": min(math.prod(r[f, "with"]) for r in rows for f in ("boss", "pack")),
-            "effect": {c: statistics.geometric_mean(both(r) / both(r, "without") for r in rows if r["class"] == c)
-                       for c in {r["class"] for r in rows}}}
+            "beaten": statistics.mean(r["beaten"] for r in using), "skilled": max(skilled, default=None),
+            "effect": {c: mean(both(r) / both(r, "without") for r in using if r["class"] == c) for c in {r["class"] for r in using}}}
+
+
+def worth_at(sums):
+    """{unique: {class: [what its effect is worth at each level]}}: nothing for a build without its skill on the bar."""
+    return {name: {c: [gain ** users(UNIQUES[name], c, max(lv, UNIQUES[name]["item_level"])) for lv in range(61)]
+                   for c, gain in x["effect"].items()} for name, x in sums.items()}
 
 
 def powers(pool):
@@ -463,7 +492,7 @@ class UniqueShop(sim.Shop):
 
     def __init__(self, hero_class, rng):
         super().__init__(hero_class, rng)
-        self.seen = []
+        self.seen, self.holds = [], (sim.Hero(hero_class).weapon,)
 
     def item(self, mob_level, rank="normal", at_least="", for_class=False):
         item_level, names = mob_level + sim.RANK_ITEM_LEVEL[rank], list(sim.RARITY)
@@ -484,6 +513,8 @@ class UniqueShop(sim.Shop):
         own, had = self.rng.random() < self.drop["own_class"], {name for _, name in self.seen}
         can = [u for u in RULES["uniques"] if item_level - self.drop["levels_below"] <= u["item_level"] <= item_level and
                (u["class"] in (None, self.cls)) == own]
+        if self.drop.get("fits_his_hands_first"):  # what goes in other hands than his only when nothing else is there
+            can = [u for u in can if BASES[u["base"]]["slot"] not in IN_HAND or BASES[u["base"]]["slot"] in self.holds] or can
         odds = [self.drop["found_before_weight" if u["id"] in had else "not_yet_found_weight"] for u in can]
         return self.rng.choices(can, odds)[0] if can else None
 
@@ -495,16 +526,17 @@ def knows_effects(hero_type, gains):
             worth = super().score(t)
             for name in t:
                 if name in UNIQUES:
-                    worth *= gains[name][self.cls]
+                    worth *= gains[name][self.cls][self.level]
             return worth
     return Knowing
 
 
-ODDS = {**RULES["drop"], "own_class": sim.OWN_CLASS, "boss_makes_up_for_an_act_without": False}
+ODDS = {**RULES["drop"], "own_class": sim.OWN_CLASS, "fits_his_hands_first": False, "boss_makes_up_for_an_act_without": False}
 KINDS = {"none": (None, "No uniques yet: a rare with 5 mods instead"),
          "odds": (ODDS, "Uniques, with the odds of `drops.json` and nothing else"),
          "spec": (RULES["drop"], "**This spec: one he can wear, and the boss makes up for an act without**")}
-TRIED = {"own": ({**RULES["drop"], "boss_makes_up_for_an_act_without": False}, "Always one he can wear, no help from the boss"),
+TRIED = {"hands": ({**RULES["drop"], "fits_his_hands_first": False}, "As the spec, but also for hands he doesn't fight with"),
+         "own": ({**RULES["drop"], "boss_makes_up_for_an_act_without": False}, "Always one he can wear, no help from the boss"),
          "every": (RULES["drop"], "Always one he can wear, and a sure one from each act's boss")}
 
 
@@ -559,10 +591,14 @@ def smith_story(job):
     hero_class, number, (kind, player), gains, seed = job
     sim.SEED, plain, customer = seed, sim.Shop, smith.Customer
     sim.Shop, smith.Customer = shop_of(kind, []), knows_effects(smith.Customer, gains)
+    silver = smith.RULES["silver_from_breaking"]
+    usual = silver["unique"]
+    if KINDS[kind][0]:  # smith.json still says 10, and the spec proposes this
+        silver["unique"] = KINDS[kind][0]["silver_from_breaking"]
     try:
         return (kind, player), smith.watched((hero_class, number, player))
     finally:
-        sim.Shop, smith.Customer = plain, customer
+        sim.Shop, smith.Customer, silver["unique"] = plain, customer, usual
 
 
 def grouped(pool, play, kinds, gains, heroes):
@@ -601,13 +637,12 @@ def item_table():
 
 
 def power_table(sums, whole):
-    out = ["| Item | Boss | Pack | Overall | Its lines alone | In its own niche | Weakest case | Single rares that beat it |",
-           "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    out = ["| Item | Builds that use it | With them: boss | Pack | Overall | All builds of the class | Its lines alone | In its own niche | "
+           "Played at 90% | Single rares that beat it |", "| --- |" + " --- |" * 9]
     for unique, x in sums.items():
-        u = UNIQUES[unique]
         who = f"{name(x['top'])}, {x['niche_fight']}"
-        out.append(f"| {u['name']} | {x['boss']:.2f} | {x['pack']:.2f} | **{x['overall']:.2f}** | {x['lines']:.2f} | {x['niche']:.2f} ({who}) | "
-                   f"{x['worst']:.2f} | {x['beaten']:.0%} |")
+        out.append(f"| {UNIQUES[unique]['name']} | {x['using']} | {x['boss']:.2f} | {x['pack']:.2f} | **{x['overall']:.2f}** | {x['class']:.2f} | "
+                   f"{x['lines']:.2f} | {x['niche']:.2f} ({who}) | " + (f"{x['skilled']:.2f}" if x["skilled"] else "") + f" | {x['beaten']:.0%} |")
     last = max(u["item_level"] for u in RULES["uniques"])
     return out + ["", f"All the effects one hero can wear at once (at most six of the set), at level {last}, every line left out: " + "; ".join(
         f"{c.capitalize()} {low[0]:.2f} ({name(low[1])}) to {high[0]:.2f} ({name(high[1])})" for c, low, high in whole) + "."]
@@ -676,15 +711,18 @@ def smith_table(found):
         lines.append(f"| {KINDS[kind][1].strip('*')}; {player} | {usual:.0f} min | {late:.0f} min | " +
                      " / ".join(f"{rate(heroes, *a, 5):.1f}" for a in ACTS[1:]) + " | " +
                      " / ".join(f"{rate(heroes, *a):.1f}" for a in ACTS[1:]) + " |")
-        for h in heroes:
-            h |= h["strength"][60]
+    levels = (15, 30, 45, 60)
+    lines += ["", "| Damage / seconds he lasts | " + " | ".join(f"Level {lv}" for lv in levels) + " |", "| --- |" + " --- |" * 4]
     for what, one, other in (("The smith, without uniques", ("none", "patient"), ("none", "none")),
                              ("The smith, with uniques", ("spec", "patient"), ("spec", "none")),
                              ("Uniques, without the smith", ("spec", "none"), ("none", "none")),
                              ("Uniques, with the smith", ("spec", "patient"), ("none", "patient")),
                              ("Both", ("spec", "patient"), ("none", "none"))):
-        lines.append(f"{what}, at level 60: {better(found[one], found[other], 'damage'):+.0f}% damage, "
-                     f"{better(found[one], found[other], 'lasts'):+.0f}% time alive.")
+        cells = []
+        for lv in levels:
+            a, b = ([h["strength"][lv] for h in found[k]] for k in (one, other))
+            cells.append(" / ".join(f"{better(a, b, key):+.0f}%" for key in ("damage", "lasts")))
+        lines.append(f"| {what} | " + " | ".join(cells) + " |")
     return lines
 
 
@@ -695,7 +733,7 @@ def main():
     with ProcessPoolExecutor() as pool:
         found, whole = powers(pool)
         sums = {name: summary(UNIQUES[name], rows) for name, rows in found.items()}
-        gains = {name: {c: x["effect"].get(c, 1.0) for c in sim.CLASSES} for name, x in sums.items()}
+        gains = worth_at(sums)
         if "--smith" in sys.argv:
             kinds = [(k, p) for k in ("none", "spec") for p in ("none", "patient")]
             print("\n".join(smith_table(grouped(pool, smith_story, kinds, gains, HEROES))))
