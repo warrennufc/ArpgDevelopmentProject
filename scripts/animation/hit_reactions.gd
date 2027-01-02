@@ -141,6 +141,43 @@ func cancel_stagger() -> void:
 	_stop()
 
 
+## Goes on with the reaction another body was in, at the same moment of the same clip. Both
+## bodies' clips have the same names, times and steps. Call once this is on its skeleton.
+func take_over(other: HitReactions) -> void:
+	hold_arms = other.hold_arms
+	flinch_head_only = other.flinch_head_only
+	_clip = other._clip
+	_kind = other._kind
+	_time = other._time
+	_fresh = other._fresh
+	_finished = other._finished
+	_basis = other._basis
+	_travel_taken = other._travel_taken
+	_tick_time = other._tick_time
+	_next_marker = other._next_marker
+	_flinches = other._flinches
+	_body_share = other._body_share
+	_clip_on_body = other._clip_on_body
+	_on_head = other._on_head
+	_carry_hips = other._carry_hips
+	_shown_hips = other._shown_hips
+	_left_hips = other._left_hips
+	_left_time = other._left_time
+	_carry = _on_my_bones(other, other._carry)
+	_shown = _on_my_bones(other, other._shown)
+	_shown_flinch = _on_my_bones(other, other._shown_flinch)
+	_left = _on_my_bones(other, other._left)
+
+
+func _on_my_bones(other: HitReactions, turns: Dictionary) -> Dictionary:
+	var mine := {}
+	for bone: int in turns:
+		var at := get_skeleton().find_bone(other.get_skeleton().get_bone_name(bone))
+		if at >= 0:
+			mine[at] = turns[bone]
+	return mine
+
+
 ## Clears any reaction at once, a death included.
 func revive() -> void:
 	_left.clear()

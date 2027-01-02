@@ -1,6 +1,6 @@
 class_name HeroFigure
 extends SubViewportContainer
-## The hero himself in the middle of his window, lit from one side and wearing what he
+## The hero, him or her, in the middle of his window, lit from one side and wearing what he
 ## wears. Drag to turn him. Draws only while the window is open.
 
 const EYE_HEIGHT := 1.02
@@ -12,6 +12,7 @@ var _view := SubViewport.new()
 var _turntable := Node3D.new()
 var _animator := HeroAnimator.new()
 var _yaw := 0.0
+var _body: Node3D
 
 
 func _ready() -> void:
@@ -23,28 +24,48 @@ func _ready() -> void:
 	add_child(_view)
 	_add_light()
 	_view.add_child(_turntable)
-	var body: Node3D = HeroModel.BODY.instantiate()
-	body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	body.position.y = HeroModel.SETTINGS.boot_sole
-	_turntable.add_child(body)
-	PainterlyLook.apply(body)
-	var skeleton: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0]
+	_build(HeroKind.MALE)
+	visibility_changed.connect(_rest_while_hidden)
+	_rest_while_hidden()
+
+
+## Shows the body of the hero being played, wearing what the old one wore.
+func show_body(body: String) -> void:
+	if body == gear.wearer:
+		return
+	var old := [_body, _animator]
+	var worn := gear
+	gear = WornGear.new()
+	_animator = HeroAnimator.new()
+	_build(body)
+	Wardrobe.carry_over(worn, gear)
+	for part: Node in old:
+		part.get_parent().remove_child(part)
+		part.queue_free()
+
+
+func _build(body: String) -> void:
+	var kind := HeroKind.of(body)
+	_animator.settings = load(kind["settings"])
+	_body = (load(kind["model"]) as PackedScene).instantiate()
+	_body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_body.position.y = _animator.settings.boot_sole
+	_turntable.add_child(_body)
+	PainterlyLook.apply(_body)
+	var skeleton: Skeleton3D = _body.find_children("*", "Skeleton3D", true, false)[0]
 	var held := HeldAxe.new()
 	skeleton.add_child(held)
 	skeleton.add_child(JointHelpers.new())
 	skeleton.add_child(ClothRig.new())
+	gear.wearer = body
 	skeleton.add_child(gear)
-	_animator.settings = HeroModel.SETTINGS
 	add_child(_animator)
-	_animator.setup(skeleton, HeroModel.library())
+	_animator.setup(skeleton, HeroModel.library(body))
 	# PLACEHOLDER (#11): the axe he carries in the world too, whatever weapon he wears.
 	var axe := HeroModel.SPARTH.instantiate() as Node3D
-	held.setup(
-		_animator, axe, ClipLibrary.read_json(HeroModel.AXE.get_basename() + ".clips.json")["axe"]
-	)
+	var hold := HeroKind.clips(body, "axe").get_basename() + ".clips.json"
+	held.setup(_animator, axe, ClipLibrary.read_json(hold)["axe"])
 	PainterlyLook.apply(axe)
-	visibility_changed.connect(_rest_while_hidden)
-	_rest_while_hidden()
 
 
 ## His cloth and joints cost time every frame, so nothing of him runs behind a closed window.

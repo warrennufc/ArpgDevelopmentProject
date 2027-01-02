@@ -1,6 +1,7 @@
 """Builds assets/animation/hero_axe.glb: how the hero holds and swings the two-handed axe.
 
-    python tools/animation/key_axe.py
+    python tools/animation/key_axe.py                       # his
+    python tools/animation/key_axe.py --hero shieldmaiden   # hers: shieldmaiden_axe.glb, from the same tables
 
 - `axe_idle`, `axe_walk`, `axe_run`: arms and fingers only, copied from the holds M approved
   (2026-12-21) and shifted to the step phase of our own loops. The game lays them over every loop.
@@ -13,6 +14,10 @@ DRAFT for M: change TRUNK, AXE and FEET below, run again (15 s), and look.
 
 The holds it reads are in holds/axe_holds.glb: only the arms and the axe's place in the fist. When
 the approved holds change, take them out of the full file again with --extract FULL.glb.
+
+The shieldmaiden has other bones, so his keys bend her wrists. Her arms point the way his do, seen from the
+chest, and her left arm is then bent so its fist is on the haft; her swing is solved on her own arms, with
+the places in the tables drawn in to her size. Run both after a change: every time in them must stay the same.
 
 Needs numpy and scipy. Positions are metres and degrees in the hero's own frame: +X is his left,
 +Y up, +Z ahead. Yaw + turns to his left, pitch + leans forward, roll + leans to his left.
@@ -42,8 +47,19 @@ TRUNK_BONES = ("Hips", "Spine", "Chest", "UpperChest", "Neck", "Head")
 ARM_PARTS = ("Shoulder", "UpperArm", "LowerArm", "Hand", "Index", "Middle", "Ring", "Little", "Thumb")
 # Joints the game turns itself (JointHelpers).
 HELPERS = ("Half", "Unrolled", "Rolled", "Socket", "Palm")
-UPPER_ARM, FOREARM = 0.268, 0.2764
-REACH = 0.5435  # shoulder to wrist with the elbow just soft
+
+
+class Build:
+    """What of a hero's body the swing is made for."""
+
+    def __init__(self, upper_arm, forearm, size, fist):
+        self.upper_arm, self.forearm = upper_arm, forearm
+        self.reach = upper_arm + forearm - .0009  # shoulder to wrist with the elbow just soft
+        self.size = size  # of the places in the tables, and of trunk and head
+        self.fist = fist  # from the wrist to the haft, against his
+
+
+HEROES = {"hero": Build(0.268, 0.2764, 1.0, 1.0), "shieldmaiden": Build(0.2539, 0.2306, 0.90, 0.845)}
 # The hold clips start at another point of the step than our loops: (hold, our loop, shift).
 LOOPS = {"axe_idle": ("idle_carry", "idle_sway", 0.0),
          "axe_walk": ("walk_heavy_carry", "walk_heavy", 0.8333),
@@ -149,9 +165,13 @@ def is_arm(bone):
 class Hold:
     """The approved two-handed hold on our standing hero, and the grips it closes."""
 
-    def __init__(self, holds, body):
-        self.body = body
+    def __init__(self, holds, body, build=HEROES["hero"], his=None):
+        """his: the soldier's Hold, for a body that is not his."""
+        self.body, self.build = body, build
         arms = {k: v for k, v in holds.clip("idle_carry").items() if is_arm(k[0]) and k[1] == "rotation"}
+        if his:
+            fitted = Fit(his, self).arms(his.pose, body.pose(body.clip("idle_sway"), 0.0))
+            arms = {(bone, "rotation"): ([0.0], [turn]) for bone, turn in fitted.items()}
         stand = {k: v for k, v in body.clip("idle_sway").items() if not is_arm(k[0])}
         self.pose = body.pose({**stand, **arms}, 0.0)
         self.offset = {b: body.rest(b)[0] for b in body.names}
@@ -160,6 +180,8 @@ class Hold:
         mesh = Rotation.from_matrix(np.stack([np.cross(Z, -X), Z, -X], 1)).as_quat()
         # The axe in the right hand's space.
         self.axe_place, self.axe_turn = place + rotate(turn, AXE_BUTT), mul(turn, mesh)
+        if his:
+            self.axe_place, self.axe_turn = Fit(his, self).seat()
         hand_place, hand_turn = self.pose["RightHand"]
         self.butt = hand_place + rotate(hand_turn, self.axe_place)
         self.axe = mul(hand_turn, self.axe_turn)
@@ -186,6 +208,85 @@ class Hold:
     def local(self, pose, bone):
         above = self.body.parent(bone)
         return pose[bone][1] if above is None else mul(inverse(pose[above][1]), pose[bone][1])
+
+
+class Fit:
+    """Carries the soldier's hold over to another body (see fit_clip.py for the other bones)."""
+
+    AIMED = {"UpperArm": "LowerArm", "LowerArm": "Hand", "Hand": "MiddleProximal"}
+
+    def __init__(self, his, hers):
+        self.his, self.body, self.build = his, hers.body, hers.build
+        self.was, self.now = his.body.pose(), hers.body.pose()
+        self.aim = {}
+        for bone in self.body.names:
+            turn = np.array([0, 0, 0, 1.0])
+            side = next((s for s in SIDES if bone.startswith(s)), "")
+            part = "Hand" if any(f in bone for f in ARM_PARTS[4:]) else bone[len(side):]
+            if side and part in self.AIMED:
+                here, there = side + part, side + self.AIMED[part]
+                turn = shortest(self.now[there][0] - self.now[here][0], self.was[there][0] - self.was[here][0])
+            self.aim[bone] = turn
+
+    def turned(self, bone, pose):
+        """A bone of hers, as his is turned in his pose."""
+        from_rest = mul(pose[bone][1], inverse(self.was[bone][1]))
+        return mul(from_rest, mul(self.aim[bone], self.now[bone][1]))
+
+    def seat(self):
+        """The axe in her right hand's space: in the fold of her smaller fist, as far up the haft as in his."""
+        his = self.his
+        hand, grip = self.turned("RightHand", his.pose), his.grip["Right"][0]
+        to_butt = -rotate(his.axe, grip * [self.build.fist, 1, self.build.fist])
+        return rotate(inverse(hand), to_butt), mul(inverse(hand), his.axe)
+
+    def arms(self, his_pose, her_pose):
+        """{bone: turn against its parent} of her arms for one pose of his. her_pose gives the trunk."""
+        chest = mul(mul(her_pose["UpperChest"][1], inverse(self.now["UpperChest"][1])),
+                    inverse(mul(his_pose["UpperChest"][1], inverse(self.was["UpperChest"][1]))))
+        out, turns = {}, {"UpperChest": her_pose["UpperChest"]}
+        bones = [b for b in self.body.names if is_arm(b)]
+        while len(turns) <= len(bones):
+            for bone in bones:
+                above = self.body.parent(bone)
+                if bone not in turns and above in turns:
+                    turns[bone] = (turns[above][0] + rotate(turns[above][1], self.body.rest(bone)[0]),
+                                   mul(chest, self.turned(bone, his_pose)))
+        self._close_left_fist(turns)
+        for bone in bones:
+            out[bone] = mul(inverse(turns[self.body.parent(bone)][1]), turns[bone][1])
+        return out
+
+    def _close_left_fist(self, turns):
+        """Bends the left arm, elbow pointing as it did, until its fist is on the haft."""
+        his, build = self.his, self.build
+        place, turn = self.seat()
+        hand, hand_turn = turns["RightHand"]
+        butt, axe = hand + rotate(hand_turn, place), mul(hand_turn, turn)
+        grip, right = his.grip["Left"][0], his.grip["Right"][0][1]
+        up = right - (right - grip[1]) * build.size  # her fists are closer together, as her shoulders are
+        goal = butt + rotate(axe, np.array([grip[0] * build.fist, up, grip[2] * build.fist]))
+        shoulder, upper = turns["LeftUpperArm"]
+        elbow, lower = turns["LeftLowerArm"]
+        wrist, palm = turns["LeftHand"]
+        line = goal - shoulder
+        far = min(np.linalg.norm(line), build.reach)
+        line = unit(line)
+        swing = shortest(wrist - shoulder, line)
+        bow = rotate(swing, elbow - shoulder)
+        bow = unit(bow - line * (bow @ line))
+        cos = np.clip((build.upper_arm ** 2 + far ** 2 - build.forearm ** 2) / (2 * build.upper_arm * far), -1, 1)
+        knee = shoulder + (line * cos + bow * np.sqrt(1 - cos ** 2)) * build.upper_arm
+        new_upper = mul(shortest(elbow - shoulder, knee - shoulder), upper)
+        new_lower = mul(shortest(wrist - elbow, shoulder + line * far - knee), lower)
+        # His palm on the haft is hers: the same turn against the axe.
+        new_palm = mul(mul(axe, inverse(his.axe)), self.turned("LeftHand", his.pose))
+        moved = mul(new_palm, inverse(palm))
+        for bone in [b for b in turns if b.startswith("Left")]:
+            if any(finger in bone for finger in ARM_PARTS[4:]):
+                turns[bone] = (turns[bone][0], mul(moved, turns[bone][1]))
+        turns["LeftUpperArm"], turns["LeftLowerArm"] = (shoulder, new_upper), (knee, new_lower)
+        turns["LeftHand"] = (shoulder + line * far, new_palm)
 
 
 def elbow_rest(side, line, chest):
@@ -222,7 +323,7 @@ def trunk_path(hold, keys, at):
     head = turn(track("look", 0), track("look", 1), none)
     turned = {"Hips": hips, "Spine": mix(hips, chest, .33), "Chest": mix(hips, chest, .68),
               "UpperChest": chest, "Neck": mix(chest, head, .5), "Head": head}
-    place = hold.pose["Hips"][0] + np.stack([track("hips", i) for i in range(3)], 1)
+    place = hold.pose["Hips"][0] + np.stack([track("hips", i) for i in range(3)], 1) * hold.build.size
     out = {}
     for bone, above in zip(TRUNK_BONES, (None,) + TRUNK_BONES):
         if above is not None:
@@ -253,7 +354,8 @@ class Swing:
         times = [k["t"] for k in keys]
         turn = Rotation.from_quat(np.array([frame(k["haft"], k["edge"]) for k in keys]))
         self.axe = RotationSpline(times, turn)(self.at).as_quat()
-        self.point = curve(times, [k["at"] for k in keys], self.at)
+        size = [1.0] + [hold.build.size] * (len(keys) - 2) + [1.0]  # the hold itself is measured on the body
+        self.point = curve(times, [np.array(k["at"]) * n for k, n in zip(keys, size)], self.at)
         self.up = {s: curve(times, [k[s.lower()] for k in keys], self.at) for s in SIDES}
         self.x = np.zeros(self.n * len(FREE))
 
@@ -276,15 +378,16 @@ class Swing:
                     + along(collarbone, hold.offset[side + "UpperArm"]))
         line = wrist - shoulder
         far = np.linalg.norm(line, axis=1)
-        reach = np.clip(far, .12, REACH)
+        build = hold.build
+        reach = np.clip(far, .12, build.reach)
         line = line / far[:, None]
-        cos = np.clip((UPPER_ARM ** 2 + reach ** 2 - FOREARM ** 2) / (2 * UPPER_ARM * reach), -1, 1)
+        cos = np.clip((build.upper_arm ** 2 + reach ** 2 - build.forearm ** 2) / (2 * build.upper_arm * reach), -1, 1)
         rest, swing = elbow_rest(side, line, turn), swing + hold.bow[side]
         bow = rest * np.cos(swing)[:, None] + np.cross(line, rest) * np.sin(swing)[:, None]
-        elbow = shoulder + (line * cos[:, None] + bow * np.sqrt(1 - cos ** 2)[:, None]) * UPPER_ARM
+        elbow = shoulder + (line * cos[:, None] + bow * np.sqrt(1 - cos ** 2)[:, None]) * build.upper_arm
         end = shoulder + line * reach[:, None]
         return dict(collarbone=collarbone, elbow=elbow, upper=unit(elbow - shoulder), wrist=end,
-                    lower=unit(end - elbow), short=far - REACH)
+                    lower=unit(end - elbow), short=far - build.reach)
 
     def solve_pose(self, x):
         v = x.reshape(self.n, -1)
@@ -308,19 +411,20 @@ class Swing:
         low, high = self.trunk["Hips"][0], self.trunk["UpperChest"][0] + along(self.trunk["UpperChest"][1], Y) * .16
         middle = (arm["elbow"] + arm["wrist"]) / 2
         skull = self.trunk["Head"][0] + [0, .08, 0]
-        room = np.stack([capsule(arm["elbow"], low, high) - .205, capsule(middle, low, high) - .185,
-                         capsule(arm["wrist"], low, high) - .17,
-                         np.linalg.norm(middle - skull, axis=1) - .16], 1)
+        size = self.hold.build.size
+        room = np.stack([capsule(arm["elbow"], low, high) - .205 * size, capsule(middle, low, high) - .185 * size,
+                         capsule(arm["wrist"], low, high) - .17 * size,
+                         np.linalg.norm(middle - skull, axis=1) - .16 * size], 1)
         return bend, roll, room
 
     def haft_room(self, pose):
         """Room between points of the haft and the trunk, the head, the floor and the legs (m)."""
         low, high = self.trunk["Hips"][0], self.trunk["UpperChest"][0] + along(self.trunk["UpperChest"][1], Y) * .18
         skull = self.trunk["Head"][0] + along(self.trunk["Head"][1], Y) * .09
-        room = []
+        room, size = [], self.hold.build.size
         for up in np.linspace(.02, AXE_LENGTH - .03, 12):
             p = pose["butt"] + pose["haft"] * up
-            room += [capsule(p, low, high) - .185, np.linalg.norm(p - skull, axis=1) - .17, p[:, 1] - .10]
+            room += [capsule(p, low, high) - .185 * size, np.linalg.norm(p - skull, axis=1) - .17 * size, p[:, 1] - .10]
         # Closer together, as a shin that crosses the haft would slip between those.
         for up in np.linspace(.02, 1.3, 20):
             p = pose["butt"] + pose["haft"] * up
@@ -390,7 +494,7 @@ def feet_path(hold, at):
         spot, yaw = np.zeros((len(at), 3)), np.zeros(len(at))
         here, faced, down = np.zeros(2), 0.0, [[0.0, END]]
         for leaves, lands, there, facing in FEET[side]:
-            there = np.array(there, float)
+            there = np.array(there, float) * hold.build.size
             u = np.clip((at - leaves) / (lands - leaves), 0, 1)
             w = u * u * (3 - 2 * u)
             after = at >= leaves
@@ -500,6 +604,29 @@ def arm_loop(holds, body, source, ours, shift):
     return tracks
 
 
+def her_arm_loop(his, hers, holds, source, ours, shift):
+    """One of his arm loops on her: fitted frame by frame, each on its own trunk in its own loop."""
+    arms, fit = arm_loop(holds, his.body, source, ours, shift), Fit(his, hers)
+    count = len(next(iter(arms.values())))
+    poses = []
+    for i in range(count):
+        trunks = []
+        for body in (his.body, hers.body):
+            clip = {k: v for k, v in body.clip(ours).items() if not is_arm(k[0])}
+            trunks.append((body, clip, length(body.clip(ours)) * i / (count - 1)))
+        body, clip, at = trunks[0]
+        # arms and trunk run on different clocks in the standing hold: lay each at its own time
+        frozen = {k: ([0.0], [sample(v, at)]) for k, v in clip.items()}
+        frozen.update({k: ([0.0], [v[i]]) for k, v in arms.items()})
+        poses.append(fit.arms(body.pose(frozen, 0.0), hers.body.pose(trunks[1][1], trunks[1][2])))
+    tracks = {}
+    for bone in poses[0]:
+        turn = np.array([pose[bone] for pose in poses])
+        flip = np.cumprod(np.r_[1, np.where((turn[1:] * turn[:-1]).sum(1) < 0, -1, 1)])
+        tracks[bone, "rotation"] = turn * flip[:, None]
+    return tracks
+
+
 def save(template, clips, out):
     """Writes a skeleton-only .glb like the other hero clip files, holding only these clips."""
     doc, buffer = read_glb(template)
@@ -564,14 +691,21 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--holds", default=HOLDS, help="the approved holds (default: the extract next to this tool)")
     p.add_argument("--extract", metavar="FULL", help="first take that extract from the full holds file")
-    p.add_argument("--out", default=os.path.join(CLIPS, "hero_axe.glb"))
+    p.add_argument("--hero", choices=HEROES, default="hero")
+    p.add_argument("--out", help="default: <hero>_axe.glb among the game's clips")
     p.add_argument("--rounds", type=int, default=30)
     a = p.parse_args()
     if a.extract:
         extract(a.extract, a.holds)
+    a.out = a.out or os.path.join(CLIPS, a.hero + "_axe.glb")
     holds, body = Glb(a.holds), Glb(os.path.join(CLIPS, "hero_locomotion.glb"))
+    template = os.path.join(CLIPS, a.hero + "_locomotion.glb")
     hold = Hold(holds, body)
-    clips = {name: arm_loop(holds, body, *how) for name, how in LOOPS.items()}
+    if a.hero == "hero":
+        clips = {name: arm_loop(holds, body, *how) for name, how in LOOPS.items()}
+    else:
+        his, hold = hold, Hold(holds, Glb(template), HEROES[a.hero], hold)
+        clips = {name: her_arm_loop(his, hold, holds, *how) for name, how in LOOPS.items()}
     # Named, because Godot's import gives every other bone a track that holds its rest pose.
     info = {name: dict(loop=True, fps=FPS, bones=sorted(bone for bone, _ in clips[name]))
             for name in LOOPS}
@@ -582,7 +716,7 @@ def main():
                            grip_right=np.round(swing.up["Right"], 4).tolist())
     info["axe"] = dict(place=np.round(hold.axe_place, 5).tolist(), turn=np.round(hold.axe_turn, 6).tolist(),
                        grip_right=round(float(hold.grip["Right"][0][1]), 4), length=AXE_LENGTH)
-    save(os.path.join(CLIPS, "hero_locomotion.glb"), clips, a.out)
+    save(template, clips, a.out)
     with open(os.path.splitext(a.out)[0] + ".clips.json", "w") as fh:
         json.dump(info, fh, indent=1)
         fh.write("\n")

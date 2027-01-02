@@ -5,6 +5,8 @@ extends "res://tests/test_case.gd"
 ## Most a fist may be off the haft (docs/animation/weapon-handling.md).
 const OFF_HAFT := 0.02
 
+## Whose hands. The shieldmaiden's file runs all of this again with hers.
+var body := HeroKind.MALE
 var stage: CombatStage
 ## The spot in each palm the haft runs through, seen from the hand.
 var _palms: Array[Vector3] = []
@@ -17,7 +19,12 @@ var _since := INF
 var _last := Vector3.ZERO
 
 
+func before_each() -> void:
+	SandboxControls.choose_body(body)
+
+
 func after_each() -> void:
+	SandboxControls.choose_body(HeroKind.MALE)
 	await CombatStage.close(stage)
 	stage = null
 
@@ -190,7 +197,7 @@ func test_the_drawn_blow_falls_on_the_contact_tick() -> void:
 
 
 func test_the_swing_keeps_the_rules_of_a_clip() -> void:
-	var clip := HeroModel.library().clip(PlayerAttack.CLIP)
+	var clip := HeroModel.library(body).clip(PlayerAttack.CLIP)
 	var data: AttackData = load("res://data/skills/warrior_axe_basic.tres")
 	for rate: float in [
 		clip.contact / data.windup, (clip.cancel_from - clip.contact) / data.recovery
@@ -254,7 +261,7 @@ func test_a_hit_does_not_shake_the_axe_out_of_his_hands() -> void:
 func test_the_breath_is_left_as_it_was() -> void:
 	# The hold goes over every pose. The breath is a change laid on poses, and the hold
 	# in it threw the axe across his back.
-	var clip := HeroModel.library().clip(&"breath")
+	var clip := HeroModel.library(body).clip(&"breath")
 	for bone: String in ["LeftUpperArm", "RightUpperArm"]:
 		var turn := clip.animation.rotation_track_interpolate(clip.tracks[bone], 0.5)
 		assert_true(turn.get_angle() < deg_to_rad(15.0), bone)
@@ -321,12 +328,12 @@ func test_a_short_frame_after_a_long_one_does_not_throw_the_arms() -> void:
 func test_the_axe_leaves_legs_and_trunk_their_own_motion() -> void:
 	# Godot's import fills the arms-only clips up with rest poses. Laid on too, they
 	# froze his legs in every run and dodge.
-	var plain := ClipLibrary.open(HeroModel.LOCOMOTION)
-	plain.add(HeroModel.DODGES)
+	var plain := ClipLibrary.open(HeroKind.clips(body, "locomotion"))
+	plain.add(HeroKind.clips(body, "dodges"))
 	for clip: ClipLibrary.Clip in plain.clips.values():
-		var with_axe := HeroModel.library().clip(clip.name)
+		var with_axe := HeroModel.library(body).clip(clip.name)
 		for bone: String in clip.tracks:
-			if HeroModel.library().clip(&"axe_idle").bones.has(bone):
+			if HeroModel.library(body).clip(&"axe_idle").bones.has(bone):
 				continue
 			for part in 5:
 				var at := clip.length * part / 5.0

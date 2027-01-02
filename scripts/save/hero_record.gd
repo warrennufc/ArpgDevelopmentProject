@@ -48,9 +48,7 @@ func _init(for_class := "warrior") -> void:
 ## Takes over what the windows and fights change: everything on the sheet.
 func take(sheet: HeroSheet) -> void:
 	hero_class = sheet.hero_class
-	# The sheet gets its body with the hero choice (#474); until then the record keeps its own.
-	if &"body" in sheet:
-		body = sheet.get(&"body")
+	body = sheet.body
 	level = sheet.level
 	xp = sheet.xp
 	gold = sheet.gold
@@ -70,7 +68,7 @@ func take(sheet: HeroSheet) -> void:
 ## A sheet of his own for the loaded hero.
 func to_sheet() -> HeroSheet:
 	var sheet := HeroSheet.new(hero_class, level)
-	sheet.set(&"body", body)
+	sheet.body = body
 	sheet.xp = xp
 	sheet.gold = gold
 	sheet.silver = silver

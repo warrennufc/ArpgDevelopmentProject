@@ -269,8 +269,7 @@ every cry.
 
 `HeroVoice.voice` says who is heard: `man` for the soldier (the default) or `woman` for
 the shieldmaiden. Both have every row, with the same levels, limits and rests, so
-neither hero is easier to hear. Whoever builds the choice of hero (#249) sets it where
-the body is chosen.
+neither hero is easier to hear. `HeroModel` sets it from `HeroKind` when it builds the body.
 
 ### The hero's breath
 

@@ -97,6 +97,7 @@ func refresh() -> void:
 	_places.text = "%d of %d places" % [full, bag_cells.size()]
 	_details.show_totals(totals)
 	if figure.is_inside_tree():
+		figure.show_body(sheet.body)
 		Wardrobe.dress(figure.gear, sheet)
 	queue_redraw()
 	_show_tips()
@@ -104,6 +105,7 @@ func refresh() -> void:
 
 func _ready() -> void:
 	if sheet:
+		figure.show_body(sheet.body)
 		Wardrobe.dress(figure.gear, sheet)
 
 

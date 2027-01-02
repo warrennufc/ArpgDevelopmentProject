@@ -1,6 +1,6 @@
 class_name HeroSheet
 extends RefCounted
-## Everything a hero owns apart from his body: class, level, purse, bag, what he wears
+## Everything a hero is and owns: class, body, level, purse, bag, what he wears
 ## and his skills. The windows show it and change it; the rules are specs 0005 and 0010.
 ##
 ## PLACEHOLDER (#8, #18): until the fight calls these rules and a save keeps them, every
@@ -40,6 +40,12 @@ static var BAG_PLACES: int:
 static var _sheets := {}
 
 var hero_class: String
+## "male" or "female" (spec 0011): who is drawn and heard, and never a rule ([HeroKind]).
+var body := "male":
+	set(word):
+		if word != body:
+			body = word
+			changed.emit()
 var level := 1
 ## Experience gathered since this level began.
 var xp := 0.0

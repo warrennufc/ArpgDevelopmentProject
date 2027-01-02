@@ -38,6 +38,10 @@ const HEAVY_SKIRT := "heavy_skirt"
 ## back and blending them takes longer than a frame has, so each set is done once.
 static var _blended := {}
 
+## Whose skeleton this hangs on, in the words of [HeroKind], so that whoever dresses it can
+## choose the cut that fits.
+var wearer := HeroKind.MALE
+
 var _worn := {}
 var _covers := {}
 ## Runs while a piece with a heavy whole skirt is worn, see [method has_heavy_skirt].

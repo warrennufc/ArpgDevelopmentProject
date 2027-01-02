@@ -4,13 +4,14 @@ extends Node3D
 ## where the player is this frame: walks, runs and turns, the class dodges, hits
 ## and deaths, cloth and the sounds they make. Decides no rules.
 ##
+## Which figure it is, the soldier or the shieldmaiden ([HeroKind]), is written on the hero's
+## sheet. When that changes in play the figure is built anew and goes on where the old one was.
+##
 ## The body follows the player's interpolated place by itself (top level, with
 ## engine interpolation off), so skeleton, eyes and planted feet share one clock.
 
+## The soldier's, for whoever draws only him.
 const BODY := preload("res://assets/models/soldier/soldier.glb")
-const LOCOMOTION := "res://assets/animation/hero_locomotion.glb"
-const DODGES := "res://assets/animation/hero_dodges.glb"
-const AXE := "res://assets/animation/hero_axe.glb"
 const SPARTH := preload("res://assets/models/weapons/sparth.glb")
 const SETTINGS := preload("res://data/animation/hero_locomotion.tres")
 ## A jump further than this between two frames is a teleport, not a run.
@@ -20,11 +21,9 @@ const TELEPORT := 3.0
 const TRAIL_TIME := Vector2(-0.09, 0.14)
 const BLADE_TIP := Vector3(0.0, 1.7, 0.14)
 const BLADE_HEEL := Vector3(0.0, 0.85, 0.0)
-## Tip of the nose on the rest pose: where breath leaves.
-const NOSE := Vector3(0.0, 1.68, 0.185)
 
-## Clips are read once and shared by every hero.
-static var _library: ClipLibrary
+## Clips are read once for each body and shared by every hero who has it.
+static var _libraries := {}
 
 var animator := HeroAnimator.new()
 var reactions := HitReactions.new()
@@ -36,6 +35,8 @@ var held := HeldAxe.new()
 var trail := BladeTrail.new()
 var gear := WornGear.new()
 var skeleton: Skeleton3D
+## The body drawn now, in the words of [HeroKind].
+var body := HeroKind.MALE
 
 var _player: Player
 var _body: Node3D
@@ -45,23 +46,25 @@ var _nose_in_head := Vector3.ZERO
 var _breath: BreathEmitter
 
 
-static func library() -> ClipLibrary:
-	if _library == null:
-		_library = ClipLibrary.open(LOCOMOTION)
-		_library.add(DODGES)
+static func library(of := HeroKind.MALE) -> ClipLibrary:
+	if not _libraries.has(of):
+		var dodges := HeroKind.clips(of, "dodges")
+		var made := ClipLibrary.open(HeroKind.clips(of, "locomotion"))
+		made.add(dodges)
 		var sounds := SoundEventTable.from_clips(
-			ClipLibrary.read_json(DODGES.get_basename() + ".clips.json")
+			ClipLibrary.read_json(dodges.get_basename() + ".clips.json")
 		)
-		for clip: StringName in _library.clips:
-			sounds.install_clip(clip, _library.clip(clip).animation)
-		_hold_axe(_library)
-	return _library
+		for clip: StringName in made.clips:
+			sounds.install_clip(clip, made.clip(clip).animation)
+		_hold_axe(made, HeroKind.clips(of, "axe"))
+		_libraries[of] = made
+	return _libraries[of]
 
 
 ## Every loop and dodge carries the axe in the hold M approved. PLACEHOLDER (#11): all
 ## classes do, until bows and staffs are in the game.
-static func _hold_axe(with: ClipLibrary) -> void:
-	with.add(AXE)
+static func _hold_axe(with: ClipLibrary, arms: String) -> void:
+	with.add(arms)
 	for clip: StringName in with.clips.keys():
 		var kind := String(clip)
 		# A clip with lags is a change laid on other poses (the breath), not a pose.
@@ -79,25 +82,7 @@ func _ready() -> void:
 	_player = get_parent() as Player
 	top_level = true
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_body = BODY.instantiate()
-	_body.position.y = SETTINGS.boot_sole
-	add_child(_body)
-	PainterlyLook.apply(_body)
-	add_child(light)
-	skeleton = _body.find_children("*", "Skeleton3D", true, false)[0]
-	# Hits first, so skin folds and cloth swings with them.
-	skeleton.add_child(reactions)
-	# Both hands stay on the haft, so a hit moves the arms with the chest only.
-	reactions.hold_arms = true
-	skeleton.add_child(held)
-	skeleton.add_child(JointHelpers.new())
-	skeleton.add_child(ClothRig.new())
-	skeleton.add_child(gear)
-	gear.changed.connect(_on_gear_changed)
-	animator.settings = SETTINGS
-	add_child(animator)
 	bridge.source = _clips
-	bridge.skeleton = skeleton
 	bridge.weapon = &"sparth"
 	bridge.mover = _player
 	add_child(bridge)
@@ -106,17 +91,84 @@ func _ready() -> void:
 	voice.cried.connect(_on_cried)
 	company.bridge = bridge
 	add_child(company)
+	add_child(light)
+	add_child(trail)
+	body = _chosen()
+	_build()
+	light.setup(_body)
+	snap()
+
+
+## The body on the sheet of the hero being played.
+func _chosen() -> String:
+	return HeroSheet.of(HeroSheet.class_of(_player.dodge_data)).body
+
+
+## Makes the figure of [member body], standing where the player is, in rags.
+func _build() -> void:
+	var kind := HeroKind.of(body)
+	_body = (load(kind["model"]) as PackedScene).instantiate()
+	animator.settings = load(kind["settings"])
+	_body.position.y = animator.settings.boot_sole
+	add_child(_body)
+	move_child(_body, 0)
+	PainterlyLook.apply(_body)
+	skeleton = _body.find_children("*", "Skeleton3D", true, false)[0]
+	# Hits first, so skin folds and cloth swings with them.
+	var hits := HeroKind.clips(body, "hits")
+	reactions.clip_scene = load(hits)
+	reactions.clip_data = load(hits.get_basename() + ".clips.json")
+	skeleton.add_child(reactions)
+	# Both hands stay on the haft, so a hit moves the arms with the chest only.
+	reactions.hold_arms = true
+	skeleton.add_child(held)
+	skeleton.add_child(JointHelpers.new())
+	skeleton.add_child(ClothRig.new())
+	gear.wearer = body
+	skeleton.add_child(gear)
+	gear.changed.connect(_on_gear_changed)
+	add_child(animator)
+	bridge.skeleton = skeleton
+	voice.voice = kind["voice"]
 	animator.foot_planted.connect(_on_foot_planted)
 	reactions.marker_reached.connect(_on_marker)
-	animator.setup(skeleton, library(), _player.global_position, _player.rotation.y)
+	animator.setup(skeleton, library(body), _player.global_position, _player.rotation.y)
+	var hold: Dictionary = (
+		ClipLibrary.read_json(HeroKind.clips(body, "axe").get_basename() + ".clips.json")["axe"]
+	)
 	var axe := SPARTH.instantiate() as Node3D
-	held.setup(animator, axe, ClipLibrary.read_json(AXE.get_basename() + ".clips.json")["axe"])
+	held.setup(animator, axe, hold)
 	PainterlyLook.apply(axe)
-	light.setup(_body)
-	add_child(trail)
 	held.modification_processed.connect(_follow_blade)
 	_follow_nose()
-	snap()
+
+
+## Draws the hero with another body from this frame on. He keeps his place, his step or dodge,
+## the hit he is reeling from, his armour and his light; nothing of the old figure is left.
+func _become(other: String) -> void:
+	var old: Array[Node] = [_body, animator]
+	var was := {"animator": animator, "reactions": reactions, "gear": gear}
+	body = other
+	animator = HeroAnimator.new()
+	reactions = HitReactions.new()
+	gear = WornGear.new()
+	held = HeldAxe.new()
+	voice.hush()
+	_build()
+	reactions.take_over(was["reactions"])
+	light.move_to(_body)
+	Wardrobe.carry_over(was["gear"], gear)
+	_on_gear_changed()
+	var at := StrideHandover.Moment.new()
+	at.place = _place
+	at.facing = global_basis.get_euler().y - PI
+	at.velocity = _player.velocity
+	at.wish = _player.wish_velocity
+	at.aims = _player.control_scheme == Player.ControlScheme.WASD_MOUSE_AIM
+	StrideHandover.pass_on(was["animator"], animator, at)
+	for node in old:
+		remove_child(node)
+		node.queue_free()
 
 
 ## Puts the body on the player at once, standing, with nothing left of before.
@@ -133,6 +185,8 @@ func snap() -> void:
 
 
 func _process(delta: float) -> void:
+	if _chosen() != body:
+		_become(_chosen())
 	var at := _player.global_transform
 	if _player.is_physics_interpolated_and_enabled():
 		at = _player.get_global_transform_interpolated()
@@ -252,7 +306,8 @@ func _follow_nose() -> void:
 	if _breath != null:
 		_breath.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		animator.breath = _breath.cycle
-	_nose_in_head = skeleton.get_bone_global_rest(_head()).affine_inverse() * NOSE
+	var nose: Vector3 = HeroKind.of(body)["nose"]
+	_nose_in_head = skeleton.get_bone_global_rest(_head()).affine_inverse() * nose
 
 
 ## He has one mouth, so a cry is his out-breath: the cloud leaves with it.

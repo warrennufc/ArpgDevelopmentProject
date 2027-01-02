@@ -188,6 +188,8 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [
 python tools/animation/key_axe.py   # needs numpy and scipy; reads the holds M approved from tools/animation/holds/axe_holds.glb
 ```
 
+The shieldmaiden has `shieldmaiden_axe.glb` from the same tables: `python tools/animation/key_axe.py --hero shieldmaiden` (35 s; run it after his). Her arms point the way his do, seen from the chest, and her left arm is bent so its fist is on the haft. Her swing is solved on her own arms, with the places in the tables at 0.9 of his. Times and the slide of the fist are his. Her axe head reaches 2.18 m at contact for his 2.26, and her wrists bend 36 degrees at most; the rules reach as far for both. `test_shieldmaiden_axe.gd` runs every test of his on her.
+
 The clips json names the bones each arms clip moves. Godot's import gives every other bone a track with its rest pose, and laid on too those froze his legs in every run and dodge.
 
 `HeldAxe` runs on the skeleton after the hit reactions. The right hand carries the axe and slides along the haft as `grip_right` in the clips json says; the left arm is then bent so its fist is on the haft. Outside a swing the right arm gives back what the chest leans, but only as far as the left elbow stays bent, so the axe stays about 51 degrees up in the run (56 in the stand) and its butt never swings between his legs, and a knee that comes up high pushes it ahead; low in a crouch he lays it flatter to keep the butt off the ground. When the haft moves out of reach, or faster than an elbow can follow, the left fist slides along it. `test_hero_axe.gd` measures both palms while he stands, runs, dodges, is hit and swings: 2 cm at most. It also holds the left elbow to at least 25 degrees of bend and at most 6 degrees of change a tick (120 Hz), and the haft clear of both legs, in the swing too.
@@ -206,7 +208,8 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_shieldmaiden.sh [body.glb]
 - `idle_sway` and `breath` cannot be captured again: M approved the one key by key, and the other was taken out of it. `fit_clip.py` gives her the same pose seen from outside, with her feet solved onto the floor.
 - Load `data/animation/shieldmaiden_locomotion.tres` with her clips. It keeps her knees a little further from straight (`max_reach` 0.97 instead of 0.992): with his value a knee snapped by up to 107 rad/s going into a dodge, now by 82 at most. His limit is 80, and at the same speed over the ground a leg this much shorter turns 11% faster.
 - Her walks have a lower `native_speed` (0.86 m/s for his 0.96), and the animator plays them that much faster.
-- PLACEHOLDER (#249): nobody can choose her in the game yet, and there are no weapon clips for her.
+- The hero's sheet says who is drawn (`HeroSheet.body`, "male" or "female"), `HeroKind` lists what belongs to each body, and `HeroModel` builds that figure. Changed in play, it goes on in the same step or dodge (`StrideHandover`). `tests/unit/test_hero_choice.gd` plays the same fight as both and compares every tick.
+- PLACEHOLDER (#249): only the test key 9 chooses her until there is a title screen. Her hold and swing are DRAFTs like his.
 
 ## Keyed clips on the captured base
 

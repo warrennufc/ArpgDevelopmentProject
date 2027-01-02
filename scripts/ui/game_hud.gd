@@ -64,7 +64,7 @@ func _ready() -> void:
 		func(event: Dictionary) -> void: foe_plate.look_at_foe(event.get("target"))
 	)
 	ItemCell.load_pictures()
-	Wardrobe.load_models()
+	Wardrobe.load_models(_player.model.body)
 	_show_class()
 	_open_chart.call_deferred()
 

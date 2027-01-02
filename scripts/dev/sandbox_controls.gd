@@ -4,6 +4,7 @@ extends Node
 ## (#21): 1, 2 and 3 pick the Warrior's, Ranger's and Mage's dodge, F5 swaps
 ## the control scheme, 4, 5 and 6 put out one, three or seven chasers, 7 plays
 ## everything in slow motion and 8 brings the camera close, until pressed again.
+## PLACEHOLDER (#249): 9 changes the hero between man and woman, until the title screen asks.
 
 const DODGES: Array[DodgeData] = [
 	preload("res://data/dodges/warrior_leap.tres"),
@@ -16,7 +17,7 @@ const SLOW := 0.25
 const CLOSE := 6.0
 const GROUP := &"sandbox_controls"
 const PACKS: Array[int] = [1, 3, 7]
-const HINT := "Test keys: F5 controls, 1 2 3 dodge, 4 5 6 chasers (1, 3 or 7), 7 slow, 8 close"
+const HINT := "Test keys: F5 controls, 1 2 3 dodge, 4 5 6 chasers, 7 slow, 8 close, 9 man or woman"
 
 ## The camera's own height of view while it is close, else 0.
 var _far := 0.0
@@ -42,6 +43,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		Engine.time_scale = SLOW if Engine.time_scale > SLOW else 1.0
 	elif key.keycode == KEY_8:
 		_look_close(get_viewport().get_camera_3d())
+	elif key.keycode == KEY_9:
+		var is_man := player.model.body == HeroKind.MALE
+		choose_body(HeroKind.FEMALE if is_man else HeroKind.MALE)
+
+
+## For every class's sample hero, or the dodge keys would change the body back.
+static func choose_body(body: String) -> void:
+	for hero in HeroSheet.CLASSES:
+		HeroSheet.of(hero).body = body
 
 
 func _look_close(camera: Camera3D) -> void:

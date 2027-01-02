@@ -1,5 +1,5 @@
 """The two-handed axe (issue #57): the committed clips keep the limits of a strike, and they are what
-the tables in key_axe.py and the committed holds give."""
+the tables in key_axe.py and the committed holds give. His first, then the shieldmaiden's (#249)."""
 import json
 import os
 import sys
@@ -132,3 +132,54 @@ def test_the_extract_holds_only_the_arms():
     for clip in HOLDS.doc["animations"]:
         for bone, path in HOLDS.clip(clip["name"]):
             assert path == "rotation" and ka.is_arm(bone)
+
+
+HER_BODY = Glb(os.path.join(CLIPS, "shieldmaiden_locomotion.glb"))
+HERS = Glb(os.path.join(CLIPS, "shieldmaiden_axe.glb"))
+with open(os.path.join(CLIPS, "shieldmaiden_axe.clips.json")) as fh:
+    HER_INFO = json.load(fh)
+
+
+@pytest.fixture(scope="module")
+def her_hold(hold):
+    return ka.Hold(HOLDS, HER_BODY, ka.HEROES["shieldmaiden"], hold)
+
+
+def test_her_strike_keeps_his_times_and_the_limits_of_a_body():
+    his, hers = INFO["axe_cut"], HER_INFO["axe_cut"]
+    for key in ("contact", "cancel_from", "plants", "fps", "loop", "grip_right"):
+        assert hers[key] == his[key], key
+    got = hers["measured"]
+    assert got["tip_reach_at_contact_m"] >= 2.1  # shorter arms and legs; the rules reach as far for both
+    assert abs(got["tip_turn_at_contact_deg"]) <= 5
+    assert got["haft_room_m"] >= -0.01
+    for side in ("left", "right"):
+        assert got[side + "_wrist_bend_deg"] <= 60
+        assert got[side + "_forearm_roll_deg"] <= 90
+        assert got[side + "_fist_off_haft_m"] <= 0.02
+        assert got[side + "_arm_room_m"] >= -0.01
+
+
+def test_her_clip_is_the_one_in_the_tables(her_hold):
+    tracks, _ = ka.swing_tracks(ka.Swing(her_hold, ka.TRUNK, ka.AXE, ka.END))
+    shipped = HERS.clip("axe_cut")
+    for (bone, path), values in tracks.items():
+        if not ka.is_arm(bone) and path == "rotation":
+            assert same_turns(values, shipped[bone, path][1]), bone
+    assert HER_INFO["axe"]["place"] == pytest.approx(her_hold.axe_place, abs=1e-4)
+
+
+@pytest.mark.parametrize("name", ka.LOOPS)
+def test_her_carries_have_both_fists_on_the_haft(name, her_hold):
+    source, ours, _ = ka.LOOPS[name]
+    arms, trunk = HERS.clip(name), HER_BODY.clip(ours)
+    assert sorted(bone for bone, _ in arms) == HER_INFO[name]["bones"] == INFO[name]["bones"]
+    info, grip = HER_INFO["axe"], her_hold.grip["Left"][0]
+    for share in np.linspace(0, 1, 9):
+        frozen = {k: ([0.0], [ka.sample(v, share * length(trunk))]) for k, v in trunk.items()}
+        frozen.update({k: ([0.0], [ka.sample(v, share * length(arms))]) for k, v in arms.items()})
+        pose = HER_BODY.pose(frozen, 0.0)
+        place, turn = pose["RightHand"]
+        butt, axe = place + rotate(turn, np.array(info["place"])), mul(turn, np.array(info["turn"]))
+        wrist = rotate(inverse(axe), pose["LeftHand"][0] - butt)
+        assert np.hypot(wrist[0], wrist[2]) == pytest.approx(np.hypot(grip[0], grip[2]), abs=.02), share
