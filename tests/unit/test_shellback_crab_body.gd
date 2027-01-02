@@ -211,3 +211,17 @@ func test_a_hit_whitens_body_and_eyes() -> void:
 	BodyFlash.off(course.creature)
 	assert_true(course.creature.body_mesh.material_overlay == null)
 	course.free_creature()
+
+
+## Every bind takes the mesh out of its bone's rest, or the whole body stands wrong.
+func test_binds_undo_the_rests() -> void:
+	var course := _course()
+	var skeleton := course.creature.skeleton
+	for part: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", true, false):
+		assert_true(part.skin != null and part.skin.get_bind_count() > 0, part.name)
+		for i in part.skin.get_bind_count():
+			var bone := part.skin.get_bind_bone(i)
+			assert_eq(part.skin.get_bind_name(i), StringName(skeleton.get_bone_name(bone)))
+			var left := skeleton.get_bone_global_rest(bone) * part.skin.get_bind_pose(i)
+			assert_true(left.is_equal_approx(Transform3D.IDENTITY), skeleton.get_bone_name(bone))
+	course.free_creature()

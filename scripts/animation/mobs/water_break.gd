@@ -212,7 +212,7 @@ func _make_part(mesh: Mesh, shader: Shader) -> MeshInstance3D:
 static func _sheet_mesh() -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var around := 64
+	var around := 122
 	var up := 4
 	for i in around + 1:
 		for k in up + 1:

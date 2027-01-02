@@ -79,3 +79,7 @@ Three values carry it at the game camera: near-black hide, pale back and skull, 
 
 - The channel charge and the chain hook that drags the hero are not made.
 - Mane strands are stiff; only the tail and chain swing.
+- The white flash of a hit does not know the kelp's torn ends: for 50 ms the cut-away strips show as whole blades.
+- The loose chain lies on one height, the ground under its end, so on a slope the other links can float or sink a little.
+- The chain swings across the skull at the blow.
+- In the Drowned Strand the skull reads only a little paler than the neck; the pale back and the eyes do most of the work there, and the legs sink into dark water.

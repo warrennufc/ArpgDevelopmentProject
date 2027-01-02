@@ -148,7 +148,7 @@ func _pose_chain(delta: float) -> void:
 	elif delta > 0.0:
 		# Iron comes to rest while the water runs off it.
 		_links.air_drag = 1.6 + 6.0 * _fade
-		_links.floor_height = rig.origin.y
+		_links.floor_height = rig.ground_height(_links.points[CHAIN_LINKS])
 		_links.bumper = frame * (skeleton.get_bone_pose(chest) * Vector3(0.0, 1.25, -0.5))
 		_links.advance(delta, frame * anchor)
 	var into := frame.affine_inverse()

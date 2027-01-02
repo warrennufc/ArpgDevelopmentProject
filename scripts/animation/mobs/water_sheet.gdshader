@@ -28,17 +28,17 @@ float noise(vec2 x, float wide) {
 void vertex() {
 	lip = UV.y;
 	// Uneven jets, thrown from under the body and leaning outward.
-	float jet = noise(vec2(UV.x * 17.0, 2.0), 17.0);
-	float tall = (0.25 + 1.5 * jet * jet) * 4.0 * age * (1.0 - age);
+	float jet = noise(vec2(UV.x * 29.0, 2.0), 29.0) * 0.7 + noise(vec2(UV.x * 61.0, 5.0), 61.0) * 0.3;
+	float tall = (0.45 + 0.7 * jet) * 4.0 * age * (1.0 - age);
 	float out_at = 0.10 + 0.55 * sqrt(age) + 0.45 * lip * lip * age * (0.5 + jet);
 	VERTEX = vec3(VERTEX.x * (out_at + 0.5), tall * lip, VERTEX.z * out_at);
 }
 
 void fragment() {
 	// Drawn out into strings as it climbs.
-	float torn = noise(vec2(UV.x * 34.0, UV.y * 1.6 - age * 3.0), 34.0) * 0.6
+	float torn = noise(vec2(UV.x * 47.0, UV.y * 2.6 - age * 3.0), 47.0) * 0.6
 		+ noise(vec2(UV.x * 90.0, UV.y * 4.0 - age * 6.0), 90.0) * 0.4;
-	float left = torn + 0.38 - lip * 0.5 - age * 0.55;
+	float left = torn + 0.38 - lip * 0.25 - lip * lip * 0.65 - age * 0.55;
 	if (left < 0.15) {
 		discard;
 	}

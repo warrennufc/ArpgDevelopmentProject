@@ -145,3 +145,43 @@ func test_the_pool_lies_on_the_ground_it_gets() -> void:
 		worst = maxf(worst, absf(0.1 * at.x + 0.02 - at.y))
 	assert_true(worst < 0.001, "pool is %.3f m off its ground" % worst)
 	water.free()
+
+
+## Every bind takes the mesh out of its bone's rest, or the whole body stands wrong.
+func test_binds_undo_the_rests() -> void:
+	var skeleton := _horse.skeleton
+	for part: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", true, false):
+		assert_true(part.skin != null and part.skin.get_bind_count() > 0, part.name)
+		for i in part.skin.get_bind_count():
+			var bone := part.skin.get_bind_bone(i)
+			assert_eq(part.skin.get_bind_name(i), StringName(skeleton.get_bone_name(bone)))
+			var left := skeleton.get_bone_global_rest(bone) * part.skin.get_bind_pose(i)
+			assert_true(left.is_equal_approx(Transform3D.IDENTITY), skeleton.get_bone_name(bone))
+
+
+func test_the_water_shows_from_the_burst_to_the_reset() -> void:
+	assert_true(not _horse._water.visible, "water before the death")
+	_horse.die()
+	for i in 200:
+		_horse.advance(1.0 / 60.0, Vector3.ZERO, 0.0)
+	assert_true(_horse._water.is_visible_in_tree(), "no water after the burst")
+	assert_true(_horse._water.is_still(), "water never rests")
+	_horse.reset()
+	assert_true(not _horse._water.visible, "water stays after the reset")
+
+
+func test_one_death_leaves_another_horse_whole() -> void:
+	var other: EachUisce = (load(SCENE) as PackedScene).instantiate()
+	tree.root.add_child(other)
+	other.set_process(false)
+	_horse.die()
+	for i in 200:
+		_horse.advance(1.0 / 60.0, Vector3.ZERO, 0.0)
+	var mine := _horse.body_mesh.get_active_material(0) as ShaderMaterial
+	var others := other.body_mesh.get_active_material(0) as ShaderMaterial
+	assert_true(float(mine.get_shader_parameter(&"fade")) > 0.99, "hide is still there")
+	# Null is a parameter never set: the shader's own 0.
+	var fade: Variant = others.get_shader_parameter(&"fade")
+	assert_true(fade == null or float(fade) == 0.0, "the other one fades too")
+	assert_true(other.eyes.visible and not other._water.visible, "the other one breaks up too")
+	other.free()
