@@ -3,7 +3,7 @@ extends RefCounted
 ## still holds the fallen star's light, cracked from one wound, in a cast bronze ring between
 ## two stone piers. Matched to docs/art/inspiration/2026-12-26-act4-solasi-quarter and to
 ## Tycho Brahe's great rings on their stone piers; the glass itself is made like old crown
-## glass: swirled, seedy, thick at the middle. Original work.
+## glass: clouded, seedy, thick at the middle. Original work.
 
 const KIT := preload("res://tools/world/levels/city_kit.gd")
 const S := preload("res://tools/world/levels/solasi_shapes.gd")
@@ -18,11 +18,14 @@ const BEVEL := 0.33
 const BROKEN := 0.66
 const LIGHT := 1.0
 ## On the disc, whose edge is at 1: where the blow fell, and where the bevel begins.
-const WOUND := Vector2(0.2, 0.22)
+const WOUND := Vector2(-0.16, 0.2)
 const BEVEL_AT := 0.865
-## The long cracks, by angle from the wound. Between the last and the first the glass is gone.
-const CRACKS := [-1.06, -0.55, -0.02, 0.5, 1.22, 1.72, 2.5, 3.12, 3.72, 4.36]
+## The long cracks, by angle from the wound. Between the last and the first the glass is gone:
+## a wide slanting wedge, since an upright one read as a doorway.
+const CRACKS := [-0.2, 0.32, 0.8, 1.42, 1.95, 2.6, 3.15, 3.8, 4.35, 5.05]
 const ROWS := 7
+## The fallen wedge, against the gap it left: the rest of it is splinters.
+const SHARD := 0.6
 
 var works: RefCounted
 var face: Basis
@@ -169,16 +172,15 @@ func _ring(st: SurfaceTool) -> void:
 		tilt,
 		Vector4(r0 - 0.02, r0 + 0.15, 0.1, 0.44),
 		Vector3(0, TAU, 64),
-		PARTS.CAST_DARK,
-		PARTS.WORN_GILT
+		PARTS.CAST,
+		PARTS.RUBBED
 	)
 	for k in range(120):
-		if k % 17 == 5 or k in [31, 32, 33, 70, 71, 72, 73, 74]:
+		if k % 5 or k in [30, 70, 75]:
 			continue  # the gilt has gone from these
-		var long := k % 5 == 0
 		var tone: Color = PARTS.WORN_GILT * (0.62 + 0.3 * sin(k * 1.3) * sin(k * 0.37))
-		var at := Vector3(r0 + (0.24 if long else 0.38), r0 + 0.53, 0.306)
-		PARTS.mark(st, tilt, TAU * k / 120.0, at, 0.1 if long else 0.055, tone)
+		var at := Vector3(r0 + 0.28, r0 + 0.53, 0.306)
+		PARTS.mark(st, tilt, TAU * k / 120.0, at, 0.09, tone)
 	for k in range(10):
 		var a := TAU * k / 10.0 + 0.2
 		var turn := Basis(Vector3.BACK, a) * Basis(Vector3.RIGHT, PI * 0.5)
@@ -187,11 +189,9 @@ func _ring(st: SurfaceTool) -> void:
 			turn = turn * Basis(Vector3.UP, 0.45)
 			at += Vector3(cos(a), sin(a), 0.5) * 0.16
 		var clamp := tilt * Transform3D(turn, at)
-		S.block(st, clamp, Vector3(0.86, 0.3, 0.44), 0.07, PARTS.CAST_DARK, PARTS.CAST)
+		S.block(st, clamp, Vector3(0.86, 0.3, 0.44), 0.07, PARTS.CAST, PARTS.CAST)
 		for x: float in [-0.24, 0.24]:
-			KIT.prism(
-				st, clamp, Vector3(x, 0.13, 0), 0.1, 0.07, 0.1, 6, PARTS.RUBBED, PARTS.WORN_GILT
-			)
+			KIT.prism(st, clamp, Vector3(x, 0.13, 0), 0.1, 0.07, 0.1, 6, PARTS.CAST, PARTS.RUBBED)
 	# The gimbal yoke under it, its horns socketed in the piers.
 	PARTS.band(
 		st,
@@ -428,13 +428,22 @@ func _broken_wall(k: int, side: float) -> void:
 
 ## A ribbon of light along `pts`, `w` wide at each point, a little proud of the glass.
 func _ribbon(pts: Array, w: Array) -> void:
+	# Seen again, dim, on the far side of the thick glass.
+	var far := []
+	for p: Vector2 in pts:
+		far.append(p + Vector2(0.018, -0.042))
+	_strip(far, w, 0.11, 0.2)
+	_strip(pts, w, 0.15, 1.0)
+
+
+func _strip(pts: Array, w: Array, lift: float, bright: float) -> void:
 	for i in range(pts.size() - 1):
 		var p: Vector2 = pts[i]
 		var q: Vector2 = pts[i + 1]
 		var side := (q - p).orthogonal().normalized() * 0.5
-		var c := Color(1, LIGHT, 1, 1)
-		var zp := _rise(p) + 0.14
-		var zq := _rise(q) + 0.14
+		var c := Color(1, LIGHT, bright, 1)
+		var zp := _rise(p) + lift
+		var zq := _rise(q) + lift
 		var n := Vector3.BACK
 		_quad(
 			[
@@ -507,20 +516,24 @@ func _blow() -> void:
 ## The wedge that fell, in one great piece and a litter of small ones, on the steps.
 func _fallen() -> void:
 	var back := _tilted(-0.42).affine_inverse()
-	var wedge := [
-		Vector2(-1.75, 0.1),
-		Vector2(-0.5, -0.28),
-		Vector2(0.75, -0.42),
-		Vector2(1.3, 0.0),
-		Vector2(1.42, 0.55),
-		Vector2(1.3, 1.1),
-		Vector2(0.45, 0.95),
-		Vector2(-0.6, 0.5),
-	]
-	var lie := (
-		face * Basis(Vector3.UP, 0.1) * Basis(Vector3.RIGHT, -0.62) * Basis(Vector3.BACK, 0.3)
-	)
-	_slab(back * Transform3D(lie, face * Vector3(1.5, 1.05, 4.15)), wedge, 0.5, 0.3)
+	# Cut to the very edges it broke from, though its corners did not survive the fall.
+	var scaled := lens_r * SHARD
+	var wedge := []
+	for t: int in [0, 2, 4, 6, 7]:
+		wedge.append(paths[CRACKS.size() - 1][t] * scaled)
+	var a0 := paths[CRACKS.size() - 1][ROWS].angle()
+	var a1 := paths[0][ROWS].angle()
+	for k in range(5):
+		wedge.append(Vector2.from_angle(lerpf(a0, a1, (k + 0.5) / 5.0)) * scaled)
+	for t: int in [7, 6, 4, 2]:
+		wedge.append(paths[0][t] * scaled)
+	var mid := Vector2.ZERO
+	for p: Vector2 in wedge:
+		mid += p / wedge.size()
+	var lie := face * Basis(Vector3.RIGHT, -0.95) * Basis(Vector3.BACK, 0.12)
+	lie = lie * Basis(Vector3.UP, 0.08)
+	var at := Transform3D(lie, face * Vector3(0.95, 1.12, 4.2))
+	_slab(back * at.translated_local(Vector3(-mid.x, -mid.y, 0)), wedge, 0.5, 0.26)
 	for k in range(13):
 		var a := dice.randf_range(-0.5, 1.0)
 		var r := dice.randf_range(3.3, 5.1)
@@ -602,21 +615,6 @@ func _slab(xf: Transform3D, outline: Array, thick: float, chip: float) -> void:
 			[outline[k], -chip], [outline[m], -chip], [outline[m], -thick], [outline[k], -thick]
 		]
 		_loose(xf, wall, Vector3(out.x, out.y, 0.1), [half, half, deep, deep])
-	if bright:
-		for s: Array in [[7, 2]]:
-			var p: Vector2 = top[s[0]]
-			var q: Vector2 = top[s[1]]
-			var bend := (p + q) * 0.5 + Vector2(0.12, 0.03)
-			for e: Array in [[p, bend, 0.05, 0.07], [bend, q, 0.07, 0.03]]:
-				var side: Vector2 = (e[1] - e[0]).orthogonal().normalized()
-				var c := Color(1, LIGHT, 1, 1)
-				var strip := [
-					[e[0] - side * e[2], 0.02],
-					[e[1] - side * e[3], 0.02],
-					[e[1] + side * e[3], 0.02],
-					[e[0] + side * e[2], 0.02]
-				]
-				_loose(xf, strip, Vector3.BACK, [c, c, c, c])
 
 
 func _loose(xf: Transform3D, pts: Array, n: Vector3, cols: Array) -> void:
@@ -629,6 +627,6 @@ func _loose(xf: Transform3D, pts: Array, n: Vector3, cols: Array) -> void:
 			var k: int = [0, i, i + 1][j]
 			glass.set_normal((xf.basis * n).normalized())
 			glass.set_color(cols[k])
-			# It fell from beside the wound, so it carries that part of the light.
-			glass.set_uv(WOUND + Vector2(0.22, -0.42) + Vector2(p[j].x, p[j].y) * 0.16)
+			# The great piece keeps its old place in the light: brightest where the wound was.
+			glass.set_uv(Vector2(p[j].x, p[j].y) / (lens_r * SHARD))
 			glass.add_vertex(xf * (p[j] as Vector3))
