@@ -9,6 +9,8 @@ const RATE := 120
 const HERO := Vector3(-1.0, 1.4, -4.0)
 ## Point of the left hip, which the eye follows as the croup sways.
 const HIP_POINT := Vector3(-0.165, 1.52, 0.44)
+## Half the thickness of each bone of a foreleg, from the shoulder down.
+const LEG_THICK: Array[float] = [0.09, 0.055, 0.04]
 
 
 func _course() -> Course:
@@ -196,3 +198,81 @@ func test_it_runs_with_its_eyes_on_the_hero_but_its_neck_easy() -> void:
 	var yaw := rad_to_deg(atan2(-nose.x, -nose.z))
 	assert_true(yaw > 10.0 and yaw < 32.0, "turned %.0f degrees to the left" % yaw)
 	course.free_creature()
+
+
+## Least distance in links between two points of the chain that are not neighbours.
+static func _tightest(chain: HangingChain) -> float:
+	var least := INF
+	for i in chain.points.size():
+		for k in range(i + 2, chain.points.size()):
+			least = minf(least, chain.points[i].distance_to(chain.points[k]))
+	return least / chain.link
+
+
+## Points of the chain inside a foreleg, as thick as the bare bones of one.
+static func _points_in_forelegs(horse: EachUisce) -> int:
+	var inside := 0
+	for at in horse._links.points:
+		var place := horse.frame.affine_inverse() * at
+		for leg in 2:
+			for bone in LEG_THICK.size():
+				var from := horse.leg_joint(leg, bone)
+				var to := horse.leg_joint(leg, bone + 1)
+				var near := Geometry3D.get_closest_point_to_segment(place, from, to)
+				inside += int(place.distance_to(near) < LEG_THICK[bone])
+	return inside
+
+
+func test_the_chain_never_balls_up_and_hangs_soon_after_the_strike() -> void:
+	for rate: int in [60, 120]:
+		for act: StringName in [&"notice", &"attack"]:
+			var course := _course()
+			var horse: EachUisce = course.creature
+			course.run(2.0, Vector3.ZERO, 0.0, rate)
+			var stands := _spot(course, horse.head, EachUisce.BIT).y
+			horse.look_point = HERO
+			if act == &"notice":
+				horse.notice()
+			else:
+				horse.attack()
+			var tightest := INF
+			var inside := 0
+			var head_up := 0.0
+			var askew := 0.0
+			for i in 3 * rate:
+				course.run(1.0 / rate, Vector3.ZERO, 0.0, rate)
+				var now := float(i + 1) / rate
+				var chain := horse._links
+				tightest = minf(tightest, _tightest(chain))
+				inside += _points_in_forelegs(horse)
+				if act == &"attack" and now > horse.contact_time() + 0.15 and head_up == 0.0:
+					if chain.points[0].y > 0.85 * stands:
+						head_up = now
+				var hangs := chain.points[chain.points.size() - 1] - chain.points[0]
+				if rad_to_deg(hangs.angle_to(Vector3.DOWN)) > 35.0:
+					askew = now
+			var label := "%s at %d Hz" % [act, rate]
+			assert_true(tightest > 1.2, "%s: links come within %.2f of one" % [label, tightest])
+			assert_eq(inside, 0, label + ": points inside the forelegs")
+			assert_true(askew - head_up < 0.4, "%s: askew %.2f s on" % [label, askew - head_up])
+			course.free_creature()
+
+
+func test_the_chain_survives_being_put_somewhere_else() -> void:
+	# A little way off it is dragged along, far off it is laid out anew.
+	for off: float in [0.5, 1.1, 1.9, 30.0]:
+		for rate: int in [60, 120]:
+			var course := _course()
+			var horse: EachUisce = course.creature
+			course.run(1.0, Vector3.ZERO, 0.0, rate)
+			course.at.x += off
+			var label := "%.1f m at %d Hz" % [off, rate]
+			for i in 2 * rate:
+				course.run(1.0 / rate, Vector3.ZERO, 0.0, rate)
+				var points := horse._links.points
+				for at in points:
+					var far := at.distance_to(points[0])
+					assert_true(far < 1.5, "%s: thrown %.1f m off" % [label, far])
+			var hangs := horse._links.points[EachUisce.CHAIN_LINKS] - horse._links.points[0]
+			assert_true(rad_to_deg(hangs.angle_to(Vector3.DOWN)) < 20.0, label + ": hangs again")
+			course.free_creature()

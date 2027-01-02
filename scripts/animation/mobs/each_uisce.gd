@@ -8,6 +8,17 @@ enum Fidget { SWISH, DIP, SNORT }
 
 const CHAIN_LINKS := 9
 const LINK := 0.13
+## Iron falls like iron: pulled down harder than the world does, and braked as much harder,
+## so it trails no further behind a run but hangs again at once (m/s^2, 1/s).
+const CHAIN_PULL := 24.0
+const CHAIN_DRAG := 3.5
+## See HangingChain.least_bend. This lets a link turn 74 degrees against the next.
+const CHAIN_BEND := 1.6
+## What it can't pass through: the chest, and the forelegs from shoulder to hoof, as thick
+## as they are and half a link more.
+const CHEST_MIDDLE := Vector3(0.0, 1.25, -0.5)
+const CHEST_RADIUS := 0.44
+const FORELEG_RADII: Array[float] = [0.13, 0.09, 0.075]
 const NECK_BASE := Vector3(0.0, 1.4, -0.56)
 const NECK_MID := Vector3(0.0, 1.72, -0.88)
 const POLL := Vector3(0.0, 2.02, -1.12)
@@ -149,7 +160,12 @@ func _make_bones() -> void:
 	for i in MANE_LOCKS:
 		_add_bone("Mane%d" % i, Transform3D.IDENTITY)
 	_links.setup(CHAIN_LINKS + 1, LINK, BIT)
-	_links.bumper_radius = 0.44
+	_links.bumper_radius = CHEST_RADIUS
+	_links.gravity = CHAIN_PULL
+	_links.least_bend = CHAIN_BEND
+	for leg in 2:
+		_links.limb_radii.append_array(FORELEG_RADII)
+	_links.limbs.resize(2 * _links.limb_radii.size())
 
 
 func _make_body() -> void:
@@ -379,9 +395,14 @@ func _pose_chain(delta: float) -> void:
 		_links.reset(frame * anchor)
 	elif delta > 0.0:
 		# Iron comes to rest while the water runs off it.
-		_links.air_drag = 1.6 + 6.0 * _fade
+		_links.air_drag = CHAIN_DRAG + 6.0 * _fade
 		_links.floor_height = rig.origin.y
-		_links.bumper = frame * (skeleton.get_bone_pose(chest) * Vector3(0.0, 1.25, -0.5))
+		_links.bumper = frame * (skeleton.get_bone_pose(chest) * CHEST_MIDDLE)
+		var bones := FORELEG_RADII.size()
+		for i in _links.limb_radii.size():
+			var leg := i / bones
+			_links.limbs[2 * i] = frame * leg_joint(leg, i % bones)
+			_links.limbs[2 * i + 1] = frame * leg_joint(leg, i % bones + 1)
 		_links.advance(delta, frame * anchor)
 	var into := frame.affine_inverse()
 	for i in CHAIN_LINKS:
