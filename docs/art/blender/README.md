@@ -227,6 +227,8 @@ two minutes and 9 GB at full size, so build one hero at a time. `EMBER_TEX=1024`
 - **The coat's skirt is one closed skin,** outside, lip and inside (`lined`). It used to be a turned-in hem with an inner
   skirt at the same depth, and black patches flickered inside it. The inside is darker, so the two don't run together. The mail
   below the belt has a dark inner side too (`backed`), or the ground shows through over the coat's upper edge.
+- **The coat's collar** lies another 1 cm further in (`COLLAR`, `sunk`): where a blow or a run lifts a shoulder, its edge came
+  out through the coif's cape as pale points beside the shoulder iron.
 - **The coat under the mail** lies 2 cm further in and moves with the mail over it, or its edge comes through behind.
 - **No white specks.** The mail is 0.45 metal (the plates keep 0.95) and its barest rings are held near the rest (`calm` in
   `mail_paint.py`), with the mail's mean kept. At 0.8 metal a strong light turned a back into white speckle; making it

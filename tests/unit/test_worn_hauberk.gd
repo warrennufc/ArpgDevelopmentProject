@@ -49,6 +49,12 @@ const PLATE_METAL := 0.7
 ## On the mail: behind him, this far to either side and from so low to so high, in metres.
 const BACK := Vector3(0.1, 1.0, 1.4)
 const NAPE := Vector3(0.1, 1.45, 1.55)
+## The pale collar of the coat lies at least this far from any point of the coif's cape, or it
+## comes out through the cape when a blow lifts his shoulders. Measured from so far below the
+## neck and to either side, where the cape is; a coat's light is over PALE, its lining's is not.
+const COLLAR_UNDER := 0.008
+const COLLAR_AT := Vector2(0.235, 0.07)
+const PALE := 0.35
 
 var _body: Node3D
 var _gear: WornGear
@@ -219,6 +225,20 @@ func test_the_shoulder_plates_keep_their_highlight() -> void:
 		made.free()
 
 
+func test_the_coats_collar_lies_well_under_the_cape() -> void:
+	for hero in 2:
+		var coif := COIFS[hero].instantiate()
+		var cape: PackedVector3Array = _mesh_of(coif).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var collar := _collar_of(HAUBERKS[hero])
+		assert_true(collar.size() > 50, "%d points of the collar" % collar.size())
+		var nearest := INF
+		for at in collar:
+			for over in cape:
+				nearest = minf(nearest, at.distance_to(over))
+		assert_true(nearest >= COLLAR_UNDER, "%.1f mm under it" % (1000.0 * nearest))
+		coif.free()
+
+
 func test_the_coat_ends_above_the_knee_and_the_ember_is_free() -> void:
 	for hero in 2:
 		var made := HAUBERKS[hero].instantiate()
@@ -300,6 +320,33 @@ func _check_rings(piece: PackedScene, where: Vector3, least: int) -> void:
 	assert_true(most <= RING_METAL.y, "metal %.2f" % most)
 	assert_true(lightest <= RING_LIGHTEST, "lightness %.2f" % lightest)
 	made.free()
+
+
+## The points of the coat's own pale cloth round his neck.
+func _collar_of(piece: PackedScene) -> PackedVector3Array:
+	var made := piece.instantiate()
+	var metal := _picture(made, BaseMaterial3D.TEXTURE_METALLIC)
+	var colour := _picture(made, BaseMaterial3D.TEXTURE_ALBEDO)
+	var skeleton: Skeleton3D = made.find_children("*", "Skeleton3D", true, false)[0]
+	var neck := skeleton.get_bone_global_rest(skeleton.find_bone("Neck")).origin.y
+	var arrays := _mesh_of(made).mesh.surface_get_arrays(0)
+	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var found := PackedVector3Array()
+	for i in at.size():
+		if at[i].y < neck - COLLAR_AT.y or absf(at[i].x) > COLLAR_AT.x:
+			continue
+		var bare := 0.0
+		var light := 0.0
+		for step in 64:
+			var dot := Vector2i(uv[i] * metal.get_width()) + Vector2i(step % 8 - 4, step / 8 - 4)
+			dot = dot.clamp(Vector2i.ZERO, metal.get_size() - Vector2i.ONE)
+			bare = maxf(bare, metal.get_pixelv(dot).b)
+			light = maxf(light, colour.get_pixelv(dot).get_luminance())
+		if bare < 0.05 and light > PALE:
+			found.append(at[i])
+	made.free()
+	return found
 
 
 func _picture(made: Node, which: BaseMaterial3D.TextureParam) -> Image:

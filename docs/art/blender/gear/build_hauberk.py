@@ -44,6 +44,7 @@ OVER = 0.030  # and behind, over the upper edge of the coat's skirt
 BULGE = 0.020  # more room low in front, where the tail of his shirt pushes in a stride
 THICK = 0.004  # from the outer to the inner side of the coat's skirt
 BACK = 0.008  # and to the inner side of the mail's: deep enough that the cord does not come through it
+COLLAR = 0.010  # how much further in the coat's collar lies, or its edge comes out through a head piece's cape in a blow
 UNDER = 0.035  # how far the coat runs up under the mail
 EMBER = (0.060, 0.048)  # the opening's radius in the mail and in the coat
 EDGE = {"mail": 0.024, "coat": 0.026}  # one triangle's side
@@ -270,6 +271,21 @@ def together(shape, at, w, tree, over):
     same = (over[near] * (share / share.sum(1, keepdims=True))[..., None]).sum(1)
     under = ((1 - smooth(0.06, 0.09, far[:, 0])) * (at[:, 2] < shape.belt))[:, None]
     return strongest(w * (1 - under) + same * under)
+
+
+def sunk(at, neck, mail, faces):
+    """The coat's points AT, its collar drawn COLLAR further in from the MAIL over it. Only his collar: the
+    sleeves and the ring round the ember stay. Its weights stay too, so this comes after them."""
+    out = np.zeros_like(mail)
+    faces = np.asarray(faces)
+    turn = np.cross(mail[faces[:, 1]] - mail[faces[:, 0]], mail[faces[:, 2]] - mail[faces[:, 0]])
+    for k in range(3):
+        np.add.at(out, faces[:, k], turn)
+    out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-12)
+    way = out[cKDTree(mail).query(at, k=6)[1]].mean(1)
+    way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-9)
+    part = smooth(neck[2] - 0.11, neck[2] - 0.07, at[:, 2]) * (np.abs(at[:, 0]) < 0.235)
+    return at - way * (COLLAR * part)[:, None]
 
 
 def skirt_weights(shape, p):
@@ -553,6 +569,7 @@ if __name__ == "__main__":
             inner = lined(build, at, skirt, free, first)
         if mail:
             behind = backed(build, at, [f for f in faces if at[f][:, 2].max() < shape.belt - 0.03], runs)
+            outer = (at, faces)
         spans.append((first, len(build.at)))
     for first, last in spans:
         faces = [[v - first for v in f] for f in build.faces if first <= min(f) and max(f) < last]
@@ -570,6 +587,8 @@ if __name__ == "__main__":
         w = np.zeros((len(iron), len(hero.names)))
         w[:, hero.names.index(side + "ShoulderHalf")] = 1
         weights.append(w)
+    first, last = spans[0]
+    build.at[first:last] = list(sunk(np.array(build.at[first:last]), hero.joint("Neck"), *outer))
     at = np.array(build.at)
     near = np.hypot(at[:, 0], at[:, 2] - cut.ember[2])[at[:, 1] < shape.middle[1] - 0.05].min()
     assert near > 0.035, "cloth %.0f mm from the middle of the ember" % (1000 * near)
