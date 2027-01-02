@@ -11,7 +11,7 @@ extends CanvasLayer
 const LAYER := 1
 const PAD := Vector2(8, 2)
 ## Pixels between an item's middle and the foot of its label, and between two labels.
-const ABOVE := 20.0
+const ABOVE := 31.0
 const GAP := 2.0
 ## A label sinks to its place again once the one below it is gone, this fast (1/s).
 const SINK := 14.0
@@ -19,7 +19,7 @@ const SINK := 14.0
 const COME_BACK := 0.15
 const PLATE := Color(0.03, 0.026, 0.024, 0.86)
 const PLATE_POINTED := Color(0.16, 0.135, 0.1, 0.94)
-const PLATE_HOLLOW := Color(0.03, 0.026, 0.024, 0.28)
+const PLATE_HOLLOW := Color(0.03, 0.026, 0.024, 0.1)
 ## Pixels round a ring or an enemy that count as touching it.
 const CLEARANCE := 2.0
 const BODY_HEIGHT := 1.8
@@ -163,7 +163,7 @@ func _see_through(camera: Camera3D, delta: float) -> void:
 			if not bounds[i].intersects(wide) or not _touches(rings[i], wide):
 				continue
 			in_the_way = true
-			_clip(clips).over(plate, rings[i], widths[i])
+			_clip(clips).over(plate, rings[i], widths[i], foes)
 			clips += 1
 		var was: float = _alphas.get(drop, 0.0)
 		_alphas[drop] = faded if in_the_way else minf(was + delta / COME_BACK, 1.0)
@@ -272,21 +272,32 @@ func _draw_plate(drop: GroundDrop, plate: Rect2, alpha: float) -> void:
 ## itself is painted before the interface, so there it would lie under the plate.
 class RingOver:
 	extends Control
-	var _line: PackedVector2Array
+	var _pieces: Array[PackedVector2Array] = []
 	var _wide := 2.0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		clip_contents = true
 
-	func over(plate: Rect2, line: PackedVector2Array, wide: float) -> void:
+	## [param bodies] stand in front of the line and hide it, as they do on the ground.
+	func over(plate: Rect2, line: PackedVector2Array, wide: float, bodies: Array[Rect2]) -> void:
 		position = plate.position
 		size = plate.size
-		_line = Transform2D(0.0, -plate.position) * line
+		_pieces.clear()
+		var piece := PackedVector2Array()
+		for point in line:
+			if bodies.any(func(body: Rect2) -> bool: return body.has_point(point)):
+				_pieces.append(piece)
+				piece = PackedVector2Array()
+			else:
+				piece.append(point - plate.position)
+		_pieces.append(piece)
 		_wide = maxf(wide, 1.5)
 		show()
 		queue_redraw()
 
 	func _draw() -> void:
-		draw_polyline(_line, Color(AttackRing.EDGE_COLOUR, 0.8), _wide * 2.4, true)
-		draw_polyline(_line, AttackRing.COLOUR, _wide, true)
+		for piece in _pieces:
+			if piece.size() > 1:
+				draw_polyline(piece, Color(AttackRing.EDGE_COLOUR, 0.8), _wide * 2.4, true)
+				draw_polyline(piece, AttackRing.COLOUR, _wide, true)

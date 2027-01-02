@@ -19,7 +19,7 @@ void fragment() {
 	float core = exp(-aside * aside * 22.0);
 	float halo = (1.0 - aside) * (1.0 - aside) * 0.5;
 	float fade = pow(UV.y, 0.7);
-	// The core stays its own colour: washed to white, yellow and amber look alike.
-	ALBEDO = mix(colour, colour * 1.25 + 0.08, core);
+	// Its own colour to the core: any lighter, and amber turns to the orange of fire.
+	ALBEDO = mix(colour, colour * vec3(0.95, 1.13, 0.9), core);
 	ALPHA = strength * max(core, halo) * fade;
 }

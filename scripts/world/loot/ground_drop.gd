@@ -35,7 +35,7 @@ const BEAM_WIDE := 0.42
 const BEAM_SECONDS := 0.25
 
 ## A soft dark patch under it, so that pale and dark things both stand off the ground.
-const SHADE := Color(0.02, 0.02, 0.025, 0.5)
+const SHADE := Color(0.02, 0.02, 0.025, 0.36)
 const SHADE_WIDE := 1.25
 
 static var _paints := {}
@@ -219,6 +219,10 @@ static func _flat_paint(picture: Texture2D) -> StandardMaterial3D:
 	paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
 	paint.roughness = 0.9
+	# A little of its own light: dark wood on dark ground is lost at the game camera.
+	paint.emission_enabled = true
+	paint.emission_texture = picture
+	paint.emission_energy_multiplier = 0.35
 	paint.render_priority = -2  # under beams and red rings
 	return paint
 
