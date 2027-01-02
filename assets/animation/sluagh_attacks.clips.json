@@ -1,0 +1,54 @@
+{
+ "sluagh_strike": {
+  "events": {
+   "contact": 0.6
+  },
+  "fps": 60,
+  "frames": 97,
+  "loop": false,
+  "native_speed": 0.0,
+  "plants": {
+   "left": [
+    [
+     0.15,
+     1.15
+    ],
+    [
+     1.35,
+     1.6
+    ]
+   ],
+   "right": [
+    [
+     0.0,
+     1.6
+    ]
+   ]
+  },
+  "sound_events": [
+   {
+    "event": "windup",
+    "t": 0.0
+   },
+   {
+    "event": "contact",
+    "t": 0.6
+   }
+  ],
+  "style": "sluagh",
+  "weapon_grip": {
+   "bone": "RightHand",
+   "position": [
+    -0.03775,
+    0.12508,
+    0.02391
+   ],
+   "quaternion": [
+    0.110875,
+    -0.256591,
+    -0.407913,
+    0.869181
+   ]
+  }
+ }
+}
