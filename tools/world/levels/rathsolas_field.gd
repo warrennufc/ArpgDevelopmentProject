@@ -10,6 +10,10 @@ extends "res://tools/world/levels/hospice_yard.gd"
 ## on a mound beside the main road; the Irish block-and-spoke cart; the Rathsolas approach
 ## concept pack. Original work.
 
+const CATHEDRAL := preload("res://tools/world/levels/city_cathedral.gd")
+const GRAVEYARD := preload("res://tools/world/levels/city_graveyard.gd")
+const BELL_TOWER := preload("res://tools/world/levels/city_bell_tower.gd")
+const ALCHEMISTS := preload("res://tools/world/levels/city_alchemists.gd")
 const ASH_STRAW := Color(0.13, 0.11, 0.085, 0.0)
 const COB := Color(0.36, 0.3, 0.235, 0.5)
 const SHROUD := Color(0.43, 0.4, 0.34, 0.0)
@@ -639,3 +643,36 @@ func _fallen_thatch(at: Callable, hx: float, hz: float) -> void:
 			rng.randf_range(-1, 1), rng.randf_range(0.1, 0.6), rng.randf_range(-1, 1)
 		)
 		KIT.beam(st, g, g + way.normalized() * rng.randf_range(0.25, 0.6), 0.025, STRAW * 0.6)
+
+
+# --- the landmarks past the square ------------------------------------------------
+
+
+func _lm_cathedral() -> void:
+	if not CATHEDRAL.cathedral(self):
+		super()
+
+
+func _lm_round_tower() -> void:
+	if not CATHEDRAL.round_tower(self):
+		super()
+
+
+func _lm_graveyard() -> void:
+	if not GRAVEYARD.graveyard(self):
+		super()
+
+
+func _lm_bell_tower_ruin() -> void:
+	if not BELL_TOWER.tower(self):
+		super()
+
+
+func _lm_fallen_bell() -> void:
+	if not BELL_TOWER.bell(self):
+		super()
+
+
+func _lm_alchemists_hall() -> void:
+	if not ALCHEMISTS.hall(self):
+		super()
