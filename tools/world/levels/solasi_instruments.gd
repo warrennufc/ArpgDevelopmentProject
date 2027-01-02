@@ -80,8 +80,9 @@ static func band(
 					v = warp.call(v, a)
 				pts.append(xf * v)
 				nor.append(xf.basis * Vector3(cos(a) * out.x, sin(a) * out.x, out.y))
-				var tone := 0.78 + 0.3 * sin(a * 3.1 + size.y) * sin(a * 7.7) + 0.14 * sin(a * 19.0)
-				var rub := clampf(0.55 + 0.6 * sin(a * 4.3 + size.x * 5.0), 0.1, 1.0)
+				var tone := 0.94 + 0.08 * sin(a * 3.1 + size.y)
+				# One tone of bronze: only here and there is an edge worn bright.
+				var rub := clampf(1.7 * sin(a * 2.3 + size.x * 5.0) - 0.7, 0.12, 1.0)
 				var cc := col.lerp(edge, rub) if i == 1 or i == 3 else col * tone
 				cc.a = 0.0
 				cols.append(cc)
@@ -230,12 +231,15 @@ func _globe(st: SurfaceTool, c: Vector3) -> void:
 	# The horizon lies flat and carries the scale; the rest turn inside it.
 	var level := Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), c)
 	band(st, level, Vector4(1.72, 2.14, -0.09, 0.09), Vector3(0, TAU, 40), CAST * 2.0, WORN_GILT)
+	# Its lip is worn bright all round, or the dark ring sank into the dark court.
+	var lip := WORN_GILT * 1.7
+	band(st, level, Vector4(2.06, 2.16, -0.06, 0.13), Vector3(0, TAU, 40), lip, lip)
 	for k in range(60):
 		if k % 13 == 4:
 			continue  # worn away
 		var long := k % 5 == 0
 		var tone := WORN_GILT * (1.5 if k % 3 else 1.9)
-		mark(st, level, TAU * k / 60.0, Vector3(1.84 if long else 1.95, 2.07, 0.095), 0.075, tone)
+		mark(st, level, TAU * k / 60.0, Vector3(1.84 if long else 1.95, 2.05, 0.095), 0.075, tone)
 	var meridian := Transform3D(Basis(Vector3.UP, 1.15), c)
 	band(st, meridian, Vector4(1.5, 1.72, -0.1, 0.1), Vector3(0, TAU, 40), CAST * 1.6, WORN_GILT)
 	var colure := Transform3D(Basis(Vector3.UP, -0.1) * Basis(Vector3.RIGHT, -0.1), c)
@@ -245,19 +249,19 @@ func _globe(st: SurfaceTool, c: Vector3) -> void:
 	# The ecliptic has burst its rivets: one end is flung up and out, the other hangs.
 	var sprung := Transform3D(Basis(Vector3.UP, 0.9) * Basis(Vector3.RIGHT, -1.15), c)
 	var fling := func(p: Vector3, a: float) -> Vector3:
-		var up := clampf((a - 7.0) / 1.5, 0.0, 1.0)
+		var up := clampf((a - 6.6) / 1.2, 0.0, 1.0)
 		var down := clampf((4.2 - a) / 1.2, 0.0, 1.0)
 		var out := Vector3(cos(a), sin(a), 0)
 		return (
 			p
-			+ out * (0.8 * up * up + 0.25 * down * down)
-			+ Vector3(0, 0, 1.15 * up * up - 0.3 * down)
+			+ out * (0.3 * up * up + 0.25 * down * down)
+			+ Vector3(0, 0, 0.4 * up * up - 0.3 * down)
 		)
 	band(
 		st,
 		sprung,
 		Vector4(1.5, 1.6, -0.2, 0.2),
-		Vector3(3.0, 8.5, 34),
+		Vector3(3.0, 7.8, 32),
 		CAST * 1.6,
 		WORN_GILT,
 		fling
@@ -278,55 +282,45 @@ func mural_quadrant() -> void:
 	var rng: RandomNumberGenerator = works.get("rng")
 	var flat := Transform3D()
 	_wall(st, rng)
-	# The arc hangs from the hub, as the old wall quadrants did.
-	var hub := Vector3(-3.0, 4.75, 0.05)
+	# A broad flat arc let into the wall and cramped to it, hung from the pin as the old
+	# wall quadrants were, in a frame of two plain straps.
+	var hub := Vector3(-3.5, 4.95, 0.05)
 	var xf := Transform3D(Basis(), hub)
-	var start := -PI * 0.5 - 0.1
-	var torn := func(p: Vector3, a: float) -> Vector3:
-		# Its free end was pulled off the wall when the stones went.
-		var t := clampf((a + 0.5) / 0.55, 0.0, 1.0)
-		return p + Vector3(0.1, 0.12, 0.42) * t * t
-	band(st, xf, Vector4(3.42, 4.42, -0.1, 0.17), Vector3(start, 0.02, 24), CAST, RUBBED, torn)
-	band(st, xf, Vector4(3.3, 3.5, -0.1, 0.26), Vector3(start, -0.1, 24), CAST_DARK, RUBBED, torn)
-	# Degrees: blocks of worn gilt and bare metal, turn about, and a long line at each five.
-	for k in range(30):
-		var a := start + 0.06 + k * 0.048
-		if k in [6, 13, 14, 22]:
+	band(st, xf, Vector4(3.1, 4.5, -0.1, 0.1), Vector3(-PI * 0.5, 0.0, 26), CAST, RUBBED)
+	for a: float in [0.0, -PI * 0.5]:
+		_bar(st, hub, a, Vector2(0.0, 4.5), Vector2(0.2, 0.16), CAST_DARK)
+	# Degrees: three lines let into the metal, and a mark at each one, longer at the tens.
+	for line: float in [3.28, 3.78, 4.3]:
+		for k in range(30):
+			var a := -PI * 0.5 + PI * 0.5 * (k + 0.5) / 30.0
+			mark(st, xf, a, Vector3(line, line + 0.04, 0.106), line * 0.053, WORN_GILT * 0.75)
+	for k in range(1, 36):
+		if k in [8, 20, 21, 29]:
 			continue
-		var tone := WORN_GILT * (0.62 + 0.3 * sin(k * 2.1) * sin(k * 0.9))
-		if k % 2 == 0:
-			mark(st, xf, a, Vector3(4.05, 4.32, 0.178), 0.19, tone)
-		if k % 5 == 0:
-			mark(st, xf, a, Vector3(3.6, 3.96, 0.178), 0.09, tone)
-	# Two cast stays, half sunk in the wall, and the sheet they once held.
-	for s: Array in [[-1.62, 0.3, 3.4], [-1.19, 0.2, 3.4], [-0.3, 0.2, 2.9]]:
-		_bar(st, hub, float(s[0]), Vector2(0.3, s[2]), Vector2(s[1], 0.22), CAST_DARK)
-	band(st, xf, Vector4(1.78, 2.04, -0.1, 0.2), Vector3(start, -0.2, 14), CAST_DARK, RUBBED)
-	# The arm: its lower end reads the scale, its upper end stands clear over the wall.
-	var aim := -0.74
-	_bar(st, hub + Vector3(0, 0, 0.3), aim, Vector2(-1.9, 4.5), Vector2(0.36, 0.2), CAST)
-	_bar(st, hub + Vector3(0, 0, 0.42), aim, Vector2(-1.8, 4.2), Vector2(0.1, 0.06), RUBBED)
-	for r: float in [-1.7, 3.1]:
-		_bar(st, hub + Vector3(0, 0, 0.44), aim, Vector2(r, r + 0.26), Vector2(0.66, 0.32), RUBBED)
-	_bar(st, hub + Vector3(0, 0, 0.36), aim, Vector2(4.35, 4.62), Vector2(0.6, 0.22), RUBBED)
-	(
-		S
-		. lathe(
+		var from: float = 3.32 if k % 4 == 0 else 3.82
+		mark(
 			st,
-			Transform3D(Basis(Vector3.RIGHT, PI * 0.5), hub),
-			PackedVector2Array(
-				[
-					Vector2(0.56, 0.0),
-					Vector2(0.56, 0.26),
-					Vector2(0.46, 0.36),
-					Vector2(0.3, 0.44),
-					Vector2(0.3, 0.62),
-					Vector2(0.0, 0.7),
-				]
-			),
-			16,
-			PackedColorArray([CAST_DARK, CAST, RUBBED, CAST, RUBBED, CAST])
+			xf,
+			-PI * 0.5 * k / 36.0,
+			Vector3(from, 4.3, 0.108),
+			0.09 if k % 4 == 0 else 0.05,
+			WORN_GILT * (0.95 if k % 4 == 0 else 0.75)
 		)
+	for a: float in [-0.2, -0.62, -0.98, -1.42]:
+		# Broad iron cramps hold its rim to the stone.
+		_bar(st, hub, a, Vector2(4.3, 4.78), Vector2(0.34, 0.3), CAST_DARK)
+	# The sighting rule: a thin bar on the pin. Its foot reads the scale, its head stands
+	# clear over the wall, still raised to where the star was.
+	var aim := -1.13
+	_bar(st, hub + Vector3(0, 0, 0.2), aim, Vector2(-1.15, 4.62), Vector2(0.17, 0.1), RUBBED)
+	for at: float in [-1.0, 3.9]:
+		_bar(st, hub + Vector3(0, 0, 0.3), aim, Vector2(at, at + 0.1), Vector2(0.34, 0.26), RUBBED)
+	S.lathe(
+		st,
+		Transform3D(Basis(Vector3.RIGHT, PI * 0.5), hub),
+		PackedVector2Array([Vector2(0.24, 0.0), Vector2(0.24, 0.3), Vector2(0.0, 0.38)]),
+		12,
+		PackedColorArray([CAST_DARK, CAST, RUBBED])
 	)
 	for k in range(9):
 		# What fell lies in the foot of the wall, off the lane.
