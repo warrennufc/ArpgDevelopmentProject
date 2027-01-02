@@ -25,7 +25,7 @@ track (with Gameplay, #27).
   under `audio/` with loudness numbers, PLACEHOLDER label plus issue for anything
   not final.
 - **Loudness targets** (integrated, measured with ffmpeg `ebur128`): music stems
-  -23 LUFS, combat and world one-shots normalised per key in `SfxLibrary` (PR #52),
+  -23 LUFS, combat and world one-shots normalised per key ([sfx-loudness.md](sfx-loudness.md)),
   Master limiter at -0.5 dBTP.
 - Short sounds as WAV, music as Ogg Vorbis with loop points. Godot built-ins only
   (`AudioStreamRandomizer`, `AudioStreamInteractive`, `AudioStreamSynchronized`).

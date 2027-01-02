@@ -12,11 +12,11 @@ grunts, hits) would be normalised too loud. 100 ms is a closer match for game
 sound effects. It is still a meter, not an ear: the levels need a listening
 check in game (see "Still to check").
 
-The targets live in `SfxLibrary.LOUDNESS_LUFS` (`scripts/audio/sfx_library.gd`)
-and `LOUDNESS_LUFS` in `tools/audio/synth_placeholder_sfx.py`, which must
-match. `tests/unit/test_sfx_library.gd` measures every take and fails if one is
-more than 0.5 dB off its target. It also checks that hits and the enemy wind-up
-sit at least 2 dB above swings, dodges, hero efforts and UI.
+The targets live in `data/audio/combat_sfx.json` and, for skills, in
+`data/audio/skill_sfx.json`, one row per key. `tests/unit/test_combat_sfx.gd` and
+`test_skill_sfx_levels.gd` measure every take and fail if one is more than 0.5 dB off
+its target. The first also checks that every weapon's hit sits at least 2 dB above
+swings, dodges, the hero's efforts and the interface.
 
 ## Order
 
@@ -24,22 +24,10 @@ Impact comes from sound, flinch and flash (0 ms hit-stop, M 2026-12-18), so the
 hero's hits lead and enemy tells sit level with them, so a wind-up is never
 masked by the hero's own swing.
 
-| Group | Keys | LUFS (100 ms) |
-| --- | --- | --- |
-| Hits (base layer) | `hit_heavy` / `hit_medium` / `hit_light` | -14 / -14.5 / -15 |
-| Hit layers on top | `hit_kill` / `hit_crit` | -14 / -15 |
-| Enemy tells and hits | `chaser_windup`, `chaser_hit`, `dummy_hit` | -15 |
-| Enemy voice | `chaser_spot`, `chaser_death` | -17 |
-| Hero efforts | `hero_pain` / `hero_grunt` | -17 / -18 |
-| Swings and dodges | `axe_swing`, `bow_release`, `staff_cast`, `dodge_dash`, `dodge_blink` / `dodge_leap` | -18 / -17 |
-| Interface | `ui_click` / `ui_hover` | -22 / -26 |
-
 Hit weight comes from pitch and tail length (heavier = lower thud, longer
 tail), not only from level, which is why the three hit weights are close.
 
-Takes peak at or below -1 dBFS. Hits, enemy hits and hero efforts get a soft
-tanh saturation (drive 1.5 to 2) on their body only; the first 6 ms stay clean
-so the attack keeps its snap. Layered hits can sum above 0 dBFS; the Master
+Takes peak at or below -1 dBFS. Layered hits can sum above 0 dBFS; the Master
 limiter (-0.5 dB ceiling, PR #39) catches that in game.
 
 Since 2026-12-27 voices start at full level instead of fading in over 12 ms. Seven
@@ -49,8 +37,7 @@ limiter (-0.4 before the change) at the same average level, within 0.2 dB.
 ## Combat set, fired from animation
 
 The takes in `assets/audio/combat/` have their targets in
-`data/audio/combat_sfx.json` (one row per key), measured the same way and checked
-by `tests/unit/test_combat_sfx.gd`.
+`data/audio/combat_sfx.json`.
 
 | Group | LUFS (100 ms) | Bus |
 | --- | --- | --- |
@@ -66,6 +53,7 @@ by `tests/unit/test_combat_sfx.gd`.
 | `cloth_rags_burst` / `_run` / `_walk` | -25 / -33 / -36 | Combat |
 | `gear_leather_burst` / `_run` / `_walk` | -25 / -31 / -34 | Combat |
 | `gear_mail_burst` / `_run` / `_walk` | -25.5 / -31 / -33.5 | Combat |
+| `ui_click` / `ui_hover` | -22 / -26 | UI |
 | `mob_*_blow` | -13 | Combat |
 | `mob_*_tell` | -16.5 | Combat |
 | `mob_*_fall` (uisce / crab) | -14.5 / -15.5 | Combat |

@@ -22,7 +22,7 @@ ONSET_LEVEL = 10 ** (-30 / 20)  # onset = first sample within 30 dB of the peak
 
 
 def k_weight(x):
-    """ITU-R BS.1770 K-weighting at RATE (same maths as synth_placeholder_sfx.py)."""
+    """ITU-R BS.1770 K-weighting at RATE (same maths as tests/support/wav_meter.gd)."""
     k = math.tan(math.pi * 1681.974450955533 / RATE)
     vh, q = 10 ** (3.999843853973347 / 20), 0.7071752369554196
     vb = vh**0.4996667741545416
