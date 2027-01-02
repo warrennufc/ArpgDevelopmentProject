@@ -81,7 +81,7 @@ The finished heroes are `export/emberfall_soldier_merged.glb` (106k triangles) a
 him, run `python docs/art/blender/unpack_textures.py assets/models/soldier/soldier.glb`**, then the import, and commit
 the pictures too: the game draws the ones beside the model, and Godot never replaces them by itself. Judge the
 result from `res://assets/`, not from the export, which carries its own pictures. PLACEHOLDER
-(#249): the shieldmaiden's model is in `assets/` too, but the player cannot choose her yet. Her clips are ready
+(#249): the shieldmaiden's model is in `assets/` too, but only the test key 9 chooses her yet. Her clips are ready
 (`assets/animation/shieldmaiden_*.glb`, see "The shieldmaiden's clips" in `docs/animation/README.md`).
 
 ### Last step: no skin or lining through the clothes

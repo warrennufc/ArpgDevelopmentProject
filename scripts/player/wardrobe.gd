@@ -1,7 +1,8 @@
 class_name Wardrobe
 extends RefCounted
 ## Puts what a hero's sheet says he wears on his body. Only the Riveted pieces have
-## models so far (#101); anything else leaves the rags showing.
+## models so far (#101); anything else leaves the rags showing, and so does a piece that
+## was never made for the body he or she has.
 
 const MODELS := {
 	&"plate_head_b2": "riveted_coif",
@@ -17,19 +18,31 @@ const SLOTS := {
 }
 
 
-static func model_of(item: GearItem) -> String:
-	if item == null or not MODELS.has(StringName(item.base["id"])):
-		return ""
-	return "res://assets/models/gear/%s_soldier.glb" % MODELS[StringName(item.base["id"])]
+## The model a body wears for an item, or nothing when there is none.
+static func model_of(item: GearItem, body := HeroKind.MALE) -> String:
+	return HeroKind.gear(body, _piece_of(item))
 
 
 static func dress(gear: WornGear, sheet: HeroSheet) -> void:
 	for place: String in SLOTS:
-		var model := model_of(sheet.worn.get(place))
-		if gear.get_meta(place, "") == model:
-			continue
-		gear.set_meta(place, model)
-		if model == "":
-			gear.take_off(SLOTS[place])
-		else:
-			gear.wear(SLOTS[place], load(model))
+		put(gear, place, _piece_of(sheet.worn.get(place)))
+
+
+## The same pieces on another body, each in the cut made for that body.
+static func carry_over(from: WornGear, to: WornGear) -> void:
+	for place: String in SLOTS:
+		put(to, place, from.get_meta(place, ""))
+
+
+## Shows one piece at a place, or the rags for a piece without a model for this body.
+static func put(gear: WornGear, place: String, piece: String) -> void:
+	if gear.get_meta(place, "") == piece:
+		return
+	gear.set_meta(place, piece)
+	var model := HeroKind.gear(gear.wearer, piece)
+	if model == "" or not gear.wear(SLOTS[place], load(model)):
+		gear.take_off(SLOTS[place])
+
+
+static func _piece_of(item: GearItem) -> String:
+	return "" if item == null else MODELS.get(StringName(item.base["id"]), "")

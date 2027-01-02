@@ -113,11 +113,17 @@ func _init() -> void:
 
 ## Lights every painted surface under [param body].
 func setup(body: Node) -> void:
+	move_to(body)
+	snap()
+
+
+## The hero has another body: lights it as the old one was lit, with no jump.
+func move_to(body: Node) -> void:
 	_body = body as Node3D
 	var skeletons := body.find_children("*", "Skeleton3D", true, false)
 	_skeleton = skeletons[0] if not skeletons.is_empty() else null
+	_points.clear()
 	find_surfaces()
-	snap()
 
 
 ## Looks for the body's surfaces again and lights them as it lights him now. Call

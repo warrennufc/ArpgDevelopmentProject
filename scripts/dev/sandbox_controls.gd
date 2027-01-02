@@ -3,6 +3,7 @@ extends Node
 ## Prototype keys for trying combat, until there is a class and settings screen
 ## (#21): 1, 2 and 3 pick the Warrior's, Ranger's and Mage's dodge, F5 swaps
 ## the control scheme, and 4, 5 and 6 put out one, three or seven chasers.
+## PLACEHOLDER (#249): 9 changes the hero between man and woman, until the title screen asks.
 
 const DODGES: Array[DodgeData] = [
 	preload("res://data/dodges/warrior_leap.tres"),
@@ -11,7 +12,7 @@ const DODGES: Array[DodgeData] = [
 ]
 const GROUP := &"sandbox_controls"
 const PACKS: Array[int] = [1, 3, 7]
-const HINT := "Test keys: F5 controls, 1 2 3 dodge, 4 5 6 one, three or seven chasers"
+const HINT := "Test keys: F5 controls, 1 2 3 dodge, 4 5 6 chasers (1, 3 or 7), 9 man or woman"
 
 
 func _ready() -> void:
@@ -30,3 +31,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		player.dodge_data = DODGES[key.keycode - KEY_1]
 	elif key.keycode >= KEY_4 and key.keycode <= KEY_6:
 		ChaserPack.put_out(player, PACKS[key.keycode - KEY_4])
+	elif key.keycode == KEY_9:
+		swap_body(HeroSheet.of(HeroSheet.class_of(player.dodge_data)))
+
+
+## Every class's sample hero changes too, or the dodge keys would change the body back.
+static func swap_body(played: HeroSheet) -> void:
+	var other := HeroKind.MALE if played.body == HeroKind.FEMALE else HeroKind.FEMALE
+	for hero in HeroSheet.CLASSES:
+		HeroSheet.of(hero).body = other

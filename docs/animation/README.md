@@ -191,7 +191,8 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_shieldmaiden.sh [body.glb]
 - `idle_sway` and `breath` cannot be captured again: M approved the one key by key, and the other was taken out of it. `fit_clip.py` gives her the same pose seen from outside, with her feet solved onto the floor.
 - Load `data/animation/shieldmaiden_locomotion.tres` with her clips. It keeps her knees a little further from straight (`max_reach` 0.97 instead of 0.992): with his value a knee snapped by up to 107 rad/s going into a dodge, now by 82 at most. His limit is 80, and at the same speed over the ground a leg this much shorter turns 11% faster.
 - Her walks have a lower `native_speed` (0.86 m/s for his 0.96), and the animator plays them that much faster.
-- PLACEHOLDER (#249): nobody can choose her in the game yet, and there are no weapon clips for her.
+- The hero's sheet says who is drawn (`HeroSheet.body`, "male" or "female"), `HeroKind` lists what belongs to each body, and `HeroModel` builds that figure. Changed in play, it goes on in the same step or dodge (`StrideHandover`). `tests/unit/test_hero_choice.gd` plays the same fight as both and compares every tick.
+- PLACEHOLDER (#249): only the test key 9 chooses her until there is a title screen, and there are no weapon clips for her.
 
 ## Keyed clips on the captured base
 

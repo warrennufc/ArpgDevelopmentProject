@@ -32,6 +32,8 @@ const SAMPLE := preload("res://scripts/player/sample_hero.gd")
 static var _sheets := {}
 
 var hero_class: String
+## "male" or "female" (spec 0011): who is drawn and heard, and never a rule ([HeroKind]).
+var body := "male"
 var level := 1
 ## Share of the way to the next level.
 var xp_share := 0.0
